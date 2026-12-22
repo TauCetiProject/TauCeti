@@ -171,6 +171,11 @@ theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Al
   rw [RingHom.comp_apply, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
     HahnSeries.ofPowerSeries_C]
 
+/-- The coefficient field or ring embeds into its Laurent series as constant series. -/
+theorem algebraMap_eq_C (R : Type*) [CommSemiring R] :
+    algebraMap R R⸨X⸩ = HahnSeries.C := by
+  rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
 each coefficient by that constant. -/
 @[simp]
@@ -245,6 +250,37 @@ theorem val_unitX_zpow (n : ℤ) :
   rcases n.eq_nat_or_neg with ⟨m, rfl | rfl⟩
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
+
+/-- Over a nontrivial semiring, a power `Xⁿ` of the unit `X` is the image of a unit power series
+only for `n = 0`, and then the unit power series is `1`: `Xⁿ` has its only nonzero coefficient in
+degree `n`, while the image of a unit power series has no pole and a nonzero constant term. -/
+theorem unitX_zpow_eq_map_ofPowerSeries_iff [Nontrivial R] {n : ℤ} {v : R⟦X⟧ˣ} :
+    unitX ^ n = Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v ↔ n = 0 ∧ v = 1 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hn, hv⟩ ↦ by rw [hn, hv, zpow_zero, map_one]⟩
+  have hc (i : ℤ) : (HahnSeries.single n (1 : R)).coeff i =
+      if i < 0 then 0 else PowerSeries.coeff i.natAbs (v : R⟦X⟧) := by
+    rw [← val_unitX_zpow, h, Units.coe_map, MonoidHom.coe_ofClass, PowerSeries.coeff_coe]
+  have hv0 : PowerSeries.coeff 0 (v : R⟦X⟧) ≠ 0 := by
+    rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    exact (v.isUnit.map PowerSeries.constantCoeff).ne_zero
+  have hn : n = 0 := by
+    rcases lt_trichotomy n 0 with hn | hn | hn
+    · simpa [hn] using hc n
+    · exact hn
+    · have h0 := hc 0
+      simp only [HahnSeries.coeff_single_of_ne hn.ne, lt_irrefl, ite_false] at h0
+      exact absurd h0.symm hv0
+  subst hn
+  refine ⟨rfl, Units.ext (HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_)⟩
+  simpa using (congrArg Units.val h).symm
+
+/-- Over a nontrivial semiring the integer powers of the unit `X` are distinct. -/
+theorem unitX_zpow_injective [Nontrivial R] : Function.Injective (unitX ^ · : ℤ → R⸨X⸩ˣ) := by
+  intro a b h
+  have := (unitX_zpow_eq_map_ofPowerSeries_iff (R := R) (n := a - b) (v := 1)).1 <| by
+    rw [zpow_sub, map_one, mul_inv_eq_one]
+    exact h
+  omega
 
 open HahnSeries in
 /-- If a multiplicative map carries `X` to `X^d v`, it carries each Laurent monomial `X^n`

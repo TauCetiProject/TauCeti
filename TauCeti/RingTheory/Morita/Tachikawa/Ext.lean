@@ -113,13 +113,12 @@ private theorem surjective_lcomp_of_two_le_dominantDimension [Module.IsGenerator
   have hExt : Subsingleton (Ext E S.X₁ 1) :=
     ModuleCat.subsingleton_ext_of_natCast_le_dominantDimension S.X₁ (n := 2) h E hdual 1
       (by norm_num)
-  obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₃ E hS (Ext.mk₀ (𝟙 E)) rfl (hExt.elim _ _)
-  rw [← Ext.mk₀_homEquiv₀_apply x, Ext.mk₀_comp_mk₀] at hx
+  obtain ⟨s, hs⟩ := (hS.mk₀_comp_extClass_eq_zero_iff (𝟙 E)).1 (hExt.elim _ _)
   -- The splitting `E → Hom_A(K, M)` is zero, since evaluations separate points.
   have hE (y : E) : y = 0 := by
-    have hy : (Ext.homEquiv₀ x).hom y = 0 := LinearMap.ext fun z ↦
-      LinearMap.congr_fun (hM (LinearMap.applyₗ' (Module.End A M) z ∘ₗ (Ext.homEquiv₀ x).hom)) y
-    have h' := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom ((Ext.mk₀_bijective _ _).1 hx)) y
+    have hy : s.hom y = 0 := LinearMap.ext fun z ↦
+      LinearMap.congr_fun (hM (LinearMap.applyₗ' (Module.End A M) z ∘ₗ s.hom)) y
+    have h' := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom hs) y
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply,
       hy, map_zero] at h'
     exact h'.symm

@@ -60,7 +60,9 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
 ## Main declarations
 
 * `TauCeti.UnitAddTorus.littlewoodPaleyBlockLp`: the block `Δⱼ c` as an element of `Lᵖ(𝕋ᵈ)`, with
-  Fourier coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlockLp`)
+  Fourier coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlockLp`),
+  `L²` norm given by `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`
+  (`TauCeti.UnitAddTorus.hasSum_norm_sq_littlewoodPaleyBlockLp`)
   and integrals `∫ (Δⱼ c) g = ∑ₙ ψⱼ(n) c(n) ĝ(-n)` against `g ∈ Lʳ(𝕋ᵈ)`
   (`TauCeti.UnitAddTorus.integral_littlewoodPaleyBlockLp_mul`).
 * `TauCeti.UnitAddTorus.MemBesov φ s p q c`: the predicate `c ∈ B^s_{p,q}(𝕋ᵈ)`, closed under the
@@ -226,6 +228,14 @@ theorem mFourierCoeff_littlewoodPaleyBlockLp {p : ℝ≥0∞} [Fact (1 ≤ p)] (
   · rfl
   · simp [hs n hn]
 
+/-- **Parseval's identity for a block.** `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`. -/
+theorem hasSum_norm_sq_littlewoodPaleyBlockLp (j : ℕ) (c : (d → ℤ) → ℂ) :
+    HasSum (fun n ↦ φ.inhomogeneousLittlewoodPaley j (latticePoint n) ^ 2 * ‖c n‖ ^ 2)
+      (‖littlewoodPaleyBlockLp φ 2 j c‖ ^ 2) :=
+  (hasSum_norm_sq_mFourierCoeff (littlewoodPaleyBlockLp φ 2 j c)).congr_fun fun n ↦ by
+    rw [mFourierCoeff_littlewoodPaleyBlockLp, norm_mul, mul_pow, Complex.norm_real,
+      Real.norm_eq_abs, sq_abs]
+
 /-- The block `Δⱼ c` only depends on the products `ψⱼ(n) c(n)`. -/
 theorem littlewoodPaleyBlockLp_congr {p : ℝ≥0∞} [Fact (1 ≤ p)] {j : ℕ} {c c' : (d → ℤ) → ℂ}
     (h : ∀ n, (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n =
@@ -339,18 +349,11 @@ theorem sum_mFourierCoeff_littlewoodPaleyBlockLp {p : ℝ≥0∞} [Fact (1 ≤ p
   rw [φ.one_of_mem_closedBall (by simpa [norm_smul, inv_mul_le_iff₀] using hn),
     Complex.ofReal_one, one_mul]
 
-omit [Fintype d] in
-variable (φ) in
-/-- Every radius is at most `2^N φ.rIn` for some `N`. -/
-private theorem exists_le_two_pow_mul_rIn (r : ℝ) : ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
-  exact ⟨N, ((div_lt_iff₀ φ.rIn_pos).1 hN).le⟩
-
 /-- A formal Fourier series is determined by its blocks in any `Lᵖ`. -/
 theorem eq_of_forall_littlewoodPaleyBlockLp_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {c c' : (d → ℤ) → ℂ}
     (h : ∀ j, littlewoodPaleyBlockLp φ p j c = littlewoodPaleyBlockLp φ p j c') : c = c' := by
   funext n
-  obtain ⟨N, hN⟩ := exists_le_two_pow_mul_rIn φ ‖latticePoint n‖
+  obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖
   rw [← sum_mFourierCoeff_littlewoodPaleyBlockLp (p := p) hN c,
     ← sum_mFourierCoeff_littlewoodPaleyBlockLp (p := p) hN c']
   simp only [h]
@@ -593,7 +596,7 @@ finitely many nonzero coefficients has only finitely many nonzero blocks. -/
 theorem memBesov_of_finite_support {c : (d → ℤ) → ℂ} (hc : (Function.support c).Finite) :
     MemBesov φ s p q c := by
   obtain ⟨R, hR⟩ := (hc.image fun n ↦ ‖latticePoint n‖).bddAbove
-  obtain ⟨N, hN'⟩ := exists_le_two_pow_mul_rIn φ R
+  obtain ⟨N, hN'⟩ := φ.exists_le_two_pow_mul_rIn R
   refine (memℓp_zero ((Finset.range (N + 1)).finite_toSet.subset fun j hj ↦ ?_)).of_exponent_ge
     bot_le
   by_contra hjN
@@ -784,7 +787,7 @@ theorem weightedBlocks_smul (a : ℂ) (u : BesovSpace φ s p q) :
     (a • u).weightedBlocks = a • u.weightedBlocks := by
   ext1
   funext j
-  simp only [weightedBlocks_apply, coeff_smul, map_smul, lp.coeFn_smul, Pi.smul_apply]
+  simp only [weightedBlocks_apply, coeff_smul, map_smul, FunLike.coe_smul, Pi.smul_apply]
   exact smul_comm _ _ _
 
 /-- An element of a periodic Besov space is determined by its weighted blocks. -/
@@ -862,7 +865,7 @@ theorem norm_le_mul_norm_of_forall_rpow_mul_norm_le {s' B : ℝ} (hB : 0 ≤ B)
     ‖v‖ ≤ B * ‖u‖ := by
   rw [← norm_weightedBlocks, ← norm_weightedBlocks, ← Complex.norm_of_nonneg hB, ← norm_smul]
   refine lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
-  rw [lp.coeFn_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg hB,
+  rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg hB,
     norm_weightedBlocks_apply, norm_weightedBlocks_apply]
   exact h j
 
@@ -895,9 +898,9 @@ variable (φ s p q) in
 /-- The `n`-th Fourier coefficient on `B^s_{p,q}(𝕋ᵈ)`, as a continuous linear functional. -/
 def coeffCLM (n : d → ℤ) : BesovSpace φ s p q →L[ℂ] ℂ :=
   LinearMap.mkContinuous ((LinearMap.proj n).comp (coeffₗ φ s p q))
-    (∑ j ∈ Finset.range ((exists_le_two_pow_mul_rIn φ ‖latticePoint n‖).choose + 1),
+    (∑ j ∈ Finset.range ((φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖).choose + 1),
       ((2 : ℝ) ^ (s * j))⁻¹)
-    fun u ↦ norm_coeff_le u (exists_le_two_pow_mul_rIn φ ‖latticePoint n‖).choose_spec
+    fun u ↦ norm_coeff_le u (φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖).choose_spec
 
 @[simp]
 theorem coeffCLM_apply (n : d → ℤ) (u : BesovSpace φ s p q) :
@@ -909,7 +912,7 @@ theorem coeffCLM_apply (n : d → ℤ) (u : BesovSpace φ s p q) :
 `TauCeti.UnitAddTorus.sum_mFourierCoeff_littlewoodPaleyBlockLp`, a condition continuous in `G`. -/
 theorem isClosed_range_weightedBlocks :
     IsClosed (Set.range (weightedBlocks : BesovSpace φ s p q → _)) := by
-  choose N hN using fun n : d → ℤ ↦ exists_le_two_pow_mul_rIn φ ‖latticePoint n‖
+  choose N hN using fun n : d → ℤ ↦ φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖
   -- The coefficients recovered from a sequence of `Lᵖ` functions.
   set Λ : lp (fun _ : ℕ ↦ Lp ℂ p (volume : Measure (UnitAddTorus d))) q → (d → ℤ) → ℂ :=
     fun G n ↦ ∑ j ∈ Finset.range (N n + 1),
@@ -949,17 +952,17 @@ theorem norm_le_of_forall_rpow_mul_norm_le_sum_Ico {K : ℝ} (hK : 0 ≤ K) {L :
       K * ∑ k ∈ Finset.Ico (j - L) (j + L), ‖b k‖) :
     ‖v‖ ≤ K * (2 * L) * ‖b‖ := by
   -- The window sums of the `‖bₖ‖`, as an element of `ℓ^q`.
-  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.normSeq b) L
+  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm b) L
   rw [← norm_weightedBlocks]
   calc ‖v.weightedBlocks‖ ≤ ‖K • w‖ :=
         lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ by
-          rw [norm_weightedBlocks_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hw]
-          simp only [lp.normSeq_apply]
+          rw [norm_weightedBlocks_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
+          simp only [lp.coe_toNorm]
           exact (h j).trans (Real.le_norm_self _)
     _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
     _ ≤ K * (2 * L * ‖b‖) := by
         gcongr
-        exact hwn.trans_eq (by rw [lp.norm_normSeq])
+        exact hwn.trans_eq (by rw [lp.norm_toNorm])
     _ = K * (2 * L) * ‖b‖ := by ring
 
 /-- **Window bounds.** If each weighted block `2^{js} ‖Δ'ⱼ v‖` of `v`, taken in a periodic Besov
@@ -970,9 +973,9 @@ theorem norm_le_of_rpow_mul_norm_le_sum_Ico {φ' : ContDiffBump (0 : EuclideanSp
     (h : ∀ j : ℕ, 2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ' p j v.coeff‖ ≤
       K * ∑ k ∈ Finset.Ico (j - L) (j + L), 2 ^ (s * k) * ‖littlewoodPaleyBlockLp φ p k u.coeff‖) :
     ‖v‖ ≤ K * (2 * L) * ‖u‖ := by
-  refine (norm_le_of_forall_rpow_mul_norm_le_sum_Ico hK v (lp.normSeq u.weightedBlocks)
-    fun j ↦ ?_).trans_eq (by rw [lp.norm_normSeq, norm_weightedBlocks])
-  simp only [lp.normSeq_apply, norm_norm]
+  refine (norm_le_of_forall_rpow_mul_norm_le_sum_Ico hK v (lp.toNorm u.weightedBlocks)
+    fun j ↦ ?_).trans_eq (by rw [lp.norm_toNorm, norm_weightedBlocks])
+  simp only [lp.coe_toNorm, norm_norm]
   simpa only [norm_weightedBlocks_apply] using h j
 
 /-- The norms of `B^s_{p,q}(𝕋ᵈ)` built from two bump functions are comparable: there is `C`,
@@ -1101,7 +1104,7 @@ private theorem exists_norm_le_of_coeff_eq_of_exponent_le (hpr : p ≤ r) :
         lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
     _ = C * ‖u.weightedBlocks‖ := by
         rw [lp.norm_const_smul (zero_lt_one.trans_le Fact.out).ne', Complex.norm_of_nonneg hC]
-  rw [norm_weightedBlocks_apply, lp.coeFn_smul, Pi.smul_apply, norm_smul,
+  rw [norm_weightedBlocks_apply, FunLike.coe_smul, Pi.smul_apply, norm_smul,
     Complex.norm_of_nonneg hC, norm_weightedBlocks_apply, ← h]
   exact hB s p r hpr j u.coeff
 

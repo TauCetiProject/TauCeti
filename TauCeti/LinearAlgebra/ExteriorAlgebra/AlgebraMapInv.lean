@@ -7,11 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 -- Private: `CliffordAlgebra.contractRight_ι_mul` and
 -- `Module.Basis.exteriorAlgebra_eq_prod_map_sort` are used only inside proofs.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Zero
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # The constant term of an exterior algebra element
@@ -41,6 +43,10 @@ involution and reversion, and cyclic.
   preserve the constant term.
 * `ExteriorAlgebra.algebraMapInv_contractRight`: left and right contraction against the same
   functional have the same constant term.
+* `ExteriorAlgebra.algebraMapInv_contractLeft_contractLeft_ι_mul_ι` and
+  `exteriorPower.pairingDual_ιMulti_two_apply`: contracting a bivector with `f` and then with `g`
+  leaves as constant term its pairing with `f ∧ g`, so on `m ∧ n` the determinant
+  `f m * g n - f n * g m`.
 * `Module.Basis.exteriorAlgebra_repr_empty`: the constant term is the coordinate at the empty index
   set in the basis `Module.Basis.ExteriorAlgebra` attached to any basis of `M`.
 -/
@@ -123,6 +129,25 @@ theorem algebraMapInv_contractRight (d : Module.Dual R M) (x : ExteriorAlgebra R
     rw [contractRight_ι_mul, contractLeft_ι_mul]
     simp
 
+/-- **Two contractions of a product of two generators.** Contracting `m ∧ n` first with `f` and
+then with `g` leaves the constant term `f m * g n - f n * g m`, the determinant of the values of `f`
+and `g` at `m` and `n`. -/
+@[simp]
+theorem algebraMapInv_contractLeft_contractLeft_ι_mul_ι (f g : Module.Dual R M) (m n : M) :
+    algebraMapInv (contractLeft g (contractLeft f (ι R m * ι R n))) = f m * g n - f n * g m := by
+  simp [contractLeft_ι_mul, contractLeft_algebraMap_mul, Algebra.smul_def, mul_comm]
+
+/-- **The pairing of `f ∧ g` with a bivector is a double contraction.** The pairing
+`exteriorPower.pairingDual` of `f ∧ g` with `x ∈ ⋀² M` is the constant term of `g ⌋ (f ⌋ x)`. -/
+theorem _root_.exteriorPower.pairingDual_ιMulti_two_apply (f g : Module.Dual R M)
+    (x : ⋀[R]^2 M) :
+    exteriorPower.pairingDual R M 2 (exteriorPower.ιMulti R 2 ![f, g]) x =
+      algebraMapInv (contractLeft g (contractLeft f (x : ExteriorAlgebra R M))) := by
+  refine LinearMap.congr_fun (exteriorPower.linearMap_ext_ιMulti_two
+    (g := algebraMapInv.toLinearMap ∘ₗ contractLeft g ∘ₗ contractLeft f ∘ₗ (⋀[R]^2 M).subtype)
+    fun m n ↦ ?_) x
+  simp [exteriorPower.pairingDual_ιMulti_ιMulti, Matrix.det_fin_two, mul_comm]
+
 /-- **The constant term is the coordinate at the empty index set** in the exterior-algebra basis
 attached to any basis `b` of `M`: every other basis vector is a product of at least one generator,
 so has constant term zero. -/
@@ -136,7 +161,7 @@ theorem _root_.Module.Basis.exteriorAlgebra_repr_empty {I : Type*} [LinearOrder 
     Module.Basis.exteriorAlgebra_eq_prod_map_sort, map_list_prod, List.map_map, List.map_map]
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp
-  · rw [Finsupp.single_apply, ite_eq_right hs.ne_empty, eq_comm]
+  · rw [Finsupp.single_apply, ite_eq_right hs.ne_empty.symm, eq_comm]
     obtain ⟨i, hi⟩ := hs
     exact List.prod_eq_zero (List.mem_map.mpr ⟨i, (Finset.mem_sort _).mpr hi, by simp⟩)
 

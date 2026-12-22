@@ -82,7 +82,9 @@ from bounded thresholds is integrable. For measures on the nonnegative half-line
 of the shifted tail is the extended integral of a truncated difference. A finite first moment
 therefore makes every shifted tail integrable. For measures on `ℝ`, the stop-loss transform
 `∫ (x - t)⁺` equals the integral of the shifted tail; integrability of the positive part
-also gives integrability of that tail, without requiring the measure to be finite.
+also gives integrability of that tail, without requiring the measure to be finite. For a finite
+measure, the increments of the reflected transform `z ↦ ∫ (-x - z)⁺` are bounded below and above by
+the measures of left half-lines.
 
 Finally, an affine domination `μ s ≤ c * ν s + δ` of measures on all measurable sets extends to
 the integrals of functions with values in `[0, 1]`, with the constant `δ` paid once. This follows
@@ -115,8 +117,9 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
 * `MeasureTheory.Measure.exists_strictMono_ae_tendsto_measure_symmDiff_setOf_lt` — along a
   subsequence of an `L¹`-convergent sequence, the superlevel sets converge in measure at almost
   every level;
-* `MeasureTheory.Measure.measurable_measure_ofReal_lt` — the distribution function
-  `t ↦ m {f > t}` is measurable;
+* `MeasureTheory.Measure.antitone_measure_ofReal_lt`,
+  `MeasureTheory.Measure.measurable_measure_ofReal_lt` — the distribution function
+  `t ↦ m {f > t}` is antitone, hence measurable;
 * `MeasureTheory.Measure.lintegral_min_rpow_eq` — the integral of a truncated power
   `min f k ^ p`, level by level up to the cap `k`;
 * `MeasureTheory.Measure.tendsto_lintegral_mul_min_rpow` — the truncated integrals
@@ -150,6 +153,11 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   integrability criteria for positive real-power moments.
 * `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
   formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
+* `MeasureTheory.integrable_max_neg_sub_iff`,
+  `MeasureTheory.Integrable.mul_measureReal_Iic_le_integral_max_neg_sub_sub` and
+  `MeasureTheory.Integrable.integral_max_neg_sub_sub_le_mul_measureReal_Iio` — for a finite
+  measure with integrable negative part, `∫ (-x - z')⁺ dμ - ∫ (-x - z)⁺ dμ` lies between
+  `(z - z') μ (-∞, -z]` and `(z - z') μ (-∞, -z')`;
 * `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
   extends from sets to functions with values at most `1`;
 * `TauCeti.lintegral_div_rpow_le_of_measure_lt_le` — a distributional domination
@@ -359,11 +367,15 @@ theorem lintegral_min_rpow_eq (m : Measure α) {f : α → ℝ≥0∞} (hf : AEM
       eq_empty_iff_forall_notMem.2 fun x hx => not_lt.2 ((min_le_right _ _).trans hk) hx
     rw [indicator_of_notMem (by simpa using htk), hempty, measure_empty, zero_mul]
 
+/-- The distribution function `t ↦ m {f > t}` is antitone. -/
+theorem antitone_measure_ofReal_lt (m : Measure α) (f : α → ℝ≥0∞) :
+    Antitone fun t : ℝ => m {x | ENNReal.ofReal t < f x} := fun _ _ htt' =>
+  measure_mono fun _ hx => lt_of_le_of_lt (ENNReal.ofReal_le_ofReal htt') hx
+
 /-- The distribution function `t ↦ m {f > t}` is measurable, being antitone. -/
 theorem measurable_measure_ofReal_lt (m : Measure α) (f : α → ℝ≥0∞) :
     Measurable fun t : ℝ => m {x | ENNReal.ofReal t < f x} :=
-  Antitone.measurable fun _ _ htt' =>
-    measure_mono fun _ hx => lt_of_le_of_lt (ENNReal.ofReal_le_ofReal htt') hx
+  (antitone_measure_ofReal_lt m f).measurable
 
 open Filter Topology in
 /-- **Removing a truncation.** As `k → ∞`, the integrals of `g ^ q min(g, k) ^ δ` increase to the
@@ -946,6 +958,99 @@ theorem integral_abs_indicator_Iio_sub_indicator_Iio_zero (a : ℝ) :
   rw [h, integral_add' (integrable_indicator_Ico_one _ _) (integrable_indicator_Ico_one _ _)]
   simp [integral_indicator_one measurableSet_Ico]
 
+/-- A signed layer with an a.e. measurable endpoint and threshold is a.e. measurable. -/
+theorem _root_.AEMeasurable.indicator_Iio_sub_indicator_Iio_zero
+    {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g : α → ℝ} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    AEMeasurable
+      (fun z ↦ ((Iio (f z)).indicator (1 : ℝ → ℝ) (g z) - (Iio 0).indicator 1 (g z))) μ := by
+  simp only [indicator_apply, mem_Iio, Pi.one_apply]
+  exact (aemeasurable_const.indicator₀ (nullMeasurableSet_lt hg hf)).sub
+    (aemeasurable_const.indicator₀ (nullMeasurableSet_lt hg aemeasurable_const))
+
+section SignedLayers
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] {X Y : Ω → ℝ}
+
+omit [SFinite P] in
+/-- The signed layer of an integrable function is jointly integrable in the sample and threshold. -/
+theorem _root_.MeasureTheory.Integrable.integrable_prod_indicator_Iio_sub_indicator_Iio_zero
+    (hX : Integrable X P) :
+    Integrable (fun z : Ω × ℝ ↦
+      (Iio (X z.1)).indicator (1 : ℝ → ℝ) z.2 - (Iio 0).indicator 1 z.2) (P.prod volume) := by
+  refine (integrable_prod_iff
+    (hX.aemeasurable.comp_fst.indicator_Iio_sub_indicator_Iio_zero
+      measurable_snd.aemeasurable).aestronglyMeasurable).2 ⟨?_, ?_⟩
+  · exact ae_of_all _ fun ω ↦ integrable_indicator_Iio_sub_indicator_Iio_zero (X ω)
+  · simpa using hX.abs
+
+/-- The averaged signed layer is integrable over the threshold line. -/
+theorem _root_.MeasureTheory.Integrable.integrable_integral_indicator_Iio_sub_indicator_Iio_zero
+    (hX : Integrable X P) :
+    Integrable (fun t ↦ ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) :=
+  (hX.integrable_prod_indicator_Iio_sub_indicator_Iio_zero).integral_prod_right
+
+/-- Integrating the averaged signed layer recovers the integral of the function. -/
+theorem _root_.MeasureTheory.Integrable.integral_integral_indicator_Iio_sub_indicator_Iio_zero
+    (hX : Integrable X P) :
+    (∫ t, ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) =
+      ∫ ω, X ω ∂P := by
+  have h := hX.integrable_prod_indicator_Iio_sub_indicator_Iio_zero
+  rw [← integral_prod_symm _ h, integral_prod _ h]
+  simp
+
+omit [SFinite P] in
+/-- The product of two signed layers is jointly integrable in the sample and both thresholds
+when the underlying functions are a.e. measurable and their product is integrable. -/
+theorem _root_.AEMeasurable.integrable_prod_indicator_Iio_sub_indicator_Iio_zero_mul
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    (hXY : Integrable (X * Y) P) :
+    Integrable (fun z : Ω × ℝ × ℝ ↦
+      ((Iio (X z.1)).indicator (1 : ℝ → ℝ) z.2.1 - (Iio 0).indicator 1 z.2.1) *
+      ((Iio (Y z.1)).indicator (1 : ℝ → ℝ) z.2.2 - (Iio 0).indicator 1 z.2.2))
+      (P.prod volume) := by
+  let layer : ℝ → ℝ → ℝ := fun a t ↦ ((Iio a).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t)
+  let f := fun z : Ω × ℝ × ℝ ↦ layer (X z.1) z.2.1 * layer (Y z.1) z.2.2
+  have hm : AEMeasurable f (P.prod volume) :=
+    (hX.comp_fst.indicator_Iio_sub_indicator_Iio_zero (by fun_prop)).mul
+      (hY.comp_fst.indicator_Iio_sub_indicator_Iio_zero (by fun_prop))
+  refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨?_, ?_⟩
+  · exact ae_of_all _ fun ω ↦ (integrable_indicator_Iio_sub_indicator_Iio_zero (X ω)).mul_prod
+      (integrable_indicator_Iio_sub_indicator_Iio_zero (Y ω))
+  · refine hXY.abs.congr (ae_of_all _ fun ω ↦ ?_)
+    simp only [f, norm_mul, Measure.volume_eq_prod]
+    rw [integral_prod_mul (fun s ↦ ‖layer (X ω) s‖) (fun t ↦ ‖layer (Y ω) t‖)]
+    simp [layer, abs_mul]
+
+/-- The averaged product of signed layers is integrable over the threshold plane. -/
+theorem _root_.AEMeasurable.integrable_integral_indicator_Iio_sub_indicator_Iio_zero_mul
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    (hXY : Integrable (X * Y) P) :
+    Integrable (fun p : ℝ × ℝ ↦ ∫ ω,
+      ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
+      ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) :=
+  (hX.integrable_prod_indicator_Iio_sub_indicator_Iio_zero_mul hY hXY).integral_prod_right
+
+/-- Integrating the averaged product of signed layers recovers the integral of the product.
+Only the product needs to be integrable. -/
+theorem _root_.AEMeasurable.integral_integral_indicator_Iio_sub_indicator_Iio_zero_mul
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    (hXY : Integrable (X * Y) P) :
+    (∫ p : ℝ × ℝ, ∫ ω,
+      ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
+      ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) =
+      ∫ ω, (X * Y) ω ∂P := by
+  have h := hX.integrable_prod_indicator_Iio_sub_indicator_Iio_zero_mul hY hXY
+  rw [← integral_prod_symm _ h, integral_prod _ h]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  dsimp only
+  rw [Measure.volume_eq_prod, integral_prod_mul
+    (fun s ↦ (Iio (X ω)).indicator (1 : ℝ → ℝ) s - (Iio 0).indicator 1 s)
+    (fun t ↦ (Iio (Y ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t)]
+  simp
+
+end SignedLayers
+
 /-! ### Real-power moments and weighted tails -/
 
 section WeightedTail
@@ -1303,3 +1408,64 @@ theorem integrableOn_measureReal_Ioi_add {ρ : Measure ℝ} {t : ℝ}
   exact integrable_toReal_of_lintegral_ne_top hm.aemeasurable hfin.ne
 
 end MeasureTheory.Integrable
+
+namespace MeasureTheory
+
+/-- For a finite measure on `ℝ`, the function `x ↦ (-x - z)⁺` is integrable exactly when the
+negative part `x ↦ (-x)⁺` is: the two differ by at most `|z|`. -/
+theorem integrable_max_neg_sub_iff {μ : Measure ℝ} [IsFiniteMeasure μ] (z : ℝ) :
+    Integrable (fun x ↦ max (-x - z) 0) μ ↔ Integrable (fun x ↦ max (-x) 0) μ := by
+  -- moving the threshold from `a` to `b` changes the positive part by at most `|a - b|`
+  have key {a b : ℝ} (h : Integrable (fun x ↦ max (-x - a) 0) μ) :
+      Integrable (fun x ↦ max (-x - b) 0) μ := by
+    refine (h.add (integrable_const |a - b|)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (le_max_right _ _), Pi.add_apply]
+    exact max_le (by linarith [le_max_left (-x - a) 0, le_abs_self (a - b)]) (by positivity)
+  constructor <;> intro h
+  · simpa only [sub_zero] using key (b := 0) h
+  · exact key (a := 0) (by simpa only [sub_zero] using h)
+
+namespace Integrable
+
+variable {μ : Measure ℝ} [IsFiniteMeasure μ]
+
+/-- **Lower bound for an increment of `z ↦ ∫ (-x - z)⁺ dμ`.** For a finite measure on `ℝ` with
+integrable negative part and all `z`, `z'`, the integral at `z'` exceeds the integral at `z` by at
+least `(z - z') μ (-∞, -z]`. -/
+theorem mul_measureReal_Iic_le_integral_max_neg_sub_sub
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (z z' : ℝ) :
+    (z - z') * μ.real (Iic (-z)) ≤
+      ∫ x, max (-x - z') 0 ∂μ - ∫ x, max (-x - z) 0 ∂μ := by
+  have hint (y : ℝ) := (integrable_max_neg_sub_iff (μ := μ) y).2 hμ
+  rw [← integral_sub (hint z') (hint z), mul_comm, ← smul_eq_mul,
+    ← integral_indicator_const _ measurableSet_Iic]
+  refine integral_mono ((integrable_const _).indicator measurableSet_Iic)
+    ((hint z').sub (hint z)) fun x ↦ ?_
+  simp only [indicator_apply, mem_Iic]
+  split_ifs with hx
+  · rw [max_eq_left (by linarith : 0 ≤ -x - z)]
+    linarith [le_max_left (-x - z') 0]
+  · rw [max_eq_right (by linarith : -x - z ≤ 0), sub_zero]
+    exact le_max_right _ _
+
+/-- **Upper bound for an increment of `z ↦ ∫ (-x - z)⁺ dμ`.** For a finite measure on `ℝ` with
+integrable negative part and all `z`, `z'`, the integral at `z'` exceeds the integral at `z` by at
+most `(z - z') μ (-∞, -z')`. -/
+theorem integral_max_neg_sub_sub_le_mul_measureReal_Iio
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (z z' : ℝ) :
+    ∫ x, max (-x - z') 0 ∂μ - ∫ x, max (-x - z) 0 ∂μ ≤ (z - z') * μ.real (Iio (-z')) := by
+  have hint (y : ℝ) := (integrable_max_neg_sub_iff (μ := μ) y).2 hμ
+  rw [← integral_sub (hint z') (hint z), mul_comm, ← smul_eq_mul,
+    ← integral_indicator_const _ measurableSet_Iio]
+  refine integral_mono ((hint z').sub (hint z))
+    ((integrable_const _).indicator measurableSet_Iio) fun x ↦ ?_
+  simp only [indicator_apply, mem_Iio]
+  split_ifs with hx
+  · rw [max_eq_left (by linarith : 0 ≤ -x - z')]
+    linarith [le_max_left (-x - z) 0]
+  · rw [max_eq_right (by linarith : -x - z' ≤ 0), zero_sub, neg_nonpos]
+    exact le_max_right _ _
+
+end Integrable
+
+end MeasureTheory

@@ -71,17 +71,11 @@ theorem standardTameCover_algebraMap_residueField_surjective (he : e ≠ 0)
   -- Every element of the cover is congruent modulo the root `x ∈ Q` to an element of `A`.
   have hA (c : standardTameCover A f e) :
       ∃ a : A, algebraMap _ Q.ResidueField c = algebraMap A Q.ResidueField a := by
-    let φ := standardTameCoverQuotientSpanRootAlgEquiv f he
-    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (φ (Ideal.Quotient.mk _ c))
-    have hmk : Ideal.Quotient.mk (Ideal.span {AdjoinRoot.root (X ^ e - C f)}) c =
-        Ideal.Quotient.mk _ (AdjoinRoot.of _ a) := by
-      rw [← standardTameCoverQuotientSpanRootAlgEquiv_symm_mk f he, ha, AlgEquiv.symm_apply_apply]
-    rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton] at hmk
+    obtain ⟨a, ha⟩ := standardTameCover_exists_sub_algebraMap_mem_span_root he c
     refine ⟨a, ?_⟩
-    rw [IsScalarTower.algebraMap_apply A (standardTameCover A f e) Q.ResidueField,
-      AdjoinRoot.algebraMap_eq, ← sub_eq_zero, ← map_sub, Ideal.algebraMap_residueField_eq_zero]
-    obtain ⟨d, hd⟩ := hmk
-    exact hd ▸ Ideal.mul_mem_right d Q hxQ
+    rw [IsScalarTower.algebraMap_apply A (standardTameCover A f e) Q.ResidueField, ← sub_eq_zero,
+      ← map_sub, Ideal.algebraMap_residueField_eq_zero]
+    exact (Ideal.span_singleton_le_iff_mem Q).mpr hxQ ha
   intro z
   obtain ⟨c, d, -, rfl⟩ := IsFractionRing.div_surjective (A := standardTameCover A f e ⧸ Q) z
   obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective c

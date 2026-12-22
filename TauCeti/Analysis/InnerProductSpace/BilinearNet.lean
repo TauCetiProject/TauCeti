@@ -22,6 +22,9 @@ is the factor `(1 - 2η)⁻¹`, which is `2` when `η = 1 / 4`.
   `(v, x) ↦ ⟪v, T x⟫` on pairs of nearby points.
 * `ContinuousLinearMap.opNorm_le_of_isCover_sphere`: the bilinear `η`-net bound for the operator
   norm.
+* `ContinuousLinearMap.one_sub_two_mul_opNorm_le_sup'_of_isCover_sphere`: the same bound by the
+  maximum of `⟪v, T u⟫` without absolute values, for a net of the codomain sphere closed under
+  negation.
 -/
 
 public section
@@ -100,5 +103,37 @@ theorem opNorm_le_of_isCover_sphere {E F : Type*} [NormedAddCommGroup E]
       field_simp
     _ ≤ (1 - 2 * (η : ℝ))⁻¹ * M :=
       mul_le_mul_of_nonneg_left hsolve (inv_nonneg.mpr hden.le)
+
+/-- A bilinear `η`-net bound for the operator norm by a maximum. If `N` and `P` cover the unit
+spheres in the domain and codomain with radius `η < 1 / 2`, and `P` lies in the closed unit ball
+and is closed under negation, then `(1 - 2η) ‖T‖` is at most the maximum of `⟪v, T u⟫` over
+`u ∈ N` and `v ∈ P`. -/
+theorem one_sub_two_mul_opNorm_le_sup'_of_isCover_sphere {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] (T : E →L[ℝ] F)
+    {η : NNReal} (hη : η < (1 / 2 : NNReal)) {N : Finset E} {P : Finset F}
+    (hNP : (N ×ˢ P).Nonempty) (hP : (P : Set F) ⊆ closedBall (0 : F) 1)
+    (hPneg : ∀ v ∈ P, -v ∈ P) (hcoverₙ : IsCover η (sphere (0 : E) 1) N)
+    (hcoverₚ : IsCover η (sphere (0 : F) 1) P) :
+    (1 - 2 * (η : ℝ)) * ‖T‖ ≤ (N ×ˢ P).sup' hNP fun p ↦ Inner.inner ℝ p.2 (T p.1) := by
+  set M := (N ×ˢ P).sup' hNP fun p ↦ Inner.inner ℝ p.2 (T p.1)
+  have hle (u : E) (hu : u ∈ N) (v : F) (hv : v ∈ P) : Inner.inner ℝ v (T u) ≤ M := by
+    have h := Finset.le_sup' (fun p : E × F ↦ Inner.inner ℝ p.2 (T p.1)) (b := (u, v))
+      (Finset.mem_product.2 ⟨hu, hv⟩)
+    simpa only using h
+  -- Since `P` is symmetric, the maximum also bounds the absolute values.
+  have habs (u : E) (hu : u ∈ N) (v : F) (hv : v ∈ P) : |Inner.inner ℝ v (T u)| ≤ M := by
+    have h := hle u hu (-v) (hPneg v hv)
+    rw [inner_neg_left] at h
+    exact abs_le.2 ⟨by linarith, hle u hu v hv⟩
+  obtain ⟨⟨u, v⟩, huv⟩ := id hNP
+  obtain ⟨hu, hv⟩ := Finset.mem_product.1 huv
+  have hT := T.opNorm_le_of_isCover_sphere hη ((abs_nonneg _).trans (habs u hu v hv)) hP habs
+    hcoverₙ hcoverₚ
+  have hden : 0 < 1 - 2 * (η : ℝ) := by
+    have : (η : ℝ) < 1 / 2 := by exact_mod_cast hη
+    linarith
+  calc (1 - 2 * (η : ℝ)) * ‖T‖ ≤ (1 - 2 * (η : ℝ)) * ((1 - 2 * (η : ℝ))⁻¹ * M) :=
+        mul_le_mul_of_nonneg_left hT hden.le
+    _ = M := by field_simp
 
 end ContinuousLinearMap

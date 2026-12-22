@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Basic
+public import TauCeti.Combinatorics.SimpleGraph.IntersectionGraph
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Comparability
 
 import Mathlib.SetTheory.Cardinal.Order
@@ -15,8 +16,9 @@ import TauCeti.Order.Interval.Set.OrdConnected
 /-!
 # Interval graphs
 
-The *intersection graph* of a family of sets `I : V → Set α` (`SimpleGraph.intersectionGraph I`)
-joins two distinct indices when their sets meet. When `α` is a linear order and every `I v` is
+The *intersection graph* of a family of sets `I : V → Set α` (`SimpleGraph.intersectionGraph I`,
+defined in `TauCeti.Combinatorics.SimpleGraph.IntersectionGraph`) joins two distinct indices when
+their sets meet. When `α` is a linear order and every `I v` is
 order-connected (`Set.OrdConnected`), for instance a closed, open or half-open interval of `ℝ`, or
 empty, this is an *interval graph*. Interval graphs are chordal, and their complements are
 comparability graphs, so the complements of interval graphs are perfect.
@@ -33,10 +35,6 @@ comparability graphs, so the complements of interval graphs are perfect.
 
 Order-connectedness cannot be dropped: the sets `{0, 1}`, `{1, 2}`, `{2, 3}`, `{3, 0}` of `ℕ`
 have the 4-cycle as intersection graph (`SimpleGraph.not_isChordal_intersectionGraph_pair`).
-
-## Main definitions
-
-* `SimpleGraph.intersectionGraph I`: the intersection graph of a family of sets.
 
 ## Main results
 
@@ -58,24 +56,6 @@ public section
 namespace SimpleGraph
 
 variable {V α : Type*} {I : V → Set α}
-
-/-- The *intersection graph* of a family of sets `I : V → Set α`: two distinct indices are adjacent
-when their sets meet. -/
-def intersectionGraph (I : V → Set α) : SimpleGraph V :=
-  fromRel fun u v ↦ (I u ∩ I v).Nonempty
-
-@[simp]
-theorem intersectionGraph_adj {u v : V} :
-    (intersectionGraph I).Adj u v ↔ u ≠ v ∧ (I u ∩ I v).Nonempty := by
-  rw [intersectionGraph, fromRel_adj, Set.inter_comm (I v), or_self]
-
-/-- Two distinct indices are adjacent in the complement of an intersection graph exactly when
-their sets are disjoint. -/
-theorem compl_intersectionGraph_adj {u v : V} :
-    (intersectionGraph I)ᶜ.Adj u v ↔ u ≠ v ∧ Disjoint (I u) (I v) := by
-  rw [compl_adj, intersectionGraph_adj, Set.disjoint_iff_inter_eq_empty,
-    ← Set.not_nonempty_iff_eq_empty]
-  exact and_congr_right fun h ↦ by simp [h]
 
 /-- **Interval graphs are chordal**: the intersection graph of a family of order-connected sets in
 a linear order has no induced cycle on four or more vertices. -/

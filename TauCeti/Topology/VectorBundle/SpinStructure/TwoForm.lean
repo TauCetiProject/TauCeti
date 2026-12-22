@@ -236,6 +236,7 @@ instance instContinuousSMul : ContinuousSMul SpinC (TwoFormModel hQ b) := by
   -- `g • α` is `⋀² π(g) α` read through the isometry `toExteriorPower`, where `⋀² V` carries
   -- the topology of its norm rather than that of a subspace of the exterior algebra.
   let : TopologicalSpace (⋀[ℝ]^2 V) := UniformSpace.toTopologicalSpace
+  have : IsModuleTopology ℝ V := isModuleTopologyOfFiniteDimensional
   refine ((toExteriorPower (hQ := hQ) (b := b)).symm.continuous.comp
     ((vectorRepresentation hQ b).continuous_exteriorPower_apply
       (continuous_vectorRepresentation_apply hQ b) 2 (toExteriorPower α))).congr fun g ↦ ?_

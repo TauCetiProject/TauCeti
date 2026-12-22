@@ -187,9 +187,7 @@ private theorem componentW1pₗ_injective :
     rw [← h1, h3, h2]
   -- On the carrier of `c`, an open subset of `Ω`, `componentFun φ` is the constant `φ c`.
   obtain ⟨x, hx⟩ := c.carrierIn_nonempty
-  have hopen : IsOpen c.carrierIn := by
-    rw [ConnectedComponents.carrierIn_eq_connectedComponentIn hx]
-    exact Omega.isOpen.connectedComponentIn
+  have hopen : IsOpen c.carrierIn := Omega.isOpen.isOpen_carrierIn c
   refine eq_of_ae_eq_of_mem_nhds (μ := mu) (hopen.mem_nhds hx) (hopen.mem_nhds hx) ?_
     (ae_restrict_of_ae_restrict_of_subset c.carrierIn_subset hval)
   filter_upwards [ae_restrict_mem hopen.measurableSet] with y hy
@@ -211,7 +209,7 @@ private theorem range_componentW1pₗ :
   · intro hu
     obtain ⟨g, hg, hug⟩ := W1p.exists_isLocallyConstant_ae_eq_of_gradient_eq_zero hu
     -- The value of `u` on a component is the value of `g` at a chosen point of it.
-    let rep := Function.surjInv (ConnectedComponents.surjective_coe (α := (Omega : Set E)))
+    let rep := Function.surjInv (ConnectedComponents.surjective_coe (X := (Omega : Set E)))
     refine ⟨fun c => g (rep c), W1p.ext_value ?_⟩
     have hpt : ∀ x ∈ Omega, componentFun (fun c => g (rep c)) x = g x := fun x hx => by
       rw [componentFun_of_mem _ hx]

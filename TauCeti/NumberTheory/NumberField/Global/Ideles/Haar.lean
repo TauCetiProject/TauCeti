@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.FormMeasure
 
 /-!
 # The normalized Haar measure on the ideles
@@ -35,11 +38,20 @@ the restricted product of the local Haar measures `d^×x_v` on `K_vˣ` with `d^�
   restricted product of local Haar measures `d^×x_v` with `d^×x_v(𝒪_vˣ) = 1`.
 * `TauCeti.GlobalNumberFields.ideleHaar_preimage_prod`: the ideles with infinite part in `s` and
   finite part in `t` have mass `d^×x_∞(s) · d^×x_f(t)`.
+* `TauCeti.GlobalNumberFields.ideleHaar_eq_map_prod_restrictedHaar_unitsFormMeasure` and
+  `TauCeti.GlobalNumberFields.ideleHaar_preimage_prod_box`: the finite factors are the form
+  measures `|dx/x|` corrected by `(1 - (N v)⁻¹)⁻¹`, where `N v` is the residue cardinality.
+  On boxes prescribing `𝒪_vˣ` outside a finite set, all but finitely many corrected masses are one.
 * `TauCeti.GlobalNumberFields.ideleHaar_preimage_prod_integralUnits`: `d^×x` of `Ôˣ` times a set
   `s` of infinite ideles is `d^×x_∞(s)`; in the mixed space, it is the `TauCeti.mixedMultHaar`
   mass of the box (`ideleHaar_preimage_mixedSpace_prod_integralUnits`).
 * `TauCeti.GlobalNumberFields.ideleHaar_box_one_exp_one`: `Ôˣ` times the box with `[1, e]` at the
   real places and `1 ≤ |z| ≤ e` at the complex places has mass `(4π) ^ r₂`.
+* `TauCeti.GlobalNumberFields.coe_ideleNorm_prodUnits_symm`: on `(x_∞, x_f)`, the idele norm splits
+  as `mixedEmbedding.norm x_∞ * distribHaarChar 𝔸ᶠ[K] x_f`.
+* `TauCeti.GlobalNumberFields.measureReal_integralUnits_inter_finiteIdeleCongruenceNbhd_ne_zero`:
+  the intersection of `Ôˣ` with any finite-idele congruence neighbourhood
+  `finiteIdeleCongruenceNbhd d` has nonzero finite-idele Haar measure.
 -/
 public section
 
@@ -107,6 +119,49 @@ theorem ideleHaar_preimage_prod (s : Set (InfiniteAdeleRing K)ˣ)
   rw [← prod_prod, ← map_ideleHaar]
   exact ((ContinuousMulEquiv.prodUnits _ _).toHomeomorph.measurableEmbedding.map_apply _ _).symm
 
+section FormMeasure
+
+open scoped ENNReal
+
+variable [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K)]
+  [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K)]
+
+variable (K) in
+/-- The normalized idele measure is the product of its archimedean part and the restricted
+product of the local form measures `|dx/x|` with convergence factors `(1 - (N v)⁻¹)⁻¹`.
+Here `dx` gives `𝒪_v` mass one and `N v` is the residue cardinality. -/
+theorem ideleHaar_eq_map_prod_restrictedHaar_unitsFormMeasure :
+    ideleHaar K = ((infiniteIdeleHaar K).prod
+      ((restrictedHaar (fun v : HeightOneSpectrum (𝓞 K) ↦
+        (Submonoid.ofClass (v.adicCompletionIntegers K)).units)
+        (fun v ↦ (1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹)⁻¹ •
+          unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K)))
+        (hμ := fun v ↦ by
+          rw [← v.unitsHaar_adicCompletion_eq_smul_unitsFormMeasure]
+          infer_instance)
+        ((FiniteAdeleRing.eventually_smul_unitsFormMeasure_eq_one_iff _ K _).mpr
+          (.of_forall fun _ ↦ rfl))).map
+          (FiniteAdeleRing.unitsContinuousMulEquiv (𝓞 K) K).symm)).map
+      (ContinuousMulEquiv.prodUnits _ _).symm := by
+  simpa only [← HeightOneSpectrum.unitsHaar_adicCompletion_eq_smul_unitsFormMeasure] using
+    ideleHaar_eq_map_prod_restrictedHaar K (fun v ↦ unitsHaar (v.adicCompletion K))
+      (fun v ↦ v.unitsHaar_units_adicCompletionIntegers)
+
+/-- For a box with `C v = 𝒪_vˣ` outside a finite set, the normalized idele measure is the
+archimedean mass times the product of the corrected local form masses. The cofinite condition
+makes all but finitely many corrected factors equal to one. -/
+theorem ideleHaar_preimage_prod_box (s : Set (InfiniteAdeleRing K)ˣ)
+    {C : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K)ˣ}
+    (hC : ∀ᶠ v in Filter.cofinite, C v = (Submonoid.ofClass (v.adicCompletionIntegers K)).units) :
+    ideleHaar K (ContinuousMulEquiv.prodUnits _ _ ⁻¹' s ×ˢ
+        (FiniteAdeleRing.unitsContinuousMulEquiv (𝓞 K) K ⁻¹' RestrictedProduct.box C)) =
+      infiniteIdeleHaar K s * ∏ᶠ v, (1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹)⁻¹ *
+        unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K)) (C v) := by
+  rw [ideleHaar_preimage_prod,
+    FiniteAdeleRing.haarMeasure_preimage_box_eq_finprod_unitsFormMeasure _ K hC]
+
+end FormMeasure
+
 /-- **`d^×x` of `Ôˣ` times a set of infinite ideles.** The ideles with infinite part in `s` and
 every finite component in `𝒪_vˣ` have mass `d^×x_∞(s)`. -/
 theorem ideleHaar_preimage_prod_integralUnits (s : Set (InfiniteAdeleRing K)ˣ) :
@@ -139,5 +194,51 @@ theorem ideleHaar_box_one_exp_one :
           (FiniteAdeleRing.integralUnits (𝓞 K) K)) =
       ENNReal.ofReal (4 * Real.pi) ^ nrComplexPlaces K := by
   rw [ideleHaar_preimage_prod_integralUnits, infiniteIdeleHaar_box_one_exp_one]
+
+section NormAndCutoff
+
+open scoped NNReal NumberField.AdeleRing
+
+open scoped Classical in
+/-- Through `ContinuousMulEquiv.prodUnits`, the idele norm splits as the product of the mixed-space
+norm on the infinite component and the Haar module `distribHaarChar` on the finite component. -/
+theorem coe_ideleNorm_prodUnits_symm (x : (InfiniteAdeleRing K)ˣ × 𝔸ᶠ[K]ˣ) :
+    ((ideleNorm (((ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]).symm x :
+        IdeleGroup (𝓞 K) K)) : ℝ≥0) : ℝ) =
+      mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x.1) *
+        (distribHaarChar 𝔸ᶠ[K] x.2 : ℝ) := by
+  rw [coe_ideleNorm_eq_mixedEmbedding_norm_mul, distribHaarChar_finiteAdeleRing]
+  have hfin : ((∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(x.2 : 𝔸ᶠ[K]) v‖₊ : ℝ≥0) : ℝ) =
+      ∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(x.2 : 𝔸ᶠ[K]) v‖ :=
+    ((NNReal.toRealHom : ℝ≥0 →* ℝ).map_finprod_of_injective NNReal.coe_injective
+      (fun v : HeightOneSpectrum (𝓞 K) ↦ ‖(x.2 : 𝔸ᶠ[K]) v‖₊))
+  rw [hfin]
+  congr 1
+  refine finprod_congr fun v ↦ ?_
+  simp [HeightOneSpectrum.coe_ideleFiniteCoord]
+
+/-- For every finite idele `d`, the open neighbourhood `Ô^× ∩ finiteIdeleCongruenceNbhd d` of `1`
+has nonzero finite-idele Haar measure. -/
+theorem measureReal_integralUnits_inter_finiteIdeleCongruenceNbhd_ne_zero (d : 𝔸ᶠ[K]ˣ) :
+    (haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K)).real
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩
+        finiteIdeleCongruenceNbhd d) ≠ 0 := by
+  set μ := haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K)
+  have hopen : IsOpen
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d) :=
+    (isOpen_integralUnits (𝓞 K) K).inter (isOpen_finiteIdeleCongruenceNbhd d)
+  have h1 : (1 : 𝔸ᶠ[K]ˣ) ∈
+      (FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d :=
+    ⟨one_mem _, by simp [zero_mem]⟩
+  have hpos : 0 < μ
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d) :=
+    hopen.measure_pos μ ⟨1, h1⟩
+  have hfin : μ
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d) < ⊤ :=
+    (measure_mono Set.inter_subset_left).trans_lt
+      (isCompact_integralUnits (𝓞 K) K).measure_lt_top
+  exact (ENNReal.toReal_pos hpos.ne' hfin.ne).ne'
+
+end NormAndCutoff
 
 end TauCeti.GlobalNumberFields

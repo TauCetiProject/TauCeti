@@ -95,7 +95,7 @@ theorem isCharacterMap_frobenius :
     IsCharacterMap (D.torusPoints A) (D.frobenius p k A) ((p ^ k : ℕ) • 1) := by
   refine isCharacterMap_iff.mpr fun s => ?_
   rw [frobenius_torusPoints, torusPointMap_nsmul, torusPointMap_one,
-    MonoidHom.pow_apply, MonoidHom.id_apply]
+    pow_apply, MonoidHom.id_apply]
 
 /-- Frobenius raises the unit parameter of `D.weylElement γ A s` to its `p ^ k`-th power. -/
 @[simp] theorem frobenius_weylElement (γ : Fin t.numRoots) (s : Aˣ) :

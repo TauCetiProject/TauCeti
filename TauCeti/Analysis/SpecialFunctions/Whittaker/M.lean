@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The Whittaker function `M_{κ,μ}`
@@ -44,8 +46,12 @@ forms and of non-holomorphic Poincaré series on the upper half-plane.
 * `Complex.whittakerM_sub_half` — `M_{κ,s - 1/2}(z) = e^{-z/2} z^s Γ(2s) 𝐌(s - κ, 2s, z)`.
 * `Complex.isBigO_whittakerM_sub_half_sub_cpow` — `M_{κ,s - 1/2}(z) = z^s (1 + O(z))` near `0`.
 * `Complex.whittakerM_eq_integral` — the Euler-type integral representation (DLMF 13.16.1).
+* `Complex.whittakerM_sq_eq_integral` — its form at `z = t²` for real `t ≥ 0`, an integral over
+  `(0, t)` of `x^{μ - κ - 1/2} (t - x)^{μ + κ - 1/2} e^{t x}`.
 * `Complex.hasDerivAt_exp_mul_cpow_mul` — the derivative of `e^{-w/2} w^p f(w)` on the slit
   plane, the reduction step from Kummer's equation to Whittaker's equation.
+* `Complex.wronskian_exp_mul_cpow_mul` — the Wronskian of `e^{-w/2} w^p f(w)` and
+  `e^{-w/2} w^p g(w)` on the slit plane is `(e^{-z/2} z^p)²` times that of `f` and `g`.
 * `Complex.exp_mul_cpow_mul_whittaker_ode` — Whittaker's equation for `e^{-w/2} w^{1/2 + μ} f(w)`
   whenever `f` solves Kummer's equation with `b = 1 + 2μ`, `a = 1/2 + μ - κ`.
 * `Complex.hasDerivAt_whittakerM` — the derivative of `M_{κ,μ}` on the slit plane.
@@ -58,6 +64,10 @@ forms and of non-holomorphic Poincaré series on the upper half-plane.
   [§13.16](https://dlmf.nist.gov/13.16).
 * W. Duke, Ö. Imamoglu and Á. Tóth, *Cycle integrals of the j-function and mock modular forms*,
   Ann. of Math. 173 (2011), Appendix A.
+
+`Complex.whittakerM_sq_eq_integral` is adapted from B. Braams, `lean-SFVK`
+(<https://github.com/bjbraams/lean-SFVK>), `SFVK/AffineHeisenberg/TriangularKernels.lean`
+(`integral_scaled_whittakerM`).
 -/
 
 public section
@@ -134,6 +144,52 @@ theorem whittakerM_eq_integral {κ μ : ℂ} (h₁ : 0 < (1 / 2 + μ + κ).re)
   rw [whittakerM_def, regularizedHGFun_singleton_eq_exp_mul_integral h₂ hab, hba, h1, h2, ← hexp]
   ring
 
+/-- **The Euler-type integral of the Whittaker function at a real square**: for real `t ≥ 0`
+and `0 < Re (½ + μ ± κ)`,
+`M_{κ,μ}(t²) = Γ(1 + 2μ) / (Γ(½ + μ + κ) Γ(½ + μ − κ)) t e^{−t²/2}
+  ∫₀^t x^{μ−κ−½} (t − x)^{μ+κ−½} e^{tx} dx`,
+the form of `Complex.whittakerM_eq_integral` at `z = t²` after the substitution `x = t(1 − s)`.
+At `t = 0` both sides vanish. -/
+theorem whittakerM_sq_eq_integral {κ μ : ℂ} (h₁ : 0 < (1 / 2 + μ + κ).re)
+    (h₂ : 0 < (1 / 2 + μ - κ).re) {t : ℝ} (ht : 0 ≤ t) :
+    whittakerM κ μ ((t : ℂ) ^ 2) =
+      Gamma (1 + 2 * μ) / (Gamma (1 / 2 + μ + κ) * Gamma (1 / 2 + μ - κ)) * t *
+        exp (-(t : ℂ) ^ 2 / 2) * ∫ x : ℝ in 0..t,
+          (x : ℂ) ^ (μ - κ - 1 / 2) * ((t : ℂ) - x) ^ (μ + κ - 1 / 2) * exp (t * x) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · have hμ : 1 / 2 + μ ≠ 0 := fun h ↦ by
+      have := congrArg re h
+      simp only [add_re, sub_re, zero_re] at this h₁ h₂
+      linarith
+    rw [whittakerM_def, ofReal_zero, zero_pow two_ne_zero, zero_cpow hμ]
+    simp
+  have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
+  set G : ℝ → ℂ := fun x ↦
+    (x : ℂ) ^ (μ - κ - 1 / 2) * ((t : ℂ) - x) ^ (μ + κ - 1 / 2) * exp (t * x) with hG
+  -- substitute `x = t(1 - s)`
+  have hsub : ∫ x : ℝ in 0..t, G x = (t : ℂ) ^ (2 * μ) * exp ((t : ℂ) ^ 2) *
+      ∫ s : ℝ in 0..1, (s : ℂ) ^ (μ + κ - 1 / 2) * (1 - (s : ℂ)) ^ (μ - κ - 1 / 2) *
+        exp (-((t : ℂ) ^ 2 * s)) := by
+    have hs := intervalIntegral.integral_comp_sub_mul G (a := 0) (b := 1) ht.ne' t
+    rw [mul_one, sub_self, mul_zero, sub_zero, eq_inv_smul_iff₀ ht.ne'] at hs
+    rw [← hs, real_smul, ← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun s _ ↦ ?_
+    simp only [hG]
+    rw [show ((t - t * s : ℝ) : ℂ) = t * (1 - s) by push_cast; ring,
+      show (t : ℂ) - t * (1 - s) = t * s by ring, ofReal_mul_cpow ht.le, ofReal_mul_cpow ht.le,
+      show (t : ℂ) * (t * (1 - s)) = (t : ℂ) ^ 2 + -((t : ℂ) ^ 2 * s) by ring, exp_add,
+      show 2 * μ = (μ - κ - 1 / 2) + (μ + κ - 1 / 2) + 1 by ring, cpow_add _ _ ht',
+      cpow_add _ _ ht', cpow_one]
+    ring
+  have hexp : exp (-(t : ℂ) ^ 2 / 2) * exp ((t : ℂ) ^ 2) = exp ((t : ℂ) ^ 2 / 2) := by
+    rw [← exp_add]
+    ring_nf
+  rw [whittakerM_eq_integral h₁ h₂, hsub, TauCeti.ofReal_pow_cpow ht.le,
+    show ((2 : ℕ) : ℂ) * (1 / 2 + μ) = 1 + 2 * μ by push_cast; ring, cpow_add _ _ ht', cpow_one,
+    ← hexp]
+  ring
+
 /-- The derivative of `e^{-w/2} w^p f(w)` at a point `z` of the slit plane, for a function `f`
 with derivative `f'` at `z`: it is `e^{-z/2} z^p ((p / z - 1/2) f(z) + f')`. This is the step that
 turns Kummer-type equations for `f` into Whittaker's equation for `e^{-w/2} w^p f(w)`. -/
@@ -151,6 +207,17 @@ theorem hasDerivAt_exp_mul_cpow_mul {f : ℂ → ℂ} {f' p z : ℂ} (hf : HasDe
   rw [cpow_sub _ _ hz0, cpow_one]
   field_simp
   ring
+
+/-- The Wronskian of `e^{-w/2} w^p f(w)` and `e^{-w/2} w^p g(w)` at a point `z` of the slit plane
+is the square of the prefactor `e^{-z/2} z^p` times the Wronskian `f g′ − f′ g` of `f` and `g`. -/
+theorem wronskian_exp_mul_cpow_mul {f g : ℂ → ℂ} {p z : ℂ} (hf : DifferentiableAt ℂ f z)
+    (hg : DifferentiableAt ℂ g z) (hz : z ∈ slitPlane) :
+    exp (-(z / 2)) * z ^ p * f z * deriv (fun w => exp (-(w / 2)) * w ^ p * g w) z -
+        deriv (fun w => exp (-(w / 2)) * w ^ p * f w) z * (exp (-(z / 2)) * z ^ p * g z) =
+      (exp (-(z / 2)) * z ^ p) ^ 2 * (f z * deriv g z - deriv f z * g z) := by
+  have hh : DifferentiableAt ℂ (fun w => exp (-(w / 2)) * w ^ p) z :=
+    ((differentiableAt_id.div_const 2).neg.cexp).mul (differentiableAt_id.cpow_const hz)
+  exact hh.wronskian_mul_left hf hg
 
 /-- **Whittaker's equation from Kummer's equation.** If `f` is holomorphic at a point `z` of the
 slit plane and satisfies Kummer's equation `z f'' + (1 + 2μ - z) f' - (1/2 + μ - κ) f = 0` there,

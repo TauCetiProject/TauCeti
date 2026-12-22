@@ -282,12 +282,13 @@ theorem exists_adicBasis {S : Type*} {M : Type v} [CommRing S] [AddCommGroup M] 
     LinearMap.comap_span_pow_pair_smul_top_le β p (hcoef₂ n)
       (eq_zero_or_isSMulRegular_quotSMulTop_pow hp hz n) n
   have hcont (i : s) (n : ℕ) : ∃ k : ℕ,
-      comap β (I ^ k • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) :=
+      comap β (I ^ k • ⊤) ≤ Submodule.comap (FunLike.evalLinearMap _ _ i) (I ^ n • (⊤ : Submodule S
+          S)) :=
     ⟨n + n, fun _ hf ↦ smul_top_le_comap_smul_top _ _ <|
       smul_mono_left (hI ▸ span_pow_pair_le_span_pair_pow p z n) <|
         hcoef₃ n <| smul_mono_left (hI ▸ span_pair_pow_add_le_span_pow_pair p z n n) hf⟩
   choose coord hcoord using fun i : s ↦
-    exists_linearMap_comp_eq_of_comap_le I β (lapply i) hdense (hcont i)
+    exists_linearMap_comp_eq_of_comap_le I β (FunLike.evalLinearMap S (s →₀ S) i) hdense (hcont i)
   exact ⟨s, ⟨Subtype.val, coord, hdense, fun i ↦ LinearMap.congr_fun (hcoord i)⟩, by simpa⟩
 
 /-- **Finite freeness from a rank bound `< ℵ₀`.** Let `S` be complete for a maximal ideal

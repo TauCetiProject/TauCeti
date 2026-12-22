@@ -61,7 +61,7 @@ private theorem continuous_mvPowerSeriesAlgEquiv_symm_trans {σ K : Type*} [Grou
     apply (MvPowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto _ _ _).mpr
     intro n
     let l : MonoidAlgebra ℤ_[p] C →ₗ[ℤ_[p]] ℤ_[p] :=
-      (Finsupp.lapply c).comp (MonoidAlgebra.coeffLinearEquiv ℤ_[p]).toLinearMap
+      (FunLike.evalLinearMap _ _ c).comp (MonoidAlgebra.coeffLinearEquiv ℤ_[p]).toLinearMap
     have hl (a : MonoidAlgebra ℤ_[p] C) : l a = a.coeff c := rfl
     simpa only [s, MonoidAlgebra.coeff_coeff_mvPowerSeriesAlgEquiv_symm, ContinuousAt,
       Function.comp_def, hl] using
@@ -125,8 +125,8 @@ variable {p : ℕ} [Fact p.Prime] (C : Type*) [Group C] [TopologicalSpace C] [Di
 coefficientwise topology on `ℤ_p[C]⟦X₀,X₁⟧`, and the inverse-limit topology on
 `ℤ_p[[C × (G × H)]]`. The finite group `C` may be noncommutative. -/
 theorem continuous_prodPowerSeriesCoordinateProd :
-    Continuous (prodPowerSeriesCoordinateProd C hG hH ha hb) := by
-  rw [prodPowerSeriesCoordinateProd_def]
+    Continuous (prodPowerSeriesCoordinateProd ℤ_[p] C hG hH ha hb) := by
+  rw [prodPowerSeriesCoordinateProd_def, powerSeriesCoordinateProdBaseChange_self]
   exact continuous_mvPowerSeriesAlgEquiv_symm_trans C _
     (continuous_powerSeriesCoordinateProd hG hH ha hb)
 
@@ -134,13 +134,13 @@ theorem continuous_prodPowerSeriesCoordinateProd :
 of `ℤ_p[[C × (G × H)]]` with power series in two variables over the finite group ring is a
 homeomorphism for the coefficientwise topology. -/
 theorem continuous_prodPowerSeriesCoordinateProd_symm :
-    Continuous (prodPowerSeriesCoordinateProd C hG hH ha hb).symm := by
+    Continuous (prodPowerSeriesCoordinateProd ℤ_[p] C hG hH ha hb).symm := by
   have : CompactSpace (MonoidAlgebra ℤ_[p] C) :=
     (TauCeti.ModuleTopology.equivFunHomeomorph (MonoidAlgebra.basis C ℤ_[p])).symm.compactSpace
   have : CompactSpace (MvPowerSeries (Fin 2) (MonoidAlgebra ℤ_[p] C)) :=
     inferInstanceAs (CompactSpace ((Fin 2 →₀ ℕ) → MonoidAlgebra ℤ_[p] C))
   exact (Continuous.homeoOfEquivCompactToT2
-    (f := (prodPowerSeriesCoordinateProd C hG hH ha hb).toEquiv)
+    (f := (prodPowerSeriesCoordinateProd ℤ_[p] C hG hH ha hb).toEquiv)
     (continuous_prodPowerSeriesCoordinateProd C hG hH ha hb)).symm.continuous
 
 end ProductProd

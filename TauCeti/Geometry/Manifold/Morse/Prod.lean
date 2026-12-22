@@ -45,6 +45,7 @@ for `g` at `y` combine to a Morse chart for the separated sum at `(x, y)`.
 
 ## Main declarations
 
+* `TauCeti.comp_fst_add_comp_snd_neg_apply`: the value of the separated sum of `f` and `-g`.
 * `TauCeti.isManifoldNondegenerateCriticalPoint_comp_fst_add_comp_snd_iff` and
   `TauCeti.IsManifoldNondegenerateCriticalPoint.comp_fst_add_comp_snd`: nondegenerate critical
   points of the separated sum are the pairs of nondegenerate critical points.
@@ -63,6 +64,9 @@ for `g` at `y` combine to a Morse chart for the separated sum at `(x, y)`.
   `TauCeti.criticalPoints_comp_fst_add_comp_snd_chartedSpaceProd` and
   `TauCeti.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd`: the critical set and the
   Morse index of the separated sum, in the product charts with values in `E × E'`.
+* `TauCeti.manifoldMorseIndex_comp_fst_add_comp_snd_neg_add_chartedSpaceProd`: the Morse index
+  of the separated sum of `f` and `-g` at a pair whose second component is a nondegenerate critical
+  point of `g`.
 * `TauCeti.MorseChart.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd`: the same
   additivity of the index at the centres of Morse charts, with no further regularity hypothesis.
 * `TauCeti.IsMorse.comp_fst_add_comp_snd_chartedSpaceProd`: the separated sum of Morse functions
@@ -94,6 +98,12 @@ variable {E E' H H' M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
   {I : ModelWithCorners ℝ E H} {I' : ModelWithCorners ℝ E' H'} {f : M → ℝ} {g : N → ℝ}
   {x : M} {y : N}
+
+/-- The value of `f ∘ Prod.fst + (-g) ∘ Prod.snd`, the separated sum of `f` and `-g`. -/
+theorem comp_fst_add_comp_snd_neg_apply {α β : Type*} {f : α → ℝ} {g : β → ℝ} (d : α × β) :
+    (f ∘ Prod.fst + (-g) ∘ Prod.snd : α × β → ℝ) d = f d.1 - g d.2 := by
+  simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply]
+  ring
 
 /-- In the preferred chart of the product at `(x, y)`, the coordinate expression of a separated
 sum is the separated sum of the coordinate expressions of the summands in the preferred charts at
@@ -359,6 +369,19 @@ theorem manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd [FiniteDimensi
   rw [modelWithCornersSelf_prod]
   exact manifoldMorseIndex_comp_fst_add_comp_snd hf.contDiffAt_comp_extChartAt_symm
     hg.contDiffAt_comp_extChartAt_symm
+
+/-- **The Morse index of the separated sum of `f` and `-g`**, in the product charts with values in
+`E × E'`. When `f` is `C²` at `p.1` and `p.2` is a nondegenerate critical point of `g`, the index
+of `f ∘ Prod.fst + (-g) ∘ Prod.snd` at `p` is `ind_f p.1 + (dim E' - ind_g p.2)`: added to the
+index of `g` at `p.2`, it is the index of `f` at `p.1` plus the dimension of `E'`. -/
+theorem manifoldMorseIndex_comp_fst_add_comp_snd_neg_add_chartedSpaceProd [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ E'] {p : M × N} (hf : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f p.1)
+    (hp : IsManifoldNondegenerateCriticalPoint 𝓘(ℝ, E') g p.2) :
+    manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + (-g) ∘ Prod.snd) p +
+        manifoldMorseIndex 𝓘(ℝ, E') g p.2 =
+      manifoldMorseIndex 𝓘(ℝ, E) f p.1 + Module.finrank ℝ E' := by
+  rw [manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd hf hp.neg.contMDiffAt, add_assoc,
+    hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
 
 /-- **The Morse index of a separated sum at the centres of Morse charts is additive**, in the
 product charts with values in `E × E'`. Given Morse charts `φ` for `f` at `x` and `ψ` for `g` at

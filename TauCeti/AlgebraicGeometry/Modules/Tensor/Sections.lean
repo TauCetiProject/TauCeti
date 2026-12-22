@@ -274,6 +274,16 @@ theorem tensorWithSection_app_apply (s : Γ(L, ⊤)) (U : X.Opens) (t : Γ(F, U)
   exact congrArg (fun e ↦ tmulRight F e t)
     ((L.unitHomEquivTop_symm_val_app s U 1).trans (one_smul _ _))
 
+/-- On global sections, tensoring with a global section is the tensor of both sections. -/
+@[simp↓] -- Evaluate at the top open before the general restriction formula applies.
+theorem tensorWithSection_app_top {Z : Scheme.{u}} {K : Z.Modules}
+    (F : Z.Modules) (t : Γ(K, ⊤)) (s : Γ(F, ⊤)) :
+    (tensorWithSection F t).app ⊤ s = tmulRight F t s := by
+  have ht : K.presheaf.map (⊤ : Z.Opens).leTop.op t = t := by
+    rw [show (⊤ : Z.Opens).leTop = 𝟙 _ from Subsingleton.elim _ _, op_id]
+    exact congrArg (fun m ↦ m t) (K.presheaf.map_id _)
+  exact (tensorWithSection_app_apply F t ⊤ s).trans (congrArg (fun u ↦ tmulRight F u s) ht)
+
 /-- Tensoring by a section and postcomposing on the second factor is tensoring by the image
 section. -/
 @[reassoc (attr := simp)]
@@ -506,5 +516,27 @@ theorem bijective_tmulRight_tensorPowSection {U : X.Opens} (e : Γ(L, U))
   bijective_tmulRight F _ (bijective_smul_tensorPowSection e he n)
 
 end
+
+section Coefficients
+
+variable {R : Type u} [CommRing R] {Z : Scheme.{u}} [Z.Over (Spec (.of R))]
+
+/-- If tensoring with a section `e` is injective, a linear combination of independent
+sections tensored with `e` is nonzero when its coefficients are not all zero. -/
+theorem sum_tmulRight_ne_zero_of_linearIndependent {ι : Type*} [Fintype ι]
+    {F L : Z.Modules} {s : ι → Γ(F, ⊤)} (hs : LinearIndependent R s)
+    (e : Γ(L, ⊤)) (he : Function.Injective (tmulRight F e))
+    {c : ι → R} (hc : ∃ i, c i ≠ 0) : (∑ i, tmulRight F (c i • e) (s i)) ≠ 0 := by
+  obtain ⟨i, hi⟩ := hc
+  intro h
+  have hzero : ∑ j, c j • s j = 0 := by
+    apply he
+    rw [map_zero, map_sum]
+    refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans h
+    rw [base_smul_globalSections R Z F, base_smul_globalSections R Z L,
+      (tmulRight F e).map_smul, tmulRight_smul F]
+  exact hi ((linearIndependent_iff'.mp hs) Finset.univ c hzero i (Finset.mem_univ i))
+
+end Coefficients
 
 end AlgebraicGeometry.Scheme.Modules

@@ -106,10 +106,27 @@ triangular group are the inverses of its diagonal entries. -/
 theorem val_inv_apply_self_of_mem_blockTriangularGroup {K : Type*} [Field K] {b : m → α}
     (ho : Function.Injective b) {g : GL m K} (hg : g ∈ blockTriangularGroup K b) (a : m) :
     (↑g⁻¹ : Matrix m m K) a a = ((g : Matrix m m K) a a)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_right ?_
-  rw [← (mem_blockTriangularGroup_iff.1 hg).mul_apply_self
-    (mem_blockTriangularGroup_iff.1 (inv_mem hg)) ho]
-  simp
+  refine eq_inv_of_mul_eq_one_left ?_
+  simpa only [Matrix.coe_units_inv, Pi.mul_apply, Pi.one_apply, Matrix.diag_apply] using
+    congrFun ((mem_blockTriangularGroup_iff.1 hg).diag_inv_mul_diag ho
+      ((Matrix.isUnit_iff_isUnit_det _).mp g.isUnit)) a
+
+/-- Every invertible matrix is block upper triangular when all indices have the same rank. -/
+@[simp]
+theorem blockTriangularGroup_const (a : α) : blockTriangularGroup R (fun _ : m ↦ a) = ⊤ :=
+  top_unique fun _ _ ↦ by
+    rw [mem_blockTriangularGroup_iff, Matrix.BlockTriangular]
+    exact fun _ _ h ↦ (lt_irrefl _ h).elim
+
+variable {R} {τ : m → α}
+
+/-- A transported triangular basis change preserves block triangularity. -/
+theorem _root_.RingHom.blockTriangular_map_conj {S : Type*} [Semiring S]
+    (f : R →+* S) {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)
+    {A : Matrix m m S} (hA : A.BlockTriangular τ) :
+    (d.val.map f * A * d⁻¹.val.map f).BlockTriangular τ := by
+  exact (((mem_blockTriangularGroup_iff.mp hd).map f).mul hA).mul
+    ((mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd)).map f)
 
 end BlockTriangular
 
@@ -139,6 +156,22 @@ triangular. -/
 theorem mem_iff {g : GL m R} :
     g ∈ upperTriangularGroup m R ↔ (g : Matrix m m R).IsUpperTriangular :=
   Iff.rfl
+
+end UpperTriangularGroup
+
+variable {m R} in
+/-- Strictly increasing rankings yield the ordinary upper-triangular group. -/
+@[simp]
+theorem blockTriangularGroup_eq_upperTriangularGroup_of_strictMono {α : Type*} [LinearOrder α]
+    {b : m → α} (hb : StrictMono b) : blockTriangularGroup R b = upperTriangularGroup m R := by
+  refine le_antisymm (fun g hg ↦ ?_) (upperTriangularGroup_le_blockTriangularGroup hb.monotone)
+  rw [UpperTriangularGroup.mem_iff, Matrix.IsUpperTriangular, Matrix.BlockTriangular]
+  rw [mem_blockTriangularGroup_iff, Matrix.BlockTriangular] at hg
+  exact fun _ _ h ↦ hg (hb h)
+
+namespace UpperTriangularGroup
+
+variable {m R}
 
 /-- The matrix underlying an element of the upper-triangular group is upper triangular. -/
 theorem isUpperTriangular (g : upperTriangularGroup m R) :
@@ -201,7 +234,8 @@ def diag : upperTriangularGroup m R →* (m → Rˣ) :=
         funext i
         simp
       map_mul' := fun g h ↦ funext fun i ↦
-        Matrix.mul_apply_diag_of_isUpperTriangular (isUpperTriangular g) (isUpperTriangular h) i }
+        congrFun (Matrix.IsUpperTriangular.diag_mul (isUpperTriangular g) (isUpperTriangular h))
+          i }
 
 /-- The value in `R` of the `i`-th coordinate of `diag g` is the `i`-th diagonal entry of `g`. -/
 @[simp]

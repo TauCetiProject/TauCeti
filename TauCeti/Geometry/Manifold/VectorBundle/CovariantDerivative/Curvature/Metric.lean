@@ -182,15 +182,8 @@ theorem IsMetricCompatible.sum_apply_curvatureTensor_eq_neg_sum_mul_inner
     (∑ i, B (cov.curvatureTensor x a (b i) c) (b i)) =
       -(∑ i, ∑ j, B (b j) (b i) *
         inner ℝ (cov.curvatureTensor x a (b i) (b j)) c) := by
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := b.sum_apply_mul_inner (B.flip (b i)) (cov.curvatureTensor x a (b i) c)
-  simp only [LinearMap.BilinForm.flip_apply] at h
-  rw [← h]
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← real_inner_comm (b j), hcov.inner_curvatureTensor_eq_neg, real_inner_comm c]
-  ring
+  exact b.sum_apply_eq_neg_sum_mul_inner_of_skew (fun i ↦ cov.curvatureTensor x a (b i))
+    (fun i u v ↦ hcov.inner_curvatureTensor_eq_neg x a (b i) u v) B c
 
 end CovariantDerivative
 

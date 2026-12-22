@@ -42,7 +42,7 @@ theorem exists_norm_le_sum_seminorm (T : 𝓢'(E, F)) :
   have hq : Continuous ((normSeminorm ℂ F).comp (T : 𝓢(E, ℂ) →L[ℂ] F).toLinearMap) :=
     continuous_norm.comp (T : 𝓢(E, ℂ) →L[ℂ] F).continuous
   obtain ⟨S, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ E ℂ) _ hq
-  exact ⟨S, c, c.property, fun f ↦
+  exact ⟨S, c, c.val_nonneg, fun f ↦
     (hc f).trans_eq (by simp [schwartzSeminormFamily, NNReal.smul_def])⟩
 
 /-- **Tempered distributions have finite order.** For a tempered distribution `T` there is an `N`

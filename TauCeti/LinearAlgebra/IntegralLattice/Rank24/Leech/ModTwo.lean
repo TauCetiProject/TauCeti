@@ -46,7 +46,7 @@ open IntegralLattice
 
 /-- Twice the norm of every nonzero Leech vector exceeds the minimal norm `4`, as the mod-two
 comparison of minimal vectors requires. -/
-private theorem four_lt_two_mul_norm_leechLattice (z : leechLattice) (hz : z ≠ 0) :
+theorem four_lt_two_mul_norm_leechLattice (z : leechLattice) (hz : z ≠ 0) :
     (4 : ℚ) < 2 * leechLattice.norm z := by
   have := four_le_norm_leechLattice z.property fun h ↦ hz (Subtype.ext h)
   linarith

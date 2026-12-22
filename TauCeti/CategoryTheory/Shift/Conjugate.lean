@@ -1,0 +1,125 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Shift.Basic
+
+/-!
+# Conjugating morphisms by isomorphisms with shifted objects
+
+Let `C` be a category with a shift by an additive commutative group `A`, and let
+`D₁ : Y₁ ≅ X₁⟦d₁⟧` and `D₀ : Y₀ ≅ X₀⟦d₀⟧` be isomorphisms with shifted objects. A morphism
+`r : X₁ ⟶ X₀` has the *shifted conjugate*
+`CategoryTheory.Iso.shiftedConjugate D₁ D₀ r : Y₁ ⟶ Y₀⟦d₁ - d₀⟧`, the composite
+
+`Y₁ ≅ X₁⟦d₁⟧ ⟶ X₀⟦d₁⟧ ≅ X₀⟦d₀⟧⟦d₁ - d₀⟧ ≅ Y₀⟦d₁ - d₀⟧`
+
+of `D₁`, the shift of `r`, the isomorphism `shiftFunctorAdd'` and the shift of the inverse of
+`D₀`. With `D₁` and `D₀` Poincaré dualities and `r` a pullback in cohomology, this is how an Umkehr
+map is formed. This file defines it and proves its identity law and three compatibilities:
+
+* `CategoryTheory.Iso.shiftedConjugate_id`: the shifted conjugate of the identity by `D` and `D`
+  is the identification of `Y` with its shift by `d - d = 0`;
+* `CategoryTheory.Iso.shiftedConjugate_eq_comp_shiftFunctorZero'_inv_app`: for `D₁` and `D₀` with
+  the same shift `d`, the shifted conjugate of `r` is any morphism `s` with
+  `s ≫ D₀.hom = D₁.hom ≫ r⟦d⟧'`, read through the identification of `Y₀` with its shift by `0`;
+* `CategoryTheory.Iso.shiftedConjugate_comp_shift_map`: followed by the shift of a morphism `b`
+  which the isomorphisms intertwine with a morphism `a`, the shifted conjugate of `r` is that of
+  `r ≫ a`;
+* `CategoryTheory.Iso.shiftedConjugate_comp_shift_shiftedConjugate`: the shifted conjugate of `p`
+  followed by the shift of that of `q` is the shifted conjugate of `p ≫ q`, read through
+  `Y₀⟦d₁ - d₀⟧⟦d₂ - d₁⟧ ≅ Y₀⟦d₂ - d₀⟧`, by the associativity of the shift isomorphisms
+  (`CategoryTheory.shiftFunctorAdd'_assoc_hom_app`).
+-/
+
+public section
+
+namespace CategoryTheory.Iso
+
+variable {C : Type*} [Category C] {A : Type*} [AddCommGroup A] [HasShift C A]
+
+/-- The **shifted conjugate** of `r : X₁ ⟶ X₀` by the isomorphisms `D₁ : Y₁ ≅ X₁⟦d₁⟧` and
+`D₀ : Y₀ ≅ X₀⟦d₀⟧`: the morphism `Y₁ ⟶ Y₀⟦d₁ - d₀⟧` composed of `D₁`, the shift of `r` by `d₁`,
+the isomorphism `X₀⟦d₁⟧ ≅ X₀⟦d₀⟧⟦d₁ - d₀⟧` of `shiftFunctorAdd'` and the shift of the inverse of
+`D₀` by `d₁ - d₀`. -/
+def shiftedConjugate {d₀ d₁ : A} {Y₁ X₁ Y₀ X₀ : C} (D₁ : Y₁ ≅ X₁⟦d₁⟧) (D₀ : Y₀ ≅ X₀⟦d₀⟧)
+    (r : X₁ ⟶ X₀) : Y₁ ⟶ Y₀⟦d₁ - d₀⟧ :=
+  D₁.hom ≫ r⟦d₁⟧' ≫ (shiftFunctorAdd' C d₀ (d₁ - d₀) d₁ (add_sub_cancel _ _)).hom.app X₀ ≫
+    D₀.inv⟦d₁ - d₀⟧'
+
+/-- The shifted conjugate unfolded into its four factors. -/
+theorem shiftedConjugate_def {d₀ d₁ : A} {Y₁ X₁ Y₀ X₀ : C} (D₁ : Y₁ ≅ X₁⟦d₁⟧)
+    (D₀ : Y₀ ≅ X₀⟦d₀⟧) (r : X₁ ⟶ X₀) :
+    shiftedConjugate D₁ D₀ r =
+      D₁.hom ≫ r⟦d₁⟧' ≫ (shiftFunctorAdd' C d₀ (d₁ - d₀) d₁ (add_sub_cancel _ _)).hom.app X₀ ≫
+        D₀.inv⟦d₁ - d₀⟧' :=
+  (rfl)
+
+/-- **The shifted conjugate of the identity.** The shifted conjugate of `𝟙 X` by `D : Y ≅ X⟦d⟧`
+and `D` itself is the identification `Y ≅ Y⟦d - d⟧` of the shift by `d - d = 0` with the
+identity. -/
+@[reassoc]
+theorem shiftedConjugate_id {d : A} {Y X : C} (D : Y ≅ X⟦d⟧) :
+    shiftedConjugate D D (𝟙 X) = (shiftFunctorZero' C (d - d) (sub_self d)).inv.app Y := by
+  rw [shiftedConjugate_def, Functor.map_id, Category.id_comp]
+  -- Generalize the shift `d - d` to a shift by an element equal to `0`, to rewrite with
+  -- `shiftFunctorAdd'_add_zero_hom_app`.
+  suffices ∀ (b : A) (hb : b = 0) (hd : d + b = d), D.hom ≫
+      (shiftFunctorAdd' C d b d hd).hom.app X ≫ D.inv⟦b⟧' = (shiftFunctorZero' C b hb).inv.app Y
+    from this _ (sub_self d) _
+  rintro b rfl hd
+  rw [shiftFunctorAdd'_add_zero_hom_app, shiftFunctorZero'_eq_shiftFunctorZero,
+    ← (shiftFunctorZero C A).inv.naturality D.inv, Functor.id_map, Iso.hom_inv_id_assoc]
+
+/-- **The shifted conjugate of an intertwined morphism.** For isomorphisms `D₁ : Y₁ ≅ X₁⟦d⟧` and
+`D₀ : Y₀ ≅ X₀⟦d⟧` with the same shift `d`, if `s : Y₁ ⟶ Y₀` satisfies
+`s ≫ D₀.hom = D₁.hom ≫ r⟦d⟧'`, then the shifted conjugate of `r` by `D₁` and `D₀` is `s` followed
+by the identification `Y₀ ≅ Y₀⟦d - d⟧` of the shift by `d - d = 0` with the identity. -/
+theorem shiftedConjugate_eq_comp_shiftFunctorZero'_inv_app {d : A} {Y₁ X₁ Y₀ X₀ : C}
+    (D₁ : Y₁ ≅ X₁⟦d⟧) (D₀ : Y₀ ≅ X₀⟦d⟧) (r : X₁ ⟶ X₀) (s : Y₁ ⟶ Y₀)
+    (h : s ≫ D₀.hom = D₁.hom ≫ r⟦d⟧') :
+    shiftedConjugate D₁ D₀ r = s ≫ (shiftFunctorZero' C (d - d) (sub_self d)).inv.app Y₀ := by
+  rw [← shiftedConjugate_id D₀, shiftedConjugate_def, shiftedConjugate_def, Functor.map_id,
+    Category.id_comp, ← Category.assoc, ← h, Category.assoc]
+
+/-- **Shifted conjugates absorb intertwined morphisms.** If the isomorphisms `D₀' : Y₀' ≅ X₀'⟦d₀⟧`
+and `D₀ : Y₀ ≅ X₀⟦d₀⟧` intertwine `a : X₀' ⟶ X₀` with `b : Y₀' ⟶ Y₀`, then the shifted conjugate
+of `r` by `D₂` and `D₀'`, followed by the shift of `b`, is the shifted conjugate of `r ≫ a` by `D₂`
+and `D₀`. -/
+@[reassoc]
+theorem shiftedConjugate_comp_shift_map {d₀ d₂ : A} {Y₂ X₂ Y₀' X₀' Y₀ X₀ : C}
+    (D₂ : Y₂ ≅ X₂⟦d₂⟧) (D₀' : Y₀' ≅ X₀'⟦d₀⟧) (D₀ : Y₀ ≅ X₀⟦d₀⟧) (r : X₂ ⟶ X₀') (a : X₀' ⟶ X₀)
+    (b : Y₀' ⟶ Y₀) (hab : a⟦d₀⟧' ≫ D₀.inv = D₀'.inv ≫ b) :
+    shiftedConjugate D₂ D₀' r ≫ b⟦d₂ - d₀⟧' = shiftedConjugate D₂ D₀ (r ≫ a) := by
+  simp only [shiftedConjugate_def, Category.assoc, Functor.map_comp]
+  rw [← Functor.map_comp (shiftFunctor C (d₂ - d₀)) D₀'.inv b, ← hab, Functor.map_comp]
+  congr 2
+  exact ((shiftFunctorAdd' C d₀ (d₂ - d₀) d₂ (add_sub_cancel _ _)).hom.naturality_assoc a _).symm
+
+/-- **Shifted conjugates compose.** The shifted conjugate of `p : X₂ ⟶ X₁` by `D₂` and `D₁`,
+followed by the shift by `d₂ - d₁` of the shifted conjugate of `q : X₁ ⟶ X₀` by `D₁` and `D₀`, is
+the shifted conjugate of `p ≫ q` by `D₂` and `D₀` followed by the isomorphism
+`Y₀⟦d₂ - d₀⟧ ≅ Y₀⟦d₁ - d₀⟧⟦d₂ - d₁⟧` of `shiftFunctorAdd'`. -/
+@[reassoc]
+theorem shiftedConjugate_comp_shift_shiftedConjugate {d₀ d₁ d₂ : A} {Y₂ X₂ Y₁ X₁ Y₀ X₀ : C}
+    (D₂ : Y₂ ≅ X₂⟦d₂⟧) (D₁ : Y₁ ≅ X₁⟦d₁⟧) (D₀ : Y₀ ≅ X₀⟦d₀⟧) (p : X₂ ⟶ X₁) (q : X₁ ⟶ X₀) :
+    shiftedConjugate D₂ D₁ p ≫ (shiftedConjugate D₁ D₀ q)⟦d₂ - d₁⟧' =
+      shiftedConjugate D₂ D₀ (p ≫ q) ≫
+        (shiftFunctorAdd' C (d₁ - d₀) (d₂ - d₁) (d₂ - d₀)
+          (sub_add_sub_cancel' _ _ _)).hom.app Y₀ := by
+  simp only [shiftedConjugate_def, Category.assoc, Functor.map_comp]
+  rw [← Functor.map_comp_assoc (shiftFunctor C (d₂ - d₁)) D₁.inv D₁.hom, Iso.inv_hom_id,
+    Functor.map_id, Category.id_comp]
+  congr 2
+  rw [(shiftFunctorAdd' C (d₁ - d₀) (d₂ - d₁) (d₂ - d₀)
+      (sub_add_sub_cancel' _ _ _)).hom.naturality D₀.inv,
+    ← shiftFunctorAdd'_assoc_hom_app_assoc d₀ (d₁ - d₀) (d₂ - d₁) d₁ (d₂ - d₀) d₂
+      (add_sub_cancel _ _) (sub_add_sub_cancel' _ _ _)
+      (by rw [add_sub_cancel, add_sub_cancel]),
+    (shiftFunctorAdd' C d₁ (d₂ - d₁) d₂ (add_sub_cancel _ _)).hom.naturality_assoc q,
+    Functor.comp_map, Functor.comp_map]
+
+end CategoryTheory.Iso

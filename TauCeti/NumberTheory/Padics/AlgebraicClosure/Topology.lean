@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.Complex
 import TauCeti.Analysis.Normed.Field.Approximation
+import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 
@@ -18,6 +19,7 @@ embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.
 
 ## Main results
 
+* `PadicAlgCl.denselyNormedField`: the algebraic closure is densely normed.
 * `AlgEquiv.continuous_padicAlgCl`: an automorphism of `ℚ_pᵃˡᵍ` over `ℚ_p` is continuous.
 * `RingHom.denseRange_padicAlgCl`: an embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has
   dense image.
@@ -53,3 +55,22 @@ theorem RingHom.denseRange_padicAlgCl {Ω : Type*} [Field Ω] [IsAlgClosed Ω]
   intro x
   exact closure_mono h_range ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) x)
     |>.mem_closure_setOf_isAlgebraic (Padic.denseRange_ratCast p))
+
+namespace PadicAlgCl
+
+variable (p)
+
+/-- **`PadicAlgCl p` is densely normed**: as an algebraically closed nontrivially normed field, its
+positive norms are dense in `(0, ∞)`. -/
+noncomputable instance denselyNormedField : DenselyNormedField (PadicAlgCl p) where
+  -- `by` enters a private proof context, keeping `Analysis.Normed.Field.Basic` a private import
+  lt_norm_lt _ _ := by exact NormedField.exists_lt_norm_lt_of_isAlgClosed (PadicAlgCl p)
+
+-- Ensure that `DenselyNormedField` induces the existing nontrivially normed field instance on
+-- `PadicAlgCl p`.
+example :
+    (inferInstance : NontriviallyNormedField (PadicAlgCl p)) =
+      PadicAlgCl.nontriviallyNormedField p := by
+  with_reducible_and_instances rfl
+
+end PadicAlgCl

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Toric.Delzant.CornerChop
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
 
 import Mathlib.Algebra.BigOperators.Option
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # The facet presentation of a corner chop
@@ -51,6 +53,16 @@ map of facet rings. The class of the support constants of the chop at depth `ε`
 that of `Δ` plus `ε E` (`TauCeti.Toric.supportClass_cornerChop`): the class `-2π ∑ j, c j D j` of
 the reduced symplectic form of the blowup is `π^* [ω] - 2π ε E`.
 
+The exceptional divisor meets the pullback of every divisor trivially: `E π(D j) = 0`, by the
+nonfaces `{E, D (some l)}` for `l ∉ s` and, for `j ∈ s`, the linear relation of the coordinate on
+`u j` at `v` (`TauCeti.Toric.IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero`).
+For a Delzant polytope, with point class `pt` (`TauCeti.Toric.IsDelzant.pointClass`), the pullback
+of the point class is the point class
+(`TauCeti.Toric.IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass`), read at the far end of
+an edge from `v`, and the self-intersection of the exceptional divisor is `Eⁿ = (-1)ⁿ⁻¹ pt`
+(`TauCeti.Toric.IsDelzant.eventually_mk_X_none_pow_cornerChop`), read at a new vertex, since
+`E D (some j) = -E²` for `j ∈ s`.
+
 No dimension hypothesis is needed: in rank zero the chopped polyhedron is empty and every set of
 facets is a nonface, as both characterisations say.
 
@@ -73,6 +85,10 @@ facets is a nonface, as both characterisations say.
 * `TauCeti.Toric.IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero`: the
   exceptional generator annihilates the pullback of every generator.
 * `TauCeti.Toric.supportClass_cornerChop`: the support class of a corner chop.
+* `TauCeti.Toric.IsDelzant.eventually_mk_X_none_pow_cornerChop`: the self-intersection
+  `Eⁿ = (-1)ⁿ⁻¹ pt` of the exceptional divisor of a small corner chop.
+* `TauCeti.Toric.IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass`: the blowdown pullback
+  of the point class is the point class.
 
 ## References
 
@@ -88,7 +104,7 @@ public section
 
 noncomputable section
 
-open Set Filter Topology MvPolynomial
+open Filter Module Set Topology MvPolynomial
 
 namespace TauCeti.Toric
 
@@ -434,6 +450,7 @@ private theorem mk_X_none_mul_cornerChopPullback_X_eq_zero {v : StrongDual ℝ V
       simp [ψ, Module.Basis.coord_apply]
     rw [this, Module.Basis.repr_self, Finsupp.single_apply]
     simp only [Subtype.mk.injEq, apply_ite (Int.cast : ℤ → k), Int.cast_one, Int.cast_zero]
+    exact if_congr eq_comm rfl rfl
   have hrel := sum_smul_mkₐ_X_mul_eq_zero i (cornerChopNormal u s) (cornerChopSupport c s ε) ψ
     (X none)
   rw [Fintype.sum_option, Finset.sum_eq_single j (fun l _ hlj ↦ ?_) (by simp)] at hrel
@@ -461,5 +478,122 @@ theorem IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero
   exact mk_X_none_mul_cornerChopPullback_X_eq_zero hv hs hE j
 
 end Pullback
+
+/-! ### The exceptional divisor -/
+
+section ExceptionalDivisor
+
+variable [Fintype ι] [DecidableEq ι] (k : Type*) [CommRing k]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- At a smooth vertex in an integral lattice, the facets `s` meeting there number `finrank ℝ V`. -/
+private theorem IsSmoothVertex.card_eq_finrank_real (hi : IsIntegralLattice i)
+    {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v)
+    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : s.card = finrank ℝ V :=
+  (hv.card_eq_finrank hs).trans hi.finrank_eq
+
+/-- With `E π(D j) = 0` for every `j`, the exceptional divisor satisfies
+`E ∏_{j ∈ T} D (some j) = (-1) ^ |T| E ^ (|T| + 1)` for every set `T` of corner facets. -/
+private theorem mk_X_none_mul_prod_X_some
+    (hE : ∀ j, Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+      (X none) * Ideal.Quotient.mk _ (cornerChopPullback s k (X j)) = 0)
+    {T : Finset ι} (hT : T ⊆ s) :
+    Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k) (X none) *
+        ∏ j ∈ T, Ideal.Quotient.mk _ (X (some j)) =
+      (-1) ^ T.card * Ideal.Quotient.mk _ (X none) ^ (T.card + 1) := by
+  induction T using Finset.induction_on with
+  | empty => simp
+  | insert j T hj ih =>
+    have hjs := hT (Finset.mem_insert_self j T)
+    have hEj := hE j
+    simp only [cornerChopPullback_X, hjs, ↓reduceIte, map_add] at hEj
+    have ih' := ih ((Finset.subset_insert j T).trans hT)
+    rw [Finset.prod_insert hj, Finset.card_insert_of_notMem hj]
+    linear_combination Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s)
+        (cornerChopSupport c s ε) k) (X (some j)) * ih' +
+      (-1) ^ T.card * Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s)
+        (cornerChopSupport c s ε) k) (X none) ^ T.card * hEj
+
+variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i) {v : StrongDual ℝ V}
+  (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
+  (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
+
+include hΔ hi hv hs
+
+omit [DecidableEq ι] in
+/-- **The self-intersection of the exceptional divisor.** Let `v` be a vertex of a Delzant polytope
+`Δ` of dimension `n ≥ 1`, at which the facets `s` meet. For every sufficiently small `ε > 0`, if
+the polyhedron chopped at depth `ε` is Delzant, the exceptional generator `E = D none` of its facet
+ring satisfies `Eⁿ = (-1)ⁿ⁻¹ pt`, as the exceptional divisor `ℂPⁿ⁻¹` of the blowup of a point has
+normal bundle `O(-1)`. -/
+theorem IsDelzant.eventually_mk_X_none_pow_cornerChop (hV : 0 < finrank ℝ V) :
+    ∀ᶠ ε in 𝓝[>] 0, ∀ hΔ' : IsDelzant i (cornerChopNormal u s) (cornerChopSupport c s ε),
+      Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+          (X none) ^ finrank ℝ V =
+        ((-1 : k) ^ (finrank ℝ V - 1)) • hΔ'.pointClass k hi := by
+  classical
+  have hsv := hΔ.isSmoothVertex v hv
+  have hvP := extremePoints_subset hv
+  filter_upwards [self_mem_nhdsWithin, (hsv.eventually_forall_lt_apply hi hvP hs).filter_mono
+    nhdsWithin_le_nhds,
+    hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := k) hi hvP hs]
+    with ε (hε0 : 0 < ε) hε hE hΔ'
+  have hcard := hsv.card_eq_finrank_real hi hs
+  obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hcard ▸ hV)
+  obtain ⟨x, hx, hxA⟩ := hsv.exists_mem_extremePoints_cornerChop_activeSet_eq hi hs hε0 hε hj₀
+  -- The monomial of the new vertex is `E ∏_{j ∈ s, j ≠ j₀} D (some j) = (-1)ⁿ⁻¹ Eⁿ`.
+  rw [← hΔ'.mk_activeMonomial_eq_pointClass hi ⟨x, hx⟩, activeMonomial_eq_prod hxA.symm,
+    Finset.prod_insertNone, map_mul, map_prod, mk_X_none_mul_prod_X_some k hE
+      (Finset.erase_subset _ _), Finset.card_erase_of_mem hj₀, hcard, Nat.sub_add_cancel hV]
+  simp [← smul_mul_assoc, ← smul_pow]
+
+/-- **The blowdown pullback of the point class is the point class.** Let `v` be a vertex of a
+Delzant polytope `Δ` of dimension `n ≥ 1`, at which the facets `s` meet. For every sufficiently
+small `ε > 0`, if the polyhedron chopped at depth `ε` is Delzant, the blowdown pullback
+`D j ↦ D (some j) + [j ∈ s] E` sends every representative of the point class of `Δ` to a
+representative of the point class of the chop. It is read at the far end of an edge from `v`,
+whose monomial pulls back to its own monomial, since `E` meets no facet off the corner. -/
+theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finrank ℝ V) :
+    ∀ᶠ ε in 𝓝[>] 0, ∀ hΔ' : IsDelzant i (cornerChopNormal u s) (cornerChopSupport c s ε),
+      ∀ p : MvPolynomial ι k, Ideal.Quotient.mk (facetIdeal i u c k) p = hΔ.pointClass k hi →
+        Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+          (cornerChopPullback s k p) = hΔ'.pointClass k hi := by
+  have hsv := hΔ.isSmoothVertex v hv
+  have hvP := extremePoints_subset hv
+  filter_upwards [self_mem_nhdsWithin, (hsv.eventually_forall_lt_apply hi hvP hs).filter_mono
+    nhdsWithin_le_nhds,
+    hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := k) hi hvP hs,
+    hsv.eventually_facetIdeal_le_comap_cornerChopPullback (k := k) hi hvP hs]
+    with ε (hε0 : 0 < ε) hε hE hle hΔ' p hp
+  obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hsv.card_eq_finrank_real hi hs ▸ hV)
+  obtain ⟨y, hy', j', hj's, hy, hyA, hyA'⟩ :=
+    hΔ.exists_edgeEnd_mem_extremePoints_cornerChop hi hv hs hε0 hε hj₀
+  -- Replace `p` by the monomial of `y`, which represents the same class.
+  have hpy : Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+      (cornerChopPullback s k p) = Ideal.Quotient.mk _
+        (cornerChopPullback s k (∏ l ∈ insert j' (s.erase j₀), X l)) := by
+    rw [Ideal.Quotient.eq, ← map_sub]
+    refine hle (Ideal.Quotient.eq.1 ?_)
+    rw [hp, ← activeMonomial_eq_prod hyA.symm, hΔ.mk_activeMonomial_eq_pointClass hi ⟨y, hy⟩]
+  have hj'E : Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+      (X (some j')) * Ideal.Quotient.mk _ (X none) = 0 := by
+    rw [mul_comm]
+    simpa only [cornerChopPullback_X, hj's, ↓reduceIte, add_zero] using hE j'
+  have hj' : j' ∉ s.erase j₀ := fun h ↦ hj's (Finset.mem_of_mem_erase h)
+  -- The corner facets other than `j₀` pull back to `D (some l) + E`, and `j'` to `D (some j')`.
+  have hprod : ∏ l ∈ s.erase j₀, Ideal.Quotient.mk
+      (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+        (cornerChopPullback s k (X l)) =
+      ∏ l ∈ s.erase j₀, (Ideal.Quotient.mk _ (X (some l)) + Ideal.Quotient.mk _ (X none)) :=
+    Finset.prod_congr rfl fun l hl ↦ by
+      simp only [cornerChopPullback_X, Finset.mem_of_mem_erase hl, ↓reduceIte, map_add]
+  rw [hpy, ← hΔ'.mk_activeMonomial_eq_pointClass hi ⟨y, hy'⟩, activeMonomial_eq_prod hyA'.symm,
+    map_prod, map_prod, Finset.prod_insert hj', Finset.prod_map, Finset.prod_insert hj', hprod]
+  simp only [cornerChopPullback_X, hj's, ↓reduceIte, add_zero, map_mul, map_prod,
+    Function.Embedding.some_apply]
+  -- Since `D (some j') E = 0`, the factors `D (some l) + E` multiply `D (some j')` as `D (some l)`.
+  exact Finset.mul_prod_congr _ fun _ _ ↦ by rw [mul_add, hj'E, add_zero]
+
+end ExceptionalDivisor
 
 end TauCeti.Toric

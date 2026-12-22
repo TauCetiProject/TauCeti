@@ -31,7 +31,10 @@ differ by the coboundary of the transitions `c (τ' k) (τ k)` between the chose
 
 A `C^n` group homomorphism `ρ : G →* H` pushes cocycles and cohomologous pairs forward pointwise,
 inducing the pointed map `TauCeti.NonabelianCechH1.map ρ`, which is functorial under identity and
-composition and commutes with cover refinement.
+composition and commutes with cover refinement. A `C^n` map `f : B' → B` pulls cocycles on `U`
+back to cocycles `c ∘ f` on the inverse-image cover `f⁻¹(U i)`, inducing the pointed map
+`TauCeti.NonabelianCechH1.comap`, which is functorial and commutes with cover refinement and with
+pushforward.
 
 For a commutative Lie group `A`, pointwise products and inverses of `C^n` cocycles are `C^n`
 cocycles, compatibly with being cohomologous, so the nonabelian Čech `H¹` is a commutative group
@@ -39,8 +42,10 @@ cocycles, compatibly with being cohomologous, so the nonabelian Čech `H¹` is a
 the tensor product of two principal `A`-bundles trivialized over the cover, and the inverse, the
 pushforward along `a ↦ a⁻¹` (`TauCeti.NonabelianCechH1.map_invMonoidHom`), is the class of the dual
 bundle. Refinement maps are group homomorphisms (`TauCeti.NonabelianCechH1.refine_mul`,
-`TauCeti.NonabelianCechH1.refine_inv`), and so are pushforwards along `C^n` homomorphisms of
-commutative Lie groups (`TauCeti.NonabelianCechH1.map_mul`, `TauCeti.NonabelianCechH1.map_inv`).
+`TauCeti.NonabelianCechH1.refine_inv`), and so are pullbacks along `C^n` maps
+(`TauCeti.NonabelianCechH1.comap_mul`, `TauCeti.NonabelianCechH1.comap_inv`) and pushforwards along
+`C^n` homomorphisms of commutative Lie groups (`TauCeti.NonabelianCechH1.map_mul`,
+`TauCeti.NonabelianCechH1.map_inv`).
 
 Mathlib's `CategoryTheory.PresheafOfGroups.H1` is the corresponding set for a presheaf of groups on
 a category, whose `1`-cochains are compatible families of sections over every object mapping to
@@ -57,7 +62,8 @@ The classification of principal bundles by this set is in
 * `TauCeti.IsContMDiffCohomologous`: cocycles differing by a `C^n` `0`-cochain.
 * `TauCeti.NonabelianCechH1`: the nonabelian Čech `H¹` of a cover, with
   `TauCeti.NonabelianCechH1.refine` its refinement maps, `TauCeti.NonabelianCechH1.map` its
-  pushforward along `C^n` group homomorphisms, and `TauCeti.NonabelianCechH1.lift`
+  pushforward along `C^n` group homomorphisms, `TauCeti.NonabelianCechH1.comap` its pullback
+  along `C^n` maps, and `TauCeti.NonabelianCechH1.lift`
   descending cohomology-invariant functions of cocycles to it.
 * `TauCeti.NonabelianCechH1.instCommGroup`: for a commutative Lie group, the group of classes
   under the pointwise product of cocycles (`TauCeti.NonabelianCechH1.mk_mul`,
@@ -538,5 +544,99 @@ theorem map_invMonoidHom (x : NonabelianCechH1 IB IG n A U) :
 end NonabelianCechH1
 
 end CommGroup
+
+/-! ### Pullback along `C^n` maps -/
+
+section Comap
+
+variable {EB' HB' EB'' HB'' : Type*} [NormedAddCommGroup EB'] [NormedSpace 𝕜 EB']
+  [TopologicalSpace HB'] {IB' : ModelWithCorners 𝕜 EB' HB'} {B' : Type*} [TopologicalSpace B']
+  [ChartedSpace HB' B'] [NormedAddCommGroup EB''] [NormedSpace 𝕜 EB''] [TopologicalSpace HB'']
+  {IB'' : ModelWithCorners 𝕜 EB'' HB''} {B'' : Type*} [TopologicalSpace B''] [ChartedSpace HB'' B'']
+  {EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH] [TopologicalSpace HH]
+  {IH : ModelWithCorners 𝕜 EH HH} {H : Type*} [Group H] [TopologicalSpace H] [ChartedSpace HH H]
+  {U : ι → Set B} {f : B' → B}
+
+/-- Pulling a `C^n` cocycle on `U` back along a `C^n` map `f` yields a `C^n` cocycle on the
+inverse-image cover `f⁻¹(U i)`. -/
+theorem IsContMDiffGroupCocycle.comap {c : ι → ι → B → G}
+    (hc : IsContMDiffGroupCocycle IB IG n U c) (hf : ContMDiff IB' IB n f) :
+    IsContMDiffGroupCocycle IB' IG n (fun i ↦ f ⁻¹' U i) fun i j b ↦ c i j (f b) :=
+  ⟨fun i j k b hb ↦ hc.mul_eq i j k (f b) hb,
+    fun i j ↦ (hc.contMDiffOn i j).comp hf.contMDiffOn fun _ hb ↦ hb⟩
+
+/-- Pulling `C^n`-cohomologous families back along a `C^n` map preserves cohomology. -/
+theorem IsContMDiffCohomologous.comap {c c' : ι → ι → B → G}
+    (h : IsContMDiffCohomologous IB IG n U c c') (hf : ContMDiff IB' IB n f) :
+    IsContMDiffCohomologous IB' IG n (fun i ↦ f ⁻¹' U i) (fun i j b ↦ c i j (f b))
+      fun i j b ↦ c' i j (f b) := by
+  obtain ⟨k, hk, hcc'⟩ := h
+  exact ⟨fun i b ↦ k i (f b), fun i ↦ (hk i).comp hf.contMDiffOn fun _ hb ↦ hb,
+    fun i j b hb ↦ hcc' i j (f b) hb⟩
+
+namespace NonabelianCechH1
+
+variable [LieGroup IG n G]
+
+/-- The **pullback** of nonabelian Čech `H¹` along a `C^n` map `f : B' → B`, sending the class of a
+cocycle `c` on `U` to the class of `c ∘ f` on the inverse-image cover `f⁻¹(U i)`. -/
+def comap (hf : ContMDiff IB' IB n f) :
+    NonabelianCechH1 IB IG n G U → NonabelianCechH1 IB' IG n G fun i ↦ f ⁻¹' U i :=
+  Quotient.map (fun c ↦ ⟨fun i j b ↦ c.val i j (f b), c.property.comap hf⟩) fun _ _ h ↦ h.comap hf
+
+/-- Pullback of the class of a cocycle `c` is the class of `c ∘ f`. -/
+@[simp] theorem comap_mk (hf : ContMDiff IB' IB n f) (c : ι → ι → B → G)
+    (hc : IsContMDiffGroupCocycle IB IG n U c) :
+    comap hf (mk c hc) = mk (fun i j b ↦ c i j (f b)) (hc.comap hf) := (rfl)
+
+/-- Pullback preserves the base point. -/
+@[simp] theorem comap_one (hf : ContMDiff IB' IB n f) :
+    comap hf (1 : NonabelianCechH1 IB IG n G U) = 1 := (rfl)
+
+/-- Pullback along the identity is the identity. -/
+@[simp] theorem comap_id (x : NonabelianCechH1 IB IG n G U) :
+    comap (contMDiff_id (I := IB)) x = x := ind (fun _ _ ↦ rfl) x
+
+/-- Pullbacks compose: pulling back along `f` and then along `g` is pulling back along `f ∘ g`. -/
+@[simp] theorem comap_comap (hf : ContMDiff IB' IB n f) {g : B'' → B'}
+    (hg : ContMDiff IB'' IB' n g) (x : NonabelianCechH1 IB IG n G U) :
+    comap hg (comap hf x) = comap (hf.comp hg) x := ind (fun _ _ ↦ rfl) x
+
+/-- Pullback commutes with cover refinement. -/
+theorem comap_refine {V : κ → Set B} (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k))
+    (hf : ContMDiff IB' IB n f) (x : NonabelianCechH1 IB IG n G U) :
+    comap hf (refine τ hτ x) = refine τ (fun k ↦ Set.preimage_mono (f := f) (hτ k)) (comap hf x) :=
+  ind (fun _ _ ↦ rfl) x
+
+/-- Pullback along a `C^n` map commutes with pushforward along a `C^n` group homomorphism. -/
+theorem comap_map [LieGroup IH n H] (hf : ContMDiff IB' IB n f) (ρ : G →* H)
+    (hρ : ContMDiff IG IH n ρ) (x : NonabelianCechH1 IB IG n G U) :
+    comap hf (map ρ hρ x) = map ρ hρ (comap hf x) :=
+  ind (fun _ _ ↦ rfl) x
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] [TopologicalSpace A] [ChartedSpace HG A] [LieGroup IG n A]
+
+/-- Pullback is multiplicative. -/
+@[simp]
+theorem comap_mul (hf : ContMDiff IB' IB n f) (x y : NonabelianCechH1 IB IG n A U) :
+    comap hf (x * y) = comap hf x * comap hf y := by
+  induction x using ind with | mk c hc => ?_
+  induction y using ind with | mk c' hc' => ?_
+  simp only [mk_mul, comap_mk, Pi.mul_def]
+
+/-- Pullback commutes with inverses. -/
+@[simp]
+theorem comap_inv (hf : ContMDiff IB' IB n f) (x : NonabelianCechH1 IB IG n A U) :
+    comap hf x⁻¹ = (comap hf x)⁻¹ := by
+  induction x using ind with | mk c hc => ?_
+  simp only [mk_inv, comap_mk, Pi.inv_def]
+
+end CommGroup
+
+end NonabelianCechH1
+
+end Comap
 
 end TauCeti

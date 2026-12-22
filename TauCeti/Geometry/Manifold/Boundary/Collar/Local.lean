@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Local collars of a manifold with boundary
@@ -57,6 +58,8 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
 
 * `TauCeti.EuclideanHalfSpace.exists_normalIio_subset`: the segments `[0, ε)` are a neighbourhood
   basis of the origin of the one-dimensional half-space model.
+* `TauCeti.EuclideanHalfSpace.isCompact_setOf_normalCoord_le`: the part `[0, t]` of the open
+  segment `[0, 1)` is compact for `t < 1`.
 * `TauCeti.EuclideanHalfSpace.isLocalDiffeomorphAt_normalRay`: the normal ray is a local
   diffeomorphism at every positive parameter.
 * `TauCeti.EuclideanHalfSpace.contMDiff_interiorEmbedding` and
@@ -244,6 +247,16 @@ instance (ε : ℝ) : PreconnectedSpace (normalIioOpens ε) :=
   (homeomorphNormalIioOpens ε).symm.surjective.denseRange.preconnectedSpace
     (homeomorphNormalIioOpens ε).symm.continuous
 
+/-- The part `[0, t]` of the depth parameter `[0, 1)` is compact for `t < 1`. -/
+theorem isCompact_setOf_normalCoord_le {t : ℝ} (ht : t < 1) :
+    IsCompact {s : normalIioOpens 1 | (s : EuclideanHalfSpace 1).val 0 ≤ t} := by
+  have hI : IsCompact (((↑) : Ico (0 : ℝ) 1 → ℝ) ⁻¹' Icc 0 t) :=
+    IsInducing.subtypeVal.isCompact_preimage' isCompact_Icc fun s hs ↦
+      ⟨⟨s, hs.1, hs.2.trans_lt ht⟩, rfl⟩
+  convert (homeomorphNormalIioOpens 1).isCompact_preimage.2 hI using 1
+  ext s
+  simp [(s : EuclideanHalfSpace 1).property]
+
 /-- The open embedding `t ↦ eᵗ` of the real line onto the open part `(0, ∞)` of the
 one-dimensional half-space. -/
 private def expRay (t : ℝ) : EuclideanHalfSpace 1 := normalRay (Real.exp t)
@@ -313,24 +326,42 @@ theorem range_interiorEmbedding (n : ℕ) :
     rw [expRay, Real.exp_log hy, ← collarDiffeomorph_symm_apply_snd_apply_zero (k := ⊤),
       normalRay_normalCoord]
 
+/-- Near a positive parameter, the normal ray read in charts is the identification of `ℝ` with
+`EuclideanSpace ℝ (Fin 1)`. -/
+private theorem writtenInExtChartAt_normalRay_eventuallyEq {r : ℝ} (hr : 0 < r) :
+    writtenInExtChartAt 𝓘(ℝ) (𝓡∂ 1) r normalRay =ᶠ[𝓝 r]
+      (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm := by
+  filter_upwards [Ioi_mem_nhds hr] with u hu
+  have : (normalRay u).val = (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm u := by
+    ext i
+    rw [Subsingleton.elim i 0]
+    simp [max_eq_left hu.le]
+  simpa [writtenInExtChartAt] using this
+
 /-- At a positive parameter `r`, the normal ray is a local diffeomorphism from `ℝ` to the
 half-line: near `r` it is the identification of `ℝ` with `EuclideanSpace ℝ (Fin 1)`, read in the
 half-line. -/
 theorem isLocalDiffeomorphAt_normalRay {k : WithTop ℕ∞} {r : ℝ} (hr : 0 < r) :
     IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k normalRay r := by
   let L : ℝ ≃L[ℝ] EuclideanSpace ℝ (Fin 1) := (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm
-  have hL {u : ℝ} (hu : 0 < u) : (normalRay u).val = L u := by
-    ext i
-    rw [Subsingleton.elim i 0]
-    simp [L, max_eq_left hu.le]
   refine isLocalDiffeomorphAt_of_writtenInExtChartAt BoundarylessManifold.isInteriorPoint ?_
     continuous_normalRay.continuousAt ?_
   · rw [ModelWithCorners.IsInteriorPoint, interior_range_modelWithCornersEuclideanHalfSpace]
     simpa using hr
-  · refine (isLocalDiffeomorphAt_of_eqOn (Φ := L.toPartialDiffeomorph) (by simp)
-      fun _ _ ↦ by rw [L.coe_toPartialDiffeomorph]).congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds hr] with u hu
-    simpa [writtenInExtChartAt] using hL hu
+  · exact (isLocalDiffeomorphAt_of_eqOn (Φ := L.toPartialDiffeomorph) (by simp)
+      fun _ _ ↦ by rw [L.coe_toPartialDiffeomorph]).congr_of_eventuallyEq
+        (writtenInExtChartAt_normalRay_eventuallyEq hr)
+
+/-- The derivative of the normal ray at a positive parameter is the identification of `ℝ` with
+`EuclideanSpace ℝ (Fin 1)`. -/
+theorem mfderiv_normalRay {r : ℝ} (hr : 0 < r) :
+    mfderiv 𝓘(ℝ) (𝓡∂ 1) normalRay r =
+      ((PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) := by
+  refine HasMFDerivAt.mfderiv ⟨continuous_normalRay.continuousAt, ?_⟩
+  simp only [modelWithCornersSelf_coe, range_id, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_coe, id_eq, hasFDerivWithinAt_univ]
+  exact ((PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)
+    ).hasFDerivAt.congr_of_eventuallyEq (writtenInExtChartAt_normalRay_eventuallyEq hr)
 
 /-- `interiorEmbedding` is `C^k`, from `ℝⁿ⁺¹` to the half-space with its model with corners. -/
 theorem contMDiff_interiorEmbedding (n : ℕ) {k : WithTop ℕ∞} :
@@ -376,6 +407,26 @@ theorem contMDiffOn_interiorEmbedding_symm_target (n : ℕ) {k : WithTop ℕ∞}
         (interiorEmbedding n)).target := by
   rw [IsOpenEmbedding.toOpenPartialHomeomorph_target, range_interiorEmbedding]
   exact contMDiffOn_interiorEmbedding_symm n
+
+/-- The normal coordinate `t ↦ t` of `[0, ε)` has injective differential. -/
+theorem mvfderiv_val_zero_normalIioOpens_injective {ε : ℝ} (t : normalIioOpens ε) :
+    Injective
+      (mvfderiv (𝓡∂ 1) (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) t) := by
+  -- The coordinate of `ℝ¹` is a linear isomorphism onto `ℝ`.
+  let L : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 ↦ ℝ)
+  have hL : Injective L := (PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 ↦ ℝ)).injective
+  have hval := (isLocalDiffeomorph_subtype_val (I := 𝓡∂ 1) (n := 1)
+    (U := normalIioOpens ε) t)
+  have hfun : (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) =
+      (L ∘ (𝓡∂ 1)) ∘ Subtype.val := by
+    funext s
+    simp [L, modelWithCornersEuclideanHalfSpace_apply, PiLp.equivOfUnique_apply]
+  rw [hfun, mvfderiv_comp t ((L.contMDiff.comp (𝓡∂ 1).contMDiff).mdifferentiableAt one_ne_zero)
+    (hval.mdifferentiableAt one_ne_zero)]
+  intro v w h
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    L.mvfderiv_comp_modelWithCorners_apply, L.mvfderiv_comp_modelWithCorners_apply] at h
+  exact (hval.isInvertible_mfderiv one_ne_zero).injective (hL h)
 
 end EuclideanHalfSpace
 

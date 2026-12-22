@@ -226,23 +226,6 @@ variable {B : Type uB} [Ring B] [Algebra R B]
   (hB : IsDGAlgebra ℬ dB)
   (M : DGBimoduleCat.{uR, uA, uB, max v uA} hA hB)
 
-local instance tensorLeftUnitorGradedSMulUnitRight : SetLike.GradedSMul
-    (InternalGrading.ofDecomposition 𝒜).opposite.piece
-    (InternalGrading.ofDecomposition (tensorUnit.{v} hA).grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorLeftUnitorGradedSMulModuleLeft : SetLike.GradedSMul 𝒜
-    (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorLeftUnitorGradedSMulAlgebraRight : SetLike.GradedSMul
-    (InternalGrading.ofDecomposition 𝒜).opposite.piece
-    (InternalGrading.ofDecomposition 𝒜).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 -- Named rather than written inline as `fun _ _ ↦ rfl`: an inline proof is abstracted with the
 -- syntactically different type `refl (a • m) = refl (a • m)`, which blocks the rewrites below.
 private theorem refl_smul (a : A) (m : M) :
@@ -438,22 +421,6 @@ variable {B : Type uB} [Ring B] [Algebra R B]
   {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ] {dB : B →ₗ[R] B}
   (hB : IsDGAlgebra ℬ dB)
   (M : DGBimoduleCat.{uR, uA, uB, max v uB} hA hB)
-
-local instance tensorRightUnitorGradedSMulModuleRight : SetLike.GradedSMul
-    (InternalGrading.ofDecomposition ℬ).opposite.piece
-    (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorRightUnitorGradedSMulUnitLeft : SetLike.GradedSMul ℬ
-    (InternalGrading.ofDecomposition (tensorUnit.{v} hB).grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorRightUnitorGradedSMulAlgebraLeft : SetLike.GradedSMul ℬ
-    (InternalGrading.ofDecomposition ℬ).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
 
 -- Named for the same reason as `refl_smul`.
 private theorem refl_op_smul (b : B) (m : M) :

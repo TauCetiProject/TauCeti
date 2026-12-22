@@ -311,6 +311,22 @@ theorem conleyZehnderIndex_mk (D : RawCap γ) :
     conleyZehnderIndex h hc hcap hΦ hΦσ (mk ω c D) = RawCap.conleyZehnderIndex h hcap hΦ hΦσ D :=
   lift_mk _ _ _ D
 
+/-- **The index of the cap class of a smooth cap in any frame.** The Conley–Zehnder index of the
+cap class of a smooth based cap `u` of `γ` is the Conley–Zehnder index of `Φ` read in any
+symplectic frame along `u`, with any symplectic model `(W, ω₀)`, that is constant on the three
+edges `s = 1`, `t = 0`, `t = 1` of the unit square, restricted to `γ`. -/
+theorem conleyZehnderIndex_mk_homotopyClass_eq_frameConleyZehnderIndex {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] {ω₀ : SymplecticForm W}
+    {u : ℝ × ℝ → M} (hu : IsSmoothBasedCap I γ u) {χ : ∀ z, W ≃L[ℝ] TangentSpace I (u z)}
+    (hχ : IsSymplecticFrame σ ω₀ u χ)
+    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ (s, t) v = χ (1, 0) v) :
+    conleyZehnderIndex h hc hcap hΦ hΦσ (mk ω c hu.homotopyClass) =
+      frameConleyZehnderIndex ω₀ (hu.isSymplecticFrame_apply_zero_of_isSymplecticFrame hχ) hΦ
+        hΦσ := by
+  rw [conleyZehnderIndex_mk, RawCap.conleyZehnderIndex_homotopyClass,
+    hu.conleyZehnderIndex_eq h hχ hχ₀]
+
 /-- **The reflection identity for cap classes.** For `Φ` starting at the identity and a family `Φ'`
 along the reversed loop with `Φ'(t) ∘ Φ(1) = Φ(1 - t)`, the Conley–Zehnder index of `Φ'` at the
 reflected cap class of `γ.symm` is minus the index of `Φ` at the cap class. -/

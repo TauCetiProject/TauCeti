@@ -200,7 +200,7 @@ theorem coeff_orbitSum_of_rel (h : permOrbitRel G e f) : (orbitSum R G e).coeff 
   rw [orbitSum, coeff_sum, Finset.sum_eq_single_of_mem f (by simpa using h)]
   · simp
   · intro d _ hd
-    simp [coeff_monomial, hd]
+    simp [coeff_monomial, Ne.symm hd]
 
 theorem coeff_orbitSum_of_not_rel (h : ¬permOrbitRel G e f) : (orbitSum R G e).coeff f = 0 := by
   classical
@@ -209,7 +209,7 @@ theorem coeff_orbitSum_of_not_rel (h : ¬permOrbitRel G e f) : (orbitSum R G e).
   have hdf : d ≠ f := by
     rintro rfl
     exact h (by simpa using hd)
-  simp [coeff_monomial, hdf]
+  simp [coeff_monomial, Ne.symm hdf]
 
 theorem coeff_orbitSum [Decidable (permOrbitRel G e f)] :
     (orbitSum R G e).coeff f = if permOrbitRel G e f then 1 else 0 := by

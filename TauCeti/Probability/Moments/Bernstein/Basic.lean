@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Variance.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Moments.Basic
@@ -236,10 +236,8 @@ theorem measureReal_abs_sum_sub_sum_integral_ge_le_of_nonneg_of_le {ι : Type*} 
     simpa using
       integral_mono_ae ((hLp i hi).integrable one_le_two) (integrable_const (b : ℝ)) (hb i hi)
   have hvar i (hi : i ∈ s) : ∫ ω, (X i ω - m i) ^ 2 ∂μ ≤ b * m i := by
-    have hIcc : ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc 0 (b : ℝ) := (h0 i hi).and (hb i hi)
-    have h := variance_le_sub_mul_sub hIcc (hX i hi)
-    rw [variance_eq_integral (hX i hi), sub_zero] at h
-    exact h.trans (mul_le_mul_of_nonneg_right (sub_le_self _ (hm0 i hi)) (hm0 i hi))
+    rw [← variance_eq_integral (hX i hi)]
+    exact TauCeti.variance_le_mul_integral_of_ae_mem_Icc ((h0 i hi).and (hb i hi)) (hX i hi)
   have hcent : iIndepFun (fun i ω ↦ X i ω - m i) μ :=
     hind.comp (fun i z ↦ z - m i) (fun _ ↦ by fun_prop)
   have h := hcent.measureReal_abs_sum_ge_le_of_abs_le (s := s) (b := b)

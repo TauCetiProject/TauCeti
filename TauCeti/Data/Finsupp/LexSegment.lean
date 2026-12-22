@@ -1,0 +1,299 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.ENat.Basic
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Finsupp.Order
+public import TauCeti.Data.Finsupp.Weight
+
+/-!
+# Lex segments of monomials and their upper shadows
+
+Monomials in the variables `σ` are exponent vectors `u : σ →₀ ℕ`, of total degree `u.degree`,
+ordered lexicographically through `Lex (σ →₀ ℕ)`: the first variable at which two exponent
+vectors differ decides, and the larger exponent wins, so the smallest variable in `σ` is the
+largest one in the monomial order.
+
+For bounds `e : σ → ℕ∞`, `TauCeti.boxMonomials e d` is the set of monomials of degree `d` whose
+exponent of each variable `i` is below `e i` (the bound `⊤` imposes nothing); these are the
+monomials that survive in `k[X] ⧸ (X i ^ e i)`. A *lex segment* of it is a finite subset that
+contains, with each of its members, every lexicographically larger member of
+`boxMonomials e d`. The *upper shadow* `Finset.monomialUpShadow A` of a set of monomials is the set
+of all products `X i * u` with `u ∈ A`; unlike Mathlib's `Finset.upShadow`, which adds an element
+to each set of a family of sets, it multiplies each monomial by a variable.
+
+Lex segments are the extremal sets of Macaulay's theory of Hilbert functions: a lex segment has
+the smallest upper shadow among sets of monomials of its size (the Clements–Lindström theorem),
+and Macaulay's lex ideal of a homogeneous ideal has a lex segment as its set of monomials in each
+degree. This file sets up the basic theory used there: two lex segments of the same set of
+monomials are nested, so a lex segment is determined by its size, and when there are finitely
+many monomials there is one of every size up to their number. The main result is that, without
+bounds, the upper shadow of a lex segment of degree `d` is a lex segment of degree `d + 1`.
+
+## Main declarations
+
+* `Finset.monomialUpShadow A`: the monomials `u + single i 1` with `u ∈ A`.
+* `TauCeti.boxMonomials e d`: the monomials of degree `d` with exponents below the bounds `e`.
+* `TauCeti.IsLexSegment e d A`: `A` is a lex segment of `boxMonomials e d`.
+* `TauCeti.IsLexSegment.subset_or_subset`, `TauCeti.IsLexSegment.eq_of_card_eq`: lex segments
+  are nested, and determined by their size.
+* `TauCeti.exists_isLexSegment_card`: when `boxMonomials e d` is finite, there is a lex segment of
+  each size up to its number of members.
+* `TauCeti.IsLexSegment.monomialUpShadow`: the upper shadow of a lex segment of the monomials of
+  degree `d` is a lex segment of the monomials of degree `d + 1`.
+* `Finsupp.toLex_le_toLex_tsub_single`: the lexicographic comparison behind it. Removing the
+  smallest variable of `v` gives a monomial at least as large as every `u` with
+  `u.degree < v.degree` and `X i * u ≤ v`.
+
+## References
+
+* J. Mermin, *Lexicographic ideals*, PhD thesis, Cornell University (2006), Proposition 1.2.5.
+* J. Mermin and I. Peeva, *Hilbert functions and lex ideals*, J. Algebra 313 (2007), Lemma 2.7.
+-/
+
+public section
+
+open Finset
+
+namespace Finset
+
+variable {σ : Type*} [DecidableEq σ] [Fintype σ]
+
+/-- The upper shadow of a finite set `A` of monomials: all products `X i * u` with `u ∈ A`,
+written additively on exponent vectors. -/
+noncomputable def monomialUpShadow (A : Finset (σ →₀ ℕ)) : Finset (σ →₀ ℕ) :=
+  univ.biUnion fun i ↦ A.image (· + Finsupp.single i 1)
+
+@[simp]
+theorem mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {v : σ →₀ ℕ} :
+    v ∈ A.monomialUpShadow ↔ ∃ u ∈ A, ∃ i, u + Finsupp.single i 1 = v := by
+  simp only [monomialUpShadow, mem_biUnion, mem_univ, true_and, mem_image]
+  exact ⟨fun ⟨i, u, hu, h⟩ ↦ ⟨u, hu, i, h⟩, fun ⟨u, hu, i, h⟩ ↦ ⟨i, u, hu, h⟩⟩
+
+theorem add_single_mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {u : σ →₀ ℕ} (hu : u ∈ A)
+    (i : σ) : u + Finsupp.single i 1 ∈ A.monomialUpShadow :=
+  mem_monomialUpShadow.2 ⟨u, hu, i, rfl⟩
+
+@[simp]
+theorem monomialUpShadow_empty : (∅ : Finset (σ →₀ ℕ)).monomialUpShadow = ∅ := by
+  ext; simp
+
+theorem monomialUpShadow_monotone : Monotone (monomialUpShadow (σ := σ)) := fun _ _ h _ hv ↦ by
+  obtain ⟨u, hu, i, rfl⟩ := mem_monomialUpShadow.1 hv
+  exact add_single_mem_monomialUpShadow (h hu) i
+
+/-- The upper shadow of a set of monomials of degree `d` consists of monomials of degree
+`d + 1`. -/
+theorem degree_eq_of_mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {d : ℕ}
+    (hA : ∀ u ∈ A, u.degree = d) {v : σ →₀ ℕ} (hv : v ∈ A.monomialUpShadow) :
+    v.degree = d + 1 := by
+  obtain ⟨u, hu, i, rfl⟩ := mem_monomialUpShadow.1 hv
+  simp [hA u hu]
+
+end Finset
+
+namespace Finsupp
+
+variable {σ : Type*} [LinearOrder σ]
+
+/-- The case `q < i` of `Finsupp.toLex_le_toLex_tsub_single`, where `X i` does not occur in
+`v`. -/
+private theorem toLex_le_toLex_tsub_single_of_lt {u v : σ →₀ ℕ} {i q : σ}
+    (hdeg : u.degree < v.degree) (hq : q ∈ v.support) (hmax : ∀ j ∈ v.support, j ≤ q)
+    (hqi : q < i) (h : toLex (u + single i 1) ≤ toLex v) :
+    toLex u ≤ toLex (v - single q 1) := by
+  -- `X i` does not occur in `v`, so `X i * u < v`. Let `p` be the first variable at which they
+  -- differ; then `p ≤ q`, and `u` agrees with `v / X q` before `p`.
+  have hvi : v i = 0 := by_contra fun hne ↦ (hmax i (mem_support_iff.2 hne)).not_gt hqi
+  have hlt : toLex (u + single i 1) < toLex v := by
+    refine h.lt_of_ne fun heq ↦ ?_
+    have := congr_arg (fun w : Lex (σ →₀ ℕ) ↦ (ofLex w : σ →₀ ℕ) i) heq
+    simp [hvi] at this
+  obtain ⟨p, hp, hpv⟩ := Lex.lt_iff.1 hlt
+  -- `Lex.lt_iff` evaluates through `ofLex`; restate its components at `σ →₀ ℕ`.
+  have hp : ∀ j < p, u j + single i 1 j = v j := hp
+  have hpv : u p + single i 1 p < v p := hpv
+  have hpq : p ≤ q := hmax p (mem_support_iff.2 (by omega))
+  have hip : ∀ j ≤ p, single i 1 j = 0 := fun j hj ↦
+    single_eq_of_ne' (ne_of_gt (lt_of_le_of_lt (hj.trans hpq) hqi))
+  rw [hip p le_rfl, add_zero] at hpv
+  have hagree : ∀ j < p, u j = (v - single q 1 : σ →₀ ℕ) j := fun j hj ↦ by
+    have := hp j hj
+    rw [hip j hj.le, add_zero] at this
+    simp [this, single_eq_of_ne' (ne_of_gt (lt_of_lt_of_le hj hpq))]
+  have hup : u p ≤ (v - single q 1 : σ →₀ ℕ) p := by
+    rw [tsub_apply, single_apply]
+    split_ifs <;> omega
+  rcases hup.lt_or_eq with hup | hup
+  · exact (Lex.lt_iff.2 ⟨p, hagree, hup⟩).le
+  -- Equality at `p` forces `p = q`. Then `v / X q` vanishes after `q`, so it lies below `u`
+  -- coordinatewise, and the degrees force equality.
+  obtain rfl : p = q := hpq.eq_or_lt.resolve_right fun hpq' ↦ by
+    rw [tsub_apply, single_eq_of_ne' (ne_of_gt hpq'), Nat.sub_zero] at hup
+    omega
+  have hle : v - single p 1 ≤ u := fun j ↦ by
+    rcases lt_trichotomy j p with hj | rfl | hj
+    · exact (hagree j hj).ge
+    · exact hup.ge
+    · have hvj : v j = 0 := by_contra fun hne ↦ (hmax j (mem_support_iff.2 hne)).not_gt hj
+      simp [hvj]
+  have hdeg' : u.degree ≤ (v - single p 1).degree := by
+    have := degree_tsub_single_add_one (mem_support_iff.1 hq)
+    omega
+  exact (congr_arg toLex (hle.eq_of_not_lt fun hlt ↦ (degree_strictMono hlt).not_ge hdeg')).ge
+
+/-- Let `q` be at least every variable occurring in `v`, so that `X q` is at most every variable of
+`v` in the lexicographic order on monomials, and write `v / X q` for `v - single q 1`. If
+`X i * u ≤ v` lexicographically and `u` has smaller degree than `v`, then `u ≤ v / X q`
+lexicographically. When `X q` divides `v`, `v / X q` is the lexicographically largest monomial of
+degree `v.degree - 1` dividing `v`, and this is what makes upper shadows of lex segments lex
+segments. -/
+theorem toLex_le_toLex_tsub_single {u v : σ →₀ ℕ} {i q : σ} (hdeg : u.degree < v.degree)
+    (hmax : ∀ j ∈ v.support, j ≤ q) (h : toLex (u + single i 1) ≤ toLex v) :
+    toLex u ≤ toLex (v - single q 1) := by
+  by_cases hq : q ∈ v.support
+  swap
+  · -- Then `v / X q` is `v` itself, and `u ≤ X i * u ≤ v`.
+    have hvq : v - single q 1 = v := by
+      ext j
+      by_cases hj : q = j
+      · subst hj
+        simp [notMem_support_iff.1 hq]
+      · simp [single_eq_of_ne' hj]
+    rw [hvq, ← add_zero (toLex u)]
+    exact (add_le_add_right bot_le _).trans h
+  rcases le_or_gt i q with hiq | hqi
+  · -- `X q ≤ X i`, so `X q * u ≤ X i * u ≤ v = X q * (v / X q)`; cancel `X q`.
+    refine le_of_add_le_add_right (a := toLex (single q 1)) ?_
+    rw [← toLex_add, ← toLex_add, sub_add_single_one_cancel (mem_support_iff.1 hq)]
+    refine le_trans ?_ h
+    rw [toLex_add, toLex_add]
+    exact add_le_add_right (Lex.single_le_iff.2 hiq) _
+  · exact toLex_le_toLex_tsub_single_of_lt hdeg hq hmax hqi h
+
+end Finsupp
+
+namespace TauCeti
+
+variable {σ : Type*}
+
+/-- The monomials of degree `d` whose exponent of each variable `i` is below `e i`, where the
+bound `e i = ⊤` imposes nothing: the monomials that survive in `k[X] ⧸ (X i ^ e i)`. -/
+def boxMonomials (e : σ → ℕ∞) (d : ℕ) : Set (σ →₀ ℕ) :=
+  {u | u.degree = d ∧ ∀ i, (u i : ℕ∞) < e i}
+
+@[simp]
+theorem mem_boxMonomials {e : σ → ℕ∞} {d : ℕ} {u : σ →₀ ℕ} :
+    u ∈ boxMonomials e d ↔ u.degree = d ∧ ∀ i, (u i : ℕ∞) < e i :=
+  Iff.rfl
+
+@[simp]
+theorem boxMonomials_top (d : ℕ) : boxMonomials (⊤ : σ → ℕ∞) d = {u | u.degree = d} := by
+  ext; simp
+
+theorem boxMonomials_subset (e : σ → ℕ∞) (d : ℕ) : boxMonomials e d ⊆ {u | u.degree = d} :=
+  fun _ hu ↦ hu.1
+
+theorem finite_boxMonomials [Finite σ] (e : σ → ℕ∞) (d : ℕ) : (boxMonomials e d).Finite :=
+  (Finsupp.finite_of_degree_eq d).subset (boxMonomials_subset e d)
+
+variable [LinearOrder σ]
+
+/-- `A` is a lex segment of `boxMonomials e d`: a finite set of such monomials that contains,
+with each of its members, every member of `boxMonomials e d` that is lexicographically at least
+as large. -/
+structure IsLexSegment (e : σ → ℕ∞) (d : ℕ) (A : Finset (σ →₀ ℕ)) : Prop where
+  /-- A lex segment consists of monomials of `boxMonomials e d`. -/
+  subset_boxMonomials : (A : Set (σ →₀ ℕ)) ⊆ boxMonomials e d
+  /-- A lex segment contains every member of `boxMonomials e d` lexicographically at least as
+  large as one of its members. -/
+  mem_of_toLex_le ⦃u v : σ →₀ ℕ⦄ : u ∈ A → v ∈ boxMonomials e d → toLex u ≤ toLex v → v ∈ A
+
+variable {e : σ → ℕ∞} {d : ℕ} {A B : Finset (σ →₀ ℕ)}
+
+@[simp]
+theorem isLexSegment_empty : IsLexSegment e d ∅ :=
+  ⟨by simp, fun _ _ hu ↦ by simp at hu⟩
+
+/-- Two lex segments of the same set of monomials are nested. -/
+theorem IsLexSegment.subset_or_subset (hA : IsLexSegment e d A) (hB : IsLexSegment e d B) :
+    A ⊆ B ∨ B ⊆ A := by
+  by_contra! h
+  obtain ⟨⟨a, haA, haB⟩, ⟨b, hbB, hbA⟩⟩ := And.intro (not_subset.1 h.1) (not_subset.1 h.2)
+  rcases le_total (toLex a) (toLex b) with hab | hba
+  · exact hbA (hA.mem_of_toLex_le haA (hB.subset_boxMonomials hbB) hab)
+  · exact haB (hB.mem_of_toLex_le hbB (hA.subset_boxMonomials haA) hba)
+
+theorem IsLexSegment.subset_of_card_le (hA : IsLexSegment e d A) (hB : IsLexSegment e d B)
+    (h : A.card ≤ B.card) : A ⊆ B := by
+  rcases hA.subset_or_subset hB with hAB | hBA
+  · exact hAB
+  · exact (eq_of_subset_of_card_le hBA h) ▸ subset_rfl
+
+/-- A lex segment of `boxMonomials e d` is determined by its size. -/
+theorem IsLexSegment.eq_of_card_eq (hA : IsLexSegment e d A) (hB : IsLexSegment e d B)
+    (h : A.card = B.card) : A = B :=
+  (hA.subset_of_card_le hB h.le).antisymm (hB.subset_of_card_le hA h.ge)
+
+/-- There is a lex segment of `boxMonomials e d` of every size `k` up to its `Set.ncard`: the
+lexicographically largest `k` of its members. When `boxMonomials e d` is finite, for instance when
+`σ` is finite (`TauCeti.finite_boxMonomials`), this is its number of members; when it is infinite,
+its `Set.ncard` is `0` and the statement only gives the empty lex segment. -/
+theorem exists_isLexSegment_card (e : σ → ℕ∞) (d : ℕ) {k : ℕ}
+    (hk : k ≤ (boxMonomials e d).ncard) : ∃ A, IsLexSegment e d A ∧ A.card = k := by
+  classical
+  by_cases hfin : (boxMonomials e d).Finite
+  swap
+  · -- An infinite set has `ncard` zero.
+    rw [Set.Infinite.ncard hfin, Nat.le_zero] at hk
+    exact ⟨∅, isLexSegment_empty, by simp [hk]⟩
+  set M := hfin.toFinset
+  have hM : (boxMonomials e d).ncard = M.card := Set.ncard_eq_toFinset_card _ hfin
+  induction k with
+  | zero => exact ⟨∅, isLexSegment_empty, rfl⟩
+  | succ k ih =>
+    obtain ⟨A, hA, rfl⟩ := ih (by omega)
+    -- Add the lexicographically largest monomial not yet in `A`.
+    have hne : (M \ A).Nonempty :=
+      sdiff_nonempty.2 fun hMA ↦ by have := card_le_card hMA; omega
+    obtain ⟨m, hm, hmax⟩ := (M \ A).exists_max_image toLex hne
+    rw [mem_sdiff, Set.Finite.mem_toFinset] at hm
+    refine ⟨insert m A, ⟨?_, fun u v hu hv huv ↦ ?_⟩, card_insert_of_notMem hm.2⟩
+    · simpa [Set.insert_subset_iff] using ⟨hm.1, hA.subset_boxMonomials⟩
+    rcases mem_insert.1 hu with rfl | hu
+    · by_cases hvA : v ∈ A
+      · exact mem_insert_of_mem hvA
+      · have := hmax v (mem_sdiff.2 ⟨(Set.Finite.mem_toFinset _).2 hv, hvA⟩)
+        rw [toLex_inj.1 (this.antisymm huv)]
+        exact mem_insert_self _ _
+    · exact mem_insert_of_mem (hA.mem_of_toLex_le hu hv huv)
+
+/-- Without bounds, the upper shadow of a lex segment of the monomials of degree `d` is a lex
+segment of the monomials of degree `d + 1`. -/
+theorem IsLexSegment.monomialUpShadow [Fintype σ] {L : Finset (σ →₀ ℕ)}
+    (hL : IsLexSegment ⊤ d L) : IsLexSegment ⊤ (d + 1) L.monomialUpShadow := by
+  have hdeg : ∀ u ∈ L, u.degree = d := fun u hu ↦ (hL.subset_boxMonomials hu).1
+  refine ⟨fun v hv ↦ ?_, fun w v hw hv hwv ↦ ?_⟩
+  · simpa using degree_eq_of_mem_monomialUpShadow hdeg hv
+  obtain ⟨u, hu, i, rfl⟩ := mem_monomialUpShadow.1 hw
+  have hvdeg : v.degree = d + 1 := by simpa using hv
+  have hv0 : v.support.Nonempty := by
+    rw [Finsupp.support_nonempty_iff]
+    rintro rfl
+    simp at hvdeg
+  -- `v` is `X q` times `v / X q`, where `X q` is the smallest variable occurring in `v`.
+  set q := v.support.max' hv0
+  have hq : q ∈ v.support := max'_mem _ _
+  have hdeg' : (v - Finsupp.single q 1).degree = d := by
+    have := Finsupp.degree_tsub_single_add_one (Finsupp.mem_support_iff.1 hq)
+    omega
+  rw [← Finsupp.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hq)]
+  refine add_single_mem_monomialUpShadow (hL.mem_of_toLex_le hu (by simpa using hdeg') ?_) q
+  exact Finsupp.toLex_le_toLex_tsub_single (by rw [hdeg u hu]; omega)
+    (fun j hj ↦ le_max' _ _ hj) hwv
+
+end TauCeti

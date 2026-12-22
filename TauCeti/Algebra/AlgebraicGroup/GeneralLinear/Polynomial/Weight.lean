@@ -86,7 +86,8 @@ given by its `i`-th coordinate: the character through which the diagonal matrix 
 position `i` and `1` elsewhere acts on a weight space. -/
 private noncomputable def coordinateCharacter (i : Fin n) (s : Bˣ) :
     Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Bˣ :=
-  (zpowersHom Bˣ s).comp (AddMonoidHom.toMultiplicative (Finsupp.applyAddHom (ULift.up i)))
+  (zpowersHom Bˣ s).comp
+    (FunLike.evalAddMonoidHom (ULift.{u} (Fin n) →₀ ℤ) (ULift.up i)).toMultiplicative
 
 private theorem coordinateCharacter_apply (i : Fin n) (s : Bˣ)
     (χ : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :
@@ -112,7 +113,7 @@ private theorem diagonalPoint_update_one (i : Fin n) (s : Bˣ) :
       Finsupp.single_apply]
     rcases eq_or_ne a i with rfl | hai
     · simp
-    · simp [hai]
+    · simp [hai, Ne.symm hai]
   · rw [map_zero]
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [Comodule R (coordinateHopfAlgebra R n) M]

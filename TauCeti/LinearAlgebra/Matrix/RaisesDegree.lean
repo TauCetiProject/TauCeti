@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.Nilpotent.Defs
+public import TauCeti.LinearAlgebra.Matrix.LDU
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -44,6 +45,16 @@ because they shift weights differently. No commutator formula is used.
   degree by a positive amount is nilpotent and has trace zero.
 * `Matrix.RaisesDegree.isUnit_one_add_of_sub_one`: adding the identity to a matrix that differs
   from the identity by a strictly degree-raising matrix gives a unit when `2` is a unit.
+* `Matrix.RaisesDegree.inv_sub_one`,
+  `Matrix.RaisesDegree.commutator_sub_one`, and `Matrix.RaisesDegree.mul_sub_add_sub_one`:
+  inverse, commutator, and first-order product laws for matrices congruent to `1`.
+* `Matrix.blockUnitriangular_iff_raisesDegree_sub_one`: equivalence between block
+  unitriangularity and `RaisesDegree (fun i ↦ -μ i) 1 (M - 1)`.
+* `Matrix.RaisesDegree.eq_zero_of_lt`: a matrix raising the degree by more than
+  `2 * ∑ i, |deg i|` is zero.
+* `Matrix.exists_conjTranspose_mul_mul_one_add_mul_eq`: if `a + star a = 1` and `T` raises the
+  degree by at least `1` with `Tᴴ * B = B * T`, some `n` with `n - 1` raising the degree by at
+  least `1` has `nᴴ * (B * (1 + T)) * n = B`.
 * `Matrix.RaisesDegree.of_shift`: a matrix shifting weights by `a` raises their degree by
   `degree a`.
 * `Matrix.RaisesDegree.submatrix`: the condition is preserved under reindexing.
@@ -81,6 +92,14 @@ theorem raisesDegree_iff : RaisesDegree deg d X ↔ ∀ r s, X r s ≠ 0 → deg
 theorem RaisesDegree.apply_eq_zero (hX : RaisesDegree deg d X) {r s : η}
     (hrs : deg r < deg s + d) : X r s = 0 :=
   not_not.mp fun hne ↦ (hX r s hne).not_gt hrs
+
+/-- Vanishing at column-minus-row grade gaps smaller than `d` implies that the matrix
+raises the negated grading by at least `d`. -/
+theorem raisesDegree_neg_of_apply_eq_zero {μ : η → ℤ}
+    (hX : ∀ r s, μ s - μ r < d → X r s = 0) :
+    RaisesDegree (fun i ↦ -μ i) d X := by
+  rw [raisesDegree_iff]
+  exact fun r s hrs ↦ le_of_not_gt fun h ↦ hrs (hX r s (by omega))
 
 variable (deg d) in
 /-- The zero matrix raises every degree by any amount. -/
@@ -135,6 +154,15 @@ theorem RaisesDegree.sub [SubNegZeroMonoid A] {X Y : Matrix η η A} (hX : Raise
   by_cases hXrs : X r s = 0
   · exact hY r s fun hY0 ↦ h (by simp [hXrs, hY0])
   · exact hX r s hXrs
+
+/-- If `X` raises the degree `deg` by at least `d`, then its conjugate transpose `Xᴴ` raises the
+opposite degree `-deg` by at least `d`. -/
+theorem RaisesDegree.conjTranspose [AddMonoid A] [StarAddMonoid A] {X : Matrix η η A}
+    (hX : RaisesDegree deg d X) : RaisesDegree (-deg) d Xᴴ := by
+  intro r s h
+  have := hX s r fun h0 ↦ h (by simp [h0])
+  simp only [Pi.neg_apply]
+  omega
 
 /-- A matrix differing from the identity by a matrix that raises the degree by at least `0`
 raises the degree by at least `0` itself. -/
@@ -225,6 +253,11 @@ theorem RaisesDegree.isNilpotent [Semiring A] [Fintype η] [DecidableEq η] {X :
   isNilpotent_of_apply_eq_zero_of_le (b := OrderDual.toDual ∘ deg) fun i j hij ↦
     hX.apply_eq_zero (lt_of_le_of_lt (OrderDual.toDual_le_toDual.mp hij) (by omega))
 
+/-- A matrix whose difference from the identity strictly raises the degree has determinant one. -/
+theorem RaisesDegree.det_eq_one_of_sub_one [CommRing A] [Fintype η] [DecidableEq η]
+    {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 < d) : X.det = 1 := by
+  simpa only [one_smul, add_sub_cancel, one_pow] using hX.det_smul_one_add hd 1
+
 /-- If `X - 1` strictly raises the degree and `2` is a unit, then `1 + X` is a unit. -/
 theorem RaisesDegree.isUnit_one_add_of_sub_one [Ring A] [Fintype η] [DecidableEq η]
     {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 < d)
@@ -232,11 +265,124 @@ theorem RaisesDegree.isUnit_one_add_of_sub_one [Ring A] [Fintype η] [DecidableE
   have h := (hX.isNilpotent hd).isUnit_add_left_of_commute h2 (Commute.ofNat_right _ 2)
   rwa [← one_add_one_eq_two, add_assoc, add_sub_cancel] at h
 
+/-- A matrix raising the degree by more than `2 * ∑ i, |deg i|` vanishes: no pair of indices
+is that far apart in degree. -/
+theorem RaisesDegree.eq_zero_of_lt [Zero A] [Fintype η] {X : Matrix η η A}
+    (hd : 2 * ∑ i, |deg i| < d) (hX : RaisesDegree deg d X) : X = 0 := by
+  ext r s
+  by_contra h
+  have h₁ := Finset.single_le_sum (f := fun i ↦ |deg i|) (fun i _ ↦ abs_nonneg _)
+    (Finset.mem_univ r)
+  have h₂ := Finset.single_le_sum (f := fun i ↦ |deg i|) (fun i _ ↦ abs_nonneg _)
+    (Finset.mem_univ s)
+  have := hX r s h
+  have := le_abs_self (deg r)
+  have := neg_abs_le (deg s)
+  omega
+
+/-- **Removing a self-adjoint error of positive degree.** Let `a + star a = 1` and let `T` raise
+the degree by at least `1` and be self-adjoint for `B`: `Tᴴ * B = B * T`. Then some `n` with
+`n - 1` raising the degree by at least `1` carries `B * (1 + T)` to `B`. This iterative removal
+of the error follows a suggestion of the Tau Ceti contributor `witeg4`. -/
+theorem exists_conjTranspose_mul_mul_one_add_mul_eq [CommRing A] [StarRing A] [Fintype η]
+    [DecidableEq η] {a : A} (ha : a + star a = 1) {B T : Matrix η η A}
+    (hT : RaisesDegree deg 1 T) (hTB : Tᴴ * B = B * T) :
+    ∃ n, RaisesDegree deg 1 (n - 1) ∧ nᴴ * (B * (1 + T)) * n = B := by
+  -- changing basis by `1 - a • T` turns the error `T` into
+  -- `(a * star a - 1) • T ^ 2 + (a * star a) • T ^ 3`, of larger degree
+  suffices ∀ k : ℕ, ∀ d, 1 ≤ d → 2 * ∑ i, |deg i| < d + k → ∀ T : Matrix η η A,
+      RaisesDegree deg d T → Tᴴ * B = B * T →
+      ∃ n, RaisesDegree deg 1 (n - 1) ∧ nᴴ * (B * (1 + T)) * n = B from
+    this (2 * ∑ i, |deg i|).toNat 1 le_rfl (by omega) T hT hTB
+  intro k
+  induction k with
+  | zero =>
+    exact fun d _ hk T hT _ ↦ ⟨1, by simp, by simp [hT.eq_zero_of_lt (by simpa using hk)]⟩
+  | succ k ih =>
+    intro d hd hk T hT hTB
+    have hs : star (a * star a) = a * star a := by rw [star_mul, star_star, mul_comm]
+    obtain ⟨n, hn, hnB⟩ := ih (d + 1) (by omega) (by push_cast at hk; omega)
+      ((a * star a - 1) • (T * T) + (a * star a) • (T * T * T))
+      ((((hT.mul hT).smul _).add ((((hT.mul hT).mul hT).smul _).mono (by omega))).mono
+        (by omega))
+      (by simp only [conjTranspose_add, conjTranspose_smul, conjTranspose_mul, star_sub, hs,
+        star_one, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, Matrix.mul_assoc, hTB]
+          simp only [← Matrix.mul_assoc, hTB])
+    refine ⟨(1 - a • T) * n, (sub_sub_cancel_left 1 (a • T) ▸ ((hT.smul a).neg.mono
+      (by omega))).mul_sub_one hn zero_le_one, ?_⟩
+    have h₁ : (1 - a • T)ᴴ * B = B * (1 - star a • T) := by
+      simp [Matrix.sub_mul, Matrix.mul_sub, hTB]
+    have h₂ : (1 - a • T)ᴴ * (B * (1 + T)) * (1 - a • T) =
+        B * (1 + ((a * star a - 1) • (T * T) + (a * star a) • (T * T * T))) := by
+      rw [← Matrix.mul_assoc, h₁, Matrix.mul_assoc, Matrix.mul_assoc]
+      congr 1
+      simp only [Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_sub, Matrix.add_mul,
+        Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, smul_mul_assoc, mul_smul_comm]
+      rw [← sub_eq_iff_eq_add'.2 ha.symm]
+      module
+    calc ((1 - a • T) * n)ᴴ * (B * (1 + T)) * ((1 - a • T) * n)
+        _ = nᴴ * ((1 - a • T)ᴴ * (B * (1 + T)) * (1 - a • T)) * n := by
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+        _ = B := by rw [h₂, hnB]
+
 /-- A matrix raising the degree by a positive amount has trace zero: its diagonal entries
 vanish. -/
 theorem RaisesDegree.trace_eq_zero [AddCommMonoid A] [Fintype η] {X : Matrix η η A}
     (hX : RaisesDegree deg d X) (hd : 0 < d) : X.trace = 0 :=
   Finset.sum_eq_zero fun i _ ↦ hX.apply_eq_zero (r := i) (s := i) (by omega)
+
+/-- If `X - 1` raises the degree by at least `d ≥ 0`, so does `X⁻¹ - 1`. -/
+theorem RaisesDegree.inv_sub_one [CommRing A] [Fintype η] [DecidableEq η]
+    {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 ≤ d) :
+    RaisesDegree deg d (X⁻¹ - 1) := by
+  rcases hd.eq_or_lt with rfl | hd'
+  · exact hX.of_sub_one.inv.sub (raisesDegree_one deg le_rfl)
+  have hunit : IsUnit X := X.isUnit_iff_isUnit_det.mpr (hX.det_eq_one_of_sub_one hd' ▸ isUnit_one)
+  have heq := Matrix.inv_sub_inv (B := 1) (iff_of_true hunit isUnit_one)
+  rw [inv_one, Matrix.mul_one, ← neg_sub X 1, Matrix.mul_neg] at heq
+  rw [heq]
+  simpa only [zero_add] using (((hX.mono hd'.le).of_sub_one.inv).mul hX).neg
+
+/-- If `X - 1` raises the degree by `d > 0` and `Y - 1` by `d' > 0`, then their group commutator
+`X * Y * X⁻¹ * Y⁻¹` differs from `1` by a matrix raising the degree by `d + d'`. -/
+theorem RaisesDegree.commutator_sub_one [CommRing A] [Fintype η] [DecidableEq η]
+    {X Y : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 < d)
+    (hY : RaisesDegree deg d' (Y - 1)) (hd' : 0 < d') :
+    RaisesDegree deg (d + d') (X * Y * X⁻¹ * Y⁻¹ - 1) := by
+  have huX : IsUnit X.det := hX.det_eq_one_of_sub_one hd ▸ isUnit_one
+  have huY : IsUnit Y.det := hY.det_eq_one_of_sub_one hd' ▸ isUnit_one
+  have hcomm : X * Y - Y * X = (X - 1) * (Y - 1) - (Y - 1) * (X - 1) := by noncomm_ring
+  have heq : X * Y * X⁻¹ * Y⁻¹ - 1 = (X * Y - Y * X) * X⁻¹ * Y⁻¹ := by
+    rw [Matrix.sub_mul, Matrix.sub_mul, Matrix.mul_assoc Y X X⁻¹, mul_nonsing_inv X huX,
+      Matrix.mul_one, mul_nonsing_inv Y huY]
+  rw [heq, hcomm]
+  have h1 : RaisesDegree deg (d + d') ((X - 1) * (Y - 1) - (Y - 1) * (X - 1)) :=
+    (hX.mul hY).sub (add_comm d' d ▸ hY.mul hX)
+  have hXi : RaisesDegree deg 0 X⁻¹ := (hX.mono hd.le).of_sub_one.inv
+  have hYi : RaisesDegree deg 0 Y⁻¹ := (hY.mono hd'.le).of_sub_one.inv
+  simpa only [add_zero] using (h1.mul hXi).mul hYi
+
+/-- The first-order error of a product `(X * Y - 1) - ((X - 1) + (Y - 1))` raises the degree by
+the sum of the degrees of `X - 1` and `Y - 1`. -/
+theorem RaisesDegree.mul_sub_add_sub_one [Ring A] [Fintype η] [DecidableEq η]
+    {X Y : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hY : RaisesDegree deg d' (Y - 1)) :
+    RaisesDegree deg (d + d') ((X * Y - 1) - ((X - 1) + (Y - 1))) := by
+  have heq : (X * Y - 1) - ((X - 1) + (Y - 1)) = (X - 1) * (Y - 1) := by noncomm_ring
+  rw [heq]
+  exact hX.mul hY
+
+/-- A matrix is block upper unitriangular for `μ` precisely when `M - 1` raises `-μ` by at least
+`1`. -/
+theorem blockUnitriangular_iff_raisesDegree_sub_one [AddGroupWithOne A] [DecidableEq η]
+    {μ : η → ℤ} {M : Matrix η η A} :
+    M.BlockUnitriangular μ ↔ RaisesDegree (fun i ↦ -μ i) 1 (M - 1) := by
+  rw [blockUnitriangular_iff_forall_le, raisesDegree_iff]
+  refine ⟨fun h r s hrs ↦ ?_, fun h r s hrs ↦ ?_⟩
+  · by_contra hnot
+    exact hrs (sub_eq_zero.mpr (h r s (by omega)))
+  · by_contra hne
+    have := h r s (sub_ne_zero.mpr hne)
+    omega
 
 end Matrix
 

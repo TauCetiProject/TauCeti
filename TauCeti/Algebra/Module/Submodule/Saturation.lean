@@ -6,6 +6,7 @@ Authors: weiwensangsang
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.GroupTheory.Index
 
 /-!
 # Saturation of a submodule by a submonoid
@@ -188,9 +189,24 @@ theorem saturation_induction {P : Submodule R X} {s : Set R} {motive : X → Pro
 
 end CommSemiring
 
+section Quotient
+
+variable {R X : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
+
+/-- Saturation commutes with a quotient by a submodule contained in the given submodule. -/
+theorem saturation_map_of_surjective {Y : Type*} [AddCommGroup Y] [Module R Y]
+    {f : X →ₗ[R] Y} (hf : Function.Surjective f) {P : Submodule R X} (hk : LinearMap.ker f ≤ P)
+    (T : Submonoid R) : saturation T (P.map f) = (saturation T P).map f := by
+  calc
+    _ = ((saturation T (P.map f)).comap f).map f := (map_comap_eq_of_surjective hf _).symm
+    _ = _ := by rw [comap_saturation, comap_map_eq_self hk]
+
+end Quotient
+
 section CommRing
 
 variable {R X : Type*} [CommRing R] [AddCommGroup X] [Module R X]
+
 
 /-- Over a commutative ring, `saturation M P` is the preimage of the `M`-torsion submodule of
 `X ⧸ P` under the quotient map. -/
@@ -198,6 +214,21 @@ theorem saturation_eq_comap_torsion' (P : Submodule R X) (M : Submonoid R) :
     saturation M P = (torsion' R (X ⧸ P) M).comap P.mkQ := by
   ext x
   simp [Submodule.Quotient.mk_eq_zero, ← Submodule.Quotient.mk_smul]
+
+/-- The index of a submodule in its saturation is the cardinality of the corresponding torsion
+submodule of the quotient. -/
+theorem relIndex_saturation (P : Submodule R X) (M : Submonoid R) :
+    P.toAddSubgroup.relIndex (saturation M P).toAddSubgroup =
+      Nat.card (torsion' R (X ⧸ P) M) := by
+  have hmap : (saturation M P).map P.mkQ = torsion' R (X ⧸ P) M := by
+    rw [saturation_eq_comap_torsion', map_comap_eq_self]
+    rw [range_mkQ]
+    exact le_top
+  have hmap' := congrArg Submodule.toAddSubgroup hmap
+  rw [map_toAddSubgroup] at hmap'
+  have hindex := AddSubgroup.relIndex_ker (saturation M P).toAddSubgroup P.mkQ.toAddMonoidHom
+  rw [← LinearMap.ker_toAddSubgroup, ker_mkQ] at hindex
+  exact hindex.trans (congrArg (fun S : AddSubgroup (X ⧸ P) ↦ Nat.card S) hmap')
 
 end CommRing
 

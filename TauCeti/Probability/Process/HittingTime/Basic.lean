@@ -28,10 +28,12 @@ with countable time, and on linearly ordered time these events are pairwise disj
 cover the event that the height is reached by a given time
 (`MeasureTheory.biUnion_firstCrossingSet`). The hitting time
 `Function.hittingBtwn` of a set between two times depends only on the path at the times in
-between (`MeasureTheory.hittingBtwn_congr`). Stopping a process at its hitting time after time
-`n` of the set where its extended norm exceeds a level `a` (the infimum of the crossing times, which
-need not be attained in a general order) keeps the norm of the stopped value at each time `j`
-with `n ≤ j ≤ k` at most `a` or at most that of the stopped value at `k`
+between (`MeasureTheory.hittingBtwn_congr`). At a time `i ∈ [n, m]` at which the process lies in
+the target, the hitting time between `n` and `m` is `i` exactly when the process avoids the target
+at the times in `[n, i)` (`MeasureTheory.hittingBtwn_eq_iff_of_mem`). Stopping a process at its
+hitting time after time `n` of the set where its extended norm exceeds a level `a` (the infimum of
+the crossing times, which need not be attained in a general order) keeps the norm of the stopped
+value at each time `j` with `n ≤ j ≤ k` at most `a` or at most that of the stopped value at `k`
 (`MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`).
 
 Mathlib's attainment and stopping-time lemmas for `Function.hittingAfter` assume well-founded
@@ -45,6 +47,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
 
 ## Main statements
 
+* `Function.hittingAfter_eq_iff`: in well-founded time, a first hit is a hit with no earlier
+  visit since the start.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
@@ -65,6 +69,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   time.
 * `MeasureTheory.hittingBtwn_congr`: processes agreeing at the times in `[n, m]` have the same
   hitting time between `n` and `m`.
+* `MeasureTheory.hittingBtwn_eq_iff_of_mem`: the hitting time between `n` and `m` is a time
+  `i ∈ [n, m]` at which the process lies in the target exactly when it avoids the target before.
 * `MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`: at times `j` with `n ≤ j ≤ k`,
   the process stopped at its hitting time after `n` of norms above `a` is bounded in norm by the
   maximum of `a` and its stopped value at `k`.
@@ -73,6 +79,25 @@ It is a stopping time once the entrance events after `n` are measurable at their
 public section
 
 open scoped ENNReal
+
+/-- The first hit occurs at `t` exactly when the path hits at `t` and avoids the target
+from the start up to but excluding `t`. -/
+theorem Function.hittingAfter_eq_iff {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+    [WellFoundedLT ι] {f : ι → α} {A : Set α} {t₀ t : ι} :
+    hittingAfter f A t₀ = t ↔ t₀ ≤ t ∧ f t ∈ A ∧ ∀ s ∈ Set.Ico t₀ t, f s ∉ A := by
+  rw [le_antisymm_iff, hittingAfter_le_iff, ← not_lt, hittingAfter_lt_iff]
+  simp only [Set.mem_Icc, Set.mem_Ico]
+  grind
+
+/-- Moving the start forward no further than the first hit leaves the hitting time unchanged. -/
+theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
+    [ConditionallyCompleteLattice ι] {x : ι → α} {B : Set α} {m n : ι}
+    (hmn : m ≤ n) (h : (n : WithTop ι) ≤ hittingAfter x B m) :
+    hittingAfter x B n = hittingAfter x B m := by
+  refine le_antisymm (le_hittingAfter ?_) (hittingAfter_start_monotone x B hmn)
+  intro t ht htB
+  have hnt := h.trans (hittingAfter_le_of_mem ht htB)
+  exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
 
 namespace MeasureTheory
 
@@ -115,6 +140,23 @@ theorem hittingBtwn_congr {u v : ι → Ω → β} {s : Set β} {n m : ι} {ω :
   simp only [Function.hittingBtwn, hex, hset]
 
 end Congruence
+
+section ExactHit
+
+variable {ι Ω β : Type*} [ConditionallyCompleteLinearOrder ι] [WellFoundedLT ι] {u : ι → Ω → β}
+  {s : Set β} {n m i : ι} {ω : Ω}
+
+/-- At a time `i ∈ [n, m]` at which the process lies in `s`, the hitting time of `s` between `n`
+and `m` is `i` exactly when the process avoids `s` at every time in `[n, i)`. -/
+theorem hittingBtwn_eq_iff_of_mem (hni : n ≤ i) (him : i ≤ m) (his : u i ω ∈ s) :
+    Function.hittingBtwn (u · ω) s n m = i ↔ ∀ j, n ≤ j → j < i → u j ω ∉ s := by
+  refine ⟨fun h j hnj hji ↦ Function.notMem_of_lt_hittingBtwn (f := (u · ω)) hnj (h ▸ hji),
+    fun h ↦ ?_⟩
+  refine le_antisymm (Function.hittingBtwn_le_of_mem' hni him his) (not_lt.1 fun hlt ↦ ?_)
+  exact h _ (Function.start_le_hittingBtwn (hni.trans him)) hlt
+    (Function.hittingBtwn_mem (f := (u · ω)) ⟨i, ⟨hni, him⟩, his⟩)
+
+end ExactHit
 
 section DiscreteTime
 

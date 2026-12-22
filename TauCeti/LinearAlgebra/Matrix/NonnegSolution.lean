@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.Cone.Alternative
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.Matrix.ColumnBasis
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import TauCeti.Analysis.Convex.Cone.Caratheodory
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.SignType.Basic
@@ -20,7 +21,7 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 /-!
 # Nonnegative solutions of linear systems
 
-This file collects three facts about the nonnegative solutions `x ≥ 0` of a linear system
+This file collects four facts about the nonnegative solutions `x ≥ 0` of a linear system
 `A *ᵥ x = b`, the fibres counted by vector partition functions.
 
 * **Integer heights.** The columns of an integer matrix `A` admit a strictly positive integer
@@ -40,8 +41,10 @@ This file collects three facts about the nonnegative solutions `x ≥ 0` of a li
   makes the solution integral. Totally unimodular matrices (`Matrix.IsTotallyUnimodular`)
   satisfy the minor hypothesis, by `Matrix.isTotallyUnimodular_iff_fintype` applied to the rows
   `id`.
+* **Unit determinants.** If each nonnegative real solution of `B *ᵥ z = d` with `d` integral is
+  integral for a square integer matrix `B`, then `det B` is a unit.
 
-Both hypotheses of the last result are needed: the `1 × 1` matrix `[2]` has the nonnegative
+Both hypotheses of the third result are needed: the `1 × 1` matrix `[2]` has the nonnegative
 solution `1 / 2` for `b = 1`, and the `2 × 1` matrix with rows `[2]` and `[0]`, which has no
 nonzero maximal minor, has the nonnegative solution `1 / 2` for `b = (1, 0)`, while neither
 system has an integer solution.
@@ -51,6 +54,8 @@ system has an integer solution.
 * `Matrix.exists_pos_vecMul_iff`, `Matrix.exists_pos_vecMul_iff_forall_nonneg`: integer heights.
 * `Matrix.exists_columnBasis_submatrix_mulVec_eq_of_nonneg`: basic solutions.
 * `Matrix.exists_natCast_mulVec_eq_of_nonneg`: integral basic solutions.
+* `Matrix.isUnit_det_of_forall_nonneg_mulVec_eq_intCast`,
+  `Matrix.det_ne_zero_of_forall_nonneg_mulVec_eq_intCast`: unit determinants.
 
 ## References
 
@@ -187,5 +192,83 @@ theorem exists_natCast_mulVec_eq_of_nonneg [Fintype κ] [DecidableEq κ] (A : Ma
   rw [hc, mulVec_extend_zero_nonsing_inv_mulVec _ e.injective hdet]
 
 end Field
+
+/-- A square integer matrix `B` has a nonzero determinant if each nonnegative real solution `z`
+of `B z = d` with `d` integral is integral. -/
+theorem det_ne_zero_of_forall_nonneg_mulVec_eq_intCast {k : Type*} [Fintype k] [DecidableEq k]
+    {B : Matrix k k ℤ}
+    (h : ∀ z : k → ℝ, 0 ≤ z → ∀ d : k → ℤ, B.map ((↑) : ℤ → ℝ) *ᵥ z = (fun i => (d i : ℝ)) →
+      ∀ j, ∃ v : ℤ, z j = v) :
+    B.det ≠ 0 := by
+  intro h0
+  obtain ⟨c, hc, hBc⟩ := exists_mulVec_eq_zero_iff.2 h0
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hc
+  have hj' : (c j : ℝ) ≠ 0 := by exact_mod_cast hj
+  -- Shift the kernel vector `c / (2 c j)` into the orthant by an integer vector `N`.
+  let N : k → ℤ := fun _ => ∑ i, |c i|
+  let z : k → ℝ := (fun i => (N i : ℝ)) + (2 * (c j : ℝ))⁻¹ • fun i => (c i : ℝ)
+  have hz : 0 ≤ z := fun i => by
+    have h1 : (1 : ℝ) ≤ |2 * (c j : ℝ)| := by
+      rw [abs_mul, abs_two]
+      have : (1 : ℝ) ≤ |(c j : ℝ)| := by exact_mod_cast Int.one_le_abs hj
+      linarith
+    have h2 : |(c i : ℝ)| ≤ (N i : ℝ) := by
+      rw [← Int.cast_abs]
+      exact_mod_cast Finset.single_le_sum (f := fun l => |c l|)
+        (fun l _ => abs_nonneg (c l)) (Finset.mem_univ i)
+    have h3 : |(c i : ℝ) / (2 * c j)| ≤ |(c i : ℝ)| := by
+      rw [abs_div]
+      exact div_le_self (abs_nonneg _) h1
+    have h4 := neg_abs_le ((c i : ℝ) / (2 * c j))
+    simp only [z, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, inv_mul_eq_div]
+    linarith
+  obtain ⟨v, hv⟩ := h z hz (B *ᵥ N) (by
+    rw [mulVec_add, mulVec_smul, map_intCast_mulVec, map_intCast_mulVec, hBc]
+    ext i
+    simp) j
+  have hzj : z j = (N j : ℝ) + 1 / 2 := by
+    simp only [z, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    field_simp
+  have h2 : (2 : ℝ) * ((v - N j : ℤ) : ℝ) = 1 := by
+    push_cast
+    linarith
+  have h2' : 2 * (v - N j) = 1 := by exact_mod_cast h2
+  omega
+
+/-- A square integer matrix `B` has a unit determinant if each nonnegative real solution `z` of
+`B z = d` with `d` integral is integral. -/
+theorem isUnit_det_of_forall_nonneg_mulVec_eq_intCast {k : Type*} [Fintype k] [DecidableEq k]
+    {B : Matrix k k ℤ}
+    (h : ∀ z : k → ℝ, 0 ≤ z → ∀ d : k → ℤ, B.map ((↑) : ℤ → ℝ) *ᵥ z = (fun i => (d i : ℝ)) →
+      ∀ j, ∃ v : ℤ, z j = v) :
+    IsUnit B.det := by
+  have hdet := det_ne_zero_of_forall_nonneg_mulVec_eq_intCast h
+  have hB : IsUnit (B.map ((↑) : ℤ → ℝ)).det := isUnit_det_map_intCast hdet
+  refine (isUnit_iff_isUnit_det B).mp (mulVec_surjective_iff_isUnit.mp fun v => ?_)
+  obtain ⟨w, hw⟩ := mulVec_surjective_iff_isUnit.mpr
+    ((isUnit_iff_isUnit_det _).mpr hB) (fun i => (v i : ℝ))
+  -- Translate a real solution into the nonnegative orthant by an integer vector.
+  let u : k → ℤ := fun j => ⌈-w j⌉
+  let z : k → ℝ := (fun j => (u j : ℝ)) + w
+  have hz : 0 ≤ z := fun j => by
+    dsimp [z, u]
+    linarith [Int.le_ceil (-w j)]
+  have hdz : B.map ((↑) : ℤ → ℝ) *ᵥ z = fun i => ((B *ᵥ u + v) i : ℝ) := by
+    dsimp only [z]
+    rw [mulVec_add, map_intCast_mulVec, hw]
+    ext i
+    simp
+  choose q hq using h z hz _ hdz
+  have hqeq : B *ᵥ q = B *ᵥ u + v := by
+    have hreal : B.map ((↑) : ℤ → ℝ) *ᵥ (fun j => (q j : ℝ)) =
+        fun i => ((B *ᵥ u + v) i : ℝ) := by
+      rw [← funext hq]
+      exact hdz
+    rw [map_intCast_mulVec] at hreal
+    ext i
+    exact_mod_cast congrFun hreal i
+  refine ⟨q - u, ?_⟩
+  rw [mulVec_sub, hqeq]
+  abel
 
 end Matrix
