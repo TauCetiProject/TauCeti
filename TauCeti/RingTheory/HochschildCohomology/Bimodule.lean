@@ -72,7 +72,7 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   cofaces and codegeneracies of `Y(A, M)`.
 * `TauCeti.hochschildBimoduleCochainComplex_d`: the differential of `C^•(A, M)` is the Hochschild
   coboundary.
-* `TauCeti.hochschildBimoduleCosimplicial_objD`,
+* `TauCeti.objD_hochschildBimoduleCosimplicial`,
   `TauCeti.objD_hochschildBimoduleCosimplicial_apply`: the alternating sum of the cofaces of
   `Y(A, M)` is the Hochschild coboundary.
 * `TauCeti.hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex`: `C^•(A, M)` is the
@@ -474,7 +474,7 @@ theorem hochschildBimoduleCochainComplex_d (n : ℕ) :
 
 /-- The alternating sum of the cofaces of the Hochschild cosimplicial module is the Hochschild
 coboundary, as a morphism of modules. -/
-theorem hochschildBimoduleCosimplicial_objD (n : ℕ) :
+theorem objD_hochschildBimoduleCosimplicial (n : ℕ) :
     AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildBimoduleCosimplicial R A M) n =
       ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
   rw [← AlgebraicTopology.alternatingCofaceMapComplex_obj_d]
@@ -491,7 +491,7 @@ coboundary. -/
 theorem objD_hochschildBimoduleCosimplicial_apply {n : ℕ} (ψ : (Fin n → A) →ₘₗ[R] M) :
     AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildBimoduleCosimplicial R A M) n ψ =
       hochschildBimoduleCoboundary R A M n ψ :=
-  ConcreteCategory.congr_hom (hochschildBimoduleCosimplicial_objD R A M n) ψ
+  ConcreteCategory.congr_hom (objD_hochschildBimoduleCosimplicial R A M n) ψ
 
 variable {R A M} in
 /-- An element of the Hochschild cochain complex is killed by the differential exactly when its
