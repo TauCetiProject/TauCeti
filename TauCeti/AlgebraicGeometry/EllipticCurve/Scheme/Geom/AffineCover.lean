@@ -39,41 +39,6 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
--- Finite coproducts of schemes are stable under base change, in terms of cofans.
-private theorem nonempty_isColimit_cofan {ι : Type u} [Finite ι] {T X : Scheme.{u}}
-    {Y Z : ι → Scheme.{u}} {i : ∀ a, Y a ⟶ T} (hi : IsColimit (Cofan.mk T i)) {f : X ⟶ T}
-    {k : ∀ a, Z a ⟶ X} {g : ∀ a, Z a ⟶ Y a} (h : ∀ a, IsPullback (k a) (g a) f (i a)) :
-    Nonempty (IsColimit (Cofan.mk X k)) :=
-  FinitaryPreExtensive.isUniversal_finiteCoproducts hi (Cofan.mk X k)
-    (Discrete.natTrans fun a ↦ g a.as) f (by ext a; exact (h a.as).w.symm)
-    (.of_discrete _) fun a ↦ h a.as
-
--- A morphism `f : X ⟶ T` to a finite coproduct is the base change of `π` along `q : T ⟶ S` if it
--- is so on every summand.
-private theorem isPullback_of_cofan {ι : Type u} [Finite ι] {S E T X : Scheme.{u}}
-    {Y Z : ι → Scheme.{u}} {i : ∀ a, Y a ⟶ T} (hi : IsColimit (Cofan.mk T i)) {f : X ⟶ T}
-    {k : ∀ a, Z a ⟶ X} {g : ∀ a, Z a ⟶ Y a} (h : ∀ a, IsPullback (k a) (g a) f (i a))
-    {π : E ⟶ S} {q : T ⟶ S} {κ : X ⟶ E} (hκ : κ ≫ π = f ≫ q)
-    (h' : ∀ a, IsPullback (k a ≫ κ) (g a) π (i a ≫ q)) : IsPullback κ f π q := by
-  obtain ⟨hX⟩ := nonempty_isColimit_cofan hi h
-  -- the summands of `X` are also those of the pullback of `π` along `q`
-  have hP (a : ι) : IsPullback (k a ≫ pullback.lift κ f hκ) (g a) (pullback.snd π q) (i a) :=
-    .of_right (by simpa using h' a) (by simpa using (h a).w) (.of_hasPullback π q)
-  obtain ⟨hP⟩ := nonempty_isColimit_cofan hi hP
-  have : pullback.lift κ f hκ = (hX.coconePointUniqueUpToIso hP).hom :=
-    hX.hom_ext fun a ↦ (hX.comp_coconePointUniqueUpToIso_hom hP a).symm
-  have : IsIso (pullback.lift κ f hκ) := this ▸ inferInstance
-  exact .of_iso_pullback ⟨hκ⟩ (asIso (pullback.lift κ f hκ)) (by simp) (by simp)
-
--- `Spec` of a finite product of rings is the coproduct of the spectra, along the projections.
-private theorem nonempty_isColimit_cofan_specMap_evalRingHom {ι : Type u} [Finite ι]
-    (R : ι → CommRingCat.{u}) :
-    Nonempty (IsColimit (Cofan.mk (Spec (.of (Π i, R i))) fun i ↦
-      Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun i ↦ R i) i)))) := by
-  refine ⟨(coproductIsCoproduct fun i ↦ Spec (R i)).ofIsoColimit
-    (Cofan.ext (asIso (sigmaSpec R)) fun i ↦ ?_)⟩
-  exact ι_sigmaSpec R i
-
 -- A Weierstrass curve over a product of rings is elliptic if its components are.
 private theorem isElliptic_of_forall_map_evalRingHom {ι : Type u} {R : ι → Type u}
     [∀ i, CommRing (R i)] {W : WeierstrassCurve (Π i, R i)}
@@ -101,9 +66,7 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   let W : WeierstrassCurve (Π i, R i) := ⟨fun i ↦ (c i).equation.a₁, fun i ↦ (c i).equation.a₂,
     fun i ↦ (c i).equation.a₃, fun i ↦ (c i).equation.a₄, fun i ↦ (c i).equation.a₆⟩
   have hW (i : t) : (1 : VariableChange (R i)) • W.map (Pi.evalRingHom (fun i ↦ R i) i) =
-      (c i).equation := by
-    rw [one_smul]
-    rfl
+      (c i).equation := one_smul _ _
   let j (i : t) : Spec (R i) ⟶ Spec (.of (Π i, R i)) :=
     Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun i ↦ R i) i))
   let q₀ (i : t) : Spec (R i) ⟶ S := (c i).baseIso.inv ≫ (c i).baseMap
@@ -111,19 +74,17 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   have hjq (i : t) : j i ≫ q = q₀ i := by
     have h : Sigma.ι (fun i ↦ Spec (R i)) i ≫ sigmaSpec R = j i := ι_sigmaSpec R i
     rw [← h, Category.assoc, IsIso.hom_inv_id_assoc, Sigma.ι_comp_desc]
-  obtain ⟨hj⟩ := nonempty_isColimit_cofan_specMap_evalRingHom R
+  -- finite coproducts of schemes are universal
+  obtain ⟨hj⟩ := (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk _ j)).mpr
+    (inferInstanceAs (IsIso (sigmaSpec R)))
+  have hu := FinitaryPreExtensive.isUniversal_finiteCoproducts hj
   have hk (i : t) := isPullback_projModelHom _ _ (hW i)
-  obtain ⟨hk'⟩ := nonempty_isColimit_cofan hj hk
+  obtain ⟨hk'⟩ := hu.nonempty_isColimit_of_isPullback_left j (𝟙 _) W.projModelOver _ _ hk
+    (.id_horiz _) (Cofan.mk _ fun i ↦ projModelHom _ _ (hW i)) (.refl _)
   let κ : W.projModel ⟶ E.carrier :=
     Cofan.IsColimit.desc hk' fun i ↦ (c i).modelIso.inv ≫ (c i).toTotal
   have hκ (i : t) : projModelHom _ _ (hW i) ≫ κ = (c i).modelIso.inv ≫ (c i).toTotal :=
     Cofan.IsColimit.fac hk' _ i
-  have hκq : κ ≫ E.structureMap = W.projModelOver ≫ q :=
-    Cofan.IsColimit.hom_ext hk' _ _ fun i ↦ calc
-      _ = (projModelHom _ _ (hW i) ≫ κ) ≫ E.structureMap := (Category.assoc _ _ _).symm
-      _ = (c i).equation.projModelOver ≫ j i ≫ q := by
-        rw [hκ, hjq, (c i).isPullback_modelIso_inv_toTotal.w]
-      _ = _ := (projModelHom_projModelOver_assoc _ _ (hW i) q).symm
   refine ⟨Π i, R i, inferInstance, q, W, κ, ⟨fun s ↦ ?_⟩, ?_, ?_, ?_, ?_⟩
   · obtain ⟨i, hi, x, rfl⟩ : ∃ i ∈ t, ∃ x, (A.chart i).baseMap x = s := by
       simpa using ht (Set.mem_univ s)
@@ -133,9 +94,12 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
     have : Etale (Sigma.desc q₀) := IsZariskiLocalAtSource.sigmaDesc fun i ↦ inferInstance
     infer_instance
   · exact isElliptic_of_forall_map_evalRingHom fun i ↦ (c i).equation_elliptic
-  · refine isPullback_of_cofan hj hk hκq fun i ↦ ?_
-    rw [hκ, hjq]
-    exact (c i).isPullback_modelIso_inv_toTotal
+  · have hπ : W.projModelOver =
+        Cofan.IsColimit.desc hk' fun i ↦ (c i).equation.projModelOver ≫ j i :=
+      Cofan.IsColimit.hom_ext hk' _ _ fun i ↦ by rw [Cofan.IsColimit.fac]; exact (hk i).w
+    rw [hπ]
+    exact hu.isPullback_of_isColimit_left q₀ q E.structureMap _ _
+      (fun i ↦ (c i).isPullback_modelIso_inv_toTotal) hk' hjq
   · refine Cofan.IsColimit.hom_ext hj _ _ fun i ↦ calc
       _ = (c i).equation.projModelZero ≫ projModelHom _ _ (hW i) ≫ κ :=
         (projModelZero_projModelHom_assoc _ _ (hW i) κ).symm

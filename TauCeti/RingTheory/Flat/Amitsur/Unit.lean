@@ -49,8 +49,7 @@ private theorem lmul'_eq_one_of_cocycle {u : S ⊗[R] S} (hu : IsUnit u)
   let μ : S ⊗[R] (S ⊗[R] S) →ₐ[R] S := lift (.id R S) (lmul' R) fun _ _ ↦ .all _ _
   have h₁ : μ.comp (Algebra.TensorProduct.map (.id R S) includeLeft) = lmul' R := by
     ext <;> simp [μ]
-  have h₂ : μ.comp includeRight = lmul' R := by
-    ext <;> simp [μ]
+  have h₂ : μ.comp includeRight = lmul' R := lift_comp_includeRight' _ _ _
   have h₃ : μ.comp (Algebra.TensorProduct.map (.id R S) includeRight) = lmul' R := by
     ext <;> simp [μ]
   have h' := congrArg μ h

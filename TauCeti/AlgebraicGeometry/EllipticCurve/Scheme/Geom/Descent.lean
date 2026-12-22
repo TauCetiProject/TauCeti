@@ -127,26 +127,15 @@ private theorem comp_comp_eq_of_comp_eq {Z : Scheme.{u}} {a₁ a₂ : Z ⟶ P'} 
     (a₂ ≫ π' ≫ t) ≫ p = (a₁ ≫ k) ≫ X.hom ≫ p := by
   simp only [Category.assoc, reassoc_of% hk, ht, ← reassoc_of% hb.w, reassoc_of% h]
 
--- The base change of `P` along `p`, as a scheme over the base change of `T`.
-private theorem isPullback_fst_lift : IsPullback (pullback.fst (π ≫ g) p)
-    (pullback.lift (pullback.fst _ _ ≫ π) (pullback.snd _ _) (by simp [pullback.condition])) π
-    (pullback.fst g p) :=
-  .of_bot (v₂₁ := pullback.snd g p) (v₂₂ := g) (h₃₁ := p)
-    (by simpa using IsPullback.of_hasPullback (π ≫ g) p) (by simp) (.of_hasPullback g p)
-
 -- The base change to `U` of a morphism from a scheme over `T` to the base change of `T` along `p`.
 private theorem isPullback_lift_lift {U U' : Scheme.{u}} {α : U ⟶ T} {i' : U' ⟶ U} {β : U' ⟶ T'}
     (hβ : IsPullback β i' i α) : IsPullback β
       (pullback.lift i' (β ≫ t) (by simp [ht, hβ.w_assoc]) : U' ⟶ pullback (α ≫ g) p)
       (pullback.lift i t ht.symm : T' ⟶ pullback g p)
-      (pullback.lift (pullback.fst _ _ ≫ α) (pullback.snd _ _) (by simp [pullback.condition])) :=
-  .of_bot (by simpa using hβ) (by ext <;> simp [hβ.w]) isPullback_fst_lift.flip
-
-private theorem isPullback_lift : IsPullback
-    (pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc]) : P' ⟶ pullback (π ≫ g) p) π'
-    (pullback.lift (pullback.fst _ _ ≫ π) (pullback.snd _ _) (by simp [pullback.condition]))
-    (pullback.lift i t ht.symm : T' ⟶ pullback g p) :=
-  .of_right (by simpa using hb) (by ext <;> simp [hb.w]) isPullback_fst_lift
+      (pullback.lift (pullback.fst _ _ ≫ α) (pullback.snd _ _) (by simp [pullback.condition])) := by
+  have h := isPullback_baseChangeHom p (Over.homMk α rfl : Over.mk (α ≫ g) ⟶ Over.mk g)
+  rw [baseChangeHom_hom] at h
+  exact .of_bot (by simpa using hβ) (by ext <;> simp [hβ.w]) h
 
 -- A morphism `l` over `S'` from the base change of `P` along `p` to `X` is a morphism of descent
 -- data if it is so after covering the base change of `P` by `P'`.
@@ -212,10 +201,10 @@ private theorem exists_hom_of_cover
     ∃ f : Hom (baseChange p (Over.mk (π ≫ g))) D,
       pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc]) ≫ f.hom.left = k := by
   let ε : P' ⟶ pullback (π ≫ g) p := pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc])
-  have hε := isPullback_lift ht hb
-  have : Flat ε := MorphismProperty.of_isPullback hε.flip ‹_›
-  have : Surjective ε := MorphismProperty.of_isPullback hε.flip ‹_›
-  have : LocallyOfFinitePresentation ε := MorphismProperty.of_isPullback hε.flip ‹_›
+  have hε := isPullback_lift_lift ht hb.flip
+  have : Flat ε := MorphismProperty.of_isPullback hε ‹_›
+  have : Surjective ε := MorphismProperty.of_isPullback hε ‹_›
+  have : LocallyOfFinitePresentation ε := MorphismProperty.of_isPullback hε ‹_›
   -- points of `P'` with the same image under `ε` have the same image in `X`
   have hεk {Z : Scheme.{u}} (a₁ a₂ : Z ⟶ P') (h : a₁ ≫ ε = a₂ ≫ ε) : a₁ ≫ k = a₂ ≫ k := by
     have h₁ : a₁ ≫ b = a₂ ≫ b := by simpa [ε] using h =≫ pullback.fst _ _
@@ -418,8 +407,8 @@ private theorem exists_isDescentCocycle {z : S' ⟶ X.left} (hκz : W.projModelZ
   have h {R : Type u} [CommRing R] [Algebra A R] (x y : B →ₐ[A] R) :
       IsTransition D ht hκ x y (C.evalPair x y) := by
     let ψ : B ⊗[A] B →ₐ[A] R := lift x y fun _ _ ↦ .all _ _
-    have hx : ψ.comp includeLeft = x := by ext; simp [ψ]
-    have hy : ψ.comp includeRight = y := by ext; simp [ψ]
+    have hx : ψ.comp includeLeft = x := lift_comp_includeLeft _ _ _
+    have hy : ψ.comp includeRight = y := lift_comp_includeRight' _ _ _
     have := hC.map D ht hκ ψ
     rwa [← C.evalPair_includeLeft_includeRight, VariableChange.map_evalPair, hx, hy] at this
   exact ⟨C, VariableChange.isDescentCocycle_iff.mpr
@@ -457,18 +446,6 @@ include hκ in
 private theorem isPullback_modelMap : IsPullback (modelMap (κ := κ) j h₀) (projModelOver _) X.hom
     (Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t) :=
   (isPullback_projModelHom _ _ _).paste_horiz hκ
-
-include ht hκ in
-private theorem comp_modelMap_eq {Z : Scheme.{u}}
-    {a b : Z ⟶ (W₀.map (algebraMap A' B')).projModel}
-    (h : a ≫ W₀.projModelBaseChange _ = b ≫ W₀.projModelBaseChange _) :
-    (b ≫ projModelOver _ ≫ Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t) ≫ p =
-      (a ≫ modelMap (κ := κ) j h₀) ≫ X.hom ≫ p := by
-  have h' := congrArg (· ≫ W₀.projModelOver ≫ Spec.map (CommRingCat.ofHom (algebraMap A A')) ≫ g) h
-  simp only [Category.assoc, projModelBaseChange_projModelOver_assoc] at h'
-  have hp := specMap_comp_eq_algebraMap (A' := A') ht j
-  rw [Category.assoc] at hp
-  simp only [Category.assoc, reassoc_of% (isPullback_modelMap hκ j h₀).w, hp, h']
 
 section
 
@@ -514,7 +491,9 @@ private theorem smul_modelMap {C : VariableChange (B ⊗[A] B)}
     {Z : Scheme.{u}} {a b : Z ⟶ (W₀.map (algebraMap A' B')).projModel}
     (h : a ≫ W₀.projModelBaseChange _ = b ≫ W₀.projModelBaseChange _) :
     D.smul (b ≫ projModelOver _ ≫ Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t)
-      (a ≫ modelMap (κ := κ) j h₀) (comp_modelMap_eq ht hκ j h₀ h) =
+      (a ≫ modelMap (κ := κ) j h₀) (comp_comp_eq_of_comp_eq
+        (specMap_comp_eq_algebraMap (A' := A') ht j)
+        (W₀.isPullback_projModelBaseChange (algebraMap A' B')) (isPullback_modelMap hκ j h₀).w h) =
         b ≫ modelMap (κ := κ) j h₀ := by
   -- it suffices to treat the two coordinate points of `B'` in `R = B' ⊗ B'`
   let R := B' ⊗[A'] B'
@@ -594,7 +573,7 @@ private theorem exists_hom_projModel (h₀ : C₀ • W.map j.toRingHom = W₀.m
   have hk := isPullback_modelMap hκ j h₀
   obtain ⟨f, hf⟩ := exists_hom_of_cover D ht' hb hk.w (smul_modelMap D ht hκ j h₀ hC hC₀)
   refine ⟨f, .of_left_of_reflectsIsomorphisms (h₂₁ := pullback.lift _ _ ht'.symm)
-    (v₁₁ := projModelOver _) ?_ (isPullback_lift ht' hb) ?_, ?_⟩
+    (v₁₁ := projModelOver _) ?_ (isPullback_lift_lift ht' hb.flip).flip ?_, ?_⟩
   · rw [pullback.lift_snd]
     exact hk.of_iso (.refl _) (.refl _) (.refl _) (.refl _) (by simpa using hf.symm) (by simp)
       (by simp) (by simp)
@@ -756,8 +735,14 @@ private theorem exists_isPullback_of_localModel {Y : Over S} (f : Hom (baseChang
   have hf : IsPullback (inv f.hom).left E.structureMap (pullback.snd Y.hom p) (𝟙 S') := by
     have : IsIso (inv f.hom).left := (Over.forget S').map_isIso (inv f.hom)
     exact .of_horiz_isIso ⟨by simpa using Over.w (inv f.hom)⟩
-  refine ⟨k.left, .of_left_of_reflectsIsomorphisms (h₂₁ := pullback.fst g' p) ?_ isPullback_fst_lift
-    (Over.w k), ?_⟩
+  have hb : IsPullback (pullback.fst (W₀.projModelOver ≫ g') p) (pullback.lift
+      (pullback.fst _ _ ≫ W₀.projModelOver) (pullback.snd _ _) (by simp [pullback.condition]))
+        W₀.projModelOver (pullback.fst g' p) := by
+    have h := isPullback_baseChangeHom p (Over.homMk W₀.projModelOver rfl :
+      Over.mk (W₀.projModelOver ≫ g') ⟶ Over.mk g')
+    rw [baseChangeHom_hom] at h
+    exact h.flip
+  refine ⟨k.left, .of_left_of_reflectsIsomorphisms (h₂₁ := pullback.fst g' p) ?_ hb (Over.w k), ?_⟩
   · rw [hk, pullback.condition (f := g') (g := p)]
     simpa using hφ.paste_horiz (hf.paste_horiz (.of_hasPullback Y.hom p))
   · rw [← cancel_epi (pullback.fst g' p), pullback.condition_assoc, hzero, ← reassoc_of% hφz, ← hk]
@@ -827,20 +812,20 @@ theorem exists_baseChange_hom_isIso (E : EllipticCurveGeom S')
   have hfz : (E.zero ≫ (inv f.hom).left) ≫ pullback.snd Y.hom p = 𝟙 S' := by
     rw [Category.assoc]
     exact (congrArg (E.zero ≫ ·) (Over.w (inv f.hom))).trans E.zero_comp
-  let zero : S ⟶ Y.left := descendSection p Y.hom (E.zero ≫ (inv f.hom).left) (by
+  have hs : pullback.fst p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst Y.hom p =
+      pullback.snd p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst Y.hom p := by
     have h := f.inv.lift_act_comp_fst (pullback.fst p p) (pullback.snd p p ≫ E.zero)
       (by simp [pullback.condition])
     rw [reassoc_of% hD] at h
-    simpa using h)
+    simpa using h
+  let zero : S ⟶ Y.left := descendSection p Y.hom (E.zero ≫ (inv f.hom).left) hs
   have hzero : p ≫ zero = E.zero ≫ (inv f.hom).left ≫ pullback.fst Y.hom p :=
     (comp_descendSection _ _ _ _).trans (Category.assoc _ _ _)
   refine ⟨⟨Y.left, Y.hom, zero, nonempty_atlas D hD' f hzero⟩, f, hf, ?_⟩
   have h : pullback.lift (p ≫ zero) (𝟙 S') (by
       rw [Category.assoc, descendSection_comp _ _ _ hfz, Category.comp_id, Category.id_comp]) =
-        E.zero ≫ (inv f.hom).left := by
-    apply pullback.hom_ext
-    · rw [pullback.lift_fst, hzero, Category.assoc]
-    · rw [pullback.lift_snd, hfz]
+        E.zero ≫ (inv f.hom).left :=
+    .trans (by ext <;> simp [hzero]) (pullbackSection_descendSection p Y.hom _ hfz hs)
   refine (congrArg (· ≫ f.hom.left) h).trans ?_
   rw [Category.assoc, ← Over.comp_left, IsIso.inv_hom_id]
   exact Category.comp_id _

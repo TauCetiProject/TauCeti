@@ -102,8 +102,8 @@ theorem evalPair_t (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
 @[simp]
 theorem evalPair_includeLeft_includeRight (C : VariableChange (S ⊗[R] S)) :
     C.evalPair (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight = C := by
-  have : lift (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight (fun _ _ ↦ .all _ _) = .id R _ := by
-    ext <;> simp
+  have : lift (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight (fun _ _ ↦ .all _ _) = .id R _ :=
+    lift_includeLeft_includeRight
   ext <;> simp [this]
 
 /-- Values at pairs of points are compatible with `R`-algebra homomorphisms. -/
@@ -111,7 +111,7 @@ theorem map_evalPair (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) (ψ
     (C.evalPair x y).map ψ.toRingHom = C.evalPair (ψ.comp x) (ψ.comp y) := by
   have : (lift (ψ.comp x) (ψ.comp y) fun _ _ ↦ .all _ _) =
       ψ.comp (lift x y fun _ _ ↦ .all _ _) := by
-    ext <;> simp
+    simpa only [productMap_eq_lift] using (comp_productMap x y ψ).symm
   rw [evalPair, evalPair, map_map, this]
   rfl
 
@@ -141,16 +141,20 @@ end EvalPair
 private theorem lift₁₂ : lift (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S))
     (includeRight.comp includeLeft) (fun _ _ ↦ .all _ _) =
       Algebra.TensorProduct.map (.id R S) (includeLeft : S →ₐ[R] S ⊗[R] S) := by
-  ext <;> simp
+  simpa only [productMap_eq_lift, map_comp_includeLeft, map_comp_includeRight, AlgHom.comp_id]
+    using AlgHom.productMap_comp_includeLeft_includeRight
+      (Algebra.TensorProduct.map (.id R S) (includeLeft : S →ₐ[R] S ⊗[R] S))
 
 private theorem lift₂₃ : lift ((includeRight : S ⊗[R] S →ₐ[R] S ⊗[R] (S ⊗[R] S)).comp includeLeft)
-    (includeRight.comp includeRight) (fun _ _ ↦ .all _ _) = includeRight := by
-  ext <;> simp
+    (includeRight.comp includeRight) (fun _ _ ↦ .all _ _) = includeRight :=
+  (productMap_eq_lift _ _).symm.trans (AlgHom.productMap_comp_includeLeft_includeRight _)
 
 private theorem lift₁₃ : lift (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S))
     (includeRight.comp includeRight) (fun _ _ ↦ .all _ _) =
       Algebra.TensorProduct.map (.id R S) (includeRight : S →ₐ[R] S ⊗[R] S) := by
-  ext <;> simp
+  simpa only [productMap_eq_lift, map_comp_includeLeft, map_comp_includeRight, AlgHom.comp_id]
+    using AlgHom.productMap_comp_includeLeft_includeRight
+      (Algebra.TensorProduct.map (.id R S) (includeRight : S →ₐ[R] S ⊗[R] S))
 
 /-- A change of variables `C` over `S ⊗[R] S` is a **descent cocycle** if
 `C(x₁, x₂) * C(x₂, x₃) = C(x₁, x₃)`, where `x₁`, `x₂`, `x₃` are the three coordinate points of `S`
@@ -175,9 +179,11 @@ variable {C : VariableChange (S ⊗[R] S)}
 theorem evalPair_mul_evalPair (hC : C.IsDescentCocycle) {T : Type*} [CommRing T] [Algebra R T]
     (x y z : S →ₐ[R] T) : C.evalPair x y * C.evalPair y z = C.evalPair x z := by
   let ψ : S ⊗[R] (S ⊗[R] S) →ₐ[R] T := lift x (lift y z fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _
-  have hx : ψ.comp includeLeft = x := by ext; simp [ψ]
-  have hy : ψ.comp (includeRight.comp includeLeft) = y := by ext; simp [ψ]
-  have hz : ψ.comp (includeRight.comp includeRight) = z := by ext; simp [ψ]
+  have hx : ψ.comp includeLeft = x := lift_comp_includeLeft _ _ _
+  have hy : ψ.comp (includeRight.comp includeLeft) = y := by
+    rw [← AlgHom.comp_assoc, lift_comp_includeRight', lift_comp_includeLeft]
+  have hz : ψ.comp (includeRight.comp includeRight) = z := by
+    rw [← AlgHom.comp_assoc, lift_comp_includeRight', lift_comp_includeRight']
   have h := congrArg (fun C ↦ VariableChange.map C ψ.toRingHom) (isDescentCocycle_iff.mp hC)
   simpa only [map_mul, map_evalPair, hx, hy, hz] using h
 
@@ -357,11 +363,11 @@ private theorem exists_smul_map_eq_map {C : VariableChange (S ⊗[R] S)} (hC : C
   let x₂ := ((includeRight : S' →ₐ[R'] S' ⊗[R'] S').restrictScalars R).comp j
   let κ : S ⊗[R] S →ₐ[R] S' ⊗[R'] S' := lift x₁ x₂ fun _ _ ↦ .all _ _
   have h₁ : κ.toRingHom.comp (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom =
-      (includeLeft : S' →ₐ[R'] S' ⊗[R'] S').toRingHom.comp j.toRingHom := by
-    ext; simp [κ, x₁]
+      (includeLeft : S' →ₐ[R'] S' ⊗[R'] S').toRingHom.comp j.toRingHom :=
+    congrArg AlgHom.toRingHom (lift_comp_includeLeft x₁ x₂ fun _ _ ↦ .all _ _)
   have h₂ : κ.toRingHom.comp (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom =
-      (includeRight : S' →ₐ[R'] S' ⊗[R'] S').toRingHom.comp j.toRingHom := by
-    ext; simp [κ, x₂]
+      (includeRight : S' →ₐ[R'] S' ⊗[R'] S').toRingHom.comp j.toRingHom :=
+    congrArg AlgHom.toRingHom (lift_comp_includeRight' x₁ x₂ fun _ _ ↦ .all _ _)
   obtain ⟨W₀, D, hD, hDC⟩ := exists_smul_eq_map (hC.baseChange j) (W := W.map j.toRingHom) (by
       have h := congrArg (WeierstrassCurve.map · κ.toRingHom) hW
       rwa [← map_variableChange, map_map, map_map, h₁, h₂, ← map_map, ← map_map] at h) hj.unit (by
