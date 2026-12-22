@@ -302,23 +302,23 @@ theorem charMap_apply (u₀ : E → ℝ) (q : ℝ × E) :
 @[simp]
 theorem charFlow_self (u₀ : E → ℝ) (y : E) :
     hH.charFlow t₀ u₀ (t₀, y) = (y, gradient u₀ y) := by
-  simp [charFlow]
+  simp [charFlow_apply]
 
 /-- At the initial time a characteristic is at its initial point. -/
 @[simp]
 theorem charMap_self (u₀ : E → ℝ) (y : E) : hH.charMap t₀ u₀ (t₀, y) = (t₀, y) := by
-  simp [charMap]
+  simp [charMap_apply]
 
 /-- At the initial time a characteristic carries the value of the datum. -/
 @[simp]
 theorem charValue_self (u₀ : E → ℝ) (y : E) : hH.charValue t₀ u₀ (t₀, y) = u₀ y := by
-  simp [charValue]
+  simp [charValue_apply]
 
 /-- The characteristics solve Hamilton's equations. -/
 theorem hasDerivAt_charFlow (u₀ : E → ℝ) (t : ℝ) (y : E) :
     HasDerivAt (fun s ↦ hH.charFlow t₀ u₀ (s, y))
-      (hamiltonianField H t (hH.charFlow t₀ u₀ (t, y))) t :=
-  ODE.hasDerivAt_nonautonomousSolution (hamiltonianField H) _
+      (hamiltonianField H t (hH.charFlow t₀ u₀ (t, y))) t := by
+  simpa only [charFlow_apply] using ODE.hasDerivAt_nonautonomousSolution (hamiltonianField H) _
     hH.lipschitzWith_hamiltonianField t₀ (y, gradient u₀ y) t
 
 /-- Hamilton's equation `x' = ∂ₚH` for the position. -/
@@ -334,16 +334,21 @@ theorem hasDerivAt_charFlow_snd (u₀ : E → ℝ) (t : ℝ) (y : E) :
   (ContinuousLinearMap.snd ℝ E E).hasFDerivAt.comp_hasDerivAt t (hH.hasDerivAt_charFlow t₀ u₀ t y)
 
 /-- The characteristics of a `C²` datum are `C¹` in time and initial point. -/
-theorem contDiff_charFlow (hu₀ : ContDiff ℝ 2 u₀) : ContDiff ℝ 1 (hH.charFlow t₀ u₀) :=
-  (ODE.contDiff_one_nonautonomousSolution _ hH.lipschitzWith_hamiltonianField
+theorem contDiff_charFlow (hu₀ : ContDiff ℝ 2 u₀) : ContDiff ℝ 1 (hH.charFlow t₀ u₀) := by
+  rw [show hH.charFlow t₀ u₀ = fun q ↦ ODE.nonautonomousSolution (hamiltonianField H) _
+    hH.lipschitzWith_hamiltonianField t₀ (q.2, gradient u₀ q.2) q.1 from
+      funext (hH.charFlow_apply t₀ u₀)]
+  exact (ODE.contDiff_one_nonautonomousSolution _ hH.lipschitzWith_hamiltonianField
     (fun t z ↦ (hH.hasFDerivAt_hamiltonianField t z).differentiableAt)
     hH.continuous_fderiv_hamiltonianField).comp
     (contDiff_const.prodMk ((contDiff_snd.prodMk
       ((hu₀.gradient_right (m := 1) (by norm_num)).comp contDiff_snd)).prodMk contDiff_fst))
 
 /-- The spacetime positions of the characteristics of a `C²` datum are `C¹`. -/
-theorem contDiff_charMap (hu₀ : ContDiff ℝ 2 u₀) : ContDiff ℝ 1 (hH.charMap t₀ u₀) :=
-  contDiff_fst.prodMk (hH.contDiff_charFlow t₀ hu₀).fst
+theorem contDiff_charMap (hu₀ : ContDiff ℝ 2 u₀) : ContDiff ℝ 1 (hH.charMap t₀ u₀) := by
+  rw [show hH.charMap t₀ u₀ = fun q ↦ (q.1, (hH.charFlow t₀ u₀ q).1) from
+    funext (hH.charMap_apply t₀ u₀)]
+  exact contDiff_fst.prodMk (hH.contDiff_charFlow t₀ hu₀).fst
 
 /-- The derivative of the spacetime position map is `(dt, dx)`, with `dx` the derivative of the
 position of the characteristics. -/
@@ -382,10 +387,12 @@ private theorem hasDerivAt_dFlow (hu₀ : ContDiff ℝ 2 u₀) (t : ℝ) (y : E)
   have key (s : ℝ) : hH.dFlow t₀ u₀ (s, y) =
       fderiv ℝ (fun z ↦ ODE.nonautonomousSolution (hamiltonianField H) hvc
         hH.lipschitzWith_hamiltonianField t₀ z s) (y, gradient u₀ y) ∘L
-        (ContinuousLinearMap.id ℝ E).prod (fderiv ℝ (gradient u₀) y) :=
-    (hH.hasFDerivAt_charFlow_slice t₀ hu₀ s y).unique
-      ((ODE.differentiable_nonautonomousSolution hvc hH.lipschitzWith_hamiltonianField hd
-        hH.continuous_fderiv_hamiltonianField t₀ s _).hasFDerivAt.comp y hγ)
+        (ContinuousLinearMap.id ℝ E).prod (fderiv ℝ (gradient u₀) y) := by
+    have hs := hH.hasFDerivAt_charFlow_slice t₀ hu₀ s y
+    simp only [charFlow_apply] at hs
+    exact hs.unique ((ODE.differentiable_nonautonomousSolution hvc
+      hH.lipschitzWith_hamiltonianField hd hH.continuous_fderiv_hamiltonianField t₀ s
+      _).hasFDerivAt.comp y hγ)
   simp only [key]
   exact (ODE.hasDerivAt_fderiv_nonautonomousSolution hvc hH.lipschitzWith_hamiltonianField hd
         hH.continuous_fderiv_hamiltonianField t₀ _ t).clm_comp (hasDerivAt_const t _)
@@ -405,6 +412,11 @@ private noncomputable def lagrangian (hH : IsRegularHamiltonian H K) (t₀ : ℝ
     (q : ℝ × E) : ℝ :=
   ⟪(hH.charFlow t₀ u₀ q).2, (hamiltonianField H q.1 (hH.charFlow t₀ u₀ q)).1⟫ -
     H q.1 (hH.charFlow t₀ u₀ q)
+
+/-- The value carried by a characteristic is the integral of `lagrangian` along it. -/
+private theorem charValue_eq_add_integral_lagrangian (u₀ : E → ℝ) (q : ℝ × E) :
+    hH.charValue t₀ u₀ q = u₀ q.2 + ∫ s in t₀..q.1, hH.lagrangian t₀ u₀ (s, q.2) := by
+  simp only [charValue_apply, lagrangian]
 
 private theorem continuous_field_charFlow (hu₀ : ContDiff ℝ 2 u₀) :
     Continuous fun q : ℝ × E ↦ hamiltonianField H q.1 (hH.charFlow t₀ u₀ q) :=
@@ -479,6 +491,7 @@ private theorem hasFDerivAt_charValue_slice (hu₀ : ContDiff ℝ 2 u₀) (t : �
     simpa only [(hℓ _ _).fderiv] using h
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hW s)
     (hint.intervalIntegrable t₀ t)] at hI
+  simp only [charValue_eq_add_integral_lagrangian]
   refine ((hu₀.differentiable two_ne_zero y).hasFDerivAt.add hI).congr_fderiv ?_
   -- At the initial time, `⟪p, D_y x⟫ = Du₀`.
   have h₀ : ContinuousLinearMap.fst ℝ E E ∘L hH.dFlow t₀ u₀ (t₀, y) =
@@ -500,8 +513,9 @@ theorem hasFDerivAt_charValue (hu₀ : ContDiff ℝ 2 u₀) (q : ℝ × E) :
   have hΦ := (hH.contDiff_charFlow t₀ hu₀).continuous
   -- The time derivative of the value carried by the characteristic issuing from `q'.2`.
   have hdt (q' : ℝ × E) :
-      HasDerivAt (fun t ↦ hH.charValue t₀ u₀ (t, q'.2)) (hH.lagrangian t₀ u₀ q') q'.1 :=
-    ((hH.continuous_lagrangian t₀ hu₀).comp (continuous_id.prodMk continuous_const)
+      HasDerivAt (fun t ↦ hH.charValue t₀ u₀ (t, q'.2)) (hH.lagrangian t₀ u₀ q') q'.1 := by
+    simp only [charValue_eq_add_integral_lagrangian]
+    exact ((hH.continuous_lagrangian t₀ hu₀).comp (continuous_id.prodMk continuous_const)
       |>.integral_hasStrictDerivAt t₀ q'.1).hasDerivAt.const_add (u₀ q'.2)
   have h := (hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt (p := q)
     (U := fun t y ↦ hH.charValue t₀ u₀ (t, y)) (g := fun t y ↦ hH.lagrangian t₀ u₀ (t, y))
@@ -561,6 +575,7 @@ theorem hasFDerivAt_solution (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
   have hψ := (hd.hasStrictFDerivAt_invFunOn (hΩ.mem_nhds hq) hinj).hasFDerivAt
   have hU := hH.hasFDerivAt_charValue t₀ hu₀ q
   rw [← hinj.leftInvOn_invFunOn hq] at hU
+  rw [solution]
   refine (hU.comp _ hψ).congr_fderiv ?_
   rw [hinj.leftInvOn_invFunOn hq, ← hA]
   ext w <;> simp
@@ -576,6 +591,7 @@ theorem contDiffOn_one_solution (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
     refine Continuous.clm_comp ?_ ((hH.contDiff_charMap t₀ hu₀).continuous_fderiv one_ne_zero)
     exact (((innerSL ℝ).continuous.comp hΦ.snd).clm_comp continuous_const).sub
       ((hH.continuous_uncurry.comp (continuous_fst.prodMk hΦ)).smul continuous_const)
+  rw [solution]
   exact hU.comp_contDiffOn
     ((hH.contDiff_charMap t₀ hu₀).contDiffOn.contDiffOn_invFunOn one_ne_zero hΩ hinj hinv)
 
@@ -643,6 +659,7 @@ theorem norm_charFlow_fst_sub_sub_le (hL : LipschitzWith L (gradient u₀)) (t :
         (fun _ ↦ hH.continuous_hamiltonianField.comp (continuous_id.prodMk continuous_const))
         hH.lipschitzWith_hamiltonianField t₀ (y, gradient u₀ y) (y', gradient u₀ y') s
       rw [dist_eq_norm, dist_eq_norm] at h
+      rw [charFlow_apply, charFlow_apply]
       refine h.trans (mul_le_mul_of_nonneg_right ?_ (Real.exp_nonneg _))
       refine max_le ?_ ?_
       · simpa using mul_le_mul_of_nonneg_right (le_max_left 1 (L : ℝ)) (norm_nonneg (y - y'))
@@ -688,8 +705,9 @@ theorem bijOn_charMap (hL : LipschitzWith L (gradient u₀))
     BijOn (hH.charMap t₀ u₀) (Ioo (t₀ - τ) (t₀ + τ) ×ˢ univ) (Ioo (t₀ - τ) (t₀ + τ) ×ˢ univ) := by
   have habs {t : ℝ} (ht : t ∈ Ioo (t₀ - τ) (t₀ + τ)) : |t - t₀| < τ :=
     abs_sub_lt_iff.2 ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  refine ⟨fun q hq ↦ ⟨hq.1, mem_univ _⟩, ?_, ?_⟩
+  refine ⟨fun q hq ↦ by rw [charMap_apply]; exact ⟨hq.1, mem_univ _⟩, ?_, ?_⟩
   · rintro ⟨t, y⟩ hq ⟨t', y'⟩ - h
+    rw [charMap_apply, charMap_apply] at h
     obtain ⟨rfl, h⟩ := Prod.mk.inj h
     exact congrArg _ ((hH.approximatesLinearOn_charFlow t₀ hL (habs hq.1)).injOn
       (subsingleton_or_lt_inv_nnNorm_refl_symm (Real.toNNReal_lt_one.2 hτ))
@@ -697,7 +715,7 @@ theorem bijOn_charMap (hL : LipschitzWith L (gradient u₀))
   · rintro ⟨t, x⟩ hq
     obtain ⟨y, hy⟩ := (hH.approximatesLinearOn_charFlow t₀ hL (habs hq.1)).surjective
       (subsingleton_or_lt_inv_nnNorm_refl_symm (Real.toNNReal_lt_one.2 hτ)) x
-    exact ⟨(t, y), ⟨hq.1, mem_univ _⟩, Prod.ext rfl hy⟩
+    exact ⟨(t, y), ⟨hq.1, mem_univ _⟩, by rw [charMap_apply]; exact Prod.ext rfl hy⟩
 
 /-- On the slab of `bijOn_charMap` the spacetime position map has invertible derivative. -/
 theorem isInvertible_fderiv_charMap (hu₀ : ContDiff ℝ 2 u₀) (hL : LipschitzWith L (gradient u₀))
