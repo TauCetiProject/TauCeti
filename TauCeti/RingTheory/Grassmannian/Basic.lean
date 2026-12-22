@@ -46,6 +46,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
   of constant rank `k`, as a point of `G(k, M; R)`.
 * `Module.Grassmannian.ofFinrankQuotient`: a subspace of finite codimension `k` over a field
   gives a point of `G(k, V; K)`, even if `V` is infinite-dimensional.
+* `Module.Grassmannian.comap`: a surjection `M → P` pulls a point of `G(k, P; R)` back to
+  a point of `G(k, M; R)`.
 * `Module.Grassmannian.uniqueZero`: `G(0, M; R)` has unique point `⊤`.
 * `Module.Grassmannian.uniqueOfRankAtStalkEq`: for finite projective `M` of constant rank `n`,
   `G(n, M; R)` has unique point `⊥`.
@@ -58,6 +60,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 
 ## Main results
 
+* `Module.Grassmannian.toSubmodule_comap`: the kernel of a pulled-back quotient is the inverse
+  image of its kernel.
 * `Module.Grassmannian.fg_toSubmodule`: over a finite module, every point is finitely generated.
 * `Module.Grassmannian.eq_of_le`: comparable points of `G(k, M; R)` are equal.
 * `Module.Grassmannian.rankAtStalk_toSubmodule`: a point of `G(k, M; R)` is a subbundle of rank
@@ -96,6 +100,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
   the base change `m ↦ 1 ⊗ m`.
 * `Module.Grassmannian.baseChangeEquiv_grassmannianCongr`: `baseChangeEquiv` commutes with
   transport along a linear equivalence.
+* `IsBaseChange.grassmannianEquiv_grassmannianEquiv`: `IsBaseChange.grassmannianEquiv` along two
+  successive base changes is `IsBaseChange.grassmannianEquiv` along the composite.
 
 ## References
 
@@ -140,6 +146,23 @@ theorem toSubmodule_ofSurjective (φ : M →ₗ[R] P) (hφ : Function.Surjective
   (rfl)
 
 end OfSurjective
+
+section Comap
+
+variable {P : Type*} [AddCommGroup P] [Module R P]
+
+/-- Inverse image along a surjection preserves a finite projective quotient and its rank. -/
+noncomputable def comap (N : G(k, P; R)) (f : M →ₗ[R] P) (hf : Function.Surjective f) :
+    G(k, M; R) :=
+  ofSurjective (N.toSubmodule.mkQ ∘ₗ f) (N.toSubmodule.mkQ_surjective.comp hf) N.rankAtStalk_eq
+
+/-- The kernel of the pulled-back quotient is the inverse image of the original kernel. -/
+@[simp]
+theorem toSubmodule_comap (N : G(k, P; R)) (f : M →ₗ[R] P) (hf : Function.Surjective f) :
+    (N.comap f hf).toSubmodule = N.toSubmodule.comap f := by
+  simp [comap, LinearMap.ker_comp]
+
+end Comap
 
 /-- For `M` finite over `R`, a point `N` of `G(k, M; R)` is a finitely generated submodule: its
 quotient is finite projective, hence finitely presented. -/
@@ -501,6 +524,23 @@ theorem _root_.IsBaseChange.grassmannianEquiv_map (g : A →ₐ[R'] B) (N : G(k,
   induction x using hf.tensorProduct_induction A with
   | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
   | tmul a m => simp
+
+variable {R'' : Type*} [CommRing R''] [Algebra R' R''] [Algebra R R''] {M'' : Type*}
+  [AddCommGroup M''] [Module R'' M''] [Module R' M''] [Module R M''] [IsScalarTower R' R'' M'']
+  [IsScalarTower R R'' M''] [IsScalarTower R R' M''] {g : M' →ₗ[R'] M''} (hg : IsBaseChange R'' g)
+  [Algebra R'' A] [IsScalarTower R' R'' A] [IsScalarTower R R'' A]
+
+/-- **Points along two successive base changes.** For base changes `f : M → M'` along `R → R'`
+and `g : M' → M''` along `R' → R''`, transporting a point over an `R''`-algebra `A` along `g` and
+then along `f` is transporting it along the composite base change `g ∘ f`, given by any base
+change `gf : M → M''` equal to it. -/
+theorem _root_.IsBaseChange.grassmannianEquiv_grassmannianEquiv {gf : M →ₗ[R] M''}
+    (hgf : IsBaseChange R'' gf) (h : gf = g.restrictScalars R ∘ₗ f) (N : G(k, A ⊗[R''] M''; A)) :
+    hf.grassmannianEquiv A (hg.grassmannianEquiv A N) = hgf.grassmannianEquiv A N := by
+  subst h
+  rw [hf.grassmannianEquiv_apply, hg.grassmannianEquiv_apply, hgf.grassmannianEquiv_apply,
+    ← IsBaseChange.cancelBaseChange_trans_cancelBaseChange hf hg hgf,
+    LinearEquiv.grassmannianCongr_trans, Equiv.trans_apply]
 
 end GrassmannianEquiv
 

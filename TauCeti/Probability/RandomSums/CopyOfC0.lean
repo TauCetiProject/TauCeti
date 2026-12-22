@@ -8,10 +8,14 @@ module
 public import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
+public import TauCeti.Probability.RandomSums.Symmetry
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
-import TauCeti.Probability.RandomSums.Symmetry
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
+import TauCeti.Probability.Distributions.Rademacher.Realization
+import TauCeti.Probability.IndependentSeries.BoundedPartialSums
 
 /-!
 # Random sign series and copies of `c₀`
@@ -26,9 +30,22 @@ tend to zero. This file proves that this is the only obstruction (Kwapień):
   partial sums of `∑ rⱼ xⱼ` are almost surely bounded, then `xⱼ → 0`;
 * `forall_tendsto_zero_of_ae_bounded_rademacher_partialSum_iff_forall_not_antilipschitzWith`:
   on any probability space carrying an independent Rademacher sequence, this property of
-  deterministic sequences characterizes the Banach spaces containing no copy of `c₀`.
+  deterministic sequences characterizes the Banach spaces containing no copy of `c₀`;
+* `TauCeti.Probability.tendsto_zero_of_bddAbove_rademacherMoment`: the moment form of the test, in
+  which uniformly bounded Rademacher `q`-th moments of the initial segments `x₀, …, xₙ₋₁`, for some
+  `0 < q`, force `xⱼ → 0` when `X` contains no copy of `c₀`.
 
-The signs are real, and act through real scalars also on a complex space.
+The signs are real, and act through real scalars also on a complex space. The same test works
+with any independent scalar coefficients `uᵢ` whose laws are invariant under negation:
+
+* `TauCeti.Probability.ae_tendsto_smul_zero_of_ae_bounded_partialSum`: if `X` contains no copy of
+  `c₀` and the partial sums of `∑ uᵢ xᵢ` are almost surely bounded, then `uᵢ xᵢ → 0` almost
+  surely;
+* `forall_tendsto_zero_of_ae_bounded_unit_partialSum_iff_forall_not_antilipschitzWith`: for
+  coefficients of modulus one, such as independent Haar phases on a complex space, the unit test
+  characterizes the Banach spaces containing no copy of `c₀`;
+* `TauCeti.Probability.forall_not_antilipschitzWith_of_forall_tendsto_zero_of_ae_bounded`: a copy
+  of `c₀` violates the test for any coefficients of modulus at most one.
 
 The proof works with the law of the sign sequence on `ℕ → ℝ`, which is invariant under
 negation of any finite set of coordinates. Choose `M` such that the event `A` that every partial
@@ -41,6 +58,11 @@ orthonormal family in `L²`, so by Bessel's inequality the correlation of each f
 zero such that `A` keeps more than half of every sign cylinder. The resulting subsequence has
 uniformly bounded finite subsums, so the Bessaga–Pełczyński criterion
 `TauCeti.summable_of_forall_not_antilipschitzWith` makes it summable, which is impossible.
+
+For sign-symmetric coefficients, independent Rademacher signs `σᵢ` on an auxiliary product
+space do not change the joint law of `(σᵢ uᵢ)ᵢ`. By Fubini's theorem, almost every realization
+`zᵢ = uᵢ(ω)` is then a deterministic coefficient sequence for which `∑ σᵢ zᵢ xᵢ` has almost
+surely bounded partial sums, and the sign test applies to the vectors `zᵢ xᵢ`.
 
 ## References
 
@@ -383,6 +405,34 @@ theorem tendsto_zero_of_ae_bounded_rademacher_partialSum [CompleteSpace X]
   exact tendsto_zero_of_lt_two_mul_measureReal_boundedEvent hX hν
     (map_reflect_map_eq hi hr) hM
 
+/-- **A copy of `c₀` violates the coefficient test.** Suppose the random coefficients `uᵢ` have
+modulus at most one almost surely, and that every deterministic sequence `x` for which `∑ uᵢ xᵢ` has
+almost surely bounded partial sums tends to zero. Then `X` admits no bounded-below continuous linear
+map from `C₀(ℕ, 𝕜)`: the images of the unit vectors would be such a sequence. -/
+theorem forall_not_antilipschitzWith_of_forall_tendsto_zero_of_ae_bounded {u : ℕ → Ω → 𝕜}
+    (hu : ∀ i, ∀ᵐ ω ∂μ, ‖u i ω‖ ≤ 1)
+    (h : ∀ x : ℕ → X,
+      (∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum (fun i ω ↦ u i ω • x i) n ω‖ ≤ M) →
+        Tendsto x atTop (𝓝 0))
+    (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0) : ¬AntilipschitzWith K T := by
+  intro hK
+  -- The images of the coordinate vectors have partial sums of norm at most `‖T‖`.
+  have hlim := h (fun n ↦ T (single n 1)) <| by
+    filter_upwards [ae_all_iff.2 hu] with ω hω
+    refine ⟨‖T‖, fun n ↦ ?_⟩
+    have hsum : partialSum (fun i ω ↦ u i ω • T (single i 1)) n ω =
+        T (∑ i ∈ range n, single i (u i ω)) := by
+      rw [partialSum_apply, map_sum]
+      exact sum_congr rfl fun i _ ↦ by rw [← smul_single_one i (u i ω), map_smul]
+    rw [hsum]
+    refine (T.le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg _) ?_)
+    rw [← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
+    exact Finset.sup_le fun i _ ↦ hω i
+  -- They do not tend to zero, since `T` is bounded below and the unit vectors do not.
+  refine not_tendsto_single_cofinite (I := ℕ) (one_ne_zero (α := 𝕜)) ?_
+  rw [(hK.isInducing T.continuous).tendsto_nhds_iff, comp_def, map_zero, Nat.cofinite_eq_atTop]
+  exact hlim
+
 /-- **Kwapień's sign test for copies of `c₀`.** On a probability space carrying an independent
 Rademacher sequence `r`, a real or complex Banach space contains no copy of `c₀`, that is admits
 no bounded-below continuous linear map from `C₀(ℕ, 𝕜)`, exactly when every deterministic
@@ -393,26 +443,137 @@ theorem forall_tendsto_zero_of_ae_bounded_rademacher_partialSum_iff_forall_not_a
       (∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum (fun i ω ↦ (r i ω : 𝕜) • x i) n ω‖ ≤ M) →
         Tendsto x atTop (𝓝 0)) ↔
       ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T := by
-  classical
-  refine ⟨fun h T K hK ↦ ?_, fun hX x hx ↦
-    tendsto_zero_of_ae_bounded_rademacher_partialSum hX hi hr hx⟩
-  -- The images of the coordinate vectors have signed partial sums of norm at most `‖T‖`.
-  have hlim := h (fun n ↦ T (single n 1)) <| by
+  refine ⟨forall_not_antilipschitzWith_of_forall_tendsto_zero_of_ae_bounded fun i ↦ ?_,
+    fun hX x hx ↦ tendsto_zero_of_ae_bounded_rademacher_partialSum hX hi hr hx⟩
+  filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hr i).map_eq] with ω hω
+  rcases hω with h | h <;> simp [h]
+
+/-! ### Sign-symmetric and unit coefficients -/
+
+variable {u : ℕ → Ω → 𝕜}
+
+/-- **Kwapień's test with sign-symmetric coefficients.** In a real or complex Banach space
+containing no copy of `c₀`, let `uᵢ` be independent scalar coefficients whose laws are invariant
+under negation. If the partial sums of `∑ uᵢ xᵢ` are almost surely bounded, then almost surely
+`uᵢ xᵢ → 0`. -/
+theorem ae_tendsto_smul_zero_of_ae_bounded_partialSum [CompleteSpace X]
+    (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T)
+    (hi : iIndepFun u μ) (hs : ∀ i, SymmetricLaw ℝ (u i) μ) {x : ℕ → X}
+    (hx : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum (fun i ω ↦ u i ω • x i) n ω‖ ≤ M) :
+    ∀ᵐ ω ∂μ, Tendsto (fun i ↦ u i ω • x i) atTop (𝓝 0) := by
+  have := hi.isProbabilityMeasure
+  -- Pass to the law `ρ` of the coefficient sequence on `ℕ → 𝕜`.
+  set U : Ω → ℕ → 𝕜 := fun ω i ↦ u i ω
+  have hU : AEMeasurable U μ := .of_eval fun i ↦ (hs i).aemeasurable
+  set ρ := μ.map U
+  -- An auxiliary independent Rademacher sequence on `ℕ → ℝ`.
+  let ν : Measure (ℕ → ℝ) := Measure.infinitePi fun _ ↦ rademacherMeasure
+  have hlaw (i : ℕ) : HasLaw (fun σ : ℕ → ℝ ↦ σ i) rademacherMeasure ν :=
+    (measurePreserving_eval_infinitePi (fun _ ↦ rademacherMeasure) i).hasLaw
+  have hind : iIndepFun (fun i (σ : ℕ → ℝ) ↦ σ i) ν :=
+    iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
+  -- The coefficient sequences with bounded partial sums form an event of full `ρ`-measure.
+  let B : Set (ℕ → 𝕜) := ⋃ M : ℕ, ⋂ n, {z | ‖∑ i ∈ range n, z i • x i‖ ≤ M}
+  have hB : MeasurableSet B := .iUnion fun M ↦ .iInter fun n ↦
+    measurableSet_le (by fun_prop : Continuous fun z : ℕ → 𝕜 ↦
+      ‖∑ i ∈ range n, z i • x i‖).measurable measurable_const
+  have hUB : ∀ᵐ z ∂ρ, z ∈ B := by
+    refine (ae_map_iff hU hB).2 ?_
+    filter_upwards [hx] with ω ⟨M, hM⟩
+    exact Set.mem_iUnion.2 ⟨⌈M⌉₊, Set.mem_iInter.2 fun n ↦
+      (by simpa only [partialSum_apply] using hM n : _ ≤ M).trans (Nat.le_ceil M)⟩
+  -- Multiplying the coefficients by a fixed sign sequence preserves `ρ`.
+  let R (σ : ℕ → ℝ) (z : ℕ → 𝕜) (i : ℕ) : 𝕜 := σ i • z i
+  have hR : Measurable fun q : (ℕ → 𝕜) × (ℕ → ℝ) ↦ R q.2 q.1 :=
+    measurable_pi_iff.2 fun i ↦ by unfold R; fun_prop
+  have hfix : ∀ᵐ σ ∂ν, ∀ᵐ z ∂ρ, R σ z ∈ B := by
     filter_upwards [ae_all_iff.2 fun i ↦
-      ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hr i).map_eq] with ω hω
-    refine ⟨‖T‖, fun n ↦ ?_⟩
-    have hsum : partialSum (fun i ω ↦ (r i ω : 𝕜) • T (single i 1)) n ω =
-        T (∑ i ∈ range n, single i (r i ω : 𝕜)) := by
-      rw [partialSum_apply, map_sum]
-      exact sum_congr rfl fun i _ ↦ by rw [← smul_single_one i (r i ω : 𝕜), map_smul]
-    rw [hsum]
-    refine (T.le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg _) ?_)
-    rw [← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
-    refine Finset.sup_le fun i _ ↦ ?_
-    rcases hω i with h | h <;> simp [h]
-  -- They do not tend to zero, since `T` is bounded below and the unit vectors do not.
-  refine not_tendsto_single_cofinite (I := ℕ) (one_ne_zero (α := 𝕜)) ?_
-  rw [(hK.isInducing T.continuous).tendsto_nhds_iff, comp_def, map_zero, Nat.cofinite_eq_atTop]
-  exact hlim
+      ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hlaw i).map_eq] with σ hσ
+    have hRσ : Measurable (R σ) := hR.comp measurable_prodMk_right
+    have hmap : ρ.map (R σ) = ρ := by
+      rw [AEMeasurable.map_map_of_aemeasurable hRσ.aemeasurable hU]
+      exact (hi.identDistrib_smul_of_symmetricLaw hs σ fun i ↦ by
+        rcases hσ i with h | h <;> simp [h]).map_eq
+    exact ae_of_ae_map hRσ.aemeasurable (by rw [hmap]; exact hUB)
+  -- By Fubini, for `ρ`-almost every coefficient sequence `z` the series `∑ σᵢ zᵢ xᵢ` with
+  -- random signs `σᵢ` has almost surely bounded partial sums, so Kwapień's sign test applies.
+  have hz : ∀ᵐ z ∂ρ, ∀ᵐ σ ∂ν, R σ z ∈ B := (Measure.ae_ae_comm (hR hB)).2 hfix
+  refine ae_of_ae_map hU (p := fun z ↦ Tendsto (fun i ↦ z i • x i) atTop (𝓝 0)) ?_
+  filter_upwards [hz] with z hz
+  refine tendsto_zero_of_ae_bounded_rademacher_partialSum hX hind hlaw ?_
+  filter_upwards [hz] with σ hσ
+  obtain ⟨M, hM⟩ := Set.mem_iUnion.1 hσ
+  refine ⟨M, fun n ↦ ?_⟩
+  simpa only [partialSum_apply, R, Set.mem_ofPred_eq, RCLike.real_smul_eq_coe_mul, mul_smul] using
+    Set.mem_iInter.1 hM n
+
+/-- **Kwapień's test with unit coefficients.** In a real or complex Banach space containing no
+copy of `c₀`, let `uᵢ` be independent sign-symmetric scalar coefficients of modulus one, such as
+real Rademacher signs or independent Haar phases. A deterministic sequence `x` for which
+`∑ uᵢ xᵢ` has almost surely bounded partial sums tends to zero. -/
+theorem tendsto_zero_of_ae_bounded_unit_partialSum [CompleteSpace X]
+    (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T)
+    (hi : iIndepFun u μ) (hs : ∀ i, SymmetricLaw ℝ (u i) μ) (hu : ∀ i, ∀ᵐ ω ∂μ, ‖u i ω‖ = 1)
+    {x : ℕ → X}
+    (hx : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum (fun i ω ↦ u i ω • x i) n ω‖ ≤ M) :
+    Tendsto x atTop (𝓝 0) := by
+  have := hi.isProbabilityMeasure
+  obtain ⟨ω, hω, hu⟩ :=
+    ((ae_tendsto_smul_zero_of_ae_bounded_partialSum hX hi hs hx).and (ae_all_iff.2 hu)).exists
+  rw [tendsto_zero_iff_norm_tendsto_zero] at hω ⊢
+  simpa only [norm_smul, hu, one_mul] using hω
+
+/-- **Kwapień's unit test for copies of `c₀`.** On a probability space carrying independent
+sign-symmetric scalar coefficients `uᵢ` of modulus one, such as real Rademacher signs or
+independent Haar phases, a real or complex Banach space contains no copy of `c₀` exactly when
+every deterministic sequence `x` for which `∑ uᵢ xᵢ` has almost surely bounded partial sums tends
+to zero. Field-symmetric coefficients are sign-symmetric by
+`TauCeti.SymmetricLaw.restrictScalars`. -/
+theorem forall_tendsto_zero_of_ae_bounded_unit_partialSum_iff_forall_not_antilipschitzWith
+    [CompleteSpace X] (hi : iIndepFun u μ) (hs : ∀ i, SymmetricLaw ℝ (u i) μ)
+    (hu : ∀ i, ∀ᵐ ω ∂μ, ‖u i ω‖ = 1) :
+    (∀ x : ℕ → X,
+      (∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum (fun i ω ↦ u i ω • x i) n ω‖ ≤ M) →
+        Tendsto x atTop (𝓝 0)) ↔
+      ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T :=
+  ⟨forall_not_antilipschitzWith_of_forall_tendsto_zero_of_ae_bounded fun i ↦
+      (hu i).mono fun _ h ↦ h.le,
+    fun hX _ hx ↦ tendsto_zero_of_ae_bounded_unit_partialSum hX hi hs hu hx⟩
+
+/-- **Kwapień's sign test with moments.** In a real or complex Banach space containing no copy of
+`c₀`, that is admitting no bounded-below continuous linear map from `C₀(ℕ, 𝕜)`, a sequence whose
+initial segments `x₀, …, xₙ₋₁` have uniformly bounded Rademacher `q`-th moments for some `0 < q`
+tends to zero. -/
+theorem tendsto_zero_of_bddAbove_rademacherMoment [CompleteSpace X]
+    (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T) {q : ℝ} (hq : 0 < q)
+    {x : ℕ → X} (hx : BddAbove (Set.range fun n ↦ rademacherMoment q fun i : range n ↦ x i)) :
+    Tendsto x atTop (𝓝 0) := by
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have : IsScalarTower ℝ 𝕜 X := IsScalarTower.restrictScalars ℝ 𝕜 X
+  let : MeasurableSpace X := borel X
+  have : BorelSpace X := ⟨rfl⟩
+  -- Realize independent signs with the prescribed Rademacher law.
+  obtain ⟨Ω, m, P, r, hm, hr, hi, _⟩ := exists_iid ℕ rademacherMeasure
+  -- The `q`-th moments of the partial sums are the Rademacher moments of the initial segments.
+  obtain ⟨C, hC⟩ := hx
+  have hmom (n : ℕ) : eLpNorm (partialSum (fun i σ ↦ (r i σ : 𝕜) • x i) n) (.ofReal q) P ≤
+      ENNReal.ofReal C := by
+    have h := (hi.precomp (g := ((↑) : range n → ℕ)) Subtype.val_injective
+      ).eLpNorm_sum_smul_eq_ofReal_rademacherMoment (fun i ↦ hr i) hq fun i : range n ↦ x i
+    calc _ = eLpNorm (fun σ ↦ ∑ i : range n, r i σ • x i) (.ofReal q) P := by
+          congr 1
+          ext σ
+          rw [partialSum_apply, ← Finset.sum_coe_sort]
+          simp only [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+      _ = _ := h
+      _ ≤ _ := ENNReal.ofReal_le_ofReal (hC ⟨n, rfl⟩)
+  have hY : iIndepFun (fun i σ ↦ (r i σ : 𝕜) • x i) P :=
+    hi.comp (fun i (c : ℝ) ↦ (c : 𝕜) • x i) fun _ ↦ by fun_prop
+  refine tendsto_zero_of_ae_bounded_rademacher_partialSum hX hi hr ?_
+  exact hY.ae_exists_forall_norm_partialSum_le_of_isBoundedInProbabilityAlong
+    (fun i ↦ (RCLike.continuous_ofReal.smul continuous_const).comp_aestronglyMeasurable
+      (hm i).aestronglyMeasurable) le_rfl <|
+    TauCeti.isBoundedInProbabilityAlong_of_eLpNorm_le (ENNReal.ofReal_pos.2 hq).ne'
+      ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top (Eventually.of_forall hmom)
 
 end TauCeti.Probability

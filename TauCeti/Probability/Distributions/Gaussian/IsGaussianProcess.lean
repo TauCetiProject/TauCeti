@@ -23,7 +23,9 @@ import TauCeti.Probability.HasLaw
 # Joint Gaussianity of independent Gaussian processes
 
 Complements `Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence`:
-independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types),
+independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types), as
+are independent Gaussian random variables indexed by any type
+(`ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw`);
 `IsGaussianProcess` is preserved by finite continuous linear combinations, by taking differences
 `X (f s) - X (g s)` of its values (`ProbabilityTheory.IsGaussianProcess.sub_comp`), and by measure
 completion,
@@ -85,6 +87,12 @@ variable {T Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 section Independence
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Mutually independent random variables with Gaussian laws, indexed by an arbitrary type, form a
+Gaussian process. -/
+theorem iIndepFun.isGaussianProcess_of_hasGaussianLaw {X : T → Ω → E}
+    (hX : ∀ t, HasGaussianLaw (X t) P) (hindep : iIndepFun X P) : IsGaussianProcess X P where
+  hasGaussianLaw _ := (hindep.precomp Subtype.val_injective).hasGaussianLaw fun i ↦ hX i
 
 /-- Mutually independent Gaussian processes `X t : S t → Ω → E` are jointly Gaussian. -/
 theorem iIndepFun.isGaussianProcess {S : T → Type*} {X : (t : T) → S t → Ω → E}

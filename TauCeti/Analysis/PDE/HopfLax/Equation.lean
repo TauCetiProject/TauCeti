@@ -182,7 +182,7 @@ theorem _root_.LipschitzWith.deriv_hopfLax_add_legendreTransformToReal_eq_zero
       0 := by
   have hLcont : Continuous L := continuousOn_univ.1 (hLc.continuousOn isOpen_univ)
   obtain ⟨M, hM⟩ := hLcont.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hLs K
-  obtain ⟨y, -, hy⟩ := hg.exists_isMinOn_hopfLax hLcont hLs ht x
+  obtain ⟨y, -, hy⟩ := hg.exists_isMinOn_hopfLax hLcont.lowerSemicontinuous hLs ht x
   -- The velocity of a minimizing segment maximizes `w ↦ ⟪w, ∇ₓ u⟫ - L w`, with value `-∂ₜ u`.
   set G := gradient (hopfLax L g t) x
   have heq := hg.deriv_hopfLax_add_inner_gradient_eq hM hLc ht hy hu

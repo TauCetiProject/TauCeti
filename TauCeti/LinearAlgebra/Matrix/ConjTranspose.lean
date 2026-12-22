@@ -64,6 +64,9 @@ weights `d` by `d ∘ e`.
   depends only on the set, not on its defining predicate.
 * `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
   `Yᴴ B Y J = Yᴴ (B J) Y`.
+* `Matrix.conjugate_mul_mul_eq_conjTranspose_mul`: conjugating
+  `T₂ * Q * (A * T₁)` by a square root `L` of `A` commuting with `T₁` and `T₂` gives the Gram
+  product `(R * L * T₂)ᴴ * (R * L * T₁)`, where `Rᴴ * R = Q`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
@@ -175,6 +178,23 @@ theorem map_star_eq_map_starRingEnd (M : Matrix l m α) : M.map star = M.map (st
 theorem transpose_map_starRingEnd (M : Matrix l m α) : (M.map (starRingEnd α))ᵀ = Mᴴ := by
   ext
   simp [starRingEnd_apply]
+
+/-- The linear-first Gram equation is the conjugate-first equation for the transposed forms,
+with the **same** representing matrix. -/
+theorem transpose_mul_mul_map_star_eq_iff {R n : Type*} [Fintype m] [NonUnitalCommSemiring R]
+    [Star R] (X : Matrix m n R) (G : Matrix m m R) (B : Matrix n n R) :
+    Xᵀ * G * X.map star = B ↔ Xᴴ * Gᵀ * X = Bᵀ := by
+  rw [← transpose_inj (B := B), ← conjTranspose_transpose]
+  simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
+
+/-- Conjugating the representing matrix and transposing both Gram matrices preserves
+and reflects the conjugate-first representation equation. -/
+@[simp]
+theorem conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff {R n : Type*} [Fintype m]
+    [NonUnitalCommSemiring R] [InvolutiveStar R] (X : Matrix m n R) (G : Matrix m m R)
+    (B : Matrix n n R) : (X.map star)ᴴ * Gᵀ * X.map star = Bᵀ ↔ Xᴴ * G * X = B := by
+  have h : (X.map star)ᴴ = Xᵀ := by ext; simp
+  rw [h, transpose_mul_mul_map_star_eq_iff, transpose_transpose, transpose_transpose]
 
 /-- An integral matrix, viewed as a matrix over a star ring, has `Xᴴ = Xᵀ`. -/
 @[simp]
@@ -295,6 +315,22 @@ theorem conjTranspose_mul_mul_mul_eq_of_commute {n α : Type*} [Fintype n] [Semi
     [StarRing α] {Y J : Matrix n n α} (h : Commute Y J) (B : Matrix n n α) :
     Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
   simp only [Matrix.mul_assoc, h.eq]
+
+/-- For a square root `L * L = A` and a factorisation `Rᴴ * R = Q`, where `R` may be rectangular,
+with `L` invertible, `L` and `T₂` Hermitian and `L` commuting with `T₁` and `T₂`, conjugating
+`T₂ * Q * (A * T₁)` by `L` gives the Gram product `Xᴴ₂ * X₁` with `Xᵢ = R * L * Tᵢ`. -/
+theorem conjugate_mul_mul_eq_conjTranspose_mul {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] [CommRing α] [StarRing α] {A Q T₁ T₂ L : Matrix n n α} {R : Matrix m n α}
+    (hLL : L * L = A) (hL : IsUnit L.det) (hRR : Rᴴ * R = Q) (hLh : Lᴴ = L) (hT₂ : T₂ᴴ = T₂)
+    (hLT₁ : Commute L T₁) (hLT₂ : Commute L T₂) :
+    L * (T₂ * Q * (A * T₁)) * L⁻¹ = (R * L * T₂)ᴴ * (R * L * T₁) := by
+  have h₁ : L * T₁ * L⁻¹ = T₁ := by
+    rw [hLT₁.eq, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hL, Matrix.mul_one]
+  -- Expand the Gram product and cancel the final square root against its inverse.
+  rw [conjTranspose_mul, conjTranspose_mul, hT₂, hLh, ← hLL, ← hRR]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc L T₁, h₁, ← Matrix.mul_assoc L T₂, hLT₂.eq]
+  simp only [Matrix.mul_assoc]
 
 section NonUnitalSemiring
 

@@ -24,7 +24,9 @@ infinitesimal counterpart of the embedding of the stabilizer of `A` into `G` in
 term of `d_A ξ (v) = dξ(v) + [A(v), ξ]` vanishes, so a parallel section has `dξ(v) = 0`
 (`TauCeti.PrincipalBundle.mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero`). Conversely, for
 a connection form `A` and a tensorial `ξ`, `d_A ξ` is tensorial and vanishes on vertical vectors,
-so a section whose derivative kills the horizontal vectors is parallel
+so a section whose derivative kills the horizontal vectors at a point is parallel there
+(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCovariantDeriv_val_eq_zero_of_mfderiv_eq_zero`),
+and a section whose derivative kills all horizontal vectors is parallel
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCovariantDeriv_eq_zero_iff`). Hence a parallel
 section is constant along horizontal curves
 (`TauCeti.PrincipalBundle.apply_eq_of_gaugeCovariantDeriv_eq_zero_of_isHorizontalMap`), and in
@@ -57,6 +59,8 @@ Lie algebra `𝔤` is finite-dimensional.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCovariantDeriv_val_eq_zero_of_mfderiv_eq_zero`:
+  `d_A ξ` vanishes at a point where the derivative of `ξ` vanishes on horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCovariantDeriv_eq_zero_iff`: a section of the
   adjoint bundle is parallel exactly when its derivative vanishes on horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero`:
@@ -151,6 +155,27 @@ namespace IsConnectionForm
 
 variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
 
+/-- **A section of `ad P` is parallel at a point where it is horizontally constant**: if the
+derivative of a tensorial zero-form `ξ` at `x` vanishes on every horizontal vector, then `d_A ξ`
+vanishes at `x`. The one-form `d_A ξ` is tensorial, so it vanishes on the vertical part
+`A(v)♯` of a tangent vector `v`, and on its horizontal part `v - A(v)♯` it is `dξ`. -/
+theorem gaugeCovariantDeriv_val_eq_zero_of_mfderiv_eq_zero
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (hξ : IsAdTensorialForm ξ)
+    {x : ManifoldTotalSpace G P}
+    (h : ∀ w ∈ horizontalDistribution A x,
+      mfderiv (IB.prod IG) 𝓘(ℝ, EG) (fun y ↦ ξ.val y 0) x w = 0) :
+    (gaugeCovariantDeriv β A ξ).val x = 0 :=
+  hA.smoothForm_val_ext (ψ := 0)
+    (fun w hw ↦ by
+      -- On a horizontal vector `d_A ξ` is the derivative of `ξ`, which vanishes.
+      rw [SmoothBundleForm.val_zero_apply]
+      exact (gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hw).trans (h w hw))
+    fun ζ ↦ by
+      -- The tensorial one-form `d_A ξ` vanishes on vertical vectors.
+      rw [SmoothBundleForm.val_zero_apply]
+      exact (isAdTensorialForm_one_iff.1 (hA.isAdTensorialForm_gaugeCovariantDeriv hβ hξ)).1 x ζ
+
 /-- **The parallel sections of the adjoint bundle are the horizontally constant ones**: for a
 connection form `A`, a tensorial zero-form `ξ` has `d_A ξ = 0` exactly when its derivative vanishes
 on every horizontal vector. The one-form `d_A ξ` is tensorial, so it vanishes on vertical vectors,
@@ -159,15 +184,9 @@ theorem gaugeCovariantDeriv_eq_zero_iff (hβ : ∀ a b : GroupLieAlgebra IG G, �
     (hA : IsConnectionForm A) (hξ : IsAdTensorialForm ξ) :
     gaugeCovariantDeriv β A ξ = 0 ↔ ∀ (x : ManifoldTotalSpace G P),
       ∀ v ∈ horizontalDistribution A x,
-        mfderiv (IB.prod IG) 𝓘(ℝ, EG) (fun y ↦ ξ.val y 0) x v = 0 := by
-  refine ⟨fun hd x v hv ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd hv,
-    fun h ↦ hA.smoothForm_ext (fun x v hv ↦ ?_) fun x ζ ↦ ?_⟩
-  · -- On a horizontal vector `d_A ξ` is the derivative of `ξ`, which vanishes.
-    rw [SmoothBundleForm.val_zero_apply]
-    exact (gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hv).trans (h x v hv)
-  · -- The tensorial one-form `d_A ξ` vanishes on vertical vectors.
-    rw [SmoothBundleForm.val_zero_apply]
-    exact (isAdTensorialForm_one_iff.1 (hA.isAdTensorialForm_gaugeCovariantDeriv hβ hξ)).1 x ζ
+        mfderiv (IB.prod IG) 𝓘(ℝ, EG) (fun y ↦ ξ.val y 0) x v = 0 :=
+  ⟨fun hd _ _ hv ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd hv, fun h ↦
+    Subtype.ext (funext fun x ↦ gaugeCovariantDeriv_val_eq_zero_of_mfderiv_eq_zero hβ hA hξ (h x))⟩
 
 end IsConnectionForm
 
