@@ -39,9 +39,9 @@ and among ordered spaces.
   upper bound, connectedness makes the order dense, and a countable dense set is then
   order-dense.
 
-Each is a case of Cantor's isomorphism theorem for complete linear orders
-(`TauCeti.nonempty_orderIso_of_isLUB_of_countable` and
-`TauCeti.nonempty_orderIso_of_isLUB_of_bddAbove_of_countable`), with the rationals as the countable
+Each is a case of Cantor's isomorphism theorems for complete linear orders
+(`TauCeti.nonempty_orderIso_of_isLUB_of_countable`) and for conditionally complete linear orders
+(`TauCeti.nonempty_orderIso_of_isLUB_of_bddAbove_of_countable`), with the rationals as the countable
 order-dense subset of `Set.Icc (0 : ℝ) 1` and of `ℝ`.
 
 Every hypothesis is needed. The rationals of `[0, 1]` lack suprema; `[0, 1] ∪ [2, 3]` has a
