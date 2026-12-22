@@ -30,8 +30,6 @@ dimension `d + 1`, and the signs cancel.
 
 ## Main statements
 
-* `CategoryTheory.Witnessed.externalProduct_cocycleClass_extClass_comp`: the external product of
-  a cocycle class of degree `n` with a class `δ(ω)` is `(-1)^n` times the class moved past `δ`.
 * `TauCeti.CommAlgCat.HodgePair.snocCocycle_comp_exteriorMulPairing`: after `ω` and the wedge
   product, the connecting cocycle on `snocRel d` is `(-1)^d` times the symbol cocycle in
   dimension `d + 1`.
@@ -57,50 +55,7 @@ public section
 open CategoryTheory Limits MonoidalCategory Abelian TauCeti.Abelian TauCeti.FunctorOfPoints
 open TrivSqZeroExt
 
-universe t w v u
-
-namespace CategoryTheory.Witnessed
-
-variable {C : Type u} [Category.{v} C] {V L : C ⥤ Type w} {R : Subfunctor (V ⊗ L)}
-  {U : Subfunctor V} [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-
-local notation "T" => objectwiseTensor C
-
-/-- The external product of a cocycle class of degree `n` with the image `δ(ω)` of a map
-`ω : S.X₁ ⟶ G` under the connecting map of a short exact sequence `S` is, up to the sign
-`(-1)^n`, the class `x ⊗ S.X₃` followed by the connecting class of `F ⊗ S` and by `F ⊗ ω`
-paired by `μ`. -/
-lemma externalProduct_cocycleClass_extClass_comp
-    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
-    {F G K : C ⥤ AddCommGrpCat.{w}} [G.HasFlatValues] {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
-    (hS : S.ShortExact) [S.X₁.HasFlatValues] [S.X₃.HasFlatValues]
-    (μ : ((T).obj F).obj G ⟶ K) {n m : ℕ} (y : cokernel (boundary R n) ⟶ F) (ω : S.X₁ ⟶ G)
-    (h : n + 1 = m) :
-    Ext.externalProduct μ (cocycleClass hU F n y) (hS.extClass.comp (Ext.mk₀ ω) (add_zero 1)) h =
-      (-1 : ℤ) ^ n • ((cocycleClass hU F n y).mapExactFunctor ((T).flip.obj S.X₃)).comp
-        ((objectwiseTensor.shortExact_map_obj hS F).extClass.comp
-          (Ext.mk₀ (((T).obj F).map ω ≫ μ)) (add_zero 1)) h := by
-  subst h
-  let Sf : ShortComplex ((C ⥤ AddCommGrpCat.{w}) ⥤ (C ⥤ AddCommGrpCat.{w})) :=
-    ShortComplex.mk ((T).flip.map S.f) ((T).flip.map S.g) (by rw [← Functor.map_comp, S.zero,
-      Functor.map_zero])
-  have hSf (K' : C ⥤ AddCommGrpCat.{w}) : (Sf.map ((evaluation _ _).obj K')).ShortExact :=
-    objectwiseTensor.shortExact_map_obj hS K'
-  have hsign := extClass_sign_comm_cocycleClass Sf hSf hU F n y
-  have h1 := Ext.externalProduct_comp_mk₀_left_right (𝟙 F) ω μ (cocycleClass hU F n y)
-    hS.extClass (n := n + 1) rfl
-  rw [Ext.comp_mk₀_id, Functor.map_id, NatTrans.id_app, Category.id_comp] at h1
-  rw [h1, Ext.externalProduct_def, Ext.mapExactFunctor_extClass]
-  have h' : (hSf _).extClass.comp ((cocycleClass hU F n y).mapExactFunctor Sf.X₁)
-      (add_comm 1 n) = (-1 : ℤ) ^ n • ((cocycleClass hU F n y).mapExactFunctor Sf.X₃).comp
-        (hSf F).extClass rfl := by
-    rw [hsign, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_zsmul]
-  -- `S.map ((T).obj M)` is `Sf` evaluated at `M` by definition.
-  refine (congrArg (fun e ↦ Ext.comp e (Ext.mk₀ (((T).obj F).map ω ≫ μ)) (add_zero (n + 1)))
-    h').trans ?_
-  rw [Ext.zsmul_comp, Ext.comp_assoc_of_third_deg_zero]
-
-end CategoryTheory.Witnessed
+universe t u
 
 namespace TauCeti.CommAlgCat.HodgePair
 
@@ -114,14 +69,6 @@ set_option hygiene false in
 /-- Affine `d`-space on commutative `k`-algebras. -/
 local notation "𝔸" d:max =>
   opOp (_root_.CommAlgCat.{u} k) ⋙ affineSpaceFunctor.{u, 0, u} k (Fin d)
-
-/-- The dot product of `l` with `v` followed by `a` splits off the last entry. -/
-lemma dotProduct_fst_snoc {A M : Type*} [CommRing A] {d : ℕ}
-    (l : Fin (d + 1) → TrivSqZeroExt A M) (v : Fin d → TrivSqZeroExt A M)
-    (a : TrivSqZeroExt A M) :
-    (fun j ↦ (l j).fst) ⬝ᵥ (fun j ↦ (Fin.snoc (α := fun _ ↦ TrivSqZeroExt A M) v a j).fst) =
-      (fun j ↦ (Fin.init l j).fst) ⬝ᵥ (fun j ↦ (v j).fst) + (l (Fin.last d)).fst * a.fst := by
-  simp only [dotProduct, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.init]
 
 /-- The witness relation for points `(v, x)` of `𝔸^d × 𝔸^1`: a witness is a `(d + 1)`-tuple `l`
 in `A ⊕ A^ι` whose components in `A` satisfy `l(v, x) = 1`, and whose last component in `A` is
@@ -182,8 +129,8 @@ lemma exists_snocRel (d : ℕ) (X : HodgePair.{u} k) (p : (sqZeroExt ⋙ ((𝔸 
     let l' := Fin.snoc (α := fun _ ↦ TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) l 0
     have h_last : l' (Fin.last d) = 0 :=
       Fin.snoc_last (α := fun _ ↦ TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) (p := l) _
-    refine ⟨l', (dotProduct_fst_snoc (A := X.baseAlg) (M := X.Index → X.baseAlg) l' p.1
-      (p.2 0)).trans ?_, Or.inr ((congrArg fst h_last).trans fst_zero)⟩
+    refine ⟨l', (Matrix.dotProduct_comp_snoc fst fst l' p.1 (p.2 0)).trans ?_,
+      Or.inr ((congrArg fst h_last).trans fst_zero)⟩
     have h_init : Fin.init l' = l :=
       Fin.init_snoc (α := fun _ ↦ TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) _ _
     rw [h_last, fst_zero, zero_mul, add_zero, h_init]
@@ -209,8 +156,8 @@ def dropLast (t : (Witnessed.functor (snocRel (k := k) d) m).obj X)
     (hx : t.val.1.2 ∉ ((unimodular k (Fin 1)).whiskerLeft sqZeroExt).obj X) :
     (Witnessed.functor (symbolRel (k := k) d) m).obj X :=
   ⟨(t.val.1.1, fun i ↦ Fin.init (t.val.2 i)), fun i ↦ by
-    have h := (dotProduct_fst_snoc (A := X.baseAlg) (M := X.Index → X.baseAlg) (t.val.2 i)
-      t.val.1.1 (t.val.1.2 0)).symm.trans (t.property i).1
+    have h := (Matrix.dotProduct_comp_snoc fst fst (t.val.2 i) t.val.1.1
+      (t.val.1.2 0)).symm.trans (t.property i).1
     rw [(t.property i).2.resolve_left hx, zero_mul, add_zero] at h
     exact mem_symbolRel_iff.2 h⟩
 
@@ -714,7 +661,16 @@ theorem splitRelative_comp_externalProduct_cocycleClass
     Witnessed.cocycleClass_comp_extClass (exists_snocRel d) shortExact_exterior_tensor_free
       (snocSplitCocycle d) (snocLift d) (cokernel_π_snocSplitCocycle d) (snocCocycle d)
       (cokernel_π_snocCocycle_comp d)
-  rw [Witnessed.externalProduct_cocycleClass_extClass_comp, Ext.comp_zsmul,
+  -- `[dT/T]` in dimension `d` commutes with the connecting classes of `ℤ[𝔸^1 ∖ 0] ⊗ -` up to
+  -- `(-1)^d`.
+  have hsign := Witnessed.extClass_sign_comm_cocycleClass (ShortComplex.mk
+    ((objectwiseTensor _).flip.map (Functor.whiskerRight (Subfunctor.ι 𝕌₁) AddCommGrpCat.free))
+    ((objectwiseTensor _).flip.map (π₁))
+    (by rw [← Functor.map_comp, cokernel.condition, Functor.map_zero]))
+    (fun K ↦ objectwiseTensor.shortExact_map_obj (𝕌₁).shortExact_free K) (exists_symbolRel d)
+    exteriorAddCommGrp d (symbolCocycle d)
+  rw [Ext.externalProduct_extClass_comp_of_sign_comm (𝕌₁).shortExact_free _ _ ω rfl hsign,
+    Ext.comp_zsmul,
     ← Ext.comp_assoc_of_first_deg_zero, hsplit, ← Ext.comp_assoc_of_third_deg_zero, hext, hsnoc,
     Witnessed.cocycleClass_apply, Witnessed.cocycleClass_apply, Ext.comp_assoc_of_third_deg_zero,
     Ext.mk₀_comp_mk₀, snocCocycle_comp_exteriorMulPairing d hω, ← Ext.addEquiv₀_symm_apply,
