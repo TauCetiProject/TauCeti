@@ -8,10 +8,12 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import Mathlib.Data.ZMod.Units
-import Mathlib.Data.Finset.NatDivisors
 import Mathlib.Data.Nat.Totient
 import Mathlib.Data.Nat.Squarefree
 import TauCeti.Data.Int.GCD
+import TauCeti.Data.Nat.GCD
+import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.Divisors
 import TauCeti.Data.ZMod.Units
 
 /-!
@@ -301,95 +303,56 @@ theorem gamma0Cusps_zero : gamma0Cusps 0 = 0 := by
 theorem gamma0Cusps_one : gamma0Cusps 1 = 1 := by
   simp [gamma0Cusps_def]
 
-/-- The summand `φ(gcd(d, n / d))` of the cusp count splits along a coprime factorization. The
-splitting of the gcd follows the proof of the multiplicativity of the gcd–totient divisor sum in
-`TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi`, itself adapted from Xiangmiao Yin's count
-of Cox representatives. -/
-private theorem totient_gcd_div_mul {m n d e : ℕ} (hmn : m.Coprime n) (hd : d ∣ m) (he : e ∣ n) :
-    (Nat.gcd (d * e) (m * n / (d * e))).totient =
-      (Nat.gcd d (m / d)).totient * (Nat.gcd e (n / e)).totient := by
-  have hMd : m / d ∣ m := Nat.div_dvd_of_dvd hd
-  have hNe : n / e ∣ n := Nat.div_dvd_of_dvd he
-  have hde : d.Coprime e := (hmn.coprime_dvd_left hd).coprime_dvd_right he
-  have hNd : (n / e).Coprime d := ((hmn.coprime_dvd_left hd).coprime_dvd_right hNe).symm
-  have hMe : (m / d).Coprime e := (hmn.coprime_dvd_left hMd).coprime_dvd_right he
-  have hgcd : Nat.gcd (m / d * (n / e)) (d * e) = Nat.gcd (m / d) d * Nat.gcd (n / e) e := by
-    rw [hde.gcd_mul, hNd.gcd_mul_right_cancel, hMe.gcd_mul_left_cancel]
-  have hgg : (Nat.gcd (m / d) d).Coprime (Nat.gcd (n / e) e) :=
-    (hmn.coprime_dvd_left ((Nat.gcd_dvd_right _ _).trans hd)).coprime_dvd_right
-      ((Nat.gcd_dvd_right _ _).trans he)
-  rw [← Nat.div_mul_div_comm hd he, Nat.gcd_comm, hgcd, Nat.totient_mul hgg, Nat.gcd_comm d,
-    Nat.gcd_comm e]
-
 /-- The closed form of the cusp count `ε∞` of `Γ₀(N)` is multiplicative. -/
 theorem gamma0Cusps_mul {m n : ℕ} (h : m.Coprime n) :
     gamma0Cusps (m * n) = gamma0Cusps m * gamma0Cusps n := by
-  rw [gamma0Cusps_def, gamma0Cusps_def, gamma0Cusps_def, Nat.divisors_mul, Finset.mul_def,
-    sum_image h.mul_injOn_divisors, sum_product, sum_mul_sum]
-  refine sum_congr rfl fun d hd ↦ sum_congr rfl fun e he ↦ ?_
-  rw [totient_gcd_div_mul h (Nat.dvd_of_mem_divisors hd) (Nat.dvd_of_mem_divisors he),
-    Nat.cast_mul]
+  simp only [gamma0Cusps_def]
+  refine h.sum_divisors_mul_eq_mul fun d hd e he ↦ ?_
+  have hd := Nat.dvd_of_mem_divisors hd
+  have he := Nat.dvd_of_mem_divisors he
+  have hgg : (Nat.gcd (m / d) d).Coprime (Nat.gcd (n / e) e) :=
+    ((h.coprime_dvd_left hd).coprime_dvd_right he).gcd_both _ _
+  rw [← Nat.div_mul_div_comm hd he, Nat.gcd_comm, h.gcd_div_mul_div_mul hd he,
+    Nat.totient_mul hgg, Nat.cast_mul, Nat.gcd_comm d, Nat.gcd_comm e]
 
-/-- `∑_{i ≤ k} φ(p ^ i) = p ^ k`. -/
-private theorem sum_range_totient_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    ∑ i ∈ range (k + 1), ((p ^ i).totient : ℚ) = (p : ℚ) ^ k := by
-  have h := Nat.sum_totient (p ^ k)
-  rw [Nat.sum_divisors_prime_pow hp] at h
-  exact_mod_cast h
+/-- The lower `k + 1` summands of the cusp count at `p ^ e`, for `2 k ≤ e`, sum to `p ^ k`: the
+summand at `p ^ i` is `φ(p ^ i)`. -/
+private theorem sum_range_totient_gcd_prime_pow {p e k : ℕ} (hp : p.Prime) (hk : 2 * k ≤ e) :
+    ∑ i ∈ range (k + 1), (((p ^ i).gcd (p ^ e / p ^ i)).totient : ℚ) = (p : ℚ) ^ k := by
+  rw [← Nat.cast_pow, ← Nat.sum_range_totient_prime_pow hp k, Nat.cast_sum]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hi := mem_range_succ_iff.1 hi
+  rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_left (Nat.pow_dvd_pow p (by omega))]
 
-/-- The summand of the cusp count at `p ^ e` and the divisor `p ^ i`, for `i ≤ e`. -/
-private theorem totient_gcd_prime_pow {p e i : ℕ} (hp : p.Prime) (hi : i ≤ e) :
-    (Nat.gcd (p ^ i) (p ^ e / p ^ i)).totient = (p ^ min i (e - i)).totient := by
-  rw [Nat.pow_div hi hp.pos]
-  rcases le_total i (e - i) with h | h
-  · rw [Nat.gcd_eq_left (Nat.pow_dvd_pow p h), min_eq_left h]
-  · rw [Nat.gcd_eq_right (Nat.pow_dvd_pow p h), min_eq_right h]
+/-- The upper `k + 1` summands of the cusp count at `p ^ (j + k)`, for `k ≤ j`, sum to `p ^ k`:
+the summand at `p ^ (j + i)` is `φ(p ^ (k - i))`. -/
+private theorem sum_range_totient_gcd_prime_pow_add {p j k : ℕ} (hp : p.Prime) (hkj : k ≤ j) :
+    ∑ i ∈ range (k + 1), (((p ^ (j + i)).gcd (p ^ (j + k) / p ^ (j + i))).totient : ℚ) =
+      (p : ℚ) ^ k := by
+  rw [← sum_range_reflect, ← Nat.cast_pow, ← Nat.sum_range_totient_prime_pow hp k, Nat.cast_sum]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hi := mem_range_succ_iff.1 hi
+  rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_right (Nat.pow_dvd_pow p (by omega))]
+  congr 3
+  omega
 
 /-- The cusp count at an odd prime power: `ε∞(p ^ (2k + 1)) = 2 p ^ k`. -/
 theorem gamma0Cusps_prime_pow_two_mul_add_one {p : ℕ} (hp : p.Prime) (k : ℕ) :
     gamma0Cusps (p ^ (2 * k + 1)) = 2 * (p : ℚ) ^ k := by
   rw [gamma0Cusps_def, Nat.sum_divisors_prime_pow hp, show 2 * k + 1 + 1 = (k + 1) + (k + 1) by
-    ring, sum_range_add]
-  have h1 : ∀ i ∈ range (k + 1), (((p ^ i).gcd (p ^ (2 * k + 1) / p ^ i)).totient : ℚ) =
-      ((p ^ i).totient : ℚ) := fun i hi ↦ by
-    have hi := mem_range_succ_iff.1 hi
-    rw [totient_gcd_prime_pow hp (by omega), min_eq_left (by omega)]
-  have h2 : ∀ i ∈ range (k + 1), (((p ^ (k + 1 + i)).gcd
-      (p ^ (2 * k + 1) / p ^ (k + 1 + i))).totient : ℚ) = ((p ^ (k - i)).totient : ℚ) :=
-    fun i hi ↦ by
-    have hi := mem_range_succ_iff.1 hi
-    rw [totient_gcd_prime_pow hp (by omega), min_eq_right (by omega)]
-    congr 3
-    omega
-  have hr := sum_range_reflect (fun i ↦ ((p ^ i).totient : ℚ)) (k + 1)
-  simp only [Nat.add_sub_cancel] at hr
-  rw [sum_congr rfl h1, sum_congr rfl h2, hr, sum_range_totient_prime_pow hp]
+    ring, sum_range_add, sum_range_totient_gcd_prime_pow hp (by omega),
+    show 2 * k + 1 = k + 1 + k by ring, sum_range_totient_gcd_prime_pow_add hp (by omega)]
   ring
 
 /-- The cusp count at an even prime power: `ε∞(p ^ (2k + 2)) = p ^ k (p + 1)`. -/
 theorem gamma0Cusps_prime_pow_two_mul_add_two {p : ℕ} (hp : p.Prime) (k : ℕ) :
     gamma0Cusps (p ^ (2 * k + 2)) = (p : ℚ) ^ k * (p + 1) := by
   rw [gamma0Cusps_def, Nat.sum_divisors_prime_pow hp, show 2 * k + 2 + 1 = (k + 2) + (k + 1) by
-    ring, sum_range_add, sum_range_succ]
-  have h1 : ∀ i ∈ range (k + 1), (((p ^ i).gcd (p ^ (2 * k + 2) / p ^ i)).totient : ℚ) =
-      ((p ^ i).totient : ℚ) := fun i hi ↦ by
-    have hi := mem_range_succ_iff.1 hi
-    rw [totient_gcd_prime_pow hp (by omega), min_eq_left (by omega)]
-  have h2 : ∀ i ∈ range (k + 1), (((p ^ (k + 2 + i)).gcd
-      (p ^ (2 * k + 2) / p ^ (k + 2 + i))).totient : ℚ) = ((p ^ (k - i)).totient : ℚ) :=
-    fun i hi ↦ by
-    have hi := mem_range_succ_iff.1 hi
-    rw [totient_gcd_prime_pow hp (by omega), min_eq_right (by omega)]
-    congr 3
-    omega
-  have h3 : (((p ^ (k + 1)).gcd (p ^ (2 * k + 2) / p ^ (k + 1))).totient : ℚ) =
-      (p : ℚ) ^ k * (p - 1) := by
-    rw [totient_gcd_prime_pow hp (by omega), min_eq_left (by omega), Nat.totient_prime_pow_succ hp]
-    push_cast [hp.one_le]
-    ring
-  have hr := sum_range_reflect (fun i ↦ ((p ^ i).totient : ℚ)) (k + 1)
-  simp only [Nat.add_sub_cancel] at hr
-  rw [sum_congr rfl h1, sum_congr rfl h2, h3, hr, sum_range_totient_prime_pow hp]
+    ring, sum_range_add, sum_range_succ, sum_range_totient_gcd_prime_pow hp (by omega),
+    show 2 * k + 2 = k + 2 + k by ring, sum_range_totient_gcd_prime_pow_add hp (by omega),
+    Nat.pow_div (by omega) hp.pos, show k + 2 + k - (k + 1) = k + 1 by omega, Nat.gcd_self,
+    Nat.totient_prime_pow_succ hp]
+  push_cast [hp.one_le]
   ring
 
 end CongruenceSubgroup

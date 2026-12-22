@@ -194,31 +194,42 @@ private theorem moebius_mul_moebius_mul_cuspsFun :
     simp only [h1, ↓reduceIte]
     ring
 
+/-- The second-difference computation shared by the two elliptic terms. For a prime `q` and a
+modulus `r`, let `f` be multiplicative with `f(p ^ k) = 1 + c(p)` for `k ≠ 0`, except that
+`f(q ^ k) = 0` for `k ≥ 2`, where `c(q) = 0` and otherwise `c(p)` is `1` or `-1` according as
+`p % r = 1` or not. Then `(μ * μ) * f` is the multiplicative `g` whose prime-power values have the
+shape of Martin's `v₂` (`q = 2`, `r = 4`) and `v₃` (`q = 3`, `r = 3`). -/
+private theorem moebius_mul_moebius_mul_eq_of_elliptic {f g : ArithmeticFunction ℚ}
+    (hf : f.IsMultiplicative) (hg : g.IsMultiplicative) (q r : ℕ)
+    (hfv : ∀ p k, p.Prime → k ≠ 0 → f (p ^ k) = if p = q ∧ 2 ≤ k then 0 else
+      1 + if p = q then 0 else if p % r = 1 then 1 else -1)
+    (hgv : ∀ p k, p.Prime → k ≠ 0 → g (p ^ k) = if p = q then
+      (if k = 1 ∨ k = 2 then -1 else if k = 3 then 1 else 0)
+      else if p % r = 1 then (if k = 2 then -1 else 0)
+      else (if k = 1 then -2 else if k = 2 then 1 else 0)) :
+    ((μ * μ : ArithmeticFunction ℤ) : ArithmeticFunction ℚ) * f = g := by
+  refine hf.intCoe_moebius_mul_moebius_mul_eq hg (fun p hp ↦ ?_) fun p k hp ↦ ?_
+  · have h1 := hfv p 1 hp one_ne_zero
+    have h2 := hgv p 1 hp one_ne_zero
+    rw [pow_one] at h1 h2
+    rw [h1, h2]
+    split_ifs <;> first | omega | norm_num
+  · rw [hfv p (k + 2) hp (by omega), hfv p (k + 1) hp (by omega), hgv p (k + 2) hp (by omega)]
+    rcases k with _ | k
+    · rw [pow_zero, hf.map_one]
+      split_ifs <;> first | contradiction | omega | norm_num
+    · rw [hfv p (k + 1) hp (by omega)]
+      split_ifs <;> first | omega | norm_num
+
 /-- The order-two elliptic term: `(μ * μ) * ε₂` is Martin's coordinate `v₂`. -/
 private theorem moebius_mul_moebius_mul_ellipticTwoFun :
     ((μ * μ : ArithmeticFunction ℤ) : ArithmeticFunction ℚ) * ellipticTwoFun = martinCoord 2 := by
-  -- `χ₄` at a prime
-  have hχ {p : ℕ} (hp : p.Prime) :
-      (ZMod.χ₄ p : ℚ) = if p = 2 then 0 else if p % 4 = 1 then 1 else -1 := by
-    rcases hp.eq_two_or_odd with rfl | hodd
-    · simp
-    have h2 : p ≠ 2 := by omega
-    rcases (by omega : p % 4 = 1 ∨ p % 4 = 3) with h | h
-    · simp [h2, h, ZMod.χ₄_nat_one_mod_four h]
-    · simp [h2, h, ZMod.χ₄_nat_three_mod_four h]
-  have hv {p : ℕ} (hp : p.Prime) (j : ℕ) : ellipticTwoFun (p ^ j) =
-      if j = 0 then 1 else if p = 2 ∧ 2 ≤ j then 0 else 1 + (ZMod.χ₄ p : ℚ) := by
-    rcases eq_or_ne j 0 with rfl | hj
-    · simp [ellipticTwoFun]
-    · simp [ellipticTwoFun_apply, hj, gamma0EllipticTwo_prime_pow hp hj]
-  refine isMultiplicative_ellipticTwoFun.intCoe_moebius_mul_moebius_mul_eq
-    (isMultiplicative_martinCoord 2) (fun p hp ↦ ?_) fun p k hp ↦ ?_
-  · rw [← pow_one p, hv hp, martinCoord_prime_pow 2 hp, martinLocalTerms_of_prime hp one_ne_zero]
-    simp only [hχ hp, Matrix.cons_val]
-    split_ifs <;> first | contradiction | omega | norm_num
-  · rw [hv hp, hv hp, hv hp, martinCoord_prime_pow 2 hp, martinLocalTerms_of_prime hp (by omega)]
-    simp only [hχ hp, Matrix.cons_val]
-    rcases k with _ | _ | k <;> split_ifs <;> first | contradiction | omega | norm_num
+  refine moebius_mul_moebius_mul_eq_of_elliptic isMultiplicative_ellipticTwoFun
+    (isMultiplicative_martinCoord 2) 2 4 (fun p k hp hk ↦ ?_) fun p k hp hk ↦ ?_
+  · rw [ellipticTwoFun_apply, gamma0EllipticTwo_prime_pow hp hk, ZMod.χ₄_nat_eq_if_mod_four]
+    simp only [← Nat.even_iff, hp.even_iff, Int.cast_ite, Int.cast_zero, Int.cast_one, Int.cast_neg]
+  · rw [martinCoord_prime_pow 2 hp, martinLocalTerms_of_prime hp hk]
+    rfl
 
 /-- The order-three elliptic term: `(μ * μ) * ε₃` is Martin's coordinate `v₃`. -/
 private theorem moebius_mul_moebius_mul_ellipticThreeFun :
@@ -237,19 +248,11 @@ private theorem moebius_mul_moebius_mul_ellipticThreeFun :
     · simp [h, h3]
     · have h2 : legendreSym 3 2 = -1 := by decide
       simp [h, h3, h2]
-  have hv {p : ℕ} (hp : p.Prime) (j : ℕ) : ellipticThreeFun (p ^ j) =
-      if j = 0 then 1 else if p = 3 ∧ 2 ≤ j then 0 else 1 + (legendreSym 3 p : ℚ) := by
-    rcases eq_or_ne j 0 with rfl | hj
-    · simp [ellipticThreeFun]
-    · simp [ellipticThreeFun_apply, hj, gamma0EllipticThree_prime_pow hp hj]
-  refine isMultiplicative_ellipticThreeFun.intCoe_moebius_mul_moebius_mul_eq
-    (isMultiplicative_martinCoord 3) (fun p hp ↦ ?_) fun p k hp ↦ ?_
-  · rw [← pow_one p, hv hp, martinCoord_prime_pow 3 hp, martinLocalTerms_of_prime hp one_ne_zero]
-    simp only [hleg hp, Matrix.cons_val]
-    split_ifs <;> first | contradiction | omega | norm_num
-  · rw [hv hp, hv hp, hv hp, martinCoord_prime_pow 3 hp, martinLocalTerms_of_prime hp (by omega)]
-    simp only [hleg hp, Matrix.cons_val]
-    rcases k with _ | _ | k <;> split_ifs <;> first | contradiction | omega | norm_num
+  refine moebius_mul_moebius_mul_eq_of_elliptic isMultiplicative_ellipticThreeFun
+    (isMultiplicative_martinCoord 3) 3 3 (fun p k hp hk ↦ ?_) fun p k hp hk ↦ ?_
+  · rw [ellipticThreeFun_apply, gamma0EllipticThree_prime_pow hp hk, hleg hp]
+  · rw [martinCoord_prime_pow 3 hp, martinLocalTerms_of_prime hp hk]
+    rfl
 
 /-! ### Martin's formula and Martin's bound -/
 
