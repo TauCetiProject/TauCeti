@@ -34,7 +34,8 @@ group ring, and unique factorization there (Lemma 2.5, by comparing the terms of
 induction) gives back the roots. Here the norm takes the place of the degree. Since the roots have
 norm greater than `1`, no pair `α`, `α⁻¹` occurs and the multiset is determined completely, whereas
 in Hillar's Theorem 1.1 the polynomial is determined only up to exchanging `α` and `α⁻¹`. Hillar,
-Section 5, states that `2 ^ (d + 1)` cyclic resultants determine a polynomial of degree `d`.
+Section 5, states that a generic monic polynomial of degree `d` is determined by its first
+`2 ^ (d + 1)` cyclic resultants.
 The comparison of coefficients follows `PowerSeries.coeff_prod_map_one_sub_X_pow_of_le` and
 `Multiset.eq_of_prod_map_one_sub_X_pow_eq`.
 
@@ -119,7 +120,8 @@ private theorem eq_one_or_le_norm_of_mem_support_oneSubProd {β : K} (hβ : 1 < 
     refine .inr ?_
     rcases hs' φ hφ with rfl | hφβ
     · rwa [mul_one]
-    exact (TauCeti.lt_norm_mul_of_le_norm hβ ha hφβ).le
+    exact (TauCeti.lt_norm_mul_of_one_lt_norm_of_le_norm (zero_lt_one.trans hβ)
+      (hβ.trans_le ha) hφβ).le
 
 omit [NormOneClass K] in
 /-- Let `1 < ‖β‖`, let `a` and the elements of `s` have norm at least `‖β‖`, and let `‖z‖ ≤ ‖β‖`.
@@ -130,7 +132,8 @@ private theorem coeff_single_mul_oneSubProd [DecidableEq K] {β a z : K} (hβ : 
   have key : ∀ θ ∈ (oneSubProd s).coeff.support, a * θ = z → θ = 1 := by
     intro θ hθ h
     refine (eq_one_or_le_norm_of_mem_support_oneSubProd hβ s hs θ hθ).resolve_right fun hθβ ↦ ?_
-    exact (h ▸ hz).not_gt (TauCeti.lt_norm_mul_of_le_norm hβ ha hθβ)
+    exact (h ▸ hz).not_gt (TauCeti.lt_norm_mul_of_one_lt_norm_of_le_norm (zero_lt_one.trans hβ)
+      (hβ.trans_le ha) hθβ)
   split_ifs with haz
   · rw [coeff_single_mul_eq_mul_coeff 1 fun θ hθ ↦
       ⟨key θ hθ, fun h ↦ by rw [h, mul_one, haz]⟩, one_mul]
@@ -176,8 +179,7 @@ private theorem coeff_oneSubProd [DecidableEq K] {β : K} (hβ : 1 < ‖β‖) (
 
 /-- If `β` has norm greater than `1` and at most the norm of each element of `s` and of `t`, then
 equal products `∏ (1 - α ^ r)` for `0 < r ≤ 2 ^ s.card + 2 ^ t.card` force `β` to have the same
-multiplicity in `s` and
-in `t`. -/
+multiplicity in `s` and in `t`. -/
 private theorem count_eq_of_prod_map_one_sub_pow_eq [CharZero K] [DecidableEq K] {β : K}
     (hβ1 : 1 < ‖β‖) {s t : Multiset K} (hs : ∀ α ∈ s, ‖β‖ ≤ ‖α‖) (ht : ∀ α ∈ t, ‖β‖ ≤ ‖α‖)
     (h : ∀ r, 0 < r → r ≤ 2 ^ s.card + 2 ^ t.card →
