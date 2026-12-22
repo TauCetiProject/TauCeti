@@ -11,7 +11,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.HigherDerivative
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic.LogCosh
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
