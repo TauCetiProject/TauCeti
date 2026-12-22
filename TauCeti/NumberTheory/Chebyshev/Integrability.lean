@@ -54,7 +54,7 @@ theorem measurable_theta_mul_sub_theta (c : ℝ) : Measurable fun v ↦ θ (c * 
 increment of `θ` over `(v, c v]` against `d v` is interval integrable. -/
 theorem intervalIntegrable_theta_mul_sub_theta_sub_mul_sq (c d a b : ℝ) :
     IntervalIntegrable (fun v ↦ (θ (c * v) - θ v - d * v) ^ 2) volume a b := by
-  set M := |a| + |b|
+  set M := max |min a b| |max a b|
   rw [intervalIntegrable_iff]
   refine Measure.integrableOn_of_bounded (M := (θ (|c| * M) + θ M + |d| * M) ^ 2)
     (measure_mono uIoc_subset_uIcc |>.trans_lt measure_Icc_lt_top).ne
@@ -62,15 +62,7 @@ theorem intervalIntegrable_theta_mul_sub_theta_sub_mul_sq (c d a b : ℝ) :
       |>.aestronglyMeasurable)
     (ae_restrict_of_forall_mem measurableSet_uIoc fun v hv ↦ ?_)
   -- every start in the interval satisfies `|v| ≤ M`, so each term of the error is bounded
-  have hvM : |v| ≤ M := by
-    obtain ⟨hv₁, hv₂⟩ := hv
-    refine abs_le.mpr ⟨?_, ?_⟩
-    · have : -M ≤ min a b := le_min (by linarith [neg_abs_le a, abs_nonneg b])
-        (by linarith [neg_abs_le b, abs_nonneg a])
-      linarith
-    · have : max a b ≤ M := max_le (by linarith [le_abs_self a, abs_nonneg b])
-        (by linarith [le_abs_self b, abs_nonneg a])
-      linarith
+  have hvM : |v| ≤ M := abs_le_max_abs_abs hv.1.le hv.2
   have hcv : θ (c * v) ≤ θ (|c| * M) := theta_mono <|
     (le_abs_self _).trans ((abs_mul c v).trans_le (mul_le_mul_of_nonneg_left hvM (abs_nonneg c)))
   have hv' : θ v ≤ θ M := theta_mono ((le_abs_self v).trans hvM)
