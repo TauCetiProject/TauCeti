@@ -48,8 +48,8 @@ variable {f : ℍ → ℂ}
 
 /-- The cusp function of a weak form of weight `0` on `Γ(2)` at period `2 N` is meromorphic at
 `0`. -/
-private theorem meromorphicAt_cuspFunction_two_mul (N : ℕ+) (hf : IsWeakForm (Gamma 2) 0 f) :
-    MeromorphicAt (cuspFunction (2 * (N : ℕ)) f) 0 := by
+private theorem meromorphicAt_cuspFunction_two_mul (N : ℕ) (hf : IsWeakForm (Gamma 2) 0 f) :
+    MeromorphicAt (cuspFunction (2 * N) f) 0 := by
   simpa [mul_comm] using hf.meromorphicAt_cuspFunction_nat_mul_level N
 
 /-- Whether the expansion of a weak form of weight `0` on `Γ(2)` has rational coefficients does not
