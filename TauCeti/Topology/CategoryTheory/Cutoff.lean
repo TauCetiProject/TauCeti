@@ -23,7 +23,8 @@ topologies. A cutoff function (`TauCeti.Quiver.IsCutoff`) is a nonnegative funct
 objects such that
 
 * for every object `x`, the values of `c` at the targets of the arrows with source `x` sum to one,
-  `∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, c a.right = 1`;
+  `∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, c a.right = 1`, or equivalently over the arrows `x ⟶ y`
+  (`TauCeti.Quiver.IsCutoff.finsum_sigma_eq_one`);
 * for every compact set `K` of objects, the arrows with source in `K` and target in the support of
   `c` form a compact set.
 
@@ -31,7 +32,8 @@ The second condition makes the source map proper on the support of `c` composed 
 (`TauCeti.Quiver.IsCutoff.isProperMap_left`), and makes `c • ω` compactly supported for every `ω`
 supported in the orbit of a compact set (`TauCeti.Quiver.IsCutoff.isCompact_tsupport_smul`). When
 the source is a local homeomorphism it also makes each of the sums above finite
-(`TauCeti.Quiver.IsCutoff.finite_preimage_left_singleton_inter`).
+(`TauCeti.Quiver.IsCutoff.finite_preimage_left_singleton_inter`,
+`TauCeti.Quiver.IsCutoff.finite_support_sigma`).
 Every arrow is counted, so isotropy arrows acting trivially near their object, and with them the
 ineffective isotropy of an orbifold presentation, are retained.
 
@@ -138,6 +140,20 @@ theorem isCompact_preimage_left_inter_tsupport_comp (hc : IsCutoff c)
     (ht : Continuous (Quiver.Total.right : Quiver.Total C → C)) {K : Set C} (hK : IsCompact K) :
     IsCompact (Quiver.Total.left ⁻¹' K ∩ tsupport (c ∘ Quiver.Total.right)) :=
   TauCeti.Quiver.isCompact_preimage_left_inter_tsupport_comp ht (hc.isCompact_preimage_inter hK)
+
+/-- The values of a cutoff function at the targets of the arrows `x ⟶ y` out of `x` sum to one. -/
+theorem finsum_sigma_eq_one (hc : IsCutoff c) (x : C) :
+    ∑ᶠ p : Σ y, (x ⟶ y), c p.1 = 1 := by
+  rw [← Quiver.Total.finsum_mem_preimage_left_singleton (fun a ↦ c a.right) x]
+  exact hc.finsum_eq_one x
+
+/-- If the source map is a local homeomorphism, only finitely many arrows `x ⟶ y` out of `x` have
+their target in the support of a cutoff function. -/
+theorem finite_support_sigma (hc : IsCutoff c)
+    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C)) (x : C) :
+    (Function.support fun p : Σ y, (x ⟶ y) ↦ c p.1).Finite :=
+  ((hc.finite_preimage_left_singleton_inter hs x).preimage
+    (Quiver.Total.mk_sigma_injective x).injOn).subset fun _ hp ↦ ⟨rfl, subset_tsupport c hp⟩
 
 /-- The source map is proper on the support of a cutoff function composed with the target map. -/
 theorem isProperMap_left [T2Space C] [CompactlyCoherentSpace C] (hc : IsCutoff c)
