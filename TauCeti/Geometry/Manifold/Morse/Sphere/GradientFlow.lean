@@ -16,9 +16,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
-import TauCeti.Geometry.Manifold.Morse.Trajectory
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 
@@ -188,8 +187,8 @@ theorem _root_.IsMIntegralCurveOn.tendsto_neg_mgradient_sphereHeight {γ : ℝ �
   have hf : ContMDiff (𝓡 n) 𝓘(ℝ) 2 (sphereHeight v) := contMDiff_sphereHeight v
   -- A curve meeting the critical point `v` at time `1` would be constant at `v` on `[0, ∞)`.
   have h1 : γ 1 ≠ v := fun h ↦ h0 <| by
-    rw [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient hf zero_le_one
-      (by rw [h, criticalPoints_sphereHeight]; exact mem_insert v _) le_rfl, h]
+    rw [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient isPreconnected_Ici (mem_Ici.2 zero_le_one)
+      hf.contMDiffAt (mem_criticalPoints_sphereHeight_iff.mpr (.inl h)) (mem_Ici.2 le_rfl), h]
   exact (hγ.tendsto_maximalIntegralCurve_iff (contMDiff_neg_mgradient_one hf) one_pos).1
     (tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight h1)
 
@@ -508,10 +507,9 @@ private theorem flowOf_neg_mgradient_sphereHeight_flowOf_neg (t : ℝ) (y : sphe
 /-- The poles are rest points of the negative gradient flow of the height function. -/
 private theorem flowOf_neg_mgradient_sphereHeight_eq_self (hx : x = v ∨ x = -v) (t : ℝ) :
     flowOf (-mgradient (𝓡 n) (sphereHeight v)) t x = x := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  exact flowOf_eq_self_of_eq_zero
-    (contMDiff_neg_mgradient_one (contMDiff_sphereHeight (n := n) v))
-    (neg_mgradient_eq_zero_of_mem_criticalPoints (by rwa [criticalPoints_sphereHeight])) t
+  rw [flowOf_apply]
+  exact (contMDiff_sphereHeight (n := n) v x).maximalIntegralCurve_neg_mgradient_eq_self
+    (mem_criticalPoints_sphereHeight_iff.mpr hx) t
 
 /-- **The height along a trajectory, for the round metric.** If `x` is neither pole, then at every
 time `t` the trajectory of `-grad h` through `x` has height `tanh (artanh (h x) - t)`: along it,

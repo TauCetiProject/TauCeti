@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Projection
 public import TauCeti.Algebra.HopfAlgebra.Integral.Sweedler
 import TauCeti.Algebra.HopfAlgebra.Cointegral.MonoidAlgebra
+import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
 # The Reynolds operator of a linearly reductive bialgebra
@@ -41,7 +42,8 @@ multiplicative, is treated in `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynold
 * `TauCeti.Coalgebra.IsLinearlyReductive.isProj_reynolds`: it is a projection onto the fixed
   subcomodule.
 * `TauCeti.Coalgebra.IsLinearlyReductive.map_reynolds`: it commutes with every comodule
-  morphism.
+  morphism; in particular it preserves every subcomodule
+  (`TauCeti.Coalgebra.IsLinearlyReductive.reynolds_mem`).
 * `TauCeti.Coalgebra.IsLinearlyReductive.eq_reynolds`: a comodule endomorphism that is a
   projection onto the fixed subcomodule is the Reynolds operator.
 * `TauCeti.Coalgebra.IsLinearlyReductive.ker_reynolds`: its kernel is the sum of the simple
@@ -158,6 +160,12 @@ theorem map_reynolds (f : Hom k H M N) (m : M) : f (hH.reynolds M m) = hH.reynol
 /-- Naturality of the Reynolds operator, as an equality of comodule morphisms. -/
 theorem comp_reynolds (f : Hom k H M N) : f.comp (hH.reynolds M) = (hH.reynolds N).comp f :=
   Hom.ext (hH.map_reynolds f)
+
+/-- The Reynolds operator preserves every subcomodule. -/
+theorem reynolds_mem (N : Subcomodule k H M) {m : M} (hm : m ∈ N) : hH.reynolds M m ∈ N := by
+  have h := hH.map_reynolds (Subcomodule.subtype N) ⟨m, hm⟩
+  rw [Subcomodule.subtype_apply, Subcomodule.subtype_apply] at h
+  exact h ▸ (hH.reynolds N ⟨m, hm⟩).property
 
 /-- **Uniqueness of the Reynolds operator**: a comodule endomorphism that is a projection onto
 the invariants is the Reynolds operator. -/

@@ -13,8 +13,8 @@ public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
 Two cutoff functions on the same allowed monoid give canonically isomorphic completed
 Baker–Campbell–Hausdorff groups. The equivalence is induced by the identity Lie homomorphism
 with the finite-maximum cutoff modulus in each direction. It preserves exponentials and ordered
-products and commutes with completed maps. For a grading over a commutative rational algebra, use
-the rational scalar restriction of its homogeneous pieces in the BCH tower.
+products and commutes with completed maps. The comparison works over any commutative ring
+carrying a compatible rational scalar action on the Lie algebra.
 
 Scaling a cutoff function by a positive integer `c` identifies the new order-`k` truncation
 with the old order-`⌊k / c⌋` truncation.
@@ -33,8 +33,9 @@ namespace TauCeti
 
 namespace PositiveDegrees
 
-variable {N L : Type*} [AddCommMonoid N] [DecidableEq N]
-  [LieRing L] [LieAlgebra ℚ L] (d e p : PositiveDegrees N) (ℒ : N → Submodule ℚ L)
+variable {N R L : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [SMul ℚ R]
+  [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
+  (d e p : PositiveDegrees N) (ℒ : N → Submodule R L)
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] [IsPositiveGrading e ℒ]
   [IsPositiveGrading p ℒ]
 
@@ -91,9 +92,10 @@ given by the canonical cutoff modulus. -/
 theorem projection_changeDegreeEquiv (h : d.monoid = e.monoid) (k : ℕ)
     (x : d.completedBCHGroup ℒ) :
     projection k (d.changeDegreeEquiv e ℒ h x) =
-      BCHGroup.map ((GradedLieHom.changeDegree d e h ℒ).truncatedMap k le_rfl)
+      BCHGroup.map
+        (((GradedLieHom.changeDegree d e h ℒ).truncatedMap k le_rfl).restrictScalars ℚ)
         (projection ((PositiveDegreeMap.changeDegree d e h).modulus k) x) := by
-  rw [changeDegreeEquiv_apply, GradedLieHom.projection_completedMap, LieHom.restrictScalars_self]
+  rw [changeDegreeEquiv_apply, GradedLieHom.projection_completedMap]
 
 /-- Changing the cutoff function preserves exponentials of elements of the original
 Lie algebra. -/
@@ -142,25 +144,28 @@ section Scale
 variable (c : ℕ) [NeZero c]
 
 /-- Projection after scaling uses the original order-`⌊k / c⌋` class, identified with
-the order-`k` class by the scaled truncation equivalence. -/
+the order-`k` class by the rational restriction of the scaled truncation equivalence. -/
 theorem projection_changeDegreeEquiv_scale (k : ℕ) (x : d.completedBCHGroup ℒ) :
     projection k (d.changeDegreeEquiv (d.scale c) ℒ (d.scale_monoid c).symm x) =
-      BCHGroup.mapEquiv (d.truncatedScaleEquiv ℒ c k) (projection (k / c) x) := by
+      BCHGroup.map ((d.truncatedScaleEquiv ℒ c k).toLieHom.restrictScalars ℚ)
+        (projection (k / c) x) := by
   rw [changeDegreeEquiv_apply,
     GradedLieHom.projection_completedMap_of_le (GradedLieHom.changeDegree d (d.scale c) _ ℒ)
       (PositiveDegreeMap.changeDegree_self_scale_modulus_le d c k),
-    LieHom.restrictScalars_self, truncatedMap_changeDegree_scale]
-  exact (BCHGroup.mapEquiv_apply _ _).symm
+    truncatedMap_changeDegree_scale]
 
 /-- Projection of the reverse scaling comparison to order `k` uses the scaled
 order-`c * k` class. -/
 theorem projection_changeDegreeEquiv_scale_symm (k : ℕ)
     (x : (d.scale c).completedBCHGroup ℒ) :
     projection k ((d.scale c).changeDegreeEquiv d ℒ (d.scale_monoid c) x) =
-      BCHGroup.map ((GradedLieHom.changeDegree (d.scale c) d (d.scale_monoid c) ℒ).truncatedMap k
-        (PositiveDegreeMap.changeDegree_scale_self_modulus_le d c k)) (projection (c * k) x) := by
-  rw [changeDegreeEquiv_apply, GradedLieHom.projection_completedMap_of_le _
-    (PositiveDegreeMap.changeDegree_scale_self_modulus_le d c k), LieHom.restrictScalars_self]
+      BCHGroup.map
+        (((GradedLieHom.changeDegree (d.scale c) d (d.scale_monoid c) ℒ).truncatedMap k
+          (PositiveDegreeMap.changeDegree_scale_self_modulus_le d c k)).restrictScalars ℚ)
+        (projection (c * k) x) := by
+  rw [changeDegreeEquiv_apply,
+    GradedLieHom.projection_completedMap_of_le (GradedLieHom.changeDegree (d.scale c) d _ ℒ)
+      (PositiveDegreeMap.changeDegree_scale_self_modulus_le d c k)]
 
 end Scale
 
@@ -168,10 +173,12 @@ end PositiveDegrees
 
 namespace GradedLieHom
 
-variable {N M L L' : Type*} [AddCommMonoid N] [AddCommMonoid M]
-  [DecidableEq N] [DecidableEq M] [LieRing L] [LieRing L'] [LieAlgebra ℚ L] [LieAlgebra ℚ L']
+variable {N M R L L' : Type*} [AddCommMonoid N] [AddCommMonoid M]
+  [DecidableEq N] [DecidableEq M] [CommRing R] [SMul ℚ R]
+  [LieRing L] [LieRing L'] [LieAlgebra R L] [LieAlgebra R L']
+  [LieAlgebra ℚ L] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L] [IsScalarTower ℚ R L']
   {d e : PositiveDegrees N} {d' e' : PositiveDegrees M}
-  {ℒ : N → Submodule ℚ L} {ℳ : M → Submodule ℚ L'}
+  {ℒ : N → Submodule R L} {ℳ : M → Submodule R L'}
   [GradedLieAlgebra ℒ] [GradedLieAlgebra ℳ]
   [IsPositiveGrading d ℒ] [IsPositiveGrading e ℒ]
   [IsPositiveGrading d' ℳ] [IsPositiveGrading e' ℳ]

@@ -109,10 +109,16 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   multiplies an eigenvector for `λ k₀` by the product of the gaps `λ k₀ - λ k`, `k ≠ k₀`;
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_of_simple` — a unit eigenvector `u` of a simple
   eigenvalue `λ k₀` satisfies `⟪u, C u⟫ = (Uᴴ C U) k₀ k₀` for every matrix `C`;
+* `Matrix.IsHermitian.transpose_eigenvectorUnitary_mul_mul` and
+  `Matrix.IsHermitian.eigenvectorUnitary_mulVec_dotProduct_mulVec` — for a real symmetric `H` and
+  `U = hH.eigenvectorUnitary`, `Uᵀ H U` is the diagonal matrix of eigenvalues and
+  `(U y)ᵀ H (U y) = ∑ λᵢ yᵢ²`;
 * `Matrix.IsSymm.exists_orthogonal_diagonal` — a real symmetric matrix is `O * diagonal d * O⁻¹`
   for an invertible `O` with `O⁻¹ = Oᵀ`;
 * `Matrix.PosDef.exists_simultaneous_diagonal_real` — a real positive-definite matrix `A` and
   Hermitian matrix `C` admit `P : GL ι ℝ` with `Pᵀ * A * P = 1` and `Pᵀ * C * P = diagonal lam`;
+* `Matrix.PosDef.exists_det_add_smul_eq` — for a positive-definite `Y` and Hermitian `V` over
+  `ℝ` or `ℂ`, `det (Y + t • V) = det Y * ∏ᵢ (1 + t * μᵢ)` for some real numbers `μᵢ`;
 * `Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq`,
   `Matrix.IsHermitian.eigenvalues₀_equivOfCardEq_symm` and
   `Matrix.IsHermitian.eigenvalues_ne_eigenvalues_equivOfCardEq` — the canonical equivalence
@@ -637,6 +643,30 @@ end Matrix.IsSymm
 
 namespace Matrix.IsHermitian
 
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι ℝ}
+
+/-- **Orthogonal diagonalization of a real symmetric matrix as a matrix product**: `Uᵀ H U` is the
+diagonal matrix of the eigenvalues of `H`, where `U = hH.eigenvectorUnitary`. -/
+theorem transpose_eigenvectorUnitary_mul_mul (hH : H.IsHermitian) :
+    (hH.eigenvectorUnitary : Matrix ι ι ℝ)ᵀ * H * hH.eigenvectorUnitary =
+      diagonal hH.eigenvalues := by
+  simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
+    hH.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary
+
+/-- **The quadratic form of a real symmetric matrix in its eigenbasis**: with
+`U = hH.eigenvectorUnitary`, `(U y)ᵀ H (U y) = ∑ λᵢ yᵢ²`. -/
+theorem eigenvectorUnitary_mulVec_dotProduct_mulVec (hH : H.IsHermitian) (y : ι → ℝ) :
+    ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y) ⬝ᵥ
+        (H *ᵥ ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y)) =
+      ∑ i, hH.eigenvalues i * y i ^ 2 := by
+  rw [mulVec_mulVec, ← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, ← Matrix.mul_assoc,
+    hH.transpose_eigenvectorUnitary_mul_mul, dotProduct]
+  simp [mulVec_diagonal, sq, mul_left_comm]
+
+end Matrix.IsHermitian
+
+namespace Matrix.IsHermitian
+
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι 𝕜}
 
 /-- Reindexing a sorted eigenvalue by the canonical finite equivalence gives the
@@ -793,6 +823,26 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
   · simp [Units.val_mul, uP₁, Matrix.transpose_mul, Matrix.mul_assoc, hP₁_mul, hOL]
   · simp [Units.val_mul, uP₁, Matrix.transpose_mul, Matrix.mul_assoc, hM_mul, hM_diag, hO_inv,
       hOL_mul, hOL]
+
+open scoped ComplexOrder in
+/-- **The determinant along a line.** If `Y` is positive definite and `V` is Hermitian, there are
+real numbers `μᵢ`, the generalized eigenvalues of `V` relative to `Y`, such that
+`det (Y + t V) = det Y * ∏ᵢ (1 + t μᵢ)` for every scalar `t`. -/
+theorem exists_det_add_smul_eq {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
+    {Y V : Matrix ι ι 𝕜} (hY : Y.PosDef) (hV : V.IsHermitian) :
+    ∃ μ : ι → ℝ, ∀ t : 𝕜, det (Y + t • V) = det Y * ∏ i, (1 + t * (μ i : 𝕜)) := by
+  obtain ⟨P, hP⟩ := hY.exists_conjTranspose_mul_mul_eq_one
+  have hM := isHermitian_conjTranspose_mul_mul P hV
+  refine ⟨hM.eigenvalues, fun t ↦ ?_⟩
+  have h : Pᴴ * (Y + t • V) * P = 1 - (-t) • (Pᴴ * V * P) := by
+    simp only [neg_smul, sub_neg_eq_add, mul_add, add_mul, hP, mul_smul_comm, smul_mul_assoc]
+  have h' := congrArg det h
+  have hd := congrArg det hP
+  rw [det_mul, det_mul, hM.det_one_sub_smul] at h'
+  rw [det_mul, det_mul, det_one] at hd
+  simp only [neg_mul, sub_neg_eq_add] at h'
+  calc det (Y + t • V) = (det Pᴴ * det Y * det P) * det (Y + t • V) := by rw [hd, one_mul]
+    _ = det Y * ∏ i, (1 + t * (hM.eigenvalues i : 𝕜)) := by rw [← h']; ring
 
 end Matrix.PosDef
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Real.Subfield
 import TauCeti.NumberTheory.Harmonic.Progressions
 
 /-!
@@ -28,7 +28,7 @@ This adapts the formalization by @sqrt-of-2 in
 https://github.com/TauCetiProject/TauCeti/pull/48077: the finite estimate
 `sum_log_div_le_of_not_two_pow_dvd_orderOf_cyclotomicArtin` here, the dyadic sign-power
 criterion in `TauCeti.Data.ZMod.DyadicOrder`, the restriction argument for signed Artin orders
-in `TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield`, and the sign-class sum bounds in
+in `TauCeti.NumberTheory.NumberField.Cyclotomic.Real.Subfield`, and the sign-class sum bounds in
 `TauCeti.NumberTheory.Harmonic.Progressions`.
 -/
 

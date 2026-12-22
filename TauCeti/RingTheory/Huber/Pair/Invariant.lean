@@ -106,8 +106,11 @@ theorem IsPseudoUniformizer.orbitProd_fixedPoints [TopologicalSpace A] [Continuo
       (Subtype.ext (TauCeti.orbitProd_units_mul_inv G hϖ.isUnit.unit))).isUnit,
       isTopologicallyNilpotent_mk _ (hϖ.orbitProd G).isTopologicallyNilpotent⟩
 
-variable [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [Finite G]
-  [ContinuousConstSMul G A]
+variable [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+
+section FixedPoints
+
+variable [Finite G] [ContinuousConstSMul G A]
 
 /-- The fixed subring contains a pseudouniformiser of the ambient Tate ring, namely the orbit
 product of any pseudouniformiser. -/
@@ -150,6 +153,41 @@ variable {G} in
 theorem mem_powerBoundedSubring_fixedPoints {x : FixedPoints.subring A G} :
     x ∈ powerBoundedSubring (FixedPoints.subring A G) ↔ IsPowerBounded (x : A) :=
   mem_powerBoundedSubring.trans isPowerBounded_coe_fixedPoints_iff
+
+end FixedPoints
+
+section OrbitProd
+
+variable [Fintype G] [ContinuousConstSMul G A]
+
+/-- The orbit product of a power-bounded element, viewed in `(Aᴳ)°`. -/
+def powerBoundedOrbitProd (x : powerBoundedSubring A) :
+    powerBoundedSubring (FixedPoints.subring A G) :=
+  ⟨⟨_, orbitProd_mem_subring G (x : A)⟩, mem_powerBoundedSubring_fixedPoints.mpr (by
+    simpa using mem_powerBoundedSubring.mp (orbitProd G x).property)⟩
+
+/-- Forgetting power-boundedness recovers the orbit product in the fixed subring. -/
+@[simp]
+theorem coe_powerBoundedOrbitProd (x : powerBoundedSubring A) :
+    (powerBoundedOrbitProd G x : FixedPoints.subring A G) =
+      ⟨_, orbitProd_mem_subring G (x : A)⟩ :=
+  (rfl)
+
+end OrbitProd
+
+variable [Finite G] [ContinuousConstSMul G A]
+
+/-- The inclusion `(Aᴳ)° → A°` of power-bounded subrings. -/
+def powerBoundedSubringInclusion :
+    powerBoundedSubring (FixedPoints.subring A G) →+* powerBoundedSubring A :=
+  (FixedPoints.subring A G).subtype.restrict _ _ fun _ hx ↦
+    mem_powerBoundedSubring.mpr (mem_powerBoundedSubring_fixedPoints.mp hx)
+
+/-- The inclusion `(Aᴳ)° → A°` does not change the underlying element of `A`. -/
+@[simp]
+theorem coe_powerBoundedSubringInclusion (x : powerBoundedSubring (FixedPoints.subring A G)) :
+    (powerBoundedSubringInclusion G x : A) = ((x : FixedPoints.subring A G) : A) :=
+  (rfl)
 
 variable {G} in
 /-- **Divisibility by a unit of `A` in `(Aᴳ)°`.** If `a ∈ (Aᴳ)°` is a unit of `A`, then `a ∣ b` in

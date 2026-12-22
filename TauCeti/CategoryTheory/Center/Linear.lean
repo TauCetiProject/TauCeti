@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.CategoryTheory.Center.Linear
-public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 
 /-!
 # The centre of a preadditive or linear category and its scalar action
@@ -17,7 +19,8 @@ instance. For an `R`-linear category `C`, the centre is the endomorphism ring of
 functor in the `R`-linear category `C ⥤ C`, so Mathlib makes it an `R`-module, and for a
 commutative semiring `R` an `R`-algebra (`CategoryTheory.Linear.instAlgebraEnd`), in which `a : R`
 acts on every object as the scalar `a`. The lemmas `CatCenter.app_smul` and
-`CatCenter.algebraMap_app` evaluate scalar multiples and scalars on an object.
+`CatCenter.algebraMap_app` evaluate scalar multiples and scalars on an object. The evaluation at an
+object is the homomorphism of algebras `CatCenter.appAlgHom`.
 
 Conversely, every preadditive category is linear over its centre. Mathlib's `CatCenter.smul_eq`
 uses postcomposition, whereas `Linear.ofRingMorphism` uses precomposition. We use naturality to
@@ -63,3 +66,26 @@ lemma algebraMap_app [CommSemiring R] [Linear R C] (a : R) (X : C) :
   rw [Algebra.algebraMap_eq_smul_one, app_smul, app_one]
 
 end CategoryTheory.CatCenter
+
+end
+
+public section
+
+namespace CategoryTheory
+
+namespace CatCenter
+
+variable {R : Type w} {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- The action of the centre of a linear category on an object, as a homomorphism of algebras. -/
+def appAlgHom (R : Type w) [CommSemiring R] [Linear R C] (X : C) : CatCenter C →ₐ[R] End X :=
+  ((evaluation C C).obj X).mapEndAlgHom R (𝟭 C)
+
+@[simp]
+theorem appAlgHom_asHom [CommSemiring R] [Linear R C] (X : C) (z : CatCenter C) :
+    (appAlgHom R X z).asHom = z.app X :=
+  ((evaluation C C).obj X).mapEndAlgHom_asHom R (𝟭 C) z
+
+end CatCenter
+
+end CategoryTheory

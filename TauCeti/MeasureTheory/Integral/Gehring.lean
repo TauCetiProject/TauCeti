@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Covering.Vitali
+import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Haar.Average
@@ -397,25 +398,6 @@ private theorem rpow_inv_rpow_eq {d : ℕ} {q δ R a u : ℝ} (hR : 0 ≤ R) (ha
     ← Real.rpow_mul h16, Real.div_rpow (by positivity) hu.le, Real.rpow_neg hu.le]
   field_simp
 
-/-- **Choosing a stopping radius.** Suppose `c < A ρ` for some `0 < ρ ≤ ρm`, while `A ρ ≤ c` for
-every `ρm < ρ ≤ ρM`. Then some `0 < ρ ≤ ρm` with `c < A ρ` has `A ρ' ≤ c` for every
-`2 ρ ≤ ρ' ≤ ρM`: take `ρ` above half the supremum of the radii with `c < A ρ`. -/
-private theorem exists_stopping_radius {γ : Type*} [LinearOrder γ] {A : ℝ → γ} {c : γ}
-    {ρm ρM : ℝ} (hne : ∃ ρ, 0 < ρ ∧ ρ ≤ ρm ∧ c < A ρ)
-    (hlarge : ∀ ρ, ρm < ρ → ρ ≤ ρM → A ρ ≤ c) :
-    ∃ ρ, (0 < ρ ∧ ρ ≤ ρm ∧ c < A ρ) ∧ ∀ ρ', 2 * ρ ≤ ρ' → ρ' ≤ ρM → A ρ' ≤ c := by
-  set S := {ρ | 0 < ρ ∧ ρ ≤ ρm ∧ c < A ρ}
-  have hS : S.Nonempty := hne
-  have hbdd : BddAbove S := ⟨ρm, fun ρ hρ => hρ.2.1⟩
-  have hσ : 0 < sSup S := hS.some_mem.1.trans_le (le_csSup hbdd hS.some_mem)
-  obtain ⟨ρ, hρS, hρ⟩ := exists_lt_of_lt_csSup hS (half_lt_self hσ)
-  have hmax : ∀ ρ' ∈ S, ρ' < 2 * ρ := fun ρ' hρ' => by linarith [le_csSup hbdd hρ']
-  refine ⟨ρ, hρS, fun ρ' h1 h2 => ?_⟩
-  rcases le_or_gt ρ' ρm with h3 | h3
-  · by_contra hcon
-    exact (not_lt.2 h1) (hmax ρ' ⟨by linarith [hρS.1], h3, not_le.1 hcon⟩)
-  · exact hlarge ρ' h3 h2
-
 /-- Truncating at `k` bounds `∫_A g ^ q min(g, k) ^ δ` by `k ^ δ ∫_B g ^ q` for `A ⊆ B`; in
 particular the truncated integrals are finite when `∫_B g ^ q` is. -/
 private theorem setLIntegral_mul_min_rpow_le_of_subset {μ : Measure α} {g : α → ℝ≥0∞} {q δ : ℝ}
@@ -484,7 +466,7 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
   -- The stopping radius: no radius in `S x` is twice as large.
   have hstop : ∀ x ∈ ball x₀ r, (S x).Nonempty → ∃ ρ ∈ S x, ∀ ρ', 2 * ρ ≤ ρ' → ρ' ≤ 8 * ρm →
       ⨍⁻ y in ball x ρ', G y ∂μ ≤ t ^ q :=
-    fun x hx hne => exists_stopping_radius hne (hlarge x hx)
+    fun x hx hne => Real.exists_lt_and_forall_mul_le one_lt_two hne (hlarge x hx)
   -- Lebesgue's differentiation theorem: almost every point where `g > t` has a radius in `S x`.
   have hleb : ∀ᵐ x ∂μ, x ∈ ball x₀ r → t < g x → (S x).Nonempty := by
     have hF : AEMeasurable ((ball x₀ R).indicator G) μ :=

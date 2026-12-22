@@ -255,6 +255,13 @@ def mayerVietorisCochainComplexFromBiprod :
   biprod.desc (subsetCochainComplexPullback L Set.inter_subset_left)
     (-subsetCochainComplexPullback L Set.inter_subset_right)
 
+/-- The difference of the restrictions to `U ∩ V` is the restriction from `U` minus the restriction
+from `V`. -/
+lemma mayerVietorisCochainComplexFromBiprod_def :
+    mayerVietorisCochainComplexFromBiprod L U V =
+      biprod.desc (subsetCochainComplexPullback L Set.inter_subset_left)
+        (-subsetCochainComplexPullback L Set.inter_subset_right) := (rfl)
+
 /-- The difference of restrictions to `U ∩ V` is surjective, already on the cochains of `U`. -/
 instance epi_mayerVietorisCochainComplexFromBiprod :
     Epi (mayerVietorisCochainComplexFromBiprod L U V) :=
@@ -281,6 +288,13 @@ instance mono_smallCochainComplexι : Mono (smallCochainComplexι L U V) :=
 lemma smallCochainComplexι_mayerVietorisCochainComplexFromBiprod :
     smallCochainComplexι L U V ≫ mayerVietorisCochainComplexFromBiprod L U V = 0 :=
   kernel.condition _
+
+/-- The cochains subordinate to `{U, V}` are the kernel of the difference of the restrictions to
+`U ∩ V`: a morphism into the pairs of cochains on `U` and on `V` whose two restrictions to `U ∩ V`
+agree factors uniquely through them. -/
+def isLimitKernelForkSmallCochainComplexι :
+    IsLimit (KernelFork.ofι _ (smallCochainComplexι_mayerVietorisCochainComplexFromBiprod L U V)) :=
+  kernelIsKernel _
 
 /-- The cochain sequence `C*_{U,V}(X; L) ⟶ C*(U; L) ⊞ C*(V; L) ⟶ C*(U ∩ V; L)` of a pair of
 subsets. -/
@@ -506,11 +520,6 @@ variable (L : LocalCoefficientSystem.{u, v, max u v w} R X) (U V : Set X)
 /-- The family `(U, V)` indexed by `Bool`. -/
 private abbrev pairFamily (U V : Set X) : Bool → Set X :=
   fun b ↦ Bool.rec (motive := fun _ ↦ Set X) U V b
-
-/-- Forgetting the `R`-module structure of cochain complexes. -/
-private abbrev forgetCochains (R : Type u) [Ring R] :
-    CochainComplex (ModuleCat.{w} R) ℕ ⥤ CochainComplex (ModuleCat.{w} ℤ) ℕ :=
-  (ModuleCat.restrictScalars (algebraMap ℤ R)).mapHomologicalComplex _
 
 attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts
 

@@ -191,7 +191,7 @@ theorem _root_.AlgHom.fieldRange_le_solvableByRad {F E Ω : Type*} [Field F] [Fi
   have : FiniteDimensional F A := eA.toLinearEquiv.finiteDimensional
   have : FiniteDimensional F ι.fieldRange := ι.equivFieldRange.toLinearEquiv.finiteDimensional
   have : FiniteDimensional F F⟮ζ⟯ :=
-    adjoin.finiteDimensional ((hζ.isIntegral (NeZero.pos n)).tower_top (A := F))
+    adjoin.finiteDimensional (hζ.isIntegral (A := F) (NeZero.pos n))
   have : FiniteDimensional F C := finiteDimensional_sup _ _
   have : IsGalois B C := IsGalois.sup_right A B hAB
   have hφ := restrictRestrictAlgEquivMapHom_injective A B hAB
