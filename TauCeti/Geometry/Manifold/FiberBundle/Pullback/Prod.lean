@@ -28,6 +28,7 @@ connection.
 * `TauCeti.ManifoldTotalSpace.pullbackFstLift_pullbackFstSlice`: the slice is a section of the
   canonical map.
 * `TauCeti.ManifoldTotalSpace.proj_pullbackFstSlice`: the slice covers `b ↦ (b, t)`.
+* `TauCeti.ManifoldTotalSpace.proj_pullbackFstLift`: the canonical map covers `B × M → B`.
 * `TauCeti.ManifoldTotalSpace.contMDiff_pullbackFstLift`,
   `TauCeti.ManifoldTotalSpace.contMDiff_pullbackFstSlice`: both maps are `C^n`.
 -/
@@ -91,6 +92,30 @@ theorem proj_pullbackFstSlice (t : M) (x : ManifoldTotalSpace F E) :
     proj F ((ContMDiffMap.fst : C^n⟮IB.prod IM, B × M; IB, B⟯) *ᵖ E)
       (pullbackFstSlice n IB IM t x) = (proj F E x, t) :=
   congrArg TotalSpace.proj (Homeomorph.symm_apply_apply _ _)
+
+/-- The canonical map sends the point `p` of the fibre over `(b, t)` to `p`, over `b`. -/
+@[simp]
+theorem pullbackFstLift_homeomorph (b : B) (t : M) (p : E b) :
+    pullbackFstLift (homeomorph F ((ContMDiffMap.fst : C^n⟮IB.prod IM, B × M; IB, B⟯) *ᵖ E)
+      ⟨(b, t), p⟩) = homeomorph F E ⟨b, p⟩ :=
+  congrArg (fun q ↦ homeomorph F E (Pullback.lift (ContMDiffMap.fst : C^n⟮IB.prod IM, B × M; IB, B⟯)
+    q)) (Homeomorph.symm_apply_apply _ _)
+
+/-- The canonical map covers the projection `B × M → B`. -/
+@[simp]
+theorem proj_pullbackFstLift
+    (z : ManifoldTotalSpace F ((ContMDiffMap.fst : C^n⟮IB.prod IM, B × M; IB, B⟯) *ᵖ E)) :
+    proj F E (pullbackFstLift z) =
+      (proj F ((ContMDiffMap.fst : C^n⟮IB.prod IM, B × M; IB, B⟯) *ᵖ E) z).1 := by
+  obtain ⟨⟨⟨b, t⟩, p⟩, rfl⟩ := (homeomorph F _).surjective z
+  exact (congrArg (proj F E) (pullbackFstLift_homeomorph b t p)).trans <|
+    (proj_homeomorph F b p).trans (congrArg Prod.fst (proj_homeomorph F (b, t) p)).symm
+
+/-- The canonical map commutes with fibrewise scalar actions. -/
+theorem pullbackFstLift_smul {α : Type*} [∀ b, SMul α (E b)] (a : α)
+    (z : ManifoldTotalSpace F ((ContMDiffMap.fst : C^n⟮IB.prod IM, B × M; IB, B⟯) *ᵖ E)) :
+    pullbackFstLift (a • z) = a • pullbackFstLift z :=
+  pullbackLift_smul _ a z
 
 variable [TopologicalSpace F] [ChartedSpace HF F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
   [∀ b, Nonempty (E b)]

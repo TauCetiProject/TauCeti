@@ -121,8 +121,10 @@ theorem multilinearWedgePow_apply (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]�
   multilinearWedgePow_apply_block f φ v
 
 /-- For `k = 0`, the form `f(φ ∧ ⋯ ∧ φ)` of degree zero is the constant `f`. -/
+@[simp]
 theorem multilinearWedgePow_zero_apply (f : V [×0]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V)
-    (v : Fin (m * 0) → E) : f.multilinearWedgePow φ v = f 0 := by
+    (v : Fin 0 → E) :
+    DFunLike.coe (F := E [⋀^Fin 0]→L[ℝ] W) (f.multilinearWedgePow φ) v = f 0 := by
   have : IsEmpty (Fin (m * 0)) := by rw [mul_zero]; infer_instance
   rw [multilinearWedgePow_apply_block, Fintype.sum_unique, pow_zero, inv_one, one_smul,
     Unique.eq_default (α := Perm (Fin (m * 0))) default]
@@ -130,6 +132,7 @@ theorem multilinearWedgePow_zero_apply (f : V [×0]→L[ℝ] W) (φ : E [⋀^Fin
   exact congrArg f (Subsingleton.elim _ _)
 
 /-- For `k = 1`, the form `f(φ)` of degree `m * 1` is `f` applied to the value of `φ`. -/
+@[simp]
 theorem multilinearWedgePow_one_apply (f : V [×1]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V)
     (v : Fin (m * 1) → E) :
     f.multilinearWedgePow φ v = f fun _ ↦ φ (v ∘ Fin.cast (mul_one m).symm) := by
