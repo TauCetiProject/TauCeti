@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.LinearAlgebra.Pi.Telescope
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
@@ -38,14 +39,13 @@ variable {R : Type*} [CommRing R] {p q : R[X]}
 
 /-- The residual of the first-order recurrence with polynomial coefficients `p` and `q`. -/
 def firstOrderRecurrenceMap (p q : R[X]) : (ℕ → R) →ₗ[R] (ℕ → R) :=
-  LinearMap.pi fun n : ℕ ↦
-    p.eval (n : R) • LinearMap.proj (R := R) (φ := fun _ : ℕ ↦ R) (n + 1) -
-      q.eval (n : R) • LinearMap.proj (R := R) (φ := fun _ : ℕ ↦ R) n
+  TauCeti.weightedShift R (fun n ↦ p.eval (n : R)) -
+    LinearMap.mulLeft R (fun n : ℕ ↦ q.eval (n : R))
 
 @[simp]
 theorem firstOrderRecurrenceMap_apply (p q : R[X]) (t : ℕ → R) (n : ℕ) :
-    firstOrderRecurrenceMap p q t n = p.eval (n : R) * t (n + 1) - q.eval (n : R) * t n :=
-  (rfl)
+    firstOrderRecurrenceMap p q t n = p.eval (n : R) * t (n + 1) - q.eval (n : R) * t n := by
+  simp [firstOrderRecurrenceMap]
 
 /-- Kernel membership imposes the recurrence even at singular indices. -/
 theorem mem_ker_firstOrderRecurrenceMap_iff {t : ℕ → R} :
