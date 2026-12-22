@@ -6,7 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Petersson
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Product
 public import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
@@ -19,10 +25,14 @@ functions by right translation, and `e_K` for the average over `K`. The average 
 `ℂ[G_f]` acts on the space `𝒜(V, e, K)` of forms of type `e` and level `K` by `e_K ∘ π(a)`. This is
 the action of `a` where `π(a)` preserves the level.
 
+The Petersson product over `Γ_V \ G(s)`, when this has finite volume, is a positive definite
+hermitian form on `𝒜(V, e, K)`, and `e_K` is self-adjoint for it.
+
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.levelAverage`: the average `e_K`.
 * `TauCeti.FramedHermitianSpace.levelOperator`: the operator `e_K ∘ π(a)` on `𝒜(V, e, K)`.
+* `TauCeti.FramedHermitianSpace.formsPetersson`: the Petersson product on `𝒜(V, e, K)`.
 
 ## Main results
 
@@ -31,11 +41,15 @@ the action of `a` where `π(a)` preserves the level.
   type `e` onto those of level `K`.
 * `TauCeti.FramedHermitianSpace.coe_levelOperator_apply_of_mem`: `levelOperator` is the action of
   `a` where this has level `K`.
+* `TauCeti.FramedHermitianSpace.peterssonForm_levelAverage`: the Petersson product of a form of type
+  `e` and level `K` with `e_K F` is its product with `F`.
+* `TauCeti.FramedHermitianSpace.exists_basis_formsOfTypeOfLevel_orthonormal`: a basis of
+  `𝒜(V, e, K)` that is orthonormal for the Petersson product.
 
 ## Attribution
 
-The average over a level in the trace formula is as in `New.Space.volume_mul_trace_eq` in
-`src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
+The average over a level and the orthonormal basis of forms in the trace formula are as in
+`New.Space.volume_mul_trace_eq` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
 descended from https://github.com/lsernau/grh-lean), where `π(a)` is assumed to preserve
 `𝒜(V, e, K)` and no average is needed.
@@ -46,12 +60,18 @@ public section
 noncomputable section
 
 open MeasureTheory NumberField Representation
+open scoped ComplexConjugate
 
 namespace TauCeti.FramedHermitianSpace
 
+open adelicUnitaryGroup
+
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
-  (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
+
+section Average
+
+variable (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
 
 /-- The average `e_K` over a compact open subgroup `K` of `G_f`, on bounded automorphic functions,
 for the action of `G_f` by right translation. -/
@@ -121,5 +141,87 @@ theorem coe_levelOperator_apply_of_mem {a : MonoidAlgebra ℂ (finiteAdelicUnita
     (V.levelOperator hK μ e a F : V.BoundedAutomorphicFunction) =
       V.boundedAutomorphicRepresentation.asAlgebraHom a F :=
   V.levelAverage_apply_of_mem hK h
+
+end Average
+
+/-! ### The Petersson product on the forms of a type and a level -/
+
+variable {μ : Measure (infiniteAdelicUnitaryGroup E s)} {e : infiniteAdelicUnitaryGroup E s → ℂ}
+  [IsFiniteMeasure (V.rationalPoints.cutoffMeasure (prodHaar E s μ))]
+
+variable (μ) in
+/-- The Petersson product over `Γ_V \ G(s)`, of finite volume, on the forms of type `e` and level
+`K`. -/
+def formsPetersson :
+    V.formsOfTypeOfLevel μ e K →ₗ⋆[ℂ] V.formsOfTypeOfLevel μ e K →ₗ[ℂ] ℂ :=
+  (V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ))).domRestrict₁₂ _ _
+
+/-- `formsPetersson` is the Petersson product of the underlying functions. -/
+@[simp]
+theorem formsPetersson_apply (v w : V.formsOfTypeOfLevel μ e K) :
+    V.formsPetersson μ v w =
+      petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v.val w.val :=
+  peterssonForm_apply v.val w.val
+
+/-- The Petersson product on the forms of type `e` and level `K` is hermitian. -/
+theorem isSymm_formsPetersson :
+    (V.formsPetersson μ : V.formsOfTypeOfLevel μ e K →ₗ⋆[ℂ] _ →ₗ[ℂ] ℂ).IsSymm :=
+  ⟨fun v w ↦ by simpa only [formsPetersson_apply] using conj_petersson _ v.val w.val⟩
+
+variable [μ.IsHaarMeasure]
+
+/-- The rational points act on `G(s)` with an orbit cutoff. -/
+private theorem hasOrbitCutoff_count [MeasurableSpace (adelicUnitaryGroup E s)]
+    [BorelSpace (adelicUnitaryGroup E s)] :
+    HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s) := by
+  have : IsClosed (V.rationalPoints : Set (adelicUnitaryGroup E s)) :=
+    V.rationalPoints.isClosed_of_discreteTopology
+  exact Subgroup.hasOrbitCutoff_of_isClosed _
+
+/-- The Petersson product over `Γ_V \ G(s)`, of finite volume, on the forms of type `e` and level
+`K` is positive definite. -/
+theorem re_formsPetersson_self_pos (v : V.formsOfTypeOfLevel μ e K) (hv : v ≠ 0) :
+    0 < RCLike.re (V.formsPetersson μ v v) := by
+  have : Countable V.rationalPoints := V.rationalPoints.countable_of_discreteTopology
+  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
+  have := V.hasOrbitCutoff_count
+  rw [formsPetersson_apply, RCLike.re_to_complex]
+  refine (re_petersson_self_nonneg _ _).lt_of_ne' fun h ↦ hv (Subtype.ext ?_)
+  rw [petersson_self, Complex.ofReal_re] at h
+  exact (peterssonForm_cutoffMeasure_self_eq_zero_iff (μ := prodHaar E s μ) v.val).1
+    (by rw [peterssonForm_apply, petersson_self, h, Complex.ofReal_zero])
+
+/-- The Petersson product over `Γ_V \ G(s)`, of finite volume, of a form of type `e` and level `K`
+with the average over `K` of a bounded automorphic function `F` is its product with `F`. -/
+theorem peterssonForm_levelAverage
+    (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))) {v : V.BoundedAutomorphicFunction}
+    (hv : v ∈ V.formsOfTypeOfLevel μ e K) (F : V.BoundedAutomorphicFunction) :
+    V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v (V.levelAverage hK F) =
+      V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v F := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  have : (prodHaar E s μ).IsMulRightInvariant :=
+    V.rationalPoints.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
+  have : Countable V.rationalPoints := V.rationalPoints.countable_of_discreteTopology
+  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
+  have := V.hasOrbitCutoff_count
+  -- the average is self-adjoint, as right translation preserves the Petersson product
+  have h := isSelfAdjoint_smoothAverage
+    (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype) (hasUnitProOrder_of_algebra ℚ)
+    (V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)))
+    (fun k F F' ↦ peterssonForm_boundedAutomorphicRepresentation k.val F F') F v
+  rw [← V.levelAverage_def hK, V.levelAverage_apply_of_mem hK hv] at h
+  exact h
+
+variable (K μ e) in
+/-- **Orthonormal bases of forms.** If `Γ_V \ G(s)` has finite volume and the space of forms of type
+`e` and level `K` has finite dimension, this space has a basis that is orthonormal for the Petersson
+product. -/
+theorem exists_basis_formsOfTypeOfLevel_orthonormal
+    [FiniteDimensional ℂ (V.formsOfTypeOfLevel μ e K)] :
+    ∃ b : Module.Basis (Fin (Module.finrank ℂ (V.formsOfTypeOfLevel μ e K))) ℂ
+        (V.formsOfTypeOfLevel μ e K),
+      ∀ i j, V.formsPetersson μ (b i) (b j) = if i = j then 1 else 0 :=
+  LinearMap.IsSymm.exists_basis_orthonormal (𝕜 := ℂ) (E := V.formsOfTypeOfLevel μ e K)
+    (h := V.formsPetersson μ) V.isSymm_formsPetersson V.re_formsPetersson_self_pos
 
 end TauCeti.FramedHermitianSpace
