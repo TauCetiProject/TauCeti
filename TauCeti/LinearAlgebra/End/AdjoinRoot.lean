@@ -69,6 +69,7 @@ theorem isScalarTower_adjoinRoot (h : aeval φ P = 0) :
   IsTorsionBySet.isScalarTower _
 
 /-- The class of `p` in `R[X]/(P)` acts on `Module.AEval' φ` as `p`. -/
+@[simp]
 theorem mk_smul (h : aeval φ P = 0) (p : R[X]) (x : AEval' φ) :
     letI := adjoinRootModule h
     AdjoinRoot.mk P p • x = p • x :=
@@ -76,6 +77,7 @@ theorem mk_smul (h : aeval φ P = 0) (p : R[X]) (x : AEval' φ) :
   (isTorsionBy_of_aeval_eq_zero h).mk_smul p x
 
 /-- The root of `P` in `R[X]/(P)` acts on `Module.AEval' φ` by `φ`. -/
+@[simp]
 theorem root_smul_of (h : aeval φ P = 0) (m : M) :
     letI := adjoinRootModule h
     AdjoinRoot.root P • AEval'.of φ m = AEval'.of φ (φ m) := by
