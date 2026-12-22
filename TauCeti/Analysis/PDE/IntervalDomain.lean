@@ -54,6 +54,10 @@ endpoint values.
 * `TauCeti.PDE.setIntegral_mul_gradient_mul_deriv_eq_sub`: a weak solution of
   `-(a u')' = f - G'` on an open set of the line, restricted and transferred to an interval domain
   inside it, solves the same equation on the real interval in the sense of distributions.
+  `TauCeti.PDE.setIntegral_add_eq_sub_lowerOrder` does the same for
+  `-(a u')' + b u' + c u = f + F'`, and
+  `TauCeti.PDE.setIntegral_mul_gradient_mul_deriv_eq_sub_lowerOrder` moves the lower-order terms to
+  the datum.
 * `TauCeti.PDE.measurePreserving_lineEquiv_restrict`: `TauCeti.PDE.lineEquiv` carries Lebesgue
   measure on `(a, b)` to Lebesgue measure on the interval domain.
 * `TauCeti.PDE.setIntegral_mul_eq_neg_setIntegral_inner_primitive`: integration by parts
@@ -224,6 +228,21 @@ theorem toReal_eLpNorm_comp_lineEquiv_le {s : Set (EuclideanSpace ℝ (Fin 1))}
     measurePreserving_lineEquiv_restrict]
   exact ENNReal.toReal_mono hf.eLpNorm_ne_top
     (eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl))
+
+open scoped ENNReal in
+/-- If `f` is in `Lᵠ` on a set containing the interval domain `(a, b)`, then its component `f₀`
+read along `(a, b)` is in `Lᵠ(a, b)`. -/
+theorem memLp_comp_lineEquiv_apply_zero {s : Set (EuclideanSpace ℝ (Fin 1))}
+    (hs : (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) ⊆ s)
+    {f : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {q : ℝ≥0∞}
+    (hf : MemLp f q (volume.restrict s)) :
+    MemLp (fun t => f (lineEquiv t) 0) q (volume.restrict (Ioo a b)) :=
+  have hfl := (hf.mono_measure (Measure.restrict_mono hs le_rfl)).comp_measurePreserving
+    measurePreserving_lineEquiv_restrict
+  hfl.of_le
+    ((by fun_prop : Continuous fun v : EuclideanSpace ℝ (Fin 1) => v 0).comp_aestronglyMeasurable
+      hfl.aestronglyMeasurable)
+    (ae_of_all _ fun _ => PiLp.norm_apply_le _ 0)
 
 /-- The interval domain `(a, b)` is bounded. -/
 theorem isBounded_intervalDomain :
@@ -634,11 +653,83 @@ theorem inner_value_eq_setIntegral_intervalDomainEquivL
   rw [hu, hv]
 
 open scoped Distributions Gradient in
+/-- **The weak equation with lower-order terms on the line, restricted to an interval.** Let
+`u ∈ H¹(Ω)` solve `-(a u')' + b u' + c u = f + F'` weakly on an open set `Ω` of the Euclidean line,
+tested against test functions on `Ω`, and let the interval domain `(c₀, c₁)` lie in `Ω`. Then the
+transfer `v` of `u` to the real interval `(c₀, c₁)` satisfies
+`∫ φ' a₀₀ v' + (b₀ v' + c v) φ = ∫ f φ - ∫ F₀ φ'` for every test function `φ` on `(c₀, c₁)`, with
+the coefficients, the field and the datum read along `TauCeti.PDE.lineEquiv`. -/
+theorem setIntegral_add_eq_sub_lowerOrder
+    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {c₀ c₁ : ℝ} (hB : intervalDomain c₀ c₁ ≤ Omega)
+    {u : W1p volume Omega 2}
+    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ}
+    {b F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)}
+    {c f : EuclideanSpace ℝ (Fin 1) → ℝ}
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a b c u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+      (∫ x in Omega, f x * φ x) -
+        ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ)
+    (φ : 𝓓(⟨Ioo c₀ c₁, isOpen_Ioo⟩, ℝ)) :
+    ∫ t in Ioo c₀ c₁, (deriv φ t * (a (lineEquiv t) 0 0 *
+        W1p.gradient (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t) +
+        (b (lineEquiv t) 0 * W1p.gradient (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t +
+          c (lineEquiv t) * W1p.value (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t) *
+            φ t) =
+      (∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t) -
+        ∫ t in Ioo c₀ c₁, F (lineEquiv t) 0 * deriv φ t := by
+  -- The test function `x ↦ φ (x 0)` on `Ω`, supported in the interval domain.
+  obtain ⟨ψ, hψ⟩ := exists_testFunction_eq_comp_apply_zero hB φ
+  have hgψ : ∀ x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x 0 = deriv φ (x 0) := fun x => by
+    rw [hψ, gradient_comp_apply_zero, lineEquiv_apply_zero]
+  have hφ0 : ∀ t ∉ Ioo c₀ c₁, φ t = 0 ∧ deriv φ t = 0 := fun t ht => by
+    have ht' : t ∉ tsupport (φ : ℝ → ℝ) := fun h => ht (φ.tsupport_subset h)
+    exact ⟨image_eq_zero_of_notMem_tsupport ht',
+      Function.notMem_support.1 fun h => ht' (support_deriv_subset h)⟩
+  -- Both sides only see the interval domain, where `ψ = φ (· 0)`.
+  have hG : ∫ x in Omega, ⟪F x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ =
+      ∫ t in Ioo c₀ c₁, F (lineEquiv t) 0 * deriv φ t := by
+    have hin : ∀ x, ⟪F x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ = F x 0 * deriv φ (x 0) :=
+      fun x => by simp only [PiLp.inner_apply, Fin.sum_univ_one, hgψ, Real.inner_apply]
+    simp_rw [hin]
+    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
+      Omega.isOpen.measurableSet hB fun x hx => by simp [(hφ0 _ hx).2]]
+    simp
+  have hf : ∫ x in Omega, f x * ψ x = ∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t := by
+    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
+      Omega.isOpen.measurableSet hB fun x hx => by simp [hψ, (hφ0 _ hx).1]]
+    simp [hψ]
+  have h := hu ψ
+  rw [energyFormH1_def, hG, hf] at h
+  rw [← h]
+  symm
+  calc _ = ∫ x in Omega, (deriv φ (x 0) * (a x 0 0 * W1p.gradient u x 0) +
+        (b x 0 * W1p.gradient u x 0 + c x * W1p.value u x) * φ (x 0)) := by
+        refine integral_congr_ae ?_
+        filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 ψ,
+          W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) ψ] with x hx hx'
+        simp only [energyIntegrand_apply, jetField_apply, driftForm_apply, massForm_apply,
+          W1p.gradient_ofTestFunctionₗ, hx, hx', matrixBilinearForm_fin_one_apply, hgψ,
+          PiLp.inner_apply, Fin.sum_univ_one, Real.inner_apply]
+        simp only [hψ]
+        ring
+    _ = ∫ t in Ioo c₀ c₁, (deriv φ t * (a (lineEquiv t) 0 0 * W1p.gradient u (lineEquiv t) 0) +
+        (b (lineEquiv t) 0 * W1p.gradient u (lineEquiv t) 0 +
+          c (lineEquiv t) * W1p.value u (lineEquiv t)) * φ t) := by
+        rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem Omega.isOpen.measurableSet hB
+          fun x hx => by simp [(hφ0 _ hx).1, (hφ0 _ hx).2]]
+        simp
+    _ = _ := by
+        refine integral_congr_ae ?_
+        filter_upwards [gradient_intervalDomainEquivL_restrictL_ae hB u,
+          value_intervalDomainEquivL_ae_comp (W1p.value_restrictL_ae hB u)] with t h1 h2
+        rw [h1, h2]
+
+open scoped Distributions Gradient in
 /-- **The weak equation on the line, restricted to an interval.** Let `u ∈ H¹(Ω)` solve
 `-(a u')' = f - G'` weakly on an open set `Ω` of the Euclidean line, tested against test functions
 on `Ω`, and let the interval domain `(c₀, c₁)` lie in `Ω`. Then the transfer `v` of `u` to the real
 interval `(c₀, c₁)` solves `-(a₀₀ v')' = f + F'` there in the sense of distributions, with the
-coefficient, the field and the datum read along `TauCeti.PDE.lineEquiv` and `F = -G₀`. -/
+coefficient, the field and the datum read along `TauCeti.PDE.lineEquiv` and `F = -G₀`. This is the
+case `b = 0`, `c = 0` of `TauCeti.PDE.setIntegral_add_eq_sub_lowerOrder`. -/
 theorem setIntegral_mul_gradient_mul_deriv_eq_sub
     {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {c₀ c₁ : ℝ} (hB : intervalDomain c₀ c₁ ≤ Omega)
     {u : W1p volume Omega 2}
@@ -652,48 +743,85 @@ theorem setIntegral_mul_gradient_mul_deriv_eq_sub
         W1p.gradient (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t * deriv φ t =
       (∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t) -
         ∫ t in Ioo c₀ c₁, -G (lineEquiv t) 0 * deriv φ t := by
-  -- The test function `x ↦ φ (x 0)` on `Ω`, supported in the interval domain.
-  obtain ⟨ψ, hψ⟩ := exists_testFunction_eq_comp_apply_zero hB φ
-  have hgψ : ∀ x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x 0 = deriv φ (x 0) := fun x => by
-    rw [hψ, gradient_comp_apply_zero, lineEquiv_apply_zero]
-  have hφ0 : ∀ t ∉ Ioo c₀ c₁, φ t = 0 ∧ deriv φ t = 0 := fun t ht => by
-    have ht' : t ∉ tsupport (φ : ℝ → ℝ) := fun h => ht (φ.tsupport_subset h)
-    exact ⟨image_eq_zero_of_notMem_tsupport ht',
-      Function.notMem_support.1 fun h => ht' (support_deriv_subset h)⟩
-  have h := hu ψ
-  rw [energyFormH1_zero_zero_eq_setIntegral] at h
-  have hL : ∫ x in Omega, matrixBilinearForm (a x)
-        (W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 ψ) x) (W1p.gradient u x) =
-      ∫ t in Ioo c₀ c₁, a (lineEquiv t) 0 0 *
-        W1p.gradient (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t * deriv φ t := by
-    calc _ = ∫ x in Omega, deriv φ (x 0) * (a x 0 0 * W1p.gradient u x 0) := by
-          refine integral_congr_ae ?_
-          filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 ψ] with x hx
-          rw [W1p.gradient_ofTestFunctionₗ, hx, matrixBilinearForm_fin_one_apply, hgψ]
-          ring
-      _ = ∫ t in Ioo c₀ c₁, deriv φ t * (a (lineEquiv t) 0 0 * W1p.gradient u (lineEquiv t) 0) := by
-          rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
-            Omega.isOpen.measurableSet hB fun x hx => by simp [(hφ0 _ hx).2]]
-          simp
-      _ = _ := by
-          refine integral_congr_ae ?_
-          filter_upwards [gradient_intervalDomainEquivL_restrictL_ae hB u] with t h
-          rw [h]
-          ring
-  have hG : ∫ x in Omega, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ =
-      ∫ t in Ioo c₀ c₁, G (lineEquiv t) 0 * deriv φ t := by
-    have hin : ∀ x, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ = G x 0 * deriv φ (x 0) :=
-      fun x => by simp only [PiLp.inner_apply, Fin.sum_univ_one, hgψ, Real.inner_apply]
-    simp_rw [hin]
-    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
-      Omega.isOpen.measurableSet hB fun x hx => by simp [(hφ0 _ hx).2]]
-    simp
-  have hf : ∫ x in Omega, f x * ψ x = ∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t := by
-    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
-      Omega.isOpen.measurableSet hB fun x hx => by simp [hψ, (hφ0 _ hx).1]]
-    simp [hψ]
-  rw [hL, hG, hf] at h
-  simp only [neg_mul, integral_neg, sub_neg_eq_add, h, add_comm]
+  have h := setIntegral_add_eq_sub_lowerOrder hB (b := 0) (c := 0) (F := -G) (f := f)
+    (fun ψ => by rw [hu ψ]; simp only [Pi.neg_apply, inner_neg_left, integral_neg]; ring) φ
+  simp only [Pi.zero_apply, PiLp.zero_apply, Pi.neg_apply, PiLp.neg_apply, zero_mul,
+    add_zero] at h
+  rw [← h]
+  exact integral_congr_ae (ae_of_all _ fun t => by ring)
+
+open scoped Distributions Gradient in
+/-- The transfer of a weak solution of `-(a u')' + b u' + c u = f + F'` on the line to the real
+interval `(c₀, c₁)` of an interval domain inside `Ω`, with `a₀₀`, `b₀` and `c` bounded along
+`(c₀, c₁)`, solves `-(a₀₀ v')' + b₀ v' = (f - c v) + F₀'` there in the sense of distributions: the
+form of `TauCeti.PDE.setIntegral_add_eq_sub_lowerOrder` with the lower-order terms moved to the
+datum. -/
+theorem setIntegral_mul_gradient_mul_deriv_eq_sub_lowerOrder
+    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {u : W1p volume Omega 2}
+    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ}
+    {b F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)}
+    {c f : EuclideanSpace ℝ (Fin 1) → ℝ} {Lam beta gamma c₀ c₁ : ℝ}
+    (hB : intervalDomain c₀ c₁ ≤ Omega)
+    (haI : AEStronglyMeasurable (fun t => a (lineEquiv t) 0 0) (volume.restrict (Ioo c₀ c₁)))
+    (haB : ∀ᵐ t ∂volume.restrict (Ioo c₀ c₁), |a (lineEquiv t) 0 0| ≤ Lam)
+    (hbI : AEStronglyMeasurable (fun t => b (lineEquiv t) 0) (volume.restrict (Ioo c₀ c₁)))
+    (hbB : ∀ᵐ t ∂volume.restrict (Ioo c₀ c₁), |b (lineEquiv t) 0| ≤ beta)
+    (hcI : AEStronglyMeasurable (fun t => c (lineEquiv t)) (volume.restrict (Ioo c₀ c₁)))
+    (hcB : ∀ᵐ t ∂volume.restrict (Ioo c₀ c₁), |c (lineEquiv t)| ≤ gamma)
+    (hfI : IntegrableOn (fun t => f (lineEquiv t)) (Ioo c₀ c₁))
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a b c u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+      (∫ x in Omega, f x * φ x) -
+        ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ)
+    (φ : 𝓓(⟨Ioo c₀ c₁, isOpen_Ioo⟩, ℝ)) :
+    ∫ t in Ioo c₀ c₁, a (lineEquiv t) 0 0 *
+        W1p.gradient (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t * deriv φ t =
+      (∫ t in Ioo c₀ c₁, (f (lineEquiv t) - c (lineEquiv t) *
+          W1p.value (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t -
+          b (lineEquiv t) 0 *
+            W1p.gradient (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t) * φ t) -
+        ∫ t in Ioo c₀ c₁, F (lineEquiv t) 0 * deriv φ t := by
+  set v := intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)
+  have : IsFiniteMeasure (volume.restrict ((⟨Ioo c₀ c₁, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
+    Real.isFiniteMeasure_restrict_Ioo c₀ c₁
+  have : IsFiniteMeasure (volume.restrict (Ioo c₀ c₁)) := Real.isFiniteMeasure_restrict_Ioo c₀ c₁
+  have h := setIntegral_add_eq_sub_lowerOrder hB hu φ
+  -- Integrability of the three terms on `(y, z)`, the test function and its derivative being
+  -- bounded.
+  obtain ⟨Cφ, hCφ⟩ := φ.continuous.bounded_above_of_compact_support φ.hasCompactSupport
+  obtain ⟨Cφ', hCφ'⟩ := (φ.contDiff.continuous_deriv (by simp)).bounded_above_of_compact_support
+    φ.hasCompactSupport.deriv
+  have hw : IntegrableOn (W1p.gradient v) (Ioo c₀ c₁) :=
+    (Lp.memLp (W1p.gradient v)).integrable one_le_two
+  have hv : IntegrableOn (W1p.value v) (Ioo c₀ c₁) := (Lp.memLp (W1p.value v)).integrable one_le_two
+  have hφm : AEStronglyMeasurable (fun t => φ t) (volume.restrict (Ioo c₀ c₁)) :=
+    φ.continuous.aestronglyMeasurable
+  have hφ'm : AEStronglyMeasurable (fun t => deriv φ t) (volume.restrict (Ioo c₀ c₁)) :=
+    (φ.contDiff.continuous_deriv (by simp)).aestronglyMeasurable
+  have h1 : IntegrableOn (fun t => deriv φ t * (a (lineEquiv t) 0 0 * W1p.gradient v t))
+      (Ioo c₀ c₁) :=
+    (hw.bdd_mul haI (haB.mono fun t ht => by rwa [Real.norm_eq_abs])).bdd_mul hφ'm
+      (ae_of_all _ fun t => hCφ' t)
+  have hbw : IntegrableOn (fun t => b (lineEquiv t) 0 * W1p.gradient v t) (Ioo c₀ c₁) :=
+    hw.bdd_mul hbI (hbB.mono fun t ht => by rwa [Real.norm_eq_abs])
+  have hcv : IntegrableOn (fun t => c (lineEquiv t) * W1p.value v t) (Ioo c₀ c₁) :=
+    hv.bdd_mul hcI (hcB.mono fun t ht => by rwa [Real.norm_eq_abs])
+  have h2 : IntegrableOn (fun t => (b (lineEquiv t) 0 * W1p.gradient v t +
+      c (lineEquiv t) * W1p.value v t) * φ t) (Ioo c₀ c₁) :=
+    (hbw.add hcv).mul_bdd hφm (ae_of_all _ fun t => hCφ t)
+  have h3 : IntegrableOn (fun t => f (lineEquiv t) * φ t) (Ioo c₀ c₁) :=
+    hfI.mul_bdd hφm (ae_of_all _ fun t => hCφ t)
+  rw [integral_add h1 h2] at h
+  have e1 : ∫ t in Ioo c₀ c₁, a (lineEquiv t) 0 0 * W1p.gradient v t * deriv φ t =
+      ∫ t in Ioo c₀ c₁, deriv φ t * (a (lineEquiv t) 0 0 * W1p.gradient v t) :=
+    integral_congr_ae (ae_of_all _ fun t => by ring)
+  have e2 : ∫ t in Ioo c₀ c₁, (f (lineEquiv t) - c (lineEquiv t) * W1p.value v t -
+        b (lineEquiv t) 0 * W1p.gradient v t) * φ t =
+      (∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t) - ∫ t in Ioo c₀ c₁, (b (lineEquiv t) 0 *
+        W1p.gradient v t + c (lineEquiv t) * W1p.value v t) * φ t := by
+    rw [← integral_sub h3 h2]
+    exact integral_congr_ae (ae_of_all _ fun t => by ring)
+  rw [e1, e2]
+  linarith
 
 end Sobolev
 

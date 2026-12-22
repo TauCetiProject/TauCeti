@@ -6,6 +6,7 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Units
+public import TauCeti.Data.Int.Cast.Divisibility
 
 /-!
 # Divisibility read off congruences modulo `n`
@@ -43,6 +44,9 @@ a solution `j : ZMod n` with canonical representative `j.val` always exists
   `j : ZMod n` whose canonical representative `j.val` satisfies `n ∣ a - j.val * b`.
 * `ZMod.natCast_dvd_val_sub_of_unitsMap_eq`: two units with the same image under `ZMod.unitsMap`
   along `d ∣ N` have `ZMod.val`s congruent modulo `d`, as integers.
+* `ZMod.fun_val_div_natCast_ne_fun_intCast`: dividing the least nonnegative representatives of a
+  nonzero family of residues modulo `N` by `N` gives a nonintegral family in a characteristic-zero
+  division ring.
 -/
 
 public section
@@ -137,5 +141,14 @@ theorem natCast_dvd_val_sub_of_unitsMap_eq {N d : ℕ} {hd : d ∣ N}
     simpa only [unitsMap_val, cast_eq_val] using congr_arg Units.val h_eq
   rw [← intCast_eq_intCast_iff_dvd_sub]
   exact_mod_cast h_cast.symm
+
+/-- Dividing the least nonnegative representatives of a nonzero family of residues modulo `N` by
+`N` cannot give an integer family in a characteristic-zero division ring. -/
+theorem fun_val_div_natCast_ne_fun_intCast {ι K : Type*} [DivisionRing K] [CharZero K]
+    {N : ℕ} [NeZero N] {a : ι → ZMod N} (ha : a ≠ 0) (t : ι → ℤ) :
+    (fun j ↦ ((a j).val : K) / N) ≠ fun j ↦ (t j : K) := by
+  have hdvd : ¬ ∀ j, (N : ℤ) ∣ ((a j).val : ℤ) := fun h ↦ ha <| funext fun j ↦ by
+    simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd _ N).mpr (h j)
+  simpa using Int.fun_cast_div_natCast_ne_fun_cast (K := K) hdvd t
 
 end ZMod

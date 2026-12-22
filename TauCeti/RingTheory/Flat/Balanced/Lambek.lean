@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Lambek
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
 import TauCeti.RingTheory.Flat.Balanced.SingleObj
 
 /-!
@@ -29,10 +30,18 @@ the module corresponding to `M` with respect to the rational circle `ℚ ⧸ ℤ
 cogenerator of abelian groups, is the right module corresponding to `M⁺`
 (`ModuleCat.dualSingleObjIso`).
 
+The same comparison, applied to a single map, gives Lambek's test behind the criterion: for a map
+`i` of right `A`-modules, `i ⊗_A N` is injective exactly when every right `A`-linear map into `N⁺`
+extends along `i`
+(`TauCeti.BalancedTensorProduct.rTensor_injective_iff_comp_surjective`). It is deduced from
+`TauCeti.ModCat.mono_tensor_map_iff_surjective_comp_dual` over `SingleObj Aᵐᵒᵖ`, after lifting the
+modules to a universe in which `A` is small.
+
 ## References
 
 * J. Lambek, *A module is flat if and only if its character module is injective*, Canad. Math. Bull.
-  7 (1964), 237–243, Theorem, p. 239.
+  7 (1964), 237–243, Theorem, p. 239, and Proposition 1, p. 241 (stated there for inclusions of
+  submodules).
 * T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
   (4.9), p. 125.
 -/
@@ -41,7 +50,7 @@ public section
 
 open CategoryTheory Opposite CharacterModule TauCeti
 
-universe v u
+universe v v₁ v₂ v₃ u
 
 namespace TauCeti
 
@@ -154,3 +163,72 @@ theorem balancedFlat_iff_injective_characterModule :
     fun _ ↦ Injective.of_iso (ModuleCat.dualSingleObjIso (.of A M)).symm inferInstance⟩
 
 end TauCeti.Module
+
+namespace TauCeti.BalancedTensorProduct
+
+variable {A : Type u} [Ring A]
+
+/-- Lambek's test when `A` is small in the universe of the modules, where the modules over `A`
+correspond to modules over `SingleObj Aᵐᵒᵖ`. -/
+private theorem rTensor_injective_iff_comp_surjective_of_small [Small.{v} A]
+    {M M' : Type v} [AddCommGroup M] [Module Aᵐᵒᵖ M] [AddCommGroup M'] [Module Aᵐᵒᵖ M']
+    (N : Type v) [AddCommGroup N] [Module A N] (i : M →ₗ[Aᵐᵒᵖ] M') :
+    Function.Injective (rTensor ℤ N i) ↔
+      Function.Surjective fun g : M' →ₗ[Aᵐᵒᵖ] CharacterModule N ↦ g ∘ₗ i := by
+  let Φ := (moduleCatMulOppositeEquivModCatOp A).functor
+  let e := ModuleCat.dualSingleObjIso (.of A N)
+  -- `i ⊗ N` corresponds to tensoring a morphism of modules over `(SingleObj Aᵐᵒᵖ)ᵒᵖ` with the
+  -- module given by `N`, and there Lambek's test is
+  -- `TauCeti.ModCat.mono_tensor_map_iff_surjective_comp_dual`.
+  refine (ModuleCat.mono_tensor_map_app_iff_injective_rTensor (ModuleCat.ofHom i)
+    (.of A N)).symm.trans ?_
+  rw [ModCat.mono_tensor_map_iff_surjective_comp_dual ℤ _ ModuleCat.isCoseparator_uliftAddCircle]
+  -- Transport surjectivity along the identification `E` of right `A`-linear maps into `N⁺` with
+  -- morphisms into the dual of `N`, given by the fully faithful `Φ` followed by `e.inv`.
+  let E (X : ModuleCat.{v} Aᵐᵒᵖ) : (X →ₗ[Aᵐᵒᵖ] CharacterModule N) ≃ (Φ.obj X ⟶ _) :=
+    ModuleCat.homEquiv.symm.trans <|
+      (moduleCatMulOppositeEquivModCatOp A).fullyFaithfulFunctor.homEquiv.trans <|
+        (Iso.refl _).homCongr e.symm
+  have hE : (Φ.map (ModuleCat.ofHom i) ≫ ·) ∘ E (.of _ M') = E (.of _ M) ∘ (· ∘ₗ i) :=
+    funext fun g ↦ by simp [E, Φ, ModuleCat.homEquiv]
+  rw [← EquivLike.surjective_comp (E _), hE, EquivLike.comp_surjective]
+
+variable {M : Type v₁} {M' : Type v₂} [AddCommGroup M] [Module Aᵐᵒᵖ M] [AddCommGroup M']
+  [Module Aᵐᵒᵖ M'] (N : Type v₃) [AddCommGroup N] [Module A N]
+
+/-- **Lambek's test for injectivity after tensoring.** For a map `i : M → M'` of right modules over
+a ring `A` and a left `A`-module `N`, the map `i ⊗ N : M ⊗_A N → M' ⊗_A N` is injective if and only
+if every right `A`-linear map `M → N⁺` into the character module `N⁺ = Hom_ℤ(N, ℚ ⧸ ℤ)` extends
+along `i`. The map `i` need not be injective. -/
+theorem rTensor_injective_iff_comp_surjective (i : M →ₗ[Aᵐᵒᵖ] M') :
+    Function.Injective (rTensor ℤ N i) ↔
+      Function.Surjective fun g : M' →ₗ[Aᵐᵒᵖ] CharacterModule N ↦ g ∘ₗ i := by
+  -- Lift the modules to the universe `max u v₁ v₂ v₃`, in which `A` is small, and transport both
+  -- sides of the small case back along `ULift.moduleEquiv` and `BalancedTensorProduct.ulift`.
+  have := small_max.{max v₁ v₂ v₃} A
+  let eM : ULift.{max u v₁ v₂ v₃} M ≃ₗ[Aᵐᵒᵖ] M := ULift.moduleEquiv
+  let eM' : ULift.{max u v₁ v₂ v₃} M' ≃ₗ[Aᵐᵒᵖ] M' := ULift.moduleEquiv
+  let eN : ULift.{max u v₁ v₂ v₃} N ≃ₗ[A] N := ULift.moduleEquiv
+  let iL := eM'.symm.toLinearMap ∘ₗ i ∘ₗ eM.toLinearMap
+  let cM := (ulift.{max u v₁ v₂ v₃} (k := ℤ) (A := A) (M := M) (N := N)).trans ULift.moduleEquiv
+  let cM' := (ulift.{max u v₁ v₂ v₃} (k := ℤ) (A := A) (M := M') (N := N)).trans ULift.moduleEquiv
+  have hc : cM'.toLinearMap ∘ₗ rTensor ℤ (ULift.{max u v₁ v₂ v₃} N) iL =
+      rTensor ℤ N i ∘ₗ cM.toLinearMap :=
+    hom_ext fun m n ↦ by simp [cM, cM', iL, eM, eM']
+  -- Characters of `ULift N` are characters of `N`, via `opDual eN` and its inverse.
+  let d : CharacterModule N ≃ₗ[Aᵐᵒᵖ] CharacterModule (ULift.{max u v₁ v₂ v₃} N) :=
+    .ofLinearMap (opDual eN.toLinearMap) (opDual eN.symm.toLinearMap)
+      (by rw [← opDual_comp, eN.symm_comp, opDual_id])
+      (by rw [← opDual_comp, eN.comp_symm, opDual_id])
+  refine ((EquivLike.injective_comp cM _).symm.trans ?_).trans
+    ((rTensor_injective_iff_comp_surjective_of_small (ULift.{max u v₁ v₂ v₃} N) iL).trans ?_)
+  · rw [← EquivLike.comp_injective _ cM']
+    exact (congrArg (fun f : _ →ₗ[ℤ] _ ↦ Function.Injective f) hc).symm.to_iff
+  -- Transport surjectivity along `g ↦ d ∘ g ∘ eM` on maps out of `M` and of `M'`.
+  have hE : (· ∘ₗ iL) ∘ LinearEquiv.arrowCongrAddEquiv eM'.symm d =
+      LinearEquiv.arrowCongrAddEquiv eM.symm d ∘ (· ∘ₗ i) :=
+    funext fun g ↦ LinearMap.ext fun m ↦ by simp [iL]
+  rw [← EquivLike.surjective_comp (LinearEquiv.arrowCongrAddEquiv eM'.symm d), hE,
+    EquivLike.comp_surjective]
+
+end TauCeti.BalancedTensorProduct

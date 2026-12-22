@@ -14,6 +14,7 @@ public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -38,7 +39,12 @@ a finite type labelled by a row and injected into the cells, no two of them shar
 a column, by the cells of the first `k` rows.  The same row-by-row reading applies to any property
 of the cells, not only to counting them all: `YoungDiagram.card_filter_cells` counts the cells
 satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_range` reads a
-product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).
+product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).  In
+particular the row indices of the cells sum to `∑ᵢ i μᵢ` and their column indices to
+`∑ᵢ (μᵢ choose 2)` (`YoungDiagram.sum_cells_fst_eq_sum_range`,
+`YoungDiagram.sum_cells_snd_eq_sum_range`).  Products and sums over the cells of the transposed
+diagram are products and sums over the cells of the diagram itself with the two coordinates
+exchanged (`YoungDiagram.prod_cells_transpose`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -263,6 +269,26 @@ theorem prod_cells_eq_prod_range {M : Type*} [CommMonoid M] (μ : YoungDiagram) 
   refine Finset.prod_congr rfl fun i _ => ?_
   -- the fibre of `i` is `YoungDiagram.row`, defined as exactly this filter
   rw [← row, row_eq_prod, Finset.prod_product, Finset.prod_singleton]
+
+/-- The sum of the row indices of the cells of a Young diagram is `∑ᵢ i μᵢ`, where `μᵢ` is the
+length of row `i` and the rows are numbered from `0`. -/
+theorem sum_cells_fst_eq_sum_range (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.1 = ∑ i ∈ Finset.range N, i * μ.rowLen i := by
+  simp [μ.sum_cells_eq_sum_range hN, mul_comm]
+
+/-- The sum of the column indices of the cells of a Young diagram is `∑ᵢ (μᵢ choose 2)`, where `μᵢ`
+is the length of row `i` and the columns are numbered from `0`. -/
+theorem sum_cells_snd_eq_sum_range (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.2 = ∑ i ∈ Finset.range N, (μ.rowLen i).choose 2 := by
+  simp [μ.sum_cells_eq_sum_range hN, Finset.sum_range_id, Nat.choose_two_right]
+
+/-- A product over the cells of the transposed diagram is a product over the cells of the diagram
+with the two coordinates exchanged. -/
+@[to_additive (attr := simp) /-- A sum over the cells of the transposed diagram is a sum over the
+cells of the diagram with the two coordinates exchanged. -/]
+theorem prod_cells_transpose {M : Type*} [CommMonoid M] (μ : YoungDiagram) (f : ℕ × ℕ → M) :
+    ∏ c ∈ μ.transpose.cells, f c = ∏ c ∈ μ.cells, f c.swap :=
+  Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)
 
 /-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
 is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
