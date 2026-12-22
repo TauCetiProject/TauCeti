@@ -240,33 +240,36 @@ private theorem neg_one_pow_mul_det_truncRow_nonneg {n : ℕ}
   have hX := ih _ hA₀ (r.predAbove i) (m + 1)
   have hY := ih _ (hA.submatrix (Fin.strictMono_succAbove (i.succAbove r))
     (Fin.strictMono_succAbove k)) (r.predAbove i) m
-  refine nonneg_mul_of_mul_eq hD (hΔ k) (hΔ _) (det_truncRow_mul_det_submatrix A i r hklast hkm)
-    ?_ ?_ <;> split_ifs with hri
-  -- If `i.succAbove r` precedes `i`, then `i` becomes row `i - 1` of the submatrices, otherwise
-  -- it stays row `i`.
-  all_goals first
-    | (have hi' : ((r.predAbove i : Fin (n + 1)) : ℕ) = (i : ℕ) - 1 := by
-          rw [Fin.predAbove_of_castSucc_lt _ _ hri, Fin.val_pred]
-       rw [hi'] at hX hY)
-    | (have hi' : ((r.predAbove i : Fin (n + 1)) : ℕ) = (i : ℕ) := by
-          rw [Fin.predAbove_of_le_castSucc _ _ (not_lt.mp hri), Fin.coe_castPred]
-       rw [hi'] at hX hY)
-  · split_ifs at hX with hlt
-    · -- Here `l = i`: the sign is `+` and the partial sum is at least the determinant.
-      rw [Even.neg_one_pow (n := (i : ℕ) - 1 + 1 + (m + 1)) ⟨m + 1, by omega⟩, one_mul] at hX
-      rw [Odd.neg_one_pow (n := (i : ℕ) + 1 + (m + 1)) ⟨m + 1, by omega⟩]
-      linarith [hA₀.det_nonneg]
-    · rwa [sub_zero, neg_one_pow_congr (n := (i : ℕ) + 1 + (m + 1) + 1)
-        (by simp only [Nat.even_iff]; omega), pow_succ] at hX
-  · rw [mul_one]
-    rwa [ite_eq_right (show ¬((i : ℕ) < m + 1) by omega), sub_zero] at hX
-  · rw [mul_neg_one, neg_neg]
-    rwa [ite_eq_right (show ¬((i : ℕ) - 1 < m) by omega), sub_zero,
-      neg_one_pow_congr (n := (i : ℕ) + 1 + (m + 1)) (by simp only [Nat.even_iff]; omega)] at hY
-  · rw [mul_one]
-    rwa [ite_eq_right (show ¬((i : ℕ) < m) by omega), sub_zero,
-      neg_one_pow_congr (n := (i : ℕ) + 1 + (m + 1) + 1) (by simp only [Nat.even_iff]; omega),
-      pow_succ, mul_neg_one] at hY
+  have h := det_truncRow_mul_det_submatrix A i r hklast hkm
+  by_cases hri : r.castSucc < i
+  · -- `i.succAbove r` precedes `i`, so `i` becomes row `i - 1` of the submatrices.
+    have hi' : ((r.predAbove i : Fin (n + 1)) : ℕ) = (i : ℕ) - 1 := by
+      rw [Fin.predAbove_of_castSucc_lt _ _ hri, Fin.val_pred]
+    rw [hi'] at hX hY
+    rw [ite_eq_left hri] at h
+    refine nonneg_mul_of_mul_eq hD (hΔ k) (hΔ _) h ?_ ?_
+    · split_ifs at hX with hlt
+      · -- Here `l = i`: the sign is `+` and the partial sum is at least the determinant.
+        rw [Even.neg_one_pow (n := (i : ℕ) - 1 + 1 + (m + 1)) ⟨m + 1, by omega⟩, one_mul] at hX
+        rw [Odd.neg_one_pow (n := (i : ℕ) + 1 + (m + 1)) ⟨m + 1, by omega⟩]
+        linarith [hA₀.det_nonneg]
+      · rwa [sub_zero, neg_one_pow_congr (n := (i : ℕ) + 1 + (m + 1) + 1)
+          (by simp only [Nat.even_iff]; omega), pow_succ] at hX
+    · rw [mul_neg_one, neg_neg]
+      rwa [ite_eq_right (show ¬((i : ℕ) - 1 < m) by omega), sub_zero,
+        neg_one_pow_congr (n := (i : ℕ) + 1 + (m + 1)) (by simp only [Nat.even_iff]; omega)] at hY
+  · -- Otherwise `i` stays row `i` of the submatrices.
+    have hi' : ((r.predAbove i : Fin (n + 1)) : ℕ) = (i : ℕ) := by
+      rw [Fin.predAbove_of_le_castSucc _ _ (not_lt.mp hri), Fin.coe_castPred]
+    rw [hi'] at hX hY
+    rw [ite_eq_right hri] at h
+    refine nonneg_mul_of_mul_eq hD (hΔ k) (hΔ _) h ?_ ?_
+    · rw [mul_one]
+      rwa [ite_eq_right (show ¬((i : ℕ) < m + 1) by omega), sub_zero] at hX
+    · rw [mul_one]
+      rwa [ite_eq_right (show ¬((i : ℕ) < m) by omega), sub_zero,
+        neg_one_pow_congr (n := (i : ℕ) + 1 + (m + 1) + 1) (by simp only [Nat.even_iff]; omega),
+        pow_succ, mul_neg_one] at hY
 
 omit [IsStrictOrderedRing R] in
 /-- The alternation for a matrix of order `n`, from its case `l ≤ i` for all totally nonnegative

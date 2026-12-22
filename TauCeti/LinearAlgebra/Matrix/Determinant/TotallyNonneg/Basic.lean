@@ -68,7 +68,8 @@ protected theorem IsTotallyNonneg.submatrix_of_strictAnti {ι κ R : Type*} [Par
     (hM : M.IsTotallyNonneg) (hf : StrictAnti f) (hg : StrictAnti g) :
     (M.submatrix f g).IsTotallyNonneg := by
   intro k rows cols hrows hcols
-  rw [← det_submatrix_equiv_self Fin.revPerm, submatrix_submatrix, submatrix_submatrix]
+  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin k)) = Fin.rev := funext Fin.revPerm_apply
+  rw [← det_submatrix_equiv_self Fin.revPerm, submatrix_submatrix, submatrix_submatrix, hrev]
   exact hM ((hf.comp_strictMono hrows).comp Fin.rev_strictAnti)
     ((hg.comp_strictMono hcols).comp Fin.rev_strictAnti)
 
