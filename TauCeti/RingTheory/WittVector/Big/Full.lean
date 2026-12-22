@@ -18,7 +18,7 @@ import Mathlib.RingTheory.MvPolynomial.Basic
 The full big Witt vectors `W(R)` of a commutative ring `R` are the big Witt vectors indexed by all
 positive integers. Their ghost components are ring homomorphisms `w_n : W(R) → R`, one for every
 `n : ℕ+`, and since the set of positive integers is stable under multiplication, the Frobenius
-maps are ring endomorphisms `F_n` of `W(R)`, with `w_m ∘ F_n = w_{nm}`, `F_1 = id` and
+maps are ring endomorphisms `F_n` of `W(R)`, with `w_m ∘ F_n = w_{mn}`, `F_1 = id` and
 `F_m ∘ F_n = F_{mn}`. For a prime `p`, the endomorphism `F_p` lifts the `p`-th power map modulo
 `p`. More generally, whenever the positive integers act on a commutative ring `R` by ring
 endomorphisms `ψ_n` such that each `ψ_p` lifts the `p`-th power map modulo `p`, the sequences
@@ -112,11 +112,12 @@ theorem frobeniusEnd_apply (n : ℕ+) (x : BigWittVector ⊤ R) :
     frobeniusEnd n x = restrict (TruncationSet.top_div n.ne_zero).ge (frobenius n x) :=
   (rfl)
 
-/-- Frobenius shifts ghost components: `w_m(F_n(x)) = w_{nm}(x)`. -/
+/-- Frobenius shifts ghost components: `w_m(F_n(x)) = w_{mn}(x)`. -/
 @[simp]
 theorem ghostComponent_frobeniusEnd (m n : ℕ+) (x : BigWittVector ⊤ R) :
-    ghostComponent m (frobeniusEnd n x) = ghostComponent (n * m) x :=
-  (ghostMap_restrict _ _ _).trans (ghostMap_frobenius _ _ _)
+    ghostComponent m (frobeniusEnd n x) = ghostComponent (m * n) x := by
+  rw [mul_comm]
+  exact (ghostMap_restrict _ _ _).trans (ghostMap_frobenius _ _ _)
 
 /-- Frobenius commutes with coefficient maps. -/
 @[simp]
@@ -132,6 +133,7 @@ theorem frobeniusEnd_one : frobeniusEnd 1 = RingHom.id (BigWittVector ⊤ R) := 
   exact congrArg _ (eq_of_ghostComponent_eq fun k ↦ by simp)
 
 /-- The Frobenius endomorphisms multiply their indices. -/
+@[simp]
 theorem frobeniusEnd_frobeniusEnd (m n : ℕ+) (x : BigWittVector ⊤ R) :
     frobeniusEnd m (frobeniusEnd n x) = frobeniusEnd (m * n) x := by
   obtain ⟨x, rfl⟩ := map_surjective (S := ⊤) (counit R) (counit_surjective R) x
@@ -156,7 +158,7 @@ theorem frobeniusEnd_sub_pow_mem_span {p : ℕ+} (hp : p.Prime) (x : BigWittVect
   have h := Ideal.mem_map_of_mem (restrict (TruncationSet.top_div p.ne_zero).ge)
     (frobenius_sub_pow_mem_span hp x)
   have hx : restrict (TruncationSet.top_div p.ne_zero).ge
-      (restrict (TruncationSet.div_le ⊤ p) x) = x := by
+      (restrict (TruncationSet.div_le_self ⊤ p) x) = x := by
     rw [← RingHom.comp_apply, restrict_comp_restrict, restrict_self, RingHom.id_apply]
   rwa [Ideal.map_span, Set.image_singleton, map_natCast, map_sub, map_pow, hx,
     ← frobeniusEnd_apply] at h

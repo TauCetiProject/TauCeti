@@ -109,8 +109,9 @@ theorem map_adams_coaction (n : ℕ+) (a : A) :
   rw [adams, map_comp, RingHom.comp_apply, map_coaction_coaction, map_ghostComponent_comul]
 
 /-- The Adams operations multiply their indices. -/
+@[simp]
 theorem adams_adams (m n : ℕ+) (a : A) : Λ.adams m (Λ.adams n a) = Λ.adams (m * n) a := by
-  rw [← ghostComponent_coaction, coaction_adams, ghostComponent_frobeniusEnd, mul_comm,
+  rw [← ghostComponent_coaction, coaction_adams, ghostComponent_frobeniusEnd,
     ghostComponent_coaction]
 
 /-- The Adams operations commute with each other. -/

@@ -69,12 +69,11 @@ private theorem map_adams_of_prime {Λ : ArithmeticLambdaStructure A}
     {Λ' : ArithmeticLambdaStructure B} {f : A →+* B}
     (hf : ∀ p : ℕ+, p.Prime → ∀ a, f (Λ.adams p a) = Λ'.adams p (f a)) (n : ℕ+) (a : A) :
     f (Λ.adams n a) = Λ'.adams n (f a) := by
-  induction n using PNat.strongInductionOn with
-  | _ n ih =>
-  rcases eq_or_ne n 1 with rfl | hn
-  · simp
-  obtain ⟨p, hp, m, rfl⟩ := PNat.exists_prime_and_dvd hn
-  rw [← Λ.adams_adams, ← Λ'.adams_adams, hf p hp, ih m (by simpa using hp.one_lt)]
+  have hn : n ∈ Submonoid.closure {p : ℕ+ | p.Prime} := by simp [PNat.closure_setOf_prime]
+  induction hn using Submonoid.closure_induction generalizing a with
+  | mem p hp => exact hf p hp a
+  | one => simp
+  | mul m n _ _ hm hn => rw [← Λ.adams_adams, ← Λ'.adams_adams, hm, hn]
 
 /-- A ring homomorphism to a torsion-free ring that commutes with the Adams operations at the
 primes is a `Λ`-map. -/
@@ -100,9 +99,11 @@ variable [HasUniqueDiv A]
 /-- A `Λ`-structure on a torsion-free ring is determined by its Adams operations at the primes. -/
 theorem ext_of_adams {Λ Λ' : ArithmeticLambdaStructure A}
     (h : ∀ p : ℕ+, p.Prime → Λ.adams p = Λ'.adams p) : Λ = Λ' := by
+  have hψ : Λ.adamsMonoidHom = Λ'.adamsMonoidHom :=
+    MonoidHom.ext_pnat_prime fun p hp ↦ by simpa using h p hp
   ext1
   refine RingHom.ext fun a ↦ eq_of_ghostComponent_eq fun n ↦ ?_
-  simpa using map_adams_of_prime (f := RingHom.id A) (fun p hp a ↦ by simp [h p hp]) n a
+  simpa using congrArg (· a) (DFunLike.congr_fun hψ n)
 
 /-! ### `Λ`-structures from Adams operations -/
 
@@ -140,7 +141,7 @@ def ofAdams : ArithmeticLambdaStructure A where
     rw [← ghostComponent_one, ghostComponent_coactionOfAdams, map_one, RingHom.one_def,
       RingHom.id_apply]
   map_coaction_coaction a := eq_of_ghostComponent_eq fun n ↦ eq_of_ghostComponent_eq fun m ↦ by
-    simp [ghostComponent_coactionOfAdams, mul_comm n m]
+    simp [ghostComponent_coactionOfAdams]
 
 @[simp]
 theorem adams_ofAdams (n : ℕ+) : (ofAdams ψ hψ).adams n = ψ n :=

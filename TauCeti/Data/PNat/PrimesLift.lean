@@ -22,21 +22,26 @@ therefore the same as a family of pairwise commuting elements of `M` indexed by 
 
 ## Main results
 
+* `PNat.closure_setOf_prime`: the primes generate the multiplicative monoid `ℕ+`.
 * `MonoidHom.ext_pnat_prime`: monoid homomorphisms out of `ℕ+` that agree at the primes are equal.
 -/
 
 public section
 
-/-- Monoid homomorphisms out of `ℕ+` that agree at the prime numbers are equal. -/
-theorem MonoidHom.ext_pnat_prime {M : Type*} [MulOneClass M] {f g : ℕ+ →* M}
-    (h : ∀ p : ℕ+, p.Prime → f p = g p) : f = g := by
-  ext n
+/-- The prime numbers generate the multiplicative monoid of positive integers. -/
+theorem PNat.closure_setOf_prime : Submonoid.closure {p : ℕ+ | p.Prime} = ⊤ := by
+  refine (Submonoid.eq_top_iff' _).2 fun n ↦ ?_
   induction n using PNat.strongInductionOn with
   | _ n ih =>
   rcases eq_or_ne n 1 with rfl | hn
-  · simp
+  · exact one_mem _
   obtain ⟨p, hp, m, rfl⟩ := PNat.exists_prime_and_dvd hn
-  rw [map_mul, map_mul, h p hp, ih m (by simpa using hp.one_lt)]
+  exact mul_mem (Submonoid.subset_closure hp) (ih m (by simpa using hp.one_lt))
+
+/-- Monoid homomorphisms out of `ℕ+` that agree at the prime numbers are equal. -/
+theorem MonoidHom.ext_pnat_prime {M : Type*} [MulOneClass M] {f g : ℕ+ →* M}
+    (h : ∀ p : ℕ+, p.Prime → f p = g p) : f = g :=
+  MonoidHom.eq_of_eqOn_denseM PNat.closure_setOf_prime h
 
 namespace TauCeti
 

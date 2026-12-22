@@ -477,11 +477,10 @@ theorem ghostMap_injective (hS : ∀ p ∈ S, p.Prime → IsSMulRegular R (p : R
 
 /-- Big Witt vectors over a ring in which positive integers are non-zero-divisors form such a ring
 again. -/
-instance [HasUniqueDiv R] : HasUniqueDiv (BigWittVector S R) where
-  nsmul_right_injective n hn x y h := by
-    refine ghostMap_injective (fun p _ hp a b hab ↦ ?_) (funext fun k ↦ ?_)
-    · exact nsmul_right_injective hp.ne_zero (by simpa using hab)
-    · exact nsmul_right_injective hn (by simpa using congrFun (congrArg ghostMap h) k)
+instance [HasUniqueDiv R] : HasUniqueDiv (BigWittVector S R) :=
+  Injective.hasUniqueDiv (ghostMap : BigWittVector S R →+* (S → R)).toAddMonoidHom <|
+    ghostMap_injective fun _ _ hp _ _ hab ↦
+      nsmul_right_injective hp.ne_zero (by simpa using hab)
 
 /-- If every element of `S` is a unit of `R`, the ghost map is bijective: every sequence indexed
 by `S` is the sequence of ghost components of exactly one big Witt vector. -/

@@ -34,7 +34,7 @@ to the ring `W(R)` and the Frobenius endomorphisms `F_p`, which lift the `p`-th 
 ## Main results
 
 * `TauCeti.BigWittVector.ghostComponent_comul`: `w_n(Δ(x)) = F_n(x)`.
-* `TauCeti.BigWittVector.map_comul`: naturality of `Δ`.
+* `TauCeti.BigWittVector.comul_map`: naturality of `Δ`.
 * `TauCeti.BigWittVector.coeff_one_comul`: the counit law `w_1 ∘ Δ = id`.
 * `TauCeti.BigWittVector.map_ghostComponent_comul`: `W(w_n)(Δ(x)) = F_n(x)`; for `n = 1` this is
   the counit law `W(w_1) ∘ Δ = id`.
@@ -118,9 +118,10 @@ theorem ghostComponent_comul (n : ℕ+) (x : BigWittVector ⊤ R) :
   ghostComponent_comulFun n x
 
 /-- The comultiplication is natural in the coefficient ring. -/
-theorem map_comul (f : R →+* R') (x : BigWittVector ⊤ R) :
-    map (map f) (comul x) = comul (map f x) :=
-  map_comulFun f x
+@[simp]
+theorem comul_map (f : R →+* R') (x : BigWittVector ⊤ R) :
+    comul (map f x) = map (map f) (comul x) :=
+  (map_comulFun f x).symm
 
 /-- **The first counit law**, `w_1 ∘ Δ = id`: the first Witt coordinate of `Δ(x)` is `x`. -/
 @[simp]
@@ -135,7 +136,7 @@ theorem map_ghostComponent_comul (n : ℕ+) (x : BigWittVector ⊤ R) :
   obtain ⟨x, rfl⟩ := map_surjective (S := ⊤) (counit R) (counit_surjective R) x
   have hc : (ghostComponent n).comp (map (counit R)) = (counit R).comp (ghostComponent n) :=
     RingHom.ext fun y ↦ ghostComponent_map n _ y
-  rw [← map_comul, ← RingHom.comp_apply, ← map_comp, hc, map_comp, RingHom.comp_apply,
+  rw [comul_map, ← RingHom.comp_apply, ← map_comp, hc, map_comp, RingHom.comp_apply,
     frobeniusEnd_map]
   exact congrArg _ (eq_of_ghostComponent_eq fun k ↦ by simp [mul_comm])
 
@@ -143,17 +144,17 @@ theorem map_ghostComponent_comul (n : ℕ+) (x : BigWittVector ⊤ R) :
 theorem frobeniusEnd_comul (n : ℕ+) (x : BigWittVector ⊤ R) :
     frobeniusEnd n (comul x) = comul (frobeniusEnd n x) := by
   obtain ⟨x, rfl⟩ := map_surjective (S := ⊤) (counit R) (counit_surjective R) x
-  rw [← map_comul, frobeniusEnd_map, frobeniusEnd_map, ← map_comul]
+  rw [comul_map, frobeniusEnd_map, frobeniusEnd_map, comul_map]
   exact congrArg _ (eq_of_ghostComponent_eq fun k ↦ by
-    simp [frobeniusEnd_frobeniusEnd, mul_comm])
+    simp [mul_comm])
 
 /-- **Coassociativity of the comultiplication**: `W(Δ) ∘ Δ = Δ ∘ Δ`. -/
 theorem map_comul_comul (x : BigWittVector ⊤ R) :
     map comul (comul x) = comul (comul x) := by
   obtain ⟨x, rfl⟩ := map_surjective (S := ⊤) (counit R) (counit_surjective R) x
   have hc : (comul (R := R)).comp (map (counit R)) = (map (map (counit R))).comp comul :=
-    RingHom.ext fun y ↦ (map_comul _ y).symm
-  rw [← map_comul, ← map_comul, ← RingHom.comp_apply, ← map_comp, hc, map_comp,
+    RingHom.ext fun y ↦ comul_map _ y
+  rw [comul_map, comul_map, ← RingHom.comp_apply, ← map_comp, hc, map_comp,
     RingHom.comp_apply]
   exact congrArg _ (eq_of_ghostComponent_eq fun k ↦ by simp [frobeniusEnd_comul])
 

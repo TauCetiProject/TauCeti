@@ -293,10 +293,11 @@ theorem div_le_div (h : S ≤ T) (n : ℕ) : S / n ≤ T / n :=
   fun _ he ↦ h (mem_div.1 he)
 
 /-- The quotient `S / n` is contained in `S`. -/
-theorem div_le (S : TruncationSet) (n : ℕ) : S / n ≤ S :=
+theorem div_le_self (S : TruncationSet) (n : ℕ) : S / n ≤ S :=
   fun e he ↦ S.mem_of_dvd (mem_div.1 he) (dvd_mul_left e n)
 
 /-- Dividing the set of all positive integers by a positive integer gives it back. -/
+@[simp]
 theorem top_div (hn : n ≠ 0) : (⊤ : TruncationSet) / n = ⊤ :=
   top_le_iff.1 fun _ he ↦
     mem_div.2 (mem_top.2 (Nat.mul_pos (Nat.pos_of_ne_zero hn) (mem_top.1 he)))
