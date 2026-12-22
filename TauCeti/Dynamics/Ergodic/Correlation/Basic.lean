@@ -249,8 +249,8 @@ private theorem inner_centeredPullback (hS : MeasurePreserving S μ μ) (F G : L
     filter_upwards [Lp.coeFn_compMeasurePreserving F hS] with x hx
     rw [RCLike.inner_apply]
     exact congrArg (· * _) hx
-  simp [centeredPullback, inner_sub_right, inner_smul_right, hU, L2.inner_const_one,
-    L2.inner_const_right, observableCorrelation_def]
+  simp [centeredPullback, inner_sub_right, inner_smul_right, hU, L2.inner_const_right,
+    observableCorrelation_def]
 
 end L2
 
