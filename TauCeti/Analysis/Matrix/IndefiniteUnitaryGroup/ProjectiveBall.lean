@@ -185,7 +185,7 @@ end Sets
 theorem sumElim_one_ne_zero {p R : Type*} [Nonempty p] [Zero R] [One R] [NeZero (1 : R)]
     (w : q → R) : (Sum.elim 1 w : p ⊕ q → R) ≠ 0 := fun h ↦
   let ⟨i⟩ := ‹Nonempty p›
-  one_ne_zero (α := R) (congrFun h (Sum.inl i))
+  one_ne_zero (α := R) (by simpa using congrFun h (Sum.inl i))
 
 variable (𝕜 q) in
 /-- The map `w ↦ [1 : w]` from `EuclideanSpace 𝕜 q` to `ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)`, as an open partial
