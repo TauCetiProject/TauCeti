@@ -108,9 +108,7 @@ private theorem linearLieSubalgebra_le_sup_inf (hKH : K ≤ H)
   refine Submodule.mem_sup.2 ⟨x, hx, y, ?_, rfl⟩
   have hyH : y ∈ H.linearLieSubalgebra := by
     simpa using sub_mem hv (linearLieSubalgebra_mono hKH hx)
-  exact mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
-    mem_inf.2 ⟨mem_linearLieSubalgebra_iff_forall_expUnit.1 hy t,
-      mem_linearLieSubalgebra_iff_forall_expUnit.1 hyH t⟩
+  exact linearLieSubalgebra_inf.ge ((LieSubalgebra.mem_inf _ _ _).2 ⟨hy, hyH⟩)
 
 /-- **The product of two subgroups whose Lie algebras span is a neighbourhood of `1`.** Let `H` be a
 closed subgroup of the units of a finite-dimensional real normed algebra, and `K ≤ H` and `L`

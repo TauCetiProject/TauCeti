@@ -222,7 +222,6 @@ theorem conj_sub_mem_of_commutator_mem
     apply Subgroup.le_of_linearLieSubalgebra_le
       (Subgroup.isClosed_ambientConnectedComponentOfOne hH)
       H.isPreconnected_ambientConnectedComponentOfOne
-      (isClosed_conjugationKernel hH W.isClosed_of_finiteDimensional)
     apply le_trans (Subgroup.linearLieSubalgebra_mono H.ambientConnectedComponentOfOne_le)
     intro y hy
     refine mem_linearLieSubalgebra_conjugationKernel_iff.mpr ⟨hy, ?_⟩

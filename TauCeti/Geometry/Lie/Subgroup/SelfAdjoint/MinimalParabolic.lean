@@ -455,8 +455,8 @@ end IsMaximalAbelianSymmetric
 /-- For `c > 0`, an element `Z` of the Lie algebra of `G` with `H₀ * Z - Z * H₀ = c • Z`
 exponentiates into the dynamic unipotent subgroup of `H₀`: the conjugates of `exp (t • Z)` are
 `exp ((t * e^{-c s}) • Z)`. -/
-theorem expUnit_mem_dynamicUnipotent {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieAlgebra) {c : ℝ}
-    (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) (t : ℝ) :
+theorem expUnit_smul_mem_dynamicUnipotent {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieAlgebra)
+    {c : ℝ} (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) (t : ℝ) :
     TauCeti.expUnit (t • Z) ∈ G.dynamicUnipotent H₀ := by
   refine mem_dynamicUnipotent.2 ⟨mem_linearLieAlgebra_iff.1 hZ t, ?_⟩
   have hsemi : SemiconjBy Z (c • 1 + H₀) H₀ := by
@@ -523,8 +523,8 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
     have h := star_mem_linearLieSubalgebra hstar hZ
     rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
   have hskew (Z) (hZ : Z ∈ V) (h : Zᵀ = -Z) : Z ∈ E := by
-    refine mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
-      mem_inf.2 ⟨mem_linearLieSubalgebra_iff_forall_expUnit.1 hZ t, ?_⟩
+    refine linearLieSubalgebra_inf.ge ((LieSubalgebra.mem_inf _ _ _).2
+      ⟨hZ, mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦ ?_⟩)
     rw [TauCeti.mem_unitarySubgroup_GL_iff, TauCeti.expUnit_coe, ← exp_transpose, transpose_smul, h,
       smul_neg, Matrix.exp_mul_exp_neg]
   have h𝔞F : 𝔞 ≤ F := fun H hH ↦
@@ -532,7 +532,7 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
       expUnit_mem_minimalParabolic (𝔞.smul_mem t hH)
   have hpos (Z) (hZ : Z ∈ V) (c : ℝ) (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) : Z ∈ F :=
     mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
-      dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ (expUnit_mem_dynamicUnipotent
+      dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ (expUnit_smul_mem_dynamicUnipotent
         (mem_linearLieSubalgebra_iff.1 hZ) hc h t)
   set D : End ℝ (Matrix m m ℝ) := LinearMap.mulLeft ℝ H₀ - LinearMap.mulRight ℝ H₀
   have hDV (Z) (hZ : Z ∈ V) : D Z ∈ V :=

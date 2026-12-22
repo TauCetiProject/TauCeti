@@ -48,19 +48,19 @@ public section
 open LieAlgebra Module
 
 /-- **Restricted root spaces of commuting diagonalizable operators span.** If `𝔞` is an abelian
-subspace of a finite-dimensional real Lie algebra and `ad H` is diagonalizable for every `H ∈ 𝔞`,
-the restricted root spaces of `𝔞` span the Lie algebra. -/
-theorem Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top {L : Type*}
-    [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] {𝔞 : Submodule ℝ L}
+subspace of a finite-dimensional Lie algebra over a field and `ad H` is diagonalizable for every
+`H ∈ 𝔞`, the restricted root spaces of `𝔞` span the Lie algebra. -/
+theorem Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top {K L : Type*}
+    [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {𝔞 : Submodule K L}
     (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0)
-    (hdiag : ∀ H ∈ 𝔞, ⨆ c, (ad ℝ L H).eigenspace c = ⊤) :
-    ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ := by
-  have hcomm : Pairwise fun H H' : 𝔞 ↦ Commute (ad ℝ L H) (ad ℝ L H') := fun H H' _ ↦
+    (hdiag : ∀ H ∈ 𝔞, ⨆ c, (ad K L H).eigenspace c = ⊤) :
+    ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤ := by
+  have hcomm : Pairwise fun H H' : 𝔞 ↦ Commute (ad K L H) (ad K L H') := fun H H' _ ↦
     TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero (hab _ H.property _ H'.property)
   have h := TauCeti.iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top
-    (fun H : 𝔞 ↦ ad ℝ L H) hcomm fun H ↦ hdiag H H.property
+    (fun H : 𝔞 ↦ ad K L H) hcomm fun H ↦ hdiag H H.property
   refine eq_top_iff.mpr (h.symm.le.trans (iSup_le fun χ ↦ ?_))
-  by_cases hχ : ⨅ H : 𝔞, End.eigenspace (ad ℝ L H) (χ H) = ⊥
+  by_cases hχ : ⨅ H : 𝔞, End.eigenspace (ad K L H) (χ H) = ⊥
   · exact hχ.le.trans bot_le
   obtain ⟨μ, rfl⟩ := Submodule.exists_dual_eq_of_iInf_eigenspace_ne_bot hχ
   exact le_iSup_of_le μ Submodule.restrictedRootSpace_eq_iInf.ge

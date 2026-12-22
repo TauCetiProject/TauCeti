@@ -19,6 +19,7 @@ import TauCeti.Geometry.Lie.Subgroup.Immersed.LieAlgebra
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # The Lie algebra and tangent spaces of a subgroup of the units of a normed algebra
@@ -64,8 +65,8 @@ translates `g · 𝔤 = 𝔤 · g`.
   `Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer`,
   and `Subgroup.map_mulLeft_linearLieSubalgebra_eq_map_mulRight`: adjoint invariance and equality
   `g · 𝔤 = 𝔤 · g` for elements of the normalizer.
-* `Subgroup.le_of_linearLieSubalgebra_le`: a closed connected subgroup lies in every closed
-  subgroup whose Lie algebra contains its own.
+* `Subgroup.le_of_linearLieSubalgebra_le`: a closed connected subgroup lies in every subgroup
+  whose Lie algebra contains its own.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_unitsVal_subtypeVal` and
   `TauCeti.Lie.EmbeddedLieSubgroupData.isSmoothEmbedding_unitsVal_subtypeVal`: the inclusion
   `K → R` of an embedded Lie subgroup `K ≤ Rˣ` has injective differential (for any complete normed
@@ -333,29 +334,18 @@ theorem star_mem_linearLieSubalgebra [StarRing R] [StarModule ℝ R] [Continuous
   mem_linearLieSubalgebra_iff.2 <|
     star_mem_linearLieAlgebra hstar (mem_linearLieSubalgebra_iff.1 hx)
 
-/-- A closed connected subgroup `G` of `Rˣ` lies in every closed subgroup `L` whose Lie algebra
-contains its own. -/
-theorem le_of_linearLieSubalgebra_le {L : Subgroup Rˣ} (hG : IsClosed (G : Set Rˣ))
-    (hconn : IsPreconnected (G : Set Rˣ)) (hL : IsClosed (L : Set Rˣ))
-    (h : G.linearLieSubalgebra ≤ L.linearLieSubalgebra) : G ≤ L := by
-  refine TauCeti.Lie.le_of_lieSubalgebraOfSubgroup_le (I := 𝓘(ℝ, R)) hG hconn hL fun x hx ↦ ?_
-  rw [← (TauCeti.Lie.unitsLieAlgebraLieEquiv (R := R)).symm_apply_apply x] at hx ⊢
-  exact mem_linearLieSubalgebra.1 (h (mem_linearLieSubalgebra.2 hx))
-
 /-- A larger subgroup of `Rˣ` has a larger linear Lie subalgebra in `R`. -/
 theorem linearLieSubalgebra_mono {K K' : Subgroup Rˣ} (h : K ≤ K') :
     K.linearLieSubalgebra ≤ K'.linearLieSubalgebra := fun _ hx ↦
   mem_linearLieSubalgebra.2
     (TauCeti.Lie.lieSubalgebraOfSubgroup_mono h (mem_linearLieSubalgebra.1 hx))
 
-/-- For closed subgroups of `Rˣ`, the linear Lie subalgebra of an intersection is the intersection
-of the linear Lie subalgebras. -/
-theorem linearLieSubalgebra_inf {K K' : Subgroup Rˣ}
-    (hK : IsClosed (K : Set Rˣ)) (hK' : IsClosed (K' : Set Rˣ)) :
+/-- The linear Lie subalgebra of an intersection of subgroups of `Rˣ`, closed or not, is the
+intersection of the linear Lie subalgebras. -/
+theorem linearLieSubalgebra_inf {K K' : Subgroup Rˣ} :
     (K ⊓ K').linearLieSubalgebra = K.linearLieSubalgebra ⊓ K'.linearLieSubalgebra := by
   ext x
-  simp only [mem_linearLieSubalgebra, LieSubalgebra.mem_inf,
-    TauCeti.Lie.lieSubalgebraOfSubgroup_inf hK hK']
+  simp only [LieSubalgebra.mem_inf, mem_linearLieSubalgebra_iff_forall_expUnit, mem_inf, forall_and]
 
 /-- For `g` in the normalizer of `K`, the left and right translates of `K.linearLieSubalgebra`
 by `g` coincide: `g · 𝔤 = 𝔤 · g`. -/
@@ -584,5 +574,23 @@ theorem eventually_exists_expUnit_of_isClosed (K : Subgroup Rˣ)
   refine ⟨log u.val.val, hu, Units.ext ?_⟩
   rw [TauCeti.expUnit_coe]
   exact he
+
+/-- A closed connected subgroup `G` of `Rˣ` lies in every subgroup `L`, closed or not, whose Lie
+algebra contains its own: near `1` the elements of `G` are exponentials of elements of the Lie
+algebra of `L`, so `G ⊓ L` is a neighbourhood of `1` in the connected group `G`. -/
+theorem le_of_linearLieSubalgebra_le {G L : Subgroup Rˣ} (hG : IsClosed (G : Set Rˣ))
+    (hconn : IsPreconnected (G : Set Rˣ)) (h : G.linearLieSubalgebra ≤ L.linearLieSubalgebra) :
+    G ≤ L := by
+  have : PreconnectedSpace G := Subtype.preconnectedSpace hconn
+  have hS : (L.subgroupOf G).toSubmonoid = ⊤ := by
+    refine Submonoid.eq_top_of_mem_nhds_one ?_
+    filter_upwards [G.eventually_exists_expUnit_of_isClosed hG] with u ⟨X, hX, hu⟩
+    have hXL := mem_linearLieSubalgebra_iff_forall_expUnit.1
+      (h (mem_linearLieSubalgebra_iff.2 hX)) 1
+    rw [one_smul, hu] at hXL
+    exact mem_subgroupOf.2 hXL
+  intro g hg
+  have hg' : (⟨g, hg⟩ : G) ∈ (L.subgroupOf G).toSubmonoid := hS ▸ Submonoid.mem_top _
+  exact mem_subgroupOf.1 hg'
 
 end Subgroup

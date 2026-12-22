@@ -254,7 +254,7 @@ private theorem continuous_rotation : Continuous (rotation ι) := by
     exact continuous_subtypeVal.matrix_transpose.matrix_fromBlocks continuous_const
       continuous_const continuous_const
 
-theorem rotation_mem (A : specialOrthogonalGroup ι ℝ) :
+theorem rotation_mem_restrictedLorentzGroup (A : specialOrthogonalGroup ι ℝ) :
     rotation ι A ∈ restrictedLorentzGroup ι := by
   refine Subgroup.mem_ambientConnectedComponentOfOne_of_continuous continuous_rotation
     (fun B ↦ ?_) (map_one _) A
@@ -312,7 +312,8 @@ private theorem pos_of_mem {f : GL (ι ⊕ Fin 2) ℝ → ℝ} (hf : Continuous 
   exact h0 x (Subgroup.ambientConnectedComponentOfOne_le _ hx) hx0
 
 /-- The elements of `SO₀(n, 1)` have determinant `1`. -/
-theorem det_eq_one_of_mem {g : GL (ι ⊕ Fin 2) ℝ} (hg : g ∈ restrictedLorentzGroup ι) :
+theorem det_eq_one_of_mem_restrictedLorentzGroup {g : GL (ι ⊕ Fin 2) ℝ}
+    (hg : g ∈ restrictedLorentzGroup ι) :
     (g : 𝕄).det = 1 := by
   have hpos : 0 < (g : 𝕄).det :=
     pos_of_mem (f := fun g ↦ (g : 𝕄).det) Units.continuous_val.matrix_det
@@ -331,7 +332,7 @@ theorem range_rotation :
   rw [Subgroup.mem_orthogonalCentralizer]
   constructor
   · rintro ⟨A, rfl⟩
-    refine ⟨rotation_mem A, ?_, fun H hH ↦ ?_⟩
+    refine ⟨rotation_mem_restrictedLorentzGroup A, ?_, fun H hH ↦ ?_⟩
     · have hA : (A : Matrix ι ι ℝ) * (A : Matrix ι ι ℝ)ᵀ = 1 :=
         (mem_orthogonalGroup_iff _ _).1 A.property.1
       rw [mem_unitarySubgroup_GL_iff, coe_rotation, fromBlocks_transpose, fromBlocks_multiply]
@@ -366,7 +367,7 @@ theorem range_rotation :
         linarith
     have hb : b = 1 := by simpa [ha] using hab
     have hdet : A.det = 1 := by
-      have h := det_eq_one_of_mem hk
+      have h := det_eq_one_of_mem_restrictedLorentzGroup hk
       rwa [hAab, ha, hb, ← one_fin_two, det_fromBlocks_zero₂₁, det_one, mul_one] at h
     refine ⟨⟨A, (mem_orthogonalGroup_iff _ _).2 hA, hdet⟩, Units.ext ?_⟩
     rw [coe_rotation, hAab, ha, hb, one_fin_two]
@@ -457,7 +458,7 @@ private theorem horospherical_mem_unitaryGroupOf (v : Multiplicative (ι → ℝ
         cons_val_fin_one, one_mul, mul_one]
       ring
 
-theorem horospherical_mem (v : Multiplicative (ι → ℝ)) :
+theorem horospherical_mem_restrictedLorentzGroup (v : Multiplicative (ι → ℝ)) :
     horospherical ι v ∈ restrictedLorentzGroup ι := by
   have hc : Continuous fun v : ι → ℝ ↦ horospherical ι (.ofAdd v) := by
     refine Units.continuous_iff.2 ⟨?_, ?_⟩
@@ -531,7 +532,7 @@ theorem range_horospherical :
   rw [boost, Subgroup.mem_dynamicUnipotent_diagonal_iff]
   constructor
   · rintro ⟨v, rfl⟩
-    refine ⟨horospherical_mem v, fun i j hij ↦ ?_⟩
+    refine ⟨horospherical_mem_restrictedLorentzGroup v, fun i j hij ↦ ?_⟩
     rw [coe_horospherical, horosphericalMatrix, ← fromBlocks_one]
     rcases i with i | i <;> rcases j with j | j
     · rfl

@@ -46,11 +46,10 @@ subalgebra stable under `Y ↦ Yᴴ`.
   `X₁ ∈ 𝔥` and `Z ⊥ 𝔥` both Hermitian. The commutator of `Z` with `Y ∈ 𝔥` lies in `𝔥` and is
   orthogonal to `𝔥`, so `Z` commutes with `𝔥`; in particular `exp Z = exp (-X₁) * p ∈ H`.
 * Let `P_c = cfc ({c}.indicator 1) Z` be the spectral projections of `Z`. On the centralizer of
-  `Z` the function `Λ g = ∑ c, c * log ‖det (P_c * g + 1 - P_c)‖` is a continuous homomorphism to
-  `ℝ`, and
+  `Z` the function `Λ g = ∑ c, c * log ‖det (P_c * g + 1 - P_c)‖` is a homomorphism to `ℝ`, and
   `Λ (exp (t Y)) = t * re (trace (Z * Y))` for `Y` commuting with `Z`. It vanishes on the
-  exponential lines of `𝔥`, so its kernel, a closed subgroup whose Lie algebra contains `𝔥`,
-  contains the connected group `H` (`TauCeti.Lie.le_of_lieSubalgebraOfSubgroup_le`). Hence
+  exponential lines of `𝔥`, so its kernel, a subgroup whose Lie algebra contains `𝔥`, contains the
+  closed connected group `H` (`Subgroup.le_of_linearLieSubalgebra_le`). Hence
   `0 = Λ (exp Z) = re (trace (Z * Z))`, so `Z = 0` and `X = X₁ ∈ 𝔥`.
 
 The finiteness of the component group is needed: the powers of `diag (2, 1/2)` form a closed
@@ -200,25 +199,6 @@ private theorem mem_charSubgroup {g : GL n 𝕜} :
   rintro ⟨x, hx, rfl⟩
   exact ⟨Submonoid.mem_units_centralizer_singleton_iff.1 x.property, hx⟩
 
-private theorem isClosed_charSubgroup : IsClosed (charSubgroup hZ : Set (GL n 𝕜)) := by
-  have hC : IsClosed {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
-    convert Submonoid.isClosed_units_centralizer {Z} using 1
-    ext g
-    exact Submonoid.mem_units_centralizer_singleton_iff.symm
-  have hcont : ContinuousOn (fun g : GL n 𝕜 ↦ charFun hZ g)
-      {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
-    simp only [charFun]
-    refine continuousOn_finsetSum _ fun c _ ↦ ContinuousOn.mul continuousOn_const ?_
-    refine ContinuousOn.log ?_ fun g hg ↦
-      norm_ne_zero_iff.2 (det_cfc_indicator_mul_ne_zero hg c)
-    exact (((continuous_const.mul Units.continuous_val).add continuous_const).sub
-      continuous_const).matrix_det.norm.continuousOn
-  have hset : (charSubgroup hZ : Set (GL n 𝕜)) =
-      {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} ∩ (fun g : GL n 𝕜 ↦ charFun hZ g) ⁻¹' {0} :=
-    Set.ext fun _ ↦ mem_charSubgroup hZ
-  rw [hset]
-  exact hcont.preimage_isClosed_of_isClosed hC isClosed_singleton
-
 end Character
 
 /-! ### The Lie algebra of a closed subgroup in matrix coordinates -/
@@ -249,7 +229,7 @@ private theorem eq_zero_of_expUnit_mem (hH : IsClosed (H : Set (GL n 𝕜)))
     (horth : ∀ Y ∈ H.linearLieSubalgebra, RCLike.re (Z * Y).trace = 0)
     (hZH : TauCeti.expUnit Z ∈ H) : Z = 0 := by
   have hle : H ≤ charSubgroup hZ :=
-    Subgroup.le_of_linearLieSubalgebra_le hH hconn (isClosed_charSubgroup hZ) fun Y hY ↦
+    Subgroup.le_of_linearLieSubalgebra_le hH hconn fun Y hY ↦
       Subgroup.mem_linearLieSubalgebra_iff.2 <|
         Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦
         (mem_charSubgroup hZ).2

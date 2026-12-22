@@ -120,32 +120,29 @@ theorem exists_flow_forall_mem_normalCore_iff_aestabilizer_eq_top [ConnectedSpac
   have h0 : u 0 = 1 := hρ.injective (by rw [hu, zero_smul, expUnit_zero, map_one])
   have hm (s t : ℝ) : u (s + t) = u s * u t :=
     hρ.injective (by rw [map_mul, hu, hu, hu, expUnit_add_smul])
-  have hle (P : Subgroup G) (hp : IsClosed (P : Set G))
+  have hle (P : Subgroup G)
       (h : E ≤ (P.map ρ).linearLieSubalgebra.toSubmodule) : P = ⊤ := by
     have hd : IsPreconnected (ρ.range : Set Rˣ) := (isConnected_range hρ.continuous).isPreconnected
     apply top_unique
     apply (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
     rw [Subgroup.map_top]
-    exact le_of_linearLieSubalgebra_le hc hd (hρ.isClosedMap _ hp) (fun _ hx ↦ h hx)
+    exact le_of_linearLieSubalgebra_le hc hd (fun _ hx ↦ h hx)
   refine ⟨u, hcont, h0, hm, ?_, ?_⟩
   · intro ht
     have hv0 : v = 0 := by
       apply eq_of_forall_exp_smul_eq
       intro t
       rw [← expUnit_coe, ← hu, ht, map_one, Units.val_one, smul_zero, NormedSpace.exp_zero]
-    have := hρ.isEmbedding.t2Space
-    have hb := hle ⊥ isClosed_singleton ((hzero hv0).le.trans bot_le)
+    have hb := hle ⊥ ((hzero hv0).le.trans bot_le)
     have hall (x : G) : x = 1 := Subgroup.mem_bot.mp (hb.ge (Subgroup.mem_top x))
     exact ⟨fun x y ↦ (hall x).trans (hall y).symm⟩
   · intro A hA
     let P := aestabilizer G μ A
-    have hp : IsClosed (P.normalCore : Set G) :=
-      P.normalCore_isClosed (isClosed_aestabilizer hA)
     refine ⟨fun ht ↦ ?_, fun h t ↦ by rw [h, normalCore_eq_self]; exact mem_top _⟩
     have hvp : v ∈ (P.normalCore.map ρ).linearLieSubalgebra.toSubmodule := by
       rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff_forall_expUnit]
       exact fun t ↦ ⟨u t, ht t, hu t⟩
-    exact top_unique ((hle _ hp (htest A hA hvp)).ge.trans P.normalCore_le)
+    exact top_unique ((hle _ (htest A hA hvp)).ge.trans P.normalCore_le)
 
 /-- In an ergodic action of a connected commutative linear group one flow
 is ergodic. Invariance under that flow forces an event to be null or conull. -/
