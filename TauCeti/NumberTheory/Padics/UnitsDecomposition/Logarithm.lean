@@ -52,6 +52,8 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
 
 * `TauCeti.padicUnitsDepth p`: the exponent `k` with `q = p ^ k`.
 * `TauCeti.unitsPrincipalLogEquiv p`: the logarithm `1 + qℤ_p ≃ₜ* ℤ_p`, `u ↦ log u / q`.
+* `MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal`: any such group isomorphism identifies
+  the principal unit filtration with the shifted power filtration.
 * `TauCeti.padicUnitsGenerator p`: the unit `γ = exp q`, with
   `TauCeti.topologicalClosure_zpowers_padicUnitsGenerator`,
   `TauCeti.topologicallyGenerates_padicUnitsGenerator` (inside the subgroup `1 + qℤ_p`),
@@ -272,6 +274,36 @@ theorem coe_unitsPrincipalLogEquiv_symm_apply (s : Multiplicative ℤ_[p]) :
   rw [unitsPrincipalLogEquiv, ContinuousMulEquiv.symm_trans_apply,
     ContinuousMulEquiv.symm_trans_apply]
   exact coe_deepUnitExpLogEquiv_symm_apply _ _
+
+/-- Under any normalization the principal unit filtration corresponds to the
+power filtration shifted by the initial depth. -/
+theorem _root_.MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal
+    (L : unitsPrincipal p (padicUnitsDepth p) ≃* Multiplicative ℤ_[p])
+    (u : unitsPrincipal p (padicUnitsDepth p)) (k : ℕ) :
+    (p : ℤ_[p]) ^ k ∣ (L u).toAdd ↔
+      (u : ℤ_[p]ˣ) ∈ unitsPrincipal p (padicUnitsDepth p + k) := by
+  have hd := padicUnitsDepth_pos p
+  constructor
+  · rintro ⟨x, hx⟩
+    let v := L.symm (.ofAdd x)
+    have hu : u = v ^ p ^ k := by
+      apply L.injective
+      apply Multiplicative.toAdd.injective
+      rw [hx, map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_pow]
+      simp [v]
+    rw [hu, Subgroup.coe_pow]
+    exact pow_pow_mem_unitsPrincipal hd v.property k
+  · induction k generalizing u with
+    | zero => simp
+    | succ k ih =>
+      rw [← Nat.add_assoc, ← map_powMonoidHom_unitsPrincipal (Nat.add_pos_left hd k)
+        (fun h => (two_le_padicUnitsDepth h).trans (Nat.le_add_right _ _))]
+      rintro ⟨v, hv, he⟩
+      let w : unitsPrincipal p (padicUnitsDepth p) :=
+        ⟨v, unitsPrincipal_antitone p (Nat.le_add_right _ k) hv⟩
+      have hu : u = w ^ p := Subtype.ext he.symm
+      rw [hu, map_pow, toAdd_pow, nsmul_eq_mul, pow_succ']
+      exact mul_dvd_mul_left _ (ih w hv)
 
 /-! ### The generator `γ = exp q` -/
 

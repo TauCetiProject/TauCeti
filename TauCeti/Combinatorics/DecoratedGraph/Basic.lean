@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.DecoratedGraph.LogLabel
-import TauCeti.Data.ZMod.LocalRing
 
 /-!
 # Decorated graphs and their isomorphisms
@@ -90,12 +89,7 @@ theorem labelOne_cast_eq_zero_iff (Φ : DecoratedGraph ℓ L V level) (v : V)
 theorem isUnit_labelOne_iff (Φ : DecoratedGraph ℓ L V level) (v : V)
     (hv : padicUnitsDepth ℓ ≤ level v) :
     IsUnit (Φ.labelOne v) ↔ level v = padicUnitsDepth ℓ := by
-  have hp := Φ.level_pos v
-  have h := Φ.labelOne_cast_eq_zero_iff v hv (k := 1) hp
-  rw [ZMod.isUnit_prime_pow_iff_castHom_ne_zero _ _ hp.ne', ZMod.castHom_apply]
-  rw [pow_one] at h
-  rw [ne_eq, h]
-  omega
+  rw [Φ.labelOne_eq v hv, isUnit_logLabel_iff]
 
 /-- At the prime two the second label at level one is forced to be one. -/
 theorem labelTwo_eq_one (Φ : DecoratedGraph ℓ L V level) (hℓ : ℓ = 2)
@@ -110,7 +104,7 @@ levels, generators and labels. -/
 structure Iso (Φ : DecoratedGraph ℓ L V level) (Ψ : DecoratedGraph ℓ L W level') where
   /-- The underlying bijection of finite-level vertices. -/
   toEquiv : V ≃ W
-  level_apply (v : V) : level' (toEquiv v) = level v
+  level_apply' (v : V) : level' (toEquiv v) = level v
   val_gen_apply' (v : V) :
     (Ψ.gen (toEquiv v) : ZMod (ℓ ^ level' (toEquiv v))).val =
       (Φ.gen v : ZMod (ℓ ^ level v)).val
@@ -137,6 +131,9 @@ theorem ext {e f : Iso Φ Ψ} (h : ∀ v, e v = f v) : e = f := DFunLike.ext e f
 @[simp]
 theorem toEquiv_apply (e : Iso Φ Ψ) (v : V) : e.toEquiv v = e v := (rfl)
 
+/-- An isomorphism preserves levels. Use explicitly since the level function is a variable. -/
+theorem level_apply (e : Iso Φ Ψ) (v : V) : level' (e v) = level v := e.level_apply' v
+
 @[simp]
 theorem val_gen_apply (e : Iso Φ Ψ) (v : V) :
     (Ψ.gen (e v) : ZMod (ℓ ^ level' (e v))).val =
@@ -158,7 +155,7 @@ theorem val_labelTwo_apply (e : Iso Φ Ψ) (v : V) : (Ψ.labelTwo (e v)).val = (
 /-- The identity on a decorated graph. -/
 def refl (Φ : DecoratedGraph ℓ L V level) : Iso Φ Φ where
   toEquiv := .refl _
-  level_apply _ := rfl
+  level_apply' _ := rfl
   val_gen_apply' _ := rfl
   val_label_apply' _ _ := rfl
   val_labelOne_apply' _ := rfl
@@ -167,7 +164,7 @@ def refl (Φ : DecoratedGraph ℓ L V level) : Iso Φ Φ where
 /-- Compose two decorated graph isomorphisms in diagrammatic order. -/
 def trans (e : Iso Φ Ψ) (f : Iso Ψ Ξ) : Iso Φ Ξ where
   toEquiv := e.toEquiv.trans f.toEquiv
-  level_apply v := (f.level_apply _).trans (e.level_apply v)
+  level_apply' v := (f.level_apply' _).trans (e.level_apply' v)
   val_gen_apply' v := (f.val_gen_apply' _).trans (e.val_gen_apply' v)
   val_label_apply' v w := (f.val_label_apply' _ _).trans (e.val_label_apply' v w)
   val_labelOne_apply' v := (f.val_labelOne_apply' _).trans (e.val_labelOne_apply' v)
@@ -176,8 +173,8 @@ def trans (e : Iso Φ Ψ) (f : Iso Ψ Ξ) : Iso Φ Ξ where
 /-- Invert a decorated graph isomorphism. -/
 def symm (e : Iso Φ Ψ) : Iso Ψ Φ where
   toEquiv := e.toEquiv.symm
-  level_apply v := by
-    have h := e.level_apply (e.toEquiv.symm v)
+  level_apply' v := by
+    have h := e.level_apply' (e.toEquiv.symm v)
     rw [Equiv.apply_symm_apply] at h
     exact h.symm
   val_gen_apply' v := by
