@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+import Mathlib.Tactic.Module
 
 /-!
 # Cuts of adelic unipotent and Levi elements
@@ -33,10 +34,13 @@ general linear groups this is `TauCeti.IsotropicSplitting.coe_levi_cutGL`.
   element is an adelic unipotent element.
 * `TauCeti.IsotropicSplitting.cut_adelicLevi`: the cut along `S` of an adelic Levi element is an
   adelic Levi element.
+* `TauCeti.IsotropicSplitting.cut_adelicCenter`: the cut along `S` of the central element `z_D(M)`
+  is `z_D(0, e_S M_f)`.
 
 ## Attribution
 
-`cut_adelicUnipotent` is adapted from `New.Exchange.closurePart_radicalElement` in
+`cut_adelicUnipotent` and `cut_adelicCenter` are adapted from
+`New.Exchange.closurePart_radicalElement` and `New.Exchange.closurePart_radicalCentre` in
 `src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
@@ -109,6 +113,26 @@ theorem cut_adelicLevi (D : IsotropicSplitting V.gram V₀.gram p)
     dsimp only
     rw [adelicUnitaryGroup.finitePart_cut, hg,
       D.finiteSplitting.coe_levi_cutGL (FiniteAdeleRing.isIdempotentElem_indicatorOne S) hse]
+
+/-- **The cut of a central element** `z_D(M)` along a conjugation-stable set `S` of finite places
+is `z_D(0, e_S M_f)`, for the indicator `e_S` of `S`. -/
+@[simp]
+theorem cut_adelicCenter (D : IsotropicSplitting V.gram V₀.gram p)
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    adelicUnitaryGroup.cut E s S hS (D.adelicCenter M) =
+      D.adelicCenter (0, FiniteAdeleRing.indicatorOne (K := E) S • M.2) := by
+  have hse : star (FiniteAdeleRing.indicatorOne (K := E) S) = FiniteAdeleRing.indicatorOne S := by
+    rw [FiniteAdeleRing.star_indicatorOne, hS]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp [adelicUnitaryGroup.cut_apply]
+  · rw [adelicUnitaryGroup.cut_apply, adelicUnitaryGroup.coe_ofFinite,
+      finiteAdelicUnitaryGroup.coe_cut, adelicUnitaryGroup.coe_finitePart, adelicCenter_snd,
+      adelicCenter_snd]
+    refine Units.ext ?_
+    rw [IsIdempotentElem.val_cutGL, val_shear, val_shear]
+    simp only [conjTranspose_smul, hse, ← smul_sub, Matrix.mul_smul, Matrix.smul_mul]
+    module
 
 end IsotropicSplitting
 

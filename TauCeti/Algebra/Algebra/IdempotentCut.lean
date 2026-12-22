@@ -24,6 +24,9 @@ and `1` on the others.
 * `IsIdempotentElem.cut`: the monoid endomorphism `g ↦ e • g + (1 - e) • 1` of `A`.
 * `IsIdempotentElem.cut_apply`: the cut of `g` is `e • g + (1 - e) • 1`.
 * `IsIdempotentElem.cut_eq_one_iff`: the cut of `g` is `1` exactly when `e • g = e • 1`.
+* `IsIdempotentElem.cut_eq_cut_iff`: the cuts of `g` and `h` agree exactly when `e • g = e • h`.
+* `IsIdempotentElem.mul_cut_eq_cut_mul_of_cut_eq`: if `h` and `g` have the same cut and
+  `g y = z g`, then `h · cut(y) = cut(z) · h`.
 * `IsIdempotentElem.map_cut`: a ring homomorphism semilinear over `φ` carries the cut along `e` to
   the cut along `φ e`.
 -/
@@ -53,6 +56,20 @@ theorem cut_eq_one_iff (he : IsIdempotentElem e) {g : A} : he.cut g = 1 ↔ e �
     rw [sub_smul, one_smul]
     abel
   rw [he.cut_apply, ← sub_eq_zero, h, sub_eq_zero]
+
+/-- The cuts of `g` and `h` along the idempotent `e` agree exactly when `e • g = e • h`. -/
+theorem cut_eq_cut_iff (he : IsIdempotentElem e) {g h : A} :
+    he.cut g = he.cut h ↔ e • g = e • h := by
+  rw [he.cut_apply, he.cut_apply, add_left_inj]
+
+/-- **Moving a cut past an element with the same cut.** If `h` and `g` have the same cut along `e`
+and `g y = z g`, then `h · cut(y) = cut(z) · h`. -/
+theorem mul_cut_eq_cut_mul_of_cut_eq (he : IsIdempotentElem e) {g h y z : A}
+    (hgh : he.cut h = he.cut g) (hyz : g * y = z * g) : h * he.cut y = he.cut z * h := by
+  have hs : e • h = e • g := he.cut_eq_cut_iff.1 hgh
+  have key : e • (h * y) = e • (z * h) := by
+    rw [← smul_mul_assoc, hs, smul_mul_assoc, hyz, ← mul_smul_comm, ← hs, mul_smul_comm]
+  simp only [he.cut_apply, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul, key]
 
 /-- A ring homomorphism `f : A →+* B` that is semilinear over `φ : R →+* S` carries the cut along
 `e` to the cut along an idempotent `e'` with `φ e = e'`. -/

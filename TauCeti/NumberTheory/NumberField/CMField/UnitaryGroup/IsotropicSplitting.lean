@@ -79,7 +79,9 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
   `u`, and `TauCeti.IsotropicSplitting.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul`:
   for isotropic `u`, `v` with `u* J₀ v = 1`, `n_v(b) n_u(a) = z_D(a* b) n_u(a) n_v(b)`.
 * `TauCeti.IsotropicSplitting.rationalEmbedding_mul_adelicCenter`: a rational point `γ` with
-  `γ k = k a` satisfies `γ z_D(M) γ⁻¹ = z_D(a M a*)`.
+  `γ k = k a` satisfies `γ z_D(M) γ⁻¹ = z_D(a M a*)`, and
+  `TauCeti.IsotropicSplitting.mul_adelicCenter_zero_of_mul_k`: a point `g` whose finite component
+  acts on the finite adelic frame by `c` satisfies `g z_D(0, N) g⁻¹ = z_D(0, c N c*)`.
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_mul_adelicLineShift_mul`: if `A` and `C` are
   splittings with frames `ι u` and `(ι u, k)`, then
   `z_C(M) = z_D(M₂₂) n_u(M₂₁* - M₁₂) z_A(M₁₁)`.
@@ -97,6 +99,9 @@ the base change and pullback of splittings.
 The centre element and the line shifts follow `New.Space.Splitting.radicalCentre` in
 `grh/src/Lib/Adelic/Witt/IwasawaDecomposition.lean` and `New.Space.Splitting.lineShift` in
 `grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, of grh-lean at revision `72fead1`.
+The conjugation of the finite centre is the step `h_part` of
+`New.Exchange.centreCoeff_mul_radicalCentre` in
+`src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of the same revision.
 The conjugation of the centre by rational points is the group law used in
 `New.Space.Splitting.centreCoeff_rat_mul`, the factorization of `z_C(M)` is
 `New.Space.Splitting.radicalCentre_comp_fromBlocks`, and the exchange of line shifts follows
@@ -850,6 +855,21 @@ theorem rationalEmbedding_mul_adelicCenter {γ : unitaryGroupOf V.gram} {a : Mat
         simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
           Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.2),
           ← Matrix.map_mul, hγ]) (X := M.2 - M.2ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
+      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
+
+/-- **Conjugating the finite centre.** If the finite component of `g ∈ G(s)` acts on the finite
+adelic frame `x_f⁻¹ k` of `D` by `c`, then `g z_D(0, N) g⁻¹ = z_D(0, c N c*)`. -/
+theorem mul_adelicCenter_zero_of_mul_k {g : adelicUnitaryGroup E s} {c : Matrix p p 𝔸ᶠ[E]}
+    (hg : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * c) (N : Matrix p p 𝔸ᶠ[E]) :
+    g * D.adelicCenter (0, N) = D.adelicCenter (0, c * N * cᴴ) * g := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp
+  · have h := D.finiteSplitting.mul_shear_of_mul_k
+      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g))
+      (by exact hg) (X := N - Nᴴ) (by simp)
     simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
       Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
       adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
