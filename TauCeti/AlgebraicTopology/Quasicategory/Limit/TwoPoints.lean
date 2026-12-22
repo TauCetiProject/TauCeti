@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
-public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
+public import TauCeti.AlgebraicTopology.SimplicialSet.PairOfVertices
 
 /-!
 # Cones over two points and cocones under two points
@@ -22,6 +22,12 @@ fibration (`SSet.slice.rlp_map_ι_one_descOne`), so that cones over the pair wit
 If `x` is terminal as well, then also the projection from cones over the pair to their cone points
 is a trivial fibration (`SSet.slice.rlp_π_descOne`). The dual statements hold for cocones and
 initial vertices.
+
+For an arbitrary pair `p : ∂Δ[1] ⟶ C`, the join `Y ⋆ ∂Δ[1]` is the union of two copies of
+`Y ⋆ Δ[0]` along `Y`. So a vertex of the slice over `p` is a pair of edges with a common source
+(`SSet.slice.exists_leg_edge_eq`), and an edge of the slice is a pair of `2`-simplices with a
+common first edge (`SSet.slice.exists_edge_map_π_eq`). Dually for the coslice
+(`SSet.coslice.exists_leg_edge_eq`, `SSet.coslice.exists_edge_map_π_eq`).
 
 ## References
 
@@ -139,6 +145,121 @@ lemma nonempty_iso_of_leg_edge_eq (hy : C.IsInitialVertex y)
   exact nonempty_iso_mk_of_rlp_monomorphisms (rlp_map_ι_one_descOne x hy) key
 
 end coslice
+
+/-! ### Vertices and edges of cones over two points -/
+
+section Gluing
+
+variable {p : (∂Δ[1] : SSet.{u}) ⟶ C}
+
+namespace slice
+
+/-- Two edges with a common source `w` to the two points of `p` are the legs of a cone over `p`
+with cone point `w`. -/
+lemma exists_leg_edge_eq (w : C _⦋0⦌)
+    (f : ∀ i : Fin 2, C.Edge w (p.app _ (yonedaEquiv (boundary.ι i)))) :
+    ∃ x : (slice p) _⦋0⦌, (π p).app _ x = w ∧
+      ∀ i : Fin 2, (leg x (yonedaEquiv (boundary.ι i))).edge = (f i).edge := by
+  let g (i : Fin 2) : join Δ[0] Δ[0] ⟶ C :=
+    (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (f i).edge
+  have hinl (i : Fin 2) : join.inl _ _ ≫ g i = yonedaEquiv.symm w := by
+    simp [g, join.inl_comp_stdSimplexIso_zero_zero_hom_assoc]
+  have hinr (i : Fin 2) : join.inr _ _ ≫ g i = boundary.ι i ≫ p := by
+    rw [← boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+    simp [g, join.inr_comp_stdSimplexIso_zero_zero_hom_assoc, -yonedaEquiv_symm_zero]
+  obtain ⟨F, hF⟩ := join.exists_map_id_boundary_ι_comp_eq Δ[0] g ((hinl 0).trans (hinl 1).symm)
+  have hp : join.inr _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
+    rw [← join.inr_map_assoc (𝟙 Δ[0]), hF, hinr]
+  have hw : join.inl _ _ ≫ F = yonedaEquiv.symm w := by
+    rw [← hinl 0, ← hF, join.inl_map_assoc, Category.id_comp]
+  exact ⟨objEquiv.symm ⟨F, hp⟩, by simp [hw, yonedaEquiv_const], fun i ↦ by simp [leg_edge, hF, g]⟩
+
+/-- An edge `e` between the cone points of two cones `x` and `x'` over two points, together with
+`2`-simplices exhibiting the legs of `x` as the composites of `e` with the legs of `x'`, is the
+image of an edge from `x` to `x'` of the slice. -/
+lemma exists_edge_map_π_eq {x x' : (slice p) _⦋0⦌}
+    (e : C.Edge ((π p).app _ x) ((π p).app _ x'))
+    (h : ∀ i : Fin 2, Edge.CompStruct e (leg x' (yonedaEquiv (boundary.ι i)))
+      (leg x (yonedaEquiv (boundary.ι i)))) :
+    ∃ η : (slice p).Edge x x', η.map (π p) = e := by
+  choose g hinl hinr h₁ h₀ using fun i ↦ (h i).exists_join_map_left
+  obtain ⟨F, hF⟩ := join.exists_map_id_boundary_ι_comp_eq Δ[1] g ((hinl 0).trans (hinl 1).symm)
+  have hp : join.inr _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
+    rw [← join.inr_map_assoc (𝟙 Δ[1]), hF, hinr, boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+  have he : join.inl _ _ ≫ F = yonedaEquiv.symm e.edge := by
+    rw [← hinl 0, ← hF, join.inl_map_assoc, Category.id_comp]
+  -- The faces of the simplex `objEquiv.symm ⟨F, hp⟩` are the cones `x` and `x'`.
+  have hface (j : Fin 2) (y : (slice p) _⦋0⦌) (hy : ∀ i, join.map (stdSimplex.δ j) (𝟙 _) ≫ g i =
+      (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (leg y (yonedaEquiv (boundary.ι i))).edge) :
+      (slice p).δ j (objEquiv.symm ⟨F, hp⟩) = y :=
+    objEquiv.injective (Subtype.ext (join.hom_ext_map_id_boundary_ι fun i ↦ by
+      have hy' := map_id_comp_objEquiv y (yonedaEquiv (boundary.ι i))
+      rw [Equiv.symm_apply_apply] at hy'
+      rw [hy', ← hy, objEquiv_δ_coe, Equiv.apply_symm_apply, ← join.map_id_comp_id_map_assoc, hF]))
+  refine ⟨Edge.mk _ (hface 1 x h₁) (hface 0 x' h₀), Edge.ext ?_⟩
+  -- `rw [Edge.mk_edge]` would elaborate the default arguments of `Edge.mk` as goals, so the
+  -- underlying simplex of the edge is read off by `change`.
+  rw [Edge.map_edge]
+  change (π p).app _ (objEquiv.symm ⟨F, hp⟩) = e.edge
+  simp [he]
+
+end slice
+
+namespace coslice
+
+/-- Two edges with a common target `w` from the two points of `p` are the legs of a cocone under
+`p` with cone point `w`. -/
+lemma exists_leg_edge_eq (w : C _⦋0⦌)
+    (f : ∀ i : Fin 2, C.Edge (p.app _ (yonedaEquiv (boundary.ι i))) w) :
+    ∃ x : (coslice p) _⦋0⦌, (π p).app _ x = w ∧
+      ∀ i : Fin 2, (leg x (yonedaEquiv (boundary.ι i))).edge = (f i).edge := by
+  let g (i : Fin 2) : join Δ[0] Δ[0] ⟶ C :=
+    (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (f i).edge
+  have hinr (i : Fin 2) : join.inr _ _ ≫ g i = yonedaEquiv.symm w := by
+    simp [g, join.inr_comp_stdSimplexIso_zero_zero_hom_assoc]
+  have hinl (i : Fin 2) : join.inl _ _ ≫ g i = boundary.ι i ≫ p := by
+    rw [← boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+    simp [g, join.inl_comp_stdSimplexIso_zero_zero_hom_assoc, -yonedaEquiv_symm_zero]
+  obtain ⟨F, hF⟩ := join.exists_map_boundary_ι_id_comp_eq Δ[0] g ((hinr 0).trans (hinr 1).symm)
+  have hp : join.inl _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
+    rw [← join.inl_map_assoc (boundary.ι i) (𝟙 Δ[0]), hF, hinl]
+  have hw : join.inr _ _ ≫ F = yonedaEquiv.symm w := by
+    rw [← hinr 0, ← hF, join.inr_map_assoc, Category.id_comp]
+  exact ⟨objEquiv.symm ⟨F, hp⟩, by simp [hw, yonedaEquiv_const], fun i ↦ by simp [leg_edge, hF, g]⟩
+
+/-- An edge `e` between the cone points of two cocones `x` and `x'` under two points, together with
+`2`-simplices exhibiting the legs of `x'` as the composites of the legs of `x` with `e`, is the
+image of an edge from `x` to `x'` of the coslice. -/
+lemma exists_edge_map_π_eq {x x' : (coslice p) _⦋0⦌}
+    (e : C.Edge ((π p).app _ x) ((π p).app _ x'))
+    (h : ∀ i : Fin 2, Edge.CompStruct (leg x (yonedaEquiv (boundary.ι i))) e
+      (leg x' (yonedaEquiv (boundary.ι i)))) :
+    ∃ η : (coslice p).Edge x x', η.map (π p) = e := by
+  choose g hinr hinl h₁ h₀ using fun i ↦ (h i).exists_join_map_right
+  obtain ⟨F, hF⟩ := join.exists_map_boundary_ι_id_comp_eq Δ[1] g ((hinr 0).trans (hinr 1).symm)
+  have hp : join.inl _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
+    rw [← join.inl_map_assoc (boundary.ι i) (𝟙 Δ[1]), hF, hinl,
+      boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+  have he : join.inr _ _ ≫ F = yonedaEquiv.symm e.edge := by
+    rw [← hinr 0, ← hF, join.inr_map_assoc, Category.id_comp]
+  -- The faces of the simplex `objEquiv.symm ⟨F, hp⟩` are the cocones `x` and `x'`.
+  have hface (j : Fin 2) (y : (coslice p) _⦋0⦌) (hy : ∀ i, join.map (𝟙 _) (stdSimplex.δ j) ≫ g i =
+      (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (leg y (yonedaEquiv (boundary.ι i))).edge) :
+      (coslice p).δ j (objEquiv.symm ⟨F, hp⟩) = y :=
+    objEquiv.injective (Subtype.ext (join.hom_ext_map_boundary_ι_id fun i ↦ by
+      have hy' := map_id_comp_objEquiv y (yonedaEquiv (boundary.ι i))
+      rw [Equiv.symm_apply_apply] at hy'
+      rw [hy', ← hy, objEquiv_δ_coe, Equiv.apply_symm_apply, join.map_id_comp_id_map_assoc, hF]))
+  refine ⟨Edge.mk _ (hface 1 x h₁) (hface 0 x' h₀), Edge.ext ?_⟩
+  -- `rw [Edge.mk_edge]` would elaborate the default arguments of `Edge.mk` as goals, so the
+  -- underlying simplex of the edge is read off by `change`.
+  rw [Edge.map_edge]
+  change (π p).app _ (objEquiv.symm ⟨F, hp⟩) = e.edge
+  simp [he]
+
+end coslice
+
+end Gluing
 
 namespace HomotopyCategory
 

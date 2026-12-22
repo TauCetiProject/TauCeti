@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Coslice
 
 /-!
@@ -31,6 +32,12 @@ slice over the vertex `2` (`SSet.slice.isPullback_horn₂₂`); dually, the cosl
 over cospans and colimit cocones under spans, so this reduces them to cones over edges and cocones
 under edges. The span `Λ[2, 0]` itself is the pushout of two copies of `Δ[0] ⋆ Δ[0] ≅ Δ[1]`
 along their cone point (`SSet.join.isPushout_horn₂₀`).
+
+Since `∂Δ[1]` is the disjoint union of two points, `Y ⋆ ∂Δ[1]` is the union of two copies of
+`Y ⋆ Δ[0]` along `Y`: two maps `Y ⋆ Δ[0] ⟶ C` agreeing on `Y` glue to a map `Y ⋆ ∂Δ[1] ⟶ C`
+(`SSet.join.exists_map_id_boundary_ι_comp_eq`), and maps out of `Y ⋆ ∂Δ[1]` are determined by
+their restrictions to the two copies (`SSet.join.hom_ext_map_id_boundary_ι`). Dually for
+`∂Δ[1] ⋆ Y` (`SSet.join.exists_map_boundary_ι_id_comp_eq`, `SSet.join.hom_ext_map_boundary_ι_id`).
 
 ## References
 
@@ -116,6 +123,42 @@ lemma isPushout_horn₂₀ :
   horn₂₀.isPushout.of_iso (Iso.refl _) (stdSimplexIso 0 0).symm (stdSimplexIso 0 0).symm
     (Iso.refl _) (by simp [δ_one_comp_stdSimplexIso_inv]) (by simp [δ_one_comp_stdSimplexIso_inv])
     (by simp) (by simp)
+
+/-- Two maps `Y ⋆ Δ[0] ⟶ C` which agree on `Y` glue to a map `Y ⋆ ∂Δ[1] ⟶ C`. -/
+lemma exists_map_id_boundary_ι_comp_eq (f : Fin 2 → (join Y Δ[0] ⟶ C))
+    (h : inl Y Δ[0] ≫ f 0 = inl Y Δ[0] ≫ f 1) :
+    ∃ F : join Y ∂Δ[1] ⟶ C, ∀ i, map (𝟙 Y) (boundary.ι i) ≫ F = f i := by
+  have sq := isPushout_map_id_left Y (boundary.isPushout_ι_one_ι_zero.{u})
+  have := isIso_inl (K := Y) (Subcomplex.not_nonempty_bot (X := Δ[0]))
+  refine ⟨sq.desc (f 1) (f 0) ?_, fun i ↦ ?_⟩
+  · rw [← cancel_epi (inl Y _)]
+    simpa only [inl_map_assoc, Category.id_comp] using h.symm
+  · fin_cases i
+    exacts [sq.inr_desc _ _ _, sq.inl_desc _ _ _]
+
+/-- Two maps `Δ[0] ⋆ Y ⟶ C` which agree on `Y` glue to a map `∂Δ[1] ⋆ Y ⟶ C`. -/
+lemma exists_map_boundary_ι_id_comp_eq (f : Fin 2 → (join Δ[0] Y ⟶ C))
+    (h : inr Δ[0] Y ≫ f 0 = inr Δ[0] Y ≫ f 1) :
+    ∃ F : join ∂Δ[1] Y ⟶ C, ∀ i, map (boundary.ι i) (𝟙 Y) ≫ F = f i := by
+  have sq := isPushout_map_id_right Y (boundary.isPushout_ι_one_ι_zero.{u})
+  have := isIso_inr (L := Y) (Subcomplex.not_nonempty_bot (X := Δ[0]))
+  refine ⟨sq.desc (f 1) (f 0) ?_, fun i ↦ ?_⟩
+  · rw [← cancel_epi (inr _ Y)]
+    simpa only [inr_map_assoc, Category.id_comp] using h.symm
+  · fin_cases i
+    exacts [sq.inr_desc _ _ _, sq.inl_desc _ _ _]
+
+variable {Y} in
+/-- Maps `Y ⋆ ∂Δ[1] ⟶ C` are equal when their restrictions to the two copies of `Y ⋆ Δ[0]` are. -/
+lemma hom_ext_map_id_boundary_ι {F G : join Y ∂Δ[1] ⟶ C}
+    (h : ∀ i, map (𝟙 Y) (boundary.ι i) ≫ F = map (𝟙 Y) (boundary.ι i) ≫ G) : F = G :=
+  (isPushout_map_id_left Y (boundary.isPushout_ι_one_ι_zero.{u})).hom_ext (h 1) (h 0)
+
+variable {Y} in
+/-- Maps `∂Δ[1] ⋆ Y ⟶ C` are equal when their restrictions to the two copies of `Δ[0] ⋆ Y` are. -/
+lemma hom_ext_map_boundary_ι_id {F G : join ∂Δ[1] Y ⟶ C}
+    (h : ∀ i, map (boundary.ι i) (𝟙 Y) ≫ F = map (boundary.ι i) (𝟙 Y) ≫ G) : F = G :=
+  (isPushout_map_id_right Y (boundary.isPushout_ι_one_ι_zero.{u})).hom_ext (h 1) (h 0)
 
 end join
 
