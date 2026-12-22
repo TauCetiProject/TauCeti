@@ -48,6 +48,8 @@ Hausdorff and second countable pieces apply to the double directly.
 * `TauCeti.SmoothCollar.isInvertible_mfderiv_double_inl` (and the `inr` version): for `1 ≤ k`,
   the derivative of each inclusion is invertible, so it identifies the tangent spaces of `M` and of
   `D(M)` along each copy.
+* `TauCeti.SmoothCollar.isLocalDiffeomorph_double_inl_interior`: on the interior of `M`, the first
+  inclusion is a `C^k` local diffeomorphism.
 
 ## References
 
@@ -390,6 +392,22 @@ theorem isInvertible_mfderiv_double_inr (hk : 1 ≤ k) (x : M) :
     letI := c.doubleChartedSpace
     (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) (BoundaryDouble.inr (n := n) (M := M)) x).IsInvertible :=
   c.isInvertible_mfderiv_of_isSmoothEmbedding hk (c.isSmoothEmbedding_double_inr hk) x
+
+/-- **The first inclusion is a local diffeomorphism on the interior**: restricted to the interior
+of `M`, the inclusion `ι₁ : M → D(M)` is a `C^k` local diffeomorphism. -/
+theorem isLocalDiffeomorph_double_inl_interior :
+    letI := c.doubleChartedSpace
+    IsLocalDiffeomorph (𝓡 (n + 1)) (𝓡 (n + 1)) k
+      fun x : (𝓡∂ (n + 1)).interior M ↦ BoundaryDouble.inl (n := n) x.val := by
+  let _ := c.doubleChartedSpace
+  -- `BoundaryDouble.inl` is the first inclusion of the boundary pushout.
+  have e : (fun x : (𝓡∂ (n + 1)).interior M ↦ BoundaryDouble.inl (n := n) x.val) =
+      ((𝓡∂ (n + 1)).interior M).domRestrict
+        (ConcreteCategory.hom (pushout.inl (BoundaryPushout.seamInl M)
+          (BoundaryPushout.seamInr (Homeomorph.refl _)))) :=
+    funext fun x ↦ congrFun BoundaryDouble.inl_eq_pushout_inl x.val
+  rw [e]
+  exact BoundaryPushout.isLocalDiffeomorph_inl_interior c c (Diffeomorph.refl (𝓡 n) _ k)
 
 end SmoothCollar
 

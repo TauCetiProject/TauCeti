@@ -76,7 +76,7 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
   of `E`.
 * `ModelWithCorners.isLocalDiffeomorph_subtypeVal_interior`: the inclusion of the interior is a
   `C^n` local diffeomorphism.
-* `ModelWithCorners.isLocalDiffeomorph_comp_subtypeVal_interior`: a `C^n` map, `1 ≤ n`, with
+* `ContMDiff.isLocalDiffeomorph_comp_subtypeVal_interior`: a `C^n` map, `1 ≤ n`, with
   invertible differential at every interior point is a local diffeomorphism on the interior.
 
 ## References
@@ -380,7 +380,8 @@ variable {𝕂 : Type*} [RCLike 𝕂] {E₁ H₁ M₁ F₁ G₁ N₁ : Type*} [N
 /-- **The inverse function theorem on the interior.** A `C^n` map `f`, `1 ≤ n`, out of a manifold
 with corners `M` whose differential is invertible at every interior point restricts to a `C^n` local
 diffeomorphism on the interior of `M`, with its charts in the model vector space. -/
-theorem isLocalDiffeomorph_comp_subtypeVal_interior [IsManifold I₁ n M₁] [IsManifold J₁ n N₁]
+theorem _root_.ContMDiff.isLocalDiffeomorph_comp_subtypeVal_interior
+    [IsManifold I₁ n M₁] [IsManifold J₁ n N₁]
     {f : M₁ → N₁} (hf : ContMDiff I₁ J₁ n f) (hn : 1 ≤ n)
     (hd : ∀ x ∈ I₁.interior M₁, (mfderiv I₁ J₁ f x).IsInvertible) :
     IsLocalDiffeomorph 𝓘(𝕂, E₁) J₁ n (f ∘ (Subtype.val : I₁.interior M₁ → M₁)) := fun x ↦ by

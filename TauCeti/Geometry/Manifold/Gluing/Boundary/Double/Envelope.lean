@@ -38,9 +38,9 @@ a compact manifold without boundary (`TauCeti.SmoothCollar.isManifold_double`). 
 diffeomorphism is the inverse of the inclusion of the interior of `W` into `N`, followed by the
 first inclusion of that interior into `D(W)`. Both are injective local diffeomorphisms: the
 first by the inverse function theorem on the interior
-(`ModelWithCorners.isLocalDiffeomorph_comp_subtypeVal_interior`), since the inclusion of `W` into
+(`ContMDiff.isLocalDiffeomorph_comp_subtypeVal_interior`), since the inclusion of `W` into
 `N` has invertible derivatives (`TauCeti.isInvertible_mfderiv_subtypeVal_scalarRegularSublevel`),
-the second by `TauCeti.BoundaryPushout.isLocalDiffeomorph_inl_interior`. A point of `N` is added
+the second by `TauCeti.SmoothCollar.isLocalDiffeomorph_double_inl_interior`. A point of `N` is added
 to `K` so that the interior of `W` is nonempty, as the inverse of an injective local
 diffeomorphism requires; an empty `N` has the empty double as envelope.
 
@@ -98,8 +98,8 @@ theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace {K : Set N}
   -- The inclusion of the interior of the sublevel into `N`.
   let ι : (𝓡∂ (n + 1)).interior {x | f x ≤ c} → N := fun x ↦ x.val.val
   have hι : IsLocalDiffeomorph (𝓡 (n + 1)) I ∞ ι :=
-    ModelWithCorners.isLocalDiffeomorph_comp_subtypeVal_interior
-      (contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm f.contMDiff) hm fun x _ ↦
+    (contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm f.contMDiff
+      ).isLocalDiffeomorph_comp_subtypeVal_interior hm fun x _ ↦
         isInvertible_mfderiv_subtypeVal_scalarRegularSublevel (f.contMDiff.of_le hm) hreg hn x
   obtain ⟨x₀, hx₀⟩ := htne hN
   have hx₀c : f x₀ < c := hKc (mem_union_right _ hx₀)
@@ -109,14 +109,8 @@ theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace {K : Set N}
   -- The first inclusion of the interior into the double.
   let κ : (𝓡∂ (n + 1)).interior {x | f x ≤ c} → BoundaryDouble n {x | f x ≤ c} :=
     fun x ↦ BoundaryDouble.inl x.val
-  have hκ : IsLocalDiffeomorph (𝓡 (n + 1)) (𝓡 (n + 1)) ∞ κ := by
-    -- `BoundaryDouble.inl` is the first inclusion of the boundary pushout.
-    have e : κ = ((𝓡∂ (n + 1)).interior {x | f x ≤ c}).domRestrict
-        (CategoryTheory.ConcreteCategory.hom (CategoryTheory.Limits.pushout.inl
-          (BoundaryPushout.seamInl _) (BoundaryPushout.seamInr (Homeomorph.refl _)))) :=
-      funext fun x ↦ congrFun BoundaryDouble.inl_eq_pushout_inl x.val
-    rw [e]
-    exact BoundaryPushout.isLocalDiffeomorph_inl_interior col col (Diffeomorph.refl (𝓡 n) _ ∞)
+  have hκ : IsLocalDiffeomorph (𝓡 (n + 1)) (𝓡 (n + 1)) ∞ κ :=
+    col.isLocalDiffeomorph_double_inl_interior
   have hκinj : Injective κ := fun x y h ↦ Subtype.ext (BoundaryDouble.inl_inj.1 h)
   let Λ := (hκ.isLocalDiffeomorphOn univ).partialDiffeomorphOfInjOn isOpen_univ hκinj.injOn
   refine ⟨Ψ.symm.trans Λ, fun x hx ↦ ?_⟩
