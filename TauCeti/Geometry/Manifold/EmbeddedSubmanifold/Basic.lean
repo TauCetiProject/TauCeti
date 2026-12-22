@@ -136,12 +136,17 @@ theorem isEmbeddedSubmanifoldAt_preimage_subtypeVal {U : Opens M} {x : U} :
     · exact ⟨ι.map_source hxι, by rwa [← ι.left_inv hxι] at hx⟩
     · rw [OpenPartialHomeomorph.trans_source] at hy
       rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hA.mem_iff hy.2, mem_preimage]
-      exact iff_of_eq (congrArg (· ∈ A) (ι.right_inv hy.1).symm)
+      -- `ι` is the inclusion `U → M`, so `ι.symm y` is `y` read as a point of `U`.
+      have hy' := ι.right_inv hy.1
+      simp only [ι, TopologicalSpace.Opens.openPartialHomeomorphSubtypeCoe_coe] at hy' ⊢
+      rw [hy']
     · exact hφ.comp (hι.mono inter_subset_left) fun y hy ↦ hy.2
     · exact contMDiff_subtypeVal.comp_contMDiffOn (hφ'.mono inter_subset_left)
   · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩
     refine ⟨L, ι.trans φ, hL, ⟨hxι, hx⟩, isSliceChart_iff.2 fun y hy ↦ ?_, ?_, ?_⟩
-    · exact hA.mem_iff hy.2
+    · rw [OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage] at hy
+      rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hA.mem_iff hy.2, mem_preimage]
+      simp only [ι, TopologicalSpace.Opens.openPartialHomeomorphSubtypeCoe_coe]
     · exact hφ.comp contMDiff_subtypeVal.contMDiffOn fun y hy ↦ hy.2
     · exact hι.comp (hφ'.mono inter_subset_left) fun y hy ↦ hy.2
 
@@ -155,17 +160,20 @@ theorem _root_.Diffeomorph.isEmbeddedSubmanifoldAt_image_iff (f : M ≃ₘ^r⟮I
     refine ⟨L, f.toHomeomorph.transOpenPartialHomeomorph φ, hL, hx,
       isSliceChart_iff.2 fun y hy ↦ ?_, hφ.comp f.contMDiff.contMDiffOn fun y hy ↦ hy,
       f.symm.contMDiff.comp_contMDiffOn hφ'⟩
-    rw [← hf.mem_set_image]
-    exact hA.mem_iff hy
+    rw [Homeomorph.transOpenPartialHomeomorph_source, mem_preimage,
+      Diffeomorph.coe_toHomeomorph] at hy
+    rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
+      Diffeomorph.coe_toHomeomorph, ← hA.mem_iff hy, hf.mem_set_image]
   · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩
     refine ⟨L, f.symm.toHomeomorph.transOpenPartialHomeomorph φ, hL, ?_,
       isSliceChart_iff.2 fun y hy ↦ ?_, hφ.comp f.symm.contMDiff.contMDiffOn fun y hy ↦ hy,
       f.contMDiff.comp_contMDiffOn hφ'⟩
     · rw [Homeomorph.transOpenPartialHomeomorph_source, mem_preimage]
       exact (f.symm_apply_apply x).symm ▸ hx
-    · refine Iff.trans ?_ (hA.mem_iff hy)
-      exact (congrArg (· ∈ f '' A) (f.apply_symm_apply y)).to_iff.symm.trans
-        hf.mem_set_image
+    · rw [Homeomorph.transOpenPartialHomeomorph_source, mem_preimage,
+        Diffeomorph.coe_toHomeomorph] at hy
+      rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
+        Diffeomorph.coe_toHomeomorph, ← hA.mem_iff hy, ← hf.mem_set_image, f.apply_symm_apply]
 
 /-! ### The regular and the singular locus -/
 

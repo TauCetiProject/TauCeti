@@ -53,14 +53,15 @@ theorem Topology.IsEmbedding.isEmbeddedSubmanifoldAt_range [I.Boundaryless] [J.B
     h.equiv.contDiff.contMDiff.comp_contMDiffOn hs,
     hs'.comp h.equiv.symm.contDiff.contMDiff.contMDiffOn fun y hy ↦ hy⟩
   · exact (LinearEquiv.ofInjective ι hι).rank_eq_natCast_iff.1 hk
-  · rw [hΦ.mem_iff hy]
-    constructor
-    · intro hy0
-      refine ⟨(Φ y).1, ?_⟩
-      exact congrArg h.equiv (Prod.ext rfl (mem_prod.1 hy0).2.symm)
-    · rintro ⟨z, hz⟩
-      have : (z, (0 : F)) = Φ y := h.equiv.injective hz
-      simp [← this]
+  · -- Both sides say that the second coordinate of `Φ y` vanishes.
+    rw [OpenPartialHomeomorph.transHomeomorph_source] at hy
+    rw [hΦ.mem_iff hy, OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
+      SetLike.mem_coe, LinearMap.mem_range]
+    simp only [ι, LinearMap.coe_comp, Function.comp_apply, LinearMap.inl_apply,
+      ContinuousLinearEquiv.coe_toHomeomorph, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, h.equiv.injective.eq_iff, mem_prod, mem_univ,
+      mem_singleton_iff, true_and]
+    exact ⟨fun hy0 ↦ ⟨(Φ y).1, Prod.ext rfl hy0.symm⟩, by rintro ⟨z, hz⟩; rw [← hz]⟩
 
 /-- Every point of the image of a `C^r` embedding of a `k`-dimensional boundaryless manifold into a
 boundaryless manifold is a regular point of this image. -/

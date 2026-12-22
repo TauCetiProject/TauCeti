@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Analysis.Calculus.ContDiff.Shear
 import TauCeti.Analysis.Calculus.TangentCone.Chart
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
@@ -31,7 +32,7 @@ for `A` to be a `C^r` embedded `k`-submanifold near `x` (`TauCeti.IsEmbeddedSubm
   So a subset `A` of a real normed space is not a submanifold at `x` if it contains curves leaving
   `x` with more than `k` linearly independent velocities
   (`TauCeti.IsEmbeddedSubmanifoldAt.card_le_of_linearIndependent`): a crossing point or a corner is
-  singular (`TauCeti.not_isEmbeddedSubmanifoldAt_one_of_linearIndependent`).
+  singular (`TauCeti.not_isEmbeddedSubmanifoldAt_of_linearIndependent`).
 * **Affine subspaces** are submanifolds near each of their points
   (`AffineSubspace.isEmbeddedSubmanifoldAt`), in particular lines
   (`TauCeti.isEmbeddedSubmanifoldAt_span_singleton`).
@@ -92,9 +93,12 @@ theorem IsEmbeddedSubmanifoldAt.exists_tangentSpace {𝕜 E : Type*} [Nontrivial
     · exact (hφ'.contDiffAt (φ.open_target.mem_nhds hT)).comp (0 : 𝕜) hc
     · rw [← h0] at hD'
       simpa [Function.comp_def] using hD'.comp_hasDerivAt (0 : 𝕜) hd
-    · filter_upwards [hc.continuousAt.preimage_mem_nhds (φ.open_target.mem_nhds hT)] with t ht
-      rw [hA.mem_iff (φ.map_target ht), φ.right_inv ht]
-      exact L.add_mem ((hA.mem_iff hxφ).1 hx) (L.smul_mem t (Submodule.mem_comap.1 hv))
+    · -- The curve is the slice-chart parametrization along `t ↦ t • D v ∈ L`.
+      have hl : Tendsto (fun t : 𝕜 ↦ t • (⟨D v, Submodule.mem_comap.1 hv⟩ : L)) (𝓝 0) (𝓝 0) :=
+        (by fun_prop : Continuous fun t : 𝕜 ↦ t • (⟨D v, Submodule.mem_comap.1 hv⟩ : L)).tendsto'
+          0 0 (zero_smul _ _)
+      filter_upwards [hl.eventually (hA.eventually_symm_add_mem hxφ hx)] with t ht
+      rwa [Submodule.coe_smul] at ht
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {A : Set E} {x : E}
 
@@ -116,7 +120,7 @@ theorem IsEmbeddedSubmanifoldAt.card_le_of_linearIndependent {ι : Type*} [Finty
 
 /-- A set that contains two half-lines from `x` in linearly independent directions, near `x`, is not
 a curve near `x`, whatever the class `r ≥ 1`. -/
-theorem not_isEmbeddedSubmanifoldAt_one_of_linearIndependent {a b : E} (hr : 1 ≤ r) (hx : x ∈ A)
+theorem not_isEmbeddedSubmanifoldAt_of_linearIndependent {a b : E} (hr : 1 ≤ r) (hx : x ∈ A)
     (hab : LinearIndependent ℝ ![a, b]) (ha : ∀ᶠ t : ℝ in 𝓝[>] 0, x + t • a ∈ A)
     (hb : ∀ᶠ t : ℝ in 𝓝[>] 0, x + t • b ∈ A) : ¬ IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r 1 A x := by
   intro h
@@ -170,8 +174,13 @@ theorem IsEmbeddedSubmanifoldAt.preimage_continuousLinearEquiv {A : Set E'} (e :
     (e.toHomeomorph.transOpenPartialHomeomorph φ).transHomeomorph e.symm.toHomeomorph, ?_, hx,
     isSliceChart_iff.2 fun y hy ↦ ?_, ?_, ?_⟩
   · exact (e.symm.toLinearEquiv.submoduleMap L).rank_eq_natCast_iff.1 hL
-  · refine (hA.mem_iff (y := e y) hy).trans ?_
-    exact (e.symm.injective.mem_set_image (s := (L : Set E')) (a := φ (e y))).symm
+  · rw [OpenPartialHomeomorph.transHomeomorph_source, Homeomorph.transOpenPartialHomeomorph_source,
+      mem_preimage, ContinuousLinearEquiv.coe_toHomeomorph] at hy
+    rw [OpenPartialHomeomorph.transHomeomorph_apply, Homeomorph.transOpenPartialHomeomorph_apply,
+      Function.comp_apply, Function.comp_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+      ContinuousLinearEquiv.coe_toHomeomorph, mem_preimage, hA.mem_iff hy, Submodule.map_coe,
+      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
+      e.symm.injective.mem_set_image]
   · exact (e.symm.contDiff.comp_contDiffOn
       (hφ.comp e.contDiff.contDiffOn fun y hy ↦ hy)).contMDiffOn
   · exact (e.symm.contDiff.comp_contDiffOn
@@ -192,30 +201,12 @@ theorem _root_.ContinuousLinearEquiv.isEmbeddedSubmanifoldAt_preimage_iff {A : S
 theorem _root_.ContDiffOn.isEmbeddedSubmanifoldAt_graph {f : F → G} {U : Set F}
     (hf : ContDiffOn 𝕜 r f U) (hU : IsOpen U) (hF : Module.rank 𝕜 F = k) {x : F × G}
     (hx : x.1 ∈ U) : IsEmbeddedSubmanifoldAt 𝓘(𝕜, F × G) r k {p | p.2 = f p.1} x := by
-  have hfst : ContDiffOn 𝕜 r (fun p : F × G ↦ f p.1) (U ×ˢ univ) :=
-    hf.comp contDiff_fst.contDiffOn fun p hp ↦ hp.1
-  have h1 : ContDiffOn 𝕜 r (fun p : F × G ↦ (p.1, p.2 - f p.1)) (U ×ˢ univ) :=
-    contDiff_fst.contDiffOn.prodMk (contDiff_snd.contDiffOn.sub hfst)
-  have h2 : ContDiffOn 𝕜 r (fun p : F × G ↦ (p.1, p.2 + f p.1)) (U ×ˢ univ) :=
-    contDiff_fst.contDiffOn.prodMk (contDiff_snd.contDiffOn.add hfst)
-  -- The chart `(y, z) ↦ (y, z - f y)` flattens the graph onto `F × 0`.
-  let φ : OpenPartialHomeomorph (F × G) (F × G) :=
-    { toFun := fun p ↦ (p.1, p.2 - f p.1)
-      invFun := fun p ↦ (p.1, p.2 + f p.1)
-      source := U ×ˢ univ
-      target := U ×ˢ univ
-      map_source' := fun _ hp ↦ ⟨hp.1, mem_univ _⟩
-      map_target' := fun _ hp ↦ ⟨hp.1, mem_univ _⟩
-      left_inv' := fun _ _ ↦ by simp
-      right_inv' := fun _ _ ↦ by simp
-      open_source := hU.prod isOpen_univ
-      open_target := hU.prod isOpen_univ
-      continuousOn_toFun := h1.continuousOn
-      continuousOn_invFun := h2.continuousOn }
+  -- The shear chart `(y, z) ↦ (y, z - f y)` flattens the graph onto `F × 0`.
+  obtain ⟨φ, hφ, hφ', hsrc, happ⟩ := hf.exists_contDiffOn_graphShear hU
   refine isEmbeddedSubmanifoldAt_iff.2 ⟨LinearMap.range (LinearMap.inl 𝕜 F G), φ, ?_,
-    ⟨hx, mem_univ _⟩, isSliceChart_iff.2 fun p _ ↦ ?_, h1.contMDiffOn, h2.contMDiffOn⟩
+    (hsrc x).2 hx, isSliceChart_iff.2 fun p _ ↦ ?_, hφ.contMDiffOn, hφ'.contMDiffOn⟩
   · exact (LinearEquiv.ofInjective _ LinearMap.inl_injective).rank_eq_natCast_iff.1 hF
-  · simp [φ, LinearMap.range_inl, sub_eq_zero]
+  · simp [happ, LinearMap.range_inl, sub_eq_zero]
 
 /-- The graph `{(y, f y)}` of a `C^r` function `f : F → G` on a `k`-dimensional normed space `F` is
 a `C^r` embedded `k`-submanifold of `F × G` near each point. -/

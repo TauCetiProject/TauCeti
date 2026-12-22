@@ -62,7 +62,7 @@ theorem singularLocus_iUnion_halfLine {ι : Type*} [Finite ι] {u : ι → E} (h
     filter_upwards [self_mem_nhdsWithin] with t ht
     exact mem_iUnion.2 ⟨l, add_smul_mem_halfLine 0 (u l) (mem_Ioi.1 ht).le⟩
   refine Subset.antisymm (fun x hx ↦ ?_) (singleton_subset_iff.2 (mem_singularLocus.2
-    ⟨h0, not_isEmbeddedSubmanifoldAt_one_of_linearIndependent hr h0 hij (hev i) (hev j)⟩))
+    ⟨h0, not_isEmbeddedSubmanifoldAt_of_linearIndependent hr h0 hij (hev i) (hev j)⟩))
   obtain ⟨hxA, hxr⟩ := mem_singularLocus.1 hx
   by_contra hx0
   obtain ⟨m, hm⟩ := mem_iUnion.1 hxA
