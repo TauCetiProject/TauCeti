@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
+public import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 
@@ -16,13 +18,16 @@ import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 The universal property of Kähler differentials identifies derivations with the dual of the
 Kähler module. Taking exterior powers and applying the exterior-power dual pairing pairs
 polyvectors with differential forms. When the Kähler module is finite projective, this map is
-an isomorphism to the dual of the corresponding exterior power.
+an isomorphism to the dual of the corresponding exterior power. Conjugating derivations by an
+isomorphism of algebras transports polyvector fields along it.
 
 ## Main declarations
 
 * `KaehlerDifferential.Polyvector` is the module of polyvector fields of a given degree.
 * `KaehlerDifferential.polyvectorPairing` is the map to the dual of differential forms.
 * `KaehlerDifferential.polyvectorPairingEquiv` is its finite-projective refinement.
+* `KaehlerDifferential.polyvectorMap` is the transport of polyvector fields along an isomorphism
+  of algebras, sending `D₁ ∧ ⋯ ∧ Dₙ` to the wedge of the conjugates `e ∘ Dᵢ ∘ e⁻¹`.
 
 ## References
 
@@ -111,5 +116,63 @@ lemma polyvectorPairing_zero (w : Polyvector k A 0) (z : ⋀[A]^0 Ω[A⁄k]) :
     ← LinearEquiv.coe_toLinearMap (exteriorPower.zeroEquiv A (Dual A Ω[A⁄k])),
         ← LinearMap.comp_apply,
     exteriorPower.zeroEquiv_naturality, LinearEquiv.coe_toLinearMap]
+
+/-! ### Transport along isomorphisms of algebras -/
+
+section Transport
+
+variable {k A} {B C : Type*} [CommRing B] [Algebra k B] [CommRing C] [Algebra k C]
+
+/-- Conjugation `D ↦ e ∘ D ∘ e⁻¹` of derivations by an isomorphism `e : A ≃ₐ[k] B`, as a map
+semilinear over `e`. -/
+private noncomputable def conjDerivation (e : A ≃ₐ[k] B) :
+    Derivation k A A →ₛₗ[(e : A →+* B)] Derivation k B B where
+  toFun D := D.conjAlgEquiv e
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+
+/-- The transport of polyvector fields along an isomorphism `e : A ≃ₐ[k] B` of `k`-algebras: the
+map, semilinear over `e`, sending `D₁ ∧ ⋯ ∧ Dₙ` to the wedge of the conjugates `e ∘ Dᵢ ∘ e⁻¹`. -/
+noncomputable def polyvectorMap (e : A ≃ₐ[k] B) (n : ℕ) :
+    Polyvector k A n →ₛₗ[(e : A →+* B)] Polyvector k B n where
+  toFun ξ := ⟨ExteriorAlgebra.semilinearMap (conjDerivation e) ξ,
+    ExteriorAlgebra.semilinearMap_mem_exteriorPower _ ξ.property⟩
+  map_add' _ _ := Subtype.ext (by simp)
+  map_smul' _ _ := Subtype.ext (by simp)
+
+/-- The transport of a wedge of derivations is the wedge of their conjugates. -/
+@[simp]
+lemma polyvectorMap_ιMulti (e : A ≃ₐ[k] B) (n : ℕ) (derivs : Fin n → Derivation k A A) :
+    polyvectorMap e n (exteriorPower.ιMulti A n derivs) =
+      exteriorPower.ιMulti B n fun i ↦ (derivs i).conjAlgEquiv e :=
+  Subtype.ext (ExteriorAlgebra.semilinearMap_ιMulti _ _ _)
+
+/-- Transport along the identity is the identity. -/
+@[simp]
+lemma polyvectorMap_refl (n : ℕ) (ξ : Polyvector k A n) :
+    polyvectorMap (AlgEquiv.refl : A ≃ₐ[k] A) n ξ = ξ :=
+  exteriorPower.semilinearMap_ext
+    (show ((AlgEquiv.refl : A ≃ₐ[k] A) : A →+* A) = RingHom.id A from RingHom.ext fun _ ↦ rfl)
+    (polyvectorMap AlgEquiv.refl n) LinearMap.id (fun derivs ↦ by
+      rw [polyvectorMap_ιMulti, LinearMap.id_apply]
+      exact congrArg _ (funext fun i ↦ Derivation.ext fun a ↦ by simp)) ξ
+
+/-- Transport along a composite of isomorphisms is the composite of the transports. -/
+lemma polyvectorMap_trans (e : A ≃ₐ[k] B) (f : B ≃ₐ[k] C) (n : ℕ) (ξ : Polyvector k A n) :
+    polyvectorMap (e.trans f) n ξ = polyvectorMap f n (polyvectorMap e n ξ) := by
+  have : RingHomCompTriple (e : A →+* B) (f : B →+* C) (e.trans f : A →+* C) :=
+    ⟨RingHom.ext fun _ ↦ rfl⟩
+  refine exteriorPower.semilinearMap_ext rfl (polyvectorMap (e.trans f) n)
+    ((polyvectorMap f n).comp (polyvectorMap e n)) (fun derivs ↦ ?_) ξ
+  rw [LinearMap.comp_apply, polyvectorMap_ιMulti, polyvectorMap_ιMulti, polyvectorMap_ιMulti]
+  exact congrArg _ (funext fun i ↦ Derivation.ext fun a ↦ by simp)
+
+/-- Transport along `e` and back along `e⁻¹` is the identity. -/
+@[simp]
+lemma polyvectorMap_symm_polyvectorMap (e : A ≃ₐ[k] B) (n : ℕ) (ξ : Polyvector k A n) :
+    polyvectorMap e.symm n (polyvectorMap e n ξ) = ξ := by
+  rw [← polyvectorMap_trans, AlgEquiv.self_trans_symm, polyvectorMap_refl]
+
+end Transport
 
 end KaehlerDifferential
