@@ -99,17 +99,16 @@ theorem isIntegral_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
     exact ⟨(), EuclideanSpace.single 0 t, mem_univ _, by simpa [lineMap] using ht,
       by rw [range_lineMapDeriv, hp, grassmannian.range_coe_spanLine]⟩
 
-private theorem countablyRectifiable_line (a : E) (hu₀ : u ≠ 0) :
+private theorem countablyRectifiable_line (a u : E) :
     CountablyRectifiable 1 (range fun t : ℝ ↦ a + t • u) := by
   rw [← range_lineMap, ← image_univ]
-  exact .of_injective_fderiv .univ (fun t _ ↦ (hasFDerivAt_lineMap a u t).hasFDerivWithinAt)
-    fun _ _ ↦ injective_lineMapDeriv hu₀
+  exact .of_hasFDerivWithinAt fun t _ ↦ (hasFDerivAt_lineMap a u t).hasFDerivWithinAt
 
 /-- The line `a + ℝu` with its own direction as plane is `v(a + ℝu, 1)`. -/
 theorem lineVarifold_eq_rectifiableVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
     lineVarifold a u (grassmannian.spanLine ℝ u hu₀) =
       rectifiableVarifold 1 ⊤ (range fun t : ℝ ↦ a + t • u) 1 := by
-  have hL := countablyRectifiable_line a hu₀
+  have hL := countablyRectifiable_line a u
   have hLm : NullMeasurableSet (range fun t : ℝ ↦ a + t • u) μHE[1] :=
     (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.nullMeasurableSet
   refine (isIntegral_lineVarifold hu hu₀).isRectifiable.eq_of_weight_eq
@@ -125,7 +124,7 @@ theorem isRectifiable_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u �
 /-- **A line with multiplicity `1 / 2` is not integral.** -/
 theorem not_isIntegral_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
     ¬ IsIntegral ((2⁻¹ : ℝ≥0∞) • lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) := by
-  have hL := countablyRectifiable_line a hu₀
+  have hL := countablyRectifiable_line a u
   have hLm : NullMeasurableSet (range fun t : ℝ ↦ a + t • u) μHE[1] :=
     (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.nullMeasurableSet
   rw [lineVarifold_eq_rectifiableVarifold hu hu₀, ← rectifiableVarifold_smul hL hLm (by simp),

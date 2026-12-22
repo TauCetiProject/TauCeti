@@ -409,7 +409,7 @@ theorem eq_rectifiableVarifold_of_immersions {ι : Type*} [Countable ι]
       (p.2 : E →L[ℝ] E).range = (f' j t).range) :
     V = rectifiableVarifold k W (⋃ j, f j '' U j) θ := by
   have hS : CountablyRectifiable k (⋃ j, f j '' U j) :=
-    .iUnion fun j ↦ .of_injective_fderiv (hU j) (hd j) (hi j)
+    .iUnion fun j ↦ .of_hasFDerivWithinAt (hd j)
   have hSm : MeasurableSet (⋃ j, f j '' U j) :=
     .iUnion fun j ↦ measurableSet_image_of_injective_fderiv (hU j) (hd j) (hi j)
   rcases rectifiableVarifold_cases hS hSm.nullMeasurableSet with ⟨P, hPm, hP⟩ | ⟨hE, -⟩

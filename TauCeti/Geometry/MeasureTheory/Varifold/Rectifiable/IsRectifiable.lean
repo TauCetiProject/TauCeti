@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
 import Mathlib.MeasureTheory.Function.Floor
 
@@ -32,8 +31,9 @@ rectifiable varifold is determined by its weight (`Euclidean.IsRectifiable.eq_of
 Both classes contain the varifolds given by countably many immersions `f j` of measurable sets
 `U j ⊆ ℝ^k`, injective or not, and a multiplicity on the union of their images, whose planes are the
 tangent planes of the pieces (`Euclidean.IsRectifiable.of_immersions`,
-`Euclidean.IsIntegral.of_immersions`). In particular this holds for `C¹` immersions of open sets
-(`Euclidean.IsRectifiable.of_contDiffOn`, `Euclidean.IsIntegral.of_contDiffOn`).
+`Euclidean.IsIntegral.of_immersions`). In particular this holds for differentiable, for instance
+`C¹`, immersions of open sets (`Euclidean.IsRectifiable.of_differentiableOn`,
+`Euclidean.IsIntegral.of_differentiableOn`).
 
 ## Main declarations
 
@@ -325,7 +325,7 @@ theorem IsRectifiable.of_immersions (hU : ∀ j, MeasurableSet (U j))
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
       (p.2 : E →L[ℝ] E).range = (f' j t).range) :
     IsRectifiable V :=
-  ⟨_, θ, .iUnion fun j ↦ .of_injective_fderiv (hU j) (hd j) (hi j),
+  ⟨_, θ, .iUnion fun j ↦ .of_hasFDerivWithinAt (hd j),
     .iUnion fun j ↦
       (measurableSet_image_of_injective_fderiv (hU j) (hd j) (hi j)).nullMeasurableSet,
     hθ, eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
@@ -342,39 +342,42 @@ theorem IsIntegral.of_immersions (hU : ∀ j, MeasurableSet (U j))
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
       (p.2 : E →L[ℝ] E).range = (f' j t).range) :
     IsIntegral V :=
-  ⟨_, n, .iUnion fun j ↦ .of_injective_fderiv (hU j) (hd j) (hi j),
+  ⟨_, n, .iUnion fun j ↦ .of_hasFDerivWithinAt (hd j),
     .iUnion fun j ↦
       (measurableSet_image_of_injective_fderiv (hU j) (hd j) (hi j)).nullMeasurableSet,
     hn, eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Countable ι] in
-private theorem hasFDerivWithinAt_of_contDiffOn (hU : ∀ j, IsOpen (U j))
-    (hf : ∀ j, ContDiffOn ℝ 1 (f j) (U j)) (j : ι) (t) (ht : t ∈ U j) :
+private theorem hasFDerivWithinAt_of_differentiableOn (hU : ∀ j, IsOpen (U j))
+    (hf : ∀ j, DifferentiableOn ℝ (f j) (U j)) (j : ι) (t) (ht : t ∈ U j) :
     HasFDerivWithinAt (f j) (fderiv ℝ (f j) t) (U j) t :=
-  (((hf j).differentiableOn one_ne_zero).differentiableAt
-    ((hU j).mem_nhds ht)).hasFDerivAt.hasFDerivWithinAt
+  ((hf j).differentiableAt ((hU j).mem_nhds ht)).hasFDerivAt.hasFDerivWithinAt
 
-/-- **Rectifiable varifolds from `C¹` pieces.** The case of `IsRectifiable.of_immersions` where the
-pieces are `C¹` immersions of open sets `U j ⊆ ℝ^k`. -/
-theorem IsRectifiable.of_contDiffOn (hU : ∀ j, IsOpen (U j)) (hf : ∀ j, ContDiffOn ℝ 1 (f j) (U j))
+/-- **Rectifiable varifolds from differentiable pieces.** The case of `IsRectifiable.of_immersions`
+where the pieces are differentiable immersions of open sets `U j ⊆ ℝ^k`, for instance `C¹` ones. -/
+theorem IsRectifiable.of_differentiableOn (hU : ∀ j, IsOpen (U j))
+    (hf : ∀ j, DifferentiableOn ℝ (f j) (U j))
     (hi : ∀ j, ∀ t ∈ U j, Function.Injective (fderiv ℝ (f j) t))
     (hθ : AEMeasurable θ (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ)
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
       (p.2 : E →L[ℝ] E).range = (fderiv ℝ (f j) t).range) :
     IsRectifiable V :=
-  .of_immersions (fun j ↦ (hU j).measurableSet) (hasFDerivWithinAt_of_contDiffOn hU hf) hi hθ hw hV
+  .of_immersions (fun j ↦ (hU j).measurableSet) (hasFDerivWithinAt_of_differentiableOn hU hf) hi
+    hθ hw hV
 
-/-- **Integral varifolds from `C¹` pieces.** The case of `IsIntegral.of_immersions` where the pieces
-are `C¹` immersions of open sets `U j ⊆ ℝ^k`. -/
-theorem IsIntegral.of_contDiffOn (hU : ∀ j, IsOpen (U j)) (hf : ∀ j, ContDiffOn ℝ 1 (f j) (U j))
+/-- **Integral varifolds from differentiable pieces.** The case of `IsIntegral.of_immersions` where
+the pieces are differentiable immersions of open sets `U j ⊆ ℝ^k`, for instance `C¹` ones. -/
+theorem IsIntegral.of_differentiableOn (hU : ∀ j, IsOpen (U j))
+    (hf : ∀ j, DifferentiableOn ℝ (f j) (U j))
     (hi : ∀ j, ∀ t ∈ U j, Function.Injective (fderiv ℝ (f j) t)) {n : E → ℕ}
     (hn : AEMeasurable n (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity fun x ↦ (n x : ℝ≥0∞))
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
       (p.2 : E →L[ℝ] E).range = (fderiv ℝ (f j) t).range) :
     IsIntegral V :=
-  .of_immersions (fun j ↦ (hU j).measurableSet) (hasFDerivWithinAt_of_contDiffOn hU hf) hi hn hw hV
+  .of_immersions (fun j ↦ (hU j).measurableSet) (hasFDerivWithinAt_of_differentiableOn hU hf) hi
+    hn hw hV
 
 end Pieces
 

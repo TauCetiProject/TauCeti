@@ -36,12 +36,13 @@ finite-dimensional real normed space,
 `LocallyLipschitzOn.exists_disjoint_measurable_bilipschitz_extension_cover` further refines the
 patches so that `g` agrees on each patch with a globally Lipschitz map.
 
-The image of a measurable set `U ⊆ ℝ^k` under an immersion `f` into a finite-dimensional real
-normed space, a map with injective derivatives within `U`, is covered by the images of countably
-many measurable pieces of `U` on which `f` is bi-Lipschitz
-(`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`). It is therefore
-countably `k`-rectifiable (`TauCeti.CountablyRectifiable.of_injective_fderiv`) and measurable
-(`TauCeti.measurableSet_image_of_injective_fderiv`).
+The image of a set `U ⊆ ℝ^k` under a map `f` into a finite-dimensional real normed space that is
+differentiable within `U` is countably `k`-rectifiable
+(`TauCeti.CountablyRectifiable.of_hasFDerivWithinAt`), since `U` is covered by countably many pieces
+on which `f` is Lipschitz. When `U` is measurable and `f` is an immersion, a map with injective
+derivatives within `U`, the image is covered by the images of countably many measurable pieces of
+`U` on which `f` is bi-Lipschitz (`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`), and it
+is therefore measurable (`TauCeti.measurableSet_image_of_injective_fderiv`).
 
 ## References
 
@@ -86,14 +87,14 @@ theorem exists_bilipschitz_cover_of_injective_fderiv (hU : MeasurableSet U)
     simpa only [finrank_euclideanSpace_fin] using (hK p).hausdorffMeasure_image_lt_top
       (Metric.isBounded_closedBall.subset inter_subset_right)
 
-/-- The image of a measurable set of parameters under an immersion is countably
+/-- The image of a set of parameters under a map that is differentiable within it is countably
 `k`-rectifiable. -/
-theorem CountablyRectifiable.of_injective_fderiv (hU : MeasurableSet U)
-    (hd : ∀ u ∈ U, HasFDerivWithinAt f (f' u) U u) (hi : ∀ u ∈ U, Function.Injective (f' u)) :
-    CountablyRectifiable k (f '' U) := by
-  obtain ⟨B, K, L, hB, h⟩ := exists_bilipschitz_cover_of_injective_fderiv hU hd hi
-  rw [← hB, image_iUnion]
-  exact .iUnion fun p ↦ .of_lipschitzOnWith (h p).2.1
+theorem CountablyRectifiable.of_hasFDerivWithinAt
+    (hd : ∀ u ∈ U, HasFDerivWithinAt f (f' u) U u) : CountablyRectifiable k (f '' U) := by
+  obtain ⟨t, A, -, -, hU, hA, -⟩ := exists_partition_approximatesLinearOn_of_hasFDerivWithinAt
+    f U f' hd (fun _ ↦ 1) fun _ ↦ one_ne_zero
+  rw [← inter_eq_left.2 hU, inter_iUnion, image_iUnion]
+  exact .iUnion fun n ↦ .of_lipschitzOnWith (lipschitzOnWith_iff_restrict.2 (hA n).lipschitzWith)
 
 /-- The image of a measurable set of parameters under an immersion, injective or not, is
 measurable. -/
