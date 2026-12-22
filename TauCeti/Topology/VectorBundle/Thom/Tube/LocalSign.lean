@@ -243,36 +243,6 @@ variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [Norm
   [ChartedSpace EX X] [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   [ChartedSpace EB B] [T2Space B] [CompactSpace B] [ConnectedSpace B] {n p m : ℕ}
 
-/-- The Kronecker pairing of a relative cup product of pulled-back integral classes does not depend
-on how the `ℤ`-linear structure of `ModuleCat ℤ` is presented. -/
-private lemma singularKronecker_singularRelativeCupPullback_eqToHom
-    {Y₁ Y₂ W : TopCat.{0}} (f₁ : W ⟶ Y₁) (f₂ : W ⟶ Y₂)
-    {A₁ : Set Y₁} {A₂ : Set Y₂} (hA₁ : IsOpen A₁) (hA₂ : IsOpen A₂) {Z : Set W}
-    (hZ : Z ⊆ f₁ ⁻¹' A₁ ∪ f₂ ⁻¹' A₂) (p q k : ℕ) (h : p + q = k)
-    (a : (TopPair.ofSubset A₁).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-      (𝟙_ (ModuleCat.{0} ℤ)) p)
-    (c : (TopPair.ofSubset A₂).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-      (𝟙_ (ModuleCat.{0} ℤ)) q)
-    (z : ((TopPair.ofSubset Z).singularHomology (𝟙_ (ModuleCat.{0} ℤ)) k : ModuleCat.{0} ℤ))
-    (L : Linear ℤ (ModuleCat.{0} ℤ)) (mL : letI := L; MonoidalLinear ℤ (ModuleCat.{0} ℤ))
-    (hL : Linear.preadditiveIntLinear = L) :
-    (letI := L; letI := mL; (TopPair.ofSubset Z).singularKronecker ℤ k
-      (TopCat.singularRelativeCupPullback ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv
-        (ρ_ (𝟙_ (ModuleCat.{0} ℤ))).hom f₁ f₂ hA₁ hA₂ hZ p q k h
-        (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦ letI := L;
-          (TopPair.ofSubset A₁).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-            (𝟙_ (ModuleCat.{0} ℤ)) p) hL) a)
-        (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦ letI := L;
-          (TopPair.ofSubset A₂).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-            (𝟙_ (ModuleCat.{0} ℤ)) q) hL) c)) z) =
-      (letI : Linear ℤ (ModuleCat.{0} ℤ) := Linear.preadditiveIntLinear;
-        letI := MonoidalPreadditive.monoidalLinearInt (C := ModuleCat.{0} ℤ);
-        (TopPair.ofSubset Z).singularKronecker ℤ k
-          (TopCat.singularRelativeCupPullback ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv
-            (ρ_ (𝟙_ (ModuleCat.{0} ℤ))).hom f₁ f₂ hA₁ hA₂ hZ p q k h a c) z) := by
-  subst hL
-  simp only [eqToHom_refl, ModuleCat.hom_id, LinearMap.id_apply]
-
 /-- **The sign of a tube read with coefficients `ULift ℤ`.** In the setting of
 `TauCeti.tubeShriek_intFundamentalClass_eq_of_singularKronecker_singularRelativeCupPullback`, let
 `u` be a Thom class with chain coefficients and values `ULift ℤ`, such as the Thom class of an
@@ -333,8 +303,9 @@ theorem tubeShriek_uliftIntCoeffMap_intFundamentalClass_eq_of_singularKronecker
     exact (ConcreteCategory.congr_hom
       (TopPair.singularHomologyMap_singularHomologyCoefficientMap uliftIntIso.hom _ m) ζ).symm
   · -- `hκ`: read the integral relative cup product in `ULift ℤ`.
-    rw [singularKronecker_singularRelativeCupPullback_eqToHom (L := ModuleCat.instLinear)
-      (mL := inferInstance) (hL := hL), ← TopCat.uliftIntCoeffMap_singularRelativeCupPullback,
+    rw [← TopCat.singularRelativeCupPullback_eqToHom ℤ _ _ hL,
+      TopPair.singularKronecker_eqToHom _ _ _ _ hL,
+      ← TopCat.uliftIntCoeffMap_singularRelativeCupPullback,
       TopPair.singularKronecker_uliftIntCoeffMap_apply,
       TopPair.singularHomologyCoefficientMap_hom_inv_id_apply, hκ]
 
