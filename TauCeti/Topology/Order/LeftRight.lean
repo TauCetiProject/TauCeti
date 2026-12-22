@@ -22,10 +22,11 @@ a regular space that is eventually right-continuous along `𝓝[>] a`, convergen
 equivalent to convergence along `𝓝[(D ∪ C) ∩ (a, ∞)] a`.
 
 For an arbitrary topological codomain, right-continuity at `u` into a neighbourhood `U` of `f u`
-together with nontriviality of `𝓝[>] u` puts `f x ∈ U` at a dense point `x ∈ D ∩ (u, v)`. On a
-densely ordered linear order with the order topology, this implies that a function right-continuous
-on `[a, t)` visits an open set `U` somewhere in `[a, t]` if and only if either `f t ∈ U` or `f`
-visits `U` at some point of `D ∩ [a, t]`.
+together with nontriviality of `𝓝[>] u` puts `f x ∈ U` at a dense point `x ∈ D ∩ (u, v)`. If
+`𝓝[>] u` is trivial, right-continuity at `u` says nothing, and `u` itself has to belong to `D`. So
+when `D` is a dense set containing the points isolated on the right, a function right-continuous on
+`[a, t)` visits an open set `U` somewhere in `[a, t]` if and only if either `f t ∈ U` or `f` visits
+`U` at some point of `D ∩ [a, t]`. A second countable linear order has a countable such `D`.
 
 ## Main declarations
 
@@ -45,10 +46,14 @@ visits `U` at some point of `D ∩ [a, t]`.
   along `𝓝[>] a`.
 * `Dense.exists_mem_Ioo_apply_mem`: right-continuity at `u` pushes membership in a neighbourhood of
   `f u` onto a point of a dense set `D` in `(u, v)`.
-* `Dense.exists_mem_Icc_apply_mem_iff_of_isOpen`: on a densely ordered space, visiting an open set
-  `U` on `[a, t]` is equivalent to visiting `U` at `t` or at a point of `D ∩ [a, t]`.
-* `TopologicalSpace.exists_denseRange_isCofinal`: every nonempty separable linear order with closed
-  lower rays admits a sequence with dense, cofinal range.
+* `Dense.exists_mem_Ico_apply_mem`: the same with a point of `D` in `[u, v)`, without assuming that
+  `𝓝[>] u` is nontrivial, if `D` contains `u` whenever `u` is isolated on the right.
+* `Dense.exists_mem_Icc_apply_mem_iff_of_isOpen`: if `D` contains the points isolated on the right,
+  visiting an open set `U` on `[a, t]` is equivalent to visiting `U` at `t` or at a point of
+  `D ∩ [a, t]`.
+* `TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem`: every second countable linear
+  order with the order topology has a countable dense set containing the points isolated on the
+  right.
 * `TauCeti.le_of_forall_rat_add_le`: a function right-continuous at `t + h` that does not
   increase along rational increments from `t` does not increase along the real increment `h`.
 -/
@@ -207,40 +212,47 @@ theorem Dense.exists_mem_Ioo_apply_mem {ι α : Type*} [LinearOrder ι] [Topolog
   ((hD.frequently_mem_nhdsWithin isOpen_Ioi).and_eventually
     (Filter.inter_mem (Ioo_mem_nhdsGT huv) (hf hU))).exists
 
-/-- On a densely ordered linear order with the order topology, a function right-continuous on
-`[a, t)` visits an open set `U` somewhere in `[a, t]` if and only if either `f t ∈ U` or `f x ∈ U`
-at some point `x ∈ D` with `x ∈ [a, t]`, for any dense set `D`. -/
+/-- Let `D` be a dense set containing `u` if `u` is isolated on the right. If `u < v` and `f` is
+right-continuous at `u`, then every neighbourhood `U` of `f u` contains `f x` for some `x ∈ D` with
+`x ∈ Ico u v`. -/
+theorem Dense.exists_mem_Ico_apply_mem {ι α : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [ClosedIicTopology ι] [ClosedIciTopology ι] [TopologicalSpace α] {D : Set ι} (hD : Dense D)
+    {f : ι → α} {u v : ι} (hiso : 𝓝[>] u = ⊥ → u ∈ D) (huv : u < v)
+    (hf : ContinuousWithinAt f (Ioi u) u) {U : Set α} (hU : U ∈ 𝓝 (f u)) :
+    ∃ x ∈ D, x ∈ Ico u v ∧ f x ∈ U := by
+  obtain hu | _ := Filter.eq_or_neBot (𝓝[>] u)
+  · exact ⟨u, hiso hu, left_mem_Ico.2 huv, mem_of_mem_nhds hU⟩
+  · obtain ⟨x, hxD, hx, hfx⟩ := hD.exists_mem_Ioo_apply_mem huv hf hU
+    exact ⟨x, hxD, Ioo_subset_Ico_self hx, hfx⟩
+
+/-- Let `D` be a dense set containing every point of `[a, t)` which is isolated on the right. A
+function right-continuous on `[a, t)` visits an open set `U` somewhere in `[a, t]` if and only if
+either `f t ∈ U` or `f x ∈ U` at some point `x ∈ D` with `x ∈ [a, t]`. -/
 theorem Dense.exists_mem_Icc_apply_mem_iff_of_isOpen {ι α : Type*} [LinearOrder ι]
-    [TopologicalSpace ι] [OrderTopology ι] [DenselyOrdered ι] [TopologicalSpace α]
-    {D : Set ι} (hD : Dense D) {f : ι → α} {a t : ι} (hat : a ≤ t)
+    [TopologicalSpace ι] [ClosedIicTopology ι] [ClosedIciTopology ι] [TopologicalSpace α]
+    {D : Set ι} (hD : Dense D) {f : ι → α} {a t : ι}
+    (hiso : ∀ u ∈ Ico a t, 𝓝[>] u = ⊥ → u ∈ D) (hat : a ≤ t)
     (hf : ∀ u ∈ Ico a t, ContinuousWithinAt f (Ioi u) u) {U : Set α} (hU : IsOpen U) :
     (∃ u ∈ Icc a t, f u ∈ U) ↔ f t ∈ U ∨ ∃ x ∈ D, x ∈ Icc a t ∧ f x ∈ U := by
   constructor
   · rintro ⟨u, ⟨hau, hut⟩, hu⟩
     rcases hut.eq_or_lt with rfl | hut
     · exact Or.inl hu
-    · have : (𝓝[>] u).NeBot := nhdsGT_neBot_of_exists_gt ⟨t, hut⟩
-      obtain ⟨x, hxD, hx, hfx⟩ :=
-        hD.exists_mem_Ioo_apply_mem hut (hf u ⟨hau, hut⟩) (hU.mem_nhds hu)
-      exact Or.inr ⟨x, hxD, ⟨hau.trans hx.1.le, hx.2.le⟩, hfx⟩
+    · obtain ⟨x, hxD, hx, hfx⟩ := hD.exists_mem_Ico_apply_mem (hiso u ⟨hau, hut⟩) hut
+        (hf u ⟨hau, hut⟩) (hU.mem_nhds hu)
+      exact Or.inr ⟨x, hxD, ⟨hau.trans hx.1, hx.2.le⟩, hfx⟩
   · rintro (ht | ⟨x, -, hx, hfx⟩)
     · exact ⟨t, ⟨hat, le_rfl⟩, ht⟩
     · exact ⟨x, hx, hfx⟩
 
-/-- Every nonempty separable linear order with closed lower rays admits a sequence with dense,
-cofinal range. -/
-theorem TopologicalSpace.exists_denseRange_isCofinal {ι : Type*} [LinearOrder ι]
-    [TopologicalSpace ι] [ClosedIicTopology ι] [TopologicalSpace.SeparableSpace ι] [Nonempty ι] :
-    ∃ d : ℕ → ι, DenseRange d ∧ IsCofinal (range d) := by
-  classical
-  by_cases h : ∃ m : ι, IsMax m
-  · obtain ⟨m, hm⟩ := h
-    exact ⟨fun n ↦ Nat.casesOn n m (TopologicalSpace.denseSeq ι),
-      (TopologicalSpace.denseRange_denseSeq ι).mono (by rintro _ ⟨n, rfl⟩; exact ⟨n + 1, rfl⟩),
-      fun x ↦ ⟨m, ⟨0, rfl⟩, hm.isTop x⟩⟩
-  · have : NoMaxOrder ι := ⟨fun x ↦ not_isMax_iff.mp fun hx ↦ h ⟨x, hx⟩⟩
-    exact ⟨TopologicalSpace.denseSeq ι, TopologicalSpace.denseRange_denseSeq ι,
-      Dense.exists_ge (TopologicalSpace.denseRange_denseSeq ι)⟩
+/-- A second countable linear order with the order topology has a countable dense set containing
+every point isolated on the right, in particular the greatest element if there is one. -/
+theorem TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem (ι : Type*)
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
+    ∃ D : Set ι, D.Countable ∧ Dense D ∧ ∀ t, 𝓝[>] t = ⊥ → t ∈ D :=
+  let ⟨D, hDc, hD⟩ := exists_countable_dense ι
+  ⟨D ∪ {t | 𝓝[>] t = ⊥}, hDc.union countable_setOfPred_isolated_right,
+    hD.mono subset_union_left, fun _ ht ↦ Or.inr ht⟩
 
 end OpenTarget
 
