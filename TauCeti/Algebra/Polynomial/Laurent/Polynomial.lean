@@ -44,6 +44,8 @@ of `T⁻¹`.
   multiplication.
 * `LaurentPolynomial.invert_toLaurent_expand`: inverting the variable in `p(T ^ k)` gives
   `T ^ (-k N)` times the reflection of `p` at `T ^ k`.
+* `LaurentPolynomial.toLaurent_reflect`: the reflection of `p` at a bound `N` on its degree is
+  `T ^ N p(T⁻¹)`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
@@ -141,6 +143,13 @@ theorem invert_toLaurent_expand {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) (k
     simpa using eval_unique
       ((invert (R := R)).toAlgHom.comp ((toLaurentAlg (R := R)).comp (expand R k))) p
   rw [h₂, h₁, ← eval₂_reflect_mul_pow _ _ N p hp, invOf_T, neg_neg]
+
+/-- The reflection of `p` at a bound `N` on its degree is `T ^ N p(T⁻¹)`. This is the
+fixed-bound form of `LaurentPolynomial.toLaurent_reverse`. -/
+theorem toLaurent_reflect {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) :
+    toLaurent (reflect N p) = T N * invert (toLaurent p) := by
+  rw [← expand_one p, invert_toLaurent_expand hp 1, expand_one, T_pow, mul_left_comm, ← T_add]
+  simp
 
 end CommSemiring
 
