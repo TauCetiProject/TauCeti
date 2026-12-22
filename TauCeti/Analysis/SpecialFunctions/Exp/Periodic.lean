@@ -306,6 +306,18 @@ theorem exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r :
       nlinarith [show (0 : ℝ) < t by positivity]
     exact_mod_cast hzlt
 
+/-- A normalized finite-order character has a unique integral residue representative. -/
+theorem exists_unique_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r : ℝ)
+    (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
+    ∃! u : ℤ, (t : ℝ) * r = u ∧ 0 ≤ u ∧ u < t := by
+  obtain ⟨z, hzr, hz0, hz1⟩ :=
+    Complex.exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one t r hr0 hr1 h
+  refine ⟨z, ⟨hzr, hz0, hz1⟩, ?_⟩
+  intro y hy
+  -- Equality of the two real integer casts gives uniqueness of the integral residue.
+  exact_mod_cast hy.1.symm.trans hzr
+
 /-- Off the real axis, `exp (2 π i (x τ + y)) = 1` for real `x` and `y` if and only if `x = 0` and
 `y` is an integer: the imaginary part `x Im τ` of `x τ + y` must vanish. This holds in both the
 upper and the lower half-plane. -/

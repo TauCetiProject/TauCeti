@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.Log
-public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-public import TauCeti.NumberTheory.ModularForms.SturmBound
-public import TauCeti.NumberTheory.ModularForms.WeakForm.SturmBound
+public import TauCeti.NumberTheory.ModularForms.VectorValued.SturmBound
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-import Mathlib.Algebra.Order.Floor.Div
 
 /-!
 # Character-shifted Sturm comparison
@@ -31,18 +27,6 @@ namespace TauCeti.CharacterShiftedSturmComparison
 
 public noncomputable section
 
-/-- A normalized finite-order character has a unique integral residue representative. -/
-theorem exists_unique_normalized_shift (t : ℕ+) (r : ℝ)
-    (hr0 : 0 ≤ r) (hr1 : r < 1)
-    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
-    ∃! u : ℤ, (t : ℝ) * r = u ∧ 0 ≤ u ∧ u < t := by
-  obtain ⟨z, hzr, hz0, hz1⟩ :=
-    Complex.exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one t r hr0 hr1 h
-  refine ⟨z, ⟨hzr, hz0, hz1⟩, ?_⟩
-  intro y hy
-  -- Equality of the two real integer casts gives uniqueness of the integral residue.
-  exact_mod_cast hy.1.symm.trans hzr
-
 /-- The independently supplied congruence kernel forces the width-`w` monodromy to have
 order dividing `t` when its `t`-th power is `T^N`. -/
 theorem translation_monodromy_pow_eq_one
@@ -56,8 +40,7 @@ theorem translation_monodromy_pow_eq_one
     simpa using ModularGroup_T_pow_mem_Gamma (N : ℤ) N dvd_rfl
   let TN : Γ := ⟨ModularGroup.T ^ N, hΓ hTN⟩
   have hpow : Tw ^ (t : ℕ) = TN := by
-    apply Subtype.ext
-    exact hTw
+    exact Subtype.ext ((Subgroup.coe_pow Γ Tw (t : ℕ)).trans hTw)
   rw [← map_pow, hpow]
   exact hker TN hTN
 
@@ -92,12 +75,26 @@ theorem exists_unique_normalized_shifts_of_kernel
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
     (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : Fin d) :
     ∃! u : ℤ, ((t : ℕ) : ℝ) * r j = u ∧ 0 ≤ u ∧ u < t := by
-  apply exists_unique_normalized_shift t (r j) (hr0 j) (hr1 j)
+  apply Complex.exists_unique_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one
+    t (r j) (hr0 j) (hr1 j)
   exact diagonal_entry_pow_eq_one (ρ Tw) P r t
     hdiag (translation_monodromy_pow_eq_one ρ hΓ hker t Tw hTw) j
 
 /-- The canonical integral representative of a normalized shift. -/
 def normalizedShift (t : ℕ+) (r : ℝ) : ℤ := ⌊((t : ℕ) : ℝ) * r⌋
+
+/-- The canonical shift is the floor of the width-scaled exponent. -/
+theorem normalizedShift_def (t : ℕ+) (r : ℝ) :
+    normalizedShift t r = ⌊((t : ℕ) : ℝ) * r⌋ := (rfl)
+
+/-- An integral width-scaled exponent is already the canonical shift. -/
+theorem normalizedShift_eq_of_mul_eq (t : ℕ+) (r : ℝ) {u : ℤ}
+    (h : ((t : ℕ) : ℝ) * r = u) : normalizedShift t r = u := by
+  simp only [normalizedShift_def, h, Int.floor_intCast]
+
+/-- The trivial character has zero canonical shift at every width. -/
+@[simp] theorem normalizedShift_zero (t : ℕ+) : normalizedShift t 0 = 0 := by
+  exact normalizedShift_eq_of_mul_eq t 0 (by simp)
 
 /-- Kernel monodromy proves that the canonical shifted exponent is exact and normalized. -/
 theorem normalizedShift_spec_of_kernel
@@ -115,22 +112,43 @@ theorem normalizedShift_spec_of_kernel
       0 ≤ normalizedShift t (r j) ∧ normalizedShift t (r j) < t := by
   obtain ⟨u, hu, _⟩ := exists_unique_normalized_shifts_of_kernel
     ρ hΓ hker t Tw hTw P r hdiag hr0 hr1 j
-  have hfloor : normalizedShift t (r j) = u := by
-    simp [normalizedShift, hu.1]
+  have hfloor : normalizedShift t (r j) = u :=
+    normalizedShift_eq_of_mul_eq t (r j) hu.1
   simpa [hfloor] using hu
 
 /-- The lower endpoint is the exact integer ceiling, not a truncation at zero. -/
-@[expose] def lowerCutoff (m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
+def lowerCutoff (m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
   -(((m : ℤ) * (N : ℤ) + u) / t)
 
 /-- The upper endpoint is the exact Euclidean floor. -/
-@[expose] def upperCutoff (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
+def upperCutoff (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
   Int.ediv ((B : ℤ) - (m : ℤ) * (N : ℤ) - u) t
 
 /-- Number of integral shifted coefficients in the closed comparison window.  `Int.toNat`
 implements the required truncation only after the two exact integer endpoints have been formed. -/
-@[expose] def testLength (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℕ :=
+def testLength (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℕ :=
   (upperCutoff B m N u t - lowerCutoff m N u t + 1).toNat
+
+/-- The lower endpoint is the negated Euclidean quotient. -/
+theorem lowerCutoff_def (m N : ℕ) (u : ℤ) (t : ℕ+) :
+    lowerCutoff m N u t = -(((m : ℤ) * (N : ℤ) + u) / t) := (rfl)
+
+/-- The upper endpoint is the Euclidean quotient of the remaining scalar bound. -/
+theorem upperCutoff_def (B m N : ℕ) (u : ℤ) (t : ℕ+) :
+    upperCutoff B m N u t = Int.ediv ((B : ℤ) - (m : ℤ) * (N : ℤ) - u) t := (rfl)
+
+/-- The window length truncates only after taking the exact endpoint difference. -/
+theorem testLength_def (B m N : ℕ) (u : ℤ) (t : ℕ+) :
+    testLength B m N u t =
+      (upperCutoff B m N u t - lowerCutoff m N u t + 1).toNat := (rfl)
+
+/-- The test length counts exactly the indices in the closed comparison window. -/
+theorem testLength_eq_card (B m N : ℕ) (u : ℤ) (t : ℕ+) :
+    testLength B m N u t =
+      (Finset.Icc (lowerCutoff m N u t) (upperCutoff B m N u t)).card := by
+  rw [Int.card_Icc, testLength_def]
+  congr 1
+  omega
 
 /-- A supported residue-class index lies in the scalar Sturm window exactly when its original
 shifted index lies between the two explicit cutoffs. -/
@@ -154,8 +172,7 @@ theorem supported_index_mem_window_iff (B m N : ℕ) (t : ℕ+) (u n : ℤ) :
         _ ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by omega
   · rintro ⟨hl, hu⟩
     constructor
-    · rw [show lowerCutoff m N u t = -(((m : ℤ) * (N : ℤ) + u) / t) by rfl,
-        neg_le] at hl
+    · rw [lowerCutoff_def, neg_le] at hl
       have h := Int.mul_le_of_le_ediv (by exact_mod_cast t.pos) hl
       have h' : -((t : ℤ) * n) ≤ (m : ℤ) * (N : ℤ) + u := by
         calc
@@ -163,7 +180,6 @@ theorem supported_index_mem_window_iff (B m N : ℕ) (t : ℕ+) (u n : ℤ) :
           _ ≤ _ := h
       omega
     · have h := Int.mul_le_of_le_ediv (by exact_mod_cast t.pos) hu
-      dsimp [upperCutoff] at hu
       have h' : (t : ℤ) * n ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by
         simpa [mul_comm] using h
       omega
@@ -196,12 +212,12 @@ theorem testLength_le_sturmLength (B m N : ℕ) (t : ℕ+) (u : ℤ) :
       upperCutoff B m N u t - lowerCutoff m N u t + 1 ≤ (B : ℤ) + 1 by omega)
 
 /-- A coordinate after the fixed invertible change of basis. -/
-@[expose] def mixedComponent {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
+def mixedComponent {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
     (j : Fin d) (τ : ℍ) : ℂ :=
   ((P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ) j
 
 /-- Remove the normalized translation character from a mixed coordinate at width `w`. -/
-@[expose] def characterGauge {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+def characterGauge {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) : ℂ :=
   Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
     mixedComponent P F j τ
@@ -209,7 +225,7 @@ theorem testLength_le_sturmLength (B m N : ℕ) (t : ℕ+) (u : ℤ) :
 /-- Evaluate a mixed coordinate using the underlying matrix action. -/
 theorem mixedComponent_apply {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
     (j : Fin d) (τ : ℍ) :
-    mixedComponent P F j τ = ((P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ) j := rfl
+    mixedComponent P F j τ = ((P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ) j := (rfl)
 
 /-- The identity change of basis returns the original coordinate. -/
 @[simp] theorem mixedComponent_one {d : ℕ} (F : ℍ → Fin d → ℂ) (j : Fin d) :
@@ -242,7 +258,7 @@ theorem characterGauge_apply {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) :
     characterGauge w r P F j τ =
       Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
-        mixedComponent P F j τ := rfl
+        mixedComponent P F j τ := (rfl)
 
 /-- The identity basis gauges the original coordinate by the exponential character factor. -/
 @[simp] theorem characterGauge_one {d : ℕ} (w : ℕ+) (r : ℝ)
@@ -312,9 +328,8 @@ theorem mixedComponent_vadd_width
               simp [Matrix.mul_assoc]
       _ = Matrix.diagonal (fun i ↦ Complex.exp (2 * Real.pi * Complex.I * r i)) * P := by
         rw [hdiag]
-  rw [mixedComponent, hv, Matrix.mulVec_mulVec, hcomm, ← Matrix.mulVec_mulVec,
-    Matrix.mulVec_diagonal]
-  rfl
+  rw [mixedComponent_apply, hv, Matrix.mulVec_mulVec, hcomm, ← Matrix.mulVec_mulVec,
+    Matrix.mulVec_diagonal, mixedComponent_apply]
 
 /-- The actual character gauge is periodic with the original translation width. -/
 theorem periodic_characterGauge_comp_ofComplex_of_vadd
@@ -392,12 +407,12 @@ theorem meromorphicAt_cuspFunction_characterGauge
     (isBigO_characterGauge_exp w r C P F j hmix)
 
 /-- The native width-`w` Laurent series of an actual character gauge. -/
-@[expose] def characterGaugeSeries {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+def characterGaugeSeries {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) : LaurentSeries ℂ :=
   UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)
 
 /-- An actual character-shifted Laurent coefficient. -/
-@[expose] def characterGaugeCoeff {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+def characterGaugeCoeff {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) : ℂ :=
   (characterGaugeSeries w r P F j).coeff n
 
@@ -405,18 +420,18 @@ theorem meromorphicAt_cuspFunction_characterGauge
 theorem characterGaugeSeries_def {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) :
     characterGaugeSeries w r P F j =
-      UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j) := rfl
+      UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j) := (rfl)
 
 /-- Coefficient extraction from the gauge series is the character-gauge coefficient. -/
 @[simp] theorem characterGaugeSeries_coeff {d : ℕ} (w : ℕ+) (r : ℝ)
     (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
-    (characterGaugeSeries w r P F j).coeff n = characterGaugeCoeff w r P F j n := rfl
+    (characterGaugeSeries w r P F j).coeff n = characterGaugeCoeff w r P F j n := (rfl)
 
 /-- The coefficient is extracted directly from the Laurent expansion of the gauge. -/
 theorem characterGaugeCoeff_def {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
     characterGaugeCoeff w r P F j n =
-      (UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)).coeff n := rfl
+      (UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)).coeff n := (rfl)
 
 /-- The zero vector-valued function has zero gauge series. -/
 @[simp] theorem characterGaugeSeries_zero {d : ℕ} (w : ℕ+) (r : ℝ)
@@ -476,12 +491,19 @@ theorem characterGaugeCoeff_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) �
       UpperHalfPlane.laurentQExpansion (w : ℝ) (mixedComponent P F j) := by
   simp [characterGaugeSeries]
 
+/-- At zero shift, every mixed-coordinate coefficient is its ordinary Laurent coefficient. -/
+@[simp] theorem characterGaugeCoeff_zero_shift {d : ℕ} (w : ℕ+)
+    (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
+    characterGaugeCoeff w 0 P F j n =
+      (UpperHalfPlane.laurentQExpansion (w : ℝ) (mixedComponent P F j)).coeff n := by
+  rw [← characterGaugeSeries_coeff, characterGaugeSeries_zero_shift]
+
 /-- With the identity basis and trivial character, the coefficient is the original one. -/
 @[simp] theorem characterGaugeCoeff_one_zero_shift {d : ℕ} (w : ℕ+)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
     characterGaugeCoeff w 0 1 F j n =
       (UpperHalfPlane.laurentQExpansion (w : ℝ) (fun τ ↦ F τ j)).coeff n := by
-  simp [characterGaugeCoeff, characterGaugeSeries]
+  simp only [characterGaugeCoeff_zero_shift, mixedComponent_one]
 
 /-- Undoing the gauge places the actual mixed coordinate in residue class `u` at width `t*w`. -/
 theorem qParam_zpow_mul_characterGauge
@@ -526,27 +548,6 @@ theorem laurentQExpansion_mixedComponent_eq_shifted_expand
   rw [hfun]
   exact UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul
     (by exact_mod_cast w.pos) hper hmer t u
-
-/-- Independent congruence-kernel containment turns each actual coordinate into a native scalar
-weak form.  In particular, finite image or finite order of translation is not used. -/
-private theorem isWeakForm_coordinate_of_kernel
-    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ} {k : ℤ}
-    (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
-    (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
-    (F : ℍ → Fin d → ℂ)
-    (hhol : ∀ j, MDiff (fun τ ↦ F τ j))
-    (haut : ∀ (γ : Γ) (τ : ℍ) (j : Fin d),
-      (((fun z ↦ F z j) ∣[k] (γ : SL(2, ℤ))) τ) =
-        ((ρ γ).val *ᵥ F τ) j)
-    (hgrowth : ∀ (j : Fin d) (g : SL(2, ℤ)), ∃ C : ℝ,
-      ((fun τ ↦ F τ j) ∣[k] g) =O[atImInfty]
-        (fun τ : ℍ ↦ Real.exp (C * τ.im)))
-    (j : Fin d) : IsWeakForm (Gamma N) k (fun τ ↦ F τ j) := by
-  refine ⟨hhol j, ?_, hgrowth j⟩
-  intro γ hγ
-  funext τ
-  let γΓ : Γ := ⟨γ, hΓ hγ⟩
-  simpa [γΓ, hker γΓ hγ] using haut γΓ τ j
 
 /-- A constant finite change of coordinates preserves the native scalar weak-form predicate. -/
 private theorem isWeakForm_mixedComponent
@@ -677,9 +678,9 @@ theorem eq_of_actual_character_shifted_coefficients
         (aF j).coeff n = (aG j).coeff n) :
     F = G := by
   have hFw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i) :=
-    isWeakForm_coordinate_of_kernel ρ hΓ hker F hFhol hFaut hFgrowth
+    fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hFhol hFaut hFgrowth i
   have hGw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ G τ i) :=
-    isWeakForm_coordinate_of_kernel ρ hΓ hker G hGhol hGaut hGgrowth
+    fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hGhol hGaut hGgrowth i
   exact eq_of_character_shifted_coefficients k m B hB t u P F G aF aG
     (isWeakForm_mixedComponent P F hFw) (isWeakForm_mixedComponent P G hGw)
     hFtransport hGtransport p hpole hclear hcoeff
@@ -731,9 +732,9 @@ theorem eq_of_actual_character_gauge_coefficients
   have hu : ∀ j, ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) := fun j ↦
     (normalizedShift_spec_of_kernel ρ hΓ hker t Tw hTwPow P r hdiag hr0 hr1 j).1
   have hFw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i) :=
-    isWeakForm_coordinate_of_kernel ρ hΓ hker F hFhol hFaut hFgrowth
+    fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hFhol hFaut hFgrowth i
   have hGw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ G τ i) :=
-    isWeakForm_coordinate_of_kernel ρ hΓ hker G hGhol hGaut hGgrowth
+    fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hGhol hGaut hGgrowth i
   have hFmixed : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P F j) :=
     isWeakForm_mixedComponent P F hFw
   have hGmixed : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P G j) :=
