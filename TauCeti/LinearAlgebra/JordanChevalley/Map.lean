@@ -19,14 +19,18 @@ import TauCeti.LinearAlgebra.SymmetricPower.Semisimple
 A group homomorphism between general linear groups which preserves semisimple and unipotent elements
 preserves the multiplicative Jordan decomposition
 (`LinearMap.GeneralLinearGroup.semisimplePart_map`). This file records three instances over perfect
-fields: homomorphisms induced by an algebra homomorphism between endomorphism algebras, such as
-scalar extension along a field extension; the contragredient `g ↦ (g⁻¹)ᵗ` from `GL(V)` to
-`GL(V^∨)`, which is the dual of the tautological representation,
+fields: homomorphisms induced by a ring homomorphism between endomorphism rings which carries
+scalars to scalars, such as an algebra homomorphism or scalar extension of the value field (see
+`TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension`); the contragredient `g ↦ (g⁻¹)ᵗ` from
+`GL(V)` to `GL(V^∨)`, which is the dual of the tautological representation,
 `(Representation.dual (Units.coeHom _)).toHomUnits`; and the symmetric powers
 `(Representation.symmetricPower (Units.coeHom _) m).toHomUnits`.
 
 ## Main results
 
+* `LinearMap.GeneralLinearGroup.IsSemisimple.unitsMap`, `.IsUnipotent.unitsMap`: ring
+  homomorphisms between endomorphism rings carrying scalars to scalars preserve semisimple and
+  unipotent automorphisms.
 * `LinearMap.GeneralLinearGroup.semisimplePart_unitsMap`, `.unipotentPart_unitsMap`: algebra
   homomorphisms.
 * `LinearMap.GeneralLinearGroup.semisimplePart_dual_toHomUnits`, `.unipotentPart_dual_toHomUnits`:
@@ -41,33 +45,45 @@ namespace LinearMap.GeneralLinearGroup
 
 open Module
 
+section Unipotent
+
+variable {K L V W : Type*} [Semiring K] [AddCommGroup V] [Module K V] [Semiring L]
+  [AddCommGroup W] [Module L W]
+
+/-- A ring homomorphism between endomorphism rings preserves unipotent automorphisms. -/
+theorem IsUnipotent.unitsMap {g : GeneralLinearGroup K V} (hg : IsUnipotent g)
+    (φ : End K V →+* End L W) : IsUnipotent (Units.map (φ : End K V →* End L W) g) := by
+  rw [isUnipotent_def] at hg ⊢
+  simpa using hg.map φ
+
+end Unipotent
+
 variable {K L V W : Type*} [Field K] [PerfectField K] [AddCommGroup V] [Module K V]
   [FiniteDimensional K V] [Field L] [PerfectField L] [AddCommGroup W] [Module L W]
   [FiniteDimensional L W]
 
-section AlgHom
-
-omit [PerfectField K] [FiniteDimensional K V] [PerfectField L] [FiniteDimensional L W] in
-/-- An algebra homomorphism between endomorphism algebras preserves unipotent automorphisms. -/
-theorem IsUnipotent.unitsMap [Algebra K (End L W)] {g : GeneralLinearGroup K V}
-    (hg : IsUnipotent g) (φ : End K V →ₐ[K] End L W) :
-    IsUnipotent (Units.map (φ : End K V →* End L W) g) := by
-  rw [isUnipotent_def] at hg ⊢
-  simpa using hg.map φ
-
-variable [Algebra K L] [Module K W] [IsScalarTower K L W]
+section RingHom
 
 omit [PerfectField L] [FiniteDimensional L W] in
-/-- An algebra homomorphism between endomorphism algebras preserves semisimple automorphisms, if
-the source is over a perfect field. -/
-theorem IsSemisimple.unitsMap {g : GeneralLinearGroup K V} (hg : IsSemisimple g)
-    (φ : End K V →ₐ[K] End L W) : IsSemisimple (Units.map (φ : End K V →* End L W) g) := by
+/-- A ring homomorphism between endomorphism rings that carries scalars to scalars along a field
+homomorphism `σ : K →+* L` preserves semisimple automorphisms, if the source is over a perfect
+field. -/
+theorem IsSemisimple.unitsMap {g : GeneralLinearGroup K V} (hg : IsSemisimple g) (σ : K →+* L)
+    (φ : End K V →+* End L W)
+    (hφ : (algebraMap L (End L W)).comp σ = φ.comp (algebraMap K (End K V))) :
+    IsSemisimple (Units.map (φ : End K V →* End L W) g) := by
   rw [isSemisimple_def] at hg ⊢
   have hp : (minpoly K (g : End K V)).Separable :=
     PerfectField.separable_iff_squarefree.2 hg.minpoly_squarefree
-  refine End.isSemisimple_of_squarefree_aeval_eq_zero (hp.map (f := algebraMap K L)).squarefree ?_
-  rw [Units.coe_map, Polynomial.aeval_map_algebraMap]
-  exact (Polynomial.aeval_algHom_apply φ (g : End K V) _).trans (by rw [minpoly.aeval, map_zero])
+  refine End.isSemisimple_of_squarefree_aeval_eq_zero (hp.map (f := σ)).squarefree ?_
+  rw [Units.coe_map, MonoidHom.coe_ofClass, ← Polynomial.map_aeval_eq_aeval_map hφ, minpoly.aeval,
+    map_zero]
+
+end RingHom
+
+section AlgHom
+
+variable [Algebra K L] [Module K W] [IsScalarTower K L W]
 
 variable (φ : End K V →ₐ[K] End L W) (g : GeneralLinearGroup K V)
 
@@ -77,7 +93,8 @@ for instance by scalar extension. -/
 theorem semisimplePart_unitsMap :
     semisimplePart (Units.map (φ : End K V →* End L W) g) =
       Units.map (φ : End K V →* End L W) (semisimplePart g) :=
-  semisimplePart_map _ (fun h ↦ h.unitsMap φ) (fun h ↦ h.unitsMap φ) g
+  semisimplePart_map _ (fun h ↦ h.unitsMap (algebraMap K L) φ.toRingHom (by ext; simp))
+    (fun h ↦ h.unitsMap φ.toRingHom) g
 
 /-- **Unipotent parts are preserved by algebra homomorphisms** between endomorphism algebras,
 for instance by scalar extension. -/
@@ -85,7 +102,8 @@ for instance by scalar extension. -/
 theorem unipotentPart_unitsMap :
     unipotentPart (Units.map (φ : End K V →* End L W) g) =
       Units.map (φ : End K V →* End L W) (unipotentPart g) :=
-  unipotentPart_map _ (fun h ↦ h.unitsMap φ) (fun h ↦ h.unitsMap φ) g
+  unipotentPart_map _ (fun h ↦ h.unitsMap (algebraMap K L) φ.toRingHom (by ext; simp))
+    (fun h ↦ h.unitsMap φ.toRingHom) g
 
 end AlgHom
 

@@ -7,22 +7,20 @@ module
 
 public import TauCeti.RepresentationTheory.WeilDeligne.FrobeniusSemisimplification.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Basic
-import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 
 /-!
 # Frobenius semisimplification of the parameters of a local field
 
 The inertia subgroup of the Weil group `W_K` of a nonarchimedean local field `K` is compact, and the
 kernel of the action of a raw Weil–Deligne parameter is open. So every raw parameter of `K` has
-finite inertia image, and every finite-dimensional one over a field of characteristic zero has a
-Frobenius semisimplification (`TauCeti.WeilDeligneParameter.frobeniusSemisimplification`). On an
-element of degree `m`, for instance `Φ ^ m σ` with `Φ` an arithmetic Frobenius lift and `σ` in the
-inertia, it acts by `r(Φ ^ m σ) u ^ (-m)`, where `u` is the unipotent factor of `r(Φ)`.
+finite inertia image (`TauCeti.LocalWeilDeligneParameter.finite_image_ker`), and every
+finite-dimensional one over a field of characteristic zero has a Frobenius semisimplification
+(`TauCeti.WeilDeligneParameter.frobeniusSemisimplification`). On an element of degree `m`, for
+instance `Φ ^ m σ` with `Φ` an arithmetic Frobenius lift and `σ` in the inertia, it acts by
+`r(Φ ^ m σ) u ^ (-m)`, where `u` is the unipotent factor of `r(Φ)`.
 
 ## Main results
 
-* `TauCeti.LocalWeilDeligneParameter.finite_image_ker`: the inertia image of a raw parameter of a
-  local field is finite.
 * `TauCeti.LocalWeilDeligneParameter.frobeniusSemisimplification_r_of_weilDegree_eq_ofAdd_one`:
   Deligne's formula for an arithmetic Frobenius lift.
 
@@ -44,11 +42,6 @@ namespace LocalWeilDeligneParameter
 
 variable {E V : Type*} [Field E] [AddCommGroup V] [Module E V]
   (D : LocalWeilDeligneParameter K E V)
-
-/-- **Every raw parameter of a local field has finite inertia image.** -/
-theorem finite_image_ker :
-    (D.r '' ((ClassFieldTheory.weilDegree K).ker : Set (ClassFieldTheory.WeilGroup K))).Finite :=
-  D.finite_image_ker_of_isCompact (ClassFieldTheory.isCompact_ker_weilDegree K)
 
 /-- **Deligne's formula for a local field.** Let `Φ` be an arithmetic Frobenius lift, that is, an
 element of degree one, and let `u` be the unipotent factor of `r(Φ)`. An element `w` of degree `m`
