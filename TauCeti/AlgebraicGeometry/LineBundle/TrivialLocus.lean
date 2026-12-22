@@ -17,6 +17,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
+import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Restrict
@@ -54,6 +55,14 @@ restricts trivially is shown to be both closed and open. The fibre `X_s` maps to
 `X ×_S Spec 𝒪_{S,s}`, so a class trivial over the local scheme is trivial on the fibre
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_eq_one_of_pullback_fromSpecStalk`).
 
+The locally Noetherian hypothesis is not needed on the base itself. Let `f' : X' ⟶ S'` be the base
+change of `f` along an arbitrary morphism `S' ⟶ S`, for instance the projection `S' ×_K Y ⟶ S'` for
+a scheme `Y` proper and geometrically integral over a field `K` and any `K`-scheme `S'`. The
+trivial locus on `S'` of a class on `X'` is still closed
+(`TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one_of_isPullback`):
+locally on `S'` the class is pulled back from the base change of `f` to a scheme of finite type
+over `S`.
+
 Over a field `K`, closedness combines with the seesaw principle: a line-bundle class on
 `S ×_K X`, for `S` reduced and locally Noetherian and `X` proper and geometrically integral with a
 rational point `x₀`, that is trivial on the fibres over a dense set of points of `S` and along the
@@ -69,6 +78,8 @@ section `s ↦ (s, x₀)` is trivial
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one`: the
   trivial locus of a line-bundle class on the fibres of a proper flat morphism with
   geometrically integral fibres over a locally Noetherian scheme is closed;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one_of_isPullback`:
+  the same for every base change of such a morphism, over a base that need not be Noetherian;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_eq_one_of_pullback_fromSpecStalk`:
   a class trivial over the local scheme at `s` is trivial on the fibre at `s`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_dense_setOf_pullback_fiberι_eq_one`: over
@@ -221,6 +232,66 @@ theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleC
   have key := c.pullback_fiberι_pullback_eq_one_iff f H (e.hom y)
   rw [← Scheme.Hom.comp_apply, U.property.isoSpec_hom_fromSpec] at key
   exact key.symm
+
+/-- Closedness of the triviality locus over a base affine over a Noetherian scheme `S`: the class
+comes from a base of finite type over `S`, which is again Noetherian. -/
+private theorem isClosed_setOf_pullback_fiberι_eq_one_of_isAffineHom {X S S' : Scheme.{u}}
+    [IsLocallyNoetherian S] [CompactSpace S] (f : X ⟶ S) [IsProper f] [Flat f]
+    [GeometricallyIntegral f] (g : S' ⟶ S) [IsAffineHom g]
+    (c : LineBundleClass (Limits.pullback g f)) :
+    IsClosed {s : S' | pullback ((Limits.pullback.fst g f).fiberι s) c = 1} := by
+  obtain ⟨T, _, _, a, b, rfl⟩ := exists_lineBundleClass_pullback_finiteType f g c
+  have : IsLocallyNoetherian T.left := LocallyOfFiniteType.isLocallyNoetherian T.hom
+  have H : IsPullback ((Over.pullback f).map a).left (Limits.pullback.fst g f)
+      (Limits.pullback.fst T.hom f) a.left := by
+    refine .of_right (h₁₂ := Limits.pullback.snd T.hom f) (v₁₃ := f) (h₂₂ := T.hom) ?_ ?_
+      (IsPullback.of_hasPullback T.hom f).flip
+    · simpa using (IsPullback.of_hasPullback g f).flip
+    · simp
+  -- The triviality locus is the preimage of the one of `b` on the Noetherian scheme `T`.
+  have hset : {s : S' | pullback ((Limits.pullback.fst g f).fiberι s)
+      (pullback ((Over.pullback f).map a).left b) = 1} =
+      a.left ⁻¹' {t | pullback ((Limits.pullback.fst T.hom f).fiberι t) b = 1} :=
+    Set.ext fun s ↦ b.pullback_fiberι_pullback_eq_one_iff _ H s
+  rw [hset]
+  exact (isClosed_setOf_pullback_fiberι_eq_one b _).preimage a.left.continuous
+
+/-- **The triviality locus is closed over a base that need not be Noetherian.** Let `f' : X' ⟶ S'`
+be the base change, along an arbitrary `g : S' ⟶ S`, of a proper flat morphism `f : X ⟶ S` with
+geometrically integral fibres over a locally Noetherian scheme. For a line-bundle class `c` on
+`X'`, the set of points `s ∈ S'` such that `c` is trivial on the fibre `X'_s` is closed. -/
+theorem isClosed_setOf_pullback_fiberι_eq_one_of_isPullback {X S X' S' : Scheme.{u}}
+    [IsLocallyNoetherian S] {f : X ⟶ S} [IsProper f] [Flat f] [GeometricallyIntegral f]
+    {g : S' ⟶ S} {i : X' ⟶ X} {f' : X' ⟶ S'} (H : IsPullback i f' f g) (c : LineBundleClass X') :
+    IsClosed {s : S' | pullback (f'.fiberι s) c = 1} := by
+  have : IsProper f' := MorphismProperty.of_isPullback H ‹_›
+  have : GeometricallyIntegral f' := MorphismProperty.of_isPullback H ‹_›
+  -- Cover `S'` by affine opens `V` mapping to affine opens `U` of `S`.
+  choose U hU hsU using fun s : S' ↦ exists_isAffineOpen_mem_and_subset
+    (TopologicalSpace.Opens.mem_top (g s))
+  choose V hV hsV hVU using fun s : S' ↦ exists_isAffineOpen_mem_and_subset
+    (U := g ⁻¹ᵁ U s) (x := s) (hsU s).1
+  refine (TopologicalSpace.IsOpenCover.mk (u := V) (top_unique fun s _ ↦
+    TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hsV s⟩)).isClosed_iff_coe_preimage.mpr fun s ↦ ?_
+  have : IsAffine (U s).toScheme := hU s
+  have : IsAffine (V s).toScheme := hV s
+  -- Over `V` the family is the base change of `f⁻¹ U ⟶ U` along `V ⟶ U`.
+  let g₁ : (V s).toScheme ⟶ (U s).toScheme := g.resLE (U s) (V s) (hVU s)
+  have H₁ : IsPullback (Limits.pullback.snd g₁ (f ∣_ U s) ≫ (f ⁻¹ᵁ U s).ι)
+      (Limits.pullback.fst g₁ (f ∣_ U s)) f ((V s).ι ≫ g) := by
+    have h := (IsPullback.of_hasPullback g₁ (f ∣_ U s)).flip.paste_horiz
+      (isPullback_morphismRestrict f (U s)).flip
+    rwa [show g₁ ≫ (U s).ι = (V s).ι ≫ g from g.resLE_comp_ι (hVU s)] at h
+  have H₂ : IsPullback (H.lift _ _ (H₁.w.trans (Category.assoc _ _ _).symm))
+      (Limits.pullback.fst g₁ (f ∣_ U s)) f' (V s).ι :=
+    .of_right (by rwa [H.lift_fst]) (H.lift_snd _ _ _) H
+  have hset : (fun x : (V s).toScheme ↦ (V s).ι x) ⁻¹' {t | pullback (f'.fiberι t) c = 1} =
+      {x | pullback ((Limits.pullback.fst g₁ (f ∣_ U s)).fiberι x)
+        (pullback (H.lift _ _ (H₁.w.trans (Category.assoc _ _ _).symm)) c) = 1} :=
+    Set.ext fun x ↦ (c.pullback_fiberι_pullback_eq_one_iff f' H₂ x).symm
+  have hV := isClosed_setOf_pullback_fiberι_eq_one_of_isAffineHom (f ∣_ U s) g₁
+    (pullback (H.lift _ _ (H₁.w.trans (Category.assoc _ _ _).symm)) c)
+  exact hset ▸ hV
 
 /-- **The fibre lies over the local scheme.** A line-bundle class trivial over the local scheme
 `X ×_S Spec 𝒪_{S,s}` is trivial on the fibre `X_s`. -/
