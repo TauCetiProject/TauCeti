@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import Mathlib.Algebra.Field.ZMod
-import Mathlib.GroupTheory.PGroup
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Transvection
 import TauCeti.RepresentationTheory.Pseudoreflection
 import TauCeti.RepresentationTheory.Unipotent.FinTwo
