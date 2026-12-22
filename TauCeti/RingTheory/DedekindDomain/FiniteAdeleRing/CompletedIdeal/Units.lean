@@ -76,7 +76,9 @@ private theorem exists_units_apply_eq (r : R) :
     rw [range_units_map_val_eq_integralUnits, mem_integralUnits_iff]
     exact hx1
   refine ⟨ε, fun v hv ↦ ?_⟩
-  have hεx : ((ε : integralAdeles R K) : FiniteAdeleRing R K) = x := congrArg Units.val hε
+  have hεx : ((ε : integralAdeles R K) : FiniteAdeleRing R K) = x := by
+    simpa only [Units.coe_map, MonoidHom.coe_ofClass, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, Subalgebra.coe_val, IsUnit.unit_spec] using congrArg Units.val hε
   rw [hεx, hxv, ite_eq_right hv]
 
 /-- **Units modulo `N` lift to the integral finite adeles**: for `N ≠ 0` the reduction

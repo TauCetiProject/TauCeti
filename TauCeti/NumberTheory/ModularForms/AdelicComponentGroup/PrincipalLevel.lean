@@ -102,6 +102,14 @@ private def unitsToComponents : (integralAdeles ℤ ℚ)ˣ →* (FiniteAdeleRing
     Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* FiniteAdeleRing ℤ ℚ)
 
 omit [NeZero N] in
+private theorem unitsToComponents_apply (ε : (integralAdeles ℤ ℚ)ˣ) :
+    unitsToComponents N ε = (Units.map
+      ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* FiniteAdeleRing ℤ ℚ) ε :
+        (FiniteAdeleRing ℤ ℚ)ˣ ⧸ (ideleRatPos ⊔
+          (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})).map GeneralLinearGroup.det)) := by
+  rw [unitsToComponents, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+
+omit [NeZero N] in
 private theorem unitsToComponents_surjective : Function.Surjective (unitsToComponents N) := by
   rintro ⟨x⟩
   obtain ⟨y, hy, z, hz, rfl⟩ :=
@@ -115,7 +123,7 @@ private theorem unitsToComponents_surjective : Function.Surjective (unitsToCompo
 private theorem ker_unitsToComponents : (unitsToComponents N).ker =
     (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N)).ker := by
   ext ε
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← units_map_val_mem_iff]
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← units_map_val_mem_iff, unitsToComponents_apply]
   exact QuotientGroup.eq_one_iff _
 
 /-- **The components at principal level `N` are indexed by `(ℤ/N)^×`.** The bijection sends the
@@ -138,7 +146,7 @@ theorem componentsPrincipalLevelEquiv_mk {g : GL (Fin 2) (FiniteAdeleRing ℤ �
     componentsPrincipalLevelEquiv N (DoubleCoset.mk glPosRat _ g) =
       Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N) ε := by
   have hdet : (GeneralLinearGroup.det g : _ ⧸ _) = unitsToComponents N ε := by
-    rw [unitsToComponents, MonoidHom.comp_apply, QuotientGroup.mk'_apply, h]
+    rw [unitsToComponents_apply, h]
   simp [componentsPrincipalLevelEquiv, hdet]
 
 /-- Every component at principal level `N` has a representative in `GL₂(Ô)`. -/
