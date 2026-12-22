@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.Fiber.ClosedSubscheme
 import TauCeti.AlgebraicGeometry.LineBundle.GeometricPushout
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -63,36 +64,6 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
-/-- A class trivial on the inverse image of `s` is trivial along every morphism lying over `s`. -/
-private theorem pullback_eq_one_of_comp_eq {Q P X Z : Scheme.{u}} {q : Q ⟶ P} {s : X ⟶ P}
-    {c : LineBundleClass Q} (h : pullback (Limits.pullback.fst q s) c = 1) {z : Z ⟶ Q} {x : Z ⟶ X}
-    (w : z ≫ q = x ≫ s) : pullback z c = 1 := by
-  rw [← Limits.pullback.lift_fst z x w, ← pullback_comp, h, pullback_one]
-
-/-- Triviality of a class on the inverse image of `s` is preserved by pullback. -/
-private theorem pullback_fst_pullback_eq_one {Q Q' P X : Scheme.{u}} {q : Q ⟶ P} {s : X ⟶ P}
-    {c : LineBundleClass Q} (h : pullback (Limits.pullback.fst q s) c = 1) (g : Q' ⟶ Q) :
-    pullback (Limits.pullback.fst (g ≫ q) s) (pullback g c) = 1 := by
-  rw [pullback_comp]
-  exact pullback_eq_one_of_comp_eq h (x := Limits.pullback.snd _ s)
-    (by rw [Category.assoc, Limits.pullback.condition])
-
-/-- A closed subscheme contained in the image of a closed immersion `s` factors through `s`. -/
-private theorem exists_subschemeι_eq_comp {X P : Scheme.{u}} (s : X ⟶ P) [IsClosedImmersion s]
-    {I : P.IdealSheafData} (h : s.ker ≤ I) : ∃ u : I.subscheme ⟶ X, I.subschemeι = u ≫ s := by
-  refine ⟨Scheme.IdealSheafData.inclusion h ≫ inv s.toImage, ?_⟩
-  have hs : s.ker.subschemeι = inv s.toImage ≫ s := (IsIso.eq_inv_comp _).2 s.toImage_imageι
-  rw [Category.assoc, ← hs, Scheme.IdealSheafData.inclusion_subschemeι]
-
-/-- If `W ⟶ X` admits a retraction, then every unit on `W` extends to `X`. -/
-private theorem surjective_units_map_appTop_of_isIso_comp {W X T : Scheme.{u}} (i : W ⟶ X)
-    (r : X ⟶ T) [IsIso (i ≫ r)] :
-    Function.Surjective (Units.map i.appTop.hom.toMonoidHom) := fun v ↦ by
-  refine ⟨Units.map (r ≫ inv (i ≫ r)).appTop.hom.toMonoidHom v, Units.ext ?_⟩
-  have h : i ≫ r ≫ inv (i ≫ r) = 𝟙 W := by rw [← Category.assoc, IsIso.hom_inv_id]
-  have := congr((Scheme.Hom.appTop $h).hom v.val)
-  rwa [Scheme.Hom.comp_appTop] at this
-
 variable {K : Type u} [Field K] {X B P : Scheme.{u}} {pX : P ⟶ X} {π : P ⟶ B}
   {f : X ⟶ Spec (.of K)} {b : B ⟶ Spec (.of K)} (H : IsPullback pX π f b)
   {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X) {b₀ : Spec (.of K) ⟶ B} (hsXb : sX ≫ π = f ≫ b₀)
@@ -100,30 +71,24 @@ variable {K : Type u} [Field K] {X B P : Scheme.{u}} {pX : P ⟶ X} {π : P ⟶ 
   (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _)
 
 include H hsX hsXb hsB hsBx hx₀ hb₀ in
-/-- The base point of the product, read on either slice. -/
-private theorem comp_eq_comp : x₀ ≫ sX = b₀ ≫ sB := H.hom_ext
-  (by rw [Category.assoc, Category.assoc, hsX, hsBx, reassoc_of% hb₀, Category.comp_id])
-  (by rw [Category.assoc, Category.assoc, hsXb, hsB, reassoc_of% hx₀, Category.comp_id])
-
-include H hsX hsXb hsB hsBx hx₀ hb₀ in
 /-- The two slices through the base points of a product over `K` meet in one rational point. -/
 private theorem isIso_ker_sup_ker_subschemeι_comp [IsClosedImmersion sX] [IsClosedImmersion sB] :
     IsIso ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) := by
-  have hc : x₀ ≫ sX = b₀ ≫ sB := comp_eq_comp H hsX hsXb hsB hsBx hx₀ hb₀
-  have hle : sX.ker ⊔ sB.ker ≤ (x₀ ≫ sX).ker :=
-    sup_le (Scheme.Hom.le_ker_comp _ _) (hc ▸ Scheme.Hom.le_ker_comp _ _)
+  have hker := (sX.ker ⊔ sB.ker).ker_subschemeι
   -- The intersection is contained in each of the slices.
-  obtain ⟨uX, huX⟩ := exists_subschemeι_eq_comp sX (le_sup_left : sX.ker ≤ sX.ker ⊔ sB.ker)
-  obtain ⟨uB, huB⟩ := exists_subschemeι_eq_comp sB (le_sup_right : sB.ker ≤ sX.ker ⊔ sB.ker)
+  have huX := IsClosedImmersion.lift_fac sX _ (le_sup_left.trans hker.ge)
+  have huB := IsClosedImmersion.lift_fac sB _ (le_sup_right.trans hker.ge)
   have h₁ : (sX.ker ⊔ sB.ker).subschemeι ≫ pX =
       ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) ≫ x₀ := by
-    have : (sX.ker ⊔ sB.ker).subschemeι ≫ pX = (uB ≫ b) ≫ x₀ := by
-      rw [huB, Category.assoc, hsBx, Category.assoc]
+    have : (sX.ker ⊔ sB.ker).subschemeι ≫ pX =
+        (IsClosedImmersion.lift sB _ (le_sup_right.trans hker.ge) ≫ b) ≫ x₀ := by
+      rw [Category.assoc, ← hsBx, reassoc_of% huB]
     rw [reassoc_of% this, this, hx₀, Category.comp_id]
   have h₂ : (sX.ker ⊔ sB.ker).subschemeι ≫ π =
       ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) ≫ b₀ := by
-    have : (sX.ker ⊔ sB.ker).subschemeι ≫ π = (uX ≫ f) ≫ b₀ := by
-      rw [huX, Category.assoc, hsXb, Category.assoc]
+    have : (sX.ker ⊔ sB.ker).subschemeι ≫ π =
+        (IsClosedImmersion.lift sX _ (le_sup_left.trans hker.ge) ≫ f) ≫ b₀ := by
+      rw [Category.assoc, ← hsXb, reassoc_of% huX]
     rw [H.w, reassoc_of% this, this, hb₀, Category.comp_id]
   have : Mono ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) := ⟨fun g h hgh ↦ by
     rw [← cancel_mono (sX.ker ⊔ sB.ker).subschemeι]
@@ -131,19 +96,10 @@ private theorem isIso_ker_sup_ker_subschemeι_comp [IsClosedImmersion sX] [IsClo
     · rw [Category.assoc, Category.assoc, h₁, ← Category.assoc, hgh, Category.assoc]
     · rw [Category.assoc, Category.assoc, h₂, ← Category.assoc, hgh, Category.assoc]⟩
   have : IsSplitEpi ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) :=
-    ⟨⟨(x₀ ≫ sX).toImage ≫ Scheme.IdealSheafData.inclusion hle, by
-      rw [Category.assoc, Scheme.IdealSheafData.inclusion_subschemeι_assoc]
-      refine ((x₀ ≫ sX).toImage_imageι_assoc _).trans ?_
-      rw [Category.assoc, reassoc_of% hsX, hx₀]⟩⟩
+    ⟨⟨IsClosedImmersion.lift _ (x₀ ≫ sX)
+      (hker.trans_le (H.ker_sup_ker_le_ker_comp hsX hsXb hsB hsBx hx₀ hb₀)), by
+      rw [IsClosedImmersion.lift_fac_assoc, Category.assoc, reassoc_of% hsX, hx₀]⟩⟩
   exact isIso_of_mono_of_isSplitEpi _
-
-include H in
-/-- The product of two proper geometrically integral schemes over `K` is geometrically integral. -/
-private theorem geometricallyIntegral_comp [LocallyOfFiniteType f] [GeometricallyIntegral f]
-    [GeometricallyIntegral b] : GeometricallyIntegral (pX ≫ f) := by
-  rw [← H.isoPullback_hom_fst, Category.assoc]
-  exact (MorphismProperty.cancel_left_of_respectsIso @GeometricallyIntegral _ _).2
-    (GeometricallyIntegral.pullback_fst_comp f b)
 
 include H hsX hsXb hsB hsBx hx₀ hb₀ in
 /-- A class trivial on both faces of `P ×_K T` is trivial on their union: the two faces are glued
@@ -157,10 +113,9 @@ private theorem pullback_subschemeι_comap_ker_inf_ker_eq_one [IsClosedImmersion
   have hface {Y : Scheme.{u}} (s : Y ⟶ P) [IsClosedImmersion s]
       (hs : pullback (Limits.pullback.fst q s) c = 1) :
       pullback (s.ker.comap q).subschemeι c = 1 := by
-    obtain ⟨v, hv⟩ := exists_subschemeι_eq_comp s le_rfl
     refine pullback_eq_one_of_comp_eq hs (x := Scheme.IdealSheafData.subschemeMap _ _ q
-      (s.ker.le_map_comap q) ≫ v) ?_
-    rw [Category.assoc, ← hv]
+      (s.ker.le_map_comap q) ≫ IsClosedImmersion.lift s _ s.ker.ker_subschemeι.ge) ?_
+    rw [Category.assoc, IsClosedImmersion.lift_fac]
     exact (s.ker.isPullback_comap_subschemeι q).w
   have := isIso_ker_sup_ker_subschemeι_comp H hsX hsXb hsB hsBx hx₀ hb₀
   have hiso : IsIso ((sX.ker.comap q ⊔ sB.ker.comap q).subschemeι ≫ r) := by
@@ -174,7 +129,8 @@ private theorem pullback_subschemeι_comap_ker_inf_ker_eq_one [IsClosedImmersion
   rw [Scheme.IdealSheafData.comap_inf_of_flat _ _ q]
   refine (Scheme.IdealSheafData.commSq_inclusion _ _).lineBundleClass_eq_of_pullback_eq
     (Scheme.IdealSheafData.isPullback_app_inclusion _ _)
-    (surjective_units_map_appTop_of_isIso_comp _ ((sX.ker.comap q).subschemeι ≫ r)) ?_ ?_
+    (Scheme.Hom.surjective_units_map_appTop_of_isIso_comp _ ((sX.ker.comap q).subschemeι ≫ r))
+    ?_ ?_
   · rw [pullback_comp, Scheme.IdealSheafData.inclusion_subschemeι, hface sX hcX, pullback_one]
   · rw [pullback_comp, Scheme.IdealSheafData.inclusion_subschemeι, hface sB hcB, pullback_one]
 
@@ -237,7 +193,7 @@ private theorem eq_one_of_slices_of_isNoetherianRing [IsProper f] [Geometrically
   have : IsProper π := MorphismProperty.of_isPullback H inferInstance
   have : IsClosedImmersion sX := sX.isClosedImmersion_of_comp_eq_id hsX
   have : IsClosedImmersion sB := sB.isClosedImmersion_of_comp_eq_id hsB
-  have := geometricallyIntegral_comp H
+  have := GeometricallyIntegral.comp_of_isPullback H
   have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
   have : GeometricallyIntegral r := MorphismProperty.of_isPullback HQ inferInstance
   have : Flat r := MorphismProperty.of_isPullback HQ inferInstance
@@ -265,6 +221,7 @@ private theorem eq_one_of_slices_of_isNoetherianRing [IsProper f] [Geometrically
     exact (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).2 ‹_›
   · have : IsIntegral (Limits.pullback r (φ m)) :=
       GeometricallyIntegral.isIntegral_of_subsingleton (Limits.pullback.snd r (φ m))
+    -- `Q ↘ Spec R` is `r` by the local `Over` instance above.
     change IsField Γ(Limits.pullback r (φ m), ⊤)
     exact isField_of_universallyClosed m.ResidueField (Limits.pullback.snd r (φ m))
 
@@ -298,7 +255,7 @@ private theorem exists_pullback_eq_and_slices {T' Q' : Scheme.{u}} {q : Q ⟶ P}
     (haB : pullback (Limits.pullback.fst q sB) (pullback g a) = 1) :
     ∃ a', pullback g a' = pullback g a ∧ pullback (Limits.pullback.fst q' sX) a' = 1 ∧
       pullback (Limits.pullback.fst q' sB) a' = 1 := by
-  have hc : x₀ ≫ sX = b₀ ≫ sB := comp_eq_comp H hsX hsXb hsB hsBx hx₀ hb₀
+  have hc := H.comp_slice_eq_comp_slice hsX hsXb hsB hsBx hx₀ hb₀
   have e₁ : (pX ≫ sX) ≫ pX ≫ f = pX ≫ f := by simp only [Category.assoc, reassoc_of% hsX]
   have e₂ : (π ≫ sB) ≫ pX ≫ f = pX ≫ f := by simp only [Category.assoc, H.w, reassoc_of% hsB]
   have e₀ : (pX ≫ f ≫ x₀ ≫ sX) ≫ pX ≫ f = pX ≫ f := by
@@ -356,7 +313,7 @@ private theorem eq_one_of_slices_of_isLocalRing {R : CommRingCat.{u}} [IsLocalRi
     (hcB : pullback (Limits.pullback.fst q sB) c = 1)
     (hc : pullback (r.fiberι (IsLocalRing.closedPoint R)) c = 1) : c = 1 := by
   have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
-  have := geometricallyIntegral_comp H
+  have := GeometricallyIntegral.comp_of_isPullback H
   -- The class comes from a class `a` over an affine `K`-scheme `U` of finite type, which can be
   -- corrected to be trivial on both faces.
   let e := HQ.flip.isoPullback
@@ -388,8 +345,8 @@ private theorem eq_one_of_slices_of_isLocalRing {R : CommRingCat.{u}} [IsLocalRi
     refine eq_one_of_slices_of_isNoetherianRing H hsX hsXb hsB hsBx hx₀ hb₀
       (R := U.left.presheaf.stalk u) (t := σ ≫ U.hom)
       (Hσ.paste_horiz (IsPullback.of_hasPullback U.hom (pX ≫ f)).flip) _ ?_ ?_ fun s hs ↦ ?_
-    · exact pullback_fst_pullback_eq_one haX _
-    · exact pullback_fst_pullback_eq_one haB _
+    · exact pullback_fst_comp_pullback_eq_one haX _
+    · exact pullback_fst_comp_pullback_eq_one haB _
     · refine (pullback_fiberι_pullback_eq_one_iff a' r' Hσ s).2 ?_
       have hs' : s = IsLocalRing.closedPoint (U.left.presheaf.stalk u) :=
         PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal
@@ -414,7 +371,7 @@ theorem eq_one_of_isPullback_of_slices {T : Scheme.{u}} [PreconnectedSpace T] {t
     (hcB : pullback (Limits.pullback.fst q sB) c = 1) {t₀ : T}
     (hc : pullback (r.fiberι t₀) c = 1) : c = 1 := by
   have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
-  have := geometricallyIntegral_comp H
+  have := GeometricallyIntegral.comp_of_isPullback H
   have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
   have : GeometricallyIntegral r := MorphismProperty.of_isPullback HQ inferInstance
   have : IsIso (pX ≫ f).appTop :=
@@ -427,8 +384,8 @@ theorem eq_one_of_isPullback_of_slices {T : Scheme.{u}} [PreconnectedSpace T] {t
   · have Hσ := IsPullback.of_hasPullback r (T.fromSpecStalk s)
     refine eq_one_of_slices_of_isLocalRing H hsX hsXb hsB hsBx hx₀ hb₀
       (R := T.presheaf.stalk s) (t := T.fromSpecStalk s ≫ t) (Hσ.paste_horiz HQ) _ ?_ ?_ ?_
-    · exact pullback_fst_pullback_eq_one hcX _
-    · exact pullback_fst_pullback_eq_one hcB _
+    · exact pullback_fst_comp_pullback_eq_one hcX _
+    · exact pullback_fst_comp_pullback_eq_one hcB _
     · refine (pullback_fiberι_pullback_eq_one_iff c r Hσ _).2 ?_
       have : T.fromSpecStalk s (IsLocalRing.closedPoint (T.presheaf.stalk s)) = s :=
         Scheme.fromSpecStalk_closedPoint
@@ -471,13 +428,19 @@ theorem eq_one_of_pullback_slices_eq_one {U V W : Over (Spec (.of K))} [IsProper
       (snd (U ⊗ V) W).left w₀.left := by
     refine IsPullback.of_right (h₁₂ := (fst (U ⊗ V) W).left) (h₂₂ := W.hom)
       (v₁₃ := (U ⊗ V).hom) ?_ ?_ HQ
-    · have : IsIso (𝟙 (𝟙_ (Over (Spec (.of K)))).left) := inferInstanceAs (IsIso (𝟙 (Spec (.of K))))
+    · have : IsIso (𝟙 (𝟙_ (Over (Spec (.of K)))).left) := IsIso.id _
       rw [← Over.comp_left, lift_fst, hpt w₀]
       exact .of_horiz_isIso ⟨(Category.id_comp _).trans (Category.comp_id (U ⊗ V).hom).symm⟩
     · rw [← Over.comp_left, lift_snd, Over.comp_left, Over.toUnit_left]
+  -- `pullback_fiberι_pullback_eq_one_iff` below needs `(U ⊗ V) ⊗ W ⟶ W` to be proper and
+  -- geometrically integral, which it is as a base change of `U ⊗ V ⟶ Spec K`.
   have : IsProper (fst U V).left := MorphismProperty.of_isPullback H.flip inferInstance
-  have : IsProper (U ⊗ V).hom := (Over.w (fst U V)) ▸ inferInstance
-  have : GeometricallyIntegral (U ⊗ V).hom := (Over.w (fst U V)) ▸ geometricallyIntegral_comp H
+  have : IsProper (U ⊗ V).hom := by
+    rw [← Over.w (fst U V)]
+    infer_instance
+  have : GeometricallyIntegral (U ⊗ V).hom := by
+    rw [← Over.w (fst U V)]
+    exact GeometricallyIntegral.comp_of_isPullback H
   have : IsProper (snd (U ⊗ V) W).left := MorphismProperty.of_isPullback HQ inferInstance
   have : GeometricallyIntegral (snd (U ⊗ V) W).left :=
     MorphismProperty.of_isPullback HQ inferInstance

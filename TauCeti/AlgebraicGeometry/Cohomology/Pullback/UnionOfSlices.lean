@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Cohomology.Pullback.IdealSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Slices
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
-import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
+import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import Mathlib.Algebra.Field.Equiv
@@ -47,76 +48,37 @@ open CategoryTheory Limits TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
-namespace AlgebraicGeometry.Scheme.IdealSheafData
-
-variable {X : Scheme.{u}} (I : X.IdealSheafData)
-
-/-- If every global function on `V(I)` is the restriction of a function on `X`, then
-`H¹(X, I) → H¹(X, 𝒪)` is injective. -/
-theorem eq_zero_of_cohomologyMap_sheafι_eq_zero (hI : Function.Surjective I.subschemeι.appTop)
-    {c : Cohomology I.sheaf 1} (hc : cohomologyMap I.sheafι 1 c = 0) : c = 0 := by
-  have hS := I.shortExact_toPushforwardSubscheme
-  obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS 0 1 rfl c).1 hc
-  have hsurj : Function.Surjective (Scheme.Modules.Hom.app I.toPushforwardSubscheme ⊤) := fun z ↦ by
-    obtain ⟨a, ha⟩ := hI z
-    exact ⟨a, (I.toPushforwardSubscheme_app a).trans ha⟩
-  obtain ⟨a, ha⟩ := hsurj (cohomologyZeroEquiv _ z)
-  refine (exact_cohomologyMap_cohomologyδ hS 0 1 rfl z).2 ⟨(cohomologyZeroEquiv _).symm a, ?_⟩
-  apply (cohomologyZeroEquiv _).injective
-  rw [cohomologyZeroEquiv_cohomologyMap, AddEquiv.apply_symm_apply]
-  exact ha
-
-/-- The image in `Hⁿ(X, 𝒪)` of a class in `Hⁿ(X, I)` pulls back to zero along every morphism that
-factors through `V(I)`. -/
-theorem cohomologyPullback_cohomologyMap_sheafι_eq_zero {Y : Scheme.{u}} (f : Y ⟶ X)
-    (hf : I ≤ f.ker) (n : ℕ) (c : Cohomology I.sheaf n) :
-    f.cohomologyPullback _ n (cohomologyMap I.sheafι n c) = 0 := by
-  have hz : Limits.IsZero (I.comap f).sheaf := (le_ker_iff_comap_eq_bot I f).1 hf ▸ isZero_sheaf_bot
-  have := subsingleton_cohomology_of_isZero hz n
-  have h : (Scheme.Modules.pullback f).map I.sheafι =
-      I.pullbackSheafHom f ≫ (I.comap f).sheafι ≫ (Scheme.Modules.pullbackObjUnitIso f).inv := by
-    refine Eq.trans ?_ (Category.assoc _ _ _)
-    exact (Iso.eq_comp_inv _).2 (I.pullbackSheafHom_sheafι f).symm
-  refine (f.cohomologyPullback_cohomologyMap I.sheafι n c).trans ?_
-  rw [h, cohomologyMap_eq, Functor.map_comp]
-  refine (CategoryTheory.Sheaf.H.map_comp_apply _ _ _).trans ?_
-  refine (congrArg _ ((cohomologyMap_eq (I.pullbackSheafHom f) n ▸
-    Subsingleton.elim (cohomologyMap (I.pullbackSheafHom f) n _) 0 :))).trans ?_
-  exact map_zero _
-
-end AlgebraicGeometry.Scheme.IdealSheafData
-
 namespace CategoryTheory.IsPullback
 
 open AlgebraicGeometry
 
+section BasePoint
+
+variable {C : Type*} [Category C] {X B P S : C} {pX : P ⟶ X} {π : P ⟶ B} {f : X ⟶ S}
+  {b : B ⟶ S}
+
+/-- In a product `P = X ×_S B` with sections `x₀` of `X` and `b₀` of `B`, the slices
+`sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` pass through the same base point `(x₀, b₀)`. -/
+theorem comp_slice_eq_comp_slice (H : IsPullback pX π f b) {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
+    {b₀ : S ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B) {x₀ : S ⟶ X}
+    (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :
+    x₀ ≫ sX = b₀ ≫ sB := H.hom_ext
+  (by rw [Category.assoc, Category.assoc, hsX, hsBx, reassoc_of% hb₀, Category.comp_id])
+  (by rw [Category.assoc, Category.assoc, hsXb, hsB, reassoc_of% hx₀, Category.comp_id])
+
+end BasePoint
+
 variable {K : Type u} [Field K] {X B P : Scheme.{u}} {pX : P ⟶ X} {π : P ⟶ B}
   {f : X ⟶ Spec (.of K)} {b : B ⟶ Spec (.of K)}
 
-/-- A section `s` of a scheme over `K` along `X` with constant functions restricts global functions
-surjectively. -/
-private theorem surjective_appTop_of_comp_eq [IsIso f.appTop]
-    {p : P ⟶ Spec (.of K)} {s : X ⟶ P} (hs : s ≫ p = f) : Function.Surjective s.appTop := by
-  have : Function.Surjective (p.appTop ≫ s.appTop) := by
-    rw [← Scheme.Hom.comp_appTop, hs]
-    exact (ConcreteCategory.bijective_of_isIso f.appTop).2
-  exact .of_comp (g := p.appTop) (by simpa using this)
-
-/-- Surjectivity of restriction to a closed immersion, read on the closed subscheme it defines. -/
-private theorem surjective_appTop_subschemeι_ker (s : X ⟶ P) [IsClosedImmersion s]
-    (hs : Function.Surjective s.appTop) : Function.Surjective s.ker.subschemeι.appTop := by
-  have h : Function.Surjective (s.imageι.appTop ≫ s.toImage.appTop) := by
-    rwa [← Scheme.Hom.comp_appTop, s.toImage_imageι]
-  have hs : IsIso s.toImage := inferInstance
-  intro z
-  have : IsIso s.toImage.appTop := inferInstanceAs (IsIso (s.toImage.app ⊤))
-  obtain ⟨a, ha⟩ := h (s.toImage.appTop z)
-  exact ⟨a, (ConcreteCategory.bijective_of_isIso s.toImage.appTop).1 (by simpa using ha)⟩
-
-/-- A closed subscheme through which a morphism from a nonempty scheme factors is nonempty. -/
-private theorem nonempty_subscheme_of_le_ker {T : Scheme.{u}} [Nonempty T] (t : T ⟶ P)
-    {I : P.IdealSheafData} (h : I ≤ t.ker) : Nonempty I.subscheme :=
-  ⟨(t.toImage ≫ Scheme.IdealSheafData.inclusion h) (Classical.arbitrary T)⟩
+/-- The base point `(x₀, b₀)` of a product of schemes over `K` lies on the union of the two slices
+`X × {b₀}` and `{x₀} × B`. -/
+theorem ker_sup_ker_le_ker_comp (H : IsPullback pX π f b) {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
+    {b₀ : Spec (.of K) ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B)
+    {x₀ : Spec (.of K) ⟶ X} (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :
+    sX.ker ⊔ sB.ker ≤ (x₀ ≫ sX).ker :=
+  sup_le (Scheme.Hom.le_ker_comp _ _)
+    (H.comp_slice_eq_comp_slice hsX hsXb hsB hsBx hx₀ hb₀ ▸ Scheme.Hom.le_ker_comp _ _)
 
 /-- **The ideal of the union of the two slices of a product has no first cohomology.** Let `X` and
 `B` be proper and geometrically integral over a field `K`, with rational points `x₀` and `b₀`, and
@@ -145,16 +107,15 @@ theorem subsingleton_cohomology_one_ker_inf_ker
     infer_instance
   have hP : IsField Γ(P, ⊤) := (asIso (pX ≫ f).appTop).commRingCatIsoToRingEquiv.symm.isField
     ((Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.isField (Field.toIsField K))
-  have hc : x₀ ≫ sX = b₀ ≫ sB := H.hom_ext
-    (by rw [Category.assoc, Category.assoc, hsX, hsBx, reassoc_of% hb₀, Category.comp_id])
-    (by rw [Category.assoc, Category.assoc, hsXb, hsB, reassoc_of% hx₀, Category.comp_id])
-  have : Nonempty (sX.ker ⊔ sB.ker).subscheme := nonempty_subscheme_of_le_ker (x₀ ≫ sX)
-    (sup_le (Scheme.Hom.le_ker_comp _ _) (hc ▸ Scheme.Hom.le_ker_comp _ _))
+  have : Nonempty (sX.ker ⊔ sB.ker).subscheme :=
+    ⟨IsClosedImmersion.lift (sX.ker ⊔ sB.ker).subschemeι (x₀ ≫ sX)
+      ((sX.ker ⊔ sB.ker).ker_subschemeι.trans_le
+        (H.ker_sup_ker_le_ker_comp hsX hsXb hsB hsBx hx₀ hb₀)) (Classical.arbitrary _)⟩
   have hs := Scheme.IdealSheafData.surjective_appTop_subschemeι_inf sX.ker sB.ker hP
-    (surjective_appTop_subschemeι_ker sX (surjective_appTop_of_comp_eq (f := f) (p := pX ≫ f)
-      (by rw [reassoc_of% hsX])))
-    (surjective_appTop_subschemeι_ker sB (surjective_appTop_of_comp_eq (f := b) (p := π ≫ b)
-      (by rw [reassoc_of% hsB])))
+    (sX.surjective_appTop_subschemeι_ker (Scheme.Hom.surjective_appTop_of_comp_eq
+      (f := pX ≫ f) (by rw [reassoc_of% hsX]) (ConcreteCategory.bijective_of_isIso f.appTop).2))
+    (sB.surjective_appTop_subschemeι_ker (Scheme.Hom.surjective_appTop_of_comp_eq
+      (f := π ≫ b) (by rw [reassoc_of% hsB]) (ConcreteCategory.bijective_of_isIso b.appTop).2))
   refine subsingleton_of_forall_eq 0 fun c ↦
     Scheme.IdealSheafData.eq_zero_of_cohomologyMap_sheafι_eq_zero _ hs ?_
   exact H.eq_zero_of_cohomologyPullback_eq_zero_of_geometricallyIntegral hsX hsXb hsB

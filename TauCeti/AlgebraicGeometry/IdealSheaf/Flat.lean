@@ -35,7 +35,9 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {X S : Scheme.{u}}
 
 /-- Pullback along a flat morphism preserves intersections of ideal sheaves: the inverse image of
-the union `V(I ⊓ J)` of two closed subschemes is the union of their inverse images. -/
+the union `V(I ⊓ J)` of two closed subschemes is the union of their inverse images. This applies
+in particular to open immersions. -/
+@[simp]
 theorem comap_inf_of_flat (I J : S.IdealSheafData) (f : X ⟶ S) [Flat f] :
     (I ⊓ J).comap f = I.comap f ⊓ J.comap f := by
   refine ext_of_iSup_eq_top

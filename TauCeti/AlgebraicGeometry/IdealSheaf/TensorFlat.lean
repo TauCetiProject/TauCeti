@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FlatExact
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 
@@ -46,20 +46,19 @@ theorem flat_stalk_tensor_sheaf [Flat (X ↘ Spec (.of R))]
   let : I.subscheme.Over (Spec (.of R)) := ⟨I.subschemeι ≫ X ↘ Spec (.of R)⟩
   have : I.subschemeι.IsOver (Spec (.of R)) := ⟨rfl⟩
   have : Flat (I.subscheme ↘ Spec (.of R)) := ‹Flat (I.subschemeι ≫ _)›
-  let N := (Scheme.Modules.pullback I.subschemeι).obj E
   have hS := I.shortExact_tensor_toPushforwardSubscheme E
-  let F : TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf X := ⟨E, inferInstance, inferInstance⟩
   have : IsIso (I.tensorPushforwardSubschemeHom E) :=
-    I.isIso_tensorPushforwardSubschemeHom F
+    I.isIso_tensorPushforwardSubschemeHom ⟨E, inferInstance, inferInstance⟩
   let e := asIso (I.tensorPushforwardSubschemeHom E)
   have h₁ : (E ⊗ I.sheaf).IsQuasicoherent := inferInstance
-  have hN (y) := flat_stalk_pushforward_of_isAffineHom R I.subschemeι N
-    (fun x ↦ flat_stalk_over_base R N x) y
   have h₃ : (E ⊗ I.pushforwardSubscheme).IsQuasicoherent :=
     (isQuasicoherent X).prop_of_iso e.symm inferInstance
+  -- The outer terms of `hS` are `E ⊗ I` and `E ⊗ i_* 𝒪` only after unfolding `ShortComplex.map`,
+  -- which instance search does not do, so their quasi-coherence is passed explicitly.
   refine @flat_stalk_left_of_shortExact _ R _ _ _ hS h₁ h₃ (fun x ↦ ?_) (fun x ↦ ?_) x
   · exact flat_stalk_over_base R (E ⊗ 𝟙_ X.Modules) x
-  · have := hN x
+  · have := flat_stalk_pushforward_of_isAffineHom R I.subschemeι
+      ((Scheme.Modules.pullback I.subschemeι).obj E) (fun x ↦ flat_stalk_over_base R _ x) x
     exact flat_stalk_of_iso R e.symm x
 
 end AlgebraicGeometry.Scheme.IdealSheafData

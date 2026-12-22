@@ -107,13 +107,14 @@ theorem mk_eq_one_of_forall_fiber {R : Type u} [CommRing R] [IsNoetherianRing R]
     LineBundleClass.mk L = 1 := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of R))
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
-  have hH := subsingleton_cohomology_one_tensor_sheaf K L hL hvan
+  have hH : Subsingleton (Cohomology (((toFiniteLocallyFree X).obj L).obj ⊗ K.sheaf) 1) :=
+    subsingleton_cohomology_one_tensor_sheaf K L hL hvan
   rw [LineBundleClass.pullback_mk,
     InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top] at hK
   obtain ⟨t, ht⟩ : ∃ t : Γ((Scheme.Modules.pullback K.subschemeι).obj L.obj, ⊤),
       ((Scheme.Modules.pullback K.subschemeι).obj L.obj).nonvanishingLocus t = ⊤ := hK
   obtain ⟨s, rfl⟩ := K.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
-    ((InvertibleSheaf.toFiniteLocallyFree X).obj L) (by exact hH) t
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L) hH t
   replace ht : K.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus s = ⊤ :=
     (K.subschemeι.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s).symm.trans ht
   refine LineBundleClass.mk_eq_one_of_top_le_nonvanishingLocus s

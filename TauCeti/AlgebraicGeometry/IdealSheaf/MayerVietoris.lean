@@ -313,7 +313,7 @@ theorem isPullback_app_inclusion (U : (I ⊓ J).subscheme.Opens) :
     simp only [inclusion_subschemeι]
   have hker (K : X.IdealSheafData) (a : Γ(X, V)) :
       K.subschemeι.app V.val a = 0 ↔ a ∈ K.ideal V := by
-    rw [← K.ker_subschemeι_app V]; rfl
+    rw [← K.ker_subschemeι_app V, RingHom.mem_ker]
   have hsurj (K : X.IdealSheafData) := K.subschemeι_app_surjective V
   refine .of_map (CategoryTheory.forget CommRingCat) ?_
     ((Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩)

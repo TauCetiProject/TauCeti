@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.RingTheory.Flat.Extensions
