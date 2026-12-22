@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.Order.SupClosed
+import Mathlib.GroupTheory.Transfer
 
 /-!
 # `π`-groups and the `π`-core of a group
@@ -44,6 +45,8 @@ the Fitting subgroup and the local analysis of the odd order theorem.
   Sylow `p`-subgroups of `G`.
 * `Subgroup.IsComplement'.piCore_compl_singleton_eq`: for finite `G`, a normal complement of a
   Sylow `p`-subgroup is `O_{p'}(G)`.
+* `TauCeti.map_piCore_compl_singleton_of_ker_le_center`: for finite `G`, a surjective
+  homomorphism whose kernel is a central `p`-subgroup maps `O_{p'}(G)` onto `O_{p'}` of its target.
 
 ## References
 
@@ -324,6 +327,40 @@ theorem _root_.Subgroup.IsComplement'.piCore_compl_singleton_eq {p : ℕ} [Fact 
     exact Subgroup.card_subgroup_dvd_card _
   exact le_sup_left.trans
     (Subgroup.eq_of_le_of_card_ge le_sup_right (Nat.le_of_dvd Nat.card_pos hdvd)).ge
+
+/-- A surjective homomorphism of a finite group whose kernel is a central `p`-subgroup maps
+`O_{p'}(G)` onto `O_{p'}(H)`. In particular, quotienting a finite group by a central
+`p`-subgroup does not enlarge its `p'`-core. Compare `TauCeti.map_piCore_of_isPiGroup_ker`, where
+the kernel is a `p'`-group instead. -/
+theorem map_piCore_compl_singleton_of_ker_le_center {p : ℕ} [Fact p.Prime]
+    (f : G →* H) (hf : Function.Surjective f) (hker : IsPGroup p f.ker)
+    (hc : f.ker ≤ Subgroup.center G) : (piCore {p}ᶜ G).map f = piCore {p}ᶜ H := by
+  have := Finite.of_surjective f hf
+  refine le_antisymm (map_piCore_le f hf) fun y hy ↦ ?_
+  -- The preimage `X` of `O_{p'}(H)` has the central `p`-subgroup `ker f` as a Sylow subgroup.
+  set X := (piCore {p}ᶜ H).comap f
+  have hX : X.map f = piCore {p}ᶜ H := Subgroup.map_comap_eq_self_of_surjective hf _
+  have hkX : f.ker ≤ X := MonoidHom.ker_le_comap f _
+  have hidx : ¬ p ∣ (f.ker.subgroupOf X).index := by
+    rw [← Subgroup.relIndex, Subgroup.relIndex_ker, hX]
+    exact not_dvd_card_piCore_compl_singleton Fact.out
+  let P : Sylow p X := (hker.of_equiv (Subgroup.subgroupOfEquivOfLe hkX).symm).toSylow hidx
+  have hP : Subgroup.normalizer (P : Subgroup X) ≤ Subgroup.centralizer (P : Set X) := by
+    refine le_top.trans (Subgroup.centralizer_eq_top_iff_subset.mpr fun w hw ↦ ?_).ge
+    rw [SetLike.mem_coe, IsPGroup.mem_toSylow, Subgroup.mem_subgroupOf] at hw
+    exact Subgroup.mem_center_iff.mpr fun z ↦
+      Subtype.ext (Subgroup.mem_center_iff.mp (hc hw) z)
+  -- By Burnside's transfer theorem `P` has a normal complement, which is `O_{p'}(X)`, and every
+  -- element of `X` is a product of an element of `O_{p'}(X) ≤ O_{p'}(G)` and one of `ker f`.
+  have hK := MonoidHom.ker_transferSylow_isComplement' P hP
+  obtain ⟨x, hxX, rfl⟩ := Subgroup.mem_map.mp (hX ▸ hy : y ∈ X.map f)
+  obtain ⟨k, hk, w, hw, hkw⟩ := Set.mem_mul.mp (hK.mul_eq.ge (Set.mem_univ ⟨x, hxX⟩))
+  have hk' : (k : G) ∈ piCore {p}ᶜ G :=
+    (Subgroup.mem_inf.mp ((map_subtype_piCore X).le
+      (Subgroup.mem_map_of_mem X.subtype (hK.piCore_compl_singleton_eq ▸ hk)))).1
+  have hw' : f w = 1 := Subgroup.mem_subgroupOf.mp ((IsPGroup.mem_toSylow _ _).mp hw)
+  refine ⟨k, hk', ?_⟩
+  rw [← show (k * w : G) = x from congrArg Subtype.val hkw, map_mul, hw', mul_one]
 
 end Finite
 
