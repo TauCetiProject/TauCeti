@@ -193,6 +193,12 @@ theorem RiemannianIsometry.IsSymmetryAt.conj {Φ : Isom I M} {p : M} (hΦ : Φ.I
     rw [hΦ.mfderiv_apply]
     exact map_neg _ v
 
+/-- An isometry `Ψ` of `M` conjugates a symmetry at `p` to a symmetry at `Ψ p`. -/
+theorem RiemannianIsometry.IsSymmetryAt.mul_mul_inv {Φ : Isom I M} {p : M}
+    (hΦ : Φ.IsSymmetryAt p) (Ψ : Isom I M) : (Ψ * Φ * Ψ⁻¹).IsSymmetryAt (Ψ p) := by
+  convert hΦ.conj Ψ using 1
+  exact RiemannianIsometry.ext fun x ↦ by simp
+
 /-- A Riemannian manifold isometric to a Riemannian symmetric space is one. -/
 theorem IsRiemannianSymmetricSpace.of_riemannianIsometry [IsRiemannianSymmetricSpace I M]
     (Ψ : RiemannianIsometry I J M N) : IsRiemannianSymmetricSpace J N where
@@ -308,6 +314,31 @@ theorem RiemannianIsometry.IsSymmetryAt.eq_geodesicSymmetry [PreconnectedSpace M
     [IsRiemannianSymmetricSpace I M] {Φ : Isom I M} {p : M} (hΦ : Φ.IsSymmetryAt p) :
     Φ = geodesicSymmetry I p :=
   hΦ.unique (isSymmetryAt_geodesicSymmetry p)
+
+/-- On a connected Riemannian symmetric space, the geodesic symmetry at `Ψ p` is the conjugate of
+the geodesic symmetry at `p` by the isometry `Ψ`. -/
+theorem geodesicSymmetry_apply_eq_mul_mul_inv [PreconnectedSpace M]
+    [IsRiemannianSymmetricSpace I M] (Ψ : Isom I M) (p : M) :
+    geodesicSymmetry I (Ψ p) = Ψ * geodesicSymmetry I p * Ψ⁻¹ :=
+  ((isSymmetryAt_geodesicSymmetry p).mul_mul_inv Ψ).eq_geodesicSymmetry.symm
+
+section GeodesicSymmetry
+
+variable [IsRiemannianSymmetricSpace I M]
+
+/-- The geodesic symmetry at `p` is `exp_p v ↦ exp_p (-v)`. -/
+@[simp]
+theorem geodesicSymmetry_riemannianExp (p : M) (v : TangentSpace I p) :
+    geodesicSymmetry I p (riemannianExp I M p v) = riemannianExp I M p (-v) :=
+  (isSymmetryAt_geodesicSymmetry p).apply_riemannianExp v
+
+/-- The geodesic symmetry at `p` reverses the maximal geodesics starting at `p`. -/
+@[simp]
+theorem geodesicSymmetry_maximalGeodesic (p : M) (v : TangentSpace I p) (t : ℝ) :
+    geodesicSymmetry I p (maximalGeodesic I M p v t) = maximalGeodesic I M p v (-t) :=
+  (isSymmetryAt_geodesicSymmetry p).apply_maximalGeodesic v t
+
+end GeodesicSymmetry
 
 /-! ### Completeness -/
 
