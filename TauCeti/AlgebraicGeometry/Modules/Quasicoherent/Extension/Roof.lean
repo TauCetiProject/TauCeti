@@ -19,12 +19,12 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 # Extending morphisms of coherent sheaves to roofs
 
 A morphism `φ` from the restriction of a coherent module `F` to that of a quasi-coherent module `G`,
-over an open subscheme of a Noetherian scheme, need not extend to a morphism `F ⟶ G`. It extends to a roof `F ← H → G` with
-`H` coherent: over the open subscheme the first leg is an isomorphism and the second leg is the
-first followed by `φ`, and `H` is supported in the union of the supports of `F` and `G`. If `φ` is
-an isomorphism, both legs are bijective on stalks at the points of the open subscheme. The module
-`H` is the image in `F ⊞ G` of a coherent module whose restriction to the open subscheme is the
-graph of `φ`.
+over an open subscheme of a Noetherian scheme, need not extend to a morphism `F ⟶ G`. It extends to
+a roof `F ← H → G` with `H` coherent: over the open subscheme the first leg is an isomorphism and
+the second leg is the first followed by `φ`, and `H` is supported in the union of the supports of
+`F` and `G`. If `φ` is an isomorphism, both legs are bijective on stalks at the points of the open
+subscheme. The module `H` is the image in `F ⊞ G` of a coherent module whose restriction to the open
+subscheme is the graph of `φ`.
 
 ## Main results
 
@@ -51,7 +51,8 @@ variable {X U : Scheme.{u}} [IsNoetherian X] (j : U ⟶ X) [IsOpenImmersion j] {
 /-- **Morphisms over an open subscheme extend to roofs.** Let `F` be a coherent and `G` a
 quasi-coherent module on a Noetherian scheme `X`, and `φ : F|_U ⟶ G|_U` a morphism over an open
 subscheme. There are a coherent module `H`, supported in the union of the supports of `F` and `G`,
-and morphisms `a : H ⟶ F` and `b : H ⟶ G` such that `a|_U` is an isomorphism and `b|_U = a|_U ≫ φ`. -/
+and morphisms `a : H ⟶ F` and `b : H ⟶ G` such that `a|_U` is an isomorphism and `b|_U = a|_U ≫ φ`.
+-/
 theorem exists_roof_of_restrict_hom (φ : F.restrict j ⟶ G.restrict j) :
     ∃ (H : X.Modules) (_ : H.IsFinitePresentation) (a : H ⟶ F) (b : H ⟶ G),
       IsIso ((restrictFunctor j).map a) ∧
@@ -92,9 +93,9 @@ theorem exists_roof_of_restrict_hom (φ : F.restrict j ⟶ G.restrict j) :
 
 /-- **Isomorphisms over an open subscheme extend to roofs.** Let `F` be a coherent and `G` a
 quasi-coherent module on a Noetherian scheme `X`, and `e : F|_U ≅ G|_U` an isomorphism over an open
-subscheme. There are a coherent module `H`, supported in the union of the supports of `F` and `G`, and morphisms
-`a : H ⟶ F` and `b : H ⟶ G` that are bijective on stalks at the points of `U` and satisfy
-`b|_U = a|_U ≫ e`. -/
+subscheme. There are a coherent module `H`, supported in the union of the supports of `F` and `G`,
+and morphisms `a : H ⟶ F` and `b : H ⟶ G` that are bijective on stalks at the points of `U` and
+satisfy `b|_U = a|_U ≫ e`. -/
 theorem exists_roof_of_restrict_iso (e : F.restrict j ≅ G.restrict j) :
     ∃ (H : X.Modules) (_ : H.IsFinitePresentation) (a : H ⟶ F) (b : H ⟶ G),
       (restrictFunctor j).map b = (restrictFunctor j).map a ≫ e.hom ∧
