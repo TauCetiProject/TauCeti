@@ -287,8 +287,7 @@ include hθ hθ₀ hy in
 whenever `Ψ(z) ≠ 0`, where `K = x_V⁻¹ k` and `I = x_V⁻¹ ι x_{V₀}` are the finite adelic frames of
 `D`, then the local datum `v ⊗ (Ψ ∘ π)·vac` of a Fock vector `v` of finite moments has integrable
 terms at every point `n(c, r) m(m, g₀)` against every weight of moderate growth, for every finite
-measure on `G(s′)`. For instance `Ψ` may be the standard datum, for the adapted frame of `D`, of a
-function on `n′ × (p ⊕ n₀)` matrices supported on matrices with a right inverse. -/
+measure on `G(s′)`. -/
 theorem hasIntegrableTerms_localDatum_adelicUnipotent_mul_adelicLevi {F : Type*} [CommRing F]
     [Nontrivial F] [TopologicalSpace F] {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))}
     {π : 𝔸ᶠ[E] →+* F} (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
