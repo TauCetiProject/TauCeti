@@ -578,6 +578,15 @@ abbrev realFieldFieldAlgebra {n : ℕ} [NeZero n] (h : m ∣ n) :
   (inclusion ((T.realField_le_field K m).trans (T.field_le K h))).toAlgebra
 
 variable (T K) in
+/-- Along the inclusion algebra `K(ζ_m + ζ_m⁻¹) → K(ζ_n)`, elements keep their value in `Ω`. -/
+@[simp]
+theorem coe_algebraMap_realFieldFieldAlgebra {n : ℕ} [NeZero n] (h : m ∣ n)
+    (x : T.realField K m) :
+    letI := T.realFieldFieldAlgebra K h
+    ((algebraMap (T.realField K m) (T.field K n) x : T.field K n) : Ω) = x :=
+  (rfl)
+
+variable (T K) in
 /-- For `m ∣ n`, the inclusions `K(ζ_m + ζ_m⁻¹) → K(ζ_n + ζ_n⁻¹) → K(ζ_n)` form a scalar
 tower. -/
 theorem isScalarTower_realField_realField_field {n : ℕ} [NeZero n] (h : m ∣ n) :
@@ -631,10 +640,13 @@ theorem coe_norm_realField_eq_mul_conj (hK : ∀ a : K, conj (algebraMap K ℂ a
     (hm : 2 < m) (x : T.field K m) :
     ((Algebra.norm (T.realField K m) x : T.realField K m) : ℂ) = x * conj (x : ℂ) := by
   -- Complex conjugation is a `K`-automorphism of `ℂ`; it restricts to the normal field `K(ζ_m)`.
-  let c : ℂ ≃ₐ[K] ℂ := AlgEquiv.ofCommutes (starRingAut : ℂ ≃+* ℂ) hK
+  let c : ℂ ≃ₐ[K] ℂ := AlgEquiv.ofCommutes (starRingAut : ℂ ≃+* ℂ) fun a ↦ by
+    rw [starRingAut_apply, ← starRingEnd_apply, hK]
   let σ := c.restrictNormal (T.field K m)
-  have hσ' (y : T.field K m) : ((σ y : T.field K m) : ℂ) = conj (y : ℂ) :=
-    c.restrictNormal_commutes (T.field K m) y
+  have hσ' (y : T.field K m) : ((σ y : T.field K m) : ℂ) = conj (y : ℂ) := by
+    rw [← IntermediateField.algebraMap_apply, c.restrictNormal_commutes,
+      IntermediateField.algebraMap_apply, AlgEquiv.ofCommutes_apply, starRingAut_apply,
+      starRingEnd_apply]
   have hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹ := Subtype.ext <| by
     rw [hσ', IntermediateField.coe_inv, coe_zeta, Complex.inv_eq_conj
       (Complex.norm_eq_one_of_pow_eq_one (T.isPrimitiveRoot_root m).pow_eq_one (NeZero.ne m))]

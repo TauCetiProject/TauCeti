@@ -59,8 +59,6 @@ this CM extension: for `n > 2` it takes the value `-1` at complex conjugations
 * `TauCeti.IntermediateField.finrank_eq_one_of_inv_eq_self` and
   `TauCeti.IntermediateField.algebraMap_norm_eq_self_of_inv_eq_self`: if `x = x⁻¹` generates `E`
   over `F`, then `E = F` and the norm is the identity.
-* `IsPrimitiveRoot.inv_eq_self_iff`: a primitive `n`-th root of unity is its own inverse exactly
-  when `n ≤ 2`.
 * `IsPrimitiveRoot.adjoin_add_inv_eq`: `k(ζ + ζ⁻¹)` is the same for all primitive `n`-th roots of
   unity `ζ`.
 * `TauCeti.IntermediateField.apply_eq_zpow_addInvCharacter`: `g x = x ^ δ(g)`.
@@ -328,13 +326,6 @@ namespace IsPrimitiveRoot
 open TauCeti.IntermediateField
 
 variable {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω] {n : ℕ} {ζ : Ω}
-
-/-- **A primitive `n`-th root of unity is its own inverse exactly when `n ≤ 2`**, that is when it
-is `1` or `-1`. -/
-theorem inv_eq_self_iff [NeZero n] (hζ : IsPrimitiveRoot ζ n) : ζ⁻¹ = ζ ↔ n ≤ 2 := by
-  rw [← mul_eq_one_iff_inv_eq₀ (hζ.ne_zero (NeZero.ne n)), ← sq, hζ.pow_eq_one_iff_dvd]
-  have := NeZero.pos n
-  exact ⟨Nat.le_of_dvd two_pos, fun h ↦ by interval_cases n <;> norm_num⟩
 
 /-- **`k(ζ + ζ⁻¹)` contains `ξ + ξ⁻¹` for every `n`-th root of unity `ξ`.** Writing `ξ = ζ ^ i`,
 the element `ξ + ξ⁻¹` is a Dickson polynomial in `ζ + ζ⁻¹`. -/
