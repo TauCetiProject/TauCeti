@@ -174,6 +174,24 @@ theorem inertiaKummerCharacterAt_eq_of_isUniformizer {π π' : (Kᵥ)ˣ} (hπ : 
   rw [inertiaKummerCharacterAt, inertiaKummerCharacterAt,
     inertiaKummerCharacter_eq_of_isUniformizer hπ hπ']
 
+omit [Normal K Ω] in
+/-- Two embeddings of `Ω` in `ℚ_pᵃˡᵍ` that induce the same place `A` induce the same place `v` of
+`K`, so some `ϖ ∈ K` is a uniformizer at `v` for both, with an `m`-th root `z ∈ Ω`. -/
+private theorem exists_uniformizer_pow_eq_of_comap_eq {e' : Ω →+* PadicAlgCl p}
+    (h : (integerValuationSubring p).comap e = (integerValuationSubring p).comap e')
+    (hm : m.Coprime p) :
+    ∃ (ϖ : K) (z : Ω),
+      ((e.comp (algebraMap K Ω)).padicPrime p).valuation K ϖ = WithZero.exp (-1) ∧
+      ((e'.comp (algebraMap K Ω)).padicPrime p).valuation K ϖ = WithZero.exp (-1) ∧
+      z ^ m = algebraMap K Ω ϖ := by
+  have hv : (e.comp (algebraMap K Ω)).padicPrime p = (e'.comp (algebraMap K Ω)).padicPrime p :=
+    (liesOver_comap_integerValuationSubring p e rfl).unique _
+      (h ▸ liesOver_comap_integerValuationSubring p e' rfl)
+  obtain ⟨ϖ, hϖ⟩ := ((e.comp (algebraMap K Ω)).padicPrime p).valuation_exists_uniformizer K
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω ϖ) <| Nat.pos_of_ne_zero <|
+    ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
+  exact ⟨ϖ, z, hϖ, hv ▸ hϖ, hz⟩
+
 /-- **The Kummer character of a uniformizer depends only on `A`.** For two embeddings of `Ω` in
 `ℚ_pᵃˡᵍ` that induce the same place, the Kummer characters of any uniformizers of the two
 completions agree on elements of `I_A` with the same underlying automorphism. -/
@@ -185,16 +203,11 @@ theorem inertiaKummerCharacterAt_congr {e' : Ω →+* PadicAlgCl p}
     {s' : ((integerValuationSubring p).comap e').inertiaSubgroup K}
     (hs : ((s : _) : Ω ≃ₐ[K] Ω) = ((s' : _) : Ω ≃ₐ[K] Ω)) :
     inertiaKummerCharacterAt K e m hm π s = inertiaKummerCharacterAt K e' m hm π' s' := by
-  have hv : (e.comp (algebraMap K Ω)).padicPrime p = (e'.comp (algebraMap K Ω)).padicPrime p :=
-    (liesOver_comap_integerValuationSubring p e rfl).unique _
-      (h ▸ liesOver_comap_integerValuationSubring p e' rfl)
-  obtain ⟨ϖ, hϖ⟩ := ((e.comp (algebraMap K Ω)).padicPrime p).valuation_exists_uniformizer K
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω ϖ) <| Nat.pos_of_ne_zero <|
-    ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
+  obtain ⟨ϖ, z, hϖ, hϖ', hz⟩ := exists_uniformizer_pow_eq_of_comap_eq (K := K) h hm
   obtain ⟨ϖ₁, hϖ₁, hϖ₁u⟩ :=
     ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hϖ
   obtain ⟨ϖ₂, hϖ₂, hϖ₂u⟩ :=
-    ((e'.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap (hv ▸ hϖ)
+    ((e'.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hϖ'
   rw [inertiaKummerCharacterAt_eq_of_isUniformizer hπ hϖ₁u,
     inertiaKummerCharacterAt_eq_of_isUniformizer hπ' hϖ₂u]
   ext
@@ -288,13 +301,8 @@ same place give the same tame exponents. -/
 theorem isTameExponentAt_congr {e' : Ω →+* PadicAlgCl p}
     (h : (integerValuationSubring p).comap e = (integerValuationSubring p).comap e') :
     IsTameExponentAt K e hm T a s ↔ IsTameExponentAt K e' hm T a s := by
-  have hv : (e.comp (algebraMap K Ω)).padicPrime p = (e'.comp (algebraMap K Ω)).padicPrime p :=
-    (liesOver_comap_integerValuationSubring p e rfl).unique _
-      (h ▸ liesOver_comap_integerValuationSubring p e' rfl)
-  obtain ⟨ϖ, hϖ⟩ := ((e.comp (algebraMap K Ω)).padicPrime p).valuation_exists_uniformizer K
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω ϖ) <| Nat.pos_of_ne_zero <|
-    ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
-  rw [isTameExponentAt_iff hϖ hz, isTameExponentAt_iff (hv ▸ hϖ) hz, h]
+  obtain ⟨ϖ, z, hϖ, hϖ', hz⟩ := exists_uniformizer_pow_eq_of_comap_eq (K := K) h hm
+  rw [isTameExponentAt_iff hϖ hz, isTameExponentAt_iff hϖ' hz, h]
 
 variable [IsAlgClosed F]
 
