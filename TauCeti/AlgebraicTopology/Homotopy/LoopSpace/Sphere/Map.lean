@@ -27,7 +27,7 @@ at the constant map at `x`. The first map is the inclusion of the based maps aft
 `π_{m+1}(Map_*(Sᵏ, Q)) ≅ π_{m+1}(Ωᵏ Q) ≅ π_{m+1+k}(Q, x)`
 (`TauCeti.basedMapSphereHomotopyGroupMulEquiv`), the second is evaluation, and the splitting is
 given by the constant maps (`TauCeti.mapHom_mappingSpaceEval_comp_mapHom_const`). For `k = 1` this
-is the free-loop sequence of `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop`, on a
+is the free-loop sequence of `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop.Basic`, on a
 different model of the circle; for `k = 2` it is the evaluation sequence of `Map(S², Q) → Q`, with
 fibre the double loop space `Ω²Q`.
 

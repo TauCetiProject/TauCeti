@@ -28,6 +28,7 @@ gives local path connectedness of the subspace.
   path component of any of its points.
 * `ZerothHomotopy.mk_eq_mk_iff`: two points have the same path component exactly when they are
   joined by a path.
+* `ZerothHomotopy.map`: the induced map on path components of a continuous map.
 * `Joined.eq_of_totallyDisconnectedSpace` and
   `ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace`: in a totally disconnected space,
   the path components are the points, and every path is constant
@@ -129,6 +130,33 @@ abbrev pathComponentSelf : (pathComponent x₀ : Set X) :=
 theorem _root_.ZerothHomotopy.mk_eq_mk_iff {x y : X} :
     ZerothHomotopy.mk x = ZerothHomotopy.mk y ↔ Joined x y :=
   ⟨Quotient.exact, fun h ↦ ZerothHomotopy.sound h.somePath⟩
+
+/-- A continuous map induces a map on path components. -/
+def _root_.ZerothHomotopy.map {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) :
+    ZerothHomotopy X → ZerothHomotopy Y :=
+  ZerothHomotopy.lift (fun x ↦ ZerothHomotopy.mk (f x)) fun _ _ p ↦
+    ZerothHomotopy.sound (p.map f.continuous)
+
+/-- The induced map sends the component of a point to the component of its image. -/
+@[simp]
+theorem _root_.ZerothHomotopy.map_mk {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) (x : X) :
+    ZerothHomotopy.map f (.mk x) = .mk (f x) := by
+  rw [ZerothHomotopy.map, ZerothHomotopy.lift_mk]
+
+/-- The induced map of the identity acts as the identity on path components. -/
+@[simp]
+theorem _root_.ZerothHomotopy.map_id (c : ZerothHomotopy X) :
+    ZerothHomotopy.map (ContinuousMap.id X) c = c := by
+  induction c using ZerothHomotopy.rec
+  simp
+
+/-- Successive maps on path components act by the composite continuous map. -/
+@[simp]
+theorem _root_.ZerothHomotopy.map_map {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+    (f : C(X, Y)) (g : C(Y, Z)) (c : ZerothHomotopy X) :
+    ZerothHomotopy.map g (ZerothHomotopy.map f c) = ZerothHomotopy.map (g.comp f) c := by
+  induction c using ZerothHomotopy.rec
+  simp
 
 /-- In a totally disconnected space, points joined by a path are equal. -/
 theorem _root_.Joined.eq_of_totallyDisconnectedSpace [TotallyDisconnectedSpace X] {x y : X}

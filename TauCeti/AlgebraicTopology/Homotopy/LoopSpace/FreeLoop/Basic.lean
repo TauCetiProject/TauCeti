@@ -11,6 +11,8 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.MappingSpace.Fibration
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Homotopy groups of free loop spaces
@@ -35,6 +37,8 @@ In degree one this is the extension `1 → π₂(Q, x) → π₁(𝓛₀Q, x) �
 constant loops: the fundamental group of the contractible free loops keeps both the spherical
 classes `π₂(Q)` of its based-loop fibre and the fundamental group of `Q`. This is the evaluation
 sequence of the contractible loop space underlying the capped loop cover of Floer theory.
+In particular, if `Q` is simply connected and its second homotopy group vanishes,
+then its contractible free-loop space is simply connected.
 
 The splitting shows that the constant loops `i_Q : Q → 𝓛₀Q` are injective on every homotopy group,
 and onto `π_{m+1}(𝓛₀Q, x)` exactly when `π_{m+2}(Q, x)` vanishes. Since every contractible loop is
@@ -59,6 +63,16 @@ homotopy equivalence; for `S²` they are not, since `π₁(𝓛₀S²)` contains
   `TauCeti.injective_contractibleLoopHomotopyGroupHom` and
   `TauCeti.range_contractibleLoopHomotopyGroupHom`, split by
   `TauCeti.mapHom_basepointContractibleLoop_comp_mapHom_constContractibleLoop`.
+* `TauCeti.shiftedFreeLoopFamily` and `TauCeti.shiftedContractibleLoopFamily`: read a cube's final
+  coordinate as the parameter of a free loop or a contractible free loop, respectively.
+* `TauCeti.freeLoopHomotopyGroupHom_mk` and `TauCeti.contractibleLoopHomotopyGroupHom_mk`:
+  the injections on cube representatives.
+* `TauCeti.contractibleLoopHomotopyGroupHom_map` and
+  `TauCeti.contractibleLoopHomotopyGroupHom_homotopyGroupTransport`: naturality of the injection.
+* `TauCeti.homotopyGroupSuccMulEquivContractibleLoops`: the shifted isomorphism when the evaluated
+  homotopy group vanishes, with its forward and inverse computation rules.
+* `TauCeti.simplyConnectedSpace_contractibleLoops`: simple connectivity of `𝓛₀Q` when `Q`
+  is simply connected and its second homotopy group vanishes.
 * `TauCeti.isWeakHomotopyEquivalence_constContractibleLoop_iff`,
   `TauCeti.isWeakHomotopyEquivalence_basepointContractibleLoop_iff`: the constant loops
   `Q → 𝓛₀Q`, and evaluation `𝓛₀Q → Q`, are weak homotopy equivalences exactly when the homotopy
@@ -73,6 +87,8 @@ homotopy equivalence; for `S²` they are not, since `π₁(𝓛₀S²)` contains
 * A. Hatcher, *Algebraic Topology*, Section 4.2, the long exact sequence of a fibration.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §5 (the constant loops `i_Q`).
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -80,6 +96,7 @@ public section
 noncomputable section
 
 open CategoryTheory Topology
+open scoped unitInterval Topology.Homotopy
 
 universe u
 
@@ -114,6 +131,29 @@ theorem basedMapCircleHomotopyGroupMulEquiv_apply (m : ℕ)
           a) := by
   rw [basedMapCircleHomotopyGroupMulEquiv, MulEquiv.trans_apply,
     HomotopyGroup.homeomorphMulEquivOfEq_apply]
+
+private theorem basedMapCircleOneHomeomorphPath_symm_toContinuousMap_refl (x : Q) :
+    (basedMapCircleOneHomeomorphPath x).symm.toContinuousMap (Path.refl x) =
+      ⟨ContinuousMap.const Circle x, ContinuousMap.const_apply x 1⟩ := by
+  rw [Homeomorph.coe_toContinuousMap, basedMapCircleOneHomeomorphPath_symm_refl]
+
+/-- On a cube of based paths, the loop-space shift reads the path parameter as the final cube
+coordinate after interpreting the paths as based circle maps. -/
+theorem basedMapCircleHomotopyGroupMulEquiv_map_basedMapCircleOneHomeomorphPath_symm_mk
+    {x : Q} (m : ℕ)
+    (p : Ω^ (Fin (m + 1)) (Path x x) (Path.refl x)) :
+    basedMapCircleHomotopyGroupMulEquiv x m
+      (HomotopyGroup.map (basedMapCircleOneHomeomorphPath x).symm.toContinuousMap
+        (y := ⟨ContinuousMap.const Circle x, ContinuousMap.const_apply x 1⟩)
+        (by rw [Homeomorph.coe_toContinuousMap, basedMapCircleOneHomeomorphPath_symm_refl]) ⟦p⟧) =
+      ⟦GenLoop.genLoopLoopHomeomorph x (m + 1) p⟧ := by
+  rw [basedMapCircleHomotopyGroupMulEquiv_apply, HomotopyGroup.map_mk, HomotopyGroup.map_mk,
+    HomotopyGroup.pathLoopSpaceMulEquiv_mk_eq_genLoopLoopHomeomorph]
+  apply congrArg (fun q ↦ ⟦GenLoop.genLoopLoopHomeomorph x (m + 1) q⟧)
+  apply GenLoop.ext
+  intro s
+  simpa only [GenLoop.map_apply, ContinuousMap.coe_mk, Homeomorph.coe_toContinuousMap] using
+    (basedMapCircleOneHomeomorphPath x).apply_symm_apply (p s)
 
 /-! ### Free loops -/
 
@@ -183,6 +223,184 @@ theorem contractibleLoopsHomotopyGroupMulEquiv_contractibleLoopHomotopyGroupHom 
   rw [contractibleLoopHomotopyGroupHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     MulEquiv.apply_symm_apply]
 
+section Transport
+
+variable {M : Type*} [TopologicalSpace M]
+
+/-- Read the final cube coordinate as the parameter of a family of based loops,
+then regard those loops as unbased circle maps. -/
+def shiftedFreeLoopFamily {x : M} (m : ℕ) (q : Ω^ (Fin (m + 2)) M x) :
+    Ω^ (Fin (m + 1)) C(Circle, M) (ContinuousMap.const Circle x) :=
+  GenLoop.map ⟨Subtype.val, continuous_subtypeVal⟩ rfl
+    (GenLoop.map (basedMapCircleOneHomeomorphPath x).symm.toContinuousMap
+      (basedMapCircleOneHomeomorphPath_symm_toContinuousMap_refl x)
+      ((GenLoop.genLoopLoopHomeomorph x (m + 1)).symm q))
+
+/-- Evaluating the circle map reads the final cube coordinate. -/
+@[simp]
+theorem shiftedFreeLoopFamily_apply {x : M} (m : ℕ) (q : Ω^ (Fin (m + 2)) M x)
+    (s : I^(Fin (m + 1))) (u : I) :
+    shiftedFreeLoopFamily m q s (unitToCircle u) = q (Fin.snoc s u) := by
+  simp only [shiftedFreeLoopFamily, GenLoop.map_apply, ContinuousMap.coe_mk,
+    Homeomorph.coe_toContinuousMap,
+    basedMapCircleOneHomeomorphPath_symm_unitToCircle,
+    GenLoop.genLoopLoopHomeomorph_symm_apply]
+
+/-- The circle basepoint of every member of the shifted family is the cube's basepoint. -/
+@[simp]
+theorem shiftedFreeLoopFamily_apply_one {x : M} (m : ℕ) (q : Ω^ (Fin (m + 2)) M x)
+    (s : I^(Fin (m + 1))) : shiftedFreeLoopFamily m q s 1 = x := by
+  rw [← unitToCircle_zero, shiftedFreeLoopFamily_apply]
+  exact GenLoop.boundary q _ ⟨Fin.last (m + 1),
+    Or.inl (Fin.snoc_last (α := fun _ ↦ I) 0 s)⟩
+
+/-- Reading the final cube coordinate as a closed path gives a family representing the shifted
+injection. -/
+def shiftedContractibleLoopFamily {x : M} (m : ℕ) (q : Ω^ (Fin (m + 2)) M x) :
+    Ω^ (Fin (m + 1)) (contractibleLoops M) (constContractibleLoop x) :=
+  let p := GenLoop.codRestrict (const_mem_contractibleLoops x) (shiftedFreeLoopFamily m q) fun s ↦
+    pathComponent_const_subset_contractibleLoops x (GenLoop.apply_mem_pathComponent _ s)
+  GenLoop.map (ContinuousMap.id _) (x := ⟨_, const_mem_contractibleLoops x⟩)
+    (by exact Subtype.ext (coe_constContractibleLoop x).symm) p
+
+/-- Forgetting contractibility recovers the shifted family of free loops. -/
+@[simp]
+theorem shiftedContractibleLoopFamily_val {x : M} (m : ℕ) (q : Ω^ (Fin (m + 2)) M x)
+    (s : I^(Fin (m + 1))) : (shiftedContractibleLoopFamily m q s).val =
+      shiftedFreeLoopFamily m q s := by
+  simp only [shiftedContractibleLoopFamily, GenLoop.map_apply, ContinuousMap.id_apply,
+    GenLoop.coe_codRestrict_apply]
+
+/-- Evaluating a shifted loop family inserts the circle parameter as the final cube coordinate. -/
+theorem shiftedContractibleLoopFamily_apply {x : M} (m : ℕ) (q : Ω^ (Fin (m + 2)) M x)
+    (s : I^(Fin (m + 1))) (u : I) :
+    (shiftedContractibleLoopFamily m q s).val (unitToCircle u) = q (Fin.snoc s u) := by
+  rw [shiftedContractibleLoopFamily_val, shiftedFreeLoopFamily_apply]
+
+/-- The free-loop injection sends a cube class to the class of the shifted free-loop family. -/
+theorem freeLoopHomotopyGroupHom_mk {x : M} (m : ℕ)
+    (q : Ω^ (Fin (m + 2)) M x) :
+    freeLoopHomotopyGroupHom x m (⟦q⟧ : HomotopyGroup (Fin (m + 2)) M x) =
+      ⟦shiftedFreeLoopFamily m q⟧ := by
+  have hb := basedMapCircleHomotopyGroupMulEquiv_map_basedMapCircleOneHomeomorphPath_symm_mk m
+    ((GenLoop.genLoopLoopHomeomorph x (m + 1)).symm q)
+  rw [Homeomorph.apply_symm_apply] at hb
+  rw [← hb, freeLoopHomotopyGroupHom_basedMapCircleHomotopyGroupMulEquiv]
+  rw [HomotopyGroup.map_mk, HomotopyGroup.map_mk, shiftedFreeLoopFamily]
+  rfl
+
+/-- The shifted injection takes a cube representative to the class of its shifted loop family. -/
+theorem contractibleLoopHomotopyGroupHom_mk {x : M} (m : ℕ)
+    (q : Ω^ (Fin (m + 2)) M x) :
+    contractibleLoopHomotopyGroupHom x m (⟦q⟧ : HomotopyGroup (Fin (m + 2)) M x) =
+      ⟦shiftedContractibleLoopFamily m q⟧ := by
+  apply (contractibleLoopsHomotopyGroupMulEquiv x).injective
+  refine (contractibleLoopsHomotopyGroupMulEquiv_contractibleLoopHomotopyGroupHom x m ⟦q⟧).trans
+    ((freeLoopHomotopyGroupHom_mk m q).trans ?_)
+  symm
+  refine (contractibleLoopsHomotopyGroupMulEquiv_apply x
+    ⟦shiftedContractibleLoopFamily m q⟧).trans ?_
+  have hinclusion : (⟨Subtype.val, continuous_subtypeVal⟩ : C(contractibleLoops M, C(Circle, M))) =
+      ContinuousMap.subtypeVal _ :=
+    ContinuousMap.ext fun z ↦ (ContinuousMap.subtypeVal_apply _ z).symm
+  refine (HomotopyGroup.map_congr hinclusion (coe_constContractibleLoop x)
+    ((ContinuousMap.subtypeVal_apply _ _).trans (coe_constContractibleLoop x))
+    (⟦shiftedContractibleLoopFamily m q⟧ : HomotopyGroup (Fin (m + 1)) (contractibleLoops M)
+      (constContractibleLoop x))).trans ?_
+  simp only [HomotopyGroup.map_mk, shiftedContractibleLoopFamily, GenLoop.map_comp,
+    ContinuousMap.comp_id]
+  apply congrArg (fun r ↦ (⟦r⟧ : HomotopyGroup (Fin (m + 1)) C(Circle, M)
+    (ContinuousMap.const Circle x)))
+  exact GenLoop.map_subtypeVal_codRestrict (const_mem_contractibleLoops x)
+    (shiftedFreeLoopFamily m q) (fun s ↦
+      pathComponent_const_subset_contractibleLoops x
+        (GenLoop.apply_mem_pathComponent _ s))
+
+/-- Shifting a cube family commutes with postcomposition of each of its loops. -/
+theorem shiftedContractibleLoopFamily_map {Y : Type*} [TopologicalSpace Y] {x : M} {y : Y}
+    (m : ℕ) (q : Ω^ (Fin (m + 2)) M x) (f : C(M, Y)) (hf : f x = y) :
+    shiftedContractibleLoopFamily m (GenLoop.map f hf q) =
+      GenLoop.map f.postcompContractibleLoops
+        ((f.postcompContractibleLoops_constContractibleLoop x).trans
+          (congrArg constContractibleLoop hf))
+        (shiftedContractibleLoopFamily m q) := by
+  apply GenLoop.ext
+  intro s
+  apply Subtype.ext
+  apply ContinuousMap.ext_unitToCircle
+  intro u
+  simp only [shiftedContractibleLoopFamily_apply, GenLoop.map_apply,
+    ContinuousMap.coe_postcompContractibleLoops, ContinuousMap.comp_apply]
+
+/-- Currying a cube homotopy along a path gives a homotopy of the shifted loop families, along
+the corresponding path of constant loops. -/
+private def shiftedContractibleLoopFamilyHomotopyAlong {x y : M} (m : ℕ) {γ : Path x y}
+    {p : Ω^ (Fin (m + 2)) M x} {q : Ω^ (Fin (m + 2)) M y}
+    (H : GenLoop.HomotopyAlong γ p q) :
+    GenLoop.HomotopyAlong (γ.map constContractibleLoop.continuous)
+      (shiftedContractibleLoopFamily m p) (shiftedContractibleLoopFamily m q) := by
+  let F : C((I × (I^(Fin (m + 1)))) × I, M) :=
+    ⟨fun v ↦ H (v.1.1, Fin.snoc v.1.2 v.2), H.toHomotopy.continuous.comp
+      ((continuous_fst.comp continuous_fst).prodMk
+        (Continuous.finSnoc (A := fun _ ↦ I) (continuous_snd.comp continuous_fst) continuous_snd))⟩
+  have hb (t : I) (s : I^(Fin (m + 1))) (u : I)
+      (hu : s ∈ Cube.boundary (Fin (m + 1)) ∨ u = 0 ∨ u = 1) : F ((t, s), u) = γ t :=
+    H.map_boundary t (Fin.snoc s u) (Cube.snoc_mem_boundary_iff.2 hu)
+  have h (v : I × (I^(Fin (m + 1)))) : F (v, 0) = F (v, 1) :=
+    (hb v.1 v.2 0 (Or.inr (Or.inl rfl))).trans (hb v.1 v.2 1 (Or.inr (Or.inr rfl))).symm
+  have hx (u : I) : F ((0, fun _ ↦ 0), u) = x :=
+    (hb 0 (fun _ ↦ 0) u (Or.inl zero_mem_cubeBoundary)).trans γ.source
+  let G := F.curryContractibleLoop h hx
+  have hG (t : I) (s : I^(Fin (m + 1))) (u : I) :
+      (G (t, s)).val (unitToCircle u) = H (t, Fin.snoc s u) :=
+    F.curryContractibleLoop_apply h hx (t, s) u
+  refine { toContinuousMap := G, map_zero_left := ?_, map_one_left := ?_, map_boundary := ?_ }
+  · intro s
+    apply Subtype.ext
+    apply ContinuousMap.ext_unitToCircle
+    intro u
+    exact (hG 0 s u).trans
+      ((H.map_zero_left _).trans (shiftedContractibleLoopFamily_apply m p s u).symm)
+  · intro s
+    apply Subtype.ext
+    apply ContinuousMap.ext_unitToCircle
+    intro u
+    exact (hG 1 s u).trans
+      ((H.map_one_left _).trans (shiftedContractibleLoopFamily_apply m q s u).symm)
+  · intro t s hs
+    exact F.curryContractibleLoop_apply_eq_constContractibleLoop h hx (p := (t, s))
+      (fun u ↦ hb t s u (Or.inl hs))
+
+/-- The shifted injection commutes with postcomposition of contractible loops. -/
+theorem contractibleLoopHomotopyGroupHom_map {Y : Type*} [TopologicalSpace Y] {x : M} {y : Y}
+    (m : ℕ) (f : C(M, Y)) (hf : f x = y) (a : HomotopyGroup (Fin (m + 2)) M x) :
+    contractibleLoopHomotopyGroupHom y m (HomotopyGroup.map f hf a) =
+      HomotopyGroup.map f.postcompContractibleLoops
+        ((f.postcompContractibleLoops_constContractibleLoop x).trans
+          (congrArg constContractibleLoop hf))
+        (contractibleLoopHomotopyGroupHom x m a) := by
+  induction a using Quotient.inductionOn with | h p => ?_
+  simp only [HomotopyGroup.map_mk, contractibleLoopHomotopyGroupHom_mk]
+  exact congrArg
+    (fun q ↦
+      (⟦q⟧ : HomotopyGroup (Fin (m + 1)) (contractibleLoops Y) (constContractibleLoop y)))
+    (shiftedContractibleLoopFamily_map m p f hf)
+
+/-- The shifted injection intertwines basepoint transport with transport along the corresponding
+path of constant loops. -/
+theorem contractibleLoopHomotopyGroupHom_homotopyGroupTransport {x y : M}
+    (m : ℕ) (γ : Path x y) (a : HomotopyGroup (Fin (m + 2)) M x) :
+    contractibleLoopHomotopyGroupHom y m (homotopyGroupTransport γ a) =
+      homotopyGroupTransport (γ.map constContractibleLoop.continuous)
+        (contractibleLoopHomotopyGroupHom x m a) := by
+  induction a using Quotient.inductionOn with | h p => ?_
+  simp only [homotopyGroupTransport_mk, contractibleLoopHomotopyGroupHom_mk]
+  exact Quotient.sound
+    (shiftedContractibleLoopFamilyHomotopyAlong m
+      (GenLoop.collarHomotopyAlong γ p)).homotopic_transport
+
+end Transport
+
 /-- The injection `π_{m+2}(Q, x) → π_{m+1}(𝓛₀Q, x)` is injective. -/
 theorem injective_contractibleLoopHomotopyGroupHom (m : ℕ) :
     Function.Injective (contractibleLoopHomotopyGroupHom x m) := by
@@ -212,6 +430,66 @@ theorem range_contractibleLoopHomotopyGroupHom (m : ℕ) :
   rw [mapHom_basepointContractibleLoop_eq, ← MonoidHom.comap_ker, ← range_freeLoopHomotopyGroupHom,
     contractibleLoopHomotopyGroupHom, MonoidHom.range_comp]
   exact (Subgroup.comap_equiv_eq_map_symm' _ _).symm
+
+private theorem bijective_contractibleLoopHomotopyGroupHom (m : ℕ)
+    (h : Subsingleton (HomotopyGroup (Fin (m + 1)) Q x)) :
+    Function.Bijective (contractibleLoopHomotopyGroupHom x m) := by
+  refine ⟨injective_contractibleLoopHomotopyGroupHom x m, fun a ↦ ?_⟩
+  have ha : a ∈ (HomotopyGroup.mapHom (N := Fin (m + 1)) basepointContractibleLoop
+      (basepointContractibleLoop_constContractibleLoop x)).ker := by
+    rw [MonoidHom.mem_ker]
+    exact h.elim _ _
+  rw [← range_contractibleLoopHomotopyGroupHom] at ha
+  exact MonoidHom.mem_range.mp ha
+
+/-- When the target homotopy group in degree `m + 1` vanishes, the shifted injection identifies
+the homotopy group of the target in degree `m + 2` with that of contractible free loops in degree
+`m + 1`. -/
+def homotopyGroupSuccMulEquivContractibleLoops (m : ℕ)
+    (h : Subsingleton (HomotopyGroup (Fin (m + 1)) Q x)) :
+    HomotopyGroup (Fin (m + 2)) Q x ≃*
+      HomotopyGroup (Fin (m + 1)) (contractibleLoops Q) (constContractibleLoop x) :=
+  MulEquiv.ofBijective (contractibleLoopHomotopyGroupHom x m)
+    (bijective_contractibleLoopHomotopyGroupHom x m h)
+
+/-- The isomorphism from the shifted group is the native injection obtained by forgetting
+the based-loop condition. -/
+@[simp]
+theorem homotopyGroupSuccMulEquivContractibleLoops_apply (m : ℕ)
+    (h : Subsingleton (HomotopyGroup (Fin (m + 1)) Q x))
+    (a : HomotopyGroup (Fin (m + 2)) Q x) :
+    homotopyGroupSuccMulEquivContractibleLoops x m h a =
+      contractibleLoopHomotopyGroupHom x m a := by
+  rw [homotopyGroupSuccMulEquivContractibleLoops, MulEquiv.ofBijective_apply]
+
+/-- The shifted injection undoes the inverse shifted equivalence. -/
+@[simp]
+theorem contractibleLoopHomotopyGroupHom_homotopyGroupSuccMulEquivContractibleLoops_symm_apply
+    (m : ℕ) (h : Subsingleton (HomotopyGroup (Fin (m + 1)) Q x))
+    (b : HomotopyGroup (Fin (m + 1)) (contractibleLoops Q) (constContractibleLoop x)) :
+    contractibleLoopHomotopyGroupHom x m
+      ((homotopyGroupSuccMulEquivContractibleLoops x m h).symm b) = b := by
+  rw [← homotopyGroupSuccMulEquivContractibleLoops_apply x m h, MulEquiv.apply_symm_apply]
+
+/-- The inverse shifted equivalence recovers the class of a shifted family. -/
+@[simp]
+theorem homotopyGroupSuccMulEquivContractibleLoops_symm_contractibleLoopHomotopyGroupHom (m : ℕ)
+    (h : Subsingleton (HomotopyGroup (Fin (m + 1)) Q x))
+    (a : HomotopyGroup (Fin (m + 2)) Q x) :
+    (homotopyGroupSuccMulEquivContractibleLoops x m h).symm
+      (contractibleLoopHomotopyGroupHom x m a) = a := by
+  rw [← homotopyGroupSuccMulEquivContractibleLoops_apply x m h, MulEquiv.symm_apply_apply]
+
+/-- A simply connected space with trivial second homotopy group has simply connected
+contractible free-loop space. -/
+theorem simplyConnectedSpace_contractibleLoops [SimplyConnectedSpace Q] (x : Q)
+    (h₂ : Subsingleton (HomotopyGroup (Fin 2) Q x)) :
+    SimplyConnectedSpace (contractibleLoops Q) := by
+  have h₁ := subsingleton_homotopyGroup_of_lt_two x (k := 1) (by decide)
+  have hc := (homotopyGroupSuccMulEquivContractibleLoops x 0 h₁).toEquiv.subsingleton_congr.mp h₂
+  let : Subsingleton (FundamentalGroup (contractibleLoops Q) (constContractibleLoop x)) :=
+    (homotopyGroupEquivFundamentalGroupOfUnique (Fin 1)).subsingleton_congr.mp hc
+  exact simplyConnectedSpace_of_subsingleton_fundamentalGroup (constContractibleLoop x)
 
 /-- **The constant loops split the contractible free-loop sequence.** Evaluation undoes the
 constant loops on homotopy groups. -/

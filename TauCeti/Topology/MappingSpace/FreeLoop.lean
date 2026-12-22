@@ -78,6 +78,9 @@ is homotopy equivalent to `S¹`.
   `𝓛₀Q` and basepoint evaluation `𝓛₀Q → Q` at `1 ∈ Circle`.
 * `TauCeti.constContractibleLoop`: the constant loops as a continuous map `Q → 𝓛₀Q`, an
   embedding by `TauCeti.isEmbedding_constContractibleLoop`.
+* `ContinuousMap.curryClosedPath`: a continuous family of closed paths viewed as free loops.
+* `ContinuousMap.curryContractibleLoop`: a family of closed paths with a constant member and a
+  path-connected parameter space, viewed as a family of contractible loops.
 * `ContinuousMap.postcompContractibleLoops`: postcomposition as a continuous map on contractible
   free loops, transporting continuous families and homotopies of such families.
 * `TauCeti.precompContractibleLoops`: precomposition by a continuous circle map on `𝓛₀Q`,
@@ -348,6 +351,72 @@ theorem circleMapHomeomorphClosedUnitPath_symm_unitToCircle (p : ClosedUnitPath 
   have h := circleMapHomeomorphClosedUnitPath_apply (circleMapHomeomorphClosedUnitPath.symm p) t
   rw [Homeomorph.apply_symm_apply] at h
   exact h.symm
+
+section ClosedPathFamily
+
+variable {P : Type*} [TopologicalSpace P]
+
+/-- Curry a family of closed paths as a continuous family of free loops. -/
+def _root_.ContinuousMap.curryClosedPath (F : C(P × I, Q))
+    (h : ∀ p, F (p, 0) = F (p, 1)) : C(P, C(Circle, Q)) :=
+  ⟨fun p ↦ circleMapHomeomorphClosedUnitPath.symm ⟨F.curry p, h p⟩,
+    circleMapHomeomorphClosedUnitPath.symm.continuous.comp (F.curry.continuous.subtype_mk _)⟩
+
+/-- Evaluating the curried loop recovers the original path value. -/
+@[simp]
+theorem _root_.ContinuousMap.curryClosedPath_apply (F : C(P × I, Q))
+    (h : ∀ p, F (p, 0) = F (p, 1)) (p : P) (u : I) :
+    F.curryClosedPath h p (unitToCircle u) = F (p, u) := by
+  simp only [ContinuousMap.curryClosedPath, ContinuousMap.coe_mk,
+    circleMapHomeomorphClosedUnitPath_symm_unitToCircle, ContinuousMap.curry_apply]
+
+/-- At the circle basepoint, a curried closed path takes its initial value. -/
+@[simp]
+theorem _root_.ContinuousMap.curryClosedPath_apply_one (F : C(P × I, Q))
+    (h : ∀ p, F (p, 0) = F (p, 1)) (p : P) : F.curryClosedPath h p 1 = F (p, 0) := by
+  rw [← unitToCircle_zero, ContinuousMap.curryClosedPath_apply]
+
+variable [PathConnectedSpace P]
+
+/-- A continuous family of closed paths, with one constant member and path-connected parameter
+space, is a continuous family of contractible loops. -/
+def _root_.ContinuousMap.curryContractibleLoop (F : C(P × I, Q))
+    (h : ∀ p, F (p, 0) = F (p, 1)) {p₀ : P} {x : Q}
+    (hx : ∀ u, F (p₀, u) = x) : C(P, contractibleLoops Q) := by
+  have hG : F.curryClosedPath h p₀ = ContinuousMap.const Circle x := by
+    apply ContinuousMap.ext_unitToCircle
+    intro u
+    simpa only [ContinuousMap.curryClosedPath_apply, ContinuousMap.const_apply] using hx u
+  exact (F.curryClosedPath h).codRestrict _ fun p ↦ mem_contractibleLoops_iff.mpr
+    ⟨x, hG ▸ (PathConnectedSpace.joined p p₀).map (F.curryClosedPath h).continuous⟩
+
+/-- Forgetting contractibility recovers the curried family of closed paths. -/
+@[simp]
+theorem _root_.ContinuousMap.curryContractibleLoop_val (F : C(P × I, Q))
+    (h : ∀ p, F (p, 0) = F (p, 1)) {p₀ : P} {x : Q}
+    (hx : ∀ u, F (p₀, u) = x) (p : P) :
+    (F.curryContractibleLoop h hx p).val = F.curryClosedPath h p := by
+  rw [ContinuousMap.curryContractibleLoop, ContinuousMap.coe_codRestrict_apply]
+
+/-- Evaluating a closed-path family on the circle recovers the original path values. -/
+theorem _root_.ContinuousMap.curryContractibleLoop_apply (F : C(P × I, Q))
+    (h : ∀ p, F (p, 0) = F (p, 1)) {p₀ : P} {x : Q}
+    (hx : ∀ u, F (p₀, u) = x) (p : P) (u : I) :
+    (F.curryContractibleLoop h hx p).val (unitToCircle u) = F (p, u) := by
+  rw [ContinuousMap.curryContractibleLoop_val, ContinuousMap.curryClosedPath_apply]
+
+/-- A constant member of the closed-path family gives the corresponding constant loop. -/
+theorem _root_.ContinuousMap.curryContractibleLoop_apply_eq_constContractibleLoop (F : C(P × I, Q))
+    (h : ∀ p, F (p, 0) = F (p, 1)) {p₀ : P} {x : Q}
+    (hx : ∀ u, F (p₀, u) = x) {p : P} {y : Q}
+    (hy : ∀ u, F (p, u) = y) : F.curryContractibleLoop h hx p = constContractibleLoop y := by
+  apply Subtype.ext
+  apply ContinuousMap.ext_unitToCircle
+  intro u
+  rw [ContinuousMap.curryContractibleLoop_apply, coe_constContractibleLoop,
+    ContinuousMap.const_apply, hy]
+
+end ClosedPathFamily
 
 @[simp]
 theorem circleMapHomeomorphClosedUnitPath_symm_one (p : ClosedUnitPath Q) :
