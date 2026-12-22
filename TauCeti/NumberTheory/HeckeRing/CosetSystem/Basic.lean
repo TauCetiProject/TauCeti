@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Map
 
@@ -64,6 +65,8 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 ## Main results
 
 * `Subgroup.isCosetSystem_iff`: the disjoint-union characterization.
+* `Subgroup.IsCosetSystem.iUnion_prod_smul_eq_doubleCoset_pow`: for a coset system `b` of
+  `K g K / K` and `m ≠ 0`, `⋃ c : Fin m → κ, (List.ofFn (b ∘ c)).prod • K = (K g K) ^ m`.
 * `Subgroup.isCosetSystem_iff_injective_and_range_eq`: the characterization by the classes in
   `G ⧸ K`.
 * `Subgroup.IsCosetSystem.finite_support_indicator`: a finite coset system bounds the support
@@ -140,6 +143,49 @@ theorem smul_subset (h : IsCosetSystem H K g reps) (i : ι) :
 theorem iUnion_smul_eq (h : IsCosetSystem H K g reps) :
     ⋃ i, reps i • (K : Set G) = doubleCoset g H K :=
   (Set.iUnion_subset h.smul_subset).antisymm h.doubleCoset_subset_iUnion
+
+/-- For a coset system `b : κ → G` of `K g K / K` and `m ≠ 0`, the union of the left cosets
+`(b (c 0) * ⋯ * b (c (m - 1))) K` is the `m`-fold pointwise product `(K g K) ^ m`.
+
+Adapted from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
+Anthropic PBC), `Lib/Adelic/TraceFormula/LineStabiliser.lean` (`New.lineHecke_pow_mem_spanOn`). -/
+theorem iUnion_prod_smul_eq_doubleCoset_pow {κ : Type*} {b : κ → G}
+    (hb : IsCosetSystem K K g b) {m : ℕ} (hm : m ≠ 0) :
+    (⋃ c : Fin m → κ, (List.ofFn (b ∘ c)).prod • (K : Set G)) =
+      (doubleCoset g (K : Set G) K) ^ m := by
+  cases m with
+  | zero => exact (hm rfl).elim
+  | succ n =>
+    clear hm
+    induction n with
+    | zero =>
+      rw [pow_one, ← hb.iUnion_smul_eq]
+      refine Set.ext fun x ↦ ?_
+      simp only [Set.mem_iUnion, List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil,
+        mul_one, Function.comp_apply]
+      exact ⟨fun ⟨c, hc⟩ ↦ ⟨c 0, hc⟩, fun ⟨i, hi⟩ ↦ ⟨fun _ ↦ i, hi⟩⟩
+    | succ n ih =>
+      rw [pow_succ']
+      ext x
+      simp only [Set.mem_iUnion]
+      constructor
+      · rintro ⟨c, hc⟩
+        rw [List.prod_ofFn_succ, Function.comp_apply, mul_smul] at hc
+        obtain ⟨y, hy, rfl⟩ := Set.mem_smul_set.mp hc
+        exact Set.mul_mem_mul (hb.mem_doubleCoset (c 0))
+          (ih ▸ Set.mem_iUnion.mpr ⟨c ∘ Fin.succ, hy⟩)
+      · intro hx
+        obtain ⟨u, hu, y, hy, rfl⟩ := Set.mem_mul.mp hx
+        obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hb.doubleCoset_subset_iUnion hu)
+        obtain ⟨k, hk, rfl⟩ := Set.mem_smul_set.mp hi
+        have hky : k * y ∈ (doubleCoset g (K : Set G) K) ^ (n + 1) := by
+          rw [pow_succ'] at hy ⊢
+          obtain ⟨v, hv, z, hz, rfl⟩ := Set.mem_mul.mp hy
+          exact ⟨k * v, (mul_mem_doubleCoset_iff hk).mpr hv, z, hz, mul_assoc _ _ _⟩
+        obtain ⟨c', hc'⟩ := Set.mem_iUnion.mp (ih.symm ▸ hky)
+        refine ⟨Fin.cons i c', ?_⟩
+        rw [Fin.comp_cons, List.prod_ofFn_cons, mul_smul]
+        exact Set.mem_smul_set.mpr ⟨k * y, hc', (mul_assoc _ _ _).symm⟩
 
 /-- The left cosets of a coset system are pairwise disjoint. -/
 theorem pairwise_disjoint (h : IsCosetSystem H K g reps) :
@@ -297,6 +343,11 @@ theorem natCard_eq_relIndex (h : IsCosetSystem H K g reps) :
   obtain ⟨e, -⟩ := h.exists_equiv (isCosetSystem_out_mul H K g)
   rw [Nat.card_congr e, relIndex, index_eq_card]
 
+/-- A coset system for `HgK` is finite whenever `[H : H ∩ gKg⁻¹]` is finite. -/
+theorem finite_of_isFiniteRelIndex [(ConjAct.toConjAct g • K).IsFiniteRelIndex H]
+    (h : IsCosetSystem H K g reps) : Finite ι :=
+  Nat.finite_of_card_ne_zero (h.natCard_eq_relIndex ▸ relIndex_ne_zero)
+
 /-- A coset system is finite exactly when `HgK` contains finitely many left cosets of `K`. -/
 theorem finite_iff (h : IsCosetSystem H K g reps) :
     Finite ι ↔ (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite := by
@@ -448,14 +499,14 @@ theorem coe_mapDomain_sum_single {S : Type*} [AddCommMonoid S] [One S] {K L : Su
   -- the classes `reps i L` are distinct and fill the image of `KgL`
   obtain ⟨hinj, hrange⟩ := isCosetSystem_iff_injective_and_range_eq.mp h
   funext q
-  simp only [Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, Finsupp.finsetSum_apply,
+  simp only [Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, sum_apply,
     Finsupp.single_apply, ← hrange]
   by_cases hq : q ∈ Set.range fun i ↦ (reps i : G ⧸ L)
   · obtain ⟨i, rfl⟩ := hq
     rw [Set.indicator_of_mem (Set.mem_range_self i), Pi.one_apply,
-      Finset.sum_eq_single i (fun _ _ hne ↦ ite_eq_right fun he ↦ hne (hinj he)) (by simp),
+      Finset.sum_eq_single i (fun _ _ hne ↦ ite_eq_right fun he ↦ hne (hinj he).symm) (by simp),
       ite_eq_left rfl]
   · rw [Set.indicator_of_notMem hq]
-    exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun he ↦ hq ⟨i, he⟩
+    exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun he ↦ hq ⟨i, he.symm⟩
 
 end Subgroup.IsCosetSystem

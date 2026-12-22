@@ -22,6 +22,8 @@ fix a filter `F` on `G`. Assuming every `F`-invariant fraction `b / c` of `B` sa
 
 * `TauCeti.exists_smul_eq_of_eventually_mapRange_eq`: an `F`-invariant ratio `w / b` in `ι →₀ B`
   factors as `b • a = w` with `a.support ⊆ w.support`.
+* `TauCeti.exists_smul_eq_and_eventually_mapRange_eq`: moreover `a` is `F`-fixed, when
+  `ρ g b ≠ 0` for `F`-almost all `g`.
 * `TauCeti.le_of_fixed_mem_of_saturated`: a saturated, `F`-stable submodule of `ι →₀ B` is
   contained in any submodule holding all its `F`-fixed elements.
 * `TauCeti.span_fixed_eq_top_of_retraction`: closure of "spanned by `F`-fixed vectors" under
@@ -58,14 +60,14 @@ theorem exists_smul_eq_of_eventually_mapRange_eq
   classical
   have hdvd (i : ι) : b ∣ w i := hfrac hb <| hratio.mono fun g hg ↦ by
     have hgi := DFunLike.congr_fun hg i
-    simp only [Finsupp.smul_apply, Finsupp.mapRange_apply, smul_eq_mul] at hgi
+    simp only [smul_apply, Finsupp.mapRange_apply, smul_eq_mul] at hgi
     rw [mul_comm (ρ g (w i)), hgi, mul_comm]
   choose c hc using hdvd
   let a : ι →₀ B := Finsupp.indicator w.support fun i _ ↦ c i
   refine ⟨a, Finsupp.ext fun i ↦ ?_, Finsupp.support_indicator_subset _ _⟩
   by_cases hi : i ∈ w.support
-  · simp only [a, Finsupp.smul_apply, Finsupp.indicator_of_mem hi, smul_eq_mul, ← hc i]
-  · simp only [a, Finsupp.smul_apply, Finsupp.indicator_of_notMem hi, smul_eq_mul,
+  · simp only [a, smul_apply, Finsupp.indicator_of_mem hi, smul_eq_mul, ← hc i]
+  · simp only [a, smul_apply, Finsupp.indicator_of_notMem hi, smul_eq_mul,
       mul_zero, Finsupp.notMem_support_iff.mp hi]
 
 end Divisible
@@ -73,6 +75,25 @@ end Divisible
 section Saturated
 
 variable {G B ι : Type*} [CommRing B] [IsCancelMulZero B] {ρ : G → B →+* B} {F : Filter G}
+
+/-- **Fixed fractions lie in `B`.** Assume that every `F`-invariant fraction `x / y` (`y ≠ 0`) of
+`B` satisfies `y ∣ x` (`hfrac`), and that `ρ g b ≠ 0` for `F`-almost all `g` (`hρb`, which holds
+when the `ρ g` are injective). If `w : ι →₀ B` and `b ≠ 0` satisfy
+`b • mapRange (ρ g) w = ρ g b • w` for `F`-almost all `g`, then `w = b • a` for some `a : ι →₀ B`
+with `a.support ⊆ w.support` that is fixed by `mapRange (ρ g)` for `F`-almost all `g`. -/
+theorem exists_smul_eq_and_eventually_mapRange_eq
+    (hfrac : ∀ ⦃x y : B⦄, y ≠ 0 → (∀ᶠ g in F, ρ g x * y = x * ρ g y) → y ∣ x)
+    {b : B} (w : ι →₀ B) (hb : b ≠ 0) (hρb : ∀ᶠ g in F, ρ g b ≠ 0)
+    (hratio : ∀ᶠ g in F, b • Finsupp.mapRange (ρ g) (map_zero _) w = ρ g b • w) :
+    ∃ a : ι →₀ B, b • a = w ∧ a.support ⊆ w.support ∧
+      ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) a = a := by
+  obtain ⟨a, rfl, hasupp⟩ := exists_smul_eq_of_eventually_mapRange_eq hfrac w hb hratio
+  refine ⟨a, rfl, hasupp, (hratio.and hρb).mono fun g ⟨hg, hgb⟩ ↦ Finsupp.ext fun i ↦ ?_⟩
+  -- Coordinatewise, `b * (ρ g b * ρ g (a i)) = b * (ρ g b * a i)`: cancel `b` and `ρ g b`.
+  have hgi := DFunLike.congr_fun hg i
+  simp only [smul_apply, Finsupp.mapRange_apply, smul_eq_mul, map_mul] at hgi
+  rw [Finsupp.mapRange_apply]
+  exact mul_left_cancel₀ hgb (mul_left_cancel₀ hb (hgi.trans (mul_left_comm _ _ _)))
 
 /-- Assuming every `F`-invariant fraction `b / c` (`c ≠ 0`) of `B` satisfies `c ∣ b` (`hfrac`), if
 `W : Submodule B (ι →₀ B)` is saturated (`b • w ∈ W` with `b ≠ 0` implies `w ∈ W`) and `F`-stable
@@ -111,7 +132,7 @@ theorem le_of_fixed_mem_of_saturated
   obtain ⟨a, hua, hasupp⟩ := exists_smul_eq_of_eventually_mapRange_eq hfrac u hk hratio
   have haW : a ∈ W := hsat hk (hua.symm ▸ hu.mem)
   have hak : a k = 1 := mul_left_cancel₀ hk (by
-    simpa only [Finsupp.smul_apply, smul_eq_mul, mul_one] using DFunLike.congr_fun hua k)
+    simpa only [smul_apply, smul_eq_mul, mul_one] using DFunLike.congr_fun hua k)
   have hafix : ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) a = a :=
     (hstable a haW).mono fun g hg ↦ smul_right_injective (ι →₀ B) hk <| by
       have hga := hprop _ hg (Finsupp.support_mapRange.trans hasupp)

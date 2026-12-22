@@ -50,6 +50,9 @@ over `Finset.univ.erase i`, and their trailing versions after `k` stages as sums
   row times the pivot row entry.
 * `Matrix.norm_gaussReduced_apply_le`: an entry of a reduced matrix is bounded by the same entry
   at the stage `min m (min i j)`, where it still lies in the trailing part.
+* `Matrix.nnnorm_gaussReduced_apply_le_one_add_pow_mul`: if all multipliers have modulus at most
+  `τ`, the entry `(i, j)` after `m` stages is at most `(1 + τ) ^ min m i` times the largest modulus
+  of the entries `(l, j)` of `A` with `l ≤ i`.
 * `Matrix.growthFactor_le_two_of_diagDominant`: elimination without pivoting keeps the trailing
   parts of a matrix diagonally dominant by rows (by columns) dominant by rows (by columns), and
   for a dominant matrix the growth factor is at most `2`.
@@ -120,6 +123,20 @@ theorem entryMax_eq_zero_iff {β : Type*} [NormedAddCommGroup β] {A : Matrix m 
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ entryMax_zero⟩
   ext i j
   simpa [h] using nnNorm_le_entryMax A i j
+
+/-- Every entry of a submatrix is an entry of the matrix, so its largest entry is no larger. -/
+theorem entryMax_submatrix_le {m' n' : Type*} [Fintype m'] [Fintype n'] (A : Matrix m n α)
+    (e : m' → m) (f : n' → n) : entryMax (A.submatrix e f) ≤ entryMax A :=
+  entryMax_le_iff.2 fun i j ↦ nnNorm_le_entryMax A (e i) (f j)
+
+/-- Permuting or repeating rows and columns does not change the largest entry. -/
+theorem entryMax_submatrix {m' n' : Type*} [Fintype m'] [Fintype n'] (A : Matrix m n α)
+    {e : m' → m} {f : n' → n} (he : Function.Surjective e) (hf : Function.Surjective f) :
+    entryMax (A.submatrix e f) = entryMax A := by
+  refine le_antisymm (entryMax_submatrix_le A e f) (entryMax_le_iff.2 fun i j ↦ ?_)
+  obtain ⟨i, rfl⟩ := he i
+  obtain ⟨j, rfl⟩ := hf j
+  exact nnNorm_le_entryMax (A.submatrix e f) i j
 
 end EntryMax
 
@@ -206,6 +223,51 @@ theorem norm_gaussReduced_apply_le (A : Matrix (Fin n) (Fin n) K) (m : ℕ) (i j
       gaussReduced_apply_of_lt A hj, gaussReduced_succ A j.isLt, Fin.eta,
       gaussStep_apply_of_lt_of_le _ (Fin.lt_def.2 hij) le_rfl]
     exact TauCeti.norm_sub_div_mul_self_le _ _
+
+/-- **Growth with bounded multipliers.** If the multipliers of elimination without pivoting on `A`
+have modulus at most `τ`, then after `m` stages the entry `(i, j)` has modulus at most
+`(1 + τ) ^ min m i` times the largest modulus of the entries of column `j` of `A` in the rows up
+to `i`. -/
+theorem nnnorm_gaussReduced_apply_le_one_add_pow_mul {A : Matrix (Fin n) (Fin n) K} {τ : ℝ≥0}
+    (h : ∀ i j, j < i → ‖gaussLower A i j‖₊ ≤ τ) (m : ℕ) (i j : Fin n) :
+    ‖gaussReduced A m i j‖₊ ≤
+      (1 + τ) ^ min m i * (Finset.univ.filter (· ≤ i)).sup fun l ↦ ‖A l j‖₊ := by
+  induction m generalizing i with
+  | zero =>
+    rw [gaussReduced_zero, Nat.zero_min, pow_zero, one_mul]
+    exact Finset.le_sup (f := fun l ↦ ‖A l j‖₊) (by simp)
+  | succ m ih =>
+    rcases le_or_gt (i : ℕ) m with him | hmi
+    · -- row `i` is final after `i` stages
+      rw [gaussReduced_succ_apply_of_le A him, min_eq_right (him.trans m.le_succ)]
+      simpa only [min_eq_right him] using ih i
+    -- the stage adds to row `i` at most `τ` times the pivot row
+    let k : Fin n := ⟨m, hmi.trans i.isLt⟩
+    have hki : k < i := Fin.lt_def.2 hmi
+    have hmul : ‖gaussReduced A m i k / gaussReduced A m k k‖₊ ≤ τ := by
+      rw [gaussReduced_apply_self A (i := k) le_rfl]
+      simpa only [gaussLower_apply_of_lt A hki] using h i k hki
+    have hstep : ‖gaussReduced A (m + 1) i j‖₊ ≤
+        ‖gaussReduced A m i j‖₊ + τ * ‖gaussReduced A m k j‖₊ := by
+      have hle : ‖gaussStep (gaussReduced A m) k i j‖₊ ≤ ‖gaussReduced A m i j‖₊ +
+          ‖gaussReduced A m i k / gaussReduced A m k k‖₊ * ‖gaussReduced A m k j‖₊ :=
+        mod_cast norm_gaussStep_apply_le (gaussReduced A m) k i j
+      rw [gaussReduced_succ A k.isLt]
+      exact hle.trans (by gcongr)
+    have hk := ih k
+    have hi := ih i
+    rw [min_eq_left hmi.le] at hi
+    rw [min_eq_left (le_refl m)] at hk
+    rw [min_eq_left (Nat.succ_le_of_lt hmi)]
+    set S : Fin n → ℝ≥0 := fun r ↦ (Finset.univ.filter (· ≤ r)).sup fun l ↦ ‖A l j‖₊
+    have hS : S k ≤ S i :=
+      Finset.sup_mono (Finset.monotone_filter_right _ fun _ _ hl ↦ le_trans hl hki.le)
+    calc ‖gaussReduced A (m + 1) i j‖₊
+        ≤ (1 + τ) ^ m * S i + τ * ((1 + τ) ^ m * S i) := by
+          refine hstep.trans (add_le_add hi ?_)
+          gcongr
+          exact hk.trans (by gcongr)
+      _ = (1 + τ) ^ (m + 1) * S i := by ring
 
 end Reduced
 

@@ -42,7 +42,7 @@ to `σ` of the coordinates of `y`. -/
 theorem repr_apply_eq_sum_toMatrix (y : V) (j : ι) :
     e.repr (Φ y) j = ∑ k, e.toMatrix (Φ ∘ e) j k * σ (e.repr y k) := by
   conv_lhs => rw [← e.sum_repr y]
-  simp only [map_sum, map_smulₛₗ, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul,
+  simp only [map_sum, map_smulₛₗ, sum_apply, smul_apply, smul_eq_mul,
     RingHom.id_apply, Basis.toMatrix_apply, Function.comp_apply, mul_comm]
 
 /-- The columns of the `n`-fold Frobenius norm `A σ(A) ⋯ σⁿ⁻¹(A)` of the matrix
@@ -66,8 +66,8 @@ theorem twistedNorm_toMatrix_eq_diagonal [DecidableEq ι] {r : ℕ} {d : ι → 
     MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι R →+* Matrix ι ι R).toMonoidHom r
       (e.toMatrix (Φ ∘ e)) = Matrix.diagonal d := by
   ext j i
-  rw [← repr_iterate_eq_twistedNorm, he, map_smul, Finsupp.smul_apply, e.repr_self,
+  rw [← repr_iterate_eq_twistedNorm, he, map_smul, smul_apply, e.repr_self,
     Matrix.diagonal_apply, Finsupp.single_apply, smul_eq_mul]
-  split_ifs with h₁ h₂ h₂ <;> simp_all
+  split_ifs <;> simp_all
 
 end LinearMap

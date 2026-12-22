@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.AlgebraicTopology.LocalCoefficient
+public import TauCeti.AlgebraicTopology.LocalCoefficient.RestrictScalars
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Transport
 
 /-!
@@ -28,6 +29,10 @@ Continuous maps pull these cochains back to the pullback coefficient system
 (`cochainsPullback` and `cochainComplexPullback`), by evaluation on image simplices.
 Their functoriality laws and the induced maps on cohomology are developed in
 `Cohomology/Twisted/Direct/Pullback`.
+
+Restricting scalars to `ℤ` commutes with taking cochains: as a complex of abelian groups, the
+cochains with values in `L` are the cochains with values in `L` regarded as a local system of
+abelian groups (`TauCeti.LocalCoefficientSystem.forgetCochainsIso`).
 
 The construction follows Hatcher, *Algebraic Topology*, Section 3.H. Its transport identities
 come from `Singular/Twisted/Transport`; the differential and its square-zero proof use Mathlib's
@@ -195,6 +200,14 @@ lemma cochainsEval_eqToHom_f (n : ℕ) (c : (cochainComplex L).X n)
 lemma cochainComplex_ext {n : ℕ} {c d : (cochainComplex L).X n}
     (h : ∀ σ, cochainComplexEval L n σ c = cochainComplexEval L n σ d) : c = d :=
   funext h
+
+/-- The values of a cochain on two equal simplices correspond under the identification of the
+fibres over their initial vertices. -/
+lemma eqToHom_cochainComplexEval {n : ℕ} {σ τ : (TopCat.toSSet.obj X) _⦋n⦌} (h : σ = τ)
+    (h' : L.obj (initialVertex σ) = L.obj (initialVertex τ)) (c : (cochainComplex L).X n) :
+    eqToHom h' (cochainComplexEval L n σ c) = cochainComplexEval L n τ c := by
+  subst h
+  simp
 
 /-- The differential is the alternating sum of the face values, transported back to the
 initial vertex of the original simplex. -/
@@ -403,6 +416,10 @@ instance : (cochainComplexFunctor.{u, v, w} R X).Additive where
 
 variable {R X}
 
+/-- An isomorphism of local coefficient systems induces an isomorphism of direct cochains. -/
+instance (η : L ⟶ K) [IsIso η] : IsIso (cochainComplexCoefficientMap η) :=
+  (cochainComplexFunctor R X).map_isIso η
+
 variable (L)
 
 /-- Singular cohomology with values in `L`. -/
@@ -516,5 +533,112 @@ lemma cochainComplexPullback_eval (n : ℕ) (c : (cochainComplex L).X n)
       cochainComplexEval L n ((TopCat.toSSet.map f).app _ σ) c := (rfl)
 
 end Pullback
+
+section RestrictScalars
+
+variable (L : LocalCoefficientSystem.{u, v, w} R X)
+
+variable (R) in
+/-- Forgetting the `R`-module structure of cochain complexes. -/
+abbrev forgetCochains : CochainComplex (ModuleCat.{w} R) ℕ ⥤ CochainComplex (ModuleCat.{w} ℤ) ℕ :=
+  (ModuleCat.restrictScalars (algebraMap ℤ R)).mapHomologicalComplex _
+
+/-- The families of simplex coefficients in `L`, as an abelian group, are the families of simplex
+coefficients in `L` regarded as a local system of abelian groups. -/
+def restrictScalarsCochainsAtIso (n : SimplexCategory) :
+    (ModuleCat.restrictScalars (algebraMap ℤ R)).obj (cochainsAt L n) ≅
+      cochainsAt (restrictScalarsInt L) n :=
+  Iso.refl _
+
+/-- `TauCeti.LocalCoefficientSystem.restrictScalarsCochainsAtIso` keeps the value of a family on
+every simplex. -/
+@[simp↓]
+lemma restrictScalarsCochainsAtIso_hom_apply (n : SimplexCategory)
+    (c : (ModuleCat.restrictScalars (algebraMap ℤ R)).obj (cochainsAt L n))
+    (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) :
+    (restrictScalarsCochainsAtIso L n).hom c σ = c σ :=
+  (rfl)
+
+/-- The inverse of `TauCeti.LocalCoefficientSystem.restrictScalarsCochainsAtIso` keeps the value of
+a family on every simplex. -/
+@[simp↓]
+lemma restrictScalarsCochainsAtIso_inv_apply (n : SimplexCategory)
+    (c : cochainsAt (restrictScalarsInt L) n) (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) :
+    (restrictScalarsCochainsAtIso L n).inv c σ = c σ :=
+  (rfl)
+
+/-- In each degree, the cochains with values in `L`, as an abelian group, are the cochains with
+values in `L` regarded as a local system of abelian groups. -/
+def forgetCochainsXIso (n : ℕ) :
+    ((forgetCochains R).obj L.cochainComplex).X n ≅ (restrictScalarsInt L).cochainComplex.X n :=
+  (ModuleCat.restrictScalars (algebraMap ℤ R)).mapIso (cochainComplexXIso L n) ≪≫
+    restrictScalarsCochainsAtIso L ⦋n⦌ ≪≫
+      (cochainComplexXIso (restrictScalarsInt L) n).symm
+
+/-- `TauCeti.LocalCoefficientSystem.forgetCochainsXIso` keeps the value of a cochain on every
+simplex. -/
+@[simp↓]
+lemma cochainComplexEval_forgetCochainsXIso_hom (n : ℕ)
+    (c : ((forgetCochains R).obj L.cochainComplex).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval (restrictScalarsInt L) n σ ((forgetCochainsXIso L n).hom c) =
+      cochainComplexEval L n σ c := by
+  rw [forgetCochainsXIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, ModuleCat.comp_apply,
+    ModuleCat.comp_apply, cochainComplexXIso_inv_eval, restrictScalarsCochainsAtIso_hom_apply,
+    Functor.mapIso_hom, ModuleCat.restrictScalars.map_apply]
+  -- `c` is a cochain of the complex with restricted scalars, so `rw` cannot match it against the
+  -- argument of `cochainComplexXIso_hom_apply`; the carriers agree definitionally.
+  exact cochainComplexXIso_hom_apply L n c σ
+
+/-- The inverse of `TauCeti.LocalCoefficientSystem.forgetCochainsXIso` keeps the value of a cochain
+on every simplex. -/
+@[simp↓]
+lemma cochainComplexEval_forgetCochainsXIso_inv (n : ℕ)
+    (c : (restrictScalarsInt L).cochainComplex.X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval L n σ ((forgetCochainsXIso L n).inv c) =
+      cochainComplexEval (restrictScalarsInt L) n σ c := by
+  rw [forgetCochainsXIso, Iso.trans_inv, Iso.trans_inv, Iso.symm_inv, ModuleCat.comp_apply,
+    ModuleCat.comp_apply, Functor.mapIso_inv, ModuleCat.restrictScalars.map_apply]
+  -- The argument of `(cochainComplexXIso L n).inv` is a family with restricted scalars, so `rw`
+  -- cannot match the evaluation lemmas; the carriers agree definitionally.
+  refine (cochainComplexXIso_inv_eval L n _ σ).trans ?_
+  rw [restrictScalarsCochainsAtIso_inv_apply]
+  exact cochainComplexXIso_hom_apply (restrictScalarsInt L) n c σ
+
+/-- **Cochains commute with restricting scalars to `ℤ`**: as a complex of abelian groups, the
+cochains with values in `L` are the cochains with values in `L` regarded as a local system of
+abelian groups. -/
+def forgetCochainsIso :
+    (forgetCochains R).obj L.cochainComplex ≅ (restrictScalarsInt L).cochainComplex :=
+  HomologicalComplex.Hom.isoOfComponents (forgetCochainsXIso L) (by
+    rintro n _ rfl
+    ext c : 2
+    refine cochainComplex_ext _ fun σ ↦ ?_
+    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      cochainComplexEval_forgetCochainsXIso_hom, cochainComplex_d_eval,
+      Functor.mapHomologicalComplex_obj_d]
+    refine Eq.trans ?_ (cochainComplex_d_eval L n c σ).symm
+    simp only [cochainComplexEval_forgetCochainsXIso_hom]
+    -- The two sides differ only in the module structures on the fibres.
+    rfl)
+
+/-- `TauCeti.LocalCoefficientSystem.forgetCochainsIso` keeps the value of a cochain on every
+simplex. -/
+@[simp↓]
+lemma cochainComplexEval_forgetCochainsIso_hom_f (n : ℕ)
+    (c : ((forgetCochains R).obj L.cochainComplex).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval (restrictScalarsInt L) n σ ((forgetCochainsIso L).hom.f n c) =
+      cochainComplexEval L n σ c :=
+  cochainComplexEval_forgetCochainsXIso_hom L n c σ
+
+/-- The inverse of `TauCeti.LocalCoefficientSystem.forgetCochainsIso` keeps the value of a cochain
+on every simplex. -/
+@[simp↓]
+lemma cochainComplexEval_forgetCochainsIso_inv_f (n : ℕ)
+    (c : (restrictScalarsInt L).cochainComplex.X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval L n σ ((forgetCochainsIso L).inv.f n c) =
+      cochainComplexEval (restrictScalarsInt L) n σ c :=
+  cochainComplexEval_forgetCochainsXIso_inv L n c σ
+
+end RestrictScalars
 
 end TauCeti.LocalCoefficientSystem

@@ -39,7 +39,7 @@ theorem subsingleton_of_projective_of_injective_int (I : Type*) [AddCommGroup I]
     rw [LinearMap.comp_apply, h, map_zero, LinearMap.id_apply] at this
     exact this.symm)
   obtain ⟨a, ha⟩ := Finsupp.ne_iff.1 hsz
-  let φ : I →ₗ[ℤ] ℤ := Finsupp.lapply a ∘ₗ s
+  let φ : I →ₗ[ℤ] ℤ := FunLike.evalLinearMap ℤ (I →₀ ℤ) a ∘ₗ s
   have hφ : φ z ≠ 0 := ha
   -- `z` is divisible by `N = |φ z| + 1`, since `I` is injective.
   let N : ℕ := (φ z).natAbs + 1

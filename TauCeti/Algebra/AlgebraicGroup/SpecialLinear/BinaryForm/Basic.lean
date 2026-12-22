@@ -18,6 +18,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 import TauCeti.Data.Nat.Choose.Digits
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.MvPolynomial.Fin.Two
+import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
@@ -278,7 +279,7 @@ theorem lcoeff_comp_subtype_binaryFormsMonomial {d i j m : ℕ} (hij : i + j = d
   classical
   rw [LinearMap.comp_apply, SMulMemClass.subtype_apply, MvPolynomial.lcoeff_apply,
     coe_binaryFormsMonomial, polynomialMonomial_eq_monomial hm, MvPolynomial.coeff_monomial]
-  refine if_congr ⟨fun h ↦ by simpa using DFunLike.congr_fun h 1, ?_⟩ rfl rfl
+  refine if_congr ⟨fun h ↦ by simpa using (DFunLike.congr_fun h 1).symm, ?_⟩ rfl rfl
   rintro rfl
   rw [← hij, Nat.add_sub_cancel]
 
@@ -290,6 +291,14 @@ theorem binaryForms_toSubmodule (R : Type u) [CommRing R] (d : ℕ) :
     letI := polynomialComodule R 2
     (binaryForms R d).toSubmodule = MvPolynomial.homogeneousSubmodule (Fin 2) R d :=
   SetLike.ext fun p ↦ mem_binaryForms.trans (MvPolynomial.mem_homogeneousSubmodule d p).symm
+
+/-- Over a nontrivial commutative ring, the binary forms of degree `d` have rank `d + 1`. -/
+theorem finrank_binaryForms (R : Type u) [CommRing R] [Nontrivial R] (d : ℕ) :
+    letI := polynomialComodule R 2
+    Module.finrank R (binaryForms R d) = d + 1 := by
+  let _ := polynomialComodule R 2
+  rw [(binaryForms R d).toSubmoduleEquiv.finrank_eq, binaryForms_toSubmodule,
+    finrank_homogeneousSubmodule_fin_two]
 
 /-- **The rational action of `SL₂` on binary forms.** A point with matrix `[[a, b], [c, d]]` acts
 by `(g • f)(x, y) = f(d x - b y, a y - c x)`. -/
@@ -710,6 +719,15 @@ noncomputable def binaryFormsSocle (d : ℕ) :
     Subcomodule k (coordinateHopfAlgebra k 2) (MvPolynomial (Fin 2) k) :=
   Comodule.polynomialBinomialSubcomodule (coordinateHopfAlgebra k 2) (Pi.basisFun k (Fin 2)) d
 
+variable (k d) in
+/-- The underlying submodule of the socle of the binary forms of degree `d` is spanned by the
+monomials `xⁱ yʲ` of degree `d` whose binomial coefficient `d choose i` is nonzero in `k`. -/
+@[simp]
+theorem binaryFormsSocle_toSubmodule :
+    (binaryFormsSocle k d).toSubmodule =
+      MvPolynomial.restrictSupport k {m | m 0 + m 1 = d ∧ (d.choose (m 0) : k) ≠ 0} :=
+  Comodule.polynomialBinomialSubcomodule_toSubmodule _ d
+
 /-- A binary form lies in the socle exactly when each of its monomials `xⁱ yʲ` has degree `d` and
 nonzero binomial coefficient `d choose i`. -/
 @[simp]
@@ -734,6 +752,13 @@ theorem polynomialMonomial_mem_binaryFormsSocle_iff {i : ℕ} (hi : i ≤ d) :
 /-- The socle consists of binary forms of degree `d`. -/
 theorem binaryFormsSocle_le_binaryForms : binaryFormsSocle k d ≤ binaryForms k d :=
   Comodule.polynomialBinomialSubcomodule_le_polynomialHomogeneousSubcomodule _ d
+
+/-- The socle of the binary forms of degree `d` is finite-dimensional. -/
+instance instFiniteDimensionalBinaryFormsSocle : FiniteDimensional k (binaryFormsSocle k d) :=
+  Module.Finite.of_injective
+    (Subcomodule.inclusion (binaryFormsSocle_le_binaryForms (k := k) (d := d))).toLinearMap <| by
+      rw [Subcomodule.inclusion_toLinearMap]
+      exact Submodule.inclusion_injective _
 
 /-- A binary form of degree `d` lies in the socle exactly when its coefficient of `xⁿ yᵈ⁻ⁿ`
 vanishes whenever `d choose n` vanishes in `k`. -/
@@ -844,7 +869,7 @@ theorem finrank_binaryFormsSocle [DecidableEq k] :
         fun m ↦ (d.choose (m 0) : k) ≠ 0).symm).trans
       ((finsuppDegreeFinTwoEquiv d).subtypeEquiv fun _ ↦ by
         rw [coe_finsuppDegreeFinTwoEquiv_apply])
-  rw [binaryFormsSocle, Comodule.polynomialBinomialSubcomodule_toSubmodule,
+  rw [binaryFormsSocle_toSubmodule,
     Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport k _), Nat.card_congr e,
     Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter, Finset.card_filter,
     Fin.sum_univ_eq_sum_range fun n ↦ if (d.choose n : k) ≠ 0 then 1 else 0]

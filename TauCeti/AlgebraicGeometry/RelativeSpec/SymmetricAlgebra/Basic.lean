@@ -426,6 +426,7 @@ lemma relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_relativeSpecSymmetri
             T t := by
   apply ((Scheme.Modules.pullbackPushforwardAdjunction _).homEquiv _ _).injective
   refine (Equiv.apply_symm_apply _ _).trans ?_
+  simp only [Equiv.toFun_as_coe]
   rw [relativeSpecSymmetricAlgebraHomEquiv_map_comp_relativeSpecSymmetricAlgebraPullbackFst]
   -- Transposing along `q ≫ f` after `(pullbackComp q f).inv` is transposing along `q` and then
   -- along `f`, followed by `pushforwardComp q f`.

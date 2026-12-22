@@ -81,7 +81,9 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   `TauCeti.InternalGrading.koszulTwist_one_eq_negOnePow_smul`, and
   `TauCeti.InternalGrading.koszulTwist_one_smul_eq_negOnePow_smul`: the twist acts by the Koszul
   scalar (or unit sign on an additive group or module action) on each homogeneous piece.
-* `TauCeti.InternalGrading.koszulTwist_comp`: twists compose by adding the twist parameters.
+* `TauCeti.InternalGrading.koszulTwist_comp` and
+  `TauCeti.InternalGrading.koszulTwist_koszulTwist_add`: twists compose by adding the twist
+  parameters.
 * `TauCeti.InternalGrading.koszulTwist_ofDecomposition_mul` and
   `TauCeti.InternalGrading.koszulTwist_ofDecomposition_one`: the Koszul twist of a graded algebra
   is multiplicative and fixes the unit, so it may be applied factorwise to products.
@@ -885,6 +887,15 @@ theorem InternalGrading.finite_piece_ne_bot (G : InternalGrading R M ι) [Module
   G.isInternal.submodule_iSupIndep.finite_ne_bot_of_fg
     (by rw [G.isInternal.submodule_iSup_eq_top]; exact Module.Finite.fg_top)
 
+/-- For a finitely generated internally graded module there is a degree strictly below
+which all pieces vanish. In a preorder a minimal support degree suffices. -/
+theorem InternalGrading.exists_piece_eq_bot_of_lt_of_finite [Preorder ι] [Nonempty ι]
+    (G : InternalGrading R M ι) [Module.Finite R M] :
+    ∃ b : ι, ∀ p < b, G.piece p = ⊥ := by
+  obtain ⟨b, _, hb⟩ := (G.finite_piece_ne_bot.insert (Classical.arbitrary ι)).exists_minimal
+    (Set.insert_nonempty _ _)
+  exact ⟨b, fun _ hp ↦ of_not_not fun h ↦ hp.not_ge (hb (Set.mem_insert_of_mem _ h) hp.le)⟩
+
 /-- Summing the homogeneous components over the finite set of nonzero pieces reconstructs the
 original element. -/
 theorem InternalGrading.sum_decompose_toFinset (G : InternalGrading R M ι)
@@ -1031,6 +1042,12 @@ theorem InternalGrading.koszulTwist_comp (G : InternalGrading R M ℤ) (q q' : �
     congr 1
     rw [← Int.cast_mul, ← Units.val_mul, ← Int.negOnePow_add, add_mul, add_comm]
   simpa [LinearMap.comp_apply] using this
+
+/-- Koszul twists compose by adding their parameters, pointwise.  This is not a `simp` lemma: for
+equal parameters the normal form is `TauCeti.InternalGrading.koszulTwist_koszulTwist`. -/
+theorem InternalGrading.koszulTwist_koszulTwist_add (G : InternalGrading R M ℤ) (q q' : ℤ)
+    (x : M) : koszulTwist G q (koszulTwist G q' x) = koszulTwist G (q + q') x := by
+  rw [← LinearMap.comp_apply, koszulTwist_comp]
 
 /-- The Koszul twist of an even parameter is the identity. -/
 @[simp]
@@ -1288,6 +1305,12 @@ def quadraticExponent (p : ℤ) : ℤ := Ring.choose p 2
 @[simp]
 theorem quadraticExponent_zero : quadraticExponent 0 = 0 := by
   norm_num [quadraticExponent]
+
+/-- The quadratic exponent vanishes in degree one. -/
+@[simp]
+theorem quadraticExponent_one : quadraticExponent 1 = 0 := by
+  rw [quadraticExponent, show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, Ring.choose_natCast]
+  simp
 
 /-- The quadratic exponent turns addition into addition plus the bilinear cross term. -/
 theorem quadraticExponent_add (p q : ℤ) :

@@ -37,7 +37,7 @@ the state rest on.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.posSemidef_P₀`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.posSemidef_Q` and
   `TauCeti.StateSpaceModel.IsSecondOrderModel.posSemidef_R`: the covariances of a second-order
-  model on a finite measure space are positive semidefinite (in particular symmetric).
+  model are positive semidefinite (in particular symmetric).
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.filtError_orthogonal`: the filtering error has mean
   zero, is uncorrelated with the observations up to time `k`, and has covariance `P(k|k)`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.predError_orthogonal`: the same for the prediction
@@ -129,23 +129,20 @@ variable {M : StateSpaceModel ι κ} {x : ℕ → Ω → EuclideanSpace ℝ ι}
 
 /-! ### The covariances of the model are positive semidefinite -/
 
-/-- The initial covariance `P₀` of a second-order model on a finite measure space is positive
-semidefinite. -/
-theorem posSemidef_P₀ [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) :
+/-- The initial covariance `P₀` of a second-order model is positive semidefinite. -/
+theorem posSemidef_P₀ (h : M.IsSecondOrderModel P x y w v) :
     M.P₀.PosSemidef :=
-  (hasCrossCov_iff.mpr h.cov_init).posSemidef h.memLp_init
+  (hasCrossCov_iff.mpr h.cov_init).posSemidef
 
-/-- The process-noise covariances `Q k` of a second-order model on a finite measure space are
-positive semidefinite. -/
-theorem posSemidef_Q [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
+/-- The process-noise covariances `Q k` of a second-order model are positive semidefinite. -/
+theorem posSemidef_Q (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
     (M.Q k).PosSemidef :=
-  (hasCrossCov_iff.mpr (h.cov_w k)).posSemidef (h.memLp_w k)
+  (hasCrossCov_iff.mpr (h.cov_w k)).posSemidef
 
-/-- The observation-noise covariances `R k` of a second-order model on a finite measure space are
-positive semidefinite. -/
-theorem posSemidef_R [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
+/-- The observation-noise covariances `R k` of a second-order model are positive semidefinite. -/
+theorem posSemidef_R (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
     (M.R k).PosSemidef :=
-  (hasCrossCov_iff.mpr (h.cov_v k)).posSemidef (h.memLp_v k)
+  (hasCrossCov_iff.mpr (h.cov_v k)).posSemidef
 
 /-! ### The state and the observations against the noises -/
 
@@ -276,7 +273,7 @@ private theorem IsErrorSpec.correct (h : M.IsSecondOrderModel P x y w v) {k : �
       (measurementUpdate (M.C k) (M.R k) Pk) k (k + 1) k (k + 1) := by
   set K := kalmanGain (M.C k) (M.R k) Pk
   set G := 1 - K * M.C k
-  have hPk := hε.cov_self.posSemidef hε.memLp
+  have hPk := hε.cov_self.posSemidef
   have hS : IsUnit (innovationCov (M.C k) (M.R k) Pk) := (hPk.posDef_innovationCov hR _).isUnit
   have hv := h.memLp_v k
   have hε2 := hε.memLp

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Linear.HomCokernel.Basic
-import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Computing Ext¹ from an injective copresentation
@@ -44,26 +43,13 @@ theorem covariantHomBoundary_apply (f : X ⟶ S.X₃) :
 /-- The maps in the kernel of the Hom connecting map are exactly the maps lifting to `S.X₂`. -/
 theorem ker_covariantHomBoundary :
     (covariantHomBoundary R hS X).ker = (Linear.rightComp R X S.g).range := by
-  apply Function.Exact.linearMap_ker_eq
-  let e₂ : (X ⟶ S.X₂) ≃+ Ext.{w} X S.X₂ 0 := Ext.addEquiv₀.symm
-  let e₃ : (X ⟶ S.X₃) ≃+ Ext.{w} X S.X₃ 0 := Ext.addEquiv₀.symm
-  refine (AddMonoidHom.exact_iff_of_surjective_of_bijective_of_injective
-    (Linear.rightComp R X S.g).toAddMonoidHom (covariantHomBoundary R hS X).toAddMonoidHom
-    ((Ext.mk₀ S.g).postcomp X (add_zero 0)) (hS.extClass.postcomp X (zero_add 1))
-    e₂.toAddMonoidHom e₃.toAddMonoidHom (AddMonoidHom.id _)
-    ?_ ?_ e₂.surjective e₃.bijective Function.injective_id).2
-    (exact_postcomp₃ hS X 0 1 (zero_add 1))
-  · ext f
-    simp [e₂, e₃]
-  · ext f
-    simp [e₃]
+  ext f
+  simpa using hS.mk₀_comp_extClass_eq_zero_iff f
 
 /-- When the middle term is injective, every extension class is the pullback along a map. -/
 theorem covariantHomBoundary_surjective [Injective S.X₂] :
-    Function.Surjective (covariantHomBoundary R hS X) := by
-  intro e
-  obtain ⟨f, hf⟩ := Ext.covariant_sequence_exact₁ X hS e (Ext.eq_zero_of_injective _) (zero_add 1)
-  exact ⟨Ext.linearEquiv₀ (R := R) f, by simpa using hf⟩
+    Function.Surjective (covariantHomBoundary R hS X) := fun e ↦ by
+  simpa using hS.exists_mk₀_comp_extClass_eq e
 
 /-- The Hom cokernel of an injective copresentation computes `Ext¹`. -/
 noncomputable def covariantHomCokernelEquivExt [Injective S.X₂] :

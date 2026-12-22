@@ -27,6 +27,8 @@ a maximal ideal of `T` whose ramification index it divides.
 * `Ideal.ramificationIdx_eq_of_surjective`: `r.ramificationIdx S = r.ramificationIdx R`.
 * `Ideal.inertiaDeg_eq_one_of_surjective`: a prime ideal of `T` has residue degree `1` over `S`
   when `algebraMap S T` is surjective.
+* `Ideal.inertiaDeg_ker_eq_one_of_surjective_comp`: the kernel of a ring map `S → T` to a
+  domain has residue degree one over `R` when the composite `R → S → T` is surjective.
 * `Ideal.ramificationIdx_map_algEquiv`: `(P.map e).ramificationIdx R = P.ramificationIdx R` for
   an `R`-algebra isomorphism `e`.
 * `Ideal.inertiaDeg_map_algEquiv`: `(P.map e).inertiaDeg R = P.inertiaDeg R` for an `R`-algebra
@@ -78,6 +80,25 @@ theorem inertiaDeg_eq_one_of_surjective {S T : Type*} [CommRing S] [CommRing T]
   -- The residue-field algebra map induced by `algebraOfLiesOver` is, by definition,
   -- `ResidueField.map` of `algebraMap S T`.
   exact (RingHom.surjectiveOnStalks_of_surjective h).residueFieldMap_bijective _ q rfl
+
+/-- The kernel of a ring map to a domain has residue degree one over `R` if the map
+is surjective on the image of `R`. -/
+theorem inertiaDeg_ker_eq_one_of_surjective_comp {R S T : Type*} [CommRing R] [CommRing S]
+    [CommRing T] [IsDomain T] [Algebra R S] {φ : S →+* T}
+    (h : Function.Surjective (φ.comp (algebraMap R S))) :
+    (RingHom.ker φ).inertiaDeg R = 1 := by
+  let : Algebra S T := φ.toAlgebra
+  let : Algebra R T := Algebra.restrictScalars R S T
+  have : IsScalarTower R S T := IsScalarTower.restrictScalars R S T
+  -- The kernel is the contraction of the zero ideal, so its degree divides that of zero.
+  apply Nat.eq_one_of_dvd_one
+  calc
+    _ ∣ (⊥ : Ideal T).inertiaDeg R := by
+      simpa only [under_def, RingHom.algebraMap_toAlgebra, ← RingHom.ker_eq_comap_bot] using
+        inertiaDeg_below_dvd (R := R) ((⊥ : Ideal T).under S) ⊥
+    _ = 1 := by
+      apply inertiaDeg_eq_one_of_surjective
+      rwa [IsScalarTower.algebraMap_eq R S T, RingHom.algebraMap_toAlgebra]
 
 /-- The ramification index over `R` is invariant under `R`-algebra isomorphisms: the image of an
 ideal `P` under `e : S ≃ₐ[R] T` has the same ramification index over `R` as `P`. -/
