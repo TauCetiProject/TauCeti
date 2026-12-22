@@ -128,7 +128,7 @@ theorem map_maximalIdeal_stalkMap_eq_of_isPullback (x' : X')
   let : Algebra K Γ(X', π ⁻¹ᵁ U) := ((algebraMap K' _).comp (algebraMap K K')).toAlgebra
   have : IsScalarTower K K' Γ(X', π ⁻¹ᵁ U) := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower K Γ(X, U) Γ(X', π ⁻¹ᵁ U) := .of_algebraMap_eq fun r ↦
-    congr($(baseRingToStructurePresheaf_app_comp_appLE hX.w le_rfl).hom r).symm
+    (Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply hX.w (W := U) le_rfl r).symm
   have : Algebra.IsPushout K Γ(X, U) K' Γ(X', π ⁻¹ᵁ U) :=
     CommRingCat.isPushout_iff_isPushout.mp
       (isPushout_baseRingToStructurePresheaf_app_of_flat hX hU.isCompact hU.isQuasiSeparated rfl)
