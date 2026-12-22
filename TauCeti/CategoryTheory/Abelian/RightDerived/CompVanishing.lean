@@ -21,11 +21,13 @@ adjoint to an exact functor. It is weaker: induction followed by restriction to 
 does not preserve injective objects in general.
 
 The proof is by dimension shifting along `0 ⟶ X ⟶ I ⟶ Q ⟶ 0` with `I` injective, which lowers `a`
-by one. For `a = 0` the object `X` is acyclic for `F`, and
-`CategoryTheory.Functor.rightDerivedCompObjIsoOfRightAcyclic` applies. No spectral sequence is used.
+by one. For `a = 0` the object `X` is acyclic for `F`. Then `F` sends an injective resolution of `X`
+to a `G`-acyclic resolution of `F X`, so `Rⁿ (F ⋙ G) X ≅ Rⁿ G (F X)`. No spectral sequence is used.
 
 ## Main results
 
+* `CategoryTheory.Functor.rightAcyclic_comp`: if `X` is acyclic for `F` and `F X` is
+  acyclic for `G`, then `X` is acyclic for `F ⋙ G`.
 * `CategoryTheory.Functor.isZero_rightDerived_comp_obj`: the vanishing above `a + c`.
 -/
 
@@ -38,6 +40,31 @@ namespace CategoryTheory.Functor
 variable {C : Type*} [Category* C] [Abelian C] [EnoughInjectives C]
   {D : Type*} [Category* D] [Abelian D] [EnoughInjectives D]
   {E : Type*} [Category* E] [Abelian E]
+
+/-- Let `F` and `G` be left exact, and suppose that `F` sends injective objects to `G`-acyclic
+objects. If `A` is acyclic for `F`, then the right derived functors of `F ⋙ G` at `A` are those of
+`G` at `F.obj A`. -/
+private noncomputable def rightDerivedCompObjIsoOfRightAcyclic (F : C ⥤ D) [F.Additive]
+    [PreservesFiniteLimits F] (G : D ⥤ E) [G.Additive] [PreservesFiniteLimits G]
+    (hFG : ∀ I : C, Injective I → G.rightAcyclic (F.obj I)) {A : C} (hA : F.rightAcyclic A)
+    (n : ℕ) : ((F ⋙ G).rightDerived n).obj A ≅ (G.rightDerived n).obj (F.obj A) :=
+  let I := injectiveResolution A
+  haveI := F.quasiIso_mapResolutionι_of_rightAcyclic I hA
+  I.isoRightDerivedObj (F ⋙ G) n ≪≫
+    (HomologicalComplex.homologyMapIso ((Functor.mapHomologicalComplexCompIso
+      (Iso.refl (F ⋙ G)) (.up ℕ)).app I.cocomplex) n).symm ≪≫
+    (G.rightDerivedObjIsoOfAcyclicResolution (F.mapResolutionι I)
+      (fun m ↦ hFG _ (I.injective m)) n).symm
+
+/-- Let `F` and `G` be left exact, and suppose that `F` sends injective objects to `G`-acyclic
+objects. If `X` is acyclic for `F` and `F.obj X` is acyclic for `G`, then `X` is acyclic for
+`F ⋙ G`. -/
+theorem rightAcyclic_comp (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F]
+    (G : D ⥤ E) [G.Additive] [PreservesFiniteLimits G]
+    (hFG : ∀ I : C, Injective I → G.rightAcyclic (F.obj I)) {X : C} (hF : F.rightAcyclic X)
+    (hG : G.rightAcyclic (F.obj X)) : (F ⋙ G).rightAcyclic X :=
+  ((F ⋙ G).rightAcyclic_iff X).2 fun q ↦ ((G.rightAcyclic_iff _).1 hG q).of_iso
+    (F.rightDerivedCompObjIsoOfRightAcyclic G hFG hF (q + 1))
 
 /-- If `Rⁿ F` vanishes at `X` for `n > a` and `Rⁿ G` vanishes for `n > c`, then `Rⁿ (F ⋙ G)`
 vanishes at `X` for `n > a + c`. Here `F` and `G` are left exact, and `F` sends injective objects to
