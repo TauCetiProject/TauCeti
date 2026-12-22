@@ -55,7 +55,7 @@ theorem exchangeElement_mul_coordinate_mem_exchangeCoefficientAlgebra (s : Seed 
   refine (mem_exchangeCoefficientExponents S k).mpr ⟨(mem_chartExponents S).mpr ?_, by simp⟩
   intro i hi _
   have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne, add_zero]
+  rw [add_apply, Finsupp.single_eq_of_ne hne, add_zero]
   exact s.state.exchangeExponent_nonneg_of_ne k l hne
 
 /-- Conjugation by the mutated coordinate preserves the common coefficient subsemiring

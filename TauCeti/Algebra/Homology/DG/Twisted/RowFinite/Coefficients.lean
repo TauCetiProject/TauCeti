@@ -36,6 +36,9 @@ total degree. For finite `P`, the finite-support/function equivalence recovers t
 finite twisted differential with the same right action and Koszul sign. With the algebra itself
 as coefficients, acting by right multiplication, the twisted complex is the free module `K_m`
 (`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`).
+When the rows at the generators of a set `s` are carried by `s`, the coefficient vectors carried
+by `s` form a subcomplex
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`).
 
 These are ordinary tensor products; no semi-free filtration, resolution or derived
 comparison is asserted.
@@ -69,8 +72,6 @@ variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP}
   {ind : P → ℤ}
 
 namespace BalancedTensorProduct
-
-attribute [local instance] tensorGradedRight tensorGradedLeft
 
 local notation "coefficientGrading" => grading (𝒜 := 𝒜) (InternalGrading.ofDecomposition ℳ)
   (InternalGrading.ofDecomposition (rowFiniteTotalGrading 𝒜 ind))
@@ -184,12 +185,12 @@ theorem coefficientDifferential_single_sub_apply_of_m_eq_zero (x : P) (α : M) {
   | zero => simp
   | @homogeneous q α =>
     rw [m.coefficientDifferential_single hM x α.property, add_sub_cancel_left, Units.smul_def,
-      Finsupp.smul_apply, Finsupp.sum_apply,
+      _root_.smul_apply, Finsupp.sum_apply,
       Finsupp.sum_eq_single z (fun y _ hyz ↦ by simp [hyz]) (by simp)]
     simp [hz]
   | add α β hα hβ =>
     rw [Finsupp.single_add, map_add, map_add, Finsupp.single_add, add_sub_add_comm,
-      Finsupp.add_apply, hα, hβ, add_zero]
+      _root_.add_apply, hα, hβ, add_zero]
 
 /-- At a generator `x` whose row vanishes, the coefficient differential of an elementary vector at
 `x` is the differential of the module applied to its coefficient. -/
@@ -207,15 +208,36 @@ theorem coefficientDifferential_apply_of_forall_m_eq_zero {f : P →₀ M} {x : 
   classical
   have hsingle (y : P) (hy : y ∈ f.support) :
       m.coefficientDifferential hM (Finsupp.single y (f y)) x = Finsupp.single y (dM (f y)) x := by
-    rw [← sub_eq_zero, ← Finsupp.sub_apply]
+    rw [← sub_eq_zero, ← _root_.sub_apply]
     exact m.coefficientDifferential_single_sub_apply_of_m_eq_zero hM y (f y)
       (hx y (Finsupp.mem_support_iff.mp hy))
   conv_lhs => rw [← Finsupp.sum_single f]
-  rw [map_finsuppSum, Finsupp.sum, Finsupp.finsetSum_apply, Finset.sum_congr rfl hsingle]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff]
+  rw [map_finsuppSum, Finsupp.sum, _root_.sum_apply, Finset.sum_congr rfl hsingle]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finsupp.mem_support_iff]
   split_ifs with h
   · rfl
   · rw [not_not.mp h, map_zero]
+
+/-- If the rows at the generators of `s` are carried by `s`, the coefficient differential sends
+coefficient vectors carried by `s` to coefficient vectors carried by `s`. So the coefficient
+vectors carried by `s` form a subcomplex. -/
+theorem coefficientDifferential_mem_supported {s : Set P}
+    (hs : ∀ x ∈ s, m.m x ∈ Finsupp.supported A A s) {f : P →₀ M}
+    (hf : f ∈ Finsupp.supported M R s) :
+    m.coefficientDifferential hM f ∈ Finsupp.supported M R s := by
+  classical
+  rw [← Finsupp.sum_single f, map_finsuppSum]
+  refine Submodule.sum_mem _ fun x hx ↦ ?_
+  have hxs := (Finsupp.mem_supported R f).1 hf hx
+  dsimp only
+  induction f x using DirectSum.Decomposition.inductionOn ℳ with
+  | zero => simp
+  | @homogeneous q α =>
+    rw [m.coefficientDifferential_single hM x α.property, Units.smul_def]
+    exact Submodule.add_mem _ (Finsupp.single_mem_supported R _ hxs) <| zsmul_mem
+      (Submodule.sum_mem _ fun y hy ↦ Finsupp.single_mem_supported R _
+        ((Finsupp.mem_supported A _).1 (hs x hxs) hy)) _
+  | add α β hα hβ => rw [Finsupp.single_add, map_add]; exact Submodule.add_mem _ hα hβ
 
 /-- The coefficient differential squares to zero by the balanced tensor differential law. -/
 @[simp]

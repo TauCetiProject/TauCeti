@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Convex.Cone.ClosedChamber
 public import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 public import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Reflection
 public import TauCeti.Geometry.Lie.Subgroup.Weyl.OrbitSpace
@@ -18,7 +19,7 @@ Let `T` be a maximal torus of a compact Lie group `G`, with Lie algebra `𝔱 �
 `W = N(T) / T` acting on `𝔱` (`Subgroup.weylAdjointRepresentation`), and let `B` be an invariant
 inner product on `𝔤`. Decompose `𝔤 = 𝔱 ⊕ E₁ ⊕ ⋯ ⊕ E_r` into nonzero real root planes with nonzero
 roots `α₁, …, α_r ∈ 𝔱*` (`TauCeti.IsRootPlaneDecomposition`). The **closed Weyl chamber** of an
-element `X₀ ∈ 𝔱` (`TauCeti.sameSideChamber`) is
+element `X₀ ∈ 𝔱` (`TauCeti.closedChamber`) is
 
 `C = {X ∈ 𝔱 | 0 ≤ α_i(X₀) α_i(X) for every i}`,
 
@@ -30,7 +31,7 @@ point, and that `C` is homeomorphic to the adjoint and coadjoint orbit spaces. E
 every `X₀`; uniqueness fails without regularity, since `X₀ = 0` gives `C = 𝔱`.
 
 * **Existence**
-  (`TauCeti.Lie.IsMaximalTorus.exists_weylAdjointRepresentation_mem_sameSideChamber`).
+  (`TauCeti.Lie.IsMaximalTorus.exists_weylAdjointRepresentation_mem_closedChamber`).
   Among the finitely many points `w X`, `w ∈ W`, take one maximizing `B(w X, X₀)`. Each root
   reflection `s_α`, which lies in `W`
   (`TauCeti.Lie.IsMaximalTorus.exists_weylAdjointRepresentation_eq_reflection`),
@@ -78,21 +79,20 @@ on a T1 space are exactly the points fixed by `T`, because stabilizers are then 
 For a compact connected group and a regular `X₀`, restricting the proper map `𝔱 → 𝔤 / Ad G`
 (`TauCeti.Lie.IsMaximalTorus.isProperMap_orbitRel_mk_coe`) to the closed set `C` gives a continuous
 proper bijection, so a homeomorphism `C ≃ₜ 𝔤 / Ad G`
-(`TauCeti.Lie.IsMaximalTorus.sameSideChamberOrbitHomeomorph`). Through the homeomorphisms of
+(`TauCeti.Lie.IsMaximalTorus.closedChamberOrbitHomeomorph`). Through the homeomorphisms of
 `TauCeti.Geometry.Lie.Subgroup.Weyl.OrbitSpace`, `C` is also homeomorphic to the coadjoint orbit
 space `𝔤* / Ad* G`, placing `X ∈ C` at the coadjoint orbit of its covector for an invariant form
-(`TauCeti.Lie.IsMaximalTorus.sameSideChamberCoadjointOrbitHomeomorph`).
+(`TauCeti.Lie.IsMaximalTorus.closedChamberCoadjointOrbitHomeomorph`).
 
 ## Main definitions
 
-* `TauCeti.sameSideChamber α X₀`: the closed chamber of a family of linear forms containing `X₀`.
-* `TauCeti.Lie.IsMaximalTorus.weylSameSideChamberHomeomorph`: `C ≃ₜ 𝔱 / W`.
-* `TauCeti.Lie.IsMaximalTorus.sameSideChamberOrbitHomeomorph`: `C ≃ₜ 𝔤 / Ad G`.
-* `TauCeti.Lie.IsMaximalTorus.sameSideChamberCoadjointOrbitHomeomorph`: `C ≃ₜ 𝔤* / Ad* G`.
+* `TauCeti.Lie.IsMaximalTorus.weylClosedChamberHomeomorph`: `C ≃ₜ 𝔱 / W`.
+* `TauCeti.Lie.IsMaximalTorus.closedChamberOrbitHomeomorph`: `C ≃ₜ 𝔤 / Ad G`.
+* `TauCeti.Lie.IsMaximalTorus.closedChamberCoadjointOrbitHomeomorph`: `C ≃ₜ 𝔤* / Ad* G`.
 
 ## Main results
 
-* `TauCeti.Lie.IsMaximalTorus.exists_weylAdjointRepresentation_mem_sameSideChamber`: every Weyl
+* `TauCeti.Lie.IsMaximalTorus.exists_weylAdjointRepresentation_mem_closedChamber`: every Weyl
   orbit meets the closed chamber.
 * `TauCeti.Lie.IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq`: every open
   chamber of `𝔱` contains an `X` whose one-parameter subgroup is dense in `T`.
@@ -104,9 +104,9 @@ space `𝔤* / Ad* G`, placing `X ∈ C` at the coadjoint orbit of its covector 
   group acts freely on the open chambers.
 * `TauCeti.Lie.IsMaximalTorus.eq_of_weylAdjointRepresentation_apply_eq`: for a compact connected
   group and a regular `X₀`, two Weyl-related points of the closed chamber are equal.
-* `TauCeti.Lie.IsMaximalTorus.existsUnique_mem_sameSideChamber_Ad`: for a compact connected group
+* `TauCeti.Lie.IsMaximalTorus.existsUnique_mem_closedChamber_Ad`: for a compact connected group
   and a regular `X₀`, every adjoint orbit meets the closed chamber in exactly one point.
-* `TauCeti.Lie.IsMaximalTorus.existsUnique_mem_sameSideChamber_orbitRel_coadjointRepresentation`:
+* `TauCeti.Lie.IsMaximalTorus.existsUnique_mem_closedChamber_orbitRel_coadjointRepresentation`:
   every coadjoint orbit contains exactly one covector `B'(X, ·)` with `X` in the closed chamber.
 
 ## References
@@ -126,44 +126,6 @@ open Filter Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-! ### Closed Weyl chambers -/
-
-section Chamber
-
-variable {ι M : Type*} [AddCommGroup M] [Module ℝ M]
-
-/-- The **same-side chamber** of a family `α` of linear forms containing `X₀`: the vectors `X`
-lying, for every `i`, on the same closed side of `ker (α i)` as `X₀`, that is,
-`0 ≤ α i X₀ * α i X`. For the roots of a compact Lie group and a regular `X₀`, this is the closed
-Weyl chamber containing `X₀`, the closure of the open Weyl chamber containing `X₀`. -/
-def sameSideChamber (α : ι → Dual ℝ M) (X₀ : M) : Set M :=
-  {X | ∀ i, 0 ≤ α i X₀ * α i X}
-
-@[simp]
-theorem mem_sameSideChamber {α : ι → Dual ℝ M} {X₀ X : M} :
-    X ∈ sameSideChamber α X₀ ↔ ∀ i, 0 ≤ α i X₀ * α i X :=
-  Iff.rfl
-
-theorem self_mem_sameSideChamber (α : ι → Dual ℝ M) (X₀ : M) :
-    X₀ ∈ sameSideChamber α X₀ :=
-  fun _ ↦ mul_self_nonneg _
-
-/-- A same-side chamber is convex, as an intersection of closed half-spaces. -/
-theorem convex_sameSideChamber (α : ι → Dual ℝ M) (X₀ : M) :
-    Convex ℝ (sameSideChamber α X₀) := by
-  simp only [sameSideChamber, Set.ofPred_forall]
-  exact convex_iInter fun i ↦ convex_halfSpace_ge (α i X₀ • α i).isLinear 0
-
-/-- A same-side chamber of a finite-dimensional space is closed. -/
-theorem isClosed_sameSideChamber [TopologicalSpace M] [IsTopologicalAddGroup M]
-    [ContinuousSMul ℝ M] [T2Space M] [FiniteDimensional ℝ M] (α : ι → Dual ℝ M) (X₀ : M) :
-    IsClosed (sameSideChamber α X₀) := by
-  simp only [sameSideChamber, Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦ isClosed_le continuous_const
-    (continuous_const.mul (LinearMap.continuous_of_finiteDimensional (α i)))
-
-end Chamber
 
 namespace Lie
 
@@ -231,18 +193,18 @@ private theorem IsMaximalTorus.exists_weylAdjointRepresentation_apply_sub (hT : 
 Lie group, `B` a symmetric positive definite invariant form on `𝔤`, and `α_i` the roots of nonzero
 root planes of `𝔱`. Then for every `X₀, X ∈ 𝔱` some element `w` of the Weyl group carries `X` into
 the closed chamber of `X₀`: no root separates `w X` from `X₀`. -/
-theorem IsMaximalTorus.exists_weylAdjointRepresentation_mem_sameSideChamber
+theorem IsMaximalTorus.exists_weylAdjointRepresentation_mem_closedChamber
     (hT : IsMaximalTorus T) (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef)
     (hB : B.lieInvariant (LeftInvariantDerivation I G))
     (h : ∀ i, IsRootPlane B (lieSubalgebraOfSubgroup (I := I) T).toSubmodule (α i) (V i) (J i))
     (hV : ∀ i, V i ≠ ⊥) (X₀ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
     ∃ w : T.normalizerQuotient,
-      T.weylAdjointRepresentation (I := I) w X ∈ sameSideChamber α X₀ := by
+      T.weylAdjointRepresentation (I := I) w X ∈ closedChamber α X₀ := by
   have := hT.finite_normalizerQuotient I
   -- Maximize the pairing `B(w X, X₀)` over the finite Weyl group.
   obtain ⟨w, hw⟩ := Finite.exists_max fun w : T.normalizerQuotient ↦
     B (T.weylAdjointRepresentation (I := I) w X : LeftInvariantDerivation I G) X₀
-  refine ⟨w, fun i ↦ not_lt.1 fun hneg ↦ ?_⟩
+  refine ⟨w, mem_closedChamber.2 fun i ↦ not_lt.1 fun hneg ↦ ?_⟩
   -- A root separating `w X` from `X₀` is nonzero, and its reflection increases the pairing.
   have hα : α i ≠ 0 := fun h0 ↦ by simp [h0] at hneg
   obtain ⟨k, r, hk, -, hr⟩ :=
@@ -413,9 +375,11 @@ compact connected Lie group, `B` a symmetric positive definite invariant form on
 regular `X₀ ∈ 𝔱`, if an element of the Weyl group carries a point `X` of the closed chamber of `X₀`
 to a point `Y` of that chamber, then `X = Y`. -/
 theorem IsMaximalTorus.eq_of_weylAdjointRepresentation_apply_eq
-    {X Y : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule} (hX : X ∈ sameSideChamber α X₀)
-    (hY : Y ∈ sameSideChamber α X₀) {w : T.normalizerQuotient}
+    {X Y : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule} (hX : X ∈ closedChamber α X₀)
+    (hY : Y ∈ closedChamber α X₀) {w : T.normalizerQuotient}
     (hw : T.weylAdjointRepresentation (I := I) w X = Y) : X = Y := by
+  replace hX (i : ι) : 0 ≤ α i X₀ * α i X := (mem_closedChamber.1 hX i).trans_eq (mul_comm _ _)
+  replace hY (i : ι) : 0 ≤ α i X₀ * α i Y := (mem_closedChamber.1 hY i).trans_eq (mul_comm _ _)
   have hsep : B.SeparatingLeft := LinearMap.BilinForm.separatingLeft_of_anisotropic hBp.anisotropic
   have hα : ∀ i, α i ≠ 0 := fun i h0 ↦ hX₀ i (by simp [h0])
   have := hT.finite_normalizerQuotient I
@@ -468,11 +432,11 @@ theorem IsMaximalTorus.eq_of_weylAdjointRepresentation_apply_eq
 compact connected Lie group, a root-plane decomposition with nonzero planes for a
 symmetric positive definite invariant form, and a regular `X₀`, each `X ∈ 𝔱` is Weyl-related to
 exactly one point of the closed chamber of `X₀`. -/
-theorem IsMaximalTorus.existsUnique_mem_sameSideChamber_orbitRel
+theorem IsMaximalTorus.existsUnique_mem_closedChamber_orbitRel
     (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
-    ∃! Y, Y ∈ sameSideChamber α X₀ ∧ (T.weylAdjointRepresentation (I := I)).orbitRel Y X := by
+    ∃! Y, Y ∈ closedChamber α X₀ ∧ (T.weylAdjointRepresentation (I := I)).orbitRel Y X := by
   obtain ⟨w, hw⟩ :=
-    hT.exists_weylAdjointRepresentation_mem_sameSideChamber hBs hBp hB hD.isRootPlane hV X₀ X
+    hT.exists_weylAdjointRepresentation_mem_closedChamber hBs hBp hB hD.isRootPlane hV X₀ X
   refine ⟨_, ⟨hw, (Representation.orbitRel_apply _).2 ⟨w, rfl⟩⟩, fun Y ⟨hY, hYX⟩ ↦ ?_⟩
   obtain ⟨u, hu⟩ := (Representation.orbitRel_apply _).1 hYX
   refine (hT.eq_of_weylAdjointRepresentation_apply_eq hBs hBp hB hD hV hX₀ hw hY
@@ -483,12 +447,12 @@ theorem IsMaximalTorus.existsUnique_mem_sameSideChamber_orbitRel
 `T` of a compact connected Lie group, a root-plane decomposition of `𝔤` over `𝔱` with nonzero
 planes for a symmetric positive definite invariant form, and a regular `X₀ ∈ 𝔱`, each `Z ∈ 𝔤`
 is carried by the adjoint action to exactly one point of the closed chamber of `X₀`. -/
-theorem IsMaximalTorus.existsUnique_mem_sameSideChamber_Ad (Z : LeftInvariantDerivation I G) :
+theorem IsMaximalTorus.existsUnique_mem_closedChamber_Ad (Z : LeftInvariantDerivation I G) :
     ∃! Y : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule,
-      Y ∈ sameSideChamber α X₀ ∧ ∃ g : G, Ad (I := I) g Z = Y := by
+      Y ∈ closedChamber α X₀ ∧ ∃ g : G, Ad (I := I) g Z = Y := by
   obtain ⟨g, hg⟩ := hT.exists_Ad_mem_lieSubalgebraOfSubgroup Z
   obtain ⟨Y, ⟨hY, hYX⟩, huniq⟩ :=
-    hT.existsUnique_mem_sameSideChamber_orbitRel hBs hBp hB hD hV hX₀ ⟨_, hg⟩
+    hT.existsUnique_mem_closedChamber_orbitRel hBs hBp hB hD hV hX₀ ⟨_, hg⟩
   -- Points of `𝔱` are adjoint-related exactly when they are Weyl-related.
   have hrel (Y' : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
       (∃ g' : G, Ad (I := I) g' Z = Y') ↔
@@ -504,11 +468,11 @@ theorem IsMaximalTorus.existsUnique_mem_sameSideChamber_Ad (Z : LeftInvariantDer
 /-! ### The chamber as the orbit space -/
 
 /-- The map from the closed Weyl chamber to the adjoint orbit space is bijective. -/
-private theorem bijective_sameSideChamber_orbitRel_mk :
-    Function.Bijective fun X : sameSideChamber α X₀ ↦
+private theorem bijective_closedChamber_orbitRel_mk :
+    Function.Bijective fun X : closedChamber α X₀ ↦
       Quotient.mk (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.orbitRel
         ((X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) : LeftInvariantDerivation I G) := by
-  have huniq := hT.existsUnique_mem_sameSideChamber_Ad hBs hBp hB hD hV hX₀
+  have huniq := hT.existsUnique_mem_closedChamber_Ad hBs hBp hB hD hV hX₀
   refine ⟨fun X Y hXY ↦ Subtype.ext ?_, fun q ↦ ?_⟩
   · obtain ⟨g, hg⟩ := (Representation.orbitRel_mk_eq_mk_iff _).1 hXY
     simp only [ContRepresentation.toRepresentation_apply, continuousAdjointRepresentation_apply]
@@ -524,22 +488,22 @@ private theorem bijective_sameSideChamber_orbitRel_mk :
 connected Lie group, a root-plane decomposition of `𝔤` over `𝔱` with nonzero planes for
 a symmetric positive definite invariant form, and a regular `X₀ ∈ 𝔱`, sending a point of the closed
 chamber of `X₀` to its adjoint orbit is a homeomorphism onto `𝔤 / Ad G`. -/
-def IsMaximalTorus.sameSideChamberOrbitHomeomorph :
-    sameSideChamber α X₀ ≃ₜ
+def IsMaximalTorus.closedChamberOrbitHomeomorph :
+    closedChamber α X₀ ≃ₜ
       Quotient (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.orbitRel :=
-  have hp : IsProperMap fun X : sameSideChamber α X₀ ↦
+  have hp : IsProperMap fun X : closedChamber α X₀ ↦
       Quotient.mk (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.orbitRel
         ((X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) : LeftInvariantDerivation I G) :=
     hT.isProperMap_orbitRel_mk_coe.comp
-      (isClosed_sameSideChamber α X₀).isClosedEmbedding_subtypeVal.isProperMap
-  (Equiv.ofBijective _ (bijective_sameSideChamber_orbitRel_mk hT hBs hBp hB hD hV hX₀))
+      (isClosed_closedChamber α X₀).isClosedEmbedding_subtypeVal.isProperMap
+  (Equiv.ofBijective _ (bijective_closedChamber_orbitRel_mk hT hBs hBp hB hD hV hX₀))
     |>.toHomeomorphOfContinuousClosed hp.continuous hp.isClosedMap
 
-/-- The homeomorphism `IsMaximalTorus.sameSideChamberOrbitHomeomorph` sends a point of the
+/-- The homeomorphism `IsMaximalTorus.closedChamberOrbitHomeomorph` sends a point of the
 chamber to its adjoint orbit. -/
 @[simp]
-theorem IsMaximalTorus.sameSideChamberOrbitHomeomorph_apply (X : sameSideChamber α X₀) :
-    hT.sameSideChamberOrbitHomeomorph hBs hBp hB hD hV hX₀ X =
+theorem IsMaximalTorus.closedChamberOrbitHomeomorph_apply (X : closedChamber α X₀) :
+    hT.closedChamberOrbitHomeomorph hBs hBp hB hD hV hX₀ X =
       Quotient.mk (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.orbitRel
         ((X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) : LeftInvariantDerivation I G) :=
   (rfl)
@@ -548,19 +512,19 @@ theorem IsMaximalTorus.sameSideChamberOrbitHomeomorph_apply (X : sameSideChamber
 compact connected Lie group, a root-plane decomposition of `𝔤` over `𝔱` with nonzero planes for a
 symmetric positive definite invariant form, and a regular `X₀ ∈ 𝔱`, sending a point of the closed
 chamber of `X₀` to its Weyl orbit is a homeomorphism onto `𝔱 / W`. -/
-def IsMaximalTorus.weylSameSideChamberHomeomorph :
-    sameSideChamber α X₀ ≃ₜ Quotient (T.weylAdjointRepresentation (I := I)).orbitRel :=
-  (hT.sameSideChamberOrbitHomeomorph hBs hBp hB hD hV hX₀).trans hT.weylOrbitHomeomorph.symm
+def IsMaximalTorus.weylClosedChamberHomeomorph :
+    closedChamber α X₀ ≃ₜ Quotient (T.weylAdjointRepresentation (I := I)).orbitRel :=
+  (hT.closedChamberOrbitHomeomorph hBs hBp hB hD hV hX₀).trans hT.weylOrbitHomeomorph.symm
 
-/-- The homeomorphism `IsMaximalTorus.weylSameSideChamberHomeomorph` sends a point of the chamber
+/-- The homeomorphism `IsMaximalTorus.weylClosedChamberHomeomorph` sends a point of the chamber
 to its Weyl orbit. -/
 @[simp]
-theorem IsMaximalTorus.weylSameSideChamberHomeomorph_apply (X : sameSideChamber α X₀) :
-    hT.weylSameSideChamberHomeomorph hBs hBp hB hD hV hX₀ X =
+theorem IsMaximalTorus.weylClosedChamberHomeomorph_apply (X : closedChamber α X₀) :
+    hT.weylClosedChamberHomeomorph hBs hBp hB hD hV hX₀ X =
       Quotient.mk (T.weylAdjointRepresentation (I := I)).orbitRel
         (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) := by
-  rw [weylSameSideChamberHomeomorph, Homeomorph.trans_apply, Homeomorph.symm_apply_eq,
-    weylOrbitHomeomorph_mk, sameSideChamberOrbitHomeomorph_apply]
+  rw [weylClosedChamberHomeomorph, Homeomorph.trans_apply, Homeomorph.symm_apply_eq,
+    weylOrbitHomeomorph_mk, closedChamberOrbitHomeomorph_apply]
 
 /-- Evaluation at the identity, the Lie algebra isomorphism from left-invariant derivations to the
 tangent Lie algebra `𝔤` on which the coadjoint representation is defined. -/
@@ -572,18 +536,18 @@ torus `T` of a compact connected Lie group, a root-plane decomposition of `𝔤`
 planes for a symmetric positive definite invariant form, a regular `X₀ ∈ 𝔱`, and an invariant form
 `B'` with trivial left radical on the tangent Lie algebra `𝔤`, every covector `ν ∈ 𝔤*` lies in the
 coadjoint orbit of `B'(X, ·)` for exactly one `X` in the closed chamber of `X₀`. -/
-theorem IsMaximalTorus.existsUnique_mem_sameSideChamber_orbitRel_coadjointRepresentation
+theorem IsMaximalTorus.existsUnique_mem_closedChamber_orbitRel_coadjointRepresentation
     {B' : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
     (hB' : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B')
     (hB's : LinearMap.SeparatingLeft B') (ν : Dual ℝ (GroupLieAlgebra I G)) :
-    ∃! Y, Y ∈ sameSideChamber α X₀ ∧ (coadjointRepresentation ℝ I G).orbitRel
+    ∃! Y, Y ∈ closedChamber α X₀ ∧ (coadjointRepresentation ℝ I G).orbitRel
       (B' (evalOne (Y : LeftInvariantDerivation I G))) ν := by
   set r := (coadjointRepresentation ℝ I G).orbitRel
   obtain ⟨g, X, hX, hgX⟩ := hT.exists_coadjointRepresentation_apply_eq hB' hB's ν
   -- The covector `ν` is coadjoint to `B'(X, ·)` with `X ∈ 𝔱`.
   have hνX : r (B' (evalOne X)) ν := (Representation.orbitRel_apply _).2 ⟨g, hgX⟩
   obtain ⟨Y, ⟨hY, hYX⟩, huniq⟩ :=
-    hT.existsUnique_mem_sameSideChamber_orbitRel hBs hBp hB hD hV hX₀ ⟨X, hX⟩
+    hT.existsUnique_mem_closedChamber_orbitRel hBs hBp hB hD hV hX₀ ⟨X, hX⟩
   refine ⟨Y, ⟨hY, r.iseqv.trans
     ((hT.orbitRel_coadjointRepresentation_iff hB' hB's Y ⟨X, hX⟩).2 hYX) hνX⟩,
     fun Y' ⟨hY', hY'ν⟩ ↦ huniq Y' ⟨hY', ?_⟩⟩
@@ -602,24 +566,24 @@ a symmetric positive definite invariant form, a regular `X₀ ∈ 𝔱`, and an 
 trivial left radical on the tangent Lie algebra, sending a point `X` of the closed chamber of `X₀`
 to the coadjoint orbit of its covector `B' (X, ·)` is a homeomorphism onto `𝔤* / Ad* G`, for the
 module topology on `𝔤*`. -/
-def IsMaximalTorus.sameSideChamberCoadjointOrbitHomeomorph :
-    sameSideChamber α X₀ ≃ₜ Quotient (coadjointRepresentation ℝ I G).orbitRel :=
-  ((hT.sameSideChamberOrbitHomeomorph hBs hBp hB hD hV hX₀).trans
+def IsMaximalTorus.closedChamberCoadjointOrbitHomeomorph :
+    closedChamber α X₀ ≃ₜ Quotient (coadjointRepresentation ℝ I G).orbitRel :=
+  ((hT.closedChamberOrbitHomeomorph hBs hBp hB hD hV hX₀).trans
     hT.weylOrbitHomeomorph.symm).trans (hT.weylCoadjointOrbitHomeomorph hB' hB's)
 
-/-- The homeomorphism `IsMaximalTorus.sameSideChamberCoadjointOrbitHomeomorph` sends a point `X`
+/-- The homeomorphism `IsMaximalTorus.closedChamberCoadjointOrbitHomeomorph` sends a point `X`
 of the chamber to the coadjoint orbit of `B' (X, ·)`. -/
 @[simp]
-theorem IsMaximalTorus.sameSideChamberCoadjointOrbitHomeomorph_apply
-    (X : sameSideChamber α X₀) :
-    hT.sameSideChamberCoadjointOrbitHomeomorph hBs hBp hB hD hV hX₀ hB' hB's X =
+theorem IsMaximalTorus.closedChamberCoadjointOrbitHomeomorph_apply
+    (X : closedChamber α X₀) :
+    hT.closedChamberCoadjointOrbitHomeomorph hBs hBp hB hD hV hX₀ hB' hB's X =
       Quotient.mk (coadjointRepresentation ℝ I G).orbitRel
         (B' (evalOne ((X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
           LeftInvariantDerivation I G))) := by
   have : hT.weylOrbitHomeomorph.symm
-      (hT.sameSideChamberOrbitHomeomorph hBs hBp hB hD hV hX₀ X) = Quotient.mk _ X.val := by
-    rw [Homeomorph.symm_apply_eq, weylOrbitHomeomorph_mk, sameSideChamberOrbitHomeomorph_apply]
-  rw [sameSideChamberCoadjointOrbitHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
+      (hT.closedChamberOrbitHomeomorph hBs hBp hB hD hV hX₀ X) = Quotient.mk _ X.val := by
+    rw [Homeomorph.symm_apply_eq, weylOrbitHomeomorph_mk, closedChamberOrbitHomeomorph_apply]
+  rw [closedChamberCoadjointOrbitHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
     this, weylCoadjointOrbitHomeomorph_mk]
 
 end Orbit

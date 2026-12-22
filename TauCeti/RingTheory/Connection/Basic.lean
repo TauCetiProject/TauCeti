@@ -16,6 +16,14 @@ Given a derivation `d : A → Ω`, a connection sends a section of an `A`-module
 Kähler derivation gives ordinary algebraic connections. Taking its composite with a quotient
 of the differentials allows the same construction to be used for divided power differentials.
 
+A linear map between modules with connection is *horizontal* when it commutes with the
+connections. More generally, for a ring homomorphism `g : A → B`, a `g`-semilinear map of
+one-forms `φ : Ω → Ω'` and connections relative to derivations `d : A → Ω` and `d' : B → Ω'`, a
+`g`-semilinear map `f : M → N` is horizontal along `φ` when `∇' (f m) = (f ⊗ φ) (∇ m)`
+(`TauCeti.ModuleConnection.IsSemilinearHorizontal`). This covers maps over a change of base ring,
+such as a comparison map from algebraic to overconvergent coefficients, and Frobenius structures,
+which are semilinear over a Frobenius lift `σ : A → A`.
+
 ## References
 
 * The Stacks Project, [Remark 60.6.8](https://stacks.math.columbia.edu/tag/07I0).
@@ -130,6 +138,58 @@ theorem IsHorizontal.symm {c : ModuleConnection d M} {c' : ModuleConnection d N}
   apply (e.rTensor Ω).eq_symm_apply.mpr
   simpa only [← LinearEquiv.coe_rTensor, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     using (he (e.symm n)).symm
+
+section Semilinear
+
+variable {S B Ω' Q : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B]
+  [AddCommMonoid Ω'] [Module B Ω'] [Module S Ω'] [AddCommMonoid Q] [Module B Q]
+  {d' : Derivation S B Ω'} {g : A →+* B}
+
+/-- A `g`-semilinear map `f : M → Q` between modules with connections `∇` and `∇'`, relative to
+derivations `d : A → Ω` and `d' : B → Ω'`, is *horizontal along* the `g`-semilinear map of
+one-forms `φ : Ω → Ω'` when `∇' (f m) = (f ⊗ φ) (∇ m)` for every section `m`. For the identity of
+`A` and `φ = id` this is `TauCeti.ModuleConnection.IsHorizontal`. -/
+def IsSemilinearHorizontal (c : ModuleConnection d M) (c' : ModuleConnection d' Q)
+    (φ : Ω →ₛₗ[g] Ω') (f : M →ₛₗ[g] Q) : Prop :=
+  ∀ m, c' (f m) = TensorProduct.map f φ (c m)
+
+/-- A pointwise test for semilinear horizontality. -/
+theorem isSemilinearHorizontal_iff (c : ModuleConnection d M) (c' : ModuleConnection d' Q)
+    (φ : Ω →ₛₗ[g] Ω') (f : M →ₛₗ[g] Q) :
+    c.IsSemilinearHorizontal c' φ f ↔ ∀ m, c' (f m) = TensorProduct.map f φ (c m) :=
+  Iff.rfl
+
+/-- A linear map is horizontal along the identity of one-forms exactly when it is horizontal. -/
+@[simp]
+theorem isSemilinearHorizontal_id_iff (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (f : M →ₗ[A] N) : c.IsSemilinearHorizontal c' LinearMap.id f ↔ c.IsHorizontal c' f := by
+  rw [isSemilinearHorizontal_iff, isHorizontal_iff, LinearMap.rTensor_def]
+
+/-- Semilinear horizontal maps compose, along the composite of the maps of one-forms. -/
+theorem IsSemilinearHorizontal.comp {T C Ω'' P' : Type*} [CommSemiring T] [CommSemiring C]
+    [Algebra T C] [AddCommMonoid Ω''] [Module C Ω''] [Module T Ω''] [AddCommMonoid P']
+    [Module C P'] {d'' : Derivation T C Ω''} {g' : B →+* C} {g'' : A →+* C}
+    [RingHomCompTriple g g' g''] {c : ModuleConnection d M} {c' : ModuleConnection d' Q}
+    {c'' : ModuleConnection d'' P'} {φ : Ω →ₛₗ[g] Ω'} {φ' : Ω' →ₛₗ[g'] Ω''} {f : M →ₛₗ[g] Q}
+    {f' : Q →ₛₗ[g'] P'} (hf' : c'.IsSemilinearHorizontal c'' φ' f')
+    (hf : c.IsSemilinearHorizontal c' φ f) :
+    c.IsSemilinearHorizontal c'' (φ' ∘ₛₗ φ) (f' ∘ₛₗ f) := by
+  intro m
+  rw [LinearMap.comp_apply, (isSemilinearHorizontal_iff c' c'' φ' f').mp hf',
+    (isSemilinearHorizontal_iff c c' φ f).mp hf, TensorProduct.map_map]
+
+/-- The ring homomorphism `g` is horizontal along `φ` for the connections `d` and `d'` on the
+rings themselves exactly when `φ (d a) = d' (g a)` for every `a`. -/
+theorem isSemilinearHorizontal_moduleConnection_iff (φ : Ω →ₛₗ[g] Ω') :
+    d.moduleConnection.IsSemilinearHorizontal d'.moduleConnection φ g.toSemilinearMap ↔
+      ∀ a, φ (d a) = d' (g a) := by
+  refine forall_congr' fun a ↦ ?_
+  rw [Derivation.moduleConnection_apply, Derivation.moduleConnection_apply,
+    TensorProduct.map_tmul, RingHom.coe_toSemilinearMap, map_one, eq_comm,
+    ← TensorProduct.lid_symm_apply, ← TensorProduct.lid_symm_apply]
+  exact (TensorProduct.lid B Ω').symm.injective.eq_iff
+
+end Semilinear
 
 end ModuleConnection
 

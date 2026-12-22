@@ -132,11 +132,8 @@ theorem MartingaleOnCover.subordinationCutoff (hg : MartingaleOnCover g ℱ μ)
   have hconstant (c : Ω → E) (hc : StronglyMeasurable[ℱ a] c)
       (hcσ : SigmaIntegrable (ℱ a) c μ) :
       MartingaleOnCover (fun _ ↦ c) (ℱ.comp (τ := fun j ↦ max a j)
-        (monotone_const.max monotone_id)) μ := by
-    refine ⟨fun j ↦ hc.mono (hle j), fun i _ _ ↦ ?_, fun i _ _ ↦ ?_⟩
-    · exact hcσ.mono_measurableSpace (hle i)
-    · exact (hcσ.mono_measurableSpace (hle i)).isRelativeCondExp_self
-        (hc.mono (hle i)).aestronglyMeasurable
+        (monotone_const.max monotone_id)) μ :=
+    .const (hc.mono (le_iInf hle)) fun i ↦ hcσ.mono_measurableSpace (hle i)
   have hga := hconstant (g a) (hg.stronglyAdapted a) (hg.sigmaIntegrable le_rfl)
   have hc := (hf a).norm.radialRetraction (hg.stronglyAdapted a)
   have hcσ : SigmaIntegrable (ℱ a) (fun ω ↦ radialRetraction ‖f a ω‖ (g a ω)) μ := by

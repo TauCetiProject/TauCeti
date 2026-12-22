@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.CatalanConstant
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -396,7 +397,7 @@ theorem blochWigner_kummer (z : ℂ) :
   by_cases hz₁ : z = 1
   · simp [hz₁]
   have hv : 1 - z ≠ 0 := sub_ne_zero.mpr (Ne.symm hz₁)
-  have hw : 1 - z⁻¹ ≠ 0 := sub_ne_zero.mpr (Ne.symm (mt inv_eq_one.mp hz₁))
+  have hw : 1 - z⁻¹ ≠ 0 := one_sub_inv_ne_zero hz₁
   by_cases hi : z.im = 0
   · have hc : conj z = z := Complex.ext (by simp) (by simp [hi])
     simp [blochWigner_eq_zero_of_im_eq_zero hi, map_sub, hc, hz₀, hv, hw]

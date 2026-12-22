@@ -16,6 +16,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.HomogeneousAb
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Homogeneous
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Map
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
@@ -93,14 +94,18 @@ parametric calculus.
 
 * `TauCeti.WeakParameterSymbol.HasParameterDecay`: `r a` is weakly parameter-dependent of order
   `m - d`; it is preserved by the linear operations, finite sums, derivatives in the position and
-  the frequency, and pointwise composition with any symbol on either side. At `r = -t⁻¹` a
+  the frequency, pointwise composition with any symbol on either side, and images under
+  complex-linear maps of the coefficients (`TauCeti.WeakParameterSymbol.HasParameterDecay.map`).
+  At `r = -t⁻¹` a
   witness `b` gives `a = -t b` (`TauCeti.WeakParameterSymbol.coefficient_neg_inv_eq_neg_smul`).
 * `TauCeti.WeakParameterSymbol.balakrishnanIntegral`: the symbol
   `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) a(x, ξ, -t⁻¹) dt` of order `m - d σ`, with its
   coefficient (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral`) and mixed derivatives
   (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, commutes
   with composition on the left by symbols that do not depend on the parameter
-  (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_ofSymbol_comp`), and is spatially compactly
+  (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_ofSymbol_comp`) and with images under
+  complex-linear maps of the coefficients, such as taking scalar entries
+  (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_map`), and is spatially compactly
   supported when `a` is
   (`TauCeti.WeakParameterSymbol.hasCompactSpatialSupport_balakrishnanIntegral`).
 * `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow`:
@@ -283,6 +288,16 @@ theorem HasParameterDecay.comp_right (b : WeakParameterSymbol n R W U d m')
       ContinuousLinearMap.comp_smul]⟩
 
 end Comp
+
+/-- The image of a symbol decaying in the parameter under a complex-linear map `Φ` of the
+coefficient spaces (`TauCeti.WeakParameterSymbol.map`) decays in the parameter:
+`r Φ (a(x, ξ, r)) = Φ (r a(x, ξ, r))`. -/
+theorem HasParameterDecay.map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℂ] (V' →L[ℂ] W'))
+    {a : WeakParameterSymbol n R V W d m} (ha : a.HasParameterDecay) :
+    (a.map Φ).HasParameterDecay := by
+  obtain ⟨b, hb⟩ := ha
+  exact ⟨b.map Φ, fun p r ↦ by rw [coefficient_map, coefficient_map, hb, map_smul]⟩
 
 section Deriv
 
@@ -639,6 +654,22 @@ theorem balakrishnanIntegral_ofSymbol_comp {U : Type*} [NormedAddCommGroup U]
       ContinuousLinearMap.integral_comp_comm _ (integrableOn_integrand hR hσ0 hσ1 ha p)]
     ext v
     simp
+
+/-- The Balakrishnan integral commutes with the image under a complex-linear map `Φ` of the
+coefficient spaces (`TauCeti.WeakParameterSymbol.map`): `B_σ(Φ ∘ a) = Φ ∘ B_σ(a)`. For instance
+the scalar entries `ℓ ∘ B_σ(a) ∘ e` are the Balakrishnan integrals of the entries of `a`. -/
+@[simp]
+theorem balakrishnanIntegral_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W] [CompleteSpace W']
+    (Φ : (V →L[ℂ] W) →L[ℂ] (V' →L[ℂ] W')) {a : WeakParameterSymbol n R V W d m}
+    (ha : a.HasParameterDecay) :
+    balakrishnanIntegral hR hσ0 hσ1 (ha.map Φ) =
+      (balakrishnanIntegral hR hσ0 hσ1 ha).map (Φ.restrictScalars ℝ) :=
+  Symbol.ext <| funext fun p ↦ by
+    simp only [coefficient_balakrishnanIntegral, coefficient_map, Symbol.coefficient_map,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.map_smul_of_tower]
+    rw [← ContinuousLinearMap.integral_comp_comm _ (integrableOn_integrand hR hσ0 hσ1 ha p)]
+    simp only [ContinuousLinearMap.map_smul_of_tower]
 
 end Linear
 

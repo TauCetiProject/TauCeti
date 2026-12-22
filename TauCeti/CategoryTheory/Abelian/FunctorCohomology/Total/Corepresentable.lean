@@ -112,9 +112,7 @@ lemma mk₀_comp_totalExtAddEquiv {Y' : C ⥤ Type w} {A' : C} (e' : Y'.Corepres
   rw [totalExtAddEquiv_apply, TotalExt.mk₀_comp_mk₀, totalExtAddEquiv_apply]
   congr 1
   apply (e'.freeHomAddEquiv G).injective
-  rw [AddEquiv.apply_symm_apply, e'.freeHomAddEquiv_apply, NatTrans.comp_app,
-    Functor.whiskerRight_app]
-  exact e.freeHomAddEquiv_symm_apply_app_of G g (ψ.app A' (e'.homEquiv (𝟙 A')))
+  rw [AddEquiv.apply_symm_apply, e.freeHomAddEquiv_whiskerRight_comp e', AddEquiv.apply_symm_apply]
 
 /-- Naturality of `(totalExtAddEquiv).symm` along `ψ : Y' ⟶ Y`. -/
 lemma totalExtAddEquiv_symm_mk₀_comp {Y' : C ⥤ Type w} {A' : C} (e' : Y'.CorepresentableBy A')

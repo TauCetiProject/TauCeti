@@ -19,9 +19,10 @@ only at the target point. Consequently the pointwise inner product `⟪∇u, ∇
 gradients, the integrand of the Dirichlet energy, is natural:
 `⟪∇(u ∘ f), ∇(v ∘ f)⟫ = ⟪∇u, ∇v⟫ ∘ f`.
 
-A local isometry `f` of `M` that preserves a function `φ`, `φ ∘ f = φ`, therefore carries the
-negative gradient field of `φ` to itself, and so carries negative gradient trajectories of `φ` to
-negative gradient trajectories
+A local isometry `f` of `M` that preserves a function `φ`, `φ ∘ f = φ`, therefore preserves the
+length of its gradient (`TauCeti.IsLocalRiemannianIsometry.norm_mgradient_apply_of_comp_eq`),
+carries the negative gradient field of `φ` to itself, and so carries negative gradient
+trajectories of `φ` to negative gradient trajectories
 (`TauCeti.IsLocalRiemannianIsometry.isMIntegralCurve_comp_neg_mgradient`). By uniqueness of
 integral curves, a trajectory through a fixed point of `f` consists of fixed points of `f`
 (`TauCeti.IsLocalRiemannianIsometry.apply_eq_of_isMIntegralCurve_neg_mgradient`): symmetries of
@@ -92,6 +93,13 @@ theorem norm_mvfderiv_comp_eq_norm_mgradient (hf : IsLocalRiemannianIsometry I J
 section Symmetry
 
 variable {f : M → M} {φ : M → ℝ} {γ : ℝ → M}
+
+/-- A local isometry `f` of `M` with `φ ∘ f = φ` preserves the length of the gradient of `φ`:
+`‖∇φ (f x)‖ = ‖∇φ x‖`, given differentiability of `φ` at `f x`. -/
+theorem norm_mgradient_apply_of_comp_eq (hf : IsLocalRiemannianIsometry I I f) (hφf : φ ∘ f = φ)
+    {x : M} (hφ : MDifferentiableAt I 𝓘(ℝ) φ (f x)) :
+    ‖mgradient I φ (f x)‖ = ‖mgradient I φ x‖ := by
+  rw [← hf.norm_mgradient_comp hφ, hφf]
 
 /-- **A symmetry carries negative gradient trajectories to negative gradient trajectories.** A
 local isometry `f` of `M` with `φ ∘ f = φ` sends every global integral curve of `-grad φ` to one. -/

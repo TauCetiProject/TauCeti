@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Curved.Module.Right.Shift
 public import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 public import TauCeti.Algebra.Homology.DG.Module.Right.Category
 public import TauCeti.Algebra.Module.GradedModule.KoszulTwist.Algebra
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Shifts of DG right modules, with the suspension on either side
@@ -32,7 +33,11 @@ isomorphic, but not through the identity.
 The Koszul rule for exchanging the two suspensions gives the isomorphism
 `M ⊗ R[n] ≅ M[n]` (`TauCeti.DGRightModuleCat.rightShiftIsoShift`), which multiplies an element of
 degree `p` of `M` by `(-1)^(n p)`. It commutes with the differentials and the actions exactly
-because of this sign.
+because of this sign. Without it, the identity of `M` is a morphism `M ⊗ R[n] ⟶ M[n]` exactly when
+`(-1)^n dM = dM` and every element of `A` acts on `M` as its Koszul twist does
+(`TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff`); for odd `n` this says
+that `2 dM = 0` and that the elements of odd degree act by maps killed by `2`
+(`TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd`).
 
 The right shift is the shape of a tensor product `𝓕 ⊗ L[n]` of a DG local system with a rank-one
 local system placed in a nonzero degree, as in the graded twist of the Viterbo isomorphism of
@@ -50,6 +55,10 @@ Barraud–Damian–Humilière–Oancea, and the isomorphism compares it with the
 
 * `TauCeti.DGRightModuleCat.shiftEquiv_rightShiftIsoShift_hom_apply_of_mem`: on an element of
   degree `p` of `M`, the isomorphism is multiplication by `(-1)^(n p)`.
+* `TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff`,
+  `TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd`: the identity of
+  `M` is a morphism `M ⊗ R[n] ⟶ M[n]` only when the Koszul signs act trivially on `M`, for odd `n`
+  only up to two-torsion.
 
 ## References
 
@@ -457,5 +466,105 @@ theorem rightShiftFunctorIsoShiftFunctor_hom_app (n : ℤ) (M : DGRightModuleCat
 theorem rightShiftFunctorIsoShiftFunctor_inv_app (n : ℤ) (M : DGRightModuleCat.{uR, uA, uM} h) :
     (rightShiftFunctorIsoShiftFunctor n).inv.app M = (M.rightShiftIsoShift n).inv :=
   (rfl)
+
+/-! ### When the identity is a comparison -/
+
+/-- The identity of the underlying module, from `M ⊗ R[n]` to `M[n]`, as a right-linear
+equivalence, when every element acts on `M` as its Koszul twist does. -/
+private noncomputable def rightShiftLinearEquivShiftOfSmul (M : DGRightModuleCat.{uR, uA, uM} h)
+    (n : ℤ)
+    (hs : ∀ (a : A) (x : M), op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x) :
+    M.rightShift n ≃ₗ[Aᵐᵒᵖ] M.shift n where
+  toFun x := (M.shiftEquiv n).symm (M.rightShiftEquiv n x)
+  invFun y := (M.rightShiftEquiv n).symm (M.shiftEquiv n y)
+  map_add' x y := by rw [map_add, map_add]
+  map_smul' a x := by
+    rw [rightShiftEquiv_smul, hs, op_unop, map_smul, RingHom.id_apply]
+  left_inv x := by simp only [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
+  right_inv y := by simp only [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- Read in `M`, the identity equivalence `M ⊗ R[n] ≃ M[n]` is the identity. -/
+private theorem shiftEquiv_rightShiftLinearEquivShiftOfSmul (M : DGRightModuleCat.{uR, uA, uM} h)
+    (n : ℤ)
+    (hs : ∀ (a : A) (x : M), op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x)
+    (x : M.rightShift n) :
+    M.shiftEquiv n (M.rightShiftLinearEquivShiftOfSmul n hs x) = M.rightShiftEquiv n x :=
+  LinearEquiv.apply_symm_apply _ _
+
+/-- **When the Koszul sign of `M ⊗ R[n] ≅ M[n]` can be dropped**: the identity of the underlying
+module of `M` is a morphism of DG right modules from `M ⊗ R[n]` to `M[n]` exactly when
+`(-1)^n dM = dM` and every `a ∈ A` acts on `M` as its Koszul twist does, a homogeneous `a ∈ Aᵉ`
+acting as `(-1)^(n e) a`. For odd `n` this asks that `2 dM` vanish and that the elements of odd
+degree act by maps killed by `2`
+(`TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd`). -/
+theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff (M : DGRightModuleCat.{uR, uA, uM} h)
+    (n : ℤ) :
+    (∃ f : M.rightShift n ⟶ M.shift n, ∀ x, M.shiftEquiv n (f x) = M.rightShiftEquiv n x) ↔
+      (∀ x : M, n.negOnePow • M.differential x = M.differential x) ∧
+        ∀ (a : A) (x : M), op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x := by
+  constructor
+  · rintro ⟨f, hf⟩
+    refine ⟨fun x ↦ ?_, fun a x ↦ ?_⟩
+    · have hd := congrArg (M.shiftEquiv n) (map_d f ((M.rightShiftEquiv n).symm x))
+      rwa [shiftEquiv_differential, hf, hf, rightShiftEquiv_differential,
+        LinearEquiv.apply_symm_apply] at hd
+    · have hs := congrArg (M.shiftEquiv n) (map_smul f (op a) ((M.rightShiftEquiv n).symm x))
+      rwa [hf, rightShiftEquiv_smul, unop_op, LinearEquiv.apply_symm_apply, map_smul, hf,
+        LinearEquiv.apply_symm_apply] at hs
+  · rintro ⟨hd, hs⟩
+    refine ⟨(isoMk (M.rightShiftLinearEquivShiftOfSmul n hs) (fun q x ↦ ?_) (fun x ↦ ?_)).hom,
+      fun x ↦ by rw [isoMk_hom_apply, shiftEquiv_rightShiftLinearEquivShiftOfSmul]⟩
+    · rw [← rightShiftEquiv_mem_grading_iff, ← shiftEquiv_mem_grading_iff,
+        shiftEquiv_rightShiftLinearEquivShiftOfSmul]
+    · refine (M.shiftEquiv n).injective ?_
+      rw [shiftEquiv_differential, shiftEquiv_rightShiftLinearEquivShiftOfSmul,
+        shiftEquiv_rightShiftLinearEquivShiftOfSmul, rightShiftEquiv_differential, hd]
+
+/-- Every element of `A` acts on `M` as its Koszul twist does as soon as the elements of a set
+spanning `A` over `R` do: both sides are `R`-linear in the element. -/
+theorem op_koszulTwistAlgEquiv_smul_eq_of_span_eq_top (M : DGRightModuleCat.{uR, uA, uM} h)
+    (n : ℤ) {s : Set A} (hspan : Submodule.span R s = ⊤)
+    (hs : ∀ a ∈ s, ∀ x : M, op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x)
+    (a : A) (x : M) : op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x := by
+  have ha : a ∈ Submodule.span R s := hspan ▸ Submodule.mem_top
+  induction ha using Submodule.span_induction with
+  | mem a ha => exact hs a ha x
+  | zero => rw [map_zero, MulOpposite.op_zero, zero_smul]
+  | add a b _ _ ha hb => rw [map_add, MulOpposite.op_add, add_smul, ha, hb, MulOpposite.op_add,
+      add_smul]
+  | smul r a _ ha => rw [map_smul, op_smul, smul_assoc, ha, op_smul, smul_assoc]
+
+/-- The sign `-1` of `a` acts on `M` as `a` does exactly when the action of `a` is killed by `2`. -/
+private theorem op_neg_one_smul_smul_eq_iff (M : DGRightModuleCat.{uR, uA, uM} h) (a : A)
+    (x : M) : op ((-1 : ℤˣ) • a) • x = op a • x ↔ 2 • (op a • x) = 0 := by
+  rw [Units.neg_smul, one_smul, MulOpposite.op_neg, neg_smul, ← neg_one_smul_eq_self_iff,
+    Units.neg_smul, one_smul]
+
+/-- **For odd `n` the identity is a comparison only up to two-torsion**: the identity of the
+underlying module of `M` is a morphism of DG right modules from `M ⊗ R[n]` to `M[n]` exactly when
+`2 dM = 0` and every element of odd degree of `A` acts on `M` by a map killed by `2`. -/
+theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd (M : DGRightModuleCat.{uR, uA, uM} h)
+    {n : ℤ} (hn : Odd n) :
+    (∃ f : M.rightShift n ⟶ M.shift n, ∀ x, M.shiftEquiv n (f x) = M.rightShiftEquiv n x) ↔
+      (∀ x : M, 2 • M.differential x = 0) ∧
+        ∀ (e : ℤ), Odd e → ∀ a ∈ 𝒜 e, ∀ x : M, 2 • (op a • x) = 0 := by
+  rw [exists_hom_shiftEquiv_eq_rightShiftEquiv_iff, Int.negOnePow_odd n hn]
+  refine and_congr (forall_congr' fun x ↦ ?_) ⟨fun hs e he a ha x ↦ ?_,
+    fun hs ↦ M.op_koszulTwistAlgEquiv_smul_eq_of_span_eq_top n (s := ⋃ e, (𝒜 e : Set A)) ?_ ?_⟩
+  · exact neg_one_smul_eq_self_iff _
+  · have hax := hs a x
+    rwa [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha, Int.negOnePow_odd _ (hn.mul he),
+      op_neg_one_smul_smul_eq_iff] at hax
+  · -- The homogeneous elements span `A`.
+    simp_rw [Submodule.span_iUnion, Submodule.span_eq]
+    exact (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top
+  · -- The Koszul twist multiplies a homogeneous `a ∈ Aᵉ` by `(-1)^(n e)`.
+    simp only [Set.mem_iUnion, SetLike.mem_coe]
+    rintro a ⟨e, ha⟩ x
+    rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha]
+    rcases Int.even_or_odd e with he | he
+    · rw [Int.negOnePow_even _ (he.mul_left n), one_smul]
+    · rw [Int.negOnePow_odd _ (hn.mul he), op_neg_one_smul_smul_eq_iff]
+      exact hs _ he a ha x
 
 end TauCeti.DGRightModuleCat

@@ -37,6 +37,8 @@ does not satisfy.  The parallel count for an *internal* decomposition of a fixed
 ## Main results
 
 * `TauCeti.DirectSum.finite_of_subsingleton_notMem`: such a direct sum is a finite module.
+* `TauCeti.DirectSum.finite_setOf_nontrivial_of_finite`: a finitely generated direct sum has
+  only finitely many nontrivial summands.
 * `TauCeti.finrank_directSum_eq_sum`: its dimension is the sum of the dimensions of the summands
   indexed by the finite set.
 -/
@@ -208,6 +210,23 @@ theorem DirectSum.finite_of_subsingleton_notMem (s : Finset ι)
     Module.Finite R (⨁ i, M i) := by
   classical
   exact Module.Finite.equiv (DirectSum.restrictLinearEquiv M s hs).symm
+
+omit [DecidableEq ι] in
+/-- A finitely generated direct sum has only finitely many nontrivial summands. -/
+theorem DirectSum.finite_setOf_nontrivial_of_finite (h : Module.Finite R (⨁ i, M i)) :
+    {i | Nontrivial (M i)}.Finite := by
+  classical
+  obtain ⟨s, hs⟩ := Module.finite_def.mp h
+  refine (s.finite_toSet.biUnion fun y _ ↦ DFinsupp.finite_support y).subset ?_
+  intro i hi
+  by_contra hn
+  have hz : DirectSum.component R ι M i = 0 := by
+    apply LinearMap.ext_on hs
+    intro y hy
+    exact of_not_not fun hne ↦ hn (Set.mem_biUnion hy hne)
+  have : Nontrivial (M i) := hi
+  obtain ⟨z, hne⟩ := exists_ne (0 : M i)
+  exact hne ((DirectSum.component.lof_self R i z).symm.trans (by rw [hz, LinearMap.zero_apply]))
 
 omit [DecidableEq ι] in
 /-- **The dimension of a direct sum with finitely many nonzero summands.**  Unlike

@@ -147,7 +147,7 @@ private theorem isDivisorSectionAt_lowerCoord {g : OnePoint ℂ → ℂ} {y : On
   -- read the product pointwise as a product of functions, the form of `meromorphicOrderAt_mul`
   change _ ≤ meromorphicOrderAt ((fun y ↦ invChart y ^ k) * g) y
   rw [meromorphicOrderAt_mul (meromorphicAt_invChart_zpow hy k) hg.meromorphicAt]
-  simp only [Finsupp.coe_zero, Pi.zero_apply, neg_zero]
+  simp only [FunLike.coe_zero, Pi.zero_apply, neg_zero]
   induction y using OnePoint.rec with
   | infty =>
     rw [zsmul_ofPoint_apply_infty] at ho
@@ -538,7 +538,7 @@ private theorem isDivisorSectionAt_coord_one
       (meromorphicAt_invChart_zpow (infty_ne_coe 0) (-k)) h0.meromorphicAt,
       meromorphicOrderAt_invChart_zpow_infty, zsmul_ofPoint_apply_infty]
     have h0' := h0.neg_le_meromorphicOrderAt
-    simp only [Finsupp.coe_zero, Pi.zero_apply, neg_zero, WithTop.coe_zero] at h0'
+    simp only [FunLike.coe_zero, Pi.zero_apply, neg_zero, WithTop.coe_zero] at h0'
     calc ((-k : ℤ) : WithTop ℤ) = ((-k : ℤ) : WithTop ℤ) + 0 := (add_zero _).symm
       _ ≤ _ := add_le_add_right h0' _
   | coe z =>

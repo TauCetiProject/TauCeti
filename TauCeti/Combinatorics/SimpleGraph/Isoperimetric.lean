@@ -46,6 +46,10 @@ whose isoperimetric constants are bounded away from `0` is a family of expanders
   (`SimpleGraph.odd_card_edgeBoundary_iff_odd_card_of_odd_degree`). If moreover `|S|` is odd and
   no edge is a bridge, then `∂S` has at least three pairs
   (`SimpleGraph.three_le_card_edgeBoundary_of_odd_degree`).
+* `SimpleGraph.le_card_edgeBoundary_of_forall_exists`: if every vertex of a nonempty set `A` has
+  degree at least `k` and a neighbour outside `A`, then `|∂A| ≥ k`.
+* `SimpleGraph.sum_card_edgeBoundary_le`: if every boundary pair of each of some pairwise disjoint
+  sets ends in `U` or lies in `F`, their boundaries have at most `Δ(G) |U| + |F|` pairs in total.
 * `SimpleGraph.isBridge_of_edgeBoundary_eq_singleton`: if `(u, v)` is the only pair of `∂S`,
   then `s(u, v)` is a bridge.
 * `SimpleGraph.exists_isoperimetricConstant_eq` and `SimpleGraph.isoperimetricConstant_le`: for
@@ -109,15 +113,26 @@ coordinates exchanges them. -/
 @[simp]
 theorem card_edgeBoundary_compl (S : Finset V) :
     #(G.edgeBoundary Sᶜ) = #(G.edgeBoundary S) := by
-  have := G.symm
   rw [edgeBoundary_def, edgeBoundary_def, compl_compl]
-  exact Rel.card_interedges_comm _ _
+  exact G.card_interedges_comm _ _
 
 /-- Adding edges enlarges every edge boundary. -/
 theorem edgeBoundary_mono {H : SimpleGraph V} [DecidableRel H.Adj] (h : G ≤ H) (S : Finset V) :
     G.edgeBoundary S ⊆ H.edgeBoundary S := fun x hx ↦ by
   rw [mem_edgeBoundary] at hx ⊢
   exact ⟨hx.1, hx.2.1, h hx.2.2⟩
+
+variable {G} in
+/-- A graph isomorphism carries the edge boundary of `S` to the edge boundary of the image
+of `S`. -/
+theorem Iso.edgeBoundary_map {W : Type*} [Fintype W] [DecidableEq W] {G' : SimpleGraph W}
+    [DecidableRel G'.Adj] (φ : G ≃g G') (S : Finset V) :
+    G'.edgeBoundary (S.map φ.toEquiv.toEmbedding) =
+      (G.edgeBoundary S).map (φ.toEquiv.prodCongr φ.toEquiv).toEmbedding := by
+  ext ⟨a, b⟩
+  obtain ⟨x, rfl⟩ := φ.surjective a
+  obtain ⟨y, rfl⟩ := φ.surjective b
+  simp [-mem_map_equiv, Finset.mem_map, φ.injective.eq_iff, φ.map_adj_iff]
 
 /-- The edge boundary of a single vertex consists of the pairs `(v, w)` with `w` a neighbour
 of `v`. -/
@@ -216,6 +231,63 @@ theorem sum_degree_eq_card_interedges_add_card_edgeBoundary (S : Finset V) :
   refine sum_congr rfl fun x _ ↦ ?_
   rw [← card_union_of_disjoint (disjoint_filter_filter disjoint_compl_right), ← filter_union,
     union_compl, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
+
+variable {G} in
+/-- If every vertex of a nonempty set `A` has degree at least `k` and a neighbour outside `A`,
+then `A` has at least `k` boundary pairs. -/
+theorem le_card_edgeBoundary_of_forall_exists {A : Finset V} {k : ℕ} (hA : A.Nonempty)
+    (hdeg : ∀ x ∈ A, k ≤ G.degree x) (hout : ∀ x ∈ A, ∃ y, (x, y) ∈ G.edgeBoundary A) :
+    k ≤ #(G.edgeBoundary A) := by
+  have hsum := G.sum_degree_eq_card_interedges_add_card_edgeBoundary A
+  have hsum' : #A * k ≤ ∑ x ∈ A, G.degree x := by
+    simpa [mul_comm] using card_nsmul_le_sum A (fun x ↦ G.degree x) k hdeg
+  have hinner : #(G.interedges A A) ≤ #A.offDiag :=
+    card_le_card fun p hp ↦ by
+      rw [mem_interedges_iff] at hp
+      exact mem_offDiag.2 ⟨hp.1, hp.2.1, hp.2.2.ne⟩
+  rw [offDiag_card] at hinner
+  have hA_le : #A ≤ #(G.edgeBoundary A) :=
+    card_le_card_of_surjOn Prod.fst fun x hx ↦ by
+      obtain ⟨y, hy⟩ := hout x hx
+      exact ⟨(x, y), hy, rfl⟩
+  -- With `|A| = a + 1` and `|∂A| < k`: `(a + 1) k ≤ (a + 1) a + |∂A|` contradicts `a + 2 ≤ k`.
+  obtain ⟨a, ha⟩ := Nat.exists_eq_add_one_of_ne_zero hA.card_pos.ne'
+  rw [ha] at hsum' hinner hA_le
+  by_contra! hlt
+  have hk : a * (a + 2) ≤ a * k := Nat.mul_le_mul_left a (by omega)
+  have hsq : (a + 1) * (a + 1) - (a + 1) = a * (a + 1) := by
+    rw [Nat.mul_add_one, Nat.add_sub_cancel, Nat.mul_comm]
+  rw [hsq] at hinner
+  nlinarith
+
+variable {G} in
+/-- Let `S i` be pairwise disjoint vertex sets such that every boundary pair of each `S i`
+either ends in `U` or lies in `F`. Then their boundaries have at most `Δ(G) |U| + |F|` pairs in
+total. -/
+theorem sum_card_edgeBoundary_le {ι : Type*} (O : Finset ι) (S : ι → Finset V)
+    (hdisj : (O : Set ι).PairwiseDisjoint S) (U : Finset V) (F : Finset (V × V))
+    (hF : ∀ i ∈ O, ∀ x y, x ∈ S i → y ∉ S i → G.Adj x y → y ∉ U → (x, y) ∈ F) :
+    ∑ i ∈ O, #(G.edgeBoundary (S i)) ≤ G.maxDegree * #U + #F := by
+  have hdisj' : (O : Set ι).PairwiseDisjoint fun i ↦ G.edgeBoundary (S i) :=
+    fun i hi j hj hij ↦ (Finset.disjoint_left.2 fun p hpi hpj ↦
+      Finset.disjoint_left.1 (hdisj hi hj hij) (mem_edgeBoundary.1 hpi).1
+        (mem_edgeBoundary.1 hpj).1 : Disjoint (G.edgeBoundary (S i)) (G.edgeBoundary (S j)))
+  -- The adjacent pairs ending in `U`, reversed, are the pairs inside `U` and those leaving `U`.
+  have hU : #((G.interedges U U ∪ G.edgeBoundary U).image Prod.swap) ≤ G.maxDegree * #U := by
+    refine card_image_le.trans ((card_union_le _ _).trans ?_)
+    rw [← G.sum_degree_eq_card_interedges_add_card_edgeBoundary, mul_comm, ← smul_eq_mul]
+    exact sum_le_card_nsmul _ _ _ fun x _ ↦ G.degree_le_maxDegree x
+  rw [← card_biUnion hdisj']
+  refine (card_le_card fun p hp ↦ ?_).trans
+    ((card_union_le _ _).trans (Nat.add_le_add_right hU _))
+  obtain ⟨i, hi, hp⟩ := mem_biUnion.1 hp
+  obtain ⟨hx, hy, hxy⟩ := mem_edgeBoundary.1 hp
+  by_cases hyU : p.2 ∈ U
+  · refine mem_union_left _ (mem_image.2 ⟨p.swap, ?_, p.swap_swap⟩)
+    by_cases hxU : p.1 ∈ U
+    · exact mem_union_left _ ((G.mem_interedges_iff).2 ⟨hyU, hxU, hxy.symm⟩)
+    · exact mem_union_right _ (mem_edgeBoundary.2 ⟨hyU, hxU, hxy.symm⟩)
+  · exact mem_union_right _ (hF i hi _ _ hx hy hxy hyU)
 
 variable {G} in
 /-- In a `k`-regular graph, `k |S|` is the number of ordered adjacent pairs inside `S` plus the

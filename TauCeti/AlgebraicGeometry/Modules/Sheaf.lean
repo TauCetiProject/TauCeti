@@ -9,7 +9,10 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.CategoryTheory.Sites.ExactImageSieve
+import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # The underlying abelian sheaf of a sheaf of modules on a scheme
@@ -24,6 +27,8 @@ using sections over the members of a basis.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.Hom.exists_comp_eq_iff_range_subset`: a morphism factors through
+  a monomorphism exactly when its range on each open lies in the range of the monomorphism.
 * `TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf`, the functor sending an `𝒪_X`-module to its
   underlying sheaf of abelian groups, with instances saying that it is additive and preserves
   finite limits and finite colimits;
@@ -43,7 +48,8 @@ using sections over the members of a basis.
   `𝒪_X`-modules is an epimorphism if every point has a neighbourhood on which the image of a single
   section generates the target;
 * `AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis`: a morphism of `𝒪_X`-modules that is an
-  isomorphism on the sections over the members of a basis is an isomorphism.
+  isomorphism on the sections over the members of a basis is an isomorphism;
+* `AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty`: on an empty scheme every module is zero.
 
 `TauCeti/AlgebraicGeometry/Cohomology/Basic.lean` defines the cohomology of an `𝒪_X`-module as
 the sheaf cohomology of its underlying abelian sheaf, so this exactness is what puts that
@@ -201,13 +207,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_on_affineO
     {M N : X.Modules} (f : M ⟶ N)
     (hf : ∀ U : X.Opens, IsAffineOpen U → Function.Surjective (f.app U)) : Epi f :=
   Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis f (B := fun U : X.affineOpens ↦ U.val)
-    (by rw [Subtype.range_coe]; exact X.isBasis_affineOpens) fun U ↦ hf U.val U.property
+    X.isBasis_range_affineOpens fun U ↦ hf U.val U.property
 
 /-- Morphisms of `𝒪_X`-modules agreeing on the sections over every affine open are equal. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.hom_ext_of_isAffineOpen {M N : X.Modules}
     {f g : M ⟶ N} (h : ∀ U : X.Opens, IsAffineOpen U → f.app U = g.app U) : f = g :=
   SheafOfModules.hom_ext_of_isBasis (B := fun U : X.affineOpens ↦ (U : X.Opens))
-    (by simpa using X.isBasis_affineOpens)
+    X.isBasis_range_affineOpens
     -- `hom_ext_of_isBasis` compares the underlying maps `f.val.app (op U)` of sheaves of modules;
     -- `Hom.app f U` is that map seen through `forget₂`, so the two agree definitionally.
     fun U ↦ ConcreteCategory.congr_hom (h U U.property)
@@ -217,6 +223,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply {M N : X.Mo
     (f : M ⟶ N) {U V : X.Opens} (i : V ⟶ U) (s : Γ(M, U)) :
     f.app V (M.presheaf.map i.op s) = N.presheaf.map i.op (f.app U s) :=
   PresheafOfModules.naturality_apply f.val i.op s
+
+/-- A morphism of modules over an open commutes with restriction to smaller opens. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.over_hom_app_map
+    {X : Scheme.{u}} {L N : X.Modules} {U W V : X.Opens}
+    (φ : L.over U ⟶ N.over U) (j : W ⟶ U) (i : V ⟶ W) (z : Γ(L, W)) :
+    φ.val.app (.op (Over.mk (i ≫ j))) (L.presheaf.map i.op z) =
+      N.presheaf.map i.op (φ.val.app (.op (Over.mk j)) z) :=
+  PresheafOfModules.naturality_apply φ.val
+    (Over.homMk i : Over.mk (i ≫ j) ⟶ Over.mk j).op z
 
 /-- **A morphism onto local generators is an epimorphism.** If every point of `X` has an open
 neighbourhood `V` and a section `s` of `M` over `V` such that, on every open `W ⊆ V`, every section
@@ -248,6 +263,33 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis {M N : X.Mo
   have : IsIso ((TopCat.Sheaf.forget _ _).map ψ) := Functor.map_isIso _ _
   exact Scheme.Modules.Hom.isIso_iff_isIso_app.2 fun U ↦
     NatIso.isIso_app_of_isIso ((TopCat.Sheaf.forget _ _).map ψ) (Opposite.op U)
+
+/-- On an empty scheme, every `𝒪_X`-module is a zero object. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty {X : Scheme.{u}} [IsEmpty X]
+    (M : X.Modules) : IsZero M :=
+  -- The sections of `X.ringCatSheaf` over `U` are, by definition, the ring `Γ(X, U)` viewed in
+  -- `RingCat` through the forgetful functor, whose underlying type is that of `Γ(X, U)`; it is a
+  -- subsingleton because `U` is empty.
+  TauCeti.SheafOfModules.isZero_of_forall_subsingleton (S := X.ringCatSheaf)
+    (fun U ↦ inferInstanceAs (Subsingleton Γ(X, U.unop))) M
+
+/-- A morphism factors through a monomorphism if its image on sections over every open lies
+in the image of the monomorphism on those sections. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.exists_comp_eq_iff_range_subset
+    {M N P : X.Modules}
+    (i : N ⟶ P) [Mono i] (g : M ⟶ P) :
+    (∃ f : M ⟶ N, f ≫ i = g) ↔ ∀ W : X.Opens, Set.range (g.app W) ⊆ Set.range (i.app W) := by
+  refine ⟨fun ⟨f, hf⟩ W _ ⟨m, hm⟩ ↦ ⟨f.app W m, by simpa [← hf] using hm⟩, fun hsub ↦ ?_⟩
+  have hg : g ≫ cokernel.π i = 0 := by
+    apply Scheme.Modules.hom_ext
+    intro W
+    ext x
+    obtain ⟨y, hy⟩ := hsub W (Set.mem_range_self x)
+    have hzero := congrArg (fun k : N ⟶ cokernel i ↦ k.app W y) (cokernel.condition i)
+    simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at hzero ⊢
+    rw [← hy]
+    simpa using hzero
+  exact ⟨Abelian.monoLift i g hg, Abelian.monoLift_comp i g hg⟩
 
 end Scheme.Modules
 

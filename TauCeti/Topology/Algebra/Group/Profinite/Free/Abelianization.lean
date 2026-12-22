@@ -241,15 +241,15 @@ noncomputable def abelianizationEquiv :
     classical
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
     have h : (abelianizationInv p X).comp ((TopologicalAbelianization.lift (exponentSum p X)).comp
-        (Subgroup.quotientMkContinuousMonoidHom _)) = Subgroup.quotientMkContinuousMonoidHom _ :=
+        (QuotientTopGroup.mk _)) = QuotientTopGroup.mk _ :=
       hom_ext fun x ↦ by
         simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-          Subgroup.quotientMkContinuousMonoidHom_apply, TopologicalAbelianization.lift_mk,
+          QuotientTopGroup.mk_apply, TopologicalAbelianization.lift_mk,
             exponentSum_of,
           abelianizationInv_ofAdd_single]
     have := DFunLike.congr_fun h y
     simpa only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-      Subgroup.quotientMkContinuousMonoidHom_apply] using this
+      QuotientTopGroup.mk_apply] using this
   right_inv u := by
     classical
     have h : (TopologicalAbelianization.lift (exponentSum p X)).comp (abelianizationInv p X) =

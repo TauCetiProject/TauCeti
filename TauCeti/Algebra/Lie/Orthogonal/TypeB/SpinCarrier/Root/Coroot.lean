@@ -50,13 +50,14 @@ variable (n : ℕ) {B : Type*} [CommRing B]
 def corootCocharacter (i : Fin (n + 1)) :
     (GeneralLinear.coordinateHopfAlgebra ℤ (dimension n) ⧸ (definingIdeal n).toIdeal) →ₐc[ℤ]
       LaurentPolynomial ℤ :=
-  (weightTorusIntegralCoordinateMap n).hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative
+  (weightTorusIntegralCoordinateMap n).hom.cocharacter
+    (FunLike.evalAddMonoidHom (Fin (n + 1) →₀ ℤ) i).toMultiplicative
 
 /-- The simple cocharacter is evaluation at the corresponding fundamental-weight coordinate. -/
 theorem corootCocharacter_def (i : Fin (n + 1)) :
     corootCocharacter n i =
       (weightTorusIntegralCoordinateMap n).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin (n + 1) →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter is the named simple coroot in Bourbaki numbering. Only this

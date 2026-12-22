@@ -13,7 +13,9 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The end charts of a sphere with moving input ends
@@ -36,11 +38,18 @@ the other ends and the bubbling points of a limit of Floer solutions.
 
 In the namespace `TauCeti.Floer`:
 
+* `movingEndsDomain c` is the plane minus the centers, in real coordinates; it is open
+  (`isOpen_movingEndsDomain`).
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
+* `movingEndCenter` gives the center of each end: `c i` for the input end `i` and `0` for the
+  output end.
 * `movingEndCoord_some_eq_fst_positiveEndCoord` reads the coordinate of an input end through the
-  positive end coordinate of the end `0` of the pair of pants.
+  positive end coordinate of the end `0` of the pair of pants, and
+  `realChart_sub_div_movingEndChart_some` reads the chart of an input end through
+  `w ↦ (w - c i) / a i` as the positive end chart of the end `0`.
+* `measurable_movingEndCoord`: the coordinate of every end is measurable.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
   `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
   `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
@@ -85,6 +94,24 @@ namespace TauCeti.Floer
 
 variable {ι : Type*} {c a : ι → ℂ}
 
+/-! ### The domain of a sphere with moving input ends -/
+
+/-- The sphere with moving input ends minus its output puncture, in real coordinates: the plane
+minus the centers `c i` of its input ends. -/
+abbrev movingEndsDomain (c : ι → ℂ) : Set (ℝ × ℝ) :=
+  {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+
+/-- A point lies in the domain of a sphere with moving input ends exactly when it is none of the
+centers. -/
+@[simp]
+theorem mem_movingEndsDomain {z : ℝ × ℝ} :
+    z ∈ movingEndsDomain c ↔ ∀ i, Complex.equivRealProdCLM.symm z ≠ c i :=
+  Iff.rfl
+
+/-- The plane minus finitely many centers is open. -/
+theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) : IsOpen (movingEndsDomain c) :=
+  isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
+
 /-! ### The ends of a sphere with moving input ends -/
 
 /-- The longitudinal coordinate `s` of the end `e` of a sphere with moving input ends: on the
@@ -116,6 +143,19 @@ theorem movingEndCoord_some_eq_fst_positiveEndCoord (c a : ι → ℂ) (i : ι) 
   rw [fst_positiveEndCoord, endSign_zero, one_mul, equivRealProdCLM_symm_realChart,
     movingEndCoord_some]
 
+/-- The longitudinal coordinate of an end of a sphere with moving input ends is measurable. -/
+@[fun_prop]
+theorem measurable_movingEndCoord (c a : ι → ℂ) (e : Option ι) :
+    Measurable (movingEndCoord c a e) := by
+  cases e with
+  | none =>
+    rw [funext (movingEndCoord_none c a)]
+    exact (measurable_positiveEndCoord inf).fst
+  | some i =>
+    rw [funext (movingEndCoord_some_eq_fst_positiveEndCoord c a i)]
+    exact (measurable_positiveEndCoord zero).fst.comp
+      (contDiff_realChart (n := 0) (by fun_prop)).continuous.measurable
+
 /-- The chart of the end `e` of a sphere with moving input ends. -/
 noncomputable def movingEndChart (c a : ι → ℂ) : Option ι → ℝ × ℝ → ℝ × ℝ
   | none => positiveEndChart inf
@@ -131,6 +171,48 @@ theorem movingEndChart_none (c a : ι → ℂ) : movingEndChart c a none = posit
 theorem movingEndChart_some (c a : ι → ℂ) (i : ι) :
     movingEndChart c a (some i) = realChart fun z ↦ c i + a i * zero.cylindricalEndLift z :=
   (rfl)
+
+/-- The center of the end `e` of a sphere with moving input ends: the center `c i` of the input
+end `i`, and `0` for the output end, the center of the positive end chart `φ'_∞`. -/
+def movingEndCenter (c : ι → ℂ) : Option ι → ℂ
+  | none => 0
+  | some i => c i
+
+/-- The output end is centered at `0`. -/
+@[simp]
+theorem movingEndCenter_none (c : ι → ℂ) : movingEndCenter c none = 0 :=
+  (rfl)
+
+/-- The input end `i` is centered at `c i`. -/
+@[simp]
+theorem movingEndCenter_some (c : ι → ℂ) (i : ι) : movingEndCenter c (some i) = c i :=
+  (rfl)
+
+/-- Read in the chart of the input end `i`, the point `(w - c i) / a i` is the point of the input
+end chart of the pair of pants at `0`. -/
+theorem realChart_sub_div_movingEndChart_some {i : ι} (ha : a i ≠ 0) (ζ : ℝ × ℝ) :
+    realChart (fun w ↦ (w - c i) / a i) (movingEndChart c a (some i) ζ) =
+      positiveEndChart zero ζ := by
+  rw [movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero]
+  exact TauCeti.Complex.realChart_sub_div_realChart_add_mul ha _
+
+/-- The chart of the input end `i` avoids the moved centre `c i + a i e_0` of the end. -/
+theorem equivRealProdCLM_symm_movingEndChart_some_ne {i : ι} (hai : a i ≠ 0) (ζ : ℝ × ℝ) :
+    Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) ≠ c i + a i * zero.endCenter :=
+  equivRealProdCLM_symm_ne_add_mul_endCenter hai (by
+    rw [realChart_sub_div_movingEndChart_some hai]
+    exact equivRealProdCLM_symm_positiveEndChart_ne_endCenter zero ζ)
+
+/-- Beyond the height `0` of the input end `i`, its chart stays within `|a i| / 2` of the center
+`c i`. -/
+theorem norm_equivRealProdCLM_symm_movingEndChart_some_sub_le {i : ι} {ζ : ℝ × ℝ}
+    (hζ : 0 ≤ ζ.1) :
+    ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i‖ ≤ ‖a i‖ / 2 := by
+  have he : Real.exp (-(2 * π * ζ.1)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
+  rw [movingEndChart_some, equivRealProdCLM_symm_realChart, norm_add_mul_cylindricalEndLift_sub,
+    Complex.equivRealProdCLM_symm_apply_re]
+  gcongr
+  exact mul_le_of_le_one_right (norm_nonneg _) he
 
 /-- The longitudinal coordinate recovers the first coordinate of a point of the end chart. -/
 theorem movingEndCoord_movingEndChart {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0) (ζ : ℝ × ℝ) :
@@ -549,6 +631,25 @@ theorem subset_preimage_puncturedSphereTruncation_union (ha : ∀ i, a i ≠ 0) 
       exact (lt_fst_positiveEndCoord_inf_iff hw0).2 hout
     · rw [endCenter_inf]
       exact norm_pos_iff.1 (lt_of_le_of_lt (by positivity) hout)
+
+/-- Two functions on the plane that agree beyond the height `T` in the chart
+`realChart (z ↦ c i + a i φ₀(z))` of every input end and in the positive end chart of the output
+end agree at every point of the plane minus the centers off the truncation `Σ_T`. -/
+theorem eq_of_notMem_preimage_puncturedSphereTruncation {X : Type*} (ha : ∀ i, a i ≠ 0)
+    {T : ℝ} {f f' : ℝ × ℝ → X}
+    (hf : ∀ i (ζ : ℝ × ℝ), T < ζ.1 →
+      f (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) =
+        f' (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ))
+    (hfout : ∀ ζ : ℝ × ℝ, T < ζ.1 → f (positiveEndChart inf ζ) = f' (positiveEndChart inf ζ))
+    {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+    (hzK : z ∉ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T) :
+    f z = f' z := by
+  rcases subset_preimage_puncturedSphereTruncation_union ha T hz with hK | (hin | hout)
+  · exact absurd hK hzK
+  · obtain ⟨i, ζ, hζ, rfl⟩ := mem_iUnion.1 hin
+    exact hf i ζ hζ.1
+  · obtain ⟨ζ, hζ, rfl⟩ := hout
+    exact hfout ζ hζ.1
 
 /-! ### Ends read through affine maps far out -/
 

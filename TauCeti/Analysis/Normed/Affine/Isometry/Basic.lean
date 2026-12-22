@@ -115,6 +115,17 @@ theorem image_frontier {𝕜 V V₂ P P₂ : Type*} [NormedField 𝕜] [Seminorm
     (s : Set P) : e '' frontier s = frontier (e '' s) :=
   e.toHomeomorph.image_frontier s
 
+/-- An affine isometry equivalence sends frontier points to frontier points in inverse
+coordinates. -/
+theorem apply_mem_frontier_symm_preimage
+    {𝕜 V V₂ P P₂ : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] [SeminormedAddCommGroup V₂]
+    [NormedSpace 𝕜 V₂] [PseudoMetricSpace P₂] [NormedAddTorsor V₂ P₂] (e : P ≃ᵃⁱ[𝕜] P₂)
+    {s : Set P} {y : P} (hy : y ∈ frontier s) : e y ∈ frontier (e.symm ⁻¹' s) := by
+  rw [← e.symm.coe_toHomeomorph, ← Homeomorph.preimage_frontier, Set.mem_preimage,
+    coe_toHomeomorph, symm_apply_apply]
+  exact hy
+
 open Set Metric in
 open scoped Pointwise in
 /-- An affine isometry equivalence between normed spaces carries the outer parallel set

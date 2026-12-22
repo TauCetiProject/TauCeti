@@ -127,7 +127,8 @@ theorem exists_abs_ofSection_apply_le (φ : DualDensityTest 𝓘(ℝ, E) M F V) 
   rw [map_sum, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   -- Each extension pairs with `s` as the integral of `ψᵢ` against the reading of `s` in chart `i`.
-  have hu := hs.locallyIntegrableOn_target (C.chart i) (ht i) (hcα i)
+  have hu := hs.locallyIntegrableOn_target (C.chart i).toPartialEquiv
+    ((ht i).trans (baseSet_trivializationAt_dualDensity _).le) (hcα i)
   rw [BundleDistribution.ofSection_apply hs,
     integralDensity_chartTestCLM _ (C.contMDiffOn_chart i) (ht i) (hcα i) hu,
     TestFunction.integralAgainstBilinCLM_eq_integral hu, ← Real.norm_eq_abs,
@@ -172,9 +173,8 @@ theorem coord_sqrtNormalized_smul_chartSection {i : Fin A.n} (G : E → F) {y : 
       ((𝒫).chartCutoff i y).re • G y := by
   have hyc : y ∈ ((𝒫).chartData i).chart.target := by
     simpa using A.image_subset_dualDensityCenterChart_target i hy
-  rw [A.coord_fun_smul i _ _ hy, coord_chartSection _ hy, (𝒫).chartCutoff_apply_of_mem hyc,
-    dualDensitySquareChartPartition_cutoff, dualDensitySquareChartPartition_chartData_chart,
-    A.dualDensityCenterChart_symm_apply i (by simpa using hyc), Complex.ofReal_re]
+  rw [A.coord_fun_smul i _ _ hy, coord_chartSection _ hy, (𝒫).chartCutoff_apply_of_mem hyc]
+  simp
 
 omit [T2Space M] [SigmaCompactSpace M] in
 /-- The real part of the pairing of an `Lᵖ` function `g` with a localization of a test along
@@ -227,7 +227,7 @@ theorem ofSection_apply_eq_sum_re_testLocalization {p : ℝ≥0∞} [Fact (1 ≤
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [(𝒫).testLocalization_apply_of_mem i j φ hyc,
     dualDensitySquareChartPartition_chartData_chart,
-    A.dualDensityCenterChart_symm_apply i (by simpa using hyc)]
+    A.dualDensityCenterChart_symm_apply i y]
   simp only [Complex.ofReal_re, Complex.re_ofReal_mul,
     dualDensitySquareChartPartition_chartData_trivialization]
   field_simp

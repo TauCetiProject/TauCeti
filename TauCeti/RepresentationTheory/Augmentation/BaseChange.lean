@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Augmentation.Projection
 public import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 
 /-!
@@ -15,6 +16,8 @@ import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 Extending the coefficients of a sum-zero vector gives another sum-zero vector. This map
 is equivariant for the permutation action and exhibits the
 augmentation representation over the new ring as the base change of the old one.
+For a finite set, the characteristic polynomial of each action therefore commutes with
+every change of coefficient ring (`TauCeti.charpoly_augmentationSubrepresentation_map`).
 
 In particular, the integral sum-zero permutation lattice spans its real counterpart.
 This supplies the standard lattice for comparing logarithmic unit representations by
@@ -113,5 +116,24 @@ theorem isBaseChange_augmentationScalarMap :
         LinearMap.restrictScalars_apply, map_sub, LinearMap.map_smul_of_tower,
         monoidAlgebraScalarMap_single, map_one, sumCoords_monoidAlgebraScalarMap,
         algebraMap_smul]
+
+omit [Algebra R S] in
+variable {R S G X} in
+/-- The characteristic polynomial of `g` on the augmentation subrepresentation of `R[X]`,
+mapped along `f : R →+* S`, is that on the augmentation subrepresentation of `S[X]`.
+The finite set `X` may be empty. -/
+theorem charpoly_augmentationSubrepresentation_map [Finite X] (f : R →+* S) (g : G) :
+    ((augmentationSubrepresentation R G X).toRepresentation g).charpoly.map f =
+      ((augmentationSubrepresentation S G X).toRepresentation g).charpoly := by
+  let := f.toAlgebra
+  have h := isBaseChange_augmentationScalarMap R S G X
+  have hconj :
+      h.equiv.conj (((augmentationSubrepresentation R G X).toRepresentation g).baseChange S) =
+        (augmentationSubrepresentation S G X).toRepresentation g := by
+    refine h.algHom_ext _ _ fun v ↦ ?_
+    rw [LinearEquiv.conj_apply_apply, h.equiv_symm_apply, LinearMap.baseChange_tmul,
+      h.equiv_tmul, one_smul, augmentationScalarMap_action]
+  rw [← hconj, LinearEquiv.charpoly_conj]
+  exact (LinearMap.charpoly_baseChange _ S).symm
 
 end TauCeti

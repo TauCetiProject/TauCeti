@@ -5,59 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fintype.Fin
 public import TauCeti.RepresentationTheory.Induction.PointStabilizer
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Basic
 
 /-!
-# The Young permutation module of the shape `(n-1, 1)`
+# The Young permutation module of the shape `(n+1, 1)`
 
-Among the Young permutation modules `M^μ` of the symmetric group, the shape `μ = (n-1, 1)` is
-the one whose tabloids carry no information beyond a single label: a tabloid of that shape is a
-splitting of the `n` labels into a row of `n-1` and a row of `1`, so it is named by the label sent
-to the short row.  This file records exactly that, in the form the rest of the theory uses it:
-the Young subgroup of `(n-1, 1)` is the stabilizer of a point, so `M^{(n-1,1)}` is the natural
-permutation module `ℚ[Fin n]` on the `n` labels, and hence the trivial representation plus the
-standard one.
+A tabloid of shape `TauCeti.Nat.Partition.singletonSecondRow n` is determined by the label in
+its second row. Indeed, `TauCeti.youngSubgroup_singletonSecondRow` identifies the Young subgroup
+with the stabilizer of `Fin.last (n+1)`, and `TauCeti.quotientStabilizerEquiv` identifies its
+cosets equivariantly with `Fin (n+2)`. Thus over any commutative ring `R`, the Young permutation
+module `M^{(n+1,1)}` is the natural permutation module `R[Fin (n+2)]`.
 
-The shape is `TauCeti.Nat.Partition.singletonSecondRow n`, the partition `(n+1, 1)` of `n+2`; the
-offset keeps both parts positive without a hypothesis on `n`.  The structural fact this file rests
-on is proved with the rest of the Young-subgroup theory, in
-`TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic`: the two blocks of `(n+1, 1)` are all
-the labels but the last one and the last one alone, so
-`TauCeti.youngSubgroup_singletonSecondRow` identifies the Young subgroup with the stabilizer of
-`Fin.last (n+1)`.
-
-Everything here is transport.  The cosets of a point stabilizer of a transitive action are the
-points (`TauCeti.quotientStabilizerEquiv`), equivariantly, and an equivariant equivalence of
-`G`-sets induces an isomorphism of the permutation representations they carry
-(`TauCeti.ofMulActionIsoCongr`).  Reading the two invariants of `M^{(n-1,1)}` through that
-isomorphism replaces the multinomial dimension `n! / (n-1)!` by `n`, and the count of fixed
-tabloids by the count of fixed points -- the natural permutation character.  Splitting
-`ℚ[Fin (n+2)]` into the invariant line and the augmentation subrepresentation
-(`TauCeti.ofMulActionEquivProdAugmentation`) then decomposes `M^{(n-1,1)}` as the trivial
-representation plus the standard representation.  On characters that decomposition is the
-point-stabilizer identity
-`TauCeti.char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation`.
+The standard representation is the kernel of the coefficient sum. The trivial quotient
+contributes `1` to the character over every commutative ring. By contrast, the constant vectors
+complement the kernel exactly when `n+2` is a unit in `R`
+(`TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`). On three points over
+`ZMod 6`, `3` is nonzero but not a unit: the nonzero constant vector `(2, 2, 2)` lies in the
+kernel. Over `ZMod 4` the decomposition holds since `3` is a unit.
 
 ## Main definitions
 
 * `TauCeti.singletonSecondRowTabloidEquiv`: the tabloids of `(n+1, 1)` are the labels, the coset
   of `g` naming `g` applied to the last label.
-* `TauCeti.permutationModuleSingletonSecondRowIso`: hence `M^{(n+1,1)}` is `ℚ[Fin (n+2)]`.
-* `TauCeti.permutationModuleSingletonSecondRowEquivProd`: **`M^{(n-1,1)} = triv ⊕ standard`**, an
-  equivalence of representations onto the product of the trivial representation on `ℚ` and the
-  standard representation, computed by
-  `TauCeti.permutationModuleSingletonSecondRowEquivProd_apply` as the splitting of `ℚ[Fin (n+2)]`
-  at the transported vector and inverted by
-  `TauCeti.permutationModuleSingletonSecondRowEquivProd_symm_apply`, which reassembles a pair as
-  the corresponding multiple of the sum of the standard basis plus the given vector.
+* `TauCeti.permutationModuleSingletonSecondRowIso`: the induced isomorphism from `M^{(n+1,1)}`
+  to `R[Fin (n+2)]`.
+* `TauCeti.permutationModuleSingletonSecondRowEquivProd`: when `n+2` is a unit, the equivariant
+  splitting of `M^{(n+1,1)}` into the trivial and standard representations.
 
 ## Main results
 
-* `TauCeti.finrank_permutationModule_singletonSecondRow`: `M^{(n+1,1)}` has dimension `n+2`.
-* `TauCeti.char_permutationModule_singletonSecondRow`: its character counts fixed points, and
-  `TauCeti.char_permutationModule_singletonSecondRow_eq_one_add_char_standardRepresentation`:
-  that character is `1` plus the character of the standard representation.
+* `TauCeti.finrank_permutationModule_singletonSecondRow`: over a nontrivial ring the rank is `n+2`.
+* `TauCeti.char_permutationModule_singletonSecondRow`: the character counts fixed points in `R`.
+* `TauCeti.char_permutationModule_singletonSecondRow_eq_one_add_char_standardRepresentation`:
+  over any commutative ring the character is `1` plus the standard character.
 
 ## References
 
@@ -99,19 +81,22 @@ theorem singletonSecondRowTabloidEquiv_smul (n : ℕ) (σ : Equiv.Perm (Fin (n +
     rw [MulAction.Quotient.smul_coe, smul_eq_mul, singletonSecondRowTabloidEquiv_mk,
       singletonSecondRowTabloidEquiv_mk, Equiv.Perm.smul_def, Equiv.Perm.mul_apply]
 
-/-- **The Young permutation module of `(n+1, 1)` is the natural permutation module.**  Since the
-`(n+1, 1)`-tabloids are the points of `Fin (n+2)`, the module `M^{(n+1,1)}` is `ℚ[Fin (n+2)]` with
-the symmetric group permuting the standard basis. -/
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- **The Young permutation module of `(n+1, 1)` is the natural permutation module.** The
+symmetric group permutes the standard basis of `R[Fin (n+2)]` as it permutes the tabloids. -/
 noncomputable def permutationModuleSingletonSecondRowIso (n : ℕ) :
-    permutationModule (R := ℚ) (Nat.Partition.singletonSecondRow n) ≅
-      Rep.ofMulAction ℚ (Equiv.Perm (Fin (n + 2))) (Fin (n + 2)) :=
-  ofMulActionIsoCongr ℚ (singletonSecondRowTabloidEquiv n) (singletonSecondRowTabloidEquiv_smul n)
+    permutationModule (R := R) (Nat.Partition.singletonSecondRow n) ≅
+      Rep.ofMulAction R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2)) :=
+  ofMulActionIsoCongr R (singletonSecondRowTabloidEquiv n) (singletonSecondRowTabloidEquiv_smul n)
 
 /-- The isomorphism sends the tabloid named by `g` to the point `g` moves the last label to. -/
 @[simp]
 theorem permutationModuleSingletonSecondRowIso_hom_hom_single (n : ℕ)
-    (g : Equiv.Perm (Fin (n + 2))) (r : ℚ) :
-    (permutationModuleSingletonSecondRowIso n).hom.hom
+    (g : Equiv.Perm (Fin (n + 2))) (r : R) :
+    (permutationModuleSingletonSecondRowIso (R := R) n).hom.hom
         (MonoidAlgebra.single
           (g : Equiv.Perm (Fin (n + 2)) ⧸ youngSubgroup (Nat.Partition.singletonSecondRow n)) r) =
       MonoidAlgebra.single (g (Fin.last (n + 1))) r := by
@@ -120,100 +105,85 @@ theorem permutationModuleSingletonSecondRowIso_hom_hom_single (n : ℕ)
 
 /-- The inverse isomorphism sends a point back to the tabloid naming it. -/
 @[simp]
-theorem permutationModuleSingletonSecondRowIso_inv_hom_single (n : ℕ) (x : Fin (n + 2)) (r : ℚ) :
-    (permutationModuleSingletonSecondRowIso n).inv.hom (MonoidAlgebra.single x r) =
+theorem permutationModuleSingletonSecondRowIso_inv_hom_single (n : ℕ) (x : Fin (n + 2)) (r : R) :
+    (permutationModuleSingletonSecondRowIso (R := R) n).inv.hom (MonoidAlgebra.single x r) =
       MonoidAlgebra.single ((singletonSecondRowTabloidEquiv n).symm x) r := by
   rw [permutationModuleSingletonSecondRowIso, ofMulActionIsoCongr_inv_hom_single]
 
-/-- **The Young permutation module of `(n+1, 1)` has dimension `n+2`**, the number of points,
-rather than the multinomial coefficient `(n+2)! / (n+1)!` in the shape it is presented by. -/
+/-- Over a nontrivial commutative ring, `M^{(n+1,1)}` has rank `n+2`, the number of labels. -/
 @[simp]
-theorem finrank_permutationModule_singletonSecondRow (n : ℕ) :
-    Module.finrank ℚ (permutationModule (R := ℚ) (Nat.Partition.singletonSecondRow n)).V = n + 2
-      := by
-  rw [(Representation.equivOfIso
-      (permutationModuleSingletonSecondRowIso n)).toLinearEquiv.finrank_eq,
-    Module.finrank_eq_card_basis (MonoidAlgebra.basis (Fin (n + 2)) ℚ), Fintype.card_fin]
+theorem finrank_permutationModule_singletonSecondRow [Nontrivial R] (n : ℕ) :
+    Module.finrank R (permutationModule (R := R) (Nat.Partition.singletonSecondRow n)).V =
+      n + 2 := by
+  rw [finrank_permutationModule_eq_index, Subgroup.index_eq_card,
+    Nat.card_congr (singletonSecondRowTabloidEquiv n), Nat.card_fin]
 
-/-- **The character of `M^{(n+1,1)}` counts fixed points.**  In the tabloid presentation the
-character counts fixed tabloids; for the shape `(n+1, 1)` those are the points of `Fin (n+2)`, so
-it is the natural permutation character. -/
+/-- The character of `M^{(n+1,1)}` is the number of fixed points of `σ`, cast into `R`. -/
 theorem char_permutationModule_singletonSecondRow (n : ℕ) (σ : Equiv.Perm (Fin (n + 2))) :
-    (permutationModule (R := ℚ) (Nat.Partition.singletonSecondRow n)).ρ.character σ =
-      (Nat.card {x : Fin (n + 2) // σ x = x} : ℚ) := by
+    (permutationModule (R := R) (Nat.Partition.singletonSecondRow n)).ρ.character σ =
+      (Nat.card {x : Fin (n + 2) // σ x = x} : R) := by
   rw [Representation.char_iso
-      (Representation.equivOfIso (permutationModuleSingletonSecondRowIso n)), char_ofMulAction]
+      (Representation.equivOfIso (permutationModuleSingletonSecondRowIso (R := R) n)),
+    char_ofMulAction]
   simp only [Equiv.Perm.smul_def]
 
-/-! ### The decomposition `M^{(n+1,1)} = triv ⊕ standard` -/
+/-- Over any commutative ring the character of `M^{(n+1,1)}` is `1` plus the standard character.
+This follows from the point-stabilizer character identity even when `n+2` is not a unit. -/
+theorem char_permutationModule_singletonSecondRow_eq_one_add_char_standardRepresentation
+    (n : ℕ) (σ : Equiv.Perm (Fin (n + 2))) :
+    (permutationModule (R := R) (Nat.Partition.singletonSecondRow n)).ρ.character σ =
+      1 + (standardRepresentation R (Fin (n + 2))).character σ := by
+  rw [char_permutationModule_singletonSecondRow,
+    ← char_ind_trivial_stabilizer R (Fin.last (n + 1))]
+  exact char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation R _ σ
 
-/-- **The Young permutation module of `(n+1, 1)` is the trivial representation plus the standard
-representation.**  Transporting `M^{(n+1,1)}` to `ℚ[Fin (n+2)]` along
-`TauCeti.permutationModuleSingletonSecondRowIso` and splitting the latter along
-`TauCeti.ofMulActionEquivProdAugmentation` -- the invariant line, which carries the trivial
-representation on `ℚ` itself, is a complement of the augmentation subrepresentation, `n+2` being
-invertible in `ℚ` -- decomposes it as a product of two representations, the second being the
-standard representation by `TauCeti.toRepresentation_augmentationSubrepresentation`.  In short,
-`M^{(n-1,1)} = triv ⊕ standard`. -/
-noncomputable def permutationModuleSingletonSecondRowEquivProd (n : ℕ) :
-    (permutationModule (R := ℚ) (Nat.Partition.singletonSecondRow n)).ρ.Equiv
-      ((Representation.trivial ℚ (Equiv.Perm (Fin (n + 2))) ℚ).prod
-        (standardRepresentation ℚ (Fin (n + 2)))) :=
-  (Representation.equivOfIso (permutationModuleSingletonSecondRowIso n)).trans
-    ((ofMulActionEquivProdAugmentation ℚ (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
-        (by rw [isUnit_iff_ne_zero, Fintype.card_fin]; positivity)).trans
-      (Representation.Equiv.mk (LinearEquiv.refl ℚ _) fun g => by
+end CommRing
+
+/-! ### Splitting off the trivial representation when `n+2` is a unit -/
+
+variable {R : Type*} [CommRing R] (n : ℕ) (h : IsUnit ((n + 2 : ℕ) : R))
+
+/-- When `n+2` is a unit in `R`, the constant vectors split off `M^{(n+1,1)}` equivariantly,
+leaving the standard representation on the vectors whose coefficients sum to zero. -/
+noncomputable def permutationModuleSingletonSecondRowEquivProd :
+    (permutationModule (R := R) (Nat.Partition.singletonSecondRow n)).ρ.Equiv
+      ((Representation.trivial R (Equiv.Perm (Fin (n + 2))) R).prod
+        (standardRepresentation R (Fin (n + 2)))) :=
+  (Representation.equivOfIso (permutationModuleSingletonSecondRowIso (R := R) n)).trans
+    ((ofMulActionEquivProdAugmentation R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
+        (isUnit_card_fin_of_isUnit h)).trans
+      (Representation.Equiv.mk (LinearEquiv.refl R _) fun g => by
         rw [toRepresentation_augmentationSubrepresentation]
         simp))
 
-/-- **The decomposition is the splitting of `ℚ[Fin (n+2)]`, read through the identification of the
-tabloids with the labels.**  The two components of a vector are therefore computed by
-`TauCeti.ofMulActionEquivProdAugmentation_apply_fst` and
-`TauCeti.coe_ofMulActionEquivProdAugmentation_apply_snd` at the vector of `ℚ[Fin (n+2)]` that
-`TauCeti.permutationModuleSingletonSecondRowIso` transports it to, which for the tabloid named by
-`g` is the standard basis vector of `g (Fin.last (n+1))`. -/
+/-- Transport a tabloid vector to the labels, then split off its average coefficient by
+`TauCeti.ofMulActionEquivProdAugmentation`. -/
 @[simp]
-theorem permutationModuleSingletonSecondRowEquivProd_apply (n : ℕ)
-    (v : (permutationModule (R := ℚ) (Nat.Partition.singletonSecondRow n)).V) :
-    permutationModuleSingletonSecondRowEquivProd n v =
-      ofMulActionEquivProdAugmentation ℚ (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
-        (by rw [isUnit_iff_ne_zero, Fintype.card_fin]; positivity)
-        ((permutationModuleSingletonSecondRowIso n).hom.hom v) :=
+theorem permutationModuleSingletonSecondRowEquivProd_apply
+    (v : (permutationModule (R := R) (Nat.Partition.singletonSecondRow n)).V) :
+    permutationModuleSingletonSecondRowEquivProd n h v =
+      ofMulActionEquivProdAugmentation R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
+        (isUnit_card_fin_of_isUnit h)
+        ((permutationModuleSingletonSecondRowIso (R := R) n).hom.hom v) :=
   -- `(rfl)`, not `rfl`: the body of `permutationModuleSingletonSecondRowEquivProd` is not
   -- `@[expose]`d, so this must not be inferred `@[defeq]`.
   (rfl)
 
-/-- **A pair is reassembled into a tabloid vector by adding a multiple of the sum of the standard
-basis.**  Inverting the splitting of `ℚ[Fin (n+2)]` sends a scalar `c` and a vector `w` of the
-standard representation to `c • permutationSum ℚ (Fin (n+2)) + w`, by
-`TauCeti.ofMulActionEquivProdAugmentation_symm_apply`; the identification of the labels with the
-tabloids then carries that back to `M^{(n+1,1)}`. -/
+/-- The inverse adds the constant vector to the sum-zero vector and transports the result back
+to the tabloids. -/
 @[simp]
-theorem permutationModuleSingletonSecondRowEquivProd_symm_apply (n : ℕ)
-    (v : ℚ × (augmentationSubrepresentation ℚ (Equiv.Perm (Fin (n + 2)))
+theorem permutationModuleSingletonSecondRowEquivProd_symm_apply
+    (v : R × (augmentationSubrepresentation R (Equiv.Perm (Fin (n + 2)))
       (Fin (n + 2))).toSubmodule) :
-    (permutationModuleSingletonSecondRowEquivProd n).symm v =
-      (permutationModuleSingletonSecondRowIso n).inv.hom
-        (v.1 • permutationSum ℚ (Fin (n + 2)) + (v.2 : MonoidAlgebra ℚ (Fin (n + 2)))) := by
-  -- The inverse of the composite inverts the splitting first and the transport second; that step
-  -- is `(rfl)`, not `rfl`, the body of `permutationModuleSingletonSecondRowEquivProd` not being
-  -- `@[expose]`d, so it must not be inferred `@[defeq]`.
-  have hcomp : (permutationModuleSingletonSecondRowEquivProd n).symm v =
-      (permutationModuleSingletonSecondRowIso n).inv.hom
-        ((ofMulActionEquivProdAugmentation ℚ (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
-          (by rw [isUnit_iff_ne_zero, Fintype.card_fin]; positivity)).symm v) := (rfl)
+    (permutationModuleSingletonSecondRowEquivProd n h).symm v =
+      (permutationModuleSingletonSecondRowIso (R := R) n).inv.hom
+        (v.1 • permutationSum R (Fin (n + 2)) + (v.2 : MonoidAlgebra R (Fin (n + 2)))) := by
+  -- The composite inverts the splitting before the transport. This reduction is definitional
+  -- here, but the body of `permutationModuleSingletonSecondRowEquivProd` is not `@[expose]`d.
+  have hcomp : (permutationModuleSingletonSecondRowEquivProd n h).symm v =
+      (permutationModuleSingletonSecondRowIso (R := R) n).inv.hom
+        ((ofMulActionEquivProdAugmentation R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
+          (isUnit_card_fin_of_isUnit h)).symm v) := (rfl)
   rw [hcomp, ofMulActionEquivProdAugmentation_symm_apply]
-
-/-- **The character of `M^{(n+1,1)}` is `1` plus the character of the standard representation.**
-This is the character-level form of the decomposition
-`TauCeti.permutationModuleSingletonSecondRowEquivProd`, and it is a specialization of the
-point-stabilizer identity
-`TauCeti.char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation`. -/
-theorem char_permutationModule_singletonSecondRow_eq_one_add_char_standardRepresentation (n : ℕ)
-    (σ : Equiv.Perm (Fin (n + 2))) :
-    (permutationModule (R := ℚ) (Nat.Partition.singletonSecondRow n)).ρ.character σ =
-      1 + (standardRepresentation ℚ (Fin (n + 2))).character σ := by
-  rw [char_permutationModule_singletonSecondRow, ← char_ind_trivial_stabilizer ℚ (Fin.last (n + 1))]
-  exact char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation ℚ _ σ
 
 end TauCeti

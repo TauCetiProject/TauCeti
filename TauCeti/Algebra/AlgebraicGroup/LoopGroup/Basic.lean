@@ -13,6 +13,7 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.Algebra.AlgebraicGroup.Trivial
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -53,6 +54,9 @@ complete. For the trivial group all these groups are trivial.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_iff`,
+  `TauCeti.HopfAlgebra.map_mem_range_positiveLoopToLoop_app_iff`: a loop is positive exactly when
+  its values have no polar part, and this can be tested after an injective coefficient map.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_span_X_pow_antitone`: `K_M(R) ⊆ K_N(R)` for `N ≤ M`.
 * `TauCeti.HopfAlgebra.iInf_congruenceSubgroup_span_X_pow`: `⋂ N, K_N(R) = 1`.
 * `TauCeti.HopfAlgebra.mkₐ_span_X_pow_comp_surjective`: for formally smooth `H`, every point of
@@ -69,7 +73,7 @@ complete. For the trivial group all these groups are trivial.
 
 public section
 
-open CategoryTheory Opposite WithConv PowerSeries
+open CategoryTheory Opposite WithConv PowerSeries LaurentSeries
 
 universe u v w
 
@@ -141,10 +145,59 @@ lemma positiveLoopToLoop_app_hom (R : CommAlgCat.{w} k) :
     ((positiveLoopToLoop k H).app R).hom = AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) := by
   rw [positiveLoopToLoop_def, whiskerRight_pointsFunctor_app_hom, CommAlgCat.ofPowerSeries_app_hom]
 
+/-- The positive loops of a commutative group are a normal subgroup of the loops. -/
+instance normal_range_positiveLoopToLoop [Coalgebra.IsCocomm k H] (R : CommAlgCat.{w} k) :
+    ((positiveLoopToLoop k H).app R).hom.range.Normal :=
+  -- The group `(loopGroup k H).obj R` is the commutative group of the homomorphisms `H → R⸨t⸩`.
+  Subgroup.normal_of_isMulCommutative (G := WithConv (H →ₐ[k] LaurentSeries R)) _
+
 /-- A positive loop is determined by the loop it defines. -/
 theorem positiveLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
     Function.Injective ((positiveLoopToLoop k H).app R) :=
   whiskerRight_pointsFunctor_app_injective (CommAlgCat.ofPowerSeries_app_injective k R)
+
+variable {k H}
+
+/-- A loop is positive exactly when its values have no polar part. -/
+theorem mem_range_positiveLoopToLoop_app_iff {R : CommAlgCat.{w} k}
+    {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔ ∀ h, ∀ n < 0, (g.ofConv h).coeff n = 0 := by
+  -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The steps below give the types explicitly.
+  have h1 : g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔
+      ∃ p : WithConv (H →ₐ[k] R⟦X⟧), AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g :=
+    MonoidHom.mem_range.trans <| exists_congr fun p ↦
+      iff_of_eq (congrArg (· = g) (DFunLike.congr_fun (positiveLoopToLoop_app_hom k H R) p))
+  have h2 : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
+    rw [HahnSeries.coe_ofPowerSeriesAlg]
+    exact HahnSeries.ofPowerSeries_injective
+  exact h1.trans <| MonoidHom.mem_mrange.symm.trans <|
+    (AlgHom.mem_mrange_mapValue_iff h2).trans <| forall_congr' fun h ↦ by
+      rw [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
+        LaurentSeries.mem_range_ofPowerSeries_iff]
+
+/-- A morphism `f : R ⟶ S` acts on a loop `g` by applying `f` to each coefficient of the Laurent
+series `g(h)`. This is not a `simp` lemma, because `simp` unfolds `loopGroup` first. -/
+theorem coeff_loopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S) (g : (loopGroup k H).obj R)
+    (h : H) (n : ℤ) :
+    (((loopGroup k H).map f g).ofConv h).coeff n = f.hom ((g.ofConv h).coeff n) := by
+  have h1 (g : WithConv (H →ₐ[k] R⸨X⸩)) :
+      (AlgHom.mapValue (HahnSeries.mapAlgHom f.hom) g).ofConv h =
+        HahnSeries.mapAlgHom f.hom (g.ofConv h) := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+  rw [loopGroup_map_apply]
+  exact (congrArg (HahnSeries.coeff · n) (h1 g)).trans (HahnSeries.coeff_mapAlgHom _ _ _)
+
+/-- **Positivity of a loop descends along injective maps.** If `R → S` is injective, then a loop
+over `R` is positive exactly when its image over `S` is positive. -/
+theorem map_mem_range_positiveLoopToLoop_app_iff {R S : CommAlgCat.{w} k} {f : R ⟶ S}
+    (hf : Function.Injective f) {g : (loopGroup k H).obj R} :
+    (loopGroup k H).map f g ∈ ((positiveLoopToLoop k H).app S).hom.range ↔
+      g ∈ ((positiveLoopToLoop k H).app R).hom.range := by
+  refine mem_range_positiveLoopToLoop_app_iff.trans
+    (Iff.trans ?_ mem_range_positiveLoopToLoop_app_iff.symm)
+  refine forall₃_congr fun h n _ ↦ ?_
+  rw [coeff_loopGroup_map_apply, map_eq_zero_iff f.hom hf]
 
 end LoopGroups
 

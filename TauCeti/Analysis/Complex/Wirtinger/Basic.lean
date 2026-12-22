@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
@@ -75,6 +76,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   in a set on which `g` is differentiable, `\bar∂(ψ g) = ψ \bar∂g + (\bar∂ψ) g` on the whole space.
   `TauCeti.conjWirtingerDeriv_ofReal_smul_apply_one` writes `\bar∂ψ` in one variable with the
   directional derivatives of `ψ`.
+* `TauCeti.conjWirtingerDeriv_mul_conj_add`: for holomorphic `h`, `u`, `v` of one variable,
+  `\bar∂(h (conj u + v)) = h conj u'`.
 * `TauCeti.norm_wirtingerDeriv_smul_sub_smul_le`,
   `TauCeti.norm_conjWirtingerDeriv_smul_sub_smul_le`: for a real factor `χ`,
   `‖∂(χ u)(x) v - χ ∂u(x) v‖ ≤ ‖Dχ(x)‖ ‖v‖ ‖u(x)‖`, and likewise for `\bar∂`.
@@ -324,6 +327,14 @@ theorem conjWirtingerDeriv_add {g₁ g₂ : V → W} {x : V} (h₁ : Differentia
   ext v
   simp only [conjWirtingerDeriv_apply, fderiv_add h₁ h₂, add_apply]
   module
+
+/-- The conjugate Wirtinger derivative of `y ↦ g₁ y + g₂ y` is the sum of those of `g₁` and
+`g₂`, for real-differentiable `g₁` and `g₂`. -/
+theorem conjWirtingerDeriv_fun_add {g₁ g₂ : V → W} {x : V} (h₁ : DifferentiableAt ℝ g₁ x)
+    (h₂ : DifferentiableAt ℝ g₂ x) :
+    conjWirtingerDeriv (fun y ↦ g₁ y + g₂ y) x =
+      conjWirtingerDeriv g₁ x + conjWirtingerDeriv g₂ x :=
+  conjWirtingerDeriv_add h₁ h₂
 
 /-- The conjugate Wirtinger derivative commutes with subtraction of real-differentiable
 functions. -/
@@ -796,6 +807,19 @@ theorem norm_conjWirtingerDeriv_finsetProd_le {ι : Type*} {s : Finset ι} {f : 
       rw [Finset.sum_const, nsmul_eq_mul, mul_assoc]
 
 end Mul
+
+/-- The conjugate Wirtinger derivative of `h · (conj u + v)` for complex-differentiable `h`, `u`,
+`v` of one variable: only the conjugate of `u` is not holomorphic, so
+`\bar∂(h (conj u + v))(z) 1 = h(z) conj (u'(z))`. -/
+theorem conjWirtingerDeriv_mul_conj_add {h u v : ℂ → ℂ} {z : ℂ}
+    (hh : DifferentiableAt ℂ h z) (hu : DifferentiableAt ℂ u z) (hv : DifferentiableAt ℂ v z) :
+    conjWirtingerDeriv (fun z ↦ h z * (conj (u z) + v z)) z 1 = h z * conj (deriv u z) := by
+  have hu' : DifferentiableAt ℝ (fun z ↦ conj (u z)) z := (hu.restrictScalars ℝ).star
+  rw [conjWirtingerDeriv_fun_mul (g := fun z ↦ conj (u z) + v z) (hh.restrictScalars ℝ)
+      (hu'.add (hv.restrictScalars ℝ)),
+    conjWirtingerDeriv_fun_add hu' (hv.restrictScalars ℝ), hh.conjWirtingerDeriv_eq_zero,
+    hv.conjWirtingerDeriv_eq_zero]
+  simp [conjWirtingerDeriv_conj_comp_apply, hu.wirtingerDeriv_eq_fderiv]
 
 /-- In one variable the Wirtinger derivative is determined by its value at `1`. -/
 theorem wirtingerDeriv_apply_eq_smul_apply_one {f : ℂ → W} (x v : ℂ) :

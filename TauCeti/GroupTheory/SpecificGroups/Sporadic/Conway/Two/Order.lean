@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Transversal
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
+import TauCeti.GroupTheory.Perm.InvariantRelation
 
 /-!
 # The order of the permutation model of the second Conway group
@@ -694,27 +695,11 @@ private theorem adj_a_of_adj {x y : Fin 2300} (h : adj x y = true) : adj (a x) (
   rw [adj, label_a, label_a]
   exact adjLabel_aLabel (label_lt x) (label_lt y) h
 
-/-- The generator `a` has finite order, so it preserves a graph that it maps into itself. -/
-private theorem adj_a (x y : Fin 2300) : adj (a x) (a y) = adj x y := by
-  have hpow : ∀ (n : ℕ) (x y : Fin 2300), adj x y = true →
-      adj ((a ^ n) x) ((a ^ n) y) = true := by
-    intro n
-    induction n with
-    | zero => intro x y h; simpa using h
-    | succ n ih =>
-      intro x y h
-      rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
-      exact adj_a_of_adj (ih x y h)
-  have h23 : a ^ 22 * a = 1 := by
-    have h : a ^ 23 = 1 := by rw [← orderOf_a]; exact pow_orderOf_eq_one a
-    rw [← pow_succ]
-    exact h
-  have hinv (z : Fin 2300) : (a ^ 22) (a z) = z := by
-    rw [← Equiv.Perm.mul_apply, h23, Equiv.Perm.one_apply]
-  rw [Bool.eq_iff_iff]
-  refine ⟨fun h ↦ ?_, adj_a_of_adj⟩
-  have h22 := hpow 22 (a x) (a y) h
-  rwa [hinv, hinv] at h22
+/-- The generator `a` permutes finitely many points, so it preserves a graph that it maps into
+itself. -/
+private theorem adj_a (x y : Fin 2300) : adj (a x) (a y) = adj x y :=
+  Bool.eq_iff_iff.mpr (a.rel_apply_iff_of_imp (R := fun x y ↦ adj x y = true)
+    (fun _ _ h ↦ adj_a_of_adj h) x y)
 
 /-- The model preserves the graph. -/
 private theorem adj_apply {g : Equiv.Perm (Fin 2300)} (hg : g ∈ Co2) (x y : Fin 2300) :

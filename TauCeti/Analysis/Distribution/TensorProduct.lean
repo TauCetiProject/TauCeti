@@ -601,7 +601,7 @@ theorem restrictCLM_tensorProduct_prod :
 /-- **Products of a tensor product with smooth functions.** On a product `V = Ω ×ˢ O`, multiplying
 `S ⊗ T` by a function `h` with `h (x, y) = f x * g y` on `V`, where `f` and `g` are smooth on `Ω`
 and `O`, gives the tensor product `f S ⊗ g T`. -/
-theorem smulLeftCLMOfContDiffOn_tensorProduct [FiniteDimensional ℝ E] [FiniteDimensional ℝ D]
+theorem smulLeftCLMOfContDiffOn_tensorProduct
     (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D)) {f : E → ℝ} {g : D → ℝ}
     {h : E × D → ℝ} (hf : ContDiffOn ℝ ∞ f Ω) (hg : ContDiffOn ℝ ∞ g O) (hh : ContDiffOn ℝ ∞ h V)
     (hfg : ∀ p ∈ V, h p = f p.1 * g p.2) :

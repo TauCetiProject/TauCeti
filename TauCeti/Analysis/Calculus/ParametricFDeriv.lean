@@ -34,6 +34,8 @@ over a general nontrivially normed field, it is analyticity.
 
 * `hasDerivAt_parameterCurve`: the parameter velocity differentiates the corresponding parameter
   curve.
+* `timeFDeriv_uncurry_mul`: the time derivative of a product from a joint derivative of the
+  first factor and the product, and a parameter-curve derivative of the second factor.
 * `hasFDerivAt_timeSlice`: the spatial Jacobian differentiates the corresponding fixed-parameter
   slice.
 * `hasFDerivAt_timeSlice_of_differentiableWithinAt`: on a product with open spatial factor, the
@@ -187,6 +189,17 @@ theorem hasDerivAt_parameterCurve {F : 𝕜 × E → F'} {t : 𝕜} {x : E}
     HasDerivAt (fun s => F (s, x)) (timeFDeriv F t x) t := by
   simpa only [timeFDeriv_apply, Function.comp_def, ContinuousLinearMap.inl_apply] using
     hF.hasFDerivAt.comp_hasDerivAt t (hasFDerivAt_prodMk_left t x).hasDerivAt
+
+/-- The time derivative of a product of two parametric maps. The second factor need only
+have a derivative along the parameter curve, provided the product is jointly differentiable. -/
+theorem timeFDeriv_uncurry_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A]
+    {f g : 𝕜 → E → A} {t : 𝕜} {x : E} {g' : A}
+    (hf : DifferentiableAt 𝕜 (Function.uncurry f) (t, x))
+    (hfg : DifferentiableAt 𝕜 (Function.uncurry fun t x ↦ f t x * g t x) (t, x))
+    (hg : HasDerivAt (fun s ↦ g s x) g' t) :
+    timeFDeriv (Function.uncurry fun t x ↦ f t x * g t x) t x =
+      timeFDeriv (Function.uncurry f) t x * g t x + f t x * g' :=
+  (hasDerivAt_parameterCurve hfg).unique ((hasDerivAt_parameterCurve hf).mul hg)
 
 /-- The spatial Jacobian is the derivative of the fixed-parameter slice `fun y ↦ F (t, y)`. -/
 theorem hasFDerivAt_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]

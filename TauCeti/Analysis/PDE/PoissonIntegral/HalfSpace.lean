@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace
+public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.IteratedFDeriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
@@ -656,7 +656,7 @@ theorem exists_abs_halfSpacePoissonIntegral_sub_le (v : U) {α : ℝ≥0} (hα0 
         |halfSpacePoissonIntegral v g x - g p| ≤
           K * (A * ⟪(v : E), x⟫ ^ (α : ℝ) + ‖x - p‖ ^ (α : ℝ)) := by
   obtain ⟨A, hA, hmom⟩ :=
-    exists_integral_halfSpacePoissonKernel_mul_rpow (n := n) v α.property (by exact_mod_cast hα1)
+    exists_integral_halfSpacePoissonKernel_mul_rpow (n := n) v α.val_nonneg (by exact_mod_cast hα1)
   refine ⟨A, hA, fun {g C K} hC hg {x} hx p ↦ ?_⟩
   obtain ⟨hint, hval⟩ := hmom hx
   have hgm : AEStronglyMeasurable g := (hg.continuous hα0).aestronglyMeasurable
@@ -671,12 +671,13 @@ theorem exists_abs_halfSpacePoissonIntegral_sub_le (v : U) {α : ℝ≥0} (hα0 
       simpa [Real.dist_eq, dist_eq_norm] using hg.dist_le y p
     have h2 : ‖y - p‖ ^ (α : ℝ) ≤ ‖y - foot v x‖ ^ (α : ℝ) + d ^ (α : ℝ) :=
       (Real.rpow_le_rpow (norm_nonneg _) (norm_sub_le_norm_sub_add_norm_sub y (foot v x) p)
-        α.property).trans (Real.rpow_add_le_add_rpow (norm_nonneg _)
-            (norm_nonneg _) α.property hα1.le)
+        α.val_nonneg).trans (Real.rpow_add_le_add_rpow (norm_nonneg _)
+            (norm_nonneg _) α.val_nonneg hα1.le)
     calc halfSpacePoissonKernel n v x y * |g y - g p|
         ≤ halfSpacePoissonKernel n v x y *
             (K * (‖y - foot v x‖ ^ (α : ℝ) + d ^ (α : ℝ))) :=
-          mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left h2 K.property)) (hK0 y).le
+          mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left h2 K.val_nonneg))
+            (hK0 y).le
       _ = _ := by ring
   have hgp : Integrable fun y : (ℝ ∙ (v : E))ᗮ ↦ halfSpacePoissonKernel n v x y * (g y - g p) :=
     integrable_halfSpacePoissonKernel_mul v (hgm.sub aestronglyMeasurable_const)

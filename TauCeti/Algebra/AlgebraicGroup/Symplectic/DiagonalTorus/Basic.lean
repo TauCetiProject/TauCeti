@@ -384,7 +384,6 @@ theorem diagonalTorusCoordinateMap_surjective :
     ext j
     simp only [finSumFinEquiv_symm_apply_castAdd, diagonalTorusWeight_inl,
       Finsupp.single_apply, Pi.basisFun_apply, Pi.single_apply, ULift.up_down]
-    simp only [eq_comm]
   have hsurj := GeneralLinear.weightTorusCoordinateMap_surjective
     (R := R) (fun i : Fin (m + m) => ⇑(diagonalTorusWeight (finSumFinEquiv.symm i))) hspan
   rw [← coordinateMap_comp_diagonalTorusCoordinateMap] at hsurj

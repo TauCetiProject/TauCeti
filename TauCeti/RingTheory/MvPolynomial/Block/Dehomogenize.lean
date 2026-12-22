@@ -204,7 +204,7 @@ theorem IsMultiHomogeneous.coeff_blockDehomogenize (hP : IsMultiHomogeneous e P)
   · intro n' hn' hne
     refine ite_eq_right fun h ↦ hne ?_
     ext ⟨h', i⟩
-    have h1 : n' (h', 1) = n (h', 1) := by simpa using DFunLike.congr_fun h h'
+    have h1 : n' (h', 1) = n (h', 1) := by simpa using (DFunLike.congr_fun h h').symm
     have hs' := add_eq_of_mem_support hP hn' h'
     have hs := hn h'
     fin_cases i

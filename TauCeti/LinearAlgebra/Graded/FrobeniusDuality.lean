@@ -14,13 +14,13 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.BilinearForm.Similitude
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Charpoly.Pairing
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.PerfectPairing.Finite
 
 /-!
 # Graded Frobenius duality
@@ -172,9 +172,7 @@ include D in
 /-- Every space of a graded Frobenius duality datum is finite-dimensional, since it is perfectly
 paired with another. -/
 theorem finiteDimensional (i : ℤ) : FiniteDimensional E (H i) :=
-  have := D.isPerfPair i (2 * d - i) (by ring)
-  have : IsReflexive E (H i) := .of_isPerfPair (D.pairing i (2 * d - i) _)
-  inferInstance
+  (D.isPerfPair i (2 * d - i) (by ring)).finiteDimensional_left
 
 /-- Frobenius multiplies the pairing by `q ^ d`, as an identity of bilinear maps. -/
 theorem compl₁₂_pairing_frob_frob {i j : ℤ} (hij : i + j = 2 * (d : ℤ)) :

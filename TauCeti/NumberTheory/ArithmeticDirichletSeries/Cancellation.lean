@@ -358,7 +358,7 @@ theorem continuedLFunctionOfWeight_restrictAway {χ : UnitaryIdealWeight K}
       fun s : ℂ ↦ ∏ 𝔭 ∈ S, (1 - χ.val 𝔭.asIdeal / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s) := by
     refine Differentiable.fun_finsetProd fun 𝔭 _ ↦ ?_
     have h𝔭 : ((Ideal.absNorm 𝔭.asIdeal : ℂ)) ≠ 0 := by
-      have h := NumberField.HeightOneSpectrum.one_lt_absNorm 𝔭
+      have h := Ideal.one_lt_absNorm 𝔭.ne_bot 𝔭.isPrime.ne_top
       exact Nat.cast_ne_zero.mpr (by omega)
     exact (differentiable_const 1).sub ((differentiable_const _).div
       (differentiable_id.const_cpow (.inl h𝔭))
