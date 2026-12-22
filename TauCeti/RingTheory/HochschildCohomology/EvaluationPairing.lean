@@ -306,6 +306,17 @@ noncomputable def _root_.Derivation.hochschildCommCocycle (D : Derivation k R M)
     intro x y
     simp [D.leibniz, op_smul_eq_smul]
 
+/-- The underlying cochain of the Hochschild `1`-cocycle of a derivation `D` is `D`, as a
+multilinear map in one variable. -/
+@[simp]
+theorem hochschildCommBimoduleCochainComplexXIso_hom_iCycles_hochschildCommCocycle
+    (D : Derivation k R M) :
+    (hochschildCommBimoduleCochainComplexXIso k R M 1).hom
+        ((hochschildCommBimoduleCochainComplex k R M).iCycles 1 D.hochschildCommCocycle) =
+      MultilinearMap.ofSubsingleton (RingHom.id k) R M 0 D.toLinearMap := by
+  rw [Derivation.hochschildCommCocycle, HomologicalComplex.iCycles_moduleCatCyclesMk,
+    Iso.inv_hom_id_apply]
+
 variable (k) in
 /-- The Hochschild chain `r₀ ⊗ r` of degree one of a commutative algebra, as a cycle of the
 Hochschild chain complex of `R`-modules: its boundary `r₀ r - r r₀` vanishes. -/
@@ -316,6 +327,13 @@ noncomputable def hochschildCommTmulCycle (r₀ r : R) :
     exact (hochschildCommBoundary_apply 0 _).trans
       (LinearMap.congr_fun (hochschildBoundary_zero_eq_zero k R R) _)
 
+/-- The underlying chain of the cycle `hochschildCommTmulCycle k r₀ r` is `r₀ ⊗ r`. -/
+@[simp]
+theorem iCycles_hochschildCommTmulCycle (r₀ r : R) :
+    (hochschildCommChainComplex k R R).iCycles 1 (hochschildCommTmulCycle k r₀ r) =
+      r₀ ⊗ₜ tprod k ![r] :=
+  HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
+
 /-- **The evaluation pairing on derivations**: the class of a derivation `D` evaluates to
 `r₀ D(r)` on the class of the cycle `r₀ ⊗ r`. -/
 theorem hochschildEvaluationPairing_hochschildCommCocycle_hochschildCommTmulCycle
@@ -324,11 +342,9 @@ theorem hochschildEvaluationPairing_hochschildCommCocycle_hochschildCommTmulCycl
         ((hochschildCommBimoduleCochainComplex k R M).homologyπ 1 D.hochschildCommCocycle)
         ((hochschildCommChainComplex k R R).homologyπ 1 (hochschildCommTmulCycle k r₀ r)) =
       r₀ • D r := by
-  have hx : (hochschildCommChainComplex k R R).iCycles 1 (hochschildCommTmulCycle k r₀ r) =
-      r₀ ⊗ₜ tprod k ![r] :=
-    HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
-  rw [hochschildEvaluationPairing_homologyπ_homologyπ, Derivation.hochschildCommCocycle,
-    HomologicalComplex.iCycles_moduleCatCyclesMk, Iso.inv_hom_id_apply, hx]
+  rw [hochschildEvaluationPairing_homologyπ_homologyπ,
+    hochschildCommBimoduleCochainComplexXIso_hom_iCycles_hochschildCommCocycle,
+    iCycles_hochschildCommTmulCycle]
   exact (hochschildCochainsEquivLinearMap_tmul_tprod _ _ _).trans (by simp)
 
 end Derivation
