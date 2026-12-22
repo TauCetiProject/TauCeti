@@ -123,9 +123,13 @@ theorem norm_modKernel_sum_conj_smul_completedIdealAddChar_sub_le_of_firstMinimu
 
 /-- With `A = d + q` and `N = q`, the constant `(4 (A + N))^N (5 / m)^{2N}` of the character sum
 estimate is `(100 (d + 2q) / m²)^q`. -/
-private theorem four_mul_pow_mul_five_div_pow_eq (d q : ℕ) {m : ℝ} (hm : m ≠ 0) :
+private theorem four_mul_pow_mul_five_div_pow_eq (d q : ℕ) (m : ℝ) :
     (4 * (((d + q : ℕ) : ℝ) + q)) ^ q * (5 / m) ^ (2 * q) =
       (100 * (d + 2 * q) / m ^ 2) ^ q := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · rcases Nat.eq_zero_or_pos q with rfl | hq
+    · simp
+    · simp [zero_pow (by omega : 2 * q ≠ 0), zero_pow hq.ne']
   rw [pow_mul, ← mul_pow]
   congr 1
   push_cast
@@ -199,7 +203,7 @@ theorem exists_norm_modKernel_sub_innerSL_realPairWeil_le [Nonempty n] [Nonempty
     (pairSigns s' s)) P) (Fock.polyVector _ P)
   calc _ = (100 * (d + 2 * q) / m ^ 2) ^ q *
         σ ^ (Fintype.card (InfinitePlace E × n' × n) + 2 * q) * v.re := by
-        rw [← four_mul_pow_mul_five_div_pow_eq d q hm.ne']
+        rw [← four_mul_pow_mul_five_div_pow_eq d q m]
         ring
     _ ≤ (100 * (d + 2 * q) / m ^ 2) ^ q *
         σ ^ (Fintype.card (InfinitePlace E × n' × n) + 2 * q) * ‖v‖ := by
