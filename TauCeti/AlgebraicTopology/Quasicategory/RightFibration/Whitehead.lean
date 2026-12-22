@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRigh
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber.HomotopyEquivalence
+import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
 
 /-!
 # Fibrewise Whitehead theorems for right and left fibrations
@@ -49,28 +50,6 @@ namespace SSet
 variable {X Y S : SSet.{u}}
 
 variable {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
-
-/-- A common replacement with first leg trivial, section in `W` and second leg in `F`. -/
-private def HasGraphFactorization (W F : MorphismProperty SSet.{u})
-    (p : X ⟶ S) (q : Y ⟶ S) (f : X ⟶ Y) : Prop :=
-  ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
-    i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧ W i ∧ F b
-
-private theorem exists_graph_factorization_of_wfs (W F : MorphismProperty SSet.{u})
-    [IsWeakFactorizationSystem W F] [F.IsStableUnderBaseChange] [F.IsStableUnderComposition]
-    (hp : F p) (hq : F q) (hf : f ≫ q = p)
-    (trivial : ∀ {T : SSet.{u}} (a : T ⟶ X), F a → ∀ i : X ⟶ T, W i →
-      i ≫ a = 𝟙 X → (monomorphisms SSet.{u}).rlp a) :
-    HasGraphFactorization W F p q f := by
-  let d := factorizationData W F
-    (pullback.lift (𝟙 X) f ((Category.id_comp p).trans hf.symm))
-  have ha : d.i ≫ d.p ≫ pullback.fst p q = 𝟙 X := by
-    rw [← Category.assoc, d.fac, pullback.lift_fst]
-  exact ⟨d.Z, d.i, d.p ≫ pullback.fst p q, d.p ≫ pullback.snd p q, ha,
-    by rw [← Category.assoc, d.fac, pullback.lift_snd],
-    by rw [Category.assoc, Category.assoc, pullback.condition],
-    trivial _ (F.comp_mem _ _ d.hp (F.pullback_fst p q hq)) _ d.hi ha, d.hi,
-    F.comp_mem _ _ d.hp (F.pullback_snd p q hp)⟩
 
 /-- Factoring the graph of a map between right fibrations gives a common
 replacement. The first projection is trivial, with a section recovering `f`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Constructions
 
 /-!
 # Weak homotopy equivalences of simplicial sets
@@ -42,6 +43,9 @@ homotopy equivalence, which is Kerodon's definition of weak contractibility.
   two out of three, and `SSet.IsWeakHomotopyEquivalence.of_comp_of_comp`: two out of six.
 * `SSet.IsWeakHomotopyEquivalence.bijective_mapπ₀`: weak homotopy equivalences induce bijections on
   connected components.
+* `SSet.isWeakHomotopyEquivalence_pre_app`: restriction `Fun(Y, Z) ⟶ Fun(X, Z)` along a weak
+  homotopy equivalence, for a Kan complex `Z`, is a weak homotopy equivalence, and not merely a
+  bijection on connected components.
 * `SSet.isWeaklyContractible_op_iff`: opposite preserves and reflects weak contractibility.
 * `SSet.isWeaklyContractible_iff_isWeakHomotopyEquivalence`: `K` is weakly contractible exactly
   when `K ⟶ Δ[0]` is a weak homotopy equivalence.
@@ -209,6 +213,39 @@ lemma bijective_mapπ₀ [IsWeakHomotopyEquivalence f] : Function.Bijective (map
     exact h
 
 end IsWeakHomotopyEquivalence
+
+/-- For a weak homotopy equivalence `f : X ⟶ Y` and a Kan complex `Z`, two maps to `Fun(Y, Z)` are
+homotopic as soon as their composites with `Fun(Y, Z) ⟶ Fun(X, Z)` are. -/
+private lemma nonempty_homotopy_of_comp_pre_app (f : X ⟶ Y) [IsWeakHomotopyEquivalence f]
+    {K : SSet.{u}} [KanComplex Z] {g h : K ⟶ (ihom Y).obj Z}
+    (H : Homotopy (g ≫ (pre f).app Z) (h ≫ (pre f).app Z)) : Nonempty (Homotopy g h) := by
+  have H' := H.ihomSwap
+  rw [ihomSwapEquiv_comp_pre_app, ihomSwapEquiv_comp_pre_app] at H'
+  obtain ⟨H'⟩ := IsWeakHomotopyEquivalence.nonempty_homotopy f ⟨H'⟩
+  simpa only [← ihomSwapEquiv_symm Y K Z, Equiv.symm_apply_apply] using
+    Nonempty.intro H'.ihomSwap
+
+/-- For a weak homotopy equivalence `f : X ⟶ Y` and a Kan complex `Z`, every map to `Fun(X, Z)`
+lifts along `Fun(Y, Z) ⟶ Fun(X, Z)` up to homotopy. -/
+private lemma exists_homotopy_comp_pre_app (f : X ⟶ Y) [IsWeakHomotopyEquivalence f]
+    {K : SSet.{u}} [KanComplex Z] (k : K ⟶ (ihom X).obj Z) :
+    ∃ g : K ⟶ (ihom Y).obj Z, Nonempty (Homotopy (g ≫ (pre f).app Z) k) := by
+  obtain ⟨h, ⟨H⟩⟩ := IsWeakHomotopyEquivalence.exists_homotopy f (ihomSwapEquiv X K Z k)
+  obtain ⟨g, rfl⟩ := (ihomSwapEquiv Y K Z).surjective h
+  refine ⟨g, ?_⟩
+  rw [← ihomSwapEquiv_comp_pre_app] at H
+  simpa only [← ihomSwapEquiv_symm X K Z, Equiv.symm_apply_apply] using
+    Nonempty.intro H.ihomSwap
+
+/-- Restriction `Fun(Y, Z) ⟶ Fun(X, Z)` along a weak homotopy equivalence `f : X ⟶ Y`, for a Kan
+complex `Z`, is a weak homotopy equivalence. -/
+instance isWeakHomotopyEquivalence_pre_app (f : X ⟶ Y) [IsWeakHomotopyEquivalence f] (Z : SSet.{u})
+    [KanComplex Z] : IsWeakHomotopyEquivalence ((pre f).app Z) := by
+  obtain ⟨g, ⟨H⟩⟩ := exists_homotopy_comp_pre_app f (𝟙 ((ihom X).obj Z))
+  have H' := H.precomp ((pre f).app Z)
+  rw [← Category.assoc, Category.comp_id, ← Category.id_comp ((pre f).app Z)] at H'
+  obtain ⟨K⟩ := nonempty_homotopy_of_comp_pre_app f H'
+  exact .of_homotopy _ K H
 
 /-- The morphism property detected by mapping into Kan complexes. -/
 def weakHomotopyEquivalences : MorphismProperty SSet.{u} :=

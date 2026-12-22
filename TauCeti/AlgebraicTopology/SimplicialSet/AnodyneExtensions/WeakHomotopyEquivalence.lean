@@ -21,8 +21,6 @@ the statement that the pushout-product of a monomorphism with `i` is anodyne, wh
 `SSet.fibration_pullbackObjObjπ`, where `i` is only a monomorphism and the pullback-hom is only
 a Kan fibration. Taking for `p` the map from a Kan complex `Z` to the point, restriction along
 `i` is a trivial fibration `Fun(B, Z) ⟶ Fun(A, Z)` (`SSet.rlp_monomorphisms_pre_app`).
-In particular, two maps `B ⟶ Z` which agree on `A` are homotopic relative to `A`
-(`SSet.anodyneExtensions.exists_homotopy`).
 
 A trivial fibration induces a bijection on connected components
 (`SSet.bijective_mapπ₀_of_rlp_monomorphisms`). Hence an anodyne extension `i` induces a bijection
@@ -44,10 +42,7 @@ public section
 
 universe u
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonoidalClosed HomotopicalAlgebra
-  Limits MorphismProperty
-
-open scoped Simplicial
+open CategoryTheory MonoidalCategory MonoidalClosed HomotopicalAlgebra Limits MorphismProperty
 
 namespace SSet
 
@@ -71,20 +66,6 @@ lemma rlp_monomorphisms_pre_app (hi : anodyneExtensions i) (Z : SSet.{u}) [KanCo
     (monomorphisms SSet.{u}).rlp ((pre i).app Z) :=
   rlp_monomorphisms_pullbackObjObjπ hi
     (Functor.PullbackObjObj.ofIsTerminal internalHom i (terminal.from Z) terminalIsTerminal)
-
-/-- Two maps to a Kan complex which agree along an anodyne extension `i : X₁ ⟶ Y₁` are homotopic
-by a homotopy which is constant on `X₁`. -/
-lemma anodyneExtensions.exists_homotopy (hi : anodyneExtensions i) {Z : SSet.{u}} [KanComplex Z]
-    {f g : Y₁ ⟶ Z} (h : i ≫ f = i ≫ g) :
-    ∃ H : Homotopy f g, i ▷ Δ[1] ≫ H.h = fst X₁ Δ[1] ≫ i ≫ f := by
-  -- Lift the constant homotopy, an edge of `Fun(X₁, Z)`, along the trivial fibration `pre i`.
-  let e := (ihomEdgeEquiv (i ≫ f) (i ≫ g)).symm (.mk' (fst X₁ Δ[1] ≫ i ≫ f) (by simp) (by simp [h]))
-  obtain ⟨e', he'⟩ := exists_edge_map_eq_of_rlp_monomorphisms (rlp_monomorphisms_pre_app hi Z)
-    (e.ofEq (pre_app_app_ihomObj₀Equiv_symm i f).symm (pre_app_app_ihomObj₀Equiv_symm i g).symm)
-  have he : ((pre i).app Z).app _ e'.edge = e.edge := congrArg Edge.edge he'
-  refine ⟨ihomEdgeEquiv f g e', ?_⟩
-  rw [ihomEdgeEquiv_apply_h, ← uncurry_pre_app, yonedaEquiv_symm_comp, he]
-  simp [e]
 
 /-- An anodyne extension is a weak homotopy equivalence. -/
 lemma anodyneExtensions.isWeakHomotopyEquivalence (hi : anodyneExtensions i) :
