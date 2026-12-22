@@ -12,11 +12,11 @@ public import Mathlib.Probability.Process.Stopping
 
 Let `σ` and `τ` be stopping times for a filtration indexed by a second-countable linear order, and
 let `f` be a random variable known at time `τ`. On the event `{τ ≤ σ}` the variable `f` is already
-known at time `σ`, so conditioning on the past of `σ` leaves it unchanged there
-(`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable`). Consequently
+known at time `σ`, so if `f` is integrable, conditioning on the past of `σ` leaves it unchanged
+there (`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable`). Consequently
 conditioning `f` on the past of `σ` or on the past of `min σ τ` gives the same result
-(`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). No integrability of `f` is
-needed, since both sides of the second identity vanish for a function which is not integrable.
+(`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity needs
+no integrability, since both of its sides vanish for a function which is not integrable.
 
 These identities reduce optional sampling of a martingale at two stopping times `σ`, `τ` with `τ`
 bounded to sampling at the ordered times `min σ τ ≤ τ`. The proofs are those of Rémy Degenne in
@@ -77,7 +77,8 @@ theorem condExp_min_stopping_time_ae_eq_of_stronglyMeasurable (hσ : IsStoppingT
     refine (condExp_min_stopping_time_ae_eq_restrict_le hτ hσ).trans ?_
     rw [condExp_of_stronglyMeasurable hτ.measurableSpace_le hf hint]
     exact (condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable hτ hσ hf hint).symm
-  exact ae_mono (Measure.restrict_mono_set μ fun ω hω ↦
-    show τ ω ≤ σ ω from (not_le.1 hω).le) hle
+  refine ae_mono (Measure.restrict_mono_set μ fun ω hω ↦ ?_) hle
+  simp only [mem_compl_iff, mem_ofPred_eq, not_le] at hω ⊢
+  exact hω.le
 
 end MeasureTheory
