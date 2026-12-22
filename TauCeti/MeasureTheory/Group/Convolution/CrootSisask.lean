@@ -6,11 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convolution.Young
-import Mathlib.Analysis.MeanInequalities
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.Average
+import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Constructions.Pi.Cond
+import TauCeti.MeasureTheory.Function.L1Space.SumNormPow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Group.Convolution.AlmostPeriods
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Opposite
 import TauCeti.Probability.Moments.MarcinkiewiczZygmund
 
@@ -70,68 +76,10 @@ section Helpers
 
 variable {μ : Measure G}
 
-private theorem pi_cond [SigmaFinite μ] (k : ℕ) {A : Set G} (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
-    Measure.pi (fun _ : Fin k ↦ μ[|A]) =
-      (μ A)⁻¹ ^ k • (Measure.pi fun _ : Fin k ↦ μ).restrict (Set.univ.pi fun _ : Fin k ↦ A) := by
-  have : IsProbabilityMeasure μ[|A] := cond_isProbabilityMeasure_of_finite hA₀ hA₁
-  refine Measure.pi_eq fun s hs ↦ ?_
-  have hinter : (Set.univ.pi s) ∩ (Set.univ.pi fun _ : Fin k ↦ A) =
-      Set.univ.pi fun i ↦ s i ∩ A := by
-    ext a; simp [forall_and]
-  rw [smul_apply, smul_eq_mul, Measure.restrict_apply (MeasurableSet.univ_pi hs),
-    hinter, Measure.pi_pi]
-  simp only [ProbabilityTheory.cond, smul_apply, smul_eq_mul,
-    Measure.restrict_apply (hs _), prod_mul_distrib, prod_const, card_fin]
-
-private theorem eLpNorm_pow_eq_lintegral {α : Type*} [MeasurableSpace α] {ν : Measure α}
-    {m : ℕ} (hm : 1 ≤ m) {g : α → 𝕜} (hg : AEStronglyMeasurable g ν) :
-    eLpNorm g (2 * m) ν ^ (2 * m) = ∫⁻ x, ‖g x‖ₑ ^ (2 * m) ∂ν := by
-  have hp0 : (2 * m : ℝ≥0∞) ≠ 0 := by positivity
-  have hpt : (2 * m : ℝ≥0∞) ≠ ∞ := by finiteness
-  have hcast : (2 * m : ℝ≥0∞).toReal = ((2 * m : ℕ) : ℝ) := by norm_cast
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hg, ← ENNReal.rpow_natCast,
-    ← ENNReal.rpow_mul, hcast, one_div_mul_cancel (by positivity), ENNReal.rpow_one]
-  exact lintegral_congr fun x ↦ ENNReal.rpow_natCast _ (2 * m)
-
 private theorem measurePreserving_inv_mul_right [Group G] [MeasurableMul G] [MeasurableInv G]
     [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (x : G) :
     MeasurePreserving (fun a : G ↦ a⁻¹ * x) μ μ := by
   simpa only [mul_inv_rev, inv_inv] using Measure.measurePreserving_mul_right_inv μ x⁻¹
-
-private theorem isMulRightInvariant_of_left_inv [Group G] [MeasurableMul G] [MeasurableInv G]
-    [μ.IsMulLeftInvariant] [μ.IsInvInvariant] : μ.IsMulRightInvariant :=
-  ⟨fun g ↦ by
-    have hcomp : (· * g) = Inv.inv ∘ (g⁻¹ * ·) ∘ Inv.inv := by ext x; simp [mul_inv_rev]
-    rw [hcomp, ← Measure.map_map measurable_inv ((measurable_const_mul g⁻¹).comp measurable_inv),
-      ← Measure.map_map (measurable_const_mul g⁻¹) measurable_inv,
-      Measure.map_inv_eq_self μ, (measurePreserving_mul_left μ g⁻¹).map_eq,
-      Measure.map_inv_eq_self μ]⟩
-
-private theorem memLp_comp_inv_mul_cond [Group G] [MeasurableMul G]
-    [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant] {A : Set G} (hA₀ : μ A ≠ 0)
-    {m : ℕ} (hm : 1 ≤ m) {f : G → 𝕜} (hf : MemLp f (2 * m) μ) (x : G) :
-    MemLp (fun a : G ↦ f (a⁻¹ * x)) (2 * m) μ[|A] := by
-  have hmp := measurePreserving_inv_mul_right (μ := μ) x
-  have hmeas : AEStronglyMeasurable (fun a : G ↦ f (a⁻¹ * x)) μ[|A] :=
-    ((hf.aestronglyMeasurable.comp_measurePreserving hmp).mono_measure
-      Measure.restrict_le_self).smul_measure _
-  have hp0 : (2 * m : ℝ≥0∞) ≠ 0 := by positivity
-  have hpt : (2 * m : ℝ≥0∞) ≠ ∞ := by finiteness
-  rw [memLp_iff_eLpNorm_of_ne_zero hp0, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hmeas]
-  refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-  have hcast : (2 * m : ℝ≥0∞).toReal = ((2 * m : ℕ) : ℝ) := by norm_cast
-  have hle : ∫⁻ a, ‖f (a⁻¹ * x)‖ₑ ^ (2 * m : ℝ≥0∞).toReal ∂μ[|A] ≤
-      (μ A)⁻¹ * ∫⁻ y, ‖f y‖ₑ ^ (2 * m : ℝ≥0∞).toReal ∂μ := by
-    rw [ProbabilityTheory.cond, lintegral_smul_measure, smul_eq_mul]
-    refine mul_le_mul_right ((setLIntegral_le_lintegral A _).trans_eq ?_) _
-    let e := (MeasurableEquiv.inv G).trans (MeasurableEquiv.mulRight x)
-    have hme : MeasurableEmbedding (fun a : G ↦ a⁻¹ * x) := e.measurableEmbedding
-    exact hmp.lintegral_comp_emb hme (fun y ↦ ‖f y‖ₑ ^ (2 * m : ℝ≥0∞).toReal)
-  refine (hle.trans_lt (ENNReal.mul_lt_top (ENNReal.inv_ne_top.2 hA₀).lt_top ?_)).ne
-  have hfin := hf.eLpNorm_lt_top
-  rw [← ENNReal.rpow_lt_top_iff_of_pos (by positivity : (0 : ℝ) < (2 * m : ℕ)),
-    ENNReal.rpow_natCast, eLpNorm_pow_eq_lintegral hm hf.aestronglyMeasurable] at hfin
-  simpa only [hcast, ENNReal.rpow_natCast] using hfin
 
 private theorem stronglyMeasurable_integral_inv_mul [Group G] [MeasurableMul₂ G]
     [MeasurableInv G] {ν : Measure G} [SFinite ν] {f₀ : G → 𝕜} (hf₀m : Measurable f₀) :
@@ -139,6 +87,28 @@ private theorem stronglyMeasurable_integral_inv_mul [Group G] [MeasurableMul₂ 
   have h : StronglyMeasurable (Function.uncurry fun x y : G ↦ f₀ (y⁻¹ * x)) :=
     hf₀m.stronglyMeasurable.comp_measurable (measurable_snd.inv.mul measurable_fst)
   exact h.integral_prod_right
+
+private theorem avg_sub_mconvolution_ae_eq [Group G] [MeasurableMul₂ G] [MeasurableInv G]
+    [μ.IsMulLeftInvariant] [μ.IsInvInvariant] {A : Set G} (hA : MeasurableSet A)
+    {k : ℕ} {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) (a : Fin k → G) :
+    (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
+        ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) =ᵐ[μ]
+      fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
+  filter_upwards [ae_all_iff.2 fun i : Fin k ↦
+    (measurePreserving_mul_left μ (a i)⁻¹).quasiMeasurePreserving.ae hff₀] with x hx
+  rw [mconvolution_normalizedIndicator_eq_cond hA hff₀ x]
+  congr 2
+  exact sum_congr rfl fun i _ ↦ hx i
+
+private theorem measurable_enorm_avg_sub_cond_pow [Group G] [MeasurableMul₂ G] [MeasurableInv G]
+    {A : Set G} (m k : ℕ) {f₀ : G → 𝕜} (hf₀m : Measurable f₀) :
+    Measurable (fun p : (Fin k → G) × G ↦
+      ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((p.1 i)⁻¹ * p.2) -
+        ∫ y, f₀ (y⁻¹ * p.2) ∂μ[|A]‖ₑ ^ (2 * m)) :=
+  ((measurable_const.mul (Finset.measurable_sum univ fun i _ ↦
+      hf₀m.comp (((measurable_pi_apply i).comp measurable_fst).inv.mul measurable_snd))).sub
+    ((stronglyMeasurable_integral_inv_mul (ν := μ[|A]) hf₀m).measurable.comp
+      measurable_snd)).eNorm.pow_const (2 * m)
 
 /-- For a measurable representative `f₀` of `f`, the empirical average minus `μ_A ⋆ₘ[μ] f` agrees
 `μ`-a.e. with that of `f₀`, and its `2m`-th power `L^{2m}` norm equals the corresponding lower
@@ -151,59 +121,28 @@ private theorem eLpNorm_avg_sub_mconvolution_pow_eq [Group G] [MeasurableMul₂ 
         ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) (2 * m) μ ^ (2 * m) =
       ∫⁻ x, ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]‖ₑ ^ (2 * m) ∂μ :=
   by
-  have havg_eq :
-      (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
-        ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) =ᵐ[μ]
-      fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
-    filter_upwards [ae_all_iff.2 fun i : Fin k ↦
-      (measurePreserving_mul_left μ (a i)⁻¹).quasiMeasurePreserving.ae hff₀] with x hx
-    rw [mconvolution_normalizedIndicator_eq_cond hA hff₀ x]
-    congr 2
-    exact sum_congr rfl fun i _ ↦ hx i
   have hsm1 : Measurable (fun x : G ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)) :=
     measurable_const.mul (Finset.measurable_sum univ fun i _ ↦
       hf₀m.comp (measurable_const_mul (a i)⁻¹))
-  have : IsFiniteMeasure μ[|A] := by
-    by_cases hA0 : μ A = 0
-    · simp only [ProbabilityTheory.cond, Measure.restrict_eq_zero.2 hA0, smul_zero]; infer_instance
-    · by_cases hA1 : μ A = ∞
-      · simp only [ProbabilityTheory.cond, hA1, ENNReal.inv_top, zero_smul]; infer_instance
-      · have := cond_isProbabilityMeasure_of_finite hA0 hA1; infer_instance
   have hsm2 := stronglyMeasurable_integral_inv_mul (ν := μ[|A]) hf₀m
-  rw [eLpNorm_congr_ae havg_eq]
-  exact eLpNorm_pow_eq_lintegral hm (hsm1.sub hsm2.measurable).aestronglyMeasurable
+  rw [eLpNorm_congr_ae (avg_sub_mconvolution_ae_eq hA hff₀ a)]
+  simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+    (TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
+      (f := fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A])
+      (hsm1.sub hsm2.measurable).aestronglyMeasurable).symm
 
 private theorem measurable_lintegral_avg_sub_conv [Group G] [MeasurableMul₂ G] [MeasurableInv G]
-    [SigmaFinite μ] {A : Set G} (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (m k : ℕ)
-    {f₀ : G → 𝕜} (hf₀m : Measurable f₀) :
+    [SigmaFinite μ] {A : Set G} (m k : ℕ) {f₀ : G → 𝕜} (hf₀m : Measurable f₀) :
     Measurable (fun a : Fin k → G ↦
       ∫⁻ x, ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) -
-        ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]‖ₑ ^ (2 * m) ∂μ) := by
-  have : IsProbabilityMeasure μ[|A] := cond_isProbabilityMeasure_of_finite hA₀ hA₁
-  have hsm1 : Measurable (fun p : (Fin k → G) × G ↦
-      (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((p.1 i)⁻¹ * p.2)) :=
-    measurable_const.mul (Finset.measurable_sum univ fun i _ ↦
-      hf₀m.comp (((measurable_pi_apply i).comp measurable_fst).inv.mul measurable_snd))
-  have hsm2 := stronglyMeasurable_integral_inv_mul (ν := μ[|A]) hf₀m
-  exact ((hsm1.sub (hsm2.measurable.comp measurable_snd)).eNorm.pow_const
-    (2 * m)).lintegral_prod_right'
+        ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]‖ₑ ^ (2 * m) ∂μ) :=
+  (measurable_enorm_avg_sub_cond_pow (μ := μ) (A := A) m k hf₀m).lintegral_prod_right'
 
 end Helpers
 
 /-! ### Empirical sampling from a set -/
 
 section Sampling
-
-/-- Power-mean inequality for `ℕ` exponents, deduced from
-`Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg`. -/
-private theorem sum_pow_le_card_pow_mul_sum_pow {k m : ℕ} (hm : 1 ≤ m)
-    {u : Fin k → ℝ} (hu : ∀ i, 0 ≤ u i) :
-    (∑ i : Fin k, u i) ^ m ≤ (k : ℝ) ^ (m - 1) * ∑ i : Fin k, u i ^ m := by
-  have h := Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg (s := univ) (f := u)
-    (by exact_mod_cast hm : (1 : ℝ) ≤ m) (fun i _ ↦ hu i)
-  have hsub : ((m : ℝ) - 1) = ((m - 1 : ℕ) : ℝ) := by
-    rw [Nat.cast_sub hm, Nat.cast_one]
-  simpa only [card_fin, hsub, Real.rpow_natCast] using h
 
 /-- Centering a random variable in `L^{2m}` increases its `2m`-th moment by at most `4 ^ m`. -/
 private theorem lintegral_enorm_sub_integral_pow_le {Ω : Type*} [MeasurableSpace Ω]
@@ -227,9 +166,15 @@ private theorem lintegral_enorm_sub_integral_pow_le {Ω : Type*} [MeasurableSpac
   have hpow : eLpNorm (fun a ↦ Z a - ∫ b, Z b ∂ν) (2 * m) ν ^ (2 * m) ≤
       (2 * eLpNorm Z (2 * m) ν) ^ (2 * m) := pow_le_pow_left heLp (2 * m)
   have hsub_eq : eLpNorm (fun a ↦ Z a - ∫ b, Z b ∂ν) (2 * m) ν ^ (2 * m) =
-      ∫⁻ a, ‖Z a - ∫ b, Z b ∂ν‖ₑ ^ (2 * m) ∂ν :=
-    eLpNorm_pow_eq_lintegral hm (hZ.aestronglyMeasurable.sub aestronglyMeasurable_const)
-  have hZ_eq := eLpNorm_pow_eq_lintegral hm hZ.aestronglyMeasurable
+      ∫⁻ a, ‖Z a - ∫ b, Z b ∂ν‖ₑ ^ (2 * m) ∂ν := by
+    simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+      (TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
+        (f := fun a ↦ Z a - ∫ b, Z b ∂ν)
+        (hZ.aestronglyMeasurable.sub aestronglyMeasurable_const)).symm
+  have hZ_eq : eLpNorm Z (2 * m) ν ^ (2 * m) = ∫⁻ a, ‖Z a‖ₑ ^ (2 * m) ∂ν := by
+    simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+      (TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
+        hZ.aestronglyMeasurable).symm
   have h4 : (2 : ℝ≥0∞) ^ (2 * m) = (4 : ℝ≥0∞) ^ m := by rw [pow_mul]; norm_num
   rw [mul_pow, h4, hsub_eq, hZ_eq] at hpow
   exact hpow
@@ -246,42 +191,27 @@ private theorem integral_norm_sum_iid_pow_le {Ω : Type*} [MeasurableSpace Ω]
   have hsq_int : Integrable (fun a : Fin k → Ω ↦ ∑ i : Fin k, ‖Y (a i)‖ ^ (2 * m)) P :=
     integrable_finsetSum univ fun i _ ↦ (hYi i).integrable_norm_pow'
   have hsum_sq_int : Integrable (fun a : Fin k → Ω ↦ (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m) P :=
-    (hsq_int.const_mul ((k : ℝ) ^ (m - 1))).mono'
-      ((Finset.aestronglyMeasurable_fun_sum univ fun i _ ↦
-        (hYi i).aestronglyMeasurable.norm.pow 2).pow m)
-      (.of_forall fun a ↦ by
-        rw [Real.norm_of_nonneg (pow_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) _)]
-        simpa only [← pow_mul] using
-          sum_pow_le_card_pow_mul_sum_pow hm (fun i ↦ sq_nonneg ‖Y (a i)‖))
+    TauCeti.integrable_sum_norm_sq_pow univ fun i _ ↦ by exact_mod_cast hYi i
   have hmz : ∫ a, ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) ∂P ≤
       (4 * (m : ℝ)) ^ m * ∫ a, (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m ∂P := by
     let : MeasurableSpace 𝕜 := borel 𝕜
     have : BorelSpace 𝕜 := ⟨rfl⟩
-    have hsurj : Function.Surjective (fun p : ℝ × ℝ ↦ (p.1 : 𝕜) + (p.2 : 𝕜) * RCLike.I) :=
-      fun z ↦ ⟨(RCLike.re z, RCLike.im z), RCLike.re_add_im z⟩
-    have : TopologicalSpace.SeparableSpace 𝕜 :=
-      hsurj.denseRange.separableSpace
-        (by fun_prop : Continuous fun p : ℝ × ℝ ↦ (p.1 : 𝕜) + (p.2 : 𝕜) * RCLike.I)
-    have : SecondCountableTopology 𝕜 := UniformSpace.secondCountable_of_separable 𝕜
+    have : ProperSpace 𝕜 := FiniteDimensional.proper_real 𝕜
     refine TauCeti.Probability.integral_norm_sum_pow_le_pow_mul_integral
       (ProbabilityTheory.iIndepFun_pi fun _ ↦ hY.aestronglyMeasurable.aemeasurable) univ
       (fun i _ ↦ ?_) m (fun i _ ↦ by exact_mod_cast hYi i)
-    have hmap := (measurePreserving_eval (fun _ : Fin k ↦ ν) i).map_eq
-    have heq := integral_map (μ := P) (measurable_pi_apply i).aemeasurable
-      (hmap.symm ▸ hY.aestronglyMeasurable)
-    rw [hmap] at heq; exact heq.symm.trans hYmean
+    exact (integral_comp_eval hY.aestronglyMeasurable).trans hYmean
   have hpm : ∫ a, (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m ∂P ≤
       (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
-    have heval (i : Fin k) : ∫ a, ‖Y (a i)‖ ^ (2 * m) ∂P = ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
-      have hmap := (measurePreserving_eval (fun _ : Fin k ↦ ν) i).map_eq
-      have heq := integral_map (μ := P) (measurable_pi_apply i).aemeasurable
-        (hmap.symm ▸ hY.aestronglyMeasurable.norm.pow (2 * m))
-      rw [hmap] at heq; exact heq.symm
+    have heval (i : Fin k) : ∫ a, ‖Y (a i)‖ ^ (2 * m) ∂P = ∫ b, ‖Y b‖ ^ (2 * m) ∂ν :=
+      integral_comp_eval (μ := fun _ : Fin k ↦ ν) (i := i) (f := fun b ↦ ‖Y b‖ ^ (2 * m))
+        (hY.aestronglyMeasurable.norm.pow (2 * m))
     calc ∫ a, (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m ∂P
         ≤ ∫ a, (k : ℝ) ^ (m - 1) * ∑ i : Fin k, ‖Y (a i)‖ ^ (2 * m) ∂P :=
           integral_mono hsum_sq_int (hsq_int.const_mul _) fun a ↦ by
-            simpa only [← pow_mul] using
-              sum_pow_le_card_pow_mul_sum_pow hm (fun i ↦ sq_nonneg ‖Y (a i)‖)
+            have h := pow_sum_le_card_mul_sum_pow (s := univ) (f := fun i : Fin k ↦ ‖Y (a i)‖ ^ 2)
+              (fun _ _ ↦ sq_nonneg _) (m - 1)
+            simpa only [Nat.sub_add_cancel hm, card_fin, ← pow_mul] using h
       _ = (k : ℝ) ^ (m - 1) * ((k : ℝ) * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) := by
           rw [integral_const_mul, integral_finsetSum univ fun i _ ↦ (hYi i).integrable_norm_pow']
           simp_rw [heval, sum_const, card_fin, nsmul_eq_mul]
@@ -375,12 +305,7 @@ theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
   have hff₀ : f =ᵐ[μ] f₀ := hf.aestronglyMeasurable.ae_eq_mk
   have hf₀m : Measurable f₀ := hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable
   have hf₀ : MemLp f₀ (2 * m) μ := hf.ae_eq hff₀
-  have hmeas_g : Measurable (fun p : (Fin k → G) × G ↦
-      ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((p.1 i)⁻¹ * p.2) - ∫ y, f₀ (y⁻¹ * p.2) ∂μ[|A]‖ₑ ^ (2 * m)) :=
-    ((measurable_const.mul (Finset.measurable_sum univ fun i _ ↦
-        hf₀m.comp (((measurable_pi_apply i).comp measurable_fst).inv.mul measurable_snd))).sub
-      ((stronglyMeasurable_integral_inv_mul (ν := μ[|A]) hf₀m).measurable.comp
-        measurable_snd)).eNorm.pow_const (2 * m)
+  have hmeas_g := measurable_enorm_avg_sub_cond_pow (μ := μ) (A := A) m k hf₀m
   have hmeas_f : Measurable (fun p : G × G ↦ ‖f₀ (p.1⁻¹ * p.2)‖ₑ ^ (2 * m)) :=
     (hf₀m.comp (measurable_fst.inv.mul measurable_snd)).eNorm.pow_const (2 * m)
   calc ∫⁻ a, eLpNorm
@@ -395,7 +320,8 @@ theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
           rw [← lintegral_const_mul _ hmeas_f.lintegral_prod_left']
           exact lintegral_mono fun x ↦ lintegral_enorm_avg_sub_integral_pow_le
             (ν := μ[|A]) (Z := fun y ↦ f₀ (y⁻¹ * x)) hm hk
-            (memLp_comp_inv_mul_cond (μ := μ) hA₀ hm hf₀ x)
+            (((hf₀.comp_measurePreserving (measurePreserving_inv_mul_right x)).restrict
+              A).smul_measure (ENNReal.inv_ne_top.2 hA₀))
     _ = ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * eLpNorm f (2 * m) μ ^ (2 * m) := by
         congr 1
         have hswap_m : AEMeasurable (Function.uncurry fun x y : G ↦ ‖f₀ (y⁻¹ * x)‖ₑ ^ (2 * m))
@@ -405,7 +331,10 @@ theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
           lintegral_mul_left_eq_self (fun x ↦ ‖f₀ x‖ₑ ^ (2 * m)) y⁻¹
         simp_rw [hinner]
         rw [lintegral_const, measure_univ, mul_one,
-          ← eLpNorm_pow_eq_lintegral hm hf₀.aestronglyMeasurable, eLpNorm_congr_ae hff₀]
+          TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
+            hf₀.aestronglyMeasurable,
+          eLpNorm_congr_ae hff₀]
+        norm_cast
 
 /-- **Empirical sampling estimate in `L^{2m}`** (Bochner-integral form). -/
 theorem integral_lpNorm_avg_sub_mconvolution_pow_le
@@ -434,7 +363,7 @@ theorem integral_lpNorm_avg_sub_mconvolution_pow_le
         (Nat.one_le_iff_ne_zero.2 hm0) hf.aestronglyMeasurable.ae_eq_mk
         hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable a
     rw [hF_eq]
-    exact (measurable_lintegral_avg_sub_conv hA₀ hA₁ m k
+    exact (measurable_lintegral_avg_sub_conv (μ := μ) (A := A) m k
       hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable).aemeasurable
   have hF_eq_lhs (a : Fin k → G) :
       (F a).toReal = lpNorm
@@ -524,50 +453,50 @@ private theorem exists_fiber_measureReal_le {A S : Set G}
   set M := toMeasurable μ (S * A)
   have hM : MeasurableSet M := measurableSet_toMeasurable μ (S * A)
   have hSM : S * A ⊆ M := subset_toMeasurable μ (S * A)
-  have hM_le : μ M ≤ ENNReal.ofReal K * μ A := by rw [measure_toMeasurable]; exact hSA
+  have hM_le : μ M ≤ ENNReal.ofReal K * μ A := (measure_toMeasurable _).trans_le hSA
   have hM_ne_top : μ M ≠ ∞ :=
     (hM_le.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA₁.lt_top)).ne
   have hM_pos : μ M ≠ 0 := by
     obtain ⟨s₀, hs₀⟩ := nonempty_of_measure_ne_zero hS₀
     have hle : μ A ≤ μ M := by
-      have := measure_mono (μ := μ)
-        (show s₀ • A ⊆ M from fun _ ⟨a, ha, h⟩ ↦ hSM ⟨s₀, hs₀, a, ha, h⟩)
-      rwa [measure_smul] at this
+      simpa only [measure_smul] using
+        measure_mono (μ := μ) (show s₀ • A ⊆ M from fun _ ⟨a, ha, h⟩ ↦ hSM ⟨s₀, hs₀, a, ha, h⟩)
     exact (pos_iff_ne_zero.2 hA₀ |>.trans_le hle).ne'
   set Mk : Set (Fin k → G) := Set.univ.pi fun _ : Fin k ↦ M
-  have hMk : MeasurableSet Mk := MeasurableSet.univ_pi fun _ ↦ hM
   have hMk_meas : μk Mk = μ M ^ k := by simp [μk, Mk, Measure.pi_pi]
   have hlower := lintegral_fiber_ge hS hM hSM hB hBA hB_meas
   set c : ℝ≥0∞ := ENNReal.ofReal (μ.real S / (2 * K ^ k))
   have hc_mul : c * μk Mk ≤ (2 : ℝ≥0∞)⁻¹ * μ S * μ A ^ k := by
     rw [hMk_meas]
-    have hK_pow : μ M ^ k ≤ ENNReal.ofReal (K ^ k) * μ A ^ k := by
-      calc μ M ^ k ≤ (ENNReal.ofReal K * μ A) ^ k := pow_le_pow_left hM_le k
-        _ = ENNReal.ofReal (K ^ k) * μ A ^ k := by rw [mul_pow, ENNReal.ofReal_pow (by positivity)]
-    calc c * μ M ^ k ≤ c * (ENNReal.ofReal (K ^ k) * μ A ^ k) := by gcongr
+    calc c * μ M ^ k ≤ c * (ENNReal.ofReal K * μ A) ^ k := by gcongr
       _ = ENNReal.ofReal (μ.real S / 2) * μ A ^ k := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]; congr 2; field_simp
+          rw [mul_pow, ← ENNReal.ofReal_pow (by positivity), ← mul_assoc,
+            ← ENNReal.ofReal_mul (by positivity)]; congr 2; field_simp
       _ = (2 : ℝ≥0∞)⁻¹ * μ S * μ A ^ k := by
           rw [div_eq_mul_inv, ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal hS₁,
             show ENNReal.ofReal (2⁻¹ : ℝ) = (2 : ℝ≥0∞)⁻¹ by
               rw [ENNReal.ofReal_inv_of_pos (by norm_num)]; norm_num, mul_comm (μ S)]
-  by_contra hno
-  push Not at hno
-  have hlt (b : Fin k → G) : μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} < c := by
-    have hpos : 0 < μ.real S / (2 * K ^ k) := div_pos (ENNReal.toReal_pos hS₀ hS₁) (by positivity)
-    have hφ_ne_top : μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} ≠ ∞ :=
-      (measure_mono (fun _ (hs : _ ∈ {s ∈ S | _}) ↦ hs.1)).trans_lt hS₁.lt_top |>.ne
-    simpa only [c, ofReal_measureReal hφ_ne_top] using (ENNReal.ofReal_lt_ofReal_iff hpos).2 (hno b)
-  have hfi : ∫⁻ b in Mk, μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} ∂μk ≠ ∞ := by
-    refine ((lintegral_mono fun b ↦ (hlt b).le).trans_lt ?_).ne
-    rw [setLIntegral_const]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      (by rw [hMk_meas]; exact ENNReal.pow_lt_top hM_ne_top.lt_top)
-  have hstrict : ∫⁻ b in Mk, μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} ∂μk < ∫⁻ _ in Mk, c ∂μk :=
-    setLIntegral_strict_mono hMk (by rw [hMk_meas]; exact pow_ne_zero k hM_pos)
-      measurable_const hfi (.of_forall fun b _ ↦ hlt b)
-  rw [setLIntegral_const] at hstrict
-  exact (hlower.trans_lt (hstrict.trans_le hc_mul)).false
+  have hMk_pos : μk Mk ≠ 0 := by rw [hMk_meas]; exact pow_ne_zero k hM_pos
+  have hMk_ne_top : μk Mk ≠ ∞ := by rw [hMk_meas]; exact ENNReal.pow_ne_top hM_ne_top
+  have hfi : ∫⁻ b in Mk, μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} ∂μk ≠ ∞ :=
+    ((lintegral_mono fun b ↦ measure_mono fun _ (hs : _ ∈ {s ∈ S | _}) ↦ hs.1).trans_lt
+      (by rw [setLIntegral_const]; exact ENNReal.mul_lt_top hS₁.lt_top hMk_ne_top.lt_top)).ne
+  obtain ⟨b, _, havg⟩ :=
+    exists_setLAverage_le hMk_pos (MeasurableSet.univ_pi fun _ ↦ hM).nullMeasurableSet hfi
+  refine ⟨b, ?_⟩
+  have hle_c : c ≤ μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} :=
+    (ENNReal.mul_le_mul_iff_left hMk_pos hMk_ne_top).1 <|
+      calc c * μk Mk ≤ ∫⁻ b' in Mk, μ {s ∈ S | (fun i ↦ s⁻¹ * b' i) ∈ B} ∂μk :=
+            hc_mul.trans hlower
+        _ = μk Mk * ⨍⁻ b' in Mk, μ {s ∈ S | (fun i ↦ s⁻¹ * b' i) ∈ B} ∂μk :=
+            (measure_mul_setLAverage _ hMk_ne_top).symm
+        _ ≤ μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} * μk Mk := by
+            rw [mul_comm]; exact mul_le_mul_left havg _
+  have hφ_ne_top : μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} ≠ ∞ :=
+    (measure_mono fun _ (hs : _ ∈ {s ∈ S | _}) ↦ hs.1).trans_lt hS₁.lt_top |>.ne
+  have hle_real := ENNReal.toReal_mono hφ_ne_top hle_c
+  rwa [show c.toReal = μ.real S / (2 * K ^ k) from
+    ENNReal.toReal_ofReal (div_nonneg measureReal_nonneg (by positivity))] at hle_real
 
 variable [μ.IsInvInvariant]
 
@@ -587,18 +516,12 @@ private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A)
   have hpow_eq (a : Fin k → G) : eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m) =
       ∫⁻ x, ‖g₀ a x - h₀ x‖ₑ ^ (2 * m) ∂μ := by
     have h1 := eLpNorm_avg_sub_mconvolution_pow_eq hA hm hff₀ hf₀m a
-    have heq : (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
-        ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) =ᵐ[μ] g₀ a - h₀ := by
-      filter_upwards [ae_all_iff.2 fun i : Fin k ↦
-        (measurePreserving_mul_left μ (a i)⁻¹).quasiMeasurePreserving.ae hff₀] with x hx
-      simp [g₀, h₀, mconvolution_normalizedIndicator_eq_cond hA hff₀ x,
-        sum_congr rfl fun i _ ↦ hx i]
-    rwa [eLpNorm_congr_ae heq] at h1
+    rwa [eLpNorm_congr_ae (avg_sub_mconvolution_ae_eq hA hff₀ a)] at h1
   have hmarkov : t ^ (2 * m) * P {a | t ^ (2 * m) ≤ eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m)} ≤
       ∫⁻ a, eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m) ∂P := by
     simp_rw [hpow_eq]
     exact mul_meas_ge_le_lintegral₀
-      (measurable_lintegral_avg_sub_conv hA₀ hA₁ m k hf₀m).aemeasurable _
+      (measurable_lintegral_avg_sub_conv (μ := μ) (A := A) m k hf₀m).aemeasurable _
   have htpow : t ^ (2 * m) = ENNReal.ofReal ((ε / 2) ^ (2 * m)) * eLpNorm f (2 * m) μ ^ (2 * m) :=
     by rw [mul_pow, ENNReal.ofReal_pow (by positivity)]
   have hbound : t ^ (2 * m) * P {a | t < eLpNorm (g₀ a - h₀) (2 * m) μ} ≤
@@ -641,8 +564,7 @@ private theorem measure_good_tuples_ge {A : Set G} (hA : MeasurableSet A)
   have hbad := measure_bad_tuples_le hA hA₀ hA₁ hm hk hf hff₀ hf₀m hε₀ hconst hf0
   have huniv : P (Set.univ.pi fun _ : Fin k ↦ A) = 1 := by
     rw [Measure.pi_pi]
-    simp only [ProbabilityTheory.cond, smul_apply, smul_eq_mul, Measure.restrict_apply hA,
-      Set.inter_self, ENNReal.inv_mul_cancel hA₀ hA₁, prod_const_one]
+    simp [cond_apply_self hA₀ hA₁]
   have h1 : (1 : ℝ≥0∞) ≤
       P ((Set.univ.pi fun _ : Fin k ↦ A) ∩ {a | eLpNorm (g₀ a - h₀) (2 * m) μ ≤ t}) +
         (2 : ℝ≥0∞)⁻¹ :=
@@ -711,13 +633,15 @@ private theorem measurableSet_good_tuples {A : Set G} (hA : MeasurableSet A)
       {a | ∫⁻ x, ‖g₀ a x - h₀ x‖ₑ ^ (2 * m) ∂μ ≤ t ^ (2 * m)} := by
     ext a
     have hpow_eq : eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m) =
-        ∫⁻ x, ‖g₀ a x - h₀ x‖ₑ ^ (2 * m) ∂μ :=
-      eLpNorm_pow_eq_lintegral (ν := μ) hm ((hsm1 a).sub hsm2.measurable).aestronglyMeasurable
+        ∫⁻ x, ‖g₀ a x - h₀ x‖ₑ ^ (2 * m) ∂μ := by
+      simpa only [Nat.cast_mul, Nat.cast_ofNat, Pi.sub_apply] using
+        (TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
+          ((hsm1 a).sub hsm2.measurable).aestronglyMeasurable).symm
     change eLpNorm (g₀ a - h₀) (2 * m) μ ≤ t ↔
       ∫⁻ x, ‖g₀ a x - h₀ x‖ₑ ^ (2 * m) ∂μ ≤ t ^ (2 * m)
     rw [← hpow_eq]
     exact (ENNReal.pow_le_pow_left_iff (by omega : 2 * m ≠ 0)).symm
-  exact hset ▸ (measurable_lintegral_avg_sub_conv hA₀ hA₁ m k hf₀m) measurableSet_Iic
+  exact hset ▸ (measurable_lintegral_avg_sub_conv (μ := μ) (A := A) m k hf₀m) measurableSet_Iic
 
 private theorem croot_sisask_const_le {m k : ℕ} (hm : 1 ≤ m) {ε : ℝ} (hε₀ : 0 < ε)
     (hk_real : 256 * (m : ℝ) / ε ^ 2 ≤ (k : ℝ)) :
@@ -783,12 +707,12 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le
   have hPB : (2 : ℝ≥0∞)⁻¹ ≤ Measure.pi (fun _ : Fin k ↦ μ[|A]) B :=
     measure_good_tuples_ge hA hA₀ hA₁ hm hk hf hff₀ hf₀m hε₀ hconst hf0
   have hB_meas : (2 : ℝ≥0∞)⁻¹ * μ A ^ k ≤ (Measure.pi fun _ : Fin k ↦ μ) B := by
-    rw [pi_cond k hA₀ hA₁, smul_apply, smul_eq_mul,
-      Measure.restrict_apply hB, Set.inter_eq_left.2 Set.inter_subset_left] at hPB
-    calc (2 : ℝ≥0∞)⁻¹ * μ A ^ k
-        ≤ (μ A)⁻¹ ^ k * (Measure.pi fun _ : Fin k ↦ μ) B * μ A ^ k := by gcongr
-      _ = (Measure.pi fun _ : Fin k ↦ μ) B := by
-          rw [mul_right_comm, ← mul_pow, ENNReal.inv_mul_cancel hA₀ hA₁, one_pow, one_mul]
+    rw [show B = B ∩ Set.univ.pi fun _ : Fin k ↦ A from
+        (Set.inter_eq_left.2 Set.inter_subset_left).symm,
+      ← Measure.restrict_apply hB, Measure.restrict_pi_pi,
+      Measure.pi_restrict_eq_pow_smul_pi_cond μ A hA₁, smul_apply, smul_eq_mul, Fintype.card_fin,
+      mul_comm]
+    gcongr
   obtain ⟨b, hb⟩ := exists_fiber_measureReal_le hS hA₀ hA₁ hS₀ hS₁ hK hSA hB Set.inter_subset_left
     hB_meas
   refine ⟨{s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B}, fun _ hs ↦ hs.1,
@@ -801,6 +725,13 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le
   refine (eLpNorm_comp_inv_mul_sub_le_of_good hm hs₁.2.2 hs₂.2.2).trans_eq ?_
   rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity), add_halves]
 
+omit [Group G] [MeasurableMul₂ G] [MeasurableInv G] [SigmaFinite μ]
+  [μ.IsMulLeftInvariant] [μ.IsInvInvariant] in
+private theorem measurableEmbedding_op : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) :=
+  .of_measurable_inverse measurable_mul_op
+    (by rw [Set.range_eq_univ.2 MulOpposite.op_surjective]; exact MeasurableSet.univ)
+    measurable_mul_unop MulOpposite.unop_op
+
 omit [SigmaFinite μ] in
 /-- Convolution with a normalised indicator read on the opposite group `Gᵐᵒᵖ`. -/
 private theorem mconvolution_op_normalizedIndicator_apply {A : Set G} (f : G → 𝕜) (y : G) :
@@ -810,10 +741,7 @@ private theorem mconvolution_op_normalizedIndicator_apply {A : Set G} (f : G →
         (MulOpposite.op y) =
       (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) y := by
   intro μop Aop
-  have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) :=
-    .of_measurable_inverse measurable_mul_op
-      (by rw [Set.range_eq_univ.2 MulOpposite.op_surjective]; exact MeasurableSet.univ)
-      measurable_mul_unop MulOpposite.unop_op
+  have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) := measurableEmbedding_op
   have hμop_real : μop.real Aop = μ.real A := by
     simp [measureReal_def, μop, Aop, he.map_apply, Set.preimage_image_eq _ MulOpposite.op_injective]
   rw [mconvolution_def, mconvolution_def, he.integral_map]
@@ -836,26 +764,8 @@ private theorem mconvolution_op_normalizedIndicator_apply {A : Set G} (f : G →
     rw [Pi.smul_apply, Pi.smul_apply, Set.indicator_of_notMem hu', Set.indicator_of_notMem hu,
       smul_zero, zero_mul, mul_zero]
 
-omit [Group G] [MeasurableMul₂ G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant] in
-private theorem measurableEmbedding_op : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) :=
-  .of_measurable_inverse measurable_mul_op
-    (by rw [Set.range_eq_univ.2 MulOpposite.op_surjective]; exact MeasurableSet.univ)
-    measurable_mul_unop MulOpposite.unop_op
-
-omit [Group G] [MeasurableMul₂ G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant] in
-private theorem sigmaFinite_map_op : SigmaFinite (μ.map MulOpposite.op) := ⟨⟨{
-  set := fun n ↦ MulOpposite.op '' spanningSets μ n
-  set_mem := fun _ ↦ trivial
-  finite := fun n ↦ by
-    rw [measurableEmbedding_op.map_apply, Set.preimage_image_eq _ MulOpposite.op_injective]
-    exact measure_spanningSets_lt_top μ n
-  spanning := Set.eq_univ_iff_forall.2 fun x ↦
-    let ⟨n, hn⟩ := Set.mem_iUnion.1
-      (by simp [iUnion_spanningSets] : x.unop ∈ ⋃ n, spanningSets μ n)
-    Set.mem_iUnion.2 ⟨n, x.unop, hn, MulOpposite.op_unop x⟩ }⟩⟩
-
-private theorem eLpNorm_op_sub_eq {A : Set G} (hA : MeasurableSet A) (hA₁ : μ A ≠ ∞)
-    {m : ℕ} (hm : 1 ≤ m) {f : G → 𝕜} (hf : MemLp f (2 * m) μ) (t₁ t₂ : G) :
+omit [SigmaFinite μ] in
+private theorem eLpNorm_op_sub_eq {A : Set G} (t₁ t₂ : G) (m : ℕ) (f : G → 𝕜) :
     let μop : Measure Gᵐᵒᵖ := μ.map MulOpposite.op
     let Aop : Set Gᵐᵒᵖ := MulOpposite.op '' A
     let xop : Gᵐᵒᵖ := (MulOpposite.op t₁)⁻¹ * MulOpposite.op t₂
@@ -865,28 +775,7 @@ private theorem eLpNorm_op_sub_eq {A : Set G} (hA : MeasurableSet A) (hA₁ : μ
       eLpNorm (fun y ↦ (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) (y * (t₁ * t₂⁻¹)) -
         (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) y) (2 * m) μ := by
   intro μop Aop xop gop
-  have : μ.IsMulRightInvariant := isMulRightInvariant_of_left_inv
-  have : MeasurableInv Gᵐᵒᵖ := ⟨measurable_mul_op.comp (measurable_inv.comp measurable_mul_unop)⟩
-  have : μop.IsMulLeftInvariant := Measure.isMulLeftInvariant_map_op μ
-  have : SigmaFinite μop := sigmaFinite_map_op
-  have hAop : MeasurableSet Aop := measurableEmbedding_op.measurableSet_image.2 hA
-  have hAop₁ : μop Aop ≠ ∞ := by
-    rwa [measurableEmbedding_op.map_apply, Set.preimage_image_eq _ MulOpposite.op_injective]
-  have h1p : (1 : ℝ≥0∞) ≤ 2 * m := by exact_mod_cast (show 1 ≤ 2 * m by omega)
-  have hm_op : AEStronglyMeasurable (f ∘ MulOpposite.unop) μop := by
-    have hcomp : μop.map MulOpposite.unop = μ := by
-      rw [Measure.map_map measurable_mul_unop measurable_mul_op]; simp [Function.comp_def]
-    exact (hcomp ▸ hf.aestronglyMeasurable).comp_measurable measurable_mul_unop
-  have hfop : MemLp (f ∘ MulOpposite.unop) (2 * m) μop := by
-    rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le h1p).ne',
-      eLpNorm_map_measure hm_op measurable_mul_op.aemeasurable]
-    exact hf.eLpNorm_lt_top
-  have hμA_int : Integrable ((μop.real Aop)⁻¹ • Aop.indicator (1 : Gᵐᵒᵖ → 𝕜)) μop :=
-    ((integrable_indicator_iff hAop).2 (integrableOn_const hAop₁)).smul _
-  have hh_m := (hμA_int.memLp_mconvolution hfop h1p).aestronglyMeasurable
-  rw [eLpNorm_map_measure (g := fun z ↦ gop (xop⁻¹ * z) - gop z)
-    ((hh_m.comp_measurePreserving (measurePreserving_mul_left μop xop⁻¹)).sub hh_m)
-    measurable_mul_op.aemeasurable]
+  rw [measurableEmbedding_op.eLpNorm_map_measure]
   congr 1; ext y; simp only [Function.comp_apply, gop]
   have hL : xop⁻¹ * MulOpposite.op y = MulOpposite.op (y * (t₁ * t₂⁻¹)) := by
     simp only [xop, mul_inv_rev, inv_inv, ← MulOpposite.op_inv, ← MulOpposite.op_mul]
@@ -907,7 +796,7 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le_right
         eLpNorm (fun y ↦ (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) (y * x) -
             (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) y) (2 * m) μ ≤
           ENNReal.ofReal ε * eLpNorm f (2 * m) μ := by
-  have : μ.IsMulRightInvariant := isMulRightInvariant_of_left_inv
+  have : μ.IsMulRightInvariant := Measure.isMulRightInvariant_of_isInvInvariant μ
   have : MeasurableInv Gᵐᵒᵖ := ⟨measurable_mul_op.comp (measurable_inv.comp measurable_mul_unop)⟩
   set μop : Measure Gᵐᵒᵖ := μ.map MulOpposite.op
   have : μop.IsMulLeftInvariant := Measure.isMulLeftInvariant_map_op μ
@@ -915,8 +804,8 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le_right
     rw [Measure.inv_def, Measure.map_map measurable_inv measurable_mul_op,
       show (Inv.inv : Gᵐᵒᵖ → Gᵐᵒᵖ) ∘ MulOpposite.op = MulOpposite.op ∘ Inv.inv from rfl,
       ← Measure.map_map measurable_mul_op measurable_inv, Measure.map_inv_eq_self μ]⟩
-  have : SigmaFinite μop := sigmaFinite_map_op
   have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) := measurableEmbedding_op
+  have : SigmaFinite μop := he.sigmaFinite_map
   have hμop (E : Set G) : μop (MulOpposite.op '' E) = μ E := by
     rw [he.map_apply, Set.preimage_image_eq _ MulOpposite.op_injective]
   have hμop_real (E : Set G) : μop.real (MulOpposite.op '' E) = μ.real E := by
@@ -928,13 +817,9 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le_right
       exact ⟨fun ⟨_, ⟨s, hs, rfl⟩, _, ⟨a, ha, rfl⟩, h⟩ ↦ ⟨a * s, ⟨a, ha, s, hs, rfl⟩, h⟩,
         fun ⟨_, ⟨a, ha, s, hs, rfl⟩, h⟩ ↦ ⟨_, ⟨s, hs, rfl⟩, _, ⟨a, ha, rfl⟩, h⟩⟩
     rw [hmul, hμop, hμop]; exact hAS
-  have hf_norm_eq : eLpNorm (f ∘ MulOpposite.unop) (2 * m) μop = eLpNorm f (2 * m) μ := by
-    have hcomp : μop.map MulOpposite.unop = μ := by
-      rw [Measure.map_map measurable_mul_unop measurable_mul_op]; simp [Function.comp_def]
-    rw [eLpNorm_map_measure ((hcomp ▸ hf.aestronglyMeasurable).comp_measurable measurable_mul_unop)
-      measurable_mul_op.aemeasurable]; rfl
-  have hfop : MemLp (f ∘ MulOpposite.unop) (2 * m) μop := by
-    rw [memLp_iff_eLpNorm_of_ne_zero (by positivity), hf_norm_eq]; exact hf.eLpNorm_lt_top
+  have hf_norm_eq : eLpNorm (f ∘ MulOpposite.unop) (2 * m) μop = eLpNorm f (2 * m) μ :=
+    he.eLpNorm_map_measure
+  have hfop : MemLp (f ∘ MulOpposite.unop) (2 * m) μop := he.memLp_map_measure_iff.2 hf
   obtain ⟨Top, hTopS, hTop_meas, hTop_size, hTop_ap⟩ :=
     exists_subset_eLpNorm_mconvolution_sub_le (he.measurableSet_image.2 hA)
       (he.measurableSet_image.2 hS) (by rwa [hμop]) (by rwa [hμop]) (by rwa [hμop]) (by rwa [hμop])
@@ -954,7 +839,7 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le_right
     have hxop_mem : (MulOpposite.op t₁)⁻¹ * MulOpposite.op t₂'⁻¹ ∈ Top⁻¹ * Top :=
       ⟨(MulOpposite.op t₁)⁻¹, Set.inv_mem_inv.2 (hTop_eq ▸ ⟨t₁, ht₁, rfl⟩),
         MulOpposite.op t₂'⁻¹, hTop_eq ▸ ⟨t₂'⁻¹, ht₂, rfl⟩, rfl⟩
-    exact ((eLpNorm_op_sub_eq hA hA₁ hm hf t₁ t₂'⁻¹) ▸ hTop_ap _ hxop_mem).trans_eq
+    exact ((eLpNorm_op_sub_eq (μ := μ) t₁ t₂'⁻¹ m f) ▸ hTop_ap _ hxop_mem).trans_eq
       (by rw [hf_norm_eq])
 
 end CrootSisask
