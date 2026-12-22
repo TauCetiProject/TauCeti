@@ -172,23 +172,6 @@ theorem map_comp_corestriction {A B : Rep.{u} k G} (φ : A ⟶ B) (n : ℕ) :
       corestriction S A n ≫ map (MonoidHom.id G) φ n :=
   map_comp_corestrictionApp S φ n
 
-/-- **Corestriction after restriction is multiplication by the index**: for a finite-index
-subgroup `S ≤ G`, the composite `Hⁿ(G, A) ⟶ Hⁿ(S, Res_S A) ⟶ Hⁿ(G, A)` of restriction and
-corestriction is `[G : S]` times the identity, in every degree `n`. -/
-@[reassoc, elementwise]
-theorem map_subtype_id_comp_corestriction (A : Rep.{u} k G) (n : ℕ) :
-    map S.subtype (𝟙 (res S.subtype A)) n ≫ corestriction S A n = S.index • 𝟙 _ := by
-  classical
-  -- The functor `Hⁿ(G, -)` is the composite of two additive functors.
-  have hsmul : map (MonoidHom.id G) (S.index • 𝟙 A) n =
-      (HomologicalComplex.homologyFunctor _ _ n).map ((cochainsFunctor k G).map (S.index • 𝟙 A)) :=
-    rfl
-  rw [← map_unit_comp_coindIso_hom, Category.assoc, coindIso_hom_comp_corestriction, ← map_id_comp,
-    Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, hsmul,
-    CategoryTheory.Functor.map_nsmul, CategoryTheory.Functor.map_nsmul,
-      CategoryTheory.Functor.map_id]
-  exact congrArg (S.index • ·) (CategoryTheory.Functor.map_id _ _)
-
 open scoped Classical in
 /-- **Corestriction after a change-of-group map along the inclusion.** For `G`-representations `X`
 and `Y` and a morphism `f : Res_S X ⟶ Res_S Y` of `S`-representations, the map
@@ -204,6 +187,29 @@ theorem map_subtype_comp_corestriction {X Y : Rep.{u} k G}
         (coindResAdjunction.{u, u, u} k S).counit.app Y) n := by
   rw [← map_resCoindToHom_comp_coindIso_hom, Category.assoc, coindIso_hom_comp_corestriction,
     ← map_id_comp]
+
+/-- **Corestriction after restriction is multiplication by the index**: for a finite-index
+subgroup `S ≤ G`, the composite `Hⁿ(G, A) ⟶ Hⁿ(S, Res_S A) ⟶ Hⁿ(G, A)` of restriction and
+corestriction is `[G : S]` times the identity, in every degree `n`. -/
+@[reassoc, elementwise]
+theorem map_subtype_id_comp_corestriction (A : Rep.{u} k G) (n : ℕ) :
+    map S.subtype (𝟙 (res S.subtype A)) n ≫ corestriction S A n = S.index • 𝟙 _ := by
+  classical
+  -- The functor `Hⁿ(G, -)` is the composite of two additive functors.
+  have hsmul : map (MonoidHom.id G) (S.index • 𝟙 A) n =
+      (HomologicalComplex.homologyFunctor _ _ n).map ((cochainsFunctor k G).map (S.index • 𝟙 A)) :=
+    rfl
+  -- The adjunct of the identity is the unit of restriction–coinduction.
+  have hunit : resCoindToHom S.subtype A (res S.subtype A) (𝟙 _) =
+      (resCoindAdjunction k S.subtype).unit.app A := by
+    rw [← Adjunction.homEquiv_id, Adjunction.mkOfHomEquiv_homEquiv]
+    dsimp only
+    rw [LinearEquiv.coe_toEquiv, resCoindHomEquiv_apply]
+  rw [map_subtype_comp_corestriction, hunit,
+    Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, hsmul,
+    CategoryTheory.Functor.map_nsmul, CategoryTheory.Functor.map_nsmul,
+    CategoryTheory.Functor.map_id]
+  exact congrArg (S.index • ·) (CategoryTheory.Functor.map_id _ _)
 
 omit [S.FiniteIndex] in
 /-- A class in `Hⁿ(G, A)` whose restriction to the subgroup `S` vanishes is killed by the index of

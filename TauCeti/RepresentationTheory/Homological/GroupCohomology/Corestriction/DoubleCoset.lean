@@ -8,7 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Conjugation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
-import TauCeti.Algebra.BigOperators.RightInverse
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction.Conjugation
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.ShapiroConjugation
 
 /-!
@@ -48,8 +49,12 @@ right cosets `H \ G` are the disjoint union over the double cosets of the right 
 Mackey subgroups in `K`, through `(KsH, (K ∩ sHs⁻¹) q) ↦ H s⁻¹ q`, which is
 `TauCeti.mackeyQuotientEquiv` up to inversion.
 
-As in the profinite case, the independence of each summand from the choice of representative is
-deduced from the formula itself, since it holds for every choice.
+The independence of each summand from the choice of representative does not use the formula, and
+needs only that the two Mackey subgroups have finite index in `K`. Replacing `s` by `k s h` with
+`k ∈ K` and `h ∈ H` conjugates the Mackey subgroup by `k` (`TauCeti.mackeySubgroup_conj`); the
+factor `h` is absorbed by an inner automorphism of `H`
+(`TauCeti.groupCohomology.conjRes_mul_of_mem`), and the factor `k` by the invariance of
+corestriction under conjugation (`Subgroup.groupCohomologyConj_comp_corestriction`).
 
 ## Main definitions
 
@@ -82,6 +87,7 @@ deduced from the formula itself, since it holds for every choice.
 public section
 
 open CategoryTheory Rep
+open scoped Pointwise
 
 namespace TauCeti.groupCohomology
 
@@ -134,14 +140,40 @@ theorem map_comp_doubleCosetTerm {A B : Rep.{u} k G} (φ : A ⟶ B) (s : G)
     [(mackeySubgroup s H K).IsFiniteRelIndex K] (n : ℕ) :
     map (MonoidHom.id H) ((resFunctor H.subtype).map φ) n ≫ doubleCosetTerm H K B s n =
       doubleCosetTerm H K A s n ≫ map (MonoidHom.id K) ((resFunctor K.subtype).map φ) n := by
-  rw [doubleCosetTerm_def, doubleCosetTerm_def, Category.assoc, ← map_comp_corestriction,
-    ← Category.assoc, ← Category.assoc, conjRes_def, conjRes_def, ← map_comp, ← map_comp]
-  refine congrArg (· ≫ _) (map_congr rfl ?_ n)
-  ext a
-  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, conjResCoeff_hom_toLinearMap,
-    LinearMap.comp_apply]
-  -- `φ` intertwines the actions of `s` on `A` and on `B`.
-  exact (hom_comm_apply φ s a).symm
+  rw [doubleCosetTerm_def, doubleCosetTerm_def, map_comp_conjRes_assoc, Category.assoc]
+  exact congrArg (_ ≫ ·) (map_comp_corestriction ((mackeySubgroup s H K).subgroupOf K)
+    ((resFunctor K.subtype).map φ) n)
+
+/-- Conjugation and restriction from `H` to a subgroup `L` of `K`, followed by corestriction to
+`K`, is unchanged when the conjugating element `s` is replaced by `k * s * a` with `k ∈ K` and
+`a ∈ H`, and `L` by its conjugate `kLk⁻¹`. The factor `a` is absorbed by an inner automorphism of
+`H` (`conjRes_mul_of_mem`) and the factor `k` by the invariance of corestriction under conjugation
+(`Subgroup.groupCohomologyConj_comp_corestriction`). -/
+private theorem conjRes_comp_corestriction_of_eq_conj_smul (L L' : Subgroup K) [L.FiniteIndex]
+    [L'.FiniteIndex] (k : K) (hL : L' = MulAut.conj k • L) (s : G) (a : H)
+    (hs : ∀ y : L, s⁻¹ * (K.subtype.comp L.subtype) y * s ∈ H)
+    (hs' : ∀ y : L', (k * s * a)⁻¹ * (K.subtype.comp L'.subtype) y * (k * s * a) ∈ H) (n : ℕ) :
+    conjRes M H (K.subtype.comp L'.subtype) (k * s * a) hs' n ≫
+        corestriction L' (res K.subtype M) n =
+      conjRes M H (K.subtype.comp L.subtype) s hs n ≫ corestriction L (res K.subtype M) n := by
+  subst hL
+  rw [← Subgroup.groupCohomologyConj_comp_corestriction L (res K.subtype M) k n,
+    Subgroup.groupCohomologyConj_eq_conjRes, ← Category.assoc, conjRes_comp_conjRes]
+  exact congrArg (· ≫ _) (conjRes_mul_of_mem M H _ (k * s) _ a n)
+
+/-- **Each summand of the double coset formula depends only on the double coset** `KsH` of its
+representative `s`, in every degree. No finiteness of the index of `H` is needed beyond that of
+the two Mackey subgroups in `K`. -/
+theorem doubleCosetTerm_eq_of_mk_eq {s s' : G} [(mackeySubgroup s H K).IsFiniteRelIndex K]
+    [(mackeySubgroup s' H K).IsFiniteRelIndex K]
+    (h : DoubleCoset.mk K H s = DoubleCoset.mk K H s') (n : ℕ) :
+    doubleCosetTerm H K M s n = doubleCosetTerm H K M s' n := by
+  obtain ⟨k, hk, a, ha, rfl⟩ := DoubleCoset.eq.mp h
+  rw [doubleCosetTerm_def, doubleCosetTerm_def]
+  -- The Mackey subgroup of `k * s * a` is the conjugate by `k` of that of `s`.
+  exact (conjRes_comp_corestriction_of_eq_conj_smul H K M _ _ ⟨k, hk⟩
+    (by rw [mackeySubgroup_conj hk ha, Subgroup.conj_smul_subgroupOf mackeySubgroup_le_right])
+    s ⟨a, ha⟩ _ _ n).symm
 
 /-! ### The double coset formula -/
 
@@ -283,17 +315,6 @@ theorem corestriction_comp_map_subtype_eq_finsum
   let := Fintype.ofFinite (DoubleCoset.Quotient (K : Set G) (H : Set G))
   rw [finsum_eq_sum_of_fintype]
   exact corestriction_comp_map_subtype_eq_sum_doubleCosetTerm H K M r hr n
-
-/-- **Each summand of the double coset formula depends only on the double coset** `KsH` of its
-representative `s`, in every degree. -/
-theorem doubleCosetTerm_eq_of_mk_eq {s s' : G} (h : DoubleCoset.mk K H s = DoubleCoset.mk K H s')
-    (n : ℕ) : doubleCosetTerm H K M s n = doubleCosetTerm H K M s' n := by
-  let := Fintype.ofFinite (DoubleCoset.Quotient (K : Set G) (H : Set G))
-  exact Function.RightInverse.eq_of_sum_eq DoubleCoset.out_eq'
-    (fun s ↦ doubleCosetTerm H K M s n)
-    (fun r hr ↦ (corestriction_comp_map_subtype_eq_sum_doubleCosetTerm H K M r hr n).symm.trans
-      (corestriction_comp_map_subtype_eq_sum_doubleCosetTerm H K M Quotient.out
-        DoubleCoset.out_eq' n)) h
 
 end Formula
 

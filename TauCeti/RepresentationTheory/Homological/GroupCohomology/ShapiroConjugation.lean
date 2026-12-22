@@ -90,9 +90,10 @@ theorem coindIso_hom_comp_conjRes (h : ∀ b, s⁻¹ * β b * s ∈ H) (n : ℕ)
   simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
     conjResCoeff_hom_toLinearMap, innerConjCoeff_hom_toLinearMap,
     Representation.IntertwiningMap.toLinearMap_apply]
-  -- The counit evaluates at `1` and `s⁻¹ • Ψ` is `x ↦ Ψ (x * s⁻¹)`, so the left side is
-  -- `s • Ψ (1 * s⁻¹)` by definition.
-  exact congrArg (fun x ↦ M.ρ s (Ψ.val x)) (one_mul s⁻¹)
+  -- The counit evaluates at `1` and `s⁻¹ • Ψ` is `x ↦ Ψ (x * s⁻¹)`, so both sides are
+  -- `s • Ψ(s⁻¹)`.
+  rw [Rep.resCoindAdjunction_counit_app_hom_apply, coindConjResCoeff_hom_apply]
+  simp only [C, coindFunctor_obj, Rep.of_ρ, Representation.coe_coind_apply, one_mul]
 
 end Shapiro
 
