@@ -31,7 +31,7 @@ The idempotent is unique up to a path of idempotents for homotopies through inve
 `1 + (z - 1) x`. The idempotent of `1 + (z - 1) e`, for `e` idempotent, is `e` itself
 (`IsIdempotentElem.linearLoopIdempotent_eq`), and the construction is natural for continuous
 homomorphisms of algebras when the loop `1 + (z - 1) a` is invertible
-(`ContinuousAlgHom.map_linearLoopIdempotent`). The idempotent depends continuously on `a` where the
+(`AlgHom.map_linearLoopIdempotent`). The idempotent depends continuously on `a` where the
 loop is invertible (`TauCeti.continuousAt_linearLoopIdempotent`), a case of the continuity of the
 Riesz idempotent of the part of the spectrum in a set whose frontier misses the spectrum
 (`TauCeti.continuousAt_rieszIdempotent_spectrumClopensOf`). Hence idempotents joined by a path of
@@ -230,12 +230,13 @@ theorem _root_.IsIdempotentElem.linearLoopIdempotent_eq {e : A} (he : IsIdempote
 
 /-- The idempotent of a linear loop is natural for continuous homomorphisms of Banach algebras,
 when the linear loop `1 + (z - 1) a` is invertible. -/
-theorem _root_.ContinuousAlgHom.map_linearLoopIdempotent {B : Type*} [NormedRing B]
-    [NormedAlgebra ℂ B] [CompleteSpace B] (φ : A →A[ℂ] B) {a : A}
-    (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
+theorem _root_.AlgHom.map_linearLoopIdempotent {F B : Type*} [NormedRing B]
+    [NormedAlgebra ℂ B] [CompleteSpace B] [FunLike F A B] [AlgHomClass F ℂ A B] (φ : F)
+    (hφ : Continuous φ) {a : A} (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
     φ (linearLoopIdempotent a) = linearLoopIdempotent (φ a) := by
   simpa only [linearLoopIdempotent_def, spectrumHalfPlaneClopens_def] using
-    φ.map_rieszIdempotent_spectrumClopensOf (disjoint_frontier_halfPlane_spectrum_iff.2 h)
+    AlgHom.map_rieszIdempotent_spectrumClopensOf φ hφ
+      (disjoint_frontier_halfPlane_spectrum_iff.2 h)
 
 /-- **Continuity of the idempotent of a linear loop**: where the linear loop `1 + (z - 1) a` is
 invertible, its idempotent depends continuously on `a`. -/

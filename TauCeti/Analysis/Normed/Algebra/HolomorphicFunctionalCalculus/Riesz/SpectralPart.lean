@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Ries
 import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.Topology.Connected.Clopen
 
 /-!
 # Riesz idempotents of the part of the spectrum in a set
@@ -17,7 +18,7 @@ Let `a` be an element of a complex Banach algebra `A`, and let `U` be a set of c
 frontier misses the spectrum `σ(a)`. Then the part of `σ(a)` in `U` is a clopen part of the
 spectrum, `TauCeti.spectrumClopensOf a U`. This file proves that its Riesz idempotent is natural
 for continuous homomorphisms of algebras
-(`ContinuousAlgHom.map_rieszIdempotent_spectrumClopensOf`) and, for fixed `U`, depends
+(`AlgHom.map_rieszIdempotent_spectrumClopensOf`) and, for fixed `U`, depends
 continuously on `a` (`TauCeti.continuousAt_rieszIdempotent_spectrumClopensOf`).
 
 Continuity follows from naturality. A continuous family `f : X → A` over a compact space `X`, such
@@ -33,7 +34,7 @@ that the frontier of `U` misses the spectrum of every `f x`, is one element of t
 
 ## Main statements
 
-* `ContinuousAlgHom.map_rieszIdempotent_spectrumClopensOf`: naturality of its Riesz idempotent.
+* `AlgHom.map_rieszIdempotent_spectrumClopensOf`: naturality of its Riesz idempotent.
 * `TauCeti.continuousAt_rieszIdempotent_spectrumClopensOf` and
   `Continuous.rieszIdempotent_spectrumClopensOf`: continuity of its Riesz idempotent.
 -/
@@ -47,18 +48,6 @@ namespace TauCeti
 section Clopens
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
-
-/-- When the frontier of `U` misses `s`, the points of `s` in `U` are those in the interior of `U`,
-so they form a clopen subset of `s`. -/
-private theorem isClopen_preimage_val_of_disjoint_frontier {X : Type*} [TopologicalSpace X]
-    {s U : Set X} (h : Disjoint (frontier U) s) : IsClopen (Subtype.val ⁻¹' U : Set s) := by
-  have hU : (Subtype.val ⁻¹' U : Set s) = Subtype.val ⁻¹' interior U := by
-    ext x
-    refine ⟨fun hx ↦ ?_, fun hx ↦ interior_subset (s := U) hx⟩
-    by_contra hx'
-    exact h.notMem_of_mem_right x.property ⟨subset_closure hx, hx'⟩
-  rw [hU]
-  exact isClopen_preimage_val isOpen_interior (h.mono_left frontier_interior_subset)
 
 open Classical in
 /-- The part of the spectrum of `a` in the set `U`, as a clopen subset of the spectrum. It is the
@@ -105,12 +94,12 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {a :
 
 /-- **Naturality**: when the frontier of `U` misses the spectrum of `a`, continuous homomorphisms of
 Banach algebras preserve the Riesz idempotent of the part of the spectrum in `U`. -/
-theorem ContinuousAlgHom.map_rieszIdempotent_spectrumClopensOf {B : Type*} [NormedRing B]
-    [NormedAlgebra ℂ B] [CompleteSpace B] (φ : A →A[ℂ] B)
-    (h : Disjoint (frontier U) (spectrum ℂ a)) :
+theorem AlgHom.map_rieszIdempotent_spectrumClopensOf {F B : Type*} [NormedRing B]
+    [NormedAlgebra ℂ B] [CompleteSpace B] [FunLike F A B] [AlgHomClass F ℂ A B] (φ : F)
+    (hφ : Continuous φ) (h : Disjoint (frontier U) (spectrum ℂ a)) :
     φ (rieszIdempotent a (spectrumClopensOf a U)) =
       rieszIdempotent (φ a) (spectrumClopensOf (φ a) U) :=
-  φ.map_rieszIdempotent a fun x ↦ by
+  AlgHom.map_rieszIdempotent φ hφ a fun x ↦ by
     rw [mem_spectrumClopensOf (h.mono_right (AlgHom.spectrum_apply_subset φ a)),
       mem_spectrumClopensOf h]
 
@@ -126,13 +115,13 @@ private theorem continuous_rieszIdempotent_spectrumClopensOf_of_compactSpace {X 
   have hF : Disjoint (frontier U) (spectrum ℂ F) := Set.disjoint_left.2 fun μ hμ ↦
     spectrum.notMem_iff.2 <| (ContinuousMap.isUnit_iff_forall_isUnit _).2 fun x ↦
       spectrum.notMem_iff.1 ((h x).notMem_of_mem_left hμ)
-  let ev (x : X) : C(X, A) →A[ℂ] A :=
-    ⟨FunLike.evalAlgHom ℂ C(X, A) x, (ContinuousMap.evalCLM ℂ x).continuous⟩
+  let ev (x : X) : C(X, A) →ₐ[ℂ] A := FunLike.evalAlgHom ℂ C(X, A) x
   have hev (x : X) (g : C(X, A)) : ev x g = g x := rfl
   have hFx (x : X) : F x = f x := rfl
   have heval (x : X) : rieszIdempotent (f x) (spectrumClopensOf (f x) U) =
       rieszIdempotent F (spectrumClopensOf F U) x := by
-    have := (ev x).map_rieszIdempotent_spectrumClopensOf hF
+    have := AlgHom.map_rieszIdempotent_spectrumClopensOf (ev x)
+      (ContinuousMap.evalCLM ℂ x).continuous hF
     rwa [hev, hev, hFx, eq_comm] at this
   simpa only [heval] using (rieszIdempotent F (spectrumClopensOf F U)).continuous
 
