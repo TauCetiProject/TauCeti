@@ -37,10 +37,10 @@ and they number `j! S(#α, j)` by `TauCeti.card_surjective_eq_factorial_mul_stir
 
 ## Main declarations
 
-* `Setoid.card_subtype_card_quotient_eq`: a finite type `α` has `S(#α, j)` equivalence relations
-  with exactly `j` classes.
-* `Setoid.card_subtype_card_quotient_le`: it has `∑_{j ≤ n} S(#α, j)` equivalence relations with
-  at most `n` classes.
+* `Setoid.card_subtype_card_quotient_eq_stirlingSecond`: a finite type `α` has `S(#α, j)`
+  equivalence relations with exactly `j` classes.
+* `Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond`: it has `∑_{j ≤ n} S(#α, j)`
+  equivalence relations with at most `n` classes.
 * `Nat.card_setoid`: it has `B(#α)` equivalence relations.
 
 ## References
@@ -57,7 +57,7 @@ namespace Setoid
 
 /-- **Equivalence relations with `j` classes** (Stanley, §1.9, the Twelvefold Way, entry 9):
 a finite type `α` has `S(#α, j)` equivalence relations with exactly `j` classes. -/
-theorem card_subtype_card_quotient_eq (α : Type*) [Finite α] (j : ℕ) :
+theorem card_subtype_card_quotient_eq_stirlingSecond (α : Type*) [Finite α] (j : ℕ) :
     Nat.card {r : Setoid α // Nat.card (Quotient r) = j} =
       Nat.stirlingSecond (Nat.card α) j := by
   classical
@@ -82,12 +82,13 @@ theorem card_subtype_card_quotient_eq (α : Type*) [Finite α] (j : ℕ) :
 /-- **Equivalence relations with at most `n` classes** (Stanley, §1.9, the Twelvefold Way,
 entry 7): a finite type `α` has `∑_{j ≤ n} S(#α, j)` equivalence relations with at most `n`
 classes. -/
-theorem card_subtype_card_quotient_le (α : Type*) [Finite α] (n : ℕ) :
+theorem card_subtype_card_quotient_le_eq_sum_stirlingSecond (α : Type*) [Finite α] (n : ℕ) :
     Nat.card {r : Setoid α // Nat.card (Quotient r) ≤ n} =
       ∑ j ∈ range (n + 1), Nat.stirlingSecond (Nat.card α) j := by
   classical
   have := Fintype.ofFinite (Setoid α)
-  simp_rw [← card_subtype_card_quotient_eq, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp_rw [← card_subtype_card_quotient_eq_stirlingSecond, Nat.card_eq_fintype_card,
+    Fintype.card_subtype]
   simpa only [mem_range, Nat.lt_succ_iff] using (sum_card_fiberwise_eq_card_filter univ
     (range (n + 1)) fun r : Setoid α ↦ Nat.card (Quotient r)).symm
 
@@ -96,6 +97,6 @@ end Setoid
 /-- **Bell numbers count equivalence relations** (Stanley, §1.9): a finite type `α` has `B(#α)`
 equivalence relations. -/
 theorem Nat.card_setoid (α : Type*) [Finite α] : Nat.card (Setoid α) = Nat.bell (Nat.card α) := by
-  rw [Nat.bell_eq_sum_stirlingSecond, ← Setoid.card_subtype_card_quotient_le,
+  rw [Nat.bell_eq_sum_stirlingSecond, ← Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond,
     Nat.card_congr (Equiv.subtypeUnivEquiv fun r ↦
       Nat.card_le_card_of_surjective _ Quotient.mk_surjective)]
