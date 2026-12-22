@@ -8,8 +8,7 @@ module
 public import TauCeti.Dynamics.OrbitWindow
 public import TauCeti.InformationTheory.PartitionEntropy
 public import Mathlib.MeasureTheory.MeasurableSpace.Pi
-import Mathlib.Analysis.Subadditive
-import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.Subadditive
 
 /-!
 # Kolmogorov–Sinai entropy
@@ -400,36 +399,11 @@ theorem tendsto_partitionEntropyRate [IsZeroOrProbabilityMeasure μ]
     (hT : MeasurePreserving T μ μ) (ha : Measurable a) :
     Tendsto (fun n : ℕ ↦ countablePartitionEntropy μ (iteratedPartitionLabel T a n) / n) atTop
       (𝓝 (partitionEntropyRate μ T a)) := by
-  set H : ℕ → ℝ≥0∞ := fun n ↦ countablePartitionEntropy μ (iteratedPartitionLabel T a n)
-  rcases eq_or_ne (countablePartitionEntropy μ a) ∞ with htop | hfin
-  · have hH : ∀ n, 0 < n → H n / n = ∞ := fun n hn ↦ by
-      have := countablePartitionEntropy_le_iteratedPartitionLabel T a hn (μ := μ)
-      rw [htop, top_le_iff] at this
-      simp only [H, this]
-      exact ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top n)
-    have hrate : partitionEntropyRate μ T a = ∞ :=
-      top_le_iff.mp (le_partitionEntropyRate_iff.mpr fun n hn ↦ (hH n hn).ge)
-    rw [hrate]
-    exact tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨1, fun n hn ↦ (hH n hn).symm⟩)
-  have hHfin : ∀ n, H n ≠ ∞ := countablePartitionEntropy_iteratedPartitionLabel_ne_top hT ha hfin
-  set u : ℕ → ℝ := fun n ↦ (H n).toReal
-  have hu : Subadditive u := fun m n ↦ by
-    rw [← ENNReal.toReal_add (hHfin m) (hHfin n)]
-    exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hHfin m, hHfin n⟩)
-      (countablePartitionEntropy_iteratedPartitionLabel_add_le hT ha m n)
-  have hbdd : BddBelow (Set.range fun n ↦ u n / n) :=
-    ⟨0, by rintro _ ⟨n, rfl⟩; positivity⟩
-  have hHu : ∀ n, 0 < n → H n / n = ENNReal.ofReal (u n / n) := fun n hn ↦ by
-    rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hn), ENNReal.ofReal_toReal (hHfin n),
-      ENNReal.ofReal_natCast]
-  have hlim : Tendsto (fun n ↦ H n / n) atTop (𝓝 (ENNReal.ofReal hu.lim)) :=
-    (ENNReal.tendsto_ofReal (hu.tendsto_lim hbdd)).congr'
-      (eventually_atTop.mpr ⟨1, fun n hn ↦ (hHu n hn).symm⟩)
-  convert hlim using 2
-  refine le_antisymm (ge_of_tendsto hlim (eventually_atTop.mpr ⟨1, fun n hn ↦
-    partitionEntropyRate_le_div hn μ T a⟩)) (le_partitionEntropyRate_iff.mpr fun n hn ↦ ?_)
-  rw [hHu n hn]
-  exact ENNReal.ofReal_le_ofReal (hu.lim_le_div hbdd hn.ne')
+  rw [partitionEntropyRate_def]
+  refine tendsto_div_ennreal_of_subadditive_of_le
+    (countablePartitionEntropy_iteratedPartitionLabel_add_le hT ha) fun n hn ↦ ?_
+  rw [countablePartitionEntropy_iteratedPartitionLabel_one]
+  exact countablePartitionEntropy_le_iteratedPartitionLabel T a hn
 
 end Subadditive
 

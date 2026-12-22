@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.Algebra.Group.Subgroup.Lattice
 
 /-!
-# Bi-invariant functions on tuples and conjugation-invariant functions
+# Bi-invariant functions
+
+For a subgroup `K` of a group `G`, a function `f` on `G` is `K`-bi-invariant
+(`Subgroup.BiInvariant`) if `f (a * x * b) = f x` for all `a b ∈ K`. Every function is
+bi-invariant for the trivial subgroup, and the functions bi-invariant for the full subgroup are
+the constants.
 
 For a subgroup `H` of a group `G`, a function on `H × (ι → G)` that is invariant under
 `(h, t) ↦ (a * h * b, a * t * b)` for `a b : H` is determined by its values on
@@ -17,6 +22,10 @@ conjugation by `H`. This file records that the two sets of functions are in bije
 
 ## Main results
 
+* `Subgroup.BiInvariant`: invariance under left and right translation by `K`.
+* `Subgroup.biInvariant_bot`, `Subgroup.biInvariant_top_iff`: the trivial and the full subgroup.
+* `Subgroup.BiInvariant.comp_eq_of_forall_mem_doubleCoset`: a map sending every `x` into its
+  double coset `K x K` fixes every bi-invariant function.
 * `Subgroup.tupleBiInvariantFunctions`: the functions on `H × (ι → G)` invariant under diagonal
   left and right multiplication by `H`.
 * `Subgroup.tupleConjInvariantFunctions`: the functions on `ι → G` invariant under simultaneous
@@ -35,6 +44,52 @@ conjugation by `H`. This file records that the two sets of functions are in bije
 public section
 
 namespace Subgroup
+
+section BiInvariant
+
+variable {k G : Type*} [Group G]
+
+/-- A function is `K`-bi-invariant if it is invariant under left and right translation by
+elements of `K`. -/
+def BiInvariant (K : Subgroup G) (f : G → k) : Prop :=
+  ∀ a b : K, ∀ x : G, f (a * x * b) = f x
+
+/-- The defining property of `Subgroup.BiInvariant`. -/
+theorem biInvariant_iff {K : Subgroup G} {f : G → k} :
+    K.BiInvariant f ↔ ∀ a b : K, ∀ x : G, f (a * x * b) = f x :=
+  Iff.rfl
+
+variable {K : Subgroup G} {f : G → k}
+
+/-- A bi-invariant function is left `K`-invariant. -/
+theorem BiInvariant.mul_left (hf : K.BiInvariant f) (x : G) {a : G} (ha : a ∈ K) :
+    f (a * x) = f x := by
+  simpa using hf ⟨a, ha⟩ 1 x
+
+/-- A bi-invariant function is right `K`-invariant. -/
+theorem BiInvariant.mul_right (hf : K.BiInvariant f) (x : G) {b : G} (hb : b ∈ K) :
+    f (x * b) = f x := by
+  simpa using hf 1 ⟨b, hb⟩ x
+
+/-- Every function is bi-invariant for the trivial subgroup. -/
+@[simp] theorem biInvariant_bot (f : G → k) : (⊥ : Subgroup G).BiInvariant f := fun a b x => by
+  rw [(mem_bot.1 a.property : (a : G) = 1), (mem_bot.1 b.property : (b : G) = 1), one_mul,
+    mul_one]
+
+/-- The functions that are bi-invariant for the full subgroup are the constant functions. -/
+@[simp] theorem biInvariant_top_iff : (⊤ : Subgroup G).BiInvariant f ↔ ∀ x, f x = f 1 := by
+  refine ⟨fun hf x => by simpa using hf.mul_right 1 (mem_top x), fun hf _ _ x => ?_⟩
+  rw [hf, hf x]
+
+/-- If `σ` maps every element `x` into its double coset `K x K`, then `f ∘ σ = f` for every
+`K`-bi-invariant function `f`. -/
+theorem BiInvariant.comp_eq_of_forall_mem_doubleCoset {σ : G → G}
+    (hσK : ∀ x, ∃ k₁ ∈ K, ∃ k₂ ∈ K, σ x = k₁ * x * k₂) (hf : K.BiInvariant f) :
+    (fun y ↦ f (σ y)) = f := funext fun y ↦ by
+  obtain ⟨k₁, hk₁, k₂, hk₂, hy⟩ := hσK y
+  rw [hy, hf.mul_right _ hk₂, hf.mul_left _ hk₁]
+
+end BiInvariant
 
 variable {G : Type*} [Group G] (H : Subgroup G) (ι X : Type*)
 

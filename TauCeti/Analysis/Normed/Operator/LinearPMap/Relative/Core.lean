@@ -105,7 +105,8 @@ variable {R E F : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- A bundled relative bound on the restriction to a core of the first map extends
 to the entire original domain when the second
-operator is closed and its target is complete. The constants need not be nonnegative. -/
+operator is closed and its target is complete. The bundled bound includes containment
+of the core in the second operator’s domain. The constants need not be nonnegative. -/
 theorem HasCore.isRelativelyBounded_of_domRestrict
     {G : Type*} [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
     {B : E →ₗ.[R] G} {D : Submodule R E} (hD : A.HasCore D)

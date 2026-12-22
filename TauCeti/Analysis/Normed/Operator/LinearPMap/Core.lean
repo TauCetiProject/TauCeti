@@ -5,8 +5,9 @@ Authors: Jin Guu
 -/
 module
 
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
-public import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Analysis.Normed.Group.Continuity
 
 /-!
 # Norm equality on graph-dense restrictions and cores
@@ -39,6 +40,11 @@ separate hypotheses for this two-way application.
   give equality of the original domains and action norms for closed maps with complete targets.
 * `LinearPMap.HasCore.domain_eq_and_norm_eq`: the shared-core form of this comparison.
 
+## Provenance
+
+The closed-graph admission step follows the Apache-2.0 DKPS formalization
+(`DavisKahan/Sources/DavisKahan1970/SineTheta/CommonCore.lean`, Kitware, Inc., Jon Crall),
+as recorded in `TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore`.
 -/
 
 public section
@@ -105,8 +111,9 @@ theorem exists_mem_domain_tendsto_of_cauchy_graph_map
         (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
         (𝓝 ((x : E), A x))) (𝓝 ((x : E), A x)) := tendsto_comap
   obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
-  obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
-    (fun s : (A.domRestrict D).domain ↦ hBD s.property) hlim.fst_nhds hy
+  have hgraph := hB.mem_of_tendsto (hlim.fst_nhds.prodMk_nhds hy)
+    (.of_forall fun s : (A.domRestrict D).domain ↦ B.mem_graph ⟨s, hBD s.property⟩)
+  obtain ⟨hx, hvalue⟩ := (B.exists_apply_eq_iff_mem_graph).2 hgraph
   refine ⟨hx, ?_⟩
   rw [hvalue]
   exact hy
