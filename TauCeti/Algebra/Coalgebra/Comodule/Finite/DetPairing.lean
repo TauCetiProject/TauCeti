@@ -7,10 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The self-duality of a rank two comodule of determinant one
@@ -21,17 +22,17 @@ and the form `(v, w) ↦ v₀ w₁ - v₁ w₀` is equivariant. They satisfy the
 its own dual in the category of finitely generated comodules, and the closed circle, the form
 evaluated at the vector, is `-2`.
 
-The standard representation of `SL₂` is the main example. Its closed circle `-2` is the loop value
-at which the Temperley–Lieb category describes the representations of `SL₂`.
+The standard representation of `SL₂` is the main example, in
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardPairing`.
 
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.detPairing`: the self-duality of a rank two comodule of determinant one.
-* `TauCeti.SpecialLinear.standardPairing`: the self-duality of the standard representation of
-  `SL₂`.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.detPairing_coevaluation_apply`,
+  `TauCeti.FGComoduleCat.detPairing_evaluation_tmul`: its coevaluation and its evaluation.
 * `TauCeti.FGComoduleCat.detPairing_circle`: its closed circle is `-2`.
 
 ## References
@@ -64,43 +65,107 @@ private noncomputable def detCap : M ⊗[R] M →ₗ[R] R :=
   LinearMap.mul' R R ∘ₗ TensorProduct.map (b.coord 0) (b.coord 1) -
     LinearMap.mul' R R ∘ₗ TensorProduct.map (b.coord 1) (b.coord 0)
 
-private theorem detCup_one : detCup b 1 = b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1 := by
+private theorem detCup_apply (r : R) : detCup b r = r • (b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1) := by
   simp [detCup]
 
 private theorem detCap_tmul (v w : M) :
     detCap b (v ⊗ₜ w) = b.repr v 0 * b.repr w 1 - b.repr v 1 * b.repr w 0 := by
   simp [detCap]
 
+private theorem detCap_zero_tmul (v : M) : detCap b (b 0 ⊗ₜ v) = b.repr v 1 := by
+  simp [detCap_tmul]
+
+private theorem detCap_one_tmul (v : M) : detCap b (b 1 ⊗ₜ v) = -b.repr v 0 := by
+  simp [detCap_tmul]
+
+private theorem detCap_tmul_zero (v : M) : detCap b (v ⊗ₜ b 0) = -b.repr v 1 := by
+  simp [detCap_tmul]
+
+private theorem detCap_tmul_one (v : M) : detCap b (v ⊗ₜ b 1) = b.repr v 0 := by
+  simp [detCap_tmul]
+
+private theorem repr_smul_add_repr_smul (v : M) : b.repr v 0 • b 0 + b.repr v 1 • b 1 = v := by
+  rw [← Fin.sum_univ_two fun i ↦ b.repr v i • b i, b.sum_repr]
+
+private theorem zigzag_left (v : M) :
+    (detCap b).rTensor M
+      ((TensorProduct.assoc R M M M).symm (v ⊗ₜ (b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1))) = 1 ⊗ₜ v := by
+  have h (r : R) (x : M) : r ⊗ₜ[R] x = 1 ⊗ₜ (r • x) := by
+    rw [← TensorProduct.smul_tmul, smul_eq_mul, mul_one]
+  rw [TensorProduct.tmul_sub, map_sub, map_sub, TensorProduct.assoc_symm_tmul,
+    TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul,
+    detCap_tmul_one, detCap_tmul_zero, h, h (-_), ← TensorProduct.tmul_sub, neg_smul,
+    sub_neg_eq_add, repr_smul_add_repr_smul]
+
+private theorem zigzag_right (v : M) :
+    (detCap b).lTensor M
+      (TensorProduct.assoc R M M M ((b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1) ⊗ₜ v)) = v ⊗ₜ 1 := by
+  have h (r : R) (x : M) : x ⊗ₜ[R] r = (r • x) ⊗ₜ 1 := by
+    rw [TensorProduct.smul_tmul, smul_eq_mul, mul_one]
+  rw [TensorProduct.sub_tmul, map_sub, map_sub, TensorProduct.assoc_tmul,
+    TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
+    detCap_zero_tmul, detCap_one_tmul, h, h (-_), ← TensorProduct.sub_tmul, neg_smul,
+    sub_neg_eq_add, add_comm, repr_smul_add_repr_smul]
+
 private theorem detCap_rTensor_comp_detCup_lTensor :
     (detCap b).rTensor M ∘ₗ (TensorProduct.assoc R M M M).symm.toLinearMap ∘ₗ
         (detCup b).lTensor M =
-      (TensorProduct.lid R M).symm.toLinearMap ∘ₗ (TensorProduct.rid R M).toLinearMap := by
-  refine TensorProduct.ext (b.ext fun i ↦ LinearMap.ext_ring ?_)
-  change (detCap b).rTensor M ((TensorProduct.assoc R M M M).symm (b i ⊗ₜ detCup b 1)) =
-    (TensorProduct.lid R M).symm (TensorProduct.rid R M (b i ⊗ₜ (1 : R)))
-  rw [detCup_one]
-  fin_cases i <;> simp [TensorProduct.tmul_sub, TensorProduct.neg_tmul, detCap_tmul]
+      (TensorProduct.lid R M).symm.toLinearMap ∘ₗ (TensorProduct.rid R M).toLinearMap :=
+  TensorProduct.ext' fun v r ↦ by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul,
+      detCup_apply, TensorProduct.tmul_smul, map_smul, zigzag_left, TensorProduct.rid_tmul,
+      TensorProduct.lid_symm_apply]
 
 private theorem detCap_lTensor_comp_detCup_rTensor :
     (detCap b).lTensor M ∘ₗ (TensorProduct.assoc R M M M).toLinearMap ∘ₗ (detCup b).rTensor M =
-      (TensorProduct.rid R M).symm.toLinearMap ∘ₗ (TensorProduct.lid R M).toLinearMap := by
-  refine TensorProduct.ext (LinearMap.ext_ring (b.ext fun i ↦ ?_))
-  change (detCap b).lTensor M (TensorProduct.assoc R M M M (detCup b 1 ⊗ₜ b i)) =
-    (TensorProduct.rid R M).symm (TensorProduct.lid R M ((1 : R) ⊗ₜ b i))
-  rw [detCup_one]
-  fin_cases i <;> simp [TensorProduct.sub_tmul, TensorProduct.tmul_neg, detCap_tmul]
+      (TensorProduct.rid R M).symm.toLinearMap ∘ₗ (TensorProduct.lid R M).toLinearMap :=
+  TensorProduct.ext' fun r v ↦ by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_tmul,
+      detCup_apply, ← TensorProduct.smul_tmul', map_smul, zigzag_right, TensorProduct.lid_tmul,
+      TensorProduct.rid_symm_apply]
 
 variable {b}
 
-private theorem coact_tmul (i j : Fin 2) :
-    Comodule.coact (R := R) (C := C) (M := M ⊗[R] M) (b i ⊗ₜ b j) =
-      ∑ k, ∑ l, (b k ⊗ₜ[R] b l) ⊗ₜ[R]
-        (Comodule.coefficientMatrix (C := C) b k i *
-          Comodule.coefficientMatrix (C := C) b l j) := by
-  rw [Comodule.tensor_coact, Comodule.tensorCoact_tmul,
-    Comodule.coact_basis_eq_sum_coefficientMatrix, Comodule.coact_basis_eq_sum_coefficientMatrix,
-    TensorProduct.sum_tmul, map_sum]
-  simp only [TensorProduct.tmul_sum, map_sum, Comodule.tensorCombine_tmul_tmul]
+/-- The vector `b₁ ⊗ b₀ - b₀ ⊗ b₁` is invariant. -/
+private theorem coact_detCup_one (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
+    Comodule.coact (R := R) (C := C) (M := M ⊗[R] M) (b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1) =
+      (b 1 ⊗ₜ[R] b 0 - b 0 ⊗ₜ[R] b 1) ⊗ₜ[R] (1 : C) := by
+  rw [map_sub, Comodule.tensor_coact_basis_tmul_basis, Comodule.tensor_coact_basis_tmul_basis]
+  rw [Matrix.det_fin_two] at h
+  generalize Comodule.coefficientMatrix (C := C) b = c at h ⊢
+  have h00 : c 0 1 * c 0 0 = c 0 0 * c 0 1 := mul_comm _ _
+  have h01 : c 0 1 * c 1 0 = c 0 0 * c 1 1 - 1 := by linear_combination -h
+  have h10 : c 1 1 * c 0 0 = c 1 0 * c 0 1 + 1 := by linear_combination h
+  have h11 : c 1 1 * c 1 0 = c 1 0 * c 1 1 := mul_comm _ _
+  simp only [Fin.sum_univ_two, h00, h01, h10, h11, TensorProduct.tmul_add, TensorProduct.tmul_sub,
+    TensorProduct.sub_tmul]
+  abel
+
+/-- The form `v ⊗ w ↦ v₀ w₁ - v₁ w₀` is invariant. -/
+private theorem map_detCap_coact (h : (Comodule.coefficientMatrix (C := C) b).det = 1)
+    (i j : Fin 2) :
+    TensorProduct.map (detCap b) LinearMap.id
+        (Comodule.coact (R := R) (C := C) (M := M ⊗[R] M) (b i ⊗ₜ b j)) =
+      detCap b (b i ⊗ₜ b j) ⊗ₜ[R] (1 : C) := by
+  have h00 : detCap b (b 0 ⊗ₜ b 0) = 0 := by simp [detCap_zero_tmul]
+  have h01 : detCap b (b 0 ⊗ₜ b 1) = 1 := by simp [detCap_zero_tmul]
+  have h10 : detCap b (b 1 ⊗ₜ b 0) = -1 := by simp [detCap_one_tmul]
+  have h11 : detCap b (b 1 ⊗ₜ b 1) = 0 := by simp [detCap_one_tmul]
+  rw [Comodule.tensor_coact_basis_tmul_basis]
+  rw [Matrix.det_fin_two] at h
+  generalize Comodule.coefficientMatrix (C := C) b = c at h ⊢
+  simp only [Fin.sum_univ_two, map_add, TensorProduct.map_tmul, LinearMap.id_apply, h00, h01, h10,
+    h11, TensorProduct.zero_tmul, zero_add, add_zero, TensorProduct.neg_tmul,
+    ← TensorProduct.tmul_neg, ← TensorProduct.tmul_add, ← sub_eq_add_neg]
+  revert i j
+  simp only [Fin.forall_fin_two, h00, h01, h10, h11, TensorProduct.zero_tmul,
+    TensorProduct.neg_tmul, ← TensorProduct.tmul_neg]
+  have h0 (i : Fin 2) : c 0 i * c 1 i - c 1 i * c 0 i = 0 := by ring
+  refine ⟨⟨?_, congrArg _ ?_⟩, congrArg _ ?_, ?_⟩
+  · rw [h0, TensorProduct.tmul_zero]
+  · linear_combination h
+  · linear_combination -h
+  · rw [h0, TensorProduct.tmul_zero]
 
 /-- The invariant vector, as a morphism of comodules from the trivial comodule. -/
 private noncomputable def detCupHom (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
@@ -108,19 +173,8 @@ private noncomputable def detCupHom (h : (Comodule.coefficientMatrix (C := C) b)
     Comodule.Hom R C R (M ⊗[R] M) :=
   letI := Comodule.trivial (R := R) (C := C) (M := R)
   { detCup b with
-    map_coact := by
-      rw [Matrix.det_fin_two] at h
-      refine LinearMap.ext_ring ?_
-      have hr : TensorProduct.map (detCup b) LinearMap.id (1 ⊗ₜ[R] (1 : C)) =
-          Comodule.coact (R := R) (C := C) (M := M ⊗[R] M) (detCup b 1) := by
-        rw [TensorProduct.map_tmul, LinearMap.id_apply, detCup_one, map_sub, coact_tmul, coact_tmul,
-          ← h]
-        simp only [Fin.sum_univ_two, TensorProduct.sub_tmul, TensorProduct.tmul_sub]
-        let c := Comodule.coefficientMatrix (C := C) b
-        rw [mul_comm (c 0 1) (c 0 0), mul_comm (c 1 1) (c 1 0), mul_comm (c 1 1) (c 0 0),
-          mul_comm (c 0 1) (c 1 0)]
-        abel
-      simpa [Comodule.trivial_coact_apply] using hr }
+    map_coact := LinearMap.ext_ring <| by
+      simpa [Comodule.trivial_coact_apply, detCup_apply] using (coact_detCup_one h).symm }
 
 /-- The invariant form, as a morphism of comodules to the trivial comodule. -/
 private noncomputable def detCapHom (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
@@ -128,19 +182,9 @@ private noncomputable def detCapHom (h : (Comodule.coefficientMatrix (C := C) b)
     Comodule.Hom R C (M ⊗[R] M) R :=
   letI := Comodule.trivial (R := R) (C := C) (M := R)
   { detCap b with
-    map_coact := by
-      rw [Matrix.det_fin_two] at h
-      refine TensorProduct.ext (b.ext fun i ↦ b.ext fun j ↦ ?_)
-      have hr : TensorProduct.map (detCap b) LinearMap.id
-          (Comodule.coact (R := R) (C := C) (M := M ⊗[R] M) (b i ⊗ₜ b j)) =
-          detCap b (b i ⊗ₜ b j) ⊗ₜ[R] (1 : C) := by
-        rw [coact_tmul]
-        simp only [Fin.sum_univ_two, map_add, TensorProduct.map_tmul, detCap_tmul,
-          LinearMap.id_apply, Basis.repr_self]
-        fin_cases i <;> fin_cases j <;>
-          simp [← TensorProduct.tmul_add, TensorProduct.neg_tmul, ← TensorProduct.tmul_neg, ← h] <;>
-          ring_nf
-      simpa [Comodule.trivial_coact_apply, detCap_tmul, TensorProduct.sub_tmul] using hr }
+    map_coact := TensorProduct.ext <| b.ext fun i ↦ b.ext fun j ↦ by
+      simpa [Comodule.trivial_coact_apply, detCap_tmul, TensorProduct.sub_tmul] using
+        map_detCap_coact h i j }
 
 variable [Module.Finite R M]
 
@@ -167,14 +211,19 @@ noncomputable def detPairing (h : (Comodule.coefficientMatrix (C := C) b).det = 
       LinearMap.comp_assoc]
     exact detCap_lTensor_comp_detCup_rTensor b
 
+-- The morphisms in `detPairing` are the maps `detCup b` and `detCap b`, wrapped as morphisms of
+-- finitely generated comodules. Applying the wrapped map is applying the map, by definition. The
+-- next three proofs use this.
+
 /-- The coevaluation of `detPairing`. -/
+@[simp]
 theorem detPairing_coevaluation_apply (h : (Comodule.coefficientMatrix (C := C) b).det = 1)
     (r : R) :
-    (detPairing h).coevaluation' r = r • (b 1 ⊗ₜ[R] b 0 - b 0 ⊗ₜ[R] b 1) := by
-  change detCup b r = _
-  rw [← detCup_one, ← map_smul, smul_eq_mul, mul_one]
+    (detPairing h).coevaluation' r = r • (b 1 ⊗ₜ[R] b 0 - b 0 ⊗ₜ[R] b 1) :=
+  detCup_apply b r
 
 /-- The evaluation of `detPairing`. -/
+@[simp]
 theorem detPairing_evaluation_tmul (h : (Comodule.coefficientMatrix (C := C) b).det = 1)
     (v w : M) :
     (detPairing h).evaluation' (v ⊗ₜ[R] w) = b.repr v 0 * b.repr w 1 - b.repr v 1 * b.repr w 0 :=
@@ -184,36 +233,12 @@ theorem detPairing_evaluation_tmul (h : (Comodule.coefficientMatrix (C := C) b).
 theorem detPairing_circle (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
     (detPairing h).coevaluation' ≫ (detPairing h).evaluation' =
       (-2 : R) • 𝟙 (𝟙_ (FGComoduleCat.{u, v, u} R C)) := by
-  refine hom_ext_toLinearMap (LinearMap.ext_ring ?_)
-  change detCap b (detCup b 1) = (-2 : R) • (1 : R)
-  rw [detCup_one, map_sub, detCap_tmul, detCap_tmul]
-  simp
-  norm_num
+  have hc : detCap b (detCup b 1) = (-2 : R) • (1 : R) := by
+    rw [detCup_apply, one_smul, map_sub, detCap_one_tmul, detCap_zero_tmul, b.repr_self,
+      b.repr_self]
+    norm_num
+  exact hom_ext_toLinearMap (LinearMap.ext_ring hc)
 
 end FGComoduleCat
-
-namespace SpecialLinear
-
-variable (R : Type u) [CommRing R]
-
-attribute [local instance] standardComodule
-
-/-- **The standard representation of `SL₂` is self-dual**, by the invariant vector
-`e₁ ⊗ e₀ - e₀ ⊗ e₁` and the determinant form `v ⊗ w ↦ v₀ w₁ - v₁ w₀`. By
-`TauCeti.FGComoduleCat.detPairing_circle` its closed circle is `-2`. -/
-@[instance_reducible]
-noncomputable def standardPairing :
-    ExactPairing
-      (FGComoduleCat.of (Fin 2 → R) : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))
-      (FGComoduleCat.of (Fin 2 → R)) :=
-  FGComoduleCat.detPairing (det_coefficientMatrix_basisFun R 2)
-
-/-- The closed circle of the standard representation of `SL₂` is `-2`. -/
-theorem standardPairing_circle :
-    (standardPairing R).coevaluation' ≫ (standardPairing R).evaluation' =
-      (-2 : R) • 𝟙 (𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) :=
-  FGComoduleCat.detPairing_circle _
-
-end SpecialLinear
 
 end TauCeti
