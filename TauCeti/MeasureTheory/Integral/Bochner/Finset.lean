@@ -166,4 +166,16 @@ theorem add_sum_mul_measureReal_le_integral {Ω : Type*} [MeasurableSpace Ω] (�
   have := TauCeti.add_sum_mul_indicator_preimage_Ici_le g ω hh k a
   rwa [max_eq_left hω] at this
 
+/-- **The variation of an average is at most the average of the variations**, along one finite
+sequence of points. -/
+theorem sum_edist_integral_le_lintegral
+    {E ι α : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace α] {μ : Measure α}
+    {F : α → ι → E} {a : ℕ → ι} (hF : ∀ i, Integrable (fun z ↦ F z (a i)) μ) (n : ℕ) :
+    ∑ i ∈ Finset.range n, edist (∫ z, F z (a (i + 1)) ∂μ) (∫ z, F z (a i) ∂μ) ≤
+      ∫⁻ z, ∑ i ∈ Finset.range n, edist (F z (a (i + 1))) (F z (a i)) ∂μ := by
+  rw [lintegral_finsetSum' _ fun i _ ↦ (hF (i + 1)).aestronglyMeasurable.edist
+    (hF i).aestronglyMeasurable]
+  exact Finset.sum_le_sum fun i _ ↦ edist_integral_le_lintegral_edist (hF (i + 1)) (hF i)
+
 end MeasureTheory

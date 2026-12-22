@@ -278,6 +278,18 @@ theorem lintegral_enorm_deriv_le_eVariationOn (f : ℝ → E) (a b : ℝ) :
     _ ≤ ENNReal.ofReal (V b - V a) := hV.lintegral_enorm_deriv_le
     _ = eVariationOn f (Icc a b) := by rw [hVab, ENNReal.ofReal_toReal hlt.ne]
 
+/-- The integral over the line of the norm of the derivative is at most the variation. -/
+theorem lintegral_enorm_deriv_le_eVariationOn_univ (g : ℝ → E) :
+    ∫⁻ x, ‖deriv g x‖ₑ ≤ eVariationOn g univ := by
+  have hU : (univ : Set ℝ) = ⋃ k : ℕ, Icc (-(k : ℝ)) k := by
+    refine (iUnion_eq_univ_iff.2 fun x ↦ ?_).symm
+    obtain ⟨k, hk⟩ := exists_nat_ge |x|
+    exact ⟨k, abs_le.1 hk⟩
+  rw [← setLIntegral_univ, hU, setLIntegral_iUnion_of_directed _ (Monotone.directed_le
+    fun i j hij ↦ Icc_subset_Icc (by gcongr) (by gcongr)), ← hU]
+  exact iSup_le fun k ↦ (lintegral_enorm_deriv_le_eVariationOn _ _ _).trans
+    (eVariationOn.mono _ (subset_univ _))
+
 /-- **Equality passes to subintervals.** If the variation of `f` on `[a, b]` is finite and equals
 the integral of `‖f'‖` there, then the same equality holds on every `[s, u]` with `a ≤ s` and
 `u ≤ b`. -/
