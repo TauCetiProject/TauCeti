@@ -394,6 +394,19 @@ theorem map_star_mul_gram_mul_fst (w : InfinitePlace E) :
     infiniteAdeleToComplex_comp_algebraMap, Matrix.map_star_infiniteAdeleToComplex,
     diagonal_map (map_zero _), map_intCast] using h
 
+/-- Read in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above an infinite place `w`, the
+archimedean frame equation is `x_w* J_w x_w = diag(s)`, for the image `J_w` of `J` under `Φ_w`. -/
+theorem map_star_mul_gram_mul_fst_cmType (Φ : CMType E) (w : InfinitePlace E) :
+    star ((V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w)) *
+        V.gram.map (Φ.embedding w) *
+        (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w) =
+      diagonal fun i ↦ ((s i : ℤ) : ℂ) := by
+  have h := congrArg (Matrix.map · (Φ.infiniteAdeleToComplex w)) V.star_mul_gram_mul_fst
+  simpa only [Matrix.map_mul, Matrix.map_map, Function.comp_def,
+    Φ.infiniteAdeleToComplex_algebraMap, star_eq_conjTranspose,
+    conjTranspose_map _ (Φ.infiniteAdeleToComplex_star w), diagonal_map (map_zero _),
+    map_intCast] using h
+
 /-- **The Gram matrix of a definite frame is positive definite at every complex embedding**: at
 the infinite place `w` of `φ`, the frame conjugates the image of `J` to `1_n`, and the conjugate
 embedding of `w` transposes the Hermitian matrix. -/

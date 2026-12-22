@@ -147,14 +147,14 @@ private theorem HasSignType.units_conj [StarModule E A] {y : Matrix n n E} {x : 
   · -- the frame `z x` of the new form is the frame `x` of `β`
     have hz : (↑z⁻¹ : Matrix n n E).map (algebraMap E A) *
         (GeneralLinearGroup.map (algebraMap E A) z * x : GL n A) = x := by
-      rw [Units.val_mul, ← Matrix.mul_assoc, GeneralLinearGroup.val_map_apply, ← Matrix.map_mul,
-        Units.inv_mul, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
+      simp [← Matrix.mul_assoc, ← Matrix.map_mul, -coe_units_inv]
     rw [← hz, conjTranspose_mul, ← conjTranspose_map _ fun a ↦ algebraMap_star_comm a] at h_frame
     simpa only [Matrix.map_mul, Matrix.mul_assoc] using h_frame
   · -- `β^φ * p(y^φ)` is moved by the complex matrix of `z⁻¹`
     let φ := Φ.embedding w
     let Q : GL n ℂ := GeneralLinearGroup.map φ z⁻¹
-    have hQ_coe : (Q : Matrix n n ℂ) = (↑z⁻¹ : Matrix n n E).map φ := rfl
+    have hQ_coe : (Q : Matrix n n ℂ) = (↑z⁻¹ : Matrix n n E).map φ :=
+      GeneralLinearGroup.val_map_apply _ _
     have hQ : y.map φ * Q =
         Q * ((z : Matrix n n E) * y * (↑z⁻¹ : Matrix n n E)).map φ := by
       rw [hQ_coe, ← Matrix.map_mul, ← Matrix.map_mul, Matrix.mul_assoc, Units.inv_mul_cancel_left]
@@ -174,9 +174,7 @@ theorem hasSignType_units_conj_iff [StarModule E A] {y : Matrix n n E} {x : GL n
     HasSignType ((z : Matrix n n E) * y * (↑z⁻¹ : Matrix n n E))
       (GeneralLinearGroup.map (algebraMap E A) z * x) Φ ε ν F ↔ y.HasSignType x Φ ε ν F := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.units_conj z⟩
-  have h' := h.units_conj z⁻¹
-  rwa [map_inv, inv_mul_cancel_left, inv_inv, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    Units.inv_mul, Matrix.one_mul, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one] at h'
+  simpa [Matrix.mul_assoc, -coe_units_inv] using h.units_conj z⁻¹
 
 variable {y β : Matrix n n E} {ν : ℚ}
 

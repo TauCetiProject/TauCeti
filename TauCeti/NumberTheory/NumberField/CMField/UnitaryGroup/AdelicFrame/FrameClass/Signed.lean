@@ -165,21 +165,6 @@ namespace FramedHermitianSpace
 
 variable {s : ι → ℤˣ} (V : FramedHermitianSpace E s) (Φ : CMType E)
 
-/-- Read in `ℂ` through the embedding `Φ_w` of a CM type, the archimedean frame equation is
-`x_w* J_w x_w = diag(s)`. -/
-theorem star_map_mul_gram_mul_fst_cmType (w : InfinitePlace E) :
-    star ((V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w)) *
-        V.gram.map (Φ.embedding w) *
-        (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w) =
-      diagonal fun i ↦ ((s i : ℤ) : ℂ) := by
-  have h := congrArg (Matrix.map · (Φ.infiniteAdeleToComplex w)) V.star_mul_gram_mul_fst
-  have h_alg : (Φ.infiniteAdeleToComplex w : InfiniteAdeleRing E → ℂ) ∘
-      algebraMap E (InfiniteAdeleRing E) = Φ.embedding w :=
-    funext fun x ↦ Φ.infiniteAdeleToComplex_algebraMap w x
-  simpa only [Matrix.map_mul, Matrix.map_map, h_alg, star_eq_conjTranspose,
-    conjTranspose_map _ (Φ.infiniteAdeleToComplex_star w), diagonal_map (map_zero _),
-    Function.comp_def, map_intCast] using h
-
 variable {V Φ} in
 /-- **The signs of a rational point.** The class of a rational point `γ` of `V = (J, x)` is in
 `signedClasses Φ P ε` exactly when `γ` has characteristic polynomial `P`, is an elliptic isometry
@@ -222,7 +207,7 @@ theorem natCard_frameClass_mem_signedClasses {γ : unitaryGroupOf V.gram}
           fun i ↦ SignType.sign (s (σ.symm i) : ℤ))).PosDef)), Nat.card_pi]
   have h (w : InfinitePlace E) := hγ.natCard_perm_posDef_signPolynomial (Φ.embedding w) (t := s)
     (g := GeneralLinearGroup.map (Φ.infiniteAdeleToComplex w) V.frame.1)
-    (V.star_map_mul_gram_mul_fst_cmType Φ w)
+    (V.map_star_mul_gram_mul_fst_cmType Φ w)
   simp only [h, Finset.prod_const, Finset.card_univ]
 
 variable {Φ} in
@@ -272,11 +257,10 @@ theorem exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal {x : GL ι 𝔸�
   have hX : (X : Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w) = k w := hM _ w
   have hX' : (↑X⁻¹ : Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w) =
       ↑(k w)⁻¹ := hM _ w
-  rw [CMType.coe_unitaryAt, coe_infiniteRationalEmbedding]
-  calc _ = (↑(k w)⁻¹ : Matrix ι ι ℂ) * (y : Matrix ι ι E).map (Φ.embedding w) * k w := by
-        rw [Units.val_mul, Units.val_mul, Matrix.map_mul, Matrix.map_mul, ← h_alg]
-        exact congrArg₂ _ (congrArg₂ _ hX' rfl) hX
-    _ = _ := by rw [Matrix.mul_assoc, hk', Units.inv_mul_cancel_left]
+  have hW : W.frame.1 = X := rfl
+  rw [CMType.coe_unitaryAt, coe_infiniteRationalEmbedding, hW]
+  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, Matrix.map_mul, h_alg, hX, hX']
+  rw [Matrix.mul_assoc, hk', Units.inv_mul_cancel_left]
 
 end FramedHermitianSpace
 
