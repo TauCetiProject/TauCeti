@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
 # Tempered distributions vanishing at low frequencies
@@ -40,6 +41,9 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
   (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies`).
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_of_tendsto_sum`: a limit of the partial sums
   of the homogeneous blocks of a distribution lies in `𝓢'_h`.
+* `TemperedDistribution.vanishingAtLowFrequenciesLp F φ p`: the subspace `Lᵖ ∩ 𝓢'_h` of `Lᵖ`. It is
+  closed (`TemperedDistribution.isClosed_vanishingAtLowFrequenciesLp`), and for `p < ∞` on a
+  nontrivial space it is all of `Lᵖ` (`TemperedDistribution.vanishingAtLowFrequenciesLp_eq_top`).
 
 ## References
 
@@ -147,5 +151,84 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_sum {u v : 𝓢'(E, F)}
     (isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ h)
   rw [mem_vanishingAtLowFrequencies_iff_tendsto_sum]
   simpa only [hb] using h
+
+/-! ### `Lᵖ` functions vanishing at low frequencies -/
+
+section Lp
+
+open MeasureTheory
+open scoped ENNReal
+
+variable [CompleteSpace F]
+
+variable (F) in
+/-- The space `Lᵖ ∩ 𝓢'_h` of the **`Lᵖ` functions vanishing at low frequencies**, as a subspace of
+`Lᵖ`. For `p < ∞` on a nontrivial space it is all of `Lᵖ`
+(`TemperedDistribution.vanishingAtLowFrequenciesLp_eq_top`); for `p = ∞` it is a proper
+closed subspace, which contains no nonzero constant. -/
+def vanishingAtLowFrequenciesLp (φ : ContDiffBump (0 : E)) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Submodule ℂ (Lp F p (volume : Measure E)) :=
+  (vanishingAtLowFrequencies F φ).comap
+    (Lp.toTemperedDistributionCLM F (volume : Measure E) p).toLinearMap
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+@[simp]
+theorem mem_vanishingAtLowFrequenciesLp {g : Lp F p (volume : Measure E)} :
+    g ∈ vanishingAtLowFrequenciesLp F φ p ↔ (g : 𝓢'(E, F)) ∈ vanishingAtLowFrequencies F φ :=
+  Iff.rfl
+
+/-- For `p < ∞` on a nontrivial space every `Lᵖ` function vanishes at low frequencies. -/
+theorem vanishingAtLowFrequenciesLp_eq_top [Nontrivial E] (hp : p ≠ ∞) :
+    vanishingAtLowFrequenciesLp F φ p = ⊤ :=
+  Submodule.eq_top_iff'.2 fun g ↦ (mem_vanishingAtLowFrequencies_iff φ).2
+    (tendsto_fourierMultiplierCLM_two_zpow_atBot φ hp g)
+
+/-- **`Lᵖ ∩ 𝓢'_h` is closed in `Lᵖ`**, for every `1 ≤ p ≤ ∞`: the low-pass truncations are bounded
+on `Lᵖ` uniformly in the frequency. -/
+theorem isClosed_vanishingAtLowFrequenciesLp :
+    IsClosed (vanishingAtLowFrequenciesLp F φ p : Set (Lp F p (volume : Measure E))) := by
+  refine isClosed_of_closure_subset fun g hg ↦ (mem_vanishingAtLowFrequencies_iff φ).2 ?_
+  rw [PointwiseConvergenceCLM.tendsto_iff_forall_tendsto]
+  intro ψ
+  rw [zero_apply]
+  have hpq : (1 - p⁻¹)⁻¹.HolderConjugate p :=
+    (ENNReal.HolderConjugate.inv_one_sub_inv' (Fact.out : 1 ≤ p)).symm
+  have : Fact (1 ≤ (1 - p⁻¹)⁻¹) := ⟨hpq.one_le⟩
+  set K := (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖ψ.toLp (1 - p⁻¹)⁻¹ (volume : Measure E)‖
+  have hK : 0 ≤ K := mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) (norm_nonneg _)
+  -- The truncations of `f ∈ Lᵖ`, tested against `ψ`, are bounded by `K ‖f‖`.
+  have hbound (a : ℤ) (f : Lp F p (volume : Measure E)) :
+      ‖fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) (f : 𝓢'(E, F)) ψ‖ ≤
+        K * ‖f‖ := by
+    obtain ⟨h, hh, hhf⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le φ
+      (zpow_pos (two_pos (α := ℝ)) a).ne' f
+    rw [hh]
+    refine (Lp.norm_toTemperedDistribution_apply_le hpq h ψ).trans ?_
+    calc _ ≤ (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖f‖ * ‖ψ.toLp (1 - p⁻¹)⁻¹ volume‖ := by gcongr
+      _ = K * ‖f‖ := by ring
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  obtain ⟨f, hf, hfg⟩ := Metric.mem_closure_iff.1 hg (ε / (2 * (K + 1))) (by positivity)
+  have hf' := (PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.1
+    ((mem_vanishingAtLowFrequencies_iff φ).1 hf)) ψ
+  filter_upwards [Metric.tendsto_nhds.1 hf' (ε / 2) (by positivity)] with a ha
+  rw [zero_apply, dist_zero_right] at ha
+  rw [dist_zero_right]
+  have hsplit := hbound a (g - f)
+  rw [Lp.toTemperedDistribution_sub, map_sub, sub_apply] at hsplit
+  have hsmall : K * ‖g - f‖ < ε / 2 := by
+    rw [dist_eq_norm] at hfg
+    calc K * ‖g - f‖ ≤ K * (ε / (2 * (K + 1))) := by gcongr
+      _ < (K + 1) * (ε / (2 * (K + 1))) := by gcongr; linarith
+      _ = ε / 2 := by field_simp
+  calc _ ≤ _ := norm_le_norm_sub_add _ _
+    _ < ε / 2 + ε / 2 := add_lt_add (hsplit.trans_lt hsmall) ha
+    _ = ε := add_halves ε
+
+instance completeSpace_vanishingAtLowFrequenciesLp :
+    CompleteSpace (vanishingAtLowFrequenciesLp F φ p) :=
+  (isClosed_vanishingAtLowFrequenciesLp φ).completeSpace_coe
+
+end Lp
 
 end TemperedDistribution

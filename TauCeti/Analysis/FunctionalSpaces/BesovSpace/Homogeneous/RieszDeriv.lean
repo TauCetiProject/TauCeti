@@ -112,7 +112,8 @@ theorem exists_lp_eq_rieszDerivBlock_and_norm_le (s t : ℝ) :
     simpa only [b, lp.coe_toNorm, norm_weightedBlocks_apply] using hle j
   refine ⟨⟨fun j ↦ (((2 : ℝ) ^ ((s - t) * j) : ℝ) : ℂ) • f' j, (lp.memℓp (K • w)).mono hbound⟩,
     fun j ↦ ?_, ?_⟩
-  · rw [hf', ← Lp.toTemperedDistribution_smul]
+  · -- The `j`-th term of the sequence is `2^{j(s-t)} f'ⱼ` by definition.
+    rw [hf', ← Lp.toTemperedDistribution_smul]
     rfl
   · calc _ ≤ ‖K • w‖ := lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦
         (hbound j).trans (Real.le_norm_self _)

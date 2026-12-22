@@ -92,6 +92,21 @@ theorem realizationCondition_two_of_le (hs : s ≤ (Module.finrank ℝ E : ℝ) 
   hs.lt_or_eq.imp (fun h ↦ by simpa [div_eq_mul_inv] using h)
     fun h ↦ ⟨by simp [h, div_eq_mul_inv], hq⟩
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- At `p = 2` the realisation condition holds for `s < n / 2` and every `q`. -/
+theorem realizationCondition_two_of_lt (hs : s < (Module.finrank ℝ E : ℝ) / 2) :
+    RealizationCondition E s 2 q :=
+  .inl (by simpa [div_eq_mul_inv] using hs)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The order `1` is below the critical order `n / 2` in dimension `n > 2`, so classes in
+`\dot B^1_{2,2}` are realised in `𝓢'_h`. -/
+theorem realizationCondition_one_two_two (hd : 2 < Module.finrank ℝ E) :
+    RealizationCondition E 1 2 2 :=
+  realizationCondition_two_of_lt <| by
+    have : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
+    linarith
+
 /-- The representative in `𝓢'_h` of an element of `\dot B^s_{p,q}`, used to build
 `TauCeti.HomogeneousBesovSpace.realization`. -/
 private noncomputable def realizationFun (hs : RealizationCondition E s p q)

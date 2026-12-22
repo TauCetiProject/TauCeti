@@ -87,7 +87,8 @@ low-frequency blocks sum in `L^∞`
   the reconstruction modulo distributions with spectrum at the origin, for `s < n / p`, or
   `s = n / p` and `q ≤ 1`.
 * `TauCeti.HomogeneousBesovSpace F φ s p q`: the bundled space, a complex seminormed space whose
-  elements carry their tempered distribution `toDistr` and weighted blocks `weightedBlocks`. The
+  elements carry their tempered distribution `toDistr` (as a linear map,
+  `TauCeti.HomogeneousBesovSpace.toDistrₗ`) and weighted blocks `weightedBlocks`. The
   weighted blocks form a linear isometry `TauCeti.HomogeneousBesovSpace.weightedBlocksₗᵢ` into
   `ℓ^q(ℤ, Lᵖ)`, and `TauCeti.HomogeneousBesovSpace.block` is the block `Pⱼ u` as an `Lᵖ` function.
 * `TauCeti.HomogeneousBesovSpace.eNorm_eq_tsum_rpow`: for `q < ∞` the seminorm is the `ℓ^q` norm
@@ -585,6 +586,20 @@ instance : Module ℂ (HomogeneousBesovSpace F φ s p q) :=
   fast_instance% Function.Injective.module ℂ
     (⟨⟨toDistr, toDistr_zero⟩, toDistr_add⟩ : HomogeneousBesovSpace F φ s p q →+ 𝓢'(E, F))
     (fun _ _ ↦ ext) toDistr_smul
+
+variable (F φ s p q) in
+/-- The inclusion `\dot B^s_{p,q} → 𝓢'` of a homogeneous Besov space in the tempered
+distributions, as a linear map. -/
+def toDistrₗ : HomogeneousBesovSpace F φ s p q →ₗ[ℂ] 𝓢'(E, F) where
+  toFun := toDistr
+  map_add' := toDistr_add
+  map_smul' := toDistr_smul
+
+@[simp]
+theorem toDistrₗ_apply (u : HomogeneousBesovSpace F φ s p q) :
+    toDistrₗ F φ s p q u = u.toDistr := (rfl)
+
+theorem toDistrₗ_injective : Function.Injective (toDistrₗ F φ s p q) := fun _ _ ↦ ext
 
 variable (F φ s p q) in
 /-- The weighted homogeneous blocks `u ↦ (2^{js} Pⱼ u)_{j ∈ ℤ}`, as a linear map into

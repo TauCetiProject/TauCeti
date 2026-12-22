@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Calculus.ContDiff.Homogeneous
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
+import Mathlib.Order.Filter.AtTopBot.Interval
+import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -41,6 +44,13 @@ origin, where the cutoffs vanish anyway. So
 by its Riesz derivative blocks of any one order
 (`TemperedDistribution.eq_of_forall_rieszDerivBlock_eq`).
 
+For `g ∈ Lᵖ` and `s < n / p`, where `n` is the dimension of `E` and `1/∞ = 0`, the series
+`∑ⱼ |D|^{-s} Pⱼ g` converges in `𝓢'` (`TemperedDistribution.exists_hasSum_rieszDerivBlock_neg`). At
+low frequencies, Bernstein's inequality gives `‖|D|^{-s} Pⱼ g‖_∞ ≤ C 2^{j(n/p - s)} ‖g‖_p`, a
+geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-s} Pⱼ g` is the image of
+`|D|^{-s-2N} Pⱼ g` under the Fourier multiplier `(2π‖ξ‖)^{2N}`, continuous on `𝓢'`, and
+`‖|D|^{-s-2N} Pⱼ g‖_p ≤ C 2^{-j(s+2N)} ‖g‖_p`, a geometric series as `j → ∞` for `2N > -s`.
+
 ## Main declarations
 
 * `TemperedDistribution.rieszDerivBlock F φ s j`: the operator `|D|^s Pⱼ` on `𝓢'(E, F)`.
@@ -60,6 +70,8 @@ by its Riesz derivative blocks of any one order
   `Pⱼ g = |D|^s Pⱼ u` for every `j`, then `Pⱼ u = |D|^{-s} Pⱼ g` for every `j`.
 * `TemperedDistribution.eq_of_forall_rieszDerivBlock_eq`: two distributions vanishing at low
   frequencies with the same blocks `|D|^s Pⱼ`, `j ∈ ℤ`, are equal.
+* `TemperedDistribution.exists_hasSum_rieszDerivBlock_neg`: for `g ∈ Lᵖ` and `s < n / p`, `n` the
+  dimension of `E`, the series `∑ⱼ |D|^{-s} Pⱼ g` converges in `𝓢'` to an element of `𝓢'_h`.
 
 ## References
 
@@ -329,5 +341,100 @@ theorem fourierMultiplierCLM_sq_pow_rieszDerivBlock (s : ℝ) (N : ℕ) (j : ℤ
     rw [Real.rpow_add hpos, Real.rpow_mul hpos.le, Real.rpow_ofNat, Real.rpow_natCast]
     push_cast
     ring
+
+/-! ### Inverting the Riesz derivative -/
+
+section Lp
+
+open MeasureTheory Filter
+
+variable [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- The high-frequency half of `∑ⱼ |D|^t Pⱼ g` converges in `𝓢'` for every order `t` and every
+`g ∈ Lᵖ`: it is the image under the Fourier multiplier `(2π‖ξ‖)^{2N}` of a series converging
+geometrically in `Lᵖ`. -/
+private theorem summable_rieszDerivBlock_natCast (t : ℝ) (g : Lp F p (volume : Measure E)) :
+    Summable fun k : ℕ ↦ rieszDerivBlock F φ t k (g : 𝓢'(E, F)) := by
+  obtain ⟨N, hN⟩ := exists_nat_gt t
+  obtain ⟨C, hC⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ (t - 2 * N)
+  choose h hh hhn using fun k : ℕ ↦ hC k g
+  have ht : t - 2 * N < 0 := by
+    have : (0 : ℝ) ≤ N := N.cast_nonneg
+    linarith
+  have hsum : Summable h := by
+    refine Summable.of_norm_bounded (((summable_geometric_of_lt_one (by positivity)
+      (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two ht)).mul_left C).mul_right ‖g‖) fun k ↦ ?_
+    refine (hhn k).trans_eq ?_
+    rw [Real.rpow_mul zero_le_two, Int.cast_natCast, Real.rpow_natCast]
+  refine (hsum.map ((fourierMultiplierCLM F fun ξ ↦
+    (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ N) ∘L Lp.toTemperedDistributionCLM F volume p)
+      (ContinuousLinearMap.continuous _)).congr fun k ↦ ?_
+  rw [Function.comp_apply, ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply, ← hh,
+    fourierMultiplierCLM_sq_pow_rieszDerivBlock, sub_add_cancel]
+
+/-- The low-frequency half of `∑ⱼ |D|^{-s} Pⱼ g` converges in `𝓢'` for `g ∈ Lᵖ` and `s < n / p`: by
+Bernstein's inequality it converges geometrically in `L^∞`. -/
+private theorem summable_rieszDerivBlock_neg_neg_natCast {s : ℝ}
+    (hs : s < Module.finrank ℝ E * p.toReal⁻¹) (g : Lp F p (volume : Measure E)) :
+    Summable fun k : ℕ ↦ rieszDerivBlock F φ (-s) (-(k + 1 : ℤ)) (g : 𝓢'(E, F)) := by
+  set e : ℝ := Module.finrank ℝ E * p.toReal⁻¹
+  obtain ⟨C, hC⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ (-s)
+  obtain ⟨B, hB, hBern⟩ := TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier
+    (E := E) (F := F) (p := p) (q := ∞) le_top
+  choose h hh hhn using fun k : ℕ ↦ hC (-(k + 1 : ℤ)) g
+  choose w hw hwn using fun k : ℕ ↦ hBern
+    (mul_pos (zpow_pos two_pos (-(k + 1 : ℤ))) φ.rOut_pos) (h k)
+    (by rw [← hh]; exact isVanishingOn_fourier_rieszDerivBlock φ (-s) _ _)
+  simp only [ENNReal.toReal_top, inv_zero, sub_zero] at hwn
+  have hr : (2 : ℝ) ^ (-(e - s)) < 1 :=
+    Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
+  have hsum : Summable w := by
+    refine Summable.of_norm_bounded (((summable_nat_add_iff 1).2 (summable_geometric_of_lt_one
+      (by positivity) hr)).mul_left (B * φ.rOut ^ e * C * ‖g‖)) fun k ↦ (hwn k).trans ?_
+    have h2 : (0 : ℝ) < 2 ^ (-(k + 1 : ℤ)) := zpow_pos two_pos _
+    have hpow : ((2 : ℝ) ^ (-(k + 1 : ℤ))) ^ e * 2 ^ (-s * (-(k + 1 : ℤ) : ℤ)) =
+        (2 ^ (-(e - s))) ^ (k + 1) := by
+      rw [← Real.rpow_intCast, ← Real.rpow_mul zero_le_two, ← Real.rpow_add two_pos,
+        ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
+      push_cast
+      ring_nf
+    calc _ ≤ B * (2 ^ (-(k + 1 : ℤ)) * φ.rOut) ^ e *
+          (C * 2 ^ (-s * (-(k + 1 : ℤ) : ℤ)) * ‖g‖) :=
+          mul_le_mul_of_nonneg_left (hhn k)
+            (mul_nonneg hB (Real.rpow_nonneg (mul_pos h2 φ.rOut_pos).le _))
+      _ = B * φ.rOut ^ e * C * ‖g‖ * (((2 : ℝ) ^ (-(k + 1 : ℤ))) ^ e *
+            2 ^ (-s * (-(k + 1 : ℤ) : ℤ))) := by
+          rw [Real.mul_rpow h2.le φ.rOut_pos.le]
+          ring
+      _ = _ := by rw [hpow]
+  refine (hsum.map (Lp.toTemperedDistributionCLM F volume ∞)
+    (ContinuousLinearMap.continuous _)).congr fun k ↦ ?_
+  rw [Function.comp_apply, Lp.toTemperedDistributionCLM_apply, ← hw, hh]
+
+/-- **The Riesz potential of an `Lᵖ` function.** For `g ∈ Lᵖ` and `s < n / p`, where `n` is the
+dimension of `E` and `1/∞ = 0`, the series `∑_{j ∈ ℤ} |D|^{-s} Pⱼ g` converges in the tempered
+distributions, to a distribution `u ∈ 𝓢'_h` with blocks `Pⱼ u = |D|^{-s} Pⱼ g`. -/
+theorem exists_hasSum_rieszDerivBlock_neg {s : ℝ} (hs : s < Module.finrank ℝ E * p.toReal⁻¹)
+    (g : Lp F p (volume : Measure E)) :
+    ∃ u : 𝓢'(E, F), HasSum (fun j : ℤ ↦ rieszDerivBlock F φ (-s) j (g : 𝓢'(E, F))) u ∧
+      u ∈ vanishingAtLowFrequencies F φ ∧
+        ∀ j, homogeneousLittlewoodPaleyBlock F φ j u = rieszDerivBlock F φ (-s) j g := by
+  obtain ⟨a, ha⟩ := summable_rieszDerivBlock_natCast φ (-s) g
+  obtain ⟨b, hb⟩ := summable_rieszDerivBlock_neg_neg_natCast φ hs g
+  have hsum : HasSum (fun j : ℤ ↦ rieszDerivBlock F φ (-s) j (g : 𝓢'(E, F))) (a + b) :=
+    HasSum.of_nat_of_neg_add_one ha hb
+  have hblock (i : ℤ) : homogeneousLittlewoodPaleyBlock F φ i (a + b) =
+      rieszDerivBlock F φ (-s) i g := by
+    refine (hsum.map (homogeneousLittlewoodPaleyBlock F φ i)
+      (ContinuousLinearMap.continuous _)).unique ?_
+    refine (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ (-s) i
+      (g : 𝓢'(E, F))).congr_fun fun j ↦ ?_
+    rw [Function.comp_apply, ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+      rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq]
+  refine ⟨a + b, hsum, (mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).2 ?_, hblock⟩
+  simp only [hblock]
+  exact hsum.comp Finset.tendsto_Ioc_atBot_prod_atTop
+
+end Lp
 
 end TemperedDistribution

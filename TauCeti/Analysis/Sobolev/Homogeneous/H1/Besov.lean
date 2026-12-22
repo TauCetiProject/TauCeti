@@ -60,13 +60,14 @@ private theorem one_lt_finrank_mul (hd : 2 < finrank ℝ E) :
   linarith
 
 /-- The blocks of `√(-Δ) f` are the Riesz derivatives of the blocks of the realisation of `f`. -/
-theorem homogeneousLittlewoodPaleyBlock_invSqrtNegLaplacian_symm [Nontrivial E]
+theorem homogeneousLittlewoodPaleyBlock_invSqrtNegLaplacian_symm
     (φ : ContDiffBump (0 : E))
     (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (f : HomogeneousH1 E) (j : ℤ) :
     letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
     homogeneousLittlewoodPaleyBlock ℂ φ j (invSqrtNegLaplacian.symm f : 𝓢'(E, ℂ)) =
       rieszDerivBlock ℂ φ 1 j (sobolevEmbeddingL hexp f : 𝓢'(E, ℂ)) := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  let _ := nontrivial_of_inv_add_inv_eq_inv two_ne_zero hexp
   have hm := (φ.littlewoodPaleyPiece
     (TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow 1) j).hasTemperateGrowth
   ext ψ
@@ -93,10 +94,15 @@ def equivHomogeneousSobolevSpace (φ : ContDiffBump (0 : E)) (hd : 2 < finrank �
   invSqrtNegLaplacian.symm.trans
     (HomogeneousSobolevSpace.equivLp ENNReal.ofNat_ne_top (one_lt_finrank_mul hd)).symm
 
+theorem equivHomogeneousSobolevSpace_symm_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
+    (u : HomogeneousSobolevSpace ℂ φ 1 2) :
+    (equivHomogeneousSobolevSpace φ hd).symm u = invSqrtNegLaplacian u.rieszDeriv := (rfl)
+
 @[simp]
-theorem rieszDeriv_equivHomogeneousSobolevSpace [Nontrivial E] (φ : ContDiffBump (0 : E))
+theorem rieszDeriv_equivHomogeneousSobolevSpace (φ : ContDiffBump (0 : E))
     (hd : 2 < finrank ℝ E) (f : HomogeneousH1 E) :
     (equivHomogeneousSobolevSpace φ hd f).rieszDeriv = invSqrtNegLaplacian.symm f :=
+  haveI := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)
   HomogeneousSobolevSpace.rieszDeriv_equivLp_symm _ _ _
 
 /-- The identification of `\dot H^1` with `\dot W^{1,2}` is the identity on distributions: it sends
@@ -122,13 +128,6 @@ theorem toDistr_equivHomogeneousSobolevSpace (φ : ContDiffBump (0 : E)) (hq : q
   exact congrArg HomogeneousSobolevSpace.toDistr <| HomogeneousSobolevSpace.rieszDeriv_injective
     (a₂ := u) (rieszDeriv_equivHomogeneousSobolevSpace φ _ f)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The order `1` is below the critical order `n / 2` in dimension `n > 2`, so classes in
-`\dot B^1_{2,2}` are realised in `𝓢'_h`. -/
-theorem realizationCondition_one_two_two (hd : 2 < finrank ℝ E) :
-    HomogeneousBesovSpace.RealizationCondition E 1 2 2 :=
-  .inl (one_lt_finrank_mul hd)
-
 /-- **`\dot H^1 = \dot B^1_{2,2}` with equivalent norms**, in dimension greater than two. An element
 `f` of the energy space is sent to the class of its realisation in `L^q`, `1/q + 1/n = 1/2`. Besov
 classes are taken modulo distributions with spectrum at the origin, on which the Besov seminorm
@@ -136,7 +135,22 @@ vanishes. -/
 def equivHomogeneousBesovSpace (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E) :
     HomogeneousH1 E ≃L[ℂ] SeparationQuotient (HomogeneousBesovSpace ℂ φ 1 2 2) :=
   (equivHomogeneousSobolevSpace φ hd).toContinuousLinearEquiv.trans
-    (HomogeneousSobolevSpace.equivHomogeneousBesovSpace (realizationCondition_one_two_two hd))
+    (HomogeneousSobolevSpace.equivHomogeneousBesovSpace
+      (HomogeneousBesovSpace.realizationCondition_one_two_two hd))
+
+@[simp]
+theorem equivHomogeneousBesovSpace_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
+    (f : HomogeneousH1 E) :
+    equivHomogeneousBesovSpace φ hd f = SeparationQuotient.mk
+      (HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo φ 1 ℂ
+        (equivHomogeneousSobolevSpace φ hd f)) :=
+  HomogeneousSobolevSpace.equivHomogeneousBesovSpace_apply _ _
+
+theorem equivHomogeneousBesovSpace_symm_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
+    (x : SeparationQuotient (HomogeneousBesovSpace ℂ φ 1 2 2)) :
+    (equivHomogeneousBesovSpace φ hd).symm x = (equivHomogeneousSobolevSpace φ hd).symm
+      ((HomogeneousSobolevSpace.equivHomogeneousBesovSpace
+        (HomogeneousBesovSpace.realizationCondition_one_two_two hd)).symm x) := (rfl)
 
 /-- The realisation of `f ∈ \dot H^1` in `L^q` lies in `\dot B^1_{2,2}`, and the identification of
 `\dot H^1` with `\dot B^1_{2,2}` sends `f` to its class. -/
@@ -149,7 +163,7 @@ theorem exists_equivHomogeneousBesovSpace_eq_mk (φ : ContDiffBump (0 : E)) (hq 
   ⟨HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo φ 1 ℂ (equivHomogeneousSobolevSpace φ _ f),
     (HomogeneousSobolevSpace.toDistr_toHomogeneousBesovSpaceTwo _).trans
       (toDistr_equivHomogeneousSobolevSpace φ hq hexp f),
-    HomogeneousSobolevSpace.equivHomogeneousBesovSpace_apply _ _⟩
+    equivHomogeneousBesovSpace_apply φ _ f⟩
 
 /-- **Every class in `\dot B^1_{2,2}` is realised by a function in `L^q`**, `1/q + 1/n = 1/2`: the
 realisation of `u` in `𝓢'_h` is the Sobolev realisation of the corresponding element of
@@ -160,13 +174,13 @@ theorem sobolevEmbeddingL_equivHomogeneousBesovSpace_symm_mk (φ : ContDiffBump 
     letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
     have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
     (sobolevEmbeddingL hexp ((equivHomogeneousBesovSpace φ hd).symm (SeparationQuotient.mk u)) :
-      𝓢'(E, ℂ)) = HomogeneousBesovSpace.realization (realizationCondition_one_two_two hd) u := by
+      𝓢'(E, ℂ)) = HomogeneousBesovSpace.realization
+        (HomogeneousBesovSpace.realizationCondition_one_two_two hd) u := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
   dsimp only
-  rw [← toDistr_equivHomogeneousSobolevSpace φ hq hexp,
-    ← HomogeneousSobolevSpace.toDistr_equivHomogeneousBesovSpace_symm_mk]
-  exact congrArg HomogeneousSobolevSpace.toDistr
-    ((equivHomogeneousSobolevSpace φ hd).apply_symm_apply _)
+  rw [← toDistr_equivHomogeneousSobolevSpace φ hq hexp, equivHomogeneousBesovSpace_symm_apply,
+    LinearIsometryEquiv.apply_symm_apply,
+    HomogeneousSobolevSpace.toDistr_equivHomogeneousBesovSpace_symm_mk]
 
 end TauCeti.HomogeneousH1
