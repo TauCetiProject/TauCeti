@@ -34,8 +34,7 @@ in `U_q`.
 ## Main results
 
 * `quantumDividedPower_specializedDividedE`, `quantumDividedPower_specializedDividedF`: in `U_K`
-  the specialized divided powers are `Eᵢⁿ / [n]ᵢ!` and `Fᵢⁿ / [n]ᵢ!`, when `q` is not a root of
-  unity.
+  the specialized divided powers are `Eᵢⁿ / [n]ᵢ!` and `Fᵢⁿ / [n]ᵢ!`, when `[n]ᵢ! ≠ 0`.
 * `genericSpecialization_quantumDividedPower_e`, `genericSpecialization_quantumDividedPower_f`,
   `genericSpecialization_toralBinomial`, `genericSpecialization_simpleToralBinomial`: it sends the
   divided powers and toral binomials of `U_q` to the specialized ones.
@@ -91,58 +90,63 @@ private theorem algebraMap_T_sub_T_neg (d : ℕ) :
 private noncomputable def factorialPow (d n : ℕ) : ℤ[T;T⁻¹] :=
   laurentEval ((LaurentPolynomial.isUnit_T (R := ℤ) 1).unit ^ d) (laurentQuantumFactorial n)
 
-private theorem algebraMap_factorialPow (hq : IsGenericQuantumParameter (laurentParameter K))
-    {d : ℕ} (hd : 0 < d) (n : ℕ) :
+private theorem algebraMap_factorialPow {d n : ℕ}
+    (hn : quantumFactorial (laurentParameter K ^ d) n ≠ 0) :
     algebraMap ℤ[T;T⁻¹] K (factorialPow d n) = quantumFactorial (laurentParameter K ^ d) n := by
+  rcases eq_or_ne n 0 with rfl | hn₀
+  · simp [factorialPow]
   have hu : algebraMap ℤ[T;T⁻¹] K ((LaurentPolynomial.isUnit_T (R := ℤ) 1).unit ^ d : ℤ[T;T⁻¹]ˣ) =
       laurentParameter K ^ d := by simp
   rw [factorialPow, map_laurentEval_laurentQuantumFactorial _
-    (by rw [hu]; exact (hq.pow hd).sub_inv_ne_zero), hu]
+    (by rw [hu]; exact sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn), hu]
 
 /-! ### Divided powers and the quantum Serre relations -/
 
 section DividedPower
 
-variable {D K} (hq : IsGenericQuantumParameter (laurentParameter K))
-include hq
+variable {D K}
 
-/-- If all divided powers `x^(n)` in `v^d` lie in `U_A`, then their images in `U_K` are the divided
-powers in `q^d` of the image of `x^(1) = x`. -/
+/-- If all divided powers `x^(n)` in `v^d` lie in `U_A`, then the image of `x^(n)` in `U_K` is the
+divided power in `q^d` of the image of `x^(1) = x`, for every `n` with `[n]! ≠ 0` in `q^d`. -/
 private theorem toSpecialized_quantumDividedPower {d : ℕ} (hd : 0 < d)
     {x : QuantizedEnvelopingAlgebra D (laurentParameter Qv)}
-    (hx : ∀ n, quantumDividedPower (laurentParameter Qv ^ d) x n ∈ integralForm D Qv) (n : ℕ) :
+    (hx : ∀ n, quantumDividedPower (laurentParameter Qv ^ d) x n ∈ integralForm D Qv) {n : ℕ}
+    (hn : quantumFactorial (laurentParameter K ^ d) n ≠ 0) :
     toSpecialized D K ⟨_, hx n⟩ =
       quantumDividedPower (laurentParameter K ^ d) (toSpecialized D K ⟨_, hx 1⟩) n := by
   have hv := (isGenericQuantumParameter_laurentParameter Qv).pow hd
-  rw [quantumDividedPower_def (laurentParameter K ^ d),
-    eq_inv_smul_iff₀ (quantumFactorial_ne_zero (hq.pow hd) n),
-    ← algebraMap_factorialPow K hq hd, ← map_pow]
+  have hvn := quantumFactorial_ne_zero hv n
+  rw [quantumDividedPower_def (laurentParameter K ^ d), eq_inv_smul_iff₀ hn,
+    ← algebraMap_factorialPow K hn, ← map_pow]
   refine algebraMap_smul_toSpecialized D K ?_
-  rw [algebraMap_factorialPow Qv (isGenericQuantumParameter_laurentParameter Qv) hd,
-    Subalgebra.coe_pow]
+  rw [algebraMap_factorialPow Qv hvn, Subalgebra.coe_pow]
   dsimp only
-  rw [quantumDividedPower_one hv.sub_inv_ne_zero, quantumDividedPower_def,
-    smul_inv_smul₀ (quantumFactorial_ne_zero hv n)]
+  rw [quantumDividedPower_one hv.sub_inv_ne_zero, quantumDividedPower_def, smul_inv_smul₀ hvn]
 
 variable (D K) in
-/-- **Divided powers in `U_K`**: `1 ⊗ Eᵢ^(n)` is `(1 ⊗ Eᵢ)ⁿ / [n]ᵢ!` when `q` is not a root of
-unity. -/
-@[simp] theorem quantumDividedPower_specializedDividedE (i : ι) (n : ℕ) :
+/-- **Divided powers in `U_K`**: `1 ⊗ Eᵢ^(n)` is `(1 ⊗ Eᵢ)ⁿ / [n]ᵢ!` if `[n]ᵢ! ≠ 0`. This holds for
+every `n` when `q` is not a root of unity. -/
+@[simp] theorem quantumDividedPower_specializedDividedE {i : ι} {n : ℕ}
+    (hn : quantumFactorial (laurentParameter K ^ D.symmetrizer i) n ≠ 0) :
     quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (specializedDividedE D K i 1) n =
       specializedDividedE D K i n := by
   rw [specializedDividedE_def, specializedDividedE_def]
-  exact (toSpecialized_quantumDividedPower hq (D.symmetrizer_pos i)
-    (quantumDividedPower_e_mem_integralForm i) n).symm
+  exact (toSpecialized_quantumDividedPower (D.symmetrizer_pos i)
+    (quantumDividedPower_e_mem_integralForm i) hn).symm
 
 variable (D K) in
-/-- **Divided powers in `U_K`**: `1 ⊗ Fᵢ^(n)` is `(1 ⊗ Fᵢ)ⁿ / [n]ᵢ!` when `q` is not a root of
-unity. -/
-@[simp] theorem quantumDividedPower_specializedDividedF (i : ι) (n : ℕ) :
+/-- **Divided powers in `U_K`**: `1 ⊗ Fᵢ^(n)` is `(1 ⊗ Fᵢ)ⁿ / [n]ᵢ!` if `[n]ᵢ! ≠ 0`. This holds for
+every `n` when `q` is not a root of unity. -/
+@[simp] theorem quantumDividedPower_specializedDividedF {i : ι} {n : ℕ}
+    (hn : quantumFactorial (laurentParameter K ^ D.symmetrizer i) n ≠ 0) :
     quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (specializedDividedF D K i 1) n =
       specializedDividedF D K i n := by
   rw [specializedDividedF_def, specializedDividedF_def]
-  exact (toSpecialized_quantumDividedPower hq (D.symmetrizer_pos i)
-    (quantumDividedPower_f_mem_integralForm i) n).symm
+  exact (toSpecialized_quantumDividedPower (D.symmetrizer_pos i)
+    (quantumDividedPower_f_mem_integralForm i) hn).symm
+
+variable (hq : IsGenericQuantumParameter (laurentParameter K))
+include hq
 
 /-- The quantum Serre relations in `U_v` for a family whose divided powers lie in `U_A` give the
 quantum Serre relations in `U_K` for the images. -/
@@ -160,7 +164,8 @@ private theorem serreSum_toSpecialized_eq_zero
     simpa [quantumDividedPower_one hj, Algebra.smul_def] using h
   have := congrArg (toSpecialized D K) key
   rw [serreSum_def]
-  simp only [← toSpecialized_quantumDividedPower hq (D.symmetrizer_pos i) (hx i)]
+  simp only [← toSpecialized_quantumDividedPower (D.symmetrizer_pos i) (hx i)
+    (quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i)) _)]
   simpa only [map_sum, map_mul, map_pow, map_neg, map_one, map_zero, Algebra.smul_def] using this
 
 private theorem serreSum_specializedDividedE_eq_zero {i j : ι} (hij : i ≠ j) :
@@ -278,14 +283,14 @@ theorem genericSpecialization_quantumDividedPower_e (i : ι) (n : ℕ) :
     genericSpecialization D K hq
       (quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D _ i) n) =
         specializedDividedE D K i n := by
-  simp [hq]
+  simp [quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i))]
 
 /-- The divided power `Fᵢ^(n)` formed in `U_q` maps to the specialized divided power. -/
 theorem genericSpecialization_quantumDividedPower_f (i : ι) (n : ℕ) :
     genericSpecialization D K hq
       (quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (f D _ i) n) =
         specializedDividedF D K i n := by
-  simp [hq]
+  simp [quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i))]
 
 /-- The toral binomials in `q^d` formed in `U_q` map to the images of the toral binomials in `v^d`,
 as soon as the latter lie in `U_A`. -/
