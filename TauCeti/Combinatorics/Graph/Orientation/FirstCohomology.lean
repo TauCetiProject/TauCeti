@@ -61,8 +61,8 @@ the inverse edge map, and dart cochains and first cohomology are relabelled by
 * `Graph.Orientation.harmonicCochainsEquivFirstCohomology_symm_mkLinear`: the harmonic
   representative of a class is the harmonic projection of a cochain in it.
 * `Graph.Orientation.oneCochainsEquiv_oneCochainsRelabel`,
-  `Graph.Orientation.firstCohomologyEquiv_firstCohomologyRelabel`: the identifications commute
-  with relabelling along a simple-graph isomorphism.
+  `Graph.Orientation.firstCohomologyEquiv_firstCohomologyRelabel_mkLinear`: the identifications
+  commute with relabelling along a simple-graph isomorphism.
 * `Graph.Orientation.harmonicCochainsEquivFirstCohomology_symm_firstCohomologyRelabel`: harmonic
   representatives are natural under relabelling.
 
@@ -329,7 +329,7 @@ theorem oneCochainsEquiv_oneCochainsRelabel [Semiring R] [Module R A]
 simple-graph isomorphism: the relabelled class of a dart cochain corresponds to the class of its
 edge cochain read through the inverse edge map, for the transported orientation. -/
 @[simp]
-theorem firstCohomologyEquiv_firstCohomologyRelabel [Ring R] [Module R A]
+theorem firstCohomologyEquiv_firstCohomologyRelabel_mkLinear [Ring R] [Module R A]
     (σ : Additive (H.oneCochains (Multiplicative A))) :
     (φ.toGraphIso.orientationEquiv o).firstCohomologyEquiv R A
         (.ofMul (SimpleGraph.firstCohomologyRelabel (Multiplicative A) φ
