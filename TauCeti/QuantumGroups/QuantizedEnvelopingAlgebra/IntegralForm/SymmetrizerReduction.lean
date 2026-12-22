@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.Laurent.PowerBaseChange
+public import TauCeti.Algebra.Polynomial.Laurent.Power.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
-import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
@@ -66,17 +66,9 @@ private theorem exists_half_ringHom (j : K₀ →+* K) (hχ : ∀ i i', χ i i' 
   refine ⟨(halfMap K χ₀ h₀ : Half χ₀ h₀ →+* _), fun a => ?_, fun i => halfMap_generator K χ₀ h₀ i,
     fun n t ht z hz => ?_⟩
   · exact ((halfMap K χ₀ h₀).commutes a).trans (IsScalarTower.algebraMap_apply K₀ K _ a)
-  · let b := Module.Basis.ofVectorSpace K₀ (Half χ₀ h₀)
-    let b' := IsBaseChange.basis b (isBaseChange_halfMap K χ₀ h₀)
-    have key (x) : (fun k => b.repr (z k) x) = 0 := ht _ <| by
-      have h := congrArg (fun y => b'.repr y x) hz
-      simp only [map_sum, map_smul, map_zero, sum_apply, smul_apply, zero_apply,
-        smul_eq_mul] at h
-      refine (Finset.sum_congr rfl fun k _ => ?_).trans h
-      congr 1
-      exact (IsBaseChange.basis_repr_comp_apply b (isBaseChange_halfMap K χ₀ h₀) (z k) x).symm
-    funext k
-    exact b.repr.map_eq_zero_iff.1 (Finsupp.ext fun x => congrFun (key x) k)
+  · refine eq_zero_of_sum_smul_halfMap_eq_zero (Fintype.linearIndependent_iff.2 fun a ha => ?_) hz
+    exact congrFun (ht a (by simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm]
+      using ha))
 
 variable [Algebra ℤ[T;T⁻¹] K₀] [IsFractionRing ℤ[T;T⁻¹] K₀] [Algebra ℤ[T;T⁻¹] K]
   [FaithfulSMul ℤ[T;T⁻¹] K] [Ring B₀] [Algebra K₀ B₀] [Algebra ℤ[T;T⁻¹] B₀]
@@ -98,13 +90,8 @@ private theorem exists_lift (d : ι → ℕ) {θ : Half χ h →ₐ[K] B} (hθ :
     refine fun x hx => (Algebra.adjoin_le (S := θ.range.restrictScalars ℤ[T;T⁻¹]) ?_) hx
     rintro _ ⟨⟨i, n⟩, rfl⟩
     exact ⟨quantumDividedPower _ (halfGenerator χ h i) n, map_quantumDividedPower θ _ _ _⟩
-  choose g hg using fun x : dividedPowerSubalgebra h d θ => hle x x.property
-  have hg (x) : θ (g x) = x := hg x
-  exact ⟨{ toFun := g
-           map_one' := hθ (by rw [hg, map_one]; rfl)
-           map_zero' := hθ (by rw [hg, map_zero]; rfl)
-           map_mul' x y := hθ (by rw [hg, map_mul, hg, hg]; rfl)
-           map_add' x y := hθ (by rw [hg, map_add, hg, hg]; rfl) }, hg⟩
+  exact ⟨RingHom.codRestrictOfInjective (dividedPowerSubalgebra h d θ).val.toRingHom θ.toRingHom hθ
+    fun x => hle x x.property, fun x => RingHom.codRestrictOfInjective_comp_apply ..⟩
 
 /-- The map of Lusztig's algebras for `v ↦ v^c`: it sends `v^n` to `v^(cn)`, preserves the divided
 powers, and the powers `v^k`, `k < c`, are independent over its image. -/
@@ -118,7 +105,7 @@ private theorem exists_half_ringHom_pow {d₀ d : ι → ℕ} (hd : ∀ i, d i =
         quantumDividedPower (laurentParameter K ^ d i) (halfGenerator χ h i) n) ∧
       ∀ z : Fin c → Half χ₀ h₀,
         ∑ k : Fin c, algebraMap ℤ[T;T⁻¹] K (T ((k : ℕ) : ℤ)) • Ψ (z k) = 0 → z = 0 := by
-  obtain ⟨j, hj, hind⟩ := exists_ringHom_T_pow (c := c) K₀ K
+  obtain ⟨j, hj, hind⟩ := exists_ringHom_T_pow (c := c) ℤ K₀ K
   have hj' : j (laurentParameter K₀) = laurentParameter K ^ c := by
     rw [laurentParameter_def, hj, algebraMap_T_eq_laurentParameter_zpow, zpow_natCast]
   have hjd (i) : j (laurentParameter K₀ ^ d₀ i) = laurentParameter K ^ d i := by
@@ -142,19 +129,17 @@ private theorem exists_isPowerExtension {d₀ d : ι → ℕ} (hd : ∀ i, d i =
   obtain ⟨Ψ, hΨT, hΨd, hΨ⟩ := exists_half_ringHom_pow (c := c) h₀ h hd a hχ₀ hχ
   obtain ⟨g, hg⟩ := exists_lift h₀ d₀ hθ₀
   let F : dividedPowerSubalgebra h₀ d₀ θ₀ →+* B := ((θ : Half χ h →+* B).comp Ψ).comp g
+  have hF_apply (x) : F x = θ (Ψ (g x)) := rfl
   have hFT (n : ℤ) : F (algebraMap ℤ[T;T⁻¹] _ (T n)) = algebraMap ℤ[T;T⁻¹] B (T (c * n)) := by
     have : g (algebraMap ℤ[T;T⁻¹] _ (T n)) = algebraMap K₀ _ (laurentParameter K₀ ^ n) := hθ₀ <| by
       rw [hg, AlgHom.commutes, ← algebraMap_T_eq_laurentParameter_zpow,
-        ← IsScalarTower.algebraMap_apply]
-      rfl
-    change θ (Ψ (g _)) = _
-    rw [this, hΨT, AlgHom.commutes, ← algebraMap_T_eq_laurentParameter_zpow,
+        ← IsScalarTower.algebraMap_apply, Subalgebra.coe_algebraMap]
+    rw [hF_apply, this, hΨT, AlgHom.commutes, ← algebraMap_T_eq_laurentParameter_zpow,
       ← IsScalarTower.algebraMap_apply]
   have hFd (i n hx) : F ⟨quantumDividedPower (laurentParameter K₀ ^ d₀ i)
       (θ₀ (halfGenerator χ₀ h₀ i)) n, hx⟩ =
         quantumDividedPower (laurentParameter K ^ d i) (θ (halfGenerator χ h i)) n := by
-    change θ (Ψ (g _)) = _
-    rw [← map_quantumDividedPower θ, ← hΨd]
+    rw [hF_apply, ← map_quantumDividedPower θ, ← hΨd]
     exact congrArg (fun z => θ (Ψ z)) (hθ₀ (by rw [hg, map_quantumDividedPower]))
   have hF (x) : F x ∈ dividedPowerSubalgebra h d θ := by
     obtain ⟨x, hx⟩ := x
@@ -163,7 +148,7 @@ private theorem exists_isPowerExtension {d₀ d : ι → ℕ} (hd : ∀ i, d i =
       obtain ⟨⟨i, n⟩, rfl⟩ := hx
       exact Set.mem_of_eq_of_mem (hFd i n _) (Algebra.subset_adjoin ⟨(i, n), rfl⟩)
     | algebraMap p =>
-      change F (algebraMap ℤ[T;T⁻¹] _ p) ∈ _
+      rw [Subalgebra.mk_algebraMap]
       induction p using LaurentPolynomial.induction_on' with
       | add p q hp hq => rw [map_add, map_add]; exact add_mem hp hq
       | C_mul_T n z =>
@@ -172,7 +157,7 @@ private theorem exists_isPowerExtension {d₀ d : ι → ℕ} (hd : ∀ i, d i =
     | add x y hx hy ihx ihy => exact (map_add F ⟨x, hx⟩ ⟨y, hy⟩) ▸ add_mem ihx ihy
     | mul x y hx hy ihx ihy => exact (map_mul F ⟨x, hx⟩ ⟨y, hy⟩) ▸ mul_mem ihx ihy
   refine ⟨F.codRestrict _ hF, isPowerExtension_of_adjoin_eq_top ?_ ?_ fun x hx => ?_, hFd⟩
-  · exact Subtype.ext ((hFT 1).trans (by rw [mul_one]; rfl))
+  · exact Subtype.ext ((hFT 1).trans (by rw [mul_one, Subalgebra.coe_algebraMap]))
   · refine (Subalgebra.map_injective (f := (dividedPowerSubalgebra h d θ).val)
       Subtype.val_injective) (le_antisymm (Subalgebra.map_mono le_top) ?_)
     rw [Algebra.map_top, Subalgebra.range_val, AlgHom.map_adjoin]
@@ -184,7 +169,7 @@ private theorem exists_isPowerExtension {d₀ d : ι → ℕ} (hd : ∀ i, d i =
       rw [map_zero, map_sum]
       refine (Finset.sum_congr rfl fun k _ => ?_).trans
         ((map_sum (dividedPowerSubalgebra h d θ).val _ _).symm.trans (congrArg Subtype.val hx))
-      rw [map_smul, algebraMap_smul]
+      rw [map_smul, algebraMap_smul, ← hF_apply]
       rfl
     funext k
     exact Subtype.ext ((hg (x k)).symm.trans ((congrArg θ₀ (congrFun hz k)).trans (map_zero θ₀)))
@@ -217,7 +202,7 @@ variable {ι X₀ Y₀ X Y K₀ K R₀ R : Type*} [DecidableEq ι] [AddCommGroup
   [AddCommGroup X] [AddCommGroup Y] {D₀ : CartanDatum ι X₀ Y₀} {D : CartanDatum ι X Y}
   [Field K₀] [Algebra ℤ[T;T⁻¹] K₀] [IsFractionRing ℤ[T;T⁻¹] K₀]
   [Field K] [Algebra ℤ[T;T⁻¹] K] [FaithfulSMul ℤ[T;T⁻¹] K]
-  [CommRing R₀] [Algebra ℤ[T;T⁻¹] R₀] [CommRing R] [Algebra ℤ[T;T⁻¹] R] {c : ℕ} [NeZero c]
+  [Ring R₀] [Algebra ℤ[T;T⁻¹] R₀] [Ring R] [Algebra ℤ[T;T⁻¹] R] {c : ℕ} [NeZero c]
 
 /-! ### The positive half -/
 
@@ -280,6 +265,28 @@ theorem integralFormPositiveRescaleEquiv_tmul (hcartan : D.cartan = D₀.cartan)
       e r ⊗ₜ integralFormPositiveRescale K₀ K hcartan hd x :=
   (isPowerExtension_integralFormPositiveRescale hcartan hd).tensorEquiv_tmul e he r x
 
+/-- The inverse of the reduction sends `r ⊗ φ(x)` to `e⁻¹(r) ⊗ x`. -/
+@[simp]
+theorem integralFormPositiveRescaleEquiv_symm_tmul (hcartan : D.cartan = D₀.cartan)
+    (hd : ∀ i, D.symmetrizer i = c * D₀.symmetrizer i) (e : R₀ ≃+* R)
+    (he : e (algebraMap ℤ[T;T⁻¹] R₀ (T 1)) = algebraMap ℤ[T;T⁻¹] R (T c)) (r : R)
+    (x : integralFormPositive D₀ K₀) :
+    (integralFormPositiveRescaleEquiv K₀ K hcartan hd e he).symm
+        (r ⊗ₜ integralFormPositiveRescale K₀ K hcartan hd x) = e.symm r ⊗ₜ x :=
+  (isPowerExtension_integralFormPositiveRescale hcartan hd).tensorEquiv_symm_tmul e he r x
+
+/-- The inverse of the reduction preserves the divided powers of the generators. -/
+@[simp]
+theorem integralFormPositiveRescaleEquiv_symm_tmul_quantumDividedPower
+    (hcartan : D.cartan = D₀.cartan) (hd : ∀ i, D.symmetrizer i = c * D₀.symmetrizer i)
+    (e : R₀ ≃+* R) (he : e (algebraMap ℤ[T;T⁻¹] R₀ (T 1)) = algebraMap ℤ[T;T⁻¹] R (T c)) (r : R)
+    (i : ι) (n : ℕ) :
+    (integralFormPositiveRescaleEquiv K₀ K hcartan hd e he).symm
+        (r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩) =
+      e.symm r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ := by
+  rw [← integralFormPositiveRescale_quantumDividedPower hcartan hd,
+    integralFormPositiveRescaleEquiv_symm_tmul]
+
 /-! ### The negative half -/
 
 private theorem exists_isPowerExtension_integralFormNegative (hcartan : D.cartan = D₀.cartan)
@@ -340,6 +347,28 @@ theorem integralFormNegativeRescaleEquiv_tmul (hcartan : D.cartan = D₀.cartan)
     integralFormNegativeRescaleEquiv K₀ K hcartan hd e he (r ⊗ₜ x) =
       e r ⊗ₜ integralFormNegativeRescale K₀ K hcartan hd x :=
   (isPowerExtension_integralFormNegativeRescale hcartan hd).tensorEquiv_tmul e he r x
+
+/-- The inverse of the reduction sends `r ⊗ φ(x)` to `e⁻¹(r) ⊗ x`. -/
+@[simp]
+theorem integralFormNegativeRescaleEquiv_symm_tmul (hcartan : D.cartan = D₀.cartan)
+    (hd : ∀ i, D.symmetrizer i = c * D₀.symmetrizer i) (e : R₀ ≃+* R)
+    (he : e (algebraMap ℤ[T;T⁻¹] R₀ (T 1)) = algebraMap ℤ[T;T⁻¹] R (T c)) (r : R)
+    (x : integralFormNegative D₀ K₀) :
+    (integralFormNegativeRescaleEquiv K₀ K hcartan hd e he).symm
+        (r ⊗ₜ integralFormNegativeRescale K₀ K hcartan hd x) = e.symm r ⊗ₜ x :=
+  (isPowerExtension_integralFormNegativeRescale hcartan hd).tensorEquiv_symm_tmul e he r x
+
+/-- The inverse of the reduction preserves the divided powers of the generators. -/
+@[simp]
+theorem integralFormNegativeRescaleEquiv_symm_tmul_quantumDividedPower
+    (hcartan : D.cartan = D₀.cartan) (hd : ∀ i, D.symmetrizer i = c * D₀.symmetrizer i)
+    (e : R₀ ≃+* R) (he : e (algebraMap ℤ[T;T⁻¹] R₀ (T 1)) = algebraMap ℤ[T;T⁻¹] R (T c)) (r : R)
+    (i : ι) (n : ℕ) :
+    (integralFormNegativeRescaleEquiv K₀ K hcartan hd e he).symm
+        (r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩) =
+      e.symm r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ := by
+  rw [← integralFormNegativeRescale_quantumDividedPower hcartan hd,
+    integralFormNegativeRescaleEquiv_symm_tmul]
 
 end QuantizedEnvelopingAlgebra
 

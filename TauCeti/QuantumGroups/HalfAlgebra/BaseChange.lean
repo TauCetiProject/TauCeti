@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.IsTensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -291,6 +292,24 @@ theorem isBaseChange_halfMap :
     obtain ⟨z, rfl⟩ := halfMk_surjective χₛ hχₛ y
     obtain ⟨w, rfl⟩ := e.surjective z
     exact ⟨π w, halfMap_liftEquiv_baseChange_halfMk S χ hχ w⟩
+
+variable {S χ hχ} in
+/-- Scalars that are independent over `R` stay independent over the image of the half algebra, when
+the latter is free over `R`. In particular this applies to any field extension. -/
+theorem eq_zero_of_sum_smul_halfMap_eq_zero [Module.Free R (Half χ hχ)] {κ : Type*} [Fintype κ]
+    {t : κ → S} (ht : LinearIndependent R t) {z : κ → Half χ hχ}
+    (hz : ∑ k, t k • halfMap S χ hχ (z k) = 0) : z = 0 := by
+  let b := Module.Free.chooseBasis R (Half χ hχ)
+  let b' := (isBaseChange_halfMap S χ hχ).basis b
+  have key (x) : ∑ k, b.repr (z k) x • t k = 0 := by
+    have h := congrArg (fun y => b'.repr y x) hz
+    simp only [map_sum, map_smul, map_zero, sum_apply, smul_apply, zero_apply, smul_eq_mul] at h
+    refine (Finset.sum_congr rfl fun k _ => ?_).trans h
+    rw [Algebra.smul_def, mul_comm]
+    congr 1
+    exact (IsBaseChange.basis_repr_comp_apply b (isBaseChange_halfMap S χ hχ) (z k) x).symm
+  funext k
+  exact b.repr.map_eq_zero_iff.1 (Finsupp.ext fun x => Fintype.linearIndependent_iff.1 ht _ (key x) k)
 
 /-- The extension of a symmetric half algebra along a free scalar extension is the half
 algebra for the extended parameter matrix. In particular this applies to any field extension. -/
