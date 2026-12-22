@@ -53,6 +53,9 @@ admissible.
   compact.
 * `Representation.HasCompactCoefficients.of_injective`: subrepresentations of compact
   representations are compact, under the assumption on `G` and `k` above.
+* `Representation.HasCompactCoefficientsModCenter.of_surjective` and
+  `Representation.HasCompactCoefficientsModCenter.of_injective`: the same for compactness modulo
+  the centre.
 * `Representation.hasCompactCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
   representation is compact exactly when the group is compact.
 
@@ -178,22 +181,42 @@ theorem Equiv.hasCompactCoefficientsModCenter_iff (e : ρ.Equiv σ) :
   ⟨fun _ ↦ .of_surjective e.toIntertwiningMap e.surjective,
     fun _ ↦ .of_surjective e.symm.toIntertwiningMap e.symm.surjective⟩
 
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
+/-- A matrix coefficient of a direct sum is the sum of the matrix coefficients of the two summands
+at the restrictions of the linear form. -/
+private theorem matrixCoefficient_prod (l : Dual A (V × W)) (x : V × W) :
+    (ρ.prod σ).matrixCoefficient l x =
+      ρ.matrixCoefficient ((IntertwiningMap.inl A ρ σ).dualMap l) x.1 +
+        σ.matrixCoefficient ((IntertwiningMap.inr A ρ σ).dualMap l) x.2 := by
+  -- `inl` and `inr` are the maps `v ↦ (v, 0)` and `w ↦ (0, w)`.
+  have hx : x = IntertwiningMap.inl A ρ σ x.1 + IntertwiningMap.inr A ρ σ x.2 :=
+    Prod.ext (add_zero _).symm (zero_add _).symm
+  funext g
+  rw [Pi.add_apply, IntertwiningMap.matrixCoefficient_dualMap,
+    IntertwiningMap.matrixCoefficient_dualMap, ← matrixCoefficient_add_right, ← hx]
+
 /-- The direct sum of two compact representations is compact. -/
 instance HasCompactCoefficients.prod [HasCompactCoefficients ρ] [HasCompactCoefficients σ] :
     HasCompactCoefficients (ρ.prod σ) where
   hasCompactSupport_matrixCoefficient {l} hl x := by
-    let i := IntertwiningMap.inl A ρ σ
-    let j := IntertwiningMap.inr A ρ σ
-    have h : (ρ.prod σ).matrixCoefficient l x =
-        ρ.matrixCoefficient (i.dualMap l) x.1 + σ.matrixCoefficient (j.dualMap l) x.2 := by
-      -- `i` and `j` are the maps `v ↦ (v, 0)` and `w ↦ (0, w)`.
-      have hx : x = i x.1 + j x.2 := Prod.ext (add_zero _).symm (zero_add _).symm
-      funext g
-      rw [Pi.add_apply, i.matrixCoefficient_dualMap, j.matrixCoefficient_dualMap,
-        ← matrixCoefficient_add_right, ← hx]
-    rw [h]
-    exact (hasCompactSupport_matrixCoefficient (i.dualMap_mem_smoothVectors hl) x.1).add
-      (hasCompactSupport_matrixCoefficient (j.dualMap_mem_smoothVectors hl) x.2)
+    rw [matrixCoefficient_prod]
+    exact (hasCompactSupport_matrixCoefficient
+        ((IntertwiningMap.inl A ρ σ).dualMap_mem_smoothVectors hl) x.1).add
+      (hasCompactSupport_matrixCoefficient
+        ((IntertwiningMap.inr A ρ σ).dualMap_mem_smoothVectors hl) x.2)
+
+/-- The direct sum of two representations that are compact modulo the centre is again so. -/
+instance HasCompactCoefficientsModCenter.prod [HasCompactCoefficientsModCenter ρ]
+    [HasCompactCoefficientsModCenter σ] : HasCompactCoefficientsModCenter (ρ.prod σ) where
+  isCompact_closure_image_support_matrixCoefficient {l} hl x := by
+    rw [matrixCoefficient_prod]
+    refine ((isCompact_closure_image_support_matrixCoefficient
+        ((IntertwiningMap.inl A ρ σ).dualMap_mem_smoothVectors hl) x.1).union
+      (isCompact_closure_image_support_matrixCoefficient
+        ((IntertwiningMap.inr A ρ σ).dualMap_mem_smoothVectors hl) x.2)).of_isClosed_subset
+      isClosed_closure ?_
+    rw [← closure_union, ← image_union]
+    exact closure_mono (image_mono (support_add _ _))
 
 end Quotient
 
@@ -228,9 +251,19 @@ end Average
 
 section Field
 
-variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   {ρ : Representation k G V} {σ : Representation k G W}
+
+/-- Along an injective intertwining map into a smooth representation, every smooth linear form on
+the source is the transpose of a smooth linear form on the target. -/
+private theorem exists_dualMap_eq_of_injective [IsSmooth σ]
+    (hG : TauCeti.HasCofinalUnitProOrder k G) (f : ρ.IntertwiningMap σ) (hf : Injective f)
+    {l : Dual k V} (hl : l ∈ ρ.dual.smoothVectors) :
+    ∃ m ∈ σ.dual.smoothVectors, f.dualMap m = l := by
+  obtain ⟨m, hm⟩ := f.smoothDualMap_surjective_of_injective hf hG ⟨l, hl⟩
+  exact ⟨m.val, m.property, LinearMap.ext fun w ↦ by
+    simpa using LinearMap.congr_fun (congrArg Subtype.val hm) w⟩
 
 namespace HasCompactCoefficients
 
@@ -323,14 +356,23 @@ theorem of_injective [HasCompactCoefficients σ] (hG : TauCeti.HasCofinalUnitPro
     (f : ρ.IntertwiningMap σ) (hf : Injective f) : HasCompactCoefficients ρ where
   toIsSmooth := .of_injective f hf
   hasCompactSupport_matrixCoefficient {l} hl v := by
-    -- `l` extends to a smooth linear form on the larger representation.
-    obtain ⟨m, hm⟩ := f.smoothDualMap_surjective_of_injective hf hG ⟨l, hl⟩
-    have hm' : f.dualMap m.val = l := LinearMap.ext fun w ↦ by
-      simpa using LinearMap.congr_fun (congrArg Subtype.val hm) w
-    rw [← hm', f.matrixCoefficient_dualMap]
-    exact hasCompactSupport_matrixCoefficient m.property (f v)
+    obtain ⟨m, hm, rfl⟩ := exists_dualMap_eq_of_injective hG f hf hl
+    rw [f.matrixCoefficient_dualMap]
+    exact hasCompactSupport_matrixCoefficient hm (f v)
 
 end HasCompactCoefficients
+
+/-- A representation embedding into one that is compact modulo the centre is again so, over a field
+in which the compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of
+`1`. -/
+theorem HasCompactCoefficientsModCenter.of_injective [HasCompactCoefficientsModCenter σ]
+    (hG : TauCeti.HasCofinalUnitProOrder k G) (f : ρ.IntertwiningMap σ) (hf : Injective f) :
+    HasCompactCoefficientsModCenter ρ where
+  toIsSmooth := .of_injective f hf
+  isCompact_closure_image_support_matrixCoefficient {l} hl v := by
+    obtain ⟨m, hm, rfl⟩ := exists_dualMap_eq_of_injective hG f hf hl
+    rw [f.matrixCoefficient_dualMap]
+    exact isCompact_closure_image_support_matrixCoefficient hm (f v)
 
 /-- **Compactness in terms of averages.** Suppose that the compact open subgroups of `G` of
 invertible pro-order in the field `k` form a neighbourhood basis of `1`. A smooth representation is

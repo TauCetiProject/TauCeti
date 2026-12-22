@@ -59,9 +59,9 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 * `Representation.matrixCoefficient`: the function `g ↦ ξ (ρ g x)`.
 * `Representation.matrixCoefficient_conj`: invariance under conjugation by an element that fixes
   the linear form and the vector.
+* `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
 * `Representation.IntertwiningMap.matrixCoefficient_dualMap`: the matrix coefficients of the
   transpose of an intertwining map.
-* `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
 * `Representation.matrixCoefficient_tprod`: the coefficient of a tensor product of representations
   at pure tensors is the product of the coefficients.
 * `Representation.toMatrix_apply_eq_matrixCoefficient`: the entries of the matrix of `ρ g` against
@@ -185,6 +185,7 @@ variable [Group G]
 
 /-- The matrix coefficients of the transpose of an intertwining map `f`: the coefficient at
 `f.dualMap ξ` and `x` is the coefficient of the target at `ξ` and `f x`. -/
+@[simp]
 theorem IntertwiningMap.matrixCoefficient_dualMap {ρ : Representation R G V}
     {σ : Representation R G U} (f : ρ.IntertwiningMap σ) (ξ : Module.Dual R U) (x : V) :
     ρ.matrixCoefficient (f.dualMap ξ) x = σ.matrixCoefficient ξ (f x) :=
