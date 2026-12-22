@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Weight
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
+public import Mathlib.Algebra.Order.Antidiag.Pi
 import TauCeti.Probability.Independence.ConvolutionPower
 
 /-!
@@ -16,18 +17,22 @@ import TauCeti.Probability.Independence.ConvolutionPower
 Let `T` be the Bienaymé–Galton–Watson (BGW) tree with offspring law `ν`, of law
 `MeasureTheory.Measure.bgwLaw ν`, and let `|T|` be its number of vertices. The probability that
 `|T| = n` is the partition function of the weights `k ↦ ν {k}` on the plane trees with `n`
-vertices. By the discrete Vervaat transform it is also `1 / n` times the probability that `n`
-independent offspring numbers add up to `n - 1` (Kemperman's formula). So the sizes of positive
-probability are read off the support of `ν`: they are all `1` modulo the span `d` of `ν`, and when
-`ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
+vertices. By the discrete Vervaat transform it is also, for `n ≥ 1`, `1 / n` times the probability
+that `n` independent offspring numbers add up to `n - 1` (Kemperman's formula). So the sizes of
+positive probability are read off the support of `ν`: they are all `1` modulo the span `d` of `ν`,
+and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
 
 ## Main results
 
 * `MeasureTheory.Measure.bgwLaw_vertexCount`: `P(|T| = n)` is a partition function.
 * `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount`: **Kemperman's formula**
-  `n P(|T| = n) = P(ξ₁ + ⋯ + ξₙ = n - 1)` for independent `ξᵢ` of law `ν`.
-* `MeasureTheory.Measure.bgwLaw_vertexCount_ne_zero_iff`: `P(|T| = n) ≠ 0` exactly when `n - 1` is
-  a sum of `n` values charged by `ν`.
+  `n P(|T| = n) = P(ξ₁ + ⋯ + ξₙ = n - 1)` for `n ≥ 1` and independent `ξᵢ` of law `ν`;
+  `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount_eq_sum` writes the right side as a finite
+  sum.
+* `MeasureTheory.Measure.bgwLaw_vertexCount_of_forall_two_le`: `P(|T| = n) = ν {0} ν {1}ⁿ⁻¹` for
+  `n ≥ 1` when `ν` charges no `k ≥ 2`.
+* `MeasureTheory.Measure.bgwLaw_vertexCount_ne_zero_iff`: `P(|T| = n) ≠ 0` exactly when there
+  are `n` values charged by `ν` whose sum plus one is `n`.
 * `MeasureTheory.Measure.modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero` and
   `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero`: the span condition.
 
@@ -40,6 +45,13 @@ probability are read off the support of `ν`: they are all `1` modulo the span `
   (6.14), p. 128.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
   arXiv:1506.05571, Lemma 3.22, p. 24, and (35), p. 23.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean: an
+  earlier Lean formalization, in the modules `BGW.LocallyFinite.SizeConditioning` (theorems
+  `bienaymeLaw_sizeEvent`, the counterpart of `bgwLaw_vertexCount`, and
+  `bienaymeLaw_sizeEvent_ne_zero_iff`, where the sizes of positive probability are those of the
+  trees of nonzero weight) and `BGW.LocallyFinite.WalkLaw` (theorem
+  `natCast_mul_bienaymeLaw_sizeEvent_eq_pi`, Kemperman's formula with the product measure, as in
+  `natCast_mul_partitionFunction_eq_pi`).
 -/
 
 public section
@@ -112,8 +124,66 @@ theorem natCast_mul_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure 
   simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
   omega
 
+/-- **Kemperman's formula**, as a finite sum: for `n ≥ 1`, `n` times the probability that the BGW
+tree has `n` vertices is the sum of `∏ i, ν {x i}` over the words `x` of `n` numbers adding up to
+`n - 1`. -/
+theorem natCast_mul_bgwLaw_vertexCount_eq_sum (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    {n : ℕ} (hn : 1 ≤ n) :
+    (n : ℝ≥0∞) * bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
+      ∑ x ∈ Finset.finAntidiagonal n (n - 1), ∏ i, ν {x i} := by
+  have hset : {x : Fin n → ℕ | ∑ i, x i + 1 = n} = Finset.finAntidiagonal n (n - 1) := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_finAntidiagonal]
+    omega
+  rw [bgwLaw_vertexCount, natCast_mul_partitionFunction_eq_pi, hset, ← sum_measure_singleton]
+  simp only [pi_singleton]
+
+/-- When `ν` charges no `k ≥ 2`, the only tree with `n ≥ 1` vertices that can have positive
+probability is the path, and `P(|T| = n) = ν {0} * ν {1} ^ (n - 1)`. -/
+theorem bgwLaw_vertexCount_of_forall_two_le (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    (hν : ∀ k, 2 ≤ k → ν {k} = 0) {n : ℕ} (hn : 1 ≤ n) :
+    bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} = ν {0} * ν {1} ^ (n - 1) := by
+  refine (ENNReal.mul_right_inj (a := (n : ℝ≥0∞)) (by simp; omega) (by simp)).1 ?_
+  -- The words of numbers `0` and `1` adding up to `n - 1` have exactly one zero, at `i`.
+  let word (i : Fin n) : Fin n → ℕ := Function.update 1 i 0
+  have hword : Function.Injective word := fun i j hij ↦ by
+    by_contra h
+    simpa [word, h] using congrFun hij i
+  have hprod (i : Fin n) : ∏ j, ν {word i j} = ν {0} * ν {1} ^ (n - 1) := by
+    rw [Fintype.prod_eq_mul_prod_compl i, Finset.prod_congr rfl (g := fun _ ↦ ν {1})]
+    · simp [word, Finset.card_compl]
+    · intro j hj
+      simp [word, Function.update_of_ne (by simpa using hj : j ≠ i)]
+  have hsum (i : Fin n) : ∑ j, word i j = n - 1 := by
+    simp [word, Finset.sum_update_of_mem, Finset.card_sdiff]
+  rw [natCast_mul_bgwLaw_vertexCount_eq_sum ν hn,
+    ← Finset.sum_subset (s₁ := Finset.univ.image word), Finset.sum_image hword.injOn]
+  · simp [hprod]
+  · intro x hx
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
+    simp [hsum]
+  · intro x hx hx'
+    rw [Finset.mem_finAntidiagonal] at hx
+    by_contra hne
+    have hle (i : Fin n) : x i ≤ 1 := by
+      by_contra hi
+      exact hne (Finset.prod_eq_zero (Finset.mem_univ i) (hν _ (by omega)))
+    obtain ⟨i, hi⟩ : ∃ i, x i = 0 := by
+      by_contra! h
+      have hx1 (i : Fin n) : x i = 1 := le_antisymm (hle i) (Nat.one_le_iff_ne_zero.2 (h i))
+      simp [hx1] at hx
+      omega
+    have hrest : ∑ j ∈ Finset.univ.erase i, x j = ∑ j ∈ Finset.univ.erase i, 1 := by
+      rw [Finset.sum_erase _ hi, hx]
+      simp
+    have hone := (Finset.sum_eq_sum_iff_of_le fun j _ ↦ hle j).1 hrest
+    refine hx' (Finset.mem_image.2 ⟨i, Finset.mem_univ i, funext fun j ↦ ?_⟩)
+    rcases eq_or_ne j i with rfl | hj
+    · simp [word, hi]
+    · simp [word, hj, hone j (Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩)]
+
 /-- The BGW tree has `n` vertices with positive probability exactly when there are `n` values
-charged by `ν` that add up to `n - 1`. -/
+charged by `ν` whose sum plus one is `n`. For `n = 0` both sides are false. -/
 theorem bgwLaw_vertexCount_ne_zero_iff (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : ℕ} :
     bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0 ↔
       ∃ x : Fin n → ℕ, ∑ i, x i + 1 = n ∧ ∀ i, ν {x i} ≠ 0 := by

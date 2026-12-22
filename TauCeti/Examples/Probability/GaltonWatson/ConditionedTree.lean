@@ -17,8 +17,8 @@ tree conditioned on its size.
   zero, `P(|T| = 3) = ⅛`, and the tree conditioned on three vertices is the cherry.
 * `ν = δ₁`: the span is `1` but no finite size has positive probability, so the hypothesis
   `ν {0} ≠ 0` of `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero` is needed.
-* `ν = ½ δ₀ + ½ δ₁`: the span is `1` and `P(|T| = n) = 2⁻ⁿ` for `n ≥ 1`. More generally, if
-  `ν {k} = 0` for `k ≥ 2`, then `P(|T| = n) = ν {0} ν {1}ⁿ⁻¹`.
+* `ν = ½ δ₀ + ½ δ₁`: the span is `1` and `P(|T| = n) = 2⁻ⁿ` for `n ≥ 1`. This is a case of
+  `MeasureTheory.Measure.bgwLaw_vertexCount_of_forall_two_le`.
 * `ν = δ₀`: the span is the junk value `0` and `P(|T| = 1) = 1`.
 * `ν = ¼ δ₀ + ¼ δ₁ + ½ δ₂`: `P(|T| = 3) = 3/64`, in accordance with Kemperman's formula.
 * At `n = 0` Kemperman's formula fails: the left side is `0` and the right side is `1`.
@@ -35,18 +35,6 @@ open MeasureTheory Measure ProbabilityTheory TauCeti TauCeti.PlaneTree
 open scoped ENNReal
 
 namespace TauCeti.Examples.GaltonWatsonConditionedTree
-
-/-- `n P(|T| = n)` as a finite sum over the words of `n` numbers adding up to `n - 1`. -/
-private theorem natCast_mul_bgwLaw_vertexCount_eq_sum (ν : Measure ℕ) [IsProbabilityMeasure ν]
-    {n : ℕ} (hn : 1 ≤ n) :
-    (n : ℝ≥0∞) * bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
-      ∑ x ∈ Finset.finAntidiagonal n (n - 1), ∏ i, ν {x i} := by
-  have hset : {x : Fin n → ℕ | ∑ i, x i + 1 = n} = Finset.finAntidiagonal n (n - 1) := by
-    ext x
-    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_finAntidiagonal]
-    omega
-  rw [bgwLaw_vertexCount, natCast_mul_partitionFunction_eq_pi, hset, ← sum_measure_singleton]
-  simp only [pi_singleton]
 
 /-- There are two trees with three vertices, the cherry and the path, so
 `P(|T| = 3) = ν {0} ^ 2 * ν {2} + ν {0} * ν {1} ^ 2`. -/
@@ -115,50 +103,6 @@ example : binary.sizeConditionedLaw 3 {node () [node () [], node () []]} = 1 := 
 end Binary
 
 /-! ### Offspring numbers `0` and `1` -/
-
-/-- When `ν` charges no `k ≥ 2`, the only tree with `n ≥ 1` vertices that can have positive
-probability is the path, and `P(|T| = n) = ν {0} * ν {1} ^ (n - 1)`. -/
-theorem bgwLaw_vertexCount_of_forall_two_le (ν : Measure ℕ) [IsProbabilityMeasure ν]
-    (hν : ∀ k, 2 ≤ k → ν {k} = 0) {n : ℕ} (hn : 1 ≤ n) :
-    bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} = ν {0} * ν {1} ^ (n - 1) := by
-  refine (ENNReal.mul_right_inj (a := (n : ℝ≥0∞)) (by simp; omega) (by simp)).1 ?_
-  -- The words of numbers `0` and `1` adding up to `n - 1` have exactly one zero, at `i`.
-  let word (i : Fin n) : Fin n → ℕ := Function.update 1 i 0
-  have hword : Function.Injective word := fun i j hij ↦ by
-    by_contra h
-    simpa [word, h] using congrFun hij i
-  have hprod (i : Fin n) : ∏ j, ν {word i j} = ν {0} * ν {1} ^ (n - 1) := by
-    rw [Fintype.prod_eq_mul_prod_compl i, Finset.prod_congr rfl (g := fun _ ↦ ν {1})]
-    · simp [word, Finset.card_compl]
-    · intro j hj
-      simp [word, Function.update_of_ne (by simpa using hj : j ≠ i)]
-  have hsum (i : Fin n) : ∑ j, word i j = n - 1 := by
-    simp [word, Finset.sum_update_of_mem, Finset.card_sdiff]
-  rw [natCast_mul_bgwLaw_vertexCount_eq_sum ν hn,
-    ← Finset.sum_subset (s₁ := Finset.univ.image word), Finset.sum_image hword.injOn]
-  · simp [hprod]
-  · intro x hx
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
-    simp [hsum]
-  · intro x hx hx'
-    rw [Finset.mem_finAntidiagonal] at hx
-    by_contra hne
-    have hle (i : Fin n) : x i ≤ 1 := by
-      by_contra hi
-      exact hne (Finset.prod_eq_zero (Finset.mem_univ i) (hν _ (by omega)))
-    obtain ⟨i, hi⟩ : ∃ i, x i = 0 := by
-      by_contra! h
-      have hx1 (i : Fin n) : x i = 1 := le_antisymm (hle i) (Nat.one_le_iff_ne_zero.2 (h i))
-      simp [hx1] at hx
-      omega
-    have hrest : ∑ j ∈ Finset.univ.erase i, x j = ∑ j ∈ Finset.univ.erase i, 1 := by
-      rw [Finset.sum_erase _ hi, hx]
-      simp
-    have hone := (Finset.sum_eq_sum_iff_of_le fun j _ ↦ hle j).1 hrest
-    refine hx' (Finset.mem_image.2 ⟨i, Finset.mem_univ i, funext fun j ↦ ?_⟩)
-    rcases eq_or_ne j i with rfl | hj
-    · simp [word, hi]
-    · simp [word, hj, hone j (Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩)]
 
 /-- With offspring law `½ δ₀ + ½ δ₁`, every size `n ≥ 1` has probability `2⁻ⁿ`, although the law
 charges no `k ≥ 2`. -/
