@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 
 /-!
 # Weight-zero weak forms as meromorphic functions on `X_H`
@@ -30,7 +30,8 @@ and its cusp function is meromorphic at `q = 0`, so it grows at most exponential
 
 * `TauCeti.IsWeakForm.meromorphicFunction`: a weight-zero weak form on `H` as a meromorphic
   function on `X_H`, with value `F τ` at the orbit of `τ`
-  (`TauCeti.IsWeakForm.meromorphicFunction_ofQuotient_mk`).
+  (`TauCeti.IsWeakForm.meromorphicFunction_ofQuotient_mk`) and the `q`-expansions of `F`
+  (`TauCeti.IsWeakForm.laurentQExpansion_meromorphicFunction`).
 * `TauCeti.IsWeakForm.meromorphicFunction_mem_holomorphicSubalgebra`: this function has no pole on
   the image of `ℍ`.
 * `TauCeti.isWeakForm_finitePart_ofQuotient_mk`: a function on `X_H` without poles on the image
@@ -81,6 +82,15 @@ theorem IsWeakForm.meromorphicFunction_mem_holomorphicSubalgebra {F : ℍ → �
     hF.meromorphicFunction ∈ holomorphicSubalgebra (Set.range ofQuotient) := by
   rw [mem_holomorphicSubalgebra, Set.forall_mem_range, Quotient.forall]
   exact fun τ ↦ by simp
+
+/-- The Laurent `q`-expansion at a cusp datum `D` of the meromorphic function on `X_H` of a
+weight-zero weak form `F` is the Laurent expansion at `i∞` of `F` read in the scaling of `D`. -/
+@[simp]
+theorem IsWeakForm.laurentQExpansion_meromorphicFunction {F : ℍ → ℂ} (hF : IsWeakForm H 0 F)
+    (D : (H.map sl2zToPSL2R).CuspDatum) :
+    laurentQExpansion D hF.meromorphicFunction =
+      TauCeti.UpperHalfPlane.laurentQExpansion D.width fun τ ↦ F (D.scaling⁻¹ • τ) := by
+  simp [laurentQExpansion_apply]
 
 /-- **Functions on `X_H` without poles on `ℍ` are weak forms.** The pullback to `ℍ` of a
 meromorphic function on `X_H` without poles on the image of `ℍ` is a weak form of weight `0` on
