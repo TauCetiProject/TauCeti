@@ -60,9 +60,9 @@ use.
   many continuous linear functionals is the diagonal `x ↦ Q x x` of a continuous bilinear form.
 * `ContinuousLinearMap.isInvertible_of_injective`: in finite dimensions, over any normed field, an
   injective map into the dual is already invertible, the inverse being built from a dual basis.
-* `ContinuousLinearMap.isInvertible_of_surjective`: over a complete field the same holds for a
-  surjective map, the dual having the same dimension as the space
-  (`ContinuousLinearMap.dual_finrank_eq`).
+* `ContinuousLinearMap.isInvertible_of_surjective`: on a finite-dimensional Hausdorff space over a
+  complete nontrivially normed field the same holds for a surjective map, the dual having the same
+  dimension as the space (`ContinuousLinearMap.dual_finrank_eq`).
 * `ContinuousLinearMap.isInvertible_of_separatingLeft`: in finite dimensions, a map into the dual
   with left-separating bilinear form is invertible.
 * `TauCeti.isOpen_setOf_nondegenerate`: nondegeneracy is open for a family of bilinear forms
@@ -246,7 +246,7 @@ end
 section FiniteDimensional
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [TopologicalSpace E]
-  [IsTopologicalAddGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
+  [ContinuousAdd E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
   {L : E →L[𝕜] E →L[𝕜] 𝕜}
 
 /-- In finite dimensions an injective continuous linear map into the dual is invertible, over any
@@ -259,14 +259,12 @@ theorem _root_.ContinuousLinearMap.isInvertible_of_injective
   let b := Module.finBasis 𝕜 E
   let d := L.toBilinForm.dualBasis hnd b
   let g : (E →L[𝕜] 𝕜) →L[𝕜] E :=
-    { toFun f := ∑ i, f (b i) • d i
-      map_add' f f' := by simp [add_smul, Finset.sum_add_distrib]
-      map_smul' c f := by simp [mul_smul, Finset.smul_sum]
-      cont := continuous_finsetSum _ fun i _ ↦ (continuous_eval_const (b i)).smul continuous_const }
+    ∑ i, (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) (b i)).smulRight (d i)
   have hLg (f : E →L[𝕜] 𝕜) : L (g f) = f := by
     refine ContinuousLinearMap.coe_injective (b.ext fun j ↦ ?_)
-    have hd (i) : L (d i) (b j) = if j = i then 1 else 0 :=
-      LinearMap.BilinForm.apply_dualBasis_left hnd b i j
+    have hd (i) : L (d i) (b j) = if j = i then 1 else 0 := by
+      simpa only [ContinuousLinearMap.toBilinForm_apply] using
+        LinearMap.BilinForm.apply_dualBasis_left hnd b i j
     simp [g, hd]
   refine .of_inverse (g := g) ?_ ?_
   · ext f v
@@ -302,8 +300,9 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
   [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E] {L : E →L[𝕜] E →L[𝕜] 𝕜}
 
-/-- In finite dimensions a surjective continuous linear map into the dual is invertible: the dual
-has the same finite dimension as the space, so surjectivity forces injectivity. -/
+/-- On a finite-dimensional Hausdorff space over a complete nontrivially normed field, a surjective
+continuous linear map into the dual is invertible: the dual has the same finite dimension as the
+space, so surjectivity forces injectivity. -/
 theorem _root_.ContinuousLinearMap.isInvertible_of_surjective
     (hsurj : Function.Surjective L) : L.IsInvertible :=
   ContinuousLinearMap.isInvertible_of_injective
@@ -376,9 +375,9 @@ theorem _root_.ContinuousAt.eventually_toBilinForm_nondegenerate
 /-- In finite dimensions, a continuous linear map into the dual that is positive on nonzero
 diagonal vectors is invertible. This is the musical isomorphism of a Riemannian metric. -/
 theorem _root_.ContinuousLinearMap.isInvertible_of_pos
-    {E : Type*} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module ℝ E]
-    [ContinuousSMul ℝ E] [FiniteDimensional ℝ E]
-    {L : E →L[ℝ] E →L[ℝ] ℝ} (hpos : ∀ v, v ≠ 0 → 0 < L v v) : L.IsInvertible :=
+    {𝕜 E : Type*} [NormedField 𝕜] [Preorder 𝕜] [AddCommGroup E] [TopologicalSpace E]
+    [ContinuousAdd E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
+    {L : E →L[𝕜] E →L[𝕜] 𝕜} (hpos : ∀ v, v ≠ 0 → 0 < L v v) : L.IsInvertible :=
   ContinuousLinearMap.isInvertible_of_separatingLeft fun v hv ↦ by
     by_contra hv0
     exact (hpos v hv0).ne' (hv v)
