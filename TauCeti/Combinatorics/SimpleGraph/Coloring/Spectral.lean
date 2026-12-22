@@ -76,9 +76,8 @@ theorem colorable_floor_largestEigenvalue_add_one [Nonempty V] :
 eigenvalue. -/
 theorem chromaticNumber_toNat_le_one_add_largestEigenvalue [Nonempty V] :
     (G.chromaticNumber.toNat : ℝ) ≤ 1 + G.largestEigenvalue := by
-  have h := ENat.toNat_le_toNat G.colorable_floor_largestEigenvalue_add_one.chromaticNumber_le
-    (ENat.natCast_ne_top _)
-  rw [ENat.toNat_natCast] at h
+  have h :=
+    ENat.toNat_le_of_le_natCast G.colorable_floor_largestEigenvalue_add_one.chromaticNumber_le
   calc (G.chromaticNumber.toNat : ℝ) ≤ (⌊G.largestEigenvalue⌋₊ + 1 : ℕ) := by exact_mod_cast h
     _ ≤ 1 + G.largestEigenvalue := by
       push_cast

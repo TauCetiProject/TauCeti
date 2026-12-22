@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 
@@ -168,10 +169,8 @@ theorem Connected.degree_eq_largestEigenvalue_of_le_card_filter_adj [Nonempty V]
   have hg0 : 0 ≤ g := fun x ↦ by by_cases hx : x ∈ s <;> simp [g, hx]
   have hle (x : V) : G.largestEigenvalue * g x ≤ (G.adjMatrix ℝ *ᵥ g) x := by
     have hAg : (G.adjMatrix ℝ *ᵥ g) x = #{w ∈ s | G.Adj x w} := by
-      rw [adjMatrix_mulVec_apply, Finset.sum_boole]
-      congr 2
-      ext w
-      simp [and_comm]
+      rw [adjMatrix_mulVec_apply, Finset.sum_boole, G.filter_neighborFinset_eq_filter_adj,
+        Finset.filter_univ_mem]
     rw [hAg]
     by_cases hx : x ∈ s
     · simpa [g, hx] using h x hx

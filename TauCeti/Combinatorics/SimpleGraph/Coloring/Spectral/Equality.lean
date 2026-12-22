@@ -17,9 +17,9 @@ import TauCeti.Combinatorics.SimpleGraph.Coloring.Spectral
 # Equality in Wilf's bound
 
 Wilf's bound `χ(G) ≤ 1 + λ₁` (`SimpleGraph.chromaticNumber_toNat_le_one_add_largestEigenvalue`)
-holds for every finite graph, where `λ₁` is the largest adjacency eigenvalue. This file
-characterises the connected graphs attaining it: they are exactly the complete graphs and the
-odd cycles (`SimpleGraph.Connected.chromaticNumber_eq_one_add_iff`).
+holds for every finite graph on a nonempty vertex type, where `λ₁` is the largest adjacency
+eigenvalue. This file characterises the connected graphs attaining it: they are exactly the
+complete graphs and the odd cycles (`SimpleGraph.Connected.chromaticNumber_eq_one_add_iff`).
 
 Suppose `χ(G) = k = 1 + λ₁`. As `G` is not `(k - 1)`-colourable, some nonempty set of vertices
 has all its inner degrees at least `k - 1 = λ₁`
@@ -63,8 +63,8 @@ theorem Connected.chromaticNumber_eq_one_add_iff [Nonempty V] (hG : G.Connected)
       linarith
     -- `G` is not `(k - 1)`-colourable, so it has a nonempty set of inner degrees `≥ λ₁`.
     have hnc : ¬G.Colorable (k - 1) := fun hc ↦ by
-      have := ENat.toNat_le_toNat hc.chromaticNumber_le (ENat.natCast_ne_top _)
-      rw [ENat.toNat_natCast, ← hk] at this
+      have := ENat.toNat_le_of_le_natCast hc.chromaticNumber_le
+      rw [← hk] at this
       omega
     obtain ⟨s, hs, hdeg⟩ := exists_nonempty_forall_le_card_filter_adj_of_not_colorable hnc
     have hreg := hG.degree_eq_largestEigenvalue_of_le_card_filter_adj hs fun v hv ↦
