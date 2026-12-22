@@ -83,6 +83,8 @@ namespace TauCeti
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 local notation "J" => splitGram ϱ (middleGram (κ := κ) (1 : ℂ))
+local notation "gramJ" =>
+  IsHermitian.gram (isHermitian_splitGram_middleGram_one (R := ℂ) (ϱ := ϱ) (κ := κ))
 local notation "mat(" g ")" =>
   (Units.val (Subtype.val g) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
 local notation "𝔼" => (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) ℂ)
@@ -101,12 +103,13 @@ variable [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
 
 /-- The dual vectors `e*_a`, moved by `U⁰`, lie below the joint fiber of their products with the
 frame and of their Gram matrix. -/
-private theorem isLeFiberMeasure_dual (hJ : (J).IsHermitian) :
+private theorem isLeFiberMeasure_dual :
     IsLeFiberMeasure volume (volume.prod (hermitianLebesgue ϱ))
-      (fun Y : Matrix (BesselIndex ϱ κ) (Fin ϱ) ℂ ↦ (𝔼ᴴ * J * Y, hJ.gram Y))
-      (𝔼ᴴ * J * 𝔼*, hJ.gram 𝔼*)
+      (fun Y : Matrix (BesselIndex ϱ κ) (Fin ϱ) ℂ ↦ (𝔼ᴴ * J * Y, gramJ Y))
+      (𝔼ᴴ * J * 𝔼*, gramJ 𝔼*)
       ((((2 : ℝ≥0∞) ^ ϱ)⁻¹ • besselU0Volume ϱ κ 1).map
         fun u : besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)) ↦ mat(u.val) * 𝔼*) := by
+  have hJ : (J).IsHermitian := isHermitian_splitGram_middleGram_one
   have hE : (J * 𝔼)ᴴ * (J * 𝔼) = 1 := by
     rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, ← Matrix.mul_assoc J,
       splitGram_middleGram_one_mul_self, Matrix.one_mul]
@@ -252,11 +255,11 @@ private theorem map_splitInclusion_mul {k : ℕ} (τ : κ ≃ Fin k)
 
 /-- The `x_i`, moved by `U(κ)`, lie below the joint fiber of their products with `e, z, e*` and of
 their Gram matrix. -/
-private theorem isLeFiberMeasure_splitInclusion (hJ : (J).IsHermitian) {k : ℕ} (τ : κ ≃ Fin k)
+private theorem isLeFiberMeasure_splitInclusion {k : ℕ} (τ : κ ≃ Fin k)
     [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
     (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsHaarMeasure] :
     IsLeFiberMeasure volume (volume.prod (hermitianLebesgue k))
-      (fun Y ↦ ((E₁)ᴴ * J * Y, hJ.gram Y)) ((E₁)ᴴ * J * X₀[τ], hJ.gram X₀[τ])
+      (fun Y ↦ ((E₁)ᴴ * J * Y, gramJ Y)) ((E₁)ᴴ * J * X₀[τ], gramJ X₀[τ])
       ((((2 ^ k)⁻¹ * ENNReal.ofReal (unitaryGroupVolume k)) • μ.map (splitInclusion ϱ 1)).map
         fun g ↦ mat(g) * X₀[τ]) := by
   let : MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin k) (Fin k) ℂ)) := borel _
@@ -269,8 +272,9 @@ private theorem isLeFiberMeasure_splitInclusion (hJ : (J).IsHermitian) {k : ℕ}
     ← Measure.map_smul _ (continuous_const.matrix_mul continuous_val).measurable.aemeasurable,
     smul_smul, mul_assoc, ENNReal.mul_inv_cancel
       (ENNReal.ofReal_pos.2 (unitaryGroupVolume_pos k)).ne' ENNReal.ofReal_ne_top, mul_one]
-  exact isLeFiberMeasure_prod_gram_mul_cayleyMeasure hJ splitGram_middleGram_one_mul_self hE hR
-    hER hJR (by simpa using Fintype.card_congr (frameDualEquiv (ϱ := ϱ) τ))
+  exact isLeFiberMeasure_prod_gram_mul_cayleyMeasure isHermitian_splitGram_middleGram_one
+    splitGram_middleGram_one_mul_self hE hR hER hJR
+    (by simpa using Fintype.card_congr (frameDualEquiv (ϱ := ϱ) τ))
 
 /-- **Convolution with Haar measure of `U(κ)`.** Let `J` be the split form of `diag(1_κ, -1)` and
 `E₁` the tuple `(e_0, …, e_{ϱ-1}, z, e*_0, …, e*_{ϱ-1})` of the basis vectors other than the `x_i`,
@@ -279,15 +283,16 @@ which the image `ι(U(κ))` of `U(κ)` in `U(J)` fixes. If the image of an s-fin
 `m` with the image under `ι` of the Haar probability measure of `U(κ)` is at most
 `(2 ^ (2 ϱ + 1) vol U(|κ|))⁻¹` times the Cayley measure of `U(J)`, built from the Lebesgue measure
 of the skew-Hermitian matrices in any enumeration `e` of the basis. -/
-theorem mconv_splitInclusion_le {r : ℕ} (e : BesselIndex ϱ κ ≃ Fin r) (hJ : (J).IsHermitian)
+theorem mconv_splitInclusion_le {r : ℕ} (e : BesselIndex ϱ κ ≃ Fin r)
     {m : Measure (unitaryGroupOf J)} [SFinite m]
-    (hm : IsLeFiberMeasure volume (hermitianLebesgue (ϱ + 1 + ϱ)) hJ.gram (hJ.gram E₁)
+    (hm : IsLeFiberMeasure volume (hermitianLebesgue (ϱ + 1 + ϱ)) gramJ (gramJ E₁)
       (m.map fun g ↦ mat(g) * E₁))
     [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
     (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsHaarMeasure] :
     m ∗ₘ μ.map (splitInclusion ϱ 1) ≤
       (2 ^ (2 * ϱ + 1) * ENNReal.ofReal (unitaryGroupVolume (Fintype.card κ)))⁻¹ •
         cayleyMeasure J ((skewHermitianLebesgue r).map (reindexSkewAdjoint ℝ e.symm)) := by
+  have hJ : (J).IsHermitian := isHermitian_splitGram_middleGram_one
   let k := Fintype.card κ
   let τ : κ ≃ Fin k := Fintype.equivFin κ
   have hfix : ∀ᵐ g ∂μ.map (splitInclusion ϱ 1), mat(g) * E₁ = E₁ :=
@@ -307,7 +312,7 @@ theorem mconv_splitInclusion_le {r : ℕ} (e : BesselIndex ϱ κ ≃ Fin r) (hJ 
         (by
           rw [← submatrix_frameDualEquiv τ, submatrix_submatrix]
           exact congrArg _ (funext fun j ↦ e.symm_apply_apply _))
-        hm (isLeFiberMeasure_splitInclusion hJ τ μ) (Measure.ae_smul_measure hfix _)
+        hm (isLeFiberMeasure_splitInclusion τ μ) (Measure.ae_smul_measure hfix _)
   have hconst : c⁻¹ * ((2 : ℝ≥0∞) ^ r)⁻¹ =
       (2 ^ (2 * ϱ + 1) * ENNReal.ofReal (unitaryGroupVolume k))⁻¹ := by
     have h := Fintype.card_congr ε
@@ -325,12 +330,11 @@ variable [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
   [BorelSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
 
 /-- Appending the dual vectors `e*` to the frame. -/
-private theorem isLeFiberMeasure_mconv_besselU0Volume (hJ : (J).IsHermitian)
+private theorem isLeFiberMeasure_mconv_besselU0Volume
     {m : Measure (unitaryGroupOf J)} [SFinite m]
-    (hm : IsLeFiberMeasure volume (hermitianLebesgue (ϱ + 1)) hJ.gram (hJ.gram 𝔼)
+    (hm : IsLeFiberMeasure volume (hermitianLebesgue (ϱ + 1)) gramJ (gramJ 𝔼)
       (m.map fun g ↦ mat(g) * 𝔼)) :
-    IsLeFiberMeasure volume (hermitianLebesgue (ϱ + 1 + ϱ)) hJ.gram
-      (hJ.gram (E₁))
+    IsLeFiberMeasure volume (hermitianLebesgue (ϱ + 1 + ϱ)) gramJ (gramJ E₁)
       ((m ∗ₘ (((2 : ℝ≥0∞) ^ ϱ)⁻¹ • (besselU0Volume ϱ κ 1).map Subtype.val)).map
         fun g ↦ mat(g) * E₁) := by
   have hval : Measurable (Subtype.val : besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)) → _) :=
@@ -338,10 +342,11 @@ private theorem isLeFiberMeasure_mconv_besselU0Volume (hJ : (J).IsHermitian)
   have hmul (A : Matrix (BesselIndex ϱ κ) (Fin ϱ) ℂ) :
       Measurable fun g : unitaryGroupOf J ↦ mat(g) * A :=
     (continuous_val.matrix_mul continuous_const).measurable
-  refine isLeFiberMeasure_gram_mconv hJ (IsUnit.of_mul_eq_one _ splitGram_middleGram_one_mul_self)
+  refine isLeFiberMeasure_gram_mconv isHermitian_splitGram_middleGram_one
+    (IsUnit.of_mul_eq_one _ splitGram_middleGram_one_mul_self)
     (E₂ := 𝔼*) finSumFinEquiv (by ext i (j | j) <;> simp) hm ?_ (Measure.ae_smul_measure ?_ _)
   · rw [← Measure.map_smul _ hval.aemeasurable, Measure.map_map (hmul _) hval]
-    exact isLeFiberMeasure_dual hJ
+    exact isLeFiberMeasure_dual
   · refine (ae_map_iff hval.aemeasurable (measurableSet_eq_fun
       (continuous_val.matrix_mul continuous_const).measurable measurable_const)).2
         (.of_forall fun u ↦ ?_)
@@ -357,8 +362,8 @@ Gram map at `𝔼`, then `m ∗ (du dh)` is at most `(2 ^ (ϱ + 1) vol U(|κ|))�
 of `U(J)`, built from the Lebesgue measure of the skew-Hermitian matrices in any enumeration `e` of
 the basis. -/
 theorem mconv_besselU0Volume_mconv_splitInclusion_le {r : ℕ} (e : BesselIndex ϱ κ ≃ Fin r)
-    (hJ : (J).IsHermitian) {m : Measure (unitaryGroupOf J)} [SFinite m]
-    (hm : IsLeFiberMeasure volume (hermitianLebesgue (ϱ + 1)) hJ.gram (hJ.gram 𝔼)
+    {m : Measure (unitaryGroupOf J)} [SFinite m]
+    (hm : IsLeFiberMeasure volume (hermitianLebesgue (ϱ + 1)) gramJ (gramJ 𝔼)
       (m.map fun g ↦ mat(g) * 𝔼))
     [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
     (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsHaarMeasure] :
@@ -376,7 +381,7 @@ theorem mconv_besselU0Volume_mconv_splitInclusion_le {r : ℕ} (e : BesselIndex 
           (2 ^ (2 * ϱ + 1) * ENNReal.ofReal (unitaryGroupVolume (Fintype.card κ)))⁻¹ •
             cayleyMeasure J ((skewHermitianLebesgue r).map (reindexSkewAdjoint ℝ e.symm)) :=
       smul_le_smul_left _
-        (mconv_splitInclusion_le e hJ (isLeFiberMeasure_mconv_besselU0Volume hJ hm) μ)
+        (mconv_splitInclusion_le e (isLeFiberMeasure_mconv_besselU0Volume hm) μ)
     _ = _ := by
       rw [smul_smul, show (2 : ℝ≥0∞) ^ (2 * ϱ + 1) = 2 ^ ϱ * 2 ^ (ϱ + 1) by ring, mul_assoc,
         ENNReal.mul_inv (.inl h2) (.inl h2'), ← mul_assoc, ENNReal.mul_inv_cancel h2 h2', one_mul]
