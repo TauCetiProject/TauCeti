@@ -23,8 +23,9 @@ The degree-zero convention makes the function vanish at the breakpoint.
 In positive degree the truncated power is `max (y − x) 0 ^ k`, jointly continuous in the
 breakpoint and the argument (`TauCeti.continuousAt_truncatedPower`). Hence its iterated derivative
 of order `n < k` at `τ` is continuous in the breakpoint also at `x = τ`
-(`TauCeti.continuousAt_iteratedDeriv_truncatedPower`), and for `n < k` the derivative in the
-breakpoint exists at `x = τ` as well.
+(`TauCeti.continuousAt_iteratedDeriv_truncatedPower`). For degree `k + 1` and `n < k`, the
+derivative in the breakpoint exists at `x = τ` as well
+(`TauCeti.hasDerivAt_iteratedDeriv_truncatedPower`).
 
 ## References
 
