@@ -17,7 +17,7 @@ Let `U = QuantizedEnvelopingAlgebra D q` over a field `K`, let `φ` be Kashiwara
 `u_λ` be the highest vector of `V(λ)`. For `q ≠ 0` and `λ` dominant there is a unique bilinear form
 on `V(λ)` with `(u_λ, u_λ) = 1` and `(P v, w) = (v, φ(P) w)` for all `P ∈ U`. It is symmetric, and
 weight spaces on which some `K_y` acts by different scalars are orthogonal; for generic `q` these
-are all pairs of distinct weight spaces.
+are all pairs of distinct weight spaces. Orthogonality holds for contravariant forms on any module.
 
 The form is constructed from the functional `c` on `V(λ)` with `c(x⁻ u_λ) = ε(x)`, where `ε` is the
 augmentation of Lusztig's algebra `f`. It is well defined because the kernel of `x ↦ x⁻ u_λ` lies in
@@ -41,8 +41,8 @@ Nondegeneracy, which for generic `q` follows from the simplicity of `V(λ)`, is 
   `(u_λ, x⁻ u_λ) = ε(x)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.eq_contravariantForm`: uniqueness.
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_isSymm`: symmetry.
-* `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_eq_zero_of_mem_weightSpace`: distinct weight
-  spaces are orthogonal, for generic `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.apply_eq_zero_of_mem_weightSpace`: distinct
+  weight spaces of any module are orthogonal for a contravariant form, for generic `q`.
 
 ## References
 
@@ -94,6 +94,20 @@ theorem flip : IsContravariant D q B.flip where
   apply_smul_left P v w := by
     rw [LinearMap.BilinForm.flip_apply, LinearMap.BilinForm.flip_apply, hB.apply_smul_right]
 
+/-- `(eᵢ v, w) = (v, fᵢ w)` for Kashiwara's generators and a contravariant form. -/
+theorem apply_normalizedE_smul (i : ι) (v w : M) :
+    B (normalizedE D q i • v) w = B v (normalizedF D q i • w) := by
+  rw [hB.apply_smul_left, kashiwaraPhi_normalizedE, unop_op]
+
+/-- `(fᵢ v, w) = (v, eᵢ w)` for Kashiwara's generators and a contravariant form. -/
+theorem apply_normalizedF_smul (i : ι) (v w : M) :
+    B (normalizedF D q i • v) w = B v (normalizedE D q i • w) := by
+  rw [hB.apply_smul_left, kashiwaraPhi_normalizedF, unop_op]
+
+/-- `(K_y v, w) = (v, K_y w)` for a contravariant form. -/
+theorem apply_k_smul (y : Y) (v w : M) : B (k D q y • v) w = B v (k D q y • w) := by
+  rw [hB.apply_smul_left, kashiwaraPhi_k, unop_op]
+
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-- For a contravariant form, two weight spaces are orthogonal as soon as some `K_y` acts on them
@@ -101,10 +115,31 @@ by different scalars. -/
 theorem apply_eq_zero_of_zpow_ne {μ ν : X} {y : Y}
     (hy : q ^ D.pairing μ y ≠ q ^ D.pairing ν y) {v w : M}
     (hv : v ∈ weightSpace D q M μ) (hw : w ∈ weightSpace D q M ν) : B v w = 0 := by
-  have h := hB.apply_smul_left (k D q y) v w
-  rw [kashiwaraPhi_k, unop_op, mem_weightSpace.mp hv y, mem_weightSpace.mp hw y, map_smul,
+  have h := hB.apply_k_smul y v w
+  rw [mem_weightSpace.mp hv y, mem_weightSpace.mp hw y, map_smul,
     map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul] at h
   exact (mul_eq_mul_right_iff.mp h).resolve_left hy
+
+/-- For generic `q`, distinct weight spaces are orthogonal for a contravariant form. -/
+theorem apply_eq_zero_of_mem_weightSpace (hq : IsGenericQuantumParameter q) {μ ν : X}
+    (hμν : μ ≠ ν) {v w : M} (hv : v ∈ weightSpace D q M μ) (hw : w ∈ weightSpace D q M ν) :
+    B v w = 0 := by
+  obtain ⟨y, hy⟩ := Function.ne_iff.mp ((injective_zpow_pairing (D := D) hq).ne hμν)
+  exact hB.apply_eq_zero_of_zpow_ne hy hv hw
+
+/-- `(fᵢ u, fᵢ u) = [⟨μ, hᵢ⟩]ᵢ (u, u)` for a contravariant form and a vector `u` of weight `μ`
+killed by `Eᵢ`, with the quantum integer at `qᵢ`. -/
+theorem apply_normalizedF_smul_self {μ : X} {i : ι} {u : M} (hu : u ∈ weightSpace D q M μ)
+    (he : e D q i • u = 0) : B (normalizedF D q i • u) (normalizedF D q i • u) =
+      quantumInteger (q ^ D.symmetrizer i) (D.coweight μ i) * B u u := by
+  have he' : normalizedE D q i • u = 0 := by rw [normalizedE_def, mul_smul, he, smul_zero]
+  have h := congrArg (· • u)
+    (normalizedE_mul_normalizedF_sub_normalizedF_mul_normalizedE_self D q i)
+  simp only [sub_smul, mul_smul, he', smul_zero, sub_zero, smul_assoc] at h
+  rw [hB.apply_normalizedF_smul, h, simpleK_smul_of_mem_weightSpace hu,
+    simpleKInv_smul_of_mem_weightSpace hu, ← sub_smul, map_smul, map_smul, quantumInteger_def,
+    D.coweight_def]
+  simp [div_eq_inv_mul, mul_assoc]
 
 /-- `(u, x⁻ u) = ε(x) (u, u)` for a contravariant form and a vector `u` killed by every `Eᵢ`. -/
 theorem apply_negativeHalf_smul_right {u : M} (hu : ∀ i, e D q i • u = 0) (x : H) :
@@ -283,26 +318,7 @@ theorem isContravariant_contravariantForm : IsContravariant D q (contravariantFo
   rw [(isContravariant_contravariantForm hq hlam).apply_negativeHalf_smul_left
     e_smul_highestVector, contravariantForm_highestVector, mul_one]
 
-/-- `(eᵢ v, w) = (v, fᵢ w)` for Kashiwara's generators. -/
-theorem contravariantForm_normalizedE_smul (i : ι) (v w : V) :
-    contravariantForm hq hlam (normalizedE D q i • v) w =
-      contravariantForm hq hlam v (normalizedF D q i • w) := by
-  rw [(isContravariant_contravariantForm hq hlam).apply_smul_left, kashiwaraPhi_normalizedE,
-    unop_op]
-
-/-- `(fᵢ v, w) = (v, eᵢ w)` for Kashiwara's generators. -/
-theorem contravariantForm_normalizedF_smul (i : ι) (v w : V) :
-    contravariantForm hq hlam (normalizedF D q i • v) w =
-      contravariantForm hq hlam v (normalizedE D q i • w) := by
-  rw [(isContravariant_contravariantForm hq hlam).apply_smul_left, kashiwaraPhi_normalizedF,
-    unop_op]
-
-/-- `(K_y v, w) = (v, K_y w)`. -/
-theorem contravariantForm_k_smul (y : Y) (v w : V) :
-    contravariantForm hq hlam (k D q y • v) w = contravariantForm hq hlam v (k D q y • w) := by
-  rw [(isContravariant_contravariantForm hq hlam).apply_smul_left, kashiwaraPhi_k, unop_op]
-
-/-! ### Uniqueness, symmetry and orthogonality -/
+/-! ### Uniqueness and symmetry -/
 
 include hq in
 /-- Two contravariant forms on `V(λ)` with the same value at `(u_λ, u_λ)` are equal, for `q ≠ 0`
@@ -330,27 +346,13 @@ theorem contravariantForm_isSymm : (contravariantForm hq hlam).IsSymm :=
   LinearMap.BilinForm.isSymm_iff_flip.mpr
     ((isContravariant_contravariantForm hq hlam).flip.eq_contravariantForm hq hlam (by simp))
 
-/-- For generic `q`, distinct weight spaces of `V(λ)` are orthogonal. -/
-theorem contravariantForm_eq_zero_of_mem_weightSpace (hgen : IsGenericQuantumParameter q)
-    {μ ν : X} (hμν : μ ≠ ν) {v w : V} (hv : v ∈ weightSpace D q V μ)
-    (hw : w ∈ weightSpace D q V ν) : contravariantForm hq hlam v w = 0 := by
-  obtain ⟨y, hy⟩ := Function.ne_iff.mp ((injective_zpow_pairing (D := D) hgen).ne hμν)
-  exact (isContravariant_contravariantForm hq hlam).apply_eq_zero_of_zpow_ne hy hv hw
-
 /-- `(fᵢ u_λ, fᵢ u_λ) = [⟨λ, hᵢ⟩]ᵢ`, the quantum integer at `qᵢ`. -/
 @[simp] theorem contravariantForm_normalizedF_smul_highestVector (i : ι) :
     contravariantForm hq hlam (normalizedF D q i • highestVector D q lam)
         (normalizedF D q i • highestVector D q lam) =
       quantumInteger (q ^ D.symmetrizer i) (D.coweight lam i) := by
-  have he : normalizedE D q i • highestVector D q lam = 0 := by
-    simp [normalizedE_def, mul_smul]
-  have h := congrArg (· • highestVector D q lam)
-    (normalizedE_mul_normalizedF_sub_normalizedF_mul_normalizedE_self D q i)
-  simp only [sub_smul, mul_smul, he, smul_zero, sub_zero, smul_assoc] at h
-  rw [contravariantForm_normalizedF_smul, h,
-    simpleK_smul_of_mem_weightSpace highestVector_mem_weightSpace,
-    simpleKInv_smul_of_mem_weightSpace highestVector_mem_weightSpace, ← sub_smul,
-    map_smul, map_smul, contravariantForm_highestVector, quantumInteger_def, D.coweight_def]
-  simp [div_eq_inv_mul]
+  rw [(isContravariant_contravariantForm hq hlam).apply_normalizedF_smul_self
+    highestVector_mem_weightSpace (e_smul_highestVector i), contravariantForm_highestVector,
+    mul_one]
 
 end TauCeti.QuantizedEnvelopingAlgebra
