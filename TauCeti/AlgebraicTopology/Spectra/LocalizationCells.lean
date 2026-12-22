@@ -79,6 +79,23 @@ instance : IsSmall.{0} localizationCells := by
   unfold localizationCells
   infer_instance
 
+/-- The localization cells admit the small object argument: since symmetric spectra are locally
+presentable, the domains of this small family are `κ`-presentable for a common regular cardinal
+`κ`. -/
+instance hasSmallObjectArgument_localizationCells :
+    HasSmallObjectArgument.{0} localizationCells := by
+  obtain ⟨κ, _, h⟩ := ObjectProperty.le_isCardinalPresentable.{0}
+    (.ofObj fun i : localizationCells.toSet ↦ i.val.left)
+  have : Nonempty κ.ord.ToType :=
+    Cardinal.nonempty_ord_toType (Fact.out : κ.IsRegular).ne_zero
+  have := WellFoundedLT.toOrderBot κ.ord.ToType
+  exact ⟨κ, inferInstance, inferInstance,
+    { preservesColimit {A _ _ _} i hi _ _ := by
+        have : IsCardinalPresentable A κ := (isCardinalPresentable_iff κ A).1
+          (h A (ObjectProperty.ofObj_apply _ (⟨Arrow.mk i, hi⟩ : localizationCells.toSet)))
+        have := preservesColimitsOfShape_of_isCardinalPresentable A κ κ.ord.ToType
+        infer_instance }⟩
+
 /-- Every localization cell, free horn or stabilization cell, is a projective cofibration. -/
 theorem localizationCells_le_projectiveCofibrations :
     localizationCells ≤ projectiveCofibrations := by
