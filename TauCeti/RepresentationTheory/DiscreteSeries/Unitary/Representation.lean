@@ -16,6 +16,7 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 
@@ -310,23 +311,21 @@ theorem IsUnitaryRep.exists_innerProductSpace (hπ : IsUnitaryRep A π B) :
     ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H) (j : X ≃ₗ[ℂ] H),
       (∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) ∧
         ∀ (g : Matrix.unitaryGroupOf J) (x : X), ‖j (π g x)‖ = ‖j x‖ := by
-  -- take `X` itself, with the inner product `B`, and `j = 1`
-  let core : InnerProductSpace.Core ℂ X :=
-    { inner x y := B x y
-      conj_inner_symm x y := hπ.conj_symm y x
-      re_inner_nonneg x := by
-        rcases eq_or_ne x 0 with rfl | hx
-        · simp
-        · exact (hπ.pos x hx).le
-      add_left x y z := by simp
-      smul_left x y r := by simp
-      definite x hx := by_contra fun h ↦ by simpa [hx] using hπ.pos x h }
-  -- The space `X` with the instances built from `core` and `j = 1`: by the construction of
-  -- `InnerProductSpace.ofCore`, `⟪x, y⟫ = B x y` and `‖x‖ = √(re (B x x))` hold by `rfl`.
-  refine ⟨X, InnerProductSpace.Core.toNormedAddCommGroup (cd := core), .ofCore _, 1,
-    fun x y ↦ rfl, fun g x ↦ ?_⟩
-  -- so the isometry is the invariance of `B`
-  exact congrArg Real.sqrt (congrArg Complex.re (hπ.invariant g x x))
+  -- `B` is a positive definite hermitian form, so it is the inner product of
+  -- `LinearMap.IsSymm.innerProductCore`
+  have hB : (ContinuousLinearMap.toLinearMap₁₂ B).IsSymm :=
+    LinearMap.isSymm_def.2 fun x y ↦ hπ.conj_symm x y
+  have hpos (x : X) (hx : x ≠ 0) : 0 < RCLike.re (ContinuousLinearMap.toLinearMap₁₂ B x x) :=
+    hπ.pos x hx
+  -- take `X` with the instances built from `hB.innerProductCore hpos`, and `j = 1`
+  refine ⟨X, (hB.innerProductCore hpos).toNormedAddCommGroup,
+    .ofCore (hB.innerProductCore hpos).toCore, 1,
+    fun x y ↦ hB.inner_ofCore_innerProductCore hpos x y, fun g x ↦ ?_⟩
+  -- `‖x‖ = √(re ⟪x, x⟫)` by the construction of `InnerProductSpace.Core.toNormedAddCommGroup`,
+  -- `⟪x, x⟫ = B x x` (`LinearMap.IsSymm.inner_ofCore_innerProductCore`), and `B` is invariant
+  exact congrArg (fun z : ℂ ↦ √(RCLike.re z))
+    ((hB.inner_ofCore_innerProductCore hpos _ _).trans
+      ((hπ.invariant g x x).trans (hB.inner_ofCore_innerProductCore hpos x x).symm))
 
 end InnerProductSpace
 

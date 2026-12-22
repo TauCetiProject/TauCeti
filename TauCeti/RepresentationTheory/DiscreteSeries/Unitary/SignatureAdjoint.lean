@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
 public import TauCeti.Algebra.Lie.OnRange
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Derived actions of unitary representations of `U(ε)` are signature adjoint
@@ -71,14 +72,10 @@ theorem IsDerivedAction.form_map_single_eq_mul (hπ : IsUnitaryRep A π B)
       (((ε a * ε b : ℤˣ) : ℤ) : ℂ) * B (ι v) (ι (ρ (single b a 1) w)) := by
   have h_adj : Fock.signMatrix ε * (single a b (1 : ℂ))ᴴ * Fock.signMatrix ε =
       (((ε a * ε b : ℤˣ) : ℤ) : ℂ) • single b a 1 := by
-    ext i j
-    simp only [Fock.signMatrix_eq_diagonal, conjTranspose_single, star_one, diagonal_mul,
-      mul_diagonal, single_apply, Matrix.smul_apply, smul_eq_mul]
-    split_ifs with h
-    · obtain ⟨rfl, rfl⟩ := h
-      push_cast
-      ring
-    · simp
+    rw [Fock.signMatrix_eq_diagonal, conjTranspose_single, star_one,
+      diagonal_mul_single_mul_diagonal, Matrix.smul_single, smul_eq_mul]
+    push_cast
+    ring_nf
   rw [hd.form_apply_eq Fock.conjTranspose_signMatrix Fock.signMatrix_mul_signMatrix hπ, h_adj]
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
 
