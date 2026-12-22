@@ -152,13 +152,16 @@ theorem continuous_comp_integralUnitsReduction {M : Type*} [MulOneClass M] [Topo
     Subgroup.isOpen_mono (fun _ hx ↦ by simp [MonoidHom.mem_ker.mp hx])
       (isOpen_ker_integralUnitsReduction v)
 
-/-- For a place `v` dividing a nonzero ideal `𝔪`, the residue at `v` of the class in `R ⧸ 𝔪` of
-`x ∈ Ô`, read through `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`, is the residue of the component `x_v`. -/
-theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm_mk (v : HeightOneSpectrum R)
-    {𝔪 : Ideal R} (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal) (x : integralAdeles R K) :
-    v.quotientResidue K h ((quotientEquivQuotientCompletedIdeal K h𝔪).symm
-        (Ideal.Quotient.mk _ x)) =
-      IsLocalRing.residue _ (integralProj K v x) := by
+/-- For a place `v` dividing a nonzero ideal `𝔪`, the residue maps at `v` of `R ⧸ 𝔪` and of
+`Ô ⧸ 𝔪Ô` agree under `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`. -/
+@[simp]
+theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm (v : HeightOneSpectrum R)
+    {𝔪 : Ideal R} (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal)
+    (x : integralAdeles R K ⧸ completedIdeal K 𝔪) :
+    v.quotientResidue K h ((quotientEquivQuotientCompletedIdeal K h𝔪).symm x) =
+      v.quotientCompletedIdealResidue K h x := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [quotientCompletedIdealResidue_mk]
   obtain ⟨r, hr⟩ := exists_sub_mem_completedIdeal h𝔪 x
   have hx : Ideal.Quotient.mk _ x =
       quotientEquivQuotientCompletedIdeal K h𝔪 (Ideal.Quotient.mk 𝔪 r) := by
@@ -169,18 +172,6 @@ theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm_mk (v : HeightO
   have hv := completedIdeal_mono K h hr
   rw [← v.residue_integralProj_eq_zero_iff, map_sub, map_sub, sub_eq_zero] at hv
   rw [hv, integralProj_algebraMap]
-
-/-- For a place `v` dividing a nonzero ideal `𝔪`, the residue maps at `v` of `R ⧸ 𝔪` and of
-`Ô ⧸ 𝔪Ô` agree under `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`. -/
-@[simp]
-theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm (v : HeightOneSpectrum R)
-    {𝔪 : Ideal R} (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal)
-    (x : integralAdeles R K ⧸ completedIdeal K 𝔪) :
-    v.quotientResidue K h ((quotientEquivQuotientCompletedIdeal K h𝔪).symm x) =
-      v.quotientCompletedIdealResidue K h x := by
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [quotientResidue_quotientEquivQuotientCompletedIdeal_symm_mk,
-    quotientCompletedIdealResidue_mk]
 
 end IsDedekindDomain.HeightOneSpectrum
 

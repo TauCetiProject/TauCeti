@@ -35,9 +35,7 @@ as functions on the completions at the places dividing `N`.
 * `IsDedekindDomain.FiniteAdeleRing.isLocallyConstant_piIntegersQuotient`: if `N ≠ 0`, the
   reduction is locally constant.
 * `IsDedekindDomain.FiniteAdeleRing.quotientCompletedIdealResidue_piIntegersQuotient`: the residue
-  of the reduction of `y` at a place `v` dividing `N` is the residue of the component `y_v`;
-  `IsDedekindDomain.FiniteAdeleRing.quotientResidue_piIntegersQuotient` is the version read in
-  `R ⧸ N`, for `N ≠ 0`.
+  of the reduction of `y` at a place `v` dividing `N` is the residue of the component `y_v`.
 
 ## References
 
@@ -108,16 +106,6 @@ theorem quotientCompletedIdealResidue_piIntegersQuotient {v : HeightOneSpectrum 
       IsLocalRing.residue _ (piIntegersEval K S ⟨v, hN v hv⟩ y) := by
   rw [piIntegersQuotient_apply, quotientCompletedIdealResidue_mk,
     integralProj_piIntegersExtendByZero_of_mem y (hN v hv)]
-
-/-- For a nonzero ideal `N` and a place `v` dividing `N`, the residue at `v` of the reduction of `y`
-modulo `NÔ`, read in `R ⧸ N ≃ Ô ⧸ NÔ`, is the residue of the component `y_v`. -/
-theorem quotientResidue_piIntegersQuotient (hN₀ : N ≠ ⊥) {v : HeightOneSpectrum R}
-    (hv : N ≤ v.asIdeal) (y : piIntegers K S) :
-    v.quotientResidue K hv ((quotientEquivQuotientCompletedIdeal K hN₀).symm
-        (piIntegersQuotient hN y)) =
-      IsLocalRing.residue _ (piIntegersEval K S ⟨v, hN v hv⟩ y) := by
-  rw [quotientResidue_quotientEquivQuotientCompletedIdeal_symm,
-    quotientCompletedIdealResidue_piIntegersQuotient]
 
 /-- If `S` is the set of places dividing the ideal `N`, then the reduction
 `∏_{v ∈ S} 𝒪_v → Ô ⧸ NÔ` reflects units. -/
