@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.LongestElement
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
-public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Weyl
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
+public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.FundamentalDomain
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm.Weyl
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
-import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
-import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -20,9 +19,9 @@ import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 Let `D` be a Cartan datum of finite type, with weight lattice `X`, coweight lattice `Y` and Weyl
 group `W ⊆ GL(Y)` (`TauCeti.CartanDatum.weylGroup`), a Coxeter group on the simple reflections
-`sᵢ` that also acts on `X` (`TauCeti.CartanDatum.weightAction`). This file identifies `W` with the
-Weyl group of the root pairing of `D` (`TauCeti.CartanDatum.IsFiniteType.toRootPairing`), and
-carries over the longest element `w₀` and its action on the two lattices.
+`sᵢ` that also acts on `X` (`TauCeti.CartanDatum.weightAction`). This file defines the longest
+element `w₀` of `W`, carried over from the Weyl group of the root pairing of `D` by
+`TauCeti.CartanDatum.IsFiniteType.weylGroupEquiv`, and describes its action on the two lattices.
 
 There is an involution `i ↦ i*` of the index set `ι` with `w₀ αᵢ = -α_{i*}` and
 `w₀ hᵢ = -h_{i*}`. It is a symmetry of the Cartan matrix and of the symmetrizer `d`: the first
@@ -35,17 +34,11 @@ needed: an infinite Coxeter group has elements of every length, so it has no lon
 
 ## Main definitions
 
-* `TauCeti.CartanDatum.IsFiniteType.weylGroupEquiv`: the Weyl group of the datum is that of its
-  root pairing, compatibly with the actions on `X`.
 * `TauCeti.CartanDatum.IsFiniteType.longestElement`: the longest element `w₀`.
 * `TauCeti.CartanDatum.IsFiniteType.opposition`: the involution `i ↦ i*`.
 
 ## Main results
 
-* `TauCeti.CartanDatum.IsFiniteType.length_weylGroupEquiv`: the identification of the two Weyl
-  groups preserves the length.
-* `TauCeti.CartanDatum.IsFiniteType.length_eq_ncard_inversions`: the length of `w` is the number of
-  positive roots that `w` makes negative.
 * `TauCeti.CartanDatum.IsFiniteType.isLongest_longestElement` and
   `TauCeti.CartanDatum.IsFiniteType.length_longestElement`: `w₀` is the longest element, of length
   the number of positive roots. The general theory of `CoxeterSystem.IsLongest` applies to it.
@@ -57,8 +50,6 @@ needed: an infinite Coxeter group has elements of every length, so it has no lon
 * `TauCeti.CartanDatum.IsFiniteType.neg_weightAction_longestElement_mem_closure_iff` and
   `TauCeti.CartanDatum.IsFiniteType.isDominant_neg_weightAction_longestElement_iff`: `-w₀`
   preserves `Q⁺` and the dominant weights.
-* `TauCeti.CartanDatum.IsFiniteType.existsUnique_isDominant_weightAction`: every `W`-orbit in `X`
-  contains exactly one dominant weight.
 
 ## References
 
@@ -79,115 +70,6 @@ variable {ι X Y : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup X] [AddCom
 
 /-- The simple roots of the base, indexed by `ι`. -/
 local notation "σ" => CartanMatrix.Realisation.rootPairingBaseEquiv (toRealisation hD)
-
-private theorem val_baseEquiv (i : ι) : (σ i : hD.toRealisation.idx) = hD.baseIdx i := by
-  rw [CartanMatrix.Realisation.val_rootPairingBaseEquiv_apply,
-    ← CartanMatrix.Realisation.baseIdx_apply]
-
-/-- The reflection of the root pairing in a simple root `αᵢ` is the simple reflection `sᵢ` of the
-datum. -/
-theorem toRootPairing_reflection_baseIdx (i : ι) :
-    hD.toRootPairing.reflection (hD.baseIdx i) = D.reflection i := by
-  ext x
-  simp [RootPairing.reflection_apply, CartanDatum.reflection_apply]
-
-/-- The Weyl group element of the root pairing attached to `αᵢ` acts on `X` by `sᵢ`. -/
-theorem ofIdx_baseIdx_smul (i : ι) (x : X) :
-    weylGroup.ofIdx hD.toRootPairing (hD.baseIdx i) • x = D.reflection i x := by
-  rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, toRootPairing_reflection_baseIdx]
-
-/-- The simple reflections of the root pairing satisfy the Coxeter relations of the datum. -/
-private theorem isLiftable_ofIdx : D.coxeterMatrix.IsLiftable
-    fun i ↦ weylGroup.ofIdx hD.toRootPairing (hD.baseIdx i) := fun i j ↦ by
-  refine weylGroup.ext fun x ↦ ?_
-  have h (n : ℕ) : (weylGroup.ofIdx hD.toRootPairing (hD.baseIdx i) *
-      weylGroup.ofIdx hD.toRootPairing (hD.baseIdx j)) ^ n • x =
-        ((D.reflection i * D.reflection j) ^ n) x := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_smul, ih, mul_smul, ofIdx_baseIdx_smul, ofIdx_baseIdx_smul, pow_succ']
-      rfl
-  rw [h, D.reflection_mul_reflection_pow_coxeterMatrix, one_smul]
-  rfl
-
-/-- The homomorphism from the Weyl group of the datum to that of the root pairing with `sᵢ ↦ sᵢ`. -/
-private def weylHom : D.weylGroup →* hD.toRootPairing.weylGroup :=
-  D.weylCoxeterSystem.lift ⟨_, hD.isLiftable_ofIdx⟩
-
-private theorem weylHom_simple (i : ι) : hD.weylHom (D.weylCoxeterSystem.simple i) =
-    weylGroup.ofIdx hD.toRootPairing (hD.baseIdx i) :=
-  D.weylCoxeterSystem.lift_apply_simple hD.isLiftable_ofIdx i
-
-private theorem weylHom_smul (w : D.weylGroup) (x : X) :
-    hD.weylHom w • x = D.weightAction w x := by
-  induction w using D.weylCoxeterSystem.simple_induction generalizing x with
-  | simple i => rw [weylHom_simple, ofIdx_baseIdx_smul, weightAction_weylCoxeterSystem_simple]
-  | one => simp
-  | mul u v hu hv => rw [map_mul, mul_smul, hv, hu, map_mul]; rfl
-
-private theorem weylHom_simple_eq (i : ι) : hD.weylHom (D.weylCoxeterSystem.simple i) =
-    (TauCeti.weylCoxeterSystem hD.toRootPairing hD.base).simple (σ i) := by
-  rw [weylHom_simple, TauCeti.weylCoxeterSystem_simple]
-  exact congrArg _ (hD.val_baseEquiv i).symm
-
-private theorem weylHom_bijective : Function.Bijective hD.weylHom := by
-  refine ⟨fun u v h ↦ D.weightAction_injective <| LinearEquiv.ext fun x ↦ ?_, fun w ↦ ?_⟩
-  · rw [← hD.weylHom_smul, h, hD.weylHom_smul]
-  · induction w using (TauCeti.weylCoxeterSystem hD.toRootPairing hD.base).simple_induction with
-    | simple j =>
-      exact ⟨_, (hD.weylHom_simple_eq ((σ).symm j)).trans (by rw [Equiv.apply_symm_apply])⟩
-    | one => exact ⟨1, map_one _⟩
-    | mul u v hu hv =>
-      obtain ⟨u, rfl⟩ := hu
-      obtain ⟨v, rfl⟩ := hv
-      exact ⟨u * v, map_mul ..⟩
-
-/-! ### The Weyl group of the root pairing -/
-
-/-- **The Weyl group of a datum of finite type is that of its root pairing**, compatibly with the
-actions on `X` (`TauCeti.CartanDatum.IsFiniteType.weylGroupEquiv_smul`). -/
-def weylGroupEquiv : D.weylGroup ≃* hD.toRootPairing.weylGroup :=
-  MulEquiv.ofBijective hD.weylHom hD.weylHom_bijective
-
-/-- The identification of the two Weyl groups is compatible with their actions on `X`. -/
-@[simp]
-theorem weylGroupEquiv_smul (w : D.weylGroup) (x : X) :
-    hD.weylGroupEquiv w • x = D.weightAction w x :=
-  hD.weylHom_smul w x
-
-/-- The identification of the two Weyl groups matches their simple reflections. -/
-theorem weylGroupEquiv_simple (i : ι) : hD.weylGroupEquiv (D.weylCoxeterSystem.simple i) =
-    weylGroup.ofIdx hD.toRootPairing (hD.baseIdx i) :=
-  hD.weylHom_simple i
-
-/-- The identification of the two Weyl groups sends the simple reflection `sᵢ` of `Y` to that of the
-root pairing. -/
-@[simp]
-theorem weylGroupEquiv_mk_coreflection (i : ι) (h : D.coreflection i ∈ D.weylGroup) :
-    hD.weylGroupEquiv ⟨D.coreflection i, h⟩ =
-      weylGroup.ofIdx hD.toRootPairing (hD.baseIdx i) := by
-  rw [← hD.weylGroupEquiv_simple i, weylCoxeterSystem_simple]
-
-/-- The identification of the two Weyl groups preserves the length. -/
-theorem length_weylGroupEquiv (w : D.weylGroup) :
-    (TauCeti.weylCoxeterSystem hD.toRootPairing hD.base).length (hD.weylGroupEquiv w) =
-      D.weylCoxeterSystem.length w := by
-  refine le_antisymm (D.weylCoxeterSystem.length_apply_le_of_map_simple _
-    hD.weylGroupEquiv.toMonoidHom σ hD.weylHom_simple_eq w) ?_
-  have h := (TauCeti.weylCoxeterSystem hD.toRootPairing hD.base).length_apply_le_of_map_simple
-    D.weylCoxeterSystem hD.weylGroupEquiv.symm.toMonoidHom (σ).symm (fun j ↦
-      hD.weylGroupEquiv.injective <| (hD.weylGroupEquiv.apply_symm_apply _).trans <| by
-        exact (congrArg _ ((σ).apply_symm_apply j).symm).trans
-          (hD.weylHom_simple_eq ((σ).symm j)).symm) (hD.weylGroupEquiv w)
-  exact (congrArg _ (hD.weylGroupEquiv.symm_apply_apply w)).symm.trans_le h
-
-/-- **Length equals inversions**: the length of `w` in the simple reflections of the datum is the
-number of positive roots that `w` makes negative. -/
-theorem length_eq_ncard_inversions (w : D.weylGroup) :
-    D.weylCoxeterSystem.length w =
-      (inversions hD.toRootPairing hD.base (hD.weylGroupEquiv w)).ncard := by
-  rw [← hD.length_weylGroupEquiv, length_weylCoxeterSystem_eq]
 
 /-! ### The longest element -/
 
@@ -218,15 +100,14 @@ theorem length_longestElement : D.weylCoxeterSystem.length hD.longestElement =
 /-- **The involution `i ↦ i*`** of the index set with `w₀ αᵢ = -α_{i*}`
 (`TauCeti.CartanDatum.IsFiniteType.weightAction_longestElement_root`). -/
 def opposition : _root_.Equiv.Perm ι :=
-  ((σ).trans (oppositionPerm hD.toRootPairing hD.base)).trans (σ).symm
+  (σ).symm.permCongr (oppositionPerm hD.toRootPairing hD.base)
 
-/-- The involution of `ι` is the opposition involution of the base. -/
-private theorem baseIdx_opposition (i : ι) : hD.baseIdx (hD.opposition i) =
+/-- The involution of `ι` is the opposition involution of the root pairing. -/
+theorem baseIdx_opposition (i : ι) : hD.baseIdx (hD.opposition i) =
     TauCeti.opposition hD.toRootPairing hD.base (hD.baseIdx i) := by
-  have h : σ (hD.opposition i) = oppositionPerm hD.toRootPairing hD.base (σ i) :=
-    (σ).apply_symm_apply _
-  rw [← val_baseEquiv, ← val_baseEquiv, h]
-  exact coe_oppositionPerm ..
+  rw [← coe_rootPairingBaseEquiv, ← coe_rootPairingBaseEquiv, opposition,
+    _root_.Equiv.permCongr_apply, _root_.Equiv.symm_symm, _root_.Equiv.apply_symm_apply,
+    coe_oppositionPerm]
 
 /-- `i ↦ i*` is an involution. -/
 @[simp]
@@ -243,6 +124,7 @@ theorem weightAction_longestElement_root (i : ι) :
   simpa using h
 
 /-- `w₀² = 1`. -/
+@[simp]
 theorem longestElement_mul_self : hD.longestElement * hD.longestElement = 1 :=
   hD.isLongest_longestElement.mul_self
 
@@ -250,8 +132,7 @@ theorem longestElement_mul_self : hD.longestElement * hD.longestElement = 1 :=
 @[simp]
 theorem weightAction_longestElement_longestElement (x : X) :
     D.weightAction hD.longestElement (D.weightAction hD.longestElement x) = x := by
-  have h := LinearEquiv.congr_fun (congrArg D.weightAction hD.longestElement_mul_self) x
-  rwa [map_mul, map_one] at h
+  rw [← mul_apply_eq_comp, ← map_mul, longestElement_mul_self, map_one, one_apply_eq_self]
 
 /-- `⟨w₀ x, hᵢ⟩ = -⟨x, h_{i*}⟩`. -/
 @[simp]
@@ -278,40 +159,24 @@ theorem longestElement_coroot (i : ι) :
 theorem cartan_opposition (i j : ι) :
     D.cartan (hD.opposition i) (hD.opposition j) = D.cartan i j := by
   have h := D.pairing_weightAction hD.longestElement (D.root j) (D.coroot i)
-  rwa [weightAction_longestElement_root, longestElement_coroot, map_neg, map_neg,
-    LinearMap.neg_apply, neg_neg, pairing_root_coroot, pairing_root_coroot] at h
+  simpa only [weightAction_longestElement_root, longestElement_coroot, map_neg,
+    LinearMap.neg_apply, neg_neg, pairing_root_coroot] using h
 
 /-- **`i ↦ i*` preserves the symmetrizer**: `d_{i*} = dᵢ`. -/
 @[simp]
 theorem symmetrizer_opposition (i : ι) : D.symmetrizer (hD.opposition i) = D.symmetrizer i := by
   obtain ⟨T⟩ := D.instNonemptyToralForm
-  have hs (j : ι) : (D.symmetrizer j : ℤ) * T.form (D.coroot j) (D.coroot j) = T.scale * 2 := by
-    have h := T.form_simpleTorus j (D.coroot j)
-    rw [D.pairing_root_coroot_self] at h
-    simpa [simpleTorus_def] using h
   have h := T.form_weylGroup hD.longestElement (D.coroot i) (D.coroot i)
-  rw [longestElement_coroot, map_neg, map_neg, LinearMap.neg_apply, neg_neg] at h
-  have h0 : T.form (D.coroot i) (D.coroot i) ≠ 0 := fun h0 ↦ by
-    have := hs i
-    have := T.scale_pos
-    rw [h0] at *
-    omega
-  have h1 := (hs (hD.opposition i)).trans (hs i).symm
+  simp only [longestElement_coroot, map_neg, LinearMap.neg_apply, neg_neg] at h
+  have h1 := (T.symmetrizer_mul_form_coroot_self (hD.opposition i)).trans
+    (T.symmetrizer_mul_form_coroot_self i).symm
   rw [h] at h1
-  exact_mod_cast mul_right_cancel₀ h0 h1
+  exact_mod_cast mul_right_cancel₀ (T.form_coroot_self_ne_zero i) h1
 
 /-! ### Dominant weights and the positive cone -/
 
-/-- The dominant weights of the datum are those in the dominant chamber of its root pairing. -/
-theorem isDominant_iff_mem_dominantChamber {lam : X} :
-    D.IsDominant lam ↔ lam ∈ dominantChamber hD.toRootPairing hD.base := by
-  rw [isDominant_iff, mem_dominantChamber]
-  refine ⟨fun h j hj ↦ ?_, fun h i ↦ ?_⟩
-  · obtain ⟨i, rfl⟩ := hD.mem_support_base_iff.mp hj
-    simpa [coweight_def] using h i
-  · simpa [coweight_def] using h _ (hD.baseIdx_mem_support i)
-
 /-- **`-w₀` preserves the dominant weights.** -/
+@[simp]
 theorem isDominant_neg_weightAction_longestElement_iff {lam : X} :
     D.IsDominant (-D.weightAction hD.longestElement lam) ↔ D.IsDominant lam := by
   have := hD.toRootPairing.flip_isReduced
@@ -322,6 +187,7 @@ theorem isDominant_neg_weightAction_longestElement_iff {lam : X} :
   exact ⟨fun hx ↦ by simpa using h hx, h⟩
 
 /-- **`-w₀` preserves `Q⁺`**, the submonoid of `X` generated by the simple roots. -/
+@[simp]
 theorem neg_weightAction_longestElement_mem_closure_iff {x : X} :
     -D.weightAction hD.longestElement x ∈ AddSubmonoid.closure (range D.root) ↔
       x ∈ AddSubmonoid.closure (range D.root) := by
@@ -332,15 +198,5 @@ theorem neg_weightAction_longestElement_mem_closure_iff {x : X} :
     simp [hD.mem_support_base_iff]
   rw [hcone, ← hD.weylGroupEquiv_smul, weylGroupEquiv_longestElement,
     neg_smul_mem_posRootCone_longestElement_iff]
-
-include hD in
-/-- **Every orbit of the Weyl group in `X` contains exactly one dominant weight.** -/
-theorem existsUnique_isDominant_weightAction (x : X) :
-    ∃! y, (∃ w, D.weightAction w x = y) ∧ D.IsDominant y := by
-  have h := existsUnique_mem_orbit_inter_dominantChamber hD.toRootPairing hD.base x
-  refine (existsUnique_congr fun y ↦ ?_).mp h
-  rw [mem_inter_iff, hD.isDominant_iff_mem_dominantChamber, MulAction.mem_orbit_iff,
-    ← hD.weylGroupEquiv.exists_congr_right]
-  simp
 
 end TauCeti.CartanDatum.IsFiniteType
