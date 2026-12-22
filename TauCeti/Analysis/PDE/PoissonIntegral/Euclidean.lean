@@ -23,8 +23,6 @@ Poisson kernel `TauCeti.halfSpacePoissonKernel (n + 1)` with inward normal `eₙ
 
 * E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
   Integrals*, Princeton University Press, 1993, Chapter III.
-* L. Carleson, *Interpolations by bounded analytic functions and the corona problem*,
-  Ann. of Math. (2) **76** (1962), 547–559.
 -/
 
 public section
@@ -116,6 +114,18 @@ theorem continuous_euclideanPoissonKernel (t : ℝ) :
       ((continuous_const.add (continuous_norm.pow 2)).rpow_const fun x ↦ Or.inl (hpos x).ne')
       fun x ↦ (Real.rpow_pos_of_pos (hpos x) _).ne'
 
+/-- The half-space Poisson kernel in dimension `n + 1` at pole `p` and boundary point `q` is the
+Euclidean Poisson kernel at `(t, x)` whenever `⟪e, p⟫ = t` and `‖q - p‖ ^ 2 = t ^ 2 + ‖x‖ ^ 2`. -/
+private theorem halfSpacePoissonKernel_eq_euclideanPoissonKernel
+    {e : {w : EuclideanSpace ℝ (Fin (n + 1)) // ‖w‖ = 1}} {p q : EuclideanSpace ℝ (Fin (n + 1))}
+    {t : ℝ} {x : EuclideanSpace ℝ (Fin n)} (hinner : ⟪(e : EuclideanSpace ℝ (Fin (n + 1))), p⟫ = t)
+    (hnorm : ‖q - p‖ ^ 2 = t ^ 2 + ‖x‖ ^ 2) :
+    halfSpacePoissonKernel (n + 1) e p q = euclideanPoissonKernel t x := by
+  rw [halfSpacePoissonKernel_eq_Gamma, euclideanPoissonKernel_def, hinner, ← hnorm,
+    ← Real.rpow_natCast _ 2, ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat,
+    mul_div_cancel₀ _ two_ne_zero, Nat.cast_add, Nat.cast_one, Real.rpow_neg (norm_nonneg _),
+    ← div_eq_mul_inv]
+
 /-- The Euclidean Poisson kernel on `ℝⁿ` agrees with `TauCeti.halfSpacePoissonKernel (n + 1)`
 for the upper half-space with unit inward normal `eₙ`, evaluated at `(x, t)` and `(y, 0)`. -/
 theorem euclideanPoissonKernel_eq_halfSpacePoissonKernel (t : ℝ)
@@ -126,7 +136,6 @@ theorem euclideanPoissonKernel_eq_halfSpacePoissonKernel (t : ℝ)
         (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) y.ofLp 0)) := by
   let p := WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp t)
   let q := WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) y.ofLp 0)
-  rw [halfSpacePoissonKernel_eq_Gamma, euclideanPoissonKernel_def]
   have hinner : ⟪EuclideanSpace.single (Fin.last n) (1 : ℝ), p⟫ = t := by
     rw [EuclideanSpace.inner_single_left]; simp [p]
   have hnorm : ‖q - p‖ ^ 2 = t ^ 2 + ‖x - y‖ ^ 2 := by
@@ -134,9 +143,7 @@ theorem euclideanPoissonKernel_eq_halfSpacePoissonKernel (t : ℝ)
     simp only [p, q, PiLp.sub_apply, Fin.snoc_castSucc, Fin.snoc_last, Real.norm_eq_abs, sq_abs,
       zero_sub, neg_sq]
     rw [add_comm]; congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [hinner, ← hnorm, ← Real.rpow_natCast _ 2, ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat,
-    mul_div_cancel₀ _ two_ne_zero, Nat.cast_add, Nat.cast_one,
-    Real.rpow_neg (norm_nonneg _), div_eq_mul_inv]
+  exact (halfSpacePoissonKernel_eq_euclideanPoissonKernel hinner hnorm).symm
 
 /-- For every `t > 0`, the Euclidean Poisson kernel has total mass `1`. -/
 @[simp]
@@ -151,16 +158,13 @@ theorem integral_euclideanPoissonKernel {t : ℝ} (ht : 0 < t) :
   have heq : (fun y : EuclideanSpace ℝ (Fin n) ↦ euclideanPoissonKernel t y) =
       fun y ↦ halfSpacePoissonKernel (n + 1) e p (L y : EuclideanSpace ℝ (Fin (n + 1))) := by
     ext y
-    rw [halfSpacePoissonKernel_eq_Gamma, euclideanPoissonKernel_def, hinner]
     have horth : ⟪(L y : EuclideanSpace ℝ (Fin (n + 1))), p⟫ = 0 := by
       rw [inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_left.1 (L y).property,
         mul_zero]
     have hnorm : ‖(L y : EuclideanSpace ℝ (Fin (n + 1))) - p‖ ^ 2 = t ^ 2 + ‖y‖ ^ 2 := by
       rw [norm_sub_sq_real, horth, norm_smul, Real.norm_eq_abs, e.property, mul_one, sq_abs,
         Submodule.norm_coe, L.norm_map]; ring
-    rw [← hnorm, ← Real.rpow_natCast _ 2, ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat,
-      mul_div_cancel₀ _ two_ne_zero, Nat.cast_add, Nat.cast_one,
-      Real.rpow_neg (norm_nonneg _), div_eq_mul_inv]
+    exact (halfSpacePoissonKernel_eq_euclideanPoissonKernel hinner hnorm).symm
   rw [heq, L.measurePreserving.integral_comp L.toHomeomorph.toMeasurableEquiv.measurableEmbedding
     (fun z : (ℝ ∙ (e : EuclideanSpace ℝ (Fin (n + 1))))ᗮ ↦ halfSpacePoissonKernel (n + 1) e p z),
     integral_halfSpacePoissonKernel e (hinner.symm ▸ ht)]
