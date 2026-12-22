@@ -21,8 +21,11 @@ one, and that the critical parameter `τ` is then unique (Janson, Theorem 7.1 (i
 generated trees of `w` are then the size-conditioned trees of a critical offspring law, to which
 limit theorems for conditioned critical BGW trees apply.
 
-The supremum `⨆ t, (tiltedLaw w t).offspringMean` is Janson's `ν(w)`; see
-`TauCeti.Probability.tendsto_offspringMean_tiltedLaw_nhdsLT_radius`.
+For finite weights, the supremum `⨆ t, (tiltedLaw w t).offspringMean` is Janson's `ν(w)`. Let `ρ` be
+the radius of convergence of `Φ`. The supremum is the one over `t < ρ`, by
+`TauCeti.Probability.iSup_offspringMean_tiltedLaw_eq_iSup_lt_radius`. When `ρ > 0` it is the limit
+of the means as `t ↑ ρ`, by `TauCeti.Probability.tendsto_offspringMean_tiltedLaw_nhdsLT_radius`.
+When `ρ = 0` it is zero, by `TauCeti.Probability.iSup_offspringMean_tiltedLaw_eq_zero_iff`.
 
 ## Main results
 
@@ -32,8 +35,9 @@ The supremum `⨆ t, (tiltedLaw w t).offspringMean` is Janson's `ν(w)`; see
 * `TauCeti.Probability.existsUnique_mem_Ioc_offspringMean_tiltedLaw_eq_one`: for finite weights,
   the critical parameter `τ` lies in `(0, ρ]`, with `ρ` the radius of convergence of `Φ`, and
   `0 < Φ(τ) < ∞`.
-* `TauCeti.Probability.sizeConditionedLaw_tiltedLaw_of_offspringMean_eq_one`: the critical tilt is
-  a probability measure, and its size-conditioned trees are the simply generated trees of `w`.
+* `TauCeti.Probability.sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero`: a tilted law of
+  nonzero mean, in particular the critical one, is a probability measure, and its size-conditioned
+  trees are the simply generated trees of `w`.
 
 ## References
 
@@ -78,12 +82,7 @@ private theorem exists_offspringMean_tiltedLaw_eq_one_of_iSup_eq {k : ℕ} (hk :
       lia
     · simp [iSup_offspringMean_tiltedLaw_eq_top hT0 hTtop hlt hT] at h
   · -- the largest mean is the one at `T`
-    refine ⟨T, le_antisymm (h ▸ le_iSup (fun t ↦ (tiltedLaw w t).offspringMean) T) ?_⟩
-    rw [← h]
-    refine iSup_le fun t ↦ ?_
-    by_cases ht : ∑' j, w j * t ^ j = ∞
-    · simp [offspringMean_tiltedLaw_of_tsum_eq_top ht]
-    · exact monotoneOn_offspringMean_tiltedLaw w ht hT (hle ht)
+    exact ⟨T, (offspringMean_tiltedLaw_eq_iSup_of_isGreatest ⟨hT, fun _ ht ↦ hle ht⟩).trans h⟩
 
 /-- **Existence of the critical tilt.** If `w_0 ≠ 0` and `w_k ≠ 0` for some `k ≥ 2`, then some
 tilted law of `w` has mean one exactly when the supremum of the means of the tilted laws is at
@@ -121,14 +120,13 @@ theorem existsUnique_mem_Ioc_offspringMean_tiltedLaw_eq_one {w : ℕ → ℝ≥0
   exact ⟨τ, ⟨⟨hτ0.bot_lt, ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top hΦ⟩,
     ⟨hΦ0.bot_lt, hΦ.lt_top⟩, hτ⟩, fun s hs ↦ huniq s hs.2.2⟩
 
-/-- A critical tilted law of `w` is a probability measure, and its size-conditioned trees are the
-simply generated trees of `w` (Janson, Remark 4.3). -/
-theorem sizeConditionedLaw_tiltedLaw_of_offspringMean_eq_one {τ : ℝ≥0∞}
-    (h : (tiltedLaw w τ).offspringMean = 1) (n : ℕ) :
+/-- A tilted law of `w` of nonzero mean, in particular a critical one, is a probability measure, and
+its size-conditioned trees are the simply generated trees of `w` (Janson, Remark 4.3). -/
+theorem sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero {τ : ℝ≥0∞}
+    (h : (tiltedLaw w τ).offspringMean ≠ 0) (n : ℕ) :
     IsProbabilityMeasure (tiltedLaw w τ) ∧
       (tiltedLaw w τ).sizeConditionedLaw n = PlaneTree.simplyGeneratedLaw w n := by
-  obtain ⟨hτ, hΦ0, hΦ⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero
-    (h.trans_ne one_ne_zero)
+  obtain ⟨hτ, hΦ0, hΦ⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero h
   exact ⟨(sizeConditionedLaw_tiltedLaw w hτ hΦ0 hΦ n).1,
     (sizeConditionedLaw_tiltedLaw w hτ hΦ0 hΦ n).2.1⟩
 

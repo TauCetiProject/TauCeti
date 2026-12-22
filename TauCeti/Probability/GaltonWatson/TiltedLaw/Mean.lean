@@ -17,12 +17,13 @@ studies `Ψ` as a function of `t`, following Janson, Lemma 3.1. Where `Φ` is fi
 monotone, strictly when `w` charges two integers, and it is continuous when `w_0 ≠ 0`. This
 includes the radius of convergence `ρ` of `Φ` when `Φ(ρ) < ∞`, although `Ψ(ρ)` may be infinite.
 
-Where `Φ(t) = ∞` the tilted law is the zero measure and `Ψ(t) = 0`. Hence Janson's parameter
-`ν(w) = lim_{t ↑ ρ} Ψ(t)` is the supremum `⨆ t, Ψ(t)` over all `t ∈ [0, ∞]`, which is how it is
-written here; it decides whether some tilted law has mean one.
-
 For finite weights, `ρ` is Mathlib's radius of convergence of the scalar series
-`FormalMultilinearSeries.ofScalars ℝ w`.
+`FormalMultilinearSeries.ofScalars ℝ w`. Janson's parameter `ν(w)` is the limit of `Ψ(t)` as
+`t ↑ ρ` when `ρ > 0`, and it is `0` when `ρ = 0`. Where `Φ(t) = ∞` the tilted law is the zero
+measure and `Ψ(t) = 0`. Hence in both cases `ν(w)` is the supremum `⨆ t, Ψ(t)` over all
+`t ∈ [0, ∞]`, which is how it is written here. When `w_0 ≠ 0` and `w_k ≠ 0` for some `k ≥ 2`, it
+decides whether some tilted law has mean one; see
+`TauCeti.Probability.GaltonWatson.TiltedLaw.Critical`.
 
 ## Main results
 
@@ -37,9 +38,15 @@ For finite weights, `ρ` is Mathlib's radius of convergence of the scalar series
   before a finite point `T > 0` and infinite at `T`.
 * `TauCeti.Probability.iSup_offspringMean_tiltedLaw_eq_iSup`: when `Φ` is finite on `[0, ∞)`,
   `⨆ t, Ψ(t)` is the supremum of the `k` with `w_k ≠ 0`.
+* `TauCeti.Probability.offspringMean_tiltedLaw_eq_iSup_of_isGreatest`: `Ψ(T) = ⨆ t, Ψ(t)` when `T`
+  is the largest parameter at which `Φ` is finite.
+* `TauCeti.Probability.iSup_offspringMean_tiltedLaw_eq_zero_iff`: for finite weights,
+  `⨆ t, Ψ(t) = 0` exactly when `ρ = 0` or `w` charges no positive integer.
+* `TauCeti.Probability.iSup_offspringMean_tiltedLaw_eq_iSup_lt_radius`: for finite weights,
+  `⨆ t, Ψ(t)` is the supremum of `Ψ(t)` over `t < ρ`.
 * `TauCeti.Probability.tendsto_offspringMean_tiltedLaw_nhdsLT_radius`,
-  `TauCeti.Probability.offspringMean_tiltedLaw_radius`: `⨆ t, Ψ(t)` is the limit of `Ψ` at `ρ`
-  from the left, and equals `Ψ(ρ)` when `Φ(ρ) < ∞`.
+  `TauCeti.Probability.offspringMean_tiltedLaw_radius`: for finite weights, `⨆ t, Ψ(t)` is the
+  limit of `Ψ` at `ρ` from the left when `ρ > 0`, and equals `Ψ(ρ)` when `Φ(ρ) < ∞`.
 * `TauCeti.Probability.offspringMean_tiltedLaw_ofReal`: `Ψ(t) = t Φ'(t) / Φ(t)` for `t < ρ`.
 
 ## References
@@ -99,11 +106,6 @@ theorem offspringMean_tiltedLaw_ne_zero {k : ℕ} (hk : k ≠ 0) (hwk : w k ≠ 
   refine ⟨fun h0 ↦ ?_, h⟩
   have := tsum_eq_zero_iff.1 h0 k
   simp [hk, hwk, ht] at this
-
-/-- The series `Φ` does not vanish at `t ≠ 0` when `w` charges some integer. -/
-private theorem tsum_mul_pow_ne_zero {k : ℕ} (hwk : w k ≠ 0) (ht : t ≠ 0) :
-    ∑' j, w j * t ^ j ≠ 0 := fun h ↦ by
-  simpa [hwk, ht] using tsum_eq_zero_iff.1 h k
 
 /-! ### Monotonicity -/
 
@@ -200,9 +202,9 @@ theorem strictMonoOn_offspringMean_tiltedLaw {i j : ℕ} (hij : i ≠ j) (hi : w
     ne_top_of_tsum_ne_top hs n (by simp [hn, hs0])
   have hN := ENNReal.tsum_natCast_mul_mul_pow_ne_top hst ht
   simp only [offspringMean_tiltedLaw]
-  rw [ENNReal.div_lt_iff (Or.inl (tsum_mul_pow_ne_zero hwk hs0)) (Or.inl hs),
+  rw [ENNReal.div_lt_iff (Or.inl (ENNReal.tsum_mul_pow_ne_zero hwk hs0)) (Or.inl hs),
     ← ENNReal.mul_div_right_comm,
-    ENNReal.lt_div_iff_mul_lt (Or.inl (tsum_mul_pow_ne_zero hwk hst.ne_bot)) (Or.inl ht)]
+    ENNReal.lt_div_iff_mul_lt (Or.inl (ENNReal.tsum_mul_pow_ne_zero hwk hst.ne_bot)) (Or.inl ht)]
   by_contra! hle
   refine (add_le_add hle hle).not_gt ?_
   have hfin := ENNReal.mul_ne_top hN ht
@@ -237,7 +239,8 @@ theorem tendsto_offspringMean_tiltedLaw_nhdsLT (h : ∑' k, w k * T ^ k ≠ ∞)
   obtain ⟨k, hk⟩ := not_forall.1 hw
   simp only [offspringMean_tiltedLaw]
   exact ENNReal.Tendsto.div (ENNReal.tendsto_tsum_mul_pow_nhdsLT _ T)
-    (Or.inr (tsum_mul_pow_ne_zero hk hT)) (ENNReal.tendsto_tsum_mul_pow_nhdsLT w T) (Or.inl h)
+    (Or.inr (ENNReal.tsum_mul_pow_ne_zero hk hT)) (ENNReal.tendsto_tsum_mul_pow_nhdsLT w T)
+    (Or.inl h)
 
 /-- When `w_0 ≠ 0`, the mean of the tilted law of `w` at `t` is a continuous function of `t`, with
 values in `[0, ∞]`, on the set where `Φ` is finite. -/
@@ -292,19 +295,26 @@ private theorem natCast_sub_mul_tsum_le {x : ℝ≥0∞} (hΦ : ∑' k, w k * t 
     · have hk : ∀ k, w k * t ^ k = 0 := by simpa using h0
       simp [mul_assoc, hk]
     · rwa [offspringMean_tiltedLaw, ENNReal.div_le_iff h0 hΦ] at h
-  have hsum : ∑ k ∈ Finset.range n, n * (w k * t ^ k) =
-      ∑' k, if k < n then n * (w k * t ^ k) else 0 := by
-    rw [tsum_eq_sum (s := Finset.range n) (by simp +contextual)]
-    exact Finset.sum_congr rfl fun k hk ↦ (ite_eq_left (Finset.mem_range.1 hk)).symm
   rw [ENNReal.sub_mul fun _ _ ↦ hΦ, tsub_le_iff_left]
   refine le_trans ?_ (add_le_add_left hN _)
-  rw [← ENNReal.tsum_mul_left, Finset.mul_sum, hsum, ← tsum_add]
+  rw [← ENNReal.tsum_mul_left, Finset.mul_sum, sum_eq_tsum_indicator, ← tsum_add]
   refine tsum_le_tsum fun k ↦ ?_
+  simp only [Set.indicator_apply, Finset.coe_range, mem_Iio]
   split_ifs with hk
   · exact le_add_self
   · rw [add_zero, mul_assoc]
     gcongr
     exact not_lt.1 hk
+
+/-- If `T` is the largest parameter at which `Φ` is finite, then the mean of the tilted law at `T`
+is the supremum of the means of all tilted laws of `w`. -/
+theorem offspringMean_tiltedLaw_eq_iSup_of_isGreatest
+    (h : IsGreatest {t | ∑' k, w k * t ^ k ≠ ∞} T) :
+    (tiltedLaw w T).offspringMean = ⨆ t, (tiltedLaw w t).offspringMean := by
+  refine le_antisymm (le_iSup (fun t ↦ (tiltedLaw w t).offspringMean) T) (iSup_le fun t ↦ ?_)
+  by_cases ht : ∑' k, w k * t ^ k = ∞
+  · simp [offspringMean_tiltedLaw_of_tsum_eq_top ht]
+  · exact monotoneOn_offspringMean_tiltedLaw w ht h.1 (h.2 ht)
 
 /-- If `Φ` is finite on `[0, T)` and infinite at a point `0 < T < ∞`, then the means of the tilted
 laws of `w` are unbounded (Janson, Lemma 3.1 (iv)). -/
@@ -318,7 +328,7 @@ theorem iSup_offspringMean_tiltedLaw_eq_top (hT0 : T ≠ 0) (hT : T ≠ ∞)
   have hC : ∑ k ∈ Finset.range n, w k * T ^ k ≠ ∞ := by
     obtain ⟨u, hu0, huT⟩ := exists_between hT0.bot_lt
     refine ENNReal.sum_ne_top.2 fun k _ ↦ ENNReal.mul_ne_top (fun hk ↦ ?_) (by finiteness)
-    exact ne_top_of_tsum_ne_top (h u huT) k 
+    exact ne_top_of_tsum_ne_top (h u huT) k
       (by rw [hk, ENNReal.top_mul (pow_ne_zero k hu0.ne')])
   have hbound : ∀ᶠ t in 𝓝[<] T, ∑' k, w k * t ^ k ≤
       n * (∑ k ∈ Finset.range n, w k * T ^ k) /
@@ -388,48 +398,6 @@ theorem iSup_offspringMean_tiltedLaw_eq_iSup (h : ∀ t ≠ ∞, ∑' k, w k * t
 
 /-! ### Values at the radius of convergence -/
 
-/-- For finite weights, the mean of the tilted law at `t` converges, as `t` increases to the radius
-of convergence of `∑ w_k t^k`, to the supremum of the means of all tilted laws. This limit is
-Janson's `ν(w)`, (3.10)–(3.12). -/
-theorem tendsto_offspringMean_tiltedLaw_nhdsLT_radius (w : ℕ → ℝ≥0) :
-    Tendsto (fun t ↦ (tiltedLaw (fun k ↦ w k) t).offspringMean)
-      (𝓝[<] (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius)
-      (𝓝 (⨆ t, (tiltedLaw (fun k ↦ w k) t).offspringMean)) := by
-  set ρ := (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius with hρ
-  rcases eq_or_ne ρ 0 with h0 | h0
-  · simp [h0]
-  have : (𝓝[<] ρ).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, h0.bot_lt⟩
-  have hsub : Iio ρ ⊆ {t | ∑' k, (w k : ℝ≥0∞) * t ^ k ≠ ∞} :=
-    fun t ht ↦ ENNReal.tsum_coe_mul_pow_ne_top_of_lt_radius ht
-  have hlim := ((monotoneOn_offspringMean_tiltedLaw _).mono hsub).tendsto_nhdsLT
-    (OrderTop.bddAbove _)
-  convert hlim using 2
-  refine le_antisymm (iSup_le fun t ↦ ?_) (sSup_le ?_)
-  · by_cases htop : ∑' k, (w k : ℝ≥0∞) * t ^ k = ∞
-    · simp [offspringMean_tiltedLaw_of_tsum_eq_top htop]
-    rcases (ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top htop).lt_or_eq with ht | ht
-    · exact le_sSup (mem_image_of_mem _ ht)
-    · rw [← hρ] at ht
-      subst ht
-      exact (tendsto_nhds_unique (tendsto_offspringMean_tiltedLaw_nhdsLT htop) hlim).le
-  · rintro _ ⟨t, -, rfl⟩
-    exact le_iSup (fun t ↦ (tiltedLaw (fun k ↦ w k) t).offspringMean) t
-
-/-- For finite weights whose series `∑ w_k t^k` converges at its radius of convergence, the mean of
-the tilted law there is the largest of the means of the tilted laws. -/
-theorem offspringMean_tiltedLaw_radius {w : ℕ → ℝ≥0}
-    (h : ∑' k, (w k : ℝ≥0∞) *
-      (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius ^ k ≠ ∞) :
-    (tiltedLaw (fun k ↦ w k)
-        (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius).offspringMean =
-      ⨆ t, (tiltedLaw (fun k ↦ w k) t).offspringMean := by
-  refine le_antisymm (le_iSup (fun t ↦ (tiltedLaw (fun k ↦ w k) t).offspringMean) _)
-    (iSup_le fun t ↦ ?_)
-  by_cases htop : ∑' k, (w k : ℝ≥0∞) * t ^ k = ∞
-  · simp [offspringMean_tiltedLaw_of_tsum_eq_top htop]
-  · exact monotoneOn_offspringMean_tiltedLaw _ htop h
-      (ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top htop)
-
 /-- For finite weights, all tilted laws have mean zero exactly when the radius of convergence of
 `∑ w_k t^k` is zero or `w` charges no positive integer. -/
 theorem iSup_offspringMean_tiltedLaw_eq_zero_iff {w : ℕ → ℝ≥0} :
@@ -449,6 +417,55 @@ theorem iSup_offspringMean_tiltedLaw_eq_zero_iff {w : ℕ → ℝ≥0} :
       exact ht (nonpos_iff_eq_zero.1
         (h ▸ ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top htop))
     · exact offspringMean_tiltedLaw_eq_zero (fun k hk ↦ by simp [h k hk]) t
+
+/-- For finite weights, the supremum of the means of all tilted laws is the supremum over the
+parameters strictly below the radius of convergence of `∑ w_k t^k`. Both are zero when the radius
+is zero. -/
+theorem iSup_offspringMean_tiltedLaw_eq_iSup_lt_radius (w : ℕ → ℝ≥0) :
+    ⨆ t, (tiltedLaw (fun k ↦ w k) t).offspringMean =
+      ⨆ t < (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius,
+        (tiltedLaw (fun k ↦ w k) t).offspringMean := by
+  set ρ := (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius with hρ
+  rcases eq_or_ne ρ 0 with h0 | h0
+  · simp [iSup_offspringMean_tiltedLaw_eq_zero_iff.2 (Or.inl h0), h0]
+  have : (𝓝[<] ρ).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, h0.bot_lt⟩
+  have hle : ∀ t < ρ, (tiltedLaw (fun k ↦ w k) t).offspringMean ≤
+      ⨆ s < ρ, (tiltedLaw (fun k ↦ w k) s).offspringMean := fun t ht ↦
+    le_iSup₂ (f := fun s (_ : s < ρ) ↦ (tiltedLaw (fun k ↦ w k) s).offspringMean) t ht
+  refine le_antisymm (iSup_le fun t ↦ ?_) (iSup₂_le fun t _ ↦
+    le_iSup (fun t ↦ (tiltedLaw (fun k ↦ w k) t).offspringMean) t)
+  by_cases htop : ∑' k, (w k : ℝ≥0∞) * t ^ k = ∞
+  · simp [offspringMean_tiltedLaw_of_tsum_eq_top htop]
+  rcases (ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top htop).lt_or_eq with ht | ht
+  · exact hle t ht
+  · rw [← hρ] at ht
+    subst ht
+    exact le_of_tendsto (tendsto_offspringMean_tiltedLaw_nhdsLT htop)
+      (eventually_mem_nhdsWithin.mono hle)
+
+/-- For finite weights, the mean of the tilted law at `t` converges, as `t` increases to the radius
+of convergence `ρ` of `∑ w_k t^k`, to the supremum of the means of all tilted laws. When `ρ > 0`,
+this limit is Janson's `ν(w)`, (3.10)–(3.12). When `ρ = 0` there is no `t < ρ` and the statement is
+void; the supremum is then zero by `iSup_offspringMean_tiltedLaw_eq_zero_iff`. -/
+theorem tendsto_offspringMean_tiltedLaw_nhdsLT_radius (w : ℕ → ℝ≥0) :
+    Tendsto (fun t ↦ (tiltedLaw (fun k ↦ w k) t).offspringMean)
+      (𝓝[<] (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius)
+      (𝓝 (⨆ t, (tiltedLaw (fun k ↦ w k) t).offspringMean)) := by
+  rw [iSup_offspringMean_tiltedLaw_eq_iSup_lt_radius]
+  simpa only [sSup_image, mem_Iio] using ((monotoneOn_offspringMean_tiltedLaw _).mono
+    fun t ht ↦ ENNReal.tsum_coe_mul_pow_ne_top_of_lt_radius ht).tendsto_nhdsLT
+      (OrderTop.bddAbove _)
+
+/-- For finite weights whose series `∑ w_k t^k` converges at its radius of convergence, the mean of
+the tilted law there is the largest of the means of the tilted laws. -/
+theorem offspringMean_tiltedLaw_radius {w : ℕ → ℝ≥0}
+    (h : ∑' k, (w k : ℝ≥0∞) *
+      (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius ^ k ≠ ∞) :
+    (tiltedLaw (fun k ↦ w k)
+        (FormalMultilinearSeries.ofScalars ℝ fun k ↦ (w k : ℝ)).radius).offspringMean =
+      ⨆ t, (tiltedLaw (fun k ↦ w k) t).offspringMean :=
+  offspringMean_tiltedLaw_eq_iSup_of_isGreatest
+    ⟨h, fun _ ht ↦ ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top ht⟩
 
 /-- Inside the disc of convergence of the real power series `Φ(x) = ∑ w_k x^k`, the mean of the
 tilted law at `t` is `t Φ'(t) / Φ(t)`. -/

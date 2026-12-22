@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Critical
-import Mathlib.Analysis.PSeries
-import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.PSeries
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 
@@ -65,9 +64,9 @@ theorem sizeConditionedLaw_poissonMeasure {r : ℝ≥0} (hr : r ≠ 0) (n : ℕ)
     (poissonMeasure r).sizeConditionedLaw n = (poissonMeasure 1).sizeConditionedLaw n := by
   have key (s : ℝ≥0) (hs : s ≠ 0) : (poissonMeasure s).sizeConditionedLaw n =
       PlaneTree.simplyGeneratedLaw (fun k ↦ (k ! : ℝ≥0∞)⁻¹) n := by
-    obtain ⟨h0, hΦ, hΦ'⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero
-      ((offspringMean_tiltedLaw_inv_factorial s).trans_ne (ENNReal.coe_ne_zero.2 hs))
-    rw [← tiltedLaw_inv_factorial, (sizeConditionedLaw_tiltedLaw _ h0 hΦ hΦ' n).2.1]
+    rw [← tiltedLaw_inv_factorial]
+    exact (sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero
+      ((offspringMean_tiltedLaw_inv_factorial s).trans_ne (ENNReal.coe_ne_zero.2 hs)) n).2
   rw [key r hr, key 1 one_ne_zero]
 
 /-- The Poisson law of mean `0` is the point mass at `0`: its tree has one vertex, and the law
@@ -88,24 +87,25 @@ theorem sizeConditionedLaw_poissonMeasure_zero {n : ℕ} (hn : 2 ≤ n) :
 
 /-! ### Constant weights -/
 
+/-- The constant weights tilted at `t` have mass `t^k (1 - t)` at `k`. For `t ≥ 1` both sides are
+zero. -/
+private theorem tiltedLaw_one_singleton (t : ℝ≥0∞) (k : ℕ) :
+    tiltedLaw (fun _ ↦ 1) t {k} = t ^ k * (1 - t) := by
+  simp [tiltedLaw_singleton, ENNReal.tsum_geometric, div_eq_mul_inv]
+
 /-- The constant weights tilted at `1 - p` give the geometric law of parameter `p`. -/
 theorem tiltedLaw_one_eq_geometricMeasure {p : unitInterval} (hp : p ≠ 0) :
     tiltedLaw (fun _ ↦ 1) (ENNReal.ofReal (1 - p)) = geometricMeasure p := by
   have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 (unitInterval.le_one p)
   refine Measure.ext_of_singleton fun k ↦ ?_
-  rw [tiltedLaw_singleton, geometricMeasure_singleton hp]
-  simp only [one_mul]
-  rw [ENNReal.tsum_geometric, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ hp1, sub_sub_cancel,
-    ENNReal.div_eq_inv_mul, inv_inv, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hp1,
-    mul_comm]
+  rw [tiltedLaw_one_singleton, geometricMeasure_singleton hp, ← ENNReal.ofReal_one,
+    ← ENNReal.ofReal_sub _ hp1, sub_sub_cancel, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_pow hp1]
 
 /-- The constant weights tilted at `½` have mass `2^(-k-1)` at `k`. -/
 theorem tiltedLaw_one_half_singleton (k : ℕ) :
     tiltedLaw (fun _ ↦ 1) 2⁻¹ {k} = 2⁻¹ ^ (k + 1) := by
-  rw [tiltedLaw_singleton]
-  simp only [one_mul]
-  rw [ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv, pow_succ, ENNReal.div_eq_inv_mul,
-    mul_comm]
+  rw [tiltedLaw_one_singleton, ENNReal.one_sub_inv_two, pow_succ]
 
 /-- The critical parameter of the constant weights is `½`. -/
 theorem offspringMean_tiltedLaw_one_eq_one_iff {t : ℝ≥0∞} :
@@ -129,9 +129,7 @@ theorem offspringMean_tiltedLaw_one_eq_one_iff {t : ℝ≥0∞} :
 theorem tsum_inv_sq_mul_one_pow :
     ∑' k : ℕ, ((((k : ℝ≥0) + 1) ^ 2)⁻¹ : ℝ≥0) * (1 : ℝ≥0∞) ^ k =
       ENNReal.ofReal (Real.pi ^ 2 / 6) := by
-  have h := (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
-  simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, zero_pow, div_zero, sub_zero] at h
+  have h := TauCeti.hasSum_one_div_add_one_sq
   rw [← h.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) h.summable]
   refine tsum_congr fun k ↦ ?_
   rw [one_pow, mul_one, ← ENNReal.ofReal_coe_nnreal]
@@ -149,7 +147,7 @@ theorem offspringMean_tiltedLaw_inv_sq :
   have hdiv : ∑' k : ℕ, (((k : ℝ≥0) * (((k : ℝ≥0) + 1) ^ 2)⁻¹ : ℝ≥0) : ℝ≥0∞) = ∞ := by
     rw [ENNReal.tsum_coe_eq_top_iff_not_summable_coe]
     intro h
-    have h2 := (hasSum_nat_add_iff' 1).2 hasSum_zeta_two |>.summable
+    have h2 := TauCeti.hasSum_one_div_add_one_sq.summable
     refine Real.not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ((h.add h2).congr ?_))
     intro k
     push_cast

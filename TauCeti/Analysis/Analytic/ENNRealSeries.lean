@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.OfScalars
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
 # Power series with coefficients in `[0, ∞]`
@@ -27,12 +27,14 @@ sum is finite strictly below the radius and infinite strictly above it.
 ## Main results
 
 * `ENNReal.monotone_tsum_mul_pow`: the sum is monotone.
+* `ENNReal.tsum_mul_pow_ne_zero`: the sum does not vanish at `t ≠ 0` when some coefficient is
+  nonzero.
 * `ENNReal.tendsto_tsum_mul_pow_nhdsLT`: the sum is left-continuous.
 * `ENNReal.continuousOn_tsum_mul_pow`: the sum is continuous on `[0, T]` when it is finite at `T`.
-* `ENNReal.tsum_natCast_mul_mul_pow_ne_top`: `∑ k a_k s^k < ∞` when `s < T` and the sum is finite
-  at `T`.
 * `ENNReal.tsum_coe_mul_pow_ne_top_of_lt_radius`,
   `ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top`: comparison with the radius of convergence.
+* `ENNReal.tsum_natCast_mul_mul_pow_ne_top`: `∑ k a_k s^k < ∞` when `s < T` and the sum is finite
+  at `T`.
 -/
 
 public section
@@ -46,26 +48,25 @@ namespace ENNReal
 theorem monotone_tsum_mul_pow (a : ℕ → ℝ≥0∞) : Monotone fun t : ℝ≥0∞ ↦ ∑' k, a k * t ^ k :=
   fun _ _ h ↦ _root_.tsum_le_tsum fun _ ↦ by gcongr
 
+/-- A power series with coefficients in `[0, ∞]` does not vanish at `t ≠ 0` when one of its
+coefficients is nonzero. -/
+theorem tsum_mul_pow_ne_zero {a : ℕ → ℝ≥0∞} {t : ℝ≥0∞} {k : ℕ} (hk : a k ≠ 0) (ht : t ≠ 0) :
+    ∑' j, a j * t ^ j ≠ 0 := fun h ↦ by
+  simpa [hk, ht] using tsum_eq_zero_iff.1 h k
+
 /-- A power series with coefficients in `[0, ∞]` is left-continuous at every point of `[0, ∞]`,
 also where its sum is infinite. -/
 theorem tendsto_tsum_mul_pow_nhdsLT (a : ℕ → ℝ≥0∞) (T : ℝ≥0∞) :
     Tendsto (fun t ↦ ∑' k, a k * t ^ k) (𝓝[<] T) (𝓝 (∑' k, a k * T ^ k)) := by
   rcases eq_or_ne T 0 with rfl | hT
   · simp
-  have : (𝓝[<] T).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hT.bot_lt⟩
-  have h := (monotone_tsum_mul_pow a).tendsto_nhdsLT T
-  convert h using 2
-  apply le_antisymm
-  · rw [_root_.tsum_eq_iSup_sum]
-    refine iSup_le fun s ↦ ?_
-    have hs : Tendsto (fun t ↦ ∑ k ∈ s, a k * t ^ k) (𝓝[<] T) (𝓝 (∑ k ∈ s, a k * T ^ k)) :=
-      tendsto_finsetSum _ fun k _ ↦ ENNReal.Tendsto.const_mul
-        ((ENNReal.continuous_pow k).tendsto T |>.mono_left nhdsWithin_le_nhds)
-        (Or.inl (pow_ne_zero k hT))
-    exact le_of_tendsto_of_tendsto' hs h fun t ↦ _root_.sum_le_tsum s
-  · refine sSup_le ?_
-    rintro _ ⟨t, ht, rfl⟩
-    exact monotone_tsum_mul_pow a (le_of_lt ht)
+  refine tendsto_order.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩
+  · refine lowerSemicontinuousWithinAt_tsum (fun k ↦ ?_) y hy
+    exact ContinuousWithinAt.lowerSemicontinuousWithinAt <| ENNReal.Tendsto.const_mul
+      ((ENNReal.continuous_pow k).tendsto T |>.mono_left nhdsWithin_le_nhds)
+      (Or.inl (pow_ne_zero k hT))
+  · filter_upwards [self_mem_nhdsWithin] with t ht
+    exact (monotone_tsum_mul_pow a (le_of_lt ht)).trans_lt hy
 
 /-- A power series with coefficients in `[0, ∞]` that is finite at `T` is continuous on
 `[0, T]`. -/
@@ -90,30 +91,6 @@ theorem continuousOn_tsum_mul_pow {a : ℕ → ℝ≥0∞} {T : ℝ≥0∞} (h :
       exact tendsto_pure_nhds _ _
     · exact ((ENNReal.continuous_const_mul ha).comp (ENNReal.continuous_pow k)).continuousWithinAt
 
-/-- If the power series `∑ a_k t^k` with coefficients in `[0, ∞]` is finite at `T`, then
-`∑ k a_k s^k` is finite for every `s < T`. -/
-theorem tsum_natCast_mul_mul_pow_ne_top {a : ℕ → ℝ≥0∞} {s T : ℝ≥0∞} (hs : s < T)
-    (h : ∑' k, a k * T ^ k ≠ ∞) : ∑' k : ℕ, k * a k * s ^ k ≠ ∞ := by
-  obtain ⟨u, hsu, huT⟩ := exists_between hs
-  have hu0 : u ≠ 0 := hsu.ne_bot
-  have hut : u ≠ ∞ := huT.ne_top
-  have hr : s / u < 1 := by
-    rwa [ENNReal.div_lt_iff (Or.inl hu0) (Or.inl hut), one_mul]
-  -- `k r^k ≤ ∑_{i < k} r^i ≤ (1 - r)⁻¹` for `r = s / u < 1`
-  have hbound (k : ℕ) : (k : ℝ≥0∞) * (s / u) ^ k ≤ (1 - s / u)⁻¹ := by
-    calc (k : ℝ≥0∞) * (s / u) ^ k = ∑ _i ∈ Finset.range k, (s / u) ^ k := by simp
-      _ ≤ ∑ i ∈ Finset.range k, (s / u) ^ i :=
-        Finset.sum_le_sum fun i hi ↦ pow_le_pow_right_of_le_one hr.le (Finset.mem_range.1 hi).le
-      _ ≤ (1 - s / u)⁻¹ := (_root_.sum_le_tsum _).trans (ENNReal.tsum_geometric _).le
-  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (tsub_pos_of_lt hr).ne')
-    (ne_top_of_le_ne_top h (monotone_tsum_mul_pow a huT.le))) ?_
-  rw [← ENNReal.tsum_mul_left]
-  refine _root_.tsum_le_tsum fun k ↦ ?_
-  calc (k : ℝ≥0∞) * a k * s ^ k = k * (s / u) ^ k * (a k * u ^ k) := by
-        nth_rw 1 [← ENNReal.div_mul_cancel hu0 hut (b := s)]
-        ring
-    _ ≤ (1 - s / u)⁻¹ * (a k * u ^ k) := by gcongr; exact hbound k
-
 /-- A power series with finite nonnegative coefficients is finite strictly below its radius of
 convergence. -/
 theorem tsum_coe_mul_pow_ne_top_of_lt_radius {a : ℕ → ℝ≥0} {t : ℝ≥0∞}
@@ -136,5 +113,18 @@ theorem le_radius_of_tsum_coe_mul_pow_ne_top {a : ℕ → ℝ≥0} {t : ℝ≥0�
   refine FormalMultilinearSeries.le_radius_of_summable_nnNorm _ ?_
   simpa only [← norm_toNNReal, FormalMultilinearSeries.ofScalars_norm, NNReal.norm_eq,
     Real.toNNReal_coe] using hsum
+
+/-- If the power series `∑ a_k t^k` with coefficients in `[0, ∞]` is finite at `T`, then
+`∑ k a_k s^k` is finite for every `s < T`. -/
+theorem tsum_natCast_mul_mul_pow_ne_top {a : ℕ → ℝ≥0∞} {s T : ℝ≥0∞} (hs : s < T)
+    (h : ∑' k, a k * T ^ k ≠ ∞) : ∑' k : ℕ, k * a k * s ^ k ≠ ∞ := by
+  have ha (k : ℕ) : a k ≠ ∞ := fun hk ↦
+    _root_.ne_top_of_tsum_ne_top h k (by rw [hk, ENNReal.top_mul (pow_ne_zero k hs.ne_bot)])
+  lift a to ℕ → ℝ≥0 using ha
+  lift s to ℝ≥0 using hs.ne_top
+  have hsum := FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius
+    (fun k ↦ (a k : ℝ)) 1 (hs.trans_le (le_radius_of_tsum_coe_mul_pow_ne_top h))
+  have := ENNReal.tsum_coe_ne_top_iff_summable_coe (f := fun k : ℕ ↦ k * a k * s ^ k)
+  simpa using this.2 (by simpa using hsum)
 
 end ENNReal
