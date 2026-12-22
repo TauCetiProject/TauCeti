@@ -57,11 +57,11 @@ composites and inverses, and the splitting `WindingWord.evalAppendIso` is natura
 Evaluation is compatible with substitution: `RigidObject.eval_subst` for formal objects, and
 `WindingWord.evalSubstIso` for words, which transports each replacing word through the
 integer dual level of its occurrence using `WindingWord.evalDualPowIso`. On a concatenation it
-is the tensor product of the comparisons of the factors (`WindingWord.evalSubstIso_append_hom`),
-and on a single letter it is the comparison of the dual power of the replacing word
-(`WindingWord.evalSubstIso_singleton_hom`). The splitting `WindingWord.evalAppendIso` is
-associative (`WindingWord.evalAppendIso_hom_assoc`) and unital
-(`WindingWord.evalAppendIso_nil_hom`, `WindingWord.evalAppendIso_nil_right_hom`).
+is the tensor product of the comparisons of the factors, after splitting
+(`WindingWord.evalSubstIso_hom_evalAppendIso_hom`), and on a single letter it is the comparison
+of the dual power of the replacing word (`WindingWord.evalSubstIso_singleton_hom`). The
+splitting `WindingWord.evalAppendIso` is associative (`WindingWord.evalAppendIso_hom_assoc`)
+and unital (`WindingWord.evalAppendIso_nil_hom`, `WindingWord.evalAppendIso_nil_right_hom`).
 
 The integer-level convention is that of Joyal and Street, *Planar diagrams and tensor
 algebra*, §2: the right dual of a letter at level `n` is at level `n + 1`.
@@ -334,6 +334,7 @@ theorem evalAppendIso_hom_assoc (f : α → C) (L M N : WindingWord α) :
 
 /-- Splitting off `L` and then splitting `M ++ N` is splitting off `N` and then splitting
 `L ++ M`, followed by the associator. -/
+@[reassoc]
 theorem evalAppendIso_hom_whiskerLeft_evalAppendIso_hom (f : α → C) (L M N : WindingWord α) :
     (evalAppendIso f L (M ++ N)).hom ≫ eval f L ◁ (evalAppendIso f M N).hom =
       eqToHom (by rw [List.append_assoc]) ≫ (evalAppendIso f (L ++ M) N).hom ≫
@@ -418,11 +419,17 @@ theorem evalDualPowIso_negSucc_add_one_hom (g : β → C) (m : ℕ) (W : Winding
     rw [dcongr_arg (fun k ↦ (evalDualPowIso g k W).hom)
         (show Int.negSucc 0 + 1 = ((0 : ℕ) : ℤ) by omega), evalDualPowIso_natCast]
     simp only [evalLeftDualPowIso_zero, evalRightDualPowIso_zero, eqToIso.hom, eqToHom_trans]
+    -- The middle factor ends in `iteratedRightDual 0 _`, which is `iteratedDual ↑0 _` only after
+    -- unfolding `iteratedDual` at a natural level, so the goal is not type-correct at `simp`'s
+    -- transparency and `simp only [eqToHom_trans_assoc, eqToHom_trans]` makes no progress.
     exact (eqToHom_trans_assoc _ _ _).trans (eqToHom_trans _ _)
   | succ j =>
     rw [dcongr_arg (fun k ↦ (evalDualPowIso g k W).hom)
         (show Int.negSucc (j + 1) + 1 = .negSucc j by omega), evalDualPowIso_negSucc,
       Iso.trans_hom, eqToIso.hom]
+    -- `evalLeftDualPowIso` ends in `iteratedLeftDual (j + 1) _`, which is
+    -- `iteratedDual (.negSucc j) _` only after unfolding `iteratedDual` at a negative level, so
+    -- `simp only [Category.assoc, eqToHom_trans_assoc]` makes no progress here.
     exact (congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans (eqToHom_trans_assoc _ _ _)
 
 /-- On a single letter at level `n`, the substitution comparison is the comparison of the `n`-th
@@ -458,7 +465,8 @@ theorem evalSubstIso_singleton_hom_comp_rightUnitor_hom (g : β → C) (F : α �
 /-- The substitution comparison of a concatenation is the tensor product of the substitution
 comparisons of its factors, through the splittings of both evaluations. -/
 @[reassoc]
-theorem evalSubstIso_append_hom (g : β → C) (F : α → WindingWord β) (L M : WindingWord α) :
+theorem evalSubstIso_hom_evalAppendIso_hom (g : β → C) (F : α → WindingWord β)
+    (L M : WindingWord α) :
     (evalSubstIso g F (L ++ M)).hom ≫ (evalAppendIso (fun a ↦ eval g (F a)) L M).hom =
       eqToHom (congrArg (eval g) (subst_append F L M)) ≫
         (evalAppendIso g (subst F L) (subst F M)).hom ≫

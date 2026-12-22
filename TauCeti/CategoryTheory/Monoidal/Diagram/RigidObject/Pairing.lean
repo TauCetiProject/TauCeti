@@ -252,7 +252,7 @@ theorem rightMate_evalAppendIso_inv (f : α → C) (A B : WindingWord α) :
     rw [dcongr_arg (fun M ↦ (evalAppendIso f B.rightDual M).hom) (rightDual_cons p A)]
     erw [whiskerLeftIso_hom, whiskerLeftIso_hom]
     simp only [Category.assoc, whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_refl,
-      Category.id_comp, reassoc_of% evalAppendIso_hom_whiskerLeft_evalAppendIso_hom]
+      Category.id_comp, evalAppendIso_hom_whiskerLeft_evalAppendIso_hom_assoc]
     rw [dcongr_arg (fun L ↦ (evalAppendIso f L [(p.1, p.2 + 1)]).hom) (rightDual_append A B),
       ← eqToHom_whiskerRight (congrArg (eval f) (rightDual_append A B)).symm]
     simp only [Category.assoc, eqToHom_trans_assoc]

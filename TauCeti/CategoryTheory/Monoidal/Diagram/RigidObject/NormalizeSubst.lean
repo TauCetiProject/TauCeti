@@ -92,7 +92,7 @@ theorem rightMate_evalSubstIso_inv (g : β → C) (F : α → WindingWord β) (L
       (hA := (subst_rightDual F L).symm) (hB := (dualPow_add_one _ _).symm),
       dcongr_arg (fun L ↦ (evalSubstIso g F L).hom) (rightDual_cons p L)]
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    rw [evalSubstIso_append_hom_assoc]
+    rw [evalSubstIso_hom_evalAppendIso_hom_assoc]
     erw [whiskerLeftIso_hom, tensorHom_comp_whiskerLeft,
       evalSubstIso_singleton_hom_comp_rightUnitor_hom]
     rw [evalAppendIso_hom_comp_tensorHom_eqToHom_comp (hB := by simp)]
@@ -260,7 +260,7 @@ private theorem normalizeIso_subst_hom_tensor (g : β → C) (F : α → RigidOb
     WindingWord.evalIso_hom_congr _ (normalize_tensor X Y),
     dcongr_arg (fun L ↦ (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) L).hom)
       (normalize_tensor X Y)]
-  have hs := WindingWord.evalSubstIso_append_hom g (fun a ↦ (F a).normalize) X.normalize
+  have hs := WindingWord.evalSubstIso_hom_evalAppendIso_hom g (fun a ↦ (F a).normalize) X.normalize
     Y.normalize
   rw [← Iso.eq_comp_inv] at hs
   dsimp only [eval_tensor]
@@ -366,6 +366,7 @@ private theorem normalizeIso_subst_hom_leftDual (g : β → C) (F : α → Rigid
 `X.subst F`, followed by `normalize_subst` and the word-level substitution comparison
 `WindingWord.evalSubstIso`, is the identification `eval_subst`, followed by the normalization of
 `X` at the evaluated replacing objects and the normalizations of the replacing objects. -/
+@[reassoc]
 theorem normalizeIso_subst_hom (g : β → C) (F : α → RigidObject β) (X : RigidObject α) :
     (normalizeIso g (X.subst F)).hom ≫
         eqToHom (congrArg (WindingWord.eval g) (normalize_subst F X)) ≫
@@ -392,6 +393,7 @@ theorem normalizeIso_subst (g : β → C) (F : α → RigidObject β) (X : Rigid
   Iso.ext (normalizeIso_subst_hom g F X)
 
 /-- Normalization commutes with substitution, for the inverse normalization comparisons. -/
+@[reassoc]
 theorem normalizeIso_subst_inv (g : β → C) (F : α → RigidObject β) (X : RigidObject α) :
     (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.normalize).inv ≫
         eqToHom (congrArg (WindingWord.eval g) (normalize_subst F X)).symm ≫
