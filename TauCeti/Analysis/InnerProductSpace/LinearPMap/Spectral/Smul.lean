@@ -124,16 +124,11 @@ theorem firstPositiveEigenvalue_ofReal_smul (A : E →ₗ.[𝕜] E) {r : ℝ} (h
   have hr' : (r : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hr.ne'
   have hset : {μ : ℝ | 0 < μ ∧ (μ : 𝕜) ∈ ((r : 𝕜) • A).pointSpectrum} =
       r • {μ : ℝ | 0 < μ ∧ (μ : 𝕜) ∈ A.pointSpectrum} := by
+    rw [pointSpectrum_smul hr']
     ext μ
-    rw [Set.mem_smul_set]
-    constructor
-    · rintro ⟨hμ, hmem⟩
-      refine ⟨μ / r, ⟨div_pos hμ hr, ?_⟩, by rw [smul_eq_mul, mul_div_cancel₀ _ hr.ne']⟩
-      rwa [← mem_pointSpectrum_smul_iff hr', ← RCLike.ofReal_mul, mul_div_cancel₀ _ hr.ne']
-    · rintro ⟨ν, ⟨hν, hmem⟩, rfl⟩
-      refine ⟨mul_pos hr hν, ?_⟩
-      rw [smul_eq_mul, RCLike.ofReal_mul]
-      exact (mem_pointSpectrum_smul_iff hr').2 hmem
+    simp only [Set.mem_smul_set_iff_inv_smul_mem₀ hr.ne', Set.mem_smul_set_iff_inv_smul_mem₀ hr',
+      Set.mem_ofPred_eq, smul_eq_mul, ← RCLike.ofReal_inv, ← RCLike.ofReal_mul,
+      mul_pos_iff_of_pos_left (inv_pos.2 hr)]
   rw [firstPositiveEigenvalue_def, firstPositiveEigenvalue_def, hset,
     Real.sInf_smul_of_nonneg hr.le, smul_eq_mul]
 

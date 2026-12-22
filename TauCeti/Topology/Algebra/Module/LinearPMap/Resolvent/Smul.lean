@@ -16,9 +16,9 @@ Multiplying a partial linear map `A` by a nonzero scalar `c` keeps its domain an
 data of `c • A` are those of `A` rescaled by `c`:
 
 * its eigenvalues are the `c z` for the eigenvalues `z` of `A`
-  (`LinearPMap.mem_pointSpectrum_smul_iff`);
+  (`LinearPMap.mem_pointSpectrum_smul_iff`, `LinearPMap.pointSpectrum_smul`);
 * its resolvent set and spectrum are those of `A` multiplied by `c`
-  (`LinearPMap.mem_continuousResolventSet_smul_iff`, `LinearPMap.mem_spectrum_smul_iff`), with
+  (`LinearPMap.continuousResolventSet_smul`, `LinearPMap.spectrum_smul`), with
   resolvent `R(c z, c • A) = c⁻¹ R(z, A)` (`LinearPMap.resolvent_smul`);
 * it has compact resolvent exactly when `A` does (`LinearPMap.hasCompactResolvent_smul_iff`).
 
@@ -30,11 +30,12 @@ these identities move its spectral theory between the two normalizations. The ca
 ## Main results
 
 * `LinearPMap.mem_pointSpectrum_smul_iff`: `c z` is an eigenvalue of `c • A` iff `z` is one of
-  `A`.
+  `A`; as sets, `LinearPMap.pointSpectrum_smul`.
 * `LinearPMap.isResolventAt_smul_iff`: `R` inverts `c z • I - c • A` iff `c • R` inverts
   `z • I - A`, for every `c`.
 * `LinearPMap.mem_continuousResolventSet_smul_iff` and `LinearPMap.mem_spectrum_smul_iff`: the
-  resolvent set and the spectrum are rescaled by `c`.
+  resolvent set and the spectrum are rescaled by `c`; as sets,
+  `LinearPMap.continuousResolventSet_smul` and `LinearPMap.spectrum_smul`.
 * `LinearPMap.resolvent_smul`: `R(c z, c • A) = c⁻¹ R(z, A)`.
 * `LinearPMap.hasCompactResolvent_smul_iff`: compact resolvent is invariant under nonzero scaling.
 
@@ -44,6 +45,8 @@ these identities move its spectral theory between the two normalizations. The ca
 -/
 
 public section
+
+open scoped Pointwise
 
 namespace LinearPMap
 
@@ -67,6 +70,13 @@ theorem mem_pointSpectrum_smul_iff (hc : c ≠ 0) :
     funext fun x ↦ smul_smul_sub_smul_apply (A := A) x
   rw [mem_pointSpectrum_iff, mem_pointSpectrum_iff, h,
     (smul_right_injective X hc).of_comp_iff]
+
+/-- **Scaling the point spectrum.** For `c ≠ 0`, the eigenvalues of `c • A` are those of `A`
+multiplied by `c`. -/
+theorem pointSpectrum_smul (hc : c ≠ 0) : (c • A).pointSpectrum = c • A.pointSpectrum := by
+  ext μ
+  rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc, smul_eq_mul,
+    ← mem_pointSpectrum_smul_iff (A := A) (z := c⁻¹ * μ) hc, mul_inv_cancel_left₀ hc]
 
 /-! ### The resolvent -/
 
@@ -125,6 +135,21 @@ lies in the spectrum of `A`. -/
 theorem mem_spectrum_smul_iff (hc : c ≠ 0) :
     c * z ∈ (c • A).spectrum ↔ z ∈ A.spectrum := by
   rw [mem_spectrum_iff, mem_spectrum_iff, mem_continuousResolventSet_smul_iff hc]
+
+/-- **Scaling the resolvent set**, as an equality of sets: for `c ≠ 0`, the resolvent set of
+`c • A` is that of `A` multiplied by `c`. -/
+theorem continuousResolventSet_smul (hc : c ≠ 0) :
+    (c • A).continuousResolventSet = c • A.continuousResolventSet := by
+  ext μ
+  rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc, smul_eq_mul,
+    ← mem_continuousResolventSet_smul_iff (A := A) (z := c⁻¹ * μ) hc, mul_inv_cancel_left₀ hc]
+
+/-- **Scaling the spectrum**, as an equality of sets: for `c ≠ 0`, the spectrum of `c • A` is
+that of `A` multiplied by `c`. -/
+theorem spectrum_smul (hc : c ≠ 0) : (c • A).spectrum = c • A.spectrum := by
+  ext μ
+  rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc, smul_eq_mul,
+    ← mem_spectrum_smul_iff (A := A) (z := c⁻¹ * μ) hc, mul_inv_cancel_left₀ hc]
 
 /-- **The resolvent of a scalar multiple.** For `c ≠ 0` and `z` in the resolvent set of `A`,
 `R(c z, c • A) = c⁻¹ R(z, A)`. -/
