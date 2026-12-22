@@ -62,9 +62,10 @@ has integral `0`: the integral of a character over a subgroup on which it is non
 Let `p : X → Y` be a measurable map between additive groups with a measurable section `ι` in the
 sense that `p (ι y + x) = y + p x` (for example, restriction of finite adeles to finitely many
 places, with extension by zero as the section). For invariant measures `μ` on `X` and `ν` on `Y`,
-the map `(x, y) ↦ (ι (y - p x) + x, p x)` preserves `μ.prod ν`. So if `K ⊆ Y` has `ν K = 1` and an
+the map `(x, y) ↦ (ι (y - p x) + x, p x)` preserves `μ.prod ν`. So if `K ⊆ Y` is measurable and an
 integrand has the form `f (ι y + x) = c x * a (y + p x)` whenever `p x ∈ K`, its integral over `X`
-is the integral of `c` over `p ⁻¹' K` times the integral of `a` over `Y`.
+times the measure of `K` is the integral of `c` over `p ⁻¹' K` times the integral of `a` over `Y`;
+for `ν K = 1` this computes the integral of `f`.
 
 The integral of the difference `w (· + a) - w` of an integrable function against an
 a.e. strongly measurable, essentially bounded function `φ` (that is, `φ ∈ L^∞`) equals the
@@ -108,9 +109,12 @@ need to be measurable.
 * `TauCeti.integral_eq_zero_of_mul_left_eq_smul`, `TauCeti.integral_eq_zero_of_add_left_eq_smul`:
   a function whose left translate by some `g` is `c • f` with `c ≠ 1` has integral `0` against a
   left-invariant measure.
-* `TauCeti.measurePreserving_section_shear`, `TauCeti.integral_eq_mul_of_section`: along a
-  measurable map with a measurable section, the integral of an integrand that splits as `c x`
-  times `a (y + p x)` is the product of the two integrals.
+* `TauCeti.measurePreserving_section_shear`: for a measurable map `p` with a measurable section
+  `ι`, the shear `(x, y) ↦ (ι (y - p x) + x, p x)` preserves `μ.prod ν`.
+* `TauCeti.integral_mul_measureReal_eq_mul_of_section`, `TauCeti.integral_eq_mul_of_section`: if
+  `f (ι y + x) = c x * a (y + p x)` whenever `p x ∈ K`, then `∫ f ∂μ` times the measure of `K` is
+  the integral of `c` over `p ⁻¹' K` times `∫ a ∂ν`; so if `ν K = 1`, then `∫ f ∂μ` is that
+  product.
 
 ## Attribution
 
@@ -124,7 +128,8 @@ need to be measurable.
 `New.Floors.measurePreserving_section_shear` and `New.Floors.integral_eq_mul_of_section` in
 `src/Lib/SiegelWeil/OneVector/FinitePlaceDensity.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
-which descends from https://github.com/lsernau/grh-lean.
+which descends from https://github.com/lsernau/grh-lean. The form without `ν K = 1` and for any
+`RCLike` field, `TauCeti.integral_mul_measureReal_eq_mul_of_section`, is new here.
 -/
 
 public section
@@ -531,13 +536,13 @@ theorem measurePreserving_section_shear (hι : Measurable ι) (hp : Measurable p
 /-- **Integrals that split along a section.** Let `μ` on `X` and `ν` on `Y` be s-finite
 translation-invariant measures on additive groups, with `ν` also invariant under negation, let
 `ι : Y → X` and `p : X → Y` be measurable maps with `p (ι y + x) = y + p x`, and let `K` be a
-measurable set with `ν K = 1`. If `f (ι y + x) = c x * a (y + p x)` whenever `p x ∈ K`, then
-`∫ f ∂μ` is the integral of `c` over `p ⁻¹' K` times `∫ a ∂ν`. -/
-theorem integral_eq_mul_of_section [MeasurableNeg X] (hι : Measurable ι) (hp : Measurable p)
-    (h_sec : ∀ (y : Y) (x : X), p (ι y + x) = y + p x) {K : Set Y} (hK : MeasurableSet K)
-    (K_one : ν K = 1) {f c : X → ℂ} {a : Y → ℂ}
+measurable set. If `f (ι y + x) = c x * a (y + p x)` whenever `p x ∈ K`, then `∫ f ∂μ` times the
+measure of `K` is the integral of `c` over `p ⁻¹' K` times `∫ a ∂ν`. -/
+theorem integral_mul_measureReal_eq_mul_of_section [MeasurableNeg X] {𝕜 : Type*} [RCLike 𝕜]
+    (hι : Measurable ι) (hp : Measurable p) (h_sec : ∀ (y : Y) (x : X), p (ι y + x) = y + p x)
+    {K : Set Y} (hK : MeasurableSet K) {f c : X → 𝕜} {a : Y → 𝕜}
     (hf : ∀ (y : Y) (x : X), p x ∈ K → f (ι y + x) = c x * a (y + p x)) :
-    ∫ x, f x ∂μ = (∫ x in p ⁻¹' K, c x ∂μ) * ∫ y, a y ∂ν := by
+    (∫ x, f x ∂μ) * (ν.real K : 𝕜) = (∫ x in p ⁻¹' K, c x ∂μ) * ∫ y, a y ∂ν := by
   -- The map `e (x, y) = (ι (y - p x) + x, p x)` preserves `μ × ν` and carries
   -- `f x * 𝟙_K y` back to `𝟙_(p ⁻¹' K) x * c x * a y`.
   have h_sub (x : X) (y : Y) : p (x - ι y) = p x - y := by
@@ -553,12 +558,24 @@ theorem integral_eq_mul_of_section [MeasurableNeg X] (hι : Measurable ι) (hp :
     measurePreserving_section_shear hι hp h_sec
   calc
     _ = ∫ q : X × Y, f q.1 * K.indicator 1 q.2 ∂μ.prod ν := by
-      simp [integral_prod_mul f, integral_indicator hK, K_one, Measure.real]
+      simp [integral_prod_mul f, integral_indicator hK, Measure.real, RCLike.real_smul_eq_coe_mul,
+        mul_comm]
     _ = ∫ q : X × Y, (p ⁻¹' K).indicator c q.1 * a q.2 ∂μ.prod ν := by
       rw [← he.integral_comp']
       refine integral_congr_ae (.of_forall fun q ↦ ?_)
       by_cases hq : p q.1 ∈ K <;> simp [e, hf, hq]
     _ = _ := by rw [integral_prod_mul, integral_indicator (hp hK)]
+
+/-- **Integrals that split along a section, for `ν K = 1`.** In the situation of
+`integral_mul_measureReal_eq_mul_of_section`, if `ν K = 1` and `f (ι y + x) = c x * a (y + p x)`
+whenever `p x ∈ K`, then `∫ f ∂μ` is the integral of `c` over `p ⁻¹' K` times `∫ a ∂ν`. -/
+theorem integral_eq_mul_of_section [MeasurableNeg X] {𝕜 : Type*} [RCLike 𝕜] (hι : Measurable ι)
+    (hp : Measurable p) (h_sec : ∀ (y : Y) (x : X), p (ι y + x) = y + p x) {K : Set Y}
+    (hK : MeasurableSet K) (K_one : ν K = 1) {f c : X → 𝕜} {a : Y → 𝕜}
+    (hf : ∀ (y : Y) (x : X), p x ∈ K → f (ι y + x) = c x * a (y + p x)) :
+    ∫ x, f x ∂μ = (∫ x in p ⁻¹' K, c x ∂μ) * ∫ y, a y ∂ν := by
+  rw [← integral_mul_measureReal_eq_mul_of_section hι hp h_sec hK hf, measureReal_def, K_one,
+    ENNReal.toReal_one, RCLike.ofReal_one, mul_one]
 
 end Section
 
