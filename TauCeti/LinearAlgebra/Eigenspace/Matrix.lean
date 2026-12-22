@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
@@ -44,12 +45,13 @@ eigenvalue, a root of multiplicity one of the characteristic polynomial, are nev
 the dot product. Since the characteristic polynomial commutes with
 `algebraMap`, a scalar `r` lies in the spectrum of a matrix `A` over a field `K` exactly when
 `algebraMap K L r` lies in the spectrum of `A.map (algebraMap K L)` over any field extension `L`.
-The eigenspace at `μ` is trivial when
-`A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
-the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
-dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
-the kernel of its matrix minus `μ • 1`. Finally, an eigenvalue of the image of a matrix `M` over
-`A` in an `A`-algebra that is a domain is a root of the characteristic polynomial of `M`, and so is
+The eigenspace at `μ` is the kernel of `A - μ • 1`, so its dimension is the size of `A` minus
+the rank of `A - μ • 1`, and it is trivial when `A - μ • 1` is invertible. It also records that
+conjugate matrices have generalized eigenspaces of the same dimension, and that an endomorphism and
+its matrix in a basis have eigenspaces of the same dimension; the coordinates of the basis identify
+the eigenspace of the endomorphism at `μ` with the kernel of its matrix minus `μ • 1`. Finally, an
+eigenvalue of the image of a matrix `M` over `A` in an `A`-algebra that is a domain is a root of
+the characteristic polynomial of `M`, and so is
 integral over `A`. For generalized eigenspaces, it records transport along intertwiners and to
 the inverse of an invertible matrix, the orthogonality of generalized eigenvectors of `A` and `Aᵀ`
 for distinct eigenvalues, and an extensionality principle when the generalized eigenspaces span.
@@ -79,6 +81,8 @@ the inverse of an invertible matrix.
   its image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
   at `μ` is zero-dimensional.
+* `Matrix.finrank_eigenspace_toLin'`: the eigenspace of `A` at `μ` has dimension the size of `A`
+  minus the rank of `A - μ • 1`.
 * `Matrix.finrank_genEigenspace_toLin'_conj`: the generalized eigenspaces of `P X P⁻¹` and of `X`
   have the same dimension.
 * `LinearMap.finrank_eigenspace_toLin'_toMatrix`: the eigenspaces of an endomorphism and of its
@@ -191,6 +195,19 @@ theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUni
   rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hv
   refine mulVec_injective_iff_isUnit.2 h ?_
   rw [sub_mulVec, hv, smul_mulVec, one_mulVec, sub_self, mulVec_zero]
+
+/-- The multiplicity of `μ` as an eigenvalue of a square matrix `A`, the dimension of its
+eigenspace, is the size of `A` minus the rank of `A - μ • 1`. -/
+theorem finrank_eigenspace_toLin' (A : Matrix n n K) (μ : K) :
+    Module.finrank K (Module.End.eigenspace (toLin' A) μ) =
+      Fintype.card n - (A - μ • 1).rank := by
+  have h : Module.End.eigenspace (toLin' A) μ = LinearMap.ker (A - μ • 1).mulVecLin := by
+    ext v
+    simp [sub_eq_zero]
+  have hrk := (A - μ • 1).mulVecLin.finrank_range_add_finrank_ker
+  rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at hrk
+  rw [h]
+  omega
 
 section IsDomain
 
