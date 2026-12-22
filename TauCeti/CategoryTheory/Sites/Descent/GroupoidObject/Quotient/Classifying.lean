@@ -98,7 +98,19 @@ private def endPointEquiv (G : Sheaf J GrpCat.{w}) (U : C) :
     End (pointObj J G U) ≃* G.obj.obj (op U) where
   toEquiv := End.homEquiv.trans ((actionGroupoid.homEquiv (U := op U) _ _).trans
     (Equiv.subtypeUnivEquiv fun _ ↦ rfl))
+  -- `(φ * ψ).asHom` is `ψ.asHom ≫ φ.asHom` by definition (`End.mul_asHom`), and the underlying
+  -- equivalence sends `φ` to the section `actionGroupoid.homEquiv _ _ φ.asHom`
+  -- (`endPointEquiv_apply`), so this is `actionGroupoid.homEquiv_toPseudofunctor_comp`.
   map_mul' φ ψ := actionGroupoid.homEquiv_toPseudofunctor_comp ψ.asHom φ.asHom
+
+omit [HasPullbacks C] in
+/-- The section of `G` corresponding to an endomorphism `φ` of the point is the section given by
+the underlying arrow of the action groupoid. This holds by definition: `End.homEquiv` sends `φ` to
+`φ.asHom`, and `Equiv.subtypeUnivEquiv` sends an element of the subtype to its value. -/
+private lemma endPointEquiv_apply (G : Sheaf J GrpCat.{w}) (U : C) (φ : End (pointObj J G U)) :
+    endPointEquiv J G U φ =
+      (actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U) φ.asHom).val :=
+  rfl
 
 /-- **The automorphisms of the trivial torsor**: the endomorphisms of the trivial torsor over `U`,
 with the multiplication `φ * ψ = ψ ≫ φ`, are the sections of `G` over `U`. -/
@@ -115,7 +127,11 @@ lemma endTrivialEquiv_unit_map (G : Sheaf J GrpCat.{w}) (U : C)
     endTrivialEquiv J G U (End.of
       (((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.map φ)) =
       (actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U) φ).val :=
-  congrArg (endPointEquiv J G U) (MulEquiv.symm_apply_apply _ (End.of φ))
+  -- `endTrivialEquiv` first applies the inverse of `mulEquivEnd`, which sends `End.of φ` to
+  -- `End.of (F.map φ)` by definition (`Functor.FullyFaithful.mulEquivEnd_apply`), and then
+  -- `endPointEquiv`, which is computed by `endPointEquiv_apply`.
+  (congrArg (endPointEquiv J G U) (MulEquiv.symm_apply_apply _ (End.of φ))).trans
+    (endPointEquiv_apply J G U (End.of φ))
 
 /-- The endomorphism of the trivial torsor corresponding to a section `g` of `G` is the image under
 the projection to the quotient stack of the arrow of the action groupoid given by `g`. -/
