@@ -28,7 +28,7 @@ This file studies the quotient `IntegralFormAtOne D R` of `U_R = R ⊗_A U_A` by
   with the entry `aᵢⱼ` of the Cartan matrix in place of `⟨αⱼ, y⟩`;
 * `Eᵢ`, `Fᵢ`, `Hᵢ` satisfy the Serre relations for the Cartan matrix of the datum, in particular
   `[Eᵢ, Fᵢ] = Hᵢ`;
-* `n! Eᵢ^(n) = Eᵢⁿ` and `n! Fᵢ^(n) = Fᵢⁿ`.
+* `n! Eᵢ^(n) = Eᵢⁿ` and `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`, and the same for `Fᵢ`.
 
 When the quotient has no additive torsion, for instance when `R` contains `ℚ`, it follows that
 `Hᵢ = H_(hᵢ)`. For a datum of finite type these are then the Chevalley--Serre relations of the split
@@ -51,8 +51,9 @@ reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
 * `IntegralFormAtOne.symmetrizer_smul_simpleH`, `IntegralFormAtOne.simpleH_eq_toralH_coroot`: the
   classical `H` of a simple coroot.
 * `IntegralFormAtOne.isSerreSystem`: the Serre relations.
-* `IntegralFormAtOne.factorial_smul_dividedE`, `IntegralFormAtOne.factorial_smul_dividedF`: the
-  divided powers.
+* `IntegralFormAtOne.factorial_smul_dividedE`, `IntegralFormAtOne.factorial_smul_dividedF`,
+  `IntegralFormAtOne.dividedE_mul_dividedE`, `IntegralFormAtOne.dividedF_mul_dividedF`: the divided
+  powers.
 
 ## References
 
@@ -191,6 +192,20 @@ private theorem factorial_smul_map (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {
     simpa using quantumFactorial_smul_quantumDividedPower
       (quantumFactorial_ne_zero (generic_pow K hd) n) x
   rw [← map_pow, ← key, map_evalPow_smul hR, laurentEval_one_laurentQuantumFactorial,
+    Nat.cast_smul_eq_nsmul R]
+
+/-- The relation `x^(m) x^(n) = [m + n choose m] x^(m + n)` at `v = 1`. -/
+private theorem map_mul_map (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ} (hd : 0 < d)
+    {x : QuantizedEnvelopingAlgebra D v} {a : ℕ → integralForm D K}
+    (ha : ∀ n, (a n).val = quantumDividedPower (v ^ d) x n) (m n : ℕ) :
+    φ (a m) * φ (a n) = (m + n).choose m • φ (a (m + n)) := by
+  have key : a m * a n = evalPow d (laurentQuantumBinomial (m + n) m) • a (m + n) := by
+    refine Subtype.ext ?_
+    rw [coe_evalPow_smul, laurentEval_laurentQuantumBinomial, Subalgebra.coe_mul, ha, ha, ha,
+      quantumDividedPower_mul_quantumDividedPower x
+        (quantumFactorial_ne_zero (generic_pow K hd) _)]
+    simp
+  rw [← map_mul, key, map_evalPow_smul hR, laurentEval_one_laurentQuantumBinomial,
     Nat.cast_smul_eq_nsmul R]
 
 /-- The image of a quantum Serre relation at `v = 1`. -/
@@ -480,6 +495,22 @@ theorem factorial_smul_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i :
     (a := ⟨_, quantumDividedPower_f_mem_integralForm i n⟩)
     (b := ⟨_, quantumDividedPower_f_mem_integralForm i 1⟩) hR (D.symmetrizer_pos i) rfl
       (dividedPower_f_one i)
+
+/-- `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`. -/
+theorem dividedE_mul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (m n : ℕ) :
+    dividedE D R i m * dividedE D R i n = (m + n).choose m • dividedE D R i (m + n) := by
+  simp only [dividedE_eq]
+  exact map_mul_map (B := IntegralFormAtOne D R) (φ := ofIntegralForm D R) (x := e D v i)
+    (a := fun n => ⟨_, quantumDividedPower_e_mem_integralForm i n⟩) hR (D.symmetrizer_pos i)
+      (fun _ => rfl) m n
+
+/-- `Fᵢ^(m) Fᵢ^(n) = (m + n choose m) Fᵢ^(m + n)`. -/
+theorem dividedF_mul_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (m n : ℕ) :
+    dividedF D R i m * dividedF D R i n = (m + n).choose m • dividedF D R i (m + n) := by
+  simp only [dividedF_eq]
+  exact map_mul_map (B := IntegralFormAtOne D R) (φ := ofIntegralForm D R) (x := f D v i)
+    (a := fun n => ⟨_, quantumDividedPower_f_mem_integralForm i n⟩) hR (D.symmetrizer_pos i)
+      (fun _ => rfl) m n
 
 variable (D) in
 /-- **The Serre relations at `v = 1`**: the images of `Eᵢ`, `Fᵢ` and `[Kᵢ; 0 choose 1]` form a Serre
