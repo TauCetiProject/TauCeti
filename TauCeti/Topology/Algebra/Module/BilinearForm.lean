@@ -462,27 +462,6 @@ theorem convex_setOfPred_symm_pos_isVonNBounded :
     rw [hab']; exact le_add_of_nonneg_right (mul_nonneg hb.le (nonneg hgp' v))) hgb⟩
 
 omit [ContinuousConstSMul ℝ V] in
-/-- A continuous bilinear form that reads as the inner product of a real inner product space
-through a continuous linear equivalence `L` is symmetric and positive definite, with von Neumann
-bounded unit set: these are the fibrewise conditions on a Riemannian metric. -/
-theorem _root_.ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inner
-    {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] (L : V ≃L[ℝ] G)
-    {g : V →L[ℝ] V →L[ℝ] ℝ}
-    (hg : ∀ v w, g v w = inner ℝ (L v) (L w)) :
-    g ∈ {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
-      IsVonNBounded ℝ {v | g v v < 1}} := by
-  refine ⟨fun v w ↦ by rw [hg, hg, real_inner_comm], fun v hv ↦ ?_, ?_⟩
-  · rw [hg, real_inner_self_eq_norm_sq]
-    have : L v ≠ 0 := by simpa using hv
-    positivity
-  · -- The unit set is the image of the unit ball of `G` under `L⁻¹`.
-    refine ((NormedSpace.isVonNBounded_ball ℝ G 1).image (L.symm : G →L[ℝ] V)).subset ?_
-    intro v hv
-    refine ⟨L v, ?_, by simp⟩
-    rw [mem_ofPred_eq, hg, real_inner_self_eq_norm_sq] at hv
-    simpa using (sq_lt_one_iff₀ (norm_nonneg _)).mp hv
-
-omit [ContinuousConstSMul ℝ V] in
 /-- A continuous bilinear form that reads as a form `q` pulled back along a continuous linear
 equivalence `L`, `g v w = q (L v) (L w)`, inherits from `q` the fibrewise conditions on a
 Riemannian metric: symmetry, positive definiteness and a von Neumann bounded unit set. -/
@@ -504,6 +483,24 @@ theorem _root_.ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_app
   refine ⟨L v, ?_, by simp⟩
   rw [mem_ofPred_eq, hg] at hv
   exact hv
+
+omit [ContinuousConstSMul ℝ V] in
+/-- A continuous bilinear form that reads as the inner product of a real inner product space
+through a continuous linear equivalence `L` is symmetric and positive definite, with von Neumann
+bounded unit set: these are the fibrewise conditions on a Riemannian metric. -/
+theorem _root_.ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inner
+    {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] (L : V ≃L[ℝ] G)
+    {g : V →L[ℝ] V →L[ℝ] ℝ}
+    (hg : ∀ v w, g v w = inner ℝ (L v) (L w)) :
+    g ∈ {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
+      IsVonNBounded ℝ {v | g v v < 1}} := by
+  -- The inner product of `G` is itself symmetric, positive definite and bounded on its unit set.
+  refine L.mem_setOfPred_symm_pos_isVonNBounded_of_apply (q := innerSL ℝ)
+    ⟨fun v w ↦ real_inner_comm .., fun v hv ↦ real_inner_self_pos.2 hv,
+      (NormedSpace.isVonNBounded_ball ℝ G 1).subset fun v hv ↦ ?_⟩
+    fun v w ↦ by rw [hg, innerSL_apply_apply]
+  rw [mem_ofPred_eq, innerSL_apply_apply, real_inner_self_eq_norm_sq] at hv
+  simpa using (sq_lt_one_iff₀ (norm_nonneg _)).mp hv
 
 end Convex
 
