@@ -40,6 +40,8 @@ extension, its class in `H²(Gal(L/K), Lˣ)` is the class `TauCeti.cyclicClass` 
 
 * `TauCeti.TwoCocycle.cyclic_toFun_pow`: the cyclic cocycle of `b` has the carry values of `b` at
   `g` below `orderOf g`.
+* `TauCeti.TwoCocycle.cyclic_toFun_autCongr`: an isomorphism `L ≃ₐ[K] M` carries cyclic cocycles to
+  cyclic cocycles.
 * `TauCeti.TwoCocycle.cohomologyClass_cyclic`: its class is the cyclic class of `b` at `g`.
 * `TauCeti.CrossedProduct.basis_one_eq_one_of_carry`, `TauCeti.CrossedProduct.basis_pow_of_lt`,
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
@@ -100,6 +102,28 @@ theorem cyclic_toFun_pow (b : Kˣ) {i j : ℕ} (hi : i < orderOf g) (hj : j < or
   rw [characterCarry_eq_ite _ hi hj ?_ ?_]
   · split_ifs <;> simp
   all_goals simp [div_eq_mul_inv]
+
+/-- An isomorphism `e : L ≃ₐ[K] M` carries the cyclic cocycle of `b` at `g` to the cyclic cocycle
+of `b` at the generator `e g e⁻¹` of `Aut_K(M)`. -/
+theorem cyclic_toFun_autCongr {M : Type*} [CommRing M] [Algebra K M] [Finite (L ≃ₐ[K] L)]
+    (e : L ≃ₐ[K] M) (hg' : ∀ σ, σ ∈ Subgroup.zpowers (e.autCongr g)) (b : Kˣ)
+    (σ τ : L ≃ₐ[K] L) :
+    (cyclic hg' b).toFun (e.autCongr σ) (e.autCongr τ) =
+      Units.map e.toMonoidHom ((cyclic hg b).toFun σ τ) := by
+  classical
+  have hpow (ρ : L ≃ₐ[K] L) : ∃ i < orderOf g, g ^ i = ρ := by
+    obtain ⟨i, hi, h⟩ := Finset.mem_image.1
+      ((isOfFinOrder_of_finite g).mem_zpowers_iff_mem_range_orderOf.1 (hg ρ))
+    exact ⟨i, Finset.mem_range.1 hi, h⟩
+  obtain ⟨i, hi, rfl⟩ := hpow σ
+  obtain ⟨j, hj, rfl⟩ := hpow τ
+  have ho : orderOf (e.autCongr g) = orderOf g := e.autCongr.orderOf_eq g
+  rw [map_pow, map_pow, cyclic_toFun_pow hg' b (by rwa [ho]) (by rwa [ho]),
+    cyclic_toFun_pow hg b hi hj, ho]
+  split_ifs
+  · ext
+    simp
+  · rw [map_one]
 
 end TwoCocycle
 
