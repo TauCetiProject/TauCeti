@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Moments of the Euclidean norm of a standard Gaussian vector
@@ -99,16 +100,7 @@ theorem tendsto_eLpNorm_inv_sqrt_mul_norm_pi_gaussianReal (hp : 1 ≤ p) (hp' : 
     simpa using
       eLpNorm_const_of_isProbabilityMeasure (μ := γ n) (1 : ℝ) (zero_lt_one.trans_le hp).ne'
   -- Squeeze between `1 - εₙ` and `1 + εₙ` by the triangle inequality.
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
-    (by simpa using ENNReal.Tendsto.sub tendsto_const_nhds h (Or.inl ENNReal.one_ne_top))
-    (by simpa using tendsto_const_nhds.add h) (fun n ↦ ?_) (fun n ↦ ?_)
-  · rw [tsub_le_iff_right, ← hone n]
-    calc
-      eLpNorm (fun _ ↦ (1 : ℝ)) p (γ n) = eLpNorm (f n - fun g ↦ f n g - 1) p (γ n) := by
-        congr 1
-        funext g
-        simp
-      _ ≤ _ := eLpNorm_sub_le hp
+  refine tendsto_of_le_add_of_le_add h (.of_forall fun n ↦ ?_) (.of_forall fun n ↦ ?_)
   · calc
       eLpNorm (f n) p (γ n) = eLpNorm ((fun _ ↦ (1 : ℝ)) + fun g ↦ f n g - 1) p (γ n) := by
         congr 1
@@ -116,6 +108,13 @@ theorem tendsto_eLpNorm_inv_sqrt_mul_norm_pi_gaussianReal (hp : 1 ≤ p) (hp' : 
         simp
       _ ≤ _ := eLpNorm_add_le hp
       _ = _ := by rw [hone]
+  · rw [← hone n]
+    calc
+      eLpNorm (fun _ ↦ (1 : ℝ)) p (γ n) = eLpNorm (f n - fun g ↦ f n g - 1) p (γ n) := by
+        congr 1
+        funext g
+        simp
+      _ ≤ _ := eLpNorm_sub_le hp
 
 section Projection
 
@@ -148,18 +147,15 @@ theorem lintegral_enorm_inner_inv_norm_smul_prod_pi_gaussianReal_le_one :
     simp_rw [real_inner_smul_left]
     exact (h1.measurable.inv.mul h2.measurable).eNorm
   rw [lintegral_prod _ hm.aemeasurable]
+  refine lintegral_le_const (.of_forall fun g ↦ ?_)
+  have hsqrt : √(2 / Real.pi) ≤ 1 :=
+    Real.sqrt_le_one.2 ((div_le_one Real.pi_pos).2 Real.two_le_pi)
   calc
-    _ ≤ ∫⁻ _ : ι → ℝ, 1 ∂(Measure.pi fun _ ↦ gaussianReal 0 1) := by
-      refine lintegral_mono fun g ↦ ?_
-      have hsqrt : √(2 / Real.pi) ≤ 1 :=
-        Real.sqrt_le_one.2 ((div_le_one Real.pi_pos).2 Real.two_le_pi)
-      calc
-        _ = ENNReal.ofReal (√(2 / Real.pi) * ‖‖WithLp.toLp 2 g‖⁻¹ • WithLp.toLp 2 g‖) :=
-          EuclideanSpace.lintegral_enorm_inner_pi_gaussianReal _
-        _ ≤ 1 := ENNReal.ofReal_le_one.2 <| (mul_le_mul hsqrt
-          (norm_inv_norm_smul_le_one _) (norm_nonneg _)
-          zero_le_one).trans_eq (one_mul 1)
-    _ = 1 := by simp
+    _ = ENNReal.ofReal (√(2 / Real.pi) * ‖‖WithLp.toLp 2 g‖⁻¹ • WithLp.toLp 2 g‖) :=
+      EuclideanSpace.lintegral_enorm_inner_pi_gaussianReal _
+    _ ≤ 1 := ENNReal.ofReal_le_one.2 <| (mul_le_mul hsqrt
+      (norm_inv_norm_smul_le_one _) (norm_nonneg _)
+      zero_le_one).trans_eq (one_mul 1)
 
 end Projection
 
