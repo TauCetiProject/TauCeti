@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Analysis.CStarAlgebra.Basic
 
 /-!
@@ -79,9 +80,8 @@ theorem conjWord_append (U : ι → unitaryGroup n ℂ) (v w : List (ι × Matri
 theorem conjWord_mul_left (g : unitaryGroup n ℂ) (U : ι → unitaryGroup n ℂ)
     (w : List (ι × Matrix n n ℂ)) :
     conjWord (fun i ↦ g * U i) w = Unitary.conjStarAlgAut ℂ _ g (conjWord U w) := by
-  induction w with
-  | nil => simp only [conjWord_nil, map_one]
-  | cons x w ih => simp only [conjWord_cons, ih, map_mul, StarAlgEquiv.mul_apply]
+  simp only [conjWord_def, Unitary.conjStarAlgAut_mul_apply, map_list_prod, List.map_map,
+    Function.comp_def]
 
 /-- Multiplying every unitary on the left by `g` does not change the trace of a word. -/
 theorem trace_conjWord_mul_left (g : unitaryGroup n ℂ) (U : ι → unitaryGroup n ℂ)
@@ -93,18 +93,14 @@ theorem trace_conjWord_mul_left (g : unitaryGroup n ℂ) (U : ι → unitaryGrou
 /-- The value of a word depends continuously on the unitaries. -/
 theorem continuous_conjWord (w : List (ι × Matrix n n ℂ)) :
     Continuous fun U : ι → unitaryGroup n ℂ ↦ conjWord U w := by
-  induction w with
-  | nil => simpa using continuous_const
-  | cons x w ih =>
-    simp only [conjWord_cons, Unitary.conjStarAlgAut_apply]
-    fun_prop
+  simp only [conjWord_def, Unitary.conjStarAlgAut_apply]
+  exact continuous_list_prod _ fun x _ ↦ by fun_prop
 
 /-- Taking adjoints reverses a word and takes the adjoints of its letters. -/
 theorem star_conjWord (U : ι → unitaryGroup n ℂ) (w : List (ι × Matrix n n ℂ)) :
     star (conjWord U w) = conjWord U (w.map (Prod.map id star)).reverse := by
-  induction w with
-  | nil => simp
-  | cons x w ih => simp [ih, -Unitary.conjStarAlgAut_apply, ← map_star]
+  simp only [conjWord_def, star_list_prod, List.map_reverse, List.map_map, Function.comp_def,
+    Prod.map_fst, Prod.map_snd, id_eq, map_star]
 
 open scoped Matrix.Norms.L2Operator in
 /-- The Euclidean operator norm of a word of `k` letters of norm at most `D` is at most `D ^ k`. -/

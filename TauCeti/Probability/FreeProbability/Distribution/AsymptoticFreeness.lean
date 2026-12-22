@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.FreeProbability.Distribution.Convergence
 public import TauCeti.Probability.FreeProbability.Variables
+import TauCeti.Algebra.BigOperators.Ring.List
 
 /-!
 # A criterion for asymptotic freeness
@@ -51,10 +52,6 @@ private def centredWord {A : Type*} [Ring A] [Algebra R A] (φ : A →ₗ[R] R) 
     (w : List (ι × ℕ)) : A :=
   (w.map fun x ↦ a x.1 ^ x.2 - algebraMap R A (φ (a x.1 ^ x.2))).prod
 
-private theorem powerWord_append {A : Type*} [Monoid A] (a : ι → A) (u v : List (ι × ℕ)) :
-    powerWord a (u ++ v) = powerWord a u * powerWord a v := by
-  simp [powerWord]
-
 /-- A word of powers is the product of the word of labels it spells. -/
 private theorem powerWord_eq_prod_map_flatMap {A : Type*} [Monoid A] (a : ι → A)
     (w : List (ι × ℕ)) :
@@ -89,10 +86,9 @@ private theorem apply_powerWord_mul_centredWord_cons (φ : B →ₗ[R] R) (b : �
     (u : List (ι × ℕ)) (x : ι × ℕ) (v : List (ι × ℕ)) :
     φ (powerWord b (u ++ [x]) * centredWord φ b v) = φ (powerWord b u * centredWord φ b (x :: v)) +
       φ (b x.1 ^ x.2) * φ (powerWord b u * centredWord φ b v) := by
-  simp only [powerWord_append, centredWord, List.map_cons, List.prod_cons, sub_mul, mul_sub,
-    map_sub]
-  rw [← Algebra.smul_def, mul_smul_comm, map_smul, smul_eq_mul, sub_add_cancel]
-  simp [powerWord, mul_assoc]
+  simp only [powerWord, centredWord, ← List.prod_append, List.map_append, List.map_cons,
+    List.map_nil, List.append_assoc, List.singleton_append, List.prod_append_sub_algebraMap_cons,
+    map_sub, map_smul, smul_eq_mul, sub_add_cancel]
 
 /-- Alternating words in the centred powers of a free family have expectation zero. -/
 private theorem IsFreelyIndependentElements.apply_centredWord_eq_zero

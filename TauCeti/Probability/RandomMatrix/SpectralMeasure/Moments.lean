@@ -57,14 +57,8 @@ Euclidean operator norm. -/
 theorem IsHermitian.ae_norm_le_l2_opNorm_spectralMeasure {n : Type*} [Fintype n] [DecidableEq n]
     [Nonempty n] {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
     ∀ᵐ x ∂(A.spectralMeasure hA : Measure ℝ), ‖x‖ ≤ ‖A‖ := by
-  have hs : MeasurableSet {x : ℝ | ¬ ‖x‖ ≤ ‖A‖} :=
-    (measurableSet_le measurable_norm measurable_const).compl
-  rw [ae_iff, spectralMeasure_apply A hA hs, Finset.sum_eq_zero, mul_zero]
-  intro i _
-  have hi : ‖hA.eigenvalues i‖ ≤ ‖A‖ := by
-    rw [hA.l2_opNorm_eq_norm_eigenvalues]
-    exact norm_le_pi_norm hA.eigenvalues i
-  simpa using hi
+  rw [ae_iff, ← nonpos_iff_eq_zero, ← not_lt, hA.spectralMeasure_pos_iff]
+  exact fun ⟨k, hk⟩ ↦ hk (hA.norm_eigenvalues₀_le_l2_opNorm k)
 
 variable {T : Type*} {l : Filter T} {n : T → Type*} [∀ t, Fintype (n t)] [∀ t, DecidableEq (n t)]
   [∀ t, Nonempty (n t)] {A : ∀ t, Matrix (n t) (n t) 𝕜} {hA : ∀ t, (A t).IsHermitian}

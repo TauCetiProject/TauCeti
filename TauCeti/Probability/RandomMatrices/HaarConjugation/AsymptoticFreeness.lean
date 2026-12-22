@@ -16,9 +16,9 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Analysis.Matrix.Trace.Normalized
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Haar.InfinitePi
 import TauCeti.Probability.FreeProbability.Distribution.AsymptoticFreeness
 import TauCeti.Probability.Moments.Chebyshev
-import TauCeti.Probability.ProductMeasure.MulInvariant
 import TauCeti.Probability.RandomMatrices.HaarConjugation.Fluctuation
 import TauCeti.Probability.RandomMatrices.HaarConjugation.Word
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable

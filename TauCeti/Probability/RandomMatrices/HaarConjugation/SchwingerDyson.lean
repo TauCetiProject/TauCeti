@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Complex.Module
+import TauCeti.Data.Matrix.Basis
 import TauCeti.MeasureTheory.Group.InfinitesimalInvariance
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -125,6 +126,16 @@ private theorem continuous_wordDeriv (i : ι) (w : List (ι × Matrix n n ℂ)) 
       (((continuous_conjWord _).mul continuous_const).mul (continuous_conjWord _))
   · exact continuous_const
 
+/-- The derivative of `conjWord U w a b * tr (conjWord U v)` in the direction `Z` depends
+continuously on the unitaries. -/
+private theorem continuous_wordDeriv_mul_trace_add (i : ι) (w v : List (ι × Matrix n n ℂ))
+    (a b : n) (Z : Matrix n n ℂ) :
+    Continuous fun U : ι → unitaryGroup n ℂ ↦
+      wordDeriv i U w Z a b * (conjWord U v).trace +
+        conjWord U w a b * (wordDeriv i U v Z).trace :=
+  (((continuous_wordDeriv i w Z).matrix_elem a b).mul (continuous_conjWord v).matrix_trace).add
+    (((continuous_conjWord w).matrix_elem a b).mul (continuous_wordDeriv i v Z).matrix_trace)
+
 private theorem wordDeriv_add_smul (i : ι) (U : ι → unitaryGroup n ℂ)
     (w : List (ι × Matrix n n ℂ)) (Z₁ Z₂ : Matrix n n ℂ) (c : ℂ) :
     wordDeriv i U w (Z₁ + c • Z₂) = wordDeriv i U w Z₁ + c • wordDeriv i U w Z₂ := by
@@ -144,7 +155,7 @@ private theorem sum_wordDeriv_single_apply (i : ι) (U : ι → unitaryGroup n �
           (conjWord U (w.take (k + 1))).trace * (conjWord U (w.drop (k + 1))).trace else 0 := by
   have h (P Q : Matrix n n ℂ) :
       ∑ a, ∑ b, (P * single a b 1 * Q : Matrix n n ℂ) a b = P.trace * Q.trace := by
-    simp [Matrix.trace, sum_mul_sum, Matrix.mul_apply, Matrix.single_apply, ite_and]
+    simp [Matrix.mul_single_mul_apply, Matrix.trace, sum_mul_sum]
   simp only [wordDeriv, Matrix.sum_apply]
   rw [sum_congr rfl fun a _ ↦ sum_comm, sum_comm]
   refine sum_congr rfl fun k _ ↦ ?_
@@ -180,11 +191,7 @@ private theorem integral_wordDeriv_selfAdjoint (i : ι) (w v : List (ι × Matri
     (H : selfAdjoint (Matrix n n ℂ)) :
     ∫ U, (wordDeriv i U w (Complex.I • (H : Matrix n n ℂ)) a b * (conjWord U v).trace +
       conjWord U w a b * (wordDeriv i U v (Complex.I • (H : Matrix n n ℂ))).trace) ∂μ = 0 := by
-  have hF' : Continuous fun U : ι → unitaryGroup n ℂ ↦
-      wordDeriv i U w (Complex.I • (H : Matrix n n ℂ)) a b * (conjWord U v).trace +
-        conjWord U w a b * (wordDeriv i U v (Complex.I • (H : Matrix n n ℂ))).trace :=
-    (((continuous_wordDeriv i w _).matrix_elem a b).mul (continuous_conjWord v).matrix_trace).add
-      (((continuous_conjWord w).matrix_elem a b).mul (continuous_wordDeriv i v _).matrix_trace)
+  have hF' := continuous_wordDeriv_mul_trace_add i w v a b (Complex.I • (H : Matrix n n ℂ))
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hF'.continuousOn
   refine integral_eq_zero_of_hasDerivAt_mul_left
     (γ := fun t : ℝ ↦ Pi.mulSingle i (selfAdjoint.expUnitary (t • H)))
@@ -209,9 +216,7 @@ private theorem integral_wordDeriv (i : ι) (w v : List (ι × Matrix n n ℂ)) 
   have hint (Z : Matrix n n ℂ) : Integrable (fun U : ι → unitaryGroup n ℂ ↦
       wordDeriv i U w Z a b * (conjWord U v).trace +
         conjWord U w a b * (wordDeriv i U v Z).trace) μ :=
-    ((((continuous_wordDeriv i w _).matrix_elem a b).mul (continuous_conjWord v).matrix_trace).add
-      (((continuous_conjWord w).matrix_elem a b).mul
-        (continuous_wordDeriv i v _).matrix_trace)).integrable_of_compactSpace
+    (continuous_wordDeriv_mul_trace_add i w v a b _).integrable_of_compactSpace
   -- `Z = I • H₁ + I • (I • H₂)` with `H₁ = ℑ Z` and `H₂ = -ℜ Z`.
   have hZ : Z = Complex.I • ((imaginaryPart Z : selfAdjoint _) : Matrix n n ℂ) +
       Complex.I • (Complex.I • ((-realPart Z : selfAdjoint _) : Matrix n n ℂ)) := by
@@ -255,9 +260,7 @@ theorem integral_trace_conjWord_schwingerDyson (i : ι) (w v : List (ι × Matri
   have hint (a b : n) : Integrable (fun U : ι → unitaryGroup n ℂ ↦
       wordDeriv i U w (single a b 1) a b * (conjWord U v).trace +
         conjWord U w a b * (wordDeriv i U v (single a b 1)).trace) μ :=
-    ((((continuous_wordDeriv i w _).matrix_elem a b).mul (continuous_conjWord v).matrix_trace).add
-      (((continuous_conjWord w).matrix_elem a b).mul
-        (continuous_wordDeriv i v _).matrix_trace)).integrable_of_compactSpace
+    (continuous_wordDeriv_mul_trace_add i w v a b _).integrable_of_compactSpace
   simp_rw [← integral_finsetSum _ fun b _ ↦ hint _ b] at key
   rw [← integral_finsetSum _ fun a _ ↦ integrable_finsetSum _ fun b _ ↦ hint a b] at key
   refine (integral_congr_ae (.of_forall fun U ↦ ?_)).trans key
