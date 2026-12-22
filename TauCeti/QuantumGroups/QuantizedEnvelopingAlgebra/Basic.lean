@@ -62,6 +62,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
+  `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -1087,25 +1089,40 @@ noncomputable def map (φ : CartanDatum.Hom D D') (q : K) :
 theorem map_comp (ψ : CartanDatum.Hom D' D'') (φ : CartanDatum.Hom D D') (q : K) :
     map (ψ.comp φ) q = (map ψ q).comp (map φ q) := by ext <;> simp
 
+/-- A morphism of Cartan data identifies the half algebras of the two data, by `θᵢ ↦ θᵢ`: the two
+braidings are equal. -/
+noncomputable def halfEquiv (φ : CartanDatum.Hom D D') (q : K) :
+    Half (cartanBraiding D q) (cartanBraiding_symm D q) ≃ₐ[K]
+      Half (cartanBraiding D' q) (cartanBraiding_symm D' q) :=
+  halfCongr (congrArg halfRadical (φ.cartanBraiding_eq q).symm) _ _
+
+/-- The identification of the half algebras commutes with the free-algebra quotient maps. -/
+@[simp] theorem halfEquiv_halfMk (φ : CartanDatum.Hom D D') (q : K) (x : FreeAlgebra K ι) :
+    halfEquiv φ q (halfMk _ (cartanBraiding_symm D q) x) =
+      halfMk _ (cartanBraiding_symm D' q) x :=
+  halfCongr_halfMk _ _ _ x
+
+/-- The identification of the half algebras sends generators to generators. -/
+@[simp] theorem halfEquiv_generator (φ : CartanDatum.Hom D D') (q : K) (i : ι) :
+    halfEquiv φ q (halfGenerator _ (cartanBraiding_symm D q) i) =
+      halfGenerator _ (cartanBraiding_symm D' q) i :=
+  halfCongr_halfGenerator _ _ _ i
+
 /-- The map of a morphism of Cartan data preserves the positive half. -/
 @[simp] theorem map_positiveHalf (φ : CartanDatum.Hom D D') (q : K)
     (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
-    map φ q (positiveHalf D q x) = positiveHalf D' q
-      (halfCongr (φ.cartanBraiding_eq q).symm (cartanBraiding_symm D q)
-        (cartanBraiding_symm D' q) x) := by
+    map φ q (positiveHalf D q x) = positiveHalf D' q (halfEquiv φ q x) := by
   obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
   have h : map φ q ∘ e D q = e D' q := funext (map_e φ q)
-  rw [halfCongr_halfMk, positiveHalf_halfMk, positiveHalf_halfMk, FreeAlgebra.hom_map_lift, h]
+  rw [halfEquiv_halfMk, positiveHalf_halfMk, positiveHalf_halfMk, FreeAlgebra.hom_map_lift, h]
 
 /-- The map of a morphism of Cartan data preserves the negative half. -/
 @[simp] theorem map_negativeHalf (φ : CartanDatum.Hom D D') (q : K)
     (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
-    map φ q (negativeHalf D q x) = negativeHalf D' q
-      (halfCongr (φ.cartanBraiding_eq q).symm (cartanBraiding_symm D q)
-        (cartanBraiding_symm D' q) x) := by
+    map φ q (negativeHalf D q x) = negativeHalf D' q (halfEquiv φ q x) := by
   obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
   have h : map φ q ∘ f D q = f D' q := funext (map_f φ q)
-  rw [halfCongr_halfMk, negativeHalf_halfMk, negativeHalf_halfMk, FreeAlgebra.hom_map_lift, h]
+  rw [halfEquiv_halfMk, negativeHalf_halfMk, negativeHalf_halfMk, FreeAlgebra.hom_map_lift, h]
 
 /-- The map of a morphism of Cartan data restricts to `K[φ]` on the torus. -/
 @[simp] theorem map_torusAlgHom (φ : CartanDatum.Hom D D') (q : K) (a : AddMonoidAlgebra K Y) :

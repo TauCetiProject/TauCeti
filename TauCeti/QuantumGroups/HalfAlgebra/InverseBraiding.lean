@@ -135,15 +135,14 @@ variable {K I : Type*} [CommRing K] [DecidableEq I] {χ χ' : I → I → K}
 /-- The canonical equivalence between the halves for a symmetric braiding `χ` and its pointwise
 inverse `χ'`, acting as the identity on free-algebra representatives. -/
 def halfEquivInv : Half χ hχ ≃ₐ[K] Half χ' hχ' :=
-  Ideal.quotientEquivAlgOfEq K <| Ideal.ext fun x => by
-    simp only [mem_halfIdeal, halfRadical_eq_of_mul_eq_one hχ hinv]
+  halfCongr (halfRadical_eq_of_mul_eq_one hχ hinv).symm hχ hχ'
 
 /-- The equivalence carries the class of each free-algebra element to its class for the inverse
 braiding. -/
 @[simp]
 theorem halfEquivInv_halfMk (x : FreeAlgebra K I) :
-    halfEquivInv hχ hχ' hinv (halfMk χ hχ x) = halfMk χ' hχ' x := by
-  simp only [halfEquivInv, halfMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk]
+    halfEquivInv hχ hχ' hinv (halfMk χ hχ x) = halfMk χ' hχ' x :=
+  halfCongr_halfMk _ _ _ x
 
 /-- The comparison identifies the two sets of simple generators. -/
 @[simp]

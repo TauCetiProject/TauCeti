@@ -43,6 +43,8 @@ is not a polynomial in `K₁^(±1) = K_(±2ϖ)`, not even with the help of `E` a
 * `TauCeti.QuantizedEnvelopingAlgebra.map_comp_triangularMap`: the map in triangular coordinates.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_injective_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.map_surjective_iff`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_rankOneIsogeny_injective`,
+  `TauCeti.QuantizedEnvelopingAlgebra.k_mem_range_map_rankOneIsogeny_iff`: the isogeny `SL₂ → PGL₂`.
 
 ## References
 
@@ -164,15 +166,12 @@ theorem map_surjective_iff :
   · rw [← k_def]
     exact (k_mem_range_map_iff φ q).2 (h y')
 
-local notation "c" => halfCongr (Eq.symm (φ.cartanBraiding_eq q)) (cartanBraiding_symm D q)
-  (cartanBraiding_symm D' q)
-
 /-- In triangular coordinates, `map φ q` is the identity on the two halves and `K[φ]` on the
 torus. -/
 theorem map_comp_triangularMap : (map φ q).toLinearMap ∘ₗ triangularMap D q =
-    triangularMap D' q ∘ₗ TensorProduct.map (c).toLinearMap
+    triangularMap D' q ∘ₗ TensorProduct.map (halfEquiv φ q).toLinearMap
       (TensorProduct.map (AddMonoidAlgebra.mapDomainAlgHom K K
-        φ.toLinearMap.toAddMonoidHom).toLinearMap (c).toLinearMap) :=
+        φ.toLinearMap.toAddMonoidHom).toLinearMap (halfEquiv φ q).toLinearMap) :=
   AddMonoidAlgebra.ext_threefold' fun x w z => by
     simp
 
@@ -194,8 +193,8 @@ theorem map_injective_iff :
   · have hc : Function.Injective ((map φ q).toLinearMap ∘ₗ triangularMap D q) := by
       rw [map_comp_triangularMap]
       exact (triangularMap_bijective hq).1.comp
-        (TensorProduct.map_injective_of_flat_flat _ _ (c).injective
-          (TensorProduct.map_injective_of_flat_flat _ _ hφ (c).injective))
+        (TensorProduct.map_injective_of_flat_flat _ _ (halfEquiv φ q).injective
+          (TensorProduct.map_injective_of_flat_flat _ _ hφ (halfEquiv φ q).injective))
     exact Function.Injective.of_comp_right hc (triangularMap_bijective hq).2
 
 end Map
@@ -217,6 +216,12 @@ theorem map_rankOneOfSimplyConnected_injective :
   have h2 := congrArg α hmn
   simp only [LinearMap.toSpanSingleton_apply, map_smul, hα, smul_eq_mul] at h2
   omega
+
+/-- For the central isogeny `SL₂ → PGL₂`, the map `U_q(SL₂) → U_q(PGL₂)` is injective. -/
+theorem map_rankOneIsogeny_injective : Function.Injective (map rankOneIsogeny q) := by
+  rw [map_injective_iff, rankOneIsogeny_toLinearMap]
+  intro m n hmn
+  simpa using hmn
 
 /-- For the central isogeny `SL₂ → PGL₂`, the image of `U_q(SL₂) → U_q(PGL₂)` contains `K_y`
 exactly for even `y`. So it does not contain `K_ϖ`, where `ϖ = 1` is the fundamental coweight. -/
