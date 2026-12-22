@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Decomposition
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 import TauCeti.KnotTheory.Grid.Rectangle.Annulus.Empty
 import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Diagonal
 import Mathlib.Algebra.CharP.Two
@@ -554,7 +556,7 @@ theorem sum_hexagonRectangleWeight_add_sum_rectangleHexagonWeight_self_eq_one_ad
         ∑ D ∈ G.rectangleHexagonDecompositions C x x, G.rectangleHexagonWeight C R D =
       1 + ∑ D ∈ G.pentagonPairDecompositions C C.reverse x x,
           G.pentagonPairWeight C C.reverse R D := by
-  simpa only [Finsupp.add_apply,
+  simpa only [add_apply,
     G.unblockedDifferential_commutationHomotopy_single_apply C R,
     G.commutationHomotopy_unblockedDifferential_single_apply C R,
     G.reverse_commutationMap_commutationMap_single_apply C R,

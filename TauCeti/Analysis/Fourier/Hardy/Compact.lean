@@ -62,17 +62,19 @@ theorem isCompactOperator_span_hardyBasis_starProjection (m : ℕ) :
 /-- The Hankel operator of the monomial `e_n` kills each Hardy basis vector `e_k` with
 `n + k ≥ 0`, since the product `e_(n+k)` already lies in Hardy space. -/
 private theorem hankel_fourierLp_hardyBasis {n : ℤ} {k : ℕ} (h : 0 ≤ n + k) :
-    hankel (fourierLp (T := 1) ∞ n) (hardyBasis k) = 0 := by
+    hankel (AddCircle.fourierLp (T := 1) ∞ n) (hardyBasis k) = 0 := by
   apply Subtype.ext
   rw [coe_hankel_apply, coe_hardyBasis, Submodule.coe_zero, sub_eq_zero, eq_comm,
     Submodule.starProjection_eq_self_iff, mem_hardySubmodule_iff]
   intro m hm
-  rw [fourierCoeff_smul_fourierBasis, fourierCoeff_congr_ae (coeFn_fourierLp ∞ n),
-    fourierCoeff_fourier, Pi.single_apply, ite_eq_right (by omega)]
+  rw [fourierCoeff_smul_fourierBasis,
+      AddCircle.fourierCoeff_congr_ae (AddCircle.coeFn_fourierLp ∞ n),
+    AddCircle.fourierCoeff_fourier, Pi.single_apply, ite_eq_right (by omega)]
 
 /-- The Hankel operator of a Fourier monomial has finite rank. -/
 theorem hasFiniteRange_hankel_fourierLp (n : ℤ) :
-    (hankel (fourierLp (T := 1) ∞ n) : HardySpace →ₗ[ℂ] ↥hardySubmoduleᗮ).HasFiniteRange :=
+    (hankel (AddCircle.fourierLp (T := 1) ∞ n) : HardySpace →ₗ[ℂ] ↥hardySubmoduleᗮ).HasFiniteRange
+        :=
   hardyBasis.hasFiniteRange_of_apply_eq_zero _ (Finset.range (-n).toNat) fun k hk ↦
     hankel_fourierLp_hardyBasis (by simp only [Finset.mem_range, not_lt] at hk; omega)
 
@@ -89,12 +91,12 @@ theorem isCompactOperator_hankel_toLp (f : C(UnitAddCircle, ℂ)) :
   have hK : IsClosed (K : Set C(UnitAddCircle, ℂ)) :=
     isClosed_setOfPred_isCompactOperator.preimage Φ.continuous
   -- It contains every Fourier monomial, hence every trigonometric polynomial.
-  have hspan : Submodule.span ℂ (Set.range (fourier (T := 1))) ≤ K := by
+  have hspan : Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1))) ≤ K := by
     rw [Submodule.span_le]
     rintro _ ⟨n, rfl⟩
     exact (hasFiniteRange_hankel_fourierLp n).isCompactOperator
-  have hf : f ∈ (Submodule.span ℂ (Set.range (fourier (T := 1)))).topologicalClosure := by
-    rw [span_fourier_closure_eq_top]
+  have hf : f ∈ (Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1)))).topologicalClosure := by
+    rw [AddCircle.span_fourier_closure_eq_top]
     exact Submodule.mem_top
   exact Submodule.topologicalClosure_minimal _ hspan hK hf
 

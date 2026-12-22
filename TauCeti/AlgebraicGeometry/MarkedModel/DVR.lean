@@ -187,7 +187,7 @@ as a functor. It acts as the identity on maps of total spaces. -/
     MarkedModel (Spec (.of R)) C (toK ≫ (specFractionRingIsoFunctionField R K).hom) ⥤
       Model R K C toK where
   obj := MarkedModel.toModel
-  map {M N} f := ⟨f.hom, f.overBase, baseChangeHom_genericFiberIso_hom_left (M := M.toModel)
+  map {M N} f := ⟨f.hom, f.overBase, genericFiberMapOfHom_genericFiberIso_hom_left (M := M.toModel)
     (N := N.toModel) f.hom f.overBase
     (by rw [MarkedModel.toModel_genericι, MarkedModel.toModel_genericι]; exact f.genericι_hom)⟩
   map_id M := by
@@ -227,9 +227,9 @@ the unit and counit are identities of total spaces. -/
   inverse := ofMarkedModelFunctor
   unitIso := NatIso.ofComponents
     (fun M ↦ ({
-      hom := ⟨𝟙 _, Category.id_comp _, baseChangeHom_genericFiberIso_hom_left _ _ (by
+      hom := ⟨𝟙 _, Category.id_comp _, genericFiberMapOfHom_genericFiberIso_hom_left _ _ (by
         rw [MarkedModel.toModel_genericι, toMarkedModel_genericι]; exact Category.comp_id _)⟩
-      inv := ⟨𝟙 _, Category.id_comp _, baseChangeHom_genericFiberIso_hom_left _ _ (by
+      inv := ⟨𝟙 _, Category.id_comp _, genericFiberMapOfHom_genericFiberIso_hom_left _ _ (by
         rw [MarkedModel.toModel_genericι, toMarkedModel_genericι]; exact Category.comp_id _)⟩
       hom_inv_id := Hom.ext (by rw [comp_hom, id_hom]; exact Category.id_comp _)
       inv_hom_id := Hom.ext (by rw [comp_hom, id_hom]; exact Category.id_comp _) } :

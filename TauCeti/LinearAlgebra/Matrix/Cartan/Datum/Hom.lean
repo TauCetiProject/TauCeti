@@ -191,7 +191,7 @@ noncomputable def inverse (hf : Function.Bijective f.toLinearMap) : Hom D' D whe
   toLinearMap := (LinearEquiv.ofBijective f.toLinearMap hf).symm.toLinearMap
   map_coroot i := (LinearEquiv.ofBijective f.toLinearMap hf).symm_apply_eq.mpr (f.map_coroot i).symm
   pairing_root_map i y := by
-    rw [← f.pairing_root_map, LinearEquiv.coe_coe]
+    rw [← f.pairing_root_map, LinearEquiv.coe_toLinearMap]
     exact congrArg _ ((LinearEquiv.ofBijective f.toLinearMap hf).apply_symm_apply y)
   symmetrizer_eq := f.symmetrizer_eq.symm
 

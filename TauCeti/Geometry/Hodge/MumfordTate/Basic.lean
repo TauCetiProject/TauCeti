@@ -151,7 +151,7 @@ theorem splitCoordinateMatrix_mulVec_of_mem {p : ℤ} {v : W} (hv : v ∈ hs.pie
   simp_rw [hp']
   by_cases hmem : p ∈ hs.hodgeSupport
   · rw [Finset.sum_eq_single p (fun p' _ hp'p ↦ by
-      rw [hs.proj_apply_eq_zero_of_mem_of_ne hv (Ne.symm hp'p), map_zero, Finsupp.zero_apply,
+      rw [hs.proj_apply_eq_zero_of_mem_of_ne hv (Ne.symm hp'p), map_zero, zero_apply,
         MonoidAlgebra.single_zero]) (fun h ↦ absurd hmem h), hs.proj_apply_of_mem hv]
   · have hv0 : v = 0 := by
       have hbot : hs.piece p = ⊥ := by simpa [mem_hodgeSupport] using hmem
@@ -191,11 +191,10 @@ theorem splitCoordinateBialgHom_X (i j : Fin d) :
 `ℂ`-algebras. -/
 noncomputable def complexCoordinateBialgHom :
     ℂ ⊗[ℝ] coordinateHopfAlgebra ℝ d →ₐc[ℂ] ℂ ⊗[ℝ] S :=
-  ((splittingBialgEquiv.symm : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) ≃ₐc[ℂ] ℂ ⊗[ℝ] S) :
-      MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) →ₐc[ℂ] ℂ ⊗[ℝ] S).comp
+  (splittingBialgEquiv.symm :
+      MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) ≃ₐc[ℂ] ℂ ⊗[ℝ] S).toBialgHom.comp
     ((hs.splitCoordinateBialgHom e).comp
-      (coordinateHopfAlgebraBaseChangeBialgEquiv ℝ ℂ d :
-        ℂ ⊗[ℝ] coordinateHopfAlgebra ℝ d →ₐc[ℂ] coordinateHopfAlgebra ℂ d))
+      (coordinateHopfAlgebraBaseChangeBialgEquiv ℝ ℂ d).toBialgHom)
 
 /-- `complexCoordinateBialgHom` sends the generic matrix to `splitCoordinateMatrix`, read in
 `ℂ ⊗[ℝ] S` through the splitting. -/
@@ -307,7 +306,7 @@ theorem realCoordinateBialgHom_genericMatrix (he : ∀ i, ω.toEquiv (e i) = e i
     LinearMap.toMatrix_apply]
   conv_rhs => rw [← hs.sum_proj_hodgeSupport (e j)]
   simp only [map_sum, hs.complexDeligneAction_apply_of_mem g (hs.proj_mem _ _), map_smul,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+    sum_apply, smul_apply, smul_eq_mul]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [h2, map_smul, map_smul, liftEquiv_splittingBialgEquiv_symm_single, smul_eq_mul, mul_comm]
 
@@ -368,6 +367,11 @@ of `GL_V` through whose real extension `h_V` factors
 needs no argument that the kernel of `O(GL_V) → ℝ ⊗[ℚ] O(GL_V) → O(S)` is itself a Hopf ideal. -/
 noncomputable def mumfordTateHopfIdeal : HopfIdeal ℚ (coordinateHopfAlgebra ℚ d) :=
   TauCeti.DeligneTorus.mumfordTateHopfIdeal (hs.deligneHom hℚ b)
+
+/-- `MT(V)` is the Mumford–Tate group of the homomorphism `h_V : S → GL_{V,ℝ}`. -/
+theorem mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom :
+    hs.mumfordTateHopfIdeal hℚ b = TauCeti.DeligneTorus.mumfordTateHopfIdeal (hs.deligneHom hℚ b) :=
+  (rfl)
 
 /-- **Minimality of `MT(V)`**: a Hopf ideal `I` of `O(GL_V)` lies below the Mumford–Tate ideal
 exactly when `h_V` kills its real extension, that is, when `h_V` factors through the real

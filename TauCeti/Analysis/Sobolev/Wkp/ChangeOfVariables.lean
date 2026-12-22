@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
-public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 public import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
@@ -21,7 +21,6 @@ import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
-import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
@@ -38,23 +37,17 @@ This file develops changes of variables in the weak Sobolev spaces `TauCeti.Wkp`
 of a finite-dimensional real inner product space `E`. Linear changes of variables in `W^{2,p}` are
 in `TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear`.
 
-1. **General `Cᵏ` changes of variables in `W^{k,p}`** (`1 ≤ p ≤ ∞`): if `Φ` is a change of
-   variables of order `k` from `U` into `V` (`TauCeti.Wkp.IsChangeOfVariables`) — `Cᵏ`,
-   differentiable and injective on `U`, mapping `U` into `V`, with derivatives of orders `1`
-   through `k` bounded by `L` and `|det DΦ| ≥ c > 0` on `U` — then precomposition with `Φ` is a
-   bounded linear operator `TauCeti.Wkp.compL : Wkp mu V p k →L[ℝ] Wkp mu U p k` of norm at most
-   `TauCeti.Wkp.compLBound p k L c`. For a `Cᵏ` diffeomorphism with bounded derivatives in both
-   directions this gives a Banach-space isomorphism `TauCeti.Wkp.compLEquiv`. For `1 ≤ p < ∞` and
-   `k = 2`, the weak Hessian obeys the chain rule
-   `D²(u ∘ Φ)(x) = DΦ(x)† ∘ D²u(Φ x) ∘ DΦ(x) + ⟪∇u(Φ x), D²Φ(x)⟫` almost everywhere on `U`
-   (`TauCeti.Wkp.inner_iteratedGradient_compL_ae`).
-2. **Left-invertible `Cᵏ` maps** (`k : ℕ`, `1 ≤ p ≤ ∞`): when `Φ` is `Cᵏ` on `U` mapping `U` into
-   `V` with `‖iteratedFDeriv ℝ i Φ x‖ ≤ L` for `1 ≤ i ≤ k` on `U`, and admits a differentiable
-   left inverse `Ψ` on `V` with `‖fderiv ℝ Ψ (Φ x)‖ ≤ L'` on `U`, we have
-   `(max 1 L' ^ finrank ℝ E)⁻¹ ≤ |det DΦ|` on `U` (for `k ≥ 1`) and the pushforward of `mu` on `U`
-   along `Φ` is at most `max 1 L' ^ finrank ℝ E` times `mu` on `V`, giving the precomposition
-   operator `TauCeti.Wkp.compOfLeftInvOnL` and the uniform norm bound
-   `TauCeti.Wkp.exists_norm_comp_le`.
+For `1 ≤ p ≤ ∞`, if `Φ` is a change of variables of order `k` from `U` into `V`
+(`TauCeti.Wkp.IsChangeOfVariables`) — `Cᵏ`,
+differentiable and injective on `U`, mapping `U` into `V`, with derivatives of orders `1`
+through `k` bounded by `L` and `|det DΦ| ≥ c > 0` on `U` — then precomposition with `Φ` is a
+bounded linear operator `TauCeti.Wkp.compL : Wkp mu V p k →L[ℝ] Wkp mu U p k` of norm at most
+`TauCeti.Wkp.compLBound p k L c`. For a `Cᵏ` diffeomorphism with bounded derivatives in both
+directions this gives a Banach-space isomorphism `TauCeti.Wkp.compLEquiv`. The chain rule for
+the weak Hessian of `u ∘ Φ` is in `TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian`.
+
+Precomposition by a `Cᵏ` map with a differentiable left inverse and the uniform norm bound
+are in `TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.LeftInverse`.
 
 ## The argument
 
@@ -71,23 +64,15 @@ via `TauCeti.Wkp.ofExponentLEL`, passing `q → ∞` with
 `TauCeti.ae_norm_le_of_eventually_nnreal_eLpNorm_le`, and gluing the local weak derivatives via
 `TauCeti.exists_hasWeakFDerivOn_iSup`.
 
-For the weak Hessian chain rule along a nonlinear change of variables `Φ` of order two
-(`1 ≤ p < ∞`), the weak gradient of `u ∘ Φ` is `DΦ† (∇u ∘ Φ)`, so in an orthonormal basis `(bᵢ)`
-each of its components is `⟪∇(u ∘ Φ), c⟫ = ∑ᵢ ⟪DΦ c, bᵢ⟫ ⟪∇u(Φ ·), bᵢ⟫`, a sum of products of
-the `C¹` coefficients `⟪DΦ c, bᵢ⟫` with functions `⟪∇u(Φ ·), bᵢ⟫` in `W^{1,p}(U)`. Differentiating
-with the product rule (`TauCeti.HasWeakLineDerivOn.contDiffOn_smul_of_ne_zero`) and using
-uniqueness of weak derivatives gives the chain rule for the weak Hessian.
-
 ## Main declarations
 
-* `TauCeti.Wkp.IsChangeOfVariables`: bundled `Cᵏ` change-of-variables hypotheses, including
-  `IsChangeOfVariables.of_leftInvOn`.
+* `TauCeti.Wkp.IsChangeOfVariables`: bundled `Cᵏ` change-of-variables hypotheses.
 * `TauCeti.Wkp.compL`, `TauCeti.Wkp.compLEquiv`: bounded precomposition and diffeomorphism
   invariance on `W^{k,p}` for `1 ≤ p ≤ ∞`.
+* `TauCeti.Wkp.exists_value_ae_eq_comp_of_isCompact_closure`: a Sobolev representative pulls
+  back along a sufficiently smooth change of variables on a relatively compact patch.
 * `TauCeti.Wkp.IsChangeOfVariables.ofReal_pow_mul_eLpNorm_iteratedFDeriv_comp_le`: the Faà di
   Bruno bound in `Lᵖ` for derivatives of `f ∘ Φ` measured in units of a length scale `h`.
-* `TauCeti.Wkp.compOfLeftInvOnL`, `TauCeti.Wkp.exists_norm_comp_le`: precomposition and uniform
-  norm bound for left-invertible `Cᵏ` maps across all orders `k : ℕ` and exponents `1 ≤ p ≤ ∞`.
 * `TauCeti.Wkp.IsChangeOfVariables.w1pCompL`: the first-order change of variables
   `TauCeti.W1p.compL` along a change of variables of order at least one.
 * `TauCeti.Wkp.IsChangeOfVariables.w1pCompL_restrictL_eq_restrictL_w1pCompL`: the first-order
@@ -99,9 +84,6 @@ uniqueness of weak derivatives gives the chain rule for the weak Hessian.
   boundary values move forward along a change of variables.
 * `TauCeti.Wkp.gradient_firstOrder_compL_ae`: the chain rule `∇(u ∘ Φ) = DΦ† ∇u(Φ ·)` for the
   weak gradient.
-* `TauCeti.Wkp.inner_iteratedGradient_compL_ae`: the chain rule
-  `D²(u ∘ Φ) = DΦ† ∘ D²u(Φ ·) ∘ DΦ + ⟪∇u(Φ ·), D²Φ⟫` for the weak Hessian along a change of
-  variables `Φ` of order two.
 
 ## References
 
@@ -126,9 +108,6 @@ namespace TauCeti.Wkp
 
 private theorem max_one_pos (L : ℝ) : 0 < max 1 L :=
   zero_lt_one.trans_le (le_max_left 1 L)
-
-private theorem inv_max_one_pow_pos (L' : ℝ) (n : ℕ) : 0 < (max 1 L' ^ n)⁻¹ :=
-  inv_pos.2 (pow_pos (max_one_pos L') n)
 
 private theorem max_one_pow_mul_card_nonneg (L : ℝ) (i : ℕ) :
     0 ≤ max 1 L ^ i * (Fintype.card (OrderedFinpartition i) : ℝ) :=
@@ -299,7 +278,7 @@ theorem affineIsometryEquiv_comp_comp {F : Type*} [NormedAddCommGroup F] [InnerP
       ext y
       simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_comp,
         ContinuousLinearMap.coe_coe, Function.comp_apply, LinearIsometryEquiv.toLinearEquiv_symm,
-        LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.symm_symm, LinearEquiv.coe_coe,
+        LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.symm_symm, LinearEquiv.coe_toLinearMap,
         LinearIsometryEquiv.coe_symm_toLinearEquiv, LinearIsometryEquiv.coe_toLinearEquiv,
         LinearEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply, hA, hB, w]
     have hw : |LinearMap.det (w.toLinearEquiv : E →ₗ[ℝ] E)| = 1 := by
@@ -345,39 +324,23 @@ theorem exists_of_isCompact_closure {n : WithTop ℕ∞} {Ω : Set E}
       pos := hc
       le_abs_det := fun x hx ↦ hcdet x (subset_closure hx) }⟩
 
+/-- A homeomorphism of class `Cⁿ` with differentiable inverse is a change of variables
+of every order `k ≤ n` on any patch with compact closure, provided `1 ≤ n`. -/
+theorem exists_of_contDiff_homeomorph {e : E ≃ₜ E} {n : WithTop ℕ∞}
+    (he : ContDiff ℝ n e) (he' : Differentiable ℝ e.symm) (hk : k ≤ n) (hn : 1 ≤ n)
+    (hUc : IsCompact (closure (U : Set E))) (hUV : MapsTo e U V) :
+    ∃ L c, IsChangeOfVariables k U V e L c :=
+  exists_of_isCompact_closure isOpen_univ he.contDiffOn hk hn e.injective.injOn
+    (fun _ _ ↦ e.symm.toEquiv.det_fderiv_symm_ne_zero he'.differentiableAt
+      (he.differentiable (ne_of_gt (zero_lt_one.trans_le hn))).differentiableAt)
+    hUc (subset_univ _) hUV
+
 /-- The identity map is a change of variables of every order from `U` to itself, with constants
 `1` and `1`. -/
 theorem id (k : ℕ) (U : Opens E) : IsChangeOfVariables k U U _root_.id 1 1 := by
   convert add_const (k := k) (U := U) (V := U) (0 : E) (fun _ hx => by simpa using hx) using 1
   ext x
   exact (add_zero x).symm
-
-/-- **A `Cᵏ` map with a differentiable left inverse is a change of variables.** If `k ≥ 1`, `Φ` is
-`Cᵏ` on `U` with derivatives of orders `1` through `k` bounded by `L` and maps `U` into `V`, and
-`Ψ` is differentiable on `V` with `Ψ (Φ x) = x` and `‖fderiv ℝ Ψ (Φ x)‖ ≤ L'` on `U`, then `Φ` is
-a change of variables of order `k` with Jacobian lower bound `(max 1 L' ^ finrank ℝ E)⁻¹`. -/
-theorem of_leftInvOn {Ψ : E → E} {L' : ℝ} (hk : 1 ≤ k) (hΦ : ContDiffOn ℝ k Φ U)
-    (hΨ : DifferentiableOn ℝ Ψ V) (hmaps : MapsTo Φ U V) (hΨΦ : LeftInvOn Ψ Φ U)
-    (hL : ∀ i, 1 ≤ i → i ≤ k → ∀ x ∈ (U : Set E), ‖iteratedFDeriv ℝ i Φ x‖ ≤ L)
-    (hL' : ∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') :
-    IsChangeOfVariables k U V Φ L (max 1 L' ^ Module.finrank ℝ E)⁻¹ := by
-  have hdiff : DifferentiableOn ℝ Φ U :=
-    hΦ.differentiableOn (by exact_mod_cast Nat.one_le_iff_ne_zero.1 hk)
-  refine
-    { contDiffOn := hΦ
-      differentiableOn := hdiff
-      injOn := hΨΦ.injOn
-      mapsTo := hmaps
-      norm_iteratedFDeriv_le := hL
-      pos := inv_max_one_pow_pos L' _
-      le_abs_det := fun x hx => ?_ }
-  have hΦx : DifferentiableAt ℝ Φ x := (hdiff x hx).differentiableAt (U.isOpen.mem_nhds hx)
-  have hΨx : DifferentiableAt ℝ Ψ (Φ x) :=
-    (hΨ (Φ x) (hmaps hx)).differentiableAt (V.isOpen.mem_nhds (hmaps hx))
-  have hev : Ψ ∘ Φ =ᶠ[𝓝 x] _root_.id :=
-    Filter.eventuallyEq_of_mem (U.isOpen.mem_nhds hx) fun y hy => hΨΦ hy
-  exact hΦx.inv_pow_le_abs_det_fderiv_of_comp_eventuallyEq_id hΨx hev
-    ((hL' x hx).trans (le_max_right 1 L'))
 
 variable [MeasurableSpace E] [BorelSpace E] {mu : Measure E}
 
@@ -583,8 +546,9 @@ private theorem exists_comp_of_contDiffOn (h : IsChangeOfVariables k U V Φ L c)
       ‖w‖ ≤ compLBound p k L c * ‖u‖ := by
   have hfΦ : ContDiffOn ℝ k (f ∘ Φ) U := hf.comp h.contDiffOn h.mapsTo
   have hbound := fun i (hi : i ≤ k) => eLpNorm_iteratedFDeriv_comp_le_norm h u hf hu hi
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (f ∘ Φ)) p (mu.restrict U) := fun i hi =>
-    (hbound i hi).trans_lt ENNReal.ofReal_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((hbound i hi).trans_lt ENNReal.ofReal_lt_top)
   obtain ⟨w, hw⟩ := exists_value_ae_eq_of_contDiffOn k hfΦ hmem
   refine ⟨w, ?_, ?_⟩
   · filter_upwards [hw, h.ae_comp hu] with x hx hux
@@ -765,7 +729,7 @@ private theorem exists_comp_top_one (h : IsChangeOfVariables 1 U V Φ L c) (u : 
     Lp.compOfMapLeSmul ℝ h.aemeasurable ENNReal.ofReal_ne_top h.map_restrict_le' (value 1 u)
   set g₀ : E → E := fun x => (fderiv ℝ Φ x).adjoint (iteratedGradient 0 u (Φ x))
   have hweak₀ : HasWeakFDerivOn mu U u₀ (fun x => innerSL ℝ (g₀ x)) := by
-    have hc0 := (hasWeakFDerivOn_value u).comp_contDiffOn_diffeo h.contDiffOn h.injOn
+    have hc0 := (hasWeakFDerivOn_value u).comp_contDiffOn_diffeo h.contDiffOn
       (fun x hx => abs_ne_zero.1 (h.pos.trans_le (h.le_abs_det x hx)).ne') h.mapsTo
     refine (hc0.congr_ae (Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) h.aemeasurable ENNReal.ofReal_ne_top
       h.map_restrict_le' (value 1 u)).symm).congr_ae_deriv (.of_forall fun x => ?_)
@@ -1021,6 +985,20 @@ theorem compL_eq_iff (h : IsChangeOfVariables k U V Φ L c) (u : Wkp mu V p k)
   ⟨fun hw => hw ▸ value_compL_ae h u,
     fun hw => ext k (Lp.ext ((value_compL_ae h u).trans hw.symm))⟩
 
+/-- Pulling a Sobolev representative back along an injective `Cⁿ` map preserves its order `k`
+on a relatively compact patch, provided `k ≤ n`, `1 ≤ n` and the Jacobian determinant does not
+vanish on the patch closure. -/
+theorem exists_value_ae_eq_comp_of_isCompact_closure {n : WithTop ℕ∞} {S : Set E}
+    (hS : IsOpen S) (hΦ : ContDiffOn ℝ n Φ S) (hk : k ≤ n) (hn : 1 ≤ n) (hinj : InjOn Φ U)
+    (hdet : ∀ x ∈ closure (U : Set E), (fderiv ℝ Φ x).det ≠ 0)
+    (hUc : IsCompact (closure (U : Set E))) (hUS : closure (U : Set E) ⊆ S)
+    (hUV : MapsTo Φ U V) {f : E → ℝ} {w : Wkp mu V p k}
+    (hw : value k w =ᵐ[mu.restrict V] f) :
+    ∃ w' : Wkp mu U p k, value k w' =ᵐ[mu.restrict U] f ∘ Φ := by
+  obtain ⟨L, c, h⟩ := IsChangeOfVariables.exists_of_isCompact_closure
+    hS hΦ hk hn hinj hdet hUc hUS hUV
+  exact ⟨compL h w, (value_compL_ae h w).trans (h.ae_comp hw)⟩
+
 /-- `compL h` increases norms by at most the factor `compLBound p k L c`. -/
 theorem norm_compL_le (h : IsChangeOfVariables k U V Φ L c) (u : Wkp mu V p k) :
     ‖compL h u‖ ≤ compLBound p k L c * ‖u‖ :=
@@ -1066,6 +1044,16 @@ theorem lowerOrder_compL (h : IsChangeOfVariables (k + 1) U V Φ L c)
   refine ((compL_eq_iff _ _ _).2 ?_).symm
   filter_upwards [value_compL_ae h u] with x hx
   rw [← value_succ, hx, value_succ]
+
+/-- Truncating a Sobolev function after precomposition is precomposition after truncation. -/
+theorem toOrderL_compL (h : IsChangeOfVariables k U V Φ L c)
+    {j : ℕ} (hj : j ≤ k) (u : Wkp mu V p k) :
+    toOrderL hj (compL h u) = compL (h.mono hj) (toOrderL hj u) := by
+  apply ext j
+  apply Lp.ext
+  rw [value_toOrderL]
+  filter_upwards [value_compL_ae h u, value_compL_ae (h.mono hj) (toOrderL hj u)] with x hx hy
+  rw [hx, hy, value_toOrderL]
 
 /-- The first-order change of variables `TauCeti.W1p.compL` along a change of variables `Φ` of
 order at least one: precomposition with `Φ` as a bounded operator `W^{1,p}(V) →L[ℝ] W^{1,p}(U)`. -/
@@ -1135,7 +1123,7 @@ theorem gradient_firstOrder_compL_ae (h : IsChangeOfVariables (k + 1) U V Φ L c
     W1p.gradient (firstOrder k (compL h u)) =ᵐ[mu.restrict U]
       fun x => (fderiv ℝ Φ x).adjoint (W1p.gradient (firstOrder k u) (Φ x)) := by
   have hc1 : ContDiffOn ℝ 1 Φ U := h.contDiffOn.of_le (by exact_mod_cast Nat.le_add_left 1 k)
-  have h1 := (W1p.hasWeakFDerivOn (firstOrder k u)).comp_contDiffOn_diffeo hc1 h.injOn
+  have h1 := (W1p.hasWeakFDerivOn (firstOrder k u)).comp_contDiffOn_diffeo hc1
     (fun x hx => abs_ne_zero.1 (h.pos.trans_le (h.le_abs_det x hx)).ne') h.mapsTo
   have heq : (W1p.value (firstOrder k (compL h u)) : E → ℝ) =ᵐ[mu.restrict U]
       fun x => W1p.value (firstOrder k u) (Φ x) := by
@@ -1158,124 +1146,6 @@ theorem firstOrder_compL (h : IsChangeOfVariables (k + 1) U V Φ L c) (hp : p �
   refine W1p.ext_value (Lp.ext ?_)
   filter_upwards [value_compL_ae h u, h.value_w1pCompL_ae hp (firstOrder k u)] with x h1 h2
   rw [h2, value_firstOrder, value_firstOrder, h1]
-
-/-- At almost every point, the weak gradient of `d ∈ W^{1,p}(V)` pairs with every direction `f`
-as `⟪D²u f, c⟫` once it does so with the vectors of an orthonormal basis. -/
-private theorem ae_forall_inner_gradient_eq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    (u : Wkp mu V p 2) (c : E) (d : W1p mu V p)
-    (hd : ∀ i, (fun y => ⟪W1p.gradient d y, b i⟫_ℝ) =ᵐ[mu.restrict V]
-      fun y => ⟪iteratedGradient 1 u y (b i), c⟫_ℝ) :
-    ∀ᵐ y ∂mu.restrict V, ∀ f : E,
-      ⟪W1p.gradient d y, f⟫_ℝ = ⟪iteratedGradient 1 u y f, c⟫_ℝ := by
-  filter_upwards [ae_all_iff.2 hd] with y hy f
-  have hL : (innerSL ℝ (W1p.gradient d y) : E →L[ℝ] ℝ) =
-      (innerSL ℝ c).comp (iteratedGradient 1 u y) :=
-    ContinuousLinearMap.coe_injective (b.toBasis.ext fun i => by
-      simpa [real_inner_comm c] using hy i)
-  simpa [real_inner_comm c] using congrArg (fun T => T f) hL
-
-/-- For `u ∈ W^{2,p}(V)` and a direction `c₀`, the function `⟪∇u(Φ ·), c₀⟫` lies in `W^{1,p}(U)`,
-with weak gradient components `⟪D²u(Φ x) (DΦ(x) f), c₀⟫`. -/
-private theorem exists_w1p_value_eq_inner_gradient_comp (h : IsChangeOfVariables 2 U V Φ L c)
-    (hp : p ≠ ⊤) (u : Wkp mu V p 2) (c₀ : E) :
-    ∃ w : W1p mu U p, ∀ᵐ x ∂mu.restrict U,
-      W1p.value w x = ⟪iteratedGradient 0 (lowerOrder 1 u) (Φ x), c₀⟫_ℝ ∧ ∀ f : E,
-        ⟪W1p.gradient w x, f⟫_ℝ = ⟪iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x f), c₀⟫_ℝ := by
-  obtain ⟨d, hdv, hdg⟩ := exists_w1p_value_eq_inner_gradient u c₀
-  have hdg' := ae_forall_inner_gradient_eq (stdOrthonormalBasis ℝ E) u c₀ d fun i => hdg _
-  refine ⟨W1p.compL Φ hp h.differentiableOn h.injOn h.mapsTo h.norm_fderiv_le h.pos h.le_abs_det d,
-    ?_⟩
-  filter_upwards [W1p.value_compL_ae Φ hp h.differentiableOn h.injOn h.mapsTo h.norm_fderiv_le
-    h.pos h.le_abs_det d, W1p.gradient_compL_ae Φ hp h.differentiableOn h.injOn h.mapsTo
-    h.norm_fderiv_le h.pos h.le_abs_det d, h.ae_comp hdv, h.ae_comp hdg'] with x h1 h2 h3 h4
-  refine ⟨h1.trans h3, fun f => ?_⟩
-  rw [h2, ContinuousLinearMap.adjoint_inner_left, h4]
-
-/-- Each component `⟪∇(u ∘ Φ), c₀⟫` of the weak gradient of `u ∘ Φ` is weakly differentiable in
-every direction `f`, with derivative `⟪D²u(Φ x) (DΦ(x) f), DΦ(x) c₀⟫ + ⟪∇u(Φ x), D²Φ(x) f c₀⟫`. -/
-private theorem hasWeakLineDerivOn_inner_gradient_firstOrder_compL
-    (h : IsChangeOfVariables 2 U V Φ L c) (hp : p ≠ ⊤) (u : Wkp mu V p 2) (c₀ f : E) :
-    HasWeakLineDerivOn mu U (fun x => ⟪W1p.gradient (firstOrder 1 (compL h u)) x, c₀⟫_ℝ)
-      (fun x => ⟪iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x f), fderiv ℝ Φ x c₀⟫_ℝ +
-        ⟪iteratedGradient 0 (lowerOrder 1 u) (Φ x), fderiv ℝ (fderiv ℝ Φ) x f c₀⟫_ℝ) f := by
-  set b := stdOrthonormalBasis ℝ E
-  set G := iteratedGradient 0 (lowerOrder 1 u)
-  have hΦ1 : ContDiffOn ℝ 1 (fderiv ℝ Φ) U := h.contDiffOn_fderiv
-  -- The weak gradient of `u ∘ Φ` is `DΦ(x)† ∇u(Φ x)`.
-  have hgrad : ∀ᵐ x ∂mu.restrict U,
-      W1p.gradient (firstOrder 1 (compL h u)) x = (fderiv ℝ Φ x).adjoint (G (Φ x)) := by
-    filter_upwards [gradient_firstOrder_compL_ae h u] with x hx
-    rw [hx, gradient_firstOrder_one]
-  -- In the basis `(bᵢ)`, `⟪∇(u ∘ Φ), c₀⟫ = ∑ᵢ ⟪bᵢ, DΦ c₀⟫ wᵢ` with `wᵢ = ⟪∇u(Φ ·), bᵢ⟫` in
-  -- `W^{1,p}(U)`, and the coefficients `⟪bᵢ, DΦ c₀⟫` are `C¹` on `U`.
-  choose w hw using fun i => exists_w1p_value_eq_inner_gradient_comp h hp u (b i)
-  have hψ (i : Fin _) : ContDiffOn ℝ 1 (fun x => ⟪b i, fderiv ℝ Φ x c₀⟫_ℝ) U :=
-    contDiffOn_const.inner ℝ (hΦ1.clm_apply contDiffOn_const)
-  have hψd (i : Fin _) : ∀ x ∈ (U : Set E),
-      fderiv ℝ (fun x => ⟪b i, fderiv ℝ Φ x c₀⟫_ℝ) x f =
-        ⟪b i, fderiv ℝ (fderiv ℝ Φ) x f c₀⟫_ℝ := fun x hx => by
-    have hdx : DifferentiableAt ℝ (fderiv ℝ Φ) x :=
-      (hΦ1.differentiableOn one_ne_zero x hx).differentiableAt (U.isOpen.mem_nhds hx)
-    rw [((hasFDerivAt_const (b i) x).inner ℝ
-      (hdx.hasFDerivAt.clm_apply (hasFDerivAt_const c₀ x))).fderiv]
-    simp
-  have hsum := HasWeakLineDerivOn.sum (μ := mu) (Ω := U) Finset.univ fun i _ =>
-    (((W1p.hasWeakFDerivOn (w i)).hasWeakLineDerivOn f).contDiffOn_smul_of_ne_zero
-      (hψ i) one_ne_zero)
-  refine (hsum.congr_ae ?_).congr_ae_deriv ?_
-  · filter_upwards [hgrad, ae_all_iff.2 hw] with x h1 h2
-    rw [h1, ContinuousLinearMap.adjoint_inner_left, ← b.sum_inner_mul_inner]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [(h2 i).1, smul_eq_mul, mul_comm]
-  · filter_upwards [ae_restrict_mem U.isOpen.measurableSet, ae_all_iff.2 hw] with x hx h2
-    simp only [innerSL_apply_apply, smul_eq_mul, hψd _ x hx, (h2 _).1, (h2 _).2,
-      Finset.sum_add_distrib]
-    rw [← b.sum_inner_mul_inner (iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x f)),
-      ← b.sum_inner_mul_inner (G (Φ x))]
-    congr 1 <;> exact Finset.sum_congr rfl fun i _ => by ring
-
-/-- **The chain rule for the weak Hessian.** Let `Φ` be a change of variables of order two from `U`
-into `V`, and `1 ≤ p < ∞`. For `u ∈ W^{2,p}(V)`, the weak Hessian of `u ∘ Φ ∈ W^{2,p}(U)` is
-
-`⟪D²(u ∘ Φ)(x) f, g⟫ = ⟪D²u(Φ x) (DΦ(x) f), DΦ(x) g⟫ + ⟪∇u(Φ x), D²Φ(x) f g⟫`
-
-for almost every `x ∈ U` and all directions `f` and `g`. Here `D²u` is the weak Hessian
-`TauCeti.Wkp.iteratedGradient 1 u` and `∇u` the weak gradient
-`TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)`; `DΦ` and `D²Φ` are the classical
-derivatives. For a linear `Φ` the last term vanishes
-(`TauCeti.Wkp.exists_value_ae_eq_comp_continuousLinearEquiv`). -/
-theorem inner_iteratedGradient_compL_ae (h : IsChangeOfVariables 2 U V Φ L c) (hp : p ≠ ⊤)
-    (u : Wkp mu V p 2) :
-    ∀ᵐ x ∂mu.restrict U, ∀ f g : E,
-      ⟪iteratedGradient 1 (compL h u) x f, g⟫_ℝ =
-        ⟪iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x f), fderiv ℝ Φ x g⟫_ℝ +
-          ⟪iteratedGradient 0 (lowerOrder 1 u) (Φ x), fderiv ℝ (fderiv ℝ Φ) x f g⟫_ℝ := by
-  set b := stdOrthonormalBasis ℝ E
-  set G := iteratedGradient 0 (lowerOrder 1 u)
-  -- Uniqueness of weak derivatives identifies the entries `⟪D²(u ∘ Φ) f, c₀⟫`.
-  have hentry (c₀ f : E) : (fun x => ⟪iteratedGradient 1 (compL h u) x f, c₀⟫_ℝ)
-      =ᵐ[mu.restrict U] fun x => ⟪iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x f), fderiv ℝ Φ x c₀⟫_ℝ +
-        ⟪G (Φ x), fderiv ℝ (fderiv ℝ Φ) x f c₀⟫_ℝ := by
-    have h' := ((hasWeakFDerivOn_iteratedGradient 0 (compL h u)).clm_comp
-      (innerSL ℝ c₀)).hasWeakLineDerivOn f
-    rw [← gradient_firstOrder_one] at h'
-    simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm _ c₀] at h'
-    exact h'.ae_eq (hasWeakLineDerivOn_inner_gradient_firstOrder_compL h hp u c₀ f)
-  -- Both sides are bilinear in `(f, g)`, so they agree once they agree on a basis: the right side
-  -- is `⟪N x f, g⟫` for the operator `N x` below.
-  set N : E → E →L[ℝ] E := fun x => (fderiv ℝ Φ x).adjoint ∘L iteratedGradient 1 u (Φ x) ∘L
-    fderiv ℝ Φ x + InnerProductSpace.continuousLinearMapOfBilin
-      ((ContinuousLinearMap.compL ℝ E E ℝ (innerSL ℝ (G (Φ x)))) ∘L fderiv ℝ (fderiv ℝ Φ) x)
-  have hN (x f g : E) : ⟪N x f, g⟫_ℝ =
-      ⟪iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x f), fderiv ℝ Φ x g⟫_ℝ +
-        ⟪G (Φ x), fderiv ℝ (fderiv ℝ Φ) x f g⟫_ℝ := by
-    simp [N, inner_add_left, ContinuousLinearMap.adjoint_inner_left,
-      InnerProductSpace.continuousLinearMapOfBilin_apply]
-  filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => hentry (b j) (b i)] with x hx f g
-  have hxN : iteratedGradient 1 (compL h u) x = N x :=
-    ContinuousLinearMap.coe_injective (b.toBasis.ext fun i =>
-      InnerProductSpace.ext_inner_right_basis b.toBasis fun j => by simpa [hN] using hx i j)
-  rw [hxN, hN]
 
 /-- **Functoriality.** Precomposing with `Φ` and then with `Ψ` is precomposing with `Φ ∘ Ψ`. -/
 theorem compL_comp (hΦ : IsChangeOfVariables k V W Φ L c)
@@ -1366,133 +1236,6 @@ theorem IsChangeOfVariables.exists_w1p0_value_ae_eq_mul_value_w1pCompL {Omega O 
 
 end Local
 
-/-! ### Left-invertible `Cᵏ` maps and uniform norm bounds -/
-
-section LeftInvOn
-
-private theorem map_restrict_le_of_leftInvOn (hΦ : ContinuousOn Φ U)
-    (hΨ : DifferentiableOn ℝ Ψ V) (hmaps : MapsTo Φ U V) (hΨΦ : LeftInvOn Ψ Φ U)
-    (hL' : ∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') :
-    (mu.restrict U).map Φ ≤ ENNReal.ofReal (max 1 L' ^ Module.finrank ℝ E) • mu.restrict V :=
-  map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le mu
-    (hΦ.aemeasurable U.isOpen.measurableSet) V.isOpen hΨ hmaps hΨΦ fun x hx =>
-      (hL' x hx).trans (le_max_right 1 L')
-
-/-- **Precomposition with a left-invertible `Cᵏ` map.** For any order `k : ℕ` and exponent
-`1 ≤ p ≤ ∞`, if `Φ` is `Cᵏ` on `U` mapping `U` into `V` with derivatives of orders `1` through
-`k` bounded by `L` on `U`, and `Ψ` is differentiable on `V` with `Ψ (Φ x) = x` and
-`‖fderiv ℝ Ψ (Φ x)‖ ≤ L'` on `U`, then precomposition with `Φ` is a bounded linear operator
-`W^{k,p}(V) →L[ℝ] W^{k,p}(U)`. At `k = 0` no differentiability of `Φ` is assumed (`C⁰` is
-continuity on `U`), while for `k ≥ 1` it agrees with `compL` (`compOfLeftInvOnL_eq_compL`). -/
-def compOfLeftInvOnL : ∀ {k : ℕ}, ContDiffOn ℝ k Φ U → DifferentiableOn ℝ Ψ V →
-    MapsTo Φ U V → LeftInvOn Ψ Φ U →
-    (∀ i, 1 ≤ i → i ≤ k → ∀ x ∈ (U : Set E), ‖iteratedFDeriv ℝ i Φ x‖ ≤ L) →
-    (∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') → Wkp mu V p k →L[ℝ] Wkp mu U p k
-  | 0, hΦ, hΨ, hmaps, hΨΦ, _, hL' =>
-      Lp.compOfMapLeSmul ℝ (hΦ.continuousOn.aemeasurable U.isOpen.measurableSet)
-        ENNReal.ofReal_ne_top (map_restrict_le_of_leftInvOn hΦ.continuousOn hΨ hmaps hΨΦ hL')
-  | k + 1, hΦ, hΨ, hmaps, hΨΦ, hL, hL' =>
-      compL (IsChangeOfVariables.of_leftInvOn k.succ_pos hΦ hΨ hmaps hΨΦ hL hL')
-
-/-- For `k ≥ 1`, `compOfLeftInvOnL` agrees with `compL` applied to
-`IsChangeOfVariables.of_leftInvOn`. -/
-theorem compOfLeftInvOnL_eq_compL (hk : 1 ≤ k) (hΦ : ContDiffOn ℝ k Φ U)
-    (hΨ : DifferentiableOn ℝ Ψ V) (hmaps : MapsTo Φ U V) (hΨΦ : LeftInvOn Ψ Φ U)
-    (hL : ∀ i, 1 ≤ i → i ≤ k → ∀ x ∈ (U : Set E), ‖iteratedFDeriv ℝ i Φ x‖ ≤ L)
-    (hL' : ∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') :
-    compOfLeftInvOnL (mu := mu) (p := p) hΦ hΨ hmaps hΨΦ hL hL' =
-      compL (IsChangeOfVariables.of_leftInvOn hk hΦ hΨ hmaps hΨΦ hL hL') := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk; rfl
-
-/-- The value of `compOfLeftInvOnL` is `u ∘ Φ` almost everywhere on `U`. -/
-theorem value_compOfLeftInvOnL_ae (hΦ : ContDiffOn ℝ k Φ U) (hΨ : DifferentiableOn ℝ Ψ V)
-    (hmaps : MapsTo Φ U V) (hΨΦ : LeftInvOn Ψ Φ U)
-    (hL : ∀ i, 1 ≤ i → i ≤ k → ∀ x ∈ (U : Set E), ‖iteratedFDeriv ℝ i Φ x‖ ≤ L)
-    (hL' : ∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') (u : Wkp mu V p k) :
-    (value k (compOfLeftInvOnL hΦ hΨ hmaps hΨΦ hL hL' u) : E → ℝ) =ᵐ[mu.restrict U]
-      fun x => value k u (Φ x) := by
-  cases k with
-  | zero =>
-      rw [compOfLeftInvOnL, value_zero, value_zero]
-      exact Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (hΦ.continuousOn.aemeasurable U.isOpen.measurableSet)
-        ENNReal.ofReal_ne_top (map_restrict_le_of_leftInvOn hΦ.continuousOn hΨ hmaps hΨΦ hL') u
-  | succ m =>
-      exact value_compL_ae (IsChangeOfVariables.of_leftInvOn m.succ_pos hΦ hΨ hmaps hΨΦ hL hL') u
-
-/-- An element of `W^{k,p}(U)` is `compOfLeftInvOnL ... u` if and only if its value agrees with
-`u ∘ Φ` almost everywhere on `U`. -/
-theorem compOfLeftInvOnL_eq_iff (hΦ : ContDiffOn ℝ k Φ U) (hΨ : DifferentiableOn ℝ Ψ V)
-    (hmaps : MapsTo Φ U V) (hΨΦ : LeftInvOn Ψ Φ U)
-    (hL : ∀ i, 1 ≤ i → i ≤ k → ∀ x ∈ (U : Set E), ‖iteratedFDeriv ℝ i Φ x‖ ≤ L)
-    (hL' : ∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') (u : Wkp mu V p k) (w : Wkp mu U p k) :
-    compOfLeftInvOnL hΦ hΨ hmaps hΨΦ hL hL' u = w ↔
-      (value k w : E → ℝ) =ᵐ[mu.restrict U] fun x => value k u (Φ x) :=
-  ⟨fun hw => hw ▸ value_compOfLeftInvOnL_ae hΦ hΨ hmaps hΨΦ hL hL' u,
-    fun hw => ext k (Lp.ext ((value_compOfLeftInvOnL_ae hΦ hΨ hmaps hΨΦ hL hL' u).trans hw.symm))⟩
-
-/-- `compOfLeftInvOnL` increases norms by at most
-`compLBound p k L (max 1 L' ^ finrank ℝ E)⁻¹`. -/
-theorem norm_compOfLeftInvOnL_le (hΦ : ContDiffOn ℝ k Φ U) (hΨ : DifferentiableOn ℝ Ψ V)
-    (hmaps : MapsTo Φ U V) (hΨΦ : LeftInvOn Ψ Φ U)
-    (hL : ∀ i, 1 ≤ i → i ≤ k → ∀ x ∈ (U : Set E), ‖iteratedFDeriv ℝ i Φ x‖ ≤ L)
-    (hL' : ∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') (u : Wkp mu V p k) :
-    ‖compOfLeftInvOnL hΦ hΨ hmaps hΨΦ hL hL' u‖ ≤
-      compLBound p k L (max 1 L' ^ Module.finrank ℝ E)⁻¹ * ‖u‖ := by
-  cases k with
-  | zero =>
-      have h := Lp.norm_compOfMapLeSmul_le (𝕜 := ℝ)
-        (hΦ.continuousOn.aemeasurable U.isOpen.measurableSet) ENNReal.ofReal_ne_top
-        (map_restrict_le_of_leftInvOn hΦ.continuousOn hΨ hmaps hΨΦ hL') u
-      rw [← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (pow_nonneg (max_one_pos L').le _)] at h
-      simpa [compOfLeftInvOnL] using h
-  | succ m =>
-      exact norm_compL_le (IsChangeOfVariables.of_leftInvOn m.succ_pos hΦ hΨ hmaps hΨΦ hL hL') u
-
-/-- The operator norm of `compOfLeftInvOnL` is bounded by
-`compLBound p k L (max 1 L' ^ finrank ℝ E)⁻¹`. -/
-theorem opNorm_compOfLeftInvOnL_le (hΦ : ContDiffOn ℝ k Φ U) (hΨ : DifferentiableOn ℝ Ψ V)
-    (hmaps : MapsTo Φ U V) (hΨΦ : LeftInvOn Ψ Φ U)
-    (hL : ∀ i, 1 ≤ i → i ≤ k → ∀ x ∈ (U : Set E), ‖iteratedFDeriv ℝ i Φ x‖ ≤ L)
-    (hL' : ∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') :
-    ‖compOfLeftInvOnL (mu := mu) (p := p) hΦ hΨ hmaps hΨΦ hL hL'‖ ≤
-      compLBound p k L (max 1 L' ^ Module.finrank ℝ E)⁻¹ :=
-  ContinuousLinearMap.opNorm_le_bound _
-    (compLBound_nonneg p k L (inv_max_one_pow_pos L' _))
-    (norm_compOfLeftInvOnL_le hΦ hΨ hmaps hΨΦ hL hL')
-
-end LeftInvOn
-
 end Calculus
-
-/-- **Uniform `W^{k,p}` precomposition bound for left-invertible `Cᵏ` maps.** For a
-finite-dimensional real inner product space `E`, order `k`, and derivative bounds `L` and `L'`,
-there is a constant `C > 0` (depending only on `E`, `k`, `L`, and `L'`; see
-`TauCeti.Wkp.norm_compOfLeftInvOnL_le` and `TauCeti.Wkp.compLBound_le_compLBound_one` for the
-explicit bound `compLBound 1 k L (max 1 L' ^ finrank ℝ E)⁻¹` depending on `E` only through
-`Module.finrank ℝ E`) such that for every additive Haar measure `mu`, every exponent `1 ≤ p ≤ ∞`,
-open sets `U, V ⊆ E`, `Cᵏ` map `Φ : E → E` on `U` mapping `U` into `V` with derivatives of orders
-`1` through `k` bounded by `L` on `U`, and differentiable left inverse `Ψ` on `V` satisfying
-`‖fderiv ℝ Ψ (Φ x)‖ ≤ L'` on `U`, precomposition with `Φ` carries each `u ∈ W^{k,p}(V)` to an
-element `w ∈ W^{k,p}(U)` of norm at most `C * ‖u‖` whose value agrees with `u ∘ Φ` almost
-everywhere on `U`. -/
-theorem exists_norm_comp_le (E : Type*) [MeasurableSpace E] [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] (k : ℕ) (L L' : ℝ) :
-    ∃ C > 0, ∀ (mu : Measure E) [mu.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)]
-      {U V : Opens E} {Φ Ψ : E → E},
-      ContDiffOn ℝ k Φ U → DifferentiableOn ℝ Ψ V → MapsTo Φ U V → LeftInvOn Ψ Φ U →
-      (∀ i, 1 ≤ i → i ≤ k → ∀ x ∈ (U : Set E), ‖iteratedFDeriv ℝ i Φ x‖ ≤ L) →
-      (∀ x ∈ (U : Set E), ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') →
-      ∀ u : Wkp mu V p k, ∃ w : Wkp mu U p k,
-        (value k w : E → ℝ) =ᵐ[mu.restrict U] (fun x => value k u (Φ x)) ∧ ‖w‖ ≤ C * ‖u‖ := by
-  set c : ℝ := (max 1 L' ^ Module.finrank ℝ E)⁻¹
-  have hc0 : 0 < c := inv_max_one_pow_pos L' _
-  have hc1 : c ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ (le_max_left 1 L'))
-  refine ⟨compLBound 1 k L c, compLBound_pos 1 k L hc0,
-    fun mu _ p _ {U V Φ Ψ} hΦ hΨ hmaps hΨΦ hL hL' u =>
-      ⟨compOfLeftInvOnL hΦ hΨ hmaps hΨΦ hL hL' u,
-        value_compOfLeftInvOnL_ae hΦ hΨ hmaps hΨΦ hL hL' u,
-        (norm_compOfLeftInvOnL_le hΦ hΨ hmaps hΨΦ hL hL' u).trans
-          (mul_le_mul_of_nonneg_right (compLBound_le_compLBound_one Fact.out k L hc0 hc1)
-            (norm_nonneg u))⟩⟩
 
 end TauCeti.Wkp

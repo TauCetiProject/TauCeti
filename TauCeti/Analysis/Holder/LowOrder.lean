@@ -156,8 +156,8 @@ private def ofC1HolderSpace (g : C1HolderSpace α E F) : CkHolderSpace 1 α E F 
   ofContDiff g (by exact_mod_cast g.contDiff_one)
     (fun i hi ↦ ⟨‖g‖, fun x ↦ by
       obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
-      · rw [norm_iteratedFDeriv_zero, ← C1HolderSpace.toBoundedContinuousFunction_apply]
-        exact (norm_coe_le_norm _ x).trans g.norm_toBoundedContinuousFunction_le
+      · rw [norm_iteratedFDeriv_zero]
+        exact g.norm_apply_le x
       · rw [norm_iteratedFDeriv_one, C1HolderSpace.fderiv_eq]
         exact ((C1HolderSpace.fderiv g).norm_apply_le x).trans g.norm_fderiv_le⟩) <| by
     obtain ⟨C, hC⟩ := g.memHolder_fderiv

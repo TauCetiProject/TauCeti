@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.Covering.Basic
+public import Mathlib.Topology.Connected.LocallyConnected
 
 import TauCeti.Topology.Covering.Comp
 import TauCeti.Topology.Covering.Homeomorph
@@ -25,7 +26,10 @@ neighbourhood meeting `s`, so no neighbourhood of it is evenly covered by a surj
 Mathlib's `IsCoveringMap` allows empty fibres, which is exactly what makes the clopen statement
 work without assuming `p` surjective or `s = X`. In particular the inclusion of a clopen subset is
 a covering map, so a covering map with finite fibres restricts to a covering map on every clopen
-subset of its domain, such as a connected component of a locally connected total space.
+subset of its domain. Over a locally connected base the finite-fibre assumption is unnecessary.
+This applies to connected components of a locally connected total space. Likewise a
+covering map into one summand of a disjoint union is a covering map into the union, with empty
+fibres over the other summand.
 
 The number of points in a fibre of a covering map is locally constant: an evenly covered
 neighbourhood identifies the fibres over all of its points. So for any type `α`, the set of points
@@ -37,6 +41,10 @@ whose fibre is in bijection with `α` is clopen.
   subspace with the subspace inclusion is a covering map.
 * `IsCoveringMap.domRestrict_of_isClopen`: the restriction of a covering map with finite fibres to a
   clopen subset of its domain is a covering map.
+* `IsCoveringMap.domRestrict_of_isClopen_of_locallyConnectedSpace`: over a locally connected
+  base a covering map restricts to every clopen subset, with no finiteness assumption.
+* `IsCoveringMap.sumInl_comp`, `IsCoveringMap.sumInr_comp`: a covering map into one summand of a
+  disjoint union is a covering map into the union.
 * `IsCoveringMap.isClopen_setOf_nonempty_fiber_equiv`: the points whose fibre is in bijection
   with a given type form a clopen set.
 * `IsCoveringMap.nonempty_fiber_equiv`: over a preconnected base all fibres are in bijection, and
@@ -45,6 +53,8 @@ whose fibre is in bijection with `α` is clopen.
 -/
 
 public section
+
+open Set Topology
 
 namespace IsCoveringMap
 
@@ -69,6 +79,68 @@ theorem domRestrict_of_isClopen {p : E → X} (hp : IsCoveringMap p)
     (hfin : ∀ x, (p ⁻¹' {x}).Finite) {t : Set E} (ht : IsClopen t) :
     IsCoveringMap (t.domRestrict p) :=
   hp.comp (IsCoveringMap.id.subtypeVal_comp ht) hfin
+
+/-- Over a locally connected base, a covering map restricts to a covering map on any clopen
+subset of its domain, without a finite-fibre assumption. -/
+theorem domRestrict_of_isClopen_of_locallyConnectedSpace [LocallyConnectedSpace X]
+    {p : E → X} (hp : IsCoveringMap p) {t : Set E} (ht : IsClopen t) :
+    IsCoveringMap (t.domRestrict p) := by
+  intro x
+  have hpc := hp.continuous
+  obtain ⟨hd, U, hxU, hU, _, H, hH⟩ := hp x
+  obtain ⟨V, ⟨hV, hxV, hVc⟩, hVU⟩ :=
+    (LocallyConnectedSpace.open_connected_basis x).mem_iff.mp (hU.mem_nhds hxU)
+  let g : V × (p ⁻¹' {x}) → E := fun z ↦ H.symm (⟨z.1, hVU z.1.property⟩, z.2)
+  have hg : Continuous g := by fun_prop
+  have hpg (z : V × (p ⁻¹' {x})) : p (g z) = z.1 := by
+    simpa only [g, Homeomorph.apply_symm_apply] using (hH (H.symm
+      (⟨z.1, hVU z.1.property⟩, z.2))).symm
+  have hmem (v : V) (i : p ⁻¹' {x}) : g (v, i) ∈ t ↔ g (⟨x, hxV⟩, i) ∈ t := by
+    let : PreconnectedSpace V := Subtype.preconnectedSpace hVc.isPreconnected
+    have hc : IsClopen {v : V | g (v, i) ∈ t} :=
+      ht.preimage (hg.comp (continuous_id.prodMk continuous_const))
+    constructor <;> intro h
+    · exact hc.connectedComponent_subset h
+        (by simp only [PreconnectedSpace.connectedComponent_eq_univ, mem_univ])
+    · exact hc.connectedComponent_subset h
+        (by simp only [PreconnectedSpace.connectedComponent_eq_univ, mem_univ])
+  let J : Set (p ⁻¹' {x}) := {i | g (⟨x, hxV⟩, i) ∈ t}
+  let K : (t.domRestrict p) ⁻¹' V ≃ₜ V × J :=
+    { toFun e := (⟨p e, e.property⟩, ⟨(H ⟨e, hVU e.property⟩).2, by
+        apply (hmem ⟨p e, e.property⟩ _).1
+        have hv : (H ⟨(e : t), hVU e.property⟩).1 = ⟨p e, hVU e.property⟩ :=
+          Subtype.ext (hH _)
+        simpa only [g, ← hv, Prod.mk.eta, Homeomorph.symm_apply_apply] using e.val.property⟩)
+      invFun z := ⟨⟨g (z.1, z.2), (hmem z.1 z.2).2 z.2.property⟩, by
+        simpa only [mem_preimage, Set.domRestrict_apply, hpg] using z.1.property⟩
+      left_inv e := by
+        apply Subtype.ext
+        apply Subtype.ext
+        have hv : (H ⟨(e : t), hVU e.property⟩).1 = ⟨p e, hVU e.property⟩ :=
+          Subtype.ext (hH _)
+        simp only [g, ← hv, Prod.mk.eta, Homeomorph.symm_apply_apply]
+      right_inv z := by
+        apply Prod.ext
+        · exact Subtype.ext (hpg _)
+        · apply Subtype.ext
+          exact congrArg Prod.snd (H.apply_symm_apply (⟨z.1, hVU z.1.property⟩, z.2))
+      continuous_toFun := by fun_prop
+      continuous_invFun := by fun_prop }
+  exact IsEvenlyCovered.to_isEvenlyCovered_preimage
+    ⟨inferInstance, V, hxV, hV, hV.preimage (hp.continuous.comp continuous_subtypeVal), K,
+      fun _ ↦ rfl⟩
+
+/-- **A covering map into the left summand of a disjoint union is a covering map into the union.**
+The summand is clopen, and it is homeomorphic to its image. -/
+theorem sumInl_comp {Y : Type*} [TopologicalSpace Y] {p : E → X} (hp : IsCoveringMap p) :
+    IsCoveringMap (Sum.inl ∘ p : E → X ⊕ Y) :=
+  (hp.homeomorph_comp Topology.IsEmbedding.inl.toHomeomorph).subtypeVal_comp isClopen_range_inl
+
+/-- **A covering map into the right summand of a disjoint union is a covering map into the
+union.** The summand is clopen, and it is homeomorphic to its image. -/
+theorem sumInr_comp {Y : Type*} [TopologicalSpace Y] {p : E → Y} (hp : IsCoveringMap p) :
+    IsCoveringMap (Sum.inr ∘ p : E → X ⊕ Y) :=
+  (hp.homeomorph_comp Topology.IsEmbedding.inr.toHomeomorph).subtypeVal_comp isClopen_range_inr
 
 /-- **The number of points in a fibre of a covering map is locally constant.** Over an evenly
 covered neighbourhood all fibres are in bijection, so both the points whose fibre is in bijection

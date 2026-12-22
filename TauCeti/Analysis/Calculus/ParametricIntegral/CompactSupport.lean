@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.Topology.Compactness.Normed
 import TauCeti.Analysis.Calculus.FDeriv.Const
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Parametric integrals with a fixed compact support
@@ -23,6 +26,17 @@ On an open parameter domain, the integral is `C¹` when the first parameter deri
 jointly continuous, and `C²` when both the first and second are jointly continuous. The
 second derivative is also computed by integration. A general successor step reduces higher
 regularity to the regularity of the integral of the first parameter derivative.
+
+For a compactly supported `C¹` function `Φ` on a product `H × Y` of normed spaces, the derivative
+of `t ↦ ∫ y, Φ (t, y)` is the integral of the derivative of `t ↦ Φ (t, y)`
+(`hasFDerivAt_integral_of_contDiff_of_hasCompactSupport`,
+`fderiv_integral_apply_of_contDiff_of_hasCompactSupport`), and these slice derivatives are
+integrable (`integrable_fderiv_of_contDiff_of_hasCompactSupport`). For a real inner product
+space, the same holds for the pairing `t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫` with a locally integrable field
+`κ` (`hasFDerivAt_integral_inner_of_contDiff_of_hasCompactSupport`,
+`fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport`, and
+`hasDerivAt_integral_inner_of_contDiff_of_hasCompactSupport` for a real parameter), whose
+integrand is integrable (`integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport`).
 
 The lemmas `integrable_of_hasFDerivAt_of_compact_support` and
 `integrable_of_hasFDerivAt_of_hasFDerivAt_of_compact_support` give integrability of the first
@@ -234,6 +248,174 @@ theorem contDiffOn_two_integral_of_compact_support (hU : IsOpen U) (hK : IsCompa
   exact contDiffOn_succ_integral_of_compact_support (n := 1) hU hK hD hD₁ hderiv₁ hsupp
     (contDiffOn_one_integral_of_compact_support hU hK
       (fun t ht ↦ continuousOn_univ.1 (hD₁.uncurry_left t ht)) hD₂ hderiv₂ hsupp₁)
+
+section Product
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {Φ : H × Y → E}
+
+omit [NormedSpace ℝ E] in
+/-- The slices `t ↦ Φ (t, y)` vanish for `y` off the projection of the support of `Φ`. -/
+private theorem slice_eq_zero_of_notMem (t : H) {y : Y} (hy : y ∉ Prod.snd '' tsupport Φ) :
+    Φ (t, y) = 0 :=
+  image_eq_zero_of_notMem_tsupport fun h ↦ hy ⟨(t, y), h, rfl⟩
+
+variable [MeasurableSpace Y] [OpensMeasurableSpace Y] {ν : Measure Y} [IsFiniteMeasureOnCompacts ν]
+
+omit [NormedSpace ℝ E] in
+/-- The derivatives of the slices `t ↦ Φ (t, y)` of a compactly supported `C¹` function `Φ` on a
+product are integrable. -/
+theorem integrable_fderiv_of_contDiff_of_hasCompactSupport (hΦ : ContDiff 𝕜 1 Φ)
+    (hΦc : HasCompactSupport Φ) (t₀ : H) :
+    Integrable (fun y ↦ fderiv 𝕜 (fun t ↦ Φ (t, y)) t₀) ν := by
+  have hΦd := hΦ.differentiable one_ne_zero
+  rw [funext fun y ↦ (hΦd (t₀, y)).hasFDerivAt_slice_fst.fderiv]
+  exact integrable_of_hasFDerivAt_of_compact_support (D := fun t y ↦ Φ (t, y)) univ_mem
+    (hΦc.isCompact.image continuous_snd)
+    (((hΦ.continuous_fderiv one_ne_zero).comp (Continuous.prodMk_right t₀)).clm_comp
+      continuous_const)
+    (fun y ↦ (hΦd (t₀, y)).hasFDerivAt_slice_fst) fun t _ _ hy ↦ slice_eq_zero_of_notMem t hy
+
+/-- **Differentiation under the integral sign for a compactly supported `C¹` function of two
+variables.** If `Φ : H × Y → E` is `C¹` with compact support, the integral
+`t ↦ ∫ y, Φ (t, y) ∂ν` has, at every `t₀`, the derivative obtained by integrating the derivative
+of `t ↦ Φ (t, y)` at `t₀`. -/
+theorem hasFDerivAt_integral_of_contDiff_of_hasCompactSupport (hΦ : ContDiff 𝕜 1 Φ)
+    (hΦc : HasCompactSupport Φ) (t₀ : H) :
+    HasFDerivAt (fun t ↦ ∫ y, Φ (t, y) ∂ν) (∫ y, fderiv 𝕜 (fun t ↦ Φ (t, y)) t₀ ∂ν) t₀ := by
+  have hΦd := hΦ.differentiable one_ne_zero
+  rw [funext fun y ↦ (hΦd (t₀, y)).hasFDerivAt_slice_fst.fderiv]
+  exact hasFDerivAt_integral_of_compact_support (D := fun t y ↦ Φ (t, y))
+    (D₁ := fun t y ↦ (fderiv 𝕜 Φ (t, y)).comp (ContinuousLinearMap.inl 𝕜 H Y)) univ_mem
+    (hΦc.isCompact.image continuous_snd)
+    (fun t _ ↦ hΦ.continuous.comp (Continuous.prodMk_right t))
+    ((hΦ.continuous_fderiv one_ne_zero).clm_comp continuous_const).continuousOn
+    (fun t _ y ↦ (hΦd (t, y)).hasFDerivAt_slice_fst) fun t _ _ hy ↦ slice_eq_zero_of_notMem t hy
+
+/-- **Differentiation under the integral sign for a compactly supported `C¹` function of two
+variables, in a direction.** If `Φ : H × Y → E` is `C¹` with compact support, the derivative of
+`t ↦ ∫ y, Φ (t, y) ∂ν` at `t₀` along `v` is the integral of the derivatives of `t ↦ Φ (t, y)` at
+`t₀` along `v`. -/
+theorem fderiv_integral_apply_of_contDiff_of_hasCompactSupport (hΦ : ContDiff 𝕜 1 Φ)
+    (hΦc : HasCompactSupport Φ) (t₀ v : H) :
+    fderiv 𝕜 (fun t ↦ ∫ y, Φ (t, y) ∂ν) t₀ v = ∫ y, fderiv 𝕜 (fun t ↦ Φ (t, y)) t₀ v ∂ν := by
+  rw [(hasFDerivAt_integral_of_contDiff_of_hasCompactSupport hΦ hΦc t₀).fderiv,
+    ContinuousLinearMap.integral_apply
+      (integrable_fderiv_of_contDiff_of_hasCompactSupport hΦ hΦc t₀)]
+
+end Product
+
+section ProductInner
+
+open scoped RealInnerProductSpace
+
+variable {P Y F : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup Y]
+  [NormedSpace ℝ Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] {ν : Measure Y}
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] {Φ : P × Y → F} {κ : Y → F}
+
+/-- The pairing of a locally integrable field `κ` with the derivatives of the slices
+`t ↦ Φ (t, y)` of a compactly supported `C¹` function `Φ` on a product is integrable. -/
+theorem integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport (hΦ : ContDiff ℝ 1 Φ)
+    (hΦc : HasCompactSupport Φ) (hκ : LocallyIntegrable κ ν) (t₀ v : P) :
+    Integrable (fun y ↦ ⟪κ y, fderiv ℝ (fun t ↦ Φ (t, y)) t₀ v⟫) ν := by
+  have hcont : Continuous fun y ↦ fderiv ℝ (fun t ↦ Φ (t, y)) t₀ v := by
+    simp only [fun y ↦ ((hΦ.differentiable one_ne_zero) (t₀, y)).hasFDerivAt_slice_fst.fderiv]
+    exact ((hΦ.continuous_fderiv one_ne_zero).comp (Continuous.prodMk_right t₀)).clm_apply
+      continuous_const
+  refine hκ.integrable_inner_right_of_hasCompactSupport hcont
+    (HasCompactSupport.intro (hΦc.isCompact.image continuous_snd) fun y hy ↦ ?_)
+  rw [funext fun t ↦ slice_eq_zero_of_notMem t hy]
+  simp
+
+/-- The pairings `⟪κ y, ∂ₜΦ (t, y) ·⟫` of a locally integrable field `κ` with the partial
+derivatives in `t` of a compactly supported `C¹` function `Φ` on a product are measurable in `y`
+and bounded by a fixed integrable function, uniformly in `t`. -/
+private theorem exists_integrable_bound_innerSL_comp (hΦ : ContDiff ℝ 1 Φ)
+    (hΦc : HasCompactSupport Φ) (hκ : LocallyIntegrable κ ν) :
+    (∀ t, AEStronglyMeasurable (fun y ↦ (innerSL ℝ (κ y)).comp
+      ((fderiv ℝ Φ (t, y)).comp (ContinuousLinearMap.inl ℝ P Y))) ν) ∧
+    ∃ bound : Y → ℝ, Integrable bound ν ∧ ∀ t y,
+      ‖(innerSL ℝ (κ y)).comp ((fderiv ℝ Φ (t, y)).comp (ContinuousLinearMap.inl ℝ P Y))‖ ≤
+        bound y := by
+  set D : P × Y → P →L[ℝ] F := fun p ↦ (fderiv ℝ Φ p).comp (ContinuousLinearMap.inl ℝ P Y)
+  have hD : Continuous D := (hΦ.continuous_fderiv one_ne_zero).clm_comp continuous_const
+  have hDc : HasCompactSupport D := (hΦc.fderiv ℝ).comp_left
+    (g := fun A : P × Y →L[ℝ] F ↦ A.comp (ContinuousLinearMap.inl ℝ P Y)) (by simp)
+  obtain ⟨C, hC⟩ := hD.bounded_above_of_compact_support hDc
+  set K := Prod.snd '' tsupport D
+  have hK : IsCompact K := hDc.isCompact.image continuous_snd
+  have hz (t : P) {y : Y} (hy : y ∉ K) :
+      (fderiv ℝ Φ (t, y)).comp (ContinuousLinearMap.inl ℝ P Y) = 0 :=
+    image_eq_zero_of_notMem_tsupport (f := D) fun h ↦ hy ⟨_, h, rfl⟩
+  refine ⟨fun t ↦ ?_, K.indicator fun y ↦ ‖κ y‖ * C, IntegrableOn.integrable_indicator
+      ((hκ.integrableOn_isCompact hK).norm.mul_const C) hK.measurableSet, fun t y ↦ ?_⟩
+  · -- The pairing vanishes off `K`, and on `K` the field `κ` is integrable.
+    have hsupp : support (fun y ↦ (innerSL ℝ (κ y)).comp
+        ((fderiv ℝ Φ (t, y)).comp (ContinuousLinearMap.inl ℝ P Y))) ⊆ K := fun y hy ↦
+      by_contra fun h ↦ hy (by simp only [hz t h, ContinuousLinearMap.comp_zero])
+    rw [← indicator_eq_self.2 hsupp, aestronglyMeasurable_indicator_iff hK.measurableSet]
+    exact isBoundedBilinearMap_comp.continuous.comp_aestronglyMeasurable
+      (((innerSL ℝ).continuous.comp_aestronglyMeasurable
+        (hκ.integrableOn_isCompact hK).aestronglyMeasurable).prodMk
+        ((hD.comp (Continuous.prodMk_right t)).continuousOn.aestronglyMeasurable_of_isCompact hK
+          hK.measurableSet))
+  by_cases hy : y ∈ K
+  · rw [indicator_of_mem hy]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [innerSL_apply_norm]
+    exact mul_le_mul_of_nonneg_left (hC _) (norm_nonneg _)
+  · rw [indicator_of_notMem hy, hz t hy, ContinuousLinearMap.comp_zero, norm_zero]
+
+/-- **Differentiation under the integral sign of a pairing.** For a locally integrable field `κ`
+and a compactly supported `C¹` function `Φ` on a product, the function
+`t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫ ∂ν` has at `t₀` the derivative obtained by integrating the pairings of
+`κ` with the derivatives of the slices `t ↦ Φ (t, y)` at `t₀`. -/
+theorem hasFDerivAt_integral_inner_of_contDiff_of_hasCompactSupport (hΦ : ContDiff ℝ 1 Φ)
+    (hΦc : HasCompactSupport Φ) (hκ : LocallyIntegrable κ ν) (t₀ : P) :
+    HasFDerivAt (fun t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫ ∂ν)
+      (∫ y, (innerSL ℝ (κ y)).comp (fderiv ℝ (fun t ↦ Φ (t, y)) t₀) ∂ν) t₀ := by
+  have hΦd := hΦ.differentiable one_ne_zero
+  have hint (t : P) : Integrable (fun y ↦ ⟪κ y, Φ (t, y)⟫) ν :=
+    hκ.integrable_inner_right_of_hasCompactSupport (hΦ.continuous.comp (Continuous.prodMk_right t))
+      (hΦc.comp_prodMk_right t)
+  obtain ⟨hmeas, bound, hbound, hle⟩ := exists_integrable_bound_innerSL_comp hΦ hΦc hκ
+  simp_rw [fun y ↦ (hΦd (t₀, y)).hasFDerivAt_slice_fst.fderiv]
+  exact hasFDerivAt_integral_of_dominated_of_fderiv_le univ_mem
+    (.of_forall fun t ↦ (hint t).aestronglyMeasurable) (hint t₀) (hmeas t₀)
+    (ae_of_all _ fun y t _ ↦ hle t y) hbound (ae_of_all _ fun y t _ ↦
+      (innerSL ℝ (κ y)).hasFDerivAt.comp t (hΦd (t, y)).hasFDerivAt_slice_fst)
+
+/-- **Differentiation under the integral sign of a pairing, in a direction.** For a locally
+integrable field `κ` and a compactly supported `C¹` function `Φ` on a product, the derivative of
+`t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫ ∂ν` at `t₀` along `v` is the integral of the pairings of `κ` with the
+derivatives of the slices `t ↦ Φ (t, y)` at `t₀` along `v`. -/
+theorem fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport (hΦ : ContDiff ℝ 1 Φ)
+    (hΦc : HasCompactSupport Φ) (hκ : LocallyIntegrable κ ν) (t₀ v : P) :
+    fderiv ℝ (fun t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫ ∂ν) t₀ v =
+      ∫ y, ⟪κ y, fderiv ℝ (fun t ↦ Φ (t, y)) t₀ v⟫ ∂ν := by
+  have hΦd := hΦ.differentiable one_ne_zero
+  obtain ⟨hmeas, bound, hbound, hle⟩ := exists_integrable_bound_innerSL_comp hΦ hΦc hκ
+  rw [(hasFDerivAt_integral_inner_of_contDiff_of_hasCompactSupport hΦ hΦc hκ t₀).fderiv]
+  simp_rw [fun y ↦ (hΦd (t₀, y)).hasFDerivAt_slice_fst.fderiv]
+  rw [ContinuousLinearMap.integral_apply (hbound.mono' (hmeas t₀) (ae_of_all _ (hle t₀)))]
+  simp
+
+/-- **Differentiation under the integral sign of a pairing, for a real parameter.** For a locally
+integrable field `κ` and a compactly supported `C¹` function `Φ` on `ℝ × Y`, the function
+`t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫ ∂ν` has derivative `∫ y, ⟪κ y, ∂ₜΦ (t₀, y)⟫ ∂ν` at `t₀`, where
+`∂ₜΦ (t, y) = DΦ (t, y) (1, 0)`. -/
+theorem hasDerivAt_integral_inner_of_contDiff_of_hasCompactSupport {Φ : ℝ × Y → F}
+    (hΦ : ContDiff ℝ 1 Φ) (hΦc : HasCompactSupport Φ) (hκ : LocallyIntegrable κ ν) (t₀ : ℝ) :
+    HasDerivAt (fun t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫ ∂ν) (∫ y, ⟪κ y, fderiv ℝ Φ (t₀, y) (1, 0)⟫ ∂ν)
+      t₀ := by
+  have h := hasFDerivAt_integral_inner_of_contDiff_of_hasCompactSupport hΦ hΦc hκ t₀
+  have e := fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport hΦ hΦc hκ t₀ 1
+  rw [h.fderiv] at e
+  convert h.hasDerivAt using 1
+  rw [e]
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  simp [((hΦ.differentiable one_ne_zero) (t₀, y)).hasFDerivAt_slice_fst.fderiv]
+
+end ProductInner
 
 section Scalar
 

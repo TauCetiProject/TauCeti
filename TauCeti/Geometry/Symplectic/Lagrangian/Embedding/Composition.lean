@@ -30,6 +30,14 @@ correspondence exactly when it is a topological embedding
 composite need not be injective, even for embedded `f` and `g`, so the embedding hypothesis is
 kept separate.
 
+The graphs of smooth maps `φ : M₁ → M₂` and `ψ : M₂ → M₃` always compose transversally, and their
+transverse composite is a smooth embedding onto the graph of `ψ ∘ φ`
+(`TauCeti.isSmoothEmbedding_relComp_graph_transverseFiberProduct`, `TauCeti.range_relComp_graph`).
+So when both graphs are Lagrangian, for instance for symplectomorphisms
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isLagrangianMap_graph_iff`), the composite of the two graph
+correspondences is a Lagrangian correspondence `M₁ ⇝ M₃`, parametrizing the graph of `ψ ∘ φ`
+(`isLagrangianEmbedding_relComp_graph_transverseFiberProduct`).
+
 ## References
 
 * A. Weinstein, *Symplectic categories*, Portugaliae Mathematica 67 (2010), 261–278.
@@ -149,5 +157,33 @@ theorem IsLagrangianImmersion.isLagrangianEmbedding_relComp_transverseFiberProdu
   exact ⟨fun he ↦ he.isEmbedding, fun he ↦ ⟨h.isImmersion, he, h.isLagrangianMap⟩⟩
 
 end Transverse
+
+section Graph
+
+variable [I₁.Boundaryless] [I₂.Boundaryless] [I₃.Boundaryless] {φ : M₁ → M₂} {ψ : M₂ → M₃}
+
+/-- **Composition of graph correspondences.** Let `φ : M₁ → M₂` and `ψ : M₂ → M₃` be smooth maps
+whose graphs are Lagrangian for the twisted products, for instance symplectomorphisms. The graphs
+compose transversally (`TauCeti.graphTransverseFiberProductChartedSpace`), and on their
+transverse fibre product the composite `(x, y) ↦ (x, ψ y)` is a Lagrangian correspondence
+`M₁ ⇝ M₃`. Its image is the graph of `ψ ∘ φ` (`TauCeti.range_relComp_graph`). -/
+theorem isLagrangianEmbedding_relComp_graph_transverseFiberProduct (hφ : ContMDiff I₁ I₂ ∞ φ)
+    (hψ : ContMDiff I₂ I₃ ∞ ψ) (h₁ : (hσ₁.twistedProd hσ₂).IsLagrangianMap I₁ (fun x ↦ (x, φ x)))
+    (h₂ : (hσ₂.twistedProd hσ₃).IsLagrangianMap I₂ (fun y ↦ (y, ψ y))) :
+    letI := graphTransverseFiberProductChartedSpace hφ ψ
+    (hσ₁.twistedProd hσ₃).IsLagrangianEmbedding
+      𝓘(ℝ, Fin (finrank ℝ E₁ + finrank ℝ E₂ - finrank ℝ E₂) → ℝ)
+      (fun p : {p : M₁ × M₂ // (p.1, φ p.1).2 = (p.2, ψ p.2).1} ↦
+        ((p.val.1, φ p.val.1).1, (p.val.2, ψ p.val.2).2)) := by
+  let := graphTransverseFiberProductChartedSpace hφ ψ
+  -- `relComp_transverseFiberProduct` builds the atlas from the graph maps and the transversality
+  -- proof; it is `graphTransverseFiberProductChartedSpace hφ ψ` by unfolding and proof irrelevance.
+  exact (isLagrangianEmbedding_iff_of_isSmoothEmbedding
+    (isSmoothEmbedding_relComp_graph_transverseFiberProduct hφ hψ)).2
+    (h₁.relComp_transverseFiberProduct (hσ₁ := hσ₁) (hσ₂ := hσ₂) (hσ₃ := hσ₃)
+      (contMDiff_id.prodMk hφ) (contMDiff_id.prodMk hψ)
+      (fun p _ ↦ transverse_id_right (fun x ↦ (x, φ x).2) p) h₂)
+
+end Graph
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -148,11 +148,11 @@ theorem rowSum_le_prefixSum_topRow (P : GTPattern n) {j : ℕ} (hj : j ≤ n) :
     P.truncate.rowSum j = P.rowSum j := by simp [rowSum_def, hj]
 
 @[simp] theorem rowSum_extend_of_ne (Q : GTPattern n) (l : Fin (n + 1) → ℤ)
-    (h : Interlaces l Q.topRow) {j : ℕ} (hj : j ≠ n + 1) :
+    (h : Interlaces Q.topRow l) {j : ℕ} (hj : j ≠ n + 1) :
     (Q.extend l h).rowSum j = Q.rowSum j := by simp [rowSum_def, hj]
 
 @[simp] theorem rowSum_extend_top (Q : GTPattern n) (l : Fin (n + 1) → ℤ)
-    (h : Interlaces l Q.topRow) : (Q.extend l h).rowSum (n + 1) = ∑ i : Fin (n + 1), l i := by
+    (h : Interlaces Q.topRow l) : (Q.extend l h).rowSum (n + 1) = ∑ i : Fin (n + 1), l i := by
   rw [rowSum_top, topRow_extend]
 
 /-! ### Torus weights of patterns -/
@@ -447,8 +447,8 @@ theorem card_topRow_rowWeight_two (l w : Fin 2 → ℤ) :
   · obtain ⟨hsum, hlo, hhi⟩ := hcond
     let Q₁ : GTPattern 1 := equivOne.symm ![w 0]
     have hQ₁ : Q₁.topRow = ![w 0] := (equivOne_apply Q₁).symm.trans (equivOne.apply_symm_apply _)
-    have hint : Interlaces l Q₁.topRow :=
-      interlaces_iff.mpr fun i => by rw [Subsingleton.elim i 0, hQ₁]; exact ⟨hhi, hlo⟩
+    have hint : Interlaces Q₁.topRow l :=
+      interlaces_succ_iff.mpr fun i => by rw [Subsingleton.elim i 0, hQ₁]; exact ⟨hhi, hlo⟩
     let P : GTPattern 2 := Q₁.extend l hint
     have hPtop : P.topRow = l := topRow_extend Q₁ l hint
     have hPw0 : P.rowWeight 0 = w 0 := by

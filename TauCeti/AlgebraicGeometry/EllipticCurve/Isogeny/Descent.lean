@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Galois
 public import Mathlib.FieldTheory.Galois.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.Descent
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InfinityPlace.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.FixedField
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Descent
 
 /-!
 # Galois descent of isogenies
@@ -16,11 +16,6 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InfinityPlace.Basic
 An isogeny between curves defined over `F`, after base change to a Galois extension `K/F`,
 descends uniquely to `F` exactly when its function-field pullback is Galois equivariant.
 Equivalently, the isogeny is fixed by every coefficient conjugation.
-
-Pointedness is preserved and reflected by change of the coefficient field: a coordinate pullback
-satisfies `MapsInfinity` exactly when its base change does. Equivalently, the pulled-back target
-`x`-coordinate has a pole at the source's point at infinity before base change exactly when it
-does afterwards.
 
 The extension need not be finite. In particular the criterion applies to a separable closure of
 an imperfect field, the descent step used in constructing the dual of a separable isogeny over
@@ -64,52 +59,12 @@ theorem existsUnique_map_eq_iff_galoisEquivariant
     exact (galoisConj_eq_iff_fieldPullback_equivariant W₁ W₂ φ σ).mp
       (hψ ▸ galoisConj_map_algebraMap W₁ W₂ ψ σ) z
   · intro hφ
-    -- First descend the field map, with its defining base-change square and uniqueness.
-    obtain ⟨f, hf, hunique⟩ :=
-      (W₁.existsUnique_functionFieldMap_iff_galoisEquivariant W₂ φ.fieldPullback).mpr hφ
-    let p : CoordinatePullback W₁.toAffine W₂.toAffine :=
-      f.comp (IsScalarTower.toAlgHom F W₂.toAffine.CoordinateRing W₂.toAffine.FunctionField)
-    -- Constants and the two coordinates determine a coordinate pullback. The field-map square
-    -- therefore identifies the base change of the restriction with the original pullback.
-    have hmap : p.map (algebraMap F K) = φ.pullback := by
-      apply CoordinateRing.algHom_ext
-      · rw [CoordinatePullback.map_of_X]
-        -- Evaluate the restricted composite on the coordinate-ring image of `X`.
-        change Affine.FunctionField.map W₁.toAffine (algebraMap F K)
-            (f (algebraMap W₂.toAffine.CoordinateRing W₂.toAffine.FunctionField
-              (AdjoinRoot.of W₂.toAffine.polynomial Polynomial.X))) =
-          φ.pullback (AdjoinRoot.of (W₂⁄K).toAffine.polynomial Polynomial.X)
-        rw [hf, Affine.FunctionField.map_algebraMap_coordinateRing,
-          CoordinateRing.map_of_X]
-        exact φ.fieldPullback_algebraMap _
-      · rw [CoordinatePullback.map_root]
-        -- Evaluate the restricted composite on the coordinate-ring image of `Y`.
-        change Affine.FunctionField.map W₁.toAffine (algebraMap F K)
-            (f (algebraMap W₂.toAffine.CoordinateRing W₂.toAffine.FunctionField
-              (AdjoinRoot.root W₂.toAffine.polynomial))) =
-          φ.pullback (AdjoinRoot.root (W₂⁄K).toAffine.polynomial)
-        rw [hf, Affine.FunctionField.map_algebraMap_coordinateRing,
-          CoordinateRing.map_root]
-        exact φ.fieldPullback_algebraMap _
-    -- Reflection of pointedness is available before packaging the restriction as an isogeny.
-    have hp : p.MapsInfinity := (CoordinatePullback.mapsInfinity_map_iff p _).mp
-      (hmap.symm ▸ φ.mapsInfinity)
-    let ψ : Isogeny W₁.toAffine W₂.toAffine := ⟨p, hp⟩
-    have hψ : ψ.map (algebraMap F K) = φ := by
-      apply Isogeny.ext
-      rw [map_pullback]
-      exact hmap
-    refine ⟨ψ, hψ, ?_⟩
-    -- Field-map uniqueness identifies every other descended pullback with the same restriction.
-    intro ψ' hψ'
-    have hfield : ψ'.fieldPullback = f := hunique _ fun z ↦ by
-      rw [← map_fieldPullback_map, hψ']
-      rfl
-    apply Isogeny.ext
-    apply AlgHom.ext
+    apply existsUnique_map_eq_of_fieldPullback_mem_range
     intro z
-    rw [← fieldPullback_algebraMap ψ' z, hfield]
-    rfl
+    apply (W₁.mem_range_functionFieldMap_iff_fixed _).mpr
+    intro σ
+    exact (hφ σ _).trans
+      (congrArg φ.fieldPullback (functionFieldGaloisAction_map_algebraMap W₂ σ z))
 
 /-- An isogeny between base-changed ground-field curves descends uniquely exactly when every
 coefficient Galois conjugation fixes it. The extension may be infinite, as for a separable

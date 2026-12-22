@@ -480,6 +480,13 @@ theorem graphCode_def (F : FunctionalConfiguration L V) :
       @RelationalConfiguration.ofStructure L.graphLanguage V (@graphExpansion L V F.toStructure) :=
   (rfl)
 
+/-- The decoded structure of the graph code of `F` is the graph expansion of the decoded structure
+of `F`. -/
+@[simp]
+theorem toStructure_graphCode (F : FunctionalConfiguration L V) :
+    (graphCode F).toStructure = @graphExpansion L V F.toStructure := by
+  rw [graphCode_def, RelationalConfiguration.toStructure_ofStructure]
+
 /-- The base coordinates of the graph code are the relation values of the configuration. -/
 @[simp]
 theorem eval_graphCode_base (F : FunctionalConfiguration L V) {n : ℕ} (R : L.Relations n)

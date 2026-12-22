@@ -171,7 +171,7 @@ theorem coordinateMap_surjective : Function.Surjective (coordinateMap A).hom := 
 ideal. -/
 @[simp]
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap A).hom =
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap A).hom) =
       (baseChangeDefiningIdeal A).toIdeal := by
   unfold coordinateMap
   exact CommHopfAlgCat.mkQuotient_ker
@@ -440,7 +440,7 @@ theorem baseChangeCoordinateIso_hom_comp_rootSubgroupBaseChangeMap (k : Fin 4 �
     (baseChangeCoordinateIso A).hom ≫
           CommHopfAlgCat.baseChangeMap (rootSubgroupIntegralCoordinateMap k) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
       rootSubgroupToBaseChangeCoordinateMap A k := by
   rw [baseChangeCoordinateIso, rootSubgroupIntegralCoordinateMap,
     rootSubgroupToBaseChangeCoordinateMap]
@@ -593,9 +593,8 @@ theorem baseChangeCoordinateIso_hom_comp_weightTorusBaseChangeMap :
     (baseChangeCoordinateIso A).hom ≫
           CommHopfAlgCat.baseChangeMap weightTorusIntegralCoordinateMap ≫
         (_root_.CommHopfAlgCat.ofHom
-          (BialgHomClass.toBialgHom
-            (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-              (G := SplitTorus.characterGroup (Fin 4))))) =
+          (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
+            (G := SplitTorus.characterGroup (Fin 4))).toBialgHom) =
       weightTorusToBaseChangeCoordinateMap A := by
   rw [baseChangeCoordinateIso, weightTorusIntegralCoordinateMap,
     weightTorusToBaseChangeCoordinateMap]
@@ -621,7 +620,7 @@ theorem baseChangePointsMulEquiv_mapPointsFunctor_weightTorusToBaseChangeCoordin
     (TauCeti.serreRootGenerator weightTable.cartanMatrix)
     (TauCeti.serreH ℚ weightTable.cartanMatrix) rep lattice.toAddSubgroup
     rep_kostantForm_mem_lattice isNilpotent_rep_serreRootGenerator latticeBasis
-    d4TripledWeight A definingIdeal_def B q
+    d4TripledWeight A B q
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
   unfold baseChangeDefiningIdeal weightTorusToBaseChangeCoordinateMap
   exact h

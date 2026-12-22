@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.SingularSupport
 public import TauCeti.Analysis.Distribution.WaveFrontSet.VectorValued
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Closure
+import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
 # The Sobolev wave front set of a vector-valued distribution
@@ -54,10 +56,25 @@ finite Sobolev order near every compact set
   `Distribution.notMem_vectorSobolevSingularSupport_iff_forall_basis`: independence of the frame.
 * `Distribution.notMem_vectorSobolevWaveFrontSet_iff`,
   `Distribution.notMem_vectorSobolevSingularSupport_iff`: one cutoff serves all components.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet`: a conic
+  neighbourhood of a covector outside the `H^s` wave front set lies outside it.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet_span`: if `(x, ±ξ)` are
+  outside the `H^s` wave front set, so is `U × Γ` for an open cone `Γ` containing the nonzero
+  multiples of `ξ`.
+* `Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_re_inner`,
+  `Distribution.isMicrolocallySobolevAt_re_inner_of_notMem_vectorSobolevWaveFrontSet`: for values
+  in a complex inner product space, `(x, ±ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lie outside the `H^s` wave
+  front set exactly when the real parts `Re ⟪w, T⟫` of all components are microlocally `H^s` at
+  `(x, ±ξ)`.
+* `Distribution.vectorSobolevWaveFrontSet_eq_empty_iff`: the `H^s` wave front set is empty exactly
+  when that of every component is.
 * `Distribution.vectorSobolevWaveFrontSet_sum_mapCLM_smulLeftCLM_subset`,
   `Distribution.vectorSobolevSingularSupport_sum_mapCLM_smulLeftCLM_subset`: smooth changes of
   frame.
 * `Distribution.exists_disjoint_vectorSobolevSingularSupport`: the local finite Sobolev order.
+* `Distribution.vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet`: inclusions of
+  `H^s` wave front sets with a fixed order shift, on an open set, give the inclusion of wave front
+  sets there.
 * `Distribution.vectorSobolevWaveFrontSet_mapCLM_toSpanSingleton_delta_eq_empty`,
   `Distribution.vectorSobolevSingularSupport_mapCLM_toSpanSingleton_delta_eq_empty`: in dimension
   `d`, the point mass `δ_{x₀} v` is `H^s` for `s < -d / 2`.
@@ -106,6 +123,12 @@ theorem sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet (s : ℝ) (�
     (T : 𝓓'(Ω, F)) :
     (mapCLM (ℓ.restrictScalars ℝ) T).sobolevWaveFrontSet s ⊆ T.vectorSobolevWaveFrontSet s :=
   subset_iUnion (fun ℓ : F →L[ℂ] ℂ ↦ (mapCLM (ℓ.restrictScalars ℝ) T).sobolevWaveFrontSet s) ℓ
+
+/-- A distribution has empty `H^s` wave front set exactly when each of its components does. -/
+theorem vectorSobolevWaveFrontSet_eq_empty_iff {s : ℝ} {T : 𝓓'(Ω, F)} :
+    T.vectorSobolevWaveFrontSet s = ∅ ↔
+      ∀ ℓ : F →L[ℂ] ℂ, (mapCLM (ℓ.restrictScalars ℝ) T).sobolevWaveFrontSet s = ∅ :=
+  iUnion_eq_empty
 
 /-- The `H^s` wave front set lies in `Ω × (E \ {0})`. -/
 theorem vectorSobolevWaveFrontSet_subset (s : ℝ) (T : 𝓓'(Ω, F)) :
@@ -227,7 +250,7 @@ variable {g : E → ℝ}
 /-- The `H^s` wave front set of a smooth multiple `g T` lies in that of `T` over `tsupport g`. -/
 theorem vectorSobolevWaveFrontSet_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, F))
     (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).vectorSobolevWaveFrontSet s ⊆
+    (smulLeftCLM Ω F ⊤ g T).vectorSobolevWaveFrontSet s ⊆
       T.vectorSobolevWaveFrontSet s ∩ tsupport g ×ˢ univ :=
   iUnion_subset fun ℓ ↦ by
     rw [mapCLM_smulLeftCLM]
@@ -238,7 +261,7 @@ theorem vectorSobolevWaveFrontSet_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, F)
 `T`. -/
 theorem mem_vectorSobolevWaveFrontSet_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, F)} {x ξ : E}
     (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    (x, ξ) ∈ (smulLeftCLM hg T).vectorSobolevWaveFrontSet s ↔
+    (x, ξ) ∈ (smulLeftCLM Ω F ⊤ g T).vectorSobolevWaveFrontSet s ↔
       (x, ξ) ∈ T.vectorSobolevWaveFrontSet s := by
   simp only [mem_vectorSobolevWaveFrontSet_iff, mapCLM_smulLeftCLM,
     mem_sobolevWaveFrontSet_smulLeftCLM_iff hg hx]
@@ -247,7 +270,7 @@ theorem mem_vectorSobolevWaveFrontSet_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, F
 front set. -/
 theorem vectorSobolevWaveFrontSet_smulLeftCLM_of_ne_zero (s : ℝ) (T : 𝓓'(Ω, F))
     (hg : ContDiff ℝ ∞ g) (hg0 : ∀ x ∈ Ω, g x ≠ 0) :
-    (smulLeftCLM hg T).vectorSobolevWaveFrontSet s = T.vectorSobolevWaveFrontSet s := by
+    (smulLeftCLM Ω F ⊤ g T).vectorSobolevWaveFrontSet s = T.vectorSobolevWaveFrontSet s := by
   simp only [vectorSobolevWaveFrontSet, mapCLM_smulLeftCLM,
     sobolevWaveFrontSet_smulLeftCLM_of_ne_zero s _ hg hg0]
 
@@ -257,8 +280,9 @@ theorem vectorSobolevWaveFrontSet_smulLeftCLM_of_ne_zero (s : ℝ) (T : 𝓓'(Ω
 theorem vectorSobolevWaveFrontSet_sum_mapCLM_smulLeftCLM_subset (s : ℝ) {ι : Type*}
     (t : Finset ι) (A : ι → F →L[ℂ] F') {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i))
     (T : 𝓓'(Ω, F)) :
-    (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM (hg i) T)).vectorSobolevWaveFrontSet
-      s ⊆ T.vectorSobolevWaveFrontSet s :=
+    vectorSobolevWaveFrontSet s
+      (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM Ω F ⊤ (g i) T)) ⊆
+      T.vectorSobolevWaveFrontSet s :=
   (vectorSobolevWaveFrontSet_sum_subset s _ _).trans <| iUnion₂_subset fun i _ ↦
     (vectorSobolevWaveFrontSet_mapCLM_subset s _ _).trans <|
       (vectorSobolevWaveFrontSet_smulLeftCLM_subset s T (hg i)).trans inter_subset_left
@@ -294,6 +318,40 @@ theorem vectorSobolevWaveFrontSet_compCLMOfContinuousLinearEquiv (s : ℝ) (e : 
     sobolevWaveFrontSet_compCLMOfContinuousLinearEquiv s e hVO hOV, preimage_iUnion]
 
 end LinearEquiv
+
+/-! ### Values in an inner product space -/
+
+section InnerProductValues
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+
+/-- **Real parts detect the `H^s` wave front set.** If the real parts `Re ⟪w, T⟫` of all components
+of `T` are microlocally `H^s` at `(x, ξ)`, then `(x, ξ)` lies outside the `H^s` wave front set of
+`T`: every component of `T` is `Re ⟪w, T⟫ + i Re ⟪i w, T⟫` for the vector `w` representing it. -/
+theorem notMem_vectorSobolevWaveFrontSet_of_forall_re_inner [CompleteSpace G] {s : ℝ}
+    {T : 𝓓'(Ω, G)} {x ξ : E}
+    (h : ∀ w : G, (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T)).IsMicrolocallySobolevAt s x ξ) :
+    (x, ξ) ∉ T.vectorSobolevWaveFrontSet s := fun hp ↦ by
+  obtain ⟨ℓ, hℓ⟩ := mem_vectorSobolevWaveFrontSet_iff.1 hp
+  exact (mem_sobolevWaveFrontSet_iff.1 hℓ).2.2
+    (mapCLM_eq_re_inner_add_I_smul_re_inner ℓ T ▸ (h _).add ((h _).smul I))
+
+/-- If `(x, ξ)` and `(x, -ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lie outside the `H^s` wave front set of
+`T`, then the real part `Re ⟪w, T⟫` of every component of `T` is microlocally `H^s` at `(x, ξ)`. -/
+theorem isMicrolocallySobolevAt_re_inner_of_notMem_vectorSobolevWaveFrontSet {s : ℝ}
+    {T : 𝓓'(Ω, G)} {x ξ : E} (hx : x ∈ Ω) (hξ : ξ ≠ 0)
+    (hp : (x, ξ) ∉ T.vectorSobolevWaveFrontSet s) (hm : (x, -ξ) ∉ T.vectorSobolevWaveFrontSet s)
+    (w : G) :
+    (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T)).IsMicrolocallySobolevAt s x ξ := by
+  have h (ζ : E) (hζ : ζ ≠ 0) (hζT : (x, ζ) ∉ T.vectorSobolevWaveFrontSet s) :
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T).IsMicrolocallySobolevAt s x ζ :=
+    isMicrolocallySobolevAt_of_notMem_sobolevWaveFrontSet hx hζ fun h ↦
+      hζT (sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet s _ T h)
+  exact (h ξ hξ hp).re (h (-ξ) (neg_ne_zero.2 hξ) hm)
+
+end InnerProductValues
 
 /-! ### The `H^s` singular support -/
 
@@ -426,7 +484,7 @@ theorem vectorSobolevSingularSupport_sub_subset (s : ℝ) (S T : 𝓓'(Ω, F)) :
 `g`. -/
 theorem vectorSobolevSingularSupport_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, F)) {g : E → ℝ}
     (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).vectorSobolevSingularSupport s ⊆
+    (smulLeftCLM Ω F ⊤ g T).vectorSobolevSingularSupport s ⊆
       T.vectorSobolevSingularSupport s ∩ tsupport g := by
   rw [← fst_image_vectorSobolevWaveFrontSet, ← fst_image_vectorSobolevWaveFrontSet,
     ← image_inter_preimage, ← prod_univ]
@@ -436,7 +494,7 @@ theorem vectorSobolevSingularSupport_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω,
 `T`. -/
 theorem mem_vectorSobolevSingularSupport_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, F)} {g : E → ℝ}
     {x : E} (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    x ∈ (smulLeftCLM hg T).vectorSobolevSingularSupport s ↔
+    x ∈ (smulLeftCLM Ω F ⊤ g T).vectorSobolevSingularSupport s ↔
       x ∈ T.vectorSobolevSingularSupport s := by
   simp only [mem_vectorSobolevSingularSupport_iff, mapCLM_smulLeftCLM,
     mem_sobolevSingularSupport_smulLeftCLM_iff hg hx]
@@ -445,7 +503,7 @@ theorem mem_vectorSobolevSingularSupport_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω
 singular support. -/
 theorem vectorSobolevSingularSupport_smulLeftCLM_of_ne_zero (s : ℝ) (T : 𝓓'(Ω, F)) {g : E → ℝ}
     (hg : ContDiff ℝ ∞ g) (hg0 : ∀ x ∈ Ω, g x ≠ 0) :
-    (smulLeftCLM hg T).vectorSobolevSingularSupport s = T.vectorSobolevSingularSupport s := by
+    (smulLeftCLM Ω F ⊤ g T).vectorSobolevSingularSupport s = T.vectorSobolevSingularSupport s := by
   simp only [← fst_image_vectorSobolevWaveFrontSet,
     vectorSobolevWaveFrontSet_smulLeftCLM_of_ne_zero s T hg hg0]
 
@@ -455,8 +513,9 @@ of `T`. -/
 theorem vectorSobolevSingularSupport_sum_mapCLM_smulLeftCLM_subset (s : ℝ) {ι : Type*}
     (t : Finset ι) (A : ι → F →L[ℂ] F') {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i))
     (T : 𝓓'(Ω, F)) :
-    (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM (hg i) T)).vectorSobolevSingularSupport
-      s ⊆ T.vectorSobolevSingularSupport s := by
+    vectorSobolevSingularSupport s
+      (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM Ω F ⊤ (g i) T)) ⊆
+      T.vectorSobolevSingularSupport s := by
   simp only [← fst_image_vectorSobolevWaveFrontSet]
   exact image_mono (vectorSobolevWaveFrontSet_sum_mapCLM_smulLeftCLM_subset s t A hg T)
 
@@ -548,15 +607,54 @@ theorem notMem_vectorSobolevWaveFrontSet_iff {s : ℝ} {T : 𝓓'(Ω, F)} {x ξ 
         (mem_sobolevWaveFrontSet_iff.2 ⟨hx, hξ, hi⟩))
     choose U hU Γ hΓ hξΓ hcone hL using fun i ↦ (hb i).exists_nhds_cone
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (Filter.iInter_mem.2 hU) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+      (Filter.iInter_mem.2 hU) hx (1 : ℂ)
     refine ⟨φ, by simp [hφx], ⋂ i, Γ i, isOpen_iInter_of_finite hΓ, mem_iInter.2 hξΓ,
       fun t ht η hη ↦ mem_iInter.2 fun i ↦ hcone i t ht η (mem_iInter.1 hη i),
       memLp_weight_smul_localFourier_mapCLM_of_basis b fun i ↦ ?_⟩
-    exact (hL i φ (hφ.trans (inter_subset_left.trans (iInter_subset U i)))).mono_measure
+    exact (hL i φ (hφ.trans (iInter_subset U i))).mono_measure
       (Measure.restrict_mono_set volume (iInter_subset Γ i))
   · rw [mem_vectorSobolevWaveFrontSet_iff, not_exists]
     exact fun ℓ hℓ ↦ (mem_sobolevWaveFrontSet_iff.1 hℓ).2.2
       (isMicrolocallySobolevAt_iff.2 ⟨φ, hφ, Γ, hΓ, hξΓ, hcone, hL ℓ⟩)
+
+/-- **A conic neighbourhood without `H^s` singularities.** If `(x, ξ)`, with `x ∈ Ω` and `ξ ≠ 0`,
+lies outside the `H^s` wave front set of `T`, then so does every point of `U × Γ`, for an open
+neighbourhood `U ⊆ Ω` of `x` and an open cone `Γ` containing `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet {s : ℝ} {T : 𝓓'(Ω, F)}
+    {x ξ : E} (hx : x ∈ Ω) (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.vectorSobolevWaveFrontSet s) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧ ξ ∈ Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorSobolevWaveFrontSet s := by
+  obtain ⟨φ, hφ, Γ, hΓ, hξΓ, hcone, hL⟩ := (notMem_vectorSobolevWaveFrontSet_iff hx hξ).1 h
+  refine ⟨Ω ∩ {y | φ y ≠ 0}, Γ, Ω.isOpen.inter (isOpen_ne_fun φ.continuous continuous_const),
+    ⟨hx, hφ⟩, inter_subset_left, hΓ, hξΓ, hcone, fun y hy η hη hp ↦ ?_⟩
+  exact (notMem_vectorSobolevWaveFrontSet_iff hy.1 (vectorSobolevWaveFrontSet_subset s T hp).2).2
+    ⟨φ, hy.2, Γ, hΓ, hη, hcone, hL⟩ hp
+
+/-- **A conic neighbourhood of a line without `H^s` singularities.** If `(x, ξ)` and `(x, -ξ)`,
+with `x ∈ Ω` and `ξ ≠ 0`, lie outside the `H^s` wave front set of `T`, then so does every point of
+`U × Γ`, for an open neighbourhood `U ⊆ Ω` of `x` and an open cone `Γ` containing every nonzero
+multiple of `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet_span {s : ℝ} {T : 𝓓'(Ω, F)}
+    {x ξ : E} (hx : x ∈ Ω) (hξ : ξ ≠ 0) (hp : (x, ξ) ∉ T.vectorSobolevWaveFrontSet s)
+    (hm : (x, -ξ) ∉ T.vectorSobolevWaveFrontSet s) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+      (∀ η ∈ ((ℝ ∙ ξ : Submodule ℝ E) : Set E), η ≠ 0 → η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorSobolevWaveFrontSet s := by
+  obtain ⟨Up, Γp, hUp, hxUp, hUpΩ, hΓp, hξΓp, hΓpc, hUΓp⟩ :=
+    exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet hx hξ hp
+  obtain ⟨Um, Γm, hUm, hxUm, -, hΓm, hξΓm, hΓmc, hUΓm⟩ :=
+    exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet hx (neg_ne_zero.2 hξ) hm
+  refine ⟨Up ∩ Um, Γp ∪ Γm, hUp.inter hUm, ⟨hxUp, hxUm⟩, inter_subset_left.trans hUpΩ,
+    hΓp.union hΓm, fun t ht η hη ↦ hη.imp (hΓpc t ht η) (hΓmc t ht η), fun η hη hη0 ↦ ?_,
+    fun y hy η hη ↦ hη.elim (hUΓp y hy.1 η) (hUΓm y hy.2 η)⟩
+  -- A positive multiple of `ξ` lies in `Γp`, a negative one in `Γm`.
+  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hη
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · exact Or.inr (by simpa using hΓmc (-t) (neg_pos.2 ht) _ hξΓm)
+  · simp at hη0
+  · exact Or.inl (hΓpc t ht _ hξΓp)
 
 /-- The `H^s` wave front set is closed in `Ω × (E \ {0})`. -/
 theorem isOpen_diff_vectorSobolevWaveFrontSet (s : ℝ) (T : 𝓓'(Ω, F)) :
@@ -588,9 +686,9 @@ theorem notMem_vectorSobolevSingularSupport_iff {s : ℝ} {T : 𝓓'(Ω, F)} {x 
       (notMem_vectorSobolevSingularSupport_iff_forall_isLocallySobolevAt hx).1 h _
     choose U hU hL using fun i ↦ (hb i).exists_nhds
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (Filter.iInter_mem.2 hU) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+      (Filter.iInter_mem.2 hU) hx (1 : ℂ)
     exact ⟨φ, by simp [hφx], memLp_weight_smul_localFourier_mapCLM_of_basis b fun i ↦
-      hL i φ (hφ.trans (inter_subset_left.trans (iInter_subset U i)))⟩
+      hL i φ (hφ.trans (iInter_subset U i))⟩
   · exact (notMem_vectorSobolevSingularSupport_iff_forall_isLocallySobolevAt hx).2
       fun ℓ ↦ isLocallySobolevAt_iff.2 ⟨φ, hφ, hL ℓ⟩
 
@@ -620,6 +718,29 @@ theorem exists_disjoint_vectorSobolevSingularSupport (T : 𝓓'(Ω, F)) {K : Set
   calc -∑ j, |r j| ≤ -|r i| :=
         neg_le_neg (Finset.single_le_sum (fun j _ ↦ abs_nonneg (r j)) (Finset.mem_univ i))
     _ ≤ r i := neg_abs_le (r i)
+
+/-- **From `H^s` order shifts to the wave front set.** If on an open set `O`, for every `s`, the
+`H^{s+m}` wave front set of `T` lies in the `H^s` wave front set of `Y`, then on `O` the wave front
+set of `T` lies in that of `Y`. Away from `ξ = 0`, the wave front set of a component of `T` is the
+closure of the union of its `H^s` wave front sets
+(`Distribution.waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet`), and the points of `O`
+at which `Y` is microlocally smooth form an open set. -/
+theorem vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet {T : 𝓓'(Ω, F')}
+    {Y : 𝓓'(Ω, F)} {O : Set (E × E)} (hO : IsOpen O) (m : ℝ)
+    (h : ∀ s, T.vectorSobolevWaveFrontSet (s + m) ∩ O ⊆ Y.vectorSobolevWaveFrontSet s) :
+    T.vectorWaveFrontSet ∩ O ⊆ Y.vectorWaveFrontSet := by
+  rintro p ⟨hp, hpO⟩
+  by_contra hY
+  -- Some `H^s` wave front set of a component `ℓ T` meets the open neighbourhood of `p` in `O` on
+  -- which `Y` is microlocally smooth.
+  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
+  rw [waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet] at hℓ
+  obtain ⟨q, ⟨⟨-, hqY⟩, hqO⟩, hq⟩ := mem_closure_iff_nhds.1 hℓ.2 _
+    (((isOpen_diff_vectorWaveFrontSet Y).inter hO).mem_nhds ⟨⟨hℓ.1, hY⟩, hpO⟩)
+  obtain ⟨s, hs⟩ := mem_iUnion.1 hq
+  refine hqY (vectorSobolevWaveFrontSet_subset_vectorWaveFrontSet (s - m) _ (h (s - m) ⟨?_, hqO⟩))
+  rw [sub_add_cancel]
+  exact sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet s ℓ T hs
 
 end Frame
 

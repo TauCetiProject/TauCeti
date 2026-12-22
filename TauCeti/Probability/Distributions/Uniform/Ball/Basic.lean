@@ -11,11 +11,12 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Distributions.Beta.Quantile
 import TauCeti.Probability.Distributions.Uniform.Basic
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # The uniform law on a ball
@@ -132,6 +133,16 @@ theorem isProbabilityMeasure_uniformBallMeasure (hr : 0 ≤ r) :
     exact cond_isProbabilityMeasure_of_finite (measure_ball_pos volume c hr).ne'
       measure_ball_lt_top.ne
 
+/-- In dimension zero every nonnegative-radius ball law is the point mass at its unique center;
+negative radii still give the zero measure. -/
+@[simp]
+theorem uniformBallMeasure_of_subsingleton [Subsingleton E] (c : E) (r : ℝ) :
+    uniformBallMeasure c r = if 0 ≤ r then Measure.dirac c else 0 := by
+  split_ifs with hr
+  · let _ := isProbabilityMeasure_uniformBallMeasure (c := c) hr
+    exact Measure.eq_dirac_of_subsingleton _ _
+  · exact uniformBallMeasure_of_neg (lt_of_not_ge hr)
+
 /-- The uniform law on a ball is a probability measure exactly when the radius is
 nonnegative. -/
 @[simp]
@@ -205,8 +216,8 @@ theorem isUniform_of_hasLaw_uniformBallMeasure (hr : r ≠ 0)
 /-- For nonzero radius a random vector with the uniform law on a ball has a density. -/
 theorem hasPDF_of_hasLaw_uniformBallMeasure (hr : r ≠ 0)
     (hX : HasLaw X (uniformBallMeasure c r) P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_uniformPDF measurableSet_ball volume).aemeasurable
-    (by rwa [uniformBallMeasure_eq_withDensity hr] at hX)
+  HasLaw.hasPDF (by rwa [uniformBallMeasure_eq_withDensity hr] at hX)
+    (measurable_uniformPDF measurableSet_ball volume).aemeasurable
 
 end Density
 

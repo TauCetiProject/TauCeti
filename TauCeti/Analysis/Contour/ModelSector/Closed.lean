@@ -243,13 +243,6 @@ theorem windingNumber_closedModelSector {z₀ : ℂ} {r : ℝ} (hr : 0 < r) (φ 
   have hrne : r ≠ 0 := ne_of_gt hr
   have hcorner := modelSector_eqOn_corner z₀ hr.le φ α
   have harc := modelSector_eqOn_arc z₀ r φ hα
-  have hcirc_diff : ∀ u ∈ uIcc (1 * r + (φ - r)) (1 * (r + α) + (φ - r)),
-      DifferentiableAt ℝ (circleMap z₀ r) u := fun u _ => differentiable_circleMap z₀ r u
-  have hcirc_deriv : ContinuousOn (deriv (circleMap z₀ r))
-      (uIcc (1 * r + (φ - r)) (1 * (r + α) + (φ - r))) :=
-    (Complex.continuous_deriv_circleMap z₀ r).continuousOn
-  have hcirc_avoid : ∀ u ∈ uIcc (1 * r + (φ - r)) (1 * (r + α) + (φ - r)),
-      circleMap z₀ r u ≠ z₀ := fun _ _ => circleMap_ne_center hrne
   have hpv_corner : CauchyPVExistsAt (modelSector z₀ r φ α) (-r) r (fun z => (z - z₀)⁻¹) z₀ :=
     (cauchyPVExistsAt_inv_sub_twoRayCorner (norm_modelSector_dirs φ α) r).congr_curve hcorner
   have hpv_arc : CauchyPVExistsAt (modelSector z₀ r φ α) r (r + α) (fun z => (z - z₀)⁻¹) z₀ :=
@@ -257,7 +250,7 @@ theorem windingNumber_closedModelSector {z₀ : ℂ} {r : ℝ} (hr : 0 < r) (φ 
   rw [windingNumber_concat hpv_corner hpv_arc, ← windingNumber_congr_curve hcorner,
     ← windingNumber_congr_curve harc,
     windingNumber_eq_zero_twoRayCorner (norm_modelSector_dirs φ α) r,
-    windingNumber_comp_mul_add hcirc_diff hcirc_deriv hcirc_avoid,
+    windingNumber_comp_mul_add,
     windingNumber_circleMap_center hrne]
   push_cast
   ring

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 public import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
+import TauCeti.NumberTheory.NumberField.ResidueDegree
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!
@@ -38,6 +40,9 @@ class also contains infinitely many primes of absolute residue degree one.
   density, including all base primes.
 * `NumberField.Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one`: every
   Frobenius class contains infinitely many primes of residue degree one over `ℚ`.
+* `NumberField.Chebotarev.exists_notMem_prime_absNorm_mem_frobeniusPrimeSet`: for any conjugacy
+  class `C` of `Gal(L/K)` and finite set `T`, there exists a prime `w ∉ T` of prime absolute norm
+  whose Frobenius class is `C`.
 
 ## References
 
@@ -96,6 +101,17 @@ theorem exists_inertiaDeg_eq_iff_of_mem_frobeniusPrimeSet
       exact HeightOneSpectrum.under_eq_iff_liesOver.mpr Q.property.2
     · rw [HeightOneSpectrum.under_asIdeal]
       exact (Ideal.inertiaDeg_under_fixedField_eq_relIndex Q.val H hσ).trans hn
+
+/-- A prime in a Frobenius fibre admits a prime of residue degree one in an intermediate field
+exactly when some member of its Frobenius class fixes that field pointwise. -/
+theorem exists_inertiaDeg_eq_one_iff_exists_mem_fixingSubgroup_of_mem_frobeniusPrimeSet
+    {E : IntermediateField K L} {v : HeightOneSpectrum (𝓞 K)} {C : ConjClasses (L ≃ₐ[K] L)}
+    (hv : v ∈ frobeniusPrimeSet K L C) :
+    (∃ w : HeightOneSpectrum (𝓞 E), w.under (𝓞 K) = v ∧ w.asIdeal.inertiaDeg (𝓞 K) = 1) ↔
+      ∃ σ ∈ C.carrier, σ ∈ E.fixingSubgroup := by
+  obtain ⟨H, rfl⟩ : ∃ H, fixedField H = E := ⟨_, IsGalois.fixedField_fixingSubgroup E⟩
+  simpa only [fixingSubgroup_fixedField, Subgroup.relIndex_eq_one, Subgroup.zpowers_le] using
+    exists_inertiaDeg_eq_iff_of_mem_frobeniusPrimeSet (H := H) (n := 1) hv
 
 variable (K L) in
 open scoped Classical in
@@ -161,5 +177,20 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one (C : ConjClasse
   have hpos := Ideal.inertiaDeg_pos 𝔭.asIdeal ℤ
   have hle := TauCeti.mem_higherDegreePrimes.not.mp hdeg
   exact ⟨hC, by simp only [Set.mem_ofPred_eq]; omega⟩
+
+/-- **Degree-one primes outside a finite set realize every Frobenius class.** For a finite Galois
+extension `L / K` of number fields, a conjugacy class `C` of `Gal(L/K)`, and a finite set `T` of
+finite places of `K`, there exists a prime `w ∉ T` of prime absolute norm whose Frobenius class in
+`L` is `C`. -/
+theorem exists_notMem_prime_absNorm_mem_frobeniusPrimeSet
+    {T : Set (HeightOneSpectrum (𝓞 K))} (hT : T.Finite)
+    (C : ConjClasses (L ≃ₐ[K] L)) :
+    ∃ w : HeightOneSpectrum (𝓞 K), w ∉ T ∧ (Ideal.absNorm w.asIdeal).Prime ∧
+      w ∈ frobeniusPrimeSet K L C := by
+  obtain ⟨w, ⟨hw_frob, hw_deg⟩, hwT⟩ :=
+    (infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one K L C).exists_notMem_finite hT
+  refine ⟨w, hwT, ?_, hw_frob⟩
+  rw [TauCeti.absNorm_eq_rationalPrimeBelow_pow, hw_deg, pow_one]
+  exact TauCeti.prime_rationalPrimeBelow w
 
 end NumberField.Chebotarev

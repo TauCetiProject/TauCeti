@@ -17,6 +17,10 @@ For a fixed positive threshold `t`, the number of exponent tuples in the box
 The threshold is uniform in the degree vector: no bound on the ratios between its entries is
 needed.
 
+The same bound with `∏ j, (d j + 1)` in place of `∏ j, d j` holds for the strict conditions
+`∑ j, I j / d j < t` (`exists_bound_ncard_lt_le_simplexVolume_mul_prod_add_one`), whose number
+is compared with the number of coefficients of the box.
+
 For several prescribed indices, `exists_bound_sum_ncard_lt_prod` gives the resulting strict
 coefficient budget. If `r * ∑ k, simplexVolume m (t k) < 1`, then, for all sufficiently large
 partial degrees, `r` times the total number of strict weighted-index conditions is less than
@@ -69,6 +73,30 @@ theorem exists_bound_ncard_le_simplexVolume_mul_prod {m : ℕ} {t ε : ℝ}
       exact simplexVolume_nonneg m t
     _ = (1 + ε) * simplexVolume m t * ∏ j, (d j : ℝ) := by ring
 
+/-- The strict weighted-index conditions of a positive threshold `t` number at most
+`(1 + ε) * simplexVolume m t` times the number `∏ j, (d j + 1)` of coefficients in the box,
+uniformly for all sufficiently large partial degrees. -/
+theorem exists_bound_ncard_lt_le_simplexVolume_mul_prod_add_one {m : ℕ} {t ε : ℝ}
+    (ht : 0 < t) (hε : 0 < ε) :
+    ∃ D : ℕ, 0 < D ∧ ∀ d : Fin m → ℕ, (∀ j, D ≤ d j) →
+      ({I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j < t}.ncard : ℝ) ≤
+        (1 + ε) * simplexVolume m t * ∏ j, ((d j : ℝ) + 1) := by
+  obtain ⟨D, hD0, hD⟩ := exists_bound_ncard_le_simplexVolume_mul_prod (m := m) ht hε
+  refine ⟨D, hD0, fun d hd ↦ ?_⟩
+  calc
+    _ ≤ ({I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j ≤ t}.ncard : ℝ) := by
+      exact_mod_cast Set.ncard_le_ncard (show
+        {I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j < t} ⊆
+        {I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j ≤ t} from by
+          intro I hI
+          simp only [Set.mem_ofPred_eq] at hI ⊢
+          exact hI.le)
+    _ ≤ (1 + ε) * simplexVolume m t * ∏ j, (d j : ℝ) := hD d hd
+    _ ≤ (1 + ε) * simplexVolume m t * ∏ j, ((d j : ℝ) + 1) := by
+      refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (by positivity) (simplexVolume_nonneg m t))
+      gcongr with j
+      exact le_add_of_nonneg_right zero_le_one
+
 /-- If the volume budget is strictly less than one, then the simultaneous strict
 weighted-index conditions, each charged `r` times, use fewer equations than there are
 coefficients in the box, uniformly for all sufficiently large partial degrees. -/
@@ -84,28 +112,12 @@ theorem exists_bound_sum_ncard_lt_prod {m : ℕ} {κ : Type*} [Fintype κ]
   have hmargin : (r : ℝ) * ((1 + ε) * ∑ k, simplexVolume m (t k)) < 1 := by
     nlinarith
   choose D _ hD using fun k ↦
-    exists_bound_ncard_le_simplexVolume_mul_prod (ht k) hε
+    exists_bound_ncard_lt_le_simplexVolume_mul_prod_add_one (m := m) (ht k) hε
   refine ⟨max 1 (univ.sup D), by omega, fun d hd ↦ ?_⟩
-  have hdk (k) (j) : D k ≤ d j :=
-    (le_sup (mem_univ k)).trans ((le_max_right _ _).trans (hd j))
-  have hprod : ∏ j, (d j : ℝ) ≤ ∏ j, ((d j : ℝ) + 1) := by
-    gcongr with j
-    exact le_add_of_nonneg_right zero_le_one
   have hcount (k) :
       ({I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j < t k}.ncard : ℝ) ≤
-        (1 + ε) * simplexVolume m (t k) * ∏ j, ((d j : ℝ) + 1) := by
-    calc
-      _ ≤ ({I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j ≤ t k}.ncard : ℝ) := by
-        exact_mod_cast Set.ncard_le_ncard (show
-          {I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j < t k} ⊆
-          {I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j ≤ t k} from by
-            intro I hI
-            simp only [Set.mem_ofPred_eq] at hI ⊢
-            exact hI.le)
-      _ ≤ (1 + ε) * simplexVolume m (t k) * ∏ j, (d j : ℝ) := hD k d (hdk k)
-      _ ≤ (1 + ε) * simplexVolume m (t k) * ∏ j, ((d j : ℝ) + 1) := by
-        exact mul_le_mul_of_nonneg_left hprod
-          (mul_nonneg (by positivity) (simplexVolume_nonneg m (t k)))
+        (1 + ε) * simplexVolume m (t k) * ∏ j, ((d j : ℝ) + 1) :=
+    hD k d fun j ↦ (le_sup (mem_univ k)).trans ((le_max_right _ _).trans (hd j))
   have hsum := sum_le_sum (fun k (_ : k ∈ univ) ↦ hcount k)
   have hcoeff : 0 < ∏ j, ((d j : ℝ) + 1) := prod_pos fun _ _ ↦ by positivity
   have htotal : (r : ℝ) *

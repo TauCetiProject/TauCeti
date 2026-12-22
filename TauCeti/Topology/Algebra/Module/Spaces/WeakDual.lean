@@ -11,7 +11,8 @@ public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 # Pointwise operations on the weak dual
 
 The zero, the addition and the scalar actions on `WeakDual 𝕜 E` are those of `E →L[𝕜] 𝕜`, so
-they are computed pointwise. Registering `IsZeroApply`, `IsAddApply` and `IsSMulApply` makes the
+they are computed pointwise. Registering `IsZeroApply` and `IsAddApply` (Mathlib registers
+`IsSMulApply`) makes the
 generic simp lemmas `zero_apply`, `add_apply` and `smul_apply`, and the lemma `sum_apply`,
 available on `WeakDual 𝕜 E`, so that pointwise computations, such as convex combinations of
 functionals, need not pass through `WeakDual.toStrongDual` or unfold the type synonym. Likewise,
@@ -34,9 +35,6 @@ instance instIsZeroApply : IsZeroApply (WeakDual 𝕜 E) where
 
 instance instIsAddApply : IsAddApply (WeakDual 𝕜 E) where
 
-instance instIsSMulApply (M : Type*) [Monoid M] [DistribMulAction M 𝕜] [SMulCommClass 𝕜 M 𝕜]
-    [ContinuousConstSMul M 𝕜] : IsSMulApply M (WeakDual 𝕜 E) where
-
 /-- Scalar actions on `𝕜` that form a scalar tower induce a scalar tower on `WeakDual 𝕜 E`. For
 `RCLike 𝕜` this makes the real action on `WeakDual 𝕜 E` compatible with the `𝕜`-action. -/
 instance instIsScalarTower {R S : Type*} [Monoid R] [Monoid S] [SMul R S]
@@ -49,6 +47,7 @@ instance instIsScalarTower {R S : Type*} [Monoid R] [Monoid S] [SMul R S]
 theorem isClosed_setOf_map_nonneg [Preorder 𝕜] [ClosedIciTopology 𝕜] [LE E] :
     IsClosed {φ : WeakDual 𝕜 E | ∀ a, 0 ≤ a → 0 ≤ φ a} := by
   simp only [Set.ofPred_forall]
-  exact isClosed_iInter fun a => isClosed_iInter fun _ => isClosed_Ici.preimage (eval_continuous a)
+  exact isClosed_iInter fun a => isClosed_iInter fun _ =>
+    isClosed_Ici.preimage (continuous_eval continuous_id a)
 
 end WeakDual

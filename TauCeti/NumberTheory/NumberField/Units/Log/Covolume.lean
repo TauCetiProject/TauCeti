@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Units.Log.Hyperplane
+public import TauCeti.Geometry.Euclidean.SimplexTangent
 public import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.NumberTheory.NumberField.Units.Regulator
@@ -33,26 +34,20 @@ namespace TauCeti
 
 variable (K : Type*) [Field K] [NumberField K]
 
-open Classical in
 /-- The sum-zero logarithmic hyperplane with the inner product induced from Euclidean space
-on all infinite places. -/
+on all infinite places: the tangent space of the simplex on the infinite places. -/
 abbrev euclideanLogSpace : Submodule ℝ (EuclideanSpace ℝ (InfinitePlace K)) :=
-  (singleParityCheckCode ℝ (InfinitePlace K)).comap
-    (EuclideanSpace.equiv (InfinitePlace K) ℝ).toLinearMap
+  simplexTangent (InfinitePlace K)
 
 open Classical in
 /-- The Euclidean logarithmic hyperplane has the same vectors as the full logarithmic
 hyperplane with its finite-product norm. -/
 def euclideanLogSpaceEquiv : euclideanLogSpace K ≃ₗ[ℝ]
     singleParityCheckCode ℝ (InfinitePlace K) where
-  toFun x := ⟨EuclideanSpace.equiv (InfinitePlace K) ℝ x, x.property⟩
-  invFun x := ⟨(EuclideanSpace.equiv (InfinitePlace K) ℝ).symm x, by
-    -- The comap subtype predicate is membership of the vector's coordinates in the
-    -- sum-zero hyperplane; expose that predicate to cancel the ambient equivalence.
-    change (EuclideanSpace.equiv (InfinitePlace K) ℝ)
-      ((EuclideanSpace.equiv (InfinitePlace K) ℝ).symm x.val) ∈
-        singleParityCheckCode ℝ (InfinitePlace K)
-    simpa only [ContinuousLinearEquiv.apply_symm_apply] using x.property⟩
+  toFun x := ⟨EuclideanSpace.equiv (InfinitePlace K) ℝ x,
+    (mem_singleParityCheckCode ℝ _).2 (mem_simplexTangent.1 x.property)⟩
+  invFun x := ⟨(EuclideanSpace.equiv (InfinitePlace K) ℝ).symm x,
+    mem_simplexTangent.2 ((mem_singleParityCheckCode ℝ _).1 x.property)⟩
   left_inv x := by ext w; rfl
   right_inv x := by ext w; rfl
   map_add' x y := rfl
@@ -118,7 +113,7 @@ open Classical in
       euclideanLogSpaceEquiv K x ∈ fullUnitLattice K := by
   rw [fullUnitLattice_eq_comap, euclideanUnitLattice]
   simp only [← SetLike.mem_coe, ZLattice.coe_comap, Set.mem_preimage,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     LinearEquiv.coe_toContinuousLinearEquiv,
     euclideanLogCoordinates_eq_unitLogCoordinates]
 

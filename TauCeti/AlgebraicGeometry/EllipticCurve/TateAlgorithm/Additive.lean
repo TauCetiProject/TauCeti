@@ -223,7 +223,7 @@ theorem exists_variableChange_pow_dvd_a₁_a₂_a₃_a₄_a₆_of_not_isMinimal 
   rw [variableChange_Δ, map_mul, map_pow] at hlt
   have hu : 1 < valuation K (maximalIdeal R) ↑D.u⁻¹ := by
     by_contra! hu
-    exact (mul_le_of_le_one_left' (pow_le_one' hu 12)).not_gt hlt
+    exact (mul_le_of_le_one_left' (pow_le_one hu 12)).not_gt hlt
   obtain ⟨u₀, hu₀⟩ : IsLocalization.IsInteger R (D.u : K) := by
     refine (ValuationRing.isInteger_or_isInteger R (D.u : K)).resolve_right fun ⟨w, hw⟩ ↦ ?_
     rw [Units.val_inv_eq_inv_val, ← hw] at hu

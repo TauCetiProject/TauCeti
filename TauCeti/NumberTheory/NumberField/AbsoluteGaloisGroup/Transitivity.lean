@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Invariant.Profinite
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Galois
 
 /-!
@@ -32,6 +34,8 @@ primes of `O` above a prime of `𝓞 F` form a single conjugacy class of subgrou
 * `TauCeti.GaloisRep.exists_smul_eq_of_under_eq`: two primes of `O` over the same prime of `𝓞 F`
   are `G_F`-conjugate.
 * `TauCeti.GaloisRep.exists_inertiaGroup_eq_map_conj`: their inertia groups are conjugate.
+* `TauCeti.GaloisRep.inertiaGroup_le_of_under_eq`: so a normal subgroup containing one of them
+  contains them all.
 -/
 
 public section
@@ -47,26 +51,17 @@ variable {F : Type*} [Field F]
 /-- For a perfect field `F`, the elements of `O` fixed by `G_F` are those of `𝓞 F`. -/
 instance isInvariant_integralClosure [PerfectField F] :
     Algebra.IsInvariant (𝓞 F) (integralClosure (𝓞 F) (AlgebraicClosure F))
-      (Field.absoluteGaloisGroup F) where
-  isInvariant x hx := by
-    obtain ⟨r, hr⟩ := (InfiniteGalois.mem_range_algebraMap_iff_isIntegral_and_fixed F
-      (x : AlgebraicClosure F)).2 ⟨x.property, fun σ ↦ (smul_integralClosure_eq_iff σ x).1 (hx σ)⟩
-    exact ⟨r, Subtype.ext hr⟩
+      (Field.absoluteGaloisGroup F) :=
+  TauCeti.Algebra.isInvariant_integralClosure (𝓞 F) F (AlgebraicClosure F)
+    (AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
 
 variable (F) in
 /-- The action of `G_F` on `O` is continuous for the discrete topology on `O`. -/
 theorem continuousSMul_integralClosure
     [TopologicalSpace (integralClosure (𝓞 F) (AlgebraicClosure F))]
     [DiscreteTopology (integralClosure (𝓞 F) (AlgebraicClosure F))] :
-    ContinuousSMul (Field.absoluteGaloisGroup F) (integralClosure (𝓞 F) (AlgebraicClosure F)) := by
-  refine continuousSMul_iff_stabilizer_isOpen.2 fun x ↦ ?_
-  have h : (MulAction.stabilizer (Field.absoluteGaloisGroup F) x :
-      Set (Field.absoluteGaloisGroup F)) =
-      {σ | DFunLike.coe (F := AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F) σ
-        (x : AlgebraicClosure F) = x} :=
-    Set.ext fun σ ↦ MulAction.mem_stabilizer_iff.trans (smul_integralClosure_eq_iff σ x)
-  rw [h]
-  exact stabilizer_isOpen_of_isIntegral (K := F) (x : AlgebraicClosure F)
+    ContinuousSMul (Field.absoluteGaloisGroup F) (integralClosure (𝓞 F) (AlgebraicClosure F)) :=
+  InfiniteGalois.continuousSMul_integralClosure (𝓞 F) F (AlgebraicClosure F)
 
 /-- For a perfect field `F`, `G_F` acts transitively on the prime ideals of the integral closure
 `O` of `𝓞 F` in `F^alg` lying over a given prime of `𝓞 F`. -/
@@ -88,5 +83,16 @@ theorem exists_inertiaGroup_eq_map_conj [PerfectField F]
       inertiaGroup F Q = (inertiaGroup F P).map (MulAut.conj σ) := by
   obtain ⟨σ, rfl⟩ := exists_smul_eq_of_under_eq P Q hPQ
   exact ⟨σ, Ideal.inertia_smul σ P⟩
+
+/-- For a perfect field `F`, a normal subgroup of `G_F` that contains the inertia group at one
+prime of `O` contains the inertia group at every prime of `O` over the same prime of `𝓞 F`, since
+these inertia groups are conjugate. -/
+theorem inertiaGroup_le_of_under_eq [PerfectField F]
+    {P Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [P.IsPrime] [Q.IsPrime]
+    (hPQ : P.under (𝓞 F) = Q.under (𝓞 F)) {N : Subgroup (Field.absoluteGaloisGroup F)}
+    [N.Normal] (hP : inertiaGroup F P ≤ N) : inertiaGroup F Q ≤ N := by
+  obtain ⟨σ, hσ⟩ := exists_inertiaGroup_eq_map_conj P Q hPQ
+  rw [hσ, Subgroup.map_le_iff_le_comap]
+  exact fun g hg ↦ ‹N.Normal›.conj_mem g (hP hg) σ
 
 end TauCeti.GaloisRep

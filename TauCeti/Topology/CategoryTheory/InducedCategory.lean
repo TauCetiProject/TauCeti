@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Quiver.Prefunctor
+public import TauCeti.Topology.CategoryTheory.Functor.EssentialEquivalence
 public import TauCeti.Topology.CategoryTheory.Functor.IsomorphismClasses
 public import TauCeti.Topology.CategoryTheory.Groupoid.Basic
 public import TauCeti.Topology.CategoryTheory.IsomorphismClasses
@@ -38,10 +39,21 @@ arrow of `D` and its two endpoints. With these topologies:
   `f × f`;
 * the source is a local homeomorphism when `f` and the source of `D` are and the target of `D` is
   continuous (`CategoryTheory.InducedCategory.isLocalHomeomorph_source`), and so is the target for
-  a topological groupoid `D` (`CategoryTheory.InducedCategory.isLocalHomeomorph_target`).
+  a topological groupoid `D` (`CategoryTheory.InducedCategory.isLocalHomeomorph_target`), and
+  then the induced functor is a local homeomorphism on total arrows
+  (`CategoryTheory.InducedCategory.isLocalHomeomorph_mapTotal_inducedFunctor`).
 
 So the pullback of a Hausdorff proper étale groupoid along a local homeomorphism from a Hausdorff
 space is again a Hausdorff proper étale groupoid.
+
+The induced functor is topologically full for every continuous `f`
+(`CategoryTheory.InducedCategory.isTopologicallyFull_inducedFunctor`): its arrow topology is by
+definition the one induced by the image arrow and the two endpoints. If `D` is an étale topological
+groupoid, `f` is a local homeomorphism and its image meets every orbit, the induced functor is a
+topological essential equivalence
+(`CategoryTheory.InducedCategory.isTopologicalEssentialEquivalence_inducedFunctor`); it is also
+faithful. So restricting an étale presentation to a family of open charts meeting every orbit, or
+refining such a family, does not change the groupoid up to essential equivalence.
 
 If moreover `f` is open and its image meets every orbit, the induced functor induces a
 homeomorphism of coarse spaces
@@ -267,7 +279,57 @@ theorem isLocalHomeomorph_target [IsGroupoid D] [TopologicalSpace D]
   (TauCeti.IsTopologicalGroupoid.isLocalHomeomorph_source_iff_target _).mp
     (isLocalHomeomorph_source hf hs TauCeti.IsTopologicalGroupoid.continuous_target)
 
+/-- If `f` and the source of `D` are local homeomorphisms and the target of `D` is continuous,
+the induced functor is a local homeomorphism on total arrows: followed by the source of `D`, it is
+the source of the pullback followed by `f`. -/
+theorem isLocalHomeomorph_mapTotal_inducedFunctor [TopologicalSpace D] (hf : IsLocalHomeomorph f)
+    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total D → D))
+    (ht : Continuous (Quiver.Total.right : Quiver.Total D → D)) :
+    IsLocalHomeomorph (inducedFunctor f).toPrefunctor.mapTotal := by
+  have hc := hf.comp (isLocalHomeomorph_source hf hs ht)
+  rw [show f ∘ (Quiver.Total.left : Quiver.Total (InducedCategory D f) → _) =
+      Quiver.Total.left ∘ (inducedFunctor f).toPrefunctor.mapTotal from
+      funext fun _ ↦ by simp] at hc
+  exact .of_comp hc hs (continuous_mapTotal_inducedFunctor f)
+
 end Topology
+
+section EssentialEquivalence
+
+variable {M D : Type*} [Category D] (f : M → D) [TopologicalSpace M] [TopologicalSpace D]
+  [TopologicalSpace (Quiver.Total D)]
+
+/-- **The induced functor is topologically full.** For a continuous `f`, the arrows of the
+pullback along `f` carry by definition the topology induced by their image arrow in `D` and their
+two endpoints, and the induced functor is full. -/
+theorem isTopologicallyFull_inducedFunctor (hf : Continuous f) :
+    (inducedFunctor f).IsTopologicallyFull where
+  full := inferInstance
+  continuous_obj := hf
+  isInducing := by
+    -- Followed by the subtype inclusion, `totalHomeomorph f` is `a ↦ (F a, a.left, a.right)`.
+    have h := (IsEmbedding.subtypeVal : IsEmbedding (Subtype.val :
+      (fun a : Quiver.Total D ↦ (a.left, a.right)).Pullback (Prod.map f f) → _)).isInducing.comp
+        (totalHomeomorph f).isInducing
+    simp only [Function.comp_def, totalHomeomorph_apply] at h
+    exact h
+
+variable {f}
+
+/-- **Pullbacks of étale groupoids along local homeomorphisms are essentially equivalent.** Let `D`
+be a topological groupoid whose target map is a local homeomorphism, and let `f : M → D` be a local
+homeomorphism whose image meets every orbit. Then the induced functor from the pullback along `f`
+is a topological essential equivalence. -/
+theorem isTopologicalEssentialEquivalence_inducedFunctor [IsGroupoid D]
+    [TauCeti.IsTopologicalGroupoid D] (hf : IsLocalHomeomorph f)
+    (ht : IsLocalHomeomorph (Quiver.Total.right : Quiver.Total D → D))
+    (hsurj : ∀ y : D, ∃ x : M, Nonempty (f x ≅ y)) :
+    (inducedFunctor f).IsTopologicalEssentialEquivalence :=
+  have : (inducedFunctor f).EssSurj := ⟨hsurj⟩
+  { isTopologicallyFull_inducedFunctor f hf.continuous with
+    toIsTopologicallyEssSurj := Functor.isTopologicallyEssSurj_of_isLocalHomeomorph ht hf }
+
+end EssentialEquivalence
 
 section Coarse
 

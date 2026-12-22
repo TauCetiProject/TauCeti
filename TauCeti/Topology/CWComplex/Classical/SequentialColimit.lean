@@ -586,9 +586,10 @@ theorem finite_cwComplexOfIsColimitSubcomplex [T2Space c.pt] (k : ℕ)
 include hF hι hc in
 /-- **Subcomplex-compatible CW model of a tower.** Under the hypotheses of
 `TauCeti.exists_homotopyEquiv_of_isColimit_cwComplex`, the homotopy equivalence `H : c.pt ≃ₕ Y`
-restricts on each stage subcomplex `W k = cwComplexOfIsColimitSubcomplex hF hι hc k` to a homotopy
-equivalence `eW k : (W k : Set c.pt) ≃ₕ A k` compatible with `H`, and its homotopy inverse
-`H.symm` carries each `A k` into `W k`. -/
+restricts to `h k` on every stage, restricts on each stage subcomplex
+`W k = cwComplexOfIsColimitSubcomplex hF hι hc k` to a homotopy equivalence
+`eW k : (W k : Set c.pt) ≃ₕ A k` compatible with `H`, and its homotopy inverse `H.symm` carries
+each `A k` into `W k`. -/
 theorem exists_homotopyEquiv_cwComplexOfIsColimitSubcomplex [∀ k, T2Space (F.obj k)] {Y : Type u}
     [TopologicalSpace Y] {A : ℕ → Set Y} (hA : Monotone A) (hAY : ⋃ k, A k = univ)
     (hAc : IsCoherentWith (range A))
@@ -600,7 +601,7 @@ theorem exists_homotopyEquiv_cwComplexOfIsColimitSubcomplex [∀ k, T2Space (F.o
         ((@SetLike.coe _ c.pt (@RelCWComplex.Subcomplex.instSetLike c.pt _ univ ∅
           (@CWComplex.instRelCWComplex _ _ _ (cwComplexOfIsColimit hF hι hc))))
           (cwComplexOfIsColimitSubcomplex hF hι hc k)) ≃ₕ A k),
-      (∀ k x, (eW k x : Y) = H x) ∧
+      (∀ k w, H (c.ι.app k w) = (h k w : Y)) ∧ (∀ k x, (eW k x : Y) = H x) ∧
       ∀ k, MapsTo H.symm (A k)
         ((@SetLike.coe _ c.pt (@RelCWComplex.Subcomplex.instSetLike c.pt _ univ ∅
           (@CWComplex.instRelCWComplex _ _ _ (cwComplexOfIsColimit hF hι hc))))
@@ -608,7 +609,7 @@ theorem exists_homotopyEquiv_cwComplexOfIsColimitSubcomplex [∀ k, T2Space (F.o
   obtain ⟨H, hH, hsymm⟩ :=
     exists_homotopyEquiv_of_isColimit_cwComplex hF hι hc hA hAY hAc hAH h hh
   exact ⟨H, fun k ↦ (cwComplexOfIsColimitSubcomplexHomeomorph hF hι hc k).toHomotopyEquiv.trans
-    (h k), fun k x ↦ (hH k _).symm.trans
+    (h k), hH, fun k x ↦ (hH k _).symm.trans
       (congrArg H (ι_app_cwComplexOfIsColimitSubcomplexHomeomorph hF hι hc k x)), hsymm⟩
 
 end TauCeti

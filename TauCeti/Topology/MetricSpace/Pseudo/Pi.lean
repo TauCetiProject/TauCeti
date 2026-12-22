@@ -44,7 +44,7 @@ variable [Unique ι]
 /-- Over a one-point index type, the sup distance is the distance of the only coordinates. -/
 @[simp]
 lemma Pi.dist_unique (f g : ∀ i, X i) : dist f g = dist (f default) (g default) := by
-  rw [dist_pi_def, Finset.univ_unique, Finset.sup_singleton, coe_nndist]
+  rw [dist_pi_def, Finset.univ_unique, Finset.sup_singleton, coe_nnDist]
 
 /-- Over a one-point index type, a ball is the ball around the only coordinate. -/
 lemma Pi.mem_ball_unique {f g : ∀ i, X i} {r : ℝ} :

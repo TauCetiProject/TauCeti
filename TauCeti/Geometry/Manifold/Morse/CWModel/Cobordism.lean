@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.CWModel
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
 
 /-!

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeB.SpinCarrier.Generated.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Arbitrary base change of the generated type-B spin group
@@ -24,7 +25,7 @@ or identify either subgroup with an independently pinned simply connected group.
 The quotient comparison follows the free-extension construction in
 `TauCeti.Algebra.Lie.E7.Minuscule.Generated.RelativeBaseChange`, using instead the
 unconditional common-kernel ideal inclusion from
-`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`.
 
 ## References
 

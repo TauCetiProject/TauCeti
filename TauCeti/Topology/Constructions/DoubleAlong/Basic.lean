@@ -173,10 +173,29 @@ theorem inl_eq_inr_iff {x y : X} : inl A x = inr A y ↔ x = y ∧ x ∈ A := by
   · rintro ⟨rfl, hx⟩
     exact ⟨⟨x, hx⟩, rfl, rfl⟩
 
+/-- The two sheet inclusions agree on the glued subset, as continuous maps out of it. -/
+theorem inl_comp_subtypeVal :
+    (inl A).comp (ContinuousMap.subtypeVal A) = (inr A).comp (ContinuousMap.subtypeVal A) :=
+  ContinuousMap.ext fun x ↦ (inl_eq_inr_iff A).2 ⟨rfl, x.property⟩
+
 @[simp]
 theorem inr_eq_inl_iff {x y : X} : inr A x = inl A y ↔ x = y ∧ x ∈ A := by
   rw [eq_comm, inl_eq_inr_iff]
   constructor <;> rintro ⟨rfl, hx⟩ <;> exact ⟨rfl, hx⟩
+
+/-- The two sheets cover the double. -/
+theorem range_inl_union_range_inr : range (inl A) ∪ range (inr A) = univ :=
+  eq_univ_of_forall fun z ↦ induction_on A z (fun x ↦ Or.inl (mem_range_self x))
+    (fun x ↦ Or.inr (mem_range_self x))
+
+/-- The two sheets meet exactly in the image of the glued subset. -/
+theorem range_inl_inter_range_inr : range (inl A) ∩ range (inr A) = inl A '' A := by
+  ext z
+  constructor
+  · rintro ⟨⟨x, rfl⟩, y, hy⟩
+    exact ⟨x, ((inl_eq_inr_iff A).1 hy.symm).2, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨mem_range_self x, x, ((inl_eq_inr_iff A).2 ⟨rfl, hx⟩).symm⟩
 
 /-- The sheet-exchanging involution of the double. -/
 noncomputable def swap : DoubleAlong A ≃ₜ DoubleAlong A where
@@ -299,11 +318,12 @@ private theorem inl_comp_eq_inr_comp (x : A) : inl B (e x) = inr B (e x) :=
 /-- Two copies of a homeomorphism that carries `A` onto `B` glue to a homeomorphism of the
 doubles. -/
 noncomputable def congr : DoubleAlong A ≃ₜ DoubleAlong B where
-  toFun := desc A ((inl B).comp e) ((inr B).comp e) (inl_comp_eq_inr_comp e h)
-  invFun := desc B ((inl A).comp e.symm) ((inr A).comp e.symm)
-    fun y ↦ inl_coe_eq_inr A ⟨e.symm y, by
+  toFun := desc A ((inl B).comp e.toContinuousMap) ((inr B).comp e.toContinuousMap)
+    fun x ↦ by simpa using inl_comp_eq_inr_comp e h x
+  invFun := desc B ((inl A).comp e.symm.toContinuousMap) ((inr A).comp e.symm.toContinuousMap)
+    fun y ↦ by simpa using inl_coe_eq_inr A ⟨e.symm y, by
       have hy : (y : Y) ∈ e '' A := by rw [h]; exact y.property
-      obtain ⟨x, hx, hxy⟩ := hy
+      obtain ⟨x, hx, hxy⟩ := (Set.mem_image _ _ _).1 hy
       rwa [← hxy, e.symm_apply_apply]⟩
   left_inv p := by
     induction p using induction_on <;> simp
@@ -314,11 +334,13 @@ noncomputable def congr : DoubleAlong A ≃ₜ DoubleAlong B where
 
 @[simp]
 theorem congr_inl (x : X) : congr e h (inl A x) = inl B (e x) :=
-  desc_inl A ((inl B).comp e) ((inr B).comp e) (inl_comp_eq_inr_comp e h) x
+  desc_inl A ((inl B).comp e.toContinuousMap) ((inr B).comp e.toContinuousMap)
+    (inl_comp_eq_inr_comp e h) x
 
 @[simp]
 theorem congr_inr (x : X) : congr e h (inr A x) = inr B (e x) :=
-  desc_inr A ((inl B).comp e) ((inr B).comp e) (inl_comp_eq_inr_comp e h) x
+  desc_inr A ((inl B).comp e.toContinuousMap) ((inr B).comp e.toContinuousMap)
+    (inl_comp_eq_inr_comp e h) x
 
 /-- The inverse of the glued homeomorphism is the glued inverse. -/
 @[simp]

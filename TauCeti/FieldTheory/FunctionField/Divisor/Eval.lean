@@ -42,6 +42,7 @@ classical regime — the divisor and function laws are formal and hold for every
   the additive group of divisors to `kˣ`, unconditionally.
 * `TauCeti.Divisor.eval_eq_prod_normResidue`: on an admissible divisor, the textbook product
   formula.
+* `TauCeti.Divisor.eval_eq_finprod`: `f(D)` as a product over all places.
 * `TauCeti.Divisor.eval_one`, `eval_inv`, `eval_mul` and `eval_div`: the group laws in the
   *function* variable. The bundled homomorphism supplies the divisor variable; these supply the
   other one, and
@@ -127,6 +128,22 @@ noncomputable def eval (D : Divisor k F) (f : Fˣ) : kˣ :=
 theorem eval_eq_finsuppProd (D : Divisor k F) (f : Fˣ) :
     eval D f = D.prod fun P n ↦ P.normResidueOrOne f ^ n := by
   simp only [eval, evalHom, freeAbelianCharEquiv_symm_apply_ofAdd]
+
+/-- Only the places of `D` contribute a factor different from `1` to `f(D)`. -/
+theorem mulSupport_normResidueOrOne_zpow_coeff_subset (D : Divisor k F) (f : Fˣ) :
+    Function.mulSupport (fun P : Place k F ↦ P.normResidueOrOne f ^ D.coeff P) ⊆ D.support :=
+  fun P hP ↦ by
+    rw [Finset.mem_coe, Finsupp.mem_support_iff]
+    intro h
+    exact hP (by simp [WeilDivisor.coeff_eq_apply, h])
+
+/-- `f(D)` is the product over all places of the local factors, each raised to its coefficient;
+only the places of `D` contribute (`mulSupport_normResidueOrOne_zpow_coeff_subset`). -/
+theorem eval_eq_finprod (D : Divisor k F) (f : Fˣ) :
+    eval D f = ∏ᶠ P : Place k F, P.normResidueOrOne f ^ D.coeff P := by
+  rw [eval_eq_finsuppProd,
+    finprod_eq_prod_of_mulSupport_subset _ (mulSupport_normResidueOrOne_zpow_coeff_subset D f)]
+  rfl
 
 /-- `f(0) = 1`: the empty product. -/
 @[simp]

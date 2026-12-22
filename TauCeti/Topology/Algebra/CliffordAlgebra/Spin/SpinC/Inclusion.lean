@@ -14,7 +14,8 @@ public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Orbit.Bundle
 
 The inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`, `[s, z] ↦ [s, z]`
 (`CliffordAlgebra.realCliffordSpinCInclusion`), is continuous for the quotient topologies, as is
-the map of `Spinᶜ` groups induced by any quadratic isometry. Since `Spinᶜ(n)` is compact and
+the map of `Spinᶜ` groups induced by any quadratic isometry, in particular the stabilization by a
+first coordinate (`TauCeti.realCliffordSpinCFirstInclusion`). Since `Spinᶜ(n)` is compact and
 `Spinᶜ(n + 1)` is Hausdorff, it is a closed embedding
 (`CliffordAlgebra.isClosedEmbedding_realCliffordSpinCInclusion`), so `Spinᶜ(n)` is isomorphic as a
 topological group to the stabilizer of the last coordinate vector in `Spinᶜ(n + 1)`
@@ -44,6 +45,8 @@ locally trivialized by correcting a local section with `g`.
   `CliffordAlgebra.isClosedEmbedding_realCliffordSpinCInclusion`: the inclusion is a continuous
   closed embedding.
 * `CliffordAlgebra.isClosed_realCliffordSpinCLastStabilizer`: the stabilizer is closed.
+* `TauCeti.continuous_realCliffordSpinCFirstInclusion`: the stabilization
+  `Spinᶜ(n) → Spinᶜ(n + 1)` by a first coordinate is continuous.
 * `CliffordAlgebra.exists_continuousOn_realCliffordSpinCGroupZero_toSpecialOrthogonal_last`:
   continuous local choices of rotations carrying the last coordinate vector to a varying unit
   vector.
@@ -155,3 +158,15 @@ theorem exists_continuousOn_realCliffordSpinCGroupZero_toSpecialOrthogonal_last
     rw [spinCGroup.toSpecialOrthogonal_ofSpin, coe_spinToSpecialOrthogonal_apply, hproj]
 
 end CliffordAlgebra
+
+namespace TauCeti
+
+/-- **The stabilization `Spinᶜ(n) → Spinᶜ(n + 1)` by a first coordinate is continuous** for the
+quotient topologies. -/
+@[fun_prop]
+theorem continuous_realCliffordSpinCFirstInclusion (n : ℕ) [NeZero n] :
+    Continuous (realCliffordSpinCFirstInclusion n) := by
+  rw [realCliffordSpinCFirstInclusion_eq_spinCGroupMap]
+  exact (realCliffordSpinFirstInclusionIsometry n).continuous_spinCGroupMap _ _
+
+end TauCeti

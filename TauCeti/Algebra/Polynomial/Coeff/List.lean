@@ -23,9 +23,14 @@ The algorithms use descending coefficient lists. Mathlib's `Polynomial.ofCoeffLi
 reads the constant coefficient first, so a descending list `l` represents
 `Polynomial.ofCoeffList l.reverse`. This inverts `Polynomial.coeffList` via
 `Polynomial.ofCoeffList_reverse_coeffList`; the converse for normalized lists is
-`TauCeti.Polynomial.coeffList_ofCoeffList_reverse`. Appending a coefficient to a descending list
+`TauCeti.Polynomial.coeffList_ofCoeffList_reverse`, and `TauCeti.Polynomial.getElem_coeffList`
+reads the coefficients off `Polynomial.coeffList`. Appending a coefficient to a descending list
 is Horner's recursion (`TauCeti.Polynomial.ofCoeffList_reverse_concat`). The polynomial is a
 `noncomputable` specification: the *lists* are what compute.
+
+`Polynomial.reverse_coeffList` describes the trailing end of the coefficient list: read from
+the constant term up, it consists of `natTrailingDegree` zeros followed by the coefficient list
+of the reversed polynomial, whose leading coefficient is `trailingCoeff`.
 
 `TauCeti.Polynomial.mulCoeffList` multiplies two such lists by convolving their coefficients, and
 `TauCeti.Polynomial.ofCoeffList_reverse_mulCoeffList` identifies the result with the product
@@ -47,6 +52,55 @@ reduces them in the kernel.
 -/
 
 public section
+
+namespace Polynomial
+
+variable {R : Type*} [Semiring R]
+
+/-- Multiplying a nonzero polynomial by `X ^ k` appends `k` zeros to its list of coefficients,
+which runs from the leading coefficient down to the constant term. -/
+theorem coeffList_mul_X_pow {p : R[X]} (hp : p ≠ 0) (k : ℕ) :
+    (p * X ^ k).coeffList = p.coeffList ++ List.replicate k 0 := by
+  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne p 0 hp)
+  have hpk : p * X ^ k ≠ 0 := by
+    rw [Ne, ← leadingCoeff_eq_zero, leadingCoeff_mul_X_pow, leadingCoeff_eq_zero]
+    exact hp
+  rw [coeffList_of_ne_zero hpk, coeffList_of_ne_zero hp, natDegree_mul_X_pow k hp]
+  refine List.ext_getElem (by simp; omega) fun i h₁ h₂ ↦ ?_
+  simp only [List.getElem_map, List.getElem_reverse, List.getElem_range, List.length_range,
+    List.getElem_append, List.length_map, List.length_reverse, List.getElem_replicate,
+    coeff_mul_X_pow']
+  simp only [List.length_append, List.length_map, List.length_reverse, List.length_range,
+    List.length_replicate] at h₁ h₂
+  split_ifs with hk hi hi
+  · congr 1
+    omega
+  · omega
+  · omega
+  · rfl
+
+/-- Read from the constant term upwards, the coefficients of a polynomial `p` are
+`natTrailingDegree p` zeros followed by the coefficients of `p.reverse` read from its leading
+term downwards. -/
+theorem reverse_coeffList (p : R[X]) :
+    p.coeffList.reverse = List.replicate p.natTrailingDegree 0 ++ p.reverse.coeffList := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  have hrev : p.reverse ≠ 0 := mt reverse_eq_zero.mp hp
+  have ht : p.natTrailingDegree ≤ p.natDegree := natTrailingDegree_le_natDegree p
+  rw [coeffList_of_ne_zero hp, coeffList_of_ne_zero hrev, reverse_natDegree]
+  refine List.ext_getElem (by simp; omega) fun i h₁ h₂ ↦ ?_
+  simp only [List.length_reverse, List.length_map, List.length_range] at h₁
+  simp only [List.getElem_reverse, List.getElem_map, List.getElem_range, List.length_map,
+    List.length_reverse, List.length_range, List.getElem_append, List.length_replicate,
+    List.getElem_replicate, coeff_reverse]
+  split_ifs with hi
+  · exact coeff_eq_zero_of_lt_natTrailingDegree (by omega)
+  · rw [revAt_le (by omega)]
+    congr 1
+    omega
+
+end Polynomial
 
 open Polynomial
 
@@ -195,6 +249,16 @@ theorem coeffList_ofCoeffList_reverse {l : List R} (h : l.head? ≠ some 0) :
     exact h
   rw [length_coeffList_eq_ite, ite_eq_right hne, natDegree_ofCoeffList_reverse (.inr h),
     List.length_cons, Nat.add_sub_cancel]
+
+/-- The entry of `coeffList P` at position `k` is the coefficient of `X ^ (P.natDegree - k)`:
+the list descends from the leading coefficient. -/
+@[simp]
+theorem getElem_coeffList {P : R[X]} {k : ℕ} (hk : k < P.coeffList.length) :
+    P.coeffList[k] = P.coeff (P.natDegree - k) := by
+  have hP : P ≠ 0 := by
+    rintro rfl
+    simp at hk
+  simp [List.getElem_of_eq (coeffList_of_ne_zero hP)]
 
 /-- Multiplication of descending coefficient lists, by convolving them in ascending degree order.
 The output has the usual `l.length + m.length - 1` slots; if either input is empty, all of those
@@ -378,3 +442,17 @@ theorem ofCoeffList_reverse_modByMonicList (t l : List R) :
 end Ring
 
 end TauCeti.Polynomial
+
+namespace Polynomial
+
+/-- Every entry of the coefficient list of `P` is a coefficient of `P`. -/
+theorem exists_eq_coeff_of_mem_coeffList {R : Type*} [Semiring R] {P : R[X]} {x : R}
+    (hx : x ∈ P.coeffList) :
+    ∃ i, P.coeff i = x := by
+  by_cases hP : P = 0
+  · simp [hP] at hx
+  rw [coeffList_of_ne_zero hP] at hx
+  obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
+  exact ⟨i, rfl⟩
+
+end Polynomial

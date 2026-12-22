@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
-public import TauCeti.Analysis.Holder.Zygmund
+public import TauCeti.Analysis.Holder.Zygmund.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Torus.Transference
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Continuous
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # The periodic Hölder–Zygmund spaces of non-integer order are the Hölder spaces
@@ -30,7 +31,7 @@ conversely (`exists_mFourierCoeff_eq_and_contDiff_and_norm_iteratedFDeriv_le_and
 `exists_coeff_eq_and_norm_le_of_contDiff_of_holderWith`, in the namespace
 `TauCeti.UnitAddTorus`). This is the periodic
 form of the identification `𝒞^{k+α}(ℝᵈ) = C_b^{k,α}(ℝᵈ)` of
-`TauCeti.Analysis.Holder.Zygmund`.
+`TauCeti.Analysis.Holder.Zygmund.Basic`.
 
 ## The argument
 
@@ -81,15 +82,8 @@ open _root_.UnitAddTorus
 variable {d : Type*} [Fintype d]
 
 -- The periodic Besov spaces live on `Lᵖ` for the product of the Haar probability measures on the
--- circle factors, given by this instance; use it here as well.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
-local instance instIsProbabilityMeasureVolumeUnitAddCircleHolder :
-    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
-
-local instance : Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
+-- circle factors, the volume this scope gives; use it here as well.
+open scoped TauCeti.UnitAddTorus.Haar
 
 variable (φ : ContDiffBump (0 : EuclideanSpace ℝ d))
 

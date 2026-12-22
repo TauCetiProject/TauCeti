@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Probability.Independence.Basic
 
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Tensorization of small-ball probabilities
@@ -30,6 +31,12 @@ lower bound `D` on the least common denominator of the coefficients.
 The application to the image of a fixed vector under a matrix with independent rows is in
 `TauCeti.Probability.RandomMatrix.SmallBall`.
 
+A single-scale form needs the small-ball bound at one radius `s` only. If each `ζ k` satisfies
+`‖ζ k‖ ≤ s` with probability at most `q` and `r ≤ (m + 1) s ^ 2` with `0 ≤ s`, then
+`P(∑ k, ‖ζ k‖ ^ 2 ≤ r) ≤ C(n, n - m) q ^ (n - m)`: at most `m` of the vectors can have norm
+above `s`, and the binomial coefficient counts the choices of the others. Tao and Vu use this
+form for the rows of a random matrix, where only one scale is available.
+
 The bound assumes only independence of the norms, not measurability, so it holds for outer
 probabilities of arbitrary random vectors, which need not themselves be independent.
 
@@ -39,16 +46,21 @@ probabilities of arbitrary random vectors, which need not themselves be independ
   bounds for random vectors with independent norms.
 * `ProbabilityTheory.iIndepFun.measureReal_sum_norm_sq_lt_le'`: the same bound for independent
   random vectors.
+* `ProbabilityTheory.iIndepFun.measure_sum_norm_sq_le_le`: the single-scale bound
+  `P(∑ k, ‖ζ k‖ ^ 2 ≤ r) ≤ C(n, n - m) q ^ (n - m)` for random vectors with independent norms.
 
 ## References
 
 * M. Rudelson and R. Vershynin, *The Littlewood–Offord problem and invertibility of random
   matrices*, Advances in Mathematics 218 (2008), Lemma 2.2.
+* T. Tao and V. Vu, *Random matrices: the circular law*, Commun. Contemp. Math. 10 (2008),
+  261–307, proof of Lemma 11.4, https://arxiv.org/abs/0708.2895.
 -/
 
 public section
 
 open MeasureTheory Finset
+open scoped ENNReal
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -188,5 +200,49 @@ theorem measureReal_sum_norm_sq_lt_le' [∀ k, MeasurableSpace (E k)]
       (2 * Real.exp 1 * (2 * K * ε + a)) ^ Fintype.card ι :=
   (hind.comp (fun _ ↦ norm) fun _ ↦ continuous_norm.measurable).measureReal_sum_norm_sq_lt_le hε
     hsmall
+
+omit [MeasurableSpace Ω] in
+/-- If `∑ k, ‖ζ k ω‖ ^ 2 ≤ r` and `r ≤ (m + 1) s ^ 2` with `0 ≤ s`, then at most `m` of the
+vectors have norm above `s`, so at least `n - m` of them have norm at most `s`. -/
+private theorem card_sub_le_card_filter_norm_le {ω : Ω} {r s : ℝ} {m : ℕ} (hs : 0 ≤ s)
+    (hrs : r ≤ (m + 1) * s ^ 2) (hω : ∑ k, ‖ζ k ω‖ ^ 2 ≤ r) :
+    Fintype.card ι - m ≤ (univ.filter fun k ↦ ‖ζ k ω‖ ≤ s).card := by
+  have hsplit := card_filter_add_card_filter_not (s := univ) (fun k ↦ ‖ζ k ω‖ ≤ s)
+  simp only [not_le, card_univ] at hsplit
+  set F := univ.filter fun k ↦ s < ‖ζ k ω‖
+  have hFm : F.card < m + 1 := by
+    rcases F.eq_empty_or_nonempty with hF | hF
+    · simp [hF]
+    -- The vectors in `F` contribute more than `#F s²` to the sum, which is at most `(m + 1) s²`.
+    have h : (F.card : ℝ) * s ^ 2 < (m + 1) * s ^ 2 := by
+      calc (F.card : ℝ) * s ^ 2 = ∑ _k ∈ F, s ^ 2 := by simp
+        _ < ∑ k ∈ F, ‖ζ k ω‖ ^ 2 := sum_lt_sum_of_nonempty hF fun k hk ↦
+            pow_lt_pow_left₀ (mem_filter.1 hk).2 hs two_ne_zero
+        _ ≤ ∑ k, ‖ζ k ω‖ ^ 2 :=
+            sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ by positivity
+        _ ≤ (m + 1) * s ^ 2 := hω.trans hrs
+    exact_mod_cast lt_of_mul_lt_mul_right h (by positivity)
+  omega
+
+/-- **Single-scale tensorization of small-ball probabilities.** Let `ζ k` be random vectors
+with independent norms, indexed by a finite type of cardinality `n`, and let `0 ≤ s`. If each
+`ζ k` satisfies `‖ζ k‖ ≤ s` with probability at most `q` and `r ≤ (m + 1) s ^ 2`, then
+`P(∑ k, ‖ζ k‖ ^ 2 ≤ r) ≤ C(n, n - m) q ^ (n - m)`.
+
+Unlike `measureReal_sum_norm_sq_lt_le`, the small-ball bound is needed at the single radius `s`
+only. The random vectors need not be measurable; the probabilities are outer measures. -/
+theorem measure_sum_norm_sq_le_le (hind : iIndepFun (fun k ω ↦ ‖ζ k ω‖) P) {r s : ℝ} {m : ℕ}
+    (hs : 0 ≤ s) (hrs : r ≤ (m + 1) * s ^ 2) {q : ℝ≥0∞}
+    (hq : ∀ k, P {ω | ‖ζ k ω‖ ≤ s} ≤ q) :
+    P {ω | ∑ k, ‖ζ k ω‖ ^ 2 ≤ r} ≤
+      (Fintype.card ι).choose (Fintype.card ι - m) * q ^ (Fintype.card ι - m) := by
+  classical
+  let E : Unit → ι → Set Ω := fun _ k ↦ (fun ω ↦ ‖ζ k ω‖) ⁻¹' Set.Iic s
+  have hE (u : Unit) : iIndepSet (E u) P := hind.iIndepSet_preimage fun _ ↦ measurableSet_Iic
+  have h := TauCeti.Probability.measure_exists_le_card_filter_mem_le E hE (fun _ k ↦ hq k)
+    (Fintype.card ι - m)
+  simp only [univ_unique, sum_singleton] at h
+  refine (measure_mono fun ω hω ↦ ?_).trans h
+  exact ⟨(), card_sub_le_card_filter_norm_le hs hrs hω⟩
 
 end ProbabilityTheory.iIndepFun

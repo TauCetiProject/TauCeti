@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The image of a universal enveloping algebra
@@ -42,7 +43,7 @@ variable (R) in
 Lie homomorphism, since the canonical Lie generators generate `U(L)`. -/
 theorem range_lift_eq_adjoin (f : L →ₗ⁅R⁆ A) :
     (_root_.UniversalEnvelopingAlgebra.lift R f).range = Algebra.adjoin R (Set.range f) := by
-  rw [← Algebra.map_top, ← adjoin_range_ι R L, AlgHom.map_adjoin, ← Set.range_comp,
+  rw [← Algebra.adjoin_image_eq_range _ (adjoin_range_ι R L), ← Set.range_comp,
     _root_.UniversalEnvelopingAlgebra.ι_comp_lift]
 
 /-- A subalgebra contains the image of the lift of a Lie homomorphism exactly when it contains

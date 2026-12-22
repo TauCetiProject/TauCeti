@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import TauCeti.RingTheory.Henselian.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.RingTheory.Henselian.Newton
 
 /-!
 # Hensel's lemma with an estimate over a discrete valuation ring
@@ -52,6 +53,8 @@ order at least `r ≥ d` from `x`, with `v(F'(x)) ≥ d`, forces `v(F(x)) ≥ r 
   contains exactly one root if and only if `r + v(F'(y₀)) ≤ v(F(y₀))`.
 * `Polynomial.addVal_derivative_eval_le_of_lt`: if `U F + V F' = β`, the order of `F'` is at most
   `v(β)` wherever `F` has order larger than `v(β)`.
+* `Polynomial.exists_isRoot_addVal_lt_of_eq_add_C_mul`: a root `y` of `F` lifts to a nearby root
+  of a perturbation `F + δ k`, when the order of `δ` exceeds twice that of `F'(y)`.
 * `Polynomial.card_roots_le_of_eq_add_C_mul`: a perturbation `F + δ k` of `F`, with `δ` of order
   larger than twice that of `F'` at each root of `F`, has at least as many roots as `F`.
 * `Polynomial.card_roots_eq_of_addVal_lt_coeff_sub`: a polynomial whose coefficients are close to
@@ -59,13 +62,9 @@ order at least `r ≥ d` from `x`, with `v(F'(x)) ≥ d`, forces `v(F(x)) ≥ r 
 
 ## Implementation notes
 
-Write `d = F'(y₀)`. The polynomial `F(y₀ + d X)` has all its coefficients divisible by `d²`: its
-constant coefficient `F(y₀)` by the hypothesis, its linear coefficient `d · d`, and its higher
-coefficients through the factor `dᵏ`. The quotient `G` satisfies `G(0) = F(y₀) / d² ∈ 𝔪` and
-`G'(0) = 1`, so Hensel's lemma without monicity
-(`Polynomial.exists_isRoot_sub_mem`) gives a root `t ∈ 𝔪` of `G`.
-Writing `0 = G(t) = G(0) + t + k t²` shows `v(t) = v(G(0))`, which is the estimate for
-`z = y₀ + d t`.
+Write `d = F'(y₀)`. The hypothesis makes `F(y₀) = d² c` with `c ∈ 𝔪`, so Newton's lemma
+(`TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul`) gives a root `z = y₀ + d c s` of
+`F` with `s` a unit. Then `v(z - y₀) = v(d) + v(c)`, which is the estimate.
 
 ## References
 
@@ -133,57 +132,23 @@ theorem exists_isRoot_addVal_eval_eq [HenselianLocalRing A] (F : A[X]) (y₀ : A
       addVal A (F.eval y₀)) :
     ∃ z : A, F.IsRoot z ∧
       addVal A (F.eval y₀) = addVal A (F.derivative.eval y₀) + addVal A (z - y₀) := by
-  set d := F.derivative.eval y₀ with hd_def
-  have hd : d ≠ 0 := by
-    rintro hd0
-    rw [hd0, addVal_zero, top_add] at hlt
-    exact not_top_lt hlt
-  -- The polynomial `F (y₀ + d X)` is `d²` times a polynomial `G`.
-  have hdvd : C (d * d) ∣ (taylor y₀ F).comp (C d * X) := by
-    refine (C_dvd_iff_dvd_coeff _ _).mpr fun k ↦ ?_
-    rw [comp_C_mul_X_coeff]
-    rcases k with _ | _ | k
-    · rw [taylor_coeff_zero, pow_zero, mul_one, ← addVal_le_iff_dvd, addVal_mul]
-      exact hlt.le
-    · rw [taylor_coeff_one, pow_one]
-    · exact (Dvd.intro (d ^ k) (by ring)).mul_left _
-  obtain ⟨G, hG⟩ := hdvd
-  have hGeval : ∀ t, d * d * G.eval t = F.eval (d * t + y₀) := fun t ↦ by
-    rw [← eval_C (a := d * d) (x := t), ← eval_mul, ← hG, eval_comp, taylor_eval]
-    simp
-  have hG0 : d * d * G.eval 0 = F.eval y₀ := by simpa using hGeval 0
-  have hG'0 : G.derivative.eval 0 = 1 := by
-    have h := congrArg (fun p ↦ p.derivative.coeff 0) hG
-    simp only [coeff_derivative, comp_C_mul_X_coeff, derivative_C_mul, coeff_C_mul] at h
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative]
-    refine (mul_left_cancel₀ (mul_ne_zero hd hd) ?_).symm
-    simpa using h
-  have hval : addVal A (F.eval y₀) = addVal A d + addVal A d + addVal A (G.eval 0) := by
-    rw [← hG0, addVal_mul, addVal_mul]
-  -- Hensel's lemma at the approximate root `0` of `G`, whose derivative there is `1`.
-  have hG0m : G.eval 0 ∈ IsLocalRing.maximalIdeal A := by
+  set d := F.derivative.eval y₀
+  -- Newton's lemma applies with `F(y₀) = d² c`, where `c` lies in the maximal ideal.
+  obtain ⟨c, hc⟩ : d * d ∣ F.eval y₀ := by
+    rw [← addVal_le_iff_dvd, addVal_mul]
+    exact hlt.le
+  have hval : addVal A (F.eval y₀) = addVal A d + addVal A d + addVal A c := by
+    rw [hc, addVal_mul, addVal_mul]
+  have hcm : c ∈ IsLocalRing.maximalIdeal A := by
     rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, ← addVal_eq_zero_iff]
     intro h0
     rw [hval, h0, add_zero] at hlt
     exact hlt.false
-  obtain ⟨t, ht, htm⟩ := Polynomial.exists_isRoot_sub_mem G hG0m
-    (by simp [hG'0])
-  rw [sub_zero] at htm
-  refine ⟨d * t + y₀, ?_, ?_⟩
-  · rw [IsRoot, ← hGeval, ht.eq_zero, mul_zero]
-  -- From `0 = G(t) = G(0) + t + k t²` with `t ∈ 𝔪`, the orders of `t` and `G(0)` agree.
-  obtain ⟨k, hk⟩ := exists_mul_sq_add_linear_part_eq_eval_add G 0 t
-  rw [zero_add, ht.eq_zero, hG'0, one_mul] at hk
-  have htpos : 0 < addVal A t := by
-    rw [pos_iff_ne_zero, Ne, addVal_eq_zero_iff]
-    exact htm
-  have hunit : addVal A (1 + k * t) = 0 := by
-    refine ((addVal A).map_add_eq_of_lt_left ?_).trans addVal_one
-    rw [addVal_one, addVal_mul]
-    exact htpos.trans_le le_add_self
-  have hGt : G.eval 0 = -(t * (1 + k * t)) := by linear_combination hk
-  rw [hval, hGt, (addVal A).map_neg, addVal_mul, hunit, add_zero, add_sub_cancel_right,
-    addVal_mul, add_assoc]
+  obtain ⟨s, hs, hroot⟩ := TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul hcm
+    (f := F) (a := y₀) (by rw [hc, sq])
+  refine ⟨_, hroot, ?_⟩
+  rw [add_sub_cancel_left, hval, addVal_mul, addVal_mul, addVal_eq_zero_iff.mpr hs, add_zero,
+    add_assoc]
 
 /-- **Hensel's lemma with uniqueness** over a Henselian discrete valuation ring. If the order of
 `F` at `y₀` exceeds twice the order of its derivative there, then `F` has exactly one root `z`
@@ -244,6 +209,24 @@ theorem existsUnique_isRoot_le_addVal_iff [HenselianLocalRing A] (F : A[X]) (x :
     exact ⟨z, ⟨hz, hball⟩, fun z' ⟨hz', h'⟩ ↦
       (huniq z' ⟨hz', hdr.trans_le h'⟩).trans hzw.symm⟩
 
+/-- **Roots survive a small perturbation.** Let `G = F + δ k` and let `y` be a root of `F` at which
+the order of `δ` exceeds twice that of `F'(y)`. Then `G` has a root `z` with `z - y` of order
+greater than that of `F'(y)`. This is Hensel's lemma for `G` at `y`, where `G(y) = δ k(y)`. -/
+theorem exists_isRoot_addVal_lt_of_eq_add_C_mul [HenselianLocalRing A] {F G k : A[X]} {δ : A}
+    (hG : G = F + C δ * k) {y : A} (hy : F.IsRoot y)
+    (hδ : addVal A (F.derivative.eval y) + addVal A (F.derivative.eval y) < addVal A δ) :
+    ∃ z, G.IsRoot z ∧ addVal A (F.derivative.eval y) < addVal A (z - y) := by
+  have hder : addVal A (G.derivative.eval y) = addVal A (F.derivative.eval y) := by
+    rw [hG, derivative_add, derivative_C_mul, eval_add, eval_mul, eval_C]
+    refine (addVal A).map_add_eq_of_lt_left ?_
+    rw [addVal_mul]
+    exact (le_self_add.trans_lt hδ).trans_le le_self_add
+  have h := G.existsUnique_isRoot_addVal_lt y <| by
+    rw [hder, hG, eval_add, hy.eq_zero, zero_add, eval_mul, eval_C, addVal_mul]
+    exact hδ.trans_le le_self_add
+  rw [hder] at h
+  exact h.exists
+
 /-- **A small perturbation has at least as many roots.** Let `G = F + δ k`, where at
 every root `y` of `F` the order of `δ` exceeds twice that of `F'(y)`. Then `G` has at least as
 many roots as `F`, counted with multiplicity. -/
@@ -269,17 +252,8 @@ theorem card_roots_le_of_eq_add_C_mul [HenselianLocalRing A] {F G k : A[X]} {δ 
     simp [hroots]
   -- Hensel's lemma for `G` at a root `y` of `F`, where `G(y) = δ k(y)`.
   have hlift (y : A) (hy : F.IsRoot y) :
-      ∃ z, G.IsRoot z ∧ addVal A (F.derivative.eval y) < addVal A (z - y) := by
-    have hder : addVal A (G.derivative.eval y) = addVal A (F.derivative.eval y) := by
-      rw [hG, derivative_add, derivative_C_mul, eval_add, eval_mul, eval_C]
-      refine (addVal A).map_add_eq_of_lt_left ?_
-      rw [addVal_mul]
-      exact (le_self_add.trans_lt (hδ y hy)).trans_le le_self_add
-    have h := G.existsUnique_isRoot_addVal_lt y <| by
-      rw [hder, hG, eval_add, hy.eq_zero, zero_add, eval_mul, eval_C, addVal_mul]
-      exact (hδ y hy).trans_le le_self_add
-    rw [hder] at h
-    exact h.exists
+      ∃ z, G.IsRoot z ∧ addVal A (F.derivative.eval y) < addVal A (z - y) :=
+    exists_isRoot_addVal_lt_of_eq_add_C_mul hG hy (hδ y hy)
   choose! φ hφ hφlt using hlift
   -- The roots of `F` are simple, since `F'` vanishes at none of them.
   have hnodup : F.roots.Nodup := by

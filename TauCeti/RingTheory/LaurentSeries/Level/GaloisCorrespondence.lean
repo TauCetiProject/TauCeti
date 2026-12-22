@@ -67,8 +67,9 @@ theorem fixedField_map_ker_levelKummer (h : n ∣ m) [HasEnoughRootsOfUnity K ((
       restrict (level_le_level_of_dvd K h) := by
   have : NeZero ((m : ℕ) / n) :=
     ⟨(Nat.div_pos (Nat.le_of_dvd m.pos (PNat.dvd_iff.mp h)) n.pos).ne'⟩
-  obtain ⟨ω, hω⟩ := exists_rootsOfUnity_isPrimitiveRoot_of_dvd (M := K)
-    (Nat.div_dvd_of_dvd (PNat.dvd_iff.mp h))
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K ((m : ℕ) / n)
+  obtain ⟨ω, hω⟩ := exists_rootsOfUnity_isPrimitiveRoot_of_dvd
+    (Nat.div_dvd_of_dvd (PNat.dvd_iff.mp h)) hζ
   refine le_antisymm ?_ ?_
   · rw [← fixedField_zpowers_levelKummer h hω]
     exact fixedField_le (Subgroup.zpowers_le.mpr

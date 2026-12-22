@@ -247,7 +247,7 @@ theorem initialJetEquivOfIsSimplyConnected_toLinearMap (hU : IsSimplyConnected (
     (ha : a ∈ U) :
     (E.initialJetEquivOfIsSimplyConnected hU ha).toLinearMap = E.initialJet ha :=
   LinearMap.ext fun f ↦ by
-    rw [LinearEquiv.coe_coe, initialJetEquivOfIsSimplyConnected_apply hU ha]
+    rw [LinearEquiv.coe_toLinearMap, initialJetEquivOfIsSimplyConnected_apply hU ha]
 
 /-- The inverse of `initialJetEquivOfIsSimplyConnected` recovers a solution from its initial
 jet. -/

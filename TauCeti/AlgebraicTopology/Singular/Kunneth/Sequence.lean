@@ -505,7 +505,7 @@ private lemma nsmul_id_singularHomologyKunnethUnitShortComplex_X₁_eq_zero {e :
     (hY : ∀ q,
       e • 𝟙 (((singularHomologyFunctor _ (q + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj Y) = 0)
     (n : ℕ) : e • 𝟙 (singularHomologyKunnethUnitShortComplex k X Y n).X₁ = 0 := by
-  refine GradedObject.nsmul_id_mapObj_eq_zero fun ⟨p, q⟩ h ↦ ?_
+  refine GradedObject.smul_id_mapObj_eq_zero fun ⟨p, q⟩ h ↦ ?_
   rcases p with _ | p
   · obtain rfl : q = n + 1 := by simpa using h
     exact nsmul_id_tensor_eq_zero_of_right (hY n) _
@@ -518,7 +518,7 @@ private lemma nsmul_id_singularHomologyKunnethUnitShortComplex_X₃_eq_zero {e :
     (hX : ∀ p,
       e • 𝟙 (((singularHomologyFunctor _ (p + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj X) = 0)
     (n : ℕ) : e • 𝟙 (singularHomologyKunnethUnitShortComplex k X Y n).X₃ = 0 := by
-  refine GradedObject.nsmul_id_mapObj_eq_zero fun ⟨p, q⟩ _ ↦ ?_
+  refine GradedObject.smul_id_mapObj_eq_zero fun ⟨p, q⟩ _ ↦ ?_
   rcases p with _ | p
   · -- Tensoring with the flat module `H₀(X; k)` is exact, so `Tor₁(H₀(X; k), -)` vanishes.
     let H₀ := ((singularHomologyFunctor _ 0).obj (𝟙_ (ModuleCat.{w} k))).obj X
@@ -544,9 +544,9 @@ theorem nsmul_singularHomology_tensor_eq_zero {e : ℕ}
   replace hX p := ModuleCat.nsmul_id_eq_zero_iff.2 (hX p)
   replace hY q := ModuleCat.nsmul_id_eq_zero_iff.2 (hY q)
   exact ModuleCat.nsmul_id_eq_zero_iff.1
-    ((singularHomologyKunnethUnitSplitting k X Y n).nsmul_id_X₂_eq_zero
-      (nsmul_id_singularHomologyKunnethUnitShortComplex_X₁_eq_zero k X Y hX hY n)
-      (nsmul_id_singularHomologyKunnethUnitShortComplex_X₃_eq_zero k X Y hX n)) z
+    ((singularHomologyKunnethUnitSplitting k X Y n).smul_id_X₂_eq_zero_iff.2
+      ⟨nsmul_id_singularHomologyKunnethUnitShortComplex_X₁_eq_zero k X Y hX hY n,
+        nsmul_id_singularHomologyKunnethUnitShortComplex_X₃_eq_zero k X Y hX n⟩) z
 
 end Unit
 

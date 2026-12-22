@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Graph.Serre.Basic
 public import TauCeti.Combinatorics.Graph.Serre.Path.Basic
 public import TauCeti.Combinatorics.Graph.Serre.Tree
-public import TauCeti.Combinatorics.Quiver.PathWeight
+public import TauCeti.Combinatorics.Quiver.Path.Weight
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Algebra.Group.End

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.MinimalAxioms
-public import TauCeti.Algebra.Group.CrossedModule.Equivariant
+public import TauCeti.Algebra.Group.CrossedModule.Braiding
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
+public import TauCeti.Topology.Algebra.Group.CrossedModule
 
 /-!
 # Degree-zero continuous cohomology of a crossed module
@@ -35,6 +36,11 @@ With the map `Hᴳ → H⁰(G, T → H)`, `h ↦ (h, 1)`, and the map `H⁰(G, T
 is exact, and the fibres of `H⁰(G, T → H) → H¹(G, T)` are the orbits of `Hᴳ` acting by left
 multiplication.
 
+The group `H⁰(G, T → H)` need not be commutative, even when the kernel and cokernel of `∂` are
+commutative. It is commutative when the crossed module carries a braiding compatible with the
+action of `G` (`TauCeti.CrossedModule.Braiding`), as do `G_sc → G_ad` and two-term complexes of
+commutative groups.
+
 ## Main definitions
 
 * `TauCeti.CrossedModule.ZeroCocycle G M`: the group of `0`-cocycles of `G` with values in the
@@ -51,6 +57,8 @@ multiplication.
 * `TauCeti.CrossedModule.H0.toH1Equiv`: `H⁰(G, T → H) ≃ H¹(G, T)` for trivial `H`.
 * `TauCeti.CrossedModule.H0.mulEquivOfIsGroupExtension`: `H⁰(G, T → H) ≃* Qᴳ` when
   `1 → T → H → Q → 1` is a short exact sequence of `G`-groups.
+* `TauCeti.CrossedModule.H0.commGroupOfBraiding`: the commutative group structure on
+  `H⁰(G, T → H)` of a crossed module with a compatible braiding.
 
 ## Main results
 
@@ -61,6 +69,8 @@ multiplication.
   `Hᴳ`-orbits; in particular `TauCeti.CrossedModule.H0.toH1_eq_one_iff` gives exactness at
   `H⁰(G, T → H)`.
 * `TauCeti.CrossedModule.H0.mem_range_toH1_iff`: exactness at `H¹(G, T)`.
+* `TauCeti.CrossedModule.H0.mul_comm_of_braiding`: `H⁰(G, T → H)` is commutative when the crossed
+  module has a braiding compatible with the action of `G`.
 
 ## Implementation notes
 
@@ -281,26 +291,6 @@ end Group
 
 end ZeroCocycle
 
-section ContinuousBoundary
-
-variable [DiscreteTopology T] [TopologicalSpace H] (M : CrossedModule T H)
-
-/-- The boundary of a crossed module with discrete source, as a continuous homomorphism. -/
-def continuousBoundary : T →ₜ* H :=
-  { M.boundary with continuous_toFun := continuous_of_discreteTopology }
-
-@[simp]
-theorem continuousBoundary_apply (t : T) : M.continuousBoundary t = M.boundary t :=
-  (rfl)
-
-/-- The equivariance of the boundary, stated as the compatibility of the pair
-`(ContinuousMonoidHom.id G, M.continuousBoundary)` taken by `TauCeti.NonabelianH1.map`. -/
-theorem continuousBoundary_smul [M.IsEquivariant G] (g : G) (t : T) :
-    M.continuousBoundary (ContinuousMonoidHom.id G g • t) = g • M.continuousBoundary t :=
-  IsEquivariant.boundary_smul g t
-
-end ContinuousBoundary
-
 section H0
 
 variable [DiscreteTopology T] [ContinuousSMul G T]
@@ -459,7 +449,7 @@ theorem toH1_eq_toH1_iff {x y : H0 G M} :
 comes from `Hᴳ`. -/
 theorem toH1_eq_one_iff {x : H0 G M} : toH1 x = 1 ↔ x ∈ (ofFixedPoints G M).range := by
   rw [← toH1_one (G := G) (M := M), eq_comm, toH1_eq_toH1_iff]
-  simp [MonoidHom.mem_range]
+  simp
 
 /-- **Exactness at `H¹(G, T)`**: a class of `H¹(G, T)` comes from `H⁰(G, T → H)` exactly when its
 image in `H¹(G, H)` is the base point. -/
@@ -476,9 +466,37 @@ theorem mem_range_toH1_iff [TopologicalSpace H] {c : NonabelianH1 G T} :
     have hu : u = (z * ZeroCocycle.coboundary G M a).cocycle := by
       rw [ZeroCocycle.mul_coboundary_cocycle]
       exact Cocycle.ext fun g ↦ by rw [ha g, Cocycle.twist_apply]
-    exact ⟨_, fun g ↦ by rw [Cocycle.map_apply, hu]; exact (z * _).boundary_cocycle g⟩
+    exact ⟨_, fun g ↦ by
+      rw [Cocycle.map_apply, hu, continuousBoundary_apply, ContinuousMonoidHom.coe_id, id_eq]
+      exact (z * _).boundary_cocycle g⟩
   · rintro ⟨h, hh⟩
     exact ⟨mk ⟨h, u, fun g ↦ by simpa using hh g⟩, rfl⟩
+
+section Braiding
+
+/-- **`H⁰` of a braided crossed module is commutative**: if the crossed module `M : T → H` has a
+braiding compatible with the action of `G`, then `H⁰(G, T → H)` is a commutative group. For
+`0`-cocycles `(h, u)` and `(k, v)`, the product `(k, v) * (h, u)` is the twist of
+`(h, u) * (k, v)` by the braiding `{k⁻¹, h⁻¹}`. -/
+theorem mul_comm_of_braiding (B : M.Braiding) [B.IsEquivariant G] (x y : H0 G M) :
+    x * y = y * x := by
+  induction x using induction_on with | mk z =>
+  induction y using induction_on with | mk z' =>
+  rw [← map_mul, ← map_mul, mk_eq_mk_iff]
+  refine ⟨B z'.elem⁻¹ z.elem⁻¹, by simp [mul_assoc], Cocycle.ext fun g ↦ ?_⟩
+  have hsmul (w : ZeroCocycle G M) : g • w.elem⁻¹ = M.boundary (w.cocycle g)⁻¹ * w.elem⁻¹ := by
+    rw [smul_inv', ZeroCocycle.smul_elem, mul_inv_rev, map_inv]
+  simp only [Cocycle.twist_apply, ZeroCocycle.mul_cocycle_apply,
+    Braiding.IsEquivariant.smul_apply, hsmul, Braiding.apply_boundary_mul_boundary_mul]
+  simp only [inv_inv, map_inv]
+  group
+
+/-- The **commutative group structure** on `H⁰(G, T → H)` of a crossed module with a braiding
+compatible with the action of `G`, extending the group structure of `H⁰(G, T → H)`. -/
+abbrev commGroupOfBraiding (B : M.Braiding) [B.IsEquivariant G] : CommGroup (H0 G M) where
+  mul_comm := mul_comm_of_braiding B
+
+end Braiding
 
 end Equivariant
 
@@ -547,7 +565,7 @@ variable [TopologicalSpace H] [ContinuousMul H] [ContinuousSMul G H] [Topologica
 `H⁰(G, T → H) → Qᴳ` is bijective. -/
 theorem toFixedPoints_bijective (hE : IsGroupExtension G M.continuousBoundary p) :
     Function.Bijective (toFixedPoints (G := G) (M := M) p.toMonoidHom hE.map_smul_right
-      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) := by
+      hE.mulExact.apply_boundary_eq_one) := by
   refine ⟨(injective_iff_map_eq_one _).mpr fun x hx ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
   · induction x using induction_on with | mk z =>
     obtain ⟨t, ht⟩ := (hE.mulExact z.elem).mp (congrArg Subtype.val hx)
@@ -556,12 +574,11 @@ theorem toFixedPoints_bijective (hE : IsGroupExtension G M.continuousBoundary p)
     simp [z.boundary_cocycle, ← ht]
   · obtain ⟨h, rfl⟩ := hE.surjective q
     -- The values `h⁻¹ * g • h` lie in the kernel of `p`, so they lift to a cocycle of `T`.
-    have hmem (g : G) : (1 : Cocycle G H).twist h g ∈ Set.range M.continuousBoundary :=
+    have hmem (g : G) : h⁻¹ * g • h ∈ Set.range M.continuousBoundary :=
       (hE.mulExact _).mp <| by simp [hE.map_smul_right, (FixedPoints.mem_subgroup _ _ _).mp hq g]
-    refine ⟨mk ⟨h, ((1 : Cocycle G H).twist h).liftOfMemRange M.continuousBoundary
-      hE.isEmbedding hE.compatible_left hmem, fun g ↦ ?_⟩, rfl⟩
-    simpa only [continuousBoundary_apply, Cocycle.twist_apply, Cocycle.one_apply, mul_one] using
-      Cocycle.apply_liftOfMemRange _ hE.isEmbedding hE.compatible_left _ hmem g
+    refine ⟨mk ⟨h, Cocycle.connecting hE.compatible_left hE.isEmbedding h hmem, fun g ↦ ?_⟩, rfl⟩
+    simpa only [continuousBoundary_apply] using
+      Cocycle.apply_connecting hE.compatible_left hE.isEmbedding hmem g
 
 /-- When `1 → T → H → Q → 1` is a short exact sequence of `G`-groups, `H⁰(G, T → H)` is the group
 `Qᴳ` of invariants of the cokernel. -/

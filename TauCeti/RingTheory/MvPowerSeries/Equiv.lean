@@ -28,11 +28,24 @@ Mathlib's `MvPowerSeries.optionEquivLeft`, which separates a single variable. It
 identification of restricted series in two families of variables with iterated restricted series
 (`TauCeti.MvPowerSeries.restrictedSumEquiv`).
 
+## Power series as the adic completion of polynomials
+
+For finitely many variables, Mathlib identifies `R⟦X_σ⟧` with the adic completion of `R[X_σ]`
+along the ideal of the variables (`MvPowerSeries.toAdicCompletionAlgEquiv`). The inverse of this
+isomorphism sends the image of a polynomial in the completion to the polynomial read as a power
+series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
+
 ## Main results
 
 * `PowerSeries.coeff_toMvPowerSeries`: the coefficients of `w.toMvPowerSeries i`.
+* `PowerSeries.constantCoeff_toMvPowerSeries`: its constant coefficient.
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
+* `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
+* `PowerSeries.subst_toMvPowerSeries_toMvPowerSeries`: substituting `χ(X_t)` for every variable
+  commutes with placing a one-variable series in a single variable.
+* `MvPowerSeries.finSuccEquiv_apply`: Mathlib's finite splitting as a renaming followed by
+  `MvPowerSeries.optionEquivLeft`.
 * `MvPowerSeries.sumAlgEquiv`: the algebra isomorphism
   `MvPowerSeries (σ ⊕ τ) A ≃ₐ[R] MvPowerSeries σ (MvPowerSeries τ A)`.
 * `MvPowerSeries.coeff_coeff_sumAlgEquiv` and
@@ -42,6 +55,8 @@ identification of restricted series in two families of variables with iterated r
 * `MvPowerSeries.sumAlgEquiv_X_inl` and `MvPowerSeries.sumAlgEquiv_X_inr`: its action on the
   variables, with inverses `MvPowerSeries.sumAlgEquiv_symm_X` and
   `MvPowerSeries.sumAlgEquiv_symm_C_X`.
+* `MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`: the inverse of Mathlib's completion
+  isomorphism on the image of a polynomial.
 
 ## Provenance
 
@@ -99,7 +114,7 @@ theorem coeff_prod_toMvPowerSeries [Fintype σ] (g : σ → PowerSeries R) (e : 
       exact h (Finset.prod_eq_zero (Finset.mem_univ s) (by simp [hs]))
     refine hne (Finsupp.ext fun s ↦ ?_)
     have he : e s = l s s := by
-      rw [← hl.1, Finsupp.finsetSum_apply, Finset.sum_eq_single s]
+      rw [← hl.1, sum_apply, Finset.sum_eq_single s]
       · intro t _ hts
         rw [hs t, Finsupp.single_eq_of_ne hts.symm]
       · simp
@@ -109,17 +124,51 @@ theorem coeff_prod_toMvPowerSeries [Fintype σ] (g : σ → PowerSeries R) (e : 
     exact absurd (by simp [l₀, Finset.mem_finsuppAntidiag, Finsupp.univ_sum_single]) h
 
 omit [DecidableEq σ] in
+/-- A one-variable power series viewed in the single variable `i` keeps its constant
+coefficient. -/
+@[simp]
+theorem constantCoeff_toMvPowerSeries (i : σ) (w : PowerSeries R) :
+    MvPowerSeries.constantCoeff (w.toMvPowerSeries i) = constantCoeff w :=
+  MvPowerSeries.constantCoeff_rename _ w
+
+omit [DecidableEq σ] in
 /-- Base change commutes with viewing a one-variable series in a single variable `i`. -/
 @[simp]
 theorem map_toMvPowerSeries {S : Type*} [CommSemiring S] (φ : R →+* S) (i : σ) (w : PowerSeries R) :
     MvPowerSeries.map φ (w.toMvPowerSeries i) = (PowerSeries.map φ w).toMvPowerSeries i := by
   simp only [toMvPowerSeries_apply, PowerSeries.map, ← MvPowerSeries.rename_map]
 
+omit [DecidableEq σ] in
+/-- Viewing a one-variable power series in the only variable of `Unit` does nothing. -/
+@[simp]
+theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries i = w := by
+  rw [toMvPowerSeries_apply, Subsingleton.elim (fun _ ↦ i) id, MvPowerSeries.rename_id,
+    AlgHom.id_apply]
+
+omit [DecidableEq σ] in
+/-- Substituting `χ(X_t)` for every variable `X_t` in a one-variable series `g` placed in the
+variable `X_s` gives the composite `g(χ)` placed in `X_s`. -/
+theorem subst_toMvPowerSeries_toMvPowerSeries {R : Type*} [CommRing R] {χ : PowerSeries R}
+    (hχ : constantCoeff χ = 0) (g : PowerSeries R) (s : σ) :
+    (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t) =
+      toMvPowerSeries s (g.subst χ) := by
+  rw [subst_toMvPowerSeries (MvPowerSeries.HasSubst.toMvPowerSeries hχ),
+    toMvPowerSeries_eq_subst (f := g.subst χ),
+    subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s),
+    ← toMvPowerSeries_eq_subst]
+
 end PowerSeries
 
 namespace MvPowerSeries
 
 open Finset
+
+/-- The finite splitting first reindexes with `finSuccEquiv` and then separates the variable
+indexed by `none` with `optionEquivLeft`. -/
+theorem finSuccEquiv_apply {R : Type*} [CommSemiring R] {n : ℕ}
+    (f : MvPowerSeries (Fin (n + 1)) R) :
+    finSuccEquiv R n f = optionEquivLeft (Fin n) R (renameEquiv R (_root_.finSuccEquiv n) f) :=
+  (rfl)
 
 section Semiring
 
@@ -165,11 +214,9 @@ noncomputable def sumAlgEquiv :
   map_add' f g := by
     ext a b
     simp [coeff_coeff_sumEquiv]
-  commutes' r := by
-    classical
+  map_smul' r f := by
     ext a b
-    simp [coeff_coeff_sumEquiv, algebraMap_apply, coeff_C, apply_ite (coeff b), Finsupp.ext_iff,
-      Sum.forall, ite_and]
+    simp [coeff_coeff_sumEquiv]
 
 /-- The coefficients of `sumAlgEquiv`: the coefficient of `yᵇ` in the coefficient of `xᵃ` of the
 image of `f` is the coefficient of `xᵃ yᵇ` in `f`. -/
@@ -225,5 +272,18 @@ second family. -/
 @[simp]
 theorem sumAlgEquiv_symm_C_X (j : τ) : (sumAlgEquiv R A σ τ).symm (C (X j)) = X (.inr j) := by
   rw [AlgEquiv.symm_apply_eq, sumAlgEquiv_X_inr]
+
+section AdicCompletion
+
+variable {σ R : Type*} [Finite σ] [CommRing R]
+
+/-- The inverse of the isomorphism `MvPowerSeries.toAdicCompletionAlgEquiv` sends the image of a
+polynomial in the adic completion to the polynomial read as a power series. -/
+theorem toAdicCompletionAlgEquiv_symm_of (p : MvPolynomial σ R) :
+    (toAdicCompletionAlgEquiv σ R).symm (AdicCompletion.of (MvPolynomial.idealOfVars σ R) _ p) =
+      (p : MvPowerSeries σ R) := by
+  rw [AlgEquiv.symm_apply_eq, toAdicCompletionAlgEquiv_apply, toAdicCompletion_coe]
+
+end AdicCompletion
 
 end MvPowerSeries

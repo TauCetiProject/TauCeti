@@ -32,7 +32,9 @@ combination `D = ∑ i, D (s i) • ∂_i` when the coordinates are finite in nu
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
   differentials commute.
 * `Module.Basis.sum_dualDerivation_smul`, `Module.Basis.sum_smul_dualDerivation`: a derivation
-  is the combination of the dual derivations with coefficients its values on the coordinates.
+  is the combination of the dual derivations with coefficients its values on the coordinates;
+  conversely a combination `∑ i, c i • ∂_i` takes the value `c j` at `s_j`
+  (`Module.Basis.sum_smul_dualDerivation_apply_of_kaehlerD_eq`).
 
 ## References
 
@@ -80,7 +82,7 @@ variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 theorem dualDerivation_apply_of_kaehlerD_eq [DecidableEq ι]
     (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) (i j : ι) :
     b.dualDerivation i (s j) = if j = i then 1 else 0 := by
-  simp [hs, Finsupp.single_apply]
+  simp [hs, Finsupp.single_apply, eq_comm]
 
 /-- If `b` is the basis `ds_i` of exact differentials, a derivation `∂_i` dual to `b` kills the
 value at `s_k` of any derivation `∂_j` dual to `b`, which is `0` or `1`. -/
@@ -119,6 +121,14 @@ theorem sum_dualDerivation_smul [Fintype ι] {M : Type*} [AddCommGroup M] [Modul
     (D : Derivation R A M) (a : A) : ∑ i, b.dualDerivation i a • D (s i) = D a := by
   have h := congrArg D.liftKaehlerDifferential (b.sum_repr (KaehlerDifferential.D R A a))
   simpa [map_sum, ← hs] using h
+
+/-- If `b` is a finite basis `ds_i` of exact differentials, the combination `∑ i, c i • ∂_i` of
+the dual derivations takes the value `c j` at `s_j`. -/
+theorem sum_smul_dualDerivation_apply_of_kaehlerD_eq [Fintype ι]
+    (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) (c : ι → A) (j : ι) :
+    (∑ i, c i • b.dualDerivation i) (s j) = c j := by
+  classical
+  simp [dualDerivation_apply_of_kaehlerD_eq hs]
 
 /-- **A derivation in coordinates.** If `b` is a finite basis `ds_i` of exact differentials,
 every derivation `D` of `A` is the combination `∑ i, D (s i) • ∂_i` of the dual derivations. -/

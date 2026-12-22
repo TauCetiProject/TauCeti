@@ -113,7 +113,7 @@ theorem exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter [T
   constructor
   · rintro ⟨x, hx, rfl⟩
     refine ⟨(e x).property, ?_⟩
-    rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_coe, he x]
+    rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, he x]
     exact (Real.le_sqrt (norm_nonneg x) hε).1 (mem_closedBall_zero_iff.1 hx)
   · rintro ⟨hv, hq⟩
     refine ⟨e.symm ⟨v, hv⟩, mem_closedBall_zero_iff.2 ((Real.le_sqrt (norm_nonneg _) hε).2 ?_),

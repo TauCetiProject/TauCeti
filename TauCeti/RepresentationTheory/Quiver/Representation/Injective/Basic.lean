@@ -205,7 +205,7 @@ whose value on a path `q : j → i` is `φ` of the action of `q` on `x`. -/
 theorem indecInjRepHom_app_apply (i : Q) (M : QuiverRep k Q)
     (φ : Module.Dual k (M.obj ((Paths.of Q).obj i))) (j : Q)
     (x : M.obj ((Paths.of Q).obj j)) (q : Quiver.Path j i) :
-    (indecInjRepHom i M φ).app ((Paths.of Q).obj j) x q = φ (M.map q x) :=
+    (indecInjRepHom i M φ).app j x q = φ (M.map q x) :=
   -- The parentheses are load-bearing, as in `TauCeti.indecProjRepHomEquiv_apply`: `indecInjRepHom`
   -- does not expose its body, and the bare-`rfl` elaborator refuses to unfold a definition whose
   -- body is sealed, even inside the module that defines it. The same holds of the three `(rfl)`
@@ -235,7 +235,7 @@ theorem hom_indecInjRep_app_apply (i : Q) {M : QuiverRep k Q} (f : M ⟶ indecIn
 @[simp]
 theorem indecInjRepHom_app_nil_self {i : Q} {M : QuiverRep k Q} (f : M ⟶ indecInjRep k Q i) :
     indecInjRepHom i M
-      (LinearMap.proj Quiver.Path.nil ∘ₗ (f.app ((Paths.of Q).obj i)).hom) = f := by
+      (LinearMap.proj Quiver.Path.nil ∘ₗ (f.app i).hom) = f := by
   refine NatTrans.ext (funext fun j ↦ ?_)
   change Q at j
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
@@ -252,7 +252,7 @@ theorem indecInjRepHom_app_nil_self {i : Q} {M : QuiverRep k Q} (f : M ⟶ indec
 can be prescribed by, the linear functional reading off its value on the trivial path at `i`; the
 bijection is `k`-linear. This is the exact dual of `TauCeti.indecProjRepHomEquiv`. -/
 def indecInjRepHomEquiv (i : Q) (M : QuiverRep k Q) :
-    (M ⟶ indecInjRep k Q i) ≃ₗ[k] Module.Dual k (M.obj ((Paths.of Q).obj i)) where
+    (M ⟶ indecInjRep k Q i) ≃ₗ[k] Module.Dual k (M.obj i) where
   toFun f := LinearMap.proj Quiver.Path.nil ∘ₗ (f.app ((Paths.of Q).obj i)).hom
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -320,8 +320,7 @@ of `Hom(M, Iᵢ)` is the `i`-th entry of the dimension vector of `M`. -/
 theorem finrank_hom_indecInjRep (i : Q) (M : QuiverRep k Q) :
     Module.finrank k (M ⟶ indecInjRep k Q i) = dimVector M i := by
   rw [dimVector_apply]
-  change Module.finrank k (M ⟶ indecInjRep k Q i) =
-    Module.finrank k (M.obj ((Paths.of Q).obj i))
+  change Module.finrank k (M ⟶ indecInjRep k Q i) = Module.finrank k (M.obj i)
   rw [(indecInjRepHomEquiv i M).finrank_eq, Subspace.dual_finrank_eq]
 
 /-- **The path-counting form of the Cartan matrix, read on injectives**: the dimension of

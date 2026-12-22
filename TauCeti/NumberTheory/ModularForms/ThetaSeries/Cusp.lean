@@ -334,7 +334,7 @@ theorem re_thetaCoset_lt_of_lt (hML : M < L) (γ : E) {τ : ℍ} (hτ : τ.re = 
     have h0 : Submodule.Quotient.mk (Quotient.out (0 : L ⧸ M.submoduleOf L)) =
         (0 : L ⧸ M.submoduleOf L) := Submodule.Quotient.mk_out 0
     simpa [Submodule.submoduleOf] using (Submodule.Quotient.mk_eq_zero _).mp h0
-  obtain ⟨x, hxL, hxM⟩ := IsConcreteLE.exists_of_lt hML
+  obtain ⟨x, hxL, hxM⟩ := exists_mem_notMem_of_lt hML
   let q : L ⧸ M.submoduleOf L := Submodule.Quotient.mk ⟨x, hxL⟩
   have hq : q ≠ 0 := by
     rw [Ne, Submodule.Quotient.mk_eq_zero, Submodule.submoduleOf, Submodule.mem_comap,

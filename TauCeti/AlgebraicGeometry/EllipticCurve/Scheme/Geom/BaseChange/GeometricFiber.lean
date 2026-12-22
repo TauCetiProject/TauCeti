@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 import TauCeti.Algebra.Algebra.NatCast
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!

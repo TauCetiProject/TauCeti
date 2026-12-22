@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 
 /-!
 # An integral-root criterion for the division polynomials `Φₙ` and `ΨSqₙ`
@@ -58,8 +59,7 @@ theorem monic_Φ_sub_C_mul_ΨSq (n : ℤ) (c : R) : (W.Φ n - C c * W.ΨSq n).Mo
   · simp [Φ_zero]
   refine Monic.sub_of_left (W.leadingCoeff_Φ n) (degree_lt_degree ?_)
   rw [natDegree_Φ]
-  exact (natDegree_C_mul_le _ _).trans_lt <|
-    (W.natDegree_ΨSq_le n).trans_lt <| Nat.sub_one_lt <| by simpa using hn
+  exact (natDegree_C_mul_le _ _).trans_lt (W.natDegree_ΨSq_lt hn)
 
 section Root
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Exponent
+import TauCeti.Algebra.Ring.Hom
 
 /-!
 # Embedding a purely inseparable extension into a reduced ring with enough roots
@@ -83,11 +84,8 @@ theorem IsPurelyInseparable.nonempty_algHom_of_forall_exists_pow_eq (K M : Type*
     exact hG Algebra.mem_top
   -- Invert `ψ` on its range. This is only a ring map: `ψ` is `K`-semilinear along Frobenius,
   -- not `K`-linear.
-  let σ : M →+* K' :=
-    (RingEquiv.ofLeftInverse (Function.leftInverse_invFun hψ)).symm.toRingHom.comp
-      (θ.codRestrict ψ.range hgood)
-  have hσ (x : M) : ψ (σ x) = θ x := by
-    simpa [σ] using Function.invFun_eq (hgood x)
+  let σ : M →+* K' := θ.codRestrictOfInjective ψ hψ hgood
+  have hσ (x : M) : ψ (σ x) = θ x := θ.codRestrictOfInjective_comp_apply ψ hψ hgood x
   -- `K`-linearity is forced by injectivity of `ψ`.
   exact ⟨{ toRingHom := σ
            commutes' := fun a ↦ hψ ((hσ _).trans (hKθ a)) }⟩

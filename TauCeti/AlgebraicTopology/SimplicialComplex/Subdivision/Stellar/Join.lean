@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Equivalence
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Stellar equivalence and joins
@@ -144,10 +145,7 @@ theorem StellarEquivalentUpToRelabeling.join_left
   apply h.induction_on
   · intro A B f g he
     -- Move the reserved fresh vertices past the unchanged right factor.
-    let e : (α ⊕ ℕ) ⊕ β ≃ (α ⊕ β) ⊕ ℕ :=
-      (Equiv.sumAssoc α ℕ β).trans
-        ((Equiv.sumCongr (Equiv.refl α) (Equiv.sumComm ℕ β)).trans
-          (Equiv.sumAssoc α β ℕ).symm)
+    let e : (α ⊕ ℕ) ⊕ β ≃ (α ⊕ β) ⊕ ℕ := Equiv.sumRightComm α ℕ β
     let f' : α ⊕ β ↪ (α ⊕ β) ⊕ ℕ :=
       (f.sumMap (Function.Embedding.refl β)).trans e.toEmbedding
     let g' : α ⊕ β ↪ (α ⊕ β) ⊕ ℕ :=

@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Conformal
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Complex
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Opens
 
 /-!
 # Holomorphic one-forms on the plane
@@ -29,6 +31,10 @@ with holomorphic functions in `TauCeti.Geometry.Manifold.DifferentialForm.Dolbea
 Pulling a one-form on a Riemann surface back along holomorphic coordinates reduces questions about
 its holomorphy to this case.
 
+For maps between planar open sets, the pointwise pullback of the restricted coordinate form
+`SmoothForm.complexDz` has type `(1,0)` exactly when the conjugate Wirtinger coefficient of
+a local ambient representative vanishes.
+
 ## References
 
 * Daniel Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005,
@@ -43,6 +49,41 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 open SmoothAlmostComplexStructure
+
+namespace Complex
+
+open TopologicalSpace
+open scoped Topology
+
+/-- At `x`, the pullback of the target coordinate form `dz` has type `(1,0)` for multiplication
+by `I` exactly when the conjugate Wirtinger coefficient of a local ambient representative
+`A` vanishes. The pointwise pullback and the Wirtinger derivative both use the zero
+differential at a point of non-differentiability. -/
+theorem
+isOfType_one_zero_mpullback_mpullback_subtype_val_complexDz_iff_conjWirtingerDeriv_apply_one_eq_zero
+    {U V : Opens ℂ} (f : U → V) {A : ℂ → ℂ} {x : U}
+    (hA : (Subtype.val ∘ f) =ᶠ[𝓝 x] (A ∘ Subtype.val)) :
+    (mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f
+      (mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (Subtype.val : V → ℂ) SmoothForm.complexDz.val) x).IsOfType
+        ((SmoothAlmostComplexStructure.ofComplexManifold ℂ U).toEndomorphism x) 1 0 ↔
+      conjWirtingerDeriv A (x : ℂ) 1 = 0 := by
+  have he := mpullback_mpullback_subtype_val_complexDz_apply_one_eq_fderiv f hA
+  have hcrit :
+      (∀ v : TangentSpace 𝓘(ℝ, ℂ) x, fderiv ℝ A (x : ℂ)
+        ((SmoothAlmostComplexStructure.ofComplexManifold ℂ U).toEndomorphism x v) =
+        _root_.Complex.I • fderiv ℝ A (x : ℂ) v) ↔ conjWirtingerDeriv A (x : ℂ) 1 = 0 := by
+    rw [SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold]
+    -- The model tangent space at `x` is definitionally `ℂ`.
+    change (∀ v : ℂ, fderiv ℝ A (x : ℂ) ((_root_.Complex.I • ContinuousLinearMap.id ℝ ℂ) v) =
+      _root_.Complex.I • fderiv ℝ A (x : ℂ) v) ↔ _
+    simp only [smul_apply, ContinuousLinearMap.id_apply]
+    rw [← ContinuousLinearMap.complexAntilinearPartL_eq_zero_iff,
+      ← conjWirtingerDeriv_eq_zero_iff_apply_one_eq_zero]
+    simp only [ContinuousLinearMap.ext_iff, zero_apply,
+      conjWirtingerDeriv_apply_eq_complexAntilinearPartL]
+  simpa only [ContinuousAlternatingMap.isOfType_one_zero_iff, he] using hcrit
+
+end Complex
 
 namespace SmoothForm
 

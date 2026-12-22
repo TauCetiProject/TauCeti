@@ -151,17 +151,8 @@ theorem exists_isFiniteType_mono_restrict_iso [CompactSpace X] [QuasiSeparatedSp
   have hV : IsCompact (j.opensRange : Set X) := isCompact_range j.continuous
   obtain ⟨G', _, _, b, _, hb⟩ :=
     exists_isFiniteType_mono_isIso_restrict_of_quasiSeparatedSpace (N := M) j.opensRange hV
-  have : IsIso ((restrictFunctor j.isoOpensRange.hom).map
-      ((restrictFunctor j.opensRange.ι).map b)) := Functor.map_isIso _ _
-  have hb' : IsIso ((restrictFunctor j).map b) := by
-    have hcomp : IsIso ((restrictFunctor j.opensRange.ι ⋙
-        restrictFunctor j.isoOpensRange.hom).map b) := by
-      rw [CategoryTheory.Functor.comp_map]
-      infer_instance
-    have h := (NatIso.isIso_map_iff
-      (restrictFunctorComp j.isoOpensRange.hom j.opensRange.ι) b).mpr
-      hcomp
-    exact (NatIso.isIso_map_iff (restrictFunctorCongr j.isoOpensRange_hom_ι) b).mp h
+  have : IsIso ((restrictFunctor j).map b) :=
+    (isIso_restrictFunctor_map_iff_opensRange j b).mpr inferInstance
   refine ⟨G', inferInstance, inferInstance, b ≫ a, inferInstance,
     asIso ((restrictFunctor j).map b) ≪≫ e, ?_⟩
   simp [CategoryTheory.Functor.map_comp, he, Category.assoc]

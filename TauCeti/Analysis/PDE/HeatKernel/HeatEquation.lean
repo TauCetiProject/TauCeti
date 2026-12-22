@@ -52,13 +52,21 @@ smoothness theorem `MeasureTheory.contDiff_convolution_left_of_dominated`. In ti
 * `TauCeti.norm_iteratedFDeriv_heatKernel_convolution_le`,
   `TauCeti.norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith`: bounds on these
   derivatives for bounded and for Hölder data.
+* `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith`: the bound
+  `‖D^m (K_t ⋆ g)(x)‖ ≤ C H t^((α - m)/2)` for `m ≥ 1` and bounded `α`-Hölder data.
+* `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_norm`: `D^m (K_t ⋆ g)` is
+  Lipschitz with constant `C H t^((α - m - 1)/2)` for bounded `α`-Hölder data.
 * `TauCeti.exists_norm_laplacian_heatKernel_convolution_le`: the bound
   `‖Δ (K_t ⋆ g)(x)‖ ≤ C H t^((α - 2)/2)` for bounded `α`-Hölder data.
 * `TauCeti.norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith`: the corresponding
   bound on their differences between two times, for Hölder data.
+* `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith`: the bound
+  `C H (b - a) a^((α - m - 2)/2)` on these differences for `0 < a ≤ b ≤ 2a`.
 * `TauCeti.laplacian_heatKernel_convolution`: `Δ (K_t ⋆ g) = ΔK_t ⋆ g`.
 * `TauCeti.hasDerivAt_heatKernel_convolution`: **the heat equation**
   `∂ₜ (K_t ⋆ g)(x) = Δ (K_t ⋆ g)(x)` for `t > 0`.
+* `TauCeti.hasFDerivAt_heatKernel_convolution_uncurry`: joint Fréchet differentiability of
+  `(t, x) ↦ (K_t ⋆ g)(x)` for `t > 0` and essentially bounded `g`.
 * `TauCeti.hasDerivAt_integral_heatKernel`: the time derivative of a heat-kernel mixture against
   any finite measure is the mixture of its Laplacians.
 * `TauCeti.hasDerivAt_heatKernel_convolution_of_hasCompactSupport`: the heat equation in the form
@@ -89,39 +97,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 dominated by a fixed multiple of `K_{4t}`. -/
 private theorem exists_abs_laplacian_heatKernel_le (ht : 0 < t) :
     ∃ B, 0 ≤ B ∧ ∀ s, t / 2 < s → s ≤ 2 * t → ∀ y : E,
-      |Δ (heatKernel s : E → ℝ) y| ≤ B * heatKernel (2 * (2 * t)) y := by
-  have h2t : 0 < 2 * t := by positivity
-  obtain ⟨C, hC₀, hC⟩ := exists_one_add_norm_pow_mul_heatKernel_le (E := E) h2t 2
-  set d : ℝ := (finrank ℝ E : ℝ)
-  refine ⟨(1 / t ^ 2 + d / t) * 4 ^ (d / 2) * C, by positivity, fun s hs hs' y => ?_⟩
-  have hs₀ : 0 < s := by linarith
-  have hKs := heatKernel_pos hs₀ y
-  -- `ΔK_s = (‖y‖² / (4s²) - n / (2s)) K_s`, and the coefficient is `O((1 + ‖y‖)²)` uniformly.
-  have hcoef : |‖y‖ ^ 2 / (4 * s ^ 2) - d / (2 * s)| ≤ (1 / t ^ 2 + d / t) * (1 + ‖y‖) ^ 2 := by
-    have h₁ : ‖y‖ ^ 2 / (4 * s ^ 2) ≤ ‖y‖ ^ 2 / t ^ 2 :=
-      div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by nlinarith)
-    have h₂ : d / (2 * s) ≤ d / t := div_le_div_of_nonneg_left (by positivity) ht (by linarith)
-    have h₃ : ‖y‖ ^ 2 ≤ (1 + ‖y‖) ^ 2 := by nlinarith [norm_nonneg y]
-    have h₄ : 1 ≤ (1 + ‖y‖) ^ 2 := by nlinarith [norm_nonneg y]
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
-    calc ‖y‖ ^ 2 / (4 * s ^ 2) + d / (2 * s) ≤ ‖y‖ ^ 2 / t ^ 2 + d / t := add_le_add h₁ h₂
-      _ ≤ (1 + ‖y‖) ^ 2 / t ^ 2 + d / t * (1 + ‖y‖) ^ 2 :=
-          add_le_add (div_le_div_of_nonneg_right h₃ (by positivity))
-            (le_mul_of_one_le_right (by positivity) h₄)
-      _ = (1 / t ^ 2 + d / t) * (1 + ‖y‖) ^ 2 := by ring
-  have hKcomp : heatKernel s y ≤ 4 ^ (d / 2) * heatKernel (2 * t) y :=
-    (heatKernel_le_mul_heatKernel hs₀ hs' y).trans <| mul_le_mul_of_nonneg_right
-      (rpow_le_rpow (by positivity) ((div_le_iff₀ hs₀).2 (by linarith)) (by positivity))
-      (heatKernel_pos h2t y).le
-  rw [laplacian_heatKernel, abs_mul, abs_of_pos hKs]
-  calc |‖y‖ ^ 2 / (4 * s ^ 2) - d / (2 * s)| * heatKernel s y
-      ≤ (1 / t ^ 2 + d / t) * (1 + ‖y‖) ^ 2 * (4 ^ (d / 2) * heatKernel (2 * t) y) :=
-        mul_le_mul hcoef hKcomp hKs.le (by positivity)
-    _ = (1 / t ^ 2 + d / t) * 4 ^ (d / 2) * ((1 + ‖y‖) ^ 2 * heatKernel (2 * t) y) := by ring
-    _ ≤ (1 / t ^ 2 + d / t) * 4 ^ (d / 2) * (C * heatKernel (2 * (2 * t)) y) :=
-        mul_le_mul_of_nonneg_left (hC y) (by positivity)
-    _ = (1 / t ^ 2 + d / t) * 4 ^ (d / 2) * C * heatKernel (2 * (2 * t)) y := by ring
+      |Δ (heatKernel s : E → ℝ) y| ≤ B * heatKernel (4 * t) y := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_mul_heatKernel_Ioc (E := E) ht 2
+  refine ⟨(finrank ℝ E : ℝ) * C, by positivity, fun s hs₁ hs₂ y ↦ ?_⟩
+  rw [← Real.norm_eq_abs, mul_assoc]
+  exact (norm_laplacian_le_norm_iteratedFDeriv_two _ _).trans
+    (mul_le_mul_of_nonneg_left (hC s hs₁ hs₂ y) (by positivity))
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -293,6 +275,44 @@ theorem norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (ht : 0 < t)
     ((integrable_norm_iteratedFDeriv_heatKernel_mul_rpow ht m α.coe_nonneg).const_mul _)
     (ae_of_all _ fun z => by simpa using hH.norm_smulRight_sub_le _ (x - z) x)
 
+/-- **Spatial derivatives of a heat convolution of Hölder data.** For every order `m ≥ 1` and
+every exponent `α` there is a constant `C`, depending only on `m`, `α` and the dimension, such that
+for every essentially bounded `g` which is `α`-Hölder with constant `H`,
+`‖D^m (K_τ ⋆ g)(x)‖ ≤ C H τ^((α - m)/2)` for all `τ > 0` and `x`. The bound on `g` does not enter
+the estimate. -/
+theorem exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith {m : ℕ} (hm : m ≠ 0)
+    (α : ℝ≥0) :
+    ∃ C ≥ 0, ∀ {g : E → F} {M τ : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H α g →
+      0 < τ → ∀ x,
+        ‖iteratedFDeriv ℝ m (heatKernel τ ⋆ g) x‖ ≤ C * H * τ ^ (((α : ℝ) - m) / 2) := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) m α.coe_nonneg
+  refine ⟨C, hC₀.le, fun {g M τ H} hM hH hτ x => ?_⟩
+  calc _ ≤ _ := norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith hτ hM hH hm x
+    _ ≤ H * (C * τ ^ (((α : ℝ) - m) / 2)) := mul_le_mul_of_nonneg_left (hC τ hτ) H.coe_nonneg
+    _ = C * H * τ ^ (((α : ℝ) - m) / 2) := by ring
+
+/-- **Spatial increments of the derivatives of a heat convolution of Hölder data.** For every
+order `m` and every exponent `α` there is a constant `C`, depending only on `m`, `α` and the
+dimension, such that for every essentially bounded `g` which is `α`-Hölder with constant `H`, the
+derivative `D^m (K_τ ⋆ g)` is Lipschitz with constant `C H τ^((α - m - 1)/2)` for every `τ > 0`. -/
+theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_norm {m : ℕ} (α : ℝ≥0) :
+    ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H α g →
+      ∀ {τ : ℝ}, 0 < τ → ∀ x y,
+        ‖iteratedFDeriv ℝ m (heatKernel τ ⋆ g) x - iteratedFDeriv ℝ m (heatKernel τ ⋆ g) y‖ ≤
+          C * H * τ ^ (((α : ℝ) - m - 1) / 2) * ‖x - y‖ := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F)
+      (m := m + 1) m.succ_ne_zero α
+  refine ⟨C, hC₀, fun {g M H} hM hH τ hτ x y => ?_⟩
+  have hdiff : Differentiable ℝ (iteratedFDeriv ℝ m (heatKernel τ ⋆ g)) :=
+    (contDiff_heatKernel_convolution hτ hM).differentiable_iteratedFDeriv
+      (by exact_mod_cast ENat.natCast_lt_top m)
+  refine convex_univ.norm_image_sub_le_of_norm_fderiv_le (fun z _ => hdiff z) (fun z _ => ?_)
+    (Set.mem_univ y) (Set.mem_univ x)
+  rw [norm_fderiv_iteratedFDeriv]
+  simpa [sub_sub] using hC hM hH hτ z
+
 /-- **Hölder bound on the Laplacian of a heat convolution.** The Laplacian of the heat convolution
 of a bounded `α`-Hölder function with constant `H` is `O(H τ^((α - 2)/2))`, uniformly in the
 function. -/
@@ -301,15 +321,14 @@ theorem exists_norm_laplacian_heatKernel_convolution_le {α : ℝ≥0} :
       HolderWith H α g → 0 < τ → ∀ x,
         ‖Δ (heatKernel τ ⋆ g) x‖ ≤ C * H * τ ^ (((α : ℝ) - 2) / 2) := by
   obtain ⟨C, hC₀, hC⟩ :=
-    exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) 2 α.coe_nonneg
+    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F)
+      two_ne_zero α
   refine ⟨finrank ℝ E * C, by positivity, fun {g M τ H} hM hH hτ x => ?_⟩
-  have h₁ := norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith hτ hM hH two_ne_zero x
-  have h₂ := mul_le_mul_of_nonneg_left (hC τ hτ) H.coe_nonneg
-  push_cast at h₂
-  refine (norm_laplacian_le_norm_iteratedFDeriv_two _ x).trans ?_
-  calc _ ≤ (finrank ℝ E : ℝ) * (H * (C * τ ^ (((α : ℝ) - 2) / 2))) := by
-        gcongr
-        linarith
+  have h := hC hM hH hτ x
+  push_cast at h
+  calc _ ≤ (finrank ℝ E : ℝ) * ‖iteratedFDeriv ℝ 2 (heatKernel τ ⋆ g) x‖ :=
+        norm_laplacian_le_norm_iteratedFDeriv_two _ x
+    _ ≤ (finrank ℝ E : ℝ) * (C * H * τ ^ (((α : ℝ) - 2) / 2)) := by gcongr
     _ = _ := by ring
 
 /-- **Time differences of the derivatives of a heat convolution.** If `g` is bounded and
@@ -351,6 +370,26 @@ theorem norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith
     simp [sub_smul]
   rw [hsub]
   simpa using hH.norm_smulRight_sub_le _ (x - z) x
+
+/-- **Time increments of the derivatives of a heat convolution of Hölder data.** For every order
+`m ≥ 1` and every exponent `α` there is a constant `C`, depending only on `m`, `α` and the
+dimension, such that for every essentially bounded `g` which is `α`-Hölder with constant `H`,
+`‖D^m (K_b ⋆ g)(x) - D^m (K_a ⋆ g)(x)‖ ≤ C H (b - a) a^((α - m - 2)/2)` whenever
+`0 < a ≤ b ≤ 2a`. -/
+theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith {m : ℕ}
+    (hm : m ≠ 0) (α : ℝ≥0) :
+    ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H α g →
+      ∀ {a b : ℝ}, 0 < a → a ≤ b → b ≤ 2 * a → ∀ x,
+        ‖iteratedFDeriv ℝ m (heatKernel b ⋆ g) x - iteratedFDeriv ℝ m (heatKernel a ⋆ g) x‖ ≤
+          C * H * (b - a) * a ^ (((α : ℝ) - m - 2) / 2) := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_integral_norm_iteratedFDeriv_heatKernel_sub_mul_rpow_le (E := E) m α.coe_nonneg
+  refine ⟨C, hC₀.le, fun {g M H} hM hH a b ha hab hb2 x => ?_⟩
+  calc _ ≤ _ := norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith ha
+        (ha.trans_le hab) hM hH hm x
+    _ ≤ H * (C * (b - a) * a ^ (((α : ℝ) - m - 2) / 2)) :=
+        mul_le_mul_of_nonneg_left (hC a b ha hab hb2) H.coe_nonneg
+    _ = C * H * (b - a) * a ^ (((α : ℝ) - m - 2) / 2) := by ring
 
 /-- **The Laplacian of a heat convolution.** For `t > 0` and `g` measurable and essentially
 bounded, `Δ (K_t ⋆ g) = ΔK_t ⋆ g`. -/
@@ -401,7 +440,7 @@ theorem hasDerivAt_heatKernel_convolution (ht : 0 < t) (hM : ∀ᵐ y, ‖g y‖
   simp only [convolution_def]
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (ball_mem_nhds t (half_pos ht))
     (F' := fun s y => lsmul ℝ ℝ (Δ (heatKernel s : E → ℝ) y) (g (x - y)))
-    (bound := fun y => B * heatKernel (2 * (2 * t)) y * M)
+    (bound := fun y => B * heatKernel (4 * t) y * M)
     (Filter.Eventually.of_forall fun s => (contDiff_heatKernel s (k := 0)).continuous
       |>.aestronglyMeasurable.convolution_integrand_snd (lsmul ℝ ℝ) hg x)
     (convolutionExists_of_integrable_of_ae_norm_le _ (integrable_heatKernel ht) hg hM x)
@@ -414,6 +453,174 @@ theorem hasDerivAt_heatKernel_convolution (ht : 0 < t) (hM : ∀ᵐ y, ‖g y‖
   · refine Filter.Eventually.of_forall fun y s hs => ?_
     simpa only [lsmul_apply] using
       (hasDerivAt_heatKernel (by linarith [(hball s hs).1]) y).smul_const (g (x - y))
+
+omit [MeasurableSpace E] [BorelSpace E] in
+private theorem exists_bound_laplacian_heatKernel_sub (ht : 0 < t) (x : E) :
+    ∃ B, 0 ≤ B ∧ ∀ q ∈ ball t (t / 2) ×ˢ ball x 1, 0 < q.1 ∧ ∀ w : E,
+      |Δ (heatKernel q.1 : E → ℝ) (q.2 - w)| ≤ B * heatKernel (8 * t) (x - w) := by
+  obtain ⟨B₀, hB₀, hB⟩ := exists_abs_laplacian_heatKernel_le (E := E) ht
+  set K : ℝ := 2 ^ ((finrank ℝ E : ℝ) / 2) * exp (1 / (16 * t))
+  refine ⟨B₀ * K, by positivity, fun q hq ↦ ?_⟩
+  have hq₁ : t / 2 < q.1 ∧ q.1 ≤ 2 * t := by
+    rw [mem_prod, mem_ball, Real.dist_eq, abs_lt] at hq
+    constructor <;> linarith [hq.1.1, hq.1.2]
+  have hq₂ : ‖q.2 - x‖ ≤ 1 := by
+    simp only [mem_prod, mem_ball, dist_eq_norm] at hq
+    exact hq.2.le
+  refine ⟨by linarith [hq₁.1], fun w ↦ ?_⟩
+  have hadd : heatKernel (4 * t) (q.2 - w) ≤ K * heatKernel (8 * t) (x - w) := by
+    have htr := heatKernel_add_le (by positivity : 0 < 4 * t) (x - w) (q.2 - x)
+    rw [show (x - w) + (q.2 - x) = q.2 - w by abel, show 2 * (4 * t) = 8 * t by ring] at htr
+    refine htr.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_)
+      (by positivity)) (heatKernel_pos (by positivity) _).le)
+    have : ‖q.2 - x‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg (q.2 - x)]
+    calc ‖q.2 - x‖ ^ 2 / (4 * (4 * t)) ≤ 1 / (4 * (4 * t)) :=
+          div_le_div_of_nonneg_right this (by positivity)
+      _ = 1 / (16 * t) := by ring
+  calc |Δ (heatKernel q.1 : E → ℝ) (q.2 - w)| ≤ B₀ * heatKernel (4 * t) (q.2 - w) :=
+      hB q.1 hq₁.1 hq₁.2 (q.2 - w)
+    _ ≤ B₀ * (K * heatKernel (8 * t) (x - w)) := mul_le_mul_of_nonneg_left hadd hB₀
+    _ = B₀ * K * heatKernel (8 * t) (x - w) := by ring
+
+private theorem continuousAt_laplacian_heatKernel_convolution_uncurry (ht : 0 < t)
+    (hg : AEStronglyMeasurable g) (hM : ∀ᵐ y, ‖g y‖ ≤ M) (x : E) :
+    ContinuousAt (fun p : ℝ × E ↦ Δ (heatKernel p.1 ⋆ g) p.2) (t, x) := by
+  obtain ⟨B, hB₀, hB⟩ := exists_bound_laplacian_heatKernel_sub (E := E) ht x
+  set s : Set (ℝ × E) := ball t (t / 2) ×ˢ ball x 1
+  have hs : s ∈ nhds (t, x) :=
+    prod_mem_nhds (ball_mem_nhds t (half_pos ht)) (ball_mem_nhds x one_pos)
+  have heq : (fun p : ℝ × E ↦ Δ (heatKernel p.1 ⋆ g) p.2) =ᶠ[nhds (t, x)]
+      fun p ↦ ∫ w, Δ (heatKernel p.1 : E → ℝ) (p.2 - w) • g w :=
+    Filter.eventually_of_mem hs fun q hq ↦ by
+      dsimp only
+      rw [laplacian_heatKernel_convolution (hB q hq).1 hg hM q.2, convolution_eq_swap]
+      simp only [lsmul_apply]
+  refine ContinuousAt.congr ?_ heq.symm
+  refine continuousAt_of_dominated (bound := fun w ↦ B * heatKernel (8 * t) (x - w) * M)
+    (.of_forall fun q ↦ ?_)
+    (Filter.eventually_of_mem hs fun q hq ↦ hM.mono fun w hw ↦ ?_) ?_ (.of_forall fun w ↦ ?_)
+  · exact ((contDiff_heatKernel q.1).continuous_laplacian.comp
+      (continuous_const.sub continuous_id)).aestronglyMeasurable.smul hg
+  · rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul ((hB q hq).2 w) hw (norm_nonneg _)
+      (mul_nonneg hB₀ (heatKernel_pos (by positivity) _).le)
+  · have hi : Integrable (fun w ↦ B * heatKernel (8 * t) w * M) volume :=
+      ((integrable_heatKernel (E := E) (by positivity)).const_mul B).mul_const M
+    exact (integrable_comp_sub_left (fun w ↦ B * heatKernel (8 * t) w * M) x).2 hi
+  · refine ContinuousAt.smul ?_ continuousAt_const
+    simp_rw [laplacian_heatKernel]
+    have hshift : DifferentiableAt ℝ (fun q : ℝ × E ↦ (q.1, q.2 - w)) (t, x) := by fun_prop
+    have hK : ContinuousAt (fun q : ℝ × E ↦ heatKernel q.1 (q.2 - w)) (t, x) :=
+      (DifferentiableAt.comp (t, x) (g := fun q : ℝ × E ↦ heatKernel q.1 q.2)
+        (differentiableAt_heatKernel_uncurry (p := (t, x - w)) ht) hshift).continuousAt
+    have hc : ContinuousAt
+        (fun q : ℝ × E ↦ ‖q.2 - w‖ ^ 2 / (4 * q.1 ^ 2) - finrank ℝ E / (2 * q.1)) (t, x) := by
+      fun_prop (disch := simp [ht.ne'])
+    exact hc.mul hK
+
+private theorem norm_heatKernel_convolution_time_sub_le {δ₁ ε dt : ℝ} {dx x : E}
+    (ht : 0 < t) (hdt : |dt| < min δ₁ (t / 2)) (hdx : ‖dx‖ < δ₁)
+    (hM : ∀ᵐ y, ‖g y‖ ≤ M)
+    (hΔ : ∀ {q : ℝ × E}, dist q (t, x) < δ₁ →
+      dist (Δ (heatKernel q.1 ⋆ g) q.2) (Δ (heatKernel t ⋆ g) x) < ε / 2) :
+    ‖(heatKernel (t + dt) ⋆ g) (x + dx) - (heatKernel t ⋆ g) (x + dx) -
+        dt • Δ (heatKernel t ⋆ g) x‖ ≤ ε / 2 * ‖dt‖ := by
+  set φ : ℝ → F := fun r ↦ (heatKernel r ⋆ g) (x + dx) - r • Δ (heatKernel t ⋆ g) x
+  have hderiv : ∀ r ∈ Set.uIcc t (t + dt),
+      HasDerivWithinAt φ (Δ (heatKernel r ⋆ g) (x + dx) - Δ (heatKernel t ⋆ g) x)
+        (Set.uIcc t (t + dt)) r ∧
+      ‖Δ (heatKernel r ⋆ g) (x + dx) - Δ (heatKernel t ⋆ g) x‖ ≤ ε / 2 := by
+    intro r hr
+    have hrt : |r - t| < min δ₁ (t / 2) := by
+      rw [Set.mem_uIcc] at hr
+      have := abs_lt.1 hdt
+      rcases hr with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> exact abs_lt.2 ⟨by linarith, by linarith⟩
+    have hdist : dist (r, x + dx) (t, x) < δ₁ := by
+      rw [Prod.dist_eq, max_lt_iff]
+      exact ⟨by simpa [Real.dist_eq] using hrt.trans_le (min_le_left _ _),
+        by simpa [dist_eq_norm] using hdx⟩
+    exact ⟨(((hasDerivAt_heatKernel_convolution (by linarith [(abs_lt.1 (hrt.trans_le
+        (min_le_right _ _))).1]) hM (x + dx)).sub
+        ((hasDerivAt_id r).smul_const (Δ (heatKernel t ⋆ g) x))).congr_deriv
+        (by simp)).hasDerivWithinAt,
+      (by simpa only [dist_eq_norm] using (hΔ hdist).le)⟩
+  have hmvt : ‖φ (t + dt) - φ t‖ ≤ ε / 2 * ‖dt‖ := by
+    simpa [add_sub_cancel_left] using
+      (convex_uIcc t (t + dt)).norm_image_sub_le_of_norm_hasDerivWithin_le
+        (fun r hr ↦ (hderiv r hr).1) (fun r hr ↦ (hderiv r hr).2)
+        Set.left_mem_uIcc Set.right_mem_uIcc
+  refine (le_of_eq ?_).trans hmvt
+  congr 1
+  simp only [φ, add_smul]
+  abel
+
+private theorem hasFDerivAt_heatKernel_convolution_uncurry_aux (ht : 0 < t)
+    (hg : AEStronglyMeasurable g) (hM : ∀ᵐ y, ‖g y‖ ≤ M) (x : E) :
+    HasFDerivAt (fun p : ℝ × E ↦ (heatKernel p.1 ⋆ g) p.2)
+      ((ContinuousLinearMap.fst ℝ ℝ E).smulRight (Δ (heatKernel t ⋆ g) x) +
+        (fderiv ℝ (heatKernel t ⋆ g) x).comp (ContinuousLinearMap.snd ℝ ℝ E)) (t, x) := by
+  rw [hasFDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
+  intro ε hε
+  obtain ⟨δ₁, hδ₁, hΔ⟩ := Metric.continuousAt_iff.1
+    (continuousAt_laplacian_heatKernel_convolution_uncurry ht hg hM x) (ε / 2) (half_pos hε)
+  have hxf := ((contDiff_heatKernel_convolution ht hM).differentiable (by simp) x).hasFDerivAt
+  obtain ⟨δ₂, hδ₂, hx⟩ := Metric.mem_nhds_iff.1
+    (Asymptotics.isLittleO_iff.1 (hasFDerivAt_iff_isLittleO_nhds_zero.1 hxf) (half_pos hε))
+  refine Filter.eventually_of_mem
+    (Metric.ball_mem_nhds (0 : ℝ × E) (lt_min (lt_min hδ₁ (half_pos ht)) hδ₂)) ?_
+  rintro ⟨dt, dx⟩ hp
+  rw [mem_ball_zero_iff] at hp
+  have hdt : |dt| < min δ₁ (t / 2) := (Real.norm_eq_abs dt ▸ norm_fst_le (dt, dx)).trans_lt
+    (hp.trans_le (min_le_left _ _))
+  have hdx : ‖dx‖ < min δ₁ δ₂ := (norm_snd_le (dt, dx)).trans_lt
+    (hp.trans_le (min_le_min (min_le_left _ _) le_rfl))
+  have hmvt := norm_heatKernel_convolution_time_sub_le ht hdt
+    (hdx.trans_le (min_le_left _ _)) hM (fun hq ↦ hΔ hq)
+  have hx' : ‖(heatKernel t ⋆ g) (x + dx) - (heatKernel t ⋆ g) x -
+      fderiv ℝ (heatKernel t ⋆ g) x dx‖ ≤ ε / 2 * ‖dx‖ := by
+    simpa [Real.norm_eq_abs] using hx (mem_ball_zero_iff.2 (hdx.trans_le (min_le_right _ _)))
+  have h1 : (heatKernel (t + dt) ⋆ g) (x + dx) - (heatKernel t ⋆ g) x -
+      ((ContinuousLinearMap.fst ℝ ℝ E).smulRight (Δ (heatKernel t ⋆ g) x) +
+        (fderiv ℝ (heatKernel t ⋆ g) x).comp (ContinuousLinearMap.snd ℝ ℝ E)) (dt, dx) =
+      ((heatKernel (t + dt) ⋆ g) (x + dx) - (heatKernel t ⋆ g) (x + dx) -
+        dt • Δ (heatKernel t ⋆ g) x) +
+      ((heatKernel t ⋆ g) (x + dx) - (heatKernel t ⋆ g) x - fderiv ℝ (heatKernel t ⋆ g) x dx) := by
+    simp only [add_apply, smulRight_apply, coe_fst', comp_apply, coe_snd']; abel
+  calc ‖_‖ ≤ ‖(heatKernel (t + dt) ⋆ g) (x + dx) - (heatKernel t ⋆ g) (x + dx) -
+          dt • Δ (heatKernel t ⋆ g) x‖ +
+        ‖(heatKernel t ⋆ g) (x + dx) - (heatKernel t ⋆ g) x -
+          fderiv ℝ (heatKernel t ⋆ g) x dx‖ := h1 ▸ norm_add_le _ _
+    _ ≤ ε / 2 * ‖dt‖ + ε / 2 * ‖dx‖ := add_le_add hmvt hx'
+    _ ≤ ε / 2 * ‖(dt, dx)‖ + ε / 2 * ‖(dt, dx)‖ := add_le_add
+        (mul_le_mul_of_nonneg_left (norm_fst_le (dt, dx)) (half_pos hε).le)
+        (mul_le_mul_of_nonneg_left (norm_snd_le (dt, dx)) (half_pos hε).le)
+    _ = ε * ‖(dt, dx)‖ := by ring
+
+/-- **Joint differentiability of a heat convolution.** For `t > 0` and essentially bounded `g`, the
+map `(s, y) ↦ (K_s ⋆ g)(y)` is Fréchet differentiable at `(t, x)` with partial derivatives
+`Δ (K_t ⋆ g)(x)` in time and `fderiv ℝ (K_t ⋆ g) x` in space. -/
+theorem hasFDerivAt_heatKernel_convolution_uncurry (ht : 0 < t) (hM : ∀ᵐ y, ‖g y‖ ≤ M) (x : E) :
+    HasFDerivAt (fun p : ℝ × E ↦ (heatKernel p.1 ⋆ g) p.2)
+      ((ContinuousLinearMap.fst ℝ ℝ E).smulRight (Δ (heatKernel t ⋆ g) x) +
+        (fderiv ℝ (heatKernel t ⋆ g) x).comp (ContinuousLinearMap.snd ℝ ℝ E)) (t, x) := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp only [convolution_eq_zero_of_not_completeSpace hF, Pi.zero_def, laplacian_const]
+    convert hasFDerivAt_const (0 : F) (t, x)
+    apply ContinuousLinearMap.ext
+    rintro ⟨dt, dx⟩
+    simp
+  by_cases hg : AEStronglyMeasurable g
+  swap
+  · have h0 : ∀ᶠ p : ℝ × E in nhds (t, x), (heatKernel p.1 ⋆ g) p.2 = 0 :=
+      (continuousAt_fst.eventually (Ioi_mem_nhds ht)).mono fun p hp ↦ by
+        simp [heatKernel_convolution_of_not_aestronglyMeasurable hp hg]
+    rw [heatKernel_convolution_of_not_aestronglyMeasurable ht hg, laplacian_const]
+    refine ((hasFDerivAt_const (0 : F) (t, x)).congr_of_eventuallyEq h0).congr_fderiv ?_
+    apply ContinuousLinearMap.ext
+    rintro ⟨dt, dx⟩
+    simp
+  exact hasFDerivAt_heatKernel_convolution_uncurry_aux ht hg hM x
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The time derivative of a heat-kernel mixture against any finite measure is the mixture of

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.Algebra.QuadraticAlgebra.PeriodMatrix
 
 /-!
@@ -13,7 +13,9 @@ public import TauCeti.Algebra.QuadraticAlgebra.PeriodMatrix
 
 If `τ ∈ ℍ` satisfies `τ² + Bτ + C = 0` with integral coefficients, the lattice
 `ℤ τ + ℤ` is a subalgebra of `ℂ`. It is exactly the ring of complex scalars preserving that
-lattice, and evaluation at `τ` identifies it with `QuadraticAlgebra ℤ (-C) (-B)`.
+lattice, and evaluation at `τ` identifies it with `QuadraticAlgebra ℤ (-C) (-B)`. The scalars
+mapping the lattice onto itself are the images of the units of this quadratic algebra
+(`UpperHalfPlane.lattice_smul_periodPair_eq_iff_exists_unit`).
 More generally, for any `τ ∈ ℍ` the left order of `ℤ τ + ℤ` is strictly larger than `ℤ` (`⊥`) if
 and only if `τ` satisfies an integral quadratic equation `a τ² + b τ + c = 0` with `a > 0`
 (`UpperHalfPlane.leftOrder_lattice_periodPair_ne_bot_iff`); when `(a, b, c)` generate the unit
@@ -24,6 +26,11 @@ The multiplication matrix uses row coordinates in the ordered periods `(τ, 1)`,
 points of a complex torus. Thus multiplication by `t + sτ` sends a row `r` to
 `r * !![t - B*s, -C*s; s, t]`. The construction reuses the native regular representation of
 `QuadraticAlgebra`, reversing its basis `(1, ω)` and transposing to the row convention.
+
+The same matrices describe the stabilizer of `τ` in `SL(2, ℤ)`: an element of `SL(2, ℤ)` fixes `τ`
+under Möbius transformations exactly when it is the multiplication matrix of an element of
+`ℤ[τ]` (`UpperHalfPlane.smul_eq_self_iff_exists_coe_eq_periodMulMatrix`), since `τ` is the
+eigenvalue of that matrix on the column vector `(τ, 1)`.
 
 ## References
 
@@ -124,6 +131,93 @@ theorem quadraticOrderEquiv_mul_divisionPoint
   simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   linear_combination (z.im : ℂ) * r 0 * hτ
 
+/-- **The scalars preserving `ℤ τ + ℤ` are the units of `ℤ[τ]`.** If `τ² + B τ + C = 0`, then
+multiplication by `c ∈ ℂˣ` maps the lattice `ℤ τ + ℤ` onto itself exactly when `c = t + s τ` for a
+unit `t + s ω` of `QuadraticAlgebra ℤ (-C) (-B)`. -/
+theorem lattice_smul_periodPair_eq_iff_exists_unit (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (c : ℂˣ) :
+    (c • τ.periodPair).lattice = τ.periodPair.lattice ↔
+      ∃ u : (QuadraticAlgebra ℤ (-C) (-B))ˣ,
+        ((u : QuadraticAlgebra ℤ (-C) (-B)).re : ℂ) +
+          (u : QuadraticAlgebra ℤ (-C) (-B)).im * τ = c := by
+  have h1 : (1 : ℂ) ∈ τ.periodPair.lattice := by simpa using τ.periodPair.ω₂_mem_lattice
+  have hmem {d : ℂˣ} (hd : (d • τ.periodPair).lattice = τ.periodPair.lattice) :
+      (d : ℂ) ∈ τ.periodPair.lattice := by
+    rw [← hd, ← mul_one (d : ℂ), PeriodPair.mul_mem_lattice_smul_iff]
+    exact h1
+  let e := τ.quadraticOrderEquiv hτ
+  constructor
+  · intro hc
+    have hc' : (c⁻¹ • τ.periodPair).lattice = τ.periodPair.lattice := by
+      rw [PeriodPair.lattice_smul_eq_of_lattice_eq c⁻¹ hc.symm, inv_smul_smul]
+    let x : τ.quadraticOrder hτ := ⟨c, hmem hc⟩
+    let y : τ.quadraticOrder hτ := ⟨(c⁻¹ : ℂˣ), hmem hc'⟩
+    have hxy : x * y = 1 := Subtype.ext (by simp [x, y])
+    have hyx : y * x = 1 := Subtype.ext (by simp [x, y])
+    refine ⟨⟨e.symm x, e.symm y, by rw [← map_mul, hxy, map_one],
+      by rw [← map_mul, hyx, map_one]⟩, ?_⟩
+    rw [← coe_quadraticOrderEquiv τ hτ, Units.val_mk, AlgEquiv.apply_symm_apply]
+  · rintro ⟨u, hu⟩
+    -- `c = e u` and `c⁻¹ = e u⁻¹` both lie in the lattice, which is closed under multiplication.
+    have hc : (e u : ℂ) = c := by rw [coe_quadraticOrderEquiv, hu]
+    have hinv : (e ↑u⁻¹ : ℂ) = (c : ℂ)⁻¹ := by
+      refine eq_inv_of_mul_eq_one_left ?_
+      rw [← hc, ← Subalgebra.coe_mul, ← map_mul, Units.inv_mul, map_one, OneMemClass.coe_one]
+    ext z
+    rw [PeriodPair.mem_lattice_smul_iff]
+    constructor
+    · rintro ⟨w, hw, rfl⟩
+      exact τ.mul_mem_lattice_periodPair_of_quadratic hτ (hc ▸ (e u).property) hw
+    · intro hz
+      refine ⟨(c : ℂ)⁻¹ * z, τ.mul_mem_lattice_periodPair_of_quadratic hτ
+        (hinv ▸ (e ↑u⁻¹).property) hz, ?_⟩
+      rw [← mul_assoc, mul_inv_cancel₀ c.ne_zero, one_mul]
+
+section Stabilizer
+
+open scoped MatrixGroups
+
+/-- **The stabilizer of a monic quadratic point, entrywise.** If `τ² + B τ + C = 0`, then
+`γ ∈ SL(2, ℤ)` fixes `τ` exactly when its entries satisfy `γ₀₀ = γ₁₁ - B γ₁₀` and
+`γ₀₁ = -C γ₁₀`, that is, when it has the shape `!![t - B s, -C s; s, t]`. -/
+theorem smul_eq_self_iff_of_quadratic (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (γ : SL(2, ℤ)) :
+    γ • τ = τ ↔ γ 0 0 = γ 1 1 - B * γ 1 0 ∧ γ 0 1 = -C * γ 1 0 := by
+  have hden : (γ 1 0 : ℂ) * τ + γ 1 1 ≠ 0 := by
+    intro h
+    obtain ⟨h₁, h₂⟩ := intCast_mul_add_intCast_eq_zero_iff.mp h
+    have hdet := γ.det_coe
+    rw [det_fin_two, h₁, h₂] at hdet
+    simp at hdet
+  rw [UpperHalfPlane.ext_iff, coe_specialLinearGroup_apply]
+  simp only [algebraMap_int_eq, eq_intCast, ofReal_intCast]
+  rw [div_eq_iff hden]
+  -- Reduce `γ₁₀ τ² + (γ₁₁ - γ₀₀) τ - γ₀₁ = 0` modulo `τ² + B τ + C` and compare coefficients.
+  have key : (γ 0 0 : ℂ) * τ + γ 0 1 = τ * ((γ 1 0 : ℂ) * τ + γ 1 1) ↔
+      ((γ 1 1 - B * γ 1 0 - γ 0 0 : ℤ) : ℂ) * τ + ((-C * γ 1 0 - γ 0 1 : ℤ) : ℂ) = 0 := by
+    push_cast
+    constructor <;> intro h <;> linear_combination -h - (γ 1 0 : ℂ) * hτ
+  rw [key, intCast_mul_add_intCast_eq_zero_iff]
+  omega
+
+/-- **The stabilizer of a monic quadratic point is the group of its multiplication matrices.** If
+`τ² + B τ + C = 0`, then `γ ∈ SL(2, ℤ)` fixes `τ` exactly when it is the multiplication matrix of
+some `z ∈ QuadraticAlgebra ℤ (-C) (-B)`, that is, of the element `z.re + z.im τ` of `ℤ[τ]`. -/
+theorem smul_eq_self_iff_exists_coe_eq_periodMulMatrix (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0)
+    (γ : SL(2, ℤ)) :
+    γ • τ = τ ↔ ∃ z : QuadraticAlgebra ℤ (-C) (-B),
+      (γ : Matrix (Fin 2) (Fin 2) ℤ) = z.periodMulMatrix := by
+  rw [smul_eq_self_iff_of_quadratic τ hτ]
+  constructor
+  · rintro ⟨h₀₀, h₀₁⟩
+    refine ⟨⟨γ 1 1, γ 1 0⟩, ?_⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [QuadraticAlgebra.periodMulMatrix_eq, h₀₀, h₀₁, sub_eq_add_neg]
+  · rintro ⟨z, hz⟩
+    rw [hz, QuadraticAlgebra.periodMulMatrix_eq]
+    simp [sub_eq_add_neg]
+
+end Stabilizer
+
 section LeftOrder
 
 /-- If `(a : ℂ) * τ² + b * τ + c = 0` for integers `a, b, c`, then `(a : ℂ) * τ` preserves the
@@ -145,7 +239,7 @@ theorem leftOrder_lattice_periodPair_ne_bot_iff {τ : ℍ} :
       ∃ a b c : ℤ, 0 < a ∧ (a : ℂ) * (τ : ℂ) ^ 2 + b * (τ : ℂ) + c = 0 := by
   constructor
   · intro hne
-    obtain ⟨x, hx, hxbot⟩ := IsConcreteLE.not_le_iff_exists.mp fun hle ↦
+    obtain ⟨x, hx, hxbot⟩ := not_le_iff_exists_mem_notMem.mp fun hle ↦
       hne (le_antisymm hle bot_le)
     obtain ⟨hx₁, hxτ⟩ := mem_leftOrder_lattice_periodPair_iff.mp hx
     obtain ⟨s, t, rfl⟩ := PeriodPair.mem_lattice.mp hx₁

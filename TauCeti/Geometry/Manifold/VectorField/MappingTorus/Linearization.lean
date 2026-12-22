@@ -59,6 +59,9 @@ the restriction of `σ_v` to `V`. No compactness of `M` is needed.
 * `TauCeti.SmoothMappingTorus.mfderiv_flow_mfderiv_mk`,
   `TauCeti.SmoothMappingTorus.mfderiv_flow_intCast_mfderiv_mk`: the vertical block of the
   linearized flow, and its value `dφ^k` at integer times.
+* `TauCeti.SmoothMappingTorus.mfderiv_flow_natCast_mfderiv_mk_of_isPeriodicPt`: at a periodic
+  point `x` of period `d`, the time-`d` linearized flow acts on the fibre through `[t, x]` as
+  `dφ^d_x`.
 * `TauCeti.SmoothMappingTorus.isNondegenerateFixedPt_iterate_iff_mfderiv_flow`: the closed orbit
   through a periodic point `x` of period `d` has a vertical linearized return map without
   eigenvalue `1` exactly when `x` is a nondegenerate fixed point of `φ^d`.
@@ -201,6 +204,16 @@ theorem mfderiv_flow_mem_ker_mfderiv_proj_iff (s : ℝ) (y : SmoothMappingTorus 
   -- The two zeros live in the tangent lines of the circle at different points, both `ℝ`.
   exact Iff.rfl
 
+/-- At a periodic point `x` of `φ` of period `d`, the time-`d` map of the linearized suspension
+flow acts on the fibre at height `t` through `[t, x]` as `dφ^d_x`:
+`dΦ_d (d(ι_t) v) = d(ι_t) (dφ^d_x v)`, where `ι_t : x ↦ [t, x]`. -/
+theorem mfderiv_flow_natCast_mfderiv_mk_of_isPeriodicPt (t : ℝ) {d : ℕ} {x : M}
+    (hx : IsPeriodicPt φ d x) (v : TangentSpace I x) :
+    mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (flow φ d) (mk φ t x)
+        (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v) =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (mfderiv I I (⇑φ)^[d] x v) := by
+  rw [mfderiv_flow_mfderiv_mk, mfderiv_mk_add_natCast φ (by simp), hx.eq]
+
 /-- **The linearized return map of a closed orbit.** Let `x` be a periodic point of `φ` of
 period `d`, so that the time-`d` map of the suspension flow fixes `[t, x]`. Its differential
 there fixes no nonzero vertical vector exactly when `x` is a nondegenerate fixed point of `φ^d`:
@@ -210,11 +223,7 @@ theorem isNondegenerateFixedPt_iterate_iff_mfderiv_flow (t : ℝ) {d : ℕ} {x :
     IsNondegenerateFixedPt I (⇑φ)^[d] x ↔
       ∀ w ∈ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) (mk φ t x)).ker,
         mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (flow φ d) (mk φ t x) w = w → w = 0 := by
-  have hflow (v : TangentSpace I x) :
-      mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (flow φ d) (mk φ t x)
-          (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v) =
-        mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (mfderiv I I (⇑φ)^[d] x v) := by
-    rw [mfderiv_flow_mfderiv_mk, mfderiv_mk_add_natCast φ (by simp), hx.eq]
+  have hflow := mfderiv_flow_natCast_mfderiv_mk_of_isPeriodicPt φ t hx
   have hinj := injective_mfderiv_mk φ (n := ∞) (by simp) t x
   have hdiff : MDifferentiableAt I I (⇑φ)^[d] x := by
     rw [← Diffeomorph.coe_pow]

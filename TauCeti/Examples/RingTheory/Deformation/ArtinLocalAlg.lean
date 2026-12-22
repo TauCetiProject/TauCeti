@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.ZMod.LocalRing
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 public import TauCeti.RingTheory.Polynomial.Truncated.Basic
+import Mathlib.Algebra.Field.ZMod
 
 /-!
 # Checks for the Artinian coefficient category
@@ -65,8 +66,9 @@ example (k : Type*) [Field k] : ¬ IsSmallExtension (toResidue (cube k)) := by
   have hx : (cube k).augmentation x = 0 :=
     (DFunLike.congr_fun (augmentation_mk' (AdjoinRoot (X ^ 3 : k[X])) _ _) x).trans
       (AdjoinRoot.liftAlgHom_root _ _ _ _)
-  have hker : x ∈ RingHom.ker (toResidue (cube k)).hom.left.hom := by
-    rw [RingHom.mem_ker, toResidue_hom_left_hom]
+  have hker : x ∈ RingHom.ker ((toResidue (cube k)).hom.left.hom :
+      (cube k).obj.left →+* (residue k k).obj.left) := by
+    rw [RingHom.mem_ker, RingHom.coe_coe, toResidue_hom_left_hom]
     exact hx
   have hbot := h.maximalIdeal_mul_ker ▸ Ideal.mul_mem_mul (augmentation_eq_zero_iff.mp hx) hker
   exact hsq (Ideal.mem_bot.mp hbot)

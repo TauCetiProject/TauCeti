@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Basic
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
+
 /-!
 # The affine Nisnevich site and Nisnevich sheafification
 
@@ -72,7 +74,7 @@ instance isCoverDense_smallNisnevichTopology :
   is_cover X := by
     obtain ⟨ι, U, f, hf⟩ := exists_mem_smallNisnevichTopology X
     refine GrothendieckTopology.superset_covering _ ?_ hf
-    rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    rw [Sieve.ofArrows_le_iff]
     exact fun i ↦ Presieve.in_coverByImage _ (f i)
 
 variable (S) in

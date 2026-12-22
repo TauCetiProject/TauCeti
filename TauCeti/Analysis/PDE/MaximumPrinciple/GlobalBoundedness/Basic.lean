@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 public import TauCeti.Analysis.Sobolev.FiniteMeasure
 public import TauCeti.Analysis.SpecificLimits.Stampacchia
 public import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -20,7 +21,7 @@ Let `Ω ⊆ ℝⁿ` be open with finite measure, let `a` be measurable and unifo
 with constants `0 < λ ≤ Λ`, and let `c` be bounded, measurable and nonnegative. This file proves
 the weak maximum principle with a right-hand side: if `u ∈ H¹(Ω)` is a weak subsolution of
 
-`-∂ᵢ(aⁱʲ ∂ⱼu) + c u ≤ f` in `Ω`, with `f ∈ Lʳ(Ω)`, `r > 1` and `r > n/2`,
+`-∂ᵢ(aⁱʲ ∂ⱼu) + c u ≤ f` in `Ω`, with `f ∈ Lʳ(Ω)`, `r ≥ 1` and `r > n/2`,
 
 meaning `a(u, v) ≤ ∫_Ω f v` for every nonnegative `v ∈ H¹₀(Ω)`, and `u ≤ k` on `∂Ω` for a level
 `k ≥ 0`, in the sense that `(u - k)⁺ ∈ H¹₀(Ω)`, then
@@ -59,6 +60,13 @@ When `s (1 - 1/r) > 2`, the exponent `β` exceeds `1`, and Stampacchia's lemma
 level above `k`. In every dimension the Sobolev inequality on sets of finite measure
 (`TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt`) provides such an
 exponent `s` whenever `r > 1` and `r > n/2`, with `S` a multiple of `|Ω| ^ (1/n - 1/2 + 1/s)`.
+
+The remaining case `r = 1`, where `r > n/2` forces `n = 1`, needs no iteration: in dimension one
+`W^{1,2}_0(Ω)` lies in `L^∞(Ω)`, with `‖v‖_{L^∞} ≤ ω⁻¹ |Ω| ^ (1/2) ‖∇v‖_{L²}` for
+`ω = μ(B(0, 1))`
+(`TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`), and
+testing against `w = (u - k)⁺` gives `λ ‖∇w‖² ≤ ‖f‖_{L¹} ‖w‖_{L^∞}` directly.
+
 Only the energy estimate for `‖(u - l)⁺‖_{Lˢ}` depends on the right-hand side; the passage from it
 to the bound on `u` is shared by both kinds of data below.
 
@@ -95,13 +103,14 @@ to absorb a right-hand side in the presence of a drift: on balls small enough th
   constant for a coercive energy form, under a Sobolev inequality on `H¹₀(Ω)` with exponent `s`
   and constant `S`. Without a drift the coercivity constant is `λ`.
 * `TauCeti.PDE.exists_ae_value_le_add_mul_div_mul_rpow_drift`: the scale-invariant bound in every
-  dimension, for `r > max 1 (n/2)`, with a small drift; without a drift, `b = 0` and `β = 0`.
+  dimension, for `r ≥ 1` and `r > n/2`, with a small drift; without a drift, `b = 0` and
+  `β = 0`. In dimension one this includes `f ∈ L¹`.
 * `TauCeti.PDE.exists_ae_abs_value_le_mul_div_mul_rpow_drift`: the two-sided bound for weak
   solutions of the Dirichlet problem, with a small drift or none.
-* `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_drift` and
+* `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder` and
   `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le`: on a ball `B(x₀, ρ)` with
-  `2βρ ≤ λ`, the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = f`, `w ∈ H¹₀`, has a solution with
-  `|w| ≤ K ρ^(2 - n/r) ‖f‖_{Lʳ} / λ`; without a drift on every ball.
+  `2βρ ≤ λ` and `c ≥ 0`, the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = f`, `w ∈ H¹₀`, has a
+  solution with `|w| ≤ K ρ^(2 - n/r) ‖f‖_{Lʳ} / λ`; without lower-order terms on every ball.
 * `TauCeti.PDE.UniformlyEllipticOn.ae_value_le_add_of_forall_eLpNorm_le_divergence`: the bound
   with an explicit constant for a right-hand side `∂ᵢFⁱ` in divergence form, `F ∈ L^q` with
   `q ≥ 2`, under a Sobolev inequality on `H¹₀(Ω)` with exponent `s` and constant `S`, where
@@ -220,7 +229,8 @@ private theorem toReal_eLpNorm_posPartAbove_le
     mul_norm_gradient_posPartAbove_sq_le hcoeff hc_nonneg hκ hu hk hboundary hkl
   -- The Sobolev inequality, in real form.
   have hsob := hS w hw0
-  have hwLp : MemLp (W1p.value w) s ν := W1p.memLp_value_of_eLpNorm_le hsob
+  have hwLp : MemLp (W1p.value w) s ν :=
+    W1p.memLp_value_of_eLpNorm_le (ENNReal.coe_ne_zero.2 hs.ne') hsob
   have hsobR : (eLpNorm (W1p.value w) s ν).toReal ≤ S * ‖W1p.gradient w‖ :=
     W1p.toReal_eLpNorm_value_le_mul_norm_gradient hsob
   -- Hölder's inequality on the superlevel set `{u > l}`, off which `w` vanishes.
@@ -560,7 +570,9 @@ private theorem toReal_eLpNorm_posPartAbove_le_of_mul_norm_gradient_sq_le
   have h2q : 2 / (q : ℝ) = 2 * (q : ℝ)⁻¹ := by ring
   -- The Sobolev inequality, in real form.
   have hsob := hS w hw0
-  have hwLp : MemLp (W1p.value w) s ν := W1p.memLp_value_of_eLpNorm_le hsob
+  have hwLp : MemLp (W1p.value w) s ν :=
+    W1p.memLp_value_of_eLpNorm_le (ENNReal.coe_ne_zero.2 (by rintro rfl; simp at hqs; linarith))
+      hsob
   have hsobR : (eLpNorm (W1p.value w) s ν).toReal ≤ S * ‖W1p.gradient w‖ :=
     W1p.toReal_eLpNorm_value_le_mul_norm_gradient hsob
   -- `w` and `∇w` vanish off `A = {u > l}`.
@@ -773,13 +785,107 @@ theorem exists_ae_value_le_add_of_forall_mul_norm_gradient_posPartAbove_sq_le [N
 
 /-! ### The scale-invariant bounds for a scalar right-hand side -/
 
+omit [DecidableEq ι] in
+/-- The energy estimate for an `L¹` datum in dimension one. Testing the subsolution inequality
+against `w = (u - k)⁺` gives `κ ‖∇w‖² ≤ ∫_Ω f w`, and in dimension one
+`|∫_Ω f w| ≤ S ‖f‖_{L¹} ‖∇w‖_{L²}` with `S = ω⁻¹ |Ω| ^ (1/2)` for `ω = μ(B(0, 1))`
+(`TauCeti.W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one`), so `κ ‖∇w‖ ≤ S ‖f‖_{L¹}`. -/
+private theorem mul_norm_gradient_posPartAbove_le_of_finrank_eq_one
+    (hE : Module.finrank ℝ (EuclideanSpace ℝ ι) = 1)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) {κ : ℝ}
+    (hκ : ∀ v ∈ w1p0Submodule mu Omega 2, κ * ‖W1p.gradient v‖ ^ 2 ≤ energyFormH1 a b c v v)
+    (hOmega : mu Omega ≠ ∞) {f : EuclideanSpace ℝ ι → ℝ} (hf : MemLp f 1 (mu.restrict Omega))
+    {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2,
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+        energyFormH1 a b c u (v : W1p mu Omega 2) ≤
+          ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    {k : ℝ} (hk : 0 ≤ k)
+    (hboundary : W1p.posPartAbove (by norm_num) hk u ∈ w1p0Submodule mu Omega 2) :
+    κ * ‖W1p.gradient (W1p.posPartAbove (by norm_num) hk u)‖ ≤
+      (mu.real (Metric.ball (0 : EuclideanSpace ℝ ι) 1))⁻¹ * mu.real Omega ^ (1 - (2 : ℝ)⁻¹) *
+        (eLpNorm f 1 (mu.restrict Omega)).toReal := by
+  set w := W1p.posPartAbove (by norm_num) hk u
+  set G := ‖W1p.gradient w‖
+  have hpair := W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one hE hOmega
+    ENNReal.ofNat_ne_top hf hboundary
+  rw [ENNReal.toReal_ofNat] at hpair
+  have henergy := mul_norm_gradient_posPartAbove_sq_le hcoeff hc_nonneg hκ hu hk hboundary le_rfl
+  rcases (norm_nonneg (W1p.gradient w)).eq_or_lt with hG0 | hG0
+  · have hG : G = 0 := hG0.symm
+    rw [hG, mul_zero]
+    positivity
+  refine le_of_mul_le_mul_right ?_ hG0
+  calc κ * G * G = κ * G ^ 2 := by ring
+    _ ≤ _ := henergy.trans ((Real.le_norm_self _).trans hpair)
+
+omit [DecidableEq ι] in
+/-- **Stampacchia's bound for an `L¹` datum in dimension one.** In dimension one, `W^{1,2}_0(Ω)`
+lies in `L^∞(Ω)`, with `‖v‖_{L^∞} ≤ S ‖∇v‖_{L²}` for `S = ω⁻¹ |Ω| ^ (1/2)` and `ω = μ(B(0, 1))`
+(`TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`), so
+no iteration is needed: for a weak subsolution `u` with `(u - k)⁺ ∈ H¹₀(Ω)` and coercivity
+constant `κ`,
+
+`u ≤ k + ω⁻² ‖f‖_{L¹(Ω)} / κ · |Ω|` almost everywhere in `Ω`. -/
+private theorem ae_value_le_add_of_finrank_eq_one
+    (hE : Module.finrank ℝ (EuclideanSpace ℝ ι) = 1)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) {κ : ℝ} (hκ0 : 0 < κ)
+    (hκ : ∀ v ∈ w1p0Submodule mu Omega 2, κ * ‖W1p.gradient v‖ ^ 2 ≤ energyFormH1 a b c v v)
+    (hOmega : mu Omega ≠ ∞) {f : EuclideanSpace ℝ ι → ℝ} (hf : MemLp f 1 (mu.restrict Omega))
+    {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2,
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+        energyFormH1 a b c u (v : W1p mu Omega 2) ≤
+          ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    {k : ℝ} (hk : 0 ≤ k)
+    (hboundary : W1p.posPartAbove (by norm_num) hk u ∈ w1p0Submodule mu Omega 2) :
+    ∀ᵐ x ∂mu.restrict Omega, W1p.value u x ≤
+      k + (mu.real (Metric.ball (0 : EuclideanSpace ℝ ι) 1))⁻¹ ^ 2 *
+        (eLpNorm f 1 (mu.restrict Omega)).toReal / κ * mu.real Omega := by
+  set w := W1p.posPartAbove (by norm_num) hk u
+  set ω := mu.real (Metric.ball (0 : EuclideanSpace ℝ ι) 1)
+  set m := mu.real Omega
+  set S := ω⁻¹ * m ^ (1 - (2 : ℝ)⁻¹)
+  set L := (eLpNorm (W1p.value w) ∞ (mu.restrict Omega)).toReal
+  have hω : 0 < ω := Metric.measureReal_ball_pos mu 0 one_pos
+  -- `‖w‖_{L^∞} ≤ S ‖∇w‖_{L²}` and `κ ‖∇w‖_{L²} ≤ S ‖f‖_{L¹}`.
+  have hL : L ≤ S * ‖W1p.gradient w‖ := by
+    have :=
+      W1p.toReal_eLpNorm_value_top_le_mul_measureReal_rpow_mul_norm_gradient_of_finrank_eq_one hE
+        hOmega ENNReal.ofNat_ne_top hboundary
+    rwa [ENNReal.toReal_ofNat] at this
+  have hG := mul_norm_gradient_posPartAbove_le_of_finrank_eq_one hE hcoeff hc_nonneg hκ hOmega hf
+    hu hk hboundary
+  have hSsq : S ^ 2 = ω⁻¹ ^ 2 * m := by
+    rw [mul_pow, ← Real.rpow_natCast (m ^ _), ← Real.rpow_mul measureReal_nonneg]
+    norm_num [m]
+  have hLbound : L ≤ ω⁻¹ ^ 2 * (eLpNorm f 1 (mu.restrict Omega)).toReal / κ * m := by
+    calc L ≤ S * ‖W1p.gradient w‖ := hL
+      _ ≤ S * (S * (eLpNorm f 1 (mu.restrict Omega)).toReal / κ) := by
+          gcongr
+          rwa [le_div_iff₀ hκ0, mul_comm]
+      _ = _ := by linear_combination ((eLpNorm f 1 (mu.restrict Omega)).toReal / κ) * hSsq
+  -- `u - k ≤ (u - k)⁺ ≤ ‖(u - k)⁺‖_{L^∞}`.
+  filter_upwards [W1p.value_posPartAbove_ae (by norm_num) hk u,
+    ae_le_eLpNormEssSup (f := W1p.value w) (μ := mu.restrict Omega)] with x hx hxL
+  have hLfin : eLpNorm (W1p.value w) ∞ (mu.restrict Omega) ≠ ∞ :=
+    (W1p.memLp_value_top_of_finrank_eq_one hE hOmega ENNReal.ofNat_ne_top hboundary).eLpNorm_ne_top
+  have habs : W1p.value w x ≤ L := (Real.le_norm_self _).trans (by
+    simpa only [toReal_eNorm] using
+      ENNReal.toReal_mono hLfin (hxL.trans eLpNormEssSup_le_eLpNorm_top))
+  have hmax : W1p.value u x - k ≤ W1p.value w x := hx ▸ le_max_left _ _
+  linarith
+
 /-- **Stampacchia's global bound with a small drift, in every dimension.** Let `n ≥ 1` be the
-dimension and let `r > 1` with `r > n/2`. There is `C > 0`, depending only on `n`, `r` and the
-normalization of the additive Haar measure `mu`, with the following property. Let `Ω` have finite
-measure, let `a` be measurable and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ`, let `b` be
-measurable with `‖b‖ ≤ β`, let `c` be bounded, measurable and nonnegative, and let `f ∈ Lʳ(Ω)`.
-Suppose that the drift is small on `H¹₀(Ω)`, `2β ‖v‖_{L²} ≤ λ ‖∇v‖_{L²}`, as it is when `2βP ≤ λ`
-for a Poincaré constant `P` of `Ω`. If `u ∈ H¹(Ω)` is a weak subsolution of
+dimension and let `r ≥ 1` with `r > n/2`, so that `r = 1` only for `n = 1`. There is `C > 0`,
+depending only on `n`, `r` and the normalization of the additive Haar measure `mu`, with the
+following property. Let `Ω` have finite measure, let `a` be measurable and uniformly elliptic on
+`Ω` with constants `0 < λ ≤ Λ`, let `b` be measurable with `‖b‖ ≤ β`, let `c` be bounded,
+measurable and nonnegative, and let `f ∈ Lʳ(Ω)`. Suppose that the drift is small on `H¹₀(Ω)`,
+`2β ‖v‖_{L²} ≤ λ ‖∇v‖_{L²}`, as it is when `2βP ≤ λ` for a Poincaré constant `P` of `Ω`.
+If `u ∈ H¹(Ω)` is a weak subsolution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u ≤ f` in `Ω`
 
@@ -791,8 +897,11 @@ everywhere in `Ω`
 The bound is invariant under dilations of `Ω`. The Sobolev inequality behind it is the one on
 sets of finite measure, `TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt`,
 which holds in every dimension; the small drift is absorbed by Gårding's inequality
-(`TauCeti.PDE.UniformlyEllipticOn.mul_norm_gradient_sq_le_energyFormH1_self_of_small_drift`). -/
-theorem exists_ae_value_le_add_mul_div_mul_rpow_drift [Nonempty ι] {r : ℝ≥0} (hr : 1 < r)
+(`TauCeti.PDE.UniformlyEllipticOn.mul_norm_gradient_sq_le_energyFormH1_self_of_small_drift`). For
+`n = 1` and `r = 1` the inequality into `L^∞`,
+`TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`, gives
+the bound without Stampacchia's iteration. -/
+theorem exists_ae_value_le_add_mul_div_mul_rpow_drift [Nonempty ι] {r : ℝ≥0} (hr : 1 ≤ r)
     (hrn : (Fintype.card ι : ℝ) < 2 * r) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -816,6 +925,31 @@ theorem exists_ae_value_le_add_mul_div_mul_rpow_drift [Nonempty ι] {r : ℝ≥0
       ∀ᵐ x ∂mu.restrict Omega, W1p.value u x ≤
         k + C * (eLpNorm f r (mu.restrict Omega)).toReal / lam *
           mu.real Omega ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) := by
+  rcases hr.lt_or_eq with hr | rfl
+  swap
+  · -- `r = 1` forces `n = 1`, where `W^{1,2}_0(Ω)` lies in `L^∞(Ω)`.
+    have hι : Fintype.card ι = 1 :=
+      eq_one_of_mul_two_sub_lt_two_mul Fintype.card_pos le_rfl
+        (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) le_rfl (by simpa using hrn))
+    have hE : Module.finrank ℝ (EuclideanSpace ℝ ι) = 1 := by rwa [finrank_euclideanSpace]
+    have hω := Metric.measureReal_ball_pos mu (0 : EuclideanSpace ℝ ι) one_pos
+    refine ⟨4 * (mu.real (Metric.ball (0 : EuclideanSpace ℝ ι) 1))⁻¹ ^ 2, by positivity,
+      fun {Omega a b c lam Lam beta gamma f u k} hk hOmega h ha hb hc hb_bound hc_bound hc_nonneg
+        hsmall hf hu hboundary => ?_⟩
+    have hlam := h.pos
+    have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
+      (fun x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
+    rw [ENNReal.coe_one] at hf ⊢
+    filter_upwards [ae_value_le_add_of_finrank_eq_one hE hcoeff hc_nonneg
+      (by positivity : 0 < lam / 4)
+      (fun v hv => h.mul_norm_gradient_sq_le_energyFormH1_self_of_small_drift ha hb hc hb_bound
+        hc_bound hc_nonneg (hsmall v hv)) hOmega hf hu hk hboundary] with x hx
+    have hexp : 2 / (Fintype.card ι : ℝ) - ((1 : ℝ≥0) : ℝ)⁻¹ = 1 := by
+      rw [hι, Nat.cast_one, div_one, NNReal.coe_one, inv_one]
+      norm_num
+    refine hx.trans_eq ?_
+    rw [hexp, Real.rpow_one, div_div_eq_mul_div]
+    ring
   -- This is the case `q = 2r`, `F = 0` of the bound from the energy inequality of the
   -- truncations, with the coercivity constant `λ/4` that a small drift leaves.
   have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
@@ -842,7 +976,7 @@ theorem exists_ae_value_le_add_mul_div_mul_rpow_drift [Nonempty ι] {r : ℝ≥0
   field_simp
 
 /-- **Global boundedness of weak Dirichlet solutions with a small drift, in every dimension.** Let
-`n ≥ 1` be the dimension and let `r > 1` with `r > n/2`. There is `C > 0`, depending only on `n`,
+`n ≥ 1` be the dimension and let `r ≥ 1` with `r > n/2`. There is `C > 0`, depending only on `n`,
 `r` and the normalization of `mu`, such that on every `Ω` of finite measure, for measurable,
 uniformly elliptic `a` with constants `0 < λ ≤ Λ`, measurable `b` with `‖b‖ ≤ β`, small on
 `H¹₀(Ω)` in the sense that `2β ‖v‖_{L²} ≤ λ ‖∇v‖_{L²}`, and bounded, measurable, nonnegative `c`,
@@ -854,7 +988,7 @@ the weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem `-∂ᵢ(aⁱʲ �
 
 This is the two-sided form of `TauCeti.PDE.exists_ae_value_le_add_mul_div_mul_rpow_drift` at the
 level `k = 0`, applied to `u` and to `-u`. -/
-theorem exists_ae_abs_value_le_mul_div_mul_rpow_drift [Nonempty ι] {r : ℝ≥0} (hr : 1 < r)
+theorem exists_ae_abs_value_le_mul_div_mul_rpow_drift [Nonempty ι] {r : ℝ≥0} (hr : 1 ≤ r)
     (hrn : (Fintype.card ι : ℝ) < 2 * r) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -894,54 +1028,13 @@ theorem exists_ae_abs_value_le_mul_div_mul_rpow_drift [Nonempty ι] {r : ℝ≥0
   simpa only [zero_add] using (W1p.ae_abs_value_le_iff subset_rfl).2 ⟨hup, hlo⟩
 
 open Metric in
-/-- **The Dirichlet problem with a small drift on a ball.** On `B = B(x₀, ρ)` with `2βρ ≤ λ`, the
-Poincaré inequality `‖v‖_{L²} ≤ ρ ‖∇v‖_{L²}` on `H¹₀(B)`, taken as the hypothesis `hpoinc` and
-supplied by `TauCeti.W1p.norm_value_le_mul_norm_gradient_of_eq_ball`, makes the energy form of
-`-∂ᵢ(aⁱʲ ∂ⱼ·) + bⁱ ∂ᵢ` coercive on `H¹₀(B)`
-(`TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare`), so Lax--Milgram
-gives a weak solution `w ∈ H¹₀(B)` of `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = f` for every `f ∈ Lʳ(B)` with
-`r > max 1 (2n/(n + 2))`. -/
-private theorem exists_forall_energyFormH1_eq_setIntegral_ball_drift [Nonempty ι] {r : ℝ≥0}
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-    {lam Lam beta : ℝ} {f : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι} {ρ : ℝ}
-    (h : UniformlyEllipticOn (ball x₀ ρ) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ ρ)))
-    (hb : AEStronglyMeasurable b (mu.restrict (ball x₀ ρ)))
-    (hb_bound : ∀ x ∈ ball x₀ ρ, ‖b x‖ ≤ beta) (hbeta : 0 ≤ beta)
-    (hsmall : 2 * beta * ρ ≤ lam) (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) * (2 - r) < 2 * r)
-    (hf : MemLp f r (mu.restrict (ball x₀ ρ))) (hρ : 0 ≤ ρ)
-    (hpoinc : ∀ v ∈ w1p0Submodule mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
-      ‖W1p.value v‖ ≤ ρ * ‖W1p.gradient v‖) :
-    ∃ w : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
-      ∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
-        energyFormH1 a b 0 (w : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)
-            (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) =
-          ∫ x in ball x₀ ρ, f x * W1p.value (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) x ∂mu := by
-  set B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ ρ, isOpen_ball⟩
-  have hcoeff := memLp_energyIntegrand_of_bounds (Omega := B) (c := 0) (gamma := 0)
-    h.upper_nonneg ha hb aestronglyMeasurable_const (fun x hx eta xi => h.upper_bound hx eta xi)
-    hb_bound (fun _ _ => by simp)
-  have hBfin : mu B ≠ ∞ := measure_ball_lt_top.ne
-  have hcoer : IsCoercive (energyFormH1L0 hcoeff) :=
-    isCoercive_energyFormH1L0 hcoeff
-      (energyFormH1_poincare_constant_pos hbeta hρ (by linarith [h.pos])) fun w =>
-        h.mul_norm_sq_le_energyFormH1_self_of_poincare (Omega := B) ha hb
-          aestronglyMeasurable_const hb_bound (gamma := 0) (fun _ _ => by simp)
-          (fun _ _ => le_rfl) (hpoinc w w.property)
-  obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hBfin hr
-    (by rwa [finrank_euclideanSpace]) hf
-  obtain ⟨w, ⟨hw0, hw⟩, -⟩ :=
-    existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq hcoeff hcoer 0 ℓ
-  rw [sub_zero] at hw0
-  exact ⟨⟨w, hw0⟩, fun v => (hw v).trans (hℓ v)⟩
-
-open Metric in
 /-- **Stampacchia's bound on a ball with a small drift.** Let `n ≥ 1` be the dimension and let
-`r > 1` with `r > n/2`. There is `K > 0`, depending only on `n`, `r` and the normalization of
+`r ≥ 1` with `r > n/2`. There is `K > 0`, depending only on `n`, `r` and the normalization of
 `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on
 `B = B(x₀, ρ)` with constants `λ, Λ`, let `b` be measurable with `‖b‖ ≤ β` on `B` and `2βρ ≤ λ`,
-and let `f ∈ Lʳ(B)`. Then there is a weak solution `w ∈ H¹₀(B)` of the Dirichlet problem
-`-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = f` in `B`, that is `a(w, v) = ∫_B f v` for every `v ∈ H¹₀(B)`, with
+let `c` be measurable, bounded and nonnegative on `B`, and let `f ∈ Lʳ(B)`. Then there is a weak
+solution `w ∈ H¹₀(B)` of the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = f` in `B`, that is
+`a(w, v) = ∫_B f v` for every `v ∈ H¹₀(B)`, with
 
 `|w| ≤ K ρ^(2 - n/r) ‖f‖_{Lʳ(B)} / λ` almost everywhere on `B`.
 
@@ -951,17 +1044,19 @@ The smallness `2βρ ≤ λ` makes the drift small against the Poincaré constan
 Lax--Milgram gives `w`; the bound is
 `TauCeti.PDE.exists_ae_abs_value_le_mul_div_mul_rpow_drift` on the ball, where
 `|B|^(2/n - 1/r)` is a multiple of `ρ^(2 - n/r)`. -/
-theorem exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_drift [Nonempty ι] {r : ℝ≥0}
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
+theorem exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder [Nonempty ι] {r : ℝ≥0}
+    (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
     ∃ K : ℝ, 0 < K ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {lam Lam beta : ℝ}
-      {f : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι} {ρ : ℝ},
+      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+      {lam Lam beta gamma : ℝ} {f : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι} {ρ : ℝ},
       UniformlyEllipticOn (ball x₀ ρ) a lam Lam → AEStronglyMeasurable a (mu.restrict (ball x₀ ρ)) →
-      AEStronglyMeasurable b (mu.restrict (ball x₀ ρ)) → (∀ x ∈ ball x₀ ρ, ‖b x‖ ≤ beta) →
+      AEStronglyMeasurable b (mu.restrict (ball x₀ ρ)) →
+      AEStronglyMeasurable c (mu.restrict (ball x₀ ρ)) → (∀ x ∈ ball x₀ ρ, ‖b x‖ ≤ beta) →
+      (∀ x ∈ ball x₀ ρ, ‖c x‖ ≤ gamma) → (∀ x ∈ ball x₀ ρ, 0 ≤ c x) →
       2 * beta * ρ ≤ lam → MemLp f r (mu.restrict (ball x₀ ρ)) → 0 < ρ →
       ∃ w : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
         (∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
-          energyFormH1 a b 0 (w : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)
+          energyFormH1 a b c (w : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)
               (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) =
             ∫ x in ball x₀ ρ, f x * W1p.value (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) x ∂mu) ∧
         ∀ᵐ x ∂mu.restrict (ball x₀ ρ), |W1p.value (w : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) x| ≤
@@ -969,13 +1064,13 @@ theorem exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_drift [Nonempty ι] 
             (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal / lam := by
   set n : ℝ := (Fintype.card ι : ℝ)
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 Fintype.card_pos
-  have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
+  have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast hr
   have hrn' : n * (2 - r) < 2 * r := mul_two_sub_lt_two_mul_of_lt_two_mul hn.le hr1 hrn
   obtain ⟨C, hC, hstamp⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr hrn
   set e : ℝ := 2 / n - (r : ℝ)⁻¹
   refine ⟨C * mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^ e,
     mul_pos hC (Real.rpow_pos_of_pos (measureReal_ball_pos _ _ one_pos) _), ?_⟩
-  intro a b lam Lam beta f x₀ ρ h ha hb hb_bound hsmall hf hρ
+  intro a b c lam Lam beta gamma f x₀ ρ h ha hb hc hb_bound hc_bound hc_nonneg hsmall hf hρ
   set B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ ρ, isOpen_ball⟩
   have hBfin : mu B ≠ ∞ := measure_ball_lt_top.ne
   have hbeta : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ (mem_ball_self hρ))
@@ -989,26 +1084,27 @@ theorem exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_drift [Nonempty ι] 
           exact hpoinc v hv
       _ = 2 * beta * ρ * ‖W1p.gradient v‖ := by ring
       _ ≤ lam * ‖W1p.gradient v‖ := by gcongr
-  obtain ⟨w, hw⟩ := exists_forall_energyFormH1_eq_setIntegral_ball_drift h ha hb hb_bound hbeta
-    hsmall hr hrn' hf hρ.le hpoinc
-  refine ⟨w, hw, ?_⟩
+  obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hBfin hr
+    (by rwa [finrank_euclideanSpace]) hf
+  obtain ⟨w, hw, -⟩ := h.existsUnique_forall_energyFormH1_eq_ball ha hb hc hb_bound hc_bound
+    hc_nonneg hsmall hρ ℓ
+  refine ⟨w, fun v => (hw v).trans (hℓ v), ?_⟩
   -- `|B|^e = ρ^(n e) |B(0, 1)|^e`, with `n e = 2 - n/r`.
   have hmeas : mu.real (ball x₀ ρ) ^ e =
-      ρ ^ (2 - n / r) * mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^ e := by
-    rw [Measure.addHaar_real_ball_rpow _ _ hρ, finrank_euclideanSpace]
-    congr 2
-    simp only [e, n]
-    field_simp
-  filter_upwards [hstamp (Omega := B) (c := 0) (gamma := 0) hBfin h ha hb
-    aestronglyMeasurable_const hb_bound (fun _ _ => by simp) (fun _ _ => le_rfl) hsmallB hf
-    hw] with x hx
+      ρ ^ (2 - n / r) * mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^ e :=
+    Measure.addHaar_real_ball_rpow_of_finrank_mul_eq _ _ hρ (by
+      rw [finrank_euclideanSpace]
+      simp only [e, n]
+      field_simp)
+  filter_upwards [hstamp (Omega := B) hBfin h ha hb hc hb_bound hc_bound hc_nonneg hsmallB hf
+    (fun v => (hw v).trans (hℓ v))] with x hx
   refine hx.trans_eq ?_
   simp only [B, Opens.coe_mk]
   rw [hmeas]
   ring
 
 open Metric in
-/-- **Stampacchia's bound on a ball.** Let `n ≥ 1` be the dimension and let `r > 1` with
+/-- **Stampacchia's bound on a ball.** Let `n ≥ 1` be the dimension and let `r ≥ 1` with
 `r > n/2`. There is `K > 0`, depending only on `n`, `r` and the normalization of `mu`, such that
 the following holds. Let `a` be measurable and uniformly elliptic on `B = B(x₀, ρ)` with constants
 `λ, Λ`, and let `f ∈ Lʳ(B)`. Then there is a weak solution `w ∈ H¹₀(B)` of the Dirichlet problem
@@ -1016,10 +1112,10 @@ the following holds. Let `a` be measurable and uniformly elliptic on `B = B(x₀
 
 `|w| ≤ K ρ^(2 - n/r) ‖f‖_{Lʳ(B)} / λ` almost everywhere on `B`.
 
-This is the case `b = 0` of `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_drift`.
--/
+This is the case `b = 0`, `c = 0` of
+`TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder`. -/
 theorem exists_forall_energyFormH1_eq_setIntegral_ae_abs_le [Nonempty ι] {r : ℝ≥0}
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
+    (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
     ∃ K : ℝ, 0 < K ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι} {ρ : ℝ},
       UniformlyEllipticOn (ball x₀ ρ) a lam Lam → AEStronglyMeasurable a (mu.restrict (ball x₀ ρ)) →
@@ -1033,9 +1129,10 @@ theorem exists_forall_energyFormH1_eq_setIntegral_ae_abs_le [Nonempty ι] {r : �
           K * ρ ^ (2 - (Fintype.card ι : ℝ) / r) *
             (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal / lam := by
   obtain ⟨K, hK, hmain⟩ :=
-    exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_drift (mu := mu) hr hrn
-  exact ⟨K, hK, fun h ha hf hρ => hmain (b := 0) (beta := 0) h ha aestronglyMeasurable_const
-    (fun _ _ => by simp) (by simpa using h.pos.le) hf hρ⟩
+    exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder (mu := mu) hr hrn
+  exact ⟨K, hK, fun h ha hf hρ => hmain (b := 0) (c := 0) (beta := 0) (gamma := 0) h ha
+    aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp)
+    (fun _ _ => le_rfl) (by simpa using h.pos.le) hf hρ⟩
 
 
 /-! ### A right-hand side in divergence form -/

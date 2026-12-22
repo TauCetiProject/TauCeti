@@ -33,6 +33,8 @@ above the place, including split algebras and real and complex places.
   `TauCeti.mem_range_normUnits_completion_of_finrank_eq_one` is its infinite counterpart.
 * `TauCeti.pow_mem_range_normUnits_completion`: at an infinite place every `n`-th power is a local
   norm once `n` kills `Gal(L/K)`.
+* `TauCeti.mem_range_normUnits_completion_of_pos`: at an infinite place every unit that is positive
+  when the place is real is a local norm, for every finite extension `L/K`.
 * `TauCeti.mem_range_normUnits_completion_of_isComplex`: at a complex place every unit is a local
   norm, for every finite extension `L/K`.
 
@@ -156,8 +158,7 @@ theorem pow_mem_range_normUnits_completion [IsGalois K L] {n : ℕ}
         rw [h.stabilizer_eq_bot]
         infer_instance
       infer_instance
-    · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-      exact isCyclic_of_prime_card (not_isUnramified_iff_card_stabilizer_eq_two.1 h)
+    · exact isCyclic_of_prime_card (not_isUnramified_iff_card_stabilizer_eq_two.1 h)
   obtain ⟨k, hk⟩ : Module.finrank v.Completion w.Completion ∣ n := by
     rw [← card_stabilizer_eq_finrank_completion v w, ← IsCyclic.exponent_eq_card]
     exact (Monoid.exponent_dvd_of_monoidHom (Subgroup.subtype _) Subtype.val_injective).trans hn
@@ -176,15 +177,23 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L]
 
+/-- **Positive units are local norms at an infinite place.** For a finite extension `L/K` and an
+infinite place `w` of `K`, a unit `a` of `K_w` that is positive under `K_w ≅ ℝ` when `w` is real is
+the norm of a unit of the local étale algebra `K_w ⊗[K] L`: it is an `[L : K]`-th power, and the
+`[L : K]`-th power of `b ∈ K_wˣ` is the norm of `b ⊗ 1`. At a complex place the hypothesis is
+empty. -/
+theorem mem_range_normUnits_completion_of_pos {w : InfinitePlace K} (a : w.Completionˣ)
+    (ha : ∀ hw : w.IsReal, 0 < Completion.extensionEmbeddingOfIsReal hw a) :
+    a ∈ (Algebra.normUnits w.Completion (S := w.Completion ⊗[K] L)).range :=
+  Algebra.range_powMonoidHom_le_range_normUnits_baseChange K L w.Completion <|
+    Completion.mem_range_powMonoidHom Module.finrank_pos.ne' a ha
+
 /-- **Every unit is a local norm at a complex place.** At a complex place `w` of `K` every unit of
 `K_w ≅ ℂ` is the norm of a unit of the local étale algebra `K_w ⊗[K] L`: it is an `[L : K]`-th
 power, and the `[L : K]`-th power of `b ∈ K_wˣ` is the norm of `b ⊗ 1`. -/
 theorem mem_range_normUnits_completion_of_isComplex {w : InfinitePlace K} (hw : w.IsComplex)
     (a : w.Completionˣ) :
-    a ∈ (Algebra.normUnits w.Completion (S := w.Completion ⊗[K] L)).range := by
-  obtain ⟨b, rfl⟩ := Completion.mem_range_powMonoidHom (Module.finrank_pos (R := K) (M := L)).ne'
-    a fun hr ↦ (not_isReal_iff_isComplex.mpr hw hr).elim
-  have hb := Algebra.pow_finrank_mem_range_normUnits w.Completion (S := w.Completion ⊗[K] L) b
-  rwa [Module.finrank_baseChange] at hb
+    a ∈ (Algebra.normUnits w.Completion (S := w.Completion ⊗[K] L)).range :=
+  mem_range_normUnits_completion_of_pos L a fun hr ↦ (not_isReal_iff_isComplex.mpr hw hr).elim
 
 end TauCeti

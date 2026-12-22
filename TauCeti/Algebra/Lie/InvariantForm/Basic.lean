@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Dual
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
+import TauCeti.Algebra.Lie.Solvable.Basic
 
 /-!
 # Invariant bilinear forms on Lie modules
@@ -20,7 +22,11 @@ irreducible module over an algebraically closed field there is at most one invar
 scalars.
 
 For a right-separating invariant form on a Lie algebra, the orthogonal complement of its
-derived ideal is its centre. This criterion needs no positivity or finite-dimensionality.
+derived ideal is its centre. This criterion needs no positivity or finite-dimensionality. For every
+invariant form, commuting ideals `I`, `J` have `⁅I, I⁆` orthogonal to `J`, since
+`B Z ⁅X, Y⁆ = -B ⁅X, Z⁆ Y`; a non-abelian atom of the ideals is its own bracket `⁅I, I⁆`, so it is
+orthogonal to every ideal meeting it trivially, and distinct simple ideals of a semisimple Lie
+algebra are orthogonal.
 
 The irreducible-module uniqueness result follows from Schur's lemma. Invariance of `Φ` says
 exactly that `Φ`, read as a linear map
@@ -39,8 +45,17 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 
 ## Main results
 
+* `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`: moving an action power across an
+  invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
+* `LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`: for any invariant form over a
+  commutative ring, the centre is contained in the orthogonal complement of the derived ideal.
 * `LinearMap.BilinForm.orthogonal_derivedSeries_one_eq_center`: for a right-separating invariant
   form, the orthogonal complement of the derived ideal is the centre.
+* `LinearMap.BilinForm.lie_le_orthogonal_of_lie_eq_bot`: if `⁅I, J⁆ = 0` then `⁅I, I⁆ ⊥ J`.
+* `LinearMap.BilinForm.le_orthogonal_of_isAtom`: a non-abelian atom of the ideals is orthogonal to
+  every ideal meeting it trivially.
+* `LinearMap.BilinForm.le_orthogonal_of_isAtom_of_ne`: distinct atoms of the ideals of a semisimple
+  Lie algebra are orthogonal.
 * `LinearMap.BilinForm.lieInvariant.compl₁₂`: pullback along a Lie homomorphism preserves
   invariance.
 * `LinearMap.BilinMap.compl₁₂_lieInvariant`: the same for bilinear maps with values in a module.
@@ -52,6 +67,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   its dual, `⁅x, Φ y⁆ = Φ ⁅x, y⁆`.
 * `LinearMap.BilinForm.lieInvariant.mem_lieAnnihilator_iff`: `x` stabilizes `Φ y` exactly when
   `Φ ⁅x, y⁆ = 0`.
+* `LinearMap.BilinForm.lieInvariant.isAdjointPair_toEnd_neg`: for an invariant form the action of
+  `-x` is a left adjoint of the action of `x`.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -74,6 +91,26 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 -/
 
 public section
+
+namespace LinearMap.BilinForm
+
+open LieModule Module
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] {B : LinearMap.BilinForm R M}
+
+/-- **Moving a power across an invariant form.** For an invariant bilinear form `B` on a Lie
+module, `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`. -/
+theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k : ℕ)
+    (u v : M) :
+    B ((toEnd R L M x ^ k) u) v = (-1) ^ k * B u ((toEnd R L M x ^ k) v) := by
+  -- Invariance says that `x` and `-x` act as an adjoint pair for `B`.
+  have hadj : LinearMap.IsAdjointPair B B ⇑(toEnd R L M x) ⇑(-toEnd R L M x) := fun u v ↦ by
+    simpa using hB x u v
+  rw [hadj.pow k u v, ← neg_one_smul R (toEnd R L M x), smul_pow]
+  simp
+
+end LinearMap.BilinForm
 
 /-- The pullback `B(φ ·, φ ·)` of a bilinear map `B` invariant under the adjoint action along a
 Lie algebra morphism `φ` is again invariant. This is the version of
@@ -152,6 +189,15 @@ theorem mem_lieAnnihilator_iff (hΦ : Φ.lieInvariant L) {x : L} {y : M} :
     x ∈ TauCeti.lieAnnihilator R L (Φ y) ↔ Φ ⁅x, y⁆ = 0 := by
   rw [TauCeti.mem_lieAnnihilator, hΦ.lie_apply_eq]
 
+/-- For an invariant form the action of `-x` is a left adjoint of the action of `x`:
+`Φ ⁅-x, y⁆ z = Φ y ⁅x, z⁆`. This is the adjoint hypothesis of
+`LieSubmodule.orthogonalOfAdjointClosed`. -/
+theorem isAdjointPair_toEnd_neg (hΦ : Φ.lieInvariant L) (x : L) :
+    LinearMap.IsAdjointPair Φ Φ (LieModule.toEnd R L M (-x)) (LieModule.toEnd R L M x) := by
+  intro y z
+  rw [LieModule.toEnd_apply_apply, LieModule.toEnd_apply_apply, neg_lie, map_neg,
+    LinearMap.neg_apply, hΦ, neg_neg]
+
 end LinearMap.BilinForm.lieInvariant
 
 namespace LinearMap.BilinForm
@@ -160,28 +206,63 @@ open LieAlgebra
 
 variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
 
+/-- For any invariant bilinear form over a commutative ring, the centre is contained in the
+orthogonal complement of the derived ideal. -/
+theorem center_le_orthogonal_derivedSeries_one (B : LinearMap.BilinForm K L)
+    (hinv : B.lieInvariant L) :
+    center K L ≤ LieAlgebra.InvariantForm.orthogonal B hinv (derivedSeries K L 1) := by
+  intro z hz
+  rw [LieAlgebra.InvariantForm.mem_orthogonal]
+  intro d hd
+  rw [LieModule.mem_maxTrivSubmodule] at hz
+  refine derivedSeries_one_le_ker (B.flip z) (fun x y ↦ ?_) hd
+  rw [LinearMap.BilinForm.flip_apply, hinv, hz x, map_zero, neg_zero]
+
 /-- The orthogonal complement of the derived ideal for a right-separating invariant form
 is the centre. -/
 theorem orthogonal_derivedSeries_one_eq_center (B : LinearMap.BilinForm K L)
     (hB : B.SeparatingRight) (hinv : B.lieInvariant L) :
     LieAlgebra.InvariantForm.orthogonal B hinv (derivedSeries K L 1) = center K L := by
-  ext z
-  rw [LieAlgebra.InvariantForm.mem_orthogonal, LieModule.mem_maxTrivSubmodule]
-  constructor
-  · intro hz x
-    apply hB
-    intro y
-    have hxy : ⁅x, y⁆ ∈ derivedSeries K L 1 :=
-      LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)
-    exact neg_eq_zero.mp ((hinv x y z).symm.trans (hz _ hxy))
-  · intro hz d hd
-    have hker : (derivedSeries K L 1).toSubmodule ≤ LinearMap.ker (B.flip z) := by
-      rw [← LieIdeal.toLieSubalgebra_toSubmodule, coe_derivedSeries_one_eq]
-      refine Submodule.span_le.mpr ?_
-      rintro _ ⟨x, y, rfl⟩
-      rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.BilinForm.flip_apply, hinv, hz x,
-        map_zero, neg_zero]
-    simpa only [LinearMap.mem_ker, LinearMap.BilinForm.flip_apply] using hker hd
+  refine le_antisymm ?_ (center_le_orthogonal_derivedSeries_one B hinv)
+  intro z hz
+  rw [LieAlgebra.InvariantForm.mem_orthogonal] at hz
+  rw [LieModule.mem_maxTrivSubmodule]
+  intro x
+  apply hB
+  intro y
+  have hxy : ⁅x, y⁆ ∈ derivedSeries K L 1 :=
+    LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)
+  exact neg_eq_zero.mp ((hinv x y z).symm.trans (hz _ hxy))
+
+/-- If the ideals `I` and `J` commute, `⁅I, J⁆ = 0`, then `⁅I, I⁆` is orthogonal to `J` for every
+invariant form: `B Z ⁅X, Y⁆ = -B ⁅X, Z⁆ Y = 0` for `X, Y ∈ I` and `Z ∈ J`. -/
+theorem lie_le_orthogonal_of_lie_eq_bot (B : LinearMap.BilinForm K L) (hinv : B.lieInvariant L)
+    {I J : LieIdeal K L} (hIJ : ⁅I, J⁆ = ⊥) :
+    ⁅I, I⁆ ≤ LieAlgebra.InvariantForm.orthogonal B hinv J := by
+  rw [LieSubmodule.lie_le_iff]
+  intro x hx y _
+  rw [LieAlgebra.InvariantForm.mem_orthogonal]
+  intro z hz
+  rw [← neg_eq_zero, ← hinv x z y, (LieSubmodule.lie_eq_bot_iff _ _).mp hIJ x hx z hz,
+    map_zero, LinearMap.zero_apply]
+
+/-- A non-abelian atom `I` of the ideals is orthogonal, for every invariant form, to each ideal
+`J` meeting it trivially. In particular distinct simple ideals of a Lie algebra are orthogonal for
+every invariant form. -/
+theorem le_orthogonal_of_isAtom (B : LinearMap.BilinForm K L) (hinv : B.lieInvariant L)
+    {I J : LieIdeal K L} (hI : IsAtom I) (hIab : ¬IsLieAbelian I) (hIJ : Disjoint I J) :
+    I ≤ LieAlgebra.InvariantForm.orthogonal B hinv J := by
+  rw [← lie_eq_self_of_isAtom_of_nonabelian I hI hIab]
+  exact lie_le_orthogonal_of_lie_eq_bot B hinv
+    (le_bot_iff.mp ((LieSubmodule.lie_le_inf I J).trans hIJ.le_bot))
+
+/-- In a semisimple Lie algebra distinct atoms of the ideals, the simple ideals, are orthogonal
+for every invariant form. -/
+theorem le_orthogonal_of_isAtom_of_ne [LieAlgebra.IsSemisimple K L] (B : LinearMap.BilinForm K L)
+    (hinv : B.lieInvariant L) {I J : LieIdeal K L} (hI : IsAtom I) (hJ : IsAtom J) (hIJ : I ≠ J) :
+    I ≤ LieAlgebra.InvariantForm.orthogonal B hinv J :=
+  le_orthogonal_of_isAtom B hinv hI (LieAlgebra.IsSemisimple.non_abelian_of_isAtom I hI)
+    (hI.disjoint_of_ne hJ hIJ)
 
 end LinearMap.BilinForm
 
@@ -252,14 +333,11 @@ theorem finrank_maxTrivSubmodule_bilinForm_le_one :
 closed field are proportional**: every invariant form is a scalar multiple of any nonzero one. -/
 theorem exists_eq_smul_of_lieInvariant {Φ Ψ : LinearMap.BilinForm K M} (hΦ : Φ.lieInvariant L)
     (hΨ : Ψ.lieInvariant L) (hΨ0 : Ψ ≠ 0) : ∃ c : K, Φ = c • Ψ := by
-  let W := _root_.LieModule.maxTrivSubmodule K L (LinearMap.BilinForm K M)
-  let Ψ' : W := ⟨Ψ, Ψ.lieInvariant_iff.mp hΨ⟩
-  have hΨ' : Ψ' ≠ 0 := fun h ↦ hΨ0 (congrArg Subtype.val h)
-  have _i : Nontrivial W := ⟨⟨Ψ', 0, hΨ'⟩⟩
-  have hpos : 0 < finrank K W := Module.finrank_pos (R := K) (M := W)
-  have hW : finrank K W = 1 := le_antisymm (finrank_maxTrivSubmodule_bilinForm_le_one K L M) hpos
-  obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one hW hΨ' ⟨Φ, Φ.lieInvariant_iff.mp hΦ⟩
-  exact ⟨c, (congrArg Subtype.val hc).symm⟩
+  apply LinearMap.BilinForm.exists_eq_smul_of_lieInvariant_of_isIrreducible
+    (hB := hΨ0) (hBL := hΨ) (hΨ := hΦ)
+  intro f
+  obtain ⟨c, hc⟩ := TauCeti.exists_forall_apply_eq_smul K L M f
+  exact ⟨c, by ext m; simpa using (hc m)⟩
 
 variable (K L M) in
 /-- The invariant symmetric bilinear forms on a finite-dimensional irreducible Lie module over an

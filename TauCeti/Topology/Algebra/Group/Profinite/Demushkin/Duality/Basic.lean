@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZMod.Injective
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.ZMod
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Cup
 public import TauCeti.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.CupForm
@@ -27,7 +28,7 @@ The base case is the trivial module `M = 𝔽_p`. Under evaluation at `1` the du
 `H¹(G, 𝔽_p) → Hom(H¹(G, 𝔽_p), H²(G, 𝔽_p))`, bijective because the cup square of a Demushkin group
 is a perfect pairing (`TauCeti.IsDemushkin.cupFp_bijective`). `α₀` sends `c ∈ 𝔽_p = H⁰(G, 𝔽_p)` to
 multiplication by `c` on `H²(G, 𝔽_p)`, bijective because `H²(G, 𝔽_p)` is one-dimensional. `α₂`
-sends a class `b ∈ H²(G, 𝔽_p)` to `c ↦ c • b`, which is bijective for every group acting trivially
+sends a class `b ∈ H²(G, 𝔽_p)` to `c ↦ c • b`, which is bijective for every continuous action
 (`TauCeti.ContCohomology.dualityMap2_zmod_bijective`), so no statement about it is specific to
 Demushkin groups.
 
@@ -124,7 +125,7 @@ private theorem dualityMap_of_natCard_eq (A : Type u) [AddCommGroup A] [Topologi
   have he : Function.Bijective e := e₀.bijective
   exact ⟨(dualityMap0_bijective_of_bijective he (hG.dualityMap0_zmod_bijective)).2,
     dualityMap1_bijective_of_bijective he (hG.dualityMap1_zmod_bijective),
-    (dualityMap2_bijective_of_bijective he (dualityMap2_zmod_bijective htriv)).1⟩
+    (dualityMap2_bijective_of_bijective he (dualityMap2_zmod_bijective (G := G) (n := p))).1⟩
 
 /-- **The dévissage of Tate's duality argument.** On every finite discrete `G`-module `M` killed
 by `p`, `α₀` is surjective, `α₁` is bijective and `α₂` is injective: this holds on the trivial

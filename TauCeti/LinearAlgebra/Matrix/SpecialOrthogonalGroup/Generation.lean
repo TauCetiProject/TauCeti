@@ -81,7 +81,7 @@ theorem closure_reflection_mul_eq_matrixSpecialOrthogonalGroup :
       (by rw [(Matrix.mem_specialOrthogonalGroup_iff.mp hA).2]; exact isUnit_one)
     let e := A.toLinearEquiv' hunit.invertible
     have he : LinearMap.toMatrix' e.toLinearMap = A := by
-      rw [Matrix.toLinearEquiv'_apply, LinearMap.toMatrix'_toLin']
+      rw [Matrix.toLinearEquiv'_apply, Matrix.toMatrix'_mulVecLin]
     have hmem := (toMatrix_mem_specialOrthogonalGroup_iff K n
       ((isUnit_of_invertible (2 : K)).isSMulRegular K) e).mp (he.symm ▸ hA)
     have hle := QuadraticMap.specialOrthogonalGroup_le_of_reflection_mul_mem Q hQ

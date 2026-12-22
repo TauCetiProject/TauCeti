@@ -156,7 +156,7 @@ public lemma finite_image_orbit_mk_setOf_orderOfVanishingAt_ne_zero_subgroup
     (t := fun q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ ↦
       (Quotient.mk'' : ℍ → MulAction.orbitRel.Quotient 𝒢 ℍ) '' q.orbit)
     fun q _ ↦ ?_).subset ?_
-  · induction q using Quotient.inductionOn' with
+  · induction q using Quotient.inductionOn with
     | _ p => simpa [MulAction.orbitRel.Quotient.orbit_mk] using finite_image_orbit_mk_orbit 𝒢 p
   · rintro _ ⟨p, hp, rfl⟩
     exact Set.mem_biUnion ⟨p, hp, rfl⟩ ⟨p, by simp, rfl⟩

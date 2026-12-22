@@ -124,7 +124,11 @@ private theorem neg_integral_value_mul_inner_gradient_le {p t : ℝ≥0∞}
     -(∫ x in Omega, W1p.value w x * ⟪d x, W1p.gradient w x⟫ ∂mu) ≤
       (eLpNorm d p (mu.restrict Omega)).toReal * S * ‖W1p.gradient w‖ ^ 2 := by
   have : p.HolderTriple t 2 := ⟨hpt⟩
-  have hwt := W1p.memLp_value_of_eLpNorm_le hS
+  have hwt := W1p.memLp_value_of_eLpNorm_le
+    (by
+      rintro rfl
+      rw [ENNReal.inv_zero, add_top] at hpt
+      exact ENNReal.inv_ne_top.2 two_ne_zero hpt.symm) hS
   calc -(∫ x in Omega, W1p.value w x * ⟪d x, W1p.gradient w x⟫ ∂mu)
       ≤ ∫ x in Omega, ‖d x‖ * (‖W1p.gradient w x‖ * ‖W1p.value w x‖) ∂mu :=
         (neg_le_abs _).trans <| abs_integral_le_integral_abs.trans <|
@@ -151,7 +155,7 @@ private theorem neg_integral_mul_value_mul_value_le {r t : ℝ≥0∞}
       (eLpNorm c r (mu.restrict Omega)).toReal * S ^ 2 * ‖W1p.gradient w‖ ^ 2 := by
   have : r.HolderTriple t (r⁻¹ + t⁻¹)⁻¹ := ⟨by rw [inv_inv]⟩
   have : t.HolderTriple (r⁻¹ + t⁻¹)⁻¹ 1 := ⟨by rw [inv_inv, inv_one, ← hrt]; ring⟩
-  have hwt := W1p.memLp_value_of_eLpNorm_le hS
+  have hwt := W1p.memLp_value_of_eLpNorm_le (by rintro rfl; simp at hrt) hS
   have hsob := W1p.toReal_eLpNorm_value_le_mul_norm_gradient hS
   calc -(∫ x in Omega, c x * W1p.value w x * W1p.value w x ∂mu)
       ≤ ∫ x in Omega, ‖c x‖ * (‖W1p.value w x‖ * ‖W1p.value w x‖) ∂mu :=
@@ -320,7 +324,11 @@ private theorem half_mul_norm_gradient_posPartAbove_sq_le_of_small_lowerOrder
   have hw0 : w ∈ w1p0Submodule mu Omega 2 :=
     W1p.posPartAbove_mem_w1p0Submodule_of_le (by norm_num) hk hkl hboundary
   have hSw := hS w hw0
-  have hwt := W1p.memLp_value_of_eLpNorm_le hSw
+  have hwt := W1p.memLp_value_of_eLpNorm_le
+    (by
+      rintro rfl
+      rw [ENNReal.inv_zero, add_top] at hpt
+      exact ENNReal.inv_ne_top.2 two_ne_zero hpt.symm) hSw
   -- Ellipticity: `λ ‖∇w‖₂² ≤ a(w, w) ≤ a(u, w)`.
   have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha aestronglyMeasurable_zero
     aestronglyMeasurable_zero (fun x hx eta xi ↦ h.upper_bound hx eta xi) (beta := 0)

@@ -69,8 +69,8 @@ theorem cliffordExtensionNonabelianH1Equiv_mk (s : (groupExtension A).Splitting)
     letI : DiscreteTopology (Quotient A) := ⟨rfl⟩
     letI := MulDistribMulAction.compHom (End A)ˣ s.conjAct
     cliffordExtensionNonabelianH1Equiv A s (Quotient.mk _ σ) =
-      NonabelianH1.mk (s.toCocycle (fun _ _ => rfl)
-        (splittingOfRepresentation A σ.val σ.prop)) := by
+      NonabelianH1.mk (s.toCocycleOf (fun _ _ => rfl)
+        (splittingOfRepresentation A σ.val σ.prop) continuous_of_discreteTopology) := by
   let : TopologicalSpace (Quotient A) := ⊥
   let : TopologicalSpace (End A)ˣ := ⊥
   let : DiscreteTopology (Quotient A) := ⟨rfl⟩

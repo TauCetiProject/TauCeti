@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.TwistMap.OpenStrip
+public import TauCeti.Dynamics.TwistMap.OpenStrip.Basic
 public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 
 /-!
@@ -85,7 +85,7 @@ theorem periodic_stripBandGeneratingFunction (hF : IsMonotoneTwistMap ℓ J F) {
     (hper : ∀ x, ∀ y ∈ J, S (x + ℓ, y) = S (x, y)) :
     Periodic (stripBandGeneratingFunction F J S) (ℓ, ℓ) :=
   TauCeti.periodic_stripBandGeneratingFunction hF.injOn_stripTwistCoord
-    (fun ⟨x, y⟩ hy => by simpa using hF.apply_add_period x y hy)
+    (fun ⟨x, y⟩ hy => by simpa using congrArg Prod.fst (hF.apply_add_period x y hy))
     fun ⟨x, y⟩ hy => by simpa using hper x y hy
 
 end IsMonotoneTwistMap

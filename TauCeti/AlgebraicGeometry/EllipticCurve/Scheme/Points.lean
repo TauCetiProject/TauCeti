@@ -367,7 +367,7 @@ theorem chartι_eq_projModelPoint (i : Fin 3) :
   have hu : (W.toProjective.chartPoint_self i ▸ isUnit_one :
       IsUnit (W.toProjective.chartPoint i i)).unit = 1 :=
     Units.ext (W.toProjective.chartPoint_self i)
-  simp only [CommRingCat.hom_ofHom, RingEquiv.coe_toRingHom, Projective.awayEquivChartRing_mk,
+  simp only [CommRingCat.hom_ofHom, RingHom.coe_coe, Projective.awayEquivChartRing_mk,
     Projective.awayEvalHom_mk, Projective.evalHom_mk, hu, one_pow, inv_one, Units.val_one, mul_one]
   rw [← aeval_def, ← Ideal.Quotient.mkₐ_eq_mk R, aeval_unique (Ideal.Quotient.mkₐ R _)]
   exact congrArg (aeval · p) (funext fun k ↦ (W.toProjective.chartPoint_apply i k).symm)
@@ -934,6 +934,14 @@ theorem projModelPointsEquiv_projModelPoint {P : Fin 3 → K}
         projModelPointsEquivUnimodular_projModelPoint]
   rw [projModelPointsEquiv, Equiv.trans_apply, Equiv.trans_apply, h, AddEquiv.toEquiv_eq_coe,
     AddEquiv.coe_toEquiv, Projective.Point.toAffineAddEquiv_apply, Projective.Point.toAffineLift_eq]
+
+/-- The section with affine coordinates `(x, y)` corresponds to the affine point `(x, y)`. -/
+@[simp]
+theorem projModelPointsEquiv_projModelAffinePoint {x y : K}
+    (h : W.toAffine.Nonsingular x y) :
+    W.projModelPointsEquiv ⟨W.projModelAffinePoint h.1, by simp⟩ = .some x y h := by
+  simp only [projModelAffinePoint_def, projModelPointsEquiv_projModelPoint]
+  exact Projective.Point.toAffine_some ((Projective.nonsingular_some _ _).mpr h)
 
 end Field
 

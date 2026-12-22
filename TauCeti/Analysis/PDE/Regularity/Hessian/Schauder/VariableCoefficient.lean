@@ -8,10 +8,9 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Basic
 public import Mathlib.Topology.MetricSpace.HolderNorm
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Holder.Lp
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
-import TauCeti.Analysis.Normed.Operator.Holder
-import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -36,6 +35,12 @@ Hölder norm of the Hessian. The freezing step
 (`TauCeti.PDE.holderOnWith_of_forall_holderOnWith_dist_le`) are stated on an arbitrary set, so
 that they also serve the estimate up to a flat boundary. The pointwise interpolation estimate is
 the arbitrary-scale form of `HolderWith.enorm_le_add_eLpNorm`.
+
+The last section records how the principal part and the bounds on its coefficients scale when the
+coefficients are divided by the ellipticity constant `λ`
+(`TauCeti.sum_smul_fderiv_fderiv_smul_coefficients`,
+`TauCeti.PDE.inv_smul_principal_coefficients_of_le_mul`), the step that normalizes the Schauder
+estimates so that they depend on the ellipticity constants only through their ratio.
 
 ## References
 
@@ -67,24 +72,10 @@ private theorem holderOnWith_frozen_hessian_error {α ε L J B : ℝ≥0} {s : S
     HolderOnWith (((n + 1 : ℝ≥0) ^ 2) * (ε * J + B * L)) α
       (fun x => ∑ i, ∑ j, (A i j - a x i j) *
         H x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) s := by
-  have hterm (i j : Fin (n + 1)) : HolderOnWith (ε * J + B * L) α (fun x => (A i j - a x i j) *
-      H x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) s := by
-    have hc : HolderOnWith L α (fun x => A i j - a x i j) s := fun x hx y hy => by
-      simpa only [edist_sub_left] using hL i j x hx y hy
-    have hh : HolderOnWith J α (fun x => H x
-        ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) s := by
-      simpa using hJ.apply_orthonormalBasis (EuclideanSpace.basisFun _ ℝ) i j
-    have hp := (ContinuousLinearMap.mul ℝ ℝ).holderOnWith_comp₂ hc hh
-      (Mf := ε) (Mg := B)
-      (fun x hx => by simpa [Real.norm_eq_abs, abs_sub_comm] using ha x hx i j)
-      (fun x hx => by
-        simpa using ((H x).norm_apply_orthonormalBasis_le (EuclideanSpace.basisFun _ ℝ) i j).trans
-          (hB x hx))
-    simpa only [ContinuousLinearMap.opNNNorm_mul, one_mul,
-      ContinuousLinearMap.mul_apply'] using hp
-  -- Sum the entries as Hölder functions on the subtype `s`.
-  refine HolderWith.restrict_iff.1 ((HolderWith.sum fun i _ => HolderWith.sum fun j _ =>
-    (hterm i j).holderWith).mono (le_of_eq (by simp [Finset.card_univ]; ring)))
+  simpa only [Matrix.sub_apply, Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
+    holderOnWith_sum_sum_mul_apply_single (a := fun x => A - a x) (fun i j x hx y hy => by
+        simpa only [Matrix.sub_apply, edist_sub_left] using hL i j x hx y hy)
+      (fun x hx i j => by simpa [Matrix.sub_apply, abs_sub_comm] using ha x hx i j) hJ hB
 
 /-- **Freezing the coefficients on a set.** The frozen operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` is `α`-Hölder on a
 set `s` when the operator with coefficients `a`, within `ε` of `A` and `L`-Hölder on `s`, is
@@ -213,5 +204,32 @@ theorem exists_holderWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_abs_su
   rw [hBc]
   gcongr
   linarith
+
+/-! ### Normalization by the ellipticity constant -/
+
+/-- **Dividing the principal coefficients by `λ`.** If `a` has ellipticity bounds `λ, ratio · λ`
+on `s`, entries `α`-Hölder with constant `L λ` on `t` and bounded by `M λ` on `v`, then `λ⁻¹ • a`
+satisfies the same bounds with `λ = 1`. -/
+theorem inv_smul_principal_coefficients_of_le_mul {α : ℝ≥0} {s t v : Set E} {ratio : ℝ}
+    {L M lam : ℝ≥0} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hlam : 0 < lam)
+    (hEll : ∀ z ∈ s, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ)
+    (hEll' : ∀ z ∈ s, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2)
+    (hL : ∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) t)
+    (hM : ∀ z ∈ v, ∀ i j, |a z i j| ≤ M * lam) :
+    (∀ z ∈ s, ∀ ξ : E, 1 * ‖ξ‖ ^ 2 ≤ (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ) ∧
+      (∀ z ∈ s, ∀ ξ : E, (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ ≤ ratio * ‖ξ‖ ^ 2) ∧
+      (∀ i j, HolderOnWith L α (fun z => ((lam : ℝ)⁻¹ • a) z i j) t) ∧
+      ∀ z ∈ v, ∀ i j, |((lam : ℝ)⁻¹ • a) z i j| ≤ M := by
+  have hlamR : (0 : ℝ) < lam := hlam
+  refine ⟨fun z hz ξ => ?_, fun z hz ξ => ?_, fun i j => ((hL i j).smul _).mono_const
+    (mul_nnnorm_inv_le_of_le_mul hlamR (by push_cast; exact le_rfl)), fun z hz i j => ?_⟩
+  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
+      one_mul]
+    exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ)
+  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
+    exact (inv_mul_le_iff₀' hlamR).2 ((hEll' z hz ξ).trans_eq (by ring))
+  · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul,
+      abs_of_pos (inv_pos.2 hlamR)]
+    exact (inv_mul_le_iff₀' hlamR).2 (hM z hz i j)
 
 end TauCeti.PDE

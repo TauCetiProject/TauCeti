@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Basic
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Reverse
 
 /-!
@@ -202,8 +202,7 @@ def matchedMapAlgEquiv (e : α ≃o γ) (hM : ∀ i, M' (e i) = M i) :
   right_inv y := Subtype.ext ((mapAlgEquiv e).apply_symm_apply (y : StrandsAlgebra R γ))
   map_mul' x y := Subtype.ext (map_mul (mapAlgEquiv e) (x : StrandsAlgebra R α) y)
   map_add' x y := Subtype.ext (map_add (mapAlgEquiv e) (x : StrandsAlgebra R α) y)
-  commutes' r := Subtype.ext (by
-    simp [Algebra.algebraMap_eq_smul_one, mapAlgEquiv_matchedOne e hM])
+  map_smul' r x := Subtype.ext (map_smul (mapAlgEquiv e) r (x : StrandsAlgebra R α))
 
 @[simp]
 theorem coe_matchedMapAlgEquiv (e : α ≃o γ) (hM : ∀ i, M' (e i) = M i)
@@ -281,8 +280,7 @@ def matchedReverseAlgEquiv : matchedSubalgebra R M ≃ₐ[R] (matchedSubalgebra 
   right_inv y := unop_injective (Subtype.ext (by simp))
   map_mul' x y := unop_injective (Subtype.ext (by simp))
   map_add' x y := unop_injective (Subtype.ext (by simp))
-  commutes' r := unop_injective (Subtype.ext (by
-    simp [Algebra.algebraMap_eq_smul_one]))
+  map_smul' r x := unop_injective (Subtype.ext (by simp))
 
 @[simp]
 theorem coe_unop_matchedReverseAlgEquiv (x : matchedSubalgebra R M) :

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.TorusGeneration
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
 
 /-!
 # Geometric connectedness of the symplectic group
@@ -82,13 +82,10 @@ private theorem mapValue_rootPath
       (baseChangeSymplecticPointsMulEquiv (k := k) (K := K) m K).symm
         (root.hom (Multiplicative.ofAdd c)) := by
   rw [rootPath, AlgHom.mapValue_baseChangePointsMulEquiv,
-    mapValue_rootSubgroupPoints, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply]
-  apply (baseChangeSymplecticPointsMulEquiv (k := k) (K := K) m K).injective
-  simp only [baseChangeSymplecticPointsMulEquiv, Polynomial.aevalTower_id, toAdd_ofAdd,
-    AlgHom.coe_restrictScalars', Polynomial.aeval_X, MulEquiv.trans_apply,
-    MulEquiv.symm_apply_apply, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
-    MulEquiv.apply_symm_apply]
-  rw [pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply]
+    mapValue_rootSubgroupPoints_parameter]
+  simp only [baseChangeSymplecticPointsMulEquiv, Polynomial.aevalTower_id,
+    AlgHom.coe_restrictScalars', Polynomial.aeval_X, MulEquiv.symm_trans_apply,
+    MulEquiv.symm_symm]
 
 private theorem rightTranslationAlgHom_eq_self_of_root
     (m : ℕ) [IsAlgClosed K] (e : K ⊗[k] coordinateHopfAlgebra k m)
@@ -109,10 +106,11 @@ private theorem rightTranslationAlgHom_eq_self
     (g : WithConv (K ⊗[k] coordinateHopfAlgebra k m →ₐ[K] K)) :
     HopfAlgebra.rightTranslationAlgHom g e = e := by
   let E := baseChangeSymplecticPointsMulEquiv (k := k) (K := K) m K
-  let P := (HopfAlgebra.rightTranslationStabilizer e).comap E.symm.toMonoidHom
+  let P := (MulAction.stabilizer _ e).comap
+    (HopfAlgebra.rightTranslationAlgAut.comp E.symm.toMonoidHom)
   have mem_P (x : GLSymplecticFin m K) :
-      x ∈ P ↔ HopfAlgebra.rightTranslationAlgHom (E.symm x) e = e :=
-    Subgroup.mem_comap.trans HopfAlgebra.mem_rightTranslationStabilizer
+      x ∈ P ↔ HopfAlgebra.rightTranslationAlgHom (E.symm x) e = e := by
+    simp [P, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
   have hP : P = ⊤ := by
     apply GLSymplecticFin.eq_top_of_root_subgroups P
     intro root c

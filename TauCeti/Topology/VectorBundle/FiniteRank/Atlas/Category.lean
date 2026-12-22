@@ -125,6 +125,10 @@ end Hom
 @[simp] theorem fiberCLM_comp (f : A ⟶ D) (g : D ⟶ C) (x : X) :
     Hom.fiberCLM (f ≫ g) x = (g.fiberCLM x).comp (f.fiberCLM x) := (rfl)
 
+/-- Bundle morphisms are determined by their continuous linear maps on every fibre. -/
+theorem hom_ext_fiberCLM {f g : A ⟶ D} (h : ∀ x, f.fiberCLM x = g.fiberCLM x) : f = g :=
+  hom_ext fun x ↦ by rw [← Hom.coe_fiberCLM, h, Hom.coe_fiberCLM]
+
 /-- Passing to the continuous maps of total spaces is faithful. -/
 theorem totalSpaceMap_injective : Function.Injective (Hom.totalSpaceMap (A := A) (D := D)) := by
   intro f g h

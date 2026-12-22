@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FractionalIdeal.Extended
 public import TauCeti.RingTheory.DedekindDomain.Factorization
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+public import Mathlib.RingTheory.RamificationInertia.Ramification
 
 /-!
 # Multiplicities in extended fractional ideals
@@ -39,14 +40,16 @@ open Classical in
 index, and is zero when the prime downstairs is not the prime below it. -/
 theorem count_extended_prime (v : HeightOneSpectrum R) (w : HeightOneSpectrum B) :
     count L w (extended L hf (v.asIdeal : FractionalIdeal R⁰ K)) =
-      if v = w.under R then (v.asIdeal.ramificationIdx' w.asIdeal : ℤ) else 0 := by
+      if v = w.under R then (w.asIdeal.ramificationIdx R : ℤ) else 0 := by
   classical
   have hmap : v.asIdeal.map (algebraMap R B) ≠ ⊥ := Ideal.map_ne_bot_of_ne_bot v.ne_bot
   rw [extended_coeIdeal_eq_map, count_coeIdeal L w hmap,
-    Ideal.count_associates_factors_eq hmap w.isPrime w.ne_bot,
-    ← Ideal.IsDedekindDomain.ramificationIdx'_eq_normalizedFactors_count hmap w.isPrime w.ne_bot]
+    Ideal.count_associates_factors_eq hmap w.isPrime w.ne_bot]
   split_ifs with h
-  · rfl
+  · have : w.asIdeal.LiesOver v.asIdeal :=
+      ⟨by rw [h, HeightOneSpectrum.under_asIdeal, Ideal.under_def]⟩
+    rw [Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count v.asIdeal w.asIdeal
+      hmap]
   · have hn : ¬ v.asIdeal.map (algebraMap R B) ≤ w.asIdeal := by
       intro hv
       have hle : v.asIdeal ≤ (w.under R).asIdeal := by
@@ -54,14 +57,17 @@ theorem count_extended_prime (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
           (Ideal.map_le_iff_le_comap.mp hv)
       exact h (HeightOneSpectrum.asIdeal_injective
         (v.isMaximal.eq_of_le (w.under R).isPrime.ne_top hle))
-    simp [Ideal.ramificationIdx'_of_not_le hn]
+    have hnot : w.asIdeal ∉ UniqueFactorizationMonoid.normalizedFactors
+        (v.asIdeal.map (algebraMap R B)) := fun hmem ↦
+      hn (Ideal.le_of_dvd (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hmem))
+    simp [Multiset.count_eq_zero.mpr hnot]
 
 /-- **Extension multiplies prime multiplicities by the ramification index.** No Galois
 hypothesis is needed, and the formula also holds for the zero fractional ideal. -/
 @[simp]
 theorem count_extended (I : FractionalIdeal R⁰ K) (w : HeightOneSpectrum B) :
     count L w (extended L hf I) =
-      ((w.under R).asIdeal.ramificationIdx' w.asIdeal : ℤ) * count K (w.under R) I := by
+      (w.asIdeal.ramificationIdx R : ℤ) * count K (w.under R) I := by
   classical
   rw [← extendedHom'_apply L hf]
   by_cases hI0 : I = 0
@@ -70,7 +76,7 @@ theorem count_extended (I : FractionalIdeal R⁰ K) (w : HeightOneSpectrum B) :
   let E := Units.map (extendedHom L B : FractionalIdeal R⁰ K →+* FractionalIdeal B⁰ L).toMonoidHom
   have hprime (v : HeightOneSpectrum R) (n : ℤ) :
       count L w (E (v.unitOfPrime K ^ n) : FractionalIdeal B⁰ L) =
-        ((w.under R).asIdeal.ramificationIdx' w.asIdeal : ℤ) *
+        (w.asIdeal.ramificationIdx R : ℤ) *
           count K (w.under R) (v.unitOfPrime K ^ n : (FractionalIdeal R⁰ K)ˣ) := by
     simp only [map_zpow, Units.val_zpow_eq_zpow_val, Units.coe_map, RingHom.toMonoidHom_eq_coe,
       MonoidHom.coe_ofClass, HeightOneSpectrum.coe_unitOfPrime, count_zpow, E]
@@ -79,12 +85,12 @@ theorem count_extended (I : FractionalIdeal R⁰ K) (w : HeightOneSpectrum B) :
   have hI := finprod_unitOfPrime_zpow_count I
   have h : count L w (E (∏ᶠ v : HeightOneSpectrum R,
         v.unitOfPrime K ^ count K v (I : FractionalIdeal R⁰ K)) : FractionalIdeal B⁰ L) =
-      ((w.under R).asIdeal.ramificationIdx' w.asIdeal : ℤ) *
+      (w.asIdeal.ramificationIdx R : ℤ) *
         count K (w.under R) (∏ᶠ v : HeightOneSpectrum R,
           v.unitOfPrime K ^ count K v (I : FractionalIdeal R⁰ K) : (FractionalIdeal R⁰ K)ˣ) := by
     apply finprod_induction (fun J : (FractionalIdeal R⁰ K)ˣ ↦
       count L w (E J : FractionalIdeal B⁰ L) =
-        ((w.under R).asIdeal.ramificationIdx' w.asIdeal : ℤ) *
+        (w.asIdeal.ramificationIdx R : ℤ) *
           count K (w.under R) (J : FractionalIdeal R⁰ K))
     · simp [count_one]
     · intro a b ha hb

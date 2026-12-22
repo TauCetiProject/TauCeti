@@ -122,6 +122,11 @@ theorem coe_twoSubgroupMulEquiv_apply (x : Multiplicative (ZMod 2)) :
     (twoSubgroupMulEquiv x : Multiplicative (ZMod 4)) = zmodFourExtension.inl x :=
   (rfl)
 
+@[simp]
+theorem twoSubgroupMulEquiv_symm_twoGenerator : twoSubgroupMulEquiv.symm twoGenerator = ofAdd 1 :=
+  twoSubgroupMulEquiv.symm_apply_eq.2 <| Subtype.ext <| coe_twoGenerator.trans <|
+    zmodFourExtension_inl_ofAdd_one.symm.trans (coe_twoSubgroupMulEquiv_apply _).symm
+
 theorem card_twoSubgroup : Nat.card twoSubgroup = 2 :=
   (Nat.card_congr twoSubgroupMulEquiv.toEquiv).symm.trans (by simp)
 

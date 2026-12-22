@@ -41,6 +41,13 @@ theorem coe_deckUnitsHom {Q₀ : Type*} [CommRing Q₀]
     (deckUnitsHom R φ h : Q₀) = φ (AddMonoidAlgebra.single h.toAdd 1) := by
   simp [deckUnitsHom, AddMonoidAlgebra.of_apply]
 
+/-- A ring homomorphism `f` sends the deck units of `φ` to those of `f.comp φ`. -/
+@[simp]
+theorem units_map_deckUnitsHom {Q₀ Q₁ : Type*} [CommRing Q₀] [CommRing Q₁]
+    (f : Q₀ →+* Q₁) (φ : AddMonoidAlgebra R H →+* Q₀) (h : Multiplicative H) :
+    Units.map (f : Q₀ →* Q₁) (deckUnitsHom R φ h) = deckUnitsHom R (f.comp φ) h :=
+  Units.ext (by simp)
+
 /-- Equality in the group-ring torsion target is exactly signed deck-monomial ambiguity. -/
 theorem torsionClass_mk_eq_mk_iff {Q₀ : Type*} [CommRing Q₀]
     (φ : AddMonoidAlgebra R H →+* Q₀) {a b : Q₀} :

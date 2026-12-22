@@ -89,12 +89,12 @@ def typeAOffDiagonalGraphEquiv :
   LinearEquiv.ofInvolutive
     ((typeASpecialLinearGraphAutomorphism r A).toLinearEquiv.toLinearMap.restrict
       (fun X hX ↦ by
-        simpa only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv] using
+        simpa only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] using
           typeASpecialLinearGraphAutomorphism_mem_specialLinearOffDiagonal r A X hX))
     fun X ↦ by
       rw [LinearMap.restrict_apply, LinearMap.restrict_apply]
       apply Subtype.ext
-      simpa only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv] using
+      simpa only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] using
         typeASpecialLinearGraphAutomorphism_typeASpecialLinearGraphAutomorphism r A X.val
 
 /-- The restricted map retains the actual native matrix action. -/

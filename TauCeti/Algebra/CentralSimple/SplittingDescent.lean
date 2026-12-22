@@ -203,7 +203,7 @@ private theorem extend_descendedMatrixLinearEquiv
     apply (Matrix.stdBasis (finiteSplittingField K A e) (Fin n) (Fin n)).ext
     rintro ⟨i, j⟩
     simp only [f, g, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-      AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_coe]
+      AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_toLinearMap]
     rw [Matrix.stdBasis_eq_single]
     rw [descendedMatrixLinearEquiv_single, extendToSplittingField_descendedMatrixUnit]
     congr 1
@@ -230,14 +230,6 @@ private noncomputable def descendedMatrixAlgEquiv
     Matrix (Fin n) (Fin n) (finiteSplittingField K A e) ≃ₐ[finiteSplittingField K A e]
       finiteSplittingField K A e ⊗[K] A :=
   AlgEquiv.ofLinearEquiv (descendedMatrixLinearEquiv e)
-    (extendToSplittingField_injective e <| by
-      calc
-        extendToSplittingField e (descendedMatrixLinearEquiv e 1) =
-            e.symm ((Algebra.ofId (finiteSplittingField K A e) E).mapMatrix 1) :=
-          extend_descendedMatrixLinearEquiv e 1
-        _ = e.symm 1 := congrArg e.symm (map_one _)
-        _ = 1 := e.symm.map_one
-        _ = extendToSplittingField e 1 := (extendToSplittingField e).map_one.symm)
     (fun x y ↦ extendToSplittingField_injective e <| by
       calc
         extendToSplittingField e (descendedMatrixLinearEquiv e (x * y)) =

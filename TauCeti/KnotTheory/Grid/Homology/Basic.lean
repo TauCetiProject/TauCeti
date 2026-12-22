@@ -150,7 +150,8 @@ noncomputable def fullyBlockedHomologyEquivLinearMapHomology :
   rw [Submodule.mem_map]
   constructor
   · rintro ⟨w, hw, rfl⟩
-    simpa only [LinearMap.mem_boundariesInKer, E, LinearEquiv.coe_coe, LinearEquiv.coe_ofEq_apply,
+    simpa only [LinearMap.mem_boundariesInKer, E, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_ofEq_apply,
       ← G.fullyBlockedBoundaries_eq_range] using
       (G.mem_fullyBlockedBoundariesInCycles w).mp hw
   · intro hz
@@ -176,9 +177,6 @@ theorem fullyBlockedHomologyEquivLinearMapHomology_symm_mk
       Submodule.Quotient.mk ((LinearEquiv.ofEq _ _ G.fullyBlockedCycles_eq_ker).symm z) := by
   apply G.fullyBlockedHomologyEquivLinearMapHomology.injective
   simp only [LinearEquiv.apply_symm_apply, fullyBlockedHomologyEquivLinearMapHomology_mk]
-
-/-- The coefficient ring `ZMod 2` is a field, as needed for the dimension formula below. -/
-local instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 
 /-- Rank-nullity for fully blocked grid homology: the homology dimension plus twice the
 differential rank is the number of grid states. -/

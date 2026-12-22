@@ -174,7 +174,7 @@ noncomputable def unitizationSndL : WithLp 1 (Unitization 𝕜 A) →L[𝕜] A :
   ((Unitization.sndHom 𝕜 𝕜 A).comp
     (WithLp.linearEquiv 1 𝕜 (Unitization 𝕜 A)).toLinearMap).mkContinuous
     1 fun u ↦ by
-      simpa only [LinearMap.comp_apply, Unitization.sndHom_apply, LinearEquiv.coe_coe,
+      simpa only [LinearMap.comp_apply, Unitization.sndHom_apply, LinearEquiv.coe_toLinearMap,
         WithLp.coe_linearEquiv,
         one_mul, unitization_norm_def] using
           (le_add_of_nonneg_left (norm_nonneg (ofLp u).fst) :
@@ -206,7 +206,7 @@ theorem unitizationInrL_mul (a b : A) :
 /-- The scalar coordinate projection (augmentation) on the external ℓ¹ unitization as a continuous
 unital algebra homomorphism. -/
 noncomputable def unitizationFstA : WithLp 1 (Unitization 𝕜 A) →A[𝕜] 𝕜 :=
-  { (Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom with
+  { toAlgHom := (Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom
     cont := AddMonoidHomClass.continuous_of_bound
       ((Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom) 1 fun u ↦ by
         rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, unitizationAlgEquiv_apply,
@@ -237,21 +237,6 @@ theorem mem_range_unitizationInrL_iff {u : WithLp 1 (Unitization 𝕜 A)} :
   · intro h
     rw [unitizationFstA_apply] at h
     exact ⟨unitizationSndL 𝕜 A u, unitizationInrL_unitizationSndL_of_fst_eq_zero h⟩
-
-/-- The spectrum of an element embedded into the ℓ¹ unitization is its quasispectrum. -/
-theorem spectrum_unitizationInrL (a : A) :
-    spectrum 𝕜 (unitizationInrL 𝕜 A a) = quasispectrum 𝕜 a := by
-  let e : WithLp 1 (Unitization 𝕜 A) ≃ₐ[𝕜] Unitization 𝕜 A := unitizationAlgEquiv 𝕜
-  rw [unitizationInrL_apply, ← AlgEquiv.spectrum_eq e]
-  dsimp only [e]
-  rw [unitizationAlgEquiv_apply, ofLp_toLp, Unitization.quasispectrum_eq_spectrum_inr]
-
-/-- Zero belongs to the spectrum of any element embedded into the ℓ¹ unitization. -/
-theorem zero_mem_spectrum_unitizationInrL {𝕜 A : Type*} [NormedField 𝕜] [NonUnitalNormedRing A]
-    [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A] (a : A) :
-    (0 : 𝕜) ∈ spectrum 𝕜 (unitizationInrL 𝕜 A a) := by
-  rw [spectrum_unitizationInrL]
-  exact quasispectrum.zero_mem 𝕜 a
 
 variable {𝕜 A : Type*} [NormedField 𝕜] [NonUnitalNormedCommRing A] [NormedSpace 𝕜 A]
   [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
@@ -311,22 +296,15 @@ theorem spectrum_unitization_toLp_inr (a : A) :
 
 /-- The spectrum of `WithLp.unitizationInrL 𝕜 A a` in the ℓ¹ unitization equals
 `quasispectrum 𝕜 a`. -/
-theorem spectrum_unitizationInrL (a : A) :
+theorem _root_.WithLp.spectrum_unitizationInrL (a : A) :
     spectrum 𝕜 (WithLp.unitizationInrL 𝕜 A a) = quasispectrum 𝕜 a := by
   rw [WithLp.unitizationInrL_apply, spectrum_unitization_toLp_inr]
 
-/-- Zero lies in the spectrum of `WithLp.toLp 1 (a : Unitization 𝕜 A)` for every element `a` of a
-nonunital normed algebra over a normed field `𝕜`. -/
-theorem zero_mem_spectrum_unitization_toLp_inr (a : A) :
-    (0 : 𝕜) ∈ spectrum 𝕜 (WithLp.toLp 1 (a : Unitization 𝕜 A)) := by
-  rw [spectrum_unitization_toLp_inr]
-  exact quasispectrum.zero_mem 𝕜 a
-
 /-- Zero lies in the spectrum of `WithLp.unitizationInrL 𝕜 A a` for every element `a` of a
 nonunital normed algebra over a normed field `𝕜`. -/
-theorem zero_mem_spectrum_unitizationInrL (a : A) :
+theorem _root_.WithLp.zero_mem_spectrum_unitizationInrL (a : A) :
     (0 : 𝕜) ∈ spectrum 𝕜 (WithLp.unitizationInrL 𝕜 A a) := by
-  rw [spectrum_unitizationInrL]
+  rw [WithLp.spectrum_unitizationInrL]
   exact quasispectrum.zero_mem 𝕜 a
 
 end TauCeti

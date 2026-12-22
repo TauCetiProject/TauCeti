@@ -127,8 +127,6 @@ spaces.
 * `TauCeti.exists_norm_le_mul_sum_lpNorm_iteratedFDeriv`: the bound
   `sup_x |f(x)| ≤ C ∑_{i ≤ k} ‖Dⁱ f‖₂` for `Cᵏ` functions `f` with square-integrable derivatives
   through order `k`, `2k > n`.
-* `TauCeti.not_memSobolev_indicator_Icc`: `1_{[0,1]} ∉ H^{s,2}(ℝ)` for `s > 1 / 2`, in particular
-  `1_{[0,1]} ∉ H^{1,2}(ℝ)`, since it has no continuous representative.
 
 ## References
 
@@ -195,7 +193,7 @@ theorem MemSobolev.eLpNorm_one_add_norm_sq_rpow_smul_eq_enorm_toBesselPotentialS
 theorem MemSobolev.memLp_one_add_norm_sq_rpow_smul {s : ℝ} {f : 𝓢'(E, F)}
     (hf : MemSobolev s 2 f) {v : Lp F 1 (volume : Measure E)} (hv : 𝓕 f = v) :
     MemLp (fun ξ => (1 + ‖ξ‖ ^ 2) ^ (s / 2) • v ξ) 2 :=
-  memLp_iff.2
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
     (hf.eLpNorm_one_add_norm_sq_rpow_smul_eq_enorm_toBesselPotentialSpace hv ▸ eNorm_lt_top)
 
 /-- **The `L¹` norm on the Fourier side.** If the Fourier transform of `f ∈ H^s` is an `L¹`
@@ -218,7 +216,7 @@ theorem exists_forall_ae_norm_le_mul_norm_toBesselPotentialSpace {s : ℝ}
     ∃ C, 0 ≤ C ∧ ∀ {u : Lp F 2 (volume : Measure E)} (hu : MemSobolev s 2 (u : 𝓢'(E, F))),
       ∀ᵐ x ∂volume, ‖u x‖ ≤ C * ‖hu.toBesselPotentialSpace‖ := by
   set K := eLpNorm (fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ (-s / 2)) 2 volume
-  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).ne
+  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).eLpNorm_lt_top.ne
   refine ⟨K.toReal, ENNReal.toReal_nonneg, fun {u} hu => ?_⟩
   obtain ⟨v, hv⟩ := hu.fourier_memL1 hs
   have hi := L1.integrable_coeFn v
@@ -326,7 +324,7 @@ private theorem MemSobolev.integrable_norm_pow_mul_norm_and_integral_le {s : ℝ
         (eLpNorm (fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ (-(s - j) / 2)) 2 volume).toReal *
           ‖hf.toBesselPotentialSpace‖ := by
   set K := eLpNorm (fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ (-(s - j) / 2)) 2 volume
-  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).ne
+  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).eLpNorm_lt_top.ne
   -- The weighted function `w = (1 + ‖ξ‖ ^ 2) ^ (j / 2) v` dominates `‖ξ‖ ^ j ‖v ξ‖`.
   set w : E → F := fun ξ => (1 + ‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) • v ξ
   have hwc : Continuous fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) :=
@@ -347,7 +345,8 @@ private theorem MemSobolev.integrable_norm_pow_mul_norm_and_integral_le {s : ℝ
     rwa [heq, hf.eLpNorm_one_add_norm_sq_rpow_smul_eq_enorm_toBesselPotentialSpace hv] at h
   have hlt : eLpNorm w 1 volume < ∞ :=
     hw.trans_lt (ENNReal.mul_lt_top hK.lt_top eNorm_lt_top)
-  have hwi : Integrable w := memLp_one_iff_integrable.1 hlt
+  have hwi : Integrable w :=
+    memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hlt)
   have hle (ξ : E) : ‖ξ‖ ^ j * ‖v ξ‖ ≤ ‖w ξ‖ := by
     rw [norm_smul, Real.norm_of_nonneg (by positivity)]
     gcongr
@@ -705,42 +704,5 @@ theorem exists_norm_le_mul_sum_lpNorm_iteratedFDeriv {k : ℕ} (hk : finrank ℝ
       exact (S u).toBCF.norm_coe_le_norm x
     _ ≤ ‖S‖ * ‖u‖ := S.le_opNorm u
     _ ≤ ‖S‖ * ∑ i ∈ Finset.range (k + 1), lpNorm (iteratedFDeriv ℝ i f) 2 volume := by gcongr
-
-open Set in
-/-- **The indicator function of `[0, 1]` is not in `H^{s,2}(ℝ)` for `s > 1 / 2`**, in particular
-not in `H^{1,2}(ℝ)`. Every function in `H^{s,2}(ℝ)` with `s > 1 / 2` has a continuous
-representative (`TemperedDistribution.MemSobolev.exists_zeroAtInftyContinuousMap_ae_eq`), while
-the indicator function jumps at `0`. For `s = 1` this reflects that its distributional derivative
-`δ₀ - δ₁` is not a function. -/
-theorem not_memSobolev_indicator_Icc {s : ℝ} (hs : 1 / 2 < s) :
-    ¬ TemperedDistribution.MemSobolev s 2 (Complex.ofRealCLM.compLp (indicatorConstLp 2
-      (measurableSet_Icc (a := (0 : ℝ)) (b := 1)) measure_Icc_lt_top.ne (1 : ℝ) :
-        Lp ℝ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) := by
-  set g : Lp ℝ 2 (volume : Measure ℝ) :=
-    indicatorConstLp 2 (measurableSet_Icc (a := (0 : ℝ)) (b := 1)) measure_Icc_lt_top.ne 1
-  have hg : (g : ℝ → ℝ) =ᵐ[volume] (Icc (0 : ℝ) 1).indicator fun _ ↦ 1 := indicatorConstLp_coeFn
-  intro hu
-  obtain ⟨f, hf⟩ :=
-    hu.exists_zeroAtInftyContinuousMap_ae_eq (by rw [Module.finrank_self, Nat.cast_one]; linarith)
-  have hae : (f : ℝ → ℂ) =ᵐ[volume]
-      fun x ↦ (((Icc (0 : ℝ) 1).indicator fun _ ↦ (1 : ℝ)) x : ℂ) := by
-    filter_upwards [hf, Complex.ofRealCLM.coeFn_compLp g, hg] with x h₁ h₂ h₃
-    rw [← h₁, h₂, Complex.ofRealCLM_apply, h₃]
-  -- So the continuous function `f` is `1` on `(0, 1)` and `0` on `(-1, 0)`, and both at `0`.
-  have h₁ : EqOn f (fun _ ↦ 1) (Ioo 0 1) := by
-    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ isOpen_Ioo f.continuous.continuousOn
-      continuousOn_const
-    filter_upwards [ae_restrict_of_ae hae, ae_restrict_mem measurableSet_Ioo] with x hx hxI
-    rw [hx, indicator_of_mem (Ioo_subset_Icc_self hxI), Complex.ofReal_one]
-  have h₀ : EqOn f (fun _ ↦ 0) (Ioo (-1) 0) := by
-    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ isOpen_Ioo f.continuous.continuousOn
-      continuousOn_const
-    filter_upwards [ae_restrict_of_ae hae, ae_restrict_mem measurableSet_Ioo] with x hx hxI
-    rw [hx, indicator_of_notMem fun h : x ∈ Icc (0 : ℝ) 1 ↦ (not_le.2 hxI.2) h.1,
-      Complex.ofReal_zero]
-  have h₁0 : f 0 = 1 := h₁.closure f.continuous continuous_const (by simp [closure_Ioo zero_ne_one])
-  have h₀0 : f 0 = 0 :=
-    h₀.closure f.continuous continuous_const (by simp [closure_Ioo (by norm_num : (-1 : ℝ) ≠ 0)])
-  exact one_ne_zero (h₁0.symm.trans h₀0)
 
 end TauCeti

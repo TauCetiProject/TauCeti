@@ -51,7 +51,7 @@ def familyInvariant (S : ι → Submodule R V) : Submodule R (Module.End R V) :=
 @[simp]
 theorem mem_familyInvariant {S : ι → Submodule R V} {f : Module.End R V} :
     f ∈ familyInvariant S ↔ ∀ i, ∀ v ∈ S i, f v ∈ S i := by
-  simp [familyInvariant, compatibleMaps, Submodule.mem_iInf, IsConcreteLE.le_iff]
+  simp [familyInvariant, compatibleMaps, Submodule.mem_iInf, IsMemLE.le_iff_mem_imp_mem]
 
 /-- Family-invariant endomorphisms are closed under composition. -/
 theorem mul_mem_familyInvariant {S : ι → Submodule R V} {f g : Module.End R V}

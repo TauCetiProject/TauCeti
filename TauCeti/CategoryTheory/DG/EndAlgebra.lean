@@ -334,8 +334,7 @@ private theorem dgEndLinearEquiv_mul (x y : DGEnd R (star h)) :
 degree-`n` endomorphism of the unique object is sent to the element of `𝒜 n` it names; with the
 Keller-ordered product of `TauCeti.DGEnd` this is multiplicative, with no sign twist. -/
 noncomputable def dgEndAlgEquiv : DGEnd R (star h) ≃ₐ[R] A :=
-  AlgEquiv.ofLinearEquiv (dgEndLinearEquiv h)
-    (by rw [DGEnd.one_def, dgEndLinearEquiv_lof, dgHomEquiv_dgId]) (dgEndLinearEquiv_mul h)
+  AlgEquiv.ofLinearEquiv (dgEndLinearEquiv h) (dgEndLinearEquiv_mul h)
 
 /-- The comparison sends a homogeneous endomorphism to the element of the algebra it names. -/
 @[simp]

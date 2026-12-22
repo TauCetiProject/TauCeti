@@ -55,6 +55,8 @@ Crainic's `1 - δ h` and `+ h X i`.
   `dM X + X dM + X i p X = 0`.
 * `TauCeti.LinearSpecialContraction.perturbationSeries_mem`: the perturbation operator preserves
   every additive subgroup preserved by `δ` and `h`, wherever the geometric series is finite.
+* `TauCeti.LinearSpecialContraction.perturbationSeries_apply_mem_range`: the perturbation operator
+  takes its values in the range of `δ`.
 * `TauCeti.LinearSpecialContraction.perturbedDifferential_comp_perturbedDifferential`: the
   perturbed differential of the retract squares to the square of `dN`.
 * `TauCeti.LinearSpecialContraction.perturb_proj_comp_one_add_mul`: the perturbed projection
@@ -71,11 +73,13 @@ Crainic's `1 - δ h` and `+ h X i`.
   `proj` versions) say that the perturbation data are maps of right comodules, respectively odd
   maps of left comodules, whenever `δ`, `h`, `i` and `p` are.
 * `TauCeti.LinearSpecialContraction.isHomogeneous_perturbationSeries`,
-  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_incl` and
-  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_proj`: for `δ` of degree `q`, `h` of
+  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_incl`,
+  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_proj` and
+  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_homotopy`: for `δ` of degree `q`, `h` of
   degree `-q` and `δ h` locally nilpotent, `X` has degree `q`; then `i'` and `p'` have degree
-  zero when `i` and `p` do.  `TauCeti.LinearSpecialContraction.isHomogeneous_perturbedDifferential`
-  gives the degree `q` of `dN + p X i` when `dN` has degree `q`.
+  zero when `i` and `p` do, and `h'` has degree `-q`.
+  `TauCeti.LinearSpecialContraction.isHomogeneous_perturbedDifferential` gives the
+  degree `q` of `dN + p X i` when `dN` has degree `q`.
 
 ## References
 
@@ -188,6 +192,19 @@ theorem perturbationSeries_mem {S : AddSubgroup M} (hδ : ∀ z ∈ S, δ z ∈ 
       rw [pow_succ', mul_apply_eq_comp, LinearMap.neg_apply, mul_apply_eq_comp]
       exact S.neg_mem (hδ _ (hh _ ih))
   exact sum_mem fun j _ ↦ key j
+
+omit hU in
+/-- **The perturbation operator takes its values in the range of `δ`.**  When `1 + δ h` is a unit,
+`X = δ (1 - h X)` by the fixed-point equation; otherwise `X = 0`. -/
+theorem perturbationSeries_apply_mem_range (x : M) :
+    c.perturbationSeries δ x ∈ LinearMap.range δ := by
+  by_cases hU : IsUnit (1 + δ * c.homotopy)
+  · refine ⟨x - c.homotopy (c.perturbationSeries δ x), ?_⟩
+    have h := LinearMap.congr_fun (c.comp_homotopy_comp_perturbationSeries δ hU) x
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply] at h
+    rw [map_sub, h, sub_sub_cancel]
+  · rw [perturbationSeries_def, Ring.inverse_non_unit _ hU, zero_mul]
+    exact zero_mem _
 
 omit hU in
 /-- The perturbation operator satisfies the Maurer--Cartan-type identity
@@ -473,6 +490,16 @@ theorem isHomogeneous_perturb_proj :
   rw [add_zero, neg_add_cancel] at hpXh
   rw [perturb_proj]
   exact hproj.sub hpXh
+
+include hh hX in
+/-- If the homotopy has degree `-q` and the perturbation operator has degree `q`, the perturbed
+homotopy has degree `-q`. -/
+theorem isHomogeneous_perturb_homotopy :
+    LinearMap.IsHomogeneous (c.perturb δ hsq hU).homotopy 𝒜 𝒜 (-q) := by
+  have hhXh := hh.comp (hX.comp hh)
+  rw [neg_add_cancel, zero_add] at hhXh
+  rw [perturb_homotopy]
+  exact hh.sub hhXh
 
 include hincl hproj hX in
 /-- If the perturbation operator has degree `q`, the perturbed differential of the retract has

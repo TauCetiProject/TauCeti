@@ -109,7 +109,7 @@ theorem ι_algebraMap_smul (a : A) (m : M) : E.ι (algebraMap A B a • m) = a �
   rw [Algebra.smul_def, mul_ι, AlgHom.commutes]
 
 /-- The kernel of the projection of a square-zero extension is an ideal of square zero. -/
-theorem sq_ker_π : RingHom.ker E.π ^ 2 = ⊥ := by
+theorem sq_ker_π : RingHom.ker (E.π : E.Ring →+* B) ^ 2 = ⊥ := by
   rw [pow_two, eq_bot_iff, Ideal.mul_le]
   intro x hx y hy
   obtain ⟨m, rfl⟩ := (E.exact x).1 hx
@@ -143,9 +143,9 @@ theorem bijective (f : Hom E F) : Function.Bijective f.toAlgHom :=
   AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
     0 E.ι E.π.toAddMonoidHom 0 0 F.ι F.π.toAddMonoidHom 0 (.id M) (.id M)
     f.toAlgHom.toAddMonoidHom (.id B) (.id B) (by ext; simp) (by ext; simp) (by ext; simp)
-    (by ext; simp) (fun _ ↦ by simp [eq_comm (a := (0 : M))]) E.exact
+    (by ext; simp) (fun _ ↦ by simp) E.exact
     (fun b ↦ iff_of_true rfl (E.π_surjective b))
-    (fun _ ↦ by simp [eq_comm (a := (0 : M))]) F.exact
+    (fun _ ↦ by simp) F.exact
     (fun b ↦ iff_of_true rfl (F.π_surjective b))
     Function.surjective_id Function.bijective_id Function.bijective_id Function.injective_id
 
@@ -261,6 +261,11 @@ variable (A B M) [Module Bᵐᵒᵖ M] [IsCentralScalar B M] [Module A M] [IsSca
 @[simp]
 theorem squareZero_π (x : TrivSqZeroExt B M) : (squareZero A B M).π x = x.fst :=
   rfl
+
+/-- As a monoid homomorphism, the quotient map of the trivial extension is the first projection. -/
+theorem squareZero_π_toMonoidHom :
+    ((squareZero A B M).π : (squareZero A B M).Ring →* B) =
+      (fstHom A B M : TrivSqZeroExt B M →* B) := rfl
 
 @[simp]
 theorem squareZero_ι (m : M) : (squareZero A B M).ι m = inr m :=

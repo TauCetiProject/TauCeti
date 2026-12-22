@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.AlgebraicTopology.FundamentalGroup.TopologicalMonoid
-public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed
+public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.Covering
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -395,7 +395,7 @@ homomorphism. -/
 @[simp]
 theorem projHom_comp_continuousMulEquivUniversalCover (hp : IsCoveringMap p) :
     UniversalCover.projHom.comp
-      (hp.continuousMulEquivUniversalCover : E →ₜ* UniversalCover (1 : G)) = p := by
+      hp.continuousMulEquivUniversalCover.toContinuousMonoidHom = p := by
   ext e
   exact congrFun hp.universalCoverHomeomorph_proj e
 
@@ -426,7 +426,7 @@ theorem continuousMulEquivUniversalCover_symm_apply_proj (hp : IsCoveringMap p)
 group that commutes with the covering projections. -/
 theorem continuousMulEquivUniversalCover_unique (hp : IsCoveringMap p)
     (f : E →ₜ* UniversalCover (1 : G)) (hf : UniversalCover.projHom.comp f = p) :
-    f = (hp.continuousMulEquivUniversalCover : E →ₜ* UniversalCover (1 : G)) := by
+    f = hp.continuousMulEquivUniversalCover.toContinuousMonoidHom := by
   apply DFunLike.ext _ _
   intro e
   have hcomp : (fun e ↦ UniversalCover.projHom (f e)) =

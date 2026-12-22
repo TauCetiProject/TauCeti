@@ -180,6 +180,33 @@ theorem blowUpVertexEquiv_zero_one [DecidableEq V] (v : V) :
   | none => simp
   | some w => simp
 
+/-- Translating along an old direction `w ≠ v` lifts to translating along `some w`. -/
+theorem blowUpVertexEquiv_add_single_of_ne [DecidableEq V] {v w : V} (h : w ≠ v) (x : V → ℤ)
+    (c : ℤ) :
+    blowUpVertexEquiv v (x + Pi.single w 1, c) =
+      blowUpVertexEquiv v (x, c) + Pi.single (some w) 1 := by
+  funext a
+  cases a with
+  | none => simp [Ne.symm h]
+  | some u => simp [Pi.single_apply]
+
+/-- Translating along the blown-up direction `v` lifts to translating along both `some v` and the
+new vertex `none`, since the total transform of `e_v` is `e_v + e_none`. -/
+theorem blowUpVertexEquiv_add_single_self [DecidableEq V] (v : V) (x : V → ℤ) (c : ℤ) :
+    blowUpVertexEquiv v (x + Pi.single v 1, c) =
+      blowUpVertexEquiv v (x, c) + Pi.single (some v) 1 + Pi.single none 1 := by
+  funext a
+  cases a with
+  | none => simp; ring
+  | some u => simp [Pi.single_apply]
+
+/-- Lifting the old coordinates of `y` with exceptional multiplicity `c` keeps `y` at the old
+vertices and puts `y (some v) + c` at the new vertex. -/
+theorem blowUpVertexEquiv_comp_some [DecidableEq V] (v : V) (y : Option V → ℤ) (c : ℤ) :
+    blowUpVertexEquiv v (fun w => y (some w), c) = Function.update y none (y (some v) + c) := by
+  funext a
+  cases a <;> simp
+
 /-- The adjacency relation of the blow-up of a plumbing graph at a vertex: the new vertex `none`
 is joined exactly to `some v`, and the old vertices keep their adjacencies.
 

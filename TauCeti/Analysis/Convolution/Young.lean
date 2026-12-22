@@ -8,36 +8,60 @@ module
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.LConvolution
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import TauCeti.MeasureTheory.Group.Convolution.Basic
+import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Group.Prod
-import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Integral.SchurTest
 
 /-!
 # Young's inequality for convolution
 
-This file proves three forms of Young's inequality for convolution.
+This file proves four forms of Young's inequality for convolution.
 
 ## `L¹ ⋆ L² ⊆ L²` for the Lebesgue-integral convolution
 
-Let `μ` be a left-invariant measure on a measurable additive group and let
+Let `μ` be an s-finite left-invariant measure on a measurable additive group and let
 `(f ⋆ₗ[μ] g) x = ∫⁻ y, f y * g (-y + x) ∂μ` be the convolution of extended nonnegative functions
 (`MeasureTheory.lconvolution`). Young's inequality in the case `L¹ ⋆ L² ⊆ L²` reads
 
 `∫⁻ (f ⋆ₗ[μ] g) ^ 2 ≤ (∫⁻ f) ^ 2 * ∫⁻ g ^ 2`
 
-(`MeasureTheory.lintegral_lconvolution_sq_le`). It follows from the pointwise Cauchy–Schwarz
-inequality for the measure with density `f`,
+(`MeasureTheory.lintegral_lconvolution_sq_le`), the case `p = 2` of the next form. Pointwise, the
+Cauchy–Schwarz inequality for the measure with density `f` gives
 
 `(f ⋆ₗ[μ] g) x ^ 2 ≤ (∫⁻ f) * ∫⁻ y, f y * g (-y + x) ^ 2`
 
-(`MeasureTheory.lconvolution_sq_le`), by integrating in `x`, exchanging the integrals and using
-the left invariance of `μ`. Being stated for extended nonnegative functions, neither inequality
-needs any integrability hypothesis.
+(`MeasureTheory.lconvolution_sq_le`). Being stated for extended nonnegative functions, neither
+inequality needs any integrability hypothesis; both need `f` and `g` to be almost everywhere
+measurable.
+
+## `L¹ ⋆ Lᵖ ⊆ Lᵖ` for the Lebesgue-integral convolution on a group
+
+Let `μ` be an s-finite left-invariant measure on a measurable group, not necessarily commutative,
+let `ν` be an s-finite measure, and let `(f ⋆ₘₗ[ν] g) x = ∫⁻ y, f y * g (y⁻¹ * x) ∂ν`
+(`MeasureTheory.mlconvolution`). For `1 ≤ p ≤ ∞` and almost everywhere measurable `f` and `g`,
+
+`‖f ⋆ₘₗ[ν] g‖_{p, μ} ≤ (∫⁻ f ∂ν) ‖g‖_{p, μ}`
+
+(`MeasureTheory.eLpNorm_mlconvolution_le_lintegral_mul`, with additive form
+`MeasureTheory.eLpNorm_lconvolution_le_lintegral_mul`). It is the weighted form
+`TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le` of Minkowski's integral inequality together with
+the invariance `‖g (y⁻¹ * ·)‖_p = ‖g‖_p` of the `Lᵖ` norm under left translation. This is the
+argument for the bound `MeasureTheory.eLpNorm_lintegral_convolution_le` of the next section.
+
+For the convolution `(f ⋆ₘ[ν] g) x = ∫ y, f y * g (y⁻¹ * x) ∂ν` of scalar functions
+(`MeasureTheory.mconvolution`), with `f` and `g` almost everywhere strongly measurable, this
+gives `‖f ⋆ₘ[ν] g‖_{p, μ} ≤ ‖f‖_{1, ν} ‖g‖_{p, μ}` (`MeasureTheory.eLpNorm_mconvolution_le`)
+and `L¹ ⋆ Lᵖ ⊆ Lᵖ` (`MeasureTheory.Integrable.memLp_mconvolution`), as for the Bochner
+convolution below. If `μ` is moreover invariant under inversion, Hölder's inequality gives the
+pointwise bound `‖(f ⋆ₘ[μ] g) x‖ ≤ ‖f‖_p ‖g‖_q` for Hölder conjugate `p` and `q`
+(`MeasureTheory.eNorm_mconvolution_le_eLpNorm_mul_eLpNorm`).
 
 ## `L¹ ⋆ Lᵖ ⊆ Lᵖ` for the Bochner convolution
 
@@ -48,10 +72,18 @@ Let `μ` be an s-finite right-invariant measure on a measurable additive group `
 `‖f ⋆[L] g‖_p ≤ ‖L‖ ‖f‖₁ ‖g‖_p`.
 
 The statement is in `ℝ≥0∞` (`MeasureTheory.eLpNorm_convolution_le`), so it needs no
-integrability hypotheses: it is informative exactly when the right side is finite. For `p < ∞`
-it is Minkowski's integral inequality (`TauCeti.lintegral_Lp_lintegral_le`) applied to the
-pointwise bound `‖(f ⋆[L] g)(x)‖ ≤ ∫ ‖L‖ ‖f t‖ ‖g (x - t)‖ dμ(t)`, together with the translation
-invariance `‖g (· - t)‖_p = ‖g‖_p`. For `p = ∞`, `‖g (x - t)‖ ≤ ‖g‖_∞` for almost every `t`.
+integrability hypotheses: it is informative exactly when the right side is finite, and then
+`f ⋆[L] g ∈ Lᵖ` (`MeasureTheory.Integrable.memLp_convolution`). It follows
+from the pointwise bound `‖(f ⋆[L] g)(x)‖ₑ ≤ ‖L‖ₑ ∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ` and the bound
+`‖x ↦ ∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ‖_p ≤ ‖f‖₁ ‖g‖_p` on this lower integral, which after
+multiplication by `‖L‖ₑ` dominates `‖f ⋆[L] g‖ₑ`
+(`MeasureTheory.eLpNorm_lintegral_convolution_le`). The latter is the weighted form
+`TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le` of Minkowski's integral inequality together with
+the translation invariance `‖g (· - t)‖_p = ‖g‖_p`.
+When `f` is integrable and `g ∈ Lᵖ`, the unscaled lower integral therefore has finite `Lᵖ` norm, so
+it is finite almost everywhere. At each such `x` the integrand `t ↦ L (f t) (g (x - t))` is
+integrable, that is, almost everywhere strongly measurable with finite lower integral of its norm
+(`MeasureTheory.Integrable.ae_convolution_exists_of_memLp`).
 
 The kernel `f` and the bilinear map `L` are arbitrary, so the inequality applies to complex
 kernels acting on vector-valued functions through `ContinuousLinearMap.lsmul`, as for the
@@ -71,17 +103,41 @@ Hölder's inequality at each point.
 
 The norm of a convolution of Bochner-integrable functions is bounded pointwise by the convolution
 of their norms, so this inequality also bounds the `Lᵠ` norm of `f ⋆[L] g`
-(`MeasureTheory.eLpNorm_convolution_le_of_inv_add_inv_eq`).
+(`MeasureTheory.eLpNorm_convolution_le_of_inv_add_inv_eq`). For `f ∈ Lᵖ` and `g ∈ Lʳ` the integral
+defining `f ⋆[L] g` therefore converges almost everywhere
+(`MeasureTheory.MemLp.ae_convolutionExistsAt`), and `f ⋆[L] g ∈ Lᵠ`
+(`MeasureTheory.MemLp.memLp_convolution`).
 
 ## Main declarations
 
 * `MeasureTheory.lconvolution_sq_le`: pointwise Cauchy–Schwarz for `f ⋆ₗ[μ] g`.
 * `MeasureTheory.lintegral_lconvolution_sq_le`: Young's inequality `L¹ ⋆ L² ⊆ L²`.
+* `MeasureTheory.eLpNorm_mlconvolution_le_lintegral_mul`: Young's inequality `L¹ ⋆ Lᵖ ⊆ Lᵖ` for
+  `f ⋆ₘₗ[ν] g` on a group, not necessarily commutative.
+* `MeasureTheory.eLpNorm_mconvolution_le`, `MeasureTheory.Integrable.memLp_mconvolution`: the same
+  for the convolution `f ⋆ₘ[ν] g` of scalar functions.
+* `MeasureTheory.eNorm_mconvolution_le_eLpNorm_mul_eLpNorm`: the pointwise Young inequality
+  `‖(f ⋆ₘ[μ] g) x‖ ≤ ‖f‖_p ‖g‖_q` for Hölder conjugate exponents.
 * `MeasureTheory.enorm_convolution_le_lintegral`: the pointwise bound for `f ⋆[L, μ] g`.
+* `MeasureTheory.convolutionExistsAt_of_lintegral_lt_top`: the integrand of the convolution at
+  `x` is integrable when `∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ` is finite.
+* `MeasureTheory.eLpNorm_lintegral_convolution_le`: `‖x ↦ ∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ‖_p` is at
+  most `‖f‖₁ ‖g‖_p`.
 * `MeasureTheory.eLpNorm_convolution_le`: Young's inequality `‖f ⋆[L] g‖_p ≤ ‖L‖ ‖f‖₁ ‖g‖_p`.
+* `MeasureTheory.Integrable.memLp_convolution`: `L¹ ⋆ Lᵖ ⊆ Lᵖ` along a continuous bilinear map.
+* `MeasureTheory.Integrable.ae_convolution_exists_of_memLp`: for an integrable `f` and `g ∈ Lᵖ`,
+  the integrand of the convolution is integrable at almost every point.
 * `MeasureTheory.eLpNorm_lconvolution_le`: Young's inequality `Lᵖ ⋆ Lʳ ⊆ Lᵠ`.
 * `MeasureTheory.eLpNorm_convolution_le_of_inv_add_inv_eq`: the same bound for the convolution
   `f ⋆[L, μ] g` of vector-valued functions along a continuous bilinear map `L`.
+* `MeasureTheory.MemLp.memLp_convolution`: `Lᵖ ⋆ Lʳ ⊆ Lᵠ` along a continuous bilinear map.
+* `MeasureTheory.MemLp.ae_convolutionExistsAt`: for `f ∈ Lᵖ` and `g ∈ Lʳ`, the integrand of the
+  convolution is integrable at almost every point.
+* `ENNReal.inv_one_add_inv_sub_inv_ne_top`: for `1 ≤ p` and `q < ∞`, the exponent of the next item
+  is finite.
+* `ENNReal.inv_one_add_inv_sub_inv_spec`: for `1 ≤ p ≤ q ≤ ∞`, the exponent
+  `r = (1 + 1/q - 1/p)⁻¹` satisfies `1 ≤ r` and `1/r + 1/p = 1 + 1/q`, so Young's inequality maps
+  `Lᵖ` to `Lᵠ`.
 
 ## References
 
@@ -97,6 +153,33 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+section MLConvolution
+
+variable {G : Type*} {mG : MeasurableSpace G} [Group G] [MeasurableMul₂ G] [MeasurableInv G]
+  {μ ν : Measure G} [SFinite μ] [SFinite ν] [μ.IsMulLeftInvariant] {f g : G → ℝ≥0∞}
+
+/-- **Young's inequality `L¹ ⋆ Lᵖ ⊆ Lᵖ`** for the convolution of extended nonnegative functions
+on a group: for `1 ≤ p ≤ ∞`, an s-finite measure `ν` and an s-finite left-invariant measure `μ`,
+and almost everywhere measurable `f` and `g`, `‖f ⋆ₘₗ[ν] g‖_{p, μ} ≤ (∫⁻ f ∂ν) ‖g‖_{p, μ}`. The
+group need not be commutative, and `μ` need not be right invariant. The argument is the one of
+`MeasureTheory.eLpNorm_lintegral_convolution_le`. -/
+@[to_additive eLpNorm_lconvolution_le_lintegral_mul /-- **Young's inequality `L¹ ⋆ Lᵖ ⊆ Lᵖ`**
+for the convolution of extended nonnegative functions on an additive group: for `1 ≤ p ≤ ∞`, an
+s-finite measure `ν` and an s-finite left-invariant measure `μ`, and almost everywhere measurable
+`f` and `g`, `‖f ⋆ₗ[ν] g‖_{p, μ} ≤ (∫⁻ f ∂ν) ‖g‖_{p, μ}`. The group need not be commutative, and
+`μ` need not be right invariant. -/]
+theorem eLpNorm_mlconvolution_le_lintegral_mul (hf : AEMeasurable f ν) (hg : AEMeasurable g μ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (f ⋆ₘₗ[ν] g) p μ ≤ (∫⁻ y, f y ∂ν) * eLpNorm g p μ := by
+  have hconv : f ⋆ₘₗ[ν] g = fun x ↦ ∫⁻ y, f y * g (y⁻¹ * x) ∂ν := funext fun _ ↦ mlconvolution_def
+  have htr (y : G) : MeasurePreserving (y⁻¹ * ·) μ μ := measurePreserving_mul_left μ y⁻¹
+  rw [hconv]
+  exact TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le (K := fun x y ↦ g (y⁻¹ * x)) hf
+    (hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_inv_mul_swap μ ν)) hp
+    (.of_forall fun y ↦ (eLpNorm_comp_measurePreserving hg.aestronglyMeasurable (htr y)).le)
+
+end MLConvolution
+
 section LConvolution
 
 variable {G : Type*} {mG : MeasurableSpace G} [AddGroup G] [MeasurableAdd₂ G] [MeasurableNeg G]
@@ -106,40 +189,22 @@ variable {G : Type*} {mG : MeasurableSpace G} [AddGroup G] [MeasurableAdd₂ G] 
 `f` gives `(f ⋆ₗ[μ] g) x ^ 2 ≤ (∫⁻ f) * ∫⁻ y, f y * g (-y + x) ^ 2`. -/
 theorem lconvolution_sq_le (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (x : G) :
     (f ⋆ₗ[μ] g) x ^ 2 ≤ (∫⁻ y, f y ∂μ) * ∫⁻ y, f y * g (-y + x) ^ 2 ∂μ := by
-  have hgx : AEMeasurable (fun y => g (-y + x)) μ := by fun_prop
-  have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq (μ.withDensity f) Real.HolderConjugate.two_two
-    (f := fun _ => 1) aemeasurable_const (hgx.mono_ac (withDensity_absolutelyContinuous _ _))
-  simp only [Pi.mul_apply, one_mul, ENNReal.one_rpow] at hcs
-  rw [lintegral_withDensity_eq_lintegral_mul₀ hf hgx, lintegral_one, withDensity_apply _
-    MeasurableSet.univ, Measure.restrict_univ, lintegral_withDensity_eq_lintegral_mul₀ hf
-    (hgx.pow_const 2)] at hcs
-  calc (f ⋆ₗ[μ] g) x ^ 2
-      ≤ ((∫⁻ y, f y ∂μ) ^ (1 / 2 : ℝ) * (∫⁻ y, f y * g (-y + x) ^ (2 : ℝ) ∂μ) ^ (1 / 2 : ℝ))
-          ^ 2 := by
-        rw [lconvolution_def]
-        gcongr
-        exact hcs
-    _ = (∫⁻ y, f y ∂μ) * ∫⁻ y, f y * g (-y + x) ^ 2 ∂μ := by
-      rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
-        ← ENNReal.rpow_mul]
-      norm_num
+  rw [lconvolution_def]
+  refine sq_lintegral_le hf (by fun_prop) (Filter.Eventually.of_forall fun y ↦ ?_)
+  exact le_of_eq (by ring)
 
 /-- **Young's inequality `L¹ ⋆ L² ⊆ L²`.** For extended nonnegative functions on a group with a
-left-invariant measure, `∫⁻ (f ⋆ₗ[μ] g) ^ 2 ≤ (∫⁻ f) ^ 2 * ∫⁻ g ^ 2`. -/
+left-invariant measure, `∫⁻ (f ⋆ₗ[μ] g) ^ 2 ≤ (∫⁻ f) ^ 2 * ∫⁻ g ^ 2`. This is the case `p = 2`
+of `MeasureTheory.eLpNorm_lconvolution_le_lintegral_mul`. -/
 theorem lintegral_lconvolution_sq_le (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
     ∫⁻ x, (f ⋆ₗ[μ] g) x ^ 2 ∂μ ≤ (∫⁻ y, f y ∂μ) ^ 2 * ∫⁻ x, g x ^ 2 ∂μ := by
-  calc ∫⁻ x, (f ⋆ₗ[μ] g) x ^ 2 ∂μ
-      ≤ ∫⁻ x, (∫⁻ y, f y ∂μ) * ∫⁻ y, f y * g (-y + x) ^ 2 ∂μ ∂μ :=
-        lintegral_mono fun x => lconvolution_sq_le hf hg x
-    _ = (∫⁻ y, f y ∂μ) * ∫⁻ y, ∫⁻ x, f y * g (-y + x) ^ 2 ∂μ ∂μ := by
-      rw [lintegral_const_mul'' _ (by fun_prop), lintegral_lintegral_swap (by fun_prop)]
-    _ = (∫⁻ y, f y ∂μ) * ∫⁻ y, f y * ∫⁻ x, g x ^ 2 ∂μ ∂μ := by
-      congr 1
-      refine lintegral_congr fun y => ?_
-      rw [lintegral_add_left_eq_self (fun x => f y * g x ^ 2) (-y),
-        lintegral_const_mul'' _ (hg.pow_const 2)]
-    _ = (∫⁻ y, f y ∂μ) ^ 2 * ∫⁻ x, g x ^ 2 ∂μ := by
-      rw [lintegral_mul_const'' _ hf, sq, mul_assoc]
+  have hsq {u : G → ℝ≥0∞} (hu : AEMeasurable u μ) : ∫⁻ x, u x ^ 2 ∂μ = eLpNorm u 2 μ ^ 2 := by
+    have h := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hu.aestronglyMeasurable
+    simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two, eNorm_eq_self] at h
+    exact h.symm
+  rw [hsq (aemeasurable_lconvolution hf hg), hsq hg, ← mul_pow]
+  gcongr
+  exact eLpNorm_lconvolution_le_lintegral_mul hf hg one_le_two
 
 end LConvolution
 
@@ -153,70 +218,157 @@ variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F]
   (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'}
 
+omit [NormedSpace ℝ F] in
+/-- The integrand `t ↦ L (f t) (g (x - t))` of the convolution at `x` has lower Lebesgue integral
+of its norm at most `‖L‖ ∫ ‖f t‖ ‖g (x - t)‖ dμ(t)`. -/
+theorem lintegral_enorm_convolution_integrand_le [Sub G] [MeasurableSpace G] (μ : Measure G)
+    (x : G) :
+    ∫⁻ t, ‖L (f t) (g (x - t))‖ₑ ∂μ ≤ ‖L‖ₑ * ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ := by
+  rw [← lintegral_const_mul' _ _ eNorm_ne_top]
+  exact lintegral_mono fun _ ↦ (L.le_opENorm₂ _ _).trans_eq (mul_assoc _ _ _)
+
 /-- The pointwise bound behind Young's inequality:
-`‖(f ⋆[L] g)(x)‖ ≤ ∫ ‖L‖ ‖f t‖ ‖g (x - t)‖ dμ(t)`, in extended nonnegative form. -/
+`‖(f ⋆[L] g)(x)‖ ≤ ‖L‖ ∫ ‖f t‖ ‖g (x - t)‖ dμ(t)`, in extended nonnegative form. -/
 theorem enorm_convolution_le_lintegral [Sub G] [MeasurableSpace G] (μ : Measure G) (x : G) :
-    ‖(f ⋆[L, μ] g) x‖ₑ ≤ ∫⁻ t, ‖L‖ₑ * ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ :=
-  (eNorm_integral_le_lintegral_eNorm _).trans <| lintegral_mono fun _ ↦ L.le_opENorm₂ _ _
+    ‖(f ⋆[L, μ] g) x‖ₑ ≤ ‖L‖ₑ * ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ :=
+  (eNorm_integral_le_lintegral_eNorm _).trans <| lintegral_enorm_convolution_integrand_le L μ x
 
 variable [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
   {μ : Measure G} [SFinite μ] [IsAddRightInvariant μ]
+
+omit [NormedSpace ℝ F] in
+/-- The integrand `t ↦ L (f t) (g (x - t))` of the convolution at `x` is integrable, that is,
+almost everywhere strongly measurable with finite lower integral of its norm, as soon as
+`∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ` is finite. -/
+theorem convolutionExistsAt_of_lintegral_lt_top (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) {x : G} (h : ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ < ∞) :
+    ConvolutionExistsAt f g x L μ :=
+  ⟨hf.convolution_integrand_snd L hg x, (lintegral_enorm_convolution_integrand_le L μ x).trans_lt
+    (ENNReal.mul_lt_top eNorm_lt_top h)⟩
+
+/-- The `Lᵖ` bound behind Young's inequality for an integrable kernel: for `1 ≤ p ≤ ∞`, the
+function `x ↦ ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ`, which after multiplication by `‖L‖ₑ` dominates
+the norm of the convolution `f ⋆[L, μ] g`, has `Lᵖ` norm at most `‖f‖₁ ‖g‖_p`. -/
+theorem eLpNorm_lintegral_convolution_le (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ) p μ ≤ eLpNorm f 1 μ * eLpNorm g p μ := by
+  have htr (t : G) : MeasurePreserving (· - t) μ μ := measurePreserving_sub_right μ t
+  rw [eLpNorm_one_eq_lintegral_eNorm hf]
+  exact TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le (K := fun x t ↦ ‖g (x - t)‖ₑ) hf.eNorm
+    (hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub_of_right_invariant μ μ)).eNorm hp
+    (.of_forall fun t ↦ ((eLpNorm_eNorm _ (hg.comp_measurePreserving (htr t))).trans
+      (eLpNorm_comp_measurePreserving hg (htr t))).le)
 
 /-- **Young's inequality** for convolution with an integrable function: for `1 ≤ p ≤ ∞`,
 `‖f ⋆[L] g‖_p ≤ ‖L‖ ‖f‖₁ ‖g‖_p`. -/
 theorem eLpNorm_convolution_le (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (f ⋆[L, μ] g) p μ ≤ ‖L‖ₑ * eLpNorm f 1 μ * eLpNorm g p μ := by
-  rw [eLpNorm_one_eq_lintegral_eNorm hf]
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · -- For `p = ∞`, `‖g (x - t)‖ ≤ ‖g‖_∞` for almost every `t`, for every `x`.
-    rw [eLpNorm_exponent_top hg, eLpNorm_exponent_top (hf.convolution L hg)]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound <| Filter.Eventually.of_forall fun x ↦
-      (enorm_convolution_le_lintegral L μ x).trans ?_
-    have hgx : ∀ᵐ t ∂μ, ‖g (x - t)‖ₑ ≤ eLpNormEssSup g μ :=
-      (quasiMeasurePreserving_sub_left_of_right_invariant μ x).ae ae_le_eLpNormEssSup
-    calc ∫⁻ t, ‖L‖ₑ * ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ
-        ≤ ∫⁻ t, ‖L‖ₑ * ‖f t‖ₑ * eLpNormEssSup g μ ∂μ :=
-          lintegral_mono_ae <| hgx.mono fun t ht ↦ by gcongr
-      _ = ‖L‖ₑ * (∫⁻ t, ‖f t‖ₑ ∂μ) * eLpNormEssSup g μ := by
-          rw [lintegral_mul_const'' _ (hf.eNorm.const_mul _),
-            lintegral_const_mul'' _ hf.eNorm]
-  -- For `p < ∞`, Minkowski's integral inequality moves the `Lᵖ` norm inside the integral.
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hr : 1 ≤ p.toReal := by
-    simpa using ENNReal.toReal_mono hp_top hp
-  have hr0 : 0 < p.toReal := zero_lt_one.trans_le hr
-  set r := p.toReal
-  have hmeas : AEMeasurable (Function.uncurry fun x t ↦ ‖L‖ₑ * ‖f t‖ₑ * ‖g (x - t)‖ₑ)
-      (μ.prod μ) :=
-    (aemeasurable_const.mul hf.eNorm.comp_snd).mul
-      (hg.comp_quasiMeasurePreserving
-        (quasiMeasurePreserving_sub_of_right_invariant μ μ)).eNorm
-  have hg_tr (t : G) : ∫⁻ x, ‖g (x - t)‖ₑ ^ r ∂μ = ∫⁻ x, ‖g x‖ₑ ^ r ∂μ :=
-    lintegral_sub_right_eq_self (fun x ↦ ‖g x‖ₑ ^ r) t
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top (hf.convolution L hg),
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hg]
-  calc (∫⁻ x, ‖(f ⋆[L, μ] g) x‖ₑ ^ r ∂μ) ^ (1 / r)
-      ≤ (∫⁻ x, (∫⁻ t, ‖L‖ₑ * ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ) ^ r ∂μ) ^ (1 / r) := by
-        gcongr with x
-        exact enorm_convolution_le_lintegral L μ x
-    _ ≤ ∫⁻ t, (∫⁻ x, (‖L‖ₑ * ‖f t‖ₑ * ‖g (x - t)‖ₑ) ^ r ∂μ) ^ (1 / r) ∂μ :=
-        TauCeti.lintegral_Lp_lintegral_le hmeas hr
-    _ = ∫⁻ t, ‖L‖ₑ * ‖f t‖ₑ * (∫⁻ x, ‖g x‖ₑ ^ r ∂μ) ^ (1 / r) ∂μ := by
-        refine lintegral_congr fun t ↦ ?_
-        have hne : (‖L‖ₑ * ‖f t‖ₑ) ^ r ≠ ∞ :=
-          ENNReal.rpow_ne_top_of_nonneg hr0.le (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top)
-        have h : ∫⁻ x, (‖L‖ₑ * ‖f t‖ₑ * ‖g (x - t)‖ₑ) ^ r ∂μ =
-            (‖L‖ₑ * ‖f t‖ₑ) ^ r * ∫⁻ x, ‖g x‖ₑ ^ r ∂μ := by
-          rw [← hg_tr t, ← lintegral_const_mul' _ _ hne]
-          exact lintegral_congr fun x ↦ ENNReal.mul_rpow_of_nonneg _ _ hr0.le
-        rw [h, ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-          mul_one_div_cancel hr0.ne', ENNReal.rpow_one]
-    _ = ‖L‖ₑ * (∫⁻ t, ‖f t‖ₑ ∂μ) * (∫⁻ x, ‖g x‖ₑ ^ r ∂μ) ^ (1 / r) := by
-        rw [lintegral_mul_const'' _ (hf.eNorm.const_mul _),
-          lintegral_const_mul'' _ hf.eNorm]
+  have hpt : ∀ x, ‖(f ⋆[L, μ] g) x‖ₑ ≤ ‖L‖ₑ * ‖∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ‖ₑ := fun x ↦ by
+    rw [eNorm_eq_self]
+    exact enorm_convolution_le_lintegral L μ x
+  calc eLpNorm (f ⋆[L, μ] g) p μ
+      ≤ ‖L‖ₑ * eLpNorm (fun x ↦ ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ) p μ :=
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (hf.convolution L hg)
+          (Filter.Eventually.of_forall hpt)
+    _ ≤ ‖L‖ₑ * (eLpNorm f 1 μ * eLpNorm g p μ) := by
+        gcongr
+        exact eLpNorm_lintegral_convolution_le hf hg hp
+    _ = ‖L‖ₑ * eLpNorm f 1 μ * eLpNorm g p μ := (mul_assoc _ _ _).symm
+
+/-- **Young's inequality**, membership form: for `1 ≤ p ≤ ∞`, the convolution along a continuous
+bilinear map `L` of an integrable `f` and `g ∈ Lᵖ` lies in `Lᵖ`. -/
+theorem Integrable.memLp_convolution {p : ℝ≥0∞} (hf : Integrable f μ) (hg : MemLp g p μ)
+    (hp : 1 ≤ p) : MemLp (f ⋆[L, μ] g) p μ :=
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 <|
+    (eLpNorm_convolution_le L hf.aestronglyMeasurable hg.aestronglyMeasurable hp).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top
+        (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top) hg.eLpNorm_lt_top)
+
+omit [NormedSpace ℝ F] in
+/-- For an integrable `f` and `g ∈ Lᵖ` with `1 ≤ p ≤ ∞`, the integrand `t ↦ L (f t) (g (x - t))`
+of the convolution is integrable at almost every `x`. -/
+theorem Integrable.ae_convolution_exists_of_memLp {p : ℝ≥0∞} (hf : Integrable f μ)
+    (hg : MemLp g p μ) (hp : 1 ≤ p) : ∀ᵐ x ∂μ, ConvolutionExistsAt f g x L μ := by
+  -- The lower integral `x ↦ ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ` has finite `Lᵖ` norm, so it is finite
+  -- almost everywhere.
+  have hfin : eLpNorm (fun x ↦ ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ) p μ ≠ ∞ :=
+    ((eLpNorm_lintegral_convolution_le hf.aestronglyMeasurable hg.aestronglyMeasurable
+      hp).trans_lt (ENNReal.mul_lt_top (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top
+        hg.eLpNorm_lt_top)).ne
+  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hp).ne' hfin]
+    with x hx
+  exact convolutionExistsAt_of_lintegral_lt_top L hf.aestronglyMeasurable
+    hg.aestronglyMeasurable hx
 
 end Convolution
+
+section MConvolution
+
+variable {G 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜] {f g : G → 𝕜}
+
+/-- The norm of a convolution is bounded pointwise by the convolution
+`MeasureTheory.mlconvolution` of the extended norms. -/
+theorem eNorm_mconvolution_le_mlconvolution [Mul G] [Inv G] {μ : Measure G} (x : G) :
+    ‖(f ⋆ₘ[μ] g) x‖ₑ ≤ ((fun y ↦ ‖f y‖ₑ) ⋆ₘₗ[μ] fun y ↦ ‖g y‖ₑ) x := by
+  rw [mconvolution_def, mlconvolution_def]
+  exact (eNorm_integral_le_lintegral_eNorm _).trans_eq (by simp)
+
+variable [Group G] [MeasurableInv G] {μ ν : Measure G}
+
+/-- **The pointwise Young inequality.** For a measure invariant under left translation and
+inversion, Hölder conjugate exponents `p` and `q`, and almost everywhere strongly measurable `f`
+and `g`, every value of a convolution satisfies `‖(f ⋆ₘ[μ] g) x‖ ≤ ‖f‖_p ‖g‖_q`. This is
+Hölder's inequality, after observing that `y ↦ y⁻¹ * x` preserves `μ`, as in
+`MeasureTheory.eNorm_convolution_le`. -/
+theorem eNorm_mconvolution_le_eLpNorm_mul_eLpNorm [MeasurableMul G] [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] {p q : ℝ≥0∞} [p.HolderConjugate q] (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) (x : G) :
+    ‖(f ⋆ₘ[μ] g) x‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ := by
+  have hmp : MeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ := by
+    simpa only [mul_inv_rev, inv_inv] using Measure.measurePreserving_mul_right_inv μ x⁻¹
+  rw [mconvolution_def]
+  calc ‖∫ y, f y * g (y⁻¹ * x) ∂μ‖ₑ ≤ ∫⁻ y, ‖f y * g (y⁻¹ * x)‖ₑ ∂μ :=
+        eNorm_integral_le_lintegral_eNorm _
+    _ ≤ eLpNorm (fun y ↦ f y * g (y⁻¹ * x)) 1 μ := lintegral_eNorm_le_eLpNorm_one
+    _ ≤ ‖ContinuousLinearMap.mul 𝕜 𝕜‖ₑ * eLpNorm f p μ * eLpNorm (fun y ↦ g (y⁻¹ * x)) q μ :=
+        eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm (ContinuousLinearMap.mul 𝕜 𝕜) hf
+          (hg.comp_measurePreserving hmp)
+    _ = eLpNorm f p μ * eLpNorm g q μ := by
+        rw [ContinuousLinearMap.opENorm_mul, one_mul]
+        exact congrArg _ (eLpNorm_comp_measurePreserving hg hmp)
+
+variable [MeasurableMul₂ G] [SFinite μ] [SFinite ν] [μ.IsMulLeftInvariant]
+
+/-- **Young's inequality `L¹ ⋆ Lᵖ ⊆ Lᵖ`**: for `1 ≤ p ≤ ∞`, an s-finite measure `ν`, an s-finite
+left-invariant measure `μ`, and almost everywhere strongly measurable `f` and `g`,
+`‖f ⋆ₘ[ν] g‖_{p, μ} ≤ ‖f‖_{1, ν} ‖g‖_{p, μ}`. The statement is in `ℝ≥0∞`, so it needs no
+integrability hypotheses. It reduces to `MeasureTheory.eLpNorm_mlconvolution_le_lintegral_mul`,
+as `MeasureTheory.eLpNorm_convolution_le` reduces to
+`MeasureTheory.eLpNorm_lintegral_convolution_le`. -/
+theorem eLpNorm_mconvolution_le (hf : AEStronglyMeasurable f ν) (hg : AEStronglyMeasurable g μ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (f ⋆ₘ[ν] g) p μ ≤ eLpNorm f 1 ν * eLpNorm g p μ := by
+  calc eLpNorm (f ⋆ₘ[ν] g) p μ
+      ≤ eLpNorm ((fun y ↦ ‖f y‖ₑ) ⋆ₘₗ[ν] fun y ↦ ‖g y‖ₑ) p μ :=
+        eLpNorm_mono_eNorm (hf.mconvolution hg) fun x ↦
+          (eNorm_mconvolution_le_mlconvolution x).trans_eq (eNorm_eq_self _).symm
+    _ ≤ (∫⁻ y, ‖f y‖ₑ ∂ν) * eLpNorm (fun y ↦ ‖g y‖ₑ) p μ :=
+        eLpNorm_mlconvolution_le_lintegral_mul hf.aemeasurable.eNorm hg.aemeasurable.eNorm hp
+    _ = eLpNorm f 1 ν * eLpNorm g p μ := by
+        rw [eLpNorm_one_eq_lintegral_eNorm hf, eLpNorm_eNorm _ hg]
+
+/-- **Young's inequality**, membership form: for `1 ≤ p ≤ ∞`, an s-finite measure `ν` and an
+s-finite left-invariant measure `μ`, the convolution `f ⋆ₘ[ν] g` of a `ν`-integrable `f` with
+`g ∈ Lᵖ(μ)` lies in `Lᵖ(μ)`. This is `MeasureTheory.Integrable.memLp_convolution` for this
+convolution. -/
+theorem Integrable.memLp_mconvolution {p : ℝ≥0∞} (hf : Integrable f ν) (hg : MemLp g p μ)
+    (hp : 1 ≤ p) : MemLp (f ⋆ₘ[ν] g) p μ :=
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 <|
+    (eLpNorm_mconvolution_le hf.aestronglyMeasurable hg.aestronglyMeasurable hp).trans_lt
+      (ENNReal.mul_lt_top (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top hg.eLpNorm_lt_top)
+
+end MConvolution
 
 end MeasureTheory
 
@@ -347,9 +499,8 @@ theorem eLpNorm_convolution_le_of_inv_add_inv_eq {𝕜 E E' F : Type*} [Nontrivi
     eLpNorm (f ⋆[L, μ] g) q μ ≤ ‖L‖ₑ * eLpNorm f p μ * eLpNorm g r μ := by
   have hpt : ∀ x, ‖(f ⋆[L, μ] g) x‖ₑ ≤
       ‖L‖ₑ * ‖((fun t ↦ ‖f t‖ₑ) ⋆ₗ[μ] fun t ↦ ‖g t‖ₑ) x‖ₑ := fun x ↦ by
-    rw [eNorm_eq_self, lconvolution_def, ← lintegral_const_mul' _ _ eNorm_ne_top]
-    refine (enorm_convolution_le_lintegral L μ x).trans_eq (lintegral_congr fun t ↦ ?_)
-    rw [neg_add_eq_sub, mul_assoc]
+    rw [eNorm_eq_self, lconvolution_def]
+    simpa only [neg_add_eq_sub] using enorm_convolution_le_lintegral L μ x
   calc eLpNorm (f ⋆[L, μ] g) q μ
       ≤ ‖L‖ₑ * eLpNorm ((fun t ↦ ‖f t‖ₑ) ⋆ₗ[μ] fun t ↦ ‖g t‖ₑ) q μ :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' q (hf.convolution L hg)
@@ -360,4 +511,73 @@ theorem eLpNorm_convolution_le_of_inv_add_inv_eq {𝕜 E E' F : Type*} [Nontrivi
     _ = ‖L‖ₑ * eLpNorm f p μ * eLpNorm g r μ := by
         rw [eLpNorm_eNorm f hf, eLpNorm_eNorm g hg, mul_assoc]
 
+section MemLp
+
+open scoped Convolution
+
+variable {𝕜 E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {p q r : ℝ≥0∞}
+
+/-- **Young's convolution inequality**, membership form: for `1 ≤ p, r ≤ ∞` and
+`1/p + 1/r = 1 + 1/q`, the convolution along a continuous bilinear map `L` of `f ∈ Lᵖ` and
+`g ∈ Lʳ` lies in `Lᵠ`. -/
+theorem MemLp.memLp_convolution [NormedSpace ℝ F] (hf : MemLp f p μ) (hg : MemLp g r μ)
+    (hp : 1 ≤ p) (hr : 1 ≤ r) (hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹) : MemLp (f ⋆[L, μ] g) q μ := by
+  -- `q = 0` would force `p⁻¹ + r⁻¹ = ∞`, that is `p = 0` or `r = 0`.
+  have hq : q ≠ 0 := by
+    rintro rfl
+    simp only [ENNReal.inv_zero, add_top, ENNReal.add_eq_top, ENNReal.inv_eq_top] at hpqr
+    rcases hpqr with rfl | rfl <;> simp_all
+  exact (memLp_iff_eLpNorm_of_ne_zero hq).2 <|
+    (eLpNorm_convolution_le_of_inv_add_inv_eq L hp hr hpqr hf.aestronglyMeasurable
+      hg.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hf.eLpNorm_lt_top) hg.eLpNorm_lt_top)
+
+/-- For `f ∈ Lᵖ` and `g ∈ Lʳ` with `1 ≤ p, r ≤ ∞` and `1/p + 1/r = 1 + 1/q`, the integrand
+`t ↦ L (f t) (g (x - t))` of the convolution is integrable at almost every `x`. -/
+theorem MemLp.ae_convolutionExistsAt (hf : MemLp f p μ) (hg : MemLp g r μ) (hp : 1 ≤ p)
+    (hr : 1 ≤ r) (hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹) : ∀ᵐ x ∂μ, ConvolutionExistsAt f g x L μ := by
+  have hq : q ≠ 0 := by
+    rintro rfl
+    have : p⁻¹ + r⁻¹ ≤ 1 + 1 := add_le_add (ENNReal.inv_le_one.2 hp) (ENNReal.inv_le_one.2 hr)
+    simp [hpqr, one_add_one_eq_two] at this
+  have hfin : eLpNorm ((fun t ↦ ‖f t‖ₑ) ⋆ₗ[μ] fun t ↦ ‖g t‖ₑ) q μ ≠ ∞ := by
+    refine ((eLpNorm_lconvolution_le hp hr hpqr hf.aestronglyMeasurable.eNorm
+      hg.aestronglyMeasurable.eNorm).trans_lt ?_).ne
+    rw [eLpNorm_eNorm f hf.aestronglyMeasurable, eLpNorm_eNorm g hg.aestronglyMeasurable]
+    exact ENNReal.mul_lt_top hf.eLpNorm_lt_top hg.eLpNorm_lt_top
+  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hq hfin] with x hx
+  refine convolutionExistsAt_of_lintegral_lt_top L hf.aestronglyMeasurable
+    hg.aestronglyMeasurable ?_
+  simpa only [lconvolution_def, neg_add_eq_sub] using hx
+
+end MemLp
+
 end MeasureTheory
+
+namespace ENNReal
+
+/-- **The exponent of Young's inequality from `Lᵖ` to `Lᵠ`.** For `1 ≤ p ≤ q ≤ ∞`, the exponent
+`r = (1 + 1/q - 1/p)⁻¹` satisfies `1 ≤ r` and `1/r + 1/p = 1 + 1/q`, so that convolution with an
+`Lʳ` kernel maps `Lᵖ` to `Lᵠ`; in real terms, `1 - 1/r = 1/p - 1/q`. -/
+theorem inv_one_add_inv_sub_inv_spec {p q : ℝ≥0∞} (hp : 1 ≤ p) (hpq : p ≤ q) :
+    1 ≤ (1 + q⁻¹ - p⁻¹)⁻¹ ∧ (1 + q⁻¹ - p⁻¹)⁻¹⁻¹ + p⁻¹ = 1 + q⁻¹ ∧
+      1 - 1 / (1 + q⁻¹ - p⁻¹)⁻¹.toReal = 1 / p.toReal - 1 / q.toReal := by
+  have hp1 : p⁻¹ ≤ 1 + q⁻¹ := (ENNReal.inv_le_one.2 hp).trans le_self_add
+  have hq1 : q⁻¹ ≠ ∞ := inv_ne_top.2 (zero_lt_one.trans_le (hp.trans hpq)).ne'
+  refine ⟨ENNReal.one_le_inv.2 (tsub_le_iff_right.2 ?_), ?_, ?_⟩
+  · simpa [add_comm] using add_le_add_left (ENNReal.inv_le_inv.2 hpq) 1
+  · rw [inv_inv, tsub_add_cancel_of_le hp1]
+  · rw [one_div, ← toReal_inv, inv_inv, toReal_sub_of_le hp1 (add_ne_top.2 ⟨one_ne_top, hq1⟩),
+      toReal_add one_ne_top hq1, toReal_inv, toReal_inv, toReal_one]
+    ring
+
+/-- For `1 ≤ p` and `q < ∞`, the exponent `r` of `ENNReal.inv_one_add_inv_sub_inv_spec`, given by
+`1/r = 1 + 1/q - 1/p`, is finite. -/
+theorem inv_one_add_inv_sub_inv_ne_top {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq : q ≠ ∞) :
+    (1 + q⁻¹ - p⁻¹)⁻¹ ≠ ∞ := by
+  rw [inv_ne_top, ne_eq, tsub_eq_zero_iff_le, not_le]
+  exact (ENNReal.inv_le_one.2 hp).trans_lt (lt_add_right one_ne_top (ENNReal.inv_ne_zero.2 hq))
+
+end ENNReal

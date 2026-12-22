@@ -44,7 +44,7 @@ The motivating case is a free pro-`p` group `F` on generators `x_i` and the endo
 `x_i ↦ x_i * w_i` with `w_i ∈ λ_m(F)`, which moves a relator `r ∈ λ_1(F)` inside its coset by an
 element of `λ_{m+1}(F)` whose class is `D_1 ρ`, for `ρ ∈ gr_1(F)` the class of `r`. That case is
 developed in
-`TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification`.
+`TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification.Basic`.
 
 ## Main definitions
 
@@ -424,7 +424,7 @@ theorem gradedDeviation_gradedBracket_zero_zero (x y : gradedPiece p G 0) :
   have hy : gradedMap p θ hθc 0 y = y + gradedDeviation θ hθc hθ 0 y := by
     rw [gradedDeviation_zero_eq_gradedMap_sub, add_sub_cancel]
   rw [gradedDeviation_one_eq_gradedMap_sub, gradedMap_gradedBracket_zero_zero, hx, hy]
-  simp only [map_add, AddMonoidHom.add_apply]
+  simp only [map_add, add_apply]
   rw [hswap]
   abel
 

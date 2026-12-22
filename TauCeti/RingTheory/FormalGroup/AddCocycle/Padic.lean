@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.FormalGroup.AddCocycle.Basic
 import Mathlib.Order.Filter.Cofinite
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Bounded denominators for additive analytic 2-cocycles

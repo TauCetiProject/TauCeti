@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Defs
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Data.Rat.Lemmas
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Algebra.Order.Ring.Nat
+import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Data.Int.Cast.Lemmas
 
 /-!
@@ -19,13 +25,24 @@ explicit quotient, so that it applies with no case split on `a = 0` at the point
 what turns a rational scaling between two integral objects into integer divisibilities, as for
 the scaling `(A, B) ↦ (r⁴A, r⁶B)` between two integral short Weierstrass equations.
 
+Also proves the nonnegative specialization `Rat.den_dvd_iff_exists_mul_natCast_eq` and simultaneous
+denominator clearing across a `Finset` of nonnegative rationals
+(`Finset.exists_nat_mul_eq_natCast`).
+
 ## Main results
 
 * `Rat.den_dvd_of_intCast_eq_mul_intCast`: `a' = r * a` implies `r.den ∣ a`.
 * `Rat.num_dvd_of_intCast_eq_mul_intCast`: `a' = r * a` implies `r.num ∣ a'`.
 * `Rat.den_dvd_iff_exists_eq_intCast_div`: for `n ≠ 0`, `r.den ∣ n` exactly when `r = k / n` for
   an integer `k`.
+* `Rat.intCast_num_mul_div_den_div`: if `r.den ∣ n ≠ 0`, then `r = (r.num * (n / r.den)) / n`.
+* `Rat.natCast_div_den_mul_num`: for `n ≠ 0`, `m = (n / (m / n).den) * (m / n).num`.
 * `Rat.den_dvd_iff_exists_mul_intCast_eq`: `r.den ∣ a` exactly when `r * a` is an integer.
+* `Rat.exists_mul_factorial_eq_intCast`: `q * n !` is an integer when `q.den ≤ n`.
+* `Rat.den_dvd_iff_exists_mul_natCast_eq`: for `0 ≤ r`, `r.den ∣ n` exactly when `r * n` is a
+  natural number.
+* `Finset.exists_nat_mul_eq_natCast`: nonnegative rational families on a `Finset` clear
+  denominators simultaneously.
 -/
 
 public section
@@ -71,6 +88,23 @@ theorem den_dvd_iff_exists_eq_intCast_div {r : ℚ} {n : ℕ} (hn : n ≠ 0) :
       rw [hk, Int.cast_natCast, div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr hn)]
     exact Int.natCast_dvd_natCast.mp (den_dvd_of_intCast_eq_mul_intCast r h)
 
+/-- If `r.den ∣ n` with `n ≠ 0`, then `r = (r.num * (n / r.den)) / n`: the fraction `r` written
+over the denominator `n`. -/
+theorem intCast_num_mul_div_den_div {r : ℚ} {n : ℕ} (h : r.den ∣ n) (hn : n ≠ 0) :
+    ((r.num * (n / r.den : ℕ) : ℤ) : ℚ) / n = r := by
+  obtain ⟨c, rfl⟩ := h
+  have hc : (c : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (right_ne_zero_of_mul hn)
+  rw [Nat.mul_div_cancel_left c r.den_pos]
+  push_cast
+  rw [mul_div_mul_right _ _ hc, num_div_den]
+
+/-- For `n ≠ 0`, the integer `m` is `n / (m / n).den` times the numerator of `m / n`. -/
+theorem natCast_div_den_mul_num (m : ℤ) {n : ℕ} (hn : n ≠ 0) :
+    ((n / ((m : ℚ) / n).den : ℕ) : ℤ) * ((m : ℚ) / n).num = m := by
+  obtain ⟨c, hm, hn'⟩ := exists_eq_mul_div_num_and_eq_mul_div_den m (d := n) (by exact_mod_cast hn)
+  rw [Int.cast_natCast] at hm hn'
+  rw [Int.natCast_div, hn', Int.mul_ediv_cancel _ (by exact_mod_cast den_ne_zero _), ← hm]
+
 /-- **A rational multiple of an integer is an integer exactly when the denominator divides it**:
 `r.den ∣ a` if and only if `r * a` is an integer. -/
 theorem den_dvd_iff_exists_mul_intCast_eq (r : ℚ) (a : ℤ) :
@@ -78,6 +112,47 @@ theorem den_dvd_iff_exists_mul_intCast_eq (r : ℚ) (a : ℤ) :
   refine ⟨fun ⟨c, hc⟩ ↦ ⟨r.num * c, ?_⟩, fun ⟨z, hz⟩ ↦ den_dvd_of_intCast_eq_mul_intCast r hz.symm⟩
   rw [hc, Int.cast_mul, Int.cast_natCast, ← mul_assoc, mul_den_eq_num, Int.cast_mul]
 
+/-- A rational `q` becomes an integer after multiplication by `n !` as soon as `q.den ≤ n`: the
+factorial case of `Rat.den_dvd_iff_exists_mul_intCast_eq`. -/
+theorem exists_mul_factorial_eq_intCast (q : ℚ) {n : ℕ} (hn : q.den ≤ n) :
+    ∃ a : ℤ, q * n.factorial = a := by
+  simpa only [Int.cast_natCast] using (den_dvd_iff_exists_mul_intCast_eq q (n.factorial : ℕ)).1
+    (Int.natCast_dvd_natCast.2 (Nat.dvd_factorial q.den_pos hn))
+
+/-- **A nonnegative rational multiple of a natural number is a natural number exactly when the
+denominator divides it**: for `0 ≤ r`, `r.den ∣ n` if and only if `r * n` is a natural number. -/
+theorem den_dvd_iff_exists_mul_natCast_eq {r : ℚ} (hr : 0 ≤ r) (n : ℕ) :
+    r.den ∣ n ↔ ∃ k : ℕ, r * n = k := by
+  rw [← Int.natCast_dvd_natCast, den_dvd_iff_exists_mul_intCast_eq r (n : ℤ)]
+  refine ⟨fun ⟨z, hz⟩ ↦ ⟨z.toNat, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k, by exact_mod_cast hk⟩⟩
+  have hz0 : 0 ≤ z := by
+    have hq : (0 : ℚ) ≤ (z : ℚ) := by
+      rw [← hz]
+      exact mul_nonneg hr (by exact_mod_cast Nat.zero_le n)
+    exact_mod_cast hq
+  rw [← Int.cast_natCast (R := ℚ) z.toNat, Int.toNat_of_nonneg hz0]
+  exact_mod_cast hz
+
 end Rat
+
+namespace Finset
+
+/-- Any finite subset of a nonnegative rational family `x : ι → ℚ` clears denominators
+simultaneously to natural numbers. -/
+theorem exists_nat_mul_eq_natCast {ι : Type*} (s : Finset ι) {x : ι → ℚ}
+    (hx : ∀ i ∈ s, 0 ≤ x i) :
+    ∃ (D : ℕ) (k : ι → ℕ), 0 < D ∧ ∀ i ∈ s, (D : ℚ) * x i = (k i : ℚ) := by
+  classical
+  let D : ℕ := ∏ i ∈ s, (x i).den
+  have hD : 0 < D := Finset.prod_pos fun i _ ↦ (x i).pos
+  have hex : ∀ i : s, ∃ m : ℕ, x i.val * D = m := fun i ↦
+    (Rat.den_dvd_iff_exists_mul_natCast_eq (hx i.val i.property) D).mp
+      (Finset.dvd_prod_of_mem _ i.property)
+  choose k hk using hex
+  refine ⟨D, fun i ↦ if hi : i ∈ s then k ⟨i, hi⟩ else 0, hD, fun i hi ↦ ?_⟩
+  simp only [hi, ↓reduceDIte]
+  rw [mul_comm, hk ⟨i, hi⟩]
+
+end Finset
 
 end

@@ -108,7 +108,7 @@ the retained coefficients are nonnegative. -/
 theorem isPositive_diagonalTruncation_iff (d : ℓ^∞(ι, 𝕜)) (s : Finset ι) :
     (diagonalTruncation (p := 2) d s).IsPositive ↔ ∀ i ∈ s, 0 ≤ d i := by
   rw [diagonalTruncation_eq_diagonalCLM, isPositive_diagonalCLM_iff]
-  simp only [coeFn_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
+  simp only [FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
   exact ⟨fun h i hi ↦ by simpa [hi] using h i, fun h i ↦ by by_cases hi : i ∈ s <;> simp_all⟩
 
 /-- For nonnegative diagonal coefficients, finite coordinate truncations on `ℓ²(ι, 𝕜)` are monotone
@@ -117,7 +117,7 @@ theorem diagonalTruncation_mono {d : ℓ^∞(ι, 𝕜)} (hd : ∀ i, 0 ≤ d i) 
     Monotone (diagonalTruncation (p := 2) d) := fun s t hst ↦ by
   rw [diagonalTruncation_eq_diagonalCLM, diagonalTruncation_eq_diagonalCLM,
     diagonalCLM_le_diagonalCLM_iff]; intro i
-  simp only [coeFn_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
+  simp only [FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
   by_cases his : i ∈ s
   · simp [his, hst his]
   · by_cases hit : i ∈ t <;> simp [his, hit, hd i]
@@ -127,7 +127,7 @@ bounded above in the Loewner order by the full diagonal operator. -/
 theorem diagonalTruncation_le_diagonalCLM {d : ℓ^∞(ι, 𝕜)} (hd : ∀ i, 0 ≤ d i) (s : Finset ι) :
     diagonalTruncation (p := 2) d s ≤ diagonalCLM (p := 2) d := by
   rw [diagonalTruncation_eq_diagonalCLM, diagonalCLM_le_diagonalCLM_iff]; intro i
-  simp only [coeFn_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
+  simp only [FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
   by_cases hi : i ∈ s <;> simp [hi, hd i]
 
 /-- When `0 ≤ d i` for every `i`, the full diagonal operator `lp.diagonalCLM d` on `ℓ²(ι, 𝕜)` is

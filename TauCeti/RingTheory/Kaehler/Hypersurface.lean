@@ -167,7 +167,7 @@ theorem exists_basis_kaehlerDifferential_quotient {κ₁ κ₂ : Type*}
     rw [Derivation.liftKaehlerDifferential_comp_D, ← Ideal.Quotient.mkₐ_eq_mk K]
     simp only [δ]
     rw [Derivation.liftOfSurjective_apply]
-    simp [← hb, Finsupp.single_apply]
+    simp [← hb, Finsupp.single_apply, eq_comm]
   have hli : LinearIndependent (P ⧸ J) v := by
     rw [linearIndependent_iff']
     intro s c hc j hj
@@ -214,8 +214,8 @@ theorem _root_.Module.Basis.mem_span_range_sq_of_D_mem {ι : Type*} {x : ι → 
     have h := b.mem_smul_top_iff.mp hDg j
     simp only [Finsupp.sum, map_sum, Derivation.leibniz, ← hb, map_add, map_smul,
       Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one, Finset.sum_add_distrib,
-      Finsupp.coe_add, Finsupp.coe_finsetSum, Finsupp.coe_smul, Pi.add_apply, Finset.sum_apply,
-      Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff, ne_eq, hj,
+      FunLike.coe_add, FunLike.coe_sum, FunLike.coe_smul, Pi.add_apply, Finset.sum_apply,
+      Finsupp.single_apply, Finset.sum_ite_eq, Finsupp.mem_support_iff, ne_eq, hj,
       not_false_eq_true, ↓reduceIte, Pi.smul_apply] at h
     exact (I.add_mem_iff_left (Ideal.sum_mem _ fun i _ ↦ I.mul_mem_right _ (hx i))).mp h
   rw [sq]
@@ -242,23 +242,21 @@ theorem fittingIdeal_kaehlerDifferential_quotient_span_range {ι σ : Type*} [Fi
   let φ : (ι → A) →ₗ[A] Ω[A⁄K] := mapBaseChange K P A ∘ₗ bA.equivFun.symm.toLinearMap
   have hφ : Function.Surjective φ :=
     (mapBaseChange_surjective K P A Ideal.Quotient.mk_surjective).comp bA.equivFun.symm.surjective
-  let J : Matrix ι σ A := Matrix.of fun i j ↦ Ideal.Quotient.mk _ (b.coord i (D K P (g j)))
+  let J₀ : Matrix ι σ P := Matrix.of fun i j ↦ b.coord i (D K P (g j))
+  let J : Matrix ι σ A := J₀.map (Ideal.Quotient.mk _)
   have hker : LinearMap.ker φ = LinearMap.range J.mulVecLin := by
     rw [LinearMap.ker_comp, ker_mapBaseChange_quotient_span, Submodule.comap_equiv_eq_map_symm,
       LinearEquiv.symm_symm, Submodule.map_span, J.range_mulVecLin, ← Set.range_comp,
       ← Set.range_comp]
     congr 2
     funext j i
-    simp only [bA, J, LinearEquiv.coe_coe, Module.Basis.equivFun_apply, Function.comp_apply,
+    simp only [bA, J, J₀, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply,
+        Function.comp_apply,
       Algebra.TensorProduct.basis_repr_tmul, one_smul, Finsupp.mapRange_apply, Matrix.col_apply,
-      Matrix.of_apply, Module.Basis.coord_apply]
+      Matrix.map_apply, Matrix.of_apply, Module.Basis.coord_apply]
     rw [Ideal.Quotient.algebraMap_eq]
   rw [fittingIdeal_eq_minorsIdeal_ker hφ, Module.finrank_fintype_fun_eq_card, hker,
-    J.minorsIdeal_range_eq_span_det_submatrix, Ideal.map_span, ← Set.range_comp]
-  congr 2
-  ext rc
-  rw [Function.comp_apply, RingHom.map_det]
-  exact congrArg Matrix.det (Matrix.ext fun i j ↦ by simp [J])
+    Matrix.minorsIdeal_range_map_mulVecLin, Matrix.minorsIdeal_range_eq_span_det_submatrix]
 
 variable {ι : Type*} [Fintype ι] [Nonempty ι]
 

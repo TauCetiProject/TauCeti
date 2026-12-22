@@ -8,8 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.FiberProduct.Manifold
 public import TauCeti.Geometry.Manifold.Submersion.Split
 
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.IsManifold.Basic
+
 /-!
-# Submersions under transverse base change
+# Submersions and immersions under transverse base change
 
 Any `C^n` submersion (`1 ≤ n`) is transverse to every map in either factor
 (`TauCeti.transverse_of_isSubmersion_right`, `TauCeti.transverse_of_isSubmersion_left`), and so is
@@ -19,13 +22,23 @@ any map whose differential is surjective at the relevant point
 For transverse maps `f : X → N` and `g : Y → N`, the projections from the equal-value
 subtype have tangent images `df⁻¹(range dg)` and `dg⁻¹(range df)`, respectively.
 Consequently the projection to `X` is a submersion when `g` is a submersion, and the
-projection to `Y` is a submersion when `f` is. These results use the previously constructed
+projection to `Y` is a submersion when `f` is. Likewise the projection to `X` has injective
+differential wherever `g` does, so it is an immersion when `g` is
+(`TauCeti.isImmersion_fst_transverseFiberProduct`), and symmetrically for the projection to `Y`
+(`TauCeti.isImmersion_snd_transverseFiberProduct`). These results use the previously constructed
 transverse fibre-product atlas and its inherited topology, including for an empty fibre
 product. No Hausdorff or countability assumptions are needed.
 
+In particular a submersion `f : X → N` is transverse to itself, so the pairs of points of `X` with
+the same image under `f` form a manifold `X ×_N X` of dimension `2 dim X - dim N`
+(`Manifold.IsSubmersion.fiberPairsChartedSpace`), embedded in `X × X`
+(`Manifold.IsSubmersion.isSmoothEmbedding_coe_fiberPairs`), and its second projection is a
+submersion (`Manifold.IsSubmersion.isSubmersion_snd_fiberPairs`).
+
 The tangent-image formulas also apply when neither map is a submersion. In them the
 explicit `tangentSpaceCast` identifies the two target tangent spaces at a pair with
-`f x = g y`.
+`f x = g y`. Transversality to `g` at a point depends only on the germ of the map there
+(`Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff`).
 
 ## References
 
@@ -85,6 +98,19 @@ theorem transverse_of_isSubmersion_left {f : X → N} {g : Y → N}
         (mfderiv IY IN g p.2)).range = ⊤ := by
   rw [LinearMap.range_eq_top.2 (hf.surjective_mfderiv (ne_of_gt (zero_lt_one.trans_le hn)) p.1),
     top_sup_eq]
+
+/-- Transversality of a map to `g` at a point depends only on the germ of the map there. -/
+theorem _root_.Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff {h f : X → N}
+    {x : X} (hx : h =ᶠ[nhds x] f) {g : Y → N} {y : Y} :
+    (mfderiv IX IN h x).range ⊔
+        (((tangentSpaceCast IN (g y) (h x)).toContinuousLinearMap).comp
+          (mfderiv IY IN g y)).range = ⊤ ↔
+      (mfderiv IX IN f x).range ⊔
+        (((tangentSpaceCast IN (g y) (f x)).toContinuousLinearMap).comp
+          (mfderiv IY IN g y)).range = ⊤ := by
+  rw [hx.mfderiv_eq, hx.eq_of_nhds,
+    show (tangentSpaceCast IN (f x) (f x)).toContinuousLinearMap.comp (mfderiv IX IN f x) =
+      mfderiv IX IN f x from ContinuousLinearMap.ext fun v ↦ TauCeti.tangentSpaceCast_self _]
 
 end Transversality
 
@@ -211,6 +237,127 @@ theorem isSubmersion_snd_transverseFiberProduct (hfs : Manifold.IsSubmersion IX 
     LinearMap.range_eq_top.2
       (hfs.surjective_mfderiv (ne_of_gt (zero_lt_one.trans_le hn)) p.val.1), Submodule.comap_top]
 
+/-- Base change preserves injectivity of differentials: the differential of the first projection
+of the transverse fibre product at `p` is injective if the differential of `g` at `p.2` is. -/
+theorem injective_mfderiv_fst_transverseFiberProduct :
+    letI := transverseFiberProductChartedSpace hn hf hg htrans
+    ∀ p : {p : X × Y // f p.1 = g p.2}, Injective (mfderiv IY IN g p.val.2) →
+      Injective (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) IX
+        (fun q : {p : X × Y // f p.1 = g p.2} ↦ q.val.1) p) := by
+  let := transverseFiberProductChartedSpace hn hf hg htrans
+  intro p hgi
+  refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦
+    eq_zero_of_mfderiv_transverseFiberProduct hn hf hg htrans p ξ hξ ?_
+  have hfg :=
+    mfderiv_comp_mfderiv_fst_eq_mfderiv_comp_mfderiv_snd_transverseFiberProduct hn hf hg htrans p ξ
+  rw [hξ, map_zero, eq_comm, map_eq_zero_iff _ (tangentSpaceCast IN _ _).injective] at hfg
+  exact (injective_iff_map_eq_zero _).1 hgi _ hfg
+
+/-- Base change preserves immersions: the first projection of the transverse fibre product is an
+immersion if `g` has injective differential at the second component of every point of the fibre
+product, for instance if `g` is an immersion. -/
+theorem isImmersion_fst_transverseFiberProduct
+    (hgi : ∀ p : {p : X × Y // f p.1 = g p.2}, Injective (mfderiv IY IN g p.val.2)) :
+    letI := transverseFiberProductChartedSpace hn hf hg htrans
+    Manifold.IsImmersion
+      𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) IX n
+      (fun p : {p : X × Y // f p.1 = g p.2} ↦ p.val.1) := by
+  let := transverseFiberProductChartedSpace hn hf hg htrans
+  have := isManifold_transverseFiberProduct hn hf hg htrans
+  exact (isSmoothEmbedding_coe_transverseFiberProduct hn hf hg htrans).contMDiff.fst
+    |>.isImmersion_of_injective_mfderiv hn
+      fun p ↦ injective_mfderiv_fst_transverseFiberProduct hn hf hg htrans p (hgi p)
+
+/-- Base change preserves injectivity of differentials: the differential of the second projection
+of the transverse fibre product at `p` is injective if the differential of `f` at `p.1` is. -/
+theorem injective_mfderiv_snd_transverseFiberProduct :
+    letI := transverseFiberProductChartedSpace hn hf hg htrans
+    ∀ p : {p : X × Y // f p.1 = g p.2}, Injective (mfderiv IX IN f p.val.1) →
+      Injective (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) IY
+        (fun q : {p : X × Y // f p.1 = g p.2} ↦ q.val.2) p) := by
+  let := transverseFiberProductChartedSpace hn hf hg htrans
+  intro p hfi
+  refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦
+    eq_zero_of_mfderiv_transverseFiberProduct hn hf hg htrans p ξ ?_ hξ
+  have hfg :=
+    mfderiv_comp_mfderiv_fst_eq_mfderiv_comp_mfderiv_snd_transverseFiberProduct hn hf hg htrans p ξ
+  rw [hξ, map_zero, map_zero] at hfg
+  exact (injective_iff_map_eq_zero _).1 hfi _ hfg
+
+/-- Base change preserves immersions: the second projection of the transverse fibre product is an
+immersion if `f` has injective differential at the first component of every point of the fibre
+product, for instance if `f` is an immersion. -/
+theorem isImmersion_snd_transverseFiberProduct
+    (hfi : ∀ p : {p : X × Y // f p.1 = g p.2}, Injective (mfderiv IX IN f p.val.1)) :
+    letI := transverseFiberProductChartedSpace hn hf hg htrans
+    Manifold.IsImmersion
+      𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) IY n
+      (fun p : {p : X × Y // f p.1 = g p.2} ↦ p.val.2) := by
+  let := transverseFiberProductChartedSpace hn hf hg htrans
+  have := isManifold_transverseFiberProduct hn hf hg htrans
+  exact (isSmoothEmbedding_coe_transverseFiberProduct hn hf hg htrans).contMDiff.snd
+    |>.isImmersion_of_injective_mfderiv hn
+      fun p ↦ injective_mfderiv_snd_transverseFiberProduct hn hf hg htrans p (hfi p)
+
 end BaseChange
 
 end TauCeti
+
+/-! ### Pairs of points in the same fibre of a submersion -/
+
+namespace Manifold.IsSubmersion
+
+variable {EX HX X EN HN N : Type*}
+  [NormedAddCommGroup EX] [NormedSpace ℝ EX] [FiniteDimensional ℝ EX] [TopologicalSpace HX]
+  {IX : ModelWithCorners ℝ EX HX} [IX.Boundaryless]
+  [NormedAddCommGroup EN] [NormedSpace ℝ EN] [FiniteDimensional ℝ EN] [TopologicalSpace HN]
+  {IN : ModelWithCorners ℝ EN HN} [IN.Boundaryless]
+  [TopologicalSpace X] [ChartedSpace HX X] [TopologicalSpace N] [ChartedSpace HN N]
+  {n : ℕ∞ω} [IsManifold IX n X] [IsManifold IN n N] {f : X → N}
+  (hn : 1 ≤ n) (hf : IsSubmersion IX IN n f)
+
+/-- The `C^n` manifold atlas on the pairs of points with the same image under a submersion `f`,
+the transverse fibre product `X ×_N X` of `f` with itself. It is not a global instance. -/
+@[instance_reducible]
+noncomputable def fiberPairsChartedSpace :
+    ChartedSpace (Fin (finrank ℝ EX + finrank ℝ EX - finrank ℝ EN) → ℝ)
+      {z : X × X // f z.1 = f z.2} :=
+  TauCeti.transverseFiberProductChartedSpace hn hf.contMDiff hf.contMDiff
+    (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z)
+
+/-- The atlas on the pairs of points in the same fibre of a submersion is the transverse
+fibre-product atlas of the submersion with itself. -/
+theorem fiberPairsChartedSpace_eq :
+    hf.fiberPairsChartedSpace hn = TauCeti.transverseFiberProductChartedSpace hn hf.contMDiff
+      hf.contMDiff (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z) :=
+  (rfl)
+
+/-- The pairs of points in the same fibre of a submersion form a `C^n` manifold of dimension
+`2 dim X - dim N`. -/
+theorem isManifold_fiberPairs :
+    letI := hf.fiberPairsChartedSpace hn
+    IsManifold 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EX - finrank ℝ EN) → ℝ) n
+      {z : X × X // f z.1 = f z.2} :=
+  TauCeti.isManifold_transverseFiberProduct hn hf.contMDiff hf.contMDiff
+    (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z)
+
+/-- The inclusion of the pairs of points in the same fibre of a submersion into `X × X` is a
+`C^n` embedding. A map into `X ×_N X` is therefore `C^n` exactly when its two components are
+(`Manifold.IsSmoothEmbedding.contMDiff_iff_comp`). -/
+theorem isSmoothEmbedding_coe_fiberPairs :
+    letI := hf.fiberPairsChartedSpace hn
+    IsSmoothEmbedding 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EX - finrank ℝ EN) → ℝ) (IX.prod IX) n
+      (Subtype.val : {z : X × X // f z.1 = f z.2} → X × X) :=
+  TauCeti.isSmoothEmbedding_coe_transverseFiberProduct hn hf.contMDiff hf.contMDiff
+    (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z)
+
+/-- The second projection from the pairs of points in the same fibre of a submersion is a `C^n`
+submersion. -/
+theorem isSubmersion_snd_fiberPairs :
+    letI := hf.fiberPairsChartedSpace hn
+    IsSubmersion 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EX - finrank ℝ EN) → ℝ) IX n
+      (fun z : {z : X × X // f z.1 = f z.2} ↦ z.val.2) :=
+  TauCeti.isSubmersion_snd_transverseFiberProduct hn hf.contMDiff hf.contMDiff
+    (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z) hf
+
+end Manifold.IsSubmersion

@@ -47,6 +47,7 @@ derivative are only real-linear.
   `DQ₀|_ψ (φ) = φψ* + ψφ* - Re⟪ψ, φ⟫ Id`.
 * `quadraticEndPolar_smul_self`: `B(ψ, c ψ) = 2 Re(c) Q₀(ψ)`, so the derivative kills the
   infinitesimal gauge directions `ξ ψ` with `ξ` imaginary.
+* `quadraticEndPolar_I_smul_left`: `B(i ψ, φ) = -B(ψ, i φ)`.
 
 ## References
 
@@ -224,6 +225,15 @@ theorem quadraticEndPolar_self (ψ : E) : quadraticEndPolar ψ ψ = 2 • quadra
 @[simp]
 theorem quadraticEndPolar_I_smul_self (ψ : E) : quadraticEndPolar ψ (Complex.I • ψ) = 0 := by
   simp [quadraticEndPolar_smul_self]
+
+/-- `B(i ψ, φ) = -B(ψ, i φ)`: multiplication by `i` is skew for the polarization of `Q₀`. -/
+theorem quadraticEndPolar_I_smul_left (ψ φ : E) :
+    quadraticEndPolar (Complex.I • ψ) φ = -quadraticEndPolar ψ (Complex.I • φ) := by
+  ext v
+  simp only [quadraticEndPolar_apply_apply, inner_smul_left, inner_smul_right, Complex.conj_I,
+    neg_apply, Complex.mul_re, Complex.neg_re, Complex.neg_im, Complex.I_re, Complex.I_im,
+    smul_smul]
+  module
 
 /-- Real polarization of `Q₀`: `Q₀(ψ + φ) = Q₀(ψ) + Q₀(φ) + B(ψ, φ)`. -/
 theorem quadraticEnd_add (ψ φ : E) :

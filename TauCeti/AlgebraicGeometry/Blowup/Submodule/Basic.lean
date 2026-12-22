@@ -259,7 +259,7 @@ theorem basicOpenIsoSpec_inv_comp (hS : (S : Set B) ⊆ F) (hS₀ : S.Nonempty) 
   congr 1
   ext c
   simpa [HomogeneousLocalization.algebraMap_eq_comp] using
-    congr_arg Subtype.val ((awayEquivFractionSubalgebra C L hS).commutes c)
+    congr_arg Subtype.val (AlgHomClass.commutes (awayEquivFractionSubalgebra C L hS) c)
 
 /-- **The chart sends `f/f'` to `(f T)/(f' T)`.** For `f ∈ F` and `f' ∈ S`, pulling the generator
 `f/f'` of `C[F/S]` back along the chart, and identifying the sections of `D₊(t T^{#S})` with

@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Distribution.Regularization
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -205,6 +206,36 @@ theorem integral_fourierInv_mul_localFourier (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω,
     FourierTransform.fourier_fourierInv_eq]
   simp only [smul_eq_mul]
 
+/-- The inverse Fourier transform of a real test function `ψ`, read as a complex Schwartz function,
+is the inverse Fourier transform of `x ↦ (ψ x : ℂ)`. -/
+theorem fourierInv_toSchwartzMapCLM_postcompCLM_ofRealCLM (ψ : 𝓓(Ω, ℝ)) :
+    ⇑(𝓕⁻ (toSchwartzMapCLM ℝ (postcompCLM (𝕜 := ℝ) ofRealCLM ψ) : 𝓢(E, ℂ)) : 𝓢(E, ℂ)) =
+      𝓕⁻ (fun x ↦ (ψ x : ℂ)) := by
+  rw [SchwartzMap.fourierInv_coe]
+  congr 1
+  ext x
+  simp
+
+/-- **Fourier inversion against a distribution.** If a cutoff `φ` is one on the support of a
+test function `ψ`, then `T ψ = ∫ 𝓕⁻ ψ (η) T (φ e_η) dη`. -/
+theorem complexPairing_eq_integral_fourierInv_mul_localFourier (T : 𝓓'(Ω, ℂ)) {φ ψ : 𝓓(Ω, ℂ)}
+    (hφ : ∀ x ∈ tsupport ψ, φ x = 1) :
+    T.complexPairing ψ = ∫ η, 𝓕⁻ (toSchwartzMapCLM ℝ ψ) η * T.localFourier φ η := by
+  rw [integral_fourierInv_mul_localFourier, cutoffTempered_apply T φ (χ := ψ)]
+  intro x
+  by_cases hx : x ∈ tsupport ψ
+  · simp [hφ x hx]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
+
+/-- **Fourier inversion against a distribution, for real test functions.** If a cutoff `φ` is one
+on the support of a real test function `ψ`, then `T ψ = ∫ 𝓕⁻ ψ (η) T (φ e_η) dη`. -/
+theorem apply_eq_integral_fourierInv_mul_localFourier (T : 𝓓'(Ω, ℂ)) {φ : 𝓓(Ω, ℂ)}
+    {ψ : 𝓓(Ω, ℝ)} (hφ : ∀ x ∈ tsupport ψ, φ x = 1) :
+    T ψ = ∫ η, 𝓕⁻ (fun x ↦ (ψ x : ℂ)) η * T.localFourier φ η := by
+  rw [← fourierInv_toSchwartzMapCLM_postcompCLM_ofRealCLM, ← complexPairing_postcompCLM_ofRealCLM,
+    complexPairing_eq_integral_fourierInv_mul_localFourier T fun x hx ↦
+      hφ x (tsupport_postcompCLM_subset _ ψ hx)]
+
 /-- **Fourier inversion for `φ T`, shifted.** Averaging the localized Fourier transform of `T`
 against the inverse Fourier transform of a Schwartz function `a` multiplies the cutoff by `a`:
 `∫ 𝓕⁻ a ζ T (φ e_(η + ζ)) dζ = T (a φ e_η)`. -/
@@ -368,7 +399,7 @@ theorem sobolevSingularSupport_eq_empty_iff_forall_memSobolev_cutoffTempered :
   refine ⟨fun h φ ↦ memSobolev_cutoffTempered_of_forall_isLocallySobolevAt fun x hx ↦
     h x (φ.tsupport_subset hx), fun h x hx ↦ ?_⟩
   obtain ⟨φ, -, hφx⟩ :=
-    exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx) subset_rfl (1 : ℂ)
+    exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   exact isLocallySobolevAt_iff_exists_memSobolev_cutoffTempered.2 ⟨φ, by simp [hφx], h φ⟩
 
 end Sobolev
@@ -429,7 +460,7 @@ theorem isMicrolocallySobolevAt_toDistribution_iff {ξ : E} :
 theorem MemSobolev.isLocallySobolevAt_toDistribution (hu : MemSobolev s 2 u) (hx : x ∈ Ω) :
     (toDistribution Ω u).IsLocallySobolevAt s x := by
   obtain ⟨φ, -, hφx⟩ :=
-    exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx) subset_rfl (1 : ℂ)
+    exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   refine isLocallySobolevAt_toDistribution_iff.2 ⟨φ, by simp [hφx], ?_⟩
   simpa using hu.smulLeftCLM (toSchwartzMapCLM ℝ φ)
 

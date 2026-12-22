@@ -8,14 +8,13 @@ module
 public import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 public import TauCeti.Topology.Algebra.OpenMapping.Henkel
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 /-!
 # The open mapping theorem over a Tate ring
 
 Henkel's open mapping theorem applies over a Tate ring because the powers of a pseudouniformiser
 form a zero sequence of units. A surjective linear map, continuous at zero, from a complete
-first-countable nonarchimedean module to a Hausdorff Baire topological module is therefore open
+first-countable uniform module to a `T₀` Baire topological module is therefore open
 and induces the quotient topology.
 
 The source carries a complete uniform additive group structure and a countably generated
@@ -41,7 +40,7 @@ Mathlib's `IsModuleTopology.continuous_of_linearMap`.
 ## Main results
 
 * `LinearMap.isOpenMap_of_isTateRing`: a surjective linear map continuous at zero, from a complete
-  first-countable nonarchimedean module to a Hausdorff Baire module over a Tate ring, is open.
+  first-countable uniform module to a `T₀` Baire module over a Tate ring, is open.
 * `LinearMap.isQuotientMap_of_isTateRing`: the same map induces the quotient topology.
 * `LinearMap.isStrictMap_of_isClosed_range_of_isTateRing`: a linear map continuous at zero with
   closed range in a completely metrisable target is strict.
@@ -95,7 +94,7 @@ open TauCeti.Huber
 
 variable {A M N : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
   [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
-  [(𝓝 (0 : M)).IsCountablyGenerated] [NonarchimedeanAddGroup M] [Module A M] [ContinuousSMul A M]
+  [(𝓝 (0 : M)).IsCountablyGenerated] [Module A M] [ContinuousSMul A M]
   [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
   [Module A N] [ContinuousConstSMul A N]
 
@@ -104,7 +103,7 @@ section Baire
 variable [T0Space N] [BaireSpace N]
 
 /-- **The open mapping theorem over a Tate ring.** A surjective linear map continuous at zero,
-from a complete first-countable nonarchimedean module to a Hausdorff Baire module, is open.
+from a complete first-countable uniform module to a `T₀` Baire module, is open.
 The target needs only continuous constant scalar actions. -/
 theorem isOpenMap_of_isTateRing (f : M →ₗ[A] N) (hf : Function.Surjective f)
     (hfc : ContinuousAt (f : M → N) 0) : IsOpenMap (f : M → N) :=
@@ -121,7 +120,7 @@ theorem isQuotientMap_of_isTateRing (f : M →ₗ[A] N) (hf : Function.Surjectiv
 end Baire
 
 /-- **Strictness from a closed range over a Tate ring.** A linear map continuous at zero from a
-complete first-countable nonarchimedean module to a completely metrisable module is strict when
+complete first-countable uniform module to a completely metrisable module is strict when
 its range is closed. The target needs only continuous constant scalar actions.
 
 The closed range supplies a Baire target for the corestriction. This is the strictness step of
@@ -155,10 +154,9 @@ Openness is the content. It is what turns "every element of `N` is a combination
 what the Banach-theorem arguments over a Tate ring consume. It is the open presentation used by
 the BGR §3.7.2/1 density argument, `TauCeti.Huber.eq_top_of_dense_of_module_finite`.
 
-The target is Hausdorff and Baire, and `g` spans. The source of
-`LinearMap.isOpenMap_of_isTateRing` is instantiated at `ι → A`. The Tate ring is nonarchimedean
-and first countable, and the `Pi` instances transfer these properties and completeness to
-`ι → A`. -/
+The target is `T₀` and Baire, and `g` spans. The source of
+`LinearMap.isOpenMap_of_isTateRing` is instantiated at `ι → A`, where the `Pi` instances transfer
+completeness, uniform additive group structure, and first countability from `A`. -/
 theorem IsTateRing.isOpenMap_linearCombination (g : ι → N)
     (hspan : Submodule.span A (Set.range g) = ⊤) :
     IsOpenMap (Fintype.linearCombination A g : (ι → A) → N) :=
@@ -206,6 +204,14 @@ It is stated as a theorem rather than an instance deliberately. Its conclusion
 module-topology goal in every file that transitively imports this one, each attempt dragging in a
 search for `IsTateRing`, `BaireSpace` and `Module.Finite`. Call it explicitly, as
 `have := IsTateRing.isModuleTopology (A := A) (M := M)`.
+
+For a finite complete normed module with continuous scalar action, import
+`Mathlib.Analysis.Normed.Group.Uniform` and `Mathlib.Topology.Baire.CompleteMetrizable`
+to supply the topological additive group and Baire hypotheses by instance.
+After obtaining the witness as above, `eq_moduleTopology A M` identifies the norm topology
+with `moduleTopology A M`. This is the topology comparison used in Johansson–Newton,
+*Extended eigenvarieties for overconvergent cohomology*, §2.1; see also Bosch–Güntzer–Remmert,
+*Non-Archimedean Analysis*, §3.7.3.
 
 The **continuity conjunct** of Wedhorn Proposition 6.18(2) is the immediate consequence: with that
 in scope, `IsModuleTopology.continuous_of_linearMap f` gives `Continuous f` for every linear

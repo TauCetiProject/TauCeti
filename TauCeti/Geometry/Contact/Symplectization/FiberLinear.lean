@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Contact.Symplectization.Hamiltonian
 public import TauCeti.Geometry.Contact.VectorField.ContactLine
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Fibre-linear functions on the symplectization

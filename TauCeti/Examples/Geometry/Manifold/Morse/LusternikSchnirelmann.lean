@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Instances.Icc
 public import TauCeti.Geometry.Manifold.Morse.MinCriticalCount
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
-public import TauCeti.Geometry.Manifold.Morse.Torus
+public import TauCeti.Geometry.Manifold.Morse.Torus.Basic
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.RealProjective
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.Sphere
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Icc
 
 /-!
 # The Lusternik–Schnirelmann bound on small manifolds
@@ -42,6 +44,11 @@ small manifolds and show which hypotheses and conventions the bounds need.
   nonempty.
 * **A point.** Every function has exactly one critical point, the category count is `1` and the
   cup length `0`: `1 ≥ 1 ≥ 0 + 1`.
+* **A manifold with boundary.** On a compact interval `[x, y]`, such as `[0, 1]`, modelled on the
+  half-line `𝓡∂ 1`, the function `f(t) = t` is smooth with derivative `1` everywhere, endpoints
+  included, so it has no critical points. The interval is contractible, so its category count is
+  `1`, and `lsCategoryCount M univ ≤ totalCriticalCount I f` fails: the bound needs `M` to be
+  boundaryless.
 
 ## References
 
@@ -152,7 +159,7 @@ example {f : ℙ ℝ (Fin 3 → ℝ) → ℝ} (hf : ContMDiff 𝓘(ℝ, Fin 2 �
     lsCupLength (ℙ ℝ (Fin 3 → ℝ)) (ZMod 2) = 2 ∧ 3 ≤ totalCriticalCount 𝓘(ℝ, Fin 2 → ℝ) f ∧
       totalCriticalCount 𝓘(ℝ, Fin 2 → ℝ)
         (projectiveMomentFunction ℝ fun i : Fin 3 ↦ (i : ℝ)) = 3 := by
-  have hcup := lsCupLength_projectivization_real_fin_three_zmod_two
+  have hcup := lsCupLength_projectivization_real_zmod_two (N := 2)
   refine ⟨hcup, ?_, ?_⟩
   · have h := lsCupLength_add_one_le_totalCriticalCount (ZMod 2) hf
     rwa [hcup] at h
@@ -168,7 +175,7 @@ example :
     simpa [show ¬Odd 2 by decide] using
       lsCupLength_projectivization_real_of_isUnit_two (N := 2) (k := ℚ)
       (isUnit_iff_ne_zero.2 two_ne_zero)
-  rw [h, lsCupLength_projectivization_real_fin_three_zmod_two]
+  rw [h, lsCupLength_projectivization_real_zmod_two]
   exact ⟨rfl, by simp⟩
 
 /-! ### The empty manifold and a point -/
@@ -198,5 +205,30 @@ example [Subsingleton E] [Unique M] :
   exact ⟨rfl, rfl, rfl⟩
 
 end Degenerate
+
+/-! ### A manifold with boundary -/
+
+section Boundary
+
+variable {x y : ℝ} [Fact (x < y)]
+
+/-- On a compact interval `[x, y]`, a manifold with boundary modelled on the half-line `𝓡∂ 1`, the
+function `f(t) = t` is smooth and has no critical points: its derivative sends the unit tangent
+vector to `1` at every point, the two endpoints included. The interval is contractible, so its
+Lusternik–Schnirelmann count is `1`, and `lsCategoryCount M univ ≤ totalCriticalCount I f` fails:
+the Lusternik–Schnirelmann bound needs a boundaryless manifold. -/
+example : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ (Subtype.val : Icc x y → ℝ) ∧
+    totalCriticalCount (𝓡∂ 1) (Subtype.val : Icc x y → ℝ) = 0 ∧
+    lsCategoryCount (Icc x y) univ = 1 ∧
+    ¬lsCategoryCount (Icc x y) univ ≤ totalCriticalCount (𝓡∂ 1) (Subtype.val : Icc x y → ℝ) := by
+  have hcrit : totalCriticalCount (𝓡∂ 1) (Subtype.val : Icc x y → ℝ) = 0 := by
+    rw [totalCriticalCount_def, criticalPoints_subtypeVal_Icc, encard_empty]
+  have : ContractibleSpace (Icc x y) :=
+    (convex_Icc x y).contractibleSpace (nonempty_Icc.2 (Fact.out : x < y).le)
+  refine ⟨contMDiff_subtypeVal_Icc, hcrit, lsCategoryCount_univ_of_contractibleSpace, ?_⟩
+  rw [hcrit, lsCategoryCount_univ_of_contractibleSpace]
+  exact not_le.2 zero_lt_one
+
+end Boundary
 
 end TauCeti.Examples

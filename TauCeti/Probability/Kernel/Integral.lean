@@ -15,6 +15,7 @@ Integrals against a finite slice of a kernel can be recovered from integrals aga
 normalization by multiplying by one plus the slice's total mass. Only the chosen slice needs
 to be finite; the kernel need not have uniformly bounded masses or even be s-finite.
 These identities let finite-kernel integration results apply to individually finite slices.
+
 -/
 
 public section

@@ -39,6 +39,9 @@ reachability after deleting a set of vertices of `G` is reachability avoiding th
 * `Graph.Walk.vertices_toBidirected` and `Graph.Walk.edges_toBidirected`: the identification
   preserves vertex and edge sequences.
 * `Graph.Walk.isPath_toBidirected_iff`: it preserves and reflects paths.
+* `Graph.Walk.IsTrail.nodup_arrows_toBidirected` and `Graph.Walk.disjoint_arrows_toBidirected`:
+  trails give directed walks with no repeated arrow, and walks with no common edge give directed
+  walks with no common arrow.
 * `TauCeti.ArrowWalk.mem_support_toGraphWalk_iff`: the points on the walk of a directed walk are
   the vertices it visits.
 * `Graph.Walk.isCycle_iff_isCycle_toBidirected_and_isTrail`: an undirected cycle is a directed
@@ -271,6 +274,18 @@ theorem isPath_toBidirected_iff (p : G.Walk x y) (hx : x ∈ V(G)) :
     (p.toBidirected hx).IsPath ↔ p.IsPath := by
   rw [ArrowWalk.isPath_def, isPath_def, ← vertices_toBidirected p hx, List.unattach,
     List.nodup_map_iff Subtype.val_injective]
+
+/-- The directed walk of a trail traverses no arrow twice. -/
+theorem IsTrail.nodup_arrows_toBidirected {p : G.Walk x y} (hp : p.IsTrail) (hx : x ∈ V(G)) :
+    (p.toBidirected hx).arrows.Nodup :=
+  List.Nodup.of_map (fun a ↦ a.2.2.val) <| (edges_toBidirected p hx).symm ▸ (isTrail_def p).1 hp
+
+/-- The directed walks of two walks with no common edge have no common arrow. -/
+theorem disjoint_arrows_toBidirected {x' y' : α} {p : G.Walk x y} {q : G.Walk x' y'}
+    (hpq : p.edges.Disjoint q.edges) (hx : x ∈ V(G)) (hx' : x' ∈ V(G)) :
+    (p.toBidirected hx).arrows.Disjoint (q.toBidirected hx').arrows := fun _ hap haq ↦
+  hpq (edges_toBidirected p hx ▸ List.mem_map_of_mem hap)
+    (edges_toBidirected q hx' ▸ List.mem_map_of_mem haq)
 
 /-- A closed walk is an undirected cycle exactly when its directed walk is a directed cycle and it
 traverses no edge twice. -/

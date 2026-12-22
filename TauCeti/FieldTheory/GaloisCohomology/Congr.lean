@@ -73,7 +73,8 @@ theorem unitsCoeffCongr_smul (e : K ≃+* L) (g : AbsoluteGaloisGroup L)
 def unitsCocyclesCongr (e : K ≃+* L) :
     Z2 (AbsoluteGaloisGroup K) (UnitsCoeff K) →+
       Z2 (AbsoluteGaloisGroup L) (UnitsCoeff L) :=
-  cocyclesMap2 _ _ _ _ e.absoluteGaloisGroupCongr e.unitsCoeffCongr.toAddMonoidHom
+  cocyclesMap2 _ _ _ _ e.absoluteGaloisGroupCongr.toContinuousMonoidHom
+      e.unitsCoeffCongr.toAddMonoidHom
     continuous_of_discreteTopology e.unitsCoeffCongr_smul
 
 /-- The transported cocycle is evaluated at the transported automorphisms, then its value
@@ -120,7 +121,7 @@ theorem unitsH2Congr_symm_mk (e : K ≃+* L)
     (c : Z2 (AbsoluteGaloisGroup L) (UnitsCoeff L)) :
     e.unitsH2Congr.symm (c : H2 (AbsoluteGaloisGroup L) (UnitsCoeff L)) =
       (cocyclesMap2 (AbsoluteGaloisGroup L) (UnitsCoeff L)
-        (AbsoluteGaloisGroup K) (UnitsCoeff K) e.absoluteGaloisGroupCongr.symm
+        (AbsoluteGaloisGroup K) (UnitsCoeff K) e.absoluteGaloisGroupCongr.symm.toContinuousMonoidHom
         e.unitsCoeffCongr.symm.toAddMonoidHom continuous_of_discreteTopology
         (AddEquiv.symm_map_smul_of_map_smul_of_rightInverse e.unitsCoeffCongr
           e.absoluteGaloisGroupCongr e.absoluteGaloisGroupCongr.symm
@@ -156,7 +157,8 @@ coefficient transport. -/
 theorem unitsContinuousH2Congr_apply (e : K ≃+* L)
     (x : continuousCohomology 2 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (UnitsCoeff K))) :
     e.unitsContinuousH2Congr x =
-      continuousCohomologyMap2 _ _ _ _ e.absoluteGaloisGroupCongr e.unitsCoeffCongr.toAddMonoidHom
+      continuousCohomologyMap2 _ _ _ _ e.absoluteGaloisGroupCongr.toContinuousMonoidHom
+          e.unitsCoeffCongr.toAddMonoidHom
         e.unitsCoeffCongr_smul x :=
   continuousCohomologyMap2Equiv_apply _ _ _ _ _ _ _ x
 

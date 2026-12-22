@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.Defs
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.Data.Finsupp.NeLocus
 import Mathlib.Order.Preorder.Finite
 
@@ -15,7 +16,10 @@ import Mathlib.Order.Preorder.Finite
 An index map `s : α → β` induces `Finsupp.lmapDomain M R s : (α →₀ M) →ₗ[R] (β →₀ M)`, sending the
 coefficient at `a` to `s a` (summed on fibres). This file records that the powers of the
 endomorphism `Finsupp.lmapDomain M R f` induced by `f : α → α` are induced by the iterates of
-`f`, together with injectivity results over a commutative semiring `R`.
+`f`, together with injectivity results over a commutative semiring `R`. Over a ring,
+subtracting a transposition of the coordinates gives a multiple of the corresponding basis
+difference. For coefficients in an additive group, the kernel of `Finsupp.lmapDomain M R f` is
+spanned by the differences of basis vectors whose indices `f` identifies.
 
 * For an injective inflationary shift `s : α → α` (`∀ a, a ≤ s a`) and `a + b = 1`, the
   combination `a • id + b • lmapDomain M R s` is injective when `M` is additively cancellative.
@@ -27,6 +31,8 @@ endomorphism `Finsupp.lmapDomain M R f` induced by `f : α → α` are induced b
 
 * `Finsupp.lmapDomain_pow`: `lmapDomain M R f ^ n = lmapDomain M R f^[n]`.
 * `Finsupp.smul_id_add_smul_lmapDomain_injective`.
+* `Finsupp.ker_lmapDomain`: the kernel of `lmapDomain M R f` is spanned by the differences
+  `single a m - single b m` with `f a = f b`.
 * `Finsupp.smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective_iff` and its corollary
   `Finsupp.smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective`.
 -/
@@ -77,7 +83,8 @@ theorem smul_id_add_smul_lmapDomain_injective
   have hbm : b • v m = b • w m := by
     have h' := congrArg (· (s m)) hvw
     simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply, lmapDomain_apply,
-      coe_add, coe_smul, Pi.add_apply, Pi.smul_apply, mapDomain_apply_of_injective hs, hsm] at h'
+      FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+      mapDomain_apply_of_injective hs, hsm] at h'
     exact add_left_cancel h'
   have hsub : (b • v).neLocus (b • w) ⊂ v.neLocus w :=
     (Finset.ssubset_iff_of_subset fun x hx ↦
@@ -133,5 +140,53 @@ theorem smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective
   (smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective_iff hs₀ hs₁ hdisj).2 fun v w h ↦ by
     rw [← one_smul R v, ← one_smul R w, ← hab, add_smul, add_smul,
       hf₀ (congrArg Prod.fst h), hf₁ (congrArg Prod.snd h)]
+
+/-- Subtracting the transposition of two coordinates gives a multiple of the corresponding
+basis difference. -/
+theorem sub_lmapDomain_swap_mem_span {R σ : Type*} [Ring R] [DecidableEq σ]
+    (m : σ →₀ R) (i j : σ) :
+    m - lmapDomain R R (Equiv.swap i j) m ∈
+      R ∙ (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j) := by
+  by_cases h : i = j
+  · subst j
+    simp
+  refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
+  ext l
+  rcases eq_or_ne l i with rfl | hi
+  · simp [lmapDomain_apply, mapDomain_equiv_apply, h]
+  rcases eq_or_ne l j with rfl | hj
+  · simp [lmapDomain_apply, mapDomain_equiv_apply, Ne.symm h]
+  · simp [lmapDomain_apply, mapDomain_equiv_apply, hi, hj,
+      Equiv.swap_apply_of_ne_of_ne]
+
+/-- **The kernel of a relabelling.** For coefficients in an additive group `M`, the kernel of the
+linear map induced by an index map `f : α → β` is spanned by the differences
+`single a m - single b m` of two basis vectors with the same coefficient whose indices `f`
+identifies. -/
+theorem ker_lmapDomain {α β R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    (f : α → β) :
+    LinearMap.ker (lmapDomain M R f) =
+      Submodule.span R {c | ∃ (a b : α) (m : M), f a = f b ∧ c = single a m - single b m} := by
+  classical
+  refine le_antisymm (fun c hc => ?_) (Submodule.span_le.2 ?_)
+  · rw [LinearMap.mem_ker, lmapDomain_apply] at hc
+    rcases isEmpty_or_nonempty α with hα | hα
+    · rw [Subsingleton.elim c 0]
+      exact zero_mem _
+    -- Relabel `c` along a representative `g a` of the fibre of `f` through each `a`: the result
+    -- is the image of `mapDomain f c = 0`, and `c` differs from it by a sum of basis differences.
+    let g : α → α := Function.invFun f ∘ f
+    have hg (a : α) : f a = f (g a) := (Function.invFun_eq ⟨a, rfl⟩).symm
+    have hgc : (c.sum fun a m => single (g a) m) = 0 := by
+      -- This sum is `mapDomain g c` by definition, and `g` factors through `f`.
+      change mapDomain g c = 0
+      rw [mapDomain_comp, hc, mapDomain_zero]
+    have hc' : c = c.sum fun a m => single a m - single (g a) m := by
+      rw [sum_sub, sum_single, hgc, sub_zero]
+    rw [hc']
+    exact Submodule.finsuppSum_mem _ _ _ _ fun a _ =>
+      Submodule.subset_span ⟨a, g a, c a, hg a, rfl⟩
+  · rintro _ ⟨a, b, m, hab, rfl⟩
+    simp [mapDomain_sub, hab]
 
 end Finsupp

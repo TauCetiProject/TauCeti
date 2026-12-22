@@ -28,6 +28,29 @@ universe v u w z
 
 variable {D : Type u} [Category.{v} D] {C : D ⥤ Cat.{w, z}}
 
+/-- The projection to the common fibre of a constant Grothendieck construction. -/
+abbrev fromConstant {J : Type u} [Category.{v} J] (A : Cat.{w, z}) :
+    Grothendieck ((Functor.const J).obj A) ⥤ A where
+  obj X := X.fiber
+  map f := f.fiber
+  map_id _ := rfl
+  map_comp _ _ := by
+    simp [Grothendieck.comp_fiber]
+
+@[simp]
+theorem fromConstant_obj {J : Type u} [Category.{v} J] (A : Cat.{w, z})
+    (X : Grothendieck ((Functor.const J).obj A)) :
+    (fromConstant A).obj X = X.fiber := by
+  unfold fromConstant
+  rfl
+
+@[simp]
+theorem fromConstant_map {J : Type u} [Category.{v} J] (A : Cat.{w, z})
+    {X Y : Grothendieck ((Functor.const J).obj A)} (f : X ⟶ Y) :
+    (fromConstant A).map f = f.fiber := by
+  unfold fromConstant
+  rfl
+
 /-- A morphism is canonical transport followed by its fiber morphism. -/
 theorem ιNatTrans_app_comp_ι_map {X Y : Grothendieck C} (h : X ⟶ Y) :
     (ιNatTrans h.base).app X.fiber ≫ (ι C Y.base).map h.fiber = h := by

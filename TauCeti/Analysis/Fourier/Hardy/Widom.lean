@@ -63,7 +63,7 @@ theorem id_sub_finiteProjection_comp_toeplitz_comp_finiteProjection
     (b : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (n : ℕ) :
     (ContinuousLinearMap.id ℂ HardySpace - hardyBasis.finiteProjection n) ∘L toeplitz b ∘L
         hardyBasis.finiteProjection n =
-      toeplitz (fourierLp (T := 1) ∞ ((n + 1 : ℕ) : ℤ)) ∘L classicalHankel b ∘L
+      toeplitz (AddCircle.fourierLp (T := 1) ∞ ((n + 1 : ℕ) : ℤ)) ∘L classicalHankel b ∘L
         hardyBasis.finiteReflection n := by
   apply hardyBasis.ext_inner_apply hardyBasis
   intro i j
@@ -96,7 +96,7 @@ theorem finiteProjection_comp_toeplitz_comp_id_sub_finiteProjection
         (ContinuousLinearMap.id ℂ HardySpace - hardyBasis.finiteProjection n) =
       hardyBasis.finiteReflection n ∘L classicalHankel (Lp.compMeasurePreserving (fun t ↦ -t)
         (Measure.measurePreserving_neg AddCircle.haarAddCircle) a) ∘L
-          toeplitz (fourierLp (T := 1) ∞ (-((n + 1 : ℕ) : ℤ))) := by
+          toeplitz (AddCircle.fourierLp (T := 1) ∞ (-((n + 1 : ℕ) : ℤ))) := by
   simpa only [ContinuousLinearMap.adjoint_comp, LinearIsometryEquiv.map_sub,
     ContinuousLinearMap.adjoint_id,
     HilbertBasis.adjoint_finiteProjection, HilbertBasis.adjoint_finiteReflection,

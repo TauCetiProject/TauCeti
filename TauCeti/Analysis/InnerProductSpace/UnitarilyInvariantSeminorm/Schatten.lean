@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Gauge
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 
@@ -41,6 +41,8 @@ rectangular factors `C`. Its endpoints are the nuclear seminorm (`p = 1`), the F
   `TauCeti.UnitarilyInvariantSeminorm.schatten_comp_comp_le`: the ideal inequalities.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_one`, `schatten_two`, `schatten_top`: the
   nuclear, Frobenius and operator-norm endpoints.
+* `TauCeti.UnitarilyInvariantSeminorm.schatten_eq_opNorm_of_finrank_eq_one`: on a
+  one-dimensional domain every Schatten seminorm is the operator norm.
 * `LinearMap.norm_toContinuousLinearMap_le_frobenius`,
   `LinearMap.frobenius_le_sqrt_finrank_mul_norm_toContinuousLinearMap`:
   `‖A‖ ≤ ‖A‖_F ≤ √(dim E) ‖A‖`, with `LinearMap.norm_toContinuousLinearMap_lt_frobenius`:
@@ -79,7 +81,7 @@ singular values, where `n = dim E`. -/
 theorem schatten_apply (A : E →ₗ[𝕜] F) :
     schatten 𝕜 E F p A = ‖WithLp.toLp p fun i : Fin (finrank 𝕜 E) ↦ A.singularValues i‖ := by
   rw [schatten, ofIsSymmetricGauge_apply, Seminorm.comp_apply, coe_normSeminorm,
-    LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv]
+    LinearEquiv.coe_toLinearMap, WithLp.coe_symm_linearEquiv]
 
 /-- For finite `p`, the Schatten `p`-seminorm is `‖A‖_p = (∑ᵢ σᵢ(A)ᵖ)^(1/p)`. -/
 theorem schatten_apply_of_ne_top (hp : p ≠ ∞) (A : E →ₗ[𝕜] F) :
@@ -175,6 +177,21 @@ theorem schatten_top : schatten 𝕜 E F ∞ = opNorm 𝕜 E F := by
   rw [Real.norm_of_nonneg (A.singularValues_nonneg _)]
   exact A.singularValues_antitone (Nat.zero_le _)
 
+/-- On a one-dimensional domain every Schatten seminorm is the operator norm: a single singular
+value is its own `ℓᵖ` norm. -/
+theorem schatten_eq_opNorm_of_finrank_eq_one (hE : finrank 𝕜 E = 1) :
+    schatten 𝕜 E F p = opNorm 𝕜 E F := by
+  ext A
+  rw [schatten_apply, opNorm_apply, A.norm_toContinuousLinearMap_eq_singularValues_zero]
+  -- The tuple of singular values has the single coordinate `σ₀(A)`.
+  have h0 : 0 < finrank 𝕜 E := by omega
+  have hsingle : (WithLp.toLp p fun i : Fin (finrank 𝕜 E) ↦ A.singularValues i) =
+      PiLp.single p (⟨0, h0⟩ : Fin (finrank 𝕜 E)) (A.singularValues 0) := by
+    ext i
+    obtain rfl : i = ⟨0, h0⟩ := Fin.ext (by omega)
+    simp
+  rw [hsingle, PiLp.norm_single, Real.norm_of_nonneg (A.singularValues_nonneg 0)]
+
 /-! ### Adjoints and ideal inequalities -/
 
 /-- The adjoint transport of the Schatten `p`-seminorm on `E →ₗ[𝕜] F` is the Schatten
@@ -220,7 +237,7 @@ theorem schatten_comp_le_left {G : Type*} [NormedAddCommGroup G] [InnerProductSp
       simp only [Pi.abs_apply, Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_nonneg hc,
         abs_of_nonneg (LinearMap.singularValues_nonneg _ _)]
       exact LinearMap.singularValues_comp_le C A hC i
-  simp only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_coe,
+  simp only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap,
     WithLp.coe_symm_linearEquiv, WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg hc] at h
   rwa [schatten_apply, schatten_apply]
 

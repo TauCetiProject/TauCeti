@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Tactic.Group
 public import TauCeti.GroupTheory.FreeGroup.StartsWith
+public import TauCeti.GroupTheory.PowersGroup
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
@@ -32,8 +33,8 @@ with `γⱼ = b^j w` form the required partition.
 
 ## Main results
 
-* `FreeGroup.exists_powers_partition`: the Powers partition property of a free group on a type of
-  generators with two distinct elements.
+* `FreeGroup.isPowersGroup`: a free group on a type of generators with two distinct elements has the
+  Powers partition property, `TauCeti.IsPowersGroup`.
 
 ## References
 
@@ -117,15 +118,10 @@ end Partition
 Corollary 12(i)). For a free group on a type of generators with two distinct elements `a ≠ b`, of
 arbitrary cardinality, every finite set `F` of nontrivial elements and every `N`, there are a
 partition `FreeGroup α = C ⊔ D` and elements `γ_1, …, γ_N` such that `f • C` is disjoint from `C`
-for every `f ∈ F` and the translates `γ_j • D` are pairwise disjoint. -/
-theorem exists_powers_partition (a b : α) (hab : a ≠ b) (F : Finset (FreeGroup α))
-    (hF : ∀ f ∈ F, f ≠ 1) (N : ℕ) :
-    ∃ (C D : Set (FreeGroup α)) (γ : Fin N → FreeGroup α),
-      Disjoint C D ∧ C ∪ D = Set.univ ∧
-      (∀ f ∈ F, Disjoint ((fun x : FreeGroup α => f * x) '' C) C) ∧
-      Pairwise (fun i j : Fin N =>
-        Disjoint ((fun x : FreeGroup α => γ i * x) '' D)
-          ((fun x : FreeGroup α => γ j * x) '' D)) := by
+for every `f ∈ F` and the translates `γ_j • D` are pairwise disjoint: the free group is a Powers
+group. -/
+theorem isPowersGroup (a b : α) (hab : a ≠ b) : TauCeti.IsPowersGroup (FreeGroup α) := by
+  refine TauCeti.isPowersGroup_iff.2 fun F hF N ↦ ?_
   classical
   -- `B` is the set of elements beginning with `b` or `b⁻¹`; `C` and `D` are its preimage and the
   -- preimage of its complement under left multiplication by `w = a b^L`.

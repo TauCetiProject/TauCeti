@@ -223,6 +223,18 @@ theorem _root_.CovariantDerivative.IsMetricCompatible.isKillingField_of_forall_e
 
 end Connection
 
+/-- A smooth gradient is Killing if its Hessian vanishes on the diagonal. -/
+theorem isKillingField_mgradient_of_hessian_apply_self_eq_zero
+    [FiniteDimensional ℝ E] [T2Space M]
+    [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] {f : M → ℝ}
+    (hX : ContMDiff I I.tangent ∞ (T% (mgradient I f)))
+    (hz : ∀ x (v : TangentSpace I x), hessian I f x v v = 0) :
+    IsKillingField I (mgradient I f) :=
+  ((isMetricCompatible_leviCivitaConnection (M := M) I).isKillingField_iff_inner_self
+    (torsion_leviCivitaConnection_eq_zero I)).2
+      ⟨hX, fun x v ↦ by
+        simpa only [I.hessian_eq_inner_leviCivitaConnection_mgradient] using hz x v⟩
+
 section Divergence
 
 variable [FiniteDimensional ℝ E] [T2Space M]

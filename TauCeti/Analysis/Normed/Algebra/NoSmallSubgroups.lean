@@ -11,9 +11,6 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Tactic.NoncommRing
-import Mathlib.Topology.Algebra.ClopenNhdofOne
-import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Separation.Connected
 
 /-!
 # No small subgroups in the units of a normed ring
@@ -28,8 +25,9 @@ Mathlib's `Circle.eq_one_of_forall_pow_mem_centeredArc_pi_div_two` is the analog
 version here applies to characters with values in `ℂˣ` that need not be unitary.
 
 Integer norm homogeneity is expressed by `NormSMulClass ℤ A`. It holds in every real normed
-space, but also permits rings without a real scalar action. For a generic real normed space,
-the instance can be supplied locally using `norm_zsmul` from
+space, but also permits rings without a real scalar action. For bounded operators over a normed
+`ℝ`-algebra it is the instance `ContinuousLinearMap.normSMulClass_int`. For a generic real normed
+space, the instance can be supplied locally using `norm_zsmul` from
 `Mathlib.Analysis.Normed.Module.Basic`:
 
 ```lean
@@ -40,7 +38,9 @@ have : NormSMulClass ℤ A :=
 For a continuous homomorphism `f` from a topological group `G` to `Aˣ`, the preimage of such a
 ball is a neighbourhood of `1`, and every subgroup of `G` inside it lies in the kernel of `f`.
 This is how a continuous character of a group with arbitrarily small open subgroups, such as the
-units of a nonarchimedean local field, is seen to be trivial on one of them.
+units of a nonarchimedean local field, is seen to be trivial on one of them. The consequences for
+profinite groups, whose continuous homomorphisms into `Aˣ` have open kernel, are proved for all
+targets without small subgroups in `TauCeti.Topology.Algebra.Group.NoSmallSubgroups`.
 
 ## Main results
 
@@ -50,8 +50,6 @@ units of a nonarchimedean local field, is seen to be trivial on one of them.
   a fixed distance `r < 1` of `1` is `1`.
 * `ContinuousMonoidHom.exists_mem_nhds_one_forall_le_ker`: a continuous homomorphism into `Aˣ` is
   trivial on every subgroup contained in a suitable neighbourhood of `1`.
-* `ContinuousMonoidHom.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace`: a continuous
-  homomorphism from a profinite group into `Aˣ` has open kernel.
 -/
 
 public section
@@ -123,15 +121,5 @@ theorem exists_mem_nhds_one_forall_le_ker (f : G →ₜ* Aˣ) :
     have hn : ‖(f (g ^ n) : A) - 1‖ < 1 / 2 := hH (H.pow_mem hg n)
     rw [map_pow, Units.val_pow_eq_pow_val] at hn
     exact hn.le
-
-/-- A continuous homomorphism from a profinite group to the units of a normed ring whose norm
-is homogeneous under integer scalar multiplication has open kernel. -/
-theorem isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
-    [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] (f : G →ₜ* Aˣ) :
-    IsOpen (f.ker : Set G) := by
-  obtain ⟨N, hN, hNker⟩ := f.exists_mem_nhds_one_forall_le_ker
-  obtain ⟨U, hUN, hU, h1U⟩ := mem_nhds_iff.mp hN
-  obtain ⟨H, hH⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU h1U
-  exact Subgroup.isOpen_mono (hNker H.toSubgroup (hH.trans hUN)) H.isOpen
 
 end ContinuousMonoidHom

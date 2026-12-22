@@ -153,7 +153,7 @@ theorem integral_mul_inner_kahlerForm_eq {F : V → V [⋀^Fin 2]→L[ℝ] ℝ} 
     rw [show v = ![v 0, v 1] from (FinVec.etaExpand_eq v).symm]
     simp only [wedge_apply_one_one, ContinuousLinearMap.liouvilleFormCLM_apply, hB, lam,
       ofSubsingleton_apply_apply, _root_.smul_apply, coe_innerSL_apply, smul_eq_mul, nsmul_eq_mul,
-      Matrix.cons_val_fin_one, Nat.cast_ofNat, coe_smul, Pi.smul_apply]
+      Matrix.cons_val_fin_one, Nat.cast_ofNat]
     ring
   -- Integration by parts, `∫ dλ ∧ g F = ∫ λ ∧ d(g F)`, with `d(g F) = dg ∧ F` as `dF = 0`.
   have h := e.toBasis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (k := 1) (l := 2)
@@ -166,7 +166,7 @@ theorem integral_mul_inner_kahlerForm_eq {F : V → V [⋀^Fin 2]→L[ℝ] ℝ} 
   refine (integral_congr_ae (Eventually.of_forall fun x ↦ ?_)).trans
     (h.trans (integral_congr_ae (Eventually.of_forall fun x ↦ ?_)))
   · rw [hc, extDeriv_liouvilleFormCLM_symplecticForm hJ, Pi.smul_apply', wedge_smul_right,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+      smul_apply, smul_eq_mul,
       wedge_alternatingFormEquiv_kahlerForm_apply h₀ h₂ hkl]
   · dsimp only
     rw [extDeriv_function_smul (hg.differentiable one_ne_zero x) (hF.differentiable one_ne_zero x),
@@ -180,7 +180,7 @@ theorem integral_mul_inner_kahlerForm_eq {F : V → V [⋀^Fin 2]→L[ℝ] ℝ} 
     have hcast : (e ∘ finCongr (hkl.trans Fact.out) : Fin (1 + (1 + 2)) → V) =
         (e ∘ finCongr (hkl.trans Fact.out)) ∘ Fin.cast (Nat.add_assoc 1 1 2).symm :=
       funext fun _ ↦ by simp
-    rw [hc, hA, hcast, ← hassoc, hdg, wedge_smul_left, ContinuousAlternatingMap.smul_apply,
+    rw [hc, hA, hcast, ← hassoc, hdg, wedge_smul_left, smul_apply,
       smul_eq_mul, wedge_wedge_ofSubsingleton_innerSL_apply h₀ h₂ hkl]
 
 include h₀ h₂ hkl he in
@@ -214,10 +214,8 @@ theorem integral_mul_inner_kahlerForm_le {F : V → V [⋀^Fin 2]→L[ℝ] ℝ} 
     fun x ↦ ?_
   set F₂ := (alternatingFormEquiv V 2).symm (F x)
   -- Pointwise, `F(x, J x) = B(x, x) ≥ (⟪ω, F⟫ / 2 - ‖F⁻‖ / √2) ‖x‖²`.
-  have hBx : J.hermitianForm F₂ x x = F x ![x, J x] := by
-    rw [hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
   have hb := (abs_le.1 (abs_hermitianForm_apply_self_sub_le h₀ h₂ hkl he F₂ x)).1
-  rw [hBx] at hb
+  rw [J.hermitianForm_alternatingFormEquiv_symm_apply_self] at hb
   have hd : 0 ≤ -deriv φ (‖x‖ ^ 2) := neg_nonneg.2 (hφ' _ (by positivity))
   nlinarith [mul_le_mul_of_nonneg_left hb hd]
 

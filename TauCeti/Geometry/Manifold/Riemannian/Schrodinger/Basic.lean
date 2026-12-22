@@ -75,8 +75,7 @@ theorem scalarSchrodingerForm_eq_dirichletEnergy_add_of_hasCompactSupport
           ∂riemannianVolume I (WithMetric g) := by
   have hφ' : ContMDiff I 𝓘(ℝ) 1 (φ ∘ (WithMetric.ofWithMetric : WithMetric g → M)) :=
     hφ.comp WithMetric.contMDiff_ofWithMetric
-  have hc' : HasCompactSupport (φ ∘ (WithMetric.ofWithMetric : WithMetric g → M)) := by
-    simpa only [WithMetric.coe_homeomorph] using hc.comp_homeomorph (WithMetric.homeomorph g)
+  have hc' := hc.comp_ofWithMetric (g := g)
   have hcSq : HasCompactSupport (fun x : WithMetric g ↦ φ x.ofWithMetric ^ 2) :=
     hc'.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)
   have hcP : HasCompactSupport (fun x : WithMetric g ↦ P x.ofWithMetric * φ x.ofWithMetric ^ 2) :=

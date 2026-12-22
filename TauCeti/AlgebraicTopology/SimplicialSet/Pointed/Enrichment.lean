@@ -52,15 +52,12 @@ instance enrichedCategory : EnrichedCategory SSet.{u} PointedSSet.{u} where
         rfl }
   id_comp X Y := by
     ext n φ
-    apply Subtype.ext
     rfl
   comp_id X Y := by
     ext n φ
-    apply Subtype.ext
     rfl
   assoc W X Y Z := by
     ext n φ
-    apply Subtype.ext
     rfl
 
 /-- The enrichment uses precisely the existing based mapping object. -/

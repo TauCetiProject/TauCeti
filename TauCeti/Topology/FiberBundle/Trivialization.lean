@@ -11,7 +11,9 @@ public import Mathlib.Topology.FiberBundle.Basic
 # Preferred trivializations and disjoint unions of trivializations
 
 Near a point `v₀` of the total space of a fibre bundle, every point lies over the base set of the
-preferred trivialization at the base point `v₀.proj`, so it can be read in that trivialization.
+preferred trivialization at the base point `v₀.proj`, so it can be read in that trivialization;
+likewise near a point `b` of the base, every point lies in the base set of the preferred
+trivialization at `b`.
 A compact subset of the total space lies over finitely many preferred trivializing base sets.
 An arbitrary family of trivializations over pairwise disjoint open base sets glues to one
 trivialization over their union, with the same forward and inverse maps on each constituent.
@@ -32,8 +34,12 @@ fibre is a bijection onto the base.
 
 * `Bundle.TotalSpace.eventually_proj_mem_baseSet_trivializationAt`: near `v₀`, points lie over
   the base set of the trivialization at `v₀.proj`.
+* `FiberBundle.eventually_mem_baseSet_trivializationAt`: near a base point `b`, points lie in the
+  base set of the trivialization at `b`.
 * `IsCompact.exists_finset_subset_preimage_biUnion_baseSet`: a compact subset of the total
   space lies over a finite union of preferred trivializing base sets.
+* `FiberBundle.exists_finset_biUnion_baseSet_eq_univ`: over a compact base, finitely many
+  trivializations, with model fibre changed along a homeomorphism, cover the base.
 * `TauCeti.continuous_of_forall_exists_trivialization`: a locally trivial map is continuous.
 * `Homeomorph.toTrivialization`: a homeomorphism `Z ≃ₜ B × F` over `B` is a trivialization of the
   projection `Z → B` over all of `B`.
@@ -46,13 +52,22 @@ fibre is a bijection onto the base.
 * `Bundle.Trivialization.isOpen_preimage`: the preimage under `proj` of an open subset of
   `e.baseSet` is open.
 * `Bundle.Trivialization.eq_of_apply_eq`: a trivialization is injective over its base set.
+* `Bundle.Trivialization.eq_of_proj_eq_of_snd_eq`: two points over the base set with the same
+  projection and fibre coordinate are equal.
 * `Bundle.Trivialization.coe_restrOpen`, `Bundle.Trivialization.coe_restrOpen_symm`,
   `Bundle.Trivialization.restrOpen_baseSet`: the restriction of a trivialization to an open set of
   the base keeps its forward and inverse maps and intersects its base set with that set.
-* `Bundle.Trivialization.op_smul_symm`, `Bundle.Trivialization.op_smul_symm_one`, and
-  `Bundle.Trivialization.op_snd_smul_symm_one`: for a right-equivariant trivialization, the
-  inverse turns right multiplication into the right action and recovers points over `e.baseSet`
-  from the unit section.
+* `Bundle.Trivialization.transFiberHomeomorph_baseSet`,
+  `Bundle.Trivialization.transFiberHomeomorph_symm_apply`: changing the fibre of a trivialization
+  along a homeomorphism `h` keeps its base set, and its inverse applies `h.symm` to the fibre
+  coordinate first.
+* `Bundle.Trivialization.op_smul_symm`, `Bundle.Trivialization.op_smul_symm_one`,
+  `Bundle.Trivialization.op_snd_smul_symm_one`, and `Bundle.Trivialization.op_inv_mul_smul`: for a
+  right-equivariant trivialization, the inverse turns right multiplication into the right action,
+  recovers points over `e.baseSet` from the unit section, and transports points in the same fibre.
+* `Bundle.Trivialization.snd_smul_symm_one`: the left-action counterpart of
+  `Bundle.Trivialization.op_snd_smul_symm_one`, recovering points over `e.baseSet` from the unit
+  section of a left-equivariant trivialization.
 * `Bundle.Trivialization.symm_mk_coordChange`: the inverse of `e₂` undoes the coordinate change
   from `e₁` to `e₂`, landing on the point with the original fibre coordinate in `e₁`.
 * `Bundle.Trivialization.equivAt`: a trivialization as an equivalence between the fibre over a
@@ -62,6 +77,9 @@ fibre is a bijection onto the base.
 * `Bundle.Trivialization.map_mem_sheet_iff`, `Bundle.Trivialization.map_symm_eq_of_mem_sheet`:
   a continuous map `g` over the base, between two trivialized maps with discrete target fibre,
   carries the sheets of `p` over a preconnected set onto sheets of `q`.
+* `TauCeti.nonempty_fiber_of_nonempty`: a bundle with nonempty model fibre has nonempty fibres.
+* `Bundle.Trivialization.compHomeomorphOfEq`: pre-composing a trivialization with a homeomorphism
+  intertwining two projections.
 * `TauCeti.subsingleton_fiber_of_subsingleton`, `TauCeti.bijective_proj_of_subsingleton`: a fibre
   bundle whose model fibre is a point has point fibres, and with a chosen point in each fibre its
   projection is a bijection.
@@ -109,6 +127,60 @@ theorem continuousOn_coordChange (e₁ e₂ : Trivialization F proj) :
     fun p hp ↦ ?_
   simp only [Function.comp_apply, e₂.coe_coe, ← e₁.mk_coordChange e₂ hp.1.1 hp.1.2 p.2]
 
+/-- Pre-compose a trivialization `t : Trivialization F proj` with a homeomorphism `h : Z' ≃ₜ Z`
+intertwining `proj` with another projection `proj' : Z' → B`. -/
+def compHomeomorphOfEq {Z' : Type*} [TopologicalSpace Z'] {proj' : Z' → B}
+    (t : Trivialization F proj) (h : Z' ≃ₜ Z) (hproj : ∀ p, proj (h p) = proj' p) :
+    Trivialization F proj' where
+  toOpenPartialHomeomorph := (t.compHomeomorph h).toOpenPartialHomeomorph
+  baseSet := t.baseSet
+  open_baseSet := t.open_baseSet
+  source_eq := by
+    ext p
+    -- `(t.compHomeomorph h).baseSet` is definitionally `t.baseSet`.
+    exact (t.compHomeomorph h).mem_source.trans
+      (by simp only [Function.comp_apply, hproj p, mem_preimage]; rfl)
+  target_eq := (t.compHomeomorph h).target_eq
+  proj_toFun p hp := ((t.compHomeomorph h).proj_toFun p hp).trans (hproj p)
+
+/-- Evaluating `t.compHomeomorphOfEq h hproj` at `p` applies `t` to `h p`. -/
+@[simp]
+theorem compHomeomorphOfEq_apply {Z' : Type*} [TopologicalSpace Z'] {proj' : Z' → B}
+    (t : Trivialization F proj) (h : Z' ≃ₜ Z) (hproj : ∀ p, proj (h p) = proj' p) (p : Z') :
+    t.compHomeomorphOfEq h hproj p = t (h p) := (rfl)
+
+/-- Base set of `t.compHomeomorphOfEq h hproj`. -/
+@[simp]
+theorem compHomeomorphOfEq_baseSet {Z' : Type*} [TopologicalSpace Z'] {proj' : Z' → B}
+    (t : Trivialization F proj) (h : Z' ≃ₜ Z) (hproj : ∀ p, proj (h p) = proj' p) :
+    (t.compHomeomorphOfEq h hproj).baseSet = t.baseSet := (rfl)
+
+/-- Source of `t.compHomeomorphOfEq h hproj`. -/
+@[simp]
+theorem compHomeomorphOfEq_source {Z' : Type*} [TopologicalSpace Z'] {proj' : Z' → B}
+    (t : Trivialization F proj) (h : Z' ≃ₜ Z) (hproj : ∀ p, proj (h p) = proj' p) :
+    (t.compHomeomorphOfEq h hproj).source = h ⁻¹' t.source := by
+  ext p
+  rw [mem_source, compHomeomorphOfEq_baseSet, ← hproj p, ← t.mem_source, mem_preimage]
+
+/-- Partial-homeomorphism inverse of `t.compHomeomorphOfEq h hproj`. -/
+@[simp]
+theorem compHomeomorphOfEq_toOpenPartialHomeomorph_symm_apply {Z' : Type*} [TopologicalSpace Z']
+    {proj' : Z' → B} (t : Trivialization F proj) (h : Z' ≃ₜ Z)
+    (hproj : ∀ p, proj (h p) = proj' p) (q : B × F) :
+    (t.compHomeomorphOfEq h hproj).toOpenPartialHomeomorph.symm q =
+      h.symm (t.toOpenPartialHomeomorph.symm q) := (rfl)
+
+/-- Coordinate changes between trivializations transported along the same homeomorphism equal the
+original coordinate changes. -/
+@[simp]
+theorem compHomeomorphOfEq_coordChange {Z' : Type*} [TopologicalSpace Z'] {proj' : Z' → B}
+    (t₁ t₂ : Trivialization F proj) (h : Z' ≃ₜ Z) (hproj : ∀ p, proj (h p) = proj' p) :
+    (t₁.compHomeomorphOfEq h hproj).coordChange (t₂.compHomeomorphOfEq h hproj) =
+      t₁.coordChange t₂ := by
+  ext b v
+  simp [Trivialization.coordChange]
+
 /-- The restriction of a trivialization to an open set has the original forward map. -/
 @[simp]
 theorem coe_restrOpen (e : Trivialization F proj) (s : Set B) (hs : IsOpen s) :
@@ -128,6 +200,21 @@ theorem restrOpen_baseSet (e : Trivialization F proj) (s : Set B) (hs : IsOpen s
     (e.restrOpen s hs).baseSet = e.baseSet ∩ s :=
   (rfl)
 
+/-- Changing the fibre of a trivialization along a homeomorphism keeps its base set. -/
+@[simp]
+theorem transFiberHomeomorph_baseSet {F' : Type*} [TopologicalSpace F']
+    (e : Trivialization F proj) (h : F ≃ₜ F') : (e.transFiberHomeomorph h).baseSet = e.baseSet :=
+  (rfl)
+
+/-- The inverse of a trivialization whose fibre is changed along a homeomorphism `h` applies
+`h.symm` to the fibre coordinate before the original inverse. -/
+@[simp]
+theorem transFiberHomeomorph_symm_apply {F' : Type*} [TopologicalSpace F']
+    (e : Trivialization F proj) (h : F ≃ₜ F') (x : B × F') :
+    (e.transFiberHomeomorph h).toOpenPartialHomeomorph.symm x =
+      e.toOpenPartialHomeomorph.symm (x.1, h.symm x.2) :=
+  (rfl)
+
 /-- For a trivialization `e` of `proj`, the preimage of an open subset of `e.baseSet` is open. -/
 theorem isOpen_preimage (e : Trivialization F proj) {s : Set B} (hs : IsOpen s)
     (hsub : s ⊆ e.baseSet) : IsOpen (proj ⁻¹' s) := by
@@ -139,6 +226,13 @@ image under `e` are equal. -/
 theorem eq_of_apply_eq (e : Trivialization F proj) {a b : Z} (ha : proj a ∈ e.baseSet)
     (hb : proj b ∈ e.baseSet) (h : e a = e b) : a = b :=
   e.toOpenPartialHomeomorph.injOn (e.mem_source.2 ha) (e.mem_source.2 hb) h
+
+/-- Two points over `e.baseSet` with the same projection and the same fibre coordinate under a
+trivialization `e` are equal. -/
+theorem eq_of_proj_eq_of_snd_eq (e : Trivialization F proj) {a b : Z} (ha : proj a ∈ e.baseSet)
+    (hp : proj a = proj b) (hs : (e a).2 = (e b).2) : a = b := by
+  have hb : proj b ∈ e.baseSet := hp ▸ ha
+  exact e.eq_of_apply_eq ha hb <| by rw [← e.mk_proj_snd' ha, ← e.mk_proj_snd' hb, hp, hs]
 
 section Equivariant
 
@@ -182,6 +276,44 @@ theorem op_snd_smul_symm_one {G : Type*} [TopologicalSpace G] [MulOneClass G] [S
     {p : Z} (hp : proj p ∈ e.baseSet) :
     op (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) = p :=
   (e.op_smul_symm_one hproj he hp (e p).2).trans (e.symm_apply_mk_proj (e.mem_source.2 hp))
+
+/-- Over the base set of a trivialization `e` whose fibre coordinate intertwines a left scalar
+multiplication on `Z` preserving `proj` with left multiplication on `G`, every point `p` is
+recovered by acting on the unit section `e.toOpenPartialHomeomorph.symm (proj p, 1)` by its fibre
+coordinate `(e p).2`. This is the counterpart for left actions of
+`Bundle.Trivialization.op_snd_smul_symm_one`. -/
+theorem snd_smul_symm_one {G : Type*} [TopologicalSpace G] [MulOneClass G] [SMul G Z]
+    (e : Trivialization G proj)
+    (hproj : ∀ (g : G) (p : Z), proj (g • p) = proj p)
+    (he : ∀ (g : G) (p : Z), proj p ∈ e.baseSet → (e (g • p)).2 = g * (e p).2)
+    {p : Z} (hp : proj p ∈ e.baseSet) :
+    (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) = p := by
+  have hw : proj (e.toOpenPartialHomeomorph.symm (proj p, 1)) = proj p := e.proj_symm_apply' hp
+  have hgw : proj ((e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1)) = proj p :=
+    (hproj _ _).trans hw
+  have hs : (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) ∈ e.source := by
+    rw [e.mem_source, hgw]
+    exact hp
+  have hw' : proj (e.toOpenPartialHomeomorph.symm (proj p, 1)) ∈ e.baseSet := by
+    rw [hw]
+    exact hp
+  rw [← e.symm_apply_mk_proj hs, hgw, he _ _ hw', e.apply_symm_apply' hp, mul_one,
+    e.symm_apply_mk_proj (e.mem_source.2 hp)]
+
+/-- Over the base set of a right-equivariant trivialization `e`, acting on `p` by
+`(e p).2⁻¹ * (e q).2` sends `p` to `q` whenever `proj p = proj q`. -/
+theorem op_inv_mul_smul {G : Type*} [TopologicalSpace G] [Group G] [SMul Gᵐᵒᵖ Z]
+    (e : Trivialization G proj)
+    (hproj : ∀ (g : G) (p : Z), proj (op g • p) = proj p)
+    (he : ∀ (g : G) (p : Z), proj p ∈ e.baseSet → (e (op g • p)).2 = (e p).2 * g)
+    {p q : Z} (hp : proj p ∈ e.baseSet) (hpq : proj p = proj q) :
+    op ((e p).2⁻¹ * (e q).2) • p = q := by
+  have hq : proj q ∈ e.baseSet := hpq ▸ hp
+  have hsrc : op ((e p).2⁻¹ * (e q).2) • p ∈ e.source :=
+    e.mem_source.2 (by rw [hproj]; exact hp)
+  refine e.toOpenPartialHomeomorph.injOn hsrc (e.mem_source.2 hq) (Prod.ext ?_ ?_)
+  · rw [e.coe_coe, e.coe_fst hsrc, e.coe_fst (e.mem_source.2 hq), hproj, hpq]
+  · rw [e.coe_coe, he _ p hp, mul_inv_cancel_left]
 
 end Equivariant
 
@@ -240,6 +372,12 @@ variable {B F : Type*} [TopologicalSpace B] [TopologicalSpace F] {E : B → Type
   [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
 
 variable (F E) in
+/-- Near a point `b` of the base, every point lies in the base set of the trivialization at `b`. -/
+theorem eventually_mem_baseSet_trivializationAt (b : B) :
+    ∀ᶠ y in 𝓝 b, y ∈ (trivializationAt F E b).baseSet :=
+  (trivializationAt F E b).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E b)
+
+variable (F E) in
 /-- The projection of a fibre bundle is locally trivial, through the trivializations at the points
 of the base. -/
 theorem exists_trivialization_mem_baseSet (b : B) :
@@ -286,6 +424,20 @@ theorem IsCompact.exists_finset_subset_preimage_biUnion_baseSet
     (fun b ↦ (trivializationAt F E b).open_baseSet)
     (fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩)
   exact ⟨s, fun p hp ↦ hs (mem_image_of_mem _ hp)⟩
+
+/-- Over a compact base, finitely many trivializations of a fibre bundle cover the base, and their
+model fibre can be replaced by any homeomorphic space `F'`. -/
+theorem FiberBundle.exists_finset_biUnion_baseSet_eq_univ
+    {B : Type*} [TopologicalSpace B] [CompactSpace B] {F : Type*} [TopologicalSpace F]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+    [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+    {F' : Type*} [TopologicalSpace F'] (h : F ≃ₜ F') :
+    ∃ (s : Finset B) (t : B → Trivialization F' (π F E)), ⋃ b ∈ s, (t b).baseSet = univ := by
+  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
+    (fun b : B ↦ (trivializationAt F E b).baseSet)
+    (fun b ↦ (trivializationAt F E b).open_baseSet)
+    (fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩)
+  exact ⟨s, fun b ↦ (trivializationAt F E b).transFiberHomeomorph h, univ_subset_iff.1 hs⟩
 
 namespace Bundle.Trivialization
 
@@ -526,6 +678,13 @@ end SheetComparison
 end Bundle.Trivialization
 
 namespace TauCeti
+
+/-- Every fibre of a fibre bundle with nonempty model fibre is nonempty. -/
+theorem nonempty_fiber_of_nonempty {B : Type*} [TopologicalSpace B]
+    (F : Type*) [TopologicalSpace F] [Nonempty F] (E : B → Type*)
+    [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+    (b : B) : Nonempty (E b) :=
+  (FiberBundle.homeomorphAt F E b).toEquiv.nonempty
 
 section Subsingleton
 

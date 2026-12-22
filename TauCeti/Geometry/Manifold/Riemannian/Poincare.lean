@@ -10,7 +10,7 @@ import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Oscillation
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # The Poincaré–Wirtinger inequality on a closed Riemannian manifold

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 public import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+public import Mathlib.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # The inverse function theorem with a `C^n` inverse on a whole open set
@@ -39,6 +42,8 @@ invertible derivative at a point of an open set `s` restricts to an `OpenPartial
   constant `c`, every derivative of `f` at an interior point is within `c` of `L`.
 * `HasStrictFDerivAt.exists_mem_nhds_injOn`: a map with an invertible strict derivative at a point
   is injective near it, without completeness.
+* `ContDiffAt.exists_mem_nhds_injOn`: hence a `C¹` map over `ℝ` or `ℂ` with invertible derivative
+  at a point is injective near it.
 * `HasStrictFDerivAt.approximatesLinearOn_toOpenPartialHomeomorph_source`: the source of the
   inverse function theorem's homeomorphism carries the approximation estimate its construction
   chose.
@@ -57,8 +62,14 @@ invertible derivative at a point of an open set `s` restricts to an `OpenPartial
 * `TauCeti.ContDiffOn.exists_openPartialHomeomorph`: a `C^n` map (`1 ≤ n`) on an open set with
   invertible derivative at a point restricts to an `OpenPartialHomeomorph` around that point whose
   inverse is `C^n` on the whole target.
+* `ContDiffOn.exists_openPartialHomeomorph_prodMk`: the same for a fibre-preserving map
+  `(p, z) ↦ (p, φ p z)` whose partial derivative in the fibre is invertible at a point.
 * `ContDiffOn.exists_openPartialHomeomorph_fderiv_symm_apply_eq`: the same local inverse
   carries differential identities `dg_z (u i) = v i (g z)` over to `d(g⁻¹)_y (v i y) = u i`.
+* `ContDiffOn.exists_openPartialHomeomorph_comp_fderiv_eq`: the local normal form of an
+  immersion. A `C^n` map `f` whose derivative `A` at a point has a continuous left inverse is
+  `Θ ∘ A` for a `C^n` change of variables `Θ` with `C^n` inverse and derivative the identity at
+  the image point of `A`.
 * `Set.MapsTo.interior_of_contDiffOn`: a `C¹` map with invertible derivative on the interior of
   `s` and mapping `s` into `t` maps `interior s` into `interior t`.
 * `TauCeti.exists_contDiffAt_graph_of_isInvertible`: a disc `z ↦ (a z, b z)` whose second
@@ -161,6 +172,21 @@ end HasStrictFDerivAt
 
 end Approximation
 
+section LocalInjectivity
+
+variable {𝕂 E F : Type*} [RCLike 𝕂] [NormedAddCommGroup E] [NormedSpace 𝕂 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕂 F]
+
+/-- **Local injectivity of a `C¹` map.** A map that is `C^n`, `n ≠ 0`, at `a` over `ℝ` or `ℂ`,
+with invertible derivative at `a`, is injective on a neighbourhood of `a`. -/
+theorem ContDiffAt.exists_mem_nhds_injOn {n : WithTop ℕ∞} {f : E → F} {a : E}
+    (hf : ContDiffAt 𝕂 n f a) (hn : n ≠ 0) (hf' : (fderiv 𝕂 f a).IsInvertible) :
+    ∃ s ∈ 𝓝 a, InjOn f s := by
+  obtain ⟨L, hL⟩ := hf'
+  exact (hL ▸ hf.hasStrictFDerivAt_fderiv hn).exists_mem_nhds_injOn
+
+end LocalInjectivity
+
 section ContDiffInverse
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -249,6 +275,40 @@ theorem ContDiffOn.exists_openPartialHomeomorph
   intro w hw
   exact (hstrict.contDiffAt_toOpenPartialHomeomorph_symm hw.1 (hgAt _ hw.2)).contDiffWithinAt
 
+/-- **The inverse function theorem for a fibre-preserving map.** If `uncurry φ` is `C^n`, with
+`1 ≤ n`, on an open set `S ∋ (t, y)` and the partial derivative `∂_y φ (t, y)` is a continuous
+linear equivalence, then `(p, z) ↦ (p, φ p z)` restricts to an `OpenPartialHomeomorph` around
+`(t, y)` with source contained in `S`, which is `C^n` on its source and whose inverse is `C^n` on
+its target. -/
+theorem _root_.ContDiffOn.exists_openPartialHomeomorph_prodMk {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace 𝕂 P] [CompleteSpace P] {φ : P → E → F} {S : Set (P × E)} {t : P} {y : E}
+    (hφ : ContDiffOn 𝕂 n (Function.uncurry φ) S) (hS : IsOpen S) (htS : (t, y) ∈ S)
+    (hn : 1 ≤ n) {e : E ≃L[𝕂] F} (he : (e : E →L[𝕂] F) = fderiv 𝕂 (φ t) y) :
+    ∃ Θ : OpenPartialHomeomorph (P × E) (P × F), (∀ q, Θ q = (q.1, φ q.1 q.2)) ∧
+      (t, y) ∈ Θ.source ∧ Θ.source ⊆ S ∧ ContDiffOn 𝕂 n Θ Θ.source ∧
+      ContDiffOn 𝕂 n Θ.symm Θ.target := by
+  have hn0 : n ≠ 0 := by rintro rfl; exact absurd hn (by simp)
+  have hΦ : ContDiffOn 𝕂 n (fun q : P × E ↦ (q.1, φ q.1 q.2)) S := contDiffOn_fst.prodMk hφ
+  set D := fderiv 𝕂 (Function.uncurry φ) (t, y)
+  have hd : HasFDerivAt (Function.uncurry φ) D (t, y) :=
+    ((hφ.differentiableOn hn0).differentiableAt (hS.mem_nhds htS)).hasFDerivAt
+  -- The partial derivative in the fibre is `D ∘ inr`.
+  have hDr : D ∘L ContinuousLinearMap.inr 𝕂 P E = e := by
+    rw [he]
+    exact (TauCeti.fderiv_slice_right hd.differentiableAt).symm
+  -- The derivative `(u, w) ↦ (u, D (u, w))` of the map preserves the first coordinate, and its
+  -- diagonal block `D ∘ inr = e` is invertible.
+  have hD : HasFDerivAt (fun q : P × E ↦ (q.1, φ q.1 q.2))
+      ((ContinuousLinearMap.fst 𝕂 P E).prod D) (t, y) :=
+    hasFDerivAt_fst.prodMk hd
+  obtain ⟨A, hA⟩ : (fderiv 𝕂 (fun q : P × E ↦ (q.1, φ q.1 q.2)) (t, y)).IsInvertible := by
+    rw [hD.fderiv,
+      ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq (ContinuousLinearMap.fst_comp_prod _ _),
+      ← ContinuousLinearMap.comp_assoc, ContinuousLinearMap.snd_comp_prod, hDr]
+    exact ⟨e, rfl⟩
+  obtain ⟨Θ, hΘ, htΘ, hΘS, hΘinv⟩ := ContDiffOn.exists_openPartialHomeomorph hΦ hS htS hn hA
+  exact ⟨Θ, fun q ↦ by rw [hΘ], htΘ, hΘS, hΘ ▸ hΦ.mono hΘS, hΘinv⟩
+
 /-- **Local inversion transports differential identities.** In the setting of
 `TauCeti.ContDiffOn.exists_openPartialHomeomorph`, if for each index `i` the derivative of `g` at
 every point `z ∈ s` sends a fixed vector `u i` to `v i (g z)`, then the `C^n` local inverse can be
@@ -278,6 +338,42 @@ theorem _root_.ContDiffOn.exists_openPartialHomeomorph_fderiv_symm_apply_eq
     ((hd.congr_of_eventuallyEq hid.symm).unique (hasFDerivAt_id _))
   simpa only [ContinuousLinearMap.comp_apply, hgu _ (hΘs hz) i, hgy,
     ContinuousLinearMap.id_apply] using h
+
+/-- **Local normal form of an immersion.** Let `f : G → E` be `C^n`, `1 ≤ n`, on an open set `s`,
+and let its derivative `A` at `a ∈ s` have a continuous left inverse, as for an injective derivative
+into a finite-dimensional space. Then `f = Θ ∘ A` for a `C^n` change of variables `Θ` of `E` near
+`A a`, with `C^n` inverse and with derivative the identity at `A a`. -/
+theorem _root_.ContDiffOn.exists_openPartialHomeomorph_comp_fderiv_eq {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace 𝕂 G] {f : G → E} {s : Set G} {a : G}
+    (hf : ContDiffOn 𝕂 n f s) (hs : IsOpen s) (ha : a ∈ s) (hn : 1 ≤ n)
+    (hA : (fderiv 𝕂 f a).HasLeftInverse) :
+    ∃ Θ : OpenPartialHomeomorph E E, fderiv 𝕂 f a a ∈ Θ.source ∧
+      (∀ x, Θ (fderiv 𝕂 f a x) = f x) ∧
+      HasFDerivAt Θ (ContinuousLinearMap.id 𝕂 E) (fderiv 𝕂 f a a) ∧
+      ContDiffOn 𝕂 n Θ Θ.source ∧ ContDiffOn 𝕂 n Θ.symm Θ.target := by
+  have hn0 : n ≠ 0 := by rintro rfl; exact absurd hn (by simp)
+  set A := fderiv 𝕂 f a
+  obtain ⟨L, hL⟩ := hA
+  -- The map `Θ z = f (L z) + (z - A (L z))` satisfies `Θ (A x) = f x`.
+  set Θ : E → E := fun z ↦ f (L z) + (z - A (L z))
+  have hΘA (x : G) : Θ (A x) = f x := by simp [Θ, hL x]
+  have ht : IsOpen (L ⁻¹' s) := hs.preimage L.continuous
+  have hat : A a ∈ L ⁻¹' s := by simpa [Set.mem_preimage, hL a] using ha
+  have hΘt : ContDiffOn 𝕂 n Θ (L ⁻¹' s) :=
+    (hf.comp L.contDiff.contDiffOn fun _ hz ↦ hz).add
+      (contDiffOn_id.sub (A.contDiff.comp L.contDiff).contDiffOn)
+  -- Its derivative at `A a` is `A L + (1 - A L) = 1`.
+  have hfd : HasFDerivAt f A (L (A a)) := by
+    rw [hL a]
+    exact ((hf.differentiableOn hn0).differentiableAt (hs.mem_nhds ha)).hasFDerivAt
+  have hΘd : HasFDerivAt Θ (ContinuousLinearMap.id 𝕂 E) (A a) := by
+    have h := (hfd.comp (A a) L.hasFDerivAt).add
+      ((hasFDerivAt_id (A a)).sub ((A.comp L).hasFDerivAt))
+    rwa [show A.comp L + (ContinuousLinearMap.id 𝕂 E - A.comp L) =
+      ContinuousLinearMap.id 𝕂 E by abel] at h
+  obtain ⟨Θ', hΘ', haΘ', hΘ't, hΘ'c⟩ := TauCeti.ContDiffOn.exists_openPartialHomeomorph hΘt ht hat
+    hn (e := ContinuousLinearEquiv.refl 𝕂 E) (by rw [hΘd.fderiv, ContinuousLinearEquiv.coe_refl])
+  exact ⟨Θ', haΘ', fun x ↦ by rw [hΘ', hΘA], hΘ' ▸ hΘd, hΘ' ▸ hΘt.mono hΘ't, hΘ'c⟩
 
 /-- **Invariance of the interior.** A map which is `C^n` on `s`, with `1 ≤ n`, has invertible
 derivative at every interior point of `s` and maps `s` into `t` also maps `interior s` into

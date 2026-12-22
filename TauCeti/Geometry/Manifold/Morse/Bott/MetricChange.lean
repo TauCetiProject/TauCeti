@@ -247,7 +247,7 @@ theorem exists_contMDiffOn_normalMetricChange {k : ℕ∞ω} [IsManifold I (k + 
       rw [hL, hL, hpe']
     ext u
     apply L.symm.injective
-    rw [hL (C s hs _ u), hC s hs, ← hL, LinearEquiv.coe_coe]
+    rw [hL (C s hs _ u), hC s hs, ← hL, LinearEquiv.coe_toLinearMap]
     simp only [A, add_apply, ContinuousLinearMap.comp_apply, sub_apply, one_apply_eq_self, map_add,
       map_sub, hpL, hpL', normalMetricChange_apply]
     abel
@@ -259,14 +259,14 @@ theorem exists_contMDiffOn_normalMetricChange {k : ℕ∞ω} [IsManifold I (k + 
       e.linearEquivAt ℝ s hs.2).bijective using 1
     ext u
     simp only [C, LinearMap.coe_toContinuousLinearMap', LinearEquiv.conj_apply_apply,
-      LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
   refine ⟨A, fun s ↦ Ring.inverse (A s), hA, fun s hs ↦ ?_, fun s hs u ↦ ⟨?_, ?_⟩⟩
   · have hinv := contDiffAt_ringInverse ℝ (n := k) (hAu s hs).unit
     rw [IsUnit.unit_spec] at hinv
     exact hinv.comp_contMDiffWithinAt (hA s hs)
-  · rw [hAC s hs, hC s hs, LinearEquiv.coe_coe]
+  · rw [hAC s hs, hC s hs, LinearEquiv.coe_toLinearMap]
   · beta_reduce
-    rw [LinearEquiv.eq_symm_apply, ← LinearEquiv.coe_coe, ← hC s hs, ← hAC s hs,
+    rw [LinearEquiv.eq_symm_apply, ← LinearEquiv.coe_toLinearMap, ← hC s hs, ← hAC s hs,
       ← mul_apply_eq_comp, Ring.mul_inverse_cancel _ (hAu s hs), one_apply_eq_self]
 
 end Smooth

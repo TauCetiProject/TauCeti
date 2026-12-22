@@ -29,6 +29,9 @@ the identity of the unit interval to `ρ`.
   collared smooth transition.
 * `TauCeti.collaredSmoothTransitionLineMapUnit`: the straight-line homotopy as a homotopy of maps of
   the unit interval.
+* `TauCeti.contDiff_collaredSmoothTransitionLineMap_comp`: the reparametrization
+  `(s, t) ↦ τ_{r s} t` of the plane by the straight-line homotopy at a smooth weight `r` is
+  smooth.
 -/
 
 public section
@@ -71,6 +74,14 @@ theorem contDiff_collaredSmoothTransition (hn : n ≤ ∞) :
     ContDiff ℝ n collaredSmoothTransition :=
   ((Real.smoothTransition.contDiff (n := ⊤)).of_le hn).comp
     ((contDiff_const.mul contDiff_id).sub contDiff_const)
+
+/-- Reparametrizing the first coordinate of a product by a `C^n` map `g` followed by the collared
+smooth transition, `(s, w) ↦ (collaredSmoothTransition (g s), w)`, is `C^n` for every `n ≤ ∞`.
+Precomposing with it makes a map rest near the ends of its first parameter interval. -/
+theorem contDiff_prodMap_collaredSmoothTransition_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : ℝ → ℝ} (hg : ContDiff ℝ n g) (hn : n ≤ ∞) :
+    ContDiff ℝ n (Prod.map (collaredSmoothTransition ∘ g) (id : F → F)) :=
+  ((contDiff_collaredSmoothTransition hn).comp hg).prodMap contDiff_id
 
 /-- The collared smooth transition is continuous. -/
 @[continuity, fun_prop]
@@ -119,13 +130,21 @@ theorem collaredSmoothTransitionLineMap_one_right (c : ℝ) :
   simp [collaredSmoothTransitionLineMap,
     collaredSmoothTransition_eq_one_of_ge (by norm_num : (3 / 4 : ℝ) ≤ 1)]
 
-/-- The straight-line homotopy keeps `[0, 1]` inside `[0, 1]`. -/
-theorem collaredSmoothTransitionLineMap_mem {c s : ℝ} (hc : c ∈ Icc (0 : ℝ) 1)
-    (hs : s ∈ Icc (0 : ℝ) 1) : collaredSmoothTransitionLineMap c s ∈ Icc (0 : ℝ) 1 := by
-  convert convex_Icc (0 : ℝ) 1 hs (collaredSmoothTransition_mem s) (sub_nonneg.2 hc.2) hc.1
+/-- For `c ∈ [0, 1]`, the straight-line homotopy keeps every interval `[a, b]` containing `[0, 1]`
+inside itself. -/
+theorem collaredSmoothTransitionLineMap_mem_Icc {a b c s : ℝ} (ha : a ≤ 0) (hb : 1 ≤ b)
+    (hc : c ∈ Icc (0 : ℝ) 1) (hs : s ∈ Icc a b) :
+    collaredSmoothTransitionLineMap c s ∈ Icc a b := by
+  have hρ := collaredSmoothTransition_mem s
+  convert convex_Icc a b hs ⟨ha.trans hρ.1, hρ.2.trans hb⟩ (sub_nonneg.2 hc.2) hc.1
     (by ring) using 1
   simp only [collaredSmoothTransitionLineMap, smul_eq_mul]
   ring
+
+/-- The straight-line homotopy keeps `[0, 1]` inside `[0, 1]`. -/
+theorem collaredSmoothTransitionLineMap_mem {c s : ℝ} (hc : c ∈ Icc (0 : ℝ) 1)
+    (hs : s ∈ Icc (0 : ℝ) 1) : collaredSmoothTransitionLineMap c s ∈ Icc (0 : ℝ) 1 :=
+  collaredSmoothTransitionLineMap_mem_Icc le_rfl le_rfl hc hs
 
 /-- Near `0`, the straight-line homotopy commutes with the translation by `1`. -/
 theorem collaredSmoothTransitionLineMap_add_one (c : ℝ) {s : ℝ} (hs₀ : -1 / 4 ≤ s)
@@ -140,6 +159,14 @@ theorem contDiff_collaredSmoothTransitionLineMap (hn : n ≤ ∞) :
     ContDiff ℝ n fun q : ℝ × ℝ ↦ collaredSmoothTransitionLineMap q.1 q.2 :=
   contDiff_snd.add (contDiff_fst.mul
     (((contDiff_collaredSmoothTransition hn).comp contDiff_snd).sub contDiff_snd))
+
+/-- The reparametrization `(s, t) ↦ τ_{r s} t` of the plane, by the straight-line homotopy at a
+`C^n` weight `r`, is `C^n`. -/
+theorem contDiff_collaredSmoothTransitionLineMap_comp {r : ℝ → ℝ} (hn : n ≤ ∞)
+    (hr : ContDiff ℝ n r) :
+    ContDiff ℝ n fun z : ℝ × ℝ ↦ collaredSmoothTransitionLineMap (r z.1) z.2 :=
+  (contDiff_collaredSmoothTransitionLineMap hn).comp
+    ((hr.comp contDiff_fst).prodMk contDiff_snd)
 
 /-- The straight-line homotopy is jointly continuous. -/
 @[continuity, fun_prop]

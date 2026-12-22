@@ -158,13 +158,9 @@ vanishes, then the complement of the image of `f` is not preconnected. -/
 theorem not_isPreconnected_compl_range (hH : Subsingleton (deRhamCohomology I M 1))
     [Nonempty N] (h : IsBicollar f b) (hclosed : IsClosed (range f)) :
     ¬IsPreconnected (range f)ᶜ := by
-  intro hconn
   obtain ⟨a⟩ := ‹Nonempty N›
-  have hm := h.apply_mem_compl_range a (neg_ne_zero.2 one_ne_zero)
-  refine disjoint_left.1
+  exact h.not_isPreconnected_compl_range_of_disjoint a
     (h.disjoint_connectedComponentIn_compl_range_of_subsingleton_deRhamCohomology hH hclosed a)
-    (hconn.subset_connectedComponentIn (h.apply_mem_compl_range a one_ne_zero) subset_rfl hm)
-    (mem_connectedComponentIn hm)
 
 /-- **Separation theorem for bicollared hypersurfaces.** Let `M` be a preconnected manifold with
 `H¹_dR(M) = 0`, and let `f : N → M` have closed image and a bicollar `b`, with `N` preconnected.
@@ -180,27 +176,8 @@ theorem separates_of_subsingleton_deRhamCohomology_one [PreconnectedSpace M]
     IsOpen A ∧ IsOpen B ∧ IsConnected A ∧ IsConnected B ∧ Disjoint A B ∧
       A ∪ B = (range f)ᶜ ∧ b '' (univ ×ˢ Ioi 0) ⊆ A ∧ b '' (univ ×ˢ Iio 0) ⊆ B ∧
       closure A = A ∪ range f ∧ closure B = B ∪ range f := by
-  have hp : b (a, 1) ∈ (range f)ᶜ := h.apply_mem_compl_range a one_ne_zero
-  have hm : b (a, -1) ∈ (range f)ᶜ := h.apply_mem_compl_range a (neg_ne_zero.2 one_ne_zero)
-  have hd := h.disjoint_connectedComponentIn_compl_range_of_subsingleton_deRhamCohomology hH
-    hclosed a
-  have hu := (h.compl_range_eq_union_connectedComponentIn a).symm
-  have hcA := h.closure_connectedComponentIn_compl_range_apply a one_ne_zero
-  have hcB := h.closure_connectedComponentIn_compl_range_apply a (t := -1) (by norm_num)
-  -- Each component is the complement of the closure of the other in the open set `(range f)ᶜ`.
-  have hopen {C D : Set M} (hCD : Disjoint C D) (hCDu : C ∪ D = (range f)ᶜ)
-      (hD : closure D = D ∪ range f) : IsOpen C := by
-    convert hclosed.isOpen_compl.inter isClosed_closure.isOpen_compl using 1
-    rw [hD, compl_union, ← hCDu]
-    ext x
-    simp only [mem_inter_iff, mem_compl_iff, mem_union]
-    exact ⟨fun hx ↦ ⟨Or.inl hx, disjoint_left.1 hCD hx, Or.inl hx⟩,
-      fun ⟨hx, hxD, _⟩ ↦ hx.resolve_right hxD⟩
-  exact ⟨hopen hd hu hcB, hopen hd.symm (union_comm _ _ ▸ hu) hcA,
-    isConnected_connectedComponentIn_iff.2 hp, isConnected_connectedComponentIn_iff.2 hm, hd, hu,
-    h.image_subset_connectedComponentIn isPreconnected_Ioi (lt_irrefl 0) a (mem_Ioi.2 one_pos),
-    h.image_subset_connectedComponentIn isPreconnected_Iio (lt_irrefl 0) a
-      (mem_Iio.2 (by norm_num)), hcA, hcB⟩
+  have : Nonempty N := ⟨a⟩
+  exact h.components_of_not_isPreconnected_compl a (h.not_isPreconnected_compl_range hH hclosed)
 
 end IsBicollar
 

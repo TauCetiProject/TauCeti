@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.Topology.PureDimension
+import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.PureDimensional
 
 /-!
 # Morphisms of pure relative dimension
@@ -59,6 +61,9 @@ extension of scalars to a larger field is
   morphisms locally of finite type.
 * `TauCeti.AlgebraicGeometry.PureRelativeDimension.of_isPullback`: stability under base change of
   morphisms locally of finite type.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_of_pureRelativeDimension_comp`: an
+  irreducible fibre of a morphism locally of finite type that meets an open on which the morphism
+  has pure relative dimension `d` has dimension `d`.
 
 ## References
 
@@ -236,6 +241,21 @@ instance pullback_fst (f : X ⟶ Z) (g : Y ⟶ Z) [LocallyOfFiniteType g]
 
 end PureRelativeDimension
 
+/-- Let `f` be locally of finite type with irreducible fibre over `y`, and let `i` be an open
+immersion such that `i ≫ f` has pure relative dimension `d`. If the image of `i` meets the fibre
+of `f` over `y`, then that fibre has Krull dimension `d`. -/
+theorem topologicalKrullDim_fiber_eq_of_pureRelativeDimension_comp (i : Z ⟶ X) [IsOpenImmersion i]
+    (f : X ⟶ Y) [LocallyOfFiniteType f] [PureRelativeDimension d (i ≫ f)] {y : Y}
+    [IrreducibleSpace (f.fiber y)] (z : Z) (hz : f (i z) = y) :
+    topologicalKrullDim (f.fiber y) = d := by
+  have : Nonempty ↥(i ⁻¹' (f ⁻¹' {y})) := ⟨⟨z, hz⟩⟩
+  have hpure : IsPureDimensional d ↥(i ⁻¹' (f ⁻¹' {y})) := by
+    have := PureRelativeDimension.isPureDimensional_preimage (d := d) (f := i ≫ f) y
+    rwa [Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp] at this
+  exact isPureDimensional_iff_topologicalKrullDim_eq.mp <|
+    hpure.of_isOpenEmbedding_of_irreducibleSpace (topologicalKrullDim_fiber_inter_eq f y)
+      (isOpenEmbedding_fiber i f y)
+
 /-- A morphism locally of finite type has pure relative dimension `d` exactly when its
 restrictions to the members of an open cover of the source do. -/
 theorem pureRelativeDimension_iff_of_openCover (f : X ⟶ Y) [LocallyOfFiniteType f]
@@ -280,3 +300,72 @@ theorem pureRelativeDimension_iff_of_field {K : Type u} [Field K]
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry Order
+
+universe u
+
+/-- Pure relative dimensions on two open neighbourhoods of the same point agree if the
+restricted morphisms are locally of finite type. -/
+theorem relativeDimension_eq_of_mem {X S : Scheme.{u}} (f : X ⟶ S)
+    {n₁ n₂ : ℕ} {U V : X.Opens}
+    [LocallyOfFiniteType (U.ι ≫ f)] [LocallyOfFiniteType (V.ι ≫ f)]
+    [PureRelativeDimension n₁ (U.ι ≫ f)] [PureRelativeDimension n₂ (V.ι ≫ f)]
+    {x : X} (hxU : x ∈ U) (hxV : x ∈ V) : n₁ = n₂ := by
+  have : Nonempty (U ⊓ V : X.Opens) := ⟨⟨x, hxU, hxV⟩⟩
+  have : PureRelativeDimension n₁ ((U ⊓ V : X.Opens).ι ≫ f) := by
+    rw [← X.homOfLE_ι inf_le_left, Category.assoc]
+    infer_instance
+  have : PureRelativeDimension n₂ ((U ⊓ V : X.Opens).ι ≫ f) := by
+    rw [← X.homOfLE_ι inf_le_right, Category.assoc]
+    infer_instance
+  exact PureRelativeDimension.unique ((U ⊓ V : X.Opens).ι ≫ f)
+
+/-- Over a field, a codimension difference of `c` at a point of a closed immersion gives
+a difference of `c` between the pure relative dimensions on locally finite type neighbourhoods
+of the point and its image. -/
+theorem relativeDimension_eq_add_of_ringKrullDim_stalk_eq_add
+    {k : Type u} [Field k] {Z X : Scheme.{u}}
+    (ι : Z ⟶ X) (f : X ⟶ Spec (.of k))
+    [IsClosedImmersion ι] {U₁ : X.Opens} {V₁ : Z.Opens} {n m card : ℕ}
+    [LocallyOfFiniteType (U₁.ι ≫ f)] [LocallyOfFiniteType (V₁.ι ≫ ι ≫ f)]
+    [PureRelativeDimension n (U₁.ι ≫ f)] [PureRelativeDimension m (V₁.ι ≫ ι ≫ f)] (y : Z)
+    (hyU₁ : ι y ∈ U₁) (hyV₁ : y ∈ V₁)
+    (hdim : ringKrullDim (X.presheaf.stalk (ι y)) = ringKrullDim (Z.presheaf.stalk y) + card) :
+    n = m + card := by
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  let : Z.Over (Spec (.of k)) := ⟨ι ≫ f⟩
+  have : ι.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : U₁.ι.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : V₁.ι.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : LocallyOfFiniteType (U₁.toScheme ↘ Spec (.of k)) :=
+    ‹LocallyOfFiniteType (U₁.ι ≫ f)›
+  have : LocallyOfFiniteType (V₁.toScheme ↘ Spec (.of k)) :=
+    ‹LocallyOfFiniteType (V₁.ι ≫ ι ≫ f)›
+  have hU := (pureRelativeDimension_iff_of_field (d := n) (U₁.ι ≫ f)).mp inferInstance
+  have hV := (pureRelativeDimension_iff_of_field (d := m) (V₁.ι ≫ ι ≫ f)).mp inferInstance
+  let x₁ : U₁.toScheme := ⟨ι y, hyU₁⟩
+  let y₁ : V₁.toScheme := ⟨y, hyV₁⟩
+  have hn' := coheight_add_trdeg_eq_of_isPureDimensional k hU.2 x₁
+  have hm' := coheight_add_trdeg_eq_of_isPureDimensional k hV.2 y₁
+  have hcoX := (coheight_eq_of_isOpenImmersion U₁.ι (x := x₁)).symm
+  have hcoZ := (coheight_eq_of_isOpenImmersion V₁.ι (x := y₁)).symm
+  have : IsIso (U₁.ι.residueFieldMap x₁) :=
+    Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks U₁.ι x₁
+  have : IsIso (V₁.ι.residueFieldMap y₁) :=
+    Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks V₁.ι y₁
+  have htrU := U₁.ι.trdeg_residueField_eq_of_isIso_residueFieldMap (k := k) x₁
+  have htrV := V₁.ι.trdeg_residueField_eq_of_isIso_residueFieldMap (k := k) y₁
+  have htrι := ι.trdeg_residueField_eq_of_isIso_residueFieldMap (k := k) y
+  rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight] at hdim
+  have hcoh : coheight (ι y) = coheight y + card := by exact_mod_cast hdim
+  rw [hcoX, htrU, Scheme.Opens.ι_apply, hcoh] at hn'
+  rw [hcoZ, htrV, Scheme.Opens.ι_apply, htrι] at hm'
+  have : (n : ℕ∞) = (m + card : ℕ) := by
+    rw [← hn', add_right_comm, hm']
+    norm_cast
+  exact_mod_cast this
+
+end AlgebraicGeometry.Scheme.Hom

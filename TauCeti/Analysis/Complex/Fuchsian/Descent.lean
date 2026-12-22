@@ -145,7 +145,7 @@ theorem mdifferentiable_orbitRel_map_of_le {Δ : Subgroup PSL(2, ℝ)}
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (Setoid.map_of_le
       (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := ℍ) h) :
         orbitRel.Quotient Δ ℍ → orbitRel.Quotient Γ ℍ) := fun p ↦ by
-  induction p using Quotient.inductionOn' with | h z => ?_
+  induction p using Quotient.inductionOn with | h z => ?_
   exact mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk
     (.of_forall fun w ↦ mdifferentiable_quotientMk Γ w)
 

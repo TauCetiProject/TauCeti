@@ -203,6 +203,6 @@ theorem coeff_exp_mul_coeff_exp (x : S ⊗[R] M) (m n : ℕ) :
       -- of the instance paths on the coefficient ring.
       have h := coeff_mul_coeff_mul_eq_choose_nsmul (A := S ⊗[R] DividedPowerAlgebra R M)
         (f := exp x) (g := exp y)
-      exact h hx hy m n
+      exact h hx hy (fun i j ↦ mul_comm (coeff i (exp x)) (coeff j (exp y))) m n
 
 end DividedPowerAlgebra

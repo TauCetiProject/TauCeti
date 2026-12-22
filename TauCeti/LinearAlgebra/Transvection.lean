@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Transvection.Basic
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Characteristic polynomials and unipotence of transvections
@@ -74,6 +75,12 @@ open Module Polynomial
 open scoped TensorProduct
 
 namespace LinearMap
+
+/-- The operator `x ↦ f x • u` squares to zero whenever `f u = 0`. -/
+theorem smulRight_mul_self_of_apply_eq_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (f : M →ₗ[R] R) (u : M) (hu : f u = 0) : f.smulRight u * f.smulRight u = 0 := by
+  ext x
+  simp [hu]
 
 namespace transvection
 
@@ -178,6 +185,15 @@ theorem fixedSubmodule_eq_ker {f : Dual K V} {v : V} (hv : v ≠ 0) :
     (transvection f v).fixedSubmodule = LinearMap.ker f := by
   ext x
   simp [apply, hv]
+
+/-- For a nonzero linear functional `f`, the displacement of `transvection f v` has image
+the span of `v`. -/
+theorem range_sub_one {f : Dual K V} (hf : f ≠ 0) (v : V) :
+    LinearMap.range (transvection f v - 1) = K ∙ v := by
+  have h : transvection f v - 1 = f.smulRight v := by
+    ext x
+    exact sub_one_apply f v x
+  rw [h, LinearMap.range_smulRight_apply hf]
 
 end DivisionRing
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic
 public import TauCeti.Algebra.Ring.Commute
 
 /-!
@@ -25,9 +25,10 @@ Weyl elements then shows that the word does not depend on the indices. The resul
 The convention is the modern one, in which `⟨r, s⟩` is defined when `1 - r s` is a unit. The
 pre-1980 symbol, defined when `1 + r s` is a unit, is `⟨-r, s⟩` in this notation. The symbol is
 trivial when `r = 0` or `s = 0`, and for a unit `r` it is the Steinberg symbol `{r, 1 - r s}`; in
-particular every Steinberg symbol `{u, v}` of commuting units is `⟨u, u⁻¹ (1 - v)⟩`. These symbols
-are the images of the generators of the Dennis–Stein presentation group `TauCeti.DennisSteinGroup`
-of a commutative ring.
+particular every Steinberg symbol `{u, v}` of commuting units is `⟨u, u⁻¹ (1 - v)⟩`. Over a
+commutative ring these symbols are the intended images of the generators of the presentation group
+`TauCeti.DennisSteinGroup`; the relations D1–D3 needed to define that homomorphism are not proved
+here.
 
 ## Main definitions
 
@@ -210,7 +211,7 @@ Dennis–Stein word map to the diagonal matrix `diag(u, u⁻¹)` at `(i, j)`, wh
 theorem toGL_dennisStein_mul_h {i j : ι} (hij : i ≠ j) {r s : R} (hrs : Commute r s)
     (hu : IsUnit (1 - r * s)) :
     toGL (dennisStein hij r s hu * h hij hu.unit) =
-      diagGL (Pi.mulSingle i hu.unit * Pi.mulSingle j hu.unit⁻¹) := by
+      GeneralLinearGroup.diagonal (Pi.mulSingle i hu.unit * Pi.mulSingle j hu.unit⁻¹) := by
   rw [dennisStein_def, inv_mul_cancel_right]
   apply Units.ext
   rw [coe_diagGL_mulSingle_mul_mulSingle_inv hij]
@@ -318,20 +319,24 @@ theorem dennisStein_mem_center {i j : ℕ} (hij : i ≠ j) {r s : R} (hrs : Comm
     (hu : IsUnit (1 - r * s)) : dennisStein hij r s hu ∈ Subgroup.center (SteinbergGroup R) :=
   ker_toStableGL_le_center (toStableGL_dennisStein hij hrs hu)
 
-/-- Changing the second index: `⟨r, s⟩_{ij} = ⟨r, s⟩_{ik}` in `St(R)` for pairwise distinct
-`i, j, k`. -/
+/-- Changing the second index: `⟨r, s⟩_{ij} = ⟨r, s⟩_{ik}` in `St(R)` for `j` and `k` distinct
+from `i`. -/
 private theorem dennisStein_eq_dennisStein_snd {i j k : ℕ} (hij : i ≠ j) (hik : i ≠ k)
-    (hjk : j ≠ k) {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
+    {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
     dennisStein hij r s hu = dennisStein hik r s hu := by
+  obtain rfl | hjk := eq_or_ne j k
+  · rfl
   rw [← w_one_mul_dennisStein_mul_inv hij hik hjk,
     Subgroup.mem_center_iff.mp (dennisStein_mem_center hij hrs hu), mul_inv_cancel_right]
 
-/-- Changing the first index: `⟨r, s⟩_{ij} = ⟨r, s⟩_{kj}` in `St(R)` for pairwise distinct
-`i, j, k`. -/
-private theorem dennisStein_eq_dennisStein_fst {i j k : ℕ} (hij : i ≠ j) (hik : i ≠ k)
-    (hjk : j ≠ k) {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
-    dennisStein hij r s hu = dennisStein (hjk.symm : k ≠ j) r s hu := by
-  rw [← w_neg_one_mul_dennisStein_mul_inv hij hik hjk,
+/-- Changing the first index: `⟨r, s⟩_{ij} = ⟨r, s⟩_{kj}` in `St(R)` for `i` and `k` distinct
+from `j`. -/
+private theorem dennisStein_eq_dennisStein_fst {i j k : ℕ} (hij : i ≠ j) (hkj : k ≠ j)
+    {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
+    dennisStein hij r s hu = dennisStein hkj r s hu := by
+  obtain rfl | hik := eq_or_ne i k
+  · rfl
+  rw [← w_neg_one_mul_dennisStein_mul_inv hij hik hkj.symm,
     Subgroup.mem_center_iff.mp (dennisStein_mem_center hij hrs hu), mul_inv_cancel_right]
 
 /-- **Index independence of the Dennis–Stein word**: when `r` and `s` commute, the words
@@ -342,12 +347,11 @@ theorem dennisStein_eq_dennisStein {i j k l : ℕ} (hij : i ≠ j) (hkl : k ≠ 
   -- route both words through the pair `(m + 1, m)` of fresh indices
   obtain ⟨m, hm⟩ : ∃ m, m = i + j + k + l + 1 := ⟨_, rfl⟩
   have hm' : m + 1 ≠ m := by omega
-  have route {p q : ℕ} (hpq : p ≠ q) (hp : p < m) (hq : q < m) :
+  have route {p q : ℕ} (hpq : p ≠ q) (hp : p < m) :
       dennisStein hpq r s hu = dennisStein hm' r s hu :=
-    (dennisStein_eq_dennisStein_snd hpq (k := m) (by omega) (by omega) hrs hu).trans
-      (dennisStein_eq_dennisStein_fst (i := p) (j := m) (k := m + 1) (by omega) (by omega)
-        (by omega) hrs hu)
-  exact (route hij (by omega) (by omega)).trans (route hkl (by omega) (by omega)).symm
+    (dennisStein_eq_dennisStein_snd hpq hp.ne hrs hu).trans
+      (dennisStein_eq_dennisStein_fst hp.ne hm' hrs hu)
+  exact (route hij (by omega)).trans (route hkl (by omega)).symm
 
 end SteinbergGroup
 
@@ -391,13 +395,8 @@ theorem dennisSteinSymbol_eq_steinbergSymbol (r : Rˣ) {s : R} (hrs : Commute (r
       (hu.unit_spec.symm ▸ (Commute.refl (r : R)).one_sub_mul_right hrs)) := by
   refine Subtype.ext ?_
   rw [coe_dennisSteinSymbol hrs hu (by decide : (0 : ℕ) ≠ 2),
-    dennisStein_eq_commutatorElement_h_h _ (by decide : (0 : ℕ) ≠ 1) (by decide) r hrs hu]
-  refine (coe_steinbergSymbol_eq_commutatorElement _ ?_ ?_).symm <;>
-  · rw [toStableGL_h (n := 3)]
-    · congr 2
-      funext p
-      fin_cases p <;> simp
-    all_goals decide
+    dennisStein_eq_commutatorElement_h_h _ (by decide : (0 : ℕ) ≠ 1) (by decide) r hrs hu,
+    coe_steinbergSymbol_eq_commutatorElement_h]
 
 /-- **Steinberg symbols are Dennis–Stein symbols**: for commuting units `u` and `v`,
 `{u, v} = ⟨u, u⁻¹ (1 - v)⟩`. -/

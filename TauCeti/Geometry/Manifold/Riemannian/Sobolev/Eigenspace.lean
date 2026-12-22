@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
 
 /-!
 # Weak eigenfunctions of the Laplacian on a closed manifold
@@ -44,7 +44,9 @@ from the `(-μ)`-eigenspace of the Laplace–Beltrami operator `Δ = div grad` o
 * `TauCeti.Manifold.SobolevH1.nonneg_of_mem_weakEigenspace_of_toLp_ne_zero`,
   `TauCeti.Manifold.SobolevH1.nonneg_of_mem_weakEigenspace`: weak eigenvalues are nonnegative.
 * `TauCeti.Manifold.SobolevH1.ofSmooth_mem_weakEigenspace_iff`: a smooth function is a weak
-  eigenfunction exactly when it is a classical one.
+  eigenfunction exactly when it is a classical one; in particular a smooth eigenfunction of the
+  Laplace–Beltrami operator is a weak eigenfunction
+  (`TauCeti.Manifold.SobolevH1.ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq`).
 * `TauCeti.Manifold.SobolevH1.weakEigenspaceEquiv`: for a smooth metric, every weak eigenfunction
   is smooth, and the weak eigenspace is the smooth eigenspace.
 -/
@@ -132,7 +134,7 @@ section C1
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffOne
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfOne
 
 /-- **Weak eigenvalues are nonnegative.** On a closed manifold with a `C¹` metric, if a nonzero
 `w ∈ H¹(M)` satisfies `D(w, v) = μ ⟪w, v⟫_{L²}` for every `v`, then `μ ≥ 0`. -/
@@ -162,7 +164,7 @@ end C1
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable (I M) in
 /-- **Weak eigenfunctions are smooth.** On a closed manifold with a smooth metric, the inclusion of
@@ -187,6 +189,13 @@ theorem coe_weakEigenspaceEquiv_apply (μ : ℝ)
     (u : End.eigenspace (smoothLaplaceBeltrami I M) (-μ)) :
     (weakEigenspaceEquiv I M μ u : SobolevH1 I M) = ofSmooth (u : C^∞⟮I, M; ℝ⟯) :=
   (rfl)
+
+/-- **Smooth eigenfunctions are weak eigenfunctions.** A smooth function `u` with `Δu = -μ u`,
+where `Δ = div grad`, lies in the weak `μ`-eigenspace of `Δ⁺ = -Δ`. -/
+theorem ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq {μ : ℝ} {u : C^∞⟮I, M; ℝ⟯}
+    (hu : smoothLaplaceBeltrami I M u = -μ • u) : ofSmooth u ∈ weakEigenspace I M μ := by
+  rw [← coe_weakEigenspaceEquiv_apply μ ⟨u, End.mem_eigenspace_iff.2 hu⟩]
+  exact Submodule.coe_mem _
 
 /-- **Weak eigenfunctions are smooth.** The smooth eigenfunction corresponding to a weak
 eigenfunction `w` under `weakEigenspaceEquiv` is `w` itself, viewed in `H¹(M)`. -/

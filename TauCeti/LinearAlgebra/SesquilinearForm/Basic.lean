@@ -29,11 +29,17 @@ involution `σ` moves some `z` with `z - σ z` cancellable, then `B` is zero: th
 `x` and `z • y` gives `(z - σ z) B x y = 0`. This needs no hypothesis on `2`, so in characteristic
 two it replaces polarization.
 
+A nonzero `σ`-Hermitian form over a commutative semiring without zero divisors forces `σ` to be
+involutive: `σ (σ (B x y)) = B x y` for all `x` and `y`, and scaling `y` by `a` cancels a nonzero
+value `B x y`.
+
 ## Main results
 
 * `LinearMap.isSymm_iff_eq_star`: `a.IsSymm` holds if and only if `∀ u v, a u v = star (a v u)`.
 * `LinearMap.IsAlt.of_neg_eq_flip`: a skew-symmetric sesquilinear map is alternating when doubling
   is injective on its values.
+* `LinearMap.IsSymm.involutive_of_ne_zero`: a nonzero `σ`-Hermitian form forces `σ` to be
+  involutive.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
   moving some `z` with `z - σ z` cancellable, a sesquilinear form vanishing on the diagonal is
   zero.
@@ -65,6 +71,22 @@ theorem of_neg_eq_flip {R R₁ M N : Type*} [CommSemiring R] [CommSemiring R₁]
   simpa only [two_nsmul, smul_zero, h x x] using neg_add_cancel (ω x x)
 
 end IsAlt
+
+/-- **A nonzero Hermitian form forces an involution**: if `B` is `σ`-Hermitian and nonzero over a
+commutative semiring without zero divisors, then `σ` is involutive. Indeed `σ (σ (B x y)) = B x y`
+for all `x` and `y`, and for `B u v ≠ 0` the case `y = a • v` gives `σ (σ a) * B u v = a * B u v`.
+-/
+theorem IsSymm.involutive_of_ne_zero {R M : Type*} [CommSemiring R] [IsCancelMulZero R]
+    [AddCommMonoid M] [Module R M] {σ : R →+* R} {B : M →ₛₗ[σ] M →ₗ[R] R} (hB : B.IsSymm)
+    (h0 : B ≠ 0) : Function.Involutive σ := by
+  obtain ⟨u, v, huv⟩ : ∃ u v, B u v ≠ 0 := by
+    by_contra! h
+    exact h0 (ext₂ h)
+  have h2 (y z : M) : σ (σ (B y z)) = B y z := by rw [hB.eq, hB.eq]
+  intro a
+  have h := h2 u (a • v)
+  rw [map_smul, smul_eq_mul, map_mul, map_mul, h2] at h
+  exact mul_right_cancel₀ huv h
 
 /-- **A sesquilinear form vanishing on the diagonal is zero** when the involution moves some `z`
 with `z - σ z` cancellable. Indeed `B y x = -B x y` by `LinearMap.IsAlt.neg`, and the

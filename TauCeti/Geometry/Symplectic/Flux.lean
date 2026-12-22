@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homotopy
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Stabilizer
 
@@ -53,7 +53,10 @@ map `G : (M × [0, 1]) × [0, 1] → M` joins the motions of two diffeotopies an
 (`TauCeti.Diffeotopy.fluxForm_sub_fluxForm_mem_exactForms`). This holds for every closed `σ`,
 without assuming that the maps of the homotopy are diffeomorphisms or preserve `σ`; it is the
 double-cylinder identity `TauCeti.mextDeriv_homotopyOperator_homotopyOperator` applied to `G^* σ`,
-whose terms at the time ends vanish because `G` is stationary in `s` there.
+whose terms at the time ends vanish because `G` is stationary in `s` there. The primitive it
+produces vanishes at every point that `G` never moves
+(`TauCeti.Diffeotopy.exists_fluxForm_sub_fluxForm_eq_mextDerivₗ`), which gives the compactly
+supported version for homotopies that are the identity outside a compact set.
 
 ## Main definitions
 
@@ -79,8 +82,9 @@ whose terms at the time ends vanish because `G` is stationary in `s` there.
 * `TauCeti.Diffeotopy.fluxForm_mpullback_of_semiconj`,
   `TauCeti.Diffeotopy.flux_mpullback_of_semiconj`: naturality of the flux form and of the flux
   under smooth maps intertwining two diffeotopies.
-* `TauCeti.Diffeotopy.fluxForm_sub_fluxForm_mem_exactForms`: homotopy invariance of the flux
-  form relative to both time ends.
+* `TauCeti.Diffeotopy.exists_fluxForm_sub_fluxForm_eq_mextDerivₗ`,
+  `TauCeti.Diffeotopy.fluxForm_sub_fluxForm_mem_exactForms`: homotopy invariance of the flux
+  form relative to both time ends, with a primitive vanishing where the homotopy is stationary.
 * `TauCeti.Diffeotopy.flux_eq_of_homotopy`: diffeotopies whose motions are homotopic relative to
   both time ends have the same flux.
 * `TauCeti.Diffeotopy.Homotopic.flux_eq`: the same for homotopic diffeotopies
@@ -482,16 +486,19 @@ section Homotopy
 
 variable {Ψ : Diffeotopy J ∞ M} {G : (M × unitInterval) × unitInterval → M}
 
-/-- **Homotopy invariance of the flux form.** Let `G` be a smooth homotopy from the motion of a
-diffeotopy `Φ` to the motion of a diffeotopy `Ψ` that fixes both time ends: `G (x, 0, s) = x` and
-`G (x, 1, s) = φ₁ x` for every `s`. Then for a closed two-form `σ` the flux forms of `Φ` and `Ψ`
-differ by an exact form. The intermediate maps of `G` need not be diffeomorphisms, and none of the
-maps involved needs to preserve `σ`. -/
-theorem fluxForm_sub_fluxForm_mem_exactForms {σ : SmoothForm J M ℝ 2}
+/-- **Homotopy invariance of the flux form, with a primitive.** Let `G` be a smooth homotopy from
+the motion of a diffeotopy `Φ` to the motion of a diffeotopy `Ψ` that fixes both time ends:
+`G (x, 0, s) = x` and `G (x, 1, s) = φ₁ x` for every `s`. Then for a closed two-form `σ` the flux
+forms of `Φ` and `Ψ` differ by `d g` for a smooth function `g` vanishing at every point `x` which
+`G` never moves, `G ((x, t), s) = x` for all `t` and `s`. The intermediate maps of `G` need not be
+diffeomorphisms, and none of the maps involved needs to preserve `σ`. The function is
+`g = -h_t (h_s (G^* σ))`, for the homotopy operators `h_s` and `h_t` in the two parameters. -/
+theorem exists_fluxForm_sub_fluxForm_eq_mextDerivₗ {σ : SmoothForm J M ℝ 2}
     (hσ : SmoothForm.IsClosed σ) (hG : ContMDiff ((J.prod (𝓡∂ 1)).prod (𝓡∂ 1)) J ∞ G)
     (hG₀ : ∀ p, G (p, 0) = Φ.cylinderMap p) (hG₁ : ∀ p, G (p, 1) = Ψ.cylinderMap p)
     (h₀ : ∀ x s, G ((x, 0), s) = x) (h₁ : ∀ x s, G ((x, 1), s) = Φ.final x) :
-    Ψ.fluxForm σ - Φ.fluxForm σ ∈ exactForms J M 1 := by
+    ∃ g : SmoothForm J M ℝ 0, (∀ x, (∀ t s, G ((x, t), s) = x) → g.val x = 0) ∧
+      Ψ.fluxForm σ - Φ.fluxForm σ = mextDerivₗ J 0 g := by
   have : IsManifold J ((⊤ : ℕ∞) + 1 : WithTop ℕ∞) M := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold (J.prod (𝓡∂ 1)) ((⊤ : ℕ∞) + 1 : WithTop ℕ∞) (M × unitInterval) :=
     IsManifold.of_le (n := ∞) (by simp)
@@ -509,23 +516,43 @@ theorem fluxForm_sub_fluxForm_mem_exactForms {σ : SmoothForm J M ℝ 2}
       (SmoothForm.mpullback Ψ.cylinderMap Ψ.contMDiff_cylinderMap σ).val := by
     rw [SmoothForm.coe_mpullback, ← TauCeti.mpullback_comp (hslice 1) hG',
       show G ∘ (fun p ↦ (p, 1)) = Ψ.cylinderMap from funext hG₁, SmoothForm.coe_mpullback]
-  -- Over both ends of the inner cylinder `G` is stationary in `s`, so `h_s τ` vanishes there.
+  -- Over a point `(x, t)` at which `G` is stationary in `s`, the inner operator `h_s τ` vanishes.
+  have hstat {x y : M} {t : unitInterval} (hx : ∀ s, G ((x, t), s) = y) :
+      homotopyOperator τ.val (x, t) = 0 := by
+    rw [SmoothForm.coe_mpullback]
+    exact homotopyOperator_mpullback_apply_eq_zero hx σ.val
+  -- In particular `h_s τ` vanishes over both ends of the inner cylinder.
   have hend {c : unitInterval} {g : M → M} (hc : ∀ x s, G ((x, c), s) = g x) :
       mpullback J (J.prod (𝓡∂ 1)) (fun x ↦ (x, c)) (homotopyOperator τ.val) = 0 :=
-    funext fun x ↦ mpullback_apply_eq_zero <| by
-      rw [SmoothForm.coe_mpullback]
-      exact homotopyOperator_mpullback_apply_eq_zero (hc x) σ.val
+    funext fun x ↦ mpullback_apply_eq_zero (hstat (hc x))
   -- So the homotopy operators of the two slices of `τ` differ by `-d (h (h τ))`.
   have key := mextDeriv_homotopyOperator_homotopyOperator (I := J) (k := 0)
     (τ.isSmoothForm.of_le (by simp)) ((SmoothForm.isClosed_def _).mp (hσ.mpullback G hG))
   rw [hτ₀, hτ₁, hend h₀, hend h₁, sub_self, zero_sub] at key
-  rw [exactForms_succ]
   refine ⟨-⟨homotopyOperator (homotopyOperator τ.val), (IsSmoothForm.homotopyOperator
-    (IsSmoothForm.homotopyOperator τ.isSmoothForm)).mem_smoothBundleForms⟩,
+    (IsSmoothForm.homotopyOperator τ.isSmoothForm)).mem_smoothBundleForms⟩, fun x hx ↦ ?_,
     Subtype.ext ?_⟩
+  · -- `h_s τ` vanishes at every `(x, t)`, so its homotopy operator vanishes at `x`.
+    rw [Submodule.coe_neg, Pi.neg_apply, neg_eq_zero]
+    refine homotopyOperator_apply_eq_zero fun t v ↦ ?_
+    simp [hstat (hx t)]
   -- The flux forms are `h (Ψ^* σ)` and `h (Φ^* σ)`.
   rw [map_neg, Submodule.coe_neg, mextDerivₗ_apply, Submodule.coe_sub, coe_fluxForm, coe_fluxForm]
-  exact neg_eq_iff_eq_neg.mpr key
+  exact (neg_eq_iff_eq_neg.mpr key).symm
+
+/-- **Homotopy invariance of the flux form.** Let `G` be a smooth homotopy from the motion of a
+diffeotopy `Φ` to the motion of a diffeotopy `Ψ` that fixes both time ends: `G (x, 0, s) = x` and
+`G (x, 1, s) = φ₁ x` for every `s`. Then for a closed two-form `σ` the flux forms of `Φ` and `Ψ`
+differ by an exact form. The intermediate maps of `G` need not be diffeomorphisms, and none of the
+maps involved needs to preserve `σ`. -/
+theorem fluxForm_sub_fluxForm_mem_exactForms {σ : SmoothForm J M ℝ 2}
+    (hσ : SmoothForm.IsClosed σ) (hG : ContMDiff ((J.prod (𝓡∂ 1)).prod (𝓡∂ 1)) J ∞ G)
+    (hG₀ : ∀ p, G (p, 0) = Φ.cylinderMap p) (hG₁ : ∀ p, G (p, 1) = Ψ.cylinderMap p)
+    (h₀ : ∀ x s, G ((x, 0), s) = x) (h₁ : ∀ x s, G ((x, 1), s) = Φ.final x) :
+    Ψ.fluxForm σ - Φ.fluxForm σ ∈ exactForms J M 1 := by
+  obtain ⟨g, -, hg⟩ := Φ.exists_fluxForm_sub_fluxForm_eq_mextDerivₗ hσ hG hG₀ hG₁ h₀ h₁
+  rw [exactForms_succ]
+  exact ⟨g, hg.symm⟩
 
 /-- **Homotopy invariance of the flux.** Diffeotopies whose motions are joined by a smooth homotopy
 fixing both time ends have the same flux with respect to every closed two-form preserved by their

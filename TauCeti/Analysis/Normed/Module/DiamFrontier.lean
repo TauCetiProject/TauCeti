@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.Topology.Frontier
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # A bounded set is exactly as wide as its frontier
@@ -66,19 +66,12 @@ nonzero direction `v`, the ray `s ↦ x + s • v`, `s ≥ 0`, meets `frontier V
 theorem _root_.Bornology.IsBounded.exists_add_smul_mem_frontier (hV : IsBounded V) (hx : x ∈ V)
     {v : E} (hv : v ≠ 0) :
     ∃ s : ℝ, 0 ≤ s ∧ x + s • v ∈ frontier V := by
-  obtain ⟨R, hR⟩ := hV.subset_closedBall x
-  have hR0 : 0 ≤ R := dist_nonneg.trans (mem_closedBall.1 (hR hx))
   set γ : ℝ → E := fun s => x + s • v
-  set T : ℝ := (R + 1) / ‖v‖
-  have hT : 0 ≤ T := by positivity
-  have hTV : γ T ∉ V := fun hmem => by
-    have := mem_closedBall.1 (hR hmem)
-    rw [dist_self_add_left, norm_smul, Real.norm_of_nonneg hT,
-      div_mul_cancel₀ _ (norm_ne_zero_iff.2 hv)] at this
-    linarith
+  -- Far enough along the ray, at `γ T`, the point has left `V`.
+  obtain ⟨T, hT, hTV⟩ := hV.exists_pos_add_smul_notMem x (norm_ne_zero_iff.2 hv)
   obtain ⟨_, ⟨s, hs, rfl⟩, hpf⟩ :=
     (isPreconnected_Icc.image γ (by fun_prop : Continuous γ).continuousOn).inter_frontier_nonempty
-      ⟨x, ⟨0, ⟨le_rfl, hT⟩, by simp [γ]⟩, hx⟩ ⟨γ T, ⟨T, ⟨hT, le_rfl⟩, rfl⟩, hTV⟩
+      ⟨x, ⟨0, ⟨le_rfl, hT.le⟩, by simp [γ]⟩, hx⟩ ⟨γ T, ⟨T, ⟨hT.le, le_rfl⟩, rfl⟩, hTV⟩
   exact ⟨s, hs.1, hpf⟩
 
 /-- **A ray leaving a bounded set crosses its frontier, and does so no sooner than it passes

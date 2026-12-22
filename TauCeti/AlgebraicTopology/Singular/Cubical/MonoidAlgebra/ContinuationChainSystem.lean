@@ -65,6 +65,7 @@ relating the Barraud–Cornea cocycles of two choices of data.
 
 ## Main results
 
+* `TauCeti.continuationChainSum_mem`: the continuation sum of graded families is homogeneous.
 * `TauCeti.continuationChainSum_eq_zero_of_le` and `TauCeti.parametrizedChainSum_eq_zero_of_lt`:
   the continuation and parametrized sums of graded families vanish for degree reasons.
 * `TauCeti.continuationChainSum_eq_sum_subtype` and `TauCeti.parametrizedChainSum_eq_sum_subtype`:
@@ -153,6 +154,22 @@ theorem continuationChainSum_eq_zero_of_le
     eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega)
       (cubicalChainSumPairing_mem _ (hν x z) (hs' z y))
   simp [continuationChainSum_def, h₁, h₂]
+
+variable (s s' ν) in
+/-- The continuation sum of families of chains of cohomological degrees `ind y - ind x + 1`,
+`indQ y - indQ x + 1` and `indQ y - ind x` has cohomological degree `indQ y - ind x + 1`. -/
+theorem continuationChainSum_mem
+    (hs : ∀ x y, s x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1))
+    (hs' : ∀ x y, s' x y ∈ cubicalChainGrading (M' x y) R (indQ y - indQ x + 1))
+    (hν : ∀ x y, ν x y ∈ cubicalChainGrading (N x y) R (indQ y - ind x)) (x : P) (y : Q) :
+    continuationChainSum ind indQ κ κ' R s s' ν x y ∈
+      cubicalChainGrading (N x y) R (indQ y - ind x + 1) := by
+  refine add_mem (Submodule.sum_mem _ fun z _ ↦ ?_) (Submodule.sum_mem _ fun z _ ↦ ?_)
+  · have hdeg : ind z - ind x + 1 + (indQ y - ind z) = indQ y - ind x + 1 := by ring
+    exact hdeg ▸ cubicalChainSumPairing_mem _ (hs x z) (hν z y)
+  · have hdeg : indQ z - ind x + (indQ y - indQ z + 1) = indQ y - ind x + 1 := by ring
+    rw [Units.smul_def]
+    exact zsmul_mem (hdeg ▸ cubicalChainSumPairing_mem _ (hν x z) (hs' z y)) _
 
 /-- Only the `z ∈ P` with `indQ y ≤ ind z < ind x` and the `z ∈ Q` with `indQ y < indQ z ≤ ind x`
 contribute to the continuation sum of families of chains of cohomological degrees
@@ -483,6 +500,34 @@ theorem cubicalChainSumMap_continuationChainSum {x : P} {y : Q}
   simp only [continuationChainSum_def, map_add, map_sum, map_zsmul_unit,
     fun z ↦ cubicalChainSumMap_cubicalChainSumPairing_of_mul (R := R) (hκ z),
     fun z ↦ cubicalChainSumMap_cubicalChainSumPairing_of_mul (R := R) (hκ' z)]
+
+variable {κ κ'} in
+/-- **Push-forward of the continuation sum into a chain module along equivariant evaluation
+maps**: if a space `Y` carries a left action of `G` and a right action of `G'`, and
+`r (κ (u, v)) = q u • r v` and `r (κ' (u, v)) = r u • q' v`, the push-forward of the continuation
+sum into the chains of `Y` is the continuation sum of the actions of the push-forwards. -/
+theorem cubicalChainModuleEquiv_symm_cubicalChainSumMap_continuationChainSum
+    {G' Y : Type*} [Monoid G'] [TopologicalSpace G'] [ContinuousMul G'] [TopologicalSpace Y]
+    [MulAction G Y] [ContinuousSMul G Y] [MulAction G'ᵐᵒᵖ Y] [ContinuousSMul G'ᵐᵒᵖ Y]
+    {q' : ∀ x y, C(M' x y, G')} {r : ∀ x y, C(N x y, Y)} {x : P} {y : Q}
+    (hκ : ∀ z (u : M x z) (v : N z y), r x y (κ x z y (u, v)) = q x z u • r z y v)
+    (hκ' : ∀ z (u : N x z) (v : M' z y),
+      r x y (κ' x z y (u, v)) = MulOpposite.op (q' z y v) • r x z u)
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R)
+    (s' : ∀ x y, normalizedCubicalChainAlgebra (M' x y) R)
+    (ν : ∀ x y, normalizedCubicalChainAlgebra (N x y) R) :
+    (cubicalChainModuleEquiv Y G' R).symm
+        (cubicalChainSumMap R (r x y) (continuationChainSum ind indQ κ κ' R s s' ν x y)) =
+      ∑ z, cubicalChainSumMap R (q x z) (s x z) •
+          (cubicalChainModuleEquiv Y G' R).symm (cubicalChainSumMap R (r z y) (ν z y)) +
+        ∑ z, (ind x - indQ z - 1).negOnePow •
+          (MulOpposite.op (cubicalChainSumMap R (q' z y) (s' z y)) •
+            (cubicalChainModuleEquiv Y G' R).symm (cubicalChainSumMap R (r x z) (ν x z))) := by
+  simp only [continuationChainSum_def, map_add, map_sum, map_zsmul_unit,
+    fun z ↦ cubicalChainModuleEquiv_symm_cubicalChainSumMap_cubicalChainSumPairing_of_smul
+      (K := G') (R := R) (hκ z),
+    fun z ↦ cubicalChainModuleEquiv_symm_cubicalChainSumMap_cubicalChainSumPairing_of_op_smul
+      (R := R) (hκ' z)]
 
 namespace ContinuationChainSystem
 

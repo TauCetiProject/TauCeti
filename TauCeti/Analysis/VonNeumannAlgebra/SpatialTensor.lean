@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Equiv
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Slice
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
+import TauCeti.Topology.UniformSpace.Completion
 
 /-!
 # Spatial tensor products of von Neumann algebras

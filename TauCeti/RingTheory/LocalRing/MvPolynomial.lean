@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
-public import Mathlib.RingTheory.LocalRing.Basic
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Algebra.MvPolynomial.Funext
 
 /-!
-# Gauss's lemma for multivariate polynomials over a local ring
+# Multivariate polynomials over a local ring
 
 Over a local ring `O`, a finite product of multivariate polynomials each having a unit coefficient
 has a unit coefficient (`IsLocalRing.exists_isUnit_coeff_prod`). Indeed, the reductions of the
 factors modulo the maximal ideal are nonzero polynomials over the residue field, a domain, so their
 product is nonzero.
+
+If the residue field is infinite, a multivariate polynomial takes a unit value exactly when
+its reduction is nonzero (`MvPolynomial.exists_isUnit_eval_iff`).
 -/
 
 public section
@@ -44,3 +47,20 @@ theorem exists_isUnit_coeff_prod {O σ B : Type*} [CommRing O] [IsLocalRing O] (
   exact mem_support_iff.1 ht
 
 end IsLocalRing
+
+namespace MvPolynomial
+
+open IsLocalRing
+
+/-- Over a local ring with infinite residue field, a multivariate polynomial takes a unit value
+if and only if its reduction is nonzero. -/
+theorem exists_isUnit_eval_iff {R σ : Type*} [CommRing R] [IsLocalRing R]
+    [Infinite (ResidueField R)] (p : MvPolynomial σ R) :
+    (∃ x, IsUnit (eval x p)) ↔ map (residue R) p ≠ 0 := by
+  simp only [← residue_ne_zero_iff_isUnit, map_eval]
+  refine ⟨fun ⟨x, hx⟩ h ↦ hx (by simp [h]), fun h ↦ ?_⟩
+  obtain ⟨y, hy⟩ := exists_eval_ne_zero h
+  obtain ⟨x, rfl⟩ := residue_surjective.comp_left y
+  exact ⟨x, hy⟩
+
+end MvPolynomial

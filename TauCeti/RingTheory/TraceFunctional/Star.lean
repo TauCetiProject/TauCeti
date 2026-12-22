@@ -18,10 +18,12 @@ import Mathlib.Tactic.Module
 # Sesquilinear trace forms
 
 A linear functional on a star algebra defines the sesquilinear form
-`(x, y) ↦ τ (star x * y)`, conjugate-linear in the first variable. If the functional preserves
-star, this form is Hermitian. If it is also tracial, its multiplication-pairing radical is
-star-stable and equals the kernel of the sesquilinear form. No positivity is assumed: these
-facts apply before deciding whether a trace gives a Hilbert space after quotient and completion.
+`(x, y) ↦ τ (star x * y)`, conjugate-linear in the first variable.
+Moving a left multiplier to the other argument replaces it by its star
+(`LinearMap.traceSesqForm_mul_left`). If the functional preserves star, the form is Hermitian.
+If it is also tracial, its multiplication-pairing radical is star-stable and equals the kernel
+of the form. No positivity is assumed: these facts apply before deciding whether a trace
+gives a Hilbert space after quotient and completion.
 
 Over `ℂ`, traciality reduces to self-adjoint elements
 (`LinearMap.forall_map_mul_comm_iff_forall_isSelfAdjoint`) and can be tested on the pairs
@@ -63,6 +65,12 @@ theorem traceSesqForm_isSymm (τ : A →ₗ[R] R) (hstar : ∀ x, τ (star x) = 
   constructor
   intro x y
   simp only [traceSesqForm_apply, starRingEnd_apply, ← hstar, star_mul, star_star]
+
+/-- In the form `τ.traceSesqForm`, left multiplication by `a` is adjoint to left
+multiplication by `star a`. Neither traciality nor preservation of star is required. -/
+theorem traceSesqForm_mul_left (τ : A →ₗ[R] R) (a x y : A) :
+    τ.traceSesqForm (a * x) y = τ.traceSesqForm x (star a * y) := by
+  simp only [traceSesqForm_apply, star_mul, mul_assoc]
 
 end Semiring
 

@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyKernel
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-public import TauCeti.MeasureTheory.Integral.Circle.Reciprocal
-public import TauCeti.MeasureTheory.Integral.PolarCoord
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Complex.Pompeiu.Radial
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -38,49 +36,30 @@ open scoped Real Topology ComplexConjugate
 namespace TauCeti
 
 /-- The unnormalized reciprocal integral on a disc, computed by its circular averages.
-Total division includes a pole at the center and a zero radius. -/
+Total division includes a pole at the center and a zero radius. This is Newton's theorem
+`Function.IsRadial.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball` for the indicator of the
+disc. -/
 theorem integral_sub_inv_ball_zero {r : ℝ} (hr : 0 ≤ r) (w : ℂ) :
     (∫ z in ball (0 : ℂ) r, (w - z)⁻¹) =
       (π : ℂ) * (min r ‖w‖ : ℝ)^2 / w := by
-  -- Apply polar Fubini only after establishing two-dimensional integrability, then discard
-  -- the null radius through the pole; the angular integral at that radius need not exist.
-  let g : ℂ → ℂ := (ball (0 : ℂ) r).indicator (fun z => (w - z)⁻¹)
-  have hint : IntegrableOn (fun z : ℂ => (w - z)⁻¹) (ball 0 r) :=
-    ((Complex.locallyIntegrable_sub_inv w).integrableOn_isCompact
-      (isCompact_closedBall 0 r)).mono_set ball_subset_closedBall
-  have hg : Integrable g := (integrable_indicator_iff measurableSet_ball).mpr hint
-  have hp := hg.integral_eq_integral_circleMap 0
-  rw [integral_indicator measurableSet_ball] at hp
-  let m := min r ‖w‖
-  have hm : 0 ≤ m := le_min hr (norm_nonneg w)
-  have heq : (fun ρ : ℝ => ρ • ∫ θ in -π..π, g (circleMap 0 ρ θ)) =ᵐ[volume.restrict (Ioi 0)]
-      (Iio m).indicator (fun ρ : ℝ => ρ • ((2 * π : ℂ)/w)) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi,
-      ae_restrict_of_ae (volume.ae_ne ‖w‖)] with ρ hρ hne
-    have hρ0 : 0 < ρ := hρ
-    have hpoint (θ : ℝ) : g (circleMap 0 ρ θ) =
-        if ρ < r then (w - circleMap 0 ρ θ)⁻¹ else 0 := by
-      dsimp only [g]
-      have hmem : circleMap 0 ρ θ ∈ ball (0 : ℂ) r ↔ ρ < r := by
-        simp only [mem_ball, dist_zero_right, norm_circleMap_zero, abs_of_pos hρ0]
-      by_cases h : ρ < r
-      · rw [indicator_of_mem (hmem.mpr h), ite_eq_left h]
-      · rw [indicator_of_notMem (fun hx => h (hmem.mp hx)), ite_eq_right h]
-    simp_rw [hpoint]
-    by_cases hρr : ρ < r
-    · simp only [hρr, ite_true]
-      rw [integral_neg_pi_pi_circleMap_sub_inv hρ0 hne.symm]
-      by_cases hρw : ρ < ‖w‖
-      · simp [hρw, m, lt_min_iff, hρr]
-      · simp [hρw, m, lt_min_iff, hρr]
-    · simp [hρr, m, lt_min_iff]
-  rw [hp, integral_congr_ae heq, setIntegral_indicator measurableSet_Iio]
-  have hi : Ioi (0 : ℝ) ∩ Iio m = Ioo 0 m := by ext; simp
-  rw [hi]
-  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hm,
-    intervalIntegral.integral_smul_const, integral_id]
-  simp only [sub_zero, zero_pow (by decide : 2 ≠ 0), real_smul, Complex.ofReal_div,
-    Complex.ofReal_pow, Complex.ofReal_ofNat]
+  have hrad : ((ball (0 : ℂ) r).indicator fun _ ↦ (1 : ℂ)).IsRadial :=
+    (Function.isRadial_def _).2 fun {z z'} h ↦ by simp [Set.indicator, h]
+  have hsmul : (fun z ↦ (w - z)⁻¹ • (ball (0 : ℂ) r).indicator (fun _ ↦ (1 : ℂ)) z) =
+      (ball (0 : ℂ) r).indicator fun z ↦ (w - z)⁻¹ := by
+    ext z
+    by_cases hz : z ∈ ball (0 : ℂ) r <;> simp [hz]
+  have hint : Integrable ((ball (0 : ℂ) r).indicator fun z ↦ (w - z)⁻¹) :=
+    (integrable_indicator_iff measurableSet_ball).2 <|
+      ((Complex.locallyIntegrable_sub_inv w).integrableOn_isCompact
+        (isCompact_closedBall 0 r)).mono_set ball_subset_closedBall
+  have hb : ball (0 : ℂ) ‖w‖ ∩ ball 0 r = ball 0 (min r ‖w‖) := by
+    ext z
+    simp [lt_min_iff, and_comm]
+  have h := hrad.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball (hsmul ▸ hint)
+  rw [hsmul, integral_indicator measurableSet_ball, setIntegral_indicator measurableSet_ball, hb,
+    setIntegral_const, Complex.volume_real_ball 0 (le_min hr (norm_nonneg w))] at h
+  rw [h, Complex.real_smul, mul_one, smul_eq_mul]
+  push_cast
   ring
 
 /-- The normalized Cauchy integral of a centered disc indicator, including the boundary.

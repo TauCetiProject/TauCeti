@@ -274,7 +274,7 @@ theorem coe_vertexReflectionList {l : List Q} (hl : ∀ i ∈ l, IsEmpty (i ⟶ 
   have h : (vertexReflectionList Q hl).toLinearMap = vertexPreReflectionList Q l := by
     rw [vertexReflectionList, vertexPreReflectionList, toLinearMap_list_prod, List.map_reverse,
       map_vertexReflection_toLinearMap Q hl, List.map_reverse]
-  rw [← LinearEquiv.coe_coe]
+  rw [← LinearEquiv.coe_toLinearMap]
   exact congrArg (fun f : Module.End ℤ (Q → ℤ) ↦ (f : (Q → ℤ) → (Q → ℤ))) h
 
 /-- The reflection product along a word in loopless vertices is bijective. -/
@@ -303,7 +303,7 @@ theorem coe_vertexReflectionList_symm {l : List Q} (hl : ∀ i ∈ l, IsEmpty (i
       vertexPreReflectionList Q l.reverse := by
     rw [hinv, vertexPreReflectionList, List.reverse_reverse, toLinearMap_list_prod,
       map_vertexReflection_toLinearMap Q hl]
-  rw [← LinearEquiv.coe_coe]
+  rw [← LinearEquiv.coe_toLinearMap]
   exact congrArg (fun f : Module.End ℤ (Q → ℤ) ↦ (f : (Q → ℤ) → (Q → ℤ))) h
 
 /-- The inverse reflection automorphism along a word is the reflection automorphism along the

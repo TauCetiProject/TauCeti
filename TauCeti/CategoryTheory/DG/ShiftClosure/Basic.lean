@@ -270,15 +270,16 @@ theorem dgHomEquiv_ιHomEquiv {X Y : C} {n : ℤ} (f : DGHom R n X Y) :
 noncomputable def ι : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C (DGShiftClosure C) :=
   EnrichedFunctor.ofDGMap (fun X ↦ ⟨X, 0⟩) (fun {X Y} n ↦ (ιHomEquiv R X Y n).toLinearMap)
     (fun {X Y} n f ↦ (dgHomEquiv R _ _ (n + 1)).injective <| by
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, dgHomEquiv_dgDifferential,
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, dgHomEquiv_dgDifferential,
         dgHomEquiv_ιHomEquiv, dgHomEquiv_ιHomEquiv]
       simp only [sub_self, Int.negOnePow_zero, one_smul]
       simp only [← castDeg_def]
       exact (d_castDeg R _ _ f).symm)
     (fun X ↦ (dgHomEquiv R _ _ 0).injective <| by
-      rw [LinearEquiv.coe_coe, dgHomEquiv_ιHomEquiv, dgHomEquiv_dgId])
+      rw [LinearEquiv.coe_toLinearMap, dgHomEquiv_ιHomEquiv, dgHomEquiv_dgId])
     (fun {X Y Z p q n} f g h ↦ (dgHomEquiv R _ _ n).injective <| by
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.coe_coe, dgHomEquiv_dgComp,
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+          dgHomEquiv_dgComp,
         dgHomEquiv_ιHomEquiv, dgHomEquiv_ιHomEquiv, dgHomEquiv_ιHomEquiv]
       simp only [sub_self, zero_mul, Int.negOnePow_zero, one_smul]
       simp only [← castDeg_def]

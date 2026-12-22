@@ -22,7 +22,8 @@ functions that polynomial approximation estimates of Bramble–Hilbert type subt
 (`TauCeti.Wkp.seminorm_eq_zero_of_mem_polynomialClasses`) and is unchanged by subtracting them
 (`TauCeti.Wkp.seminorm_sub_of_mem_polynomialClasses`). On a preconnected domain the polynomial
 classes of degree at most `m` are precisely the kernel of the top weak derivative on
-`W^{m+1,p}(Ω)` (`TauCeti.Wkp.ker_iteratedGradientL`).
+`W^{m+1,p}(Ω)` (`TauCeti.Wkp.ker_iteratedGradientL`), so they are also exactly where the top
+seminorm `|·|_{m+1,p}` vanishes (`TauCeti.Wkp.seminorm_top_eq_zero_iff`).
 
 On a bounded domain every polynomial function lies in `W^{k,p}(Ω)`, which gives the continuous
 linear map `TauCeti.Wkp.polynomialL hΩ k m : polynomialsDegLE ι m →L[ℝ] W^{k,p}(Ω)` sending a
@@ -49,6 +50,8 @@ on the quotient.
 * `TauCeti.Wkp.polynomialClasses`: the subspace of polynomial classes of degree at most `m`.
 * `TauCeti.Wkp.ker_iteratedGradientL`: on a preconnected domain, the kernel of the top weak
   derivative on `W^{m+1,p}(Ω)` is `polynomialClasses (m + 1) m`.
+* `TauCeti.Wkp.seminorm_top_eq_zero_iff`: on a preconnected domain, the top seminorm
+  `|u|_{m+1,p}` vanishes exactly when `u` is almost everywhere a polynomial of degree at most `m`.
 * `TauCeti.Wkp.polynomialL`: the Sobolev class of a polynomial on a bounded domain.
 * `TauCeti.Wkp.seminorm_polynomialL`, `TauCeti.Wkp.seminorm_sub_polynomialL`: seminorms of
   order exceeding the degree vanish on, and are unchanged by subtracting, Sobolev classes of
@@ -171,6 +174,16 @@ theorem ker_iteratedGradientL (hOmega : IsPreconnected (Omega : Set (EuclideanSp
   ext u
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, iteratedGradientL_apply,
     iteratedGradient_eq_zero_iff hOmega, mem_polynomialClasses_iff]
+
+/-- **Kernel of the top seminorm.** On a preconnected domain, the top seminorm `|u|_{m+1,p}` of
+`u ∈ W^{m+1,p}(Ω)` vanishes if and only if the value of `u` agrees almost everywhere on `Ω` with a
+polynomial function of total degree at most `m`. -/
+theorem seminorm_top_eq_zero_iff (hOmega : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
+    {m : ℕ} (u : Wkp mu Omega p (m + 1)) :
+    seminorm (m + 1) (m + 1) le_rfl u = 0 ↔
+      ∃ q ∈ polynomialsDegLE ι m,
+        (value (m + 1) u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] q := by
+  rw [seminorm_succ_self_apply, norm_eq_zero, iteratedGradient_eq_zero_iff hOmega]
 
 /-! ### Sobolev classes of polynomials on bounded domains -/
 
@@ -380,8 +393,7 @@ theorem quotientSeminorm_eq_zero_iff (hOmega : IsPreconnected (Omega : Set (Eucl
     quotientSeminorm m x = 0 ↔ x = 0 := by
   induction x using Submodule.Quotient.induction_on with
   | H u =>
-    rw [quotientSeminorm_mk, seminorm_succ_self_apply, norm_eq_zero,
-      Submodule.Quotient.mk_eq_zero, ← ker_iteratedGradientL hOmega, LinearMap.mem_ker,
-      ContinuousLinearMap.coe_coe, iteratedGradientL_apply]
+    rw [quotientSeminorm_mk, seminorm_top_eq_zero_iff hOmega, Submodule.Quotient.mk_eq_zero,
+      mem_polynomialClasses_iff]
 
 end TauCeti.Wkp

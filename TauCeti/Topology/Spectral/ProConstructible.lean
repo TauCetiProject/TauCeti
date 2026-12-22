@@ -50,6 +50,8 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsCompact.isProConstructible` — a quasi-compact open subset is pro-constructible. It is
   in fact clopen for the constructible topology, which is what makes the two previous families
   interact.
+* `Topology.IsConstructible.isProConstructible` — on a compact quasi-separated space a
+  constructible subset is pro-constructible.
 * `TauCeti.IsProConstructible.inter`, `.iInter`, `.sInter`, `.union`, `.iUnion` — the calculus of
   pro-constructible subsets. Arbitrary intersections and finite unions are allowed.
 * `TauCeti.IsProConstructible.preimage` — pro-constructibility is stable under preimage along a
@@ -58,7 +60,8 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsSpectralMap.isProConstructible_eq` — equalizers of spectral maps into T₀ prespectral
   spaces are pro-constructible.
 * `TauCeti.IsProConstructible.isCompact` — a pro-constructible subset of a compact, quasi-sober,
-  quasi-separated prespectral space is quasi-compact.
+  quasi-separated prespectral space is quasi-compact; `TauCeti.IsProConstructible.finite` — if it
+  is moreover discrete, it is finite.
 * `TauCeti.IsProConstructible.isSpectralMap_subtypeVal`, `.prespectralSpace`,
   `.quasiSeparatedSpace` — in a quasi-sober, quasi-separated prespectral space, a
   pro-constructible subspace has a spectral inclusion and is prespectral and quasi-separated.
@@ -175,6 +178,12 @@ theorem _root_.IsCompact.isProConstructible {s : Set X} (hcomp : IsCompact s) (h
     IsProConstructible s :=
   isProConstructible_iff_isClosed.2 (hcomp.isClosed_constructibleTopology_of_isOpen hopen)
 
+/-- On a compact quasi-separated space (for instance a spectral space) a constructible subset is
+pro-constructible: it is even clopen for the constructible topology. -/
+theorem _root_.Topology.IsConstructible.isProConstructible [CompactSpace X]
+    [QuasiSeparatedSpace X] {s : Set X} (hs : IsConstructible s) : IsProConstructible s :=
+  isProConstructible_iff_isClosed.2 hs.isClopen_constructibleTopology.1
+
 /-- A closed subset of a prespectral space is pro-constructible. -/
 theorem _root_.IsClosed.isProConstructible [PrespectralSpace X] {s : Set X} (hs : IsClosed s) :
     IsProConstructible s :=
@@ -256,6 +265,17 @@ is quasi-compact. -/
 theorem IsProConstructible.compactSpace [CompactSpace X] (hs : IsProConstructible s) :
     CompactSpace s :=
   isCompact_iff_compactSpace.1 hs.isCompact
+
+/-- **A discrete pro-constructible subset is finite.** In a compact, quasi-sober,
+quasi-separated prespectral space (for instance a spectral space), a pro-constructible subset
+whose subspace topology is discrete is finite: it is compact for the constructible topology,
+which refines the given one, so it is also discrete there. -/
+theorem IsProConstructible.finite [CompactSpace X] (hs : IsProConstructible s)
+    (hd : IsDiscrete s) : s.Finite := by
+  have hd' : IsDiscrete (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X)) :=
+    hd.preimage (continuous_ofTopology_withConstructibleTopology X).continuousOn
+      (WithTopology.ofTopology_injective _)
+  exact ((IsClosed.isCompact hs).finite hd').of_preimage (WithTopology.ofTopology_surjective _)
 
 /-- The inclusion of a pro-constructible subset of a quasi-sober, quasi-separated
 prespectral space is a spectral map. -/

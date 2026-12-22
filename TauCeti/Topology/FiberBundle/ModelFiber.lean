@@ -156,4 +156,13 @@ theorem FiberBundle.trivializationAtlas_ofModelFiberHomeomorph [FiberBundle F E]
       (fun t : Trivialization F (π F E) ↦ t.transModelFiber L h_ind) '' trivializationAtlas F E :=
   (rfl)
 
+/-- Under `FiberBundle.ofModelFiberHomeomorph`, the fibre coordinate of the preferred
+trivialization is the original one read through `L`. -/
+theorem FiberBundle.trivializationAt_ofModelFiberHomeomorph_snd [FiberBundle F E] (L : F ≃ₜ F')
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) (b : B)
+    (p : TotalSpace F' E) :
+    letI := FiberBundle.ofModelFiberHomeomorph F L h_ind
+    (trivializationAt F' E b p).2 = L (trivializationAt F E b ⟨p.proj, p.snd⟩).2 :=
+  (rfl)
+
 end Transport

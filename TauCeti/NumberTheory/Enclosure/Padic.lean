@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!

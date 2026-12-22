@@ -48,6 +48,8 @@ reverses orientation.
   `V ⊆ U` carries the local orientations of `V` to the corresponding ones of `U`.
 * `TauCeti.HomologicalOrientation.localOrientationEquiv_comap_apply`: the local
   orientation of the pullback at `x` corresponds to the local orientation at `j x`.
+* `TauCeti.HomologicalOrientation.comap_injective_of_denseRange`: pulling back along an open
+  embedding with dense range is injective on orientations.
 * `TauCeti.HomologicalOrientation.comap_neg`, `TauCeti.HomologicalOrientation.comap_id`,
   `TauCeti.HomologicalOrientation.comap_comap`: pullback commutes with reversal and is functorial.
 * `TauCeti.HomologicalOrientation.comap_symm_comap`: pulling back along a homeomorphism and then
@@ -55,6 +57,8 @@ reverses orientation.
 * `TauCeti.HomologicalOrientation.restrictOpens`: an orientation of the interior of a manifold with
   corners restricts to the interior of each open subset, compatibly with reversal
   (`TauCeti.HomologicalOrientation.restrictOpens_neg`).
+* `TauCeti.HomologicalOrientation.comap_restrictInterior_mul`: pulling back along the restriction
+  to the interior of a composite of self-homeomorphisms is pulling back in turn.
 
 ## References
 
@@ -213,6 +217,23 @@ lemma localOrientationEquiv_comap_apply (o : HomologicalOrientation N E d)
     hj.localOrientationEquiv x d (o.comap hj x) = o (j x) :=
   Equiv.apply_symm_apply _ _
 
+/-- Restricting to a dense open embedding detects equality of homological orientations. -/
+theorem comap_injective_of_denseRange
+    (hj : IsOpenEmbedding j) (hd : DenseRange j) :
+    Function.Injective (fun o : HomologicalOrientation N E d => o.comap hj) := by
+  intro o o' h
+  let := ChartedSpace.locallyPathConnectedSpace E N
+  apply HomologicalOrientation.ext
+  intro x
+  obtain ⟨y, hy⟩ := hd.exists_mem_open (IsOpen.pathComponent x) ⟨x, mem_pathComponent_self x⟩
+  have hEq : o (j y) = o' (j y) := by
+    simpa only [HomologicalOrientation.localOrientationEquiv_comap_apply] using
+      congrArg (fun q : HomologicalOrientation M E d => hj.localOrientationEquiv y d (q y)) h
+  let p : FundamentalGroupoid.mk (j y) ⟶ FundamentalGroupoid.mk x :=
+    Path.Homotopic.Quotient.mk ((mem_pathComponent_iff.mp hy).symm.somePath)
+  have hpath := congrArg (localOrientationTransport N E d p) hEq
+  rwa [o.localOrientationTransport_apply p, o'.localOrientationTransport_apply p] at hpath
+
 /-- The pullback depends only on the open embedding as a function, not on the proof that it is
 one. -/
 lemma comap_congr (o : HomologicalOrientation N E d) {j' : M → N} (hj : IsOpenEmbedding j)
@@ -294,6 +315,17 @@ theorem restrictOpens_def (o : HomologicalOrientation (I.interior M) E d)
 theorem restrictOpens_neg (o : HomologicalOrientation (I.interior M) E d)
     (u : TopologicalSpace.Opens M) : (-o).restrictOpens u = -o.restrictOpens u :=
   o.comap_neg _
+
+/-- Pulling an orientation of the interior back along the restriction of a composite `a * b` of
+self-homeomorphisms of `M` is pulling it back along the restriction of `a`, then of `b`. -/
+theorem comap_restrictInterior_mul (o : HomologicalOrientation (I.interior M) E d)
+    (a b : M ≃ₜ M) :
+    o.comap ((a * b).restrictInterior I).isOpenEmbedding =
+      (o.comap (a.restrictInterior I).isOpenEmbedding).comap
+        (b.restrictInterior I).isOpenEmbedding :=
+  (o.comap_comap_of_comp_eq _ _ _ (funext fun _ ↦ Subtype.ext (by
+    simp only [Function.comp_apply, Homeomorph.coe_restrictInterior_apply,
+      Homeomorph.mul_apply]))).symm
 
 end Interior
 

@@ -239,7 +239,7 @@ instance skewZigzagTracePairing_isPerfPair :
       (B.equiv (B.dualBasis.unitsSMul fun b ↦ w (ι b)) ι).toLinearMap := by
     refine B.ext fun b ↦ B.ext fun b' ↦ ?_
     dsimp only [B]
-    rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply, Module.Basis.unitsSMul_apply,
+    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Module.Basis.unitsSMul_apply,
       LinearMap.smul_apply, Module.Basis.dualBasis_apply_self, skewZigzagBasis_apply,
       skewZigzagBasis_apply, skewZigzagTracePairing_skewZigzagBasisFun]
     dsimp only [w, ι]

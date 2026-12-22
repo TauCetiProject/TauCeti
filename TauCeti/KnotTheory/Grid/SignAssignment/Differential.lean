@@ -177,7 +177,7 @@ theorem signedUnblockedDifferential_comp_self_eq_zero :
       (0 : GridChainMinus R n →ₗ[MvPolynomial (Fin n) R] GridChainMinus R n) := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring (Finsupp.ext fun z => ?_)
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.zero_apply,
-    Finsupp.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
   rw [G.signedUnblockedDifferential_sq_single_apply S R x z]
   exact G.sum_signedUnblockedCoefficient_mul_signedUnblockedCoefficient_eq_zero S R x z
 
@@ -221,7 +221,7 @@ theorem signedUnblockedDifferential_gauge (f : GridState n → ℤˣ) :
         G.signedUnblockedDifferential S R ∘ₗ
           (Finsupp.signEquiv (MvPolynomial (Fin n) R) f).toLinearMap := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring (Finsupp.ext fun y => ?_)
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearEquiv.coe_toLinearMap,
     Finsupp.signEquiv_single]
   rw [signedUnblockedDifferential_single_apply, signedUnblockedCoefficient_gauge,
     Finsupp.signEquiv_apply]

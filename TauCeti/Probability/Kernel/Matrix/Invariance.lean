@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Matrix.Basic
-public import Mathlib.Probability.Kernel.Invariance
+public import TauCeti.Probability.Kernel.Invariance
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -73,10 +73,7 @@ theorem isReversible_iff_isSymm_diagonal_mul [DecidableEq α]
       rintro ⟨a, b⟩
       rw [Measure.map_apply measurable_swap (measurableSet_singleton _),
         ← Set.singleton_prod_singleton, Set.preimage_swap_prod, hmass, hmass, h.apply]
-    intro A B hA hB
-    have heq := congrArg (fun ν : Measure (α × α) => ν (B ×ˢ A)) hswap
-    simpa only [Measure.map_apply measurable_swap (hB.prod hA), Set.preimage_swap_prod,
-      Measure.compProd_apply_prod hA hB, Measure.compProd_apply_prod hB hA] using heq
+    exact isReversible_iff_map_swap_compProd_eq.mpr hswap
 
 end ProbabilityTheory.Kernel
 

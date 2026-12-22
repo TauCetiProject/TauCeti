@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Contour.Argument.PowerSum
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.RemovableSingularity
+import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
 
 /-!
@@ -59,6 +60,9 @@ order of vanishing of each slice drops by one at `c` and is unchanged elsewhere.
   slices over two base points.
 * `Differentiable.exists_differentiable_eq_sub_mul`: a holomorphic function on `E × ℂ` vanishing on
   `E × {c}` is `w - c` times a holomorphic function.
+* `Differentiable.exists_differentiable_eq_apply_sub_mul`: more generally, a holomorphic function
+  on a finite-dimensional `E` vanishing on an affine hyperplane `L z = c` is `L z - c` times a
+  holomorphic function.
 * `Differentiable.exists_eq_prod_sub_mul`: a holomorphic function on `E × ℂ` whose transverse
   divisor is a multiset `s` is `∏_{a ∈ s} (w - a)` times a holomorphic function with no zeros.
 
@@ -108,13 +112,9 @@ private theorem exists_forall_analyticOrderAt_eq_count_of_analyticOnNhd {f : E �
     refine (hdiff k).apply_eq_apply_of_bounded ?_ x 0
     refine isBounded_iff_forall_norm_le.2 ⟨(Z 0).card * R ^ k, ?_⟩
     rintro _ ⟨y, rfl⟩
-    refine (norm_multiset_sum_le _).trans ?_
-    rw [Multiset.map_map, ← hcard y]
-    refine (Multiset.sum_le_card_nsmul _ (R ^ k) fun t ht ↦ ?_).trans_eq (by simp)
-    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 ht
-    rw [Function.comp_apply, norm_pow]
-    exact pow_le_pow_left₀ (norm_nonneg a)
-      (mem_ball_zero_iff.1 (AnalyticOnNhd.mem_of_mem_zeroMultiset ha)).le k
+    rw [← hcard y]
+    exact Multiset.norm_sum_map_pow_le (fun a ha ↦
+      (mem_ball_zero_iff.1 (AnalyticOnNhd.mem_of_mem_zeroMultiset ha)).le) k
   -- Newton's identities recover each multiset of zeros from its power sums.
   have hZ (x : E) : Z x = Z 0 := by
     rw [← roots_newtonPolynomial_sum_map_pow (Z x), ← roots_newtonPolynomial_sum_map_pow (Z 0),
@@ -206,6 +206,28 @@ theorem exists_differentiable_eq_sub_mul {f : E × ℂ → ℂ} (hf : Differenti
   · simp [hc]
   · rw [hgf (⟨trivial, trivial, hw⟩ : (x, w) ∈ univ ×ˢ (univ \ {c})),
       mul_div_cancel₀ _ (sub_ne_zero.2 hw)]
+
+/-- **Division by an affine functional.** If `f : E → ℂ` is holomorphic on a finite-dimensional
+complex space and vanishes on the affine hyperplane `L z = c` of a continuous linear functional `L`,
+then `f z = (L z - c) * g z` for a holomorphic `g`. For `L = 0` the hyperplane is empty or all of
+`E`, and `g` is `-f / c` or `0`. -/
+theorem exists_differentiable_eq_apply_sub_mul {f : E → ℂ} (hf : Differentiable ℂ f)
+    (L : StrongDual ℂ E) {c : ℂ} (hc : ∀ z, L z = c → f z = 0) :
+    ∃ g : E → ℂ, Differentiable ℂ g ∧ ∀ z, f z = (L z - c) * g z := by
+  rcases eq_or_ne L 0 with rfl | hL
+  · rcases eq_or_ne c 0 with rfl | hc0
+    · exact ⟨0, differentiable_const 0, fun z ↦ by simp [hc z (by simp)]⟩
+    · refine ⟨fun z ↦ -c⁻¹ * f z, (differentiable_const _).mul hf, fun z ↦ ?_⟩
+      simp [hc0]
+  obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hL
+  set v := (L w)⁻¹ • w
+  have hv : L v = 1 := by simp [v, inv_mul_cancel₀ hw]
+  -- Transversally to the hyperplane, `F (x, w) = f (x - L x • v + w • v)` vanishes on `w = c`.
+  obtain ⟨G, hG, hFG⟩ := (hf.comp (by fun_prop : Differentiable ℂ
+    fun p : E × ℂ ↦ p.1 - L p.1 • v + p.2 • v)).exists_differentiable_eq_sub_mul (c := c)
+    fun x ↦ hc _ (by simp [hv])
+  refine ⟨fun z ↦ G (z, L z), hG.comp (by fun_prop), fun z ↦ ?_⟩
+  simpa using hFG (z, L z)
 
 /-- **Division by a base-independent transverse divisor.** Let `f : E × ℂ → ℂ` be holomorphic,
 with `E` finite-dimensional, and suppose that for every base point `x` the order of vanishing of

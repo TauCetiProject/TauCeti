@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Complex.Clutching
 public import TauCeti.Topology.VectorBundle.Complex.Structure
+public import TauCeti.Topology.VectorBundle.Complex.TorusClutching
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.Smul
@@ -26,8 +27,9 @@ isomorphism of complex vector bundles from `J.Fiber` to `K.Fiber`
 (`TauCeti.Bundle.ContinuousComplexStructure.complexLinearPartEquiv`), continuous on total spaces
 (`TauCeti.Bundle.ContinuousComplexStructure.continuous_complexLinearPartEquiv`). So `J.Fiber` and
 `K.Fiber` have the same clutching number on every sphere
-(`TauCeti.Bundle.ContinuousComplexStructure.clutchingNumber_fiber_eq`): the first Chern number of
-`(V, J)` on spheres does not change when `J` is replaced by such a `K`.
+(`TauCeti.Bundle.ContinuousComplexStructure.clutchingNumber_fiber_eq`) and on every map of the
+torus (`TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq`): the first Chern
+number of `(V, J)` on spheres and on tori does not change when `J` is replaced by such a `K`.
 
 The hypothesis holds when `J` and `K` are tamed by a common family of bilinear forms `ω_b`, that is,
 `ω_b (v, J_b v) > 0` and `ω_b (v, K_b v) > 0` for `v ≠ 0`. Indeed `K (J v) = v` gives
@@ -48,6 +50,11 @@ it. With `K = J` the hypothesis always holds, and the result says that the clutc
 * `TauCeti.Bundle.ContinuousComplexStructure.clutchingNumber_fiber_eq`,
   `TauCeti.Bundle.ContinuousComplexStructure.clutchingNumberHom_fiber_eq`: `J.Fiber` and `K.Fiber`
   have the same clutching numbers.
+* `TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq`: `J.Fiber` and
+  `K.Fiber` have the same torus clutching numbers.
+* `TauCeti.Bundle.ContinuousComplexStructure.continuous_complexLinearPart_totalSpace`: the
+  complex-linear part of a continuous fibrewise linear map between two real vector bundles with
+  complex structures is continuous on total spaces.
 
 ## References
 
@@ -90,24 +97,46 @@ private theorem complexLinearPartTo_apply_apply (b : B) (v : V b) :
 
 variable [FiniteDimensional ℝ F]
 
+/-! ### The complex-linear part of a fibrewise linear map -/
+
+section Hom
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  [FiniteDimensional ℝ F'] {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
+  [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+
+/-- The complex-linear part `v ↦ (a v - K (a (J v))) / 2` of a fibrewise linear map `a` over
+`f : B → B'`, from the complex structure `J` to `K`, is continuous on total spaces when `a` is. -/
+theorem continuous_complexLinearPart_totalSpace (K' : ContinuousComplexStructure F' W)
+    {f : B → B'} (a : ∀ b, V b →ₗ[ℝ] W (f b))
+    (ha : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj) (a q.proj q.snd)) :
+    Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj)
+      (TauCeti.complexLinearPart (J q.proj : V q.proj →ₗ[ℝ] V q.proj)
+        (K' (f q.proj) : W (f q.proj) →ₗ[ℝ] W (f q.proj)) (a q.proj) q.snd) := by
+  have hJc := (continuous_hom_bundle_iff fun b ↦ J b).1 J.continuous
+  have hKc := (continuous_hom_bundle_iff fun b ↦ K' b).1 K'.continuous
+  have hA : Continuous fun q : TotalSpace F V ↦
+      TotalSpace.mk' F' (f q.proj) ((2⁻¹ : ℝ) • a q.proj q.snd) :=
+    continuous_const.smul_totalSpace ha
+  have hB : Continuous fun q : TotalSpace F V ↦
+      TotalSpace.mk' F' (f q.proj) ((-2⁻¹ : ℝ) • K' (f q.proj) (a q.proj (J q.proj q.snd))) :=
+    continuous_const.smul_totalSpace (hKc.comp (ha.comp hJc))
+  refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
+  rw [TauCeti.complexLinearPart_apply, smul_sub, sub_eq_add_neg, ← neg_smul,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
+
+end Hom
+
 /-- The complex-linear part is continuous on total spaces. -/
 private theorem continuous_complexLinearPartTo :
     Continuous fun q : TotalSpace F V ↦
-      TotalSpace.mk' F q.proj (J.complexLinearPartTo K q.proj q.snd) := by
-  have hJ : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F q.proj (J q.proj q.snd) :=
-    (continuous_hom_bundle_iff (fun b ↦ J b)).1 J.continuous
-  have hKJ : Continuous fun q : TotalSpace F V ↦
-      TotalSpace.mk' F q.proj (K q.proj (J q.proj q.snd)) :=
-    ((continuous_hom_bundle_iff (fun b ↦ K b)).1 K.continuous).comp hJ
-  have h₁ : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F q.proj ((2⁻¹ : ℝ) • q.snd) :=
-    continuous_const.smul_totalSpace continuous_id
-  have h₂ : Continuous fun q : TotalSpace F V ↦
-      TotalSpace.mk' F q.proj ((-2⁻¹ : ℝ) • K q.proj (J q.proj q.snd)) :=
-    continuous_const.smul_totalSpace hKJ
-  refine (h₁.add_totalSpace ℝ h₂).congr fun q ↦ ?_
-  rw [complexLinearPartTo_apply]
-  congr 1
-  module
+      TotalSpace.mk' F q.proj (J.complexLinearPartTo K q.proj q.snd) :=
+  (J.continuous_complexLinearPart_totalSpace K (f := id) (fun b ↦ LinearMap.id)
+    continuous_id).congr fun q ↦ by
+      simp [complexLinearPartTo_apply, TauCeti.complexLinearPart_apply]
+
+section Injective
 
 variable {J K} (h : ∀ b (v : V b), K b (J b v) = v → v = 0)
 include h
@@ -138,27 +167,15 @@ private theorem complexLinearPartRealEquiv_apply (b : B) (v : V b) :
 `V b` with the complex structure `J b` to `V b` with the complex structure `K b`: it sends `v` to
 `(v - K b (J b v)) / 2`
 (`TauCeti.Bundle.ContinuousComplexStructure.fiberEquiv_complexLinearPartEquiv`). -/
-def complexLinearPartEquiv (b : B) : J.Fiber b ≃L[ℂ] K.Fiber b where
-  toFun v := (K.fiberEquiv b).symm (J.complexLinearPartTo K b (J.fiberEquiv b v))
-  invFun v := (J.fiberEquiv b).symm ((complexLinearPartRealEquiv h b).symm (K.fiberEquiv b v))
-  map_add' v w := by simp
-  map_smul' c v := by
-    apply (K.fiberEquiv b).injective
-    simp only [ContinuousLinearEquiv.apply_symm_apply, RingHom.id_apply, fiberEquiv_smul, map_add,
-      map_smul, complexLinearPartTo_apply_apply]
-  left_inv v := by
-    simp [← complexLinearPartRealEquiv_apply h]
-  right_inv v := by
-    simp [← complexLinearPartRealEquiv_apply h]
-  continuous_toFun := (K.fiberEquiv b).symm.continuous.comp
-    ((J.complexLinearPartTo K b).continuous.comp (J.fiberEquiv b).continuous)
-  continuous_invFun := (J.fiberEquiv b).symm.continuous.comp
-    ((complexLinearPartRealEquiv h b).symm.continuous.comp (K.fiberEquiv b).continuous)
+def complexLinearPartEquiv (b : B) : J.Fiber b ≃L[ℂ] K.Fiber b :=
+  J.fiberEquivOfIntertwines K (f := id) (complexLinearPartRealEquiv h) (fun b v ↦ by
+    simp only [id_eq, complexLinearPartRealEquiv_apply, complexLinearPartTo_apply_apply]) b
 
 private theorem complexLinearPartEquiv_apply (b : B) (v : J.Fiber b) :
     complexLinearPartEquiv h b v =
       (K.fiberEquiv b).symm (J.complexLinearPartTo K b (J.fiberEquiv b v)) :=
-  (rfl)
+  (fiberEquivOfIntertwines_apply J K (f := id) _ _ b v).trans
+    (congrArg (K.fiberEquiv b).symm (complexLinearPartRealEquiv_apply h b (J.fiberEquiv b v)))
 
 /-- `TauCeti.Bundle.ContinuousComplexStructure.complexLinearPartEquiv` sends `v` to
 `(v - K b (J b v)) / 2`. -/
@@ -166,7 +183,7 @@ private theorem complexLinearPartEquiv_apply (b : B) (v : J.Fiber b) :
 theorem fiberEquiv_complexLinearPartEquiv (b : B) (v : J.Fiber b) :
     K.fiberEquiv b (complexLinearPartEquiv h b v) =
       (2⁻¹ : ℝ) • (J.fiberEquiv b v - K b (J b (J.fiberEquiv b v))) := by
-  simp [complexLinearPartEquiv, complexLinearPartTo_apply]
+  simp [complexLinearPartEquiv_apply, complexLinearPartTo_apply]
 
 variable (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ F = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
@@ -176,12 +193,10 @@ variable (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimens
 fibres `G` of `J.Fiber` and `G'` of `K.Fiber`. -/
 theorem continuous_complexLinearPartEquiv :
     Continuous fun p : TotalSpace G J.Fiber ↦
-      TotalSpace.mk' G' p.proj (complexLinearPartEquiv h p.proj p.snd) := by
-  refine ((K.totalSpaceHomeomorph G').symm.continuous.comp
-    ((J.continuous_complexLinearPartTo K).comp (J.totalSpaceHomeomorph G).continuous)).congr
-      fun ⟨b, v⟩ ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, totalSpaceHomeomorph_apply,
-    totalSpaceHomeomorph_symm_apply, complexLinearPartEquiv_apply]
+      TotalSpace.mk' G' p.proj (complexLinearPartEquiv h p.proj p.snd) :=
+  J.continuous_fiberEquivOfIntertwines G K (f := id) _ _ G' <|
+    (J.continuous_complexLinearPartTo K).congr fun q ↦ by
+      simp only [complexLinearPartRealEquiv_apply, id_eq]
 
 /-- **Changing the complex structure does not change the clutching number.** If no nonzero
 vector satisfies `K b (J b v) = v`, then the complex vector bundles `J.Fiber` and `K.Fiber` have
@@ -198,5 +213,39 @@ theorem clutchingNumberHom_fiber_eq (x : B) :
     clutchingNumberHom G' K.Fiber x = clutchingNumberHom G J.Fiber x :=
   clutchingNumberHom_eq_of_continuousLinearEquiv (complexLinearPartEquiv h)
     (continuous_complexLinearPartEquiv h G G') x
+
+/-- **Changing the complex structure does not change the torus clutching number.** If no nonzero
+vector satisfies `K b (J b v) = v`, then the complex vector bundles `J.Fiber` and `K.Fiber` have
+the same clutching number on every map `u` of the torus, for any complex model fibres `G` and
+`G'`. -/
+theorem torusClutchingNumber_fiber_eq (u : C(Fin 2 → unitInterval, B))
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u := by
+  simpa using torusClutchingNumber_map_of_continuousLinearEquiv (ContinuousMap.id B)
+    (complexLinearPartEquiv h) (continuous_complexLinearPartEquiv h G G') u hR hT
+
+end Injective
+
+section Tames
+
+variable {J K} (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ F = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
+  [FiniteDimensional ℂ G'] [Fact (finrank ℝ F = 2 * finrank ℂ G')]
+
+/-- **The torus clutching number of a tame complex structure.** If on every fibre `V b` the
+complex structures `J b` and `K b` are both tamed by a symplectic form `ω b`, then `J.Fiber` and
+`K.Fiber` have the same clutching number on every map `u` of the torus, for any complex model
+fibres `G` and `G'`. -/
+theorem torusClutchingNumber_fiber_eq_of_tames (ω : ∀ b, SymplecticForm (V b))
+    (hJ : ∀ b, (ω b).Tames (J.almostComplexStructureAt b))
+    (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) (u : C(Fin 2 → unitInterval, B))
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u := by
+  refine torusClutchingNumber_fiber_eq (fun b v hv ↦ ?_) G G' u hR hT
+  -- `K b (J b v) = v` gives `K b v = -J b v`, while `J b + K b` is injective.
+  have hKv : K b v = -J b v := by simpa using (congrArg (K b) hv).symm
+  exact SymplecticForm.Tames.injective_add (hJ b) (hK b) (by simp [hKv])
+
+end Tames
 
 end TauCeti.Bundle.ContinuousComplexStructure

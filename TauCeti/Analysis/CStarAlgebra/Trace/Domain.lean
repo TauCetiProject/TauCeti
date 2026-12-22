@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.CStarAlgebra.Trace.Basic
+public import TauCeti.Analysis.CStarAlgebra.Trace.LowerSemicontinuous
 import TauCeti.Algebra.Star.Polarization
 
 /-!
@@ -34,6 +35,10 @@ Dixmier 1963, Lemme 3, p. 226:
   (`TauCeti.IsTrace.linearMap_mul_comm`). Polarizing the trace identity gives
   `τ(y⋆x) = τ(xy⋆)` for `x, y ∈ 𝔫_τ`, and for `x = b⋆b ∈ 𝔪_τ⁺` (`b ∈ 𝔫_τ`) both `τ(b⋆bz)`
   and `τ(zb⋆b)` equal `τ(bzb⋆)`.
+* When `τ` is densely defined (`TauCeti.IsDenselyDefined`), `𝔪_τ` is dense in `B`
+  (`TauCeti.IsDenselyDefined.dense_domain`): its closure is a subspace containing `B₊`, which
+  spans `B`. Since `𝔪_τ ⊆ 𝔫_τ`, so is `𝔫_τ`
+  (`TauCeti.IsTrace.dense_sqIntegrable_of_isDenselyDefined`).
 * A trace finite on `B₊` has `𝔪_τ = B`; for the trace of a positive tracial functional `ω` the
   extension is `ω` itself (`TauCeti.PositiveTracialFunctional.linearMap_toTrace`).
 
@@ -60,8 +65,12 @@ Dixmier 1963, Lemme 3, p. 226:
   (`TauCeti.IsTrace.linearMap_apply_of_mem_finitePart`).
 * `TauCeti.IsTrace.linearMap_star_mul_comm`, `TauCeti.IsTrace.linearMap_mul_comm`: traciality
   of the extension.
-* `TauCeti.domain_eq_top_of_lt_top`, `TauCeti.PositiveTracialFunctional.linearMap_toTrace`:
-  bounded traces.
+* `TauCeti.IsTrace.linearMap_star`: `τ(z⋆) = conj τ(z)` on `𝔪_τ`.
+* `TauCeti.IsDenselyDefined.dense_domain`,
+  `TauCeti.IsTrace.dense_sqIntegrable_of_isDenselyDefined`: `𝔪_τ` and `𝔫_τ` are dense when `τ`
+  is densely defined.
+* `TauCeti.domain_eq_top_of_lt_top`, `TauCeti.mem_domain_of_lt_top`,
+  `TauCeti.PositiveTracialFunctional.linearMap_toTrace`: bounded traces.
 
 ## References
 
@@ -513,7 +522,49 @@ theorem linearMap_mul_comm (hτ : IsTrace τ) {x : B} (hx : x ∈ domain τ) (z 
     simpa only [← map_smul, SetLike.mk_smul_mk, smul_mul_assoc, mul_smul_comm] using
       congr(c • $ih)
 
+/-- The linear extension commutes with the involution: `τ(z⋆) = conj τ(z)` for `z ∈ 𝔪_τ`. -/
+theorem linearMap_star (hτ : IsTrace τ) (z : domain τ) :
+    hτ.linearMap ⟨star (z : B), star_mem_domain z.property⟩ = starRingEnd ℂ (hτ.linearMap z) := by
+  -- `z ↦ conj τ(z⋆)` is a linear functional on `𝔪_τ` agreeing with `τ` on `𝔪_τ⁺`.
+  let ψ : domain τ →ₗ[ℂ] ℂ :=
+    { toFun z := star (hτ.linearMap ⟨star (z : B), star_mem_domain z.property⟩)
+      map_add' z w := by
+        have h : (⟨star ((z + w : domain τ) : B), star_mem_domain (z + w).property⟩ : domain τ) =
+            ⟨star (z : B), star_mem_domain z.property⟩ +
+              ⟨star (w : B), star_mem_domain w.property⟩ :=
+          Subtype.ext (star_add (z : B) w)
+        simp only [h, map_add, star_add]
+      map_smul' c z := by
+        have h : (⟨star ((c • z : domain τ) : B), star_mem_domain (c • z).property⟩ : domain τ) =
+            star c • ⟨star (z : B), star_mem_domain z.property⟩ :=
+          Subtype.ext (star_smul c (z : B))
+        simp only [h, map_smul, smul_eq_mul, star_mul', star_star, RingHom.id_apply] }
+  have hψ : ∀ x (hx : x ∈ finitePart τ), ψ ⟨x, finitePart_subset_domain hx⟩ = (τ x).toReal := by
+    intro x hx
+    have hx' : star x = x := (mem_finitePart.1 hx).1.isSelfAdjoint.star_eq
+    simp only [ψ, LinearMap.coe_mk, AddHom.coe_mk, hx', hτ.linearMap_apply_of_mem_finitePart hx,
+      Complex.star_def, Complex.conj_ofReal]
+  rw [← LinearMap.congr_fun (hτ.eq_linearMap hψ) z]
+  simp [ψ]
+
 end IsTrace
+
+/-! ### Densely defined traces -/
+
+/-- **The domain of a densely defined trace is dense.** -/
+theorem IsDenselyDefined.dense_domain (hd : IsDenselyDefined τ) : Dense (domain τ : Set B) := by
+  -- The closure of `𝔪_τ` is a subspace containing `B₊`, which spans `B`.
+  have h : {x : B | 0 ≤ x} ⊆ (domain τ).topologicalClosure :=
+    (isDenselyDefined_iff.1 hd).trans (closure_mono finitePart_subset_domain)
+  have htop : (domain τ).topologicalClosure = ⊤ :=
+    eq_top_iff.2 (CStarAlgebra.span_nonneg (A := B) ▸ Submodule.span_le.2 h)
+  rw [← Submodule.dense_iff_topologicalClosure_eq_top] at htop
+  exact htop
+
+/-- **The square-integrable elements of a densely defined trace are dense.** -/
+theorem IsTrace.dense_sqIntegrable_of_isDenselyDefined (hτ : IsTrace τ)
+    (hd : IsDenselyDefined τ) : Dense (sqIntegrable τ) :=
+  hd.dense_domain.mono hτ.domain_subset_sqIntegrable
 
 /-! ### Bounded traces -/
 
@@ -521,6 +572,11 @@ end IsTrace
 theorem domain_eq_top_of_lt_top (hfin : ∀ x : B, 0 ≤ x → τ x < ∞) : domain τ = ⊤ := by
   rw [eq_top_iff, ← CStarAlgebra.span_nonneg]
   exact Submodule.span_mono fun x hx ↦ mem_finitePart.2 ⟨hx, hfin x hx⟩
+
+/-- Every element lies in the domain of a trace that is finite on `B₊`. -/
+theorem mem_domain_of_lt_top (hfin : ∀ x : B, 0 ≤ x → τ x < ∞) (x : B) : x ∈ domain τ := by
+  rw [domain_eq_top_of_lt_top hfin]
+  exact Submodule.mem_top
 
 namespace PositiveTracialFunctional
 
@@ -537,10 +593,7 @@ theorem linearMap_toTrace (ω : PositiveTracialFunctional B) (z : domain ω.toTr
   have hψ : ∀ x (hx : x ∈ finitePart ω.toTrace),
       ψ ⟨x, finitePart_subset_domain hx⟩ = (ω.toTrace x).toReal := by
     intro x hx
-    have hω := map_nonneg ω (mem_finitePart.1 hx).1
-    simp only [ψ, LinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtype,
-      LinearMap.coe_ofClass, toTrace_apply, ENNReal.toReal_ofReal (Complex.nonneg_iff.mp hω).1]
-    exact Complex.eq_re_of_ofReal_le hω
+    exact ω.apply_eq_toReal_toTrace (mem_finitePart.1 hx).1
   simp [← ω.isTrace_toTrace.eq_linearMap hψ, ψ]
 
 end PositiveTracialFunctional

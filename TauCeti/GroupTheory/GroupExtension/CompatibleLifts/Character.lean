@@ -74,6 +74,15 @@ theorem compatibleLiftsProjection_compatibleLiftsCharacterTwist (χ : G →* N) 
     compatibleLiftsProjection S ρ (compatibleLiftsCharacterTwist S ρ hcentral χ) = 1 :=
   compatibleLiftsProjection_mk S ρ _ _ _
 
+/-- Conjugating a character twist pulls the character back by the inverse quotient action. -/
+theorem compatibleLiftsToMulAut_conj_characterTwist (x : S.compatibleLifts ρ) (χ : G →* N) :
+    compatibleLiftsToMulAut S ρ x * characterTwist S hcentral χ *
+        (compatibleLiftsToMulAut S ρ x)⁻¹ =
+      characterTwist S hcentral
+        (χ.comp (ρ (compatibleLiftsProjection S ρ x)).symm.toMonoidHom) := by
+  ext e
+  simp [MulAut.mul_apply, MulAut.inv_apply]
+
 /-- The displacement of a lift over the identity, expressed in the included kernel. -/
 private noncomputable def kernelDeviation (x : (compatibleLiftsProjection S ρ).ker) (e : E) : N :=
   (MonoidHom.ofInjective S.inl_injective).symm

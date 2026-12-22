@@ -130,7 +130,7 @@ private theorem eigenspace_toLin'_threeParticleForceMatrix_eq_span {μ : ℝ} {v
     (hx : ∀ x, threeParticleForceMatrix *ᵥ x = μ • x → x 0 • v = x) :
     End.eigenspace (toLin' threeParticleForceMatrix) μ = ℝ ∙ v := by
   ext x
-  rw [End.mem_eigenspace_iff, toLin'_apply, Submodule.mem_span_singleton]
+  rw [End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply, Submodule.mem_span_singleton]
   refine ⟨fun h ↦ ⟨x 0, hx x h⟩, ?_⟩
   rintro ⟨a, rfl⟩
   rw [mulVec_smul, hv, smul_comm]
@@ -295,7 +295,7 @@ theorem isCompl_invariants_threeParticleRep :
       ⨅ g, End.eigenspace (threeParticleRep g) ((1 : Multiplicative (ZMod 2) →* ℝ) g) := by
     ext x
     simp [Representation.mem_invariants]
-  rw [hinv, h, h, cyclicTwoSign_ofAdd_one, MonoidHom.one_apply]
+  rw [hinv, h, h, cyclicTwoSign_ofAdd_one, one_apply]
   exact isCompl_eigenspace_one_neg_one two_ne_zero.isUnit fun x ↦ by
     simpa [pow_two] using LinearEquiv.congr_fun threeParticleReflection_sq x
 

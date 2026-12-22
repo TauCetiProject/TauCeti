@@ -118,20 +118,13 @@ theorem argumentPrinciple_nullHomologous {f : ℂ → ℂ} {S : Finset ℂ} {U :
     ∫ t in a..b, deriv γ t • logDeriv f (γ t)
       = 2 * (Real.pi : ℂ) * Complex.I * ∑ z ∈ S, windingNumber γ a b z * (ord z : ℂ) := by
   -- Off `S` the function is analytic and non-vanishing, so its logarithmic derivative is
-  -- holomorphic there; at a point of `S` it is meromorphic, being `deriv f / f`.
+  -- holomorphic there.
   have hdiff : DifferentiableOn ℂ (logDeriv f) (U \ (↑S : Set ℂ)) := fun z hz =>
     ((hoff z hz.1 hz.2).1.logDeriv
       (hoff z hz.1 hz.2).2).differentiableAt.differentiableWithinAt
-  have hmeroL : ∀ s ∈ S, s ∈ U → MeromorphicAt (logDeriv f) s := fun s hs hsU =>
-    (hmero s hs hsU).deriv.div (hmero s hs hsU)
-  rw [classicalResidueTheorem_nullHomologous hU hdiff hmeroL hγ hγU hclosed hγoff hnull]
-  congr 1
-  refine Finset.sum_congr rfl fun s hs => ?_
-  by_cases hsU : s ∈ U
-  · -- `Res_s (f'/f) = ord_s f`.
-    rw [residue_logDeriv_eq_meromorphicOrderAt (hmero s hs hsU) (hord s hs hsU)]
-  · -- A point outside `U` has winding number `0`, so both summands vanish.
-    rw [isNullHomologous_iff.mp hnull s hsU, zero_mul, zero_mul]
+  rw [classicalResidueTheorem_nullHomologous hU hdiff hγ hγU hclosed hγoff hnull]
+  simp only [smul_eq_mul]
+  rw [sum_mul_residue_logDeriv hmero hord fun s _ ↦ isNullHomologous_iff.mp hnull s]
 
 /-- **The argument principle for a cycle around a single zero or pole.** If `z₀` is the only point
 of an open `U` at which `f` fails to be analytic and non-vanishing, of order `n` there, and `γ` is a

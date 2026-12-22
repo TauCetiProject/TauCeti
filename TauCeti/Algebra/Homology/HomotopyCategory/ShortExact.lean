@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.Triangulated
 public import Mathlib.CategoryTheory.Abelian.Refinements
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -51,6 +52,14 @@ transformation `τ : F ⟶ G` of functors with values in cochain complexes, Math
 short exact sequences `L ⟶ cone φ ⟶ K⟦1⟧` (`CochainComplex.mappingCone.triangleRotateShortComplex`)
 of the components of `τ` form the short exact sequence `G ⟶ cone τ ⟶ F⟦1⟧` of functors
 (`CategoryTheory.NatTrans.shortExact_mappingConeInrShortComplex`).
+
+The long exact cohomology sequence of `L ⟶ cone φ ⟶ K⟦1⟧` shows that the mapping cone of
+`φ : K ⟶ L` is exact in degree `i` as soon as `L` is exact in degree `i` and `K` is exact in
+degree `i + 1` (`CochainComplex.exactAt_mappingCone`). This is how a lower bound on the degrees in
+which `K` and `L` have cohomology passes to the mapping cone, lowered by one.
+More precisely, `CochainComplex.exactAt_mappingCone_iff` detects exactness from epimorphicity
+and monomorphicity of the two adjacent cohomology maps (adapted from Christian Merten's
+[Tau Ceti #43025](https://github.com/TauCetiProject/TauCeti/pull/43025)).
 -/
 
 public section
@@ -270,6 +279,51 @@ lemma shortExact_mapShortComplex (h₁ : S₁.ShortExact) (h₂ : S₂.ShortExac
 end MapShortComplex
 
 end CochainComplex.mappingCone
+
+namespace CochainComplex
+
+open HomologicalComplex
+
+variable {C : Type*} [Category* C] [Abelian C]
+
+/-- The mapping cone of `φ : K ⟶ L` is exact at degree `n` if and only if `φ` induces an
+epimorphism on `H^n` and a monomorphism on `H^{n+1}`. -/
+theorem exactAt_mappingCone_iff {K L : CochainComplex C ℤ} (φ : K ⟶ L) (n : ℤ) :
+    (mappingCone φ).ExactAt n ↔
+      Epi (HomologicalComplex.homologyMap φ n) ∧
+        Mono (HomologicalComplex.homologyMap φ (n + 1)) := by
+  let F := HomotopyCategory.homologyFunctor C (ComplexShape.up ℤ) 0
+  let T := mappingCone.triangleh φ
+  have hT := HomotopyCategory.mappingCone_triangleh_distinguished φ
+  have hzero_iff : IsZero ((F.shift n).obj T.obj₃) ↔
+      Epi ((F.shift n).map T.mor₁) ∧ Mono ((F.shift (n + 1)).map T.mor₁) := by
+    rw [(F.homologySequence_exact₃ _ hT n (n + 1) rfl).isZero_X₂_iff,
+      F.homologySequence_epi_shift_map_mor₁_iff _ hT n,
+      F.homologySequence_mono_shift_map_mor₁_iff _ hT n (n + 1) rfl, and_comm]
+  have hnat (k : ℤ) := HomotopyCategory.homologyFunctorFactors C (ComplexShape.up ℤ) k
+  have hzero : IsZero ((F.shift n).obj T.obj₃) ↔ (mappingCone φ).ExactAt n := by
+    rw [HomologicalComplex.exactAt_iff_isZero_homology, HomotopyCategory.shift_homologyFunctor]
+    exact ((hnat n).app (mappingCone φ)).isZero_iff
+  have hepi : Epi ((F.shift n).map T.mor₁) ↔ Epi (HomologicalComplex.homologyMap φ n) := by
+    rw [HomotopyCategory.shift_homologyFunctor]
+    exact (MorphismProperty.epimorphisms C).arrow_mk_iso_iff
+      (Arrow.isoOfNatIso (hnat n) (Arrow.mk φ))
+  have hmono :
+      Mono ((F.shift (n + 1)).map T.mor₁) ↔ Mono (HomologicalComplex.homologyMap φ (n + 1)) := by
+    rw [HomotopyCategory.shift_homologyFunctor]
+    exact (MorphismProperty.monomorphisms C).arrow_mk_iso_iff
+      (Arrow.isoOfNatIso (hnat (n + 1)) (Arrow.mk φ))
+  rw [← hzero, hzero_iff, hepi, hmono]
+
+/-- The mapping cone of `φ : K ⟶ L` is exact in degree `i` if `L` is exact in degree `i` and `K`
+is exact in degree `j = i + 1`. -/
+theorem exactAt_mappingCone {K L : CochainComplex C ℤ} (φ : K ⟶ L) {i j : ℤ} (hij : i + 1 = j)
+    (hL : L.ExactAt i) (hK : K.ExactAt j) : (mappingCone φ).ExactAt i :=
+  (shortExact_of_degreewise_shortExact (mappingCone.triangleRotateShortComplex φ)
+    fun n ↦ (mappingCone.triangleRotateShortComplexSplitting φ n).shortExact).exactAt_X₂ i hL
+    ((K.exactAt_shift_iff 1 i j (by omega)).2 hK)
+
+end CochainComplex
 
 namespace CategoryTheory.NatTrans
 

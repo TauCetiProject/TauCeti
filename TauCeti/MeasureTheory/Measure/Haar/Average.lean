@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Averages over balls for an additive Haar measure
@@ -20,8 +21,18 @@ volumes is explicit. This comparison is the basic step of stopping-time argument
 
 ## Main statements
 
+* `TauCeti.ofReal_rpow_neg_finrank_mul_addHaar_closedBall`: `r^(-dim E) μ(closedBall x r)` is the
+  measure of the closed unit ball.
+* `TauCeti.addHaar_closedBall_mul_eq_mul_addHaar_ball`: the closed ball of radius `s r` has
+  `s ^ dim E` times the measure of the open ball of radius `r`.
 * `TauCeti.setLAverage_ball_le`: the average over `B(x, ρ) ⊆ B(x₀, R)` is at most
   `(R / ρ) ^ dim E` times the average over `B(x₀, R)`.
+  For the Bochner average of a real function `f` that is integrable and a.e. nonnegative on
+  `B(x₀, R)`, the same bound (for `B(x, ρ) ⊆ B(x₀, R)` with `0 ≤ ρ`) is
+  `MeasureTheory.Measure.setAverage_ball_le_div_pow_mul_setAverage_ball`.
+* `TauCeti.setIntegral_ball_le_of_setAverage_ball_le`: an averaged decay bound
+  `⨍_{B(x, ρ)} f ≤ K (ρ / R) ⨍_{B(x₀, R)} g` gives the integrated one
+  `∫_{B(x, ρ)} f ≤ K (ρ / R) ^ (dim E + 1) ∫_{B(x₀, R)} g`.
 * `TauCeti.mul_ofReal_div_pow_le_setLAverage_ball`: if `g ≥ δ` on `B(z, ρ) ⊆ B(c, r)`, the
   average of `g` over `B(c, r)` is at least `δ (ρ / r) ^ dim E`.
 -/
@@ -35,6 +46,20 @@ open scoped ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- The measure of a closed ball of radius `r > 0`, normalized by `r^(-n)` with `n` the dimension,
+is the measure of the closed unit ball. -/
+theorem ofReal_rpow_neg_finrank_mul_addHaar_closedBall (x : E) {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) * μ (closedBall x r) = μ (closedBall 0 1) := by
+  rw [Measure.addHaar_closedBall' μ x hr.le, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  simp [Real.rpow_neg hr.le, hr.ne']
+
+/-- Scaling the radius by `s ≥ 0` multiplies the measure of a ball by `s ^ dim E`, comparing the
+closed ball of radius `s r` with the open ball of radius `r > 0` about the same centre. -/
+theorem addHaar_closedBall_mul_eq_mul_addHaar_ball (x : E) {s r : ℝ} (hs : 0 ≤ s) (hr : 0 < r) :
+    μ (closedBall x (s * r)) = ENNReal.ofReal s ^ finrank ℝ E * μ (ball x r) := by
+  rw [Measure.addHaar_closedBall μ x (mul_nonneg hs hr.le), Measure.addHaar_ball_of_pos μ x hr,
+    mul_pow, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hs, mul_assoc]
 
 /-- The average over a ball `B(x, ρ) ⊆ B(x₀, R)` is at most `(R / ρ) ^ dim E` times the average over
 `B(x₀, R)`. -/
@@ -51,6 +76,27 @@ theorem setLAverage_ball_le (g : E → ℝ≥0∞) {x x₀ : E} {ρ R : ℝ} (h�
     conv_lhs => rw [← div_mul_cancel₀ R hρ.ne']
     rw [Measure.addHaar_ball_mul_of_pos μ x₀ (div_pos hR hρ), Measure.addHaar_ball_center μ x]
   rw [hball, ENNReal.mul_div_cancel_right (measure_ball_pos μ x hρ).ne' measure_ball_lt_top.ne]
+
+/-- **Integrated decay from averaged decay.** An averaged decay bound on two balls gives the
+integrated one, one order faster: if `⨍_{B(x, ρ)} f ≤ K (ρ / R) ⨍_{B(x₀, R)} g` with `0 ≤ ρ`,
+then `∫_{B(x, ρ)} f ≤ K (ρ / R) ^ (dim E + 1) ∫_{B(x₀, R)} g`, since
+`μ(B(x, ρ)) = (ρ / R) ^ dim E μ(B(x₀, R))`. The balls need not be concentric. -/
+theorem setIntegral_ball_le_of_setAverage_ball_le {f g : E → ℝ} {x x₀ : E} {ρ R K : ℝ}
+    (hρ : 0 ≤ ρ) (h : ⨍ y in ball x ρ, f y ∂μ ≤ K * (ρ / R) * ⨍ y in ball x₀ R, g y ∂μ) :
+    ∫ y in ball x ρ, f y ∂μ ≤ K * (ρ / R) ^ (finrank ℝ E + 1) * ∫ y in ball x₀ R, g y ∂μ := by
+  rcases hρ.eq_or_lt with rfl | hρ
+  · simp
+  have hω : 0 < μ.real (ball (0 : E) 1) :=
+    ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
+  rw [setAverage_eq, smul_eq_mul, μ.addHaar_real_ball_of_pos x hρ,
+    inv_mul_le_iff₀ (by positivity)] at h
+  rcases le_or_gt R 0 with hR | hR
+  · simpa [ball_eq_empty.2 hR] using h
+  rw [setAverage_eq, smul_eq_mul, μ.addHaar_real_ball_of_pos x₀ hR] at h
+  refine h.trans_eq ?_
+  simp only [div_pow]
+  field_simp
+  ring
 
 /-- **A lower bound from a sub-ball.** If `g ≥ δ` on a ball `B(z, ρ) ⊆ B(c, r)`, then the average
 of `g` over `B(c, r)` is at least `δ (ρ / r) ^ dim E`. With `g = ‖f - a‖ₑ` and `a` the average of

@@ -89,7 +89,7 @@ noncomputable def constantExtensionParameterBasis
     [Algebra.IsAlgebraic C F] {ι : Type*} (b : Module.Basis ι C F) :
     Module.Basis ι (constantCompositum C K F') F' :=
   (constantExtensionBasisOfLinearDisjoint H h C b).mapCoeffs
-    (RingEquiv.subfieldCongr (_root_.IntermediateField.constantCompositum_toSubfield C).symm)
+    (RingEquiv.subfieldCongr (constantCompositum_toSubfield_eq_adjoin_toSubfield C K F').symm)
     (fun _ _ ↦ rfl)
 
 /-- `TauCeti.constantExtensionParameterBasis` maps each index `i` to `algebraMap F F' (b i)`. -/
@@ -100,7 +100,7 @@ theorem constantExtensionParameterBasis_apply
     [Algebra.IsAlgebraic C F] {ι : Type*} (b : Module.Basis ι C F) (i : ι) :
     constantExtensionParameterBasis H h C b i = algebraMap F F' (b i) :=
   ((constantExtensionBasisOfLinearDisjoint H h C b).mapCoeffs_apply
-    (RingEquiv.subfieldCongr (_root_.IntermediateField.constantCompositum_toSubfield C).symm)
+    (RingEquiv.subfieldCongr (constantCompositum_toSubfield_eq_adjoin_toSubfield C K F').symm)
     (fun _ _ ↦ rfl) i).trans (constantExtensionBasisOfLinearDisjoint_apply H h C b i)
 
 /-- Multiplication over the enlarged intermediate field is bijective. -/
@@ -389,15 +389,17 @@ noncomputable def _root_.IntermediateField.fractionFieldParameterEquiv (C : Inte
 @[simp]
 theorem _root_.IntermediateField.fractionFieldParameterEquiv_tmul (C : IntermediateField k F)
     [Algebra.IsAlgebraic C F] (a : constantCompositum C K F') (f : F) :
-    C.fractionFieldParameterEquiv (a ⊗ₜ[C] f) = (a : F') * algebraMap F F' f := by
+    C.fractionFieldParameterEquiv (K := K) (F' := F') (a ⊗ₜ[C] f) =
+      (a : F') * algebraMap F F' f := by
   simp only [IntermediateField.fractionFieldParameterEquiv, constantExtensionTensorEquiv_tmul]
 
 /-- The inverse fraction-field presentation recovers pure tensors from products. -/
 @[simp]
 theorem _root_.IntermediateField.fractionFieldParameterEquiv_symm_mul (C : IntermediateField k F)
     [Algebra.IsAlgebraic C F] (a : constantCompositum C K F') (f : F) :
-    (C.fractionFieldParameterEquiv).symm ((a : F') * algebraMap F F' f) = a ⊗ₜ[C] f := by
-  apply (C.fractionFieldParameterEquiv).injective
+    (C.fractionFieldParameterEquiv (K := K) (F' := F')).symm ((a : F') * algebraMap F F' f) =
+      a ⊗ₜ[C] f := by
+  apply (C.fractionFieldParameterEquiv (K := K) (F' := F')).injective
   simp
 
 end FractionField
@@ -589,7 +591,8 @@ noncomputable def fractionRingTowerAlgHom
     (hcomm₂ : ∀ e : E,
       algebraMap Q₁ Q₂' (algebraMap E Q₁ e) = algebraMap F₂ Q₂' (algebraMap E F₂ e))
     (g : F₁ →ₐ[E] F₂) : Q₂ →ₐ[Q₁] Q₂' :=
-  { (g.restrictScalars k).fractionRingTensorMap (g.restrictScalars k).injective K Q₂ Q₂' with
+  { ((g.restrictScalars k).fractionRingTensorMap (g.restrictScalars k).injective K Q₂
+      Q₂').toRingHom with
     commutes' := fractionRingTensorMap_algebraMap_tower hcomm₁ hcomm₂ g }
 
 /-- Underlying function of `TauCeti.fractionRingTowerAlgHom`. -/
@@ -876,9 +879,11 @@ end Presentation
 
 section FieldCriterion
 
-attribute [local instance] ratFuncTensorProductAlgebra
-  isScalarTower_ratFunc_ratFuncTensorProductAlgebra
-  isScalarTower_right_ratFuncTensorProductAlgebra
+-- Low priority, so that the general multiplication structure is only used where no canonical
+-- algebra structure exists (here `RatFunc K` over `RatFunc k ⊗[k] K`), not on `FractionRing`.
+attribute [local instance low] compositumTensorProductAlgebra
+  isScalarTower_left_compositumTensorProductAlgebra
+  isScalarTower_right_compositumTensorProductAlgebra
 
 variable {k K F : Type*} [Field k] [Field K] [Field F]
   [Algebra k K] [Algebra k F] [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F]
@@ -890,7 +895,7 @@ variable {k K F : Type*} [Field k] [Field K] [Field F]
 theorem isField_ratFunc_tensorProduct [IsDomain (F ⊗[k] K)]
     (hX : algebraMap (RatFunc k) (RatFunc K) RatFunc.X = RatFunc.X) :
     IsField (RatFunc K ⊗[RatFunc k] F) := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   exact isField_tensorProduct_of_isFractionRing_tensorProduct (k := k) (K := K) F (RatFunc K)
 
 /-- **`RatFunc K ⊗[RatFunc k] F` is itself a fraction ring of `F ⊗[k] K`** along any compatible
@@ -902,12 +907,12 @@ theorem isFractionRing_ratFunc_tensorProduct_tensorProduct [IsDomain (F ⊗[k] K
       algebraMap (F ⊗[k] K) (RatFunc K ⊗[RatFunc k] F) (f ⊗ₜ[k] c) =
         algebraMap K (RatFunc K) c ⊗ₜ[RatFunc k] f) :
     IsFractionRing (F ⊗[k] K) (RatFunc K ⊗[RatFunc k] F) := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   let _ := towerFractionRingAlgebra (k := k) (K := K) (E := RatFunc k) F (RatFunc K)
   have := isScalarTower_towerFractionRingAlgebra (k := k) (K := K) (E := RatFunc k) F (RatFunc K)
   exact _root_.IsFractionRing.of_algEquiv <|
-    AlgEquiv.ofRingEquiv
-      (f := (fractionFieldTowerTensorEquiv (k := k) (K := K) (Q₂ := FractionRing (F ⊗[k] K))
+    AlgEquiv.ofCommutes
+      (e := (fractionFieldTowerTensorEquiv (k := k) (K := K) (Q₂ := FractionRing (F ⊗[k] K))
         (algebraMap_towerFractionRingAlgebra_comm
           (k := k) (K := K) (E := RatFunc k) F (RatFunc K))).symm.toRingEquiv) fun x ↦ by
         rw [AlgEquiv.coe_toRingEquiv]
@@ -950,9 +955,11 @@ end IsDomain
 
 section Morphism
 
-attribute [local instance] ratFuncTensorProductAlgebra
-  isScalarTower_ratFunc_ratFuncTensorProductAlgebra
-  isScalarTower_right_ratFuncTensorProductAlgebra
+-- Low priority, so that the general multiplication structure is only used where no canonical
+-- algebra structure exists (here `RatFunc K` over `RatFunc k ⊗[k] K`), not on `FractionRing`.
+attribute [local instance low] compositumTensorProductAlgebra
+  isScalarTower_left_compositumTensorProductAlgebra
+  isScalarTower_right_compositumTensorProductAlgebra
 
 variable {k K F₁ F₂ Q₁ Q₂ : Type*}
   [Field k] [Field K] [Field F₁] [Field F₂] [Field Q₁] [Field Q₂]
@@ -983,7 +990,7 @@ theorem fractionRingTensorMap_algebraMap_ratFunc
     (g.restrictScalars k).fractionRingTensorMap (g.restrictScalars k).injective K Q₁ Q₂
         (algebraMap (RatFunc K) Q₁ a) =
       algebraMap (RatFunc K) Q₂ a := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   exact fractionRingTensorMap_algebraMap_tower
     (algebraMap_ratFunc_apply_eq hX hX₁) (algebraMap_ratFunc_apply_eq hX hX₂) g a
 
@@ -996,7 +1003,7 @@ noncomputable def ratFuncFractionRingAlgHom
     (hX₂ : algebraMap F₂ Q₂ (algebraMap (RatFunc k) F₂ RatFunc.X) =
       algebraMap (RatFunc K) Q₂ RatFunc.X)
     (g : F₁ →ₐ[RatFunc k] F₂) : Q₁ →ₐ[RatFunc K] Q₂ :=
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   fractionRingTowerAlgHom (k := k) (K := K)
     (algebraMap_ratFunc_apply_eq hX hX₁) (algebraMap_ratFunc_apply_eq hX hX₂) g
 
@@ -1010,7 +1017,7 @@ theorem coe_ratFuncFractionRingAlgHom
     (g : F₁ →ₐ[RatFunc k] F₂) :
     ⇑(ratFuncFractionRingAlgHom hX hX₁ hX₂ g) =
       (g.restrictScalars k).fractionRingTensorMap (g.restrictScalars k).injective K Q₁ Q₂ := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   exact coe_fractionRingTowerAlgHom (k := k) (K := K)
     (algebraMap_ratFunc_apply_eq hX hX₁) (algebraMap_ratFunc_apply_eq hX hX₂) g
 
@@ -1024,7 +1031,7 @@ theorem ratFuncFractionRingAlgHom_algebraMap_left
       algebraMap (RatFunc K) Q₂ RatFunc.X)
     (g : F₁ →ₐ[RatFunc k] F₂) (f : F₁) :
     ratFuncFractionRingAlgHom hX hX₁ hX₂ g (algebraMap F₁ Q₁ f) = algebraMap F₂ Q₂ (g f) := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   exact fractionRingTowerAlgHom_algebraMap_left (k := k) (K := K)
     (algebraMap_ratFunc_apply_eq hX hX₁) (algebraMap_ratFunc_apply_eq hX hX₂) g f
 
@@ -1043,7 +1050,7 @@ theorem fractionRingTensorMap_ratFuncFractionFieldTensorEquiv
         (ratFuncFractionFieldTensorEquiv hX hX₁ x) =
       ratFuncFractionFieldTensorEquiv hX hX₂
         (Algebra.TensorProduct.map (AlgHom.id (RatFunc K) (RatFunc K)) g x) := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   -- Both `ratFuncFractionFieldTensorEquiv` and `fractionFieldTowerTensorEquiv` unfold to
   -- `constantExtensionTowerTensorEquiv`, which is proof-irrelevant in the `Prop` argument `hE'`.
   exact fractionRingTensorMap_fractionFieldTowerTensorEquiv

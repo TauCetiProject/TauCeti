@@ -66,7 +66,7 @@ theorem distribBaseChange_symm_tmul_mem_hodgeComponent {p q p' q' : ℤ} {v : �
       (IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap v ⊗ₜ
     LinearMap.rTensor W
       (IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap w)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul] at h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul] at h
   rw [← h, hv, hw, TensorProduct.smul_tmul_smul, map_smul]
   simp [← ofAdd_add, add_comm]
 

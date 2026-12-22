@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Topology.Order.ProjIcc
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -19,12 +20,18 @@ For a point `x₀` of a pseudometric space and a radius `r`, the cutoff
 the doubled ball (`TauCeti.ballCutoff_eq_zero_of_two_mul_le_dist`). It is `|r|⁻¹`-Lipschitz
 (`TauCeti.lipschitzWith_ballCutoff`), hence Hölder of every exponent at most one
 (`TauCeti.holderWith_ballCutoff`).
+
+On a normed group, for `0 < r ≤ 1/2` the cutoff `ballCutoff 0 r` vanishes where `‖x‖ ≥ 1`, so it
+does not see the difference between the cusp `‖x‖ ^ α` and its truncation `min (‖x‖ ^ α) 1`
+(`TauCeti.norm_rpow_mul_ballCutoff_eq_min_mul`). For `α ≤ 1` the cut-off cusp
+`x ↦ ‖x‖ ^ α ballCutoff 0 r x` is therefore `α`-Hölder with constant `|r|⁻¹ + 3`
+(`TauCeti.holderWith_norm_rpow_mul_ballCutoff`).
 -/
 
 public section
 
 open Metric Set
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -73,6 +80,11 @@ theorem norm_ballCutoff_le (x₀ : X) (r : ℝ) (x : X) : ‖ballCutoff x₀ r x
   rw [Real.norm_of_nonneg (ballCutoff_nonneg x₀ r x)]
   exact ballCutoff_le_one x₀ r x
 
+/-- The extended norm of the ball cutoff is at most `1`. -/
+theorem eNorm_ballCutoff_le_one (x₀ : X) (r : ℝ) (x : X) : ‖ballCutoff x₀ r x‖ₑ ≤ 1 := by
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_one.2 (norm_ballCutoff_le x₀ r x)
+
 /-- The ball cutoff of radius `r` is `|r|⁻¹`-Lipschitz. -/
 theorem lipschitzWith_ballCutoff (x₀ : X) (r : ℝ) : LipschitzWith ‖r‖₊⁻¹ (ballCutoff x₀ r) := by
   have hlin : LipschitzWith ‖r‖₊⁻¹ fun x : X ↦ 2 - dist x x₀ / r :=
@@ -93,5 +105,48 @@ theorem holderWith_ballCutoff (x₀ : X) (r : ℝ) {α : ℝ≥0} (hα : α ≤ 
     (M := 1) (fun x _ ↦ (norm_ballCutoff_le x₀ r x).trans_eq NNReal.coe_one.symm) hα
   rw [mul_one] at h
   exact holderOnWith_univ.mp h
+
+section NormRpow
+
+variable {E : Type*}
+
+/-- The ball cutoff about `0` vanishes where `2 r ≤ ‖x‖`. -/
+theorem ballCutoff_zero_eq_zero_of_two_mul_le_norm [SeminormedAddCommGroup E] (hr : 0 < r)
+    {x : E} (hx : 2 * r ≤ ‖x‖) : ballCutoff 0 r x = 0 :=
+  ballCutoff_eq_zero_of_two_mul_le_dist hr (by rwa [dist_zero_right])
+
+/-- For `0 < r ≤ 1/2`, on the support of the cutoff `ballCutoff 0 r` the cusp `‖x‖ ^ a`, `a ≥ 0`,
+agrees with its truncation `min (‖x‖ ^ a) 1`. -/
+theorem norm_rpow_mul_ballCutoff_eq_min_mul [SeminormedAddCommGroup E] (hr : 0 < r)
+    (hr₂ : r ≤ 1 / 2) {a : ℝ} (ha : 0 ≤ a) (x : E) :
+    ‖x‖ ^ a * ballCutoff 0 r x = min (‖x‖ ^ a) 1 * ballCutoff 0 r x := by
+  rcases lt_or_ge ‖x‖ 1 with hx | hx
+  · rw [min_eq_left (Real.rpow_le_one (norm_nonneg x) hx.le ha)]
+  · rw [ballCutoff_eq_zero_of_two_mul_le_dist hr (by rw [dist_zero_right]; linarith), mul_zero,
+      mul_zero]
+
+/-- For `α ≤ 1` and `0 < r ≤ 1/2`, the cusp `x ↦ ‖x‖ ^ α` cut off by `ballCutoff 0 r` is
+`α`-Hölder with constant `|r|⁻¹ + 3`: it is the product of the truncated cusp and the cutoff,
+both bounded by `1`. -/
+theorem holderWith_norm_rpow_mul_ballCutoff [NormedAddCommGroup E] (hr : 0 < r) (hr₂ : r ≤ 1 / 2)
+    {α : ℝ≥0} (hα : α ≤ 1) :
+    HolderWith (‖r‖₊⁻¹ + 3) α fun x : E ↦ ‖x‖ ^ (α : ℝ) * ballCutoff 0 r x := by
+  have hk (x : E) : ‖min (‖x‖ ^ (α : ℝ)) 1‖₊ ≤ 1 := by
+    simpa [← NNReal.coe_le_coe] using abs_min_norm_rpow_one_le_one (α : ℝ) x
+  have hc (x : E) : ‖ballCutoff 0 r x‖₊ ≤ 1 := by
+    exact_mod_cast norm_ballCutoff_le 0 r x
+  have h : eHolderNorm α ((fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) * ballCutoff 0 r) ≤
+      ((‖r‖₊⁻¹ + 3 : ℝ≥0) : ℝ≥0∞) :=
+    (eHolderNorm_mul_le hk hc).trans <| by
+      grw [(holderWith_ballCutoff 0 r hα).eHolderNorm_le,
+        (holderWith_min_norm_rpow_one hα).eHolderNorm_le]
+      rw [← ENNReal.coe_mul, ← ENNReal.coe_mul, ← ENNReal.coe_add, ENNReal.coe_le_coe, one_mul,
+        one_mul, add_assoc]
+      norm_num
+  intro x y
+  simp only [norm_rpow_mul_ballCutoff_eq_min_mul hr hr₂ α.coe_nonneg]
+  exact eHolderNorm_le_iff.1 h x y
+
+end NormRpow
 
 end TauCeti

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
-public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Order.Directed
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Graded pieces and strict maps of filtered modules
@@ -18,7 +18,11 @@ Let `F : ℤ → Submodule R M` and `G : ℤ → Submodule R N` be increasing fi
 This file records two basic notions of the theory of filtered modules, in the conventions of
 Deligne and Saito.
 
-* `TauCeti.GradedPiece F p` is the graded piece `gr^F_p M = F_p M / F_{p-1} M`.
+* `TauCeti.GradedPiece F p` is the graded piece `gr^F_p M = F_p M / F_{p-1} M`, the subquotient
+  `Submodule.Subquotient (F p) (F (p - 1))`. The map `Submodule.Subquotient.map u h h'`
+  sends this graded piece to `gr^G_q N` when `u` sends `F_p M` into `G_q N` and `F_{p-1} M`
+  into `G_{q-1} N`. For a filtered linear map `u`, `TauCeti.GradedPiece.map u hu p` gives
+  the map `gr^F_p M → gr^G_p N` at each index `p`.
 * `LinearMap.IsStrict u F G` says that a linear map `u : M → N` is *strict*:
   `u (F_p M) = u M ∩ G_p N` for every `p`. This is the image condition of Deligne
   (*Théorie de Hodge II*, §1.1.5) and Saito (*Modules de Hodge polarisables*, §1.1), used in
@@ -42,15 +46,63 @@ namespace TauCeti
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- The graded piece `gr^F_p M = F_p M / F_{p-1} M` of an increasing filtration by
-submodules. -/
+submodules, the subquotient of `F_p M` by `F_{p-1} M`. Whether a class vanishes, or two classes
+agree, is read off with `Submodule.Subquotient.mk_eq_zero_iff` and
+`Submodule.Subquotient.mk_eq_mk_iff`. -/
 abbrev GradedPiece (F : ℤ → Submodule R M) (p : ℤ) : Type _ :=
-  F p ⧸ (F (p - 1)).comap (F p).subtype
+  (F p).Subquotient (F (p - 1))
 
-/-- The class of an element of `F_p M` in `gr^F_p M` vanishes exactly when the element lies in
-`F_{p-1} M`. -/
-theorem GradedPiece.mk_eq_zero_iff {F : ℤ → Submodule R M} {p : ℤ} (x : F p) :
-    (Submodule.Quotient.mk x : GradedPiece F p) = 0 ↔ (x : M) ∈ F (p - 1) := by
-  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
+variable {N : Type*} [AddCommGroup N] [Module R N] {F : ℤ → Submodule R M}
+  {G : ℤ → Submodule R N}
+
+/-- The map `gr^F_p M → gr^G_p N` induced on graded pieces by a linear map `u` sending each
+`F_p M` into `G_p N`. -/
+noncomputable def GradedPiece.map (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) :
+    GradedPiece F p →ₗ[R] GradedPiece G p :=
+  Submodule.Subquotient.map u (hu p) (hu (p - 1))
+
+/-- The induced map on graded pieces sends the class of an element to the class of its image. -/
+@[simp]
+theorem GradedPiece.map_mk (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) (x : F p) :
+    GradedPiece.map u hu p (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨u x, hu p x.property⟩ :=
+  Submodule.Subquotient.map_mk u (hu p) (hu (p - 1)) x
+
+/-- The identity induces the identity on graded pieces. -/
+@[simp]
+theorem GradedPiece.map_id (hu : ∀ p, F p ≤ (F p).comap LinearMap.id := fun _ ↦ le_rfl)
+    (p : ℤ) : GradedPiece.map LinearMap.id hu p = LinearMap.id :=
+  Submodule.Subquotient.map_id (F p) (F (p - 1))
+
+/-- The zero map induces the zero map on graded pieces. -/
+@[simp]
+theorem GradedPiece.map_zero (hz : ∀ p, F p ≤ (G p).comap (0 : M →ₗ[R] N) := fun _ ↦ by simp)
+    (p : ℤ) : GradedPiece.map (0 : M →ₗ[R] N) hz p = 0 :=
+  Submodule.Subquotient.map_zero (F p) (F (p - 1)) (G p) (G (p - 1))
+
+/-- The map induced on graded pieces by a composite is the composite of the induced maps. -/
+theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ → Submodule R O}
+    (f : M →ₗ[R] N) (hf : ∀ p, F p ≤ (G p).comap f) (g : N →ₗ[R] O)
+    (hg : ∀ p, G p ≤ (H p).comap g)
+    (hgf : ∀ p, F p ≤ (H p).comap (g ∘ₗ f) := fun p ↦ (hf p).trans (Submodule.comap_mono (hg p)))
+    (p : ℤ) :
+    GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p :=
+  Submodule.Subquotient.map_comp f (hf p) (hf (p - 1)) g (hg p) (hg (p - 1))
+
+/-- Filtered linear maps with composite zero induce maps of the graded pieces with composite
+zero. -/
+theorem GradedPiece.map_comp_eq_zero {O : Type*} [AddCommGroup O] [Module R O]
+    {H : ℤ → Submodule R O} {f : M →ₗ[R] N} {g : N →ₗ[R] O} (hf : ∀ p, F p ≤ (G p).comap f)
+    (hg : ∀ p, G p ≤ (H p).comap g) (h : g ∘ₗ f = 0) (p : ℤ) :
+    GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p = 0 := by
+  rw [← GradedPiece.map_comp f hf g hg]
+  simp only [h, GradedPiece.map_zero]
+
+/-- A filtered endomorphism squaring to zero induces endomorphisms of the graded pieces squaring
+to zero. -/
+theorem GradedPiece.map_comp_self_eq_zero {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)
+    (h : u ∘ₗ u = 0) (p : ℤ) : GradedPiece.map u hu p ∘ₗ GradedPiece.map u hu p = 0 :=
+  GradedPiece.map_comp_eq_zero hu hu h p
 
 end TauCeti
 

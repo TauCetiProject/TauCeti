@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Deformation
 public import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
-import TauCeti.Analysis.Analytic.Order
+import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # Isolated zeros and local multiplicities of plane vortex sections
@@ -23,8 +23,8 @@ identity is asserted here.
 
 Two such sections with the same multiplicity function differ by a nowhere-vanishing `Cᵏ`
 factor (`TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul`). Since the exponent of a local
-factorization is unique (`TauCeti.eq_of_eventually_sub_pow_mul_eq`), a factorization whose factor
-is only continuous at `z` has a `Cᵏ` factor with the same exponent
+factorization is unique (`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`), a factorization whose
+factor is only continuous at `z` has a `Cᵏ` factor with the same exponent
 (`TauCeti.Vortex.exists_contDiffAt_sectionValue_eq_pow_mul_of_order`), and the factor at a zero
 is the quotient of the two similarity-principle factors there.
 
@@ -165,21 +165,9 @@ theorem exists_contDiffAt_sectionValue_eq_pow_mul_of_order (hk : 1 ≤ k)
       ∀ᶠ w in 𝓝 z, sectionValue x w = (w - z) ^ n * v w) :
     ∃ V : ℂ → ℂ, ContDiffAt ℝ k V z ∧ V z ≠ 0 ∧
       ∀ᶠ w in 𝓝 z, sectionValue x w = (w - z) ^ n * V w := by
-  obtain ⟨v, hv, hv₀, hfac⟩ := hn
-  -- The factorization makes the section nonzero at points near `z` other than `z`.
-  have hne : ∃ w, sectionValue x w ≠ 0 := by
-    obtain ⟨w, ⟨hw, hvw⟩, hwz⟩ :=
-      (((hfac.and (hv.eventually_ne hv₀)).filter_mono nhdsWithin_le_nhds).and
-        (eventually_mem_nhdsWithin (s := {z}ᶜ))).exists
-    refine ⟨w, fun h0 ↦ mul_ne_zero
-      (pow_ne_zero n (sub_ne_zero.mpr (Set.mem_compl_singleton_iff.mp hwz))) hvw ?_⟩
-    rw [← hw, h0]
-  obtain ⟨m, V, hV, hV₀, hfacV⟩ :=
-    exists_contDiffAt_sectionValue_eq_pow_mul hk hb₁ hb₂ hp hq hhol hne z
-  obtain rfl : m = n := eq_of_eventually_sub_pow_mul_eq hV.continuousAt hV₀ hv hv₀ <| by
-    filter_upwards [hfac, hfacV] with w hw hwV
-    rw [← hwV, ← hw]
-  exact ⟨V, hV, hV₀, hfacV⟩
+  obtain ⟨ha, hα, heq⟩ := section_scalar_equation hb₁ hb₂ hp hq hhol
+  exact exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul_of_continuousAt hk
+    isOpen_univ ha.contDiffOn hα.differentiableOn (fun w _ ↦ heq w) (mem_univ z) hn
 
 /-- **Vortex sections with the same zero multiplicities differ by a nowhere-vanishing `Cᵏ`
 factor.** Let `x` and `y` be fields with `Cᵏ` connections (`k ≥ 1`) and differentiable sections

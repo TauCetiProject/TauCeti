@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Int.Interval
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Basic
 import TauCeti.Algebra.QuadraticDiscriminant
@@ -35,6 +36,12 @@ decidable. Weighted, it counts the Hurwitz class number `TauCeti.hurwitzClassNum
 * `TauCeti.reducedForms_eq_empty_of_mod_four_eq_one_or_two`: there are no reduced forms of
   discriminant `-D` when `D ≡ 1, 2 (mod 4)`, since a discriminant `b² - 4 a c` is `0` or `1`
   modulo `4` (`Int.discrim_emod_four`).
+* `TauCeti.IsReducedForm.c_le_eval`: a reduced form takes no value below `c` at `(x, y)` with
+  `y ≠ 0`.
+* `TauCeti.IsReducedForm.three_mul_a_sq_le_neg_discrim` and
+  `TauCeti.IsReducedForm.neg_discrim_le_four_mul_c_sq`: the coefficients of a reduced form of
+  discriminant `-D` satisfy `3 a² ≤ D ≤ 4 c²`.
+* `TauCeti.IsReducedForm.sqrt_div_two_le_c`: the real form `√D / 2 ≤ c` of the last bound.
 
 ## Implementation notes
 
@@ -141,5 +148,71 @@ theorem reducedForms_eq_empty_of_mod_four_eq_one_or_two {D : ℕ} (hD : D % 4 = 
   filter_eq_empty_iff.mpr fun f _ ⟨_, _⟩ ↦ by
     have := f.discrim_def ▸ Int.discrim_emod_four f.a f.b f.c
     lia
+
+/-- The first coefficient of a reduced form is nonnegative: `0 ≤ |b| ≤ a`. -/
+theorem IsReducedForm.a_nonneg {f : BinaryQuadraticForm ℤ} (hf : IsReducedForm f) : 0 ≤ f.a :=
+  (abs_nonneg f.b).trans hf.1
+
+/-- The last coefficient of a reduced form is nonnegative: `0 ≤ a ≤ c`. -/
+theorem IsReducedForm.c_nonneg {f : BinaryQuadraticForm ℤ} (hf : IsReducedForm f) : 0 ≤ f.c :=
+  hf.a_nonneg.trans hf.2.1
+
+/-- **A reduced form takes no value below `c` off the axis `y = 0`**: if `f = a x² + b x y + c y²`
+is reduced and `y ≠ 0`, then `c ≤ f(x, y)`. -/
+theorem IsReducedForm.c_le_eval {f : BinaryQuadraticForm ℤ} (hf : IsReducedForm f) (x : ℤ)
+    {y : ℤ} (hy : y ≠ 0) : f.c ≤ f.eval x y := by
+  have ha := hf.a_nonneg
+  have hc := hf.c_nonneg
+  obtain ⟨hba, hac, -⟩ := hf
+  have hb : -(|f.b| * (|x| * |y|)) ≤ f.b * x * y := by
+    rw [← abs_mul, ← abs_mul, ← mul_assoc]
+    exact neg_abs_le _
+  have hy1 : 1 ≤ |y| := Int.one_le_abs hy
+  have hx0 := abs_nonneg x
+  rw [BinaryQuadraticForm.eval_def, ← sq_abs x, ← sq_abs y]
+  have hcY : f.c * 1 ≤ f.c * |y| ^ 2 := mul_le_mul_of_nonneg_left (by nlinarith) hc
+  rcases lt_trichotomy |x| |y| with h | h | h
+  · have h1 : |f.b| * (|x| * |y|) ≤ f.c * (|x| * |y|) :=
+      mul_le_mul_of_nonneg_right (hba.trans hac) (mul_nonneg hx0 (by lia))
+    have h2 : f.c * 1 ≤ f.c * (|y| * (|y| - |x|)) :=
+      mul_le_mul_of_nonneg_left (by nlinarith) hc
+    nlinarith [mul_nonneg ha (sq_nonneg |x|)]
+  · rw [h] at hb ⊢
+    nlinarith [mul_nonneg (sub_nonneg.2 hba) (sq_nonneg |y|)]
+  · have h1 : |f.b| * (|x| * |y|) ≤ f.a * (|x| * |y|) :=
+      mul_le_mul_of_nonneg_right hba (mul_nonneg hx0 (by lia))
+    nlinarith [mul_nonneg (mul_nonneg ha hx0) (sub_nonneg.2 h.le)]
+
+/-- The first coefficient of a reduced form `f = a x² + b x y + c y²` satisfies
+`3 a² ≤ -disc f`; for discriminant `-d < 0` this says `a ≤ √(d / 3)`. -/
+theorem IsReducedForm.three_mul_a_sq_le_neg_discrim {f : BinaryQuadraticForm ℤ}
+    (hf : IsReducedForm f) : 3 * f.a ^ 2 ≤ -f.discrim := by
+  obtain ⟨hba, hac, -⟩ := hf
+  rw [BinaryQuadraticForm.discrim_def, discrim]
+  nlinarith [sq_le_sq' (abs_le.1 hba).1 (abs_le.1 hba).2, abs_nonneg f.b]
+
+/-- **The last coefficient of a reduced form**: if `f = a x² + b x y + c y²` is reduced, then
+`-disc f ≤ 4 c²`; for discriminant `-d < 0` this says `c ≥ √d / 2`
+(`IsReducedForm.sqrt_div_two_le_c`). Equality needs `b = 0` and `a = c`; see
+`IsReducedForm.neg_discrim_lt_four_mul_c_sq` for the strict bound of a primitive form. -/
+theorem IsReducedForm.neg_discrim_le_four_mul_c_sq {f : BinaryQuadraticForm ℤ}
+    (hf : IsReducedForm f) : -f.discrim ≤ 4 * f.c ^ 2 := by
+  obtain ⟨hba, hac, -⟩ := hf
+  rw [BinaryQuadraticForm.discrim_def, discrim]
+  nlinarith [abs_nonneg f.b, sq_nonneg f.b]
+
+/-- For a reduced form `f` of discriminant `-d`, `√d / 2 ≤ c`: the real form of
+`IsReducedForm.neg_discrim_le_four_mul_c_sq`. -/
+theorem IsReducedForm.sqrt_div_two_le_c {f : BinaryQuadraticForm ℤ} (hf : IsReducedForm f)
+    {d : ℕ} (hd : f.discrim = -d) : √d / 2 ≤ f.c := by
+  have h := hf.neg_discrim_le_four_mul_c_sq
+  rw [hd, neg_neg] at h
+  have hc : (0 : ℝ) ≤ f.c := by exact_mod_cast hf.c_nonneg
+  have h' : (d : ℝ) ≤ (2 * f.c) ^ 2 := by
+    rw [mul_pow]
+    exact_mod_cast (by lia : (d : ℤ) ≤ 2 ^ 2 * f.c ^ 2)
+  have := Real.sqrt_le_sqrt h'
+  rw [Real.sqrt_sq (by positivity)] at this
+  linarith
 
 end TauCeti

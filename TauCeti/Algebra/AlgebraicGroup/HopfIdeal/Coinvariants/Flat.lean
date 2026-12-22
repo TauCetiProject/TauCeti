@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Descent
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import Mathlib.RingTheory.FiniteStability
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 
 /-!

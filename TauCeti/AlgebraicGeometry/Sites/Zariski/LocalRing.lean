@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 
 /-!
 # Torsors on the small Zariski site of a local ring

@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-public import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+public import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The `h`--`e` convolution and the Toeplitz inverse
@@ -36,6 +38,8 @@ Determinantal formulas index `h` and `e` by integers, with `h_m = e_m = 0` for `
   signed `e` are inverse.
 * `TauCeti.sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm`: the convolution
   `∑_{r + s = m} h_r · (-1)ˢ e_s = δ_{m0}`.
+* `TauCeti.esymm_succ_eq_sum_hsymm`: the convolution solved for `e_{k+1}`, in terms of
+  `h₁, …, h_{k+1}` and `e₀, …, e_k`.
 * `TauCeti.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt`: its integer-indexed form, summed
   over `[i, j]`.
 * `TauCeti.hsymmToeplitz`, `TauCeti.esymmToeplitz`: the Toeplitz matrices `(h_{j - i})` and
@@ -67,10 +71,9 @@ theorem mk_hsymm_mul_mk_neg_one_pow_mul_esymm_eq_one {σ : Type*} [Fintype σ] [
     (R : Type*) [CommRing R] :
     PowerSeries.mk (fun n => MvPolynomial.hsymm σ R n) *
         PowerSeries.mk (fun n => (-1 : MvPolynomial σ R) ^ n * MvPolynomial.esymm σ R n) = 1 := by
-  rw [mk_hsymm_eq_prod_mk_pow, mk_neg_one_pow_mul_esymm_eq_prod_one_sub_X,
-    ← Finset.prod_mul_distrib]
-  exact Finset.prod_eq_one fun i _ =>
-    powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (MvPolynomial.X i)
+  rw [mk_neg_one_pow_mul_esymm_eq_prod_one_sub_X]
+  simpa only [MvPolynomial.aeval_X_left_apply] using
+    mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R) (MvPolynomial.X : σ → MvPolynomial σ R)
 
 /-- **The `h`--`e` convolution**: `∑_{r + s = m} hᵣ · (-1)ˢ eₛ = δ_{m0}`, the coefficient form
 of `TauCeti.mk_hsymm_mul_mk_neg_one_pow_mul_esymm_eq_one`. -/
@@ -93,6 +96,18 @@ theorem sum_range_hsymm_mul_neg_one_pow_mul_esymm {σ : Type*} [Fintype σ] [Dec
       if m = 0 then 1 else 0 := by
   rw [← sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R m,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+
+/-- The `h`--`e` convolution of degree `k + 1` solved for `e_{k+1}`:
+`e_{k+1} = -(-1)^{k+1} ∑_{r=0}^{k} h_{r+1} (-1)^{k-r} e_{k-r}`. -/
+theorem esymm_succ_eq_sum_hsymm {σ : Type*} [Fintype σ] [DecidableEq σ] (R : Type*) [CommRing R]
+    (k : ℕ) :
+    MvPolynomial.esymm σ R (k + 1) = -(-1) ^ (k + 1) * ∑ r ∈ Finset.range (k + 1),
+      MvPolynomial.hsymm σ R (r + 1) * ((-1) ^ (k - r) * MvPolynomial.esymm σ R (k - r)) := by
+  have h := sum_range_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R (k + 1)
+  rw [Finset.sum_range_succ', ite_eq_right k.succ_ne_zero] at h
+  simp only [Nat.add_sub_add_right, MvPolynomial.hsymm_zero, one_mul, Nat.sub_zero] at h
+  linear_combination (-1 : MvPolynomial σ R) ^ (k + 1) * h -
+    MvPolynomial.esymm σ R (k + 1) * neg_one_pow_mul_neg_one_pow (α := MvPolynomial σ R) (k + 1)
 
 /-- **The integer-indexed `h`--`e` convolution**:
 `∑_{k = i}^{j} h_{k - i} · (-1)^{j - k} e_{j - k} = δ_{ij}`, the sum being empty for `j < i`. -/
@@ -256,26 +271,13 @@ theorem det_submatrix_esymmToeplitz {ι : Type*} [Fintype ι] [DecidableEq ι] (
       (∏ i, (-1 : MvPolynomial σ R) ^ ((f i : ℕ))) *
         (Matrix.of fun i j : ι => esymmInt σ R ((g j : ℤ) - f i)).det *
           ∏ j, (-1 : MvPolynomial σ R) ^ ((g j : ℕ)) := by
-  -- Every entry is a row sign times a column sign times an entry of the unsigned family, so the
-  -- two determinant scaling lemmas peel the signs off one side at a time.
-  have hentries : (esymmToeplitz σ R N).submatrix f g =
-      Matrix.of fun i j : ι => (-1 : MvPolynomial σ R) ^ ((f i : ℕ)) *
-        ((-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i)) :=
-    Matrix.ext fun i j => esymmToeplitz_apply_eq_neg_one_pow_mul σ R N (f i) (g j)
-  have hcol : (Matrix.of fun i j : ι => (-1 : MvPolynomial σ R) ^ ((f i : ℕ)) *
-        ((-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i))).det =
-      (∏ i, (-1 : MvPolynomial σ R) ^ ((f i : ℕ))) *
-        (Matrix.of fun i j : ι =>
-          (-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i)).det :=
-    Matrix.det_mul_column _ (Matrix.of fun i j : ι =>
-      (-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i))
-  have hrow : (Matrix.of fun i j : ι =>
-        (-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i)).det =
-      (∏ j, (-1 : MvPolynomial σ R) ^ ((g j : ℕ))) *
-        (Matrix.of fun i j : ι => esymmInt σ R ((g j : ℤ) - f i)).det :=
-    Matrix.det_mul_row _ (Matrix.of fun i j : ι => esymmInt σ R ((g j : ℤ) - f i))
-  rw [hentries, hcol, hrow]
-  ring
+  -- The entries are indexed by the row offset `-f i` plus the column offset `g j`, so the
+  -- shared offset-sign calculation peels off one sign per row and one per column.
+  have h := det_neg_one_pow_toNat_mul (esymmInt σ R) (fun _ hr ↦ esymmInt_of_neg hr)
+    (fun i ↦ -((f i : ℕ) : ℤ)) (fun j ↦ ((g j : ℕ) : ℤ))
+  simp only [neg_add_eq_sub, Int.natAbs_neg, Int.natAbs_natCast] at h
+  rw [mul_right_comm, ← h]
+  exact congrArg Matrix.det (Matrix.ext fun i j ↦ esymmToeplitz_apply σ R N (f i) (g j))
 
 end Toeplitz
 

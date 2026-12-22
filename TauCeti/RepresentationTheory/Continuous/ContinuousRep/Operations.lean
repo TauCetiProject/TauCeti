@@ -47,6 +47,8 @@ twists and character lines.
 ## Main definitions
 
 * `TauCeti.ContinuousRep.res`: restriction along a continuous monoid homomorphism `Γ' →ₜ* Γ`.
+* `TauCeti.ContinuousRep.descend`: descent of a representation along an open surjective
+  continuous homomorphism `φ : Γ →ₜ* Γ'` whose kernel acts trivially.
 * `TauCeti.ContinuousRep.tprod`: the tensor product `ρ ⊗ σ` on `M ⊗[A] N`.
 * `TauCeti.ContinuousRep.tprodCommIso`: the braiding `M ⊗ N ≅ N ⊗ M`.
 * `TauCeti.ContinuousRep.linHom`: the Hom representation on `M →ₗ[A] N`, using
@@ -67,6 +69,10 @@ twists and character lines.
 
 * `TauCeti.ContinuousRep.res_id` and `TauCeti.ContinuousRep.res_res`: restriction along the
   identity is the identity, and restriction composes.
+* `TauCeti.ContinuousRep.res_descend`, `TauCeti.ContinuousRep.eq_descend_of_res_eq` and
+  `TauCeti.ContinuousRep.exists_res_eq_iff`: the descent restricts back to `ρ` and is the unique
+  such representation, and `ρ` is a restriction along an open surjection exactly when the kernel
+  acts trivially.
 * `TauCeti.ContinuousRep.twist_one` and `TauCeti.ContinuousRep.twist_twist`: `M(1) = M` and
   `M(ψ)(χ) = M(χψ)`.
 * `TauCeti.ContinuousRep.dual_twist`: `M(χ)^∨ = M^∨(χ⁻¹)`.
@@ -164,6 +170,82 @@ theorem res_prod (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) (φ : �
 
 end Res
 
+section Descend
+
+variable {Γ Γ' A M : Type*} [Group Γ] [TopologicalSpace Γ] [Group Γ'] [TopologicalSpace Γ']
+  [Semiring A] [AddCommMonoid M] [Module A M] [TopologicalSpace M]
+
+/-- The kernel of `φ` acts trivially in every restriction along `φ`. -/
+theorem ker_le_ker_res (ρ : ContinuousRep Γ' A M) (φ : Γ →ₜ* Γ') :
+    φ.toMonoidHom.ker ≤ (ρ.res φ).toRepresentation.ker := fun g hg ↦ by
+  rw [MonoidHom.mem_ker] at hg ⊢
+  rw [toRepresentation_res, MonoidHom.comp_apply, hg, map_one]
+
+/-- The homomorphism `Γ' →* End M` underlying `descend`, `φ g ↦ ρ g`, built through the first
+isomorphism theorem `Γ ⧸ ker φ ≃* Γ'`. -/
+private noncomputable def descendHom (ρ : ContinuousRep Γ A M) (φ : Γ →ₜ* Γ')
+    (hφs : Function.Surjective φ) (h : φ.toMonoidHom.ker ≤ ρ.toRepresentation.ker) :
+    Representation A Γ' M :=
+  (QuotientGroup.lift _ ρ.toRepresentation h).comp
+    (QuotientGroup.liftEquiv _ (φ := φ.toMonoidHom) hφs rfl).symm.toMonoidHom
+
+private theorem descendHom_apply (ρ : ContinuousRep Γ A M) (φ : Γ →ₜ* Γ')
+    (hφs : Function.Surjective φ) (h : φ.toMonoidHom.ker ≤ ρ.toRepresentation.ker) (g : Γ) :
+    descendHom ρ φ hφs h (φ g) = ρ g := by
+  -- the inverse of the first isomorphism theorem sends `φ g` to the class of `g`
+  simpa [descendHom] using congrArg (QuotientGroup.lift _ ρ.toRepresentation h)
+    ((MulEquiv.symm_apply_eq _).2 (QuotientGroup.liftEquiv_mk _ hφs rfl g).symm)
+
+/-- **Descent along an open surjection.** If `φ : Γ →ₜ* Γ'` is an open surjective continuous
+homomorphism whose kernel acts trivially through `ρ`, then `ρ` descends to a continuous
+representation of `Γ'` in which `φ g` acts by `ρ g`. -/
+noncomputable def descend (ρ : ContinuousRep Γ A M) (φ : Γ →ₜ* Γ') (hφo : IsOpenMap φ)
+    (hφs : Function.Surjective φ) (h : φ.toMonoidHom.ker ≤ ρ.toRepresentation.ker) :
+    ContinuousRep Γ' A M where
+  toRepresentation := descendHom ρ φ hφs h
+  continuous_action := by
+    -- `Γ × M → Γ' × M` is an open surjection, hence a quotient map
+    have hq : Topology.IsQuotientMap (Prod.map φ (id : M → M)) :=
+      (hφo.prodMap IsOpenMap.id).isQuotientMap (φ.continuous.prodMap continuous_id)
+        (hφs.prodMap Function.surjective_id)
+    refine hq.continuous_iff.2 ?_
+    have : (fun p : Γ' × M ↦ descendHom ρ φ hφs h p.1 p.2) ∘ Prod.map φ id =
+        fun p : Γ × M ↦ ρ p.1 p.2 :=
+      funext fun p ↦ congrArg (fun f : M →ₗ[A] M ↦ f p.2) (descendHom_apply ρ φ hφs h p.1)
+    rw [this]
+    exact ρ.continuous_action
+
+variable {ρ : ContinuousRep Γ A M} {φ : Γ →ₜ* Γ'} {hφo : IsOpenMap φ}
+  {hφs : Function.Surjective φ} {h : φ.toMonoidHom.ker ≤ ρ.toRepresentation.ker}
+
+/-- In the descended representation, `φ g` acts by `ρ g`. -/
+@[simp]
+theorem descend_apply (g : Γ) : ρ.descend φ hφo hφs h (φ g) = ρ g :=
+  descendHom_apply ρ φ hφs h g
+
+/-- The descended representation restricts back to `ρ` along `φ`. -/
+@[simp]
+theorem res_descend : (ρ.descend φ hφo hφs h).res φ = ρ :=
+  ext fun g x ↦ by rw [res_apply, descend_apply]
+
+/-- **Uniqueness of the descent.** A representation of `Γ'` restricting to `ρ` along the
+surjection `φ` is `ρ.descend φ hφo hφs h`. -/
+theorem eq_descend_of_res_eq {ρ' : ContinuousRep Γ' A M} (h' : ρ'.res φ = ρ) :
+    ρ' = ρ.descend φ hφo hφs h := by
+  refine ext fun g' x ↦ ?_
+  obtain ⟨g, rfl⟩ := hφs g'
+  rw [descend_apply, ← h', res_apply]
+
+variable (φ) in
+/-- **The factorisation criterion.** Along an open surjective continuous homomorphism `φ`, a
+continuous representation `ρ` is a restriction along `φ` exactly when the kernel of `φ` acts
+trivially. -/
+theorem exists_res_eq_iff (hφo : IsOpenMap φ) (hφs : Function.Surjective φ) :
+    (∃ ρ' : ContinuousRep Γ' A M, ρ'.res φ = ρ) ↔ φ.toMonoidHom.ker ≤ ρ.toRepresentation.ker :=
+  ⟨fun ⟨ρ', hρ'⟩ ↦ hρ' ▸ ker_le_ker_res ρ' φ, fun h ↦ ⟨ρ.descend φ hφo hφs h, res_descend⟩⟩
+
+end Descend
+
 section Tensor
 
 variable {Γ A M N : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommRing A] [TopologicalSpace A]
@@ -219,6 +301,39 @@ theorem res_tprod {Γ' : Type*} [Monoid Γ'] [TopologicalSpace Γ'] (ρ : Contin
     (σ : ContinuousRep Γ A N) (φ : Γ' →ₜ* Γ) :
     (ρ.tprod σ).res φ = (ρ.res φ).tprod (σ.res φ) :=
   (rfl)
+
+section TprodIso
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module A M'] [TopologicalSpace M']
+  [IsModuleTopology A M'] [Module.Finite A M'] [AddCommGroup N'] [Module A N']
+  [TopologicalSpace N'] [IsModuleTopology A N'] [Module.Finite A N']
+  [TopologicalSpace (M' ⊗[A] N')] [IsModuleTopology A (M' ⊗[A] N')]
+  {ρ : ContinuousRep Γ A M} {ρ' : ContinuousRep Γ A M'} {σ : ContinuousRep Γ A N}
+  {σ' : ContinuousRep Γ A N'}
+
+/-- **The tensor product of two isomorphisms** of continuous representations, acting as
+`x ⊗ y ↦ e₁ x ⊗ e₂ y`. -/
+noncomputable def Iso.tprod (e₁ : Iso ρ ρ') (e₂ : Iso σ σ') : Iso (ρ.tprod σ) (ρ'.tprod σ') :=
+  let e := e₁.toRepresentationEquiv.tprod e₂.toRepresentationEquiv
+  Iso.ofEquiv <| .mk e.toLinearEquiv fun g ↦ by
+    rw [toRepresentation_tprod, toRepresentation_tprod]
+    exact e.toIntertwiningMap.isIntertwining' g
+
+@[simp]
+theorem Iso.tprod_tmul (e₁ : Iso ρ ρ') (e₂ : Iso σ σ') (x : M) (y : N) :
+    e₁.tprod e₂ (x ⊗ₜ y) = e₁ x ⊗ₜ e₂ y := by
+  simp [Iso.tprod]
+
+@[simp]
+theorem Iso.symm_tprod (e₁ : Iso ρ ρ') (e₂ : Iso σ σ') :
+    (e₁.tprod e₂).symm = e₁.symm.tprod e₂.symm :=
+  Iso.ext fun x ↦ EquivLike.injective (e₁.tprod e₂) <| by
+    rw [Iso.apply_symm_apply]
+    induction x using TensorProduct.inductionOn with
+    | tmul x y => simp
+    | add x y hx hy => rw [map_add, map_add, ← hx, ← hy]
+
+end TprodIso
 
 variable [TopologicalSpace (N ⊗[A] M)] [IsModuleTopology A (N ⊗[A] M)]
 
@@ -496,6 +611,12 @@ theorem dualTensorIsoHom_tmul_apply (ρ : ContinuousRep Γ A M) (σ : Continuous
     (ψ : Module.Dual A M) (y : N) (x : M) : dualTensorIsoHom ρ σ (ψ ⊗ₜ y) x = ψ x • y := by
   simp [dualTensorIsoHom]
 
+/-- On the underlying modules, `TauCeti.ContinuousRep.dualTensorIsoHom` is Mathlib's contraction
+`dualTensorHom`. -/
+theorem dualTensorIsoHom_apply (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N)
+    (s : Module.Dual A M ⊗[A] N) : dualTensorIsoHom ρ σ s = dualTensorHom A M N s := by
+  simp [dualTensorIsoHom]
+
 end Dual
 
 section DualOfCharacter
@@ -509,8 +630,8 @@ evaluation at `1` is an isomorphism `A(χ)^∨ ≅ A(χ⁻¹)`. A dual defined b
 the inverse would return `χ` instead. -/
 noncomputable def dualOfCharacterIso (χ : Γ →ₜ* Aˣ) : Iso (ofCharacter χ).dual (ofCharacter χ⁻¹) :=
   Iso.ofEquiv (.mk (LinearMap.ringLmapEquivSelf A A A) fun g => LinearMap.ext fun ψ => by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.ringLmapEquivSelf_apply,
-      coe_toRepresentation, dual_apply_apply, ofCharacter_apply, ContinuousMonoidHom.inv_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.ringLmapEquivSelf_apply,
+      coe_toRepresentation, dual_apply_apply, ofCharacter_apply, inv_apply,
       map_inv, ← smul_eq_mul, map_smul])
 
 @[simp]

@@ -62,26 +62,11 @@ theorem mem_atlas_iff (e : OpenPartialHomeomorph (QuaternionicProjectiveSpace n)
 theorem contDiffOn_affineChart_transition (k l : Fin (n + 1)) (r : ℕ∞ω) :
     ContDiffOn ℝ r ((affineChart k).symm.trans (affineChart l))
       ((affineChart k).symm.trans (affineChart l)).source := by
-  have hcoord (j : Fin (n + 1)) :
-      ContDiff ℝ r (fun z : Fin n → ℍ ↦ Fin.insertNth (α := fun _ ↦ ℍ) k 1 z j) :=
-    contDiff_pi.1 ((contDiff_const (c := (1 : ℍ))).finInsertNth (𝕜 := ℝ) (F := fun _ ↦ ℍ) k
-      contDiff_id) j
-  apply contDiffOn_pi.2
-  intro j
-  have hden (z) (hz : z ∈ ((affineChart k).symm.trans (affineChart l)).source) :
-      Fin.insertNth (α := fun _ ↦ ℍ) k 1 z l ≠ 0 := by
-    apply (affineParam_mem_affineOpen_iff k l z).1
-    simpa only [OpenPartialHomeomorph.symm_symm, Set.mem_preimage,
-      affineChart_symm_apply, affineChart_source] using hz.2
-  -- Quaternionic inversion is smooth away from zero, as the ring inverse of a complete normed
-  -- algebra.
-  have hinv : ContDiffOn ℝ r (fun z : Fin n → ℍ ↦ (Fin.insertNth (α := fun _ ↦ ℍ) k 1 z l)⁻¹)
-      ((affineChart k).symm.trans (affineChart l)).source := fun z hz ↦ by
-    have h := contDiffAt_ringInverse ℝ (n := r) (Units.mk0 _ (hden z hz))
-    rw [Units.val_mk0, Ring.inverse_eq_inv'] at h
-    exact h.comp_contDiffWithinAt z (hcoord l).contDiffWithinAt
-  exact ((hcoord (l.succAbove j)).contDiffOn.mul hinv).congr
-    (fun z _ ↦ affineChart_transition k l z j)
+  refine (Fin.contDiffOn_insertNth_div (𝕜 := ℝ) k l (1 : ℍ)).mono (fun z hz ↦ ?_) |>.congr
+    fun z _ ↦ funext fun j ↦ (affineChart_transition k l z j).trans (div_eq_mul_inv _ _).symm
+  apply (affineParam_mem_affineOpen_iff k l z).1
+  simpa only [OpenPartialHomeomorph.symm_symm, Set.mem_preimage,
+    affineChart_symm_apply, affineChart_source] using hz.2
 
 /-- Quaternionic projective space with its standard homogeneous-coordinate atlas is a real smooth
 manifold, at every differentiability order. -/

@@ -31,6 +31,8 @@ vertex type.
 * `TauCeti.UniformHypergraph.toHypergraph`: the corresponding Mathlib `Hypergraph`, with the whole
   vertex type as its vertex set.
 * `TauCeti.UniformHypergraph.empty` and `TauCeti.UniformHypergraph.complete`.
+* `TauCeti.UniformHypergraph.map`: the image along a vertex embedding, which relabels the vertices
+  along an equivalence.
 * `TauCeti.UniformHypergraph.edgeDensity`: the rational edge density.
 * `TauCeti.UniformHypergraph.blockDensity`: the rational density of the edges inside a finite
   block of vertices.
@@ -48,6 +50,9 @@ vertex type.
   and `TauCeti.UniformHypergraph.blockDensity_univ`: block densities lie in `[0, 1]` and agree
   with the edge density on the whole vertex type.
 * `TauCeti.UniformHypergraph.IsHom.injOn`: homomorphisms are injective on edges.
+* `TauCeti.UniformHypergraph.isHom_map_left_iff` and
+  `TauCeti.UniformHypergraph.isHom_map_right_iff`: homomorphisms out of and into images along
+  embeddings.
 * `SimpleGraph.isHom_toUniformHypergraph_iff`: hypergraph homomorphisms between simple graphs are
   the adjacency-preserving maps.
 
@@ -142,6 +147,90 @@ theorem card_edges_le [Fintype V] (H : UniformHypergraph r V) :
 theorem card_edges_complete [Fintype V] :
     #(complete r V).edges = (Fintype.card V).choose r := by
   rw [complete, Finset.card_powersetCard, Finset.card_univ]
+
+/-! ### Images along vertex embeddings -/
+
+section Map
+
+variable {W X : Type*}
+
+/-- The **image** of `H` under a vertex embedding `f : V ↪ W`: its edges are the images of the
+edges of `H`. Along an equivalence this relabels the vertices of `H`. -/
+def map (f : V ↪ W) (H : UniformHypergraph r V) : UniformHypergraph r W where
+  edges := H.edges.map (mapEmbedding f).toEmbedding
+  edge_card e he := by
+    obtain ⟨e', he', rfl⟩ := mem_map.1 he
+    simpa using H.edge_card e' he'
+
+/-- The edges of the image are the images of the edges. -/
+theorem edges_map (f : V ↪ W) (H : UniformHypergraph r V) :
+    (H.map f).edges = H.edges.map (mapEmbedding f).toEmbedding := (rfl)
+
+/-- A finset is an edge of the image exactly when it is the image of an edge. -/
+@[simp]
+theorem mem_map_edges {f : V ↪ W} {H : UniformHypergraph r V} {e : Finset W} :
+    e ∈ (H.map f).edges ↔ ∃ e' ∈ H.edges, e'.map f = e := by
+  simp [edges_map]
+
+/-- The image of a finset is an edge of the image exactly when the finset is an edge. -/
+@[simp 1100]
+theorem map_mem_map_edges {f : V ↪ W} {H : UniformHypergraph r V} {e : Finset V} :
+    e.map f ∈ (H.map f).edges ↔ e ∈ H.edges := by
+  simp [edges_map]
+
+/-- A finset is an edge of the relabelling along an equivalence `σ` exactly when its relabelling
+back along `σ.symm` is an edge. -/
+@[simp 1100]
+theorem mem_map_toEmbedding_edges {σ : V ≃ W} {H : UniformHypergraph r V} {e : Finset W} :
+    e ∈ (H.map σ.toEmbedding).edges ↔ e.map σ.symm.toEmbedding ∈ H.edges := by
+  rw [← map_mem_map_edges (f := σ.toEmbedding), Finset.map_map]
+  simp
+
+/-- An embedding does not change the number of edges. -/
+@[simp]
+theorem card_edges_map (f : V ↪ W) (H : UniformHypergraph r V) : #(H.map f).edges = #H.edges :=
+  card_map _
+
+/-- The image along the identity is the hypergraph itself. -/
+@[simp]
+theorem map_refl (H : UniformHypergraph r V) : H.map (Function.Embedding.refl V) = H := by
+  ext e
+  simp [mem_map_edges]
+
+/-- Taking images along two embeddings in turn is taking the image along their composite. -/
+@[simp]
+theorem map_map (f : V ↪ W) (g : W ↪ X) (H : UniformHypergraph r V) :
+    (H.map f).map g = H.map (f.trans g) := by
+  ext e
+  simp [edges_map, Finset.map_map]
+
+/-- Relabelling along an equivalence and then back along its inverse gives the hypergraph back. -/
+@[simp 1100]
+theorem map_symm_map (e : V ≃ W) (H : UniformHypergraph r V) :
+    (H.map e.toEmbedding).map e.symm.toEmbedding = H := by
+  rw [map_map, Function.Embedding.equiv_toEmbedding_trans_symm_toEmbedding, map_refl]
+
+/-- Relabelling along the inverse of an equivalence and then along the equivalence gives the
+hypergraph back. -/
+@[simp 1100]
+theorem map_map_symm (e : V ≃ W) (H : UniformHypergraph r W) :
+    (H.map e.symm.toEmbedding).map e.toEmbedding = H := by
+  rw [map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding, map_refl]
+
+/-- The image of the empty hypergraph is empty. -/
+@[simp]
+theorem map_empty (f : V ↪ W) : (empty r V).map f = empty r W := by
+  ext e
+  simp [mem_map_edges]
+
+/-- Relabelling the complete hypergraph along an equivalence gives the complete hypergraph. -/
+@[simp]
+theorem map_complete [Fintype V] [Fintype W] (e : V ≃ W) :
+    (complete r V).map e.toEmbedding = complete r W := by
+  ext s
+  simp [mem_edges_complete]
+
+end Map
 
 /-! ### Edge density -/
 
@@ -293,6 +382,30 @@ theorem IsHom.comp [DecidableEq W] {G : UniformHypergraph r W} {g : V → W} (hg
   fun e he ↦ by
     rw [← image_image]
     exact hg _ (hf e he)
+
+/-- A vertex map is a homomorphism out of the image of `F` along an embedding `g` exactly when its
+composite with `g` is a homomorphism out of `F`. -/
+@[simp]
+theorem isHom_map_left_iff {U' : Type*} {g : U ↪ U'} {f : U' → V} :
+    (F.map g).IsHom H f ↔ F.IsHom H (f ∘ g) := by
+  classical
+  simp [isHom_iff, mem_map_edges, map_eq_image, image_image]
+
+/-- Composing with an embedding `g` makes a vertex map a homomorphism into the image of `H` along
+`g` exactly when it is a homomorphism into `H`. -/
+@[simp]
+theorem isHom_map_right_iff [DecidableEq W] {g : V ↪ W} :
+    F.IsHom (H.map g) (g ∘ f) ↔ F.IsHom H f := by
+  simp only [isHom_iff, ← image_image, ← map_eq_image, map_mem_map_edges]
+
+/-- A vertex map is a homomorphism into the relabelling of `H` along an equivalence `e` exactly when
+its composite with `e.symm` is a homomorphism into `H`. -/
+theorem isHom_map_toEmbedding_right_iff [DecidableEq W] {e : V ≃ W} {f : U → W} :
+    F.IsHom (H.map e.toEmbedding) f ↔ F.IsHom H (e.symm ∘ f) := by
+  have hf : ⇑e.toEmbedding ∘ (e.symm ∘ f) = f := by
+    ext
+    simp
+  rw [← isHom_map_right_iff (g := e.toEmbedding), hf]
 
 /-- Every vertex map is a homomorphism out of the empty hypergraph. -/
 @[simp]

@@ -79,9 +79,46 @@ theorem mem_piLp_inter_iff {x : (PiLp q₀ fun _ : ι => X₀) × PiLp q₁ fun 
     x ∈ (C.piLp ι q₀ q₁).inter ↔ ∀ k, (x.1 k, x.2 k) ∈ C.inter := by
   simp [funext_iff]
 
+variable (C ι q₀ q₁) in
+/-- Assemble a finite family of intersection elements into the intersection of the finite sums.
+The two endpoint coordinates are assembled with their respective sequence norms. -/
+def interPi : (ι → C.inter) →L[𝕜] (C.piLp ι q₀ q₁).inter :=
+  (((PiLp.continuousLinearEquiv q₀ 𝕜 (fun _ : ι => X₀)).symm.toContinuousLinearMap.comp
+    (.pi fun i => C.interFst.comp (.proj i))).prod
+    ((PiLp.continuousLinearEquiv q₁ 𝕜 (fun _ : ι => X₁)).symm.toContinuousLinearMap.comp
+      (.pi fun i => C.interSnd.comp (.proj i)))).codRestrict _ fun u =>
+        mem_piLp_inter_iff.mpr fun i => C.mem_inter_iff.mpr (C.embed₀_interFst (u i))
+
+@[simp]
+theorem coe_interPi (u : ι → C.inter) :
+    (C.interPi ι q₀ q₁ u : (PiLp q₀ fun _ : ι => X₀) × PiLp q₁ fun _ : ι => X₁) =
+      (WithLp.toLp q₀ (fun i => C.interFst (u i)),
+        WithLp.toLp q₁ (fun i => C.interSnd (u i))) :=
+  (rfl)
+
 /-! ### The coordinate maps of the sum spaces -/
 
 section Coordinate
+
+variable (C q₀ q₁) in
+/-- The coordinate projection from the intersection of the finite sum couple to the fibre
+intersection. -/
+def piLpInterProj (k : ι) : (C.piLp ι q₀ q₁).inter →L[𝕜] C.inter :=
+  (((PiLp.proj q₀ (fun _ : ι ↦ X₀) k).comp (C.piLp ι q₀ q₁).interFst).prod
+    ((PiLp.proj q₁ (fun _ : ι ↦ X₁) k).comp (C.piLp ι q₀ q₁).interSnd)).codRestrict C.inter
+      fun x ↦ by simpa [interFst_apply, interSnd_apply] using mem_piLp_inter_iff.mp x.property k
+
+@[simp]
+theorem coe_piLpInterProj_fst (k : ι) (x : (C.piLp ι q₀ q₁).inter) :
+    (C.piLpInterProj q₀ q₁ k x : X₀ × X₁).1 = (x :
+      (PiLp q₀ fun _ : ι ↦ X₀) × PiLp q₁ fun _ : ι ↦ X₁).1 k := by
+  simp [piLpInterProj, interFst_apply]
+
+@[simp]
+theorem coe_piLpInterProj_snd (k : ι) (x : (C.piLp ι q₀ q₁).inter) :
+    (C.piLpInterProj q₀ q₁ k x : X₀ × X₁).2 = (x :
+      (PiLp q₀ fun _ : ι ↦ X₀) × PiLp q₁ fun _ : ι ↦ X₁).2 k := by
+  simp [piLpInterProj, interSnd_apply]
 
 omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
 /-- The family `(C.embed₀ (Pi.single k x j))_j` is `Pi.single k (C.embed₀ x)`. -/
@@ -164,6 +201,16 @@ theorem sum_sumSingle_sumProj [DecidableEq ι] (u : (C.piLp ι q₀ q₁).SumSpa
     ∑ k, C.sumSingle q₀ q₁ k (C.sumProj q₀ q₁ k u) = u := by
   refine sumSpace_ext _ ?_
   simp [map_sum, Finset.univ_sum_single]
+
+/-- The sum-space image of an assembled intersection family is the sum of its coordinate
+inclusions. -/
+theorem fstToSum_interPi [DecidableEq ι] (u : ι → C.inter) :
+    (C.piLp ι q₀ q₁).fstToSum
+      ((C.piLp ι q₀ q₁).interFst (C.interPi ι q₀ q₁ u)) =
+        ∑ i, C.sumSingle q₀ q₁ i (C.fstToSum (C.interFst (u i))) := by
+  simp only [sumSingle_fstToSum, ← map_sum, interFst_apply, coe_interPi]
+  congr 1
+  exact (PiLp.univ_sum_single _).symm
 
 end Coordinate
 

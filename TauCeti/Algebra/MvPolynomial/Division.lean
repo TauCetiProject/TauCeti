@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Division
 public import Mathlib.Algebra.MvPolynomial.Variables
+import TauCeti.Data.Finsupp.Order
 
 /-!
 # Divisibility and remainder by powers of a variable
@@ -32,7 +33,13 @@ to variable elimination by minimal-exponent slicing in multihomogeneous polynomi
 
 * `MvPolynomial.monomial_one_dvd_iff`, `MvPolynomial.X_pow_dvd_iff`, `MvPolynomial.X_dvd_iff`:
   divisibility by `monomial k 1`, `Xᵢ ^ n`, and `Xᵢ` in terms of the exponent support.
+* `MvPolynomial.prod_X_dvd_iff`: a product `∏ j ∈ t, Xⱼ` of variables divides `p` iff each `Xⱼ`
+  does.
+* `MvPolynomial.map_monomial_eq_zero_of_le`: a multiplicative map killing `Xⁿ` kills every
+  monomial `b Xᵐ` with `n ≤ m`, and `MvPolynomial.map_monomial_eq_zero_of_map_X_mul_X_eq_zero`: one
+  killing `Xᵢ Xⱼ` for `i ≠ j` kills every monomial in which both `Xᵢ` and `Xⱼ` occur.
 * `MvPolynomial.X_pow_dvd_X_pow_mul_iff`: for `i ≠ j`, `Xᵢ ^ k ∣ Xⱼ ^ l * p ↔ Xᵢ ^ k ∣ p`.
+* `MvPolynomial.X_dvd_prod_X_mul_iff`: for `i ∉ t`, `Xᵢ ∣ (∏ j ∈ t, Xⱼ) * p ↔ Xᵢ ∣ p`.
 * `MvPolynomial.not_X_dvd_of_constantCoeff_ne_zero`, `MvPolynomial.not_isUnit_X`,
   `MvPolynomial.exists_eq_monomial_mul_and_forall_not_X_dvd`: no variable `Xᵢ` is a unit over a
   nontrivial semiring, and every nonzero polynomial factors as `monomial k 1 * q` with `q`
@@ -46,6 +53,8 @@ to variable elimination by minimal-exponent slicing in multihomogeneous polynomi
 * `MvPolynomial.mem_support_modMonomial`, `MvPolynomial.support_modMonomial_subset`,
   `MvPolynomial.coeff_modMonomial_of_mem_support`: support and coefficient characterization of
   `modMonomial`.
+* `MvPolynomial.isUnit_of_subsingleton_support`: over a field, a nonzero polynomial with one
+  exponent that no variable divides is a unit.
 * `MvPolynomial.vars_divMonomial_subset`, `MvPolynomial.vars_modMonomial_subset`,
   `MvPolynomial.notMem_vars_modMonomial_single`: variable-set bounds for monomial division and
   remainder.
@@ -81,6 +90,39 @@ theorem X_dvd_iff {i : σ} {p : MvPolynomial σ R} :
     X i ∣ p ↔ ∀ s ∈ p.support, s i ≠ 0 := by
   simpa [Nat.one_le_iff_ne_zero] using X_pow_dvd_iff (i := i) (n := 1) (p := p)
 
+/-- The product `∏ j ∈ t, Xⱼ` of the variables indexed by a finite set `t` divides `p` if and only
+if each of these variables divides `p`. -/
+theorem prod_X_dvd_iff {t : Finset σ} {p : MvPolynomial σ R} :
+    ∏ j ∈ t, X j ∣ p ↔ ∀ j ∈ t, X j ∣ p := by
+  classical
+  refine ⟨fun h j hj ↦ (Finset.dvd_prod_of_mem X hj).trans h, fun h ↦ ?_⟩
+  have hprod : (∏ j ∈ t, X j : MvPolynomial σ R) = monomial (∑ j ∈ t, Finsupp.single j 1) 1 := by
+    simp only [monomial_sum_one, X]
+  rw [hprod, monomial_one_dvd_iff]
+  intro d hd l
+  rw [sum_apply]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq]
+  split_ifs with hl
+  · exact Nat.one_le_iff_ne_zero.2 (X_dvd_iff.1 (h l hl) d hd)
+  · exact Nat.zero_le _
+
+/-- A multiplicative map that kills the monomial `Xⁿ` kills every monomial `b Xᵐ` with `n ≤ m`:
+for instance the quotient map of an ideal containing `Xⁿ`. -/
+theorem map_monomial_eq_zero_of_le {S F : Type*} [SemigroupWithZero S]
+    [FunLike F (MvPolynomial σ R) S] [MulHomClass F (MvPolynomial σ R) S] (f : F)
+    {n m : σ →₀ ℕ} {b : R} (h : n ≤ m) (hn : f (monomial n 1) = 0) : f (monomial m b) = 0 :=
+  zero_dvd_iff.mp (hn ▸ map_dvd f (monomial_dvd_monomial.mpr ⟨Or.inr h, one_dvd b⟩))
+
+/-- A multiplicative map that kills `Xᵢ Xⱼ` for `i ≠ j` kills every monomial `b Xᵐ` in which both
+`Xᵢ` and `Xⱼ` occur. -/
+theorem map_monomial_eq_zero_of_map_X_mul_X_eq_zero {S F : Type*} [SemigroupWithZero S]
+    [FunLike F (MvPolynomial σ R) S] [MulHomClass F (MvPolynomial σ R) S] (f : F)
+    {i j : σ} {m : σ →₀ ℕ} {b : R} (hij : i ≠ j) (hi : m i ≠ 0) (hj : m j ≠ 0)
+    (h : f (X i * X j) = 0) : f (monomial m b) = 0 :=
+  map_monomial_eq_zero_of_le f ((Finsupp.single_one_add_single_one_le_iff hij).mpr
+    ⟨Finsupp.mem_support_iff.mpr hi, Finsupp.mem_support_iff.mpr hj⟩)
+    (by rwa [X, X, monomial_mul_monomial, mul_one] at h)
+
 /-- A polynomial with nonzero constant term is divisible by no variable `Xᵢ`. -/
 theorem not_X_dvd_of_constantCoeff_ne_zero {p : MvPolynomial σ R}
     (hp : constantCoeff p ≠ 0) (i : σ) : ¬ X i ∣ p := fun h ↦ by
@@ -112,7 +154,7 @@ theorem exists_eq_monomial_mul_and_forall_not_X_dvd {p : MvPolynomial σ R} (hp 
         exact mem_support_iff.mp hs
       have hne : (s - k) i ≠ 0 := X_dvd_iff.mp hXi (s - k) hts
       intro j
-      simp only [Finsupp.add_apply]
+      simp only [add_apply]
       by_cases hij : i = j
       · subst hij
         simp only [Finsupp.single_eq_same]
@@ -120,7 +162,7 @@ theorem exists_eq_monomial_mul_and_forall_not_X_dvd {p : MvPolynomial σ R} (hp 
         omega
       · simpa [Finsupp.single_apply, hij] using hks j
     have hi := hle i
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hi
+    simp only [add_apply, Finsupp.single_eq_same] at hi
     omega
 
 /-- **A power of a variable divides a polynomial times a power of another variable iff it divides
@@ -141,6 +183,21 @@ theorem X_pow_dvd_X_pow_mul_iff {i j : σ} (hij : i ≠ j) {k l : ℕ} {p : MvPo
     one_mul] at h'
   rw [coeff_modMonomial_of_not_le _ hm, h']
   simp
+
+/-- A variable `Xᵢ` divides `p` times a product of other variables iff it divides `p`. -/
+@[simp]
+theorem X_dvd_prod_X_mul_iff {i : σ} {t : Finset σ} (hi : i ∉ t) {p : MvPolynomial σ R} :
+    X i ∣ (∏ j ∈ t, X j) * p ↔ X i ∣ p := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    rw [Finset.prod_insert ha, mul_assoc,
+      ← ih fun h ↦ hi (Finset.mem_insert_of_mem h)]
+    have hia : i ≠ a := by
+      rintro rfl
+      exact hi (Finset.mem_insert_self i t)
+    simpa using X_pow_dvd_X_pow_mul_iff (k := 1) (l := 1) (p := (∏ j ∈ t, X j) * p) hia
 
 /-- An exponent vector lies in the support of `p.modMonomial s` if and only if it lies in the
 support of `p` and is not bounded below by `s`. -/
@@ -252,5 +309,23 @@ theorem dvd_monomial_one_mul_iff_of_forall_not_X_dvd {m : σ →₀ ℕ} {g q : 
       rw [hsucc, dvd_X_mul_iff_of_not_X_dvd (hX i), ih]
 
 end NoZeroDivisors
+
+/-- Over a field, a nonzero polynomial with only one exponent that no variable `Xᵢ` divides is a
+unit: it is a nonzero constant. -/
+theorem isUnit_of_subsingleton_support {K : Type*} [Field K] {p : MvPolynomial σ K} (hp : p ≠ 0)
+    (hp1 : (p.support : Set (σ →₀ ℕ)).Subsingleton) (hX : ∀ i, ¬ X i ∣ p) : IsUnit p := by
+  classical
+  obtain ⟨e, he⟩ := exists_coeff_ne_zero hp
+  have he' : e ∈ p.support := mem_support_iff.2 he
+  -- The exponent `e` is `0`, since a nonzero coordinate `e i` would make `Xᵢ` divide `p`.
+  obtain rfl : e = 0 := by
+    refine Finsupp.ext fun i ↦ by_contra fun hi ↦ hX i (X_dvd_iff.2 fun s hs ↦ ?_)
+    rw [hp1 hs he']
+    exact hi
+  have hC : p = C (p.coeff 0) := by
+    simpa only [monomial_zero'] using
+      eq_monomial_of_support_subset_singleton (d₀ := 0) fun s hs ↦ hp1 hs he'
+  rw [hC]
+  exact (isUnit_iff_ne_zero.2 he).map C
 
 end MvPolynomial

@@ -28,6 +28,7 @@ of a local field inside a separable closure along their isomorphism classes.
 
 * `IntermediateField.algHomFieldRangeEquiv M`: the `K`-embeddings of `E` into `Ω` with image `M`
   are the `K`-isomorphisms `E ≃ₐ[K] M`.
+* `IntermediateField.algEquivSetoid K Ω`: `K`-isomorphism of intermediate fields of `Ω / K`.
 
 ## Main results
 
@@ -41,6 +42,8 @@ of a local field inside a separable closure along their isomorphism classes.
   is `K`-isomorphic to no other intermediate field.
 * `IntermediateField.exists_subset_existsUnique_algEquiv`: every set of intermediate fields has a
   subset containing a unique `K`-isomorphic representative of each of its members.
+* `IntermediateField.eq_bot_of_algEquiv_bot` and `IntermediateField.eq_top_of_algEquiv_top`: an
+  intermediate field `K`-isomorphic to `⊥`, or in a finite extension to `⊤`, is equal to it.
 -/
 
 public section
@@ -122,13 +125,38 @@ theorem setOf_isomorphic_eq_singleton_of_normal (L : IntermediateField K Ω) [No
   rw [Set.mem_singleton_iff, ← ((algHomFieldRangeEquiv M).symm e).property]
   exact AlgHom.fieldRange_of_normal _
 
+/-- An intermediate field `K`-isomorphic to `⊥` is `⊥`. -/
+theorem eq_bot_of_algEquiv_bot {M : IntermediateField K Ω}
+    (e : M ≃ₐ[K] (⊥ : IntermediateField K Ω)) : M = ⊥ :=
+  finrank_eq_one_iff.1 (e.toLinearEquiv.finrank_eq.trans IntermediateField.finrank_bot)
+
+/-- In a finite extension, an intermediate field `K`-isomorphic to `⊤` is `⊤`. -/
+theorem eq_top_of_algEquiv_top [FiniteDimensional K Ω] {M : IntermediateField K Ω}
+    (e : M ≃ₐ[K] (⊤ : IntermediateField K Ω)) : M = ⊤ :=
+  eq_of_le_of_finrank_eq le_top e.toLinearEquiv.finrank_eq
+
+variable (K Ω) in
+/-- The relation of being `K`-isomorphic, on the intermediate fields of `Ω / K`. -/
+def algEquivSetoid : Setoid (IntermediateField K Ω) where
+  r M N := Nonempty (M ≃ₐ[K] N)
+  iseqv := ⟨fun _ ↦ ⟨.refl⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩
+
+@[simp]
+theorem algEquivSetoid_apply {M N : IntermediateField K Ω} :
+    algEquivSetoid K Ω M N ↔ Nonempty (M ≃ₐ[K] N) :=
+  Iff.rfl
+
+/-- Two intermediate fields have the same class exactly when they are `K`-isomorphic. -/
+theorem mk_algEquivSetoid_eq_iff {M N : IntermediateField K Ω} :
+    Quotient.mk (algEquivSetoid K Ω) M = Quotient.mk (algEquivSetoid K Ω) N ↔
+      Nonempty (M ≃ₐ[K] N) :=
+  Quotient.eq
+
 /-- Every set `S` of intermediate fields of `Ω / K` has a subset `R ⊆ S` containing a unique
 `K`-isomorphic representative of each member of `S`. -/
 theorem exists_subset_existsUnique_algEquiv (S : Set (IntermediateField K Ω)) :
     ∃ R ⊆ S, ∀ L ∈ S, ∃! M, M ∈ R ∧ Nonempty (L ≃ₐ[K] M) := by
-  let s : Setoid S :=
-    { r := fun L M ↦ Nonempty (L.val ≃ₐ[K] M.val)
-      iseqv := ⟨fun _ ↦ ⟨.refl⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩ }
+  let s : Setoid S := (algEquivSetoid K Ω).comap Subtype.val
   refine ⟨Set.range fun c : Quotient s ↦ (c.out : IntermediateField K Ω), ?_,
     fun L hL ↦ ⟨(Quotient.mk s ⟨L, hL⟩).out,
       ⟨⟨_, rfl⟩, Setoid.symm' s (Quotient.mk_out (s := s) ⟨L, hL⟩)⟩, ?_⟩⟩

@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 
 Corestriction along a coalgebra morphism applies that morphism to each matrix
 coefficient. This gives the coordinate formula for restricting a representation
-along a morphism of affine group schemes, without requiring a finite basis.
+along a morphism of affine group schemes, without requiring a finite basis. The same holds
+for any coaction that is equal, rather than definitionally equal, to a corestricted one.
 
 The calculation follows `Comodule.coefficientMatrix_corestrict`, using the same
 tensor-product naturality identity for an arbitrary functional and vector.
@@ -45,5 +46,15 @@ theorem matrixCoefficient_corestrict (f : C →ₗc[R] D) (φ : Module.Dual R M)
   rw [TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id]
   exact LinearMap.congr_fun (CoassocSimps.lid_comp_map φ f.toLinearMap)
     (coact (R := R) (C := C) m)
+
+/-- If the coaction `σ` of `M` over `D` is the coaction over `C` followed by a coalgebra morphism
+`f : C → D`, then `f` maps each matrix coefficient over `C` to the one over `D`. -/
+theorem matrixCoefficient_eq_of_coact_eq (f : C →ₗc[R] D) {σ : Comodule R D M}
+    (h : σ.coact = f.toLinearMap.lTensor M ∘ₗ coact (R := R) (C := C) (M := M))
+    (φ : Module.Dual R M) (m : M) :
+    (letI := σ; matrixCoefficient (C := D) φ m) = f (matrixCoefficient (C := C) φ m) := by
+  -- `σ` is the corestriction of the coaction over `C` along `f`.
+  obtain rfl : σ = Corestrict f := Comodule.ext (h.trans (corestrictCoact_eq_lTensor f).symm)
+  exact f.matrixCoefficient_corestrict φ m
 
 end CoalgHom

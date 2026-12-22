@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Category.Orbibundle
 public import TauCeti.Geometry.Manifold.Etale.Effective
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Topology.CategoryTheory.Groupoid.Effective.TrivialGerbe
@@ -22,6 +23,13 @@ Comparing with the smooth unit groupoid `Discrete N`
 upgrades to `C^n` diffeomorphisms on objects (`effectiveQuotientObjectDiffeomorph`) and total arrows
 (`effectiveQuotientArrowDiffeomorph`), while for nontrivial `K` and nonempty `N` there is no
 categorical equivalence with `Discrete N` (`TauCeti.TrivialGerbe.isEmpty_equivalence_discrete`).
+
+A representation `σ` of a discrete monoid `K` on `F` makes the trivial bundle with fibre `F` over
+`SingleObj K × Discrete N` an orbibundle, every arrow `(k, x)` acting by `σ k`
+(`TauCeti.TrivialGerbe.orbibundle`). The bundle on objects is trivial, but when `2 ≠ 0` in `𝕜` and
+some `k` acts by `-1`, as the generator of `ℤ/2` does in its sign representation on `ℝ`, its
+only invariant section is zero (`TauCeti.TrivialGerbe.invariantSections_orbibundle_eq_bot`): the
+isotropy of the point `[*/K]` is kept in its orbibundles.
 
 ## References
 
@@ -190,8 +198,8 @@ noncomputable def effectiveQuotientArrowDiffeomorph (I : ModelWithCorners 𝕜 E
   letI := EffectiveQuotient.chartedSpaceArrows (H := H) (isLocalHomeomorph_source K N)
   { toEquiv := (effectiveQuotientArrowHomeomorph K N).toEquiv
     contMDiff_toFun :=
-      ContMDiff.of_comp_isLocalDiffeomorph UnitGroupoid.isLocalDiffeomorph_source
-        (effectiveQuotientArrowHomeomorph K N).continuous <| by
+      (UnitGroupoid.isLocalDiffeomorph_source.comp_contMDiff_iff
+        (effectiveQuotientArrowHomeomorph K N).continuous).1 <| by
           simpa [Function.comp_def, Prefunctor.mapTotal_left] using
             (effectiveQuotientObjectDiffeomorph K N I n).contMDiff.comp
               (EffectiveQuotient.contMDiff_source (isLocalHomeomorph_source K N))
@@ -229,5 +237,62 @@ theorem effectiveQuotientArrowDiffeomorph_toHomeomorph (I : ModelWithCorners �
 end Etale
 
 end Group
+
+section Orbibundle
+
+variable [Monoid K] [TopologicalSpace K] [DiscreteTopology K]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A representation `σ` of `K` on `F` makes the trivial bundle with fibre `F` over the trivial
+gerbe `[N/K] = SingleObj K × Discrete N` an orbibundle: the arrow `(k, x)` acts by `σ k`. Every
+isotropy monoid `End x` is `K` (times the trivial endomorphisms of `Discrete N`), acting on the
+fibre by `σ`. -/
+noncomputable def orbibundle (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) (σ : K →* F →L[𝕜] F) :
+    letI := chartedSpaceObjects (H := H) K N
+    letI := chartedSpaceArrows (H := H) K N
+    Orbibundle I n F (Bundle.Trivial (SingleObj K × Discrete N) F) :=
+  letI := chartedSpaceObjects (H := H) K N
+  letI := chartedSpaceArrows (H := H) K N
+  Orbibundle.ofTrivial (fun a ↦ σ a.1)
+    (fun _ ↦ by simp [SingleObj.id_as_one, ContinuousLinearMap.one_def])
+    (fun _ _ ↦ by simp [SingleObj.comp_as_mul, ContinuousLinearMap.mul_def]) fun a₀ ↦ by
+      -- The arrow label in `K` is locally constant, since `K` is discrete.
+      have h : IsLocallyConstant fun a : Quiver.Total (SingleObj K × Discrete N) ↦ a.hom.1 :=
+        (IsLocallyConstant.iff_continuous _).2 <| by
+          simpa [Function.comp_def, arrowHomeomorph_apply] using
+            continuous_fst.comp (arrowHomeomorph K N).continuous
+      exact (contMDiffAt_const (c := σ a₀.hom.1)).congr_of_eventuallyEq <|
+        (h.eventually_eq a₀).mono fun a ha ↦ by simp only [ha]
+
+@[simp]
+theorem orbibundle_act (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) (σ : K →* F →L[𝕜] F)
+    {x y : SingleObj K × Discrete N} (a : x ⟶ y) :
+    letI := chartedSpaceObjects (H := H) K N
+    letI := chartedSpaceArrows (H := H) K N
+    (orbibundle K N I n σ).act a = σ a.1 :=
+  letI := chartedSpaceObjects (H := H) K N
+  letI := chartedSpaceArrows (H := H) K N
+  Orbibundle.ofTrivial_act _ _ _ _ a
+
+/-- **The trivial gerbe with a sign has no nonzero invariant section.** If `2 ≠ 0` in `𝕜` and
+some `k : K` acts on `F` by `-1`, for instance the generator of `ℤ/2` in its sign representation
+on `F = ℝ`, the only invariant section of the orbibundle of `σ` on `[N/K]` is zero, although the
+bundle on objects is trivial. So invariant sections of an orbibundle need not contain a local
+frame. -/
+theorem invariantSections_orbibundle_eq_bot [NeZero (2 : 𝕜)] (I : ModelWithCorners 𝕜 E H)
+    (n : ℕ∞ω) (σ : K →* F →L[𝕜] F) {k : K} (hk : σ k = -1) :
+    letI := chartedSpaceObjects (H := H) K N
+    letI := chartedSpaceArrows (H := H) K N
+    (orbibundle K N I n σ).invariantSections I = ⊥ := by
+  let := chartedSpaceObjects (H := H) K N
+  let := chartedSpaceArrows (H := H) K N
+  refine (Submodule.eq_bot_iff _).2 fun s hs ↦ ContMDiffSection.ext fun x ↦ ?_
+  -- The arrow `(k, 𝟙 x.2) : x ⟶ x` of the product category. Arrows of `SingleObj K` are by
+  -- definition the elements of `K` (Mathlib's `SingleObj.id_as_one` and `SingleObj.comp_as_mul`
+  -- use the same identification), so `k` is an arrow `x.1 ⟶ x.1`.
+  simpa using (orbibundle K N I n σ).eq_zero_of_mem_invariantSections_of_act_eq_neg hs
+    (Prod.mkHom (X₁ := x.1) (X₂ := x.1) k (𝟙 x.2)) fun v ↦ by simp [hk]
+
+end Orbibundle
 
 end TauCeti.TrivialGerbe

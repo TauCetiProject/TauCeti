@@ -233,7 +233,7 @@ private theorem exists_notMem_forall_lie_mem_of_le {d : ℕ} (ih : InvariantBelo
   obtain ⟨w, hwmem, hwinv⟩ := ih (N.map (LieSubmodule.Quotient.mk' W)) hquot hNq
     (by
       intro x q
-      induction q using Quotient.inductionOn' with
+      induction q using Quotient.inductionOn with
       | h m => exact ⟨⁅x, m⁆, htriv x m, rfl⟩)
   obtain ⟨v₀, rfl⟩ := LieSubmodule.Quotient.surjective_mk' W w
   refine ⟨v₀, fun hc ↦ hwmem ⟨v₀, hc, rfl⟩, fun x ↦ ?_⟩

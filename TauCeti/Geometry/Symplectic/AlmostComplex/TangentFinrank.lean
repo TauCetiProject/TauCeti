@@ -104,7 +104,7 @@ private theorem finrank_complexLinearMaps_eq_finrank_complexAntilinearMaps :
   have h : complexLinearMaps J.toLinearMap J'.toLinearMap =
       (complexAntilinearMaps J.toLinearMap J'.toLinearMap).comap (Ψ : _ →ₗ[ℝ] _) := by
     ext F
-    simp only [Submodule.mem_comap, LinearEquiv.coe_coe, mem_complexLinearMaps,
+    simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_complexLinearMaps,
       mem_complexAntilinearMaps]
     constructor
     · intro hF
@@ -269,7 +269,7 @@ private theorem finrank_jAntiForms_inf_symm_eq :
     ext B
     rw [Submodule.mem_comap, Submodule.mem_inf, Submodule.mem_inf, mem_jAntiForms, mem_jAntiForms,
       BilinForm.mem_altSubmodule, hAlt, BilinForm.mem_symmSubmodule, BilinForm.isSymm_def,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     simp only [hΨ, AlmostComplexStructure.apply_apply, map_neg, neg_neg]
     constructor
     · rintro ⟨hA, hS⟩
@@ -319,7 +319,8 @@ private theorem Invariant.complexLinearMaps_eq_comap (h : ω.Invariant J) :
     complexLinearMaps J.toLinearMap J.toLinearMap =
       (jAntiForms J).comap (ω.leftBilinEquiv : Module.End ℝ V →ₗ[ℝ] BilinForm ℝ V) := by
   ext Y
-  simp only [Submodule.mem_comap, LinearEquiv.coe_coe, mem_complexLinearMaps, mem_jAntiForms,
+  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_complexLinearMaps,
+      mem_jAntiForms,
     leftBilinEquiv_apply]
   refine ⟨fun hY v w ↦ ?_, fun hY ↦ isComplexLinear_of_apply fun v ↦
     ω.eq_of_forall_apply_eq fun w ↦ ?_⟩
@@ -340,7 +341,7 @@ private theorem Invariant.compatibleTangentSpace_eq_comap (h : ω.Invariant J) :
   rw [Submodule.mem_comap, Submodule.mem_inf, BilinForm.mem_symmSubmodule, BilinForm.isSymm_def,
     mem_jCommForms, mem_compatibleTangentSpace, ← AlmostComplexStructure.mem_tangentSpace_iff_apply,
     h.mem_tangentSpace_iff, and_comm]
-  simp only [LinearEquiv.coe_coe, leftBilinEquiv_apply]
+  simp only [LinearEquiv.coe_toLinearMap, leftBilinEquiv_apply]
   refine and_congr (forall₂_congr fun v w ↦ ?_) Iff.rfl
   have h₁ := ω.neg_eq (Y w) v
   beta_reduce at h₁

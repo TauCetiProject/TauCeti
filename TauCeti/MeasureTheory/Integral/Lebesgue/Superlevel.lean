@@ -71,6 +71,61 @@ namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
+/-- The layer-cake step: if `t * μ {t < w} ≤ A * (μ.withDensity v) {t < w}` for every `t > 0`,
+then `∫⁻ w ^ p ∂μ` is at most `p / (p - 1) * A` times `∫⁻ v * w ^ (p - 1) ∂μ`. -/
+private theorem lintegral_rpow_le_mul_lintegral_mul_rpow_sub_one {p : ℝ} (hp : 1 < p)
+    {w v : α → ℝ≥0∞} (hw : Measurable w) (hv : Measurable v) {A : ℝ≥0∞}
+    (hw_le : ∀ t : ℝ, 0 < t →
+      ENNReal.ofReal t * μ {x | ENNReal.ofReal t < w x} ≤
+        A * (μ.withDensity v) {x | ENNReal.ofReal t < w x}) :
+    ∫⁻ x, w x ^ p ∂μ ≤ ENNReal.ofReal (p / (p - 1)) * A * ∫⁻ x, v x * w x ^ (p - 1) ∂μ := by
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  have hp1 : 0 < p - 1 := sub_pos.2 hp
+  have hlayer1 := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ hw.aemeasurable hp0
+  have hlayer2 :=
+    lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul (μ.withDensity v) hw.aemeasurable hp1
+  have hpsplit : ENNReal.ofReal p =
+      ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) := by
+    rw [← ENNReal.ofReal_mul (div_nonneg hp0.le hp1.le), div_mul_cancel₀ _ hp1.ne']
+  have hwd : ∫⁻ x, w x ^ (p - 1) ∂μ.withDensity v = ∫⁻ x, v x * w x ^ (p - 1) ∂μ := by
+    simpa only [Pi.mul_apply] using
+      lintegral_withDensity_eq_lintegral_mul μ hv (hw.pow_const (p - 1))
+  rw [hlayer1, hpsplit, ← hwd]
+  calc ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) *
+        ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < w x} * ENNReal.ofReal (t ^ (p - 1))
+      ≤ ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) *
+          ∫⁻ t in Ioi (0 : ℝ), A * ((μ.withDensity v) {x | ENNReal.ofReal t < w x} *
+            ENNReal.ofReal (t ^ (p - 1 - 1))) := by
+        refine mul_le_mul_of_nonneg_left (setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_)
+          zero_le
+        have ht' : 0 < t := ht
+        have hpow : t ^ (p - 1) = t * t ^ (p - 1 - 1) := by
+          conv_lhs => rw [show p - 1 = 1 + (p - 1 - 1) by ring]
+          rw [Real.rpow_add ht', Real.rpow_one]
+        calc μ {x | ENNReal.ofReal t < w x} * ENNReal.ofReal (t ^ (p - 1))
+            = ENNReal.ofReal t * μ {x | ENNReal.ofReal t < w x} *
+                ENNReal.ofReal (t ^ (p - 1 - 1)) := by
+              rw [hpow, ENNReal.ofReal_mul ht'.le]; ring
+          _ ≤ (A * (μ.withDensity v) {x | ENNReal.ofReal t < w x}) *
+                ENNReal.ofReal (t ^ (p - 1 - 1)) :=
+              mul_le_mul_of_nonneg_right (hw_le t ht') zero_le
+          _ = A * ((μ.withDensity v) {x | ENNReal.ofReal t < w x} *
+                ENNReal.ofReal (t ^ (p - 1 - 1))) := by ring
+    _ = ENNReal.ofReal (p / (p - 1)) * A *
+          (ENNReal.ofReal (p - 1) * ∫⁻ t in Ioi (0 : ℝ),
+            (μ.withDensity v) {x | ENNReal.ofReal t < w x} *
+              ENNReal.ofReal (t ^ (p - 1 - 1))) := by
+        have hmeas_t : Measurable fun t : ℝ ↦
+            (μ.withDensity v) {x | ENNReal.ofReal t < w x} *
+              ENNReal.ofReal (t ^ (p - 1 - 1)) :=
+          (Antitone.measurable fun _ _ h ↦ measure_mono fun _ hx ↦
+            (ENNReal.ofReal_le_ofReal h).trans_lt hx).mul
+            ((measurable_id.pow measurable_const).ennreal_ofReal)
+        rw [lintegral_const_mul _ hmeas_t]
+        ring
+    _ = ENNReal.ofReal (p / (p - 1)) * A * ∫⁻ x, w x ^ (p - 1) ∂μ.withDensity v := by
+        rw [← hlayer2]
+
 /-- Core layer-cake and Hölder step for measurable `w` and `v` when `∫⁻ x, w x ^ p ∂μ` is already
 finite. -/
 private theorem lintegral_rpow_le_of_measurable_of_ne_top {p : ℝ} (hp : 1 < p) {w v : α → ℝ≥0∞}
@@ -80,54 +135,7 @@ private theorem lintegral_rpow_le_of_measurable_of_ne_top {p : ℝ} (hp : 1 < p)
         A * (μ.withDensity v) {x | ENNReal.ofReal t < w x}) :
     ∫⁻ x, w x ^ p ∂μ ≤ (ENNReal.ofReal (p / (p - 1)) * A) ^ p * ∫⁻ x, v x ^ p ∂μ := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hp1 : 0 < p - 1 := sub_pos.2 hp
   have hconj : p.HolderConjugate (p / (p - 1)) := Real.HolderConjugate.conjExponent hp
-  have hlayer1 := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ hw.aemeasurable hp0
-  have hlayer2 :=
-    lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul (μ.withDensity v) hw.aemeasurable hp1
-  have hpsplit : ENNReal.ofReal p =
-      ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) := by
-    rw [← ENNReal.ofReal_mul (div_nonneg hp0.le hp1.le), div_mul_cancel₀ _ hp1.ne']
-  have hstep1 : ∫⁻ x, w x ^ p ∂μ ≤
-      ENNReal.ofReal (p / (p - 1)) * A * ∫⁻ x, v x * w x ^ (p - 1) ∂μ := by
-    have hwd : ∫⁻ x, w x ^ (p - 1) ∂μ.withDensity v = ∫⁻ x, v x * w x ^ (p - 1) ∂μ := by
-      simpa only [Pi.mul_apply] using
-        lintegral_withDensity_eq_lintegral_mul μ hv (hw.pow_const (p - 1))
-    rw [hlayer1, hpsplit, ← hwd]
-    calc ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) *
-          ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < w x} * ENNReal.ofReal (t ^ (p - 1))
-        ≤ ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) *
-            ∫⁻ t in Ioi (0 : ℝ), A * ((μ.withDensity v) {x | ENNReal.ofReal t < w x} *
-              ENNReal.ofReal (t ^ (p - 1 - 1))) := by
-          refine mul_le_mul_of_nonneg_left (setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_)
-            zero_le
-          have ht' : 0 < t := ht
-          have hpow : t ^ (p - 1) = t * t ^ (p - 1 - 1) := by
-            conv_lhs => rw [show p - 1 = 1 + (p - 1 - 1) by ring]
-            rw [Real.rpow_add ht', Real.rpow_one]
-          calc μ {x | ENNReal.ofReal t < w x} * ENNReal.ofReal (t ^ (p - 1))
-              = ENNReal.ofReal t * μ {x | ENNReal.ofReal t < w x} *
-                  ENNReal.ofReal (t ^ (p - 1 - 1)) := by
-                rw [hpow, ENNReal.ofReal_mul ht'.le]; ring
-            _ ≤ (A * (μ.withDensity v) {x | ENNReal.ofReal t < w x}) *
-                  ENNReal.ofReal (t ^ (p - 1 - 1)) :=
-                mul_le_mul_of_nonneg_right (hw_le t ht') zero_le
-            _ = A * ((μ.withDensity v) {x | ENNReal.ofReal t < w x} *
-                  ENNReal.ofReal (t ^ (p - 1 - 1))) := by ring
-      _ = ENNReal.ofReal (p / (p - 1)) * A *
-            (ENNReal.ofReal (p - 1) * ∫⁻ t in Ioi (0 : ℝ),
-              (μ.withDensity v) {x | ENNReal.ofReal t < w x} *
-                ENNReal.ofReal (t ^ (p - 1 - 1))) := by
-          have hmeas_t : Measurable fun t : ℝ ↦
-              (μ.withDensity v) {x | ENNReal.ofReal t < w x} *
-                ENNReal.ofReal (t ^ (p - 1 - 1)) :=
-            (Antitone.measurable fun _ _ h ↦ measure_mono fun _ hx ↦
-              (ENNReal.ofReal_le_ofReal h).trans_lt hx).mul
-              ((measurable_id.pow measurable_const).ennreal_ofReal)
-          rw [lintegral_const_mul _ hmeas_t]
-          ring
-      _ = ENNReal.ofReal (p / (p - 1)) * A * ∫⁻ x, w x ^ (p - 1) ∂μ.withDensity v := by
-          rw [← hlayer2]
   have hholder : ∫⁻ x, v x * w x ^ (p - 1) ∂μ ≤
       (∫⁻ x, v x ^ p ∂μ) ^ p⁻¹ * (∫⁻ x, w x ^ p ∂μ) ^ (1 - p⁻¹) := by
     have hh := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hconj hv.aemeasurable
@@ -137,13 +145,122 @@ private theorem lintegral_rpow_le_of_measurable_of_ne_top {p : ℝ} (hp : 1 < p)
   have hcomb : ∫⁻ x, w x ^ p ∂μ ≤
       (ENNReal.ofReal (p / (p - 1)) * A * (∫⁻ x, v x ^ p ∂μ) ^ p⁻¹) *
         (∫⁻ x, w x ^ p ∂μ) ^ (1 - p⁻¹) :=
-    hstep1.trans ((mul_le_mul_of_nonneg_left hholder zero_le).trans_eq (mul_assoc _ _ _).symm)
+    (lintegral_rpow_le_mul_lintegral_mul_rpow_sub_one hp hw hv hw_le).trans
+      ((mul_le_mul_of_nonneg_left hholder zero_le).trans_eq (mul_assoc _ _ _).symm)
   have hcancel := ENNReal.rpow_one_sub_le_of_le_mul_rpow
     (show 1 - p⁻¹ < 1 by linarith [inv_pos.2 hp0]) hwfin hcomb
   rw [sub_sub_cancel] at hcancel
   have hrpow := ENNReal.rpow_le_rpow hcancel hp0.le
   rwa [ENNReal.rpow_inv_rpow hp0.ne', ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
     ENNReal.rpow_inv_rpow hp0.ne'] at hrpow
+
+omit [MeasurableSpace α] in
+/-- The truncation of `u` at level `n`: `min (u x) (n + 1)` where `(n + 1)⁻¹ < u x`, and `0`
+elsewhere. -/
+private noncomputable def superlevelTrunc (u : α → ℝ≥0∞) (n : ℕ) : α → ℝ≥0∞ :=
+  {x | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < u x}.indicator fun x ↦ min (u x) (n + 1)
+
+omit [MeasurableSpace α] in
+/-- The superlevel sets `{(n + 1)⁻¹ < u}` on which the truncations live increase with `n`. -/
+private theorem superlevel_subset_superlevel {u : α → ℝ≥0∞} {m n : ℕ} (hmn : m ≤ n) :
+    {x | ENNReal.ofReal ((m : ℝ) + 1)⁻¹ < u x} ⊆ {x | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < u x} :=
+  fun _ hy ↦ lt_of_le_of_lt (ENNReal.ofReal_le_ofReal (by gcongr)) hy
+
+omit [MeasurableSpace α] in
+/-- The truncations of `u` increase with the level. -/
+private theorem monotone_superlevelTrunc (u : α → ℝ≥0∞) : Monotone (superlevelTrunc u) :=
+  fun m n hmn x ↦ by
+    by_cases hx : x ∈ {x | ENNReal.ofReal ((m : ℝ) + 1)⁻¹ < u x}
+    · simp only [superlevelTrunc, indicator_of_mem hx,
+        indicator_of_mem (superlevel_subset_superlevel hmn hx)]
+      exact min_le_min_left _ (by gcongr)
+    · simp [superlevelTrunc, indicator_of_notMem hx]
+
+omit [MeasurableSpace α] in
+/-- The truncations of `u` increase to `u`. -/
+private theorem iSup_superlevelTrunc (u : α → ℝ≥0∞) (x : α) :
+    ⨆ n, superlevelTrunc u n x = u x := by
+  refine le_antisymm (iSup_le fun n ↦ indicator_le (fun _ _ ↦ min_le_left _ _) x)
+    (le_of_forall_lt fun c hc ↦ ?_)
+  obtain ⟨N₁, hN₁⟩ := ENNReal.exists_nat_gt hc.ne_top
+  have ⟨N₂, hxE₂⟩ : ∃ N₂ : ℕ, x ∈ {x | ENNReal.ofReal ((N₂ : ℝ) + 1)⁻¹ < u x} := by
+    rcases eq_or_ne (u x) ∞ with htop | htop
+    · exact ⟨0, by simp [htop]⟩
+    · have hpos : 0 < (u x).toReal := ENNReal.toReal_pos (zero_le.trans_lt hc).ne' htop
+      obtain ⟨N₂, hN₂⟩ := exists_nat_one_div_lt hpos
+      refine ⟨N₂, ?_⟩
+      simpa [one_div, ENNReal.ofReal_toReal htop] using
+        (ENNReal.ofReal_lt_ofReal_iff hpos).2 hN₂
+  have hxEN := superlevel_subset_superlevel (le_max_right N₁ N₂) hxE₂
+  refine lt_iSup_iff.2 ⟨max N₁ N₂, ?_⟩
+  simp only [superlevelTrunc, indicator_of_mem hxEN]
+  exact lt_min hc (hN₁.trans_le (le_add_right (Nat.cast_le.2 (le_max_left N₁ N₂))))
+
+/-- If the positive superlevel sets of `u` have finite measure, every truncation of `u` has
+finite `p`-th power integral. -/
+private theorem lintegral_superlevelTrunc_rpow_ne_top {p : ℝ} (hp0 : 0 < p) {u : α → ℝ≥0∞}
+    (hfin : ∀ t : ℝ, 0 < t → μ {x | ENNReal.ofReal t < u x} ≠ ∞) (n : ℕ) :
+    ∫⁻ x, superlevelTrunc u n x ^ p ∂μ ≠ ∞ := by
+  refine ne_top_of_le_ne_top (b := ∫⁻ x, {x | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < u x}.indicator
+      (fun _ ↦ ((n + 1 : ℕ) : ℝ≥0∞) ^ p) x ∂μ) ?_ (lintegral_mono fun x ↦ ?_)
+  · exact ne_top_of_le_ne_top (ENNReal.mul_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg hp0.le (ENNReal.natCast_ne_top _)) (hfin _ (by positivity)))
+      (lintegral_indicator_const_le _ _)
+  · by_cases hx : x ∈ {x | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < u x}
+    · simp only [superlevelTrunc, indicator_of_mem hx, Nat.cast_add, Nat.cast_one]
+      exact ENNReal.rpow_le_rpow (min_le_right _ _) hp0.le
+    · simp [superlevelTrunc, indicator_of_notMem hx, ENNReal.zero_rpow_of_pos hp0]
+
+/-- The truncations of `u` inherit the strict-superlevel inequality with the bound
+`A * (μ.withDensity v) S` on the right, `S` the superlevel set of the truncation. That set is empty
+or a superlevel set of `u`, and the set integral of `v` over it in `hle` is at most
+`(μ.withDensity v) S` (`withDensity_apply_le`); no measurability of `u` is needed. -/
+private theorem mul_meas_superlevelTrunc_le {u v : α → ℝ≥0∞} {A : ℝ≥0∞}
+    (hle : ∀ t : ℝ, 0 < t →
+      ENNReal.ofReal t * μ {x | ENNReal.ofReal t < u x} ≤
+        A * ∫⁻ x in {x | ENNReal.ofReal t < u x}, v x ∂μ)
+    (n : ℕ) (t : ℝ) :
+    ENNReal.ofReal t * μ {x | ENNReal.ofReal t < superlevelTrunc u n x} ≤
+      A * (μ.withDensity v) {x | ENNReal.ofReal t < superlevelTrunc u n x} := by
+  rcases le_or_gt ((n : ℝ) + 1) t with hnt | htn
+  · have hempty : {x | ENNReal.ofReal t < superlevelTrunc u n x} = ∅ := by
+      ext x
+      simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
+      refine (indicator_le_self _ _ x).trans ((min_le_right _ _).trans ?_)
+      simpa [ENNReal.ofReal_add] using ENNReal.ofReal_le_ofReal hnt
+    simp [hempty]
+  have htn' : ENNReal.ofReal t < (n : ℝ≥0∞) + 1 := by
+    have hcast : ((n : ℝ≥0∞) + 1) = ENNReal.ofReal ((n : ℝ) + 1) := by
+      rw [ENNReal.ofReal_add n.cast_nonneg zero_le_one, ENNReal.ofReal_natCast,
+        ENNReal.ofReal_one]
+    rw [hcast]
+    exact (ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 htn
+  -- In both remaining cases the superlevel set of the truncation is one of `u`.
+  rcases le_or_gt t ((n : ℝ) + 1)⁻¹ with htε | hεt
+  · have hset : {x | ENNReal.ofReal t < superlevelTrunc u n x} =
+        {x | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < u x} := by
+      ext x
+      by_cases hx : x ∈ {x | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < u x}
+      · simp only [mem_ofPred_eq, superlevelTrunc, indicator_of_mem hx, lt_min_iff, htn',
+          and_true]
+        exact ⟨fun _ ↦ hx, fun hx' ↦ (ENNReal.ofReal_le_ofReal htε).trans_lt hx'⟩
+      · simp only [mem_ofPred_eq, superlevelTrunc, indicator_of_notMem hx, hx, iff_false,
+          not_lt, zero_le]
+    rw [hset]
+    exact (mul_le_mul_of_nonneg_right (ENNReal.ofReal_le_ofReal htε) zero_le).trans
+      ((hle _ (by positivity)).trans (mul_le_mul_of_nonneg_left (withDensity_apply_le _ _) zero_le))
+  · have hset : {x | ENNReal.ofReal t < superlevelTrunc u n x} =
+        {x | ENNReal.ofReal t < u x} := by
+      ext x
+      by_cases hx : x ∈ {x | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < u x}
+      · simp [superlevelTrunc, indicator_of_mem hx, lt_min_iff, htn']
+      · have hux : u x ≤ ENNReal.ofReal ((n : ℝ) + 1)⁻¹ := not_lt.1 hx
+        have htu : ¬ ENNReal.ofReal t < u x :=
+          not_lt.2 (hux.trans (ENNReal.ofReal_le_ofReal hεt.le))
+        simp [superlevelTrunc, indicator_of_notMem hx, htu]
+    rw [hset]
+    exact (hle t ((by positivity : (0 : ℝ) < ((n : ℝ) + 1)⁻¹).trans hεt)).trans
+      (mul_le_mul_of_nonneg_left (withDensity_apply_le _ _) zero_le)
 
 /-- Auxiliary case of `lintegral_rpow_le_of_mul_meas_ofReal_lt_le_mul_setLIntegral` for genuinely
 measurable `u` and `v`, proved by monotone approximation with two-sided truncations. -/
@@ -155,94 +272,20 @@ private theorem lintegral_rpow_le_of_measurable {p : ℝ} (hp : 1 < p) {u v : α
         A * ∫⁻ x in {x | ENNReal.ofReal t < u x}, v x ∂μ) :
     ∫⁻ x, u x ^ p ∂μ ≤ (ENNReal.ofReal (p / (p - 1)) * A) ^ p * ∫⁻ x, v x ^ p ∂μ := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  let ε : ℕ → ℝ := fun n ↦ ((n : ℝ) + 1)⁻¹
-  have hεpos (n : ℕ) : 0 < ε n := by positivity
-  let E : ℕ → Set α := fun n ↦ {x | ENNReal.ofReal (ε n) < u x}
-  have hEm (n : ℕ) : MeasurableSet (E n) := measurableSet_lt measurable_const hu
-  have hEsub {m n : ℕ} (hmn : m ≤ n) : E m ⊆ E n := fun _ hy ↦
-    lt_of_le_of_lt (ENNReal.ofReal_le_ofReal (by dsimp [ε]; gcongr)) hy
-  let w : ℕ → α → ℝ≥0∞ := fun n ↦ (E n).indicator fun x ↦ min (u x) (n + 1)
-  have hwm (n : ℕ) : Measurable (w n) := (hu.min measurable_const).indicator (hEm n)
-  have hwfin (n : ℕ) : ∫⁻ x, w n x ^ p ∂μ ≠ ∞ := by
-    refine ne_top_of_le_ne_top
-      (b := ∫⁻ x, (E n).indicator (fun _ ↦ ((n + 1 : ℕ) : ℝ≥0∞) ^ p) x ∂μ) ?_
-      (lintegral_mono fun x ↦ ?_)
-    · rw [lintegral_indicator_const (hEm n)]
-      exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hp0.le (ENNReal.natCast_ne_top _))
-        (hfin (ε n) (hεpos n))
-    · by_cases hx : x ∈ E n
-      · simp only [w, indicator_of_mem hx, Nat.cast_add, Nat.cast_one]
-        exact ENNReal.rpow_le_rpow (min_le_right _ _) hp0.le
-      · simp [w, indicator_of_notMem hx, ENNReal.zero_rpow_of_pos hp0]
-  have hw_le (n : ℕ) (t : ℝ) (ht : 0 < t) :
-      ENNReal.ofReal t * μ {x | ENNReal.ofReal t < w n x} ≤
-        A * (μ.withDensity v) {x | ENNReal.ofReal t < w n x} := by
-    rcases le_or_gt ((n : ℝ) + 1) t with hnt | htn
-    · have hempty : {x | ENNReal.ofReal t < w n x} = ∅ := by
-        ext x
-        simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
-        refine (indicator_le_self _ _ x).trans ((min_le_right _ _).trans ?_)
-        simpa [ENNReal.ofReal_add] using ENNReal.ofReal_le_ofReal hnt
-      simp [hempty]
-    have htn' : ENNReal.ofReal t < (n : ℝ≥0∞) + 1 := by
-      have hcast : ((n : ℝ≥0∞) + 1) = ENNReal.ofReal ((n : ℝ) + 1) := by
-        rw [ENNReal.ofReal_add n.cast_nonneg zero_le_one, ENNReal.ofReal_natCast,
-          ENNReal.ofReal_one]
-      rw [hcast]
-      exact (ENNReal.ofReal_lt_ofReal_iff (ht.trans htn)).2 htn
-    rcases le_or_gt t (ε n) with htε | hεt
-    · have hset : {x | ENNReal.ofReal t < w n x} = E n := by
-        ext x
-        by_cases hx : x ∈ E n
-        · simp only [mem_ofPred_eq, w, indicator_of_mem hx, lt_min_iff, htn', and_true]
-          exact ⟨fun _ ↦ hx, fun hx' ↦ (ENNReal.ofReal_le_ofReal htε).trans_lt hx'⟩
-        · simp only [mem_ofPred_eq, w, indicator_of_notMem hx, hx, iff_false, not_lt, zero_le]
-      rw [hset, withDensity_apply _ (hEm n)]
-      exact (mul_le_mul_of_nonneg_right (ENNReal.ofReal_le_ofReal htε) zero_le).trans
-        (hle (ε n) (hεpos n))
-    · have hset : {x | ENNReal.ofReal t < w n x} = {x | ENNReal.ofReal t < u x} := by
-        ext x
-        by_cases hx : x ∈ E n
-        · simp [w, indicator_of_mem hx, lt_min_iff, htn']
-        · have hux : u x ≤ ENNReal.ofReal (ε n) := not_lt.1 hx
-          have htu : ¬ ENNReal.ofReal t < u x :=
-            not_lt.2 (hux.trans (ENNReal.ofReal_le_ofReal hεt.le))
-          simp [w, indicator_of_notMem hx, htu]
-      rw [hset, withDensity_apply _ (measurableSet_lt measurable_const hu)]
-      exact hle t ht
-  have hwmono : Monotone w := fun m n hmn x ↦ by
-    by_cases hx : x ∈ E m
-    · simp only [w, indicator_of_mem hx, indicator_of_mem (hEsub hmn hx)]
-      exact min_le_min_left _ (by gcongr)
-    · simp [w, indicator_of_notMem hx]
-  have hwsup (x : α) : u x ^ p = ⨆ n, w n x ^ p := by
-    have hux : u x = ⨆ n, w n x := by
-      refine le_antisymm (le_of_forall_lt fun c hc ↦ ?_)
-        (iSup_le fun n ↦ indicator_le (fun _ _ ↦ min_le_left _ _) x)
-      obtain ⟨N₁, hN₁⟩ := ENNReal.exists_nat_gt hc.ne_top
-      have ⟨N₂, hxE₂⟩ : ∃ N₂, x ∈ E N₂ := by
-        rcases eq_or_ne (u x) ∞ with htop | htop
-        · exact ⟨0, by simp [E, ε, htop]⟩
-        · have hpos : 0 < (u x).toReal := ENNReal.toReal_pos (zero_le.trans_lt hc).ne' htop
-          obtain ⟨N₂, hN₂⟩ := exists_nat_one_div_lt hpos
-          refine ⟨N₂, ?_⟩
-          dsimp [E, ε]
-          simpa [one_div, ENNReal.ofReal_toReal htop] using
-            (ENNReal.ofReal_lt_ofReal_iff hpos).2 hN₂
-      have hxEN : x ∈ E (max N₁ N₂) := hEsub (le_max_right N₁ N₂) hxE₂
-      refine lt_iSup_iff.2 ⟨max N₁ N₂, ?_⟩
-      simp only [w, indicator_of_mem hxEN]
-      exact lt_min hc (hN₁.trans_le (le_add_right (Nat.cast_le.2 (le_max_left N₁ N₂))))
-    rw [hux]
+  have hwm (n : ℕ) : Measurable (superlevelTrunc u n) :=
+    (hu.min measurable_const).indicator (measurableSet_lt measurable_const hu)
+  have hwsup (x : α) : u x ^ p = ⨆ n, superlevelTrunc u n x ^ p := by
+    conv_lhs => rw [← iSup_superlevelTrunc u x]
     exact Monotone.map_iSup_of_continuousAt ENNReal.continuous_rpow_const.continuousAt
       (ENNReal.monotone_rpow_of_nonneg hp0.le) (ENNReal.zero_rpow_of_pos hp0)
-  calc ∫⁻ x, u x ^ p ∂μ = ∫⁻ x, ⨆ n, w n x ^ p ∂μ := by simp_rw [hwsup]
-    _ = ⨆ n, ∫⁻ x, w n x ^ p ∂μ :=
+  calc ∫⁻ x, u x ^ p ∂μ = ∫⁻ x, ⨆ n, superlevelTrunc u n x ^ p ∂μ := by simp_rw [hwsup]
+    _ = ⨆ n, ∫⁻ x, superlevelTrunc u n x ^ p ∂μ :=
         lintegral_iSup (fun n ↦ (hwm n).pow_const p) fun m n hmn x ↦
-          ENNReal.rpow_le_rpow (hwmono hmn x) hp0.le
+          ENNReal.rpow_le_rpow (monotone_superlevelTrunc u hmn x) hp0.le
     _ ≤ (ENNReal.ofReal (p / (p - 1)) * A) ^ p * ∫⁻ x, v x ^ p ∂μ :=
-        iSup_le fun n ↦
-          lintegral_rpow_le_of_measurable_of_ne_top hp (hwm n) hv (hwfin n) (hw_le n)
+        iSup_le fun n ↦ lintegral_rpow_le_of_measurable_of_ne_top hp (hwm n) hv
+          (lintegral_superlevelTrunc_rpow_ne_top hp0 hfin n) fun t _ ↦
+            mul_meas_superlevelTrunc_le hle n t
 
 /-- Exhausting `{ofReal t < u}` by `{ofReal (t + 1 / (n + 1)) ≤ u}` turns a closed-superlevel
 inequality into a strict-superlevel inequality. -/

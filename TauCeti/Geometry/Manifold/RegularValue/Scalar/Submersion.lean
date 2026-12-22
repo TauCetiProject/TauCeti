@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.RegularValue.Level
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 public import Mathlib.Geometry.Manifold.Submersion
 
@@ -414,6 +414,25 @@ theorem IsRegularPoint.isSubmersionAtOfComplement {n : ℕ∞ω} [IsManifold I n
     exact apply_modelChart_symm hf hx hv.1
 
 end Chart
+
+/-- For the height projection on `M × ℝ`, the submersion coordinates are just the
+preferred extended coordinates translated to put `p` at the origin. -/
+theorem scalarSubmersionChartAt_extend_snd {p w : M × ℝ}
+    (hw : w ∈ (chartAt (ModelProd H ℝ) p).source) :
+    (scalarSubmersionChartAt (I := I.prod 𝓘(ℝ)) contMDiffAt_snd (isRegularPoint_snd p)).extend
+        (I.prod 𝓘(ℝ)) w =
+      extChartAt (I.prod 𝓘(ℝ)) p w - extChartAt (I.prod 𝓘(ℝ)) p p := by
+  rw [scalarSubmersionChartAt_extend_apply _ _ hw]
+  dsimp only
+  rw [ContinuousLinearEquiv.symm_apply_eq, ContinuousLinearMap.implicitCoordEquiv_apply]
+  -- The height in extended product coordinates is still the second projection, so
+  -- the pair in the submersion formula is the image of the centered coordinate under L.
+  have he : Prod.snd ∘ (extChartAt (I.prod 𝓘(ℝ)) p).symm = Prod.snd := by
+    funext v
+    rw [comp_apply, extChartAt_prod_modelSpace_symm_apply]
+  congr 1
+  rw [he, fderiv_snd]
+  simp
 
 /-! ### The submersion chart on a regular level -/
 

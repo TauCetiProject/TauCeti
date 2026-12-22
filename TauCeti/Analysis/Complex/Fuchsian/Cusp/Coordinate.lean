@@ -8,13 +8,13 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Datum
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import Mathlib.Analysis.Complex.Periodic
-public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 -- Supplies the continuous PSL action required by `Homeomorph.smul`.
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Manifold
 public import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import Mathlib.Analysis.Complex.CoveringMap
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 import TauCeti.Topology.Homeomorph.Quotient
 
@@ -28,7 +28,7 @@ punctured unit disc. The forward map is the q-coordinate and the inverse is the 
 logarithmic lift transported back by `σ⁻¹`.
 
 This uses the translation quotient computed in
-`TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate`. No discreteness assumption is needed
+`TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate`. No discreteness assumption is needed
 once a normalized cusp datum is given: its primitive-generator condition identifies the full
 stabilizer. The coordinate is holomorphic, with derivative `q * (2 * π * I / w) * σ'(z)`
 (`TauCeti.Subgroup.CuspDatum.hasDerivAt_coordinate`), and scaled horodiscs of positive height

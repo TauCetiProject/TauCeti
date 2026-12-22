@@ -27,6 +27,8 @@ Hilbert space preserving the transition probability comes from a unitary or anti
 
 * `Projectivization.rayTransitionProbability p q`: the transition probability
   `‖⟪p.rep, q.rep⟫‖² / (‖p.rep‖² ‖q.rep‖²)` between two rays.
+* `TauCeti.rayTransitionAut 𝕜 E`: the group of bijections of `ℙ 𝕜 E` preserving the transition
+  probability.
 
 ## Main results
 
@@ -174,3 +176,34 @@ theorem rayTransitionProbability_unitary_smul [CompleteSpace E] (u : unitary (E 
 end Normed
 
 end Projectivization
+
+namespace TauCeti
+
+variable (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The group `Aut(ℙ 𝕜 E, p)` of bijections of the rays of `E` preserving the transition
+probability `Projectivization.rayTransitionProbability`. -/
+def rayTransitionAut : Subgroup (Equiv.Perm (ℙ 𝕜 E)) where
+  carrier := {Φ | ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q}
+  one_mem' _ _ := rfl
+  mul_mem' hΦ hΨ p q := (hΦ _ _).trans (hΨ p q)
+  inv_mem' {Φ} hΦ p q := by
+    simpa using (hΦ (Φ⁻¹ p) (Φ⁻¹ q)).symm
+
+variable {𝕜 E}
+
+@[simp]
+theorem mem_rayTransitionAut_iff {Φ : Equiv.Perm (ℙ 𝕜 E)} :
+    Φ ∈ rayTransitionAut 𝕜 E ↔
+      ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q :=
+  Iff.rfl
+
+/-- An element of `rayTransitionAut 𝕜 E` preserves the transition probability. -/
+@[simp]
+theorem rayTransitionAut.rayTransitionProbability_apply (Φ : rayTransitionAut 𝕜 E)
+    (p q : ℙ 𝕜 E) :
+    ((Φ : Equiv.Perm (ℙ 𝕜 E)) p).rayTransitionProbability ((Φ : Equiv.Perm (ℙ 𝕜 E)) q) =
+      p.rayTransitionProbability q :=
+  Φ.property p q
+
+end TauCeti

@@ -41,8 +41,9 @@ sheaf-level torsor of isomorphisms is in `TauCeti.CategoryTheory.Sites.Descent.I
   the isomorphisms `x ≅ y` given by a chosen isomorphism.
 * `CategoryTheory.Pseudofunctor.AbelianBanding.mapIso_act`,
   `CategoryTheory.Pseudofunctor.AbelianBanding.difference_mapIso`: compatibility with pullback.
-* `CategoryTheory.Pseudofunctor.AbelianBanding.pullHom_homAct`: compatibility of the action on
-  morphisms with the restriction maps of the presheaves of morphisms.
+* `CategoryTheory.Pseudofunctor.AbelianBanding.pullHom_homAct`,
+  `CategoryTheory.Pseudofunctor.AbelianBanding.map_homAct`: compatibility of the action on
+  morphisms with the restriction maps of the presheaves of morphisms and with pullback.
 * `CategoryTheory.Pseudofunctor.AbelianBanding.overMapCompPresheafHomIso_hom_app_homAct`: the
   identification of the restriction of `presheafHom x y` to `Over V` with `presheafHom` of the
   pullbacks of `x` and `y` to `V` respects the actions.
@@ -334,6 +335,12 @@ lemma homAct_comp_hom (p : x ⟶ y) (e : y ≅ z) (a : Multiplicative (A.obj.obj
     b.homAct p a ≫ e.hom = b.homAct (p ≫ e.hom) a := by
   simp [homAct, b.mulEquiv_hom_comp e]
 
+/-- The action on morphisms commutes with postcomposition by a morphism that is an
+isomorphism. -/
+lemma homAct_comp (p : x ⟶ y) (q : y ⟶ z) [IsIso q] (a : Multiplicative (A.obj.obj (op U))) :
+    b.homAct p a ≫ q = b.homAct (p ≫ q) a :=
+  b.homAct_comp_hom p (asIso q) a
+
 /-- The restriction maps `pullHom` of the presheaves of morphisms carry the action of `a` on a
 morphism `φ` to the action of the restriction of `a` on the restriction of `φ`. -/
 lemma pullHom_homAct ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
@@ -348,6 +355,13 @@ lemma pullHom_homAct ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M
   congr 2
   exact b.mulEquiv_hom_comp (e.app M₂).symm _
 
+/-- Pullback along `f : V ⟶ U` carries the action of a coefficient `a` on a morphism `m` to the
+action of the restriction of `a` on the pulled-back morphism. -/
+lemma map_homAct {V : C} (f : V ⟶ U) (m : x ⟶ y) (a : Multiplicative (A.obj.obj (op U))) :
+    (F.map f.op.toLoc).toFunctor.map (b.homAct m a) =
+      b.homAct ((F.map f.op.toLoc).toFunctor.map m) (.ofAdd (A.obj.map f.op a.toAdd)) := by
+  rw [homAct_def, homAct_def, Functor.map_comp, map_mulEquiv_hom]
+
 /-- Restriction along `q : V ⟶ U` identifies the restriction of `Isom(x, y)` to `Over V` with
 `Isom` of the pullbacks of `x` and `y` to `V` (`Pseudofunctor.overMapCompPresheafHomIso`), and this
 identification commutes with the actions of the coefficients. -/
@@ -360,6 +374,18 @@ lemma overMapCompPresheafHomIso_hom_app_homAct {V : C} (q : V ⟶ U) (T : (Over 
   -- `F.mapComp'` at `x` and `y`.
   exact (congrArg (· ≫ _) (b.comp_homAct _ p a)).trans (b.homAct_comp_hom _
     ((Cat.Hom.toNatIso (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc _)).app y) a)
+
+/-- The inverse slice comparison of Hom presheaves respects the coefficient action. -/
+lemma overMapCompPresheafHomIso_inv_app_homAct {V : C} (f : V ⟶ U) (T : (Over V)ᵒᵖ)
+    (a : Multiplicative (A.obj.obj (op T.unop.left)))
+    (p : (F.presheafHom ((F.map f.op.toLoc).toFunctor.obj x)
+      ((F.map f.op.toLoc).toFunctor.obj y)).obj T) :
+    (F.overMapCompPresheafHomIso x y f).inv.app T (b.homAct p a) =
+      b.homAct ((F.overMapCompPresheafHomIso x y f).inv.app T p) a := by
+  apply (ConcreteCategory.bijective_of_isIso
+    ((F.overMapCompPresheafHomIso x y f).hom.app T)).1
+  rw [b.overMapCompPresheafHomIso_hom_app_homAct]
+  simp only [Iso.inv_hom_id_app_apply]
 
 end Hom
 

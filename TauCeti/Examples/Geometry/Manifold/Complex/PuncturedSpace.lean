@@ -10,7 +10,7 @@ import Mathlib.Algebra.Field.ULift
 import TauCeti.AlgebraicTopology.Singular.Sphere
 import TauCeti.Geometry.Manifold.Complex.SquaredDistance
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 import TauCeti.Topology.Maps.Proper.Metric
 
 /-!

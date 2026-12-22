@@ -84,7 +84,7 @@ theorem characterTransgression_eq_zero_iff_commutatorCharacterRestriction_eq_zer
     MonoidHom.exists_comp_eq_iff_comap_commutator_le_ker,
     commutatorCharacterRestriction_apply]
   simp only [ofMul_eq_zero, MonoidHom.domRestrict_eq_one_iff,
-    IsConcreteLE.le_iff, MonoidHom.mem_ker]
+    IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker]
 
 /-- Transgression and restriction to the commutator part of the kernel have equal kernels. -/
 theorem ker_characterTransgression_eq_ker_commutatorCharacterRestriction :

@@ -21,6 +21,8 @@ countability of the language is involved.
 * `TauCeti.RelationalConfiguration.isoSetoid_iff_bfEquivSetoid_of_scottHeight_le`: if `c` has
   Scott height at most `β`, then `d` is isomorphic to `c` exactly when it is equivalent to `c` at
   level `β`.
+* `TauCeti.RelationalConfiguration.orbit_eq_setOf_bfEquivSetoid_of_scottHeight_le`: the same, as
+  an equality of the orbit of `c` under relabelling with its class at level `β`.
 * `TauCeti.RelationalConfiguration.comap_isoSetoid_eq_bfEquivSetoid_of_scottHeight_le`: on a set
   of Scott height at most `β`, isomorphism is back-and-forth equivalence at level `β`.
 * `TauCeti.RelationalConfiguration.iso_inter_eq_bfEquivSetoid_inter_of_scottHeight_le`: the same
@@ -45,6 +47,15 @@ theorem isoSetoid_iff_bfEquivSetoid_of_scottHeight_le {β : Ordinal.{w}}
   ⟨fun hcd => isoSetoid_le_bfEquivSetoid β hcd, fun hcd => isoSetoid_apply.2
     (@nonempty_equiv_of_bfEquiv_of_scottHeight_le L _ V c.toStructure _ V d.toStructure _ β h
       (bfEquivSetoid_apply.1 hcd))⟩
+
+/-- If the structure decoded from `c` has Scott height at most `β`, then the orbit of `c` under
+relabelling is its class for back-and-forth equivalence at level `β`. -/
+theorem orbit_eq_setOf_bfEquivSetoid_of_scottHeight_le {β : Ordinal.{w}}
+    {c : RelationalConfiguration L V} (h : @scottHeight L _ V c.toStructure ≤ β) :
+    MulAction.orbit (Equiv.Perm V) c = {d | bfEquivSetoid L V β c d} := by
+  rw [orbit_eq_setOf_isoSetoid]
+  ext d
+  exact isoSetoid_iff_bfEquivSetoid_of_scottHeight_le h
 
 /-- On a set of configurations whose decoded structures have Scott height at most `β`,
 isomorphism is back-and-forth equivalence at level `β`. No measurability of the set is needed. -/

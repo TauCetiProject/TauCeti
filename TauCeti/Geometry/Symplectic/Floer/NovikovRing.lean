@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PeriodGroup
+public import TauCeti.RingTheory.NovikovSeries.Field
 public import TauCeti.RingTheory.NovikovSeries.Grading
 public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Data.Int.Interval
@@ -66,6 +67,8 @@ The two classical coefficient regimes are distinguished by this grading.
 * `TauCeti.Floer.NovikovRing.forall_finite_lt_iff_bddAbove_degree`: for a positively monotone
   pair, a coefficient function is a Floer Novikov series exactly when the degrees of its support
   are bounded above.
+* `TauCeti.Floer.NovikovRing.isField_iff`: the ring is a field exactly when the coefficients form a
+  field and the area is injective on the period group.
 
 ## References
 
@@ -183,7 +186,7 @@ theorem forall_finite_lt_iff_bddAbove_degree (hτ : 0 < τ) (g : PeriodGroup ω 
       BddAbove (degree ω c '' support g) := by
   -- On the period group `-area = -(τ / 2) • degree`.
   have hval (γ : PeriodGroup ω c) : (-area ω c) γ = -(τ / 2) * degree ω c γ := by
-    rw [AddMonoidHom.neg_apply, area_eq_mul_chern h, degree_apply]
+    rw [neg_apply, area_eq_mul_chern h, degree_apply]
     push_cast
     ring
   refine ⟨fun hg => ?_, fun ⟨D, hD⟩ C => ?_⟩
@@ -217,6 +220,16 @@ theorem bddAbove_degree_image_support (hτ : 0 < τ) (a : NovikovRing R ω c) :
   exact (forall_finite_lt_iff_bddAbove_degree h hτ a.coeff).1 a.finite_lt
 
 end Monotone
+
+/-- **When the Floer Novikov ring is a field.** For spherical classes forming a commutative group,
+the Floer Novikov ring is a field exactly when the coefficient ring is a field and the symplectic
+area is injective on the period group (`TauCeti.NovikovSeries.isField_iff` for the valuation
+`-ω`). -/
+theorem isField_iff {S : Type*} [AddCommGroup S] {ω : S →+ ℝ} {c : S →+ ℤ} [CommRing R] :
+    IsField (NovikovRing R ω c) ↔ IsField R ∧ Injective (area ω c) := by
+  rw [NovikovSeries.isField_iff]
+  refine and_congr_right' ⟨fun h γ γ' hγ ↦ h ?_, fun h γ γ' hγ ↦ h (by simpa using hγ)⟩
+  rw [neg_apply, neg_apply, hγ]
 
 end NovikovRing
 

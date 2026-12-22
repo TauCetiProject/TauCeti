@@ -41,6 +41,11 @@ theorem coe_expNeg (x : ℝ≥0∞) : (expNeg x : ℝ≥0∞) = EReal.exp (-x.to
 @[simp] theorem expNeg_coe (x : ℝ≥0) : expNeg (x : ℝ≥0∞) = Real.toNNReal (Real.exp (-x)) := by
   simp [expNeg, EReal.coe_nnreal_eq_coe_real, ← EReal.coe_neg, ENNReal.ofReal]
 
+/-- At a nonnegative real argument, the negative exponential agrees with the real formula. -/
+theorem coe_expNeg_ofReal {x : ℝ} (hx : 0 ≤ x) :
+    (expNeg (ENNReal.ofReal x) : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-x)) := by
+  rw [ENNReal.ofReal, expNeg_coe, Real.coe_toNNReal _ hx, ofNNReal_toNNReal]
+
 /-- The negative exponential at zero is one. -/
 @[simp] theorem expNeg_zero : expNeg 0 = 1 := by simp [expNeg]
 
@@ -81,6 +86,18 @@ theorem monotone_one_sub_expNeg : Monotone fun x => 1 - (expNeg x : ℝ≥0∞) 
   induction n with
   | zero => simp
   | succ n hn => simp [Nat.cast_add, mul_add, hn, pow_succ]
+
+/-- Multiplying `e^r` by the negative exponential of a finite `b` gives `e^{r - b}`. -/
+theorem ofReal_exp_mul_expNeg (r : ℝ) {b : ℝ≥0∞} (hb : b ≠ ∞) :
+    ENNReal.ofReal (Real.exp r) * expNeg b = ENNReal.ofReal (Real.exp (r - b.toReal)) := by
+  lift b to ℝ≥0 using hb
+  rw [expNeg_coe, ofNNReal_toNNReal, coe_toReal, ← ofReal_mul (Real.exp_nonneg _), ← Real.exp_add,
+    sub_eq_add_neg]
+
+/-- At a finite argument, the negative exponential is the inverse of `e^a`. -/
+theorem ofReal_exp_toReal_mul_expNeg_self {a : ℝ≥0∞} (ha : a ≠ ∞) :
+    ENNReal.ofReal (Real.exp a.toReal) * expNeg a = 1 := by
+  rw [ofReal_exp_mul_expNeg _ ha, sub_self, Real.exp_zero, ofReal_one]
 
 /-- Continuity includes convergence to zero when the argument tends to infinity. -/
 @[fun_prop] theorem continuous_expNeg : Continuous expNeg := by

@@ -151,7 +151,7 @@ private theorem card_le_finrank (vK : Spv K) (s : Finset (Spv C))
       obtain ⟨w', -, rfl⟩ := Finset.mem_image.mp hQ's
       exact hne ((IsArtinianRing.isMaximal_of_isPrime w'.supp).eq_of_le
         Ideal.IsPrime.ne_top' hle)
-    obtain ⟨δ, hδT, hδ⟩ := IsConcreteLE.not_le_iff_exists.mp hT
+    obtain ⟨δ, hδT, hδ⟩ := not_le_iff_exists_mem_notMem.mp hT
     refine ⟨δ, fun w _ _ ↦ ⟨hδ, fun w' hw' hne ↦ ?_⟩⟩
     exact Finset.inf_le (f := id) (Finset.mem_erase.mpr ⟨hne, Finset.mem_image_of_mem _ hw'⟩) hδT
   choose δ hδ using hδ

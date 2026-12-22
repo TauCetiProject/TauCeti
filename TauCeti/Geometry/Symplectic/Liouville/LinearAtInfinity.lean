@@ -215,6 +215,12 @@ theorem one_lt_liouvilleRadialCoordinate_iff (h : IsLiouvilleCompletion ω α W)
   rw [← h.liouvilleRadialCoordinate_eq_one_iff hZ,
     (one_le_liouvilleRadialCoordinate Z W x).lt_iff_ne', ne_eq]
 
+/-- A point of the region `{r > R}`, `R ≥ 1`, lies outside the Liouville domain `W`. -/
+theorem notMem_of_lt_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {R : ℝ} (hR : 1 ≤ R)
+    (hx : R < liouvilleRadialCoordinate Z W x) : x ∉ W :=
+  (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hx)
+
 /-- **The strict sublevel sets of the radial coordinate.** For `T > 0`, `r(x) < e^T` exactly
 when the backward Liouville flow `ψ_{-T}` carries `x` into the interior of the Liouville
 domain. -/

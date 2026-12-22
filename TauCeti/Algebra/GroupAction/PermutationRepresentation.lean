@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
@@ -56,6 +57,8 @@ hypothesis as `faithfulSMul_of_normalClosure_eq_top`.
   representation, and its image.
 * `Equiv.permutationRepresentation_eq_of_map_smul`: an enumeration carrying the action to a
   given homomorphism `ρ : G →* Equiv.Perm β` recovers `ρ`.
+* `Equiv.card_filter_permutationRepresentation_apply_eq_self`: the permutation of `g` has as many
+  fixed indices as `g` has fixed points.
 * `Equiv.ker_permutationRepresentation`, `Equiv.comap_stabilizer_permutationRepresentation` and
   `Equiv.isPretransitive_range_permutationRepresentation_iff`: the kernel, the point stabilisers
   and the transitivity of the representation are those of the action.
@@ -67,6 +70,8 @@ hypothesis as `faithfulSMul_of_normalClosure_eq_top`.
 -/
 
 public section
+
+open scoped Finset
 
 namespace Equiv
 
@@ -132,6 +137,14 @@ theorem permutationRepresentation_eq_of_map_smul (e : α ≃ β) {ρ : G →* Eq
     (he : ∀ (g : G) (x : α), e (g • x) = ρ g (e x)) : permutationRepresentation e = ρ := by
   ext g i
   simp [he]
+
+/-- **Fixed indices are fixed points**: read through `e`, the permutation of `g` has as many fixed
+indices as `g` has fixed points in `α`. -/
+theorem card_filter_permutationRepresentation_apply_eq_self [Fintype β] [DecidableEq β]
+    (e : α ≃ β) (g : G) :
+    #{i | permutationRepresentation e g i = i} = Nat.card {x : α // g • x = x} := by
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  exact Nat.card_congr (e.subtypeEquiv fun x ↦ by simp).symm
 
 /-- **The kernel does not depend on the enumeration**: it is the kernel of the action. -/
 @[simp]

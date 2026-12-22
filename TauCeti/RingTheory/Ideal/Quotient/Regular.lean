@@ -37,7 +37,11 @@ Let `R` be a commutative ring and `a ∈ nonZeroDivisors R`.
    Nat.card (R ⧸ Ideal.span {a}) * Nat.card (R ⧸ I)`
    (`Ideal.natCard_quotient_span_singleton_mul_ideal`). In particular, `Nat.card (R ⧸ (x))` is
    multiplicative on regular elements (`Ideal.natCard_quotient_span_singleton_mul`,
-   `Ideal.natCard_quotient_span_singleton_prod`), without requiring `R` to be a Dedekind domain.
+   `Ideal.natCard_quotient_span_singleton_prod`, `Ideal.natCard_quotient_span_singleton_pow`),
+   without requiring `R` to be a Dedekind domain.
+
+3. **Regularity on a quotient.** The class of `x` is a nonzerodivisor on `R ⧸ I` exactly when
+   `x * a ∈ I` implies `a ∈ I` (`Ideal.Quotient.isLeftRegular_mk_iff`).
 
 ## Main results
 
@@ -48,8 +52,10 @@ Let `R` be a commutative ring and `a ∈ nonZeroDivisors R`.
 * `Ideal.Quotient.mk_mem_nonZeroDivisors_of_finite`: a non-zero-divisor of `R` maps to a
   non-zero-divisor in `R ⧸ I` whenever `I` is finite as a set.
 * `Ideal.natCard_quotient_span_singleton_mul_ideal`, `Ideal.natCard_quotient_span_singleton_mul`,
-  `Ideal.natCard_quotient_span_singleton_prod`: multiplicativity of `Nat.card` of quotients by
-  products with regular principal ideals.
+  `Ideal.natCard_quotient_span_singleton_prod`, `Ideal.natCard_quotient_span_singleton_pow`:
+  multiplicativity of `Nat.card` of quotients by products with regular principal ideals.
+* `Ideal.Quotient.isLeftRegular_mk_iff`: the class of `x` is a nonzerodivisor on `R ⧸ I` exactly
+  when `x * a ∈ I` implies `a ∈ I`.
 -/
 
 public section
@@ -184,7 +190,25 @@ theorem natCard_quotient_span_singleton_prod {ι : Type*} (s : Finset ι) (f : �
       natCard_quotient_span_singleton_mul (hf i (Finset.mem_insert_self i s)),
       ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)]
 
+/-- For `a ∈ nonZeroDivisors R`,
+`Nat.card (R ⧸ Ideal.span {a ^ n}) = Nat.card (R ⧸ Ideal.span {a}) ^ n` (`0` when infinite). -/
+theorem natCard_quotient_span_singleton_pow {a : R} (ha : a ∈ nonZeroDivisors R) (n : ℕ) :
+    Nat.card (R ⧸ Ideal.span {a ^ n}) = Nat.card (R ⧸ Ideal.span {a}) ^ n := by
+  simpa using natCard_quotient_span_singleton_prod (Finset.range n) (fun _ ↦ a) fun _ _ ↦ ha
+
 end Cardinality
+
+namespace Quotient
+
+variable {R : Type*} [CommRing R]
+
+/-- The class of `x` is a nonzerodivisor on `R ⧸ I` exactly when `x * a ∈ I` implies `a ∈ I`. -/
+theorem isLeftRegular_mk_iff {I : Ideal R} {x : R} :
+    IsLeftRegular (Ideal.Quotient.mk I x) ↔ ∀ a, x * a ∈ I → a ∈ I := by
+  rw [isLeftRegular_iff_right_eq_zero_of_mul, Ideal.Quotient.mk_surjective.forall]
+  simp only [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+
+end Quotient
 
 end Ideal
 

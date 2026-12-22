@@ -237,7 +237,7 @@ noncomputable abbrev toDGFunctor :
         obtain ⟨W⟩ := W
         rw [dgComp_linearHomComplex]
         refine M.actionCochain_eq_comp _ _ _ ?_ hpq
-        rw [LinearEquiv.coe_coe, dgComp_op (R := R) (X := Y) (Y := Z) (Z := W) f g hpq,
+        rw [LinearEquiv.coe_toLinearMap, dgComp_op (R := R) (X := Y) (Y := Z) (Z := W) f g hpq,
           map_zsmul_unit, Units.smul_def, Submodule.coe_smul_of_tower,
           DGSingleObj.dgHomEquiv_dgComp, mul_comm q p, ← Units.smul_def]
         simp)
@@ -425,7 +425,7 @@ private theorem totalMap_of_mem (z : Cochain M.toCochainComplex N.toCochainCompl
     {x : M} (hx : x ∈ M.grading p) :
     totalMap z x = gradedCochainComplexXEquiv p
       ((z.v p p (add_zero p)).hom ((gradedCochainComplexXEquiv p).symm ⟨x, hx⟩)) := by
-  simp only [totalMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [totalMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem _ hx]
   rw [← DirectSum.lof_eq_of R, DirectSum.toModule_lof]
   simp

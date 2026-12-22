@@ -31,11 +31,16 @@ in `TauCeti.Algebra.MonoidAlgebra.Exactness`.
 * `MonoidAlgebra.augmentation_smul`: the augmentation is `R`-linear.
 * `MonoidAlgebra.augmentationLinearMap_surjective`: surjectivity over any semiring.
 * `MonoidAlgebra.ker_augmentationLinearMap`: the linear kernel is the augmentation ideal.
+* `MonoidAlgebra.augmentation_eq_sum_coeff` and
+  `MonoidAlgebra.augmentation_eq_sum_coeff_of_fintype`: support-sum and finite-monoid
+  coefficient-sum formulas for augmentation.
 * `MonoidAlgebra.eq_sum_single_of_mul_single_eq_self`: over a semiring in which multiplication by
   `|G|` is injective, an element invariant under every right translation and with augmentation
   `|G| • c` is the constant combination `∑ g, single g c`; for `c = 1` this is the norm.
 * `MonoidAlgebra.lift_one_apply`: lifting the trivial character is the augmentation followed by
   `algebraMap`.
+* `MonoidAlgebra.algebraMap_augmentation_of_subsingleton`: over a one-element monoid the
+  augmentation is inverse to `algebraMap`.
 * `TauCeti.augmentation_subgroupCharSum`: the augmentation of the character sum
   `∑_{h ∈ H} χ(h) h` is `∑_{h ∈ H} χ(h)`, so that of the norm element of `H` is its order.
 
@@ -62,6 +67,22 @@ noncomputable def augmentation (K : Type v) [Monoid K] : MonoidAlgebra R K →+*
 theorem augmentation_single {K : Type v} [Monoid K] (k : K) (r : R) :
     augmentation R K (single k r) = r := by
   simp [augmentation]
+
+/-- The coefficient-sum augmentation of `x : R[K]` equals the sum of its coefficients over its
+support. -/
+theorem augmentation_eq_sum_coeff {K : Type v} [Monoid K] (x : MonoidAlgebra R K) :
+    augmentation R K x = ∑ k ∈ x.coeff.support, x.coeff k := by
+  conv_lhs => rw [← sum_coeff_single x]
+  rw [Finsupp.sum, map_sum]
+  simp
+
+/-- Over a finite monoid `K`, the coefficient-sum augmentation of `x : R[K]` equals the sum of
+all its coefficients. -/
+theorem augmentation_eq_sum_coeff_of_fintype {K : Type v} [Monoid K] [Fintype K]
+    (x : MonoidAlgebra R K) :
+    augmentation R K x = ∑ k : K, x.coeff k := by
+  rw [augmentation_eq_sum_coeff]
+  exact Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ Finsupp.notMem_support_iff.1 hk
 
 /-- The coefficient-sum augmentation is natural with respect to homomorphisms of monoids. -/
 @[simp]
@@ -149,6 +170,16 @@ theorem lift_one_apply {R : Type u} [CommSemiring R] {A : Type w} [Semiring A] [
   | zero => simp
   | add x y hx hy => simp [hx, hy]
   | single k r => simp [lift_single, Algebra.smul_def]
+
+/-- Over a monoid with one element, the coefficient-sum augmentation is inverse to `algebraMap`:
+every element of `R[K]` is the scalar given by its augmentation. -/
+theorem algebraMap_augmentation_of_subsingleton {R : Type u} [CommSemiring R] {K : Type v}
+    [Monoid K] [Subsingleton K] (x : MonoidAlgebra R K) :
+    algebraMap R (MonoidAlgebra R K) (augmentation R K x) = x := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | single k r => simp [coe_algebraMap, Subsingleton.elim k 1]
 
 end MonoidAlgebra
 

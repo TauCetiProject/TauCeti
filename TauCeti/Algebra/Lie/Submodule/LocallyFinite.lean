@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.RingTheory.Finiteness.Bilinear
 
+import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Lie.Submodule.Atom
+
 /-!
 # Locally nilpotent and locally finite vectors of a Lie module
 
@@ -43,6 +46,8 @@ annihilated by a power of each simple root vector; see
 * `TauCeti.exists_pow_toEnd_eq_zero_of_isIrreducible`: on an irreducible module, an element whose
   adjoint action is locally nilpotent and which is locally nilpotent at one nonzero vector is
   locally nilpotent everywhere.
+* `TauCeti.exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top`: the same on a cyclic module,
+  from a power of the element annihilating the generator.
 * `TauCeti.locallyFiniteSubmodule_span`: only the span of `S` matters, so the condition may be
   stated against a generating set and consumed against the subalgebra it generates.
 * `TauCeti.locallyFiniteSubmodule_eq_top_of_isIrreducible`: on an irreducible module, a set that
@@ -97,18 +102,27 @@ theorem mem_locallyNilpotentSubmodule {x : L}
     m ∈ locallyNilpotentSubmodule R M x hx ↔ ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 := by
   simp [locallyNilpotentSubmodule]
 
+/-- Local nilpotence of an element with locally nilpotent adjoint action spreads from a
+cyclic vector to the whole module. -/
+theorem exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top {x : L}
+    (hx : ∀ y : L, ∃ k : ℕ, ((ad R L x) ^ k) y = 0) {m₀ : M}
+    (hgen : LieSubmodule.lieSpan R L {m₀} = ⊤) {k₀ : ℕ}
+    (hk₀ : ((toEnd R L M x) ^ k₀) m₀ = 0) (m : M) :
+    ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 := by
+  have htop : locallyNilpotentSubmodule R M x hx = ⊤ :=
+    eq_top_of_mem_of_lieSpan_singleton_eq_top
+      (mem_locallyNilpotentSubmodule.mpr ⟨k₀, hk₀⟩) hgen
+  exact mem_locallyNilpotentSubmodule.mp (htop ▸ LieSubmodule.mem_top m)
+
 /-- **Local nilpotence spreads over an irreducible module.** If `ad x` is locally nilpotent and
 some nonzero vector of an irreducible module `M` is annihilated by a power of `x`, then every
 vector of `M` is. -/
 theorem exists_pow_toEnd_eq_zero_of_isIrreducible [LieModule.IsIrreducible R L M] {x : L}
     (hx : ∀ y : L, ∃ k : ℕ, ((ad R L x) ^ k) y = 0) {m₀ : M} (hm₀ : m₀ ≠ 0) {k₀ : ℕ}
     (hk₀ : ((toEnd R L M x) ^ k₀) m₀ = 0) (m : M) :
-    ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 := by
-  have : Nontrivial (locallyNilpotentSubmodule R M x hx) :=
-    nontrivial_of_ne ⟨m₀, mem_locallyNilpotentSubmodule.mpr ⟨k₀, hk₀⟩⟩ 0
-      (by simpa [Subtype.ext_iff] using hm₀)
-  have htop := (locallyNilpotentSubmodule R M x hx).eq_top_of_isIrreducible R L M
-  exact mem_locallyNilpotentSubmodule.mp (htop ▸ LieSubmodule.mem_top m)
+    ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 :=
+  exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top hx
+    (lieSpan_singleton_eq_top_of_ne_zero hm₀) hk₀ m
 
 /-! ### Locally finite vectors -/
 
@@ -174,6 +188,31 @@ theorem locallyFiniteSubmodule_span [Module.Finite R L] (S : Set L) :
     | zero => simp
     | add a c _ _ ha hc => exact fun u hu => by rw [add_lie]; exact add_mem (ha u hu) (hc u hu)
     | smul c a _ ha => exact fun u hu => by rw [smul_lie]; exact N.smul_mem c (ha u hu)
+
+section Map
+
+variable {N : Type*} [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
+
+/-- A morphism of Lie modules carries locally finite vectors to locally finite vectors. -/
+theorem map_locallyFiniteSubmodule_le [Module.Finite R L] (f : M →ₗ⁅R,L⁆ N) (S : Set L) :
+    (locallyFiniteSubmodule R M S).map f ≤ locallyFiniteSubmodule R N S := by
+  rintro _ ⟨m, ⟨W, hfg, hst, hm⟩, rfl⟩
+  refine ⟨W.map (f : M →ₗ[R] N), hfg.map _, ?_, Submodule.mem_map_of_mem hm⟩
+  rintro x hx _ ⟨u, hu, rfl⟩
+  exact ⟨⁅x, u⁆, hst x hx u hu, f.map_lie x u⟩
+
+/-- Over a Noetherian ring, a vector is locally finite as soon as its image under an injective
+morphism of Lie modules is. -/
+theorem comap_locallyFiniteSubmodule_le [Module.Finite R L] [IsNoetherianRing R]
+    {f : M →ₗ⁅R,L⁆ N} (hf : Function.Injective f) (S : Set L) :
+    (locallyFiniteSubmodule R N S).comap f ≤ locallyFiniteSubmodule R M S := by
+  rintro m ⟨W, hfg, hst, hm⟩
+  refine ⟨W.comap (f : M →ₗ[R] N), ?_, fun x hx u hu ↦ ?_, hm⟩
+  · exact Submodule.fg_of_fg_map_injective (f : M →ₗ[R] N) hf
+      (hfg.of_le (Submodule.map_comap_le _ _))
+  · simpa [Submodule.mem_comap, f.map_lie] using hst x hx _ hu
+
+end Map
 
 /-- **Local finiteness spreads over an irreducible module.** If some nonzero vector of an
 irreducible module lies in a finitely generated `S`-stable subspace, then every vector does. -/

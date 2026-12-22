@@ -56,6 +56,8 @@ open sets `U ∩ V`, `U`, `V` and of `U` or `V`, the small-chain theorem turns t
 * `SSetPair.mayerVietorisToBiprod_naturality`, `SSetPair.mayerVietorisFromBiprod_naturality`,
   `SSetPair.mayerVietorisδ_naturality`: the maps of the sequence are natural in maps of squares
   of pairs.
+* `SSetPair.mayerVietorisδ_coefficient_naturality`: the connecting morphism is natural in the
+  coefficient object.
 
 ## References
 
@@ -339,6 +341,31 @@ lemma mayerVietorisδ_naturality (sqL' : IsPushout t'.left l'.left r'.left b'.le
       τ₃ := chainComplexMap φ₄ R
       comm₁₂ := by apply biprod.hom_ext <;> simp [← Functor.map_comp, ht, hl]
       comm₂₃ := by apply biprod.hom_ext' <;> simp [← Functor.map_comp, hr, hb] }
+  exact HomologicalComplex.HomologySequence.δ_naturality ψ _ _ n m (by simpa)
+
+variable {R} in
+/-- **Naturality of the relative Mayer–Vietoris connecting morphism in the coefficients.** A
+morphism of coefficient objects `φ : R ⟶ R'` commutes with the connecting morphisms
+`Hₙ(P₄) ⟶ Hₘ(P₁)`. -/
+@[reassoc]
+lemma mayerVietorisδ_coefficient_naturality {R' : C} (φ : R ⟶ R') (n m : ℕ)
+    (h : m + 1 = n := by lia) :
+    mayerVietorisδ R sqL sqR n m h ≫
+        HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app P₁) m =
+      HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app P₄) n ≫
+        mayerVietorisδ R' sqL sqR n m h := by
+  -- The coefficient morphism acts on each term of the relative Mayer–Vietoris short exact
+  -- sequence; the squares commute by naturality of `(chainComplexFunctor C).map φ` in the pairs.
+  let ψ : ShortComplex.mk _ _ (mayerVietoris_chainComplex_zero R t l r b
+        (MorphismProperty.Arrow.Hom.ext sqL.w sqR.w)) ⟶
+      ShortComplex.mk _ _ (mayerVietoris_chainComplex_zero R' t l r b
+        (MorphismProperty.Arrow.Hom.ext sqL.w sqR.w)) :=
+    { τ₁ := ((chainComplexFunctor C).map φ).app P₁
+      τ₂ := biprod.map (((chainComplexFunctor C).map φ).app P₂)
+        (((chainComplexFunctor C).map φ).app P₃)
+      τ₃ := ((chainComplexFunctor C).map φ).app P₄
+      comm₁₂ := by apply biprod.hom_ext <;> simp
+      comm₂₃ := by apply biprod.hom_ext' <;> simp }
   exact HomologicalComplex.HomologySequence.δ_naturality ψ _ _ n m (by simpa)
 
 end SSetPair

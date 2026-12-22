@@ -108,7 +108,7 @@ theorem eq_basepointChangeHomeomorph (γ : Path x y) (f : C(UniversalCover y, Un
     (hf₀ : f (basepointLift y : UniversalCover y) =
       mk y (Path.Homotopic.Quotient.mk γ))
     (hf : ∀ e, proj (f e) = proj e) :
-    f = (basepointChangeHomeomorph γ : C(UniversalCover y, UniversalCover x)) := by
+    f = (basepointChangeHomeomorph γ).toContinuousMap := by
   apply ContinuousMap.ext
   have hcomp : proj ∘ f = proj ∘ basepointChangeHomeomorph γ := by
     funext e

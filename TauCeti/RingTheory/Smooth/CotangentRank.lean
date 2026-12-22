@@ -9,10 +9,11 @@ public import Mathlib.RingTheory.Smooth.Local
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import Mathlib.RingTheory.Smooth.Locus
 import Mathlib.RingTheory.Kaehler.Polynomial
-import Mathlib.RingTheory.Localization.Algebra
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.RingTheory.Extension.Presentation.Basic
 
 /-!
 # Smoothness from the rank of the differentials
@@ -64,9 +65,7 @@ theorem formallySmooth_of_finrank_kaehlerDifferential_add_le
   have hg : Function.Surjective g :=
     LinearMap.lTensor_surjective (ResidueField S) P.toKaehler_surjective
   have hsource : finrank (ResidueField S) (ResidueField S ⊗[S] P.Cotangent) ≤ Fintype.card σ := by
-    apply finrank_le_of_span_eq_top (v := fun i ↦ (1 : ResidueField S) ⊗ₜ[S] v i)
-    simpa only [Submodule.baseChange_span, ← Set.range_comp, Function.comp_def, mk_apply,
-      Submodule.baseChange_top] using congrArg (Submodule.baseChange (ResidueField S)) hv
+    exact finrank_le_of_span_eq_top (TauCeti.span_one_tmul_eq_top hv)
   have hmiddle : finrank (ResidueField S) (ResidueField S ⊗[S] P.CotangentSpace) =
       Fintype.card ι := by
     exact finrank_eq_card_basis
@@ -111,30 +110,15 @@ theorem isSmoothAt_of_not_fittingIdeal_le (P : Presentation R S ι σ) {n : ℕ}
   let A := Localization.AtPrime q
   have : FormallyEtale P.Ring Q := .of_isLocalization q'.primeCompl
   have : FormallySmooth R Q := .comp R P.Ring Q
-  have hT : q'.primeCompl.map (algebraMap P.Ring S) = q.primeCompl :=
-    Ideal.map_primeCompl_comap_of_surjective _ P.algebraMap_surjective q
-  have : IsLocalization (q'.primeCompl.map (algebraMap P.Ring S)) A := by
-    rw [hT]
-    infer_instance
-  let π₀ : Q →+* A :=
-    IsLocalization.map A (algebraMap P.Ring S) (hT.symm ▸ q'.primeCompl.le_comap_map)
-  have hπ₀ (r : P.Ring) : π₀ (algebraMap P.Ring Q r) =
-      algebraMap S A (algebraMap P.Ring S r) := IsLocalization.map_eq _ _
-  let π : Q →ₐ[R] A := { π₀ with
-    commutes' := fun r ↦ by
-      rw [IsScalarTower.algebraMap_apply R P.Ring Q r]
-      exact (hπ₀ _).trans (by rw [← IsScalarTower.algebraMap_apply,
-        ← IsScalarTower.algebraMap_apply]) }
-  have hπ : Function.Surjective π :=
-    IsLocalization.map_surjective_of_surjective _ _ _ P.algebraMap_surjective
+  let π : Q →ₐ[R] A := Localization.localAlgHom q' q (IsScalarTower.toAlgHom R P.Ring S) rfl
+  have hπ : Function.Surjective π := P.localAlgHom_surjective q
   let E := Extension.ofSurjective π hπ
   -- The extension retains the ambient ring `Q`; only its surjection is bundled.
   have : FormallySmooth R E.Ring := (inferInstance : FormallySmooth R Q)
   let b : Basis ι Q Ω[Q⁄R] :=
     (isBaseChange_of_formallyEtale R P.Ring Q).basis (mvPolynomialBasis R ι)
-  have hker : Ideal.span (Set.range (algebraMap P.Ring Q ∘ P.relation)) = E.ker := by
-    rw [Set.range_comp, ← Ideal.map_span, P.span_range_relation_eq_ker]
-    exact (IsLocalization.ker_map (S := Q) A (algebraMap P.Ring S) hT).symm
+  have hker : Ideal.span (Set.range (algebraMap P.Ring Q ∘ P.relation)) = E.ker :=
+    (P.ker_localAlgHom q).symm
   -- Localization carries the Fitting ideal to the Fitting ideal of the local differentials.
   have hlocal : finrank (ResidueField A) (ResidueField A ⊗[A] Ω[A⁄R]) ≤ n := by
     apply Nat.le_of_not_gt

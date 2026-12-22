@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 
 /-!
 # Extension by zero of compactly supported bundle sections
@@ -54,9 +55,8 @@ theorem isClosed_image_tsupport (s : compactlySupported I F n
 /-- Extend a compactly supported section over an open subset by zero. -/
 def extendByZero (s : compactlySupported I F n
     ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)) : Cₛ^n⟮I; F, V⟯ where
-  toFun x := by
-    classical
-    exact if hx : x ∈ U then s.val ⟨x, hx⟩ else 0
+  -- The fibres of the pullback along the inclusion of `U` are those of `V` by definition.
+  toFun := TauCeti.extendSectionByZero (V := V) s.val
   contMDiff_toFun := by
     have hK := isClosed_image_tsupport s
     intro x
@@ -64,7 +64,7 @@ def extendByZero (s : compactlySupported I F n
     · have hs := (Pullback.contMDiff_iff
         (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M))
         (contMDiff_subtypeVal (U := U))).mp s.val.contMDiff |>.2
-      apply (contMDiffAt_subtype_iff (x := (⟨x, hx⟩ : U))).mp
+      apply (TauCeti.contMDiffAt_mk_subtype_iff_extendSectionByZero (V := V) _ ⟨x, hx⟩).mp
       exact (hs ⟨x, hx⟩).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => by
         simp [Pullback.lift])
     · have hxK : x ∉ (Subtype.val '' s.val.tsupport : Set M) := by
@@ -75,32 +75,35 @@ def extendByZero (s : compactlySupported I F n
       by_cases hyU : y ∈ U
       · have hyS : (⟨y, hyU⟩ : U) ∉ s.val.tsupport := fun h => hy ⟨⟨y, hyU⟩, h, rfl⟩
         -- Normalize the pullback fibre before comparing total-space values.
-        erw [dite_eq_left hyU, s.val.eq_zero_of_notMem_tsupport hyS]
+        erw [TauCeti.extendSectionByZero_of_mem _ hyU, s.val.eq_zero_of_notMem_tsupport hyS]
         rfl
-      · simp [hyU, zeroSection]
+      · simp [TauCeti.extendSectionByZero_of_notMem (V := V) s.val hyU, zeroSection]
+
+/-- Inside the open subset, extension keeps the original fibre value. -/
+@[simp]
+theorem extendByZero_apply_of_mem (s : compactlySupported I F n
+    ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)) (x : U) :
+    dsimp% only [ContinuousMap.coe_mk] (extendByZero s x = s.val x) :=
+  TauCeti.extendSectionByZero_apply_coe (V := V) s.val x
+
+/-- Outside the open subset, extension is zero. -/
+@[simp]
+theorem extendByZero_apply_of_notMem (s : compactlySupported I F n
+    ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)) {x : M}
+    (hx : x ∉ U) : extendByZero s x = 0 :=
+  TauCeti.extendSectionByZero_of_notMem (V := V) s.val hx
 
 /-- The pointwise formula for extension by zero. -/
 theorem extendByZero_apply (s : compactlySupported I F n
     ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)) (x : M) :
     dsimp% only [ContinuousMap.coe_mk]
       (extendByZero s x =
-        open Classical in if hx : x ∈ U then s.val ⟨x, hx⟩ else 0) := (rfl)
-
-/-- Inside the open subset, extension keeps the original fibre value. -/
-@[simp]
-theorem extendByZero_apply_of_mem (s : compactlySupported I F n
-    ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)) (x : U) :
-    dsimp% only [ContinuousMap.coe_mk] (extendByZero s x = s.val x) := by
-  -- The dependent conditional has pullback fibres, definitionally equal to `V x`.
-  erw [extendByZero_apply, dite_eq_left x.property]
-
-/-- Outside the open subset, extension is zero. -/
-@[simp]
-theorem extendByZero_apply_of_notMem (s : compactlySupported I F n
-    ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)) {x : M}
-    (hx : x ∉ U) : extendByZero s x = 0 := by
-  rw [extendByZero_apply]
-  simp [hx]
+        open Classical in if hx : x ∈ U then s.val ⟨x, hx⟩ else 0) := by
+  by_cases hx : x ∈ U
+  · simp only [hx, ↓reduceDIte]
+    exact extendByZero_apply_of_mem s ⟨x, hx⟩
+  · simp only [hx, ↓reduceDIte]
+    exact extendByZero_apply_of_notMem s hx
 
 /-- The closed support of extension by zero is exactly the image of the original closed support.
 Compactness in the open subset ensures that this image is already closed in the ambient base. -/
@@ -118,7 +121,7 @@ theorem tsupport_extendByZero (s : compactlySupported I F n
       exact ⟨fun h => ⟨⟨x, hx⟩, h, rfl⟩, fun ⟨y, hy, heq⟩ => by
         subst x
         exact hy⟩
-    · simp [extendByZero_apply, hx, show ¬ ∃ y : U, s.val y ≠ 0 ∧ (y : M) = x by
+    · simp [extendByZero_apply_of_notMem _ hx, show ¬ ∃ y : U, s.val y ≠ 0 ∧ (y : M) = x by
         rintro ⟨y, -, rfl⟩; exact hx y.property]
   have hK := isClosed_image_tsupport s
   rw [tsupport_def] at hK

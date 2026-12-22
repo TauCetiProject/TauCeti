@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Category.TopCat.Limits.Products
 public import Mathlib.Topology.Category.TopCat.Monoidal
 public import Mathlib.Topology.Category.TopPair
+public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Topology.Category.TopCat.Fiber
 
 /-!
@@ -34,6 +35,10 @@ subspaces is continuous because subspaces are embedded. Every pair `P = (X, A)` 
 the identity of `X`, to the pair of `X` and the range of its embedding (`TopPair.isoOfSubsetRange`),
 and a map of pairs `P ⟶ (Y, B)` factors through this isomorphism as the map of pairs induced by its
 ambient map (`TopPair.isoOfSubsetRange_hom_comp_ofSubsetMap`).
+
+Maps of pairs `f : P ⟶ Q` and `g : Q ⟶ P` that are inverse to each other up to homotopy of pairs
+give homotopy equivalences of the ambient spaces (`TopPair.homotopyEquivFst`) and of the subspaces
+(`TopPair.homotopyEquivSnd`), with forward maps the components of `f`.
 
 The disjoint union `TopPair.sigma P = (Σ i, Xᵢ, Σ i, Aᵢ)` of a family of pairs `P i = (Xᵢ, Aᵢ)`,
 with the inclusions `TopPair.sigmaι P i` of the summands, is the coproduct of the family in
@@ -65,10 +70,16 @@ projections of `X × Y` form the pair `(X × Y, A × Y ∪ X × B)` of a product
 in the union when `A`, respectively `B`, is open
 (`TopCat.isOpen_subtypeVal_preimage_preimage_fst_union`), and a product of maps of pairs carries
 them, and so their union, into each other (`TopCat.mapsTo_tensorHom_preimage_fst`,
-`TopCat.mapsTo_tensorHom_preimage_union`). The pair `(X × Y, X × B)` of `TopPair.prodLeft`
-includes into this pair (`TopPair.prodLeftToPreimageUnion`). The product `A × Y` of the subspace
-`A` with `Y` is homeomorphic to the preimage of `A` under the first projection
+`TopCat.mapsTo_tensorHom_preimage_union`). For points `x` and `y`, the union of the preimages of
+`X ∖ {x}` and `Y ∖ {y}` is the complement of `(x, y)`
+(`TopCat.preimage_fst_compl_union_preimage_snd_compl`). The pair `(X × Y, X × B)` of
+`TopPair.prodLeft` includes into this pair (`TopPair.prodLeftToPreimageUnion`). The product `A × Y`
+of the subspace `A` with `Y` is homeomorphic to the preimage of `A` under the first projection
 (`TopCat.prodPreimageFstIso`).
+
+For nested subsets `s ⊆ t` of `Y` and subsets `s' ⊆ t'` of `Y × F` with the same points as
+`s × F` and `t × F`, the map `TopCat.prodSubspaceMap : t × F ⟶ t'` identifies the pair
+`(t × F, fst⁻¹(s))` with the pair `(t', s')` (`TopCat.prodSubspacePairIso`).
 
 For a map `π : X → Y`, a subset `Z ⊆ X` and a subset `S ⊆ Y`, the pair `(π⁻¹ S, π⁻¹ S ∩ Z)` over
 `S` includes into `(X, Z)` (`TopCat.restrictPreimagePairMap`), isomorphically when `S` contains
@@ -161,7 +172,6 @@ lemma ofSubsetMap_fst_apply (x : (ofSubset B).fst) : Hom.fst (ofSubsetMap g hB) 
 
 lemma ofSubsetMap_fst : Hom.fst (ofSubsetMap g hB) = g := (rfl)
 
-@[simp]
 lemma ofSubsetMap_snd_apply (x : (ofSubset B).snd) :
     (Hom.snd (ofSubsetMap g hB) x).val = g x.val := (rfl)
 
@@ -195,8 +205,8 @@ lemma ofSubsetMap_comp_ofSubsetMap_eq {Y' : TopCat.{u}} {S' : Set Y'} {a' : X �
 /-- A homeomorphism `e : X ≃ₜ Y` carrying `B` onto `B'` induces an isomorphism of pairs
 `(X, B) ≅ (Y, B')`. -/
 def ofSubsetIso (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') : ofSubset B ≅ ofSubset B' where
-  hom := ofSubsetMap (TopCat.ofHom e) fun x ↦ (h x).1
-  inv := ofSubsetMap (TopCat.ofHom e.symm) fun y hy ↦ (h _).2 (by simpa using hy)
+  hom := ofSubsetMap (TopCat.ofHom e.toContinuousMap) fun x ↦ (h x).1
+  inv := ofSubsetMap (TopCat.ofHom e.symm.toContinuousMap) fun y hy ↦ (h _).2 (by simpa using hy)
   hom_inv_id := by
     ext a : 2
     · exact Subtype.ext (e.symm_apply_apply a.val)
@@ -208,12 +218,13 @@ def ofSubsetIso (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') : ofSubset 
 
 @[simp]
 lemma ofSubsetIso_hom (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') :
-    (ofSubsetIso e h).hom = ofSubsetMap (TopCat.ofHom e) fun x ↦ (h x).1 := (rfl)
+    (ofSubsetIso e h).hom = ofSubsetMap (TopCat.ofHom e.toContinuousMap) fun x ↦ (h x).1 := (rfl)
 
 @[simp]
 lemma ofSubsetIso_inv (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') :
     (ofSubsetIso e h).inv =
-      ofSubsetMap (TopCat.ofHom e.symm) fun y hy ↦ (h _).2 (by simpa using hy) := (rfl)
+      ofSubsetMap (TopCat.ofHom e.symm.toContinuousMap) fun y hy ↦ (h _).2 (by simpa using hy) :=
+  (rfl)
 
 /-- A homotopy between maps `X ⟶ Y` which keeps `B` inside `B'` at every time induces a homotopy
 between the induced maps of pairs `(X, B) ⟶ (Y, B')`. -/
@@ -227,6 +238,12 @@ def ofSubsetHomotopy {g₀ g₁ : X ⟶ Y} (F : g₀.hom.Homotopy g₁.hom)
       continuous_toFun := by fun_prop
       map_zero_left x := Subtype.ext (F.apply_zero x.val)
       map_one_left x := Subtype.ext (F.apply_one x.val) }
+
+/-- The homotopy of ambient spaces of `ofSubsetHomotopy F hF` is `F`. -/
+@[simp]
+lemma ofSubsetHomotopy_fst_apply {g₀ g₁ : X ⟶ Y} (F : g₀.hom.Homotopy g₁.hom)
+    (hF : ∀ (τ : unitInterval) (x : X), x ∈ B → F (τ, x) ∈ B')
+    (q : unitInterval × (ofSubset B).fst) : (ofSubsetHomotopy F hF).fst q = F q := (rfl)
 
 section ofInclusion
 
@@ -315,7 +332,6 @@ lemma ofSubsetPreimageValIso_hom_fst_apply (x : t) :
 
 lemma ofSubsetPreimageValIso_hom_fst : Hom.fst (ofSubsetPreimageValIso hst).hom = 𝟙 _ := (rfl)
 
-@[simp]
 lemma ofSubsetPreimageValIso_hom_snd_apply (x : (Subtype.val ⁻¹' s : Set t)) :
     (Hom.snd (ofSubsetPreimageValIso hst).hom x).val = x.val.val := (rfl)
 
@@ -325,7 +341,6 @@ lemma ofSubsetPreimageValIso_inv_fst_apply (x : t) :
 
 lemma ofSubsetPreimageValIso_inv_fst : Hom.fst (ofSubsetPreimageValIso hst).inv = 𝟙 _ := (rfl)
 
-@[simp]
 lemma ofSubsetPreimageValIso_inv_snd_apply (x : s) :
     (Hom.snd (ofSubsetPreimageValIso hst).inv x).val = ⟨x.val, hst x.property⟩ := (rfl)
 
@@ -346,7 +361,6 @@ lemma ofInclusionIsoOfSubset_hom_fst_apply (ht : ∀ x, x ∈ t) {s₀ : Set X}
     (hs : ∀ x, x ∈ s ↔ x ∈ s₀) (x : t) :
     Hom.fst (ofInclusionIsoOfSubset hst ht hs).hom x = x.val := (rfl)
 
-@[simp]
 lemma ofInclusionIsoOfSubset_hom_snd_apply (ht : ∀ x, x ∈ t) {s₀ : Set X}
     (hs : ∀ x, x ∈ s ↔ x ∈ s₀) (x : s) :
     (Hom.snd (ofInclusionIsoOfSubset hst ht hs).hom x).val = x.val := (rfl)
@@ -422,7 +436,6 @@ lemma isoOfSubsetRange_hom_fst_apply (P : TopPair.{u}) (x : P.fst) :
 lemma isoOfSubsetRange_hom_fst (P : TopPair.{u}) : Hom.fst (isoOfSubsetRange P).hom = 𝟙 P.fst :=
   (rfl)
 
-@[simp]
 lemma isoOfSubsetRange_hom_snd_apply (P : TopPair.{u}) (x : P.snd) :
     (Hom.snd (isoOfSubsetRange P).hom x).val = P.map x := (rfl)
 
@@ -433,7 +446,6 @@ lemma isoOfSubsetRange_inv_fst_apply (P : TopPair.{u}) (x : P.fst) :
 lemma isoOfSubsetRange_inv_fst (P : TopPair.{u}) : Hom.fst (isoOfSubsetRange P).inv = 𝟙 P.fst :=
   (rfl)
 
-@[simp]
 lemma isoOfSubsetRange_inv_snd_apply (P : TopPair.{u}) (y : (ofSubset (Set.range P.map)).snd) :
     P.map (Hom.snd (isoOfSubsetRange P).inv y) = y.val :=
   congrArg Subtype.val (P.isEmbedding_map.toHomeomorph.apply_symm_apply y)
@@ -450,6 +462,47 @@ lemma isoOfSubsetRange_hom_comp_ofSubsetMap (φ : P ⟶ ofSubset B) :
     exact ofSubsetMap_fst_apply _ _ x
 
 end isIso
+
+section homotopyEquiv
+
+variable {P Q : TopPair.{u}} (f : P ⟶ Q) (g : Q ⟶ P) (H : Homotopic (f ≫ g) (𝟙 P))
+  (K : Homotopic (g ≫ f) (𝟙 Q))
+
+/-- Maps of pairs that are inverse to each other up to homotopy of pairs give a homotopy
+equivalence of the ambient spaces, with forward map the ambient component of `f`. -/
+def homotopyEquivFst : ContinuousMap.HomotopyEquiv P.fst Q.fst where
+  toFun := (Hom.fst f).hom
+  invFun := (Hom.fst g).hom
+  left_inv := ⟨H.some.fst⟩
+  right_inv := ⟨K.some.fst⟩
+
+/-- The forward map of `TopPair.homotopyEquivFst f g H K` is the ambient component of `f`. -/
+@[simp]
+lemma homotopyEquivFst_toFun : (homotopyEquivFst f g H K).toFun = (Hom.fst f).hom := (rfl)
+
+/-- The inverse map of `TopPair.homotopyEquivFst f g H K` is the ambient component of `g`. -/
+@[simp]
+lemma homotopyEquivFst_symm_toFun : (homotopyEquivFst f g H K).symm.toFun = (Hom.fst g).hom :=
+  (rfl)
+
+/-- Maps of pairs that are inverse to each other up to homotopy of pairs give a homotopy
+equivalence of the subspaces, with forward map the subspace component of `f`. -/
+def homotopyEquivSnd : ContinuousMap.HomotopyEquiv P.snd Q.snd where
+  toFun := (Hom.snd f).hom
+  invFun := (Hom.snd g).hom
+  left_inv := ⟨H.some.snd⟩
+  right_inv := ⟨K.some.snd⟩
+
+/-- The forward map of `TopPair.homotopyEquivSnd f g H K` is the subspace component of `f`. -/
+@[simp]
+lemma homotopyEquivSnd_toFun : (homotopyEquivSnd f g H K).toFun = (Hom.snd f).hom := (rfl)
+
+/-- The inverse map of `TopPair.homotopyEquivSnd f g H K` is the subspace component of `g`. -/
+@[simp]
+lemma homotopyEquivSnd_symm_toFun : (homotopyEquivSnd f g H K).symm.toFun = (Hom.snd g).hom :=
+  (rfl)
+
+end homotopyEquiv
 
 section sigma
 
@@ -472,6 +525,11 @@ variable (P : ι → TopPair.{u})
 topological pairs. -/
 abbrev sigmaι (i : ι) : P i ⟶ sigma P :=
   TopPair.ofHom (TopCat.sigmaι (fun i ↦ (P i).fst) i) (TopCat.sigmaι (fun i ↦ (P i).snd) i)
+
+/-- On the ambient spaces, the summand inclusion `TopPair.sigmaι P i` sends `x` to `⟨i, x⟩`. -/
+@[simp]
+lemma sigmaι_fst_apply (i : ι) (x : (P i).fst) :
+    Hom.fst (sigmaι P i) x = ⟨i, x⟩ := (rfl)
 
 /-- The cofan of a family of topological pairs given by their disjoint union. -/
 abbrev sigmaCofan : Cofan P :=
@@ -599,7 +657,7 @@ variable (X : TopPair.{u}) {Z : Type*} [TopologicalSpace Z]
 /-- A continuous map into the ambient space of a pair that takes values in the subspace, viewed
 as a continuous map into the subspace. It is continuous because `X.map` is an embedding. -/
 noncomputable def liftSnd (g : C(Z, X.fst)) (hg : ∀ z, g z ∈ Set.range X.map) : C(Z, X.snd) :=
-  (X.isEmbedding_map.toHomeomorph.symm : C(Set.range X.map, X.snd)).comp
+  X.isEmbedding_map.toHomeomorph.symm.toContinuousMap.comp
     ⟨fun z => ⟨g z, hg z⟩, by fun_prop⟩
 
 variable {X}
@@ -711,7 +769,6 @@ lemma prodExcisionMap_fst_apply (x : ↑(P.snd ⊗ Q.fst : TopCat.{u})) :
 
 lemma prodExcisionMap_snd : Hom.snd (P.prodExcisionMap Q) = P.map ▷ Q.snd := (rfl)
 
-@[simp]
 lemma prodExcisionMap_snd_apply (x : ↑(P.snd ⊗ Q.snd : TopCat.{u})) :
     Hom.snd (P.prodExcisionMap Q) x = (P.map x.1, x.2) := (rfl)
 
@@ -728,7 +785,6 @@ lemma prodLeftToProdSubspace_fst_apply (x : ↑(P.fst ⊗ Q.fst : TopCat.{u})) :
 lemma prodLeftToProdSubspace_snd : Hom.snd (P.prodLeftToProdSubspace Q) = P.prodSubspaceInr Q :=
   (rfl)
 
-@[simp]
 lemma prodLeftToProdSubspace_snd_apply (x : ↑(P.fst ⊗ Q.snd : TopCat.{u})) :
     Hom.snd (P.prodLeftToProdSubspace Q) x = P.prodSubspaceInr Q x := (rfl)
 
@@ -745,7 +801,6 @@ lemma prodExcisionPairToProdLeft_fst_apply (x : P.prodSubspace Q) :
 
 lemma prodExcisionPairToProdLeft_snd : Hom.snd (P.prodExcisionPairToProdLeft Q) = 𝟙 _ := (rfl)
 
-@[simp]
 lemma prodExcisionPairToProdLeft_snd_apply (x : ↑(P.fst ⊗ Q.snd : TopCat.{u})) :
     Hom.snd (P.prodExcisionPairToProdLeft Q) x = x := (rfl)
 
@@ -820,6 +875,15 @@ lemma mapsTo_tensorHom_preimage_union {A' : Set X'} {B' : Set Y'} (f : X ⟶ X')
     Set.MapsTo (f ⊗ₘ g) (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B) (fst X' Y' ⁻¹' A' ∪ snd X' Y' ⁻¹' B') :=
   (mapsTo_tensorHom_preimage_fst f g hf).union_union (mapsTo_tensorHom_preimage_snd f g hg)
 
+/-- The union of the preimages of `X ∖ {x}` and `Y ∖ {y}` under the projections of `X × Y` is the
+complement of the point `(x, y)`. -/
+lemma preimage_fst_compl_union_preimage_snd_compl (x : X) (y : Y) :
+    fst X Y ⁻¹' ({x}ᶜ : Set X) ∪ snd X Y ⁻¹' ({y}ᶜ : Set Y) = {(x, y)}ᶜ := by
+  -- The cartesian projections of `TopCat` are `Prod.fst` and `Prod.snd` by definition, and Mathlib
+  -- has no lemma rewriting them as such.
+  change Prod.fst ⁻¹' {x}ᶜ ∪ Prod.snd ⁻¹' {y}ᶜ = ({(x, y)}ᶜ : Set (X × Y))
+  rw [← Set.singleton_prod_singleton, Set.compl_prod_eq_union, Set.prod_univ, Set.univ_prod]
+
 variable (X Y A) in
 /-- The homeomorphism `A × Y ≅ fst⁻¹(A)` between the product of the subspace `A ⊆ X` with `Y`
 and the preimage of `A` under the first projection `X × Y ⟶ X`. -/
@@ -872,6 +936,72 @@ lemma prodPreimageFstIso_hom_comp_map_snd :
 
 end Preimage
 
+section ProdSubspace
+
+variable {Y F : TopCat.{u}} {s t : Set Y} {s' t' : Set ↑(Y ⊗ F)}
+
+variable (F) in
+/-- The map `t × F ⟶ t'`, `(x, y) ↦ (x, y)`, onto a subspace `t'` of `Y × F` with the same points
+as `t × F`. -/
+def prodSubspaceMap (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) :
+    TopCat.of t ⊗ F ⟶ TopCat.of t' :=
+  ofHom ⟨fun x ↦ ⟨(x.1.val, x.2), (ht _).2 x.1.property⟩, by fun_prop⟩
+
+/-- `TopCat.prodSubspaceMap` sends `(x, y)` to `(x, y)`. -/
+@[simp]
+theorem prodSubspaceMap_apply (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) (x : ↑(TopCat.of t ⊗ F)) :
+    (prodSubspaceMap F ht x).val = (x.1.val, x.2) :=
+  (rfl)
+
+/-- The pair `(t × F, fst⁻¹(s))`, the product of the pair `(t, s)` with `F` written with the
+preimage of `s` under the first projection, is the pair `(t', s')` of subspaces of `Y × F` with the
+same points as `t × F` and `s × F`. -/
+def prodSubspacePairIso (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
+    (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) :
+    TopPair.ofSubset (fst (TopCat.of t) F ⁻¹' (Subtype.val ⁻¹' s)) ≅
+      TopPair.ofInclusion hst' where
+  hom := TopPair.ofHom (prodSubspaceMap F ht)
+    (ofHom ⟨fun x ↦ ⟨((fst _ F x.val).val, snd _ F x.val), (hs _).2 x.property⟩, by fun_prop⟩)
+    rfl
+  inv := TopPair.ofHom
+    (ofHom ⟨fun x ↦ (⟨fst Y F x.val, (ht _).1 x.property⟩, snd Y F x.val), by fun_prop⟩)
+    (ofHom ⟨fun x ↦ ⟨(⟨fst Y F x.val, (ht _).1 (hst' x.property)⟩, snd Y F x.val),
+      (hs _).1 x.property⟩, by fun_prop⟩)
+    rfl
+  hom_inv_id := by ext : 2 <;> rfl
+  inv_hom_id := by ext : 2 <;> rfl
+
+/-- On the ambient spaces, `TopCat.prodSubspacePairIso` is `TopCat.prodSubspaceMap`. -/
+lemma prodSubspacePairIso_hom_fst (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
+    (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) :
+    TopPair.Hom.fst (prodSubspacePairIso hst' hs ht).hom = prodSubspaceMap F ht :=
+  (rfl)
+
+/-- On the subspaces, `TopCat.prodSubspacePairIso` sends `(x, y)` to `(x, y)`. -/
+lemma prodSubspacePairIso_hom_snd_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
+    (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t)
+    (x : ↥(fst (TopCat.of t) F ⁻¹' (Subtype.val ⁻¹' s))) :
+    (TopPair.Hom.snd (prodSubspacePairIso hst' hs ht).hom x).val = (x.val.1.val, x.val.2) :=
+  (rfl)
+
+/-- On the ambient spaces, the inverse of `TopCat.prodSubspacePairIso` sends `(x, y)` to
+`(x, y)`. -/
+@[simp]
+lemma prodSubspacePairIso_inv_fst_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
+    (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) (x : t') :
+    TopPair.Hom.fst (prodSubspacePairIso hst' hs ht).inv x =
+      (⟨x.val.1, (ht _).1 x.property⟩, x.val.2) :=
+  (rfl)
+
+/-- On the subspaces, the inverse of `TopCat.prodSubspacePairIso` sends `(x, y)` to `(x, y)`. -/
+lemma prodSubspacePairIso_inv_snd_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
+    (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) (x : s') :
+    (TopPair.Hom.snd (prodSubspacePairIso hst' hs ht).inv x).val =
+      (⟨x.val.1, (ht _).1 (hst' x.property)⟩, x.val.2) :=
+  (rfl)
+
+end ProdSubspace
+
 section RestrictPreimage
 
 variable {X : TopCat.{u}} {Y : Type*} (π : X → Y) (Z : Set X)
@@ -893,7 +1023,6 @@ lemma restrictPreimagePairMap_fst (S : Set Y) :
     TopPair.Hom.fst (restrictPreimagePairMap π Z S) = ofHom (ContinuousMap.subtypeVal _) :=
   (rfl)
 
-@[simp]
 lemma restrictPreimagePairMap_snd_apply (S : Set Y) (x : ↥(π ⁻¹' S ∩ Z)) :
     TopPair.Hom.snd (restrictPreimagePairMap π Z S) x = ⟨x.val, x.property.2⟩ :=
   (rfl)

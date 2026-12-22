@@ -140,7 +140,7 @@ theorem coverEquiv_rootBracket
           (normTwoShellEquivOfIsometry g hg b) := by
   have key := SignCover.negOnePow_orderedSignForm_mul_sectionSign_add φ (g := g.toLinearMap)
     hinl hright a b
-  simp only [LinearEquiv.coe_coe] at key
+  simp only [LinearEquiv.coe_toLinearMap] at key
   have hsum : (normTwoShellEquivOfIsometry g hg a : J → ℤ) + normTwoShellEquivOfIsometry g hg b =
       g ((a : I → ℤ) + b) := by
     simp
@@ -187,7 +187,7 @@ theorem coverEquiv_lie
         (coverEquiv φ g hg).toLinearMap :=
     (basis B).ext fun i => (basis B).ext fun j => by
       classical
-      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
         bracketBilin_apply_apply]
       rcases i with i | a <;> rcases j with j | b
       · simp

@@ -22,13 +22,17 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
 # Restrictions to lines and iterated derivatives of analytic functions
 
 A continuous homogeneous polynomial `v ↦ m (v, …, v)` over a nontrivially normed field that
 vanishes on a neighbourhood of a single point vanishes everywhere
-(`ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq`).
+(`ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq`). Over the same fields, a function
+analytic at `x` that vanishes on a neighbourhood of points arbitrarily close to `x` vanishes on a
+neighbourhood of `x` (`AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`), without any
+connectedness: this is the local step of the identity principle.
 
 Over an `RCLike` field, a function analytic at `p` vanishes on a neighbourhood of `p` exactly when
 its restriction `t ↦ f (p + t • v)` to every line through `p` vanishes on a neighbourhood of `0`.
@@ -47,7 +51,8 @@ The identity principle also shows that an analytic function on a preconnected se
 vanish identically does not vanish on a dense subset: otherwise it would vanish on an open set.
 Combined with continuity, the nonvanishing set of an entire function such as a polynomial in the
 entries of a matrix is open and dense, which is how genericity statements for finitely many
-polynomial conditions are proved.
+polynomial conditions are proved. In the same way, if a product of two functions analytic on a
+preconnected open set vanishes there, one of the factors vanishes there.
 
 The name follows Mathlib's `Mathlib.Analysis.Analytic.Uniqueness`, where the identity principle
 lives. The linear general-position corollary (generalized to finite families over any nontrivially
@@ -57,6 +62,10 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 
 * `ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq`: a continuous homogeneous
   polynomial vanishing near a point vanishes identically.
+* `AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`,
+  `AnalyticAt.eventuallyEq_of_frequently_eventuallyEq`: over any nontrivially normed field, a
+  function analytic at `x` that vanishes near points arbitrarily close to `x` vanishes near `x`,
+  and likewise for two functions that agree near such points.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`: an analytic function
   vanishes near `p` exactly when all its restrictions to lines through `p` vanish near `0`.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_iteratedFDeriv_eq_zero`,
@@ -66,9 +75,14 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 * `AnalyticOnNhd.eqOn_zero_of_preconnected_of_forall_iteratedFDeriv_eq_zero`,
   `AnalyticOnNhd.eqOn_of_preconnected_of_forall_iteratedFDeriv_eq`: the corresponding identity
   principles on preconnected sets.
+* `AnalyticOnNhd.iteratedFDeriv_eq_zero_of_eventuallyEq_zero`: for a function analytic on a
+  preconnected space, an iterated derivative vanishing near one point vanishes everywhere, together
+  with all iterated derivatives of higher order.
 * `AnalyticOnNhd.subset_closure_setOf_ne_zero`: on a preconnected set, an analytic function not
   vanishing at some point does not vanish on a dense subset.
 * `AnalyticOnNhd.dense_setOf_ne_zero`: the same for a function analytic on the whole space.
+* `AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero`: on a preconnected open set, if a product
+  of analytic functions vanishes, one factor does.
 * `TauCeti.mem_interior_or_exists_eventually_frequently_ne_zero`: over an `RCLike` field, a point
   of an open set `U` either lies in the interior of the common zero set of a family of functions
   analytic on `U`, or one member of the family vanishes identically near none of the nearby points.
@@ -82,6 +96,7 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 public section
 
 open Filter Metric Topology
+open scoped ENNReal NNReal
 
 section NontriviallyNormedField
 
@@ -107,6 +122,55 @@ theorem ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq {n : ℕ}
     ext k
     exact hzero.apply_eq_zero k (v - v₀)
   exact (hq.hasSum_sub (Metric.mem_eball.2 (edist_lt_top v v₀))).unique hsum
+
+/-- The case of a complete codomain of `AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`.
+The proof is adapted from the closure step of Mathlib's
+`AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero_aux`
+(`Mathlib/Analysis/Analytic/Uniqueness.lean`). -/
+private theorem AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq_zero_of_completeSpace
+    [CompleteSpace F] {f : E → F} {x : E} (hf : AnalyticAt 𝕜 f x)
+    (h : ∃ᶠ y in 𝓝 x, f =ᶠ[𝓝 y] 0) : f =ᶠ[𝓝 x] 0 := by
+  -- Re-expand the power series of `f` at `x` around a point `y` near which `f` vanishes and with
+  -- `edist y x < r / 2`; its coefficients vanish, and it converges on a ball around `y` containing
+  -- `x`.
+  obtain ⟨p, r, hp⟩ := hf
+  obtain ⟨y, hy0, hyx⟩ : ∃ y, f =ᶠ[𝓝 y] 0 ∧ y ∈ Metric.eball x (r / 2) :=
+    (h.and_eventually (Metric.eball_mem_nhds x (ENNReal.half_pos hp.r_pos.ne'))).exists
+  have hA : (‖y - x‖₊ : ℝ≥0∞) < r / 2 := by
+    rwa [Metric.mem_eball, eDist_eq_eNorm_sub] at hyx
+  have hq : HasFPowerSeriesOnBall f (p.changeOrigin (y - x)) y (r / 2) := by
+    have := hp.changeOrigin (hA.trans_le ENNReal.half_le_self)
+    simp only [add_sub_cancel] at this
+    refine this.mono (ENNReal.half_pos hp.r_pos.ne') ?_
+    refine ENNReal.le_sub_of_add_le_left ENNReal.coe_ne_top ?_
+    exact (add_le_add hA.le le_rfl).trans (ENNReal.add_halves r).le
+  have hzero : HasFPowerSeriesAt 0 (p.changeOrigin (y - x)) y := hq.hasFPowerSeriesAt.congr hy0
+  filter_upwards [Metric.isOpen_eball.mem_nhds (by rwa [Metric.mem_eball, edist_comm] at hyx)]
+    with z hz
+  refine (hq.hasSum_sub hz).unique ?_
+  convert hasSum_zero (α := F) using 1
+  ext n
+  exact hzero.apply_eq_zero n _
+
+/-- **Vanishing near accumulating points.** If `f` is analytic at `x` and vanishes on a
+neighbourhood of points arbitrarily close to `x`, then `f` vanishes on a neighbourhood of `x`. No
+connectedness is needed. -/
+theorem AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq {f : E → F} {x : E}
+    (hf : AnalyticAt 𝕜 f x) (h : ∃ᶠ y in 𝓝 x, f =ᶠ[𝓝 y] 0) : f =ᶠ[𝓝 x] 0 := by
+  -- Pass to the completion of `F`, as in Mathlib's identity principle.
+  let e : F →L[𝕜] UniformSpace.Completion F := UniformSpace.Completion.toComplL
+  have he : (e ∘ f) =ᶠ[𝓝 x] 0 :=
+    ((e.analyticAt _).comp hf).eventuallyEq_zero_of_frequently_eventuallyEq_zero_of_completeSpace
+      (h.mono fun y hy ↦ hy.mono fun z hz ↦ by simp [hz])
+  exact he.mono fun z hz ↦ UniformSpace.Completion.coe_injective F (by simpa [e] using hz)
+
+/-- **Agreement near accumulating points.** If `f` and `g` are analytic at `x` and agree on a
+neighbourhood of points arbitrarily close to `x`, then they agree on a neighbourhood of `x`. -/
+theorem AnalyticAt.eventuallyEq_of_frequently_eventuallyEq {f g : E → F} {x : E}
+    (hf : AnalyticAt 𝕜 f x) (hg : AnalyticAt 𝕜 g x) (h : ∃ᶠ y in 𝓝 x, f =ᶠ[𝓝 y] g) :
+    f =ᶠ[𝓝 x] g :=
+  eventuallyEq_iff_sub.2 <| (hf.sub hg).eventuallyEq_zero_of_frequently_eventuallyEq <|
+    h.mono fun _ hy ↦ eventuallyEq_iff_sub.1 hy
 
 end NontriviallyNormedField
 
@@ -239,6 +303,27 @@ theorem AnalyticOnNhd.eqOn_of_preconnected_of_forall_iteratedFDeriv_eq
 
 end IteratedFDeriv
 
+section HigherIteratedFDeriv
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- If the `m`-th iterated derivative of a function analytic on a preconnected space vanishes near
+one point, then the `l`-th iterated derivative vanishes everywhere for every `l ≥ m`. -/
+theorem AnalyticOnNhd.iteratedFDeriv_eq_zero_of_eventuallyEq_zero [PreconnectedSpace E]
+    {f : E → F} (hf : AnalyticOnNhd 𝕜 f Set.univ) {m l : ℕ} (hml : m ≤ l) {x : E}
+    (hx : iteratedFDeriv 𝕜 m f =ᶠ[𝓝 x] 0) : iteratedFDeriv 𝕜 l f = 0 := by
+  have hm : iteratedFDeriv 𝕜 m f = 0 := funext fun y ↦
+    (hf.iteratedFDeriv_of_isOpen isOpen_univ m).eqOn_zero_of_preconnected_of_eventuallyEq_zero
+      isPreconnected_univ (Set.mem_univ x) hx (Set.mem_univ y)
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hml
+  -- `‖D^(i + m) f y‖ = ‖D^i (D^m f) y‖`, and `D^m f = 0`.
+  funext y
+  rw [Pi.zero_apply, ← norm_eq_zero, ← TauCeti.norm_iteratedFDeriv_iteratedFDeriv, hm]
+  simp
+
+end HigherIteratedFDeriv
+
 section NonvanishingSet
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -268,5 +353,27 @@ theorem AnalyticOnNhd.dense_setOf_ne_zero [PreconnectedSpace E] {f : E → F}
   hf.subset_closure_setOf_ne_zero isPreconnected_univ (Set.mem_univ z₀) hz₀ (Set.mem_univ x)
 
 end NonvanishingSet
+
+section Mul
+
+variable {𝕜 E A : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedRing A] [NormedAlgebra 𝕜 A] [NoZeroDivisors A]
+
+/-- **Analytic functions on a connected open set have no zero divisors.** If `f` and `g` are
+analytic on a preconnected open set `U` of a normed space, with values in a normed algebra without
+zero divisors, and `f g = 0` on `U`, then `f = 0` or `g = 0` on `U`. In one variable Mathlib's
+`AnalyticOnNhd.eq_zero_or_eq_zero_of_mul_eq_zero` needs no openness; in several variables zeros
+need not be isolated, and openness lets the identity principle apply near a point where `f ≠ 0`. -/
+theorem AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero {f g : E → A} {U : Set E}
+    (hf : AnalyticOnNhd 𝕜 f U) (hg : AnalyticOnNhd 𝕜 g U) (hU : IsPreconnected U)
+    (hUo : IsOpen U) (hfg : ∀ z ∈ U, f z * g z = 0) : Set.EqOn f 0 U ∨ Set.EqOn g 0 U := by
+  refine or_iff_not_imp_left.mpr fun h ↦ ?_
+  obtain ⟨z, hz, hfz⟩ : ∃ z ∈ U, f z ≠ 0 := by
+    simpa [Set.EqOn] using h
+  refine hg.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU hz ?_
+  filter_upwards [(hf z hz).continuousAt.eventually_ne hfz, hUo.mem_nhds hz] with w hw hwU
+  exact (mul_eq_zero.mp (hfg w hwU)).resolve_left hw
+
+end Mul
 
 end

@@ -16,11 +16,13 @@ simple root, the positive roots are the first six entries `α₁`, `α₂`, `α�
 
 The heights of the coroots against the simple coroots are the coordinate sums in the table
 `TauCeti.DynkinType.g2Coroot`, and a root is positive exactly when its coroot is, that is, when
-this height is positive.
+this height is positive. The heights of the roots are read off their fundamental-weight
+coordinates by the functional `(3, 5)`, which takes the value one on both simple roots.
 
 ## Main results
 
 * `TauCeti.DynkinType.height_flip_g2SimplyConnectedBase`: the heights of the coroots.
+* `TauCeti.DynkinType.height_g2SimplyConnectedBase`: the heights of the roots.
 * `TauCeti.DynkinType.mem_posRoots_g2_iff`: the positive roots are the first six table entries.
 * `TauCeti.DynkinType.posRootsFinset_g2`: the positive roots of the pinned `G₂` datum.
 
@@ -42,7 +44,7 @@ of its coordinates. -/
 @[simp] theorem height_flip_g2SimplyConnectedBase (k : Fin 12) :
     g2SimplyConnectedBase.flip.height k = g2Coroot k 0 + g2Coroot k 1 := by
   -- The coordinate sum takes the value `1` on both simple coroots, the standard basis vectors.
-  have h := apply_root_eq_height_zsmul g2SimplyConnectedRootDatum.flip g2SimplyConnectedBase.flip
+  have h := g2SimplyConnectedBase.flip.apply_root_eq_height_zsmul
     (Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 0 + Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 1)
     (c := 1) ?_ k
   · simpa using h.symm
@@ -50,6 +52,18 @@ of its coordinates. -/
     rw [Base.flip_support, g2SimplyConnectedBase_support, Finset.mem_insert,
       Finset.mem_singleton] at hj
     rcases hj with rfl | rfl <;> simp [g2Coroot_apply]
+
+/-- **The height of a root of the pinned `G₂` datum** in fundamental-weight coordinates: the
+functional `(3, 5)` takes the value one on both simple roots. -/
+@[simp] theorem height_g2SimplyConnectedBase (k : Fin 12) :
+    g2SimplyConnectedBase.height k = 3 * g2Root k 0 + 5 * g2Root k 1 := by
+  have h := g2SimplyConnectedBase.apply_root_eq_height_zsmul
+    (3 • Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 0 + 5 • Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 1)
+    (c := 1) ?_ k
+  · simpa using h.symm
+  · intro j hj
+    rw [g2SimplyConnectedBase_support, Finset.mem_insert, Finset.mem_singleton] at hj
+    rcases hj with rfl | rfl <;> simp [g2Root_apply]
 
 /-- The positive roots of the pinned `G₂` datum are the first six entries of its coordinate
 table. -/

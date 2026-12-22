@@ -32,6 +32,7 @@ loops at `1` of equal degree have the same class in `π₁(S¹, 1) ≅ ℤ`
 * `Circle.joined_iff_circleDegree_eq`: free loops of the circle are joined exactly when they
   have the same degree.
 * `ContinuousMap.circleDegree_zpow`: the free loop `ζ ↦ ζⁿ` has degree `n`.
+* `ContinuousMap.circleDegree_inv`: the reflection `ζ ↦ ζ⁻¹` has degree `-1`.
 * `Circle.freeLoopComponentsEquivInt`: `π₀(C(S¹, S¹)) ≃ ℤ`, by the degree.
 * `Circle.mooreFreeLoopComponentsEquivInt`: the same for the Moore free loop space.
 
@@ -72,6 +73,16 @@ theorem _root_.ContinuousMap.circleDegree_zpow (n : ℤ) :
         rw [ContinuousMap.toBasedLoop_apply]
         simp [unitToCircle_apply],
       degree_inv, degree_map_pow, degree_expLoop, mul_one]
+
+/-- **The reflection has degree `-1`.** Inversion `ζ ↦ ζ⁻¹`, complex conjugation on the unit
+circle, is the case `n = -1` of `ContinuousMap.circleDegree_zpow`. -/
+@[simp]
+theorem _root_.ContinuousMap.circleDegree_inv :
+    (Homeomorph.inv Circle).toContinuousMap.circleDegree = -1 := by
+  rw [← ContinuousMap.circleDegree_zpow (-1)]
+  congr 1
+  ext z
+  simp
 
 /-- **Free loops of the circle are classified by their degree.** Two maps `S¹ → S¹` are joined by
 a path in `C(S¹, S¹)` exactly when they have the same degree. -/

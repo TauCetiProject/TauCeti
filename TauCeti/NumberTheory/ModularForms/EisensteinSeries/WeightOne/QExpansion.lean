@@ -13,6 +13,10 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 /-!
 # The `q`-expansion of the weight-one Eisenstein series with character
 
+For an arbitrary residue weight `W`, the coefficients of the weighted weight-one series
+`E₁^W` (`TauCeti.EisensteinSeries.weightedE1MF`) at the period `N` are read off from its double
+series below (`TauCeti.EisensteinSeries.qExpansion_weightedE1MF_coeff`).
+
 For Dirichlet characters `ψ` modulo `u` and `φ` modulo `v` with `u v ∣ N` and the weight-one
 parity `ψ(-1) φ(-1) = -1`, we compute the `q`-expansion of the weight-one Eisenstein series with
 character `E₁^{ψ,φ}` (`TauCeti.EisensteinSeries.charE1MF`). Its constant coefficient is its value
@@ -38,6 +42,8 @@ and is `L φ̂(k / L)` otherwise. So only the pairs `(c, k) = (v c', L m)` contr
 
 ## Main results
 
+* `TauCeti.EisensteinSeries.qExpansion_weightedE1MF_coeff`: the coefficients of `E₁^W` at the
+  period `N`, for an arbitrary weight `W`.
 * `TauCeti.EisensteinSeries.qExpansion_charE1MF_coeff`: the coefficients of `E₁^{ψ,φ}`.
 * `TauCeti.EisensteinSeries.qExpansion_charE1MF_coeff_of_isPrimitive`: for primitive `φ`, the
   nonconstant coefficients are `2 (-2π i) g(φ⁻¹) / v` times the twisted divisor sums.
@@ -59,6 +65,32 @@ open scoped Real
 namespace TauCeti.EisensteinSeries
 
 variable {u v N : ℕ} [NeZero N] (ψ : DirichletCharacter ℂ u) (φ : DirichletCharacter ℂ v)
+
+/-- **The `q`-expansion of a weighted weight-one series at the period `N`.** In
+`q_N = e^(2π i z / N)`, the constant coefficient of `E₁^W` is its value at `i∞`
+(`valueAtInfty_weightedE1`), and for `n ≥ 1` its `n`-th coefficient is
+`-2π i / N ∑_{c k = n} 𝓕h_c(-k)`, where `𝓕` is the discrete Fourier transform modulo `N` and
+`h_c(d) = W(c, d) - W(-c, -d)` folds the rows `c` and `-c` together: the formula of weight `k ≥ 3`
+(`TauCeti.EisensteinSeries.qExpansion_coeff_of_coe_eq_weightedEisensteinSeries`) at `k = 1`. -/
+theorem qExpansion_weightedE1MF_coeff (W : (Fin 2 → ZMod N) → ℂ) (n : ℕ) :
+    (qExpansion N (weightedE1MF W)).coeff n =
+      if n = 0 then valueAtInfty (weightedE1 W)
+      else -2 * π * I / N * ∑ x ∈ n.divisorsAntidiagonal,
+        𝓕 (fun d ↦ W ![(x.1 : ZMod N), d] - W ![-(x.1 : ZMod N), -d]) (-(x.2 : ZMod N)) := by
+  -- the inner sums of the double series are discrete Fourier coefficients
+  have hw (c k : ℕ) : ∑ j, (W ![(c : ZMod N), j] - W ![-(c : ZMod N), -j]) *
+      stdAddChar ((k : ZMod N) * j) =
+        𝓕 (fun d ↦ W ![(c : ZMod N), d] - W ![-(c : ZMod N), -d]) (-(k : ZMod N)) := by
+    rw [dft_apply]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [smul_eq_mul, mul_comm, mul_neg, neg_neg, mul_comm j]
+  refine qExpansion_coeff_of_hasSum_pnat (f := weightedE1MF W) (Nat.cast_pos.mpr (NeZero.pos N))
+    (by simp [CongruenceSubgroup.strictPeriods_Gamma]) _ _
+    (fun c k ↦ 𝓕 (fun d ↦ W ![(c : ZMod N), d] - W ![-(c : ZMod N), -d]) (-(k : ZMod N)))
+    (fun τ ↦ ?_) n
+  have hq : Function.Periodic.qParam N τ = cexp (2 * π * I * τ / N) := by
+    simp [Function.Periodic.qParam]
+  simpa only [hq, hw, coe_weightedE1MF] using hasSum_weightedE1_sub_valueAtInfty W τ
 
 /-- Under the weight-one parity `ψ(-1) φ(-1) = -1`, the odd part of the character weight at
 `(c, j)` is `2 ψ(c / v) φ⁻¹(j)` if `v ∣ c`, and `0` otherwise. -/
@@ -177,36 +209,12 @@ theorem qExpansion_charE1MF_coeff [NeZero v] (huv : u * v ∣ N) (hpar : ψ (-1)
           else π * I * (2 * (a 0).val / N - 1)
       else 2 * (-2 * π * I) / v *
         ∑ x ∈ n.divisorsAntidiagonal, ψ x.1 * 𝓕 ⇑(φ⁻¹) (-(x.2 : ZMod v)) := by
-  set K : ℂ := 2 * (-2 * π * I) / v
-  set V := valueAtInfty (weightedE1 (charWeight N ψ φ))
-  set a : ℕ → ℂ := fun n ↦ ∑ x ∈ n.divisorsAntidiagonal, ψ x.1 * 𝓕 ⇑(φ⁻¹) (-(x.2 : ZMod v))
-    with ha
-  set b : ℕ → ℂ := fun n ↦ if n = 0 then V else K * a n
-  suffices h : ∀ τ : ℍ, HasSum (fun m ↦ b m • Function.Periodic.qParam 1 τ ^ m)
-      (charE1MF ψ φ huv τ) by
-    rw [← ModularFormClass.qExpansion_coeff_unique one_pos
-      (TauCeti.one_mem_strictPeriods_Gamma1_map N) h n]
-    simp only [b, V, valueAtInfty_weightedE1, a, K]
-  intro τ
-  set q := cexp (2 * π * I * τ)
-  have hq : Function.Periodic.qParam 1 τ = q := by
-    simp [Function.Periodic.qParam, q]
-  -- regroup the double series by `n = c m`; each group carries `q ^ n`
-  have hgroup (n : ℕ+) : ∑ x ∈ (n : ℕ).divisorsAntidiagonal,
-      K * (ψ x.1 * 𝓕 ⇑(φ⁻¹) (-(x.2 : ZMod v))) * q ^ (x.1 * x.2) = K * a n * q ^ (n : ℕ) := by
-    rw [ha, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun x hx ↦ ?_
-    rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
-  have H := (hasSum_charE1MF ψ φ huv hpar τ).sum_divisorsAntidiagonal
-    (f := fun c m ↦ K * (ψ c * 𝓕 ⇑(φ⁻¹) (-(m : ZMod v))) * q ^ (c * m))
-  simp_rw [hgroup] at H
-  have H' := (hasSum_pnat_iff (f := fun n : ℕ ↦ K * a n * q ^ n)).mp H
-  convert! H'.add (hasSum_ite_eq 0 V) using 1
-  · ext m
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [b, a, hq]
-    · simp [b, hm, hq]
-  · simp [a, V]
+  rw [qExpansion_coeff_of_hasSum_pnat one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map N)
+    (valueAtInfty (weightedE1 (charWeight N ψ φ))) (2 * (-2 * π * I) / v)
+    (fun c m ↦ ψ c * 𝓕 ⇑(φ⁻¹) (-(m : ZMod v))) (fun τ ↦ ?_) n, valueAtInfty_weightedE1]
+  have hq : Function.Periodic.qParam 1 τ = cexp (2 * π * I * τ) := by
+    simp [Function.Periodic.qParam]
+  simpa only [hq] using hasSum_charE1MF ψ φ huv hpar τ
 
 /-- **The `q`-expansion of the weight-one Eisenstein series with character, for primitive `φ`.**
 Under the hypotheses of `qExpansion_charE1MF_coeff`, the Fourier transform of `φ⁻¹` is a multiple

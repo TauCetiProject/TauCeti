@@ -36,6 +36,8 @@ the adic spectra of the Tate algebras `K⟨X₁, …, Xₙ⟩`.
 
 ## Main definitions
 
+* `RingHom.powerBoundedRestrict` restricts an isometric embedding of ultrametric fields
+  to their power-bounded subrings and reflects divisibility.
 * `TauCeti.Huber.powerBoundedSubringEquivInteger`: the canonical ring isomorphism `K° ≃+* 𝒪[K]`
   for an ultrametric normed field `K`.
 * `TauCeti.Huber.integerToPowerBounded`: the homomorphism `𝒪[K] →+* A°` for a nonarchimedean
@@ -49,6 +51,8 @@ the adic spectra of the Tate algebras `K⟨X₁, …, Xₙ⟩`.
   `‖u‖ * c ≤ 1` and `‖b‖ ≤ c`, then `φ u * b` is power-bounded.
 * `TauCeti.Huber.isPowerBounded_iff_norm_le_one`: in a normed division ring an element is
   power-bounded exactly when its norm is at most one.
+* `TauCeti.Huber.setOf_forall_isPowerBounded_eq_closedBall`: finite tuples of power-bounded
+  elements form the closed unit ball.
 * `TauCeti.Huber.IsUniform.of_normedDivisionRing`: normed division rings are uniform.
 * `TauCeti.Huber.isPowerBounded_algebraMap_of_norm_le_one`: in a topological algebra over a
   nontrivially normed field, scalars of norm at most one are power-bounded.
@@ -63,9 +67,12 @@ the adic spectra of the Tate algebras `K⟨X₁, …, Xₙ⟩`.
   than one is a pseudouniformiser.
 * `TauCeti.Huber.isPseudoUniformizer_iff_norm_lt_one`: in a normed division ring the
   pseudouniformisers are the nonzero elements of norm less than one.
-* `TauCeti.Huber.coe_powerBoundedSubring_eq_closedBall` and
+* `TauCeti.Huber.coe_powerBoundedSubring_eq_closedBall`,
+  `TauCeti.Huber.isClosed_powerBoundedSubring`,
+  `TauCeti.Huber.completeSpace_powerBoundedSubring`, and
   `TauCeti.Huber.powerBoundedSubring_eq_integer`: in an ultrametric normed field `K°` is the
-  closed unit ball, equal as a subring to `𝒪[K]`.
+  closed unit ball (hence closed, and complete when `K` is complete), equal as a subring to
+  `𝒪[K]`.
 * `TauCeti.Huber.powerBoundedSubring.dvd_iff_norm_le` and
   `TauCeti.Huber.powerBoundedSubring.isUnit_iff_norm_eq_one`: in an ultrametric normed field
   divisibility in `K°` is comparison of norms and units of `K°` are the elements of norm one.
@@ -79,6 +86,7 @@ the adic spectra of the Tate algebras `K⟨X₁, …, Xₙ⟩`.
   with a unit of norm less than one is a Tate ring.
 * `TauCeti.Huber.IsTateRing.of_nontriviallyNormedField`: a nontrivially normed field with an
   ultrametric norm is a Tate ring; for instance `ℚ_[p]`.
+* `TauCeti.Huber.IsHuberRing.of_normedField`: every ultrametric normed field is a Huber ring.
 * `TauCeti.Huber.IsTateRing.of_normedAlgebra`: an ultrametric seminormed algebra over a
   nontrivially normed field is Tate, without requiring its norm at one to equal one.
 * `TauCeti.Huber.exists_subring_ball_subset_forall_norm_le`: in such an algebra, finitely many
@@ -246,6 +254,13 @@ theorem isPseudoUniformizer_iff_norm_lt_one {ϖ : K} :
   rw [isPseudoUniformizer_iff, isUnit_iff_ne_zero]
   exact and_congr_right fun _ ↦ tendsto_pow_atTop_nhds_zero_iff_norm_lt_one
 
+/-- In a normed division ring `K`, the finite tuples of power-bounded elements form the closed unit
+ball in `ι → K`. -/
+theorem setOf_forall_isPowerBounded_eq_closedBall {ι : Type*} [Fintype ι] :
+    {a : ι → K | ∀ i, IsPowerBounded (a i)} = Metric.closedBall (0 : ι → K) 1 := by
+  ext a
+  simp [Metric.mem_closedBall, pi_norm_le_iff_of_nonneg zero_le_one]
+
 end NormedDivisionRing
 
 section UltrametricDvd
@@ -379,6 +394,16 @@ theorem coe_powerBoundedSubring_eq_closedBall :
   ext x
   simp
 
+/-- The power-bounded subring `K°` of an ultrametric normed field is closed in `K`. -/
+theorem isClosed_powerBoundedSubring :
+    IsClosed (powerBoundedSubring K : Set K) :=
+  (coe_powerBoundedSubring_eq_closedBall K).symm ▸ Metric.isClosed_closedBall
+
+/-- The power-bounded subring `K°` of a complete ultrametric normed field is complete. -/
+instance completeSpace_powerBoundedSubring [CompleteSpace K] :
+    CompleteSpace (powerBoundedSubring K) :=
+  (isClosed_powerBoundedSubring K).completeSpace_coe
+
 end Ultrametric
 
 /-- **An ultrametric seminormed ring has an open bounded subring**: the elements
@@ -422,6 +447,13 @@ instance IsTateRing.of_nontriviallyNormedField (K : Type*) [NontriviallyNormedFi
   obtain ⟨ϖ, h0, h1⟩ := NormedField.exists_norm_lt_one K
   exact IsTateRing.of_isUnit_norm_lt_one (isUnit_iff_ne_zero.mpr (norm_pos_iff.mp h0)) h1
 
+/-- **Every ultrametric normed field is a Huber ring.** -/
+theorem IsHuberRing.of_normedField (K : Type*) [NormedField K]
+    [IsUltrametricDist K] : IsHuberRing K := by
+  rcases NormedField.discreteTopology_or_nontriviallyNormedField K with _ | ⟨_, rfl⟩
+  · exact IsHuberRing.of_discreteTopology K
+  · exact (IsTateRing.of_nontriviallyNormedField K).toIsHuberRing
+
 /-- An ultrametric seminormed algebra over a nontrivially normed field is a Tate ring.
 No normalisation of the algebra norm at one is required. -/
 theorem IsTateRing.of_normedAlgebra (K : Type*) [NontriviallyNormedField K]
@@ -451,3 +483,64 @@ theorem exists_subring_ball_subset_forall_norm_le (K : Type*) [NontriviallyNorme
   exact ⟨Q.ringOfDefinition, r, N, hr, fun t ht ↦ P.mem_adjoin_of_mem T hT ht, hball, hN⟩
 
 end TauCeti.Huber
+
+namespace RingHom
+
+open TauCeti.Huber
+
+variable {L M N : Type*} [NormedField L] [NormedField M] [NormedField N]
+  [IsUltrametricDist L] [IsUltrametricDist M] [IsUltrametricDist N]
+
+/-- The restriction of an isometric field embedding to the rings of integers. -/
+noncomputable def powerBoundedRestrict (f : L →+* M) (hf : Isometry f) :
+    powerBoundedSubring L →+* powerBoundedSubring M :=
+  f.restrict _ _ fun x hx ↦ by
+    simpa only [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one,
+      hf.norm_map_of_map_zero (map_zero f)] using hx
+
+@[simp]
+theorem coe_powerBoundedRestrict (f : L →+* M) (hf : Isometry f) (x : powerBoundedSubring L) :
+    (f.powerBoundedRestrict hf x : M) = f x := (rfl)
+
+@[simp]
+theorem powerBoundedRestrict_id :
+    (RingHom.id L).powerBoundedRestrict isometry_id = RingHom.id (powerBoundedSubring L) :=
+  (rfl)
+
+/-- Restriction to integer rings respects composition of isometric embeddings. -/
+theorem powerBoundedRestrict_comp (g : M →+* N) (f : L →+* M) (hg : Isometry g)
+    (hf : Isometry f) :
+    (g.comp f).powerBoundedRestrict (hg.comp hf) =
+      (g.powerBoundedRestrict hg).comp (f.powerBoundedRestrict hf) := (rfl)
+
+/-- The embedding of integer rings preserves distances. -/
+theorem isometry_powerBoundedRestrict (f : L →+* M) (hf : Isometry f) :
+    Isometry (f.powerBoundedRestrict hf) :=
+  Isometry.of_dist_eq fun x y ↦ hf.dist_eq x y
+
+/-- An isometric extension of ultrametric fields reflects divisibility of integers. -/
+@[simp]
+theorem powerBoundedRestrict_dvd_iff (f : L →+* M) (hf : Isometry f)
+    {a b : powerBoundedSubring L} :
+    f.powerBoundedRestrict hf a ∣ f.powerBoundedRestrict hf b ↔ a ∣ b := by
+  simp only [powerBoundedSubring.dvd_iff_norm_le, coe_powerBoundedRestrict,
+    hf.norm_map_of_map_zero (map_zero f)]
+
+/-- The integer ring of a dense subfield is dense in the ambient integer ring. -/
+theorem denseRange_powerBoundedRestrict (f : L →+* M) (hf : Isometry f) (hd : DenseRange f) :
+    DenseRange (f.powerBoundedRestrict hf) := by
+  refine Metric.denseRange_iff.mpr fun x ε hε ↦ ?_
+  obtain ⟨y, hy⟩ := hd.exists_dist_lt (x : M) (lt_min hε one_pos)
+  have hx : (x : M) ∈ Metric.closedBall 0 1 := by
+    rw [← coe_powerBoundedSubring_eq_closedBall]
+    exact x.property
+  have hfy : f y ∈ Metric.closedBall 0 1 := by
+    rw [IsUltrametricDist.closedBall_eq_of_mem hx, Metric.mem_closedBall, dist_comm]
+    exact (lt_min_iff.mp hy).2.le
+  have hy' : y ∈ powerBoundedSubring L := by
+    rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one,
+      ← hf.norm_map_of_map_zero (map_zero f) y]
+    exact mem_closedBall_zero_iff.mp hfy
+  exact ⟨⟨y, hy'⟩, (lt_min_iff.mp hy).1⟩
+
+end RingHom
