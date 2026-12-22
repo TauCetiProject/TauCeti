@@ -12,10 +12,10 @@ public import Mathlib.LinearAlgebra.Reflection
 public import TauCeti.RepresentationTheory.OrbitSpace
 public import Mathlib.Topology.Homeomorph.Defs
 import Mathlib.Algebra.Module.Submodule.Union
-import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Order.Filter.Finite
 import Mathlib.RepresentationTheory.Stabilizer
+import TauCeti.Analysis.Convex.ZeroLocus
 import TauCeti.LinearAlgebra.Reflection
 
 /-!
@@ -187,22 +187,15 @@ theorem _root_.Convex.subset_closure_inter_openChamber [Finite ι] [TopologicalS
     (hKC : K ⊆ closedChamber α x₀) {s : Set ι} (hs : ∀ i ∈ s, (∃ q ∈ K, α i q ≠ 0) ∧ α i x₀ ≠ 0) :
     K ⊆ closure (K ∩ openChamber (fun i : s ↦ α i) x₀) := by
   intro k hk
-  have := Fintype.ofFinite s
-  choose q hqK hq using fun i : s ↦ (hs i i.property).1
-  -- The barycentre `c` of `k` and the points `q i` lies in `K` and in the open chamber.
-  let v : Option s → V := fun j ↦ j.elim k q
-  have hv (j : Option s) : v j ∈ K := by cases j <;> simp [v, hk, hqK]
-  have hn : (0 : ℝ) < Fintype.card (Option s) := Nat.cast_pos.2 Fintype.card_pos
-  let c := ∑ j, (Fintype.card (Option s) : ℝ)⁻¹ • v j
-  have hcK : c ∈ K := hK.sum_mem (fun _ _ ↦ inv_nonneg.2 hn.le)
-    (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_inv_cancel₀ hn.ne']) fun j _ ↦
-      hv j
+  -- A point `c` of `K` off every wall `ker α i`, `i ∈ s`, lies in the open chamber.
+  obtain ⟨c, hcK, hc₀⟩ := hK.exists_mem_zero_iff_forall ⟨k, hk⟩
+    (fun i : s ↦ (-(α i x₀ • α i)).toAffineMap) fun i x hx ↦ by
+      simpa [mul_comm] using mem_closedChamber.1 (hKC hx) i
   have hc (i : s) : 0 < α i c * α i x₀ := by
-    simp only [c, map_sum, map_smul, smul_eq_mul, Finset.sum_mul, mul_assoc]
-    exact Finset.sum_pos' (fun j _ ↦ mul_nonneg (inv_nonneg.2 hn.le)
-        (mem_closedChamber.1 (hKC (hv j)) i))
-      ⟨some i, Finset.mem_univ _, mul_pos (inv_pos.2 hn) ((mem_closedChamber.1 (hKC (hqK i)) i)
-        |>.lt_of_ne (mul_ne_zero (hq i) (hs i i.property).2).symm)⟩
+    obtain ⟨q, hqK, hq⟩ := (hs i i.property).1
+    refine (mem_closedChamber.1 (hKC hcK) i).lt_of_ne fun h ↦
+      mul_ne_zero (hs i i.property).2 hq ?_
+    simpa using (hc₀ i).1 (by simpa [mul_comm] using h.symm) q hqK
   -- The open segment from `k` to `c` lies in `K` and in the open chamber, and accumulates at `k`.
   refine closure_mono ?_ (segment_subset_closure_openSegment (left_mem_segment ℝ k c))
   rintro _ ⟨a, b, ha, hb, hab, rfl⟩

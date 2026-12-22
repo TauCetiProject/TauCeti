@@ -15,8 +15,9 @@ Let `α i`, for `i` in a finite type, be linear forms on a real normed space `E`
 Let `f : X → E` take values in the closed chamber of `x₀` (`TauCeti.closedChamber`), and let `s` be
 the set of indices `i` for which `α i ∘ f` is not identically zero. Then `f` maps into the face of
 the chamber cut out by the forms `α i`, `i ∉ s`. The **generic part** of `f` is the set of points
-mapped into the open chamber of `x₀` for the forms `α i`, `i ∈ s` (`TauCeti.openChamber`): the
-points whose image lies on no hyperplane `ker α i` other than those containing the whole image.
+mapped into the open chamber of `x₀` for the forms `α i`, `i ∈ s` (`TauCeti.openChamber`). If
+`α i x₀ ≠ 0` for every `i ∈ s`, these are the points whose image lies on no hyperplane `ker α i`
+other than those containing the whole image; otherwise the generic part is empty.
 
 This file shows that the generic part is dense and preconnected as soon as `f` is locally convex on
 a dense preconnected set. Suppose that `α i ∘ f` is continuous for every `i`, and that every point
@@ -25,21 +26,22 @@ the generic part is preconnected (`TauCeti.isPreconnected_preimage_openChamber_o
 and it is dense if `α i x₀ ≠ 0` for `i ∈ s` (`TauCeti.dense_preimage_openChamber_of_isConvexChart`).
 
 * **In one chart.** The image `f '' U` of a convexity chart is a convex subset of the closed
-  chamber, so its points off the hyperplanes `ker α i` that miss some of its points are dense in it
-  (`Convex.subset_closure_inter_openChamber`). Their preimages in `U` form a dense
-  (`TauCeti.IsConvexChart.subset_closure_inter_preimage`) and preconnected
-  (`TauCeti.IsConvexChart.isPreconnected_inter_preimage_of_convex`) subset of `U`.
+  chamber, so its points in the open chamber of `x₀` for the forms `α i` vanishing neither at `x₀`
+  nor on all of `f '' U` are dense in it (`Convex.subset_closure_inter_openChamber`). Their
+  preimages in `U` form a dense (`TauCeti.IsConvexChart.subset_closure_inter_preimage`) and
+  preconnected (`TauCeti.IsConvexChart.isPreconnected_inter_preimage_of_convex`) subset of `U`.
 * **The forms vanishing near a point of `P`.** Suppose that `α i ∘ f` vanishes on a chart around a
   point of `P`, so that the interior `O` of its zero set meets `P`. The trace of `O` on `P` is open
   in `P`. It is also closed in `P`: a chart `V` around a point of `P` in the closure of `O` meets
   `O`, and unless `α i ∘ f` vanishes on all of `V`, the points of `V` off `ker α i` are dense in
   `V`, so some of them lie in `O`, which is absurd. As `P` is preconnected, `O` contains `P`, and as
   `P` is dense, `α i ∘ f` vanishes everywhere. So for `i ∈ s`, the form `α i ∘ f` does not vanish
-  identically on any chart around a point of `P`, and the generic part meets such a chart in a
-  dense preconnected subset of it.
-* **Gluing.** Hence the generic part is dense. It is preconnected by the dense-subset criterion
+  identically on any chart around a point of `P`. If moreover `α i x₀ ≠ 0` for `i ∈ s`, the
+  generic part meets such a chart in a dense preconnected subset of it.
+* **Gluing.** Hence, if `α i x₀ ≠ 0` for `i ∈ s`, the generic part is dense. It is then
+  preconnected by the dense-subset criterion
   (`IsPreconnected.of_subset_closure_of_isPreconnected_inter`) inside the preconnected set obtained
-  by adding to it the points of `P`.
+  by adding to it the points of `P`. Otherwise the generic part is empty.
 
 The application is Kirwan's convexity theorem on the closed Weyl chamber, where the generic part
 of the chamber map is the preimage of the open star of the principal face
@@ -136,8 +138,10 @@ theorem dense_preimage_openChamber_of_isConvexChart :
 include hf hfC hP hPd hloc in
 /-- **The generic part of a locally convex map is preconnected.** Let `f` take values in the closed
 chamber of `x₀`, with `α i ∘ f` continuous for every `i`. If every point of a dense preconnected
-set `P` lies in a convexity chart of `f`, then the points mapped off every hyperplane `ker α i`
-that does not contain the whole image of `f` form a preconnected set. -/
+set `P` lies in a convexity chart of `f`, then the points mapped into the open chamber of `x₀` for
+the forms `α i` not vanishing on the whole image of `f` form a preconnected set. If `α i x₀ ≠ 0`
+for each of these forms, these are the points mapped off the hyperplanes `ker α i` of these forms;
+otherwise the set is empty. -/
 theorem isPreconnected_preimage_openChamber_of_isConvexChart :
     IsPreconnected (f ⁻¹' openChamber (fun i : {i | ∃ y, α i (f y) ≠ 0} ↦ α i) x₀) := by
   by_cases h₀ : ∀ i, (∃ y, α i (f y) ≠ 0) → α i x₀ ≠ 0
