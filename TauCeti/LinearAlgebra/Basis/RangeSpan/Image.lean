@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.RangeSpan

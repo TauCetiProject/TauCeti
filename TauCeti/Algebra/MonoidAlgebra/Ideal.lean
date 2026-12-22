@@ -171,6 +171,7 @@ section CommRing
 
 variable [CommRing R] [AddCommMonoid M] {D : Set M} (hD : ∀ d m, m ∈ D → d + m ∈ D)
 
+omit [AddCommMonoid M] in
 private theorem basis_repr_apply (p : AddMonoidAlgebra R M) (m : M) :
     (AddMonoidAlgebra.basis M R).repr p m = p.coeff m := rfl
 
