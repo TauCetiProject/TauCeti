@@ -116,6 +116,13 @@ theorem circleEquivariantFunction_apply (s : M → ℂ) (p : P) :
     circleEquivariantFunction s p = (zP p : ℂ) * s (πP p) :=
   (rfl)
 
+/-- The equivariant function of `s` is the fibre coordinate acting on `s ∘ π` through the action
+of the circle on `ℂ` by multiplication. -/
+theorem circleEquivariantFunction_eq_smul (s : M → ℂ) :
+    circleEquivariantFunction s = fun p ↦ zP p • s (πP p) := by
+  funext p
+  rw [circleEquivariantFunction_apply, Circle.smul_def, smul_eq_mul]
+
 /-- The equivariant function of `s` at `(x, z)` is `z s(x)`. -/
 @[simp]
 theorem circleEquivariantFunction_homeomorph (s : M → ℂ) (x : M) (z : Circle) :
@@ -220,12 +227,8 @@ def circleEquivariantFunctionEquiv : (M → ℂ) ≃ₗ[ℂ] circleEquivariantFu
   toFun s :=
     ⟨circleEquivariantFunction s, circleEquivariantFunction_mem_circleEquivariantFunctions s⟩
   invFun u := (u : P → ℂ) ∘ ManifoldTotalSpace.unitSection M Circle
-  map_add' s t := Subtype.ext <| funext fun p ↦ by
-    simp only [circleEquivariantFunction_apply, Pi.add_apply, Submodule.coe_add, mul_add]
-  map_smul' c s := Subtype.ext <| funext fun p ↦ by
-    simp only [circleEquivariantFunction_apply, Pi.smul_apply, smul_eq_mul,
-      SetLike.val_smul, RingHom.id_apply]
-    ring
+  map_add' s t := Subtype.ext (circleEquivariantFunction_add s t)
+  map_smul' c s := Subtype.ext (circleEquivariantFunction_smul c s)
   left_inv s := funext (circleEquivariantFunction_unitSection s)
   right_inv u := Subtype.ext (eq_circleEquivariantFunction_of_mem u.property).symm
 
@@ -254,10 +257,11 @@ theorem contMDiff_circleEquivariantFunction_iff {n : ℕ∞ω} {s : M → ℂ} :
     exact (h.comp ManifoldTotalSpace.contMDiff_unitSection).congr fun x ↦
       (circleEquivariantFunction_unitSection s x).symm
   · -- `s♯` is the fibre coordinate acting on `s` composed with the projection.
-    exact ((ContMDiffSMul.contMDiff_smul (I := 𝓡 1) (I' := 𝓘(ℝ, ℂ))).comp
+    rw [circleEquivariantFunction_eq_smul]
+    exact (ContMDiffSMul.contMDiff_smul (I := 𝓡 1) (I' := 𝓘(ℝ, ℂ))).comp
       (ManifoldTotalSpace.contMDiff_trivialFiberCoord.prodMk
         (h.comp (ManifoldTotalSpace.contMDiff_proj n Circle (Bundle.Trivial M Circle) I
-          (𝓡 1))))).congr fun p ↦ Circle.smul_def _ _
+          (𝓡 1))))
 
 variable [IsManifold I ∞ M]
 
@@ -297,6 +301,39 @@ theorem circleEquivariantFunction_horizontalLift_eq_iff (θ : SmoothForm I M ℝ
 
 /-! ### Derivatives -/
 
+omit [IsManifold I ∞ M] in
+/-- The circle acts on `ℂ` infinitesimally by `ξ ↦ i ξ`, in the coordinate of its Lie algebra that
+sends the generator of `t ↦ exp (i t)` to `1`. -/
+private theorem fundamentalLinearMap_circle_apply_eq_mul (ξ : GroupLieAlgebra (𝓡 1) Circle)
+    (v : ℂ) :
+    fundamentalLinearMap (𝓡 1) Circle ℂ ξ v =
+      (circleGroupLieAlgebraEquiv ξ : ℂ) * (Complex.I * v) := by
+  rw [fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I,
+    imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv, Complex.real_smul, smul_eq_mul,
+    mul_assoc]
+
+omit [IsManifold I ∞ M] in
+/-- The Leibniz rule for `s♯`, the fibre coordinate `z` acting on `s ∘ π`: on a tangent vector `w`
+at `p = (x, z)`, `ds♯ (w) = z (ds (dπ w) + c i s(x))`, where `c` is the coordinate of the left
+logarithmic derivative `z⁻¹ dz (w)` of the fibre coordinate. -/
+private theorem mvfderiv_circleEquivariantFunction_eq {s : M → ℂ} {p : P}
+    (hs : MDifferentiableAt I 𝓘(ℝ, ℂ) s (πP p)) (w : TangentSpace (I.prod (𝓡 1)) p) :
+    mvfderiv (I.prod (𝓡 1)) (circleEquivariantFunction s) p w =
+      (zP p : ℂ) * (mvfderiv I s (πP p) (mfderiv (I.prod (𝓡 1)) I πP p w) +
+        (circleGroupLieAlgebraEquiv (mfderiv (𝓡 1) (𝓡 1) ((zP p)⁻¹ * ·) (zP p)
+          (mfderiv (I.prod (𝓡 1)) (𝓡 1) zP p w) : GroupLieAlgebra (𝓡 1) Circle) : ℂ) *
+          (Complex.I * s (πP p))) := by
+  have hz : MDifferentiableAt (I.prod (𝓡 1)) (𝓡 1) zP p :=
+    (ManifoldTotalSpace.contMDiff_trivialFiberCoord (n := 1) p).mdifferentiableAt one_ne_zero
+  have hπ : MDifferentiableAt (I.prod (𝓡 1)) I πP p :=
+    ManifoldTotalSpace.mdifferentiableAt_proj _
+  rw [circleEquivariantFunction_eq_smul]
+  refine (mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap hz (hs.comp p hπ) w).trans ?_
+  rw [mvfderiv_comp_apply p hs hπ, Function.comp_apply, Circle.smul_def, smul_eq_mul]
+  -- The Lie-algebra element is passed by congruence, because it is typed as a tangent vector at
+  -- `z⁻¹ z` rather than at `1`.
+  exact congrArg (fun v ↦ (zP p : ℂ) * (_ + v)) (fundamentalLinearMap_circle_apply_eq_mul _ _)
+
 /-- **Derivatives of equivariant functions.** If the section `s` of the trivial line is
 differentiable at the base point `x` of `p = (x, z)`, then on a tangent vector `w` at `p` the
 derivative of its equivariant function is
@@ -312,33 +349,16 @@ theorem mvfderiv_circleEquivariantFunction (θ : SmoothForm I M ℝ 1) (ℏ : �
       (zP p : ℂ) * (exactPrequantumConnection θ ℏ s (πP p) (mfderiv (I.prod (𝓡 1)) I πP p w) +
         (circleGroupLieAlgebraEquiv ((exactPrequantumConnectionForm θ ℏ).val p ![w]) : ℂ) *
           (Complex.I * s (πP p))) := by
-  have hz : MDifferentiableAt (I.prod (𝓡 1)) (𝓡 1) zP p :=
-    (ManifoldTotalSpace.contMDiff_trivialFiberCoord (n := 1) p).mdifferentiableAt one_ne_zero
-  have hπ : MDifferentiableAt (I.prod (𝓡 1)) I πP p :=
-    ManifoldTotalSpace.mdifferentiableAt_proj _
-  -- The circle acts on `ℂ` infinitesimally by `ξ ↦ i ξ`, in the coordinate of its Lie algebra.
-  have hfund (ξ : GroupLieAlgebra (𝓡 1) Circle) (v : ℂ) :
-      fundamentalLinearMap (𝓡 1) Circle ℂ ξ v =
-        (circleGroupLieAlgebraEquiv ξ : ℂ) * (Complex.I * v) := by
-    rw [fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I,
-      imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv, Complex.real_smul, smul_eq_mul,
-      mul_assoc]
   -- The left logarithmic derivative of the fibre coordinate is the trivial connection `dt`.
   have hξ : (mfderiv (𝓡 1) (𝓡 1) ((zP p)⁻¹ * ·) (zP p) (mfderiv (I.prod (𝓡 1)) (𝓡 1) zP p w) :
       GroupLieAlgebra (𝓡 1) Circle) =
       (PrincipalBundle.trivialConnectionForm M Circle I (𝓡 1)).val p ![w] := by
     rw [PrincipalBundle.trivialConnectionForm_def, SmoothForm.mpullback_apply_one,
       leftMaurerCartanForm_apply]
-  -- `s♯` is the fibre coordinate acting on `s ∘ π`, so the Leibniz rule for the action gives
-  -- `ds♯ (w) = z (ds (dπ w) + i dt(w) s(x))`. The Lie-algebra element is passed by congruence,
-  -- because it is typed as a tangent vector at `z⁻¹ z` rather than at `1`.
-  have h := mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap hz (hs.comp p hπ) w
-  refine h.trans <| (congrArg (zP p • ·) <| congrArg₂ (· + ·) (mvfderiv_comp_apply p hs hπ w)
-    ((congrArg (fun ξ ↦ fundamentalLinearMap (𝓡 1) Circle ℂ ξ (s (πP p))) hξ).trans
-      (hfund _ _))).trans ?_
-  -- It remains to expand `∇ = d + iθ/ℏ` and `a = dt - θ/ℏ`, whose `θ` terms cancel.
-  rw [exactPrequantumConnection_apply, exactPrequantumConnectionForm_def, Circle.smul_def,
-    smul_eq_mul]
+  -- So `ds♯ (w) = z (ds (dπ w) + i dt(w) s(x))`; it remains to expand `∇ = d + iθ/ℏ` and
+  -- `a = dt - θ/ℏ`, whose `θ` terms cancel.
+  rw [mvfderiv_circleEquivariantFunction_eq hs, hξ, exactPrequantumConnection_apply,
+    exactPrequantumConnectionForm_def]
   simp only [Submodule.coe_sub, Pi.sub_apply, SmoothForm.mpullback_apply_one,
     SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, map_sub, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.apply_symm_apply, sub_apply, Submodule.coe_smul, Pi.smul_apply,
@@ -356,26 +376,14 @@ theorem mvfderiv_circleEquivariantFunction_rightFundamentalVectorField {s : M �
     mvfderiv (I.prod (𝓡 1)) (circleEquivariantFunction s) p
         (rightFundamentalVectorField (I.prod (𝓡 1)) ξ p) =
       (circleGroupLieAlgebraEquiv ξ : ℂ) * (Complex.I * circleEquivariantFunction s p) := by
-  set V := rightFundamentalVectorField (I := 𝓡 1) (G := Circle) (I.prod (𝓡 1)) ξ p
   have hz : MDifferentiableAt (I.prod (𝓡 1)) (𝓡 1) zP p :=
     (ManifoldTotalSpace.contMDiff_trivialFiberCoord (n := 1) p).mdifferentiableAt one_ne_zero
-  have hπ : MDifferentiableAt (I.prod (𝓡 1)) I πP p :=
-    ManifoldTotalSpace.mdifferentiableAt_proj _
   -- `V` is vertical, and the fibre coordinate carries it to the left-invariant field of `ξ`.
-  have hV : mfderiv (I.prod (𝓡 1)) I πP p V = 0 :=
-    PrincipalBundle.mfderiv_proj_rightFundamentalVectorField p _
-  have hzV : mfderiv (I.prod (𝓡 1)) (𝓡 1) zP p V = mulInvariantVectorField ξ (zP p) :=
+  rw [mvfderiv_circleEquivariantFunction_eq hs,
+    PrincipalBundle.mfderiv_proj_rightFundamentalVectorField p _, map_zero, zero_add,
     PrincipalBundle.mfderiv_rightFundamentalVectorField_of_apply_op_smul hz
-      (PrincipalBundle.trivialFiberCoord_op_smul p) ξ
-  -- `s♯` is the fibre coordinate acting on `s ∘ π`, and the Leibniz rule for the action gives
-  -- `ds♯ (V) = z (ds (dπ V) + i c s(x))`.
-  have h := mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap hz (hs.comp p hπ) V
-  rw [mvfderiv_comp_apply p hs hπ, hV, map_zero, zero_add, hzV,
-    mfderiv_inv_mul_mulInvariantVectorField, fundamentalLinearMap_circle_apply,
-    mvfderiv_coe_circle_eq_smul_I, imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv,
-    Circle.smul_def, smul_eq_mul, Complex.real_smul] at h
-  refine h.trans ?_
-  rw [circleEquivariantFunction_apply, Function.comp_apply]
+      (PrincipalBundle.trivialFiberCoord_op_smul p) ξ,
+    mfderiv_inv_mul_mulInvariantVectorField, circleEquivariantFunction_apply]
   ring
 
 omit [IsManifold I ∞ M] in
