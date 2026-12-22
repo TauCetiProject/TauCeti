@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Constructions.PiNat
 import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Nat
 import TauCeti.Probability.Kernel.IonescuTulcea.Maps
+import TauCeti.Topology.MetricSpace.PiNat
 
 /-!
 # Finite measures on rays from flows on the Ulam–Harris tree

@@ -9,15 +9,13 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Topology.MetricSpace.PiNat
 
 /-!
-# Cylinders and measurability of maps into Baire space
+# Measurability of maps into Baire space
 
 A criterion for measurability of a map `t : X → ℕ → ℕ` into Baire space, phrased through the
-cylinders `PiNat.cylinder w n` of sequences agreeing with `w` below `n`, and the fact that the
-cylinders around a point shrink to that point.
+cylinders `PiNat.cylinder w n` of sequences agreeing with `w` below `n`.
 
 ## Main results
 
-* `PiNat.iInter_cylinder`: the cylinders around `x` intersect to `{x}`.
 * `PiNat.measurable_of_measurableSet_inter_preimage_cylinder`: a map `t : X → ℕ → ℕ` that is
   constant off a set `A` is measurable if `A ∩ t ⁻¹' cylinder w n` is measurable for every `w` and
   `n`.
@@ -28,12 +26,6 @@ public section
 open Set
 
 namespace PiNat
-
-/-- The cylinders around a point of a sequence space shrink to that point. -/
-theorem iInter_cylinder {E : ℕ → Type*} (x : ∀ n, E n) : ⋂ n, cylinder x n = {x} := by
-  ext y
-  simp only [mem_iInter, mem_cylinder_iff, mem_singleton_iff]
-  exact ⟨fun h ↦ funext fun i ↦ h (i + 1) i i.lt_succ_self, fun h _ _ _ ↦ h ▸ rfl⟩
 
 /-- A map `t : X → ℕ → ℕ` into Baire space is measurable if it is constant off a set `A` and the
 points of `A` whose image lies in any given cylinder form a measurable set. -/
