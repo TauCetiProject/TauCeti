@@ -122,19 +122,26 @@ end IsTemperedFoelner
 
 /-- If the relative volume of the symmetric difference tends to zero, thickening
 some window by `K` increases its volume by a factor of at most `c` for any `c > 1`. -/
-theorem exists_measure_mul_le_of_tendsto {H : Type*} [MeasurableSpace H] [Monoid H]
-    {m : Measure H} {F : ℕ → Set H} {K : Set H} (h1 : 1 ∈ K)
-    (hs : ∀ j, MeasurableSet (F j)) (hp : ∀ j, 0 < m (F j)) (ht : ∀ j, m (F j) < ∞)
+theorem exists_measure_mul_le_of_tendsto {H : Type*} [MeasurableSpace H] [Mul H]
+    {m : Measure H} {F : ℕ → Set H} {K : Set H}
     (h : Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0))
     (c : ℝ≥0∞) (hc : 1 < c) :
     ∃ j, m (K * F j) ≤ c * m (F j) := by
-  obtain ⟨j, hj⟩ := (h.eventually_lt_const (tsub_pos_of_lt hc)).exists
-  have hsub : F j ⊆ K * F j := Set.subset_mul_right _ h1
-  rw [symmDiff_of_ge hsub, ENNReal.div_lt_iff (Or.inl (hp j).ne') (Or.inl (ht j).ne)] at hj
+  let δ := min (c - 1) 1
+  have hd : 0 < δ := lt_min (tsub_pos_of_lt hc) zero_lt_one
+  have hfin : δ ≠ ∞ := (lt_of_le_of_lt (min_le_right _ _) ENNReal.one_lt_top).ne
+  obtain ⟨j, hj⟩ := (h.eventually_lt_const hd).exists
+  have hle := (ENNReal.div_le_iff_le_mul (Or.inr hfin) (Or.inr hd.ne')).mp hj.le
+  have hsub : K * F j ⊆ F j ∪ ((K * F j) ∆ F j) := by
+    intro x hx
+    by_cases hx' : x ∈ F j
+    · exact Or.inl hx'
+    · exact Or.inr (Or.inl ⟨hx, hx'⟩)
   refine ⟨j, ?_⟩
-  rw [← measure_inter_add_sdiff (K * F j) (hs j), inter_eq_self_of_subset_right hsub]
   calc
-    _ ≤ m (F j) + (c - 1) * m (F j) := add_le_add_right hj.le _
+    _ ≤ m (F j) + m ((K * F j) ∆ F j) := (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ m (F j) + (c - 1) * m (F j) :=
+      add_le_add_right (hle.trans (mul_le_mul_left (min_le_left _ _) _)) _
     _ = c * m (F j) := by
       simpa only [add_tsub_cancel_of_le hc.le, one_mul] using
         (add_mul (1 : ℝ≥0∞) (c - 1) (m (F j))).symm
@@ -147,7 +154,7 @@ theorem exists_measure_mul_le [Monoid H] {m : Measure H} {F : ℕ → Set H} {C 
     (h : IsTemperedFoelner m F C)
     {K : Set H} (hk : IsCompact K) (h1 : 1 ∈ K) (c : ℝ≥0∞) (hc : 1 < c) :
     ∃ j, m (K * F j) ≤ c * m (F j) :=
-  exists_measure_mul_le_of_tendsto h1 h.measurableSet h.measure_pos h.measure_lt_top
+  exists_measure_mul_le_of_tendsto
     (h.tendsto_measure_mul_symmDiff K hk h1) c hc
 
 end IsTemperedFoelner

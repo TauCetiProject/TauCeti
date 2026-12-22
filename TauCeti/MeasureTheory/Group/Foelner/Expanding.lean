@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Foelner.Tempered
 public import TauCeti.MeasureTheory.Measure.Haar.Iterate
 import TauCeti.Topology.Algebra.Group.Contraction
+import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Compact windows under expanding automorphisms
@@ -56,7 +57,8 @@ theorem tendsto_measure_mul_symmDiff_image
     simpa only [mem_preimage, hx, one_mul] using ho hy
   obtain ⟨U, V, hu, -, hU, hV, hv⟩ := generalized_tube_lemma isCompact_singleton hb
     (hopen.preimage (continuous_fst.mul continuous_snd)) hsub
-  filter_upwards [eventually_mapsTo_of_tendsto_one he hk (hu.mem_nhds
+  filter_upwards [eventually_mapsTo_of_tendsto_one
+    (e := fun n ↦ (e n).symm.toContinuousMonoidHom) he hk (hu.mem_nhds
     (hU (mem_singleton 1)))] with n hn
   have hlt : m (O \ B) / m B < ε :=
     (ENNReal.div_lt_iff (Or.inl hp.ne') (Or.inl hb.measure_lt_top.ne)).mpr hsmall
@@ -101,7 +103,8 @@ theorem exists_isTemperedFoelner_image_of_expanding
     {B : Set H} (hb : IsCompact B) (hp : 0 < m B) :
     ∃ C, IsTemperedFoelner m (fun n ↦ e n '' B) C := by
   obtain ⟨K, hk, h1⟩ := exists_compact_mem_nhds (1 : H)
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_mapsTo_of_tendsto_one he hb.inv h1)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_mapsTo_of_tendsto_one
+    (e := fun n ↦ (e n).symm.toContinuousMonoidHom) he hb.inv h1)
   let L := K ∪ ⋃ n ∈ Iio N, (e n).symm '' B⁻¹
   have hl : IsCompact L := hk.union ((finite_Iio N).isCompact_biUnion
     fun n _ ↦ hb.inv.image (e n).symm.continuous)

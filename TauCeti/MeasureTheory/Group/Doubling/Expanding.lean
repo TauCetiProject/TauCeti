@@ -45,10 +45,10 @@ variable [LocallyCompactSpace H]
 omit [SigmaCompactSpace H] [T2Space H] in
 /-- Increasing automorphic images of a compact symmetric identity neighborhood
 form a doubling family with the doubling ratio of the original neighborhood. -/
-theorem doublingFamily_image (m : Measure H) [m.IsHaarMeasure] [m.Regular]
+theorem isDoublingFamily_image (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     (hb : IsCompact B) (h1 : B ∈ 𝓝 1) (hs : ∀ b ∈ B, b⁻¹ ∈ B)
     (hmono : Monotone (fun n ↦ e n '' B)) :
-    DoublingFamily m (fun n ↦ e n '' B) (m (B * B) / m B) := by
+    IsDoublingFamily m (fun n ↦ e n '' B) (m (B * B) / m B) := by
   have hnh (n) : e n '' B ∈ 𝓝 1 := by
     have ho : IsOpenMap (e n) := (e n).toHomeomorph.isOpenMap
     simpa only [map_one] using ho.image_mem_nhds h1
@@ -71,9 +71,9 @@ theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (e j '' B) < ∫⁻ u in e j '' B, f (u • x) ∂m} ≤
       (m (B * B) / m B) * ∫⁻ x, f x ∂μ := by
-  have hd := doublingFamily_image m hb h1 hs hmono
+  have hd := isDoublingFamily_image m hb h1 hs hmono
   exact hd.maximal_ineq_of_tendsto_measure_mul_symmDiff
-    (fun n ↦ m.measure_pos_of_mem_nhds (hd.nhds n))
+    (fun n ↦ m.measure_pos_of_mem_nhds (hd.mem_nhds_one n))
     (fun _ hk h ↦ tendsto_measure_mul_symmDiff_image m he hb (m.measure_pos_of_mem_nhds h1) hk h)
     μ hf r
 

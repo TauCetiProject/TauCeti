@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -110,12 +111,18 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
   `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
   u* J v` whenever `P* J P = D`.
+* `TauCeti.FramedHermitianSpace.gramForm_eq_sum`: the Gram pairing as a double sum.
+* `TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_forall_apply_eq_zero`,
+  `TauCeti.FramedHermitianSpace.forall_gramForm_eq_zero_iff_of_support`: orthogonality for the Gram
+  pairing read off the supports of the vectors.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
 * `TauCeti.FramedHermitianSpace.exists_nsmul_mulVec_mem_lattice_smul`: for a compact set `Ω` of
   `G_f` there is `N ≠ 0` such that a rational point `γ` with `(x⁻¹ γ x)_f ∈ Ω` maps the lattice of
   `V · x` into `N⁻¹` times itself.
+* `TauCeti.FramedHermitianSpace.rationalCoords_rationalEmbedding`: the rational coordinates of
+  `x⁻¹ γ x` are the images of `γ`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
@@ -306,6 +313,23 @@ theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x 
 theorem isRefl_gramForm : V.gramForm.IsRefl := fun x y h ↦ by
   rw [← V.star_gramForm x y, h, star_zero]
 
+/-- The Gram pairing as a double sum over the entries of `J`. -/
+theorem gramForm_eq_sum (x y : ι → E) :
+    V.gramForm x y = ∑ r, ∑ r', star (x r) * (V.gram r r' * y r') := by
+  simp only [gramForm_apply, dotProduct, mulVec, Finset.mul_sum, Pi.star_apply]
+
+/-- If for every nonzero entry `J r r'` the coordinate `r` of `x` or the coordinate `r'` of `y`
+vanishes, then `x` and `y` are orthogonal. -/
+theorem gramForm_eq_zero_of_forall_apply_eq_zero {x y : ι → E}
+    (h : ∀ r r', V.gram r r' ≠ 0 → x r = 0 ∨ y r' = 0) : V.gramForm x y = 0 := by
+  rw [gramForm_eq_sum]
+  refine Finset.sum_eq_zero fun r _ ↦ Finset.sum_eq_zero fun r' _ ↦ ?_
+  by_cases h0 : V.gram r r' = 0
+  · rw [h0, zero_mul, mul_zero]
+  · rcases h r r' h0 with hx | hy
+    · rw [hx, star_zero, zero_mul]
+    · rw [hy, mul_zero, mul_zero]
+
 /-- The rational Gram pairing is nondegenerate. -/
 theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   have hd : V.gram.Nondegenerate :=
@@ -314,6 +338,33 @@ theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
     simpa using h
   · simpa only [gramForm_apply, star_star] using hy (star z)
+
+/-- **Orthogonality to the vectors supported on a set of coordinates.** Suppose `J` pairs the
+coordinates in `P` only with those in `Q`, and those outside `P` only with those outside `Q`. Then a
+vector is orthogonal to all vectors supported on `Q` exactly when it vanishes on `P`. -/
+theorem forall_gramForm_eq_zero_iff_of_support {P Q : Set ι}
+    (hPQ : ∀ r r', V.gram r r' ≠ 0 → (r ∈ P ↔ r' ∈ Q)) {γ : ι → E} :
+    (∀ z : ι → E, (∀ r ∉ Q, z r = 0) → V.gramForm γ z = 0) ↔ ∀ r ∈ P, γ r = 0 := by
+  classical
+  constructor
+  · intro h
+    -- The part of `γ` on `P` is orthogonal to every vector, so it vanishes.
+    have h0 : P.indicator γ = 0 := V.nondegenerate_gramForm.1 _ fun z ↦ by
+      -- Its pairing with `z` is the pairing of `γ` with the part of `z` on `Q`.
+      refine Eq.trans ?_ (h (Q.indicator z) (by simp +contextual))
+      rw [gramForm_eq_sum, gramForm_eq_sum]
+      refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun r' _ ↦ ?_
+      by_cases h0 : V.gram r r' = 0
+      · simp [h0]
+      · by_cases hr : r ∈ P
+        · simp [hr, (hPQ r r' h0).1 hr]
+        · simp [hr, mt (hPQ r r' h0).2 hr]
+    intro r hr
+    simpa [hr] using congrFun h0 r
+  · refine fun h z hz ↦ V.gramForm_eq_zero_of_forall_apply_eq_zero fun r r' h0 ↦ ?_
+    by_cases hr : r ∈ P
+    · exact .inl (h r hr)
+    · exact .inr (hz r' (mt (hPQ r r' h0).2 hr))
 
 /-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
 (`star P * V.gram.map (algebraMap E R) * P = D`), the Gram pairing in `R` becomes the `D`-pairing
@@ -734,6 +785,15 @@ theorem rationalCoords_inv_snd (g : adelicUnitaryGroup E s) :
     (V.rationalCoords g⁻¹).2 = (V.rationalCoords g).2⁻¹ := by
   simp [rationalCoords_snd, Matrix.mul_inv_rev, Matrix.mul_assoc]
 
+/-- The rational coordinates of a rational point `x⁻¹ γ x` are the images of `γ` over the infinite
+and the finite adeles. -/
+@[simp] theorem rationalCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    V.rationalCoords (V.rationalEmbedding γ) =
+      (γ.val.val.map (algebraMap E (InfiniteAdeleRing E)),
+        γ.val.val.map (algebraMap E 𝔸ᶠ[E])) := by
+  refine Prod.ext ?_ ?_ <;>
+  simp [rationalCoords_fst, rationalCoords_snd, ← coe_units_inv, Matrix.mul_assoc]
+
 /-! ### The moved space -/
 
 /-- The right action of the adelic unitary group `G(s)` on the spaces with an adelic frame of
@@ -821,6 +881,28 @@ theorem frame_smul_rationalEmbedding_snd (γ : unitaryGroupOf V.gram) :
       GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E) * V.frame.2 := by
   simp only [frame_smul, MulOpposite.unop_op, coe_rationalEmbedding, Prod.snd_mul, ← mul_assoc,
     mul_inv_cancel, one_mul]
+
+/-- The adelic frame of the moved space `V · g` is `x g`. -/
+theorem adelicFrame_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
+    (g • V).adelicFrame = V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s g.unop := by
+  rw [adelicFrame_def, frame_smul, map_mul, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply]
+
+/-- The adelic frame conjugates the rational embedding to the diagonal embedding:
+`x (x⁻¹ γ x) = γ x`. -/
+theorem adelicFrame_mul_toAdeleGL_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s (V.rationalEmbedding γ) =
+      GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) * V.adelicFrame := by
+  -- the diagonal image of `γ` has components the images of `γ`
+  have h : GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) =
+      (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm
+        (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E),
+          GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E)) := by
+    ext i j : 2
+    exact Prod.ext (by simp) (by simp)
+  rw [h, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply, ← map_mul, ← map_mul,
+    coe_rationalEmbedding]
+  congr 1
+  ext1 <;> simp [mul_assoc]
 
 /-- A rational point `γ` carries the lattice of `V` onto that of `V·(x⁻¹ γ x)`. -/
 @[simp]

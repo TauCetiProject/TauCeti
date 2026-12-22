@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-import Mathlib.Topology.Baire.LocallyCompactRegular
+public import Mathlib.Topology.Baire.Lemmas
 
 /-!
 # Uniform contraction on compact sets
 
-Suppose the automorphisms `e n` of a locally compact group send each point to the
-identity in the limit. Then the convergence is uniform on each compact set.
+Suppose continuous homomorphisms from a Baire group converge pointwise to the
+constant map with value one. Then convergence is uniform on each compact set.
 This gives the uniform contraction of the inverse maps for expanding Følner windows.
 -/
 
@@ -25,10 +25,11 @@ open scoped Pointwise
 namespace TauCeti
 
 variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-  [LocallyCompactSpace H] {e : ℕ → H ≃ₜ* H}
+  [BaireSpace H] {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {e : ℕ → H →ₜ* G}
 
 private theorem eventually_mapsTo_nhds_one
-    (he : ∀ x, Tendsto (fun n ↦ e n x) atTop (𝓝 1)) {U : Set H} (hU : U ∈ 𝓝 1) :
+    (he : ∀ x, Tendsto (fun n ↦ e n x) atTop (𝓝 1)) {U : Set G} (hU : U ∈ 𝓝 1) :
     ∃ W ∈ 𝓝 (1 : H), ∀ᶠ n in atTop, MapsTo (e n) W U := by
   obtain ⟨V, hV, hc, hi, hmul⟩ := exists_closed_nhds_one_inv_eq_mul_subset hU
   let A := fun j : ℕ ↦ ⋂ n ≥ j, e n ⁻¹' V
@@ -48,11 +49,11 @@ private theorem eventually_mapsTo_nhds_one
   have hinv : (e n y)⁻¹ ∈ V := by rw [← hi]; exact inv_mem_inv.mpr hy'
   simpa only [map_mul, inv_mul_cancel_left] using hmul (mul_mem_mul hinv hx')
 
-/-- Pointwise contraction by automorphisms of a locally compact group is uniform
-on each compact set. -/
+/-- Continuous homomorphisms from a Baire group that converge pointwise to one
+converge uniformly on each compact set. -/
 theorem eventually_mapsTo_of_tendsto_one
     (he : ∀ x, Tendsto (fun n ↦ e n x) atTop (𝓝 1))
-    {K U : Set H} (hk : IsCompact K) (hu : U ∈ 𝓝 1) :
+    {K : Set H} {U : Set G} (hk : IsCompact K) (hu : U ∈ 𝓝 1) :
     ∀ᶠ n in atTop, MapsTo (e n) K U := by
   obtain ⟨V, hv, h1, hmul⟩ := exists_open_nhds_one_mul_subset hu
   obtain ⟨W, hw, hW⟩ := eventually_mapsTo_nhds_one he (hv.mem_nhds h1)

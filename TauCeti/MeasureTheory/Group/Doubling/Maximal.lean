@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 /-!
 # A maximal inequality for a measure preserving group action
 
-We prove a weak-type maximal inequality for averages over a `DoublingFamily` under
+We prove a weak-type maximal inequality for averages over a `IsDoublingFamily` under
 a measure-preserving action. The bound is uniform in the index.
 For Følner windows, the transfer cost tends to one.
 The proof uses the Calderón transference principle.
@@ -30,7 +30,7 @@ public section
 open Filter MeasureTheory Set
 open scoped Pointwise ENNReal Topology symmDiff
 
-namespace MeasureTheory.DoublingFamily
+namespace MeasureTheory.IsDoublingFamily
 
 variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
   [MulAction H X] [MeasurableSMul₂ H X] {m : Measure H}
@@ -39,7 +39,7 @@ variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
 variable [TopologicalSpace H] [IsTopologicalGroup H] [T2Space H] [BorelSpace H]
   [SigmaCompactSpace H] [m.IsMulRightInvariant]
   [IsFiniteMeasureOnCompacts m]
-  {F : ℕ → Set H} {D : ℝ≥0∞} (h : DoublingFamily m F D)
+  {F : ℕ → Set H} {D : ℝ≥0∞} (h : IsDoublingFamily m F D)
 
 include h
 
@@ -109,10 +109,9 @@ theorem maximal_ineq_of_tendsto_measure_mul_symmDiff (hp : ∀ j, 0 < m (F j))
   filter_upwards [self_mem_nhdsWithin] with c hc
   rw [← mul_assoc c D, mul_comm c D]
   refine h.maximal_ineq_lintegral μ hf r fun n ↦ ?_
-  have h1 := mem_of_mem_nhds (h.nhds n)
-  obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_of_tendsto h1
-    (fun j ↦ (h.compact j).measurableSet) hp (fun j ↦ (h.compact j).measure_lt_top)
-    (hF _ (h.compact n) h1) c hc
-  exact ⟨_, h.compact j, hp j, hj⟩
+  have h1 := mem_of_mem_nhds (h.mem_nhds_one n)
+  obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_of_tendsto
+    (hF _ (h.isCompact n) h1) c hc
+  exact ⟨_, h.isCompact j, hp j, hj⟩
 
-end MeasureTheory.DoublingFamily
+end MeasureTheory.IsDoublingFamily

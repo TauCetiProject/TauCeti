@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.Pointwise.Set.Intersection
 /-!
 # Covering by translates in a group
 
-`DoublingFamily` consists of increasing symmetric compact neighborhoods of the identity.
+`IsDoublingFamily` consists of increasing symmetric compact neighborhoods of the identity.
 The measure of each square is at most a fixed multiple of
 the measure of the neighborhood. We use the Vitali covering argument for right translates.
 If a smaller translate meets a larger one, the center of the smaller translate lies
@@ -37,17 +37,17 @@ namespace MeasureTheory
 variable {H : Type*} [Group H] [TopologicalSpace H] [MeasurableSpace H]
 
 /-- An increasing family of symmetric compact neighborhoods with a uniform doubling bound. -/
-structure DoublingFamily (m : Measure H) (F : ℕ → Set H) (D : ℝ≥0∞) : Prop where
+structure IsDoublingFamily (m : Measure H) (F : ℕ → Set H) (D : ℝ≥0∞) : Prop where
   mono : Monotone F
-  compact : ∀ n, IsCompact (F n)
-  nhds : ∀ n, F n ∈ 𝓝 1
-  symm : ∀ n, ∀ x ∈ F n, x⁻¹ ∈ F n
-  bound : ∀ n, m (F n * F n) ≤ D * m (F n)
+  isCompact : ∀ n, IsCompact (F n)
+  mem_nhds_one : ∀ n, F n ∈ 𝓝 1
+  inv_mem : ∀ n, ∀ x ∈ F n, x⁻¹ ∈ F n
+  measure_mul_self_le : ∀ n, m (F n * F n) ≤ D * m (F n)
 
-namespace DoublingFamily
+namespace IsDoublingFamily
 
 variable [IsTopologicalGroup H] [T2Space H] [BorelSpace H]
-  {m : Measure H} {F : ℕ → Set H} {D : ℝ≥0∞} (h : DoublingFamily m F D)
+  {m : Measure H} {F : ℕ → Set H} {D : ℝ≥0∞} (h : IsDoublingFamily m F D)
 
 private theorem radius_le {n k : ℕ} (h : (3 : ℝ) ^ n ≤ 2 * 3 ^ k) : n ≤ k := by
   by_contra! h'
@@ -64,12 +64,12 @@ private theorem interior_translate {n : ℕ} (x : H) :
     (interior ((· * x) '' F n)).Nonempty := by
   rw [image_mul_right]
   exact ⟨x, mem_interior_iff_mem_nhds.mpr
-    ((continuous_mul_const x⁻¹).continuousAt (by simpa using h.nhds n))⟩
+    ((continuous_mul_const x⁻¹).continuousAt (by simpa using h.mem_nhds_one n))⟩
 
 omit [BorelSpace H] [T2Space H] in
 /-- A topological group with a doubling family is locally compact. -/
 theorem locallyCompactSpace : LocallyCompactSpace H :=
-  (h.compact 0).locallyCompactSpace_of_mem_nhds_of_group (h.nhds 0)
+  (h.isCompact 0).locallyCompactSpace_of_mem_nhds_of_group (h.mem_nhds_one 0)
 
 variable [SigmaCompactSpace H] [m.IsMulRightInvariant]
 
@@ -90,7 +90,7 @@ theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f
     (fun p _ ↦ (h.interior_translate (n := p.2) p.1).mono interior_subset)
   have := h.locallyCompactSpace
   have hB (p : s) : MeasurableSet (B p) :=
-    ((h.compact p.val.2).image (continuous_mul_const _)).measurableSet
+    ((h.isCompact p.val.2).image (continuous_mul_const _)).measurableSet
   -- Haar measure counts the disjoint translates even if the given measure vanishes.
   have : Countable s := by
     rw [← countable_univ_iff]
@@ -104,7 +104,7 @@ theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f
     refine mem_iUnion.mpr ⟨⟨p, hp⟩, x * p.1⁻¹, ?_, inv_mul_cancel_right x p.1⟩
     refine Set.mul_subset_mul ?_ Subset.rfl (Set.mul_inv_mem_inv_mul_of_inter_nonempty hi)
     intro u hu
-    exact h.mono (radius_le hle) (by simpa using h.symm n u⁻¹ (Set.mem_inv.mp hu))
+    exact h.mono (radius_le hle) (by simpa using h.inv_mem n u⁻¹ (Set.mem_inv.mp hu))
   calc
     r * m S ≤ r * ∑' p : s, m (E p) := by
       gcongr r * ?_
@@ -116,7 +116,7 @@ theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f
       obtain ⟨_, _, hle⟩ := hst p.property
       simp only [E, image_mul_right, measure_preimage_mul_right]
       calc
-        _ ≤ r * (D * m (F p.val.2)) := by gcongr; exact h.bound p.val.2
+        _ ≤ r * (D * m (F p.val.2)) := by gcongr; exact h.measure_mul_self_le p.val.2
         _ = D * (r * m (F p.val.2)) := mul_left_comm ..
         _ ≤ _ := by gcongr
     _ = D * ∫⁻ u in ⋃ p : s, B p, f u ∂m := by
@@ -125,6 +125,6 @@ theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f
       gcongr D * ?_
       exact lintegral_mono_set (iUnion_subset fun p ↦ (hst p.property).2.1)
 
-end DoublingFamily
+end IsDoublingFamily
 
 end MeasureTheory
