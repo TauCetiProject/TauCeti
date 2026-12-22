@@ -30,8 +30,9 @@ along multiples of a point and, when `G` is commutative, on the pairing
   `⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`;
 * `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint_of_adjoint_div`: if `f` is
   adjoint to `g` and `f − 1` to `g − 1` for the pairing, then `f − n` is adjoint to `g − n` for
-  `n ∈ ℤ`; `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint`: in particular, if
-  `1 − f` is adjoint to an endomorphism `f` of `G`, then `1 − f − n` is adjoint to `f − n`;
+  `n ∈ ℤ`; `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint_of_mul_eq_one`: in
+  particular, if `1 − f` is adjoint to an endomorphism `f` of `G`, then `1 − f − n` is adjoint to
+  `f − n`;
 * `LineBundleClass.ParallelogramLaw.pullback_zpow_point_of_unit_eq_one`,
   `LineBundleClass.ParallelogramLaw.pullback_pow_point_of_unit_eq_one` and
   `LineBundleClass.ParallelogramLaw.pullback_pow_id_of_unit_eq_one`: when `c` is trivial along the
@@ -62,7 +63,7 @@ about the pairing.
   `pull_nsmul_eq_sq_smul`).
 * `LineBundleClass.ParallelogramLaw.pairing_mul_zpow_left`,
   `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint_of_adjoint_div` and
-  `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint` are adapted from
+  `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint_of_mul_eq_one` are adapted from
   `New.ThetaObject.pairing_smul_adjoint` in `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean`
   of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
   (Apache 2.0).
@@ -221,8 +222,9 @@ lemma pairing_comp_div_zpow_of_adjoint_of_adjoint_div (hc : ParallelogramLaw c) 
 `⟨f x, y⟩_c = ⟨x, g y⟩_c`. Then `f · 𝟙⁻ⁿ` and `g · 𝟙⁻ⁿ` are adjoint for every integer `n`,
 additively `⟨(f − n) x, y⟩_c = ⟨x, (g − n) y⟩_c`. Here `f · 𝟙⁻¹ = g⁻¹` and `g · 𝟙⁻¹ = f⁻¹`, so
 the case `n = 1` follows from adjointness. -/
-lemma pairing_comp_div_zpow_of_adjoint (hc : ParallelogramLaw c) {T : Over S} {f g : G ⟶ G}
-    (hfg : f * g = 𝟙 G) (hadj : ∀ x y : T ⟶ G, pairing c (x ≫ f) y = pairing c x (y ≫ g))
+lemma pairing_comp_div_zpow_of_adjoint_of_mul_eq_one (hc : ParallelogramLaw c) {T : Over S}
+    {f g : G ⟶ G} (hfg : f * g = 𝟙 G)
+    (hadj : ∀ x y : T ⟶ G, pairing c (x ≫ f) y = pairing c x (y ≫ g))
     (n : ℤ) (x y : T ⟶ G) :
     pairing c (x ≫ (f / 𝟙 G ^ n)) y = pairing c x (y ≫ (g / 𝟙 G ^ n)) := by
   refine hc.pairing_comp_div_zpow_of_adjoint_of_adjoint_div hadj (fun x y ↦ ?_) n x y
