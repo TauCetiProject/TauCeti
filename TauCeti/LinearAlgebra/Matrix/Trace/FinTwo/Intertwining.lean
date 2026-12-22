@@ -32,7 +32,6 @@ represents arithmetic Frobenius. Tame conjugation gives the displayed relation w
 
 ## Main results
 
-* `Matrix.upperUnitriangular_sub_one_sq_eq_zero_fin_two`: `(!![1, b; 0, 1] - 1) ^ 2 = 0`.
 * `Matrix.exists_conj_eq_of_mul_eq_smul_mul_fin_two`: the normal form.
 * `Matrix.mul_trace_sq_eq_of_mul_eq_smul_mul_fin_two`: the trace identity.
 * `Matrix.intertwiningPairsFinTwoEquiv_map`: the coordinates are natural in the ring.
@@ -46,13 +45,6 @@ field is modular* (v1.0.0, 2026), Lemma 3.1 and its proof, to arbitrary commutat
 public section
 
 namespace Matrix
-
-/-- An upper unitriangular `2 × 2` matrix minus the identity has square zero. -/
-theorem upperUnitriangular_sub_one_sq_eq_zero_fin_two {R : Type*} [Ring R] (b : R) :
-    (!![1, b; 0, 1] - 1) ^ 2 = 0 := by
-  rw [one_fin_two]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [pow_two]
 
 /-- If `N ^ 2 = 0`, `N 0 1` is a unit and `Φ * N = q • (N * Φ)`, then `(N e₂, e₂)` is a
 basis in which `N` is the upper matrix unit and `Φ` is upper triangular with diagonal
@@ -197,16 +189,21 @@ theorem coe_intertwiningPairsFinTwoEquiv_apply_snd_fst (p : intertwiningPairsFin
     ((intertwiningPairsFinTwoEquiv q p).2.1 : R) = p.val.1 0 1 :=
   (rfl)
 
-/-- The last coordinate `z` is the upper right entry of `Φ` divided by that of `N`. -/
-theorem mul_intertwiningPairsFinTwoEquiv_apply_snd_snd_snd (p : intertwiningPairsFinTwo q) :
-    p.val.1 0 1 * (intertwiningPairsFinTwoEquiv q p).2.2.2 = p.val.2 0 1 := by
-  simp [intertwiningPairsFinTwoEquiv, ← mul_assoc]
-
-/-- The coordinate `δ` in terms of the lower right entry of `Φ`. -/
+/-- The coordinate `δ` in terms of the entries of `N` and `Φ`. Here `N 0 1` is a unit. -/
+@[simp]
 theorem intertwiningPairsFinTwoEquiv_apply_snd_snd_fst (p : intertwiningPairsFinTwo q) :
     (intertwiningPairsFinTwoEquiv q p).2.2.1 =
-      p.val.2 1 1 + p.val.1 0 0 * (intertwiningPairsFinTwoEquiv q p).2.2.2 :=
-  (rfl)
+      p.val.2 1 1 + p.val.1 0 0 * (Ring.inverse (p.val.1 0 1) * p.val.2 0 1) := by
+  rw [Ring.inverse_of_isUnit p.property.2.1]
+  rfl
+
+/-- The last coordinate `z` is the upper right entry of `Φ` divided by that of `N`, which is a
+unit. -/
+@[simp]
+theorem intertwiningPairsFinTwoEquiv_apply_snd_snd_snd (p : intertwiningPairsFinTwo q) :
+    (intertwiningPairsFinTwoEquiv q p).2.2.2 = Ring.inverse (p.val.1 0 1) * p.val.2 0 1 := by
+  rw [Ring.inverse_of_isUnit p.property.2.1]
+  rfl
 
 /-- The pair with coordinates `(a, b, δ, z)`. -/
 @[simp]

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Tame.Presentation
 public import TauCeti.RingTheory.Deformation.Problem.Unipotent
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo.Intertwining
 import TauCeti.RingTheory.Henselian.Basic
 
@@ -217,17 +218,16 @@ private theorem coe_pairCoords_snd_fst :
       (ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 := by
   simp [pairCoords]
 
-private theorem mul_pairCoords_snd_snd_snd :
-    (ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 * (pairCoords h hρ).2.2.2 =
-      (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 := by
-  simpa [pairCoords] using mul_intertwiningPairsFinTwoEquiv_apply_snd_snd_snd
-    (⟨_, pair_mem h hρ⟩ :
-      intertwiningPairsFinTwo (Nat.card 𝓀[K] : A.obj.left))
+private theorem pairCoords_snd_snd_snd :
+    (pairCoords h hρ).2.2.2 =
+      Ring.inverse ((ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1) *
+        (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 := by
+  simp [pairCoords]
 
 private theorem augmentation_pairCoords_snd_snd_snd :
     A.augmentation (pairCoords h hρ).2.2.2 = algebraMap Λ k z := by
-  simpa [h.coe_apply_iwasawaTau, h.coe_apply_iwasawaSigma] using
-    congrArg A.augmentation (mul_pairCoords_snd_snd_snd h hρ)
+  rw [pairCoords_snd_snd_snd, map_mul, (isUnit_apply_iwasawaTau_apply h ρ).map_ringInverse]
+  simp [h.coe_apply_iwasawaTau, h.coe_apply_iwasawaSigma]
 
 /-- The coordinate `δ` of a lift with determinant `χ` is the image of `δ`. -/
 private theorem pairCoords_snd_snd_fst :
@@ -402,14 +402,15 @@ theorem coe_unipotentInertiaEquiv_apply_one :
       (ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 - 1 :=
   congrArg (· - 1) (coe_pairCoords_snd_fst h ρ.property)
 
-/-- The third coordinate, shifted by `z`, is the quotient of the upper right entries of `ρ(σ)` and
-`ρ(τ)`. As the latter is a unit, this determines the coordinate. -/
-theorem mul_unipotentInertiaEquiv_apply_two_add :
-    (ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 *
-        (unipotentInertiaEquiv h A ρ 2 + algebraMap Λ A.obj.left z) =
-      (ρ.val (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 := by
-  rw [← mul_pairCoords_snd_snd_snd h ρ.property]
-  exact congrArg _ (sub_add_cancel _ _)
+/-- The third coordinate is the quotient of the upper right entries of `ρ(σ)` and `ρ(τ)`, minus
+`z`. Here the upper right entry of `ρ(τ)` is a unit. -/
+@[simp]
+theorem coe_unipotentInertiaEquiv_apply_two :
+    (unipotentInertiaEquiv h A ρ 2 : A.obj.left) =
+      Ring.inverse ((ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1) *
+          (ρ.val (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 -
+        algebraMap Λ A.obj.left z :=
+  congrArg (· - algebraMap Λ A.obj.left z) (pairCoords_snd_snd_snd h ρ.property)
 
 omit ρ in
 /-- The pair `(ρ(τ) - 1, ρ(σ))` of the lift with coordinates `x`. -/
@@ -463,16 +464,7 @@ theorem coe_unipotentInertiaEquiv_symm_apply_iwasawaSigma (x : Fin 3 → maximal
 theorem coe_unipotentInertiaEquiv_map_apply (f : A ⟶ B) (i : Fin 3) :
     (unipotentInertiaEquiv h B ⟨ρ.val.map f, (unipotentInertiaProblem h).map_mem f ρ.property⟩ i :
         B.obj.left) = f.hom.left.hom (unipotentInertiaEquiv h A ρ i) := by
-  fin_cases i
-  · simp
-  · simp
-  · have hB := mul_unipotentInertiaEquiv_apply_two_add h
-      ⟨ρ.val.map f, (unipotentInertiaProblem h).map_mem f ρ.property⟩
-    have hA := congrArg f.hom.left.hom (mul_unipotentInertiaEquiv_apply_two_add h ρ)
-    rw [map_mul, map_add, AlgHom.commutes] at hA
-    refine add_right_cancel
-      ((isUnit_apply_iwasawaTau_apply h (ρ.val.map f)).mul_left_cancel (hB.trans ?_))
-    simpa using hA.symm
+  fin_cases i <;> simp [(isUnit_apply_iwasawaTau_apply h ρ.val).map_ringInverse]
 
 omit ρ in
 /-- **Lifts with unipotent inertia are unobstructed.** Along a surjection `f : A ⟶ B` of
