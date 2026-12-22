@@ -15,11 +15,14 @@ import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RootsOfUnity
 
 Let `K ⊆ ℂ` be an imaginary quadratic field of discriminant `D`, with CM point
 `τ_D = TauCeti.BinaryQuadraticForm.cmPoint D`, and let `ι : K_(N) → ℂ` be a `K`-embedding of the
-ray class field of conductor `N`. The reciprocity law at `τ_D` says that the automorphism `σ_M` of
-`K_(N)` over the Hilbert class field `H_K` induced by a multiplication matrix `M`
-(`TauCeti.ClassFieldTheory.periodMatrixArtinHom`) acts on the values at `τ_D` of the functions
-`F` of the field `F_N` of level-`N` modular functions as `F ↦ F^M`. This file proves the law on
-the subfield `ℚ(ζ_N)(j)` of `F_N`, the functions fixed by `SL(2, ℤ/Nℤ)`. For such `F`:
+ray class field of conductor `N`. Write `τ_D² + B τ_D + C = 0` and take the multiplication
+matrices with respect to the ring isomorphism `e : 𝓞 K ≃+* QuadraticAlgebra ℤ (-C) (-B)` adapted
+to `τ_D` (`TauCeti.BinaryQuadraticForm.cmPointRingEquiv`, which sends the integer `τ_D` to `ω`), so
+that `M = !![t - B s, -C s; s, t]`. The reciprocity law at `τ_D` says that the automorphism `σ_M`
+of `K_(N)` over the Hilbert class field `H_K` induced by such a multiplication matrix `M`
+(`TauCeti.ClassFieldTheory.periodMatrixArtinHom e N M`) acts on the values at `τ_D` of the
+functions `F` of the field `F_N` of level-`N` modular functions as `F ↦ F^M`. This file proves the
+law on the subfield `ℚ(ζ_N)(j)` of `F_N`, the functions fixed by `SL(2, ℤ/Nℤ)`. For such `F`:
 
 * every finite value `F(τ_D)` lies in `ι(K_(N))`
   (`TauCeti.ClassFieldTheory.mem_fieldRange_of_forall_eq_of_apply_cmPoint_eq`);

@@ -35,9 +35,9 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   Gal(rayClassField 𝔪 / hilbertClassField K)`. When `𝔪.infinitePart = ∅`, composing with
   `residueUnitsQuotientEquivKerRayClassToClassGroup` gives the residue-unit quotient presentation
   `residueUnitsQuotientArtinEquiv` of `Gal(rayClassField 𝔪 / hilbertClassField K)`.
-  At a prime modulus this group is cyclic
-  (`isCyclic_hilbertClassField_rayClassField`), and each of its elements fixes the Hilbert class
-  field embedded by inclusion (`algEquiv_apply_inclusion_hilbertClassField`).
+  For every modulus `𝔪`, each element of this group fixes the Hilbert class field embedded by
+  inclusion (`algEquiv_apply_inclusion_hilbertClassField`). At a prime modulus this group is
+  cyclic (`isCyclic_hilbertClassField_rayClassField`).
 * Consequently `[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`
   (`finrank_rayClassField_rayClassField`), `[rayClassField 𝔪 : hilbertClassField K]` satisfies the
   relative ray class degree formula (`finrank_hilbertClassField_rayClassField_mul_index`),
