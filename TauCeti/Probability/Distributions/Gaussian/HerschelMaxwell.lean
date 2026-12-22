@@ -25,8 +25,8 @@ which case `X = 0` almost surely. No moment is assumed.
 
 For the forward direction, a permutation of coordinates shows that all coordinates have the same
 law, and a linear isometry sending the unit vector `(e i + e j) / √2` to the basis vector `e i`
-(`TauCeti.exists_linearIsometryEquiv_apply_eq`) shows that `(X i + X j) / √2` has the law of
-`X i`. Pólya's theorem
+(`EuclideanSpace.exists_linearIsometryEquiv_apply_eq_add_div_sqrt_two`) shows that
+`(X i + X j) / √2` has the law of `X i`. Pólya's theorem
 (`ProbabilityTheory.IndepFun.hasLaw_gaussianReal_of_identDistrib_add_div_sqrt_two`) then makes
 the common law centered normal. For the backward direction, independent centered normal
 coordinates with variance `v` make the law of `X` the image of the standard Gaussian under
@@ -47,38 +47,6 @@ public section
 
 open MeasureTheory ProbabilityTheory
 open scoped NNReal Real
-
-namespace EuclideanSpace
-
-variable {ι : Type*} [Fintype ι]
-
-/-- For distinct coordinates `i` and `j`, some linear isometry of `EuclideanSpace ℝ ι` has
-`i`-th coordinate `(x i + x j) / √2`: any isometry sending the unit vector `(e i + e j) / √2`
-to the basis vector `e i`. -/
-private theorem exists_linearIsometryEquiv_apply_eq_add_div_sqrt_two {i j : ι} (hij : i ≠ j) :
-    ∃ R : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι,
-      ∀ x, R x i = (x i + x j) / √2 := by
-  classical
-  set e : ι → EuclideanSpace ℝ ι := fun k ↦ EuclideanSpace.single k 1
-  have he (k : ι) (x : EuclideanSpace ℝ ι) : inner ℝ (e k) x = x k := by
-    simp [e, EuclideanSpace.inner_single_left]
-  set w : EuclideanSpace ℝ ι := (√2)⁻¹ • (e i + e j)
-  have hw (x : EuclideanSpace ℝ ι) : inner ℝ w x = (x i + x j) / √2 := by
-    rw [real_inner_smul_left, inner_add_left, he, he, inv_mul_eq_div]
-  have hnorm : ‖e i‖ = ‖w‖ := by
-    have hsq : ‖w‖ ^ 2 = 1 := by
-      rw [← real_inner_self_eq_norm_sq, hw]
-      simp only [w, e, smul_add, PiLp.add_apply, PiLp.smul_apply, PiLp.single_eq_same,
-        PiLp.single_eq_of_ne, ne_eq, hij, hij.symm, not_false_eq_true, smul_eq_mul, mul_one,
-        mul_zero, add_zero, zero_add]
-      field_simp
-      norm_num
-    rw [show ‖e i‖ = 1 by simp [e], ← sq_eq_sq₀ zero_le_one (norm_nonneg w), one_pow, hsq]
-  obtain ⟨R, hR⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq rfl hnorm.symm
-  refine ⟨R, fun x ↦ ?_⟩
-  rw [← he, ← hR, R.inner_map_map, hw]
-
-end EuclideanSpace
 
 namespace ProbabilityTheory.iIndepFun
 
