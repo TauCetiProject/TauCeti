@@ -154,6 +154,13 @@ theorem riemannianExp_congr {q p : M} (h : q = p) {w : TangentSpace I q}
   subst h hw
   rfl
 
+/-- The domains of the exponential maps at equal base points contain the same vectors. Both tangent
+spaces are the model space, so the vectors are compared there. -/
+theorem mem_expDomain_congr {q p : M} (h : q = p) {w : TangentSpace I q} {v : TangentSpace I p}
+    (hw : (w : E) = v) : w ∈ expDomain I M q ↔ v ∈ expDomain I M p := by
+  subst h hw
+  rfl
+
 /-- The zero vector lies in the domain of the exponential map. -/
 theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ expDomain I M p := by
   simp only [mem_expDomain_iff, geodesicInterval_zero, mem_univ]
