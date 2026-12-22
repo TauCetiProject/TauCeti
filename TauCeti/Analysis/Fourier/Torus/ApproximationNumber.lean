@@ -83,14 +83,15 @@ theorem singularValue_sobolevMultiplier_one (s : ℝ≥0) (n : ℕ) :
     simp [φ]
   have hval : sobolevWeight 1 s (φ m) = (1 + (q : ℝ) ^ 2) ^ (-((s : ℝ) / 2)) := by
     simp [sobolevWeight_def, φ, hm]
-  rw [← hval, ← nnnorm_sobolevSymbol, NNReal.coe_inj, sobolevMultiplier_def,
-    singularValue_fourierMultiplier]
+  rw [← hval, ← norm_boundedSymbol_sobolevWeight, ← coe_nnNorm, NNReal.coe_inj,
+    sobolevMultiplier_def, singularValue_fourierMultiplier]
   refine le_antisymm ?_ ?_
   · -- At most `n` frequencies satisfy `|k| < m`; all others have a weight at most that of `m`.
     refine lp.singularValue_diagonalCLM_le w (s := (Finset.Ioo (-m) m).map φ.toEmbedding)
       (by rw [Finset.card_map, Int.card_Ioo]; omega) fun k hk ↦ ?_
     rw [Finset.mem_map_equiv, Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hk
-    rw [← NNReal.coe_le_coe, nnnorm_sobolevSymbol, nnnorm_sobolevSymbol]
+    rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, norm_boundedSymbol_sobolevWeight,
+      norm_boundedSymbol_sobolevWeight]
     refine sobolevWeight_le_sobolevWeight s ?_
     rw [hsum, hsum, Equiv.symm_apply_apply]
     have : 0 ≤ m := by omega
@@ -101,7 +102,8 @@ theorem singularValue_sobolevMultiplier_one (s : ℝ≥0) (n : ℕ) :
     refine lp.le_singularValue_diagonalCLM w (s := (Finset.Icc (-m) m).map φ.toEmbedding)
       (by rw [Finset.card_map, Int.card_Icc]; omega) fun k hk ↦ ?_
     rw [Finset.mem_map_equiv, Finset.mem_Icc] at hk
-    rw [← NNReal.coe_le_coe, nnnorm_sobolevSymbol, nnnorm_sobolevSymbol]
+    rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, norm_boundedSymbol_sobolevWeight,
+      norm_boundedSymbol_sobolevWeight]
     refine sobolevWeight_le_sobolevWeight s ?_
     rw [hsum, hsum, Equiv.symm_apply_apply]
     exact_mod_cast sq_le_sq' hk.1 hk.2
@@ -112,6 +114,11 @@ example : ((sobolevMultiplier 1 1).singularValue 1 : ℝ) = 2 ^ (-(1 / 2 : ℝ))
   rw [singularValue_sobolevMultiplier_one]
   norm_num
 
+/-- Squaring cancels against the exponent `-s/2`: `(x²) ^ (-s/2) = x ^ (-s)` for `x ≥ 0`. -/
+private theorem sq_rpow_neg_div_two {x : ℝ} (hx : 0 ≤ x) (s : ℝ≥0) :
+    (x ^ 2) ^ (-((s : ℝ) / 2)) = x ^ (-(s : ℝ)) := by
+  rw [← neg_div, Real.rpow_div_two_eq_sqrt _ (sq_nonneg x), Real.sqrt_sq hx]
+
 /-- If `x² ≤ |k|²` for some `x > 0`, then the Sobolev symbol at `k` is at most `x ^ (-s)`. -/
 private theorem sobolevWeight_le_rpow {d : ℕ} (s : ℝ≥0) {k : Fin d → ℤ} {x : ℝ} (hx : 0 < x)
     (h : x ^ 2 ≤ ∑ i, ((k i : ℤ) : ℝ) ^ 2) : sobolevWeight d s k ≤ x ^ (-(s : ℝ)) := by
@@ -119,8 +126,7 @@ private theorem sobolevWeight_le_rpow {d : ℕ} (s : ℝ≥0) {k : Fin d → ℤ
         rw [sobolevWeight_def]
         exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith)
           (neg_nonpos.2 (by positivity))
-    _ = x ^ (-(s : ℝ)) := by
-      rw [← neg_div, Real.rpow_div_two_eq_sqrt _ (by positivity), Real.sqrt_sq hx.le]
+    _ = x ^ (-(s : ℝ)) := sq_rpow_neg_div_two hx.le s
 
 /-- Raising the side of a cube of volume `x` to the power `-s`. -/
 private theorem cubeSide_rpow_neg {x : ℝ} (hx : 0 ≤ x) (d : ℕ) (s : ℝ≥0) :
@@ -169,7 +175,7 @@ theorem singularValue_sobolevMultiplier_le {d : ℕ} (s : ℝ≥0) {n : ℕ} (hn
       (fun i _ ↦ sq_nonneg _) (Finset.mem_univ j))
     exact_mod_cast hkj
   refine NNReal.coe_le_coe.1 ?_
-  rw [nnnorm_sobolevSymbol, Real.coe_toNNReal _ ht]
+  rw [coe_nnNorm, norm_boundedSymbol_sobolevWeight, Real.coe_toNNReal _ ht]
   calc sobolevWeight d s k ≤ ((m : ℝ) + 1) ^ (-(s : ℝ)) :=
         sobolevWeight_le_rpow s (by positivity) hsum
     _ ≤ (r / 3) ^ (-(s : ℝ)) :=
@@ -218,13 +224,12 @@ theorem le_singularValue_sobolevMultiplier {d : ℕ} (hd : 1 ≤ d) (s : ℝ≥0
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
     nlinarith
   refine NNReal.coe_le_coe.1 ?_
-  rw [nnnorm_sobolevSymbol, Real.coe_toNNReal _ hc, sobolevWeight_def]
+  rw [coe_nnNorm, norm_boundedSymbol_sobolevWeight, Real.coe_toNNReal _ hc, sobolevWeight_def]
   have hs : -((s : ℝ) / 2) ≤ 0 := neg_nonpos.2 (by positivity)
   calc (1 + (d : ℝ)) ^ (-((s : ℝ) / 2)) * ((n : ℝ) + 1) ^ (-((s : ℝ) / d))
       = ((1 + d) * r ^ 2) ^ (-((s : ℝ) / 2)) := by
-        rw [Real.mul_rpow (by positivity) (by positivity), ← neg_div,
-          Real.rpow_div_two_eq_sqrt _ (sq_nonneg r), Real.sqrt_sq (by positivity : 0 ≤ r),
-          hr, cubeSide_rpow_neg (by positivity), neg_div]
+        rw [Real.mul_rpow (by positivity) (by positivity), sq_rpow_neg_div_two (by positivity), hr,
+          cubeSide_rpow_neg (by positivity)]
     _ ≤ (1 + ∑ i, ((k i : ℤ) : ℝ) ^ 2) ^ (-((s : ℝ) / 2)) :=
       Real.rpow_le_rpow_of_nonpos (by positivity) hsum hs
 

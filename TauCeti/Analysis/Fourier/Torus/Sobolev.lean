@@ -56,10 +56,9 @@ theorem abs_sobolevWeight_le_one (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) :
     linarith)
 
 /-- The norm of the entry of the Sobolev symbol at `k` is `sobolevWeight d s k`. -/
-theorem nnnorm_sobolevSymbol (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) :
-    (‖boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s) k‖₊ : ℝ) =
-      sobolevWeight d s k := by
-  rw [coe_nnNorm, norm_boundedSymbol, abs_of_nonneg (sobolevWeight_nonneg d s k)]
+theorem norm_boundedSymbol_sobolevWeight (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) :
+    ‖boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s) k‖ = sobolevWeight d s k := by
+  rw [norm_boundedSymbol, abs_of_nonneg (sobolevWeight_nonneg d s k)]
 
 /-- The isotropic Sobolev symbol decreases in `∑ⱼ kⱼ²`. -/
 theorem sobolevWeight_le_sobolevWeight {d : ℕ} (s : ℝ≥0) {k l : Fin d → ℤ}
