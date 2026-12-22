@@ -223,10 +223,8 @@ theorem norm_le_sqrt_card_mul_of_ae_norm_apply_le {E : ι → Type*}
     [∀ i, NormedAddCommGroup (E i)] {μ : Measure α} {f : Lp (PiLp 2 E) ∞ μ} {M : ℝ}
     (hM : 0 ≤ M) (hf : ∀ᵐ x ∂μ, ∀ i, ‖f x i‖ ≤ M) :
     ‖f‖ ≤ √(Fintype.card ι) * M := by
-  refine Lp.norm_le_of_ae_bound_top (by positivity) (hf.mono fun x hx ↦ ?_)
-  have h := PiLp.dist_le_sqrt_card_mul_dist_ofLp (f x) 0
-  rw [dist_zero_right, WithLp.ofLp_zero, dist_zero_right] at h
-  exact h.trans (by gcongr; exact (pi_norm_le_iff_of_nonneg hM).2 hx)
+  exact Lp.norm_le_of_ae_bound_top (by positivity)
+    (hf.mono fun x hx ↦ PiLp.norm_le_sqrt_card_mul_of_forall_norm_le hx)
 
 end MeasureTheory.Lp
 

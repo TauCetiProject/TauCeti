@@ -233,7 +233,6 @@ theorem IsUnitaryPosition.exists_mul_mul_eq_besselFrameMatrix_and_besselLength_l
           (p : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜) * v = besselFrameMatrix ∧
         besselLength ((splitGramGrading κ ϱ (1 : 𝕜)).unitaryGroupEquiv x) ≤
           (4 * (ϱ : ℝ) + 4) * (Real.sqrt (Fintype.card (BesselIndex ϱ κ)) * M) := by
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hw_le 0 (Nat.zero_le _) (BesselIndex.z ϱ κ))
   let P : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜 := p
   have hp_mul : Pᴴ * P = 1 := mem_unitaryGroup_iff'.mp p.property
   have hp_inj : Function.Injective P.mulVec :=
@@ -243,9 +242,7 @@ theorem IsUnitaryPosition.exists_mul_mul_eq_besselFrameMatrix_and_besselLength_l
       ‖W a‖ ≤ Real.sqrt (Fintype.card (BesselIndex ϱ κ)) * M := by
     dsimp only [W]
     rw [Matrix.norm_toLp_mulVec_of_conjTranspose_mul_self hp_mul]
-    exact (PiLp.norm_le_sqrt_card_mul_norm_ofLp (WithLp.toLp 2 (w a))).trans
-      (mul_le_mul_of_nonneg_left ((pi_norm_le_iff_of_nonneg hM).mpr (hw_le a ha))
-        (Real.sqrt_nonneg _))
+    exact PiLp.norm_le_sqrt_card_mul_of_forall_norm_le (hw_le a ha)
   have hW_pair (a b : ℕ) :
       ⟪W a, (splitGram ϱ (middleGram (κ := κ) (1 : 𝕜))).toEuclideanLin (W b)⟫_𝕜 =
         star (w a) ⬝ᵥ J *ᵥ w b := by
