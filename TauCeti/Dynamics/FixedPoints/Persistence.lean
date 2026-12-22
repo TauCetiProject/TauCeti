@@ -360,18 +360,6 @@ theorem exists_pos_forall_finsum_sign_det_eq [FiniteDimensional ℝ E]
   obtain ⟨φ, hφ, hφx⟩ := h g hg hg₀ hg₁
   exact (finsum_mem_eq_of_bijOn φ hφ fun x hx ↦ by rw [(hφx x hx).2.2]).symm
 
-omit [NormedSpace ℝ E] in
-/-- A map with no zeros in a compact set `K`, continuous on `K`, is bounded away from `0` on `K`,
-so there is `δ > 0` such that no map within `δ` of it on `K` vanishes on `K`. -/
-private theorem exists_pos_forall_ne_zero {F : Type*} [NormedAddCommGroup F] {H : E → F}
-    (hK : IsCompact K) (hH : ContinuousOn H K) (h0 : ∀ x ∈ K, H x ≠ 0) :
-    ∃ δ > 0, ∀ G : E → F, (∀ x ∈ K, ‖G x - H x‖ ≤ δ) → ∀ x ∈ K, G x ≠ 0 := by
-  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le' hH.norm fun x hx ↦ norm_pos_iff.2 (h0 x hx)
-  refine ⟨m / 2, half_pos hm, fun G hG x hx hGx ↦ ?_⟩
-  have h := hG x hx
-  rw [hGx, zero_sub, norm_neg] at h
-  linarith [hmK x hx]
-
 /-- The nonempty case of `IsCompact.exists_pos_forall_exists_bijOn_setOf_apply_eq_zero`, given a
 linear isomorphism `e : E ≃ F`: the zeros of a map `G : E → F` are the fixed points of
 `x ↦ x - e⁻¹ (G x)`, to which `IsCompact.exists_pos_forall_exists_bijOn_fixedPoints_inter`
@@ -442,10 +430,7 @@ set `K`, with derivative continuous at its zeros in `K`, which are nondegenerate
 invertible there) and lie in the interior of `K`. For every `ε > 0` there is `δ > 0` with the
 following property. If `G` is differentiable on `K`, within `δ` of `H` on `K`, and its derivative
 is within `δ` of that of `H` on `K`, then some map `ψ` is a bijection from the zeros of `H` in `K`
-to those of `G` in `K`. It moves each point by at most `ε`, and `DG` is invertible at its values.
-
-This is `IsCompact.exists_pos_forall_exists_bijOn_fixedPoints_inter` for the maps
-`x ↦ x - L (H x)` and `x ↦ x - L (G x)`, where `L` is the inverse of `DH` at a zero of `H`. -/
+to those of `G` in `K`. It moves each point by at most `ε`, and `DG` is invertible at its values. -/
 theorem exists_pos_forall_exists_bijOn_setOf_apply_eq_zero [FiniteDimensional ℝ E] {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {H : E → F} (hK : IsCompact K)
     (hHd : ∀ x ∈ K, DifferentiableAt ℝ H x)
@@ -459,13 +444,18 @@ theorem exists_pos_forall_exists_bijOn_setOf_apply_eq_zero [FiniteDimensional �
   have hHc : ContinuousOn H K := fun x hx ↦ (hHd x hx).continuousAt.continuousWithinAt
   by_cases hZ : ∃ x ∈ K, H x = 0
   swap
-  · -- Without zeros of `H` in `K`, the maps close to `H` have none either.
+  · -- Without zeros of `H` in `K`, `‖H‖` has a positive minimum `μ` on `K`, and the maps within
+    -- `μ / 2` of `H` on `K` have no zeros there either.
     push Not at hZ
-    obtain ⟨δ, hδ, hG⟩ := hK.exists_pos_forall_ne_zero hHc hZ
-    refine ⟨δ, hδ, fun G _ hG₀ _ ↦ ⟨id, ?_, fun x hx hHx ↦ absurd hHx (hZ x hx)⟩⟩
+    obtain ⟨μ, hμ, hμK⟩ := hK.exists_forall_le' hHc.norm fun x hx ↦ norm_pos_iff.2 (hZ x hx)
+    refine ⟨μ / 2, half_pos hμ, fun G _ hG₀ _ ↦ ⟨id, ?_, fun x hx hHx ↦ absurd hHx (hZ x hx)⟩⟩
+    have hG (x : E) (hx : x ∈ K) : G x ≠ 0 := fun hGx ↦ by
+      have h := hG₀ x hx
+      rw [hGx, zero_sub, norm_neg] at h
+      linarith [hμK x hx]
     have he (G' : E → F) (h : ∀ x ∈ K, G' x ≠ 0) : {x ∈ K | G' x = 0} = ∅ :=
       eq_empty_of_forall_notMem fun x hx ↦ h x hx.1 hx.2
-    rw [he H hZ, he G (hG G hG₀)]
+    rw [he H hZ, he G hG]
     exact bijOn_empty id
   obtain ⟨x₀, hx₀K, hx₀⟩ := hZ
   obtain ⟨e, -⟩ := hnd x₀ hx₀K hx₀

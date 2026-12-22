@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.Bifurcation.Transcritical
 import TauCeti.Analysis.Calculus.ContDiff.Comp
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ImplicitFunction.FixedPoint
 import TauCeti.Dynamics.PeriodicPts.MinimalPeriodCard
@@ -41,8 +40,9 @@ prescribed one, such that for all `s₀ ≠ t` and `s₁ ≠ t` in a common punc
 resonance of period `m` on `U` (`ContinuousMap.Homotopy.IsTranscritical`). That is, for `s ≠ t`
 near `t` the points of `U` fixed by `φ_s^m` are `p s` and the `m` points of one orbit of least
 period `m`, while along the homotopy no fixed point of the `m`-th iterate leaves a compact subset
-of `U`. When `s₀ < t < s₁`, the orbit
-shrinks onto `p s` as `s → t` and re-emerges on the other side: it crosses the fixed point.
+of `U`. Informally, when `s₀ < t < s₁`, the orbit shrinks onto `p s` as `s → t` and re-emerges on
+the other side, crossing the fixed point: this follows from the bound `C |s - t|` of
+`TauCeti.exists_pos_setOf_apply_eq_zero_transcritical`, but the theorems here do not state it.
 
 This is the generic bifurcation of a fixed point of an area-preserving map of the plane whose
 return map passes through a primitive cube root of unity (Meyer): in a complex coordinate in which
@@ -64,6 +64,9 @@ invertible; as `m` is prime, `q` has least period `m`. Its orbit stays near `p t
 
 ## Main results
 
+* `TauCeti.exists_setOf_iterate_eq_insert_range_transcritical`: for `s ≠ t` near `t`, the points of
+  a neighbourhood `U` of `p t` fixed by `φ_s^m` are `p s` and one orbit of least period `m`, and
+  for all `s` near `t` they lie in a fixed compact subset of `U`.
 * `TauCeti.exists_isTranscritical_iterate`: the transcritical resonance of a family of maps at a
   fixed point, from the derivatives of the displacement of the `m`-th iterate.
 
@@ -84,29 +87,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : ℝ → E → E} {p : ℝ → E}
   {t : ℝ}
-
-/-- **Near a nondegenerate fixed point, the branch is the only fixed point.** If `φ` is `C¹` at
-`(t, p t)`, `p` is a branch of fixed points continuous at `t`, and `p t` is a nondegenerate fixed
-point of `φ t`, then for `(s, z)` near `(t, p t)` the point `z` is fixed by `φ s` only for
-`z = p s`. -/
-private theorem eventually_eq_of_apply_eq [FiniteDimensional ℝ E]
-    (hφ : ContDiffAt ℝ 1 (uncurry φ) (t, p t))
-    (hp : ContinuousAt p t) (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s)
-    (hP : IsNondegenerateFixedPt 𝓘(ℝ, E) (φ t) (p t)) :
-    ∀ᶠ q : ℝ × E in 𝓝 (t, p t), φ q.1 q.2 = q.2 → q.2 = p q.1 := by
-  -- The fixed points near `(t, p t)` are the graph of a continuation `ψ`, which is `p` near `t`.
-  obtain ⟨ψ, -, -, hψ⟩ := hφ.exists_contDiffAt_and_eventually_apply_eq_iff one_ne_zero
-    hP.isFixedPt (by
-      rw [← fderiv_slice_right (hφ.differentiableAt one_ne_zero)]
-      exact hP.isInvertible_id_sub_fderiv)
-  have hψp : ∀ᶠ s in 𝓝 t, ψ s = p s := by
-    have hpath : Tendsto (fun s ↦ (s, p s)) (𝓝 t) (𝓝 (t, p t)) :=
-      (continuousAt_id.prodMk hp).tendsto
-    filter_upwards [hpath.eventually hψ, hfix] with s h hs
-    exact h.1 hs
-  filter_upwards [hψ, (continuousAt_fst (p := (t, p t))).tendsto.eventually hψp] with q h hq hfq
-  rw [← hq]
-  exact (h.1 hfq).symm
 
 /-- The displacement `(s, y) ↦ φ_s^k (p s + y) - (p s + y)` of the `k`-th iterate around a fixed
 point of `φ t` is `Cⁿ` at `(t, 0)`. -/
@@ -150,24 +130,6 @@ private theorem setOf_iterate_eq_image {f h : E → E} {x₀ c : E} {m : ℕ} {r
   exact sub_eq_zero.1 hhy
 
 omit [NormedSpace ℝ E] in
-/-- If the fixed points in `U` of the stages of a homotopy all lie in a compact subset of `U`, the
-fixed points of the homotopy in `[0, 1] × U` form a compact set. -/
-private theorem isCompact_setOf_apply_eq {F : I × E → E} (hF : Continuous F) {U : Opens E}
-    {K : Set E} (hK : IsCompact K) (hKU : K ⊆ U) (hfix : ∀ τ, ∀ z ∈ U, F (τ, z) = z → z ∈ K) :
-    IsCompact {q : I × U | F (q.1, q.2) = q.2} := by
-  set T : Set (I × E) := {q | q.2 ∈ K ∧ F q = q.2}
-  have hT : IsCompact T := (isCompact_univ.prod hK).of_isClosed_subset
-    ((hK.isClosed.preimage continuous_snd).inter (isClosed_eq hF continuous_snd))
-    fun q hq ↦ ⟨mem_univ _, hq.1⟩
-  have hind : Topology.IsInducing fun q : I × U ↦ (q.1, (q.2 : E)) :=
-    Topology.IsInducing.id.prodMap Topology.IsInducing.subtypeVal
-  have heq : {q : I × U | F (q.1, q.2) = q.2} = (fun q : I × U ↦ (q.1, (q.2 : E))) ⁻¹' T := by
-    ext q
-    exact ⟨fun h ↦ ⟨hfix q.1 q.2 q.2.property h, h⟩, fun h ↦ h.2⟩
-  rw [heq]
-  exact hind.isCompact_preimage' hT fun q hq ↦ ⟨(q.1, ⟨q.2, hKU hq.1⟩), rfl⟩
-
-omit [NormedSpace ℝ E] in
 /-- **One orbit of period `m` near the fixed point.** Suppose that the points of the ball of radius
 `a` around `c` fixed by `f^[m]`, for a prime `m`, are the translates by a fixed point `x₀` of `f` of
 a set of `m + 1` points, and lie within `b` of `c`, and that `f` maps the points within `b` of `c`
@@ -205,30 +167,42 @@ private theorem exists_homotopy_isTranscritical (hφ : Continuous (uncurry φ)) 
         (Ψ.iterate m).IsTranscritical U p₀ p₁ q₀ q₁ := by
   let φ₀ : C(E, E) := ⟨φ s₀, hφ.comp (continuous_const.prodMk continuous_id)⟩
   let φ₁ : C(E, E) := ⟨φ s₁, hφ.comp (continuous_const.prodMk continuous_id)⟩
+  have hφ₀ : ⇑φ₀ = φ s₀ := rfl
+  have hφ₁ : ⇑φ₁ = φ s₁ := rfl
   let Ψ : φ₀.Homotopy φ₁ :=
     { toFun := fun q ↦ φ (s₀ + q.1 * (s₁ - s₀)) q.2
       continuous_toFun := hφ.comp (((continuous_const.add
         ((continuous_subtypeVal.comp continuous_fst).mul continuous_const))).prodMk continuous_snd)
-      map_zero_left := fun z ↦ by simp only [Set.Icc.coe_zero, zero_mul, add_zero]; rfl
-      map_one_left := fun z ↦ by simp only [Set.Icc.coe_one, one_mul, add_sub_cancel]; rfl }
+      map_zero_left := fun z ↦ by simp only [Set.Icc.coe_zero, zero_mul, add_zero, hφ₀]
+      map_one_left := fun z ↦ by simp only [Set.Icc.coe_one, one_mul, add_sub_cancel, hφ₁] }
+  have hΨ (τ : I) (z : E) : Ψ (τ, z) = φ (s₀ + τ * (s₁ - s₀)) z := rfl
   -- The parameters of the homotopy stay within `κ` of `t`, so its fixed points in `U` lie in `K`.
-  have hcpt : IsCompact {q : I × U | Ψ.iterate m (q.1, q.2) = q.2} := by
-    refine isCompact_setOf_apply_eq (Ψ.iterate m).continuous hK hKU fun τ z hz hfz ↦ ?_
+  have hKΨ (τ : I) (z : E) (hz : z ∈ U) (hfz : Ψ.iterate m (τ, z) = z) : z ∈ K := by
     have hτ := (convex_ball t κ).add_smul_sub_mem (x := s₀) (y := s₁)
       (mem_ball.2 (by rwa [Real.dist_eq])) (mem_ball.2 (by rwa [Real.dist_eq])) τ.property
     rw [mem_ball, Real.dist_eq, smul_eq_mul] at hτ
-    rw [ContinuousMap.Homotopy.iterate_apply] at hfz
+    simp only [ContinuousMap.Homotopy.iterate_apply, hΨ] at hfz
     exact hKfix _ hτ z hz hfz
-  refine ⟨φ₀, φ₁, rfl, rfl, Ψ, fun τ z ↦ rfl, ?_⟩
+  have hcpt : IsCompact {q : I × U | Ψ.iterate m (q.1, q.2) = q.2} := by
+    have h := ((Ψ.iterate m).compContinuousMap U.subtypeVal).isCompact_setOf_apply_eq_of_isCompact
+      (F := {q | q.2 ∈ K ∧ Ψ.iterate m q = q.2})
+      ((isCompact_univ.prod hK).of_isClosed_subset ((hK.isClosed.preimage continuous_snd).inter
+        (isClosed_eq (Ψ.iterate m).continuous continuous_snd)) fun q hq ↦ ⟨mem_univ _, hq.1⟩)
+      (fun q hq ↦ hKU hq.1) fun τ z ↦ by
+        simp only [ContinuousMap.Homotopy.compContinuousMap_apply, Opens.subtypeVal_apply,
+          mem_ofPred_eq]
+        exact ⟨fun hfz ↦ ⟨hKΨ τ z z.property hfz, hfz⟩, And.right⟩
+    simpa only [ContinuousMap.Homotopy.compContinuousMap_apply, Opens.subtypeVal_apply] using h
+  refine ⟨φ₀, φ₁, hφ₀, hφ₁, Ψ, hΨ, ?_⟩
   exact
     { isCompact := hcpt
       one_lt := hm
-      apply_left := hp₀
-      apply_right := hp₁
-      minimalPeriod_left := hq₀
-      minimalPeriod_right := hq₁
-      setOf_left := hS₀
-      setOf_right := hS₁ }
+      apply_left := by rwa [hφ₀]
+      apply_right := by rwa [hφ₁]
+      minimalPeriod_left := by rwa [hφ₀]
+      minimalPeriod_right := by rwa [hφ₁]
+      setOf_left := by rwa [hφ₀]
+      setOf_right := by rwa [hφ₁] }
 
 /-- **The points of period `m` near a transcritical resonance.** Let `φ s` be a family of maps of a
 finite-dimensional real normed space, `C²` near `(t, p t)`, with a `C²` branch `p` of fixed points,
@@ -270,10 +244,13 @@ theorem exists_setOf_iterate_eq_insert_range_transcritical [FiniteDimensional �
   obtain ⟨a₀, ha₀, ha₀V⟩ := Metric.mem_nhds_iff.1 hV
   set a := min a₀ (r / 2)
   have ha : 0 < a := lt_min ha₀ (by positivity)
-  -- Near `(t, p t)`, `φ s` maps into `U` and fixes only `p s` (`eventually_eq_of_apply_eq`).
+  -- Near `(t, p t)`, `φ s` maps into `U` and fixes only `p s`
+  -- (`ContDiffAt.eventually_eq_of_apply_eq_of_continuousAt`).
   obtain ⟨b₀, hb₀, hb₀φ⟩ := Metric.eventually_nhds_iff.1
     ((hφ₂.continuousAt.tendsto.eventually (hpt ▸ ball_mem_nhds (p t) ha)).and
-      (eventually_eq_of_apply_eq (hφ₂.of_le one_le_two) hp.continuousAt hfix hP))
+      (hφ₂.eventually_eq_of_apply_eq_of_continuousAt two_ne_zero (by
+        rw [← fderiv_slice_right (hφ₂.differentiableAt two_ne_zero)]
+        exact hP.isInvertible_id_sub_fderiv) hp.continuousAt rfl hfix))
   set b := min b₀ (a / 2)
   have hb : 0 < b := lt_min hb₀ (by positivity)
   have hCt : Tendsto (fun s ↦ C * |s - t|) (𝓝 t) (𝓝 0) := by

@@ -150,25 +150,6 @@ theorem _root_.ContinuousLinearMap.fderiv_apply_self (B : E →L[𝕜] E →L[�
     fderiv 𝕜 (fun z ↦ B z z) y = B.flip y + B y :=
   (ContinuousLinearMap.hasFDerivAt_apply_self B y).fderiv
 
-/-- For a symmetric continuous bilinear form `B` over a field of characteristic zero, the
-quadratic function `z ↦ B z z / 2` has derivative `B y` at `y`. -/
-theorem _root_.ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm [CharZero 𝕜]
-    (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
-    HasFDerivAt (fun z ↦ B z z / 2) (B y) y := by
-  convert (B.hasFDerivAt_apply_self y).mul_const (2⁻¹ : 𝕜) using 1
-  · simp [div_eq_mul_inv]
-  · ext v
-    simp [hB v y]
-    ring
-
-/-- For a symmetric continuous bilinear form `B` over a field of characteristic zero, the
-differential of `z ↦ B z z / 2` at `y` is `B y`. -/
-@[simp]
-theorem _root_.ContinuousLinearMap.fderiv_apply_self_div_two_of_symm [CharZero 𝕜]
-    (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
-    fderiv 𝕜 (fun z ↦ B z z / 2) y = B y :=
-  (B.hasFDerivAt_apply_self_div_two_of_symm hB y).fderiv
-
 /-- For a symmetric continuous bilinear map `B` with values in `F`, over a field of characteristic
 zero, the quadratic map `z ↦ 2⁻¹ • B z z` has derivative `B y` at `y`. -/
 theorem _root_.ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm [CharZero 𝕜]
@@ -176,9 +157,7 @@ theorem _root_.ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm [
     HasFDerivAt (fun z ↦ (2⁻¹ : 𝕜) • B z z) (B y) y := by
   convert (B.hasFDerivAt_apply_self y).const_smul (2⁻¹ : 𝕜) using 1
   ext v
-  rw [_root_.smul_apply, _root_.add_apply,
-    ContinuousLinearMap.flip_apply, hB v y, ← two_smul 𝕜, smul_smul,
-    inv_mul_cancel₀ two_ne_zero, one_smul]
+  simp [hB v y, ← two_smul 𝕜, smul_smul]
 
 /-- For a symmetric continuous bilinear map `B` with values in `F`, over a field of characteristic
 zero, the differential of `z ↦ 2⁻¹ • B z z` at `y` is `B y`. -/
@@ -187,6 +166,21 @@ theorem _root_.ContinuousLinearMap.fderiv_inv_two_smul_apply_self_of_symm [CharZ
     (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
     fderiv 𝕜 (fun z ↦ (2⁻¹ : 𝕜) • B z z) y = B y :=
   (B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB y).fderiv
+
+/-- For a symmetric continuous bilinear form `B` over a field of characteristic zero, the
+quadratic function `z ↦ B z z / 2` has derivative `B y` at `y`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm [CharZero 𝕜]
+    (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
+    HasFDerivAt (fun z ↦ B z z / 2) (B y) y := by
+  simpa [div_eq_inv_mul] using B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB y
+
+/-- For a symmetric continuous bilinear form `B` over a field of characteristic zero, the
+differential of `z ↦ B z z / 2` at `y` is `B y`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.fderiv_apply_self_div_two_of_symm [CharZero 𝕜]
+    (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
+    fderiv 𝕜 (fun z ↦ B z z / 2) y = B y :=
+  (B.hasFDerivAt_apply_self_div_two_of_symm hB y).fderiv
 
 /-- The second derivative of `z ↦ B z z` is the constant `B.flip + B`. -/
 @[simp]
