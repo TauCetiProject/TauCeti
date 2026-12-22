@@ -48,6 +48,9 @@ coordinate, and whose inverse is continuous because the local integers are open.
 
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_mem_integralUnits`: if the components of `t`
   are units of the local integers, `extendByOneUnits hS t` is an everywhere-integral finite idele.
+* `IsDedekindDomain.FiniteAdeleRing.awayEquiv_symm_zero_restrictAway_mul`: if the components of
+  `a` at `S` vanish, then `x a` is the extension by zero of the product of the components of `x`
+  and of `a` outside `S`.
 
 ## References
 
@@ -420,6 +423,23 @@ theorem continuous_extendByZeroAt : Continuous (extendByZeroAt (K := K) hS) := b
 theorem restrictAt_extendByZeroAt (y : ∀ v : S, v.val.adicCompletion K) :
     restrictAt K S (extendByZeroAt hS y) = y :=
   restrictAt_awayEquiv_symm hS (y, 0)
+
+/-- Let `a` be a finite adele whose components at the places of a finite set `S` vanish. Then
+extending by zero the product of the components of `x` and of `a` outside `S` gives `x a`. -/
+theorem awayEquiv_symm_zero_restrictAway_mul (x : FiniteAdeleRing R K)
+    {a : FiniteAdeleRing R K} (ha : restrictAt K S a = 0) :
+    (awayEquiv R K hS).symm (0, restrictAway K S x * restrictAway K S a) = x * a := by
+  refine FiniteAdeleRing.ext K fun v ↦ ?_
+  by_cases hv : v ∈ S
+  · have hav : a v = 0 := by
+      simpa only [restrictAt_apply, Pi.zero_apply] using congrFun ha ⟨v, hv⟩
+    rw [awayEquiv_symm_apply_of_mem _ _ hS _ v hv, IsDedekindDomain.FiniteAdeleRing.mul_apply,
+      hav, mul_zero]
+    simp
+  · rw [awayEquiv_symm_apply_of_notMem _ _ hS _ v hv, Away.mul_apply,
+      IsDedekindDomain.FiniteAdeleRing.restrictAway_apply,
+      IsDedekindDomain.FiniteAdeleRing.restrictAway_apply,
+      IsDedekindDomain.FiniteAdeleRing.mul_apply]
 
 /-- The finite idele with components `t` at the places of a finite set `S` and `1` elsewhere. -/
 def extendByOneUnits : (∀ v : S, v.val.adicCompletion K)ˣ →* (FiniteAdeleRing R K)ˣ :=
