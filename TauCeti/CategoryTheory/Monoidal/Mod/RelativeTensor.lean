@@ -26,8 +26,10 @@ relative tensor product functor
 
 (`Bimod.rightModTensor V`), sending a right `A`-module `M` to the coequalizer `M ⊗_A V` of the two
 actions of `A` on `M ⊗ A ⊗ V`, with `B` acting through `V`. It is obtained by transporting
-Mathlib's tensor product of bimodules `Bimod.tensorBimod` along the identification of right
-`A`-modules with bimodules over the trivial monoid and `A` (`Bimod.rightModEquivalence`).
+Mathlib's postcomposition functors `Bicategory.postcomposing` in the bicategory of bimodules
+`Bimod.monBicategory`, whose composition is the tensor product of bimodules `Bimod.tensorBimod`,
+along the identification of right `A`-modules with bimodules over the trivial monoid and `A`
+(`Bimod.rightModEquivalence`).
 
 This file records the structure of these functors:
 
@@ -48,8 +50,9 @@ represented by bimodules.
 
 ## Main definitions
 
-* `Bimod.rightModTensor V`: the functor `- ⊗_A V` from right `A`-modules to right `B`-modules, and
-  `Bimod.rightModTensorπ V M : M ⊗ V ⟶ M ⊗_A V`, the quotient map.
+* `Bimod.rightModTensor V`: the functor `- ⊗_A V` from right `A`-modules to right `B`-modules,
+  `Bimod.rightModTensorπ V M : M ⊗ V ⟶ M ⊗_A V`, the quotient map, and `Bimod.rightModTensorDesc`,
+  the factorization of a balanced morphism through it.
 * `Bimod.rightModTensorMap g`: the natural transformation `- ⊗_A V ⟶ - ⊗_A V'` induced by a
   morphism of bimodules `g : V ⟶ V'`, and `Bimod.rightModTensorFunctor A B`, the functor
   `V ↦ - ⊗_A V`.
@@ -61,13 +64,16 @@ represented by bimodules.
 
 ## Main statements
 
-* `Bimod.rightModTensor_hom_ext`, `Bimod.rightModTensorπ_condition`, `Bimod.rightModTensorπ_smul`
-  and `Bimod.rightModTensorπ_map_hom`: the quotient map is an epimorphism, it identifies the two
-  actions of `A`, and it is compatible with the action of `B` and with morphisms of modules;
+* `Bimod.rightModTensor_hom_ext`, `Bimod.rightModTensorπ_condition`,
+  `Bimod.rightModTensorπ_whiskerRight_smul` and `Bimod.rightModTensorπ_map_hom`: the quotient map is
+  an epimorphism, it identifies the two actions of `A`, and it is compatible with the action of `B`
+  and with morphisms of modules;
   `Bimod.rightModTensorπ_rightModTensorMap_app_hom` describes the action of bimodule morphisms.
-* `Bimod.rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom` and
-  `Bimod.rightModTensorπ_rightModTensorRegularIso_hom_app_hom`: the composition and unit
-  isomorphisms on representatives.
+* `Bimod.rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom`,
+  `Bimod.whiskerLeft_tensorπ_rightModTensorπ_rightModTensorCompIso_inv_app_hom`,
+  `Bimod.rightModTensorπ_rightModTensorRegularIso_hom_app_hom` and
+  `Bimod.rightModTensorRegularIso_inv_app_hom`: the composition and unit isomorphisms and their
+  inverses on representatives.
 * `Bimod.whiskerLeft_rightModTensorπ_rightModTensorLineatorIso_hom_hom`: the lineator on
   representatives, where it is the inverse associator `X ⊗ (M ⊗ V) ≅ (X ⊗ M) ⊗ V`.
 * `Bimod.isLeftLinear_rightModTensorMap`, `Bimod.isLeftLinear_rightModTensorCompIso_hom` and
@@ -96,17 +102,23 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [HasCoequalizers C]
 
 section Functor
 
+variable (A B) in
+/-- The functor `V ↦ - ⊗_A V` from `A`-`B`-bimodules to functors from right `A`-modules to right
+`B`-modules: Mathlib's postcomposition functor `Bicategory.postcomposing` of the bicategory of
+bimodules `Bimod.monBicategory`, transported along the identification of right modules with
+bimodules over the trivial monoid. -/
+noncomputable def rightModTensorFunctor :
+    Bimod A B ⥤ Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X) :=
+  @Bicategory.postcomposing _ monBicategory (Mon.mk (𝟙_ C)) A B ⋙
+    (Functor.whiskeringLeft _ _ _).obj (ofRightMod A) ⋙
+      (Functor.whiskeringRight _ _ _).obj (toRightMod _ B)
+
 /-- The relative tensor product functor `M ↦ M ⊗_A V` from right `A`-modules to right `B`-modules,
 for an `A`-`B`-bimodule `V`: Mathlib's tensor product of bimodules, transported along the
 identification of right modules with bimodules over the trivial monoid. -/
-noncomputable def rightModTensor (V : Bimod A B) :
-    Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X) where
-  obj M := (toRightMod _ B).obj (((ofRightMod A).obj M).tensorBimod V)
-  map f := (toRightMod _ B).map (whiskerRight ((ofRightMod A).map f) V)
-  map_id M := by
-    rw [(ofRightMod A).map_id, id_whiskerRight_bimod, (toRightMod _ B).map_id]
-  map_comp f g := by
-    rw [(ofRightMod A).map_comp, comp_whiskerRight_bimod, (toRightMod _ B).map_comp]
+noncomputable abbrev rightModTensor (V : Bimod A B) :
+    Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X) :=
+  (rightModTensorFunctor A B).obj V
 
 variable (V : Bimod A B)
 
@@ -148,9 +160,26 @@ theorem rightModTensorπ_condition (M : Mod Cᴹᵒᵖ (mop A.X)) :
       (α_ (unmop M.X) A.X V.X).hom ≫ unmop M.X ◁ V.actLeft ≫ rightModTensorπ V M :=
   tensorπ_condition ((ofRightMod A).obj M) V
 
+/-- A morphism out of `M ⊗ V` identifying the action of `A` on `M` with its action on `V` factors
+through `M ⊗_A V`. -/
+noncomputable def rightModTensorDesc {M : Mod Cᴹᵒᵖ (mop A.X)} {Z : C} (f : unmop M.X ⊗ V.X ⟶ Z)
+    (hf : γ[mop A.X,M.X].unmop ▷ V.X ≫ f =
+      (α_ (unmop M.X) A.X V.X).hom ≫ unmop M.X ◁ V.actLeft ≫ f) :
+    unmop ((rightModTensor V).obj M).X ⟶ Z :=
+  tensorDesc (P := (ofRightMod A).obj M) f hf
+
+/-- The factorization through `M ⊗_A V` restricts to the given morphism. -/
+@[reassoc (attr := simp)]
+theorem rightModTensorπ_rightModTensorDesc {M : Mod Cᴹᵒᵖ (mop A.X)} {Z : C}
+    (f : unmop M.X ⊗ V.X ⟶ Z)
+    (hf : γ[mop A.X,M.X].unmop ▷ V.X ≫ f =
+      (α_ (unmop M.X) A.X V.X).hom ≫ unmop M.X ◁ V.actLeft ≫ f) :
+    rightModTensorπ V M ≫ rightModTensorDesc V f hf = f :=
+  tensorπ_tensorDesc (P := (ofRightMod A).obj M) f hf
+
 /-- The monoid `B` acts on `M ⊗_A V` through its action on `V`. -/
 @[reassoc (attr := simp)]
-theorem rightModTensorπ_smul (M : Mod Cᴹᵒᵖ (mop A.X)) :
+theorem rightModTensorπ_whiskerRight_smul (M : Mod Cᴹᵒᵖ (mop A.X)) :
     rightModTensorπ V M ▷ B.X ≫ γ[mop B.X, ((rightModTensor V).obj M).X].unmop =
       (α_ (unmop M.X) V.X B.X).hom ≫ unmop M.X ◁ V.actRight ≫ rightModTensorπ V M :=
   tensorπ_whiskerRight_actRight _ _
@@ -160,50 +189,23 @@ theorem rightModTensorπ_smul (M : Mod Cᴹᵒᵖ (mop A.X)) :
 theorem rightModTensorπ_map_hom {M N : Mod Cᴹᵒᵖ (mop A.X)} (f : M ⟶ N) :
     rightModTensorπ V M ≫ ((rightModTensor V).map f).hom.unmop =
       f.hom.unmop ▷ V.X ≫ rightModTensorπ V N :=
+  -- In `Bimod.monBicategory`, whiskering on the right is `Bimod.whiskerRight`.
   tensorπ_whiskerRight_hom _ _
 
-variable {V} {V' V'' : Bimod A B}
+variable {V} {V' : Bimod A B}
 
-/-- The natural transformation `- ⊗_A V ⟶ - ⊗_A V'` induced by a morphism of bimodules. -/
-noncomputable def rightModTensorMap (g : V ⟶ V') : rightModTensor V ⟶ rightModTensor V' where
-  app M := (toRightMod _ B).map (whiskerLeft ((ofRightMod A).obj M) g)
-  naturality _ _ f := by
-    -- Both functors act on morphisms by applying `toRightMod` to a whiskering of bimodules.
-    change (toRightMod _ B).map _ ≫ (toRightMod _ B).map _ =
-      (toRightMod _ B).map _ ≫ (toRightMod _ B).map _
-    rw [← (toRightMod _ B).map_comp, ← (toRightMod _ B).map_comp, whisker_exchange_bimod]
+/-- The natural transformation `- ⊗_A V ⟶ - ⊗_A V'` induced by a morphism of bimodules, the action
+of `Bimod.rightModTensorFunctor` on morphisms. -/
+noncomputable abbrev rightModTensorMap (g : V ⟶ V') : rightModTensor V ⟶ rightModTensor V' :=
+  (rightModTensorFunctor A B).map g
 
 /-- A morphism of bimodules acts on `M ⊗_A V` through its action on `V`. -/
 @[reassoc (attr := simp)]
 theorem rightModTensorπ_rightModTensorMap_app_hom (g : V ⟶ V') (M : Mod Cᴹᵒᵖ (mop A.X)) :
     rightModTensorπ V M ≫ ((rightModTensorMap g).app M).hom.unmop =
       unmop M.X ◁ g.hom ≫ rightModTensorπ V' M :=
+  -- In `Bimod.monBicategory`, whiskering on the left is `Bimod.whiskerLeft`.
   tensorπ_whiskerLeft_hom _ _
-
-@[simp]
-theorem rightModTensorMap_id : rightModTensorMap (𝟙 V) = 𝟙 (rightModTensor V) := by
-  ext M : 3
-  apply Quiver.Hom.unmop_inj
-  apply rightModTensor_hom_ext
-  simp
-
-@[simp]
-theorem rightModTensorMap_comp (g : V ⟶ V') (g' : V' ⟶ V'') :
-    rightModTensorMap (g ≫ g') = rightModTensorMap g ≫ rightModTensorMap g' := by
-  ext M : 3
-  apply Quiver.Hom.unmop_inj
-  apply rightModTensor_hom_ext
-  simp
-
-variable (A B) in
-/-- The functor `V ↦ - ⊗_A V` from `A`-`B`-bimodules to functors from right `A`-modules to right
-`B`-modules. -/
--- The body is exposed so that its `simps` lemmas identify objects and morphisms on the nose.
-@[expose, simps]
-noncomputable def rightModTensorFunctor :
-    Bimod A B ⥤ Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X) where
-  obj := rightModTensor
-  map := rightModTensorMap
 
 end Functor
 
@@ -211,66 +213,18 @@ section Composition
 
 variable (V : Bimod A B) (W : Bimod B D)
 
-/-- Regarding `M ⊗_A V` as a right `B`-module and back changes only the (trivial) left action, so
-it does not change its tensor product with `W`. -/
-private noncomputable def compIsoAux (M : Mod Cᴹᵒᵖ (mop A.X)) :
-    ((ofRightMod B).obj ((rightModTensor V).obj M)).tensorBimod W ≅
-      (((ofRightMod A).obj M).tensorBimod V).tensorBimod W where
-  hom := whiskerRight ((rightModEquivalence B).unitIso.inv.app
-    (((ofRightMod A).obj M).tensorBimod V)) W
-  inv := whiskerRight ((rightModEquivalence B).unitIso.hom.app
-    (((ofRightMod A).obj M).tensorBimod V)) W
-  hom_inv_id :=
-    (comp_whiskerRight_bimod _ _ W).symm.trans
-      ((congrArg (whiskerRight · W) ((rightModEquivalence B).unitIso.inv_hom_id_app _)).trans
-        id_whiskerRight_bimod)
-  inv_hom_id :=
-    (comp_whiskerRight_bimod _ _ W).symm.trans
-      ((congrArg (whiskerRight · W) ((rightModEquivalence B).unitIso.hom_inv_id_app _)).trans
-        id_whiskerRight_bimod)
-
-private theorem tensorπ_compIsoAux_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
-    rightModTensorπ W ((rightModTensor V).obj M) ≫ (compIsoAux V W M).hom.hom =
-      tensorπ (((ofRightMod A).obj M).tensorBimod V) W := by
-  refine (tensorπ_whiskerRight_hom _ W).trans ?_
-  rw [rightModEquivalence_unitIso_inv_app_hom]
-  -- The rewritten identity has the type of the unit's component, which is only definitionally the
-  -- identity of `(M ⊗_A V).X`, so the unit laws are applied up to this unfolding.
-  exact (congrArg (· ≫ _) (id_whiskerRight _ _)).trans (Category.id_comp _)
-
-/-- The component at `M` of `Bimod.rightModTensorCompIso`. -/
-private noncomputable def compIsoApp (M : Mod Cᴹᵒᵖ (mop A.X)) :
-    (rightModTensor V ⋙ rightModTensor W).obj M ≅ (rightModTensor (V.tensorBimod W)).obj M :=
-  (toRightMod _ D).mapIso (compIsoAux V W M ≪≫ associatorBimod _ V W)
-
-@[reassoc]
-private theorem compIsoApp_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
-    rightModTensorπ V M ▷ W.X ≫ rightModTensorπ W ((rightModTensor V).obj M) ≫
-        (compIsoApp V W M).hom.hom.unmop =
-      (α_ (unmop M.X) V.X W.X).hom ≫ unmop M.X ◁ tensorπ V W ≫
-        rightModTensorπ (V.tensorBimod W) M := by
-  have h := tensorπ_associatorBimod_hom_hom ((ofRightMod A).obj M) V W
-  rw [← tensorπ_compIsoAux_hom] at h
-  -- `compIsoApp` is `toRightMod` applied to `compIsoAux` followed by the associator, and
-  -- `rightModTensorπ` is `tensorπ`.
-  exact (congrArg (_ ≫ ·) (Category.assoc (rightModTensorπ W ((rightModTensor V).obj M))
-    (compIsoAux V W M).hom.hom (associatorBimod ((ofRightMod A).obj M) V W).hom.hom)).symm.trans h
-
 /-- Tensoring with `V` and then with `W` is tensoring with `V ⊗_B W`: the natural isomorphism
-`(M ⊗_A V) ⊗_B W ≅ M ⊗_A (V ⊗_B W)` induced by the associator of `C`. -/
+`(M ⊗_A V) ⊗_B W ≅ M ⊗_A (V ⊗_B W)` induced by the associator of `C`. It is Mathlib's
+`Bicategory.associatorNatIsoLeft` in `Bimod.monBicategory`, after identifying the right
+`B`-module `M ⊗_A V` with the bimodule it comes from. -/
 noncomputable def rightModTensorCompIso :
     rightModTensor V ⋙ rightModTensor W ≅ rightModTensor (V.tensorBimod W) :=
-  NatIso.ofComponents (compIsoApp V W) fun {M N} f ↦ by
-    apply Mod.hom_ext
-    apply Quiver.Hom.unmop_inj
-    apply rightModTensor_hom_ext
-    rw [← cancel_epi (rightModTensorπ V M ▷ W.X)]
-    simp only [Functor.comp_map, Mod.comp_hom', unmop_comp]
-    rw [rightModTensorπ_map_hom_assoc, ← comp_whiskerRight_assoc, rightModTensorπ_map_hom,
-      comp_whiskerRight_assoc, compIsoApp_hom, compIsoApp_hom_assoc, rightModTensorπ_map_hom,
-      associator_naturality_left_assoc, ← whisker_exchange_assoc]
-    -- The carrier of `V.tensorBimod W` is `TensorBimod.X V W` by definition.
-    rfl
+  Functor.isoWhiskerLeft (ofRightMod A) (Functor.isoWhiskerRight
+    (Functor.isoWhiskerLeft (@Bicategory.postcomp _ monBicategory _ _ (Mon.mk (𝟙_ C)) V)
+        (Functor.isoWhiskerRight (rightModEquivalence B).unitIso.symm
+          (@Bicategory.postcomp _ monBicategory _ _ (Mon.mk (𝟙_ C)) W)) ≪≫
+      @Bicategory.associatorNatIsoLeft _ monBicategory _ _ _ (Mon.mk (𝟙_ C)) V W)
+    (toRightMod _ D))
 
 /-- On representatives, `(M ⊗_A V) ⊗_B W ≅ M ⊗_A (V ⊗_B W)` is the associator of `C`. -/
 @[reassoc (attr := simp)]
@@ -279,45 +233,79 @@ theorem rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom
     rightModTensorπ V M ▷ W.X ≫ rightModTensorπ W ((rightModTensor V).obj M) ≫
         ((rightModTensorCompIso V W).hom.app M).hom.unmop =
       (α_ (unmop M.X) V.X W.X).hom ≫ unmop M.X ◁ tensorπ V W ≫
-        rightModTensorπ (V.tensorBimod W) M :=
-  compIsoApp_hom V W M
+        rightModTensorπ (V.tensorBimod W) M := by
+  -- `rightModTensorπ` is `tensorπ`. In `Bimod.monBicategory`, whiskering on the right is
+  -- `Bimod.whiskerRight` and the associator is `Bimod.associatorBimod`, and the other factors of
+  -- `Bimod.rightModTensorCompIso` are whiskerings that do not change underlying morphisms.
+  change tensorπ ((ofRightMod A).obj M) V ▷ W.X ≫
+      tensorπ ((ofRightMod B).obj ((toRightMod _ B).obj (((ofRightMod A).obj M).tensorBimod V))) W ≫
+        (whiskerRight ((rightModEquivalence B).unitIso.inv.app
+          (((ofRightMod A).obj M).tensorBimod V)) W).hom ≫
+            (associatorBimod ((ofRightMod A).obj M) V W).hom.hom = _
+  -- The unit of `Bimod.rightModEquivalence` is typed through `Functor.comp` and `Functor.id`, so
+  -- the rewrites below match its source and target only up to unfolding these.
+  erw [tensorπ_whiskerRight_hom_assoc, rightModEquivalence_unitIso_inv_app_hom, id_whiskerRight,
+    Category.id_comp]
+  exact tensorπ_associatorBimod_hom_hom _ V W
 
-variable (A) in
-/-- The component at `M` of `Bimod.rightModTensorRegularIso`: the right unitor of bimodules. -/
-private noncomputable def regularIsoApp (M : Mod Cᴹᵒᵖ (mop A.X)) :
-    (rightModTensor (regular A)).obj M ≅ M :=
-  (toRightMod _ A).mapIso (rightUnitorBimod ((ofRightMod A).obj M)) ≪≫
-    (rightModEquivalence A).counitIso.app M
-
-private theorem regularIsoApp_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
-    rightModTensorπ (regular A) M ≫ (regularIsoApp A M).hom.hom.unmop =
-      γ[mop A.X, M.X].unmop := by
-  have h := tensorπ_rightUnitorBimod_hom_hom ((ofRightMod A).obj M)
-  rw [← Category.comp_id (rightUnitorBimod ((ofRightMod A).obj M)).hom.hom] at h
-  -- `regularIsoApp` is `toRightMod` applied to the right unitor, followed by the identity
-  -- counit of `rightModEquivalence`, and `rightModTensorπ` is `tensorπ`.
-  exact h
+/-- On representatives, `M ⊗_A (V ⊗_B W) ≅ (M ⊗_A V) ⊗_B W` is the inverse associator of `C`. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_tensorπ_rightModTensorπ_rightModTensorCompIso_inv_app_hom
+    (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    unmop M.X ◁ tensorπ V W ≫ rightModTensorπ (V.tensorBimod W) M ≫
+        ((rightModTensorCompIso V W).inv.app M).hom.unmop =
+      (α_ (unmop M.X) V.X W.X).inv ≫ rightModTensorπ V M ▷ W.X ≫
+        rightModTensorπ W ((rightModTensor V).obj M) := by
+  have h : ((rightModTensorCompIso V W).hom.app M).hom.unmop ≫
+      ((rightModTensorCompIso V W).inv.app M).hom.unmop =
+        𝟙 (unmop ((rightModTensor W).obj ((rightModTensor V).obj M)).X) := by
+    rw [← unmop_comp, ← Mod.comp_hom', Iso.hom_inv_id_app]
+    simp only [Mod.id_hom', unmop_id, Functor.comp_obj]
+  rw [Iso.eq_inv_comp, ←
+    rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom_assoc, h,
+    Category.comp_id]
 
 variable (A) in
 /-- Tensoring with the regular bimodule is the identity: the natural isomorphism `M ⊗_A A ≅ M`
-induced by the action of `A` on `M`. -/
+induced by the action of `A` on `M`. It is Mathlib's `Bicategory.rightUnitorNatIso` in
+`Bimod.monBicategory`, followed by the counit of `Bimod.rightModEquivalence`. -/
 noncomputable def rightModTensorRegularIso : rightModTensor (regular A) ≅ 𝟭 _ :=
-  NatIso.ofComponents (regularIsoApp A) fun {M N} f ↦ by
-    apply Mod.hom_ext
-    apply Quiver.Hom.unmop_inj
-    apply rightModTensor_hom_ext
-    simp only [Functor.id_map, Mod.comp_hom', unmop_comp]
-    rw [rightModTensorπ_map_hom_assoc, regularIsoApp_hom, reassoc_of% (regularIsoApp_hom M)]
-    exact ((ofRightMod A).map f).right_act_hom.symm
+  Functor.isoWhiskerLeft (ofRightMod A)
+      (Functor.isoWhiskerRight (@Bicategory.rightUnitorNatIso _ monBicategory (Mon.mk (𝟙_ C)) A)
+        (toRightMod _ A)) ≪≫
+    (rightModEquivalence A).counitIso
 
 /-- On representatives, `M ⊗_A A ≅ M` is the action of `A` on `M`. -/
 @[reassoc (attr := simp)]
 theorem rightModTensorπ_rightModTensorRegularIso_hom_app_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
     rightModTensorπ (regular A) M ≫ ((rightModTensorRegularIso A).hom.app M).hom.unmop =
-      γ[mop A.X, M.X].unmop :=
-  regularIsoApp_hom M
+      γ[mop A.X, M.X].unmop := by
+  -- `rightModTensorπ` is `tensorπ`. In `Bimod.monBicategory`, the right unitor is
+  -- `Bimod.rightUnitorBimod`, and the other factors of `Bimod.rightModTensorRegularIso` do not
+  -- change underlying morphisms.
+  change tensorπ ((ofRightMod A).obj M) (regular A) ≫
+      (rightUnitorBimod ((ofRightMod A).obj M)).hom.hom ≫ 𝟙 _ = _
+  rw [Category.comp_id]
+  exact tensorπ_rightUnitorBimod_hom_hom _
+
+/-- The inverse of `M ⊗_A A ≅ M` is induced by the unit of `A`. -/
+@[simp]
+theorem rightModTensorRegularIso_inv_app_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    ((rightModTensorRegularIso A).inv.app M).hom.unmop =
+      (ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A.X] ≫ rightModTensorπ (regular A) M := by
+  have h : ((rightModTensorRegularIso A).hom.app M).hom.unmop ≫
+      ((rightModTensorRegularIso A).inv.app M).hom.unmop = 𝟙 _ := by
+    rw [← unmop_comp, ← Mod.comp_hom', Iso.hom_inv_id_app]
+    simp only [Mod.id_hom', unmop_id]
+  rw [← Category.comp_id (rightModTensorπ (regular A) M), ← h,
+    rightModTensorπ_rightModTensorRegularIso_hom_app_hom_assoc]
+  -- The unit law of the right action of `M`, whose source `M ⊗ A` is that of the quotient map onto
+  -- `M ⊗_A A` only after unfolding the regular bimodule.
+  erw [actRight_one_assoc ((ofRightMod A).obj M)]
+  rw [Iso.inv_hom_id_assoc]
 
 end Composition
+
 
 section Linear
 
@@ -350,7 +338,8 @@ private theorem lineatorInv_balanced (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
 associator. -/
 private noncomputable def lineatorInvHom (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
     unmop ((rightModTensor V).obj (X ⊙ₗ M)).X ⟶ X ⊗ unmop ((rightModTensor V).obj M).X :=
-  tensorDesc ((α_ X (unmop M.X) V.X).hom ≫ X ◁ rightModTensorπ V M) (lineatorInv_balanced V X M)
+  rightModTensorDesc V ((α_ X (unmop M.X) V.X).hom ≫ X ◁ rightModTensorπ V M)
+    (lineatorInv_balanced V X M)
 
 /-- The comparison `X ⊗ (M ⊗_A V) ⟶ (X ⊗ M) ⊗_A V` of underlying objects, induced by the inverse
 associator; it exists because tensoring with `X` preserves the coequalizer `M ⊗_A V`. -/
@@ -363,7 +352,7 @@ private noncomputable def lineatorHom (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
 private theorem rightModTensorπ_lineatorInvHom (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
     rightModTensorπ V (X ⊙ₗ M) ≫ lineatorInvHom V X M =
       (α_ X (unmop M.X) V.X).hom ≫ X ◁ rightModTensorπ V M :=
-  tensorπ_tensorDesc _ _
+  rightModTensorπ_rightModTensorDesc _ _ _
 
 @[reassoc]
 private theorem whiskerLeft_rightModTensorπ_lineatorHom (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
@@ -390,10 +379,10 @@ private theorem lineatorInvHom_smul (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
     γ[mop B.X, ((rightModTensor V).obj (X ⊙ₗ M)).X].unmop ≫ lineatorInvHom V X M =
       lineatorInvHom V X M ▷ B.X ≫ γ[mop B.X, (X ⊙ₗ (rightModTensor V).obj M).X].unmop := by
   rw [Mod.rightModLeftAction_actionObj_smul]
-  rw [← cancel_epi (rightModTensorπ V (X ⊙ₗ M) ▷ B.X), rightModTensorπ_smul_assoc,
+  rw [← cancel_epi (rightModTensorπ V (X ⊙ₗ M) ▷ B.X), rightModTensorπ_whiskerRight_smul_assoc,
     rightModTensorπ_lineatorInvHom, ← comp_whiskerRight_assoc, rightModTensorπ_lineatorInvHom,
     comp_whiskerRight_assoc, associator_naturality_middle_assoc, ← whiskerLeft_comp,
-    rightModTensorπ_smul]
+    rightModTensorπ_whiskerRight_smul]
   monoidal
 
 /-- The comparison `(X ⊗ M) ⊗_A V ≅ X ⊗ (M ⊗_A V)` in the monoidal opposite. -/
@@ -408,26 +397,27 @@ private instance (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
 /-- The lineator `X ⊗ (M ⊗_A V) ≅ (X ⊗ M) ⊗_A V` of the relative tensor product functor, an
 isomorphism of right `B`-modules induced by the inverse associator of `C`. -/
 noncomputable def rightModTensorLineatorIso (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
-    X ⊙ₗ (rightModTensor V).obj M ≅ (rightModTensor V).obj (X ⊙ₗ M) where
-  hom := ⟨(actionObjTensorIsoMop V X M).inv⟩
-  inv := ⟨(actionObjTensorIsoMop V X M).hom⟩
-  hom_inv_id := Mod.hom_ext _ _ (actionObjTensorIsoMop V X M).inv_hom_id
-  inv_hom_id := Mod.hom_ext _ _ (actionObjTensorIsoMop V X M).hom_inv_id
+    X ⊙ₗ (rightModTensor V).obj M ≅ (rightModTensor V).obj (X ⊙ₗ M) :=
+  (Mod.mkIso' (actionObjTensorIsoMop V X M)).symm
 
 /-- On representatives, the lineator `X ⊗ (M ⊗_A V) ≅ (X ⊗ M) ⊗_A V` is the inverse associator. -/
 @[reassoc (attr := simp)]
 theorem whiskerLeft_rightModTensorπ_rightModTensorLineatorIso_hom_hom (X : C)
     (M : Mod Cᴹᵒᵖ (mop A.X)) :
     X ◁ rightModTensorπ V M ≫ (rightModTensorLineatorIso V X M).hom.hom.unmop =
-      (α_ X (unmop M.X) V.X).inv ≫ rightModTensorπ V (X ⊙ₗ M) :=
-  whiskerLeft_rightModTensorπ_lineatorHom V X M
+      (α_ X (unmop M.X) V.X).inv ≫ rightModTensorπ V (X ⊙ₗ M) := by
+  rw [rightModTensorLineatorIso, Iso.symm_hom, Mod.mkIso'_inv_hom]
+  simp only [actionObjTensorIsoMop, actionObjTensorIso]
+  exact whiskerLeft_rightModTensorπ_lineatorHom V X M
 
 /-- On representatives, the inverse lineator `(X ⊗ M) ⊗_A V ≅ X ⊗ (M ⊗_A V)` is the associator. -/
 @[reassoc (attr := simp)]
 theorem rightModTensorπ_rightModTensorLineatorIso_inv_hom (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
     rightModTensorπ V (X ⊙ₗ M) ≫ (rightModTensorLineatorIso V X M).inv.hom.unmop =
-      (α_ X (unmop M.X) V.X).hom ≫ X ◁ rightModTensorπ V M :=
-  rightModTensorπ_lineatorInvHom V X M
+      (α_ X (unmop M.X) V.X).hom ≫ X ◁ rightModTensorπ V M := by
+  rw [rightModTensorLineatorIso, Iso.symm_inv, Mod.mkIso'_hom_hom]
+  simp only [actionObjTensorIsoMop, actionObjTensorIso]
+  exact rightModTensorπ_lineatorInvHom V X M
 
 /-- The relative tensor product functor `- ⊗_A V` is lax left-linear for the actions of `C` on
 right modules, with lineator `Bimod.rightModTensorLineatorIso`. -/
