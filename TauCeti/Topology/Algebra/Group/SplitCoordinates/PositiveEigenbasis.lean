@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Contracting
@@ -30,6 +31,23 @@ open TauCeti TauCeti.ContinuousAut
 
 namespace Module.End.PositiveEigenbasis
 
+section
+
+variable {E G ι : Type*} [Ring E] [Algebra ℝ E] [Group G] {ρ : G →* Eˣ} {s : G}
+  (A : PositiveEigenbasis (Units.conjLinear ℝ (ρ s)) ι)
+
+/-- Conjugation by the inverse element has reciprocal scales. -/
+noncomputable def inv :
+    PositiveEigenbasis (Units.conjLinear ℝ (ρ s⁻¹)) ι :=
+  A.ofMulEqOne (by rw [← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one])
+
+@[simp] theorem inv_b : A.inv.b = A.b := by simp only [inv, ofMulEqOne_b]
+
+@[simp] theorem inv_eigenvalue (i : ι) : A.inv.eigenvalue i = (A.eigenvalue i)⁻¹ := by
+  simp only [inv, ofMulEqOne_eigenvalue]
+
+end
+
 variable {E G ι : Type*} [NormedRing E] [NormedAlgebra ℝ E]
   [Group G] [TopologicalSpace G] {ρ : G →* Eˣ} {s : G}
   (A : PositiveEigenbasis (Units.conjLinear ℝ (ρ s)) ι)
@@ -39,7 +57,9 @@ section
 variable [Fintype ι] [SeparatelyContinuousMul G]
 
 open Classical in
-/-- A diagonal adjoint action supplies the split coordinates of the entropy theorem. -/
+/-- A diagonal adjoint action gives `SplitCoordinates`. Each scale is the corresponding
+eigenvalue of `A`, except at coordinates that vanish on every displacement `ρ g - 1`.
+At these coordinates the scale is one, as required by `SplitCoordinates.scale_eq_one`. -/
 noncomputable def splitCoordinates (hρ : Topology.IsEmbedding ρ) :
     SplitCoordinates (conj s) E ι where
   ρ := (Units.coeHom E).comp ρ
@@ -70,7 +90,7 @@ noncomputable def splitCoordinates (hρ : Topology.IsEmbedding ρ) :
 @[simp] theorem splitCoordinates_e (hρ : Topology.IsEmbedding ρ) :
     (A.splitCoordinates hρ).e = A.b.equivFunL := (rfl)
 
-theorem splitCoordinates_coord (hρ : Topology.IsEmbedding ρ) (g : G) :
+@[simp] theorem splitCoordinates_coord (hρ : Topology.IsEmbedding ρ) (g : G) :
     (A.splitCoordinates hρ).coord g = A.b.equivFun ((ρ g : E) - 1) := by
   rw [SplitCoordinates.coord_apply, splitCoordinates_e, splitCoordinates_ρ,
     MonoidHom.comp_apply, Units.coeHom_apply]
@@ -95,7 +115,7 @@ end
 variable [Finite ι] [IsTopologicalGroup G]
 
 /-- Read the contraction condition directly from the displacement coordinates. -/
-theorem mem_contracting_iff (hρ : Topology.IsEmbedding ρ) (g : G) :
+theorem mem_contractingSubgroup_iff (hρ : Topology.IsEmbedding ρ) (g : G) :
     g ∈ contractingSubgroup (conj s) ↔
       ∀ i, 1 ≤ A.eigenvalue i → A.b.equivFun ((ρ g : E) - 1) i = 0 := by
   let := Fintype.ofFinite ι

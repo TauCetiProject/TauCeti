@@ -139,16 +139,10 @@ theorem exists_isTangentFrame_of_projection :
   intro z
   exact e.symm.map_eq_zero_iff (x := π z)
 
-end TauCeti
-
-namespace Subgroup
-
-variable {k : ℕ} {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
-  [FiniteDimensional ℝ R] {ρ : G →* Rˣ} {H : Subgroup G}
-  [TopologicalSpace G]
+variable {k : ℕ} {H : Subgroup G}
 
 /-- Every closed subgroup has a tangent frame in its own dimension. -/
-theorem exists_tangentFrame (hH : IsClosed (H : Set G))
+theorem exists_isTangentFrame (hH : IsClosed (H : Set G))
     (hk : Module.finrank ℝ (linearTangent ρ H) = k) :
     ∃ B : (Fin k → ℝ) →L[ℝ] R, ∃ P, IsTangentFrame ρ H B P := by
   let T := linearTangent ρ H
@@ -157,4 +151,4 @@ theorem exists_tangentFrame (hH : IsClosed (H : Set G))
   obtain rfl : j = k := h.finrank.symm.trans hk
   exact ⟨B, P, h⟩
 
-end Subgroup
+end TauCeti

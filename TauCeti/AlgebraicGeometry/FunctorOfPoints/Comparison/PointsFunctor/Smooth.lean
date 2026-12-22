@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.EtaleChart.Charting
 
 /-!
 # Étale charts and atlases of the points of a smooth scheme
@@ -16,7 +18,9 @@ Let `Y` be a scheme over `Spec R`, smooth of relative dimension `d`. Every point
 open `U` whose points form the locus of an étale chart (`TauCeti.FunctorOfPoints.EtaleChart`) of
 the points functor of `Y`. If moreover `Y` is separated and quasi-compact over `Spec R`, finitely
 many such charts cover all points with values in fields, so the points functor of `Y` has an atlas
-(`TauCeti.FunctorOfPoints.HasAtlas`).
+(`TauCeti.FunctorOfPoints.HasAtlas`). The same holds for the points of `Y` on `k`-algebras, for an
+`R`-algebra `k`, when the base change of `Y` to `k` has these properties; then `Y` is charted
+over `k` (`TauCeti.FunctorOfPoints.IsCharted`).
 
 ## Main results
 
@@ -25,6 +29,11 @@ many such charts cover all points with values in fields, so the points functor o
   étale chart of dimension `d`.
 * `TauCeti.CommAlgCat.hasAtlas_pointsFunctor_obj`: the points functor of a scheme smooth of
   relative dimension `d`, separated and quasi-compact over `Spec R`, has an atlas of dimension `d`.
+* `TauCeti.CommAlgCat.hasAtlas_algPointsFunctor_obj`: if the base change of `Y` to `k` is
+  separated, quasi-compact and smooth of relative dimension `d`, the points of `Y` on `k`-algebras
+  have an atlas of dimension `d`.
+* `TauCeti.FunctorOfPoints.isCharted_of_smooth`: under the same hypotheses `Y` is charted over
+  `k`, with no hypothesis on `k`.
 
 ## References
 
@@ -32,8 +41,8 @@ many such charts cover all points with values in fields, so the points functor o
   `src/Lib/General/Geometry/PointsOfProperSchemes.lean` (declarations
   `New.Variety.exists_etaleChart_of_smooth` and `New.Variety.hasAtlas_algPointsOf`); Apache 2.0,
   Copyright 2026 Anthropic, PBC. There the scheme is assumed proper; separated and quasi-compact
-  suffice. The step `isOpenSubfunctor_of_landsIn` is replaced here by
-  `TauCeti.CommAlgCat.range_pointsFunctor_map`.
+  (for `hasAtlas_algPointsFunctor_obj`, after base change to `k`) suffice. The step
+  `isOpenSubfunctor_of_landsIn` is replaced here by `TauCeti.CommAlgCat.range_pointsFunctor_map`.
 -/
 
 public section
@@ -91,4 +100,46 @@ theorem hasAtlas_pointsFunctor_obj (d : ℕ) [SmoothOfRelativeDimension d Y.hom]
     intro p
     rwa [Subsingleton.elim p (IsLocalRing.closedPoint K)]
 
+section BaseChange
+
+variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
+
+/-- **Points on `k`-algebras of a smooth scheme have an atlas.** If the base change of `Y` to `k`
+is separated, quasi-compact and smooth of relative dimension `d` over `Spec k` (for instance, if
+`Y` is separated and quasi-compact over `Spec R` and smooth after base change), the points of `Y`
+with values in `k`-algebras have an atlas of dimension `d`. -/
+theorem hasAtlas_algPointsFunctor_obj {Y : Over (Spec (CommRingCat.of R))} (d : ℕ)
+    [IsSeparated (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
+    [QuasiCompact (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
+    [SmoothOfRelativeDimension d
+      (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))] :
+    FunctorOfPoints.HasAtlas ((algPointsFunctor R k).obj Y) d :=
+  have : SmoothOfRelativeDimension d
+      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
+    ‹SmoothOfRelativeDimension d (Limits.pullback.snd _ _)›
+  have : IsSeparated ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
+    ‹IsSeparated (Limits.pullback.snd _ _)›
+  have : QuasiCompact ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
+    ‹QuasiCompact (Limits.pullback.snd _ _)›
+  (hasAtlas_pointsFunctor_obj d).of_iso ((algPointsFunctorIso R k).app Y).symm
+
+end BaseChange
+
 end TauCeti.CommAlgCat
+
+namespace TauCeti.FunctorOfPoints
+
+variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
+
+/-- **Smooth schemes are charted.** If the base change of `Y` to `k` is separated, quasi-compact
+and smooth of relative dimension `d` over `Spec k`, then `Y` is charted over `k`: its points on
+`k`-algebras have an atlas, hence a charting subfunctor. No hypothesis on `k` is needed. -/
+theorem isCharted_of_smooth {Y : Over (Spec (CommRingCat.of R))} (d : ℕ)
+    [IsSeparated (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
+    [QuasiCompact (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
+    [SmoothOfRelativeDimension d
+      (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))] :
+    IsCharted Y k :=
+  ⟨(CommAlgCat.hasAtlas_algPointsFunctor_obj d).exists_isChartingSubfunctor⟩
+
+end TauCeti.FunctorOfPoints

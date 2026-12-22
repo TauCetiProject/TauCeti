@@ -59,9 +59,12 @@ composition maps of the trajectory spaces
 cell of `x` is in the image of the composition map at its first break
 (`exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in `IsAdaptedPseudoGradient`), so
 when the levels are dense between the critical values, the boundary is exactly the union of their
-images (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). Every critical
-point `x` carries the **trivial half-trajectory** `(x, (x)ᵢ)`, which stays at `x`, as a point of
-its Latour cell (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). These are the
+images (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). When `f` has
+finitely many critical points, every point of the boundary is also in the image of the composition
+map at its last break, with an unbroken second factor
+(`exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary` in `IsAdaptedPseudoGradient`).
+Every critical point `x` carries the **trivial half-trajectory** `(x, (x)ᵢ)`, which stays at `x`,
+as a point of its Latour cell (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). These are the
 spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain system
 (`TauCeti.CellChainSystem`), and the decomposition of the boundary of `U x` into the faces
 `L(x, y) × U y` along which its gluing condition is checked. How these faces fit together is
@@ -104,6 +107,8 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   associative.
 * `exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in
   `TauCeti.IsAdaptedPseudoGradient`: the first break of a broken half-trajectory.
+* `exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary` in
+  `TauCeti.IsAdaptedPseudoGradient`: the last break of a broken half-trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`: the boundary of a
   Latour cell is the union of the images of the composition maps.
 
@@ -571,6 +576,29 @@ theorem exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary
       hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hq hqx.symm _ h₁⟩⟩,
     ⟨yw₂, mem_morseLatourCell.2 h₂⟩, notMem_morseBrokenTrajectorySpaceBoundary.2 h₁,
     Subtype.ext (by rw [coe_morseLatourCellComp_apply]; exact heq)⟩
+
+/-- **A broken half-trajectory breaks last at a critical point.** When `f` has finitely many
+critical points, a point of the boundary of the Latour cell of `x` is the concatenation, at some
+critical point `z`, of a broken trajectory from `x` to `z` and an unbroken half-trajectory leaving
+`z`: the point `z` is the start of the last component. -/
+theorem exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary
+    [Finite (criticalPoints 𝓘(ℝ, E) f)] {x : criticalPoints 𝓘(ℝ, E) f}
+    {w : hX.morseLatourCell c x} (hw : w ∈ hX.morseLatourCellBoundary c x) :
+    ∃ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
+      (b : hX.morseLatourCell c z),
+      hX.morseLatourCellComp hc x z (a, b) = w ∧ b ∉ hX.morseLatourCellBoundary c z := by
+  -- Induct on the value at `x` among the finitely many critical values.
+  let r : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Prop := fun y x ↦ f y < f x
+  have : IsTrans _ r := ⟨fun _ _ _ ↦ lt_trans⟩
+  have : Std.Irrefl r := ⟨fun _ ↦ lt_irrefl _⟩
+  induction x using (Finite.wellFounded_of_trans_of_irrefl r).induction with | _ x ih
+  -- Split `w` at its first break `z`, and split the rest at its last break.
+  obtain ⟨z, a, b, -, rfl⟩ := hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
+  by_cases hb : b ∈ hX.morseLatourCellBoundary c z
+  · obtain ⟨y, a', b', rfl, hb'⟩ := ih z (value_lt_of_mem_morseBrokenTrajectorySpace a.property) hb
+    exact ⟨y, hX.morseBrokenTrajectorySpaceComp hc x z y (a, a'), b',
+      hX.morseLatourCellComp_assoc hc x z y a a' b', hb'⟩
+  · exact ⟨z, a, b, rfl, hb⟩
 
 /-- **A broken half-trajectory through a stable manifold first breaks there.** If every critical
 value below `f x` lies below the level `c j`, a point of the boundary of the Latour cell of `x`

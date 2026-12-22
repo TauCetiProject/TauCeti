@@ -74,6 +74,12 @@ theorem verschiebung_coeff_succ (n : ℕ) (x : TruncatedWittVector p n R) (i : F
   simp only [verschiebung_wittVector_truncate, WittVector.coeff_truncate, Fin.val_succ,
     WittVector.verschiebung_coeff_succ]
 
+/-- Coordinate one of a Verschiebung is the initial input coordinate. -/
+@[simp]
+theorem verschiebung_coeff_one (n : ℕ) (x : TruncatedWittVector p (n + 1) R) :
+    (verschiebung (n + 1) x).coeff 1 = x.coeff 0 := by
+  rw [← Fin.succ_zero_eq_one, verschiebung_coeff_succ]
+
 /-- Verschiebung shifts the ghost components and multiplies them by `p`. -/
 @[simp]
 theorem ghostComponent_succ_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) (i : Fin n) :

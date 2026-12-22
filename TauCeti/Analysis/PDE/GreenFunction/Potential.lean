@@ -204,11 +204,8 @@ theorem ae_setLIntegral_greenFunction_ball_eq_ofReal_setIntegral (hn : n ≠ 2) 
   have : IsFiniteMeasure (ν.restrict (ball c R)) := isFiniteMeasure_restrict.2 hν
   -- The atoms of `ν` in the ball form a countable, hence Lebesgue-null, set.
   have hatom : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin n))),
-      ν.restrict (ball c R) {x} = 0 := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1
-      ((Measure.countable_positiveSingletons (ν.restrict (ball c R))).measure_zero volume)]
-      with x hx
-    simpa using hx
+      ν.restrict (ball c R) {x} = 0 :=
+    Measure.ae_measure_singleton_eq_zero _
   -- The potential is finite almost everywhere in the ball.
   have hfin : ∀ᵐ x ∂volume.restrict (ball c R),
       ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν < ∞ :=

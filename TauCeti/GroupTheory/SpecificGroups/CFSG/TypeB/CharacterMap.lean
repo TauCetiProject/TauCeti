@@ -55,7 +55,7 @@ theorem isCharacterMap_frobenius :
   rw [ValidLieTypeIndex.datumFrobenius_weightMap]
   apply isCharacterMap_iff.mpr
   intro s
-  rw [torusPointMap_nsmul, torusPointMap_id, MonoidHom.pow_apply, MonoidHom.id_apply,
+  rw [torusPointMap_nsmul, torusPointMap_id, pow_apply, MonoidHom.id_apply,
     weightTorus_apply, weightTorus_apply, frobenius_def]
   have hpow :
       (fun j => s (Fin.cast d.carrierRank_add_one j)) ^
@@ -64,7 +64,7 @@ theorem isCharacterMap_frobenius :
           (d.val.characteristic ^ d.val.fieldExponent)) := by
     ext j
     simp
-  simpa only [torusPointMap_nsmul, torusPointMap_one, MonoidHom.pow_apply,
+  simpa only [torusPointMap_nsmul, torusPointMap_one, pow_apply,
     MonoidHom.id_apply, d.val.fieldOrder_eq_characteristic_pow, hpow, Pi.pow_apply] using
     (TypeBSpinCarrier.isCharacterMap_frobenius d.carrierRank d.val.characteristic
       d.val.fieldExponent d.val.Closure).map_apply

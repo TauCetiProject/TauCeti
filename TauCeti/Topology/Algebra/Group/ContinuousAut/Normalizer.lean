@@ -11,8 +11,8 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 /-!
 # Iterates of the action of a normalizer
 
-The inclusion of the subgroup intertwines conjugation on the subgroup
-with conjugation in the ambient group. We use this to transfer contraction.
+The inclusion of the subgroup intertwines the iterates of `normalizerConj`
+with the iterates of `ContinuousAut.conj` in the ambient group.
 -/
 
 public section

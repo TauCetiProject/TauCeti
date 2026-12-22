@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
@@ -48,6 +49,16 @@ theorem mem_linearTangent_iff_mem_linearLieSubalgebra :
 theorem linearTangent_mono (ρ : G →* Rˣ) (h : H ≤ K) :
     linearTangent ρ H ≤ linearTangent ρ K :=
   Subgroup.linearLieSubalgebra_mono (Subgroup.map_mono h)
+
+/-- An element that normalizes the subgroup preserves its Lie algebra. -/
+theorem conjLinear_mem_linearTangent_of_mem_normalizer (ρ : G →* Rˣ) {s : G}
+    (hn : s ∈ Subgroup.normalizer (H : Set G)) :
+    ∀ x ∈ linearTangent ρ H, Units.conjLinear ℝ (ρ s) x ∈ linearTangent ρ H := by
+  intro x hx
+  rw [mem_linearTangent_iff_mem_linearLieSubalgebra] at hx ⊢
+  rw [Units.conjLinear_apply, Units.inv_eq_val_inv]
+  exact Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer
+    (Subgroup.le_normalizer_map ρ (Subgroup.mem_map.mpr ⟨s, hn, rfl⟩)) hx
 
 variable [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
 

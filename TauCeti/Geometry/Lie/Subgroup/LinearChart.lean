@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
-# Exponential coordinates on a closed matrix subgroup
+# The exponential map on a subgroup tangent space
 
-Use the Cartan chart for the image of the subgroup in the units of a
-finite-dimensional real algebra. The exponential map covers a neighborhood
-of the identity. Conjugation acts linearly in these coordinates.
+The exponential map on the tangent space of a closed subgroup is continuous.
+Its image contains a neighborhood of the identity. The map intertwines
+linear conjugation by a normalizer element with the subgroup automorphism
+`normalizerConj`.
 -/
 
 public section
@@ -35,15 +35,6 @@ variable {E G : Type*} [NormedRing E] [NormedAlgebra ℝ E] [FiniteDimensional �
 local instance completeMatrixAlgebra : CompleteSpace E :=
   FiniteDimensional.completeSpace ℝ E
 
-/-- An element that normalizes the subgroup preserves its Lie algebra. -/
-theorem conjLinear_mem_of_normalizer (ρ : G →* Eˣ) (hn : s ∈ Subgroup.normalizer (H : Set G)) :
-    ∀ x ∈ linearTangent ρ H, Units.conjLinear ℝ (ρ s) x ∈ linearTangent ρ H := by
-  intro x hx
-  rw [mem_linearTangent_iff_mem_linearLieSubalgebra] at hx ⊢
-  rw [Units.conjLinear_apply]
-  exact Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer
-    (Subgroup.le_normalizer_map ρ (Subgroup.mem_map.mpr ⟨s, hn, rfl⟩)) hx
-
 variable [TopologicalSpace G]
 
 /-- The subgroup exponential in the given representation. -/
@@ -53,10 +44,10 @@ noncomputable def tangentExp (hρ : Topology.IsClosedEmbedding ρ) (hc : IsClose
 
 variable (hρ : Topology.IsClosedEmbedding ρ) (hc : IsClosed (H : Set G))
 
-theorem coe_tangentExp (v : linearTangent ρ H) :
+@[simp] theorem coe_tangentExp (v : linearTangent ρ H) :
     (tangentExp hρ hc v : G) = linearExp ρ v := (rfl)
 
-@[simp] theorem map_tangentExp (v : linearTangent ρ H) :
+theorem map_tangentExp (v : linearTangent ρ H) :
     ρ (tangentExp hρ hc v) = TauCeti.expUnit (v : E) :=
   (map_linearExp hρ hc v.property)
 
@@ -78,15 +69,15 @@ theorem continuous_tangentExp : Continuous (tangentExp hρ hc) := by
 
 /-- The subgroup exponential covers a neighborhood of the identity in `H`. -/
 theorem range_tangentExp_mem_nhds_one : range (tangentExp hρ hc) ∈ 𝓝 (1 : H) := by
-  obtain ⟨B, P, hB⟩ := exists_tangentFrame (ρ := ρ) hc rfl
+  obtain ⟨B, P, hB⟩ := TauCeti.exists_isTangentFrame (ρ := ρ) hc rfl
   apply Filter.mem_of_superset (hB.image_mem_nhds_one hρ zero_lt_one)
   rintro _ ⟨z, _, rfl⟩
   exact ⟨⟨B z, hB.mem z⟩, rfl⟩
 
-/-- The linear conjugation map and the subgroup automorphism agree in the chart. -/
+/-- The subgroup exponential intertwines linear conjugation and subgroup conjugation. -/
 theorem tangentExp_semiconj [SeparatelyContinuousMul G] (hn : s ∈ Subgroup.normalizer (H : Set G)) :
     Function.Semiconj (tangentExp hρ hc) ((Units.conjLinear ℝ (ρ s)).restrict
-      (conjLinear_mem_of_normalizer ρ hn)) (H.normalizerConj ⟨s, hn⟩) := by
+      (conjLinear_mem_linearTangent_of_mem_normalizer ρ hn)) (H.normalizerConj ⟨s, hn⟩) := by
   intro x
   apply Subtype.ext
   apply hρ.injective

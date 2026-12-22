@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # The abelian category of difference modules
@@ -58,6 +60,34 @@ variable {M N : FrobeniusModuleCat σ}
 instance : (forget σ).Additive :=
   inferInstanceAs (inducedFunctor (toAlgebra (σ := σ)) ⋙ Endofunctor.Algebra.forget _).Additive
 
+/-- The hom module over the fixed subring acts by scaling the underlying map. -/
+noncomputable instance homModule (M N : FrobeniusModuleCat σ) :
+    Module (σ.eqLocus (RingHom.id S)) (M ⟶ N) := by
+  have hsmul (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
+      (ModuleCat.extendScalars σ).map ((c : S) • f.hom.f) ≫ N.linearization.hom =
+        M.linearization.hom ≫ ((c : S) • f.hom.f) := by
+    let H := homSubmodule (σ.eqLocus (RingHom.id S)) (fun a ↦ a.property) M N
+    have hf : f.hom.f.hom ∈ H := (mem_homSubmodule_iff _ _ M N).mpr (map_frobenius f)
+    exact (map_comp_linearization_hom_iff _).mpr
+      ((mem_homSubmodule_iff _ _ M N).mp (H.smul_mem c hf))
+  letI : SMul (σ.eqLocus (RingHom.id S)) (M ⟶ N) :=
+    ⟨fun c f ↦ homMk ((c : S) • f.hom.f) (hsmul c f)⟩
+  exact Function.Injective.module (σ.eqLocus (RingHom.id S))
+    ((forget σ).mapAddHom (X := M) (Y := N)) (forget σ).map_injective
+    (fun c f ↦ homMk_hom_f ((c : S) • f.hom.f) (hsmul c f))
+
+/-- Scalar multiplication by a fixed element acts on the underlying module map. -/
+@[simp]
+theorem smul_hom_f {M N : FrobeniusModuleCat σ} (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
+    (c • f).hom.f = (c : S) • f.hom.f :=
+  homMk_hom_f _ _
+
+/-- `FrobeniusModuleCat σ` is linear over the fixed subring `σ.eqLocus (RingHom.id S)`. -/
+noncomputable instance : Linear (σ.eqLocus (RingHom.id S)) (FrobeniusModuleCat σ) where
+  homModule M N := homModule M N
+  smul_comp _ _ _ c f g := hom_ext <| by simp
+  comp_smul _ _ _ f c g := hom_ext <| by simp
+
 /-- Finite direct sums of linearized modules exist for every ring endomorphism. -/
 instance : HasFiniteBiproducts (FrobeniusModuleCat σ) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
@@ -69,6 +99,15 @@ instance {J : Type*} [Finite J] : PreservesBiproductsOfShape J (forget σ) :=
 /-- Binary direct sums `M ⊞ N` of linearized modules exist for every ring endomorphism. -/
 instance : HasBinaryBiproducts (FrobeniusModuleCat σ) :=
   hasBinaryBiproducts_of_finite_biproducts _
+
+attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts in
+/-- The carrier of a binary direct sum of finite modules is finite. -/
+instance [Module.Finite S M.carrier] [Module.Finite S N.carrier] :
+    Module.Finite S (M ⊞ N).carrier := by
+  let e : (M.carrier × N.carrier) ≃ₗ[S] (M ⊞ N).carrier :=
+    ((forget σ).mapBiprod M N ≪≫
+      ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).toLinearEquiv.symm
+  exact Module.Finite.of_surjective e.toLinearMap e.surjective
 
 /-- Linearized Frobenius modules form an abelian category whenever extension of scalars along
 the endomorphism preserves finite limits, in particular for every ring automorphism. -/

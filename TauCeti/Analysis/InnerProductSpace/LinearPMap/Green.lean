@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Inverse
 
 /-!
 # The Green operator of a self-adjoint operator with compact resolvent
@@ -52,6 +53,10 @@ inverse of the first positive eigenvalue of `A`
   quadratic form of `A` is nonnegative, even when `A` has a nontrivial kernel.
 * `LinearPMap.greenOperator_nonneg`, `LinearPMap.greenOperator_injective`: for a strictly
   positive `A`, the Green operator is a positive injective inverse of `A`.
+* `LinearPMap.eq_inverse_toPMap_top_greenOperator`: if `ker A = 0`, then `A` is the inverse of its
+  Green operator `G`. So `z` is a resolvent point of `A` exactly when `1 - z G` is invertible
+  (`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`), and then
+  `(z - A)⁻¹ = -G (1 - z G)⁻¹` (`LinearPMap.resolvent_eq_neg_greenOperator_mul_ringInverse`).
 * `LinearPMap.Intertwines.comp_greenOperator`: if a bounded operator `X : H → K` intertwines
   self-adjoint operators with compact resolvent, `X A ⊆ B X`, then `X G_A = G_B X`, even with
   nontrivial kernels. The case `B = A` gives `LinearPMap.commute_greenOperator`.
@@ -376,6 +381,38 @@ theorem greenOperator_injective (hker : A.ker = ⊥) :
 theorem range_greenOperator_of_ker_eq_bot (hker : A.ker = ⊥) :
     LinearMap.range (A.greenOperator hA h : H →ₗ[ℂ] H) = A.domain := by
   rw [range_greenOperator, hker, Submodule.bot_orthogonal_eq_top, inf_top_eq]
+
+/-- If `ker A = 0`, then `A` is the inverse of its Green operator. -/
+theorem eq_inverse_toPMap_top_greenOperator (hker : A.ker = ⊥) :
+    A = ((A.greenOperator hA h : H →ₗ[ℂ] H).toPMap ⊤).inverse := by
+  refine LinearPMap.ext ?_ fun x hx hy ↦ ?_
+  · ext x
+    rw [ContinuousLinearMap.mem_domain_inverse_toPMap_top_iff,
+      ← range_greenOperator_of_ker_eq_bot hA h hker]
+    exact LinearMap.mem_range
+  · obtain ⟨w, rfl⟩ := (ContinuousLinearMap.mem_domain_inverse_toPMap_top_iff _).1 hy
+    rw [apply_greenOperator_of_ker_eq_bot hA h hker,
+      ContinuousLinearMap.inverse_toPMap_top_apply _ (greenOperator_injective hA h hker)]
+
+/-- If `ker A = 0`, a scalar `z` is a resolvent point of `A` exactly when `1 - z G` is invertible
+for the Green operator `G`. -/
+theorem mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator (hker : A.ker = ⊥)
+    (z : ℂ) : z ∈ A.continuousResolventSet ↔ IsUnit (1 - z • A.greenOperator hA h) := by
+  rw [← ContinuousLinearMap.mem_continuousResolventSet_inverse_toPMap_top_iff _
+    (greenOperator_injective hA h hker), ← eq_inverse_toPMap_top_greenOperator hA h hker]
+
+/-- **The resolvent through the Green operator.** If `ker A = 0` and `1 - z G` is invertible for
+the Green operator `G`, then the resolvent of `A` at `z` is `(z - A)⁻¹ = -G (1 - z G)⁻¹`; such a
+`z` is a resolvent point by
+`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`. -/
+theorem resolvent_eq_neg_greenOperator_mul_ringInverse (hker : A.ker = ⊥) {z : ℂ}
+    (hz : IsUnit (1 - z • A.greenOperator hA h)) :
+    A.resolvent z = -(A.greenOperator hA h * Ring.inverse (1 - z • A.greenOperator hA h)) := by
+  have := ContinuousLinearMap.resolvent_inverse_toPMap_top _
+    (greenOperator_injective hA h hker) hz
+  rw [← eq_inverse_toPMap_top_greenOperator hA h hker] at this
+  rw [this]
+  conv_rhs => rw [← hz.unit_spec, Ring.inverse_unit]
 
 omit [CompleteSpace H] in
 /-- The eigenvalues of an operator with nonnegative quadratic form are nonnegative: if
