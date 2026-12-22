@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.Algebra.Coalgebra.Star
 public import TauCeti.Algebra.Star.ConjOpposite
 public import TauCeti.QuantumGroups.FreeOrthogonal.Hopf
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The star structure of a free orthogonal quantum group
@@ -94,10 +95,8 @@ theorem IsGeneratorPair.mul_map_star [Invertible F]
     (h : IsGeneratorPair F v w) :
     w * (F.map star).map (algebraMap ℂ A) = (F.map star).map (algebraMap ℂ A) * v := by
   obtain ⟨c, hc⟩ := exists_map_star_eq_smul_invOf hF
-  have hmap : (c • ⅟F).map (algebraMap ℂ A) = c • (⅟F).map (algebraMap ℂ A) := by
-    ext i j
-    rw [map_apply, Matrix.smul_apply, Matrix.smul_apply, map_apply, smul_eq_mul, map_mul,
-      Algebra.smul_def]
+  have hmap : (c • ⅟F).map (algebraMap ℂ A) = c • (⅟F).map (algebraMap ℂ A) :=
+    Matrix.map_smul (algebraMap ℂ A) c (map_smul (Algebra.linearMap ℂ A) c) (⅟F)
   rw [hc, hmap, Matrix.mul_smul, Matrix.smul_mul, h.mul_map_invOf]
 
 end IsGeneratorPair
@@ -221,8 +220,7 @@ theorem fundamentalMatrix_eq_mul_map_star_mul :
     fundamentalMatrix F = F.map (algebraMap ℂ _) * (fundamentalMatrix F).map star *
       (⅟F).map (algebraMap ℂ _) := by
   rw [map_star_fundamentalMatrix, Matrix.mul_assoc, (isGeneratorPair F).mul_map_invOf,
-    ← Matrix.mul_assoc, ← Matrix.map_mul, mul_invOf_self,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
+    ← Matrix.mul_assoc, Matrix.map_mul_map_eq_one _ _ (mul_invOf_self F), Matrix.one_mul]
 
 /-! ### The universal property as a star algebra -/
 

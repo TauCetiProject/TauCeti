@@ -11,6 +11,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
 # The coordinate algebra of a free orthogonal quantum group
@@ -177,13 +178,6 @@ private theorem map_mkAlgHom_freeConjMatrix :
   ext i j
   simp [freeConjMatrix, conjFundamentalMatrix_apply]
 
-omit [Fintype n] [DecidableEq n] in
-private theorem map_map_algebraMap {A B G : Type*} [Semiring A] [Algebra ℂ A] [Semiring B]
-    [Algebra ℂ B] [FunLike G A B] [AlgHomClass G ℂ A B] (f : G) :
-    (F.map (algebraMap ℂ A)).map f = F.map (algebraMap ℂ B) := by
-  ext i j
-  simp [AlgHomClass.commutes]
-
 /-- The fundamental matrix and its conjugate satisfy the defining relations. -/
 theorem isGeneratorPair : IsGeneratorPair F (fundamentalMatrix F) (conjFundamentalMatrix F) where
   mul_transpose := by
@@ -198,7 +192,7 @@ theorem isGeneratorPair : IsGeneratorPair F (fundamentalMatrix F) (conjFundament
     exact RingQuot.mkAlgHom_rel ℂ (Rel.transpose_mul i j)
   mul_map_algebraMap := by
     rw [← map_mkAlgHom_freeMatrix, ← map_mkAlgHom_freeConjMatrix,
-      ← map_map_algebraMap F (mkAlgHom F), ← Matrix.map_mul, ← Matrix.map_mul]
+      ← Matrix.map_map_algebraMap (mkAlgHom F) F, ← Matrix.map_mul, ← Matrix.map_mul]
     ext i j
     exact RingQuot.mkAlgHom_rel ℂ (Rel.mul_map_algebraMap i j)
 
@@ -228,13 +222,15 @@ variable {F} {A B : Type*} [Ring A] [Algebra ℂ A] [Ring B] [Algebra ℂ B]
 theorem IsGeneratorPair.map {v w : Matrix n n A} (h : IsGeneratorPair F v w) {G : Type*}
     [FunLike G A B] [AlgHomClass G ℂ A B] (f : G) : IsGeneratorPair F (v.map f) (w.map f) where
   mul_transpose := by
-    rw [← transpose_map, ← Matrix.map_mul, h.mul_transpose, Matrix.map_one _ (map_zero f)
-      (map_one f)]
+    rw [← transpose_map]
+    exact Matrix.map_mul_map_eq_one _ f h.mul_transpose
   transpose_mul := by
-    rw [← transpose_map, ← Matrix.map_mul, h.transpose_mul, Matrix.map_one _ (map_zero f)
-      (map_one f)]
+    rw [← transpose_map]
+    exact Matrix.map_mul_map_eq_one _ f h.transpose_mul
   mul_map_algebraMap := by
-    rw [← map_map_algebraMap F f, ← Matrix.map_mul, h.mul_map_algebraMap, Matrix.map_mul]
+    rw [← show (F.map (algebraMap ℂ A)).map f = F.map (algebraMap ℂ B) from
+      Matrix.map_map_algebraMap (AlgHom.ofClass f) F, ← Matrix.map_mul, h.mul_map_algebraMap,
+      Matrix.map_mul]
 
 /-- The identity matrix, paired with itself, satisfies the defining relations. -/
 theorem isGeneratorPair_one : IsGeneratorPair F (1 : Matrix n n A) 1 where
@@ -258,25 +254,19 @@ theorem IsGeneratorPair.mul {v w v' w' : Matrix n n A} (h : IsGeneratorPair F v 
     rw [Matrix.mul_assoc, h'.mul_map_algebraMap, ← Matrix.mul_assoc, h.mul_map_algebraMap,
       Matrix.mul_assoc]
 
-omit [Fintype n] [DecidableEq n] in
-/-- Each entry of a matrix commutes with each entry of the image of a complex matrix. -/
-private theorem commute_map_algebraMap (M : Matrix n n A) (P : Matrix n n ℂ) (i j k l : n) :
-    Commute (M i j) (P.map (algebraMap ℂ A) k l) :=
-  (Algebra.commutes (P k l) (M i j)).symm
-
 /-- For invertible `F` the second matrix of a pair is determined by the first: `w = F⁻¹ v F`. -/
 theorem IsGeneratorPair.eq_invOf_mul_mul [Invertible F] {v w : Matrix n n A}
     (h : IsGeneratorPair F v w) :
     w = (⅟F).map (algebraMap ℂ A) * v * F.map (algebraMap ℂ A) := by
-  rw [Matrix.mul_assoc, h.mul_map_algebraMap, ← Matrix.mul_assoc, ← Matrix.map_mul,
-    invOf_mul_self, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
+  rw [Matrix.mul_assoc, h.mul_map_algebraMap, ← Matrix.mul_assoc,
+    Matrix.map_mul_map_eq_one _ _ (invOf_mul_self F), Matrix.one_mul]
 
 /-- For invertible `F`, the relation `v F = F w` moved across: `w F⁻¹ = F⁻¹ v`. -/
 theorem IsGeneratorPair.mul_map_invOf [Invertible F] {v w : Matrix n n A}
     (h : IsGeneratorPair F v w) :
     w * (⅟F).map (algebraMap ℂ A) = (⅟F).map (algebraMap ℂ A) * v := by
-  rw [h.eq_invOf_mul_mul, Matrix.mul_assoc, ← Matrix.map_mul, mul_invOf_self,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one]
+  rw [h.eq_invOf_mul_mul, Matrix.mul_assoc,
+    Matrix.map_mul_map_eq_one _ _ (mul_invOf_self F), Matrix.mul_one]
 
 /-- The cup `E(1) = ∑ᵢⱼ F_ji eᵢ ⊗ eⱼ` is invariant under the tensor square of `v`:
 `∑_(j,l) v_ij F_lj v_kl = F_ki`, that is `v Fᵀ vᵀ = Fᵀ`. -/
@@ -284,9 +274,10 @@ theorem IsGeneratorPair.mul_transpose_mul_transpose {v w : Matrix n n A}
     (h : IsGeneratorPair F v w) :
     v * Fᵀ.map (algebraMap ℂ A) * vᵀ = Fᵀ.map (algebraMap ℂ A) := by
   have hv : Fᵀ.map (algebraMap ℂ A) * vᵀ = wᵀ * Fᵀ.map (algebraMap ℂ A) := by
-    rw [transpose_map, ← transpose_mul_of_commute fun i j k ↦ commute_map_algebraMap v F i j j k,
-      h.mul_map_algebraMap, transpose_mul_of_commute fun i j k ↦
-        (commute_map_algebraMap w F j k i j).symm]
+    rw [transpose_map, ← transpose_mul_of_commute (M := v) (N := F.map (algebraMap ℂ A))
+      fun i j k ↦ Algebra.commute_algebraMap_right (F j k) (v i j),
+      h.mul_map_algebraMap, transpose_mul_of_commute (M := F.map (algebraMap ℂ A)) (N := w)
+      fun i j k ↦ Algebra.commute_algebraMap_left (F i j) (w j k)]
   rw [Matrix.mul_assoc, hv, ← Matrix.mul_assoc, h.mul_transpose, Matrix.one_mul]
 
 end IsGeneratorPair
@@ -334,7 +325,7 @@ def lift {v w : Matrix n n A} (h : IsGeneratorPair F v w) : FreeOrthogonalAlgebr
     · have key : (freeMatrix n * F.map (algebraMap ℂ _)).map (FreeAlgebra.lift ℂ (pairFun v w)) =
           (F.map (algebraMap ℂ _) * freeConjMatrix n).map (FreeAlgebra.lift ℂ (pairFun v w)) := by
         rw [Matrix.map_mul, Matrix.map_mul, map_lift_freeMatrix, map_lift_freeConjMatrix,
-          map_map_algebraMap, h.mul_map_algebraMap]
+          Matrix.map_map_algebraMap, h.mul_map_algebraMap]
       exact congrFun (congrFun key i) j⟩
 
 /-- The map induced by a pair sends the fundamental matrix to the first matrix of the pair. -/
@@ -408,10 +399,7 @@ end Lift
 /-- The entries of `u` and `ū` generate `FreeOrthogonalAlgebra F`. -/
 theorem adjoin_range_generator : Algebra.adjoin ℂ (Set.range (generator F)) = ⊤ := by
   rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift]
-  have h : FreeAlgebra.lift ℂ (generator F) = mkAlgHom F := by
-    apply FreeAlgebra.hom_ext
-    funext g
-    simp
+  have h : FreeAlgebra.lift ℂ (generator F) = mkAlgHom F := FreeAlgebra.lift_comp_ι (mkAlgHom F)
   rw [h, AlgHom.range_eq_top]
   exact RingQuot.mkAlgHom_surjective ℂ (Rel F)
 

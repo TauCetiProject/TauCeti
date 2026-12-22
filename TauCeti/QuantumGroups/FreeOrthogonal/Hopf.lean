@@ -178,16 +178,16 @@ theorem conjAntipodeMatrix_mul_conjFundamentalMatrix :
     conjAntipodeMatrix F * conjFundamentalMatrix F = 1 := by
   rw [conjAntipodeMatrix, Matrix.mul_assoc, ← (isGeneratorPair F).mul_map_algebraMap,
     ← Matrix.mul_assoc, Matrix.mul_assoc _ _ (fundamentalMatrix F),
-    transpose_mul_fundamentalMatrix, Matrix.mul_one, ← Matrix.map_mul, invOf_mul_self,
-    Matrix.map_one _ (map_zero _) (map_one _)]
+    transpose_mul_fundamentalMatrix, Matrix.mul_one,
+    Matrix.map_mul_map_eq_one _ _ (invOf_mul_self F)]
 
 /-- `F⁻¹ ūᵀ F` is a right inverse of `ū`. -/
 theorem conjFundamentalMatrix_mul_conjAntipodeMatrix :
     conjFundamentalMatrix F * conjAntipodeMatrix F = 1 := by
   rw [conjAntipodeMatrix, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
     (isGeneratorPair F).mul_map_invOf, Matrix.mul_assoc _ (fundamentalMatrix F),
-    fundamentalMatrix_mul_transpose, Matrix.mul_one, ← Matrix.map_mul, invOf_mul_self,
-    Matrix.map_one _ (map_zero _) (map_one _)]
+    fundamentalMatrix_mul_transpose, Matrix.mul_one,
+    Matrix.map_mul_map_eq_one _ _ (invOf_mul_self F)]
 
 /-- The images of `u` and `ū` under the antipode, transposed into the opposite algebra, satisfy the
 defining relations. -/
@@ -205,16 +205,18 @@ private theorem isGeneratorPair_antipode : IsGeneratorPair F
         (Fᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra F)))ᵀ.map MulOpposite.op := by
       ext i j
       simp [MulOpposite.algebraMap_apply]
-    have hc : ∀ (M : Matrix n n (FreeOrthogonalAlgebra F)) (P : Matrix n n ℂ) (i j k l : n),
-        Commute (M i j) (P.map (algebraMap ℂ _) k l) :=
-      fun M P i j k l ↦ (Algebra.commutes (P k l) (M i j)).symm
     have key : Fᵀ.map (algebraMap ℂ _) * conjFundamentalMatrix F =
         (conjAntipodeMatrix F)ᵀ * Fᵀ.map (algebraMap ℂ _) := by
       apply transpose_injective
-      rw [transpose_mul_of_commute fun i j k ↦ (hc _ Fᵀ j k i j).symm,
-        transpose_mul_of_commute fun i j k ↦ hc _ Fᵀ i j j k, ← transpose_map, transpose_transpose,
-        transpose_transpose, conjAntipodeMatrix, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-        ← Matrix.map_mul, mul_invOf_self, Matrix.map_one _ (map_zero _) (map_one _),
+      rw [transpose_mul_of_commute (M := Fᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra F)))
+          (N := conjFundamentalMatrix F)
+          fun i j k ↦ Algebra.commute_algebraMap_left (Fᵀ i j) _,
+        transpose_mul_of_commute (M := (conjAntipodeMatrix F)ᵀ)
+          (N := Fᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra F)))
+          fun i j k ↦ Algebra.commute_algebraMap_right (Fᵀ j k) _,
+        ← transpose_map, transpose_transpose, transpose_transpose, conjAntipodeMatrix,
+        ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+        Matrix.map_mul_map_eq_one _ _ (mul_invOf_self F),
         Matrix.one_mul]
     calc (conjFundamentalMatrix F)ᵀ.map MulOpposite.op *
           F.map (algebraMap ℂ (FreeOrthogonalAlgebra F)ᵐᵒᵖ)
