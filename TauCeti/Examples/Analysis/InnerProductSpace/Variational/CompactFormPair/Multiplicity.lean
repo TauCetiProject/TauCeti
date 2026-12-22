@@ -6,26 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Multiplicity
-public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SuccessiveMinima
 public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
-public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.WeightedPair.Sum
 
 /-!
-# Checks for the ordered eigenbasis in finite dimension
+# Checks for the multiplicity of the eigenvalues in finite dimension
 
-For real `d₀, …, d_{n-1}`, let `TauCeti.CompactFormPairExamples.diagPair d` be the compact form pair
-on `𝕜ⁿ` with `j = id` and form `a = diag(d₀, …, d_{n-1})`. The coordinate vector `eᵢ` is a
-variational eigenvector with eigenvalue `dᵢ`, and the coordinate vectors, listed so that the `dᵢ`
-are nondecreasing, are successive Rayleigh minimizers
-(`TauCeti.CompactFormPairExamples.isSuccessiveMinima_diagPair`).
+These are checks on the diagonal pairs `TauCeti.CompactFormPairExamples.diagPair d` on `𝕜ⁿ`, with
+`j = id` and form `diag(d₀, …, d_{n-1})`.
 
-* `diag(1, 1, 3)` on `𝕜³` (`TauCeti.CompactFormPairExamples.diagPair_one_one_three`): the
-  successive minima are `1, 1, 3`, and the eigenspace at `1` is the plane `x₂ = 0`. The family of
-  minimizers is not canonical: `(e₀, e₁, e₂)` and `(e₁, e₀, e₂)` are both successive minimizers.
-* `(-3)` on `𝕜` (`TauCeti.CompactFormPairExamples.isSuccessiveMinima_negThreePair`), the pair
-  `TauCeti.Examples.WeightedPair.negThreePair`: `λ₀ = -3`.
+* `diag(1, 1, 3)` on `𝕜³`: the eigenvalue `1` is double
+  (`TauCeti.CompactFormPairExamples.finrank_formEigenspace_one_diagPair_one_one_three`), the
+  eigenvalue `3` is simple
+  (`TauCeti.CompactFormPairExamples.finrank_formEigenspace_three_diagPair_one_one_three`), and the
+  eigenspace at `1` is the plane `x₂ = 0`
+  (`TauCeti.CompactFormPairExamples.mem_formEigenspace_one_diagPair_one_one_three_iff`).
 * `diag(1, 3)` on `ℝ²` (`TauCeti.CompactFormPairExamples.formSolutionOperator_diagPair_one_three`):
-  the solution operator has eigenvalues `1` and `1/3`, the inverses of `λ₀ = 1` and `λ₁ = 3`.
+  the solution operator has eigenvalues `1` and `1/3`, the inverses of the eigenvalues `1` and `3`.
 -/
 
 public section
@@ -37,85 +33,38 @@ open scoped ComplexConjugate InnerProductSpace
 
 namespace TauCeti.CompactFormPairExamples
 
-variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
+variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The coordinate vector `eᵢ` is a variational eigenvector with eigenvalue `dᵢ`. -/
-theorem single_mem_formEigenspace_diagPair (d : Fin n → ℝ) (i : Fin n) :
-    EuclideanSpace.single i 1 ∈ (diagPair (𝕜 := 𝕜) d).formEigenspace (d i) := by
-  refine CompactFormPair.mem_formEigenspace.2 fun v ↦ ?_
-  rw [diagPair_form, diagForm_apply_eq_sum,
-    Finset.sum_eq_single i (fun k _ hk ↦ by simp [hk]) (by simp)]
-  simp [EuclideanSpace.inner_single_left]
+/-- The eigenvalue `1` of `diag(1, 1, 3)` is double. -/
+theorem finrank_formEigenspace_one_diagPair_one_one_three :
+    Module.finrank 𝕜 ((diagPair (𝕜 := 𝕜) ![1, 1, 3]).formEigenspace 1) = 2 := by
+  have h : {k | (![1, 1, 3] : Fin 3 → ℝ) k = 1} = {0, 1} := by
+    ext k
+    fin_cases k <;> norm_num
+  rw [CompactFormPair.finrank_formEigenspace_eq_ncard
+    (b := (EuclideanSpace.basisFun (Fin 3) 𝕜).toHilbertBasis) (by simp)
+    (single_mem_formEigenspace_diagPair _), h, ncard_pair (by decide)]
 
-/-- **Successive minimizers of a diagonal form**: the coordinate vectors, listed so that the
-diagonal entries are nondecreasing. -/
-theorem isSuccessiveMinima_diagPair (d : Fin n → ℝ) (σ : Equiv.Perm (Fin n))
-    (hd : Monotone (d ∘ σ)) :
-    (diagPair (𝕜 := 𝕜) d).IsSuccessiveMinima fun i ↦ EuclideanSpace.single (σ i) 1 := by
-  refine CompactFormPair.isSuccessiveMinima_iff.2 fun i ↦
-    ⟨CompactFormPair.mem_unitConstraint.2 ⟨?_, by simp⟩, ?_⟩
-  · refine CompactFormPair.mem_successiveConstraint.2 fun k hk ↦ ?_
-    simp [EuclideanSpace.inner_single_left, σ.injective.eq_iff, hk.ne]
-  · refine CompactFormPair.isMinOn_energy_unitConstraint_iff.2 fun u hu ↦ ?_
-    rw [CompactFormPair.mem_successiveConstraint] at hu
-    have hi : (diagPair (𝕜 := 𝕜) d).energy (EuclideanSpace.single (σ i) 1) = d (σ i) := by
-      rw [CompactFormPair.energy_eq_of_mem_formEigenspace
-        (single_mem_formEigenspace_diagPair d (σ i))]
-      simp
-    rw [hi, CompactFormPair.energy_def, diagPair_form, re_diagForm_self_eq_sum, diagPair_inclusion,
-      ContinuousLinearMap.id_apply, EuclideanSpace.norm_sq_eq, Finset.mul_sum]
-    refine Finset.sum_le_sum fun m _ ↦ ?_
-    obtain ⟨k, rfl⟩ := σ.surjective m
-    rcases lt_or_ge k i with hk | hk
-    · have h0 : u (σ k) = 0 := by simpa [EuclideanSpace.inner_single_left] using hu k hk
-      simp [h0]
-    · exact mul_le_mul_of_nonneg_right (hd hk) (sq_nonneg _)
+/-- The eigenvalue `3` of `diag(1, 1, 3)` is simple. -/
+theorem finrank_formEigenspace_three_diagPair_one_one_three :
+    Module.finrank 𝕜 ((diagPair (𝕜 := 𝕜) ![1, 1, 3]).formEigenspace 3) = 1 := by
+  have h : {k | (![1, 1, 3] : Fin 3 → ℝ) k = 3} = {2} := by
+    ext k
+    fin_cases k <;> norm_num
+  rw [CompactFormPair.finrank_formEigenspace_eq_ncard
+    (b := (EuclideanSpace.basisFun (Fin 3) 𝕜).toHilbertBasis) (by simp)
+    (single_mem_formEigenspace_diagPair _), h, ncard_singleton]
 
-/-- **`diag(1, 1, 3)` on `𝕜³`**: `(e₀, e₁, e₂)` and `(e₁, e₀, e₂)` are both successive minimizers,
-so the family is not canonical; the eigenvalue `1` is double, the eigenvalue `3` is simple, and
-the eigenspace at `1` is the plane `x₂ = 0`. -/
-theorem diagPair_one_one_three :
-    ((diagPair (𝕜 := 𝕜) ![1, 1, 3]).IsSuccessiveMinima fun i ↦ EuclideanSpace.single i 1) ∧
-      ((diagPair (𝕜 := 𝕜) ![1, 1, 3]).IsSuccessiveMinima
-        fun i ↦ EuclideanSpace.single (Equiv.swap 0 1 i) 1) ∧
-      Module.finrank 𝕜 ((diagPair (𝕜 := 𝕜) ![1, 1, 3]).formEigenspace 1) = 2 ∧
-      Module.finrank 𝕜 ((diagPair (𝕜 := 𝕜) ![1, 1, 3]).formEigenspace 3) = 1 ∧
-      ∀ v, v ∈ (diagPair (𝕜 := 𝕜) ![1, 1, 3]).formEigenspace 1 ↔ v 2 = 0 := by
-  have hb (k : Fin 3) : (diagPair (𝕜 := 𝕜) ![1, 1, 3]).inclusion (EuclideanSpace.single k 1) =
-      (EuclideanSpace.basisFun (Fin 3) 𝕜).toHilbertBasis k := by simp
-  have heq := single_mem_formEigenspace_diagPair (𝕜 := 𝕜) ![1, 1, 3]
-  refine ⟨isSuccessiveMinima_diagPair _ (Equiv.refl _) ?_, isSuccessiveMinima_diagPair _ _ ?_,
-    ?_, ?_, fun v ↦ ⟨fun hv ↦ ?_, fun hv ↦ ?_⟩⟩
-  · refine Fin.monotone_iff_le_succ.2 fun i ↦ ?_
-    fin_cases i <;> norm_num
-  · refine Fin.monotone_iff_le_succ.2 fun i ↦ ?_
-    fin_cases i <;> norm_num [Equiv.swap_apply_def]
-  · have h : {k | (![1, 1, 3] : Fin 3 → ℝ) k = 1} = {0, 1} := by
-      ext k
-      fin_cases k <;> norm_num
-    rw [CompactFormPair.finrank_formEigenspace_eq_ncard hb heq, h, ncard_pair (by decide)]
-  · have h : {k | (![1, 1, 3] : Fin 3 → ℝ) k = 3} = {2} := by
-      ext k
-      fin_cases k <;> norm_num
-    rw [CompactFormPair.finrank_formEigenspace_eq_ncard hb heq, h, ncard_singleton]
+/-- The eigenspace of `diag(1, 1, 3)` at the double eigenvalue `1` is the plane `x₂ = 0`. -/
+theorem mem_formEigenspace_one_diagPair_one_one_three_iff {v : EuclideanSpace 𝕜 (Fin 3)} :
+    v ∈ (diagPair (𝕜 := 𝕜) ![1, 1, 3]).formEigenspace 1 ↔ v 2 = 0 := by
+  refine ⟨fun hv ↦ ?_, fun hv ↦ CompactFormPair.mem_formEigenspace.2 fun w ↦ ?_⟩
   · have h := CompactFormPair.inner_inclusion_eq_zero_of_mem_formEigenspace
-      (lam := (![1, 1, 3] : Fin 3 → ℝ) 2) (by norm_num) (heq 2) hv
+      (lam := (![1, 1, 3] : Fin 3 → ℝ) 2) (by norm_num)
+      (single_mem_formEigenspace_diagPair _ 2) hv
     simpa [EuclideanSpace.inner_single_left] using h
-  · refine CompactFormPair.mem_formEigenspace.2 fun w ↦ ?_
-    rw [diagPair_form, diagForm_apply_eq_sum]
+  · rw [diagPair_form, diagForm_apply_eq_sum]
     simp [Fin.sum_univ_three, hv, PiLp.inner_apply, mul_comm]
-
-/-- **`(-3)` on `𝕜`**: for the one-dimensional pair `TauCeti.Examples.WeightedPair.negThreePair`
-with form `-3 conj(x) y`, the vector `1` is a successive minimizer, and the only successive minimum
-is `λ₀ = -3`. -/
-theorem isSuccessiveMinima_negThreePair :
-    ((Examples.WeightedPair.negThreePair 𝕜).IsSuccessiveMinima fun _ : Fin 1 ↦ (1 : 𝕜)) ∧
-      (Examples.WeightedPair.negThreePair 𝕜).energy 1 = -3 := by
-  refine ⟨CompactFormPair.isSuccessiveMinima_iff.2 fun i ↦ ?_, by simp⟩
-  rw [Subsingleton.elim i 0, CompactFormPair.successiveConstraint_fin_zero]
-  refine ⟨CompactFormPair.mem_unitConstraint.2 ⟨Submodule.mem_top, by simp⟩,
-    CompactFormPair.isMinOn_energy_unitConstraint_iff.2 fun u _ ↦ ?_⟩
-  simp
 
 /-- The form `diag(1, 3)` on `ℝ²` is coercive; it is the shifted form with `α = 0`. -/
 theorem isCoercive_diagPair_one_three :
@@ -128,7 +77,7 @@ theorem isCoercive_diagPair_one_three :
   nlinarith [sq_nonneg (u 0), sq_nonneg (u 1)]
 
 /-- **The solution operator of `diag(1, 3)` on `ℝ²`** has eigenvalue `1` at `e₀` and `1/3` at `e₁`,
-the inverses of the successive minima `1` and `3`. -/
+the inverses of the eigenvalues `1` and `3`. -/
 theorem formSolutionOperator_diagPair_one_three :
     isCoercive_diagPair_one_three.formSolutionOperator (diagPair ![1, 3]).inclusion
         (EuclideanSpace.single 0 1) = EuclideanSpace.single 0 1 ∧

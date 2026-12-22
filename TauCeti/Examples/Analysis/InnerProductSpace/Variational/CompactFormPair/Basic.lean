@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Constructions
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
@@ -16,9 +17,9 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 
 * **The diagonal pairs on `𝕜ⁿ`.** For real `d₀, …, d_{n-1}`,
   `TauCeti.CompactFormPairExamples.diagPair d` is the compact form pair with `V = H = 𝕜ⁿ`, `j = id`
-  and form `diag(d₀, …, d_{n-1})`; it is shared with the checks of
-  `TauCeti.Examples.Analysis.InnerProductSpace.Variational.Form.Kernel` and
-  `TauCeti.Examples.Analysis.InnerProductSpace.Variational.CompactFormPair.Multiplicity`.
+  and form `diag(d₀, …, d_{n-1})`. The coordinate vector `eᵢ` is a variational eigenvector with
+  eigenvalue `dᵢ` (`TauCeti.CompactFormPairExamples.single_mem_formEigenspace_diagPair`). These
+  pairs are shared with the checks of successive minima, multiplicities and form kernels.
 * **Non-examples of compact form pairs.** The identity of `ℓ²(ℕ, 𝕜)` is not compact
   (`TauCeti.CompactFormPairExamples.not_isCompactOperator_id`), the zero map into a nontrivial space
   does not have dense range (`TauCeti.CompactFormPairExamples.not_denseRange_zero`), and neither
@@ -63,6 +64,14 @@ theorem diagPair_inclusion {n : ℕ} (d : Fin n → ℝ) :
 @[simp]
 theorem diagPair_form {n : ℕ} (d : Fin n → ℝ) : (diagPair (𝕜 := 𝕜) d).form = diagForm d :=
   CompactFormPair.ofFiniteDimensional_form _ _
+
+/-- The coordinate vector `eᵢ` is a variational eigenvector with eigenvalue `dᵢ`. -/
+theorem single_mem_formEigenspace_diagPair {n : ℕ} (d : Fin n → ℝ) (i : Fin n) :
+    EuclideanSpace.single i 1 ∈ (diagPair (𝕜 := 𝕜) d).formEigenspace (d i) := by
+  refine CompactFormPair.mem_formEigenspace.2 fun v ↦ ?_
+  rw [diagPair_form, diagForm_apply_eq_sum,
+    Finset.sum_eq_single i (fun k _ hk ↦ by simp [hk]) (by simp)]
+  simp [EuclideanSpace.inner_single_left]
 
 /-! ### Non-examples -/
 

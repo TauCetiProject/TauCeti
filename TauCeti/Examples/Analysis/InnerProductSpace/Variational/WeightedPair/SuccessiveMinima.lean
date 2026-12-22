@@ -48,7 +48,7 @@ theorem energy_eigenvector (n : ℕ) :
     weightedPair_inclusion, j_eigenvector, norm_e, one_pow, mul_one]
 
 /-- The eigenvalues `(n + 1)²` are strictly increasing. -/
-theorem strictMono_eigenvalue : StrictMono fun n : ℕ ↦ ((n : ℝ) + 1) ^ 2 := by
+theorem strictMono_add_one_sq : StrictMono fun n : ℕ ↦ ((n : ℝ) + 1) ^ 2 := by
   intro m n hmn
   have : (m : ℝ) < n := by exact_mod_cast hmn
   have : (0 : ℝ) ≤ m := m.cast_nonneg
@@ -70,7 +70,7 @@ theorem isSuccessiveMinima_eigenvector : (weightedPair 𝕜).IsSuccessiveMinima 
   · refine CompactFormPair.isMinOn_energy_unitConstraint_iff.2 fun u hu ↦ ?_
     rw [energy_eigenvector]
     refine CompactFormPair.mul_norm_sq_le_energy_of_forall_inner_eq_zero default hb
-      (lam := fun n : ℕ ↦ ((n : ℝ) + 1) ^ 2) (fun k hk ↦ strictMono_eigenvalue.monotone hk)
+      (lam := fun n : ℕ ↦ ((n : ℝ) + 1) ^ 2) (fun k hk ↦ strictMono_add_one_sq.monotone hk)
       eigenvector_mem_formEigenspace fun k hk ↦ ?_
     rw [← hb]
     exact CompactFormPair.mem_successiveConstraint.1 hu k hk

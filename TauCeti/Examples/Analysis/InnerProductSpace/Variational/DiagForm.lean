@@ -14,8 +14,8 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 The diagonal sesquilinear form `a(u, v) = ⟪u, diag(d₀, …, d_{n-1}) v⟫ = ∑ dᵢ conj(uᵢ) vᵢ` on `𝕜ⁿ`,
 for real `dᵢ`, shared by the examples of the variational layer
 (`TauCeti.Examples.Analysis.InnerProductSpace.Variational.Shift`, `.Forcing`, `.Form.Kernel`,
-`.CompactFormPair.Basic` and `.CompactFormPair.Multiplicity`). Those on `𝕜²` use the expanded
-formulas `TauCeti.VariationalExamples.diagForm_apply` and
+`.CompactFormPair.Basic`, `.CompactFormPair.SuccessiveMinima` and `.CompactFormPair.Multiplicity`).
+Those on `𝕜²` use the expanded formulas `TauCeti.VariationalExamples.diagForm_apply` and
 `TauCeti.VariationalExamples.re_diagForm_self`.
 -/
 

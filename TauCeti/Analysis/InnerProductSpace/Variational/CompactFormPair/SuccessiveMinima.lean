@@ -128,13 +128,13 @@ theorem mem_successiveConstraint {x : H} :
 variable (P u) in
 /-- At a minimal index `n` the successive constraint is all of `H`: no orthogonality is
 imposed. -/
-theorem successiveConstraint_of_isMin (hn : IsMin n) : P.successiveConstraint u n = ⊤ := by
+theorem successiveConstraint_eq_top_of_isMin (hn : IsMin n) : P.successiveConstraint u n = ⊤ := by
   simp [successiveConstraint_def, hn.Iio_eq]
 
 variable (P u) in
 @[simp]
 theorem successiveConstraint_bot [OrderBot ι] : P.successiveConstraint u ⊥ = ⊤ :=
-  P.successiveConstraint_of_isMin u isMin_bot
+  P.successiveConstraint_eq_top_of_isMin u isMin_bot
 
 variable (P u) in
 /-- The successive constraints shrink. -/
@@ -169,9 +169,9 @@ theorem successiveConstraint_zero (u : ℕ → V) : P.successiveConstraint u 0 =
 
 variable {P} in
 @[simp]
-theorem successiveConstraint_fin_zero {m : ℕ} (u : Fin (m + 1) → V) :
+theorem successiveConstraint_fin_zero {m : ℕ} [NeZero m] (u : Fin m → V) :
     P.successiveConstraint u 0 = ⊤ :=
-  P.successiveConstraint_bot u
+  P.successiveConstraint_eq_top_of_isMin u fun k _ ↦ Fin.zero_le k
 
 variable {P}
 

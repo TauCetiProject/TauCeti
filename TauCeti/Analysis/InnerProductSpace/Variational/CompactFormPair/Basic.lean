@@ -146,8 +146,8 @@ include P in
 /-- **The target space of a compact form pair is separable**, since the range of the compact map
 `j` is separable and dense. -/
 theorem separableSpace : TopologicalSpace.SeparableSpace H :=
-  IsCompactOperator.separableSpace_of_denseRange (f := (P.inclusion : V →ₗ[𝕜] H))
-    P.isCompactOperator P.denseRange
+  (Dense.isSeparable_iff P.denseRange).1 <|
+    IsCompactOperator.isSeparable_range (f := (P.inclusion : V →ₗ[𝕜] H)) P.isCompactOperator
 
 /-! ### Constrained spheres -/
 
