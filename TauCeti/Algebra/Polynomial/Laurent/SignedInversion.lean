@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Laurent.Neg
 public import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 public import TauCeti.RingTheory.Polynomial.Dickson
 import TauCeti.Algebra.Polynomial.Laurent.Basic
@@ -73,6 +74,11 @@ coefficient with the parity sign. -/
       split_ifs with hkn
       · omega
       · simp
+
+/-- Signed inversion is the substitution `T ↦ -T` followed by inversion. -/
+theorem invert_negT (p : R[T;T⁻¹]) : invert (negT p) = signedInvert p := by
+  ext n
+  simp
 
 /-- Signed inversion is an involution. -/
 @[simp] theorem signedInvert_signedInvert (p : R[T;T⁻¹]) :
