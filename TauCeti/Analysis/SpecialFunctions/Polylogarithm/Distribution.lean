@@ -51,15 +51,11 @@ each such point into the lower half-plane while it moves `z` into `Ω_m`
 
 ## Main declarations
 
-* `TauCeti.Polylog.polylog_distribution_of_nonpos_of_isPrimitiveRoot`: distribution in weight
-  `n ≤ 0` over powers of any primitive `m`-th root of unity on `{z | z ^ m ≠ 1}`.
-* `TauCeti.Polylog.polylog_distribution_of_nonpos`: distribution in weight `n ≤ 0` with the
-  standard roots `exp (2 * π * I * j / m)` on `{z | z ^ m ≠ 1}`.
 * `TauCeti.Polylog.polylog_distribution_of_isPrimitiveRoot`: distribution in every integer weight
   over powers of any primitive `m`-th root of unity, for every `z` with `z ^ m ≠ 1` (every `z`
   when `n ≥ 2`), boundary rays included.
 * `TauCeti.Polylog.polylog_distribution`: distribution in every integer weight with the standard
-  roots `exp (2 * π * I * j / m)`, wherever every `exp (2 * π * I * j / m) * z` avoids `[1, ∞)`.
+  roots `exp (2 * π * I * j / m)`, for every `z` with `z ^ m ≠ 1` (every `z` when `n ≥ 2`).
 * `TauCeti.Polylog.polylog_sq`: duplication (`m = 2`) in every integer weight, for every `z`
   with `z ^ 2 ≠ 1` (every `z` when `n ≥ 2`).
 
@@ -137,8 +133,8 @@ private theorem polylog_neg_nat_pow_of_isPrimitiveRoot (r : ℕ) {m : ℕ} {ζ z
 
 /-- Distribution in nonpositive integer weight `n ≤ 0` over the powers of any primitive `m`-th
 root of unity, valid for all `z` with `z ^ m ≠ 1`. -/
-theorem polylog_distribution_of_nonpos_of_isPrimitiveRoot {n : ℤ} (hn : n ≤ 0) {m : ℕ} {ζ z : ℂ}
-    (hζ : IsPrimitiveRoot ζ m) (hz : z ^ m ≠ 1) :
+private theorem polylog_distribution_of_nonpos_of_isPrimitiveRoot {n : ℤ} (hn : n ≤ 0) {m : ℕ}
+    {ζ z : ℂ} (hζ : IsPrimitiveRoot ζ m) (hz : z ^ m ≠ 1) :
     polylog n (z ^ m) = (m : ℂ) ^ (n - 1) * ∑ j ∈ Finset.range m, polylog n (ζ ^ j * z) := by
   lift -n to ℕ using neg_nonneg.mpr hn with r hr
   obtain rfl : n = -(r : ℤ) := neg_eq_iff_eq_neg.mp hr.symm
@@ -152,18 +148,6 @@ private theorem sum_polylog_exp_mul (n : ℤ) (m : ℕ) (z : ℂ) :
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [← Complex.exp_natCast_mul]
   ring_nf
-
-/-- Distribution in nonpositive integer weight `n ≤ 0` over the standard `m`-th roots of unity
-`exp (2 * π * I * j / m)`, valid wherever `z ^ m ≠ 1`. No `0 < m` hypothesis is needed because
-`z ^ 0 = 1` is already excluded by `z ^ m ≠ 1`. -/
-theorem polylog_distribution_of_nonpos (n : ℤ) (hn : n ≤ 0) (m : ℕ) {z : ℂ} (hz : z ^ m ≠ 1) :
-    polylog n (z ^ m) = (m : ℂ) ^ (n - 1) *
-      ∑ j ∈ Finset.range m, polylog n (Complex.exp (2 * Real.pi * Complex.I * j / m) * z) := by
-  have hm : m ≠ 0 := by
-    rintro rfl
-    exact hz (pow_zero z)
-  rw [sum_polylog_exp_mul,
-    polylog_distribution_of_nonpos_of_isPrimitiveRoot hn (Complex.isPrimitiveRoot_exp m hm) hz]
 
 /-- One step of the induction on the weight: if the distribution relation holds in weight `n`
 throughout `{w | 1 - w ^ m ∈ Complex.slitPlane}`, it holds there in weight `n + 1`. Both sides are
@@ -283,15 +267,24 @@ theorem polylog_distribution_of_isPrimitiveRoot (n : ℤ) {m : ℕ} {ζ z : ℂ}
   exact polylog_distribution_of_isPrimitiveRoot_of_mem_slitPlane n hζ ht
 
 /-- **Distribution in every integer weight**, over the standard `m`-th roots of unity: for
-`0 < m` and every `z` such that each rotate `exp (2 * π * I * j / m) * z` (`j < m`) lies off the
-branch cut `[1, ∞)`, `Liₙ(z ^ m) = m ^ (n - 1) * ∑ j < m, Liₙ(exp (2 * π * I * j / m) * z)`. -/
-theorem polylog_distribution (n : ℤ) (m : ℕ) (hm : 0 < m) {z : ℂ}
+`0 < m` and every `z` with `z ^ m ≠ 1` (or every `z` when `2 ≤ n`),
+`Liₙ(z ^ m) = m ^ (n - 1) * ∑ j < m, Liₙ(exp (2 * π * I * j / m) * z)`, with the total values of
+`TauCeti.Polylog.polylog` on the cut `(1, ∞)`. -/
+theorem polylog_distribution (n : ℤ) (m : ℕ) (hm : 0 < m) {z : ℂ} (hz : z ^ m ≠ 1 ∨ 2 ≤ n) :
+    polylog n (z ^ m) = (m : ℂ) ^ (n - 1) *
+      ∑ j ∈ Finset.range m, polylog n (Complex.exp (2 * Real.pi * Complex.I * j / m) * z) := by
+  rw [sum_polylog_exp_mul,
+    polylog_distribution_of_isPrimitiveRoot n (Complex.isPrimitiveRoot_exp m hm.ne') hm.ne' hz]
+
+-- The slit-plane form: if every rotate `exp (2 * π * I * j / m) * z` avoids `[1, ∞)`, then
+-- `1 - z ^ m ∈ Complex.slitPlane`, so `z ^ m ≠ 1`.
+example (n : ℤ) (m : ℕ) (hm : 0 < m) {z : ℂ}
     (hz : ∀ j ∈ Finset.range m,
       1 - Complex.exp (2 * Real.pi * Complex.I * j / m) * z ∈ Complex.slitPlane) :
     polylog n (z ^ m) = (m : ℂ) ^ (n - 1) *
-      ∑ j ∈ Finset.range m, polylog n (Complex.exp (2 * Real.pi * Complex.I * j / m) * z) := by
-  rw [sum_polylog_exp_mul, polylog_distribution_of_isPrimitiveRoot_of_mem_slitPlane n
-    (Complex.isPrimitiveRoot_exp m hm.ne') (Complex.one_sub_pow_mem_slitPlane_of_forall_exp hm hz)]
+      ∑ j ∈ Finset.range m, polylog n (Complex.exp (2 * Real.pi * Complex.I * j / m) * z) :=
+  polylog_distribution n m hm <| Or.inl fun h ↦ Complex.slitPlane_ne_zero
+    (Complex.one_sub_pow_mem_slitPlane_of_forall_exp hm hz) (by rw [h, sub_self])
 
 /-- **Duplication in every integer weight.** For every `z` with `z ^ 2 ≠ 1` (or every `z` when
 `2 ≤ n`), `Liₙ(z ^ 2) = 2 ^ (n - 1) * (Liₙ(z) + Liₙ(-z))`, with the total values of
