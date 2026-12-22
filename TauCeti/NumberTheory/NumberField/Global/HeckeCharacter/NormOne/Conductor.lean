@@ -24,9 +24,9 @@ is unramified at every finite place outside `Q ∪ conj Q`
 If a circle-valued character is the weight character of `e` on the norm-one ideles with trivial
 finite part, its automorphic character there is a product of powers of the infinite coordinates
 read through the default embeddings, with the exponents `TauCeti.CMType.weightToDefault`
-(`TauCeti.CMType.coe_circleNormOneAutomorphicCharacter_of_toFiniteIdele_eq_one`). This is the
-form of the weight in the results on partial L-values in
-`TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue`.
+(`TauCeti.CMType.coe_circleNormOneAutomorphicCharacter_apply_of_toFiniteIdele_eq_one`). This is the
+form of the weight that the results on partial L-values, such as
+`TauCeti.GlobalNumberFields.HeckeCharacter.normOnePartialLValue_ne_zero`, ask for.
 
 The pullback is the one used for characters of theta lifts in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in `New/UpperBound/Objects/CharactersAtLevel.lean`
@@ -170,7 +170,7 @@ ideles that is trivial on the principal ones and is the weight character of `e` 
 trivial finite part is, read as an automorphic character of `U(1)`, the product over the infinite
 places `w` of the powers of the coordinates of `x`, read through the default embeddings, with
 exponent `e w` if the default embedding of `w` is in `Φ` and `-e w` if not. -/
-theorem coe_circleNormOneAutomorphicCharacter_of_toFiniteIdele_eq_one {Φ : CMType E}
+theorem coe_circleNormOneAutomorphicCharacter_apply_of_toFiniteIdele_eq_one {Φ : CMType E}
     {e : InfinitePlace E → ℤ} {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
     (hw : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 → ν x = Φ.normOneWeightCharacter e x)
