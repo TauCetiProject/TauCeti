@@ -45,8 +45,9 @@ then.
 ## Main results
 
 * `RootPairing.Base.exists_mem_affineWeylGroup_levelPairing_forall_coroot'_lt`,
-  `RootPairing.Base.eq_one_of_mem_affineWeylGroup_levelPairing`: `W_ℓ` carries a weight on no wall
-  into the open alcove, and only the identity carries a weight of the open alcove into it.
+  `RootPairing.Base.eq_one_of_mem_affineWeylGroup_levelPairing`: `W_ℓ` carries a weight on no
+  wall, at which every root of `P_ℓ` is bounded below by an integer, into the open alcove, and
+  only the identity carries a weight of the open alcove into it.
 * `RootPairing.Base.existsUnique_dotAction_forall_coroot'_add_weylVector_lt`: **a regular integral
   dot orbit contains exactly one dominant integral weight `μ` with `⟨μ + ρ, β^∨⟩ < ℓ_β` for every
   positive root `β`**, without irreducibility.
