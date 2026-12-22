@@ -32,9 +32,9 @@ The bar map exchanges the two skew derivatives up to a twist. If `σᵢ` is the 
 
 * `TauCeti.halfBar_smul`, `TauCeti.halfBar_generator`, `TauCeti.halfBar_list_prod`: its values.
 * `TauCeti.halfBar_unique`: it is determined by its values on scalars and generators.
-* `TauCeti.halfBar_halfBar`: it is an involution.
+* `TauCeti.halfBar_halfBar`: it is an involution if `τ` is.
 * `TauCeti.halfBar_quantumDividedPower`, `TauCeti.halfBar_quantumDividedPower_generator`: its values
-  on divided powers; it fixes those of the generators.
+  on divided powers; it fixes those of the generators for a parameter `t` with `τ t = t⁻¹`.
 * `TauCeti.halfScale_halfBar_halfRemoveRight`, `TauCeti.halfScale_halfBar_halfRemove`: the relation
   to the skew derivatives.
 
