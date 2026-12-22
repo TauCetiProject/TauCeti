@@ -15,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
+import TauCeti.Order.Chain
 import TauCeti.Topology.Triangulable.Vertices
 
 /-!
