@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Module.Trace.Basic
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Order.CompactlyGenerated
 
 /-!
 # Generation by a module and its trace
@@ -60,13 +61,12 @@ theorem traceFamily_eq_top_iff_exists_fin {ι : Type*} (P : ι → Type*)
       (traceFamily_le_iff R P M _).mpr fun i g ↦ le_iSup F ⟨i, g⟩
     have hc : IsCompactElement (⊤ : Submodule R M) :=
       (Submodule.fg_iff_compact _).mp _root_.Module.Finite.fg_top
-    obtain ⟨s, hs⟩ := hc.exists_finset_of_le_iSup F (h.ge.trans ht)
-    let e := Fintype.equivFin s
-    refine ⟨Fintype.card s, fun k ↦ (e.symm k).val.1, fun k ↦ (e.symm k).val.2,
-      top_le_iff.mp (hs.trans (iSup₂_le fun a ha ↦ ?_))⟩
-    have hle := le_iSup (fun k ↦ F (e.symm k).val) (e ⟨a, ha⟩)
-    rw [e.symm_apply_apply] at hle
-    exact hle
+    obtain ⟨n, u, hu, hsup, -⟩ := hc.exists_fin_iSup_eq_of_sSup_eq (s := Set.range F)
+      (top_le_iff.mp (by rw [sSup_range]; exact h.ge.trans ht))
+    choose a ha using hu
+    refine ⟨n, fun k ↦ (a k).1, fun k ↦ (a k).2, ?_⟩
+    change ⨆ k, F (a k) = ⊤
+    simpa only [ha] using hsup
   · rintro ⟨n, j, f, hf⟩
     exact top_le_iff.mp (hf.ge.trans (iSup_le fun k ↦ range_le_traceFamily R P M (j k) (f k)))
 

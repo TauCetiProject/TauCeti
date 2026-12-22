@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Retract
-public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Rigid
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Split
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Separation
 import Mathlib.Order.Preorder.Finite
 
@@ -66,11 +66,11 @@ variable [Preorder I]
 include hl hs in
 private theorem stable_maximal (s t : Finset I) (ht : ∀ i ∈ t, Maximal (· ∈ s) i) :
     (E.hasFiniteFlag (factorsIn Θ t)).IsStableUnderRetracts := by
-  refine E.isStableUnderRetracts_hasFiniteFlag_of_rigid _ ?_ ?_
+  refine E.isStableUnderRetracts_hasFiniteFlag_of_split _ ?_ ?_
   · rintro _ ⟨i, -, rfl⟩
     exact hl i
   · rintro @⟨A, M, B, a, b, w⟩ h ⟨i, hi, rfl⟩ hA
-    refine hA.splitting ?_ h
+    refine hA.nonempty_splitting ?_ h
     rintro X Y f g v hv ⟨j, hj, rfl⟩
     exact hs i j (fun hij ↦ hij.not_ge ((ht i hi).2 (ht j hj).1 hij.le)) hv
 

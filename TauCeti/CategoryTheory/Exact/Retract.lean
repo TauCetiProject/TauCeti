@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 public import TauCeti.CategoryTheory.Exact.BaseChange
-import TauCeti.CategoryTheory.Preadditive.Pushout
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!
 # Retracts of conflations

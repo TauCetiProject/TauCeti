@@ -30,7 +30,7 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryB
   {E : ExactStructure C} {P Q : ObjectProperty C} {X Y Z : C}
 
 /-- Splitting against each factor suffices for splitting against the whole filtered kernel. -/
-theorem hasFiniteFlag.splitting (hX : E.hasFiniteFlag Q X)
+theorem hasFiniteFlag.nonempty_splitting (hX : E.hasFiniteFlag Q X)
     (hs : ∀ {A B : C} {i : A ⟶ B} {p : B ⟶ Z} {w : i ≫ p = 0},
       E.Conflation (ShortComplex.mk i p w) → Q A → Nonempty (ShortComplex.mk i p w).Splitting)
     {i : X ⟶ Y} {p : Y ⟶ Z} {w : i ≫ p = 0} (h : E.Conflation (ShortComplex.mk i p w)) :
@@ -95,7 +95,7 @@ theorem hasFiniteFlag.exists_conflation_of_sup (hX : E.hasFiniteFlag (P ⊔ Q) X
   · rintro S hS ⟨A, B, i, p, w, h, hA, hB⟩ h₃
     obtain ⟨D, c, a, b, hc, hb, h₁, h₂, -, -⟩ := E.exists_conflation_comp h hS
     rcases h₃ with hP | hQ
-    · obtain ⟨s⟩ := hB.splitting (fun h' ↦ hs h' hP) h₂
+    · obtain ⟨s⟩ := hB.nonempty_splitting (fun h' ↦ hs h' hP) h₂
       have t : (ShortComplex.mk s.s s.r s.s_r).Splitting :=
         ⟨b, a, s.s_g, s.f_r, (add_comm _ _).trans s.id⟩
       obtain ⟨U, d, u, v, hd, _, h₄, h₅, -, -⟩ :=
