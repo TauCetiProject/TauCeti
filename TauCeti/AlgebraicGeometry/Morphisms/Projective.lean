@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.AlgebraicGeometry.RelativeProj.ProjectiveBundle
@@ -21,7 +23,9 @@ a finite-type quasi-coherent module on the base. This is the definition in the S
 and stable under base change. Closed immersions are projective, and closed subschemes of projective
 schemes over the base are again projective over the base.
 In particular, the relative `Proj` of an algebra generated in degree one is projective whenever
-its degree-one component is of finite type.
+its degree-one component is of finite type. Conversely, a universally closed morphism with an
+immersion over the base into the projective bundle of a finite-type module is projective
+(`IsProjective.of_isImmersion`), since the immersion is then closed.
 
 The positive twists `𝒪(n)` of the projective bundle of a finite-type module are relatively ample
 for its projection (`projectiveBundle.isRelativelyAmple_twistingSheaf`), so the pullback of `𝒪(1)`
@@ -69,6 +73,17 @@ structure sheaf, whose projection to the base is an isomorphism. -/
 instance of_isClosedImmersion (i : X ⟶ S) [IsClosedImmersion i] : IsProjective i := by
   let L := InvertibleSheaf.trivial S
   exact ⟨⟨⟨L.obj, inferInstance⟩, inferInstance, i ≫ (rankOne L).inv, inferInstance, by simp⟩⟩
+
+/-- **A universally closed subscheme of a projective bundle is projective.** If `f : X ⟶ S` is
+universally closed, for instance proper, and `i : X ⟶ P(F)` is an immersion over `S` into the
+projective bundle of a finite-type quasi-coherent module, then `f` is projective: `i` is universally
+closed, since `P(F) ⟶ S` is separated, hence a closed immersion. -/
+theorem of_isImmersion (f : X ⟶ S) [UniversallyClosed f] (F : QuasicoherentSheaf S)
+    [F.obj.IsFiniteType] (i : X ⟶ projectiveBundle S F.obj) [IsImmersion i]
+    (hi : i ≫ projection S F.obj = f) : IsProjective f := by
+  subst hi
+  have : IsSeparated (projection S F.obj) := isSeparated_projection F.obj
+  exact ⟨⟨F, inferInstance, i, .of_comp_of_isSeparated i (projection S F.obj), rfl⟩⟩
 
 /-- Every projective morphism is proper. -/
 instance isProper (f : X ⟶ S) [IsProjective f] : IsProper f := by

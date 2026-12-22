@@ -102,7 +102,7 @@ theorem toGalois_mul (ε' : DirichletCharacter R N) :
 theorem toGalois_inv : ε⁻¹.toGalois K = (ε.toGalois K)⁻¹ :=
   MonoidHom.ext fun σ ↦ Units.ext <| by
     rw [coe_toGalois_apply, MulChar.inv_apply_eq_inv, ← coe_toGalois_apply, Ring.inverse_unit,
-      MonoidHom.inv_apply]
+      inv_apply]
 
 /-- The Galois character is trivial on the kernel of the cyclotomic character mod `N`. -/
 theorem ker_localModularCyclotomicCharacter_le_ker_toGalois :

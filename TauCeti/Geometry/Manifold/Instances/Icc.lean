@@ -51,7 +51,11 @@ The unit tangent vector `1` of the interval has the chart sign as its coordinate
 (`TauCeti.one_tangentSpace_Icc_apply`), every preferred chart sends it to its sign times the
 unit vector (`TauCeti.mvfderiv_extChartAt_Icc_one`), and the unit vector field `t ↦ 1` is a
 smooth section of the tangent bundle, including at both endpoints
-(`TauCeti.contMDiff_one_tangentSpace_Icc`).
+(`TauCeti.contMDiff_one_tangentSpace_Icc`). The differential of the inclusion sends this vector
+to `1 ∈ ℝ` (`TauCeti.mvfderiv_subtypeVal_Icc_one`) and recovers the coefficient of every tangent
+vector in this basis (`TauCeti.eq_mvfderiv_subtypeVal_smul_one_Icc`). On a cylinder `M × [a, b]`
+this gives the spatial and time decomposition of a linear map on tangent vectors
+(`ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc`).
 -/
 
 public section
@@ -629,6 +633,44 @@ theorem _root_.HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one {F : Type*} [NormedAd
   -- `NormedSpace.fromTangentSpace` is the identity of `ℝ`, and `toSpanSingleton ℝ g'` sends `1`
   -- to `1 • g'`.
   exact one_smul ℝ g'
+
+/-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, is injective at every
+point, including both endpoints. -/
+theorem injective_mvfderiv_subtypeVal_Icc (x : Icc a b) :
+    Function.Injective (mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x) := by
+  rw [mvfderiv, ← subtypeValIccTangentEquiv_toContinuousLinearMap]
+  exact (subtypeValIccTangentEquiv x).injective
+
+/-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, sends the unit tangent
+vector `1` to `1 ∈ ℝ`. -/
+@[simp]
+theorem mvfderiv_subtypeVal_Icc_one (x : Icc a b) :
+    mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x 1 = 1 := by
+  simpa only [Function.id_comp] using (hasDerivAt_id (x : ℝ)).mvfderiv_comp_subtypeVal_Icc_one
+
+/-- Every tangent vector `v` of `[a, b]` is the multiple `v = ι'(v) • 1` of the unit tangent
+vector, where `ι'` is the differential of the inclusion into `ℝ`. -/
+theorem eq_mvfderiv_subtypeVal_smul_one_Icc (x : Icc a b) (v : TangentSpace (𝓡∂ 1) x) :
+    v = mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x v • (1 : TangentSpace (𝓡∂ 1) x) := by
+  apply injective_mvfderiv_subtypeVal_Icc x
+  rw [map_smul, mvfderiv_subtypeVal_Icc_one, smul_eq_mul, mul_one]
+
+/-- A continuous linear map on the tangent space of a product `M × [a, b]` is determined by its
+values on the vectors `(v, 0)` and on the unit tangent vector `(0, 1)` of `[a, b]`. Its value on
+`u` is its value on `(u.1, 0)` plus `ι'(u.2)` times its value on `(0, 1)`, where `ι'` is the
+differential of the inclusion of `[a, b]` into `ℝ`. -/
+theorem _root_.ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc {E H : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {G : Type*} [AddCommMonoid G] [Module ℝ G]
+    [TopologicalSpace G] {p : M × Icc a b} (L : TangentSpace (J.prod (𝓡∂ 1)) p →L[ℝ] G)
+    (u : TangentSpace (J.prod (𝓡∂ 1)) p) :
+    L u = L (u.1, (0 : EuclideanSpace ℝ (Fin 1))) +
+      mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.2 u.2 •
+        L ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) := by
+  -- Read the product tangent space as the product of the two model fibers.
+  let D : E × TangentSpace (𝓡∂ 1) p.2 →L[ℝ] G := L
+  refine (D.comp_inl_add_comp_inr u).symm.trans (congrArg (_ + ·) ?_)
+  exact (congrArg _ (eq_mvfderiv_subtypeVal_smul_one_Icc p.2 u.2)).trans (map_smul _ _ _)
 
 /-- The preferred chart of `[a, b]` at `α` sends the unit tangent vector `1` at any point `x` to
 the sign of the chart times the unit vector: `+1` for the translation chart and `-1` for the

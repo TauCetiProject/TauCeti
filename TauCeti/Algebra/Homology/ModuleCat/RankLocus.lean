@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.EulerCharacteristic.Fiber
 public import TauCeti.Algebra.Homology.ModuleCat.FiberVanishing
+public import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
 import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
