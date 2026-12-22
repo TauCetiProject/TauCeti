@@ -9,11 +9,9 @@ public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 import TauCeti.LinearAlgebra.JordanChevalley.Commuting
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
-import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
-import TauCeti.RepresentationTheory.WeilDeligne.FrobeniusUnipotent
+import TauCeti.RepresentationTheory.WeilDeligne.FrobeniusSemisimplification.UnipotentFactor
 
 /-!
 # Frobenius semisimplification of a Weil–Deligne parameter
@@ -75,84 +73,11 @@ variable {E W V V' V'' : Type*} [Field E] [CharZero E] [Group W] [TopologicalSpa
   [AddCommGroup V''] [Module E V''] [FiniteDimensional E V'']
   {deg : W →* Multiplicative ℤ} {q : ℕ}
 
-section UnipotentFactor
+section SemisimpleFactor
 
 variable (D : WeilDeligneParameter E W V deg q) (hI : (D.r '' (deg.ker : Set W)).Finite)
 
 include hI
-
-/-- **The unipotent factors of the Weil action.** Let the inertia image be finite, and let the
-degree of `Φ` generate the degree image. If `w` has the degree of `Φ ^ m`, then the unipotent factor
-of `r(w)` is the `m`-th power of the unipotent factor of `r(Φ)`. -/
-theorem unipotentPart_r_of_deg_eq_zpow {Φ : W} (hΦ : deg.range = Subgroup.zpowers (deg Φ)) {w : W}
-    {m : ℤ} (hw : deg w = deg Φ ^ m) :
-    unipotentPart (D.r.toHomUnits w) = unipotentPart (D.r.toHomUnits Φ) ^ m := by
-  set u := unipotentPart (D.r.toHomUnits Φ)
-  set s := semisimplePart (D.r.toHomUnits Φ)
-  have hsu : Commute s u := commute_semisimplePart_unipotentPart _
-  have huw : Commute (u ^ m) (D.r.toHomUnits w) :=
-    (D.commute_unipotentPart_r_of_range_eq_zpowers hI hΦ w).zpow_left m
-  -- `r(w)` and `r(Φ) ^ m = s ^ m * u ^ m` have a common power, so a power of `r(w) * u ^ (-m)` is a
-  -- power of `s`.
-  obtain ⟨n, hn, hpow⟩ := D.exists_pow_r_eq_pow_r_of_deg_eq hI (w' := Φ ^ m) (hw.trans (by simp))
-  have hpow' : D.r.toHomUnits w ^ n = (s ^ m * u ^ m) ^ n := by
-    rw [← hsu.mul_zpow, semisimplePart_mul_unipotentPart, ← map_zpow]
-    exact Units.ext (by simpa only [Units.val_pow_eq_pow_val, MonoidHom.coe_toHomUnits] using hpow)
-  have hss : IsSemisimple (D.r.toHomUnits w * (u ^ m)⁻¹) := by
-    rw [← isSemisimple_pow_iff (Nat.cast_ne_zero.2 hn), huw.symm.inv_right.mul_pow, hpow',
-      (hsu.zpow_zpow m m).mul_pow, inv_pow, mul_inv_cancel_right]
-    exact ((isSemisimple_semisimplePart _).zpow m).pow n
-  rw [unipotentPart_def]
-  exact (congrArg Prod.snd ((eq_jordanDecomposition_iff (D.r.toHomUnits w) _ (u ^ m)).2
-    ⟨hss, (isUnipotent_unipotentPart _).zpow m, huw.symm.mul_left (.inv_left (.refl _)),
-      (inv_mul_cancel_right _ _).symm⟩)).symm
-
-/-- An element of degree zero acts semisimply. -/
-theorem unipotentPart_r_eq_one_of_mem_ker {w : W} (hw : w ∈ deg.ker) :
-    unipotentPart (D.r.toHomUnits w) = 1 := by
-  obtain ⟨Φ, hΦ⟩ := deg.exists_range_eq_zpowers
-  rw [D.unipotentPart_r_of_deg_eq_zpow hI hΦ (m := 0) (by simpa using hw), zpow_zero]
-
-/-- The unipotent factors of the Weil action are multiplicative. -/
-theorem unipotentPart_r_mul (w w' : W) :
-    unipotentPart (D.r.toHomUnits (w * w')) =
-      unipotentPart (D.r.toHomUnits w) * unipotentPart (D.r.toHomUnits w') := by
-  obtain ⟨Φ, hΦ⟩ := deg.exists_range_eq_zpowers
-  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.1 (hΦ ▸ ⟨w, rfl⟩ : deg w ∈ Subgroup.zpowers (deg Φ))
-  obtain ⟨m', hm'⟩ :=
-    Subgroup.mem_zpowers_iff.1 (hΦ ▸ ⟨w', rfl⟩ : deg w' ∈ Subgroup.zpowers (deg Φ))
-  rw [D.unipotentPart_r_of_deg_eq_zpow hI hΦ hm.symm,
-    D.unipotentPart_r_of_deg_eq_zpow hI hΦ hm'.symm,
-    D.unipotentPart_r_of_deg_eq_zpow hI hΦ (m := m + m') (by rw [map_mul, zpow_add, hm, hm']),
-    zpow_add]
-
-/-- The unipotent factor of the action of one element centralizes the Weil action. -/
-theorem commute_unipotentPart_r (w w' : W) :
-    Commute (unipotentPart (D.r.toHomUnits w)) (D.r.toHomUnits w') := by
-  obtain ⟨Φ, hΦ⟩ := deg.exists_range_eq_zpowers
-  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.1 (hΦ ▸ ⟨w, rfl⟩ : deg w ∈ Subgroup.zpowers (deg Φ))
-  rw [D.unipotentPart_r_of_deg_eq_zpow hI hΦ hm.symm]
-  exact (D.commute_unipotentPart_r_of_range_eq_zpowers hI hΦ w').zpow_left m
-
-omit [CharZero E] hI in
-/-- The semisimple factor of the action of a Weil element scales the monodromy as the action
-does. -/
-private theorem semisimplePart_r_conj_N [PerfectField E] (w : W) :
-    (semisimplePart (D.r.toHomUnits w) : Module.End E V) * D.N *
-        ((semisimplePart (D.r.toHomUnits w))⁻¹ : LinearMap.GeneralLinearGroup E V) =
-      (q : E) ^ (deg w).toAdd • D.N := by
-  set g := D.r.toHomUnits w with hg
-  have hs : semisimplePart g = g * (unipotentPart g)⁻¹ :=
-    eq_mul_inv_of_mul_eq (semisimplePart_mul_unipotentPart _)
-  have hN : ((unipotentPart g)⁻¹ : LinearMap.GeneralLinearGroup E V) * D.N *
-      (unipotentPart g : Module.End E V) = D.N := by
-    rw [mul_assoc, ← (D.commute_unipotentPart_N w).eq, Units.inv_mul_cancel_left]
-  have hr : (g : Module.End E V) * D.N * (g⁻¹ : LinearMap.GeneralLinearGroup E V) =
-      (q : E) ^ (deg w).toAdd • D.N := by
-    rw [← D.conj_N w, hg, ← map_inv, MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits]
-  rw [hs, mul_inv_rev, inv_inv, Units.val_mul, Units.val_mul, ← hr]
-  conv_rhs => rw [← hN]
-  simp only [mul_assoc]
 
 /-- The semisimple factors of the Weil action are multiplicative. -/
 theorem semisimplePart_r_mul (w w' : W) :
@@ -187,7 +112,7 @@ private theorem semisimplePartHom_apply (w : W) :
     D.semisimplePartHom hI w = semisimplePart (D.r.toHomUnits w) :=
   rfl
 
-end UnipotentFactor
+end SemisimpleFactor
 
 section Definition
 
