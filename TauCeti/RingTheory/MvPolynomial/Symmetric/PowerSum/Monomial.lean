@@ -34,6 +34,8 @@ entries `∏ⱼ mⱼ(μ)!` (`Nat.Partition.mergeCount_self`).
 * `TauCeti.coeff_psumPart_eq_mergeCount`: the coefficient of `p_μ` at a monomial of degree `n` is
   the number of merges of `μ` into the partition of the exponents of that monomial.
 * `TauCeti.psumPart_eq_sum_mergeCount_smul_msymm`: **`p_μ = ∑_ν mergeCount μ ν • m_ν`**.
+* `TauCeti.msymm_indiscrete`: `m_(n) = p_n` for `n ≠ 0`; in the expansion of `p_(n)` only the term
+  of `(n)` survives, no other partition dominating the top `(n)` of the dominance order.
 
 ## References
 
@@ -120,5 +122,17 @@ theorem psumPart_eq_sum_mergeCount_smul_msymm [DecidableEq σ] (μ : n.Partition
     · exact fun hmem => absurd (mem_univ _) hmem
   · rw [(isHomogeneous_psumPart R μ).coeff_eq_zero hd]
     exact (sum_eq_zero fun ν _ => by rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, mul_zero]).symm
+
+variable (σ) in
+/-- **The monomial symmetric polynomial of the one-part partition `(n)` is the power sum** `p_n`,
+for `n ≠ 0`: both are `∑ₖ xₖ ^ n`. -/
+@[simp]
+theorem msymm_indiscrete [DecidableEq σ] (hn : n ≠ 0) :
+    msymm σ R (indiscrete n) = psum σ R n := by
+  rw [← psumPart_indiscrete σ R hn, psumPart_eq_sum_mergeCount_smul_msymm,
+    sum_eq_single_of_mem _ (mem_univ _) fun ν _ hν => ?_, mergeCount_self]
+  · simp [indiscrete_parts hn]
+  · rw [not_ne_iff.mp (mt dominates_of_mergeCount_ne_zero (mt dominates_indiscrete_iff.mp hν)),
+      Nat.cast_zero, zero_smul]
 
 end TauCeti
