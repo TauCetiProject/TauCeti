@@ -50,7 +50,7 @@ roots, and there are at most `q - 1` roots.
 
 Every ring endomorphism of `𝕎 k`, for `k` a finite field, is a power of the Witt-vector Frobenius,
 and so is bijective. This is read off from `k`, since ring endomorphisms of `𝕎 k` correspond to
-those of `k` (`WittVector.mapHomEquiv`).
+those of `k` (`TauCeti.WittVector.mapHomEquiv`).
 
 ## Main results
 
@@ -75,11 +75,11 @@ those of `k` (`WittVector.mapHomEquiv`).
   root-of-unity rigidity for endomorphisms and monoid actions on `𝕎 k`.
 * `WittVector.isUnit_natCard_units`, `WittVector.isUnit_card_units`: for a finite field `k` of
   characteristic `p`, `#kˣ` is a unit of `𝕎 k`.
-* `WittVector.exists_eq_frobenius_pow`: for a finite field `k`, every ring endomorphism of `𝕎 k` is
-  a power of the Frobenius.
-* `WittVector.ringHom_bijective`: for a finite field `k`, every ring endomorphism of `𝕎 k` is
-  bijective.
-* `WittVector.natCard_algHom_padicInt_eq_finrank`: for a finite field `k`, `𝕎 k` has
+* `TauCeti.WittVector.exists_eq_frobenius_pow`: for a finite field `k`, every ring endomorphism of
+  `𝕎 k` is a power of the Frobenius.
+* `TauCeti.WittVector.ringHom_bijective`: for a finite field `k`, every ring endomorphism of `𝕎 k`
+  is bijective.
+* `TauCeti.WittVector.natCard_algHom_padicInt_eq_finrank`: for a finite field `k`, `𝕎 k` has
   `rank_{ℤ_p} 𝕎 k` endomorphisms over `ℤ_p`.
 
 ## References
@@ -156,6 +156,35 @@ theorem finrank_padicInt_eq_finrank_zmod [Algebra (ZMod p) k] :
     rw [Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod]
 
 end Rank
+
+section End
+
+variable (k : Type*) [Field k] [Finite k] [CharP k p]
+
+variable {p k} in
+/-- **Every ring endomorphism of `𝕎 k` is a power of the Frobenius**, for `k` a finite field. -/
+theorem exists_eq_frobenius_pow (f : 𝕎 k →+* 𝕎 k) : ∃ n : ℕ, f = WittVector.frobenius ^ n := by
+  obtain ⟨n, hn⟩ := ((mapHomEquiv p k k).symm f).exists_eq_iterateFrobenius (p := p)
+  refine ⟨n, ringHom_ext_coeff_zero fun x ↦ ?_⟩
+  rw [← mapHomEquiv_symm_coeff_zero, hn, iterateFrobenius_def, RingHom.coe_pow,
+    iterate_frobenius_coeff]
+
+variable {p k} in
+/-- Every ring endomorphism of the Witt vectors of a finite field is bijective. -/
+theorem ringHom_bijective (f : 𝕎 k →+* 𝕎 k) : Function.Bijective f := by
+  obtain ⟨n, rfl⟩ := exists_eq_frobenius_pow f
+  rw [RingHom.coe_pow]
+  exact (frobenius_bijective p k).iterate n
+
+/-- The Witt vectors of a finite field have as many endomorphisms over `ℤ_p` as their rank. -/
+theorem natCard_algHom_padicInt_eq_finrank [Algebra ℤ_[p] (WittVector p k)] :
+    Nat.card (𝕎 k →ₐ[ℤ_[p]] 𝕎 k) = finrank ℤ_[p] (𝕎 k) := by
+  let := ZMod.algebra k p
+  rw [← Nat.card_congr (mapEndEquiv p k).toEquiv, finrank_padicInt_eq_finrank_zmod,
+    ← Nat.card_congr (Equiv.ofBijective _ (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) k)),
+    Nat.card_fin]
+
+end End
 
 end TauCeti.WittVector
 
@@ -291,28 +320,5 @@ theorem isUnit_card_units [Fintype kˣ] : IsUnit (Fintype.card kˣ : 𝕎 k) := 
   have : Finite {a : k // a ≠ 0} := Finite.of_equiv kˣ unitsEquivNeZero
   have : Finite k := Finite.of_equiv (Option {a : k // a ≠ 0}) (Equiv.optionSubtypeNe 0)
   simpa [Nat.card_eq_fintype_card] using isUnit_natCard_units (p := p) (k := k)
-
-/-- **Every ring endomorphism of `𝕎 k` is a power of the Frobenius**, for `k` a finite field. -/
-theorem exists_eq_frobenius_pow [Finite k] (f : 𝕎 k →+* 𝕎 k) : ∃ n : ℕ, f = frobenius ^ n := by
-  obtain ⟨n, hn⟩ := ((mapHomEquiv p k k).symm f).exists_eq_iterateFrobenius (p := p)
-  refine ⟨n, ringHom_ext_coeff_zero fun x ↦ ?_⟩
-  rw [← mapHomEquiv_symm_coeff_zero, hn, iterateFrobenius_def, RingHom.coe_pow,
-    iterate_frobenius_coeff]
-
-/-- Every ring endomorphism of the Witt vectors of a finite field is bijective. -/
-theorem ringHom_bijective [Finite k] (f : 𝕎 k →+* 𝕎 k) : Function.Bijective f := by
-  obtain ⟨n, rfl⟩ := exists_eq_frobenius_pow f
-  rw [RingHom.coe_pow]
-  exact (frobenius_bijective p k).iterate n
-
-variable (p k) in
-/-- The Witt vectors of a finite field have as many endomorphisms over `ℤ_p` as their rank. -/
-theorem natCard_algHom_padicInt_eq_finrank [Finite k] [Algebra ℤ_[p] (WittVector p k)] :
-    Nat.card (𝕎 k →ₐ[ℤ_[p]] 𝕎 k) = Module.finrank ℤ_[p] (𝕎 k) := by
-  let := ZMod.algebra k p
-  rw [← Nat.card_congr (mapEndEquiv p k).toEquiv,
-    TauCeti.WittVector.finrank_padicInt_eq_finrank_zmod,
-    ← Nat.card_congr (Equiv.ofBijective _ (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) k)),
-    Nat.card_fin]
 
 end WittVector

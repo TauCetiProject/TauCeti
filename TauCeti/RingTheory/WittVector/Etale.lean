@@ -27,10 +27,11 @@ extension of `ℤ_p` with residue ring `k`.
 
 ## Main results
 
-* `WittVector.span_natCast_smul_top_kaehlerDifferential`: `p • Ω[𝕎 k⁄R] = Ω[𝕎 k⁄R]` for `k` perfect.
-* `WittVector.formallyUnramified_of_finite_kaehlerDifferential`: `𝕎 k` is formally unramified over
-  `R` if `Ω[𝕎 k⁄R]` is finitely generated.
-* `WittVector.etale_padicInt`: `𝕎 k` is étale over `ℤ_p` for `k` finite and perfect.
+* `TauCeti.WittVector.span_natCast_smul_top_kaehlerDifferential_eq_top`:
+  `p • Ω[𝕎 k⁄R] = Ω[𝕎 k⁄R]` for `k` perfect.
+* `TauCeti.WittVector.formallyUnramified_of_finite_kaehlerDifferential`: `𝕎 k` is formally
+  unramified over `R` if `Ω[𝕎 k⁄R]` is finitely generated.
+* `TauCeti.WittVector.etale_padicInt`: `𝕎 k` is étale over `ℤ_p` for `k` finite and perfect.
 
 ## References
 
@@ -42,7 +43,9 @@ public section
 
 open scoped KaehlerDifferential Pointwise
 
-namespace WittVector
+namespace TauCeti.WittVector
+
+open _root_.WittVector
 
 variable (p : ℕ) [Fact p.Prime]
 
@@ -55,7 +58,7 @@ variable (R k : Type*) [CommRing R] [CommRing k] [CharP k p] [PerfectRing k p]
 
 /-- The differentials of the Witt vectors of a perfect ring of characteristic `p` are divisible by
 `p`, over any base ring. -/
-theorem span_natCast_smul_top_kaehlerDifferential :
+theorem span_natCast_smul_top_kaehlerDifferential_eq_top :
     Ideal.span {(p : 𝕎 k)} • (⊤ : Submodule (𝕎 k) Ω[𝕎 k⁄R]) = ⊤ := by
   refine top_le_iff.mp <|
     (KaehlerDifferential.span_range_derivation R (𝕎 k)).ge.trans (Submodule.span_le.mpr ?_)
@@ -75,7 +78,7 @@ theorem formallyUnramified_of_finite_kaehlerDifferential [Module.Finite (𝕎 k)
     Algebra.FormallyUnramified R (𝕎 k) := by
   refine ⟨(Submodule.subsingleton_iff (𝕎 k)).mp (subsingleton_of_bot_eq_top ?_)⟩
   exact (Submodule.eq_bot_of_le_smul_of_le_jacobson (Ideal.span {(p : 𝕎 k)}) ⊤
-    Module.Finite.fg_top (span_natCast_smul_top_kaehlerDifferential p R k).ge
+    Module.Finite.fg_top (span_natCast_smul_top_kaehlerDifferential_eq_top p R k).ge
     (IsAdicComplete.le_jacobson _)).symm
 
 end Unramified
@@ -90,4 +93,4 @@ instance etale_padicInt (k : Type*) [CommRing k] [CharP k p] [PerfectRing k p] [
   have := formallyUnramified_of_finite_kaehlerDifferential p ℤ_[p] k
   exact TauCeti.Algebra.Etale.of_formallyUnramified_of_flat_of_isNoetherianRing
 
-end WittVector
+end TauCeti.WittVector
