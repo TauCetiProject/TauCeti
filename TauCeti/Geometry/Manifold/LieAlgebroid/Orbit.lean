@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Flow.Ordered
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homogeneity
 import TauCeti.Geometry.Manifold.Flow.RestPoint
-import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
