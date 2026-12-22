@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.PartialMean
+import TauCeti.Data.Matrix.Block
 import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
@@ -98,9 +99,8 @@ private theorem map_skew_toBlocks [StarRing E] {R : Type*} [CommRing R] [StarRin
     [StarModule E R] (q : Matrix (Unit ⊕ p) (Unit ⊕ p) E) :
     (q.toBlocks₂₁ᴴ - q.toBlocks₁₂).map (algebraMap E R) =
       (q.map (algebraMap E R)).toBlocks₂₁ᴴ - (q.map (algebraMap E R)).toBlocks₁₂ := by
-  rw [Matrix.map_sub _ (map_sub _), conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
-  -- a block of a matrix is a submatrix, and submatrices commute with `Matrix.map` by definition
-  rfl
+  rw [Matrix.map_sub _ (map_sub _), conjTranspose_map _ fun x ↦ algebraMap_star_comm x,
+    toBlocks₂₁_map, toBlocks₁₂_map]
 
 omit [Fintype p] [DecidableEq p] in
 /-- The blocks of the matrices over `E` are the triples of matrices over `E`. -/
@@ -110,11 +110,13 @@ private theorem map_skewBlocks_principalMatrixProdSubgroup :
         ((principalMatrixProdSubgroup E Unit p).prod (principalMatrixProdSubgroup E p p)) := by
   refine le_antisymm (AddSubgroup.map_le_iff_le_comap.2 fun M hM ↦ ?_) fun x hx ↦ ?_
   · obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hM
-    rw [AddSubgroup.mem_comap, skewBlocks_apply]
-    refine ⟨(mem_principalMatrixProdSubgroup E).mpr ⟨q.toBlocks₁₁, rfl⟩,
-      (mem_principalMatrixProdSubgroup E).mpr ⟨q.toBlocks₂₁ᴴ - q.toBlocks₁₂, ?_⟩,
-      (mem_principalMatrixProdSubgroup E).mpr ⟨q.toBlocks₂₂, rfl⟩⟩
-    exact Prod.ext (map_skew_toBlocks q) (map_skew_toBlocks q)
+    rw [AddSubgroup.mem_comap, skewBlocks_apply, AddSubgroup.mem_prod, AddSubgroup.mem_prod]
+    exact ⟨(mem_principalMatrixProdSubgroup E).mpr
+        ⟨q.toBlocks₁₁, by simp only [toBlocks₁₁_map]⟩,
+      (mem_principalMatrixProdSubgroup E).mpr
+        ⟨q.toBlocks₂₁ᴴ - q.toBlocks₁₂, by simp only [map_skew_toBlocks]⟩,
+      (mem_principalMatrixProdSubgroup E).mpr
+        ⟨q.toBlocks₂₂, by simp only [toBlocks₂₂_map]⟩⟩
   · obtain ⟨x₁, x₂, x₃⟩ := x
     simp only [AddSubgroup.mem_prod, mem_principalMatrixProdSubgroup] at hx
     obtain ⟨⟨z, rfl⟩, ⟨β, rfl⟩, N, rfl⟩ := hx
@@ -171,7 +173,7 @@ theorem centerCoeff_fromBlocks_eq_quotientMean_partialMean (T : Matrix p p E)
     AddSubgroup.quotientMean_prod _ _ hper hcont]
   congr with z
   rw [AddSubgroup.quotientMean_prod _ _ (F := fun y ↦ F (z, y)) (fun y h hh ↦ by
-    simpa using hper (z, y) (0, h) ⟨zero_mem _, hh⟩)
+    simpa using hper (z, y) (0, h) (AddSubgroup.mem_prod.mpr ⟨zero_mem _, hh⟩))
     (hcont.comp (continuous_const.prodMk continuous_id))]
   simp only [F, partialMean_def, centerCoeff_def, ← matrixProdTracePairing_apply]
 
