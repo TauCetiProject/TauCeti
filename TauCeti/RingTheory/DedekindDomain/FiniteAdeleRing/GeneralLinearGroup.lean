@@ -8,7 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
@@ -23,6 +26,11 @@ components. This file places a matrix of `M_n(K_v)`, or of `GL_n(K_v)`, at the s
 component `g` at `v` and `1` at every other place. It is the matrix counterpart of Mathlib's
 `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletion`, which does the same for `n = 1`, and it is a
 continuous injective group homomorphism onto the elements of `GL_n(𝔸ᶠ)` trivial away from `v`.
+For a finite set `S` of finite places,
+`IsDedekindDomain.FiniteAdeleRing.extendByOneGL hS : GL_n(K_S) → GL_n(𝔸ᶠ)`, with
+`K_S = ∏_{v ∈ S} K_v`, does the same at all places of `S` at once: `extendByOneGL hS g` has
+component `g_v` at `v ∈ S` and `1` away from `S`. It is the matrix counterpart of
+`IsDedekindDomain.FiniteAdeleRing.extendByOneUnits`.
 
 These are the local factors from which elements of adelic groups supported at finitely many places
 are built, such as the embedding of `GL_n(E_w)` in the finite adelic unitary group of a CM field
@@ -38,6 +46,8 @@ trivial at complementary sets of places
   `M_n(K_v) → M_n(𝔸ᶠ)` placing a matrix at `v`, with the identity matrix at the other places.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL K v`: the induced group homomorphism
   `GL_n(K_v) → GL_n(𝔸ᶠ)`.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneGL hS`: the group homomorphism
+  `GL_n(K_S) → GL_n(𝔸ᶠ)` extending by `1` away from a finite set `S` of places.
 
 ## Main results
 
@@ -61,6 +71,17 @@ trivial at complementary sets of places
   `GL_n(𝔸ᶠ)` commute when their components commute at every place.
 * `IsDedekindDomain.FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or`: two elements of
   `GL_n(𝔸ᶠ)` commute when at every place one of them has component `1`.
+* `IsDedekindDomain.FiniteAdeleRing.map_restrictAt_extendByOneGL`,
+  `IsDedekindDomain.FiniteAdeleRing.map_proj_extendByOneGL_of_mem`,
+  `IsDedekindDomain.FiniteAdeleRing.map_proj_extendByOneGL_of_notMem`: the components of
+  `extendByOneGL hS g`: `g` at `S`, `g_v` at `v ∈ S` and `1` away from `S`.
+* `IsDedekindDomain.FiniteAdeleRing.det_extendByOneGL`: its determinant is
+  `extendByOneUnits hS (det g)`.
+* `IsDedekindDomain.FiniteAdeleRing.map_proj_cutGL_indicatorOne_of_mem`,
+  `IsDedekindDomain.FiniteAdeleRing.map_proj_cutGL_indicatorOne_of_notMem`: the cut of `x` along
+  the indicator of `S` has the components of `x` at `S` and `1` away from `S`.
+* `IsDedekindDomain.FiniteAdeleRing.map_restrictAt_eq_one`: an element with component `1` at every
+  place of `S` restricts to `1` at `S`.
 
 ## References
 
@@ -302,5 +323,109 @@ theorem continuous_ofAdicCompletionMatrix (v : HeightOneSpectrum R) :
 theorem continuous_ofAdicCompletionGL (v : HeightOneSpectrum R) :
     Continuous (ofAdicCompletionGL (ι := ι) K v) :=
   Continuous.units_map _ (continuous_ofAdicCompletionMatrix v)
+
+/-! ### Extension by one from a finite set of places -/
+
+section ExtendByOne
+
+variable {S : Set (HeightOneSpectrum R)} (hS : S.Finite)
+
+/-- The element of `GL_n(𝔸ᶠ)` with **components `g` at a finite set `S` of places** and `1`
+elsewhere, as a group homomorphism `GL_n(∏_{v ∈ S} K_v) → GL_n(𝔸ᶠ)`: the pair `(g, 1)` read through
+the decomposition `𝔸ᶠ ≃ (∏_{v ∈ S} K_v) × 𝔸ᶠ^S` (`IsDedekindDomain.FiniteAdeleRing.awayEquiv`). -/
+def extendByOneGL : GL ι (∀ v : S, v.val.adicCompletion K) →* GL ι (FiniteAdeleRing R K) :=
+  (GeneralLinearGroup.map (awayEquiv R K hS).symm.toAlgEquiv.toRingHom).comp
+    ((GeneralLinearGroup.prodEquiv ι (∀ v : S, v.val.adicCompletion K)
+      (Away R K S)).symm.toMonoidHom.comp (MonoidHom.inl _ _))
+
+/-- The entries of `extendByOneGL hS g` are those of `(g, 1)` read through `awayEquiv`. -/
+theorem extendByOneGL_apply (g : GL ι (∀ v : S, v.val.adicCompletion K)) (i j : ι) :
+    (extendByOneGL hS g : Matrix ι ι (FiniteAdeleRing R K)) i j =
+      (awayEquiv R K hS).symm ((g : Matrix ι ι _) i j, (1 : Matrix ι ι (Away R K S)) i j) :=
+  (rfl)
+
+/-- The restriction of `extendByOneGL hS g` to `S` is `g`. -/
+@[simp]
+theorem map_restrictAt_extendByOneGL (g : GL ι (∀ v : S, v.val.adicCompletion K)) :
+    GeneralLinearGroup.map (restrictAt K S) (extendByOneGL hS g) = g :=
+  GeneralLinearGroup.ext fun i j ↦ by
+    rw [GeneralLinearGroup.map_apply, extendByOneGL_apply]
+    exact restrictAt_awayEquiv_symm hS _
+
+/-- At a place `v ∈ S`, the component of `extendByOneGL hS g` is the component `g_v` of `g`. -/
+@[simp]
+theorem map_proj_extendByOneGL_of_mem (g : GL ι (∀ v : S, v.val.adicCompletion K))
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (extendByOneGL hS g) =
+      GeneralLinearGroup.map (Pi.evalRingHom (fun w : S ↦ w.val.adicCompletion K) ⟨v, hv⟩) g :=
+  GeneralLinearGroup.ext fun i j ↦ by
+    rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply, extendByOneGL_apply,
+      RingHom.coe_coe, proj_apply, awayEquiv_symm_apply_of_mem R K hS _ v hv, Pi.evalRingHom_apply]
+
+/-- At a place `v ∉ S`, the component of `extendByOneGL hS g` is `1`. -/
+@[simp]
+theorem map_proj_extendByOneGL_of_notMem (g : GL ι (∀ v : S, v.val.adicCompletion K))
+    {v : HeightOneSpectrum R} (hv : v ∉ S) :
+    GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (extendByOneGL hS g) = 1 :=
+  GeneralLinearGroup.ext fun i j ↦ by
+    rw [GeneralLinearGroup.map_apply, extendByOneGL_apply, RingHom.coe_coe, proj_apply,
+      awayEquiv_symm_apply_of_notMem R K hS _ v hv, Units.val_one, Matrix.one_apply,
+      Matrix.one_apply]
+    split_ifs <;> simp
+
+/-- The determinant of `extendByOneGL hS g` is the finite idele `extendByOneUnits hS (det g)` with
+components `det g` at `S` and `1` elsewhere. -/
+@[simp]
+theorem det_extendByOneGL (g : GL ι (∀ v : S, v.val.adicCompletion K)) :
+    GeneralLinearGroup.det (extendByOneGL hS g) = extendByOneUnits hS (GeneralLinearGroup.det g) :=
+  Units.ext <| by
+    let A := ∀ v : S, v.val.adicCompletion K
+    have h : (Matrix.of fun i j ↦ ((g : Matrix ι ι A) i j, (1 : Matrix ι ι (Away R K S)) i j)).det =
+        ((g : Matrix ι ι A).det, 1) := by
+      refine Prod.ext ?_ ?_
+      · change RingHom.fst A (Away R K S) _ = _
+        rw [RingHom.map_det]
+        rfl
+      · change RingHom.snd A (Away R K S) _ = _
+        rw [RingHom.map_det, show (RingHom.snd A (Away R K S)).mapMatrix _ = 1 from
+          Matrix.ext fun _ _ ↦ rfl, Matrix.det_one]
+    simp only [extendByOneGL, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.inl_apply,
+      MulEquiv.coe_toMonoidHom, GeneralLinearGroup.map_det, coe_extendByOneUnits,
+      GeneralLinearGroup.val_det_apply]
+    exact congrArg _ h
+
+end ExtendByOne
+
+section Cut
+
+variable {S : Set (HeightOneSpectrum R)}
+
+/-- The component at `v ∈ S` of the cut of `x ∈ GL_n(𝔸_f)` along the indicator of `S` is that of
+`x`. -/
+theorem map_proj_cutGL_indicatorOne_of_mem (x : GL ι (FiniteAdeleRing R K))
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)
+        ((isIdempotentElem_indicatorOne S).cutGL x) =
+      GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x :=
+  GeneralLinearGroup.ext fun i j ↦ by
+    simp [indicatorOne_apply_of_mem hv]
+
+/-- The component at `v ∉ S` of the cut of `x ∈ GL_n(𝔸_f)` along the indicator of `S` is `1`. -/
+theorem map_proj_cutGL_indicatorOne_of_notMem (x : GL ι (FiniteAdeleRing R K))
+    {v : HeightOneSpectrum R} (hv : v ∉ S) :
+    GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)
+        ((isIdempotentElem_indicatorOne S).cutGL x) = 1 :=
+  GeneralLinearGroup.ext fun i j ↦ by
+    simp [indicatorOne_apply_of_notMem hv, Matrix.one_apply]
+
+/-- An element of `GL_n(𝔸_f)` with component `1` at every place of `S` restricts to `1` at `S`. -/
+theorem map_restrictAt_eq_one {x : GL ι (FiniteAdeleRing R K)}
+    (hx : ∀ v ∈ S, GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x = 1) :
+    GeneralLinearGroup.map (restrictAt K S) x = 1 :=
+  Units.ext <| Matrix.ext fun i j ↦ funext fun v ↦ by
+    simpa [restrictAt_apply, Matrix.one_apply, apply_ite (fun a : ∀ w : S, w.val.adicCompletion K ↦
+      a v)] using congrArg (fun y : GL ι (v.val.adicCompletion K) ↦ y.val i j) (hx v v.property)
+
+end Cut
 
 end IsDedekindDomain.FiniteAdeleRing
