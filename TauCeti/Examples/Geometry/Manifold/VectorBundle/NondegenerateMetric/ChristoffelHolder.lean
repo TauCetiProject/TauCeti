@@ -99,11 +99,12 @@ theorem christoffelSecondKindWithin_strip_fst (α : ℝ≥0) (a : stripDomain) {
 read in the chart at any point, are not `β`-Hölder on any neighbourhood of a point with `t = 0`:
 the exponent of `exists_holderOnWith_christoffelSecondKindWithin_strip` is sharp. -/
 theorem not_holderOnWith_christoffelSecondKindWithin_strip {α β : ℝ≥0} (hα0 : 0 < α)
-    (hαβ : α < β) (a : stripDomain) {z : ℝ × ℝ} (hz : z ∈ stripDomain) (hz0 : z.1 = 0)
-    {u : Set (ℝ × ℝ)} (hu : u ∈ 𝓝 z) (C : ℝ≥0) :
+    (hαβ : α < β) (a : stripDomain) {z : ℝ × ℝ} (hz0 : z.1 = 0) {u : Set (ℝ × ℝ)} (hu : u ∈ 𝓝 z)
+    (C : ℝ≥0) :
     ¬ HolderOnWith C β
       (christoffelSecondKindWithin ((strip α).chartMetric a) (range 𝓘(ℝ, ℝ × ℝ))) u := by
   intro h
+  have hz : z ∈ stripDomain := mem_stripDomain.2 (by rw [hz0, abs_zero]; norm_num)
   -- Restrict to the line `t ↦ (t, x)` through `z` and read off `Γ^t_xx`.
   set ℓ : ℝ → ℝ × ℝ := fun t ↦ (t, z.2)
   -- The `t`-component of `A(∂ₓ, ∂ₓ)` is a continuous linear function of `A`.
