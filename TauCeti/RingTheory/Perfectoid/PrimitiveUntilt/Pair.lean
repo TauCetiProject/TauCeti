@@ -297,28 +297,13 @@ theorem isIntegrallyClosedIn_untiltPlus (hξ : ξ.IsPrimitive) :
   · exact Subring.isIntegrallyClosedIn_iff.mpr fun x _ ↦
       Subsingleton.elim x 0 ▸ zero_mem _
   have : Fact ξ.IsPrimitive := ⟨hξ⟩
-  let hPB := isRingOfIntegralElements_powerBoundedSubring A
-  let qR := Ideal.Quotient.mk (topologicallyNilpotentIdeal R)
-  let DR := P.plus.comap (powerBoundedSubring R).subtype
-  have hDR : IsIntegrallyClosedIn (DR.map qR) (CanonicalReduction R) :=
-    P.isRingOfIntegralElements.isIntegrallyClosedIn_map_mk
-  let ψ := thetaReduction (p := p) (P := P) (ξ := ξ)
-  let gA : untiltPlus p P J →+* DR.map qR :=
-    (ψ.comp ((untiltPlus p P J).inclusion untiltPlus_le_powerBoundedSubring)).codRestrict
-      (DR.map qR) fun a ↦ (thetaReduction_mem_map_iff _).mpr a.property
+  have := (isRingOfIntegralElements_powerBoundedSubring A).isIntegrallyClosedIn
+  have := P.isRingOfIntegralElements.isIntegrallyClosedIn_map_mk
   refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ ?_
-  have hxpb : IsIntegral (powerBoundedSubring A) x :=
-    RingHom.IsIntegralElem.of_comp
-      (f := (untiltPlus p P J).inclusion untiltPlus_le_powerBoundedSubring) hx
-  have hx0 : x ∈ powerBoundedSubring A :=
-    Subring.isIntegrallyClosedIn_iff.mp hPB.isIntegrallyClosedIn hxpb
-  let y : powerBoundedSubring A := ⟨x, hx0⟩
-  have hy : ((untiltPlus p P J).inclusion
-      untiltPlus_le_powerBoundedSubring).IsIntegralElem y :=
-    RingHom.IsIntegralElem.of_map (powerBoundedSubring A).subtype_injective hx
-  have hψy : IsIntegral (DR.map qR) (ψ y) :=
-    RingHom.IsIntegralElem.of_comp (f := gA) (hy.map ψ)
-  exact (thetaReduction_mem_map_iff y).mp (Subring.isIntegrallyClosedIn_iff.mp hDR hψy)
+  obtain ⟨_, hmem⟩ := Subring.exists_map_mem_of_isIntegral untiltPlus_le_powerBoundedSubring
+    (thetaReduction (p := p) (P := P) (ξ := ξ)) (fun a ha ↦ (thetaReduction_mem_map_iff a).mpr ha)
+    hx
+  exact (thetaReduction_mem_map_iff _).mp hmem
 
 /-- **`A⁺` is a ring of integral elements of the untilt `A`** for a primitive element `ξ`. -/
 theorem isRingOfIntegralElements_untiltPlus (hξ : ξ.IsPrimitive) :

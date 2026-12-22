@@ -41,7 +41,7 @@ reductions, such as a perfectoid Tate ring and its tilt.
   `TauCeti.Huber.IsRingOfIntegralElements.isIntegrallyClosedIn_map_mk`: membership in the image of
   `A⁺` in the canonical reduction, and integral closedness of that image. These only need a
   nonarchimedean ring.
-* `TauCeti.Huber.mk_ringOfIntegralElementsOrderIso_iff`: the class of `a ∈ A°` lies in the
+* `TauCeti.Huber.mk_mem_ringOfIntegralElementsOrderIso_iff`: the class of `a ∈ A°` lies in the
   image of `A⁺` exactly when `a ∈ A⁺`.
 * `TauCeti.Huber.mem_ringOfIntegralElementsOrderIso_symm_iff`: `a` lies in the ring of integral
   elements attached to `S` exactly when `a ∈ A°` and its class lies in `S`.
@@ -120,19 +120,11 @@ private theorem isRingOfIntegralElements_map_comap {S : Subring (CanonicalReduct
       ⟨mem_powerBoundedSubring.mpr (IsPowerBounded.of_isTopologicallyNilpotent ha), ?_⟩
     rw [Ideal.Quotient.eq_zero_iff_mem.mpr (mem_topologicallyNilpotentIdeal.mpr ha)]
     exact S.zero_mem
-  · refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ ?_
-    -- `x` is integral over `A°`, hence lies in `A°`; its class is integral over `S`
-    have hxpb : IsIntegral (powerBoundedSubring A) x :=
-      RingHom.IsIntegralElem.of_comp (f := T.inclusion hT) hx
-    have hx₀ : x ∈ powerBoundedSubring A := Subring.isIntegrallyClosedIn_iff.mp
-      (isRingOfIntegralElements_powerBoundedSubring A).isIntegrallyClosedIn hxpb
-    let y : powerBoundedSubring A := ⟨x, hx₀⟩
-    have hy : (T.inclusion hT).IsIntegralElem y :=
-      RingHom.IsIntegralElem.of_map (powerBoundedSubring A).subtype_injective hx
-    let g : T →+* S := (q.comp (T.inclusion hT)).codRestrict S fun a ↦
-      ((mem_map_comap_iff S).mp a.property).2
-    have hqy : IsIntegral S (q y) := RingHom.IsIntegralElem.of_comp (f := g) (hy.map q)
-    exact (mem_map_comap_iff S).mpr ⟨hx₀, Subring.isIntegrallyClosedIn_iff.mp hS hqy⟩
+  · -- an element integral over `T` lies in `A°`, and its class is integral over `S`
+    have := (isRingOfIntegralElements_powerBoundedSubring A).isIntegrallyClosedIn
+    have := hS
+    exact Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ (mem_map_comap_iff S).mpr <|
+      Subring.exists_map_mem_of_isIntegral hT q (fun a ha ↦ ((mem_map_comap_iff S).mp ha).2) hx
 
 variable (A) in
 /-- **Rings of integral elements are the integrally closed subrings of the canonical
