@@ -45,8 +45,9 @@ lattice, which orient the flat torus.
   `M ⧸ G` exactly when every element of `G` preserves it.
 * `TauCeti.Manifold.Orientation.orientable_quotient_iff_forall_isOrientationPreservingAt`: for
   connected `M`, the orbit space is orientable exactly when every element of `G` preserves `o`.
-* `TauCeti.Manifold.Orientation.eq_quotient_or_eq_neg_quotient`: over a connected orbit space the
-  only orientations are the descended one and its negative.
+
+Over a connected orbit space the only orientations are then the descended one and its negative,
+by `TauCeti.Manifold.Orientation.eq_or_eq_neg`.
 
 ## References
 
@@ -181,20 +182,13 @@ theorem pullback_quotient (hf : ContMDiff I I 1 π) (hdf : ∀ x, (mfderiv I I �
   (((o.quotient ho).eq_pullback_iff hf hdf hι).mpr
     (isOrientationPreservingAt_quotientMk o ho)).symm
 
+omit ho in
 /-- Negation commutes with descent to the orbit space. -/
-@[to_additive addQuotient_neg /-- Negation commutes with descent to the additive orbit space. -/]
-theorem quotient_neg :
-    (-o).quotient (fun (g : G) x ↦ by simpa using ho g x) = -o.quotient ho :=
-  ((eq_quotient_iff (-o) _).mpr fun x ↦ by simp).symm
-
-/-- If the orbit space is preconnected, its only orientations are the descended orientation and
-its negative. -/
-@[to_additive eq_addQuotient_or_eq_neg_addQuotient /-- If the additive orbit space is
-preconnected, its only orientations are the descended orientation and its negative. -/]
-theorem eq_quotient_or_eq_neg_quotient [PreconnectedSpace (MulAction.orbitRel.Quotient G M)]
-    (o' : Orientation I (MulAction.orbitRel.Quotient G M) ι) :
-    o' = o.quotient ho ∨ o' = -o.quotient ho :=
-  o'.eq_or_eq_neg _
+@[to_additive (attr := simp) addQuotient_neg /-- Negation commutes with descent to the additive
+orbit space. -/]
+theorem quotient_neg (ho : ∀ (g : G) x, IsOrientationPreservingAt (-o) (-o) (g • ·) x) :
+    (-o).quotient ho = -o.quotient (fun g x ↦ by simpa using ho g x) :=
+  ((eq_quotient_iff (-o) ho).mpr fun x ↦ by simp).symm
 
 omit ho in
 /-- If the orbit projection preserves orientation from `o` to some orientation of the orbit space,
