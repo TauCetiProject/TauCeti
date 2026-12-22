@@ -34,35 +34,30 @@ namespace TauCeti
     meromorphicOrderAt
       (fun z : ℂ ↦ ModularForm.E₆ (ofComplex z) /
         (3 * ModularForm.E₄ (ofComplex z))) (ρ : ℂ) = -1 := by
-  have h4 := UpperHalfPlane.analyticAt_comp_ofComplex ModularForm.E₄.holo' ρ.im_pos
-  have h6 := UpperHalfPlane.analyticAt_comp_ofComplex ModularForm.E₆.holo' ρ.im_pos
+  have h4 : AnalyticAt ℂ (fun z : ℂ ↦ ModularForm.E₄ (ofComplex z)) (ρ : ℂ) :=
+    UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo ModularForm.E₄) ρ.im_pos
+  have h6 : AnalyticAt ℂ (fun z : ℂ ↦ ModularForm.E₆ (ofComplex z)) (ρ : ℂ) :=
+    UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo ModularForm.E₆) ρ.im_pos
   have h6ord : meromorphicOrderAt
-      (ModularForm.E₆.toSlashInvariantForm ∘ ofComplex) (ρ : ℂ) = 0 := by
+      (fun z : ℂ ↦ ModularForm.E₆ (ofComplex z)) (ρ : ℂ) = 0 := by
     rw [h6.meromorphicOrderAt_eq, h6.analyticOrderAt_eq_zero.mpr]
     · simp
     · simpa [ofComplex_apply] using ModularForm.E₆_ρ_ne_zero
-  let den : ℂ → ℂ := fun z ↦ 3 * (ModularForm.E₄.toSlashInvariantForm ∘ ofComplex) z
+  let den : ℂ → ℂ := fun z ↦ 3 * ModularForm.E₄ (ofComplex z)
   have hden : AnalyticAt ℂ den (ρ : ℂ) := analyticAt_const.mul h4
   have hdenord : meromorphicOrderAt den (ρ : ℂ) = 1 := by
     rw [hden.meromorphicOrderAt_eq]
     simp only [den]
-    have hfun :
-        (fun z : ℂ ↦ 3 * (ModularForm.E₄.toSlashInvariantForm ∘ ofComplex) z) =
-          (fun _ : ℂ ↦ (3 : ℂ)) *
-            (ModularForm.E₄.toSlashInvariantForm ∘ ofComplex) := rfl
-    rw [hfun, analyticOrderAt_const_mul h4 (3 : ℂ)]
-    simp [ModularForm.analyticOrderAt_E₄_comp_ofComplex_ρ]
-  have hdiv := meromorphicOrderAt_div h6.meromorphicAt hden.meromorphicAt
-  -- Unfolding `den` and pointwise function division identifies the displayed quotient
-  -- with the function quotient used by `meromorphicOrderAt_div`.
-  change meromorphicOrderAt
-    ((ModularForm.E₆.toSlashInvariantForm ∘ ofComplex) / den) (ρ : ℂ) = -1
-  rw [hdiv, h6ord, hdenord]
+    rw [analyticOrderAt_fun_const_mul h4 (3 : ℂ)]
+    have h4ord : analyticOrderAt (fun z : ℂ ↦ ModularForm.E₄ (ofComplex z)) (ρ : ℂ) = 1 :=
+      ModularForm.analyticOrderAt_E₄_comp_ofComplex_ρ
+    simp [h4ord]
+  rw [fun_meromorphicOrderAt_div h6.meromorphicAt hden.meromorphicAt, h6ord, hdenord]
   norm_num
 
 /-- A monic equation for `E₄` forces its value to be nonzero, since `E₄` and `E₆`
 cannot vanish simultaneously on the upper half-plane. -/
-private lemma E₄_ne_zero_of_monic_equation {b : ℍ → ℂ} {z : ℍ}
+private lemma E₄_ne_zero_of_serreDerivative_E₄_add_mul_E₄_eq_zero {b : ℍ → ℂ} {z : ℍ}
     (h : serreDerivative 4 ModularForm.E₄ z + b z * ModularForm.E₄ z = 0) :
     ModularForm.E₄ z ≠ 0 := by
   intro hz
@@ -77,10 +72,10 @@ private lemma E₄_ne_zero_of_monic_equation {b : ℍ → ℂ} {z : ℍ}
 
 /-- A monic first-order equation for `E₄` forces its coefficient to be
 `E₆ / (3 E₄)`. -/
-theorem coefficient_eq_E₆_div_three_mul_E₄ {b : ℍ → ℂ} {z : ℍ}
+theorem eq_E₆_div_three_mul_E₄_of_serreDerivative_E₄_add_mul_E₄_eq_zero {b : ℍ → ℂ} {z : ℍ}
     (h : serreDerivative 4 ModularForm.E₄ z + b z * ModularForm.E₄ z = 0) :
     b z = ModularForm.E₆ z / (3 * ModularForm.E₄ z) := by
-  have hz := E₄_ne_zero_of_monic_equation h
+  have hz := E₄_ne_zero_of_serreDerivative_E₄_add_mul_E₄_eq_zero h
   have hram := congrFun serreDerivative_E₄ z
   simp only [Pi.smul_apply, smul_eq_mul] at hram
   rw [hram] at h
@@ -99,10 +94,10 @@ theorem serreDerivative_E₄_add_E₆_div_three_mul_E₄_mul_E₄_eq_zero
 
 /-- No globally defined coefficient can annihilate `E₄` in a monic first-order equation.
 In particular, no holomorphic coefficient can do so. -/
-theorem not_exists_global_E₄_monic_coefficient :
+theorem not_exists_serreDerivative_E₄_add_mul_E₄_eq_zero :
     ¬ ∃ b : ℍ → ℂ, ∀ z : ℍ,
       serreDerivative 4 ModularForm.E₄ z + b z * ModularForm.E₄ z = 0 := by
   rintro ⟨b, hb⟩
-  exact E₄_ne_zero_of_monic_equation (hb ρ) ModularForm.E₄_ρ
+  exact E₄_ne_zero_of_serreDerivative_E₄_add_mul_E₄_eq_zero (hb ρ) ModularForm.E₄_ρ
 
 end TauCeti
