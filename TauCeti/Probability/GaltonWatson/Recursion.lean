@@ -176,57 +176,61 @@ theorem measurable_gwRecursion_drawFiltration (n : ℕ) :
   exact @measurable_gwRecursion Ω (drawFiltration L hL n) R (fun k _ => y k) hR
     (fun _ => measurable_const) a n
 
-variable [IsProbabilityMeasure ν] (hind : iIndepFun L μ)
-  (hlaw : ∀ n, HasLaw (L n) (Measure.infinitePi fun _ : ℕ => ν) μ)
+variable [IsProbabilityMeasure ν]
 
-include hind hlaw in
-/-- On any event determined by the previous offspring rows, the expected size of the next
-generation is obtained by multiplying by the offspring mean and adding the immigrants. The
-identity holds for the lower integral even when the offspring mean is infinite. -/
-theorem setLIntegral_gwRecursion_succ (n : ℕ) {s : Set Ω}
+/-- If the current offspring row has product law and is independent of the previous rows,
+the expected size of the next generation on any past event is obtained by multiplying by the
+offspring mean and adding the immigrants. This holds even when the offspring mean is infinite. -/
+theorem setLIntegral_gwRecursion_succ (n : ℕ)
+    (hind : IndepFun (fun ω (i : Fin n) => L i ω) (L n) μ)
+    (hlaw : HasLaw (L n) (Measure.infinitePi fun _ : ℕ => ν) μ) {s : Set Ω}
     (hs : MeasurableSet[drawFiltration L hL n] s) :
     ∫⁻ ω in s, (gwRecursion (fun k => L k ω) y a (n + 1) : ℝ≥0∞) ∂μ =
       (∫⁻ ω in s, (gwRecursion (fun k => L k ω) y a n : ℝ≥0∞) ∂μ) * ν.offspringMean +
         y n * μ s := by
-  have := hind.isProbabilityMeasure
+  have := hlaw.isProbabilityMeasure
   let Z (ω : Ω) := gwRecursion (fun k => L k ω) y a n
   have hZ : Measurable[drawFiltration L hL n] Z := measurable_gwRecursion_drawFiltration hL y a n
   have hZm := hZ.mono ((drawFiltration L hL).le n) le_rfl
   have hi : Indep (MeasurableSpace.pi.comap (L n)) (drawFiltration L hL n) μ := by
     rw [drawFiltration_eq_comap]
-    exact (IndepFun_iff_Indep _ _ μ).mp (hind.indepFun_prefix hL n).symm
-  let f (p : ℕ × (ℕ → ℕ)) : ℝ≥0∞ := (∑ i ∈ range p.1, (p.2 i : ℝ≥0∞)) + y n
+    exact (IndepFun_iff_Indep _ _ μ).mp hind.symm
+  let f (p : ℕ × (ℕ → ℕ)) : ℝ≥0∞ := ↑((∑ i ∈ range p.1, p.2 i) + y n)
   have hf : Measurable f := measurable_from_prod_countable_right fun j => by
     dsimp [f]
     fun_prop
   have hrow (j : ℕ) : (∫⁻ v, f (j, v) ∂Measure.infinitePi fun _ : ℕ => ν) =
       j * ν.offspringMean + y n := by
-    dsimp only [f]
-    rw [lintegral_add_right _ measurable_const, lintegral_finsetSum _ (by intros; fun_prop)]
-    have he (i : ℕ) : (∫⁻ v, (v i : ℝ≥0∞) ∂Measure.infinitePi fun _ : ℕ => ν) =
-        ν.offspringMean := by
-      rw [Measure.offspringMean_def]
-      exact (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) i).lintegral_comp
-        (f := fun k : ℕ => (k : ℝ≥0∞)) (by fun_prop)
-    simp [he]
+    have h := (Measure.hasLaw_immigrationKernel_apply ν (Measure.dirac (y n)) j).lintegral_comp
+      (f := Nat.cast) (measurable_of_countable _).aemeasurable
+    rw [Measure.lintegral_immigrationKernel_apply, lintegral_dirac, Measure.prod_dirac,
+      lintegral_map (by fun_prop) measurable_prodMk_right] at h
+    exact h
   calc
     _ = ∫⁻ p, f p ∂(μ.restrict s).map (fun ω => (Z ω, L n ω)) := by
       rw [lintegral_map hf (hZm.prodMk (hL n))]
       simp [f, Z]
     _ = _ := by
       rw [map_restrict_prodMk_eq_prod_of_indep ((drawFiltration L hL).le n) hZ (hL n) hi hs,
-        (hlaw n).map_eq, lintegral_prod _ hf.aemeasurable]
+        hlaw.map_eq, lintegral_prod _ hf.aemeasurable]
       simp_rw [hrow]
       rw [lintegral_map (by fun_prop) hZm, lintegral_add_right _ measurable_const,
         lintegral_mul_const _ (by fun_prop), setLIntegral_const]
 
-include hL hind hlaw in
 /-- With fixed immigration and finite offspring mean, each generation is integrable. -/
-theorem integrable_gwRecursion (hm : ν.offspringMean ≠ ∞) (n : ℕ) :
+theorem integrable_gwRecursion (hind : iIndepFun L μ)
+    (hlaw : ∀ n, HasLaw (L n) (Measure.infinitePi fun _ : ℕ => ν) μ)
+    (hm : ν.offspringMean ≠ ∞) (n : ℕ) :
     Integrable (fun ω => (gwRecursion (fun k => L k ω) y a n : ℝ)) μ := by
   have := hind.isProbabilityMeasure
-  have hZ := (measurable_gwRecursion_drawFiltration hL y a n).mono
-    ((drawFiltration L hL).le n) le_rfl
+  obtain ⟨L', hL', he, hind', -, -⟩ := hind.exists_measurable_ae_eq_of_identDistrib
+    (fun k => (hlaw k).identDistrib (hlaw 0))
+  suffices h : Integrable (fun ω => (gwRecursion (fun k => L' k ω) y a n : ℝ)) μ by
+    refine h.congr ?_
+    filter_upwards [ae_all_iff.mpr he] with ω hω
+    rw [funext hω]
+  have hZ := (measurable_gwRecursion_drawFiltration hL' y a n).mono
+    ((drawFiltration L' hL').le n) le_rfl
   refine (lintegral_ofReal_ne_top_iff_integrable
     ((measurable_of_countable (Nat.cast : ℕ → ℝ)).comp hZ).aestronglyMeasurable
     (.of_forall fun _ => Nat.cast_nonneg _)).mp ?_
@@ -235,7 +239,8 @@ theorem integrable_gwRecursion (hm : ν.offspringMean ≠ ∞) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    have h := setLIntegral_gwRecursion_succ hL y a hind hlaw n MeasurableSet.univ
+    have h := setLIntegral_gwRecursion_succ hL' y a n (hind'.indepFun_prefix hL' n)
+      ((hlaw n).congr (he n).symm) MeasurableSet.univ
     rw [Measure.restrict_univ, measure_univ] at h
     rw [h]
     finiteness

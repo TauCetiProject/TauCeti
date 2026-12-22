@@ -9,6 +9,8 @@ public import TauCeti.Probability.GaltonWatson.Recursion
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Growth
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -54,7 +56,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ν : Measure ℕ}
   (hlaw : ∀ n, HasLaw (L n) (Measure.infinitePi fun _ : ℕ => ν) μ)
   (hm : 0 < ν.offspringMean.toReal)
 
-include hL hind hlaw hm
+include hind hlaw hm
 
 private theorem setIntegral_gwRecursion_div_pow_succ (n : ℕ) {s : Set Ω}
     (hs : MeasurableSet[drawFiltration L hL n] s) :
@@ -67,10 +69,10 @@ private theorem setIntegral_gwRecursion_div_pow_succ (n : ℕ) {s : Set Ω}
   have hcast (k : ℕ) : (∫⁻ ω in s, (Z k ω : ℝ≥0∞) ∂μ) =
       ENNReal.ofReal (∫ ω in s, (Z k ω : ℝ) ∂μ) := by
     rw [ofReal_integral_eq_lintegral_ofReal
-      (integrable_gwRecursion hL y a hind hlaw htop k).integrableOn
+      (integrable_gwRecursion y a hind hlaw htop k).integrableOn
       (.of_forall fun _ => Nat.cast_nonneg _)]
     simp [Z]
-  have h := setLIntegral_gwRecursion_succ hL y a hind hlaw n hs
+  have h := setLIntegral_gwRecursion_succ hL y a n (hind.indepFun_prefix hL n) (hlaw n) hs
   rw [hcast (n + 1), hcast n] at h
   have hnonneg (k : ℕ) : 0 ≤ ∫ ω in s, (Z k ω : ℝ) ∂μ :=
     integral_nonneg fun _ => Nat.cast_nonneg _
@@ -91,7 +93,7 @@ theorem submartingale_gwRecursion_div_pow :
   · have hZ := measurable_gwRecursion_drawFiltration hL y a n
     exact (((measurable_of_countable (Nat.cast : ℕ → ℝ)).comp hZ).div_const _).stronglyMeasurable
   · have htop := (ENNReal.toReal_pos_iff.mp hm).2.ne
-    exact (integrable_gwRecursion hL y a hind hlaw htop n).div_const _
+    exact (integrable_gwRecursion y a hind hlaw htop n).div_const _
   · intro n s hs
     rw [setIntegral_gwRecursion_div_pow_succ hL y a hind hlaw hm n hs]
     exact le_add_of_nonneg_right (by positivity)
@@ -103,16 +105,23 @@ theorem ae_exists_tendsto_gwRecursion_div_pow_of_summable
     ∀ᵐ ω ∂μ, ∃ w : ℝ, Tendsto (fun n => (gwRecursion (fun k => L k ω) y a n : ℝ) /
       ν.offspringMean.toReal ^ n) atTop (𝓝 w) := by
   have := hind.isProbabilityMeasure
-  let W (n : ℕ) (ω : Ω) := (gwRecursion (fun k => L k ω) y a n : ℝ) / ν.offspringMean.toReal ^ n
+  obtain ⟨L', hL', he, hind', -, -⟩ := hind.exists_measurable_ae_eq_of_identDistrib
+    (fun k => (hlaw k).identDistrib (hlaw 0))
+  have hlaw' (k : ℕ) := (hlaw k).congr (he k).symm
+  let W (n : ℕ) (ω : Ω) := (gwRecursion (fun k => L' k ω) y a n : ℝ) / ν.offspringMean.toReal ^ n
+  suffices h : ∀ᵐ ω ∂μ, ∃ w : ℝ, Tendsto (fun n => W n ω) atTop (𝓝 w) by
+    filter_upwards [h, ae_all_iff.mpr he] with ω hω heω
+    rw [funext heω]
+    exact hω
   let b (n : ℕ) := (y n : ℝ) / ν.offspringMean.toReal ^ (n + 1)
   have hmean (n : ℕ) : (∫ ω, W n ω ∂μ) = a + ∑ i ∈ range n, b i := by
     induction n with
     | zero => simp [W]
     | succ n ih =>
-      have h := setIntegral_gwRecursion_div_pow_succ hL y a hind hlaw hm n MeasurableSet.univ
+      have h := setIntegral_gwRecursion_div_pow_succ hL' y a hind' hlaw' hm n MeasurableSet.univ
       rw [Measure.restrict_univ, probReal_univ, mul_one, ih] at h
       rw [h, sum_range_succ, ← add_assoc]
-  have hsub := submartingale_gwRecursion_div_pow hL y a hind hlaw hm
+  have hsub := submartingale_gwRecursion_div_pow hL' y a hind' hlaw' hm
   refine hsub.exists_ae_tendsto_of_bdd (lt_of_le_of_lt (iSup_le fun n => ?_)
     (show ENNReal.ofReal (a + ∑' i, b i) < ∞ from ENNReal.ofReal_lt_top))
   have hnorm : (fun ω => ‖W n ω‖) = W n := funext fun ω =>
@@ -147,7 +156,7 @@ theorem ae_frequently_lt_div_pow_of_not_integrable_log (h : ν.IsGaltonWatsonImm
       apply hy
       refine ((measurePreserving_eval_infinitePi (fun _ : ℕ => ρ) 0).integrable_comp
         (measurable_of_countable _).aestronglyMeasurable).mp ?_
-      simpa [Real.posLog_def, Real.log_natCast_nonneg, Function.comp_def] using hpos)
+      simpa only [Real.log_of_nat_eq_posLog, Function.comp_def, Function.eval] using hpos)
   -- Only countably many path events have to be transferred from the recursion.
   have hfreq (k : ℕ) : ∀ᵐ ω ∂μ, ∃ᶠ n in atTop, (k : ℝ) * k ^ n < (Z n ω : ℝ) := by
     let s (n : ℕ) := {z : ℕ → ℕ | (k : ℝ) * k ^ n < (z n : ℝ)}
@@ -189,7 +198,7 @@ theorem seneta (h : ν.IsGaltonWatsonImmigration ρ Z μ) (hm1 : 1 < ν.offsprin
     ((measurePreserving_eval_infinitePi (fun _ : ℕ => ρ) n).hasLaw.identDistrib HasLaw.id).comp
       (measurable_of_countable _)
   have hsum := ae_summable_div_pow_of_integrable_posLog hid
-    (by simpa [Real.posLog_def, Real.log_natCast_nonneg] using hy)
+    (by simpa only [Real.log_of_nat_eq_posLog] using hy)
   let p (z : ℕ → ℕ) := ∃ w : ℝ, Tendsto (fun n => (z n : ℝ) / ν.offspringMean.toReal ^ n)
     atTop (𝓝 w)
   have hp : MeasurableSet {z | p z} := measurableSet_exists_tendsto (fun n => by fun_prop)
@@ -197,8 +206,7 @@ theorem seneta (h : ν.IsGaltonWatsonImmigration ρ Z μ) (hm1 : 1 < ν.offsprin
   filter_upwards [hsum] with y hy'
   refine ae_exists_tendsto_gwRecursion_div_pow_of_summable (ν := ν)
     (L := fun n (L : ℕ → ℕ → ℕ) => L n)
-    (fun n => measurable_pi_apply n) y 0
-    (iIndepFun_infinitePi (X := fun _ => id) fun _ => measurable_id)
+    y 0 (iIndepFun_eval_infinitePi _)
     (fun n => (measurePreserving_eval_infinitePi
       (fun _ : ℕ => infinitePi fun _ : ℕ => ν) n).hasLaw) (one_pos.trans hm') ?_
   simpa only [pow_succ, div_div] using (hy' _ hm').div_const ν.offspringMean.toReal
