@@ -67,7 +67,7 @@ symmetric part of the Lie algebra of `GL(m, ℝ)`. -/
 theorem isMaximalAbelianSymmetric_diagonal :
     (⊤ : Subgroup (GL m ℝ)).IsMaximalAbelianSymmetric (diagonalCartan ℝ m).toSubmodule :=
   .mk (fun _ hH ↦ (mem_diagonalCartan_iff_isDiag.1 hH).isSymm)
-    (fun H _ ↦ Subgroup.mem_linearLieAlgebra_top H) (fun _ hH _ hH' ↦ commute_of_mem hH hH')
+    (fun _ _ ↦ by simp) (fun _ hH _ hH' ↦ commute_of_mem hH hH')
     fun Z _ _ hZ ↦ by
       obtain ⟨d, hd⟩ := exists_injective m
       exact mem_of_commute hd (hZ _ (diagonal_mem_diagonalCartan d))
@@ -87,7 +87,7 @@ theorem isRegularElement_diagonal_iff {d : m → ℝ} :
         rintro ⟨rfl, rfl⟩
         exact hkl hij).symm
     obtain ⟨e, he⟩ := exists_injective m
-    have := h.commute_of_commute _ (Subgroup.mem_linearLieAlgebra_top _) hc (diagonal e)
+    have := h.commute_of_commute _ (by simp) hc (diagonal e)
       (diagonal_mem_diagonalCartan e)
     have h1 := commute_diagonal_iff.1 this.symm i j (he.ne hne)
     simp at h1
@@ -176,7 +176,7 @@ theorem not_isMaximalAbelianSymmetric_span :
       (Submodule.span ℝ {!![1, 0; 0, -1]}) := by
   intro h
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1
-    (h.mem_of_forall_commute 1 (Subgroup.mem_linearLieAlgebra_top _) isSymm_one
+    (h.mem_of_forall_commute 1 (by simp) isSymm_one
       fun H _ ↦ Commute.one_left H)
   have h0 := congrFun (congrFun hc 0) 0
   have h1 := congrFun (congrFun hc 1) 1

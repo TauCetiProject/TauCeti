@@ -147,12 +147,9 @@ theorem rescale_map_taylorSeries_translatedY_mem_substSubring (h : L.IsCMLattice
       exact h'.isNormalizedPointed.norm_twistedTranslate_cubicSection_zero_le_one ι
         (h'.norm_map_pow_four_sub_sixty_four_eq_one hd hsq ι) hn hnu
   rw [hcube_eq] at hcube
-  have hθ (P : PeriodPair) {s : ℂ} (hs : s ∉ P.lattice) :
-      constantCoeff ((taylorSeries (P.translatedTheta s) 0).map ι) = 1 := by
-    rw [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, P.translatedTheta_zero hs,
-      map_one]
   exact PowerSeries.rescale_mem_substSubring_of_mul_pow
-    (hθ L h.isNormalizedPointed.notMem) (hθ L' h'.isNormalizedPointed.notMem)
+    (L.constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι)
+    (L'.constantCoeff_map_taylorSeries_translatedTheta h'.isNormalizedPointed.notMem ι)
     (h.exists_rescale_map_taylorSeries_translatedTheta_eq_pow_mul h'.isCMPoint hd hsq ι hiso) hcube
 
 /-- For a multiplier `α` of a CM lattice `L` (squarefree `d ≡ 7 mod 8`), the rescaled series of `y`
@@ -194,10 +191,7 @@ theorem exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_
           (L.translatedTheta t)) 0).map ι).rescale (ι (conj δ)) =
         ((taylorSeries (L.translatedTheta t) 0).map ι) ^ N * u := by
   have hdisc := h.norm_map_pow_four_sub_sixty_four_eq_one hd hsq ι
-  have hN : conj δ * δ = N := by
-    have hnorm : ‖conj δ‖ ^ 2 = (N : ℝ) := mul_right_cancel₀
-      (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne' hiso.norm_sq_mul_covolume
-    rw [Complex.conj_mul', ← Complex.ofReal_pow, ← norm_conj, hnorm, Complex.ofReal_natCast]
+  have hN : conj δ * δ = N := by rw [← hiso.mul_conj_eq_degree, Complex.conj_conj]
   have hN_ne : N ≠ 0 := fun h0 ↦ by simp [h0, hδ] at hN
   have hNv : (N : ℂ) * v ∈ L.lattice := by rw [← hN, mul_assoc]; exact hiso.mul_mem hv
   have hres := h.isNormalizedPointed.exists_map_taylorSeries_eq_translatedTheta_pow_mul ι hdisc
