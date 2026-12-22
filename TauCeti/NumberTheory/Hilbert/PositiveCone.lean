@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 import Mathlib.Algebra.AffineMonoid.Irreducible
+import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 
 /-!
@@ -24,10 +26,10 @@ Hilbert modular variety for a totally real field `K`, `Λ` is the character latt
   additive unit: a totally positive element is nonzero, and `ξ` and `-ξ` are never both totally
   positive.
 * The trace `Tr_{K/ℚ}` is additive, positive on `Λ_+`, and, for finitely generated `Λ`, has finite
-  sublevel sets on `P_Λ`: after clearing denominators by a nonzero integer `N`, every `N ξ` with
-  `ξ ∈ P_Λ` and `Tr(ξ) ≤ c` is an algebraic integer whose conjugates are bounded by `|N| c`. This
-  is the finiteness that lets formal series with exponents in `P_Λ` be multiplied, since both
-  terms of a decomposition `ξ = a + b` in `P_Λ` have trace at most `Tr(ξ)`.
+  sublevel sets on `P_Λ`: every `ξ ∈ P_Λ` with `Tr(ξ) ≤ c` has absolute value at most `c` at every
+  infinite place, and lies in a finitely generated `𝓞 K`-submodule. This is the finiteness that
+  lets formal series with exponents in `P_Λ` be multiplied, since both terms of a decomposition
+  `ξ = a + b` in `P_Λ` have trace at most `Tr(ξ)`.
 * Multiplication by a nonzero `x` with `x Λ ⊆ Λ` maps `P_Λ` into itself exactly when `x` is totally
   positive, as soon as `Λ_+` is nonempty. The totally positive multiplier units of `Λ` therefore act
   on `P_Λ` by additive automorphisms.
@@ -53,8 +55,6 @@ Hilbert modular variety for a totally real field `K`, `Λ` is the character latt
   finitely many elements of `P_Λ` have trace at most a given real number.
 * `Submodule.forall_mul_mem_totallyPositiveCone_iff`: if `Λ_+` is nonempty, a nonzero `x` with
   `x Λ ⊆ Λ` maps `P_Λ` into itself exactly when `x` is totally positive.
-* `Submodule.exists_natCast_mem`: a nonzero `𝓞 K`-submodule of `K` contains a positive integer,
-  so its totally positive part is nonempty.
 * `Submodule.addIrreducible_of_forall_trace_le`: an element of `Λ_+` of least trace is irreducible
   in `P_Λ`.
 * `Submodule.not_isAddFG_totallyPositiveCone_of_not_isOfFinOrder`: `P_Λ` is not finitely generated
@@ -161,25 +161,17 @@ With the trace, which is additive and positive on `Λ_+` (`NumberField.IsTotally
 this makes the trace a degree function with finite levels on `P_Λ`. -/
 theorem finite_setOf_mem_totallyPositiveCone_trace_le (hΛ : Λ.FG) (c : ℝ) :
     {ξ | ξ ∈ Λ.totallyPositiveCone ∧ (Algebra.trace ℚ K ξ : ℝ) ≤ c}.Finite := by
-  -- Clear denominators: a nonzero integer `N` makes `N • ξ` integral for every `ξ ∈ Λ`.
+  -- `Λ` lies in the finitely generated `𝓞 K`-submodule spanned by its generators, and on `P_Λ` the
+  -- trace bounds the absolute value at every infinite place.
   obtain ⟨s, rfl⟩ := hΛ
-  obtain ⟨N, hN, hs⟩ := exists_integral_multiples ℤ ℚ s
-  have hint (ξ : K) (hξ : ξ ∈ span ℤ (s : Set K)) : IsIntegral ℤ (N • ξ) := by
-    induction hξ using Submodule.span_induction with
-    | mem x hx => exact hs x hx
-    | zero => simpa using isIntegral_zero
-    | add x y _ _ hx hy => simpa [smul_add] using hx.add hy
-    | smul a x _ hx => rw [smul_comm]; exact hx.zsmul a
-  -- The conjugates of `N • ξ` are bounded by `|N| * c`, as those of `ξ` are bounded by its trace.
-  refine ((Embeddings.finite_of_norm_le K ℂ (|(N : ℝ)| * c)).preimage
-    (smul_right_injective K hN).injOn).subset ?_
+  refine (FG.finite_setOf_forall_infinitePlace_le (M := span (𝓞 K) (s : Set K))
+    (fg_span s.finite_toSet) fun _ ↦ c).subset ?_
   rintro ξ ⟨⟨hξΛ, hξ⟩, hc⟩
-  refine ⟨hint ξ hξΛ, fun φ ↦ ?_⟩
-  rw [map_zsmul, zsmul_eq_mul, norm_mul, Complex.norm_intCast]
-  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  refine ⟨span_le_restrictScalars ℤ (𝓞 K) _ hξΛ, fun w ↦ ?_⟩
   rcases hξ with rfl | hξ
   · simpa using hc
-  · exact (hξ.norm_le_trace φ).trans hc
+  · rw [← norm_embedding_eq]
+    exact (hξ.norm_le_trace _).trans hc
 
 end TotallyReal
 
@@ -237,25 +229,7 @@ theorem coe_multiplierUnits_smul (u : Λ.multiplierUnits) (ξ : Λ.totallyPositi
     ((u • ξ : Λ.totallyPositiveCone) : K) = ((u : Kˣ) : K) * ξ :=
   rfl
 
-/-! ### Fractional ideals: positive integers and infinite generation -/
-
-/-- A nonzero `𝓞 K`-submodule `I` of a number field `K`, such as a nonzero fractional ideal,
-contains a positive integer: the absolute norm of a nonzero principal ideal inside it. -/
-theorem exists_natCast_mem [NumberField K] {I : Submodule (𝓞 K) K} (hI : I ≠ ⊥) :
-    ∃ n : ℕ, 0 < n ∧ (n : K) ∈ I := by
-  obtain ⟨x, hxI, hx₀⟩ := I.exists_mem_ne_zero_of_ne_bot hI
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := 𝓞 K) x
-  have hb₀ : (algebraMap (𝓞 K) K b) ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective (𝓞 K) K)).mpr (nonZeroDivisors.ne_zero hb)
-  -- `a = b • (a / b)` is a nonzero element of `I ∩ 𝓞 K`.
-  have haI : algebraMap (𝓞 K) K a ∈ I := by
-    simpa [Algebra.smul_def, mul_div_cancel₀ _ hb₀] using I.smul_mem b hxI
-  have ha₀ : a ≠ 0 := by rintro rfl; simp at hx₀
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (Ideal.absNorm_mem (Ideal.span {a}))
-  refine ⟨Ideal.absNorm (Ideal.span {a}), Nat.pos_of_ne_zero ?_, ?_⟩
-  · rwa [Ne, Ideal.absNorm_eq_zero_iff, Ideal.span_singleton_eq_bot]
-  · have := I.smul_mem c haI
-    rwa [Algebra.smul_def, ← map_mul, hc, map_natCast] at this
+/-! ### Fractional ideals: infinite generation -/
 
 variable [NumberField K] [IsTotallyReal K]
 
@@ -327,16 +301,12 @@ theorem not_isAddFG_totallyPositiveCone_of_not_isOfFinOrder
     le_antisymm (totallyPositiveCone_mono (span_le.mpr fun s hs ↦ (hSΛ s hs).1))
       (hS ▸ AddSubmonoid.closure_le.mpr fun s hs ↦ ⟨subset_span hs, (hSΛ s hs).2⟩)
   -- Every multiplier unit of `Λ` maps `Λ'` into itself, since it permutes `P_Λ = P_Λ'`.
-  have hmul (u : Λ.multiplierUnits) (m : K) (hm : m ∈ Λ') : ((u : Kˣ) : K) * m ∈ Λ' := by
-    induction hm using Submodule.span_induction with
-    | mem s hs =>
+  have hmul (u : Λ.multiplierUnits) (m : K) (hm : m ∈ Λ') : ((u : Kˣ) : K) * m ∈ Λ' :=
+    (span_le (p := Λ'.comap (LinearMap.mulLeft ℤ ((u : Kˣ) : K)))).mpr (fun s hs ↦ by
       have h : ((u : Kˣ) : K) * s ∈ Λ'.totallyPositiveCone := by
         rw [hcone]
         exact (u • (⟨s, hSΛ s hs⟩ : Λ.totallyPositiveCone)).property
-      exact h.1
-    | zero => simp
-    | add x y _ _ hx hy => simpa [mul_add] using Λ'.add_mem hx hy
-    | smul a x _ hx => rw [mul_smul_comm]; exact Λ'.smul_mem a hx
+      exact h.1) hm
   have hv'' : v ∈ Λ'.multiplierUnits := by
     refine mem_multiplierUnits.mpr ⟨(mem_multiplierUnits.mp hv).1, fun m ↦ ⟨hmul ⟨v, hv⟩ m,
       fun hm ↦ ?_⟩⟩
@@ -354,7 +324,7 @@ For `K = ℚ` it can be: `P_{aℤ} = aℕ` for `a > 0`. -/
 theorem not_isAddFG_totallyPositiveCone (hK : 1 < Fintype.card (InfinitePlace K))
     {I : Submodule (𝓞 K) K} (hI : I ≠ ⊥) :
     ¬IsAddFG (I.restrictScalars ℤ).totallyPositiveCone := by
-  obtain ⟨n, hn, hnI⟩ := exists_natCast_mem hI
+  obtain ⟨n, hn, hnI⟩ := exists_pos_natCast_mem_of_ne_bot hI
   have hpos : ∃ ξ ∈ I.restrictScalars ℤ, IsTotallyPositive ξ :=
     ⟨n, hnI, by exact_mod_cast isTotallyPositive_intCast (K := K) (Int.natCast_pos.mpr hn)⟩
   -- A totally positive unit which is large at one place has infinite order.
