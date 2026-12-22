@@ -73,6 +73,8 @@ described by finite modules over the completed ring (Stacks, Lemmas 30.23.1 and 
   (`CoherentFormalModule.isEquivalence_pullback`).
 * `TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.pullbackComp`: pulling back
   along `h` and then along `g` is pulling back along `g ≫ h`.
+* `TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.pullbackId`: pulling back
+  along the identity is the identity.
 * `AlgebraicGeometry.Scheme.formalCompletion.completionFunctor`: the completion functor from
   finitely presented `𝒪_X`-modules to coherent formal modules on the formal completion.
 * `AlgebraicGeometry.Scheme.formalCompletion.finiteLocallyFreeCompletionFunctor`: its restriction
@@ -543,6 +545,81 @@ theorem pullbackComp_inv_app_app (g : 𝔛 ⟶ 𝔜) (h : 𝔜 ⟶ 𝔚) (M : Co
   rfl
 
 end Comp
+
+section Id
+
+/-- The identification `𝟙^* ≅ 𝟭` of pullback of modules commutes with reduction along `𝔛.ι n`,
+through the comparison of composite pullbacks around the square `𝔛.ι n ≫ 𝟙 = 𝟙 ≫ 𝔛.ι n`. -/
+private lemma pullbackId_transition (n : ℕ) (M : (𝔛.X (n + 1)).Modules) :
+    (Scheme.Modules.pullback (𝔛.ι n)).map ((Scheme.Modules.pullbackId _).hom.app M) =
+      (Scheme.Modules.pullbackCompIsoOfCommSq
+          (⟨by simp⟩ : CommSq (𝔛.ι n) (𝟙 _) (𝟙 _) (𝔛.ι n))).hom.app M ≫
+        (Scheme.Modules.pullbackId _).hom.app ((Scheme.Modules.pullback (𝔛.ι n)).obj M) := by
+  rw [Scheme.Modules.pullbackCompIsoOfCommSq_hom_app, Category.assoc, Category.assoc,
+    Scheme.Modules.pseudofunctor_right_unitality_app, ← Scheme.Modules.pullbackComp_id_hom]
+  simp [Scheme.Modules.pullbackCongr]
+
+variable (𝔛) in
+/-- Pulling back coherent formal modules along the identity of `𝔛` is the identity, levelwise
+through the identifications `𝟙^* ≅ 𝟭` of pullback of modules. -/
+def pullbackId : pullback (𝟙 𝔛) ≅ 𝟭 (CoherentFormalModule 𝔛) :=
+  NatIso.ofComponents
+    (fun M ↦ isoMk (fun n ↦ (Scheme.Modules.pullbackId (𝔛.X n)).app (M.obj n)) fun n ↦ by
+      -- The levels of the pullback of `M` along `𝟙 𝔛` are only definitionally the pullbacks of
+      -- the levels of `M` along the identities of the levels.
+      change (Scheme.Modules.pullback (𝔛.ι n)).map
+          ((Scheme.Modules.pullbackId _).hom.app (M.obj (n + 1))) ≫ (M.transitionIso n).hom =
+        ((Scheme.Modules.pullbackCompIsoOfCommSq
+            (⟨by simp⟩ : CommSq (𝔛.ι n) (𝟙 _) (𝟙 _) (𝔛.ι n))).hom.app (M.obj (n + 1)) ≫
+          (Scheme.Modules.pullback (𝟙 _)).map (M.transitionIso n).hom) ≫
+          (Scheme.Modules.pullbackId _).hom.app (M.obj n)
+      rw [pullbackId_transition, Category.assoc, Category.assoc]
+      exact congrArg _ ((Scheme.Modules.pullbackId _).hom.naturality _).symm)
+    fun φ ↦ hom_ext fun n ↦ (Scheme.Modules.pullbackId (𝔛.X n)).hom.naturality (φ.app n)
+
+@[simp]
+theorem pullbackId_hom_app_app (M : CoherentFormalModule 𝔛) (n : ℕ) :
+    ((pullbackId 𝔛).hom.app M).app n = (Scheme.Modules.pullbackId (𝔛.X n)).hom.app (M.obj n) :=
+  (rfl)
+
+@[simp]
+theorem pullbackId_inv_app_app (M : CoherentFormalModule 𝔛) (n : ℕ) :
+    ((pullbackId 𝔛).inv.app M).app n = (Scheme.Modules.pullbackId (𝔛.X n)).inv.app (M.obj n) :=
+  (rfl)
+
+/-- Pulling back along `f` and then along the identity is pulling back along `f`: the composition
+isomorphism `pullbackComp (𝟙 𝔛) f` is `pullbackId`. -/
+theorem pullbackComp_id_left_hom_app (f : 𝔛 ⟶ 𝔜) (M : CoherentFormalModule 𝔜) :
+    (pullbackComp (𝟙 𝔛) f).hom.app M =
+      (pullbackId 𝔛).hom.app ((pullback f).obj M) ≫ eqToHom (by simp) := by
+  refine hom_ext fun n ↦ ?_
+  simp only [comp_app, pullbackComp_hom_app_app, pullbackId_hom_app_app, eqToHom_app]
+  -- The levels of the pullbacks of `M` are only definitionally the pullbacks of its levels.
+  exact (by
+      have h := (Iso.inv_comp_eq ((Scheme.Modules.pullbackComp (𝟙 _) (f.app n)).app (M.obj n))).mp
+        (Scheme.Modules.pseudofunctor_right_unitality_app (f.app n) (M.obj n))
+      rw [Iso.app_hom] at h
+      rw [h, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] :
+    (Scheme.Modules.pullbackComp (𝟙 (𝔛.X n)) (f.app n)).hom.app (M.obj n) =
+      (Scheme.Modules.pullbackId (𝔛.X n)).hom.app
+        ((Scheme.Modules.pullback (f.app n)).obj (M.obj n)) ≫ eqToHom (by simp))
+
+end Id
+
+/-- The associativity of the composition isomorphisms of pullback: the two ways of identifying
+`a^* b^* c^* M` with `(a ≫ b ≫ c)^* M` agree. -/
+@[reassoc]
+theorem pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app
+    {𝔚 𝔙 : AdicThickeningSystem.{u}} (a : 𝔛 ⟶ 𝔜) (b : 𝔜 ⟶ 𝔚) (c : 𝔚 ⟶ 𝔙)
+    (M : CoherentFormalModule 𝔙) :
+    (pullback a).map ((pullbackComp b c).hom.app M) ≫ (pullbackComp a (b ≫ c)).hom.app M =
+      (pullbackComp a b).hom.app ((pullback c).obj M) ≫ (pullbackComp (a ≫ b) c).hom.app M ≫
+        eqToHom (by simp) := by
+  refine hom_ext fun n ↦ ?_
+  simp only [comp_app, pullback_map_app, pullbackComp_hom_app_app, eqToHom_app]
+  -- The levels of the pullbacks of `M` are only definitionally the pullbacks of its levels.
+  exact Scheme.Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app
+    (a.app n) (b.app n) (c.app n) (M.obj n)
 
 /-- **Isomorphisms of coherent formal modules are local.** Let `g i : 𝔘 i ⟶ 𝔛` be morphisms of
 adic thickening systems such that at every level `n` the components `(g i).app n` are open
