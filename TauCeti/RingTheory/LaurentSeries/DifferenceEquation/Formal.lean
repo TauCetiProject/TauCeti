@@ -23,6 +23,10 @@ exponents has iterates tending to zero. The nonarchimedean Neumann series
 difference equation, with uniqueness from the Hausdorff topology.
 It suffices for one positive iterate to raise the bound, by the finite geometric-sum identity.
 
+Invariant lattices with separate lower bounds on the coordinates are preserved by the inverse.
+For the opposite slope one applies the same argument to the inverse shift. A diagonal iterate
+at slope zero leads instead to separate coefficient equations.
+
 In particular, for a matrix `B` with entries of positive order and the dilation `σ`, the equation
 `σ(x) - Bx = y` has a unique formal Laurent solution. This is the formal calculation used for
 nonzero slopes in Ramis, Sauloy and Zhang, *Local analytic classification of q-difference
@@ -113,6 +117,115 @@ theorem _root_.AddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ
       AddMonoidHom.id_apply]
   rw [← hdiff]
   exact (Module.End.isUnit_iff _).mp hunit'
+
+/-- The inverse of the difference operator preserves any invariant additive subgroup
+containing a sufficiently deep lattice. This applies to coordinate-dependent cutoffs. -/
+theorem _root_.Module.End.bijOn_sub_one_of_pow_mem_lattice_succ
+    (T : Module.End ℤ (ι → K⸨X⸩))
+    {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T x ∈ S)
+    {b : ℤ} (hb : ∀ x : ι → K⸨X⸩, (∀ i, x i ∈ lattice K K b) → x ∈ S)
+    (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
+      ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
+    Set.BijOn ⇑(T - 1) (S : Set (ι → K⸨X⸩)) S := by
+  obtain ⟨hi, hs⟩ := T.sub_one_bijective_of_pow_mem_lattice_succ r hT
+  refine ⟨fun x hx ↦ S.sub_mem (hS x hx) hx, hi.injOn, ?_⟩
+  intro y hy
+  obtain ⟨x, rfl⟩ := hs y
+  refine ⟨x, ?_, rfl⟩
+  obtain ⟨n, hn⟩ := (tendsto_zero_iff_eventually_mem_lattice.mp
+    (tendsto_pow_zero_of_mem_lattice_succ (T ^ r) hT x) b).exists
+  have hm : (T ^ (r * n)) x ∈ S := by
+    rw [pow_mul]
+    exact hb _ hn
+  have he (m : ℕ) : (T ^ m) x - x ∈ S := by
+    induction m with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply_eq_comp, ← sub_add_sub_cancel _ (T x), ← map_sub]
+      exact S.add_mem (hS _ ih) hy
+  simpa using S.sub_mem hm (he (r * n))
+
+/-- For an expanding shift the difference maps the input lattice onto its image under
+the shift, provided the inverse preserves that lattice and some inverse power contracts. -/
+theorem _root_.LinearEquiv.bijOn_one_sub_of_symm_pow_mem_lattice_succ
+    (T : (ι → K⸨X⸩) ≃ₗ[ℤ] (ι → K⸨X⸩))
+    {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T.symm x ∈ S)
+    {b : ℤ} (hb : ∀ x : ι → K⸨X⸩, (∀ i, x i ∈ lattice K K b) → x ∈ S)
+    (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
+      ∀ i, (T.symm.toLinearMap ^ r) x i ∈ lattice K K (a + 1)) :
+    Set.BijOn (fun x ↦ x - T x) S (T '' S) := by
+  have h := Module.End.bijOn_sub_one_of_pow_mem_lattice_succ T.symm.toLinearMap hS hb r hT
+  refine (T.injective.injOn.bijOn_image.comp h).congr ?_
+  intro x _
+  simp
+
+open HahnSeries
+section Coeff
+
+variable {ι V : Type*} [AddCommGroup V] (b : ι → ℤ)
+local notation "S" => Submodule.pi Set.univ (fun i ↦ lattice ℤ V (b i))
+
+/-- A power acting separately on each coefficient gives a bijective difference operator
+on the product of Laurent lattices if each allowed coefficient difference is bijective.
+The lower bounds may depend on the component. -/
+theorem _root_.Module.End.bijOn_sub_one_of_pow_coeff
+    (T : Module.End ℤ (ι → HahnSeries ℤ V)) (hT : ∀ x ∈ S, T x ∈ S)
+    (r : ℕ) (f : ι → ℤ → V → V)
+    (hf : ∀ i k, b i ≤ k → Function.Bijective (fun z ↦ f i k z - z))
+    (hr : ∀ x ∈ S, ∀ i k, b i ≤ k → ((T ^ r) x i).coeff k = f i k ((x i).coeff k)) :
+    Set.BijOn ⇑(T - 1) (S : Set (ι → HahnSeries ℤ V)) S := by
+  apply T.bijOn_sub_one_of_pow_sub_one hT (r := r)
+  have hm : Set.MapsTo ⇑(T ^ r - 1) (S : Set (ι → HahnSeries ℤ V)) S :=
+    fun x hx ↦ (S).sub_mem (Module.End.pow_apply_mem_of_forall_mem r hT x hx) hx
+  have hc (x : ι → HahnSeries ℤ V) (hx : x ∈ S) (i : ι) (k : ℤ) (hk : b i ≤ k) :
+      ((T ^ r - 1) x i).coeff k = f i k ((x i).coeff k) - (x i).coeff k := by
+    rw [LinearMap.sub_apply, one_apply_eq_self, Pi.sub_apply, coeff_sub, hr x hx i k hk]
+  refine ⟨hm, ?_, ?_⟩
+  · intro x hx y hy he
+    funext i
+    refine eq_of_mem_lattice_of_coeff_eq (hx i trivial) (hy i trivial) ?_
+    intro k hk
+    exact (hf i k hk).1 (by dsimp only; rw [← hc x hx i k hk, he, hc y hy i k hk])
+  · intro y hy
+    choose z hz using fun i k (hk : b i ≤ k) ↦ (hf i k hk).2 ((y i).coeff k)
+    let c (i : ι) (k : ℤ) := if hk : b i ≤ k then z i k hk else 0
+    have hb (i : ι) : BddBelow (Function.support (c i)) := by
+      refine ⟨b i, fun k hk ↦ ?_⟩
+      by_contra hn
+      exact hk (by simp [c, hn])
+    let x (i : ι) : HahnSeries ℤ V := ⟨c i, Set.IsWF.isPWO (hb i).wellFoundedOn_lt⟩
+    have hx : x ∈ S := by
+      intro i _
+      exact mem_lattice_iff.mpr fun k hk ↦ by simp [x, c, not_le.mpr hk]
+    refine ⟨x, hx, ?_⟩
+    funext i
+    refine eq_of_mem_lattice_of_coeff_eq (hm hx i trivial) (hy i trivial) ?_
+    intro k hk
+    rw [hc _ hx i k hk, show (x i).coeff k = z i k hk from by simp [x, c, hk]]
+    exact hz i k hk
+
+end Coeff
+
+section Diag
+
+variable {ι R : Type*} [CommRing R] (b : ι → ℤ)
+local notation "U" => Submodule.pi Set.univ (fun i ↦ lattice ℤ R (b i))
+
+/-- For an iterate acting by scalar multiples of rescalings, only the eigenvalue
+differences in the allowed range of degrees need to be units. -/
+theorem _root_.Module.End.bijOn_sub_one_of_pow_rescale
+    (T : Module.End ℤ (ι → R⸨X⸩)) (hT : ∀ x ∈ U, T x ∈ U)
+    (r : ℕ) (q : ι → Rˣ) (c : ι → R)
+    (hr : ∀ x ∈ U, ∀ i, (T ^ r) x i = c i • rescale (q i) (x i))
+    (hc : ∀ i, ∀ k ≥ b i, IsUnit (c i * ↑(q i ^ k) - 1)) :
+    Set.BijOn ⇑(T - 1) (U : Set (ι → R⸨X⸩)) U := by
+  refine T.bijOn_sub_one_of_pow_coeff b hT r (fun i k z ↦ c i * ↑(q i ^ k) * z) ?_ ?_
+  · intro i k hk
+    simpa only [sub_mul, one_mul] using IsUnit.isUnit_iff_mulLeft_bijective.mp (hc i k hk)
+  · intro x hx i k _
+    rw [hr x hx, coeff_smul, coeff_rescale, smul_eq_mul, mul_assoc]
+
+end Diag
 
 end TauCeti.LaurentSeries
 

@@ -77,6 +77,24 @@ theorem Module.End.sub_one_bijective_of_pow_sub_one_bijective
     rw [← mul_geom_sum T r, mul_apply_eq_comp] at hx
     exact ⟨(∑ i ∈ Finset.range r, T ^ i) x, hx⟩
 
+/-- If a power of an endomorphism minus the identity is bijective on an invariant
+submodule, then so is the endomorphism minus the identity. -/
+theorem Module.End.bijOn_sub_one_of_pow_sub_one
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (T : Module.End R M)
+    {S : Submodule R M} (hS : ∀ x ∈ S, T x ∈ S) {r : ℕ}
+    (h : Set.BijOn ⇑(T ^ r - 1) (S : Set M) S) :
+    Set.BijOn ⇑(T - 1) (S : Set M) S := by
+  have hr : Function.Bijective ⇑((T.restrict hS : Module.End R S) ^ r - 1) := by
+    rw [Module.End.pow_restrict]
+    exact h.bijective
+  obtain ⟨hi, hs⟩ := Module.End.sub_one_bijective_of_pow_sub_one_bijective (T.restrict hS) hr
+  refine ⟨fun x hx ↦ S.sub_mem (hS x hx) hx, ?_, ?_⟩
+  · intro x hx y hy he
+    exact congrArg Subtype.val (hi (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) (Subtype.ext he))
+  · intro y hy
+    obtain ⟨x, hx⟩ := hs ⟨y, hy⟩
+    exact ⟨x, x.property, congrArg Subtype.val hx⟩
+
 namespace Module
 
 variable (R M : Type*) {S : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M]
