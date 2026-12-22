@@ -307,11 +307,15 @@ namespace Ideal
 
 open IsLocalRing
 
+-- Use the canonical localization map at primes lying over one another. Declaring it
+-- locally fixes the induced residue field extension in the two signatures without
+-- requiring callers to provide a localization algebra or scalar tower.
+attribute [local instance] Localization.AtPrime.algebraOfLiesOver
+
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
   (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime] [q.LiesOver p]
   [Algebra.IsUnramifiedAt R q]
-  [hsm : let := Localization.AtPrime.algebraOfLiesOver p q
-         Algebra.FormallySmooth p.ResidueField q.ResidueField]
+  [Algebra.FormallySmooth p.ResidueField q.ResidueField]
 
 /-- A formally smooth residue extension and finite generation of the maximal ideal of the
 closed fiber imply that the prime below an unramified prime generates its local maximal ideal. -/
@@ -321,7 +325,6 @@ theorem map_eq_maximalIdeal_of_isUnramifiedAt
     p.map (algebraMap R (Localization.AtPrime q)) = maximalIdeal (Localization.AtPrime q) := by
   let Rp := Localization.AtPrime p
   let Sq := Localization.AtPrime q
-  let := Localization.AtPrime.algebraOfLiesOver p q
   rw [IsScalarTower.algebraMap_eq R Rp Sq, ← Ideal.map_map,
     Localization.AtPrime.map_eq_maximalIdeal] at hfg ⊢
   exact Algebra.FormallyUnramified.map_maximalIdeal_of_formallySmooth_residueField hfg
