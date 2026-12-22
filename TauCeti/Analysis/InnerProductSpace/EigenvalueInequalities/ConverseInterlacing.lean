@@ -218,9 +218,13 @@ theorem Interlaces.exists_mul_diagonal_mul_transpose_eq_diagonal (hβ : Interlac
     congr! 1
     ext i l
     simp [Matrix.gram_apply, EuclideanSpace.inner_toLp_toLp, Matrix.mul_apply, dotProduct, mul_comm]
+  -- Transport the compactness of frames in `Fin n → Fin (n + 1) → ℝ` along the homeomorphism
+  -- `Matrix.ofHomeomorph` onto the matrices.
   have hK : IsCompact {c : Matrix (Fin n) (Fin (n + 1)) ℝ |
-      Orthonormal ℝ fun i ↦ (WithLp.toLp 2 (c i) : EuclideanSpace ℝ (Fin (n + 1)))} :=
-    finiteOrthonormalFrame.isCompact_setOf_orthonormal
+      Orthonormal ℝ fun i ↦ (WithLp.toLp 2 (c i) : EuclideanSpace ℝ (Fin (n + 1)))} := by
+    simpa [Set.preimage_ofPred_eq, Matrix.coe_ofHomeomorph_symm, Matrix.row_def] using
+      Matrix.ofHomeomorph.symm.isCompact_preimage.2
+        (finiteOrthonormalFrame.isCompact_setOf_orthonormal (𝕜 := ℝ) (r := n) (N := n + 1))
   obtain ⟨c₀, hc₀, φ, hφ, hlim⟩ := hK.tendsto_subseq fun k ↦ (key (c k)).1 (hc k).1
   refine ⟨c₀, (key c₀).2 hc₀, ?_⟩
   have hεφ : Tendsto (fun k ↦ ε (φ k)) atTop (𝓝 0) :=
