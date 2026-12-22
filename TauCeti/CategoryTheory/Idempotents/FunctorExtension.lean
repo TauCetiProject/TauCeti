@@ -56,13 +56,13 @@ namespace Functor
 /-- Restriction of the extension to the original category recovers the original functor. -/
 noncomputable def toKaroubiCompFunctorExtensionIso [IsIdempotentComplete D] (F : C ⥤ D) :
     toKaroubi C ⋙ (functorExtension C D).obj F ≅ F :=
-  let E := toKaroubiEquivalence D
-  (Functor.associator _ _ _).symm ≪≫
-    isoWhiskerRight ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F) E.inverse ≪≫
-    Functor.associator _ _ _ ≪≫ isoWhiskerLeft F E.unitIso.symm ≪≫ F.rightUnitor
+  (Functor.associator (toKaroubi C) ((functorExtension₂ C D).obj F)
+    (toKaroubiEquivalence D).inverse).symm ≪≫
+    Iso.compInverseIso (G := F) (H := toKaroubiEquivalence D)
+      ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F)
 
-/-- The restriction isomorphism is the associator, followed by the isomorphism that
-`CategoryTheory.Iso.compInverseIso` gives for the equivalence `D ≌ Karoubi D`. -/
+/-- The defining equation: the restriction isomorphism is the associator, followed by the
+isomorphism that `CategoryTheory.Iso.compInverseIso` gives for the equivalence `D ≌ Karoubi D`. -/
 theorem toKaroubiCompFunctorExtensionIso_eq [IsIdempotentComplete D] (F : C ⥤ D) :
     F.toKaroubiCompFunctorExtensionIso =
       (Functor.associator (toKaroubi C) ((functorExtension₂ C D).obj F)

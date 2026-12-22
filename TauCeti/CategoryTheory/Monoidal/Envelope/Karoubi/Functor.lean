@@ -22,10 +22,10 @@ of the same kind. If `F` is lax monoidal, the extension restricts to `F` as a la
 A monoidal natural transformation between the restrictions to `C` of two lax monoidal functors on
 `Karoubi C` lifts to a unique natural transformation, and the lift is monoidal. Therefore the
 extension of a lax monoidal functor is unique up to a unique monoidal isomorphism that is compatible
-with the given isomorphisms of the restrictions with `F`. Restriction to `C` is an equivalence from
-the strong monoidal functors `Karoubi C ⥤ D` to the strong monoidal functors `C ⥤ D`. No additivity
-is needed. This is the monoidal refinement of Mathlib's universal property
-`CategoryTheory.Idempotents.karoubiUniversal` of the idempotent completion.
+with the given isomorphisms of the restrictions with `F`. If `D` is idempotent complete, restriction
+to `C` is an equivalence from the strong monoidal functors `Karoubi C ⥤ D` to the strong monoidal
+functors `C ⥤ D`. No additivity is needed. This is the monoidal refinement of Mathlib's universal
+property `CategoryTheory.Idempotents.karoubiUniversal` of the idempotent completion.
 
 This lets one construct monoidal functors out of an idempotent completion, such as a category of
 Temperley-Lieb type, from their values on the original category.
@@ -47,8 +47,8 @@ Temperley-Lieb type, from their values on the original category.
   `Karoubi C` is monoidal exactly when its restriction to `C` is.
 * `CategoryTheory.Idempotents.existsUnique_isMonoidal_iso_functorExtension`: the uniqueness of the
   extension.
-* `TauCeti.MonoidalFunctor.isEquivalence_whiskeringLeft_toKaroubi`: restriction to `C` is an
-  equivalence of categories of strong monoidal functors.
+* `TauCeti.MonoidalFunctor.isEquivalence_whiskeringLeft_toKaroubi`: for `D` idempotent complete,
+  restriction to `C` is an equivalence of categories of strong monoidal functors.
 -/
 
 public section
@@ -318,17 +318,6 @@ end Idempotents
 
 open Idempotents
 
-/-- For a monoidal equivalence `H`, the isomorphism `F ⋙ H.inverse ≅ G` that a monoidal isomorphism
-`F ≅ G ⋙ H.functor` gives is monoidal. -/
-private theorem isMonoidal_compInverseIso_hom {E : Type*} [Category* E] [MonoidalCategory E]
-    {H : D ≌ E} [H.functor.Monoidal] [H.inverse.Monoidal] [H.IsMonoidal] {F : C ⥤ E} {G : C ⥤ D}
-    [F.LaxMonoidal] [G.LaxMonoidal] (i : F ≅ G ⋙ H.functor) [NatTrans.IsMonoidal i.hom] :
-    NatTrans.IsMonoidal (Iso.compInverseIso i).hom := by
-  have : NatTrans.IsMonoidal H.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal H.unit)
-  exact inferInstanceAs (NatTrans.IsMonoidal (whiskerRight i.hom H.inverse ≫
-    (Functor.associator G H.functor H.inverse).hom ≫ whiskerLeft G H.unitIso.inv ≫
-      G.rightUnitor.hom))
-
 variable [IsIdempotentComplete D]
 
 /-- The extension `Karoubi C ⥤ D` of `F` restricts to `F` as a lax monoidal functor. -/
@@ -338,7 +327,7 @@ instance Functor.isMonoidal_toKaroubiCompFunctorExtensionIso_hom (F : C ⥤ D) [
     (functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F
   have : NatTrans.IsMonoidal i.hom :=
     isMonoidal_functorExtension₂CompWhiskeringLeftToKaroubiIso_hom_app F
-  have := isMonoidal_compInverseIso_hom i
+  have := NatTrans.IsMonoidal.compInverseIso_hom i
   rw [toKaroubiCompFunctorExtensionIso_eq]
   exact inferInstanceAs (NatTrans.IsMonoidal ((Functor.associator (toKaroubi C)
     ((functorExtension₂ C D).obj F) (toKaroubiEquivalence D).inverse).inv ≫
