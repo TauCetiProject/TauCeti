@@ -44,13 +44,14 @@ every order-connected set of times without contacts
 (`TauCeti.HardSphere.IsTrajectory.snd_eq_of_contactPairs_eq_empty`). The velocities are interval
 integrable (`TauCeti.HardSphere.IsTrajectory.intervalIntegrable_snd`), and their jumps
 (`TauCeti.HardSphere.velocityJumps`) are finite in number in every bounded interval
-(`TauCeti.HardSphere.IsTrajectory.finite_velocityJumps`). Away from these jumps and the least time
-of `J`, the contact scattering fixes the state
+(`TauCeti.HardSphere.IsTrajectory.finite_velocityJumps_inter_Icc`). Away from these jumps and the
+least time of `J`, the contact scattering fixes the state
 (`TauCeti.HardSphere.IsTrajectory.contactScatter_eq_self`), so it does so away from finitely many
-times in every bounded interval (`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne`). It
-moves the state exactly at the contact times
-(`TauCeti.HardSphere.IsTrajectory.contactScatter_ne_self_iff`), which are therefore finite in number
-in every bounded interval (`TauCeti.HardSphere.IsTrajectory.finite_contactTimes`).
+times in every bounded interval
+(`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne_inter_Icc`). It moves the state
+exactly at the contact times (`TauCeti.HardSphere.IsTrajectory.contactScatter_ne_self_iff`), which
+are therefore finite in number in every bounded interval
+(`TauCeti.HardSphere.IsTrajectory.finite_contactTimes_inter_Icc`).
 Positions that are the time integrals of piecewise constant velocities are continuous on an
 order-connected `J` (`TauCeti.HardSphere.continuousOn_fst_of_exists_snd_eq`), in particular along a
 trajectory (`TauCeti.HardSphere.IsTrajectory.continuousOn_fst`).
@@ -264,7 +265,7 @@ theorem velocityJumps_subset : velocityJumps J Z ⊆ J :=
   sep_subset _ _
 
 /-- **The velocities of a trajectory jump finitely often in bounded time.** -/
-theorem IsTrajectory.finite_velocityJumps (hZ : IsTrajectory d ε J Z)
+theorem IsTrajectory.finite_velocityJumps_inter_Icc (hZ : IsTrajectory d ε J Z)
     (hJ : J.OrdConnected) (a b : ℝ) : (velocityJumps J Z ∩ Icc a b).Finite := by
   obtain ⟨T, -, hTfin, hT⟩ := hZ.exists_snd_eq
   refine (hTfin a b).subset fun t ht ↦
@@ -297,12 +298,13 @@ theorem IsTrajectory.contactScatter_eq_self (hZ : IsTrajectory d ε J Z) (hJ : J
 
 /-- **The contact scattering fixes the state of a trajectory** on an order-connected `J` away from
 finitely many times in every bounded interval. -/
-theorem IsTrajectory.finite_contactScatter_ne (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
-    (a b : ℝ) : ({t ∈ J | contactScatter d ε (Z t) ≠ Z t} ∩ Icc a b).Finite := by
+theorem IsTrajectory.finite_contactScatter_ne_inter_Icc (hZ : IsTrajectory d ε J Z)
+    (hJ : J.OrdConnected) (a b : ℝ) :
+    ({t ∈ J | contactScatter d ε (Z t) ≠ Z t} ∩ Icc a b).Finite := by
   -- The exceptional times are velocity jumps, or the least time of `J`.
   have hleast : {t ∈ J | ∀ p ∈ J, t ≤ p}.Finite :=
     Subsingleton.finite fun s hs t ht ↦ le_antisymm (hs.2 t ht.1) (ht.2 s hs.1)
-  refine ((hZ.finite_velocityJumps hJ a b).union hleast).subset fun t ht ↦ ?_
+  refine ((hZ.finite_velocityJumps_inter_Icc hJ a b).union hleast).subset fun t ht ↦ ?_
   by_cases h : ∀ p ∈ J, t ≤ p
   · exact Or.inr ⟨ht.1.1, h⟩
   · push Not at h
@@ -356,9 +358,10 @@ theorem IsTrajectory.contactScatter_ne_self_iff (hZ : IsTrajectory d ε J Z) {t 
 
 /-- **The contact times of a trajectory** on an order-connected `J` are finite in number in every
 bounded interval. -/
-theorem IsTrajectory.finite_contactTimes (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
-    (a b : ℝ) : ({t ∈ J | (contactPairs ε (Z t)).Nonempty} ∩ Icc a b).Finite :=
-  (hZ.finite_contactScatter_ne hJ a b).subset fun _ ht ↦
+theorem IsTrajectory.finite_contactTimes_inter_Icc (hZ : IsTrajectory d ε J Z)
+    (hJ : J.OrdConnected) (a b : ℝ) :
+    ({t ∈ J | (contactPairs ε (Z t)).Nonempty} ∩ Icc a b).Finite :=
+  (hZ.finite_contactScatter_ne_inter_Icc hJ a b).subset fun _ ht ↦
     ⟨⟨ht.1.1, (hZ.contactScatter_ne_self_iff ht.1.1).2 ht.1.2⟩, ht.2⟩
 
 /-- **Every contact is a velocity jump**: at a contact time of a trajectory on an order-connected
@@ -368,16 +371,6 @@ theorem IsTrajectory.mem_velocityJumps_of_contactPairs_nonempty (hZ : IsTrajecto
     (h : (contactPairs ε (Z t)).Nonempty) : t ∈ velocityJumps J Z :=
   by_contra fun hjump ↦
     (hZ.contactScatter_ne_self_iff ht).2 h (hZ.contactScatter_eq_self hJ hp hpt ht hjump)
-
-/-- The velocities of the incoming path `t ↦ σ_M Z(t)` of a trajectory are constant on every
-order-connected set of times without contacts. -/
-theorem IsTrajectory.contactScatter_snd_eq_of_contactPairs_eq_empty (hZ : IsTrajectory d ε J Z)
-    {I : Set ℝ} (hIJ : I ⊆ J) (hI : I.OrdConnected) (hc : ∀ t ∈ I, contactPairs ε (Z t) = ∅)
-    {s t : ℝ} (hs : s ∈ I) (ht : t ∈ I) (i : Fin N) :
-    (contactScatter d ε (Z s) i).2 = (contactScatter d ε (Z t) i).2 := by
-  rw [contactScatter_of_contactPairs_eq_empty (hc s hs),
-    contactScatter_of_contactPairs_eq_empty (hc t ht)]
-  exact hZ.snd_eq_of_contactPairs_eq_empty hIJ hI hc hs ht i
 
 /-- If the velocity of the particle `i` is constant on a set `I` of times that contains the open
 interval between each of its points and `t`, the position of `i` is continuous within `I` at `t`. -/

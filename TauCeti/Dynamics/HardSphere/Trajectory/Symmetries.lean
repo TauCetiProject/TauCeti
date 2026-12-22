@@ -25,10 +25,10 @@ diameter `ε`, by
 Time reversal exchanges the right-continuity of the velocities with the condition on their left
 limits. It needs the contact scattering `σ_M` in `ℛ`: at a contact the velocities `−V` are incoming.
 Away from finitely many times in every bounded interval `σ_M` fixes the state of a trajectory
-(`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne`), so there `ℛ` changes the sign of the
-velocities. Reversing the time and the velocities alone keeps the positions the time integrals of
-the velocities (`TauCeti.HardSphere.negVelocities_comp_neg_fst_eq`) and the velocities piecewise
-constant (`TauCeti.HardSphere.exists_negVelocities_comp_neg_snd_eq`).
+(`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne_inter_Icc`), so there `ℛ`
+changes the sign of the velocities. Reversing the time and the velocities alone keeps the positions
+the time integrals of the velocities (`TauCeti.HardSphere.negVelocities_comp_neg_fst_eq`) and the
+velocities piecewise constant (`TauCeti.HardSphere.exists_negVelocities_comp_neg_snd_eq`).
 
 ## References
 
@@ -222,8 +222,8 @@ private theorem IsTrajectory.reversal_fst_eq (hZ : IsTrajectory d ε J Z) (hJ : 
   have hint : ∫ r in s..t, (HardSphere.reversal d ε (Z (-r)) i).2 =
       ∫ r in s..t, (negVelocities (Z (-r)) i).2 := by
     refine intervalIntegral.integral_congr_ae ?_
-    filter_upwards [compl_mem_ae_iff.2 (((hZ.finite_contactScatter_ne hJ (-t) (-s)).preimage
-      neg_injective.injOn).measure_zero volume)] with r hr hrst
+    filter_upwards [compl_mem_ae_iff.2 (((hZ.finite_contactScatter_ne_inter_Icc hJ (-t)
+      (-s)).preimage neg_injective.injOn).measure_zero volume)] with r hr hrst
     rw [uIoc_of_le hst] at hrst
     have hr' : -r ∈ Icc (-t) (-s) := ⟨neg_le_neg hrst.2, neg_le_neg hrst.1.le⟩
     rw [reversal_eq_negVelocities_of_notMem (hJ.out ht hs hr') fun h ↦ hr ⟨h, hr'⟩]
@@ -241,7 +241,7 @@ private theorem IsTrajectory.tendsto_reversal (hZ : IsTrajectory d ε J Z) (hJ :
   -- Near `-t` and off it, the contact scattering fixes the states.
   have hev : ∀ᶠ q in 𝓝 (-t), q ∈ {t ∈ J | contactScatter d ε (Z t) ≠ Z t} → q = -t :=
     (eventually_nhdsWithin_iff.1 (eventually_nhdsNE_notMem_of_finite_inter_Icc
-      (hZ.finite_contactScatter_ne hJ) (-t))).mono fun q hq hqS ↦
+      (hZ.finite_contactScatter_ne_inter_Icc hJ) (-t))).mono fun q hq hqS ↦
         by_contra fun hne ↦ hq hne hqS
   filter_upwards [self_mem_nhdsWithin,
     mem_nhdsWithin_of_mem_nhds ((continuous_neg.tendsto t).eventually hev)] with r hr hrS
@@ -263,7 +263,7 @@ theorem IsTrajectory.reversal (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
       ⟨T ∪ {t ∈ J | contactScatter d ε (Z t) ≠ Z t}, union_subset hTJ (sep_subset _ _),
         fun a b ↦ by
           rw [union_inter_distrib_right]
-          exact (hTfin a b).union (hZ.finite_contactScatter_ne hJ a b),
+          exact (hTfin a b).union (hZ.finite_contactScatter_ne_inter_Icc hJ a b),
         fun I hI hIc hIT s hs t ht i ↦ by
           have hfix {r : ℝ} (hr : r ∈ I) : contactScatter d ε (Z r) = Z r :=
             not_not.1 fun h ↦ disjoint_left.1 hIT hr (Or.inr ⟨hI hr, h⟩)

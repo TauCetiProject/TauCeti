@@ -167,7 +167,8 @@ theorem isTrajectory_of_forall_Icc (hJ : J.OrdConnected)
       normalVelocity_pos := fun t ht ↦ (h _ _).normalVelocity_pos t (hself t ht)
       continuousWithinAt_Ioi := fun t ht ↦ ?_
       tendsto_contactScatter := fun t ht ↦ ?_ }
-  · refine ((h (a - 1) (b + 1)).finite_velocityJumps (hJ.inter ordConnected_Icc) a b).subset ?_
+  · refine ((h (a - 1) (b + 1)).finite_velocityJumps_inter_Icc
+      (hJ.inter ordConnected_Icc) a b).subset ?_
     rintro t ⟨ht, hta, htb⟩
     obtain ⟨htJ, hjump⟩ := mem_velocityJumps_iff.1 ht
     refine ⟨mem_velocityJumps_iff.2 ⟨⟨htJ, by linarith, by linarith⟩, fun hev ↦ hjump ?_⟩, hta, htb⟩
