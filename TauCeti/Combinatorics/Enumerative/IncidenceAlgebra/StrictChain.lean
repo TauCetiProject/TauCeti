@@ -74,6 +74,28 @@ theorem mem_strictChains_succ {a b : α} {m : ℕ} {l : List α} :
 theorem strictChains_self_zero (a : α) : strictChains a a 0 = {[a]} := by
   simp [strictChains_zero]
 
+/-- There is no strict chain with a step from an element to itself. -/
+@[simp]
+theorem strictChains_self_succ (a : α) (m : ℕ) : strictChains a a (m + 1) = ∅ := by
+  simp [strictChains_succ]
+
+/-- A strict chain with one step is the two-element chain on strictly comparable endpoints. -/
+@[simp]
+theorem mem_strictChains_one {a b : α} {l : List α} :
+    l ∈ strictChains a b 1 ↔ a < b ∧ l = [a, b] := by
+  rw [mem_strictChains_succ]
+  constructor
+  · rintro ⟨c, hc, l', hl', rfl⟩
+    obtain ⟨rfl, rfl⟩ := mem_strictChains_zero.1 hl'
+    exact ⟨(mem_Ioc.1 hc).1, rfl⟩
+  · rintro ⟨hab, rfl⟩
+    exact ⟨b, mem_Ioc.2 ⟨hab, le_rfl⟩, [b], mem_strictChains_zero.2 ⟨rfl, rfl⟩, rfl⟩
+
+/-- On strictly comparable endpoints, the only strict chain with one step is `[a, b]`. -/
+theorem strictChains_one_of_lt {a b : α} (hab : a < b) : strictChains a b 1 = {[a, b]} := by
+  ext l
+  simp [hab]
+
 /-- A strict chain starts at its lower endpoint. -/
 theorem head?_eq_of_mem_strictChains {a b : α} {m : ℕ} {l : List α}
     (hl : l ∈ strictChains a b m) : l.head? = some a := by
@@ -141,6 +163,37 @@ theorem mem_strictChains {a b : α} {m : ℕ} {l : List α} :
           ih.2 ⟨by simpa using hlen, rfl, hlast, hchain⟩
         exact ⟨c, mem_Ioc.2 ⟨hxc, le_of_mem_strictChains hl'⟩, c :: t, hl', rfl⟩
 
+/-- Along a strict chain with `m` steps from `a` to `b`, a strictly monotone rank function into
+`ℕ` increases by at least `m`. -/
+theorem add_le_of_mem_strictChains {ρ : α → ℕ} (hρ : StrictMono ρ) {a b : α} {m : ℕ}
+    {l : List α} (hl : l ∈ strictChains a b m) : ρ a + m ≤ ρ b := by
+  induction m generalizing a l with
+  | zero =>
+    obtain ⟨rfl, -⟩ := mem_strictChains_zero.1 hl
+    simp
+  | succ m ih =>
+    obtain ⟨c, hc, l', hl', -⟩ := mem_strictChains_succ.1 hl
+    have h₁ := hρ (mem_Ioc.1 hc).1
+    have h₂ := ih hl'
+    omega
+
+/-- A sum over the strict chains with `m + 1` steps splits by the first step `a < c`, followed by
+a strict chain with `m` steps from `c`. -/
+theorem sum_strictChains_succ {M : Type*} [AddCommMonoid M] (f : List α → M) (a b : α)
+    (m : ℕ) :
+    ∑ l ∈ strictChains a b (m + 1), f l =
+      ∑ c ∈ Ioc a b, ∑ l ∈ strictChains c b m, f (a :: l) := by
+  rw [strictChains_succ, sum_biUnion]
+  · exact sum_congr rfl fun c _ => sum_map _ _ _
+  · intro c _ d _ hcd
+    refine disjoint_left.2 fun l hlc hld => hcd ?_
+    obtain ⟨l₁, hl₁, rfl⟩ := mem_map.1 hlc
+    obtain ⟨l₂, hl₂, h⟩ := mem_map.1 hld
+    have h₁₂ : l₂ = l₁ := List.cons_injective h
+    subst h₁₂
+    exact Option.some_injective _
+      ((head?_eq_of_mem_strictChains hl₁).symm.trans (head?_eq_of_mem_strictChains hl₂))
+
 /-- Prepending a first step multiplies the product along a strict chain by that step. -/
 theorem prod_zipWith_cons_of_mem_strictChains {R : Type*} [Monoid R] (f : α → α → R)
     (a : α) {c b : α} {m : ℕ} {l : List α} (hl : l ∈ strictChains c b m) :
@@ -182,26 +235,18 @@ theorem pow_apply_eq_sum_strictChains (f : IncidenceAlgebra R α) (hf : ∀ a, f
     rw [pow_zero, one_apply, strictChains_zero]
     split_ifs <;> simp
   | succ m ih =>
-    rw [pow_succ', mul_apply, strictChains_succ, sum_biUnion]
-    · have hsub : ∑ c ∈ Ioc a b, f a c * (f ^ m) c b = ∑ c ∈ Icc a b, f a c * (f ^ m) c b := by
-        refine sum_subset Ioc_subset_Icc_self fun c hc hc' => ?_
-        obtain ⟨hac, hcb⟩ := mem_Icc.1 hc
-        obtain rfl : c = a := by
-          by_contra hne
-          exact hc' (mem_Ioc.2 ⟨lt_of_le_of_ne hac (Ne.symm hne), hcb⟩)
-        rw [hf, zero_mul]
-      rw [← hsub]
-      refine sum_congr rfl fun c _ => ?_
-      rw [ih, mul_sum, sum_map]
-      exact sum_congr rfl fun l hl => (prod_zipWith_cons_of_mem_strictChains _ a hl).symm
-    · intro c _ d _ hcd
-      refine disjoint_left.2 fun l hlc hld => hcd ?_
-      obtain ⟨l₁, hl₁, rfl⟩ := mem_map.1 hlc
-      obtain ⟨l₂, hl₂, h⟩ := mem_map.1 hld
-      have h₁₂ : l₂ = l₁ := List.cons_injective h
-      subst h₁₂
-      exact Option.some_injective _
-        ((head?_eq_of_mem_strictChains hl₁).symm.trans (head?_eq_of_mem_strictChains hl₂))
+    rw [pow_succ', mul_apply, sum_strictChains_succ]
+    have hsub : ∑ c ∈ Ioc a b, f a c * (f ^ m) c b = ∑ c ∈ Icc a b, f a c * (f ^ m) c b := by
+      refine sum_subset Ioc_subset_Icc_self fun c hc hc' => ?_
+      obtain ⟨hac, hcb⟩ := mem_Icc.1 hc
+      obtain rfl : c = a := by
+        by_contra hne
+        exact hc' (mem_Ioc.2 ⟨lt_of_le_of_ne hac (Ne.symm hne), hcb⟩)
+      rw [hf, zero_mul]
+    rw [← hsub]
+    refine sum_congr rfl fun c _ => ?_
+    rw [ih, mul_sum]
+    exact sum_congr rfl fun l hl => (prod_zipWith_cons_of_mem_strictChains _ a hl).symm
 
 /-- *Alternating strict-chain formula* for a finite geometric inverse: for an incidence
 function `g` with unit diagonal, the finite geometric series `(-(g - 1)).geometricInverse ρ`,
