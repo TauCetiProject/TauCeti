@@ -36,7 +36,9 @@ exponential evaluates the curve at time one.
 * `TauCeti.Manifold.maximalIntegralCurveInterval_geodesicSpray` identifies the two independently
   defined maximal domains.
 * `TauCeti.Manifold.isGeodesicCurveOn_maximalGeodesic` gives the geodesic equation on the
-  maximal domain, even when it is empty. With a boundaryless model,
+  maximal domain, even when it is empty.
+  `TauCeti.Manifold.isGeodesicCurveOnFrom_maximalGeodesic_of_zero_mem` gives the initial data
+  when zero belongs to this domain. With a boundaryless model,
   `TauCeti.Manifold.isGeodesicCurveOnFrom_maximalGeodesic` gives the initial data as well.
 * `TauCeti.Manifold.curveVelocity_maximalGeodesic_zero` gives the prescribed initial velocity
   at zero.
@@ -186,16 +188,14 @@ theorem IsGeodesicCurveOn.maximalGeodesic_sub_eq {γ : ℝ → M} {a b τ t : �
     (hγ.isGeodesicCurveOnFrom_comp_add_const hτ).eqOn_maximalGeodesic
       ⟨sub_lt_sub_right ht.1 τ, sub_lt_sub_right ht.2 τ⟩
 
-/-- Rescaling the initial velocity rescales time along the maximal geodesic, whenever the displayed
-time belongs to the corresponding maximal interval. -/
-@[simp] theorem maximalGeodesic_smul {p : M} {v : TangentSpace I p} {a t : ℝ}
-    (ht : t ∈ geodesicInterval I M p (a • v)) :
+/-- Rescaling the initial velocity rescales time along the maximal geodesic.
+For nonzero scale, outside the corresponding intervals both sides take the value `p`. -/
+@[simp] theorem maximalGeodesic_smul (p : M) (v : TangentSpace I p) (a t : ℝ) :
     maximalGeodesic I M p (a • v) t = maximalGeodesic I M p v (a * t) := by
   rcases eq_or_ne a 0 with rfl | ha
   · rw [zero_smul, zero_mul, maximalGeodesic_zero_velocity, maximalGeodesic_zero]
-  · have hat : a * t ∈ geodesicInterval I M p v :=
-      (mem_geodesicInterval_smul_iff (I := I) (M := M) ha).1 ht
-    obtain ⟨γ, b, c, hγ, hatbc⟩ :=
+  by_cases hat : a * t ∈ geodesicInterval I M p v
+  · obtain ⟨γ, b, c, hγ, hatbc⟩ :=
       (mem_geodesicInterval_iff (I := I) (M := M)).1 hat
     obtain ⟨d, e, hpre, hγ'⟩ := hγ.exists_comp_mul_left_Ioo ha
     have htde : t ∈ Ioo d e := by
@@ -207,6 +207,8 @@ time belongs to the corresponding maximal interval. -/
       _ = γ (a * t) := rfl
       _ = maximalGeodesic I M p v (a * t) :=
         (hγ.eqOn_maximalGeodesic hatbc).symm
+  · rw [maximalGeodesic_eq_of_not_mem (mt (mem_geodesicInterval_smul_iff ha).mp hat),
+      maximalGeodesic_eq_of_not_mem hat]
 
 end Uniqueness
 
@@ -227,13 +229,18 @@ theorem isGeodesicCurveOn_maximalGeodesic (p : M) (v : TangentSpace I p) :
   (isMIntegralCurveOn_maximalIntegralCurve_geodesicSpray p v).isGeodesicCurveOn_proj
     isOpen_geodesicInterval.uniqueDiffOn
 
-/-- The maximal geodesic has the prescribed initial data on its maximal interval. -/
+/-- When zero lies in the maximal geodesic interval, the maximal geodesic has the
+prescribed initial data, even on a manifold with boundary. -/
+theorem isGeodesicCurveOnFrom_maximalGeodesic_of_zero_mem {p : M} {v : TangentSpace I p}
+    (h0 : 0 ∈ geodesicInterval I M p v) :
+    IsGeodesicCurveOnFrom I (maximalGeodesic I M p v) (geodesicInterval I M p v) p v :=
+  (isMIntegralCurveOn_maximalIntegralCurve_geodesicSpray p v).isGeodesicCurveOnFrom_proj
+    isOpen_geodesicInterval.uniqueDiffOn h0 maximalIntegralCurve_zero
+
+/-- On a boundaryless model the maximal geodesic always has the prescribed initial data. -/
 theorem isGeodesicCurveOnFrom_maximalGeodesic [I.Boundaryless] (p : M) (v : TangentSpace I p) :
-    IsGeodesicCurveOnFrom I (maximalGeodesic I M p v) (geodesicInterval I M p v) p v := by
-  have hz := isMIntegralCurveOn_maximalIntegralCurve_geodesicSpray (I := I) p v
-  unfold maximalGeodesic
-  exact hz.isGeodesicCurveOnFrom_proj isOpen_geodesicInterval.uniqueDiffOn
-    zero_mem_geodesicInterval maximalIntegralCurve_zero
+    IsGeodesicCurveOnFrom I (maximalGeodesic I M p v) (geodesicInterval I M p v) p v :=
+  isGeodesicCurveOnFrom_maximalGeodesic_of_zero_mem zero_mem_geodesicInterval
 
 /-- The velocity of a maximal geodesic at zero is its prescribed initial velocity. -/
 @[simp]

@@ -238,12 +238,10 @@ theorem inner_curveVelocity_maximalGeodesic_self [T2Space M]
     inner ℝ (curveVelocity I (maximalGeodesic I M p v) t)
         (curveVelocity I (maximalGeodesic I M p v) t) = inner ℝ v v := by
   have h0 := zero_mem_geodesicInterval_of_mem ht
-  have hsquared := (isGeodesicCurveOn_maximalGeodesic p v).inner_curveVelocityWithin_self_eq
-    isPreconnected_geodesicInterval ht h0
-  have hinitial := maximalIntegralCurve_geodesicSpray h0
-  rw [maximalIntegralCurve_zero] at hinitial
-  rw [← curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ht), hsquared]
-  exact congrArg (fun z : TangentBundle I M ↦ inner ℝ z.snd z.snd) hinitial.symm
+  have h := isGeodesicCurveOnFrom_maximalGeodesic_of_zero_mem h0
+  rw [← curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ht),
+    h.isGeodesicCurveOn.inner_curveVelocityWithin_self_eq isPreconnected_geodesicInterval ht h0]
+  exact congrArg (fun z : TangentBundle I M ↦ inner ℝ z.snd z.snd) h.initial_eq
 
 /-- The speed of a maximal geodesic equals the norm of its initial velocity throughout its
 maximal interval. -/

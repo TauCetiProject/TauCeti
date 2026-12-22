@@ -56,18 +56,18 @@ theorem IsGeodesicCurveOn.exists_mem_nhds_injOn {γ : ℝ → M} {s : Set ℝ}
 end LocalInjectivity
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I 3 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   {p : M} {v : TangentSpace I p}
 
 /-- **Geodesics are locally injective.** A maximal geodesic with nonzero initial velocity is
 injective on a neighbourhood of each parameter of its maximal interval. -/
 theorem exists_mem_nhds_injOn_maximalGeodesic {t : ℝ} (hv : v ≠ 0)
     (ht : t ∈ geodesicInterval I M p v) :
-    ∃ U ∈ 𝓝 t, InjOn (maximalGeodesic I M p v) U := by
-  exact (isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn.exists_mem_nhds_injOn
+    ∃ U ∈ 𝓝 t, InjOn (maximalGeodesic I M p v) U :=
+  (isGeodesicCurveOn_maximalGeodesic p v).exists_mem_nhds_injOn
     (mem_connectedComponentIn ht) (isOpen_geodesicInterval.mem_nhds ht)
     (by simpa only [curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ht)] using
       curveVelocity_maximalGeodesic_ne_zero hv ht)

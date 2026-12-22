@@ -130,17 +130,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {x : M} {K : Set M} {t : ℝ}
 
-/-- The maximal integral curve of `-grad f` is `C¹` on its interval of definition. -/
-theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f) :
-    ContMDiffOn 𝓘(ℝ) I 1 (maximalIntegralCurve (-mgradient I f) x)
-      (maximalIntegralCurveInterval (-mgradient I f) x) :=
-  (contMDiffOn_two_of_isMIntegralCurveOn
-    (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf))
-    fun _ _ ↦ (contMDiff_neg_mgradient_one hf).contMDiffAt).of_le one_le_two
-
 section Trajectories
 
 omit [BoundarylessManifold I M]
+
+/-- The maximal integral curve of `-grad f` is `C¹` on its interval of definition. -/
+theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f) :
+    ContMDiffOn 𝓘(ℝ) I 1 (maximalIntegralCurve (-mgradient I f) x)
+      (maximalIntegralCurveInterval (-mgradient I f) x) := by
+  have h := contMDiff_neg_mgradient_one hf
+  have hγ := isMIntegralCurveOn_maximalIntegralCurve (x := x) h
+  exact hγ.contMDiffOn_one isOpen_maximalIntegralCurveInterval.uniqueDiffOn
+    (h.continuous.comp_continuousOn hγ.continuousOn)
 
 /-- **Reversing time in a global negative gradient trajectory.** If the maximal integral curve of
 `-grad f` through `x` is defined for all time, then run backwards it is the maximal integral curve

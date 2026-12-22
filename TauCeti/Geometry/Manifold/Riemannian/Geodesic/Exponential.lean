@@ -57,6 +57,7 @@ the chosen maximal geodesic then solves the geodesic equation on the whole real 
 * `TauCeti.Manifold.mem_geodesicInterval_iff_smul_mem_expDomain`: the maximal interval of `v` is
   the set of times `t` with `t • v` in the domain.
 * `TauCeti.Manifold.riemannianExp_smul`,
+  `TauCeti.Manifold.isGeodesicCurveOnFrom_riemannianExp_smul_of_zero_mem`,
   `TauCeti.Manifold.isGeodesicCurveOnFrom_riemannianExp_smul`, and
   `TauCeti.Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc`: `exp_p (t • v)` is the maximal
   geodesic at time `t`, on and off its natural interval (where both sides take the junk value), and
@@ -100,6 +101,8 @@ the chosen maximal geodesic then solves the geodesic equation on the whole real 
   a radial exponential curve at zero and differentiability near zero for a `C¹` function.
 * `TauCeti.Manifold.mfderiv_riemannianExp_zero`: the differential of the exponential map at `0`
   is the identity.
+* `TauCeti.Manifold.exists_pos_maximalGeodesic_eq_iff_of_not_sameRay`: radial geodesics in
+  directions on no common ray meet for small nonnegative parameters only at zero parameters.
 * `TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_zero`: the exponential map is a local
   diffeomorphism at `0`.
 * `TauCeti.Manifold.isLocalDiffeomorphOn_riemannianExp_ball` and
@@ -320,13 +323,7 @@ variable [IsManifold I 3 M]
 This holds even on a manifold with boundary, where zero need not lie in the interval. -/
 theorem riemannianExp_smul [T2Space M] (p : M) (v : TangentSpace I p) (t : ℝ) :
     riemannianExp I M p (t • v) = maximalGeodesic I M p v t := by
-  rcases eq_or_ne t 0 with rfl | ht₀
-  · simp
-  by_cases h : t • v ∈ expDomain I M p
-  · rw [riemannianExp_def, maximalGeodesic_smul (mem_expDomain_iff.mp h), mul_one]
-  · rw [riemannianExp_of_notMem_expDomain h]
-    rw [mem_expDomain_iff, mem_geodesicInterval_smul_iff ht₀, mul_one] at h
-    rw [maximalGeodesic_eq_of_not_mem h]
+  rw [riemannianExp_def, maximalGeodesic_smul, mul_one]
 
 /-- The radial exponential is a geodesic on the full open set covered by witnesses.
 This set can be empty when the initial point lies on the boundary. -/
@@ -334,6 +331,14 @@ theorem isGeodesicCurveOn_riemannianExp_smul [T2Space M] (p : M) (v : TangentSpa
     IsGeodesicCurveOn I (fun t : ℝ ↦ riemannianExp I M p (t • v))
       (geodesicInterval I M p v) :=
   (isGeodesicCurveOn_maximalGeodesic p v).congr fun _ _ ↦ riemannianExp_smul _ _ _
+
+/-- If the maximal interval contains zero, the radial exponential curve has the prescribed
+initial data, even on a manifold with boundary. -/
+theorem isGeodesicCurveOnFrom_riemannianExp_smul_of_zero_mem [T2Space M] {p : M}
+    {v : TangentSpace I p} (h0 : 0 ∈ geodesicInterval I M p v) :
+    IsGeodesicCurveOnFrom I (fun t : ℝ ↦ riemannianExp I M p (t • v))
+      (geodesicInterval I M p v) p v :=
+  (isGeodesicCurveOnFrom_maximalGeodesic_of_zero_mem h0).congr fun _ _ ↦ riemannianExp_smul _ _ _
 
 /-- The radial exponential curve `t ↦ exp_p (t • v)` is a geodesic on every nondegenerate closed
 interval `[a, b]` whose endpoints lie in the maximal geodesic interval. -/
@@ -424,9 +429,8 @@ theorem geodesicInterval_eq_preimage_expDomain (p : M) (v : TangentSpace I p) :
 `v` on its maximal geodesic interval. -/
 theorem isGeodesicCurveOnFrom_riemannianExp_smul [T2Space M] (p : M) (v : TangentSpace I p) :
     IsGeodesicCurveOnFrom I (fun t : ℝ ↦ riemannianExp I M p (t • v))
-      (geodesicInterval I M p v) p v := by
-  simpa only [funext (riemannianExp_smul (I := I) (M := M) p v)] using
-    isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v
+      (geodesicInterval I M p v) p v :=
+  isGeodesicCurveOnFrom_riemannianExp_smul_of_zero_mem zero_mem_geodesicInterval
 
 /-- The initial velocity of a radial exponential curve can be read on any parameter set
 with unique derivatives at zero, even when the set omits zero. -/
@@ -731,6 +735,34 @@ theorem _root_.ContMDiffOn.isLocalDiffeomorphAt_riemannianExp_zero [T2Space M]
     IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) I n (riemannianExp I M p) 0 :=
   isLocalDiffeomorphAt_of_mfderiv_eq h (isOpen_expDomain p) (zero_mem_expDomain p)
     BoundarylessManifold.isInteriorPoint hn (mfderiv_riemannianExp_zero (I := I) p).symm
+
+/-- **Radial geodesics in different directions separate.** If the tangent vectors `v` and
+`w` at `p` do not lie on a common ray, the radial geodesics from `p` with these initial
+velocities meet for small nonnegative parameters exactly when both parameters vanish. -/
+theorem exists_pos_maximalGeodesic_eq_iff_of_not_sameRay [T2Space M]
+    {p : M} {v w : TangentSpace I p}
+    (hvw : ¬ SameRay ℝ v w) :
+    ∃ ε > 0, ∀ a ∈ Ico 0 ε, ∀ b ∈ Ico 0 ε,
+      maximalGeodesic I M p v a = maximalGeodesic I M p w b ↔ a = 0 ∧ b = 0 := by
+  have hd := (contMDiffOn_one_riemannianExp (I := I) p).isLocalDiffeomorphAt_riemannianExp_zero
+    le_rfl
+  obtain ⟨U, hU, hinj⟩ := hd.exists_mem_nhds_injOn
+  have hmem (x : TangentSpace I p) : ∀ᶠ a : ℝ in 𝓝 0, a • x ∈ U :=
+    (continuousAt_id.smul continuousAt_const).eventually (by simpa using hU)
+  obtain ⟨ε, hε, hsub⟩ := exists_Ico_subset_of_mem_nhds ((hmem v).and (hmem w)) (exists_gt 0)
+  refine ⟨ε, hε, fun a ha b hb ↦ ⟨fun hab ↦ ?_, ?_⟩⟩
+  · rw [← riemannianExp_smul, ← riemannianExp_smul] at hab
+    have heq : a • v = b • w := hinj (hsub ha).1 (hsub hb).2 hab
+    have hz : a • v = 0 := by
+      by_contra h
+      exact hvw ((SameRay.sameRay_nonneg_smul_right v ha.1).trans
+        (heq.symm ▸ SameRay.sameRay_nonneg_smul_left w hb.1) (fun h' ↦ (h h').elim))
+    have hv : v ≠ 0 := fun h ↦ hvw (by simp [h])
+    have hw : w ≠ 0 := fun h ↦ hvw (by simp [h])
+    exact ⟨(smul_eq_zero.mp hz).resolve_right hv,
+      (smul_eq_zero.mp (heq.symm.trans hz)).resolve_right hw⟩
+  · rintro ⟨rfl, rfl⟩
+    simp
 
 /-- The derivative of a function in exponential coordinates at the origin is its
 manifold derivative at the base point. -/

@@ -273,11 +273,10 @@ section Convergence
 variable [IsManifold I 2 M] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-  [T2Space M] [BoundarylessManifold I M] [T2Space N] [BoundarylessManifold J N]
+  [T2Space M] [T2Space N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
-omit [BoundarylessManifold I M] in
 /-- **The tail length of a lifted trajectory is controlled by the energy on the base.** If the
 maximal trajectory `c` of `-grad g` through `f z` converges to a nondegenerate critical point `x`
 of `g`, and the maximal trajectory `γ` of `-grad (g ∘ f)` through `z` exists for all positive
@@ -299,6 +298,8 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
   filter_upwards [hlen, eventually_ge_atTop 0] with t ht ht0 s
   rw [h.pathELength_maximalIntegralCurve hg fun r hr ↦ hIci (ht0.trans hr.1)]
   exact ht s
+
+variable [BoundarylessManifold I M]
 
 /-- **Lifted trajectories converge exponentially fast into the critical fibre.** Let the maximal
 trajectory `c` of `-grad g` through `f z` converge to a nondegenerate critical point `x` of `g`,

@@ -140,7 +140,7 @@ section Distance
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {γ : ℝ → M} {p : M}
@@ -214,6 +214,7 @@ namespace TauCeti
 on its Riemannian extended distance to the limit, for every nonnegative time. No compact trap,
 criticality hypothesis on the limit or metric space structure on `M` needs to be supplied. -/
 theorem IsMorse.exists_riemannianEDist_le_mul_exp_of_tendsto_neg_mgradient
+    [BoundarylessManifold I M]
     (hf : IsMorse I f) (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0))
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ C > 0, ∃ c > 0, ∀ t ≥ 0,

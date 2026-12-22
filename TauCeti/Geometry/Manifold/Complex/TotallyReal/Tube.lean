@@ -27,8 +27,8 @@ estimates for `J`-holomorphic curves with boundary on `L` are written.
 * **The zero section.** For a `C¹` metric the tube sends the zero section to the submanifold,
   `exp_{ι y} (J dι_y 0) = ι y` (`TauCeti.ContMDiffAlmostComplexStructure.normalExp_zeroSection`).
 * **Regularity.** For a `C¹` metric the domain contains the zero section. It is open for a `C²`
-  metric and a `C¹` map `ι` on a boundaryless Hausdorff ambient manifold. For a smooth ambient
-  metric the tube is `C^m` there when `J` is `C^m` and `ι` is `C^(m + 1)`
+  metric and a `C¹` map `ι` on a boundaryless Hausdorff ambient manifold. For `1 ≤ m`, the tube
+  is `C^m` there when `J` is `C^m` and both the metric and `ι` are `C^(m + 1)`
   (`TauCeti.ContMDiffAlmostComplexStructure.contMDiffOn_normalExp`).
 * **The differential along the zero section.** In the splitting of the tangent space of the tangent
   bundle along its zero section, the differential of the tube at `(y, 0)` sends `(u, v)` to
@@ -38,8 +38,8 @@ estimates for `J`-holomorphic curves with boundary on `L` are written.
   (`TauCeti.IsMaximalTotallyReal.bijective_coprod`), so the differential is invertible
   (`TauCeti.ContMDiffAlmostComplexStructure.isInvertible_mfderiv_normalExp_zeroSection`).
 * **Tube coordinates.** Suppose `M` and `N` are smooth finite-dimensional boundaryless manifolds,
-  `M` is Hausdorff with a smooth metric, `J` is `C^m` with `1 ≤ m` and `ι` is `C^(m + 1)`. For a
-  maximal totally real map of half the ambient dimension, the candidate tube map is then a
+  `M` is Hausdorff with a `C^(m + 1)` metric, `J` is `C^m` with `1 ≤ m` and `ι` is `C^(m + 1)`.
+  For a maximal totally real map of half the ambient dimension, the candidate tube map is a
   `C^m` local diffeomorphism at every point of the zero section
   (`TauCeti.ContMDiffAlmostComplexStructure.isLocalDiffeomorphAt_normalExp_zeroSection`).
   If `M` is second countable, `N` nonempty and `ι` a totally real embedding, the map restricts
@@ -91,7 +91,7 @@ variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 /-- The **`J`-normal exponential** of a map `ι : N → M`: the tangent vector `v` at `y` goes to
 `exp_{ι y} (J dι_y v)`, the ambient exponential of its image under `J ∘ dι_y`. For a totally real
 embedding the vectors `J dι_y v` span a complement of the tangent image, making this a candidate
-tube parametrization. For the coordinate theorem with smooth ambient metric, see
+tube parametrization. For the coordinate theorem, see
 `TauCeti.ContMDiffAlmostComplexStructure.exists_partialDiffeomorph_normalExp_subset`.
 Outside its natural domain
 (`TauCeti.ContMDiffAlmostComplexStructure.normalExpDomain`) it takes the base point `ι y` as a junk
@@ -154,6 +154,16 @@ private theorem contMDiff_apply_mfderiv {m : ℕ∞} (hmn : m ≤ n) (hι : Cont
   J.contMDiff_apply hmn ((hι.of_le (le_self_add.trans hk)).comp
     (contMDiff_proj (TangentSpace I' (M := N)))) (hι.contMDiff_tangentMap hk)
 
+variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- The tube inherits the regularity of the ambient exponential by composition with `J ∘ dι`
+on the tangent bundle. -/
+theorem contMDiffOn_normalExp_of_contMDiffOn_riemannianExp {m : ℕ∞}
+    (he : ContMDiffOn I.tangent I m (fun z : TangentBundle I M ↦
+      Manifold.riemannianExp I M z.proj z.snd) {z | z.snd ∈ Manifold.expDomain I M z.proj})
+    (hmn : m ≤ n) (hι : ContMDiff I' I k ι) (hk : (m : ℕ∞ω) + 1 ≤ k) :
+    ContMDiffOn I'.tangent I m (J.normalExp (I' := I') ι) (J.normalExpDomain ι) :=
+  he.comp (J.contMDiff_apply_mfderiv ι hmn hι hk).contMDiffOn fun _ hp ↦ hp
+
 variable [I.Boundaryless] [T2Space M]
 
 variable [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
@@ -163,15 +173,20 @@ theorem isOpen_normalExpDomain (hι : ContMDiff I' I k ι) (hk : 1 ≤ k) :
   Manifold.isOpen_setOfPred_mem_expDomain.preimage
     (J.contMDiff_apply_mfderiv ι (m := 0) zero_le hι (by simpa using hk)).continuous
 
-variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- **Regularity of the tube.** The `J`-normal exponential is `C^m` on its natural domain when `J`
-is `C^m` and `ι` is `C^(m + 1)`. -/
-theorem contMDiffOn_normalExp {m : ℕ∞} (hmn : m ≤ n) (hι : ContMDiff I' I k ι)
-    (hk : (m : ℕ∞ω) + 1 ≤ k) :
-    ContMDiffOn I'.tangent I m (J.normalExp (I' := I') ι) (J.normalExpDomain ι) :=
-  ((Manifold.contMDiffOn_riemannianExp_tangentBundle (I := I) (M := M)).of_le
-    (by exact_mod_cast le_top)).comp (J.contMDiff_apply_mfderiv ι hmn hι hk).contMDiffOn
-    fun _ hp ↦ hp
+variable [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+  {r : ℕ∞ω} [IsContMDiffRiemannianBundle I r E (fun x : M ↦ TangentSpace I x)]
+
+/-- **Regularity of the tube.** For a C² metric the tube is continuous when `ι` is C¹. It is
+`C^m` on its natural domain when `J` is `C^m` and both the metric and `ι` are `C^(m + 1)`. -/
+theorem contMDiffOn_normalExp {m : ℕ∞} (hr : (m : ℕ∞ω) + 1 ≤ r)
+    (hmn : m ≤ n) (hι : ContMDiff I' I k ι) (hk : (m : ℕ∞ω) + 1 ≤ k) :
+    ContMDiffOn I'.tangent I m (J.normalExp (I' := I') ι) (J.normalExpDomain ι) := by
+  refine J.contMDiffOn_normalExp_of_contMDiffOn_riemannianExp ι ?_ hmn hι hk
+  by_cases hm : 1 ≤ m
+  · exact Manifold.contMDiffOn_riemannianExp_tangentBundle_of_le (m := ∞) hm
+      (by simp) hr
+  · exact Manifold.contMDiffOn_one_riemannianExp_tangentBundle.of_le
+      (by exact_mod_cast (le_of_not_ge hm))
 
 end Regularity
 
@@ -193,9 +208,7 @@ theorem mfderiv_normalExp_zeroSection_apply (hn : 1 ≤ n) (hι : ContMDiff I' I
       mfderiv I' I ι y u + J (ι y) (mfderiv I' I ι y v) := by
   have hd : MDifferentiableAt I'.tangent I (J.normalExp ι)
       (zeroSection F (TangentSpace I' (M := N)) y) :=
-    ((Manifold.contMDiffOn_one_riemannianExp_tangentBundle.comp
-      (J.contMDiff_apply_mfderiv ι hn hι (by exact_mod_cast hk)).contMDiffOn
-      (fun _ hp ↦ hp)).contMDiffAt
+    ((J.contMDiffOn_normalExp ι (r := 2) (by norm_num) hn hι (by exact_mod_cast hk)).contMDiffAt
       ((J.isOpen_normalExpDomain ι hι (le_trans (by norm_num) hk)).mem_nhds
         (J.zeroSection_mem_normalExpDomain ι y))).mdifferentiableAt one_ne_zero
   exact Bundle.mfderiv_riemannianExp_fiberwise_zeroSection_apply
@@ -236,7 +249,10 @@ end Differential
 
 section Coordinates
 
-variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+/-! For coordinates of order `m ≥ 1`, the metric needs only `m + 1` derivatives. -/
+
+variable [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+  {r : ℕ∞ω} [IsContMDiffRiemannianBundle I r E (fun x : M ↦ TangentSpace I x)]
 
 variable [FiniteDimensional ℝ F] [I.Boundaryless] [I'.Boundaryless] [T2Space M]
   [IsManifold I' ∞ N] {k : ℕ∞ω}
@@ -246,7 +262,8 @@ structure, `1 ≤ m`, and a `C^(m + 1)` maximal totally real map of half the amb
 `J`-normal exponential is a `C^m` local diffeomorphism at every point of the zero section. No
 embedding is needed. -/
 theorem isLocalDiffeomorphAt_normalExp_zeroSection {m : ℕ∞}
-    (hm : 1 ≤ m) (hmn : m ≤ n) (hι : ContMDiff I' I k ι)
+    (hm : 1 ≤ m) (hr : (m : ℕ∞ω) + 1 ≤ r) (hmn : m ≤ n)
+    (hι : ContMDiff I' I k ι)
     (hJι : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt ι)
     (hdim : 2 * Module.finrank ℝ F = Module.finrank ℝ E) (hk : (m : ℕ∞ω) + 1 ≤ k) (y : N) :
     IsLocalDiffeomorphAt I'.tangent I m (J.normalExp ι)
@@ -255,7 +272,7 @@ theorem isLocalDiffeomorphAt_normalExp_zeroSection {m : ℕ∞}
   have hm' : (1 : ℕ∞ω) ≤ m := by exact_mod_cast hm
   have hk2 : (1 : ℕ∞ω) + 1 ≤ k := le_trans (by gcongr) hk
   obtain ⟨e, he⟩ := J.isInvertible_mfderiv_normalExp_zeroSection ι (hm.trans hmn) hι hJι hdim hk2 y
-  exact isLocalDiffeomorphAt_of_mfderiv_eq (J.contMDiffOn_normalExp ι hmn hι hk)
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (J.contMDiffOn_normalExp ι hr hmn hι hk)
     (J.isOpen_normalExpDomain ι hι (le_trans le_add_self hk2))
     (J.zeroSection_mem_normalExpDomain ι y) BoundarylessManifold.isInteriorPoint hm' he
 
@@ -267,7 +284,8 @@ prescribed open neighbourhood `O` of `ι (N)`. Neither compactness nor closednes
 needed. -/
 theorem exists_partialDiffeomorph_normalExp_subset {m : ℕ∞} [SecondCountableTopology M]
     [Nonempty N]
-    (hm : 1 ≤ m) (hmn : m ≤ n) (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι)
+    (hm : 1 ≤ m) (hr : (m : ℕ∞ω) + 1 ≤ r) (hmn : m ≤ n)
+    (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι)
     (hk : (m : ℕ∞ω) + 1 ≤ k) {O : Set M} (hO : IsOpen O) (hιO : range ι ⊆ O) :
     ∃ Φ : PartialDiffeomorph I'.tangent I (TangentBundle I' N) M m,
       (∀ y, zeroSection F (TangentSpace I' (M := N)) y ∈ Φ.source) ∧
@@ -276,7 +294,7 @@ theorem exists_partialDiffeomorph_normalExp_subset {m : ℕ∞} [SecondCountable
   have : T2Space N := h.isSmoothEmbedding.isEmbedding.t2Space
   have hk1 : (1 : ℕ∞ω) ≤ k := le_trans (le_trans (by exact_mod_cast hm) le_self_add) hk
   exact exists_partialDiffeomorph_near_zeroSection_of_isLocalDiffeomorphAt
-    (J.isLocalDiffeomorphAt_normalExp_zeroSection ι hm hmn h.isSmoothEmbedding.contMDiff
+    (J.isLocalDiffeomorphAt_normalExp_zeroSection ι hm hr hmn h.isSmoothEmbedding.contMDiff
       h.isMaximalTotallyRealMap h.two_mul_finrank hk)
     (J.isOpen_normalExpDomain ι h.isSmoothEmbedding.contMDiff hk1)
     (J.zeroSection_mem_normalExpDomain ι) hO (by rwa [J.normalExp_comp_zeroSection ι])
@@ -291,7 +309,8 @@ theorem exists_partialDiffeomorph_normalExp_norm_lt_subset {m : ℕ∞} [SecondC
     [Nonempty N]
     [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
     [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace I' y)]
-    (hm : 1 ≤ m) (hmn : m ≤ n) (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι)
+    (hm : 1 ≤ m) (hr : (m : ℕ∞ω) + 1 ≤ r) (hmn : m ≤ n)
+    (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι)
     (hk : (m : ℕ∞ω) + 1 ≤ k) {O : Set M} (hO : IsOpen O) (hιO : range ι ⊆ O) :
     ∃ (Φ : PartialDiffeomorph I'.tangent I (TangentBundle I' N) M m)
         (r : C^∞⟮I', N; 𝓘(ℝ), ℝ⟯),
@@ -303,7 +322,7 @@ theorem exists_partialDiffeomorph_normalExp_norm_lt_subset {m : ℕ∞} [SecondC
   have : LocallyCompactSpace H' := I'.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H' N
   obtain ⟨Φ₀, hzero, -, hΦ₀O, -, hΦ₀⟩ :=
-    J.exists_partialDiffeomorph_normalExp_subset ι hm hmn h hk hO hιO
+    J.exists_partialDiffeomorph_normalExp_subset ι hm hr hmn h hk hO hιO
   obtain ⟨Φ, r, hΦ, hr, hsource, htarget⟩ :=
     Φ₀.exists_source_eq_norm_lt_bundle (I := I') (n := ⊤) hzero
   exact ⟨Φ, r, hΦ.trans hΦ₀, hr, hsource, htarget.trans hΦ₀O⟩
