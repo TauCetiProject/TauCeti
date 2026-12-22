@@ -121,22 +121,20 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass (S
     _ ≤ c * volume A := by gcongr
 
 private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : Measure V)
-    {D E : Set Sᗮ} (hE : MeasurableSet E) (hdis : Disjoint D E) {B m : ℝ}
+    {D E : Set Sᗮ} (hE : MeasurableSet E) (hdis : Disjoint D E) {B : ℝ} {m : ℝ≥0}
     (hB : 0 ≤ B) (hDB : D ⊆ closedBall 0 B) (hEB : E ⊆ closedBall 0 B)
     (hlowD : (volume : Measure S) ≤
       (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map S.orthogonalProjectionOnto)
     (hlowE : (volume : Measure S) ≤
       (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' E)).map S.orthogonalProjectionOnto)
-    (hm₀ : 0 ≤ m) (hm : m < 2)
-    (hupper : ∀ R > 0, μ (ball (0 : V) R) ≤ ENNReal.ofReal m * volume (ball (0 : S) R)) :
+    (hm : m < 2)
+    (hupper : ∀ R > 0, μ (ball (0 : V) R) ≤ (m : ℝ≥0∞) * volume (ball (0 : S) R)) :
     False := by
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
   obtain ⟨R, hR, hsmall⟩ :=
-    (volume : Measure S).exists_pos_mul_addHaar_ball_add_lt_mul_addHaar_ball 0 hm₀ hm hB
-  have hsmall' : ENNReal.ofReal m * volume (ball (0 : S) (R + B)) <
-      2 * volume (ball (0 : S) R) := by simpa only [ENNReal.ofReal_ofNat] using hsmall
-  apply not_le_of_gt hsmall'
+    (volume : Measure S).exists_pos_mul_addHaar_ball_add_lt_mul_addHaar_ball 0 hm hB
+  apply not_le_of_gt hsmall
   let A := p ⁻¹' ball (0 : S) R ∩ q ⁻¹' D
   let C := p ⁻¹' ball (0 : S) R ∩ q ⁻¹' E
   have hAC : Disjoint A C := (hdis.preimage q).mono inter_subset_right inter_subset_right
@@ -161,8 +159,8 @@ of every positive-radius ball about the origin is bounded by a fixed coefficient
 times the plane ball volume. -/
 theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {m : ℝ} (hm₀ : 0 ≤ m) (hm : m < 2)
-    (hupper : ∀ R > 0, μ (ball (0 : V) R) ≤ ENNReal.ofReal m * volume (ball (0 : S) R))
+    (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {m : ℝ≥0} (hm : m < 2)
+    (hupper : ∀ R > 0, μ (ball (0 : V) R) ≤ (m : ℝ≥0∞) * volume (ball (0 : S) R))
     {x y : V} (hx : ∃ᶠ ε in 𝓝[>] 0, volume (ball (0 : S) ε) ≤ μ (ball x ε))
     (hy : ∃ᶠ ε in 𝓝[>] 0, volume (ball (0 : S) ε) ≤ μ (ball y ε)) :
     Sᗮ.orthogonalProjectionOnto x = Sᗮ.orthogonalProjectionOnto y := by
@@ -193,6 +191,6 @@ theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule
   have hlowE :=
     S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hE hyE hy
   exact not_disjoint_of_ball_growth_lt_two S μ hE.measurableSet hdis hB
-    (hfit (q x) (le_max_left ..)) (hfit (q y) (le_max_right ..)) hlowD hlowE hm₀ hm hupper
+    (hfit (q x) (le_max_left ..)) (hfit (q y) (le_max_right ..)) hlowD hlowE hm hupper
 
 end Submodule
