@@ -18,8 +18,8 @@ idempotents `b₀ = (1 + r + r²)/3` and `b₁ = (2 - r - r²)/3 = 1 - b₀` of 
 idempotents for `O = ℤ₂`. With `TauCeti.blockCharacters`:
 
 * the trivial and the sign character belong to `b₀`, on which their value is `1`, and not to `b₁`;
-* the standard character belongs to `b₁`, on which its value is `2`, and not to `b₀`, on which its
-  value is `(2 - 1 - 1)/3 = 0`;
+* the standard character does not belong to `b₀`, on which its value is `(2 - 1 - 1)/3 = 0`, so it
+  belongs to `b₁ = 1 - b₀`;
 * every irreducible character belongs to `1`, and none belongs to `0`.
 -/
 
@@ -72,8 +72,8 @@ theorem isIdempotentElem_b₀ : IsIdempotentElem (b₀ O) := by
       (3 : O) • (1 + of O S₃ r + of O S₃ r * of O S₃ r) := by
     rw [ofNat_smul_eq_nsmul O 3]
     linear_combination (norm := noncomm_ring) (1 + 1 + of O S₃ r) * h
-  rw [Subalgebra.coe_mul, coe_b₀, map_pow, pow_two, smul_mul_smul_comm, h3, smul_smul, mul_assoc,
-    invOf_mul_self, mul_one]
+  rw [Subalgebra.coe_mul, coe_b₀, map_pow, pow_two, smul_mul_smul_comm, h3]
+  simp [smul_smul, mul_assoc]
 
 /-- The central idempotent `b₁ = 1 - b₀ = (2 - r - r²)/3` of `O[S₃]`. -/
 noncomputable def b₁ : Subalgebra.center O (MonoidAlgebra O S₃) := 1 - b₀ O
@@ -102,45 +102,31 @@ theorem sum_b₀ (χ : S₃ → K) :
     zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   ring
 
-/-- The value on `b₁` of a function `χ` on `S₃`. -/
-theorem sum_b₁ (χ : S₃ → K) :
-    ∑ g, algebraMap O K ((b₁ O : MonoidAlgebra O S₃).coeff g) * χ g =
-      (2 * χ 1 - χ r - χ (r ^ 2)) / 3 := by
-  have h : ∑ g, algebraMap O K ((1 : MonoidAlgebra O S₃).coeff g) * χ g = χ 1 := by
-    simp [one_def, coeff_single, Finsupp.single_apply, apply_ite (algebraMap O K)]
-  have h0 := sum_b₀ (O := O) χ
-  simp only [b₁, AddSubgroupClass.coe_sub, OneMemClass.coe_one, coeff_sub, sub_apply, map_sub,
-    sub_mul, Finset.sum_sub_distrib, h, h0]
-  ring
+variable (O K) in
+/-- The characters of `b₁ = 1 - b₀` are the irreducible characters that do not belong to `b₀`. -/
+theorem blockCharacters_b₁ : blockCharacters K (b₁ O : MonoidAlgebra O S₃) =
+    irreducibleCharacters K S₃ \ blockCharacters K (b₀ O : MonoidAlgebra O S₃) := by
+  rw [b₁, AddSubgroupClass.coe_sub, OneMemClass.coe_one,
+    blockCharacters_one_sub (isIdempotentElem_b₀ O)]
 
 variable (K) in
 /-- The sign character of `S₃` with values in `K`. -/
 noncomputable abbrev signCharacter : S₃ →* Kˣ :=
   (Units.map (Int.castRingHom K).toMonoidHom).comp Equiv.Perm.sign
 
--- The trivial character belongs to `b₀` and not to `b₁`.
-example : (fun _ ↦ 1 : S₃ → K) ∈ blockCharacters K (b₀ O : MonoidAlgebra O S₃) := by
+/-- The trivial character belongs to `b₀`. -/
+theorem one_mem_blockCharacters_b₀ :
+    (fun _ ↦ 1 : S₃ → K) ∈ blockCharacters K (b₀ O : MonoidAlgebra O S₃) := by
   rw [mem_blockCharacters_iff_sum_ne_zero (isIdempotentElem_b₀ O) one_mem_irreducibleCharacters,
     sum_b₀]
   norm_num
 
-example : (fun _ ↦ 1 : S₃ → K) ∉ blockCharacters K (b₁ O : MonoidAlgebra O S₃) := by
-  rw [mem_blockCharacters_iff_sum_ne_zero (isIdempotentElem_b₁ O)
-    one_mem_irreducibleCharacters, sum_b₁]
-  norm_num
-
--- The sign character belongs to `b₀` and not to `b₁`.
-example : (fun g ↦ (signCharacter K g : K)) ∈ blockCharacters K (b₀ O : MonoidAlgebra O S₃) := by
+/-- The sign character belongs to `b₀`. -/
+theorem sign_mem_blockCharacters_b₀ :
+    (fun g ↦ (signCharacter K g : K)) ∈ blockCharacters K (b₀ O : MonoidAlgebra O S₃) := by
   rw [mem_blockCharacters_iff_sum_ne_zero (isIdempotentElem_b₀ O)
     (MonoidHom.coe_mem_irreducibleCharacters _), sum_b₀]
-  simp [sign_finRotate]
-  norm_num
-
-example : (fun g ↦ (signCharacter K g : K)) ∉ blockCharacters K (b₁ O : MonoidAlgebra O S₃) := by
-  rw [mem_blockCharacters_iff_sum_ne_zero (isIdempotentElem_b₁ O)
-    (MonoidHom.coe_mem_irreducibleCharacters _), sum_b₁]
-  simp [sign_finRotate]
-  norm_num
+  norm_num [sign_finRotate]
 
 /-- The standard character of `S₃` is an irreducible character. -/
 theorem character_standard_mem_irreducibleCharacters :
@@ -148,20 +134,33 @@ theorem character_standard_mem_irreducibleCharacters :
   have := isIrreducible_standardRepresentation_fin_three (k := K) three_ne_zero
   character_mem_irreducibleCharacters _
 
--- The standard character belongs to `b₁` and not to `b₀`.
-example : (standardRepresentation K (Fin 3)).character ∈
-    blockCharacters K (b₁ O : MonoidAlgebra O S₃) := by
-  rw [mem_blockCharacters_iff_sum_ne_zero (isIdempotentElem_b₁ O)
-    character_standard_mem_irreducibleCharacters, sum_b₁]
-  simp +decide only [char_standardRepresentation_fin_three]
-  norm_num
-
-example : (standardRepresentation K (Fin 3)).character ∉
-    blockCharacters K (b₀ O : MonoidAlgebra O S₃) := by
+/-- The standard character does not belong to `b₀`. -/
+theorem character_standard_notMem_blockCharacters_b₀ :
+    (standardRepresentation K (Fin 3)).character ∉
+      blockCharacters K (b₀ O : MonoidAlgebra O S₃) := by
   rw [mem_blockCharacters_iff_sum_ne_zero (isIdempotentElem_b₀ O)
     character_standard_mem_irreducibleCharacters, sum_b₀]
   simp +decide only [char_standardRepresentation_fin_three]
   norm_num
+
+-- So `b₁` has the standard character, and neither the trivial nor the sign character.
+example : (standardRepresentation K (Fin 3)).character ∈
+    blockCharacters K (b₁ O : MonoidAlgebra O S₃) :=
+  blockCharacters_b₁ O K ▸ ⟨character_standard_mem_irreducibleCharacters,
+    character_standard_notMem_blockCharacters_b₀⟩
+
+example : (fun _ ↦ 1 : S₃ → K) ∉ blockCharacters K (b₁ O : MonoidAlgebra O S₃) :=
+  blockCharacters_b₁ O K ▸ fun h ↦ h.2 one_mem_blockCharacters_b₀
+
+example : (fun g ↦ (signCharacter K g : K)) ∉ blockCharacters K (b₁ O : MonoidAlgebra O S₃) :=
+  blockCharacters_b₁ O K ▸ fun h ↦ h.2 sign_mem_blockCharacters_b₀
+
+-- No character belongs to both `b₀` and `b₁`, because `b₀ b₁ = 0`.
+example : blockCharacters K (b₀ O : MonoidAlgebra O S₃) ∩
+    blockCharacters K (b₁ O : MonoidAlgebra O S₃) = ∅ := by
+  have h : b₀ O * b₁ O = 0 := (isIdempotentElem_b₀ O).mul_one_sub_self
+  rw [← blockCharacters_mul (isIdempotentElem_b₀ O) (isIdempotentElem_b₁ O),
+    ← Subalgebra.coe_mul, h, Subalgebra.coe_zero, blockCharacters_zero]
 
 -- All three characters belong to `1` and none to `0`.
 example : blockCharacters K (1 : MonoidAlgebra O S₃) = irreducibleCharacters K S₃ := by simp

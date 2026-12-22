@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.Completeness
 public import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
 -- `FDRep.character_mem_irreducibleCharacters` is stated for a simple object of `FDRep k G`.
 public import TauCeti.RepresentationTheory.Simple.Basic
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.CharacterTable.Complement
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.RepresentationTheory.FDRep.Basic
@@ -17,6 +18,7 @@ import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Irreducible
 -- Non-public: a linear character is the character of its line `Representation.ofLinearCharacter`.
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 
 /-!
 # The character table of a finite group
@@ -55,6 +57,8 @@ take their familiar Hermitian form, because inversion conjugates character value
 
 ## Main results
 
+* `TauCeti.finite_irreducibleCharacters`: there are finitely many irreducible characters over any
+  field `k`, algebraically closed or not, with `k[G]` semisimple.
 * `TauCeti.card_irreducibleCharacters`: **`G` has as many irreducible characters as conjugacy
   classes**, so the table is square; `TauCeti.character_mem_irreducibleCharacters` is the statement
   that no irreducible character is missing from it, and `MonoidHom.coe_mem_irreducibleCharacters`
@@ -216,6 +220,22 @@ theorem exists_monoidHom_eq_of_mem_irreducibleCharacters_of_isMulCommutative [Is
   simp [Representation.character, hα,
     Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative ρ]
 
+variable (k G) in
+/-- **There are finitely many irreducible characters** over any field `k`, algebraically closed or
+not, for which `k[G]` is semisimple: a semisimple ring has finitely many simple modules up to
+isomorphism. -/
+instance finite_irreducibleCharacters [IsSemisimpleRing (MonoidAlgebra k G)] :
+    Finite (irreducibleCharacters k G) := by
+  choose n ρ hρ hχ using fun χ : irreducibleCharacters k G ↦
+    mem_irreducibleCharacters_iff.mp χ.property
+  have (χ : irreducibleCharacters k G) : IsSimpleModule (MonoidAlgebra k G) (ρ χ).asModule :=
+    (_root_.Representation.irreducible_iff_isSimpleModule_asModule _).mp (hρ χ)
+  -- Isomorphic simple modules have the same character.
+  refine .of_injective (fun χ ↦ simpleModuleClass (MonoidAlgebra k G) (ρ χ).asModule)
+    fun χ ψ h ↦ Subtype.ext ?_
+  obtain ⟨φ⟩ := Representation.nonempty_equiv_iff.mpr (simpleModuleClass_eq_iff.mp h)
+  rw [← hχ, ← hχ, _root_.Representation.char_iso φ]
+
 variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
 
 variable (k G)
@@ -238,10 +258,6 @@ theorem nonempty_equiv_conjClasses_irreducibleCharacters :
     have := hσ
     obtain ⟨C, ⟨e⟩⟩ := ClassFunction.exists_nonempty_equiv ρ hind rfl σ
     exact ⟨C, Subtype.ext (_root_.Representation.char_iso e).symm⟩
-
-instance : Finite (irreducibleCharacters k G) :=
-  have := finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
-  Finite.of_equiv _ (nonempty_equiv_conjClasses_irreducibleCharacters k G).some
 
 /-- **A group with invertible order has as many irreducible characters as conjugacy classes.** -/
 theorem card_irreducibleCharacters :

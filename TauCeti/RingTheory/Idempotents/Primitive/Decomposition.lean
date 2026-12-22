@@ -237,13 +237,12 @@ theorem exists_completeOrthogonalIdempotents_isPrimitiveIdempotent [IsArtinianRi
 be a commutative ring that embeds in an Artinian commutative ring `B`, and `φ` a ring homomorphism
 from `A` to a nontrivial ring that sends every idempotent to `0` or `1`. Then `φ` sends some
 primitive idempotent of `A` to `1`. The ring `A` itself need not be Artinian: for instance the
-center of `ℤ[G]` embeds in the center of `ℚ[G]`.
-
-Among the idempotents of `A` sent to `1`, take one, `e`, generating a minimal ideal of `B`. -/
+center of `ℤ[G]` embeds in the center of `ℚ[G]`. -/
 theorem exists_isPrimitiveIdempotent_map_eq_one {A B E : Type*} [CommRing A] [CommRing B]
     [IsArtinianRing B] [Ring E] [Nontrivial E] {F : A →+* B} (hF : Function.Injective F)
     (φ : A →+* E) (h01 : ∀ a, IsIdempotentElem a → φ a = 0 ∨ φ a = 1) :
     ∃ e, IsPrimitiveIdempotent e ∧ φ e = 1 := by
+  -- Among the idempotents of `A` sent to `1`, take one, `e`, generating a minimal ideal of `B`.
   obtain ⟨_, ⟨e, ⟨he, he1⟩, rfl⟩, hmin⟩ := IsArtinian.set_has_minimal
     ((fun b ↦ Ideal.span {F b}) '' {b | IsIdempotentElem b ∧ φ b = 1})
     ⟨_, 1, ⟨.one, map_one _⟩, rfl⟩

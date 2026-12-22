@@ -28,7 +28,9 @@ finite-dimensional, its monoid algebra maps onto its endomorphisms
 `ρ.asModule` by `Representation.IsAbsolutelyIrreducible.lsmul_surjective`), and it is irreducible
 (`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
 field every finite-dimensional irreducible representation is absolutely irreducible
-(`Representation.IsIrreducible.isAbsolutelyIrreducible`).
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`), and over any field a finite-dimensional
+irreducible representation with a one-dimensional endomorphism ring is absolutely irreducible
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`).
 `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
 commuting with a representation whose image spans `Module.End k V` is scalar.
@@ -120,6 +122,19 @@ theorem IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surj
     (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
     ρ.IsAbsolutelyIrreducible :=
   ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ h⟩
+
+/-- **An irreducible representation with a one-dimensional endomorphism ring is absolutely
+irreducible**, for the endomorphisms of `ρ.asModule` over the monoid algebra. -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one [FiniteDimensional k V]
+    {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
+    (h : Module.finrank k (Module.End (MonoidAlgebra k G) ρ.asModule) = 1) :
+    ρ.IsAbsolutelyIrreducible := by
+  have : IsSimpleModule (MonoidAlgebra k G) ρ.asModule :=
+    (irreducible_iff_isSimpleModule_asModule ρ).mp hρ
+  have hbij := Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h
+  refine hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦ ?_
+  obtain ⟨c, hc⟩ := hbij.2 (IntertwiningMap.equivAlgEnd ρ f)
+  exact ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
 
 /-- The image of an absolutely irreducible representation under an equivalence is absolutely
 irreducible: the operators `σ g` are the conjugates of the `ρ g` by the equivalence. -/
