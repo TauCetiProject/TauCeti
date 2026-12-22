@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
+public import TauCeti.MeasureTheory.Group.Circle
+import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
@@ -25,6 +27,12 @@ For a finite circle measure `μ`, the real part of its Herglotz transform at the
 `(z - i) / (z + i)` is the Poisson representation `μ {1} Im z + π P[ν](z)`, where
 `dν = (1 + x ^ 2) dρ` for the Cayley pushforward `ρ` of `μ`
 (`MeasureTheory.Measure.im_I_mul_herglotzTransform_cayley_eq`).
+
+The boundary Cayley map `C(x) = (x - i)/(x + i)` carries `Π / π` to normalised arc length
+`dθ / 2π` (`TauCeti.map_boundaryCayley_smul_upperHalfPlanePoissonMeasure`), which gives the change
+of variables `(1/2π) ∫ f(e^{iθ}) dθ = (1/π) ∫ f(C(x)) dx / (1 + x ^ 2)`
+(`TauCeti.integral_normalizedCircleArcLength_eq_integral_comp_boundaryCayley`), with its
+almost-everywhere and integrability forms.
 -/
 
 public section
@@ -75,6 +83,72 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable {h : ℝ →
   rw [abs_of_pos (by positivity)]
   congr 1
   ring
+
+/-- **The Cayley image of the Poisson measure is normalised arc length**:
+`C_*(Π / π) = dθ / 2π` for the boundary Cayley map `C`. -/
+theorem map_boundaryCayley_smul_upperHalfPlanePoissonMeasure :
+    (ENNReal.ofReal π⁻¹ • upperHalfPlanePoissonMeasure).map boundaryCayley =
+      normalizedCircleArcLength := by
+  have hA : Measurable cayleyAngle :=
+    (continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cayleyAngle x).continuousAt).measurable
+  -- The substitution `θ = cayleyAngle x` carries `2 dx / (1 + x ^ 2)` to `dθ` on `(0, 2π)`.
+  have hcov := map_withDensity_abs_det_fderiv_eq_addHaar volume (nullMeasurableSet_univ (α := ℝ))
+    (fun x _ ↦ (hasDerivAt_cayleyAngle x).hasFDerivAt.hasFDerivWithinAt)
+    cayleyAngle_injective.injOn
+  simp only [ContinuousLinearMap.det_toSpanSingleton, Measure.restrict_univ, image_univ,
+    range_cayleyAngle] at hcov
+  have hexp := (measurePreserving_circleExp_restrict_Ioo 0).map_eq
+  rw [zero_add] at hexp
+  have hd : ENNReal.ofReal π⁻¹ • upperHalfPlanePoissonMeasure = ENNReal.ofReal (2 * π)⁻¹ •
+      volume.withDensity fun x ↦ ENNReal.ofReal |2 * (1 + x ^ 2)⁻¹| := by
+    rw [upperHalfPlanePoissonMeasure_eq_withDensity, ← withDensity_smul _ (by fun_prop),
+      ← withDensity_smul _ (by fun_prop)]
+    congr 1
+    ext x
+    rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, abs_of_pos (by positivity),
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    field_simp
+  calc (ENNReal.ofReal π⁻¹ • upperHalfPlanePoissonMeasure).map boundaryCayley
+      = ENNReal.ofReal (2 * π)⁻¹ • ((volume.withDensity fun x ↦
+          ENNReal.ofReal |2 * (1 + x ^ 2)⁻¹|).map cayleyAngle).map Circle.exp := by
+        rw [hd, Measure.map_smul _ continuous_boundaryCayley.aemeasurable,
+          Measure.map_map Circle.exp.continuous.measurable hA, ← funext exp_cayleyAngle]
+        rfl
+    _ = normalizedCircleArcLength := by rw [hcov, hexp, normalizedCircleArcLength_def]
+
+/-- A property holds almost everywhere for normalised arc length exactly when it holds at `C(x)`
+for almost every real `x`, for the boundary Cayley map `C`. -/
+theorem ae_normalizedCircleArcLength_iff_ae_boundaryCayley {p : Circle → Prop} :
+    (∀ᵐ ζ ∂normalizedCircleArcLength, p ζ) ↔ ∀ᵐ x : ℝ, p (boundaryCayley x) := by
+  rw [← map_boundaryCayley_smul_upperHalfPlanePoissonMeasure,
+    measurableEmbedding_boundaryCayley.ae_map_iff,
+    Measure.ae_ennreal_smul_measure_iff (by simp [Real.pi_pos])]
+  have hac : volume ≪ upperHalfPlanePoissonMeasure := by
+    rw [upperHalfPlanePoissonMeasure_eq_withDensity]
+    exact withDensity_absolutelyContinuous' (by fun_prop)
+      (.of_forall fun x ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne')
+  exact ⟨fun h ↦ hac.ae_le h, fun h ↦ upperHalfPlanePoissonMeasure_absolutelyContinuous.ae_le h⟩
+
+/-- A function is integrable for normalised arc length exactly when its composition with the
+boundary Cayley map is integrable for the Poisson measure `dx / (1 + x ^ 2)`. -/
+theorem integrable_normalizedCircleArcLength_iff_integrable_comp_boundaryCayley {F : Type*}
+    [NormedAddCommGroup F] {f : Circle → F} :
+    Integrable f normalizedCircleArcLength ↔
+      Integrable (fun x ↦ f (boundaryCayley x)) upperHalfPlanePoissonMeasure := by
+  rw [← map_boundaryCayley_smul_upperHalfPlanePoissonMeasure,
+    measurableEmbedding_boundaryCayley.integrable_map_iff,
+    integrable_smul_measure (by simp [Real.pi_pos]) ENNReal.ofReal_ne_top]
+  rfl
+
+/-- **Change of variables along the boundary Cayley map**: `(1/2π) ∫ f(e^{iθ}) dθ` is
+`(1/π) ∫ f(C(x)) dx / (1 + x ^ 2)`. -/
+theorem integral_normalizedCircleArcLength_eq_integral_comp_boundaryCayley (f : Circle → E) :
+    ∫ ζ, f ζ ∂normalizedCircleArcLength =
+      π⁻¹ • ∫ x, f (boundaryCayley x) ∂upperHalfPlanePoissonMeasure := by
+  rw [← map_boundaryCayley_smul_upperHalfPlanePoissonMeasure,
+    measurableEmbedding_boundaryCayley.integral_map, integral_smul_measure,
+    ENNReal.toReal_ofReal (inv_nonneg.2 Real.pi_pos.le)]
 
 /-- The imaginary Cayley Herglotz expression is the Poisson representation with linear
 coefficient equal to the mass of the missing boundary point, and with measure

@@ -67,8 +67,12 @@ kernel, `S[ν]` is holomorphic on `ℂ₊`, and `P[ν] = Re S[ν]` is therefore 
 * `TauCeti.upperHalfPlanePoissonMeasure`, `TauCeti.IsPoissonFinite`: the Poisson measure
   `dx / (1 + x ^ 2)`, which is `π` times the standard Cauchy distribution, and Poisson-finite
   measures.
+* `TauCeti.withDensity_volume_eq_smul_upperHalfPlanePoissonMeasure`: `dx / (π (1 + x ^ 2))` is
+  `Π / π`.
 * `TauCeti.IsPoissonFinite.isFiniteMeasureOnCompacts`: a Poisson-finite measure is finite on
   compact sets, hence σ-finite.
+* `TauCeti.IsPoissonFinite.isFiniteMeasure_withDensity`: for a Poisson-finite `ν`, the measure
+  `dν / (1 + x ^ 2)` is finite.
 * `TauCeti.integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul`: `h` is integrable for the
   Poisson measure exactly when `h(x) / (1 + x ^ 2)` is Lebesgue integrable.
 * `TauCeti.upperHalfPlanePoissonIntegral`, `TauCeti.upperHalfPlaneSchwarzIntegral`: the Poisson and
@@ -380,6 +384,21 @@ theorem upperHalfPlanePoissonMeasure_eq_withDensity :
   field_simp
   simp [add_comm]
 
+/-- The weight `1 / (π (1 + x ^ 2))` as a multiple of the Poisson weight `1 / (1 + x ^ 2)`. -/
+theorem withDensity_inv_pi_mul_one_add_sq (μ : Measure ℝ) :
+    (μ.withDensity fun x ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹) =
+      ENNReal.ofReal π⁻¹ • μ.withDensity fun x ↦ ENNReal.ofReal (1 + x ^ 2)⁻¹ := by
+  rw [← withDensity_smul _ (by fun_prop)]
+  congr 1
+  ext x
+  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (inv_nonneg.2 Real.pi_pos.le), mul_inv]
+
+/-- The measure `dx / (π (1 + x ^ 2))` is `Π / π`, for the Poisson measure `Π`. -/
+theorem withDensity_volume_eq_smul_upperHalfPlanePoissonMeasure :
+    volume.withDensity (fun x : ℝ ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹) =
+      ENNReal.ofReal π⁻¹ • upperHalfPlanePoissonMeasure := by
+  rw [withDensity_inv_pi_mul_one_add_sq, upperHalfPlanePoissonMeasure_eq_withDensity]
+
 /-- The Poisson measure has total mass `π`. -/
 @[simp]
 theorem upperHalfPlanePoissonMeasure_univ :
@@ -549,6 +568,11 @@ theorem IsPoissonFinite.isFiniteMeasureOnCompacts {ν : Measure ℝ} (hν : IsPo
   have := hR hx
   rw [mem_closedBall, Real.dist_eq, sub_zero, abs_le] at this
   exact this
+
+/-- For a Poisson-finite measure `ν`, the measure `dν / (1 + x ^ 2)` is finite. -/
+theorem IsPoissonFinite.isFiniteMeasure_withDensity {ν : Measure ℝ} (hν : IsPoissonFinite ν) :
+    IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (1 + x ^ 2)⁻¹) :=
+  isFiniteMeasure_withDensity_ofReal ((isPoissonFinite_iff ν).1 hν).hasFiniteIntegral
 
 /-- Reflecting the pole in the real axis changes the sign of the Poisson kernel. -/
 @[simp]
