@@ -25,12 +25,20 @@ base change, and `WeierstrassCurve.switchParameterOpen` is its nonvanishing locu
 `Spec R[X]`. Its points with values in a field `F` are the switch parameters of `E` over `F`
 (`WeierstrassCurve.SpecMap_aeval_apply_mem_switchParameterOpen_iff`).
 
+For `E` elliptic over a field and `n ≥ 2` the polynomial is nonzero, so only its finitely many roots
+are excluded (`WeierstrassCurve.finite_compl_switchParameterSet`), and over an infinite field there
+are infinitely many switch parameters (`WeierstrassCurve.infinite_switchParameterSet`).
+
 ## Main definitions and results
 
 * `WeierstrassCurve.switchParameterPolynomial`: the polynomial `ΨSq₂ₙ ΨSqₙ₋₁ ΨSqₙ₊₁`.
 * `WeierstrassCurve.mem_switchParameterSet_iff_eval_ne_zero`: the switch parameters are the
   elements at which it does not vanish.
 * `WeierstrassCurve.switchParameterPolynomial_ne_zero`: it is nonzero for `E` elliptic and `n ≥ 2`.
+* `WeierstrassCurve.finite_compl_switchParameterSet`: for `E` elliptic and `n ≥ 2`, all but
+  finitely many `t` are switch parameters.
+* `WeierstrassCurve.infinite_switchParameterSet` and `WeierstrassCurve.nonempty_switchParameterSet`:
+  over an infinite field there are infinitely many switch parameters.
 * `WeierstrassCurve.switchParameterOpen`: the open subscheme of the affine line it defines.
 * `WeierstrassCurve.nonempty_switchParameterOpen`: it is nonempty for `E` elliptic and `n ≥ 2`.
 
@@ -103,6 +111,29 @@ theorem switchParameterPolynomial_ne_zero [E.IsElliptic] (hn : 2 ≤ n) :
   have h {m : ℕ} (hm : m ≠ 0) : E.ΨSq m ≠ 0 :=
     E.ΨSq_ne_zero_of_Δ_ne_zero E.isUnit_Δ.ne_zero (by exact_mod_cast hm)
   exact mul_ne_zero (mul_ne_zero (h (by omega)) (h (by omega))) (h (by omega))
+
+section Finiteness
+
+variable [NeZero (2 : K)] [DecidableEq K] [E.IsElliptic]
+
+/-- **All but finitely many `t` are switch parameters**, for `E` elliptic and `n ≥ 2`: the others
+are the roots of `switchParameterPolynomial`. -/
+theorem finite_compl_switchParameterSet (hn : 2 ≤ n) : (E.switchParameterSet n)ᶜ.Finite :=
+  (finite_setOfPred_isRoot (switchParameterPolynomial_ne_zero hn)).subset fun _ ht ↦
+    not_not.mp (mem_switchParameterSet_iff_eval_ne_zero.not.mp ht)
+
+/-- **There are infinitely many switch parameters** over an infinite field, for `E` elliptic and
+`n ≥ 2`. -/
+theorem infinite_switchParameterSet [Infinite K] (hn : 2 ≤ n) :
+    (E.switchParameterSet n).Infinite := by
+  simpa using (finite_compl_switchParameterSet hn).infinite_compl
+
+/-- **Switch parameters exist** over an infinite field, for `E` elliptic and `n ≥ 2`. -/
+theorem nonempty_switchParameterSet [Infinite K] (hn : 2 ≤ n) :
+    (E.switchParameterSet n).Nonempty :=
+  (infinite_switchParameterSet hn).nonempty
+
+end Finiteness
 
 end Field
 
