@@ -178,12 +178,6 @@ private noncomputable def snocSplitFun (d m : ℕ) (X : HodgePair.{u} k)
   (if hx : t.val.1.2 ∈ (𝕌₁ k).obj X then 0 else AddCommGrpCat.freeMk (dropLast t hx)) ⊗ₜ[ℤ]
     (π₁ k).app X (AddCommGrpCat.freeMk t.val.1.2)
 
-/-- In `ℤ[𝔸^1] / ℤ[𝔸^1 ∖ 0]`, mapping the class of `x` along `f` gives the class of `f x`. -/
-lemma map_cokernel_π_freeMk {Y : HodgePair.{u} k} (f : X ⟶ Y) (x : (𝔸ₕ 1).obj X) :
-    (𝒩₁ k).map f ((π₁ k).app X (AddCommGrpCat.freeMk x)) =
-      (π₁ k).app Y (AddCommGrpCat.freeMk ((𝔸ₕ 1).map f x)) := by
-  rw [← NatTrans.naturality_apply, Functor.comp_map, AddCommGrpCat.free_map_apply]
-
 open scoped Classical in
 /-- The comparison of witnessed chains splitting off the last coordinate: a point `(v, x)` of
 `𝔸^d × 𝔸^1` with witnesses `l` goes to `[v, init l] ⊗ [x]`, where `init l` drops the last
@@ -196,7 +190,8 @@ noncomputable def snocSplit (d m : ℕ) :
   app X := AddCommGrpCat.freeDesc (snocSplitFun d m X)
   naturality X Y f := AddCommGrpCat.freeDesc_naturality (F := Witnessed.functor (snocRel d) m)
     (snocSplitFun d m) f fun t ↦ by
-      rw [snocSplitFun, snocSplitFun, objectwiseTensor.obj_obj_map_tmul, map_cokernel_π_freeMk]
+      rw [snocSplitFun, snocSplitFun, objectwiseTensor.obj_obj_map_tmul,
+        Subfunctor.cokernel_map_cokernel_π_freeMk]
       by_cases hY : ((Witnessed.functor (snocRel d) m).map f t).val.1.2 ∈ (𝕌₁ k).obj Y
       · -- `x` maps into the unimodular points, where its class vanishes.
         have hY' : (𝔸ₕ 1).map f t.val.1.2 ∈ (𝕌₁ k).obj Y := hY
