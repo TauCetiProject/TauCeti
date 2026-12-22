@@ -143,6 +143,7 @@ theorem slice_zero : slice (0 : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[�
   · simp [hu]
 
 /-- Slicing commutes with real multiples. -/
+@[simp]
 theorem slice_smul (a : ℝ) : slice (a • T) u t = a • slice T u t := by
   by_cases hu : Measurable u
   · ext φ

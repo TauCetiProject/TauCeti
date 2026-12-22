@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Distribution.TestFunction.Separable
 import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Measurable families of currents
@@ -19,7 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 Let `Ω` be an open set of a real normed space `E`, and let `a ↦ T a` be a family of continuous
 linear functionals on the test functions `𝓓^{n}(Ω, F)`, indexed by a measurable space. The family
 is **weakly measurable** if `a ↦ T a φ` is measurable for every test function `φ`. This file shows
-that the operations of the theory of currents of locally finite mass preserve weak measurability,
+that Borel restriction, in particular restriction to a sublevel set, preserves weak measurability,
 and that the mass is a measurable function of the parameter. These facts are what makes it
 possible to integrate over the parameter, for instance over the level at which a current is sliced.
 
@@ -73,11 +74,10 @@ theorem exists_countable_localMass_eq_biSup [SecondCountableTopology F] (U : Set
     simpa using h
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
-  let K := CompactExhaustion.choice Ω
-  let Kc (j : ℕ) : Compacts E := ⟨(↑) '' K j, (K.isCompact j).image continuous_subtypeVal⟩
-  have hK (j : ℕ) : (Kc j : Set E) ⊆ Ω := by
-    rintro _ ⟨x, -, rfl⟩
-    exact x.property
+  obtain ⟨K, hKc, hKΩ, -, hKsup⟩ :=
+    Ω.isOpen.exists_monotone_isCompact_subset_forall_isCompact_subset_exists_subset
+  let Kc (j : ℕ) : Compacts E := ⟨K j, hKc j⟩
+  have hK (j : ℕ) : (Kc j : Set E) ⊆ Ω := hKΩ j
   let S (j : ℕ) : Set 𝓓^{n}_{Kc j}(E, F) := {f | tsupport f ⊆ U ∧ ∀ x, ‖f x‖ ≤ 1}
   choose c hc hcd using fun j => exists_countable_dense (S j)
   refine ⟨⋃ j, (fun f : S j => ofSupportedIn (hK j) f) '' c j,
@@ -86,10 +86,7 @@ theorem exists_countable_localMass_eq_biSup [SecondCountableTopology F] (U : Set
     rintro _ ⟨j, f, -, rfl⟩
     exact f.property
   · refine localMass_le_iff.2 fun φ hφU hφ => ?_
-    obtain ⟨j, hj⟩ := K.exists_superset_of_isCompact
-      (Topology.IsInducing.subtypeVal.isCompact_preimage' φ.hasCompactSupport
-        (by simpa using φ.tsupport_subset))
-    have hφK : tsupport φ ⊆ Kc j := fun x hx => ⟨⟨x, φ.tsupport_subset hx⟩, hj hx, rfl⟩
+    obtain ⟨j, hφK⟩ := hKsup _ φ.hasCompactSupport φ.tsupport_subset
     let f : S j := ⟨.of_support_subset φ.contDiff ((subset_tsupport φ).trans hφK), hφU, hφ⟩
     have hf : ofSupportedIn (hK j) f.val = φ := by ext x; rfl
     have hcl : IsClosed {g : S j | ‖T (ofSupportedIn (hK j) g.val)‖ₑ ≤
@@ -130,18 +127,15 @@ theorem measurableSet_hasLocallyFiniteMass [SecondCountableTopology F]
     simp [h]
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
-  let K := CompactExhaustion.choice Ω
+  obtain ⟨K, hKc, hK, -, hKsup⟩ :=
+    Ω.isOpen.exists_monotone_isCompact_subset_forall_isCompact_subset_exists_subset
   have h : {a | HasLocallyFiniteMass (T a)} =
-      ⋂ j, {a | localMass (T a) ((↑) '' K j : Set E) ≠ ⊤} := by
+      ⋂ j, {a | localMass (T a) (K j) ≠ ⊤} := by
     ext a
     simp only [mem_ofPred_eq, mem_iInter, hasLocallyFiniteMass_iff_localMass_ne_top]
-    refine ⟨fun h j => h _ ((K.isCompact j).image continuous_subtypeVal)
-        (image_subset_iff.2 fun x _ => x.property),
-      fun h C hC hCΩ => ?_⟩
-    obtain ⟨j, hj⟩ := K.exists_superset_of_isCompact
-      (Topology.IsInducing.subtypeVal.isCompact_preimage' hC (by simpa using hCΩ))
-    exact ne_top_of_le_ne_top (h j)
-      (localMass_mono fun x hx => ⟨⟨x, hCΩ hx⟩, hj hx, rfl⟩)
+    refine ⟨fun h j => h _ (hKc j) (hK j), fun h C hC hCΩ => ?_⟩
+    obtain ⟨j, hj⟩ := hKsup C hC hCΩ
+    exact ne_top_of_le_ne_top (h j) (localMass_mono hj)
   rw [h]
   exact .iInter fun j => (measurable_localMass hT _) (measurableSet_singleton ⊤).compl
 

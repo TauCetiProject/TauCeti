@@ -471,6 +471,7 @@ theorem massRestrict_zero (hA : MeasurableSet A) :
   simp [mass_zero]
 
 /-- Borel restriction commutes with real multiples. -/
+@[simp]
 theorem massRestrict_smul (a : ℝ) (T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) (hA : MeasurableSet A) :
     massRestrict (a • T) hA = a • massRestrict T hA := by
   rcases eq_or_ne a 0 with rfl | ha

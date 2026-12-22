@@ -19,8 +19,8 @@ given recursively by
 
 `⟨T, (u₀, …, u_{r - 1}), y⟩ = ⟨⟨T, u₀, y₀⟩, (u₁, …, u_{r - 1}), (y₁, …, y_{r - 1})⟩`
 
-and `⟨T, (), ()⟩ = T`, so the functions are used in the order in which they are listed. It is the
-slice of `T` by the map `(u₀, …, u_{r - 1}) : E → ℝʳ` at the point `y`.
+and `⟨T, (), ()⟩ = T`, so the functions are used in the order in which they are listed. The
+comparison with slicing by the map `(u₀, …, u_{r - 1}) : E → ℝʳ` is not treated here.
 
 An iterated slice of a normal current is only well behaved for almost every `y`: a slice `⟨T, u, t⟩`
 has finite mass for almost every `t`, but not for every `t`, and slicing is meaningful only for
@@ -36,11 +36,11 @@ every `y ∈ ℝʳ` uses that the slices depend measurably on their levels.
 * `Distribution.iteratedSlice_comp_extDerivCLM`: the boundary law `∂⟨T, u, y⟩ = (-1)ʳ ⟨∂T, u, y⟩`.
 * `Distribution.measurable_iteratedSlice_apply`, `Distribution.measurable_mass_iteratedSlice`: an
   iterated slice, and its mass, depend measurably on the levels.
-* `Distribution.ae_isNormal_iteratedSlice`: almost every iterated slice of a normal current by
-  Lipschitz functions is normal.
-* `Distribution.ae_dsupport_iteratedSlice_subset`: almost every one is supported in
-  `spt T ∩ {u = y}`.
-* `Distribution.lintegral_mass_iteratedSlice_le`: the slicing inequality
+* `Distribution.ae_isNormal_iteratedSlice_of_lipschitzOnWith`: almost every iterated slice of a
+  normal current by Lipschitz functions is normal.
+* `Distribution.ae_dsupport_iteratedSlice_subset_of_lipschitzOnWith`: almost every one is supported
+  in `spt T ∩ {u = y}`.
+* `Distribution.lintegral_mass_iteratedSlice_le_mul_mass_of_lipschitzOnWith`: the slicing inequality
   `∫ M(⟨T, u, y⟩) dy ≤ (k + 1) ⋯ (k + r) L₀ ⋯ L_{r - 1} M(T)`.
 
 ## References
@@ -105,8 +105,9 @@ theorem iteratedSlice_succ_last (h : k + (r + 1) = n) (h' : k + 1 + r = n)
     exact iteratedSlice_finOne T u y
   | succ r ih =>
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨k + (r + 1), h.symm⟩
-    rw [iteratedSlice_succ (by lia), iteratedSlice_succ (by lia), ih (by lia) (by lia)]
-    rfl
+    rw [iteratedSlice_succ (by lia), iteratedSlice_succ (by lia), ih (by lia) (by lia),
+      Fin.tail_init_eq_init_tail, Fin.tail_init_eq_init_tail]
+    simp [Fin.init, Fin.tail]
 
 /-- Iterated slices of the zero current are zero. -/
 @[simp]
@@ -118,6 +119,7 @@ theorem iteratedSlice_zero (h : k + r = n) (u : Fin r → E → ℝ) (y : Fin r 
   | succ r ih => rw [iteratedSlice_succ rfl, slice_zero, ih]
 
 /-- Iterated slicing commutes with real multiples. -/
+@[simp]
 theorem iteratedSlice_smul (h : k + r = n) (a : ℝ) (T : 𝓓(Ω, E [⋀^Fin n]→L[ℝ] F) →L[ℝ] ℝ)
     (u : Fin r → E → ℝ) (y : Fin r → ℝ) :
     iteratedSlice h (a • T) u y = a • iteratedSlice h T u y := by
@@ -144,8 +146,8 @@ theorem iteratedSlice_comp_extDerivCLM (h : k + 1 + r = n + 1) (h' : k + r = n)
   induction r generalizing n with
   | zero =>
     subst h'
-    rw [pow_zero, one_smul]
-    rfl
+    rw [pow_zero, one_smul, iteratedSlice_finZero]
+    exact congrArg (· ∘L extDerivCLM) (iteratedSlice_finZero T u y)
   | succ r ih =>
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨k + r, h'.symm⟩
     rw [iteratedSlice_succ (by lia), iteratedSlice_succ (by lia), ih (by lia) (by lia),
@@ -249,7 +251,7 @@ private theorem AllSlicesNormal.dsupport_subset {T : 𝓓(Ω, E [⋀^Fin (k + r)
 
 /-- **Iterated slices of normal currents are normal.** If `T` is a normal current and the functions
 `uᵢ` are Lipschitz on `Ω`, then `⟨T, u, y⟩` is a normal current for almost every `y ∈ ℝʳ`. -/
-theorem ae_isNormal_iteratedSlice [SecondCountableTopology F] (h : k + r = n)
+theorem ae_isNormal_iteratedSlice_of_lipschitzOnWith [SecondCountableTopology F] (h : k + r = n)
     {T : 𝓓(Ω, E [⋀^Fin n]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T) {u : Fin r → E → ℝ}
     {L : Fin r → ℝ≥0} (hu : ∀ i, LipschitzOnWith (L i) (u i) Ω) :
     ∀ᵐ y, IsNormal (iteratedSlice h T u y) := by
@@ -259,7 +261,8 @@ theorem ae_isNormal_iteratedSlice [SecondCountableTopology F] (h : k + r = n)
 /-- **Support of an iterated slice.** If `T` is a normal current and the functions `uᵢ` are
 continuous, and Lipschitz on `Ω`, then for almost every `y ∈ ℝʳ` the slice `⟨T, u, y⟩` is supported
 in the part of the support of `T` where `u₀ = y₀, …, u_{r - 1} = y_{r - 1}`. -/
-theorem ae_dsupport_iteratedSlice_subset [SecondCountableTopology F] (h : k + r = n)
+theorem ae_dsupport_iteratedSlice_subset_of_lipschitzOnWith [SecondCountableTopology F]
+    (h : k + r = n)
     {T : 𝓓(Ω, E [⋀^Fin n]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T) {u : Fin r → E → ℝ}
     (huc : ∀ i, Continuous (u i)) {L : Fin r → ℝ≥0} (hu : ∀ i, LipschitzOnWith (L i) (u i) Ω) :
     ∀ᵐ y, dsupport (iteratedSlice h T u y) ⊆ dsupport T ∩ {x | ∀ i, u i x = y i} := by
@@ -269,7 +272,8 @@ theorem ae_dsupport_iteratedSlice_subset [SecondCountableTopology F] (h : k + r 
 /-- **The slicing inequality for iterated slices.** If `T` is a normal current of degree `k + r` and
 `uᵢ` is `Lᵢ`-Lipschitz on `Ω`, then
 `∫ M(⟨T, u, y⟩) dy ≤ (k + 1) ⋯ (k + r) L₀ ⋯ L_{r - 1} M(T)`. -/
-theorem lintegral_mass_iteratedSlice_le (h : k + r = n) {T : 𝓓(Ω, E [⋀^Fin n]→L[ℝ] F) →L[ℝ] ℝ}
+theorem lintegral_mass_iteratedSlice_le_mul_mass_of_lipschitzOnWith (h : k + r = n)
+    {T : 𝓓(Ω, E [⋀^Fin n]→L[ℝ] F) →L[ℝ] ℝ}
     (hT : IsNormal T) {u : Fin r → E → ℝ} {L : Fin r → ℝ≥0}
     (hu : ∀ i, LipschitzOnWith (L i) (u i) Ω) :
     ∫⁻ y, mass (iteratedSlice h T u y) ≤ (k + 1).ascFactorial r * (∏ i, (L i : ℝ≥0∞)) * mass T := by
