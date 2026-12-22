@@ -87,8 +87,8 @@ All declarations are in the namespace `TauCeti.NumberField.PadicIntegralAlgebra`
   analytic at every level.
 * `exists_eval_eq_orbitChar_of_principalCharacterRadius_lt`: if `T(κ) < r_h`, every orbit
   character along `H_depth` is analytic at level `h`.
-* `exists_forall_norm_sub_one_lt_amiceRadius`: for a power-multiplicative norm, there is a level
-  `h` with `‖κ(u) - 1‖ < r_h` for every `u ∈ H_1`.
+* `exists_forall_norm_sub_one_lt_amiceRadius`: for a power-multiplicative norm in which
+  `‖p‖ < 1`, there is a level `h` with `‖κ(u) - 1‖ < r_h` for every `u ∈ H_1`.
 * `exists_forall_le_exists_eval_eq_orbitChar`: for a power-multiplicative norm, all orbit
   characters along `H_1` are analytic at a common level.
 * `exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt`: if every `‖κ(uᵢ) - 1‖ < r_h`, the
@@ -191,22 +191,20 @@ theorem exists_eval_eq_orbitChar_of_principalCharacterRadius_lt
   exists_eval_eq_orbitChar_of_norm_sub_one_lt S κ u
     (lt_of_le_of_lt (norm_sub_one_le_principalCharacterRadius κ hu) hT)
 
-omit [Module ℚ_[p] R] [IsBoundedSMul ℚ_[p] R] [CompleteSpace R] [NormOneClass R] in
+omit [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R] [Module ℚ_[p] R] [IsBoundedSMul ℚ_[p] R]
+  [CompleteSpace R] [NormOneClass R] in
 /-- **A common radius on the principal units.** If the norm of `R` is power-multiplicative, as on
-a uniform Banach `ℚ_p`-algebra, then for every continuous weight `κ` there is a level `h` with
-`‖κ(u) - 1‖ < r_h` for every `u ∈ H_1`: on the compact group `H_1` the values `‖κ(u) - 1‖` attain
-a maximum, which is less than one, and `r_h → 1`. -/
+a uniform Banach `ℚ_p`-algebra, and `‖p‖ < 1` in `R`, then for every continuous weight `κ` there is
+a level `h` with `‖κ(u) - 1‖ < r_h` for every `u ∈ H_1`: on the compact group `H_1` the values
+`‖κ(u) - 1‖` attain a maximum, which is less than one, and `r_h → 1`. -/
 theorem exists_forall_norm_sub_one_lt_amiceRadius (hR : IsPowMul (‖·‖ : R → ℝ))
-    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    (hpR : ‖(p : R)‖ < 1) (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
     ∃ h, ∀ u ∈ principalUnits K p 1, ‖((κ u : Rˣ) : R) - 1‖ < amiceRadius p h := by
   rcases subsingleton_or_nontrivial R with hR₀ | hR₀
   · exact ⟨0, fun u _ ↦ by simpa [Subsingleton.elim (_ : R) 0] using amiceRadius_pos 0⟩
   -- A power-multiplicative norm on a nontrivial ring has `‖1‖ = 1`.
   have : NormOneClass R :=
     ⟨hR.map_one_eq_zero_or_one.resolve_left (norm_ne_zero_iff.mpr one_ne_zero)⟩
-  -- `‖p‖ ≤ ‖p‖_p = p⁻¹ < 1` in the normed `ℤ_p`-algebra `R`.
-  have hpR : ‖(p : R)‖ < 1 :=
-    (norm_natCast_le_norm_natCast_padic p).trans_lt Padic.norm_p_lt_one
   obtain ⟨v, hv, hmax⟩ := exists_isMaxOn_norm_sub_one 1 κ
   obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p)
     (norm_sub_one_lt_one_of_mem_principalUnits hR hpR κ hv)
@@ -222,7 +220,9 @@ theorem exists_forall_le_exists_eval_eq_orbitChar (hR : IsPowMul (‖·‖ : R �
     (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
     ∃ h, ∀ k, h ≤ k → ∀ u : principalUnits K p 1,
       ∃ f : AnalyticStage p k R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u := by
-  obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius hR κ
+  -- `‖p‖ ≤ ‖p‖_p = p⁻¹ < 1` in the normed `ℤ_p`-algebra `R`.
+  obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius hR
+    ((norm_natCast_le_norm_natCast_padic p).trans_lt Padic.norm_p_lt_one) κ
   exact ⟨h, fun k hk u ↦ exists_eval_eq_orbitChar_of_norm_sub_one_lt S κ u
     ((hh u u.property).trans_le (strictMono_amiceRadius.monotone hk))⟩
 
@@ -295,7 +295,9 @@ theorem exists_forall_le_exists_eval_eq_apply_padicPowProd (hR : IsPowMul (‖·
     ∃ h, ∀ k, h ≤ k → ∀ (d : ℕ) (u : Fin d → principalUnits K p 1),
       ∃ f : MvAnalyticStage p (Fin d) k R, ‖f‖ = 1 ∧ ⇑(MvAnalyticStage.eval S f) =
         fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) := by
-  obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius hR κ
+  -- `‖p‖ ≤ ‖p‖_p = p⁻¹ < 1` in the normed `ℤ_p`-algebra `R`.
+  obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius hR
+    ((norm_natCast_le_norm_natCast_padic p).trans_lt Padic.norm_p_lt_one) κ
   exact ⟨h, fun k hk d u ↦ exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt S κ u
     fun i ↦ (hh _ (u i).property).trans_le (strictMono_amiceRadius.monotone hk)⟩
 

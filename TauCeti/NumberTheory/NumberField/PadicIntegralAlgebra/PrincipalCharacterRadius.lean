@@ -119,9 +119,7 @@ theorem principalCharacterRadius_mul_of_forall_eq_one {R : Type*} [SeminormedCom
     principalCharacterRadius (κ * χ) = principalCharacterRadius κ :=
   principalCharacterRadius_congr fun u hu ↦ by rw [mul_apply, hχ u hu, mul_one]
 
-/-- The distance `u ↦ ‖κ(u) - 1‖` of the values of a continuous character from `1` is
-continuous. -/
-theorem continuous_norm_sub_one (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+private theorem continuous_norm_sub_one (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
     Continuous fun u ↦ ‖((κ u : Rˣ) : R) - 1‖ :=
   continuous_norm.comp ((Units.continuous_val.comp κ.continuous).sub continuous_const)
 
