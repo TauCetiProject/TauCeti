@@ -7,10 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Integral.Comparison
-import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.PerfectPairing.Fiber
-import TauCeti.RingTheory.GradedAlgebra.Generators.BaseChange
 
 /-!
 # The pairing on the localized integral form is perfect
@@ -27,11 +25,6 @@ says that the form on `f_(R,ν)` is perfect on every fibre, so it is perfect.
 
 Changing the norms of the generators by units keeps the form perfect. Lusztig's norms
 `(1 - vᵢ⁻²)⁻¹` are units of `R`, so Lusztig's form is perfect as well.
-
-## Main definitions
-
-* `TauCeti.SerreCoefficientRing.halfIntegralGradedPieceBaseChangeEquiv`: the isomorphism
-  `K ⊗_R f_(R,ν) ≅ f_(K,ν)`.
 
 ## Main results
 
@@ -73,20 +66,6 @@ variable {K : Type*} [Field K] [Algebra 𝓡 K]
 
 local notation "v" => algebraMap 𝓡 K (parameter : 𝓡)
 
-/-- The specialization of the integral form is the coefficient map of the radical quotients. -/
-theorem halfIntegralFormBaseChangeEquiv_one_tmul_halfIntegralFormEquiv (z : Half χ₀ h₀) :
-    halfIntegralFormBaseChangeEquiv (K := K) D (1 ⊗ₜ[𝓡] halfIntegralFormEquiv D z) =
-      halfEquivCartanHalf D (algebraMap 𝓡 K) (halfMap K χ₀ h₀ z) := by
-  let f : Half χ₀ h₀ →ₐ[𝓡] Half (cartanBraiding D v) (cartanBraiding_symm D v) :=
-    ((halfIntegralFormBaseChangeEquiv (K := K) D).toAlgHom.restrictScalars 𝓡).comp
-      (Algebra.TensorProduct.includeRight.comp (halfIntegralFormEquiv D).toAlgHom)
-  let g : Half χ₀ h₀ →ₐ[𝓡] Half (cartanBraiding D v) (cartanBraiding_symm D v) :=
-    ((halfEquivCartanHalf D (algebraMap 𝓡 K)).toAlgHom.restrictScalars 𝓡).comp (halfMap K χ₀ h₀)
-  have h : f = g := AlgHom.ext_of_adjoin_eq_top (adjoin_range_halfGenerator χ₀ h₀) <| by
-    rintro _ ⟨i, rfl⟩
-    simp [f, g]
-  exact DFunLike.congr_fun h z
-
 /-- The specialization `K ⊗_R f_R ≅ f_K` of the localized integral form preserves the pairing. -/
 @[simp]
 theorem halfPairing_halfIntegralFormBaseChangeEquiv (a b : K) (x y : halfIntegralForm D) :
@@ -106,67 +85,12 @@ theorem halfPairing_halfIntegralFormBaseChangeEquiv (a b : K) (x y : halfIntegra
     halfIntegralPairing_halfIntegralFormEquiv]
   rw [halfPairing_halfMap, mul_left_comm, mul_assoc]
 
-/-- The specialization carries the scalar extension of each integral multidegree piece onto the
-piece of the same multidegree over the field. -/
-theorem map_baseChange_halfIntegralGradedPiece (ν : I →₀ ℕ) :
-    ((halfIntegralGradedPiece D ν).baseChange K).map
-        (halfIntegralFormBaseChangeEquiv (K := K) D).toLinearEquiv.toLinearMap =
-      halfGradedPiece (cartanBraiding D v) (cartanBraiding_symm D v) ν := by
-  rw [halfGradedPiece_eq_wordSpan, ← AlgEquiv.toAlgHom_toLinearMap,
-    GradedAlgebra.map_baseChange_wordSpan]
-  simp
-
-/-- **Specialization in each multidegree.** `K ⊗_R f_(R,ν) ≅ f_(K,ν)` for every field `K` under the
-coefficient ring. -/
-def halfIntegralGradedPieceBaseChangeEquiv (ν : I →₀ ℕ) :
-    K ⊗[𝓡] halfIntegralGradedPiece D ν ≃ₗ[K]
-      halfGradedPiece (cartanBraiding D v) (cartanBraiding_symm D v) ν :=
-  (LinearEquiv.ofBijective ((halfIntegralGradedPiece D ν).toBaseChange K)
-    (DirectSum.IsInternal.toBaseChange_bijective (halfIntegralGradedPiece D)
-      (isInternal_halfIntegralGradedPiece D) ν)).trans
-    ((halfIntegralFormBaseChangeEquiv (K := K) D).toLinearEquiv.ofSubmodules _ _
-      (map_baseChange_halfIntegralGradedPiece D ν))
-
-/-- The specialization of a multidegree piece is the restriction of the specialization of the
-integral form. -/
-@[simp]
-theorem coe_halfIntegralGradedPieceBaseChangeEquiv_tmul {ν : I →₀ ℕ} (a : K)
-    (x : halfIntegralGradedPiece D ν) :
-    (halfIntegralGradedPieceBaseChangeEquiv D ν (a ⊗ₜ[𝓡] x) :
-        Half (cartanBraiding D v) (cartanBraiding_symm D v)) =
-      halfIntegralFormBaseChangeEquiv D (a ⊗ₜ[𝓡] (x : halfIntegralForm D)) := by
-  simp only [halfIntegralGradedPieceBaseChangeEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.ofBijective_apply, LinearEquiv.ofSubmodules_apply,
-    Submodule.coe_toBaseChange_tmul, AlgEquiv.toLinearEquiv_apply]
-
 end BaseChange
-
-/-- The integral multidegree pieces are finite modules over the coefficient ring. -/
-instance (ν : I →₀ ℕ) : Module.Finite 𝓡 (halfIntegralGradedPiece D ν) :=
-  GradedAlgebra.finite_wordSpan_single 𝓡 (halfIntegralGenerator D) ν
-
-/-- The multidegree pieces of the integral form, inside the form and inside the generic half. -/
-def halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) :
-    halfIntegralGradedPiece D ν ≃ₗ[𝓡] halfIntegralPiece D ν :=
-  ((halfIntegralGradedPiece D ν).equivMapOfInjective (halfIntegralForm D).val.toLinearMap
-    Subtype.val_injective).trans (LinearEquiv.ofEq _ _ (map_halfIntegralGradedPiece D ν))
-
-/-- The two descriptions of an integral multidegree piece have the same underlying elements. -/
-@[simp]
-theorem coe_halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) (x : halfIntegralGradedPiece D ν) :
-    (halfIntegralGradedPieceEquiv D ν x : GenericHalf D) = (x : halfIntegralForm D) :=
-  (rfl)
-
-/-- The integral multidegree pieces are free modules over the coefficient ring. -/
-instance (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
-  .of_equiv (halfIntegralGradedPieceEquiv D ν).symm
 
 /-- **The pairing on the localized integral form is perfect** in every multidegree. The generators
 have norm `1`. -/
 instance isPerfPair_halfIntegralPairing_restrict (ν : I →₀ ℕ) :
     ((halfIntegralPairing D).restrict (halfIntegralGradedPiece D ν)).IsPerfPair := by
-  -- Instance search does not find the group structure on the piece.
-  let _ : AddCommGroup (halfIntegralGradedPiece D ν) := Module.addCommMonoidToAddCommGroup 𝓡
   refine (LinearMap.isPerfPair_iff_forall_residueField (R := 𝓡)
     (M := halfIntegralGradedPiece D ν) (N := halfIntegralGradedPiece D ν)
     ((halfIntegralPairing D).restrict (halfIntegralGradedPiece D ν))).mpr fun p => ?_
@@ -187,8 +111,6 @@ instance isPerfPair_halfIntegralPairing_restrict (ν : I →₀ ℕ) :
 theorem isUnit_det_halfIntegralPairing {ν : I →₀ ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι 𝓡 (halfIntegralGradedPiece D ν)) :
     IsUnit (Matrix.of fun i j => halfIntegralPairing D (b i) (b j)).det := by
-  -- Instance search does not find the group structure on the piece.
-  let _ : AddCommGroup (halfIntegralGradedPiece D ν) := Module.addCommMonoidToAddCommGroup 𝓡
   have h := Module.Basis.isUnit_det_of_isPerfPair (R := 𝓡) (M := halfIntegralGradedPiece D ν)
     (N := halfIntegralGradedPiece D ν) b b
     ((halfIntegralPairing D).restrict (halfIntegralGradedPiece D ν))
@@ -225,27 +147,14 @@ instance isPerfPair_halfPairing_restrict (ν : I →₀ ℕ) :
   rw [h]
   infer_instance
 
-omit [DecidableEq I] in
-/-- The inverses `1 - vᵢ⁻²` of the norms of Lusztig's form are units of the coefficient ring. -/
-theorem isUnit_one_sub_parameter_pow_inv (i : I) :
-    IsUnit (1 - (((parameter ^ D.symmetrizer i) ^ 2)⁻¹ : 𝓡ˣ) : 𝓡) := by
-  have hd := D.symmetrizer_pos i
-  have h := isUnit_parameter_pow_sub_one (n := D.symmetrizer i * 2) (by lia)
-  have he : (1 - (((parameter ^ D.symmetrizer i) ^ 2)⁻¹ : 𝓡ˣ) : 𝓡) =
-      (((parameter ^ D.symmetrizer i) ^ 2)⁻¹ : 𝓡ˣ) *
-        ((parameter : 𝓡) ^ (D.symmetrizer i * 2) - 1) := by
-    rw [mul_sub, mul_one, pow_mul, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val,
-      Units.inv_mul]
-  rw [he]
-  exact (Units.isUnit _).mul h
-
 /-- **Lusztig's form is perfect** in every multidegree: the form over the coefficient ring whose
 generators have the norms `(1 - vᵢ⁻²)⁻¹`. -/
 theorem isPerfPair_halfPairingWithNorms_restrict_ringInverse (ν : I →₀ ℕ) :
     ((halfPairingWithNorms χ₀ h₀ fun i =>
         Ring.inverse (1 - (((parameter ^ D.symmetrizer i) ^ 2)⁻¹ : 𝓡ˣ) : 𝓡)).restrict
-      (halfGradedPiece χ₀ h₀ ν)).IsPerfPair :=
-  isPerfPair_halfPairingWithNorms_restrict χ₀ h₀
-    (fun i => (isUnit_one_sub_parameter_pow_inv D i).ringInverse) ν
+      (halfGradedPiece χ₀ h₀ ν)).IsPerfPair := by
+  refine isPerfPair_halfPairingWithNorms_restrict χ₀ h₀ (fun i => ?_) ν
+  rw [← pow_mul]
+  exact (isUnit_one_sub_parameter_pow_inv (by have := D.symmetrizer_pos i; lia)).ringInverse
 
 end TauCeti.SerreCoefficientRing

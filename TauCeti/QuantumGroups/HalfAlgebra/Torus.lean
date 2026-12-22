@@ -45,27 +45,26 @@ local notation "H" => Half χ hχ
 /-- The full toral lattice acts on the positive half by algebra automorphisms. The coefficients
 are `torusScale D q (-y)` because `torusScale` gives the conjugation on the negative generators. -/
 def halfTorusAction : Multiplicative Y →* (H ≃ₐ[K] H) where
-  toFun y := AlgEquiv.ofAlgHom
-    (halfScale χ hχ (torusScale D q (-y.toAdd))) (halfScale χ hχ (torusScale D q y.toAdd))
-    (by rw [halfScale_comp_halfScale, ← torusScale_add D hq, neg_add_cancel, torusScale_zero,
-      halfScale_one])
-    (by rw [halfScale_comp_halfScale, ← torusScale_add D hq, add_neg_cancel, torusScale_zero,
-      halfScale_one])
+  toFun y := halfScaleEquiv χ hχ fun i => Units.mk0 (torusScale D q (-y.toAdd) i) <| by
+    rw [torusScale_apply]
+    exact zpow_ne_zero _ hq
   map_one' := by
     ext x
-    simp only [AlgEquiv.ofAlgHom_apply, toAdd_one, neg_zero, torusScale_zero, halfScale_one,
-      AlgHom.id_apply, AlgEquiv.one_apply]
+    simp only [halfScaleEquiv_apply, Units.val_mk0, toAdd_one, neg_zero, torusScale_zero,
+      halfScale_one, AlgHom.id_apply, AlgEquiv.one_apply]
   map_mul' y z := by
     ext x
-    simp only [AlgEquiv.mul_apply, AlgEquiv.ofAlgHom_apply, toAdd_mul, neg_add, torusScale_add D hq]
+    simp only [AlgEquiv.mul_apply, halfScaleEquiv_apply, Units.val_mk0, toAdd_mul, neg_add,
+      torusScale_add D hq]
     rw [← AlgHom.comp_apply, halfScale_comp_halfScale]
 
 /-- The action uses the descended diagonal scaling with the positive toral character. -/
 theorem halfTorusAction_toAlgHom (y : Y) :
     (halfTorusAction D hq (Multiplicative.ofAdd y)).toAlgHom =
       halfScale χ hχ (torusScale D q (-y)) := by
-  simp only [halfTorusAction, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.toAlgHom_ofAlgHom,
-    toAdd_ofAdd]
+  ext x
+  simp only [halfTorusAction, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.toAlgHom_apply,
+    halfScaleEquiv_apply, Units.val_mk0, toAdd_ofAdd]
 
 /-- On a free-algebra representative, the action is the class of its diagonal rescaling. -/
 @[simp]
