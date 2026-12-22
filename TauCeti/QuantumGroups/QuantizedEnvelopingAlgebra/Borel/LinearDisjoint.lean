@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.LinearDisjoint
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Basic
 
-import TauCeti.LinearAlgebra.LinearDisjoint
+import Mathlib.RingTheory.LinearDisjoint
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Triangular
 
 /-!
@@ -59,7 +59,11 @@ theorem linearDisjoint_negativeBorel_adjoin_e :
     (Subalgebra.toSubmodule (negativeBorel D q)).LinearDisjoint
       (Subalgebra.toSubmodule (Algebra.adjoin K (Set.range (e D q)))) := by
   obtain rfl | hq := eq_or_ne q 0
-  · exact .adjoin_right_of_forall_eq_zero _ (Set.forall_mem_range.2 (e_zero D))
+  · have h : Algebra.adjoin K (Set.range (e D (0 : K))) = ⊥ := le_bot_iff.mp
+      (Algebra.adjoin_le (Set.range_subset_iff.2 fun i => by
+        rw [SetLike.mem_coe, e_zero]; exact zero_mem _))
+    rw [h]
+    exact Subalgebra.LinearDisjoint.bot_right _
   refine linearDisjoint_of_injective (negativeBorelEquiv hq)
     (positivePartEquiv hq).toLinearEquiv (triangularMap_bijective hq).1 fun x a z => ?_
   rw [triangularMap_tmul, coe_negativeBorelEquiv_apply, negativeBorelMap_tmul, mul_assoc,
@@ -70,7 +74,11 @@ theorem linearDisjoint_positiveBorel_adjoin_f :
     (Subalgebra.toSubmodule (positiveBorel D q)).LinearDisjoint
       (Subalgebra.toSubmodule (Algebra.adjoin K (Set.range (f D q)))) := by
   obtain rfl | hq := eq_or_ne q 0
-  · exact .adjoin_right_of_forall_eq_zero _ (Set.forall_mem_range.2 (f_zero D))
+  · have h : Algebra.adjoin K (Set.range (f D (0 : K))) = ⊥ := le_bot_iff.mp
+      (Algebra.adjoin_le (Set.range_subset_iff.2 fun i => by
+        rw [SetLike.mem_coe, f_zero]; exact zero_mem _))
+    rw [h]
+    exact Subalgebra.LinearDisjoint.bot_right _
   refine linearDisjoint_of_injective (positiveBorelEquiv hq)
     (negativePartEquiv hq).toLinearEquiv (oppositeTriangularMap_bijective hq).1 fun x a z => ?_
   rw [oppositeTriangularMap_tmul, coe_positiveBorelEquiv_apply, positiveBorelMap_tmul, mul_assoc,
