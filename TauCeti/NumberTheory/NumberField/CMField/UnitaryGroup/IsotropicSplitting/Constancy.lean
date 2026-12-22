@@ -16,19 +16,21 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeakApproximation
 /-!
 # Constancy of automorphic functions on a unitary group with a hyperbolic plane
 
-Let `E` be a CM field, `V` and `V₀` hermitian spaces with adelic frames
-(`TauCeti.FramedHermitianSpace`), and `D` a rational isotropic splitting of `V` over `V₀` along one
-hyperbolic plane. Let `S` be a nonempty set of finite places stable under conjugation, and `f` a
-continuous function on the adelic unitary group `G(V)`, left invariant under the rational points
-`Γ_V` (`TauCeti.FramedHermitianSpace.IsAutomorphicFunction`). Suppose that `f` is right invariant
-under the finite points supported on `S` and under the elements of `K₀` trivial on `S`, and that
-its values `f(m(t, g₀))` on the adelic Levi elements of `D` do not depend on the torus part
-`t ∈ GL_1(𝔸)`. Then `f` is constant (`TauCeti.IsotropicSplitting.apply_eq_apply_one`).
+Let `E` be a CM field that contains a primitive fourth and a primitive seventh root of unity. Let
+`V` and `V₀` be hermitian spaces with adelic frames (`TauCeti.FramedHermitianSpace`), and `D` a
+rational isotropic splitting of `V` over `V₀` along one hyperbolic plane. Let `S` be a nonempty set
+of finite places stable under conjugation, and `f` a continuous function on the adelic unitary group
+`G(V)`, left invariant under the rational points `Γ_V`
+(`TauCeti.FramedHermitianSpace.IsAutomorphicFunction`). Suppose that `f` is right invariant under
+the finite points supported on `S` and under the elements of `K₀` trivial on `S`, and that its
+values `f(m(t, g₀))` on the adelic Levi elements of `D` do not depend on the torus part `t ∈
+GL_1(𝔸)`. Then `f` is constant (`TauCeti.IsotropicSplitting.apply_eq_apply_one`).
 
 This is a substitute for strong approximation in the special unitary group with respect to the
 places of `S`, which need not include an archimedean one. That theorem would show that `f` depends
 only on the determinant; here the torus hypothesis takes care of the determinant, and the proof
-uses only additive strong approximation, Witt's theorem and weak approximation.
+uses additive strong approximation, Witt's theorem, weak approximation and the adelic Iwasawa
+decomposition. The roots of unity are used only for the Iwasawa decomposition.
 
 ## Method
 
