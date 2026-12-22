@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # The number field of an irreducible Weil polynomial
@@ -54,6 +55,11 @@ theorem aeval_root_weilNumberField (P : ℤ[X]) :
   have h := AdjoinRoot.eval₂_root (P.map (Int.castRingHom ℚ))
   rwa [eval₂_map, RingHom.ext_int ((AdjoinRoot.of _).comp _) (algebraMap ℤ _), ← aeval_def] at h
 
+/-- The generator `π` of `ℚ(π)` is a root of `P`, seen over `ℚ`. -/
+private theorem aeval_root_map_weilNumberField (P : ℤ[X]) :
+    aeval (AdjoinRoot.root (P.map (Int.castRingHom ℚ))) (P.map (Int.castRingHom ℚ)) = 0 :=
+  (aeval_map_algebraMap ℚ _ P).trans (aeval_root_weilNumberField P)
+
 /-- The degree of `ℚ[X]/(P)` over `ℚ` is the degree of `P`. Both sides are zero for `P = 0`. -/
 theorem finrank_weilNumberField (P : ℤ[X]) :
     Module.finrank ℚ (weilNumberField P) = P.natDegree :=
@@ -78,13 +84,11 @@ field. -/
 theorem IsWeilPolynomial.isCMField_weilNumberField (hP : IsWeilPolynomial q P)
     (hreal : ∀ x : ℝ, aeval x P ≠ 0) : IsCMField (weilNumberField P) := by
   have : IsTotallyComplex (weilNumberField P) :=
-    isTotallyComplex_of_aeval_eq_zero (P := P.map (Int.castRingHom ℚ))
-      (α := AdjoinRoot.root (P.map (Int.castRingHom ℚ)))
-      ((aeval_map_algebraMap ℚ _ P).trans (aeval_root_weilNumberField P))
+    isTotallyComplex_of_aeval_eq_zero_of_forall_aeval_ne_zero (aeval_root_map_weilNumberField P)
       fun x ↦ by simpa only [← algebraMap_int_eq, aeval_map_algebraMap] using hreal x
-  refine IsCMField.of_isTotallyReal_of_aeval_eq_zero (E := ℚ) hirr.out.ne_zero
-    (α := AdjoinRoot.root (P.map (Int.castRingHom ℚ))) (AdjoinRoot.eval₂_root _)
-    AdjoinRoot.adjoinRoot_eq_top hP.star_mul_self_of_mem_roots_map
+  exact IsCMField.of_isTotallyReal_of_aeval_eq_zero (E := ℚ) hirr.out.ne_zero
+    (aeval_root_map_weilNumberField P) AdjoinRoot.adjoinRoot_eq_top
+    hP.star_mul_self_of_mem_roots_map
 
 /-- If `P` is a Weil `q`-polynomial, irreducible over `ℚ`, then the maximal real subfield of `ℚ(π)`
 is `ℚ(π + q/π)`. If `P` has a real root, this is all of `ℚ(π)`. -/
@@ -93,10 +97,9 @@ theorem IsWeilPolynomial.maximalRealSubfield_weilNumberField (hP : IsWeilPolynom
       (IntermediateField.adjoin ℚ {(AdjoinRoot.root (P.map (Int.castRingHom ℚ)) +
          q / AdjoinRoot.root (P.map (Int.castRingHom ℚ)) : weilNumberField P)}).toSubfield := by
   rw [← map_natCast (algebraMap ℚ (weilNumberField P)) q]
-  refine maximalRealSubfield_eq_adjoin_add_div_of_aeval_eq_zero (E := ℚ) hirr.out.ne_zero
-    (α := AdjoinRoot.root (P.map (Int.castRingHom ℚ)))
-    ((aeval_map_algebraMap ℚ _ P).trans (aeval_root_weilNumberField P))
-    AdjoinRoot.adjoinRoot_eq_top hP.star_mul_self_of_mem_roots_map
+  exact maximalRealSubfield_eq_adjoin_add_div_of_aeval_eq_zero (E := ℚ) hirr.out.ne_zero
+    (aeval_root_map_weilNumberField P) AdjoinRoot.adjoinRoot_eq_top
+    hP.star_mul_self_of_mem_roots_map
 
 /-- If `P` is a Weil `q`-polynomial without real root, irreducible over `ℚ`, then twice the degree
 of `ℚ(π + q/π)` over `ℚ` is the degree of `P`. -/

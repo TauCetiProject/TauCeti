@@ -63,6 +63,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   places forces total complexity.
 * `NumberField.isTotallyComplex_of_sq_ratCast_of_neg`: a negative square forces total
   complexity.
+* `NumberField.isTotallyComplex_of_aeval_eq_zero_of_forall_aeval_ne_zero`: a root of a rational
+  polynomial without real roots forces total complexity.
 * `NumberField.isTotallyComplex_of_isAlgClosed`: an algebraically closed field, such as an
   algebraic closure of a number field, is totally complex.
 * `NumberField.IsTotallyComplex.isUnramifiedAtInfinitePlaces`: a totally complex base is
@@ -124,7 +126,7 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 public section
 
 open NumberField NumberField.InfinitePlace
-open scoped ComplexOrder
+open scoped ComplexOrder Polynomial
 
 namespace NumberField
 
@@ -232,6 +234,15 @@ theorem isTotallyComplex_of_sq_ratCast_of_neg [Algebra ℚ K] {x : K} {r : ℚ}
     (hx2 : x ^ 2 = algebraMap ℚ K r)
     (hr : r < 0) : IsTotallyComplex K :=
   isTotallyComplex_of_pow_eq_of_neg even_two (fun _ _ ↦ by simpa using hr) hx2
+
+/-- **A root of a rational polynomial without real roots forces total complexity.** If some `x : K`
+is a root of `P : ℚ[X]` and `P` has no real root, then every infinite place of `K` is complex: a
+real embedding would send `x` to a real root of `P`. -/
+theorem isTotallyComplex_of_aeval_eq_zero_of_forall_aeval_ne_zero [Algebra ℚ K] {P : ℚ[X]} {x : K}
+    (hx : Polynomial.aeval x P = 0) (hP : ∀ y : ℝ, Polynomial.aeval y P ≠ 0) :
+    IsTotallyComplex K := by
+  refine ⟨fun w ↦ not_isReal_iff_isComplex.1 fun hw ↦ hP (embedding_of_isReal hw x) ?_⟩
+  rw [← RingHom.toRatAlgHom_apply, Polynomial.aeval_algHom_apply, hx, map_zero]
 
 /-- **An algebraically closed field is totally complex**: a real embedding would send a square
 root of `-1` to a real number whose square is `-1`. -/
