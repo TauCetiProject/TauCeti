@@ -100,6 +100,17 @@ lemma rescale_δ' (i : ZMod 8) : (D.rescale a b).δ' i = b • D.δ' i := (rfl)
 @[simp]
 lemma rescale_ν (i j : ZMod 8) : (D.rescale a b).ν i j = (a * b) • D.ν i j := (rfl)
 
+/-- Rescaling by `1` and `1` does nothing. -/
+@[simp]
+lemma rescale_one_one : D.rescale 1 1 = D := by
+  ext <;> simp
+
+/-- Rescaling twice is rescaling by the products of the scalars. -/
+@[simp]
+lemma rescale_rescale (a' b' : R) :
+    (D.rescale a b).rescale a' b' = D.rescale (a' * a) (b' * b) := by
+  ext <;> simp [smul_smul, mul_mul_mul_comm]
+
 /-- The iterates `δ νᵏ` of the rescaling are scaled by `a (a b)ᵏ`. -/
 @[simp]
 theorem rescale_δIter (k : ℕ) (i : ZMod 8) :
@@ -126,8 +137,7 @@ theorem rescale_δ'Iter (k : ℕ) (i : ZMod 8) :
 @[simp]
 theorem rescale_νSq (i : ZMod 8) : (D.rescale a b).νSq i = (a * b) ^ 2 • D.νSq i := by
   ext x
-  rw [νSq_apply, rescale_ν, rescale_ν, LinearMap.smul_apply, LinearMap.smul_apply, map_smul,
-    smul_smul, LinearMap.smul_apply, νSq_apply, sq]
+  simp [νSq_apply, smul_smul, sq]
 
 /-- The maps `δⱼ` on homology of the rescaling are scaled by `a (a b)ʲ`. -/
 @[simp]
@@ -211,7 +221,9 @@ theorem reducedPointMap_comp_reducedHomologyRescaleEquiv (i : ZMod 8) :
   congr 1
   refine Subtype.ext ?_
   rw [SetLike.val_smul, ← map_smul]
-  congr 1
+  -- The point map of the rescaling is `(a * b) • D.ν` (`rescale_ν`), applied to `z`.
+  exact congrArg (C.moduleCatKerHomologyClass _)
+    (Subtype.ext (LinearMap.smul_apply (a * b) (D.ν i (i - 4)) z))
 
 end Rescale
 
