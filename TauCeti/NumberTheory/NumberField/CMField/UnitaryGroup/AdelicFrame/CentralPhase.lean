@@ -20,6 +20,10 @@ of a framed hermitian space `V`, this character has rational label `−j • (X�
 Consequently multiplication by the coefficient character at `j • β` gives the trivial character
 precisely on the Gram fibre at `β` when `j ≠ 0`.
 
+The frame coordinates `V.rationalFrameCoords X = (x_∞⁻¹ X, x_f⁻¹ X)` of a rational matrix `X`,
+assembled into one adelic matrix by `Matrix.prodEquiv`, form `V.adelicFrameInvMul X`, the adelic
+matrix `x⁻¹ X` whose unipotent radical appears in the reduction theory of cusps.
+
 The calculation is the phase computation in `New.Space.Splitting.thetaTerm_radicalCentre_mul`
 in [grh-lean, DescentVanishing.lean][phase]. It is the step that extracts the Gram fibre from
 the Fourier coefficient of a theta lift along the centre of a unipotent radical: integrating the
@@ -100,6 +104,35 @@ theorem rationalFrameCoords_fst (X : Matrix ι p E) :
 theorem rationalFrameCoords_snd (X : Matrix ι p E) :
     (V.rationalFrameCoords X).2 = (V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * X.map (algebraMap E _) := by
   simp only [rationalFrameCoords]
+
+/-- The adelic matrix `x⁻¹ X` of a matrix `X` over `E`, where `x = (x_∞, x_f)` is the adelic frame
+of `V`: the frame coordinates `V.rationalFrameCoords X = (x_∞⁻¹ X, x_f⁻¹ X)` assembled into one
+adelic matrix. -/
+noncomputable def adelicFrameInvMul (X : Matrix ι p E) : Matrix ι p 𝔸[E] :=
+  (Matrix.prodEquiv ι p (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm (V.rationalFrameCoords X)
+
+/-- Splitting `V.adelicFrameInvMul X` into its infinite and finite parts gives the frame
+coordinates `V.rationalFrameCoords X`. -/
+theorem prodEquiv_adelicFrameInvMul (X : Matrix ι p E) :
+    Matrix.prodEquiv ι p (InfiniteAdeleRing E) 𝔸ᶠ[E] (V.adelicFrameInvMul X) =
+      V.rationalFrameCoords X :=
+  Equiv.apply_symm_apply _ _
+
+/-- The infinite part of `V.adelicFrameInvMul X` is `x_∞⁻¹ X`. -/
+@[simp]
+theorem map_fst_adelicFrameInvMul (X : Matrix ι p E) :
+    (V.adelicFrameInvMul X).map Prod.fst = (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+      X.map (algebraMap E (InfiniteAdeleRing E)) := by
+  rw [coe_units_inv, ← rationalFrameCoords_fst, ← V.prodEquiv_adelicFrameInvMul X,
+    Matrix.prodEquiv_apply]
+
+/-- The finite part of `V.adelicFrameInvMul X` is `x_f⁻¹ X`. -/
+@[simp]
+theorem map_snd_adelicFrameInvMul (X : Matrix ι p E) :
+    (V.adelicFrameInvMul X).map Prod.snd =
+      (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E]) := by
+  rw [coe_units_inv, ← rationalFrameCoords_snd, ← V.prodEquiv_adelicFrameInvMul X,
+    Matrix.prodEquiv_apply]
 
 /-- The signed Gram matrix of the archimedean frame coordinates `x_∞⁻¹ X`, `x_∞⁻¹ Y` of two families
 of rational columns is the image of their rational pairing `Xᴴ V.gram Y`. -/

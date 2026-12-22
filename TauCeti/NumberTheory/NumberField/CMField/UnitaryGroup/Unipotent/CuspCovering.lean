@@ -18,12 +18,6 @@ lattice vectors, such that every point `u` of the adelic unipotent radical of `x
 rational point `γ` of that radical into the set of points within `δ` of `1` at the infinite places
 with finite part in the principal level `K(M)`: `γ * u` lies in that set.
 
-## Main definitions
-
-* `FramedHermitianSpace.adelicFrameInvMul`: the adelic matrix `x⁻¹ X` of a matrix `X` over `E`,
-  where `x` is the adelic frame of the space; `FramedHermitianSpace.prodEquiv_adelicFrameInvMul`
-  identifies its two parts with `FramedHermitianSpace.rationalFrameCoords`.
-
 ## Main results
 
 * `FramedHermitianSpace.exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox`: the
@@ -46,36 +40,7 @@ open scoped NumberField.AdeleRing
 namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-  {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {p : Type*}
-
-/-- The adelic matrix `x⁻¹ X` of a matrix `X` over `E`, where `x = (x_∞, x_f)` is the adelic frame
-of `V`: the frame coordinates `V.rationalFrameCoords X = (x_∞⁻¹ X, x_f⁻¹ X)` assembled into one
-adelic matrix. -/
-noncomputable def adelicFrameInvMul (X : Matrix ι p E) : Matrix ι p 𝔸[E] :=
-  (Matrix.prodEquiv ι p (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm (V.rationalFrameCoords X)
-
-/-- Splitting `V.adelicFrameInvMul X` into its infinite and finite parts gives the frame
-coordinates `V.rationalFrameCoords X`. -/
-theorem prodEquiv_adelicFrameInvMul (X : Matrix ι p E) :
-    Matrix.prodEquiv ι p (InfiniteAdeleRing E) 𝔸ᶠ[E] (V.adelicFrameInvMul X) =
-      V.rationalFrameCoords X :=
-  Equiv.apply_symm_apply _ _
-
-/-- The infinite part of `V.adelicFrameInvMul X` is `x_∞⁻¹ X`. -/
-@[simp]
-theorem map_fst_adelicFrameInvMul (X : Matrix ι p E) :
-    (V.adelicFrameInvMul X).map Prod.fst = (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
-      X.map (algebraMap E (InfiniteAdeleRing E)) := by
-  rw [coe_units_inv, ← rationalFrameCoords_fst, ← V.prodEquiv_adelicFrameInvMul X,
-    Matrix.prodEquiv_apply]
-
-/-- The finite part of `V.adelicFrameInvMul X` is `x_f⁻¹ X`. -/
-@[simp]
-theorem map_snd_adelicFrameInvMul (X : Matrix ι p E) :
-    (V.adelicFrameInvMul X).map Prod.snd =
-      (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E]) := by
-  rw [coe_units_inv, ← rationalFrameCoords_snd, ← V.prodEquiv_adelicFrameInvMul X,
-    Matrix.prodEquiv_apply]
+  {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
 /-- **Cusps with covered radical.** Let `b` be a rational lattice basis of `ι → E`, of size
 `n + 2 = |ι|`, ordered by length `ℓ`, `N` a positive integer in the different of `E`, `M ≠ 0` and
