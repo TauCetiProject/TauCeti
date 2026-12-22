@@ -28,7 +28,9 @@ signed sums, and, for `p ≠ 0`, uniform lower bounds in multiplied form, pass t
 seminorm. These facts compare deterministic and randomized martingale transform tests without
 changing their one-sided constants. Extending a family by zero along any finite coordinate
 embedding preserves the randomized seminorm. In a real seminormed space (`[NormedSpace ℝ E]`),
-restricting to any embedded subfamily decreases it for `1 ≤ p`.
+restricting to any embedded subfamily decreases it for `1 ≤ p`. Grouping summands preserves
+the randomized seminorm when almost everywhere at most one nonzero summand occurs in each
+group (`rademacherELpNorm_sum_fiberwise`).
 
 The sign-cube construction extends `TauCeti.rademacherMoment` to function families and
 extended seminorms. Fixed-sign invariance follows the reindexing argument of
@@ -388,5 +390,73 @@ theorem eLpNorm_sum_units_smul_le_mul_of_rademacherELpNorm_bounds
       (B * A) * eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
   rw [rademacherELpNorm_units_smul] at hlower
   exact hlower.trans <| (mul_le_mul_right hupper B).trans_eq (mul_assoc _ _ _).symm
+
+/-- Reusing a sign coordinate does not change the random norm when the coordinate map
+is injective on the nonzero summands. Zero summands may share arbitrary coordinates. -/
+theorem eLpNorm_sum_units_smul_comp_eq {κ : Type*} [Finite κ]
+    (y : ι → E) (φ : ι → κ) (hφ : Set.InjOn φ (Function.support y)) :
+    eLpNorm (fun ε : κ → ℤˣ ↦ ∑ i, ε (φ i) • y i) p (uniformOn Set.univ) =
+      eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • y i) p (uniformOn Set.univ) := by
+  classical
+  let := Fintype.ofFinite κ
+  let S := Function.support y
+  let e : S ↪ ι := Function.Embedding.subtype _
+  let f : S ↪ κ := ⟨fun i ↦ φ i, fun i j h ↦ Subtype.ext (hφ i.property j.property h)⟩
+  have hm₁ : MeasurePreserving (fun ε : ι → ℤˣ ↦ ε ∘ e)
+      (uniformOn Set.univ) (uniformOn Set.univ) := by
+    rw [Probability.uniformOn_univ_pi, Probability.uniformOn_univ_pi]
+    exact measurePreserving_pi_comp_embedding (fun _ : ι ↦ uniformOn (Set.univ : Set ℤˣ)) e
+  have hm₂ : MeasurePreserving (fun ε : κ → ℤˣ ↦ ε ∘ f)
+      (uniformOn Set.univ) (uniformOn Set.univ) := by
+    rw [Probability.uniformOn_univ_pi, Probability.uniformOn_univ_pi]
+    exact measurePreserving_pi_comp_embedding (fun _ : κ ↦ uniformOn (Set.univ : Set ℤˣ)) f
+  have hs (a : ι → ℤˣ) : ∑ i : S, a i • y i = ∑ i, a i • y i := by
+    apply Fintype.sum_of_injective Subtype.val Subtype.val_injective
+    · intro i hi
+      have hy : y i = 0 := by
+        by_contra h
+        exact hi ⟨⟨i, h⟩, rfl⟩
+      simp [hy]
+    · intro i
+      rfl
+  have h₁ := eLpNorm_comp_measurePreserving
+    (g := fun ε : S → ℤˣ ↦ ∑ i, ε i • y i) (.of_discrete) hm₁ (p := p)
+  have h₂ := eLpNorm_comp_measurePreserving
+    (g := fun ε : S → ℤˣ ↦ ∑ i, ε i • y i) (.of_discrete) hm₂ (p := p)
+  have hsum₁ (ε : ι → ℤˣ) : (∑ i : S, (ε ∘ e) i • y i) = ∑ i, ε i • y i := hs ε
+  have hsum₂ (ε : κ → ℤˣ) : (∑ i : S, (ε ∘ f) i • y i) =
+      ∑ i, ε (φ i) • y i := hs (ε ∘ φ)
+  convert h₂.trans h₁.symm using 1
+  · congr 1
+    funext ε
+    exact (hsum₂ ε).symm
+  · congr 1
+    funext ε
+    exact (hsum₁ ε).symm
+
+/-- Grouping a finite family by a map preserves its randomized seminorm if, almost
+everywhere, at most one nonzero summand occurs in each group. This applies to functions
+with disjoint supports within each group. -/
+theorem rademacherELpNorm_sum_fiberwise {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (φ : ι → κ) (hd : ∀ i, AEStronglyMeasurable (d i) μ)
+    (hφ : ∀ᵐ ω ∂μ, Set.InjOn φ (Function.support (fun i ↦ d i ω))) :
+    rademacherELpNorm (fun j ω ↦ ∑ i with φ i = j, d i ω) p μ =
+      rademacherELpNorm d p μ := by
+  rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
+    (fun j ↦ Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hd i),
+    rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hd]
+  apply eLpNorm_congr_ae
+  filter_upwards [hφ] with ω hω
+  have hs (ε : κ → ℤˣ) :
+      ∑ j, ε j • ∑ i with φ i = j, d i ω = ∑ i, ε (φ i) • d i ω := by
+    rw [← Finset.sum_fiberwise Finset.univ φ]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [Finset.smul_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [(Finset.mem_filter.mp hi).2]
+  simp_rw [hs]
+  exact eLpNorm_sum_units_smul_comp_eq p _ _ hω
 
 end TauCeti

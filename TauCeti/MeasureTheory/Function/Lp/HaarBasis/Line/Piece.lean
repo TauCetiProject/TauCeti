@@ -12,7 +12,9 @@ public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Geometry
 
 A Haar piece has integral zero and is constant on each half of its supporting interval.
 On a compatible shifted dyadic grid, this gives idempotence of each piece and annihilation
-between distinct pieces. All identities use half-open intervals and hold pointwise.
+between distinct pieces. Averaging at a grid generation retains exactly the pieces whose
+splits have already occurred. Every piece belongs to every Bochner Lᵖ space, without any
+integrability assumption on its input. All identities use half-open intervals and hold pointwise.
 
 ## References
 
@@ -51,6 +53,14 @@ theorem integrable_haarPiece (a l : ℝ) (f : ℝ → E) : Integrable (haarPiece
     exact integrableOn_const (by simp)
   · apply (integrable_indicator_iff measurableSet_Ico).mpr
     exact integrableOn_const (by simp)
+
+/-- A Haar piece belongs to every Bochner Lᵖ space: it is a bounded step function
+supported on a finite interval, even when its input is not integrable. -/
+theorem memLp_haarPiece (p : ℝ≥0∞) (a l : ℝ) (f : ℝ → E) :
+    MemLp (haarPiece a l f) p volume := by
+  rw [haarPiece_eq_sub_indicator]
+  exact (memLp_indicator_const p measurableSet_Ico.nullMeasurableSet _ (Or.inr (by simp))).sub
+    (memLp_indicator_const p measurableSet_Ico.nullMeasurableSet _ (Or.inr (by simp)))
 
 /-- Almost everywhere equal inputs have identical Haar pieces at every point. -/
 theorem haarPiece_congr_ae {f g : ℝ → E} (hfg : f =ᵐ[volume] g) (a l : ℝ) :
@@ -219,5 +229,29 @@ theorem IsDyadicOffset.gridPiece_gridPiece {b : ℤ → ℝ}
     rw [gridPiece_def]
     exact haarPiece_eq_zero_of_eqOn_const
       (by simpa only [dyadicGridCell_eq_Ico] using hv)
+
+/-- Averaging a Haar piece retains it exactly after its splitting generation and
+annihilates it at every earlier generation. The equality holds pointwise. -/
+@[simp]
+theorem IsDyadicOffset.dyadicGridAvg_gridPiece {b : ℤ → ℝ} (hb : IsDyadicOffset b)
+    (k l j : ℤ) (f : ℝ → E) (x : ℝ) :
+    dyadicGridAvg b k (gridPiece b (l, j) f) x =
+      if l < k then gridPiece b (l, j) f x else 0 := by
+  by_cases hE : CompleteSpace E
+  · let := hE
+    rw [dyadicGridAvg_def]
+    split_ifs with hlk
+    · obtain ⟨v, hv⟩ := hb.exists_eqOn_gridPiece_const hlk j (dyadicGridIndex b k x) f
+      rw [setAverage_congr_fun (measurableSet_dyadicGridCell b k _)
+        (.of_forall fun y hy ↦ hv hy),
+        setAverage_const (by
+          rw [volume_dyadicGridCell]
+          exact (ENNReal.ofReal_pos.mpr (zpow_pos two_pos _)).ne') (by simp)]
+      exact (hv (mem_dyadicGridCell_dyadicGridIndex b k x)).symm
+    · rw [setAverage_dyadicGridCell, hb.setIntegral_gridPiece_eq_zero (le_of_not_gt hlk),
+        smul_zero]
+  · have hz : gridPiece b (l, j) f = 0 := by
+      rw [gridPiece_def, haarPiece_eq_zero_of_not_completeSpace hE]
+    simp [hz, dyadicGridAvg_def]
 
 end TauCeti
