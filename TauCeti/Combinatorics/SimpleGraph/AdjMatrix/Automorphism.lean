@@ -96,6 +96,7 @@ theorem Iso.commute_adjMatrix_permMatrix {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Graph isomorphisms preserve the entries of the powers of the adjacency matrix, that is, the
 numbers of walks of each length between two vertices. -/
+@[simp]
 theorem Iso.adjMatrix_pow_apply {V W R : Type*} [Fintype V] [DecidableEq V] [Fintype W]
     [DecidableEq W] [Semiring R] {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W}
     [DecidableRel H.Adj] (φ : G ≃g H) (m : ℕ) (x y : V) :
