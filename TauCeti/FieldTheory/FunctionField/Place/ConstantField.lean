@@ -21,8 +21,8 @@ Conversely, a place of a finite extension over a larger constant field forces th
 algebraic over the base.
 
 A place over a field of constants `k₁` is also a place over a subfield `k`
-(`TauCeti.Place.restrictConstants`). For `k₁ / k` algebraic this is a bijection on places, and it
-multiplies degrees by `[k₁ : k]`.
+(`TauCeti.Place.restrictConstants`), with `[k₁ : k]` times its degree. For `k₁ / k` algebraic this
+is the inverse of `TauCeti.Place.constantsEquiv`.
 
 ## References
 
@@ -100,16 +100,8 @@ theorem restrictConstants_injective :
     Function.Injective (restrictConstants k : Place k₁ F → Place k F) := fun P Q h ↦
   ext (by simpa only [valuation_restrictConstants] using congrArg valuation h)
 
-/-- Enlarging the field of constants by an algebraic extension inside `F` does not change the
-places. -/
-theorem restrictConstants_bijective [Algebra.IsAlgebraic k k₁] :
-    Function.Bijective (restrictConstants k : Place k₁ F → Place k F) := by
-  refine ⟨restrictConstants_injective k, fun P ↦
-    ⟨⟨P.valuation, P.valuation_surjective, ⟨fun c hc ↦ ?_⟩⟩, ext (valuation_restrictConstants k _)⟩⟩
-  exact P.valuation_eq_one_of_isAlgebraic ((Algebra.IsAlgebraic.isAlgebraic c).algebraMap)
-    ((map_ne_zero _).mpr hc)
-
 /-- Over the smaller field of constants `k` a place has `[k₁ : k]` times its degree over `k₁`. -/
+@[simp]
 theorem degree_restrictConstants (P : Place k₁ F) :
     (P.restrictConstants k).degree = Module.finrank k k₁ * P.degree := by
   have hI : P.integers.toSubring = (P.restrictConstants k).integers.toSubring := by
@@ -124,7 +116,7 @@ theorem degree_restrictConstants (P : Place k₁ F) :
       algebraMap_residueField, IsLocalRing.ResidueField.mapEquiv_apply,
       IsLocalRing.ResidueField.map_residue]
     refine congrArg _ (Subtype.ext ?_)
-    change ((algebraMap k₁ P.integers (algebraMap k k₁ c) : P.integers) : F) = _
+    refine (RingEquiv.coe_subringCongr_apply hI _).trans ?_
     rw [coe_algebraMap_constants, coe_algebraMap_constants, ← IsScalarTower.algebraMap_apply]
   rw [degree_eq_finrank, degree_eq_finrank, Module.finrank_mul_finrank]
   exact (AlgEquiv.ofCommutes _ hE).toLinearEquiv.finrank_eq.symm

@@ -33,7 +33,7 @@ section Line
 variable (k : Type*) [Field k]
 
 /-- **Check.** On `ℙ¹`, the coordinate `t` has absolute value `e⁻¹` at `0`. -/
-theorem absVal_zero_X :
+theorem absVal_adicOfIrreducible_X_self :
     (Place.adicOfIrreducible (irreducible_X (R := k))).absVal RatFunc.X = Real.exp (-1) := by
   rw [Place.absVal_apply RatFunc.X_ne_zero, Place.degree_adicOfIrreducible,
     Place.ord_adicOfIrreducible_X_self, natDegree_X]
@@ -61,20 +61,21 @@ variable (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
 /-- **Check.** Over `ℚ`, the coordinate `t` of `ℚ(i)(t)` has absolute value `e⁻²` at `0`: the
 residue field `ℚ(i)` of this place has degree `2` over `ℚ`. Over `ℚ(i)` it has absolute value
-`e⁻¹`, by `absVal_zero_X`. -/
-theorem absVal_zero_X_of_isCyclotomicExtension_four :
+`e⁻¹`, by `absVal_adicOfIrreducible_X_self`. -/
+theorem absVal_restrictConstants_adicOfIrreducible_X_self_of_isCyclotomicExtension_four :
     ((Place.adicOfIrreducible (irreducible_X (R := K))).restrictConstants ℚ).absVal RatFunc.X =
       Real.exp (-2) := by
   have h : Module.finrank ℚ K = 2 := by
     rw [IsCyclotomicExtension.Rat.finrank 4 K]
     decide
-  rw [Place.absVal_restrictConstants, absVal_zero_X, h, ← Real.exp_natCast_mul]
+  rw [Place.absVal_restrictConstants, absVal_adicOfIrreducible_X_self, h, ← Real.exp_natCast_mul]
   norm_num
 
 omit [IsCyclotomicExtension {4} ℚ K] in
 /-- **Check.** The element `i` of `ℚ(i)(t)` has absolute value `1` at every member of the family
 over `ℚ`, although it is not in `ℚ`. -/
-theorem forall_absVal_eq_one_of_isCyclotomicExtension_four {ζ : K} (hζ : ζ ^ 2 = -1) :
+theorem forall_mem_nonarchAbsVal_eq_one_and_C_notMem_range_of_sq_eq_neg_one {ζ : K}
+    (hζ : ζ ^ 2 = -1) :
     (∀ v ∈ (ofIsFunctionField ((IsFunctionField.ratFunc K).of_finiteDimensional
       (k := ℚ))).nonarchAbsVal, v (RatFunc.C ζ) = 1) ∧
       RatFunc.C ζ ∉ Set.range (algebraMap ℚ (RatFunc K)) := by

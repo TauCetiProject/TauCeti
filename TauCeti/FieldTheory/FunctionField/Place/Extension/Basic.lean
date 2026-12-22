@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.RingTheory.Valuation.Discrete.Normalize
@@ -295,15 +296,9 @@ def constantsEquiv : Place k F' ≃ Place k' F' where
       isTrivialOn := ⟨fun c hc ↦ Q.valuation_eq_one_of_isAlgebraic
         (IsIntegral.algebraMap (Algebra.IsIntegral.isIntegral (R := k) c)).isAlgebraic
         fun h ↦ hc ((algebraMap k' F').injective (by rw [h, map_zero]))⟩ }
-  invFun Q :=
-    { valuation := Q.valuation
-      valuation_surjective := Q.valuation_surjective
-      isTrivialOn := ⟨fun c hc ↦ by
-        rw [IsScalarTower.algebraMap_apply k k' F']
-        exact Q.isTrivialOn.eq_one _ fun h ↦
-          hc ((algebraMap k k').injective (by rw [h, map_zero]))⟩ }
-  left_inv _ := rfl
-  right_inv _ := rfl
+  invFun := restrictConstants k
+  left_inv _ := ext (valuation_restrictConstants k _)
+  right_inv _ := ext (valuation_restrictConstants k _)
 
 variable {k k' F'}
 
@@ -311,9 +306,14 @@ variable {k k' F'}
 theorem valuation_constantsEquiv (Q : Place k F') :
     (constantsEquiv k k' F' Q).valuation = Q.valuation := (rfl)
 
+/-- The inverse of `TauCeti.Place.constantsEquiv` regards a place over `k'` as a place over `k`. -/
+theorem constantsEquiv_symm_apply (Q : Place k' F') :
+    (constantsEquiv k k' F').symm Q = Q.restrictConstants k := (rfl)
+
 @[simp]
 theorem valuation_constantsEquiv_symm (Q : Place k' F') :
-    ((constantsEquiv k k' F').symm Q).valuation = Q.valuation := (rfl)
+    ((constantsEquiv k k' F').symm Q).valuation = Q.valuation :=
+  valuation_restrictConstants k Q
 
 @[simp]
 theorem integers_constantsEquiv (Q : Place k F') :
