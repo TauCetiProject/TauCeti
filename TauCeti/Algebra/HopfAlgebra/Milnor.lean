@@ -14,9 +14,9 @@ public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.RingTheory.Bialgebra.Convolution
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The Milnor Hopf algebra
@@ -403,24 +403,15 @@ private theorem lift_antipodeSeq'_id_comp_comul :
   refine algHom_ext fun n ↦ ?_
   simp [lift_antipodeSeq'_xi, sum_antipodeSeq'_pow_mul_xi]
 
-/-- In the convolution monoid of algebra endomorphisms, `f * g = 1` follows from the identity
-`μ ∘ (f ⊗ g) ∘ Δ = η ∘ ε`. -/
-private theorem toConv_mul_toConv_eq_one {f g : MilnorHopfAlgebra R p →ₐ[R] MilnorHopfAlgebra R p}
-    (h : (Algebra.TensorProduct.lift f g fun _ _ ↦ .all _ _).comp
-        (Bialgebra.comulAlgHom R (MilnorHopfAlgebra R p)) =
-      (Algebra.ofId R (MilnorHopfAlgebra R p)).comp
-        (Bialgebra.counitAlgHom R (MilnorHopfAlgebra R p))) :
-    WithConv.toConv f * WithConv.toConv g = 1 := by
-  simpa [AlgHom.convMul_def, AlgHom.convOne_def, ← AlgHom.comp_assoc,
-    Algebra.TensorProduct.lmul'_comp_map] using h
-
 /-- The left and the right convolution inverses of the identity agree. -/
 private theorem lift_antipodeSeq'_eq :
     (lift fun n ↦ antipodeSeq' R p (n + 1) : MilnorHopfAlgebra R p →ₐ[R] _) =
       lift fun n ↦ antipodeSeq R p (n + 1) :=
   WithConv.toConv_injective <| left_inv_eq_right_inv
-    (toConv_mul_toConv_eq_one lift_antipodeSeq'_id_comp_comul)
-    (toConv_mul_toConv_eq_one lift_id_antipodeSeq_comp_comul)
+    ((AlgHom.toConv_mul_toConv _ _).trans <|
+      (congrArg WithConv.toConv lift_antipodeSeq'_id_comp_comul).trans AlgHom.convOne_def.symm)
+    ((AlgHom.toConv_mul_toConv _ _).trans <|
+      (congrArg WithConv.toConv lift_id_antipodeSeq_comp_comul).trans AlgHom.convOne_def.symm)
 
 /-- **The Hopf algebra structure of the Milnor Hopf algebra**: its antipode is Milnor's
 conjugation, determined by `∑_{i + j = n} ξᵢ ^ p ^ j χ(ξⱼ) = 0` for `n ≥ 1`. -/
