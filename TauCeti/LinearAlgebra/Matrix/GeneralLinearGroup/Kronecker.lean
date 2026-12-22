@@ -97,6 +97,14 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
 
+/-- Exchanging the factors of the index set carries `(g, h)` to `(h, g)`. -/
+theorem kroneckerHom_smul_comp_swap (g : GL m R) (h : GL n R) (x : n × m → R) :
+    (kroneckerHom (h, g) • x) ∘ Prod.swap = kroneckerHom (g, h) • (x ∘ Prod.swap) := by
+  ext ⟨i, j⟩
+  simp only [Function.comp_apply, Units.smul_def, Matrix.smul_eq_mulVec, coe_kroneckerHom,
+    mulVec, dotProduct, Prod.swap_prod_mk]
+  exact Fintype.sum_equiv (Equiv.prodComm n m) _ _ fun p ↦ by simp [mul_comm]
+
 section CommRing
 
 variable {R m n : Type*} [CommRing R] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
@@ -121,14 +129,6 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
   rw [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply]
   simp [b, LinearMap.GeneralLinearGroup.coe_tensorProduct, Matrix.toLin_kronecker,
     Matrix.toLin_eq_toLin', Matrix.toLin'_apply', coe_toLin]
-
-/-- Exchanging the factors of the index set carries `(g, h)` to `(h, g)`. -/
-theorem kroneckerHom_smul_comp_swap (g : GL m R) (h : GL n R) (x : n × m → R) :
-    (kroneckerHom (h, g) • x) ∘ Prod.swap = kroneckerHom (g, h) • (x ∘ Prod.swap) := by
-  ext ⟨i, j⟩
-  simp only [Function.comp_apply, Units.smul_def, Matrix.smul_eq_mulVec, coe_kroneckerHom,
-    mulVec, dotProduct, Prod.swap_prod_mk]
-  exact Fintype.sum_equiv (Equiv.prodComm n m) _ _ fun p ↦ by simp [mul_comm]
 
 end CommRing
 
