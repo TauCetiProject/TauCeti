@@ -97,6 +97,12 @@ theorem tensorLocalizationEquiv_tmul_jet (m : ℕ) (b : B) (x : M) :
   simp
 
 @[simp]
+theorem tensorLocalizationEquiv_symm_mapAlgebra (m : ℕ) (z : PrincipalParts R A M m) :
+    (tensorLocalizationEquiv R S B fM m).symm (mapAlgebra R B fM m z) = (1 : B) ⊗ₜ[A] z := by
+  apply (tensorLocalizationEquiv R S B fM m).injective
+  simp
+
+@[simp]
 theorem tensorLocalizationEquiv_symm_jet (m : ℕ) (x : M) :
     (tensorLocalizationEquiv R S B fM m).symm (jet R B M_S m (fM x)) =
       (1 : B) ⊗ₜ[A] jet R A M m x := by

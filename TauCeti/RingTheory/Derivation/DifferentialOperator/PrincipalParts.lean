@@ -460,6 +460,17 @@ theorem mapAlgebra_jet (fM : M →ₗ[A] M_B) (m : ℕ) (x : M) :
     mapAlgebra R B fM m (jet R A M m x) = jet R B M_B m (fM x) := by
   simp [mapAlgebra]
 
+/-- Functoriality of `mapAlgebra` along a composite `A → B → C` of algebra maps. -/
+theorem mapAlgebra_comp {C M_C : Type*} [CommRing C] [Algebra R C] [Algebra A C] [Algebra B C]
+    [IsScalarTower R A C] [IsScalarTower R B C] [IsScalarTower A B C]
+    [AddCommGroup M_C] [Module R M_C] [Module A M_C] [Module B M_C] [Module C M_C]
+    [IsScalarTower A B M_C] [IsScalarTower A C M_C] [IsScalarTower B C M_C]
+    [IsScalarTower R C M_C] (gM : M_B →ₗ[B] M_C) (fM : M →ₗ[A] M_B) (m : ℕ) :
+    mapAlgebra R C (gM.restrictScalars A ∘ₗ fM) m =
+      (mapAlgebra R C gM m).restrictScalars A ∘ₗ mapAlgebra R B fM m := by
+  ext x
+  simp
+
 end MapAlgebra
 
 /-- Functoriality of `PrincipalParts` in the `A`-module `M`: an `A`-linear map `φ : M →ₗ[A] M'`
@@ -596,6 +607,13 @@ theorem counit_comp_transition {n m : ℕ} (h : n ≤ m) :
   ext x
   simp
 
+theorem counit_comp_mapAlgebra {B M_B : Type*} [CommRing B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] [AddCommGroup M_B] [Module R M_B] [Module A M_B] [Module B M_B]
+    [IsScalarTower A B M_B] [IsScalarTower R B M_B] (m : ℕ) (fM : M →ₗ[A] M_B) :
+    (counit R B M_B m).restrictScalars A ∘ₗ mapAlgebra R B fM m = fM ∘ₗ counit R A M m := by
+  ext x
+  simp
+
 theorem counit_comp_map (m : ℕ) (φ : M →ₗ[A] M') :
     counit R A M' m ∘ₗ map R φ m = φ ∘ₗ counit R A M m := by
   ext x
@@ -703,20 +721,20 @@ theorem comul_jet (m n : ℕ) (x : M) :
       jet R A (PrincipalParts R A M n) m (jet R A M n x) :=
   lift_jet _ x
 
-/-- Left counit law for `comul`: applying `counit` at the outer order `0` recovers the canonical
-order transition from `0 + n` to `n`. -/
-theorem counit_comp_comul (n : ℕ) :
-    counit R A (PrincipalParts R A M n) 0 ∘ₗ comul R A M 0 n =
-      transition R (Nat.le_add_left n 0) := by
+/-- Left counit law for `comul`: applying `counit` to the outer principal parts of order `m`
+recovers the canonical order transition from `m + n` to `n`. -/
+theorem counit_comp_comul (m n : ℕ) :
+    counit R A (PrincipalParts R A M n) m ∘ₗ comul R A M m n =
+      transition R (Nat.le_add_left n m) := by
   ext x
   simp
 
-/-- Right counit law for `comul`: applying `PrincipalParts.map R (counit 0) m` at the inner order
-`0` is the identity on `PrincipalParts R A M m`. -/
-theorem map_counit_comp_comul (m : ℕ) :
-    map R (counit R A M 0) m ∘ₗ comul R A M m 0 = LinearMap.id := by
+/-- Right counit law for `comul`: applying `counit` to the inner principal parts of order `n`
+recovers the canonical order transition from `m + n` to `m`. For `n = 0` this transition is the
+identity, by `transition_rfl`. -/
+theorem map_counit_comp_comul (m n : ℕ) :
+    map R (counit R A M n) m ∘ₗ comul R A M m n = transition R (Nat.le_add_right m n) := by
   ext x
-  rw [LinearMap.comp_apply, comul_jet]
   simp
 
 /-- Coassociativity of `comul`: the two ways of decomposing `k + (m + n)`-jets into iterated
