@@ -96,7 +96,7 @@ theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M) :
 theorem maximalIntegralCurveFlowDomain_geodesicSpray :
     maximalIntegralCurveFlowDomain (leviCivitaConnection I M).geodesicSpray =
       {q : TangentBundle I M × ℝ | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  simp only [geodesicInterval_eq_leviCivitaConnection]
+  simp only [geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
   exact (leviCivitaConnection I M).maximalIntegralCurveFlowDomain_geodesicSpray
 
 variable [T2Space M]
@@ -105,7 +105,7 @@ variable [T2Space M]
 time of its maximal geodesic interval form an open subset of `TM × ℝ`. -/
 theorem isOpen_setOfPred_mem_geodesicInterval :
     IsOpen {q : TangentBundle I M × ℝ | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  simp only [geodesicInterval_eq_leviCivitaConnection]
+  simp only [geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
   exact (leviCivitaConnection I M).isOpen_setOfPred_mem_geodesicInterval
 
 /-- **The maximal geodesic flow is smooth.**  The maximal integral curves of the geodesic spray
@@ -116,7 +116,7 @@ theorem contMDiffOn_maximalIntegralCurve_geodesicSpray :
       (fun q : TangentBundle I M × ℝ ↦
         maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray q.1 q.2)
       {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  simp only [geodesicInterval_eq_leviCivitaConnection]
+  simp only [geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
   exact (leviCivitaConnection I M).contMDiffOn_maximalIntegralCurve_geodesicSpray (n := ⊤) le_top
 
 /-- **Smooth dependence of maximal geodesics on initial data.**  The maximal geodesic with initial
@@ -126,7 +126,8 @@ theorem contMDiffOn_maximalGeodesic :
     ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I ∞
       (fun q : TangentBundle I M × ℝ ↦ maximalGeodesic I M q.1.proj q.1.snd q.2)
       {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  simp only [maximalGeodesic_eq_leviCivitaConnection, geodesicInterval_eq_leviCivitaConnection]
+  simp only [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection,
+    geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
   exact (leviCivitaConnection I M).contMDiffOn_maximalGeodesic (n := ⊤) le_top
 
 /-- **Continuous dependence of maximal geodesics on a parameter.**  Let an initial state `Z` and a

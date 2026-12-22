@@ -45,7 +45,7 @@ defined for all time.
 * `TauCeti.Manifold.riemannianExp`: the exponential map at `p`.
 * `TauCeti.Manifold.riemannianExp_eq_exp_leviCivitaConnection`: the exponential map is that of the
   Levi-Civita connection, `CovariantDerivative.exp`. On a manifold without boundary,
-  `TauCeti.Manifold.expDomain_eq_leviCivitaConnection` identifies its domain with
+  `TauCeti.Manifold.expDomain_eq_expDomain_leviCivitaConnection` identifies its domain with
   `CovariantDerivative.expDomain`.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt`: every geodesic leaving `p` is defined for all time.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt.geodesicInterval_eq_univ`: at such a point every
@@ -155,7 +155,8 @@ theorem riemannianExp_def (p : M) (v : TangentSpace I p) :
 theorem riemannianExp_eq_exp_leviCivitaConnection (p : M) :
     riemannianExp I M p = (leviCivitaConnection I M).exp p := by
   funext v
-  rw [riemannianExp_def, CovariantDerivative.exp_def, maximalGeodesic_eq_leviCivitaConnection]
+  rw [riemannianExp_def, CovariantDerivative.exp_def,
+    maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
 
 /-- The exponential maps at equal base points agree on equal vectors. Both tangent spaces are the
 model space, so the vectors are compared there. -/
@@ -175,11 +176,11 @@ variable [I.Boundaryless]
 
 /-- On a manifold without boundary, the domain of the Riemannian exponential map is that of the
 exponential map of the Levi-Civita connection. -/
-theorem expDomain_eq_leviCivitaConnection (p : M) :
+theorem expDomain_eq_expDomain_leviCivitaConnection (p : M) :
     expDomain I M p = (leviCivitaConnection I M).expDomain p := by
   ext v
   rw [mem_expDomain_iff, CovariantDerivative.mem_expDomain_iff,
-    geodesicInterval_eq_leviCivitaConnection]
+    geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
 
 /-- The exponential map sends the zero vector to the base point. -/
 @[simp] theorem riemannianExp_zero [T2Space M] (p : M) :
@@ -190,7 +191,7 @@ theorem expDomain_eq_leviCivitaConnection (p : M) :
 /-- Outside its natural domain, the exponential map takes its junk value `p`. -/
 @[simp] theorem riemannianExp_of_notMem_expDomain {p : M} {v : TangentSpace I p}
     (hv : v ∉ expDomain I M p) : riemannianExp I M p v = p := by
-  rw [expDomain_eq_leviCivitaConnection] at hv
+  rw [expDomain_eq_expDomain_leviCivitaConnection] at hv
   rw [riemannianExp_eq_exp_leviCivitaConnection]
   exact (leviCivitaConnection I M).exp_of_notMem hv
 
@@ -233,7 +234,8 @@ homogeneity of maximal geodesics, while off it both sides take the junk value `p
 theorem riemannianExp_smul [T2Space M]
     (p : M) (v : TangentSpace I p) (t : ℝ) :
     riemannianExp I M p (t • v) = maximalGeodesic I M p v t := by
-  rw [riemannianExp_eq_exp_leviCivitaConnection, maximalGeodesic_eq_leviCivitaConnection]
+  rw [riemannianExp_eq_exp_leviCivitaConnection,
+    maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
   exact (leviCivitaConnection I M).exp_smul p v t
 
 /-- The radial exponential curve `t ↦ exp_p (t • v)` is a geodesic from `p` with initial velocity
@@ -340,7 +342,7 @@ local instance tangentSpaceChartedSpace (p : M) :
 `z ∈ T_x M` lying in the natural domain of `exp_x` form an open subset of `TM`. -/
 theorem isOpen_setOfPred_mem_expDomain [T2Space M] :
     IsOpen {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} := by
-  simp only [expDomain_eq_leviCivitaConnection]
+  simp only [expDomain_eq_expDomain_leviCivitaConnection]
   exact (leviCivitaConnection I M).isOpen_setOfPred_mem_expDomain
 
 /-- **The exponential map is smooth on the tangent bundle.**  The map `z ↦ exp_x z`, for `z` a
@@ -349,7 +351,7 @@ the geodesic flow at time `1` followed by the base projection. -/
 theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
     ContMDiffOn I.tangent I ∞ (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
       {z | z.snd ∈ expDomain I M z.proj} := by
-  simp only [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_leviCivitaConnection]
+  simp only [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_expDomain_leviCivitaConnection]
   exact (leviCivitaConnection I M).contMDiffOn_exp_tangentBundle (n := ⊤) le_top
 
 /-- The exponential map is continuous on the open subset of the tangent bundle where it is
@@ -375,14 +377,14 @@ theorem _root_.IsCompact.isCompact_riemannianExp_image_tangentDisc [T2Space M] {
 /-- The natural domain of the Riemannian exponential map is open. -/
 theorem isOpen_expDomain [T2Space M] (p : M) :
     IsOpen (expDomain I M p) := by
-  rw [expDomain_eq_leviCivitaConnection]
+  rw [expDomain_eq_expDomain_leviCivitaConnection]
   exact (leviCivitaConnection I M).isOpen_expDomain p
 
 /-- The Riemannian exponential map is smooth on its natural domain. -/
 theorem contMDiffOn_riemannianExp [T2Space M] (p : M) :
     ContMDiffOn 𝓘(ℝ, TangentSpace I p) I ∞
       (riemannianExp I M p) (expDomain I M p) := by
-  rw [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_leviCivitaConnection]
+  rw [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_expDomain_leviCivitaConnection]
   -- The general statement is on the model space `E`; read it on `T_p M` through the identification
   -- `tangentSpaceCastModel I p`.
   refine (((leviCivitaConnection I M).contMDiffOn_exp (n := ⊤) le_top p).comp
