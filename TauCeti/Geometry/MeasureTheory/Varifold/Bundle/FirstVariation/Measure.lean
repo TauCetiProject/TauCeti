@@ -9,6 +9,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Basi
 public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.CompactlySupportedSection
 import TauCeti.MeasureTheory.Integral.InnerSection
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The total variation measure of the first variation on a Riemannian manifold

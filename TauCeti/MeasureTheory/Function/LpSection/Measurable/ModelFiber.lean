@@ -11,12 +11,12 @@ public import TauCeti.Topology.VectorBundle.ModelFiber
 /-!
 # Measurable sections of a vector bundle and changes of the model fibre
 
-A continuous linear equivalence `L : F ≃L[ℝ] F'` turns a vector bundle `E` with model fibre `F` into
-one with model fibre `F'` (`FiberBundle.ofModelFiberHomeomorph`). The fibres, and hence the
-sections, are the same. This file shows that the a.e.-strongly measurable sections are the same for
-the two structures (`TauCeti.aestronglyMeasurableSection_modelFiber_iff`), so that a statement about
-sections of a bundle of finite rank may be proved with a Euclidean model fibre. The compactly
-supported continuous sections are the same as well
+Over `𝕜 = ℝ` or `ℂ`, a continuous linear equivalence `L : F ≃L[𝕜] F'` turns a vector bundle `E`
+with model fibre `F` into one with model fibre `F'` (`FiberBundle.ofModelFiberHomeomorph`). The
+fibres, and hence the sections, are the same. This file shows that the a.e.-strongly measurable
+sections are the same for the two structures (`TauCeti.aestronglyMeasurableSection_modelFiber_iff`),
+so that a statement about sections of a bundle of finite rank may be proved with a Euclidean model
+fibre. The compactly supported continuous sections are the same as well
 (`TauCeti.mem_compactlySupportedSections_modelFiber_iff`).
 -/
 
@@ -28,25 +28,25 @@ open Bundle MeasureTheory Topology
 
 namespace TauCeti
 
-variable {B F F' : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E : B → Type*} [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace ℝ (E x)] [TopologicalSpace (TotalSpace F E)]
-  [TopologicalSpace (TotalSpace F' E)] [FiberBundle F E] [VectorBundle ℝ F E]
+variable {𝕜 B F F' : Type*} [RCLike 𝕜] [TopologicalSpace B] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {E : B → Type*}
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)]
+  [TopologicalSpace (TotalSpace F' E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
 
 /-- Changing the model fibre by a continuous linear equivalence does not change the
 a.e.-strongly measurable sections. -/
 theorem aestronglyMeasurableSection_modelFiber_iff [MeasurableSpace B] {μ : Measure B}
-    (L : F ≃L[ℝ] F')
+    (L : F ≃L[𝕜] F')
     (hi : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) {s : ∀ x, E x} :
     letI := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
     letI := VectorBundle.ofModelFiberContinuousLinearEquiv F L hi
-    AEStronglyMeasurableSection ℝ F' μ s ↔ AEStronglyMeasurableSection ℝ F μ s := by
+    AEStronglyMeasurableSection 𝕜 F' μ s ↔ AEStronglyMeasurableSection 𝕜 F μ s := by
   let := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
   let := VectorBundle.ofModelFiberContinuousLinearEquiv F L hi
   have hatlas := FiberBundle.trivializationAtlas_ofModelFiberHomeomorph F L.toHomeomorph hi
-  have hcoord (t : Trivialization F (π F E)) [t.IsLinear ℝ] (x : B) :
-      (t.transModelFiber L.toHomeomorph hi).continuousLinearMapAt ℝ x (s x) =
-        L (t.continuousLinearMapAt ℝ x (s x)) := by
+  have hcoord (t : Trivialization F (π F E)) [t.IsLinear 𝕜] (x : B) :
+      (t.transModelFiber L.toHomeomorph hi).continuousLinearMapAt 𝕜 x (s x) =
+        L (t.continuousLinearMapAt 𝕜 x (s x)) := by
     rw [t.continuousLinearMapAt_transModelFiber L hi, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe]
   constructor

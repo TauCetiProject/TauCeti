@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.MeasureTheory.Function.Gluing
-import TauCeti.MeasureTheory.Function.LpSection.ModelFiber
+import TauCeti.MeasureTheory.Function.LpSection.Measurable.ModelFiber
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.VectorValued
 import TauCeti.MeasureTheory.Measure.Glue

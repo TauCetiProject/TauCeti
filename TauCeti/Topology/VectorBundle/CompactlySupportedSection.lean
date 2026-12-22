@@ -24,9 +24,7 @@ submodule `TauCeti.compactlySupportedSections F E` of all sections: the sections
 It is stable under multiplication by continuous functions
 (`TauCeti.smul_mem_compactlySupportedSections`), and it does not change when the model fibre is
 replaced by one whose total space topology induces the old one along the identity of points
-(`TauCeti.mem_compactlySupportedSections_modelFiber_iff`). The support of a section is read through
-its fibre norm: the closed support of `x ↦ ‖X x‖` is the closure of the set where `X` does not
-vanish (`TauCeti.tsupport_norm_eq_closure_setOf_ne_zero`).
+(`TauCeti.mem_compactlySupportedSections_modelFiber_iff`).
 
 Locally, such sections are compactly supported continuous maps into the model fibre. For a linear
 trivialization `e` and a map `ι : Ω → B` into its base set, `Bundle.Trivialization.localSection`
@@ -47,13 +45,6 @@ open Bundle Set Function Topology
 open scoped CompactlySupported InnerProductSpace
 
 namespace TauCeti
-
-/-- The closed support of the fibre norm of a section of a family of normed groups is the closure
-of the set where the section does not vanish. -/
-theorem tsupport_norm_eq_closure_setOf_ne_zero {B : Type*} [TopologicalSpace B] {E : B → Type*}
-    [∀ x, NormedAddGroup (E x)] (X : ∀ x, E x) :
-    tsupport (fun x ↦ ‖X x‖) = closure {x | X x ≠ 0} :=
-  congrArg closure (Set.ext fun _ ↦ norm_ne_zero_iff)
 
 section Sections
 

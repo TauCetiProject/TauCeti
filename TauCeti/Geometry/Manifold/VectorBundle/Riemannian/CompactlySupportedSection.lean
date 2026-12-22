@@ -54,12 +54,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
 
 variable {I} in
-/-- The closed support of a `C^n` section is the closed support of its fibre norm. -/
-theorem _root_.ContMDiffSection.tsupport_eq_tsupport_norm [FiberBundle F E] {n : WithTop ℕ∞}
-    (s : Cₛ^n⟮I; F, E⟯) : s.tsupport = tsupport fun x ↦ ‖s x‖ := by
-  rw [s.tsupport_def, tsupport_norm_eq_closure_setOf_ne_zero]
-
-variable {I} in
 /-- A compactly supported `C^n` section is a compactly supported continuous section. -/
 theorem _root_.ContMDiffSection.coe_mem_compactlySupportedSections [∀ x, NormedSpace ℝ (E x)]
     [FiberBundle F E] [VectorBundle ℝ F E] {n : WithTop ℕ∞} {s : Cₛ^n⟮I; F, E⟯}

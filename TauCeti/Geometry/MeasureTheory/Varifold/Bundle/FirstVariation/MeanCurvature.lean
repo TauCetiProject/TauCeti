@@ -8,12 +8,14 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Measure
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.Geometry.Manifold.Measure.SigmaFinite
 import TauCeti.MeasureTheory.Function.LpSection.Measurable.WithDensity
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.MeasureTheory.OuterMeasure.AE
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The generalized mean curvature and boundary measure on a Riemannian manifold
@@ -126,6 +128,22 @@ instance (V : Measure (G k)) : IsFiniteMeasureOnCompacts (generalizedBoundaryMea
 
 variable {I}
 
+/-- Without locally bounded first variation, the generalized boundary measure is `0` by
+convention. -/
+@[simp]
+theorem generalizedBoundaryMeasure_of_not_hasLocallyBoundedFirstVariation {V : Measure (G k)}
+    (hV : ¬HasLocallyBoundedFirstVariation I V) : generalizedBoundaryMeasure I V = 0 := by
+  rw [generalizedBoundaryMeasure_def,
+    firstVariationMeasure_of_not_hasLocallyBoundedFirstVariation hV, Measure.singularPart_zero]
+
+/-- Without locally bounded first variation, the generalized mean curvature is `0` by
+convention. -/
+@[simp]
+theorem generalizedMeanCurvature_of_not_hasLocallyBoundedFirstVariation {V : Measure (G k)}
+    (hV : ¬HasLocallyBoundedFirstVariation I V) : generalizedMeanCurvature I V = 0 := by
+  ext x
+  simp [generalizedMeanCurvature_apply, hV]
+
 /-- The polar vector field of `δV` has norm one at `σ_V`-almost every point. -/
 theorem ae_norm_firstVariationVector_eq_one_generalizedBoundaryMeasure {V : Measure (G k)} :
     ∀ᵐ x ∂generalizedBoundaryMeasure I V, ‖firstVariationVector I V x‖ = 1 :=
@@ -140,22 +158,13 @@ theorem aestronglyMeasurableSection_firstVariationVector_generalizedBoundaryMeas
 
 variable [T2Space M] [SecondCountableTopology M] [BorelSpace M]
 
-include I in
-omit [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [T2Space M] [BorelSpace M] in
-/-- A measure finite on compact sets of `M` is `σ`-finite. -/
-private theorem sigmaFinite_of_isFiniteMeasureOnCompacts (μ : Measure M)
-    [IsFiniteMeasureOnCompacts μ] : SigmaFinite μ := by
-  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
-  infer_instance
-
 omit [T2Space M] [BorelSpace M] in
 /-- **The norm of the generalized mean curvature is the density of `‖δV‖`.** At `‖V‖`-almost every
 point, `|H_V| = D_{‖V‖}‖δV‖`. -/
 theorem ae_enorm_generalizedMeanCurvature_eq_rnDeriv {V : Measure (G k)} :
     ∀ᵐ x ∂weight V, ‖generalizedMeanCurvature I V x‖ₑ =
       (firstVariationMeasure I V).rnDeriv (weight V) x := by
-  have := sigmaFinite_of_isFiniteMeasureOnCompacts (I := I) (firstVariationMeasure I V)
+  have := Manifold.sigmaFinite_of_isFiniteMeasureOnCompacts I (firstVariationMeasure I V)
   filter_upwards [Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv (ν := weight V)
     (η := fun x ↦ ‖firstVariationVector I V x‖)
     (ae_norm_firstVariationVector_eq_one.mono fun x hx ↦ by rw [norm_norm, hx])] with x hx
@@ -167,8 +176,8 @@ theorem firstVariationMeasure_eq_withDensity_add {V : Measure (G k)}
     [IsFiniteMeasureOnCompacts V] :
     firstVariationMeasure I V = (weight V).withDensity (fun x ↦ ‖generalizedMeanCurvature I V x‖ₑ) +
       generalizedBoundaryMeasure I V := by
-  have := sigmaFinite_of_isFiniteMeasureOnCompacts (I := I) (firstVariationMeasure I V)
-  have := sigmaFinite_of_isFiniteMeasureOnCompacts (I := I) (weight V)
+  have := Manifold.sigmaFinite_of_isFiniteMeasureOnCompacts I (firstVariationMeasure I V)
+  have := Manifold.sigmaFinite_of_isFiniteMeasureOnCompacts I (weight V)
   rw [withDensity_congr_ae ae_enorm_generalizedMeanCurvature_eq_rnDeriv]
   exact (Measure.rnDeriv_add_singularPart _ _).symm
 
@@ -176,7 +185,7 @@ omit [T2Space M] in
 /-- The generalized mean curvature is a measurable section of the tangent bundle. -/
 theorem aestronglyMeasurableSection_generalizedMeanCurvature {V : Measure (G k)} :
     AEStronglyMeasurableSection ℝ E (weight V) (generalizedMeanCurvature I V) := by
-  have := sigmaFinite_of_isFiniteMeasureOnCompacts (I := I) (firstVariationMeasure I V)
+  have := Manifold.sigmaFinite_of_isFiniteMeasureOnCompacts I (firstVariationMeasure I V)
   refine (((aestronglyMeasurableSection_firstVariationVector (V := V)).mono_measure
     (Measure.withDensity_rnDeriv_le _ (weight V))).toReal_smul_of_withDensity
       (Measure.measurable_rnDeriv _ _) (Measure.rnDeriv_lt_top _ _)).neg.congr
@@ -229,8 +238,8 @@ theorem firstVariation_eq_neg_integral_add_integral {V : Measure (G k)}
     (hXc : HasCompactSupport (β := E) X) :
     firstVariation I V X = -∫ x, ⟪generalizedMeanCurvature I V x, X x⟫ ∂weight V +
       ∫ x, ⟪firstVariationVector I V x, X x⟫ ∂generalizedBoundaryMeasure I V := by
-  have := sigmaFinite_of_isFiniteMeasureOnCompacts (I := I) (firstVariationMeasure I V)
-  have := sigmaFinite_of_isFiniteMeasureOnCompacts (I := I) (weight V)
+  have := Manifold.sigmaFinite_of_isFiniteMeasureOnCompacts I (firstVariationMeasure I V)
+  have := Manifold.sigmaFinite_of_isFiniteMeasureOnCompacts I (weight V)
   rw [firstVariation_eq_integral_inner hV hX hXc,
     integral_inner_eq_neg_integral_add_integral_singularPart (μ := weight V)
       (integrable_inner aestronglyMeasurableSection_firstVariationVector
@@ -339,7 +348,7 @@ theorem ae_eq_generalizedMeanCurvature {V : Measure (G k)} [IsFiniteMeasureOnCom
   classical
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hm hi hηm hη1 h
-  have := sigmaFinite_of_isFiniteMeasureOnCompacts (I := I) (firstVariationMeasure I V)
+  have := Manifold.sigmaFinite_of_isFiniteMeasureOnCompacts I (firstVariationMeasure I V)
   exact ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add hσ hσ.measure_compl_nullSet
     (by simpa using hm.aestronglyMeasurable_norm.eNorm) hν hζ
 
