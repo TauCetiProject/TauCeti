@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
-import TauCeti.AlgebraicGeometry.Grassmannian.ComapBaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pullback.RightExact
 
 /-!
@@ -107,13 +106,6 @@ section Quotient
 variable {Q : FiniteLocallyFreeSheaf T} (q : (Modules.pullback g).obj E ⟶ Q.obj) [Epi q]
   (hk : ∀ x, Q.rank x = k)
 
-/-- The morphism classifying `q` is the section of `G(k, g^* E) ⟶ T` defined by `q`, followed by the
-comparison `G(k, g^* E) ⟶ G(k, E)`. -/
-private theorem grassmannianSection_comp_pullbackGrassmannianHom :
-    q.grassmannianSection hk ≫ g.pullbackGrassmannianHom E k = q.grassmannianClassifyingHom hk := by
-  rw [← q.grassmannianPullbackSection_grassmannianClassifyingHom hk,
-    g.grassmannianPullbackSection_pullbackGrassmannianHom]
-
 /-- **The closed immersion along a surjection on points.** For `g : T ⟶ X`, the closed immersion
 `G(k, E) ⟶ G(k, E')` induced by `p : E' ⟶ E` sends the point classifying `q : g^* E ⟶ Q` to the
 point classifying the composite `g^* E' ⟶ g^* E ⟶ Q`. -/
@@ -121,8 +113,7 @@ point classifying the composite `g^* E' ⟶ g^* E ⟶ Q`. -/
 theorem grassmannianClassifyingHom_grassmannianComap :
     q.grassmannianClassifyingHom hk ≫ p.grassmannianComap k =
       ((Modules.pullback g).map p ≫ q).grassmannianClassifyingHom hk := by
-  rw [← grassmannianSection_comp_pullbackGrassmannianHom,
-    ← grassmannianSection_comp_pullbackGrassmannianHom, Category.assoc,
+  rw [grassmannianClassifyingHom_def, grassmannianClassifyingHom_def, Category.assoc,
     g.pullbackGrassmannianHom_grassmannianComap, grassmannianSection_comp_assoc]
 
 end Quotient
@@ -153,17 +144,6 @@ theorem comp_grassmannianComap_eq_grassmannianClassifyingHom :
   rw [← grassmannianClassifyingHom_grassmannianComap,
     grassmannianClassifyingHom_grassmannianClassifiedQuotientπ]
 
-/-- If `f'` classifies `q`, then the quotient classified by `f'` is the target of `q`, compatibly
-with the projections. -/
-private theorem exists_iso_of_eq_grassmannianClassifyingHom {Q : FiniteLocallyFreeSheaf T}
-    (q : (Modules.pullback g).obj E ⟶ Q.obj) [Epi q] (hk : ∀ x, Q.rank x = k)
-    (h : f = q.grassmannianClassifyingHom hk) :
-    ∃ e : (g.grassmannianClassifiedQuotient f hf).obj ≅ Q.obj,
-      g.grassmannianClassifiedQuotientπ f hf ≫ e.hom = q := by
-  subst h
-  exact ⟨q.grassmannianClassifiedQuotientIso hk,
-    q.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom hk⟩
-
 /-- **The classified quotient along a surjection.** For `f : T ⟶ G(k, E)` over `g : T ⟶ X`, the
 quotient of `g^* E'` classified by the composite of `f` with the closed immersion induced by
 `p : E' ⟶ E` is the quotient of `g^* E` classified by `f`. The projection from `g^* E'` is the
@@ -173,8 +153,8 @@ def grassmannianComapClassifiedQuotientIso :
     (g.grassmannianClassifiedQuotient (f ≫ p.grassmannianComap k)
       (by rw [Category.assoc, grassmannianComap_toBase, hf])).obj ≅
       (g.grassmannianClassifiedQuotient f hf).obj :=
-  (exists_iso_of_eq_grassmannianClassifyingHom _ _ _ _
-    (p.comp_grassmannianComap_eq_grassmannianClassifyingHom f hf)).choose
+  grassmannianClassifiedQuotientIsoOfEq _ _ _ _
+    (p.comp_grassmannianComap_eq_grassmannianClassifyingHom f hf)
 
 @[reassoc (attr := simp)]
 theorem grassmannianClassifiedQuotientπ_grassmannianComapClassifiedQuotientIso_hom :
@@ -182,8 +162,7 @@ theorem grassmannianClassifiedQuotientπ_grassmannianComapClassifiedQuotientIso_
         (by rw [Category.assoc, grassmannianComap_toBase, hf]) ≫
       (p.grassmannianComapClassifiedQuotientIso f hf).hom =
       (Modules.pullback g).map p ≫ g.grassmannianClassifiedQuotientπ f hf :=
-  (exists_iso_of_eq_grassmannianClassifyingHom _ _ _ _
-    (p.comp_grassmannianComap_eq_grassmannianClassifyingHom f hf)).choose_spec
+  grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom _ _ _ _ _
 
 end Classified
 

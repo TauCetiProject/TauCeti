@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Comap
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-import TauCeti.AlgebraicGeometry.Grassmannian.ComapBaseChange
 
 /-!
 # Relative Grassmannians along a surjection
