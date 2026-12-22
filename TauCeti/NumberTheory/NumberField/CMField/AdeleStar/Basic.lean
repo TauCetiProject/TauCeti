@@ -430,6 +430,12 @@ theorem star_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E))) :
     HeightOneSpectrum.coe_equivOfRingEquiv_complexConj,
     Function.Involutive.image_eq_preimage_symm HeightOneSpectrum.conjPlace_conjPlace]
 
+/-- `star` of the principal finite idele of `a` is the principal finite idele of `star a`. -/
+@[simp]
+theorem star_unitEmbedding (a : Eˣ) :
+    star (unitEmbedding (𝓞 E) E a) = unitEmbedding (𝓞 E) E (star a) :=
+  Units.ext (by simp [NumberField.IsCMField.star_eq_complexConj])
+
 end IsDedekindDomain.FiniteAdeleRing
 
 namespace NumberField.IsCMField
