@@ -47,7 +47,8 @@ unit, without factoring it.
 
 A derivation over any scalars `S` which vanishes on the image of `R` is `R`-linear
 (`Derivation.ofMapAlgebraMap`). An `R`-algebra isomorphism `e : A ≃ₐ[R] B` transports a derivation
-`D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B` (`Derivation.conjAlgEquiv`).
+`D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B` (`Derivation.conjAlgEquiv`); this conjugation
+is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 
 ## Main results
 
@@ -84,6 +85,7 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.squarefree_of_isUnit`: an element whose derivative is a unit is squarefree.
 * `Derivation.ofMapAlgebraMap`: a derivation killing the image of `R` as an `R`-derivation.
 * `Derivation.conjAlgEquiv`: a derivation transported along an algebra isomorphism.
+* `Derivation.conjAlgEquivₛₗ`: this transport as a map semilinear over the isomorphism.
 -/
 
 public section
@@ -444,6 +446,18 @@ def conjAlgEquiv (D : Derivation R A A) (e : A ≃ₐ[R] B) : Derivation R B B w
 @[simp]
 theorem conjAlgEquiv_apply (D : Derivation R A A) (e : A ≃ₐ[R] B) (x : B) :
     D.conjAlgEquiv e x = e (D (e.symm x)) :=
+  (rfl)
+
+/-- Conjugation `D ↦ e ∘ D ∘ e⁻¹` of derivations by an isomorphism `e : A ≃ₐ[R] B`, as a map
+semilinear over `e`. -/
+def conjAlgEquivₛₗ (e : A ≃ₐ[R] B) : Derivation R A A →ₛₗ[(e : A →+* B)] Derivation R B B where
+  toFun D := D.conjAlgEquiv e
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+
+@[simp]
+theorem conjAlgEquivₛₗ_apply (e : A ≃ₐ[R] B) (D : Derivation R A A) :
+    conjAlgEquivₛₗ e D = D.conjAlgEquiv e :=
   (rfl)
 
 end ConjAlgEquiv
