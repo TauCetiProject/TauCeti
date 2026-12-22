@@ -101,15 +101,18 @@ theorem setIntegral_quantile_le_mul_add_integral_max_sub_zero (hμ : Integrable 
     _ = (1 - p) * t + ∫ x, max (x - t) 0 ∂μ := by
         rw [setIntegral_comp_quantile_eq_integral μ (f := fun x ↦ max (x - t) 0) (by fun_prop)]
 
+omit [IsProbabilityMeasure μ] in
 /-- At a level `0 < p < 1` the bound
 `MeasureTheory.Measure.setIntegral_quantile_le_mul_add_integral_max_sub_zero` is attained at the
 threshold `t = μ.quantile p`: the upper quantile integral is
-`(1 - p) μ.quantile p + ∫ (x - μ.quantile p)⁺ dμ`. -/
-theorem setIntegral_quantile_eq_mul_quantile_add_integral_max_sub_zero (hμ : Integrable id μ)
-    (hp : p ∈ Ioo 0 1) :
+`(1 - p) μ.quantile p + ∫ (x - μ.quantile p)⁺ dμ`. Both sides vanish for the zero measure. -/
+theorem setIntegral_quantile_eq_mul_quantile_add_integral_max_sub_zero
+    [IsZeroOrProbabilityMeasure μ] (hμ : Integrable id μ) (hp : p ∈ Ioo 0 1) :
     ∫ u in Ioo p 1, μ.quantile u =
-      (1 - p) * μ.quantile p + ∫ x, max (x - μ.quantile p) 0 ∂μ :=
-  setIntegral_quantile_eq_of_forall hμ hp.1.le hp.2.le
+      (1 - p) * μ.quantile p + ∫ x, max (x - μ.quantile p) 0 ∂μ := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
+  exact setIntegral_quantile_eq_of_forall hμ hp.1.le hp.2.le
     (fun _ hu hup ↦ monotoneOn_quantile μ hu hp hup)
     (fun _ hu ↦ monotoneOn_quantile μ hp ⟨hp.1.trans hu.1, hu.2⟩ hu.1.le)
 

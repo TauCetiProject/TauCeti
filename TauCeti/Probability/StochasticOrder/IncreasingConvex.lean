@@ -143,20 +143,25 @@ theorem increasingConvexOrderLE_of_cdf_le [IsProbabilityMeasure μ] [IsProbabili
     Measure.cdf_le_iff_integral_le_of_monotone.1 h φ hmono hφμ hφν⟩
 
 /-- The increasing convex order between probability measures orders the upper quantile integrals:
-`∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, ν.quantile u` for every level `p ∈ [0, 1]`. -/
+`∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, ν.quantile u` at every level `p`. -/
 theorem IncreasingConvexOrderLE.setIntegral_quantile_le [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (h : IncreasingConvexOrderLE μ ν) {p : ℝ} (hp : p ∈ Icc 0 1) :
+    [IsProbabilityMeasure ν] (h : IncreasingConvexOrderLE μ ν) (p : ℝ) :
     ∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, ν.quantile u := by
-  rcases hp.1.eq_or_lt with rfl | hp0
-  · simpa only [Measure.setIntegral_quantile_eq_integral] using h.integral_id_le
-  rcases hp.2.eq_or_lt with rfl | hp1
-  · simp
+  rcases le_or_gt p 0 with hp0 | hp0
+  · -- The quantile functions vanish at the levels `u ≤ 0`, so both sides are the means.
+    have h0 (ρ : Measure ℝ) : ∫ u in Ioo p 1, ρ.quantile u = ∫ u in Ioo 0 1, ρ.quantile u :=
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo
+        (Ioo_subset_Ioo_left hp0) fun u hu ↦
+          ρ.quantile_of_nonpos (not_lt.1 fun h ↦ hu.2 ⟨h, hu.1.2⟩)
+    simpa only [h0, Measure.setIntegral_quantile_eq_integral] using h.integral_id_le
+  rcases le_or_gt 1 p with hp1 | hp1
+  · simp [hp1]
   -- At an interior level, compare both sides at the threshold `ν.quantile p`, where the bound for
   -- `ν` is attained.
   calc ∫ u in Ioo p 1, μ.quantile u
       ≤ (1 - p) * ν.quantile p + ∫ x, max (x - ν.quantile p) 0 ∂μ :=
-        Measure.setIntegral_quantile_le_mul_add_integral_max_sub_zero h.integrable_left hp.1
-          hp.2 _
+        Measure.setIntegral_quantile_le_mul_add_integral_max_sub_zero h.integrable_left hp0.le
+          hp1.le _
     _ ≤ (1 - p) * ν.quantile p + ∫ x, max (x - ν.quantile p) 0 ∂ν :=
         (add_le_add_iff_left _).2 (h.integral_max_sub_zero_le _)
     _ = ∫ u in Ioo p 1, ν.quantile u :=
@@ -170,7 +175,8 @@ their upper quantile integrals are ordered, `∫ u in Ioo p 1, μ.quantile u ≤
 theorem increasingConvexOrderLE_iff_quantile [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     IncreasingConvexOrderLE μ ν ↔ Integrable id μ ∧ Integrable id ν ∧
       ∀ p ∈ Icc (0 : ℝ) 1, ∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, ν.quantile u := by
-  refine ⟨fun h ↦ ⟨h.integrable_left, h.integrable_right, fun _ ↦ h.setIntegral_quantile_le⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨h.integrable_left, h.integrable_right, fun p _ ↦ h.setIntegral_quantile_le p⟩,
+    ?_⟩
   rintro ⟨hμ, hν, hq⟩
   refine increasingConvexOrderLE_iff_stopLoss.2 ⟨hμ, hν, fun t ↦ ?_⟩
   -- Compare both stop-loss transforms through the upper quantile integrals at `cdf μ t`, where the
