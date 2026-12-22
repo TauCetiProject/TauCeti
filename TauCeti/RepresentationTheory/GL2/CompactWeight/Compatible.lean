@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Unitary.ComplexOrthogonal
-public import TauCeti.Geometry.Lie.Subgroup.Unitary.OrthogonalMatrix
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Complex
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Matrix
 public import TauCeti.RepresentationTheory.GKModule.Compatible.Constructions
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Orthogonal
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -119,12 +119,8 @@ private theorem fderiv_coeffPoly (ℓ : ℤ) (c d : ℂ) (a : ℝ) :
       (1 - (1 + (t * a : ℂ) ^ 2)) / 2 *
         ((1 + I * a * t) ^ (-ℓ).toNat * (1 - I * a * t) ^ (- -ℓ).toNat) * d := by
     funext t
-    simp only [coeffPoly, phasePoly, smul_of, smul_cons, smul_eq_mul, mul_zero, smul_empty,
-      mul_neg, Fin.isValue, Matrix.add_apply, one_apply_eq, of_apply, cons_val', cons_val_zero,
-      cons_val_fin_one, add_zero, ofReal_one, cons_val_one, mul_one, ne_eq, zero_ne_one,
-      not_false_eq_true, one_apply_ne, zero_add, ofReal_mul, one_ne_zero, ofReal_neg,
-      sub_neg_eq_add, sub_add_cancel_left, neg_neg]
-    ring_nf
+    simp [coeffPoly, phasePoly]
+    ring
   have ht : HasDerivAt (fun t : ℝ ↦ (t : ℂ)) 1 0 := ofRealCLM.hasDerivAt
   have hs : HasDerivAt (fun t : ℝ ↦ (1 + (t * a : ℂ) ^ 2)) 0 0 := by
     simpa using ((ht.mul_const (a : ℂ)).fun_pow 2).const_add 1
@@ -140,9 +136,7 @@ private theorem fderiv_coeffPoly (ℓ : ℤ) (c d : ℂ) (a : ℝ) :
     ((hu (-ℓ).toNat).fun_mul (hw (- -ℓ).toNat))).mul_const d
   rw [hF, (h₁.fun_add h₂).deriv]
   push_cast at hℓ
-  simp only [zero_div, ofReal_zero, mul_zero, add_zero, one_pow, sub_zero, mul_one, zero_mul, ne_eq,
-    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_self_div_two, mul_neg, one_mul, zero_add,
-    neg_zero, neg_neg, sub_self]
+  simp only [ofReal_zero]
   linear_combination (a * I * c) * hℓ
 
 /-! ### Compatibility -/
@@ -157,18 +151,16 @@ theorem isCompatible_gkModule (k μ : ℂ) :
     simp only [gkModule_ρ, weightBasis_apply, apply_orthogonalRep_weightVector]
     exact (contDiff_coeffPoly ℓ _ _).contMDiff.comp Unitary.contMDiff_val
   · rintro f _ ⟨ℓ, rfl⟩ ξ
-    have key (φ : orthogonalGroup (Fin 2) ℝ → ℂ) (hφ : φ = fun g : orthogonalGroup (Fin 2) ℝ ↦
-        coeffPoly ℓ (f (weightVector k μ ℓ)) (f (weightVector k μ (-ℓ))) g) :
-        mfderiv (Unitary.model (Matrix (Fin 2) (Fin 2) ℝ)) 𝓘(ℝ, ℂ) φ 1 ξ =
-          f ⁅orthogonalLieInclusion (Fin 2) ξ, weightVector k μ ℓ⁆ := by
-      subst hφ
-      refine (Unitary.mfderiv_comp_val_one_apply
-        ((contDiff_coeffPoly ℓ _ _).differentiable (by simp) 1) ξ).trans ?_
-      rw [lieAlgebraEquiv_orthogonalGroup_fin_two, orthogonalLieInclusion_fin_two, smul_lie,
-        lie_gl2RotationGenerator_weightVector, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-      exact fderiv_coeffPoly _ _ _ _
-    rw [weightBasis_apply]
-    exact key _ (funext fun g ↦ by rw [gkModule_ρ, apply_orthogonalRep_weightVector])
+    have h := mfderiv_congr (I := Unitary.model (Matrix (Fin 2) (Fin 2) ℝ)) (I' := 𝓘(ℝ, ℂ))
+      (x := 1) (f := fun g ↦ f ((gkModule k μ).ρ g (weightBasis k μ ℓ)))
+      (f' := fun g : orthogonalGroup (Fin 2) ℝ ↦
+        coeffPoly ℓ (f (weightVector k μ ℓ)) (f (weightVector k μ (-ℓ))) g)
+      (funext fun g ↦ by rw [weightBasis_apply, gkModule_ρ, apply_orthogonalRep_weightVector])
+    refine ((DFunLike.congr_fun h ξ).trans (Unitary.mfderiv_comp_val_one_apply
+      ((contDiff_coeffPoly ℓ _ _).differentiable (by simp) 1) ξ)).trans ?_
+    rw [weightBasis_apply, lieAlgebraEquiv_orthogonalGroup_fin_two, orthogonalLieInclusion_fin_two,
+      smul_lie, lie_gl2RotationGenerator_weightVector, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
+    exact fderiv_coeffPoly _ _ _ _
 
 end CompactWeightModule
 

@@ -63,6 +63,10 @@ private theorem HasDifferential.hasMFDerivAt {φ : K → k} {c : GroupLieAlgebra
     HasMFDerivAt I 𝓘(ℝ, k) φ 1 (mfderiv I 𝓘(ℝ, k) φ 1) :=
   (h.1.mdifferentiable (by simp) 1).hasMFDerivAt
 
+/-! The differentials take values in `TangentSpace 𝓘(ℝ, k) _`, which is `k` only up to
+definitional unfolding, so `simp` does not apply the application lemmas to them; they are applied
+below with the type `TangentSpace I 1 →L[ℝ] k` of the differentials given explicitly. -/
+
 private theorem HasDifferential.add {φ ψ : K → k} {c d : GroupLieAlgebra I K → k}
     (hφ : HasDifferential φ c) (hψ : HasDifferential ψ d) :
     HasDifferential (fun g ↦ φ g + ψ g) fun X ↦ c X + d X :=
@@ -71,15 +75,26 @@ private theorem HasDifferential.add {φ ψ : K → k} {c d : GroupLieAlgebra I K
       (add_apply (F := TangentSpace I (1 : K) →L[ℝ] k) _ _ X).trans
         (congrArg₂ (fun a b : k ↦ a + b) (hφ.2 X) (hψ.2 X))⟩
 
+private theorem HasDifferential.mul {φ ψ : K → k} {c d : GroupLieAlgebra I K → k}
+    (hφ : HasDifferential φ c) (hψ : HasDifferential ψ d) :
+    HasDifferential (fun g ↦ φ g * ψ g) fun X ↦ φ 1 • d X + ψ 1 • c X :=
+  ⟨contDiff_mul.contMDiff.comp (hφ.1.prodMk_space hψ.1), fun X ↦
+    (DFunLike.congr_fun (hφ.hasMFDerivAt.mul hψ.hasMFDerivAt).mfderiv X).trans <|
+      (add_apply (F := TangentSpace I (1 : K) →L[ℝ] k) _ _ X).trans <|
+        congrArg₂ (fun a b : k ↦ a + b)
+          ((smul_apply (M := k) (F := TangentSpace I (1 : K) →L[ℝ] k) _ _ X).trans
+            (congrArg (φ 1 • ·) (hψ.2 X)))
+          ((smul_apply (M := k) (F := TangentSpace I (1 : K) →L[ℝ] k) _ _ X).trans
+            (congrArg (ψ 1 • ·) (hφ.2 X)))⟩
+
+private theorem HasDifferential.const (a : k) :
+    HasDifferential (I := I) (fun _ : K ↦ a) fun _ ↦ 0 :=
+  ⟨contMDiff_const, fun X ↦ (DFunLike.congr_fun mfderiv_const X).trans
+    (zero_apply (F := TangentSpace I (1 : K) →L[ℝ] k) X)⟩
+
 private theorem HasDifferential.const_mul {φ : K → k} {c : GroupLieAlgebra I K → k} (a : k)
-    (hφ : HasDifferential φ c) : HasDifferential (fun g ↦ a * φ g) fun X ↦ a * c X :=
-  let L : k →L[ℝ] k := ContinuousLinearMap.mul ℝ k a
-  have hL (b : k) : L b = a * b := ContinuousLinearMap.mul_apply' ℝ k a b
-  have h := ((L.hasMFDerivAt (x := φ 1)).comp 1 hφ.hasMFDerivAt).congr_of_eventuallyEq_abuse
-    (f₁ := fun g ↦ a * φ g) (.of_forall fun g ↦ (hL (φ g)).symm)
-  ⟨(L.contMDiff.comp hφ.1).congr fun g ↦ (hL (φ g)).symm, fun X ↦
-    (DFunLike.congr_fun h.mfderiv X).trans <| ((ContinuousLinearMap.comp_apply _ _ X).trans
-      (hL _)).trans (congrArg (fun b : k ↦ a * b) (hφ.2 X))⟩
+    (hφ : HasDifferential φ c) : HasDifferential (fun g ↦ a * φ g) fun X ↦ a * c X := by
+  simpa using (HasDifferential.const a).mul hφ
 
 private theorem isCompatible_iff_hasDifferential :
     M.IsCompatible ι ↔ ∀ (f : Module.Dual k V) (v : V),
@@ -96,9 +111,7 @@ theorem IsCompatible.of_span_eq_top {S : Set V} (hS : Submodule.span k S = ⊤)
   refine isCompatible_iff_hasDifferential.2 fun f v ↦ ?_
   induction (hS ▸ Submodule.mem_top : v ∈ Submodule.span k S) using Submodule.span_induction with
   | mem v hv => exact ⟨hsmooth f v hv, hderiv f v hv⟩
-  | zero =>
-    simp only [map_zero, lie_zero]
-    exact ⟨contMDiff_const, fun X ↦ DFunLike.congr_fun mfderiv_const X⟩
+  | zero => simpa only [map_zero, lie_zero] using HasDifferential.const 0
   | add v w _ _ hv hw => simpa only [map_add, lie_add] using hv.add hw
   | smul c v _ hv => simpa only [map_smul, lie_smul, smul_eq_mul] using hv.const_mul c
 
@@ -170,20 +183,9 @@ theorem IsCompatible.charTwist (hM : M.IsCompatible ι) {χ : K →* kˣ}
   refine isCompatible_iff_hasDifferential.2 fun f v ↦ ?_
   have h := isCompatible_iff_hasDifferential.1 hM f v
   simp only [charTwist_ρ, Representation.charTwist_apply_apply, map_smul, smul_eq_mul]
-  refine ⟨((ContinuousLinearMap.mul ℝ k).contMDiff.comp hχ).clm_apply h.1 |>.congr fun g ↦
-    (ContinuousLinearMap.mul_apply' ℝ k _ _).symm, fun X ↦ ?_⟩
-  -- The differentials take values in `TangentSpace 𝓘(ℝ, k) _ = k`, so the application lemmas are
-  -- stated for maps to `k`.
-  refine (DFunLike.congr_fun ((hχ.mdifferentiable (by simp) 1).hasMFDerivAt.mul
-    h.hasMFDerivAt).mfderiv X).trans <|
-      (add_apply (F := TangentSpace I (1 : K) →L[ℝ] k) _ _ X).trans <|
-        (congrArg₂ (fun a b : k ↦ a + b)
-          ((smul_apply (M := k) (F := TangentSpace I (1 : K) →L[ℝ] k) _ _ X).trans
-            (congrArg ((χ 1 : k) • ·) (h.2 X)))
-          ((smul_apply (M := k) (F := TangentSpace I (1 : K) →L[ℝ] k) _ _ X).trans
-            (congrArg (f (M.ρ 1 v) • ·) ((DFunLike.congr_fun hχ' X).trans
-              (zero_apply (F := TangentSpace I (1 : K) →L[ℝ] k) X))))).trans ?_
-  simp
+  have hχd : HasDifferential (I := I) (fun g ↦ (χ g : k)) fun _ ↦ 0 := ⟨hχ, fun X ↦
+    (DFunLike.congr_fun hχ' X).trans (zero_apply (F := TangentSpace I (1 : K) →L[ℝ] k) X)⟩
+  simpa using hχd.mul h
 
 /-- The twist of a compatible module by a locally constant character of `K` is compatible. For
 `K = O(2)` this applies to the determinant. -/

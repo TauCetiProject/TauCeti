@@ -84,13 +84,11 @@ theorem mfderiv_orthogonalComplexMatrix_one_apply
   have hL (A : Matrix n n ℝ) : L A = A.map (↑) := by
     simp only [L, LinearMap.coe_toContinuousLinearMap', AlgHom.toLinearMap_apply,
       AlgHom.mapMatrix_apply, Complex.ofRealAm_coe]
-  -- The type of the differential depends on the map, so the map is replaced as a variable.
-  have key (φ : orthogonalGroup n ℝ → Matrix n n ℂ) (hφ : φ = fun g : orthogonalGroup n ℝ ↦ L g) :
-      mfderiv (Unitary.model (Matrix n n ℝ)) 𝓘(ℝ, Matrix n n ℂ) φ 1 ξ =
-        orthogonalLieInclusion n ξ := by
-    subst hφ
-    rw [Unitary.mfderiv_comp_val_one_apply L.differentiableAt ξ, L.fderiv, hL,
-      orthogonalLieInclusion_apply]
-  exact key _ (funext fun g ↦ by rw [coe_orthogonalComplexMatrix, hL])
+  have h := mfderiv_congr (I := Unitary.model (Matrix n n ℝ)) (I' := 𝓘(ℝ, Matrix n n ℂ)) (x := 1)
+    (f := fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ))
+    (f' := fun g ↦ L g) (funext fun g ↦ by rw [coe_orthogonalComplexMatrix, hL])
+  refine ((DFunLike.congr_fun h ξ).trans
+    (Unitary.mfderiv_comp_val_one_apply L.differentiableAt ξ)).trans ?_
+  rw [L.fderiv, hL, orthogonalLieInclusion_apply]
 
 end TauCeti
