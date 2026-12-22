@@ -79,6 +79,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.range_map_le_range_map` and `exteriorPower.exists_mem_range_map_of_directed`:
   the range of an induced map grows with the range of the linear map, so every element of an
   exterior power comes from one member of a directed family of maps whose ranges cover the module.
+* `exteriorPower.range_map_eq_range_map_subtype`: an induced map has the same range as the map
+  induced by the inclusion of the range.
 * `exteriorPower.exists_map_subtype_eq_of_directed`: for a directed family of subgroups covering a
   commutative group, every element of an exterior power of the group comes from an exterior power
   of one of the subgroups.
@@ -454,6 +456,13 @@ theorem range_map_le_range_map {n : ℕ} {P : Type*} [AddCommGroup P] [Module R 
   refine LinearMap.mem_range.2 ⟨ιMulti R n u, ?_⟩
   rw [map_apply_ιMulti, map_apply_ιMulti]
   exact congrArg (ιMulti R n) (funext hu)
+
+/-- The maps induced on `n`th exterior powers by a linear map and by the inclusion of its range
+have the same range. -/
+theorem range_map_eq_range_map_subtype {n : ℕ} (f : M →ₗ[R] N) :
+    LinearMap.range (map n f) = LinearMap.range (map n (LinearMap.range f).subtype) :=
+  le_antisymm (range_map_le_range_map (by rw [Submodule.range_subtype]))
+    (range_map_le_range_map (by rw [Submodule.range_subtype]))
 
 /-- If the ranges of a directed family of linear maps `fᵢ : Mᵢ →ₗ[R] N` cover `N`, then every
 element of `⋀ⁿ N` comes from `⋀ⁿ Mᵢ` for some `i`. -/

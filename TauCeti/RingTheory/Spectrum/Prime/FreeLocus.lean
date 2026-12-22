@@ -72,6 +72,7 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
   most `n` is a direct factor of a module of constant rank `n`.
 * `Module.finrank_quotient_tensorProduct_eq_rankAtStalk`: the rank of a finite flat module at a
   maximal ideal `P` is the dimension of its reduction modulo `P`.
+* `Module.finrank_quotient_tensorProduct_eq_finrank`: over a domain, that rank is `finrank R M`.
 * `TauCeti.Module.finrank_eq_of_rankAtStalk_eq`: a free module of constant rank `n` over a
   nontrivial ring has `Module.finrank` equal to `n`.
 * `TauCeti.Module.finrank_tensorProduct_eq_of_rankAtStalk_eq`: a finite flat module of constant rank
@@ -373,6 +374,15 @@ theorem finrank_quotient_tensorProduct_eq_rankAtStalk {R : Type*} (M : Type*) [C
     rfl
   rw [← hP, ← rankAtStalk_baseChange, rankAtStalk_eq_finrank_of_free, Pi.natCast_apply,
     Nat.cast_id]
+
+open scoped TensorProduct in
+/-- Over a domain `R`, the reduction of a finite flat module `M` modulo a maximal ideal `P` has
+dimension `finrank R M` over `R ⧸ P`. -/
+theorem finrank_quotient_tensorProduct_eq_finrank {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (P : Ideal R)
+    [hP : P.IsMaximal] : finrank (R ⧸ P) ((R ⧸ P) ⊗[R] M) = finrank R M :=
+  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans <| by
+    rw [rankAtStalk_eq, Ideal.finrank_fiber_eq_finrank]
 
 end Module
 
