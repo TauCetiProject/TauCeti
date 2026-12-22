@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 
 /-!
 # Frame coordinates of a moved space
@@ -21,6 +22,8 @@ A rational point `x⁻¹ γ x` of `V` acts in frame coordinates by the matrix `�
 
 * `TauCeti.FramedHermitianSpace.frameCoords_smul_symm_apply`: the coordinates of the moved space
   `V · g` are `g⁻¹ x⁻¹`.
+* `TauCeti.FramedHermitianSpace.rationalVectors_smul`: the rational vectors of `V · g` are
+  `g⁻¹ (x⁻¹ y)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_smul_frameCoords_symm`: the rational point
   `x⁻¹ γ x` maps `x⁻¹ a` to `x⁻¹ (γ a)`.
 
@@ -49,6 +52,14 @@ theorem frameCoords_smul_symm_apply (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (w :
     (g • V).frameCoords.symm w = g.unop⁻¹ • V.frameCoords.symm w := by
   rw [frameCoords_symm_apply, frameCoords_symm_apply, adelicUnitaryGroup.smul_def, frame_smul]
   simp [Subgroup.smul_def, Units.smul_def, mulVec_mulVec, _root_.mul_inv_rev]
+
+/-- The rational vectors of the moved space `V · g` are those of `V` moved by `g⁻¹`:
+`(x g)⁻¹ y = g⁻¹ (x⁻¹ y)`. -/
+@[simp]
+theorem rationalVectors_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (y : ι → E) :
+    (g • V).rationalVectors y = g.unop⁻¹ • V.rationalVectors y := by
+  rw [rationalVectors_eq_frameCoords_symm, rationalVectors_eq_frameCoords_symm,
+    frameCoords_smul_symm_apply]
 
 /-- In frame coordinates the rational point `x⁻¹ γ x` acts by the matrix `γ`:
 `(x⁻¹ γ x) (x⁻¹ a) = x⁻¹ (γ a)`. -/
