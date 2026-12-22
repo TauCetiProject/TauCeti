@@ -81,16 +81,12 @@ private theorem exists_principalMinor_conjTranspose_mul_diagonal_mul_eq_sum (u :
   let := LinearOrder.lift' (Fintype.equivFin n) (Fintype.equivFin n).injective
   let S : Set.powersetCard n #s := Set.powersetCard.ofCard (s := s) rfl
   have hminor (M : Matrix n n 𝕜) : M.principalMinor s = M.compound #s S S := by
-    rw [compound_apply, principalMinor_def]
-    refine (det_submatrix_eq_of_range_eq (s := (s : Set n))
-      (Set.powersetCard.ofFinEmbEquiv.symm S).injective ?_ M).symm
-    ext a
-    rw [Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem, ← Set.powersetCard.mem_coe_iff,
-      Set.powersetCard.val_ofCard, mem_coe]
+    -- `convert` identifies the two decidable equalities of `n`, here and in `hdiag`
+    convert (compound_apply_self M #s S).symm
+    exact (Set.powersetCard.val_ofCard _).symm
   refine ⟨fun T ↦ ‖u.compound #s T S‖ ^ 2, fun _ ↦ sq_nonneg _, by rw [hminor], fun d ↦ ?_⟩
   have hdiag : (diagonal fun a ↦ (d a : 𝕜)).compound #s =
       diagonal fun T : Set.powersetCard n #s ↦ ∏ a ∈ T.val, (d a : 𝕜) := by
-    -- `convert` identifies the two decidable equalities of `n`
     convert compound_diagonal (fun a ↦ (d a : 𝕜)) #s
   rw [hminor, compound_mul, compound_mul, compound_conjTranspose, hdiag, Matrix.mul_apply,
     RCLike.ofReal_sum]
