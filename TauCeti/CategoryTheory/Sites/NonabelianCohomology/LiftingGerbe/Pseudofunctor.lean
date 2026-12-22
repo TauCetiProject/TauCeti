@@ -87,8 +87,11 @@ abbrev liftingPseudofunctor :
 
 /-- The fibre over `U` of the pseudofunctor of lifts of `P` along `φ` is the groupoid of lifts of
 the restriction of `P` to the slice site over `U` along the restriction of `φ`. The functor sends a
-lift `(Q, α)` to the object `(Q, α)` of the 2-fibre product. The definition is exposed so that
-its characteristic lemmas below hold by `rfl`. -/
+lift `(Q, α)` to the object `(Q, α)` of the 2-fibre product.
+
+The body is exposed so that the lemmas below can state the values of the equivalence on structure
+isomorphisms and on morphisms, and those of its unit and counit: the two sides of these equalities
+have the same type only because the equivalence keeps the underlying torsors by definition. -/
 @[expose] def liftingFiberEquiv (U : C) :
     LiftingFiber ((J.overPullback GrpCat.{w} U).map φ) (P.restrict (J.over U) (Over.forget U)) ≌
       (liftingPseudofunctor φ P).obj (.mk (op U)) :=
