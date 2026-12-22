@@ -117,8 +117,7 @@ theorem eval_waldschmidtLinearPolynomial (L : Dual R (Fin (n + 1) → R))
     (x : Option (Fin (n + 1)) → R) :
     MvPolynomial.eval x L.waldschmidtLinearPolynomial = L fun i ↦ x (some i) := by
   rw [waldschmidtLinearPolynomial, eval_rename, Matrix.toMvPolynomial_eval_eq_apply,
-    LinearMap.toMatrix'_mulVec]
-  rfl
+    LinearMap.toMatrix'_mulVec, LinearMap.pi_apply, Function.comp_def]
 
 /-- The invariant direction `(e₀, 1)` differentiates the linear polynomial of `L` to the constant
 `L(e₀)`. -/
@@ -233,15 +232,17 @@ theorem map_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ
     simp only [map_sub, map_pow, map_mul, waldschmidtTranslate_X_none, algHom_C,
       algebraMap_eq] at key ⊢
     linear_combination key
+  -- the image of `L(z) - L(u)` is `L(z) - L(u - s · y)`
+  have hL (L : Dual R (Fin (n + 1) → R)) :
+      waldschmidtTranslate α b s (L.waldschmidtLinearPolynomial - C (L u)) =
+        L.waldschmidtLinearPolynomial - C (L (u - waldschmidtPoint b s)) := by
+    rw [map_sub, Dual.waldschmidtTranslate_waldschmidtLinearPolynomial, algHom_C, algebraMap_eq,
+      map_sub, C_sub]
+    ring
   rw [waldschmidtCosetIdeal_def, waldschmidtCosetIdeal_def, Ideal.map_span, Set.image_insert_eq,
     Set.image_image, Ideal.span_insert, Ideal.span_insert]
-  simp only [RingHom.coe_coe]
-  rw [hY, Ideal.span_singleton_mul_left_unit ((hc.pow N).map C)]
-  congr 3
-  funext L
-  rw [map_sub, Dual.waldschmidtTranslate_waldschmidtLinearPolynomial, algHom_C, algebraMap_eq,
-    map_sub, C_sub]
-  ring
+  simp only [RingHom.coe_coe, hY, hL]
+  rw [Ideal.span_singleton_mul_left_unit ((hc.pow N).map C)]
 
 /-- If `(e₀, 1)` is tangent to `U × 𝔾ₘ`, that is `e₀ ∈ U`, the invariant direction maps the
 ideal of every coset of `U × 𝔾ₘ` into itself. -/
@@ -361,9 +362,9 @@ theorem exists_waldschmidtDerivation_sub_one_mem_waldschmidtCosetIdeal_iff [Char
       have hD : waldschmidtDerivation (n := n)
             (C ((N : K) * a ^ N)⁻¹ * (X none ^ N - C (a ^ N))) - 1 =
           C (a ^ N)⁻¹ * (X none ^ N - C (a ^ N)) := by
-        have hc : (C ((N : K) * a ^ N)⁻¹ * C (N : K) : MvPolynomial (Option (Fin (n + 1))) K) =
+        have hc : (C ((N : K) * a ^ N)⁻¹ * (N : MvPolynomial (Option (Fin (n + 1))) K)) =
             C (a ^ N)⁻¹ := by
-          rw [← C_mul]
+          rw [← map_natCast C, ← C_mul]
           field_simp
         have hb' : (C (a ^ N)⁻¹ * C (a ^ N) : MvPolynomial (Option (Fin (n + 1))) K) = 1 := by
           rw [← C_mul, inv_mul_cancel₀ hb, C_1]

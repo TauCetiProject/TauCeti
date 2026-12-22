@@ -77,9 +77,10 @@ theorem waldschmidtDerivation_X_none :
 general `Derivation.leibniz_pow`, whose output `k • Y ^ (k - 1) • Y` is not normalized. -/
 @[simp high]
 theorem waldschmidtDerivation_X_none_pow (k : ℕ) :
-    waldschmidtDerivation (n := n) (K := K) (X none ^ k) = C (k : K) * X none ^ k := by
+    waldschmidtDerivation (n := n) (K := K) (X none ^ k) =
+      (k : MvPolynomial (Option (Fin (n + 1))) K) * X none ^ k := by
   rw [Derivation.leibniz_pow, waldschmidtDerivation_X_none]
-  cases k <;> simp [← pow_succ, Algebra.smul_def]
+  cases k <;> simp [← pow_succ]
 
 /-- On polynomials independent of the torus coordinate, the invariant direction is
 partial differentiation in the additive coordinate `z₀`. -/
