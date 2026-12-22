@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.Normed.Module.Ray
 public import TauCeti.LinearAlgebra.Ray
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Norm estimates and partitions of rays
@@ -107,8 +108,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a c w : E}
 points other than `c` as `t` decreases to `0`. -/
 theorem tendsto_add_smul_nhdsGT_nhdsNE (hw : w ≠ 0) :
     Tendsto (fun t : ℝ => c + t • w) (𝓝[>] 0) (𝓝[≠] c) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨((by fun_prop : Continuous fun t : ℝ => c + t • w).tendsto'
-    0 c (by simp)).mono_left nhdsWithin_le_nhds, ?_⟩
+  refine tendsto_nhdsWithin_iff.2 ⟨tendsto_add_smul_nhdsWithin_zero (Ioi 0) c w, ?_⟩
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
   simp [ht.ne', hw]
 

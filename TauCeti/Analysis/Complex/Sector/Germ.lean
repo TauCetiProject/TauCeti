@@ -40,7 +40,7 @@ Then `K` is a sector at `c`, of opening `2 * δ` around `m` or `2 * π - 2 * δ`
 * `TauCeti.isSectorAt_or_isSectorAt_neg`, `TauCeti.exists_isSectorAt_of_segment`: a closed set
   bounded near `c` by two rays, or by two segments from `c`, is a sector at `c`.
 * `TauCeti.IsSectorAt.closure_compl`: the closed complementary sector has opening `2 * π - α`.
-* `TauCeti.IsSectorAt.eq_or_eq_neg_of_frontier`: two closed sectors with the same frontier near `c`
+* `TauCeti.IsSectorAt.eq_or_eq_neg_of_frontier`: two sectors with the same frontier near `c`
   are equal or complementary near `c`.
 * `TauCeti.IsSectorAt.le_pi_of_convex`: the opening of a convex set is at most `π`.
 -/
@@ -142,7 +142,7 @@ private theorem angle_side (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β) 
   by_contra! hcon
   have hf := frequently_lt_angle hw (hangle ▸ half_pos hα.1) (hangle ▸ ht ▸ hlt)
   obtain ⟨w', h₁, h₂, h₃⟩ := (hf.and_eventually
-    (((continuousAt_angle_left hw v.coe_ne_zero).eventually_lt_const hcon).and
+    (((continuousAt_angle_left (v : ℂ) hw).eventually_lt_const hcon).and
       (eventually_ne_nhds hw))).exists
   exact (hangle ▸ h₁).not_ge ((h.angle_le_iff h' h₃).2 h₂.le)
 
@@ -220,40 +220,59 @@ theorem eventually_mem_interior_iff (h : IsSectorAt K c u α) :
   · intro hlt
     rw [mem_interior_iff_mem_nhds]
     filter_upwards [hz, eventually_ne_nhds hzc,
-      ((continuousAt_angle_left hzc' u.coe_ne_zero).tendsto.comp hcont).eventually_lt_const hlt]
+      ((continuousAt_angle_left (u : ℂ) hzc').tendsto.comp hcont).eventually_lt_const hlt]
       with w h₁ h₂ h₃
     exact (h₁ h₂).2 (le_of_lt h₃)
 
 /-- The vertex of a sector is not an interior point. -/
 theorem notMem_interior (h : IsSectorAt K c u α) : c ∉ interior K := by
   intro hc
+  have hT := (tendsto_add_smul_nhdsGT_nhdsNE (c := c) (neg_ne_zero.2 u.coe_ne_zero)).congr
+    fun t => by rw [Complex.real_smul]
   have hK := (h.eventually_add_mul_mem_iff (neg_ne_zero.2 u.coe_ne_zero)).and
-    (((by fun_prop : Continuous fun t : ℝ => c + t * -(u : ℂ)).tendsto' 0 c (by simp)).mono_left
-      nhdsWithin_le_nhds |>.eventually (mem_interior_iff_mem_nhds.1 hc))
+    ((hT.mono_right nhdsWithin_le_nhds).eventually (mem_interior_iff_mem_nhds.1 hc))
   obtain ⟨t, h₁, h₂⟩ := hK.exists
   have := h₁.1 h₂
   rw [angle_neg_left, angle_self u.coe_ne_zero] at this
   linarith [h.mem_Ioo.2]
 
-/-- Near the vertex, the frontier of a closed sector consists of its two sides. -/
-theorem eventually_mem_frontier_iff (h : IsSectorAt K c u α) (hK : IsClosed K) :
+/-- Near the vertex, the frontier of a sector consists of its two sides. -/
+theorem eventually_mem_frontier_iff (h : IsSectorAt K c u α) :
     ∀ᶠ z in 𝓝[≠] c, z ∈ frontier K ↔ |((z - c) / u).arg| = α / 2 := by
-  filter_upwards [h.eventually_mem_interior_iff,
-    h.eventually_mem_iff.filter_mono nhdsWithin_le_nhds] with z h₁ h₂
-  rw [hK.frontier_eq, Set.mem_sdiff, h₁, h₂, not_lt, ← le_antisymm_iff]
+  have he := (isSectorAt_iff_angle.1 h).2.2
+  rw [eventually_nhdsWithin_iff] at he
+  -- Near the vertex, the interior of the complement is the open complementary sector.
+  have hc : ∀ᶠ z in 𝓝[≠] c, z ∈ interior Kᶜ ↔ α / 2 < |((z - c) / u).arg| := by
+    rw [eventually_nhdsWithin_iff]
+    filter_upwards [he.eventually_nhds, he] with z hz hz' hzc
+    have hzc' : z - c ≠ 0 := sub_ne_zero.2 hzc
+    have hcont : Tendsto (fun w : ℂ => w - c) (𝓝 z) (𝓝 (z - c)) :=
+      (continuous_id.sub continuous_const).tendsto z
+    rw [← angle_eq_abs_arg hzc' u.coe_ne_zero]
+    constructor
+    · exact fun hzi => lt_of_not_ge fun hle => interior_subset hzi ((hz' hzc).2 hle)
+    · intro hlt
+      rw [mem_interior_iff_mem_nhds]
+      filter_upwards [hz, eventually_ne_nhds hzc,
+        ((continuousAt_angle_left (u : ℂ) hzc').tendsto.comp hcont).eventually_const_lt hlt]
+        with w h₁ h₂ h₃ hw
+      exact h₃.not_ge ((h₁ h₂).1 hw)
+  filter_upwards [h.eventually_mem_interior_iff, hc] with z h₁ h₂
+  rw [frontier, closure_eq_compl_interior_compl, Set.mem_sdiff, mem_compl_iff, h₁, h₂, not_lt,
+    not_lt, ← le_antisymm_iff]
 
-/-- **A closed sector is determined up to complement by its sides.** If the frontiers of two closed
-sectors at `c` agree near `c`, then the sectors have the same bisector and opening, or they are
+/-- **A sector is determined up to complement by its sides.** If the frontiers of two sectors at
+`c` agree near `c`, then the sectors have the same bisector and opening, or they are
 complementary, with opposite bisectors and openings `α` and `2 * π - α`. -/
 theorem eq_or_eq_neg_of_frontier (h : IsSectorAt K c u α) (h' : IsSectorAt K' c v β)
-    (hK : IsClosed K) (hK' : IsClosed K') (hf : ∀ᶠ z in 𝓝 c, z ∈ frontier K ↔ z ∈ frontier K') :
+    (hf : ∀ᶠ z in 𝓝 c, z ∈ frontier K ↔ z ∈ frontier K') :
     v = u ∧ β = α ∨ v = -u ∧ β = 2 * π - α := by
   have hα := h.mem_Ioo
   -- The two sectors have the same side directions.
   have hside {w : ℂ} (hw : w ≠ 0) (hwu : angle w (u : ℂ) = α / 2) : angle w (v : ℂ) = β / 2 := by
     have hT := tendsto_add_smul_nhdsGT_nhdsNE (c := c) hw
-    obtain ⟨t, h₁, h₂, h₃, ht0⟩ := ((hT.eventually (h.eventually_mem_frontier_iff hK)).and
-      ((hT.eventually (h'.eventually_mem_frontier_iff hK')).and
+    obtain ⟨t, h₁, h₂, h₃, ht0⟩ := ((hT.eventually (h.eventually_mem_frontier_iff)).and
+      ((hT.eventually (h'.eventually_mem_frontier_iff)).and
         ((hT.eventually (eventually_nhdsWithin_of_eventually_nhds hf)).and
           self_mem_nhdsWithin))).exists
     have ht : (0 : ℝ) < t := ht0

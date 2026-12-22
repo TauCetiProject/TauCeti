@@ -116,7 +116,7 @@ private theorem local_alternative {p : ℂ} (hp : p ∈ (T.component i).toPolygo
     frontier_ofSimplePolygon_carrier _
   obtain ⟨u, hu⟩ := exists_isSectorAt_interiorAngle (T.boundary_component_subset_frontier i hp)
   obtain ⟨v, hv⟩ := exists_isSectorAt_interiorAngle (T := Q) (hQf ▸ hp)
-  rcases hv.eq_or_eq_neg_of_frontier hu Q.isClosed_carrier T.isClosed_carrier (by
+  rcases hv.eq_or_eq_neg_of_frontier hu (by
     filter_upwards [T.eventually_mem_frontier_iff_boundary i hp] with z hz
     rw [hz, hQf]) with ⟨rfl, h⟩ | ⟨rfl, h⟩
   · refine .inl ⟨?_, h⟩
