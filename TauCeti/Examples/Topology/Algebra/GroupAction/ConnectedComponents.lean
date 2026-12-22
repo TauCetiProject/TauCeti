@@ -22,16 +22,17 @@ such as the trivial one, the orbit space of `ℤ_[p] × X` is connected. But the
 
 The same example shows that the openness hypothesis cannot be dropped from the criterion for a
 group with a compact subgroup
-(`ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_compactSpace`): for
-the trivial subgroup of `ℤ` it asks that the components of `ℤ_[p] × X` be open.
+(`ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_discreteTopology`):
+for the trivial subgroup of `ℤ` it asks that the components of `ℤ_[p] × X` be open.
 
 ## Main results
 
 * `PadicInt.intTranslation`: the translation action of `ℤ` on `ℤ_[p]`, written multiplicatively.
 * `PadicInt.isMinimal_intTranslation`: its orbits are dense.
-* `PadicInt.connectedSpace_orbitRelQuotient_prod`: the orbit space of `ℤ_[p] × X` is connected.
-* `PadicInt.not_isPretransitive_connectedComponents_prod`: the action on the components of
-  `ℤ_[p] × X` is not transitive.
+* `PadicInt.connectedSpace_orbitRelQuotient_intTranslation_prod`: the orbit space of `ℤ_[p] × X` is
+  connected.
+* `PadicInt.not_isPretransitive_intTranslation_connectedComponents_prod`: the action on the
+  components of `ℤ_[p] × X` is not transitive.
 -/
 
 public section
@@ -75,13 +76,13 @@ variable {X : Type*} [TopologicalSpace X] [MulAction (Multiplicative ℤ) X]
 
 /-- For `X` connected, the orbit space of `ℤ` acting on `ℤ_[p] × X`, by translation on `ℤ_[p]`, is
 connected. -/
-theorem connectedSpace_orbitRelQuotient_prod [ConnectedSpace X] :
+theorem connectedSpace_orbitRelQuotient_intTranslation_prod [ConnectedSpace X] :
     ConnectedSpace (orbitRel.Quotient (Multiplicative ℤ) (ℤ_[p] × X)) where
   toNonempty := (inferInstance : Nonempty (ℤ_[p] × X)).map (Quotient.mk _)
 
 /-- For `X` nonempty, the group `ℤ`, acting on `ℤ_[p] × X` by translation on `ℤ_[p]`, does not
 permute the connected components transitively. -/
-theorem not_isPretransitive_connectedComponents_prod [Nonempty X]
+theorem not_isPretransitive_intTranslation_connectedComponents_prod [Nonempty X]
     [ContinuousConstSMul (Multiplicative ℤ) X] :
     ¬ IsPretransitive (Multiplicative ℤ) (ConnectedComponents (ℤ_[p] × X)) := by
   refine fun _ ↦ intCast_not_surjective (p := p) fun a ↦ ?_
@@ -89,8 +90,10 @@ theorem not_isPretransitive_connectedComponents_prod [Nonempty X]
   obtain ⟨n, hn⟩ := exists_smul_eq (Multiplicative ℤ)
     (ConnectedComponents.mk ((0 : ℤ_[p]), x)) (ConnectedComponents.mk (a, x))
   -- The first coordinate is constant on components, `ℤ_[p]` being totally disconnected.
-  have hfst : n • (0 : ℤ_[p]) = a :=
-    congrArg (continuous_fst (X := ℤ_[p]) (Y := X)).connectedComponentsLift hn
+  have hfst : n • (0 : ℤ_[p]) = a := by
+    simpa only [ConnectedComponents.smul_mk, Continuous.connectedComponentsLift_apply_coe,
+      Prod.smul_fst] using
+      congrArg (continuous_fst (X := ℤ_[p]) (Y := X)).connectedComponentsLift hn
   exact ⟨n.toAdd, by rw [← hfst, intTranslation_smul_def, add_zero]⟩
 
 end PadicInt

@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.Order.Zorn
+import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Compactness.Compact
@@ -51,8 +52,8 @@ open: transitivity on the components at infinite level is read off at a single f
   space are the orbits of components.
 * `ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient`: a compact group
   permutes the components transitively exactly when the orbit space is preconnected.
-* `ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_compactSpace`: the
-  same for a group with a compact subgroup `K` for which the components of `X / K` are open.
+* `ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_discreteTopology`:
+  the same for a group with a compact subgroup `K` for which the components of `X / K` are open.
 
 ## References
 
@@ -82,11 +83,8 @@ theorem preconnectedSpace_orbitRelQuotient_iff :
   rw [preconnectedSpace_iff_clopen]
   have hq : IsQuotientMap (Quotient.mk (orbitRel G X)) := isQuotientMap_quot_mk
   refine ⟨fun h s hs hinv ↦ ?_, fun h t ht ↦ ?_⟩
-  · have hsat : Quotient.mk (orbitRel G X) ⁻¹' (Quotient.mk (orbitRel G X) '' s) = s := by
-      refine Subset.antisymm ?_ (subset_preimage_image _ s)
-      rintro x ⟨y, hy, hxy⟩
-      obtain ⟨g, rfl⟩ := TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hxy
-      exact hinv g y hy
+  · have hsat : Quotient.mk (orbitRel G X) ⁻¹' (Quotient.mk (orbitRel G X) '' s) = s :=
+      TauCeti.isInvariantBlock_iff_preimage_image_quotientMk.1 fun g ↦ image_subset_iff.2 (hinv g)
     refine (h _ (hq.isClopen_preimage.1 (hsat.symm ▸ hs))).imp image_eq_empty.1 fun hu ↦ ?_
     rw [← hsat, hu, preimage_univ]
   · refine (h _ (ht.preimage hq.continuous) fun g x hx ↦ ?_).imp (fun he ↦ ?_) fun hu ↦ ?_
@@ -245,11 +243,9 @@ is the image of a closed preconnected subset of `X`. -/
 theorem exists_isClosed_isPreconnected_image_quotientMk_eq {D : Set (orbitRel.Quotient K X)}
     (hDc : IsClosed D) (hD : IsPreconnected D) :
     ∃ F : Set X, IsClosed F ∧ IsPreconnected F ∧ Quotient.mk (orbitRel K X) '' F = D := by
-  have hinv : IsInvariantBlock K (Quotient.mk (orbitRel K X) ⁻¹' D) := by
-    rintro k _ ⟨z, hz, rfl⟩
-    have : Quotient.mk (orbitRel K X) (k • z) = Quotient.mk _ z :=
-      orbitRel.Quotient.quotient_smul_eq
-    rwa [mem_preimage, this]
+  have hinv : IsInvariantBlock K (Quotient.mk (orbitRel K X) ⁻¹' D) :=
+    TauCeti.isInvariantBlock_iff_preimage_image_quotientMk.2
+      (by rw [image_preimage_eq _ Quotient.mk_surjective])
   -- Take a minimal closed block `F` with image `D`.
   obtain ⟨F, -, hF⟩ := zorn_superset_nonempty
     {F : Set X | IsClosed F ∧ IsBlock K F ∧ Quotient.mk (orbitRel K X) '' F = D}
@@ -405,7 +401,7 @@ topological group `G` acting on `X`, and suppose that the connected components o
 `X / K` are open, for instance because `X / K` is locally connected. Then `G` permutes the
 connected components of `X` transitively exactly when `X / G` is preconnected. The openness
 hypothesis cannot be dropped, even for `G` discrete with `K` trivial. -/
-theorem isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_compactSpace
+theorem isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_discreteTopology
     [TopologicalSpace G] (K : Subgroup G) [CompactSpace K] [ContinuousSMul K X]
     [DiscreteTopology (ConnectedComponents (orbitRel.Quotient K X))] :
     IsPretransitive G (ConnectedComponents X) ↔ PreconnectedSpace (orbitRel.Quotient G X) := by
@@ -419,7 +415,11 @@ theorem isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_compactSpace
     ext d
     rw [mem_preimage, mem_singleton_iff, Quotient.eq, orbitRel_apply]
   refine isOpen_iff_forall_mem_open.2 fun d hd ↦ ⟨orbit K d, ?_, hK d, mem_orbit_self d⟩
-  rintro _ ⟨k, rfl⟩
+  intro e he
+  obtain ⟨k, rfl⟩ := mem_orbit_iff.1 he
+  obtain ⟨y, rfl⟩ := surjective_coe d
+  -- The action of `K` on components is the restriction of the action of `G`.
+  rw [smul_mk, Subgroup.smul_def, ← smul_mk]
   exact mem_orbit_of_mem_orbit (k : G) hd
 
 end ConnectedComponents
