@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import TauCeti.Dynamics.Flow.LocalProduct
+public import TauCeti.Topology.Instances.AddCircle.Flow
 import TauCeti.Algebra.AddCircle
 
 /-!
@@ -18,9 +19,10 @@ points, so hyperbolic local product structure says that the points near `x` are 
 (`TauCeti.hasFlowHyperbolicLocalProductStructure_iff_of_isometry`). This gives two examples:
 
 * the flow on a circle translating at unit speed, which is the flow on one periodic orbit, has
-  hyperbolic local product structure (`AddCircle.hasFlowHyperbolicLocalProductStructure`);
-* the linear flows on a two-dimensional torus, in particular those of irrational slope, do not
-  have it (`AddCircle.not_hasFlowHyperbolicLocalProductStructure_prod`).
+  hyperbolic local product structure
+  (`AddCircle.hasFlowHyperbolicLocalProductStructure_translationFlow`);
+* the linear flow `(a, b) ↦ (a + t, b + α t)` on a two-dimensional torus, of any slope `α`, does
+  not have it (`AddCircle.not_hasFlowHyperbolicLocalProductStructure_prod`).
 -/
 
 public section
@@ -88,13 +90,13 @@ open TauCeti
 
 /-- The flow on the circle `AddCircle p` translating at unit speed has hyperbolic local product
 structure. -/
-theorem hasFlowHyperbolicLocalProductStructure {p : ℝ} (hp : 0 < p) {g : Flow ℝ (AddCircle p)}
-    (hg : ∀ t x, g t x = x + t) : HasFlowHyperbolicLocalProductStructure g := by
+theorem hasFlowHyperbolicLocalProductStructure_translationFlow {p : ℝ} (hp : 0 < p) :
+    HasFlowHyperbolicLocalProductStructure (translationFlow p) := by
   refine (hasFlowHyperbolicLocalProductStructure_iff_of_isometry fun t ↦ ?_).2
     ⟨fun x ↦ ⟨p / 2, fun h ↦ ?_⟩, p / 4, by positivity, fun δ ⟨hδ, hδp⟩ ↦ ⟨δ, hδ, fun x z hxz ↦ ?_⟩⟩
-  · rw [funext (hg t)]
+  · rw [translationFlow_eq_add_right]
     exact isometry_add_right _
-  · rw [hg, add_eq_left, ← coe_zero] at h
+  · rw [translationFlow_apply, add_eq_left, ← coe_zero] at h
     linarith [eq_of_coe_eq_of_abs_sub_lt h (by
       rw [sub_zero, abs_of_pos (by positivity)]
       exact half_lt_self hp)]
@@ -102,8 +104,9 @@ theorem hasFlowHyperbolicLocalProductStructure {p : ℝ} (hp : 0 < p) {g : Flow 
     have hv : x + ((y - round (p⁻¹ * y) * p : ℝ) : AddCircle p) = z := by simp [hy, coe_period]
     have habs : |y - round (p⁻¹ * y) * p| < δ := by
       rwa [← norm_eq, hy, ← dist_eq_norm, dist_comm]
-    refine ⟨y - round (p⁻¹ * y) * p, ⟨abs_le.1 habs.le, by rw [hg, hv]⟩, fun v ⟨hvδ, hvz⟩ ↦ ?_⟩
-    rw [hg, ← hv, add_right_inj] at hvz
+    refine ⟨y - round (p⁻¹ * y) * p, ⟨abs_le.1 habs.le, by rw [translationFlow_apply, hv]⟩,
+      fun v ⟨hvδ, hvz⟩ ↦ ?_⟩
+    rw [translationFlow_apply, ← hv, add_right_inj] at hvz
     refine eq_of_coe_eq_of_abs_sub_lt hvz ((abs_sub v _).trans_lt ?_)
     linarith [abs_le.2 hvδ]
 

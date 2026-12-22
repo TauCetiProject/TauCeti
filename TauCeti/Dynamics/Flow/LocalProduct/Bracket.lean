@@ -25,8 +25,6 @@ and proves their basic properties at all small scales `δ`.
 * `Flow.IsBracket g δ x z v w`: `v` and `w` are a time shift and a bracket of `x` and `z` at
   scale `δ`.
 * `Flow.bracketPhase g δ x z`, `Flow.bracket g δ x z`: the time shift and the bracket.
-* `Flow.localWeakStableSet g x δ`: the local weak stable set, the union of the images
-  `g v '' W^s_δ(x)` over `|v| ≤ δ`.
 
 ## Main results
 
@@ -34,7 +32,7 @@ and proves their basic properties at all small scales `δ`.
   close points, `IsBracket` holds exactly for `bracketPhase` and `bracket`.
 * `TauCeti.HasFlowHyperbolicLocalProductStructure.exists_continuousOn_bracket`: on a compact
   space the time shift and the bracket are continuous near the diagonal.
-* `TauCeti.HasFlowHyperbolicLocalProductStructure.exists_bracket_apply`: on a compact space the
+* `TauCeti.HasFlowHyperbolicLocalProductStructure.exists_apply_bracket`: on a compact space the
   bracket is equivariant and the time shift invariant along the flow, as long as the two orbits
   stay close at all the intermediate times.
 * `TauCeti.HasFlowHyperbolicLocalProductStructure.exists_bracket_mem_localWeakStableSet`: the
@@ -57,7 +55,7 @@ namespace Flow
 
 section PseudoMetricSpace
 
-variable {X : Type*} [PseudoMetricSpace X] {g : Flow ℝ X} {x y z w : X} {v δ ε : ℝ}
+variable {X : Type*} [PseudoMetricSpace X] {g : Flow ℝ X} {x z w : X} {v δ ε : ℝ}
 
 /-- `g.IsBracket δ x z v w` says that `v ∈ [-δ, δ]` is a time shift and `w` a point that lies in
 the local strong stable set of `g v x` and in the local strong unstable set of `z`, both of
@@ -112,30 +110,6 @@ theorem IsBracket.isBracket_bracket (h : g.IsBracket δ x z v w) :
   rw [bracketPhase, bracket, dite_eq_left h', dite_eq_left h']
   exact h'.choose_spec
 
-/-- The local weak stable set `W^cs_δ(x)`: the union over `|v| ≤ δ` of the images under the
-time-`v` map of the local strong stable set of `x` of radius `δ`. -/
-def localWeakStableSet (g : Flow ℝ X) (x : X) (δ : ℝ) : Set X :=
-  ⋃ v ∈ Icc (-δ) δ, g v '' g.localStrongStableSet x δ
-
-@[simp]
-theorem mem_localWeakStableSet_iff :
-    y ∈ g.localWeakStableSet x δ ↔
-      ∃ v ∈ Icc (-δ) δ, g (-v) y ∈ g.localStrongStableSet x δ := by
-  simp only [localWeakStableSet, mem_iUnion₂, exists_prop]
-  refine exists_congr fun v ↦ and_congr_right fun _ ↦ ⟨?_, fun h ↦ ⟨_, h, g.map_apply_map_neg v y⟩⟩
-  rintro ⟨a, ha, rfl⟩
-  rwa [g.map_neg_apply_map]
-
-theorem localStrongStableSet_subset_localWeakStableSet (hδ : 0 ≤ δ) :
-    g.localStrongStableSet x δ ⊆ g.localWeakStableSet x δ := fun y hy ↦
-  mem_localWeakStableSet_iff.2 ⟨0, ⟨neg_nonpos.2 hδ, hδ⟩, by rwa [neg_zero, g.map_zero_apply]⟩
-
-theorem localWeakStableSet_mono (h : δ ≤ ε) :
-    g.localWeakStableSet x δ ⊆ g.localWeakStableSet x ε := fun y hy ↦ by
-  obtain ⟨v, hv, hvy⟩ := mem_localWeakStableSet_iff.1 hy
-  exact mem_localWeakStableSet_iff.2
-    ⟨v, Icc_subset_Icc (neg_le_neg h) h hv, localStrongStableSet_mono h hvy⟩
-
 end PseudoMetricSpace
 
 end Flow
@@ -156,15 +130,12 @@ theorem exists_isClosed_setOf_isBracket (h : HasFlowHyperbolicLocalProductStruct
   refine ⟨δ₀, hδ₀, fun δ hδ ↦ ?_⟩
   have hS := isClosed_setOf_mem_localStrongStableSet (g := g) (δ := δ) hκ
     fun x y hy ↦ hs (localStrongStableSet_mono hδ hy)
-  have hU := isClosed_setOf_mem_localStrongStableSet (g := g.reverse) (δ := δ) hκ
-    fun x y hy t ht ↦ by
-      rw [localStrongStableSet_reverse] at hy
-      simpa only [reverse_apply] using hu (localStrongUnstableSet_mono hδ hy) t ht
+  have hU := isClosed_setOf_mem_localStrongUnstableSet (g := g) (δ := δ) hκ
+    fun x y hy ↦ hu (localStrongUnstableSet_mono hδ hy)
   simp only [isBracket_iff, ofPred_and, mem_inter_iff]
   refine (isClosed_Icc.preimage (continuous_fst.comp continuous_snd)).inter (IsClosed.inter ?_ ?_)
   · exact hS.preimage (f := fun p : (X × X) × ℝ × X ↦ (g p.2.1 p.1.1, p.2.2)) (by fun_prop)
-  · simp only [localStrongStableSet_reverse] at hU
-    exact hU.preimage (f := fun p : (X × X) × ℝ × X ↦ (p.1.2, p.2.2)) (by fun_prop)
+  · exact hU.preimage (f := fun p : (X × X) × ℝ × X ↦ (p.1.2, p.2.2)) (by fun_prop)
 
 end PseudoMetricSpace
 
@@ -230,7 +201,7 @@ theorem exists_continuousOn_bracket [CompactSpace X]
 /-- Equivariance of the bracket over short times: at a small scale `δ`, for times `s` below a bound
 that depends only on `δ`. Both `g s [a, b]` and `[g s a, g s b]` are brackets of `g s a` and
 `g s b` at scale `2 δ`. -/
-private theorem exists_bracket_apply_of_abs_le [CompactSpace X]
+private theorem exists_apply_bracket_of_abs_le [CompactSpace X]
     (h : HasFlowHyperbolicLocalProductStructure g) :
     ∃ δ₀ > (0 : ℝ), ∀ δ ∈ Ioc 0 δ₀, ∃ e > (0 : ℝ), ∃ τ > (0 : ℝ), ∀ (a b : X) (s : ℝ),
       |s| ≤ τ → dist a b < e → dist (g s a) (g s b) < e →
@@ -253,12 +224,12 @@ private theorem exists_bracket_apply_of_abs_le [CompactSpace X]
 /-- **Equivariance of the bracket.** On a compact space, at every small scale the time shift is
 invariant and the bracket equivariant, `g t [x, z] = [g t x, g t z]`, as long as the orbits of
 `x` and `z` stay close at all times between `0` and `t`. -/
-theorem exists_bracket_apply [CompactSpace X] (h : HasFlowHyperbolicLocalProductStructure g) :
+theorem exists_apply_bracket [CompactSpace X] (h : HasFlowHyperbolicLocalProductStructure g) :
     ∃ δ₀ > (0 : ℝ), ∀ δ ∈ Ioc 0 δ₀, ∃ e > (0 : ℝ), ∀ (x z : X) (t : ℝ),
       (∀ s ∈ uIcc 0 t, dist (g s x) (g s z) < e) →
         g.bracketPhase δ (g t x) (g t z) = g.bracketPhase δ x z ∧
           g.bracket δ (g t x) (g t z) = g t (g.bracket δ x z) := by
-  obtain ⟨δ₀, hδ₀, hshort⟩ := h.exists_bracket_apply_of_abs_le
+  obtain ⟨δ₀, hδ₀, hshort⟩ := h.exists_apply_bracket_of_abs_le
   refine ⟨δ₀, hδ₀, fun δ hδ ↦ ?_⟩
   obtain ⟨e, he, τ, hτ, hstep⟩ := hshort δ hδ
   refine ⟨e, he, fun x z t ht ↦ ?_⟩

@@ -16,6 +16,8 @@ import Mathlib.Order.Filter.AtTopBot.Field
 Local strong stable and unstable sets record bounded separation and asymptotic convergence in
 the corresponding time direction. A flow with hyperbolic local product structure has unique
 small time shifts giving local intersections and uniform exponential contraction on these sets.
+The local weak stable set `Flow.localWeakStableSet g x δ` is the union of the images
+`g v '' W^s_δ(x)` of the local strong stable set over `|v| ≤ δ`.
 
 On a compact space the structure passes to the reversed flow
 (`TauCeti.HasFlowHyperbolicLocalProductStructure.reverse`), with the strong stable and unstable
@@ -104,6 +106,30 @@ theorem localStrongStableSet_mono (h : δ ≤ ε) :
 theorem localStrongUnstableSet_mono (h : δ ≤ ε) :
     g.localStrongUnstableSet x δ ⊆ g.localStrongUnstableSet x ε :=
   localStrongStableSet_mono h
+
+/-- The local weak stable set `W^cs_δ(x)`: the union over `|v| ≤ δ` of the images under the
+time-`v` map of the local strong stable set of `x` of radius `δ`. -/
+def localWeakStableSet (g : Flow ℝ X) (x : X) (δ : ℝ) : Set X :=
+  ⋃ v ∈ Icc (-δ) δ, g v '' g.localStrongStableSet x δ
+
+@[simp]
+theorem mem_localWeakStableSet_iff :
+    y ∈ g.localWeakStableSet x δ ↔
+      ∃ v ∈ Icc (-δ) δ, g (-v) y ∈ g.localStrongStableSet x δ := by
+  simp only [localWeakStableSet, mem_iUnion₂, exists_prop]
+  refine exists_congr fun v ↦ and_congr_right fun _ ↦ ⟨?_, fun h ↦ ⟨_, h, g.map_apply_map_neg v y⟩⟩
+  rintro ⟨a, ha, rfl⟩
+  rwa [g.map_neg_apply_map]
+
+theorem localStrongStableSet_subset_localWeakStableSet (hδ : 0 ≤ δ) :
+    g.localStrongStableSet x δ ⊆ g.localWeakStableSet x δ := fun y hy ↦
+  mem_localWeakStableSet_iff.2 ⟨0, ⟨neg_nonpos.2 hδ, hδ⟩, by rwa [neg_zero, g.map_zero_apply]⟩
+
+theorem localWeakStableSet_mono (h : δ ≤ ε) :
+    g.localWeakStableSet x δ ⊆ g.localWeakStableSet x ε := fun y hy ↦ by
+  obtain ⟨v, hv, hvy⟩ := mem_localWeakStableSet_iff.1 hy
+  exact mem_localWeakStableSet_iff.2
+    ⟨v, Icc_subset_Icc (neg_le_neg h) h hv, localStrongStableSet_mono h hvy⟩
 
 /-- Membership of a pair moved by the flow in the local strong stable set: the bound is required
 from time `s` onwards. -/
@@ -210,6 +236,16 @@ theorem isClosed_setOf_mem_localStrongStableSet {κ c : ℝ} (hκ : 0 < κ)
   refine isClosed_iInter fun t ↦ isClosed_iInter fun _ ↦ ?_
   have hd : Continuous fun p : X × X ↦ dist (g t p.1) (g t p.2) := by fun_prop
   exact (isClosed_le hd continuous_const).inter (isClosed_le hd (by fun_prop))
+
+/-- At a scale where the local strong unstable sets contract exponentially in backward time, the
+relation `y ∈ W^u_δ(x)` is closed. -/
+theorem isClosed_setOf_mem_localStrongUnstableSet {κ c : ℝ} (hκ : 0 < κ)
+    (hcon : ∀ ⦃x y : X⦄, y ∈ g.localStrongUnstableSet x δ →
+      ∀ t : ℝ, 0 ≤ t → dist (g (-t) x) (g (-t) y) ≤ c * Real.exp (-(κ * t)) * dist x y) :
+    IsClosed {p : X × X | p.2 ∈ g.localStrongUnstableSet p.1 δ} := by
+  simpa only [localStrongStableSet_reverse] using
+    isClosed_setOf_mem_localStrongStableSet (g := g.reverse) (δ := δ) hκ
+      (by simpa only [localStrongStableSet_reverse, reverse_apply] using hcon)
 
 end Flow
 
