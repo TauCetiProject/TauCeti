@@ -122,7 +122,9 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle �
   (A : FiniteBundleAtlas ℂ M F V)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
 
-omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)] in
+omit [IsManifold 𝓘(ℂ) ∞ M] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)] in
 include hΦ in
 /-- The smoothness hypothesis on the isomorphism `Φ`, stated for the complex linear maps `Φ x`. -/
 private theorem contMDiff_restrictScalars_coe :
@@ -131,6 +133,8 @@ private theorem contMDiff_restrictScalars_coe :
         ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ) := by
   simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ
 
+omit [IsManifold 𝓘(ℂ) ∞ M] [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)] in
 include hΦ in
 /-- The inverses of a smooth isomorphism `Φ` are smooth, stated for the complex linear maps
 `(Φ x).symm`. -/

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Bundl
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Fredholm
 public import TauCeti.LinearAlgebra.Determinant.Snake
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Exact
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 
 /-!
 # Short exact sequences of real Cauchy–Riemann operators
