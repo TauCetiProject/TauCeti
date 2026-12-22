@@ -93,7 +93,7 @@ private theorem mem_range_ideleClassNormMap_of_isGalois (M : Type) [Field M] [Nu
       ((AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top _).mpr hL) ?_
     rintro _ ⟨y, rfl⟩
     refine j.injective ((j.restrictNormalHom_commutes σ _).trans ?_)
-    exact (f.restrictNormalHom_eq_iff.mp h₂ y).trans rfl
+    simpa [f, j, IsScalarTower.toAlgHom_apply] using f.restrictNormalHom_eq_iff.mp h₂ y
   rw [← globalArtinMap_eq_zero_iff K L (ι'.comp j), ← globalArtinMap_comp K M j ι',
     AddMonoidHom.comp_apply, ← ofMul_toMul (globalArtinMap K M ι' (.ofMul c)), ← hσ]
   simp [h₃]
@@ -111,8 +111,10 @@ theorem mem_range_ideleClassNormMap_iff_of_sup_eq_top [IsAbelianGalois E E']
         IdeleClassGroup (𝓞 E') E' →* IdeleClassGroup (𝓞 E) E).range := by
   constructor
   · rintro ⟨d, rfl⟩
-    exact ⟨ideleClassNormMap E' L d, (DFunLike.congr_fun ((ideleClassNormMap_comp E E' L).trans
-      (ideleClassNormMap_comp E K L).symm) d :)⟩
+    refine ⟨ideleClassNormMap E' L d, ?_⟩
+    simpa only [ContinuousMonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_ofClass] using
+      DFunLike.congr_fun
+        ((ideleClassNormMap_comp E E' L).trans (ideleClassNormMap_comp E K L).symm) d
   · intro hc
     have : IsGalois K L := .tower_top_of_fieldRange_sup_fieldRange_eq_top hL
     let M := IntermediateField.normalClosure E L (AlgebraicClosure L)
