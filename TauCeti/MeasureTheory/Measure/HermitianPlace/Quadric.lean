@@ -53,6 +53,7 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
   quadric over units.
 * `TauCeti.HermitianPlace.lintegral_quadricMeasure`, `TauCeti.HermitianPlace.ae_quadricMeasure`:
   integration against the quadric measure, and its support.
+* `TauCeti.HermitianPlace.quadricMeasure_ne_zero`: the quadric measure is nonzero.
 * `TauCeti.HermitianPlace.exists_kernel_eq_quadricMeasure`: the quadric measures are an s-finite
   kernel in the skew level.
 * `TauCeti.HermitianPlace.lintegral_splitGram_eq_lintegral_quadricMeasure`: for hermitian `T`,
@@ -194,6 +195,16 @@ theorem quadricMeasure_apply {s : Set (SplitIndex 1 ι → A)} (hs : MeasurableS
     P.quadricMeasure T β s = ((volume : Measure A).prod ((volume : Measure (ι → A)).prod P.ν))
       (P.quadricChart T β ⁻¹' s) := by
   rw [quadricMeasure_def, Measure.map_apply (P.measurable_quadricChart T β) hs]
+
+/-- The quadric measure is nonzero: it is the image of a product of nonzero measures. -/
+theorem quadricMeasure_ne_zero : P.quadricMeasure T β ≠ 0 := by
+  have := P.isAddHaarMeasure_volume
+  rw [quadricMeasure_def, Ne, Measure.map_eq_zero_iff (P.measurable_quadricChart T β).aemeasurable,
+    ← Measure.measure_univ_eq_zero, ← Set.univ_prod_univ, Measure.prod_prod, ← Set.univ_prod_univ,
+    Measure.prod_prod]
+  exact mul_ne_zero (Measure.measure_univ_ne_zero.2 (NeZero.ne _))
+    (mul_ne_zero (Measure.measure_univ_ne_zero.2 (P.volume_pi_ne_zero ι))
+      (Measure.measure_univ_ne_zero.2 (NeZero.ne _)))
 
 open ProbabilityTheory in
 /-- The quadric measures are an s-finite kernel in the skew level `β`. -/

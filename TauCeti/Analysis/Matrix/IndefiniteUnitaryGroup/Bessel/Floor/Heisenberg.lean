@@ -109,6 +109,7 @@ elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `�
   `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_of_ge`,
   `TauCeti.HermitianPlace.sFinite_floorHeisenbergMeasureAt`,
   `TauCeti.HermitianPlace.sigmaFinite_floorHeisenbergMeasureAt`,
+  `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_ne_zero`,
   `TauCeti.HermitianPlace.ae_floorHeisenbergMeasureAt_mem_floorUnipotent`,
   `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_mconv_dirac`,
   `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasureAt`,
@@ -438,6 +439,19 @@ instance sigmaFinite_floorHeisenbergMeasureAt [ContinuousStar A] [PolishSpace A]
     SigmaFinite (P.floorHeisenbergMeasureAt ϱ hT l) := by
   unfold floorHeisenbergMeasureAt
   split_ifs <;> infer_instance
+
+/-- Each `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` at a Polish Borel place is nonzero. -/
+theorem floorHeisenbergMeasureAt_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (ϱ : ℕ) (hT : T.IsHermitian) (l : ℕ) : P.floorHeisenbergMeasureAt ϱ hT l ≠ 0 := by
+  by_cases hl : l < ϱ
+  · have h_pi := Measure.measure_univ_ne_zero.2
+      (P.volume_pi_ne_zero {i : SplitIndex ϱ μ // l + 1 ≤ splitFloor i})
+    rw [P.floorHeisenbergMeasureAt_of_lt ϱ hT hl, floorHeisenbergMeasure_def, Ne,
+      Measure.map_eq_zero_iff (by fun_prop), ← Measure.measure_univ_eq_zero, ← Set.univ_prod_univ,
+      Measure.prod_prod]
+    exact mul_ne_zero h_pi (Measure.measure_univ_ne_zero.2 (NeZero.ne _))
+  · rw [P.floorHeisenbergMeasureAt_of_ge ϱ hT (not_lt.1 hl)]
+    exact Measure.dirac_ne_zero
 
 end Param
 
