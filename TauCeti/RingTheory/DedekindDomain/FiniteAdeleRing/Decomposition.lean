@@ -46,6 +46,9 @@ coordinate, and whose inverse is continuous because the local integers are open.
 
 ## Main results
 
+* `IsDedekindDomain.FiniteAdeleRing.Away.isOpen_integers`,
+  `IsDedekindDomain.FiniteAdeleRing.Away.isCompact_integers`: the integers of `𝔸_{K,f}^S` are open,
+  and compact when the local integers are.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_mem_integralUnits`: if the components of `t`
   are units of the local integers, `extendByOneUnits hS t` is an everywhere-integral finite idele.
 
@@ -156,6 +159,24 @@ def integers : Subring (Away R K S) where
 theorem isOpen_integers :
     IsOpen (↑(integers : Subring (Away R K S)) : Set (Away R K S)) :=
   RestrictedProduct.isOpen_forall_mem (fun _ ↦ Valued.isOpen_valuationSubring _)
+
+instance instT2Space : T2Space (Away R K S) := inferInstanceAs <| T2Space <|
+  Πʳ v : {v : HeightOneSpectrum R // v ∉ S},
+    [v.val.adicCompletion K, v.val.adicCompletionIntegers K]
+
+/-- The integers in the away ring are compact when every local integer ring is compact, for
+instance for the ring of integers of a number field. -/
+theorem isCompact_integers
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (↑(integers : Subring (Away R K S)) : Set (Away R K S)) := by
+  have hrange : (↑(integers : Subring (Away R K S)) : Set (Away R K S)) =
+      Set.range (RestrictedProduct.structureMap
+        (fun v : {v : HeightOneSpectrum R // v ∉ S} ↦ v.val.adicCompletion K)
+        (fun v ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)))
+        Filter.cofinite) :=
+    (RestrictedProduct.range_structureMap _ _).symm
+  rw [hrange]
+  exact isCompact_range RestrictedProduct.isEmbedding_structureMap.continuous
 
 end Away
 
