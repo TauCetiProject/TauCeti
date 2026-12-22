@@ -340,6 +340,15 @@ theorem mk_neighborEquiv_apply (L : fullLattices O K V) (y : (graph O K V).neigh
         (neighborEquiv L y).property.2.le)⟩ = (y : LatticeClass O K V) :=
   congrArg Subtype.val ((neighborEquiv L).symm_apply_apply y)
 
+/-- The representative between `𝔪 L` and `L` of the class of a full lattice `M` between them
+is `M`. -/
+theorem coe_neighborEquiv_mk {L M : fullLattices O K V}
+    (h₁ : maximalIdeal O • (L : Submodule O V) < M) (h₂ : (M : Submodule O V) < L) :
+    (neighborEquiv L ⟨mk M, graph_adj_mk_of_lt h₁ h₂⟩ : Submodule O V) = M :=
+  congrArg Subtype.val ((neighborEquiv L).eq_symm_apply.1 (Subtype.ext
+    (coe_neighborEquiv_symm_apply L ⟨M, h₁, h₂⟩).symm) :
+      neighborEquiv L ⟨mk M, graph_adj_mk_of_lt h₁ h₂⟩ = ⟨M, h₁, h₂⟩)
+
 /-- Linear automorphisms of `V` preserve adjacency of lattice classes. -/
 @[simp]
 theorem graph_adj_smul_iff (g : V ≃ₗ[K] V) {x y : LatticeClass O K V} :

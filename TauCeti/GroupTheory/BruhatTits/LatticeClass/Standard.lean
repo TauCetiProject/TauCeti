@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.VertexType
 public import TauCeti.GroupTheory.GTree.OfSimpleGraph
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ToLin
+import TauCeti.GroupTheory.BruhatTits.LatticeClass.Degree
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # The standard vertex of the tree of `SL₂` and its neighbours
@@ -36,14 +37,11 @@ which an arithmetic subgroup of `SL₂(K)` is an amalgam of vertex stabilizers.
 ## Main definitions
 
 * `TauCeti.LatticeClass.stdLattice O K ι`: the lattice `ι → O` in `ι → K`.
-* `TauCeti.LatticeClass.scaleSnd π`: the automorphism `diag(1, π)` of `K²`.
 * `TauCeti.LatticeClass.gTree`: the tree of lattice classes of `K²` as a `G`-tree, for a group `G`
   over `SL₂(K)`.
 
 ## Main results
 
-* `TauCeti.LatticeClass.smul_mk_eq_self_iff`: an automorphism whose determinant has valuation zero
-  fixes a lattice class exactly when it fixes its representatives.
 * `TauCeti.LatticeClass.toLin'_smul_stdLattice_eq_iff`: the stabilizer of the standard lattice in
   `SL_ι(K)` is `SL_ι(O)`.
 * `TauCeti.LatticeClass.exists_mem_smul_eq_of_adj_stdLattice`: transitivity on the neighbours of
@@ -62,78 +60,61 @@ open IsLocalRing (maximalIdeal residue ResidueField)
 
 namespace TauCeti.LatticeClass
 
-variable {O K V : Type*} [CommRing O] [Field K] [Algebra O K] [AddCommGroup V] [Module O V]
-  [Module K V] [IsScalarTower O K V] [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
-
-/-- **The stabilizer of a lattice class.** A linear automorphism whose determinant has valuation
-zero, for instance one of determinant one, fixes the class of a full lattice exactly when it fixes
-the lattice. -/
-theorem smul_mk_eq_self_iff {g : V ≃ₗ[K] V}
-    (hg : WithZero.log (Ring.ordFrac O (LinearMap.det (g : V →ₗ[K] V))) = 0)
-    (L : fullLattices O K V) : g • mk L = mk L ↔ g • L = L := by
-  refine ⟨fun h => ?_, fun h => by rw [smul_mk, h]⟩
-  rw [smul_mk, mk_eq_mk_iff] at h
-  obtain ⟨a, ha⟩ := h
-  have hidx : lengthIndex (L : Submodule O V) (a • (L : Submodule O V)) = 0 := by
-    rw [← SubMulAction.val_smul, ha, fullLattices.val_linearEquiv_smul_eq_map,
-      lengthIndex_map_right_self_eq_log_ordFrac_det K (L : Submodule O V) g.isUnit_det'.ne_zero, hg]
-  obtain ⟨ϖ, π, hϖ, hπ, -⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
-  obtain ⟨n, hn⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V) hϖ hπ a
-  rw [← ha]
-  refine Subtype.ext ?_
-  rw [SubMulAction.val_smul]
-  -- `a L` and `L` are comparable, and have index zero.
-  rcases le_total 0 n with h0 | h0
-  · refine eq_of_le_of_not_lt ?_ fun hlt =>
-      (lengthIndex_pos_of_lt K (IsLattice.fg K (L : Submodule O V)) hlt).ne' hidx
-    simpa [hn] using Submodule.zpow_smul_le_zpow_smul hπ h0 (L : Submodule O V)
-  · refine (eq_of_le_of_not_lt ?_ fun hlt =>
-      (lengthIndex_pos_of_lt K (IsLattice.fg K (a • (L : Submodule O V))) hlt).ne' ?_).symm
-    · simpa [hn] using Submodule.zpow_smul_le_zpow_smul hπ h0 (L : Submodule O V)
-    · rw [← neg_lengthIndex, hidx, neg_zero]
-
-/-- **A neighbour is determined by one vector.** In dimension at most two, two neighbours of the
-class of `L` are equal as soon as their representatives between `𝔪 L` and `L` share a vector
-outside `𝔪 L`. -/
-theorem eq_of_mem_neighborEquiv (hV : finrank K V ≤ 2) {L : fullLattices O K V}
-    {y z : (graph O K V).neighborSet (mk L)} {x : V}
-    (hx : x ∉ maximalIdeal O • (L : Submodule O V)) (hy : x ∈ (neighborEquiv L y : Submodule O V))
-    (hz : x ∈ (neighborEquiv L z : Submodule O V)) : y = z := by
-  refine (neighborEquiv L).injective (Subtype.ext (by_contra fun hne => hx ?_))
-  obtain ⟨e, f, hef⟩ := Submodule.IsFullLattice.exists_span_pair_eq K (L : Submodule O V) hV
-  exact IsLocalRing.inf_le_maximalIdeal_smul hef (neighborEquiv L y).property.1.le
-    (neighborEquiv L y).property.2 (neighborEquiv L z).property.1.le
-    (neighborEquiv L z).property.2 hne ⟨hy, hz⟩
-
-/-- The representative between `𝔪 L` and `L` of the class of a full lattice `M` between them
-is `M`. -/
-theorem coe_neighborEquiv_mk {L M : fullLattices O K V}
-    (h₁ : maximalIdeal O • (L : Submodule O V) < M) (h₂ : (M : Submodule O V) < L) :
-    (neighborEquiv L ⟨mk M, graph_adj_mk_of_lt h₁ h₂⟩ : Submodule O V) = M :=
-  congrArg Subtype.val ((neighborEquiv L).eq_symm_apply.1 (Subtype.ext
-    (coe_neighborEquiv_symm_apply L ⟨M, h₁, h₂⟩).symm) :
-      neighborEquiv L ⟨mk M, graph_adj_mk_of_lt h₁ h₂⟩ = ⟨M, h₁, h₂⟩)
+variable {O K : Type*} [CommRing O] [Field K] [Algebra O K] [IsFractionRing O K]
 
 section Standard
 
 variable {ι : Type*} [Finite ι]
 
 variable (O K ι) in
-omit [IsDomain O] [IsDiscreteValuationRing O] in
-/-- The **standard lattice** of `ι → K`: the vectors with coordinates in `O`. -/
+/-- The **standard lattice** of `ι → K`: the vectors with coordinates in `O`. It is
+`TauCeti.ProjectiveLattice.standard` as a full lattice. -/
 noncomputable def stdLattice : fullLattices O K (ι → K) :=
-  ⟨span O (Set.range (Pi.basisFun K ι)), mem_fullLattices.2 inferInstance⟩
+  ⟨(ProjectiveLattice.standard O K ι).toSubmodule,
+    mem_fullLattices.2 ((ProjectiveLattice.standard O K ι).isFullLattice (nonZeroDivisors O))⟩
 
-omit [IsDomain O] [IsDiscreteValuationRing O] in
+/-- The submodule underlying `stdLattice` is that of `TauCeti.ProjectiveLattice.standard`. -/
+theorem coe_stdLattice :
+    (stdLattice O K ι : Submodule O (ι → K)) = (ProjectiveLattice.standard O K ι).toSubmodule :=
+  (rfl)
+
 /-- A vector lies in the standard lattice exactly when its coordinates lie in `O`. -/
 @[simp]
 theorem mem_stdLattice {x : ι → K} :
     x ∈ (stdLattice O K ι : Submodule O (ι → K)) ↔ ∃ v : ι → O, algebraMap O K ∘ v = x := by
-  have : IsDomain O := (IsFractionRing.injective O K).isDomain _
-  rw [stdLattice, Basis.mem_span_iff_repr_mem]
-  simp only [Pi.basisFun_repr, Set.mem_range]
+  rw [coe_stdLattice, ProjectiveLattice.mem_toSubmodule, ProjectiveLattice.mem_standard]
   exact ⟨fun h => ⟨fun i => (h i).choose, funext fun i => (h i).choose_spec⟩,
     fun ⟨v, hv⟩ i => ⟨v i, congrFun hv i⟩⟩
+
+end Standard
+
+/-- **The stabilizer of the standard lattice** in `SL_ι(K)` is `SL_ι(O)`. -/
+theorem toLin'_smul_stdLattice_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {g : SpecialLinearGroup ι K} :
+    SpecialLinearGroup.toLin' g • stdLattice O K ι = stdLattice O K ι ↔
+      g ∈ (SpecialLinearGroup.map (n := ι) (algebraMap O K)).range := by
+  have h : ((SpecialLinearGroup.toLin' g • stdLattice O K ι : fullLattices O K _) :
+      Submodule O (ι → K)) =
+        (SpecialLinearGroup.toGL g • ProjectiveLattice.standard O K ι).toSubmodule := by
+    rw [fullLattices.val_linearEquiv_smul, coe_stdLattice, ProjectiveLattice.toSubmodule_GL_smul]
+    ext x
+    simp [Submodule.mem_smul_pointwise_iff_exists, SpecialLinearGroup.toLin'_apply]
+  rw [← Subtype.coe_inj, h, coe_stdLattice, ProjectiveLattice.toSubmodule_inj,
+    ← MulAction.mem_stabilizer_iff, ProjectiveLattice.stabilizer_standard]
+  constructor
+  · -- The entries of `g` are those of a matrix over `O`.
+    rintro ⟨A, hA⟩
+    refine (SpecialLinearGroup.mem_range_map_iff (IsFractionRing.injective O K) g).2 fun i j =>
+      ⟨A i j, ?_⟩
+    simpa using congrArg (fun M : GL ι K => M i j) hA
+  · rintro ⟨A, rfl⟩
+    exact ⟨SpecialLinearGroup.toGL A, (SpecialLinearGroup.toGL_map _ _).symm⟩
+
+variable [IsDomain O] [IsDiscreteValuationRing O]
+
+section Reduction
+
+variable {ι : Type*} [Finite ι]
 
 /-- A vector with coordinates in `O` lies in `𝔪` times the standard lattice exactly when its
 reduction vanishes. -/
@@ -169,50 +150,11 @@ theorem exists_mem_neighborEquiv_stdLattice
   obtain ⟨v, rfl⟩ := mem_stdLattice.1 ((neighborEquiv _ x).property.2.le hu)
   exact ⟨v, hu, mt algebraMap_comp_mem_maximalIdeal_smul_stdLattice.2 hu'⟩
 
-end Standard
+end Reduction
 
 section SpecialLinear
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] in
-/-- An element of `SL_ι(O)` acts on vectors with coordinates in `O` through its matrix over `O`. -/
-private theorem toLin'_map_algebraMap_comp (g : SpecialLinearGroup ι O) (v : ι → O) :
-    SpecialLinearGroup.toLin' (SpecialLinearGroup.map (algebraMap O K) g) (algebraMap O K ∘ v) =
-      algebraMap O K ∘ (g • v) := by
-  rw [SpecialLinearGroup.toLin'_apply]
-  exact funext fun i => ((algebraMap O K).map_mulVec (g : Matrix ι ι O) v i).symm
-
-omit [IsDomain O] [IsDiscreteValuationRing O] in
-/-- **The stabilizer of the standard lattice** in `SL_ι(K)` is `SL_ι(O)`. -/
-theorem toLin'_smul_stdLattice_eq_iff {g : SpecialLinearGroup ι K} :
-    SpecialLinearGroup.toLin' g • stdLattice O K ι = stdLattice O K ι ↔
-      g ∈ (SpecialLinearGroup.map (n := ι) (algebraMap O K)).range := by
-  constructor
-  · refine fun h => (SpecialLinearGroup.mem_range_map_iff
-      (IsFractionRing.injective O K) g).2 fun i j => ?_
-    -- The `j`-th column of `g` is the image of a standard basis vector.
-    have hj : Pi.single j 1 ∈ (stdLattice O K ι : Submodule O (ι → K)) :=
-      mem_stdLattice.2 ⟨Pi.single j 1, funext fun k => by
-        rw [Function.comp_apply, Pi.apply_single (fun _ => algebraMap O K) (fun _ => map_zero _),
-          map_one]⟩
-    have hg := Submodule.smul_mem_pointwise_smul _ (SpecialLinearGroup.toLin' g) _ hj
-    rw [← fullLattices.val_linearEquiv_smul, h, mem_stdLattice] at hg
-    obtain ⟨v, hv⟩ := hg
-    refine ⟨v i, (congrFun hv i).trans ?_⟩
-    rw [LinearEquiv.smul_def, SpecialLinearGroup.toLin'_apply, mulVec_single_one, col_apply]
-  · have hle (g : SpecialLinearGroup ι O) :
-        SpecialLinearGroup.toLin' (SpecialLinearGroup.map (algebraMap O K) g) •
-          (stdLattice O K ι : Submodule O (ι → K)) ≤ stdLattice O K ι := by
-      intro x hx
-      rw [Submodule.mem_smul_pointwise_iff_exists] at hx
-      obtain ⟨y, hy, rfl⟩ := hx
-      obtain ⟨v, rfl⟩ := mem_stdLattice.1 hy
-      exact mem_stdLattice.2 ⟨g • v, (toLin'_map_algebraMap_comp g v).symm⟩
-    rintro ⟨g, rfl⟩
-    refine Subtype.ext (MulAction.mem_stabilizer_iff.1
-      (Submodule.mem_stabilizer_iff_smul_le.2 ⟨hle g, ?_⟩))
-    simpa only [map_inv] using hle g⁻¹
 
 /-- The stabilizer in `SL_ι(K)` of the class of the standard lattice is `SL_ι(O)`. -/
 theorem toLin'_smul_mk_stdLattice_eq_iff {g : SpecialLinearGroup ι K} :
@@ -223,42 +165,16 @@ theorem toLin'_smul_mk_stdLattice_eq_iff {g : SpecialLinearGroup ι K} :
 
 /-! ### The neighbour `diag(1, π) L` of the standard vertex -/
 
-section ScaleSnd
-
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] [Algebra O K] [CommRing O]
-
-/-- The automorphism `diag(1, π)` of `K²`, which scales the second coordinate by `π`. -/
-def scaleSnd (π : Kˣ) : (Fin 2 → K) ≃ₗ[K] (Fin 2 → K) :=
-  LinearEquiv.piCongrRight fun i => LinearEquiv.smulOfUnit ((![1, π] : Fin 2 → Kˣ) i)
-
-@[simp]
-theorem scaleSnd_apply (π : Kˣ) (x : Fin 2 → K) : scaleSnd π x = ![x 0, π * x 1] := by
-  ext i
-  fin_cases i <;> simp [scaleSnd, LinearEquiv.smulOfUnit, Units.smul_def]
-
-/-- The action of `SL₂(K)` on `K²` turns `Matrix.SpecialLinearGroup.conjDiagonal π` into
-conjugation by `diag(1, π)`. -/
-theorem toLin'_conjDiagonal (π : Kˣ) (g : SL(2, K)) :
-    SpecialLinearGroup.toLin' (SpecialLinearGroup.conjDiagonal π g) =
-      scaleSnd π * SpecialLinearGroup.toLin' g * (scaleSnd π)⁻¹ := by
-  rw [eq_mul_inv_iff_mul_eq]
-  ext x i
-  fin_cases i <;>
-    simp [SpecialLinearGroup.toLin'_apply, mulVec, dotProduct, Fin.sum_univ_two,
-      Matrix.mul_apply] <;> field_simp
-
-end ScaleSnd
-
 /-- For a uniformizer `π`, the class of `diag(1, π)` times the standard lattice of `K²` is a
 neighbour of the class of the standard lattice. -/
 theorem graph_adj_mk_stdLattice_scaleSnd {ϖ : O} (hϖ : Irreducible ϖ) {π : Kˣ}
     (hπ : algebraMap O K ϖ = π) :
     (graph O K (Fin 2 → K)).Adj (mk (stdLattice O K (Fin 2)))
-      (scaleSnd π • mk (stdLattice O K (Fin 2))) := by
+      (SpecialLinearGroup.scaleSnd π • mk (stdLattice O K (Fin 2))) := by
   rw [smul_mk]
   have hmem {v : Fin 2 → O} :
-      algebraMap O K ∘ v ∈ ((scaleSnd π • stdLattice O K (Fin 2) : fullLattices O K _) :
-        Submodule O (Fin 2 → K)) ↔ ϖ ∣ v 1 := by
+      algebraMap O K ∘ v ∈ ((SpecialLinearGroup.scaleSnd π • stdLattice O K (Fin 2) :
+        fullLattices O K _) : Submodule O (Fin 2 → K)) ↔ ϖ ∣ v 1 := by
     rw [fullLattices.val_linearEquiv_smul, Submodule.mem_smul_pointwise_iff_exists]
     constructor
     · rintro ⟨_, hw, h⟩
@@ -268,7 +184,7 @@ theorem graph_adj_mk_stdLattice_scaleSnd {ϖ : O} (hϖ : Irreducible ϖ) {π : K
     · rintro ⟨c, hc⟩
       refine ⟨algebraMap O K ∘ ![v 0, c], mem_stdLattice.2 ⟨_, rfl⟩, funext fun i => ?_⟩
       fin_cases i <;> simp [hc, hπ]
-  have hle : ((scaleSnd π • stdLattice O K (Fin 2) : fullLattices O K _) :
+  have hle : ((SpecialLinearGroup.scaleSnd π • stdLattice O K (Fin 2) : fullLattices O K _) :
       Submodule O (Fin 2 → K)) ≤ stdLattice O K (Fin 2) := by
     rw [fullLattices.val_linearEquiv_smul]
     intro x hx
@@ -298,7 +214,17 @@ is exposed so that lattice classes are vertices of the `G`-tree. -/
 /-- The action on the vertices of `LatticeClass.gTree`. -/
 theorem gTree_smul_vertex {G : Type*} [Group G] (ρ : G →* SL(2, K)) (g : G) (v : (gTree O ρ).V) :
     g • v = toGraphIso O K (Fin 2 → K) (SpecialLinearGroup.toLin' (ρ g)) v :=
-  (rfl)
+  GTree.ofSimpleGraph_smul_vertex _ _ _ _ g v
+
+/-- The source of a dart of `LatticeClass.gTree` is its first lattice class. -/
+theorem gTree_src {G : Type*} [Group G] (ρ : G →* SL(2, K)) (d : (graph O K (Fin 2 → K)).Dart) :
+    (gTree O ρ).src d = d.fst :=
+  GTree.ofSimpleGraph_src _ _ _ _ d
+
+/-- The target of a dart of `LatticeClass.gTree` is its second lattice class. -/
+theorem gTree_tgt {G : Type*} [Group G] (ρ : G →* SL(2, K)) (d : (graph O K (Fin 2 → K)).Dart) :
+    (gTree O ρ).tgt d = d.snd :=
+  GTree.ofSimpleGraph_tgt _ _ _ _ d
 
 /-- An element of `G` maps a dart `d` of `LatticeClass.gTree` to `d'` exactly when it maps the
 source and the target of `d` to those of `d'`. -/
@@ -345,7 +271,7 @@ theorem exists_mem_smul_eq_of_adj_stdLattice {S : Subgroup SL(2, O)}
     (y := ⟨mk (g' • M), graph_adj_mk_of_lt h₁ h₂⟩) (z := ⟨z, hz⟩) ?_ hw)
   rw [coe_neighborEquiv_mk h₁ h₂]
   have hgv : algebraMap O K ∘ (g • v) ∈ ((g' • M : fullLattices O K _) : Submodule O _) := by
-    rw [← toLin'_map_algebraMap_comp, fullLattices.val_linearEquiv_smul, hM]
+    rw [← SpecialLinearGroup.toLin'_map_comp, fullLattices.val_linearEquiv_smul, hM]
     exact Submodule.smul_mem_pointwise_smul _ g' _ hv
   have hdiff : algebraMap O K ∘ (w - g • v) ∈ maximalIdeal O • (L : Submodule O (Fin 2 → K)) := by
     refine algebraMap_comp_mem_maximalIdeal_smul_stdLattice.2 (funext fun i => ?_)

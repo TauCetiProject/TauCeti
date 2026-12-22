@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.Standard
 public import TauCeti.GroupTheory.GTree.Amalgam
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaOver
 public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 public import TauCeti.NumberTheory.Padics.PadicInt.LocalizationAway
 import Mathlib.NumberTheory.Padics.RingHoms
@@ -40,7 +41,6 @@ fundamental domain, and Serre's theorem applies.
 
 ## Main definitions
 
-* `TauCeti.GammaOver N R`: the principal congruence subgroup `Γ_N(R)` of `SL₂(R)`.
 * `TauCeti.gammaAwayEdgeHom`: the two embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)`.
 * `TauCeti.gammaAwayVertexHom`: the two embeddings of `Γ(N)` in `Γ_N(ℤ[1/p])`.
 * `TauCeti.gammaAwayTree`, `TauCeti.gammaAwayEdge`: the tree of lattice classes of `ℚ_p²` as a
@@ -69,78 +69,6 @@ open Matrix CongruenceSubgroup MulAction
 open scoped MatrixGroups Pointwise
 
 namespace TauCeti
-
-/-! ### Principal congruence subgroups over a commutative ring -/
-
-section GammaOver
-
-variable (N : ℕ) (R : Type*) [CommRing R]
-
-/-- The **principal congruence subgroup** `Γ_N(R)` of level `N` in `SL₂(R)`: the kernel of
-reduction modulo `N`. -/
-def GammaOver : Subgroup SL(2, R) :=
-  (SpecialLinearGroup.map (Ideal.Quotient.mk (Ideal.span {(N : R)}))).ker
-
-variable {N R}
-
-/-- A matrix lies in `Γ_N(R)` exactly when it is congruent to the identity modulo `N`. -/
-theorem mem_gammaOver_iff {g : SL(2, R)} :
-    g ∈ GammaOver N R ↔ ∀ i j, (N : R) ∣ g i j - (1 : Matrix (Fin 2) (Fin 2) R) i j := by
-  rw [GammaOver, SpecialLinearGroup.mem_ker_map_quotientMk_iff]
-  simp_rw [Ideal.mem_span_singleton]
-
-/-- `Γ_N(ℤ)` is `Γ(N)`. -/
-theorem gammaOver_int : GammaOver N ℤ = Gamma N := by
-  ext g
-  simp [mem_gammaOver_iff, Fin.forall_fin_two, ← ZMod.intCast_zmod_eq_zero_iff_dvd, sub_eq_zero,
-    and_assoc]
-
-variable (N R) in
-/-- The homomorphism `Γ(N) → Γ_N(R)` induced by `ℤ → R`. -/
-def GammaOver.ofGamma : Gamma N →* GammaOver N R :=
-  ((SpecialLinearGroup.map (Int.castRingHom R)).comp (Gamma N).subtype).codRestrict _ fun γ => by
-    refine mem_gammaOver_iff.2 fun i j => ?_
-    have hγ : (γ : SL(2, ℤ)) ∈ GammaOver N ℤ := by
-      rw [gammaOver_int]
-      exact γ.property
-    have h := Int.cast_dvd_cast (α := R) _ _ (mem_gammaOver_iff.1 hγ i j)
-    simpa [Matrix.one_apply, apply_ite (Int.cast : ℤ → R)] using h
-
-@[simp]
-theorem GammaOver.coe_ofGamma (γ : Gamma N) :
-    (ofGamma N R γ : SL(2, R)) = SpecialLinearGroup.map (Int.castRingHom R) (γ : SL(2, ℤ)) :=
-  (rfl)
-
-/-- Over a ring of characteristic zero, `Γ(N) → Γ_N(R)` is injective. -/
-theorem GammaOver.ofGamma_injective [CharZero R] : Function.Injective (ofGamma N R) :=
-  fun γ γ' h => Subtype.ext <| SpecialLinearGroup.ext _ _ fun i j => by
-    simpa using congrArg (fun g : GammaOver N R => (g : SL(2, R)) i j) h
-
-/-- Conjugation `g ↦ diag(1, u) g diag(1, u)⁻¹` by a unit `u` of `R`, as an endomorphism of
-`Γ_N(R)`. -/
-def GammaOver.conjDiagonal (u : Rˣ) : GammaOver N R →* GammaOver N R :=
-  ((SpecialLinearGroup.conjDiagonal u).comp (GammaOver N R).subtype).codRestrict _ fun g => by
-    have hg := MonoidHom.mem_ker.1 g.property
-    refine MonoidHom.mem_ker.2 ?_
-    rw [MonoidHom.comp_apply, SpecialLinearGroup.map_conjDiagonal, Subgroup.coe_subtype, hg,
-      map_one]
-
-@[simp]
-theorem GammaOver.coe_conjDiagonal (u : Rˣ) (g : GammaOver N R) :
-    (conjDiagonal u g : SL(2, R)) = SpecialLinearGroup.conjDiagonal u g :=
-  (rfl)
-
-@[simp]
-theorem GammaOver.conjDiagonal_conjDiagonal_inv (u : Rˣ) (g : GammaOver N R) :
-    conjDiagonal u (conjDiagonal u⁻¹ g) = g :=
-  Subtype.ext (SpecialLinearGroup.conjDiagonal_conjDiagonal_inv u _)
-
-@[simp]
-theorem GammaOver.conjDiagonal_inv_conjDiagonal (u : Rˣ) (g : GammaOver N R) :
-    conjDiagonal u⁻¹ (conjDiagonal u g) = g :=
-  Subtype.ext (SpecialLinearGroup.conjDiagonal_inv_conjDiagonal u _)
-
-end GammaOver
 
 /-! ### The homomorphisms of the amalgam -/
 
@@ -199,6 +127,7 @@ theorem gammaAwayVertexHom_false : gammaAwayVertexHom N p R false = GammaOver.of
   (rfl)
 
 /-- The second embedding of `Γ(N)` is the first followed by conjugation by `diag(1, p)`. -/
+@[simp]
 theorem gammaAwayVertexHom_true_apply (γ : Gamma N) :
     gammaAwayVertexHom N p R true γ =
       GammaOver.conjDiagonal (awayUnit p R) (GammaOver.ofGamma N R γ) :=
@@ -218,12 +147,14 @@ theorem diagonal_mul_gammaAwayVertexHom_true (γ : Gamma N) :
 
 variable {R} in
 /-- The two embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` become equal in `Γ_N(ℤ[1/p])`. -/
-theorem gammaAwayVertexHom_comp_edgeHom (hpN : p.Coprime N) (b : Bool) :
+theorem gammaAwayVertexHom_comp_gammaAwayEdgeHom (hpN : p.Coprime N) (b : Bool) :
     (gammaAwayVertexHom N p R b).comp (gammaAwayEdgeHom hpN b) =
       (GammaOver.ofGamma N R).comp (Subgroup.inclusion inf_le_left) := by
   cases b
   · rfl
-  refine MonoidHom.ext fun g => Subtype.ext ((SpecialLinearGroup.conjDiagonal_eq_iff _).2 ?_)
+  refine MonoidHom.ext fun g => Subtype.ext ?_
+  rw [MonoidHom.comp_apply, gammaAwayVertexHom_true_apply, GammaOver.coe_conjDiagonal,
+    SpecialLinearGroup.conjDiagonal_eq_iff]
   have hc : (p : R) * (((g : SL(2, ℤ)) 1 0 / p : ℤ) : R) = ((g : SL(2, ℤ)) 1 0 : R) := by
     rw [← Int.cast_natCast, ← Int.cast_mul,
       Int.mul_ediv_cancel' (mem_Gamma0_iff_dvd.1 g.property.2)]
@@ -245,6 +176,12 @@ variable (N p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [Algebra ℤ R]
 noncomputable def gammaAwayToPadic : GammaOver N R →* SL(2, ℚ_[p]) :=
   (SpecialLinearGroup.map (IsLocalization.Away.toPadic p)).comp (GammaOver N R).subtype
 
+@[simp]
+theorem gammaAwayToPadic_apply (g : GammaOver N R) :
+    gammaAwayToPadic N p R g =
+      SpecialLinearGroup.map (IsLocalization.Away.toPadic p) (g : SL(2, R)) :=
+  (rfl)
+
 /-- The tree of homothety classes of `ℤ_p`-lattices in `ℚ_p²` as a `Γ_N(ℤ[1/p])`-tree. The body
 is exposed so that lattice classes are vertices of the tree. -/
 @[expose] noncomputable def gammaAwayTree : GTree (GammaOver N R) :=
@@ -259,6 +196,23 @@ theorem gammaAwayTree_smul_vertex (g : GammaOver N R)
       SpecialLinearGroup.toLin' (gammaAwayToPadic N p R g) • x :=
   (gTree_smul_vertex _ _ _).trans (toGraphIso_apply _ _)
 
+/-- The source of a dart of the tree is its first lattice class. -/
+theorem gammaAwayTree_src (d : (graph ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])).Dart) :
+    (gammaAwayTree N p R).src d = d.fst :=
+  gTree_src _ d
+
+/-- The target of a dart of the tree is its second lattice class. -/
+theorem gammaAwayTree_tgt (d : (graph ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])).Dart) :
+    (gammaAwayTree N p R).tgt d = d.snd :=
+  gTree_tgt _ d
+
+/-- An element of `Γ_N(ℤ[1/p])` maps a dart `d` of the tree to `d'` exactly when it maps the source
+and the target of `d` to those of `d'`. -/
+theorem gammaAwayTree_smul_dart_eq_iff (g : GammaOver N R) (d d' : (gammaAwayTree N p R).E) :
+    g • d = d' ↔ g • (gammaAwayTree N p R).src d = (gammaAwayTree N p R).src d' ∧
+      g • (gammaAwayTree N p R).tgt d = (gammaAwayTree N p R).tgt d' :=
+  gTree_smul_dart_eq_iff _ g d d'
+
 variable (p) in
 /-- The unit `p` of `ℚ_p`. -/
 private noncomputable abbrev padicUnit : ℚ_[p]ˣ := Units.mk0 p (NeZero.ne _)
@@ -267,14 +221,14 @@ private noncomputable abbrev padicUnit : ℚ_[p]ˣ := Units.mk0 p (NeZero.ne _)
 first by `diag(1, p)`. -/
 private theorem toLin'_gammaAwayToPadic_conjDiagonal (g : GammaOver N R) :
     SpecialLinearGroup.toLin' (gammaAwayToPadic N p R (GammaOver.conjDiagonal (awayUnit p R) g)) =
-      scaleSnd (padicUnit p) * SpecialLinearGroup.toLin' (gammaAwayToPadic N p R g) *
-        (scaleSnd (padicUnit p))⁻¹ := by
+      SpecialLinearGroup.scaleSnd (padicUnit p) *
+        SpecialLinearGroup.toLin' (gammaAwayToPadic N p R g) *
+          (SpecialLinearGroup.scaleSnd (padicUnit p))⁻¹ := by
   have hu : Units.map ((IsLocalization.Away.toPadic p : R →+* ℚ_[p]) : R →* ℚ_[p])
       (awayUnit p R) = padicUnit p :=
     Units.ext (by simp [padicUnit])
-  rw [← toLin'_conjDiagonal, ← hu, gammaAwayToPadic, MonoidHom.comp_apply, Subgroup.coe_subtype,
-    GammaOver.coe_conjDiagonal, SpecialLinearGroup.map_conjDiagonal]
-  rfl
+  rw [← SpecialLinearGroup.toLin'_conjDiagonal, ← hu, gammaAwayToPadic_apply,
+    gammaAwayToPadic_apply, GammaOver.coe_conjDiagonal, SpecialLinearGroup.map_conjDiagonal]
 
 variable (p) in
 /-- The class of the lattice `ℤ_p²`. -/
@@ -282,33 +236,35 @@ private noncomputable abbrev stdVertex : LatticeClass ℤ_[p] ℚ_[p] (Fin 2 →
   mk (stdLattice ℤ_[p] ℚ_[p] (Fin 2))
 
 private theorem graph_adj_stdVertex :
-    (graph ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])).Adj (stdVertex p) (scaleSnd (padicUnit p) • stdVertex p) :=
+    (graph ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])).Adj (stdVertex p)
+      (SpecialLinearGroup.scaleSnd (padicUnit p) • stdVertex p) :=
   graph_adj_mk_stdLattice_scaleSnd PadicInt.irreducible_p (by simp [padicUnit])
 
 variable (N p R) in
 /-- The fundamental edge of the tree of `Γ_N(ℤ[1/p])`: it joins the class of `ℤ_p²` to the class
 of `ℤ_p ⊕ p ℤ_p = diag(1, p) ℤ_p²`. -/
 noncomputable def gammaAwayEdge : (gammaAwayTree N p R).E :=
-  ⟨(stdVertex p, scaleSnd (padicUnit p) • stdVertex p), graph_adj_stdVertex⟩
+  ⟨(stdVertex p, SpecialLinearGroup.scaleSnd (padicUnit p) • stdVertex p), graph_adj_stdVertex⟩
 
 /-- The fundamental edge starts at the class of `ℤ_p²`. -/
-theorem gammaAwayTree_src_edge :
+theorem gammaAwayTree_src_gammaAwayEdge :
     (gammaAwayTree N p R).src (gammaAwayEdge N p R) = mk (stdLattice ℤ_[p] ℚ_[p] (Fin 2)) :=
   (rfl)
 
 /-- The fundamental edge ends at the class of `diag(1, p) ℤ_p²`. -/
-theorem gammaAwayTree_tgt_edge :
+theorem gammaAwayTree_tgt_gammaAwayEdge :
     (gammaAwayTree N p R).tgt (gammaAwayEdge N p R) =
-      scaleSnd (Units.mk0 (p : ℚ_[p]) (NeZero.ne _)) • mk (stdLattice ℤ_[p] ℚ_[p] (Fin 2)) :=
+      SpecialLinearGroup.scaleSnd (Units.mk0 (p : ℚ_[p]) (NeZero.ne _)) •
+        mk (stdLattice ℤ_[p] ℚ_[p] (Fin 2)) :=
   (rfl)
 
 /-- On `Γ(N)`, the homomorphism to `SL₂(ℚ_p)` factors through `SL₂(ℤ_p)`. -/
-private theorem gammaAwayToPadic_ofGamma (γ : Gamma N) :
+theorem gammaAwayToPadic_ofGamma (γ : Gamma N) :
     gammaAwayToPadic N p R (GammaOver.ofGamma N R γ) =
       SpecialLinearGroup.map (algebraMap ℤ_[p] ℚ_[p])
         (SpecialLinearGroup.map (Int.castRingHom ℤ_[p]) (γ : SL(2, ℤ))) := by
   ext i j
-  simp [gammaAwayToPadic]
+  simp
 
 /-- An element of `Γ_N(ℤ[1/p])` fixes the class of `ℤ_p²` exactly when it lies in `Γ(N)`. -/
 private theorem toLin'_gammaAwayToPadic_smul_stdVertex_iff (hpN : p.Coprime N)
@@ -323,10 +279,11 @@ private theorem toLin'_gammaAwayToPadic_smul_stdVertex_iff (hpN : p.Coprime N)
         (IsFractionRing.injective ℤ_[p] ℚ_[p]) _).1 h i j
       refine IsLocalization.Away.exists_intCast_eq_of_norm_toPadic_le_one (p := p) ?_
       exact (congrArg norm hz).symm.trans_le z.norm_le_one
-    have : CharZero R := (IsLocalization.Away.toPadic p : R →+* ℚ_[p]).charZero
+    have : CharZero R :=
+      IsLocalization.Away.charZero_of_ne_zero (Int.natCast_ne_zero.2 (NeZero.ne p)) R
     obtain ⟨γ, hγ⟩ := (SpecialLinearGroup.mem_range_map_iff
       (f := Int.castRingHom R) Int.cast_injective (g : SL(2, R))).2 hint
-    refine ⟨⟨γ, ?_⟩, Subtype.ext hγ⟩
+    refine ⟨⟨γ, ?_⟩, Subtype.ext ((GammaOver.coe_ofGamma _).trans hγ)⟩
     rw [← gammaOver_int, mem_gammaOver_iff]
     intro i j
     have hij := mem_gammaOver_iff.1 g.property i j
@@ -348,15 +305,21 @@ theorem range_gammaAwayVertexHom (hpN : p.Coprime N) (b : Bool) :
   ext g
   rw [mem_stabilizer_iff]
   cases b
-  · exact ((gammaAwayTree_smul_vertex g _).congr_left.trans
-      (toLin'_gammaAwayToPadic_smul_stdVertex_iff hpN)).symm
+  · rw [gammaAwayVertexHom_false, GTree.endpoint_false, gammaAwayTree_src_gammaAwayEdge,
+      gammaAwayTree_smul_vertex]
+    exact (toLin'_gammaAwayToPadic_smul_stdVertex_iff hpN).symm
   · -- Conjugate by `diag(1, p)`.
     obtain ⟨g, rfl⟩ : ∃ g', GammaOver.conjDiagonal (awayUnit p R) g' = g :=
       ⟨_, GammaOver.conjDiagonal_conjDiagonal_inv _ g⟩
-    refine Iff.trans ?_ (gammaAwayTree_smul_vertex _ _).congr_left.symm
-    change _ ↔ _ • scaleSnd (padicUnit p) • stdVertex p = scaleSnd (padicUnit p) • stdVertex p
-    rw [toLin'_gammaAwayToPadic_conjDiagonal, ← mul_smul, inv_mul_cancel_right, mul_smul,
-      smul_left_cancel_iff, toLin'_gammaAwayToPadic_smul_stdVertex_iff hpN]
+    have hiff : SpecialLinearGroup.toLin'
+        (gammaAwayToPadic N p R (GammaOver.conjDiagonal (awayUnit p R) g)) •
+          SpecialLinearGroup.scaleSnd (padicUnit p) • stdVertex p =
+        SpecialLinearGroup.scaleSnd (padicUnit p) • stdVertex p ↔
+          g ∈ (GammaOver.ofGamma N R).range := by
+      rw [toLin'_gammaAwayToPadic_conjDiagonal, ← mul_smul, inv_mul_cancel_right, mul_smul,
+        smul_left_cancel_iff, toLin'_gammaAwayToPadic_smul_stdVertex_iff hpN]
+    rw [GTree.endpoint_true, gammaAwayTree_tgt_gammaAwayEdge, gammaAwayTree_smul_vertex]
+    refine Iff.trans ?_ hiff.symm
     exact exists_congr fun γ => (Function.LeftInverse.injective
       (GammaOver.conjDiagonal_inv_conjDiagonal (awayUnit p R))).eq_iff
 
@@ -370,14 +333,16 @@ theorem range_ofGamma_comp_inclusion (hpN : p.Coprime N) :
   have hiff : g ∈ stabilizer (GammaOver N R) (gammaAwayEdge N p R) ↔
       g ∈ (gammaAwayVertexHom N p R false).range ∧ g ∈ (gammaAwayVertexHom N p R true).range := by
     rw [range_gammaAwayVertexHom hpN, range_gammaAwayVertexHom hpN]
-    exact gTree_smul_dart_eq_iff _ g _ _
+    simp only [mem_stabilizer_iff, GTree.endpoint_false, GTree.endpoint_true]
+    exact gammaAwayTree_smul_dart_eq_iff g _ _
   rw [hiff]
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨⟨_, DFunLike.congr_fun (gammaAwayVertexHom_comp_edgeHom p hpN false) x⟩,
-      ⟨_, DFunLike.congr_fun (gammaAwayVertexHom_comp_edgeHom p hpN true) x⟩⟩
+    exact ⟨⟨_, DFunLike.congr_fun (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN false) x⟩,
+      ⟨_, DFunLike.congr_fun (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN true) x⟩⟩
   · rintro ⟨⟨γ, rfl⟩, γ', h⟩
-    have : CharZero R := (IsLocalization.Away.toPadic p : R →+* ℚ_[p]).charZero
+    have : CharZero R :=
+      IsLocalization.Away.charZero_of_ne_zero (Int.natCast_ne_zero.2 (NeZero.ne p)) R
     -- The lower left entry of `γ = A⁻¹ γ' A` is `p` times that of `γ'`.
     refine ⟨⟨γ, γ.property, mem_Gamma0_iff_dvd.2 ⟨(γ' : SL(2, ℤ)) 1 0, ?_⟩⟩, rfl⟩
     have h10 := congrArg (fun g : GammaOver N R => (g : SL(2, R)) 1 0) h
@@ -411,8 +376,9 @@ private theorem exists_ofGamma_smul_eq (hpN : p.Coprime N)
 theorem lift_gammaAwayVertexHom_bijective (hpN : p.Coprime N) :
     Function.Bijective (Monoid.PushoutI.lift (gammaAwayVertexHom N p R)
       ((GammaOver.ofGamma N R).comp (Subgroup.inclusion inf_le_left))
-      (gammaAwayVertexHom_comp_edgeHom p hpN)) := by
-  have : CharZero R := (IsLocalization.Away.toPadic p : R →+* ℚ_[p]).charZero
+      (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN)) := by
+  have : CharZero R :=
+    IsLocalization.Away.charZero_of_ne_zero (Int.natCast_ne_zero.2 (NeZero.ne p)) R
   have hinj := GammaOver.ofGamma_injective (N := N) (R := R)
   have hconj : Function.Injective (GammaOver.conjDiagonal (N := N) (awayUnit p R)) :=
     Function.LeftInverse.injective (GammaOver.conjDiagonal_inv_conjDiagonal _)
@@ -421,30 +387,35 @@ theorem lift_gammaAwayVertexHom_bijective (hpN : p.Coprime N) :
   · rintro (_ | _)
     exacts [hinj, hconj.comp hinj]
   · intro d hd
-    obtain ⟨γ, hγ⟩ := exists_ofGamma_smul_eq (R := R) hpN graph_adj_stdVertex
-      (z := d.snd) (by rw [show stdVertex p = d.fst from hd.symm]; exact d.adj)
+    have hd' : d.fst = stdVertex p := (gammaAwayTree_src d).symm.trans hd
+    obtain ⟨γ, hγ⟩ := exists_ofGamma_smul_eq (R := R) hpN graph_adj_stdVertex (hd' ▸ d.adj)
     have hsrc : GammaOver.ofGamma N R γ ∈ stabilizer _ _ :=
       (range_gammaAwayVertexHom (R := R) hpN false).le ⟨γ, rfl⟩
-    exact ⟨_, hsrc, (gTree_smul_dart_eq_iff _ _ _ _).2
-      ⟨hsrc.trans hd.symm, (gammaAwayTree_smul_vertex _ _).trans hγ⟩⟩
+    refine ⟨_, hsrc, (gammaAwayTree_smul_dart_eq_iff _ _ _).2 ⟨hsrc.trans hd.symm, ?_⟩⟩
+    rw [gammaAwayTree_tgt_gammaAwayEdge, gammaAwayTree_smul_vertex]
+    exact hγ.trans (gammaAwayTree_tgt d).symm
   · -- Conjugating by `diag(1, p)` reduces the target to the source.
     intro d hd
-    set D := scaleSnd (padicUnit p)
+    set D := SpecialLinearGroup.scaleSnd (padicUnit p)
+    have hd' : d.fst = D • stdVertex p :=
+      (gammaAwayTree_src d).symm.trans (hd.trans gammaAwayTree_tgt_gammaAwayEdge)
     have hadj {y : LatticeClass ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])}
         (hy : (graph ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])).Adj (D • stdVertex p) y) :
         (graph ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])).Adj (stdVertex p) (D⁻¹ • y) := by
       rwa [← graph_adj_smul_iff D, smul_inv_smul]
     obtain ⟨γ, hγ⟩ := exists_ofGamma_smul_eq (R := R) hpN (hadj graph_adj_stdVertex.symm)
-      (hadj (y := d.snd) (by
-        rw [show D • stdVertex p = d.fst from hd.symm]
-        exact d.adj))
+      (hadj (hd' ▸ d.adj))
     have htgt : gammaAwayVertexHom N p R true γ ∈ stabilizer _ _ :=
       (range_gammaAwayVertexHom (R := R) hpN true).le ⟨γ, rfl⟩
-    refine ⟨_, htgt, (gTree_smul_dart_eq_iff _ _ _ _).2
-      ⟨htgt.trans hd.symm, (gammaAwayTree_smul_vertex _ (stdVertex p)).trans ?_⟩⟩
-    rw [gammaAwayVertexHom_true_apply, toLin'_gammaAwayToPadic_conjDiagonal, mul_smul, mul_smul,
-      hγ, smul_inv_smul]
-    rfl
+    refine ⟨_, htgt, (gammaAwayTree_smul_dart_eq_iff _ _ _).2 ⟨?_, ?_⟩⟩
+    · rw [SerreGraph.src_rev, hd]
+      exact htgt
+    · have hmove : SpecialLinearGroup.toLin' (gammaAwayToPadic N p R
+          (gammaAwayVertexHom N p R true γ)) • stdVertex p = d.snd := by
+        rw [gammaAwayVertexHom_true_apply, toLin'_gammaAwayToPadic_conjDiagonal, mul_smul,
+          mul_smul, hγ, smul_inv_smul]
+      rw [SerreGraph.tgt_rev, gammaAwayTree_src_gammaAwayEdge, gammaAwayTree_smul_vertex]
+      exact hmove.trans (gammaAwayTree_tgt d).symm
 
 variable (R) in
 /-- **`Γ_N(ℤ[1/p])` is an amalgam.** For a prime `p` not dividing `N` and `A = diag(p, 1)`, the
@@ -457,13 +428,13 @@ noncomputable def gammaAwayAmalgamEquiv (hpN : p.Coprime N) :
 @[simp]
 theorem gammaAwayAmalgamEquiv_of (hpN : p.Coprime N) (b : Bool) (γ : Gamma N) :
     gammaAwayAmalgamEquiv R hpN (Monoid.PushoutI.of b γ) = gammaAwayVertexHom N p R b γ :=
-  Monoid.PushoutI.lift_of _ _ (gammaAwayVertexHom_comp_edgeHom p hpN) γ
+  Monoid.PushoutI.lift_of _ _ (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN) γ
 
 @[simp]
 theorem gammaAwayAmalgamEquiv_base (hpN : p.Coprime N) (γ : ↥(Gamma N ⊓ Gamma0 p)) :
     gammaAwayAmalgamEquiv R hpN (Monoid.PushoutI.base _ γ) =
       GammaOver.ofGamma N R (Subgroup.inclusion inf_le_left γ) :=
-  Monoid.PushoutI.lift_base _ _ (gammaAwayVertexHom_comp_edgeHom p hpN) γ
+  Monoid.PushoutI.lift_base _ _ (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN) γ
 
 end Tree
 
