@@ -45,10 +45,6 @@ theorem smul_bDeRhamPlus_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
 theorem smul_bDeRham_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BDeRham 𝓞_ℂ_[p] p) :
     σ • x = bDeRhamMap p (galoisEquiv σ).toRingHom
       (map_ker_fontaineThetaInvertP_ringEquiv p (galoisEquiv σ)) x := by
-  refine RingHom.congr_fun (IsLocalization.ringHom_ext (bDeRhamSubmonoid 𝓞_ℂ_[p] p)
-    (j := MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (BDeRham 𝓞_ℂ_[p] p) σ)
-    (RingHom.ext fun y ↦ ?_)) x
-  rw [RingHom.comp_apply, RingHom.comp_apply, MulSemiringAction.toRingHom_apply,
-    BDeRham.smul_algebraMap_eq_algebraMap_smul, bDeRhamMap_algebraMap, smul_bDeRhamPlus_eq]
+  simp only [BDeRham.smul_def, toRingHom_eq_galoisEquiv]
 
 end TauCeti.PadicComplexInt
