@@ -376,6 +376,27 @@ theorem tangentialFDeriv_congr_ae_fun (hg : g₁ =ᵐ[μHE[k].restrict E] g₂) 
     tangentialFDeriv k E g₁ =ᵐ[μHE[k].restrict E] tangentialFDeriv k E g₂ :=
   hg.mono fun _ hx => tangentialFDeriv_eq_of_iff fun _ => HasTangentialFDerivAt.congr_ae_fun hg hx
 
+/-- On a set where `G` is constant, the approximate tangent plane at a point where `G` has a
+surjective derivative, and where the plane has the complementary dimension, is the kernel of the
+derivative. -/
+theorem approximateTangentPlane_eq_ker_of_eqOn_const {G : V → W} {S : Set V} {B : V →L[ℝ] W}
+    (hx : x ∈ S) (hS : ∀ z ∈ S, G z = G x) (hG : HasFDerivWithinAt G B S x) (hB : Surjective B)
+    (hu : ∃! P : Submodule ℝ V,
+      IsApproximateTangentPlane (finrank ℝ V - finrank ℝ W) S x P) :
+    approximateTangentPlane (finrank ℝ V - finrank ℝ W) S x = LinearMap.ker B.toLinearMap := by
+  set m := finrank ℝ V - finrank ℝ W
+  have h1 := HasTangentialFDerivAt.of_hasFDerivWithinAt hu hG
+  have h2 := (HasTangentialFDerivAt.congr_of_eqOn (g₂ := fun _ ↦ G x) hS hx).2
+    (HasTangentialFDerivAt.of_hasFDerivWithinAt hu (hasFDerivWithinAt_const (G x) x S))
+  have h0 := h1.unique h2
+  refine Submodule.eq_of_le_of_finrank_eq (fun v hv ↦ ?_) ?_
+  · have h := congrArg (fun L : V →L[ℝ] W ↦ L v) h0
+    simpa [approximateTangentProjection_eq, Submodule.starProjection_eq_self_iff.2 hv] using h
+  · rw [(isApproximateTangentPlane_approximateTangentPlane hu.exists).finrank_eq]
+    have h := B.toLinearMap.finrank_range_add_finrank_ker
+    rw [LinearMap.range_eq_top.2 hB, finrank_top] at h
+    omega
+
 end Defs
 
 section Jacobian

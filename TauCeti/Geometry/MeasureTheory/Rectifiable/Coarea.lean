@@ -61,6 +61,9 @@ extends the result to locally Lipschitz maps on arbitrary sets.
 * `LocallyLipschitzOn.ae_countablyRectifiable_inter_preimage`,
   `LocallyLipschitz.ae_countablyRectifiable_preimage`: almost every fibre of a locally Lipschitz map
   is countably `(dim E - dim F)`-rectifiable.
+* `LocallyLipschitzOn.ae_countablyRectifiable_inter_preimage_of_countablyRectifiable`: almost every
+  fibre of a locally Lipschitz map on a countably `k`-rectifiable set is countably
+  `(k - dim F)`-rectifiable.
 
 ## References
 
@@ -272,6 +275,35 @@ theorem ae_countablyRectifiable_inter_preimage {f : E → F} {s : Set E}
   filter_upwards [ae_all_iff.2 fun n ↦ (hK n).ae_countablyRectifiable_inter_preimage μ] with y hy
   rw [← inter_eq_left.2 hcov, inter_iUnion, iUnion_inter]
   exact CountablyRectifiable.iUnion hy
+
+/-- **Almost every fibre of a locally Lipschitz map on a countably `k`-rectifiable set is countably
+`(k - dim F)`-rectifiable.** No measurability or finiteness of the set is assumed. -/
+theorem ae_countablyRectifiable_inter_preimage_of_countablyRectifiable
+    {V : Type*} [NormedAddCommGroup V] [MeasurableSpace V] [BorelSpace V] {k : ℕ} {s : Set V}
+    {g : V → F} (hg : LocallyLipschitzOn s g) (hs : CountablyRectifiable k s) :
+    ∀ᵐ y ∂μ, CountablyRectifiable (k - finrank ℝ F) (s ∩ g ⁻¹' {y}) := by
+  classical
+  obtain ⟨A, f, hf, hcover⟩ := countablyRectifiable_iff.1 hs
+  choose K hK using hf
+  let φ (i : ℕ) (u : EuclideanSpace ℝ (Fin k)) : V := if h : u ∈ A i then f i ⟨u, h⟩ else 0
+  have hφ (i : ℕ) : LipschitzOnWith (K i) (φ i) (A i) := fun u hu v hv ↦ by
+    simpa only [φ, dite_eq_left hu, dite_eq_left hv, Subtype.edist_eq] using hK i ⟨u, hu⟩ ⟨v, hv⟩
+  have hgφ (i : ℕ) : LocallyLipschitzOn (A i ∩ φ i ⁻¹' s) (g ∘ φ i) :=
+    hg.comp (LipschitzOnWith.locallyLipschitzOn ((hφ i).mono inter_subset_left)) fun _ hu ↦ hu.2
+  have hpatch (i : ℕ) := (hgφ i).ae_countablyRectifiable_inter_preimage μ
+  rw [finrank_euclideanSpace_fin] at hpatch
+  filter_upwards [(hg.mono
+    sdiff_subset).ae_euclideanHausdorffMeasure_sub_finrank_inter_preimage_eq_zero μ hcover,
+    ae_all_iff.2 hpatch] with y hy hyn
+  refine ((CountablyRectifiable.of_null hy).union (.iUnion fun i ↦ (hyn i).image
+    ((hφ i).mono fun _ hu ↦ hu.1.1))).mono ?_
+  rintro x ⟨hxE, hxy⟩
+  by_cases hx : x ∈ ⋃ i, range (f i)
+  · obtain ⟨i, u, rfl⟩ := mem_iUnion.1 hx
+    have hu : φ i u = f i u := dite_eq_left u.property
+    exact Or.inr (mem_iUnion.2 ⟨i, u, ⟨⟨u.property, by rwa [mem_preimage, hu]⟩, by
+      simpa only [mem_preimage, comp_apply, hu] using hxy⟩, hu⟩)
+  · exact Or.inl ⟨⟨hxE, hx⟩, hxy⟩
 
 end LocallyLipschitzOn
 

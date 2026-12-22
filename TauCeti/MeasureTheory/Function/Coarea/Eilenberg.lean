@@ -466,6 +466,17 @@ theorem ae_euclideanHausdorffMeasure_inter_preimage_eq_zero (hf : LocallyLipschi
   exact euclideanHausdorffMeasure_eq_zero_iff.2 hy
 
 omit [FiniteDimensional ℝ Y] in
+/-- If `f` is locally Lipschitz on a `μHE[k]`-null set `A` with values in a real normed space `Y`,
+then for almost every `y` the fiber `A ∩ f ⁻¹' {y}` is null in dimension `k - finrank ℝ Y`. No
+relation between `k` and `finrank ℝ Y` is assumed: the subtraction is truncated. -/
+theorem ae_euclideanHausdorffMeasure_sub_finrank_inter_preimage_eq_zero
+    (hf : LocallyLipschitzOn A f) {k : ℕ} (hA : μHE[k] A = 0) :
+    ∀ᵐ y ∂μ, μHE[k - finrank ℝ Y] (A ∩ f ⁻¹' {y}) = 0 := by
+  refine hf.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero μ ?_
+  rw [euclideanHausdorffMeasure_eq_zero_iff] at hA ⊢
+  exact nonpos_iff_eq_zero.1 (hA ▸ hausdorffMeasure_mono (by exact_mod_cast le_add_tsub) A)
+
+omit [FiniteDimensional ℝ Y] in
 /-- For a map `f` locally Lipschitz on a Lebesgue measurable subset `A` of an `n`-dimensional real
 inner product space with values in a real normed space `Y` carrying an additive Haar measure `μ`,
 if `n ≤ finrank ℝ Y + k`, then `μ`-almost every fiber `A ∩ f ⁻¹' {y}` is `μHE[k]`-null if and
