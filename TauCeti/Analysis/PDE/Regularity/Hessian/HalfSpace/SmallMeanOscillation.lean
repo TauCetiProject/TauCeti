@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.Regularity.Boundary.SharpFunctionMethod
 import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
@@ -85,6 +86,10 @@ Taking `γ` close to `1` is what reaches `p ≤ 2`.
 
 * `TauCeti.PDE.exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le`: the `W^{2,p}` estimate
   up to a flat boundary for coefficients of small mean oscillation on the half-balls.
+* `TauCeti.PDE.exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le_of_le_mul`: the same
+  estimate normalized by the ellipticity constant, `‖D²u‖_{Lᵖ(H)} ≤ C ‖f‖_{Lᵖ(H)} / λ`, with `C`
+  and `δ` depending on `λ` and `Λ` only through a bound for `Λ / λ`, and the mean deviation
+  measured relative to `λ`.
 
 ## References
 
@@ -890,6 +895,54 @@ theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le {p s : ℝ≥0
           ‖lam⁻¹‖ₑ * eLpNorm f p (volume.restrict H) :=
         hD.trans (by gcongr; exact hg.trans (by gcongr))
     _ = _ := by rw [ENNReal.coe_toNNReal hfin]; ring
+
+/-- **The `W^{2,p}` estimate up to a flat boundary for coefficients of small mean oscillation,
+normalized by the ellipticity constant.** Let `1 < p < ∞`, `1 < s ≤ ∞` and fix `ratio`. There are
+constants `C` and `δ > 0`, depending only on `n`, `p`, `s` and `ratio`, with the following
+property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and let `a` be a measurable coefficient matrix,
+uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ` on `H`, of small mean oscillation relative
+to `λ` on the half-balls: for every ball `B` centred in the closed half-space `{c₀ ≤ ⟪x, ν⟫}`, some
+constant matrix `A`, uniformly elliptic with constants `λ, Λ`, has `⨍_{B ∩ H} ‖a - A‖ ≤ δ λ`. Let
+`u ∈ W^{2,s}(H)` have zero boundary values, in the sense that its first-order part lies in
+`W^{1,s}_0(H)`, and solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere in `H`, with `D²u ∈ Lᵖ(H)`. Then
+
+`‖D²u‖_{Lᵖ(H)} ≤ C ‖f‖_{Lᵖ(H)} / λ`.
+
+Compare `TauCeti.PDE.exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le`, whose constant
+and threshold depend on `λ` and `Λ` separately. -/
+theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le_of_le_mul {p s : ℝ≥0∞}
+    [Fact (1 ≤ s)] (hp : 1 < p) (hp_top : p ≠ ∞) (hs : 1 < s) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {H : Opens E} {ν : E} {c₀ : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {lam Lam : ℝ},
+        ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+        AEStronglyMeasurable a (volume.restrict H) → UniformlyEllipticOn H a lam Lam →
+        Lam ≤ ratio * lam →
+        (∀ (c : E) (r : ℝ), c₀ ≤ ⟪c, ν⟫_ℝ → 0 < r →
+          ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+            UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+              ⨍ x in ball c r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤
+                δ * lam) →
+        ∀ (u : Wkp volume H s 2) (f : E → ℝ),
+          Wkp.firstOrder 1 u ∈ w1p0Submodule volume H s →
+          (∀ᵐ x ∂volume.restrict H, ∑ i, ∑ j, a x i j *
+            ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+              f x) →
+          MemLp (Wkp.iteratedGradient 1 u : E → E →L[ℝ] E) p (volume.restrict H) →
+          eLpNorm (Wkp.iteratedGradient 1 u : E → E →L[ℝ] E) p (volume.restrict H) ≤
+            C * (ENNReal.ofReal lam⁻¹ * eLpNorm f p (volume.restrict H)) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le (n := n) hp hp_top hs 1 ratio
+  refine ⟨C, δ, hδ, fun {H ν c₀ a lam Lam} hν hH ham ha hratio hosc u f hu0 heq hD2 => ?_⟩
+  have hlam := ha.pos
+  -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ f`.
+  have key := h hν hH (ham.const_smul lam⁻¹) (ha.inv_smul_of_le_mul hratio)
+    (fun c r hc hr => (hosc c r hc hr).imp' (lam⁻¹ • ·) fun _ =>
+      uniformlyEllipticOn_inv_smul_and_setAverage_le_of_le_mul hratio)
+    u (lam⁻¹ • f) hu0 (heq.mono fun x hx => by
+      simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, hx])
+    hD2
+  rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
 end PDE
 

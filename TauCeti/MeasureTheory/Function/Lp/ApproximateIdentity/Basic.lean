@@ -90,6 +90,8 @@ the set where convergence is measured.
   `Lᵖ` norms are at most its own.
 * `TauCeti.tendsto_lintegral_enorm_normed_convolution_sub`: for an integrable function these
   convolutions converge in `L¹`, written with lower Lebesgue integrals.
+* `TauCeti.tendsto_integral_norm_normed_convolution_sub`: the same convergence written with
+  Bochner integrals.
 * `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub`: for a locally integrable function
   these convolutions converge in `L¹(K)` on every compact set `K`.
 * `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_indicator_sub`: mollifying the zero
@@ -381,6 +383,21 @@ theorem tendsto_lintegral_enorm_normed_convolution_sub [CompleteSpace F] {I : Ty
     ((phi i).integrable_normed.integrable_convolution (lsmul ℝ ℝ) hf).sub hf
   simp_rw [eLpNorm_one_eq_lintegral_eNorm (hi _).aestronglyMeasurable] at h
   exact h
+
+/-- **Mollification converges in `L¹`, as a Bochner integral.** For an integrable `f` and
+normalized smooth bumps `phi i` centred at zero whose outer radii tend to zero,
+`∫ ‖(phi i).normed mu ⋆ f - f‖ → 0`. This is
+`TauCeti.tendsto_lintegral_enorm_normed_convolution_sub` written with Bochner integrals. -/
+theorem tendsto_integral_norm_normed_convolution_sub [CompleteSpace F] {I : Type*}
+    {l : Filter I} {phi : I → ContDiffBump (0 : E)}
+    (hphi : Tendsto (fun i ↦ (phi i).rOut) l (nhds 0)) {f : E → F} (hf : Integrable f mu) :
+    Tendsto (fun i ↦ ∫ x, ‖((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] f) x - f x‖ ∂mu) l (nhds 0) := by
+  refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+    (tendsto_lintegral_enorm_normed_convolution_sub hphi hf)).congr fun i ↦ ?_
+  have hm : AEStronglyMeasurable (fun x ↦ ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] f) x - f x) mu :=
+    ((phi i).integrable_normed.integrable_convolution (lsmul ℝ ℝ) hf).aestronglyMeasurable.sub
+      hf.aestronglyMeasurable
+  rw [Function.comp_apply, ← integral_norm_eq_lintegral_eNorm hm]
 
 /-- **Mollification is pointwise local.** Almost everywhere on `s`, the mollification of `f` by a
 normalized bump of outer radius at most `δ` equals the mollification of the indicator of `f` on
