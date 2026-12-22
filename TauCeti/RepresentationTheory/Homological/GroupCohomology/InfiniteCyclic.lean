@@ -117,9 +117,6 @@ theorem isZero_groupCohomology_one_iff_surjective (hg : ∀ x, x ∈ Subgroup.zp
     (hg' : ¬IsOfFinOrder g) :
     IsZero (groupCohomology A 1) ↔ Function.Surjective (A.ρ g - LinearMap.id : A.V →ₗ[k] A.V) := by
   rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff]
-  exact ⟨fun hz => ModuleCat.isZero_iff_subsingleton.mp
-    (IsZero.of_iso hz (groupCohomologyIso₁ A hg hg').symm),
-    fun hs => IsZero.of_iso (ModuleCat.isZero_iff_subsingleton.mpr hs)
-      (groupCohomologyIso₁ A hg hg')⟩
+  exact (Iso.isZero_iff (groupCohomologyIso₁ A hg hg')).trans ModuleCat.isZero_iff_subsingleton
 
 end Rep.InfiniteCyclicGroup

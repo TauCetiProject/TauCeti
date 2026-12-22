@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Data.Int.Interval
 import TauCeti.Analysis.Normed.Group.Ultra
