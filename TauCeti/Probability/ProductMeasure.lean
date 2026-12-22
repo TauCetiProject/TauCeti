@@ -140,12 +140,15 @@ theorem infinitePi_map_eval_prod_sigma_of_injective {ι κ : Type*} {β : κ →
       = (μ a).prod (Measure.infinitePi fun i => Measure.infinitePi fun j => μ (f ⟨i, j⟩)) := by
   have hcurry : Measurable (MeasurableEquiv.piCurry fun i j => X (f ⟨i, j⟩)) :=
     MeasurableEquiv.measurable _
+  -- Currying `x ∘ f` gives the blocks `fun j => x (f ⟨i, j⟩)`.
+  have hcomp : Prod.map id (MeasurableEquiv.piCurry fun i j => X (f ⟨i, j⟩)) ∘
+      (fun x : ∀ i, X i => (x a, fun j => x (f j))) = fun x => (x a, fun i j => x (f ⟨i, j⟩)) := by
+    ext x : 1
+    ext <;> simp [MeasurableEquiv.coe_piCurry, Sigma.curry]
   rw [← Measure.infinitePi_map_piCurry fun i j => μ (f ⟨i, j⟩), ← Measure.map_id (μ := μ a),
     Measure.map_prod_map _ _ measurable_id hcurry,
     ← infinitePi_map_eval_prod_comp_of_injective μ hf ha,
-    Measure.map_map (measurable_id.prodMap hcurry) (by fun_prop)]
-  -- Currying `x ∘ f` gives the blocks `fun j => x (f ⟨i, j⟩)`.
-  rfl
+    Measure.map_map (measurable_id.prodMap hcurry) (by fun_prop), hcomp]
 
 /-- **Splitting off the coordinate `none` of an infinite product measure.** Under the product of
 probability measures indexed by `Option ι`, the coordinate at `none` and the family of coordinates
