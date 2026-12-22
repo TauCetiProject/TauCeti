@@ -46,6 +46,9 @@ read from its normal operator.
   (`TauCeti.IsRealCauchyRiemannOperator.canonicalDetLineOrientation_of_isComplexLinearOperator`), so
   its determinant sign is never `-1`
   (`TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_ne_neg_one`).
+* **Parity of the index.** The index of `D` is that of `D^ℂ`, a compact perturbation, whose kernel
+  and cokernel are complex vector spaces, so it is even
+  (`TauCeti.IsRealCauchyRiemannOperator.even_index_sobolevL`).
 * **Invertible segments.** If every operator of the segment from a complex-linear reference `D₀` to
   `D` is bijective, the determinant sign of `D` is `1`, by
   `TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_of_forall_bijective`.
@@ -201,6 +204,19 @@ theorem isFredholm_complexLinearPartSobolevL (hp : 1 < p) (hp_top : p ≠ ⊤) :
 theorem isCompactOperator_sobolevL_sub_complexLinearPartSobolevL (hp_top : p ≠ ⊤) :
     IsCompactOperator ⇑(hD.sobolevL A hDs volume p - hD.complexLinearPartSobolevL A hDs p) :=
   isCompactOperator_sobolevL_sub A _ _ hD hDs volume hp_top
+
+include hD hDs in
+/-- **The index is even.** The realization `W^{1,p} → Lᵖ`, `1 < p < ∞`, of a smooth real
+Cauchy–Riemann operator has even index: it differs by a compact operator from the realization of
+its complex-linear part, whose kernel and cokernel are complex vector spaces. -/
+theorem even_index_sobolevL (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Even (hD.sobolevL A hDs volume p).index := by
+  rw [← sub_add_cancel (hD.sobolevL A hDs volume p) (hD.complexLinearPartSobolevL A hDs p),
+    add_comm, ContinuousLinearMap.index_add_of_isCompactOperator
+      (hD.isFredholm_complexLinearPartSobolevL A hDs (p := p) hp hp_top)
+      (hD.isCompactOperator_sobolevL_sub_complexLinearPartSobolevL A hDs (p := p) hp_top),
+    ContinuousLinearMap.index_def]
+  exact (hD.isComplexLinearMap_complexLinearPartSobolevL A hDs p).even_index
 
 /-! ### The canonical orientation -/
 

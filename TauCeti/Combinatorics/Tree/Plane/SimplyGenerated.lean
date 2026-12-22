@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.Weight
-public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 
 /-!
 # Simply generated plane trees
@@ -32,6 +32,7 @@ trees of each positive size. Every simply generated law is invariant under the m
 
 * `TauCeti.PlaneTree.simplyGeneratedLaw_apply` and
   `TauCeti.PlaneTree.simplyGeneratedLaw_singleton`: evaluation on sets and at a tree.
+* `TauCeti.PlaneTree.lintegral_simplyGeneratedLaw`: integrals as normalized weighted sums.
 * `TauCeti.PlaneTree.isProbabilityMeasure_simplyGeneratedLaw`: the law is a probability measure
   when its normalizer is nonzero and finite.
 * `TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff`: the law is the zero measure exactly when
@@ -93,6 +94,16 @@ theorem simplyGeneratedLaw_apply (w : ℕ → ℝ≥0∞) (n : ℕ) (s : Set (Pl
   congr 1
   refine tsum_congr fun t ↦ ?_
   simp only [← Set.indicator_mul_right s (weight w) 1, Pi.one_apply, mul_one]
+
+/-- The integral against a simply generated law is the normalized weighted sum over the trees with
+`n` vertices. -/
+theorem lintegral_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) (n : ℕ) (f : PlaneTree Unit → ℝ≥0∞) :
+    ∫⁻ t, f t ∂(simplyGeneratedLaw w n) =
+      (∑' t : {t : PlaneTree Unit // t.size = n}, f t.val * t.val.weight w) /
+        partitionFunction w n := by
+  rw [simplyGeneratedLaw_def, lintegral_smul_measure, lintegral_sum_measure, smul_eq_mul,
+    ENNReal.div_eq_inv_mul]
+  simp only [lintegral_smul_measure, lintegral_dirac, smul_eq_mul, mul_comm]
 
 /-- The mass of a simply generated law at a tree is its normalized weight when the tree has the
 conditioned size, and is zero otherwise. -/

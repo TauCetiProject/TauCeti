@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.FourierTransformDeriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -57,6 +58,10 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
 * `TauCeti.one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset`: if `f` is `C^N`, its closed
   support `tsupport f` is contained in any set `S` of finite outer volume and its derivatives of
   order at most `N` are bounded by `C`, then `(1 + ‖w‖) ^ N ‖𝓕 f w‖ ≤ 2 ^ N C vol(S)`.
+* `TauCeti.integrable_norm_pow_mul_norm_fourier_of_tsupport_subset`,
+  `TauCeti.integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset`: under the same hypotheses
+  with `N = r + n + 1`, `n = dim V`, the moment `‖w‖ ^ r ‖𝓕 f w‖` is integrable, with integral at
+  most `2 ^ N C vol(S) ∫ (1 + ‖w‖) ^ (-(n + 1))`.
 * `TauCeti.norm_fourier_le_of_tsupport_subset`: the same bound when the derivatives are bounded by
   `C ⟨2π w⟩ ^ m` at the frequency `w`, in the form `‖𝓕 f w‖ ≤ C' ⟨w⟩ ^ (|m| - N)`.
 * `TauCeti.exists_norm_fourier_le_of_tsupport_subset`: for a family `f i w` with closed supports
@@ -305,6 +310,67 @@ theorem norm_fourier_le_of_tsupport_subset {N : ℕ} (hf : ContDiff ℝ N f) {S 
     _ = 2 ^ N * C * volume.real S * (2 * π) ^ |m| *
           ((1 + ‖w‖ ^ 2) ^ (|m| / 2) * (1 + ‖w‖ ^ 2) ^ (-(N : ℝ) / 2)) := by ring
     _ = _ := by rw [hsplit]
+
+open MeasureTheory in
+/-- The pointwise bound behind `TauCeti.integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset`:
+with `r + n + 1` bounded derivatives, `n = dim V`, the weighted transform `‖w‖ ^ r ‖𝓕 f w‖` is at
+most `2 ^ (r + n + 1) C vol(S)` times the integrable weight `(1 + ‖w‖) ^ (-(n + 1))`. -/
+private theorem norm_pow_mul_norm_fourier_le_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) (w : V) :
+    ‖w‖ ^ r * ‖𝓕 f w‖ ≤ 2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S) *
+      (1 + ‖w‖) ^ (-((Module.finrank ℝ V : ℝ) + 1)) := by
+  have h := one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC w
+  have hw : 0 < 1 + ‖w‖ := by positivity
+  have hpow : (1 + ‖w‖) ^ ((Module.finrank ℝ V : ℝ) + 1) = (1 + ‖w‖) ^ (Module.finrank ℝ V + 1) :=
+    by exact_mod_cast Real.rpow_natCast (1 + ‖w‖) (Module.finrank ℝ V + 1)
+  rw [Real.rpow_neg hw.le, hpow, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+  calc ‖w‖ ^ r * ‖𝓕 f w‖ * (1 + ‖w‖) ^ (Module.finrank ℝ V + 1)
+      ≤ (1 + ‖w‖) ^ r * ‖𝓕 f w‖ * (1 + ‖w‖) ^ (Module.finrank ℝ V + 1) := by
+        gcongr
+        linarith
+    _ = (1 + ‖w‖) ^ (r + Module.finrank ℝ V + 1) * ‖𝓕 f w‖ := by ring
+    _ ≤ _ := h
+
+open MeasureTheory in
+/-- **Integrable moments of the Fourier transform.** If `f` is `C^(r + n + 1)`, `n = dim V`, its
+closed support is contained in a set `S` of finite outer volume and its derivatives of order at
+most `r + n + 1` are bounded, then the moment `w ↦ ‖w‖ ^ r ‖𝓕 f w‖` of its Fourier transform is
+integrable. -/
+theorem integrable_norm_pow_mul_norm_fourier_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) :
+    Integrable fun w : V ↦ ‖w‖ ^ r * ‖𝓕 f w‖ := by
+  have hmeas : AEStronglyMeasurable (𝓕 f) volume := by
+    by_cases hfi : Integrable f
+    · exact hfi.continuous_fourier.aestronglyMeasurable
+    · rw [Real.fourier_eq_zero_of_not_integrable hfi]
+      exact aestronglyMeasurable_const
+  refine ((integrable_one_add_norm (μ := (volume : Measure V)) (r := (Module.finrank ℝ V : ℝ) + 1)
+    (by linarith)).const_mul (2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S))).mono'
+    ((continuous_norm.pow r).aestronglyMeasurable.mul hmeas.norm) (ae_of_all _ fun w ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC w
+
+open MeasureTheory in
+/-- **Moments of the Fourier transform.** If `f` is `C^(r + n + 1)`, `n = dim V`, its closed
+support is contained in a set `S` of finite outer volume and its derivatives of order at most
+`r + n + 1` are bounded by `C`, then
+`∫ ‖w‖ ^ r ‖𝓕 f w‖ dw ≤ 2 ^ (r + n + 1) C vol(S) ∫ (1 + ‖w‖) ^ (-(n + 1)) dw`. The constant
+depends on `f` only through `C` and `S`, so the bound is uniform over families of functions with
+common such data. -/
+theorem integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) :
+    ∫ w, ‖w‖ ^ r * ‖𝓕 f w‖ ≤ 2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S) *
+      ∫ w : V, (1 + ‖w‖) ^ (-((Module.finrank ℝ V : ℝ) + 1)) := by
+  rw [← integral_const_mul]
+  exact integral_mono (integrable_norm_pow_mul_norm_fourier_of_tsupport_subset hf hS' hfS hC)
+    ((integrable_one_add_norm (by linarith)).const_mul _)
+    (norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC)
 
 open MeasureTheory Real in
 /-- **Uniform Fourier decay of a family.** Let `f i w` be smooth functions with closed supports in
