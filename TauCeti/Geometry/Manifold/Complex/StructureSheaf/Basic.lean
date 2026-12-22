@@ -416,15 +416,14 @@ theorem precompTop_apply (f : X → Y) (hf : ContMDiff I J ω f)
 @[simp]
 theorem precompTop_algebraMap (f : X → Y) (hf : ContMDiff I J ω f) (c : ℂ) :
     precompTop I X f hf (algebraMap ℂ _ c) = algebraMap ℂ _ c :=
-  ext fun x ↦ (precompTop_apply I X f hf _ x).trans
-    ((algebraMap_apply (op ⊤) c _).trans (algebraMap_apply _ c x).symm)
+  precomp_algebraMap I X f hf (op ⊤) c
 
 /-- Precomposition by a complex analytic map on global holomorphic functions, bundled as a
 `ℂ`-algebra homomorphism. -/
 def precompTopAlgHom (f : X → Y) (hf : ContMDiff I J ω f) :
     (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤) →ₐ[ℂ]
       (holomorphicStructureSheaf I X).presheaf.obj (op ⊤) :=
-  { precompTop I X f hf with commutes' := precompTop_algebraMap I X f hf }
+  precompAlgHom I X f hf (op ⊤)
 
 /-- As a function, `precompTopAlgHom` is `precompTop`. -/
 @[simp]
