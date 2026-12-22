@@ -8,7 +8,6 @@ module
 public import TauCeti.Order.HarderNarasimhan.Basic
 public import TauCeti.Order.LTSeries.Dual
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Linarith
 
 /-!
 # Duality of Harder–Narasimhan series
@@ -19,28 +18,18 @@ subbundles `V` of a vector bundle `E` this is the lattice of the subbundles `V^�
 bundle. Duality negates slopes, preserves semistable intervals and reverses Harder–Narasimhan
 series.
 
-The file also compares the last step of a Harder–Narasimhan series with the other quotients. This
-is dual to the maximality of the first step. It is proved directly, because the lattice need not
-have a greatest element.
-
 ## Main definitions
 
 * `TauCeti.RankDegree.dual`: the rank and degree on the order dual.
 
 ## Main results
 
-* `TauCeti.RankDegree.semistable_iff_forall_slope_le`: `[a, b]` is semistable exactly when
-  `[c, b]` has at least the slope of `[a, b]` for every `c` in `[a, b)`.
 * `TauCeti.RankDegree.slope_dual`: the slope of `[b, a]` in the order dual is the negative of the
   slope of `[a, b]`.
 * `TauCeti.RankDegree.semistable_dual_iff`: `[b, a]` is semistable in the order dual exactly when
   `[a, b]` is semistable.
 * `TauCeti.RankDegree.isHNSeries_dual_iff`: the reversed series is a Harder–Narasimhan series in
   the order dual exactly when the series is one.
-* `TauCeti.RankDegree.IsHNSeries.slope_eraseLast_last_le`: the last step of a Harder–Narasimhan
-  series `p` has at most the slope of `[c, p.last]`, for every `c` in `[p.head, p.last)`.
-* `TauCeti.RankDegree.IsHNSeries.eraseLast_last_le_of_slope_eq`: if these slopes are equal, the
-  next-to-last term of `p` is at most `c`.
 
 ## References
 
@@ -100,48 +89,7 @@ theorem degree_dual (D : RankDegree L 𝕜) (x : Lᵒᵈ) :
 end Dual
 
 variable {L 𝕜 : Type*} [Lattice L] [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-variable (D : RankDegree L 𝕜) {a b c : L} {p : LTSeries L}
-
-/-! ### Semistability and quotients -/
-
-/-- The interval `[a, b]` is semistable exactly when every `c ∈ [a, b)` has slope up to `b` at
-least the slope of `[a, b]`. -/
-theorem semistable_iff_forall_slope_le :
-    D.Semistable a b ↔ ∀ c, a ≤ c → c < b → D.slope a b ≤ D.slope c b := by
-  rw [semistable_iff]
-  constructor
-  · intro h c hac hcb
-    rcases hac.lt_or_eq with hac | rfl
-    · have h1 := D.degree_sub_degree_eq_slope_mul (hac.le.trans hcb.le)
-      have h2 := (D.slope_le_iff hac).1 (h c hac hcb.le)
-      exact (D.le_slope_iff hcb).2 (by linarith)
-    · exact le_rfl
-  · intro h c hac hcb
-    rcases hcb.lt_or_eq with hcb | rfl
-    · have h1 := D.degree_sub_degree_eq_slope_mul (hac.le.trans hcb.le)
-      have h2 := (D.le_slope_iff hcb).1 (h c hac.le hcb)
-      exact (D.slope_le_iff hac).2 (by linarith)
-    · exact le_rfl
-
-/-- If `[a, b]` is semistable, then for every `c` the degree difference between `c ⊔ a` and
-`c ⊔ b` is at least the slope of `[a, b]` times the rank difference. -/
-theorem Semistable.slope_mul_rank_sup_sub_le {D : RankDegree L 𝕜} (h : D.Semistable a b)
-    (hab : a ≤ b) (c : L) :
-    D.slope a b * (D.rank (c ⊔ b) - D.rank (c ⊔ a)) ≤ D.degree (c ⊔ b) - D.degree (c ⊔ a) := by
-  set x := (c ⊔ a) ⊓ b with hx
-  have hsup : (c ⊔ a) ⊔ b = c ⊔ b := by rw [sup_assoc, sup_eq_right.2 hab]
-  have hr := D.cast_rank_sup_add_cast_rank_inf (c ⊔ a) b
-  have hd := D.degree_add_degree_le (c ⊔ a) b
-  rw [hsup, ← hx] at hr hd
-  have hq : D.slope a b * (D.rank b - D.rank x) ≤ D.degree b - D.degree x := by
-    rcases (inf_le_right : x ≤ b).lt_or_eq with hlt | heq
-    · exact (D.le_slope_iff hlt).1
-        ((D.semistable_iff_forall_slope_le.1 h) x (le_inf le_sup_right hab) hlt)
-    · have hxb : x = b := heq
-      rw [hxb, sub_self, sub_self, mul_zero]
-  have hrk : (D.rank (c ⊔ b) : 𝕜) - D.rank (c ⊔ a) = D.rank b - D.rank x := by linarith
-  rw [hrk]
-  linarith
+variable (D : RankDegree L 𝕜) {a b : L} {p : LTSeries L}
 
 /-! ### Duality -/
 
@@ -201,85 +149,6 @@ theorem isHNSeries_dual_iff : D.dual.IsHNSeries p.dual ↔ D.IsHNSeries p := by
     exact h'
 
 end OrderTop
-
-/-! ### The last step of a Harder–Narasimhan series -/
-
-namespace IsHNSeries
-
-variable {D}
-
-/-- Adding the terms of the series to `c` one step at a time, the degree grows by at least the
-slope of the step `j` times the rank, up to the step `j`. Before the last term, equality holds only
-if nothing was added. -/
-private theorem slope_mul_rank_sup_le (hp : D.IsHNSeries p) (hac : p.head ≤ c)
-    (j : Fin p.length) (k : Fin (p.length + 1)) (hk : k ≤ j.castSucc) :
-    D.slope (p j.castSucc) (p j.succ) * (D.rank (c ⊔ p k) - D.rank c) ≤
-        D.degree (c ⊔ p k) - D.degree c ∧
-      (D.degree (c ⊔ p k) - D.degree c =
-        D.slope (p j.castSucc) (p j.succ) * (D.rank (c ⊔ p k) - D.rank c) → c ⊔ p k = c) := by
-  induction k using Fin.induction with
-  | zero =>
-    have h0 : c ⊔ p 0 = c := sup_eq_left.2 hac
-    simp [h0]
-  | succ i ih =>
-    have hij : i < j := Fin.castSucc_lt_castSucc_iff.1 (i.castSucc_lt_succ.trans_le hk)
-    obtain ⟨ih1, ih2⟩ := ih (i.castSucc_lt_succ.le.trans hk)
-    have hle : c ⊔ p i.castSucc ≤ c ⊔ p i.succ := sup_le_sup_left (p.step i).le c
-    have hμ : D.slope (p j.castSucc) (p j.succ) < D.slope (p i.castSucc) (p i.succ) :=
-      hp.strictAnti_slope hij
-    have hstep := (hp.semistable i).slope_mul_rank_sup_sub_le (p.step i).le c
-    have hr := D.cast_rank_sub_cast_rank_nonneg hle
-    have hmul := mul_le_mul_of_nonneg_right hμ.le hr
-    refine ⟨by linarith, fun heq ↦ ?_⟩
-    have h0 : (D.rank (c ⊔ p i.succ) : 𝕜) - D.rank (c ⊔ p i.castSucc) ≤ 0 :=
-      le_of_mul_le_mul_left (a := D.slope (p i.castSucc) (p i.succ) -
-        D.slope (p j.castSucc) (p j.succ)) (by linarith) (sub_pos.2 hμ)
-    rw [← D.eq_of_le_of_rank_le hle (Nat.cast_le.1 (sub_nonpos.1 h0))] at heq ⊢
-    exact ih2 heq
-
-/-- The two parts of the estimate for the step `j` ending at the end of the series. -/
-private theorem slope_mul_rank_last_sub_le (hp : D.IsHNSeries p) (hac : p.head ≤ c)
-    (hcb : c ≤ p.last) (j : Fin p.length) (hj : p j.succ = p.last) :
-    D.slope (p j.castSucc) p.last * (D.rank p.last - D.rank c) ≤ D.degree p.last - D.degree c ∧
-      (D.degree p.last - D.degree c =
-        D.slope (p j.castSucc) p.last * (D.rank p.last - D.rank c) → p j.castSucc ≤ c) := by
-  obtain ⟨h1, h2⟩ := hp.slope_mul_rank_sup_le hac j j.castSucc le_rfl
-  have hstep := (hp.semistable j).slope_mul_rank_sup_sub_le (p.step j).le c
-  rw [hj] at h1 h2 hstep
-  rw [sup_eq_right.2 hcb] at hstep
-  refine ⟨by linarith, fun heq ↦ sup_eq_left.1 (h2 (by linarith))⟩
-
-/-- A chain from `p.head` to a larger last term has a last step, from `p.eraseLast.last`. -/
-private theorem exists_last_step (h : p.head < p.last) :
-    ∃ j : Fin p.length, p j.succ = p.last ∧ p j.castSucc = p.eraseLast.last := by
-  have hlen : p.length ≠ 0 := fun h0 ↦ h.ne (congrArg p (Fin.ext (by simp [h0])))
-  refine ⟨⟨p.length - 1, by omega⟩, congrArg p (Fin.ext ?_), ?_⟩
-  · simp only [Fin.val_succ, Fin.val_last]
-    omega
-  · exact (p.last_eraseLast).symm
-
-/-- The last step of a Harder–Narasimhan series has the least slope among the quotients: for `c`
-in `[p.head, p.last)`, its slope is at most the slope of `[c, p.last]`. -/
-theorem slope_eraseLast_last_le (hp : D.IsHNSeries p) (hac : p.head ≤ c) (hc : c < p.last) :
-    D.slope p.eraseLast.last p.last ≤ D.slope c p.last := by
-  obtain ⟨j, hj, hj'⟩ := exists_last_step (hac.trans_lt hc)
-  rw [← hj', D.le_slope_iff hc]
-  exact (hp.slope_mul_rank_last_sub_le hac hc.le j hj).1
-
-/-- If `[c, p.last]` has the slope of the last step of a Harder–Narasimhan series, then the
-next-to-last term of the series is at most `c`. For subbundles this says that the quotient of least
-slope and largest rank is the last one. -/
-theorem eraseLast_last_le_of_slope_eq (hp : D.IsHNSeries p) (hac : p.head ≤ c) (hc : c ≤ p.last)
-    (h : D.slope c p.last = D.slope p.eraseLast.last p.last) : p.eraseLast.last ≤ c := by
-  rcases hc.lt_or_eq with hc | rfl
-  swap
-  · exact p.last_eraseLast.trans_le (p.monotone (Fin.le_last _))
-  obtain ⟨j, hj, hj'⟩ := exists_last_step (hac.trans_lt hc)
-  rw [← hj'] at h ⊢
-  exact (hp.slope_mul_rank_last_sub_le hac hc.le j hj).2
-    (h ▸ D.degree_sub_degree_eq_slope_mul hc.le)
-
-end IsHNSeries
 
 end RankDegree
 

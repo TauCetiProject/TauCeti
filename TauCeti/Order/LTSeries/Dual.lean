@@ -40,12 +40,16 @@ theorem dual_apply (p : LTSeries α) (i : Fin (p.length + 1)) : p.dual i = toDua
 
 /-- The dual chain starts at the last term of the chain. -/
 @[simp]
-theorem head_dual (p : LTSeries α) : p.dual.head = toDual p.last :=
-  congrArg (fun i ↦ toDual (p i)) (Fin.rev_zero _)
+theorem head_dual (p : LTSeries α) : p.dual.head = toDual p.last := by
+  rw [dual, RelSeries.head_map, RelSeries.head_reverse]
+  -- The relation homomorphism in `dual` is `toDual` on terms.
+  rfl
 
 /-- The dual chain ends at the head of the chain. -/
 @[simp]
-theorem last_dual (p : LTSeries α) : p.dual.last = toDual p.head :=
-  congrArg (fun i ↦ toDual (p i)) (Fin.rev_last _)
+theorem last_dual (p : LTSeries α) : p.dual.last = toDual p.head := by
+  rw [dual, RelSeries.last_map, RelSeries.last_reverse]
+  -- The relation homomorphism in `dual` is `toDual` on terms.
+  rfl
 
 end LTSeries
