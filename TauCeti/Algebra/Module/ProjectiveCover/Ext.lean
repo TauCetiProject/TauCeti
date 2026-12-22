@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Detecting extensions on the support of a finite-length module
@@ -21,13 +22,6 @@ module need not have finite length.
 public section
 
 open CategoryTheory CategoryTheory.Abelian
-
-/-- Bound the projective dimension by checking every natural degree above the bound. -/
-theorem CategoryTheory.projectiveDimension_le_of_forall_lt {C : Type*} [Category* C] [Abelian C]
-    {X : C} {m : WithBot ℕ∞} (h : ∀ n : ℕ, m < n → HasProjectiveDimensionLT X n) :
-    projectiveDimension X ≤ m := by
-  unfold projectiveDimension
-  exact sInf_le h
 
 namespace TauCeti.LabelledCovers
 

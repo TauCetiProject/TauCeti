@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.KrullDimension
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.Chains
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Height bounds for extensions and projective dimensions
