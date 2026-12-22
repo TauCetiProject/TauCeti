@@ -11,6 +11,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.SymplecticGroup.Maslov
 import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Pair
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Maslov
+import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -227,6 +228,8 @@ theorem pairMaslovIndex_mapPath (Λ Λ' : ω.LagrangianPath) {A B : V →L[ℝ] 
   -- `Φ s`, which keep the dimension of the intersection.
   let Ψ : C(I × I, V →L[ℝ] V) := ⟨fun p ↦ Φ (p.1 * p.2), by fun_prop⟩
   have hΨ (p : I × I) : ∀ u v, ω (Ψ p u) (Ψ p v) = ω u v := hΦ _
+  have hΨinj (p : I × I) : Function.Injective (Ψ p : V →ₗ[ℝ] V) :=
+    ω.injective_of_map_eq_mul one_ne_zero fun u v ↦ (hΨ p u v).trans (one_mul _).symm
   have hA : ∀ t u v, ω (Path.refl A t u) (Path.refl A t v) = ω u v := fun _ ↦ by
     simpa using hΦ 0
   have h₀ (M : ω.LagrangianPath) (t : I) :
@@ -240,8 +243,8 @@ theorem pairMaslovIndex_mapPath (Λ Λ' : ω.LagrangianPath) {A B : V →L[ℝ] 
   rw [← pairMaslovIndex_eq_of_homotopy_of_finrank_eq (Λ.mapHomotopy Ψ hΨ (h₀ Λ) (h₁ Λ))
       (Λ'.mapHomotopy Ψ hΨ (h₀ Λ') (h₁ Λ')) (k₀ := finrank ℝ (Λ 0 ⊓ Λ' 0 : Submodule ℝ V))
       (k₁ := finrank ℝ (Λ 1 ⊓ Λ' 1 : Submodule ℝ V))
-      (fun s ↦ ω.finrank_map_inf_map_of_map_eq (hΨ _) _ _)
-      (fun s ↦ ω.finrank_map_inf_map_of_map_eq (hΨ _) _ _),
+      (fun s ↦ Submodule.finrank_map_inf_map_of_injective (hΨinj _) _ _)
+      (fun s ↦ Submodule.finrank_map_inf_map_of_injective (hΨinj _) _ _),
     mapPath_refl, mapPath_refl, pairMaslovIndex_map]
 
 /-! ### The loop law in `ℂⁿ` -/

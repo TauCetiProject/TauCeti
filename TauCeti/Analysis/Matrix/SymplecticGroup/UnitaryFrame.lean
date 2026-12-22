@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.TotallyReal.Lagrangian
 public import TauCeti.LinearAlgebra.TotallyReal.RealCoord
 public import TauCeti.Topology.Algebra.SymplecticGroup
 import TauCeti.Geometry.Symplectic.WittExtension
+import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -127,9 +128,9 @@ theorem finrank_realImage_imageUnitaryFrame_inf (Ψ : GLSymplectic n ℝ)
         (imageUnitaryFrame Ψ V : Matrix n n ℂ).realImage : Submodule ℝ (EuclideanSpace ℂ n)) =
       finrank ℝ ((U : Matrix n n ℂ).realImage ⊓ (V : Matrix n n ℂ).realImage :
         Submodule ℝ (EuclideanSpace ℂ n)) := by
-  have hinj := realCoordLin_injective (Units.isUnit (Ψ : GL (n ⊕ n) ℝ))
-  rw [realImage_imageUnitaryFrame, realImage_imageUnitaryFrame, ← Submodule.map_inf _ hinj]
-  exact (Submodule.equivMapOfInjective _ hinj _).finrank_eq.symm
+  rw [realImage_imageUnitaryFrame, realImage_imageUnitaryFrame]
+  exact Submodule.finrank_map_inf_map_of_injective
+    (realCoordLin_injective (Units.isUnit (Ψ : GL (n ⊕ n) ℝ))) _ _
 
 /-- The real-linear map `Matrix.realCoordLin M` of `ℂⁿ` of a symplectic matrix `M`, acting in the
 real coordinates `(Re z, Im z)`, as a continuous linear map. -/

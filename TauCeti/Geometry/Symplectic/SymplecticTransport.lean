@@ -39,8 +39,6 @@ transport. The underlying form transport reuses Mathlib's `LinearMap.BilinForm.c
   linear map preserving `ω` preserves `ω`.
 * `TauCeti.SymplecticForm.equivOfMapEq`, `isSymplectomorphism_equivOfMapEq`: in finite dimension,
   a linear endomorphism preserving `ω` is a linear symplectomorphism.
-* `TauCeti.SymplecticForm.finrank_map_inf_map_of_map_eq`: in finite dimension, a linear
-  endomorphism preserving `ω` keeps the dimension of the intersection of two subspaces.
 * `TauCeti.SymplecticForm.Invariant.transport`, `Tames.transport`, `Compatible.transport`:
   invariance, tameness, and compatibility of a pair `(ω, J)` transport along `e` to the pair
   `(ω.transport e, J.transport e)`.
@@ -214,15 +212,6 @@ theorem isSymplectomorphism_equivOfMapEq [FiniteDimensional ℝ V] (ω : Symplec
     (f : V →ₗ[ℝ] V) (hf : ∀ u v, ω (f u) (f v) = ω u v) :
     IsSymplectomorphism ω ω (ω.equivOfMapEq f hf) :=
   isSymplectomorphism_iff.2 hf
-
-/-- In finite dimension, a linear endomorphism preserving `ω` keeps the dimension of the
-intersection of two subspaces. -/
-theorem finrank_map_inf_map_of_map_eq [FiniteDimensional ℝ V] (ω : SymplecticForm V)
-    {f : V →ₗ[ℝ] V} (hf : ∀ u v, ω (f u) (f v) = ω u v) (L L' : Submodule ℝ V) :
-    Module.finrank ℝ (L.map f ⊓ L'.map f : Submodule ℝ V) =
-      Module.finrank ℝ (L ⊓ L' : Submodule ℝ V) := by
-  rw [← ω.coe_equivOfMapEq f hf, ← Submodule.map_inf _ (ω.equivOfMapEq f hf).injective,
-    LinearEquiv.finrank_map_eq]
 
 section Compatible
 
