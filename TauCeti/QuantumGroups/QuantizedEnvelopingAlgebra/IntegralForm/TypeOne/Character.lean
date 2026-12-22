@@ -31,7 +31,6 @@ isomorphism, and it is additive on short exact sequences of `U_k`-linear maps.
 ## Main results
 
 * `SatisfiesWeightLaws.formalCharacter_congr`: isomorphic type-1 modules have the same character.
-* `SatisfiesWeightLaws.formalCharacter_unique`: the character does not depend on the grading.
 * `SatisfiesWeightLaws.formalCharacter_eq_add_of_exact`: additivity on short exact sequences.
 * `SatisfiesWeightLaws.formalCharacter_submodule_add_quotient`: additivity for a `U_k`-submodule
   and the quotient by it.
@@ -65,12 +64,6 @@ theorem SatisfiesWeightLaws.formalCharacter_congr (hG : SatisfiesWeightLaws D M 
     (hH : SatisfiesWeightLaws D N H.piece) (e : M ≃ₗ[IntegralFormBaseChange D k] N) :
     G.formalCharacter = H.formalCharacter :=
   LinearEquiv.formalCharacter_congr (e.restrictScalars k) (hG.isHomogeneous hH e.toLinearMap)
-
-/-- **The character of a type-1 module does not depend on its grading.** -/
-theorem SatisfiesWeightLaws.formalCharacter_unique {G' : InternalGrading k M X}
-    (h : SatisfiesWeightLaws D M G.piece) (h' : SatisfiesWeightLaws D M G'.piece) :
-    G.formalCharacter = G'.formalCharacter :=
-  h.formalCharacter_congr h' (.refl _ M)
 
 /-- **The character is additive on short exact sequences** `0 → M → N → P → 0` of `U_k`-linear maps
 between type-1 modules: `ch N = ch M + ch P`. The maps are graded by
