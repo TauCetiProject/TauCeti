@@ -98,15 +98,13 @@ theorem toCompleted_single (m : K →₀ ℤ) (r : A⟦X⟧) :
       aeval completedUnitX :=
     aeval_unique _ _ fun i ↦ by simp
   have hm := DFunLike.congr_fun h (single m 1)
-  rw [aeval_single, one_smul, IsScalarTower.coe_toAlgHom', PowerSeries.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply] at hm
-  rw [toCompleted, aeval_single, hm]
+  simp only [aeval_single, one_smul] at hm
+  simp [toCompleted, aeval_single, ← hm]
 
 private theorem C_smul_C_single (m : K →₀ ℤ) (r : A) :
     (PowerSeries.C r : A⟦X⟧) • PowerSeries.C (single m 1 : LaurentRing A K) =
       PowerSeries.C (single m r) := by
-  rw [Algebra.smul_def, PowerSeries.algebraMap_apply'', PowerSeries.map_C, ← map_mul,
-    ← Algebra.smul_def, smul_single, smul_eq_mul, mul_one]
+  simp [Algebra.smul_def, PowerSeries.algebraMap_apply'', ← map_mul]
 
 /-- The canonical map sends a Laurent polynomial whose coefficients are constant series to the
 constant series on it. -/
@@ -201,6 +199,7 @@ theorem completedScale_toCompleted (u : K → A⟦X⟧ˣ) (f : LaurentRing A⟦X
   exact DFunLike.congr_fun h f
 
 /-- The scaling by `u` multiplies the monomial `x^m` by `∏ᵢ u_i ^ (m_i)`. -/
+@[simp]
 theorem completedScale_C_single (u : K → A⟦X⟧ˣ) (m : K →₀ ℤ) (r : A) :
     completedScale u (PowerSeries.C (single m r)) =
       ((m.prod fun i n ↦ u i ^ n : A⟦X⟧ˣ) : A⟦X⟧) •

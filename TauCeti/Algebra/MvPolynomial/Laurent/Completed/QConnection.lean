@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.Completed.Scale
 public import TauCeti.Algebra.MvPolynomial.Laurent.ModifiedQConnection.Basic
 public import TauCeti.RingTheory.QCalculus.Framing.Connection
@@ -104,8 +105,8 @@ def completedFraming : QFraming K (LaurentRing A K)⟦X⟧ (1 + PowerSeries.X : 
     have h : (fun j ↦ Units.map ((PowerSeries.constantCoeff : A⟦X⟧ →+* A) : A⟦X⟧ →* A)
         ((Pi.mulSingle i (completedParam A) : K → A⟦X⟧ˣ) j)) = 1 :=
       funext fun j ↦ Units.ext <| by obtain rfl | hj := eq_or_ne j i <;> simp [*]
-    rw [smul_C_X, ← val_completedUnitX, Units.mul_right_dvd, PowerSeries.X_dvd_iff, map_sub,
-      constantCoeff_completedScale, h, map_one, AlgEquiv.one_apply, sub_self]
+    rw [smul_C_X, ← val_completedUnitX, Units.mul_right_dvd, PowerSeries.X_dvd_iff]
+    simp [h]
 
 @[simp]
 theorem completedFraming_coord (i : K) :
@@ -116,6 +117,16 @@ theorem completedFraming_coord (i : K) :
 theorem completedFraming_gamma (i : K) :
     (completedFraming A K).gamma i = completedScale (Pi.mulSingle i (completedParam A)) :=
   (rfl)
+
+/-- The automorphism `γ_i` of the framing multiplies `x_i` by `q = 1 + h` and fixes the other
+coordinates. -/
+@[simp]
+theorem completedFraming_gamma_C_X (i j : K) :
+    (completedFraming A K).gamma i (PowerSeries.C (X j)) =
+      if i = j then (1 + PowerSeries.X : A⟦X⟧) • PowerSeries.C (X j) else PowerSeries.C (X j) := by
+  split_ifs with h
+  · exact h ▸ (completedFraming A K).gamma_coord_self i
+  · exact (completedFraming A K).gamma_coord_of_ne (Ne.symm h)
 
 /-- The automorphisms of the framing extend the `q`-shifts of the Laurent ring over `A⟦h⟧` at
 `q = 1 + h`. -/
@@ -135,6 +146,22 @@ theorem completedFraming_gamma_C_single (i : K) (m : K →₀ ℤ) (r : A) :
       ((completedParam A ^ m i : A⟦X⟧ˣ) : A⟦X⟧) • PowerSeries.C (single m r) := by
   rw [← toCompleted_mapRingHom_C, completedFraming_gamma_toCompleted, mapRingHom_single,
     qShift_single, toCompleted_single, toCompleted_single, mul_smul]
+
+/-- `∇_i x_j` is `1` for `i = j` and `0` otherwise. -/
+@[simp]
+theorem completedFraming_qDeriv_C_X (i j : K) :
+    (completedFraming A K).qDeriv i (PowerSeries.C (X j)) = if i = j then 1 else 0 := by
+  split_ifs with h
+  · exact h ▸ (completedFraming A K).qDeriv_coord_self i
+  · exact (completedFraming A K).qDeriv_coord_of_ne (Ne.symm h)
+
+/-- `∇_i (x_i ^ n) = [n]_q x_i ^ (n - 1)`, where `[n]_q = 1 + q + ⋯ + q ^ (n - 1)` and
+`q = 1 + h`. -/
+@[simp]
+theorem completedFraming_qDeriv_C_X_pow (i : K) (n : ℕ) :
+    (completedFraming A K).qDeriv i (PowerSeries.C (X i) ^ n) =
+      (∑ k ∈ Finset.range n, (1 + PowerSeries.X : A⟦X⟧) ^ k) • PowerSeries.C (X i) ^ (n - 1) :=
+  (completedFraming A K).qDeriv_coord_pow i n
 
 /-- The `q`-derivatives of monomials: `h ∇_i x^m = (q ^ m_i - 1) x^(m - e_i)`, for every integer
 exponent `m`. -/
@@ -187,11 +214,12 @@ theorem isCongruentShift_completedFraming_iff
     exact ⟨(completedUnitX i)⁻¹ • n, by rw [smul_coord_smul, smul_inv_smul, hn]⟩
 
 omit [IsScalarTower A⟦X⟧ (LaurentRing A K)⟦X⟧ M] [Module (LaurentRing A K)⟦X⟧ M] in
-/-- Since `q - 1 = h`, an `h`-adically complete module is `(q - 1)`-adically complete. -/
-private theorem isAdicComplete_span_sub_one
-    [h : IsAdicComplete (Ideal.span {(PowerSeries.X : A⟦X⟧)}) M] :
-    IsAdicComplete (Ideal.span {(1 + PowerSeries.X : A⟦X⟧) - 1}) M := by
-  rwa [add_sub_cancel_left]
+/-- Since `q - 1 = h`, an `h`-adically complete module is derived `(q - 1)`-complete. -/
+private theorem isDerivedComplete_span_sub_one
+    [IsAdicComplete (Ideal.span {(PowerSeries.X : A⟦X⟧)}) M] :
+    IsDerivedComplete (Ideal.span {(1 + PowerSeries.X : A⟦X⟧) - 1}) M := by
+  rw [add_sub_cancel_left]
+  exact .of_isAdicComplete
 
 /-- **Flat `q`-connections on the completed torus.** On an `h`-adically complete module over the
 power series ring `A[x_i^{±1}]⟦h⟧` on which `h` is regular, a flat `q`-connection for `q = 1 + h` is
@@ -204,8 +232,8 @@ def completedConnectionEquiv [IsAdicComplete (Ideal.span {(PowerSeries.X : A⟦X
         (LaurentRing A K)⟦X⟧ →+* (LaurentRing A K)⟦X⟧)] M //
         (∀ i j m, Γ i (Γ j m) = Γ j (Γ i m)) ∧
           ∀ i m, ∃ n : M, (PowerSeries.X : A⟦X⟧) • n = Γ i m - m} :=
-  haveI := isAdicComplete_span_sub_one (A := A) (M := M)
-  (QConnection.equivShift (isSMulRegular_smul_completedFraming_coord hM)).trans
+  (QConnection.equivShift (isSMulRegular_smul_completedFraming_coord hM)
+    isDerivedComplete_span_sub_one).trans
     (Equiv.subtypeEquivRight fun _ ↦ isCongruentShift_completedFraming_iff)
 
 section
@@ -243,16 +271,14 @@ variable [IsAdicComplete (Ideal.span {(PowerSeries.X : A⟦X⟧)}) M]
 /-- The shift operator `Γ_i`, as a semilinear automorphism over the Laurent ring over `A⟦h⟧`. -/
 private def laurentShiftEquiv (C : QConnection (completedFraming A K) M) (i : K) :
     M ≃ₛₗ[(qShift (completedParam A) i : LaurentRing A⟦X⟧ K →+* LaurentRing A⟦X⟧ K)] M :=
-  haveI := isAdicComplete_span_sub_one (A := A) (M := M)
-  { (C.shiftEquiv i).toAddEquiv with
+  { (C.shiftEquiv isDerivedComplete_span_sub_one i).toAddEquiv with
     map_smul' f m := by
       rw [hL, hL]
       simp }
 
 private theorem laurentShiftEquiv_apply (C : QConnection (completedFraming A K) M) (i : K) (m : M) :
     laurentShiftEquiv hL C i m = C.shift i m :=
-  haveI := isAdicComplete_span_sub_one (A := A) (M := M)
-  C.shiftEquiv_apply i m
+  C.shiftEquiv_apply isDerivedComplete_span_sub_one i m
 
 /-- The **modified `q`-connection** underlying a flat `q`-connection on an `h`-adically complete
 module over the completed torus: over the Laurent ring `A⟦h⟧[x_i^{±1}]`, which acts through

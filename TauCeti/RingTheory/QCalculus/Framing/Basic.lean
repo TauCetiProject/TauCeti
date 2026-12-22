@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Ring.NonZeroDivisors
+import Mathlib.Algebra.Algebra.Bilinear
+import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
 
 /-!
 # `q`-framings and their `q`-derivatives
@@ -89,20 +90,14 @@ theorem smul_coord_mul_left_cancel {s : ι} {f g : E}
 /-- The **`q`-derivative** `∇_s f = (γ_s f - f) / ((q - 1) x_s)` in the direction of the coordinate
 `x_s` of a `q`-framing. It is characterized by `(q - 1) x_s ∇_s f = γ_s f - f`
 (`TauCeti.QFraming.qDeriv_eq_iff`). -/
-noncomputable def qDeriv (s : ι) : E →ₗ[D] E where
-  toFun f := (F.smul_coord_dvd s f).choose
-  map_add' f g := F.smul_coord_mul_left_cancel (s := s) <| by
-    rw [mul_add, ← (F.smul_coord_dvd s _).choose_spec, ← (F.smul_coord_dvd s _).choose_spec,
-      ← (F.smul_coord_dvd s _).choose_spec, map_add]
-    ring
-  map_smul' d f := F.smul_coord_mul_left_cancel (s := s) <| by
-    rw [RingHom.id_apply, mul_smul_comm, ← (F.smul_coord_dvd s _).choose_spec,
-      ← (F.smul_coord_dvd s _).choose_spec, map_smul, smul_sub]
+noncomputable def qDeriv (s : ι) : E →ₗ[D] E :=
+  ((F.gamma s).toLinearMap - .id).codRestrictOfInjective (.mulLeft D ((q - 1) • F.coord s))
+    (fun _ _ ↦ F.smul_coord_mul_left_cancel) fun f ↦ (F.smul_coord_dvd s f).imp fun _ ↦ Eq.symm
 
 /-- The defining equation `(q - 1) x_s ∇_s f = γ_s f - f` of the `q`-derivative. -/
 theorem smul_coord_mul_qDeriv (s : ι) (f : E) :
     (q - 1) • F.coord s * F.qDeriv s f = F.gamma s f - f :=
-  (F.smul_coord_dvd s f).choose_spec.symm
+  LinearMap.codRestrictOfInjective_comp_apply _ (.mulLeft D ((q - 1) • F.coord s)) _ _ f
 
 /-- The `q`-derivative is characterized by `(q - 1) x_s ∇_s f = γ_s f - f`. -/
 theorem qDeriv_eq_iff {s : ι} {f g : E} :

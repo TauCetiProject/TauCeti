@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.QCalculus.Framing.Basic
+import Mathlib.Algebra.Module.Submodule.Equiv
+import Mathlib.Tactic.Module
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 
 /-!
@@ -19,15 +21,15 @@ operators `∇_s` on `M` with the twisted Leibniz rule
 `∇_s (f m) = γ_s f ∇_s m + (∇_s f) m`.
 
 Its **shift operators** `Γ_s = id + (q - 1) x_s ∇_s` (`TauCeti.QConnection.shift`) commute and are
-`γ_s`-semilinear, and they are congruent to the identity modulo `(q - 1) x_s`. If `M` is
-`(q - 1)`-adically complete they are invertible, by convergence of the geometric series. Conversely,
-if every `(q - 1) x_s` is regular on `M`, a commuting family of invertible `γ_s`-semilinear
-operators `Γ_s` congruent to the identity (`TauCeti.QFraming.IsCongruentShift`) comes from a unique
-flat `q`-connection, by dividing `Γ_s - id` by `(q - 1) x_s`. So under both hypotheses, which hold
-for instance for finite projective modules over a `(q - 1)`-adically complete ring, flat
-`q`-connections are the same as such families of semilinear operators
-(`TauCeti.QConnection.equivShift`), and a linear map is horizontal for the `∇_s` exactly when it
-intertwines the `Γ_s` (`TauCeti.QConnection.map_nabla_iff_map_shift`).
+`γ_s`-semilinear, and they are congruent to the identity modulo `(q - 1) x_s`. If `M` is derived
+`(q - 1)`-complete (`TauCeti.IsDerivedComplete`), in particular if it is `(q - 1)`-adically
+complete, they are invertible. Conversely, if every `(q - 1) x_s` is regular on `M`, a commuting
+family of invertible `γ_s`-semilinear operators `Γ_s` congruent to the identity
+(`TauCeti.QFraming.IsCongruentShift`) comes from a unique flat `q`-connection, by dividing
+`Γ_s - id` by `(q - 1) x_s`. So under both hypotheses, which hold for instance for finite projective
+modules over a `(q - 1)`-adically complete ring, flat `q`-connections are the same as such families
+of semilinear operators (`TauCeti.QConnection.equivShift`), and a linear map is horizontal for the
+`∇_s` exactly when it intertwines the `Γ_s` (`TauCeti.QConnection.map_nabla_iff_map_shift`).
 
 The operators `Γ_s` are those of a module with an action of the lattice of coordinate scalings, that
 is of a descent datum along the quotient by the scalings. The congruence is an actual condition on
@@ -40,8 +42,8 @@ linear over the coefficient ring `D`, which contains `q - 1`.
 * `TauCeti.QConnection F M`: flat `q`-connections on the `E`-module `M`.
 * `TauCeti.QConnection.unit`: the `q`-derivatives, as a flat `q`-connection on `E`.
 * `TauCeti.QConnection.shift`, `TauCeti.QConnection.shiftEquiv`: the operators
-  `Γ_s = id + (q - 1) x_s ∇_s`, as semilinear maps, and as semilinear automorphisms of a complete
-  module.
+  `Γ_s = id + (q - 1) x_s ∇_s`, as semilinear maps, and as semilinear automorphisms of a derived
+  complete module.
 * `TauCeti.QFraming.IsCongruentShift`: commuting families of semilinear automorphisms `Γ_s`
   congruent to the identity modulo `(q - 1) x_s`.
 * `TauCeti.QConnection.ofShift`: the flat `q`-connection of such a family.
@@ -50,7 +52,7 @@ linear over the coefficient ring `D`, which contains `q - 1`.
 ## Main results
 
 * `TauCeti.QConnection.shift_comm`: the shift operators commute.
-* `TauCeti.QConnection.bijective_shift`: they are bijective on a complete module.
+* `TauCeti.QConnection.bijective_shift`: they are bijective on a derived complete module.
 * `TauCeti.QConnection.ext_shift`: they determine the flat `q`-connection when the
   `(q - 1) x_s` are regular on the module.
 * `TauCeti.QConnection.map_nabla_iff_map_shift`: the two notions of horizontal map agree.
@@ -180,28 +182,28 @@ theorem map_nabla_iff_map_shift {s : ι} (hN : IsSMulRegular N ((q - 1) • F.co
 
 section Complete
 
-variable [IsScalarTower D E M] [IsAdicComplete (Ideal.span {q - 1}) M]
+variable [IsScalarTower D E M] (hc : IsDerivedComplete (Ideal.span {q - 1}) M)
 
-/-- On a `(q - 1)`-adically complete module the shift operators are bijective. -/
+include hc in
+/-- On a derived `(q - 1)`-complete module the shift operators are bijective. -/
 theorem bijective_shift (s : ι) : Function.Bijective (C.shift s) := by
   -- `Γ_s = 1 - (q - 1) W` for the `D`-linear endomorphism `W = -x_s ∇_s`.
-  convert (IsDerivedComplete.of_isAdicComplete (I := Ideal.span {q - 1})
-    (M := M)).bijective_one_sub_smul (Ideal.mem_span_singleton_self _)
+  convert hc.bijective_one_sub_smul (Ideal.mem_span_singleton_self _)
     (-(Algebra.lsmul D D M (F.coord s) ∘ₗ C.nabla s)) using 1
   ext m
   simp [shift_apply]
 
-/-- The shift operators of a flat `q`-connection on a `(q - 1)`-adically complete module, as
+/-- The shift operators of a flat `q`-connection on a derived `(q - 1)`-complete module, as
 semilinear automorphisms. -/
 def shiftEquiv (s : ι) : M ≃ₛₗ[(F.gamma s : E →+* E)] M :=
-  .ofBijective (C.shift s) (C.bijective_shift s)
+  .ofBijective (C.shift s) (C.bijective_shift hc s)
 
 @[simp]
-theorem shiftEquiv_apply (s : ι) (m : M) : C.shiftEquiv s m = C.shift s m :=
+theorem shiftEquiv_apply (s : ι) (m : M) : C.shiftEquiv hc s m = C.shift s m :=
   (rfl)
 
 /-- The shift operators of a flat `q`-connection are a congruent family of shifts. -/
-theorem isCongruentShift_shiftEquiv : F.IsCongruentShift C.shiftEquiv where
+theorem isCongruentShift_shiftEquiv : F.IsCongruentShift (C.shiftEquiv hc) where
   comm := C.shift_comm
   exists_smul_eq s m := ⟨C.nabla s m, C.smul_coord_smul_nabla s m⟩
 
@@ -213,21 +215,17 @@ variable [IsScalarTower D E M] (hM : ∀ s, IsSMulRegular M ((q - 1) • F.coord
   {Γ : ∀ s, M ≃ₛₗ[(F.gamma s : E →+* E)] M} (hΓ : F.IsCongruentShift Γ)
 
 /-- The operator `(Γ_s - id) / ((q - 1) x_s)` of a congruent family of shifts. -/
-private def ofShiftNabla (s : ι) : M →ₗ[D] M where
-  toFun m := (hΓ.exists_smul_eq s m).choose
-  map_add' m n := hM s <| by
-    dsimp only
-    rw [smul_add, (hΓ.exists_smul_eq s (m + n)).choose_spec, (hΓ.exists_smul_eq s m).choose_spec,
-      (hΓ.exists_smul_eq s n).choose_spec, map_add, add_sub_add_comm]
-  map_smul' d m := hM s <| by
-    dsimp only
-    rw [RingHom.id_apply, smul_comm, (hΓ.exists_smul_eq s (d • m)).choose_spec,
-      (hΓ.exists_smul_eq s m).choose_spec, smul_sub, ← algebraMap_smul E d (Γ s m),
-      ← algebraMap_smul E d m, map_smulₛₗ, RingHom.coe_coe, AlgEquiv.commutes]
+private def ofShiftNabla (s : ι) : M →ₗ[D] M :=
+  -- `Γ_s` is `D`-linear because `γ_s` fixes the image of `D`.
+  let Γs : M →ₗ[D] M :=
+    { (Γ s).toAddEquiv.toAddMonoidHom with
+      map_smul' d m := by simpa using (Γ s).map_smulₛₗ (algebraMap D E d) m }
+  (Γs - .id).codRestrictOfInjective (Algebra.lsmul D D M ((q - 1) • F.coord s)) (hM s)
+    (hΓ.exists_smul_eq s)
 
 private theorem smul_ofShiftNabla (s : ι) (m : M) :
     ((q - 1) • F.coord s) • ofShiftNabla hM hΓ s m = Γ s m - m :=
-  (hΓ.exists_smul_eq s m).choose_spec
+  LinearMap.codRestrictOfInjective_comp_apply _ (Algebra.lsmul D D M ((q - 1) • F.coord s)) _ _ m
 
 private theorem ofShiftNabla_smul (s : ι) (f : E) (m : M) :
     ofShiftNabla hM hΓ s (f • m) =
@@ -268,27 +266,27 @@ def ofShift : QConnection F M where
 theorem ofShift_shift (s : ι) (m : M) : (ofShift hM hΓ).shift s m = Γ s m := by
   rw [shift_apply, ofShift, smul_ofShiftNabla, add_sub_cancel]
 
-variable [IsAdicComplete (Ideal.span {q - 1}) M]
+variable (hc : IsDerivedComplete (Ideal.span {q - 1}) M)
 
-/-- **Flat `q`-connections as congruent families of shifts.** On a `(q - 1)`-adically complete
+/-- **Flat `q`-connections as congruent families of shifts.** On a derived `(q - 1)`-complete
 module on which every `(q - 1) x_s` is regular, a flat `q`-connection is the same as a commuting
 family of `γ_s`-semilinear automorphisms `Γ_s` congruent to the identity modulo `(q - 1) x_s`,
 through `Γ_s = id + (q - 1) x_s ∇_s`. -/
 def equivShift : QConnection F M ≃
     {Γ : ∀ s, M ≃ₛₗ[(F.gamma s : E →+* E)] M // F.IsCongruentShift Γ} where
-  toFun C := ⟨C.shiftEquiv, C.isCongruentShift_shiftEquiv⟩
+  toFun C := ⟨C.shiftEquiv hc, C.isCongruentShift_shiftEquiv hc⟩
   invFun Γ := ofShift hM Γ.property
   left_inv C := ext_shift hM fun s m ↦ by rw [ofShift_shift, shiftEquiv_apply]
   right_inv Γ := Subtype.ext <| funext fun s ↦ LinearEquiv.ext fun m ↦ by
     rw [shiftEquiv_apply, ofShift_shift]
 
 @[simp]
-theorem coe_equivShift_apply (s : ι) (m : M) : (equivShift hM C).val s m = C.shift s m :=
+theorem coe_equivShift_apply (s : ι) (m : M) : (equivShift hM hc C).val s m = C.shift s m :=
   (rfl)
 
 @[simp]
 theorem equivShift_symm_apply (Γ : {Γ : ∀ s, M ≃ₛₗ[(F.gamma s : E →+* E)] M //
-    F.IsCongruentShift Γ}) : (equivShift hM).symm Γ = ofShift hM Γ.property :=
+    F.IsCongruentShift Γ}) : (equivShift hM hc).symm Γ = ofShift hM Γ.property :=
   (rfl)
 
 end OfShift
