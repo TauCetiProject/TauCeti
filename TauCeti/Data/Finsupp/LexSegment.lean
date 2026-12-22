@@ -48,6 +48,15 @@ bounds, the upper shadow of a lex segment of degree `d` is a lex segment of degr
 * `Finsupp.toLex_le_toLex_tsub_single`: the lexicographic comparison behind it. Removing the
   smallest variable of `v` gives a monomial at least as large as every `u` with
   `u.degree < v.degree` and `X i * u ≤ v`.
+* `Finsupp.forall_le_of_toLex_le`, `Finsupp.toLex_lt_toLex_of_forall_lt`,
+  `Finsupp.toLex_le_toLex_single_degree`: lexicographic comparisons with the monomials in the
+  variables from a given one on. A monomial below one in these variables is again in these
+  variables, those not involving the first of them come before every monomial divisible by it, and
+  the power `X s ^ k` is the largest of degree `k`.
+* `Finsupp.le_of_add_single_eq_add_single`,
+  `Finsupp.exists_forall_le_tsub_single_add_single_eq`: every monomial `v ≠ 0` is `X q * u` for
+  exactly one pair with `q` at least every variable of `u`, namely with `q` the last variable of
+  `v`.
 
 ## References
 
@@ -174,6 +183,75 @@ theorem toLex_le_toLex_tsub_single {u v : σ →₀ ℕ} {i q : σ} (hdeg : u.de
     rw [toLex_add, toLex_add]
     exact add_le_add_right (Lex.single_le_iff.2 hiq) _
   · exact toLex_le_toLex_tsub_single_of_lt hdeg hq hmax hqi h
+
+
+/-- If every variable of `u` is at least `s`, so that `X s` is at least every variable of `u` in
+the lexicographic order on monomials, then so is every variable of a lexicographically smaller
+monomial `v`. -/
+theorem forall_le_of_toLex_le {u v : σ →₀ ℕ} {s : σ} (hs : ∀ j ∈ u.support, s ≤ j)
+    (huv : toLex v ≤ toLex u) : ∀ j ∈ v.support, s ≤ j := by
+  intro j hj
+  by_contra! hjs
+  have hu0 : ∀ i < s, u i = 0 := fun i hi ↦
+    notMem_support_iff.1 fun h ↦ (hs i h).not_gt hi
+  rcases huv.lt_or_eq with hlt | heq
+  · obtain ⟨p, hp, hpv⟩ := Lex.lt_iff.1 hlt
+    simp only [ofLex_toLex] at hp hpv
+    have hsp : s ≤ p := hs p (mem_support_iff.2 (by omega))
+    exact mem_support_iff.1 hj ((hp j (hjs.trans_le hsp)).trans (hu0 j hjs))
+  · exact mem_support_iff.1 hj (by rw [toLex_inj.1 heq]; exact hu0 j hjs)
+
+/-- A monomial in the variables after `s` is lexicographically smaller than every monomial
+divisible by `X s`. -/
+theorem toLex_lt_toLex_of_forall_lt {u v : σ →₀ ℕ} {s : σ} (hus : u s ≠ 0)
+    (hv : ∀ j ∈ v.support, s < j) : toLex v < toLex u := by
+  -- they first differ at the first variable `p ≤ s` of `u`, which does not occur in `v`
+  have hsu : s ∈ u.support := mem_support_iff.2 hus
+  have hps : u.support.min' ⟨s, hsu⟩ ≤ s := min'_le _ _ hsu
+  have hv0 : ∀ i ≤ s, v i = 0 := fun i hi ↦
+    notMem_support_iff.1 fun h ↦ (hv i h).not_ge hi
+  refine Lex.lt_iff.2 ⟨u.support.min' ⟨s, hsu⟩, fun i hi ↦ ?_, ?_⟩ <;>
+    rw [ofLex_toLex, ofLex_toLex]
+  · rw [hv0 i (hi.le.trans hps), eq_comm]
+    exact notMem_support_iff.1 fun h ↦ (min'_le _ _ h).not_gt hi
+  · rw [hv0 _ hps]
+    exact Nat.pos_of_ne_zero (mem_support_iff.1 (min'_mem _ _))
+
+/-- `X s ^ u.degree` is lexicographically at least every monomial `u` in the variables from `s`
+on. -/
+theorem toLex_le_toLex_single_degree {u : σ →₀ ℕ} {s : σ} (hs : ∀ j ∈ u.support, s ≤ j) :
+    toLex u ≤ toLex (single s u.degree) := by
+  rcases (le_degree s u).lt_or_eq with hlt | heq
+  · refine (Lex.lt_iff.2 ⟨s, fun i hi ↦ ?_, ?_⟩).le <;> rw [ofLex_toLex, ofLex_toLex]
+    · rw [single_eq_of_ne hi.ne]
+      exact notMem_support_iff.1 fun h ↦ (hs i h).not_gt hi
+    · rwa [single_eq_same]
+  · -- all of the degree of `u` sits at `s`
+    have h : (single s (u s)).degree + (u.erase s).degree = u.degree := by
+      rw [← map_add, single_add_erase]
+    rw [degree_single, heq] at h
+    have hu : single s (u s) + u.erase s = single s u.degree := by
+      rw [(degree_eq_zero_iff (u.erase s)).1 (by omega), add_zero, heq]
+    rw [single_add_erase] at hu
+    exact (congrArg toLex hu).le
+
+/-- Decomposition of a monomial by its last variable, uniqueness: if `q` is at least every
+variable of `u`, then `q` is the last variable of `X q * u`, so every way of writing `X q * u` as
+`X q' * u'` has `q' ≤ q`. -/
+theorem le_of_add_single_eq_add_single {u u' : σ →₀ ℕ} {q q' : σ}
+    (hu : ∀ j ∈ u.support, j ≤ q) (h : u + single q 1 = u' + single q' 1) : q' ≤ q := by
+  by_contra! hlt
+  have h' := DFunLike.congr_fun h q'
+  simp only [add_apply, single_eq_same, single_eq_of_ne hlt.ne'] at h'
+  exact hlt.not_ge (hu q' (mem_support_iff.2 (by omega)))
+
+/-- Decomposition of a monomial by its last variable, existence: every monomial `v ≠ 0` is
+`X q * (v / X q)` for a variable `q` that is at least every variable of `v / X q`. -/
+theorem exists_forall_le_tsub_single_add_single_eq {v : σ →₀ ℕ} (hv : v ≠ 0) :
+    ∃ q, (∀ j ∈ (v - single q 1).support, j ≤ q) ∧ v - single q 1 + single q 1 = v := by
+  have hne : v.support.Nonempty := support_nonempty_iff.2 hv
+  exact ⟨_, fun j hj ↦ le_max' _ _ (support_mono tsub_le_self hj),
+    sub_add_single_one_cancel (mem_support_iff.1 (v.support.max'_mem hne))⟩
 
 end Finsupp
 
