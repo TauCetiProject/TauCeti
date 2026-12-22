@@ -69,6 +69,8 @@ products of the frame with its image under `γ`.
   `J (1 - J) = (1 - J) J = -(1 - J)`.
 * `TauCeti.splitGram_middleGram_one_mem_unitary`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is unitary.
+* `TauCeti.splitGram_middleGram_one_mulVec_eq_self_iff`: the vectors fixed by this split form,
+  by the equations at the frame indices.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `Matrix.submatrix_castSucc_frameGram`: the first `ϱ` rows of `frameGram T γ` are the
   `e*`-coordinates of the image frame, for every `T`; `Matrix.frameGram_middleGram_apply_last`: for
@@ -714,6 +716,24 @@ theorem star_single_eStar_dotProduct_splitGram_mulVec (a : Fin ϱ) (w : SplitInd
   rw [Pi.star_single, star_one, single_one_dotProduct, splitGram_mulVec_apply_eStar]
 
 end SplitGramVec
+
+/-- The split form of `diag(1_κ, -1)` fixes a vector `w` if and only if `w - J w` vanishes at the
+frame indices `e_a` and `z`, for the Gram matrix `J` of the form. These equations are enough because
+the entries of `w - J w` at `e_a` and `e*_a` are opposite, and those at the `x_i` are zero. -/
+theorem splitGram_middleGram_one_mulVec_eq_self_iff {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*}
+    [Fintype κ] [DecidableEq κ] {w : BesselIndex ϱ κ → R} :
+    splitGram ϱ (middleGram (κ := κ) 1) *ᵥ w = w ↔
+      ∀ i, ((1 - splitGram ϱ (middleGram (κ := κ) 1)) *ᵥ w) (besselFrame i) = 0 := by
+  refine ⟨fun h i ↦ by simp [sub_mulVec, h], fun h ↦ ?_⟩
+  have hE (i : Fin ϱ) := h i.castSucc
+  have hZ := h (Fin.last ϱ)
+  simp only [besselFrame_castSucc, besselFrame_last, sub_mulVec, one_mulVec, Pi.sub_apply,
+    sub_eq_zero, splitGram_mulVec_apply_inl] at hE hZ
+  ext (i | (i | ⟨⟩) | i)
+  · rw [splitGram_mulVec_apply_inl, hE i]
+  · simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+  · exact hZ.symm
+  · rw [splitGram_mulVec_apply_eStar, hE i]
 
 /-! ### Orthogonality of the floors -/
 
