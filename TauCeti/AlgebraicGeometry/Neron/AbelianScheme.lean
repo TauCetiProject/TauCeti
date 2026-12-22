@@ -75,8 +75,17 @@ noncomputable def neronModel (hdim : topologicalKrullDim S ≤ 1) (A : AbelianSc
   quasiCompact := inferInstance
   mappingProperty := Neron.NeronMappingProperty.of_isProper_of_grpObj hdim A.toOver
 
+/-- The map from the generic fibre of an abelian scheme to its Néron model is the projection of the
+base change. -/
+@[simp]
+theorem neronModel_genericι (hdim : topologicalKrullDim S ≤ 1) (A : AbelianScheme S) :
+    (A.neronModel hdim).genericι =
+      pullback.fst A.toOver.hom (S.fromSpecStalk (genericPoint S)) := by
+  simpa using (A.neronModel hdim).genericIso_hom_left_genericι
+
 /-- Multiplication by `n` on the generic fibre of an abelian scheme `A` extends to multiplication by
 `n` on `A`. -/
+@[simp]
 theorem extend_mulBy (hdim : topologicalKrullDim S ≤ 1) (A : AbelianScheme S) (n : ℤ) :
     (A.neronModel hdim).extend A.toOver A.smooth
       ((A.baseChange (S.fromSpecStalk (genericPoint S))).mulBy n) = A.mulBy n := by
