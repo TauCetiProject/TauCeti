@@ -46,6 +46,7 @@ ring `R`, whose algebraic structure Mathlib provides in
 * `TauCeti.coe_iccTent`, `TauCeti.continuous_iccTent`, `TauCeti.iccTent_zero`,
   `TauCeti.iccTent_one`: the coercion formula, continuity, and vanishing at `0` and `1` of
   `TauCeti.iccTent`.
+* `TauCeti.surjective_iccTent`: over a field, `TauCeti.iccTent` is onto.
 * `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : Set.Icc (0 : R) 1`.
 * `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc_unitInterval`,
   `TauCeti.notMem_range_inclusion_Ioc_Icc_unitInterval_iff`: the open embedding `(0, 1] → [0, 1]`
@@ -157,6 +158,14 @@ theorem iccTent_zero : iccTent (0 : Icc (0 : R) 1) = 0 := by
 theorem iccTent_one : iccTent (1 : Icc (0 : R) 1) = 0 := by
   ext
   norm_num
+
+/-- Over a field, the tent map on the unit interval is onto: `x` is the value at `x / 2`. -/
+theorem surjective_iccTent {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] :
+    Function.Surjective (iccTent : Icc (0 : K) 1 → Icc (0 : K) 1) := fun x ↦ by
+  have h0 := x.property.1
+  have h1 := x.property.2
+  refine ⟨⟨x / 2, by linarith, by linarith⟩, Subtype.ext ?_⟩
+  rw [coe_iccTent, mul_div_cancel₀ (x : K) two_ne_zero, min_eq_left (by linarith)]
 
 end Tent
 
