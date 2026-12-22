@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Recursion
+import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 
 /-!
 # The Christoffel-Darboux formula on the unit circle
@@ -25,14 +26,14 @@ with `P(ζ) = 1`, is a minimum, equal to the reciprocal of the kernel at `z = ζ
 
 ## Main definitions
 
-* `TauCeti.christoffel μ n ζ`: the Christoffel function.
+* `MeasureTheory.Measure.christoffel μ n ζ`: the Christoffel function.
 
 ## Main statements
 
-* `TauCeti.christoffelDarboux`: the Christoffel-Darboux formula.
+* `MeasureTheory.Measure.christoffelDarboux`: the Christoffel-Darboux formula.
 * `TauCeti.polyInner_sum_monicOP_eq_mul_eval`: the reproducing property of the kernel.
-* `TauCeti.isLeast_integral_norm_sq_eval` and `TauCeti.christoffel_eq`: the least value of
-  `∫ |P|² dμ` is `μ(circle) (∑_{k≤n} |Φₖ(ζ)|² / Pₖ)⁻¹`, and this is the Christoffel function.
+* `TauCeti.isLeast_integral_norm_sq_eval` and `MeasureTheory.Measure.christoffel_eq`:
+  the least value of `∫ |P|² dμ` is `μ(circle) (∑_{k≤n} |Φₖ(ζ)|² / Pₖ)⁻¹`.
 
 ## References
 
@@ -69,13 +70,12 @@ private theorem christoffelDarboux_step (hμ : IsNontrivial μ) (n : ℕ) (z ζ 
           (verblunskyProd μ n : ℂ)) := by
   have hP : (verblunskyProd μ n : ℂ) ≠ 0 := by exact_mod_cast (verblunskyProd_pos hμ n).ne'
   have hα : (1 - verblunsky μ n * conj (verblunsky μ n) : ℂ) ≠ 0 := by
-    have h := sub_pos.2 (pow_lt_one₀ (norm_nonneg _) (norm_verblunsky_lt_one hμ n) two_ne_zero)
-    rw [Complex.mul_conj']
-    exact_mod_cast h.ne'
+    rw [one_sub_mul_conj_eq_ofReal]
+    exact Complex.ofReal_ne_zero.mpr
+      (one_sub_sq_norm_pos_of_norm_lt_one (norm_verblunsky_lt_one hμ n)).ne'
   have hsucc : (verblunskyProd μ (n + 1) : ℂ) =
       verblunskyProd μ n * (1 - verblunsky μ n * conj (verblunsky μ n)) := by
-    rw [verblunskyProd_succ, Complex.mul_conj', Complex.ofReal_mul, Complex.ofReal_sub,
-      Complex.ofReal_one, Complex.ofReal_pow]
+    rw [verblunskyProd_succ, Complex.ofReal_mul, one_sub_mul_conj_eq_ofReal]
   rw [hsucc, reversedPoly_monicOP_succ hμ, monicOP_succ hμ]
   simp only [eval_sub, eval_mul, eval_C, eval_X, map_sub, map_mul, Complex.conj_conj]
   rw [← mul_div_assoc, ← add_div, div_eq_div_iff (mul_ne_zero hP hα) hP]
@@ -86,7 +86,8 @@ private theorem christoffelDarboux_step (hμ : IsNontrivial μ) (n : ℕ) (z ζ 
 `(1 - conj ζ z) ∑_{k≤n} conj (Φₖ(ζ)) Φₖ(z) / Pₖ
   = (conj (Φₙ₊₁*(ζ)) Φₙ₊₁*(z) - conj (Φₙ₊₁(ζ)) Φₙ₊₁(z)) / Pₙ₊₁`, where `Φₖ = monicOP μ k`,
 `Φₖ*` is the reversed polynomial and `Pₖ = ∏_{j<k} (1 - |αⱼ|²)`. -/
-theorem christoffelDarboux (μ : Measure Circle) (hμ : IsNontrivial μ) (n : ℕ) (z ζ : ℂ) :
+theorem _root_.MeasureTheory.Measure.christoffelDarboux (μ : Measure Circle) (hμ : IsNontrivial μ)
+    (n : ℕ) (z ζ : ℂ) :
     (1 - conj ζ * z) * ∑ k ∈ range (n + 1),
         conj ((monicOP μ k).eval ζ) * (monicOP μ k).eval z / (verblunskyProd μ k : ℂ) =
       (conj ((reversedPoly (n + 1) (monicOP μ (n + 1))).eval ζ) *
@@ -134,13 +135,17 @@ theorem polyInner_sum_monicOP_eq_mul_eval [IsFiniteMeasure μ] (hμ : IsNontrivi
       exact (degree_le_of_natDegree_le hRdeg).trans_lt (by exact_mod_cast n.lt_succ_self)
     have hP : (verblunskyProd μ (n + 1) : ℂ) ≠ 0 := by
       exact_mod_cast (verblunskyProd_pos hμ (n + 1)).ne'
-    rw [sum_range_succ, hQR, polyInner_add_left, polyInner_add_right, polyInner_add_right, ih hRdeg,
-      polyInner_C_mul_right, hKΦ, polyInner_C_mul_left, hΦR, polyInner_C_mul_left,
-      polyInner_C_mul_right, polyInner_monicOP_self hμ, eval_add, eval_mul, eval_C, map_div₀,
-      Complex.conj_conj, Complex.conj_ofReal]
+    rw [sum_range_succ, hQR]
+    simp only [polyInner_add_left, polyInner_add_right, polyInner_C_mul_left, polyInner_C_mul_right,
+      ih hRdeg, hKΦ, hΦR, polyInner_monicOP_self hμ, eval_add, eval_mul, eval_C]
+    simp only [map_div₀, Complex.conj_conj, Complex.conj_ofReal]
     push_cast
     field_simp
     ring
+
+end TauCeti
+
+namespace MeasureTheory.Measure
 
 /-! ## The Christoffel function -/
 
@@ -154,10 +159,16 @@ theorem christoffel_def (μ : Measure Circle) (n : ℕ) (ζ : ℂ) :
       sInf {x | ∃ P : ℂ[X], P.natDegree ≤ n ∧ P.eval ζ = 1 ∧
         x = ∫ z, ‖P.eval (z : ℂ)‖ ^ 2 ∂μ} := (rfl)
 
+/-- A common lower bound for all admissible integrals bounds the Christoffel function below. -/
+theorem le_christoffel (μ : Measure Circle) {n : ℕ} {ζ : ℂ} {a : ℝ}
+    (h : ∀ P : ℂ[X], P.natDegree ≤ n → P.eval ζ = 1 → a ≤ ∫ z, ‖P.eval (z : ℂ)‖ ^ 2 ∂μ) :
+    a ≤ μ.christoffel n ζ := by
+  refine le_csInf ⟨_, 1, by simp, by simp, rfl⟩ ?_
+  rintro _ ⟨P, hP, hζ, rfl⟩
+  exact h P hP hζ
+
 theorem christoffel_nonneg (μ : Measure Circle) (n : ℕ) (ζ : ℂ) : 0 ≤ christoffel μ n ζ := by
-  refine Real.sInf_nonneg ?_
-  rintro _ ⟨P, -, -, rfl⟩
-  exact integral_nonneg fun _ ↦ by positivity
+  exact μ.le_christoffel fun _ _ _ ↦ integral_nonneg fun _ ↦ by positivity
 
 /-- The Christoffel function is at most `∫ |P|² dμ` for every polynomial `P` of degree at most `n`
 with `P(ζ) = 1`. -/
@@ -183,6 +194,12 @@ theorem christoffel_zero (μ : Measure Circle) (ζ : ℂ) :
     · rintro rfl
       exact ⟨1, by simp, by simp, by simp⟩
   rw [christoffel_def, h, csInf_singleton]
+
+end MeasureTheory.Measure
+
+namespace TauCeti
+
+variable {μ : Measure Circle}
 
 /-- **The extremal problem of the Christoffel function.** For a nontrivial measure on the unit
 circle, the least value of `∫ |P|² dμ` over the polynomials `P` of degree at most `n` with
@@ -213,8 +230,9 @@ theorem isLeast_integral_norm_sq_eval (hμ : IsNontrivial μ) (n : ℕ) (ζ : �
   -- The minimizer is `P₀ = K / K(ζ)`, and `⟨P₀, P⟩` is the same for all competing `P`.
   have hP₀ {P : ℂ[X]} (hP : P.natDegree ≤ n) (hζ : P.eval ζ = 1) :
       polyInner μ (C (S : ℂ)⁻¹ * K) P = ((μ.real Set.univ * S⁻¹ : ℝ) : ℂ) := by
-    rw [polyInner_C_mul_left, hK, polyInner_sum_monicOP_eq_mul_eval hμ hP, hζ, mul_one,
-      ← Complex.ofReal_inv, Complex.conj_ofReal, mul_comm, Complex.ofReal_mul]
+    rw [hK]
+    simp only [polyInner_C_mul_left, polyInner_sum_monicOP_eq_mul_eval hμ hP, hζ, mul_one]
+    rw [← Complex.ofReal_inv, Complex.conj_ofReal, mul_comm, Complex.ofReal_mul]
   have hdeg₀ : (C (S : ℂ)⁻¹ * K).natDegree ≤ n := (natDegree_C_mul_le _ _).trans hKdeg
   have hζ₀ : (C (S : ℂ)⁻¹ * K).eval ζ = 1 := by
     rw [eval_mul, eval_C, hKζ, inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hS0)]
@@ -223,17 +241,20 @@ theorem isLeast_integral_norm_sq_eval (hμ : IsNontrivial μ) (n : ℕ) (ζ : �
   · rintro _ ⟨P, hP, hζ, rfl⟩
     -- `0 ≤ ‖P - P₀‖² = ‖P‖² - ‖P₀‖²`
     have h := polyInner_self_nonneg μ (P - C (S : ℂ)⁻¹ * K)
-    rw [polyInner_sub_left, polyInner_sub_right, polyInner_sub_right, hP₀ hP hζ, hP₀ hdeg₀ hζ₀,
-      ← polyInner_conj_symm μ P (C (S : ℂ)⁻¹ * K), hP₀ hP hζ, Complex.conj_ofReal, sub_self,
-      sub_zero, polyInner_self_eq_integral_norm_sq, ← Complex.ofReal_sub, Complex.ofReal_re] at h
-    exact sub_nonneg.1 h
+    have hcross : polyInner μ P (C (S : ℂ)⁻¹ * K) = ((μ.real Set.univ * S⁻¹ : ℝ) : ℂ) := by
+      rw [← polyInner_conj_symm, hP₀ hP hζ, Complex.conj_ofReal]
+    simp only [polyInner_sub_left, polyInner_sub_right, hcross, hP₀ hP hζ, hP₀ hdeg₀ hζ₀,
+      sub_self, sub_zero] at h
+    simpa only [polyInner_self_eq_integral_norm_sq, ← Complex.ofReal_sub, Complex.ofReal_re,
+      sub_nonneg] using h
 
-/-- **The Christoffel function is the reciprocal of the Christoffel-Darboux kernel on the
-diagonal.** For a nontrivial measure on the unit circle and every complex `ζ`,
-`christoffel μ n ζ = μ(circle) (∑_{k≤n} |Φₖ(ζ)|² / Pₖ)⁻¹`; for a probability measure the first
-factor is `1`. -/
-theorem christoffel_eq (μ : Measure Circle) (hμ : IsNontrivial μ) (n : ℕ) (ζ : ℂ) :
-    christoffel μ n ζ = μ.real Set.univ *
+/-- For a finite nontrivial measure on the unit circle, the Christoffel function is the reciprocal
+of the diagonal of the orthonormal Christoffel-Darboux kernel. For a probability measure the mass
+factor is `1`. For infinite mass both sides vanish since Lean assigns zero to the integral of the
+nonintegrable constant `1` and `ENNReal.toReal ⊤ = 0`. -/
+theorem _root_.MeasureTheory.Measure.christoffel_eq (μ : Measure Circle) (hμ : IsNontrivial μ)
+    (n : ℕ) (ζ : ℂ) :
+    μ.christoffel n ζ = μ.real Set.univ *
       (∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k)⁻¹ :=
   (isLeast_integral_norm_sq_eval hμ n ζ).csInf_eq
 
