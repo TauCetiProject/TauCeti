@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Module
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.NumberTheory.Cyclotomic.Inertia
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -53,10 +54,12 @@ Let `z` be a cocycle with the local conditions of the even cocycles and `c` an i
 part `z + z ∘ (g ↦ g^c)` is an even cocycle, and its odd part `z − z ∘ (g ↦ g^c)` is an odd cocycle
 when `S = ∅` and `e ≠ 0`. The two parts add up to `2 • z`, not to `z`: only when `2` is invertible
 on the coefficients, for instance when `ℓ` is odd, do their halves split `z` into an even and an odd
-cocycle. Finally, the additive maps `u : O/ℓ^ν → ℤ_ℓ/ℓ^ν`, where `ℤ_ℓ/ℓ^ν` is `ℤ/ℓ^ν`, separate
-the points of `O/ℓ^ν`, and each of them commutes with the action of `ℤ_ℓ`, so composition with it
-is a map `u_* : Ev_e^{coc}(O, S, ν) → Ev_e^{coc}(ℤ_ℓ, S, ν)`, with `(u_* z)(g) = u(z(g))`. This
-reduces statements about the values of even cocycles to the coefficients `ℤ_ℓ`.
+cocycle. The coboundaries `g ↦ cyc(g)^{−e} • y − y` are even cocycles, as `cyc` is trivial on the
+inertia at the places not above `ℓ` and on the local set above `ℓ`. Finally, the additive maps
+`u : O/ℓ^ν → ℤ_ℓ/ℓ^ν`, where `ℤ_ℓ/ℓ^ν` is `ℤ/ℓ^ν`, separate the points of `O/ℓ^ν`, and each of
+them commutes with the action of `ℤ_ℓ`, so composition with it is a map
+`u_* : Ev_e^{coc}(O, S, ν) → Ev_e^{coc}(ℤ_ℓ, S, ν)`, with `(u_* z)(g) = u(z(g))`. This reduces
+statements about the values of even cocycles to the coefficients `ℤ_ℓ`.
 
 ## Main definitions
 
@@ -86,6 +89,10 @@ reduces statements about the values of even cocycles to the coefficients `ℤ_�
 * `TauCeti.GaloisRep.comp_mem_evenCocycles`: for `ℤ_ℓ`-algebras `O`, `O'`, composition with an
   additive map `u : O/ℓ^ν → O'/ℓ^ν` maps `Ev_e^{coc}(O, S, ν)` to `Ev_e^{coc}(O', S, ν)`; for
   `O' = ℤ_ℓ` this is the map `u_*`.
+* `TauCeti.GaloisRep.isLocallyConstant_tateTwistChar_smul`: `G_E` acts locally constantly on
+  `(O/ℓ^ν)(−e)`.
+* `TauCeti.GaloisRep.smul_sub_mem_evenCocycles`: the coboundaries `g ↦ cyc(g)^{−e} • y − y` are
+  even cocycles.
 * `TauCeti.GaloisRep.eq_zero_of_forall_addMonoidHom_apply_eq_zero`: the additive maps
   `u : O/ℓ^ν → ℤ_ℓ/ℓ^ν` separate the points of `O/ℓ^ν`.
 
@@ -149,6 +156,34 @@ theorem tateTwistChar_algAutCongr {c : Ω ≃+* Ω} {τ : E ≃+* E}
     (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) (e : ℕ) (g : Ω ≃ₐ[E] Ω) :
     tateTwistChar ℓ E Ω Λ e (τ.algAutCongr c hc g) = tateTwistChar ℓ E Ω Λ e g := by
   rw [tateTwistChar_apply, tateTwistChar_apply, cyclotomicCharacter_algAutCongr]
+
+/-- **The Tate twists act locally constantly**: for `y ∈ (O/ℓ^ν)(−e)`, the map
+`g ↦ cyc(g)^{−e} • y` is locally constant on `Gal(Ω/E)`. As `ℓ^ν` kills `y`, it depends only on
+`cyc(g)^{−e}` modulo `ℓ^ν`, and `cyc` is continuous (`cyclotomicCharacter.continuous`). -/
+theorem isLocallyConstant_tateTwistChar_smul {O : Type*} [CommRing O] [Algebra ℤ_[ℓ] O] {ν : ℕ}
+    (e : ℕ) (y : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
+    IsLocallyConstant fun g : Ω ≃ₐ[E] Ω ↦ tateTwistChar ℓ E Ω O e g • y := by
+  have hkill : (ℓ : ℤ_[ℓ]) ^ ν • y = 0 :=
+    Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (by simp) y
+  -- `a • y` only depends on `a` modulo `ℓ ^ ν`
+  have hmod (a : ℤ_[ℓ]) : a • y = ((PadicInt.toZModPow ν a).val : ℤ_[ℓ]) • y := by
+    have h : a - ((PadicInt.toZModPow ν a).val : ℤ_[ℓ]) ∈
+        RingHom.ker (PadicInt.toZModPow (p := ℓ) ν) := by
+      rw [RingHom.mem_ker, map_sub, map_natCast, ZMod.natCast_zmod_val, sub_self]
+    rw [PadicInt.ker_toZModPow, Ideal.mem_span_singleton'] at h
+    obtain ⟨b, hb⟩ := h
+    rw [← sub_eq_zero, ← sub_smul, ← hb, mul_smul, hkill, smul_zero]
+  have hcont : Continuous fun g : Ω ≃ₐ[E] Ω ↦
+      PadicInt.toZModPow (p := ℓ) ν ↑((cyclotomicCharacter Ω ℓ g.toRingEquiv)⁻¹ ^ e) :=
+    (PadicInt.continuous_toZModPow ν).comp
+      (Units.continuous_val.comp (((cyclotomicCharacter.continuous ℓ E Ω).inv).pow e))
+  have heq : (fun g : Ω ≃ₐ[E] Ω ↦ tateTwistChar ℓ E Ω O e g • y) =
+      (fun k : ZMod (ℓ ^ ν) ↦ (k.val : ℤ_[ℓ]) • y) ∘ fun g : Ω ≃ₐ[E] Ω ↦
+        PadicInt.toZModPow (p := ℓ) ν ↑((cyclotomicCharacter Ω ℓ g.toRingEquiv)⁻¹ ^ e) := by
+    funext g
+    rw [Function.comp_apply, tateTwistChar_apply, algebraMap_smul, hmod]
+  rw [heq]
+  exact ((IsLocallyConstant.iff_continuous _).mpr hcont).comp _
 
 end TateTwist
 
@@ -309,6 +344,26 @@ theorem comp_mem_evenCocycles {O' : Type*} [CommRing O'] [Algebra ℤ_[ℓ] O']
     Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (by simp) x
   simp only [Function.comp_apply, hcoc, map_add, tateTwistChar_apply, algebraMap_smul]
   rw [PadicInt.map_smul_of_pow_smul_eq_zero u _ (hkill _)]
+
+/-- **The coboundaries are even cocycles.** For `y ∈ (O/ℓ^ν)(−e)`, the coboundary
+`g ↦ cyc(g)^{−e} • y − y` lies in `Ev_e^{coc}(O, S, ν)`: the cyclotomic character is trivial on
+the inertia at the places not above `ℓ`
+(`TauCeti.GaloisRep.cyclotomicCharacter_eq_one_of_mem_inertiaAbove`) and on the local set above
+`ℓ`, and `cyc(g^c) = cyc(g)`. -/
+theorem smul_sub_mem_evenCocycles (y : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
+    (fun g ↦ tateTwistChar ℓ E Ω O e g • y - y) ∈ evenCocycles ℓ hc O e ν S := by
+  obtain ⟨hlc, hcoc, -, -⟩ := mem_cocycleSelmerModule_iff.mp
+    (smul_sub_mem_cocycleSelmerModule (O := O) (map_mul (tateTwistChar ℓ E Ω O e))
+      (isLocallyConstant_tateTwistChar_smul e y))
+  -- the coboundary vanishes where `cyc = 1`
+  have h1 {g : Ω ≃ₐ[E] Ω} (hg : cyclotomicCharacter Ω ℓ g.toRingEquiv = 1) :
+      tateTwistChar ℓ E Ω O e g • y - y = 0 := by
+    simp [tateTwistChar_apply, hg]
+  refine (mem_evenCocycles_iff hc).mpr ⟨hlc, hcoc, fun g hg ↦ h1 ?_, fun g hg ↦ h1 hg.2,
+    fun g ↦ by rw [tateTwistChar_algAutCongr]⟩
+  refine cyclotomicCharacter_eq_one_of_mem_inertiaAbove (fun v hv ↦ ?_) hg
+  simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_or] at hv
+  exact hv.1.1
 
 /-- **The odd cocycles of exponent `0`** are the everywhere unramified homomorphisms: the locally
 constant additive maps `z` with `z (g * h) = z g + z h` vanishing on the inertia groups at all the
