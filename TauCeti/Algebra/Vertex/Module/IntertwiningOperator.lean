@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Module.Ordinary
+public import TauCeti.Algebra.Vertex.Module.Ordinary.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.Binomial
 import Mathlib.Tactic.FastInstance
