@@ -12,14 +12,17 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial.Spanning
 
 /-!
-# Spanning of algebraic modular forms by Hecke eigenforms
+# Spanning of algebraic modular forms by joint Hecke eigenvectors
 
 Let `V` be a definite space over a CM field and `ρ` a representation of `G_∞` whose coefficient
 representation preserves a positive definite form. The algebraic modular forms of coefficients `ρ`
 then carry a positive definite form invariant under right translation by `G_f`
 (`TauCeti.FramedHermitianSpace.algebraicModularFormsPairing`), so the Hecke operators at split
 places act on spaces of forms by commuting normal operators. Hence the finite-dimensional spaces
-that are stable under these operators away from a set `S` of places are spanned by eigenforms.
+that are stable under these operators away from a set `S` of places are spanned by their forms
+spherical off `S` (`Representation.IsSphericalOff`), which are joint eigenvectors of the operators
+at the split places away from `S`. When `S` is finite, these are split Hecke eigenforms
+(`Representation.IsSphericalOff.isSplitHeckeEigenform`).
 
 ## Main results
 
@@ -53,12 +56,12 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {W : Type
 
 local notation "τ" => coind V.finiteRationalEmbedding (V.coefficientRep ρ)
 
-/-- **Hecke-stable spaces of algebraic modular forms are spanned by eigenforms.** Let `V` be a
-definite space and let the coefficient representation preserve a positive definite form `B` on
-`W`. Let `M` be a finite-dimensional space of algebraic modular forms fixed by the elements of `K₀`
-trivial on a set `S` of finite places, and stable under `T_{w,j}` for every split `w` with `w` and
-`conj w` outside `S` and every `j`. Then `M` is spanned by its forms that are spherical off `S` for
-some system of Hecke polynomials. -/
+/-- **Hecke-stable spaces of algebraic modular forms are spanned by forms spherical off `S`.** Let
+`V` be a definite space and let the coefficient representation preserve a positive definite form
+`B` on `W`. Let `M` be a finite-dimensional space of algebraic modular forms fixed by the elements
+of `K₀` trivial on a set `S` of finite places, and stable under `T_{w,j}` for every split `w` with
+`w` and `conj w` outside `S` and every `j`. Then `M` is spanned by its forms that are spherical off
+`S` for some system of Hecke polynomials. -/
 theorem span_isSphericalOff_eq_of_le_algebraicModularForms
     (hB : IsInvariantSesqForm (V.coefficientRep ρ) B) (hBpos : ∀ w, w ≠ 0 → 0 < (B w w).re)
     {S : Set (HeightOneSpectrum (𝓞 E))}
@@ -74,7 +77,7 @@ theorem span_isSphericalOff_eq_of_le_algebraicModularForms
   set N := V.algebraicModularForms ρ
   set L := N.toSubmodule.subtype
   have hL (g) (φ : N.toSubmodule) : L (N.toRepresentation g φ) = τ g (L φ) :=
-    ((Subrepresentation.toRepresentation_apply_coe (ρ' := N)).1 rfl).symm
+    N.coe_toRepresentation_apply g φ
   have : Module.Finite ℂ (M.comap L) := .equiv (comapSubtypeEquivOfLe hM).symm
   have h_span := span_isSphericalOff_eq (S := S)
     (V.isInvariantSesqForm_algebraicModularFormsPairing hB) (M.comap L)
@@ -92,11 +95,11 @@ theorem span_isSphericalOff_eq_of_le_algebraicModularForms
       rintro φ ⟨hφ, P, hP⟩
       exact subset_span ⟨hφ, P, hP.map L N.toSubmodule.injective_subtype hL⟩
 
-/-- **Algebraic modular forms of a level are spanned by eigenforms.** Let `V` be a definite space,
-`W` finite-dimensional with a positive definite form preserved by the coefficient representation,
-and `K` a level that contains the elements of `K₀` trivial on a set `S` of finite places. Then the
-forms of level `K` are spanned by those that are spherical off `S` for some system of Hecke
-polynomials. -/
+/-- **Algebraic modular forms of a level are spanned by those spherical off `S`.** Let `V` be a
+definite space, `W` finite-dimensional with a positive definite form preserved by the coefficient
+representation, and `K` a level that contains the elements of `K₀` trivial on a set `S` of finite
+places. Then the forms of level `K` are spanned by those that are spherical off `S` for some system
+of Hecke polynomials. -/
 theorem span_isSphericalOff_algebraicModularFormsOfLevel_eq [FiniteDimensional ℂ W]
     (hB : IsInvariantSesqForm (V.coefficientRep ρ) B) (hBpos : ∀ w, w ≠ 0 → 0 < (B w w).re)
     {S : Set (HeightOneSpectrum (𝓞 E))} {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
