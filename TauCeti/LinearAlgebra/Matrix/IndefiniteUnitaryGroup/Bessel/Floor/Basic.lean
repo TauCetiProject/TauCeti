@@ -546,6 +546,16 @@ theorem frameMinor_zero : frameMinor T γ 0 = 1 := by
   have : IsEmpty (Fin ((0 : Fin (ϱ + 2)) : ℕ)) := by simp only [Fin.val_zero]; infer_instance
   exact det_isEmpty
 
+/-- The leading minor of full order `ϱ + 1` is the determinant of the frame Gram matrix. -/
+theorem frameMinor_last : frameMinor T γ (Fin.last (ϱ + 1)) = (frameGram T γ).det :=
+  frameMinor_def T γ _
+
+/-- The leading minor of order `ϱ` omits the last frame vector `z`. -/
+theorem frameMinor_castSucc_last :
+    frameMinor T γ (Fin.last ϱ).castSucc =
+      ((frameGram T γ).submatrix Fin.castSucc Fin.castSucc).det :=
+  frameMinor_def T γ _
+
 end FrameMinor
 
 end Matrix

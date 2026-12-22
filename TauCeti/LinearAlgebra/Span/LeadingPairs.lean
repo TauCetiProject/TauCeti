@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Leading coefficient pairs of two flags
@@ -101,21 +102,16 @@ theorem PairOccursInColumnsAt.of_sub_mem_span {v v' w : ι → V} {j : ι} {a b 
     (h : PairOccursInColumnsAt v w j a b)
     (hv : ∀ i ≤ j, v i - v' i ∈ span K (v' '' Set.Iio i)) :
     PairOccursInColumnsAt v' w j a b := by
-  rw [pairOccursInColumnsAt_iff_sub_mem_span] at h ⊢
-  set S := span K (v' '' Set.Iio j ∪ w '' Set.Iio j)
-  have hv' (i : ι) (hi : i ≤ j) : span K (v' '' Set.Iio i) ≤ S :=
-    span_mono ((Set.image_mono (Set.Iio_subset_Iio hi)).trans Set.subset_union_left)
-  have hS : span K (v '' Set.Iio j ∪ w '' Set.Iio j) ≤ S := by
-    refine span_le.2 (Set.union_subset ?_ (Set.subset_union_right.trans subset_span))
-    rintro _ ⟨i, hi, rfl⟩
-    have hij : i ≤ j := le_of_lt hi
-    have hmem : v' i ∈ S := subset_span (Or.inl ⟨i, hi, rfl⟩)
-    simpa using add_mem (hv' i hij (hv i hij)) hmem
+  rw [pairOccursInColumnsAt_iff_sub_mem_span, span_union] at h ⊢
+  -- The earlier vectors of `v` and of `v'` span the same submodule.
+  have hspan := Submodule.span_image_Iio_eq_span_image_Iio (R := K) j
+    fun i hi ↦ hv i hi.le
+  rw [hspan] at h
   have hsub : a • v' j - b • w j = (a • v j - b • w j) - a • (v j - v' j) := by
     rw [smul_sub]
     abel
   rw [hsub]
-  exact sub_mem (hS h) (smul_mem _ _ (hv' j le_rfl (hv j le_rfl)))
+  exact sub_mem h (smul_mem _ _ (mem_sup_left (hv j le_rfl)))
 
 end Ring
 
