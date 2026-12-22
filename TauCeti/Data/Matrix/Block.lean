@@ -880,9 +880,8 @@ public theorem transpose_toBlocks₁₁_of_transpose_eq_neg {ι κ R : Type*} [N
   ext i j
   simp [toBlocks₁₁]
 
-/-- The skew-hermitian matrix `M - Mᴴ` of a block matrix `M` has the skew-hermitian parts of the
-diagonal blocks on the diagonal, and `M₁₂ - M₂₁ᴴ` and the negative of its conjugate transpose off
-the diagonal. -/
+/-- The skew-hermitian matrix `M - Mᴴ` of a block matrix `M` has `M₁₁ - M₁₁ᴴ` and `M₂₂ - M₂₂ᴴ` on
+the diagonal, and `M₁₂ - M₂₁ᴴ` and the negative of its conjugate transpose off the diagonal. -/
 public theorem sub_conjTranspose_eq_fromBlocks {m n α : Type*} [AddGroup α] [StarAddMonoid α]
     (M : Matrix (m ⊕ n) (m ⊕ n) α) :
     M - Mᴴ = fromBlocks (M.toBlocks₁₁ - M.toBlocks₁₁ᴴ) (-(M.toBlocks₂₁ᴴ - M.toBlocks₁₂))
