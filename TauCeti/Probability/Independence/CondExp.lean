@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
-import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Probability.Independence.Integration
 
@@ -291,12 +290,13 @@ variable {Ω E F G : Type*} {m n m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measu
 open scoped ENNReal
 
 /-- Conditioning a bilinear product of independent observables on separate sub-σ-algebras
-factors into the bilinear product of the two conditional expectations. The first observable
-is integrable and the second essentially bounded. -/
+factors into the bilinear product of the two conditional expectations. Both observables
+are integrable when the measure is finite. For infinite total mass, only the first must be
+integrable: independence forces it to vanish almost everywhere. -/
 theorem condExp_bilin_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (hn : n ≤ m₂)
     (h₁ : m₁ ≤ mΩ) (h₂ : m₂ ≤ mΩ) (B : E →L[ℝ] F →L[ℝ] G)
     {f : Ω → E} {g : Ω → F} (hf : AEStronglyMeasurable[m₁] f μ) (hfi : Integrable f μ)
-    (hg : AEStronglyMeasurable[m₂] g μ) (hgb : MemLp g ∞ μ) :
+    (hg : AEStronglyMeasurable[m₂] g μ) (hgi : IsFiniteMeasure μ → Integrable g μ) :
     μ[fun ω ↦ B (f ω) (g ω) | m ⊔ n] =ᵐ[μ]
       fun ω ↦ B (μ[f | m] ω) (μ[g | n] ω) := by
   by_cases hμ : μ Set.univ = ∞
@@ -309,10 +309,16 @@ theorem condExp_bilin_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (hn : n 
     rw [hp, hfω]
     simp
   have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.mpr hμ⟩
-  have hfg : Integrable (fun ω ↦ B (f ω) (g ω)) μ :=
-    (B.memLp_of_bilin 1 (memLp_one_iff_integrable.mpr hfi) hgb).integrable le_rfl
-  have hcg : Integrable (fun ω ↦ B (μ[f | m] ω) (g ω)) μ :=
-    (B.memLp_of_bilin 1 (memLp_one_iff_integrable.mpr integrable_condExp) hgb).integrable le_rfl
+  have hgi := hgi inferInstance
+  borelize E F
+  have hindep (u : Ω → E) (hu : AEStronglyMeasurable[m₁] u μ) : IndepFun u g μ := by
+    exact ((IndepFun_iff_Indep _ _ _).mpr (indep_of_indep_of_le h
+      hu.stronglyMeasurable_mk.measurable.comap_le
+      hg.stronglyMeasurable_mk.measurable.comap_le)).congr hu.ae_eq_mk.symm hg.ae_eq_mk.symm
+  have hfg := (hindep f hf).integrable_bilin hfi hgi B
+  have hcg := (hindep μ[f | m]
+    (stronglyMeasurable_condExp.aestronglyMeasurable.mono hm)).integrable_bilin
+      integrable_condExp hgi B
   have hbig : μ[fun ω ↦ B (f ω) (g ω) | m ⊔ m₂] =ᵐ[μ]
       fun ω ↦ B (μ[f | m] ω) (g ω) := by
     filter_upwards [condExp_bilin_of_aestronglyMeasurable_right (m := m ⊔ m₂) B
@@ -325,7 +331,7 @@ theorem condExp_bilin_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (hn : n 
     (sup_le_sup_left hn m) (sup_le (hm.trans h₁) h₂)
   have hpull := condExp_bilin_of_aestronglyMeasurable_left (m := m ⊔ n) B
     (stronglyMeasurable_condExp.aestronglyMeasurable.mono le_sup_left) hcg
-    (hgb.integrable le_top)
+    hgi
   filter_upwards [htower, condExp_congr_ae (m := m ⊔ n) hbig, hpull, hsmall]
     with ω ht hb hp hs
   rw [← ht, hb, hp, hs]
