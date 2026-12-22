@@ -26,7 +26,8 @@ transform vanishes only for the zero potential.
 * `TauCeti.eqOn_diracScatteringBLimit_of_ae_eq`: two potentials with `q^* = p^*` almost everywhere
   have the same `b(∞, ·)` on the upper half-plane;
 * `TauCeti.diracNonlinearFourierBoundary_ae_eq_iff_eqOn`: `q^* = p^*` almost everywhere exactly when
-  `q^ = p^` on the upper half-plane;
+  `q^ = p^` on the upper half-plane (the converse direction holds everywhere on `ℝ` and for all
+  potentials, `TauCeti.diracNonlinearFourierBoundary_eq_of_eqOn`);
 * `TauCeti.diracNonlinearFourierBoundary_ae_eq_zero_iff` and
   `TauCeti.eqOn_diracScatteringRhoLimit_zero_iff`: the transform, on `ℝ` or on the upper
   half-plane, is zero exactly when `q = 0` almost everywhere on `[0, ∞)`.
@@ -85,12 +86,10 @@ theorem diracNonlinearFourierBoundary_ae_eq_iff_eqOn (hq : MemLp q 2 (volume.res
     (hp : MemLp p 2 (volume.restrict (Ici 0))) :
     diracNonlinearFourierBoundary q =ᵐ[volume] diracNonlinearFourierBoundary p ↔
       EqOn (diracScatteringRhoLimit q) (diracScatteringRhoLimit p) upperHalfPlaneSet := by
-  refine ⟨fun h z hz ↦ ?_, fun h ↦ .of_forall fun x ↦ ?_⟩
-  · rw [diracScatteringRhoLimit_eq_upperHalfPlanePoissonIntegralFun hq hz,
-      diracScatteringRhoLimit_eq_upperHalfPlanePoissonIntegralFun hp hz,
-      upperHalfPlanePoissonIntegralFun_congr_ae h]
-  · rw [diracNonlinearFourierBoundary_def, diracNonlinearFourierBoundary_def,
-      upperHalfPlaneBoundaryFun_congr h]
+  refine ⟨fun h z hz ↦ ?_, fun h ↦ .of_eq (diracNonlinearFourierBoundary_eq_of_eqOn h)⟩
+  rw [diracScatteringRhoLimit_eq_upperHalfPlanePoissonIntegralFun hq hz,
+    diracScatteringRhoLimit_eq_upperHalfPlanePoissonIntegralFun hp hz,
+    upperHalfPlanePoissonIntegralFun_congr_ae h]
 
 /-- **`q^*` determines `b(∞, ·)`.** Potentials square-integrable on `[0, ∞)` whose non-linear Fourier
 transforms agree almost everywhere on `ℝ` have the same infinite-time reflection numerator on the
