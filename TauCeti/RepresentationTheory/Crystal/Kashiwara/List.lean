@@ -131,87 +131,88 @@ private theorem vector_zero : c.vector 0 = (trivial D).transport (nilEquiv B) :=
 private theorem vector_succ (n : ℕ) :
     c.vector (n + 1) = (c.tensor (c.vector n)).transport (consEquiv B n) := rfl
 
-private theorem list_wt_eq_vector : c.list.wt l = (c.vector l.length).wt ⟨l, rfl⟩ := by
+/-! The five structure maps of `c.list` on a list of length `n`, in terms of `c.vector n`. The
+length is a variable `n`, so that the equations for `c.vector 0` and `c.vector (n + 1)` apply. -/
+
+private theorem list_wt_eq_vector {n : ℕ} (h : l.length = n) :
+    c.list.wt l = (c.vector n).wt ⟨l, h⟩ := by
+  subst h
   rw [list, transport_wt, sigma_wt]
   rfl
 
-private theorem list_ε_eq_vector : c.list.ε i l = (c.vector l.length).ε i ⟨l, rfl⟩ := by
+private theorem list_ε_eq_vector {n : ℕ} (h : l.length = n) :
+    c.list.ε i l = (c.vector n).ε i ⟨l, h⟩ := by
+  subst h
   rw [list, transport_ε, sigma_ε]
   rfl
 
-private theorem list_φ_eq_vector : c.list.φ i l = (c.vector l.length).φ i ⟨l, rfl⟩ := by
+private theorem list_φ_eq_vector {n : ℕ} (h : l.length = n) :
+    c.list.φ i l = (c.vector n).φ i ⟨l, h⟩ := by
+  subst h
   rw [list, transport_φ, sigma_φ]
   rfl
 
-private theorem list_e_eq_vector :
-    c.list.e i l = ((c.vector l.length).e i ⟨l, rfl⟩).map Subtype.val := by
+private theorem list_e_eq_vector {n : ℕ} (h : l.length = n) :
+    c.list.e i l = ((c.vector n).e i ⟨l, h⟩).map Subtype.val := by
+  subst h
   rw [list, transport_e, sigma_e, Option.map_map]
   rfl
 
-private theorem list_f_eq_vector :
-    c.list.f i l = ((c.vector l.length).f i ⟨l, rfl⟩).map Subtype.val := by
+private theorem list_f_eq_vector {n : ℕ} (h : l.length = n) :
+    c.list.f i l = ((c.vector n).f i ⟨l, h⟩).map Subtype.val := by
+  subst h
   rw [list, transport_f, sigma_f, Option.map_map]
   rfl
 
-private theorem consEquiv_symm_cons (h : (x :: l).length = l.length + 1) :
-    (consEquiv B l.length).symm ⟨x :: l, h⟩ = (x, ⟨l, rfl⟩) := rfl
+private theorem consEquiv_symm_cons {n : ℕ} (h : l.length = n) (h' : (x :: l).length = n + 1) :
+    (consEquiv B n).symm ⟨x :: l, h'⟩ = (x, ⟨l, h⟩) := rfl
 
 @[simp] theorem list_wt_nil : c.list.wt [] = 0 := by
-  rw [list_wt_eq_vector]
-  change (c.vector 0).wt ⟨[], _⟩ = 0
-  rw [vector_zero, transport_wt, trivial_wt]
+  rw [c.list_wt_eq_vector [] List.length_nil, vector_zero, transport_wt, trivial_wt]
 
 @[simp] theorem list_ε_nil : c.list.ε i [] = 0 := by
-  rw [list_ε_eq_vector]
-  change (c.vector 0).ε i ⟨[], _⟩ = 0
-  rw [vector_zero, transport_ε, trivial_ε]
+  rw [c.list_ε_eq_vector i [] List.length_nil, vector_zero, transport_ε, trivial_ε]
 
 @[simp] theorem list_φ_nil : c.list.φ i [] = 0 := by
-  rw [list_φ_eq_vector]
-  change (c.vector 0).φ i ⟨[], _⟩ = 0
-  rw [vector_zero, transport_φ, trivial_φ]
+  rw [c.list_φ_eq_vector i [] List.length_nil, vector_zero, transport_φ, trivial_φ]
 
 @[simp] theorem list_e_nil : c.list.e i [] = none := by
-  rw [list_e_eq_vector]
-  change Option.map _ ((c.vector 0).e i ⟨[], _⟩) = none
-  rw [vector_zero, transport_e, trivial_e, Option.map_none, Option.map_none]
+  rw [c.list_e_eq_vector i [] List.length_nil, vector_zero, transport_e, trivial_e, Option.map_none,
+    Option.map_none]
 
 @[simp] theorem list_f_nil : c.list.f i [] = none := by
-  rw [list_f_eq_vector]
-  change Option.map _ ((c.vector 0).f i ⟨[], _⟩) = none
-  rw [vector_zero, transport_f, trivial_f, Option.map_none, Option.map_none]
+  rw [c.list_f_eq_vector i [] List.length_nil, vector_zero, transport_f, trivial_f, Option.map_none,
+    Option.map_none]
 
 @[simp] theorem list_wt_cons : c.list.wt (x :: l) = c.wt x + c.list.wt l := by
-  rw [list_wt_eq_vector, list_wt_eq_vector]
-  change (c.vector (l.length + 1)).wt ⟨x :: l, _⟩ = _
-  rw [vector_succ, transport_wt, consEquiv_symm_cons, tensor_wt]
+  rw [c.list_wt_eq_vector (x :: l) List.length_cons, c.list_wt_eq_vector l rfl, vector_succ,
+    transport_wt, consEquiv_symm_cons x l rfl, tensor_wt]
 
 /-- `εᵢ` of `x :: l` is that of `x ⊗ l`. -/
 theorem list_ε_cons : c.list.ε i (x :: l) = (c.tensor c.list).ε i (x, l) := by
-  rw [tensor_ε, list_ε_eq_vector, list_ε_eq_vector]
-  change (c.vector (l.length + 1)).ε i ⟨x :: l, _⟩ = _
-  rw [vector_succ, transport_ε, consEquiv_symm_cons, tensor_ε]
+  rw [c.list_ε_eq_vector i (x :: l) List.length_cons, vector_succ, transport_ε,
+    consEquiv_symm_cons x l rfl, tensor_ε, tensor_ε, c.list_ε_eq_vector i l rfl]
 
 /-- `φᵢ` of `x :: l` is that of `x ⊗ l`. -/
 theorem list_φ_cons : c.list.φ i (x :: l) = (c.tensor c.list).φ i (x, l) := by
-  rw [tensor_φ, list_φ_eq_vector, list_φ_eq_vector, list_wt_eq_vector]
-  change (c.vector (l.length + 1)).φ i ⟨x :: l, _⟩ = _
-  rw [vector_succ, transport_φ, consEquiv_symm_cons, tensor_φ]
+  rw [c.list_φ_eq_vector i (x :: l) List.length_cons, vector_succ, transport_φ,
+    consEquiv_symm_cons x l rfl, tensor_φ, tensor_φ, c.list_φ_eq_vector i l rfl,
+    c.list_wt_eq_vector l rfl]
 
 /-- The raising operators act on `x :: l` as on `x ⊗ l`. -/
 theorem list_e_cons :
     c.list.e i (x :: l) = ((c.tensor c.list).e i (x, l)).map fun y => y.1 :: y.2 := by
-  rw [tensor_e, list_e_eq_vector, list_e_eq_vector, list_ε_eq_vector]
-  change Option.map _ ((c.vector (l.length + 1)).e i ⟨x :: l, _⟩) = _
-  rw [vector_succ, transport_e, consEquiv_symm_cons, tensor_e]
+  rw [c.list_e_eq_vector i (x :: l) List.length_cons, vector_succ, transport_e,
+    consEquiv_symm_cons x l rfl, tensor_e, tensor_e, c.list_e_eq_vector i l rfl,
+    c.list_ε_eq_vector i l rfl]
   split_ifs <;> simp only [Option.map_map] <;> rfl
 
 /-- The lowering operators act on `x :: l` as on `x ⊗ l`. -/
 theorem list_f_cons :
     c.list.f i (x :: l) = ((c.tensor c.list).f i (x, l)).map fun y => y.1 :: y.2 := by
-  rw [tensor_f, list_f_eq_vector, list_f_eq_vector, list_ε_eq_vector]
-  change Option.map _ ((c.vector (l.length + 1)).f i ⟨x :: l, _⟩) = _
-  rw [vector_succ, transport_f, consEquiv_symm_cons, tensor_f]
+  rw [c.list_f_eq_vector i (x :: l) List.length_cons, vector_succ, transport_f,
+    consEquiv_symm_cons x l rfl, tensor_f, tensor_f, c.list_f_eq_vector i l rfl,
+    c.list_ε_eq_vector i l rfl]
   split_ifs <;> simp only [Option.map_map] <;> rfl
 
 /-- The map `x ⊗ l ↦ x :: l`, as a morphism of crystals. It is a strict embedding. -/
@@ -228,12 +229,12 @@ theorem Hom.listCons_apply (x : B × List B) : Hom.listCons c x = some (x.1 :: x
 theorem Hom.isStrict_listCons : (Hom.listCons c).IsStrict where
   map_e i x := by
     obtain ⟨x, l⟩ := x
-    rw [listCons_apply, Option.bind_some, list_e_cons]
-    cases (c.tensor c.list).e i (x, l) <;> simp
+    rw [funext (listCons_apply c), Option.bind_some, list_e_cons]
+    exact Option.map_eq_bind.symm
   map_f i x := by
     obtain ⟨x, l⟩ := x
-    rw [listCons_apply, Option.bind_some, list_f_cons]
-    cases (c.tensor c.list).f i (x, l) <;> simp
+    rw [funext (listCons_apply c), Option.bind_some, list_f_cons]
+    exact Option.map_eq_bind.symm
 
 theorem Hom.isEmbedding_listCons : (Hom.listCons c).IsEmbedding :=
   isEmbedding_iff.2 ⟨fun x => by simp, fun x y h => Prod.ext (by simp_all) (by simp_all)⟩

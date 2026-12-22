@@ -107,11 +107,11 @@ theorem sigmaMk_apply (k : κ) (x : B k) : sigmaMk c k x = some ⟨k, x⟩ := (r
 /-- The inclusion of a summand is strict. -/
 theorem isStrict_sigmaMk (k : κ) : (sigmaMk c k).IsStrict where
   map_e i x := by
-    rw [sigmaMk_apply, Option.bind_some, sigma_e]
-    cases (c k).e i x <;> simp
+    rw [funext (sigmaMk_apply c k), Option.bind_some, sigma_e]
+    exact Option.map_eq_bind.symm
   map_f i x := by
-    rw [sigmaMk_apply, Option.bind_some, sigma_f]
-    cases (c k).f i x <;> simp
+    rw [funext (sigmaMk_apply c k), Option.bind_some, sigma_f]
+    exact Option.map_eq_bind.symm
 
 /-- The inclusion of a summand is an embedding. -/
 theorem isEmbedding_sigmaMk (k : κ) : (sigmaMk c k).IsEmbedding :=
