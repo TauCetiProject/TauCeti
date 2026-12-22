@@ -177,12 +177,12 @@ theorem kLine_eq_range_mulVecLin : D.kLine = LinearMap.range D.k.mulVecLin := by
 
 omit [DecidableEq n] in
 /-- The vectors of the line of `k` are the multiples of `k`. -/
-@[simp]
 theorem mem_kLine_iff {v : n → K} : v ∈ D.kLine ↔ ∃ a : K, a • D.k.col () = v :=
   Submodule.mem_span_singleton
 
 omit [DecidableEq n] in
 /-- The vector `k` lies on its line. -/
+@[simp]
 theorem k_col_mem_kLine : D.k.col () ∈ D.kLine :=
   Submodule.mem_span_singleton_self _
 
