@@ -48,6 +48,7 @@ theorem mapDerivedCategory_map_bijective_singleFunctor_shift (X Y : C)
       (X := X) (Y := Y) (n := n)
     have hD := (TStructure.t (C := D)).eq_zero_of_hom_ιHeart_obj_shift_neg (H := D) (X := F.obj X)
       (Y := F.obj Y) (n := n)
+    rw [ιHeart_eq_singleFunctor] at hC hD
     exact ⟨fun {f g} _ ↦ (hC f hn).trans (hC g hn).symm,
       fun g ↦ ⟨0, (hD _ hn).trans (hD g hn).symm⟩⟩
   obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
