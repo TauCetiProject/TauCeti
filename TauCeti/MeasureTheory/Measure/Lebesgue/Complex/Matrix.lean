@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.StdBasis
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.LinearAlgebra.Complex.Orientation
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
-import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
+import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Lebesgue measure on complex matrices in real coordinates
@@ -31,7 +31,7 @@ Adapted from the coordinates `e` in the proof of `New.RealPlace.exists_real_coor
 `src/New/Spanning/Bessel/SobolevBound.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright
 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean), for rectangular matrices
-of any finite index types and with the measure preserved by a product decomposition.
+of any finite index types, with the measure computed from the Haar measure of a product basis.
 -/
 
 public section
@@ -46,22 +46,25 @@ variable {m n : Type*} [Fintype m] [Fintype n]
 `(Matrix.stdBasis ℂ m n).complexToReal` preserves Lebesgue measure. -/
 theorem volume_preserving_stdBasis_complexToReal_equivFun_symm :
     MeasurePreserving (stdBasis ℂ m n).complexToReal.equivFun.symm volume volume := by
-  -- The index `((a, b), k)` goes to `inl (a, b)` for `k = 0` and to `inr (a, b)` for `k = 1`.
-  let e : (m × n) × Fin 2 ≃ (m × n) ⊕ (m × n) :=
-    (Equiv.prodComm _ _).trans ((finTwoEquiv.prodCongr (.refl _)).trans (Equiv.boolProdEquivSum _))
-  have h₁ := volume_measurePreserving_piCongrLeft (fun _ ↦ ℝ) e
-  have h₂ := (volume_preserving_complexToRealPi (ι := m × n)).symm
-    (complexToRealPi (m × n)).toHomeomorph.toMeasurableEquiv
-  have h₃ := measurePreserving_curry fun (_ : m) (_ : n) ↦ (volume : Measure ℂ)
-  simp only [← volume_pi] at h₃
-  refine ((volume_preserving_ofMeasurableEquiv m n ℂ).comp
-    (h₃.comp (h₂.comp h₁))).congr ?_ (ae_of_all _ fun x ↦ ?_)
+  classical
+  -- Up to reindexing, the coordinates are those of the product basis of `m → n → ℂ` built from
+  -- `Complex.basisOneI`, whose Haar measure is Lebesgue measure, read as a matrix.
+  let b : Module.Basis (Σ _ : m, Σ _ : n, Fin 2) ℝ (m → n → ℂ) :=
+    Pi.basis fun _ ↦ Pi.basis fun _ ↦ Complex.basisOneI
+  let σ : (Σ _ : m, Σ _ : n, Fin 2) ≃ (m × n) × Fin 2 :=
+    { toFun x := ((x.1, x.2.1), x.2.2)
+      invFun y := ⟨y.1.1, y.1.2, y.2⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  have h := (b.reindex σ).measurePreserving_equivFunL_symm
+  rw [Module.Basis.addHaar_reindex] at h
+  simp only [b, Module.Basis.addHaar_pi, Complex.addHaar_basisOneI, ← volume_pi] at h
+  refine ((volume_preserving_ofMeasurableEquiv m n ℂ).comp h).congr ?_ (ae_of_all _ fun x ↦ ?_)
   · exact (LinearMap.continuous_of_finiteDimensional
       (stdBasis ℂ m n).complexToReal.equivFun.symm.toLinearMap).measurable
-  · classical
-    ext a b
-    simp [e, Fintype.sum_prod_type, stdBasis_eq_single, single_apply, ite_and,
-      Finset.sum_add_distrib, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast,
-      finTwoEquiv]
+  · ext a c
+    change (b.reindex σ).equivFun.symm x a c = _
+    simp [b, σ, Module.Basis.equivFun_symm_apply, Fintype.sum_prod_type, ite_apply,
+      stdBasis_eq_single, single_apply, Pi.single_apply, ite_and, Finset.sum_add_distrib]
 
 end Matrix
