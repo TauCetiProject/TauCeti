@@ -153,7 +153,7 @@ private theorem exists_forall_exists_segments (hT : Continuous T) {P : ℕ → S
       exact (finite_lt_nat m).isOpen_biInter fun k _ ↦
         isOpen_lt ((hT.iterate k).dist continuous_const) continuous_const
     obtain ⟨N, hN⟩ := exists_eventually_preimage_prodMk_subset_of_directed hP.directed_ge hcl hopen
-      (y₀ := y) fun w hw ↦ by
+      (w₀ := y) fun w hw ↦ by
         obtain ⟨z, hz, hwz⟩ := hE (mem_iInter.1 hw)
         exact ⟨z, hz, fun k hk ↦ mem_dynEntourage.1 hwz k hk⟩
     refine ⟨N, m, hm₀, E, ?_, hN⟩
