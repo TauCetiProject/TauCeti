@@ -46,11 +46,11 @@ member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_t
 The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
 eventually contained in every open neighbourhood of the fibre over `w₀`
 (`IsClosed.eventually_preimage_prodMk_subset`). For compact `X` and a downward directed family of
-closed sets, this holds for the fibres of one member and a neighbourhood of the fibre of the
-intersection (`TauCeti.exists_eventually_preimage_prodMk_subset_of_directed`). A compact set `K`
-inside an open set `O ⊆ P × X`,
-with `P` Hausdorff, has one open `V ⊆ X` lying between the fibres of `K` and of `O` over all
-parameters near a given one (`IsCompact.exists_isOpen_eventually_preimage_prodMk_subset`).
+closed sets, every open neighbourhood of the fibre over `w₀` of the intersection contains the fibres
+over all `w` near `w₀` of some member of the family
+(`TauCeti.exists_eventually_preimage_prodMk_subset_of_directed`). A compact set `K` inside an open
+set `O ⊆ P × X`, with `P` Hausdorff, has one open `V ⊆ X` lying between the fibres of `K` and of `O`
+over all parameters near a given one (`IsCompact.exists_isOpen_eventually_preimage_prodMk_subset`).
 Swapping the factors of a product exchanges the compactness of `Prod.swap ⁻¹' s ∩ t ×ˢ u` and of
 `s ∩ u ×ˢ t` (`TauCeti.isCompact_preimage_swap_inter_prod_iff`).
 
