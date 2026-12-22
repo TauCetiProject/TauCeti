@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Orbit
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 
 /-!
 # Equivariant isomorphisms of homogeneous quotient schemes
@@ -19,7 +18,8 @@ homogeneous schemes with their given actions.
 
 The right-multiplication morphism `xP ↦ xgQ` is invertible exactly when `gQg⁻¹ = P`.
 Conversely, on a scheme representing `G/P` with its quotient action, the scheme-theoretic
-stabilizer of every rational point is a conjugate of `P`.
+stabilizer of every rational point is a conjugate of `P`. Over any commutative base ring,
+the stabilizer of a closed section represented by `g` is `gPg⁻¹`.
 The criterion is transported from the native fppf quotient to its representing schemes via
 `CommAlgCat.fullyFaithfulPointsSheafFunctor`.
 
@@ -39,6 +39,10 @@ open TauCeti TauCeti.CommHopfAlgCat
 
 universe u
 
+/-- Fix the bundled base so instance search can reuse Mathlib's braided spectrum functor. -/
+noncomputable local instance algSpecBraided {R : Type u} [CommRing R] :
+    (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
+
 section Ring
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R}
@@ -56,6 +60,76 @@ theorem isIso_representedQuotientRightMul_iff
     ← isIso_iff_of_reflects_iso _ (CommAlgCat.pointsSheafFunctor R),
     pointsSheafFunctor_map_representedQuotientRightMul,
     isIso_comp_left_iff, isIso_comp_right_iff]
+
+attribute [local instance] ModObj.regular
+
+variable [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) X]
+  [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
+    (representedQuotientProjection H I eI)]
+
+/-- The stabilizer of the identity coset in a represented quotient `G/P` is `P`,
+over any commutative base ring. -/
+theorem stabilizerHopfIdeal_representedQuotientProjection_one
+    [IsClosedImmersion
+      (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
+        representedQuotientProjection H I eI).left] :
+    SchemeAction.stabilizerHopfIdeal H
+      (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
+        representedQuotientProjection H I eI) = I := by
+  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
+  ext h
+  rw [SchemeAction.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff,
+    MulAction.mem_stabilizer_iff, ← Category.assoc, ← Hom.one_def,
+    ← map_one Spec.mapMulEquiv,
+    mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection, mul_one, eq_comm,
+    mapMulEquiv_comp_representedQuotientProjection_eq_iff, inv_one, one_mul]
+
+/-- The stabilizer of the image `x` of `g` in a represented quotient `G/P` is `gPg⁻¹`,
+over any commutative base ring, provided this section is closed. -/
+theorem stabilizerHopfIdeal_representedQuotientProjection
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
+    (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X) [IsClosedImmersion x.left]
+    (hx : Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI = toUnit _ ≫ x) :
+    SchemeAction.stabilizerHopfIdeal H x = I.conjugate g := by
+  -- Give the spectrum functor's unit its explicit relative-spectrum codomain so rewriting
+  -- does not need to unfold its image of the monoidal unit.
+  let ε : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R)) :=
+    Functor.LaxMonoidal.ε (algSpec (CommRingCat.of R))
+  let p := ε ≫ Spec.mapMulEquiv g
+  let x₀ := η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
+    representedQuotientProjection H I eI
+  have hp : toUnit _ ≫ p = Spec.mapMulEquiv g := by
+    dsimp only [p]
+    have : IsIso ε :=
+      inferInstanceAs (IsIso (Functor.LaxMonoidal.ε (algSpec (CommRingCat.of R))))
+    have hε : toUnit _ ≫ ε = 𝟙 _ := by
+      rw [toUnit_unique (toUnit _) (inv ε), IsIso.inv_hom_id]
+    rw [← Category.assoc, hε, Category.id_comp]
+  have hbase : ε ≫ Spec.mapMulEquiv
+      (1 : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) ≫
+        representedQuotientProjection H I eI = x₀ := by
+    simp only [map_one, Hom.one_def, ← Category.assoc, toUnit_unique (_ ≫ _) (toUnit _),
+      toUnit_unit, Category.id_comp, x₀]
+  have hpx : p • x₀ = x := by
+    calc
+      p • x₀ = (ε ≫ Spec.mapMulEquiv g) •
+          (ε ≫ Spec.mapMulEquiv 1 ≫ representedQuotientProjection H I eI) := by
+        rw [hbase]
+      _ = ε ≫ Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI := by
+        rw [← ModObj.comp_smul]
+        exact congrArg (ε ≫ ·) (by simpa only [mul_one] using
+          mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eI g 1)
+      _ = x := by
+        simpa only [← Category.assoc, toUnit_unique (_ ≫ _) (toUnit _), toUnit_unit,
+          Category.id_comp] using congrArg (ε ≫ ·) hx
+  have : IsClosedImmersion x₀.left := by
+    have hx₀ : p⁻¹ • x = x₀ := by rw [← hpx, inv_smul_smul]
+    rw [← hx₀]
+    infer_instance
+  simpa only [hpx, hp, MulEquiv.symm_apply_apply, x₀,
+    stabilizerHopfIdeal_representedQuotientProjection_one] using
+    SchemeAction.stabilizerHopfIdeal_smul H x₀ p
 
 end Ring
 
@@ -102,17 +176,7 @@ theorem exists_conjugate_eq_stabilizerHopfIdeal (x : 𝟙_ (Over (Spec (CommRing
       I.conjugate g = SchemeAction.stabilizerHopfIdeal H x := by
   obtain ⟨p, hp⟩ :=
     exists_mapMulEquiv_comp_representedQuotientProjection_eq H I eI (toUnit _ ≫ x)
-  refine ⟨p, HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_⟩
-  ext h
-  -- The point `x`, seen over `A`, is the image of the extended point `p`.
-  have hx : toUnit ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of k))) ≫ x =
-      Spec.mapMulEquiv (HopfAlgebra.extendPoint H A p) ≫ representedQuotientProjection H I eI := by
-    rw [mapMulEquiv_extendPoint, Category.assoc, hp, ← Category.assoc, toUnit_unique (_ ≫ _)]
-  rw [← extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
-    SchemeAction.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff,
-    MulAction.mem_stabilizer_iff, hx,
-    mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection, eq_comm,
-    mapMulEquiv_comp_representedQuotientProjection_eq_iff, mul_assoc]
+  exact ⟨p, (stabilizerHopfIdeal_representedQuotientProjection eI p x hp).symm⟩
 
 end AlgClosed
 
