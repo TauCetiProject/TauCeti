@@ -80,15 +80,10 @@ theorem card_mul_le_of_singular_at [Fintype R] [Fintype S] {φ : R →+* S}
   suffices Function.Injective f by
     simpa only [Fintype.card_prod, Fintype.card_coe] using Fintype.card_le_of_injective f this
   rintro ⟨a, v⟩ ⟨a', w⟩ heq
-  have h (a : t) (v) : form (φ ∘ (a.val + lift v)) = form (φ ∘ a.val) + form (b v) := by
-    rw [← form_add, ← hlift v]
-    congr 1
-    ext i
-    simp
   -- Reduction sends each translate to the corresponding sum over S.
   have he := congrArg (fun u ↦ form (φ ∘ u)) heq
   dsimp only [f] at he
-  rw [h, h] at he
+  simp only [map_comp_add, hlift, form_add] at he
   obtain ⟨ha, ha'⟩ := ht a a.property
   obtain ⟨hw, hw'⟩ := ht a' a'.property
   have hvw : v = w := by
