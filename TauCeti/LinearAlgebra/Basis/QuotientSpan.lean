@@ -35,8 +35,7 @@ based submodule: there `R = ℚ(v)`, `A` is `ℤ[v, v⁻¹]`, and `L` is the int
 * `Module.Basis.span_range_inf_span_image`: the `A`-span of part of a basis is the intersection of
   `L` with the `R`-span.
 * `Module.Basis.map_mkQ_span_range`: the image of `L` in the quotient.
-* `Module.Basis.disjoint_span_image_compl`, `Module.Basis.span_image_sup_span_image_compl`: the two
-  complementary summands of `L`.
+* `Module.Basis.isCompl_submoduleOf_span_image`: the two complementary summands of `L`.
 
 ## References
 
@@ -102,6 +101,16 @@ theorem disjoint_span_image_compl : Disjoint (span A (b '' s)) (span A (b '' s�
   refine disjoint_def.2 fun x hx hx' ↦ ?_
   exact disjoint_def.1 (b.linearIndependent.disjoint_span_image disjoint_compl_right) x
     (span_le_restrictScalars A R _ hx) (span_le_restrictScalars A R _ hx')
+
+/-- **The span of part of a basis is a direct summand of the lattice.** Inside the `A`-span of `b`,
+the `A`-spans of the `b i` with `i ∈ s` and with `i ∉ s` are complementary submodules. -/
+theorem isCompl_submoduleOf_span_image :
+    IsCompl ((span A (b '' s)).submoduleOf (span A (Set.range b)))
+      ((span A (b '' sᶜ)).submoduleOf (span A (Set.range b))) := by
+  refine ⟨disjoint_def.2 fun x hx hx' ↦
+    Subtype.ext (disjoint_def.1 (b.disjoint_span_image_compl s) x hx hx'), ?_⟩
+  rw [codisjoint_iff, ← submoduleOf_sup_of_le (span_mono (Set.image_subset_range b s))
+    (span_mono (Set.image_subset_range b sᶜ)), span_image_sup_span_image_compl, submoduleOf_self]
 
 /-- The `A`-span of part of a basis `b` is the intersection of the `A`-span of `b` with the `R`-span
 of that part. -/
