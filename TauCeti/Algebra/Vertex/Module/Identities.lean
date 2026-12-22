@@ -30,8 +30,9 @@ namespace TauCeti.FormalVertexAxioms.WeakModule
 
 open scoped VertexOperator
 
--- The two Jacobi boundary specializations have the same binomial support reduction.
-private theorem finsum_choose_zero_mul_smul {X : Type*} [AddCommGroup X]
+/-- A sum weighted by the binomial coefficients `0 choose i` reduces to its term at `i = 0`. This
+evaluates the sums in a Jacobi identity at its boundary indices. -/
+theorem finsum_choose_zero_mul_smul {X : Type*} [AddCommGroup X]
     (c : ℕ → ℤ) (f : ℕ → X) :
     (∑ᶠ i : ℕ, (c i * Ring.choose (0 : ℤ) i) • f i) = c 0 • f 0 := by
   rw [finsum_eq_single _ 0 (fun i hi ↦ by
