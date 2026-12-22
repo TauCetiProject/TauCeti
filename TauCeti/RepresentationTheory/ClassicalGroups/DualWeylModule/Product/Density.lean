@@ -101,35 +101,6 @@ theorem evalMulLeft_mem_span_prodSchurMatrix (z : C(X, Φ → Matrix (Fin N) (Fi
 
 end Span
 
-section RapidWeights
-
-/-- The weakly decreasing row lengths `d` whose beta-numbers `d j + (N - 1 - j)` decrease by a
-factor of more than `B` at each step. -/
-private def rapidWeights (B N : ℕ) : Set (Fin N → ℕ) :=
-  {d | Antitone d ∧ ∀ i j : Fin N, i < j → B * (d j + (N - 1 - j)) < d i + (N - 1 - i)}
-
-/-- Raising the first row length by one keeps the beta-numbers rapidly decreasing. -/
-private theorem add_single_mem_rapidWeights {B : ℕ} [NeZero N] {d : Fin N → ℕ}
-    (hd : d ∈ rapidWeights B N) : d + Pi.single 0 1 ∈ rapidWeights B N := by
-  have hle (i : Fin N) : d i ≤ (d + Pi.single 0 1 : Fin N → ℕ) i := Nat.le_add_right _ _
-  have heq {i j : Fin N} (hij : i < j) : (d + Pi.single 0 1 : Fin N → ℕ) j = d j := by
-    simp [((Fin.zero_le i).trans_lt hij).ne']
-  refine ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩
-  · rcases hij.eq_or_lt with rfl | hij
-    · exact le_rfl
-    · exact (heq hij).trans_le ((hd.1 hij.le).trans (hle i))
-  · rw [heq hij]
-    exact (hd.2 i j hij).trans_le (Nat.add_le_add_right (hle i) _)
-
-/-- Row lengths with rapidly decreasing beta-numbers are those of a free Young diagram. -/
-private theorem exists_rowLen_eq_of_mem_rapidWeights {B : ℕ} {d : Fin N → ℕ}
-    (hd : d ∈ rapidWeights B N) :
-    ∃ μ : YoungDiagram, μ.IsFree B N ∧ ∀ i : Fin N, μ.rowLen i = d i :=
-  ⟨YoungDiagram.ofRowLensFin d hd.1, YoungDiagram.isFree_ofRowLensFin hd.1 hd.2,
-    YoungDiagram.rowLen_ofRowLensFin d hd.1⟩
-
-end RapidWeights
-
 section Zero
 
 variable [CommRing k] [TopologicalSpace k] [IsTopologicalRing k]
@@ -180,13 +151,12 @@ theorem mem_topologicalClosure_span_prodSchurMatrix (z : C(X, Φ → Matrix (Fin
   -- the lower triangular matrix with the entry `v b` at each place `s ≤ b` of row `b`
   let y : Matrix (Fin N) (Fin N) k := Matrix.of fun b s ↦ if s ≤ b then v b else 0
   have hy : y.IsLowerTriangular := fun b s (hbs : b < s) ↦ by simp [y, hbs]
-  obtain ⟨d, hd⟩ : (rapidWeights B N).Nonempty :=
-    YoungDiagram.exists_antitone_forall_mul_lt B N
-  obtain ⟨μ, hμ, hμd⟩ := exists_rowLen_eq_of_mem_rapidWeights hd
+  obtain ⟨d, hd⟩ := YoungDiagram.exists_isRapidlyDecreasing B N
+  obtain ⟨μ, hμ, hμd⟩ := hd.exists_isFree_rowLen_eq
   have hμN := hμ.colLen_zero_le
   refine Submodule.topologicalClosure_mono (fun f hf ↦ ?_)
     (mem_topologicalClosure_evalMulLeftSubmodule_of_isUnit z (fun _ ↦ y)
-      (D := {d | ∀ τ, d τ ∈ rapidWeights B N}) (fun d hd τ σ ↦ ?_) hL hv
+      (D := {d | ∀ τ, YoungDiagram.IsRapidlyDecreasing B (d τ)}) (fun d hd τ σ ↦ ?_) hL hv
       (fun _ b ↦ by simp [y]) φ (fun _ _ h ↦ hφ h) hz (d := fun _ ↦ d) (fun _ ↦ hd)
       (w := ∏ τ : Φ, rename (Sigma.mk τ)
         (bideterminant k μ hμN (ssytFilling (BoundedSSYT.highestWeight μ hμN)))) ?_ ?_)
@@ -194,14 +164,14 @@ theorem mem_topologicalClosure_span_prodSchurMatrix (z : C(X, Φ → Matrix (Fin
     obtain ⟨F, hF, rfl⟩ := mem_evalMulLeftSubmodule.1 hf
     refine (iSup₂_le fun d hd G hG ↦ ?_ : _ ≤ (Submodule.span k _).comap
       (z.evalMulLeft fun _ ↦ y).toLinearMap) hF
-    choose ν hν hνd using fun τ ↦ exists_rowLen_eq_of_mem_rapidWeights (hd τ)
+    choose ν hν hνd using fun τ ↦ (hd τ).exists_isFree_rowLen_eq
     obtain rfl : (fun τ (s : Fin N) ↦ (ν τ).rowLen s) = d := funext₂ hνd
     refine Submodule.span_mono ?_
       (evalMulLeft_mem_span_prodSchurMatrix z _ (fun τ ↦ (hν τ).colLen_zero_le) hG)
     rintro ψ ⟨T, U, h⟩
     exact ⟨ν, hν, T, U, h⟩
   · rcases eq_or_ne σ τ with rfl | hστ
-    · simpa using add_single_mem_rapidWeights (hd σ)
+    · simpa using (hd σ).add_single_zero
     · simpa [Pi.single_eq_of_ne hστ] using hd σ
   · simpa only [hμd] using prod_rename_bideterminant_mem_multiDualWeylModule (R := k)
       (N := fun _ : Φ ↦ N) (n := fun _ ↦ N) (fun _ ↦ μ) (fun _ ↦ hμN)
