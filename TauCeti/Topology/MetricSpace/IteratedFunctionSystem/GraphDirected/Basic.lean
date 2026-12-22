@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 /-!
@@ -24,7 +23,7 @@ system `G.toIFS` with the same maps and ratios. So the maps `G.toIFS.wordMap σ`
 ratios `G.toIFS.wordRatio σ` and their Lipschitz bounds are those of `TauCeti.IFS`:
 `TauCeti.IFS.lipschitzWith_wordMap` says that the map of a word is Lipschitz with the ratio of the
 word, and `TauCeti.IFS.wordRatio_le_maxRatio_pow` bounds the ratio of a word of length `k` by the
-`k`-th power of the largest ratio. A path
+`k`-th power of the supremum of the edge ratios (`G.toIFS.maxRatio`). A path
 from a vertex `v` is a list of edges `σ = [e₁, ..., eₖ]` with `G.src e₁ = v` and
 `G.src eⱼ₊₁ = G.tgt eⱼ` (`TauCeti.GraphIFS.IsPathFrom`), and `TauCeti.GraphIFS.pathEnd` gives
 its last vertex. Paths are lists and not Mathlib's `Quiver.Path`: the edges form one flat type
@@ -32,7 +31,12 @@ with source and target maps, and lists are the index type of `TauCeti.IFS.wordMa
 
 For an attractor `K`, every `K v` is the union of the images
 `G.toIFS.wordMap σ '' K (G.pathEnd v σ)` over the paths `σ` from `v` of each fixed length
-(`TauCeti.GraphIFS.IsAttractor.iUnion_wordMap_image_eq`).
+(`TauCeti.GraphIFS.IsAttractor.iUnion_wordMap_image_eq`). The three proofs of this decomposition
+have the same structure as the proofs of `TauCeti.IFS.IsAttractor.wordMap_image_subset`,
+`TauCeti.IFS.IsAttractor.exists_mem_wordMap_image` and
+`TauCeti.IFS.IsAttractor.iUnion_wordMap_image_eq` for an iterated function system. The inclusion
+of the images holds for every family of sets that the maps of the edges preserve
+(`TauCeti.GraphIFS.wordMap_image_subset`).
 
 An iterated function system is the graph-directed system with one vertex and all edges loops
 (`TauCeti.IFS.toGraphIFS`): the attractors and the similarity conditions of the two agree
@@ -56,8 +60,8 @@ namespace TauCeti
 /-- A graph-directed system on a metric space `X`: a directed multigraph with vertex type `V`
 and edge type `ι` (each edge `e` runs from `src e` to `tgt e`), and for each edge a map
 `toFun e : X → X` with a Lipschitz bound `ratio e ∈ (0, 1)`. The maps and the ratios form the
-iterated function system `toIFS`. The map of an edge `e` carries the set of its target vertex into
-the set of its source vertex. -/
+iterated function system `toIFS`. For an attractor `K` of a system `G`, the map of an edge `e`
+carries the set `K (G.tgt e)` into the set `K (G.src e)`. -/
 structure GraphIFS (V : Type*) (ι : Type*) (X : Type*) [MetricSpace X] extends IFS ι X where
   /-- The source vertex of each edge. -/
   src : ι → V
@@ -76,9 +80,10 @@ instance : CoeFun (GraphIFS V ι X) fun _ => ι → X → X := ⟨fun G ↦ ⇑G
 def IsAttractor (G : GraphIFS V ι X) (K : V → Set X) : Prop :=
   ∀ v, IsCompact (K v) ∧ (K v).Nonempty ∧ ⋃ (e : ι) (_ : G.src e = v), G e '' K (G.tgt e) = K v
 
-/-- The maps are similarities with exactly the prescribed ratios. -/
-def IsSimilarity (G : GraphIFS V ι X) : Prop :=
-  ∀ e x y, dist (G e x) (G e y) = G.ratio e * dist x y
+/-- The maps are similarities with exactly the prescribed ratios: the iterated function system
+`G.toIFS` is a similarity system. -/
+abbrev IsSimilarity (G : GraphIFS V ι X) : Prop :=
+  G.toIFS.IsSimilarity
 
 /-- The defining property of an attractor of `G`. -/
 theorem isAttractor_iff {G : GraphIFS V ι X} {K : V → Set X} :
@@ -89,11 +94,6 @@ theorem isAttractor_iff {G : GraphIFS V ι X} {K : V → Set X} :
 /-- The defining property of a similarity system. -/
 theorem isSimilarity_iff {G : GraphIFS V ι X} :
     G.IsSimilarity ↔ ∀ e x y, dist (G e x) (G e y) = G.ratio e * dist x y :=
-  Iff.rfl
-
-/-- `G` is a similarity system exactly when its iterated function system `G.toIFS` is one. -/
-@[simp]
-theorem isSimilarity_toIFS_iff {G : GraphIFS V ι X} : G.toIFS.IsSimilarity ↔ G.IsSimilarity :=
   ⟨fun h ↦ h.dist_image, fun h ↦ ⟨h⟩⟩
 
 variable (G : GraphIFS V ι X)
@@ -135,11 +135,47 @@ theorem pathEnd_nil (v : V) : G.pathEnd v [] = v :=
 theorem pathEnd_cons (v : V) (e : ι) (σ : List ι) : G.pathEnd v (e :: σ) = G.pathEnd (G.tgt e) σ :=
   (rfl)
 
+/-- The list `σ ++ τ` is a path from `v` exactly when `σ` is a path from `v` and `τ` is a path from
+the last vertex of `σ`. -/
+@[simp]
+theorem isPathFrom_append (v : V) (σ τ : List ι) :
+    G.IsPathFrom v (σ ++ τ) ↔ G.IsPathFrom v σ ∧ G.IsPathFrom (G.pathEnd v σ) τ := by
+  induction σ generalizing v with
+  | nil => simp
+  | cons e σ ih => simp [ih, and_assoc]
+
+/-- The path `σ ++ τ` from `v` ends where the path `τ` from the last vertex of `σ` ends. -/
+@[simp]
+theorem pathEnd_append (v : V) (σ τ : List ι) :
+    G.pathEnd v (σ ++ τ) = G.pathEnd (G.pathEnd v σ) τ := by
+  induction σ generalizing v with
+  | nil => simp
+  | cons e σ ih => simp [ih]
+
+variable {G}
+
+/-- Let `U` be a family of sets, one for each vertex. If the map of each edge sends the set of its
+target vertex into the set of its source vertex, then the map of a path from `v` sends the set of
+its last vertex into `U v`. -/
+theorem wordMap_image_subset {U : V → Set X} (hU : ∀ e, G e '' U (G.tgt e) ⊆ U (G.src e)) {v : V}
+    {σ : List ι} (hσ : G.IsPathFrom v σ) : G.toIFS.wordMap σ '' U (G.pathEnd v σ) ⊆ U v := by
+  induction σ generalizing v with
+  | nil =>
+    rw [IFS.wordMap_nil, image_id, pathEnd_nil]
+  | cons e σ ih =>
+    obtain ⟨rfl, hσ'⟩ := (G.isPathFrom_cons v e σ).1 hσ
+    rw [IFS.wordMap_cons, image_comp, pathEnd_cons]
+    exact (image_mono (ih hσ')).trans (hU e)
+
 /-! ### Attractors -/
 
-variable {G} {K : V → Set X}
+variable {K : V → Set X}
 
 namespace IsAttractor
+
+/-- Each set `K v` of an attractor `K` is compact. -/
+theorem isCompact (hK : G.IsAttractor K) (v : V) : IsCompact (K v) :=
+  (hK v).1
 
 /-- Each set `K v` of an attractor `K` is nonempty. -/
 theorem nonempty (hK : G.IsAttractor K) (v : V) : (K v).Nonempty :=
@@ -159,14 +195,8 @@ theorem image_subset (hK : G.IsAttractor K) (e : ι) : G e '' K (G.tgt e) ⊆ K 
 
 /-- For an attractor `K`, the map of a path from `v` sends the set of its last vertex into `K v`. -/
 theorem wordMap_image_subset (hK : G.IsAttractor K) {v : V} {σ : List ι}
-    (hσ : G.IsPathFrom v σ) : G.toIFS.wordMap σ '' K (G.pathEnd v σ) ⊆ K v := by
-  induction σ generalizing v with
-  | nil =>
-    rw [IFS.wordMap_nil, image_id, pathEnd_nil]
-  | cons e σ ih =>
-    obtain ⟨rfl, hσ'⟩ := (G.isPathFrom_cons v e σ).1 hσ
-    rw [IFS.wordMap_cons, image_comp, pathEnd_cons]
-    exact (image_mono (ih hσ')).trans (hK.image_subset e)
+    (hσ : G.IsPathFrom v σ) : G.toIFS.wordMap σ '' K (G.pathEnd v σ) ⊆ K v :=
+  GraphIFS.wordMap_image_subset hK.image_subset hσ
 
 /-- For an attractor `K`, every point of `K v` lies in the image of the set of the last vertex
 under the map of some path from `v` of each given length. -/
@@ -238,10 +268,10 @@ theorem isAttractor_toGraphIFS_iff {K : Set X} :
 /-- `F` is a similarity system exactly when the one-vertex system `F.toGraphIFS` is one. -/
 @[simp]
 theorem isSimilarity_toGraphIFS_iff : F.toGraphIFS.IsSimilarity ↔ F.IsSimilarity := by
-  rw [← GraphIFS.isSimilarity_toIFS_iff, toIFS_toGraphIFS]
+  rw [GraphIFS.IsSimilarity, toIFS_toGraphIFS]
 
-/-- A common fixed point `x` of the maps of `F` gives the attractor `{x}` at the one vertex of
-`F.toGraphIFS`. -/
+/-- A common fixed point `x` of the maps of `F`, for a nonempty family of maps, gives the
+attractor `{x}` at the one vertex of `F.toGraphIFS`. -/
 example [Nonempty ι] {x : X} (hx : ∀ i, F i x = x) : F.toGraphIFS.IsAttractor fun _ ↦ {x} :=
   F.isAttractor_toGraphIFS_iff.2 (isAttractor_singleton_iff.2 hx)
 
