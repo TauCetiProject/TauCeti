@@ -36,8 +36,6 @@ integrable. For every `η ∈ H`, the **Bessel function** `y ↦ 𝔟_x(τ(y) η
 * `TauCeti.besselModelLinearMap`: under the same hypothesis, `𝔟_x` is linear on that span.
 * `TauCeti.besselModelLinearMap_eq_zero_iff`: this linear map is zero exactly when the Bessel
   average of `g ↦ ⟪ξ, τ(g) η⟫` vanishes identically.
-* `TauCeti.inner_besselModelMap_map`: for a right-invariant `ν`, the sesquilinear form
-  `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` is invariant under `(w, z) ↦ (τ(j r) w, ρ(r) z)`.
 
 ## References
 
@@ -190,14 +188,5 @@ diverge, both sides are `0`). -/
     besselModelMap ν j τ ρ ξ v x (τ (j r) w) = ρ r (besselModelMap ν j τ ρ ξ v x w) := by
   rw [besselModelMap_apply_eq_besselAverage, besselModelMap_eq_besselAverage, ← mul_one (j r),
     besselAverage_mul]
-
-/-- For a right-invariant measure `ν` and an inner product space `E`, the sesquilinear form
-`(w, z) ↦ ⟪z, 𝔟_x(w)⟫` is invariant under `(w, z) ↦ (τ(j r) w, ρ(r) z)`. -/
-theorem inner_besselModelMap_map {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    {ρ : S →* E ≃ₗᵢ[ℂ] E} {v : E} [MeasurableMul S] [ν.IsMulRightInvariant] (r : S) (w : H)
-    (z : E) :
-    ⟪ρ r z, besselModelMap ν j τ ρ ξ v x (τ (j r) w)⟫_ℂ =
-      ⟪z, besselModelMap ν j τ ρ ξ v x w⟫_ℂ := by
-  rw [besselModelMap_map, LinearIsometryEquiv.inner_map_map]
 
 end TauCeti
