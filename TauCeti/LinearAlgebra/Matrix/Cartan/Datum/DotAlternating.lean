@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
-import Mathlib.Data.Finsupp.Interval
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 
 /-!
 # Expansions of reflection-invariant characters
@@ -19,9 +20,10 @@ dimension at the weight `ν` of a combination `∑_μ c(μ) ch M(μ)` of charact
 Suppose that `P ξ - P (ξ - αᵢ)` is invariant under the simple reflection `sᵢ`, and that a function
 `ch ν = ∑_μ c(μ) P(μ - ν)`, with `c` supported on `λ - Q⁺`, is invariant under `sᵢ`. Then `c` is
 alternating for the dot action of `sᵢ`: `c (sᵢ μ - αᵢ) = -c μ`
-(`TauCeti.CartanDatum.apply_reflection_sub_root_eq_neg`). This is the step of the proof of the
-Weyl–Kac character formula that is usually written `sᵢ (e^ρ R) = -e^ρ R` for the denominator `R`.
-Here neither `ρ` nor a completed group algebra is used.
+(`TauCeti.CartanDatum.apply_reflection_sub_root_eq_neg`). In the proof of the Weyl–Kac character
+formula, with denominator `R`, the hypothesis on `P` is the form without `ρ` of the identity
+`sᵢ (e^ρ R) = -e^ρ R`, and the conclusion is the next step, `sᵢ (e^ρ R ch) = -e^ρ R ch`, read off
+on coefficients. Here neither `ρ` nor a completed group algebra is used.
 
 For the proof, `g ξ = P ξ - P (ξ - αᵢ)` is supported on `Q⁺`, is invariant under `sᵢ`, and so
 vanishes at `n αᵢ` for `n ≠ 0`. The invariance of `ch` gives `∑_μ d(μ) g(μ - ν) = 0` for every `ν`,
@@ -43,30 +45,6 @@ local notation "Σα" => Finsupp.linearCombination ℕ D.root
 
 private theorem sum_root_injective : Function.Injective Σα :=
   D.linearIndependent_root.restrict_scalars' ℕ
-
-private theorem linearCombination_natCast (γ : ι →₀ ℕ) :
-    Finsupp.linearCombination ℤ D.root (γ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero) = Σα γ := by
-  induction γ using Finsupp.induction_linear with
-  | zero => simp
-  | add a b ha hb => rw [Finsupp.mapRange_add Nat.cast_add, map_add, map_add, ha, hb]
-  | single i n => simp
-
-/-- Only finitely many weights lie between two given weights. -/
-private theorem finite_between (lam ν : X) :
-    {μ : X | (∃ γ : ι →₀ ℕ, μ + Σα γ = lam) ∧ ∃ δ : ι →₀ ℕ, ν + Σα δ = μ}.Finite := by
-  classical
-  by_cases h : ∃ β, ν + Σα β = lam
-  · obtain ⟨β, hβ⟩ := h
-    refine ((Set.finite_Iic β).image fun δ => ν + Σα δ).subset ?_
-    rintro _ ⟨⟨γ, hγ⟩, δ, rfl⟩
-    refine ⟨δ, ?_, rfl⟩
-    have : δ + γ = β := D.sum_root_injective <| by
-      rw [map_add]
-      exact add_left_cancel (a := ν) (by rw [← add_assoc, hγ, hβ])
-    exact Set.mem_Iic.mpr (this ▸ le_self_add)
-  · refine Set.finite_empty.subset ?_
-    rintro _ ⟨⟨γ, hγ⟩, δ, rfl⟩
-    exact h ⟨δ + γ, by rw [map_add, ← add_assoc, hγ]⟩
 
 section Difference
 
@@ -117,7 +95,7 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → ℤ} {lam : X}
     obtain ⟨γ, n, hγ, hn⟩ := hd μ hμ
     exact ⟨γ, hγ, μ, hμ, n, hn⟩
   obtain ⟨γ, ⟨hγi, μ, hμ, n, hn⟩, hmin⟩ :=
-    (measure (Finsupp.degree : (ι →₀ ℕ) → ℕ)).wf.has_min S hS
+    exists_minimalFor_of_wellFoundedLT (· ∈ S) (Finsupp.degree : (ι →₀ ℕ) → ℕ) hS
   refine hμ ?_
   rw [← h μ, finsum_eq_single _ μ, sub_self, hg0, mul_one]
   intro κ hκ
@@ -125,24 +103,25 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → ℤ} {lam : X}
   obtain ⟨δ, hδ⟩ := hg _ (right_ne_zero_of_mul h0)
   obtain ⟨γ', m, hγ'i, hm⟩ := hd κ (left_ne_zero_of_mul h0)
   -- Compare the coefficients at the simple roots other than `αᵢ`.
-  have hrel : δ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero +
-      γ'.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero =
-        γ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero + Finsupp.single i (m - n) := by
+  have hrel : δ.mapRange (algebraMap ℕ ℤ) (map_zero _) +
+      γ'.mapRange (algebraMap ℕ ℤ) (map_zero _) =
+        γ.mapRange (algebraMap ℕ ℤ) (map_zero _) + Finsupp.single i (m - n) := by
     refine D.linearIndependent_root ?_
-    rw [map_add, map_add, linearCombination_natCast, linearCombination_natCast,
-      linearCombination_natCast, Finsupp.linearCombination_single, hδ]
+    rw [map_add, map_add, Finsupp.linearCombination_mapRange_algebraMap,
+      Finsupp.linearCombination_mapRange_algebraMap, Finsupp.linearCombination_mapRange_algebraMap,
+      Finsupp.linearCombination_single, hδ]
     linear_combination (norm := module) hm - hn
   have hj (j : ι) (hji : j ≠ i) : δ j + γ' j = γ j := by
     have := DFunLike.congr_fun hrel j
-    simp only [add_apply, Finsupp.mapRange_apply, Finsupp.single_eq_of_ne hji, add_zero] at this
+    simp only [add_apply, Finsupp.mapRange_apply, Finsupp.single_eq_of_ne hji, add_zero,
+      eq_natCast] at this
     exact_mod_cast this
   have hγ : γ = γ' + δ.erase i := by
     ext j
     obtain rfl | hji := eq_or_ne j i
     · simp [hγi, hγ'i]
     · rw [add_apply, Finsupp.erase_ne hji, ← hj j hji, add_comm]
-  have hdeg := hmin γ' ⟨hγ'i, κ, left_ne_zero_of_mul h0, m, hm⟩
-  change ¬γ'.degree < γ.degree at hdeg
+  have hdeg := hmin (j := γ') ⟨hγ'i, κ, left_ne_zero_of_mul h0, m, hm⟩
   rw [hγ, map_add] at hdeg
   have he : δ.erase i = 0 := by rw [← Finsupp.degree_eq_zero_iff]; omega
   have hδi : δ = Finsupp.single i (δ i) := by
@@ -156,10 +135,18 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → ℤ} {lam : X}
 private theorem finite_support_mul {c f : X → ℤ} {lam : X}
     (hf : ∀ ξ, f ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ)
     (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam) (ν : X) :
-    (Function.support fun κ => c κ * f (κ - ν)).Finite :=
-  (D.finite_between lam ν).subset fun κ hκ => by
-    obtain ⟨δ, hδ⟩ := hf _ (right_ne_zero_of_mul hκ)
-    exact ⟨hc κ (left_ne_zero_of_mul hκ), δ, by rw [hδ, add_sub_cancel]⟩
+    (Function.support fun κ => c κ * f (κ - ν)).Finite := by
+  have hmem (γ : ι →₀ ℕ) : Σα γ ∈ Submodule.span ℕ (Set.range D.root) :=
+    Finsupp.range_linearCombination ℕ (v := D.root) ▸ LinearMap.mem_range_self _ γ
+  have hv : LinearIndependent ℕ D.root := D.linearIndependent_root.restrict_scalars' ℕ
+  refine ((hv.finite_pairs_sub_mem_natSpan lam 0 ν).image Prod.fst).subset fun κ hκ => ?_
+  obtain ⟨γ, hγ⟩ := hc κ (left_ne_zero_of_mul hκ)
+  obtain ⟨δ, hδ⟩ := hf _ (right_ne_zero_of_mul hκ)
+  refine ⟨(κ, ν - κ), ⟨?_, ?_, add_sub_cancel κ ν⟩, rfl⟩
+  · rw [← hγ, add_sub_cancel_left]
+    exact hmem γ
+  · rw [zero_sub, neg_sub, ← hδ]
+    exact hmem δ
 
 /-- If `ch ν - ch (ν + αᵢ) = ∑_κ c(κ) g(κ - ν)` with `g` and `ch` invariant under `sᵢ`, then the
 sums `∑_κ d(κ) g(κ - ν)` vanish for `d κ = c (sᵢ κ) + c (κ - αᵢ)`. -/
@@ -172,12 +159,12 @@ private theorem finsum_add_mul_eq_zero {i : ι} {g c ch : X → ℤ} {lam : X}
   have hs1 : (Function.support fun κ => c (D.reflection i κ) * g (κ - ν)).Finite := by
     refine ((D.finite_support_mul hg hc (D.reflection i ν)).preimage
       (D.reflection i).injective.injOn).subset fun κ hκ => ?_
-    change c _ * g (D.reflection i κ - D.reflection i ν) ≠ 0
+    rw [Set.mem_preimage, Function.mem_support]
     rwa [← map_sub, hgs]
   have hs2 : (Function.support fun κ => c (κ - D.root i) * g (κ - ν)).Finite := by
     refine ((D.finite_support_mul hg hc (ν - D.root i)).preimage
       (sub_left_injective (b := D.root i)).injOn).subset fun κ hκ => ?_
-    change c (κ - D.root i) * g (κ - D.root i - (ν - D.root i)) ≠ 0
+    rw [Set.mem_preimage, Function.mem_support]
     rwa [sub_sub_sub_cancel_right]
   have hsum1 : ∑ᶠ κ, c (D.reflection i κ) * g (κ - ν) = ch ν - ch (ν - D.root i) := by
     rw [← finsum_comp_equiv (D.reflection i).toEquiv]
