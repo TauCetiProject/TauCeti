@@ -51,48 +51,44 @@ noncomputable def diagonalRootDatumEquivFlip (n : ℕ) :
   (diagonalRootDatum_eq_coordinateRootDatum n).symm ▸
     SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n))
 
+/-- A property of isomorphisms of root data with their duals which holds for the self-duality of
+the coordinate root datum of `ULift (Fin n)` holds for the self-duality of `GL_n`, its transport
+along `TauCeti.GeneralLinear.diagonalRootDatum_eq_coordinateRootDatum`. -/
+private theorem diagonalRootDatumEquivFlip_transport {n : ℕ}
+    (p : ∀ D : RootDatum (DiagonalRootIndex.{u} n) (ULift.{u} (Fin n) →₀ ℤ)
+      (ULift.{u} (Fin n) → ℤ), D.Equiv D.flip → Prop)
+    (h : p _ (SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n)))) :
+    p _ (diagonalRootDatumEquivFlip.{u} n) := by
+  -- Transport along any equality with the coordinate root datum preserves `p`.
+  have key
+      (D : RootDatum (DiagonalRootIndex.{u} n) (ULift.{u} (Fin n) →₀ ℤ) (ULift.{u} (Fin n) → ℤ))
+      (e : D = SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))) :
+      p D (e.symm ▸ SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n))) := by
+    subst e
+    exact h
+  exact key _ (diagonalRootDatum_eq_coordinateRootDatum n)
+
 /-- The self-duality of `GL_n` is the identity on root indices. -/
 @[simp]
 theorem indexEquiv_diagonalRootDatumEquivFlip (n : ℕ) :
-    (diagonalRootDatumEquivFlip.{u} n).indexEquiv = Equiv.refl _ := by
-  -- Transport along any equality with the coordinate root datum keeps the index permutation.
-  have key
-      (D : RootDatum (DiagonalRootIndex.{u} n) (ULift.{u} (Fin n) →₀ ℤ) (ULift.{u} (Fin n) → ℤ))
-      (h : D = SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))) :
-      (h.symm ▸ SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n)) :
-        D.Equiv D.flip).indexEquiv = Equiv.refl _ := by
-    subst h
-    exact SplitTorus.indexEquiv_coordinateRootDatumEquivFlip
-  exact key _ (diagonalRootDatum_eq_coordinateRootDatum n)
+    (diagonalRootDatumEquivFlip.{u} n).indexEquiv = Equiv.refl _ :=
+  diagonalRootDatumEquivFlip_transport (fun _ e ↦ e.indexEquiv = Equiv.refl _)
+    SplitTorus.indexEquiv_coordinateRootDatumEquivFlip
 
 /-- The self-duality of `GL_n` is the identity on the coordinates of characters. -/
 @[simp]
 theorem diagonalRootDatumEquivFlip_weightMap_apply (n : ℕ) (x : ULift.{u} (Fin n) →₀ ℤ) :
-    (diagonalRootDatumEquivFlip.{u} n).weightMap x = ⇑x := by
-  -- Transport along any equality with the coordinate root datum keeps the weight-space map.
-  have key
-      (D : RootDatum (DiagonalRootIndex.{u} n) (ULift.{u} (Fin n) →₀ ℤ) (ULift.{u} (Fin n) → ℤ))
-      (h : D = SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))) :
-      (h.symm ▸ SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n)) :
-        D.Equiv D.flip).weightMap x = ⇑x := by
-    subst h
-    exact SplitTorus.coordinateRootDatumEquivFlip_weightMap_apply x
-  exact key _ (diagonalRootDatum_eq_coordinateRootDatum n)
+    (diagonalRootDatumEquivFlip.{u} n).weightMap x = ⇑x :=
+  diagonalRootDatumEquivFlip_transport (fun _ e ↦ e.weightMap x = ⇑x)
+    (SplitTorus.coordinateRootDatumEquivFlip_weightMap_apply x)
 
 /-- The coweight-space map of the self-duality of `GL_n`, a map between the characters and the
 cocharacters, is the identity on coordinates. -/
 @[simp]
 theorem diagonalRootDatumEquivFlip_coweightMap_apply (n : ℕ) (x : ULift.{u} (Fin n) →₀ ℤ) :
-    (diagonalRootDatumEquivFlip.{u} n).coweightMap x = ⇑x := by
-  -- Transport along any equality with the coordinate root datum keeps the coweight-space map.
-  have key
-      (D : RootDatum (DiagonalRootIndex.{u} n) (ULift.{u} (Fin n) →₀ ℤ) (ULift.{u} (Fin n) → ℤ))
-      (h : D = SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))) :
-      (h.symm ▸ SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n)) :
-        D.Equiv D.flip).coweightMap x = ⇑x := by
-    subst h
-    exact SplitTorus.coordinateRootDatumEquivFlip_coweightMap_apply x
-  exact key _ (diagonalRootDatum_eq_coordinateRootDatum n)
+    (diagonalRootDatumEquivFlip.{u} n).coweightMap x = ⇑x :=
+  diagonalRootDatumEquivFlip_transport (fun _ e ↦ e.coweightMap x = ⇑x)
+    (SplitTorus.coordinateRootDatumEquivFlip_coweightMap_apply x)
 
 /-- **`GL_n` is self-dual as a based root datum**: the self-duality of `GL_(n+1)` carries the
 standard base to its dual base. -/

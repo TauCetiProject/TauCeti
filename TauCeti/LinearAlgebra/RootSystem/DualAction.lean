@@ -47,9 +47,10 @@ All statements hold for root pairings over an arbitrary commutative ring and an 
 
 ## Main results
 
-* `RootPairing.indexEquiv_dualGaloisAction`, `RootPairing.weightEquiv_dualGaloisAction` and
-  `RootPairing.toLinearMap_weightEquiv_dualGaloisAction`: the dual action on roots and on weights,
-  and its contragredience.
+* `RootPairing.dualGaloisAction_apply`: the dual action of `σ` is `RootPairing.Equiv.autFlip`
+  applied to its action, so the `RootPairing.Equiv.autFlip` lemmas, such as
+  `RootPairing.Equiv.weightEquiv_autFlip` and `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`,
+  describe it on roots and on weights, and its contragredience.
 * `RootPairing.dualGaloisAction_preserves_dualBase`: the dual of a base-preserving action preserves
   the dual base.
 * `RootPairing.dualGaloisAction_finite`: the dual of an action with finite image has finite image.
@@ -133,56 +134,17 @@ variable {Γ Γ' : Type*} [Monoid Γ] [Monoid Γ'] (μ : Γ →* P.Aut)
 /-- **The dual Galois action.** For an action `μ` of a group `Γ`, such as an absolute Galois group,
 on a root pairing `P`, this is the action `autFlip ∘ μ` of `Γ` on the dual root pairing `P.flip`.
 Each `σ : Γ` acts on the coweight space of `P`, the weight space of `P.flip`, by the inverse
-transpose of its action on the weight space (`RootPairing.weightEquiv_dualGaloisAction`). -/
+transpose of its action on the weight space (`RootPairing.Equiv.weightEquiv_autFlip`). -/
 noncomputable def dualGaloisAction : Γ →* P.flip.Aut :=
   (Equiv.autFlip P).toMonoidHom.comp μ
 
-/-- The dual action of `σ` is the image of its action under `RootPairing.Equiv.autFlip`. -/
+/-- The dual action of `σ` is the image of its action under `RootPairing.Equiv.autFlip`. With
+this lemma, `simp` reduces the dual action to the `RootPairing.Equiv.autFlip` API, for instance
+`RootPairing.Equiv.autFlip_smul_coweight` and `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`.
+-/
+@[simp]
 theorem dualGaloisAction_apply (σ : Γ) : dualGaloisAction μ σ = Equiv.autFlip P (μ σ) :=
   (rfl)
-
-/-- The dual action permutes the coroots as the action permutes the roots. -/
-@[simp]
-theorem indexEquiv_dualGaloisAction (σ : Γ) :
-    (dualGaloisAction μ σ).indexEquiv = (μ σ).indexEquiv := by
-  rw [dualGaloisAction_apply, Equiv.indexEquiv_autFlip]
-
-/-- The dual action on the coweight space is the inverse transpose of the action on the weight
-space. -/
-@[simp]
-theorem weightEquiv_dualGaloisAction (σ : Γ) :
-    (dualGaloisAction μ σ).weightEquiv = (μ σ).coweightEquiv.symm := by
-  rw [dualGaloisAction_apply, Equiv.weightEquiv_autFlip]
-
-/-- The coweight-space map of the dual action is the inverse of the action on the weight space. -/
-@[simp]
-theorem coweightEquiv_dualGaloisAction (σ : Γ) :
-    (dualGaloisAction μ σ).coweightEquiv = (μ σ).weightEquiv.symm := by
-  rw [dualGaloisAction_apply, Equiv.coweightEquiv_autFlip]
-
-/-- Under the dual action, `σ` acts on root indices as under the action. -/
-@[simp]
-theorem dualGaloisAction_smul_index (σ : Γ) (i : ι) : dualGaloisAction μ σ • i = μ σ • i :=
-  Equiv.autFlip_smul_index (μ σ) i
-
-/-- Under the dual action, `σ` acts on the coweight space by the inverse of its coweight action. -/
-@[simp]
-theorem dualGaloisAction_smul_coweight (σ : Γ) (y : N) :
-    dualGaloisAction μ σ • y = (μ σ).coweightEquiv.symm y :=
-  Equiv.autFlip_smul_coweight (μ σ) y
-
-open Pointwise in
-/-- Under the dual action, `σ` acts on sets of root indices as under the action. -/
-@[simp]
-theorem dualGaloisAction_smul_set (σ : Γ) (s : Set ι) : dualGaloisAction μ σ • s = μ σ • s :=
-  Equiv.autFlip_smul_set (μ σ) s
-
-/-- **The dual action is contragredient to the action**: `⟨σ x, σ y⟩ = ⟨x, y⟩` for a weight `x` and
-a coweight `y`. -/
-theorem toLinearMap_weightEquiv_dualGaloisAction (σ : Γ) (x : M) (y : N) :
-    P.toLinearMap ((μ σ).weightEquiv x) ((dualGaloisAction μ σ).weightEquiv y) =
-      P.toLinearMap x y := by
-  rw [dualGaloisAction_apply, Equiv.toLinearMap_weightEquiv_autFlip]
 
 /-- Dualizing an action twice gives back the action. -/
 @[simp]
@@ -195,17 +157,12 @@ theorem dualGaloisAction_dualGaloisAction :
 
 /-! ### Preservation of the dual base -/
 
-/-- `σ` preserves the dual base under the dual action exactly when it preserves the base. -/
-theorem dualGaloisAction_mem_basedAut_flip_iff {b : P.Base} {σ : Γ} :
-    dualGaloisAction μ σ ∈ b.flip.basedAut ↔ μ σ ∈ b.basedAut := by
-  rw [dualGaloisAction_apply, Base.autFlip_mem_basedAut_flip_iff]
-
 variable {μ}
 
 /-- **The dual of a base-preserving action preserves the dual base.** -/
 theorem dualGaloisAction_preserves_dualBase {b : P.Base} (h : ∀ σ, μ σ ∈ b.basedAut) (σ : Γ) :
     dualGaloisAction μ σ ∈ b.flip.basedAut :=
-  (dualGaloisAction_mem_basedAut_flip_iff μ).mpr (h σ)
+  Base.autFlip_mem_basedAut_flip_iff.mpr (h σ)
 
 /-- The dual of a base-preserving action fixes the dual base. -/
 theorem flip_map_dualGaloisAction {b : P.Base} (h : ∀ σ, μ σ ∈ b.basedAut) (σ : Γ) :
