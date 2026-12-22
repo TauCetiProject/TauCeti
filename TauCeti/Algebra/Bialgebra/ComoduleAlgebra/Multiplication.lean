@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Regular
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 
 /-!
@@ -18,9 +18,8 @@ diagonal coaction. Neither `A` nor `H` has to be commutative.
 
 ## Main declarations
 
-* `TauCeti.ComoduleAlgebra.mulHom`: the multiplication as a morphism of comodules.
-* `TauCeti.ComoduleAlgebra.mulHom_self`: for the regular comodule algebra it is
-  `TauCeti.Comodule.Hom.regularMul`.
+* `TauCeti.ComoduleAlgebra.mulHom`: the multiplication as a morphism of comodules. For `A = H` it
+  is the multiplication of `H` as a morphism from the tensor square of the regular comodule.
 -/
 
 public section
@@ -47,17 +46,12 @@ noncomputable def mulHom : Comodule.Hom R H (A ⊗[R] A) A where
       ← smul_eq_mul, IsRelativeHopfModule.coact_smul, h, LinearMap.rTensor_def]
 
 variable (R H A) in
+/-- The underlying linear map of `mulHom` is the multiplication map. -/
+@[simp]
 theorem mulHom_toLinearMap : (mulHom R H A).toLinearMap = LinearMap.mul' R A := (rfl)
 
+/-- `mulHom` sends a pure tensor to the product of its factors. -/
 @[simp]
 theorem mulHom_tmul (a b : A) : mulHom R H A (a ⊗ₜ[R] b) = a * b := (rfl)
-
-variable (R H) in
-/-- For a bialgebra as a comodule algebra over itself, `mulHom` is `Comodule.Hom.regularMul`. -/
-theorem mulHom_self : mulHom R H H = Comodule.Hom.regularMul :=
-  Comodule.Hom.ext fun t ↦ by
-    induction t with
-    | add s t hs ht => rw [map_add, map_add, hs, ht]
-    | tmul a b => rw [mulHom_tmul, Comodule.Hom.regularMul_tmul]
 
 end TauCeti.ComoduleAlgebra

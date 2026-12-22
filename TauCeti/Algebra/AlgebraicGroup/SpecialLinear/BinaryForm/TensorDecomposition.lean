@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.ClebschGordan
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -26,8 +26,13 @@ The exact sequence `0 → R_a ⊗ R_b → R_(a+1) ⊗ R_(b+1) → R_(a+b+2) → 
 linearly reductive in characteristic zero. The rule follows by induction, starting from
 `R_0 ⊗ R_b ≅ R_b` and `R_a ⊗ R_0 ≅ R_a`.
 
+## Main definitions
+
+* `TauCeti.SpecialLinear.binaryFormsShortComplex`: the sequence above as a short complex.
+
 ## Main results
 
+* `TauCeti.SpecialLinear.binaryFormsShortComplex_shortExact`: it is short exact, over every field.
 * `TauCeti.SpecialLinear.nonempty_tensor_binaryForms_succ_iso_biprod`:
   `R_(a+1) ⊗ R_(b+1) ≅ (R_a ⊗ R_b) ⊕ R_(a+b+2)`.
 * `TauCeti.SpecialLinear.nonempty_tensor_binaryForms_iso_biproduct`: the Clebsch–Gordan rule.
@@ -58,11 +63,44 @@ private noncomputable abbrev binaryFormsObj (d : ℕ) :
 /-- When one of the degrees is zero, multiplication of binary forms is an isomorphism. -/
 private theorem binaryFormsMulHom_bijective {a b : ℕ} (h : a = 0 ∨ b = 0) :
     Function.Bijective (binaryFormsMulHom k a b) := by
-  have hs : Function.Surjective (binaryFormsMulHom k a b).toLinearMap :=
-    binaryFormsMulHom_surjective
-  refine OrzechProperty.bijective_of_surjective_of_finrank_le _ hs (Eq.le ?_)
+  rw [← Comodule.Hom.coe_toLinearMap]
+  refine OrzechProperty.bijective_of_surjective_of_finrank_le _
+    (by rw [Comodule.Hom.coe_toLinearMap]; exact binaryFormsMulHom_surjective) (Eq.le ?_)
   rw [Module.finrank_tensorProduct, finrank_binaryForms, finrank_binaryForms, finrank_binaryForms]
   rcases h with rfl | rfl <;> simp
+
+/-- The sequence `R_a ⊗ R_b ⟶ R_(a+1) ⊗ R_(b+1) ⟶ R_(a+b+2)` of representations of `SL₂`, given by
+the determinant and by multiplication. -/
+@[expose, simps]
+noncomputable def binaryFormsShortComplex (a b : ℕ) :
+    ShortComplex (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) where
+  X₁ := FGComoduleCat.of (binaryForms k a) ⊗ FGComoduleCat.of (binaryForms k b)
+  X₂ := FGComoduleCat.of (binaryForms k (a + 1)) ⊗ FGComoduleCat.of (binaryForms k (b + 1))
+  X₃ := FGComoduleCat.of (binaryForms k (a + 1 + (b + 1)))
+  f := FGComoduleCat.ofHom (binaryFormsDetMulHom k a b)
+  g := FGComoduleCat.ofHom (binaryFormsMulHom k (a + 1) (b + 1))
+  zero := ConcreteCategory.hom_ext _ _ fun t ↦ by
+    rw [ConcreteCategory.comp_apply, FGComoduleCat.ofHom_apply, FGComoduleCat.ofHom_apply]
+    exact (binaryFormsMulHom_binaryFormsDetMulHom_apply_eq_zero t).trans
+      (FGComoduleCat.zero_apply (M := binaryFormsObj k a ⊗ binaryFormsObj k b)
+        (N := binaryFormsObj k (a + 1 + (b + 1))) t).symm
+
+/-- The sequence `0 → R_a ⊗ R_b → R_(a+1) ⊗ R_(b+1) → R_(a+b+2) → 0` of representations of `SL₂` is
+exact, over every field. -/
+theorem binaryFormsShortComplex_shortExact (a b : ℕ) :
+    (binaryFormsShortComplex k a b).ShortExact := by
+  -- `FGComoduleCat.ofHom f` applies as `f`, by definition.
+  have : Mono (binaryFormsShortComplex k a b).f :=
+    ConcreteCategory.mono_of_injective (FGComoduleCat.ofHom (binaryFormsDetMulHom k a b))
+      binaryFormsDetMulHom_injective
+  have : Epi (binaryFormsShortComplex k a b).g :=
+    ConcreteCategory.epi_of_surjective (FGComoduleCat.ofHom (binaryFormsMulHom k (a + 1) (b + 1)))
+      binaryFormsMulHom_surjective
+  refine { exact := ?_ }
+  rw [← ShortComplex.exact_map_iff_of_faithful _
+    (forget₂ (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) (ModuleCat.{u} k)),
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
+  exact exact_binaryFormsDetMulHom_binaryFormsMulHom
 
 variable [CharZero k]
 
@@ -73,26 +111,8 @@ theorem nonempty_tensor_binaryForms_succ_iso_biprod (a b : ℕ) :
         FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) ≅
       (FGComoduleCat.of (binaryForms k a) ⊗ FGComoduleCat.of (binaryForms k b)) ⊞
         FGComoduleCat.of (binaryForms k (a + 1 + (b + 1)))) := by
-  let f : binaryFormsObj k a ⊗ binaryFormsObj k b ⟶
-      binaryFormsObj k (a + 1) ⊗ binaryFormsObj k (b + 1) := ⟨binaryFormsDetMulHom k a b⟩
-  let g : binaryFormsObj k (a + 1) ⊗ binaryFormsObj k (b + 1) ⟶
-      binaryFormsObj k (a + 1 + (b + 1)) := ⟨binaryFormsMulHom k (a + 1) (b + 1)⟩
-  have hex : Function.Exact f g := exact_binaryFormsDetMulHom_binaryFormsMulHom
-  let S : ShortComplex (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) :=
-    ShortComplex.mk f g <| ConcreteCategory.hom_ext _ _ fun t ↦ by
-      rw [ConcreteCategory.comp_apply]
-      exact (binaryFormsMulHom_binaryFormsDetMulHom_apply_eq_zero t).trans
-        (FGComoduleCat.zero_apply (M := binaryFormsObj k a ⊗ binaryFormsObj k b)
-          (N := binaryFormsObj k (a + 1 + (b + 1))) t).symm
-  have hf : Mono S.f := ConcreteCategory.mono_of_injective f binaryFormsDetMulHom_injective
-  have hg : Epi S.g := ConcreteCategory.epi_of_surjective g binaryFormsMulHom_surjective
-  have hS : S.ShortExact := by
-    refine { exact := ?_ }
-    rw [← ShortComplex.exact_map_iff_of_faithful S
-      (forget₂ (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) (ModuleCat.{u} k)),
-      ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
-    exact hex
-  obtain ⟨s⟩ := S.nonempty_splitting_of_isCompletelyReducible hS
+  obtain ⟨s⟩ := (binaryFormsShortComplex k a b).nonempty_splitting_of_isCompletelyReducible
+    (binaryFormsShortComplex_shortExact k a b)
     (((linearlyReductiveCommHopfAlgProperty_iff k _).mp
       (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra k 2)).isCompletelyReducible)
   exact ⟨s.isoBinaryBiproduct⟩

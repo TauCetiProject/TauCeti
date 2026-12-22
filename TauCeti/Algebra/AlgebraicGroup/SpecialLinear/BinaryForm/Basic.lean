@@ -70,6 +70,8 @@ the socle of the quadratic forms misses only `xy`, although `xy` generates all q
 * `TauCeti.SpecialLinear.binaryForms`: the binary forms of degree `d`, as a subcomodule.
 * `TauCeti.SpecialLinear.binaryFormsMonomial`: the monomial `xᵈ⁻ⁱ yⁱ` as a binary form of degree
   `d`.
+* `TauCeti.SpecialLinear.binaryFormsMonomialBasis`: the monomial basis of the binary forms of degree
+  `d`; `TauCeti.SpecialLinear.span_binaryFormsMonomial` is the spanning property alone.
 * `TauCeti.SpecialLinear.algebraTensorAlgEquiv_endOfPoint_binaryForm`: the explicit action of
   `SL₂` on binary forms.
 * `TauCeti.SpecialLinear.endOfPoint_binaryForm_monomial_of_diagonal`: torus weights of monomials.
@@ -291,6 +293,41 @@ theorem binaryForms_toSubmodule (R : Type u) [CommRing R] (d : ℕ) :
     letI := polynomialComodule R 2
     (binaryForms R d).toSubmodule = MvPolynomial.homogeneousSubmodule (Fin 2) R d :=
   SetLike.ext fun p ↦ mem_binaryForms.trans (MvPolynomial.mem_homogeneousSubmodule d p).symm
+
+section MonomialBasis
+
+attribute [local instance] polynomialComodule
+
+/-- The monomial basis `xⁱ yᵈ⁻ⁱ`, `0 ≤ i ≤ d`, of the binary forms of degree `d`. This is
+`TauCeti.binaryFormMonomialBasis` with values in the subcomodule `binaryForms R d`. -/
+noncomputable def binaryFormsMonomialBasis (R : Type u) [CommRing R] (d : ℕ) :
+    Module.Basis (Fin (d + 1)) R (binaryForms R d) :=
+  (binaryFormMonomialBasis R d).map
+    ((LinearEquiv.ofEq _ _ (binaryForms_toSubmodule R d).symm).trans
+      (binaryForms R d).toSubmoduleEquiv.symm)
+
+/-- The `i`-th vector `xⁱ yᵈ⁻ⁱ` of the monomial basis is `binaryFormsMonomial R d (d - i)`. -/
+@[simp]
+theorem binaryFormsMonomialBasis_apply (d : ℕ) (i : Fin (d + 1)) :
+    binaryFormsMonomialBasis R d i = binaryFormsMonomial R d (d - i) := by
+  refine Subtype.ext ?_
+  rw [coe_binaryFormsMonomial, polynomialMonomial_of_le (Nat.sub_le _ _),
+    Nat.sub_sub_self i.is_le]
+  simp [binaryFormsMonomialBasis, Module.Basis.map_apply,
+    Subcomodule.coe_toSubmoduleEquiv_symm_apply, coe_binaryFormMonomialBasis]
+
+/-- The binary forms of degree `d` are a free module, over every commutative ring. -/
+instance instFreeBinaryForms (d : ℕ) : Module.Free R (binaryForms R d) :=
+  .of_basis (binaryFormsMonomialBasis R d)
+
+/-- The monomials `xᵈ⁻ⁱ yⁱ` with `i ≤ d` span the binary forms of degree `d`. -/
+theorem span_binaryFormsMonomial (R : Type u) [CommRing R] (d : ℕ) :
+    Submodule.span R (binaryFormsMonomial R d '' Set.Iic d) = ⊤ := by
+  refine top_le_iff.mp ((binaryFormsMonomialBasis R d).span_eq.ge.trans (Submodule.span_mono ?_))
+  rintro _ ⟨i, rfl⟩
+  exact ⟨d - i, Nat.sub_le _ _, (binaryFormsMonomialBasis_apply d i).symm⟩
+
+end MonomialBasis
 
 /-- Over a nontrivial commutative ring, the binary forms of degree `d` have rank `d + 1`. -/
 theorem finrank_binaryForms (R : Type u) [CommRing R] [Nontrivial R] (d : ℕ) :
@@ -596,18 +633,16 @@ theorem binaryForms_le_of_X_zero_mul_X_one_mem
   · exact h₁
   · exact hx
 
+/-- The binary forms of degree `d` are a finitely generated module, over every commutative ring. -/
+instance instFiniteBinaryForms (d : ℕ) : Module.Finite R (binaryForms R d) := by
+  have : Module.Finite R (binaryForms R d).toSubmodule := by
+    rw [binaryForms_toSubmodule]
+    infer_instance
+  exact .equiv (binaryForms R d).toSubmoduleEquiv.symm
+
 section Field
 
 variable {k : Type u} [Field k] {d : ℕ}
-
-/-- The binary forms of degree `d` are finite-dimensional. -/
-instance instFiniteDimensionalBinaryForms : FiniteDimensional k (binaryForms k d) := by
-  have : FiniteDimensional k (MvPolynomial.homogeneousSubmodule (Fin 2) k d) :=
-    Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (Fin 2) k d)
-  exact Module.Finite.of_injective
-    ((SMulMemClass.subtype (binaryForms k d)).codRestrict
-      (MvPolynomial.homogeneousSubmodule (Fin 2) k d) fun f ↦ mem_binaryForms.mp f.property)
-    ((LinearMap.injective_codRestrict_iff _).mpr Subtype.val_injective)
 
 /-- **Every nonzero subrepresentation of the binary forms of degree `d` contains `yᵈ`**, over every
 field and in every characteristic. Hence every nonzero subrepresentation contains the
