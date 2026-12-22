@@ -419,14 +419,6 @@ def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
 theorem toPreFSymbols_map (f : R →+* S) (P : FSymbols R N) :
     (P.map f).toPreFSymbols = P.toPreFSymbols.map f := (rfl)
 
-theorem map_F (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
-    (P.map f).F a b c d = (P.F a b c d).map f := by
-  rw [toPreFSymbols_map, PreFSymbols.map_F]
-
-theorem map_Finv (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
-    (P.map f).Finv a b c d = (P.Finv a b c d).map f := by
-  rw [toPreFSymbols_map, PreFSymbols.map_Finv]
-
 @[simp]
 theorem map_id (P : FSymbols R N) : P.map (RingHom.id R) = P := by
   apply toPreFSymbols_injective
