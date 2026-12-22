@@ -146,9 +146,11 @@ theorem integral_normal_lineVarifold (hu : ‖u‖ = 1) (hu0 : u ≠ 0) (hqu : �
     norm_add_smul_eq_sqrt hu hqu]
   norm_num
 
-/-- **The monotonicity identity for a line at distance `‖q‖` from the centre**, with both sides
-evaluated: for `0 < σ ≤ ‖q‖ < ρ` the difference of the mass ratios is `ρ⁻¹ · 2√(ρ² - ‖q‖²)`, and so
-is the normal term. Neither evaluation uses the identity. -/
+/-- **The mass-ratio side and the normal term for a line at distance `‖q‖` from the centre.** For
+`0 < σ ≤ ‖q‖ < ρ` the difference of the mass ratios is `ρ⁻¹ · 2√(ρ² - ‖q‖²)`, and so is the normal
+term; neither evaluation uses `Euclidean.monotonicity_identity`. Their equality is what that
+identity gives once its first variation term vanishes. The first variation of the line is not
+computed here. -/
 theorem monotonicity_identity_lineVarifold (hu : ‖u‖ = 1) (hu0 : u ≠ 0) (hqu : ⟪q, u⟫_ℝ = 0)
     (hσ : 0 < σ) (hσq : σ ≤ ‖q‖) (hqρ : ‖q‖ < ρ) :
     ρ ^ (-((1 : ℕ) : ℤ)) *
