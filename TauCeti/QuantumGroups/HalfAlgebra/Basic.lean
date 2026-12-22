@@ -95,6 +95,19 @@ theorem adjoin_range_halfGenerator : Algebra.adjoin R (Set.range (halfGenerator 
   rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, hlift,
     (halfMk χ hχ).range_eq_top.mpr (halfMk_surjective χ hχ)]
 
+/-- **Induction on the half algebra**: a property that holds for scalars and for the simple
+generators and is stable under sums and products holds for all elements. -/
+@[elab_as_elim]
+theorem half_induction {P : Half χ hχ → Prop} (algebraMap : ∀ r, P (algebraMap R _ r))
+    (generator : ∀ i, P (halfGenerator χ hχ i)) (add : ∀ x y, P x → P y → P (x + y))
+    (mul : ∀ x y, P x → P y → P (x * y)) (x : Half χ hχ) : P x := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  induction x using FreeAlgebra.induction with
+  | grade0 r => rw [AlgHom.commutes]; exact algebraMap r
+  | grade1 i => rw [halfMk_ι]; exact generator i
+  | add x y hx hy => rw [map_add]; exact add _ _ hx hy
+  | mul x y hx hy => rw [map_mul]; exact mul _ _ hx hy
+
 /-- The quotient map sends a free word to the corresponding word in the simple generators. -/
 theorem halfMk_list_prod_map_ι (w : List I) :
     halfMk χ hχ (w.map (ι R)).prod = (w.map (halfGenerator χ hχ)).prod := by
@@ -148,6 +161,18 @@ theorem half_algHom_ext_generators {A : Type*} [Semiring A] [Algebra R A]
     (h : ∀ i, f (halfGenerator χ hχ i) = g (halfGenerator χ hχ i)) : f = g := by
   apply half_algHom_ext χ hχ
   exact FreeAlgebra.hom_ext (funext h)
+
+/-- Ring homomorphisms out of the half algebra are determined by their values on scalars and on
+simple generators. -/
+theorem half_ringHom_ext {A : Type*} [Semiring A] {f g : Half χ hχ →+* A}
+    (h : ∀ r, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hg : ∀ i, f (halfGenerator χ hχ i) = g (halfGenerator χ hχ i)) : f = g := by
+  refine RingHom.ext fun x ↦ ?_
+  induction x using half_induction with
+  | algebraMap r => exact h r
+  | generator i => exact hg i
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | mul x y hx hy => rw [map_mul, map_mul, hx, hy]
 
 /-- Constant term descends to the half algebra. -/
 def halfAugmentation : Half χ hχ →ₐ[R] R :=

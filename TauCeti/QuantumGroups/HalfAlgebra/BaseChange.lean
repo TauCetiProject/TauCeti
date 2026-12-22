@@ -421,4 +421,32 @@ theorem halfAugmentation_halfBaseChangeEquiv (x : S ⊗[R] Half χ hχ) :
 
 end Half
 
+section RingHom
+
+variable {R S I : Type*} [CommRing R] [CommRing S] [DecidableEq I]
+variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
+
+/-- Extension of coefficients of half algebras along a ring homomorphism `τ`, as a ring
+homomorphism: `halfMap` for the algebra structure given by `τ`. -/
+def halfMapRingHom (τ : R →+* S) :
+    Half χ hχ →+* Half (fun i j ↦ τ (χ i j)) (fun i j ↦ congrArg τ (hχ i j)) :=
+  letI := τ.toAlgebra
+  (halfMap S χ hχ).toRingHom
+
+/-- Extension of coefficients along a ring homomorphism fixes the simple generators. -/
+@[simp]
+theorem halfMapRingHom_generator (τ : R →+* S) (i : I) :
+    halfMapRingHom χ hχ τ (halfGenerator χ hχ i) = halfGenerator _ _ i :=
+  let := τ.toAlgebra
+  halfMap_generator S χ hχ i
+
+/-- Extension of coefficients along `τ` acts by `τ` on scalars. -/
+@[simp]
+theorem halfMapRingHom_algebraMap (τ : R →+* S) (r : R) :
+    halfMapRingHom χ hχ τ (algebraMap R _ r) = algebraMap S _ (τ r) := by
+  let := τ.toAlgebra
+  exact ((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)
+
+end RingHom
+
 end TauCeti
