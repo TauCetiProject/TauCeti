@@ -72,8 +72,9 @@ theorem ContinuousLinearMap.toExposed_eq_levelSet {𝕜 E α : Type*} [Topologic
     (hw : w ∈ A) (he : g w = c) (hb : ∀ x ∈ A, g x ≤ c)
     (hcmp : ∀ x ∈ A, ∀ y ∈ A, l x ≤ l y ↔ g x ≤ g y) :
     l.toExposed A = {x ∈ A | g x = c} := by
-  rw [← maximizers_eq_levelSet hb ⟨w, hw, he⟩]
+  rw [toExposed, ← maximizers_eq_levelSet hb ⟨w, hw, he⟩]
   ext x
+  simp only [Set.mem_ofPred_eq]
   exact and_congr_right fun hx => forall₂_congr fun y hy => hcmp y hy x hx
 
 namespace ContinuousAffineMap
@@ -92,7 +93,10 @@ theorem isExposed_setOf_forall_le [Preorder 𝕜] [IsOrderedAddMonoid 𝕜]
   let l : StrongDual 𝕜 V := ⟨g.toAffineMap.linear, by
     rw [LinearMap.toFun_eq_coe, hlin]
     exact g.continuous.const_vadd (-g 0)⟩
-  have hval (x : V) : g x = l x + g 0 := congrFun g.toAffineMap.decomp x
+  have hl : (l : V → 𝕜) = g.toAffineMap.linear := ContinuousLinearMap.coe_mk' _ _
+  have hval (x : V) : g x = l x + g 0 := by
+    simpa only [hl, ContinuousAffineMap.coe_toAffineMap, Pi.add_apply] using
+      congrFun g.toAffineMap.decomp x
   refine ⟨l, ?_⟩
   ext x
   simp only [Set.mem_ofPred_eq]
@@ -159,7 +163,9 @@ theorem inter_inter (hF : IsExposed 𝕜 P F) (hG : IsExposed 𝕜 Q G) :
   rintro ⟨w, hwF, hwG⟩
   obtain ⟨l₁, rfl⟩ := hF ⟨w, hwF⟩
   obtain ⟨l₂, rfl⟩ := hG ⟨w, hwG⟩
-  refine ⟨l₁ + l₂, Set.Subset.antisymm ?_ ?_⟩
+  refine ⟨l₁ + l₂, ?_⟩
+  simp only [add_apply]
+  refine Set.Subset.antisymm ?_ ?_
   · rintro x ⟨⟨hxP, hxF⟩, ⟨hxQ, hxG⟩⟩
     exact ⟨⟨hxP, hxQ⟩, fun z hz => add_le_add (hxF z hz.1) (hxG z hz.2)⟩
   · rintro x ⟨⟨hxP, hxQ⟩, hx⟩
@@ -208,14 +214,14 @@ theorem eq_of_subset_of_finrank_add_one {G : Set V} (hF : IsExposed 𝕜 P F)
     (hdim : finrank 𝕜 (vectorSpan 𝕜 F) + 1 = finrank 𝕜 (vectorSpan 𝕜 P))
     (hG : IsExposed 𝕜 P G) (hFG : F ⊆ G) (hproper : G ≠ P) : F = G := by
   have : FiniteDimensional 𝕜 (vectorSpan 𝕜 P) :=
-    FiniteDimensional.of_finrank_pos (hdim ▸ Nat.succ_pos _)
+    FiniteDimensional.of_finrank_pos (by omega)
   have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
     Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 hG.subset)
   have hlt : finrank 𝕜 (vectorSpan 𝕜 G) < finrank 𝕜 (vectorSpan 𝕜 P) :=
     lt_of_le_of_ne (Submodule.finrank_mono (vectorSpan_mono 𝕜 hG.subset)) fun he =>
       hproper (hG.eq_of_finrank_vectorSpan_eq (hne.mono hFG) he)
   have hlow := Submodule.finrank_mono (vectorSpan_mono 𝕜 hFG)
-  have hdimFG := hlow.antisymm (Nat.le_of_lt_succ (hlt.trans_eq hdim.symm))
+  have hdimFG : finrank 𝕜 (vectorSpan 𝕜 F) = finrank 𝕜 (vectorSpan 𝕜 G) := by omega
   exact (hF.mono hG.subset hFG).eq_of_finrank_vectorSpan_eq hne hdimFG
 
 open Set Module in
@@ -228,8 +234,10 @@ theorem inter_eq_of_common_facet {G Q : Set V}
     (hqd : finrank 𝕜 (vectorSpan 𝕜 Q) + 1 = finrank 𝕜 (vectorSpan 𝕜 F)) :
     F ∩ G = Q := by
   have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
-    FiniteDimensional.of_finrank_pos (hqd.trans hfd ▸ Nat.succ_pos _)
-  have hI : IsExposed 𝕜 F (F ∩ G) := inter_comm G F ▸ hG.inter_of_subset hF.subset
+    FiniteDimensional.of_finrank_pos (by omega)
+  have hI : IsExposed 𝕜 F (F ∩ G) := by
+    rw [inter_comm]
+    exact hG.inter_of_subset hF.subset
   have hproper : F ∩ G ≠ F := by
     intro he
     exact hFG ((hF.mono hG.subset (inter_eq_left.mp he)).eq_of_finrank_vectorSpan_eq
@@ -310,8 +318,8 @@ theorem image_continuousAffineEquiv (hF : IsExposed 𝕜 P F) (e : V ≃ᴬ[𝕜
       exact ⟨⟨x, hxP, rfl⟩, by rintro _ ⟨z, hz, rfl⟩; simpa using hxmax z hz⟩
     · rintro ⟨⟨x, hxP, rfl⟩, hmax⟩
       exact ⟨x, ⟨hxP, fun z hz => by simpa using hmax (e z) ⟨z, hz, rfl⟩⟩, rfl⟩
-  rw [heq]
-  exact g.isExposed_setOf_forall_le (e '' P) (heq ▸ hne)
+  rw [heq] at hne ⊢
+  exact g.isExposed_setOf_forall_le (e '' P) hne
 
 end ContinuousAffineEquiv
 
@@ -326,8 +334,8 @@ variable {𝕜 V : Type*} [Ring 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜
 
 /-- Given one maximizer, the exposed set consists of the points with the same functional value. -/
 theorem mem_toExposed_iff_of_mem (l : V →L[𝕜] 𝕜) {x y : V} (hy : y ∈ l.toExposed P) :
-    x ∈ l.toExposed P ↔ x ∈ P ∧ l x = l y :=
-  Set.ext_iff.mp (maximizers_eq_levelSet (g := l) hy.2 ⟨y, hy.1, rfl⟩) x
+    x ∈ l.toExposed P ↔ x ∈ P ∧ l x = l y := by
+  rw [toExposed, maximizers_eq_levelSet (g := l) hy.2 ⟨y, hy.1, rfl⟩, Set.mem_ofPred_eq]
 
 /-- The functional is strictly smaller away from the exposed set. -/
 theorem apply_lt_of_notMem_toExposed (l : V →L[𝕜] 𝕜) {x y : V} (hx : x ∈ P)
@@ -420,7 +428,12 @@ theorem isExposed_segment_singleton_right {x y : E} (l : StrongDual 𝕜 E) (h :
       simp [ha0, hab]
   rcases h.lt_or_gt with hlt | hgt
   · exact hof_lt l hlt
-  · exact hof_lt ⟨-l.toLinearMap, l.continuous.neg⟩ (by simpa using hgt)
+  · -- The strong dual’s `Neg` instance assumes `IsTopologicalAddGroup 𝕜`.
+    refine hof_lt ⟨-l.toLinearMap, ?_⟩ ?_
+    · rw [LinearMap.toFun_eq_coe, LinearMap.coe_neg, ContinuousLinearMap.coe_coe]
+      exact l.continuous.neg
+    · simpa only [ContinuousLinearMap.coe_mk', LinearMap.neg_apply, ContinuousLinearMap.coe_coe,
+        neg_lt_neg_iff] using hgt
 
 end Segment
 
