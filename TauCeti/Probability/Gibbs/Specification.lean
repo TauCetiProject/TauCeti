@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.MarkovRandomField.Brook
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import Mathlib.Probability.Kernel.Integral
 
 /-!
 # Specifications and Gibbs measures on a subshift
@@ -226,11 +227,8 @@ theorem measurable_kernel_apply (Λ : Finset I) {C : Set X} (hC : MeasurableSet 
 for every finite measure. -/
 theorem integrable_kernel_real (Λ : Finset I) {C : Set X} (hC : MeasurableSet C) (ν : Measure X)
     [IsFiniteMeasure ν] : Integrable (fun ω => (γ.kernel Λ ω).real C) ν :=
-  (integrable_const (1 : ℝ)).mono'
-    (γ.measurable_kernel_apply Λ hC).ennreal_toReal.aestronglyMeasurable <|
-      ae_of_all _ fun _ => by
-        rw [Real.norm_of_nonneg measureReal_nonneg]
-        exact measureReal_le_one
+  -- The comap along `id` only enlarges the source σ-algebra; `Kernel.comap_apply` is `rfl`.
+  Kernel.IsMarkovKernel.integrable ν ((γ.kernel Λ).comap id (measurable_id'' (X.exterior_le Λ))) hC
 
 /-- The integral of the real mass `γ_Λ (C | ·)` of a measurable set is the real part of its lower
 integral. -/
