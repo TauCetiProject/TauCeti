@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
-public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
 /-!
 # Quantum divided powers in braided tensor products
