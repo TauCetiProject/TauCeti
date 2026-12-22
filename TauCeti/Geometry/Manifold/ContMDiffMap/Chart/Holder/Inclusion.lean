@@ -332,6 +332,11 @@ private theorem coe_toContMDiffMapOfLE (hk : k' ≤ k) (f : A.CkHolderSpace k α
     ⇑(toContMDiffMapOfLE hk f) = f :=
   rfl
 
+omit [IsRCLikeNormedField 𝕜] in
+private theorem toContMDiffMapOfLE_refl (f : A.CkHolderSpace k α F) :
+    toContMDiffMapOfLE le_rfl f = toContMDiffMap A k α F f :=
+  DFunLike.coe_injective <| by rw [coe_toContMDiffMapOfLE, coe_toContMDiffMap]
+
 /-- For `k' ≤ k`, `β ≤ 1` and `k' + β ≤ k + α`, the `k'`th coordinate derivatives of an element of
 `C^{k,α}(M, F)` are `β`-Hölder on the pieces of the atlas. -/
 private theorem memChartHolder_of_order_le (hk : k' ≤ k) (hβ : β ≤ 1)
@@ -339,12 +344,15 @@ private theorem memChartHolder_of_order_le (hk : k' ≤ k) (hβ : β ≤ 1)
     ContMDiffMap.MemChartHolder (A.center i) (A.piece i) k' le_rfl β
       (toContMDiffMapOfLE hk f) := by
   obtain rfl | hlt := hk.eq_or_lt
-  · exact ContMDiffMap.memChartHolder_iff.2
+  · rw [toContMDiffMapOfLE_refl]
+    exact ContMDiffMap.memChartHolder_iff.2
       ⟨_, holderWith_restrict_chartIteratedFDeriv_of_le (by simpa using h) f i⟩
   · have hk1 : ((k' + 1 : ℕ) : WithTop ℕ∞) ≤ k := Nat.cast_le.mpr hlt
     have : IsManifold I (k' + 1 : ℕ) M := .of_le hk1
-    exact ContMDiffMap.memChartHolder_of_contMDiff_of_isCompact hβ (toContMDiffMapOfLE hk f)
-      (f.contMDiff.of_le hk1) _ (A.piece i).isCompact le_rfl
+    have hf : ContMDiff I 𝓘(𝕜, F) (k' + 1 : ℕ) (toContMDiffMapOfLE hk f) := by
+      simpa only [coe_toContMDiffMapOfLE] using f.contMDiff.of_le hk1
+    exact ContMDiffMap.memChartHolder_of_contMDiff_of_isCompact hβ _ hf _ (A.piece i).isCompact
+      le_rfl
 
 variable (A F) in
 /-- For `k' ≤ k`, `β ≤ 1` and `k' + β ≤ k + α`, the inclusion `C^{k,α}(M, F) → C^{k',β}(M, F)`, as
