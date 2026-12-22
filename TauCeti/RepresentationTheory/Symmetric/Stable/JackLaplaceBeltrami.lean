@@ -323,15 +323,6 @@ private theorem psum_eq_specialization_add (d r : ℕ) :
   · simp [psum]
   · simp [hr]
 
-omit [Algebra ℚ R] in
-private theorem X_sq_mul_pderiv_X_pow (i : Fin d) (k : ℕ) :
-    X i ^ 2 * pderiv i (X i ^ k : MvPolynomial (Fin d) R) =
-      (k : MvPolynomial (Fin d) R) * X i ^ (k + 1) := by
-  obtain _ | k := k
-  · simp
-  · rw [Derivation.leibniz_pow, pderiv_X_self, Nat.add_sub_cancel, nsmul_eq_mul, smul_eq_mul]
-    ring
-
 /-- The second-order part of the operator in one of the `d` variables, doubled:
 `Xᵢ² ∂ᵢ² F` by two applications of `∂ᵢ F = ∑_r Xᵢ^(r - 1) (p_r^⊥ x)(X)`. -/
 private theorem two_nsmul_X_sq_mul_hasseDeriv
@@ -351,9 +342,14 @@ private theorem two_nsmul_X_sq_mul_hasseDeriv
   refine sum_congr rfl fun s _ => ?_
   obtain _ | s := s
   · simp
+  have hX : X i ^ 2 * pderiv i (X i ^ s : MvPolynomial (Fin d) R) =
+      (s : MvPolynomial (Fin d) R) * X i ^ (s + 1) := by
+    rw [pow_two, mul_assoc, X_pow_eq_monomial, X_mul_pderiv_monomial, Finsupp.single_eq_same,
+      ← X_pow_eq_monomial, nsmul_eq_mul]
+    ring
   rw [Nat.add_sub_cancel, Derivation.leibniz, pderiv_specialization (hx' _), smul_eq_mul,
     smul_eq_mul, mul_add, add_comm (X i ^ 2 * (X i ^ s * _)),
-    mul_left_comm (X i ^ 2) (specialization R d _), X_sq_mul_pderiv_X_pow, mul_sum, mul_sum]
+    mul_left_comm (X i ^ 2) (specialization R d _), hX, mul_sum, mul_sum]
   congr 1
   · push_cast
     ring
