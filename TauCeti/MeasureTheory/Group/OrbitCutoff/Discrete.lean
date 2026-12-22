@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Measure.Count.Topology
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.MeasureTheory.Group.Action
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -369,27 +370,19 @@ theorem continuous_integral_cutoffMeasure_of_isCompact {Z F : Type*} [Topologica
   have := Γ.isFiniteMeasure_cutoffMeasure_of_isCompact (μ := μ) hC hΓC
   have hint (z : Z) : Integrable (f z) (Γ.cutoffMeasure μ) :=
     Γ.integrable_cutoffMeasure_of_isCompact hC hΓC (hf.comp (.prodMk_right z)) (hinv z)
-  rw [continuous_iff_continuousAt]
-  intro z₀
-  set M := (Γ.cutoffMeasure μ).real univ
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
   -- Near `z₀`, the functions `f z` and `f z₀` are uniformly close on `C`, so on all of `G`.
-  have hδ : 0 < ε / (M + 1) := by positivity
-  have hnear : ∀ᶠ z in 𝓝 z₀, ∀ x ∈ C, dist (f z x) (f z₀ x) < ε / (M + 1) :=
-    hC.eventually_forall_of_forall_eventually fun x _ ↦
-      (hf.dist (hf.comp (.prodMk continuous_const continuous_snd))).continuousAt.eventually_lt
-        continuousAt_const (by simpa using hδ)
-  filter_upwards [hnear] with z hz
-  have hall (x : G) : ‖f z x - f z₀ x‖ ≤ ε / (M + 1) := by
+  have hunif : TendstoUniformlyOn f (f z₀) (𝓝 z₀) univ := by
+    refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+    have hnear : ∀ᶠ z in 𝓝 z₀, ∀ x ∈ C, dist (f z₀ x) (f z x) < ε :=
+      hC.eventually_forall_of_forall_eventually fun x _ ↦
+        ((hf.comp (.prodMk continuous_const continuous_snd)).dist hf).continuousAt.eventually_lt
+          continuousAt_const (by simpa using hε)
+    filter_upwards [hnear] with z hz x _
     obtain ⟨γ, hγ, y, hy, rfl⟩ : x ∈ (Γ : Set G) * C := hΓC.ge (mem_univ x)
-    simpa only [hinv _ γ hγ, ← dist_eq_norm] using (hz y hy).le
-  calc dist (∫ x, f z x ∂Γ.cutoffMeasure μ) (∫ x, f z₀ x ∂Γ.cutoffMeasure μ)
-      = ‖∫ x, f z x - f z₀ x ∂Γ.cutoffMeasure μ‖ := by
-        rw [dist_eq_norm, integral_sub (hint z) (hint z₀)]
-    _ ≤ ε / (M + 1) * M := norm_integral_le_of_norm_le_const (.of_forall hall)
-    _ < ε := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-        exact mul_lt_mul_of_pos_left (lt_add_one M) hε
+    simpa only [hinv _ γ hγ] using hz y hy
+  exact tendsto_integral_of_L1 (f z₀) (hint z₀).aestronglyMeasurable (.of_forall hint)
+    (by simpa using hunif.tendsto_setLIntegral_enorm_sub (measure_ne_top _ univ))
 
 omit [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
   [MeasurableSpace G] [BorelSpace G] [DiscreteTopology Γ] in
