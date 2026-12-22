@@ -61,6 +61,9 @@ a simple function.
   image of such a function, of norm at most `‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`
   (`TauCeti.CompatibleCouple.exists_interFst_ae_eq_and_memLp_comp`). Hence the
   inclusion has dense range (`TauCeti.CompatibleCouple.denseRange_lpToBochnerComplexMethod`).
+* `TauCeti.CompatibleCouple.piLpToBochnerComplexMethod`: the map spreading a finite family over
+  cells with the analytic normalization, contractive for disjoint cells
+  (`norm_piLpToBochnerComplexMethod_le`).
 * `TauCeti.CompatibleCouple.bochnerToPiLpComplexMethod`: the map to the weighted cell averages
   `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ → [ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ`, zero on null cells
   (`toSum_bochnerToPiLpComplexMethod`, and at the endpoints `toFst_bochnerToPiLpComplexMethod` and
@@ -216,6 +219,58 @@ private theorem isBoundedAnalyticFamily_weightedIndicator {ι : Type*} [Fintype 
     (fun i => ⟨_, fun z hz => norm_weight_le _ _ _ hz⟩) _ _ _ (fun i x => by simp)
     (fun i x => by simp)
 
+variable (C p₀ p₁) in
+/-- Spread a finite family over measurable sets of finite measure, with the analytic weights
+`μ(A i) ^ (-((1 - z) / p₀ + z / p₁))`. On disjoint sets this map of complex interpolation
+spaces is contractive. Its value at `θ` is characterized by
+`toSum_piLpToBochnerComplexMethod`. -/
+def piLpToBochnerComplexMethod {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞) :
+    (C.piLp ι p₀ p₁).ComplexMethodSpace θ →L[ℂ]
+      (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ :=
+  ComplexMethodSpace.analyticFamilyMap θ
+    (isBoundedAnalyticFamily_weightedIndicator C p₀ p₁ hA hμA p₀.toReal⁻¹ p₁.toReal⁻¹)
+
+/-- The interpolation map spreading coordinates over cells is the weighted sum of their
+indicators in the sum of the Bochner couple. Null cells contribute zero. -/
+@[simp]
+theorem toSum_piLpToBochnerComplexMethod {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (v : (C.piLp ι p₀ p₁).ComplexMethodSpace θ) :
+    ComplexMethodSpace.toSum (C.piLpToBochnerComplexMethod p₀ p₁ hA hμA v) =
+      ∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i)
+        (((μ.real (A i) ^ (-((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹)) : ℝ) : ℂ) •
+          C.sumProj p₀ p₁ i (ComplexMethodSpace.toSum v)) := by
+  rw [piLpToBochnerComplexMethod, ComplexMethodSpace.toSum_analyticFamilyMap]
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.comp_apply, map_smul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  exact weight_smul_eq_rpow_smul measureReal_nonneg θ fun h0 => by
+    rw [C.bochnerIndicator_eq_zero_of_measure_eq_zero (hA i) (hμA i)
+      ((measureReal_eq_zero_iff (hμA i)).1 h0)]
+    rfl
+
+/-- Spreading coordinates over disjoint cells with the analytic normalization does not increase
+the complex interpolation norm. -/
+theorem norm_piLpToBochnerComplexMethod_le {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint A))
+    (v : (C.piLp ι p₀ p₁).ComplexMethodSpace θ) :
+    ‖C.piLpToBochnerComplexMethod p₀ p₁ hA hμA v‖ ≤ ‖v‖ := by
+  by_cases hθ : θ ∉ Icc (0 : ℝ) 1
+  · simp [ComplexMethodSpace.eq_zero_of_notMem hθ v]
+  rw [not_not] at hθ
+  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ hθ zero_le_one zero_le_one
+    (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
+  · rw [one_mul]
+    simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
+      (c := fun i => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A i)) (t * I))
+      (fun i => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
+  · rw [one_mul, ← Submodule.norm_coe]
+    simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
+      (c := fun i => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A i)) (1 + t * I))
+      (fun i => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
+
 variable (C) in
 /-- **The bound for simple functions.** A simple function `f ∈ Lᵖ(μ; [X₀, X₁]_θ)` lies in
 `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ` with norm at most `‖f‖_p`. -/
@@ -254,22 +309,11 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
       ComplexMethodSpace.piLpProj_ofPiLp, hu_y,
       ← map_smul (L1AddLinfty.ofLp : Lp C.SumSpace p μ →L[ℂ] L1AddLinfty ℂ C.SumSpace μ),
       weight_smul_indicatorConstLp (hA y) (hμA y)]
-  · -- Stein's interpolation theorem with contractive boundary operators
-    refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT hθ zero_le_one zero_le_one
-      (fun t x => ?_) (fun t x => ?_) _).trans ?_
-    · rw [one_mul]
-      simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
-        (c := fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (t * I))
-        (fun y => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
-    · rw [one_mul, ← Submodule.norm_coe]
-      simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
-        (c := fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (1 + t * I))
-        (fun y => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
-    · rw [Real.one_rpow, Real.one_rpow, one_mul, one_mul, hg,
-        ← norm_toLp_smul_eq_norm_sum_indicatorConstLp hp0 hp_top hA hμA hd
-        (c := fun y => (((μ.real (A y)) ^ p.toReal⁻¹ : ℝ) : ℂ))
-        (fun y => by simp [Real.rpow_nonneg measureReal_nonneg])]
-      exact ComplexMethodSpace.norm_ofPiLp_le hθ hp _ u
+  · refine (norm_piLpToBochnerComplexMethod_le hA hμA hd _).trans ?_
+    rw [hg, ← norm_toLp_smul_eq_norm_sum_indicatorConstLp hp0 hp_top hA hμA hd
+      (c := fun y => (((μ.real (A y)) ^ p.toReal⁻¹ : ℝ) : ℂ))
+      (fun y => by simp [Real.rpow_nonneg measureReal_nonneg])]
+    exact ComplexMethodSpace.norm_ofPiLp_le hθ hp _ u
 
 variable (C) in
 /-- `exists_sumSpaceEmbed_toSum_eq_and_norm_le` for the simple functions of `Lᵖ`. -/
