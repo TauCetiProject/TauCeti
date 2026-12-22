@@ -13,10 +13,10 @@ import TauCeti.NumberTheory.MahlerMeasure
 /-!
 # Polynomial twists and the twist degree
 
-Two monic polynomials `P` and `Q` are *twists* of each other at a positive exponent `r` if their
-`r`-th Weil powers agree, `TauCeti.weilPower hP r = TauCeti.weilPower hQ r`. The *twist degree*
-`TauCeti.twistDegree hP hQ` is the least positive exponent at which this happens, and `0` if there
-is none.
+Two monic polynomials `P` and `Q` are *twists* of each other at a positive exponent `r`, written
+`TauCeti.IsTwistOver r P Q`, if their `r`-th Weil powers agree. At each exponent this is an
+equivalence relation on the monic polynomials. The *twist degree* `TauCeti.twistDegree P Q` is the
+least exponent at which `P` and `Q` are twists, and `0` if there is none.
 
 For example, `X² - 3X + 3` and `X² + 3X + 3` have the same second Weil power `X² - 3X + 9` and the
 same third Weil power `X² + 27`. So their twist degree is `2`, and it does not divide every
@@ -27,17 +27,24 @@ finite field, then `P` and `Q` are twists at exponent `r` when the two polynomia
 Frobenius over the extension of degree `r` agree. A polynomial twist of `P` need not come from an
 abelian variety.
 
+## Main definitions
+
+* `TauCeti.IsTwistOver r P Q`: `P` and `Q` are twists at the exponent `r`.
+* `TauCeti.twistDegree P Q`: the least exponent at which `P` and `Q` are twists.
+
 ## Main results
 
-* `TauCeti.weilPower_eq_weilPower_of_dvd`: twists at exponent `r` are twists at every multiple.
-* `TauCeti.weilPower_eq_weilPower_iff`: over an algebraically closed field, `P` and `Q` are twists
-  at exponent `r` exactly when the `r`-th powers of their roots agree with multiplicity.
-* `TauCeti.rootMultiplicity_zero_eq_of_weilPower_eq`: over a reduced ring, twists have the same
+* `TauCeti.IsTwistOver.refl`, `TauCeti.IsTwistOver.symm`, `TauCeti.IsTwistOver.trans`: the
+  equivalence relation at a fixed exponent.
+* `TauCeti.IsTwistOver.of_dvd`: twists at exponent `r` are twists at every positive multiple.
+* `TauCeti.weilPower_eq_weilPower_iff`: over an algebraically closed field, the `r`-th Weil powers
+  of `P` and `Q` agree exactly when the `r`-th powers of their roots agree with multiplicity.
+* `TauCeti.IsTwistOver.rootMultiplicity_zero_eq`: over a reduced ring, twists have the same
   multiplicity of the root `0`.
-* `TauCeti.IsWeilPolynomial.of_weilPower_eq`: a twist of a Weil `q`-polynomial is a Weil
+* `TauCeti.IsWeilPolynomial.of_isTwistOver`: a twist of a Weil `q`-polynomial is a Weil
   `q`-polynomial.
-* `TauCeti.finite_setOf_exists_weilPower_eq`: a monic integer polynomial has only finitely many
-  monic integer twists, over all positive exponents together.
+* `TauCeti.finite_setOf_exists_isTwistOver`: an integer polynomial has only finitely many twists
+  with integer coefficients, over all exponents together.
 -/
 
 public section
@@ -46,70 +53,145 @@ namespace TauCeti
 
 open Polynomial
 
-variable {R : Type*} [CommRing R] {P Q : R[X]}
+variable {R : Type*} [CommRing R] {P Q : R[X]} {r s : ℕ}
 
-/-- The twist degree of two monic polynomials: the least positive `r` at which their `r`-th Weil
-powers agree, and `0` if there is no such `r`. -/
-noncomputable def twistDegree (hP : P.Monic) (hQ : Q.Monic) : ℕ :=
-  sInf {r | 0 < r ∧ weilPower hP r = weilPower hQ r}
+/-- `P` and `Q` are twists of each other at the exponent `r`: the exponent is positive, both
+polynomials are monic, and their `r`-th Weil powers agree. -/
+def IsTwistOver (r : ℕ) (P Q : R[X]) : Prop :=
+  0 < r ∧ ∃ (hP : P.Monic) (hQ : Q.Monic), weilPower hP r = weilPower hQ r
+
+/-- The defining formula of `IsTwistOver`. -/
+theorem isTwistOver_def :
+    IsTwistOver r P Q ↔
+      0 < r ∧ ∃ (hP : P.Monic) (hQ : Q.Monic), weilPower hP r = weilPower hQ r := by
+  rw [IsTwistOver]
+
+/-- Two monic polynomials are twists at a positive exponent exactly when their Weil powers at this
+exponent agree. -/
+theorem isTwistOver_iff (hP : P.Monic) (hQ : Q.Monic) :
+    IsTwistOver r P Q ↔ 0 < r ∧ weilPower hP r = weilPower hQ r := by
+  rw [isTwistOver_def]
+  exact and_congr_right fun _ ↦ ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨hP, hQ, h⟩⟩
+
+namespace IsTwistOver
+
+/-- An exponent at which two polynomials are twists is positive. -/
+theorem pos (h : IsTwistOver r P Q) : 0 < r :=
+  (isTwistOver_def.1 h).1
+
+/-- The first of two twists is monic. -/
+theorem monic_left (h : IsTwistOver r P Q) : P.Monic :=
+  (isTwistOver_def.1 h).2.fst
+
+/-- The second of two twists is monic. -/
+theorem monic_right (h : IsTwistOver r P Q) : Q.Monic :=
+  (isTwistOver_def.1 h).2.snd.fst
+
+/-- The Weil powers of twists at exponent `r` agree. -/
+theorem weilPower_eq (h : IsTwistOver r P Q) (hP : P.Monic) (hQ : Q.Monic) :
+    weilPower hP r = weilPower hQ r :=
+  ((isTwistOver_iff hP hQ).1 h).2
+
+/-- A monic polynomial is a twist of itself at every positive exponent. -/
+protected theorem refl (hP : P.Monic) (hr : 0 < r) : IsTwistOver r P P :=
+  (isTwistOver_iff hP hP).2 ⟨hr, rfl⟩
+
+/-- Being twists at exponent `r` is symmetric. -/
+@[symm]
+protected theorem symm (h : IsTwistOver r P Q) : IsTwistOver r Q P :=
+  (isTwistOver_iff h.monic_right h.monic_left).2 ⟨h.pos, (h.weilPower_eq _ _).symm⟩
+
+/-- Being twists at exponent `r` is transitive. -/
+@[trans]
+protected theorem trans {S : R[X]} (h : IsTwistOver r P Q) (h' : IsTwistOver r Q S) :
+    IsTwistOver r P S :=
+  (isTwistOver_iff h.monic_left h'.monic_right).2
+    ⟨h.pos, (h.weilPower_eq _ h.monic_right).trans (h'.weilPower_eq _ _)⟩
+
+/-- Twists at exponent `r` are twists at every positive multiple of `r`. -/
+theorem of_dvd (h : IsTwistOver r P Q) (hrs : r ∣ s) (hs : 0 < s) : IsTwistOver s P Q := by
+  obtain ⟨t, rfl⟩ := hrs
+  refine (isTwistOver_iff h.monic_left h.monic_right).2 ⟨hs, ?_⟩
+  rw [← weilPower_weilPower h.monic_left, ← weilPower_weilPower h.monic_right]
+  simp only [h.weilPower_eq h.monic_left h.monic_right]
+
+/-- The images of twists under a ring homomorphism are twists at the same exponent. -/
+theorem map {S : Type*} [CommRing S] (h : IsTwistOver r P Q) (f : R →+* S) :
+    IsTwistOver r (P.map f) (Q.map f) := by
+  refine (isTwistOver_iff (h.monic_left.map f) (h.monic_right.map f)).2 ⟨h.pos, ?_⟩
+  rw [← map_weilPower f h.monic_left, ← map_weilPower f h.monic_right,
+    h.weilPower_eq h.monic_left h.monic_right]
+
+/-- Twists have the same degree. -/
+theorem natDegree_eq (h : IsTwistOver r P Q) : P.natDegree = Q.natDegree := by
+  simpa using congrArg natDegree (h.weilPower_eq h.monic_left h.monic_right)
+
+end IsTwistOver
+
+/-- `P` and `Q` are twists at exponent `r` exactly when `Q` and `P` are. -/
+theorem isTwistOver_comm : IsTwistOver r P Q ↔ IsTwistOver r Q P :=
+  ⟨.symm, .symm⟩
+
+/-- No polynomials are twists at the exponent `0`. -/
+@[simp]
+theorem not_isTwistOver_zero : ¬ IsTwistOver 0 P Q :=
+  fun h ↦ lt_irrefl 0 h.pos
+
+/-- Twists at the exponent `1` are equal. -/
+@[simp]
+theorem isTwistOver_one_iff : IsTwistOver 1 P Q ↔ P.Monic ∧ P = Q := by
+  refine ⟨fun h ↦ ⟨h.monic_left, ?_⟩, ?_⟩
+  · simpa using h.weilPower_eq h.monic_left h.monic_right
+  · rintro ⟨hP, rfl⟩
+    exact .refl hP one_pos
+
+/-- The twist degree of two polynomials: the least exponent at which they are twists, and `0` if
+there is no such exponent. -/
+noncomputable def twistDegree (P Q : R[X]) : ℕ :=
+  sInf {r | IsTwistOver r P Q}
 
 /-- The defining formula of `twistDegree`. -/
-theorem twistDegree_def (hP : P.Monic) (hQ : Q.Monic) :
-    twistDegree hP hQ = sInf {r | 0 < r ∧ weilPower hP r = weilPower hQ r} := by
+theorem twistDegree_def (P Q : R[X]) : twistDegree P Q = sInf {r | IsTwistOver r P Q} := by
   rw [twistDegree]
 
 /-- The twist degree is symmetric. -/
-theorem twistDegree_comm (hP : P.Monic) (hQ : Q.Monic) :
-    twistDegree hP hQ = twistDegree hQ hP := by
-  simp only [twistDegree_def, eq_comm]
+theorem twistDegree_comm (P Q : R[X]) : twistDegree P Q = twistDegree Q P := by
+  simp only [twistDegree_def, isTwistOver_comm (P := P) (Q := Q)]
 
-/-- The twist degree is at most every positive exponent at which the Weil powers agree. -/
-theorem twistDegree_le {hP : P.Monic} {hQ : Q.Monic} {r : ℕ} (hr : 0 < r)
-    (h : weilPower hP r = weilPower hQ r) : twistDegree hP hQ ≤ r := by
+/-- The twist degree is at most every exponent at which the polynomials are twists. -/
+theorem twistDegree_le (h : IsTwistOver r P Q) : twistDegree P Q ≤ r := by
   rw [twistDegree_def]
-  exact Nat.sInf_le ⟨hr, h⟩
+  exact Nat.sInf_le h
 
-/-- The twist degree is positive exactly when the Weil powers agree at some positive exponent. -/
-theorem twistDegree_pos_iff {hP : P.Monic} {hQ : Q.Monic} :
-    0 < twistDegree hP hQ ↔ ∃ r, 0 < r ∧ weilPower hP r = weilPower hQ r := by
-  rw [twistDegree_def]
-  refine ⟨fun h ↦ ?_, fun h ↦
-    (Nat.sInf_mem (s := {r | 0 < r ∧ weilPower hP r = weilPower hQ r}) h).1⟩
-  exact ⟨_, Nat.sInf_mem (Nat.nonempty_of_pos_sInf h)⟩
-
-/-- If the twist degree is positive, the Weil powers agree at the twist degree. -/
-theorem weilPower_twistDegree {hP : P.Monic} {hQ : Q.Monic} (h : 0 < twistDegree hP hQ) :
-    weilPower hP (twistDegree hP hQ) = weilPower hQ (twistDegree hP hQ) := by
+/-- If the twist degree is positive, the polynomials are twists at the twist degree. -/
+theorem isTwistOver_twistDegree (h : 0 < twistDegree P Q) :
+    IsTwistOver (twistDegree P Q) P Q := by
   rw [twistDegree_def] at h ⊢
-  exact (Nat.sInf_mem (Nat.nonempty_of_pos_sInf h)).2
+  exact Nat.sInf_mem (Nat.nonempty_of_pos_sInf h)
+
+/-- The twist degree is positive exactly when the polynomials are twists at some exponent. -/
+theorem twistDegree_pos_iff : 0 < twistDegree P Q ↔ ∃ r, IsTwistOver r P Q := by
+  refine ⟨fun h ↦ ⟨_, isTwistOver_twistDegree h⟩, fun h ↦ ?_⟩
+  have hmem : IsTwistOver (sInf {r | IsTwistOver r P Q}) P Q :=
+    Nat.sInf_mem (s := {r | IsTwistOver r P Q}) h
+  rw [twistDegree_def]
+  exact hmem.pos
 
 /-- The twist degree of a monic polynomial with itself is `1`. -/
 @[simp]
-theorem twistDegree_self (hP : P.Monic) : twistDegree hP hP = 1 :=
-  le_antisymm (twistDegree_le one_pos rfl) (twistDegree_pos_iff.mpr ⟨1, one_pos, rfl⟩)
+theorem twistDegree_self (hP : P.Monic) : twistDegree P P = 1 :=
+  le_antisymm (twistDegree_le (.refl hP one_pos))
+    (twistDegree_pos_iff.mpr ⟨1, .refl hP one_pos⟩)
 
-/-- The twist degree is `1` exactly when the two polynomials are equal. -/
+/-- The twist degree of a monic polynomial `P` with `Q` is `1` exactly when `P = Q`. -/
 @[simp]
-theorem twistDegree_eq_one_iff {hP : P.Monic} {hQ : Q.Monic} :
-    twistDegree hP hQ = 1 ↔ P = Q := by
+theorem twistDegree_eq_one_iff (hP : P.Monic) : twistDegree P Q = 1 ↔ P = Q := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have := weilPower_twistDegree (h ▸ one_pos : 0 < twistDegree hP hQ)
-    rwa [h, weilPower_one, weilPower_one] at this
+  · have ht := isTwistOver_twistDegree (h ▸ one_pos : 0 < twistDegree P Q)
+    rw [h] at ht
+    exact (isTwistOver_one_iff.1 ht).2
   · rintro rfl
     exact twistDegree_self hP
-
-/-- If the Weil powers of `P` and `Q` agree at exponent `r`, they agree at every multiple of
-`r`. -/
-theorem weilPower_eq_weilPower_of_dvd {hP : P.Monic} {hQ : Q.Monic} {r s : ℕ}
-    (h : weilPower hP r = weilPower hQ r) (hrs : r ∣ s) : weilPower hP s = weilPower hQ s := by
-  obtain ⟨t, rfl⟩ := hrs
-  rw [← weilPower_weilPower hP, ← weilPower_weilPower hQ]
-  simp only [h]
-
-/-- Monic polynomials with the same Weil power at some exponent have the same degree. -/
-theorem natDegree_eq_of_weilPower_eq {hP : P.Monic} {hQ : Q.Monic} {r : ℕ}
-    (h : weilPower hP r = weilPower hQ r) : P.natDegree = Q.natDegree := by
-  simpa using congrArg natDegree h
 
 section Roots
 
@@ -136,9 +218,8 @@ theorem weilPower_eq_weilPower_iff [IsAlgClosed K] (hP : P.Monic) (hQ : Q.Monic)
 
 end Roots
 
-/-- The case of an integral domain of `rootMultiplicity_zero_eq_of_weilPower_eq`. -/
-private theorem rootMultiplicity_zero_eq_of_isDomain [IsDomain R] {hP : P.Monic} {hQ : Q.Monic}
-    {r : ℕ} (hr : 0 < r) (h : weilPower hP r = weilPower hQ r) :
+/-- The case of an integral domain of `IsTwistOver.rootMultiplicity_zero_eq`. -/
+private theorem rootMultiplicity_zero_eq_of_isDomain [IsDomain R] (h : IsTwistOver r P Q) :
     P.rootMultiplicity 0 = Q.rootMultiplicity 0 := by
   classical
   let K := AlgebraicClosure (FractionRing R)
@@ -149,54 +230,49 @@ private theorem rootMultiplicity_zero_eq_of_isDomain [IsDomain R] {hP : P.Monic}
   have key (S : R[X]) : S.rootMultiplicity 0 = ((S.aroots K).map (· ^ r)).count 0 := by
     rw [eq_rootMultiplicity_map hinj, map_zero, ← count_roots, ← aroots_def,
       Multiset.count_map, Multiset.count_eq_card_filter_eq]
-    simp only [eq_comm (a := (0 : K)), pow_eq_zero_iff hr.ne']
-  rw [key, key, (weilPower_eq_weilPower_iff hP hQ r).mp h]
+    simp only [eq_comm (a := (0 : K)), pow_eq_zero_iff h.pos.ne']
+  rw [key, key, (weilPower_eq_weilPower_iff h.monic_left h.monic_right r).mp (h.weilPower_eq _ _)]
 
-/-- Over a reduced ring, monic polynomials whose Weil powers agree at a positive exponent have the
-same multiplicity of the root `0`. -/
-theorem rootMultiplicity_zero_eq_of_weilPower_eq [IsReduced R] {hP : P.Monic} {hQ : Q.Monic}
-    {r : ℕ} (hr : 0 < r) (h : weilPower hP r = weilPower hQ r) :
+/-- Over a reduced ring, twists have the same multiplicity of the root `0`. -/
+theorem IsTwistOver.rootMultiplicity_zero_eq [IsReduced R] (h : IsTwistOver r P Q) :
     P.rootMultiplicity 0 = Q.rootMultiplicity 0 := by
   cases subsingleton_or_nontrivial R
   · rw [Subsingleton.elim P Q]
-  have key {A B : R[X]} {hA : A.Monic} {hB : B.Monic} (h : weilPower hA r = weilPower hB r) :
+  have key {A B : R[X]} (h : IsTwistOver r A B) :
       A.rootMultiplicity 0 ≤ B.rootMultiplicity 0 := by
-    rw [le_rootMultiplicity_iff hB.ne_zero, map_zero, sub_zero, X_pow_dvd_iff]
+    rw [le_rootMultiplicity_iff h.monic_right.ne_zero, map_zero, sub_zero, X_pow_dvd_iff]
     intro d hd
     refine (nilpotent_iff_mem_prime.mpr fun J hJ ↦ ?_).eq_zero
     let f := Ideal.Quotient.mk J
-    have hf : weilPower (hA.map f) r = weilPower (hB.map f) r := by
-      rw [← map_weilPower f hA, ← map_weilPower f hB, h]
+    have hf := h.map f
     have hdvd : (X - C 0) ^ A.rootMultiplicity 0 ∣ A := pow_rootMultiplicity_dvd A 0
     have hle : A.rootMultiplicity 0 ≤ (B.map f).rootMultiplicity 0 := by
-      rw [← rootMultiplicity_zero_eq_of_isDomain hr hf,
-        le_rootMultiplicity_iff (hA.map f).ne_zero]
+      rw [← rootMultiplicity_zero_eq_of_isDomain hf, le_rootMultiplicity_iff hf.monic_left.ne_zero]
       simpa using Polynomial.map_dvd f hdvd
-    rw [le_rootMultiplicity_iff (hB.map f).ne_zero, map_zero, sub_zero, X_pow_dvd_iff] at hle
+    rw [le_rootMultiplicity_iff hf.monic_right.ne_zero, map_zero, sub_zero, X_pow_dvd_iff] at hle
     exact Ideal.Quotient.eq_zero_iff_mem.mp (by simpa [f] using hle d hd)
   exact le_antisymm (key h) (key h.symm)
 
-/-- A twist of a Weil `q`-polynomial is a Weil `q`-polynomial: if a monic `Q` has the same Weil
-power as `P` at a positive exponent, then `Q` is a Weil `q`-polynomial. -/
-theorem IsWeilPolynomial.of_weilPower_eq {q : ℕ} {P Q : ℤ[X]} (hP : IsWeilPolynomial q P)
-    (hQ : Q.Monic) {r : ℕ} (hr : 0 < r)
-    (h : TauCeti.weilPower hP.monic r = TauCeti.weilPower hQ r) : IsWeilPolynomial q Q :=
-  (isWeilPolynomial_weilPower_iff hQ hr).mp (h ▸ hP.weilPower r)
+/-- A twist of a Weil `q`-polynomial is a Weil `q`-polynomial. -/
+theorem IsWeilPolynomial.of_isTwistOver {q : ℕ} {P Q : ℤ[X]} (hP : IsWeilPolynomial q P)
+    (h : IsTwistOver r P Q) : IsWeilPolynomial q Q :=
+  (isWeilPolynomial_weilPower_iff h.monic_right h.pos).mp
+    (h.weilPower_eq hP.monic h.monic_right ▸ hP.weilPower r)
 
-/-- A monic integer polynomial `P` has only finitely many monic integer twists: there are only
-finitely many monic `Q` whose Weil power agrees with that of `P` at some positive exponent. -/
-theorem finite_setOf_exists_weilPower_eq {P : ℤ[X]} (hP : P.Monic) :
-    {Q : ℤ[X] | ∃ hQ : Q.Monic, ∃ r, 0 < r ∧ weilPower hP r = weilPower hQ r}.Finite := by
+/-- An integer polynomial `P` has only finitely many twists with integer coefficients, over all
+exponents together. -/
+theorem finite_setOf_exists_isTwistOver (P : ℤ[X]) :
+    {Q : ℤ[X] | ∃ r, IsTwistOver r P Q}.Finite := by
   -- A root of a twist has the same modulus as some root of `P`, so the roots are bounded.
   refine (Polynomial.finite_monic_norm_aroots_le P.natDegree
     ((P.aroots ℂ).map (‖·‖)).sum).subset ?_
-  rintro Q ⟨hQ, r, hr, h⟩
-  refine ⟨hQ, (natDegree_eq_of_weilPower_eq h).ge, fun z hz ↦ ?_⟩
+  rintro Q ⟨r, h⟩
+  refine ⟨h.monic_right, h.natDegree_eq.ge, fun z hz ↦ ?_⟩
   have hz' : z ^ r ∈ (P.aroots ℂ).map (· ^ r) := by
-    rw [(weilPower_eq_weilPower_iff hP hQ r).mp h]
+    rw [(weilPower_eq_weilPower_iff h.monic_left h.monic_right r).mp (h.weilPower_eq _ _)]
     exact Multiset.mem_map_of_mem _ hz
   obtain ⟨α, hα, hαz⟩ := Multiset.mem_map.mp hz'
-  have hnorm : ‖z‖ = ‖α‖ := (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hr.ne').mp
+  have hnorm : ‖z‖ = ‖α‖ := (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) h.pos.ne').mp
     (by rw [← norm_pow, ← norm_pow, hαz])
   rw [hnorm]
   exact Multiset.single_le_sum (by simp) _ (Multiset.mem_map_of_mem _ hα)
