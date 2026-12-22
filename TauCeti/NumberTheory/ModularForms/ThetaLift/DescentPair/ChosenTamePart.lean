@@ -11,14 +11,13 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 # The tame part of a descent pair at the chosen places
 
 Let `O` be a descent pair (`TauCeti.ThetaLift.DescentPair`) with chosen places `𝒞_O`, tame part
-`(ψ_w)` and space `W` with basis indexed by `r`. The group `G_O = ∏_{w ∈ 𝒞_O} GL_r(k_w)`, with
-`k_w` the residue field at `w`, is finite, and the scalar by which `g ∈ G_O` acts on the forms of
-the pair, besides the right translation, is `∏_{w ∈ 𝒞_O} ψ_w(det g_w)`. This file shows that this
-number is a root of unity.
+`(ψ_w)` (`TauCeti.ThetaLift.DescentPair.chosenTamePart` at the chosen places) and space `W` with
+basis indexed by `r`. The group `G_O = ∏_{w ∈ 𝒞_O} GL_r(k_w)`, with `k_w` the residue field at
+`w`, is finite, and the scalar by which `g ∈ G_O` acts on the forms of the pair, besides the right
+translation, is `∏_{w ∈ 𝒞_O} ψ_w(det g_w)`. This file shows that this number is a root of unity.
 
 ## Main definitions
 
-* `TauCeti.ThetaLift.DescentPair.chosenTamePart`: the tame part `ψ_w` at a chosen place `w`.
 * `TauCeti.ThetaLift.DescentPair.chosenDetChar`: the character `g ↦ ∏_{w ∈ 𝒞_O} ψ_w(det g_w)` of
   `G_O`.
 
@@ -32,12 +31,14 @@ number is a root of unity.
 
 ## Attribution
 
-Adapted from `New.DescentPair.isOfFinOrder_prod_tamePart_det` in
-`src/New/OneLift/TestedForms.lean` of leanprover-community/riemann-hypothesis
-(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0).
+Adapted from `New.DescentPair.isOfFinOrder_prod_tamePart_det` and the norm computation in
+`New.DescentPair.innerAt_formAction` (for `norm_map_chosenDetChar`), in
+`src/New/OneLift/TestedForms.lean` of the community Riemann hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descending from grh-lean, https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
-@[expose] public section
+public section
 
 open IsDedekindDomain NumberField
 
@@ -51,15 +52,6 @@ local notation "𝔽" w => IsLocalRing.ResidueField (HeightOneSpectrum.adicCompl
 namespace DescentPair
 
 variable {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : DescentPair Φ r n)
-
-/-- The tame part `ψ_w` of `μ` at a chosen place `w`. -/
-def chosenTamePart (w : O.chosen) : (𝔽 w.val)ˣ →* Circle :=
-  O.tamePart ⟨w.val, Finset.mem_disjUnion.mpr (.inl w.prop)⟩
-
-/-- `ψ_w` at a chosen place is the tame part at `w` as a level place. -/
-theorem chosenTamePart_def (w : O.chosen) :
-    O.chosenTamePart w = O.tamePart ⟨w.val, Finset.mem_disjUnion.mpr (.inl w.prop)⟩ :=
-  (rfl)
 
 /-- The character `g ↦ ∏_{w ∈ 𝒞_O} ψ_w(det g_w)` of `G_O = ∏_{w ∈ 𝒞_O} GL_r(k_w)`. -/
 noncomputable def chosenDetChar : ((w : O.chosen) → GL r (𝔽 w.val)) →* Circle where
@@ -76,9 +68,10 @@ theorem chosenDetChar_apply (g : (w : O.chosen) → GL r (𝔽 w.val)) :
 /-- For `g ∈ G_O`, the number `∏_{w ∈ 𝒞_O} ψ_w(det g_w)` is a root of unity: the residue fields
 are finite, so every `ψ_w` takes values of finite order. -/
 theorem isOfFinOrder_chosenDetChar (g : (w : O.chosen) → GL r (𝔽 w.val)) :
-    IsOfFinOrder (O.chosenDetChar g) :=
-  (CommMonoid.torsion Circle).prod_mem fun w _ ↦
-    (O.chosenTamePart w).isOfFinOrder (isOfFinOrder_of_finite _)
+    IsOfFinOrder (O.chosenDetChar g) := by
+  rw [chosenDetChar_apply, ← CommMonoid.mem_torsion]
+  exact (CommMonoid.torsion Circle).prod_mem fun w _ ↦ (CommMonoid.mem_torsion _ _).2
+    ((O.chosenTamePart w).isOfFinOrder (isOfFinOrder_of_finite _))
 
 /-- For `g ∈ G_O`, the complex number `∏_{w ∈ 𝒞_O} ψ_w(det g_w)` is a root of unity. -/
 theorem isOfFinOrder_coe_chosenDetChar (g : (w : O.chosen) → GL r (𝔽 w.val)) :
