@@ -1,0 +1,186 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
+public import TauCeti.RingTheory.WittVector.Units
+import TauCeti.RingTheory.WittVector.MapEquiv
+
+/-!
+# The functor of Witt vector lattices
+
+Let `p` be a prime. For a reduced commutative ring `A` in which `p = 0`, the element `p` is a
+nonzerodivisor of the Witt vectors `W(A)` (`WittVector.p_mem_nonZeroDivisors_of_isReduced`), so
+`W(A)` embeds in `W(A)[1/p]`. The Witt vector lattice functor of `GL_n` sends such a ring `A` to
+the type of finite projective `W(A)`-lattices in `W(A)[1/p]ⁿ`
+(`TauCeti.ProjectiveLattice (W A) (W A)[1/p] (Fin n → (W A)[1/p])`), and a ring map `A → A'` to
+base change of lattices along `W(A) → W(A')`
+(`TauCeti.ProjectiveLattice.awayNatCastBaseChange`). On perfect rings of characteristic `p`,
+which are reduced, these are the points of the Witt vector affine Grassmannian of `GL_n` of Bhatt
+and Scholze.
+
+The standard lattice `W(A)ⁿ` is a natural point of this functor. Two lattices are commensurable,
+so every lattice `Λ` satisfies the pole bounds `p ^ N W(A)ⁿ ⊆ Λ ⊆ p ^ (-N) W(A)ⁿ` for some `N`,
+written without inverting `p` as `Λ.IsBoundedBy (p ^ N)`: `p ^ N • v ∈ Λ` for `v ∈ W(A)ⁿ` and
+`p ^ N • v ∈ W(A)ⁿ` for `v ∈ Λ`. These bounds are preserved by base change, and the subfunctors
+of lattices bounded by `p ^ N` form an increasing family exhausting the functor, whose bound `0`
+term consists of the standard lattice alone.
+
+## Main declarations
+
+* `TauCeti.AffineGrassmannian.IsReducedFpAlgebra p`: the reduced commutative rings in which
+  `p = 0`, including the zero ring.
+* `TauCeti.AffineGrassmannian.wittLatticeFunctor p n`: the functor of `W(A)`-lattices in
+  `W(A)[1/p]ⁿ` on reduced rings with `p = 0`.
+* `TauCeti.AffineGrassmannian.wittLatticeFunctorStandard p n`: the standard lattice, as a natural
+  point.
+* `TauCeti.AffineGrassmannian.boundedWittLatticeSubfunctor p n N`: the lattices between
+  `p ^ N W(A)ⁿ` and `p ^ (-N) W(A)ⁿ`.
+* `TauCeti.AffineGrassmannian.mem_boundedWittLatticeSubfunctor_zero_iff`: the standard lattice is
+  the only lattice bounded by `0`.
+* `TauCeti.AffineGrassmannian.iSup_boundedWittLatticeSubfunctor`: every lattice is bounded.
+
+## References
+
+* B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
+  209 (2017), §§8–9.
+* X. Zhu, *Affine Grassmannians and the geometric Satake in mixed characteristic*, Ann. of Math.
+  185 (2017), §1.
+-/
+
+public section
+
+open CategoryTheory
+open scoped nonZeroDivisors
+
+namespace TauCeti.AffineGrassmannian
+
+universe u
+
+variable (p : ℕ)
+
+local notation "𝕎" => WittVector p
+
+/-- The reduced commutative rings in which `p = 0`, the coefficient rings of the Witt vector
+lattice functor. The zero ring is included. -/
+def IsReducedFpAlgebra : ObjectProperty CommRingCat.{u} :=
+  fun A ↦ IsReduced A ∧ (p : A) = 0
+
+variable {p} in
+/-- A ring is a coefficient ring of the Witt vector lattice functor exactly when it is reduced and
+`p = 0` in it. -/
+theorem isReducedFpAlgebra_iff {A : CommRingCat.{u}} :
+    IsReducedFpAlgebra p A ↔ IsReduced A ∧ (p : A) = 0 :=
+  Iff.rfl
+
+variable {p} [Fact p.Prime]
+
+/-- For a reduced ring `A` with `p = 0`, `W(A)` embeds in `W(A)[1/p]`. -/
+instance (A : (IsReducedFpAlgebra.{u} p).FullSubcategory) :
+    FaithfulSMul (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) := by
+  have h := isReducedFpAlgebra_iff.mp A.property
+  have := h.1
+  refine (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (IsLocalization.injective (M := Submonoid.powers (p : 𝕎 A.obj)) _ ?_)
+  exact Submonoid.powers_le.mpr (WittVector.p_mem_nonZeroDivisors_of_isReduced h.2)
+
+variable (p) (n : ℕ)
+
+/-- The functor of `GL_n`-lattices in Witt vectors: a reduced ring `A` with `p = 0` goes to the
+type of finite projective `W(A)`-lattices in `W(A)[1/p]ⁿ`, and a ring map `A → A'` to base change
+of lattices along `W(A) → W(A')`. An abbreviation so that the lattice structure and its instances
+are available on its values. -/
+noncomputable abbrev wittLatticeFunctor : (IsReducedFpAlgebra.{u} p).FullSubcategory ⥤ Type u where
+  obj A := ProjectiveLattice (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj))
+    (Fin n → Localization.Away (p : 𝕎 A.obj))
+  map f := ↾(ProjectiveLattice.awayNatCastBaseChange (WittVector.map f.hom.hom))
+  map_id A := by
+    apply ConcreteCategory.hom_ext
+    intro Λ
+    simp [WittVector.map_id]
+  map_comp f g := by
+    apply ConcreteCategory.hom_ext
+    intro Λ
+    simp [WittVector.map_comp, ProjectiveLattice.awayNatCastBaseChange_comp]
+
+variable {p n}
+
+/-- A ring map acts on Witt vector lattices by base change along the induced map of Witt
+vectors. -/
+theorem wittLatticeFunctor_map_apply {A A' : (IsReducedFpAlgebra.{u} p).FullSubcategory}
+    (f : A ⟶ A') (Λ : (wittLatticeFunctor p n).obj A) :
+    (wittLatticeFunctor p n).map f Λ = Λ.awayNatCastBaseChange (WittVector.map f.hom.hom) :=
+  (rfl)
+
+variable (p n)
+
+/-- The standard lattice `W(A)ⁿ` gives a point of the Witt vector lattice functor, natural in the
+coefficient ring. -/
+noncomputable def wittLatticeFunctorStandard :
+    (Functor.const (IsReducedFpAlgebra.{u} p).FullSubcategory).obj PUnit ⟶
+      wittLatticeFunctor p n where
+  app A := ↾fun _ ↦ ProjectiveLattice.standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)
+  naturality A A' f := by
+    apply ConcreteCategory.hom_ext
+    intro _
+    exact (ProjectiveLattice.awayNatCastBaseChange_standard (n := p) (ι := Fin n)
+      (WittVector.map (p := p) f.hom.hom)).symm
+
+/-- The natural standard lattice evaluated at a coefficient ring. -/
+@[simp]
+theorem wittLatticeFunctorStandard_app (A : (IsReducedFpAlgebra.{u} p).FullSubcategory)
+    (x : PUnit) :
+    dsimp% (wittLatticeFunctorStandard p n).app A x =
+      ProjectiveLattice.standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n) :=
+  (rfl)
+
+/-- The subfunctor of Witt vector lattices `Λ` with `p ^ N W(A)ⁿ ⊆ Λ ⊆ p ^ (-N) W(A)ⁿ`, that is,
+bounded by `p ^ N` (`TauCeti.ProjectiveLattice.IsBoundedBy`): `p ^ N` multiplies the standard
+lattice into `Λ`, and `Λ` into the standard lattice. -/
+noncomputable def boundedWittLatticeSubfunctor (N : ℕ) : Subfunctor (wittLatticeFunctor p n) where
+  obj A := {Λ | Λ.IsBoundedBy (p ^ N : 𝕎 A.obj)}
+  map f Λ hΛ := by
+    have := hΛ.awayNatCastBaseChange (WittVector.map f.hom.hom)
+    rwa [map_pow, map_natCast] at this
+
+variable {p n} in
+/-- A lattice lies in the bounded subfunctor of bound `N` exactly when it is bounded by `p ^ N`. -/
+@[simp]
+theorem mem_boundedWittLatticeSubfunctor {N : ℕ} {A : (IsReducedFpAlgebra.{u} p).FullSubcategory}
+    {Λ : (wittLatticeFunctor p n).obj A} :
+    Λ ∈ (boundedWittLatticeSubfunctor p n N).obj A ↔ Λ.IsBoundedBy (p ^ N : 𝕎 A.obj) :=
+  Iff.rfl
+
+variable {p n} in
+/-- The standard lattice is the only lattice bounded by `0`. -/
+theorem mem_boundedWittLatticeSubfunctor_zero_iff
+    {A : (IsReducedFpAlgebra.{u} p).FullSubcategory} {Λ : (wittLatticeFunctor p n).obj A} :
+    Λ ∈ (boundedWittLatticeSubfunctor p n 0).obj A ↔
+      Λ = ProjectiveLattice.standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n) := by
+  rw [mem_boundedWittLatticeSubfunctor, pow_zero, ProjectiveLattice.isBoundedBy_one_iff]
+
+/-- The bounded subfunctors increase with the bound. -/
+theorem boundedWittLatticeSubfunctor_monotone :
+    Monotone (boundedWittLatticeSubfunctor.{u} p n) := by
+  intro N M hNM A Λ hΛ
+  rw [mem_boundedWittLatticeSubfunctor] at hΛ ⊢
+  rw [← Nat.sub_add_cancel hNM, pow_add]
+  exact hΛ.mul_left _
+
+/-- Every Witt vector lattice lies in some bounded subfunctor: a lattice and the standard lattice
+are commensurable up to a power of `p`. -/
+theorem iSup_boundedWittLatticeSubfunctor :
+    ⨆ N, boundedWittLatticeSubfunctor.{u} p n N = ⊤ := by
+  ext A Λ
+  simp only [Subfunctor.iSup_obj, Subfunctor.top_obj, Set.mem_iUnion, Set.mem_univ, iff_true]
+  obtain ⟨_, ⟨N, rfl⟩, hN⟩ :=
+    ProjectiveLattice.exists_isBoundedBy (Submonoid.powers (p : 𝕎 A.obj)) Λ
+  exact ⟨N, hN⟩
+
+end TauCeti.AffineGrassmannian

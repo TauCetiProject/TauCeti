@@ -64,6 +64,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_nonZeroDivisors_iff_isReduced`: in characteristic `p`, `p` is a nonzerodivisor
   of `𝕎 R` iff `R` is reduced.
+* `WittVector.p_mem_nonZeroDivisors_of_isReduced`: if `R` is reduced and `p = 0` in `R`, possibly
+  the zero ring, then `p` is a nonzerodivisor of `𝕎 R`.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
 * `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
@@ -303,5 +305,15 @@ theorem prime_p_iff_isDomain [PerfectRing R p] : Prime (p : 𝕎 R) ↔ IsDomain
   exact quotientPEquiv.toMulEquiv.isDomain_iff
 
 end CharP
+
+/-- If `R` is reduced and `p = 0` in `R`, then `p` is a nonzerodivisor of `𝕎 R`. This is
+`WittVector.p_mem_nonZeroDivisors_iff_isReduced` when `R` is nonzero, and also covers the zero
+ring, which does not have characteristic `p`. -/
+theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] (h : (p : R) = 0) :
+    (p : 𝕎 R) ∈ nonZeroDivisors (𝕎 R) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact mem_nonZeroDivisors_iff_right.mpr fun x _ ↦ ext fun _ ↦ Subsingleton.elim _ _
+  · have : CharP R p := (CharP.charP_iff_prime_eq_zero hp.out).mpr h
+    exact p_mem_nonZeroDivisors_iff_isReduced.mpr ‹_›
 
 end WittVector

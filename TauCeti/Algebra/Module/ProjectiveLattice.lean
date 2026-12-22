@@ -67,6 +67,9 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
   the action of `V ≃ₗ[K] V` on lattices in `V`.
 * `TauCeti.ProjectiveLattice.isFullLattice`: over a localization, a lattice is a full lattice.
 * `TauCeti.ProjectiveLattice.exists_smul_mem`: commensurability of lattices over a localization.
+* `TauCeti.ProjectiveLattice.IsBoundedBy`: `s` multiplies the standard lattice into a lattice, and
+  the lattice into the standard lattice; over a localization at `S` every lattice is bounded by an
+  element of `S` (`TauCeti.ProjectiveLattice.exists_isBoundedBy`).
 * `TauCeti.ProjectiveLattice.baseChange` and `TauCeti.ProjectiveLattice.baseChangeEquiv`: base
   change of lattices along `B → B'`, and its identification with `B' ⊗[B] Λ`.
 * `TauCeti.ProjectiveLattice.baseChange_standard`: base change preserves the standard lattice.
@@ -324,6 +327,44 @@ theorem exists_smul_mem (S : Submonoid B) [IsLocalization S K] (Λ Λ' : Project
   Λ.fg.exists_smul_mem_of_le_span (F := K) S (M := Λ'.toSubmodule) (by simp)
 
 end Localization
+
+section IsBoundedBy
+
+variable {ι : Type*} [Finite ι] [FaithfulSMul B K]
+
+/-- A lattice `Λ` in `ι → K` is *bounded by* `s : B` when `s` multiplies the standard lattice
+into `Λ` and `Λ` into the standard lattice. When `s` is invertible in `K`, this says
+`s • B^ι ⊆ Λ ⊆ s⁻¹ • B^ι`; for `s = p ^ N` these are the two pole bounds of order `N`. -/
+def IsBoundedBy (s : B) (Λ : ProjectiveLattice B K (ι → K)) : Prop :=
+  (∀ v ∈ standard B K ι, s • v ∈ Λ) ∧ ∀ v ∈ Λ, s • v ∈ standard B K ι
+
+theorem isBoundedBy_iff {s : B} {Λ : ProjectiveLattice B K (ι → K)} :
+    Λ.IsBoundedBy s ↔ (∀ v ∈ standard B K ι, s • v ∈ Λ) ∧ ∀ v ∈ Λ, s • v ∈ standard B K ι :=
+  Iff.rfl
+
+/-- A bound `s` remains a bound after multiplying it by any `t`. -/
+theorem IsBoundedBy.mul_left {s : B} {Λ : ProjectiveLattice B K (ι → K)} (h : Λ.IsBoundedBy s)
+    (t : B) : Λ.IsBoundedBy (t * s) :=
+  ⟨fun v hv ↦ mul_smul t s v ▸ SMulMemClass.smul_mem t (h.1 v hv),
+    fun v hv ↦ mul_smul t s v ▸ SMulMemClass.smul_mem t (h.2 v hv)⟩
+
+/-- The standard lattice is the only lattice bounded by `1`. -/
+@[simp]
+theorem isBoundedBy_one_iff {Λ : ProjectiveLattice B K (ι → K)} :
+    Λ.IsBoundedBy 1 ↔ Λ = standard B K ι := by
+  simp only [isBoundedBy_iff, one_smul]
+  exact ⟨fun h ↦ le_antisymm h.2 h.1, by rintro rfl; exact ⟨fun _ h ↦ h, fun _ h ↦ h⟩⟩
+
+/-- When `K` is a localization of `B` at `S`, every lattice in `ι → K` is bounded by an element
+of `S`. -/
+theorem exists_isBoundedBy (S : Submonoid B) [IsLocalization S K]
+    (Λ : ProjectiveLattice B K (ι → K)) : ∃ s ∈ S, Λ.IsBoundedBy s := by
+  obtain ⟨s, hs, h₁⟩ := exists_smul_mem S (standard B K ι) Λ
+  obtain ⟨t, ht, h₂⟩ := exists_smul_mem S Λ (standard B K ι)
+  exact ⟨t * s, mul_mem ht hs, fun v hv ↦ mul_smul t s v ▸ SMulMemClass.smul_mem t (h₁ v hv),
+    fun v hv ↦ mul_comm s t ▸ mul_smul s t v ▸ SMulMemClass.smul_mem s (h₂ v hv)⟩
+
+end IsBoundedBy
 
 section BaseChange
 
