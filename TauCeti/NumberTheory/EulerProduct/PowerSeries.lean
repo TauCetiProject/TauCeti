@@ -8,8 +8,7 @@ module
 public import Mathlib.NumberTheory.EulerProduct.Basic
 public import Mathlib.NumberTheory.LSeries.Basic
 public import TauCeti.NumberTheory.ArithmeticFunction.BellSeries
-import TauCeti.NumberTheory.ArithmeticFunction.LFunction
-import TauCeti.NumberTheory.ArithmeticFunction.OfPowerSeries
+import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.NumberTheory.LSeries.EulerProduct
 
 /-!
@@ -38,10 +37,6 @@ every coefficient, and without it the coefficients are not those of the local fa
 
 ## Main results
 
-* `Nat.Primes.northcott_coe`: only finitely many primes lie below a bound, so Mathlib's
-  `ArithmeticFunction.tendsTo_eulerProduct_ofPowerSeries` applies to families indexed by primes.
-* `ArithmeticFunction.bellSeries_ofPowerSeries_of_not_dvd`: the Bell series at `p` of a local
-  factor at a base prime to `p` is constant.
 * `ArithmeticFunction.bellSeries_eulerProduct_ofPowerSeries`: the Bell series at `p` is `L(p; T)`.
 * `ArithmeticFunction.eulerProduct_ofPowerSeries_apply_prime_pow`,
   `ArithmeticFunction.eulerProduct_ofPowerSeries_apply`: the coefficients.
@@ -65,30 +60,11 @@ public section
 
 open PowerSeries Filter LSeries
 
-/-- Only finitely many primes lie below any bound. -/
-instance Nat.Primes.northcott_coe : Northcott fun p : Nat.Primes ↦ (p : ℕ) where
-  finite_le b := (Set.finite_Iic b).preimage Nat.Primes.coe_nat_injective.injOn
-
 namespace ArithmeticFunction
 
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
-
-/-- At a prime `p` not dividing `q`, the Bell series of `ofPowerSeries q F` is the constant
-coefficient of `F`: the powers of `q` other than `1` are not powers of `p`. -/
-theorem bellSeries_ofPowerSeries_of_not_dvd {p q : ℕ} (hp : p.Prime) (hpq : ¬p ∣ q)
-    (F : PowerSeries R) : bellSeries p hp (ofPowerSeries q F) = C (constantCoeff F) := by
-  ext k
-  rcases k with _ | k
-  · simp
-  simp only [coeff_bellSeries, coeff_C, k.succ_ne_zero, ite_false]
-  rcases le_or_gt q 1 with hq | hq
-  · simp [ofPowerSeries_of_le_one hq, Algebra.algebraMap_eq_smul_one,
-      one_apply_ne (Nat.one_lt_pow k.succ_ne_zero hp.one_lt).ne']
-  · refine ofPowerSeries_apply_eq_zero_of_not_exists_pow_eq hq F ?_
-    rintro ⟨j, hj⟩
-    exact hpq (hp.dvd_of_dvd_pow (hj ▸ dvd_pow_self p k.succ_ne_zero))
 
 variable {L : ℕ → PowerSeries R}
 
@@ -226,31 +202,13 @@ theorem LSeries_eulerProduct_ofPowerSeries_eq_prod_mul
       (∏ p ∈ S, ∑' k, coeff k (L p) * ((p : ℂ) ^ (-s)) ^ k) *
         LSeries (eulerProduct fun q : Nat.Primes ↦
           ofPowerSeries q (if (q : ℕ) ∈ S then 1 else L q)) s := by
-  classical
-  have hL' : ∀ p : ℕ, p.Prime → constantCoeff (if p ∈ S then 1 else L p) = 1 := fun p hp ↦ by
-    split_ifs <;> simp [hL p hp]
-  have hs' : LSeriesSummable (eulerProduct fun q : Nat.Primes ↦
-      ofPowerSeries q (if (q : ℕ) ∈ S then 1 else L q)) s := by
-    refine .of_norm <| hs.norm.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ norm_term_le s ?_
-    rw [eulerProduct_ofPowerSeries_ite_apply hL]
-    split_ifs <;> simp
-  let F : ℕ → ℂ := fun p ↦ ∑' k, coeff k (L p) * ((p : ℂ) ^ (-s)) ^ k
-  have hfin : HasProd (fun p : Nat.Primes ↦ if (p : ℕ) ∈ S then F p else 1) (∏ p ∈ S, F p) := by
-    have h := hasProd_prod_of_ne_finset_one (s := S.subtype Nat.Prime) (L := .unconditional _)
-      (f := fun p : Nat.Primes ↦ if (p : ℕ) ∈ S then F p else 1)
-      fun p hp ↦ by simp [Finset.mem_subtype.not.mp hp]
-    have hprod : ∏ p ∈ S.subtype Nat.Prime, (if (p : ℕ) ∈ S then F p else 1) =
-        ∏ p ∈ S, F p := by
-      rw [← Finset.prod_subtype_of_mem F hS]
-      exact Finset.prod_congr rfl fun p hp ↦ by simp [Finset.mem_subtype.mp hp]
-    convert h using 1
-    exact hprod.symm
-  refine (LSeries_eulerProduct_ofPowerSeries_hasProd hL hs).unique ?_
-  convert hfin.mul (LSeries_eulerProduct_ofPowerSeries_hasProd hL' hs') using 1
-  ext p
-  by_cases hp : (p : ℕ) ∈ S
-  · simp [hp, F, coeff_one]
-  · simp [hp, F]
+  have hE := isMultiplicative_eulerProduct_ofPowerSeries hL
+  rw [TauCeti.LSeries.LSeries_eq_prod_tsum_term_prime_pow_mul
+    (fun _ _ h ↦ hE.map_mul_of_coprime h) hs hS]
+  congr 1
+  · exact Finset.prod_congr rfl fun p hp ↦
+      tsum_congr (term_eulerProduct_ofPowerSeries_prime_pow hL (hS p hp))
+  · exact LSeries_congr (fun {n} _ ↦ (eulerProduct_ofPowerSeries_ite_apply hL S n).symm) s
 
 end LSeries
 

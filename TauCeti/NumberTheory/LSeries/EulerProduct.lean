@@ -55,6 +55,9 @@ convergence.
   the coefficients prime to a modulus `Q`, over the primes `p ∤ Q`.
 * `TauCeti.LSeries.LSeries_coprime_eq_mul_prod_of_recurrence`: for `Q ≠ 0`, the L-series of
   the coefficients prime to `Q` is `L(a, s)` times the quadratic factors at the primes `p ∣ Q`.
+* `TauCeti.LSeries.LSeries_eq_prod_tsum_term_prime_pow_mul`: for a multiplicative `a` with
+  absolutely convergent L-series and a finite set `S` of primes, `L(a, s)` is the product of the
+  local factors at `S` and the L-series of the coefficients with no prime factor in `S`.
 * `TauCeti.LSeries.LSeries_ne_zero_of_tsum_term_prime_pow_ne_zero`: for a multiplicative `a` with
   absolutely convergent L-series, `L(a, s) ≠ 0` as soon as no local factor vanishes.
 * `TauCeti.LSeries.LSeries_ne_zero_of_recurrence`: under the recurrence, `L(a, s) ≠ 0` wherever
@@ -280,6 +283,69 @@ theorem LSeries_coprime_eq_mul_prod_of_recurrence
   · rw [ite_eq_right hpQ, ite_eq_right hpQ]
     exact (inv_mul_cancel₀ (localFactor_ne_zero_of_recurrence h₁ p (hrec p p.prop)
       (hs.comp_injective (Nat.pow_right_injective p.prop.two_le)))).symm
+
+/-- **Removing the Euler factors at finitely many primes.** Let `a` be multiplicative on nonzero
+coprime arguments, with absolutely convergent L-series at `s`, and let `S` be a finite set of
+primes. Then `L(a, s)` is the product of the local factors `∑' e, a (p ^ e) p ^ (-e s)` at the
+primes of `S` and the L-series of the coefficients `a n` with no prime factor in `S`, the others
+replaced by `0`.
+
+The normalization `a 1 = 1` is not needed: otherwise multiplicativity forces `a n = 0` for all
+`n ≠ 0`, and both sides vanish. -/
+theorem LSeries_eq_prod_tsum_term_prime_pow_mul
+    (hmul : ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n → a (m * n) = a m * a n)
+    (hs : LSeriesSummable a s) {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
+    LSeries a s = (∏ p ∈ S, ∑' e : ℕ, term a s (p ^ e)) *
+      LSeries (fun n ↦ if Disjoint n.primeFactors S then a n else 0) s := by
+  by_cases h₁ : a 1 ≠ 1
+  · -- `a 1 = a 1 * a 1` forces `a 1 = 0`, so `a` vanishes away from `0`
+    have ha₁ : a 1 = 0 := by
+      have h := hmul one_ne_zero one_ne_zero (Nat.coprime_one_left 1)
+      rw [one_mul] at h
+      exact mul_right_eq_self₀.mp h.symm |>.resolve_left h₁
+    have h0 {n : ℕ} (hn : n ≠ 0) : a n = 0 := by
+      simpa [ha₁] using hmul one_ne_zero hn (Nat.coprime_one_left n)
+    rw [LSeries_congr (f := fun n ↦ if Disjoint n.primeFactors S then a n else 0) (g := 0)
+      (fun hn ↦ by simp [h0 hn]) s, LSeries_congr (g := 0) h0 s, LSeries_zero, Pi.zero_apply,
+      mul_zero]
+  rw [not_not] at h₁
+  set b : ℕ → ℂ := fun n ↦ if Disjoint n.primeFactors S then a n else 0 with hb
+  have hbmul {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) (hmn : m.Coprime n) : b (m * n) = b m * b n := by
+    simp only [hb, Nat.primeFactors_mul hm hn, Finset.disjoint_union_left, hmul hm hn hmn]
+    split_ifs <;> simp_all
+  -- the local factor of `a` at `p` is that of `b`, times the factor of `a` itself if `p ∈ S`
+  have hpow {p e : ℕ} (hp : p.Prime) (he : e ≠ 0) :
+      b (p ^ e) = if p ∈ S then 0 else a (p ^ e) := by
+    simp [hb, Nat.primeFactors_prime_pow he hp]
+  have hloc (p : Primes) : ∑' e : ℕ, term a s (p ^ e) =
+      (if (p : ℕ) ∈ S then ∑' e : ℕ, term a s (p ^ e) else 1) * ∑' e : ℕ, term b s (p ^ e) := by
+    by_cases hp : (p : ℕ) ∈ S
+    · have hb1 : ∑' e : ℕ, term b s (p ^ e) = 1 := by
+        rw [tsum_eq_single 0 fun e he ↦ ?_]
+        · simp [hb, h₁]
+        · rw [term_of_ne_zero (pow_ne_zero _ p.prop.ne_zero), hpow p.prop he, ite_eq_left hp,
+            zero_div]
+      rw [ite_eq_left hp, hb1, mul_one]
+    · rw [ite_eq_right hp, one_mul]
+      refine tsum_congr fun e ↦ ?_
+      rcases eq_or_ne e 0 with rfl | he
+      · simp [hb]
+      · rw [term_of_ne_zero (pow_ne_zero _ p.prop.ne_zero),
+          term_of_ne_zero (pow_ne_zero _ p.prop.ne_zero), hpow p.prop he, ite_eq_right hp]
+  -- the factors at the primes of `S`, as a finitely supported family over the primes
+  set F : ℕ → ℂ := fun p ↦ ∑' e : ℕ, term a s (p ^ e)
+  have hfin : HasProd (fun p : Primes ↦ if (p : ℕ) ∈ S then F p else 1) (∏ p ∈ S, F p) := by
+    have h := hasProd_prod_of_ne_finset_one (s := S.subtype Nat.Prime) (L := .unconditional _)
+      (f := fun p : Primes ↦ if (p : ℕ) ∈ S then F p else 1)
+      fun p hp ↦ by simp [Finset.mem_subtype.not.mp hp]
+    convert h using 1
+    rw [← Finset.prod_subtype_of_mem F hS]
+    exact Finset.prod_congr rfl fun p hp ↦ by simp [Finset.mem_subtype.mp hp]
+  have Ha := EulerProduct.eulerProduct_hasProd (by simp [h₁]) (term_mul_of_coprime hmul) hs.norm
+    (term_zero a s)
+  have Hb := EulerProduct.eulerProduct_hasProd (by simp [hb, h₁]) (term_mul_of_coprime hbmul)
+    (hs.ite_zero _).norm (term_zero b s)
+  exact Ha.unique ((hfin.mul Hb).congr_fun hloc)
 
 /-! ### Nonvanishing -/
 
