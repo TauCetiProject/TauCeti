@@ -26,7 +26,8 @@ For the coordinates themselves, of any family of coordinates, finite or not, thi
 weighted sums of `ΔBᵢ ΔBⱼ` converge to `∫ H` if `i = j` and to `0` otherwise
 (`TauCeti.Probability.IsFilteredPreBrownianVector.tendstoInMeasure_sum_mul_sub_mul_sub`).
 The centered sums, with `(∑ i, u i * v i) (tₘ₊₁ - tₘ)` subtracted from each product of
-increments, vanish in probability under the moment bound alone, with no regularity of the weights
+increments, vanish in probability for heights measurable at the left endpoint with uniformly
+bounded second moments, along grids of bounded total length, with no path regularity of the weights
 (`TauCeti.Probability.IsFilteredPreBrownianVector.tendstoInMeasure_sum_mul_sub_mul_sub_sub_sum_mul`
 and `TauCeti.Probability.IsFilteredPreBrownianVector.tendstoInMeasure_sum_mul_sub_mul_sub_sub`).
 

@@ -82,7 +82,12 @@ theorem isFilteredPreBrownianReal (hB : IsFilteredPreBrownianVector ℱ B P) (i 
     IsFilteredPreBrownianReal ℱ (B i) P where
   toIsPreBrownianReal := hB.isPreBrownianReal i
   adapted := hB.adapted i
-  indep_sub _ _ hst := hB.indep_comp_sub hst (measurable_pi_apply i)
+  indep_sub s t hst := by
+    have h := hB.indep_comp_sub hst (measurable_pi_apply i)
+    have hfun : B i t - B i s = fun ω ↦ B i t ω - B i s ω := by
+      funext ω
+      simp
+    rwa [hfun]
 
 /-- Restricting coordinates along an injective map preserves
 `TauCeti.Probability.IsFilteredPreBrownianVector`. -/
