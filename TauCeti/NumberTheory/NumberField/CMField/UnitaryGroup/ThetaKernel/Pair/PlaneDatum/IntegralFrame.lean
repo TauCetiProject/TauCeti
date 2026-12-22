@@ -24,8 +24,8 @@ the standard row datum of `y` at `Y`, when `r`, `c₂` and `v` are integral, and
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.planeRowDatum_apply_integralFrame`: the plane row datum in two
-  integral frames.
+* `TauCeti.IsotropicSplitting.exists_planeRowDatum_apply_integralFrame_eq`: the plane row datum in
+  two integral frames.
 
 ## References
 
@@ -65,7 +65,8 @@ adapted frame `Q_A = (K_A | I_A | L_A)` and dual frame `(K_A^∨; I_A^∨; L_A^�
 matrix `K α K_A^∨ + (K r + I Y) I_A^∨ + (K c₂ + I v + L c₃) L_A^∨` is
 `χ⁻¹(u) χ⁻¹(α) χ⁻¹(c₃)` times the standard row datum of `y` at `Y` (both read in the coordinates
 `σ_X`) if `r`, `c₂` and `v` are integral, and `0` otherwise. -/
-theorem planeRowDatum_apply_integralFrame (QX : IntegralFrame O m' m Unit) (σX : b ⊕ m ≃ n) :
+theorem exists_planeRowDatum_apply_integralFrame_eq (QX : IntegralFrame O m' m Unit)
+    (σX : b ⊕ m ≃ n) :
     ∃ u : Oˣ, ∀ (α c₂ c₃ : F) (r : n → F) (Y : Matrix m n F) (v : m → F),
       (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ)
           (fun q ↦ (QX.K * of (fun _ _ ↦ α) * (adaptedFrame hD h).dualK +
@@ -75,7 +76,8 @@ theorem planeRowDatum_apply_integralFrame (QX : IntegralFrame O m' m Unit) (σX 
         (χ u)⁻¹ * ((if (∀ j, r j ∈ O) ∧ c₂ ∈ O ∧ ∀ i, v i ∈ O then 1 else 0) *
           O.invExtend χ α * O.invExtend χ c₃ *
             O.standardRowDatum χ (of fun i j ↦ y i (σX j)) (of fun i j ↦ Y i (σX j))) := by
-  obtain ⟨u, hu⟩ := O.standardRowDatum_integralFrame_triangular χ (adaptedFrame hD h) QX σ σX y
+  obtain ⟨u, hu⟩ :=
+    O.exists_standardRowDatum_integralFrame_triangular_eq χ (adaptedFrame hD h) QX σ σX y
   -- The plane row datum is the standard row datum of `y I_A^∨`, read in the coordinates `σ`.
   refine ⟨u, fun α c₂ c₃ r Y v ↦ ?_⟩
   rw [planeRowDatum_apply, ← hu α c₂ c₃ r Y v]
