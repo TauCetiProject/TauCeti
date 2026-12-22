@@ -33,7 +33,9 @@ particular, this fibre is not a thin category if `G` has a nontrivial section ov
 * `TauCeti.Stack.classifying.trivial J G U`: the trivial torsor over `U`, an object of the fibre of
   `BG`.
 * `TauCeti.Stack.classifying.endTrivialEquiv J G U`: the endomorphisms of the trivial torsor over
-  `U` are the sections of `G` over `U`, as monoids.
+  `U` are the sections of `G` over `U`, as monoids. A section `g` corresponds to the image of the
+  arrow of the action groupoid given by `g`
+  (`TauCeti.Stack.classifying.endTrivialEquiv_symm_apply_asHom`).
 * `TauCeti.Stack.classifying.not_isThin`: if `G` has a nontrivial section over `U`, then the fibre
   of `BG` over `U` is not thin.
 * `TauCeti.Stack.classifying.isLocallyEssSurj_map`: it is locally essentially surjective.
@@ -81,13 +83,13 @@ instance isRelativeGerbe_terminal_lift (G : Sheaf J GrpCat.{w}) :
 
 /-- The object of the prestack of the action groupoid of `G` on the point given by the unique point
 over `U`. -/
-private abbrev pointObj (G : Sheaf J GrpCat.{w}) (U : C) :
+abbrev pointObj (G : Sheaf J GrpCat.{w}) (U : C) :
     (toPseudofunctor.{max (w + 1) u v} (point G).actionGroupoid).obj (.mk (op U)) :=
   ⟨PUnit.unit⟩
 
 /-- The trivial torsor over `U`, as an object of the fibre of the classifying stack `BG` over
 `U`: the image of the unique point over `U` under the projection to the quotient stack. -/
-def trivial (G : Sheaf J GrpCat.{w}) (U : C) : (classifying J G).obj (.mk (op U)) :=
+abbrev trivial (G : Sheaf J GrpCat.{w}) (U : C) : (classifying J G).obj (.mk (op U)) :=
   ((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.obj (pointObj J G U)
 
 /-- The endomorphisms of the point over `U` in the action groupoid of `G` on the point are the
@@ -104,6 +106,25 @@ def endTrivialEquiv (G : Sheaf J GrpCat.{w}) (U : C) :
     End (trivial J G U) ≃* G.obj.obj (op U) :=
   ((Stackification.Obj.fullyFaithfulToObjFunctor.{w} J _ U).mulEquivEnd
     (pointObj J G U)).symm.trans (endPointEquiv J G U)
+
+/-- The image of an endomorphism `φ` of the point in the action groupoid under the projection to the
+quotient stack corresponds to the section of `G` that gives `φ`. -/
+@[simp]
+lemma endTrivialEquiv_unit_map (G : Sheaf J GrpCat.{w}) (U : C)
+    (φ : pointObj J G U ⟶ pointObj J G U) :
+    endTrivialEquiv J G U (.of
+      (((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.map φ)) =
+      (actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U) φ).val :=
+  congrArg (endPointEquiv J G U) (MulEquiv.symm_apply_apply _ (.of φ))
+
+/-- The endomorphism of the trivial torsor corresponding to a section `g` of `G` is the image under
+the projection to the quotient stack of the arrow of the action groupoid given by `g`. -/
+lemma endTrivialEquiv_symm_apply_asHom (G : Sheaf J GrpCat.{w}) (U : C) (g : G.obj.obj (op U)) :
+    ((endTrivialEquiv J G U).symm g).asHom =
+      ((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.map
+        ((actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U)).symm ⟨g, rfl⟩) :=
+  congrArg End.asHom ((MulEquiv.symm_apply_eq _).2 (by
+    rw [endTrivialEquiv_unit_map, Equiv.apply_symm_apply]))
 
 /-- Composition of endomorphisms of the trivial torsor corresponds to multiplication in the group,
 in the opposite order. -/
