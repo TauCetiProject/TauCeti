@@ -72,6 +72,9 @@ percolation on `ℤ²`.
 * `SimpleGraph.closedDualGraph_bot`, `SimpleGraph.closedDualGraph_latticeGraph` — when every edge
   is closed the closed dual graph is the whole lattice, and when every edge is open it is empty;
 * `SimpleGraph.closedDualGraph_anti` — the closed dual graph is antitone in the configuration;
+* `SimpleGraph.Walk.Surrounds.exists_mem_edges` — a surrounding walk uses a ray edge;
+* `SimpleGraph.Walk.surrounds_iff_of_edges_perm` — permuting the edges preserves the
+  parity of the number of ray crossings;
 * `TauCeti.isCycle_dualSquare`, `TauCeti.surrounds_dualSquare_iff` — the square around `x` is a
   cycle, and it surrounds the origin exactly when `x = 0`;
 * `TauCeti.forall_mem_edges_dualSquare_mem_edgeSet_closedDualGraph_iff` — the square around `x`
@@ -298,6 +301,19 @@ def Surrounds (c : G.Walk u u) : Prop :=
 
 theorem surrounds_iff (c : G.Walk u u) : c.Surrounds ↔ Odd (c.edges.countP (· ∈ rayEdges)) :=
   Iff.rfl
+
+/-- A closed walk surrounding the origin uses a ray edge in some nonnegative column. -/
+theorem Surrounds.exists_mem_edges {c : G.Walk u u} (hc : c.Surrounds) :
+    ∃ k : ℕ, s(![(k : ℤ), -1], ![(k : ℤ), 0]) ∈ c.edges := by
+  obtain ⟨e, he, hr⟩ := List.countP_pos_iff.mp (c.surrounds_iff.mp hc).pos
+  obtain ⟨k, rfl⟩ := mem_rayEdges.mp (of_decide_eq_true hr)
+  exact ⟨k, he⟩
+
+/-- Closed walks with the same edges up to permutation agree on whether they surround
+the origin, even if they have different starting vertices or lie in different graphs. -/
+theorem surrounds_iff_of_edges_perm {v : Fin 2 → ℤ} {c : G.Walk u u} {d : H.Walk v v}
+    (h : c.edges.Perm d.edges) : c.Surrounds ↔ d.Surrounds := by
+  rw [surrounds_iff, surrounds_iff, h.countP_eq]
 
 @[simp]
 theorem surrounds_reverse {c : G.Walk u u} : c.reverse.Surrounds ↔ c.Surrounds := by
