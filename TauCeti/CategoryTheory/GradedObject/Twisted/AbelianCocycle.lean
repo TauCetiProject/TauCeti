@@ -11,9 +11,10 @@ public import TauCeti.CategoryTheory.GradedObject.Twisted.Basic
 /-!
 # Abelian `3`-cocycles and their quadratic forms
 
-Let `I` be a commutative additive monoid and `R` a monoid, commutative from the quadratic form
-onwards, as for the units of a commutative ring. An abelian `3`-cocycle on
-`I` with values in `Rˣ` is a pair `(ω, c)`: a normalized `3`-cocycle `ω`, the datum
+Let `I` be a commutative additive monoid and `R` a monoid. The structure only needs `R` to be a
+monoid; all derived results (the solved hexagon equations, normalization, the double braiding and
+the quadratic form) need `R` to be commutative, as for the units of a commutative ring. An abelian
+`3`-cocycle on `I` with values in `Rˣ` is a pair `(ω, c)`: a normalized `3`-cocycle `ω`, the datum
 `TauCeti.GradedObject.TwistingCocycle` twisting the associator of `I`-graded objects, together
 with a function `c : I → I → Rˣ` satisfying the two hexagon equations
 ```
@@ -227,6 +228,7 @@ namespace AbelianCocycle
 variable {I : Type*} [AddCommGroup I] {R : Type*} [CommMonoid R] (σ : AbelianCocycle I R)
 
 /-- On a group, the quadratic form of an abelian `3`-cocycle is even. -/
+@[simp]
 lemma quadraticForm_neg (a : I) : σ.quadraticForm (-a) = σ.quadraticForm a := by
   have h := σ.quadraticForm_add a (-a)
   rw [add_neg_cancel, quadraticForm_zero, AddChar.map_neg_eq_inv,
