@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The variable acting on modules over a power series ring
@@ -41,7 +42,7 @@ variable (A S : Type*) [CommRing A] [CommRing S] [Algebra A S] (M : Type*) [AddC
 where `S` is an `A`-algebra. -/
 theorem isAdicComplete_span_X_of_finite_projective [Module.Finite S⟦X⟧ M]
     [Module.Projective S⟦X⟧ M] : IsAdicComplete (Ideal.span {(X : A⟦X⟧)}) M := by
-  rw [← IsAdicComplete.span_algebraMap_iff (S := S⟦X⟧), algebraMap_apply'', map_X]
+  rw [← IsAdicComplete.span_algebraMap_iff (S := S⟦X⟧), algebraMap_X]
   exact .of_finite_projective _ M
 
 /-- The variable `X` of `A⟦X⟧` is regular on every flat module over `S⟦X⟧`, where `S` is an
@@ -49,6 +50,6 @@ theorem isAdicComplete_span_X_of_finite_projective [Module.Finite S⟦X⟧ M]
 theorem isSMulRegular_X_of_flat [Module.Flat S⟦X⟧ M] : IsSMulRegular M (X : A⟦X⟧) := by
   have h : IsSMulRegular M (X : S⟦X⟧) :=
     Module.Flat.isSMulRegular_of_nonZeroDivisors MvPowerSeries.X_mem_nonZeroDivisors
-  rwa [← map_X (algebraMap A S), ← algebraMap_apply'', isSMulRegular_algebraMap_iff] at h
+  rwa [← algebraMap_X (A := A), isSMulRegular_algebraMap_iff] at h
 
 end PowerSeries

@@ -104,7 +104,7 @@ theorem toCompleted_single (m : K →₀ ℤ) (r : A⟦X⟧) :
 private theorem C_smul_C_single (m : K →₀ ℤ) (r : A) :
     (PowerSeries.C r : A⟦X⟧) • PowerSeries.C (single m 1 : LaurentRing A K) =
       PowerSeries.C (single m r) := by
-  simp [Algebra.smul_def, PowerSeries.algebraMap_apply'', ← map_mul]
+  simp [Algebra.smul_def, ← map_mul]
 
 /-- The canonical map sends a Laurent polynomial whose coefficients are constant series to the
 constant series on it. -/
@@ -116,11 +116,6 @@ theorem toCompleted_mapRingHom_C (f : LaurentRing A K) :
   | add f g hf hg => simp only [map_add, hf, hg]
   | single m r => rw [mapRingHom_single, toCompleted_single, C_smul_C_single]
 
-/-- An `A⟦h⟧`-algebra endomorphism of the power series over a Laurent ring fixes `h`. -/
-private theorem algHom_X (f : (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] (LaurentRing A K)⟦X⟧) :
-    f PowerSeries.X = PowerSeries.X := by
-  simpa [PowerSeries.algebraMap_apply''] using f.commutes PowerSeries.X
-
 /-- An `A⟦h⟧`-algebra endomorphism of the power series over a Laurent ring is determined by its
 values on the coordinates. No continuity is assumed. -/
 theorem completed_algHom_ext ⦃f g : (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] (LaurentRing A K)⟦X⟧⦄
@@ -130,8 +125,8 @@ theorem completed_algHom_ext ⦃f g : (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] 
   refine AlgHom.toRingHom_injective <| PowerSeries.ringHom_ext_of_mem
     (I := .span {PowerSeries.X}) (RingHom.ext fun s ↦ ?_) ?_ ?_
   · simpa using DFunLike.congr_fun hL (mapRingHom (K →₀ ℤ) (PowerSeries.C (R := A)) s)
-  · simp [algHom_X]
-  · simp [algHom_X]
+  · simp
+  · simp
 
 /-! ### Scaling the coordinates -/
 
@@ -147,9 +142,8 @@ private def completedScaleHom (u : K → A⟦X⟧ˣ) :
   { φ with
     commutes' := RingHom.congr_fun <| show φ.comp (algebraMap A⟦X⟧ _) = algebraMap A⟦X⟧ _ from
       PowerSeries.ringHom_ext_of_mem (I := .span {PowerSeries.X})
-        (RingHom.ext fun a ↦ by simp [φ, PowerSeries.algebraMap_apply'', C_smul_C_single])
-        (by simp [φ, PowerSeries.algebraMap_apply''])
-        (by simp [φ, PowerSeries.algebraMap_apply'']) }
+        (RingHom.ext fun a ↦ by simp [φ, C_smul_C_single])
+        (by simp [φ]) (by simp [φ]) }
 
 private theorem completedScaleHom_C_X (u : K → A⟦X⟧ˣ) (i : K) :
     completedScaleHom u (PowerSeries.C (X i)) =
@@ -178,7 +172,7 @@ theorem completedScale_C_X (u : K → A⟦X⟧ˣ) (i : K) :
 @[simp]
 theorem completedScale_X (u : K → A⟦X⟧ˣ) :
     completedScale u (PowerSeries.X : (LaurentRing A K)⟦X⟧) = PowerSeries.X :=
-  algHom_X (completedScale u : (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] (LaurentRing A K)⟦X⟧)
+  PowerSeries.algHom_X (completedScale u : (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] (LaurentRing A K)⟦X⟧)
 
 /-- **Uniqueness of the scaling**: an `A⟦h⟧`-algebra endomorphism sending each coordinate `x_i` to
 `u_i x_i` is the scaling by `u`. -/
@@ -214,7 +208,7 @@ theorem constantCoeff_completedScale (u : K → A⟦X⟧ˣ) (f : (LaurentRing A 
       scale (fun i ↦ Units.map ((PowerSeries.constantCoeff : A⟦X⟧ →+* A) : A⟦X⟧ →* A) (u i))
         (PowerSeries.constantCoeff f) := by
   have : IsScalarTower A A⟦X⟧ (LaurentRing A K)⟦X⟧ := .of_algebraMap_eq fun a ↦ by
-    simp [PowerSeries.algebraMap_apply, PowerSeries.algebraMap_apply'']
+    simp [PowerSeries.algebraMap_apply]
   -- Both sides are ring homomorphisms killing `h`, and they agree on the constant series because
   -- they do so on the coordinates.
   have hC : ((PowerSeries.constantCoeffAlgHom A).comp
