@@ -15,13 +15,14 @@ import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 Let `X` be an object of a monoidal category and `β Y : X ⊗ Y ⟶ Y ⊗ X` a natural family of
 morphisms, for which no hexagon is assumed. The hexagon of `β` at `(A, B)` expresses `β (A ⊗ B)`
 through `β A` and `β B`. This file shows that the hexagons at the two bracketings of three objects
-imply each other: given the hexagons at `(A, B)` and at `(B, C)`, the hexagon at `(A ⊗ B, C)` holds
-if and only if the hexagon at `(A, B ⊗ C)` does. The same is proved for families
+imply each other: given the hexagons at `(A, B)` and at `(B, D)`, the hexagon at `(A ⊗ B, D)` holds
+if and only if the hexagon at `(A, B ⊗ D)` does. The same is proved for families
 `Y ⊗ Z ⟶ Z ⊗ Y`.
 
 These are the steps by which the hexagons of a braiding reduce to those with a generating object in
-one slot: if the hexagons are known at `(A, B)`, `(B, C)` and `(A ⊗ B, C)`, for instance because `C`
-is a generator, then they hold at `(A, B ⊗ C)`.
+one slot. If the hexagons are known when the last slot is a generator `D`, then they are known at
+`(B, D)` and at `(A ⊗ B, D)`; the hexagon at `(A, B)` is the induction hypothesis, and the one at
+`(A, B ⊗ D)` follows.
 
 ## Main results
 
@@ -31,7 +32,9 @@ is a generator, then they hold at `(A, B ⊗ C)`.
   moves a tensor product past `Z`.
 * `CategoryTheory.MonoidalCategory.hexagon_forward_tensorUnit_right` and its three variants: if the
   family is the canonical isomorphism at the tensor unit, then the hexagons with the unit in one of
-  the two slots of the tensor product hold.
+  the two slots of the tensor product hold. For invertible families this value at the unit follows
+  from the hexagon at `(𝟙_ C, 𝟙_ C)`, as in `CategoryTheory.HalfBraiding.β_tensorUnit_hom`; here the
+  family need not be invertible, so it is a hypothesis.
 -/
 
 public section
