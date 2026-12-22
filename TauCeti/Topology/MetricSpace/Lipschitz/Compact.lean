@@ -39,8 +39,8 @@ theorem IsCompact.exists_mem_nhdsSet_lipschitzOnWith {X Y : Type*} [PseudoMetric
   obtain ⟨t, ht⟩ := hs.elim_finite_subcover (fun x : s ↦ ball (x : X) (r x))
     (fun _ ↦ isOpen_ball) fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, mem_ball_self (hr _)⟩
   -- `δ` is a Lebesgue number of the cover. If `p` is in the `δ / 2`-thickening of `s` and
-  -- `dist p q < δ / 2`, then `p` and `q` are in the `δ`-ball about a point of `s`, hence in one ball
-  -- of the cover.
+  -- `dist p q < δ / 2`, then `p` and `q` are in the `δ`-ball about a point of `s`, hence in one
+  -- ball of the cover.
   obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric (c := fun i : t ↦ ball (i : X) (r i))
     hs (fun _ ↦ isOpen_ball) (by simpa only [iUnion_subtype] using ht)
   have hsub : thickening (δ / 2) s ⊆ ⋃ i ∈ t, ball (i : X) (r i) := fun p hp ↦ by
