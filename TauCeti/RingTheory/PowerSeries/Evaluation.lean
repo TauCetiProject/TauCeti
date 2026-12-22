@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.AdicCompletion.Topology
-import TauCeti.RingTheory.MvPowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!

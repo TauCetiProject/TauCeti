@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.Deformation.CompleteLocalAlg
 public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
-import TauCeti.RingTheory.MvPowerSeries.Adic.Complete
 import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 
 /-!
@@ -113,10 +112,12 @@ theorem augmentation_mvPowerSeries :
 /-- The augmentation of `Λ⟦X_i⟧` kills the variables. -/
 @[simp]
 theorem augmentation_mvPowerSeriesX (i : σ) :
-    (mvPowerSeries Λ σ hk).augmentation (mvPowerSeriesX hk i) = 0 :=
+    (mvPowerSeries Λ σ hk).augmentation (mvPowerSeriesX hk i) = 0 := by
   have h : (Algebra.ofId Λ k).comp (MvPowerSeries.constantCoeffAlgHom Λ)
       (MvPowerSeries.X i : MvPowerSeries σ Λ) = 0 := by simp
-  (DFunLike.congr_fun (augmentation_mvPowerSeries hk) _).trans h
+  rw [mvPowerSeriesX_def, augmentation_mvPowerSeries]
+  -- The carrier of `mvPowerSeries Λ σ hk` is `MvPowerSeries σ Λ` by definition.
+  exact h
 
 /-- A morphism of `\hat{C}_Λ` out of `Λ⟦X_i⟧` sends the variables into the maximal ideal. -/
 theorem map_mvPowerSeriesX_mem (φ : mvPowerSeries Λ σ hk ⟶ A) (i : σ) :
@@ -124,12 +125,14 @@ theorem map_mvPowerSeriesX_mem (φ : mvPowerSeries Λ σ hk ⟶ A) (i : σ) :
   rw [← augmentation_eq_zero_iff, augmentation_hom_apply, augmentation_mvPowerSeriesX]
 
 /-- Morphisms of `\hat{C}_Λ` out of `Λ⟦X_i⟧` are determined by the images of the variables. -/
+@[ext]
 theorem mvPowerSeries_hom_ext {φ ψ : mvPowerSeries Λ σ hk ⟶ A}
     (h : ∀ i, φ.hom.left.hom (mvPowerSeriesX hk i) = ψ.hom.left.hom (mvPowerSeriesX hk i)) :
     φ = ψ := by
-  ext1
-  refine AlgHom.toRingHom_injective (MvPowerSeries.ringHom_ext_of_mem
-    (J := maximalIdeal A.obj.left) ?_ h (map_mvPowerSeriesX_mem hk φ))
+  have hX := map_mvPowerSeriesX_mem hk φ
+  simp only [mvPowerSeriesX_def] at h hX
+  refine CompleteLocalAlg.hom_ext (AlgHom.toRingHom_injective (MvPowerSeries.ringHom_ext_of_mem
+    (J := maximalIdeal A.obj.left) ?_ h hX))
   exact RingHom.ext fun r ↦ (φ.hom.left.hom.commutes r).trans (ψ.hom.left.hom.commutes r).symm
 
 /-- Every family of elements of `𝔪_A` is the image of the variables under a morphism from
@@ -138,9 +141,12 @@ theorem exists_map_mvPowerSeriesX_eq (x : σ → maximalIdeal A.obj.left) :
     ∃ φ : mvPowerSeries Λ σ hk ⟶ A, ∀ i, φ.hom.left.hom (mvPowerSeriesX hk i) = x i := by
   obtain ⟨φ, hC, hX⟩ := MvPowerSeries.exists_ringHom_of_isAdicComplete
     (I := maximalIdeal A.obj.left) (algebraMap Λ A.obj.left) fun i ↦ (x i).property
-  let ψ : MvPowerSeries σ Λ →ₐ[Λ] A.obj.left := { φ with commutes' := fun r ↦ congr($hC r) }
-  have hψ (i : σ) : A.augmentation (ψ (MvPowerSeries.X i)) = 0 :=
-    (congrArg A.augmentation (hX i)).trans (augmentation_eq_zero_iff.mpr (x i).property)
+  let ψ : MvPowerSeries σ Λ →ₐ[Λ] A.obj.left := AlgHom.mk' φ fun r f ↦ by
+    rw [MvPowerSeries.smul_eq_C_mul, map_mul, ← RingHom.comp_apply, hC, Algebra.smul_def]
+  have hψX (i : σ) : ψ (MvPowerSeries.X i) = x i := by rw [AlgHom.coe_mk', hX]
+  have hψ (i : σ) : A.augmentation (ψ (MvPowerSeries.X i)) = 0 := by
+    rw [hψX, augmentation_eq_zero_iff]
+    exact (x i).property
   -- Both maps to `k` agree on constants and kill the variables.
   have hπ : A.augmentation.comp ψ =
       (Algebra.ofId Λ k).comp (MvPowerSeries.constantCoeffAlgHom Λ) :=
@@ -148,8 +154,10 @@ theorem exists_map_mvPowerSeriesX_eq (x : σ → maximalIdeal A.obj.left) :
       (RingHom.ext fun r ↦ ((A.augmentation.comp ψ).commutes r).trans
         (by simp [Algebra.ofId_apply]))
       (fun i ↦ (hψ i).trans (by simp)) fun i ↦ Ideal.mem_bot.mpr (hψ i))
-  exact ⟨homMk' ψ (hπ.trans (augmentation_mvPowerSeries hk).symm), fun i ↦
-    (DFunLike.congr_fun (homMk'_hom_left_hom (A := mvPowerSeries Λ σ hk) ψ _) _).trans (hX i)⟩
+  refine ⟨homMk' ψ (hπ.trans (augmentation_mvPowerSeries hk).symm), fun i ↦ ?_⟩
+  rw [mvPowerSeriesX_def]
+  -- The carrier of `mvPowerSeries Λ σ hk` is `MvPowerSeries σ Λ` by definition.
+  exact (DFunLike.congr_fun (homMk'_hom_left_hom (A := mvPowerSeries Λ σ hk) ψ _) _).trans (hψX i)
 
 end CompleteLocalAlg
 
@@ -168,6 +176,7 @@ noncomputable def mvPowerSeriesCorepresentableBy :
   homEquiv_comp _ _ := rfl
 
 /-- The family attached to a morphism `φ : Λ⟦X_i⟧ ⟶ A` consists of the images of the variables. -/
+@[simp]
 theorem coe_mvPowerSeriesCorepresentableBy_homEquiv_apply
     (φ : CompleteLocalAlg.mvPowerSeries Λ σ hk ⟶ A) (i : σ) :
     (((mvPowerSeriesCorepresentableBy hk).homEquiv φ :
@@ -176,6 +185,7 @@ theorem coe_mvPowerSeriesCorepresentableBy_homEquiv_apply
   (rfl)
 
 /-- The morphism `Λ⟦X_i⟧ ⟶ A` attached to a family `x` of elements of `𝔪_A` sends `X_i` to `x i`. -/
+@[simp]
 theorem mvPowerSeriesCorepresentableBy_homEquiv_symm_apply_X
     (x : (maximalIdealFunctor Λ k σ).obj A) (i : σ) :
     ((mvPowerSeriesCorepresentableBy hk).homEquiv.symm x).hom.left.hom

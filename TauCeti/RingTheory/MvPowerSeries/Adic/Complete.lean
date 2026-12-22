@@ -35,9 +35,6 @@ The one-variable case, with a comparison of topologies, is in
   `MvPowerSeries.isPrecomplete_comap_constantCoeff`,
   `MvPowerSeries.isAdicComplete_comap_constantCoeff`: `R⟦X_i⟧` inherits `I`-adic Hausdorffness,
   precompleteness and completeness from `R`.
-* `MvPowerSeries.ringHom_ext_of_mem`: ring homomorphisms from `R⟦X_i⟧` to an adically
-  Hausdorff ring, sending the variables into the ideal, are determined by their values on constants
-  and variables.
 -/
 
 public section
@@ -94,9 +91,7 @@ theorem mem_comap_constantCoeff_pow_iff {N : ℕ} {f : MvPowerSeries σ R} :
     Ideal.span_le.mpr <| Set.range_subset_iff.mpr fun i ↦ by simp
   -- Split `f` into its truncation below total degree `N` and a series of order at least `N`.
   rw [← sub_add_cancel f (truncTotal N f : MvPolynomial σ R)]
-  refine add_mem (Ideal.pow_right_mono hX N
-    (mem_pow_span_range_X_iff_le_order.mpr (nat_le_order fun d hd ↦ ?_))) ?_
-  · rw [map_sub, MvPolynomial.coeff_coe, coeff_truncTotal _ hd, sub_self]
+  refine add_mem (Ideal.pow_right_mono hX N (sub_truncTotal_mem_pow_span_range_X N f)) ?_
   rw [(truncTotal N f).as_sum, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sum]
   refine Ideal.sum_mem _ fun d hd ↦ ?_
   have hdN : d.degree < N := by
@@ -145,30 +140,5 @@ is complete for the ideal of series with constant coefficient in `I`. -/
 theorem isAdicComplete_comap_constantCoeff [IsAdicComplete I R] :
     IsAdicComplete (I.comap (constantCoeff (σ := σ))) (MvPowerSeries σ R) :=
   { isHausdorff_comap_constantCoeff I, isPrecomplete_comap_constantCoeff I with }
-
-/-- **Homomorphisms out of a power series ring are determined by the constants and the variables**,
-in finitely many variables, when the target is Hausdorff for an ideal containing the images of the
-variables. -/
-theorem ringHom_ext_of_mem {S : Type*} [CommRing S] {J : Ideal S} [IsHausdorff J S]
-    {φ ψ : MvPowerSeries σ R →+* S} (hC : φ.comp C = ψ.comp C) (hX : ∀ i, φ (X i) = ψ (X i))
-    (hJ : ∀ i, φ (X i) ∈ J) : φ = ψ := by
-  -- The two maps agree on polynomials.
-  have hpoly : φ.comp MvPolynomial.coeToMvPowerSeries.ringHom =
-      ψ.comp MvPolynomial.coeToMvPowerSeries.ringHom :=
-    MvPolynomial.ringHom_ext (fun r ↦ by simpa using congr($hC r)) fun i ↦ by simpa using hX i
-  have hpow {χ : MvPowerSeries σ R →+* S} (hχ : ∀ i, χ (X i) ∈ J) {n : ℕ} {f : MvPowerSeries σ R}
-      (hf : f ∈ Ideal.span (Set.range X) ^ n) : χ f ∈ J ^ n := by
-    refine Ideal.pow_right_mono ?_ n (Ideal.map_pow χ _ n ▸ Ideal.mem_map_of_mem χ hf)
-    exact Ideal.map_le_iff_le_comap.mpr (Ideal.span_le.mpr (Set.range_subset_iff.mpr hχ))
-  refine RingHom.ext fun f ↦ (IsHausdorff.eq_iff_smodEq (I := J)).mpr fun n ↦ ?_
-  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
-  -- Modulo `J ^ n`, a series may be replaced by its truncation below total degree `n`.
-  have hf : f - (truncTotal n f : MvPolynomial σ R) ∈ Ideal.span (Set.range X) ^ n :=
-    mem_pow_span_range_X_iff_le_order.mpr <| nat_le_order fun d hd ↦ by
-      rw [map_sub, MvPolynomial.coeff_coe, coeff_truncTotal _ hd, sub_self]
-  have h := (J ^ n).sub_mem (hpow hJ hf) (hpow (fun i ↦ hX i ▸ hJ i) hf)
-  have heq : φ (truncTotal n f : MvPolynomial σ R) = ψ (truncTotal n f : MvPolynomial σ R) :=
-    congr($hpoly (truncTotal n f))
-  rwa [map_sub, map_sub, heq, sub_sub_sub_cancel_right] at h
 
 end MvPowerSeries
