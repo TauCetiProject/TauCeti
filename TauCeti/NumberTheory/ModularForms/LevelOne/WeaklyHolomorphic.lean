@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Invariant
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.RingTheory.HahnSeries.Map
 
@@ -45,6 +46,10 @@ constant term stay in the image of `R` because those of `jᴺ` are integers.
   evaluated at the Laurent `q`-expansion of `j`.
 * `Polynomial.laurentQExpansion_aeval_j_coeff_mem`: the Laurent `q`-coefficients of
   `P(j)` lie in the image of `R`.
+* `Polynomial.isWeakForm_aeval_j`: every `P(j)` is a level-one weak form of weight zero.
+* `TauCeti.ModularForm.laurentQExpansion_j_pow_coeff_of_lt`,
+  `TauCeti.ModularForm.laurentQExpansion_j_pow_coeff_neg`: the Laurent `q`-expansion of `jᴺ`
+  is `q⁻ᴺ + ⋯`.
 * `TauCeti.ModularForm.exists_natDegree_le_and_aeval_j_eq`: a weakly holomorphic modular function
   with a pole of order at most `N` at `i∞` and principal part and constant term in the image of
   `R` is `P(j)` for some `P ∈ R[X]` of degree at most `N`.
@@ -85,7 +90,7 @@ private theorem aeval_j_monomial (n : ℕ) (a : R) :
   simp [aeval_monomial]
 
 /-- The Laurent `q`-coefficients of the powers of `j` are integers. -/
-private theorem exists_laurentQExpansion_j_pow_coeff_eq_intCast (k : ℕ) (n : ℤ) :
+theorem exists_laurentQExpansion_j_pow_coeff_eq_intCast (k : ℕ) (n : ℤ) :
     ∃ m : ℤ, (UpperHalfPlane.laurentQExpansion 1 j ^ k).coeff n = m := by
   obtain ⟨m, hm⟩ := HahnSeries.mem_map_rangeS.mp
     (pow_mem (laurentQExpansion_j_mem_map_rangeS (Int.castRingHom ℂ)) k) n
@@ -148,6 +153,30 @@ theorem laurentQExpansion_aeval_j_coeff_mem (P : R[X]) (n : ℤ) :
     refine ⟨a * m, ?_⟩
     simp [← C_mul_X_pow_eq_monomial, Algebra.smul_def, hm]
 
+open scoped ModularForm in
+/-- Every polynomial in `j` is a level-one weak form of weight zero. -/
+theorem isWeakForm_aeval_j (P : R[X]) :
+    IsWeakForm (⊤ : Subgroup (SL(2, ℤ))) 0 (fun τ : ℍ ↦ aeval (j τ) P) := by
+  let f : ℍ → ℂ := fun τ ↦ aeval (j τ) P
+  have hinv (γ : SL(2, ℤ)) (τ : ℍ) : f (γ • τ) = f τ := by
+    simp only [f, j_smul_SL2Z]
+  have hslash (γ : SL(2, ℤ)) : (f ∣[(0 : ℤ)] γ) = f := by
+    ext τ
+    rw [SL_slash_zero]
+    exact hinv γ τ
+  refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr
+    ⟨mdifferentiable_aeval_j P, fun γ _ ↦ hslash γ, fun g ↦ ⟨1, one_pos, ?_, ?_⟩⟩
+  · rw [hslash]
+    exact UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+      convert hinv ModularGroup.T τ using 1
+      congr 1
+      apply UpperHalfPlane.ext
+      rw [modular_T_smul]
+      norm_num
+  · rw [hslash]
+    convert meromorphicAt_cuspFunction_aeval_j P using 1
+    norm_num [f]
+
 end Polynomial
 
 namespace TauCeti.ModularForm
@@ -155,7 +184,7 @@ namespace TauCeti.ModularForm
 /-! ### The leading term of `jᴺ` -/
 
 /-- The Laurent `q`-expansion of `jᴺ` is `q⁻ᴺ` times a power series with constant term `1`. -/
-private theorem laurentQExpansion_j_pow_coeff (N : ℕ) (n : ℤ) :
+theorem laurentQExpansion_j_pow_coeff (N : ℕ) (n : ℤ) :
     (UpperHalfPlane.laurentQExpansion 1 j ^ N).coeff n =
       if n + N < 0 then 0
       else ((qExpansion 1 fun τ : ℍ ↦ 𝕢 1 τ * j τ) ^ N).coeff (n + N).natAbs := by
@@ -163,12 +192,12 @@ private theorem laurentQExpansion_j_pow_coeff (N : ℕ) (n : ℤ) :
     ← map_pow, PowerSeries.coeff_coe, sub_eq_add_neg]
 
 /-- The Laurent `q`-expansion of `jᴺ` vanishes below `q⁻ᴺ`. -/
-private theorem laurentQExpansion_j_pow_coeff_of_lt (N : ℕ) {n : ℤ} (hn : n < -N) :
+theorem laurentQExpansion_j_pow_coeff_of_lt (N : ℕ) {n : ℤ} (hn : n < -N) :
     (UpperHalfPlane.laurentQExpansion 1 j ^ N).coeff n = 0 := by
   simp [laurentQExpansion_j_pow_coeff, show n + N < 0 by omega]
 
 /-- The leading Laurent `q`-coefficient of `jᴺ` is `1`, the coefficient of `q⁻ᴺ`. -/
-private theorem laurentQExpansion_j_pow_coeff_neg (N : ℕ) :
+theorem laurentQExpansion_j_pow_coeff_neg (N : ℕ) :
     (UpperHalfPlane.laurentQExpansion 1 j ^ N).coeff (-N) = 1 := by
   have h := qExpansion_qParam_mul_j_coeff_zero
   rw [PowerSeries.coeff_zero_eq_constantCoeff_apply] at h
