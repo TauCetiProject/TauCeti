@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Optimization.GradientDescent.PolyakLojasiewicz
 
@@ -22,8 +24,14 @@ constant `max (1 - η * μ) 0` (`StrongConvexOn.lipschitzWith_gradientStep`), an
 `k` steps by `(max (1 - η * μ) 0) ^ k` times the initial distance. For `0 < μ ≤ K` and
 `η = 2 / (μ + K)`, the factor per step is `(K - μ) / (K + μ)`.
 
+For a `μ`-strongly convex, `K`-smooth `f` with `0 ≤ η` and `η * K ≤ 1`, a gradient step from `x`
+to `y` satisfies the descent inequality
+`2 * η * (f y - f u) ≤ (1 - η * μ) * ‖x - u‖ ^ 2 - ‖y - u‖ ^ 2` for every `u`
+(`StrongConvexOn.mul_apply_gradientStep_sub_le`). It drives the linear rate of Nesterov's
+constant-momentum scheme.
+
 For `0 ≤ μ` and `K`-smooth `f`, `TauCeti.gradientDescent_strongConvex_rate` bounds the
-squared distance to a minimizer under the same step restriction. Its factor per step is
+squared distance to a minimizer for `0 ≤ η` and `η * (μ + K) ≤ 2`. Its factor per step is
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
 and equals one if any of them vanishes.
 
@@ -56,6 +64,24 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {K : ℝ≥0} {μ η : ℝ} {f : E → ℝ} {xstar : E}
+
+/-- **The descent inequality of a strongly convex smooth function.** Let `f` be globally
+`K`-smooth and `μ`-strongly convex on a set `s` containing `x` and `u`. For `0 ≤ η` with
+`η * K ≤ 1`, a gradient step from `x` to `y` satisfies
+`2 * η * (f y - f u) ≤ (1 - η * μ) * ‖x - u‖ ^ 2 - ‖y - u‖ ^ 2`, even if `y` lies outside `s`.
+The modulus `μ` may be any real number; `μ = 0` is the convex case. -/
+theorem _root_.StrongConvexOn.mul_apply_gradientStep_sub_le {s : Set E}
+    (hs : StrongConvexOn s μ f) (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 1)
+    {x u : E} (hx : x ∈ s) (hu : u ∈ s) :
+    2 * η * (f (gradientStep f η x) - f u) ≤
+      (1 - η * μ) * ‖x - u‖ ^ 2 - ‖gradientStep f η x - u‖ ^ 2 := by
+  have htan := hs.add_add_le_of_hasFDerivWithinAt hx hu
+    (hf.differentiable x).hasFDerivAt.hasFDerivWithinAt
+  rw [← inner_gradient_left, ← neg_sub x u, inner_neg_right, norm_neg] at htan
+  have hnorm := norm_add_smul_sub_sq x (∇ f x) u (-η)
+  rw [neg_smul, ← sub_eq_add_neg, ← gradientStep_def] at hnorm
+  rw [hnorm]
+  linear_combination 2 * η * hf.apply_gradientStep_le hη hηK x + 2 * η * htan
 
 /-- **The gradient step is Lipschitz.** For a differentiable, `μ`-strongly convex function with
 `K`-Lipschitz gradient, `0 ≤ η` and `η * (μ + K) ≤ 2`, the gradient step with step size `η` is
