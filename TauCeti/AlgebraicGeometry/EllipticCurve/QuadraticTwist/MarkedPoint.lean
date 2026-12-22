@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # The quadratic twist on which a given abscissa is rational
@@ -44,6 +46,9 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
 
 * `WeierstrassCurve.quadraticTwistAt`: the twist of `E` by `Ψ₂Sq(t)`.
 * `WeierstrassCurve.isElliptic_quadraticTwistAt`: it is elliptic when `E` is and `Ψ₂Sq(t) ≠ 0`.
+* `WeierstrassCurve.isElliptic_quadraticTwistAt_iff`: over a ring, it is elliptic exactly when `E`
+  is and `4 Ψ₂Sq(t)` is a unit.
+* `WeierstrassCurve.equation_quadraticTwistAt`: over a ring, `(4dt, 4d²)` solves its equation.
 * `WeierstrassCurve.a₁_quadraticTwistAt`, …, `WeierstrassCurve.a₆_quadraticTwistAt`: its
   coefficients.
 * `WeierstrassCurve.baseChange_quadraticTwistAt`: its formation commutes with base change.
@@ -55,6 +60,10 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
 * `WeierstrassCurve.quadraticTwistAtPointHom`: the injective homomorphism from the `K`-points of
   the twist to the `F`-points of `E`, with
   `quadraticTwistAtPointHom_quadraticTwistAtPoint`.
+* `WeierstrassCurve.nsmul_quadraticTwistAtPoint_eq_zero_iff`: `m` kills the marked point exactly
+  when `ΨSqₘ(t) = 0`; `WeierstrassCurve.eval_ΨSq_quadraticTwistAt_eq_zero_iff` is the same
+  statement on division polynomials, `ΨSqₘ` of the twist vanishing at `4dt` exactly when `ΨSqₘ` of
+  `E` vanishes at `t`.
 * `WeierstrassCurve.quadraticTwistAtBaseChangeHom`: the injective homomorphism from the `K`-points
   of the twist at `t` to the `F`-points of the twist of `E⁄F` at `t`, which sends the marked point
   to the marked point (`quadraticTwistAtBaseChangeHom_quadraticTwistAtPoint`).
@@ -129,6 +138,23 @@ theorem a₆_quadraticTwistAt : (E.quadraticTwistAt t).a₆ = 16 * E.Ψ₂Sq.eva
   simp only [quadraticTwistAt_def, a₆_quadraticTwistOf, b₆]
   ring
 
+/-- **When the twist at `t` is elliptic**: exactly when `E` is elliptic and `4 Ψ₂Sq(t)` is a
+unit. -/
+theorem isElliptic_quadraticTwistAt_iff :
+    (E.quadraticTwistAt t).IsElliptic ↔ IsUnit (4 * E.Ψ₂Sq.eval t) ∧ E.IsElliptic := by
+  rw [quadraticTwistAt_def, isElliptic_quadraticTwistOf_iff,
+    show (0 : R) ^ 2 - 4 * -E.Ψ₂Sq.eval t = 4 * E.Ψ₂Sq.eval t by ring]
+
+/-- **The marked point of the twist over a ring**: `(4dt, 4d²)`, with `d = Ψ₂Sq(t)`, solves the
+equation of the twist at `t`. -/
+theorem equation_quadraticTwistAt :
+    (E.quadraticTwistAt t).toAffine.Equation (4 * E.Ψ₂Sq.eval t * t) (4 * E.Ψ₂Sq.eval t ^ 2) := by
+  have hd : E.Ψ₂Sq.eval t = 4 * t ^ 3 + E.b₂ * t ^ 2 + 2 * E.b₄ * t + E.b₆ := by
+    simp [Ψ₂Sq]
+  rw [Affine.equation_iff, a₁_quadraticTwistAt, a₃_quadraticTwistAt, a₂_quadraticTwistAt,
+    a₄_quadraticTwistAt, a₆_quadraticTwistAt]
+  linear_combination 16 * E.Ψ₂Sq.eval t ^ 3 * hd
+
 end CommRing
 
 variable {K : Type*} [Field K] (E : WeierstrassCurve K) (t : K)
@@ -146,16 +172,12 @@ variable {E t}
 theorem nonsingular_quadraticTwistAt [NeZero (2 : K)] (ht : E.Ψ₂Sq.eval t ≠ 0) :
     (E.quadraticTwistAt t).toAffine.Nonsingular (4 * E.Ψ₂Sq.eval t * t)
       (4 * E.Ψ₂Sq.eval t ^ 2) := by
-  rw [Affine.nonsingular_iff', Affine.equation_iff, a₁_quadraticTwistAt, a₃_quadraticTwistAt,
-    a₂_quadraticTwistAt, a₄_quadraticTwistAt, a₆_quadraticTwistAt]
-  refine ⟨?_, Or.inr ?_⟩
-  · have hd : E.Ψ₂Sq.eval t = 4 * t ^ 3 + E.b₂ * t ^ 2 + 2 * E.b₄ * t + E.b₆ := by
-      simp [Ψ₂Sq]
-    linear_combination 16 * E.Ψ₂Sq.eval t ^ 3 * hd
-  · have h2 : (2 : K) ≠ 0 := two_ne_zero
-    rw [show 2 * (4 * E.Ψ₂Sq.eval t ^ 2) + 0 * (4 * E.Ψ₂Sq.eval t * t) + 0
-      = 2 * 2 * 2 * E.Ψ₂Sq.eval t ^ 2 by ring]
-    exact mul_ne_zero (mul_ne_zero (mul_ne_zero h2 h2) h2) (pow_ne_zero 2 ht)
+  rw [Affine.nonsingular_iff', a₁_quadraticTwistAt, a₃_quadraticTwistAt]
+  refine ⟨E.equation_quadraticTwistAt t, Or.inr ?_⟩
+  have h2 : (2 : K) ≠ 0 := two_ne_zero
+  rw [show 2 * (4 * E.Ψ₂Sq.eval t ^ 2) + 0 * (4 * E.Ψ₂Sq.eval t * t) + 0
+    = 2 * 2 * 2 * E.Ψ₂Sq.eval t ^ 2 by ring]
+  exact mul_ne_zero (mul_ne_zero (mul_ne_zero h2 h2) h2) (pow_ne_zero 2 ht)
 
 variable (E) in
 /-- **The marked point of the twist**: the point `(4dt, 4d²)` of `E.quadraticTwistAt t`, with
@@ -360,6 +382,30 @@ theorem quadraticTwistAtPointHom_quadraticTwistAtPoint (ht : E.Ψ₂Sq.eval t �
 end DecidableEq
 
 end SquareRoot
+
+/-- **Torsion of the marked point is read off the division polynomials of `E` at `t`**: `m` kills
+the marked point of the twist at `t` exactly when `ΨSqₘ(t) = 0`. -/
+theorem nsmul_quadraticTwistAtPoint_eq_zero_iff [NeZero (2 : K)] [DecidableEq K]
+    (ht : E.Ψ₂Sq.eval t ≠ 0) (m : ℕ) :
+    m • E.quadraticTwistAtPoint ht = 0 ↔ (E.ΨSq m).eval t = 0 := by
+  classical
+  -- over a square root of `Ψ₂Sq(t)` the marked point becomes a point of `E` of abscissa `t`
+  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq
+    (algebraMap K (AlgebraicClosure K) (E.Ψ₂Sq.eval t)) two_pos
+  rw [← map_eq_zero_iff _ (quadraticTwistAtPointHom_injective ht hs), map_nsmul,
+    quadraticTwistAtPointHom_quadraticTwistAtPoint ht hs, ← natCast_zsmul,
+    ← zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero, ← eval_ΨSq_eq_zero_iff_zsmul_eq_zero,
+    WeierstrassCurve.baseChange, map_ΨSq, eval_map_algebraMap, aeval_algebraMap_apply,
+    map_eq_zero, coe_aeval_eq_eval]
+
+/-- **The division polynomials of the twist at the marked point**: `ΨSqₘ` of the twist at `t`
+vanishes at the abscissa `4 Ψ₂Sq(t) t` of the marked point exactly when `ΨSqₘ` of `E` vanishes at
+`t`. -/
+theorem eval_ΨSq_quadraticTwistAt_eq_zero_iff [NeZero (2 : K)] (ht : E.Ψ₂Sq.eval t ≠ 0) (m : ℕ) :
+    ((E.quadraticTwistAt t).ΨSq m).eval (4 * E.Ψ₂Sq.eval t * t) = 0 ↔ (E.ΨSq m).eval t = 0 := by
+  classical
+  rw [← nsmul_quadraticTwistAtPoint_eq_zero_iff ht, quadraticTwistAtPoint_def, ← natCast_zsmul,
+    ← zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero, ← eval_ΨSq_eq_zero_iff_zsmul_eq_zero]
 
 section BaseChange
 
