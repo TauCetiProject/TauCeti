@@ -22,10 +22,11 @@ public section
 
 namespace List
 
-variable {α β : Type*} [DecidableEq α] [DecidableEq β]
+variable {α β : Type*}
 
 /-- A map that is injective on a list preserves the first occurrence index of each member. -/
-theorem idxOf_map_eq_of_injectiveOn (w : List α) (f : α → β)
+theorem idxOf_map_eq_of_injectiveOn [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β]
+    (w : List α) (f : α → β)
     (hf : ∀ ⦃x y⦄, x ∈ w → y ∈ w → f x = f y → x = y) {x : α} (hx : x ∈ w) :
     (w.map f).idxOf (f x) = w.idxOf x := by
   induction w with
@@ -42,6 +43,8 @@ theorem idxOf_map_eq_of_injectiveOn (w : List α) (f : α → β)
       rw [map_cons, idxOf_cons_ne _ (Ne.symm hxa),
         idxOf_cons_ne _ (Ne.symm hfa)]
       exact congrArg Nat.succ (ih hf' hx')
+
+variable [DecidableEq α] [DecidableEq β]
 
 /-- Relabelling the entries of a list of rows by an injective map does not move the row in which
 an entry first appears. -/
