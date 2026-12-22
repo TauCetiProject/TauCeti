@@ -23,10 +23,11 @@ coroot, that is if `P` is semisimple, then `|W| x` is a sum of simple roots
 (`RootPairing.card_nsmul_mem_posRootCone_of_mem_dominantChamber`), and `0 ≤_ℚ x`.
 
 If moreover `M` contains the fundamental weights `ωᵢ`, every dominant weight `x ≠ 0` has the form
-`y + ωᵢ` with `y` dominant and `y <_ℚ x`. As `≤_ℚ` is well founded on the dominant weights, this
-gives an induction principle (`RootPairing.Base.dominantChamber_induction`): a property holds for
-every dominant weight if it holds for `0`, and if it holds for `x + ωᵢ` whenever `x` is dominant and
-it holds for every dominant weight `y <_ℚ x + ωᵢ`, in particular for `x`.
+`y + ωᵢ` with `y` dominant and `y <_ℚ x` (`RootPairing.Base.exists_sub_mem_dominantChamber`). As
+`≤_ℚ` is well founded on the dominant weights, this gives an induction principle
+(`RootPairing.Base.dominantChamber_induction`): a property holds for every dominant weight if it
+holds for `0`, and if it holds for `x + ωᵢ` whenever `x` is dominant and it holds for every dominant
+weight `y <_ℚ x + ωᵢ`, in particular for `x`.
 
 ## References
 
@@ -130,11 +131,56 @@ private theorem toLinearMap_twoWeylVector_lt {x y : M} (h : b.RatLE x y) (hne : 
     have := pos_of_mul_pos_right h (by positivity)
     rwa [map_sub, LinearMap.sub_apply, sub_pos] at this
 
+/-- The sum of the positive coroots is nonnegative on the dominant weights. -/
+private theorem toLinearMap_twoWeylVector_nonneg (hP : P.corootKer = ⊥) {x : M}
+    (hx : x ∈ dominantChamber P b) : 0 ≤ P.toLinearMap x (twoWeylVector P.flip b.flip) := by
+  rcases eq_or_ne 0 x with rfl | h
+  · simp
+  · have h1 := b.ratLE_add_of_mem_dominantChamber hP 0 hx
+    rw [zero_add] at h1
+    simpa using (b.toLinearMap_twoWeylVector_lt h1 h).le
+
+/-- A nonzero dominant weight of a semisimple root datum is positive on some simple coroot. -/
+theorem exists_coroot'_pos_of_mem_dominantChamber (hP : P.corootKer = ⊥) {x : M}
+    (hx : x ∈ dominantChamber P b) (hne : x ≠ 0) : ∃ i ∈ b.support, 0 < P.coroot' i x := by
+  by_contra! h
+  -- Otherwise `-x` is dominant too, but the sum of the positive coroots is positive on `x`.
+  have hneg : -x ∈ dominantChamber P b :=
+    (mem_dominantChamber P b _).mpr fun i hi ↦ by rw [map_neg]; exact neg_nonneg.mpr (h i hi)
+  have h1 := b.ratLE_add_of_mem_dominantChamber hP 0 hx
+  rw [zero_add] at h1
+  have h2 := b.toLinearMap_twoWeylVector_lt h1 hne.symm
+  have h3 := b.toLinearMap_twoWeylVector_nonneg hP hneg
+  simp only [map_zero, LinearMap.zero_apply, map_neg, LinearMap.neg_apply] at h2 h3
+  omega
+
+/-- **A nonzero dominant weight is a dominant weight plus a fundamental weight**: if `P` is
+semisimple with fundamental weights `ωᵢ`, and `x ≠ 0` is dominant, then for some `i` the weight
+`x - ωᵢ` is dominant and strictly below `x` in the rational dominance order. -/
+theorem exists_sub_mem_dominantChamber (hP : P.corootKer = ⊥) {ω : ι → M}
+    (hω : ∀ i ∈ b.support, P.coroot' i (ω i) = 1)
+    (hω' : ∀ i ∈ b.support, ∀ j ∈ b.support, j ≠ i → P.coroot' j (ω i) = 0) {x : M}
+    (hx : x ∈ dominantChamber P b) (hne : x ≠ 0) :
+    ∃ i ∈ b.support, x - ω i ∈ dominantChamber P b ∧ b.RatLE (x - ω i) x ∧ x - ω i ≠ x := by
+  obtain ⟨i, hi, hpos⟩ := b.exists_coroot'_pos_of_mem_dominantChamber hP hx hne
+  have hωi : ω i ∈ dominantChamber P b := (mem_dominantChamber P b _).mpr fun j hj ↦ by
+    obtain rfl | h := eq_or_ne j i
+    · rw [hω j hj]; exact zero_le_one
+    · rw [hω' i hi j hj h]
+  refine ⟨i, hi, (mem_dominantChamber P b _).mpr fun j hj ↦ ?_, ?_, fun h ↦ ?_⟩
+  · obtain rfl | h := eq_or_ne j i
+    · rw [map_sub, hω j hj]; omega
+    · rw [map_sub, hω' i hi j hj h, sub_zero]; exact (mem_dominantChamber P b x).mp hx j hj
+  · simpa using b.ratLE_add_of_mem_dominantChamber hP (x - ω i) hωi
+  · have h1 := hω i hi
+    rw [sub_eq_self.mp h, map_zero] at h1
+    exact zero_ne_one h1
+
 /-- **Induction on dominant weights by adding fundamental weights.** Let `P` be semisimple, and let
 `ωᵢ` be the fundamental weights. A property `p` holds for every dominant weight if it holds for `0`,
 and if it holds for `x + ωᵢ` whenever `x` is dominant and `p` holds for every dominant weight
-`y ≠ x + ωᵢ` with `y ≤_ℚ x + ωᵢ`. The weight `x` is such a `y`, by
-`RootPairing.Base.ratLE_add_of_mem_dominantChamber`. -/
+`y ≠ x + ωᵢ` with `y ≤_ℚ x + ωᵢ`. The weight `x` is such a `y`
+(`RootPairing.Base.ratLE_add_of_mem_dominantChamber`), and `p x` is also given separately. -/
 theorem dominantChamber_induction (hP : P.corootKer = ⊥) {ω : ι → M}
     (hω : ∀ i ∈ b.support, P.coroot' i (ω i) = 1)
     (hω' : ∀ i ∈ b.support, ∀ j ∈ b.support, j ≠ i → P.coroot' j (ω i) = 0)
@@ -142,19 +188,6 @@ theorem dominantChamber_induction (hP : P.corootKer = ⊥) {ω : ι → M}
     (add : ∀ x ∈ dominantChamber P b, ∀ i ∈ b.support, p x →
       (∀ y ∈ dominantChamber P b, b.RatLE y (x + ω i) → y ≠ x + ω i → p y) → p (x + ω i))
     {x : M} (hx : x ∈ dominantChamber P b) : p x := by
-  have hωd (i : ι) (hi : i ∈ b.support) : ω i ∈ dominantChamber P b :=
-    (mem_dominantChamber P b _).mpr fun j hj ↦ by
-      obtain rfl | h := eq_or_ne j i
-      · rw [hω j hj]; exact zero_le_one
-      · rw [hω' i hi j hj h]
-  -- The sum of the positive coroots takes natural values on the dominant weights.
-  have hnn {y : M} (hy : y ∈ dominantChamber P b) :
-      0 ≤ P.toLinearMap y (twoWeylVector P.flip b.flip) := by
-    rcases eq_or_ne 0 y with rfl | h
-    · simp
-    · have h1 := b.ratLE_add_of_mem_dominantChamber hP 0 hy
-      rw [zero_add] at h1
-      simpa using (b.toLinearMap_twoWeylVector_lt h1 h).le
   induction hn : (P.toLinearMap x (twoWeylVector P.flip b.flip)).toNat using
     Nat.strong_induction_on generalizing x with
   | _ n ih =>
@@ -162,37 +195,14 @@ theorem dominantChamber_induction (hP : P.corootKer = ⊥) {ω : ι → M}
     have ih' (y : M) (hy : y ∈ dominantChamber P b) (h : b.RatLE y x) (hne : y ≠ x) : p y := by
       refine ih _ ?_ hy rfl
       have h1 := b.toLinearMap_twoWeylVector_lt h hne
-      have h2 := hnn hy
+      have h2 := b.toLinearMap_twoWeylVector_nonneg hP hy
       omega
-    by_cases h0 : ∀ i ∈ b.support, P.coroot' i x = 0
-    · -- A dominant weight killed by the simple coroots is antidominant, so it is `0`.
-      have hneg : -x ∈ dominantChamber P b :=
-        (mem_dominantChamber P b _).mpr fun i hi ↦ by rw [map_neg, h0 i hi, neg_zero]
-      have hx0 : x = 0 := by
-        by_contra hne
-        have h1 := b.ratLE_add_of_mem_dominantChamber hP 0 hx
-        rw [zero_add] at h1
-        have h2 := b.toLinearMap_twoWeylVector_lt h1 (Ne.symm hne)
-        have h3 := hnn hneg
-        simp only [map_zero, LinearMap.zero_apply, map_neg, LinearMap.neg_apply] at h2 h3
-        omega
-      rwa [hx0]
-    push Not at h0
-    obtain ⟨i, hi, hne⟩ := h0
-    have hpos := (mem_dominantChamber P b x).mp hx i hi
-    have hy : x - ω i ∈ dominantChamber P b := by
-      refine (mem_dominantChamber P b _).mpr fun j hj ↦ ?_
-      obtain rfl | h := eq_or_ne j i
-      · rw [map_sub, hω j hj]; omega
-      · rw [map_sub, hω' i hi j hj h, sub_zero]; exact (mem_dominantChamber P b x).mp hx j hj
-    have hle := b.ratLE_add_of_mem_dominantChamber hP (x - ω i) (hωd i hi)
-    rw [sub_add_cancel] at hle
+    rcases eq_or_ne x 0 with rfl | hne
+    · exact zero
+    obtain ⟨i, hi, hy, hle, hlt⟩ := b.exists_sub_mem_dominantChamber hP hω hω' hx hne
     have h := add (x - ω i) hy i hi
     rw [sub_add_cancel] at h
-    refine h (ih' _ hy hle fun h ↦ ?_) ih'
-    have h1 := hω i hi
-    rw [sub_eq_self.mp h, map_zero] at h1
-    exact zero_ne_one h1
+    exact h (ih' _ hy hle hlt) ih'
 
 end Base
 
