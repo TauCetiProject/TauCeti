@@ -28,6 +28,7 @@ indexed by `Fin m` (`m ≠ 0`) concatenates into a closed path of length `m`.
 
 * `Quiver.Path.loopPow`: the `n`-th power of a closed path, `p` concatenated with itself `n`
   times; the empty concatenation is `Quiver.Path.nil`.
+* `Quiver.Path.IsPrimitiveLoop`: a loop that is not a proper power.
 
 ## Main results
 
@@ -155,6 +156,37 @@ theorem eq_nil_of_finite [Finite (Quiver.Path a a)] (p : Quiver.Path a a) :
     p = Quiver.Path.nil := by
   by_contra hp
   exact (Quiver.Path.infinite_of_ne_nil hp).false
+
+/-- A primitive loop admits no expression as a power of exponent at least two. -/
+def IsPrimitiveLoop (x : Path a a) : Prop :=
+  ∀ (r : Path a a) (n : ℕ), x ≠ r.loopPow (n + 2)
+
+theorem isPrimitiveLoop_iff {x : Path a a} :
+    IsPrimitiveLoop x ↔ ∀ (r : Path a a) (n : ℕ), x ≠ r.loopPow (n + 2) := Iff.rfl
+
+theorem IsPrimitiveLoop.length_ne_zero {x : Path a a} (hx : IsPrimitiveLoop x) :
+    x.length ≠ 0 := by
+  intro he
+  obtain rfl := x.eq_nil_of_length_zero he
+  exact hx .nil 0 (nil_loopPow _).symm
+
+/-- The empty path is a power of itself, so it is not primitive. -/
+@[simp]
+theorem not_isPrimitiveLoop_nil : ¬ IsPrimitiveLoop (Path.nil : Path a a) :=
+  fun h => h.length_ne_zero rfl
+
+/-- Reversing a primitive loop gives a primitive loop. -/
+theorem IsPrimitiveLoop.reverse [HasInvolutiveReverse V] {x : Path a a}
+    (hx : IsPrimitiveLoop x) : IsPrimitiveLoop x.reverse := by
+  intro r n he
+  apply hx r.reverse n
+  simpa only [reverse_reverse, reverse_loopPow] using congrArg Path.reverse he
+
+/-- Reversal preserves and reflects primitivity. -/
+@[simp]
+theorem isPrimitiveLoop_reverse_iff [HasInvolutiveReverse V] {x : Path a a} :
+    IsPrimitiveLoop x.reverse ↔ IsPrimitiveLoop x :=
+  ⟨fun h => by simpa only [reverse_reverse] using h.reverse, IsPrimitiveLoop.reverse⟩
 
 end Quiver.Path
 

@@ -56,6 +56,7 @@ theorem reverse_word (p : OrientedBand I) :
     p.reverse.word =
       p.word.reverse.cast p.reverse_base.symm p.reverse_base.symm := (rfl)
 
+@[simp]
 theorem reverse_mk {a : Symmetrify Q} (x : Path a a) (h : IsBand I x) :
     reverse (⟨a, x, h⟩ : OrientedBand I) = ⟨a, x.reverse, h.reverse⟩ := (rfl)
 
@@ -65,7 +66,7 @@ private theorem eq_of_word_eq {a : Symmetrify Q} {x y : Path a a}
   subst y
   rfl
 
-@[simp]
+@[simp↓]
 theorem reverse_reverse (p : OrientedBand I) : p.reverse.reverse = p := by
   obtain ⟨a, x, h⟩ := p
   rw [reverse_mk, reverse_mk]
@@ -76,16 +77,17 @@ def rotate {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
     (h : IsBand I (x.comp y)) : OrientedBand I :=
   ⟨b, y.comp x, h.rotate (Path.IsRotation.isRotation_iff.mpr ⟨x, y, rfl, rfl⟩)⟩
 
-@[simp]
+@[simp↓]
 theorem rotate_base {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
     (h : IsBand I (x.comp y)) : (rotate x y h).base = b := (rfl)
 
-@[simp]
+@[simp↓]
 theorem rotate_word {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
     (h : IsBand I (x.comp y)) :
     (rotate x y h).word =
       (y.comp x).cast (rotate_base x y h).symm (rotate_base x y h).symm := (rfl)
 
+@[simp]
 theorem rotate_eq {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
     (h : IsBand I (x.comp y)) :
     rotate x y h =
@@ -132,12 +134,13 @@ theorem mk_eq_mk_iff {p q : OrientedBand I} :
     mk p = mk q ↔ p.word.IsRotation q.word ∨ p.word.reverse.IsRotation q.word :=
   Quotient.eq.trans OrientedBand.bandSetoid_r_iff
 
-@[simp]
+-- Forget the traversal and cut before reverse_mk or rotate_eq expands the representative.
+@[simp↓]
 theorem mk_reverse (p : OrientedBand I) : mk p.reverse = mk p :=
   (mk_eq_mk_iff.mpr (Or.inr (Path.IsRotation.refl p.word.reverse)) :
     mk p = mk p.reverse).symm
 
-@[simp]
+@[simp↓]
 theorem mk_rotate {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
     (h : IsBand I (x.comp y)) :
     mk (OrientedBand.rotate x y h) = mk ⟨a, x.comp y, h⟩ :=

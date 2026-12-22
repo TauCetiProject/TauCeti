@@ -43,6 +43,7 @@ theorem symm (h : IsRotation x y) : IsRotation y x := by
   obtain ⟨p, q, rfl, rfl⟩ := h
   exact ⟨q, p, rfl, rfl⟩
 
+/-- Two successive rotations of a loop can be realized by a single cut. -/
 @[trans]
 theorem trans (h : IsRotation x y) (g : IsRotation y z) : IsRotation x z := by
   obtain ⟨p, q, rfl, rfl⟩ := h
@@ -100,41 +101,13 @@ theorem exists_root {n : ℕ} (h : IsRotation (x.loopPow (n + 1)) y) :
 
 end IsRotation
 
-/-- A primitive loop admits no expression as a power of exponent at least two. -/
-def IsPrimitiveLoop (x : Path a a) : Prop :=
-  ∀ (r : Path a a) (n : ℕ), x ≠ r.loopPow (n + 2)
-
-theorem isPrimitiveLoop_iff {x : Path a a} :
-    IsPrimitiveLoop x ↔ ∀ (r : Path a a) (n : ℕ), x ≠ r.loopPow (n + 2) := Iff.rfl
-
-theorem IsPrimitiveLoop.length_ne_zero {x : Path a a} (hx : IsPrimitiveLoop x) :
-    x.length ≠ 0 := by
-  intro he
-  obtain rfl := x.eq_nil_of_length_zero he
-  exact hx .nil 0 (nil_loopPow _).symm
-
-/-- The empty path is a power of itself, so it is not primitive. -/
-@[simp]
-theorem not_isPrimitiveLoop_nil : ¬ IsPrimitiveLoop (Path.nil : Path a a) :=
-  fun h => h.length_ne_zero rfl
-
+/-- A change of starting point preserves primitivity. -/
 theorem IsPrimitiveLoop.rotate {x : Path a a} {y : Path b b}
     (hx : IsPrimitiveLoop x) (h : IsRotation x y) : IsPrimitiveLoop y := by
+  rw [isPrimitiveLoop_iff] at hx ⊢
   intro r n he
   subst y
   obtain ⟨s, -, hs⟩ := h.symm.exists_root
   exact hx s n hs
-
-theorem IsPrimitiveLoop.reverse [HasInvolutiveReverse V] {x : Path a a}
-    (hx : IsPrimitiveLoop x) : IsPrimitiveLoop x.reverse := by
-  intro r n he
-  apply hx r.reverse n
-  simpa only [reverse_reverse, reverse_loopPow] using congrArg Path.reverse he
-
-/-- Reversal preserves and reflects primitivity. -/
-@[simp]
-theorem isPrimitiveLoop_reverse_iff [HasInvolutiveReverse V] {x : Path a a} :
-    IsPrimitiveLoop x.reverse ↔ IsPrimitiveLoop x :=
-  ⟨fun h => by simpa only [reverse_reverse] using h.reverse, IsPrimitiveLoop.reverse⟩
 
 end Quiver.Path

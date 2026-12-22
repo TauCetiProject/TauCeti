@@ -42,7 +42,7 @@ theorem exists_comp_of_comp_eq_comp {p : Path a b} {q : Path b d} {r : Path a c}
       exact ⟨t, ht, rfl⟩
 
 /-- A factor in three successive paths either lies in the first two, lies in the
-last two, or contains the entire middle path with a letter on each side. -/
+last two, or contains the middle path and is at least two letters longer. -/
 theorem IsInfix.triple {p : Path a b} {q : Path b c} {r : Path c d} {w : Path i j}
     (h : IsInfix w ((p.comp q).comp r)) :
     IsInfix w (p.comp q) ∨ IsInfix w (q.comp r) ∨

@@ -43,13 +43,16 @@ theorem length_ne_zero (h : IsBand I p) : p.length ≠ 0 :=
 theorem isString (h : IsBand I p) : IsString I p := by
   simpa only [Path.loopPow_one] using h.powers 1
 
+/-- Changing the starting vertex of a band word preserves the band condition. -/
 theorem rotate (h : IsBand I p) (hr : p.IsRotation q) : IsBand I q :=
   ⟨h.primitive.rotate hr, IsString.loopPow_rotate h.powers hr⟩
 
+/-- Formal inversion of a band word gives a band word. -/
 theorem reverse (h : IsBand I p) : IsBand I p.reverse where
   primitive := h.primitive.reverse
   powers n := by simpa only [Path.reverse_loopPow] using (h.powers n).reverse
 
+/-- A word is a band word exactly when its formal inverse is. -/
 @[simp]
 theorem reverse_iff : IsBand I p.reverse ↔ IsBand I p :=
   ⟨fun h => by simpa only [Path.reverse_reverse] using h.reverse, reverse⟩

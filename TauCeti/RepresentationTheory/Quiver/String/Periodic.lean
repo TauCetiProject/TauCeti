@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Quiver.Path.Rotation
 public import TauCeti.RepresentationTheory.Quiver.String.Concatenation
+import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
 # Periodic strings
@@ -62,10 +63,7 @@ theorem not_direct_of_loopPow_of_exists_ofPath_mem
     (h : ∀ n, IsString I (p.loopPow n)) :
     ¬ ∃ q : Path a a, Symmetrify.of.mapPath q = p := by
   rintro ⟨q, rfl⟩
-  have hq : q.length ≠ 0 := by
-    intro hz
-    obtain rfl := q.eq_nil_of_length_zero hz
-    exact hp (by simp)
+  have hq : q.length ≠ 0 := by simpa only [Prefunctor.length_mapPath] using hp
   obtain ⟨N, hN⟩ := hI
   have hlen : N + 1 ≤ (q.loopPow (N + 1)).length := by
     rw [Path.length_loopPow]
