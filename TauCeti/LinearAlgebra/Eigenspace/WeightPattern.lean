@@ -31,8 +31,7 @@ sum of the eigenspaces of `A` at the eigenvalues of norm `(√q) ^ i = q ^ (i / 
 lying in `K` contribute. For a semisimple element `s` of a complex reductive group whose
 eigenvalues on every representation have absolute values in `q ^ (ℤ / 2)`, the function
 `(τ, i) ↦ (τ s).weightPattern q i` is the weight pattern of Ciubotaru and Harris, which detects the
-positive real part of `s` up to conjugacy. For the Frobenius at a place of residue cardinality `q`
-of a lisse sheaf, it counts the dimensions of the Frobenius eigenspaces of each integral weight.
+positive real part of `s` up to conjugacy.
 
 The pattern is built from the subspace `A.normEigenspace r`, the sum of the eigenspaces of `A` at
 the eigenvalues of norm `r`: the `Module.End.eigenPart` of the whole space selected by `‖μ‖ = r`.
@@ -274,7 +273,7 @@ theorem weightPattern_eq_finsum [FiniteDimensional K V] (A : End K V) (q : ℝ) 
 
 /-- The weight pattern of an endomorphism of the zero space vanishes. -/
 @[simp]
-theorem weightPattern_of_subsingleton [Subsingleton V] (A : End K V) (q : ℝ) (i : ℤ) :
+theorem weightPattern_eq_zero_of_subsingleton [Subsingleton V] (A : End K V) (q : ℝ) (i : ℤ) :
     A.weightPattern q i = 0 :=
   finrank_zero_of_subsingleton
 
