@@ -50,8 +50,6 @@ and a morphism of monoid objects over `S` that agrees there with homomorphisms i
   schemes preserves affineness and local finiteness of type over the base.
 * `TauCeti.GroupScheme.isOpenImmersion_pullback_mapGrp_map`: the base change of a homomorphism
   of group schemes that is an open immersion is an open immersion.
-* `TauCeti.GroupScheme.mapGrp_map_pullback_eq_of_range_subset`: homomorphisms agreeing after base
-  change along an open immersion agree after base change along any morphism with smaller image.
 * `AlgebraicGeometry.Scheme.OpenCover.grp_hom_ext`: homomorphisms of group schemes are determined
   by their base changes to the members of an open cover of the base.
 * `AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_pullback_map_eq`: a morphism between monoid
@@ -231,16 +229,6 @@ instance isOpenImmersion_pullback_mapGrp_map (s : Y ⟶ X) {G K : Grp (Over X)} 
     [IsOpenImmersion i.hom.hom.left] :
     IsOpenImmersion ((Over.pullback s).mapGrp.map i).hom.hom.left :=
   MorphismProperty.overPullbackMap (P := @IsOpenImmersion) s i.hom.hom inferInstance
-
-/-- Homomorphisms of group schemes over `X` that agree after base change along an open immersion
-`t` agree after base change along every morphism `t'` whose image lies in that of `t`. -/
-theorem mapGrp_map_pullback_eq_of_range_subset {G H : Grp (Over X)} {a b : G ⟶ H}
-    {T T' : Scheme.{u}} {t : T ⟶ X} [IsOpenImmersion t] {t' : T' ⟶ X}
-    (hsub : Set.range t' ⊆ Set.range t)
-    (h : (Over.pullback t).mapGrp.map a = (Over.pullback t).mapGrp.map b) :
-    (Over.pullback t').mapGrp.map a = (Over.pullback t').mapGrp.map b :=
-  Grp.hom_ext _ _ (Over.pullback_map_eq_map_of_comp_eq (u := a.hom.hom) (v := b.hom.hom)
-    (IsOpenImmersion.lift_fac t t' hsub) congr($(h).hom.hom))
 
 end TauCeti.GroupScheme
 

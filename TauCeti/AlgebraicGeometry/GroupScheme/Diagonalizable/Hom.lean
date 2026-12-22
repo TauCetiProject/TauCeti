@@ -61,8 +61,8 @@ both sides are `D(a)`.
   `TauCeti.GroupScheme.diagonalizableMapLocallyConstantEquiv_symm_apply_eq_iff`, sending constant
   functions to the `D(φ)` (`diagonalizableMapLocallyConstantEquiv_const`) and pointwise
   composition to composition (`diagonalizableMapLocallyConstantEquiv_comp`,
-  `diagonalizableMapLocallyConstantEquiv_symm_comp`), and compatible with base change along any
-  `t : T ⟶ S` (`diagonalizableMapLocallyConstantEquiv_comap`,
+  `diagonalizableMapLocallyConstantEquiv_symm_comp_apply`), and compatible with base change along
+  any `t : T ⟶ S` (`diagonalizableMapLocallyConstantEquiv_comap`,
   `diagonalizableMapLocallyConstantEquiv_symm_comap`).
 * `TauCeti.GroupScheme.diagonalizableMap_surjective`: over a preconnected base, every
   homomorphism `D_S(M) ⟶ D_S(N)` is `D(φ)` for some `φ : N →+ M`.
@@ -251,8 +251,8 @@ private theorem pullback_map_glueDiagonalizableMap (g : LocallyConstant S (N →
       (pullback.fst (diagonalizable S M).X.hom (Scheme.Opens.ι (g.fiberClopens a).toOpens)) ⊆
         Set.range (Scheme.Opens.ι ((comapDiagonalizable g).fiberClopens a).toOpens) := by
     rw [Scheme.Pullback.range_fst, LocallyConstant.range_ι_fiberClopens,
-      LocallyConstant.range_ι_fiberClopens]
-    rfl
+      LocallyConstant.range_ι_fiberClopens, comapDiagonalizable, LocallyConstant.coe_comap,
+      Set.preimage_comp]
   rw [← IsOpenImmersion.lift_fac _ _ hsub, Category.assoc, Category.assoc,
     glueDiagonalizableMap_left, ι_glueDiagonalizableMapLeft]
 
@@ -267,9 +267,9 @@ private theorem mapGrp_map_homMk_glueDiagonalizableMap (g : LocallyConstant S (N
     {T : Scheme.{u}} (t : T ⟶ S) {φ : N →+ M} (h : ∀ x, g (t x) = φ) :
     (Over.pullback t).mapGrp.map (Grp.homMk (glueDiagonalizableMap g)) =
       (Over.pullback t).mapGrp.map (diagonalizableMap S φ) := by
-  refine mapGrp_map_pullback_eq_of_range_subset
-    (t := Scheme.Opens.ι (g.fiberClopens φ).toOpens) ?_
-    (Grp.hom_ext _ _ (pullback_map_glueDiagonalizableMap g φ))
+  -- `t` factors through the fibre of `g` over `φ`, where the two sides agree.
+  refine Grp.hom_ext _ _ (Over.pullback_map_eq_map_of_comp_eq (IsOpenImmersion.lift_fac
+    (Scheme.Opens.ι (g.fiberClopens φ).toOpens) t ?_) (pullback_map_glueDiagonalizableMap g φ))
   rintro _ ⟨x, rfl⟩
   exact (g.mem_range_ι_fiberClopens φ).mpr (h x)
 
@@ -350,12 +350,18 @@ theorem diagonalizableMapLocallyConstantEquiv_comap (g : LocallyConstant S (N �
   refine Scheme.OpenCover.grp_hom_ext (T.openCoverOfIsOpenCover _
     (.mk (g.comap t.base.hom).iSup_toOpens_fiberClopens)) fun (a : N →+ M) ↦ ?_
   let i := Scheme.Opens.ι ((g.comap t.base.hom).fiberClopens a).toOpens
-  have hi := (g.comap t.base.hom).apply_ι_fiberClopens a
+  have hi' (x) : g.comap t.base.hom (i x) = a := (g.comap t.base.hom).apply_ι_fiberClopens a x
+  have hi (x) : g ((i ≫ t) x) = a := by
+    rw [Scheme.Hom.comp_apply, ← LocallyConstant.coe_comap_apply]
+    exact hi' x
   have h := (Functor.map_eq_map_iff_of_iso (Over.mapGrpPullbackComp i t)).mp
     (mapGrp_map_diagonalizableMapLocallyConstantEquiv g (i ≫ t) hi)
   rw [Functor.comp_map, Functor.comp_map] at h
+  -- The `a`-th member of the cover is `i` by definition (`Scheme.openCoverOfIsOpenCover_f`), but
+  -- rewriting with that lemma does not change the type `𝒰.X a` of the base-changed objects, so the
+  -- goal is restated with `change`.
   change (Over.pullback i).mapGrp.map _ = (Over.pullback i).mapGrp.map _
-  rw [mapGrp_map_diagonalizableMapLocallyConstantEquiv _ _ hi, Functor.map_comp, Functor.map_comp,
+  rw [mapGrp_map_diagonalizableMapLocallyConstantEquiv _ i hi', Functor.map_comp, Functor.map_comp,
     h, ← Functor.map_comp, ← Functor.map_comp, diagonalizableBaseChangeIso_hom_naturality,
     Iso.inv_hom_id_assoc]
 
@@ -425,7 +431,7 @@ theorem diagonalizableMapLocallyConstantEquiv_comp {P : Type u} [AddCommGroup P]
 `f ≫ f'` of homomorphisms is the composite of the values of those corresponding to `f` and
 `f'`. -/
 @[simp]
-theorem diagonalizableMapLocallyConstantEquiv_symm_comp {P : Type u} [AddCommGroup P]
+theorem diagonalizableMapLocallyConstantEquiv_symm_comp_apply {P : Type u} [AddCommGroup P]
     [AddGroup.FG P] (f : diagonalizable S M ⟶ diagonalizable S N)
     (f' : diagonalizable S N ⟶ diagonalizable S P) (s : S) :
     (diagonalizableMapLocallyConstantEquiv S M P).symm (f ≫ f') s =
