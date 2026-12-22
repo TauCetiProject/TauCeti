@@ -44,7 +44,8 @@ when `t.toLieSubalgebra K = ⊤`, which `TauCeti.toLieSubalgebra_isSl2Triple_sin
 verifies for the standard triple of `sl (Fin 2) K`.
 
 The lowest-weight calculus also allows zero vectors: `IsSl2Triple.lie_f_pow_succ_toEnd_e`
-gives the lowering coefficient on any raising string. The coefficient induction follows Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
+gives the lowering coefficient on any raising string. The coefficient induction follows Mathlib's
+`IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
 
 ## Main definitions
 
