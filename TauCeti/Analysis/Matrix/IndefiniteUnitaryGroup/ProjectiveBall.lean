@@ -12,6 +12,7 @@ public import TauCeti.Data.Fin.Sum
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 public import TauCeti.Topology.Algebra.Projectivization
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 
 /-!
@@ -162,6 +163,13 @@ theorem mk_mem_projectiveSphere_iff {z : Fin 1 ⊕ q → 𝕜} (hz : z ≠ 0) :
   rw [projectiveSphere_eq_isotropicPoints, SetLike.mem_coe, mk_mem_isotropicPoints_iff, h,
     star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re, RCLike.ofReal_eq_zero]
 
+/-- A line is in the boundary of the projective ball exactly when its representative is null. For
+the line spanned by a given vector, see `TauCeti.mk_mem_projectiveSphere_iff`. -/
+theorem mem_projectiveSphere_iff {x : ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)} :
+    x ∈ projectiveSphere 𝕜 q ↔
+      RCLike.re (star x.rep ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x.rep) = 0 := by
+  rw [← mk_mem_projectiveSphere_iff x.rep_ne_zero, mk_rep]
+
 /-- **A nonnegative line lies in the affine chart** `z₀ ≠ 0`: the form is negative definite on the
 hyperplane `z₀ = 0`. -/
 theorem projectiveClosedBall_subset_affineOpen :
@@ -222,7 +230,7 @@ noncomputable def euclideanToProjective :
   open_source := isOpen_univ
   open_target := isOpen_affineOpen _
   continuousOn_toFun :=
-    (continuous_mk continuous_sumElim_one_ofLp _).continuousOn
+    (continuous_mk (PiLp.continuous_sumElim_ofLp 1) _).continuousOn
   continuousOn_invFun := by
     refine (PiLp.continuous_toLp 2 _).comp_continuousOn (continuousOn_pi.2 fun i ↦ ?_)
     have h : affineOpen (Sum.inl 0) = linearProjectionDomain

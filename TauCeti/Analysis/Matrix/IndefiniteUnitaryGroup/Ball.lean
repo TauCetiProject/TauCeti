@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
 import TauCeti.Algebra.Group.Pi.Sum
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # The action of `U(1, n)` on the unit ball
@@ -192,19 +193,11 @@ theorem ballMap_zero_apply (g : GL (Fin 1 ⊕ q) 𝕜) (i : q) :
   rw [ballMap_apply, ballMapDenom_zero]
   simp [mulVec, dotProduct, Fintype.sum_sum_type]
 
-omit [Fintype q] [DecidableEq q] in
-/-- The homogeneous lift `w ↦ (1, w)` is continuous. -/
-theorem _root_.TauCeti.continuous_sumElim_one_ofLp :
-    Continuous fun w : EuclideanSpace 𝕜 q => (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) :=
-  continuous_pi fun j => by
-    rcases j with j | j
-    exacts [continuous_const, PiLp.continuous_apply 2 _ j]
-
 /-- The lifted map `w ↦ g (1, w)` is continuous. -/
 private theorem continuous_mulVec_sumElim_one (g : GL (Fin 1 ⊕ q) 𝕜) :
     Continuous fun w : EuclideanSpace 𝕜 q =>
       (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp :=
-  continuous_const.matrix_mulVec TauCeti.continuous_sumElim_one_ofLp
+  continuous_const.matrix_mulVec (PiLp.continuous_sumElim_ofLp 1)
 
 /-- The denominator `w ↦ a + bᵀ w` is continuous. -/
 theorem continuous_ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) : Continuous (ballMapDenom g) :=
