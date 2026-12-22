@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
+import TauCeti.Algebra.Group.Action.SemiconjBy
 
 /-!
 # Actions of list products
@@ -21,6 +23,8 @@ products of `t` of the `g i` kill the point.
   words of length `t` kill `g i • x`.
 * `TauCeti.list_prod_map_smul_eq_zero_of_pow_smul_eq_zero`: the words in a single letter `i` are
   the powers of `g i`.
+* `TauCeti.list_prod_map_smul_smul_eq_zero_of_mul_eq_smul`: a word that kills `x` kills `a • x` if
+  its letters commute with `a` up to a scalar.
 -/
 
 public section
@@ -62,5 +66,22 @@ theorem list_prod_map_smul_eq_zero_of_pow_smul_eq_zero [SMul A P] {r : ℕ} (hx 
     (w.map g).prod • x = 0 := by
   rw [List.eq_replicate_iff.mpr ⟨hr, hw⟩]
   simpa using hx
+
+/-- If a word in the `g i` kills `x`, and each of its letters commutes with `a` up to a scalar, then
+the word kills `a • x`. -/
+theorem list_prod_map_smul_smul_eq_zero_of_mul_eq_smul (R : Type*) [Monoid R] [MulAction R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] [SMulZeroClass A P] [IsScalarTower A A P] {a : A}
+    {w : List ι} (ha : ∀ i ∈ w, ∃ c : R, g i * a = c • (a * g i))
+    (hx : (w.map g).prod • x = 0) : (w.map g).prod • a • x = 0 := by
+  have h : ∃ c : R, (w.map g).prod * a = c • (a * (w.map g).prod) := by
+    clear hx
+    induction w with
+    | nil => exact ⟨1, by simp⟩
+    | cons i w ih =>
+      obtain ⟨c, hc⟩ := ih fun j hj ↦ ha j (List.mem_cons_of_mem i hj)
+      obtain ⟨d, hd⟩ := ha i List.mem_cons_self
+      exact ⟨c * d, mul_mul_eq_smul_of_mul_eq_smul_left hd hc⟩
+  obtain ⟨c, hc⟩ := h
+  rw [← smul_assoc, smul_eq_mul, hc, ← smul_mul_assoc, ← smul_eq_mul, smul_assoc, hx, smul_zero]
 
 end TauCeti

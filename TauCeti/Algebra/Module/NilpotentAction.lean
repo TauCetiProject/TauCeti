@@ -7,18 +7,14 @@ module
 
 public import Mathlib.Algebra.Module.Defs
 import Mathlib.RingTheory.Ideal.Basic
-import TauCeti.Algebra.Group.Action.SemiconjBy
 
 /-!
-# Nilpotent action of scalars on a vector
+# Nilpotent action of sums and differences of commuting scalars on a vector
 
 Commuting elements of a semiring annihilating a vector of a module in degrees `r₁` and `r₀` have
 sum annihilating it in every degree `k` with `r₁ + r₀ ≤ k + 1`; over a ring, so does their
 difference. These are the pointwise forms of Mathlib's
 `Commute.add_pow_eq_zero_of_add_le_succ_of_pow_eq_zero`.
-
-A word in scalars `g i` that kills a vector `x` also kills `a • x` if each `g i` commutes with `a`
-up to a scalar.
 
 ## Main results
 
@@ -26,8 +22,6 @@ up to a scalar.
   `Commute.sub_pow_smul_eq_zero_of_add_le_succ_of_pow_smul_eq_zero`: nilpotent action of `x + y`
   (`x`, `y` in a semiring) and of `x - y` (`x`, `y` in a ring) at each degree `k` with
   `r₁ + r₀ ≤ k + 1` when commuting `x`, `y` kill a vector `u` of a module at degrees `r₁`, `r₀`.
-* `TauCeti.list_prod_map_smul_smul_eq_zero_of_mul_eq_smul`: a word that kills `x` kills
-  `a • x` if its letters commute with `a` up to a scalar.
 -/
 
 public section
@@ -58,27 +52,3 @@ theorem sub_pow_smul_eq_zero_of_add_le_succ_of_pow_smul_eq_zero [Ring A] [Module
   rw [neg_pow, mul_smul, hy, smul_zero]
 
 end Commute
-
-namespace TauCeti
-
-variable {ι R A P : Type*} [Monoid R] [Monoid A] [MulAction R A] [IsScalarTower R A A]
-  [SMulCommClass R A A] [AddMonoid P] [DistribMulAction A P] {g : ι → A} {a : A} {x : P}
-
-variable (R) in
-/-- If a word in the `g i` kills `x`, and each of its letters commutes with `a` up to a scalar, then
-the word kills `a • x`. -/
-theorem list_prod_map_smul_smul_eq_zero_of_mul_eq_smul {w : List ι}
-    (ha : ∀ i ∈ w, ∃ c : R, g i * a = c • (a * g i)) (hx : (w.map g).prod • x = 0) :
-    (w.map g).prod • a • x = 0 := by
-  have h : ∃ c : R, (w.map g).prod * a = c • (a * (w.map g).prod) := by
-    clear hx
-    induction w with
-    | nil => exact ⟨1, by simp⟩
-    | cons i w ih =>
-      obtain ⟨c, hc⟩ := ih fun j hj ↦ ha j (List.mem_cons_of_mem i hj)
-      obtain ⟨d, hd⟩ := ha i List.mem_cons_self
-      exact ⟨c * d, mul_mul_eq_smul_of_mul_eq_smul_left hd hc⟩
-  obtain ⟨c, hc⟩ := h
-  rw [← mul_smul, hc, ← smul_mul_assoc, mul_smul, hx, smul_zero]
-
-end TauCeti

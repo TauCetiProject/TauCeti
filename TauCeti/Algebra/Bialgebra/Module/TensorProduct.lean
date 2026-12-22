@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.TensorProduct.Module
 import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.Algebra.Module.NilpotentAction
 
 /-!
 # Coproduct actions on tensor products of modules
