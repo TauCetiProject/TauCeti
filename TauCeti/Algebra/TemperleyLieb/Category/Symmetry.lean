@@ -29,6 +29,8 @@ loop value `δ : R`:
 * `TauCeti.TLCat.reflectHom`: horizontal (left–right) reflection as a linear involution of
   `(of n : TLCat R δ) ⟶ of m`, commuting with `verticalReflectHom` and intertwining `dragRight`
   with `dragLeft`.
+* `TauCeti.TLCat.reflectHom_rotateHom`, `TauCeti.TLCat.verticalReflectHom_rotateHom`: each
+  reflection conjugates the rotation to its inverse, the dihedral relations.
 
 All five equivalences are compatible with `TauCeti.TLCat.linearize R δ` and the underlying diagram
 operations on `TauCeti.TLDiagram`.
@@ -143,6 +145,13 @@ theorem rotateHom_linearize_map (n m : ℕ) (f : TLDiagCat.of n ⟶ .of m) :
       (linearize R δ).map (TLDiagCat.Hom.mk (TLDiagram.rotate n m f.diagram)) := by
   rw [linearize_map, map_smul, rotateHom_diagBasis]
   simp [linearize_map]
+
+@[simp]
+theorem rotateHom_symm_linearize_map (n m : ℕ) (f : TLDiagCat.of n ⟶ .of m) :
+    (rotateHom (R := R) (δ := δ) n m).symm ((linearize R δ).map f) =
+      (linearize R δ).map (TLDiagCat.Hom.mk ((TLDiagram.rotate n m).symm f.diagram)) := by
+  rw [LinearEquiv.symm_apply_eq, rotateHom_linearize_map]
+  simp
 
 /-- Rotating once counterclockwise and then dragging the bottom-left corner up equals dragging the
 bottom-right corner up, as linear equivalences on morphism modules. -/
@@ -372,5 +381,42 @@ theorem dragRight_trans_reflectHom (n m : ℕ) :
 theorem reflectHom_dragRight (n m : ℕ) (f : (of (n + 1) : TLCat R δ) ⟶ of m) :
     reflectHom n (m + 1) (dragRight n m f) = dragLeft n m (reflectHom (n + 1) m f) :=
   LinearEquiv.congr_fun (dragRight_trans_reflectHom n m) f
+
+/-! ### The dihedral relations -/
+
+/-- Horizontal reflection conjugates the rotation of the boundary points to its inverse. -/
+theorem reflectHom_rotateHom (n m : ℕ) (f : (of n : TLCat R δ) ⟶ of m) :
+    reflectHom n m (rotateHom n m f) = (rotateHom n m).symm (reflectHom n m f) := by
+  induction f using hom_induction with
+  | zero => simp only [map_zero]
+  | add f g hf hg => simp only [map_add, hf, hg]
+  | smul r f hf => simp only [map_smul, hf]
+  | basis x =>
+    rw [diagBasis_eq_linearize_map, rotateHom_linearize_map, reflectHom_linearize_map,
+      reflectHom_linearize_map, rotateHom_symm_linearize_map, TLDiagram.reflect_rotate]
+
+/-- Vertical reflection conjugates the rotation of the boundary points to its inverse. -/
+theorem verticalReflectHom_rotateHom (n m : ℕ) (f : (of n : TLCat R δ) ⟶ of m) :
+    verticalReflectHom n m (rotateHom n m f) =
+      (rotateHom m n).symm (verticalReflectHom n m f) := by
+  induction f using hom_induction with
+  | zero => simp only [map_zero]
+  | add f g hf hg => simp only [map_add, hf, hg]
+  | smul r f hf => simp only [map_smul, hf]
+  | basis x =>
+    rw [diagBasis_eq_linearize_map, rotateHom_linearize_map, verticalReflectHom_linearize_map,
+      verticalReflectHom_linearize_map, rotateHom_symm_linearize_map,
+      TLDiagram.verticalReflect_rotate]
+
+/-- Horizontal reflection conjugates the inverse rotation to the rotation. -/
+theorem reflectHom_rotateHom_symm (n m : ℕ) (f : (of n : TLCat R δ) ⟶ of m) :
+    reflectHom n m ((rotateHom n m).symm f) = rotateHom n m (reflectHom n m f) := by
+  rw [← LinearEquiv.symm_apply_eq, ← reflectHom_rotateHom, LinearEquiv.apply_symm_apply]
+
+/-- Vertical reflection conjugates the inverse rotation to the rotation. -/
+theorem verticalReflectHom_rotateHom_symm (n m : ℕ) (f : (of n : TLCat R δ) ⟶ of m) :
+    verticalReflectHom n m ((rotateHom n m).symm f) =
+      rotateHom m n (verticalReflectHom n m f) := by
+  rw [← LinearEquiv.symm_apply_eq, ← verticalReflectHom_rotateHom, LinearEquiv.apply_symm_apply]
 
 end TauCeti.TLCat
