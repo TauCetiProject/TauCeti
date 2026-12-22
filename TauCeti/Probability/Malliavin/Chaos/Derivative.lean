@@ -130,7 +130,8 @@ theorem integral_wickPower_mul_inner_malliavinDeriv (hW : IsIsonormal W P) {F : 
         filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat (m + 1) h] with ω hω
         rw [hω, cylinderGrad_eval, hermiteHeat_succ, real_inner_smul_left,
           real_inner_self_eq_norm_sq]
-        simp [wVec_apply, q]
+        simp only [derivative_hermiteHeat, map_natCast, eval_mul, eval_natCast, PiLp.proj_apply,
+          wVec_apply, Matrix.cons_val_fin_one, map_pow, eval_sub, eval_X, eval_pow, eval_C, q]
         ring
 
 /-- **The derivative of a Wick power against `D F`.** For `F ∈ 𝔻^{1,2}`,
