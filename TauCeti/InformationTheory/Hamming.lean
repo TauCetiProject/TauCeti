@@ -498,9 +498,7 @@ theorem sum_pow_hammingDist_eq {ι A R : Type*} [Fintype ι] [DecidableEq ι] [F
     rw [prod_ite_eq_pow_mul_pow_hammingDist, one_pow, one_mul]
   have hb (i : ι) :
       ∑ b : A, (if b = c i then 1 else x) = 1 + ((Fintype.card A - 1 : ℕ) : R) * x := by
-    rw [← add_sum_erase _ _ (mem_univ (c i)), ite_eq_left rfl,
-      sum_congr rfl fun b hb ↦ ite_eq_right (ne_of_mem_erase hb), sum_const,
-      card_erase_of_mem (mem_univ _), card_univ, nsmul_eq_mul]
+    simp [sum_ite, filter_eq', filter_ne', card_erase_of_mem, nsmul_eq_mul]
   calc ∑ y : ι → A, x ^ hammingDist y c
       = ∏ i, ∑ b : A, (if b = c i then 1 else x) := by
         simp only [h]

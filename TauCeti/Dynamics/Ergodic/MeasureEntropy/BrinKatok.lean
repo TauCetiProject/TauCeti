@@ -214,7 +214,8 @@ private theorem exists_seq_between (hT : MeasurePreserving T ν ν) :
       fun k i ↦ (hdiam k i).le
   have hsmall (k : ℕ) (x y : X) (hxy : a k x = a k y) : dist x y < 1 / ((k : ℝ) + 1) :=
     (Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
-      (show x ∈ a k ⁻¹' {a k y} from hxy) rfl).trans_lt (hdiam k _)
+      (Set.mem_preimage.2 (Set.mem_singleton_iff.2 hxy)) (Set.mem_preimage.2 rfl)).trans_lt
+      (hdiam k _)
   set g : ℕ → X → ℝ≥0∞ := fun k x ↦ ENNReal.ofReal (informationRate ν T (a k) x)
   have hlow : ∀ᵐ x ∂ν, ∀ k, g k x ≤ lowerLocalEntropy ν T x :=
     ae_all_iff.2 fun k ↦ ae_informationRate_le_lowerLocalEntropy hT (ha k) (hnull k)

@@ -100,12 +100,13 @@ theorem tendsto_atomInformation_bowenBall_shift (x : ℕ → Bool) (m : ℕ) :
   refine hreal.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have h : log 2 + log 2 * m / n = log 2 * (n + m : ℕ) / n := by
+    push_cast
+    field_simp
   rw [bowenBall_shift_eq_cylinder x hn m, fairBernoulli_cylinder, atomInformation_pow,
-    atomInformation_half, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_mul (log_nonneg one_le_two), ← ENNReal.ofReal_div_of_pos hn']
-  congr 1
-  push_cast
-  field_simp
+    atomInformation_half]
+  simp only [h, ENNReal.ofReal_div_of_pos hn', ENNReal.ofReal_mul (log_nonneg one_le_two),
+    ENNReal.ofReal_natCast]
 
 /-- **Check.** Both local entropies of the fair Bernoulli shift are `log 2` at every point. -/
 theorem localEntropy_fairBernoulli (x : ℕ → Bool) :
