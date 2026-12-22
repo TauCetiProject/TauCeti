@@ -32,7 +32,7 @@ translation by `L`. The width-`L` q-parameter on that strip, multiplied by
 
 The formula is inspired by the
 [public cyclic annulus construction](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Hyperbolic/CyclicHyperbolicAnnulus.lean#L59).
-Its image and fibre results use
+The public reference proves its image and fibre results using
 [Wu Xiaobin's Li-Zhong-QC-formalization](https://github.com/xiaodaonaoyangyang-prog/Li-Zhong-QC-formalization/blob/1c0d5473c020b66ed5106331a38a61536760b9b2/LiZhongQC/Ch08/S30_ModularGroupDiscontinuity.lean#L4110)
 (Copyright 2026, Apache License 2.0).
 -/
@@ -91,6 +91,7 @@ private theorem logUpperHalfPlane_injective : Function.Injective logUpperHalfPla
 private theorem isOpenMap_logUpperHalfPlane : IsOpenMap logUpperHalfPlane := by
   apply _root_.UpperHalfPlane.isOpenEmbedding_coe.isOpenMap_iff.mpr
   intro U hU
+  -- Forgetting the imaginary-part proof identifies the composite with the principal logarithm.
   change IsOpen ((fun z : ℍ ↦ Complex.log (z : ℂ)) '' U)
   rw [← image_image Complex.log _root_.UpperHalfPlane.coe U]
   exact Complex.expOpenPartialHomeomorph.symm.isOpen_image_of_subset_source
@@ -133,6 +134,7 @@ theorem range_dilationAnnulusCoordinate (L : ℝ) (hL : 0 < L) :
     obtain ⟨z, hz, hzu⟩ := TauCeti.bijOn_log_upperHalfPlaneSet.surjOn
       (show (u : ℂ).im ∈ Ioo 0 Real.pi from ⟨u.im_pos, huπ⟩)
     exact ⟨⟨z, hz⟩, by
+      -- The lift ⟨z, hz⟩ coerces to z, so hzu gives the logarithm in its coordinate.
       change (dilationAnnulusRadius L : ℂ) * qParam L (Complex.log z) = w
       rw [hzu, hwu]⟩
 
@@ -141,6 +143,8 @@ private theorem logUpperHalfPlane_dilation_zpow_smul (L : ℝ) (n : ℤ) (z : �
       ((n : ℝ) * L) +ᵥ logUpperHalfPlane z := by
   apply _root_.UpperHalfPlane.coe_injective
   rw [_root_.UpperHalfPlane.coe_vadd]
+  -- The coerced values of logUpperHalfPlane are complex logarithms, so the logarithm of a
+  -- positive real multiple applies.
   change Complex.log (((↑(dilation L) : PSL(2, ℝ)) ^ n • z : ℍ) : ℂ) =
     ((n : ℝ) * L : ℝ) + Complex.log (z : ℂ)
   rw [← QuotientGroup.mk_zpow, Matrix.SpecialLinearGroup.dilation_zpow,
@@ -160,6 +164,8 @@ theorem dilationOrbitRel_iff_dilationAnnulusCoordinate_eq (L : ℝ) (hL : 0 < L)
       (dilationAnnulusCoordinate L z = dilationAnnulusCoordinate L z') ↔
         qParamPuncturedUnitDisc L hL (logUpperHalfPlane z) =
           qParamPuncturedUnitDisc L hL (logUpperHalfPlane z') := by
+    -- Coercing logUpperHalfPlane to ℂ recovers the logarithm in each coordinate. This
+    -- exposes the common radius factor and the complex values of the q-parameters.
     change (dilationAnnulusRadius L : ℂ) * qParam L (logUpperHalfPlane z) =
       (dilationAnnulusRadius L : ℂ) * qParam L (logUpperHalfPlane z') ↔ _
     rw [mul_right_inj' (Complex.ofReal_ne_zero.2 (dilationAnnulusRadius_pos L).ne'),
