@@ -238,8 +238,9 @@ private theorem card_isTree_adj_eq_card_count [Fintype V] [DecidableEq V] {n : �
       and_congr_right fun _ => forall_congr' fun w : ({ℓ}ᶜ : Set V) => hlower (c := 1) (w : V)),
     Nat.card_congr (Equiv.subtypeEquivRight fun g : Fin n → V =>
       forall_congr' fun v => hlower₀ v),
-    Function.card_forall_occCount_eq_compl_singleton (fun v => k v - if v = u then 1 else 0)
-      (by rw [hℓ, Nat.zero_sub])]
+    Function.card_forall_occCount_eq_subtype (s := {ℓ}ᶜ) (fun v => k v - if v = u then 1 else 0)
+      fun y hy => by
+        rw [Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hy), hℓ, Nat.zero_sub]]
   exact ih fun w => k w - if (w : V) = u then 1 else 0
 
 /-- **Trees with prescribed degrees.** On a finite type with `n + 2` elements, the trees in which
@@ -308,15 +309,10 @@ theorem exists_equiv_isTree_pruferCode [Fintype V] (hV : 2 ≤ Fintype.card V) :
       omega
   have e (k : V → ℕ) : {T // D T = k} ≃ {f // C f = k} :=
     Classical.choice (Finite.card_eq.1 (hfiber k))
-  refine ⟨(Equiv.sigmaFiberEquiv D).symm.trans
-    ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv C)), fun T v => ?_⟩
-  -- The fibre of `D` containing `T` is the fibre over `D T`, so `e` sends `T` into the fibre of
-  -- `C` over `D T`.
-  have hC : C (e _ ((Equiv.sigmaFiberEquiv D).symm T).2).val v = D T v :=
-    (congr_fun (e _ _).property v).trans (congr_fun (Equiv.sigmaFiberEquiv_symm_apply_fst D T) v)
+  refine ⟨Equiv.ofFiberEquiv e, fun T v => ?_⟩
+  have hC := congr_fun (Equiv.ofFiberEquiv_map e T) v
   have := hpos T.val T.property v
-  rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.sigmaCongrRight_apply,
-    Equiv.sigmaFiberEquiv_apply, ← Function.occCount_eq_ncard]
+  rw [← Function.occCount_eq_ncard]
   dsimp only [C, D] at hC ⊢
   omega
 
