@@ -164,8 +164,7 @@ lemma slicing_vadd : (l +ᵥ σ).slicing = σ.slicing.shift l.re := by
 conditions: the slicing determines `Re l`, and the absolute value of the central charge of a
 semistable object determines `Im l`. -/
 theorem vadd_left_injective {E : C} (hE : ¬ IsZero E) :
-    Function.Injective (fun l : ℂ ↦ l +ᵥ σ) := fun a b h ↦ by
-  have h : a +ᵥ σ = b +ᵥ σ := h
+    Function.Injective (fun l : ℂ ↦ l +ᵥ σ) := fun a b (h : a +ᵥ σ = b +ᵥ σ) ↦ by
   have hre : a.re = b.re := σ.slicing.shift_injective hE (by
     simpa using congrArg PreStabilityCondition.slicing h)
   obtain ⟨A, g, hA, hg⟩ := (σ.slicing.isGreatest_phiPlus hE).1
