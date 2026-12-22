@@ -250,6 +250,17 @@ theorem shortExact_cobaseChange {S : ShortComplex C} (hS : S.ShortExact) {X' Q :
       ((ExactStructure.abelian_conflation S).mpr hS) sq)
   simpa only [cobaseChange_def] using hT
 
+variable {C} in
+/-- Base change of a short exact sequence in an abelian category is short exact,
+with the same first term. -/
+theorem shortExact_baseChange {S : ShortComplex C} (hS : S.ShortExact) {Z' Q : C}
+    {u : Z' ⟶ S.X₃} {v : Q ⟶ S.X₂} {w : Q ⟶ Z'} (sq : IsPullback v w S.g u) :
+    (ShortComplex.mk (baseChangeι S sq) w (by simp)).ShortExact := by
+  have hT := (ExactStructure.abelian_conflation _).mp
+    ((ExactStructure.abelian C).conflation_baseChange
+      ((ExactStructure.abelian_conflation S).mpr hS) sq)
+  simpa only [baseChange_def] using hT
+
 end Abelian
 
 end TauCeti

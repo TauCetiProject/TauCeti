@@ -11,10 +11,9 @@ public import TauCeti.Algebra.Homology.Ext.Realization
 /-!
 # Reconstructing short exact sequences from an Ext comparison
 
-For an exact functor `F` out of an abelian category with enough projectives, surjectivity
-on `Ext¹(X, Y)` reconstructs every short exact sequence with endpoints `F(Y)` and `F(X)`
-as the image of a short exact sequence with
-endpoints `Y` and `X`. The comparison is an isomorphism on the middle terms and the
+For an exact functor `F` between abelian categories, surjectivity on `Ext¹(X, Y)` reconstructs
+every short exact sequence with endpoints `F(Y)` and `F(X)` as the image of a short exact
+sequence with endpoints `Y` and `X`. The comparison is an isomorphism on the middle terms and the
 identity on both endpoints, so it preserves the given inclusion and projection.
 
 This converts descent of extension classes into descent of actual extensions, as needed
@@ -37,7 +36,7 @@ universe u v u' v' w w'
 
 namespace CategoryTheory.Functor
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughProjectives C]
+variable {C : Type u} [Category.{v} C] [Abelian C]
   {D : Type u'} [Category.{v'} D] [Abelian D]
   [HasExt.{w} C] [HasExt.{w'} D]
   (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
@@ -53,10 +52,7 @@ theorem exists_shortExact_map_of_mapExt_one_surjective (X Y : C)
       (_ : (ShortComplex.mk i₀ p₀ hi₀p₀).ShortExact) (e : F.obj E₀ ≅ E),
       F.map i₀ ≫ e.hom = i ∧ e.hom ≫ p = F.map p₀ := by
   obtain ⟨α, hα⟩ := hsurj hT.extClass
-  let P := Classical.choice (EnoughProjectives.presentation X)
-  have hP : (ShortComplex.mk (kernel.ι P.f) P.f (kernel.condition P.f)).ShortExact :=
-    ShortComplex.ShortExact.mk (ShortComplex.exact_kernel P.f)
-  obtain ⟨E₀, i₀, p₀, hi₀p₀, hS, hSα⟩ := hP.exists_extClass_eq Y α
+  obtain ⟨E₀, i₀, p₀, hi₀p₀, hS, hSα⟩ := α.exists_extClass_eq
   have hext : (hS.map_of_exact F).extClass = hT.extClass := by
     rw [← Ext.mapExactFunctor_extClass F hS, hSα]
     exact hα

@@ -27,7 +27,7 @@ universe u v u' v' w w'
 
 namespace CategoryTheory.Functor
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughProjectives C]
+variable {C : Type u} [Category.{v} C] [Abelian C]
   {D : Type u'} [Category.{v'} D] [Abelian D]
   [HasExt.{w} C] [HasExt.{w'} D]
   (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
@@ -40,11 +40,7 @@ theorem mapExt_one_injective_of_map_surjective (X Y : C)
     Function.Injective (F.mapExtAddHom.{w, w'} X Y 1) := by
   apply (injective_iff_map_eq_zero _).mpr
   intro α hα
-  -- Realize the extension using a projective presentation of `X`.
-  let P := Classical.choice (EnoughProjectives.presentation X)
-  have hP : (ShortComplex.mk (kernel.ι P.f) P.f (kernel.condition P.f)).ShortExact :=
-    ShortComplex.ShortExact.mk (ShortComplex.exact_kernel P.f)
-  obtain ⟨E, i, p, hip, hT, rfl⟩ := hP.exists_extClass_eq Y α
+  obtain ⟨E, i, p, hip, hT, rfl⟩ := α.exists_extClass_eq
   rw [mapExtAddHom_apply, Ext.mapExactFunctor_extClass] at hα
   -- Vanishing of the image class gives a section of the image epimorphism.
   obtain ⟨s, hs⟩ : ∃ s, s ≫ F.map p = 𝟙 (F.obj X) :=

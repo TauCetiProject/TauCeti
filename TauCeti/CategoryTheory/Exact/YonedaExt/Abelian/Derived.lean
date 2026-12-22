@@ -18,8 +18,7 @@ Mathlib degree-one Ext class. This comparison is injective and respects base and
 change, the Baer sum and scalar multiplication. Thus computations with derived Ext can detect
 equality and splitting of Yoneda extensions with prescribed endpoints.
 
-For the canonical abelian exact structure the comparison is a linear equivalence whenever the
-final object admits a projective presentation.
+For the canonical abelian exact structure the comparison is a linear equivalence.
 
 The construction uses `ShortComplex.ShortExact.extClass` and the realization and equality
 criteria in `TauCeti/Algebra/Homology/Ext/Realization.lean`.
@@ -151,55 +150,41 @@ theorem toExt_neg (ξ : E.Ext1 Z X) : (-ξ).toExt = -ξ.toExt := by
 theorem toExt_sub (ξ η : E.Ext1 Z X) : (ξ - η).toExt = ξ.toExt - η.toExt := by
   rw [sub_eq_add_neg, toExt_add, toExt_neg, sub_eq_add_neg]
 
-/-- Every derived degree-one class out of the end of a projective presentation is represented
-by a Yoneda extension for the canonical abelian exact structure. -/
-theorem toExt_surjective_of_shortExact {S : ShortComplex C}
-    (hS : S.ShortExact) [Projective S.X₂] (X : C) :
+/-- Every derived degree-one class is represented by a Yoneda extension for the canonical abelian
+exact structure. -/
+theorem toExt_surjective (Z X : C) :
     Function.Surjective
-      (toExt : (ExactStructure.abelian C).Ext1 S.X₃ X → Ext.{w} S.X₃ X 1) := by
+      (toExt : (ExactStructure.abelian C).Ext1 Z X → Ext.{w} Z X 1) := by
   intro α
-  obtain ⟨Y, i, p, h, hT, hα⟩ := hS.exists_extClass_eq X α
+  obtain ⟨Y, i, p, h, hT, hα⟩ := α.exists_extClass_eq
   refine ⟨mk ⟨Y, i, p, h, (abelian_conflation _).mpr hT⟩, ?_⟩
   simpa only [toExt_mk] using hα
 
-/-- If `Z` admits a projective presentation, every derived degree-one class out of `Z`
-is represented by a Yoneda extension for the canonical abelian exact structure. -/
-theorem toExt_surjective (Z X : C) [Nonempty (CategoryTheory.ProjectivePresentation Z)] :
-    Function.Surjective
-      (toExt : (ExactStructure.abelian C).Ext1 Z X → Ext.{w} Z X 1) := by
-  obtain ⟨P⟩ := ‹Nonempty (CategoryTheory.ProjectivePresentation Z)›
-  have : Projective (ShortComplex.kernelSequence P.f).X₂ := P.projective
-  exact toExt_surjective_of_shortExact (kernelSequence_shortExact P.f) X
-
 variable (R : Type*) [Ring R] [Linear R C]
 
-/-- Yoneda extensions for the abelian exact structure agree linearly with derived degree-one Ext
-when the final object `Z` admits a projective presentation. -/
-noncomputable def abelianLinearEquiv (Z X : C)
-    [Nonempty (CategoryTheory.ProjectivePresentation Z)] :
+/-- Yoneda extensions for the abelian exact structure agree linearly with derived degree-one
+Ext. -/
+noncomputable def abelianLinearEquiv (Z X : C) :
     (ExactStructure.abelian C).Ext1 Z X ≃ₗ[R] Ext.{w} Z X 1 :=
   LinearEquiv.ofBijective
     ⟨⟨toExt, toExt_add⟩, toExt_smul⟩ ⟨toExt_injective, toExt_surjective Z X⟩
 
 /-- The comparison equivalence sends an extension to its derived class. -/
 @[simp]
-theorem abelianLinearEquiv_apply [Nonempty (CategoryTheory.ProjectivePresentation Z)]
-    (ξ : (ExactStructure.abelian C).Ext1 Z X) :
+theorem abelianLinearEquiv_apply (ξ : (ExactStructure.abelian C).Ext1 Z X) :
     abelianLinearEquiv R Z X ξ = ξ.toExt := by
   unfold abelianLinearEquiv
   exact LinearEquiv.ofBijective_apply ..
 
 /-- The inverse comparison recovers a Yoneda class from its derived class. -/
 @[simp]
-theorem abelianLinearEquiv_symm_toExt [Nonempty (CategoryTheory.ProjectivePresentation Z)]
-    (ξ : (ExactStructure.abelian C).Ext1 Z X) :
+theorem abelianLinearEquiv_symm_toExt (ξ : (ExactStructure.abelian C).Ext1 Z X) :
     (abelianLinearEquiv R Z X).symm ξ.toExt = ξ := by
   simpa only [abelianLinearEquiv_apply] using (abelianLinearEquiv R Z X).symm_apply_apply ξ
 
 /-- The inverse comparison represents the given derived extension class. -/
 @[simp]
-theorem toExt_abelianLinearEquiv_symm [Nonempty (CategoryTheory.ProjectivePresentation Z)]
-    (α : Ext.{w} Z X 1) :
+theorem toExt_abelianLinearEquiv_symm (α : Ext.{w} Z X 1) :
     ((abelianLinearEquiv R Z X).symm α).toExt = α := by
   simpa only [abelianLinearEquiv_apply] using (abelianLinearEquiv R Z X).apply_symm_apply α
 
