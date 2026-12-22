@@ -107,18 +107,6 @@ namespace LocalizationSpanResolution
 
 open HomComplex mappingCone ZeroObject
 
-/-- A chain map of `ℤ`-indexed cochain complexes that is an isomorphism in degrees `i - 1`, `i`
-and `i + 1` is a quasi-isomorphism in degree `i`. -/
-private lemma quasiIsoAt_of_isIso_f {C : Type*} [Category* C] [HasZeroMorphisms C]
-    {K L : CochainComplex C ℤ} (f : K ⟶ L) (i : ℤ) [K.HasHomology i] [L.HasHomology i]
-    (h : ∀ j, i - 1 ≤ j → j ≤ i + 1 → IsIso (f.f j)) : QuasiIsoAt f i := by
-  have : IsIso (f.f ((ComplexShape.up ℤ).prev i)) := by
-    rw [CochainComplex.prev]; exact h _ le_rfl (by lia)
-  have := h i (by lia) (by lia)
-  have : IsIso (f.f ((ComplexShape.up ℤ).next i)) := by
-    rw [CochainComplex.next]; exact h _ (by lia) le_rfl
-  exact quasiIsoAt_of_epi_of_isIso_of_mono _ i
-
 section Construction
 
 variable {A : Type u} [Ring A] (M : CochainComplex (ModuleCat.{u} A) ℤ) (b : ℤ)
