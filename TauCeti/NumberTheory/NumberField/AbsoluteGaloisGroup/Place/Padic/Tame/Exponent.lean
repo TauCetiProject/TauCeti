@@ -64,8 +64,9 @@ field of `v` in `F`: a homomorphism that vanishes on the maximal ideal of `A` va
 
 Adapted from `New.GaloisRep.IsTameExponent` and `New.GaloisRep.exists_isTameExponent` in
 `src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0). There
-the exponent is defined by `s(z)/z`; here it is defined by the Kummer character of `K_v`, and the
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the
+exponent is defined by `s(z)/z`; here it is defined by the Kummer character of `K_v`, and the
 formula is a theorem.
 
 * J.-P. Serre, *Local Fields*, Chapter IV, §2 (tame inertia).

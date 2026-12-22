@@ -74,7 +74,8 @@ in place of the file's own `FinPlace` type.
 `ValuationSubring.LiesOver.exists_algHom_apply_eq_zero` is adapted from
 `New.GaloisRep.exists_ringHom_centrePrime_le_ker` in
 `src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0).
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
