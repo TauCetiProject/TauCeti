@@ -319,22 +319,6 @@ theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
 
 /-! ### The Vandermonde identity -/
 
-omit [Algebra ℤ[T;T⁻¹] K] [FaithfulSMul ℤ[T;T⁻¹] K] in
-/-- Multiplying the point of evaluation by `u^d` shifts the toral binomial by `d`. -/
-private theorem laurentEval_zpow_mul_toralBinomialPolynomial {A : Type*} [CommRing A] [Algebra K A]
-    (u : Kˣ) (d c : ℤ) (m : ℕ) (x : Aˣ) :
-    laurentEval (Units.map (algebraMap K A : K →* A) (u ^ d) * x)
-        (toralBinomialPolynomial (u : K) c m) =
-      laurentEval x (toralBinomialPolynomial (u : K) (c + d) m) := by
-  rw [toralBinomialPolynomial_eq_C_mul_prod, toralBinomialPolynomial_eq_C_mul_prod]
-  simp only [map_mul, map_prod, map_sub, AlgHom.apply_laurentPolynomial_C, laurentEval_T, zpow_one,
-    zpow_neg_one, mul_inv, Units.val_mul, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass,
-    ← zpow_neg, Units.val_zpow_eq_zpow_val, ← mul_assoc]
-  congr 1
-  refine prod_congr rfl fun s _ => ?_
-  rw [← map_mul, ← map_mul, ← zpow_add₀ u.ne_zero, ← zpow_add₀ u.ne_zero,
-    show c - s + d = c + d - s by ring, show (s : ℤ) - c + -d = s - (c + d) by ring]
-
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 /-- The quantum Vandermonde identity in the toral part of the integral form. -/
 private theorem toralBinomial_add {m : ℕ}
