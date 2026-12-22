@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Etale
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.WeaklyFiniteType
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
 
 /-!
 # Base change of finite étale morphisms of adic spaces
@@ -111,16 +110,9 @@ theorem exists_isPullback_comapOfPair_of_isFiniteEtale [IsTateRing A] [Topologic
   have hV : IsSheafyForEveryPresentation (R.finiteAlgebra (C ⊗[A] B)).plus :=
     hE.isSheafyRing.isSheafyForEveryPresentation (R.finiteAlgebra _).isRingOfIntegralElements
   refine ⟨ofPair _ hV, _, _, isPullback_comapOfPair_finiteAlgebra ψ hψA hS hR hT hV,
-    isFiniteEtale_comapOfPair hR hV _ hj, fun x y hxy ↦ ?_⟩
-  obtain ⟨z, hzx, hzy⟩ := exists_spaPoint_of_isCompletedPushout
-    (Pair.finiteAlgebra.isCompletedPushout ψ hψA) (ofPairHomeomorph _ hT x)
-    (ofPairHomeomorph R hR y) (by
-      rw [← ofPairHomeomorph_comapOfPair_apply hS hT, ← ofPairHomeomorph_comapOfPair_apply hS hR,
-        hxy])
-  refine ⟨(ofPairHomeomorph _ hV).symm z, (ofPairHomeomorph _ hT).injective ?_,
-    (ofPairHomeomorph R hR).injective ?_⟩
-  · rw [ofPairHomeomorph_comapOfPair_apply, Homeomorph.apply_symm_apply, hzx]
-  · rw [ofPairHomeomorph_comapOfPair_apply, Homeomorph.apply_symm_apply, hzy]
+    isFiniteEtale_comapOfPair hR hV _ hj, fun x y hxy ↦
+      exists_ofPair_point_of_isCompletedPushout hS hT hR hV
+        (Pair.finiteAlgebra.isCompletedPushout ψ hψA) x y hxy⟩
 
 end Affinoid
 
