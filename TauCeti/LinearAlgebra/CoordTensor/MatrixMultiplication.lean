@@ -32,7 +32,9 @@ Kronecker product `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` is equivalent, for restri
 
 Over any commutative semiring, approximate decompositions are preserved by all six permutations
 of the sizes and combine under Kronecker products. A degree-`h` approximation with `r` terms
-therefore gives one of degree `h * s` with `r ^ s` terms for the sizes `a ^ s`, `b ^ s`, `c ^ s`.
+therefore gives one of degree `h * s` with `r ^ s` terms for the sizes `a ^ s`, `b ^ s`, `c ^ s`;
+in degree `0`, the tensor rank of `⟨a ^ s, b ^ s, c ^ s⟩` is at most the `s`-th power of that of
+`⟨a, b, c⟩`.
 
 The usual algorithm bounds the tensor rank by `a * b * c` over any commutative semiring, and
 enlarging the sizes, by padding the matrices with zeros, can only increase it.
@@ -58,6 +60,8 @@ match the usual algorithm.
 * `TauCeti.CoordTensor.mmRect_restrictLE_mmRect`, `TauCeti.CoordTensor.tensorRank_mmRect_mono`:
   `⟨a, b, c⟩` is a restriction of `⟨a', b', c'⟩` for larger sizes, so its tensor rank is monotone
   in the sizes.
+* `TauCeti.CoordTensor.tensorRank_mmRect_pow_le_pow`: the tensor rank of
+  `⟨a ^ k, b ^ k, c ^ k⟩` is at most the `k`-th power of that of `⟨a, b, c⟩`.
 * `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_rotate`,
   `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_reverse`,
   `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_mul`,
@@ -262,6 +266,17 @@ theorem mmRect_pow (ht : (mmRect F a b c).HasBorderDecomposition h r) (s : ℕ) 
     simpa only [pow_succ, Nat.mul_succ] using ih.mmRect_mul ht
 
 end HasBorderDecomposition
+
+/-- The tensor rank of `⟨a ^ k, b ^ k, c ^ k⟩` is at most the `k`-th power of that of
+`⟨a, b, c⟩`, as `⟨a ^ k, b ^ k, c ^ k⟩` is a restriction of the `k`-th Kronecker power of
+`⟨a, b, c⟩`. -/
+theorem tensorRank_mmRect_pow_le_pow (k : ℕ) :
+    (mmRect F (a ^ k) (b ^ k) (c ^ k)).tensorRank ≤ (mmRect F a b c).tensorRank ^ k := by
+  have h : (mmRect F a b c).HasBorderDecomposition 0 (mmRect F a b c).tensorRank :=
+    hasBorderDecomposition_zero_iff.2 (tensorRank_le_iff.1 le_rfl)
+  have hk := h.mmRect_pow k
+  rw [zero_mul, hasBorderDecomposition_zero_iff] at hk
+  exact tensorRank_le_iff.2 hk
 
 variable [Nontrivial F]
 

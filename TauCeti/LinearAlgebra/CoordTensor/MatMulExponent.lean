@@ -40,10 +40,13 @@ products give `R(⟨2, 2, 2⟩) ≤ 7`, hence `ω ≤ log₂ 7`.
   `⟨n m, n m, n m⟩`, and `⟨n, n, n⟩` is a restriction of `⟨n', n', n'⟩` for `n ≤ n'`.
 * `TauCeti.CoordTensor.tensorRank_mmTensor_pow_le`, `TauCeti.CoordTensor.tensorRank_mmTensor_mono`:
   the tensor rank of `⟨n, n, n⟩` is submultiplicative along powers of `n` and monotone in `n`.
+* `TauCeti.CoordTensor.mmTensor_one`: `⟨1, 1, 1⟩` is the unit tensor `⟨1⟩`.
 * `TauCeti.CoordTensor.sq_le_tensorRank_mmTensor`: `n ^ 2 ≤ R(⟨n, n, n⟩)`.
 * `TauCeti.CoordTensor.tensorRank_mmTensor_two_le`: Strassen's bound `R(⟨2, 2, 2⟩) ≤ 7`.
 * `TauCeti.CoordTensor.matMulExponent_le_of_tensorRank_mmTensor_le`: a bound
   `R(⟨n, n, n⟩) ≤ C * n ^ τ` for all `n ≥ 1` gives `ω ≤ τ`.
+* `TauCeti.CoordTensor.exists_tensorRank_mmTensor_le_of_matMulExponent_lt`: conversely, every
+  `τ > ω` gives such a bound.
 * `TauCeti.CoordTensor.two_le_matMulExponent`, `TauCeti.CoordTensor.matMulExponent_le_three`:
   `2 ≤ ω` over a nontrivial commutative semiring, and `ω ≤ 3`.
 * `TauCeti.CoordTensor.matMulExponent_le_logb_tensorRank_mmTensor`,
@@ -101,6 +104,12 @@ theorem coeff_mmTensor (n : ℕ) (x : ∀ p, Fin ((mmTensor F n).dim p)) :
           (x 2).modNat = (x 0).divNat then 1 else 0 :=
   coeff_mmRect F n n n x
 
+/-- `⟨1, 1, 1⟩` is the unit tensor `⟨1⟩`: every party has dimension `1`, with coordinate `1`. -/
+@[simp]
+theorem mmTensor_one : mmTensor F 1 = 1 := by
+  refine CoordTensor.ext (funext fun p => dim_mmTensor F 1 p) fun x => ?_
+  simp [Fin.fin_one_eq_zero]
+
 end Defs
 
 section CommSemiring
@@ -122,12 +131,8 @@ theorem mmTensor_restrictLE_mmTensor {n n' : ℕ} (h : n ≤ n') :
 `⟨n, n, n⟩`, as `⟨n ^ k, n ^ k, n ^ k⟩` is equivalent to the `k`-th Kronecker power of
 `⟨n, n, n⟩`. -/
 theorem tensorRank_mmTensor_pow_le (n k : ℕ) :
-    (mmTensor F (n ^ k)).tensorRank ≤ (mmTensor F n).tensorRank ^ k := by
-  have h : (mmRect F n n n).HasBorderDecomposition 0 (mmRect F n n n).tensorRank :=
-    hasBorderDecomposition_zero_iff.2 (tensorRank_le_iff.1 le_rfl)
-  have hk := h.mmRect_pow k
-  rw [zero_mul, hasBorderDecomposition_zero_iff] at hk
-  exact tensorRank_le_iff.2 hk
+    (mmTensor F (n ^ k)).tensorRank ≤ (mmTensor F n).tensorRank ^ k :=
+  tensorRank_mmRect_pow_le_pow F n n n k
 
 /-- The tensor rank of `⟨n, n, n⟩` is monotone in `n`. -/
 theorem tensorRank_mmTensor_mono : Monotone fun n => (mmTensor F n).tensorRank :=
@@ -164,6 +169,19 @@ private theorem matMulExponent_of_subsingleton [Subsingleton F] : matMulExponent
       ((mmTensor F n).tensorRank : ℝ) ≤ C * (n : ℝ) ^ τ} = Set.univ :=
     Set.eq_univ_of_forall h
   rw [matMulExponent_def, hs, Real.sInf_univ]
+
+/-- Every `τ > ω` is the exponent of a polynomial bound: `R(⟨n, n, n⟩) ≤ C * n ^ τ` for some
+constant `C` and every `n ≥ 1`. -/
+theorem exists_tensorRank_mmTensor_le_of_matMulExponent_lt {τ : ℝ} (h : matMulExponent F < τ) :
+    ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n → ((mmTensor F n).tensorRank : ℝ) ≤ C * (n : ℝ) ^ τ := by
+  rw [matMulExponent_def] at h
+  obtain ⟨τ', ⟨C, hC⟩, hτ'⟩ :=
+    exists_lt_of_csInf_lt (by exact ⟨3, 1, fun n _ => tensorRank_mmTensor_le_rpow_three F n⟩) h
+  -- The bound at `n = 1` makes `C` nonnegative, and `n ^ τ' ≤ n ^ τ` for `n ≥ 1`.
+  have hC0 : 0 ≤ C := by simpa using (Nat.cast_nonneg _).trans (hC 1 le_rfl)
+  refine ⟨C, fun n hn => (hC n hn).trans ?_⟩
+  gcongr
+  · exact_mod_cast hn
 
 end CommSemiring
 
@@ -217,9 +235,8 @@ theorem two_le_matMulExponent : 2 ≤ matMulExponent F :=
     fun _ ⟨_, h⟩ => two_le_of_tensorRank_mmTensor_le F h
 
 omit [Nontrivial F] in
-/-- If `n ≥ 2`, then `ω ≤ log_n R(⟨n, n, n⟩)`: with `q = R(⟨n, n, n⟩)`, the tensor
-`⟨N, N, N⟩` is a restriction of `⟨n ^ j, n ^ j, n ^ j⟩` for `j = ⌈log_n N⌉`, whose rank is at
-most `q ^ j ≤ q * N ^ (log_n q)`. -/
+/-- If `n ≥ 2`, then `ω ≤ log_n R(⟨n, n, n⟩)`: a single rank bound at size `n` bounds the
+exponent of matrix multiplication. -/
 theorem matMulExponent_le_logb_tensorRank_mmTensor {n : ℕ} (hn : 2 ≤ n) :
     matMulExponent F ≤ Real.logb n (mmTensor F n).tensorRank := by
   rcases subsingleton_or_nontrivial F with hF | hF
@@ -230,6 +247,8 @@ theorem matMulExponent_le_logb_tensorRank_mmTensor {n : ℕ} (hn : 2 ≤ n) :
   have hq : 1 ≤ q := le_trans (by nlinarith) (sq_le_tensorRank_mmTensor F n)
   have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
   have hρ : 0 ≤ Real.logb n q := Real.logb_nonneg hn1 (by exact_mod_cast hq)
+  -- With `q = R(⟨n, n, n⟩)`, `⟨N, N, N⟩` is a restriction of `⟨n ^ j, n ^ j, n ^ j⟩` for
+  -- `j = ⌈log_n N⌉`, whose rank is at most `q ^ j ≤ q * N ^ (log_n q)`.
   refine matMulExponent_le_of_tensorRank_mmTensor_le F (C := q) fun N hN => ?_
   set j := Nat.clog n N
   -- `N ≤ n ^ j` and `n ^ (j - 1) ≤ N`.
@@ -265,11 +284,8 @@ theorem rpow_matMulExponent_le_tensorRank_mmTensor (n : ℕ) :
   · have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
     have hpos : 0 < (mmTensor F n).tensorRank :=
       (pow_pos (by omega) 2).trans_le (sq_le_tensorRank_mmTensor F n)
-    calc (n : ℝ) ^ matMulExponent F ≤ (n : ℝ) ^ Real.logb n (mmTensor F n).tensorRank :=
-          Real.rpow_le_rpow_of_exponent_le hn1.le
-            (matMulExponent_le_logb_tensorRank_mmTensor F hn)
-      _ = (mmTensor F n).tensorRank :=
-          Real.rpow_logb (by positivity) hn1.ne' (by exact_mod_cast hpos)
+    exact (Real.le_logb_iff_rpow_le hn1 (by exact_mod_cast hpos)).1
+      (matMulExponent_le_logb_tensorRank_mmTensor F hn)
 
 end Nontrivial
 
