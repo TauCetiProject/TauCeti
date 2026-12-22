@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
 
 /-!
@@ -17,8 +16,8 @@ let `φ` be an algebraic modular form of coefficients `ρ` on the orthogonal sum
 finite adelic point `u` of the unitary group of `V′`, the function `g ↦ φ(diag(g, u))` is an
 algebraic modular form on `V`, whose coefficients are the restriction of `ρ` along
 `z ↦ diag(z, 1)`. Its scalar functions are the restrictions `h ↦ φ_L(diag(h, u))` of the scalar
-functions of `φ`, which are therefore automorphic on `V`. Such restrictions are the integrands of
-periods over a block subgroup.
+functions of `φ`. When the matrix coefficients `z ↦ L(ρ(z) w)` are continuous, these restrictions
+are therefore automorphic on `V`. They are the integrands of periods over a block subgroup.
 
 ## Main definitions and results
 
@@ -31,7 +30,8 @@ periods over a block subgroup.
 * `TauCeti.FramedHermitianSpace.adelicFunction_restrictLeft`: the scalar functions of the
   restriction.
 * `TauCeti.FramedHermitianSpace.isAutomorphicFunction_adelicFunction_sumHom`: for an algebraic
-  modular form `φ` with continuous coefficients, `h ↦ φ_L(diag(h, u))` is automorphic on `V`.
+  modular form `φ` and a linear form `L` whose matrix coefficients `z ↦ L(ρ(z) w)` are continuous,
+  `h ↦ φ_L(diag(h, u))` is automorphic on `V`.
 
 ## Attribution
 
@@ -144,11 +144,9 @@ theorem isAutomorphicFunction_adelicFunction_sumHom [TopologicalSpace A] {L : W 
     V.IsAutomorphicFunction fun h ↦
       adelicFunction ρ L φ.val (sumHom E s s' (h, ofFinite E s' u)) := by
   simp only [← adelicFunction_restrictLeft]
-  refine ⟨continuous_adelicFunction _ L (fun w ↦ ?_)
-    (V.isLocallyConstant_val_of_mem_algebraicModularForms _
-      (V.restrictLeft_mem_algebraicModularForms V' u hφ)),
-    fun γ hγ g ↦ adelicFunction_rationalPoint_mul _ L (Subtype.property _) hγ g⟩
-  exact (hL w).comp
-    (infiniteAdelicUnitaryGroup.continuous_sumHom.comp (continuous_id.prodMk continuous_const))
+  exact V.isAutomorphicFunction_adelicFunction
+    (fun w ↦ (hL w).comp (infiniteAdelicUnitaryGroup.continuous_sumHom.comp
+      (continuous_id.prodMk continuous_const)))
+    (V.restrictLeft_mem_algebraicModularForms V' u hφ)
 
 end TauCeti.FramedHermitianSpace
