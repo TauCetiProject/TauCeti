@@ -22,11 +22,11 @@ maximal ideal of `f ∈ 𝒪⟦y⟧` (`PowerSeries.substReducedOrder`); it is ad
 (`PowerSeries.substReducedOrder_mul`).
 
 The **inseparable degree** `o(α) = L.insepDegree t a₁ ι α` of `α ∈ ℂ` is `ord (y (α z))`: for a
-multiplier `α` of the lattice, `y (α z)` lies in `𝒪⟦y⟧`, and `o(α)` is the order of the reduction of
-the endomorphism `[α]` of the formal group of the curve, in the parameter `y`.
+multiplier `α` of the lattice, `y (α z)` lies in `𝒪⟦y⟧`
+(`PeriodPair.IsCMLattice.rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder`),
+and `o(α)` is the order of the reduction of the endomorphism `[α]` of the formal group of the curve,
+in the parameter `y`.
 
-* `PeriodPair.IsCMLattice.rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder`:
-  `y (α z) ∈ 𝒪⟦y⟧` for a multiplier `α`.
 * `PeriodPair.IsCMLattice.substReducedOrder_map_taylorSeries_translatedX`: `ord x = 2`.
 * `PeriodPair.IsCMLattice.substReducedOrder_rescale`: `ord (f (α z)) = ord f · o(α)` for a
   multiplier `α`.
@@ -49,7 +49,6 @@ of the lattice.
 public section
 
 open PowerSeries TauCeti
-open scoped Pointwise
 
 namespace PeriodPair
 
@@ -58,8 +57,10 @@ variable {L : PeriodPair} {d : ℕ} {t a₁ : ℂ} {K : Type*} [NormedField K] [
 variable (L t a₁) in
 /-- The **inseparable degree** `o(α)`: the order modulo the maximal ideal of the closed unit ball
 of `K` of the series `y (α z)` in the series `y`, where `y` is the Taylor series at `0` of
-`L.translatedY t a₁` read through `ι`. It is meaningful for multipliers `α ∈ L.lattice.leftOrder`,
-where `y (α z) ∈ 𝒪⟦y⟧`; otherwise the value is unspecified. -/
+`L.translatedY t a₁` read through `ι`. The value is meaningful when `y (α z) ∈ 𝒪⟦y⟧` and unspecified
+otherwise. For a CM lattice (`PeriodPair.IsCMLattice`) with squarefree `d ≡ 7 mod 8`, the membership
+holds for every multiplier `α ∈ L.lattice.leftOrder`, by
+`PeriodPair.IsCMLattice.rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder`. -/
 noncomputable def insepDegree (ι : ℂ →+* K) (α : ℂ) : ℕ∞ :=
   substReducedOrder (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
     (((taylorSeries (L.translatedY t a₁) 0).map ι).rescale (ι α))
@@ -73,18 +74,6 @@ theorem insepDegree_def (ι : ℂ →+* K) (α : ℂ) :
   (rfl)
 
 namespace IsCMLattice
-
-/-- For a multiplier `α` of a CM lattice, the series `y (α z)`, read through `ι`, lies in `𝒪⟦y⟧`. -/
-theorem rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder
-    (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (hsq : Squarefree d) (ι : ℂ →+* K) {α : ℂ}
-    (hα : α ∈ L.lattice.leftOrder) :
-    ((taylorSeries (L.translatedY t a₁) 0).map ι).rescale (ι α) ∈
-      substSubring (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
-        (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
-          ι).constantCoeff_y := by
-  refine h.rescale_map_taylorSeries_translatedY_mem_substSubring h hd hsq ι fun _ hx ↦ ?_
-  obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
-  exact Submodule.mem_leftOrder_iff.1 hα l hl
 
 /-- **`x` has order two modulo the maximal ideal.** For a CM lattice, the Taylor series `x` of
 `L.translatedX t`, read through `ι`, has order `2` modulo the maximal ideal in `𝒪⟦y⟧`. -/
@@ -117,7 +106,7 @@ theorem substReducedOrder_rescale (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
       substReducedOrder (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
         f * L.insepDegree t a₁ ι α :=
   PowerSeries.substReducedOrder_rescale _
-    (h.isNormalizedPointed.map_taylorSeries_translatedY_ne_zero ι)
+    (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map ι).y_ne_zero
     (h.rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder hd hsq ι hα) hf
 
 /-- **The inseparable degree is multiplicative** on the multipliers of a CM lattice. -/
