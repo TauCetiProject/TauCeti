@@ -9,8 +9,10 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.FiniteProduct
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
@@ -78,8 +80,8 @@ private theorem sum_pow_mul_sum_range_pow_div {ζ : ℂ} {p q : ℕ} (hζ : IsPr
     refine sum_congr rfl fun m _ ↦ ?_
     rw [← hζ.sum_range_pow_pow_eq (q - p + m), sum_div]
     refine sum_congr rfl fun k _ ↦ ?_
-    rw [← pow_mul, ← pow_mul, ← pow_mul, mul_div_assoc', ← pow_add, mul_comm k, mul_comm k,
-      ← add_mul]
+    rw [mul_div_assoc']
+    ring
   rw [hswap]
   clear hswap
   induction N with
@@ -113,12 +115,8 @@ private theorem digamma_div_eq_sum_pow {ζ : ℂ} {p q : ℕ} (hζ : IsPrimitive
   have hq : 0 < q := hp.trans_le hpq
   have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
   -- Gauss's series at `p / q`, as a limit of partial sums.
-  have hpoles : ∀ m : ℕ, (p / q : ℂ) ≠ -(m : ℂ) := by
-    intro m h
-    have h' : (((p / q : ℝ)) : ℂ) = ((-(m : ℝ) : ℝ) : ℂ) := by push_cast; exact h
-    have hpos : (0 : ℝ) < p / q := by positivity
-    linarith [ofReal_injective h', m.cast_nonneg (α := ℝ)]
-  have hgauss := (hasSum_gaussSeries hpoles).tendsto_sum_nat
+  have hgauss := (hasSum_gaussSeries (ne_neg_natCast_of_re_pos (b := p / q)
+    (by simp only [div_natCast_re, natCast_re]; positivity))).tendsto_sum_nat
   -- The logarithmic series at the nontrivial roots of unity.
   set L : ℕ → ℕ → ℂ := fun k M ↦ ∑ m ∈ range M, (ζ ^ k) ^ m / m with hL
   have hpartial (N : ℕ) : ∑ n ∈ range N, (1 / ((n : ℂ) + 1) - 1 / (p / q + n)) =
@@ -150,26 +148,6 @@ private theorem digamma_div_eq_sum_pow {ζ : ℂ} {p q : ℕ} (hζ : IsPrimitive
   simp only [mul_neg, sum_neg_distrib] at h
   linear_combination h
 
-/-- The powers of `ω = e^{2πi/q}`: `(ωᵏ)ᵐ = e^{2πikm/q}`. -/
-private theorem exp_two_pi_mul_I_div_pow_pow (q k m : ℕ) :
-    (exp (2 * π * I / q) ^ k) ^ m = exp (2 * π * I * k * m / q) := by
-  rw [← pow_mul, ← exp_natCast_mul]
-  push_cast
-  ring_nf
-
-/-- The conjugate powers of `ω = e^{2πi/q}`: `(ωᵏ)^{q-p} = e^{-2πikp/q}` for `p ≤ q`. -/
-private theorem exp_two_pi_mul_I_div_pow_pow_sub {p q : ℕ} (hpq : p ≤ q) (k : ℕ) :
-    (exp (2 * π * I / q) ^ k) ^ (q - p) = exp (-(2 * π * I * k * p / q)) := by
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · obtain rfl : p = 0 := by omega
-    simp
-  have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
-  rw [exp_two_pi_mul_I_div_pow_pow, exp_eq_exp_iff_exists_int]
-  refine ⟨k, ?_⟩
-  rw [Nat.cast_sub hpq, Int.cast_natCast]
-  field_simp
-  ring
-
 /-- For `0 < p ≤ q` and the primitive `q`-th root of unity `ω = e^{2πi/q}`,
 `ψ(p / q) = -γ - ∑_{k=1}^{q-1} (1 - ω^{-kp}) log (1 - ωᵏ)`. -/
 theorem digamma_natCast_div_natCast {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
@@ -180,8 +158,7 @@ theorem digamma_natCast_div_natCast {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
   rw [digamma_div_eq_sum_pow hζ hp hpq]
   congr 1
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [exp_two_pi_mul_I_div_pow_pow_sub hpq, ← pow_one (exp _ ^ k),
-    exp_two_pi_mul_I_div_pow_pow, Nat.cast_one, mul_one]
+  rw [TauCeti.exp_two_pi_I_div_pow_pow_sub hpq, TauCeti.exp_two_pi_I_div_pow, ← mul_div_assoc]
 
 /-- The sum of the identities at `p / q` and at `1 - p / q = (q - p) / q`, combined with the
 reflection formula: for `0 < p < q`, `2 ψ(p / q) + π cot (π p / q)` is
@@ -210,11 +187,20 @@ private theorem digamma_mul_two_add_pi_mul_cot {p q : ℕ} (hp : 0 < p) (hpq : p
   have hcos (k : ℕ) : (1 - (exp (2 * π * I / q) ^ k) ^ (q - p)) +
       (1 - (exp (2 * π * I / q) ^ k) ^ p) =
         ((2 - 2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) := by
-    rw [exp_two_pi_mul_I_div_pow_pow_sub hpq.le, exp_two_pi_mul_I_div_pow_pow,
+    rw [TauCeti.exp_two_pi_I_div_pow_pow_sub hpq.le, ← pow_mul, TauCeti.exp_two_pi_I_div_pow,
+      show (2 : ℂ) * π * I * ((k * p : ℕ) / q) = (2 * π * k * p / q : ℝ) * I by push_cast; ring,
       show (2 : ℂ) * π * I * k * p / q = (2 * π * k * p / q : ℝ) * I by push_cast; ring,
       ofReal_sub, ofReal_mul, ofReal_cos, ofReal_ofNat, ← neg_mul]
     linear_combination two_cos ((2 * π * k * p / q : ℝ) : ℂ)
-  rw [← sum_congr rfl fun k _ ↦ by rw [← hcos k, add_mul], sum_add_distrib]
+  have hsplit : ∑ k ∈ Ico 1 q, ((2 - 2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) *
+      log (1 - exp (2 * π * I / q) ^ k) =
+        ∑ k ∈ Ico 1 q, (1 - (exp (2 * π * I / q) ^ k) ^ (q - p)) *
+          log (1 - exp (2 * π * I / q) ^ k) +
+        ∑ k ∈ Ico 1 q, (1 - (exp (2 * π * I / q) ^ k) ^ p) *
+          log (1 - exp (2 * π * I / q) ^ k) := by
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun k _ ↦ by rw [← hcos k, add_mul]
+  rw [hsplit]
   linear_combination hA + hB
 
 end Complex
@@ -229,8 +215,8 @@ private theorem digamma_natCast_div_natCast_of_lt {p q : ℕ} (hp : 0 < p) (hpq 
   -- `Re log (1 - ωᵏ) = log (2 sin (πk / q))`
   have hre (k : ℕ) : (Complex.log (1 - Complex.exp (2 * π * Complex.I / q) ^ k)).re =
       log (2 * sin (π * k / q)) := by
-    rw [← pow_one (Complex.exp _ ^ k), Complex.exp_two_pi_mul_I_div_pow_pow,
-      show (2 : ℂ) * π * Complex.I * k * (1 : ℕ) / q = (2 * π * k / q : ℝ) * Complex.I by
+    rw [TauCeti.exp_two_pi_I_div_pow,
+      show (2 : ℂ) * π * Complex.I * (k / q) = (2 * π * k / q : ℝ) * Complex.I by
         push_cast; ring, re_log_one_sub_exp_ofReal_mul_I,
       show 2 * π * k / q / 2 = π * k / q by ring]
   have h := Complex.digamma_mul_two_add_pi_mul_cot hp hpq
