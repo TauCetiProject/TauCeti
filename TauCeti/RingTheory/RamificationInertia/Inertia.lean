@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.RingTheory.Finiteness.Quotient
 import Mathlib.RingTheory.IntegralDomain
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Data.Nat.GCD
 import TauCeti.RingTheory.Ideal.LiesOver
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer.Basic
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!
 # Base change for the transfer on projective `K₀`
