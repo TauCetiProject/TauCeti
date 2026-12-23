@@ -8,12 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
-import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 
 /-!
-# Regular values of the squared norm and of linear functionals
+# Regular values of the squared norm
 
 On a real inner product space every nonzero value of `x ↦ ‖x‖²` is regular
 (`TauCeti.isRegularValue_norm_sq`): the derivative at `x` is `v ↦ 2 ⟪x, v⟫`, which is onto as soon
@@ -26,8 +25,7 @@ which is the squared norm composed with a translation. More generally, for any c
 derivative `v ↦ ⟪A v, x⟫ + ⟪A x, v⟫` takes the value `2 c` at `x`, so it is onto. For a subspace
 `K` with orthogonal projection `P`, the map `x ↦ ‖P x‖²` is the quadratic form `x ↦ ⟪P x, x⟫`
 (`Submodule.norm_sq_starProjection_eq_inner`), so every nonzero value of it is regular
-(`Submodule.isRegularValue_norm_sq_starProjection`). For `e ≠ 0`, every value of the linear
-functional `x ↦ ⟪e, x⟫` is regular (`TauCeti.isRegularValue_inner_const_left`).
+(`Submodule.isRegularValue_norm_sq_starProjection`).
 -/
 
 public section
@@ -115,20 +113,6 @@ every point of the level `‖x‖² = -c`. -/
 theorem isRegularValue_neg_norm_sq {c : ℝ} (hc : c ≠ 0) :
     IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ -‖x‖ ^ 2) c :=
   isRegularValue_neg_iff.2 (isRegularValue_norm_sq (neg_ne_zero.2 hc))
-
-/-- The linear functional `x ↦ ⟪e, x⟫` is smooth. -/
-theorem contMDiff_inner_const_left {k : ℕ∞ω} (e : E) :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) k fun x : E ↦ ⟪e, x⟫ :=
-  (innerSL ℝ e).contDiff.contMDiff
-
-/-- For `e ≠ 0`, every value is a regular value of the linear functional `x ↦ ⟪e, x⟫`: its
-derivative at every point is itself, which takes the value `‖e‖² ≠ 0` at `e`. -/
-theorem isRegularValue_inner_const_left {e : E} (he : e ≠ 0) (a : ℝ) :
-    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ⟪e, x⟫) a := by
-  refine isRegularValue_iff.2 fun x _ ↦ ?_
-  rw [isRegularPoint_iff_surjective_fderiv, fderiv_inner_const_left,
-    ContinuousLinearMap.surjective_iff_ne_zero]
-  exact ne_of_apply_ne (· e) (by simpa [innerSL_apply_apply] using he)
 
 /-- The negated squared distance to `c` is smooth. -/
 theorem contMDiff_neg_norm_sub_sq (c : E) :

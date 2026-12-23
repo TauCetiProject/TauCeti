@@ -175,15 +175,6 @@ theorem contMDiffAt_riemannianExpAlong {m : ℕ∞} {p : M × ℝ}
 
 /-! ### The differential -/
 
-omit [J.Boundaryless] [T2Space N] in
-/-- The differential of `E` on `T_x M` is that of the parallel map `x ↦ E (x, r)`. -/
-theorem mfderiv_riemannianExpAlong_inl {p : M × ℝ}
-    (hE : MDifferentiableAt (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p)
-    (u : TangentSpace I p.1) :
-    mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (u, (0 : ℝ)) =
-      mfderiv I J (fun x ↦ riemannianExpAlong J f ν (x, p.2)) p.1 u := by
-  exact (mfderiv_prod_eq_add_apply hE).trans (add_eq_left.2 (map_zero _))
-
 /-- The differential of `E` on `∂_r` is the velocity of the geodesic `r ↦ E (x, r)`. -/
 theorem mfderiv_riemannianExpAlong_inr {x : M} {r : ℝ}
     (hν : ContMDiffAt I J.tangent 1 (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) x)

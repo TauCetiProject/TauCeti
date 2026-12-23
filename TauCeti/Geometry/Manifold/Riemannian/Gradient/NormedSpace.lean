@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors, Riccardo Brasca
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Gradient
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
@@ -115,13 +114,6 @@ theorem norm_mgradient_inner_const_left_model_space {F : Type*} [NormedAddCommGr
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (e x : F) :
     ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ e y) x‖ = ‖e‖ := by
   rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_inner_const_left_model_space]
-
-/-- In the standard flat metric, normalizing a tangent vector commutes with reading it in `F`. -/
-theorem fromTangentSpace_normalize {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
-    NormedSpace.fromTangentSpace x (NormedSpace.normalize v) =
-      NormedSpace.normalize (NormedSpace.fromTangentSpace x v) := by
-  rw [NormedSpace.normalize, map_smul, norm_tangentSpace_vectorSpace, NormedSpace.normalize]
 
 /-- In the standard flat metric, the gradient of `x ↦ ‖P x‖²` for the orthogonal projection `P`
 onto `K`, read in `F`, is `2 P x`. -/

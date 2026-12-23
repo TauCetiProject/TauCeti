@@ -193,9 +193,8 @@ theorem fermiCoordinateForm_innerSublevel
         (q : {x : F | ⟪e, x⟫_ℝ ≤ a}))) (q, r) u w = boundaryInducedForm q u w := by
   let := innerSublevelChartedSpace he a hn
   have h := fermiCoordinateForm_boundary_scalarRegularSublevel_of_eq_smul_add (r := r) (k := 1)
-    (b := -(r • NormedSpace.normalize e))
-    (contMDiff_inner_const_left e)
-    (isRegularValue_inner_const_left he a) hn
+    (b := -(r • NormedSpace.normalize e)) (f := fun x : F ↦ ⟪e, x⟫_ℝ)
+    (innerSL ℝ e).contDiff.contMDiff (isRegularValue_inner_const_left he a) hn
     (fun q ↦ (riemannianExpAlong_neg_normalize_mgradient_inner_const_left e
       (fun q : (𝓡∂ (n + 1)).boundary {x : F | ⟪e, x⟫_ℝ ≤ a} ↦
         ((q : {x : F | ⟪e, x⟫_ℝ ≤ a}) : F)) q r).trans (by module)) q u w
@@ -213,7 +212,8 @@ theorem boundarySecondFundamentalForm_innerSublevel
     boundarySecondFundamentalForm q = 0 := by
   ext u w
   rw [boundarySecondFundamentalForm_scalarRegularSublevel_eq_neg_half_deriv
-      (contMDiff_inner_const_left e) (isRegularValue_inner_const_left he a) hn q u w,
+      (f := fun x : F ↦ ⟪e, x⟫_ℝ) (innerSL ℝ e).contDiff.contMDiff
+      (isRegularValue_inner_const_left he a) hn q u w,
     funext fun r ↦ fermiCoordinateForm_innerSublevel he a hn q r u w, deriv_const, mul_zero]
   simp
 

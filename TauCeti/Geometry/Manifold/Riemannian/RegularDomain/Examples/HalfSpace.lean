@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
-public import TauCeti.Geometry.Manifold.RegularValue.NormSq
+public import TauCeti.Geometry.Manifold.RegularValue.LinearFunctional
 
 /-!
 # A closed half-space as a regular domain
@@ -39,8 +39,7 @@ variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] 
 abbrev innerSublevelChartedSpace :
     ChartedSpace (EuclideanHalfSpace (n + 1)) {x : E | ⟪e, x⟫ ≤ a} :=
   scalarRegularSublevelChartedSpace
-    ((contMDiff_inner_const_left (k := ∞) e).of_le ENat.LEInfty.out)
-    (isRegularValue_inner_const_left he a) hn
+    (innerSL ℝ e).contDiff.contMDiff (isRegularValue_inner_const_left he a) hn
 
 /-- The closed half-space `{⟪e, x⟫ ≤ a}` is a smooth manifold with boundary for
 `TauCeti.innerSublevelChartedSpace`. -/
@@ -48,14 +47,14 @@ theorem isManifold_innerSublevel :
     letI := innerSublevelChartedSpace he a hn
     IsManifold (𝓡∂ (n + 1)) ∞ {x : E | ⟪e, x⟫ ≤ a} :=
   isManifold_scalarRegularSublevel (isRegularValue_inner_const_left he a) hn ENat.LEInfty.out
-    (contMDiff_inner_const_left (k := ∞) e)
+    (innerSL ℝ e).contDiff.contMDiff
 
 /-- The boundary of the closed half-space `{⟪e, x⟫ ≤ a}` is the hyperplane `{⟪e, x⟫ = a}`. -/
 theorem mem_boundary_innerSublevel_iff (x : {x : E | ⟪e, x⟫ ≤ a}) :
     letI := innerSublevelChartedSpace he a hn
     x ∈ (𝓡∂ (n + 1)).boundary {x : E | ⟪e, x⟫ ≤ a} ↔ ⟪e, (x : E)⟫ = a := by
   rw [boundary_scalarRegularSublevel (isRegularValue_inner_const_left he a) hn ENat.LEInfty.out
-    (contMDiff_inner_const_left (k := ∞) e), mem_ofPred_eq]
+    (innerSL ℝ e).contDiff.contMDiff, mem_ofPred_eq]
 
 /-- The metric of the closed half-space `{⟪e, x⟫ ≤ a}` pulled back along the inclusion
 (`TauCeti.scalarRegularSublevelMetric`), as a Riemannian bundle structure. -/
@@ -65,7 +64,7 @@ abbrev innerSublevelRiemannianBundle :
     RiemannianBundle (fun x : {x : E | ⟪e, x⟫ ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
   letI := innerSublevelChartedSpace he a hn
   haveI := isManifold_innerSublevel he a hn
-  ⟨(scalarRegularSublevelMetric (contMDiff_inner_const_left (k := ∞) e)
+  ⟨(scalarRegularSublevelMetric (f := fun x : E ↦ ⟪e, x⟫) (innerSL ℝ e).contDiff.contMDiff
     (isRegularValue_inner_const_left he a) hn).toRiemannianMetric⟩
 
 /-- The pulled-back metric of the closed half-space `{⟪e, x⟫ ≤ a}` is smooth. -/
@@ -75,7 +74,7 @@ theorem isContMDiffRiemannianBundle_innerSublevel :
     letI := innerSublevelRiemannianBundle he a hn
     IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) ∞ (EuclideanSpace ℝ (Fin (n + 1)))
       (fun x : {x : E | ⟪e, x⟫ ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-  isContMDiffRiemannianBundle_scalarRegularSublevel (contMDiff_inner_const_left (k := ∞) e)
-    (isRegularValue_inner_const_left he a) hn
+  isContMDiffRiemannianBundle_scalarRegularSublevel (f := fun x : E ↦ ⟪e, x⟫)
+    (innerSL ℝ e).contDiff.contMDiff (isRegularValue_inner_const_left he a) hn
 
 end TauCeti

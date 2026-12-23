@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Along
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
@@ -105,8 +106,8 @@ theorem fermiCoordinateForm_apply_eq_inner_mfderiv {p : M × ℝ}
     fermiCoordinateForm I J f ν p u w =
       ⟪mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (u, (0 : ℝ)),
         mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (w, (0 : ℝ))⟫_ℝ := by
-  rw [mfderiv_riemannianExpAlong_inl hE, mfderiv_riemannianExpAlong_inl hE,
-    fermiCoordinateForm_apply]
+  rw [hE.mfderiv_apply_inl_eq_of_eventuallyEq .rfl u,
+    hE.mfderiv_apply_inl_eq_of_eventuallyEq .rfl w, fermiCoordinateForm_apply]
 
 /-- The metric in Fermi coordinates is positive definite where the differential of `E` is
 injective, in particular on the source of a normal tube. -/
