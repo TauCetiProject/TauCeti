@@ -157,9 +157,9 @@ theorem one_tmul_smul_mem_of_mem_adjoin {S : Submodule R M}
     (hg : ∀ x (hx : x ∈ g), ∀ s ∈ S,
       (1 ⊗ₜ ⟨x, hgU hx⟩ : IntegralFormBaseChange D R) • s ∈ S)
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K₀)} (hx : x ∈ Algebra.adjoin ℤ[T;T⁻¹] g)
-    (hxU : x ∈ integralForm D K₀) {s : M} (hs : s ∈ S) :
-    (1 ⊗ₜ ⟨x, hxU⟩ : IntegralFormBaseChange D R) • s ∈ S := by
-  have hx' : (⟨x, hxU⟩ : integralForm D K₀) ∈
+    {s : M} (hs : s ∈ S) :
+    (1 ⊗ₜ ⟨x, Algebra.adjoin_le hgU hx⟩ : IntegralFormBaseChange D R) • s ∈ S := by
+  have hx' : (⟨x, Algebra.adjoin_le hgU hx⟩ : integralForm D K₀) ∈
       Algebra.adjoin ℤ[T;T⁻¹] ((integralForm D K₀).val ⁻¹' g) := by
     rwa [← Algebra.comap_val_adjoin (Algebra.adjoin_le hgU), Subalgebra.mem_comap,
       Subalgebra.coe_val]
