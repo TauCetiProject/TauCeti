@@ -37,8 +37,8 @@ gives the results.
 * `TauCeti.two_mul_min_le_condSurrogateRisk_hingeLoss`,
   `TauCeti.condSurrogateRisk_hingeLoss_labelSign_bayesClassifier`,
   `TauCeti.one_le_condSurrogateRisk_hingeLoss`: the pointwise facts above.
-* `TauCeti.ofReal_two_mul_classificationError_le_surrogateRisk_hingeLoss`: every measurable
-  score has hinge risk at least `2R*`.
+* `TauCeti.ofReal_two_mul_classificationError_bayesClassifier_le_surrogateRisk_hingeLoss`: every
+  measurable score has hinge risk at least `2R*`.
 * `TauCeti.surrogateRisk_hingeLoss_labelSign_bayesClassifier`: the score
   `labelSign ∘ bayesClassifier η` has hinge risk `2R*`.
 * `TauCeti.iInf_surrogateRisk_hingeLoss`: the least hinge risk of a measurable score is `2R*`.
@@ -118,26 +118,22 @@ theorem condSurrogateRisk_hingeLoss_labelSign_bayesClassifier {X : Type*} (η : 
     norm_num
     ring
 
-/-- A score of the wrong sign, positive where `η < 1/2` or nonpositive where `η ≥ 1/2`, has
-conditional hinge risk at least `1`, the conditional hinge risk of the score `0`. -/
-theorem one_le_condSurrogateRisk_hingeLoss {η u : ℝ} (hu : 0 < u ↔ η < 1 / 2) :
+/-- A score `u` of the wrong sign, in the sense `(1 - 2η) u ≥ 0` (so `u ≥ 0` where `η < 1/2` and
+`u ≤ 0` where `η > 1/2`), has conditional hinge risk at least `1`, the conditional hinge risk of
+the score `0`. -/
+theorem one_le_condSurrogateRisk_hingeLoss {η u : ℝ} (hu : 0 ≤ (1 - 2 * η) * u) :
     1 ≤ condSurrogateRisk hingeLoss η u := by
   rw [condSurrogateRisk_hingeLoss]
-  rcases lt_or_ge 0 u with hpos | hnonpos
-  · have hη := hu.1 hpos
-    rcases le_total u 1 with hu1 | hu1
-    · rw [max_eq_right (by linarith : (0 : ℝ) ≤ 1 - u),
-        max_eq_right (by linarith : (0 : ℝ) ≤ 1 + u)]
-      nlinarith
-    · rw [max_eq_left (by linarith : 1 - u ≤ 0), max_eq_right (by linarith : (0 : ℝ) ≤ 1 + u)]
-      nlinarith
-  · have hη : 1 / 2 ≤ η := not_lt.1 fun h ↦ (not_lt.2 hnonpos) (hu.2 h)
-    rcases le_total u (-1) with hu1 | hu1
-    · rw [max_eq_right (by linarith : (0 : ℝ) ≤ 1 - u), max_eq_left (by linarith : 1 + u ≤ 0)]
-      nlinarith
-    · rw [max_eq_right (by linarith : (0 : ℝ) ≤ 1 - u),
-        max_eq_right (by linarith : (0 : ℝ) ≤ 1 + u)]
-      nlinarith
+  rcases le_total u (-1) with hu1 | hu1
+  · have hη : 1 / 2 ≤ η := by nlinarith
+    rw [max_eq_right (by linarith : (0 : ℝ) ≤ 1 - u), max_eq_left (by linarith : 1 + u ≤ 0)]
+    nlinarith
+  rcases le_total u 1 with hu2 | hu2
+  · rw [max_eq_right (by linarith : (0 : ℝ) ≤ 1 - u), max_eq_right (by linarith : (0 : ℝ) ≤ 1 + u)]
+    nlinarith
+  · have hη : η ≤ 1 / 2 := by nlinarith
+    rw [max_eq_left (by linarith : 1 - u ≤ 0), max_eq_right (by linarith : (0 : ℝ) ≤ 1 + u)]
+    nlinarith
 
 /-- Pointwise, the integrand of the excess misclassification risk of `signClassifier h` plus
 `2 min(η, 1 - η)` is at most the conditional hinge risk of `h`. -/
@@ -146,10 +142,14 @@ private theorem ite_ne_add_two_mul_min_le {X : Type*} {η : X → ℝ} (h : X �
     (if signClassifier h x ≠ bayesClassifier η x then |2 * η x - 1| else 0) +
         2 * min (η x) (1 - η x) ≤ condSurrogateRisk hingeLoss (η x) (h x) := by
   split_ifs with hne
-  · have hu : 0 < h x ↔ η x < 1 / 2 := by
-      refine ⟨fun hpos ↦ not_le.1 fun hge ↦ hne ?_, fun hlt ↦ not_le.1 fun hle ↦ hne ?_⟩
-      · rw [signClassifier_eq_true_iff.2 hpos, bayesClassifier_eq_true_iff.2 hge]
-      · rw [signClassifier_eq_false_iff.2 hle, bayesClassifier_eq_false_iff.2 hlt]
+  · have hu : 0 ≤ (1 - 2 * η x) * h x := by
+      rcases lt_or_ge 0 (h x) with hpos | hle
+      · have hlt : η x < 1 / 2 := not_le.1 fun hge ↦ hne <| by
+          rw [signClassifier_eq_true_iff.2 hpos, bayesClassifier_eq_true_iff.2 hge]
+        exact mul_nonneg (by linarith) hpos.le
+      · have hge : 1 / 2 ≤ η x := not_lt.1 fun hlt ↦ hne <| by
+          rw [signClassifier_eq_false_iff.2 hle, bayesClassifier_eq_false_iff.2 hlt]
+        exact mul_nonneg_of_nonpos_of_nonpos (by linarith) hle
     -- At a wrong sign, `|2η - 1| + 2 min(η, 1 - η) = 1`.
     refine le_trans (le_of_eq ?_) (one_le_condSurrogateRisk_hingeLoss hu)
     rcases le_total (η x) (1 - η x) with h' | h'
@@ -170,11 +170,7 @@ private theorem lintegral_two_mul_min (hη : IsRegressionFunction P η) :
   have hmin : ∀ x, 0 ≤ min (η x) (1 - η x) := fun x ↦
     le_min (hη.mem_Icc x).1 (sub_nonneg.2 (hη.mem_Icc x).2)
   have hint : Integrable (fun x ↦ 2 * min (η x) (1 - η x)) (P.map Prod.fst) :=
-    (hη.integrable.const_mul 2).mono'
-      ((hη.measurable.min (measurable_const.sub hη.measurable)).const_mul 2).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (by linarith [hmin x])]
-        linarith [min_le_left (η x) (1 - η x)])
+    (hη.integrable.inf ((integrable_const (1 : ℝ)).sub hη.integrable)).const_mul 2
   rw [classificationError_bayesClassifier hη, ← integral_const_mul,
     ofReal_integral_eq_lintegral_ofReal hint
       (ae_of_all _ fun x ↦ mul_nonneg zero_le_two (hmin x))]
@@ -189,7 +185,7 @@ private theorem surrogateRisk_hingeLoss_eq (hη : IsRegressionFunction P η) {h 
 /-- **The hinge risk is at least twice the Bayes risk**: for a finite law with regression
 function `η`, every measurable score has hinge risk at least
 `2 classificationError P (bayesClassifier η)`. -/
-theorem ofReal_two_mul_classificationError_le_surrogateRisk_hingeLoss
+theorem ofReal_two_mul_classificationError_bayesClassifier_le_surrogateRisk_hingeLoss
     (hη : IsRegressionFunction P η) {g : X → ℝ} (hg : Measurable g) :
     ENNReal.ofReal (2 * classificationError P (bayesClassifier η)) ≤
       surrogateRisk P hingeLoss g := by
@@ -216,7 +212,8 @@ theorem iInf_surrogateRisk_hingeLoss (hη : IsRegressionFunction P η) :
   le_antisymm
     ((iInf₂_le _ (measurable_labelSign.comp hη.measurable.bayesClassifier)).trans_eq
       (surrogateRisk_hingeLoss_labelSign_bayesClassifier hη))
-    (le_iInf₂ fun _ hg ↦ ofReal_two_mul_classificationError_le_surrogateRisk_hingeLoss hη hg)
+    (le_iInf₂ fun _ hg ↦
+      ofReal_two_mul_classificationError_bayesClassifier_le_surrogateRisk_hingeLoss hη hg)
 
 /-- **Excess misclassification risk is at most excess hinge risk.** For a finite law with
 regression function `η` and Bayes risk `R* = classificationError P (bayesClassifier η)`, every
