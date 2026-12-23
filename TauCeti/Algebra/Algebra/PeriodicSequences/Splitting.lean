@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 public import TauCeti.Algebra.Exact.Koszul

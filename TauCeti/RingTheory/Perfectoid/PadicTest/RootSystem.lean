@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.PeriodicSequences.Hom
-public import TauCeti.GroupTheory.Divisible.Rat
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Units
 public import TauCeti.RingTheory.Perfectoid.PadicTest.NearZeros
-public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 
 /-!
 # Root systems of units of a `p`-adic test and periodic sequences over its tilt
@@ -151,19 +149,19 @@ theorem untilt_map_eq_mul_of_forall (φ : Per c →ₐ[PreTilt R p] d.TiltRing) 
 variable (ω : Multiplicative ℚ≥0 →* R)
 
 omit [Perfectoid.IsIntegralPerfectoid p R] in
-/-- The statement on one cell. Let `r` be a character of `ℚ≥0` in the ring of `c` with `r 1` a
-unit, and let the periodic sequences `x n` over the tilt of `c` have untilts `k ↦ ω n ^ k * r n`.
-Let `f : c ⟶ d` and a character `u` in the ring of `d` satisfy `u 1 = f (r 1)`, and let the
-`ω a` be primitive roots of unity of order the denominator of `a` in the cell `j` of `d`. Then
+/-- The statement on one cell. Let `r` be a character of `ℚ≥0` in the ring of `c`, and let the
+periodic sequences `x n` over the tilt of `c` have untilts `k ↦ ω n ^ k * r n`. Let `f : c ⟶ d` and
+a character `u` in the ring of `d` satisfy `u 1 = f (r 1)`. In the cell `j` of `d`, let `f (r 1)`
+be nonzero and let the `ω a` be primitive roots of unity of order the denominator of `a`. Then
 exactly one ring map `ϕ` from the periodic sequences to the tilt of that cell restricts on
 constants to the tilt of `f` followed by the projection and has `(ϕ (x n))♯ = u n j`. -/
 private theorem existsUnique_cell (r : Multiplicative ℚ≥0 →* c.ProdRing)
-    (hr : IsUnit (r (ofAdd 1))) (x : Multiplicative ℚ≥0 → Per c)
+    (x : Multiplicative ℚ≥0 → Per c)
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
     (f : c ⟶ d) (u : Multiplicative ℚ≥0 →* d.ProdRing)
     (hu : u (ofAdd 1) = f.toRingHom (r (ofAdd 1)))
-    (j : d.Index) (hω : ∀ a : Multiplicative ℚ≥0,
+    (j : d.Index) (hr : f.toRingHom (r (ofAdd 1)) j ≠ 0) (hω : ∀ a : Multiplicative ℚ≥0,
       IsPrimitiveRoot (d.structureMap (ω a) j) a.toAdd.den) :
     ∃! ϕ : Per c →+* PreTilt (d.Cell j) p,
       ϕ.comp (periodicSequences.const (PreTilt R p) c.TiltRing : c.TiltRing →+* Per c) =
@@ -178,26 +176,26 @@ private theorem existsUnique_cell (r : Multiplicative ℚ≥0 →* c.ProdRing)
       PreTilt.untilt (PreTilt.map p g ((x n).val k)) = (ζ ^ k * g.toMonoidHom.comp r) n := by
     simp [PreTilt.untilt_natural, hx, ζ, hg]
   exact periodicSequences.existsUnique_ringHom (PreTilt.map p g) PreTilt.untilt ζ
-    (g.toMonoidHom.comp r) ((Pi.evalMonoidHom d.Cell j).comp u) x hx' (hr.map g).ne_zero
+    (g.toMonoidHom.comp r) ((Pi.evalMonoidHom d.Cell j).comp u) x hx' hr
     (fun a ↦ by simpa [ζ] using hω a) (congrFun hu j)
 
-/-- Let `r` be a character of `ℚ≥0` in the ring of `c` with `r 1` a unit, and let the periodic
-sequences `x n` over the tilt of `c` have untilts `k ↦ ω n ^ k * r n`. For a map of tests
-`f : c ⟶ d` and a character `u` in the ring of `d` with `u 1 = f (r 1)`, if the `ω a` are
-primitive roots of unity of order the denominator of `a` in every cell of `d`, then exactly one
-`φ` from the periodic sequences to the tilt of `d` has `baseOfHom φ = f` and
-`(φ (x n))♯ = u n`. -/
+/-- Let `r` be a character of `ℚ≥0` in the ring of `c`, and let the periodic sequences `x n` over
+the tilt of `c` have untilts `k ↦ ω n ^ k * r n`. Let `f : c ⟶ d` be a map of tests such that
+`f (r 1)` is nonzero in every cell of `d`, as it is when `r 1` is a unit, and let `u` be a
+character in the ring of `d` with `u 1 = f (r 1)`. If the `ω a` are primitive roots of unity of
+order the denominator of `a` in every cell of `d`, then exactly one `φ` from the periodic
+sequences to the tilt of `d` has `baseOfHom φ = f` and `(φ (x n))♯ = u n`. -/
 theorem existsUnique_baseOfHom_eq_and_untilt_eq (r : Multiplicative ℚ≥0 →* c.ProdRing)
-    (hr : IsUnit (r (ofAdd 1))) (x : Multiplicative ℚ≥0 → Per c)
-    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
+    (x : Multiplicative ℚ≥0 → Per c) (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
     (f : c ⟶ d) (u : Multiplicative ℚ≥0 →* d.ProdRing)
     (hu : u (ofAdd 1) = f.toRingHom (r (ofAdd 1)))
+    (hr : ∀ j : d.Index, f.toRingHom (r (ofAdd 1)) j ≠ 0)
     (hω : ∀ (j : d.Index) (a : Multiplicative ℚ≥0),
       IsPrimitiveRoot (d.structureMap (ω a) j) a.toAdd.den) :
     ∃! φ : Per c →ₐ[PreTilt R p] d.TiltRing,
       baseOfHom φ = f ∧ ∀ n : Multiplicative ℚ≥0, (φ (x n)).untilt = u n := by
-  choose ϕ hϕ h_unique using fun j ↦ existsUnique_cell ω r hr x hx f u hu j (hω j)
+  choose ϕ hϕ h_unique using fun j ↦ existsUnique_cell ω r x hx f u hu j (hr j) (hω j)
   let ψ : Per c →+* d.TiltRing :=
     (PreTilt.piEquiv (A := d.Cell) p).symm.toRingHom.comp (RingHom.pi ϕ)
   have hψ_cell (j : d.Index) (y : Per c) :
@@ -330,14 +328,16 @@ theorem untilt_map_shift {r : Multiplicative ℚ≥0 →* c.ProdRing}
     simp [hx, pow_succ', mul_assoc]
   rw [h, map_mul, ← RingHom.comp_apply, toRingHom_comp_structureMap]
 
-/-- Let `r` be a root system of a unit `r 1` of the ring of `c`, let the periodic sequences `x n`
-lift `k ↦ ω n ^ k * r n`, and let the `ω a` be primitive roots of unity of order the denominator
-of `a` in every cell of `d`. Sending `φ` to `(rootSystemOfHom φ, baseOfHom φ)` is a bijection from
-the algebra maps from the periodic sequences over the tilt of `c` to the tilt of `d` onto the pairs
-of a character `u` of `ℚ≥0` in the ring of `d` and a map of tests `f : c ⟶ d` with
-`u 1 = f (r 1)`. -/
+/-- Let `r` be a character of `ℚ≥0` in the ring of `c` such that every map of tests `c ⟶ d` sends
+`r 1` to an element that is nonzero in every cell of `d`, as is the case when `r 1` is a unit. Let
+the periodic sequences `x n` lift `k ↦ ω n ^ k * r n`, and let the `ω a` be primitive roots of
+unity of order the denominator of `a` in every cell of `d`. Sending `φ` to
+`(rootSystemOfHom φ, baseOfHom φ)` is a bijection from the algebra maps from the periodic sequences
+over the tilt of `c` to the tilt of `d` onto the pairs of a character `u` of `ℚ≥0` in the ring of
+`d` and a map of tests `f : c ⟶ d` with `u 1 = f (r 1)`. -/
 noncomputable def rootSystemEquiv {r : Multiplicative ℚ≥0 →* c.ProdRing}
-    (hr : IsUnit (r (ofAdd 1))) {x : Multiplicative ℚ≥0 → Per c}
+    (hr : ∀ (f : c ⟶ d) (j : d.Index), f.toRingHom (r (ofAdd 1)) j ≠ 0)
+    {x : Multiplicative ℚ≥0 → Per c}
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
     (hω : ∀ (j : d.Index) (a : Multiplicative ℚ≥0),
@@ -349,13 +349,15 @@ noncomputable def rootSystemEquiv {r : Multiplicative ℚ≥0 →* c.ProdRing}
     (fun φ ↦ ⟨(rootSystemOfHom ω hx φ, baseOfHom φ), rootSystemOfHom_ofAdd_one hx
       (funext fun j ↦ IsPrimitiveRoot.one_right_iff.1 (by simpa using hω j (ofAdd 1))) φ⟩) <|
     (Function.bijective_iff_existsUnique _).2 fun ⟨⟨u, f⟩, hu⟩ ↦ by
-      obtain ⟨φ, ⟨h₁, h₂⟩, h_uniq⟩ := existsUnique_baseOfHom_eq_and_untilt_eq ω r hr x hx f u hu hω
+      obtain ⟨φ, ⟨h₁, h₂⟩, h_uniq⟩ :=
+        existsUnique_baseOfHom_eq_and_untilt_eq ω r x hx f u hu (hr f) hω
       exact ⟨φ, Subtype.ext (Prod.ext (MonoidHom.ext h₂) h₁), fun ψ hψ ↦
         h_uniq ψ ⟨congrArg (fun q ↦ q.val.2) hψ, fun n ↦ congrArg (fun q ↦ q.val.1 n) hψ⟩⟩
 
 @[simp]
 theorem rootSystemEquiv_apply_fst {r : Multiplicative ℚ≥0 →* c.ProdRing}
-    (hr : IsUnit (r (ofAdd 1))) {x : Multiplicative ℚ≥0 → Per c}
+    (hr : ∀ (f : c ⟶ d) (j : d.Index), f.toRingHom (r (ofAdd 1)) j ≠ 0)
+    {x : Multiplicative ℚ≥0 → Per c}
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
     (hω : ∀ (j : d.Index) (a : Multiplicative ℚ≥0),
@@ -366,7 +368,8 @@ theorem rootSystemEquiv_apply_fst {r : Multiplicative ℚ≥0 →* c.ProdRing}
 
 @[simp]
 theorem rootSystemEquiv_apply_snd {r : Multiplicative ℚ≥0 →* c.ProdRing}
-    (hr : IsUnit (r (ofAdd 1))) {x : Multiplicative ℚ≥0 → Per c}
+    (hr : ∀ (f : c ⟶ d) (j : d.Index), f.toRingHom (r (ofAdd 1)) j ≠ 0)
+    {x : Multiplicative ℚ≥0 → Per c}
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
     (hω : ∀ (j : d.Index) (a : Multiplicative ℚ≥0),
@@ -378,7 +381,8 @@ theorem rootSystemEquiv_apply_snd {r : Multiplicative ℚ≥0 →* c.ProdRing}
 /-- The root system of the map `φ` that `rootSystemEquiv` attaches to a pair `(u, f)` is `u`. -/
 @[simp]
 theorem rootSystemOfHom_rootSystemEquiv_symm {r : Multiplicative ℚ≥0 →* c.ProdRing}
-    (hr : IsUnit (r (ofAdd 1))) {x : Multiplicative ℚ≥0 → Per c}
+    (hr : ∀ (f : c ⟶ d) (j : d.Index), f.toRingHom (r (ofAdd 1)) j ≠ 0)
+    {x : Multiplicative ℚ≥0 → Per c}
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
     (hω : ∀ (j : d.Index) (a : Multiplicative ℚ≥0),
@@ -392,7 +396,8 @@ theorem rootSystemOfHom_rootSystemEquiv_symm {r : Multiplicative ℚ≥0 →* c.
 `f`. -/
 @[simp]
 theorem baseOfHom_rootSystemEquiv_symm {r : Multiplicative ℚ≥0 →* c.ProdRing}
-    (hr : IsUnit (r (ofAdd 1))) {x : Multiplicative ℚ≥0 → Per c}
+    (hr : ∀ (f : c ⟶ d) (j : d.Index), f.toRingHom (r (ofAdd 1)) j ≠ 0)
+    {x : Multiplicative ℚ≥0 → Per c}
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
     (hω : ∀ (j : d.Index) (a : Multiplicative ℚ≥0),

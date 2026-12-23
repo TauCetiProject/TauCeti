@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
-public import TauCeti.RingTheory.Perfectoid.Integral.Pi
-public import Mathlib.CategoryTheory.Yoneda
 
 import TauCeti.Algebra.Algebra.Hom.RingHom
 
