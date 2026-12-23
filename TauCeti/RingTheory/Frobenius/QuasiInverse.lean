@@ -83,25 +83,24 @@ theorem exists_comp_eq_iterateFrobenius_iff :
   · simpa [iterateFrobenius_def] using congr($hfg b)
   · simpa [iterateFrobenius_def, mem_ker.1 ha] using congr($hgf a).symm
   rintro ⟨N, hr, hk⟩
-  -- Send `b` to `c ^ p ^ N` for any `c` with `f c = b ^ p ^ N`. This does not depend on the
-  -- choice of `c`, so every ring axiom is checked on images under `f`.
-  choose c hc using hr
-  have hcf (x : B) {a : A} (ha : f a = x ^ p ^ N) : c x ^ p ^ N = a ^ p ^ N := by
-    have := hk (c x - a) (by rw [mem_ker, map_sub, hc, ha, sub_self])
-    rwa [sub_pow_expChar_pow, sub_eq_zero] at this
-  have hq : p ^ N ≠ 0 := (expChar_pow_pos A p N).ne'
-  let g : B →+* A :=
-    { toFun x := c x ^ p ^ N
-      map_one' := by rw [hcf 1 (a := 1) (by simp), one_pow]
-      map_mul' x y := by rw [hcf (x * y) (a := c x * c y) (by simp [hc, mul_pow]), mul_pow]
-      map_zero' := by rw [hcf 0 (a := 0) (by simp [zero_pow hq]), zero_pow hq]
-      map_add' x y := by
-        rw [hcf (x + y) (a := c x + c y) (by simp [hc, add_pow_expChar_pow]),
-          add_pow_expChar_pow] }
-  refine ⟨N + N, g, RingHom.ext fun a ↦ ?_, RingHom.ext fun b ↦ ?_⟩
-  · simpa [g, iterateFrobenius_def, pow_add, pow_mul] using
-      hcf (f a) (a := a ^ p ^ N) (map_pow f a _)
-  · simp [g, iterateFrobenius_def, hc, pow_add, pow_mul]
+  -- The `p ^ N`-th power map of `A` descends along `A ↠ f.range` to `φ`; precompose it with the
+  -- `p ^ N`-th power map of `B`, which lands in `f.range`.
+  let φ := f.rangeRestrict.liftOfSurjective f.rangeRestrict_surjective
+    ⟨iterateFrobenius A p N, fun a ha ↦ by
+      simpa [iterateFrobenius_def] using hk a (ker_rangeRestrict f ▸ ha)⟩
+  have hφ (a : A) : φ (f.rangeRestrict a) = a ^ p ^ N := by
+    simp only [φ, liftOfSurjective_comp_apply, iterateFrobenius_def]
+  let ψ := (iterateFrobenius B p N).codRestrict f.range fun b ↦ by
+    simpa [iterateFrobenius_def] using hr b
+  have hψ (b : B) : (ψ b : B) = b ^ p ^ N := by simp [ψ, iterateFrobenius_def]
+  refine ⟨N + N, φ.comp ψ, RingHom.ext fun a ↦ ?_, RingHom.ext fun b ↦ ?_⟩
+  · rw [comp_apply, comp_apply, show ψ (f a) = f.rangeRestrict (a ^ p ^ N) from
+      Subtype.ext (by simp [hψ]), hφ]
+    simp [iterateFrobenius_def, pow_add, pow_mul]
+  · obtain ⟨c, hc⟩ := hr b
+    rw [comp_apply, comp_apply, show ψ b = f.rangeRestrict c from Subtype.ext (by simp [hψ, hc]),
+      hφ]
+    simp [iterateFrobenius_def, hc, pow_add, pow_mul]
 
 end Characterization
 
