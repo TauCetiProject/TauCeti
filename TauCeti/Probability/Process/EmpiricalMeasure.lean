@@ -48,8 +48,8 @@ matrices. The sequence form is the process-level input to the empirical-measure 
 Finetti's theorem.
 
 When the empirical measures of a sequence converge weakly to a probability measure, every point of
-its support is a cluster point of the sequence (`mapClusterPt_of_tendsto_empiricalMeasure`). So if
-the limit charges every nonempty open set, the sequence has dense range
+its support is a cluster point of the sequence (`Filter.Tendsto.mapClusterPt_of_empiricalMeasure`).
+So if the limit charges every nonempty open set, the sequence has dense range
 (`denseRange_of_tendsto_empiricalMeasure`).
 This is how a finite orbit is shown not to be equidistributed for a measure of full support.
 -/
@@ -646,8 +646,8 @@ Adapted from LML (https://github.com/anhhuyalex/LML at commit
 f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
 `LeanMachineLearning/ForMathlib/Probability/EmpiricalConvergence.lean`
 (`MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure`). -/
-theorem mapClusterPt_of_tendsto_empiricalMeasure [TopologicalSpace α] [OpensMeasurableSpace α]
-    [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
+theorem _root_.Filter.Tendsto.mapClusterPt_of_empiricalMeasure [TopologicalSpace α]
+    [OpensMeasurableSpace α] [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
     (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) {p : α}
     (hp : p ∈ (μ : Measure α).support) : MapClusterPt p Filter.atTop x := by
   refine mapClusterPt_iff_frequently.2 fun U hU ↦ by_contra fun hfreq ↦ ?_
@@ -672,14 +672,14 @@ theorem mapClusterPt_of_tendsto_empiricalMeasure [TopologicalSpace α] [OpensMea
 
 /-- **Equidistribution forces dense range.** If the empirical measures of a sequence converge
 weakly to a probability measure that charges every nonempty open set, the sequence has dense
-range. This is `mapClusterPt_of_tendsto_empiricalMeasure` for a measure whose support is the whole
-space. -/
+range. This is `Filter.Tendsto.mapClusterPt_of_empiricalMeasure` for a measure whose support is
+the whole space. -/
 theorem denseRange_of_tendsto_empiricalMeasure [TopologicalSpace α] [OpensMeasurableSpace α]
     [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
     [(μ : Measure α).IsOpenPosMeasure]
     (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) : DenseRange x := fun p ↦
   closure_mono (Set.image_subset_range x _) <| mapClusterPt_atTop_iff_forall_mem_closure.1
-    (mapClusterPt_of_tendsto_empiricalMeasure h (by simp [Measure.support_eq_univ])) 0
+    (h.mapClusterPt_of_empiricalMeasure (by simp [Measure.support_eq_univ])) 0
 
 end Probability
 
