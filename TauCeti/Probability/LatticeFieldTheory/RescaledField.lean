@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 public import TauCeti.Probability.LatticeFieldTheory.Box
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # The rescaled lattice field and the block second moment
@@ -65,8 +67,9 @@ theorem abs_inv_smul_latticePoint_le_one_iff_mem_Icc {L : ℝ} (hL : 0 < L) {x :
     (∀ i, |(L⁻¹ • latticePoint x) i| ≤ 1) ↔ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊ := by
   rw [mem_Icc_neg_iff_forall_abs_le]
   refine forall_congr' fun i ↦ ?_
-  rw [Pi.natCast_apply, PiLp.smul_apply, latticePoint_apply, smul_eq_mul, inv_mul_eq_div, abs_div,
-    abs_of_pos hL, div_le_one hL, ← Int.cast_abs, Int.natCast_floor_eq_floor hL.le, Int.le_floor]
+  have hscale : |(L⁻¹ • latticePoint x) i| ≤ 1 ↔ |(x i : ℝ)| ≤ L := by
+    simp [abs_mul, abs_of_pos hL, inv_mul_le_one₀ hL]
+  rw [hscale, Pi.natCast_apply, Int.natCast_floor_eq_floor hL.le, Int.le_floor, Int.cast_abs]
 
 /-! ### The rescaled field -/
 
@@ -284,21 +287,6 @@ theorem integral_rescaledField_indicator_sq (hL : 0 < L)
     Real.sq_sqrt (blockSecondMoment_nonneg L R J ρ), hblock]
   exact inv_mul_cancel₀ h
 
-/-- A probability measure on `ℝ` that gives no mass to either open half-line at `0` is `δ₀`. -/
-private theorem eq_dirac_zero_of_measure_Ioi_eq_zero_of_measure_Iio_eq_zero
-    {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hpos : ρ (Set.Ioi 0) = 0)
-    (hneg : ρ (Set.Iio 0) = 0) : ρ = Measure.dirac 0 := by
-  have hae : (id : ℝ → ℝ) =ᵐ[ρ] fun _ ↦ 0 :=
-    measure_mono_null (fun t ht ↦ (lt_or_gt_of_ne ht).symm) (measure_union_null hpos hneg)
-  rw [← Measure.map_id (μ := ρ), Measure.map_congr hae, Measure.map_const, measure_univ, one_smul]
-
-/-- Almost every configuration of independent spins with law `δ₀` vanishes. -/
-private theorem ae_pi_dirac_zero_eq_zero {ι : Type*} [Fintype ι] :
-    ∀ᵐ φ ∂Measure.pi fun _ : ι ↦ Measure.dirac (0 : ℝ), φ = 0 := by
-  have h (x : ι) : ∀ᵐ φ ∂Measure.pi fun _ : ι ↦ Measure.dirac (0 : ℝ), φ x = 0 :=
-    (Measure.tendsto_eval_ae_ae (i := x)).eventually (p := fun t ↦ t = 0) (by simp [ae_dirac_eq])
-  filter_upwards [ae_all_iff.mpr h] with φ hφ using funext hφ
-
 /-- For a stable triple with a probability single-site measure `ρ` and square integrable spins,
 the block second moment vanishes exactly for `ρ = δ₀`. -/
 theorem blockSecondMoment_eq_zero_iff [IsProbabilityMeasure ρ]
@@ -327,21 +315,23 @@ theorem blockSecondMoment_eq_zero_iff [IsProbabilityMeasure ρ]
             0 < ∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, c * Function.extend Subtype.val φ 0 x := by
           refine sum_pos' (fun x _ ↦ ?_) ⟨0, h0R _, ?_⟩
           · by_cases hx : x ∈ Icc (-(R : Fin d → ℤ)) R
-            · exact (Function.extend_val_apply hx).symm ▸ (hφ _ trivial).le
+            · rw [Function.extend_val_apply hx]
+              exact (hφ _ trivial).le
             · rw [Function.extend_val_apply' hx, Pi.zero_apply, mul_zero]
-          · exact (Function.extend_val_apply (h0R R)).symm ▸ hφ _ trivial
+          · rw [Function.extend_val_apply (h0R R)]
+            exact hφ _ trivial
         rw [← mul_sum, h0, mul_zero] at hpos
         exact hpos.false
       rw [Measure.pi_pi, prod_const] at h0
       exact eq_zero_of_pow_eq_zero h0
-    exact eq_dirac_zero_of_measure_Ioi_eq_zero_of_measure_Iio_eq_zero
-      ((congrArg ρ (by ext; simp)).trans (hsign 1))
+    exact Measure.eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero
       ((congrArg ρ (by ext; simp)).trans (hsign (-1)))
+      ((congrArg ρ (by ext; simp)).trans (hsign 1))
   · rintro rfl
-    filter_upwards [ae_pi_dirac_zero_eq_zero] with φ rfl
+    rw [Measure.pi_dirac, ae_dirac_eq, Filter.eventually_pure]
     refine sum_eq_zero fun x _ ↦ ?_
     by_cases hx : x ∈ Icc (-(R : Fin d → ℤ)) R
-    · rw [Function.extend_val_apply hx, Pi.zero_apply]
+    · exact Function.extend_val_apply hx
     · exact Function.extend_val_apply' hx
 
 end TauCeti.LatticeFieldTheory

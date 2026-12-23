@@ -73,6 +73,9 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   avoiding a point is a multiple of its Dirac measure.
 * `MeasureTheory.Measure.eq_dirac_of_measure_singleton_eq_one` — a measure of total mass `0` or
   `1` giving full mass to a point is the Dirac measure at that point.
+* `MeasureTheory.Measure.eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero` — a probability
+  measure on a linear order that gives no mass to either side of a point is the Dirac measure at
+  that point.
 * `MeasureTheory.Measure.eq_dirac_of_subsingleton` — a probability measure on a subsingleton
   space is the Dirac measure at any point.
 * `TauCeti.eventuallyEmptyOrUniv_ae_dirac` — every null-measurable set is almost empty or almost
@@ -213,6 +216,18 @@ theorem eq_dirac_of_measure_singleton_eq_one {μ : Measure X} [IsZeroOrProbabili
   have : IsProbabilityMeasure μ :=
     ⟨le_antisymm prob_le_one (h.symm.le.trans (measure_mono (subset_univ _)))⟩
   exact (eq_of_le_of_isProbabilityMeasure ((dirac_le_iff_one_le_apply_singleton μ x).2 h.ge)).symm
+
+/-- A probability measure on a linear order that gives no mass to the points below `a` and none to
+the points above `a` is the Dirac measure at `a`. No measurability assumption on the order is
+needed. -/
+theorem eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero [LinearOrder X] {μ : Measure X}
+    [IsProbabilityMeasure μ] {a : X} (hlt : μ (Iio a) = 0) (hgt : μ (Ioi a) = 0) :
+    μ = dirac a := by
+  apply eq_dirac_of_measure_singleton_eq_one
+  have hcompl : μ {a}ᶜ = 0 := by
+    rw [← Iio_union_Ioi]
+    exact measure_union_null hlt hgt
+  rw [measure_of_measure_compl_eq_zero hcompl, measure_univ]
 
 /-- A probability measure on a subsingleton space is the Dirac measure at any point. -/
 theorem eq_dirac_of_subsingleton [Subsingleton X] (μ : Measure X) [IsProbabilityMeasure μ]
