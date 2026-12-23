@@ -267,42 +267,49 @@ def gaugeCoreMonoidal :
   μIso := gaugeTensorator g P
   μIso_hom_natural_left {X Y} f Z := by
     funext c
-    rw [comp_apply, comp_apply, whiskerRight_apply, gaugeTensorator_hom_apply,
-      gaugeTensorator_hom_apply]
-    refine (channelMatrix_comm _ f (fun _ ↦ 1) c).trans (congrArg (_ * ·) ?_)
-    exact (whiskerRight_apply f Z c).symm
+    rw [comp_apply, comp_apply, changeFunctor_map, whiskerRight_apply, whiskerRight_apply,
+      gaugeTensorator_hom_apply, gaugeTensorator_hom_apply]
+    simp only [changeFunctor_map]
+    exact channelMatrix_comm _ f (fun _ ↦ 1) c
   μIso_hom_natural_right {X Y} Z f := by
     funext c
-    rw [comp_apply, comp_apply, whiskerLeft_apply, gaugeTensorator_hom_apply,
-      gaugeTensorator_hom_apply]
-    refine (channelMatrix_comm _ (fun _ ↦ 1) f c).trans (congrArg (_ * ·) ?_)
-    exact (whiskerLeft_apply Z f c).symm
+    rw [comp_apply, comp_apply, changeFunctor_map, whiskerLeft_apply, whiskerLeft_apply,
+      gaugeTensorator_hom_apply, gaugeTensorator_hom_apply]
+    simp only [changeFunctor_map]
+    exact channelMatrix_comm _ (fun _ ↦ 1) f c
   associativity X Y Z := by
     funext d
-    have h := gaugeTensorator_associativity g P X Y Z d
-    rw [← associator_hom_apply] at h
-    rw [comp_apply, comp_apply, comp_apply, comp_apply, whiskerRight_apply, whiskerLeft_apply,
-      associator_hom_apply, leftEquiv_changeFunctor_obj, rightEquiv_changeFunctor_obj]
-    exact h
+    simp only [comp_apply, changeFunctor_map, whiskerRight_apply, whiskerLeft_apply,
+      associator_hom_apply, leftEquiv_changeFunctor_obj, rightEquiv_changeFunctor_obj,
+      gaugeTensorator_hom_apply]
+    -- `X ⊗ Y` is `tensorObj X Y`, and `changeFunctor` keeps the bases, both by definition.
+    exact gaugeTensorator_associativity g P X Y Z d
   left_unitality X := by
-    refine Eq.trans ?_ (congrArg (· ≫ _) (MonoidalCategory.id_whiskerRight _ _).symm)
+    -- The unit comparison is the identity, since `changeFunctor` keeps `𝟙_` by definition.
+    change _ = 𝟙 (𝟙_ (Model (g • P).toPreFSymbols)) ▷ _ ≫ _
+    rw [MonoidalCategory.id_whiskerRight]
     refine Eq.trans ?_ (Category.id_comp _).symm
     funext c
-    rw [comp_apply, gaugeTensorator_hom_apply, leftUnitor_hom_apply,
-      leftUnitorEquiv_changeFunctor_obj]
-    refine Eq.trans (Matrix.one_mul _).symm (congrArg₂ (· * ·) ?_ (leftUnitor_hom_apply X c).symm)
-    exact (channelMatrix_unit_left _ X (by
-      rw [FusionRules.gaugeGroup.unit_left]; exact transpose_one)).symm
+    rw [comp_apply, changeFunctor_map, gaugeTensorator_hom_apply, leftUnitor_hom_apply,
+      leftUnitor_hom_apply, leftUnitorEquiv_changeFunctor_obj]
+    have h := channelMatrix_unit_left (fun a b c ↦ (g.val a b c).invᵀ) X (c := c) (by
+      rw [FusionRules.gaugeGroup.unit_left]
+      exact transpose_one)
+    -- `𝟙_` is `simple _ N.unit` by definition.
+    exact ((congrArg (· * _) h).trans (Matrix.one_mul _)).symm
   right_unitality X := by
-    refine Eq.trans ?_ (congrArg (· ≫ _) (MonoidalCategory.whiskerLeft_id _ _).symm)
+    -- The unit comparison is the identity, since `changeFunctor` keeps `𝟙_` by definition.
+    change _ = _ ◁ 𝟙 (𝟙_ (Model (g • P).toPreFSymbols)) ≫ _
+    rw [MonoidalCategory.whiskerLeft_id]
     refine Eq.trans ?_ (Category.id_comp _).symm
     funext c
-    rw [comp_apply, gaugeTensorator_hom_apply, rightUnitor_hom_apply,
-      rightUnitorEquiv_changeFunctor_obj]
-    refine Eq.trans (Matrix.one_mul _).symm
-      (congrArg₂ (· * ·) ?_ (rightUnitor_hom_apply X c).symm)
-    exact (channelMatrix_unit_right _ X (by
-      rw [FusionRules.gaugeGroup.unit_right]; exact transpose_one)).symm
+    rw [comp_apply, changeFunctor_map, gaugeTensorator_hom_apply, rightUnitor_hom_apply,
+      rightUnitor_hom_apply, rightUnitorEquiv_changeFunctor_obj]
+    have h := channelMatrix_unit_right (fun a b c ↦ (g.val a b c).invᵀ) X (c := c) (by
+      rw [FusionRules.gaugeGroup.unit_right]
+      exact transpose_one)
+    -- `𝟙_` is `simple _ N.unit` by definition.
+    exact ((congrArg (· * _) h).trans (Matrix.one_mul _)).symm
 
 /-- The monoidal structure on the functor `Model P ⥤ Model (g • P)` that is the identity on graded
 bases and matrices: the unit comparison is the identity and the tensorator is
