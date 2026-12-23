@@ -92,9 +92,7 @@ local notation "𝔼*" => (besselDualCols 0 0 : Matrix (BesselIndex ϱ κ) (Fin 
 local notation "X₀" => (besselInclusionMatrix : Matrix (BesselIndex ϱ κ) κ ℂ)
 local notation "E₁" => Matrix.submatrix (fromCols 𝔼 𝔼*) id finSumFinEquiv.symm
 local notation "X₀[" τ "]" => Matrix.submatrix X₀ id (Equiv.symm τ)
-local notation "F" => (Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) id
-  (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i))) :
-    Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) ℂ)
+local notation "F" => (besselComplementMatrix : Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) ℂ)
 
 section Dual
 
@@ -111,12 +109,12 @@ private theorem isLeFiberMeasure_dual :
         fun u : besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)) ↦ mat(u.val) * 𝔼*) := by
   have hJ : (J).IsHermitian := isHermitian_splitGram_middleGram_one
   have hE := conjTranspose_mul_self_splitGram_mul_besselFrameMatrix (ϱ := ϱ) (κ := κ) (R := ℂ)
-  have hF := conjTranspose_mul_self_submatrix_one_besselComplement (ϱ := ϱ) (κ := κ) (R := ℂ)
-  have hEF := conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplement (ϱ := ϱ)
+  have hF := conjTranspose_mul_self_besselComplementMatrix (ϱ := ϱ) (κ := κ) (R := ℂ)
+  have hEF := conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix (ϱ := ϱ)
     (κ := κ) (R := ℂ)
   have hcols (p : Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ) :
       besselDualCols p.1 p.2 = J * 𝔼 * ((J * 𝔼)ᴴ * 𝔼*) + F * fromRows p.1 p.2 := by
-    rw [conjTranspose_mul, hJ.eq]
+    rw [conjTranspose_mul, hJ.eq, besselComplementMatrix_eq_submatrix]
     ext (a | (i | ⟨⟩) | a) j <;>
       simp [besselDualCols_def, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply,
         Fin.sum_univ_castSucc]

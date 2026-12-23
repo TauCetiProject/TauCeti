@@ -66,8 +66,7 @@ variable {r : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)
   (Equiv.refl _) (besselFrame (ϱ := r) (κ := κ))
-local notation "F" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) id
-  (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i)))
+local notation "F" => (besselComplementMatrix : Matrix (BesselIndex r κ) (Fin r ⊕ κ) ℂ)
 local notation "gramJ" =>
   IsHermitian.gram (isHermitian_splitGram_middleGram_one (R := ℂ) (ϱ := r) (κ := κ))
 local notation "mat(" g ")" =>
@@ -84,11 +83,11 @@ private theorem measurePreserving_frame_mul_add_mul :
       (J).submatrix id besselFrame * p.1 + F * p.2 := by
   have h : (J).submatrix id besselFrame = J * besselFrameMatrix := by
     rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one]
-    rfl
+    simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
   rw [h]
   refine measurePreserving_mul_add_mul conjTranspose_mul_self_splitGram_mul_besselFrameMatrix
-    conjTranspose_mul_self_submatrix_one_besselComplement
-    conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplement ?_
+    conjTranspose_mul_self_besselComplementMatrix
+    conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix ?_
   simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
   lia
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FreeEntries
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.DualFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
@@ -26,8 +27,8 @@ import TauCeti.Topology.Instances.Matrix
 Let `J = splitGram r (middleGram 1)` be the split form on the basis `e_a, x_i, z, e*_a`, with
 `J(z, z) = -1`, and let `E = (e_0, …, e_{r-1}, z)` be the Bessel frame, as the matrix of its
 columns. The `(r + 1)`-tuples `y` with `Eᴴ J y = 1`, the frames dual to `E`, are the `J E + F p`,
-where the columns of `F` are the `e_a` and the `x_i` and `p` is an arbitrary matrix. This file
-computes Lebesgue measure `dp` in other coordinates on them.
+where the columns of `F` (`TauCeti.besselComplementMatrix`) are the `e_a` and the `x_i` and `p` is
+an arbitrary matrix. This file computes Lebesgue measure `dp` in other coordinates on them.
 
 Let `U⁰ = TauCeti.besselU0 r (middleGram 1)`, with the measure `TauCeti.besselU0Volume r κ 1`, and
 let `U(κ)` act on the span of the `x_i`, through `TauCeti.splitInclusion`. Both groups fix `E`, so
@@ -131,14 +132,14 @@ private theorem snocCol_besselDualCols_dualLast (k : κ)
       besselDualFrameOfGram_apply, eq_comm, div_eq_inv_mul]
 
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
-local notation "F" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) id
-  (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i)))
+local notation "F" => (besselComplementMatrix : Matrix (BesselIndex r κ) (Fin r ⊕ κ) ℂ)
 
 /-- The dual frame `J E + F p` by its first `r` vectors and its last one. -/
 private theorem frame_add_mul_snocCol (a : Matrix (Fin r) (Fin r) ℂ) (c : Matrix κ (Fin r) ℂ)
     (w : Fin r → ℂ) (x : κ → ℂ) :
     (J).submatrix id besselFrame + F * snocCol (fromRows a c) (Sum.elim w x) =
       snocCol (besselDualCols a c) (dualLast w x) := by
+  rw [besselComplementMatrix_eq_submatrix]
   ext i j
   rcases i with i | ((i | i) | i) <;> induction j using Fin.lastCases <;>
     simp [besselDualCols_def, dualLast, Matrix.mul_apply, mulVec, dotProduct, Matrix.one_apply,
