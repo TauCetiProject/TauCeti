@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Basic
+public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.Order.ModularLattice
 public import TauCeti.Order.ProperPart
@@ -15,7 +16,7 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Terminal
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Finite
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Maximal
-import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.PiZero
 import TauCeti.Order.ModularLattice.Basic
 
 /-!
@@ -24,8 +25,8 @@ import TauCeti.Order.ModularLattice.Basic
 Let `L` be a bounded modular lattice of finite length `m ≥ 2`, for instance the lattice of
 subspaces of an `m`-dimensional vector space. The order complex of its proper part, that is of the
 poset of elements other than `⊥` and `⊤`, has the homology of a point in every degree other than
-`m - 2`. For lattices of subspaces this is the Solomon–Tits theorem, and for geometric lattices it
-is due to Folkman.
+`m - 2`. For lattices of subspaces this is the Solomon–Tits theorem. Folkman proved the analogous
+statement for geometric lattices, which need not be modular and are not covered here.
 
 In degrees above `m - 2` the homology vanishes because the order complex has dimension `m - 2`.
 In a degree `n` below `m - 2` the proof is by induction on `n`, and applies to all atomic modular
@@ -42,6 +43,8 @@ shorter by one.
   atomic and modular of Krull dimension greater than `n + 2`.
 * `TauCeti.isIso_homologyMap_terminal_nerve_properPart_of_krullDim_lt`: the same for `n > 0` and
   any bounded partially ordered set of Krull dimension less than `n + 2`.
+* `TauCeti.isConnected_nerve_properPart`: the order complex of the proper part of a modular
+  lattice of Krull dimension greater than two is connected.
 
 ## References
 
@@ -63,7 +66,47 @@ universe u v' u'
 namespace TauCeti
 
 variable {L : Type u} [Lattice L] [BoundedOrder L]
-  {A : Type u'} [Category.{v'} A] [HasCoproducts.{u} A]
+
+/-- The order complex of the proper part of a modular lattice of Krull dimension greater than two is
+connected. Two proper elements `x` and `y` are joined through `x ⊓ y` or `x ⊔ y`, unless they are
+complements. In that case one of them, say `x`, is not an atom, and `x ≥ z ≤ z ⊔ y ≥ y` for any
+`⊥ < z < x`. -/
+theorem isConnected_nerve_properPart [IsModularLattice L] (h : 2 < krullDim L) :
+    SSet.IsConnected (nerve (ProperPart L)) := by
+  have hcompl {x y : ProperPart L} (hxy : IsCompl x.val y.val) (hx : ¬ IsAtom x.val) :
+      Zigzag x y := by
+    obtain ⟨z, hzx, hz⟩ : ∃ z < x.val, z ≠ ⊥ := by simpa [IsAtom, x.property.1] using hx
+    have hzy : z ⊔ y.val ≠ ⊤ := fun htop ↦ hzx.ne' <| by
+      simpa [htop, hxy.symm.inf_eq_bot] using sup_inf_assoc_of_le y.val hzx.le
+    let z' : ProperPart L := ⟨z, hz, (hzx.trans_le le_top).ne⟩
+    let s : ProperPart L := ⟨z ⊔ y.val, ne_bot_of_le_ne_bot hz le_sup_left, hzy⟩
+    exact ((Zigzag.of_inv (homOfLE hzx.le : z' ⟶ x)).trans
+      (Zigzag.of_hom (homOfLE le_sup_left : z' ⟶ s))).trans
+        (Zigzag.of_inv (homOfLE le_sup_right : y ⟶ s))
+  have hzigzag (x y : ProperPart L) : Zigzag x y := by
+    by_cases hinf : x.val ⊓ y.val = ⊥
+    · by_cases hsup : x.val ⊔ y.val = ⊤
+      · have hxy : IsCompl x.val y.val := ⟨disjoint_iff.2 hinf, codisjoint_iff.2 hsup⟩
+        by_cases hx : IsAtom x.val
+        · refine (hcompl hxy.symm fun hy ↦ ?_).symm
+          have := Set.isSimpleOrder_Iic_iff_isAtom.2 hy
+          rw [← krullDim_Iic_add_one_of_isCoatom (hxy.isAtom_iff_isCoatom.1 hx),
+            krullDim_of_isSimpleOrder, one_add_one_eq_two] at h
+          exact h.false
+        · exact hcompl hxy hx
+      · let s : ProperPart L := ⟨_, ne_bot_of_le_ne_bot x.property.1 le_sup_left, hsup⟩
+        exact (Zigzag.of_hom (homOfLE le_sup_left : x ⟶ s)).trans
+          (Zigzag.of_inv (homOfLE le_sup_right : y ⟶ s))
+    · let i : ProperPart L := ⟨_, hinf, ne_top_of_le_ne_top x.property.2 inf_le_left⟩
+      exact (Zigzag.of_inv (homOfLE inf_le_left : i ⟶ x)).trans
+        (Zigzag.of_hom (homOfLE inf_le_right : i ⟶ y))
+  refine (SSet.isConnected_iff _).2 ⟨⟨fun p q ↦ ?_⟩, nerveEquiv.nonempty_congr.2
+    (ProperPart.nonempty_iff.2 (lt_trans (by norm_num) h))⟩
+  obtain ⟨x, rfl⟩ := (nerve.π₀Equiv _).symm.surjective p
+  obtain ⟨y, rfl⟩ := (nerve.π₀Equiv _).symm.surjective q
+  exact congrArg _ (Quotient.inductionOn₂ x y fun x y ↦ Quotient.sound (hzigzag x y))
+
+variable {A : Type u'} [Category.{v'} A] [HasCoproducts.{u} A]
 
 section
 

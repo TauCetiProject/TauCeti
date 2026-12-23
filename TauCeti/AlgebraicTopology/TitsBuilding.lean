@@ -12,12 +12,9 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Order.ProperPart
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.RingTheory.Length
-import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.PiZero
-import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.ModularLattice
-import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 
 /-!
 # The Tits building of a vector space
@@ -89,31 +86,30 @@ lemma coe_congr_hom_app_obj (e : V ≃ₛₗ[σ] W) {n : SimplexCategoryᵒᵖ}
     (s : (titsBuilding K V).obj n) (i : Fin (n.unop.len + 1)) :
     (((congr e).hom.app n s).obj i : Submodule L W) =
       (s.obj i : Submodule K V).map (e : V →ₛₗ[σ] W) :=
-  (Submodule.orderIsoMapComap e).coe_properPart_apply (s.obj i)
+  -- `PartOrd.nerveFunctor` sends a monotone map to its nerve by definition.
+  (congrArg Subtype.val (nerve.nerveMap_app_obj
+    (Submodule.orderIsoMapComap e).properPart.monotone.functor s i)).trans
+      ((Submodule.orderIsoMapComap e).coe_properPart_apply (s.obj i))
 
 @[simp]
 lemma congr_refl : congr (LinearEquiv.refl K V) = .refl (titsBuilding K V) := by
-  ext1
-  exact nerve.hom_ext_of_preorder fun s ↦ Subtype.ext <|
-    (coe_congr_hom_app_obj (.refl K V) s 0).trans <| by
-      rw [LinearEquiv.refl_toLinearMap]
-      -- The identity map of the nerve fixes `s`, whose vertex is its object at `0`, by definition.
-      exact Submodule.map_id _
+  refine Iso.ext (SSet.hom_ext fun n ↦ ConcreteCategory.hom_ext _ _ fun s ↦
+    nerve.ext_of_isThin (funext fun i ↦ Subtype.ext ?_))
+  rw [coe_congr_hom_app_obj, LinearEquiv.refl_toLinearMap, Submodule.map_id, Iso.refl_hom,
+    NatTrans.id_app, ConcreteCategory.id_apply]
 
 lemma congr_trans (e : V ≃ₛₗ[σ] W) (e' : W ≃ₛₗ[τ] X) :
     congr (e.trans e' : V ≃ₛₗ[ρ] X) = congr e ≪≫ congr e' := by
-  ext1
-  refine nerve.hom_ext_of_preorder fun s ↦ Subtype.ext <|
-    (coe_congr_hom_app_obj _ s 0).trans <| .trans ?_
-      (coe_congr_hom_app_obj e' ((congr e).hom.app _ s) 0).symm
-  rw [coe_congr_hom_app_obj, LinearEquiv.coe_trans, Submodule.map_comp]
+  refine Iso.ext (SSet.hom_ext fun n ↦ ConcreteCategory.hom_ext _ _ fun s ↦
+    nerve.ext_of_isThin (funext fun i ↦ Subtype.ext ?_))
+  rw [coe_congr_hom_app_obj, LinearEquiv.coe_trans, Submodule.map_comp, Iso.trans_hom,
+    NatTrans.comp_app, ConcreteCategory.comp_apply, coe_congr_hom_app_obj, coe_congr_hom_app_obj]
 
 @[simp]
 lemma congr_symm (e : V ≃ₛₗ[σ] W) : (congr e).symm = congr e.symm := by
-  ext1
-  rw [Iso.symm_hom, eq_comm, ← Iso.hom_comp_eq_id, ← Iso.trans_hom,
-    ← congr_trans (ρ := .id K) (ρ' := .id K), LinearEquiv.self_trans_symm, congr_refl,
-    Iso.refl_hom]
+  have h : congr e ≪≫ congr e.symm = .refl _ := by
+    rw [← congr_trans (ρ := .id K) (ρ' := .id K), LinearEquiv.self_trans_symm, congr_refl]
+  exact Iso.ext (Iso.inv_ext (by rw [← Iso.trans_hom, h, Iso.refl_hom]))
 
 /-- The `i`-th subspace of the image of a flag under the inverse of `titsBuilding.congr e` is the
 image under `e.symm` of its `i`-th subspace. -/
@@ -142,38 +138,11 @@ lemma nonempty_iff : (titsBuilding K V).Nonempty ↔ 1 < Module.rank K V := by
     Module.length_eq_rank, ← Cardinal.one_lt_toENat]
   norm_cast
 
-/-- The Tits building of a vector space of dimension greater than two is connected: two nonzero
-proper subspaces are joined through lines contained in them and the span of these lines. -/
+/-- The Tits building of a vector space of dimension greater than two is connected. -/
 lemma isConnected (h : 2 < Module.rank K V) : SSet.IsConnected (titsBuilding K V) := by
-  -- A nonzero proper subspace `W` contains the line spanned by a nonzero vector.
-  have hline (W : ProperPart (Submodule K V)) : ∃ x : V, x ≠ 0 ∧ K ∙ x ≤ W.val := by
-    obtain ⟨x, hxW, hx⟩ := Submodule.exists_mem_ne_zero_of_ne_bot W.property.1
-    exact ⟨x, hx, (Submodule.span_singleton_le_iff_mem x _).2 hxW⟩
-  -- Two vectors do not span `V`.
-  have hspan (x y : V) : Submodule.span K {x, y} ≠ ⊤ := fun htop ↦ by
-    classical
-    obtain ⟨z, hz⟩ := Submodule.exists_notMem_span_finset_of_card_lt_rank (s := {x, y})
-      ((Nat.cast_le.2 Finset.card_le_two).trans_lt h)
-    rw [Finset.coe_pair, htop] at hz
-    exact hz Submodule.mem_top
-  have hzigzag (W W' : ProperPart (Submodule K V)) : Zigzag W W' := by
-    obtain ⟨x, hx, hxW⟩ := hline W
-    obtain ⟨y, hy, hyW'⟩ := hline W'
-    have hxy : K ∙ x ≤ Submodule.span K {x, y} := Submodule.span_mono (by simp)
-    have hyx : K ∙ y ≤ Submodule.span K {x, y} := Submodule.span_mono (by simp)
-    have hx₀ : K ∙ x ≠ ⊥ := by simpa using hx
-    have hy₀ : K ∙ y ≠ ⊥ := by simpa using hy
-    let P : ProperPart (Submodule K V) :=
-      ⟨Submodule.span K {x, y}, ne_bot_of_le_ne_bot hx₀ hxy, hspan x y⟩
-    let Lx : ProperPart (Submodule K V) := ⟨K ∙ x, hx₀, ne_top_of_le_ne_top (hspan x y) hxy⟩
-    let Ly : ProperPart (Submodule K V) := ⟨K ∙ y, hy₀, ne_top_of_le_ne_top (hspan x y) hyx⟩
-    exact ((Zigzag.of_inv (homOfLE hxW : Lx ⟶ W)).trans
-      (Zigzag.of_hom (homOfLE hxy : Lx ⟶ P))).trans
-        ((Zigzag.of_inv (homOfLE hyx : Ly ⟶ P)).trans (Zigzag.of_hom (homOfLE hyW' : Ly ⟶ W')))
-  refine SSet.isConnected_iff _ |>.2 ⟨⟨fun a b ↦ ?_⟩, nonempty_iff.2 (Cardinal.one_lt_two.trans h)⟩
-  obtain ⟨W, rfl⟩ := (nerve.π₀Equiv _).symm.surjective a
-  obtain ⟨W', rfl⟩ := (nerve.π₀Equiv _).symm.surjective b
-  exact congrArg _ (Quotient.inductionOn₂ W W' fun W W' ↦ Quotient.sound (hzigzag W W'))
+  refine isConnected_nerve_properPart ?_
+  rw [← Module.coe_length, Module.length_eq_rank]
+  exact WithBot.coe_lt_coe.2 (Cardinal.ofNat_lt_toENat.2 h)
 
 end titsBuilding
 

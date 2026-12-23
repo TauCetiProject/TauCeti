@@ -361,6 +361,11 @@ theorem objEquiv_symm_eq {n : ℕ} (s : ComposableArrows C n) :
     (s : (nerve C) _⦋n⦌) :
     objEquiv ((nerveMap F).app (op ⦋n⦌) s) = (F.mapComposableArrows n).obj (objEquiv s) := (rfl)
 
+/-- The nerve of a functor `F` applies `F` to each object of a chain. -/
+theorem nerveMap_app_obj {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : SimplexCategoryᵒᵖ}
+    (s : (nerve C).obj n) (i : Fin (n.unop.len + 1)) :
+    ((nerveMap F).app n s).obj i = F.obj (s.obj i) := (rfl)
+
 @[simp] theorem nerveMap_app_objEquiv_symm {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
     (s : ComposableArrows C n) :
     (nerveMap F).app (op ⦋n⦌) (objEquiv.symm s) = objEquiv.symm ((F.mapComposableArrows n).obj s) :=

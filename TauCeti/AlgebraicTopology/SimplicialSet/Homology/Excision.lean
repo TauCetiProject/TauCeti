@@ -142,15 +142,15 @@ include e he
 every degree induces an isomorphism of relative chain complexes. -/
 theorem isIso_chainComplexMap_of_relativeSimplex_equiv :
     IsIso (SSetPair.chainComplexMap f R) := by
-  let c := colimitCoconeOfUnique fun _ : Unit ↦ P.chainComplex R
   have h := isColimitChainComplexCofan (fun _ : Unit ↦ f) R
     (fun n ↦ (Equiv.uniqueSigma _).trans (e n)) fun n p ↦ by
       obtain ⟨x, rfl⟩ := (Equiv.uniqueSigma _).symm.surjective p
       rw [Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.uniqueSigma_symm_apply, he]
-  have hf : (c.isColimit.coconePointUniqueUpToIso h).hom = SSetPair.chainComplexMap f R :=
-    (Category.id_comp _).symm.trans
-      (c.isColimit.comp_coconePointUniqueUpToIso_hom h ⟨()⟩)
-  exact hf ▸ Iso.isIso_hom _
+  have hf : SSetPair.chainComplexMap f R ≫ Cofan.IsColimit.desc h (fun _ ↦ 𝟙 _) = 𝟙 _ := by
+    simpa only [cofan_mk_inj] using Cofan.IsColimit.fac h (fun _ ↦ 𝟙 _) ()
+  refine ⟨_, hf, Cofan.IsColimit.hom_ext h _ _ fun _ ↦ ?_⟩
+  rw [cofan_mk_inj, reassoc_of% hf]
+  exact (Category.comp_id _).symm
 
 variable [CategoryWithHomology C]
 

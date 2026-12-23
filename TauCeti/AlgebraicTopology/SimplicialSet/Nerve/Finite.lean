@@ -20,9 +20,9 @@ gives the sharper dimension bound `< d`, and in general the dimension is
 bounded by the Krull dimension of the order. These bounds apply in particular to
 the face orders defining subdivision of standard simplices.
 
-The proofs use Mathlib's characterization of nondegenerate nerve simplices in
-`PartialOrder.mem_nerve_nonDegenerate_iff_injective` and its strict monotonicity
-version.
+The bounds all follow from the one by the Krull dimension, which uses Mathlib's
+characterization of nondegenerate nerve simplices as strictly increasing chains,
+`PartialOrder.mem_nerve_nonDegenerate_iff_strictMono`.
 -/
 
 public section

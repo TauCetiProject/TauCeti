@@ -77,6 +77,11 @@ lemma iicPairMap_left (m : M) : (iicPairMap hM m).left =
 lemma iicPairMap_right (m : M) : (iicPairMap hM m).right =
     nerveMap (OrderEmbedding.subtype fun x ↦ x ≤ m.val).monotone.functor := (rfl)
 
+/-- The inclusion of `P≤m` into `P` leaves the elements of a chain unchanged. -/
+private lemma iicPairMap_right_app_obj (m : M) {n : ℕ} (s : (nerve (Set.Iic m.val)) _⦋n⦌)
+    (i : Fin (n + 1)) : ((iicPairMap hM m).right.app (op ⦋n⦌) s).obj i = (s.obj i).val :=
+  nerveMap_app_obj (OrderEmbedding.subtype fun x ↦ x ≤ m.val).monotone.functor s i
+
 /-- A chain of `P≤m` is not a chain of `P<m` exactly when it contains `m`. -/
 private lemma notMem_range_iicPair_iff (m : P) {n : ℕ} (s : (nerve (Set.Iic m)) _⦋n⦌) :
     s ∉ Set.range ((iicPair m).hom.app (op ⦋n⦌)) ↔ ∃ i : Fin (n + 1), (s.obj i).val = m := by
@@ -105,7 +110,8 @@ private def relativeSimplexEquiv (n : ℕ) :
       obtain ⟨i, hi⟩ := (notMem_range_iicPair_iff _ _).1 hs
       obtain ⟨i', hi'⟩ := (notMem_range_iicPair_iff _ _).1 hs'
       have h (j : Fin (n + 1)) : (s.obj j).val = (s'.obj j).val :=
-        Functor.congr_obj (congrArg Subtype.val h) j
+        (iicPairMap_right_app_obj hM m s j).symm.trans <|
+          (Functor.congr_obj (congrArg Subtype.val h) j).trans (iicPairMap_right_app_obj hM m' s' j)
       obtain rfl : m = m' := Subtype.ext <| le_antisymm
         ((hi.symm.trans (h i)).trans_le (s'.obj i).property)
         ((hi'.symm.trans (h i').symm).trans_le (s.obj i').property)
@@ -116,7 +122,11 @@ private def relativeSimplexEquiv (n : ℕ) :
       obtain ⟨t, ht⟩ := (mem_range_nerveMap_app_iff (OrderEmbedding.subtype (· ≤ s.obj i)) s).2
         fun j ↦ ⟨⟨s.obj j, obj_le_of_isMax s (hM _ hi) j⟩, rfl⟩
       exact ⟨⟨⟨s.obj i, hi⟩, t, (notMem_range_iicPair_iff _ _).2
-        ⟨i, Functor.congr_obj ht i⟩⟩, Subtype.ext ht⟩
+        ⟨i, (iicPairMap_right_app_obj hM ⟨_, hi⟩ t i).symm.trans (Functor.congr_obj ht i)⟩⟩,
+        Subtype.ext ht⟩
+
+private lemma coe_relativeSimplexEquiv (n : ℕ) (p : Σ m : M, (iicPair m.val).RelativeSimplex n) :
+    (relativeSimplexEquiv hM n p).val = (iicPairMap hM p.1).right.app (op ⦋n⦌) p.2.val := rfl
 
 variable {A : Type u'} [Category.{v'} A] [HasCoproducts.{u} A] [Abelian A] [AB4OfSize.{u} A] (R : A)
 
@@ -127,7 +137,7 @@ def isColimitHomologyCofanOfIsMax (n : ℕ) :
     IsColimit (Cofan.mk ((complPair M).homology R n)
       fun m : M ↦ SSetPair.homologyMap (iicPairMap hM m) R n) :=
   SSetPair.isColimitHomologyCofan (iicPairMap hM) R (relativeSimplexEquiv hM)
-    (fun _ _ ↦ rfl) n
+    (coe_relativeSimplexEquiv hM) n
 
 include hM in
 /-- Let `M` be a set of maximal elements of a partially ordered set `P` such that `P ∖ M` has the
@@ -142,7 +152,7 @@ theorem isIso_homologyMap_terminal_of_isMax {n : ℕ}
     IsIso (SSet.homologyMap (terminal.from (nerve P)) R n) :=
   (complPair M).isIso_homologyMap_terminal_right R hcompl <|
     SSetPair.isZero_homology_of_relativeSimplex_equiv (iicPairMap hM) R (relativeSimplexEquiv hM)
-      (fun _ _ ↦ rfl) fun m ↦ (iicPair m.val).isZero_homology_of_terminal R
+      (coe_relativeSimplexEquiv hM) fun m ↦ (iicPair m.val).isZero_homology_of_terminal R
         ((isTerminalTop (α := Set.Iic m.val)).isIso_homologyMap_terminal_nerve R n)
         (hepi m m.property) (hmono m m.property)
 

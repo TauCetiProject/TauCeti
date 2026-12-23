@@ -90,8 +90,8 @@ lemma hom_ext_of_preorder {f f' : X ⟶ nerve P}
 lemma mono_nerveMap_of_injective {Q : Type u} [Preorder Q] {F : P ⥤ Q}
     (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
   have (n : SimplexCategoryᵒᵖ) : Mono ((nerveMap F).app n) :=
-    (mono_iff_injective _).2 fun s t h ↦ nerve.ext_of_isThin <| funext fun i ↦
-      hF (Functor.congr_obj h i)
+    (mono_iff_injective _).2 fun s t h ↦ nerve.ext_of_isThin <| funext fun i ↦ hF <| by
+      rw [← nerveMap_app_obj, h, nerveMap_app_obj]
   exact NatTrans.mono_of_mono_app _
 
 /-- The nerve of an order embedding is a monomorphism. -/
@@ -107,13 +107,14 @@ lemma mem_range_nerveMap_app_iff {Q : Type u} [Preorder Q] (f : P ↪o Q) {n : �
       ∀ i : Fin (n + 1), s.obj i ∈ Set.range f := by
   constructor
   · rintro ⟨t, rfl⟩ i
-    exact ⟨t.obj i, rfl⟩
+    exact ⟨t.obj i, (nerveMap_app_obj f.monotone.functor t i).symm⟩
   · intro h
     choose g hg using h
     have hmono : Monotone g := fun i j hij ↦ by
       rw [← f.le_iff_le, hg, hg]
       exact (s.map (homOfLE hij)).le
-    exact ⟨hmono.functor, nerve.ext_of_isThin (funext hg)⟩
+    exact ⟨hmono.functor, nerve.ext_of_isThin <| funext fun i ↦
+      (nerveMap_app_obj _ _ i).trans (hg i)⟩
 
 /-- If an element of a chain of a preorder `P` is maximal in `P`, then it is the greatest element of
 the chain. -/
