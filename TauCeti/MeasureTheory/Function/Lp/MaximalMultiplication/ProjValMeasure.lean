@@ -59,24 +59,6 @@ namespace MeasureTheory.Lp
 variable {α : Type*} [MeasurableSpace α] (μ : Measure α) (F : Type*) [NormedAddCommGroup F]
   [InnerProductSpace ℂ F] [CompleteSpace F]
 
-variable {μ F} in
-omit [CompleteSpace F] in
-private theorem inner_indicatorMultiplication_self {B : Set α} (hB : MeasurableSet B)
-    (u : Lp F 2 μ) :
-    ⟪u, indicatorMultiplication ℂ 2 hB u⟫_ℂ =
-      (((μ.withDensity fun x ↦ ‖u x‖ₑ ^ 2) B).toReal : ℂ) := by
-  have h : (fun x ↦ ⟪u x, indicatorMultiplication ℂ 2 hB u x⟫_ℂ) =ᵐ[μ]
-      B.indicator fun x ↦ ((‖u x‖ₑ ^ 2).toReal : ℂ) := by
-    filter_upwards [indicatorMultiplication_ae (𝕜 := ℂ) (p := 2) hB u] with x hx
-    rw [hx]
-    by_cases hxB : x ∈ B
-    · simp [hxB, inner_self_eq_norm_sq_to_K]
-    · simp [hxB]
-  have hmeas : AEMeasurable (fun x ↦ ‖u x‖ₑ ^ 2) (μ.restrict B) :=
-    ((Lp.aestronglyMeasurable u).eNorm.pow_const 2).restrict
-  rw [L2.inner_def, integral_congr_ae h, integral_indicator hB, integral_complex_ofReal,
-    withDensity_apply _ hB, integral_toReal hmeas (ae_of_all _ fun x ↦ by simp)]
-
 /-- The projection-valued measure on `L²(μ; F)` that assigns to a measurable set the operator of
 multiplication by its indicator. Its diagonal measure at `u` is `‖u‖² μ`. -/
 def indicatorPVM : ProjValMeasure α (Lp F 2 μ) where
@@ -84,7 +66,7 @@ def indicatorPVM : ProjValMeasure α (Lp F 2 μ) where
   diag u := μ.withDensity fun x ↦ ‖u x‖ₑ ^ 2
   diag_finite u := isFiniteMeasure_withDensity
     ((Lp.aestronglyMeasurable u).memLp_two_iff_lintegral_enorm_sq_lt_top.1 (Lp.memLp u)).ne
-  inner_proj _ hB u := inner_indicatorMultiplication_self hB u
+  inner_proj _ hB u := by simpa using inner_indicatorMultiplication_self (𝕜 := ℂ) hB u
   proj_univ := indicatorMultiplication_univ
   proj_inter _ _ hB hC := indicatorMultiplication_comp_indicatorMultiplication hB hC
 

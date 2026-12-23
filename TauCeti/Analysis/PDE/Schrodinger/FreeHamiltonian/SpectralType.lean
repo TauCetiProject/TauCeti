@@ -33,9 +33,9 @@ vanishes only at `0`. So the spectrum of `H₀` is purely absolutely continuous.
   projections of `H₀`.
 * `TauCeti.acSubspace_spectralPVM_freeHamiltonian_eq_top`: for `m ≠ 0` and `E ≠ 0`, every vector is
   of absolutely continuous type.
-* `TauCeti.ppSpectrum_spectralPVM_freeHamiltonian`,
-  `TauCeti.scSpectrum_spectralPVM_freeHamiltonian`: for `m ≠ 0` and `E ≠ 0`, the pure point and the
-  singular continuous spectra are empty.
+* `TauCeti.ppSpectrum_spectralPVM_freeHamiltonian_eq_empty`,
+  `TauCeti.scSpectrum_spectralPVM_freeHamiltonian_eq_empty`: for `m ≠ 0` and `E ≠ 0`, the pure
+  point and the singular continuous spectra are empty.
 * `TauCeti.acSpectrum_spectralPVM_freeHamiltonian`: for `m > 0`, `E ≠ 0` and `F ≠ 0`, the absolutely
   continuous spectrum is `[0, ∞)`.
 
@@ -141,7 +141,7 @@ theorem scSubspace_spectralPVM_freeHamiltonian_eq_bot (hm : m ≠ 0) :
       ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)) volume
 
 /-- The pure point spectrum of the free Hamiltonian is empty. -/
-theorem ppSpectrum_spectralPVM_freeHamiltonian (hm : m ≠ 0) :
+theorem ppSpectrum_spectralPVM_freeHamiltonian_eq_empty (hm : m ≠ 0) :
     ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).ppSpectrum =
       ∅ := by
   rw [← ProjValMeasure.spectrumOf_mem_ppSubspace, ppSubspace_spectralPVM_freeHamiltonian_eq_bot hm,
@@ -149,7 +149,7 @@ theorem ppSpectrum_spectralPVM_freeHamiltonian (hm : m ≠ 0) :
   simp
 
 /-- The singular continuous spectrum of the free Hamiltonian is empty. -/
-theorem scSpectrum_spectralPVM_freeHamiltonian (hm : m ≠ 0) :
+theorem scSpectrum_spectralPVM_freeHamiltonian_eq_empty (hm : m ≠ 0) :
     ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).scSpectrum
       volume = ∅ := by
   rw [← ProjValMeasure.spectrumOf_mem_scSubspace, scSubspace_spectralPVM_freeHamiltonian_eq_bot hm,
@@ -163,8 +163,9 @@ theorem acSpectrum_spectralPVM_freeHamiltonian [Nontrivial F] (hm : 0 < m) :
   have h := (isSelfAdjoint_freeHamiltonian (E := E) (F := F) m).spectrum_eq_union_spectrum_restrict
     volume
   rw [IsSelfAdjoint.spectrum_restrict_ppSubspace, IsSelfAdjoint.spectrum_restrict_acSubspace,
-    IsSelfAdjoint.spectrum_restrict_scSubspace, ppSpectrum_spectralPVM_freeHamiltonian hm.ne',
-    scSpectrum_spectralPVM_freeHamiltonian hm.ne', image_empty, empty_union, union_empty,
+    IsSelfAdjoint.spectrum_restrict_scSubspace,
+    ppSpectrum_spectralPVM_freeHamiltonian_eq_empty hm.ne',
+    scSpectrum_spectralPVM_freeHamiltonian_eq_empty hm.ne', image_empty, empty_union, union_empty,
     spectrum_freeHamiltonian hm] at h
   exact (Complex.ofReal_injective.image_injective h).symm
 
