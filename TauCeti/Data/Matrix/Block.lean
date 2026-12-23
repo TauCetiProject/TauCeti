@@ -56,7 +56,8 @@ entrywise maps (`Matrix.toBlocks₁₁_map` and its companions). If `A U = B` an
 upper unitriangular matrix (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`). If only `A U = B`,
 then `fromBlocks A B C D` is `fromBlocks A 0 C (D - C U)` times an upper unitriangular matrix
 (`Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`). If moreover `A` is symmetric and `C = Bᵀ`, the
-factorization is a congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`).
+factorization is a congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`). A sum over all block
+matrices is the iterated sum over their four blocks (`Matrix.sum_fromBlocks`).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
 blocks. Its off-diagonal block is the finite convolution of the powers of the two diagonal
@@ -104,6 +105,7 @@ them.
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
   identity matrix and of an entrywise image.
+* `Matrix.sum_fromBlocks`: a sum over all block matrices is the iterated sum over the four blocks.
 * `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix.
 * `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero`: a walk whose steps all have
   nonzero weight in `fromBlocks 0 B C 0` is in the block of its starting point exactly at even
@@ -125,6 +127,11 @@ them.
   complement.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
   by its two blocks.
+* `Matrix.toCols₁_one`, `Matrix.toCols₂_one`: the blocks of columns of the identity matrix.
+* `Matrix.toCols₁_mul_fromBlocks`, `Matrix.toCols₂_mul_fromBlocks`: the blocks of columns of a
+  product with a block matrix on the right.
+* `Matrix.toRows₁_conjTranspose`, `Matrix.toRows₂_conjTranspose`: the blocks of rows of a conjugate
+  transpose are the conjugate transposes of the blocks of columns.
 * `Matrix.toCols₁_toRows₂`, `Matrix.toRows₂_toCols₁` and their six companions: a block of rows
   followed by a block of columns, in either order, is one of the four blocks.
 * `Matrix.toBlocks₁₁_transpose`, `Matrix.toBlocks₁₂_transpose`, `Matrix.toBlocks₂₁_transpose`,
@@ -132,6 +139,7 @@ them.
   off-diagonal blocks swapped.
 * `Matrix.transpose_toBlocks₁₁_of_transpose_eq_neg`: the leading block of a skew-symmetric block
   matrix is skew-symmetric.
+* `Matrix.sub_conjTranspose_eq_fromBlocks`: the blocks of `M - Mᴴ`, for a square block matrix `M`.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -468,6 +476,25 @@ public theorem toBlocks₂₂_map : (M.map f).toBlocks₂₂ = M.toBlocks₂₂.
   (rfl)
 
 end ToBlocksMap
+
+section SumFromBlocks
+
+variable {n o l m α β : Type*} [Fintype n] [Fintype o] [Fintype l] [Fintype m] [DecidableEq n]
+  [DecidableEq o] [DecidableEq l] [DecidableEq m] [Fintype α] [AddCommMonoid β]
+
+/-- A sum over all block matrices is the iterated sum over their four blocks. -/
+public theorem sum_fromBlocks (g : Matrix (n ⊕ o) (l ⊕ m) α → β) :
+    ∑ x, g x = ∑ A, ∑ B, ∑ C, ∑ D, g (fromBlocks A B C D) := by
+  let e : (Matrix n l α × Matrix n m α) × (Matrix o l α × Matrix o m α) ≃
+      Matrix (n ⊕ o) (l ⊕ m) α :=
+    { toFun t := fromBlocks t.1.1 t.1.2 t.2.1 t.2.2
+      invFun x := ((x.toBlocks₁₁, x.toBlocks₁₂), (x.toBlocks₂₁, x.toBlocks₂₂))
+      left_inv t := by simp
+      right_inv := fromBlocks_toBlocks }
+  rw [← e.sum_comp]
+  simp only [e, Equiv.coe_fn_mk, Fintype.sum_prod_type]
+
+end SumFromBlocks
 
 /-- The power of an upper two-block matrix, with its off-diagonal block given by the finite
 convolution of the two diagonal-block powers. -/
@@ -819,6 +846,58 @@ public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B 
   have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
   rw [hM, fromRows_ext_iff]
 
+section ColsOne
+
+variable {n m α : Type*} [DecidableEq n] [DecidableEq m] [Zero α] [One α]
+
+/-- The first columns of the identity matrix are the identity above zero. -/
+@[simp]
+public theorem toCols₁_one : (1 : Matrix (n ⊕ m) (n ⊕ m) α).toCols₁ = fromRows 1 0 :=
+  toCols₁_eq_fromRows_iff.2 ⟨toBlocks₁₁_one, toBlocks₂₁_one⟩
+
+/-- The last columns of the identity matrix are zero above the identity. -/
+@[simp]
+public theorem toCols₂_one : (1 : Matrix (n ⊕ m) (n ⊕ m) α).toCols₂ = fromRows 0 1 :=
+  toCols₂_eq_fromRows_iff.2 ⟨toBlocks₁₂_one, toBlocks₂₂_one⟩
+
+end ColsOne
+
+section ColsMulFromBlocks
+
+variable {o R : Type*} [Fintype m] [Fintype n] [NonUnitalNonAssocSemiring R]
+
+/-- The first columns of `X * fromBlocks A B C D` are `X₁ * A + X₂ * C`, where `X₁` and `X₂` are the
+first and last columns of `X`. -/
+public theorem toCols₁_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m l R)
+    (B : Matrix m p R) (C : Matrix n l R) (D : Matrix n p R) :
+    (X * fromBlocks A B C D).toCols₁ = X.toCols₁ * A + X.toCols₂ * C := by
+  ext i j
+  simp [Matrix.mul_apply, toCols₁, toCols₂]
+
+/-- The last columns of `X * fromBlocks A B C D` are `X₁ * B + X₂ * D`, where `X₁` and `X₂` are the
+first and last columns of `X`. -/
+public theorem toCols₂_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m l R)
+    (B : Matrix m p R) (C : Matrix n l R) (D : Matrix n p R) :
+    (X * fromBlocks A B C D).toCols₂ = X.toCols₁ * B + X.toCols₂ * D := by
+  ext i j
+  simp [Matrix.mul_apply, toCols₁, toCols₂]
+
+end ColsMulFromBlocks
+
+section ConjTranspose
+
+variable {o : Type*} [Star α] (M : Matrix o (m ⊕ n) α)
+
+/-- The first rows of a conjugate transpose are the conjugate transpose of the first columns. -/
+@[simp]
+public theorem toRows₁_conjTranspose : Mᴴ.toRows₁ = M.toCols₁ᴴ := rfl
+
+/-- The last rows of a conjugate transpose are the conjugate transpose of the last columns. -/
+@[simp]
+public theorem toRows₂_conjTranspose : Mᴴ.toRows₂ = M.toCols₂ᴴ := rfl
+
+end ConjTranspose
+
 section RowsCols
 
 variable (M : Matrix (m ⊕ n) (l ⊕ p) α)
@@ -878,6 +957,14 @@ public theorem transpose_toBlocks₁₁_of_transpose_eq_neg {ι κ R : Type*} [N
   rw [← toBlocks₁₁_transpose, hx]
   ext i j
   simp [toBlocks₁₁]
+
+/-- The skew-hermitian matrix `M - Mᴴ` of a block matrix `M` has `M₁₁ - M₁₁ᴴ` and `M₂₂ - M₂₂ᴴ` on
+the diagonal, and `M₁₂ - M₂₁ᴴ` and the negative of its conjugate transpose off the diagonal. -/
+public theorem sub_conjTranspose_eq_fromBlocks {m n α : Type*} [AddGroup α] [StarAddMonoid α]
+    (M : Matrix (m ⊕ n) (m ⊕ n) α) :
+    M - Mᴴ = fromBlocks (M.toBlocks₁₁ - M.toBlocks₁₁ᴴ) (-(M.toBlocks₂₁ᴴ - M.toBlocks₁₂))
+      (M.toBlocks₂₁ᴴ - M.toBlocks₁₂)ᴴ (M.toBlocks₂₂ - M.toBlocks₂₂ᴴ) := by
+  ext (i | i) (k | k) <;> simp [toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]
 
 section FromBlocksOne
 
