@@ -107,7 +107,7 @@ theorem isZero_groupCohomology_cyclicRep_of_apply_eq_inv_conj_of_even {ι : Type
     CategoryTheory.Limits.IsZero (groupCohomology (A.cyclicRep hA) i) := by
   refine isZero_groupCohomology_cyclicRep_of_apply_eq_of_even A hA
     (-MonoidHom.toAdditive (Units.map (starRingEnd ℂ : ℂ →* ℂ))) τ (fun f j ↦ by simp [hAc])
-    (fun x hx ↦ ?_) i hi
+    (fun _ _ x hx ↦ ?_) i hi
   -- a fixed point `x` has `x · conj x = 1`, so it is `y / conj y` by Hilbert 90
   have h1 : (x.toMul : ℂ) * starRingEnd ℂ x.toMul = 1 := by
     have := congrArg (fun z : Additive ℂˣ ↦ ((z.toMul : ℂˣ) : ℂ)) hx
