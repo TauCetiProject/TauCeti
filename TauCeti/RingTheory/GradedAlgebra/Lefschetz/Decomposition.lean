@@ -11,10 +11,12 @@ import TauCeti.Algebra.DirectSum.Internal
 /-!
 # The Lefschetz decomposition in every degree
 
-Let `ℓ` be a degree-one class with hard Lefschetz in top degree `r`. Every degree `n ≤ r` is the
-internal direct sum of the images `ℓ ^ (n - i) * P i` of the primitive subspaces `P i` with
-`i ≤ min n (r - n)`. For `2 * n ≤ r` this is `TauCeti.Lefschetz.isInternal_summand`. Above the
-middle degree the summands are transported from degree `r - n` by the Lefschetz isomorphism.
+Let `ℓ` be a degree-one class with hard Lefschetz in top degree `r`, and assume that every
+degree-zero vector is primitive, as holds when `ℓ ^ (r + 1) = 0`
+(`TauCeti.Lefschetz.primitive_zero`). Every degree `n ≤ r` is the internal direct sum of the
+images `ℓ ^ (n - i) * P i` of the primitive subspaces `P i` with `i ≤ min n (r - n)`. For
+`2 * n ≤ r` this is `TauCeti.Lefschetz.isInternal_summand`. Above the middle degree the summands
+are transported from degree `r - n` by the Lefschetz isomorphism.
 
 The summands of a primitive subspace `P i` in the various degrees form a block, and the degree
 pairing between complementary degrees respects the blocks. From the top degree on, a product of
@@ -30,7 +32,7 @@ algebras to truncated polynomial algebras in two variables, `TauCeti.TruncatedBi
 ## Main results
 
 * `TauCeti.Lefschetz.isInternal_map_primitive_powMul`: the Lefschetz decomposition of every degree
-  `n ≤ r`.
+  `n ≤ r`, when every degree-zero vector is primitive.
 * `TauCeti.Lefschetz.powMul_mul_powMul_eq_zero`: blocks of different primitive degrees multiply to
   zero from the top degree on. `TauCeti.Lefschetz.powMul_mul_powMul_eq_zero_of_lt` needs
   primitivity only of the vector of the higher degree.
@@ -167,8 +169,9 @@ theorem deg_powMul_mul_powMul (him : i ≤ m) (hin : i ≤ n) (hmn : m + n = r) 
   ring
 
 /-- Let `v i` be a family in the primitive subspace of degree `i`, orthogonal for the signed form
-of degree `i` whenever `2 * i ≤ r`. In complementary degrees `m + n = r`, the degree pairing of
-`ℓ ^ (m - i) * v i j` and `ℓ ^ (n - i') * v i' j'` vanishes unless `⟨i, j⟩ = ⟨i', j'⟩`. -/
+of degree `i` whenever `2 * i ≤ r`. For `2 * i ≤ r` and `2 * i' ≤ r`, in complementary degrees
+`m + n = r`, the degree pairing of `ℓ ^ (m - i) * v i j` and `ℓ ^ (n - i') * v i' j'` vanishes
+unless `⟨i, j⟩ = ⟨i', j'⟩`. -/
 theorem deg_powMul_mul_powMul_eq_zero {ι : ℕ → Type*} {v : ∀ i, ι i → primitive ℓ r i}
     (hv : ∀ i, 2 * i ≤ r → Pairwise fun j j' ↦ form ℓ deg r i (v i j) (v i j') = 0)
     {x y : Σ i, ι i} (hxy : x ≠ y) (hx : 2 * x.1 ≤ r) (hy : 2 * y.1 ≤ r)
