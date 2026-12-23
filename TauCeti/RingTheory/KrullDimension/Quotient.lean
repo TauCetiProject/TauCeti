@@ -114,8 +114,8 @@ many.
   local Krull dimension of `Spec R` at `p` is at most the supremum of `dim (R ⧸ q)` over the
   minimal primes `q ≤ p`.
 * `Ideal.height_add_ringKrullDim_quotient_le`: `ht p + dim (R ⧸ p) ≤ dim R` for an ideal `p`.
-* `Ideal.krullDimLE_quotient_of_one_le_height`: the quotient by an ideal of positive height has
-  smaller Krull dimension.
+* `Ideal.krullDimLE_quotient_of_one_le_height`: if `dim R ≤ n + 1`, the quotient by an ideal of
+  positive height has dimension at most `n`.
 * `Ideal.krullDimLE_one_quotient_of_height_eq_one`: the case of a prime of height one in a ring of
   dimension at most two.
 * `Ideal.ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime`: in a unique factorization

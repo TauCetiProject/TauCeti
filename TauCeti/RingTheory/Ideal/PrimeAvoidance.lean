@@ -11,13 +11,20 @@ public import Mathlib.RingTheory.Ideal.Operations
 # Prime avoidance
 
 Mathlib's `Ideal.subset_union_prime` is prime avoidance for an ideal: an ideal contained in a
-finite union of primes is contained in one of them. This file proves the version for a coset
-`a + I` of an ideal, due to Davis: if no prime `p` of a finite family contains both `a` and `I`,
-then some element of `a + I` lies outside every `p`.
+finite union of primes is contained in one of them. This file proves two variants.
 
-It is the step used to move an element of a unimodular row outside every minimal prime of a
-noetherian ring by elementary operations, which drives Bass's bound on the stable range of a
-commutative noetherian ring by its Krull dimension.
+The first is the version for a coset `a + I` of an ideal, due to Davis: if no prime `p` of a finite
+family contains both `a` and `I`, then some element of `a + I` lies outside every `p`. It is the
+step used to move an element of a unimodular row outside every minimal prime of a noetherian ring by
+elementary operations, which drives Bass's bound on the stable range of a commutative noetherian
+ring by its Krull dimension.
+
+The second avoids, besides the primes of a finite family, one further ideal `J` that need not be
+prime. With `J` the ideal of elements vanishing at a prime `p` to order at least two, it gives an
+element of `p` that vanishes there to order exactly one and lies outside finitely many other primes.
+With `J = 0` it gives a nonzero element of an ideal outside finitely many primes, for instance a
+denominator of a fraction. These are the approximation steps for valuations centred at the primes of
+height one of a domain.
 
 ## Main results
 
