@@ -49,6 +49,9 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
+* `Flow.timeChange_one`, `Flow.timeChange_timeChange`: the time change by `1` is the flow, and time
+  changes compose by multiplying the factors.
+* `Flow.reverse_reverse`: reversing a flow twice gives it back.
 * `Flow.reverse_eq_timeChange_neg_one`: the reversed flow is the time change by `-1`.
 * `Flow.reverse_timeChange`, `Flow.timeChange_neg`: reversing a time change by `c` is the time
   change by `c` of the reversed flow, and the time change by `-c` is that of the reversed flow
@@ -251,6 +254,18 @@ theorem timeChange_apply [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ :
     (c t : τ) : ϕ.timeChange c t = ϕ (c * t) :=
   (rfl)
 
+/-- The time change by `1` of a flow is the flow. -/
+@[simp]
+theorem timeChange_one [NonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) :
+    ϕ.timeChange 1 = ϕ :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, one_mul]
+
+/-- The time change by `b` of the time change by `a` is the time change by `a * b`. -/
+@[simp]
+theorem timeChange_timeChange [NonUnitalSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) (a b : τ) :
+    (ϕ.timeChange a).timeChange b = ϕ.timeChange (a * b) :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, timeChange_apply, timeChange_apply, mul_assoc]
+
 /-- The time-`t` map of the reversed flow is the time-`(-t)` map. -/
 @[simp]
 theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (t : τ) :
@@ -262,6 +277,12 @@ rewrites the coerced flow as a whole, so `rw` can use it under a binder over the
 theorem coe_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
     ⇑ϕ.reverse = fun t ↦ ϕ (-t) :=
   funext ϕ.coe_reverse_apply
+
+/-- Reversing a flow twice gives it back. -/
+@[simp]
+theorem reverse_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
+    ϕ.reverse.reverse = ϕ :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, reverse_apply, neg_neg]
 
 /-- The reversed flow is the time change by `-1`. -/
 theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :

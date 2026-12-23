@@ -14,15 +14,12 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
+import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Filtered.Final
-
-import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
-import TauCeti.AlgebraicGeometry.Limits.BaseChange
 
 /-!
 # Line bundles over a limit of schemes
@@ -89,7 +86,8 @@ Presenting the local scheme `Spec 𝒪_{S,s}` as the limit of the principal open
 spreading out of properness in
 `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_isProper_morphismRestrict`) shows that for a
 quasi-compact quasi-separated `f : X ⟶ S`, two line-bundle classes on `X` which agree on
-`X ×_S Spec 𝒪_{S,s}` agree on `f⁻¹ U` for an affine open neighbourhood `U` of `s` (Stacks,
+`X ×_S Spec 𝒪_{S,s}` agree on `f⁻¹ U` for an affine open neighbourhood `U` of `s`
+(`AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_of_pullback_fst_fromSpecStalk`; Stacks,
 Lemma 32.10.2, 01ZR, and Lemma 32.20.3, 0BQ5, for the limit presentation). So the points at which
 two classes agree over the local scheme form an open subset of `S`. In the proof of the theorem of
 the cube (Stacks, 0BF4), this is the final step in showing that the locus where a line bundle on a
@@ -124,6 +122,8 @@ Artinian quotients of `𝒪_{S,s}` or over its completion does not by itself giv
   agree at a common refinement.
 * `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_lineBundleClass_pullback_ι_eq`: classes on
   `X` that agree over `Spec 𝒪_{S,s}` agree over an affine open neighbourhood of `s`.
+* `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_isAmple_pullback_ι`: a class on `X` that is
+  ample over `Spec 𝒪_{S,s}` is ample over an affine open neighbourhood of `s`.
 * `AlgebraicGeometry.Scheme.Hom.isOpen_setOf_lineBundleClass_pullback_fromSpecStalk_eq`: the
   points of `S` over whose local scheme two classes on `X` agree form an open set.
 
@@ -705,53 +705,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
 
-/-- Equality of line-bundle classes over `X ×_S Spec 𝒪_{S,s}` spreads out to `X ×_S V` for an
-affine open neighbourhood `V ⟶ S` of `s`, by presenting `Spec 𝒪_{S,s}` as the limit of the
-principal open neighbourhoods of `s` in an affine open. -/
-private theorem exists_isOpenImmersion_lineBundleClass_pullback_fst_eq {X S : Scheme.{u}}
-    (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] (s : S) {a b : LineBundleClass X}
-    (hab : LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) a =
-      LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) b) :
-    ∃ (V : Scheme.{u}) (g : V ⟶ S), IsOpenImmersion g ∧ IsAffine V ∧ s ∈ Set.range g ∧
-      LineBundleClass.pullback (pullback.fst f g) a =
-        LineBundleClass.pullback (pullback.fst f g) b := by
-  obtain ⟨A, hA, hsA, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
-    (TopologicalSpace.Opens.mem_top s)
-  have hA : IsAffineOpen A := hA
-  let D := hA.specStalkDiagram hsA
-  let c := hA.specStalkCone hsA
-  have hc : IsLimit c := hA.specStalkConeIsLimit hsA
-  let g := hA.specStalkDiagramι hsA
-  -- Base change the presentation along `X ×_S A ⟶ A`; the limit maps to `X ×_S Spec 𝒪_{S,s}`.
-  let t₀ : (Finset (hA.primeIdealOf ⟨s, hsA⟩).asIdeal.primeCompl)ᵒᵖ := Opposite.op ∅
-  let r := pullback.snd f (g t₀)
-  let φ : (c.pullbackOver r).pt ⟶ pullback f (S.fromSpecStalk s) :=
-    (pullbackSymmetry _ _).hom ≫ (pullbackLeftPullbackSndIso f (g t₀) (c.π.app t₀)).hom ≫
-      (pullback.congrHom rfl (hA.specStalkCone_π_app_specStalkDiagramι hsA t₀)).hom
-  have hφ : (c.pullbackOver r).π.app (Over.mk (𝟙 t₀)) ≫ pullback.snd _ _ ≫
-      pullback.fst f (g t₀) = φ ≫ pullback.fst f (S.fromSpecStalk s) := by
-    rw [Cone.pullbackOver_π_app_snd_assoc]
-    simp only [φ, r, g, c, Category.assoc, pullback.congrHom_hom, pullback.lift_fst,
-      Category.comp_id, pullbackLeftPullbackSndIso_hom_fst, pullbackSymmetry_hom_comp_fst_assoc]
-  obtain ⟨j, e, he⟩ := (hc.pullbackOver r).exists_lineBundleClass_pullback_eq_pullback
-    (i := Over.mk (𝟙 t₀))
-    (a := LineBundleClass.pullback (pullback.snd _ _ ≫ pullback.fst f (g t₀)) a)
-    (b := LineBundleClass.pullback (pullback.snd _ _ ≫ pullback.fst f (g t₀)) b) (by
-      simpa only [LineBundleClass.pullback_comp, hφ] using
-        congrArg (LineBundleClass.pullback φ) hab)
-  simp only [LineBundleClass.pullback_comp, Functor.pullbackOver_map_snd_assoc] at he
-  -- The stage `j`, base changed to `X`, maps to the stage `j` of the base-changed diagram.
-  let ψ : pullback f (g j.left) ⟶ pullback (D.map j.hom) r :=
-    (pullback.congrHom rfl (hA.specStalkDiagram_map_specStalkDiagramι hsA j.hom).symm).hom ≫
-      (pullbackLeftPullbackSndIso f (g t₀) (D.map j.hom)).inv ≫ (pullbackSymmetry _ _).hom
-  have hψ : ψ ≫ pullback.snd _ _ ≫ pullback.fst f (g t₀) = pullback.fst f (g j.left) := by
-    simp only [ψ, r, g, D, Category.assoc, pullbackSymmetry_hom_comp_snd_assoc,
-      pullbackLeftPullbackSndIso_inv_fst, pullback.congrHom_hom, pullback.lift_fst,
-      Category.comp_id]
-  refine ⟨D.obj j.left, g j.left, inferInstance, inferInstance,
-    Scheme.Hom.mem_opensRange.mp (hA.mem_opensRange_specStalkDiagramι hsA j.left), ?_⟩
-  rw [← hψ, ← LineBundleClass.pullback_comp ψ _ a, ← LineBundleClass.pullback_comp ψ _ b, he]
-
 /-- **Spreading out equality of line-bundle classes from a local scheme.** Let `f : X ⟶ S` be
 quasi-compact and quasi-separated, and let `s` be a point of `S`. If two line-bundle classes on
 `X` have equal pullbacks to `X ×_S Spec 𝒪_{S,s}`, then they have equal restrictions to `f⁻¹ U` for
@@ -761,15 +714,28 @@ theorem exists_isAffineOpen_lineBundleClass_pullback_ι_eq {X S : Scheme.{u}} (f
     (hab : LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) a =
       LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) b) :
     ∃ U : S.Opens, IsAffineOpen U ∧ s ∈ U ∧
-      LineBundleClass.pullback (f ⁻¹ᵁ U).ι a = LineBundleClass.pullback (f ⁻¹ᵁ U).ι b := by
-  obtain ⟨V, g, _, _, hs, hg⟩ := exists_isOpenImmersion_lineBundleClass_pullback_fst_eq f s hab
-  -- `f⁻¹ U` is the image of the open immersion `X ×_S V ⟶ X`, for the image `U` of `V` in `S`.
-  have hrange : Set.range (f ⁻¹ᵁ g.opensRange).ι ⊆ Set.range (pullback.fst f g) := by
-    rw [Scheme.Opens.range_ι, Scheme.Pullback.range_fst, Scheme.Hom.coe_preimage,
-      Scheme.Hom.coe_opensRange]
-  refine ⟨g.opensRange, isAffineOpen_opensRange g, hs, ?_⟩
-  rw [← IsOpenImmersion.lift_fac (pullback.fst f g) _ hrange, ← LineBundleClass.pullback_comp,
-    ← LineBundleClass.pullback_comp, hg]
+      LineBundleClass.pullback (f ⁻¹ᵁ U).ι a = LineBundleClass.pullback (f ⁻¹ᵁ U).ι b :=
+  exists_isAffineOpen_of_pullback_fst_fromSpecStalk f s
+    (fun g ↦ LineBundleClass.pullback g a = LineBundleClass.pullback g b)
+    (fun e _ g hg ↦ by rw [← LineBundleClass.pullback_comp, hg, LineBundleClass.pullback_comp])
+    (fun hc _ g hg ↦ by
+      simp only [← LineBundleClass.pullback_comp] at hg ⊢
+      exact hc.exists_lineBundleClass_pullback_eq_pullback hg) hab
+
+/-- **Spreading out ampleness from a local scheme.** Let `f : X ⟶ S` be quasi-compact and
+quasi-separated, and let `s` be a point of `S`. If the pullback of a line-bundle class on `X` to
+`X ×_S Spec 𝒪_{S,s}` is ample, then its restriction to `f⁻¹ U` is ample for some affine open
+neighbourhood `U` of `s`. -/
+theorem exists_isAffineOpen_isAmple_pullback_ι {X S : Scheme.{u}} (f : X ⟶ S)
+    [QuasiCompact f] [QuasiSeparated f] (s : S) {a : LineBundleClass X}
+    (ha : (LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) a).IsAmple) :
+    ∃ U : S.Opens, IsAffineOpen U ∧ s ∈ U ∧ (LineBundleClass.pullback (f ⁻¹ᵁ U).ι a).IsAmple :=
+  exists_isAffineOpen_of_pullback_fst_fromSpecStalk f s
+    (fun g ↦ (LineBundleClass.pullback g a).IsAmple)
+    (fun e _ g hg ↦ by simpa only [← LineBundleClass.pullback_comp] using hg.pullback e)
+    (fun hc _ g hg ↦ by
+      simp only [← LineBundleClass.pullback_comp] at hg ⊢
+      exact hc.exists_isAmple_pullback hg) ha
 
 /-- **The locus of equality over local schemes is open.** For a quasi-compact quasi-separated
 `f : X ⟶ S` and two line-bundle classes on `X`, the set of points `s` of `S` at which the classes
