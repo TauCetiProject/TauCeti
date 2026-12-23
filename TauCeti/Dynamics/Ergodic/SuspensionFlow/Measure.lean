@@ -344,8 +344,8 @@ theorem isProbabilityMeasure_suspensionProbability [NeZero μ] (hr : Integrable 
   rw [suspensionProbability_def, smul_apply, smul_eq_mul,
     ENNReal.inv_mul_cancel suspensionMeasure_univ_ne_zero (measure_ne_top _ _)]
 
-/-- If `T` preserves the s-finite measure `μ`, the suspension flow preserves the normalised suspension
-measure. -/
+/-- If `T` preserves the s-finite measure `μ`, the suspension flow preserves the normalised
+suspension measure. -/
 theorem vaddInvariantMeasure_suspensionProbability [SFinite μ] (h : IsSuspensionRoof T r)
     (hT : MeasurePreserving T μ μ) :
     VAddInvariantMeasure ℝ (SuspensionSpace h) (suspensionProbability h μ) := by
