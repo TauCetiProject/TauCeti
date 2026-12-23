@@ -11,16 +11,19 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.LineBundle
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Place.Hom
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 import TauCeti.FieldTheory.FunctionField.Automorphism.PointDifference
 
 /-!
 # Automorphisms with constant point displacement
 
-An automorphism of a regular proper curve of genus at least two is the identity if the
-line-bundle class of its displacement of a closed point is independent of that point.
-It suffices to test this at `2g + 3` rational points. Over an algebraically closed field,
-the criterion applies to all closed points without a rationality hypothesis.
+Let `σ` be a `k`-automorphism of a regular proper curve over a field `k` of genus
+`g ≥ 2`. If the line-bundle class of the displacement `σP - P` takes the same value at
+`2g + 3` rational closed points `P` as at some closed point `P₀`, then `σ` is the identity.
+Over an algebraically closed field, it suffices that this class is the same at all closed
+points. Over a general field there may be too few rational points to apply the finite-set
+criterion.
 
 For the Abel–Jacobi map `φ` based at `P₀`, the condition is
 `φ(σP) = φ(σP₀) + φ(P)`. This is the pointwise conclusion supplied by rigidity for
@@ -63,8 +66,7 @@ theorem hom_eq_id_of_forall_toLineBundleClass_pointDifference_eq
     (hcard : 2 * TauCeti.genus k X.functionField + 3 ≤ S.card) : σ.hom = 𝟙 X := by
   classical
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  have hex := (UniversallyClosed.eq_valuativeCriterion.le _ _
-    (X ↘ Spec (.of k)) inferInstance).1
+  have hex := UniversallyClosed.valuativeCriterion_existence (X ↘ Spec (.of k))
   have hdim := hX.out
   have hF := isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_one
     k hdim P₀.property
@@ -117,8 +119,7 @@ theorem hom_eq_id_of_forall_toLineBundleClass_pointDifference_eq_of_isAlgClosed
     σ.hom = 𝟙 X := by
   classical
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  have hex := (UniversallyClosed.eq_valuativeCriterion.le _ _
-    (X ↘ Spec (.of k)) inferInstance).1
+  have hex := UniversallyClosed.valuativeCriterion_existence (X ↘ Spec (.of k))
   have hF := isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_one
     k hX.out P₀.property
   let e := CodimensionOnePoint.equivPlace (k := k) hex hX.out
