@@ -164,6 +164,7 @@ variable {A : Type*} [Ring A] [Algebra O A] {c : G →* G} {J' : Finset I} {γ �
   {s : I → O}
 
 /-- Membership in the tie relations: a tie relation at `v ∈ J'` or at its conjugate. -/
+@[simp]
 theorem mem_tieRelations_iff {R : G →₀ A} :
     R ∈ tieRelations A c J' γ φ s ↔ ∃ v ∈ J', R = cocycleTieRelation A (γ v) (φ v) (s v) ∨
       R = cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v) :=
@@ -188,7 +189,7 @@ theorem tieRelations_mono {J'' : Finset I} (h : J' ⊆ J'') :
 @[simp]
 theorem tieRelations_empty : tieRelations A c ∅ γ φ s = ∅ := by
   ext R
-  simp [mem_tieRelations_iff]
+  simp
 
 /-- The tie relations at `insert v J'` are the two relations at `v` and those at `J'`. -/
 theorem tieRelations_insert [DecidableEq I] (v : I) :
@@ -196,7 +197,7 @@ theorem tieRelations_insert [DecidableEq I] (v : I) :
       {cocycleTieRelation A (γ v) (φ v) (s v),
         cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v)} ∪ tieRelations A c J' γ φ s := by
   ext R
-  simp [mem_tieRelations_iff]
+  simp
 
 /-- The tie relations at `J'` depend only on the elements and the slopes at the members of
 `J'`. -/
@@ -220,7 +221,7 @@ theorem mem_cocycleSelmerModule_union_tieRelations_iff {V : Type*} [TopologicalS
       (Set.range fun v : J' ↦ cocycleTieRelation A (γ v) (φ v) (s v)) ∪
         Set.range fun v : J' ↦ cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v) := by
     ext R
-    simp [mem_tieRelations_iff, and_or_left, exists_or, eq_comm]
+    simp [and_or_left, exists_or, eq_comm]
   rw [h, ← Set.union_assoc, mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff,
     mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff, and_assoc, ← forall_and,
     Subtype.forall]

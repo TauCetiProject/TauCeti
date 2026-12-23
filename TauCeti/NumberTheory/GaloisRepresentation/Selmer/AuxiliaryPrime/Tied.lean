@@ -44,8 +44,9 @@ input of the tie relations `TauCeti.tieRelations`, which cut the tied Selmer mod
 
 ## Main statements
 
-* `TauCeti.GaloisRep.IsTiedPrimes.singleton`: a prime with auxiliary prime data is a set of tied
-  primes on its own.
+* `TauCeti.GaloisRep.IsTiedPrimes.singleton`: a prime `P₀` with auxiliary prime data and slope
+  `0`, with `{P₀}` auxiliary for `S₀`, `φ P₀ ∈ W` and no place of `S₀` containing its norm, forms a
+  set of tied primes `{P₀}`.
 * `TauCeti.GaloisRep.IsTiedPrimes.insert_of_isNewAuxiliaryPrime`: adding a new auxiliary prime
   to a set of tied primes gives a set of tied primes.
 
