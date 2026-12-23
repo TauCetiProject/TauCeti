@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.Algebra.Homology.Endomorphism.SubOneComplex
@@ -124,17 +125,14 @@ variable {k : Type*} [CommRing k] [Algebra k S]
   (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
 
 /-- The Frobenius differential over any base ring whose image is fixed by the shift. -/
-noncomputable def frobeniusSubOneOfAlgebra : Module.End k M.carrier where
-  toFun := M.frobeniusSubOne
-  map_add' := map_add _
-  map_smul' t x := by
-    simp only [frobeniusSubOne_apply, RingHom.id_apply, ← IsScalarTower.algebraMap_smul S t,
-      LinearMap.map_smulₛₗ, hσ, smul_sub]
+noncomputable def frobeniusSubOneOfAlgebra : Module.End k M.carrier :=
+  M.frobenius.toLinearMapOfMapAlgebraMap hσ - 1
 
 @[simp]
 theorem frobeniusSubOneOfAlgebra_apply (m : M.carrier) :
-    M.frobeniusSubOneOfAlgebra hσ m = M.frobenius m - m :=
-  M.frobeniusSubOne_apply m
+    M.frobeniusSubOneOfAlgebra hσ m = M.frobenius m - m := by
+  rw [frobeniusSubOneOfAlgebra, LinearMap.sub_apply, LinearMap.coe_toLinearMapOfMapAlgebraMap,
+    one_apply_eq_self]
 
 /-- Restricting the differential to constants preserves the fixed-vector criterion. -/
 theorem mem_ker_frobeniusSubOneOfAlgebra {m : M.carrier} :
