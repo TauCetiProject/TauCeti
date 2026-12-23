@@ -146,17 +146,11 @@ private theorem isStronglyPredictable_glue {mΩ : MeasurableSpace Ω} {ℱ : Fil
 private theorem isCadlag_glue [TopologicalSpace ι] [OrderClosedTopology ι] (hb : Monotone b)
     (hbt : Tendsto b atTop atTop) (hX : ∀ n ω, IsCadlag (X n · ω)) (ω : Ω) :
     IsCadlag (glue X · ω) := by
-  -- `continuous_projIcc` assumes the order topology, which is not needed
-  have hproj (n : ℕ) : Continuous (projIcc ⊥ (b n) bot_le) :=
-    continuous_induced_rng.2 (by
-      simpa only [Function.comp_def, coe_projIcc, id_eq] using
-        continuous_const.max (continuous_const.min continuous_id))
   have hsum (k : ℕ) : IsCadlag ((∑ n ∈ Finset.range (k + 1), increment X n) · ω) :=
     sum_increment_induction (P := fun Y ↦ IsCadlag (Y · ω)) IsCadlag.const .add .sub
       (fun w h ↦ by simpa only [min_comm w] using h.comp_min_const w)
       (fun n ↦ by
-        simpa only [IccExtend, Function.comp_def] using
-          (hX n ω).comp_monotone (monotone_projIcc bot_le) (hproj n)) _
+        simpa only [IccExtend, Function.comp_def] using (hX n ω).IccExtend bot_le) _
   refine isCadlag_iff_forall_comp_min_const.2 fun u ↦ ?_
   obtain ⟨k, hk⟩ := (hbt.eventually_ge_atTop u).exists
   simpa only [glue_eq_sum hb ((min_le_right _ u).trans hk)] using (hsum k).comp_min_const u

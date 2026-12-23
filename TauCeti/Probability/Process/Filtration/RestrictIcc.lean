@@ -33,6 +33,9 @@ restricted along the inclusion `Set.Icc ⊥ b → ι`. A process `Y` on `[⊥, b
   (`MeasureTheory.IsStronglyPredictable.restrictIcc`), and so is the extension of a strongly
   predictable process on `[⊥, b]` (`MeasureTheory.IsStronglyPredictable.IccExtend`).
 
+For paths, the extension of a càdlàg path on `[⊥, b]` is càdlàg: this is `IsCadlag.IccExtend`, in
+`TauCeti/Topology/Order/Cadlag.lean`.
+
 ## Provenance
 
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
