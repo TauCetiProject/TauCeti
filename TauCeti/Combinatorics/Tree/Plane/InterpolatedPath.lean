@@ -77,10 +77,8 @@ theorem driftCorrected_interpolate_lukasiewiczPath (hsum : w.sum + 1 = w.length)
     driftCorrected (interpolate w.length fun k ↦ (w.lukasiewiczPath k : ℝ) / c) =
       interpolate w.length (fun k ↦ (w.lukasiewiczPath k : ℝ) / c) +
         c⁻¹ • ContinuousMap.subtypeVal I := by
-  have hend : w.lukasiewiczPath w.length = -1 := by
-    simpa using List.lukasiewiczPath_length_eq_neg_iff.2 hsum
   ext t
-  simp [hend]
+  simp [List.lukasiewiczPath_length_eq_neg_one hsum]
   ring
 
 /-- If `w.sum + 1 = w.length`, the first minimum over `k ≤ w.length` of the drift-corrected
@@ -96,8 +94,7 @@ private theorem lukasiewiczPath_add_div_vervaatIndex_mod_length (hsum : w.sum + 
         w.lukasiewiczPath k + (k : ℝ) / w.length := by
   have hw : w ≠ [] := by rintro rfl; simp at hsum
   have hn : (0 : ℝ) < w.length := by exact_mod_cast List.length_pos_iff.2 hw
-  have hend : w.lukasiewiczPath w.length = -1 := by
-    simpa using List.lukasiewiczPath_length_eq_neg_iff.2 hsum
+  have hend := List.lukasiewiczPath_length_eq_neg_one hsum
   obtain ⟨-, hMn, hlt, hle⟩ := (List.vervaatIndex_eq_iff hw).1 rfl
   have hdiv (k : ℕ) : 0 ≤ (k : ℝ) / w.length := by positivity
   rcases hMn.eq_or_lt with hM | hM
@@ -138,12 +135,10 @@ theorem natCast_mul_firstArgmin_driftCorrected_interpolate_lukasiewiczPath
     (w.length : ℝ) * firstArgmin (driftCorrected
         (interpolate w.length fun k ↦ (w.lukasiewiczPath k : ℝ) / c)) =
       (w.vervaatIndex % w.length : ℕ) := by
-  have hend : w.lukasiewiczPath w.length = -1 := by
-    simpa using List.lukasiewiczPath_length_eq_neg_iff.2 hsum
   have hf (k : ℕ) : (w.lukasiewiczPath k : ℝ) / c - (k : ℝ) / w.length *
       ((w.lukasiewiczPath w.length : ℝ) / c - (w.lukasiewiczPath 0 : ℝ) / c) =
         (w.lukasiewiczPath k + (k : ℝ) / w.length) / c := by
-    simp [hend]
+    simp [List.lukasiewiczPath_length_eq_neg_one hsum]
     ring
   obtain ⟨hlt, hle⟩ := lukasiewiczPath_add_div_vervaatIndex_mod_length hsum
   rw [driftCorrected_interpolate]

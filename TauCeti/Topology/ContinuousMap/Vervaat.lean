@@ -420,8 +420,7 @@ theorem natCast_mul_firstArgmin_interpolate {n m : ℕ} {f : ℕ → ℝ} (hm : 
   -- positive weight on `f k`.
   have hstrict (s : I) (hs : s < u) : f m < interpolate n f s := by
     have hs' : (n : ℝ) * s < m := hu ▸ mul_lt_mul_of_pos_left hs hn'
-    have h₀ := Nat.floor_le (mul_nonneg n.cast_nonneg (nonneg s))
-    have h₁ := Nat.lt_floor_add_one ((n : ℝ) * s)
+    obtain ⟨h₀, h₁⟩ := natCast_mul_mem_Ico_floor n s
     rw [interpolate_apply_of_mem_Icc f ⟨h₀, h₁.le⟩]
     have hk : ⌊(n : ℝ) * s⌋₊ < m := by exact_mod_cast h₀.trans_lt hs'
     nlinarith [hlt _ hk, hle' _ (hk.trans_le hm)]
@@ -454,7 +453,7 @@ theorem cyclicShift_interpolate {n m : ℕ} (f : ℕ → ℝ) {u : I} (hu : (n :
   have hFn : F n = f n - f 0 := by rw [hF_wrap (by omega), Nat.add_sub_cancel]; ring
   ext s
   obtain ⟨k, hs⟩ : ∃ k : ℕ, (n : ℝ) * s ∈ Icc (k : ℝ) (k + 1) :=
-    ⟨_, Nat.floor_le (mul_nonneg n.cast_nonneg (nonneg s)), (Nat.lt_floor_add_one _).le⟩
+    ⟨_, Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s)⟩
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hfu : driftCorrected (interpolate n f) u = f m - u * (f n - f 0) := by
     simp [interpolate_apply_of_mul_eq f hu]

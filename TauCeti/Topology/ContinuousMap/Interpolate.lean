@@ -163,13 +163,18 @@ theorem tendsto_interpolate (x : C(I, ℝ)) :
 @[simp] theorem interpolate_apply_one (n : ℕ) (f : ℕ → ℝ) : interpolate n f 1 = f n :=
   interpolate_apply_of_mul_eq f (by simp)
 
+/-- For `s` in `[0, 1]`, the time `n s` lies in the grid interval `[k, k + 1)` with
+`k = ⌊n s⌋₊`. -/
+theorem natCast_mul_mem_Ico_floor (n : ℕ) (s : I) :
+    (n : ℝ) * s ∈ Ico (⌊(n : ℝ) * s⌋₊ : ℝ) (⌊(n : ℝ) * s⌋₊ + 1) :=
+  (Nat.floor_eq_iff (mul_nonneg n.cast_nonneg (nonneg s))).1 rfl
+
 /-- The interpolation at speed `n` samples, at the time `n s`, the interpolation of the sequence
 on the real line. -/
 theorem interpolate_apply_eq_linearInterpolate (n : ℕ) (f : ℕ → ℝ) (s : I) :
     interpolate n f s = linearInterpolate f (n * s) := by
   rw [linearInterpolate_def]
-  exact interpolate_apply_of_mem_Icc f
-    ⟨Nat.floor_le (mul_nonneg n.cast_nonneg (nonneg s)), (Nat.lt_floor_add_one _).le⟩
+  exact interpolate_apply_of_mem_Icc f (Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s))
 
 /-- The interpolation at speed `n` depends only on the values `f 0, …, f n`. -/
 theorem interpolate_congr {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k = g k) :

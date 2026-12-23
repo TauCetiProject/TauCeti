@@ -235,6 +235,11 @@ theorem lukasiewiczPath_length_eq_neg_iff {w : List ℕ} {r : ℕ} :
   rw [lukasiewiczPath_length]
   omega
 
+/-- If the letters of a word add up to its length minus one, its path ends at `-1`. -/
+theorem lukasiewiczPath_length_eq_neg_one {w : List ℕ} (hsum : w.sum + 1 = w.length) :
+    w.lukasiewiczPath w.length = -1 := by
+  simpa using lukasiewiczPath_length_eq_neg_iff.2 hsum
+
 /-- After time `w.length` the path stays at its final value. -/
 theorem lukasiewiczPath_of_length_le {w : List ℕ} {j : ℕ} (hj : w.length ≤ j) :
     w.lukasiewiczPath j = w.lukasiewiczPath w.length := by
