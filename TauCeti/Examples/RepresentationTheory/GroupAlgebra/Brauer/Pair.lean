@@ -59,10 +59,10 @@ theorem ofBlock_blockTwoS₃_le_iff {P : BrauerPair (ZMod 2) S₃ 2} :
   BrauerPair.ofBlock_le_iff_eq_of_isDefectGroup_bot _ isDefectGroup_blockTwoS₃_bot
 
 /-- **Check.** `(⟨s⟩, 1)` is not a Brauer pair for the block `ρ + ρ²` of `𝔽₂[S₃]`. -/
-theorem not_ofBlock_blockTwoS₃_le_zpowers_s_one (hQ : IsPGroup 2 (Subgroup.zpowers s)) :
+theorem not_ofBlock_blockTwoS₃_le_zpowers_s_one :
     ¬ .ofBlock 2 isBlockIdempotent_blockTwoS₃ ≤
-      BrauerPair.ofIsPGroupCentralizer (by rw [CharP.cast_eq_zero]; simp) hQ
-        isPGroup_centralizer_zpowers_s := fun h => by
+      BrauerPair.ofIsPGroupCentralizer (by rw [CharP.cast_eq_zero]; simp)
+        isDefectGroup_blockOneS₃_zpowers_s.isPGroup isPGroup_centralizer_zpowers_s := fun h => by
   have h1 := congrArg BrauerPair.subgroup (ofBlock_blockTwoS₃_le_iff.1 h)
   rw [BrauerPair.subgroup_ofIsPGroupCentralizer, BrauerPair.subgroup_ofBlock,
     Subgroup.zpowers_eq_bot] at h1
