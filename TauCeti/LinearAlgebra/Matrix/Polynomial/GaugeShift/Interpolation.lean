@@ -11,12 +11,14 @@ public import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.Row
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Matrix.Range
 import Mathlib.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.Polynomial.RightFactor
+import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Interpolation for the inverse right-factor gauge shift
 
-Choose one point `z i` for each matrix index `i` and assume that each evaluation `A(z i)`
+To construct the gauge, choose one point `z i` for each matrix index `i` and assume that
+each evaluation `A(z i)`
 has a one-dimensional kernel. This holds in particular at simple determinant zeros.
 Write `H i` for the evaluation images. For the shifted construction both `q` and all
 chosen points are nonzero. The section `x - t⁻¹ y` has prescribed value `x` at infinity.
@@ -24,8 +26,13 @@ Its values at `q * z i` must lie in `H i`. The intersection of these hyperplanes
 exactly when each value at infinity determines a unique section of this form.
 
 In that case the sections are the columns and linear combinations of columns of a unique
-gauge `I - t⁻¹ B`. The left kernel rows give the corresponding left linear
-factor of `A`. With this factorization, the transport to the shifted system is given
+gauge `I - t⁻¹ B`.
+
+Once a gauge is given, factorization needs only the trivial intersection and the
+image conditions. The nodes can be indexed by any type and the images can have any
+codimension. Even zero values of the nodes or multiplier are allowed in this algebraic
+step. The constant remainder of left division has every column in every image, so it
+vanishes. With this factorization, the transport to the shifted system is given
 by `Matrix.map_rescale_rightFactorGaugeRatFunc_mul_mul_inv`.
 
 ## References
@@ -147,32 +154,51 @@ theorem existsUnique_rightFactorGauge_mulVec_mem
   simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V u]
   exact existsUnique_eq
 
-/-- Interpolation at the shifted points determines a left linear factor. -/
-theorem exists_eq_charmatrix_mul_of_rightFactorGauge_mulVec_mem_range
-    (A : Matrix n n K[X]) (z : n → Kˣ)
-    (q : Kˣ)
-    (hz : ∀ i, Module.finrank K (LinearMap.ker (A.map (eval (z i : K))).mulVecLin) = 1)
-    (h : ⨅ i, LinearMap.range (A.map (eval (z i : K))).mulVecLin = ⊥)
-    (B : Matrix n n K)
-    (hB : ∀ i x, rightFactorGauge ((q * z i : Kˣ) : K) B *ᵥ x ∈
-      LinearMap.range (A.map (eval (z i : K))).mulVecLin) :
-    ∃ M : Matrix n n K[X], A = charmatrix ((q : K)⁻¹ • B) * M := by
-  obtain ⟨V, hC⟩ := exists_gl_mem_iff_of_finrank_quotient_eq_one
-    (fun i ↦ (A.map (eval (z i : K))).mulVecLin.range)
-    (fun i ↦ (LinearMap.finrank_quotient_range_eq_finrank_ker _).trans (hz i)) h
-  simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V (fun i => q * z i)] at hB
-  subst B
-  have hs : V⁻¹.val * diagonal (fun i ↦ ((q * z i : Kˣ) : K)) * V.val =
-      (q : K) • (V⁻¹.val * diagonal (fun i ↦ (z i : K)) * V.val) := by
-    rw [← smul_mul_assoc, ← mul_smul_comm, ← diagonal_smul]
-    simp only [Pi.smul_def, smul_eq_mul, Units.val_mul]
-  rw [hs, inv_smul_smul₀ q.ne_zero, exists_charmatrix_conj_diagonal_mul_iff]
-  intro i
-  funext j
-  have he := (hC i (A.map (eval (z i : K)) *ᵥ Pi.single j 1)).mp
-    (LinearMap.mem_range_self _ (Pi.single j 1))
-  simpa only [mulVec_apply, row_apply', dotProduct_mulVec, dotProduct_single_one,
-    Pi.zero_apply] using he
+/-- A left linear factor exists if its evaluated columns lie in the images of the
+evaluated polynomial matrix and those images have trivial intersection. -/
+theorem exists_eq_charmatrix_mul_of_mulVec_mem_range {ι : Type*}
+    (A : Matrix n n K[X]) (z : ι → K)
+    (h : ⨅ i, LinearMap.range (A.map (eval (z i))).mulVecLin = ⊥)
+    (D : Matrix n n K)
+    (hD : ∀ i x, (scalar n (z i) - D) *ᵥ x ∈ LinearMap.range (A.map (eval (z i))).mulVecLin) :
+    ∃ M : Matrix n n K[X], A = charmatrix D * M := by
+  obtain ⟨M, R, he⟩ : ∃ M : Matrix n n K[X], ∃ R : Matrix n n K,
+      charmatrix D * M + R.map C = A := by
+    refine ⟨(Aᵀ.divByCharmatrixRight Dᵀ)ᵀ, (Aᵀ.evalRight Dᵀ)ᵀ, ?_⟩
+    simpa only [transpose_add, transpose_mul, ← charmatrix_transpose, transpose_transpose,
+      transpose_map] using congrArg transpose (divByCharmatrixRight_mul_add_evalRight Aᵀ Dᵀ)
+  have hr : R = 0 := by
+    apply Matrix.ext_of_mulVec_single
+    intro j
+    rw [zero_mulVec, ← Submodule.mem_bot K, ← h, Submodule.mem_iInf]
+    intro i
+    have hu := congrArg (fun T ↦ T.map (eval (z i))) he
+    rw [← coe_evalRingHom, Matrix.map_add _ (map_add (evalRingHom (z i))),
+      Matrix.map_mul, coe_evalRingHom,
+      map_eval_charmatrix, Matrix.map_map] at hu
+    rw [show eval (z i) ∘ C = id from funext (fun _ ↦ eval_C), Matrix.map_id] at hu
+    rw [eq_sub_of_add_eq' hu, sub_mulVec, ← mulVec_mulVec]
+    exact Submodule.sub_mem _ (LinearMap.mem_range_self _ _) (hD i _)
+  exact ⟨M, by simpa [hr] using he.symm⟩
 
+/-- Interpolation at the shifted points determines a left linear factor. At a zero
+shifted point the gauge evaluates to the identity, forcing the image to be full. -/
+theorem exists_eq_charmatrix_mul_of_rightFactorGauge_mulVec_mem_range {ι : Type*}
+    (A : Matrix n n K[X]) (z : ι → K) (q : K)
+    (h : ⨅ i, LinearMap.range (A.map (eval (z i))).mulVecLin = ⊥)
+    (B : Matrix n n K)
+    (hB : ∀ i x, rightFactorGauge (q * z i) B *ᵥ x ∈
+      LinearMap.range (A.map (eval (z i))).mulVecLin) :
+    ∃ M : Matrix n n K[X], A = charmatrix (q⁻¹ • B) * M := by
+  apply exists_eq_charmatrix_mul_of_mulVec_mem_range A z h
+  intro i x
+  by_cases hz : z i = 0
+  · simpa only [hz, mul_zero, rightFactorGauge_def, _root_.inv_zero, zero_smul, sub_zero,
+      one_mulVec]
+      using hB i ((scalar n (z i) - q⁻¹ • B) *ᵥ x)
+  have he : scalar n (z i) - q⁻¹ • B = z i • rightFactorGauge (q * z i) B := by
+    simp [rightFactorGauge_def, smul_sub, smul_smul, hz, Matrix.scalar_apply, smul_one_eq_diagonal]
+  rw [he, smul_mulVec]
+  exact Submodule.smul_mem _ _ (hB i x)
 
 end Matrix
