@@ -35,7 +35,7 @@ All completion statements use the canonical algebra structures of the `AdicCompl
 scope, and the rational place below `v` is any height-one prime `u` of `ℤ` under `v`.
 
 The facts that only need `v` to stay prime in `F` are proved for such inert `v` in
-`TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex` and
+`TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index` and
 `TauCeti.NumberTheory.NumberField.Ideal.Inert.Completion`; this file specializes them.
 
 ## Main results

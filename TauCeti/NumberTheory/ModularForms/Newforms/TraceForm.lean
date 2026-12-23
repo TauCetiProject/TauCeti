@@ -189,23 +189,17 @@ theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
     galoisConjugate_val]
 
 /-- **Conjugate newforms have the same trace form**: `φ` identifies `K_f` with the coefficient
-field `φ(K_f)` of `f^φ` (`CoefficientField_galoisConjugate`), so the embeddings `ψ` of the latter
+field of `f^φ` (`coefficientFieldEquivGaloisConjugate`), so the embeddings `ψ` of the latter
 are those of `K_f` composed with `φ⁻¹`, and the conjugate of `f^φ` by `ψ` is the conjugate of `f`
-by `ψ ∘ φ`. -/
+by `ψ ∘ φ` (`galoisConjugate_galoisConjugate`). -/
 @[simp]
 theorem traceForm_galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ) :
     (f.galoisConjugate φ).traceForm = f.traceForm := by
-  -- `φ`, as an isomorphism of `K_f` onto the coefficient field `φ(K_f)` of `f^φ`
-  let e : CoefficientField f ≃ₐ[ℚ] CoefficientField (f.galoisConjugate φ) :=
-    φ.equivFieldRange.trans
-      (IntermediateField.equivOfEq (f.CoefficientField_galoisConjugate φ).symm)
-  have he (n : ℕ+) : e ⟨_, coeff_mem_CoefficientField f n⟩ =
-      ⟨_, coeff_mem_CoefficientField (f.galoisConjugate φ) n⟩ :=
-    Subtype.ext (f.qExpansion_coeff_galoisConjugate φ n).symm
   rw [traceForm_eq_sum, traceForm_eq_sum]
-  refine Fintype.sum_equiv (e.symm.arrowCongr AlgEquiv.refl) _ _ fun ψ ↦
-    congrArg (fun g : Newform N k ↦ g.toCuspForm) (galoisConjugate_eq_iff.mpr fun n ↦ ?_)
-  simp [he]
+  refine Fintype.sum_equiv ((f.coefficientFieldEquivGaloisConjugate φ).symm.arrowCongr
+    AlgEquiv.refl) _ _ fun ψ ↦ ?_
+  rw [galoisConjugate_galoisConjugate, AlgEquiv.arrowCongr_apply, AlgEquiv.symm_symm,
+    AlgEquiv.refl_toAlgHom, AlgHom.id_comp]
 
 /-! ### Separation -/
 

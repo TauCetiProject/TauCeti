@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Data.ZMod.Eight
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -175,16 +176,8 @@ their signs is `-1`. -/
 theorem IsJordanSplitting.sum_if_constituentSign_eq_neg_one
     (h : B.IsJordanSplitting 2 N) (u : Finset ℕ) :
     (∑ i ∈ u, if h.constituentSign i = -1 then (4 : ZMod (2 ^ 3)) else 0) =
-      if ∏ i ∈ u, h.constituentSign i = -1 then 4 else 0 := by
-  classical
-  induction u using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, ih]
-    rcases h.constituentSign_eq_one_or_neg_one a with h1 | h1 <;>
-      rcases Finset.prod_eq_one_or_neg_one s fun i _ ↦ h.constituentSign_eq_one_or_neg_one i with
-        h2 | h2 <;>
-      (rw [h1, h2]; decide)
+      if ∏ i ∈ u, h.constituentSign i = -1 then 4 else 0 :=
+  ZMod.sum_ite_eq_neg_one_eq_ite_prod_eq_neg_one u fun i _ ↦ h.constituentSign_eq_one_or_neg_one i
 
 /-- The product of `h.constituentSign` over a finite set `u` is `-1` iff the sum of `4` over the
 indices in `u` with sign `-1` equals `4` in `ZMod 8`. -/

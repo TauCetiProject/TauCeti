@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Immersion
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 
 /-!
 # Metrics induced along diffeomorphisms and local isometries, and naturality of curvature
@@ -32,6 +33,8 @@ is invertible at every point, such as a reparametrisation of the `ℝ` factor of
 
 * `Diffeomorph.immersionMetricRiemannianIsometry`: a diffeomorphism `Φ` as a Riemannian isometry
   from the metric `Φ^* g` it induces to `g`. No regularity of `g` is needed.
+* `Diffeomorph.withMetricPullbackRiemannianIsometry`: the same isometry between the copies
+  `TauCeti.WithMetric` of `M` carrying the smooth pullback `Φ^* g` and of `N` carrying `g`.
 * `TauCeti.RiemannianIsometry.immersionMetric_eq`,
   `TauCeti.IsLocalRiemannianIsometry.immersionMetric_eq`: a Riemannian isometry, or a local
   Riemannian isometry, induces the metric its source already has.
@@ -125,6 +128,38 @@ theorem TauCeti.IsLocalRiemannianIsometry.immersionMetric_eq {f : M → N}
   TauCeti.immersionMetric_eq_of_inner_mfderiv hf.inner_mfderiv
 
 end Isometry
+
+namespace Diffeomorph
+
+open TauCeti TauCeti.WithMetric
+
+variable [FiniteDimensional ℝ F] [IsManifold I 1 M] [IsManifold J 1 N] {n : ℕ∞ω}
+
+/-- A diffeomorphism `Φ : M → N` is a Riemannian isometry from the copy of `M` carrying the
+pulled-back metric `Φ^* g` to the copy of `N` carrying `g`. It is
+`Diffeomorph.immersionMetricRiemannianIsometry` read on the `TauCeti.WithMetric` copies. -/
+def withMetricPullbackRiemannianIsometry (Φ : M ≃ₘ^∞⟮I, J⟯ N)
+    (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y))
+    (hΦ : ContMDiff I J (n + 1) Φ) (hinj : ∀ x, Function.Injective (mfderiv I J Φ x)) :
+    RiemannianIsometry I J (WithMetric (g.pullback Φ hΦ hinj)) (WithMetric g) :=
+  letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
+  letI := immersionMetric Φ fun x ↦ (Φ.isInvertible_mfderiv (by simp) (x := x)).injective
+  (riemannianIsometryOfInner (g.pullback Φ hΦ hinj) fun x v w ↦ by
+      rw [immersionMetric_inner, g.inner_riemannianBundle,
+        ContMDiffRiemannianMetric.pullback_inner]).trans
+    (Φ.immersionMetricRiemannianIsometry.trans (riemannianIsometry g).symm)
+
+/-- As a function, `Φ.withMetricPullbackRiemannianIsometry g hΦ hinj` is `Φ` read on the copies of
+`M` and `N`. -/
+@[simp]
+theorem withMetricPullbackRiemannianIsometry_apply (Φ : M ≃ₘ^∞⟮I, J⟯ N)
+    (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y))
+    (hΦ : ContMDiff I J (n + 1) Φ) (hinj : ∀ x, Function.Injective (mfderiv I J Φ x))
+    (x : WithMetric (g.pullback Φ hΦ hinj)) :
+    Φ.withMetricPullbackRiemannianIsometry g hΦ hinj x = toWithMetric g (Φ x.ofWithMetric) := by
+  simp [withMetricPullbackRiemannianIsometry]
+
+end Diffeomorph
 
 namespace Bundle.ContMDiffRiemannianMetric
 

@@ -115,13 +115,7 @@ theorem exists_isOfExactOrder_pointsPullback_baseChangeMap_eq
     ?_, ?_⟩
   · rwa [isOfExactOrder_pointsPullback_iff, ← isOfExactOrder_pointsPullback_iff
       ((E.baseChange (D.map g)).isPullback_baseChange _) (by simp)]
-  · have hcomp : E.baseChangeMap (c.π.app k) (c.w (l ≫ g)) ≫ E.baseChangeMap (D.map l) hlg =
-        E.baseChangeMap (c.π.app j) (c.w g) := by
-      rw [baseChangeMap_comp]
-      congr 1
-      exact c.w l
-    rw [eq_pointsPullback_iff, ← hcomp, pointsPullback_left_comp_assoc, pointsPullback_left_comp,
-      c.w_assoc]
+  · exact (pointsPullback_baseChangeMap_comp _ hlg _ (c.w (l ≫ g)) (c.w l) Q).symm
 
 end Limit
 
