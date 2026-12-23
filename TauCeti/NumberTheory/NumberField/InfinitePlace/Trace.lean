@@ -12,6 +12,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
@@ -84,12 +85,9 @@ theorem sum_mult_mul_re_embedding_eq_trace (x : K) :
     ∑ w : InfinitePlace K, (mult w : ℝ) * (w.embedding x).re = Algebra.trace ℚ K x := by
   rw [← sum_re_embeddings_eq_trace, ← Finset.sum_fiberwise univ InfinitePlace.mk]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  -- The embeddings above `w` are `w.embedding` and its conjugate, which have the same real part.
-  have hφ (φ) (hφ : φ ∈ ({φ | InfinitePlace.mk φ = w} : Finset _)) :
-      (φ x).re = (w.embedding x).re := by
-    rw [← (mem_filter.mp hφ).2]
-    rcases embedding_mk_eq φ with h | h <;> simp [h]
-  rw [Finset.sum_congr rfl hφ, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
+  -- The embeddings above `w` have the real part of `w.embedding`.
+  rw [Finset.sum_congr rfl fun φ hφ ↦ re_apply_eq_re_embedding (mem_filter.mp hφ).2 x,
+    Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
 
 /-- **The trace form on `K⁺` over the infinite places.** For a totally complex `K` and
 `a, b ∈ K⁺`, `∑_v Re Φ_v(a) Re Φ_v(b) = Tr_{K/ℚ}(ab) / 2`, as every place counts twice in the
