@@ -315,7 +315,7 @@ theorem preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
   have := preservesColimitsOfShape_of_equiv e.symm
     (extFunctorObj ((freeYonedaSheafFunctor J).obj U) n)
   exact preservesColimitsOfShape_of_natIso
-    (Sheaf.cohomologyPresheafFunctorEvaluationIso J n U).symm
+    (Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj J n U).symm
 
 /-- For `U` in `B` and a small filtered diagram `K` of abelian sheaves, the comparison map
 `colim Hⁿ(U, K_i) ⟶ Hⁿ(U, colim K_i)` is an isomorphism, the colimit on the right being taken in
