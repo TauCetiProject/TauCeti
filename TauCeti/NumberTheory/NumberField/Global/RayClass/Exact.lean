@@ -325,9 +325,7 @@ theorem finiteUnitsMap_unitsResidueSignHom_fst {𝔪 𝔫 : Modulus K}
     (h : 𝔪.finitePart ∣ 𝔫.finitePart) (u : (𝓞 K)ˣ) :
     finiteUnitsMap h (unitsResidueSignHom 𝔫 u).1 = (unitsResidueSignHom 𝔪 u).1 := by
   rw [unitsResidueSignHom_fst, unitsResidueSignHom_fst]
-  refine Units.ext ?_
-  rw [coe_finiteUnitsMap, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass,
-    MonoidHom.coe_ofClass, Ideal.Quotient.factor_mk]
+  exact Units.ext (by simp [coe_finiteUnitsMap])
 
 /-- The sign of an integer unit at a real place of `𝔫` that is also a real place of `𝔪` is its
 sign there for `𝔪`. -/
@@ -425,7 +423,7 @@ theorem classMap_residueRayClass {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) (u 
     classMap h (residueRayClass 𝔫 u) =
       residueRayClass 𝔪 (finiteUnitsMap (Modulus.dvd_iff.mp h).1 u) := by
   rw [residueRayClass_apply, classMap_residueSignRayClass, residueRayClass_apply]
-  rfl
+  exact congrArg (residueSignRayClass 𝔪) (Prod.ext rfl (funext fun _ ↦ Pi.one_apply _))
 
 /-- **Exactness at the residue units and signs**: a residue unit and sign pattern has trivial ray
 class exactly when it is the residue and sign pattern of an integer unit. -/
