@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.MeasureTheory.Measure.WithDensity
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 
 /-!
@@ -185,13 +185,10 @@ infinite. -/
 theorem tendsto_ofReal_truncSecondMoment [IsFiniteMeasureOnCompacts μ] :
     Tendsto (fun x ↦ ENNReal.ofReal (truncSecondMoment μ x)) atTop
       (𝓝 (∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ)) := by
-  have hmono : Monotone fun x : ℝ ↦ Icc (-x) x := fun _ _ hab ↦ Icc_subset_Icc (neg_le_neg hab) hab
-  have hU : ⋃ x : ℝ, Icc (-x) x = univ :=
-    eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨|y|, abs_le.1 le_rfl⟩
-  have := tendsto_measure_iUnion_atTop (μ := μ.withDensity fun y ↦ ENNReal.ofReal (y ^ 2)) hmono
-  rw [hU, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at this
-  refine this.congr fun x ↦ ?_
-  rw [Function.comp_apply, withDensity_apply _ measurableSet_Icc, ofReal_truncSecondMoment]
+  have hcover := aecover_Icc (μ := μ) tendsto_neg_atTop_atBot tendsto_id
+  simpa only [ofReal_truncSecondMoment, id] using
+    hcover.lintegral_tendsto_of_countably_generated (f := fun y ↦ ENNReal.ofReal (y ^ 2))
+      (by fun_prop)
 
 /-- With finite second moment, the truncated second moment converges to the second moment. -/
 theorem tendsto_truncSecondMoment_of_lintegral_ne_top
@@ -200,12 +197,8 @@ theorem tendsto_truncSecondMoment_of_lintegral_ne_top
   have h0 : 0 ≤ᵐ[μ] fun y : ℝ ↦ y ^ 2 := Eventually.of_forall fun y ↦ sq_nonneg y
   have hi : Integrable (fun y : ℝ ↦ y ^ 2) μ :=
     ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal h0).2 h2.lt_top⟩
-  have hU : ⋃ x : ℝ, Icc (-x) x = univ :=
-    eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨|y|, abs_le.1 le_rfl⟩
-  have := tendsto_setIntegral_of_monotone (fun _ ↦ measurableSet_Icc)
-    (fun _ _ hab ↦ Icc_subset_Icc (neg_le_neg hab) hab)
-    (hi.integrableOn (s := ⋃ x : ℝ, Icc (-x) x))
-  rwa [hU, Measure.restrict_univ, integral_eq_lintegral_of_nonneg_ae h0 (by fun_prop)] at this
+  rw [← integral_eq_lintegral_of_nonneg_ae h0 (by fun_prop)]
+  exact (aecover_Icc tendsto_neg_atTop_atBot tendsto_id).integral_tendsto_of_countably_generated hi
 
 /-- With infinite second moment, the truncated second moment tends to `∞`. -/
 theorem tendsto_truncSecondMoment_atTop [IsFiniteMeasureOnCompacts μ]
