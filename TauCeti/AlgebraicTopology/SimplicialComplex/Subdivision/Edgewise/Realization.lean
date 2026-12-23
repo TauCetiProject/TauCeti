@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Finsupp.Pi

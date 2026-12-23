@@ -74,8 +74,11 @@ variable {ρ : G →* Rˣ} (hρ : IsClosedEmbedding ρ)
   (h : IsTangentFrame ρ N B P)
 
 include hρ h in
-/-- For all small displacements the transverse correction is defined
-on a common ball and has a uniform inverse Lipschitz bound. -/
+/-- There is a radius `r > 0` with the following property. For each neighborhood `V` of `1`
+and each `g` sufficiently close to `1`, a map `θ` sends `closedBall 0 r` into `closedBall 0 1`.
+On the first ball, `θ` is antilipschitz with constant `2`. For every `u` in this ball, the
+corrected element `z = linearExp ρ (B u) * g * (linearExp ρ (B (θ u)))⁻¹` belongs to `V`
+and lies in the transverse slice given by `P ((ρ z).val - 1) = 0`. -/
 theorem IsTangentFrame.exists_transverse_correction :
     ∃ r : ℝ, 0 < r ∧ ∀ V ∈ 𝓝 (1 : G), ∀ᶠ g in 𝓝 (1 : G),
       ∃ θ : (Fin k → ℝ) → Fin k → ℝ,

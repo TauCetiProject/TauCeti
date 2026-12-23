@@ -100,6 +100,9 @@ dyadic constituent of type II between constituents of type II
   constituents of a Jordan splitting of a finite flat module are free.
 * `LinearMap.BilinForm.IsJordanSplitting.finrank_biSup_Iic`: the rank of the sum of the
   constituents of index at most `j` is the sum of their ranks.
+* `LinearMap.BilinForm.IsJordanSplitting.mem_support_ranks_iff`,
+  `LinearMap.BilinForm.IsJordanSplitting.degree_ranks_eq_finrank`: the constituents of nonzero rank
+  are the nonzero constituents, and the ranks add up to the rank of the module.
 * `LinearMap.BilinForm.IsJordanSplitting.exists_pow_succ_dvd_sub`: on the vectors pairing into
   `π ^ j R`, the form is congruent modulo `π ^ (j + 1)` to its pullback along a linear retraction
   of the module onto the `j`-th constituent, and between neighbours even at their own scales its
@@ -571,6 +574,26 @@ theorem IsJordanSplitting.finrank_biSup_Iic [IsLocalRing R] [Module.Flat R M] [M
   rw [iSup_subtype', Finset.sum_subtype (Finset.Iic j) (p := (· ∈ Set.Iic j)) (by simp)]
   exact TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep (V := fun i : Set.Iic j ↦ N i)
     (h.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
+
+/-- A free constituent of a Jordan splitting of a finite module has nonzero rank exactly when it
+is nonzero. -/
+theorem IsJordanSplitting.mem_support_ranks_iff [Nontrivial R] [Module.Finite R M]
+    (h : B.IsJordanSplitting π N) {i : ℕ} [Module.Free R (N i)] :
+    i ∈ h.ranks.support ↔ N i ≠ ⊥ := by
+  have := h.finite i
+  rw [Finsupp.mem_support_iff, ranks_apply, ne_eq, finrank_eq_zero_iff_of_free,
+    Submodule.subsingleton_iff_eq_bot]
+
+/-- **The ranks of a Jordan splitting add up to the rank of the module**, for a finite flat module
+over a local ring. -/
+theorem IsJordanSplitting.degree_ranks_eq_finrank [IsLocalRing R] [Module.Flat R M]
+    [Module.Finite R M] (h : B.IsJordanSplitting π N) : h.ranks.degree = finrank R M := by
+  classical
+  have := h.free; have := h.finite
+  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal h.isInternal h.hasFiniteSupport,
+    finsum_eq_sum_of_support_subset _ (s := h.ranks.support) fun i hi ↦ by simpa using hi,
+    Finsupp.degree_apply]
+  simp only [ranks_apply]
 
 /-- **A modular form has only one Jordan splitting.** Over a local domain, every Jordan splitting
 of a `π ^ i`-modular form on a finite flat module, with respect to a nonzero non-unit `π`, is the

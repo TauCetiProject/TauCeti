@@ -40,6 +40,8 @@ preservation of cardinals by a ccc forcing over such a ground uses the chain con
 * `TauCeti.Forcing.CodedPreorder.chainConditionFormula`,
   `TauCeti.Forcing.CodedPreorder.realize_chainConditionFormula`: the formula expressing it, and
   its correctness in a transitive set.
+* `TauCeti.Forcing.CodedPreorder.IsChainCondition.not_isInjFunc_of_isInjFunc`: in a model of ZF,
+  the chain condition passes to the sets that the ground maps injectively into an antichain.
 * `TauCeti.Forcing.CodedPreorder.mk_decode`: the external cardinality of a coded set of conditions.
 * `TauCeti.Forcing.CodedPreorder.isChainCondition_of_card_lt`,
   `TauCeti.Forcing.CodedPreorder.isChainCondition_of_forall_isAntichain_mk_lt`,
@@ -96,6 +98,17 @@ theorem not_isChainCondition_iff {κ : ZFSet.{u}} : ¬P.IsChainCondition κ ↔
     ∃ A ∈ M, A ⊆ (P.carrier : ZFSet.{u}) ∧
       IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) (P.decode A) ∧ ∃ f ∈ M, IsInjFunc κ A f := by
   simp only [isChainCondition_iff, not_forall, not_not, exists_prop]
+
+/-- Under the `κ`-chain condition in a transitive model `M` of ZF, `M` contains no injection of
+`κ` into a set `Y` that `M` maps injectively into an antichain of conditions coded in `M`: the
+composite would be an injection of `κ` into the antichain. -/
+theorem IsChainCondition.not_isInjFunc_of_isInjFunc [M ⊨ Theory.zf] {κ : ZFSet.{u}}
+    (hκ : P.IsChainCondition κ) (hM : M.IsTransitive) {A Y f : ZFSet.{u}} (hAM : A ∈ M)
+    (hAC : A ⊆ (P.carrier : ZFSet.{u}))
+    (hA : IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) (P.decode A)) (hfM : f ∈ M)
+    (hf : IsInjFunc Y A f) : ∀ g ∈ M, ¬IsInjFunc κ Y g := fun _ hgM hg ↦
+  let ⟨k, hkM, hk⟩ := hM.exists_mem_isInjFunc_of_isInjFunc hgM hfM hg hf
+  isChainCondition_iff.1 hκ A hAM hAC hA k hkM hk
 
 /-- If every antichain coded in the ground is externally smaller than `κ`, then the preorder has
 the `κ`-chain condition in the ground: an injection of `κ` into an antichain, belonging to the

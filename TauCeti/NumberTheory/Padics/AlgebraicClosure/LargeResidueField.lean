@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.Cyclotomic.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Analysis.Polynomial.ExpGrowth
+import TauCeti.Analysis.Polynomial.Exp.Growth
 import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
