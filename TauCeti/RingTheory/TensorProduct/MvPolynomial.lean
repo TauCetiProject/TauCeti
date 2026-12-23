@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.TensorProduct.IsIntegral
 
 /-!
@@ -112,9 +113,7 @@ in the base change of the monomial basis. -/
 theorem coeff_algebraTensorAlgEquiv (x : A ⊗[R] MvPolynomial σ R) (m : σ →₀ ℕ) :
     (algebraTensorAlgEquiv R A x).coeff m = ((basisMonomials σ R).baseChange A).repr x m := by
   induction x using TensorProduct.inductionOn with
-  | tmul a p =>
-    have hp : (basisMonomials σ R).repr p m = p.coeff m := rfl
-    simp [Module.Basis.baseChange_repr_tmul, coeff_map, Algebra.smul_def, mul_comm, hp]
+  | tmul a p => simp [Module.Basis.baseChange_repr_tmul, coeff_map, Algebra.smul_def, mul_comm]
   | add x y hx hy => simp [hx, hy]
 
 end Coeff
