@@ -9,9 +9,10 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Primitive
 import Mathlib.Algebra.Module.Rat
+import Mathlib.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Formal differential equations
@@ -30,8 +31,11 @@ This covers the classical equations of formal calculus:
 * the equation `y' = F(y)` for a polynomial `F` with power series coefficients, at every initial
   value.
 
-In the second case the initial value has to be `0` for `F(X, y)` to be defined; in the third, `F`
-is a polynomial in `y`, so no such condition is needed.
+In the second case `F(X, y)` is only defined when `y(0)` is nilpotent, and we take `y(0) = 0`; in
+the third, `F` is a polynomial in `y`, so no such condition is needed.
+
+Existence comes from `MvPowerSeries.existsUnique_fixedPoint_of_order_sub`: the solutions are the
+series `C c + a` for the fixed points `a` of `a ↦ ∫ Φ(C c + a)`.
 
 ## Main results
 
@@ -88,14 +92,6 @@ theorem eq_of_derivative_eq_of_X_pow_dvd [HasUniqueDiv R] {Φ : R⟦X⟧ → R�
     apply nsmul_right_injective (Nat.succ_ne_zero n)
     simpa only [nsmul_eq_mul, Nat.cast_succ, mul_comm ((n : R) + 1)] using hd
 
-/-- The coefficients of the solution of `y' = Φ(y)` with `y(0) = c`: the coefficient at `n + 1`
-is that of the primitive of `Φ` applied to the truncation of the solution through degree `n`. -/
-private noncomputable def solutionCoeff [Algebra ℚ R] (Φ : R⟦X⟧ → R⟦X⟧) (c : R) : ℕ → R
-  | 0 => c
-  | n + 1 => coeff (n + 1) (primitive (Φ
-      (∑ i : Fin (n + 1), C (solutionCoeff Φ c i) * X ^ (i : ℕ))))
-termination_by n => n
-
 /-- **Existence and uniqueness for `y' = Φ(y)`.** Over a commutative `ℚ`-algebra, let `Φ` respect
 congruences modulo powers of `X` between series of constant coefficient `c`. Then exactly one
 series `y` has constant coefficient `c` and solves `y' = Φ(y)`. -/
@@ -103,30 +99,25 @@ theorem existsUnique_derivative_eq_of_X_pow_dvd [Algebra ℚ R] (Φ : R⟦X⟧ �
     (hΦ : ∀ {y z : R⟦X⟧} {n : ℕ}, constantCoeff y = c → constantCoeff z = c →
       X ^ n ∣ y - z → X ^ n ∣ Φ y - Φ z) :
     ∃! y : R⟦X⟧, constantCoeff y = c ∧ d⁄dX y = Φ y := by
-  let y : R⟦X⟧ := mk (solutionCoeff Φ c)
-  have hy : constantCoeff y = c := by
-    simp [y, ← coeff_zero_eq_constantCoeff_apply, solutionCoeff]
-  have hfix : y = C c + primitive (Φ y) := by
-    ext n
-    rcases n with _ | n
-    · simp [hy]
-    -- The coefficient at `n + 1` only sees the truncation `t` of `y` through degree `n`.
-    let t : R⟦X⟧ := ∑ i : Fin (n + 1), C (solutionCoeff Φ c i) * X ^ (i : ℕ)
-    have ht : X ^ (n + 1) ∣ y - t := X_pow_dvd_iff.mpr fun k hk ↦ by
-      simp only [t, map_sub, coeff_sum_C_mul_X_pow, dite_eq_left hk, y, coeff_mk, sub_self]
-    have ht₀ : constantCoeff t = c := by
-      have h := X_pow_dvd_iff.mp ht 0 n.succ_pos
-      rwa [map_sub, coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply, hy,
-        sub_eq_zero, eq_comm] at h
-    have h := X_pow_dvd_iff.mp (hΦ hy ht₀ ht) n n.lt_succ_self
-    rw [map_sub, sub_eq_zero] at h
-    have he : coeff (n + 1) y = coeff (n + 1) (primitive (Φ t)) := by
-      simp only [y, coeff_mk, solutionCoeff, t]
-    simpa only [map_add, coeff_C, Nat.add_one_ne_zero, ite_false, zero_add, coeff_succ_primitive,
-      h] using he
-  have hdy : d⁄dX y = Φ y := (eq_C_add_primitive_iff.mp hfix).1
+  -- The solutions are the series `C c + a` for the fixed points `a` of `a ↦ ∫ Φ(C c + a)`, a map
+  -- of zero-constant series that raises the order of differences by one.
+  have hC {a : R⟦X⟧} (ha : constantCoeff a = 0) : constantCoeff (C c + a) = c := by
+    rw [map_add, constantCoeff_C, ha, add_zero]
+  obtain ⟨a, ha, -⟩ := MvPowerSeries.existsUnique_fixedPoint_of_order_sub (ι := Unit)
+    (fun a ↦ ⟨fun _ ↦ primitive (Φ (C c + a.val ())), fun _ ↦ constantCoeff_primitive _⟩)
+    fun {a b n} hab _ ↦ by
+      rw [← order_eq_order, ← map_sub, nat_le_order_iff]
+      have hd := X_pow_dvd_iff.mp <| hΦ (hC (a.prop ())) (hC (b.prop ())) <| by
+        rw [add_sub_add_left_eq_sub, X_pow_dvd_iff, ← nat_le_order_iff, order_eq_order]
+        exact hab ()
+      rintro (_ | i) hi
+      · exact coeff_zero_primitive _
+      · rw [coeff_succ_primitive, hd i (Nat.succ_lt_succ_iff.mp hi), smul_zero]
+  have hy := hC (a.prop ())
+  have hdy : d⁄dX (C c + a.val ()) = Φ (C c + a.val ()) :=
+    (eq_C_add_primitive_iff.mp (congrArg (C c + ·) (congrFun (congrArg Subtype.val ha) ()).symm)).1
   have : HasUniqueDiv R := .of_module_rat R
-  exact ⟨y, ⟨hy, hdy⟩, fun z hz ↦ eq_of_derivative_eq_of_X_pow_dvd hΦ hz.1 hy hz.2 hdy⟩
+  exact ⟨_, ⟨hy, hdy⟩, fun z hz ↦ eq_of_derivative_eq_of_X_pow_dvd hΦ hz.1 hy hz.2 hdy⟩
 
 end General
 
