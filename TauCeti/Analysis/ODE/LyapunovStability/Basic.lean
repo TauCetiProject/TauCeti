@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.Exp
 
@@ -36,6 +38,8 @@ stability from the global condition.
 `TauCeti.IsExponentiallyStable` asks instead for a bound `C e^(-α t) dist x x₀` with `α > 0` on
 the distance of every forward solution from a nearby initial point `x`, and
 `TauCeti.IsExponentiallyStable.isAsymptoticallyStable` shows that it implies asymptotic stability.
+`IsIntegralCurveOn.antitoneOn_comp_of_fderiv_apply_nonpos` shows that a function whose derivative
+`fderiv ℝ V x (f x)` along `f` is nonpositive does not increase along a solution of `x′ = f x`.
 -/
 
 public section
@@ -300,3 +304,22 @@ theorem IsExponentiallyStable.isAsymptoticallyStable (h : IsExponentiallyStable 
     ((eventually_ge_atTop 0).mono fun t ht ↦ hbound γ hγ t ht) hlim
 
 end TauCeti
+
+namespace IsIntegralCurveOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → E} {V : E → ℝ}
+  {γ : ℝ → E} {s : Set ℝ}
+
+/-- A function `V` whose derivative `fderiv ℝ V (γ t) (f (γ t))` along `f` is nonpositive at the
+interior times of a convex set `s` does not increase along a solution `γ` of `x′ = f x` on `s`,
+provided `V` is differentiable at every point `γ t` with `t ∈ s`. -/
+theorem antitoneOn_comp_of_fderiv_apply_nonpos (hγ : IsIntegralCurveOn γ (fun _ ↦ f) s)
+    (hs : Convex ℝ s) (hV : ∀ t ∈ s, DifferentiableAt ℝ V (γ t))
+    (hdec : ∀ t ∈ interior s, fderiv ℝ V (γ t) (f (γ t)) ≤ 0) :
+    AntitoneOn (V ∘ γ) s := by
+  have hd : ∀ t ∈ s, HasDerivWithinAt (V ∘ γ) (fderiv ℝ V (γ t) (f (γ t))) s t := fun t ht ↦
+    (hV t ht).hasFDerivAt.comp_hasDerivWithinAt t (hγ t ht)
+  exact antitoneOn_of_hasDerivWithinAt_nonpos hs (fun t ht ↦ (hd t ht).continuousWithinAt)
+    (fun t ht ↦ (hd t (interior_subset ht)).mono interior_subset) hdec
+
+end IsIntegralCurveOn

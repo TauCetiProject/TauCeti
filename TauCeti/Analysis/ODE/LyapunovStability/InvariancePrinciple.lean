@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.ODE.LyapunovStability.CompleteOrbit
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.ODE.LyapunovStability.OmegaLimit
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.OmegaLimit
@@ -62,12 +61,9 @@ private theorem exists_tendsto_comp_of_fderiv_apply_nonpos
     (hV : ∀ x ∈ closure (γ '' Ici 0), DifferentiableAt ℝ V x)
     (hdec : ∀ t ≥ 0, fderiv ℝ V (γ t) (f (γ t)) ≤ 0) :
     ∃ c, Tendsto (V ∘ γ) atTop (𝓝 c) := by
-  have hd : ∀ t ∈ Ici (0 : ℝ),
-      HasDerivWithinAt (V ∘ γ) (fderiv ℝ V (γ t) (f (γ t))) (Ici 0) t := fun t ht ↦
-    (hV _ (subset_closure (mem_image_of_mem γ ht))).hasFDerivAt.comp_hasDerivWithinAt t (hγ t ht)
   have hanti : AntitoneOn (V ∘ γ) (Ici 0) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0) (fun t ht ↦ (hd t ht).continuousWithinAt)
-      (fun t ht ↦ (hd t (interior_subset ht)).mono interior_subset)
+    hγ.antitoneOn_comp_of_fderiv_apply_nonpos (convex_Ici 0)
+      (fun t ht ↦ hV _ (subset_closure (mem_image_of_mem γ ht)))
       fun t ht ↦ hdec t (interior_subset ht)
   refine ⟨_, tendsto_atTop_ciInf_of_antitoneOn_Ici hanti ?_⟩
   rw [image_comp]

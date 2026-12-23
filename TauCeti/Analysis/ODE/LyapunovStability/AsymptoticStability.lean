@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 public import TauCeti.Analysis.ODE.LyapunovStability.CompleteOrbit
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.ODE.APrioriBound
@@ -70,19 +69,6 @@ private theorem fderiv_eq_zero_of_pos (hr : 0 < r) (hV₀ : V x₀ = 0)
   rcases eq_or_ne y x₀ with rfl | hne
   · exact le_rfl
   · exact hV₀ ▸ (hpos y hy hne).le
-
-/-- A function with nonpositive derivative along `f` everywhere does not increase along a
-solution of `x′ = f x` on `[0, t]`. -/
-private theorem apply_le_apply_zero_of_isIntegralCurveOn_Icc (hV : Differentiable ℝ V)
-    (hdec : ∀ x, fderiv ℝ V x (f x) ≤ 0) {γ : ℝ → E} {t : ℝ} (ht : 0 ≤ t)
-    (hγ : IsIntegralCurveOn γ (fun _ ↦ f) (Icc 0 t)) : V (γ t) ≤ V (γ 0) := by
-  have hd : ∀ u ∈ Icc 0 t,
-      HasDerivWithinAt (V ∘ γ) (fderiv ℝ V (γ u) (f (γ u))) (Icc 0 t) u := fun u hu ↦
-    (hV (γ u)).hasFDerivAt.comp_hasDerivWithinAt u (hγ u hu)
-  exact antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 t)
-    (fun u hu ↦ (hd u hu).continuousWithinAt)
-    (fun u hu ↦ (hd u (interior_subset hu)).mono interior_subset) (fun u _ ↦ hdec (γ u))
-    (left_mem_Icc.2 ht) (right_mem_Icc.2 ht) ht
 
 /-- **Lyapunov's asymptotic stability theorem.** Let `f` be a continuously differentiable vector
 field on a finite-dimensional real normed space, and let `V` be differentiable on the ball of
@@ -147,7 +133,8 @@ theorem isGloballyAsymptoticallyStable_of_lyapunov [FiniteDimensional ℝ E]
   -- A solution from `x` on any interval of times `I` stays in the sublevel set of `V x`.
   have hle : ∀ {I : Set ℝ} {γ : ℝ → E}, IsIntegralCurveOn γ (fun _ ↦ f) I →
       ∀ t, 0 ≤ t → Icc 0 t ⊆ I → V (γ t) ≤ V (γ 0) := fun hγ t ht hI ↦
-    apply_le_apply_zero_of_isIntegralCurveOn_Icc hV hdec' ht (hγ.mono hI)
+    (hγ.mono hI).antitoneOn_comp_of_fderiv_apply_nonpos (convex_Icc 0 t) (fun u _ ↦ hV _)
+      (fun u _ ↦ hdec' _) (left_mem_Icc.2 ht) (right_mem_Icc.2 ht) ht
   refine isGloballyAsymptoticallyStable_iff.2 ⟨hst, fun x ↦ ⟨?_, fun γ hγ ↦ ?_⟩⟩
   · obtain ⟨γ, h₀, hγ⟩ := hf.exists_isIntegralCurveOn_Ici_of_isCompact (hK (V x))
       fun T _ γ hγ h₀ t ht ↦ (h₀ ▸ hle hγ t ht.1 (Icc_subset_Ico_right ht.2) :)

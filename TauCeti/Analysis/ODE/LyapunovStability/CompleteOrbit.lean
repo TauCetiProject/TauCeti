@@ -15,8 +15,8 @@ public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 on a complete trajectory contained in that set. `TauCeti.mem_completeOrbitSet_iff`
 characterizes membership; `TauCeti.completeOrbitSet_subset` and `TauCeti.completeOrbitSet_monotone`
 give containment and monotonicity. Since a complete integral curve is a forward solution,
-`TauCeti.completeOrbitSet_subset_singleton` bounds `completeOrbitSet f S` by the starting points of
-the forward solutions that stay in `S`.
+`TauCeti.completeOrbitSet_subset_singleton` shows `completeOrbitSet f S ⊆ {x₀}` when every forward
+solution that stays in `S` starts at `x₀`.
 -/
 
 public section
