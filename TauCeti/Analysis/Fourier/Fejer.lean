@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.Ring.Cast
 public import TauCeti.Analysis.Fourier.Monomial
 public import TauCeti.Analysis.SpecificLimits.TruncatedRatio
 import Mathlib.Analysis.Complex.Order
@@ -206,7 +207,7 @@ theorem sum_Icc_max_sub_abs_mul_fourier {M K : ℕ} (hMK : M ≤ K) (x : AddCirc
       smul_eq_mul, mul_one]
   rw [hcount, nsmul_eq_mul]
   congr 1
-  exact_mod_cast (natCast_sub_natAbs_eq_max M n).symm
+  exact_mod_cast (natCast_sub_natAbs_eq_max (R := ℝ) M n).symm
 
 /-- For positive order `N`, the Fejér kernel is at least half its peak within distance
 `|T| / (4 * N)` of zero on `AddCircle T`. At order zero both sides vanish. -/

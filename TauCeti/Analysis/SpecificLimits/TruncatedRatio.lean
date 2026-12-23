@@ -25,16 +25,6 @@ namespace TauCeti
 open Filter
 open scoped Topology
 
-/-- Casting truncated natural subtraction of an integer's absolute value gives the
-nonnegative part of the corresponding real difference. -/
-theorem natCast_sub_natAbs_eq_max (N : ℕ) (k : ℤ) :
-    ((N - k.natAbs : ℕ) : ℝ) = max 0 ((N : ℝ) - |(k : ℝ)|) := by
-  rw [← Int.cast_abs, ← Nat.cast_natAbs]
-  by_cases hk : k.natAbs ≤ N
-  · rw [Nat.cast_sub hk, max_eq_right (sub_nonneg.mpr (by exact_mod_cast hk))]
-  · rw [Nat.sub_eq_zero_of_le (le_of_not_ge hk), Nat.cast_zero,
-      max_eq_left (sub_nonpos.mpr (by exact_mod_cast le_of_not_ge hk))]
-
 /-- A normalized truncated natural subtraction has norm at most one,
 including when the denominator is zero. -/
 theorem norm_natCast_sub_div_natCast_le_one {𝕜 : Type*} [RCLike 𝕜] (N m : ℕ) :
