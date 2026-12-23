@@ -136,7 +136,7 @@ theorem colorable_of_forall_length_lt {k : ℕ} (o : Orientation G)
     (h : ∀ (a b : OrientedQuiver G o) (p : Quiver.Path a b), p.vertices.Nodup → p.length < k) :
     G.Colorable k :=
   (TauCeti.Quiver.colorable_underlyingGraph_of_forall_length_lt h).of_hom
-    (OrientedQuiver.underlyingGraphIso G o).toEmbedding.toHom
+    (OrientedQuiver.underlyingGraphIso G o).toHom
 
 /-- Every orientation of a nonempty graph that is colourable with finitely many colours has a
 directed path without repeated vertices whose number of vertices is at least the chromatic number.
@@ -149,6 +149,6 @@ theorem exists_path_chromaticNumber_le [Nonempty V] {n : ℕ} (hG : G.Colorable 
   have : Nonempty (OrientedQuiver G o) := (OrientedQuiver.vertexEquiv G o).symm.nonempty
   simpa only [chromaticNumber_congr (OrientedQuiver.underlyingGraphIso G o)] using
     TauCeti.Quiver.exists_path_chromaticNumber_underlyingGraph_le
-      (hG.of_hom (OrientedQuiver.underlyingGraphIso G o).symm.toEmbedding.toHom)
+      (hG.of_hom (OrientedQuiver.underlyingGraphIso G o).symm.toHom)
 
 end SimpleGraph

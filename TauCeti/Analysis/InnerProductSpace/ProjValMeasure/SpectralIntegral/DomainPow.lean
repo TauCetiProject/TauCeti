@@ -92,6 +92,7 @@ theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     (P.spectralIntegral f hf).HasCore (⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n) := by
   apply (P.spectralIntegral_hasCore_iSup_range_proj_norm_le hf).mono
+      (P.isClosed_spectralIntegral hf)
   · refine iSup_le fun n => ?_
     rintro _ ⟨x, rfl⟩
     exact (Submodule.mem_iInf _).mpr fun k =>
