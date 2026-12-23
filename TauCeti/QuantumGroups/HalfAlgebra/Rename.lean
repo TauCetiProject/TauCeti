@@ -103,9 +103,8 @@ private theorem freeRemove_lift_sum_fiber (f : I → L) {t : Finset I} {i : I} (
   | smul r y hy => simp [hy]
   | add x y hx hy => simp [hx, hy]
   | ι_mul l y hy =>
-    rw [map_mul, lift_ι_apply, Finset.sum_mul, map_sum, freeRemove_ι_mul, map_add, map_smul,
-      map_mul, lift_ι_apply, Finset.sum_mul, Finset.smul_sum]
-    simp only [freeRemove_ι_mul, hy, Finset.sum_add_distrib]
+    simp only [map_mul, lift_ι_apply, Finset.sum_mul, map_sum, freeRemove_ι_mul, map_add, map_smul,
+      hy, Finset.sum_add_distrib, Finset.smul_sum]
     refine congrArg₂ _ ?_ (Finset.sum_congr rfl fun j hj => by rw [(Finset.mem_filter.1 hj).2])
     rw [Finset.sum_ite_eq, apply_ite (lift R _), map_zero]
     simp [hi]
@@ -133,8 +132,8 @@ private theorem exists_forall_freePairing_lift_ι_comp (f : I → L) (x : FreeAl
   | ι_mul i x hx =>
     obtain ⟨s, hs⟩ := hx
     refine ⟨insert i s, fun t ht y => ?_⟩
-    rw [map_mul, lift_ι_apply, Function.comp_apply, freePairing_ι_mul_left,
-      hs t ((Finset.subset_insert i s).trans ht), freePairing_ι_mul_left,
+    simp only [map_mul, lift_ι_apply, Function.comp_apply, freePairing_ι_mul_left,
+      hs t ((Finset.subset_insert i s).trans ht),
       freeRemove_lift_sum_fiber χ f (ht (Finset.mem_insert_self i s))]
 
 variable {χ} in
