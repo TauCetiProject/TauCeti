@@ -107,7 +107,7 @@ theorem HasFlatBaseChange.isExtComparisonBijective_of_isSMulReductionMod
     rw [Ideal.map_span, Set.image_singleton]
   have h_ten : IsDerivedComplete (Ideal.span {π})
       (S ⊗[W] ExtWithAction (moduleScalarAction Φ) N n) :=
-    IsDerivedComplete.of_map <| hmap.symm ▸
+    isDerivedComplete_map_iff.1 <| hmap.symm ▸
       IsDerivedComplete.baseChange (π := π) hW (isDerivedComplete_extWithAction hΦ N n)
         (hrank n hdiv) S hS
   exact h_ten.of_linearEquiv (LinearEquiv.ofBijective _ (hN.bijective W S Φ n))
