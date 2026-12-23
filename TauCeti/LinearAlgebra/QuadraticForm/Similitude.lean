@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.Algebra.Group.Prod
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 
 /-!
 # Similitudes of a quadratic map
@@ -15,7 +17,9 @@ import TauCeti.Algebra.Group.Subgroup.Map
 A *similitude* of a quadratic map `Q : M → N` over a commutative semiring `R` is a pair `(g, c)` of
 a linear automorphism `g` of `M` and a unit `c` of `R` with `Q (g m) = c • Q m` for all `m`. The
 unit `c` is the *multiplier*. It is part of the data, because `g` need not determine it: for `Q = 0`
-every unit is a multiplier of every automorphism. The similitudes with multiplier `1` are the
+every unit is a multiplier of every automorphism. For a nondegenerate form of positive rank `g`
+does determine `c` (`QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_injective`). The
+similitudes with multiplier `1` are the
 orthogonal group `TauCeti.QuadraticMap.orthogonalGroup Q`.
 
 For bilinear and sesquilinear forms the analogous group is `LinearMap.similitudeGroup`. A similitude
@@ -24,7 +28,8 @@ of `Q` is one of the polar form of `Q`; the converse can fail when `2` is a zero
 ## Main declarations
 
 * `QuadraticMap.similitudeGroup`: the group of similitudes `(g, c)`.
-* `QuadraticMap.similitudeMultiplier`: the multiplier `(g, c) ↦ c`.
+* `QuadraticMap.similitudeToLinearEquiv` and `QuadraticMap.similitudeMultiplier`: the automorphism
+  `(g, c) ↦ g` and the multiplier `(g, c) ↦ c`.
 * `QuadraticMap.kerSimilitudeMultiplierMulEquiv`: its kernel is the orthogonal group.
 * `QuadraticMap.IsometryEquiv.similitudeGroupCongr`: isometric quadratic maps have isomorphic
   groups of similitudes, compatibly with identities, composition and inverses.
@@ -65,6 +70,16 @@ theorem mk_one_mem_similitudeGroup_iff {g : M ≃ₗ[R] M} :
   simp [mem_orthogonalGroup_iff]
 
 variable (Q)
+
+/-- The linear automorphism `(g, c) ↦ g` underlying a similitude, as a group homomorphism. -/
+def similitudeToLinearEquiv : similitudeGroup Q →* M ≃ₗ[R] M :=
+  (MonoidHom.fst _ _).comp (similitudeGroup Q).subtype
+
+/-- The linear automorphism underlying a similitude is its first component. -/
+@[simp]
+theorem similitudeToLinearEquiv_apply (p : similitudeGroup Q) :
+    similitudeToLinearEquiv Q p = (p : (M ≃ₗ[R] M) × Rˣ).1 :=
+  (rfl)
 
 /-- **The multiplier** `(g, c) ↦ c` of a similitude. -/
 def similitudeMultiplier : similitudeGroup Q →* Rˣ :=
@@ -110,6 +125,23 @@ theorem coe_kerSimilitudeMultiplierMulEquiv_symm (g : orthogonalGroup Q) :
 
 end QuadraticMap
 
+/-- **For a nondegenerate quadratic form of positive rank, the automorphism determines the
+multiplier**: the projection `(g, c) ↦ g` is injective on similitudes. Nondegeneracy is in the sense
+of `QuadraticForm.IsDiscrNondegenerate`, with no assumption on `2`. -/
+theorem QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_injective {R V ι : Type*}
+    [CommRing R] [AddCommGroup V] [Module R V] [Finite ι] [Nonempty ι] {q : QuadraticForm R V}
+    (hq : q.IsDiscrNondegenerate) (b : Module.Basis ι R V) :
+    Function.Injective q.similitudeToLinearEquiv := by
+  intro p p' h
+  -- `(c - c') q(x) = 0` for every `x`, and the values of `q` generate the unit ideal.
+  refine Subtype.ext (Prod.ext h (Units.ext (sub_eq_zero.mp
+    (QuadraticForm.eq_zero_of_forall_mul_eq_zero b hq fun x ↦ ?_))))
+  have hp := QuadraticMap.mem_similitudeGroup_iff.mp p.property x
+  have hp' := QuadraticMap.mem_similitudeGroup_iff.mp p'.property x
+  simp only [smul_eq_mul] at hp hp'
+  rw [sub_mul, ← hp, ← hp', sub_eq_zero]
+  exact congrArg (fun g : V ≃ₗ[R] V ↦ q (g x)) h
+
 namespace QuadraticMap.IsometryEquiv
 
 variable {R M₁ M₂ M₃ N : Type*} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
@@ -132,7 +164,14 @@ def similitudeGroupCongr (e : Q₁.IsometryEquiv Q₂) : Q₁.similitudeGroup �
     Subgroup.map_equiv_eq_of_forall_mem_iff _ fun p ↦ by
       rw [MulEquiv.prodCongr_apply, MulEquiv.refl_apply, autCongr_mem_similitudeGroup_iff]
 
-/-- The linear component of a transported similitude is the conjugate by the isometry. -/
+/-- The linear component of a transported similitude is the conjugate by the underlying linear
+equivalence of the isometry. -/
+theorem coe_similitudeGroupCongr_fst (e : Q₁.IsometryEquiv Q₂) (p : Q₁.similitudeGroup) :
+    (e.similitudeGroupCongr p : (M₂ ≃ₗ[R] M₂) × Rˣ).1 =
+      LinearEquiv.autCongr e.toLinearEquiv (p : (M₁ ≃ₗ[R] M₁) × Rˣ).1 := by
+  rw [similitudeGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply, MulEquiv.prodCongr_apply]
+
+/-- The value of the linear component of a transported similitude. -/
 @[simp]
 theorem coe_similitudeGroupCongr_fst_apply (e : Q₁.IsometryEquiv Q₂) (p : Q₁.similitudeGroup)
     (m : M₂) :

@@ -11,10 +11,10 @@ public import TauCeti.LinearAlgebra.End.ScalarExtension
 /-!
 # Conjugation and change of value algebra for automorphisms of a scalar extension
 
-Let `M` be a module over a commutative ring `R` and `φ : A →ₐ[R] B` a homomorphism of commutative
-`R`-algebras, with the induced map `φ_M : A ⊗[R] M → B ⊗[R] M`. A `B`-linear automorphism `g'` of
-`B ⊗[R] M` *extends* an `A`-linear automorphism `g` of `A ⊗[R] M` when `g' ∘ φ_M = φ_M ∘ g`. The
-extension is unique, since `M` spans `B ⊗[R] M` over `B`. This file shows that extension is
+Let `M` be a module over a commutative semiring `R` and `φ : A →ₐ[R] B` a homomorphism of
+commutative `R`-algebras, with the induced map `φ_M : A ⊗[R] M → B ⊗[R] M`. A `B`-linear
+automorphism `g'` of `B ⊗[R] M` *extends* an `A`-linear automorphism `g` of `A ⊗[R] M` when
+`g' ∘ φ_M = φ_M ∘ g`. The extension is unique, since `M` spans `B ⊗[R] M` over `B`. This file shows that extension is
 compatible with conjugation by the scalar extension of an equivalence of modules `M ≃ N`, and with
 the canonical equivalences `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` for `K`-algebras `A`. These facts identify
 functors of points given by automorphisms of scalar extensions.
@@ -32,8 +32,13 @@ open TensorProduct
 
 namespace LinearEquiv
 
-variable {R A B M N : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {R A B M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring B]
+  [Algebra R B] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+variable (R A M) in
+/-- The scalar extension of the identity equivalence is the identity. -/
+theorem baseChange_refl : (refl R M).baseChange R A M M = refl A (A ⊗[R] M) := by
+  rw [← one_eq_refl, baseChange_one, one_eq_refl]
 
 /-- **Uniqueness of the extension**: two automorphisms of `B ⊗[R] M` that extend the same
 automorphism of `A ⊗[R] M` along `φ : A →ₐ[R] B` are equal. -/
@@ -64,7 +69,7 @@ theorem autCongr_baseChange_apply_rTensor (e : M ≃ₗ[R] N) {φ : A →ₐ[R] 
 `K`-algebras, if `g'` on `B ⊗[R] M` extends `g` on `A ⊗[R] M`, then the automorphism of
 `B ⊗[K] (K ⊗[R] M)` corresponding to `g'` extends that of `A ⊗[K] (K ⊗[R] M)` corresponding to
 `g`. -/
-theorem autCongr_cancelBaseChange_symm_apply_rTensor {K : Type*} [CommRing K] [Algebra R K]
+theorem autCongr_cancelBaseChange_symm_apply_rTensor {K : Type*} [CommSemiring K] [Algebra R K]
     [Algebra K A] [IsScalarTower R K A] [Algebra K B] [IsScalarTower R K B] {φ : A →ₐ[K] B}
     {g : (A ⊗[R] M) ≃ₗ[A] (A ⊗[R] M)} {g' : (B ⊗[R] M) ≃ₗ[B] (B ⊗[R] M)}
     (h : ∀ x, g' ((φ.restrictScalars R).toLinearMap.rTensor M x) =

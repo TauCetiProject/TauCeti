@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Points of the image of a base-changed Hopf ideal
@@ -21,6 +22,8 @@ points.
 
 * `TauCeti.CommHopfAlgCat.mem_quotientPointsSubgroup_map_baseChangeHopfIdeal_iff`: the description
   of the points.
+* `TauCeti.CommHopfAlgCat.map_baseChangeHopfIdeal_eq_of_forall_mem_iff`: the image is determined by
+  its points.
 -/
 
 public section
@@ -55,5 +58,24 @@ theorem mem_quotientPointsSubgroup_map_baseChangeHopfIdeal_iff
   have hφ := mem_quotientPointsSubgroup_map_iff φ (baseChangeHopfIdeal (K := K) J) _ p
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hφ
   exact hφ.trans h.symm
+
+/-- **The image of a base-changed Hopf ideal is determined by points.** Let `φ : K ⊗[k] H ⟶ H'` be a
+morphism and `I` a Hopf ideal of `H'`. If, over every `K`-algebra `A`, a point `p` of `H'` kills `I`
+exactly when the point `h ↦ p (φ (1 ⊗ h))` of `H` kills `J`, then `I` is the image of `J_K` under
+`φ`. -/
+theorem map_baseChangeHopfIdeal_eq_of_forall_mem_iff {L : Type max w v} [CommRing L] [Algebra k L]
+    {H' : _root_.CommHopfAlgCat.{max w v} L} (J : HopfIdeal k H)
+    (φ : baseChange (K := L) H ⟶ H') {I : HopfIdeal L H'}
+    (hI : ∀ (A : Type max w v) [CommRing A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
+      (p : HopfAlgebra.points (R := L) (H := H') (CommAlgCat.of L A)),
+      (AlgHom.baseChangePointsMulEquiv (k := k) (K := L) (A := H) (R := A)).symm
+          (toConv (p.ofConv.comp (φ.hom : baseChange (K := L) H →ₐ[L] H'))) ∈
+        quotientPointsSubgroup H J (CommAlgCat.of k A) ↔
+      p ∈ quotientPointsSubgroup H' I (CommAlgCat.of L A)) :
+    (baseChangeHopfIdeal (K := L) J).map φ.hom = I :=
+  HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun p ↦
+    letI : Algebra k A := Algebra.compHom A (algebraMap k L)
+    haveI : IsScalarTower k L A := .of_algebraMap_eq' rfl
+    (mem_quotientPointsSubgroup_map_baseChangeHopfIdeal_iff J φ p).trans (hI A p)
 
 end TauCeti.CommHopfAlgCat

@@ -45,7 +45,7 @@ open scoped LaurentPolynomial
 
 namespace TauCeti.GeneralLinear.FreeModule.ProdGm
 
-universe u v v' w t
+universe u v v' v'' w t
 
 variable {R : Type u} [CommRing R] {V : Type v} [AddCommGroup V] [Module R V]
   {V' : Type v'} [AddCommGroup V'] [Module R V']
@@ -223,7 +223,7 @@ noncomputable def isoOfBasis :
     ConstantFormSimilitude.ambientHopfAlgebra R n ≅ coordinateHopfAlgebra R V :=
   CommHopfAlgCat.isoOfPoints (fun A ↦ ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) × Aˣ)
     (fun A ↦ pointsMulEquiv R V A) (fun A ↦ pointsMulEquivOfBasis b A)
-    fun φ x y h ↦ pointsMulEquivOfBasis_mapValue_congr b φ.hom x y h
+    fun φ ↦ pointsMulEquivOfBasis_mapValue_congr b φ.hom
 
 /-- **The comparison with `GLₙ × 𝔾_m` preserves the action on `A ⊗[R] V` and the unit.** -/
 @[simp]
@@ -234,9 +234,8 @@ theorem pointsMulEquivOfBasis_comp_isoOfBasis_hom (A : Type w) [CommRing A] [Alg
       pointsMulEquiv R V A p := by
   unfold isoOfBasis
   exact CommHopfAlgCat.apply_comp_isoOfPoints_hom _ _ _
-    (fun φ x y h ↦ pointsMulEquivOfBasis_mapValue_congr b φ.hom x y h) (CommAlgCat.of R A) p
-    (pointsMulEquiv R V A) (pointsMulEquivOfBasis b A)
-    fun y hy ↦ pointsMulEquivOfBasis_mapValue_congr b p.ofConv _ y hy
+    (fun φ ↦ pointsMulEquivOfBasis_mapValue_congr b φ.hom) (pointsMulEquiv R V A)
+    (pointsMulEquivOfBasis b A) (fun _ φ ↦ pointsMulEquivOfBasis_mapValue_congr b φ) p
 
 end IsoOfBasis
 
@@ -282,7 +281,7 @@ On points it is conjugation on the first component and the identity on the unit
 noncomputable def congr : coordinateHopfAlgebra R V ≅ coordinateHopfAlgebra R V' :=
   CommHopfAlgCat.isoOfPoints (fun A ↦ ((A ⊗[R] V') ≃ₗ[A] (A ⊗[R] V')) × Aˣ)
     (fun A ↦ pointsMulEquiv R V' A) (fun A ↦ congrPointsMulEquiv e A)
-    fun φ x y h ↦ pointsMulEquiv_mapValue_congr e φ.hom x y h
+    fun φ ↦ pointsMulEquiv_mapValue_congr e φ.hom
 
 /-- **Transport along a linear equivalence is conjugation on points**: a point `(g, c)` of
 `GL(V') × 𝔾_m` is `(e g₀ e⁻¹, c₀)` for the point `(g₀, c₀)` of `GL(V) × 𝔾_m` that it induces. -/
@@ -298,9 +297,41 @@ theorem pointsMulEquiv_comp_congr_hom (A : Type w) [CommRing A] [Algebra R A]
   rw [← congrPointsMulEquiv_apply]
   unfold congr
   exact CommHopfAlgCat.apply_comp_isoOfPoints_hom _ _ _
-    (fun φ x y h ↦ pointsMulEquiv_mapValue_congr e φ.hom x y h) (CommAlgCat.of R A) p
-    (pointsMulEquiv R V' A) (congrPointsMulEquiv e A)
-    fun y hy ↦ pointsMulEquiv_mapValue_congr e p.ofConv _ y hy
+    (fun φ ↦ pointsMulEquiv_mapValue_congr e φ.hom) (pointsMulEquiv R V' A)
+    (congrPointsMulEquiv e A) (fun _ φ ↦ pointsMulEquiv_mapValue_congr e φ) p
+
+omit e in
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem congr_refl : congr (.refl R V) = Iso.refl (coordinateHopfAlgebra R V) :=
+  Iso.ext <| CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ pointsMulEquiv R V A)
+    (fun A ↦ (pointsMulEquiv R V A).injective) fun A p ↦ by
+      have h := pointsMulEquiv_comp_congr_hom (.refl R V) A p
+      rw [LinearEquiv.baseChange_refl, LinearEquiv.autCongr_refl, MulEquiv.refl_apply,
+        Prod.mk.eta] at h
+      exact h
+
+/-- Transport respects composition of linear equivalences. -/
+@[simp]
+theorem congr_trans {V'' : Type v''} [AddCommGroup V''] [Module R V''] [Module.Free R V'']
+    [Module.Finite R V''] (e' : V' ≃ₗ[R] V'') : congr (e.trans e') = congr e ≪≫ congr e' :=
+  Iso.ext <| CommHopfAlgCat.hom_ext_of_apply_points
+    (fun A ↦ congrPointsMulEquiv (e.trans e') A)
+    (fun A ↦ (congrPointsMulEquiv (e.trans e') A).injective) fun A p ↦ by
+      have h := pointsMulEquiv_comp_congr_hom e A
+        (toConv (p.ofConv.comp ((congr e').hom.hom :
+          coordinateHopfAlgebra R V' →ₐ[R] coordinateHopfAlgebra R V'')))
+      rw [congrPointsMulEquiv_apply, congrPointsMulEquiv_apply, pointsMulEquiv_comp_congr_hom,
+        ← pointsMulEquiv_comp_congr_hom e' A p, ← h, LinearEquiv.baseChange_trans,
+        ← LinearEquiv.autCongr_trans, MulEquiv.trans_apply]
+      -- By definition, restricting `p` along the composite is restricting it twice.
+      rfl
+
+/-- The inverse of transport along `e` is transport along `e.symm`. -/
+theorem congr_symm : (congr e).symm = congr e.symm :=
+  Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
+    rw [← Iso.trans_hom, ← congr_trans, LinearEquiv.self_trans_symm, congr_refl,
+      Iso.refl_hom])).symm
 
 end Congr
 
@@ -370,49 +401,23 @@ theorem baseChangePointsMulEquiv_mapValue {B : Type*} [CommRing B] [Algebra R B]
     (k := R) (K := K) (A := coordinateHopfAlgebra R V) (R := A)).symm p)
   exact ⟨LinearEquiv.autCongr_cancelBaseChange_symm_apply_rTensor h.1, h.2⟩
 
-end Points
-
-variable (R V) (K : Type max u t) [CommRing K] [Algebra R K]
-
-/-- The points of the base change of `GL(V) × 𝔾_m` over a `K`-algebra given as an object of
-`CommAlgCat K`, with its scalars restricted to `R`. -/
-private noncomputable def baseChangePointsMulEquivOf (A : CommAlgCat.{w} K) :
-    HopfAlgebra.points (R := K)
-        (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) A ≃*
-      ((A ⊗[K] (K ⊗[R] V)) ≃ₗ[A] (A ⊗[K] (K ⊗[R] V))) × Aˣ :=
-  letI : Algebra R A := Algebra.compHom A (algebraMap R K)
-  letI : IsScalarTower R K A := .of_algebraMap_eq' rfl
-  baseChangePointsMulEquiv R V K A
-
 /-- Points of `GL(K ⊗[R] V) × 𝔾_m` and of the base change of `GL(V) × 𝔾_m` with the same pair still
 have the same pair after changing the value algebra. -/
-private theorem baseChangePointsMulEquivOf_mapValue_congr {A : CommAlgCat.{w} K} {B : Type*}
-    [CommRing B] [Algebra R B] [Algebra K B] [IsScalarTower R K B] (φ : A →ₐ[K] B)
-    (x : HopfAlgebra.points (R := K) (H := coordinateHopfAlgebra K (K ⊗[R] V)) A)
+private theorem baseChangePointsMulEquiv_mapValue_congr {B : Type*} [CommRing B] [Algebra R B]
+    [Algebra K B] [IsScalarTower R K B] (φ : A →ₐ[K] B)
+    (x : HopfAlgebra.points (R := K) (H := coordinateHopfAlgebra K (K ⊗[R] V)) (CommAlgCat.of K A))
     (y : HopfAlgebra.points (R := K)
-      (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) A)
-    (h : pointsMulEquiv K (K ⊗[R] V) A x = baseChangePointsMulEquivOf R V K A y) :
+      (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) (CommAlgCat.of K A))
+    (h : pointsMulEquiv K (K ⊗[R] V) A x = baseChangePointsMulEquiv R V K A y) :
     pointsMulEquiv K (K ⊗[R] V) B
         (AlgHom.mapValue (H := coordinateHopfAlgebra K (K ⊗[R] V)) φ x) =
       baseChangePointsMulEquiv R V K B (AlgHom.mapValue
         (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) φ y) :=
-  letI : Algebra R A := Algebra.compHom A (algebraMap R K)
-  letI : IsScalarTower R K A := .of_algebraMap_eq' rfl
   eq_of_extends (pointsMulEquiv_mapValue φ x) (h ▸ baseChangePointsMulEquiv_mapValue φ y)
 
-/-- The version of `baseChangePointsMulEquivOf_mapValue_congr` for morphisms in `CommAlgCat K`. -/
-private theorem baseChangePointsMulEquivOf_naturality {A B : CommAlgCat.{w} K} (φ : A ⟶ B)
-    (x : HopfAlgebra.points (R := K) (H := coordinateHopfAlgebra K (K ⊗[R] V)) A)
-    (y : HopfAlgebra.points (R := K)
-      (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) A)
-    (h : pointsMulEquiv K (K ⊗[R] V) A x = baseChangePointsMulEquivOf R V K A y) :
-    pointsMulEquiv K (K ⊗[R] V) B
-        (AlgHom.mapValue (H := coordinateHopfAlgebra K (K ⊗[R] V)) φ.hom x) =
-      baseChangePointsMulEquivOf R V K B (AlgHom.mapValue
-        (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) φ.hom y) :=
-  letI : Algebra R B := Algebra.compHom B (algebraMap R K)
-  letI : IsScalarTower R K B := .of_algebraMap_eq' rfl
-  baseChangePointsMulEquivOf_mapValue_congr R V K φ.hom x y h
+end Points
+
+variable (R V) (K : Type max u t) [CommRing K] [Algebra R K]
 
 /-- **Base change of `GL(V) × 𝔾_m`**: the scalar extension along `R → K` of the coordinate Hopf
 algebra of `GL(V) × 𝔾_m` is that of `GL(K ⊗[R] V) × 𝔾_m`. The isomorphism matches the points with
@@ -420,9 +425,10 @@ the same action and the same unit (`baseChangePointsMulEquiv_comp_baseChangeIso_
 noncomputable def baseChangeIso :
     CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V) ≅
       coordinateHopfAlgebra K (K ⊗[R] V) :=
-  CommHopfAlgCat.isoOfPoints (fun A ↦ ((A ⊗[K] (K ⊗[R] V)) ≃ₗ[A] (A ⊗[K] (K ⊗[R] V))) × Aˣ)
-    (fun A ↦ pointsMulEquiv K (K ⊗[R] V) A) (baseChangePointsMulEquivOf R V K)
-    (baseChangePointsMulEquivOf_naturality R V K)
+  CommHopfAlgCat.isoOfPointsTower (S := R)
+    (fun A [CommRing A] [Algebra K A] ↦ ((A ⊗[K] (K ⊗[R] V)) ≃ₗ[A] (A ⊗[K] (K ⊗[R] V))) × Aˣ)
+    (fun A ↦ pointsMulEquiv K (K ⊗[R] V) A) (fun A ↦ baseChangePointsMulEquiv R V K A)
+    baseChangePointsMulEquiv_mapValue_congr
 
 /-- **The base-change isomorphism preserves the action on `A ⊗[K] (K ⊗[R] V)` and the unit.** -/
 @[simp]
@@ -435,11 +441,9 @@ theorem baseChangePointsMulEquiv_comp_baseChangeIso_hom (A : Type w) [CommRing A
           coordinateHopfAlgebra K (K ⊗[R] V)))) =
       pointsMulEquiv K (K ⊗[R] V) A p := by
   unfold baseChangeIso
-  exact CommHopfAlgCat.apply_comp_isoOfPoints_hom _ _ _
-    (baseChangePointsMulEquivOf_naturality R V K) (CommAlgCat.of K A) p
-    (pointsMulEquiv K (K ⊗[R] V) A) (baseChangePointsMulEquiv R V K A)
-    fun y hy ↦ baseChangePointsMulEquivOf_mapValue_congr R V K
-      (A := CommAlgCat.of K (coordinateHopfAlgebra K (K ⊗[R] V))) p.ofConv _ y hy
+  exact CommHopfAlgCat.apply_comp_isoOfPointsTower_hom _ _ _
+    baseChangePointsMulEquiv_mapValue_congr (pointsMulEquiv K (K ⊗[R] V) A) (baseChangePointsMulEquiv R V K A)
+    (fun _ ↦ baseChangePointsMulEquiv_mapValue_congr) p
 
 end BaseChange
 

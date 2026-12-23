@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
+public import TauCeti.LinearAlgebra.QuadraticForm.Similitude
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -26,6 +27,8 @@ invertible.
 * `QuadraticForm.basisRepr_scalarExtension`: the coordinate expression of `q_A` in the basis
   `b.baseChange A` is the form with the coefficients of the coordinate expression of `q`.
 * `QuadraticForm.IsDiscrNondegenerate.scalarExtension`: if `q` is nondegenerate, so is `q_A`.
+* `QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_scalarExtension_injective`: if
+  moreover `V` is nonzero, the automorphism of a similitude of `q_A` determines its multiplier.
 -/
 
 public section
@@ -70,5 +73,15 @@ theorem IsDiscrNondegenerate.scalarExtension {q : QuadraticForm R V} (hq : IsDis
   let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
   have h := hq.baseChange A (q.toQuadraticMap_toBilin b)
   rwa [LinearMap.BilinForm.toQuadraticMap_baseChange, q.toQuadraticMap_toBilin] at h
+
+/-- **The automorphism of a similitude of `q_A` determines its multiplier**, for a nondegenerate
+form `q` on a nonzero module and every `R`-algebra `A`, including the zero algebra. -/
+theorem IsDiscrNondegenerate.similitudeToLinearEquiv_scalarExtension_injective [Nontrivial V]
+    {q : QuadraticForm R V} (hq : IsDiscrNondegenerate q) (A : Type*) [CommRing A] [Algebra R A] :
+    Function.Injective (q.scalarExtension A).similitudeToLinearEquiv := by
+  have := hq.free
+  have := hq.finite
+  exact (hq.scalarExtension A).similitudeToLinearEquiv_injective
+    ((Module.Free.chooseBasis R V).baseChange A)
 
 end QuadraticForm

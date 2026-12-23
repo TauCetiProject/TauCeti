@@ -140,7 +140,7 @@ noncomputable def multiplierKernelIso :
   CommHopfAlgCat.isoOfPoints (fun A ↦ QuadraticMap.orthogonalGroup (q.scalarExtension A))
     (fun A ↦ multiplierKernelPointsMulEquiv q A)
     (fun A ↦ QuadraticOrthogonal.FreeModule.pointsMulEquiv q A)
-    fun φ x y h ↦ pointsMulEquiv_mapValue_congr q φ.hom x y h
+    fun φ ↦ pointsMulEquiv_mapValue_congr q φ.hom
 
 /-- **The identification of `O(q)` with the kernel of the multiplier preserves the action on
 `A ⊗[R] V`**: the point `(g, 1)` of the kernel corresponds to the point `g` of `O(q)`. -/
@@ -155,9 +155,9 @@ theorem pointsMulEquiv_comp_multiplierKernelIso_hom (A : Type w) [CommRing A] [A
       multiplierKernelPointsMulEquiv q A p := by
   unfold multiplierKernelIso
   exact CommHopfAlgCat.apply_comp_isoOfPoints_hom _ _ _
-    (fun φ x y h ↦ pointsMulEquiv_mapValue_congr q φ.hom x y h) (CommAlgCat.of R A) p
-    (multiplierKernelPointsMulEquiv q A) (QuadraticOrthogonal.FreeModule.pointsMulEquiv q A)
-    fun y hy ↦ pointsMulEquiv_mapValue_congr q p.ofConv _ y hy
+    (fun φ ↦ pointsMulEquiv_mapValue_congr q φ.hom) (multiplierKernelPointsMulEquiv q A)
+    (QuadraticOrthogonal.FreeModule.pointsMulEquiv q A)
+    (fun _ φ ↦ pointsMulEquiv_mapValue_congr q φ) p
 
 /-- **The kernel of the multiplier, as a closed subgroup scheme of `GO(q)`, is `O(q)`.** -/
 noncomputable def multiplierKernelGroupSchemeIso :

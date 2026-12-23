@@ -32,8 +32,8 @@ open TensorProduct
 
 namespace Module.Basis
 
-variable {R A B M ι : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
-  [AddCommGroup M] [Module R M]
+variable {R A B M ι : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [CommRing B]
+  [Algebra R B] [AddCommMonoid M] [Module R M]
 
 /-- **The action of matrices on scalar extensions is natural in the algebra**: the map
 `A ⊗[R] M → B ⊗[R] M` induced by `φ : A →ₐ[R] B` intertwines the action of a matrix through

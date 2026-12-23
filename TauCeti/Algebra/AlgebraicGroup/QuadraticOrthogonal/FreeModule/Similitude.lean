@@ -10,11 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Similitude
 public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 public import TauCeti.LinearAlgebra.QuadraticForm.Similitude
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
-import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension.Basis
 
 /-!
@@ -27,7 +27,8 @@ of `A ⊗[R] V` and a unit `c` of `A` with `q_A (g x) = c q_A(x)` for all `x`, t
 `QuadraticMap.similitudeGroup q_A` for the extension `q_A` of `q`. The unit is the
 *multiplier*. No basis of `V` enters the statement, and nothing assumes `2` invertible or `q`
 nondegenerate. The multiplier is part of the data because `g` need not determine it; it does when
-`q` is nondegenerate and `V` is nonzero (`fst_injective`).
+`q` is nondegenerate and `V` is nonzero
+(`QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_scalarExtension_injective`).
 
 As for the orthogonal group scheme (`TauCeti.QuadraticOrthogonal.FreeModule.groupScheme`), the Hopf
 ideal of `GO(q)` is the image of that of the matrix group `TauCeti.QuadraticSimilitude.groupScheme`
@@ -62,7 +63,7 @@ open scoped LaurentPolynomial
 
 namespace TauCeti.QuadraticSimilitude
 
-universe u v v' w t
+universe u v v' v'' w t
 
 variable {R : Type u} [CommRing R] {V : Type v} [AddCommGroup V] [Module R V]
   {V' : Type v'} [AddCommGroup V'] [Module R V']
@@ -244,29 +245,6 @@ theorem multiplicativeGroupPointsMulEquiv_comp_multiplierCoordinateMap (A : Type
   exact congrArg (fun φ : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ coordinateHopfAlgebra q ↦
     p.ofConv (φ.hom x)) (multiplierCoordinateMap_def q)
 
-omit [Module.Free R V] [Module.Finite R V] in
-variable {q} in
-/-- **For a nondegenerate form on a nonzero module, the automorphism determines the multiplier**:
-the projection `(g, c) ↦ g` is injective on the similitudes of `q_A`, for every `R`-algebra `A`.
-Nondegeneracy is in the sense of `QuadraticForm.IsDiscrNondegenerate`, with no assumption on `2`. -/
-theorem fst_injective [Nontrivial V] (hq : QuadraticForm.IsDiscrNondegenerate q) (A : Type w)
-    [CommRing A] [Algebra R A] :
-    Function.Injective fun p : (q.scalarExtension A).similitudeGroup ↦
-      (p : ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) × Aˣ).1 := by
-  intro p p' h
-  have := hq.free
-  have := hq.finite
-  let b := Module.Free.chooseBasis R V
-  -- `(c - c') q_A(x) = 0` for every `x`, and the values of `q_A` generate the unit ideal.
-  refine Subtype.ext (Prod.ext h (Units.ext (sub_eq_zero.mp
-    (QuadraticForm.eq_zero_of_forall_mul_eq_zero (b.baseChange A) (hq.scalarExtension A)
-      fun x ↦ ?_))))
-  have hp := QuadraticMap.mem_similitudeGroup_iff.mp p.property x
-  have hp' := QuadraticMap.mem_similitudeGroup_iff.mp p'.property x
-  simp only [smul_eq_mul] at hp hp'
-  rw [sub_mul, ← hp, ← hp', sub_eq_zero]
-  exact congrArg (fun g : (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V) ↦ q.scalarExtension A (g x)) h
-
 end Points
 
 /-! ### Comparison with the matrix group of a basis -/
@@ -306,6 +284,7 @@ theorem mkQuotient_comp_isoOfBasis_hom :
 /-- **The comparison with the matrix group preserves the action and the multiplier**: a point of
 `GO(q)` acts by the matrix of the point that it induces, in the basis `b.baseChange A`, and has the
 same multiplier. -/
+@[simp]
 theorem prodMap_pointsMulEquiv_comp_isoOfBasis_hom (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R A)) :
     Prod.map (b.baseChange A).matrixLinearEquiv id
@@ -339,6 +318,8 @@ end Basis
 section Congr
 
 variable {q} {q' : QuadraticForm R V'}
+  {V'' : Type v''} [AddCommGroup V''] [Module R V''] [Module.Free R V''] [Module.Finite R V'']
+  {q'' : QuadraticForm R V''}
 
 /-- Conjugation by an isometry carries the Hopf ideal of `GO(q')` to that of `GO(q)`. -/
 theorem comapOfSurjective_definingHopfIdeal_congr (e : q.IsometryEquiv q') :
@@ -379,16 +360,49 @@ theorem similitudeGroupCongr_pointsMulEquiv_comp_congr_hom (e : q.IsometryEquiv 
       pointsMulEquiv q' A p := by
   have h := GeneralLinear.FreeModule.ProdGm.pointsMulEquiv_comp_congr_hom e.toLinearEquiv A
     (CommHopfAlgCat.quotientPointsHom _ (definingHopfIdeal q') (CommAlgCat.of R A) p)
-  refine Subtype.ext (Prod.ext (LinearEquiv.ext fun x ↦ ?_) ?_)
-  · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_fst_apply, coe_pointsMulEquiv,
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_fst, coe_pointsMulEquiv,
       coe_pointsMulEquiv, ← h, congr,
       CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom,
-      LinearEquiv.autCongr_apply_apply, ← QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv,
-      QuadraticMap.IsometryEquiv.coe_symm_toLinearEquiv,
-      QuadraticMap.IsometryEquiv.coe_toLinearEquiv, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
+      QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv]
   · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_snd, coe_pointsMulEquiv,
       coe_pointsMulEquiv, ← h, congr,
       CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom]
+
+variable (q) in
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem congr_refl : congr (.refl q) = Iso.refl (coordinateHopfAlgebra q) :=
+  Iso.ext <| CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ pointsMulEquiv q A)
+    (fun A ↦ (pointsMulEquiv q A).injective) fun A p ↦ by
+      have h := similitudeGroupCongr_pointsMulEquiv_comp_congr_hom (.refl q) A p
+      rw [QuadraticMap.IsometryEquiv.scalarExtension_refl,
+        QuadraticMap.IsometryEquiv.similitudeGroupCongr_refl, MulEquiv.refl_apply] at h
+      exact h
+
+/-- Transport respects composition of isometries. -/
+@[simp]
+theorem congr_trans (e : q.IsometryEquiv q') (e' : q'.IsometryEquiv q'') :
+    congr (e.trans e') = congr e ≪≫ congr e' :=
+  Iso.ext <| CommHopfAlgCat.hom_ext_of_apply_points
+    (fun A x ↦ ((e.trans e').scalarExtension A).similitudeGroupCongr (pointsMulEquiv q A x))
+    (fun A ↦ (MulEquiv.injective _).comp (pointsMulEquiv q A).injective) fun A p ↦ by
+      have h := similitudeGroupCongr_pointsMulEquiv_comp_congr_hom e A
+        (toConv (p.ofConv.comp ((congr e').hom.hom :
+          coordinateHopfAlgebra q' →ₐ[R] coordinateHopfAlgebra q'')))
+      rw [similitudeGroupCongr_pointsMulEquiv_comp_congr_hom,
+        QuadraticMap.IsometryEquiv.scalarExtension_trans,
+        QuadraticMap.IsometryEquiv.similitudeGroupCongr_trans, MulEquiv.trans_apply,
+        ← similitudeGroupCongr_pointsMulEquiv_comp_congr_hom e' A p, ← h]
+      -- By definition, restricting `p` along the composite is restricting it twice.
+      rfl
+
+/-- The inverse of transport along `e` is transport along `e.symm`. -/
+theorem congr_symm (e : q.IsometryEquiv q') : (congr e).symm = congr e.symm := by
+  have he : e.trans e.symm = .refl q :=
+    DFunLike.ext _ _ fun x ↦ e.toLinearEquiv.symm_apply_apply x
+  exact Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
+    rw [← Iso.trans_hom, ← congr_trans, he, congr_refl, Iso.refl_hom])).symm
 
 /-- **Isometric quadratic modules have isomorphic orthogonal similitude group schemes.** -/
 noncomputable def groupSchemeCongr (e : q.IsometryEquiv q') : groupScheme q ≅ groupScheme q' :=
@@ -400,6 +414,29 @@ theorem groupSchemeCongr_def (e : q.IsometryEquiv q') :
     groupSchemeCongr e =
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (congr e).symm.op :=
   (rfl)
+
+variable (q) in
+/-- Transport of group schemes along the identity is the identity. -/
+@[simp]
+theorem groupSchemeCongr_refl : groupSchemeCongr (.refl q) = Iso.refl (groupScheme q) := by
+  rw [groupSchemeCongr_def, congr_refl]
+  exact Functor.mapIso_refl _ _
+
+/-- Transport of group schemes respects composition of isometries. -/
+@[simp]
+theorem groupSchemeCongr_trans (e : q.IsometryEquiv q') (e' : q'.IsometryEquiv q'') :
+    groupSchemeCongr (e.trans e') = groupSchemeCongr e ≪≫ groupSchemeCongr e' := by
+  rw [groupSchemeCongr_def, groupSchemeCongr_def, groupSchemeCongr_def, congr_trans,
+    ← Functor.mapIso_trans]
+  -- Taking opposites and inverses of isomorphisms respects composition by definition.
+  rfl
+
+/-- The inverse of transport of group schemes along `e` is transport along `e.symm`. -/
+theorem groupSchemeCongr_symm (e : q.IsometryEquiv q') :
+    (groupSchemeCongr e).symm = groupSchemeCongr e.symm := by
+  rw [groupSchemeCongr_def, groupSchemeCongr_def, ← congr_symm]
+  -- Both sides have the same two underlying morphisms.
+  rfl
 
 end Congr
 
@@ -415,17 +452,15 @@ theorem map_baseChangeHopfIdeal_definingHopfIdeal :
     (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (definingHopfIdeal q)).map
         (ProdGm.baseChangeIso.{u, v, t} R V K).hom.hom =
       definingHopfIdeal (q.scalarExtension K) :=
-  eq_definingHopfIdeal_of_forall_mem_iff fun A p ↦ by
-    let : Algebra R A := Algebra.compHom A (algebraMap R K)
-    have : IsScalarTower R K A := .of_algebraMap_eq' rfl
-    rw [← GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A p,
+  CommHopfAlgCat.map_baseChangeHopfIdeal_eq_of_forall_mem_iff.{u, u, max u t} _ _ fun A _ _ _ _ p ↦ by
+    rw [mem_quotientPointsSubgroup_definingHopfIdeal_iff,
+      mem_quotientPointsSubgroup_definingHopfIdeal_iff,
+      ← GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A p,
       ← Prod.mk.eta (p := GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv R V K A _),
       GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_fst,
       GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_snd,
-      ← QuadraticForm.cancelBaseChange_symm_toLinearEquiv K A q,
-      QuadraticMap.IsometryEquiv.autCongr_mem_similitudeGroup_iff, Prod.mk.eta,
-      ← mem_quotientPointsSubgroup_definingHopfIdeal_iff]
-    exact CommHopfAlgCat.mem_quotientPointsSubgroup_map_baseChangeHopfIdeal_iff _ _ p
+      ← QuadraticForm.cancelScalarExtension_symm_toLinearEquiv K A q,
+      QuadraticMap.IsometryEquiv.autCongr_mem_similitudeGroup_iff, Prod.mk.eta]
 
 /-- **Base change of `GO(q)`**: the scalar extension along `R → K` of the coordinate Hopf algebra of
 `GO(q)` is that of `GO(q_K)`, for `q_K` the extension of `q` to `K ⊗[R] V`. -/

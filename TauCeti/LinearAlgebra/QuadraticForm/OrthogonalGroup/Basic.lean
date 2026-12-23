@@ -259,6 +259,12 @@ def orthogonalGroupCongr (e : Q₁.IsometryEquiv Q₂) :
     orthogonalGroup Q₁ ≃* orthogonalGroup Q₂ :=
   TauCeti.Subgroup.congrOfMapEq (LinearEquiv.autCongr e.toLinearEquiv) (map_orthogonalGroup e)
 
+/-- Transport along an isometry is conjugation by its underlying linear equivalence. -/
+theorem coe_orthogonalGroupCongr (e : Q₁.IsometryEquiv Q₂) (f : orthogonalGroup Q₁) :
+    (e.orthogonalGroupCongr f : M₂ ≃ₗ[R] M₂) =
+      LinearEquiv.autCongr e.toLinearEquiv (f : M₁ ≃ₗ[R] M₁) := by
+  rw [orthogonalGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
+
 @[simp]
 theorem coe_orthogonalGroupCongr_apply (e : Q₁.IsometryEquiv Q₂) (f : orthogonalGroup Q₁) (m : M₂) :
     (e.orthogonalGroupCongr f : M₂ ≃ₗ[R] M₂) m
