@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.LinearHomComplex.Curry
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 
 /-!
 # The derived tensor–Hom adjunction for modules
