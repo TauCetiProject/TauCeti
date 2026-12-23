@@ -510,14 +510,11 @@ theorem frameGram_mul_left_castSucc_castSucc {a : Fin ϱ} {x : unitaryGroupOf (s
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) a.castSucc a.castSucc =
       frameGram T ((y : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
         a.castSucc a.castSucc := by
-  have h (i : BesselIndex ϱ κ) :=
-    apply_inl_of_mem_partialUnitriangularSubgroup_succ (inv_mem hQ) (inv_mem hH) i
-  simp only [Subgroup.coe_inv] at h
-  simp only [frameGram_apply, besselFrame_castSucc, Subgroup.coe_mul, Units.val_mul]
-  rw [← Matrix.mul_assoc, mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf x.property,
-    Matrix.mul_assoc, Matrix.mul_apply]
-  simp only [Matrix.star_apply, h]
-  simp [Matrix.one_apply]
+  have h := apply_eStar_row_of_forall_apply_inl
+    (apply_inl_of_mem_partialUnitriangularSubgroup_succ hQ hH)
+  rw [frameGram_apply_castSucc, frameGram_apply_castSucc, Subgroup.coe_mul, Units.val_mul,
+    Matrix.mul_apply]
+  simp [h, Matrix.one_apply]
 
 /-- Right multiplication by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry
 `h(f_a, y f_a)` of the frame Gram matrix. -/

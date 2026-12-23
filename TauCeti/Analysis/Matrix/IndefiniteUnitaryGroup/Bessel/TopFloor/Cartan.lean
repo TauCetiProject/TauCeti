@@ -256,9 +256,7 @@ theorem injective_floorChart_of_lt (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l < �
           (.inr (.inr ⟨l, hlt⟩)) (.inl ⟨l, hlt⟩) = c := by
     by_cases hc : c = 0
     · subst hc; simp
-    · have h_col := congrFun (floorWeylElement_mulVec_single_inl (T := middleGram (κ := κ) 1)
-        ⟨l, hlt⟩ (Units.mk0 c hc)) (.inr (.inr ⟨l, hlt⟩))
-      simpa [mulVec_single_one, floorChart_of_lt k₀ hlt hc] using h_col
+    · rw [floorChart_of_lt k₀ hlt hc, floorWeylElement_apply_eStar_inl, Units.val_mk0]
   rw [← hentry c₁, ← hentry c₂, h]
 
 section TopFloor

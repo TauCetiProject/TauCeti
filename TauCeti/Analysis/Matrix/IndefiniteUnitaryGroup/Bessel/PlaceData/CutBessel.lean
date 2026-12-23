@@ -55,7 +55,7 @@ of the pairing, and the active points and deep vectors at a position.
 Adapted from leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean): the
 definitions, `New.Floors.Gauge.hasMatrixSize_of_ne_zero` and
-and `New.Floors.Gauge.inner_besselOrbitalIntegral` from `src/New/Spanning/Frames/Densities.lean`.
+`New.Floors.Gauge.inner_besselOrbitalIntegral` from `src/New/Spanning/Frames/Densities.lean`.
 -/
 
 public section

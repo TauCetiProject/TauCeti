@@ -16,10 +16,9 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 # The mass of the points near the box under the group measures
 
 For a place datum `F`, if each floor `a` with `l ≤ a < ϱ + 2` gives the points `σ` with `σ g`
-near the box at `a + 1` mass at most `V`, then the measure `θ_{≥l} = θ_l ∗ θ_{≥l+1}` gives the
+near the box at `a + 1` mass at most `V`, then the measure `θ_{≥l} = θ_{≥l+1} ∗ θ_l` gives the
 `g` with `g c` near the box at the top mass at most `V^{ϱ+2-l}`
-(`TauCeti.PlaceData.quotientMeasureFrom_setOf_isFloorNear_le`). The proof peels off the lowest
-floor, using that the points of `G_{l+1}` keep the nearness at `l + 1`.
+(`TauCeti.PlaceData.quotientMeasureFrom_setOf_isFloorNear_le`).
 
 ## References
 
