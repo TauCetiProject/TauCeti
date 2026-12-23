@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Compatible
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Compatible
 public import TauCeti.RepresentationTheory.GL2.FiniteDimensional.Basic
-public import TauCeti.Topology.Algebra.Matrix.OrthogonalGroup.FinTwo
 
 /-!
 # Compatibility of the finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules

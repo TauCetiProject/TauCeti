@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GKModule.Twist
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Orthogonal
 
 /-!
@@ -199,13 +198,8 @@ theorem eq_bot_or_eq_gl2FiniteModule
 variable (n μ) in
 /-- `TauCeti.gl2FiniteModule n μ` as a `(𝔤𝔩₂(ℂ), O(2))`-submodule of the module of all compact
 weights: `O(2)` preserves its symmetric set of weights. -/
-def gl2FiniteGKSubmodule : GKSubmodule (CompactWeightModule.gkModule (-(n : ℂ)) μ) where
-  toLieSubmodule := gl2FiniteModule n μ
-  apply_mem g v hv := by
-    have h := (weightGKSubmodule (-(n : ℂ)) μ (gl2FiniteWeights n) gl2FiniteWeights_raise
-      gl2FiniteWeights_lower fun _ ↦ neg_mem_gl2FiniteWeights_iff).apply_mem g (v := v)
-    rw [toLieSubmodule_weightGKSubmodule] at h
-    exact h hv
+def gl2FiniteGKSubmodule : GKSubmodule (CompactWeightModule.gkModule (-(n : ℂ)) μ) :=
+  weightGKSubmodule (gl2FiniteModule n μ) mem_gl2FiniteModule_iff neg_mem_gl2FiniteWeights_iff
 
 /-- The underlying Lie submodule of `TauCeti.gl2FiniteGKSubmodule n μ`. -/
 @[simp]
@@ -213,39 +207,27 @@ theorem toLieSubmodule_gl2FiniteGKSubmodule (n : ℕ) (μ : ℂ) :
     (gl2FiniteGKSubmodule n μ).toLieSubmodule = gl2FiniteModule n μ :=
   (rfl)
 
-/-- `O(2)` acts on `TauCeti.gl2FiniteModule n μ` through
-`TauCeti.CompactWeightModule.orthogonalRep`, before twisting. -/
-private abbrev untwisted (n : ℕ) (μ : ℂ) : GKModule (orthogonalAd (Fin 2)) (gl2FiniteModule n μ) :=
-  (CompactWeightModule.gkModule (-(n : ℂ)) μ).submodule (gl2FiniteGKSubmodule n μ)
-
-/-- The action of `O(2)` before twisting. -/
-private theorem untwisted_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ) (v : gl2FiniteModule n μ) :
-    ((untwisted n μ).ρ g v : CompactWeightModule (-(n : ℂ)) μ) = orthogonalRep (-(n : ℂ)) μ g v :=
-  (GKModule.submodule_ρ_apply_coe (M := CompactWeightModule.gkModule (-(n : ℂ)) μ)
-    (N := gl2FiniteGKSubmodule n μ) g v).trans (by rw [CompactWeightModule.gkModule_ρ])
-
 variable (n δ μ) in
 /-- **The irreducible finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-module** of dimension `n + 1`, central
 scalar `μ` and sign `δ`: `TauCeti.gl2FiniteModule n μ`, on which `g ∈ O(2)` acts by
 `(det g) ^ δ • TauCeti.CompactWeightModule.orthogonalRep (-n) μ g`. -/
 def gl2FiniteGKModule : GKModule (orthogonalAd (Fin 2)) (gl2FiniteModule n μ) :=
-  (untwisted n μ).charTwist (orthogonalSignChar δ)
+  signTwist (gl2FiniteGKSubmodule n μ) δ
 
 /-- `g ∈ O(2)` acts on `TauCeti.gl2FiniteGKModule n δ μ` by `(det g) ^ δ • g`, where `g` acts on the
 compact weights by `TauCeti.CompactWeightModule.orthogonalRep`. -/
 @[simp]
 theorem gl2FiniteGKModule_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ) (v : gl2FiniteModule n μ) :
     ((gl2FiniteGKModule n δ μ).ρ g v : CompactWeightModule (-(n : ℂ)) μ) =
-      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep (-(n : ℂ)) μ g v := by
-  rw [gl2FiniteGKModule, GKModule.charTwist_ρ, Representation.charTwist_apply_apply,
-    LieSubmodule.coe_smul, untwisted_ρ_apply_coe, coe_orthogonalSignChar_apply]
+      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep (-(n : ℂ)) μ g v :=
+  signTwist_ρ_apply_coe (gl2FiniteGKSubmodule n μ) δ g v
 
 /-- The reflection `A = diag(1, -1)` acts on `TauCeti.gl2FiniteGKModule n δ μ` by `(-1) ^ δ` times
 `TauCeti.CompactWeightModule.reflection`. -/
 theorem gl2FiniteGKModule_ρ_orthogonalDiagonalReflection_apply_coe (v : gl2FiniteModule n μ) :
     ((gl2FiniteGKModule n δ μ).ρ (orthogonalDiagonalReflection ℝ 1) v :
-      CompactWeightModule (-(n : ℂ)) μ) = ((-1 : ℂ) ^ δ.val) • reflection (-(n : ℂ)) μ v := by
-  simp [orthogonalRep_orthogonalDiagonalReflection]
+      CompactWeightModule (-(n : ℂ)) μ) = ((-1 : ℂ) ^ δ.val) • reflection (-(n : ℂ)) μ v :=
+  signTwist_ρ_orthogonalDiagonalReflection_apply_coe (gl2FiniteGKSubmodule n μ) δ v
 
 /-- **The reflection `A = diag(1, -1)` sends `v_ℓ` to `(-1) ^ δ v_{-ℓ}`** in
 `TauCeti.gl2FiniteGKModule n δ μ`. -/
@@ -260,7 +242,7 @@ theorem gl2FiniteGKModule_ρ_orthogonalDiagonalReflection_weightVector
 variable (n δ μ) in
 /-- **`TauCeti.gl2FiniteGKModule n δ μ` is irreducible.** -/
 theorem isIrreducible_gl2FiniteGKModule : (gl2FiniteGKModule n δ μ).IsIrreducible := by
-  refine (GKModule.isIrreducible_charTwist_iff (untwisted n μ) (orthogonalSignChar δ)).2 ?_
+  refine isIrreducible_signTwist_iff.2 ?_
   have : Nontrivial (gl2FiniteGKSubmodule n μ).toLieSubmodule := by
     rw [toLieSubmodule_gl2FiniteGKSubmodule]
     infer_instance

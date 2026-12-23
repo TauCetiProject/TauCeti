@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GKModule.Twist
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Admissible
 public import TauCeti.RepresentationTheory.PrincipalSeries.GL2
 import TauCeti.RepresentationTheory.GL2.FiniteDimensional.Basic
@@ -63,7 +62,7 @@ public section
 
 noncomputable section
 
-open Matrix Representation
+open Matrix
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -78,13 +77,9 @@ variable {ε δ : ZMod 2} {k μ : ℂ}
 variable (ε k μ) in
 /-- **The principal series as a `(𝔤𝔩₂(ℂ), O(2))`-submodule** of the module of all compact weights:
 `O(2)` preserves its symmetric set of weights. -/
-def principalSeriesGKSubmodule : GKSubmodule (CompactWeightModule.gkModule k μ) where
-  toLieSubmodule := principalSeries ε k μ
-  apply_mem g v hv := by
-    have h := (weightGKSubmodule k μ (principalSeriesWeights ε) principalSeriesWeights_raise
-      principalSeriesWeights_lower fun _ ↦ neg_mem_principalSeriesWeights_iff).apply_mem g (v := v)
-      (by rwa [toLieSubmodule_weightGKSubmodule, mem_weightLieSubmodule, ← mem_principalSeries_iff])
-    rwa [toLieSubmodule_weightGKSubmodule, mem_weightLieSubmodule, ← mem_principalSeries_iff] at h
+def principalSeriesGKSubmodule : GKSubmodule (CompactWeightModule.gkModule k μ) :=
+  weightGKSubmodule (principalSeries ε k μ) mem_principalSeries_iff
+    neg_mem_principalSeriesWeights_iff
 
 /-- The underlying Lie submodule of `TauCeti.principalSeriesGKSubmodule ε k μ` is the principal
 series. -/
@@ -98,14 +93,6 @@ private abbrev untwisted (ε : ZMod 2) (k μ : ℂ) :
     GKModule (orthogonalAd (Fin 2)) (principalSeries ε k μ) :=
   (CompactWeightModule.gkModule k μ).submodule (principalSeriesGKSubmodule ε k μ)
 
-/-- `O(2)` acts on the untwisted principal series through
-`TauCeti.CompactWeightModule.orthogonalRep`. -/
-private theorem untwisted_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ)
-    (v : principalSeries ε k μ) :
-    ((untwisted ε k μ).ρ g v : CompactWeightModule k μ) = orthogonalRep k μ g v :=
-  (GKModule.submodule_ρ_apply_coe (M := CompactWeightModule.gkModule k μ)
-    (N := principalSeriesGKSubmodule ε k μ) g v).trans (by rw [CompactWeightModule.gkModule_ρ])
-
 variable (ε δ k μ) in
 /-- **The principal series of `GL₂(ℝ)` as a `(𝔤𝔩₂(ℂ), O(2))`-module**: the principal series
 `TauCeti.principalSeries ε k μ`, on which `g ∈ O(2)` acts by
@@ -113,7 +100,7 @@ variable (ε δ k μ) in
 from `sgn^{e₁} |·|^{s₁} ⊗ sgn^{e₂} |·|^{s₂}`, `ε = e₁ + e₂`, `δ = e₂`, `k = 1 + s₁ - s₂` and
 `μ = s₁ + s₂`. -/
 def principalSeriesGKModule : GKModule (orthogonalAd (Fin 2)) (principalSeries ε k μ) :=
-  (untwisted ε k μ).charTwist (orthogonalSignChar δ)
+  signTwist (principalSeriesGKSubmodule ε k μ) δ
 
 /-- `g ∈ O(2)` acts on the principal series by `(det g) ^ δ • g`, where `g` acts on the compact
 weights by `TauCeti.CompactWeightModule.orthogonalRep`. -/
@@ -121,17 +108,16 @@ weights by `TauCeti.CompactWeightModule.orthogonalRep`. -/
 theorem principalSeriesGKModule_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ)
     (v : principalSeries ε k μ) :
     ((principalSeriesGKModule ε δ k μ).ρ g v : CompactWeightModule k μ) =
-      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v := by
-  rw [principalSeriesGKModule, GKModule.charTwist_ρ, charTwist_apply_apply, LieSubmodule.coe_smul,
-    untwisted_ρ_apply_coe, coe_orthogonalSignChar_apply]
+      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v :=
+  signTwist_ρ_apply_coe (principalSeriesGKSubmodule ε k μ) δ g v
 
 /-- The reflection `A = diag(1, -1)` acts on the principal series by `(-1) ^ δ` times
 `TauCeti.CompactWeightModule.reflection`. -/
 theorem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_apply_coe
     (v : principalSeries ε k μ) :
     ((principalSeriesGKModule ε δ k μ).ρ (orthogonalDiagonalReflection ℝ 1) v :
-      CompactWeightModule k μ) = ((-1 : ℂ) ^ δ.val) • reflection k μ v := by
-  simp [orthogonalRep_orthogonalDiagonalReflection]
+      CompactWeightModule k μ) = ((-1 : ℂ) ^ δ.val) • reflection k μ v :=
+  signTwist_ρ_orthogonalDiagonalReflection_apply_coe (principalSeriesGKSubmodule ε k μ) δ v
 
 /-- **The reflection `A = diag(1, -1)` sends `v_ℓ` to `(-1) ^ δ v_{-ℓ}`** in the principal
 series. -/
@@ -148,9 +134,7 @@ theorem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_weightVector {�
 twist of a `(𝔤𝔩₂(ℂ), O(2))`-submodule of the compact weights. -/
 theorem hasFiniteMultiplicities_principalSeriesGKModule (ε δ : ZMod 2) (k μ : ℂ) :
     (principalSeriesGKModule ε δ k μ).ρ.HasFiniteMultiplicities :=
-  (GKModule.hasFiniteMultiplicities_charTwist_iff _ _).2 <|
-    GKModule.hasFiniteMultiplicities_submodule
-      (by rw [CompactWeightModule.gkModule_ρ]; exact hasFiniteMultiplicities_orthogonalRep) _
+  hasFiniteMultiplicities_signTwist (principalSeriesGKSubmodule ε k μ) δ
 
 /-! ### Irreducibility -/
 
@@ -179,7 +163,9 @@ private theorem not_isIrreducible_untwisted (S : Set ℤ)
   let N : GKSubmodule (untwisted ε k μ) :=
     { toLieSubmodule := L.comap P.incl
       apply_mem g v hv := by
-        rw [LieSubmodule.mem_comap, LieSubmodule.incl_apply, untwisted_ρ_apply_coe, hL]
+        have hg : ((untwisted ε k μ).ρ g v : CompactWeightModule k μ) = orthogonalRep k μ g v :=
+          submodule_gkModule_ρ_apply_coe (principalSeriesGKSubmodule ε k μ) g v
+        rw [LieSubmodule.mem_comap, LieSubmodule.incl_apply, hg, hL]
         exact equivFinsupp_orthogonalRep_mem_supported hS g
           ((hL _).1 (LieSubmodule.mem_comap.1 hv)) }
   have hmem {ℓ : ℤ} (hℓ : ℓ ∈ principalSeriesWeights ε) :
@@ -237,7 +223,7 @@ with `ν ≡ ε + 1 mod 2`. -/
 theorem isIrreducible_principalSeriesGKModule_iff :
     (principalSeriesGKModule ε δ k μ).IsIrreducible ↔
       ∀ m : ℤ, (m : ZMod 2) = ε → k = m → m = 1 :=
-  (GKModule.isIrreducible_charTwist_iff (untwisted ε k μ) (orthogonalSignChar δ)).trans
+  (isIrreducible_signTwist_iff (P := principalSeriesGKSubmodule ε k μ)).trans
     ⟨fun h _ hm hkm ↦ by_contra fun hm1 ↦ not_isIrreducible_untwisted_of_eq hm hkm hm1 h,
       isIrreducible_untwisted⟩
 

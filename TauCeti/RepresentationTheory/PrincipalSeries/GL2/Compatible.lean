@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Compatible
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Compatible
 public import TauCeti.RepresentationTheory.PrincipalSeries.GL2.GKModule
-public import TauCeti.Topology.Algebra.Matrix.OrthogonalGroup.FinTwo
 
 /-!
 # Compatibility of the principal series of `GL₂(ℝ)`
