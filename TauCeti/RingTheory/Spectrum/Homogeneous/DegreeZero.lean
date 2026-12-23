@@ -75,7 +75,6 @@ def comapZero (p : HomogeneousSpectrum 𝒜) : PrimeSpectrum (𝒜 0) where
 theorem mem_comapZero_asIdeal {p : HomogeneousSpectrum 𝒜} {r : 𝒜 0} :
     r ∈ (comapZero p).asIdeal ↔ (r : R) ∈ p.asHomogeneousIdeal := Iff.rfl
 
-@[simp]
 theorem preimage_comapZero_basicOpen (r : 𝒜 0) :
     comapZero ⁻¹' (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum (𝒜 0))) =
       (basicOpen 𝒜 (r : R) : Set (HomogeneousSpectrum 𝒜)) := by
