@@ -170,6 +170,27 @@ theorem lift_act_comp_act {X : Over S'} (D : DescentDatum p X) :
           exact pullback.hom_ext (by simp) (by simp)
       _ = _ := by simp
 
+/-- The action is associative on generalized points: `c · (c' · x) = c · x`. -/
+@[reassoc (attr := simp)]
+theorem lift_lift_act_comp_act {X : Over S'} (D : DescentDatum p X) {Z : C} (c c' : Z ⟶ S')
+    (x : Z ⟶ X.left) (h : c' ≫ p = x ≫ X.hom ≫ p)
+    (h' : c ≫ p = (pullback.lift c' x h ≫ D.act) ≫ X.hom ≫ p) :
+    pullback.lift c (pullback.lift c' x h ≫ D.act) h' ≫ D.act =
+      pullback.lift c x (by simpa [h] using h') ≫ D.act := by
+  have := pullback.lift (f := p) (g := pullback.fst p (X.hom ≫ p) ≫ p) c (pullback.lift c' x h)
+    (by simpa using h') ≫= D.act_assoc
+  simp only [← Category.assoc] at this
+  convert this using 2 <;> apply pullback.hom_ext <;> simp
+
+/-- The action is unital on generalized points: `π x · x = x`. -/
+@[reassoc (attr := simp)]
+theorem lift_comp_hom_act {X : Over S'} (D : DescentDatum p X) {Z : C} (x : Z ⟶ X.left) :
+    pullback.lift (f := p) (g := X.hom ≫ p) (x ≫ X.hom) x (Category.assoc _ _ _) ≫ D.act = x := by
+  have : pullback.lift (f := p) (g := X.hom ≫ p) (x ≫ X.hom) x (Category.assoc _ _ _) =
+      x ≫ pullback.lift (f := p) X.hom (𝟙 _) (by simp) := by
+    apply pullback.hom_ext <;> simp
+  rw [this, Category.assoc, D.lift_act, Category.comp_id]
+
 section EquivalenceRelation
 
 variable {X : Over S'} (D : DescentDatum p X)
@@ -300,6 +321,16 @@ theorem Hom.inv_hom : f.inv.hom = CategoryTheory.inv f.hom :=
 instance Hom.isIso_inv_hom : IsIso f.inv.hom := by
   rw [Hom.inv_hom]
   infer_instance
+
+/-- The underlying morphism of the inverse of a morphism of descent data is a left inverse. -/
+@[reassoc]
+theorem Hom.inv_hom_left_comp_hom_left : f.inv.hom.left ≫ f.hom.left = 𝟙 Y.left := by
+  rw [Hom.inv_hom, ← Over.comp_left, IsIso.inv_hom_id, Over.id_left]
+
+/-- The underlying morphism of the inverse of a morphism of descent data is a right inverse. -/
+@[reassoc]
+theorem Hom.hom_left_comp_inv_hom_left : f.hom.left ≫ f.inv.hom.left = 𝟙 X.left := by
+  rw [Hom.inv_hom, ← Over.comp_left, IsIso.hom_inv_id, Over.id_left]
 
 /-- The inverse of a morphism of descent data is a left inverse. -/
 @[simp]

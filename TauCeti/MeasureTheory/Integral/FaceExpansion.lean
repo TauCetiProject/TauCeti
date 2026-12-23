@@ -736,9 +736,11 @@ private theorem extendFrom_eq_add [Finite ι] (h : IsCutFamily a b c D) (hab : �
 
 omit [CompleteSpace E] [NormedSpace ℝ E] in
 /-- Almost every face point of the unit cube parametrization has regular coordinates in `A`. -/
-private theorem ae_piecewise_mem_cutTraceSet [Fintype ι] (hab : ∀ i, a i < b i) (A : Finset ι) :
+theorem ae_piecewise_mem_Icc_and_mem_Ioo_sdiff [Fintype ι] (hab : ∀ i, a i < b i) (A : Finset ι) :
     ∀ᵐ t ∂volume.restrict (Icc (0 : ι → ℝ) 1),
-      A.piecewise (fun i ↦ a i + (b i - a i) * t i) a ∈ cutTraceSet a b c A := by
+      A.piecewise (fun i ↦ a i + (b i - a i) * t i) a ∈ Icc a b ∧
+        ∀ i ∈ A, (A.piecewise (fun j ↦ a j + (b j - a j) * t j) a) i ∈
+          Ioo (a i) (b i) \ (c i : Set ℝ) := by
   set F : ι → Finset ℝ := fun i ↦ insert 0 (insert 1 ((c i).image fun γ ↦ (γ - a i) / (b i - a i)))
   have hnull (i : ι) : ∀ᵐ t : ι → ℝ, ∀ v ∈ F i, t i ≠ v := by
     refine (Finset.eventually_all (F i)).2 fun v _ ↦ ?_
@@ -895,7 +897,7 @@ theorem aestronglyMeasurable_extendFrom_piecewise_of_hasDerivAt [Fintype ι]
     simp only [facePoint, Finset.piecewise_empty]
   refine ((stronglyMeasurable_indicator_extendFrom (isCutFamily_of hD0 hcont hderiv hbdd) hab
     A).comp_measurable hφ).aestronglyMeasurable.congr ?_
-  filter_upwards [ae_piecewise_mem_cutTraceSet (c := c) hab A] with t ht
+  filter_upwards [ae_piecewise_mem_Icc_and_mem_Ioo_sdiff (c := c) hab A] with t ht
   exact indicator_of_mem ht _
 
 /-- **Face expansion of a piecewise differentiable function on a box, with cuts.** Let `D A` play
@@ -943,7 +945,7 @@ theorem eq_sum_smul_setIntegral_Icc_extendFrom_of_hasDerivAt [Fintype ι]
       ((hD0 ξ hξ).mono fun y hy i _ ↦ (mem_cutRegular.1 hy i).1).tendsto] at key
   rw [key]
   refine Finset.sum_congr rfl fun A _ ↦ congrArg _ (integral_congr_ae ?_)
-  filter_upwards [ae_piecewise_mem_cutTraceSet (c := c) hab A] with t ht
+  filter_upwards [ae_piecewise_mem_Icc_and_mem_Ioo_sdiff (c := c) hab A] with t ht
   split_ifs
   · exact indicator_of_mem ht _
   · rfl

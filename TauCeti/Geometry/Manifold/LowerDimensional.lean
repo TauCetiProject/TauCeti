@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
+public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.TangentCondition
 public import TauCeti.Geometry.Manifold.Instances.Sigma
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.ContMDiff.Sigma

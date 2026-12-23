@@ -139,9 +139,9 @@ variable (F : FunctorData E D)
 identity. The relation of the bicartesian square with sides `e`, `e`, `𝟙` and `𝟙` forces this. -/
 @[reassoc (attr := simp)]
 theorem mapDeflation_comp_mapInflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e] :
-    F.mapDeflation e (E.deflations.of_isIso e) ≫ F.mapInflation e (E.inflations.of_isIso e) =
+    F.mapDeflation e (E.isDeflation_of_isIso e) ≫ F.mapInflation e (E.isInflation_of_isIso e) =
       𝟙 (F.obj Y) := by
-  rw [← F.mapInflation_comp_mapDeflation (E.deflations.of_isIso e) (E.inflations.of_isIso e)
+  rw [← F.mapInflation_comp_mapDeflation (E.isDeflation_of_isIso e) (E.isInflation_of_isIso e)
     (E.isInflation_id Y) (E.isDeflation_id Y)
     (.of_isPullback_isPushout (.of_horiz_isIso ⟨rfl⟩) (.of_horiz_isIso ⟨rfl⟩)),
     F.mapInflation_id, F.mapDeflation_id, Category.comp_id]
@@ -150,10 +150,10 @@ theorem mapDeflation_comp_mapInflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e
 identity. The relation of the bicartesian square with sides `𝟙`, `𝟙`, `e` and `e` forces this. -/
 @[reassoc (attr := simp)]
 theorem mapInflation_comp_mapDeflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e] :
-    F.mapInflation e (E.inflations.of_isIso e) ≫ F.mapDeflation e (E.deflations.of_isIso e) =
+    F.mapInflation e (E.isInflation_of_isIso e) ≫ F.mapDeflation e (E.isDeflation_of_isIso e) =
       𝟙 (F.obj X) := by
   rw [F.mapInflation_comp_mapDeflation (E.isDeflation_id X) (E.isInflation_id X)
-    (E.inflations.of_isIso e) (E.deflations.of_isIso e)
+    (E.isInflation_of_isIso e) (E.isDeflation_of_isIso e)
     (.of_isPullback_isPushout (.of_horiz_isIso ⟨rfl⟩) (.of_horiz_isIso ⟨rfl⟩)),
     F.mapInflation_id, F.mapDeflation_id, Category.comp_id]
 
@@ -168,8 +168,8 @@ inflation leg `i`, to `F.mapDeflation p ≫ F.mapInflation i`. -/
     (fun _ p hp i hi => F.mapDeflation p hp ≫ F.mapInflation i hi)
     fun _ _ e _ _ _ _ _ hp' _ hi' hpe hie => by
       subst hpe hie
-      rw [F.mapDeflation_comp _ _ (E.deflations.of_isIso _) hp',
-        F.mapInflation_comp _ _ (E.inflations.of_isIso _) hi', Category.assoc,
+      rw [F.mapDeflation_comp _ _ (E.isDeflation_of_isIso _) hp',
+        F.mapInflation_comp _ _ (E.isInflation_of_isIso _) hi', Category.assoc,
         F.mapDeflation_comp_mapInflation_of_isIso_assoc]
   -- `homLift` reads a morphism `Z ⟶ W` as one `mk E Z.obj ⟶ mk E W.obj`. These objects are `Z`
   -- and `W` only up to unfolding `mk` and `obj`, so the spans and composites below are taken
@@ -356,14 +356,14 @@ noncomputable def mapZeroObject : (map hF).obj (mk E 0) ≅ mk E' 0 :=
 `F.mapZeroObject.hom`. -/
 @[simp]
 theorem mapZeroObject_hom :
-    (mapZeroObject hF).hom = ofInflation F.mapZeroObject.hom (E'.inflations.of_isIso _) :=
+    (mapZeroObject hF).hom = ofInflation F.mapZeroObject.hom (E'.isInflation_of_isIso _) :=
   ofIso_hom _
 
 /-- The inverse of `mapZeroObject hF` is the Q-morphism of the inflation
 `F.mapZeroObject.inv`. -/
 @[simp]
 theorem mapZeroObject_inv :
-    (mapZeroObject hF).inv = ofInflation F.mapZeroObject.inv (E'.inflations.of_isIso _) :=
+    (mapZeroObject hF).inv = ofInflation F.mapZeroObject.inv (E'.isInflation_of_isIso _) :=
   ofIso_inv _
 
 variable (E) in
@@ -408,7 +408,7 @@ noncomputable def mapNatIso : map hF ≅ map hG :=
 @[simp]
 theorem mapNatIso_hom_app_mk (X : C) :
     (mapNatIso hF hG e).hom.app (mk E X) =
-      ofInflation (e.hom.app X) (E'.inflations.of_isIso _) :=
+      ofInflation (e.hom.app X) (E'.isInflation_of_isIso _) :=
   ofIso_hom _
 
 /-- The inverse component of `mapNatIso hF hG e` at `mk E X` is the Q-morphism of the inflation
@@ -416,7 +416,7 @@ theorem mapNatIso_hom_app_mk (X : C) :
 @[simp]
 theorem mapNatIso_inv_app_mk (X : C) :
     (mapNatIso hF hG e).inv.app (mk E X) =
-      ofInflation (e.inv.app X) (E'.inflations.of_isIso _) :=
+      ofInflation (e.inv.app X) (E'.isInflation_of_isIso _) :=
   ofIso_inv _
 
 end Map

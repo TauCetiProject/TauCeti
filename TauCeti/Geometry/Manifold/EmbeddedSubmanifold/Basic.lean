@@ -5,278 +5,327 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Instances.Real
-public import Mathlib.Geometry.Manifold.SmoothEmbedding
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Parametrization
+public import Mathlib.Geometry.Manifold.Diffeomorph
+public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
-# The submanifold locus of a subset of a manifold
+# Points at which a set is an embedded submanifold
 
-Let `S` be a subset of a manifold `M`, let `d` be a natural number and let `P` be a condition on
-the subspaces of the tangent spaces of `M`, for instance being Lagrangian for a symplectic form or
-lying in a hyperplane field. The **submanifold locus** `TauCeti.submanifoldLocus I d P S` is the
-set of points of `S` near which `S` is an embedded `d`-dimensional submanifold whose tangent
-spaces satisfy `P`. "Near `x`" means in some open neighbourhood `U` of `x` in `M`, and
-the submanifold `S ∩ U` is presented as the image of a smooth embedding of `ℝᵈ`. This says of a
-subset that it is a submanifold without putting a manifold structure on it.
+Let `M` be a manifold modelled on `(E, H)` by `I : ModelWithCorners 𝕜 E H` and let `A ⊆ M` be any
+set. `TauCeti.IsEmbeddedSubmanifoldAt I r k A x` says that `A` is, near the point `x`, a `C^r`
+embedded `k`-dimensional submanifold of `M`: some chart of `M` at `x` with values in `E`, of class
+`C^r` in both directions, carries `A` onto a `k`-dimensional subspace of `E`
+(`TauCeti.IsSliceChart`). The condition is local, open in `x`, antitone in `r` (a `C^r'` submanifold
+is a `C^r` submanifold for `r ≤ r'`), and invariant under `C^r` diffeomorphisms.
 
-A set is an embedded submanifold (`TauCeti.IsEmbeddedSubmanifold`) when it is equal to its
-submanifold locus. Such a set need not be closed. An embedded submanifold of an open subset of `M`
-is one of `M`, so for a closed set `C` the embedded submanifolds of `M ∖ C` are the
-embedded submanifolds of `M` disjoint from `C`.
+The points of `A` with this property form the **regular locus** `TauCeti.regularLocus I r k A`, the
+others the **singular locus** `TauCeti.singularLocus I r k A`. The regular locus is open in `A`
+and the singular locus is closed when `A` is. Both are compatible with restriction to open
+submanifolds. No regularity of `A` is assumed: it can be a closed limit of submanifolds or the
+support of a varifold. The dimension `k` is fixed, so a point near which `A` is a submanifold of
+another dimension belongs to the singular locus.
 
-## Main declarations
+The class `r` is part of every statement: a `C^1` curve in the plane that is not `C^2` has regular
+points for `r = 1` that are singular for `r = 2`.
 
-* `TauCeti.submanifoldLocus`, `TauCeti.IsEmbeddedSubmanifold`.
-* `Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range`: the image of a smooth embedding of a
-  `d`-manifold is an embedded submanifold;
-  `Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional` assumes that the
-  ambient manifold, instead of the source, is finite-dimensional.
-* `TauCeti.submanifoldLocus_inter_of_isOpen`: the locus is local in the ambient manifold.
-* `TauCeti.exists_isOpen_submanifoldLocus_eq_inter`: the locus of `S` is open in `S`.
-* `TauCeti.isEmbeddedSubmanifold_submanifoldLocus`: the locus is an embedded submanifold.
-* `Diffeomorph.submanifoldLocus_image`: the locus is transported by diffeomorphisms.
+The image of a `C^r` embedding consists of regular points
+(`TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Embedding`). Tangent spaces, affine subspaces and
+graphs in normed spaces are in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace`, crossing
+lines and half-lines in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.HalfLine`.
+
+## Main definitions
+
+* `TauCeti.IsEmbeddedSubmanifoldAt I r k A x`: `A` is a `C^r` embedded `k`-submanifold near `x`.
+* `TauCeti.regularLocus I r k A`, `TauCeti.singularLocus I r k A`: the points of `A` where this
+  holds, and those where it fails.
+
+## Main results
+
+* `TauCeti.isEmbeddedSubmanifoldAt_congr`: the predicate depends only on the germ of `A` at `x`.
+* `TauCeti.isOpen_setOf_isEmbeddedSubmanifoldAt`: it holds on an open set of points.
+* `TauCeti.isEmbeddedSubmanifoldAt_preimage_subtypeVal`: restriction to an open submanifold.
+* `Diffeomorph.isEmbeddedSubmanifoldAt_preimage_iff`,
+  `Diffeomorph.isEmbeddedSubmanifoldAt_image_iff`: invariance under `C^r` diffeomorphisms.
+* `TauCeti.regularLocus_antitone`, `TauCeti.singularLocus_monotone`: dependence on `r`.
+* `TauCeti.isOpen_preimage_subtypeVal_regularLocus`, `IsClosed.singularLocus`: the regular locus is
+  open in `A`, and the singular locus of a closed set is closed.
 -/
 
 public section
 
-open Function Module Set Topology
+open Filter Set TopologicalSpace Topology
 open scoped ContDiff Manifold
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
-  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] {d : ℕ}
 
 namespace TauCeti
 
-/-! ### Definitions -/
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  {r r' : ℕ∞ω} {k : ℕ} {A B : Set M} {x : M}
 
-variable (I d) in
-/-- The **submanifold locus** of a subset `S` of a manifold `M`, for a dimension `d` and a
-condition `P` on the subspaces of the tangent spaces: the set of points `x` of `S` with an open
-neighbourhood `U` in `M` for which `S ∩ U` is the image of a smooth embedding of `ℝᵈ` whose
-tangent images satisfy `P`. -/
-def submanifoldLocus (P : ∀ x : M, Submodule ℝ (TangentSpace I x) → Prop) (S : Set M) : Set M :=
-  {x ∈ S | ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∃ f : EuclideanSpace ℝ (Fin d) → M,
-    Manifold.IsSmoothEmbedding (𝓡 d) I ∞ f ∧ range f = S ∩ U ∧
-      ∀ y, P (f y) (mfderiv (𝓡 d) I f y).range}
+/-- `IsEmbeddedSubmanifoldAt I r k A x`: near `x`, the set `A ⊆ M` is a `C^r` embedded
+`k`-dimensional submanifold. Some chart `φ` of `M` at `x`, valued in the model space `E` and `C^r`
+in both directions, carries the part of `A` in its domain onto the part of a `k`-dimensional
+subspace of `E` in its target.
 
-variable (I d) in
-/-- A subset `S` of a manifold `M` is an **embedded submanifold** of dimension `d` with tangent
-spaces satisfying `P` when every point of `S` has an open neighbourhood `U` in `M` for which
-`S ∩ U` is the image of a smooth embedding of `ℝᵈ` whose tangent images satisfy `P`. The set `S`
-need not be closed in `M`, and the empty set is an embedded submanifold of every dimension. -/
-def IsEmbeddedSubmanifold (P : ∀ x : M, Submodule ℝ (TangentSpace I x) → Prop) (S : Set M) :
+The chart takes values in all of `E`, not in the range of `I`, so for a finite-dimensional real
+manifold no point of the boundary of `M` satisfies the predicate. The point `x` is not required to
+belong to `A`: if `M` is a boundaryless `C^r` manifold and `k < dim E`, the predicate also holds at
+the points outside the closure of `A`. -/
+def IsEmbeddedSubmanifoldAt (I : ModelWithCorners 𝕜 E H) (r : ℕ∞ω) (k : ℕ) (A : Set M) (x : M) :
     Prop :=
-  S ⊆ submanifoldLocus I d P S
+  ∃ (L : Submodule 𝕜 E) (φ : OpenPartialHomeomorph M E), Module.rank 𝕜 L = k ∧ x ∈ φ.source ∧
+    IsSliceChart φ L A ∧ ContMDiffOn I 𝓘(𝕜, E) r φ φ.source ∧
+      ContMDiffOn 𝓘(𝕜, E) I r φ.symm φ.target
 
-variable {P Q : ∀ x : M, Submodule ℝ (TangentSpace I x) → Prop} {S T U : Set M} {x : M}
-
-/-- Membership in the submanifold locus. -/
-theorem mem_submanifoldLocus : x ∈ submanifoldLocus I d P S ↔
-    x ∈ S ∧ ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∃ f : EuclideanSpace ℝ (Fin d) → M,
-      Manifold.IsSmoothEmbedding (𝓡 d) I ∞ f ∧ range f = S ∩ U ∧
-        ∀ y, P (f y) (mfderiv (𝓡 d) I f y).range :=
+theorem isEmbeddedSubmanifoldAt_iff :
+    IsEmbeddedSubmanifoldAt I r k A x ↔ ∃ (L : Submodule 𝕜 E) (φ : OpenPartialHomeomorph M E),
+      Module.rank 𝕜 L = k ∧ x ∈ φ.source ∧ IsSliceChart φ L A ∧
+        ContMDiffOn I 𝓘(𝕜, E) r φ φ.source ∧ ContMDiffOn 𝓘(𝕜, E) I r φ.symm φ.target :=
   Iff.rfl
 
-/-- The submanifold locus of `S` is contained in `S`. -/
-theorem submanifoldLocus_subset : submanifoldLocus I d P S ⊆ S :=
+namespace IsEmbeddedSubmanifoldAt
+
+/-- A `C^r'` submanifold is a `C^r` submanifold for `r ≤ r'`. -/
+theorem of_le (h : IsEmbeddedSubmanifoldAt I r' k A x) (hr : r ≤ r') :
+    IsEmbeddedSubmanifoldAt I r k A x := by
+  obtain ⟨L, φ, hL, hx, hA, hφ, hφ'⟩ := h
+  exact ⟨L, φ, hL, hx, hA, hφ.of_le hr, hφ'.of_le hr⟩
+
+/-- Being a submanifold near a point depends only on the germ of the set at the point. -/
+theorem congr (h : IsEmbeddedSubmanifoldAt I r k A x) (hAB : A =ᶠ[𝓝 x] B) :
+    IsEmbeddedSubmanifoldAt I r k B x := by
+  obtain ⟨L, φ, hL, hx, hA, hφ, hφ'⟩ := h
+  obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.1 hAB
+  have hAU : A ∩ U = B ∩ U := Set.ext fun y ↦ and_congr_left fun hy ↦ hU y hy
+  have hB : IsSliceChart (φ.restrOpen U hUo) L (B ∩ U) := hAU ▸ hA.restrOpen hUo
+  exact ⟨L, (φ.restrOpen U hUo).restrOpen U hUo, hL, ⟨⟨hx, hxU⟩, hxU⟩, hB.of_inter hUo,
+    hφ.mono fun y hy ↦ hy.1.1, hφ'.mono fun y hy ↦ hy.1.1⟩
+
+/-- The preimage of a submanifold under a `C^r` diffeomorphism is a submanifold. -/
+theorem preimage_diffeomorph {A : Set N} {x : M} (f : M ≃ₘ^r⟮I, J⟯ N)
+    (h : IsEmbeddedSubmanifoldAt J r k A (f x)) : IsEmbeddedSubmanifoldAt I r k (f ⁻¹' A) x := by
+  obtain ⟨L, φ, hL, hx, hA, hφ, hφ'⟩ := h
+  refine ⟨L, f.toHomeomorph.toOpenPartialHomeomorph.trans φ, hL, ⟨mem_univ _, hx⟩, ?_,
+    hφ.comp f.contMDiff.contMDiffOn fun y hy ↦ hy.2,
+    f.symm.contMDiff.comp_contMDiffOn (hφ'.mono inter_subset_left)⟩
+  convert hA.comp f.toHomeomorph.toOpenPartialHomeomorph using 1
+  simp
+
+end IsEmbeddedSubmanifoldAt
+
+/-- Being a submanifold near a point depends only on the germ of the set at the point. -/
+theorem isEmbeddedSubmanifoldAt_congr (hAB : A =ᶠ[𝓝 x] B) :
+    IsEmbeddedSubmanifoldAt I r k A x ↔ IsEmbeddedSubmanifoldAt I r k B x :=
+  ⟨fun h ↦ h.congr hAB, fun h ↦ h.congr hAB.symm⟩
+
+variable (I r k A) in
+/-- The points near which a set is a `C^r` embedded `k`-submanifold form an open set. -/
+theorem isOpen_setOf_isEmbeddedSubmanifoldAt :
+    IsOpen {x | IsEmbeddedSubmanifoldAt I r k A x} :=
+  isOpen_iff_mem_nhds.2 fun _ ⟨L, φ, hL, hx, h⟩ ↦
+    mem_of_superset (φ.open_source.mem_nhds hx) fun _ hy ↦ ⟨L, φ, hL, hy, h⟩
+
+/-- **Restriction to an open submanifold**: the trace of `A` on an open `U ⊆ M` is a submanifold of
+`U` near a point of `U` exactly when `A` is a submanifold of `M` near this point. -/
+@[simp]
+theorem isEmbeddedSubmanifoldAt_preimage_subtypeVal {U : Opens M} {x : U} :
+    IsEmbeddedSubmanifoldAt I r k (Subtype.val ⁻¹' A : Set U) x ↔
+      IsEmbeddedSubmanifoldAt I r k A x := by
+  let ι : OpenPartialHomeomorph U M := U.openPartialHomeomorphSubtypeCoe ⟨x⟩
+  have hι : ContMDiffOn I I r ι.symm ι.target :=
+    (TauCeti.ContMDiffOn.subtypeVal_comp_iff U ι.symm ι.target).1 <|
+      contMDiffOn_id.congr fun y hy ↦ ι.right_inv hy
+  have hxι : x ∈ ι.source := by simp [ι]
+  constructor
+  · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩
+    have h : IsEmbeddedSubmanifoldAt I r k
+        (ι.symm.source ∩ ι.symm ⁻¹' (Subtype.val ⁻¹' A)) (x : M) :=
+      ⟨L, ι.symm.trans φ, hL, ⟨ι.map_source hxι, by rwa [← ι.left_inv hxι] at hx⟩,
+        hA.comp ι.symm, hφ.comp (hι.mono inter_subset_left) fun y hy ↦ hy.2,
+        contMDiff_subtypeVal.comp_contMDiffOn (hφ'.mono inter_subset_left)⟩
+    refine h.congr ?_
+    filter_upwards [ι.open_target.mem_nhds (ι.map_source hxι)] with y hy
+    -- `ι` is the inclusion `U → M`, so `ι.symm y` is `y` read as a point of `U`.
+    have hy' : (ι.symm y : M) = y := ι.right_inv hy
+    exact (and_iff_right hy).trans <| iff_of_eq (congrArg (· ∈ A) hy')
+  · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩
+    refine ⟨L, ι.trans φ, hL, ⟨hxι, hx⟩, ?_,
+      hφ.comp contMDiff_subtypeVal.contMDiffOn fun y hy ↦ hy.2,
+      hι.comp (hφ'.mono inter_subset_left) fun y hy ↦ hy.2⟩
+    convert hA.comp ι using 1
+    simp [ι]
+
+/-- **Invariance under diffeomorphisms**, for preimages: `f ⁻¹' A` is a `C^r` embedded
+`k`-submanifold near `x` exactly when `A` is one near `f x`. -/
+theorem _root_.Diffeomorph.isEmbeddedSubmanifoldAt_preimage_iff {A : Set N} {x : M}
+    (f : M ≃ₘ^r⟮I, J⟯ N) :
+    IsEmbeddedSubmanifoldAt I r k (f ⁻¹' A) x ↔ IsEmbeddedSubmanifoldAt J r k A (f x) := by
+  refine ⟨fun h ↦ ?_, .preimage_diffeomorph f⟩
+  rw [← f.symm_apply_apply x] at h
+  have h' := h.preimage_diffeomorph f.symm
+  rwa [← f.image_eq_preimage_symm, ← f.symm_image_eq_preimage, f.image_symm_image] at h'
+
+/-- **Invariance under diffeomorphisms**: a `C^r` diffeomorphism `f` carries the points near which
+`A` is a `C^r` embedded `k`-submanifold to those near which `f '' A` is one. -/
+theorem _root_.Diffeomorph.isEmbeddedSubmanifoldAt_image_iff (f : M ≃ₘ^r⟮I, J⟯ N) :
+    IsEmbeddedSubmanifoldAt J r k (f '' A) (f x) ↔ IsEmbeddedSubmanifoldAt I r k A x := by
+  have hf : Function.Injective f := f.injective
+  rw [← f.isEmbeddedSubmanifoldAt_preimage_iff, hf.preimage_image]
+
+/-! ### The regular and the singular locus -/
+
+/-- The **regular locus** of a set `A ⊆ M`: the points `x ∈ A` near which `A` is a `C^r` embedded
+`k`-dimensional submanifold. -/
+def regularLocus (I : ModelWithCorners 𝕜 E H) (r : ℕ∞ω) (k : ℕ) (A : Set M) : Set M :=
+  {x ∈ A | IsEmbeddedSubmanifoldAt I r k A x}
+
+/-- The **singular locus** of a set `A ⊆ M`: the points `x ∈ A` near which `A` is not a `C^r`
+embedded `k`-dimensional submanifold. -/
+def singularLocus (I : ModelWithCorners 𝕜 E H) (r : ℕ∞ω) (k : ℕ) (A : Set M) : Set M :=
+  A \ regularLocus I r k A
+
+variable (I r k A) in
+/-- The defining formula of `TauCeti.regularLocus`. -/
+theorem regularLocus_def : regularLocus I r k A = {x ∈ A | IsEmbeddedSubmanifoldAt I r k A x} :=
+  (rfl)
+
+variable (I r k A) in
+/-- The singular locus is the complement in `A` of the regular locus. -/
+theorem singularLocus_def : singularLocus I r k A = A \ regularLocus I r k A :=
+  (rfl)
+
+@[simp]
+theorem mem_regularLocus :
+    x ∈ regularLocus I r k A ↔ x ∈ A ∧ IsEmbeddedSubmanifoldAt I r k A x :=
+  Iff.rfl
+
+@[simp]
+theorem mem_singularLocus :
+    x ∈ singularLocus I r k A ↔ x ∈ A ∧ ¬ IsEmbeddedSubmanifoldAt I r k A x := by
+  rw [singularLocus_def, Set.mem_sdiff, mem_regularLocus]
+  tauto
+
+variable (I r k A) in
+theorem regularLocus_subset : regularLocus I r k A ⊆ A :=
   sep_subset _ _
 
-/-- A set is an embedded submanifold exactly when it is contained in its submanifold locus. -/
-theorem isEmbeddedSubmanifold_iff_subset :
-    IsEmbeddedSubmanifold I d P S ↔ S ⊆ submanifoldLocus I d P S :=
-  Iff.rfl
+variable (I r k A) in
+theorem singularLocus_subset : singularLocus I r k A ⊆ A :=
+  sdiff_subset
 
-/-- Every point of an embedded submanifold lies in its submanifold locus. -/
-theorem IsEmbeddedSubmanifold.mem_submanifoldLocus (h : IsEmbeddedSubmanifold I d P S)
-    (hx : x ∈ S) : x ∈ submanifoldLocus I d P S :=
-  h hx
-
-/-- A set is an embedded submanifold exactly when it is its own submanifold locus. -/
-theorem isEmbeddedSubmanifold_iff_eq :
-    IsEmbeddedSubmanifold I d P S ↔ submanifoldLocus I d P S = S :=
-  ⟨submanifoldLocus_subset.antisymm, fun h ↦ h.ge⟩
-
-/-- The submanifold locus of an embedded submanifold is the whole set. -/
-theorem IsEmbeddedSubmanifold.submanifoldLocus_eq (h : IsEmbeddedSubmanifold I d P S) :
-    submanifoldLocus I d P S = S :=
-  isEmbeddedSubmanifold_iff_eq.1 h
-
-variable (I d P) in
-/-- The empty set is an embedded submanifold of every dimension. -/
+variable (I r k A) in
+/-- A set is the union of its regular and its singular locus. -/
 @[simp]
-theorem isEmbeddedSubmanifold_empty : IsEmbeddedSubmanifold I d P (∅ : Set M) :=
-  empty_subset _
+theorem regularLocus_union_singularLocus : regularLocus I r k A ∪ singularLocus I r k A = A :=
+  union_sdiff_cancel (regularLocus_subset I r k A)
 
-/-- Weakening the condition on `d`-dimensional tangent spaces enlarges the submanifold locus. -/
-theorem submanifoldLocus_mono_condition
-    (h : ∀ x (L : Submodule ℝ (TangentSpace I x)), finrank ℝ L = d → P x L → Q x L) :
-    submanifoldLocus I d P S ⊆ submanifoldLocus I d Q S := by
-  rintro x ⟨hxS, U, hU, hxU, f, hf, hfU, hfP⟩
-  refine ⟨hxS, U, hU, hxU, f, hf, hfU, fun y ↦ h _ _ ?_ (hfP y)⟩
-  rw [LinearMap.finrank_range_of_inj (hf.isImmersion.mfderiv_injective (by simp) y),
-    finrank_tangentSpace, finrank_euclideanSpace_fin]
+variable (I r k A) in
+/-- The regular and the singular locus are disjoint. -/
+theorem disjoint_regularLocus_singularLocus :
+    Disjoint (regularLocus I r k A) (singularLocus I r k A) :=
+  disjoint_sdiff_right
 
-/-- The submanifold locus depends only on the condition on `d`-dimensional tangent spaces. -/
-theorem submanifoldLocus_congr
-    (h : ∀ x (L : Submodule ℝ (TangentSpace I x)), finrank ℝ L = d → (P x L ↔ Q x L)) :
-    submanifoldLocus I d P S = submanifoldLocus I d Q S :=
-  (submanifoldLocus_mono_condition fun x L hL ↦ (h x L hL).1).antisymm
-    (submanifoldLocus_mono_condition fun x L hL ↦ (h x L hL).2)
+@[simp]
+theorem regularLocus_empty : regularLocus I r k (∅ : Set M) = ∅ :=
+  subset_empty_iff.1 (regularLocus_subset I r k ∅)
 
-/-! ### Images of smooth embeddings, and locality -/
+@[simp]
+theorem singularLocus_empty : singularLocus I r k (∅ : Set M) = ∅ :=
+  subset_empty_iff.1 (singularLocus_subset I r k ∅)
 
-/-- If `S` agrees with the image of a smooth embedding `f` of a `d`-manifold on an open set
-containing `f x`, and the tangent images of `f` satisfy `P`, then `f x` lies in the submanifold
-locus of `S`. -/
-theorem _root_.Manifold.IsSmoothEmbedding.mem_submanifoldLocus {f : N → M}
-    (hf : Manifold.IsSmoothEmbedding J I ∞ f) (hd : finrank ℝ E' = d)
-    (hP : ∀ y, P (f y) (mfderiv J I f y).range) (hU : IsOpen U)
-    (hfU : range f ∩ U = S ∩ U) {x : N} (hx : f x ∈ U) : f x ∈ submanifoldLocus I d P S := by
-  obtain ⟨p, hp, hpJ, hxp, hpU, hfp⟩ :=
-    hf.exists_euclideanSpace_comp hd (hf.contMDiff.continuous.continuousAt.preimage_mem_nhds
-      (hU.mem_nhds hx))
-  obtain ⟨W, hW, hWp⟩ := hf.isEmbedding.isOpen_iff.1 hp.isOpen_range
-  have hxW : f x ∈ W := by rwa [← mem_preimage, hWp]
-  refine ⟨((hfU.subset ⟨mem_range_self x, hx⟩).1), W ∩ U, hW.inter hU, ⟨hxW, hx⟩, f ∘ p, hfp, ?_,
-    fun y ↦ ?_⟩
-  · have hWU : range f ∩ W ⊆ U := by
-      rintro _ ⟨⟨z, rfl⟩, hz⟩
-      exact hpU (hWp.subset hz)
-    rw [range_comp, ← hWp, image_preimage_eq_range_inter]
-    ext z
-    have hz := Set.ext_iff.1 hfU z
-    have hzU := @hWU z
-    simp only [mem_inter_iff] at hz hzU ⊢
-    tauto
-  · rw [(hpJ y).range_mfderiv_comp (by simp)]
-    exact hP (p y)
+variable (I k A) in
+/-- The regular locus shrinks when the class of regularity grows. -/
+theorem regularLocus_antitone : Antitone fun r ↦ regularLocus I r k A :=
+  fun _ _ hr _ hx ↦ ⟨hx.1, hx.2.of_le hr⟩
 
-/-- **The image of a smooth embedding is an embedded submanifold.** -/
-theorem _root_.Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range {f : N → M}
-    (hf : Manifold.IsSmoothEmbedding J I ∞ f) (hd : finrank ℝ E' = d)
-    (hP : ∀ y, P (f y) (mfderiv J I f y).range) : IsEmbeddedSubmanifold I d P (range f) := by
-  rintro _ ⟨x, rfl⟩
-  exact hf.mem_submanifoldLocus hd hP isOpen_univ rfl (mem_univ _)
+variable (I k A) in
+/-- The singular locus grows with the class of regularity. -/
+theorem singularLocus_monotone : Monotone fun r ↦ singularLocus I r k A :=
+  fun _ _ hr ↦ sdiff_subset_sdiff_right (regularLocus_antitone I k A hr)
 
-omit [FiniteDimensional ℝ E'] in
-/-- **The image of a smooth embedding into a finite-dimensional manifold is an embedded
-submanifold.** The model space of the source need not be assumed finite-dimensional, and its
-dimension matters only when the source is nonempty. -/
-theorem _root_.Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional
-    [FiniteDimensional ℝ E] {f : N → M} (hf : Manifold.IsSmoothEmbedding J I ∞ f)
-    (hd : Nonempty N → finrank ℝ E' = d) (hP : ∀ y, P (f y) (mfderiv J I f y).range) :
-    IsEmbeddedSubmanifold I d P (range f) := by
-  obtain _ | hN := isEmpty_or_nonempty N
-  · rw [range_eq_empty]
-    exact isEmbeddedSubmanifold_empty ..
-  · have : FiniteDimensional ℝ E' :=
-      hf.isImmersion.finiteDimensional_tangentSpace (Classical.arbitrary N) (by simp)
-    exact hf.isEmbeddedSubmanifold_range (hd hN) hP
+variable (I r k A) in
+/-- The regular locus of `A` is open in `A`. -/
+theorem isOpen_preimage_subtypeVal_regularLocus :
+    IsOpen (Subtype.val ⁻¹' regularLocus I r k A : Set A) := by
+  convert (isOpen_setOf_isEmbeddedSubmanifoldAt I r k A).preimage continuous_subtypeVal using 1
+  ext x
+  simp
 
-/-- **The submanifold locus is local.** If `S` and `T` agree on an open set `U`, then so do their
-submanifold loci. -/
-theorem submanifoldLocus_inter_congr (hU : IsOpen U) (h : S ∩ U = T ∩ U) :
-    submanifoldLocus I d P S ∩ U = submanifoldLocus I d P T ∩ U := by
-  suffices ∀ {S T : Set M}, S ∩ U = T ∩ U →
-      submanifoldLocus I d P S ∩ U ⊆ submanifoldLocus I d P T ∩ U from
-    (this h).antisymm (this h.symm)
-  rintro S T h x ⟨⟨hxS, V, hV, hxV, f, hf, hfV, hfP⟩, hxU⟩
-  obtain ⟨y, rfl⟩ := hfV.superset ⟨hxS, hxV⟩
-  refine ⟨hf.mem_submanifoldLocus finrank_euclideanSpace_fin hfP (hV.inter hU) ?_ ⟨hxV, hxU⟩, hxU⟩
-  grind
+/-- The singular locus of a closed set is closed. -/
+theorem _root_.IsClosed.singularLocus (hA : IsClosed A) : IsClosed (singularLocus I r k A) := by
+  convert hA.inter (isOpen_setOf_isEmbeddedSubmanifoldAt I r k A).isClosed_compl using 1
+  ext x
+  simp
 
-/-- The submanifold locus of the intersection with an open set `U` is the part of the submanifold
-locus in `U`. -/
-theorem submanifoldLocus_inter_of_isOpen (hU : IsOpen U) :
-    submanifoldLocus I d P (S ∩ U) = submanifoldLocus I d P S ∩ U := by
-  rw [← submanifoldLocus_inter_congr hU (S := S ∩ U) (by rw [inter_assoc, inter_self])]
-  exact (inter_eq_left.2 (submanifoldLocus_subset.trans inter_subset_right)).symm
+/-- The regular locus is local: sets that agree on an open `U` have the same regular points
+in `U`. -/
+theorem regularLocus_inter_congr {U : Set M} (hU : IsOpen U) (h : A ∩ U = B ∩ U) :
+    regularLocus I r k A ∩ U = regularLocus I r k B ∩ U := by
+  ext x
+  refine and_congr_left fun hxU ↦ ?_
+  have hAB (y : M) (hy : y ∈ U) : y ∈ A ↔ y ∈ B := by simpa [hy] using Set.ext_iff.1 h y
+  exact and_congr (hAB x hxU) (isEmbeddedSubmanifoldAt_congr
+    (mem_of_superset (hU.mem_nhds hxU) hAB))
 
-/-- The intersection of an embedded submanifold with an open set is an embedded submanifold. -/
-theorem IsEmbeddedSubmanifold.inter_of_isOpen (h : IsEmbeddedSubmanifold I d P S)
-    (hU : IsOpen U) : IsEmbeddedSubmanifold I d P (S ∩ U) := by
-  rw [isEmbeddedSubmanifold_iff_eq, submanifoldLocus_inter_of_isOpen hU, h.submanifoldLocus_eq]
+/-- The singular locus is local: sets that agree on an open `U` have the same singular points
+in `U`. -/
+theorem singularLocus_inter_congr {U : Set M} (hU : IsOpen U) (h : A ∩ U = B ∩ U) :
+    singularLocus I r k A ∩ U = singularLocus I r k B ∩ U := by
+  ext x
+  refine and_congr_left fun hxU ↦ ?_
+  have hR := Set.ext_iff.1 (regularLocus_inter_congr (I := I) (r := r) (k := k) hU h) x
+  have hAB := Set.ext_iff.1 h x
+  simp only [mem_inter_iff, hxU, and_true] at hR hAB
+  exact and_congr hAB (not_congr hR)
 
-/-- **The submanifold locus of `S` is open in `S`.** -/
-theorem exists_isOpen_submanifoldLocus_eq_inter :
-    ∃ U : Set M, IsOpen U ∧ submanifoldLocus I d P S = S ∩ U := by
-  refine ⟨⋃₀ {U | IsOpen U ∧ S ∩ U ⊆ submanifoldLocus I d P S}, isOpen_sUnion fun U hU ↦ hU.1,
-    Subset.antisymm ?_ ?_⟩
-  · rintro x ⟨hxS, U, hU, hxU, f, hf, hfU, hfP⟩
-    refine ⟨hxS, U, ⟨hU, fun z hz ↦ ?_⟩, hxU⟩
-    exact ⟨hz.1, U, hU, hz.2, f, hf, hfU, hfP⟩
-  · rintro x ⟨hxS, U, hU, hxU⟩
-    exact hU.2 ⟨hxS, hxU⟩
+/-- The regular locus of the part of `A` in an open set `U` is the part of the regular locus of `A`
+in `U`. -/
+theorem regularLocus_inter_of_isOpen {U : Set M} (hU : IsOpen U) :
+    regularLocus I r k (A ∩ U) = regularLocus I r k A ∩ U := by
+  rw [← regularLocus_inter_congr hU (show A ∩ U ∩ U = A ∩ U by simp),
+    inter_eq_left.2 ((regularLocus_subset _ _ _ _).trans inter_subset_right)]
 
-/-- **The submanifold locus is an embedded submanifold.** -/
-theorem isEmbeddedSubmanifold_submanifoldLocus :
-    IsEmbeddedSubmanifold I d P (submanifoldLocus I d P S) := by
-  obtain ⟨U, hU, h⟩ := exists_isOpen_submanifoldLocus_eq_inter (I := I) (d := d) (P := P) (S := S)
-  rw [isEmbeddedSubmanifold_iff_eq, h, submanifoldLocus_inter_of_isOpen hU, h, inter_assoc,
-    inter_self]
+/-- The singular locus of the part of `A` in an open set `U` is the part of the singular locus of
+`A` in `U`. -/
+theorem singularLocus_inter_of_isOpen {U : Set M} (hU : IsOpen U) :
+    singularLocus I r k (A ∩ U) = singularLocus I r k A ∩ U := by
+  rw [← singularLocus_inter_congr hU (show A ∩ U ∩ U = A ∩ U by simp),
+    inter_eq_left.2 ((singularLocus_subset _ _ _ _).trans inter_subset_right)]
 
-/-- The complement in a closed set of its submanifold locus is closed. -/
-theorem _root_.IsClosed.sdiff_submanifoldLocus (hS : IsClosed S) :
-    IsClosed (S \ submanifoldLocus I d P S) := by
-  obtain ⟨U, hU, h⟩ := exists_isOpen_submanifoldLocus_eq_inter (I := I) (d := d) (P := P) (S := S)
-  rw [h, sdiff_self_inter]
-  exact hS.sdiff hU
+/-- The regular locus of the trace of `A` on an open submanifold `U` is the trace of the regular
+locus of `A`. -/
+@[simp]
+theorem regularLocus_preimage_subtypeVal (U : Opens M) :
+    regularLocus I r k (Subtype.val ⁻¹' A : Set U) = Subtype.val ⁻¹' regularLocus I r k A := by
+  ext x
+  simp
 
-/-- **The submanifold locus is the largest submanifold part.** If `C` is closed and `S \ C` is an
-embedded submanifold, then `S \ C` is contained in the submanifold locus of `S`. -/
-theorem IsEmbeddedSubmanifold.sdiff_subset_submanifoldLocus {C : Set M} (hC : IsClosed C)
-    (h : IsEmbeddedSubmanifold I d P (S \ C)) : S \ C ⊆ submanifoldLocus I d P S := by
-  rw [isEmbeddedSubmanifold_iff_subset, sdiff_eq, submanifoldLocus_inter_of_isOpen hC.isOpen_compl]
-    at h
-  exact h.trans inter_subset_left
+/-- The singular locus of the trace of `A` on an open submanifold `U` is the trace of the singular
+locus of `A`. -/
+@[simp]
+theorem singularLocus_preimage_subtypeVal (U : Opens M) :
+    singularLocus I r k (Subtype.val ⁻¹' A : Set U) = Subtype.val ⁻¹' singularLocus I r k A := by
+  ext x
+  simp
 
-/-! ### Transport by diffeomorphisms -/
-
-section Transport
-
-variable {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H M₂] [IsManifold I ∞ M]
-  [IsManifold I ∞ M₂] {P₂ : ∀ x : M₂, Submodule ℝ (TangentSpace I x) → Prop}
-
-/-- **Transport of the submanifold locus.** If the differential of a diffeomorphism `Φ` matches the
-condition `P` with the condition `P₂`, then `Φ x` lies in the submanifold locus of `Φ '' S` for
-`P₂` exactly when `x` lies in the submanifold locus of `S` for `P`. -/
-theorem _root_.Diffeomorph.apply_mem_submanifoldLocus_image_iff (Φ : M ≃ₘ⟮I, I⟯ M₂)
-    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I Φ x).toLinearMap) ↔ P x L) :
-    Φ x ∈ submanifoldLocus I d P₂ (Φ '' S) ↔ x ∈ submanifoldLocus I d P S := by
-  have hrange (g : EuclideanSpace ℝ (Fin d) → M) (y) : P₂ ((Φ ∘ g) y)
-      (mfderiv (𝓡 d) I (Φ ∘ g) y).range ↔ P (g y) (mfderiv (𝓡 d) I g y).range := by
-    rw [Φ.range_mfderiv_diffeomorph_comp (by simp), Φ.mfderivToContinuousLinearEquiv_toLinearMap]
-    exact hP _ _
-  refine and_congr (EquivLike.injective Φ).mem_set_image ⟨?_, ?_⟩
-  · rintro ⟨U, hU, hxU, f, hf, hfU, hfP⟩
-    obtain ⟨g, rfl⟩ : ∃ g, f = Φ ∘ g := ⟨Φ.symm ∘ f, funext fun y ↦ by simp⟩
-    refine ⟨Φ ⁻¹' U, hU.preimage Φ.continuous, hxU, g,
-      (isSmoothEmbedding_diffeomorph_comp_iff Φ).1 hf, (EquivLike.injective Φ).image_injective ?_,
-      fun y ↦ (hrange g y).1 (hfP y)⟩
-    rw [← range_comp, hfU, image_inter_preimage]
-  · rintro ⟨U, hU, hxU, f, hf, hfU, hfP⟩
-    refine ⟨Φ '' U, Φ.toHomeomorph.isOpenMap U hU, mem_image_of_mem Φ hxU, Φ ∘ f,
-      (isSmoothEmbedding_diffeomorph_comp_iff Φ).2 hf, ?_, fun y ↦ (hrange f y).2 (hfP y)⟩
-    rw [range_comp, hfU, image_inter (EquivLike.injective Φ)]
-
-/-- If the differential of a diffeomorphism `Φ` matches the condition `P` with the condition `P₂`,
-then the submanifold locus of `Φ '' S` for `P₂` is the image of the submanifold locus of `S` for
-`P`. -/
-theorem _root_.Diffeomorph.submanifoldLocus_image (Φ : M ≃ₘ⟮I, I⟯ M₂)
-    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I Φ x).toLinearMap) ↔ P x L) :
-    submanifoldLocus I d P₂ (Φ '' S) = Φ '' submanifoldLocus I d P S := by
+/-- A `C^r` diffeomorphism carries the regular locus of `A` onto that of the image of `A`. -/
+theorem _root_.Diffeomorph.image_regularLocus (f : M ≃ₘ^r⟮I, J⟯ N) :
+    f '' regularLocus I r k A = regularLocus J r k (f '' A) := by
+  have hf : Function.Bijective f := f.bijective
   ext y
-  obtain ⟨x, rfl⟩ := (EquivLike.surjective Φ) y
-  rw [Φ.apply_mem_submanifoldLocus_image_iff hP, (EquivLike.injective Φ).mem_set_image]
+  obtain ⟨x, rfl⟩ := hf.surjective y
+  rw [hf.injective.mem_set_image, mem_regularLocus, mem_regularLocus, hf.injective.mem_set_image,
+    f.isEmbeddedSubmanifoldAt_image_iff]
 
-end Transport
+/-- A `C^r` diffeomorphism carries the singular locus of `A` onto that of the image of `A`. -/
+theorem _root_.Diffeomorph.image_singularLocus (f : M ≃ₘ^r⟮I, J⟯ N) :
+    f '' singularLocus I r k A = singularLocus J r k (f '' A) := by
+  have hf : Function.Injective f := f.injective
+  rw [singularLocus_def, singularLocus_def, image_sdiff hf, f.image_regularLocus]
 
 end TauCeti

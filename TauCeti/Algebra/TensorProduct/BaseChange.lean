@@ -14,12 +14,13 @@ public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import Mathlib.RingTheory.TensorProduct.Basic
 -- `Tower` supplies the underlying linear scalar-extension equivalences.
-import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 -- Public: `Algebra.TensorProduct.congr` supplies the scalar-automorphism action exported below,
 -- and `TensorProduct.map` occurs in the type of `ScalarAut.comul_smul` downstream.
 public import Mathlib.RingTheory.TensorProduct.Maps
 -- Proof-only: `LinearMap.baseChangeₛₗ` defines `ScalarAut.semilinearMap`.
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change is compatible with `⊗`, with `ᵐᵒᵖ`, and with itself
@@ -223,6 +224,20 @@ theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
   refine Algebra.TensorProduct.ext' fun l b ↦ ?_
   rw [AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.one_def]
   simp
+
+/-- The distribution of scalar extension over the tensor product sends the scalar extension of
+`a ↦ a ⊗ 1` to `z ↦ z ⊗ 1`. -/
+theorem baseChangeTensorAlgEquiv_comp_map_includeLeft :
+    (baseChangeTensorAlgEquiv K L A B).toAlgHom.comp
+        (Algebra.TensorProduct.map (AlgHom.id L L)
+          (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] B)) =
+      Algebra.TensorProduct.includeLeft (R := L) (S := L) (A := L ⊗[K] A) (B := L ⊗[K] B) := by
+  refine AlgHom.ext fun z ↦ ?_
+  rw [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply, AlgHom.coe_tensorProduct_map_id,
+    Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq,
+    AlgEquiv.coe_toAlgHom, ← AlgEquiv.coe_toLinearEquiv,
+    baseChangeTensorAlgEquiv_toLinearEquiv]
+  exact TensorProduct.AlgebraTensorModule.distribBaseChange_baseChange_mk_flip (1 : B) z
 
 end Algebra.TensorProduct
 
