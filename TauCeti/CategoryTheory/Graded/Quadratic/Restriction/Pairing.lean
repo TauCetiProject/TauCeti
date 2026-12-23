@@ -46,6 +46,14 @@ theorem map_proj_orthogonal_le (L : Submodule R (Square R V (e i) (e j))) :
   rw [pairing_proj, LinearMap.comp_apply]
   exact (mem_orthogonal_iff _ _).mp hz _ ht
 
+/-- On a retained path, inclusion preserves the ordered pairing. -/
+@[simp]
+theorem pairing_incl_path (z : Square R (reverseDual R (restrictArrows e V)) j i)
+    (x : κ) (a : V (e x) (e j)) (b : V (e i) (e x)) :
+    pairing R V (e i) (e j) (incl e (reverseDual R V) R j i z) (path R (e x) a b) =
+      pairing R (restrictArrows e V) i j z (path R x a b) := by
+  rw [pairing_path, incl_apply, pairing_path]
+
 @[simp]
 theorem pairing_incl_path_of_notMem
     (z : Square R (reverseDual R (restrictArrows e V)) j i)

@@ -90,7 +90,7 @@ theorem pairing_injective [∀ x, Module.Free R (Dual R (V i x))] :
 
 /-- The ordered pairing at a single middle vertex is bijective when the last
 arrow space at that vertex is finite projective. -/
-theorem block_bijective (x : ι) [Module.Finite R (V x j)] [Projective R (V x j)] :
+private theorem block_bijective (x : ι) [Module.Finite R (V x j)] [Projective R (V x j)] :
     Function.Bijective (dualDistrib R (V x j) (V i x) ∘ₗ
       (TensorProduct.comm R (Dual R (V i x)) (Dual R (V x j))).toLinearMap) :=
   dualDistrib_bijective_of_finite_projective_left.comp (TensorProduct.comm R _ _).bijective
