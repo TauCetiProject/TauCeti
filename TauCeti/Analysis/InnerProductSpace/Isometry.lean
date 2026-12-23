@@ -28,7 +28,7 @@ linear, again with no linearity, continuity or surjectivity assumed. The reason 
 squared norm of the defect `g (a • z + b • w) - a • g z - b • g w` expands into inner products of
 values of `g`, which equal the corresponding inner products in the source, where the defect is
 `0`. This is what makes an isonormal process linear in `L²`
-(`TauCeti.IsIsonormal.isRandomField`).
+(`TauCeti.IsIsonormal.isLinearRandomField`).
 
 ## Main results
 

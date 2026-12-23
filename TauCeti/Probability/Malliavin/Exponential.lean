@@ -98,7 +98,7 @@ private theorem map_wVec_eq (hW : IsIsonormal W P) {ρ₁ ρ₂ : Measure Ω} [I
   -- Along `wVec W k`, the exponential `exp ⟪u, ·⟫` is `exp (W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin (u : EuclideanSpace ℝ ι) : (fun ω ↦ exp ⟪u, wVec W k ω⟫) =ᵐ[P]
       fun ω ↦ exp (W (∑ i, u i • k i) ω) := by
-    filter_upwards [hW.isRandomField.apply_sum_smul Finset.univ u k] with ω hω
+    filter_upwards [hW.isLinearRandomField.apply_sum_smul Finset.univ u k] with ω hω
     simp [hω, PiLp.inner_apply, mul_comm]
   refine Measure.ext_of_integral_exp_inner_eq (.of_forall fun u ↦ ?_) (.of_forall fun u ↦ ?_)
   · rw [integrable_map_measure (by fun_prop) hV.aemeasurable]
@@ -200,7 +200,7 @@ theorem ae_eq_zero_of_forall_integral_mul_exp_eq_zero (hW : IsIsonormal W P) {X 
   -- `X` is integrable: `exp (W 0) = 1` almost surely.
   have hXint : Integrable X P := by
     refine (hint 0).congr ?_
-    filter_upwards [hW.isRandomField.apply_zero] with ω hω
+    filter_upwards [hW.isLinearRandomField.apply_zero] with ω hω
     simp [hω]
   exact hW.ae_eq_zero_of_forall_map_wVec_withDensity_eq hX hXint fun I ↦
     hW.map_wVec_withDensity_eq hXint hint hzero _
@@ -221,7 +221,8 @@ theorem ae_eq_zero_of_forall_integral_mul_cexp_eq_zero (hW : IsIsonormal W P) {X
   -- Along the finite vector, `exp (i ⟪·, u⟫)` is `exp (i W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin : (fun ω ↦ Complex.exp (⟪wVec W (fun i : I ↦ (i : H)) ω, u⟫ * Complex.I)) =ᵐ[P]
       fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I) := by
-    filter_upwards [hW.isRandomField.apply_sum_smul Finset.univ u fun i : I ↦ (i : H)] with ω hω
+    filter_upwards [hW.isLinearRandomField.apply_sum_smul Finset.univ u fun i : I ↦ (i : H)]
+      with ω hω
     rw [hω]
     simp [PiLp.inner_apply]
   set E : Ω → ℂ := fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I)
@@ -287,7 +288,7 @@ theorem continuous_integral_mul_cexp (hW : IsIsonormal W P) (X : Ω → ℝ) :
   refine continuous_iff_seqContinuous.2 fun h h₀ hh ↦ tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   -- Along a subsequence `W (h n)` converges almost surely; conclude by dominated convergence.
   have hnorm (k : H) : eLpNorm (W k - W h₀) 2 P = ENNReal.ofReal ‖k - h₀‖ := by
-    rw [← eLpNorm_congr_ae (hW.isRandomField.apply_sub k h₀), hW.eLpNorm_two]
+    rw [← eLpNorm_congr_ae (hW.isLinearRandomField.apply_sub k h₀), hW.eLpNorm_two]
   have hmeas : TendstoInMeasure P (fun n ↦ W (h (ns n))) atTop (W h₀) := by
     refine tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero ?_
     simp_rw [hnorm]
@@ -325,7 +326,7 @@ theorem ae_eq_zero_of_forall_integral_mul_pow_eq_zero (hW : IsIsonormal W P) {X 
     refine tendsto_integral_of_dominated_convergence _ (fun n ↦ ?_) hbound (fun n ↦ ?_) ?_
     · exact hX2.aestronglyMeasurable.mul (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
         ((hpow i).aestronglyMeasurable.mul_const _))
-    · filter_upwards [hW.isRandomField.apply_neg h] with ω hω
+    · filter_upwards [hW.isLinearRandomField.apply_neg h] with ω hω
       rw [norm_mul, Real.norm_eq_abs, hω, Pi.neg_apply]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
       calc |∑ i ∈ Finset.range n, W h ω ^ i / i.factorial|

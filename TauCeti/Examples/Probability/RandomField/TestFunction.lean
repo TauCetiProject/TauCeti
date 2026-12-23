@@ -13,14 +13,14 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 
 /-!
-# Examples of random fields indexed by test functions
+# Examples of linear random fields indexed by test functions
 
 * A locally integrable function `h` on `ℝ^d` gives the deterministic field `T_f = ∫ f h`, whose
   finite-dimensional laws are Dirac measures.
 * White noise on `ℝ^d`, the composition of an isonormal Gaussian process on `L²(ℝ^d)` with the
-  inclusion of the test functions, is a random field with `E[T_f T_g] = ∫ f g`.
-* The family `T_f = |∫ f|` is not a random field: `T_{-f} = T_f`, whereas a random field has
-  `T_{-f} = -T_f` almost surely.
+  inclusion of the test functions, is a linear random field with `E[T_f T_g] = ∫ f g`.
+* The family `T_f = |∫ f|` is not a linear random field: `T_{-f} = T_f`, whereas a linear random
+  field has `T_{-f} = -T_f` almost surely.
 -/
 
 public section
@@ -53,9 +53,10 @@ theorem densityFunctional_apply {h : EuclideanSpace ℝ (Fin d) → ℝ} (hh : L
   (rfl)
 
 /-- The deterministic field `T_f = ∫ f h` of a locally integrable function `h`. -/
-theorem isRandomField_integral_mul {h : EuclideanSpace ℝ (Fin d) → ℝ} (hh : LocallyIntegrable h) :
-    IsRandomField (fun (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) (_ : Ω) ↦ ∫ x, f x * h x) P := by
-  simpa only [densityFunctional_apply] using (densityFunctional hh).isRandomField_const P
+theorem isLinearRandomField_integral_mul {h : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hh : LocallyIntegrable h) : IsLinearRandomField
+      (fun (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) (_ : Ω) ↦ ∫ x, f x * h x) P := by
+  simpa only [densityFunctional_apply] using (densityFunctional hh).isLinearRandomField_const P
 
 /-- The finite-dimensional laws of a deterministic field are Dirac measures. -/
 theorem map_restrict_integral_mul [IsProbabilityMeasure P] (h : EuclideanSpace ℝ (Fin d) → ℝ)
@@ -65,11 +66,12 @@ theorem map_restrict_integral_mul [IsProbabilityMeasure P] (h : EuclideanSpace �
   rw [Measure.map_const, measure_univ, one_smul, Finset.restrict_def]
 
 /-- **White noise.** For an isonormal process `W` on `L²(ℝ^d)`, the family `T_f = W(f)` indexed by
-test functions is a random field. -/
-theorem isRandomField_whiteNoise {W : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) → Ω → ℝ}
+test functions is a linear random field. -/
+theorem isLinearRandomField_whiteNoise
+    {W : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) → Ω → ℝ}
     (hW : IsIsonormal W P) :
-    IsRandomField (fun f ↦ W (CompactlySupportedContinuousMap.toLp 2 volume ℝ f)) P :=
-  hW.isRandomField.comp_linearMap (CompactlySupportedContinuousMap.toLp 2 volume ℝ)
+    IsLinearRandomField (fun f ↦ W (CompactlySupportedContinuousMap.toLp 2 volume ℝ f)) P :=
+  hW.isLinearRandomField.comp_linearMap (CompactlySupportedContinuousMap.toLp 2 volume ℝ)
 
 /-- The covariance of white noise is `E[T_f T_g] = ∫ f g`. -/
 theorem integral_whiteNoise_mul {W : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) → Ω → ℝ}
@@ -82,9 +84,9 @@ theorem integral_whiteNoise_mul {W : Lp ℝ 2 (volume : Measure (EuclideanSpace 
     g.coeFn_toLp (p := 2) (μ := volume) ℝ] with x hf hg
   simp [hf, hg, mul_comm]
 
-/-- The family `T_f = |∫ f|` is not a random field. -/
-theorem not_isRandomField_abs_integral [NeZero P] :
-    ¬ IsRandomField (fun (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) (_ : Ω) ↦ |∫ x, f x|) P := by
+/-- The family `T_f = |∫ f|` is not a linear random field. -/
+theorem not_isLinearRandomField_abs_integral [NeZero P] :
+    ¬ IsLinearRandomField (fun (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) (_ : Ω) ↦ |∫ x, f x|) P := by
   intro H
   -- A bump function has positive integral.
   let b : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)) := ⟨1, 2, one_pos, one_lt_two⟩

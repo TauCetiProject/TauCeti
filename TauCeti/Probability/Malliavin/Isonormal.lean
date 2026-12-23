@@ -48,9 +48,9 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
   ambient σ-algebra.
 * `TauCeti.IsIsonormal.hasLaw`: `W h` has law `N(0, ‖h‖²)`.
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
-* `TauCeti.IsIsonormal.isRandomField`: `W` is a random field indexed by `H`
-  (`TauCeti.IsRandomField`), that is, `W (a • h + b • g) = a * W h + b * W g` almost surely. So
-  `W 0 = 0` and `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ * W kᵢ` almost surely.
+* `TauCeti.IsIsonormal.isLinearRandomField`: `W` is a linear random field indexed by `H`
+  (`TauCeti.IsLinearRandomField`), that is, `W (a • h + b • g) = a * W h + b * W g` almost surely.
+  So `W 0 = 0` and `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ * W kᵢ` almost surely.
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
 * `TauCeti.IsIsonormal.iIndepFun_iff`: the coordinates `W (e i)` along a family `e` are mutually
   independent exactly when `e` is pairwise orthogonal.
@@ -220,11 +220,11 @@ theorem eLpNorm_two (hW : IsIsonormal W P) (h : H) :
   rw [← ENNReal.ofReal_toReal (hW.memLp_two h).eLpNorm_ne_top, ← Lp.norm_toLp _ (hW.memLp_two h),
     norm_eq_sqrt_real_inner, hW.inner_toLp, ← norm_eq_sqrt_real_inner]
 
-/-- **An isonormal process is a random field** indexed by `H`: each of its coordinates is measurable
-and each linear relation in `H` holds between the coordinates almost surely. The values at `0` and
-at finite linear combinations are given by `TauCeti.IsRandomField.apply_zero` and
-`TauCeti.IsRandomField.apply_sum_smul`. -/
-theorem isRandomField (hW : IsIsonormal W P) : IsRandomField W P where
+/-- **An isonormal process is a linear random field** indexed by `H`: each of its coordinates is
+measurable and each linear relation in `H` holds between the coordinates almost surely. The values
+at `0` and at finite linear combinations are given by `TauCeti.IsLinearRandomField.apply_zero` and
+`TauCeti.IsLinearRandomField.apply_sum_smul`. -/
+theorem isLinearRandomField (hW : IsIsonormal W P) : IsLinearRandomField W P where
   measurable := hW.measurable
   apply_smul_add_smul h g a b := by
     have hlin := map_smul_add_smul_of_inner_map_map
