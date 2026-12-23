@@ -7,12 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.FreeAlgebra
 public import TauCeti.RepresentationTheory.EigenQuotient
-public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.WeightVector
+public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Weight.Vector
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.Dual.FiniteAlgebra
 
 /-!
 # Hodge–Tate weights that are not jumps of an eigenquotient
@@ -107,53 +108,39 @@ theorem IsEigenQuotient.eq_zero_of_mem_hodgeTateMaps (h : IsEigenQuotient ρ T �
   ext x
   rw [← hφ, hmem, LinearMap.zero_apply, Pi.zero_apply, LinearMap.zero_apply]
 
-section Words
+section Pairing
 
 variable {W : Type*} [AddCommGroup W] [Module ℚ_[p] W]
 
-private theorem lcompₛₗ_eq_comp (A : Module.End ℚ_[p] W)
-    (f : W →ₛₗ[algebraMap ℚ_[p] ℂ_[p]] ℂ_[p]) :
-    LinearMap.lcompₛₗ (PadicAlgCl p) ℂ_[p] (algebraMap ℚ_[p] ℂ_[p]) A f = f ∘ₛₗ A :=
-  LinearMap.ext fun _ ↦ by simp
+/-- The `ℂ_p`-linear extension of `f ∘ A` is the extension of `f` composed with the scalar
+extension of `A`. -/
+private theorem liftBaseChangeSemilinear_comp (f : W →ₛₗ[algebraMap ℚ_[p] ℂ_[p]] ℂ_[p])
+    (A : Module.End ℚ_[p] W) :
+    (f ∘ₛₗ A).liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) =
+      f.liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) ∘ₗ A.baseChange ℂ_[p] :=
+  LinearMap.ext_one_tmul fun v ↦ by simp
 
-/-- Precomposition with an element `d` of the free algebra, evaluated at endomorphisms `U s` that
-commute with the action near `1`, preserves each Hodge–Tate weight. -/
-private theorem lift_lcompₛₗ_mem_hodgeTateMaps {π : Representation ℚ_[p] Γ W}
-    {U : S → Module.End ℚ_[p] W} (hU : ∀ s x, ∀ᶠ g in comap j (𝓝 1), U s (π g x) = π g (U s x))
-    (d : FreeAlgebra (PadicAlgCl p) S) {w : ℤ} {f : W →ₛₗ[algebraMap ℚ_[p] ℂ_[p]] ℂ_[p]}
-    (hf : f ∈ hodgeTateMaps j π (algebraMap ℚ_[p] ℂ_[p]) w) :
-    FreeAlgebra.lift (PadicAlgCl p)
-        (fun s ↦ LinearMap.lcompₛₗ (PadicAlgCl p) ℂ_[p] (algebraMap ℚ_[p] ℂ_[p]) (U s)) d f ∈
-      hodgeTateMaps j π (algebraMap ℚ_[p] ℂ_[p]) w := by
-  induction d generalizing f with
-  | grade0 r => simpa [Algebra.algebraMap_eq_smul_one] using Submodule.smul_mem _ r hf
-  | grade1 s => simpa [lcompₛₗ_eq_comp] using (hodgeTateMaps.pull w (U s) (hU s) ⟨f, hf⟩).property
-  | mul d d' hd hd' => simpa only [map_mul, mul_apply_eq_comp] using hd (hd' hf)
-  | add d d' hd hd' => simpa only [map_add, LinearMap.add_apply] using add_mem (hd hf) (hd' hf)
+/-- The pairing `(y, x) ↦ (ev x)_ℂ (y)` of `ℂ_p ⊗ W` with a `PadicAlgCl p`-module `N` of
+semilinear maps `ev x : W → ℂ_p`, extended `ℂ_p`-linearly to `ℂ_p ⊗ W`. -/
+private noncomputable def extPairing {N : Type*} [AddCommMonoid N] [Module (PadicAlgCl p) N]
+    (ev : N →ₗ[PadicAlgCl p] (W →ₛₗ[algebraMap ℚ_[p] ℂ_[p]] ℂ_[p])) :
+    (ℂ_[p] ⊗[ℚ_[p]] W) →ₗ[PadicAlgCl p] N →ₗ[PadicAlgCl p] ℂ_[p] :=
+  LinearMap.mk₂ (PadicAlgCl p)
+    (fun y x ↦ (ev x).liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) y)
+    (fun y y' x ↦ map_add _ y y') (fun a y x ↦ LinearMap.map_smul_of_tower _ a y)
+    (fun y x x' ↦ by
+      rw [map_add, LinearMap.liftBaseChangeSemilinear_add (σ := RingHom.id _), LinearMap.add_apply])
+    (fun a y x ↦ by
+      rw [map_smul, ← algebraMap_smul ℂ_[p] a (ev x),
+        LinearMap.liftBaseChangeSemilinear_smul (σ := RingHom.id _), LinearMap.smul_apply,
+        algebraMap_smul])
 
-/-- For pairwise commuting `U s`, the `ℂ_p`-linear extension of `f ∘ d(U)` is the extension of `f`
-composed with `d` evaluated at the scalar extensions of the `U s`. -/
-private theorem liftBaseChangeSemilinear_lift_lcompₛₗ {U : S → Module.End ℚ_[p] W}
-    (hU : ∀ s t, Commute (U s) (U t)) (d : FreeAlgebra (PadicAlgCl p) S)
-    (f : W →ₛₗ[algebraMap ℚ_[p] ℂ_[p]] ℂ_[p]) :
-    (FreeAlgebra.lift (PadicAlgCl p)
-        (fun s ↦ LinearMap.lcompₛₗ (PadicAlgCl p) ℂ_[p] (algebraMap ℚ_[p] ℂ_[p]) (U s)) d
-        f).liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) =
-      f.liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) ∘ₗ
-        FreeAlgebra.lift (PadicAlgCl p) (fun s ↦ (U s).baseChange ℂ_[p]) d := by
-  have hcomm (s t : S) : Commute ((U s).baseChange ℂ_[p]) ((U t).baseChange ℂ_[p]) :=
-    (hU s t).map (Module.End.baseChangeHom ℚ_[p] ℂ_[p] W)
-  induction d generalizing f with
-  | grade0 r => exact LinearMap.ext_one_tmul fun v ↦ by simp [Algebra.algebraMap_eq_smul_one]
-  | grade1 s => exact LinearMap.ext_one_tmul fun v ↦ by simp [lcompₛₗ_eq_comp]
-  | mul d d' hd hd' =>
-    rw [map_mul, mul_apply_eq_comp, hd, hd', LinearMap.comp_assoc, map_mul,
-      ← Module.End.mul_eq_comp, (FreeAlgebra.commute_lift_apply hcomm d' d).eq]
-  | add d d' hd hd' =>
-    rw [map_add, LinearMap.add_apply, LinearMap.liftBaseChangeSemilinear_add (σ := RingHom.id _),
-      hd, hd', map_add, LinearMap.comp_add]
+private theorem extPairing_apply {N : Type*} [AddCommMonoid N] [Module (PadicAlgCl p) N]
+    (ev : N →ₗ[PadicAlgCl p] (W →ₛₗ[algebraMap ℚ_[p] ℂ_[p]] ℂ_[p])) (y : ℂ_[p] ⊗[ℚ_[p]] W)
+    (x : N) : extPairing ev y x = (ev x).liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) y :=
+  LinearMap.mk₂_apply ..
 
-end Words
+end Pairing
 
 /-- **Hodge–Tate weights that are not jumps of an eigenquotient.** Let `F` be an eigenquotient for
 operators `T i s` commuting with each other and with `Γ`, where the image of `j` is a neighbourhood
@@ -189,44 +176,51 @@ theorem IsEigenQuotient.exists_freeAlgebra_lift_eq_one_and_lift_apply_eq_zero [F
   let Φ (s : S) : Module.End (PadicAlgCl p)
       (∀ i, hodgeTateMaps j (ρ i) (algebraMap ℚ_[p] ℂ_[p]) u) :=
     LinearMap.piMap fun i ↦ hodgeTateMaps.pull u (T i s) (hTev i s)
+  have hΦ (s t : S) : Commute (Φ s) (Φ t) := by
+    refine LinearMap.ext fun x ↦ funext fun i ↦ Subtype.ext (LinearMap.ext fun v ↦ ?_)
+    simp only [mul_apply_eq_comp, Φ, LinearMap.coe_piMap, Pi.map_apply, hodgeTateMaps.pull_apply,
+      LinearMap.comp_apply]
+    rw [← mul_apply_eq_comp (T i s), (hTT i s t).eq, mul_apply_eq_comp]
   obtain ⟨c, hc1, hc0⟩ := exists_freeAlgebra_lift_eq_one_and_lift_eq_zero
     (W := ∀ i, hodgeTateMaps j (ρ i) (algebraMap ℚ_[p] ℂ_[p]) u) (f := Φ)
-    (η := fun s ↦ a (θ s)) (fun s t ↦ by
-      refine LinearMap.ext fun x ↦ funext fun i ↦ Subtype.ext (LinearMap.ext fun v ↦ ?_)
-      simp only [mul_apply_eq_comp, Φ, LinearMap.coe_piMap, Pi.map_apply, hodgeTateMaps.pull_apply,
-        LinearMap.comp_apply]
-      rw [← mul_apply_eq_comp (T i s), (hTT i s t).eq, mul_apply_eq_comp])
-    (fun x hx ↦ by
+    (η := fun s ↦ a (θ s)) hΦ (fun x hx ↦ by
       have hx0 := h.eq_zero_of_mem_hodgeTateMaps hT a hr (f := fun i ↦ (x i).val)
         (fun i ↦ (x i).property) fun i s v ↦ by
           simpa [Φ, Algebra.smul_def, coe_eq] using
             LinearMap.congr_fun (congrArg Subtype.val (congrFun (hx s) i)) v
       funext i
       exact Subtype.ext (congrFun hx0 i))
+  -- The `Φ s` commute, so the free algebra acts through them in the opposite ring as in the ring.
+  have hop : (FreeAlgebra.lift (PadicAlgCl p) fun s ↦ MulOpposite.op (Φ s)) =
+      (FreeAlgebra.lift (PadicAlgCl p) Φ).toOpposite (FreeAlgebra.commute_lift_apply hΦ) :=
+    FreeAlgebra.hom_ext (funext fun s ↦ by simp)
   refine ⟨c, hc1, fun i y hy ↦ ?_⟩
-  -- On the families of weight `u`, precomposition with the words in the `T i s` acts as `Φ`, so
-  -- `c` kills the Hodge–Tate maps of weight `u`.
-  have hΦΨ (d : FreeAlgebra (PadicAlgCl p) S) (x : ∀ i, hodgeTateMaps j (ρ i) _ u) :
-      (FreeAlgebra.lift (PadicAlgCl p) Φ d x i).val =
-        FreeAlgebra.lift (PadicAlgCl p)
-          (fun s ↦ LinearMap.lcompₛₗ (PadicAlgCl p) ℂ_[p] (algebraMap ℚ_[p] ℂ_[p]) (T i s)) d
-          (x i).val := by
-    induction d generalizing x with
-    | grade0 r => simp [Algebra.algebraMap_eq_smul_one]
-    | grade1 s => simp [Φ, lcompₛₗ_eq_comp, hodgeTateMaps.pull_apply]
-    | mul d d' hd hd' => simp only [map_mul, mul_apply_eq_comp, hd, hd']
-    | add d d' hd hd' => simp only [map_add, LinearMap.add_apply, Pi.add_apply,
-        Submodule.coe_add, hd, hd']
   -- Every Hodge–Tate map `b i l` kills `c(T) y`, and they span.
   refine eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero (hb_span i) fun l ↦ ?_
-  rw [← LinearMap.comp_apply, ← liftBaseChangeSemilinear_lift_lcompₛₗ (hTT i)]
   obtain hku | hku := eq_or_ne (k i l) u
-  · have hkill := congrArg (fun z ↦ (z i).val) (LinearMap.congr_fun hc0
-      (Pi.single i ⟨b i l, hku ▸ hb i l⟩))
-    simp only [hΦΨ, Pi.single_eq_same, LinearMap.zero_apply, Pi.zero_apply,
-      ZeroMemClass.coe_zero] at hkill
-    simp [hkill]
-  · exact liftBaseChangeSemilinear_apply_eq_zero_of_mem_hodgeTateVectors hj (Ne.symm hku)
-      (lift_lcompₛₗ_mem_hodgeTateMaps (hTev i) c (hb i l)) hy
+  · -- Weight `u`: `c(T)` is adjoint to `c(Φ) = 0` on the families of weight `u`.
+    have hadj := LinearMap.pairing_freeAlgebra_lift
+      (extPairing (N := ∀ i, hodgeTateMaps j (ρ i) (algebraMap ℚ_[p] ℂ_[p]) u)
+        ((Submodule.subtype _).comp (LinearMap.proj i)))
+      (fun s ↦ (T i s).baseChange ℂ_[p]) Φ (fun s y x ↦ by
+        simp only [extPairing_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+          Submodule.subtype_apply, Φ, LinearMap.coe_piMap, Pi.map_apply, hodgeTateMaps.pull_apply,
+          liftBaseChangeSemilinear_comp])
+      c y (Pi.single i ⟨b i l, hku ▸ hb i l⟩)
+    rw [hop, AlgHom.toOpposite_apply, Function.comp_apply, MulOpposite.unop_op, hc0,
+      LinearMap.zero_apply, map_zero] at hadj
+    simpa [extPairing_apply] using hadj
+  · -- Weight `k i l ≠ u`: `c(T)` is adjoint to an operator preserving weight `k i l`.
+    have hadj := LinearMap.pairing_freeAlgebra_lift
+      (extPairing (hodgeTateMaps j (ρ i) (algebraMap ℚ_[p] ℂ_[p]) (k i l)).subtype)
+      (fun s ↦ (T i s).baseChange ℂ_[p]) (fun s ↦ hodgeTateMaps.pull (k i l) (T i s) (hTev i s))
+      (fun s y x ↦ by
+        simp only [extPairing_apply, Submodule.subtype_apply, hodgeTateMaps.pull_apply,
+          liftBaseChangeSemilinear_comp, LinearMap.comp_apply])
+      c y ⟨b i l, hb i l⟩
+    simp only [extPairing_apply, Submodule.subtype_apply] at hadj
+    rw [hadj]
+    exact liftBaseChangeSemilinear_apply_eq_zero_of_mem_hodgeTateVectors hj (Ne.symm hku)
+      (Subtype.property _) hy
 
 end TauCeti

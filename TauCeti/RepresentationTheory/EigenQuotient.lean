@@ -436,12 +436,8 @@ theorem IsEigenQuotient.existsUnique_semilinear_comp_of_commute {K L Γ S ι : T
     ∃! φ : Q →ₛₗ[σ] M, ∀ i x, φ (F i x) = G i x := by
   -- Let `L` and `K` act on `M` through `σ`; the `G i` become `K`-linear.
   let : Module L M := Module.compHom M σ
-  let : Module K M := Module.compHom M (σ.comp (algebraMap K L))
-  have : IsScalarTower K L M := ⟨fun c l z ↦ by
-    -- The actions of `Module.compHom` have no rewriting lemma (`MulAction.compHom_smul_def` is
-    -- about `MulAction.compHom`); by definition they act through `σ`.
-    change σ (c • l) • z = σ (algebraMap K L c) • σ l • z
-    rw [Algebra.smul_def, map_mul, mul_smul]⟩
+  let : Module K M := Module.compHom M (algebraMap K L)
+  have : IsScalarTower K L M := IsScalarTower.of_compHom K L M
   obtain ⟨φ, hφ, -⟩ := h.existsUnique_comp_of_commute hT
     (fun i ↦ { toFun := G i, map_add' := (G i).map_add, map_smul' := (G i).map_smulₛₗ }) hG
   refine ⟨{ toFun := φ, map_add' := φ.map_add, map_smul' := φ.map_smul },
