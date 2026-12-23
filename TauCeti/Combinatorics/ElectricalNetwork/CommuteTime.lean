@@ -67,11 +67,13 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
   (N : ElectricalNetwork V) {x b : V}
 
+omit [Fintype V] in
 /-- On a preconnected network, in particular on a connected one, the walk started at any vertex
 reaches any vertex `b` in finite mean time. -/
-theorem meanHittingTime_walk_ne_top (hN : N.graph.Preconnected) (x b : V) :
-    N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤ :=
-  Kernel.meanHittingTime_dirac_ne_top
+theorem meanHittingTime_walk_ne_top [Finite V] (hN : N.graph.Preconnected) (x b : V) :
+    N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤ := by
+  cases nonempty_fintype V
+  exact Kernel.meanHittingTime_dirac_ne_top
     (fun y => (Kernel.reaches_def y b).1 (N.reaches_walk_of_reachable (hN y b))) x
 
 /-- **First-step analysis for mean hitting times, in electrical form.** If the mean hitting time

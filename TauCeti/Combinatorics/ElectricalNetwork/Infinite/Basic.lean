@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.ENNReal.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 
 /-!
@@ -29,6 +30,13 @@ finite; this file provides the objects for those results.
   in `N.wired S`, and `0` when `a ∉ S`.
 * `TauCeti.ElectricalNetwork.resistanceToInfty`: the supremum in `ℝ≥0∞` of the wired resistances
   over all finite sets.
+
+## Main results
+
+* `TauCeti.ElectricalNetwork.tsum_ofReal_cond_eq_ofReal_weight`: at a vertex with finitely many
+  nonzero conductances, the `ℝ≥0∞`-sum of the conductances is `ENNReal.ofReal (N.weight x)`. The
+  weight `N.weight x = ∑ᶠ y, N.cond x y` is the total conductance only at such vertices: it is `0`
+  at a vertex with infinitely many positive conductances, even when they are summable.
 
 ## References
 
@@ -61,6 +69,23 @@ theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsL
     (x : V) :
     {y | N.graph.Adj x y}.Finite :=
   (hlf x).subset fun _ hy => (N.cond_pos_of_adj hy).ne'
+
+/-! ### Vertex weights at vertices of finite degree -/
+
+/-- `N.weight x` is the sum of `N.cond x y` over any finset containing the support of
+`N.cond x`. -/
+theorem weight_eq_sum {N : ElectricalNetwork V} {x : V} {S : Finset V}
+    (hS : Function.support (N.cond x) ⊆ (S : Set V)) :
+    N.weight x = ∑ y ∈ S, N.cond x y :=
+  (N.weight_eq_finsum x).trans (finsum_eq_sum_of_support_subset _ hS)
+
+/-- If `N.cond x` has finite support, the `ℝ≥0∞`-sum of the conductances at `x` is
+`ENNReal.ofReal (N.weight x)`. -/
+theorem tsum_ofReal_cond_eq_ofReal_weight {N : ElectricalNetwork V} {x : V}
+    (hfin : (Function.support (N.cond x)).Finite) :
+    ∑' y, ENNReal.ofReal (N.cond x y) = ENNReal.ofReal (N.weight x) := by
+  rw [← ENNReal.ofReal_tsum_of_nonneg (N.nonneg x) (summable_of_hasFiniteSupport hfin),
+    tsum_eq_finsum hfin, weight_eq_finsum]
 
 /-- The wired network of a finite set `S`: the vertices of `S` keep their conductances, and all
 vertices outside `S` are merged into one vertex `none`, joined to `x ∈ S` with conductance

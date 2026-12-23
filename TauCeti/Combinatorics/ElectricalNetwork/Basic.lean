@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Basic.NNReal.Defs
@@ -202,58 +203,78 @@ theorem induce_reweight (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (S : 
   ext u v
   simp only [induce_cond, reweight_cond, Sym2.map_mk]
 
-variable [Fintype V]
+/-- The weight `c x = ∑ᶠ y, c x y` of a vertex, in which a loop at `x` is counted once. This is the
+total conductance at `x` whenever only finitely many conductances `c x y` are nonzero (always the
+case on a finite vertex type); since `finsum` vanishes on functions of infinite support, the weight
+is `0` at a vertex with infinitely many positive conductances, even when they are summable. -/
+noncomputable def weight (x : V) : ℝ :=
+  ∑ᶠ y, N.cond x y
 
-/-- The weight `c x = ∑ y, c x y` of a vertex, in which a loop at `x` is counted once. -/
-def weight (x : V) : ℝ :=
-  ∑ y, N.cond x y
+/-- The weight of a vertex is the `finsum` of the conductances at it. -/
+theorem weight_eq_finsum (x : V) : N.weight x = ∑ᶠ y, N.cond x y := (rfl)
+
+/-- Weights are nonnegative. -/
+theorem weight_nonneg (x : V) : 0 ≤ N.weight x :=
+  finsum_nonneg fun y => N.nonneg x y
+
+/-- A vertex with only finitely many nonzero conductances (automatic on a finite vertex type) has
+weight zero exactly when every conductance at it vanishes, that is, when it carries no edge and no
+loop. -/
+theorem weight_eq_zero_iff {x : V}
+    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
+    N.weight x = 0 ↔ ∀ y, N.cond x y = 0 := by
+  rw [weight, finsum_eq_sum _ hfin, Finset.sum_eq_zero_iff_of_nonneg fun y _ => N.nonneg x y]
+  simp only [Set.Finite.mem_toFinset, Function.mem_support, ne_eq, not_imp_self]
+
+/-- A vertex with only finitely many nonzero conductances (automatic on a finite vertex type) has
+positive weight exactly when some conductance at it is positive. -/
+theorem weight_pos_iff {x : V}
+    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
+    0 < N.weight x ↔ ∃ y, 0 < N.cond x y := by
+  rw [(N.weight_nonneg x).lt_iff_ne', ne_eq, N.weight_eq_zero_iff hfin, not_forall]
+  exact exists_congr fun y => ((N.nonneg x y).lt_iff_ne').symm
+
+variable [Fintype V]
 
 /-- The total weight `c_G = ∑ x, c x = ∑ x, ∑ y, c x y` of a network. On a network without loops
 it is twice the sum of the conductances of the edges. -/
-def totalWeight : ℝ :=
+noncomputable def totalWeight : ℝ :=
   ∑ x, N.weight x
 
 /-- The weight of a vertex is the sum of the conductances at it. -/
-theorem weight_def (x : V) : N.weight x = ∑ y, N.cond x y := (rfl)
+theorem weight_def (x : V) : N.weight x = ∑ y, N.cond x y :=
+  finsum_eq_sum_of_fintype _
 
 /-- The total weight is the sum of the weights. -/
 theorem totalWeight_def : N.totalWeight = ∑ x, N.weight x := (rfl)
 
 /-- The total weight is the double sum of the conductances over ordered pairs. -/
-theorem totalWeight_eq_sum_sum : N.totalWeight = ∑ x, ∑ y, N.cond x y := (rfl)
-
-/-- Weights are nonnegative. -/
-theorem weight_nonneg (x : V) : 0 ≤ N.weight x :=
-  Finset.sum_nonneg fun y _ => N.nonneg x y
+theorem totalWeight_eq_sum_sum : N.totalWeight = ∑ x, ∑ y, N.cond x y := by
+  simp only [totalWeight_def, weight_def]
 
 /-- The total weight is nonnegative. -/
 theorem totalWeight_nonneg : 0 ≤ N.totalWeight :=
   Finset.sum_nonneg fun x _ => N.weight_nonneg x
 
+omit [Fintype V] in
 /-- Every conductance at `x` is at most the weight of `x`. -/
-theorem cond_le_weight (x y : V) : N.cond x y ≤ N.weight x :=
-  Finset.single_le_sum (fun z _ => N.nonneg x z) (Finset.mem_univ y)
+theorem cond_le_weight [Finite V] (x y : V) : N.cond x y ≤ N.weight x := by
+  cases nonempty_fintype V
+  exact N.weight_def x ▸ Finset.single_le_sum (fun z _ => N.nonneg x z) (Finset.mem_univ y)
 
 /-- Every weight is at most the total weight. -/
 theorem weight_le_totalWeight (x : V) : N.weight x ≤ N.totalWeight :=
   Finset.single_le_sum (fun z _ => N.weight_nonneg z) (Finset.mem_univ x)
 
-/-- A vertex has weight zero exactly when every conductance at it vanishes, that is, when it
-carries no edge and no loop. -/
-theorem weight_eq_zero_iff {x : V} : N.weight x = 0 ↔ ∀ y, N.cond x y = 0 := by
-  simp [weight_def, Finset.sum_eq_zero_iff_of_nonneg fun y _ => N.nonneg x y]
-
-/-- A vertex has positive weight exactly when some conductance at it is positive. -/
-theorem weight_pos_iff {x : V} : 0 < N.weight x ↔ ∃ y, 0 < N.cond x y := by
-  simp [weight_def, Finset.sum_pos_iff_of_nonneg fun y _ => N.nonneg x y]
-
+omit [Fintype V] in
 /-- A vertex with a neighbour in the graph of the network has positive weight. -/
-theorem weight_pos_of_adj {x y : V} (h : N.graph.Adj x y) : 0 < N.weight x :=
+theorem weight_pos_of_adj [Finite V] {x y : V} (h : N.graph.Adj x y) : 0 < N.weight x :=
   N.weight_pos_iff.2 ⟨y, N.cond_pos_of_adj h⟩
 
+omit [Fintype V] in
 /-- On a preconnected network, in particular on a connected one, with at least two vertices
 every weight is positive. -/
-theorem weight_pos_of_preconnected [Nontrivial V] (hN : N.graph.Preconnected) (x : V) :
+theorem weight_pos_of_preconnected [Finite V] [Nontrivial V] (hN : N.graph.Preconnected) (x : V) :
     0 < N.weight x :=
   have ⟨_, hxy⟩ := hN.exists_adj_of_nontrivial x
   N.weight_pos_of_adj hxy
@@ -278,17 +299,23 @@ theorem weight_induce (S : Set V) [Fintype S] (x : S) :
   simp only [induce_cond]
   exact Finset.sum_set_coe (f := N.cond x.val) S
 
+omit [Fintype V] in
 /-- The weight of a vertex in an induced network is at most its weight in the ambient network. -/
-theorem weight_induce_le (S : Set V) [Fintype S] (x : S) :
+theorem weight_induce_le [Finite V] (S : Set V) (x : S) :
     (N.induce S).weight x ≤ N.weight x.val := by
+  cases nonempty_fintype V
+  classical
   rw [weight_induce, weight_def]
   exact Finset.sum_le_univ_sum_of_nonneg (N.nonneg x.val)
 
+omit [Fintype V] in
 /-- If every vertex having positive conductance with `x` lies in `S`, then the weight of `x` in
 the induced network `N.induce S` equals its weight in `N`. -/
-theorem weight_induce_of_forall_mem (S : Set V) [Fintype S] (x : S)
+theorem weight_induce_of_forall_mem [Finite V] (S : Set V) (x : S)
     (h : ∀ y, 0 < N.cond x.val y → y ∈ S) :
     (N.induce S).weight x = N.weight x.val := by
+  cases nonempty_fintype V
+  classical
   rw [weight_induce, weight_def]
   refine Finset.sum_subset (Finset.subset_univ _) fun y _ hy => ?_
   exact le_antisymm
