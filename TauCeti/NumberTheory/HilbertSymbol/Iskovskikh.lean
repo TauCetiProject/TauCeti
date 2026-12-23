@@ -32,6 +32,10 @@ The local results take a unit `c` with value `3 - x²`, so they apply to the sol
 * `TauCeti.hilbertSymbol_neg_one_three_sub_sq_padicTwo`: `(-1, 3 - x²) = -1` over `ℚ_2`.
 * `Rat.sq_add_sq_ne_three_sub_sq_mul_sq_sub_two`: `y² + z² = (3 - x²)(x² - 2)` has no solution
   in `ℚ`.
+
+## References
+
+* B. Poonen, *Rational points on varieties*, the example of Iskovskikh's surface.
 -/
 
 public section

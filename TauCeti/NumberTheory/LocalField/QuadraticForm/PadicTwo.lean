@@ -67,7 +67,6 @@ full `8 × 8` table of the symbol over `ℚ_2`, the check that pins the dyadic s
   each square class of `ℚ_2` exactly once.
 * `TauCeti.hilbertSymbol_padicTwoSquareClassRep`: the `8 × 8` table of the symbol on these
   representatives.
-* `PadicInt.isUnit_neg_one_add_four_mul`: every `-1 + 4 w` with `w ∈ ℤ_2` is a unit.
 * `TauCeti.hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul`: `(-1, -1 + 4 w) = −1`
   over `ℚ_2` for `w ∈ ℤ_2`.
 
@@ -482,11 +481,6 @@ theorem hilbertSymbol_padicTwoSquareClassRep (i j : Fin 8) :
   rw [padicTwoSquareClassRep_eq_basisProd, padicTwoSquareClassRep_eq_basisProd,
     hilbertSymbol_basisProd]
   fin_cases i <;> fin_cases j <;> decide
-
-/-- In `ℤ_2`, every element `-1 + 4 w` is a unit. -/
-theorem _root_.PadicInt.isUnit_neg_one_add_four_mul (w : ℤ_[2]) : IsUnit (-1 + 4 * w) := by
-  rw [(by push_cast; ring : (-1 + 4 * w : ℤ_[2]) = -(1 + (2 : ℕ) * (2 * -w)))]
-  exact (PadicInt.isUnit_one_add_of_dvd (dvd_mul_right _ _)).neg
 
 /-- Over `ℚ_2`, the Hilbert symbol of `-1` and a unit `d` with value `-1 + 4 w` for some
 `w ∈ ℤ_2` is `-1`. -/

@@ -62,6 +62,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.perfectSpace`: more strongly, `ℤ_p` has no isolated point, being an open subset of the
   nontrivially normed field `ℚ_p`.
 * `PadicInt.isUnit_one_add_of_dvd`: `1 + x` is a unit of `ℤ_[p]` whenever `p ∣ x`.
+* `PadicInt.isUnit_neg_one_add_four_mul`: `-1 + 4 w` is a unit of `ℤ_[2]` for every `w`.
 * `PadicInt.isUnit_of_dvd_one_sub_sq`: `d` is a unit of `ℤ_[p]` whenever `p ∣ 1 - d ^ 2`.
 * `PadicInt.isUnit_two`: `2` is a unit of `ℤ_[p]` for odd `p`.
 * `PadicInt.isUnit_natCast_of_coprime`: a natural number prime to `p` is a unit of `ℤ_[p]`.
@@ -384,6 +385,11 @@ theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :
 /-- `2` is not a unit in `ℤ_2`. -/
 theorem not_isUnit_two : ¬IsUnit (2 : ℤ_[2]) := by
   exact_mod_cast not_isUnit_iff_dvd.mpr (dvd_refl ((2 : ℕ) : ℤ_[2]))
+
+/-- In `ℤ_2`, every element `-1 + 4 w` is a unit. -/
+theorem isUnit_neg_one_add_four_mul (w : ℤ_[2]) : IsUnit (-1 + 4 * w) := by
+  rw [(by push_cast; ring : (-1 + 4 * w : ℤ_[2]) = -(1 + (2 : ℕ) * (2 * -w)))]
+  exact (isUnit_one_add_of_dvd (dvd_mul_right _ _)).neg
 
 /-- In `ℤ_[p]`, `p ^ (k + 1)` does not divide `p ^ k` times a unit. -/
 theorem not_p_pow_succ_dvd_p_pow_mul {a : ℤ_[p]} (ha : IsUnit a) (k : ℕ) :
