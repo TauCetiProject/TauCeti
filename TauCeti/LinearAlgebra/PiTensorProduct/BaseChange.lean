@@ -19,7 +19,8 @@ of `R`-modules. Extension of scalars commutes with the tensor product of the fam
 
 This is the indexed analogue of the distributivity `AlgebraTensorModule.distribBaseChange` of base
 change over a binary tensor product, and it is constructed from it by induction on the index type,
-splitting off one factor at a time.
+splitting off one factor at a time. For a family of commutative algebras it is an algebra
+equivalence, `PiTensorProduct.baseChangeAlgEquiv`.
 
 ## Main definitions
 

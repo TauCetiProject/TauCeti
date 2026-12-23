@@ -40,21 +40,11 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 namespace Module.Invertible
 
-/-- A tensor product of invertible modules indexed by `Fin n` is invertible. -/
-private theorem piTensorProduct_fin :
-    ∀ (n : ℕ) (L : Fin n → Type*) [∀ i, AddCommMonoid (L i)] [∀ i, Module R (L i)]
-      [∀ i, Module.Invertible R (L i)], Module.Invertible R (⨂[R] i, L i)
-  | 0, _, _, _, _ => .congr (isEmptyEquiv (Fin 0)).symm
-  | n + 1, L, _, _, _ =>
-    have := piTensorProduct_fin n fun i ↦ L i.castSucc
-    .congr (finSnocEquiv R L)
-
 /-- The tensor product of a finite family of invertible modules is invertible. -/
 instance piTensorProduct {ι : Type*} [Finite ι] {L : ι → Type*} [∀ i, AddCommMonoid (L i)]
-    [∀ i, Module R (L i)] [∀ i, Module.Invertible R (L i)] : Module.Invertible R (⨂[R] i, L i) := by
-  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
-  have := piTensorProduct_fin (R := R) n fun j ↦ L (e.symm j)
-  exact .congr (reindex R L e).symm
+    [∀ i, Module R (L i)] [∀ i, Module.Invertible R (L i)] : Module.Invertible R (⨂[R] i, L i) :=
+  PiTensorProduct.module_induction (P := fun N _ _ ↦ Module.Invertible R N) (fun e _ ↦ .congr e)
+    (.congr ULift.moduleEquiv.symm) (fun _ _ ↦ inferInstance) fun _ ↦ .congr ULift.moduleEquiv.symm
 
 variable [Module.Invertible R M]
 

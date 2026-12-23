@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 import Mathlib.LinearAlgebra.CliffordAlgebra.Fold
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Determinants of short exact sequences of finite projective modules
@@ -36,12 +37,11 @@ appears, so the isomorphism can be iterated along a filtration.
 ## Main definitions
 
 * `TauCeti.projectiveDeterminantShortExactEquiv`: the isomorphism `det M ⊗ det P ≃ det N`.
-* `TauCeti.projectiveDeterminantEquivOfSubsingleton`: the determinant of the zero module is `R`.
 
 ## Main results
 
-* `TauCeti.map_mul_eq_of_map_eq`: for `a ∈ det M`, the product `f(a) ∧ y` depends only on the image
-  of `y` in the exterior algebra of `P`.
+* `TauCeti.exteriorAlgebra_map_mul_eq_of_mem_projectiveDeterminant`: for `a ∈ det M`, the product
+  `f(a) ∧ y` depends only on the image of `y` in the exterior algebra of `P`.
 * `TauCeti.coe_projectiveDeterminantShortExactEquiv_tmul`: the formula `a ⊗ q(y) ↦ f(a) ∧ y`.
 * `TauCeti.projectiveDeterminantCongr_shortExactEquiv`: naturality for isomorphisms of short exact
   sequences.
@@ -67,19 +67,6 @@ variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Fi
 
 /-! ### Products with an element of the determinant -/
 
-/-- An element of the determinant of `M` is killed by the product with every vector of `M`: over
-the locus where `M` has rank `n`, the product lies in `⋀ⁿ⁺¹ M = 0`. -/
-theorem mul_ι_eq_zero_of_mem_projectiveDeterminant {a : ExteriorAlgebra R M}
-    (ha : a ∈ projectiveDeterminant R M) (m : M) : a * ExteriorAlgebra.ι R m = 0 := by
-  rw [← sum_rankIdempotent_smul (P := M)
-    (finite_range_rankAtStalk (R := R) (P := M)).coe_toFinset.superset (a * _)]
-  refine Finset.sum_eq_zero fun n _ ↦ ?_
-  have h := SetLike.mul_mem_graded (mem_projectiveDeterminant_iff.1 ha n)
-    (ExteriorAlgebra.ι_mem_exteriorPower_one m)
-  -- `eₙ • (a ∧ m)` lies in `⋀ⁿ⁺¹ M`, whose piece at the rank `n` vanishes.
-  rw [← (isIdempotentElem_rankIdempotent (R := R) (P := M) n).eq, mul_smul, ← smul_mul_assoc]
-  exact rankIdempotent_smul_eq_zero_of_lt n.lt_succ_self h
-
 /-- For `a ∈ det M`, the product `f(a) ∧ y ∧ f(m)` vanishes for all `y` and `m`. -/
 private theorem map_mul_mul_ι_eq_zero (f : M →ₗ[R] N) {a : ExteriorAlgebra R M}
     (ha : a ∈ projectiveDeterminant R M) (y : ExteriorAlgebra R N) (m : M) :
@@ -100,8 +87,9 @@ variable {f : M →ₗ[R] N} {q : N →ₗ[R] P}
 
 /-- **Independence of the lift.** If `M → N → P → 0` is exact and `a ∈ det M`, the product
 `f(a) ∧ y` depends only on the image of `y` in the exterior algebra of `P`. -/
-theorem map_mul_eq_of_map_eq (he : Function.Exact f q) (hq : Function.Surjective q)
-    {a : ExteriorAlgebra R M} (ha : a ∈ projectiveDeterminant R M) {y y' : ExteriorAlgebra R N}
+theorem exteriorAlgebra_map_mul_eq_of_mem_projectiveDeterminant (he : Function.Exact f q)
+    (hq : Function.Surjective q) {a : ExteriorAlgebra R M} (ha : a ∈ projectiveDeterminant R M)
+    {y y' : ExteriorAlgebra R N}
     (h : ExteriorAlgebra.map q y = ExteriorAlgebra.map q y') :
     ExteriorAlgebra.map f a * y = ExteriorAlgebra.map f a * y' := by
   -- The elements `y` with `f(a) ∧ x ∧ y ∧ z = 0` for all `x` and `z` form a two-sided ideal `J`.
@@ -148,19 +136,13 @@ section ShortExact
 variable [Module.Finite R P] [Module.Projective R P] [Module.Finite R N] [Module.Projective R N]
   (hf : Function.Injective f) (he : Function.Exact f q) (hq : Function.Surjective q)
 
-/-- A splitting `N ≃ M × P` of a short exact sequence with projective quotient `P`. -/
-private noncomputable def splitting :
-    {e : N ≃ₗ[R] M × P // f = e.symm ∘ₗ LinearMap.inl R M P ∧ q = LinearMap.snd R M P ∘ₗ e} :=
-  he.splitSurjectiveEquiv hf
-    ⟨_, (q.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hq)).choose_spec⟩
-
 /-- **The determinant of a short exact sequence** `0 → M → N → P → 0` of finite projective modules:
 the isomorphism `det M ⊗ det P ≃ det N` sending `a ⊗ b` to `f(a) ∧ y`, for any lift `y` of `b` to
 the exterior algebra of `N` (`TauCeti.coe_projectiveDeterminantShortExactEquiv_tmul`). -/
 noncomputable def projectiveDeterminantShortExactEquiv :
     projectiveDeterminant R M ⊗[R] projectiveDeterminant R P ≃ₗ[R] projectiveDeterminant R N :=
   projectiveDeterminantProdEquiv R M P ≪≫ₗ
-    (splitting hf he hq).val.symm.projectiveDeterminantCongr
+    (he.exists_linearEquiv_prod_of_projective hf hq).choose.symm.projectiveDeterminantCongr
 
 /-- The determinant isomorphism of a short exact sequence sends `a ⊗ b` to `f(a) ∧ y`, for every
 lift `y` of `b` to the exterior algebra of `N`. -/
@@ -168,15 +150,15 @@ theorem coe_projectiveDeterminantShortExactEquiv_tmul (a : projectiveDeterminant
     (b : projectiveDeterminant R P) {y : ExteriorAlgebra R N} (hy : ExteriorAlgebra.map q y = b) :
     (projectiveDeterminantShortExactEquiv hf he hq (a ⊗ₜ b) : ExteriorAlgebra R N) =
       ExteriorAlgebra.map f a * y := by
-  rw [projectiveDeterminantShortExactEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.coe_projectiveDeterminantCongr_apply, coe_projectiveDeterminantProdEquiv_tmul,
-    map_mul, ← AlgHom.comp_apply, ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map,
+  rw [projectiveDeterminantShortExactEquiv, LinearEquiv.trans_apply]
+  simp only [LinearEquiv.coe_projectiveDeterminantCongr_apply,
+    coe_projectiveDeterminantProdEquiv_tmul, map_mul, ← AlgHom.comp_apply,
     ExteriorAlgebra.map_comp_map]
-  generalize splitting hf he hq = s
-  obtain ⟨e, hfe, hqe⟩ := s
-  dsimp only
+  have hs := (he.exists_linearEquiv_prod_of_projective hf hq).choose_spec
+  generalize (he.exists_linearEquiv_prod_of_projective hf hq).choose = e at hs ⊢
+  obtain ⟨hfe, hqe⟩ := hs
   rw [← hfe]
-  refine map_mul_eq_of_map_eq he hq a.property ?_
+  refine exteriorAlgebra_map_mul_eq_of_mem_projectiveDeterminant he hq a.property ?_
   -- The inclusion of `P` given by the splitting is a section of `q`.
   have hs : q ∘ₗ (e.symm.toLinearMap ∘ₗ LinearMap.inr R M P) = LinearMap.id := by
     ext x
@@ -203,14 +185,15 @@ theorem projectiveDeterminantCongr_shortExactEquiv {M' N' P' : Type*} [AddCommGr
     obtain ⟨y, hy⟩ := ExteriorAlgebra.map_surjective_iff.2 hq (b : ExteriorAlgebra R P)
     have hy' : ExteriorAlgebra.map q' (ExteriorAlgebra.map β.toLinearMap y) =
         (γ.projectiveDeterminantCongr b : ExteriorAlgebra R P') := by
-      rw [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, hγ, ← ExteriorAlgebra.map_comp_map,
-        AlgHom.comp_apply, hy, LinearEquiv.coe_projectiveDeterminantCongr_apply]
+      -- By `hγ`, applying `q'` after `β` is applying `γ` after `q`, and `q` sends `y` to `b`.
+      have h := DFunLike.congr_fun (congrArg ExteriorAlgebra.map hγ) y
+      simpa only [← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply, hy,
+        ← LinearEquiv.coe_projectiveDeterminantCongr_apply] using h
     refine Subtype.ext ?_
-    rw [TensorProduct.congr_tmul, coe_projectiveDeterminantShortExactEquiv_tmul hf' he' hq' _ _ hy',
-      LinearEquiv.coe_projectiveDeterminantCongr_apply,
-      coe_projectiveDeterminantShortExactEquiv_tmul hf he hq _ _ hy, map_mul,
-      LinearEquiv.coe_projectiveDeterminantCongr_apply, ← AlgHom.comp_apply, ← AlgHom.comp_apply,
-      ExteriorAlgebra.map_comp_map, ExteriorAlgebra.map_comp_map, hα]
+    rw [TensorProduct.congr_tmul, coe_projectiveDeterminantShortExactEquiv_tmul hf' he' hq' _ _ hy']
+    simp only [LinearEquiv.coe_projectiveDeterminantCongr_apply,
+      coe_projectiveDeterminantShortExactEquiv_tmul hf he hq _ _ hy, map_mul, ← AlgHom.comp_apply,
+      ExteriorAlgebra.map_comp_map, hα]
 
 /-- **Base change of the determinant of a short exact sequence** along an `R`-algebra `A`: under
 the identifications `A ⊗ det X ≃ det (A ⊗ X)`, the determinant isomorphism of the base-changed
@@ -237,28 +220,5 @@ theorem projectiveDeterminantShortExactEquiv_baseChange (A : Type*) [CommRing A]
   simp
 
 end ShortExact
-
-/-! ### The determinant of the zero module -/
-
-section Subsingleton
-
-variable (R M) in
-/-- The determinant of the zero module is the unit line `R`. -/
-noncomputable def projectiveDeterminantEquivOfSubsingleton [Subsingleton M] :
-    projectiveDeterminant R M ≃ₗ[R] R :=
-  LinearEquiv.ofEq _ _ (projectiveDeterminant_constantRank (r := 0) fun p ↦
-    congrFun rankAtStalk_eq_zero_of_subsingleton p) ≪≫ₗ exteriorPower.zeroEquiv R M
-
-/-- Under `TauCeti.projectiveDeterminantEquivOfSubsingleton`, the scalar `r` corresponds to the
-constant `r` of the exterior algebra. -/
-@[simp]
-theorem coe_projectiveDeterminantEquivOfSubsingleton_symm_apply [Subsingleton M] (r : R) :
-    ((projectiveDeterminantEquivOfSubsingleton R M).symm r : ExteriorAlgebra R M) =
-      algebraMap R _ r := by
-  have h : (exteriorPower.zeroEquiv R M).symm r = r • exteriorPower.ιMulti R 0 Fin.elim0 := by
-    rw [LinearEquiv.symm_apply_eq, map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one]
-  simp [projectiveDeterminantEquivOfSubsingleton, h, Algebra.algebraMap_eq_smul_one]
-
-end Subsingleton
 
 end TauCeti

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.RingTheory.Filtration.AssociatedGraded
+public import TauCeti.RingTheory.Filtration.ReducedSubquotient
 public import TauCeti.RingTheory.Grassmannian.SMulTop
 import Mathlib.Data.Nat.Count
 import Mathlib.RingTheory.Ideal.Colon
@@ -117,6 +118,9 @@ itself.
 ## Main results
 
 * `Ideal.DemazureFiltration.pow_smul_top_le`: `I ^ i • ⊤ ≤ N i`.
+* `Ideal.DemazureFiltration.N_sup_eq_bot`: the filtration vanishes at the largest part of `μ`.
+* `Ideal.DemazureFiltration.hasProjectiveGradedPieces`: the graded pieces are finite projective
+  over `A ⧸ I`, as an instance of `Ideal.Filtration.HasProjectiveGradedPieces`.
 * `Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece`: the graded pieces are finite
   projective of rank `#{j | i < μ j}` over every `A`-algebra in which `I` becomes zero.
 * `Ideal.DemazureFiltration.toGrassmannian_eq_iff`: the first step is `x` exactly when
@@ -203,11 +207,21 @@ theorem toFiltration_injective :
 theorem ext {F G : I.DemazureFiltration μ M} (h : ∀ i, F.N i = G.N i) : F = G :=
   toFiltration_injective (Ideal.Filtration.ext (funext h))
 
+/-- The graded pieces of a Demazure filtration are finite projective over `A ⧸ I`. -/
+instance hasProjectiveGradedPieces (F : I.DemazureFiltration μ M) :
+    F.toFiltration.HasProjectiveGradedPieces where
+  finite_reducedSubquotient_succ := F.finite_gr
+  projective_reducedSubquotient_succ := F.projective_gr
+
 variable (F : I.DemazureFiltration μ M)
 
 /-- The `I`-adic filtration lies below every Demazure filtration. -/
 theorem pow_smul_top_le (i : ℕ) : I ^ i • (⊤ : Submodule A M) ≤ F.N i := by
   simpa [F.N_zero] using F.pow_smul_le i 0
+
+/-- A Demazure filtration of type `μ` vanishes at the largest part of `μ`. -/
+theorem N_sup_eq_bot : F.N (univ.sup μ) = ⊥ :=
+  F.N_eq_bot_of_forall_le _ fun j ↦ le_sup (mem_univ j)
 
 /-- **The graded pieces over an algebra killed by `I`.** For every commutative `A`-algebra `S` in
 which `I` becomes zero, the base change to `S` of the `i`-th graded piece of a Demazure filtration

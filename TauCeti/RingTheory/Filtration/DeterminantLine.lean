@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.ShortExact
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
-public import TauCeti.LinearAlgebra.Quotient.Subquotient
-public import TauCeti.RingTheory.Filtration.AssociatedGraded
+public import TauCeti.RingTheory.Filtration.ReducedSubquotient
 public import TauCeti.RingTheory.PicardGroup.TensorPower
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # The determinant line of a filtration
@@ -44,24 +41,25 @@ be computed from the filtration.
 
 ## Implementation notes
 
-The `A ⧸ I`-module structure on `N a / N b` is that of the base change `(A ⧸ I) ⊗[A] (N a / N b)`
-(`Ideal.Filtration.ReducedSubquotient`), as in `Ideal.DemazureFiltration`. When `I • N a ≤ N b`
-this is `N a / N b` itself (`Ideal.Filtration.bijective_mk_one_subquotient`). Without this
-condition the base change is still finite, but it need not be projective: over `ℤ` with `I = (4)`,
-the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduction is `ℤ/4 × ℤ/2`.
+The subquotients `N a / N b` are taken over `A ⧸ I` through `Ideal.Filtration.ReducedSubquotient`.
 
-In all isomorphisms the determinant of the submodule comes before that of the quotient, following
-`TauCeti.projectiveDeterminantShortExactEquiv`; no signs are introduced when factors are permuted.
+Two orders of the factors occur. In `Ideal.Filtration.detSubquotientEquiv` the determinant of the
+submodule `N b / N c` comes before that of the quotient `N a / N b`, following
+`TauCeti.projectiveDeterminantShortExactEquiv`. The determinant line lists the graded pieces in the
+order of the filtration, starting with the quotient `N 0 / N 1`, so in
+`Ideal.Filtration.detLineSuccEquiv`, `Ideal.Filtration.detLineExtend` and
+`Ideal.Filtration.detLineRefine` the factor of the quotient comes first. The construction of
+`Ideal.Filtration.detLineExtend` passes from one order to the other by `TensorProduct.comm`, without
+a sign.
 
 ## Main definitions
 
-* `Ideal.Filtration.ReducedSubquotient`: the subquotient `N a / N b` over `A ⧸ I`.
-* `Ideal.Filtration.HasProjectiveGradedPieces`: the graded pieces are finite projective over
-  `A ⧸ I`.
 * `Ideal.Filtration.detSubquotient`, `Ideal.Filtration.detSubquotientEquiv`: the determinant of
   `N a / N b` when `I • N a ≤ N b`, and its multiplicativity.
 * `Ideal.Filtration.detLine`: the determinant line of the first `h` steps.
 * `Ideal.Filtration.detLineExtend`: the line of `b` steps from that of `a` steps.
+* `Ideal.Filtration.detLineEquivDetSubquotient`: the line of `h` steps is the determinant of
+  `N 0 / N h` when `I • N 0 ≤ N h`.
 * `Ideal.Filtration.detLineEquivOfEqBot`: steps after the filtration reaches `0` do not change the
   line.
 * `Ideal.Filtration.detLineRefine`, `Ideal.Filtration.detLineRefineOfEqZero`: invariance under
@@ -70,11 +68,12 @@ In all isomorphisms the determinant of the submodule comes before that of the qu
 
 ## Main results
 
-* `Ideal.Filtration.exact_reducedSubquotientInclusion_projection`,
-  `Ideal.Filtration.reducedSubquotientInclusion_injective`: the short exact sequence
-  `0 → N b / N c → N a / N c → N a / N b → 0` over `A ⧸ I`.
-* `Ideal.Filtration.finite_reducedSubquotient`, `Ideal.Filtration.projective_reducedSubquotient`:
-  the reduction of `N a / N b` modulo `I` is finite, and it is projective when `I • N a ≤ N b`.
+* `Ideal.Filtration.coe_detSubquotientEquiv_tmul`: the formula `u ⊗ v ↦ u ∧ y`, for any lift `y`
+  of `v`, for the multiplicativity of determinants of subquotients.
+* `Ideal.Filtration.detLineExtend_self_tmul`, `Ideal.Filtration.detLineExtend_succ_tmul`: the
+  recursion that computes `Ideal.Filtration.detLineExtend`.
+* `Ideal.Filtration.detLineRefine_zero_tmul`, `Ideal.Filtration.detLineRefine_succ_tmul`: the
+  recursion that computes `Ideal.Filtration.detLineRefine`.
 
 ## References
 
@@ -91,123 +90,9 @@ open Module TauCeti TensorProduct
 namespace Ideal.Filtration
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {M : Type*} [AddCommGroup M] [Module A M]
-  (F G : I.Filtration M) {a b c : ℕ}
+  {F : I.Filtration M} {a b c : ℕ} [F.HasProjectiveGradedPieces]
 
-/-! ### Reduced subquotients -/
-
-/-- The subquotient `N a / N b` of an `I`-filtration, reduced modulo `I`. When `I • N a ≤ N b` it
-is the subquotient itself, with its `A ⧸ I`-module structure. -/
-abbrev ReducedSubquotient (a b : ℕ) : Type _ :=
-  (A ⧸ I) ⊗[A] (F.N a).Subquotient (F.N b)
-
-variable {F} in
-/-- If `I • N a ≤ N b`, then `x ↦ 1 ⊗ x` identifies `N a / N b` with its reduction modulo `I`. -/
-theorem bijective_mk_one_subquotient (h : I • F.N a ≤ F.N b) :
-    Function.Bijective (TensorProduct.mk A (A ⧸ I) ((F.N a).Subquotient (F.N b)) 1) := by
-  refine TensorProduct.mk_one_bijective_of_ker_le_annihilator Ideal.Quotient.mk_surjective ?_
-  rw [Submodule.annihilator_subquotient, Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
-  exact fun r hr ↦ Submodule.mem_colon.2 fun x hx ↦ h (Submodule.smul_mem_smul hr hx)
-
-/-- The map `N b / N c → N a / N c` of reduced subquotients induced by the inclusion
-`N b ≤ N a`, for `a ≤ b`. -/
-noncomputable def reducedSubquotientInclusion (hab : a ≤ b) (c : ℕ) :
-    F.ReducedSubquotient b c →ₗ[A ⧸ I] F.ReducedSubquotient a c :=
-  (Submodule.Subquotient.map LinearMap.id (F.antitone hab) le_rfl).baseChange (A ⧸ I)
-
-/-- The projection `N a / N c → N a / N b` of reduced subquotients, for `b ≤ c`. -/
-noncomputable def reducedSubquotientProjection (a : ℕ) (hbc : b ≤ c) :
-    F.ReducedSubquotient a c →ₗ[A ⧸ I] F.ReducedSubquotient a b :=
-  (Submodule.Subquotient.map LinearMap.id le_rfl (F.antitone hbc)).baseChange (A ⧸ I)
-
-variable {F}
-
-theorem reducedSubquotientInclusion_injective (hab : a ≤ b) (h : I • F.N a ≤ F.N c) :
-    Function.Injective (F.reducedSubquotientInclusion hab c) := by
-  -- Both subquotients are killed by `I`, so the map is the inclusion `N b / N c → N a / N c`.
-  have hb := bijective_mk_one_subquotient ((smul_mono_right I (F.antitone hab)).trans h)
-  refine Function.Injective.of_comp_right ?_ hb.surjective
-  have hcomp : F.reducedSubquotientInclusion hab c ∘
-      TensorProduct.mk A (A ⧸ I) ((F.N b).Subquotient (F.N c)) 1 =
-        TensorProduct.mk A (A ⧸ I) ((F.N a).Subquotient (F.N c)) 1 ∘
-          Submodule.Subquotient.map LinearMap.id (F.antitone hab) le_rfl :=
-    funext fun x ↦ by simp [reducedSubquotientInclusion]
-  rw [hcomp]
-  exact (bijective_mk_one_subquotient h).injective.comp
-    ((Submodule.Subquotient.map_injective_iff _ _ _).2 inf_le_right)
-
-theorem reducedSubquotientProjection_surjective (a : ℕ) (hbc : b ≤ c) :
-    Function.Surjective (F.reducedSubquotientProjection a hbc) :=
-  LinearMap.baseChange_surjective _ <| (Submodule.Subquotient.map_surjective_iff _ _ _).2 <| by
-    simp
-
-theorem exact_reducedSubquotientInclusion_projection (hab : a ≤ b) (hbc : b ≤ c) :
-    Function.Exact (F.reducedSubquotientInclusion hab c)
-      (F.reducedSubquotientProjection a hbc) := by
-  have h := lTensor_exact (A ⧸ I)
-    (Submodule.Subquotient.exact_map_id_map_id (F.antitone hab) (F.antitone hbc))
-    ((Submodule.Subquotient.map_surjective_iff _ _ _).2 (by simp))
-  simpa only [reducedSubquotientInclusion, reducedSubquotientProjection,
-    LinearMap.baseChange_eq_lTensor] using h
-
-/-! ### Filtrations with finite projective graded pieces -/
-
-variable (F) in
-/-- An `I`-filtration whose graded pieces `N i ⧸ N (i + 1)`, which are killed by `I`, are finite
-projective over `A ⧸ I`. -/
-class HasProjectiveGradedPieces : Prop where
-  /-- The graded pieces are finite over `A ⧸ I`. -/
-  finite_reducedSubquotient_succ (i : ℕ) : Module.Finite (A ⧸ I) (F.ReducedSubquotient i (i + 1))
-  /-- The graded pieces are projective over `A ⧸ I`. -/
-  projective_reducedSubquotient_succ (i : ℕ) :
-    Module.Projective (A ⧸ I) (F.ReducedSubquotient i (i + 1))
-
-attribute [instance] HasProjectiveGradedPieces.finite_reducedSubquotient_succ
-  HasProjectiveGradedPieces.projective_reducedSubquotient_succ
-
-/-- If `b ≤ a`, the reduced subquotient `N a / N b` is zero, as `N a ≤ N b`. -/
-theorem subsingleton_reducedSubquotient (hba : b ≤ a) : Subsingleton (F.ReducedSubquotient a b) :=
-  have : Subsingleton ((F.N a).Subquotient (F.N b)) :=
-    Submodule.Quotient.subsingleton_iff.2 (Submodule.comap_subtype_eq_top.2 (F.antitone hba))
-  inferInstance
-
-/-- The reduced subquotient `N a / N a` is zero. -/
-instance subsingleton_reducedSubquotient_self (a : ℕ) :
-    Subsingleton (F.ReducedSubquotient a a) :=
-  subsingleton_reducedSubquotient le_rfl
-
-variable [F.HasProjectiveGradedPieces]
-
-/-- If the graded pieces of a filtration are finite projective over `A ⧸ I`, then all reductions of
-subquotients `N a / N b` modulo `I` are finite. -/
-instance finite_reducedSubquotient (a b : ℕ) :
-    Module.Finite (A ⧸ I) (F.ReducedSubquotient a b) := by
-  obtain hba | hab := le_total b a
-  · have := F.subsingleton_reducedSubquotient hba
-    infer_instance
-  induction b, hab using Nat.le_induction with
-  | base => infer_instance
-  | succ b hab ih =>
-    exact .of_exact (exact_reducedSubquotientInclusion_projection hab b.le_succ)
-      (reducedSubquotientProjection_surjective a b.le_succ)
-
-/-- If the graded pieces of a filtration are finite projective over `A ⧸ I` and `I • N a ≤ N b`,
-then `N a / N b` is projective over `A ⧸ I`. -/
-theorem projective_reducedSubquotient (h : I • F.N a ≤ F.N b) :
-    Module.Projective (A ⧸ I) (F.ReducedSubquotient a b) := by
-  obtain hba | hab := le_total b a
-  · have := F.subsingleton_reducedSubquotient hba
-    infer_instance
-  induction b, hab using Nat.le_induction with
-  | base => infer_instance
-  | succ b hab ih =>
-    have := ih (h.trans (F.mono b))
-    -- The sequence `0 → N b / N (b + 1) → N a / N (b + 1) → N a / N b → 0` splits.
-    obtain ⟨e, -⟩ :=
-      (exact_reducedSubquotientInclusion_projection hab b.le_succ).splitSurjectiveEquiv
-        (reducedSubquotientInclusion_injective hab h)
-        ⟨_, ((F.reducedSubquotientProjection a b.le_succ).exists_rightInverse_of_surjective
-          (LinearMap.range_eq_top.2 (reducedSubquotientProjection_surjective a _))).choose_spec⟩
-    exact .of_equiv' e.symm
+/-! ### Determinants of subquotients -/
 
 variable (F) in
 /-- The determinant line over `A ⧸ I` of the subquotient `N a / N b`, when `I • N a ≤ N b`. -/
@@ -259,6 +144,8 @@ noncomputable def detLineSuccEquiv (h : ℕ) :
   PiTensorProduct.finSnocEquiv (A ⧸ I)
     fun i : Fin (h + 1) ↦ projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))
 
+/-- The line of `h + 1` steps is obtained from that of `h` steps by appending the last factor to a
+pure tensor. -/
 @[simp]
 theorem detLineSuccEquiv_tprod_tmul (h : ℕ)
     (x : ∀ i : Fin h, projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1)))
@@ -285,6 +172,9 @@ noncomputable def detLineExtend (hab : a ≤ b) :
         (ih (h.trans (F.mono b))).rTensor _ ≪≫ₗ F.detLineSuccEquiv b)
     hab
 
+/-- Extending the line of `a` steps by the determinant of `N a / N a = 0` multiplies by the scalar
+corresponding to `y`. -/
+@[simp]
 theorem detLineExtend_self_tmul (x : F.detLine a)
     (y : F.detSubquotient (a := a) (b := a) Submodule.smul_le_right) :
     detLineExtend (F := F) le_rfl Submodule.smul_le_right (x ⊗ₜ y) =
@@ -292,6 +182,10 @@ theorem detLineExtend_self_tmul (x : F.detLine a)
   rw [detLineExtend, Nat.leRec_self]
   simp
 
+/-- The recursion for `Ideal.Filtration.detLineExtend`: for `u` in the determinant of the submodule
+`N b / N (b + 1)` and `v` in that of the quotient `N a / N b`, extend `x` by `v` to `b` steps and
+then append the factor `u`. -/
+@[simp]
 theorem detLineExtend_succ_tmul (hab : a ≤ b) (h : I • F.N a ≤ F.N (b + 1)) (x : F.detLine a)
     (u : F.detSubquotient (F.smul_le b))
     (v : F.detSubquotient (h.trans (F.mono b))) :
@@ -309,10 +203,23 @@ noncomputable def detLineEquivDetSubquotient {h : ℕ} (hh : I • F.N 0 ≤ F.N
   (detLineExtend h.zero_le hh).symm ≪≫ₗ
     (PiTensorProduct.isEmptyEquiv (Fin 0)).rTensor _ ≪≫ₗ TensorProduct.lid (A ⧸ I) _
 
+/-- The inverse of `Ideal.Filtration.detLineEquivDetSubquotient` extends the empty tensor by an
+element of the determinant of `N 0 / N h`. -/
+@[simp]
 theorem detLineEquivDetSubquotient_symm_apply {h : ℕ} (hh : I • F.N 0 ≤ F.N h)
     (y : F.detSubquotient hh) :
     (detLineEquivDetSubquotient hh).symm y =
       detLineExtend h.zero_le hh (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ y) := by
+  simp [detLineEquivDetSubquotient]
+
+/-- `Ideal.Filtration.detLineEquivDetSubquotient` recovers `y` from the extension of the empty
+tensor by `y`, and multiplies by the scalar corresponding to a general `x` in the line of no
+steps. -/
+@[simp]
+theorem detLineEquivDetSubquotient_detLineExtend_tmul {h : ℕ} (hh : I • F.N 0 ≤ F.N h)
+    (x : F.detLine 0) (y : F.detSubquotient hh) :
+    detLineEquivDetSubquotient hh (detLineExtend h.zero_le hh (x ⊗ₜ y)) =
+      PiTensorProduct.isEmptyEquiv (Fin 0) x • y := by
   simp [detLineEquivDetSubquotient]
 
 /-- If `N a = ⊥`, the determinant line of `a` steps is that of `b` steps for every `b ≥ a`. -/
@@ -326,6 +233,9 @@ noncomputable def detLineEquivOfEqBot (hab : a ≤ b) (ha : F.N a = ⊥) :
       (F.ReducedSubquotient a b)).symm.lTensor (F.detLine a) ≪≫ₗ
     detLineExtend hab h
 
+/-- `Ideal.Filtration.detLineEquivOfEqBot` extends the line of `a` steps by the generator of the
+determinant of the zero module `N a / N b`. -/
+@[simp]
 theorem detLineEquivOfEqBot_apply (hab : a ≤ b) (ha : F.N a = ⊥) (x : F.detLine a) :
     haveI : Subsingleton (F.N a) := Submodule.subsingleton_iff_eq_bot.2 ha
     haveI := projective_reducedSubquotient (by simp [ha] : I • F.N a ≤ F.N b)
@@ -338,32 +248,7 @@ theorem detLineEquivOfEqBot_apply (hab : a ≤ b) (ha : F.N a = ⊥) (x : F.detL
 
 section Refinement
 
-variable {G : I.Filtration M} {s : ℕ → ℕ}
-
-variable (F G) in
-omit [F.HasProjectiveGradedPieces] in
-/-- Reduced subquotients of two filtrations with the same end steps are isomorphic. -/
-noncomputable def reducedSubquotientCongr {i j k l : ℕ} (hi : F.N i = G.N k)
-    (hj : F.N j = G.N l) : F.ReducedSubquotient i j ≃ₗ[A ⧸ I] G.ReducedSubquotient k l :=
-  LinearEquiv.baseChange A (A ⧸ I) ((F.N i).Subquotient (F.N j)) ((G.N k).Subquotient (G.N l))
-    (Submodule.subquotientEquivOfEq (F.N j) (F.N i) (G.N l) (G.N k) hj hi)
-
-omit [F.HasProjectiveGradedPieces] in
-/-- If the steps of `F` are the steps `s i` of `G`, then `I` kills `N (s i) / N (s (i + 1))`. -/
-theorem smul_N_le_of_refinement (hF : ∀ i, F.N i = G.N (s i)) (i : ℕ) :
-    I • G.N (s i) ≤ G.N (s (i + 1)) := by
-  simpa only [hF] using F.smul_le i
-
-omit [F.HasProjectiveGradedPieces] in
-/-- A filtration refined by one with finite projective graded pieces has finite projective graded
-pieces. -/
-theorem HasProjectiveGradedPieces.of_refinement [G.HasProjectiveGradedPieces]
-    (hF : ∀ i, F.N i = G.N (s i)) : F.HasProjectiveGradedPieces := by
-  have e (i : ℕ) := (reducedSubquotientCongr F G (hF i) (hF (i + 1))).symm
-  have (i : ℕ) := projective_reducedSubquotient (smul_N_le_of_refinement hF i)
-  exact ⟨fun i ↦ .equiv (e i), fun i ↦ .of_equiv' (e i)⟩
-
-variable [G.HasProjectiveGradedPieces]
+variable {G : I.Filtration M} [G.HasProjectiveGradedPieces] {s : ℕ → ℕ}
 
 /-- The inductive step of `Ideal.Filtration.detLineRefine`. -/
 private noncomputable def detLineRefineSucc (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i)) (h : ℕ)
@@ -388,11 +273,17 @@ noncomputable def detLineRefine (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i)
       TensorProduct.rid (A ⧸ I) (G.detLine (s 0)))
     (detLineRefineSucc hs hF) h
 
+/-- For no steps of `F`, refinement multiplies by the scalar corresponding to `y`. -/
+@[simp]
 theorem detLineRefine_zero_tmul (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i))
     (x : G.detLine (s 0)) (y : F.detLine 0) :
     detLineRefine hs hF 0 (x ⊗ₜ y) = PiTensorProduct.isEmptyEquiv (Fin 0) y • x := by
   simp [detLineRefine]
 
+/-- The recursion for `Ideal.Filtration.detLineRefine`: the factor `u` of the last graded piece
+`N h / N (h + 1)` of `F`, read in the subquotient `N (s h) / N (s (h + 1))` of `G`, extends the line
+of the first `s h` steps of `G`. -/
+@[simp]
 theorem detLineRefine_succ_tmul (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i)) (h : ℕ)
     (x : G.detLine (s 0)) (y : F.detLine h) (u : F.detSubquotient (F.smul_le h)) :
     haveI := projective_reducedSubquotient (smul_N_le_of_refinement hF h)
@@ -409,6 +300,9 @@ noncomputable def detLineRefineOfEqZero (hs : Monotone s) (hF : ∀ i, F.N i = G
   (TensorProduct.lid (A ⧸ I) _).symm ≪≫ₗ
     (PiTensorProduct.isEmptyEquiv (Fin (s 0))).symm.rTensor _ ≪≫ₗ detLineRefine hs hF h
 
+/-- `Ideal.Filtration.detLineRefineOfEqZero` is `Ideal.Filtration.detLineRefine` applied to the
+empty tensor in the line of the first `s 0 = 0` steps of `G`. -/
+@[simp]
 theorem detLineRefineOfEqZero_apply (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i))
     (h₀ : s 0 = 0) (h : ℕ) (x : F.detLine h) :
     haveI : IsEmpty (Fin (s 0)) := by rw [h₀]; infer_instance
@@ -427,6 +321,20 @@ noncomputable def detLineEquivOfSmulLe {h k : ℕ} (h₀ : F.N 0 = G.N 0) (hk : 
   detLineEquivDetSubquotient hI ≪≫ₗ
     (reducedSubquotientCongr F G h₀ hk).projectiveDeterminantCongr ≪≫ₗ
     (detLineEquivDetSubquotient hI').symm
+
+/-- `Ideal.Filtration.detLineEquivOfSmulLe` reads an element of the line of `F` in the determinant
+of `N 0 / N h`, and extends the empty tensor of `G` by it. -/
+@[simp]
+theorem detLineEquivOfSmulLe_apply {h k : ℕ} (h₀ : F.N 0 = G.N 0) (hk : F.N h = G.N k)
+    (hI : I • F.N 0 ≤ F.N h) (x : F.detLine h) :
+    have hI' : I • G.N 0 ≤ G.N k := by rwa [← h₀, ← hk]
+    haveI := projective_reducedSubquotient hI
+    haveI := projective_reducedSubquotient hI'
+    detLineEquivOfSmulLe h₀ hk hI x =
+      detLineExtend k.zero_le hI' (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ
+        (reducedSubquotientCongr F G h₀ hk).projectiveDeterminantCongr
+          (detLineEquivDetSubquotient hI x)) := by
+  simp [detLineEquivOfSmulLe]
 
 end Refinement
 
