@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel.Vanishing
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.MultipleCover
 
 /-!
 # Super-rigid pseudoholomorphic curves
@@ -37,9 +36,8 @@ that of `N_u`, which is `c₁(u) - χ(S)` for an immersed `u`. For an immersed s
 `c₁(u) = 1`, for example an embedded sphere of self-intersection `-1`, the first Chern number of
 `N_(u ∘ φ)` is therefore `-deg φ < 0`, so by the zero count for
 solutions of a real Cauchy–Riemann equation on a line bundle the kernel vanishes
-(`TauCeti.evalFundamentalClass_firstChernClass_generalizedNormal_comp`,
-`TauCeti.generalizedNormalKernel_eq_bot_of_evalFundamentalClass_neg`), and `u` is super-rigid for
-every `J` for which it is pseudoholomorphic.
+(`TauCeti.generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg`), and `u` is super-rigid
+for every `J` for which it is pseudoholomorphic.
 
 ## Main definitions
 
@@ -255,15 +253,15 @@ theorem isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one (hE : finrank �
     norm_num
   have : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
   have hne := hinj.exists_apply_ne
-  refine generalizedNormalKernel_eq_bot_of_evalFundamentalClass_neg hE hJφ hφne ?_
+  refine generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg hE hJu hne ?_ φ hJφ hφne
   -- The first Chern number of `N_u` is `c₁(u) - χ(S) = -1`.
   have h :=
 evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_add_generalizedNormal
       hJu hne ℂ G
   rw [← curveChernNumber_def, hc, (totalCriticalPointOrder_eq_zero_iff u.contMDiff hJu hne).2 himm,
     eulerChar_eq_two_sub_two_mul_genus S, hg] at h
-  rw [evalFundamentalClass_firstChernClass_generalizedNormal_comp ℂ hJu hne φ]
-  exact mul_neg_of_pos_of_neg (mod_cast RiemannSurface.degree_pos φ) (by push_cast at h; linarith)
+  push_cast at h
+  linarith
 
 /-- **Spheres of normal degree `-1` are super-rigid.** A simple immersed pseudoholomorphic sphere
 in an almost complex four-manifold whose generalized normal bundle has first Chern number `-1`,
