@@ -230,10 +230,9 @@ theorem eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero {c : E}
   -- Substitute `x = exp (-t)`: the derivative in `t` is `-(x • f' x)`.
   have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-t)) atTop (𝓝[>] 0) :=
     Real.tendsto_exp_atBot_nhdsGT.comp tendsto_neg_atTop_atBot
-  obtain ⟨C, hC⟩ := hb
   refine neg_eq_zero.1 (eq_zero_of_isBoundedUnder_of_tendsto_deriv
     (f := fun t ↦ f (Real.exp (-t))) (f' := fun t ↦ -(Real.exp (-t) • f' (Real.exp (-t))))
-    ?_ (hf'.comp hexp).neg ⟨C, eventually_map.2 (hexp.eventually (eventually_map.1 hC))⟩)
+    ?_ (hf'.comp hexp).neg (hexp.isBoundedUnder_comp hb))
   filter_upwards [hexp.eventually hf] with t ht
   simpa [Function.comp_def] using ht.scomp t (hasDerivAt_neg t).exp
 

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.Calculus.Deriv.Endpoint
 import TauCeti.Analysis.Calculus.Deriv.Growth
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The finite Hankel transform and the Bessel operator
@@ -173,11 +174,8 @@ private theorem tendsto_besselJEntire_kernel (m c : ℂ) :
 /-- For `0 < re m` the kernel tends to `0` at `0⁺`. -/
 private theorem tendsto_kernel_zero {m : ℂ} (hm : 0 < m.re) (c : ℂ) :
     Tendsto (kernel m c) (𝓝[>] 0) (𝓝 0) := by
-  have hpow : Tendsto (fun r : ℝ ↦ (r : ℂ) ^ m) (𝓝[>] 0) (𝓝 0) := by
-    have h := continuousAt_ofReal_cpow_const 0 m (.inl hm)
-    have hm0 : m ≠ 0 := fun h ↦ by simp [h] at hm
-    simpa [ContinuousAt, zero_cpow hm0] using
-      h.tendsto.mono_left nhdsWithin_le_nhds
+  have hpow : Tendsto (fun r : ℝ ↦ (r : ℂ) ^ m) (𝓝[>] 0) (𝓝 0) :=
+    (Complex.tendsto_ofReal_cpow_nhds_zero hm).mono_left nhdsWithin_le_nhds
   rw [funext (kernel_def m c)]
   simpa using hpow.mul (tendsto_besselJEntire_kernel m c)
 
@@ -326,11 +324,6 @@ theorem finiteHankelTransform_besselOperator_eq (hν : 0 < ν.re ∨ ν = 0) (ha
     finiteHankelTransform ν a (fun r ↦ f'' r + f' r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) k =
       -(k : ℂ) ^ 2 * finiteHankelTransform ν a f k +
         (besselJ ν (k * a) * (a * f' a - ν * f a) + k * a * besselJ (ν + 1) (k * a) * f a) := by
-  rcases ha.eq_or_lt with rfl | ha
-  · rcases hν with hν | rfl
-    · have hν₀ : ν ≠ 0 := fun h ↦ by simp [h] at hν
-      simp [besselJ_zero, hν₀]
-    · simp
   rcases eq_or_ne ((k : ℂ) ^ ν) 0 with hk | hk
   · obtain ⟨hk, hν₀⟩ := (cpow_eq_zero_iff _ _).1 hk
     obtain rfl := ofReal_eq_zero.1 hk
@@ -344,7 +337,7 @@ theorem finiteHankelTransform_besselOperator_eq (hν : 0 < ν.re ∨ ν = 0) (ha
       (k : ℂ) ^ ν * ∫ r in (0 : ℝ)..a, g r * kernel ν ((k : ℂ) ^ 2) r * r := by
     rw [finiteHankelTransform_def, ← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun r hr ↦ hfac g ?_
-    rw [uIcc_of_le ha.le] at hr
+    rw [uIcc_of_le ha] at hr
     exact hr.1
   have hint' : IntegrableOn (fun r : ℝ ↦ (f'' r + f' r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) *
       kernel ν ((k : ℂ) ^ 2) r * r) (Ioc 0 a) := by
@@ -355,10 +348,10 @@ theorem finiteHankelTransform_besselOperator_eq (hν : 0 < ν.re ∨ ν = 0) (ha
       (k : ℂ) ^ ν * ((k : ℂ) ^ 2 * a * kernel (ν + 1) ((k : ℂ) ^ 2) a) := by
     rcases eq_or_ne (k : ℂ) 0 with hk₀ | hk₀
     · simp [hk₀]
-    · rw [besselJ_mul_ofReal _ _ ha.le, cpow_add _ _ hk₀, cpow_one]
+    · rw [besselJ_mul_ofReal _ _ ha, cpow_add _ _ hk₀, cpow_one]
       ring
-  rw [htrans, htrans, integral_besselOperator_mul_kernel hν ha.le hf hf' hb hint', hsucc,
-    besselJ_mul_ofReal ν k ha.le, wronskian]
+  rw [htrans, htrans, integral_besselOperator_mul_kernel hν ha hf hf' hb hint', hsucc,
+    besselJ_mul_ofReal ν k ha, wronskian]
   ring
 
 /-- **The finite Hankel transform of the Bessel operator at a zero of `J_ν`.** Let `0 ≤ ν`, let
