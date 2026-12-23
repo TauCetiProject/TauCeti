@@ -22,12 +22,12 @@ Over the fraction field `K(p, k)` of the Witt vectors of a perfect field `k`, th
 preserves the valuation attached to the discrete valuation ring `W(k)`, and `p` is a uniformizer
 of it. So the general results on Newton slopes of `TauCeti.RingTheory.Isocrystal.DecentBasis` and
 `TauCeti.RingTheory.Isocrystal.DecentBasis.Realization` apply to isocrystals over `K(p, k)`. If `k`
-is algebraically closed, then every isocrystal over `K(p, k)` has Newton slopes, by
-`TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`, and `φ` has elements of every minimal period.
-So the results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Classification` apply too, and
-isocrystals over `K(p, k)` are classified up to isomorphism by their Newton slopes. In terms of
-matrices, the `φ`-conjugacy classes in `GL_n(K(p, k))` correspond to the Newton vectors of length
-`n`.
+is algebraically closed, then every finite-dimensional isocrystal over `K(p, k)` has Newton slopes,
+by `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`, and `φ` has elements of every minimal
+period. So the results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Classification` apply too, and
+finite-dimensional isocrystals over `K(p, k)` are classified up to isomorphism by their Newton
+slopes. In terms of matrices, the `φ`-conjugacy classes in `GL_n(K(p, k))` correspond to the Newton
+vectors of length `n`.
 
 ## Main definitions
 

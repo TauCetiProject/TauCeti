@@ -22,9 +22,9 @@ complete discrete valuation ring with algebraically closed residue field, every 
 `E` is a uniformizer of it, and `σ` fixes `π` and lifts the `q`-power map, where `q` is the
 cardinality of the residue field of `E`. So the
 general results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence` and
-`TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup` apply: every isocrystal over
-`Breve E` has exactly one Newton vector, and the `σ`-conjugacy classes in `GL_n(Breve E)` correspond
-to the Newton vectors of length `n`. This holds in both characteristics.
+`TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup` apply: every finite-dimensional
+isocrystal over `Breve E` has exactly one Newton vector, and the `σ`-conjugacy classes in
+`GL_n(Breve E)` correspond to the Newton vectors of length `n`. This holds in both characteristics.
 
 ## Main definitions
 
@@ -38,6 +38,8 @@ to the Newton vectors of length `n`. This holds in both characteristics.
   vector is a tuple of Newton slopes with respect to `π`.
 * `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
+* `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_toMatrixGLₛₗ_eq_iff`: the same for the
+  matrix of a semilinear automorphism `Φ` in a basis and the Newton slopes of `Φ`.
 
 ## References
 
@@ -54,19 +56,6 @@ namespace TauCeti.MaxUnramifiedCompletion
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-/-- The two maps from the ring of integers of `E` to `Breve E` agree. -/
-private theorem algebraMap_algebraMap_integer (x : 𝒪[E]) :
-    algebraMap 𝒪[Breve E] (Breve E) (algebraMap 𝒪[E] 𝒪[Breve E] x) = algebraMap E (Breve E) x := by
-  rw [Algebra.algebraMap_ofSubsemiring_apply]
-  exact Valuation.HasExtension.val_algebraMap x
-
-/-- The Frobenius of `Breve E` extends the Frobenius of its ring of integers. -/
-private theorem frobenius_algebraMap_integer (x : 𝒪[Breve E]) :
-    (frobenius E : Breve E →+* Breve E) (algebraMap 𝒪[Breve E] (Breve E) x) =
-      algebraMap 𝒪[Breve E] (Breve E) (integerFrobenius E x) := by
-  rw [Algebra.algebraMap_ofSubsemiring_apply, Algebra.algebraMap_ofSubsemiring_apply]
-  exact (coe_integerFrobenius_apply x).symm
-
 /-- **The Newton vector of an isocrystal over `Breve E`.** Let `π` be a uniformizer of the
 nonarchimedean local field `E`. For every injective endomorphism `Φ` of a finite-dimensional
 `Breve E`-vector space which is semilinear for the arithmetic Frobenius, exactly one Newton vector
@@ -80,10 +69,11 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes {π : 𝒪[E]} (hπ : Irredu
   have := breveIsAdicComplete E
   obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   have : Fact p.Prime := ⟨hp⟩
-  rw [← algebraMap_algebraMap_integer π]
+  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
+    ← Algebra.algebraMap_ofSubsemiring_apply]
   exact LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (σ := (frobenius E : Breve E →+* Breve E)) frobenius_algebraMap_integer hf hφ
+    (σ := (frobenius E : Breve E →+* Breve E)) (by simp) hf hφ
     hπ.algebraMap_integer_breve (by simp) hΦ hn
 
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
@@ -100,10 +90,11 @@ private theorem exists_equiv_forall_mk_eq_iff {π : 𝒪[E]} (hπ : Irreducible 
   have := breveIsAdicComplete E
   obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   have : Fact p.Prime := ⟨hp⟩
-  rw [← algebraMap_algebraMap_integer π]
+  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
+    ← Algebra.algebraMap_ofSubsemiring_apply]
   exact ⟨_, fun b ν ↦ IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (σ := (frobenius E : Breve E →+* Breve E)) frobenius_algebraMap_integer hf hφ
+    (σ := (frobenius E : Breve E →+* Breve E)) (by simp) hf hφ
     hπ.algebraMap_integer_breve (by simp)⟩
 
 /-- **Classification of the `σ`-conjugacy classes in `GL_n(Breve E)` by Newton vectors.** Let `π` be
@@ -127,5 +118,18 @@ theorem newtonVectorEquiv_mk_eq_iff {π : 𝒪[E]} (hπ : Irreducible π) {n : �
         (frobenius E : Breve E →+* Breve E)).HasNewtonSlopes (algebraMap E (Breve E) π)
           (ν : Fin n → ℚ) :=
   (exists_equiv_forall_mk_eq_iff hπ n).choose_spec b ν
+
+/-- Let `Φ` be an automorphism of an `n`-dimensional `Breve E`-vector space which is semilinear for
+the arithmetic Frobenius. The class of its matrix in any basis corresponds to the Newton vector `ν`
+exactly when `ν` is a tuple of Newton slopes of `Φ`. -/
+theorem newtonVectorEquiv_mk_toMatrixGLₛₗ_eq_iff {π : 𝒪[E]} (hπ : Irreducible π)
+    {σ' : Breve E →+* Breve E} [RingHomInvPair (frobenius E : Breve E →+* Breve E) σ']
+    [RingHomInvPair σ' (frobenius E : Breve E →+* Breve E)] {n : ℕ} {V : Type*} [AddCommGroup V]
+    [Module (Breve E) V] {Φ : V ≃ₛₗ[(frobenius E : Breve E →+* Breve E)] V}
+    (e : Basis (Fin n) (Breve E) V) {ν : {ν : Fin n → ℚ // IsNewtonVector ν}} :
+    newtonVectorEquiv hπ n (.mk _ (Φ.toMatrixGLₛₗ e)) = ν ↔
+      Φ.toLinearMap.HasNewtonSlopes (algebraMap E (Breve E) π) (ν : Fin n → ℚ) := by
+  rw [newtonVectorEquiv_mk_eq_iff, LinearEquiv.coe_toMatrixGLₛₗ, ← LinearEquiv.coe_toLinearMap,
+    LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff]
 
 end TauCeti.MaxUnramifiedCompletion

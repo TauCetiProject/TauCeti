@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.SkewPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.LinearAlgebra.Matrix.Companion
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 

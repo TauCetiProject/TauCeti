@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Valued.NormedValued
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Sup
+import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.WittVector.Units
 
@@ -344,21 +345,14 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), stated for an arbitrary additive map
 theorem surjective_of_surjective_constantCoeff_comp {p : ℕ} [Fact p.Prime] {R : Type*}
     [CommRing R] [CharP R p] [PerfectRing R p] (P : _root_.WittVector p R →+ _root_.WittVector p R)
     (h : Function.Surjective (_root_.WittVector.constantCoeff ∘ P)) : Function.Surjective P := by
-  let I : Ideal ℤ := Ideal.span {(p : ℤ)}
-  have hI : I.map (algebraMap ℤ (_root_.WittVector p R)) =
-      Ideal.span {(p : _root_.WittVector p R)} := by
-    simp [I, Ideal.map_span]
-  have : IsAdicComplete I (_root_.WittVector p R) :=
-    (IsAdicComplete.map_algebraMap_iff (R := ℤ) (S := _root_.WittVector p R) I
-      (_root_.WittVector p R)).mp (hI ▸ inferInstance)
-  apply surjective_of_mkQ_comp_surjective (I := I) (f := P.toIntLinearMap)
-  intro y
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective (I • ⊤) y
-  obtain ⟨t, ht⟩ := h (_root_.WittVector.constantCoeff x)
-  refine ⟨t, (Submodule.Quotient.eq _).2 ?_⟩
-  rw [Ideal.smul_top_eq_map, hI, Submodule.restrictScalars_mem,
-    ← _root_.WittVector.ker_constantCoeff, RingHom.mem_ker, map_sub, sub_eq_zero]
-  exact ht
+  refine surjective_of_forall_exists_sub_eq_smul (a := (p : _root_.WittVector p R))
+    (b := (p : _root_.WittVector p R)) P (fun x ↦ ?_) fun y ↦ ?_
+  · rw [smul_eq_mul, smul_eq_mul, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
+  · obtain ⟨t, ht⟩ := h (_root_.WittVector.constantCoeff y)
+    simp only [smul_eq_mul]
+    refine ⟨t, Ideal.mem_span_singleton.1 ?_⟩
+    rw [← _root_.WittVector.ker_constantCoeff, RingHom.mem_ker, map_sub, sub_eq_zero]
+    exact ht.symm
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p] [PerfectRing R p]
 

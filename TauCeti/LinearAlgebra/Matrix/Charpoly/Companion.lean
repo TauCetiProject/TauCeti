@@ -16,7 +16,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.powerBasis'` occurs in the statements below.
 public import Mathlib.RingTheory.AdjoinRoot
 -- `Matrix.companion`: the companion matrix with a given last column.
-public import TauCeti.LinearAlgebra.Matrix.Companion
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 -- `Matrix.rank_sub_le_one_of_col_eq`: the companion matrices agree outside the last column.
 import TauCeti.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.

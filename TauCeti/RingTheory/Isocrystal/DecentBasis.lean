@@ -30,8 +30,8 @@ the `r`-fold Frobenius norm of the matrix of `Φ` is the diagonal matrix of the 
 
 In the motivating case `L` is the completion of the maximal unramified extension of a
 nonarchimedean local field, `π` is a uniformizer and `σ` is the arithmetic Frobenius. Over an
-algebraically closed residue field every isocrystal has such a basis, by the Dieudonné–Manin
-classification (`LinearMap.exists_hasNewtonSlopes`, in
+algebraically closed residue field every finite-dimensional isocrystal has such a basis, by the
+Dieudonné–Manin classification (`LinearMap.exists_hasNewtonSlopes`, in
 `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`), and its slopes are the Newton slopes of the
 isocrystal. This file proves that they are determined by `Φ`, whichever decent basis computes them,
 as soon as `σ` preserves a valuation `v` with `v π ≠ 1`, and that they form a Newton vector when `π`

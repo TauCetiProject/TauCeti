@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Module.Pi
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
+public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
-import TauCeti.LinearAlgebra.Matrix.Companion
-import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 
 /-!
 # Semilinear companion maps
@@ -28,6 +28,7 @@ map is `Φ` in coordinates.
 ## Main declarations
 
 * `LinearMap.companionMap`: the companion map.
+* `LinearMap.companionMap_eq_mulVecSemilinear`: it is the action of the matrix `Matrix.companion a`.
 * `LinearMap.sum_companionMap_smul`: the map `x ↦ ∑ xᵢ Φ ^ i w` intertwines the companion map with
   `Φ`.
 -/
@@ -47,6 +48,11 @@ combinations of `w, Φ w, …, Φ ^ n w`, for a `σ`-semilinear map `Φ` with
 noncomputable def companionMap (σ : R →+* R) (a : Fin (n + 1) → R) :
     (Fin (n + 1) → R) →ₛₗ[σ] (Fin (n + 1) → R) :=
   (Matrix.companion a).mulVecSemilinear σ
+
+/-- The companion map of `a` is `x ↦ C σ(x)` for the companion matrix `C = Matrix.companion a`. -/
+theorem companionMap_eq_mulVecSemilinear :
+    companionMap σ a = (Matrix.companion a).mulVecSemilinear σ :=
+  (rfl)
 
 /-- The coordinate of index `0` of the companion map. -/
 @[simp]
