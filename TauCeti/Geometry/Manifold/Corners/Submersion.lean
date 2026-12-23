@@ -147,6 +147,23 @@ theorem ContMDiffOn.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthS
     rw [hval y hy, hφp, h]
     exact congrArg (F p + ·) (hDF _).symm
 
+omit [IsManifold (𝓡c n) 1 M] in
+/-- If `f` is affine in the chart `φ`, with linear part its differential `D` at `q`, then so is its
+expression in the extended chart. -/
+private theorem apply_extend_symm_eq_of_forall_eq_mvfderiv {f : M → G} {q : M}
+    {φ : OpenPartialHomeomorph M (EuclideanQuadrant n)} {D : EuclideanSpace ℝ (Fin n) →L[ℝ] G}
+    (hD : mfderiv (𝓡c n) 𝓘(ℝ, G) f q = D)
+    (hf : ∀ y ∈ φ.source, f y = f q + mvfderiv (𝓡c n) f q ((φ y).val - (φ q).val))
+    {v : EuclideanSpace ℝ (Fin n)} (hv : v ∈ (φ.extend (𝓡c n)).target) :
+    f ((φ.extend (𝓡c n)).symm v) = f q + D (v - (φ q).val) := by
+  subst hD
+  have hy : (φ.extend (𝓡c n)).symm v ∈ φ.source := by
+    simpa only [φ.extend_source] using (φ.extend (𝓡c n)).map_target hv
+  have hv' : (φ ((φ.extend (𝓡c n)).symm v)).val = v := by
+    rw [← φ.extend_euclideanQuadrant_apply, (φ.extend (𝓡c n)).right_inv hv]
+  rw [hf _ hy, hv']
+  exact congrArg (f q + ·) (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c n) f q _)
+
 /-- **The submersion theorem at a corner.** A `C^m` map, `m ≠ 0`, from an open subset `U` of a
 manifold with corners to a manifold `N` with boundaryless model, whose restriction to the depth-`k`
 stratum has surjective differential at a point `p` of `U`, is a `C^m` submersion at `p` in the sense
@@ -196,17 +213,13 @@ theorem ContMDiffOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum {H
     (OpenPartialHomeomorph.trans_interiorChart_trans_trans_interiorChart_symm_mem_maximalAtlas
       (IsManifold.chart_mem_maximalAtlas (F p)) hσ) fun v hv ↦ ?_
   · simp [σ, J.range_eq_univ]
-  have hy : (φ.extend (𝓡c n)).symm v ∈ φ.source := by
-    simpa only [φ.extend_source] using (φ.extend (𝓡c n)).map_target hv
-  have hv' : (φ ((φ.extend (𝓡c n)).symm v)).val = v := by
-    rw [← φ.extend_euclideanQuadrant_apply, (φ.extend (𝓡c n)).right_inv hv]
   have h : c (F ((φ.extend (𝓡c n)).symm v)) + a = D v := by
-    have h' : c (F ((φ.extend (𝓡c n)).symm v)) = c (F p) + D (v - (φ p).val) := by
-      refine (hnorm _ hy).trans ?_
-      rw [hv']
-      exact congrArg (c (F p) + ·)
-        (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c n) (c ∘ F) p _)
+    have h' : c (F ((φ.extend (𝓡c n)).symm v)) = c (F p) + D (v - (φ p).val) :=
+      apply_extend_symm_eq_of_forall_eq_mvfderiv rfl hnorm hv
     simp only [a, h', map_sub]
     abel
-  have hJ : ∀ w, J (J.symm w) = w := fun w ↦ J.right_inv (by simp [J.range_eq_univ])
-  simpa [σ, hJ, c, extChartAt] using h
+  -- The extended chart of the target is `c` followed by `σ`, and `D` is the first coordinate.
+  rw [comp_apply, comp_apply, comp_apply,
+    OpenPartialHomeomorph.extend_trans_interiorChart_trans_trans_interiorChart_symm_apply,
+    ContinuousLinearEquiv.trans_apply, D.implicitCoordEquiv_apply]
+  exact h

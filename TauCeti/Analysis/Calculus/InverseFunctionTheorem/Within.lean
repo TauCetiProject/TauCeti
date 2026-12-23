@@ -20,8 +20,9 @@ Let `e` be a homeomorphism between open subsets of normed spaces that carries a 
 `t`, such as two orthants, and let `e` be `C^n` on `s` in its source, in the sense of derivatives
 within `s`. If these derivatives are invertible, then the inverse of `e` is `C^n` on `t` in its
 target (`OpenPartialHomeomorph.IsImage.contDiffOn_symm`), also in the analytic case `n = ω`
-(`OpenPartialHomeomorph.IsImage.analyticWithinAt_symm`). Nothing is assumed about `e` outside `s`.
-For `s` and `t` the whole space this is
+(`OpenPartialHomeomorph.IsImage.analyticWithinAt_symm`). The derivatives of the inverse are the
+inverses of those of `e` (`OpenPartialHomeomorph.IsImage.hasFDerivWithinAt_symm`). Nothing is
+assumed about `e` outside `s`. For `s` and `t` the whole space the regularity of the inverse is
 `OpenPartialHomeomorph.contDiffOn_symm_of_isInvertible_fderiv`.
 -/
 
@@ -58,6 +59,48 @@ theorem OpenPartialHomeomorph.IsImage.analyticWithinAt_symm {𝕜 E F : Type*}
     rwa [← hg (h.symm_mapsTo ⟨hye, hyt⟩).2, e.right_inv hye, eq_comm] at hy
   · rw [e.left_inv hxe, hgx, hstrict.localInverse_apply_image]
 
+/-- If a partial homeomorphism `e` carries `s` to `t` and has the invertible derivative `A` within
+`s` at the preimage of a point `y` of `t` in its target, then its inverse has the derivative
+`A.symm` within `t` at `y`. For `s` and `t` the whole space this is
+`OpenPartialHomeomorph.hasFDerivAt_symm`. -/
+theorem OpenPartialHomeomorph.IsImage.hasFDerivWithinAt_symm {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {e : OpenPartialHomeomorph E F} {s : Set E} {t : Set F} {A : E ≃L[𝕜] F}
+    {y : F} (h : e.IsImage s t) (hy : y ∈ e.target) (hyt : y ∈ t)
+    (he : HasFDerivWithinAt e (A : E →L[𝕜] F) s (e.symm y)) :
+    HasFDerivWithinAt e.symm (A.symm : F →L[𝕜] E) t y := by
+  have hmem : ∀ᶠ z in 𝓝[t] y, z ∈ e.target := nhdsWithin_le_nhds (e.open_target.mem_nhds hy)
+  refine he.of_local_left_inverse (tendsto_nhdsWithin_iff.2
+    ⟨(e.continuousAt_symm hy).continuousWithinAt, ?_⟩) hyt (hmem.mono fun z hz => e.right_inv hz)
+  filter_upwards [hmem, self_mem_nhdsWithin] with z hz hzt using (h.symm_mapsTo ⟨hz, hzt⟩).2
+
+/-- The induction for finite orders in `OpenPartialHomeomorph.IsImage.contDiffOn_symm`, for sets
+contained in the source and in the target. -/
+private theorem OpenPartialHomeomorph.IsImage.contDiffOn_symm_nat {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {m : ℕ} {e : OpenPartialHomeomorph E F} {S : Set E}
+    {T : Set F} (h : e.IsImage S T) (hTe : T ⊆ e.target) (hS : UniqueDiffOn 𝕜 S)
+    (hT : UniqueDiffOn 𝕜 T) (he : ContDiffOn 𝕜 m e S)
+    (hinv : ∀ x ∈ S, (fderivWithin 𝕜 e S x).IsInvertible) : ContDiffOn 𝕜 m e.symm T := by
+  have hmaps : MapsTo e.symm T S := fun y hy => (h.symm_mapsTo ⟨hTe hy, hy⟩).2
+  induction m with
+  | zero => exact contDiffOn_zero.2 (e.continuousOn_symm.mono hTe)
+  | succ m ih =>
+    have hsymm : ∀ y ∈ T,
+        HasFDerivWithinAt e.symm (fderivWithin 𝕜 e S (e.symm y)).inverse T y := fun y hy => by
+      obtain ⟨A, hA⟩ := hinv _ (hmaps hy)
+      have hd := ((he _ (hmaps hy)).differentiableWithinAt (by simp)).hasFDerivWithinAt
+      rw [← hA] at hd ⊢
+      rw [ContinuousLinearMap.inverse_equiv]
+      exact h.hasFDerivWithinAt_symm (hTe hy) hy hd
+    push_cast at he ⊢
+    refine (contDiffOn_succ_iff_fderivWithin hT).2
+      ⟨fun y hy => (hsymm y hy).differentiableWithinAt, by simp, ?_⟩
+    refine ContDiffOn.congr (f₁ := fderivWithin 𝕜 e.symm T) ?_ fun y hy =>
+      (hsymm y hy).fderivWithin (hT y hy)
+    exact ((he.fderivWithin hS le_rfl).comp (ih (he.of_le (by simp))) hmaps).clm_inverse
+      fun y hy => hinv _ (hmaps hy)
+
 /-- **Regularity of the inverse within a set.** If a partial homeomorphism `e` carries `s` to `t`,
 is `C^n` on `s` in its source and has invertible derivatives within `s` there, then its inverse is
 `C^n` on `t` in its target. -/
@@ -73,13 +116,13 @@ theorem OpenPartialHomeomorph.IsImage.contDiffOn_symm {𝕜 E F : Type*} [Nontri
     rw [show S = s ∩ e.source from inter_comm _ _]
     exact hs.inter e.open_source
   have hmaps : MapsTo e.symm T S := h.symm_mapsTo
-  have hcont : ContinuousOn e.symm T := e.continuousOn_symm.mono inter_subset_left
+  have hST : e.IsImage S T := e.isImage_source_target.inter h
   have hinvS : ∀ x ∈ S, (fderivWithin 𝕜 e S x).IsInvertible := fun x hx => by
     rw [show S = s ∩ e.source from inter_comm _ _,
       fderivWithin_inter (e.open_source.mem_nhds hx.1)]
     exact hinv x hx
   rcases eq_or_ne n 0 with rfl | hn
-  · exact contDiffOn_zero.2 hcont
+  · exact contDiffOn_zero.2 (e.continuousOn_symm.mono inter_subset_left)
   -- The set `T` is the image of `S`, and the derivatives on `S` are surjective.
   have hT : UniqueDiffOn 𝕜 T := by
     rw [show T = e '' S from h.image_eq.symm]
@@ -97,25 +140,5 @@ theorem OpenPartialHomeomorph.IsImage.contDiffOn_symm {𝕜 E F : Type*} [Nontri
     rw [e.right_inv hy.1] at han
     exact han.mono inter_subset_right
   | coe n =>
-    refine contDiffOn_iff_forall_nat_le.2 fun m hm => ?_
-    induction m with
-    | zero => exact contDiffOn_zero.2 hcont
-    | succ m ih =>
-      have he' : ContDiffOn 𝕜 (m + 1 : ℕ) e S := he.of_le (by exact_mod_cast hm)
-      have hsymm : ∀ y ∈ T,
-          HasFDerivWithinAt e.symm (fderivWithin 𝕜 e S (e.symm y)).inverse T y := fun y hy => by
-        obtain ⟨A, hA⟩ := hinvS _ (hmaps hy)
-        have hd := ((he' _ (hmaps hy)).differentiableWithinAt (by simp)).hasFDerivWithinAt
-        rw [← hA] at hd ⊢
-        rw [ContinuousLinearMap.inverse_equiv]
-        exact hd.of_local_left_inverse
-          (tendsto_nhdsWithin_iff.2 ⟨hcont y hy, eventually_mem_nhdsWithin.mono hmaps⟩) hy
-          (eventually_mem_nhdsWithin.mono fun z hz => e.right_inv hz.1)
-      push_cast at he' ⊢
-      refine (contDiffOn_succ_iff_fderivWithin hT).2
-        ⟨fun y hy => (hsymm y hy).differentiableWithinAt, by simp, ?_⟩
-      refine ContDiffOn.congr (f₁ := fderivWithin 𝕜 e.symm T) ?_ fun y hy =>
-        (hsymm y hy).fderivWithin (hT y hy)
-      exact ((he'.fderivWithin hS le_rfl).comp
-        (ih ((by simp : (m : ℕ∞) ≤ (m + 1 : ℕ)).trans hm)) hmaps).clm_inverse
-          fun y hy => hinvS _ (hmaps hy)
+    exact contDiffOn_iff_forall_nat_le.2 fun m hm =>
+      hST.contDiffOn_symm_nat inter_subset_left hS hT (he.of_le (by exact_mod_cast hm)) hinvS
