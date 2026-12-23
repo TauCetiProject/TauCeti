@@ -115,16 +115,9 @@ theorem tateLogarithm_injective [IsDomain O] (h : (kerθ).IsPrincipal) :
   by_cases he : ∃ ε : PreTilt O p, PreTilt.IsPrimitiveRootSystem ε
   · obtain ⟨ε, hε⟩ := he
     have hp := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
-    have hker : kerθ = span {xi p ε} := by
-      obtain ⟨⟨g, hg⟩⟩ := h
-      have hg₀ := coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta
-        (hg ▸ mem_span_singleton_self g : g ∈ kerθ)
-      have hx : xi p ε ∈ kerθ := RingHom.mem_ker.mpr (ε.fontaineTheta_xi_eq_zero hp)
-      have hd := ε.isDistinguished_xi hp.pow_eq_one
-      obtain ⟨y, hy⟩ := mem_span_singleton'.mp (hg ▸ hx)
-      rw [← hy] at hd ⊢
-      rw [hg, span_singleton_mul_left_unit
-        ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson hg₀ y).mp hd).1]
+    have hx : xi p ε ∈ kerθ := RingHom.mem_ker.mpr (ε.fontaineTheta_xi_eq_zero hp)
+    have hker := ker_fontaineTheta_eq_span_of_isDistinguished h hx
+      (ε.isDistinguished_xi hp.pow_eq_one)
     intro x y hxy
     apply Perfectoid.tateLogarithm_injective p hker hε hker
     rw [← presentation_tateLogarithm p hker, ← presentation_tateLogarithm p hker, hxy]
@@ -158,7 +151,7 @@ theorem frobeniusLift_logTeichmuller (x : Additive (tateSubgroup O p)) :
   simp [mu_eq]
 
 /-- Frobenius acts by multiplication by `p` on the entire integral Tate image. -/
-@[simp↓]
+@[simp]
 theorem frobeniusLift_tateLogarithm (h : (kerθ).IsPrincipal) (x : T) :
     frobeniusLift p kerθ φ hφ (tateLogarithm p h x) = p * tateLogarithm p h x := by
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
