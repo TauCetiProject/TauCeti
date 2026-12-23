@@ -76,18 +76,19 @@ theorem lie_smul_smul (D : Derivation R A A) (a b : A) :
 
 section SubRelative
 
-variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S] [Algebra k S] [Algebra R S]
+variable {k R S M : Type*} [CommRing k] [CommSemiring R] [CommRing S] [Algebra k S] [Algebra R S]
+  [AddCommGroup M] [Module S M] [Module k M] [Module R M] [IsScalarTower R S M]
 
-/-- The difference of two `k`-derivations of `S` that agree on `algebraMap R S`, viewed as a
-relative `R`-derivation of `S`. -/
-def subRelative (δ₁ δ₂ : Derivation k S S)
+/-- The difference of two `k`-derivations `S → M` that agree on `algebraMap R S`, viewed as a
+relative `R`-derivation `S → M`. -/
+def subRelative (δ₁ δ₂ : Derivation k S M)
     (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) :
-    Derivation R S S :=
+    Derivation R S M :=
   (δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by simp [h r]
 
 /-- Evaluation of `subRelative` on `s : S` is `δ₁ s - δ₂ s`. -/
 @[simp]
-theorem subRelative_apply (δ₁ δ₂ : Derivation k S S)
+theorem subRelative_apply (δ₁ δ₂ : Derivation k S M)
     (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) (s : S) :
     subRelative δ₁ δ₂ h s = δ₁ s - δ₂ s := by
   simp [subRelative]

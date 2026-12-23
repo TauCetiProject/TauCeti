@@ -530,15 +530,16 @@ theorem algebraMap_smul_deRhamLieDeriv (r : R) {δ : Derivation k S S}
         extDeriv_deRhamLieDeriv])
   simpa only [L, LinearMap.smul_apply, algebraMap_smul S r] using LinearMap.congr_fun huniq.symm x
 
-/-- Two derivations of `S` over different base rings `k` and `R` that agree as functions `S → S`
-and satisfy the Kähler lift condition induce the same de Rham Lie derivative on
+/-- Two derivations of `S` over arbitrary base rings `k` and `k'` that agree as functions
+`S → S` and satisfy the Kähler lift condition induce the same de Rham Lie derivative on
 `ExteriorAlgebra S Ω[S⁄R]`. -/
-theorem deRhamLieDeriv_eq_of_apply_eq {δ : Derivation k S S} {ε : Derivation R S S}
+theorem deRhamLieDeriv_eq_of_apply_eq {k' : Type*} [CommRing k'] [Algebra k' S]
+    {δ : Derivation k S S} {ε : Derivation k' S S}
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
     (hε : ∀ r : R, KaehlerDifferential.D R S (ε (algebraMap R S r)) = 0)
     (h : ∀ s : S, δ s = ε s) (x : ExteriorAlgebra S Ω[S⁄R]) :
     δ.deRhamLieDeriv hδ x = ε.deRhamLieDeriv hε x := by
-  -- `map_deRhamLieDeriv` along `AlgHom.id R S` compares `δ` (over `k`) with `ε` (over `R`),
+  -- `map_deRhamLieDeriv` along `AlgHom.id R S` compares `δ` (over `k`) with `ε` (over `k'`),
   -- and `map_id` erases the identity map.
   have hmap := map_deRhamLieDeriv (AlgHom.id R S) hδ hε (fun s ↦ by simpa using h s) x
   simpa only [TauCeti.KaehlerDeRham.map_id, TauCeti.DGAlgHom.id_apply] using hmap
