@@ -164,6 +164,8 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   combinations `∑ j, g j * Q j`, with every exponent `x` of `g j` satisfying
   `Finsupp.weight w x + e j = δ` and every exponent `y` of `Q j` satisfying
   `Finsupp.weight w y < e j`, lowers the support weight bound strictly below `δ`.
+* `MvPolynomial.IsWeightedHomogeneous.le_of_mem_vars`: only variables of weight at most `n` occur
+  in a weighted homogeneous polynomial of weight `n`, for canonically ordered weights.
 * `MvPolynomial.vars_weight_lt_of_isWeightedHomogeneous_of_mem_pow_idealOfVars`: for positive
   weights in `ℕ`, every variable occurring in a weighted homogeneous polynomial of weight `m`
   in `idealOfVars σ R ^ 2` has weight strictly less than `m`.
@@ -543,14 +545,20 @@ theorem IsWeightedHomogeneous.apply_eq_zero_of_coeff_ne_zero (hφ : φ.IsWeighte
   haveI := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
   nonpos_iff_eq_zero.mp (hφ hc ▸ Finsupp.le_weight_of_ne_zero' w hi)
 
+/-- Only variables of weight at most `n` occur in a weighted homogeneous polynomial of weight `n`,
+for canonically ordered weights. -/
+theorem IsWeightedHomogeneous.le_of_mem_vars {n : M} (hφ : φ.IsWeightedHomogeneous w n) {i : σ}
+    (hi : i ∈ φ.vars) : w i ≤ n := by
+  have := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
+  obtain ⟨c, hc, hic⟩ := (mem_vars_iff_mem_support i).1 hi
+  exact hφ (mem_support_iff.1 hc) ▸ Finsupp.le_weight_of_ne_zero' w (Finsupp.mem_support_iff.1 hic)
+
 /-- A polynomial is weighted homogeneous of weight zero exactly when only variables of weight zero
 occur in it, for canonically ordered weights. -/
 theorem isWeightedHomogeneous_zero_iff_forall_mem_vars :
     φ.IsWeightedHomogeneous w 0 ↔ ∀ i ∈ φ.vars, w i = 0 := by
   constructor
-  · intro h i hi
-    obtain ⟨c, hc, hic⟩ := (mem_vars_iff_mem_support i).1 hi
-    exact h.apply_eq_zero_of_coeff_ne_zero (mem_support_iff.1 hc) (Finsupp.mem_support_iff.1 hic)
+  · exact fun h i hi ↦ nonpos_iff_eq_zero.mp (h.le_of_mem_vars hi)
   · intro h c hc
     rw [Finsupp.weight_apply, Finsupp.sum]
     refine Finset.sum_eq_zero fun i hi ↦ ?_

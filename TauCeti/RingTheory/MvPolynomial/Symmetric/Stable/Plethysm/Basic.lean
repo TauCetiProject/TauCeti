@@ -254,7 +254,7 @@ and a line element `t` of a special λ-ring. Each `λʳ(t g) = tʳ λʳ(g)` carr
 theorem plethysm_mul_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t) (g : B) {n : ℕ}
     (f : stableSymmetricSubmodule R n) :
     plethysm R Λ (t * g) (DirectSum.of _ n f) = t ^ n * plethysm R Λ g (DirectSum.of _ n f) :=
-  apply_eq_pow_mul_apply_of_stableEsymm (fun r => by
+  apply_eq_pow_mul_apply_of_stableEsymm (fun r _ => by
     rw [plethysm_of_stableEsymm, plethysm_of_stableEsymm, mul_comm t,
       hΛ.lambda_mul_of_isLine ht, mul_comm]) f
 
