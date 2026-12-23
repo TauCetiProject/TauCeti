@@ -97,6 +97,22 @@ theorem scalarCoefficient_apply (φ : 𝒜) :
 
 variable {V π v}
 
+/-- A form of level `(K, 1)`, read as an algebraic modular form, still has level `(K, 1)`. -/
+theorem val_inclusion_mem_algebraicModularFormsOfLevel {K : Subgroup Gf}
+    (φ : V.algebraicModularFormsOfLevel π.toRepresentation K 1) :
+    (levelInclusion φ).val ∈ V.algebraicModularFormsOfLevel π.toRepresentation K 1 := by
+  rw [Submodule.coe_inclusion]
+  exact φ.property
+
+variable (V π v) in
+/-- The scalar coefficients of a form of level `(K, 1)`, read as an algebraic modular form, are
+the adelic function of its values for the linear form `⟪v, ·⟫`. -/
+theorem scalarCoefficient_inclusion_apply {K : Subgroup Gf}
+    (φ : V.algebraicModularFormsOfLevel π.toRepresentation K 1) :
+    V.scalarCoefficient π v (levelInclusion φ) =
+      adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap φ.val.val := by
+  rw [scalarCoefficient_apply, Submodule.coe_inclusion]
+
 /-- For an irreducible unitary `π` and a nonzero vector `v`, the scalar coefficients with `v`
 determine an algebraic modular form. -/
 theorem scalarCoefficient_injective (hu : π.IsUnitary)
@@ -153,10 +169,13 @@ def boundedScalarCoefficientOfLevel (K : OpenSubgroup Gf)
       V.BoundedAutomorphicFunction where
   toFun φ := .ofFunction V (V.scalarCoefficient π v (levelInclusion φ))
     (isAutomorphicFunction_scalarCoefficient hπ _).continuous
-    (exists_norm_scalarCoefficient_le hu K φ.property).choose
-    (exists_norm_scalarCoefficient_le hu K φ.property).choose_spec
+    (exists_norm_scalarCoefficient_le hu K
+      (val_inclusion_mem_algebraicModularFormsOfLevel φ)).choose
+    (exists_norm_scalarCoefficient_le hu K
+      (val_inclusion_mem_algebraicModularFormsOfLevel φ)).choose_spec
     (fun _ hγ ↦ (isAutomorphicFunction_scalarCoefficient hπ _).rationalPoint_mul hγ) K
-    fun _ hk g ↦ scalarCoefficient_mul_ofFinite φ.property (OpenSubgroup.mem_toSubgroup.2 hk) g
+    fun _ hk g ↦ scalarCoefficient_mul_ofFinite (val_inclusion_mem_algebraicModularFormsOfLevel φ)
+      (OpenSubgroup.mem_toSubgroup.2 hk) g
   map_add' φ ψ := BoundedAutomorphicFunction.ext fun g ↦ by
     simp only [BoundedAutomorphicFunction.coe_ofFunction,
       BoundedContinuousFunction.coe_ofNormedAddCommGroup, Submodule.coe_add,
@@ -243,7 +262,7 @@ theorem exists_scalarCoefficient_eq_of_mem_formsOfTypeOfLevel (K : OpenSubgroup 
     hi hv (fun g ↦ adelicUnitaryGroup.integrable_comp_mul_ofInfinite F.val _)
     (fun γ hγ g ↦ F.rationalPoint_mul hγ g) K hK).1
     (mul_integral_inner_mul_eq_of_mem_formsOfType (hπ v) hF)
-  exact ⟨φ, by rw [scalarCoefficient_apply]; exact hφ⟩
+  exact ⟨φ, by rw [scalarCoefficient_inclusion_apply]; exact hφ⟩
 
 include hπ hu hi hv in
 /-- A form of type `d ⟪v, π(·) v⟫` is the scalar coefficient with `v` of a unique algebraic modular
@@ -306,7 +325,7 @@ theorem toAlgebraicModularForm_mem_algebraicModularFormsOfLevel (K : OpenSubgrou
     scalarCoefficient_injective hu hi (norm_ne_zero_iff.1 (hv.trans_ne one_ne_zero))
       ((scalarCoefficient_toAlgebraicModularForm hπ hu hi hv F).trans hφ.symm)
   rw [h]
-  exact φ.property
+  exact val_inclusion_mem_algebraicModularFormsOfLevel φ
 
 /-- The restriction of `toAlgebraicModularForm` to the forms of type `d ⟪v, π(·) v⟫` and level `K`,
 with values in the algebraic modular forms of level `K`. -/
@@ -348,10 +367,10 @@ theorem mem_formsOfType_of_coe_eq_scalarCoefficient {F : V.BoundedAutomorphicFun
     (fun g ↦ adelicUnitaryGroup.integrable_comp_mul_ofInfinite F.val _)
     (fun γ hγ g ↦ F.rationalPoint_mul hγ g) ⟨U, hU.isOpen⟩ hlevel).2
     ⟨⟨φ.val, hφU⟩, by rw [hF, scalarCoefficient_apply], fun ψ hψ ↦
-      Subtype.ext (show ψ.val = φ.val from congrArg Subtype.val (scalarCoefficient_injective hu hi
+      Submodule.inclusion_injective _ (scalarCoefficient_injective hu hi
         (norm_ne_zero_iff.1 (hv.trans_ne one_ne_zero))
-        (show V.scalarCoefficient π v (levelInclusion ψ) = V.scalarCoefficient π v φ by
-          rw [scalarCoefficient_apply, ← hF]; exact hψ)))⟩
+        (by rw [scalarCoefficient_inclusion_apply, scalarCoefficient_inclusion_apply, hψ, hF,
+          scalarCoefficient_apply]))⟩
   refine (mem_formsOfType_iff _).2 fun _ g ↦ ?_
   rw [adelicUnitaryGroup.infiniteConv_apply]
   simpa only [mul_assoc, integral_const_mul] using hfix g
@@ -413,7 +432,8 @@ theorem boundedScalarCoefficientOfLevel_mem_formsOfTypeOfLevel
   refine (mem_formsOfTypeOfLevel_iff _ _).2 ⟨mem_formsOfType_of_coe_eq_scalarCoefficient hπ hu hi hv
     (coe_boundedScalarCoefficientOfLevel v hπ hu K φ), fun k hk g ↦ ?_⟩
   rw [coe_boundedScalarCoefficientOfLevel]
-  exact scalarCoefficient_mul_ofFinite φ.property (OpenSubgroup.mem_toSubgroup.2 hk) g
+  exact scalarCoefficient_mul_ofFinite (val_inclusion_mem_algebraicModularFormsOfLevel φ)
+    (OpenSubgroup.mem_toSubgroup.2 hk) g
 
 /-- `toAlgebraicModularFormOfLevel` sends the scalar coefficient of a form of level `K` back to
 the form. -/
