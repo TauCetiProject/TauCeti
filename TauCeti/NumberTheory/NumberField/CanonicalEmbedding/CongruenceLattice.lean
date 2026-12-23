@@ -171,7 +171,8 @@ theorem covolume_congruenceMixedLattice [Fintype ι] (hv : v ≠ ⊥) :
       | some j =>
         have hx : x none = y₀ := by simpa [c] using hy₀.symm
         have hzj : (z j : K) = x (some j) - x none * b j := by simpa [c] using hz j
-        change ((z j + b j * y₀ : 𝓞 K) : K) = x (some j)
+        simp only [LinearMap.compLeft_apply, Function.comp_apply, Option.elim_some,
+          Algebra.linearMap_apply]
         push_cast
         linear_combination hzj - (b j : K) * hx
   rw [congruenceMixedLattice, Submodule.covolume_mixedImage_of_pseudoBasis B hJ hΛ]
