@@ -300,3 +300,26 @@ theorem eq_sum_units_smul_single_of_support_subset {A M : Type*} [Monoid A] [Fin
     exact hx y.isUnit
 
 end TauCeti
+
+namespace Fintype
+
+variable {ι M : Type*} [Fintype ι] [CommMonoid M]
+
+/-- Multiplication of all coordinates as a monoid homomorphism. -/
+@[to_additive /-- Summation of all coordinates as an additive homomorphism. -/]
+def prodMonoidHom : (ι → M) →* M where
+  toFun u := ∏ i, u i
+  map_one' := by simp
+  map_mul' _ _ := Finset.prod_mul_distrib
+
+@[to_additive (attr := simp)]
+theorem prodMonoidHom_apply (u : ι → M) : prodMonoidHom u = ∏ i, u i := (rfl)
+
+@[to_additive]
+theorem prodMonoidHom_surjective [Nonempty ι] :
+    Function.Surjective (prodMonoidHom (ι := ι) (M := M)) := by
+  classical
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  exact fun x ↦ ⟨Pi.mulSingle i x, by simp⟩
+
+end Fintype

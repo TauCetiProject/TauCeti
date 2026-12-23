@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Smoothing
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Algebra.Group.Equiv.TypeTags
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Combinatorics.SimpleGraph.Metric
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -121,6 +122,20 @@ variable {R W : Type*} [Semiring R] [AddCommGroup W] [Module R W]
 theorem coboundary_apply (c : G.Vertex → W) (e : G.Edge) :
     G.coboundary R W c e = c (G.endpoint e 0) - c (G.endpoint e 1) :=
   (rfl)
+
+variable {M : Type*} [CommGroup M]
+
+/-- The ratio of the frame rescaling factors at the second and first branches of each node.
+This uses the negative of the additive coboundary to follow the incoming frame convention. -/
+def mulCoboundary : (G.Vertex → M) →* (G.Edge → M) :=
+  MonoidHom.toAdditive.symm <| (AddEquiv.funAdditive G.Edge M).symm.toAddMonoidHom.comp
+    ((-G.coboundary ℤ (Additive M)).toAddMonoidHom.comp
+      (AddEquiv.funAdditive G.Vertex M).toAddMonoidHom)
+
+@[simp]
+theorem mulCoboundary_apply (c : G.Vertex → M) (e : G.Edge) :
+    G.mulCoboundary c e = c (G.endpoint e 1) / c (G.endpoint e 0) := by
+  simp [mulCoboundary, coboundary_apply]
 
 /-- Constant functions have zero coboundary. -/
 @[simp]
