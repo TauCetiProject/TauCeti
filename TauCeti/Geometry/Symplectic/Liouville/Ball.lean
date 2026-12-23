@@ -55,8 +55,6 @@ For `E = ℝ²ⁿ` with coordinates `(q, p)` and `ω = Σⱼ dqⱼ ∧ dpⱼ`, t
   `max 1 (‖x‖² / r²)`.
 * `TauCeti.isLinearAtInfinity_mul_norm_sq`: `a ‖x‖²` is linear at infinity with
   slope `a r²`.
-* `TauCeti.mvfderiv_norm_sq_two_inv_smul`: the derivative of `‖x‖²` along the field `x / 2` is
-  `‖x‖²`.
 * `TauCeti.isHomogeneousAtInfinity_two_inv_smul_norm_sq`,
   `ContinuousLinearMap.isHomogeneousAtInfinity_two_inv_smul`: for the field `x / 2`, `‖x‖²` is
   homogeneous of degree `1` and a linear functional of degree `1 / 2`.
@@ -139,17 +137,6 @@ theorem isLinearAtInfinity_mul_norm_sq [ProperSpace E] (hr : 0 < r) (a : ℝ) :
 
 end RadialCoordinate
 
-/-- The derivative of `‖x‖²` along the dilation field `x / 2`, the Liouville field of the radial
-primitive of a linear symplectic form, is `‖x‖²`. -/
-theorem mvfderiv_norm_sq_two_inv_smul {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (x : E) : mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x ((2⁻¹ : ℝ) • x) = ‖x‖ ^ 2 := by
-  let Z : TangentSpace 𝓘(ℝ, E) x := (2⁻¹ : ℝ) • x
-  calc mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x Z
-      = 2 * inner ℝ x ((2⁻¹ : ℝ) • x) := by
-        rw [mvfderiv_norm_sq_model_space_apply, NormedSpace.fromTangentSpace_apply]
-    _ = ‖x‖ ^ 2 := by
-        rw [real_inner_smul_right, real_inner_self_eq_norm_sq, mul_inv_cancel_left₀ two_ne_zero]
-
 namespace SymplecticForm
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {r : ℝ}
@@ -172,7 +159,7 @@ theorem isLiouvilleDomain_closedBall (hr : 0 < r) :
       fun x hx ↦ ⟨(contDiff_norm_sq ℝ).contMDiff.contMDiffAt, ?_⟩⟩
     · rw [mem_closedBall_zero_iff, Set.mem_ofPred_eq, sq_le_sq₀ (norm_nonneg x) hr.le]
     · beta_reduce at hx
-      rw [mvfderiv_norm_sq_two_inv_smul, hx]
+      rw [mvfderiv_norm_sq_model_space_smul_self, mul_inv_cancel₀ two_ne_zero, one_mul, hx]
       exact pow_pos hr 2
 
 /-- **A symplectic vector space is the completion of each of its closed balls.** The flow
@@ -194,8 +181,7 @@ theorem isHomogeneousAtInfinity_two_inv_smul_norm_sq {E : Type*} [NormedAddCommG
     [InnerProductSpace ℝ E] :
     IsHomogeneousAtInfinity (I := 𝓘(ℝ, E)) (fun y : E ↦ (2⁻¹ : ℝ) • y) 1 (fun y ↦ ‖y‖ ^ 2) :=
   .of_forall fun x ↦ by
-    rw [one_mul]
-    exact mvfderiv_norm_sq_two_inv_smul x
+    rw [mvfderiv_norm_sq_model_space_smul_self, mul_inv_cancel₀ two_ne_zero]
 
 /-- **Linear functions are homogeneous of degree `1 / 2`.** A continuous linear functional on a
 real normed space is homogeneous of degree `1 / 2` at infinity for the radial Liouville field
