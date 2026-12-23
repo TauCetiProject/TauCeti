@@ -142,9 +142,7 @@ lemma pullbackIdHom_fiberFunctorIso_inv_app (p : Γ) (Y : L.jointFiber p) :
 -- Exposed so that the joint transformation is definitionally `L.joint.pullbackIdInv`, which the
 -- component lemmas below require.
 @[expose] noncomputable def pullbackIdInv : L.Hom (L.pullback (𝟭 Γ)) :=
-  L.pullbackIdHom.ofJointInverse L.joint.pullbackIdInv
-    (isoMk (fun x ↦ λ_ (𝟙 (L.joint.obj x)))
-      (fun φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor (L.joint.map φ)))
+  L.pullbackIdHom.ofJointInverse L.joint.pullbackIdInv L.joint.pullbackIdEquiv.counit
 
 @[simp]
 lemma pullbackIdInv_joint : L.pullbackIdInv.joint = L.joint.pullbackIdInv :=
@@ -155,7 +153,8 @@ lemma pullbackIdInv_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj
     (L.pullbackIdInv.fiberIso p).hom.as.app a =
       (λ_ (𝟙 (L.joint.obj ⟨(p, a.as)⟩) ≫ (L.comparison p).app a)).hom ≫
         (λ_ ((L.comparison p).app a)).hom :=
-  -- The components of the modification `isoMk` in `pullbackIdInv` are `λ_ (𝟙 _)`, by definition.
+  -- The components of the counit of `Pseudofunctor.pullbackIdEquiv` are the unitors `λ_ (𝟙 _)`, by
+  -- definition.
   (L.pullbackIdHom.ofJointInverse_fiberIso_hom_as_app _ _ p a).trans
     (whiskerLeft_id_comp_leftUnitor ((L.comparison p).app a)
       (L.pullbackIdHom_fiberIso_inv_as_app p a))
@@ -186,23 +185,19 @@ lemma pullbackIdInv_fiberFunctorIso_inv_app (p : Γ) (Y : L.jointFiber p) :
 
 /-- `L.pullbackIdInv` followed by `L.pullbackIdHom` is isomorphic to the identity of `L`. Since
 every morphism of lifts is an equivalence, the two are inverse to each other up to isomorphism. The
-components of the joint modification are unitors. -/
+joint modification is that of `Pseudofunctor.pullbackIdEquiv`. -/
 noncomputable def pullbackIdInvCompHomIso : L.pullbackIdInv.comp L.pullbackIdHom ≅ Hom.id L :=
   L.pullbackIdHom.ofJointInverseCompIso _ _
 
 @[simp]
-lemma pullbackIdInvCompHomIso_hom_joint_as_app (x : LocallyDiscrete (Γ × SingleObj H)) :
-    L.pullbackIdInvCompHomIso.hom.joint.as.app x = (λ_ (𝟙 (L.joint.obj x))).hom :=
-  congrArg (fun m : (L.pullbackIdInv.comp L.pullbackIdHom).joint ⟶ (Hom.id L).joint ↦ m.as.app x)
-    -- The components of the modification `isoMk` in `pullbackIdInv` are `λ_ (𝟙 _)`, by definition.
-    (L.pullbackIdHom.ofJointInverseCompIso_hom_joint _ _)
+lemma pullbackIdInvCompHomIso_hom_joint :
+    L.pullbackIdInvCompHomIso.hom.joint = L.joint.pullbackIdEquiv.counit.hom :=
+  L.pullbackIdHom.ofJointInverseCompIso_hom_joint _ _
 
 @[simp]
-lemma pullbackIdInvCompHomIso_inv_joint_as_app (x : LocallyDiscrete (Γ × SingleObj H)) :
-    L.pullbackIdInvCompHomIso.inv.joint.as.app x = (λ_ (𝟙 (L.joint.obj x))).inv :=
-  congrArg (fun m : (Hom.id L).joint ⟶ (L.pullbackIdInv.comp L.pullbackIdHom).joint ↦ m.as.app x)
-    -- As for `pullbackIdInvCompHomIso_hom_joint_as_app`.
-    (L.pullbackIdHom.ofJointInverseCompIso_inv_joint _ _)
+lemma pullbackIdInvCompHomIso_inv_joint :
+    L.pullbackIdInvCompHomIso.inv.joint = L.joint.pullbackIdEquiv.counit.inv :=
+  L.pullbackIdHom.ofJointInverseCompIso_inv_joint _ _
 
 section Comp
 

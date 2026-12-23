@@ -48,9 +48,10 @@ systems.
   `CategoryTheory.Pseudofunctor.mapNatTransComp'` for a composite known up to equality;
 * `CategoryTheory.Pseudofunctor.mapNatIso`: the equivalence of pullbacks induced by a natural
   isomorphism;
-* `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`:
-  the strong transformations, with identity components, between the pullback along `𝟭 Γ` and
-  the original pseudofunctor;
+* `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`,
+  `CategoryTheory.Pseudofunctor.pullbackIdEquiv`: the strong transformations, with identity
+  components, and adjoint equivalence between the pullback along `𝟭 Γ` and the original
+  pseudofunctor;
 * `CategoryTheory.Pseudofunctor.pullbackCompHom`, `CategoryTheory.Pseudofunctor.pullbackCompInv`,
   `CategoryTheory.Pseudofunctor.pullbackCompEquiv`: the strong transformations, with identity
   components, and adjoint equivalence between the pullback along `f ⋙ g` and the pullback along
@@ -274,6 +275,61 @@ def pullbackIdInv (F : LocallyDiscrete Γ ⥤ᵖ B) : F ⟶ (𝟭 Γ).toPseudofu
     rw [toPseudofunctor_id_comp_mapComp]
     exact (StrongTrans.id F).naturality_comp φ ψ
 
+/-- The left unitors of an identity `1`-morphism satisfy the left triangle identity. -/
+private lemma leftZigzag_leftUnitor_id (X : B) :
+    leftZigzag (λ_ (𝟙 X)).inv (λ_ (𝟙 X)).hom = (λ_ (𝟙 X)).hom ≫ (ρ_ (𝟙 X)).inv :=
+  -- The unit and the counit of the identity adjunction are the right unitors.
+  (congrArg₂ leftZigzag unitors_inv_equal unitors_equal).trans
+    (Bicategory.Adjunction.id X).left_triangle
+
+/-- The adjoint equivalence between the pullback along `𝟭 Γ` and the original pseudofunctor, with
+`1`-morphisms `pullbackIdHom` and `pullbackIdInv`. -/
+-- The body is exposed so that `hom` and `inv` reduce to `pullbackIdHom` and `pullbackIdInv` in
+-- downstream statements.
+@[expose] def pullbackIdEquiv (F : LocallyDiscrete Γ ⥤ᵖ B) :
+    Bicategory.Equivalence ((𝟭 Γ).toPseudofunctor.comp F) F where
+  hom := pullbackIdHom F
+  inv := pullbackIdInv F
+  unit := isoMk (fun x ↦ (λ_ (𝟙 (F.obj x))).symm)
+    (fun φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv _)
+  counit := isoMk (fun x ↦ λ_ (𝟙 (F.obj x)))
+    (fun φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor _)
+  left_triangle := by
+    apply Iso.ext
+    apply (left_triangle_iff_components _ _).mpr
+    -- The components of the unit and of the counit are unitors by definition.
+    exact fun x ↦ leftZigzag_leftUnitor_id (F.obj x)
+
+@[simp]
+lemma pullbackIdEquiv_hom (F : LocallyDiscrete Γ ⥤ᵖ B) :
+    (pullbackIdEquiv F).hom = pullbackIdHom F :=
+  rfl
+
+@[simp]
+lemma pullbackIdEquiv_inv (F : LocallyDiscrete Γ ⥤ᵖ B) :
+    (pullbackIdEquiv F).inv = pullbackIdInv F :=
+  rfl
+
+@[simp]
+lemma pullbackIdEquiv_unit_hom_as_app (F : LocallyDiscrete Γ ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    (pullbackIdEquiv F).unit.hom.as.app x = (λ_ (𝟙 (F.obj x))).inv :=
+  (rfl)
+
+@[simp]
+lemma pullbackIdEquiv_unit_inv_as_app (F : LocallyDiscrete Γ ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    (pullbackIdEquiv F).unit.inv.as.app x = (λ_ (𝟙 (F.obj x))).hom :=
+  (rfl)
+
+@[simp]
+lemma pullbackIdEquiv_counit_hom_as_app (F : LocallyDiscrete Γ ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    (pullbackIdEquiv F).counit.hom.as.app x = (λ_ (𝟙 (F.obj x))).hom :=
+  (rfl)
+
+@[simp]
+lemma pullbackIdEquiv_counit_inv_as_app (F : LocallyDiscrete Γ ⥤ᵖ B) (x : LocallyDiscrete Γ) :
+    (pullbackIdEquiv F).counit.inv.as.app x = (λ_ (𝟙 (F.obj x))).inv :=
+  (rfl)
+
 /-- The strong transformation from the pullback along `f ⋙ g` to the pullback along `g` and then
 along `f`, with identity components and naturality isomorphisms given by the unitors. -/
 -- The body is exposed: the types of the naturality isomorphisms mention the components, so
@@ -340,12 +396,8 @@ along `f`, with `1`-morphisms `pullbackCompHom` and `pullbackCompInv`. -/
   left_triangle := by
     apply Iso.ext
     apply (left_triangle_iff_components _ _).mpr
-    intro x
-    -- The identity adjunction uses right unitors, while the pullback uses left unitors.
-    let X := F.obj ⟨g.obj (f.obj x.as)⟩
-    change leftZigzag (λ_ (𝟙 X)).inv (λ_ (𝟙 X)).hom = _
-    rw [unitors_inv_equal, unitors_equal]
-    exact (Bicategory.Adjunction.id X).left_triangle
+    -- The components of the unit and of the counit are unitors by definition.
+    exact fun x ↦ leftZigzag_leftUnitor_id (F.obj ⟨g.obj (f.obj x.as)⟩)
 
 @[simp]
 lemma pullbackCompEquiv_hom (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B) :
