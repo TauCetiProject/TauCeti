@@ -17,6 +17,7 @@ import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # Descent and contraction for `A_inf ⊆ A_max ⊆ B⁺_max`
@@ -44,6 +45,9 @@ image of `W(S)`.
   `TauCeti.Perfectoid.BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_ne_one`, its
   case `S = O_C♭` for a nonarchimedean field `C` in which `p ≠ 0`, with `p` not a unit of `O_C` and
   `O_C` `p`-adically complete, where `ε ≠ 1` is the only condition on `ε`.
+  `BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_forall_exists_dvd_pow`
+  is the same for `S = R♭`, `R` a `p`-adically complete valuation ring with `p ≠ 0` in which every
+  nonzero element divides some power of every nonunit, such as `𝓞_ℂ_[p]`.
 * `TauCeti.Perfectoid.BMaxPlus.natCast_pow_mul_mem_range_of_dvd_mu`: if `e ∣ μ` and `e ^ n y` lies
   in `A_max`, then so does `p ^ (2 n) y`.
 
@@ -224,6 +228,43 @@ theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius
 
 end Descent
 
+section RankOne
+
+variable {R : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Fact ¬IsUnit (p : R)]
+  [IsAdicComplete (Ideal.span {(p : R)}) R]
+
+/-- **Contraction over a rank-one valuation ring.** Let `R` be a `p`-adically complete valuation
+ring with `p ≠ 0` in which every nonzero element divides some power of every nonunit, and let
+`ε ≠ 1` in `R♭`. Let `V` be a subset of `B⁺_max` contained in the image of `A_max`, and
+`u ∈ A_inf`, such that every `v ∈ V` satisfies `ξ ^ n v = u φ(w)` for some `w ∈ V`. Then
+`p ^ (n + 1) v` lies in the image of `A_inf` for every `v ∈ V`. -/
+theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_forall_exists_dvd_pow
+    (hR : ∀ ⦃x d : R⦄, ¬IsUnit x → d ≠ 0 → ∃ n, d ∣ x ^ n) (hpR : (p : R) ≠ 0)
+    {ε : PreTilt R p} (hε : ε ≠ 1)
+    {n : ℕ} {u : WittVector p (PreTilt R p)} {V : Set (BMaxPlus p ε)}
+    (hV : V ⊆ Set.range (algebraMap (AMax p ε) (BMaxPlus p ε)))
+    (hφ : ∀ v ∈ V, ∃ w ∈ V,
+      algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p ε) (xi p ε) ^ n * v =
+        algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p ε) u * frobenius p ε w)
+    {v : BMaxPlus p ε} (hv : v ∈ V) :
+    ∃ a : WittVector p (PreTilt R p),
+      algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p ε) a =
+        (p : BMaxPlus p ε) ^ (n + 1) * v := by
+  have hnp : ¬IsUnit (p : WittVector p (PreTilt R p)) := fun h ↦
+    (Fact.out : ¬IsUnit (p : R)) (by simpa using h.map (fontaineTheta R p))
+  have : IsPrecomplete (Ideal.span {(p : WittVector p (PreTilt R p)), xi p ε})
+      (WittVector p (PreTilt R p)) := by
+    by_cases hu : IsUnit (xi p ε)
+    · rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) hu]
+      infer_instance
+    · have := PreTilt.isAdicComplete_span_pair_of_not_isUnit_of_forall_exists_dvd_pow hR hpR hnp hu
+      infer_instance
+  refine exists_algebraMap_eq_natCast_pow_mul_of_frobenius p ε (isSMulRegular_xi p ε
+    (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr fun h ↦ hε ?_))) hV hφ hv
+  rw [← (_root_.frobeniusEquiv (PreTilt R p) p).apply_symm_apply ε, h, map_one]
+
+end RankOne
+
 section Field
 
 open scoped _root_.NormedField Valued
@@ -246,19 +287,11 @@ theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_ne_one (hpC : (p : 
     {v : BMaxPlus p ε} (hv : v ∈ V) :
     ∃ a : WittVector p (PreTilt (𝒪[C]) p),
       algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p ε) a =
-        (p : BMaxPlus p ε) ^ (n + 1) * v := by
-  have hnp : ¬IsUnit (p : WittVector p (PreTilt (𝒪[C]) p)) := fun h ↦
-    (Fact.out : ¬IsUnit (p : 𝒪[C])) (by simpa using h.map (fontaineTheta (𝒪[C]) p))
-  have : IsPrecomplete (Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p)), xi p ε})
-      (WittVector p (PreTilt (𝒪[C]) p)) := by
-    by_cases hu : IsUnit (xi p ε)
-    · rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) hu]
-      infer_instance
-    · have := PreTilt.isAdicComplete_span_pair_of_not_isUnit hpC hnp hu
-      infer_instance
-  refine exists_algebraMap_eq_natCast_pow_mul_of_frobenius p ε (isSMulRegular_xi p ε
-    (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr fun h ↦ hε ?_))) hV hφ hv
-  rw [← (_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).apply_symm_apply ε, h, map_one]
+        (p : BMaxPlus p ε) ^ (n + 1) * v :=
+  exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_forall_exists_dvd_pow p
+    (fun _ _ ↦ (Valuation.integer.integers
+      (NormedField.valuation (K := C))).exists_dvd_pow_of_not_isUnit)
+    (fun h ↦ hpC (by simpa using congrArg ((↑) : 𝒪[C] → C) h)) hε hV hφ hv
 
 end Field
 
