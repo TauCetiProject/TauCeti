@@ -77,6 +77,15 @@ variable (b : letI := limRing (hJ := hJ) hJr; H →* RingAut (quotients J hJ).li
   (hb : letI := limRing (hJ := hJ) hJr; ∀ h, Continuous (b h).symm)
 
 include hab in
+/-- The inverses of the compatible automorphisms `a h` and `b h` are compatible. -/
+private theorem symm_toLimQuotients_of_ringAut (h : H) (x : A) :
+    letI := limRing (hJ := hJ) hJr
+    (b h).symm (toLimQuotients J hJ x) = toLimQuotients J hJ ((a h).symm x) :=
+  letI := limRing (hJ := hJ) hJr
+  -- `(a h).symm` and `(b h).symm` are by definition the inverses of the underlying bijections.
+  symm_toLimQuotients (φ := (a h).toEquiv) (ψ := (b h).toEquiv) (hab h) x
+
+include hab in
 /-- The canonical ring homomorphism `ι` intertwines `a` and `b`. -/
 private theorem toLimRingHom_compat (h : H) (x : A) :
     letI := limRing (hJ := hJ) hJr
@@ -90,7 +99,7 @@ the twists by `a` preserve smooth modules (`MonoidHom.isStableUnderLeftAction_sm
 theorem exists_le_comap_symm (h : H) (n : ℕ) : ∃ m, J m ≤ Ideal.comap (a h).symm (J n) :=
   letI := limRing (hJ := hJ) hJr
   exists_le_comap_of_continuous (f := ((a h).symm : A →+* A)) (hb h)
-    (symm_toLimQuotients (φ := (a h).toEquiv) (ψ := (b h).toEquiv) (hab h)) n
+    (symm_toLimQuotients_of_ringAut hJr a b hab h) n
 
 /-- **Restriction to `A` of discrete modules over the completion is equivariant** for the twisting
 actions of `H` through `b` and through `a`: both twists of a module `M` are restriction of scalars
@@ -157,7 +166,7 @@ private def smoothModulesToDiscreteμ (c : Discrete H) (M : (smoothModules.{w} J
   -- By definition, `c` acts on both categories by restriction of scalars.
   (smoothModulesToDiscreteRestrictScalarsIso hJr hJr ((a c.as).symm : A →+* A)
     ((b c.as).symm : (quotients J hJ).lim →+* (quotients J hJ).lim) (hb c.as)
-    (symm_toLimQuotients (φ := (a c.as).toEquiv) (ψ := (b c.as).toEquiv) (hab c.as))).inv.app M
+    (symm_toLimQuotients_of_ringAut hJr a b hab c.as)).inv.app M
 
 /-- The oplax lineator of extension to the completion: the identity map of the underlying module,
 from the extension of the twist of a smooth module to the twist of its extension. -/
@@ -172,7 +181,7 @@ private def smoothModulesToDiscreteδ (c : Discrete H) (M : (smoothModules.{w} J
   -- By definition, `c` acts on both categories by restriction of scalars.
   (smoothModulesToDiscreteRestrictScalarsIso hJr hJr ((a c.as).symm : A →+* A)
     ((b c.as).symm : (quotients J hJ).lim →+* (quotients J hJ).lim) (hb c.as)
-    (symm_toLimQuotients (φ := (a c.as).toEquiv) (ψ := (b c.as).toEquiv) (hab c.as))).hom.app M
+    (symm_toLimQuotients_of_ringAut hJr a b hab c.as)).hom.app M
 
 /-- **Extension of smooth modules to the completion is equivariant** for the twisting actions of
 `H` through `a` and through `b`: the completion acts on the extension of a twisted smooth module
