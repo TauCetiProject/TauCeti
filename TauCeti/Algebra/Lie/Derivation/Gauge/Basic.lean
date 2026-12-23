@@ -40,13 +40,12 @@ transformation by `exp x`.
   element.
 * `LieDerivation.gaugeRepresentation`: the representation of `L` on `L × K` by infinitesimal gauge
   transformations.
-* `Derivation.matrixLieDerivation`: a derivation applied entrywise, as a derivation of the Lie
-  algebra of square matrices.
 
 ## Main results
 
 * `LieDerivation.expGauge_eq_sum`: the series truncated at any length that kills `ad x`.
-* `LieDerivation.expGauge_neg_expGauge`: `exp (-x)` inverts the gauge transformation by `exp x`.
+* `LieDerivation.expGauge_neg_expGauge` and `LieDerivation.expGauge_expGauge_neg`: `exp (-x)`
+  inverts the gauge transformation by `exp x`.
 * `LieDerivation.zero_expGauge`: for `D = 0` the gauge transformation is `exp (ad x)`.
 * `LieHom.map_expGauge`: naturality in the Lie algebra with derivation.
 * `LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub` and `Derivation.matrixGauge_nilpotentExpUnit`:
@@ -217,6 +216,11 @@ theorem expGauge_neg_expGauge (x A : L) : D.expGauge (-x) (D.expGauge x A) = A :
     IsNilpotent.exp_neg_mul_exp_self (D.isNilpotent_gaugeRepresentation hx)] at h
   exact (congrArg Prod.fst h).symm
 
+/-- The gauge transformation by `exp x` inverts the one by `exp (-x)`. -/
+@[simp]
+theorem expGauge_expGauge_neg (x A : L) : D.expGauge x (D.expGauge (-x) A) = A := by
+  simpa using D.expGauge_neg_expGauge (-x) A
+
 end Representation
 
 end Definition
@@ -265,19 +269,15 @@ theorem expGauge_eq_exp_mul_mul_exp_neg_sub (D : LieDerivation K A A)
       -(IsNilpotent.exp x * D (IsNilpotent.exp (-x))) := by
     rw [eq_neg_iff_add_eq_zero, ← hD, IsNilpotent.exp_mul_exp_neg_self hx, hzero]
   rw [D.expGauge_eq_sum hN, hexp]
-  have hexpl (a z : A) (ha : IsNilpotent a) : IsNilpotent.exp (l a) z = IsNilpotent.exp a * z :=
-    IsNilpotent.exp_mulLeft_apply ha z
   have hneg : -l x = l (-x) := by ext; simp [l]
-  rw [pow_zero, one_apply_eq_self, hneg, hexpl _ _ hx, hexpl _ _ hx.neg] at key
+  rw [pow_zero, one_apply_eq_self, hneg, hx.exp_mulLeft_apply, hx.neg.exp_mulLeft_apply] at key
   simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, l,
     LinearMap.mulLeft_apply, mul_one, hzero, zero_add,
-    Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, LieDerivation.coeFn_coe,
-    mul_add, ← mul_assoc] at key
-  simp only [algebraMap_smul, sub_neg_eq_add]
-  rw [add_comm M, key, add_comm]
+    Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, LieDerivation.coeFn_coe] at key
+  simp only [algebraMap_smul]
+  linear_combination (norm := (simp only [mul_add, mul_assoc]; abel)) key
 
 end Associative
-
 
 end LieDerivation
 
@@ -287,22 +287,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R A n : Type*} [CommRing R] [CommRing A] [Algebra R A] [Fintype n] [DecidableEq n]
   (D : Derivation R A A)
-
-variable (n) in
-/-- A derivation `D` of a commutative algebra `A`, applied entrywise, as a derivation of the Lie
-algebra of `n × n` matrices over `A`. -/
-def matrixLieDerivation : LieDerivation R (Matrix n n A) (Matrix n n A) where
-  toLinearMap := (D : A →ₗ[R] A).mapMatrix
-  leibniz' M N := by
-    simp only [Ring.lie_def, LinearMap.mapMatrix_apply, Derivation.coeFn_coe]
-    rw [Matrix.map_sub _ (map_sub D), D.map_matrix_mul, D.map_matrix_mul]
-    abel
-
-/-- `D.matrixLieDerivation n` applies `D` to every entry. -/
-@[simp]
-theorem matrixLieDerivation_apply (M : Matrix n n A) :
-    D.matrixLieDerivation n M = M.map D :=
-  (rfl)
 
 /-- **Comparison with matrices.** For a nilpotent matrix `x`, the gauge action of the invertible
 matrix `exp x` on connection matrices is `LieDerivation.expGauge` for the entrywise derivation. -/

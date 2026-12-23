@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.Algebra.Lie.Sl2.Principal
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 
 /-!
@@ -30,8 +31,10 @@ For `δ = 0` the gauge transformation is `exp (ad x)` (`LieDerivation.zero_expGa
 statement is Kostant's: every element of `f + 𝔟` is carried into the slice `f + ker (ad e)` by
 `exp (ad x)` for exactly one `x ∈ 𝔫`.
 
-The normal form is compatible with maps of differential algebras `B → B'`, since these commute with
-the gauge transformations involved (`LieDerivation.map_expGauge_of_mem_baseChange`).
+The unique `x` is `IsSl2Triple.normalFormGauge`, and the representative `δ + f + q` itself is
+`IsSl2Triple.normalForm`. Both are compatible with maps of differential algebras `B → B'`
+(`IsSl2Triple.map_normalFormGauge`, `IsSl2Triple.map_normalForm`), in particular with every change
+of the coefficient algebra `R` in `R((t))` or `R[[t]]`.
 
 Gauge transformations appear here through their logarithms, as `LieDerivation.expGauge`. The file
 does not identify them with the points of a unipotent algebraic group.
@@ -43,15 +46,28 @@ of the eigenspaces of `ad h` at the integers `≥ 0` and `≥ 2`
 decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the part of weight at least
 `i + 2` onto a complement of `ker (ad e)` in the part of weight at least `i`, injectively for
 `i = 0`; this is the hypothesis of the general slice theorem
-`LieDerivation.existsUnique_mem_baseChange_expGauge_sub_mem`.
+`TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`.
+
+## Main definitions
+
+* `IsSl2Triple.normalFormGauge`: the element `x` whose exponential carries a connection to its
+  normal form.
+* `IsSl2Triple.normalForm`: the normal form of a connection.
 
 ## Main results
 
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
+* `IsSl2Triple.eq_normalFormGauge`: the characterization of the gauge element.
+* `IsSl2Triple.map_normalFormGauge` and `IsSl2Triple.map_normalForm`: naturality in the differential
+  algebra.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
   normal form.
+* `TauCeti.normalFormGauge_mem_positiveNilradical`,
+  `TauCeti.normalForm_sub_mem_ker_ad_e_of_sub_mem_borelSubalgebra` and
+  `TauCeti.eq_normalFormGauge_of_mem_positiveNilradical`: the gauge element and the normal form for
+  a principal triple, in terms of `𝔟` and `𝔫`.
 
 ## References
 
@@ -83,6 +99,13 @@ theorem ker_ad_e_le_layer_zero (t : IsSl2Triple h e f) :
   simpa [ad] using LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer (R := K) h
     (Int.natCast_nonneg n)
 
+omit [CharZero K] [FiniteDimensional K 𝔤] in
+/-- The nilnegative element has weight at least `-2`. -/
+theorem mem_layer_neg_two (t : IsSl2Triple h e f) :
+    f ∈ (LieFiltration.ofEigenspaceAd K h).layer (-2) := by
+  refine LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl ?_
+  simp [t.lie_lie_smul_f K]
+
 /-- **Transversality of the slice, existence.** An element `b` of weight at least `i` becomes an
 element of the centralizer of `e` after adding `⁅y, f⁆` for some `y` of weight at least `i + 2`. -/
 theorem exists_mem_layer_add_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {i : ℤ} {b : 𝔤}
@@ -91,16 +114,13 @@ theorem exists_mem_layer_add_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {i : ℤ} 
   have hle : (LieFiltration.ofEigenspaceAd K h).layer i ≤
       ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).map (ad K 𝔤 f) ⊔ (ad K 𝔤 e).ker := by
     refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj z hz ↦ ?_
+    have hj' : -((j + 2 : ℤ) : K) + 2 = -(j : K) := by push_cast; ring
     have hz' := t.symm.eigenspace_add_two_le_map_toEnd_e_sup_ker_toEnd_f (K := K) (M := 𝔤)
-      (-(j + 2 : ℤ)) (x := z) (by
-        rw [Module.End.mem_eigenspace_iff] at hz ⊢
-        simp_all)
+      (-((j + 2 : ℤ) : K)) (by rwa [hj', ← eigenspace_ad_eq_eigenspace_toEnd_neg])
     refine (sup_le_sup (Submodule.map_mono fun w hw ↦ ?_) inf_le_left :
       _ ≤ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).map (ad K 𝔤 f) ⊔ (ad K 𝔤 e).ker) hz'
     refine LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h (add_le_add_left hj 2) ?_
-    rw [Module.End.mem_eigenspace_iff, LieModule.toEnd_apply_apply, neg_lie, neg_smul,
-      neg_inj] at hw
-    rwa [Module.End.mem_eigenspace_iff]
+    rwa [eigenspace_ad_eq_eigenspace_toEnd_neg]
   obtain ⟨_, ⟨y, hy, rfl⟩, v, hv, rfl⟩ := Submodule.mem_sup.1 (hle hb)
   refine ⟨y, hy, ?_⟩
   rwa [ad_apply, ← lie_skew, add_right_comm, neg_add_cancel, zero_add]
@@ -138,11 +158,114 @@ theorem existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e (t : IsSl2Triple h 
     ∃! x, x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B ∧
       (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a - 1 ⊗ₜ f ∈ (ad K 𝔤 e).ker.baseChange B := by
   obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  refine LieDerivation.existsUnique_mem_baseChange_expGauge_sub_mem hM hN ?_
+  exact existsUnique_mem_baseChange_expGauge_sub_mem hM hN t.mem_layer_neg_two
     (fun i _ b hb ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e hb)
     (fun y ↦ t.eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e) δ ha
-  refine LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl ?_
-  simp [t.lie_lie_smul_f K]
+
+/-! ### The gauge element and the normal form -/
+
+section NormalForm
+
+variable {B : Type*} [CommRing B] [Algebra K B]
+
+open Classical in
+/-- **The gauge element of the Drinfeld–Sokolov normal form.** For a connection `δ + a` with `a - f`
+of nonnegative weight, this is the unique `x` of weight at least `2` whose exponential gauge
+transformation carries `δ + a` into `δ + f + B ⊗ ker (ad e)`. For all other `a` it takes the junk
+value `0` (`IsSl2Triple.normalFormGauge_of_notMem`). -/
+noncomputable def normalFormGauge (t : IsSl2Triple h e f) (δ : Derivation K B B) (a : B ⊗[K] 𝔤) :
+    B ⊗[K] 𝔤 :=
+  if ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B then
+    (t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha).exists.choose
+  else 0
+
+/-- **The Drinfeld–Sokolov normal form of a connection.** The connection `δ + t.normalForm δ a` is
+the gauge transform of `δ + a` by the exponential of `t.normalFormGauge δ a`. If `a - f` does not
+have nonnegative weight, then this is the junk value `a`. -/
+noncomputable def normalForm (t : IsSl2Triple h e f) (δ : Derivation K B B) (a : B ⊗[K] 𝔤) :
+    B ⊗[K] 𝔤 :=
+  (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (t.normalFormGauge δ a) a
+
+/-- The normal form is the gauge transform by the exponential of the gauge element. -/
+theorem normalForm_def (t : IsSl2Triple h e f) (δ : Derivation K B B) (a : B ⊗[K] 𝔤) :
+    t.normalForm δ a = (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (t.normalFormGauge δ a) a :=
+  (rfl)
+
+/-- If `a - f` does not have nonnegative weight, then the gauge element is `0`. -/
+theorem normalFormGauge_of_notMem (t : IsSl2Triple h e f) (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∉ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    t.normalFormGauge δ a = 0 :=
+  dite_eq_right ha
+
+/-- The gauge element has weight at least `2`. -/
+theorem normalFormGauge_mem_layer_two (t : IsSl2Triple h e f) (δ : Derivation K B B)
+    (a : B ⊗[K] 𝔤) :
+    t.normalFormGauge δ a ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B := by
+  rw [normalFormGauge]
+  split_ifs with ha
+  · exact (t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha).exists.choose_spec.1
+  · exact zero_mem _
+
+/-- The normal form of a connection `δ + a` with `a - f` of nonnegative weight lies in
+`δ + f + B ⊗ ker (ad e)`. -/
+theorem normalForm_sub_mem_ker_ad_e (t : IsSl2Triple h e f) (δ : Derivation K B B)
+    {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    t.normalForm δ a - 1 ⊗ₜ f ∈ (ad K 𝔤 e).ker.baseChange B := by
+  rw [normalForm, normalFormGauge, dite_eq_left ha]
+  exact (t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha).exists.choose_spec.2
+
+/-- **Characterization of the gauge element.** An element `x` of weight at least `2` whose
+exponential carries `δ + a` into `δ + f + B ⊗ ker (ad e)` is the gauge element of `a`. -/
+theorem eq_normalFormGauge (t : IsSl2Triple h e f) (δ : Derivation K B B) {a x : B ⊗[K] 𝔤}
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B)
+    (hxa : (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a - 1 ⊗ₜ f ∈
+      (ad K 𝔤 e).ker.baseChange B) :
+    x = t.normalFormGauge δ a := by
+  have ha := (expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two t.mem_layer_neg_two δ hx).1
+    (Submodule.baseChange_mono B t.ker_ad_e_le_layer_zero hxa)
+  exact (t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha).unique ⟨hx, hxa⟩
+    ⟨t.normalFormGauge_mem_layer_two δ a, t.normalForm_sub_mem_ker_ad_e δ ha⟩
+
+variable {B' : Type*} [CommRing B'] [Algebra K B'] {δ : Derivation K B B}
+  {δ' : Derivation K B' B'}
+
+/-- The image of the normal form under a map `g : B → B'` of differential algebras is the gauge
+transform of the image of `a` by the exponential of the image of the gauge element. -/
+private theorem map_normalForm_eq_expGauge (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
+    (hg : ∀ b, δ' (g b) = g (δ b)) (a : B ⊗[K] 𝔤) :
+    ExtendScalars.map g LieHom.id (t.normalForm δ a) =
+      (Lie.Derivation.ofDerivation 𝔤 δ').expGauge
+        (ExtendScalars.map g LieHom.id (t.normalFormGauge δ a))
+        (ExtendScalars.map g LieHom.id a) := by
+  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  exact map_expGauge_of_mem_baseChange hM hN zero_lt_two g hg
+    (t.normalFormGauge_mem_layer_two δ a) a
+
+/-- **Naturality of the gauge element.** A map `g : B → B'` of differential algebras carries the
+gauge element of `a` to the gauge element of the image of `a`. -/
+theorem map_normalFormGauge (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
+    (hg : ∀ b, δ' (g b) = g (δ b)) {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    ExtendScalars.map g LieHom.id (t.normalFormGauge δ a) =
+      t.normalFormGauge δ' (ExtendScalars.map g LieHom.id a) := by
+  refine t.eq_normalFormGauge δ' (ExtendScalars.map_mem_baseChange g (fun _ h ↦ h)
+    (t.normalFormGauge_mem_layer_two δ a)) ?_
+  have h := ExtendScalars.map_mem_baseChange (f := LieHom.id) (q := (ad K 𝔤 e).ker) g
+    (fun _ h ↦ h) (t.normalForm_sub_mem_ker_ad_e δ ha)
+  rwa [map_sub, ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply,
+    t.map_normalForm_eq_expGauge g hg] at h
+
+/-- **Naturality of the normal form.** A map `g : B → B'` of differential algebras carries the
+normal form of `a` to the normal form of the image of `a`. -/
+theorem map_normalForm (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
+    (hg : ∀ b, δ' (g b) = g (δ b)) {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    ExtendScalars.map g LieHom.id (t.normalForm δ a) =
+      t.normalForm δ' (ExtendScalars.map g LieHom.id a) := by
+  rw [t.map_normalForm_eq_expGauge g hg, t.map_normalFormGauge g hg ha, normalForm]
+
+end NormalForm
 
 end IsSl2Triple
 
@@ -155,19 +278,20 @@ variable {K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K �
   [LieModule.IsTriangularizable K H 𝔤] (b : (rootSystem H).Base) {e f : 𝔤}
 
 /-- For the principal grading, the part of weight at least `0` is the Borel subalgebra. -/
-theorem ofEigenspaceAd_twoWeylVector_flip_layer_zero :
+theorem ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra :
     (LieFiltration.ofEigenspaceAd K
       ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0 =
         (borelSubalgebra H b).toSubmodule := by
-  rw [LieFiltration.ofEigenspaceAd_layer, iSup_eigenspace_ad_twoWeylVector_flip_nonneg]
+  rw [LieFiltration.ofEigenspaceAd_layer,
+    iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra]
 
 /-- For the principal grading, the part of weight at least `2` is the positive nilradical, since
 there are no odd weights. -/
-theorem ofEigenspaceAd_twoWeylVector_flip_layer_two :
+theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
     (LieFiltration.ofEigenspaceAd K
       ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 2 =
         (positiveNilradical H b).toSubmodule := by
-  rw [← iSup_eigenspace_ad_twoWeylVector_flip_pos]
+  rw [← iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical]
   refine le_antisymm (LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦
     le_iSup₂_of_le j (by omega) le_rfl) (iSup₂_le fun j hj ↦ ?_)
   obtain rfl | hj := (Int.add_one_le_of_lt hj).eq_or_lt
@@ -189,8 +313,40 @@ theorem existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e
     (ha : a - 1 ⊗ₜ f ∈ (borelSubalgebra H b).toSubmodule.baseChange B) :
     ∃! x, x ∈ (positiveNilradical H b).toSubmodule.baseChange B ∧
       (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a - 1 ⊗ₜ f ∈ (ad K 𝔤 e).ker.baseChange B := by
-  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero] at ha
-  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two]
+  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra] at ha
+  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
   exact t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha
+
+variable {B : Type*} [CommRing B] [Algebra K B]
+
+/-- For a principal triple, the gauge element of the normal form lies in `B ⊗ 𝔫`. -/
+theorem normalFormGauge_mem_positiveNilradical
+    (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
+    (δ : Derivation K B B) (a : B ⊗[K] 𝔤) :
+    t.normalFormGauge δ a ∈ (positiveNilradical H b).toSubmodule.baseChange B := by
+  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
+  exact t.normalFormGauge_mem_layer_two δ a
+
+/-- For a principal triple, the normal form of a connection `δ + f + v` with `v ∈ B ⊗ 𝔟` lies in
+`δ + f + B ⊗ ker (ad e)`. -/
+theorem normalForm_sub_mem_ker_ad_e_of_sub_mem_borelSubalgebra
+    (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
+    (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ (borelSubalgebra H b).toSubmodule.baseChange B) :
+    t.normalForm δ a - 1 ⊗ₜ f ∈ (ad K 𝔤 e).ker.baseChange B := by
+  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra] at ha
+  exact t.normalForm_sub_mem_ker_ad_e δ ha
+
+/-- For a principal triple, an element `x ∈ B ⊗ 𝔫` whose exponential carries `δ + a` into
+`δ + f + B ⊗ ker (ad e)` is the gauge element of `a`. -/
+theorem eq_normalFormGauge_of_mem_positiveNilradical
+    (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
+    (δ : Derivation K B B) {a x : B ⊗[K] 𝔤}
+    (hx : x ∈ (positiveNilradical H b).toSubmodule.baseChange B)
+    (hxa : (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a - 1 ⊗ₜ f ∈
+      (ad K 𝔤 e).ker.baseChange B) :
+    x = t.normalFormGauge δ a := by
+  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical] at hx
+  exact t.eq_normalFormGauge δ hx hxa
 
 end TauCeti

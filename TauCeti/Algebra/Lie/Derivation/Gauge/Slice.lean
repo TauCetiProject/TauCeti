@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.Algebra.Lie.Filtration.Operations
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
@@ -37,16 +38,19 @@ condition improves an approximate solution by one step, and the second makes sol
 
 The last section extends scalars. The hypotheses are imposed on a Lie algebra `𝔤` over `K`, and the
 conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every flat commutative `K`-algebra
-`B` with a derivation `δ` (`LieDerivation.existsUnique_mem_baseChange_expGauge_sub_mem`).
+`B` with a derivation `δ` (`TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`).
 
 ## Main results
 
 * `LieDerivation.expGauge_sub_expGauge_sub_lie_mem_layer`: the leading term of the difference of two
   gauge transforms.
+* `LieDerivation.expGauge_sub_mem_layer_zero_iff`: a gauge transformation by `exp x`, for `x` in
+  layer `d`, preserves the connections `D + a` with `a - f` in layer `0`.
 * `LieDerivation.existsUnique_mem_layer_expGauge_sub_mem`: the slice theorem.
-* `LieDerivation.existsUnique_mem_baseChange_expGauge_sub_mem`: the slice theorem after extension of
-  scalars to a differential algebra.
-* `LieDerivation.map_expGauge_of_mem_baseChange`: naturality in the differential algebra.
+* `TauCeti.expGauge_sub_mem_baseChange_layer_zero_iff` and
+  `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous two statements after
+  extension of scalars to a differential algebra.
+* `TauCeti.map_expGauge_of_mem_baseChange`: naturality in the differential algebra.
 
 ## References
 
@@ -67,10 +71,10 @@ variable {K A L : Type*} [CommRing K] [Algebra ℚ K] [CommRing A] [Algebra K A]
   [LieAlgebra K L] [LieAlgebra A L] [IsScalarTower K A L] (D : LieDerivation K L L)
   {F : LieFiltration ℤ A L} {d : ℤ} {f : L}
 
-/-- **The leading term of the difference of two gauge transforms.** Let `D` preserve the layers of
-`F`, let `f` lie in layer `-d` and `a - f` in layer `0`. If `x` and `y` lie in layer `d` and `x - y`
-in layer `m`, then the gauge transforms of `a` by `exp x` and `exp y` differ by `⁅x - y, f⁆` modulo
-layer `m`. -/
+/-- **The leading term of the difference of two gauge transforms.** Let `d ≥ 0`, let `D` preserve
+the layers of `F`, and let `f` lie in layer `-d` and `a - f` in layer `0`. If `x` and `y` are
+`ad`-nilpotent elements of layer `d` and `x - y` lies in layer `m`, then the gauge transforms of `a`
+by `exp x` and `exp y` differ by `⁅x - y, f⁆` modulo layer `m`. -/
 theorem expGauge_sub_expGauge_sub_lie_mem_layer (hD : ∀ i, ∀ x ∈ F.layer i, D x ∈ F.layer i)
     (hd : 0 ≤ d) (hf : f ∈ F.layer (-d)) {a : L} (ha : a - f ∈ F.layer 0) {x y : L}
     (hx : x ∈ F.layer d) (hy : y ∈ F.layer d) (hxn : IsNilpotent (LieAlgebra.ad K L x))
@@ -112,6 +116,26 @@ theorem expGauge_sub_expGauge_sub_lie_mem_layer (hD : ∀ i, ∀ x ∈ F.layer i
   refine add_mem (sum_mem fun n _ ↦ ?_) (by simpa [v, hvsub, P] using hv hxy)
   rw [← smul_sub]
   exact (F.layer m).smul_of_tower_mem _ (hPsub n)
+
+/-- Let `d ≥ 0`, let `D` preserve the layers of `F`, and let `f` lie in layer `-d`. For `x` in layer
+`d`, the gauge transformation by `exp x` preserves the set of connections `D + a` with `a - f` in
+layer `0`, in both directions. -/
+theorem expGauge_sub_mem_layer_zero_iff (hD : ∀ i, ∀ x ∈ F.layer i, D x ∈ F.layer i)
+    (hd : 0 ≤ d) (hf : f ∈ F.layer (-d)) {a x : L} (hx : x ∈ F.layer d) :
+    D.expGauge x a - f ∈ F.layer 0 ↔ a - f ∈ F.layer 0 := by
+  by_cases hxn : IsNilpotent (LieAlgebra.ad K L x)
+  swap
+  · rw [D.expGauge_of_not_isNilpotent hxn]
+  have key {a x : L} (hx : x ∈ F.layer d) (hxn : IsNilpotent (LieAlgebra.ad K L x))
+      (ha : a - f ∈ F.layer 0) : D.expGauge x a - f ∈ F.layer 0 := by
+    have h := F.antitone hd (D.expGauge_sub_expGauge_sub_lie_mem_layer hD hd hf ha hx (zero_mem _)
+      hxn (by simp) (m := d) (by simpa using hx))
+    have h' : ⁅x, f⁆ ∈ F.layer 0 := add_neg_cancel d ▸ F.lie_mem hx hf
+    convert add_mem (add_mem h h') ha using 1
+    simp only [expGauge_zero_left, sub_zero]
+    abel
+  refine ⟨fun h ↦ ?_, key hx hxn⟩
+  simpa using key (neg_mem hx) (by rw [map_neg]; exact hxn.neg) h
 
 /-- **The slice theorem for the exponential gauge action.** Let `D` preserve the layers of `F`,
 which has a full and a vanishing layer, let `f` lie in layer `-d`, and let `V` be transverse to
@@ -168,12 +192,91 @@ theorem existsUnique_mem_layer_expGauge_sub_mem {M N : ℤ} (hM : F.layer M = �
         exact F.antitone (by push_cast; omega) hz
     exact sub_eq_zero.1 (hbot (by omega) (key N.toNat))
 
+end LieDerivation
+
+namespace TauCeti
+
 /-! ### Extension of scalars to a differential algebra -/
 
 section BaseChange
 
 variable {K 𝔤 : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   {F : LieFiltration ℤ K 𝔤} {d : ℤ} {f : 𝔤}
+
+omit [Algebra ℚ K] in
+/-- The derivation `δ ⊗ 1` of `B ⊗ 𝔤` preserves the extension of scalars of every submodule. -/
+private theorem ofDerivation_mem_baseChange (p : Submodule K 𝔤) {B : Type*} [CommRing B]
+    [Algebra K B] (δ : Derivation K B B) {x : B ⊗[K] 𝔤} (hx : x ∈ p.baseChange B) :
+    Lie.Derivation.ofDerivation 𝔤 δ x ∈ p.baseChange B := by
+  simpa only [Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_def, Submodule.map_id] using
+    Submodule.map_mem_baseChange p δ.toLinearMap LinearMap.id hx
+
+omit [Algebra ℚ K] in
+/-- If every `b ∈ p` can be moved into `V` by adding `⁅y, f⁆` for some `y ∈ q`, then the same holds
+after extension of scalars. -/
+private theorem exists_mem_baseChange_add_lie_mem {p q V : Submodule K 𝔤}
+    (h : ∀ b ∈ p, ∃ y ∈ q, b + ⁅y, f⁆ ∈ V) {B : Type*} [CommRing B] [Algebra K B]
+    {b : B ⊗[K] 𝔤} (hb : b ∈ p.baseChange B) :
+    ∃ y ∈ q.baseChange B, b + ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B := by
+  rw [Submodule.baseChange_eq_span] at hb
+  induction hb using Submodule.span_induction with
+  | mem b hb =>
+    obtain ⟨z, hz, rfl⟩ := hb
+    obtain ⟨y, hy, hyV⟩ := h z hz
+    refine ⟨1 ⊗ₜ y, Submodule.tmul_mem_baseChange_of_mem _ hy, ?_⟩
+    simpa [TensorProduct.tmul_add] using Submodule.tmul_mem_baseChange_of_mem (1 : B) hyV
+  | zero => exact ⟨0, zero_mem _, by simp⟩
+  | add b b' _ _ hb hb' =>
+    obtain ⟨y, hy, hyV⟩ := hb
+    obtain ⟨y', hy', hyV'⟩ := hb'
+    exact ⟨y + y', add_mem hy hy', by
+      simpa only [add_lie, add_add_add_comm] using add_mem hyV hyV'⟩
+  | smul c b _ hb =>
+    obtain ⟨y, hy, hyV⟩ := hb
+    exact ⟨c • y, Submodule.smul_mem _ c hy, by
+      simpa only [smul_lie, smul_add] using Submodule.smul_mem _ c hyV⟩
+
+omit [Algebra ℚ K] in
+/-- If `z ↦ ⁅z, f⁆` is injective from `p` to `𝔤 ⧸ V`, then it stays so after extension of scalars to
+a flat algebra. -/
+private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
+    (h : ∀ y ∈ p, ⁅y, f⁆ ∈ V → y = 0) {B : Type*} [CommRing B] [Algebra K B] [Module.Flat K B]
+    {y : B ⊗[K] 𝔤} (hy : y ∈ p.baseChange B) (hyV : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B) :
+    y = 0 := by
+  obtain ⟨y, rfl⟩ := hy
+  let g : p →ₗ[K] 𝔤 ⧸ V :=
+    V.mkQ ∘ₗ (LieAlgebra.ad K 𝔤 : 𝔤 →ₗ[K] Module.End K 𝔤).flip f ∘ₗ p.subtype
+  have hg : Function.Injective g := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro z hz
+    exact Subtype.ext (h z z.property (by simpa [g] using hz))
+  have key (y : B ⊗[K] p) :
+      V.mkQ.lTensor B ⁅p.subtype.baseChange B y, 1 ⊗ₜ f⁆ = g.lTensor B y := by
+    induction y with
+    | add y y' hy hy' => simp only [map_add, add_lie, hy, hy']
+    | tmul b z => simp [g]
+  have hker : V.baseChange B ≤ LinearMap.ker (V.mkQ.baseChange B) := by
+    rw [Submodule.baseChange_eq_span, Submodule.span_le]
+    rintro _ ⟨v, hv, rfl⟩
+    simp [(Submodule.Quotient.mk_eq_zero V).2 hv]
+  have hy0 : y = 0 := Module.Flat.lTensor_preserves_injective_linearMap g hg <| by
+    rw [map_zero, ← key]
+    exact hker hyV
+  rw [hy0, map_zero]
+
+/-- For `x` in the extension of layer `d ≥ 0`, the gauge transformation by `exp x` preserves the set
+of connections `δ + a` with `a - f` in the extension of layer `0`, in both directions. -/
+theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.layer (-d))
+    {B : Type*} [CommRing B] [Algebra K B] (δ : Derivation K B B) {a x : B ⊗[K] 𝔤}
+    (hx : x ∈ (F.layer d).baseChange B) :
+    (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B ↔
+      a - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B := by
+  simp only [← F.baseChange_layer B] at hx ⊢
+  refine LieDerivation.expGauge_sub_mem_layer_zero_iff _ (fun i x hx ↦ ?_) hd ?_ hx
+  · rw [LieFiltration.baseChange_layer] at hx ⊢
+    exact ofDerivation_mem_baseChange _ δ hx
+  · rw [LieFiltration.baseChange_layer]
+    exact Submodule.tmul_mem_baseChange_of_mem _ hf
 
 /-- **The slice theorem after extension of scalars.** Let `F`, `f` and `V` in a Lie algebra `𝔤` over
 `K` satisfy the hypotheses of `LieDerivation.existsUnique_mem_layer_expGauge_sub_mem`, and let `δ`
@@ -189,54 +292,14 @@ theorem existsUnique_mem_baseChange_expGauge_sub_mem {M N : ℤ} (hM : F.layer M
     ∃! x, x ∈ (F.layer d).baseChange B ∧
       (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a - 1 ⊗ₜ f ∈ V.baseChange B := by
   rw [← F.baseChange_layer B] at ha ⊢
-  refine existsUnique_mem_layer_expGauge_sub_mem _ (F.baseChange_layer_eq_top B hM)
+  refine LieDerivation.existsUnique_mem_layer_expGauge_sub_mem _ (F.baseChange_layer_eq_top B hM)
     (F.baseChange_layer_eq_bot B hN) (fun i x hx ↦ ?_) ?_ (fun i hi b hb ↦ ?_)
     (fun y hy hyV ↦ ?_) ha
-  · rw [LieFiltration.baseChange_layer] at hx ⊢
-    simpa [LinearMap.rTensor] using
-      Submodule.map_mem_baseChange (F.layer i) δ.toLinearMap LinearMap.id hx
-  · rw [LieFiltration.baseChange_layer]
-    exact Submodule.tmul_mem_baseChange_of_mem _ hf
-  · rw [LieFiltration.baseChange_layer, Submodule.baseChange_eq_span] at hb
-    induction hb using Submodule.span_induction with
-    | mem b hb =>
-      obtain ⟨z, hz, rfl⟩ := hb
-      obtain ⟨y, hy, hyV⟩ := hsurj i hi z hz
-      rw [LieFiltration.baseChange_layer]
-      refine ⟨1 ⊗ₜ y, Submodule.tmul_mem_baseChange_of_mem _ hy, ?_⟩
-      simpa [TensorProduct.tmul_add] using Submodule.tmul_mem_baseChange_of_mem (1 : B) hyV
-    | zero => exact ⟨0, zero_mem _, by simp⟩
-    | add b b' _ _ hb hb' =>
-      obtain ⟨y, hy, hyV⟩ := hb
-      obtain ⟨y', hy', hyV'⟩ := hb'
-      exact ⟨y + y', add_mem hy hy', by
-        simpa only [add_lie, add_add_add_comm] using add_mem hyV hyV'⟩
-    | smul c b _ hb =>
-      obtain ⟨y, hy, hyV⟩ := hb
-      exact ⟨c • y, Submodule.smul_mem _ c hy, by
-        simpa only [smul_lie, smul_add] using Submodule.smul_mem _ c hyV⟩
-  · rw [LieFiltration.baseChange_layer] at hy
-    obtain ⟨y, rfl⟩ := hy
-    -- By flatness `z ↦ ⁅z, f⁆` stays injective from layer `d` to `𝔤 ⧸ V` after base change.
-    let g : F.layer d →ₗ[K] 𝔤 ⧸ V := V.mkQ ∘ₗ (LieAlgebra.ad K 𝔤 : 𝔤 →ₗ[K] Module.End K 𝔤).flip f ∘ₗ
-      (F.layer d).subtype
-    have hg : Function.Injective g := by
-      rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-      intro z hz
-      exact Subtype.ext (hinj z z.property (by simpa [g] using hz))
-    have key (y : B ⊗[K] F.layer d) :
-        V.mkQ.lTensor B ⁅(F.layer d).subtype.baseChange B y, 1 ⊗ₜ f⁆ = g.lTensor B y := by
-      induction y with
-      | add y y' hy hy' => simp only [map_add, add_lie, hy, hy']
-      | tmul b z => simp [g]
-    have hker : V.baseChange B ≤ LinearMap.ker (V.mkQ.baseChange B) := by
-      rw [Submodule.baseChange_eq_span, Submodule.span_le]
-      rintro _ ⟨v, hv, rfl⟩
-      simp [(Submodule.Quotient.mk_eq_zero V).2 hv]
-    have hy0 : y = 0 := Module.Flat.lTensor_preserves_injective_linearMap g hg <| by
-      rw [map_zero, ← key]
-      exact hker hyV
-    rw [hy0, map_zero]
+  all_goals simp only [LieFiltration.baseChange_layer] at *
+  · exact ofDerivation_mem_baseChange _ δ hx
+  · exact Submodule.tmul_mem_baseChange_of_mem _ hf
+  · exact exists_mem_baseChange_add_lie_mem (hsurj i hi) hb
+  · exact eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV
 
 /-- **Naturality in the differential algebra.** A map `g : B → B'` of `K`-algebras with derivations
 carries the gauge transform of `a` by `exp x`, for `x` in the extension of a layer of positive
@@ -249,9 +312,8 @@ theorem map_expGauge_of_mem_baseChange {M N : ℤ} (hM : F.layer M = ⊤) (hN : 
     LieAlgebra.ExtendScalars.map g LieHom.id ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a) =
       (Lie.Derivation.ofDerivation 𝔤 δ').expGauge (LieAlgebra.ExtendScalars.map g LieHom.id x)
         (LieAlgebra.ExtendScalars.map g LieHom.id a) := by
-  have hgx : LieAlgebra.ExtendScalars.map g LieHom.id x ∈ (F.layer d).baseChange B' := by
-    have h := Submodule.map_mem_baseChange (F.layer d) g.toLinearMap LinearMap.id hx
-    rwa [Submodule.map_id] at h
+  have hgx : LieAlgebra.ExtendScalars.map g LieHom.id x ∈ (F.layer d).baseChange B' :=
+    LieAlgebra.ExtendScalars.map_mem_baseChange g (fun _ h ↦ h) hx
   have hcomm (y : B ⊗[K] 𝔤) : Lie.Derivation.ofDerivation 𝔤 δ'
         (LieAlgebra.ExtendScalars.map g LieHom.id y) =
       LieAlgebra.ExtendScalars.map g LieHom.id (Lie.Derivation.ofDerivation 𝔤 δ y) := by
@@ -266,4 +328,4 @@ theorem map_expGauge_of_mem_baseChange {M N : ℤ} (hM : F.layer M = ⊤) (hN : 
 
 end BaseChange
 
-end LieDerivation
+end TauCeti

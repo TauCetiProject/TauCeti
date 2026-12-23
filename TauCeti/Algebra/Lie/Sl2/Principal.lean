@@ -71,8 +71,8 @@ every simple root takes the value `2` at `h`, that is, when `h = 2ρ^∨`
 
 **The positive nilradical.** The principal grading puts the root space of a positive root `α` in
 degree `2 ht(α) > 0`, so the positive nilradical `n⁺` lies in positive degree
-(`TauCeti.iSup_eigenspace_ad_twoWeylVector_flip_pos`). An element of positive
-degree acts nilpotently on every finite-dimensional module, so every element of `n⁺` does
+(`TauCeti.iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical`). An element of
+positive degree acts nilpotently on every finite-dimensional module, so every element of `n⁺` does
 (`TauCeti.isNilpotent_toEnd_of_mem_positiveNilradical`). A sum of nonzero simple root
 vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
 (`TauCeti.exists_mem_positiveNilradical_isCentralizerRegular`).
@@ -82,9 +82,9 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
 * `TauCeti.root_apply_twoWeylVector_flip`: every simple root takes the value `2` at `2ρ^∨`.
 * `TauCeti.root_apply_twoWeylVector_flip_eq_two_mul_height`: a root takes the value twice its
   height at `2ρ^∨`.
-* `TauCeti.iSup_eigenspace_ad_twoWeylVector_flip_pos` and
-  `TauCeti.iSup_eigenspace_ad_twoWeylVector_flip_nonneg`: `n⁺` is the part of positive degree and
-  the Borel subalgebra the part of nonnegative degree.
+* `TauCeti.iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical` and
+  `TauCeti.iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra`: `n⁺` is the part of
+  positive degree and the Borel subalgebra the part of nonnegative degree.
 * `TauCeti.root_apply_twoWeylVector_flip_ne_zero` and
   `TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot`: no root vanishes at `2ρ^∨`, and the
   eigenvalues of `ad (2ρ^∨)` are even integers.
@@ -151,7 +151,7 @@ theorem root_apply_twoWeylVector_flip_eq_two_mul_height (i : H.root) :
 /-- **The positive nilradical is the part of positive principal degree.** The positive nilradical
 `n⁺` is the sum of the eigenspaces of `ad (2ρ^∨)` at the positive integers: a root `α` takes the
 value `2 ht(α)` at `2ρ^∨`. -/
-theorem iSup_eigenspace_ad_twoWeylVector_flip_pos :
+theorem iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical :
     ⨆ (j : ℤ) (_ : 0 < j),
       (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace (j : K) =
         (positiveNilradical H b).toSubmodule := by
@@ -206,11 +206,12 @@ theorem eigenspace_ad_twoWeylVector_flip_eq_bot {μ : K} (hμ : ∀ n : ℤ, μ 
 
 /-- **The Borel subalgebra is the part of nonnegative principal degree.** The Borel subalgebra
 `𝔟 = H + n⁺` is the sum of the eigenspaces of `ad (2ρ^∨)` at the nonnegative integers. -/
-theorem iSup_eigenspace_ad_twoWeylVector_flip_nonneg :
+theorem iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra :
     ⨆ (j : ℤ) (_ : 0 ≤ j),
       (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace (j : K) =
         (borelSubalgebra H b).toSubmodule := by
-  rw [borelSubalgebra_toSubmodule, ← iSup_eigenspace_ad_twoWeylVector_flip_pos,
+  rw [borelSubalgebra_toSubmodule,
+    ← iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical,
     ← H.ker_ad_eq_toSubmodule_of_forall_root_apply_ne_zero
       fun α hα ↦ root_apply_twoWeylVector_flip_ne_zero b ⟨α, hα⟩, ← Module.End.eigenspace_zero]
   simp only [le_iff_eq_or_lt, iSup_or, iSup_sup_eq, iSup_iSup_eq_right, Int.cast_zero]
@@ -457,7 +458,7 @@ theorem isNilpotent_toEnd_of_mem_positiveNilradical {M : Type*} [AddCommGroup M]
     (hx : x ∈ positiveNilradical H b) : IsNilpotent (toEnd K L M x) := by
   have := HasUniqueDiv.of_isTorsionFree K M
   exact isNilpotent_toEnd_of_mem_iSup_eigenspace_ad
-    ((iSup_eigenspace_ad_twoWeylVector_flip_pos b).ge hx)
+    ((iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical b).ge hx)
 
 variable (b) in
 /-- **The positive nilradical contains a regular element.** A sum of nonzero simple root vectors is
