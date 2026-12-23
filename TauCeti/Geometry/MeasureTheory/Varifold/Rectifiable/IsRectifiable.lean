@@ -15,10 +15,14 @@ import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 
 A `k`-varifold `V` on an open subset `W` of a Euclidean space is *rectifiable*
 (`Euclidean.IsRectifiable`) when it is `v(S, θ)` for a countably `k`-rectifiable null-measurable set
-`S` and an almost everywhere measurable multiplicity `θ`, and *integral* (`Euclidean.IsIntegral`)
-when `θ` can be taken with values in `ℕ`. As for every varifold in this library, finiteness on
-compact sets is the separate hypothesis `IsFiniteMeasureOnCompacts V`; it says that `θ` is locally
-integrable on `S` (`Euclidean.isFiniteMeasureOnCompacts_rectifiableVarifold_iff`).
+`S` and an almost everywhere measurable multiplicity `θ`, and *integral*
+(`Euclidean.IsIntegerRectifiable`) when `θ` can be taken with values in `ℕ`. As for every varifold
+in this library, finiteness on compact sets is the separate hypothesis
+`IsFiniteMeasureOnCompacts V`; it says that `θ` is locally integrable on `S`
+(`Euclidean.isFiniteMeasureOnCompacts_rectifiableVarifold_iff`).
+
+The name `IsIntegerRectifiable` agrees with `Distribution.IsIntegerRectifiable`, the corresponding
+notion for currents, and avoids a clash with Mathlib's `IsIntegral` (integrality over a ring).
 
 When `V` is finite on compact sets the data can be normalised: `S` can be taken Borel and contained
 in `W`, and `θ` Borel, and positive and finite on `S` (`Euclidean.IsRectifiable.exists_normalized`).
@@ -26,27 +30,29 @@ So the rectifiable varifolds that are finite on compact sets are the rectifiable
 references. Without this hypothesis `θ` may be infinite.
 
 The multiplicity is unique almost everywhere, so `v(S, θ)` is integral exactly when `θ` is
-integer-valued almost everywhere on `S ∩ W` (`Euclidean.isIntegral_rectifiableVarifold_iff`), and a
-rectifiable varifold is determined by its weight (`Euclidean.IsRectifiable.eq_of_weight_eq`).
+integer-valued almost everywhere on `S ∩ W`
+(`Euclidean.isIntegerRectifiable_rectifiableVarifold_iff`), and a rectifiable varifold is determined
+by its weight (`Euclidean.IsRectifiable.eq_of_weight_eq`).
 
 Both classes contain the varifolds given by countably many immersions `f j` of measurable sets
 `U j ⊆ ℝ^k`, injective or not, and a multiplicity on the union of their images, whose planes are the
 tangent planes of the pieces (`Euclidean.IsRectifiable.of_immersions`,
-`Euclidean.IsIntegral.of_immersions`). In particular this holds for differentiable, for instance
-`C¹`, immersions of open sets (`Euclidean.IsRectifiable.of_differentiableOn`,
-`Euclidean.IsIntegral.of_differentiableOn`).
+`Euclidean.IsIntegerRectifiable.of_immersions`). In particular this holds for differentiable, for
+instance `C¹`, immersions of open sets (`Euclidean.IsRectifiable.of_differentiableOn`,
+`Euclidean.IsIntegerRectifiable.of_differentiableOn`).
 
 ## Main declarations
 
-* `Euclidean.IsRectifiable`, `Euclidean.IsIntegral`: rectifiable and integral varifolds.
-* `Euclidean.IsRectifiable.add`, `Euclidean.IsIntegral.add`: closure under addition.
-* `Euclidean.IsRectifiable.smul`, `Euclidean.IsIntegral.smul`: closure under scalar multiples, by
-  any `c : ℝ≥0∞` and by natural numbers respectively.
-* `Euclidean.IsRectifiable.restrict`, `Euclidean.IsIntegral.restrict`: closure under restriction.
+* `Euclidean.IsRectifiable`, `Euclidean.IsIntegerRectifiable`: rectifiable and integral varifolds.
+* `Euclidean.IsRectifiable.add`, `Euclidean.IsIntegerRectifiable.add`: closure under addition.
+* `Euclidean.IsRectifiable.smul`, `Euclidean.IsIntegerRectifiable.smul`: closure under scalar
+  multiples, by any `c : ℝ≥0∞` and by natural numbers respectively.
+* `Euclidean.IsRectifiable.restrict`, `Euclidean.IsIntegerRectifiable.restrict`: closure under
+  restriction.
 * `Euclidean.IsRectifiable.eq_of_weight_eq`: a rectifiable varifold is determined by its weight.
-* `Euclidean.isIntegral_rectifiableVarifold_iff`: when `v(S, θ)` is integral.
-* `Euclidean.IsRectifiable.of_immersions`, `Euclidean.IsIntegral.of_immersions`: varifolds given by
-  countably many immersed pieces.
+* `Euclidean.isIntegerRectifiable_rectifiableVarifold_iff`: when `v(S, θ)` is integral.
+* `Euclidean.IsRectifiable.of_immersions`, `Euclidean.IsIntegerRectifiable.of_immersions`: varifolds
+  given by countably many immersed pieces.
 
 ## References
 
@@ -70,10 +76,10 @@ def IsRectifiable (V : Measure (W × grassmannian ℝ E k)) : Prop :=
   ∃ (S : Set E) (θ : E → ℝ≥0∞), CountablyRectifiable k S ∧ NullMeasurableSet S μHE[k] ∧
     AEMeasurable θ (μHE[k].restrict S) ∧ V = rectifiableVarifold k W S θ
 
-/-- A varifold on `W` is **integral** when it is `v(S, θ)` for a countably `k`-rectifiable
-null-measurable set `S` and an almost everywhere measurable multiplicity `θ` with values
-in `ℕ`. -/
-def IsIntegral (V : Measure (W × grassmannian ℝ E k)) : Prop :=
+/-- A varifold on `W` is **integral**, or integer-rectifiable, when it is `v(S, θ)` for a countably
+`k`-rectifiable null-measurable set `S` and an almost everywhere measurable multiplicity `θ` with
+values in `ℕ`. -/
+def IsIntegerRectifiable (V : Measure (W × grassmannian ℝ E k)) : Prop :=
   ∃ (S : Set E) (θ : E → ℕ), CountablyRectifiable k S ∧ NullMeasurableSet S μHE[k] ∧
     AEMeasurable θ (μHE[k].restrict S) ∧ V = rectifiableVarifold k W S fun x ↦ (θ x : ℝ≥0∞)
 
@@ -83,7 +89,7 @@ theorem isRectifiable_iff : IsRectifiable V ↔ ∃ (S : Set E) (θ : E → ℝ�
       AEMeasurable θ (μHE[k].restrict S) ∧ V = rectifiableVarifold k W S θ := Iff.rfl
 
 /-- The defining condition of an integral varifold. -/
-theorem isIntegral_iff : IsIntegral V ↔ ∃ (S : Set E) (θ : E → ℕ),
+theorem isIntegerRectifiable_iff : IsIntegerRectifiable V ↔ ∃ (S : Set E) (θ : E → ℕ),
     CountablyRectifiable k S ∧ NullMeasurableSet S μHE[k] ∧
       AEMeasurable θ (μHE[k].restrict S) ∧ V = rectifiableVarifold k W S fun x ↦ (θ x : ℝ≥0∞) :=
   Iff.rfl
@@ -95,15 +101,15 @@ theorem isRectifiable_rectifiableVarifold (hS : CountablyRectifiable k S)
   ⟨S, θ, hS, hSm, hθ, rfl⟩
 
 /-- An integral varifold is rectifiable. -/
-theorem IsIntegral.isRectifiable (hV : IsIntegral V) : IsRectifiable V := by
+theorem IsIntegerRectifiable.isRectifiable (hV : IsIntegerRectifiable V) : IsRectifiable V := by
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := hV
   exact ⟨S, _, hS, hSm, measurable_from_nat.comp_aemeasurable hθ, rfl⟩
 
 /-- The varifold `v(S, θ)` is integral exactly when `θ` is integer-valued at almost every point of
 `S ∩ W`. -/
-theorem isIntegral_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
+theorem isIntegerRectifiable_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) (hθ : AEMeasurable θ (μHE[k].restrict S)) :
-    IsIntegral (rectifiableVarifold k W S θ) ↔
+    IsIntegerRectifiable (rectifiableVarifold k W S θ) ↔
       ∀ᵐ x ∂μHE[k], x ∈ S ∩ W → ∃ n : ℕ, θ x = n := by
   classical
   constructor
@@ -175,13 +181,13 @@ theorem IsRectifiable.eq_of_weight_eq (h₁ : IsRectifiable V₁) (h₂ : IsRect
 /-! ### Closure properties -/
 
 /-- The zero varifold is integral. -/
-theorem IsIntegral.zero : IsIntegral (0 : Measure (W × grassmannian ℝ E k)) :=
+theorem IsIntegerRectifiable.zero : IsIntegerRectifiable (0 : Measure (W × grassmannian ℝ E k)) :=
   ⟨∅, 0, .empty, .empty, aemeasurable_const,
     (rectifiableVarifold_eq_zero_of_null measure_empty).symm⟩
 
 /-- The zero varifold is rectifiable. -/
 theorem IsRectifiable.zero : IsRectifiable (0 : Measure (W × grassmannian ℝ E k)) :=
-  IsIntegral.zero.isRectifiable
+  IsIntegerRectifiable.zero.isRectifiable
 
 /-- The sum of two rectifiable varifolds is rectifiable. -/
 theorem IsRectifiable.add (h₁ : IsRectifiable V₁) (h₂ : IsRectifiable V₂) :
@@ -194,7 +200,8 @@ theorem IsRectifiable.add (h₁ : IsRectifiable V₁) (h₂ : IsRectifiable V₂
     ((aemeasurable_indicator_iff₀ hS₂m).2 hθ₂)).restrict
 
 /-- **Integral varifolds are closed under addition.** -/
-theorem IsIntegral.add (h₁ : IsIntegral V₁) (h₂ : IsIntegral V₂) : IsIntegral (V₁ + V₂) := by
+theorem IsIntegerRectifiable.add (h₁ : IsIntegerRectifiable V₁) (h₂ : IsIntegerRectifiable V₂) :
+    IsIntegerRectifiable (V₁ + V₂) := by
   classical
   obtain ⟨S₁, θ₁, hS₁, hS₁m, hθ₁, rfl⟩ := h₁
   obtain ⟨S₂, θ₂, hS₂, hS₂m, hθ₂, rfl⟩ := h₂
@@ -215,7 +222,8 @@ theorem IsRectifiable.smul (c : ℝ≥0∞) (h : IsRectifiable V) : IsRectifiabl
     (rectifiableVarifold_smul_of_aemeasurable hS hSm hθ c).symm⟩
 
 /-- An integer multiple of an integral varifold is integral. -/
-theorem IsIntegral.smul (n : ℕ) (h : IsIntegral V) : IsIntegral ((n : ℝ≥0∞) • V) := by
+theorem IsIntegerRectifiable.smul (n : ℕ) (h : IsIntegerRectifiable V) :
+    IsIntegerRectifiable ((n : ℝ≥0∞) • V) := by
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
   refine ⟨S, fun x ↦ n * θ x, hS, hSm,
     (measurable_from_nat (f := fun m : ℕ ↦ n * m)).comp_aemeasurable hθ, ?_⟩
@@ -235,8 +243,8 @@ theorem IsRectifiable.restrict (h : IsRectifiable V) (hA : MeasurableSet A) :
 
 /-- The restriction `V⌞A` of an integral varifold to a measurable set of base points is
 integral. -/
-theorem IsIntegral.restrict (h : IsIntegral V) (hA : MeasurableSet A) :
-    IsIntegral (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' A))) := by
+theorem IsIntegerRectifiable.restrict (h : IsIntegerRectifiable V) (hA : MeasurableSet A) :
+    IsIntegerRectifiable (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' A))) := by
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
   exact ⟨S ∩ A, θ, hS.mono inter_subset_left, hSm.inter hA.nullMeasurableSet,
     hθ.mono_measure (Measure.restrict_mono_set _ inter_subset_left),
@@ -249,8 +257,8 @@ theorem IsRectifiable.restrictOpens (hV : IsRectifiable V) (h : W' ≤ W) :
   exact ⟨S, θ, hS, hSm, hθ, restrictOpens_rectifiableVarifold h hS hSm⟩
 
 /-- An integral varifold is integral on every smaller open set. -/
-theorem IsIntegral.restrictOpens (hV : IsIntegral V) (h : W' ≤ W) :
-    IsIntegral (restrictOpens V h) := by
+theorem IsIntegerRectifiable.restrictOpens (hV : IsIntegerRectifiable V) (h : W' ≤ W) :
+    IsIntegerRectifiable (restrictOpens V h) := by
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := hV
   exact ⟨S, θ, hS, hSm, hθ, restrictOpens_rectifiableVarifold h hS hSm⟩
 
@@ -335,14 +343,14 @@ theorem IsRectifiable.of_immersions (hU : ∀ j, MeasurableSet (U j))
 measurable sets `U j ⊆ ℝ^k`. If the weight of `V` is `n μHE[k]` on the union of the images for an
 integer multiplicity `n`, and almost every plane of `V` is the tangent plane of some piece, then `V`
 is integral. -/
-theorem IsIntegral.of_immersions (hU : ∀ j, MeasurableSet (U j))
+theorem IsIntegerRectifiable.of_immersions (hU : ∀ j, MeasurableSet (U j))
     (hd : ∀ j, ∀ t ∈ U j, HasFDerivWithinAt (f j) (f' j t) (U j) t)
     (hi : ∀ j, ∀ t ∈ U j, Function.Injective (f' j t)) {n : E → ℕ}
     (hn : AEMeasurable n (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity fun x ↦ (n x : ℝ≥0∞))
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
       (p.2 : E →L[ℝ] E).range = (f' j t).range) :
-    IsIntegral V :=
+    IsIntegerRectifiable V :=
   ⟨_, n, .iUnion fun j ↦ .of_hasFDerivWithinAt (hd j),
     .iUnion fun j ↦
       (measurableSet_image_of_injective_fderiv (hU j) (hd j) (hi j)).nullMeasurableSet,
@@ -367,16 +375,17 @@ theorem IsRectifiable.of_differentiableOn (hU : ∀ j, IsOpen (U j))
   .of_immersions (fun j ↦ (hU j).measurableSet) (hasFDerivWithinAt_of_differentiableOn hU hf) hi
     hθ hw hV
 
-/-- **Integral varifolds from differentiable pieces.** The case of `IsIntegral.of_immersions` where
-the pieces are differentiable immersions of open sets `U j ⊆ ℝ^k`, for instance `C¹` ones. -/
-theorem IsIntegral.of_differentiableOn (hU : ∀ j, IsOpen (U j))
+/-- **Integral varifolds from differentiable pieces.** The case of
+`IsIntegerRectifiable.of_immersions` where the pieces are differentiable immersions of open sets
+`U j ⊆ ℝ^k`, for instance `C¹` ones. -/
+theorem IsIntegerRectifiable.of_differentiableOn (hU : ∀ j, IsOpen (U j))
     (hf : ∀ j, DifferentiableOn ℝ (f j) (U j))
     (hi : ∀ j, ∀ t ∈ U j, Function.Injective (fderiv ℝ (f j) t)) {n : E → ℕ}
     (hn : AEMeasurable n (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity fun x ↦ (n x : ℝ≥0∞))
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
       (p.2 : E →L[ℝ] E).range = (fderiv ℝ (f j) t).range) :
-    IsIntegral V :=
+    IsIntegerRectifiable V :=
   .of_immersions (fun j ↦ (hU j).measurableSet) (hasFDerivWithinAt_of_differentiableOn hU hf) hi
     hn hw hV
 

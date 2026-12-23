@@ -14,9 +14,9 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 /-!
 # Checks for rectifiable and integral varifolds
 
-* *Lines.* A line with multiplicity one is integral (`isIntegral_lineVarifold`), and with
+* *Lines.* A line with multiplicity one is integral (`isIntegerRectifiable_lineVarifold`), and with
   multiplicity `1 / 2` it is rectifiable but not integral
-  (`isRectifiable_inv_two_smul_lineVarifold`, `not_isIntegral_inv_two_smul_lineVarifold`).
+  (`isRectifiable_inv_two_smul_lineVarifold`, `not_isIntegerRectifiable_inv_two_smul_lineVarifold`).
 * *Wrong planes.* A line carrying a constant plane other than its own direction is not rectifiable
   (`not_isRectifiable_lineVarifold`), although its weight is that of an integral varifold. In
   particular the vertical lift of a line is not rectifiable (`not_isRectifiable_verticalLift`).
@@ -78,9 +78,9 @@ private theorem injective_lineMapDeriv (hu₀ : u ≠ 0) : Function.Injective (l
   exact smul_left_injective ℝ hu₀ (by simpa [lineMapDeriv] using hs)
 
 /-- **A line with multiplicity one is integral.** -/
-theorem isIntegral_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
-    IsIntegral (lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) := by
-  refine IsIntegral.of_immersions (ι := Unit) (f := fun _ ↦ lineMap a u)
+theorem isIntegerRectifiable_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
+    IsIntegerRectifiable (lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) := by
+  refine IsIntegerRectifiable.of_immersions (ι := Unit) (f := fun _ ↦ lineMap a u)
     (f' := fun _ _ ↦ lineMapDeriv u) (U := fun _ ↦ univ) (n := fun _ ↦ 1) (fun _ ↦ .univ)
     (fun _ t _ ↦ (hasFDerivAt_lineMap a u t).hasFDerivWithinAt)
     (fun _ _ _ ↦ injective_lineMapDeriv hu₀) aemeasurable_const ?_ ?_
@@ -111,7 +111,7 @@ theorem lineVarifold_eq_rectifiableVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0)
   have hL := countablyRectifiable_line a u
   have hLm : NullMeasurableSet (range fun t : ℝ ↦ a + t • u) μHE[1] :=
     (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.nullMeasurableSet
-  refine (isIntegral_lineVarifold hu hu₀).isRectifiable.eq_of_weight_eq
+  refine (isIntegerRectifiable_lineVarifold hu hu₀).isRectifiable.eq_of_weight_eq
     (isRectifiable_rectifiableVarifold hL hLm aemeasurable_const) ?_
   rw [weight_lineVarifold_eq_restrict hu, weight_rectifiableVarifold hL hLm, Opens.coe_top,
     inter_univ, withDensity_one]
@@ -119,16 +119,16 @@ theorem lineVarifold_eq_rectifiableVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0)
 /-- A line with multiplicity `1 / 2` is rectifiable. -/
 theorem isRectifiable_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
     IsRectifiable ((2⁻¹ : ℝ≥0∞) • lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) :=
-  (isIntegral_lineVarifold hu hu₀).isRectifiable.smul _
+  (isIntegerRectifiable_lineVarifold hu hu₀).isRectifiable.smul _
 
 /-- **A line with multiplicity `1 / 2` is not integral.** -/
-theorem not_isIntegral_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
-    ¬ IsIntegral ((2⁻¹ : ℝ≥0∞) • lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) := by
+theorem not_isIntegerRectifiable_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
+    ¬ IsIntegerRectifiable ((2⁻¹ : ℝ≥0∞) • lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) := by
   have hL := countablyRectifiable_line a u
   have hLm : NullMeasurableSet (range fun t : ℝ ↦ a + t • u) μHE[1] :=
     (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.nullMeasurableSet
   rw [lineVarifold_eq_rectifiableVarifold hu hu₀, ← rectifiableVarifold_smul hL hLm (by simp),
-    isIntegral_rectifiableVarifold_iff hL hLm (measurable_one.aemeasurable.const_smul _)]
+    isIntegerRectifiable_rectifiableVarifold_iff hL hLm (measurable_one.aemeasurable.const_smul _)]
   intro h
   have hnull : μHE[1] (range fun t : ℝ ↦ a + t • u) = 0 := by
     refine measure_eq_zero_iff_ae_notMem.2 (h.mono fun x hx hxL ↦ ?_)
@@ -149,7 +149,7 @@ theorem not_isRectifiable_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) {P :
     (hP : P ≠ grassmannian.spanLine ℝ u hu₀) : ¬ IsRectifiable (lineVarifold a u P) := by
   intro h
   have heq : lineVarifold a u P = lineVarifold a u (grassmannian.spanLine ℝ u hu₀) :=
-    h.eq_of_weight_eq (isIntegral_lineVarifold hu hu₀).isRectifiable (by simp)
+    h.eq_of_weight_eq (isIntegerRectifiable_lineVarifold hu hu₀).isRectifiable (by simp)
   have hae := ae_snd_eq_lineVarifold a u (grassmannian.spanLine ℝ u hu₀)
   rw [← heq] at hae
   have hfalse : ∀ᵐ _ ∂lineVarifold a u P, False := by
