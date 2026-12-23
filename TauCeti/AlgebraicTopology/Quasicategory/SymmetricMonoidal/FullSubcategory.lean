@@ -794,6 +794,14 @@ private noncomputable def restrictProjectionTransport [InnerFibration q]
       simp [const_comp]
     exact Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι hx
 
+/-- The homotopy of the restricted transport is the restriction of the original homotopy. -/
+private lemma restrictProjectionTransport_homotopy_ι [InnerFibration q]
+    (i : Fin n.len) (T : CoCartesianTransport q (s := n.vertex)
+      (t := (FinPointed.mk 1).vertex) (nerve.edgeMk (FinPointed.ρ i))) :
+    (restrictProjectionTransport (P := P) i T).homotopy ≫ (fullSubcategory q P).ι =
+      fiber.map (fullSubcategory q P).ι rfl n.vertex ▷ Δ[1] ≫ T.homotopy :=
+  Subcomplex.lift_ι _ (range_projectionTransport_homotopy_le i T)
+
 private lemma restrictProjectionTransport_functor_comp [InnerFibration q]
     (i : Fin n.len) (T : CoCartesianTransport q (s := n.vertex)
       (t := (FinPointed.mk 1).vertex) (nerve.edgeMk (FinPointed.ρ i))) :
@@ -802,10 +810,8 @@ private lemma restrictProjectionTransport_functor_comp [InnerFibration q]
       fiber.map (fullSubcategory q P).ι rfl n.vertex ≫ T.functor := by
   rw [← cancel_mono (fiber q (FinPointed.mk 1).vertex).ι, Category.assoc, fiber.map_ι]
   rw [← Category.assoc, ← (restrictProjectionTransport (P := P) i T).ι₁_homotopy,
+    Category.assoc, restrictProjectionTransport_homotopy_ι, ι₁_comp_assoc, T.ι₁_homotopy,
     Category.assoc]
-  rw [restrictProjectionTransport]
-  dsimp only
-  rw [Subcomplex.lift_ι, ι₁_comp_assoc, T.ι₁_homotopy, Category.assoc]
 
 /-- The product of the inclusions of the restricted colour fibres has as range the tuples
 satisfying `P` coordinatewise. -/
