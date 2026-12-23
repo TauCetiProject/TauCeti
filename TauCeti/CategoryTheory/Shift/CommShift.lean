@@ -23,7 +23,8 @@ the shifts through the isomorphisms `X⟦a⟧⟦n⟧ ≅ X⟦n⟧⟦a⟧` of `sh
 sign `(-1)^(a * n)` (`TauCeti.shiftFunctorCommShift`). The sign is a homomorphism in `a`, so the
 twisted isomorphisms still satisfy the coherence conditions of `Functor.CommShift`. For this
 structure, the image of a triangle by `⟦n⟧` is isomorphic to its shift by `n` in the category of
-triangles (`TauCeti.shiftFunctorMapTriangleIso`). With `n = -1`, these are used to make the
+triangles (`TauCeti.shiftFunctorMapTriangleIso`), so `⟦n⟧` is a triangulated functor
+(`TauCeti.isTriangulated_shiftFunctor`). With `n = -1`, these are used to make the
 shifted mapping cocone `(mappingCone φ)⟦-1⟧` of a morphism of cochain complexes commute with the
 shifts compatibly with its projection to the source of `φ`.
 -/
@@ -143,7 +144,7 @@ noncomputable def shiftFunctorMapTriangleIso (n : ℤ) (T : Triangle C) :
 
 section MapTriangle
 
-open Pretriangulated
+open Limits Pretriangulated
 
 @[simp]
 lemma shiftFunctorMapTriangleIso_hom_hom₁ (n : ℤ) (T : Triangle C) :
@@ -178,6 +179,15 @@ lemma shiftFunctorMapTriangleIso_inv_hom₂ (n : ℤ) (T : Triangle C) :
 lemma shiftFunctorMapTriangleIso_inv_hom₃ (n : ℤ) (T : Triangle C) :
     (shiftFunctorMapTriangleIso C n T).inv.hom₃ = 𝟙 _ :=
   (rfl)
+
+/-- With the commutation with the shifts `TauCeti.shiftFunctorCommShift`, the shift functor `⟦n⟧`
+of a pretriangulated category is triangulated. -/
+lemma isTriangulated_shiftFunctor [HasZeroObject C] [Pretriangulated C] (n : ℤ) :
+    letI := shiftFunctorCommShift C n
+    (shiftFunctor C n).IsTriangulated :=
+  letI := shiftFunctorCommShift C n
+  { map_distinguished := fun T hT ↦ isomorphic_distinguished _ (Triangle.shift_distinguished T hT n)
+      _ (shiftFunctorMapTriangleIso C n T) }
 
 end MapTriangle
 
