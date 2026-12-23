@@ -8,12 +8,15 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Coefficient lattices and their adjoints
 
 For `K` an algebra over `R`, `coefficientLattice` is the image of the coefficient vectors
-under an invertible matrix over `K`. The polynomial-lattice specialization takes `R := k[X]`
+under an invertible matrix over `K`, or equivalently the `R`-span of the columns of the matrix
+(`Matrix.GeneralLinearGroup.span_range_col_eq_coefficientLattice`).
+The polynomial-lattice specialization takes `R := k[X]`
 and `K := RatFunc.CompletionAtInfty k`, with the algebra structure given by `RingHom.toAlgebra`
 on the composite of the algebra maps through `RatFunc k`. The completion is defined in
 `Mathlib.FieldTheory.RatFunc.Valuation`; see `TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic`
@@ -52,6 +55,13 @@ theorem mem_coefficientLattice_iff (M : GL n K) {v : n → K} :
   simp only [LinearMap.mem_range, LinearMap.comp_apply,
     LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply, Pi.algebraMap,
     LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- The coefficient lattice of `M` is spanned over `R` by the columns of `M`. -/
+theorem span_range_col_eq_coefficientLattice (M : GL n K) :
+    Submodule.span R (Set.range (M : Matrix n n K).col) = coefficientLattice M := by
+  ext v
+  rw [← Fintype.range_linearCombination, LinearMap.mem_range, mem_coefficientLattice_iff]
+  exact exists_congr fun x => by rw [linearCombination_col_eq_mulVec, Function.comp_def]
 
 /-- The adjoint lattice is the coefficient lattice of the inverse transpose of `M`. For
 `R := k[X]`, this is the adjoint lattice of Browning–Sawin (2020), §6, p. 937. -/

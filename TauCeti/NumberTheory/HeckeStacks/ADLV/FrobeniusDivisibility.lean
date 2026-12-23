@@ -28,7 +28,8 @@ unbounded, and `sSup` on `ℕ` then returns the junk value `0`.
 On the affine Deligne–Lusztig variety of `b`, Viehmann labels the stratum containing a lattice
 `M` by the pair `(A(M), φ_M)`, an extended semi-module (`TauCeti.ExtendedSemiModule`). This file
 proves that, for a lattice `M` stable under `Φ`, the function `φ_M` satisfies the conditions on
-`φ` in the definition of an extended semi-module other than the decomposition into sequences:
+`φ` in the definition of an extended semi-module other than the decomposition into sequences, for
+which see `TauCeti.NumberTheory.HeckeStacks.ADLV.HodgeType`:
 
 * it is `-∞` exactly off `A(M)`;
 * `φ_M (a + h) ≥ φ_M a + 1`;
@@ -86,6 +87,19 @@ theorem leadingIndex_inv_pow_smul_superbasicFrobenius [NeZero h] {m : ℕ} {σ :
   rw [leadingIndex_smul hc, leadingIndex_superbasicFrobenius hσ hϖ, add_assoc,
     ← WithTop.coe_natCast, ← WithTop.coe_add]
   congr 2
+  ring
+
+/-- `ϖ^(-(n+1)) b σ(ϖ x)` is `σ(ϖ) / ϖ` times `ϖ^(-n) b σ(x)`. The factor `σ(ϖ) / ϖ` has valuation
+zero when `σ` preserves the valuation and `ϖ ≠ 0`. -/
+theorem inv_pow_succ_smul_superbasicFrobenius_smul [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
+    (n : ℕ) (x : Fin h → K) :
+    (ϖ ^ (n + 1))⁻¹ • superbasicFrobenius m σ ϖ (ϖ • x) =
+      (σ ϖ / ϖ) • ((ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x) := by
+  rcases eq_or_ne ϖ 0 with rfl | hϖ
+  · simp
+  rw [LinearMap.map_smulₛₗ, smul_smul, smul_smul]
+  congr 1
+  field_simp
   ring
 
 /-! ### Viehmann's function `φ_M` -/
@@ -210,17 +224,10 @@ theorem frobeniusDivisibility_add_h (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 
     obtain ⟨x, hxM, hxa, hx⟩ := (coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ).mp hp.ge
     rw [hp, ← Nat.cast_succ, coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ]
     -- `ϖ x` has leading index `a + h`, and `ϖ^(-(p+1)) b σ(ϖ x) = (σ(ϖ) / ϖ) ϖ^(-p) b σ(x)`.
-    have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
     refine ⟨ϖ • x, AddValuation.smul_mem_of_nonneg (zero_le_one.trans_eq hϖ.symm) hxM, ?_, ?_⟩
     · rw [leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm), hxa, mul_one]
       norm_cast
-    · have : (ϖ ^ (p + 1))⁻¹ • superbasicFrobenius m σ ϖ (ϖ • x) =
-          (σ ϖ / ϖ) • ((ϖ ^ p)⁻¹ • superbasicFrobenius m σ ϖ x) := by
-        rw [LinearMap.map_smulₛₗ, smul_smul, smul_smul]
-        congr 1
-        field_simp
-        ring
-      rw [this]
+    · rw [inv_pow_succ_smul_superbasicFrobenius_smul]
       refine AddValuation.smul_mem_of_nonneg ?_ hx
       simp [v.map_div, hσ, hϖ]
   · rw [frobeniusDivisibility_of_notMem ha, WithBot.bot_add]
