@@ -52,9 +52,10 @@ it. With `K = J` the hypothesis always holds, and the result says that the clutc
   have the same clutching numbers.
 * `TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq`: `J.Fiber` and
   `K.Fiber` have the same torus clutching numbers.
-* `ContinuousComplexStructure.torusClutchingNumber_comp_of_bijective_complexLinearPart`:
-  if the complex-linear parts of a continuous fibrewise linear map over `g` are bijective, the
-  torus clutching number on `g ∘ u` is that on `u`.
+* If the complex-linear parts of a continuous fibrewise linear map over `g` are bijective, then on
+  every map `u` of the square which agrees on opposite edges whenever `g ∘ u` does, the torus
+  clutching number on `g ∘ u` is that on `u`. This is
+`TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_comp_of_bijective_complexLinearPart`
 * `TauCeti.Bundle.ContinuousComplexStructure.continuous_complexLinearPart_totalSpace`: the
   complex-linear part of a continuous fibrewise linear map between two real vector bundles with
   complex structures is continuous on total spaces.
@@ -109,8 +110,8 @@ variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F']
   [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
 
-/-- The complex-linear part `v ↦ (a v - K (a (J v))) / 2` of a fibrewise linear map `a` over
-`f : B → B'`, from the complex structure `J` to `K`, is continuous on total spaces when `a` is. -/
+/-- The complex-linear part `v ↦ (a v - K' (a (J v))) / 2` of a fibrewise linear map `a` over
+`f : B → B'`, from the complex structure `J` to `K'`, is continuous on total spaces when `a` is. -/
 theorem continuous_complexLinearPart_totalSpace (K' : ContinuousComplexStructure F' W)
     {f : B → B'} (a : ∀ b, V b →ₗ[ℝ] W (f b))
     (ha : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj) (a q.proj q.snd)) :
@@ -131,10 +132,10 @@ theorem continuous_complexLinearPart_totalSpace (K' : ContinuousComplexStructure
 
 /-- **Torus clutching numbers along the complex-linear part of a bundle map.** Let
 `L b : V b → W (g b)` be real linear maps covering a continuous map `g`, continuous on total spaces,
-whose complex-linear parts `v ↦ (L v - K (L (J v))) / 2` from `J` to `K` are bijective. These
+whose complex-linear parts `v ↦ (L v - K' (L (J v))) / 2` from `J` to `K'` are bijective. These
 complex-linear parts are then an isomorphism of complex vector bundles from `J.Fiber` to the
-pullback of `K.Fiber`, so on every map `u` of the square which agrees on opposite edges whenever
-`g ∘ u` does, the torus clutching number of `K.Fiber` on `g ∘ u` is that of `J.Fiber` on `u`. -/
+pullback of `K'.Fiber`, so on every map `u` of the square which agrees on opposite edges whenever
+`g ∘ u` does, the torus clutching number of `K'.Fiber` on `g ∘ u` is that of `J.Fiber` on `u`. -/
 theorem torusClutchingNumber_comp_of_bijective_complexLinearPart
     (K' : ContinuousComplexStructure F' W) (g : C(B, B')) (L : ∀ b, V b →ₗ[ℝ] W (g b))
     (hL : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (g q.proj) (L q.proj q.snd))
