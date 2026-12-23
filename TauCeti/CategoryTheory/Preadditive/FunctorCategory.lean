@@ -11,8 +11,8 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 # Additivity of functors into functor categories
 
 Additivity of a functor into a functor category can be checked by evaluating at each object.
-Flipping a bifunctor twice keeps the additivity of its slices. The constant functor functor is
-additive, so it preserves finite biproducts.
+Flipping a bifunctor twice keeps the additivity of its slices. The functor sending an object to the
+constant functor on it is additive.
 -/
 
 public section
@@ -39,9 +39,8 @@ instance additive_flip_flip_obj {A B D : Type*} [Category* A] [Category* B] [Cat
     (T.flip.flip.obj X).Additive where
   map_add := (T.obj X).map_add
 
-/-- The functor sending an object to the constant functor at it is additive. -/
-instance const_additive {J D : Type*} [Category* J] [Category* D] [Preadditive D] :
+/-- The functor sending an object to the constant functor on it is additive. -/
+instance additive_const {J D : Type*} [Category* J] [Category* D] [Preadditive D] :
     (Functor.const J : D ⥤ J ⥤ D).Additive where
-  map_add := NatTrans.ext (funext fun _ ↦ rfl)
 
 end CategoryTheory.Functor

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Analysis.InnerProductSpace.KyFan
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -30,10 +30,16 @@ These are the operator statements `LinearMap.IsSymmetric.isGreatest_sum_re_inner
 `LinearMap.IsSymmetric.isLeast_sum_re_inner_apply_self` for the Euclidean operator
 `Matrix.toEuclideanLin A`, whose sorted eigenvalues are by definition those of `A`.
 
+A consequence of the maximum principle is Ky Fan's inequality: the sum of the `k` largest
+eigenvalues is subadditive, `∑_{i < k} λᵢ(A + B) ≤ ∑_{i < k} λᵢ(A) + ∑_{i < k} λᵢ(B)`; this is the
+operator statement `LinearMap.IsSymmetric.prefixSum_eigenvalues_add_le`.
+
 ## Main results
 
 * `Matrix.IsHermitian.isGreatest_sum_re_star_dotProduct_mulVec`: Ky Fan's maximum principle.
 * `Matrix.IsHermitian.isLeast_sum_re_star_dotProduct_mulVec`: Ky Fan's minimum principle.
+* `Matrix.IsHermitian.prefixSum_eigenvalues₀_add_le`: Ky Fan's inequality
+  `∑_{i < k} λᵢ(A + B) ≤ ∑_{i < k} λᵢ(A) + ∑_{i < k} λᵢ(B)`.
 
 ## References
 
@@ -98,5 +104,16 @@ theorem IsHermitian.isLeast_sum_re_star_dotProduct_mulVec (hA : A.IsHermitian) {
     TauCeti.prefixSum_def, hA.eigenvalues₀_eq_eigenvalues]
   exact (isSymmetric_toEuclideanLin_iff.mpr hA).isLeast_sum_re_inner_apply_self
     finrank_euclideanSpace hk
+
+/-- **Ky Fan's inequality for Hermitian matrices.** The sum of the `k` largest eigenvalues of
+`A + B` is at most the sum of the `k` largest eigenvalues of `A` plus that of `B`. -/
+theorem IsHermitian.prefixSum_eigenvalues₀_add_le {B : Matrix ι ι 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (k : ℕ) :
+    TauCeti.prefixSum k (hA.add hB).eigenvalues₀ ≤
+      TauCeti.prefixSum k hA.eigenvalues₀ + TauCeti.prefixSum k hB.eigenvalues₀ := by
+  have h := (isSymmetric_toEuclideanLin_iff.mpr hA).prefixSum_eigenvalues_add_le
+    (isSymmetric_toEuclideanLin_iff.mpr hB) finrank_euclideanSpace k
+  rwa [LinearMap.IsSymmetric.eigenvalues_congr (S₁ := toEuclideanLin A + toEuclideanLin B)
+    (map_add _ _ _).symm _ (isSymmetric_toEuclideanLin_iff.mpr (hA.add hB))] at h
 
 end Matrix
