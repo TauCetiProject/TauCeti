@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
+public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.StationaryPosition
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Steep
 
@@ -61,7 +62,7 @@ private lemma mul_sqrt_mul_pow_le_pow {r B B' b : ℝ} (hr : 1 ≤ r) (hB : 1 �
     (hb : 3 * B + B' ≤ b ^ 2) (hbr : 8 * (ϱ + 1) * r ≤ b) :
     (4 * (ϱ : ℝ) + 4) * (√r * (3 * B + B') ^ (2 * ϱ + 2)) ≤ b ^ (5 * (ϱ + 1)) := by
   have hb1 : 1 ≤ b := by nlinarith
-  have hsqrt : √r ≤ r := Real.sqrt_le_iff.mpr ⟨by positivity, le_self_pow₀ hr two_ne_zero⟩
+  have hsqrt : √r ≤ r := Real.sqrt_le_self_iff.mpr (.inr hr)
   have hMb : (3 * B + B') ^ (2 * ϱ + 2) ≤ b ^ (4 * (ϱ + 1)) := by
     rw [show 4 * (ϱ + 1) = 2 * (2 * ϱ + 2) by ring, pow_mul]
     exact pow_le_pow_left₀ (by linarith) hb _
@@ -80,8 +81,8 @@ private lemma mul_sqrt_mul_pow_le_pow {r B B' b : ℝ} (hr : 1 ≤ r) (hB : 1 �
 coordinates as `e : X ⊕ Fin (2 ϱ + 2) ≃ BesselIndex ϱ κ` and `τ : X ⊕ Fin 1 ≃ κ`, with `ε = 1` on
 `X` and alternating signs `+, -, …` on `Fin (2 ϱ + 2)`. Let the real weights `w` and `w'` agree on
 `X`, let `w` decrease strictly on `Fin (2 ϱ + 2)` with values in `[-3 B, -B]` that differ pairwise
-by at least `1`, and let `w'` lie in `[0, B']` at the last coordinate of `κ`, where `1 ≤ B` and
-`0 ≤ B'`. If `3 B + B' ≤ b ^ 2` and `8 (ϱ + 1) r ≤ b`, there are a stationary position `(v, i₀)`
+by at least `1`, and let `w'` lie in `[0, B']` at the last coordinate of `κ`, where `1 ≤ B`.
+If `3 B + B' ≤ b ^ 2` and `8 (ϱ + 1) r ≤ b`, there are a stationary position `(v, i₀)`
 of `U(κ)` in `U(diag ε)` for the diagonal weights, with `i₀` the identity on `X`, and a point `x`
 of `U(J₁)` carrying `p v` to the standard frame and `p i₀` to the standard inclusion, of Bessel
 length at most `b ^ (5 (ϱ + 1))`. -/
@@ -95,7 +96,7 @@ theorem exists_isStationaryPosition_and_besselLength_le
     (hwX : ∀ x, w (e (.inl x)) = w' (τ (.inl x))) (hw : StrictAnti fun i ↦ w (e (.inr i)))
     (hwI : ∀ i, w (e (.inr i)) ∈ Set.Icc (-3 * B) (-B))
     (hwg : Pairwise fun i i' : Fin (2 * ϱ + 2) ↦ 1 ≤ |w (e (.inr i)) - w (e (.inr i'))|)
-    (hw' : w' (τ (.inr 0)) ∈ Set.Icc 0 B') (hB : 1 ≤ B) (hB' : 0 ≤ B')
+    (hw' : w' (τ (.inr 0)) ∈ Set.Icc 0 B') (hB : 1 ≤ B)
     (hb : 3 * B + B' ≤ b ^ 2) (hbr : 8 * (ϱ + 1) * Fintype.card (BesselIndex ϱ κ) ≤ b) :
     ∃ (v : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) ℂ) (i₀ : Matrix (BesselIndex ϱ κ) κ ℂ)
       (x : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))),
@@ -108,6 +109,7 @@ theorem exists_isStationaryPosition_and_besselLength_le
         besselLength ((splitGramGrading κ ϱ (1 : ℂ)).unitaryGroupEquiv x) ≤
           b ^ (5 * (ϱ + 1)) := by
   classical
+  have hB' : 0 ≤ B' := hw'.1.trans hw'.2
   -- The stationary position with `ϱ + 1` vectors, for `L = 2 ϱ + 2 = 1 + 2 ϱ + 1`.
   obtain ⟨v, i₀, hP, hlast, -, -, hnorm⟩ :=
     exists_isStationaryPosition_and_norm_le (d := ϱ) (L' := 1) (e := e) (e' := τ) (ε := ε)
@@ -121,9 +123,7 @@ theorem exists_isStationaryPosition_and_besselLength_le
     rcases y with y | i
     · simp [hεX]
     · simp [hε]
-  have hJu : IsUnit (diagonal ε).det := by
-    rw [det_diagonal, isUnit_iff_ne_zero]
-    exact Finset.prod_ne_zero_iff.mpr fun k _ ↦ hεne k
+  have hJu : IsUnit (diagonal ε).det := isUnit_det_diagonal_iff.mpr fun k ↦ (hεne k).isUnit
   -- The diagonal real weight is self-adjoint for the diagonal form.
   have hμ : formAdjoint (diagonal ε) (diagonal ε) (diagonal fun k ↦ (w k : ℂ)) =
       diagonal fun k ↦ (w k : ℂ) := by
@@ -188,7 +188,7 @@ theorem IsSteep.exists_isStationaryPosition_and_besselLength_le
       have h' : (1 : ℤ) ≤ |lowestKType ε l (e (.inr i)) - lowestKType ε l (e (.inr i'))| :=
         Int.one_le_abs (sub_ne_zero.mpr h)
       exact_mod_cast h')
-    (by simp [hu]) hB (Nat.cast_nonneg a) hb hbr
+    (by simp [hu]) hB hb hbr
   simpa only [Complex.ofReal_intCast] using h
 
 end DiscreteSeries
