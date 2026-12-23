@@ -113,6 +113,20 @@ theorem isDPMorphism_mapOfMem (f : A →+* B)
 def map (f : A →+* B) (hf : I ≤ J.comap f) : Dhat →+* Ehat :=
   mapOfMem p f fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx)
 
+/-- Completing a map into the target divided-power ideal gives a continuous map. -/
+@[fun_prop]
+theorem continuous_mapOfMem (f : A →+* B)
+    (h : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J) :
+    Continuous (mapOfMem p f h) := by
+  apply ((isAdic p I).continuous_iff_exists_pos_pow_map_le (isAdic p J)).mpr
+  exact ⟨1, one_pos, by simp⟩
+
+/-- Maps of pairs induce continuous maps on completions. -/
+@[fun_prop]
+theorem continuous_map (f : A →+* B) (hf : I ≤ J.comap f) : Continuous (map p f hf) :=
+  continuous_mapOfMem p f (I := I)
+    (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx))
+
 @[simp]
 theorem map_of (f : A →+* B) (hf : I ≤ J.comap f) (x : D) :
     map p f hf (algebraMap D Dhat x) = algebraMap E Ehat (f.mapPeriodPDEnvelopeOfIdeal hf x) := by
@@ -218,9 +232,8 @@ def frobeniusLift : Dhat →+* Dhat :=
 
 /-- The completed Frobenius lift is continuous for the `p`-adic topology. -/
 @[fun_prop]
-theorem continuous_frobeniusLift : Continuous (frobeniusLift p I φ hφ) := by
-  apply ((isAdic p I).continuous_iff_exists_pos_pow_map_le (isAdic p I)).mpr
-  exact ⟨1, one_pos, by simp⟩
+theorem continuous_frobeniusLift : Continuous (frobeniusLift p I φ hφ) :=
+  continuous_mapOfMem p φ (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ)
 
 /-- The completed lift agrees with the induced map on the algebraic envelope. -/
 @[simp]
