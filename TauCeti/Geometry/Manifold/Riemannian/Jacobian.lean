@@ -39,8 +39,9 @@ and `f x`: the factor by which `Df x` multiplies the Riemannian volume forms
 * `TauCeti.orientedJacobianAlong_eq_det_chartTangentHom_mul`: **the chart formula.** In positively
   oriented charts `φ` and `ψ`, `J_f = det (dψ ∘ Df ∘ dφ⁻¹) * w_N(f) / w_M`, where `w_M` and `w_N`
   are the coordinate densities of the Riemannian volumes (`TauCeti.chartVolumeDensity`).
-* `ContMDiff.continuous_orientedJacobianAlong`: `J_f` is continuous for the differential of a `C¹`
-  map.
+* `ContMDiffAt.continuousAt_orientedJacobianAlong`: `J_f`, for the differential of `f`, is
+  continuous at each point where `f` is `C¹`; `ContMDiff.continuous_orientedJacobianAlong` is the
+  global form.
 * `TauCeti.exists_orientedJacobianAlong_extChartAt_symm_eq`: on the part of a chart that `f` maps
   into a chart, `J_f` is a continuous function times the determinant of the chart expression of
   `Df`, whatever the family `Df`.
@@ -312,31 +313,39 @@ theorem orientedJacobianAlong_eq_det_chartTangentHom_mul {G N : Type*} [Topologi
     ← coe_map_linearEquivAt_symm_eq_chartLocalFrame σ y₀ hy',
     ContinuousLinearMap.det, ContinuousLinearMap.coe_inCoordinates_eq hx' hy']
 
-/-- **Continuity for `C¹` maps.** For continuous metrics and a `C¹` map `f`, possibly between
-manifolds with boundary, the Jacobian of `mfderiv f` is continuous. -/
-theorem _root_.ContMDiff.continuous_orientedJacobianAlong
+/-- **Continuity at a point.** For continuous metrics and a map `f` that is `C¹` at `x₀`, possibly
+between manifolds with boundary, the Jacobian of `mfderiv f` is continuous at `x₀`. -/
+theorem _root_.ContMDiffAt.continuousAt_orientedJacobianAlong
     [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x]
-    [IsContinuousRiemannianBundle E' fun y : N ↦ TangentSpace J y] (hf : ContMDiff I J 1 f) :
-    Continuous (orientedJacobianAlong oM oN f fun x ↦ mfderiv I J f x) := by
-  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
+    [IsContinuousRiemannianBundle E' fun y : N ↦ TangentSpace J y] {x₀ : M}
+    (hf : ContMDiffAt I J 1 f x₀) :
+    ContinuousAt (orientedJacobianAlong oM oN f fun x ↦ mfderiv I J f x) x₀ := by
   let σ : Fin (finrank ℝ E) ≃ Fin n := (finCongr (by simpa using oM.card_eq)).symm
   let σ' : Fin (finrank ℝ E') ≃ Fin n := (finCongr (by simpa using oN.card_eq)).symm
   have hx := mem_chart_source H x₀
   have hy := mem_chart_source H' (f x₀)
   have hT : ContinuousAt (inTangentCoordinates I J id f (mfderiv I J f) x₀) x₀ :=
-    ((hf x₀).mfderiv_const (m := 0) (by simp)).continuousAt
+    (hf.mfderiv_const (m := 0) (by simp)).continuousAt
   have hM := (continuousOn_chartFrameVolume oM σ x₀).continuousAt
     ((chartAt H x₀).open_source.mem_nhds hx)
   have hN : ContinuousAt (chartFrameVolume oN σ' (f x₀) ∘ f) x₀ :=
     ContinuousAt.comp ((continuousOn_chartFrameVolume oN σ' (f x₀)).continuousAt
-      ((chartAt H' (f x₀)).open_source.mem_nhds hy)) hf.continuous.continuousAt
+      ((chartAt H' (f x₀)).open_source.mem_nhds hy)) hf.continuousAt
   refine ((ContinuousLinearMap.continuous_det.continuousAt.comp
     ((continuousAt_const (y := (modelEquiv σ σ').toContinuousLinearMap)).clm_comp hT)).mul
       (hN.div hM (chartFrameVolume_ne_zero oM σ hx))).congr ?_
   filter_upwards [(chartAt H x₀).open_source.mem_nhds hx,
-    hf.continuous.continuousAt.preimage_mem_nhds
+    hf.continuousAt.preimage_mem_nhds
       ((chartAt H' (f x₀)).open_source.mem_nhds hy)] with x hx hy
   exact (orientedJacobianAlong_eq_det_inCoordinates_mul σ σ' hx hy).symm
+
+/-- **Continuity for `C¹` maps.** For continuous metrics and a `C¹` map `f`, possibly between
+manifolds with boundary, the Jacobian of `mfderiv f` is continuous. -/
+theorem _root_.ContMDiff.continuous_orientedJacobianAlong
+    [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x]
+    [IsContinuousRiemannianBundle E' fun y : N ↦ TangentSpace J y] (hf : ContMDiff I J 1 f) :
+    Continuous (orientedJacobianAlong oM oN f fun x ↦ mfderiv I J f x) :=
+  continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt_orientedJacobianAlong
 
 /-- On the part of a chart target at `x₀` that `f` maps into the chart source at `y₀`, the Jacobian
 is a continuous function `r` times a determinant of the chart expression of `Df`, for every
