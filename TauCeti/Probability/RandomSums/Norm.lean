@@ -121,7 +121,6 @@ theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
 
 /-- For an a.e. strongly measurable scalar law, a tuple supported at one coordinate has random
 norm equal to the scalar moment times the norm of its vector. -/
-@[simp]
 theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_single [DecidableEq ι]
     [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) (i : ι) (x : E) :
     lawNorm ν s (Pi.single i x) = eLpNorm id s ν * ‖x‖ₑ := by

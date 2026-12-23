@@ -14,12 +14,13 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 /-!
 # Joint tails of countable families
 
-For countably many functions with a.e. measurable extended norms on an arbitrary measure space,
-finiteness of the integral of the supremum of their distribution functions gives a σ-finite carrier
-for their extended
-norms. Minkowski's inequality on that carrier bounds the spatial `L^q` norm of a tail integral
-under any probability on the countable index set by the joint tail integral. This permits
-function-coefficient estimates without a σ-finiteness assumption on the spatial measure.
+For a countable family `g` of functions on an arbitrary measure space, finiteness of the joint
+tail integral `∫₀^∞ (supᵢ μ{‖gᵢ‖ₑ > t})^(1/q) dt` gives a σ-finite carrier for their extended
+norms, with no measurability assumption (`TauCeti.sigmaFinite_restrict_iSup_eNorm_pos`). For
+families with a.e. measurable extended norms, Minkowski's inequality on that carrier bounds the
+spatial `L^q` norm of a tail integral under any probability on the countable index set by the
+joint tail integral. This permits function-coefficient estimates without a σ-finiteness
+assumption on the spatial measure.
 
 Indicators of sets of measure at most `b` with a common value `a` have joint tail integral at most
 `‖a‖ₑ * b ^ (1 / q)` (`TauCeti.setLIntegral_iSup_measure_indicator_le`).
