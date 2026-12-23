@@ -154,11 +154,10 @@ theorem polyMatrixCoeff_mk_one_eq {P : MvPolynomial (InfinitePlace E × n' × n)
   have hB (w : InfinitePlace E) (k k' : n) (h : s k ≠ s k') : B w k k' = 0 := by simp [B, h]
   have hB_block (w : InfinitePlace E) (σ : ℤˣ) : ((B w).toSquareBlock s σ).det =
       conj ((((g w : GL n ℂ) : Matrix n n ℂ)).toSquareBlock s σ).det := by
-    have h : (B w).toSquareBlock s σ =
-        ((((((g w)⁻¹ : unitaryGroup s) : GL n ℂ) : Matrix n n ℂ)).toSquareBlock s σ)ᵀ := by
-      ext i j
-      simp [B, toSquareBlock_def, i.property, j.property]
-    rw [h, det_transpose, toSquareBlock_inv, det_conjTranspose, Complex.star_def]
+    rw [← det_toSquareBlock_transpose_inv]
+    congr 1
+    ext i j
+    simp [B, i.property, j.property]
   have h_subst :=
     (polynomialAction_complexLinearPart_piPairHom_one_left (InfinitePlace E) g hP).trans
       (hscale B hB)

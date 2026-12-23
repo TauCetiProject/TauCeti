@@ -82,6 +82,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 * `TauCeti.Fock.measurePreserving_holomorphicCoord`: `ζ` preserves the measure `π^{-|ι|} dx`.
 * `TauCeti.Fock.toSquareBlock_inv`: for `g ∈ U(ε)`, the block of `g⁻¹` on the indices of one sign
   is the conjugate transpose of that of `g`; `TauCeti.Fock.negBlock_inv` is the case of sign `-1`.
+* `TauCeti.Fock.det_toSquareBlock_transpose_inv`: for `g ∈ U(ε)`, the block of `(g⁻¹)ᵀ` on the
+  indices of one sign has the conjugate determinant of that of `g`.
 * `TauCeti.Fock.cocycle_multiplier`: the cocycle of `Δ_∞` is trivial, so `Δ_∞` does not vanish
   (`TauCeti.Fock.multiplier_ne_zero`).
 * `TauCeti.Fock.norm_multiplier_le`, `TauCeti.Fock.norm_weilRep_le`,
@@ -923,6 +925,17 @@ theorem toSquareBlock_inv (g : unitaryGroup ε) (σ : ℤˣ) :
   have hj : ε j = σ := j.property
   rcases Int.units_eq_one_or σ with rfl | rfl <;>
     simp [toSquareBlock_def, diagonal_mul, mul_diagonal, hi, hj]
+
+/-- The block of `(g⁻¹)ᵀ` on the indices of one sign has the conjugate determinant of that of `g`,
+for `g ∈ U(ε)`. -/
+theorem det_toSquareBlock_transpose_inv (g : unitaryGroup ε) (σ : ℤˣ) :
+    ((((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ)ᵀ.toSquareBlock ε σ).det =
+      conj (((g : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ).det := by
+  have h_tr : (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ)ᵀ.toSquareBlock ε σ =
+      ((((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ)ᵀ := by
+    ext i j
+    simp [toSquareBlock_def]
+  rw [h_tr, det_transpose, toSquareBlock_inv, det_conjTranspose, Complex.star_def]
 
 /-- The negative block of `g⁻¹` is the conjugate transpose of that of `g`, for `g ∈ U(ε)`. -/
 theorem negBlock_inv (g : unitaryGroup ε) :
