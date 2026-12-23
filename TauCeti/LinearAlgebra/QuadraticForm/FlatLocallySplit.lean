@@ -104,6 +104,14 @@ theorem IsSplitting.map {B : Type*} [CommRing B] [Algebra R B] {P : GL (Fin (2 *
   rw [← baseChangeForm_splitForm (R := R)]
   exact baseChangeForm_map_mulVec_of_algHom φ hP.baseChangeForm_splitForm_mulVec x
 
+/-- Splittings do not depend on the ring of coefficients: over an algebra `A` over an `R`-algebra
+`S`, the splittings of `q_S` are those of `q`. -/
+@[simp]
+theorem isSplitting_baseChangeForm_iff {S : Type*} [CommRing S] [Algebra R S] [Algebra S A]
+    [IsScalarTower R S A] {P : GL (Fin (2 * n)) A} :
+    IsSplitting (QuadraticForm.baseChangeForm q S) P ↔ IsSplitting q P := by
+  simp only [isSplitting_iff, baseChangeForm_baseChangeForm]
+
 /-- The identity matrix splits the split form. -/
 theorem isSplitting_one : IsSplitting (splitForm R (2 * n)) (1 : GL (Fin (2 * n)) A) := fun x ↦ by
   rw [Units.val_one, one_mulVec, baseChangeForm_splitForm]
