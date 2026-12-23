@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Lie.Cochain
 public import TauCeti.Algebra.Lie.Current.Basic
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
 
+import TauCeti.RingTheory.LaurentSeries.Lattice
+
 /-!
 # The residue 2-cocycle on formal currents
 
@@ -190,12 +192,10 @@ theorem residueProductPairing_eq_zero_of_mem_orderSubmodule {M N : ℤ} {u v : c
   refine LinearMap.BilinMap.apply_apply_mem_of_mem_span ⊥ _ _ (residueProductPairing R L Φ) ?_
     u v hu hv
   rintro _ ⟨f, x, hf, rfl⟩ _ ⟨g, y, hg, rfl⟩
-  have hfg : ((M + N : ℤ) : WithTop ℤ) ≤ (f * g).orderTop := by
-    rw [WithTop.coe_add]
-    exact (add_le_add hf hg).trans HahnSeries.orderTop_add_le_mul
   rw [Submodule.mem_bot, residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply,
-    HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le (WithTop.coe_lt_coe.2 (by omega)) hfg),
-    zero_mul]
+    TauCeti.LaurentSeries.coeff_eq_zero_of_mem_lattice (R := R)
+      (TauCeti.LaurentSeries.mul_mem_lattice (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2 hf)
+        (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2 hg)) (by omega), zero_mul]
 
 /-- The residue pairing vanishes on two currents of nonnegative order. -/
 theorem residuePairing_eq_zero_of_mem_orderSubmodule_zero {u v : currentAlgebra R L}
