@@ -30,7 +30,8 @@ of complexes with quasi-coherent cohomology sheaves.
 When `P` is closed under isomorphisms, contains zero and is closed under kernels, cokernels and
 extensions (a weak Serre subcategory), `homologyIn P` is a triangulated subcategory of `D(C)`: it
 is stable under shifts, and the long exact homology sequence of a distinguished triangle shows
-that it is closed under extensions. If the homology functors preserve colimits of some shape and
+that it is closed under extensions. If `P` is stable under retracts, then so is `homologyIn P`.
+If the homology functors preserve colimits of some shape and
 `P` is closed under them, then so is `homologyIn P`; this applies to coproducts in a category with
 exact coproducts, for instance a Grothendieck abelian category. An object placed in one degree
 lies in `homologyIn P` exactly when it satisfies `P`, an object represented by a complex whose
@@ -90,6 +91,11 @@ theorem homologyIn_iff (K : DerivedCategory C) :
 
 instance [P.IsClosedUnderIsomorphisms] : (homologyIn P).IsClosedUnderIsomorphisms where
   of_iso e hK n := P.prop_of_iso ((homologyFunctor C n).mapIso e) (hK n)
+
+/-- If `P` is stable under retracts, then so is `homologyIn P`. -/
+instance [P.IsStableUnderRetracts] : (homologyIn P).IsStableUnderRetracts where
+  of_retract r hK := (homologyIn_iff _).2 fun n ↦
+    P.prop_of_retract (r.map (homologyFunctor C n)) ((homologyIn_iff _).1 hK n)
 
 instance [P.IsClosedUnderIsomorphisms] : (homologyIn P).IsStableUnderShift ℤ where
   isStableUnderShiftBy a := ⟨fun K hK n ↦
