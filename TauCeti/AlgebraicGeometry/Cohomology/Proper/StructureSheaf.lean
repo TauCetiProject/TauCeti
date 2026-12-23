@@ -206,12 +206,14 @@ theorem
     [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
     [GeometricallyReduced (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))] :
     Function.Bijective (baseRingToGlobalSections R X) := by
-  obtain ⟨_, _, hbc⟩ :=
+  obtain ⟨hfin, hproj, hbc⟩ :=
     cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X
   -- Transport finiteness, flatness and the rank from `H⁰(X, 𝒪_X)` to the `R`-algebra `Γ(X, ⊤)`.
   let _ : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
   let e := trivialCohomologyZeroBaseLinearEquiv R X
-  have : Module.Finite R Γ(X, ⊤) := Module.Finite.equiv e
+  have : Module.Finite R Γ(X, ⊤) :=
+    Module.Finite.of_surjective (hM := hfin) e.toLinearMap e.surjective
+  -- `H⁰(X, 𝒪_X)` is projective by `hproj`, hence flat.
   have : Module.Flat R Γ(X, ⊤) := Module.Flat.of_linearEquiv e.symm
   have hr : rankAtStalk (R := R) Γ(X, ⊤) = 1 := by
     ext p
@@ -236,6 +238,8 @@ theorem baseRingToGlobalSections_bijective_of_isPullback
     Function.Bijective (baseRingToGlobalSections R' Y) := by
   let _ : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
   let _ : Algebra R' Γ(Y, ⊤) := ((Y.baseRingToStructurePresheaf R').app (op ⊤)).hom.toAlgebra
+  obtain ⟨-, -, hbc⟩ :=
+    cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X
   -- `Γ(X, 𝒪_X) = R`, and `H⁰` of the structure sheaf commutes with the base change to `R'`.
   have hX : Function.Bijective (Algebra.linearMap R Γ(X, ⊤)) := by
     rw [Algebra.coe_linearMap, algebraMap_globalSections]
@@ -247,9 +251,7 @@ theorem baseRingToGlobalSections_bijective_of_isPullback
   let e : R' ≃ₗ[R'] Γ(Y, ⊤) :=
     (TensorProduct.AlgebraTensorModule.rid R R' R').symm.trans <|
       (LinearEquiv.baseChange R R' _ _ eX).trans <|
-        (LinearEquiv.ofBijective _
-          ((cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected
-            R X).2.2 H)).trans <|
+        (LinearEquiv.ofBijective _ (hbc H)).trans <|
           (cohomologyBaseLinearEquivOfIso R' (InvertibleSheaf.pullbackTrivialObjIso g) 0).trans
             (trivialCohomologyZeroBaseLinearEquiv R' Y)
   -- So `Γ(Y, 𝒪_Y)` is an `R'`-algebra which is free of rank one as a module.
@@ -319,8 +321,7 @@ theorem isIso_app_pullback_snd_of_flat_of_geometricallyReduced_of_geometricallyC
   have hsymm : pullback.snd f g = (pullbackSymmetry f g).hom ≫ pullback.fst g f := by simp
   rw [hsymm, Scheme.Hom.comp_app]
   exact (isIso_app_pullback_fst_of_flat_of_geometricallyReduced_of_geometricallyConnected
-    f g V).comp_isIso'
-    ((pullbackSymmetry f g).hom.isIso_app _ fun x _ ↦ ⟨(pullbackSymmetry f g).inv x, by simp⟩)
+    f g V).comp_isIso' (inferInstanceAs (IsIso ((pullbackSymmetry f g).hom.app _)))
 
 /-- **`f_* 𝒪_X = 𝒪_S`.** Let `f : X ⟶ S` be a proper flat morphism with geometrically reduced
 and geometrically connected fibres over a locally Noetherian scheme. Then
@@ -334,9 +335,7 @@ theorem isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
     f (𝟙 S) V
   -- `X ×_S S ⟶ S` is `f` after the isomorphism `pullback.fst : X ×_S S ⟶ X`.
   rw [← Category.comp_id (pullback.snd f (𝟙 S)), ← pullback.condition, Scheme.Hom.comp_app] at h
-  have := (IsPullback.of_hasPullback f (𝟙 S)).isIso_fst_of_isIso
-  have hfst : IsIso ((pullback.fst f (𝟙 S)).app (f ⁻¹ᵁ V)) := inferInstance
-  exact @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ hfst h
+  exact (isIso_comp_right_iff (f.app V) ((pullback.fst f (𝟙 S)).app (f ⁻¹ᵁ V))).mp h
 
 /-- **The structure-sheaf characterization of geometric connectedness.** A proper flat morphism
 `f : X ⟶ S` with geometrically reduced fibres is geometrically connected exactly when, for its
