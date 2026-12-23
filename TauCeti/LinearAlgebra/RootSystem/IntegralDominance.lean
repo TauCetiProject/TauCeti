@@ -45,8 +45,8 @@ is not replaced by the root lattice or the abstract full weight lattice.
 * `RootPairing.exists_mem_dominantChamber_rootLE`: every integral weight lies below a dominant one.
 * `RootPairing.exists_mem_dominantChamber_rootLE_and_rootLE_iff`: two integral weights have a common
   dominant upper bound exactly when they differ by an element of the root lattice.
-* `RootPairing.directedOn_rootLE_dominantChamber`: the dominant weights in one class modulo the root
-  lattice are directed for integral root dominance.
+* `RootPairing.directedOn_rootLE_setOf_mem_dominantChamber_mk_eq`: the dominant weights in one class
+  modulo the root lattice are directed for integral root dominance.
 
 ## References
 
@@ -143,7 +143,7 @@ theorem exists_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan ℤ) :
 /-- **The dominant weights in one class modulo the root lattice are directed for integral root
 dominance**: any two of them lie below a third one in the same class. With `Directed.finset_le`, so
 does each finite family. -/
-theorem directedOn_rootLE_dominantChamber (q : M ⧸ P.rootSpan ℤ) :
+theorem directedOn_rootLE_setOf_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan ℤ) :
     DirectedOn (P.rootLE b) {x ∈ dominantChamber P b | Submodule.Quotient.mk x = q} := by
   rintro x ⟨-, rfl⟩ y ⟨-, hy⟩
   obtain ⟨z, hz, hxz, hyz⟩ := (P.exists_mem_dominantChamber_rootLE_and_rootLE_iff b).mpr
