@@ -10,14 +10,16 @@ public import TauCeti.LinearAlgebra.Basis.CoordAddSubgroup
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # The topology of subgroups with free, integral and vanishing coordinates
 
-For a finite basis `v` of a Hausdorff real topological vector space `E` and disjoint sets `s`, `t`
-of indices, the subgroup `v.coordAddSubgroup s t` of the vectors with arbitrary coordinates on `s`,
-integer coordinates on `t` and zero coordinates elsewhere is closed. It is isomorphic to
-`(s → ℝ) × (t → ℤ)`, and the quotient of `E` by it to `(↥(s ∪ t)ᶜ → ℝ) × (t → ℝ/ℤ)`.
+For a finite basis `v` of a Hausdorff real topological vector space `E` and sets `s`, `t` of
+indices, the subgroup `v.coordAddSubgroup s t` of the vectors with arbitrary coordinates on `s \ t`,
+integer coordinates on `t` and zero coordinates outside `s ∪ t` is closed, and the quotient of `E`
+by it is isomorphic to `(↥(s ∪ t)ᶜ → ℝ) × (t → ℝ/ℤ)`. For disjoint `s` and `t`, the subgroup is
+isomorphic to `(s → ℝ) × (t → ℤ)`.
 
 ## Main definitions
 
@@ -92,30 +94,14 @@ private noncomputable def coordQuotientMap :
 variable (s t) in
 private theorem ker_coordQuotientMap : (v.coordQuotientMap s t).ker = v.coordAddSubgroup s t := by
   ext x
-  have h (r : ℝ) : (r : UnitAddCircle) = 0 ↔ ∃ n : ℤ, r = n := by
-    rw [AddCircle.coe_eq_zero_iff]
-    simp [eq_comm]
-  simp [coordQuotientMap, AddMonoidHom.mem_ker, funext_iff, h, and_comm]
+  simp only [coordQuotientMap, AddMonoidHom.mem_ker, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+    Prod.mk_eq_zero, funext_iff, Pi.zero_apply, UnitAddCircle.coe_eq_zero_iff,
+    mem_coordAddSubgroup, Subtype.forall, Set.mem_compl_iff, and_comm]
 
 end Coordinates
 
 variable {ι E : Type*} [Finite ι] [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] (v : Basis ι ℝ E)
-
-/-- The subgroup with free coordinates on `s`, integer coordinates on `t` and zero coordinates
-elsewhere is closed. -/
-theorem isClosed_coordAddSubgroup (s t : Set ι) :
-    IsClosed (v.coordAddSubgroup s t : Set E) := by
-  have h : (v.coordAddSubgroup s t : Set E) =
-      (⋂ i ∈ t, (fun x ↦ v.repr x i) ⁻¹' Set.range ((↑) : ℤ → ℝ)) ∩
-        ⋂ i ∈ (s ∪ t)ᶜ, (fun x ↦ v.repr x i) ⁻¹' {0} := by
-    ext x
-    simp [eq_comm]
-  rw [h]
-  exact (isClosed_biInter fun i _ ↦
-      Real.isClosed_range_intCast.preimage (continuous_pi_iff.1 v.continuous_coe_repr i)).inter
-    (isClosed_biInter fun i _ ↦
-      isClosed_singleton.preimage (continuous_pi_iff.1 v.continuous_coe_repr i))
 
 variable {s t : Set ι}
 
@@ -175,6 +161,12 @@ theorem repr_coordAddSubgroupEquiv_symm_right (hst : Disjoint s t) (p : (s → �
     (i : t) : v.repr ((v.coordAddSubgroupEquiv hst).symm p) i = p.2 i := by
   rw [← intCast_coordAddSubgroupEquiv_apply_snd v hst, ContinuousAddEquiv.apply_symm_apply]
 
+/-- The coordinates outside `s ∪ t` of the vector with components `p` vanish. -/
+@[simp]
+theorem repr_coordAddSubgroupEquiv_symm_of_notMem (hst : Disjoint s t) (p : (s → ℝ) × (t → ℤ))
+    {i : ι} (hi : i ∉ s ∪ t) : v.repr ((v.coordAddSubgroupEquiv hst).symm p) i = 0 :=
+  (mem_coordAddSubgroup.1 ((v.coordAddSubgroupEquiv hst).symm p).property).2 i hi
+
 variable (s t) in
 private theorem isOpenQuotientMap_coordQuotientMap :
     IsOpenQuotientMap (v.coordQuotientMap s t) := by
@@ -195,13 +187,24 @@ private theorem isOpenQuotientMap_coordQuotientMap :
     · simp [f, LinearMap.funLeft_apply, hi]
   have hfo : IsOpenQuotientMap f :=
     ⟨hf, f.continuous_of_finiteDimensional, f.isOpenMap_of_finiteDimensional hf⟩
+  have hcomp : ⇑(v.coordQuotientMap s t) =
+      Prod.map id (Pi.map fun _ ↦ ((↑) : ℝ → UnitAddCircle)) ∘ f := by
+    ext x i <;> simp [coordQuotientMap, f, LinearMap.funLeft_apply, Basis.equivFun_apply]
+  rw [hcomp]
   exact (IsOpenQuotientMap.id.prodMap (.piMap fun _ ↦ QuotientAddGroup.isOpenQuotientMap_mk)).comp
     hfo
 
 variable (s t) in
-/-- The quotient by the subgroup with free coordinates on `s`, integer coordinates on `t` and zero
-coordinates elsewhere is isomorphic to `(↥(s ∪ t)ᶜ → ℝ) × (t → ℝ/ℤ)`, through the coordinates
-outside `s ∪ t` and the coordinates on `t` modulo `1`. -/
+/-- The subgroup with free coordinates on `s \ t`, integer coordinates on `t` and zero coordinates
+outside `s ∪ t` is closed. -/
+theorem isClosed_coordAddSubgroup : IsClosed (v.coordAddSubgroup s t : Set E) := by
+  rw [← v.ker_coordQuotientMap s t, AddMonoidHom.coe_ker]
+  exact isClosed_singleton.preimage (v.isOpenQuotientMap_coordQuotientMap s t).continuous
+
+variable (s t) in
+/-- The quotient by the subgroup with free coordinates on `s \ t`, integer coordinates on `t` and
+zero coordinates outside `s ∪ t` is isomorphic to `(↥(s ∪ t)ᶜ → ℝ) × (t → ℝ/ℤ)`, through the
+coordinates outside `s ∪ t` and the coordinates on `t` modulo `1`. -/
 noncomputable def quotientCoordAddSubgroupEquiv :
     E ⧸ v.coordAddSubgroup s t ≃ₜ+ (↥(s ∪ t)ᶜ → ℝ) × (t → UnitAddCircle) :=
   (AddSubgroup.quotientContinuousAddEquivOfEq (v.ker_coordQuotientMap s t).symm).trans

@@ -9,23 +9,25 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Module.Submodule.Lineal
 import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Subgroups with free, integral and vanishing coordinates
 
 For a basis `v` of an `R`-module `M` and sets `s`, `t` of indices, `v.coordAddSubgroup s t` is the
-additive subgroup of the vectors whose coordinates are arbitrary on `s`, integers on `t`, and zero
-elsewhere. For disjoint `s` and `t` it is the sum of the `R`-span of the `v i` with `i ∈ s` and
-the `ℤ`-span of the `v i` with `i ∈ t`.
+additive subgroup of the vectors whose coordinates are arbitrary on `s \ t`, integers on `t`, and
+zero outside `s ∪ t`. For disjoint `s` and `t` it is the sum of the `R`-span of the `v i` with
+`i ∈ s` and the `ℤ`-span of the `v i` with `i ∈ t`.
 
-Over `ℝ` these are the normal forms of the closed subgroups of a finite-dimensional space. The
-numbers of free and of integral coordinates depend only on the subgroup: `s` counts the dimension
-of the largest linear subspace it contains, and `s ∪ t` the dimension of its linear span.
+Over `ℝ` these are the normal forms of the closed subgroups of a finite-dimensional space. For
+finite disjoint `s` and `t`, the numbers of free and of integral coordinates depend only on the
+subgroup: the number of indices in `s` is the dimension of the largest linear subspace it contains,
+and the number of indices in `s ∪ t` is the dimension of its linear span.
 
 ## Main definitions
 
-* `Module.Basis.coordAddSubgroup`: the subgroup of vectors with free coordinates on `s`, integral
-  coordinates on `t` and zero coordinates elsewhere.
+* `Module.Basis.coordAddSubgroup`: the subgroup of vectors with free coordinates on `s \ t`,
+  integral coordinates on `t` and zero coordinates outside `s ∪ t`.
 
 ## Main results
 
@@ -47,8 +49,8 @@ section Ring
 
 variable [Ring R] [AddCommGroup M] [Module R M] (v : Basis ι R M) {s t : Set ι}
 
-/-- The additive subgroup of the vectors whose coordinates in the basis `v` are arbitrary on `s`,
-integers on `t`, and zero elsewhere. On `s ∩ t` the coordinates are integers. -/
+/-- The additive subgroup of the vectors whose coordinates in the basis `v` are arbitrary on
+`s \ t`, integers on `t`, and zero outside `s ∪ t`. -/
 def coordAddSubgroup (s t : Set ι) : AddSubgroup M where
   carrier := {x | (∀ i ∈ t, ∃ n : ℤ, v.repr x i = n) ∧ ∀ i ∉ s ∪ t, v.repr x i = 0}
   zero_mem' := ⟨fun _ _ ↦ ⟨0, by simp⟩, fun _ _ ↦ by simp⟩
@@ -111,18 +113,18 @@ theorem span_coordAddSubgroup (s t : Set ι) :
   · rintro _ ⟨i, hi, rfl⟩
     exact v.apply_mem_coordAddSubgroup hi
 
-/-- The span of `v.coordAddSubgroup s t` has dimension the number of indices in `s ∪ t`. -/
+/-- The `finrank` of the span of `v.coordAddSubgroup s t` is `(s ∪ t).ncard`. For finite `s ∪ t`,
+this says that the dimension of the span is the number of indices in `s ∪ t`. -/
 @[simp↓]
 theorem finrank_span_coordAddSubgroup [StrongRankCondition R] (s t : Set ι) :
     finrank R (span R (v.coordAddSubgroup s t : Set M)) = (s ∪ t).ncard := by
-  rw [span_coordAddSubgroup, finrank_span_set_eq_ncard
-    (v.linearIndependent.linearIndepOn _).id_image, Set.ncard_image_of_injective _ v.injective]
+  rw [span_coordAddSubgroup, v.linearIndependent.finrank_span_image]
 
 end Ring
 
-section Field
+section DivisionRing
 
-variable [Field R] [CharZero R] [AddCommGroup M] [Module R M] (v : Basis ι R M) {s t : Set ι}
+variable [DivisionRing R] [CharZero R] [AddCommGroup M] [Module R M] (v : Basis ι R M) {s t : Set ι}
 
 /-- For disjoint `s` and `t`, the largest linear subspace contained in `v.coordAddSubgroup s t` is
 the coordinate subspace of `s`. -/
@@ -142,14 +144,14 @@ theorem lineal_coordAddSubgroup (hst : Disjoint s t) :
   · rw [v.coordAddSubgroup_eq_sup hst]
     exact le_sup_left
 
-/-- For disjoint `s` and `t`, the largest linear subspace contained in `v.coordAddSubgroup s t` has
-dimension the number of indices in `s`. -/
+/-- For disjoint `s` and `t`, the `finrank` of the largest linear subspace contained in
+`v.coordAddSubgroup s t` is `s.ncard`. For finite `s`, this says that its dimension is the number
+of indices in `s`. -/
 @[simp↓]
 theorem finrank_lineal_coordAddSubgroup (hst : Disjoint s t) :
     finrank R ((v.coordAddSubgroup s t).lineal R) = s.ncard := by
-  rw [v.lineal_coordAddSubgroup hst, finrank_span_set_eq_ncard
-    (v.linearIndependent.linearIndepOn _).id_image, Set.ncard_image_of_injective _ v.injective]
+  rw [v.lineal_coordAddSubgroup hst, v.linearIndependent.finrank_span_image]
 
-end Field
+end DivisionRing
 
 end Module.Basis

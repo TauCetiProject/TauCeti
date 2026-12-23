@@ -31,7 +31,11 @@ public section
 
 namespace AddSubgroup
 
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+variable {R M : Type*} [AddCommGroup M]
+
+section Semiring
+
+variable [Semiring R] [Module R M]
 
 variable (R) in
 /-- The largest `R`-submodule contained in an additive subgroup `H` of an `R`-module: the elements
@@ -46,6 +50,10 @@ def lineal (H : AddSubgroup M) : Submodule R M where
 @[simp]
 theorem mem_lineal {H : AddSubgroup M} {x : M} : x ∈ H.lineal R ↔ ∀ r : R, r • x ∈ H :=
   .rfl
+
+end Semiring
+
+variable [Ring R] [Module R M]
 
 /-- A submodule is contained in `H.lineal R` exactly when it is contained in `H`. -/
 theorem le_lineal_iff {H : AddSubgroup M} {W : Submodule R M} :

@@ -55,23 +55,14 @@ open Filter Topology Module Submodule
 
 namespace AddSubgroup
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+section TopologicalVectorSpace
 
-/-- A full lattice `L` in a nonzero finite-dimensional real normed space admits a nonzero real
-linear functional taking integer values on `L`, for instance a coordinate functional of a
-`ℤ`-basis of `L`. -/
-theorem _root_.ZLattice.exists_dual_ne_zero [Nontrivial E] (L : Submodule ℤ E) [DiscreteTopology L]
-    [IsZLattice ℝ L] : ∃ f : Dual ℝ E, f ≠ 0 ∧ ∀ x ∈ L, ∃ k : ℤ, f x = k := by
-  let b := Free.chooseBasis ℤ L
-  let bR := b.ofZLatticeBasis ℝ L
-  obtain ⟨i⟩ := bR.index_nonempty
-  refine ⟨bR.coord i, fun h ↦ ?_, fun x hx ↦ ⟨b.repr ⟨x, hx⟩ i, ?_⟩⟩
-  · simpa using LinearMap.congr_fun h (bR i)
-  · simp [bR, ← b.ofZLatticeBasis_repr_apply ℝ L]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E]
 
 /-- **Closed subgroups of a finite-dimensional real space.** A proper closed additive subgroup
-`G` of a finite-dimensional real normed space admits a nonzero real linear functional taking
-integer values on `G`. -/
+`G` of a finite-dimensional Hausdorff real topological vector space admits a nonzero real linear
+functional taking integer values on `G`. -/
 theorem exists_dual_ne_zero_of_isClosed {G : AddSubgroup E} (hG : IsClosed (G : Set E))
     (hne : G ≠ ⊤) : ∃ f : Dual ℝ E, f ≠ 0 ∧ ∀ g ∈ G, ∃ k : ℤ, f g = k := by
   -- In adapted coordinates, a coordinate that is not free on `G` is integer-valued on `G`.
@@ -87,6 +78,22 @@ theorem exists_dual_ne_zero_of_isClosed {G : AddSubgroup E} (hG : IsClosed (G : 
   by_cases ht : i ∈ t
   · exact hint i ht
   · exact ⟨0, by simpa using hzero i (by simp [hi, ht])⟩
+
+end TopologicalVectorSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- A full lattice `L` in a nonzero finite-dimensional real normed space admits a nonzero real
+linear functional taking integer values on `L`, for instance a coordinate functional of a
+`ℤ`-basis of `L`. -/
+theorem _root_.ZLattice.exists_dual_ne_zero [Nontrivial E] (L : Submodule ℤ E) [DiscreteTopology L]
+    [IsZLattice ℝ L] : ∃ f : Dual ℝ E, f ≠ 0 ∧ ∀ x ∈ L, ∃ k : ℤ, f x = k := by
+  let b := Free.chooseBasis ℤ L
+  let bR := b.ofZLatticeBasis ℝ L
+  obtain ⟨i⟩ := bR.index_nonempty
+  refine ⟨bR.coord i, fun h ↦ ?_, fun x hx ↦ ⟨b.repr ⟨x, hx⟩ i, ?_⟩⟩
+  · simpa using LinearMap.congr_fun h (bR i)
+  · simp [bR, ← b.ofZLatticeBasis_repr_apply ℝ L]
 
 /-- **Dense subgroups of a finite-dimensional real space.** An additive subgroup `H` of a
 finite-dimensional real normed space is dense if and only if every real linear functional taking
