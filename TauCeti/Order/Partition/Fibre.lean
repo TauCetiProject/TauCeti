@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.Order.Partition.Finpartition
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Fintype.CardEmbedding
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Fibre partitions and fibre profiles of maps between finite types
 
 A map `f : α → ι` out of a finite type cuts `α` into its nonempty fibres `f ⁻¹ {i}`. This is the
 **fibre partition** `TauCeti.fibrePartition f`. If `ι` is finite too, the sizes of the nonempty
-fibres form a multiset `TauCeti.fibreSizes f`; the multiplicity of `j` in it is the number `a_j` of
-elements of `ι` with exactly `j` preimages, so it records the **profile** of `f`.
+fibres form a multiset `TauCeti.fibreSizes f`; the multiplicity of each `j ≠ 0` in it is the number
+`a_j` of elements of `ι` with exactly `j` preimages, so it records the **profile** of `f`.
 
 A map is the same thing as its fibre partition together with the injection sending each block to
 the value of `f` on it (`Finpartition.labelledEquivMap`). In the other direction, an injective
@@ -110,20 +110,12 @@ private theorem parts_fibrePartition (f : α → ι) :
   ext B
   simp
 
-omit [DecidableEq α] in
-/-- Distinct values of `f` have distinct fibres. -/
-private theorem injOn_fibre (f : α → ι) :
-    Set.InjOn (fun i => ({a | f a = i} : Finset α)) (univ.image f : Finset ι) := by
-  intro i hi j _ hij
-  obtain ⟨a, -, rfl⟩ := mem_image.1 hi
-  simpa using congrArg (a ∈ ·) hij
-
 /-- The fibre partition of `f` has as many blocks as `f` has values. -/
 @[simp]
 theorem card_parts_fibrePartition (f : α → ι) :
     #(fibrePartition f).parts = (Set.range f).ncard := by
-  rw [parts_fibrePartition, card_image_of_injOn (injOn_fibre f), ← Set.ncard_coe_finset,
-    coe_image, coe_univ, Set.image_univ]
+  rw [parts_fibrePartition, card_image_of_injOn (injOn_filter_eq_image univ f),
+    ← Set.ncard_coe_finset, coe_image, coe_univ, Set.image_univ]
 
 end FibrePartition
 
@@ -137,8 +129,8 @@ preimages. -/
 def fibreSizes (f : α → ι) : Multiset ℕ :=
   (univ.val.map fun i => #{a | f a = i}).filter (· ≠ 0)
 
-/-- The definition of the fibre sizes, as the nonzero entries of the list of the sizes of all
-fibres. -/
+/-- The definition of the fibre sizes, as the nonzero entries of the multiset of the sizes of
+all fibres. -/
 theorem fibreSizes_def (f : α → ι) :
     fibreSizes f = (univ.val.map fun i => #{a | f a = i}).filter (· ≠ 0) := by
   rw [fibreSizes]
@@ -150,8 +142,8 @@ theorem map_card_parts_fibrePartition [DecidableEq α] (f : α → ι) :
   have h : ({i | #{a | f a = i} ≠ 0} : Finset ι) = univ.image f := by
     ext i
     simp [filter_eq_empty_iff]
-  rw [parts_fibrePartition, image_val_of_injOn (injOn_fibre f), Multiset.map_map, fibreSizes_def,
-    Multiset.filter_map, ← h, filter_val]
+  rw [parts_fibrePartition, image_val_of_injOn (injOn_filter_eq_image univ f),
+    Multiset.map_map, fibreSizes_def, Multiset.filter_map, ← h, filter_val]
   simp only [Function.comp_def]
 
 /-- The fibre sizes of a map are positive. -/
@@ -206,18 +198,14 @@ theorem labelMap_of_mem {P : Finpartition (univ : Finset α)} (e : P.parts → �
 
 /-- A labelling of the blocks of a fixed partition is determined by its labelling map. -/
 theorem labelMap_injective (P : Finpartition (univ : Finset α)) :
-    Function.Injective (labelMap : (P.parts → ι) → α → ι) := fun e e' h => funext fun B => by
-  obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts B.property
-  rw [← labelMap_of_mem e ha, h, labelMap_of_mem e' ha]
+    Function.Injective (labelMap : (P.parts → ι) → α → ι) :=
+  P.partOf_surjective.injective_comp_right
 
 /-- The labelling map takes exactly the labels as values. -/
 @[simp]
 theorem range_labelMap {P : Finpartition (univ : Finset α)} (e : P.parts → ι) :
-    Set.range (labelMap e) = Set.range e := by
-  refine Set.Subset.antisymm (Set.range_subset_iff.2 fun a => ⟨_, (labelMap_apply e a).symm⟩)
-    (Set.range_subset_iff.2 fun B => ?_)
-  obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts B.property
-  exact ⟨a, labelMap_of_mem e ha⟩
+    Set.range (labelMap e) = Set.range e :=
+  P.partOf_surjective.range_comp e
 
 /-- If distinct blocks have distinct labels, the fibres of the labelling map are the blocks. -/
 theorem fibrePartition_labelMap [DecidableEq ι] {P : Finpartition (univ : Finset α)}
@@ -290,8 +278,11 @@ private noncomputable def labelledEquivSubtype [DecidableEq ι]
 private theorem labelledEquivSubtype_apply_coe [DecidableEq ι]
     {p : Finpartition (univ : Finset α) → Prop}
     (x : Σ P : {P : Finpartition (univ : Finset α) // p P}, P.val.parts ↪ ι) :
-    (labelledEquivSubtype p x : α → ι) = labelMap x.2 :=
-  labelledEquivMap_apply ⟨x.1.val, x.2⟩
+    (labelledEquivSubtype p x : α → ι) = labelMap x.2 := by
+  rw [labelledEquivSubtype, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+  -- `Equiv.subtypeSigmaEquiv` has no apply lemmas: by definition, its inverse sends `x` to the
+  -- pair `⟨x.1.val, x.2⟩`.
+  exact labelledEquivMap_apply ⟨x.1.val, x.2⟩
 
 section FibreSizes
 
@@ -343,10 +334,13 @@ theorem card_fibrePartition_eq_descFactorial_mul_card
     (hp : ∀ P, p P → #P.parts = k) :
     Nat.card {f : α → ι // p (fibrePartition f)} =
       (Fintype.card ι).descFactorial k * #{P : Finpartition (univ : Finset α) | p P} := by
+  -- Each partition with property `p` has `m(m - 1)⋯(m - k + 1)` injective labellings.
+  have h (P : {P : Finpartition (univ : Finset α) // p P}) :
+      Nat.card (P.val.parts ↪ ι) = (Fintype.card ι).descFactorial k := by
+    simp [Fintype.card_embedding_eq, hp _ P.property]
   rw [← Nat.card_congr (Finpartition.labelledEquivSubtype p), Nat.card_sigma,
-    Fintype.sum_congr _ (fun _ => (Fintype.card ι).descFactorial k) fun P => by
-      rw [Nat.card_eq_fintype_card, Fintype.card_embedding_eq, Fintype.card_coe, hp _ P.property],
-    sum_const, card_univ, Fintype.card_subtype, nsmul_eq_mul, Nat.cast_id, mul_comm]
+    Fintype.sum_congr _ _ h]
+  simp [Fintype.card_subtype, mul_comm]
 
 /-- The maps `α → ι` with fibre sizes `μ` number `m(m - 1)⋯(m - k + 1)` times the number of
 partitions of `α` with block sizes `μ`, where `m = #ι` and `k` is the number of elements
