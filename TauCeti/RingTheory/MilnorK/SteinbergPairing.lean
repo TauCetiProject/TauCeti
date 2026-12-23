@@ -181,6 +181,10 @@ theorem two_nsmul_map_neg_one_right (hc : IsSteinbergPairing c) (a : Rˣ) :
     2 • c a (-1) = 0 := by
   rw [two_nsmul, ← hc.map_mul_right, neg_mul_neg, one_mul, hc.map_one_right]
 
+/-- Changing the sign of the second argument adds the pairing of the first argument with `-1`. -/
+theorem map_neg_right (hc : IsSteinbergPairing c) (a b : Rˣ) : c a (-b) = c a (-1) + c a b := by
+  rw [← neg_one_mul, hc.map_mul_right]
+
 end Ring
 
 section AddGroup
@@ -266,6 +270,11 @@ theorem map_neg_one_left (hc : IsSteinbergPairing c) (a : Fˣ) : c (-1) a = c a 
   have htwo := hc.two_nsmul_map_neg_one_right a
   rw [two_nsmul] at htwo
   rw [hc.map_swap, ← eq_neg_of_add_eq_zero_left htwo]
+
+/-- Over a field, changing the sign of the first argument adds the pairing of the second argument
+with `-1`. -/
+theorem map_neg_left (hc : IsSteinbergPairing c) (a b : Fˣ) : c (-a) b = c b (-1) + c a b := by
+  rw [← neg_one_mul, hc.map_mul_left, hc.map_neg_one_left]
 
 /-- In characteristic `2`, every Steinberg pairing is alternating: `c(a, a) = 0`. -/
 theorem map_self_of_charTwo [CharP F 2] (hc : IsSteinbergPairing c) (a : Fˣ) : c a a = 0 := by
@@ -396,16 +405,11 @@ theorem two_nsmul_symbol_neg_one {R : Type u} [CommRing R] (a : Rˣ) :
     2 • symbol a (-1) = 0 :=
   isSteinbergPairing_symbol.two_nsmul_map_neg_one_right a
 
-/-- Over a commutative ring, `{a, -1}` is its own negative. -/
-theorem neg_symbol_neg_one {R : Type u} [CommRing R] (a : Rˣ) :
-    -symbol a (-1) = symbol a (-1) := by
-  rw [neg_eq_iff_add_eq_zero, ← two_nsmul, two_nsmul_symbol_neg_one]
-
 /-- Changing the sign of the second entry adds the symbol of the first entry with `-1`:
 `{a, -b} = {a, -1} + {a, b}`. -/
 theorem symbol_neg_right {R : Type u} [CommRing R] (a b : Rˣ) :
-    symbol a (-b) = symbol a (-1) + symbol a b := by
-  rw [← neg_one_mul, symbol_mul_right]
+    symbol a (-b) = symbol a (-1) + symbol a b :=
+  isSteinbergPairing_symbol.map_neg_right a b
 
 section FieldSymbols
 
@@ -440,8 +444,8 @@ theorem symbol_self (a : Fˣ) : symbol a a = symbol a (-1) :=
 
 /-- Over a field, changing the sign of the first entry adds the symbol of the second entry with
 `-1`: `{-a, b} = {b, -1} + {a, b}`. -/
-theorem symbol_neg_left (a b : Fˣ) : symbol (-a) b = symbol b (-1) + symbol a b := by
-  rw [← neg_one_mul, symbol_mul_left, symbol_swap (-1), neg_symbol_neg_one]
+theorem symbol_neg_left (a b : Fˣ) : symbol (-a) b = symbol b (-1) + symbol a b :=
+  isSteinbergPairing_symbol.map_neg_left a b
 
 /-- Over a field, `2 • {a, a} = 0`. -/
 theorem two_nsmul_symbol_self (a : Fˣ) : 2 • symbol a a = 0 :=
