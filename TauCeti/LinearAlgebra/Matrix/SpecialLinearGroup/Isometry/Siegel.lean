@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.Logic.Function.Basic
@@ -44,13 +45,14 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] {Q : Matrix n n K} 
   {ε : K}
 
 private theorem exists_mem_elementary_w_hyperbolic (hσ : Function.Involutive σ)
-    (hQ : (Q.map σ)ᵀ = ε • Q) (hε : ε * ε = 1) (hσε : σ ε = ε) {d : K} (hd : d ≠ 0)
+    (hQ : (Q.map σ)ᵀ = ε • Q) (hε : ε * ε = 1) {d : K} (hd : d ≠ 0)
     (hdε : d + ε * σ d = 0) {e f : n → K} (he : (σ ∘ e) ⬝ᵥ (Q *ᵥ e) = 0)
     (hf : (σ ∘ f) ⬝ᵥ (Q *ᵥ f) = 0) (hef : (σ ∘ e) ⬝ᵥ (Q *ᵥ f) = 1) (hfe : (σ ∘ f) ⬝ᵥ (Q *ᵥ e) = ε)
     {u : K} (hu : u ≠ 0) (hσu : σ u = u) :
     ∃ w ∈ Q.elementaryUnitaryGroup σ, (w : Matrix n n K) *ᵥ e = -(u⁻¹ * d⁻¹) • f ∧
       (w : Matrix n n K) *ᵥ f = (u * d) • e ∧ ∀ x : n → K, (σ ∘ e) ⬝ᵥ (Q *ᵥ x) = 0 →
         (σ ∘ f) ⬝ᵥ (Q *ᵥ x) = 0 → (w : Matrix n n K) *ᵥ x = x := by
+  have hσε := TauCeti.map_eq_self_of_mul_self_eq_one σ hε
   have ha₂ : -(ε * u⁻¹ * d⁻¹) + ε * σ (-(ε * u⁻¹ * d⁻¹)) = 0 := by
     have hσd := (map_ne_zero σ).mpr hd; rw [map_neg, map_mul, map_mul, map_inv₀, map_inv₀, hσε, hσu]
     field_simp; linear_combination -hdε - d * hε
@@ -83,8 +85,7 @@ theorem exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_sel
       (h : Matrix n n K) *ᵥ f = a⁻¹ • f ∧ ∀ x : n → K, (σ ∘ e) ⬝ᵥ (Q *ᵥ x) = 0 →
         (σ ∘ f) ⬝ᵥ (Q *ᵥ x) = 0 → (h : Matrix n n K) *ᵥ x = x := by
   obtain ⟨d, hd, hdε⟩ := hadm; have hfe := comp_dotProduct_mulVec_eq_of_eq_one hσ hQ hε hef
-  have hw {u : K} := exists_mem_elementary_w_hyperbolic (u := u) hσ hQ hε
-    (by simpa [hfe, hef] using apply_comp_dotProduct_mulVec hσ hQ f e) hd hdε he hf hef hfe
+  have hw {u : K} := exists_mem_elementary_w_hyperbolic (u := u) hσ hQ hε hd hdε he hf hef hfe
   obtain ⟨w₁, hw₁, he₁, hf₁, hx₁⟩ := hw ha hσa
   obtain ⟨w₂, hw₂, he₂, hf₂, hx₂⟩ := hw (neg_ne_zero.mpr one_ne_zero) (by simp)
   refine ⟨w₁ * w₂, mul_mem hw₁ hw₂, ?_, ?_, fun x hex hfx ↦ ?_⟩
@@ -132,7 +133,7 @@ private abbrev MemElemSiegel (Q : Matrix n n K) (σ : K →+* K) (ε : K) (e w�
     (⟨s, hs⟩ : Q.specialIsometryGroup σ) ∈ Q.elementaryUnitaryGroup σ
 
 variable (hσ : Function.Involutive σ) (hQ : (Q.map σ)ᵀ = ε • Q) (hdet : Q.det ≠ 0)
-  (hε : ε * ε = 1) (hσε : σ ε = ε) (htr : ∀ s, σ s = ε * s → ∃ t, t + ε * σ t = s)
+  (hε : ε * ε = 1) (htr : ∀ s, σ s = ε * s → ∃ t, t + ε * σ t = s)
   {d : K} (hd : d ≠ 0) (hdε : d + ε * σ d = 0) {e f : n → K} (he : (σ ∘ e) ⬝ᵥ (Q *ᵥ e) = 0)
   (hf : (σ ∘ f) ⬝ᵥ (Q *ᵥ f) = 0) (hef : (σ ∘ e) ⬝ᵥ (Q *ᵥ f) = 1) (hfe : (σ ∘ f) ⬝ᵥ (Q *ᵥ e) = ε)
   {w₀ : n → K} (hew₀ : (σ ∘ e) ⬝ᵥ (Q *ᵥ w₀) = 0)
@@ -152,11 +153,12 @@ private theorem siegelTransvection_mem_elementary_of_exists_param {c c₀ : K}
       ← siegelTransvection_zero_eq_unitaryTransvection (ε := ε),
       siegelTransvection_mul_siegelTransvection he hew₀ (by simp)]; simp) ▸ mul_mem ht₀ hs₀
 
-include hσ hQ hdet hε hσε htr hd hdε he hf hef hew₀ in
+include hσ hQ hdet hε htr hd hdε he hf hef hew₀ in
 private theorem siegelTransvection_mem_elementary_of_fixed_ne {a : K} (ha0 : a ≠ 0) (ha1 : a ≠ 1)
     (hσa : σ a = a) (hfw₀ : (σ ∘ f) ⬝ᵥ (Q *ᵥ w₀) = 0) {c : K}
     (hc : c + ε * σ c + ε * ((σ ∘ w₀) ⬝ᵥ (Q *ᵥ w₀)) = 0) :
     MemElemSiegel Q σ ε e w₀ c := fun hs hcs ↦ by
+  have hσε := TauCeti.map_eq_self_of_mul_self_eq_one σ hε
   set w' := (a - 1)⁻¹ • w₀
   have hew' : (σ ∘ e) ⬝ᵥ (Q *ᵥ w') = 0 := by simp [w', mulVec_smul, dotProduct_smul, hew₀]
   have hfw' : (σ ∘ f) ⬝ᵥ (Q *ᵥ w') = 0 := by simp [w', mulVec_smul, dotProduct_smul, hfw₀]
@@ -269,7 +271,7 @@ theorem mk_mem_elementaryUnitaryGroup_of_coe_eq_siegelTransvection
   · rw [specialIsometryGroup_ext (g₁ := ⟨s, hs⟩) (g₂ := 1) (by simp [hu0, hcs])]; exact one_mem _
   have := Function.nonempty_of_ne hu0
   have hε := mul_self_eq_one_of_trace_of_det_ne_zero hσ hQ hdet htr
-  have hσε := map_eq_self_of_mul_self_eq_one_of_det_ne_zero hσ hQ hdet hε
+  have hσε := TauCeti.map_eq_self_of_mul_self_eq_one σ hε
   obtain ⟨d, hd, hdε⟩ := hadm; obtain ⟨f, -, hf, huf, hfu⟩ :=
     exists_comp_dotProduct_mulVec_eq_zero_and_eq_one hσ hQ htr
       (by simpa using (mulVec_injective_of_det_ne_zero hdet).ne hu0) hu
@@ -286,7 +288,7 @@ theorem mk_mem_elementaryUnitaryGroup_of_coe_eq_siegelTransvection
   have hc₀ : c₀ + ε * σ c₀ + ε * ((σ ∘ w₀) ⬝ᵥ (Q *ᵥ w₀)) = 0 := by
     rw [hw₀w₀]; simp only [c₀, map_add, map_sub, map_mul, hσε, hσ α]; linear_combination hc - α * hε
   rcases hgen with ⟨a, ha0, ha1, hσa⟩ | hcard | ⟨u₁, w₁, hu₁0, hw₁s, hu₁, hw₁, hu₁w₁⟩
-  · exact siegelTransvection_mem_elementary_of_fixed_ne hσ hQ hdet hε hσε htr hd hdε hu hf huf huw₀
+  · exact siegelTransvection_mem_elementary_of_fixed_ne hσ hQ hdet hε htr hd hdε hu hf huf huw₀
       ha0 ha1 hσa hfw₀ hc₀ hs hcs₀
   · exact siegelTransvection_mem_elementary_of_card_le_two hε hu hf huf hfu huw₀ hcard hfw₀ hs hcs₀
   · exact siegelTransvection_mem_elementary_of_witt_two hσ hQ hdet hε htr hd hdε hu hf huf huw₀
