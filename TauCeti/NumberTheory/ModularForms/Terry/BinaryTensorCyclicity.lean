@@ -20,7 +20,9 @@ import Mathlib.Analysis.Normed.Module.Convex
 # Continuation, local bases, and cusp data for the canonical binary tensor operator
 
 This file proves the continuation and local-basis interfaces and derives the corrected Euler
-residue and cusp spectrum of the canonical operator.
+residue and cusp spectrum of the canonical operator.  It is a specialized rank-four construction
+for a binary tensor product; it does not provide the arbitrary-rank cofactor operator,
+Wronskian-quotient coefficients, or monic equation of the general MCDE roadmap.
 
 -/
 
@@ -102,7 +104,8 @@ theorem orderedProductSolutions_continuation {X : Type*} [TopologicalSpace X]
 /-- The actual changing-weight Serre Wronskian of the four ordered products. -/
 def orderedProductSerreWronskian (k l : ℂ) (f g : Fin 2 → ℍ → ℂ) (z : ℍ) : Matrix (Fin 4) (Fin 4) ℂ
     :=
-  fun i m ↦ productSerreDerivativeVector k l (f (tensorLeftIndex m)) (g (tensorRightIndex m)) i z
+  fun i m ↦ canonicalSerreIterate (k + l)
+    (f (tensorLeftIndex m) * g (tensorRightIndex m)) i z
 
 /-- Products of two holomorphic local solution pairs are holomorphic. -/
 theorem orderedProductSolutions_mdifferentiable (f g : Fin 2 → ℍ → ℂ) (hf : ∀ i, MDiff (f i)) (hg :
@@ -300,8 +303,7 @@ theorem det_canonicalSerreJet_orderedProductSolutions_ne_zero (hδ : serreCyclic
     ext r m
     fin_cases m <;> fin_cases r <;>
       simp [canonicalSerreJet, orderedProductSerreWronskian, orderedProductSolutions,
-        tensorLeftIndex, tensorRightIndex, productSerreDerivativeVector,
-        productSerreDerivativeTwo, productSerreDerivativeThree],
+        tensorLeftIndex, tensorRightIndex, canonicalSerreIterate],
     hW, det_cyclicMatrix_mul_tensorJetFrame]
   exact mul_ne_zero (mul_ne_zero (by simpa [da₁, db₁, serreCyclicityDelta] using hδ)
     (pow_ne_zero 2 hFdet)) (pow_ne_zero 2 hGdet)
@@ -382,9 +384,12 @@ private theorem canonicalSerreJet_comp_ofComplex_eqOn_of_eqOn (K : ℂ) (f g : �
   ext i
   fin_cases i
   · exact hfg hz
-  · exact h₁ hz
-  · exact h₂ hz
-  · exact h₃ hz
+  · simpa only [canonicalSerreJet, Fin.reduceFinMk, canonicalSerreIterate_one,
+      Function.comp_apply] using h₁ hz
+  · simpa only [canonicalSerreJet, Fin.reduceFinMk, canonicalSerreIterate_two,
+      Function.comp_apply] using h₂ hz
+  · simpa only [canonicalSerreJet, Fin.reduceFinMk, canonicalSerreIterate_three,
+      Function.comp_apply] using h₃ hz
 
 private theorem serreDerivative_sum_smul (K : ℂ) (c : Fin 4 → ℂ) (p : Fin 4 → ℍ → ℂ)
     (hp : ∀ m, MDiff (p m)) :
@@ -405,11 +410,21 @@ private theorem canonicalSerreJet_sum_smul (K : ℂ) (c : Fin 4 → ℂ) (p : Fi
   have h₂ := serreDerivative_sum_smul (K + 2) c _ hp₁
   have h₃ := serreDerivative_sum_smul (K + 4) c _ hp₂
   ext i
-  fin_cases i <;>
-    simp only [canonicalSerreJet, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-      Matrix.vecHead, Matrix.vecTail, Function.comp_apply, Fin.succ_zero_eq_one,
-      Fin.succ_one_eq_two, h₁, h₂, h₃, Finset.sum_apply, Pi.smul_apply]
+  fin_cases i
+  · change (∑ m, c m • p m) z = ∑ m, c m • p m z
+    simp only [Finset.sum_apply, Pi.smul_apply]
+  · simp only [Fin.mk_one, Fin.isValue]
+    simpa only [canonicalSerreJet_one, Finset.sum_apply, Pi.smul_apply] using congrFun h₁ z
+  · simp only [Fin.reduceFinMk, Fin.isValue]
+    rw [canonicalSerreJet_two, Finset.sum_apply]
+    simp only [Pi.smul_apply, canonicalSerreJet_two]
+    rw [h₁]
+    exact congrFun h₂ z
+  · simp only [Fin.reduceFinMk, Fin.isValue]
+    rw [canonicalSerreJet_three, Finset.sum_apply]
+    simp only [Pi.smul_apply, canonicalSerreJet_three]
+    rw [h₁, h₂]
+    exact congrFun h₃ z
 
 include k l f g a₁ a₀ b₁ b₀ F G U z₀ y Y hU hUconn hUH hz₀ hf hg ha₁ ha₀ hb₁ hb₀ hff hgg hF hG
     hFdet hGdet in
@@ -437,7 +452,7 @@ theorem existsUnique_eqOn_orderedProductLinearCombination_of_canonicalSerreOpera
       y z = Y z 0 := (hY0 hz).symm
       _ = (∑ m, q m • fun w ↦
           orderedProductSolutions f g m (UpperHalfPlane.ofComplex w)) z := by
-        simpa [p, canonicalSerreJet, Finset.sum_apply] using hzq
+        simpa [p, Finset.sum_apply] using hzq
   refine ⟨q, hc, ?_⟩
   intro d hd
   have hjet := canonicalSerreJet_comp_ofComplex_eqOn_of_eqOn (k + l)
@@ -559,30 +574,6 @@ theorem orderedProductSolutions_isAnalyticLocalBasis_iff (hF : ∀ w, F w = !![f
         (by simpa [hcoe] using hFdet) (by simpa [hcoe] using hGdet) hδU hy
       simpa only [hda₁, hda₀, hdb₁, hdb₀] using hyop
 
-theorem exists_eqOn_orderedProductLinearCombination_of_canonicalSerreOperator (k l : ℂ) (f g : Fin 2
-    → ℍ → ℂ) (a₁ a₀ b₁ b₀ : ℍ → ℂ) (F G : ℍ → Matrix (Fin 2) (Fin 2) ℂ) (U : Set ℂ) (z₀ : ℂ) (y : ℍ
-    → ℂ) (hU : IsOpen U) (hUconn : IsPreconnected U) (hUH : U ⊆ upperHalfPlaneSet) (hz₀ : z₀ ∈ U)
-    (hf : ∀ i, MDiff (f i)) (hg : ∀ i, MDiff (g i)) (ha₁ : MDiff a₁) (ha₀ : MDiff a₀) (hb₁ : MDiff
-    b₁) (hb₀ : MDiff b₀) (hff : ∀ i, Derivative.serreDerivative (k + 2) (Derivative.serreDerivative
-    k (f i)) = -a₁ * Derivative.serreDerivative k (f i) - a₀ * f i) (hgg : ∀ i,
-    Derivative.serreDerivative (l + 2) (Derivative.serreDerivative l (g i)) = -b₁ *
-    Derivative.serreDerivative l (g i) - b₀ * g i) (hF : ∀ z, F z = !![f 0 z, f 1 z;
-    Derivative.serreDerivative k (f 0) z, Derivative.serreDerivative k (f 1) z]) (hG : ∀ z, G z =
-    !![g 0 z, g 1 z; Derivative.serreDerivative l (g 0) z, Derivative.serreDerivative l (g 1) z])
-    (hFdet : (F (UpperHalfPlane.ofComplex z₀)).det ≠ 0) (hGdet : (G (UpperHalfPlane.ofComplex
-    z₀)).det ≠ 0) (hδ : ∀ z ∈ U, serreCyclicityDelta a₁ a₀ b₁ b₀ (UpperHalfPlane.ofComplex z) ≠ 0)
-    (hy : MDiff y) (hyop : ∀ z ∈ U, canonicalSerreOperator (k + l) a₁ a₀ b₁ b₀
-    (Derivative.serreDerivative 2 a₁) (Derivative.serreDerivative 4 a₀) (Derivative.serreDerivative
-    2 b₁) (Derivative.serreDerivative 4 b₀) y (UpperHalfPlane.ofComplex z) = 0) :
-    ∃ c : Fin 4 → ℂ, Set.EqOn (y ∘
-    UpperHalfPlane.ofComplex) (∑ m, c m • fun z ↦ orderedProductSolutions f
-    g m (UpperHalfPlane.ofComplex z)) U := by
-  obtain ⟨q, hq, _⟩ :=
-    existsUnique_eqOn_orderedProductLinearCombination_of_localCanonicalSerreOperator
-      k l f g a₁ a₀ b₁ b₀ F G U z₀ y hU hUconn hUH hz₀ hf hg ha₁ ha₀ hb₁ hb₀
-        hff hgg hF hG hFdet hGdet hδ
-        (((UpperHalfPlane.mdifferentiable_iff.mp hy).mono hUH).analyticOnNhd hU) hyop
-  exact ⟨q, hq⟩
 end
 
 /-- The scalar indicial polynomial of the canonical fourth-order Serre operator, defined
@@ -701,15 +692,6 @@ theorem tendsto_canonicalSerreCompanionMatrix (K : ℂ) {L : Filter ℍ} {E a₁
         continuous_fun_neg_iff] <;>
       fun_prop
   exact (hc.tendsto _).comp (hE.prodMk_nhds hrow)
-
-/-- The cyclic scalar-to-tensor indicial bridge needs no semisimple factor eigenframes. -/
-theorem canonicalSerreScalarIndicialPolynomial_eq_tensorCharpoly (k l a₁ a₀ b₁ b₀ : ℂ)
-    (hδ : cyclicityDelta a₁ a₀ b₁ b₀
-      (cuspSerreDerivative 2 a₁) (cuspSerreDerivative 2 b₁) ≠ 0) :
-    canonicalSerreScalarIndicialPolynomial (k + l) a₁ a₀ b₁ b₀ =
-      (tensorSerreEulerResidue k l a₁ a₀ b₁ b₀).charpoly := by
-  rw [canonicalSerreScalarIndicialPolynomial]
-  exact (tensorSerreEulerResidue_charpoly_eq_canonical k l a₁ a₀ b₁ b₀ hδ).symm
 
 /-- On the cyclic locus, the actual canonical scalar indicial polynomial is precisely the
 pairwise-sum polynomial of the two corrected factor residues. -/
@@ -858,33 +840,5 @@ theorem actualShiftedFactorSolutions_indicialPolynomial_and_eventually_ne_zero (
   · exact fun j ↦ eventually_ne_zero_of_eq_tsum_mul_pow
       (b j) (v j) U hU (hb j) (hvb j)
         (factorCuspSerreFrame_const_ne_zero_of_det_ne_zero l beta v hGdet j)
-
-/-- The corrected spectral and Cauchy-product components of the cusp calculation.  The spectrum uses
-the ordinary Euler residues (including the Serre weight corrections), and its characteristic
-polynomial is the scalar canonical indicial polynomial.  The final `HasSum` field is only the
-algebraic Cauchy-product lemma for two coefficient sequences; it is not a statement about solutions
-on the upper half-plane. -/
-theorem cuspTensorSpectrum_and_expansions (k l : ℂ) (alpha beta : Fin 2 → ℂ) (a b : Fin 2 → ℕ → ℂ)
-    (q : ℂ) (a₁₀ a₀₀ b₁₀ b₀₀ : ℂ) (F G : Matrix (Fin 2) (Fin 2) ℂ) (hδ₀ : cyclicityDelta a₁₀ a₀₀ b₁₀
-    b₀₀ (cuspSerreDerivative 2 a₁₀) (cuspSerreDerivative 2 b₁₀) ≠ 0) (hF : ∀ i,
-    secondOrderSerreEulerResidue k a₁₀ a₀₀ *ᵥ F.col i = alpha i • F.col i) (hG : ∀ j,
-    secondOrderSerreEulerResidue l b₁₀ b₀₀ *ᵥ G.col j = beta j • G.col j) (hFdet : F.det ≠ 0) (hGdet
-    : G.det ≠ 0) (ha : ∀ i, Summable (fun n ↦ a i n * q ^ n)) (hb : ∀ j, Summable (fun n ↦ b j n * q
-    ^ n)) : (tensorSerreEulerResidue k l a₁₀ a₀₀ b₁₀ b₀₀).charpoly = (canonicalSerreCompanionMatrix
-    (k + l) 1 (cuspCanonicalCoefficientRow a₁₀ a₀₀ b₁₀ b₀₀)).charpoly ∧ (tensorJetFrame F
-    G).Nonsingular ∧ (∀ m, tensorSerreEulerResidue k l a₁₀ a₀₀ b₁₀ b₀₀ *ᵥ (tensorJetFrame F G).col m
-    = tensorIndicialSpectrum alpha beta m • (tensorJetFrame F G).col m) ∧
-    (tensorSerreEulerResidue k l a₁₀ a₀₀ b₁₀ b₀₀).charpoly.roots =
-      tensorIndicialMultiset alpha beta ∧
-    ∀ m,
-    HasSum (fun n ↦ tensorCuspCoefficient (a (tensorLeftIndex m)) (b (tensorRightIndex m)) n * q ^
-    n) ((∑' n, a (tensorLeftIndex m) n * q ^ n) * (∑' n, b (tensorRightIndex m) n * q ^ n)) := by
-  have hchar := tensorSerreEulerResidue_charpoly_eq_canonical
-    k l a₁₀ a₀₀ b₁₀ b₀₀ hδ₀
-  obtain ⟨hFG, heig, hspec⟩ := tensorSerreEulerEigenbasis_and_spectrum
-    k l a₁₀ a₀₀ b₁₀ b₀₀ alpha beta F G hF hG hFdet hGdet
-  refine ⟨hchar, hFG, heig, hspec, ?_⟩
-  intro m
-  exact hasSum_tensorCuspCoefficient _ _ q (ha _) (hb _)
 
 end TauCeti.BinaryTensorCyclicity

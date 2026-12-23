@@ -16,7 +16,8 @@ public import TauCeti.Analysis.ODE.Complex.LinearSystem
 # Cyclic rows for binary tensors of second-order covariant equations
 
 This file constructs the tensor first-order system, its graded cyclic rows, and the exact
-coefficient-only obstruction to cyclicity of the product coordinate.
+coefficient-only obstruction to cyclicity of the product coordinate.  These rows belong to the
+fixed rank-four binary tensor system and do not replace an arbitrary-rank cofactor expansion.
 -/
 
 public noncomputable section
@@ -292,13 +293,49 @@ theorem cyclicMatrix_nonsingular_iff [Field R] (a₁ a₀ b₁ b₀ da₁ da₀ 
     f * Derivative.serreDerivative l g,
     (Derivative.serreDerivative k f) * Derivative.serreDerivative l g]
 
-/-- The weight-correct derivatives of the four tensor-jet coordinates. -/
-@[expose] def serreTensorJetDerivative (k l : ℂ) (f g : ℍ → ℂ) : Fin 4 → ℍ → ℂ :=
-  ![Derivative.serreDerivative (k + l) (f * g),
-    Derivative.serreDerivative (k + l + 2) ((Derivative.serreDerivative k f) * g),
-    Derivative.serreDerivative (k + l + 2) (f * Derivative.serreDerivative l g),
-    Derivative.serreDerivative (k + l + 4)
-      ((Derivative.serreDerivative k f) * Derivative.serreDerivative l g)]
+/-- The changing-weight Serre iterates `y, ∂_K y, ∂_(K+2) ∂_K y, …` of a function of complex
+initial weight `K`: the complex-weight analogue of `TauCeti.serreIter`. -/
+@[expose] def canonicalSerreIterate (K : ℂ) (y : ℍ → ℂ) : ℕ → ℍ → ℂ
+  | 0 => y
+  | n + 1 => Derivative.serreDerivative (K + 2 * n) (canonicalSerreIterate K y n)
+
+theorem canonicalSerreIterate_zero (K : ℂ) (y : ℍ → ℂ) :
+    canonicalSerreIterate K y 0 = y := rfl
+
+theorem canonicalSerreIterate_one (K : ℂ) (y : ℍ → ℂ) :
+    canonicalSerreIterate K y 1 = Derivative.serreDerivative K y := by
+  rw [canonicalSerreIterate]
+  congr 1
+  norm_num
+
+theorem canonicalSerreIterate_two (K : ℂ) (y : ℍ → ℂ) :
+    canonicalSerreIterate K y 2 =
+      Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y) := by
+  rw [canonicalSerreIterate, canonicalSerreIterate_one]
+  congr 1
+  norm_num
+
+theorem canonicalSerreIterate_three (K : ℂ) (y : ℍ → ℂ) :
+    canonicalSerreIterate K y 3 = Derivative.serreDerivative (K + 4)
+      (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y)) := by
+  rw [canonicalSerreIterate, canonicalSerreIterate_two]
+  congr 1
+  norm_num
+
+theorem canonicalSerreIterate_four (K : ℂ) (y : ℍ → ℂ) :
+    canonicalSerreIterate K y 4 = Derivative.serreDerivative (K + 6)
+      (Derivative.serreDerivative (K + 4)
+        (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y))) := by
+  rw [canonicalSerreIterate, canonicalSerreIterate_three]
+  congr 1
+  norm_num
+
+/-- Coordinatewise Serre differentiation for tensor jets of base weight `K`. -/
+@[expose] def tensorCoordinateDerivative (K : ℂ) (v : Fin 4 → ℍ → ℂ) : Fin 4 → ℍ → ℂ :=
+  ![Derivative.serreDerivative K (v 0),
+    Derivative.serreDerivative (K + 2) (v 1),
+    Derivative.serreDerivative (K + 2) (v 2),
+    Derivative.serreDerivative (K + 4) (v 3)]
 
 /-- The weights of the four coefficients in a row representing a third product derivative. -/
 @[expose] def thirdCyclicCoefficientWeight : Fin 4 → ℂ := ![6, 4, 4, 2]
@@ -551,11 +588,13 @@ private theorem serreTensorJet_productDerivativeIdentities (k l : ℂ) (f g : �
 
 /-- Two monic second-order Serre equations induce the displayed complete first-order system on their
 tensor jet. -/
-theorem serreTensorJetDerivative_eq_mulVec (k l : ℂ) (f g a₁ a₀ b₁ b₀ : ℍ → ℂ) (hf : MDiff f) (hg :
+theorem tensorCoordinateDerivative_serreTensorJet_eq_mulVec (k l : ℂ)
+    (f g a₁ a₀ b₁ b₀ : ℍ → ℂ) (hf : MDiff f) (hg :
     MDiff g) (hff : Derivative.serreDerivative (k + 2) (Derivative.serreDerivative k f) = -a₁ *
     Derivative.serreDerivative k f - a₀ * f) (hgg : Derivative.serreDerivative (l + 2)
     (Derivative.serreDerivative l g) = -b₁ * Derivative.serreDerivative l g - b₀ * g) :
-    serreTensorJetDerivative k l f g = tensorSystemMatrix a₁ a₀ b₁ b₀ *ᵥ serreTensorJet k l f g :=
+    tensorCoordinateDerivative (k + l) (serreTensorJet k l f g) =
+      tensorSystemMatrix a₁ a₀ b₁ b₀ *ᵥ serreTensorJet k l f g :=
     by
   have h₀ := Derivative.serreDerivative_mul k l hf hg
   obtain ⟨h₁', h₂', h₃'⟩ := serreTensorJet_productDerivativeIdentities k l f g hf hg
@@ -581,25 +620,6 @@ theorem serreTensorJetDerivative_eq_mulVec (k l : ℂ) (f g a₁ a₀ b₁ b₀ 
         (a₁ + b₁) * (Derivative.serreDerivative k f * Derivative.serreDerivative l g)
     rw [h₃', hff, hgg]
     ring_nf
-
-/-- The second iterated Serre derivative of a product. -/
-@[expose] def productSerreDerivativeTwo (k l : ℂ) (f g : ℍ → ℂ) : ℍ → ℂ :=
-  Derivative.serreDerivative (k + l + 2) (Derivative.serreDerivative (k + l) (f * g))
-
-/-- The third iterated Serre derivative of a product. -/
-@[expose] def productSerreDerivativeThree (k l : ℂ) (f g : ℍ → ℂ) : ℍ → ℂ :=
-  Derivative.serreDerivative (k + l + 4) (productSerreDerivativeTwo k l f g)
-
-/-- The fourth iterated Serre derivative of a product. -/
-@[expose] def productSerreDerivativeFour (k l : ℂ) (f g : ℍ → ℂ) : ℍ → ℂ :=
-  Derivative.serreDerivative (k + l + 6) (productSerreDerivativeThree k l f g)
-
-/-- Coordinatewise Serre differentiation for tensor jets of base weight `K`. -/
-@[expose] def tensorCoordinateDerivative (K : ℂ) (v : Fin 4 → ℍ → ℂ) : Fin 4 → ℍ → ℂ :=
-  ![Derivative.serreDerivative K (v 0),
-    Derivative.serreDerivative (K + 2) (v 1),
-    Derivative.serreDerivative (K + 2) (v 2),
-    Derivative.serreDerivative (K + 4) (v 3)]
 
 /-- Differentiating a weighted row pairing advances the row by the graded recurrence. -/
 theorem serreDerivative_dotProduct_eq_nextCyclicRow_dotProduct (K : ℂ) (M : Matrix (Fin 4) (Fin 4)
@@ -650,12 +670,13 @@ theorem cyclicRowTwo_dotProduct_serreTensorJet (k l : ℂ) (f g a₁ a₀ b₁ b
     (hg : MDiff g) (hff : Derivative.serreDerivative (k + 2) (Derivative.serreDerivative k f) = -a₁
     * Derivative.serreDerivative k f - a₀ * f) (hgg : Derivative.serreDerivative (l + 2)
     (Derivative.serreDerivative l g) = -b₁ * Derivative.serreDerivative l g - b₀ * g) : cyclicRowTwo
-    a₁ a₀ b₁ b₀ ⬝ᵥ serreTensorJet k l f g = productSerreDerivativeTwo k l f g := by
+    a₁ a₀ b₁ b₀ ⬝ᵥ serreTensorJet k l f g = canonicalSerreIterate (k + l) (f * g) 2 := by
   have hDf := Derivative.serreDerivative_mdifferentiable k hf
   have hDg := Derivative.serreDerivative_mdifferentiable l hg
   have h₀ := Derivative.serreDerivative_mul k l hf hg
   obtain ⟨h₁', h₂', _⟩ := serreTensorJet_productDerivativeIdentities k l f g hf hg
-  rw [productSerreDerivativeTwo, h₀,
+  rw [canonicalSerreIterate_two]
+  rw [h₀,
     Derivative.serreDerivative_add (k + l + 2) (hDf.mul hg) (hf.mul hDg), h₁', h₂', hff,
     hgg]
   ext z
@@ -704,7 +725,7 @@ include k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ hf hg ha₁ ha₀ hb
 /-- The explicit third cyclic row recovers the third iterated Serre derivative.  The four new
 arguments are exactly the weight-correct derivatives of the original equation coefficients. -/
 theorem cyclicRowThree_dotProduct_serreTensorJet : cyclicRowThree a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ ⬝ᵥ
-    serreTensorJet k l f g = productSerreDerivativeThree k l f g := by
+    serreTensorJet k l f g = canonicalSerreIterate (k + l) (f * g) 3 := by
   have hDf := Derivative.serreDerivative_mdifferentiable k hf
   have hDg := Derivative.serreDerivative_mdifferentiable l hg
   have hx₀ := hf.mul hg
@@ -719,7 +740,7 @@ theorem cyclicRowThree_dotProduct_serreTensorJet : cyclicRowThree a₁ a₀ b₁
   obtain ⟨hA, hneg, hmul₀, hmul₁, hmul₂⟩ :=
     cyclicRowThree_coefficientDerivativeIdentities k l f g a₁ a₀ b₁ b₀ da₀ db₀
       hf hg ha₁ ha₀ hb₁ hb₀ hda₀ hdb₀
-  have hC₂ : productSerreDerivativeTwo k l f g =
+  have hC₂ : canonicalSerreIterate (k + l) (f * g) 2 =
       (((-((a₀ + b₀) * (f * g)) - a₁ * (Derivative.serreDerivative k f * g)) -
           b₁ * (f * Derivative.serreDerivative l g)) +
         Derivative.serreDerivative k f * Derivative.serreDerivative l g) +
@@ -728,7 +749,8 @@ theorem cyclicRowThree_dotProduct_serreTensorJet : cyclicRowThree a₁ a₀ b₁
     ext z
     simp [cyclicRowTwo, serreTensorJet, dotProduct, Fin.sum_univ_four]
     ring_nf
-  rw [productSerreDerivativeThree, hC₂,
+  rw [canonicalSerreIterate_three]
+  rw [← canonicalSerreIterate_two, hC₂,
     Derivative.serreDerivative_add (k + l + 4) (((ht₀.neg.sub ht₁).sub ht₂).add hx₃) hx₃,
     Derivative.serreDerivative_add (k + l + 4) ((ht₀.neg.sub ht₁).sub ht₂) hx₃,
     Derivative.serreDerivative_sub (k + l + 4) (ht₀.neg.sub ht₁) ht₂,
@@ -749,7 +771,7 @@ theorem cyclicRowFour_dotProduct_serreTensorJet (k l : ℂ) (f g a₁ a₀ b₁ 
     Derivative.serreDerivative 2 a₁ = da₁) (hda₀ : Derivative.serreDerivative 4 a₀ = da₀) (hdb₁ :
     Derivative.serreDerivative 2 b₁ = db₁) (hdb₀ : Derivative.serreDerivative 4 b₀ = db₀) :
     cyclicRowFour thirdCyclicRowDerivative a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ ⬝ᵥ serreTensorJet k l f g =
-    productSerreDerivativeFour k l f g := by
+    canonicalSerreIterate (k + l) (f * g) 4 := by
   let c := cyclicRowThree a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀
   let v := serreTensorJet k l f g
   have hc : ∀ j, MDiff (c j) := fun j ↦
@@ -764,43 +786,34 @@ theorem cyclicRowFour_dotProduct_serreTensorJet (k l : ℂ) (f g a₁ a₀ b₁ 
     · exact hDf.mul hg
     · exact hf.mul hDg
     · exact hDf.mul hDg
-  have htensor : tensorCoordinateDerivative (k + l) v = serreTensorJetDerivative k l f g := by
-    ext j
-    fin_cases j <;> simp [tensorCoordinateDerivative, v, serreTensorJet, serreTensorJetDerivative]
   have hsystem : tensorCoordinateDerivative (k + l) v =
       tensorSystemMatrix a₁ a₀ b₁ b₀ *ᵥ v := by
-    rw [htensor]
-    exact serreTensorJetDerivative_eq_mulVec k l f g a₁ a₀ b₁ b₀ hf hg hff hgg
+    exact tensorCoordinateDerivative_serreTensorJet_eq_mulVec
+      k l f g a₁ a₀ b₁ b₀ hf hg hff hgg
   have hrec := serreDerivative_dotProduct_eq_nextCyclicRow_dotProduct (k + l)
     (tensorSystemMatrix a₁ a₀ b₁ b₀) c v hc hv hsystem
   have hthree := cyclicRowThree_dotProduct_serreTensorJet k l f g a₁ a₀ b₁ b₀
     da₁ da₀ db₁ db₀ hf hg ha₁ ha₀ hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀
-  simpa only [c, v, hthree, productSerreDerivativeFour, cyclicRowFour] using hrec.symm
-
-/-- The first four product derivatives, in the order represented by the cyclic matrix. -/
-@[expose] def productSerreDerivativeVector (k l : ℂ) (f g : ℍ → ℂ) : Fin 4 → ℍ → ℂ :=
-  ![f * g, Derivative.serreDerivative (k + l) (f * g),
-    productSerreDerivativeTwo k l f g, productSerreDerivativeThree k l f g]
+  rw [canonicalSerreIterate_four]
+  rw [← canonicalSerreIterate_three]
+  simpa only [c, v, hthree, cyclicRowFour] using hrec.symm
 
 include k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ hf hg ha₁ ha₀ hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀ in
 /-- The cyclic matrix converts the tensor jet into the first four product derivatives. -/
 theorem cyclicMatrix_mulVec_serreTensorJet : cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ *ᵥ
-    serreTensorJet k l f g = productSerreDerivativeVector k l f g := by
+    serreTensorJet k l f g = fun j : Fin 4 ↦ canonicalSerreIterate (k + l) (f * g) j := by
   apply funext
   intro j
   fin_cases j
-  · change cyclicRowZero ⬝ᵥ serreTensorJet k l f g = f * g
-    exact cyclicRowZero_dotProduct_serreTensorJet k l f g
-  · change cyclicRowOne ⬝ᵥ serreTensorJet k l f g =
-      Derivative.serreDerivative (k + l) (f * g)
-    exact cyclicRowOne_dotProduct_serreTensorJet k l f g hf hg
-  · change cyclicRowTwo a₁ a₀ b₁ b₀ ⬝ᵥ serreTensorJet k l f g =
-      productSerreDerivativeTwo k l f g
-    exact cyclicRowTwo_dotProduct_serreTensorJet k l f g a₁ a₀ b₁ b₀ hf hg hff hgg
-  · change cyclicRowThree a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ ⬝ᵥ serreTensorJet k l f g =
-      productSerreDerivativeThree k l f g
-    exact cyclicRowThree_dotProduct_serreTensorJet k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀
-      hf hg ha₁ ha₀ hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀
+  · simpa [canonicalSerreIterate_zero, cyclicMatrix, cyclicRowZero] using
+      cyclicRowZero_dotProduct_serreTensorJet k l f g
+  · simpa [canonicalSerreIterate_one, cyclicMatrix, cyclicRowOne] using
+      cyclicRowOne_dotProduct_serreTensorJet k l f g hf hg
+  · simpa [canonicalSerreIterate_two, cyclicMatrix, cyclicRowTwo] using
+      cyclicRowTwo_dotProduct_serreTensorJet k l f g a₁ a₀ b₁ b₀ hf hg hff hgg
+  · simpa [canonicalSerreIterate_three, cyclicMatrix, cyclicRowThree] using
+      cyclicRowThree_dotProduct_serreTensorJet k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀
+        hf hg ha₁ ha₀ hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀
 
 
 end

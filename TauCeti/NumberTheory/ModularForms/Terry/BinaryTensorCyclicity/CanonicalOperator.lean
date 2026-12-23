@@ -19,6 +19,8 @@ public import TauCeti.Topology.Algebra.Module.Matrix
 
 This file constructs the canonical monic operator from the cyclic rows, proves its exact
 coefficient covariance and companion-system identities, and defines the tensor-product jet frame.
+The construction is specific to the four product coordinates of two second-order equations, not
+the arbitrary-rank cofactor construction of the general MCDE roadmap.
 -/
 
 public noncomputable section
@@ -350,16 +352,39 @@ theorem canonicalSerreCoefficientRow_meromorphicOn_chart_of_coefficients (a₁ a
 
 /-- The changing-weight four-jet attached to a scalar function of initial weight `K`. -/
 @[expose] def canonicalSerreJet (K : ℂ) (y : ℍ → ℂ) (z : ℍ) : Fin 4 → ℂ :=
-  ![y z, Derivative.serreDerivative K y z,
-    Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y) z,
-    Derivative.serreDerivative (K + 4)
-      (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y)) z]
+  fun j ↦ canonicalSerreIterate K y j z
 
-/-- The changing-weight Serre iterates `y, ∂_K y, ∂_(K+2) ∂_K y, …` of a function of complex
-initial weight `K`: the complex-weight analogue of `TauCeti.serreIter`. -/
-@[expose] def canonicalSerreIterate (K : ℂ) (y : ℍ → ℂ) : ℕ → ℍ → ℂ
-  | 0 => y
-  | n + 1 => Derivative.serreDerivative (K + 2 * n) (canonicalSerreIterate K y n)
+/-- A component of the canonical jet is the corresponding changing-weight Serre iterate. -/
+theorem canonicalSerreJet_apply (K : ℂ) (y : ℍ → ℂ) (z : ℍ) (j : Fin 4) :
+    canonicalSerreJet K y z j = canonicalSerreIterate K y j z := rfl
+
+/-- The zeroth component of the canonical jet. -/
+@[simp] theorem canonicalSerreJet_zero (K : ℂ) (y : ℍ → ℂ) (z : ℍ) :
+    canonicalSerreJet K y z 0 = y z := by
+  change canonicalSerreIterate K y 0 z = y z
+  rw [canonicalSerreIterate_zero]
+
+/-- The first component of the canonical jet. -/
+@[simp] theorem canonicalSerreJet_one (K : ℂ) (y : ℍ → ℂ) (z : ℍ) :
+    canonicalSerreJet K y z 1 = Derivative.serreDerivative K y z := by
+  change canonicalSerreIterate K y 1 z = Derivative.serreDerivative K y z
+  rw [canonicalSerreIterate_one]
+
+/-- The second component of the canonical jet. -/
+@[simp] theorem canonicalSerreJet_two (K : ℂ) (y : ℍ → ℂ) (z : ℍ) :
+    canonicalSerreJet K y z 2 =
+      Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y) z := by
+  change canonicalSerreIterate K y 2 z =
+    Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y) z
+  rw [canonicalSerreIterate_two]
+
+/-- The third component of the canonical jet. -/
+@[simp] theorem canonicalSerreJet_three (K : ℂ) (y : ℍ → ℂ) (z : ℍ) :
+    canonicalSerreJet K y z 3 = Derivative.serreDerivative (K + 4)
+      (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y)) z := by
+  change canonicalSerreIterate K y 3 z = Derivative.serreDerivative (K + 4)
+    (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y)) z
+  rw [canonicalSerreIterate_three]
 
 /-- The canonical monic fourth-order Serre operator on the cyclic locus: the general
 `ModularCovariantDifferentialEquations.monicSerreOperator` with the canonical coefficient row and
@@ -378,11 +403,7 @@ theorem canonicalSerreOperator_apply (K : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ 
       canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z ⬝ᵥ canonicalSerreJet K y z := by
   rw [canonicalSerreOperator, ModularCovariantDifferentialEquations.monicSerreOperator_apply,
     dotProduct, Fin.sum_univ_four, Fin.sum_univ_four]
-  simp only [canonicalSerreJet, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.vecHead, Matrix.vecTail, Function.comp_apply,
-    Fin.succ_zero_eq_one,
-    Fin.succ_one_eq_two, canonicalSerreIterate, Fin.isValue]
-  ring_nf
+  simp only [canonicalSerreJet, canonicalSerreIterate_four, Fin.isValue]
 
 section
 variable (k l : ℂ) (f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ : ℍ → ℂ)
@@ -400,9 +421,9 @@ include k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ hf
     hg ha₁ ha₀ hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀ z hδ in
 /-- On the nonvanishing locus of `δ`, the canonical monic fourth-order relation annihilates every
 product of solutions of the two original second-order equations. -/
-theorem canonicalSerreRelation_product : productSerreDerivativeFour k l f g z +
+theorem canonicalSerreRelation_product : canonicalSerreIterate (k + l) (f * g) 4 z +
     canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z ⬝ᵥ (fun j ↦
-    productSerreDerivativeVector k l f g j z) = 0 := by
+    canonicalSerreIterate (k + l) (f * g) j z) = 0 := by
   have hda₁m : MDiff da₁ := hda₁ ▸ Derivative.serreDerivative_mdifferentiable 2 ha₁
   have hda₀m : MDiff da₀ := hda₀ ▸ Derivative.serreDerivative_mdifferentiable 4 ha₀
   have hdb₁m : MDiff db₁ := hdb₁ ▸ Derivative.serreDerivative_mdifferentiable 2 hb₁
@@ -411,7 +432,7 @@ theorem canonicalSerreRelation_product : productSerreDerivativeFour k l f g z +
   let r : Fin 4 → ℂ :=
     fun j ↦ cyclicRowFour thirdCyclicRowDerivative a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ j z
   let u : Fin 4 → ℂ := fun j ↦ serreTensorJet k l f g j z
-  let p : Fin 4 → ℂ := fun j ↦ productSerreDerivativeVector k l f g j z
+  let p : Fin 4 → ℂ := fun j ↦ canonicalSerreIterate (k + l) (f * g) j z
   let q := canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z
   have hq : q ᵥ* C = -r :=
     canonicalSerreCoefficientRow_vecMul_cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z hδ
@@ -428,11 +449,11 @@ theorem canonicalSerreRelation_product : productSerreDerivativeFour k l f g z +
     rw [← hCeval]
     simpa [u, p, Matrix.mulVec, dotProduct, Fin.sum_univ_four] using
       congrFun hj z
-  have hr : r ⬝ᵥ u = productSerreDerivativeFour k l f g z := by
+  have hr : r ⬝ᵥ u = canonicalSerreIterate (k + l) (f * g) 4 z := by
     exact congrFun (cyclicRowFour_dotProduct_serreTensorJet k l f g a₁ a₀ b₁ b₀
       da₁ da₀ db₁ db₀ hf hg ha₁ ha₀ hb₁ hb₀ hda₁m hda₀m hdb₁m hdb₀m hff hgg
       hda₁ hda₀ hdb₁ hdb₀) z
-  change productSerreDerivativeFour k l f g z + q ⬝ᵥ p = 0
+  change canonicalSerreIterate (k + l) (f * g) 4 z + q ⬝ᵥ p = 0
   rw [← hr, ← hp, dotProduct_mulVec, hq]
   simp
 
@@ -443,10 +464,9 @@ include k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ hf
 theorem canonicalSerreOperator_product : canonicalSerreOperator (k + l) a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀
     (f * g) z = 0 := by
   have hjet : canonicalSerreJet (k + l) (f * g) z =
-      fun j ↦ productSerreDerivativeVector k l f g j z := by
-    ext j
-    fin_cases j <;> rfl
+      fun j : Fin 4 ↦ canonicalSerreIterate (k + l) (f * g) j z := rfl
   rw [canonicalSerreOperator_apply, hjet]
+  rw [← canonicalSerreIterate_four]
   exact canonicalSerreRelation_product k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ hf hg ha₁ ha₀
     hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀ z hδ
 end
@@ -548,14 +568,6 @@ theorem hasDerivAt_comp_ofComplex_serreDerivative_of_differentiableAt (K : ℂ) 
   field_simp [htwoPiI]
   ring
 
-theorem hasDerivAt_comp_ofComplex_serreDerivative (K : ℂ) (y : ℍ → ℂ) (hy : MDiff y) (z : ℂ) (hz : z
-    ∈ upperHalfPlaneSet) : HasDerivAt (y ∘ UpperHalfPlane.ofComplex) ((2 * Real.pi * Complex.I) *
-    (Derivative.serreDerivative K y (UpperHalfPlane.ofComplex z) + K * 12⁻¹ * EisensteinSeries.E2
-    (UpperHalfPlane.ofComplex z) * y (UpperHalfPlane.ofComplex z))) z := by
-  apply hasDerivAt_comp_ofComplex_serreDerivative_of_differentiableAt K y z hz
-  exact (UpperHalfPlane.mdifferentiable_iff.mp hy).differentiableAt
-    (isOpen_upperHalfPlaneSet.mem_nhds hz)
-
 private theorem canonicalSerreFourthDerivative_eq_neg_dotProduct (K : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁
     db₀ y : ℍ → ℂ) (z : ℂ) (hop : canonicalSerreOperator K a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y
     (UpperHalfPlane.ofComplex z) = 0) : Derivative.serreDerivative (K + 6)
@@ -603,10 +615,10 @@ theorem canonicalSerreJet_hasDerivAt_companion_of_local_analytic (K : ℂ) (a₁
   rw [canonicalSerreCompanionSystem_apply, hasDerivAt_pi]
   intro i
   fin_cases i
-  · convert h₀ using 1 <;> simp [canonicalSerreJet, Function.comp_def]
-  · convert h₁ using 1 <;> simp [canonicalSerreJet, Function.comp_def]
-  · convert h₂ using 1 <;> simp [canonicalSerreJet, Function.comp_def]
-  · convert h₃ using 1 <;> simp [canonicalSerreJet, Function.comp_def]
+  · convert h₀ using 1 <;> simp [Function.comp_def]
+  · convert h₁ using 1 <;> simp [Function.comp_def]
+  · convert h₂ using 1 <;> simp [Function.comp_def]
+  · convert h₃ using 1 <;> simp [Function.comp_def]
 
 theorem canonicalSerreJet_hasDerivAt_companion (K : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y : ℍ → ℂ) (hy :
     MDiff y) (z : ℂ) (hz : z ∈ upperHalfPlaneSet) (hop : canonicalSerreOperator K a₁ a₀ b₁ b₀ da₁
