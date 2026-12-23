@@ -37,9 +37,13 @@ theorem nonempty_mod0MeasureIso_positiveInterval {α : Type*} [MeasurableSpace �
       (volume.restrict (Ioi 0 ∩ {t | ENNReal.ofReal t < μ univ}))) := by
   -- A positive integrable weight gives finite superlevel sets even when μ is infinite.
   obtain ⟨w, hw, hm, hi⟩ := exists_pos_lintegral_lt_of_sigmaFinite μ one_ne_zero
-  have hwint : Integrable w μ := ⟨hm.aestronglyMeasurable, hi.trans ENNReal.one_lt_top⟩
-  have hlevel (c : ℝ≥0∞) (hc : 0 < c) : μ {x | c < (w x : ℝ≥0∞)} < ∞ :=
-    hwint.measure_norm_gt_lt_top_eNorm hc
+  have hen (x : α) : ‖(w x : ℝ)‖ₑ = (w x : ℝ≥0∞) := by
+    rw [Real.eNorm_eq_ofReal (w x).coe_nonneg, ENNReal.ofReal_coe_nnreal]
+  have hwint : Integrable (fun x ↦ (w x : ℝ)) μ := by
+    refine ⟨hm.coe_nnreal_real.aestronglyMeasurable, ?_⟩
+    simpa only [hasFiniteIntegral_def, hen] using hi.trans ENNReal.one_lt_top
+  have hlevel (c : ℝ≥0∞) (hc : 0 < c) : μ {x | c < (w x : ℝ≥0∞)} < ∞ := by
+    simpa only [hen] using hwint.measure_norm_gt_lt_top_eNorm hc
   obtain ⟨e, _⟩ := μ.exists_mod0MeasureIso_le_two_mul_decreasingRearrangement
     hm.coe_nnreal_ennreal (.of_forall fun x ↦ ENNReal.coe_pos.2 (hw x))
     (.of_forall fun _ ↦ ENNReal.coe_lt_top) hlevel
