@@ -343,13 +343,10 @@ theorem fundamentalGroupClass_mem_invariants {Γ : Type*} [Group Γ] {μ : Γ �
     ν.fundamentalGroupClass ∈ ((P.fundamentalGroupRepresentation μ).baseChange ℚ).invariants := by
   obtain ⟨x, hx, rfl⟩ := ν.exists_ofCocharacter_eq
   refine (mem_invariants _ _).mpr fun σ ↦ ?_
-  have hcomm : P.fundamentalGroupRepresentation μ σ ∘ₗ (P.corootSpan ℤ).mkQ =
-      (P.corootSpan ℤ).mkQ ∘ₗ P.dualGaloisRepresentation μ σ :=
-    LinearMap.ext fun y ↦ P.fundamentalGroupRepresentation_mk μ σ y
   obtain ⟨w, hw⟩ := hx σ
-  rw [fundamentalGroupClass_ofCocharacter, Representation.baseChange_apply,
-    ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hcomm, LinearMap.baseChange_comp,
-    LinearMap.comp_apply, ← Representation.baseChange_apply, ← hw]
+  have h := IntertwiningMap.isIntertwining _ _ ((P.fundamentalGroupMk μ).baseChange ℚ) σ x
+  rw [IntertwiningMap.coe_baseChange, toLinearMap_fundamentalGroupMk] at h
+  rw [fundamentalGroupClass_ofCocharacter, ← h, ← hw]
   exact (baseChange_mkQ_corootSpan_eq_iff ℚ).mpr (weylGroup.mk_rootSpan_smul w x)
 
 /-! ### Inner twisting -/

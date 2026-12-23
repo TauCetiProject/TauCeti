@@ -132,16 +132,6 @@ theorem coweightEquiv_baseChange (e : P.Equiv Q) (y : S ⊗[R] N₂) :
   rw [coweightEquiv_apply, toHom_baseChange, Hom.coweightMap_baseChange]
   exact congr(LinearMap.baseChange S $(LinearMap.ext fun z ↦ (e.coweightEquiv_apply z).symm) y)
 
-/-- The weight equivalence of `e.baseChange S` sends `a ⊗ x` to `a ⊗ e x`. -/
-theorem weightEquiv_baseChange_tmul (e : P.Equiv Q) (a : S) (x : M) :
-    (e.baseChange S).weightEquiv (a ⊗ₜ x) = a ⊗ₜ e.weightEquiv x :=
-  LinearMap.baseChange_tmul _ _ _
-
-/-- The coweight equivalence of `e.baseChange S` sends `a ⊗ y` to `a ⊗ e y`. -/
-theorem coweightEquiv_baseChange_tmul (e : P.Equiv Q) (a : S) (y : N₂) :
-    (e.baseChange S).coweightEquiv (a ⊗ₜ y) = a ⊗ₜ e.coweightEquiv y :=
-  LinearMap.baseChange_tmul _ _ _
-
 /-- Extension of scalars sends the identity equivalence to the identity equivalence. -/
 @[simp]
 theorem baseChange_id : (Equiv.id P).baseChange S = Equiv.id (P.baseChange S) :=

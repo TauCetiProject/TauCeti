@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.LinearAlgebra.RootSystem.NewtonOrbit
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RationalWeylGroup
 
 /-!
 # Checks for the dominance order on Newton orbits
@@ -43,14 +44,10 @@ noncomputable abbrev oneZero : ℚ ⊗[ℤ] (ULift.{0} (Fin 2) → ℤ) :=
 
 /-- `(1/2, 1/2)` is dominant. -/
 theorem halfHalf_mem_dominantChamber : halfHalf ∈ dominantChamber
-    ((diagonalRootDatum.{0} 2).flip.baseChange ℚ) ((diagonalRootBase.{0} 1).flip.baseChange ℚ) := by
-  refine (tmul_mem_dominantChamber_baseChange_iff _ _ (by norm_num) _).mpr ?_
-  refine (mem_dominantChamber _ _ _).mpr fun p hp ↦ ?_
-  rw [Base.flip_support, mem_diagonalRootBase_support] at hp
-  obtain ⟨i, rfl⟩ := hp
-  simp only [coroot', flip_toLinearMap, LinearMap.flip_flip, flip_coroot]
-  rw [← root', diagonalRootDatum_root'_apply]
-  simp
+    ((diagonalRootDatum.{0} 2).flip.baseChange ℚ) ((diagonalRootBase.{0} 1).flip.baseChange ℚ) :=
+  (tmul_mem_dominantChamber_baseChange_iff _ _ (by norm_num) _).mpr <|
+    mem_dominantChamber_of_forall_coroot'_eq_zero _ _ fun i _ ↦
+      mem_corootKer.mp (mem_corootKer_flip_diagonalRootDatum_iff.mpr fun _ _ ↦ rfl) i
 
 /-- `(1, 0)` is dominant. -/
 theorem oneZero_mem_dominantChamber : oneZero ∈ dominantChamber
@@ -66,13 +63,6 @@ theorem dominant_glTwoNewtonOrbit {x : ℚ ⊗[ℤ] (ULift.{0} (Fin 2) → ℤ)}
       x :=
   (NewtonOrbit.dominant_ofCocharacter _ _).trans (dominantRepresentative_eq_self_iff.mpr hx)
 
-/-- The only simple root of `GL₂` is `e₀ - e₁`. -/
-theorem support_diagonalRootBase_one :
-    (diagonalRootBase.{0} 1).support = {diagonalSimpleRootIndex 1 0} := by
-  ext p
-  rw [mem_diagonalRootBase_support, Finset.mem_singleton]
-  exact ⟨fun ⟨i, hi⟩ ↦ by rw [← hi, Subsingleton.elim i 0], fun hp ↦ ⟨0, hp.symm⟩⟩
-
 /-- `(1, 0) = (1/2) • (2, 0)`. -/
 theorem oneZero_eq : oneZero = (1 / 2 : ℚ) ⊗ₜ ((2 : ℤ) • HodgeInvariants.glTwoCocharacter) := by
   rw [← smul_tmul]
@@ -84,9 +74,11 @@ theorem glTwoNewtonOrbit_halfHalf_le :
       glTwoNewtonOrbit oneZero := by
   refine (NewtonOrbit.le_iff_exists_nonneg (diagonalRootBase.{0} 1)).mpr
     ⟨fun _ ↦ 1 / 2, fun _ _ ↦ by norm_num, ?_⟩
+  have hsupp : (diagonalRootBase.{0} 1).support = {diagonalSimpleRootIndex 1 0} := by
+    simpa only [rationalRootBase, Base.support_baseChange] using support_rationalRootBase_one.{0}
   rw [dominant_glTwoNewtonOrbit halfHalf_mem_dominantChamber,
-    dominant_glTwoNewtonOrbit oneZero_mem_dominantChamber, support_diagonalRootBase_one,
-    Finset.sum_singleton, oneZero_eq, ← tmul_sub]
+    dominant_glTwoNewtonOrbit oneZero_mem_dominantChamber, hsupp, Finset.sum_singleton,
+    oneZero_eq, ← tmul_sub]
   refine congrArg _ (funext fun ⟨j⟩ ↦ ?_)
   refine .trans ?_ (diagonalRootDatum_coroot_diagonalSimpleRootIndex_apply 1 0 j).symm
   fin_cases j <;> simp [HodgeInvariants.glTwoCocharacter]
