@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.EssentialSubspace
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
 # Irreducible representations on Hilbert spaces
@@ -91,7 +92,7 @@ theorem IsIrreducible.nontrivial (hπ : π.IsIrreducible) : Nontrivial H := by
 
 /-- No representation on the zero Hilbert space is irreducible. -/
 @[simp]
-theorem not_isIrreducible_of_subsingleton [Subsingleton H] (π : D →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
+theorem not_isIrreducible_of_subsingleton_space [Subsingleton H] (π : D →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
     ¬ π.IsIrreducible :=
   fun hπ => not_subsingleton_iff_nontrivial.2 hπ.nontrivial inferInstance
 
@@ -110,15 +111,12 @@ its range is a closed invariant subspace. -/
 theorem IsIrreducible.eq_zero_or_eq_one_of_isIdempotentElem (hπ : π.IsIrreducible)
     {p : H →L[ℂ] H} (hp : IsIdempotentElem p) (hcomm : ∀ a, Commute (π a) p) :
     p = 0 ∨ p = 1 := by
-  have hinv : ∀ a, ∀ ξ ∈ p.range, π a ξ ∈ p.range := by
-    rintro a _ ⟨η, rfl⟩
-    exact ⟨π a η, congr($((hcomm a).eq) η).symm⟩
-  refine (hπ.eq_bot_or_eq_top _ (ContinuousLinearMap.IsIdempotentElem.isClosed_range hp)
-    hinv).imp (fun h => ?_) fun h => ?_
-  · exact ContinuousLinearMap.coe_injective (LinearMap.range_eq_bot.1 h)
-  · ext ξ
-    exact (LinearMap.IsIdempotentElem.mem_range_iff
-      (ContinuousLinearMap.IsIdempotentElem.toLinearMap hp)).1 (h ▸ Submodule.mem_top)
+  have hinv (a : D) : ∀ ξ ∈ p.range, π a ξ ∈ p.range :=
+    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
+      ((ContinuousLinearMap.IsIdempotentElem.commute_iff hp).1 (hcomm a).symm).1
+  exact (hπ.eq_bot_or_eq_top _ (ContinuousLinearMap.IsIdempotentElem.isClosed_range hp) hinv).imp
+    (fun h => ContinuousLinearMap.coe_injective (LinearMap.range_eq_bot.1 h))
+    (ContinuousLinearMap.IsIdempotentElem.range_eq_top_iff hp).1
 
 /-- A nonzero star representation is irreducible exactly when it generates `H →L[ℂ] H` as a von
 Neumann algebra, that is, when its double commutant is everything. -/

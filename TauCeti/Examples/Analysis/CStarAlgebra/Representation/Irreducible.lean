@@ -77,6 +77,6 @@ example : Set.centralizer (Set.range π) = Set.range (algebraMap ℂ (H →L[ℂ
 
 /-- No representation on the zero Hilbert space is irreducible. -/
 example : ¬ π.IsIrreducible :=
-  not_isIrreducible_of_subsingleton π
+  not_isIrreducible_of_subsingleton_space π
 
 end Zero
