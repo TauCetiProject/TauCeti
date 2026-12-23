@@ -36,10 +36,13 @@ every neighbourhood `W` of `z` contains a Frobenius element `φ` of auxiliary pr
 `(Q, φ, γ, χ)` at a split prime `P ∉ R ∪ conj R` of prime norm, with `χ(φ) = 0 ∈ ℤ/q`, relative
 to every set of places inside `S ∪ {w ∣ q}` (`TauCeti.GaloisRep.exists_isAuxPrimeData`).
 
-The statement adapts Gras and Munnier's Théorème 1.1 (a prime of degree one with a Frobenius
-element near a given element, carrying a cyclic character ramified only there) to the
-anticyclotomic setting: the character comes from `U(1)` and is ramified only at `P` and its
-conjugate. The construction is the following.
+The method follows the governing-field idea of Gras and Munnier's Théorème 1.1, a criterion for
+the existence of a cyclic extension of degree `ℓ` totally ramified at a finite set `T` of tame
+places and unramified elsewhere, stated through a product relation among the Frobenius elements
+of the places of `T` in a governing Kummer field. This file does not prove that criterion: it
+instead uses Chebotarev's theorem to find a prime `P` whose Frobenius element fixes the Kummer
+roots of the `T`-units, and builds from this a character from `U(1)`, ramified only at `P` and its
+conjugate, in the anticyclotomic setting. The construction is the following.
 
 1. Choose a finite `T ⊇ S ∪ conj S ∪ {w ∣ q}`, meeting `R` only there, such that the finite ideles
    that are units off `T` and `Eˣ` generate all finite ideles. The `T`-units are finitely

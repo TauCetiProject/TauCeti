@@ -91,24 +91,16 @@ theorem exists_isTameGeneratorAt :
   obtain ⟨π, hπ⟩ := v.valuation_exists_uniformizer K
   obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω π) (Nat.pos_of_ne_zero hm0)
   refine ⟨π, hπ, y, hy, ?_⟩
-  -- as in the converse, `τ(α) / α` for an `m`-th root `α` of the uniformiser `π` of `K_v`
-  obtain ⟨πu, hπu_eq, hπu⟩ := v.exists_isUniformizer_coe_eq_algebraMap hπ
-  let ι : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p := algebraicClosureEquiv K e
-  have hproj : ((PrimeToPTateModule.proj m' (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) :
-      (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) = ι.symm (e (
-        (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) y / y)) := by
-    rw [inertiaTameCharacter_eq_tameKummerCharacter hπu, proj_tameKummerCharacter_apply,
-      ← algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e hmc hπu_eq hy hτ,
-      AlgEquiv.symm_apply_apply]
   have hR (n : {n : ℕ // n ≠ 0 ∧ n.Coprime (ringChar 𝓀[Kᵥ])}) :
       ∃ ζ : AlgebraicClosure Kᵥ, IsPrimitiveRoot ζ n :=
     have : NeZero (n : ℕ) := ⟨n.property.1⟩
     HasEnoughRootsOfUnity.exists_isPrimitiveRoot _ _
   have hprim := IsPrimitiveRoot.coe_units_iff.mpr
     (PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top hR htop m')
-  rw [hproj] at hprim
-  exact (IsPrimitiveRoot.map_iff_of_injective e.injective).mp
-    ((IsPrimitiveRoot.map_iff_of_injective ι.symm.injective).mp hprim)
+  -- the level-`m` component is `τ(α) / α` for an `m`-th root `α` of the uniformiser `π`
+  rw [← IsPrimitiveRoot.map_iff_of_injective (algebraicClosureEquiv K e).injective,
+    algebraicClosureEquiv_coe_proj_inertiaTameCharacter_apply K e m' hπ hy hτ] at hprim
+  exact (IsPrimitiveRoot.map_iff_of_injective e.injective).mp hprim
 
 end TauCeti.PadicAlgCl
 
