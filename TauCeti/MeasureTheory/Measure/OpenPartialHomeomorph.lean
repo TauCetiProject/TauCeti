@@ -28,11 +28,44 @@ the source the mass `μ (e '' s)`. This is how measures on a manifold are prescr
 * `OpenPartialHomeomorph.restrict_source_eq_comapMeasure_iff`: a measure on `M` agrees with it on
   the source of `e` exactly when `e` carries the restriction of that measure to the source to the
   restriction of `μ` to the target.
+* `PartialHomeomorph.map_symm_map_restrict`: pushing the restriction of a measure to a measurable
+  subset of the source, with measurable image, forward along a partial homeomorphism and back along
+  its inverse recovers it.
 -/
 
 public section
 
 open MeasureTheory Set Topology
+
+section PartialHomeomorph
+
+variable {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
+  [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {s : Set X}
+
+/-- The image of `μ` restricted to a measurable subset `s` of the source of a partial homeomorphism
+`e`, with measurable image, is concentrated on `e '' s`, where `e.symm` is continuous; so `e.symm`
+is almost everywhere measurable for it. -/
+theorem PartialHomeomorph.aemeasurable_symm_map_restrict (e : PartialHomeomorph X Y)
+    (hs : MeasurableSet s) (hse : s ⊆ e.source) (hes : MeasurableSet (e '' s)) :
+    AEMeasurable e.symm ((μ.restrict s).map e) := by
+  have he : AEMeasurable e (μ.restrict s) := (e.continuousOn.mono hse).aemeasurable hs
+  have hconc : ∀ᵐ y ∂(μ.restrict s).map e, y ∈ e '' s :=
+    (ae_map_iff he hes).2 <| ae_restrict_of_forall_mem hs fun x hx ↦ mem_image_of_mem e hx
+  have := (e.continuousOn_symm.mono (e.image_source_eq_target ▸ image_mono hse)).aemeasurable
+    hes (μ := (μ.restrict s).map e)
+  rwa [Measure.restrict_eq_self_of_ae_mem hconc] at this
+
+/-- Pushing `μ` restricted to a measurable subset `s` of the source of a partial homeomorphism `e`,
+with measurable image, forward by `e` and back by `e.symm` recovers `μ.restrict s`. -/
+theorem PartialHomeomorph.map_symm_map_restrict (e : PartialHomeomorph X Y)
+    (hs : MeasurableSet s) (hse : s ⊆ e.source) (hes : MeasurableSet (e '' s)) :
+    ((μ.restrict s).map e).map e.symm = μ.restrict s := by
+  have hleft : e.symm ∘ e =ᵐ[μ.restrict s] id :=
+    ae_restrict_of_forall_mem hs fun x hx ↦ e.left_inv (hse hx)
+  rw [AEMeasurable.map_map_of_aemeasurable (e.aemeasurable_symm_map_restrict hs hse hes)
+    ((e.continuousOn.mono hse).aemeasurable hs), Measure.map_congr hleft, Measure.map_id]
+
+end PartialHomeomorph
 
 namespace OpenPartialHomeomorph
 
@@ -85,13 +118,9 @@ theorem comapMeasure_restrict_source :
 
 /-- The map `e` carries the pulled-back measure to the restriction of `μ` to the target. -/
 @[simp]
-theorem map_comapMeasure : (e.comapMeasure μ).map e = μ.restrict e.target := by
-  have he : AEMeasurable e (e.comapMeasure μ) :=
-    e.comapMeasure_restrict_source μ ▸ e.aemeasurable_restrict_source _
-  rw [comapMeasure_def] at he ⊢
-  rw [AEMeasurable.map_map_of_aemeasurable he (e.aemeasurable_symm_restrict_target μ)]
-  refine (Measure.map_congr ?_).trans Measure.map_id
-  filter_upwards [ae_restrict_mem e.open_target.measurableSet] with x hx using e.right_inv hx
+theorem map_comapMeasure : (e.comapMeasure μ).map e = μ.restrict e.target :=
+  e.symm.toPartialHomeomorph.map_symm_map_restrict e.open_target.measurableSet subset_rfl
+    (e.symm.image_source_eq_target ▸ e.open_source.measurableSet)
 
 variable {μ} in
 /-- A measure `m` on `M` agrees on the source of `e` with the measure pulled back from `μ` exactly
@@ -100,12 +129,9 @@ theorem restrict_source_eq_comapMeasure_iff {m : Measure M} :
     m.restrict e.source = e.comapMeasure μ ↔
       (m.restrict e.source).map e = μ.restrict e.target := by
   refine ⟨fun h ↦ h ▸ e.map_comapMeasure μ, fun h ↦ ?_⟩
-  have hs : AEMeasurable e.symm ((m.restrict e.source).map e) :=
-    h ▸ e.aemeasurable_symm_restrict_target μ
-  rw [comapMeasure_def, ← h, AEMeasurable.map_map_of_aemeasurable hs
-    (e.aemeasurable_restrict_source m)]
-  refine (Measure.map_id.symm.trans (Measure.map_congr ?_))
-  filter_upwards [ae_restrict_mem e.open_source.measurableSet] with x hx using (e.left_inv hx).symm
+  rw [comapMeasure_def, ← h]
+  exact (e.toPartialHomeomorph.map_symm_map_restrict e.open_source.measurableSet subset_rfl
+    (e.image_source_eq_target ▸ e.open_target.measurableSet)).symm
 
 /-- The measure pulled back through the extension of a chart `e` of `U` along an open embedding
 `f : U → M` is the image under `f` of the measure pulled back through `e`. -/

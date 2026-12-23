@@ -40,31 +40,16 @@ theorem smulGroupoidMeasure_quotient_univ :
       ENNReal.ofReal (ZLattice.covolume L μ) := by
   have hloc : IsLocalHomeomorph (Quotient.mk (AddAction.orbitRel L E)) :=
     isLocalHomeomorph_quotientMk_of_properlyDiscontinuousVAdd
-  let b := (Module.Free.chooseBasis ℤ L).ofZLatticeBasis ℝ L
-  have hb : Submodule.span ℤ (range b) = L := Module.Basis.ofZLatticeBasis_span ..
-  have hF := ZSpan.fundamentalDomain_measurableSet b
-  -- The projection maps the fundamental domain of `b` bijectively onto the quotient.
-  have hinj : InjOn (Quotient.mk (AddAction.orbitRel L E)) (ZSpan.fundamentalDomain b) := by
-    intro x hx y hy hxy
-    obtain ⟨l, hl⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 (Quotient.exact hxy))
-    rw [← ZSpan.fract_eq_self.2 hx, ← ZSpan.fract_eq_self.2 hy, ZSpan.fract_eq_fract, hb,
-      ← hl, Submodule.vadd_def, vadd_eq_add]
-    simp
-  have himage : Quotient.mk (AddAction.orbitRel L E) '' ZSpan.fundamentalDomain b = univ := by
-    refine eq_univ_of_forall fun q ↦ ?_
-    obtain ⟨x, rfl⟩ := Quotient.exists_rep q
-    refine ⟨ZSpan.fract b x, ZSpan.fract_mem_fundamentalDomain b x, Quotient.sound ?_⟩
-    refine AddAction.orbitRel_apply.2 (AddAction.mem_orbit_iff.2
-      ⟨-⟨ZSpan.floor b x, hb.le (ZSpan.floor b x).property⟩, ?_⟩)
-    rw [ZSpan.fract_apply, Submodule.vadd_def, vadd_eq_add, sub_eq_neg_add,
-      Submodule.coe_neg]
-  rw [← himage, smulGroupoidMeasure_image_eq _ hF
-    (hloc.continuous.continuousOn.measurableEmbedding hF hinj) fun x _ ↦
+  let b := Module.Free.chooseBasis ℤ L
+  have hF := ZSpan.fundamentalDomain_measurableSet (b.ofZLatticeBasis ℝ)
+  have hb := L.bijOn_orbitRelQuotient_mk_fundamentalDomain b
+  rw [← hb.image_eq, smulGroupoidMeasure_image_eq _ hF
+    (hloc.continuous.continuousOn.measurableEmbedding hF hb.injOn) fun x _ ↦
       ⟨_, localInverseAt_mem_maximalAtlas_translationGroupoid (Γ := L) (E := E)
           (fun l ↦ ⟨l, fun x ↦ by rw [Submodule.vadd_def, vadd_eq_add]⟩) hloc x,
         hloc.self_mem_localInverseAt_target, by rw [hloc.localInverseAt_symm]⟩,
     ZLattice.covolume_eq_measure_fundamentalDomain L μ
-      (ZLattice.isAddFundamentalDomain (Module.Free.chooseBasis ℤ L) μ),
-    ofReal_measureReal (ZSpan.fundamentalDomain_isBounded b).measure_lt_top.ne]
+      (ZLattice.isAddFundamentalDomain b μ),
+    ofReal_measureReal (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne]
 
 end TauCeti

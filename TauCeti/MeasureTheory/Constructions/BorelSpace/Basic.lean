@@ -12,6 +12,7 @@ public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
@@ -160,9 +161,9 @@ theorem IsLocalHomeomorph.measurableSet_image {α β : Type*} [TopologicalSpace 
   rw [← Set.inter_univ s, ← hcover, Set.inter_iUnion₂, Set.image_iUnion₂]
   refine .biUnion ht fun x _ ↦ ?_
   -- On the source of `e x`, the map `f` is the open embedding `(e x).source.domRestrict (e x)`.
-  rw [hfe x, ← Set.image_domRestrict]
-  exact (e x).isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image'
-    (measurable_subtypeVal hs)
+  rw [hfe x]
+  exact (e x).isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image_of_domRestrict
+    (hs.inter (e x).open_source.measurableSet) Set.inter_subset_right
 
 /-- For a surjective local homeomorphism `f` out of a Lindelöf space, a map `g` out of the
 codomain of `f` is measurable exactly when `g ∘ f` is. -/
