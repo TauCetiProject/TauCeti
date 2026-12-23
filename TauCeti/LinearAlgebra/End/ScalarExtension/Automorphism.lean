@@ -53,9 +53,7 @@ theorem coe_mapValueAut (f : A →ₐ[R] B) (g : A ⊗[R] M ≃ₗ[A] A ⊗[R] M
   have hg : ((LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] M)).symm g :
       Module.End A (A ⊗[R] M)) = g.toLinearMap := by
     rw [← LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, MulEquiv.apply_symm_apply]
-  rw [mapValueAut, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
-    MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
-    LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, mapValueGL_coe, hg]
+  simp [mapValueAut, hg]
 
 /-- The extended automorphism agrees with the original one on the image of `A ⊗[R] M`. -/
 @[simp]

@@ -271,7 +271,7 @@ def coordinateIso : L.coordinate b' ≅ L.coordinate b :=
 
 /-- Change of basis induces the identity on similitudes. -/
 @[simp]
-theorem coordinatePoints_coordinateIso {R : Type} [CommRing R]
+theorem coordinatePoints_coordinateIso {R : Type*} [CommRing R]
     (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
     L.coordinatePoints b' R ((CommHopfAlgCat.Hom.mapPointsFunctor
         (L.coordinateIso b b').hom).app (CommAlgCat.of ℤ R) f) =
@@ -327,7 +327,7 @@ theorem mkQuotient_comp_isometryCoordinateIso_hom :
 open EquivariantSimilitude in
 /-- Change of basis induces the identity on isometries. -/
 @[simp]
-theorem isometryCoordinatePoints_isometryCoordinateIso {R : Type} [CommRing R]
+theorem isometryCoordinatePoints_isometryCoordinateIso {R : Type*} [CommRing R]
     (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
     L.isometryCoordinatePoints b' R ((CommHopfAlgCat.Hom.mapPointsFunctor
         (L.isometryCoordinateIso b b').hom).app (CommAlgCat.of ℤ R) f) =

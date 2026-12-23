@@ -51,18 +51,20 @@ open scoped TensorProduct
 
 namespace TauCeti.SymplecticOLattice
 
-section Int
-
-variable {V : Type*} [AddCommGroup V] [Module ℚ V] {L : SymplecticOLattice ℤ V}
-  {R : Type*} [CommRing R]
-
 /-- In rank two an automorphism scales the pairing by its determinant. -/
-theorem baseChange_apply_apply_eq_det_mul (hL : Module.finrank ℤ L.lattice = 2)
-    (g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) (x y : R ⊗[ℤ] L.lattice) :
+theorem baseChange_apply_apply_eq_det_mul {O V : Type*} [Ring O] [StarRing O] [AddCommGroup V]
+    [Module ℚ V] [Module O V] {L : SymplecticOLattice O V} {R : Type*} [CommRing R]
+    (hL : Module.finrank ℤ L.lattice = 2) (g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice)
+    (x y : R ⊗[ℤ] L.lattice) :
     L.baseChange R (g x) (g y) = LinearEquiv.det g * L.baseChange R x y := by
   have h := (L.baseChange_isAlt R).compl₁₂_self_eq_det_smul
     ((Module.finBasisOfFinrankEq ℤ L.lattice hL).baseChange R) g.toLinearMap
   simpa using LinearMap.congr_fun₂ h x y
+
+section Int
+
+variable {V : Type*} [AddCommGroup V] [Module ℚ V] {L : SymplecticOLattice ℤ V}
+  {R : Type*} [CommRing R]
 
 /-- **In rank two every automorphism is a similitude, with multiplier its determinant.** -/
 theorem mk_det_mem_similitudePoints (hL : Module.finrank ℤ L.lattice = 2)
