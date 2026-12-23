@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.EMetricSpace.ArcLength
 import Mathlib.Topology.EMetricSpace.VariationOnFromTo
@@ -98,6 +98,7 @@ private lemma stieltjesFunction_arcLength_of_one_le (h : arcLength γ 0 1 ≠ �
     ((hF1 t ht).symm.trans_le (hF.le_rightLim le_rfl))
 
 /-- The arc-length measure of a path of finite length gives `[0, 1]` the length of the path. -/
+@[simp]
 theorem arcLengthMeasure_Icc (h : arcLength γ 0 1 ≠ ∞) :
     arcLengthMeasure γ (Icc 0 1) = arcLength γ 0 1 := by
   have hleft : Function.leftLim (monotone_toReal_arcLength_min h).stieltjesFunction 0 = 0 := by
@@ -109,6 +110,7 @@ theorem arcLengthMeasure_Icc (h : arcLength γ 0 1 ≠ ∞) :
 
 /-- The arc-length measure of a path of finite length has total mass the length of the path; with
 `TauCeti.arcLengthMeasure_Icc`, it is concentrated on `[0, 1]`. -/
+@[simp]
 theorem arcLengthMeasure_univ (h : arcLength γ 0 1 ≠ ∞) :
     arcLengthMeasure γ univ = arcLength γ 0 1 := by
   have hbot : Tendsto (monotone_toReal_arcLength_min h).stieltjesFunction atBot (𝓝 0) :=
@@ -155,7 +157,8 @@ private lemma stieltjesFunction_arcLength_of_mem_Icc {F : Type*} [PseudoEMetricS
 
 /-- The arc-length measure of a continuous path of finite length on `[0, 1]` gives a subinterval
 `(s, t]` of `[0, 1]` the length of the path on `[s, t]`. Without continuity, the measure of
-`(s, t]` would also count the jumps of the path at `s` and `t` from the right. -/
+`(s, t]` would omit a jump of the path at `s` from the right, and for `t < 1` would include a jump
+at `t` from the right, unlike the length on `[s, t]`. -/
 theorem arcLengthMeasure_Ioc {F : Type*} [PseudoEMetricSpace F] {η : ℝ → F}
     (h : arcLength η 0 1 ≠ ∞) (hη : ContinuousOn η (Icc 0 1)) {s t : ℝ} (hs : 0 ≤ s)
     (ht : t ≤ 1) : arcLengthMeasure η (Ioc s t) = arcLength η s t := by
@@ -234,9 +237,40 @@ theorem lineIntegral_congr_path (h : EqOn γ γ' (Icc 0 1)) :
 
 /-- The line integral of a constant density along a path of finite length is the constant times
 the length of the path. -/
+@[simp]
 theorem lineIntegral_const (h : arcLength γ 0 1 ≠ ∞) (c : ℝ≥0∞) :
     lineIntegral γ (fun _ => c) = c * arcLength γ 0 1 := by
   rw [lineIntegral_of_arcLength_ne_top h, setLIntegral_const, arcLengthMeasure_Icc h]
+
+/-- The line integral of a finite nonzero multiple of a density is that multiple of the line
+integral. -/
+theorem lineIntegral_const_mul {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (ρ : E → ℝ≥0∞) :
+    lineIntegral γ (fun x => c * ρ x) = c * lineIntegral γ ρ := by
+  by_cases h : arcLength γ 0 1 = ∞
+  · simp [h, ENNReal.mul_top hc₀]
+  rw [lineIntegral_of_arcLength_ne_top h, lineIntegral_of_arcLength_ne_top h,
+    lintegral_const_mul' c _ hc]
+
+/-- The line integral is superadditive in the density. -/
+theorem le_lineIntegral_add (ρ ρ' : E → ℝ≥0∞) :
+    lineIntegral γ ρ + lineIntegral γ ρ' ≤ lineIntegral γ (fun x => ρ x + ρ' x) := by
+  by_cases h : arcLength γ 0 1 = ∞
+  · simp [h]
+  rw [lineIntegral_of_arcLength_ne_top h, lineIntegral_of_arcLength_ne_top h,
+    lineIntegral_of_arcLength_ne_top h]
+  exact le_lintegral_add _ _
+
+/-- The line integral is additive in the density when the first density is a.e.-measurable along
+the path with respect to arc length on `[0, 1]`. -/
+theorem lineIntegral_add
+    (hρ : AEMeasurable (fun t => ρ (γ t)) ((arcLengthMeasure γ).restrict (Icc 0 1)))
+    (ρ' : E → ℝ≥0∞) :
+    lineIntegral γ (fun x => ρ x + ρ' x) = lineIntegral γ ρ + lineIntegral γ ρ' := by
+  by_cases h : arcLength γ 0 1 = ∞
+  · simp [h]
+  rw [lineIntegral_of_arcLength_ne_top h, lineIntegral_of_arcLength_ne_top h,
+    lineIntegral_of_arcLength_ne_top h]
+  exact lintegral_add_left' hρ _
 
 /-- The line integral of any density along a path of length zero, such as a path that is constant
 on `[0, 1]`, vanishes. -/

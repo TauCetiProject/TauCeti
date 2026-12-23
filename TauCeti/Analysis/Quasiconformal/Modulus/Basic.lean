@@ -61,11 +61,12 @@ private lemma modulus_le (hρ : Measurable ρ) (hadm : ∀ γ ∈ Γ, 1 ≤ line
     modulus Γ ≤ ∫⁻ z, ρ z ^ 2 :=
   iInf₂_le_of_le ρ hρ (iInf_le _ hadm)
 
-/-- Countable subadditivity: for each `i` take a density admissible for `Γ i` whose energy is
-within `ε' i` of `modulus (Γ i)`, where `∑ ε' i ≤ ε`. Their supremum is admissible for the union,
-and its square is at most the sum of their squares. -/
+/-- The modulus of a countable union of path families is at most the sum of their moduli. -/
 private lemma modulus_iUnion_le {ι : Type*} [Countable ι] (Γ : ι → Set (ℝ → ℂ)) :
     modulus (⋃ i, Γ i) ≤ ∑' i, modulus (Γ i) := by
+  -- For each `i`, take a density admissible for `Γ i` whose energy is within `ε' i` of
+  -- `modulus (Γ i)`, where `∑ ε' i ≤ ε`. Their supremum is admissible for the union, and its
+  -- square is at most the sum of their squares.
   refine ENNReal.le_of_forall_pos_le_add fun ε hε hlt => ?_
   obtain ⟨ε', hε'0, hε'⟩ := ENNReal.exists_pos_sum_of_countable' (ENNReal.coe_ne_zero.2 hε.ne') ι
   have hchoice : ∀ i, ∃ ρ : ℂ → ℝ≥0∞, Measurable ρ ∧ (∀ γ ∈ Γ i, 1 ≤ lineIntegral γ ρ) ∧
