@@ -64,7 +64,8 @@ quaternion algebras preserve it in characteristic other than two.
 * J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288 (2021), §15.2, in particular
   15.2.2 (the discriminant of a lattice), 15.2.9 (invariance), 15.2.10 (the standard order),
   15.2.14 (fractional ideals) and 15.2.15 (the index).
-* The index law follows Tau Ceti's `Subring.regularDiscr_eq_relIndex_sq_mul`.
+* The index law is that of Gram determinants of bilinear forms,
+  `LinearMap.BilinForm.gramDet_comp_eq_relIndex_sq_mul`.
 -/
 
 public section

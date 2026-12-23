@@ -263,9 +263,13 @@ noncomputable def IsOrder.ambientBasis {ι : Type*} {Λ : Subalgebra R E} (h : I
   b.ofFractionRingOfSpan Λ.val.toLinearMap Subtype.val_injective (by simpa using h.span_eq_top)
 
 @[simp]
+theorem IsOrder.coe_ambientBasis {ι : Type*} {Λ : Subalgebra R E} (h : IsOrder F Λ)
+    (b : Basis ι R Λ) : ⇑(h.ambientBasis b) = fun i ↦ (b i : E) :=
+  funext <| b.ofFractionRingOfSpan_apply _ _ _
+
 theorem IsOrder.ambientBasis_apply {ι : Type*} {Λ : Subalgebra R E} (h : IsOrder F Λ)
     (b : Basis ι R Λ) (i : ι) : h.ambientBasis b i = b i :=
-  b.ofFractionRingOfSpan_apply _ _ _ i
+  congrFun (h.coe_ambientBasis b) i
 
 /-- **Orders over a principal ideal domain are free.** The rank is the dimension of the ambient
 algebra, by `Submodule.IsFullLattice.finrank_eq`. -/
@@ -273,7 +277,8 @@ theorem IsOrder.free [IsPrincipalIdealRing R] {Λ : Subalgebra R E} (h : IsOrder
     Module.Free R Λ := by
   have := IsDomain.of_faithfulSMul R F
   have := isOrder_iff_isFullLattice.1 h
-  exact Submodule.IsLattice.free F (Subalgebra.toSubmodule Λ)
+  have := Submodule.IsLattice.free F (Subalgebra.toSubmodule Λ)
+  exact .of_equiv (Subalgebra.toSubmoduleEquiv Λ)
 
 /-- Over a noetherian ring with fraction field `F`, the intersection of two orders is an order. -/
 theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder F Λ)

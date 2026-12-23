@@ -35,7 +35,8 @@ factors: on `M₂(ℚ)` the regular trace form is twice the reduced trace form.
 ## Main definitions
 
 * `TauCeti.Algebra.semisimpleReducedTraceForm F B`: the bilinear form `(x, y) ↦ Trd_{B/F}(x y)`.
-* `TauCeti.Algebra.reducedTraceDiscr F v`: the determinant of the matrix `Trd_{B/F}(vᵢ vⱼ)`.
+* `TauCeti.Algebra.semisimpleReducedTraceDiscr F v`: the determinant of the matrix
+  `Trd_{B/F}(vᵢ vⱼ)`.
 
 ## Main results
 
@@ -43,11 +44,13 @@ factors: on `M₂(ℚ)` the regular trace form is twice the reduced trace form.
   is the form `TauCeti.Algebra.reducedTraceForm`.
 * `TauCeti.Algebra.nondegenerate_semisimpleReducedTraceForm`: the reduced trace form of a
   finite-dimensional semisimple algebra in characteristic zero is nondegenerate.
-* `TauCeti.Algebra.reducedTraceDiscr_ne_zero`: the reduced trace discriminant of a basis is nonzero.
-* `TauCeti.Algebra.reducedTraceDiscr_eq_discr`: for a field extension it is Mathlib's
+* `TauCeti.Algebra.semisimpleReducedTraceDiscr_ne_zero`: the reduced trace discriminant of a basis
+  is nonzero.
+* `TauCeti.Algebra.semisimpleReducedTraceDiscr_eq_discr`: for a field extension it is Mathlib's
   `Algebra.discr`.
-* `TauCeti.Algebra.regularDiscr_eq_deg_pow_mul_reducedTraceDiscr`: for a central simple algebra `B`,
-  the regular discriminant of a family of `m` elements is `(deg B) ^ m` times the reduced one.
+* `TauCeti.Algebra.regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr`: for a central simple
+  algebra `B`, the regular discriminant of a family of `m` elements is `(deg B) ^ m` times the
+  reduced one.
 -/
 
 public section
@@ -117,19 +120,25 @@ section Discr
 variable (F : Type*) {B ι : Type*} [Field F] [Ring B] [Algebra F B] [Fintype ι] [DecidableEq ι]
 
 /-- The **reduced trace discriminant** of a finite family `v` in an algebra `B` over a field `F`:
-the determinant of the matrix `Trd_{B/F}(vᵢ vⱼ)`. It is an abbreviation for the Gram determinant of
-the reduced trace form, so that the lemmas on `LinearMap.BilinForm.gramDet` apply to it. -/
-noncomputable abbrev reducedTraceDiscr (v : ι → B) : F :=
+the determinant of the matrix `Trd_{B/F}(vᵢ vⱼ)`. -/
+noncomputable def semisimpleReducedTraceDiscr (v : ι → B) : F :=
   (semisimpleReducedTraceForm F B).gramDet v
 
-theorem reducedTraceDiscr_def (v : ι → B) :
-    reducedTraceDiscr F v = (Matrix.of fun i j ↦ semisimpleReducedTrace F B (v i * v j)).det := by
-  simp only [LinearMap.BilinForm.gramDet_def, semisimpleReducedTraceForm_apply]
+/-- The reduced trace discriminant is the Gram determinant of the reduced trace form. -/
+theorem semisimpleReducedTraceDiscr_eq_gramDet (v : ι → B) :
+    semisimpleReducedTraceDiscr F v = (semisimpleReducedTraceForm F B).gramDet v :=
+  (rfl)
+
+theorem semisimpleReducedTraceDiscr_def (v : ι → B) :
+    semisimpleReducedTraceDiscr F v =
+      (Matrix.of fun i j ↦ semisimpleReducedTrace F B (v i * v j)).det := by
+  simp only [semisimpleReducedTraceDiscr_eq_gramDet, LinearMap.BilinForm.gramDet_def,
+    semisimpleReducedTraceForm_apply]
 
 /-- The reduced trace discriminant of a family in a field extension is its discriminant. -/
-theorem reducedTraceDiscr_eq_discr {E : Type*} [Field E] [Algebra F E] (v : ι → E) :
-    reducedTraceDiscr F v = Algebra.discr F v := by
-  rw [reducedTraceDiscr_def, Algebra.discr_def]
+theorem semisimpleReducedTraceDiscr_eq_discr {E : Type*} [Field E] [Algebra F E] (v : ι → E) :
+    semisimpleReducedTraceDiscr F v = Algebra.discr F v := by
+  rw [semisimpleReducedTraceDiscr_def, Algebra.discr_def]
   congr 1
   ext i j
   simp [Algebra.traceMatrix_apply]
@@ -138,18 +147,21 @@ variable {F}
 
 /-- Isomorphisms of algebras preserve reduced trace discriminants. -/
 @[simp]
-theorem reducedTraceDiscr_algEquiv_comp [FiniteDimensional F B] [IsSemisimpleRing B] {B' : Type*}
-    [Ring B'] [Algebra F B'] [FiniteDimensional F B'] [IsSemisimpleRing B'] (e : B ≃ₐ[F] B')
-    (v : ι → B) : reducedTraceDiscr F (e ∘ v) = reducedTraceDiscr F v := by
-  simp only [reducedTraceDiscr_def, Function.comp_apply, ← map_mul, semisimpleReducedTrace_algEquiv]
+theorem semisimpleReducedTraceDiscr_algEquiv_comp [FiniteDimensional F B] [IsSemisimpleRing B]
+    {B' : Type*} [Ring B'] [Algebra F B'] [FiniteDimensional F B'] [IsSemisimpleRing B']
+    (e : B ≃ₐ[F] B') (v : ι → B) :
+    semisimpleReducedTraceDiscr F (e ∘ v) = semisimpleReducedTraceDiscr F v := by
+  simp only [semisimpleReducedTraceDiscr_def, Function.comp_apply, ← map_mul,
+    semisimpleReducedTrace_algEquiv]
 
 /-- **Regular and reduced trace discriminants of a central simple algebra.** The discriminant of a
 family of `m` elements for the trace of left multiplication is `(deg B) ^ m` times its reduced trace
 discriminant. -/
-theorem regularDiscr_eq_deg_pow_mul_reducedTraceDiscr [CharZero F] [Algebra.IsCentral F B]
+theorem regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr [CharZero F] [Algebra.IsCentral F B]
     [IsSimpleRing B] [FiniteDimensional F B] (v : ι → B) :
-    Algebra.regularDiscr F v = (deg F B : F) ^ Fintype.card ι * reducedTraceDiscr F v := by
-  rw [Algebra.regularDiscr_def, reducedTraceDiscr_def, ← Matrix.det_smul]
+    Algebra.regularDiscr F v =
+      (deg F B : F) ^ Fintype.card ι * semisimpleReducedTraceDiscr F v := by
+  rw [Algebra.regularDiscr_def, semisimpleReducedTraceDiscr_def, ← Matrix.det_smul]
   congr 1
   ext i j
   rw [Matrix.smul_apply, Matrix.of_apply, Matrix.of_apply, Algebra.regularTraceForm_apply,
@@ -158,10 +170,10 @@ theorem regularDiscr_eq_deg_pow_mul_reducedTraceDiscr [CharZero F] [Algebra.IsCe
 
 /-- **The reduced trace discriminant of a basis is nonzero**, for a semisimple algebra over a field
 of characteristic zero. -/
-theorem reducedTraceDiscr_ne_zero [CharZero F] [IsSemisimpleRing B] (b : Basis ι F B) :
-    reducedTraceDiscr F b ≠ 0 := by
+theorem semisimpleReducedTraceDiscr_ne_zero [CharZero F] [IsSemisimpleRing B] (b : Basis ι F B) :
+    semisimpleReducedTraceDiscr F b ≠ 0 := by
   have := Module.Finite.of_basis b
-  rw [reducedTraceDiscr, LinearMap.BilinForm.gramDet_eq_det_toMatrix]
+  rw [semisimpleReducedTraceDiscr_eq_gramDet, LinearMap.BilinForm.gramDet_eq_det_toMatrix]
   exact (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).mp
     nondegenerate_semisimpleReducedTraceForm
 

@@ -143,8 +143,8 @@ example (n : ℕ) : discrIdeal ℚ
 divides it, although it does not divide the reduced trace discriminant. -/
 theorem regularDiscr_matrix_two :
     Algebra.regularDiscr ℚ (fun p ↦ (basisMatrix 2 p : Matrix (Fin 2) (Fin 2) ℚ)) = -16 := by
-  rw [TauCeti.Algebra.regularDiscr_eq_deg_pow_mul_reducedTraceDiscr,
-    ← (isOrder_matrix 2).cast_discr_eq_reducedTraceDiscr, discr_matrix,
+  rw [TauCeti.Algebra.regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr,
+    ← (isOrder_matrix 2).cast_discr_eq_semisimpleReducedTraceDiscr, discr_matrix,
     TauCeti.Algebra.deg_matrix, TauCeti.Algebra.deg_self]
   norm_num
 

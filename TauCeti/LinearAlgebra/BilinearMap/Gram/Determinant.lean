@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 The **Gram determinant** of a finite family `v` for a bilinear form `B` on an `R`-module `M` is
 `det (B (vᵢ) (vⱼ))` (`LinearMap.BilinForm.gramDet`). The discriminants of algebras are Gram
 determinants of trace forms: `Algebra.regularDiscr` for the trace of left multiplication,
-`TauCeti.Algebra.reducedTraceDiscr` for the reduced trace of a semisimple algebra and
+`TauCeti.Algebra.semisimpleReducedTraceDiscr` for the reduced trace of a semisimple algebra and
 `QuaternionAlgebra.discr` for the reduced trace of a quaternion algebra. This file proves the change
 of family formula and its consequences for lattices once for all of them.
 
