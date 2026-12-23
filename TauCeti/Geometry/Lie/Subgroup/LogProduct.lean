@@ -82,10 +82,10 @@ theorem eventually_log_exp_mul_exp_mem_linearLieSubalgebra
     exact (Q.analyticAt _).comp ((ha ht').comp (f := fun s : ℝ ↦ s • p) hs)
   have hz : f =ᶠ[𝓝 0] 0 := by
     filter_upwards [Subgroup.eventually_logProduct_mem_linearLieAlgebra hK
-      ((Subgroup.mem_linearLieSubalgebra_iff hK).mp hx)
-      ((Subgroup.mem_linearLieSubalgebra_iff hK).mp hy)] with t ht
+      (Subgroup.mem_linearLieSubalgebra_iff.mp hx)
+      (Subgroup.mem_linearLieSubalgebra_iff.mp hy)] with t ht
     exact (hQ _).mpr
-      ((Subgroup.mem_linearLieSubalgebra_iff hK).mpr ht)
+      (Subgroup.mem_linearLieSubalgebra_iff.mpr ht)
   have he : f 1 = 0 := hf.eqOn_zero_of_preconnected_of_eventuallyEq_zero
     isPreconnected_Icc (left_mem_Icc.mpr zero_le_one) hz (right_mem_Icc.mpr zero_le_one)
   unfold f at he

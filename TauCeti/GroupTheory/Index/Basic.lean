@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.GroupTheory.OrderOfElement
@@ -464,11 +465,8 @@ normal factor instead. -/
   /-- If an additive subgroup `H` normalises `N`, then `H` has the same relative index in
   `H ⊔ N` as in `N`: `[H ⊔ N : H] = [N : H ⊓ N]`. -/]
 theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer N) :
-    H.relIndex (H ⊔ N) = H.relIndex N := by
-  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`, since `H ⊔ N = N * H`.
-  let e := quotientSubgroupOfEmbeddingOfLE H (le_sup_right : N ≤ H ⊔ N)
-  refine (Nat.card_congr (Equiv.ofBijective e ⟨e.injective, ?_⟩)).symm
-  exact quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul H le_sup_right
+    H.relIndex (H ⊔ N) = H.relIndex N :=
+  relIndex_eq_relIndex_of_subset_mul le_sup_right
     (by rw [sup_comm, coe_mul_of_right_le_normalizer_left N H hH])
 
 /-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
@@ -521,21 +519,15 @@ theorem relIndex_dvd_of_le_right {H K L : Subgroup G} [H.Normal] (hKL : K ≤ L)
 
 open scoped Pointwise in
 /-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
-`K` acts transitively on `G ⧸ H` with stabilizer `H ⊓ K`. -/
+every left coset of `H` meets `K`. -/
 @[to_additive
   /-- An additive subgroup `H` has the same index in an additive subgroup `K` with `K + H = G` as
   in the whole group. -/]
 theorem relIndex_eq_index_of_mul_eq_univ {H K : Subgroup G}
     (h : (K : Set G) * (H : Set G) = Set.univ) :
-    H.relIndex K = H.index := by
-  have hstab : H.subgroupOf K = MulAction.stabilizer K ((1 : G) : G ⧸ H) := by
-    rw [← MulAction.stabilizer_subgroupOf, MulAction.stabilizer_quotient]
-  have horbit : MulAction.orbit K ((1 : G) : G ⧸ H) = Set.univ := by
-    refine Set.eq_univ_of_forall fun q ↦ ?_
-    induction q using QuotientGroup.induction_on with | H g => ?_
-    obtain ⟨k, hk, h, hh, rfl⟩ : g ∈ (K : Set G) * (H : Set G) := h ▸ Set.mem_univ g
-    exact ⟨⟨k, hk⟩, QuotientGroup.eq.mpr (by simpa using hh)⟩
-  rw [relIndex, hstab, MulAction.index_stabilizer, horbit, Set.ncard_univ, index]
+    H.relIndex K = H.index :=
+  (relIndex_eq_relIndex_of_subset_mul le_top (h ▸ Set.subset_univ _)).symm.trans
+    H.relIndex_top_right
 
 open scoped Pointwise in
 /-- If `K H = G`, a subgroup `H₁` of `K` whose elements are those of `K` lying in `H` has the same
@@ -597,12 +589,9 @@ the ambient group. This is the index form of the second isomorphism theorem. -/
 @[to_additive /-- If an additive subgroup `N` normalizes `H`, then `[H ⊔ N : H] = [N : H ⊓ N]`,
 even if `H` is not normal in the ambient group. -/]
 theorem relIndex_sup_of_right_le_normalizer {H N : Subgroup G} (hN : N ≤ normalizer H) :
-    H.relIndex (H ⊔ N) = H.relIndex N := by
-  have := normal_subgroupOf_of_le_normalizer hN
-  have := normal_subgroupOf_sup_of_le_normalizer hN
-  rw [sup_comm]
-  simp only [relIndex, index]
-  exact Nat.card_congr (QuotientGroup.quotientInfEquivProdNormalizerQuotient N H hN).toEquiv.symm
+    H.relIndex (H ⊔ N) = H.relIndex N :=
+  relIndex_eq_relIndex_of_subset_mul le_sup_right
+    (by rw [sup_comm, coe_mul_of_left_le_normalizer_right N H hN])
 
 /-- **A two-element subgroup normalised by `Γ` and not already inside it has relative index
 `2`.** If every element of `N` is `1` or `a`, and `a ∉ Γ`, then `Γ ⊔ N` splits into the two

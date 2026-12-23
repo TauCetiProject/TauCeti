@@ -68,6 +68,10 @@ right action is constant on the fibres, because each fibre is a single orbit.
 
 ## Main results
 
+* `TauCeti.ContMDiffFiberBundle.zero`: every fibre bundle is a `C^0` fibre
+  bundle.
+* `TauCeti.ManifoldTotalSpace.contMDiff_zero_fiberwiseMap_iff`: a fibrewise map is `C^0` for the
+  charts through the fibres exactly when it is continuous between the total spaces.
 * `TauCeti.ManifoldTotalSpace.isManifold`: the total space of a `C^n` fibre bundle is a `C^n`
   manifold modelled on `IB.prod IF`.
 * `TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`: over a preconnected
@@ -159,6 +163,17 @@ namespace ContMDiffFiberBundle
 protected theorem of_le {m : ℕ∞ω} (hmn : m ≤ n) [h : ContMDiffFiberBundle n F E IB IF] :
     ContMDiffFiberBundle m F E IB IF :=
   ⟨fun e e' _ _ ↦ (h.contMDiffOn_coordChange e e').of_le hmn⟩
+
+/-- **Every fibre bundle is a `C^0` fibre bundle**: its coordinate changes are continuous. -/
+protected instance zero : ContMDiffFiberBundle 0 F E IB IF where
+  contMDiffOn_coordChange e e' _ _ := contMDiffOn_zero_iff.2 <| by
+    have h : ContinuousOn (fun p : B × F ↦ e' (e.toOpenPartialHomeomorph.symm p))
+        ((e.baseSet ∩ e'.baseSet) ×ˢ univ) :=
+      e'.continuousOn.comp (e.toOpenPartialHomeomorph.continuousOn_symm.mono fun p hp ↦
+          e.mem_target.2 hp.1.1)
+        fun p hp ↦ e'.mem_source.2 (by rw [e.proj_symm_apply' hp.1.1]; exact hp.1.2)
+    refine (continuous_snd.comp_continuousOn h).congr fun p hp ↦ ?_
+    rw [Function.comp_apply, ← e.mk_coordChange e' hp.1.1 hp.1.2]
 
 instance {a : ℕ∞ω} [ContMDiffFiberBundle ∞ F E IB IF] [h : ENat.LEInfty a] :
     ContMDiffFiberBundle a F E IB IF :=
@@ -359,6 +374,15 @@ theorem fiberwiseMap_eq (φ : ∀ b, E b → E' b) :
       homeomorph F' E' ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩ := by
   unfold fiberwiseMap; rfl
 
+/-- A fibrewise map of charted total spaces is continuous exactly when it is continuous as a map
+between the original total spaces. -/
+@[simp]
+theorem continuous_fiberwiseMap_iff {φ : ∀ b, E b → E' b} :
+    Continuous (fiberwiseMap (F := F) (F' := F') φ) ↔
+      Continuous fun p : TotalSpace F E ↦ (⟨p.proj, φ p.proj p.snd⟩ : TotalSpace F' E') := by
+  rw [← (homeomorph F E).comp_continuous_iff', ← (homeomorph F' E').comp_continuous_iff]
+  simp only [Function.comp_def, fiberwiseMap_homeomorph]
+
 end FiberwiseMap
 
 section SMul
@@ -440,6 +464,18 @@ theorem contMDiff_fiberwiseMap_refl :
   simpa only [Equiv.coe_refl, fiberwiseMap_id] using
     (contMDiff_id : ContMDiff (IB.prod IF) (IB.prod IF) n
       (id : ManifoldTotalSpace F E → ManifoldTotalSpace F E))
+
+/-- **A fibrewise map is `C^0` for the charts through the fibres exactly when it is continuous**
+between the total spaces. -/
+theorem contMDiff_zero_fiberwiseMap_iff {F' : Type*} {E' : B → Type*}
+    {EF' : Type*} [NormedAddCommGroup EF'] [NormedSpace 𝕜 EF'] {HF' : Type*}
+    [TopologicalSpace HF'] {IF' : ModelWithCorners 𝕜 EF' HF'}
+    [TopologicalSpace F'] [ChartedSpace HF' F']
+    [TopologicalSpace (TotalSpace F' E')] [∀ b, TopologicalSpace (E' b)] [FiberBundle F' E']
+    {φ : ∀ b, E b → E' b} :
+    ContMDiff (IB.prod IF) (IB.prod IF') 0 (fiberwiseMap (F := F) (F' := F') φ) ↔
+      Continuous fun p : TotalSpace F E ↦ (⟨p.proj, φ p.proj p.snd⟩ : TotalSpace F' E') :=
+  contMDiff_zero_iff.trans continuous_fiberwiseMap_iff
 
 /-- The fibrewise map of a family of composites is `C^n` when both fibrewise maps are. -/
 theorem _root_.ContMDiff.fiberwiseMap_comp {F' : Type*} {F'' : Type*}

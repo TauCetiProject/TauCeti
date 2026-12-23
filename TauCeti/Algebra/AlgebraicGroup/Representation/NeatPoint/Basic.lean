@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Eigenvalue
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -57,6 +58,10 @@ a subfield with `m` roots of unity, then `g ^ m` is neat
   `TauCeti.HopfAlgebra.eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue`: an embedding of
   value fields carries eigenvalues to eigenvalues, and from an algebraically closed field it
   carries the eigenvalue subgroup onto that of the image point.
+* `TauCeti.HopfAlgebra.isNeatPoint_mapValue_iff`,
+  `TauCeti.HopfAlgebra.IsNeatPoint.mapValue_ofId`: neatness over an algebraically closed field is
+  unchanged by extending the field, and a rational point neat over one algebraically closed field
+  is neat over every field.
 * `TauCeti.HopfAlgebra.IsNeatPoint.mapDomain`,
   `TauCeti.HopfAlgebra.isNeatPoint_mapDomain_iff_of_surjective`: morphisms of affine groups
   preserve neat points, and closed immersions reflect them.
@@ -274,6 +279,54 @@ theorem eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue [IsAlgClosed L]
   rw [Set.mem_ofPred_eq, Module.End.hasEigenvalue_iff_isRoot_charpoly, Units.val_mk0,
     ← Polynomial.isRoot_map_iff ι.toRingHom.injective]
   rwa [← hy] at hz
+
+/-- **Neatness descends along an embedding of value fields.** If `ι ∘ g` is a neat point over `K`
+for some embedding `ι : L →ₐ[k] K`, then `g` is a neat point over `L`: `ι` carries the
+eigenvalues of `g` in `L` to eigenvalues of `ι ∘ g`. -/
+theorem IsNeatPoint.of_mapValue (ι : L →ₐ[k] K) {g : WithConv (H →ₐ[k] L)}
+    (hg : IsNeatPoint (AlgHom.mapValue ι g)) : IsNeatPoint g := fun M ↦
+  GeneralLinearGroup.isNeat_iff.mpr fun z hz hfin ↦
+    Units.map_injective (f := (ι : L →* K)) ι.toRingHom.injective <| by
+      rw [map_one]
+      exact GeneralLinearGroup.isNeat_iff.mp (hg M) _
+        (map_eigenvalueSubgroup_ofLinearEquiv_pointsAction_le M ι g
+          (Subgroup.mem_map_of_mem _ hz)) ((Units.map _).isOfFinOrder hfin)
+
+/-- **Neatness over an algebraically closed field is unchanged by extending the field.** If `L` is
+algebraically closed, a point `g` over `L` is neat exactly when `ι ∘ g` is neat over `K`: all
+eigenvalues of `ι ∘ g` come from `L`. The `simp` form is
+`TauCeti.HopfAlgebra.isNeatPoint_toConv_comp_iff`. -/
+theorem isNeatPoint_mapValue_iff [IsAlgClosed L] (ι : L →ₐ[k] K) (g : WithConv (H →ₐ[k] L)) :
+    IsNeatPoint (AlgHom.mapValue ι g) ↔ IsNeatPoint g := by
+  refine ⟨.of_mapValue ι, fun hg M ↦ GeneralLinearGroup.isNeat_iff.mpr fun z hz hfin ↦ ?_⟩
+  rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue] at hz
+  obtain ⟨y, hy, rfl⟩ := hz
+  rw [GeneralLinearGroup.isNeat_iff.mp (hg M) y hy
+    ((Units.map_injective (f := (ι : L →* K)) ι.toRingHom.injective).isOfFinOrder_iff.mp hfin),
+    map_one]
+
+/-- `TauCeti.HopfAlgebra.isNeatPoint_mapValue_iff` in the normal form that `simp` gives to
+`AlgHom.mapValue ι g`. -/
+@[simp]
+theorem isNeatPoint_toConv_comp_iff [IsAlgClosed L] (ι : L →ₐ[k] K) (f : H →ₐ[k] L) :
+    IsNeatPoint (toConv (ι.comp f)) ↔ IsNeatPoint (toConv f) := by
+  rw [← isNeatPoint_mapValue_iff ι, AlgHom.mapValue_apply, ofConv_toConv]
+
+variable (L) in
+/-- **Neatness of a rational point does not depend on the algebraically closed field.** If a
+`k`-point `γ` is neat over one algebraically closed field `K` over `k`, then it is neat over
+every field `L` over `k`: its eigenvalues are algebraic over `k`, so they can be compared in an
+algebraic closure of `k`. -/
+theorem IsNeatPoint.mapValue_ofId [IsAlgClosed K] {γ : WithConv (H →ₐ[k] k)}
+    (hγ : IsNeatPoint (AlgHom.mapValue (Algebra.ofId k K) γ)) :
+    IsNeatPoint (AlgHom.mapValue (Algebra.ofId k L) γ) := by
+  -- Descend to the algebraic closure of `k`, extend to that of `L`, and descend to `L`.
+  let ι : AlgebraicClosure k →ₐ[k] K := IsAlgClosed.lift
+  let ι' : AlgebraicClosure k →ₐ[k] AlgebraicClosure L := IsAlgClosed.lift
+  rw [← AlgHom.mapValue_mapValue_ofId ι, isNeatPoint_mapValue_iff,
+    ← isNeatPoint_mapValue_iff ι', AlgHom.mapValue_mapValue_ofId,
+    ← AlgHom.mapValue_mapValue_ofId (IsScalarTower.toAlgHom k L (AlgebraicClosure L))] at hγ
+  exact hγ.of_mapValue _
 
 end ValueExtension
 

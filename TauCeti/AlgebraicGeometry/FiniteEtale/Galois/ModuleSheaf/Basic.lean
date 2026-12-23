@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SmoothSheaf
 public import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.SepClosed
-public import TauCeti.CategoryTheory.Galois.ModuleSheaf
+public import TauCeti.CategoryTheory.Galois.ModuleSheaf.Basic
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.RingTheory.Etale.Field
 
@@ -78,6 +78,13 @@ variable {Λ : Type u} [CommRing Λ] {M : Type u} [AddCommGroup M] [Module Λ M]
 noncomputable def galoisModuleSheaf :
     Sheaf (Scheme.smallEtaleTopology (Spec (.of K))) (ModuleCat.{u} Λ) :=
   (jointlySurjectiveSheafEquiv K Ω (ModuleCat.{u} Λ)).inverse.obj (ContAction.moduleSheaf ρ)
+
+/-- `galoisModuleSheaf K Ω ρ` is the sheaf of `Gal(Ω/K)`-maps into `ρ`, transported along
+`jointlySurjectiveSheafEquiv`. -/
+theorem galoisModuleSheaf_def :
+    galoisModuleSheaf K Ω ρ =
+      (jointlySurjectiveSheafEquiv K Ω (ModuleCat.{u} Λ)).inverse.obj (ContAction.moduleSheaf ρ) :=
+  (rfl)
 
 /-- **Sections of the étale sheaf of a Galois representation over Galois sets.** Over the finite
 étale `K`-scheme corresponding to a finite continuous `Gal(Ω/K)`-set, the sections of
