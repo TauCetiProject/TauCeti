@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.Fuchsian.ProjectedAxis
 
 import TauCeti.Algebra.AddCircle
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Embedding a projected hyperbolic axis
