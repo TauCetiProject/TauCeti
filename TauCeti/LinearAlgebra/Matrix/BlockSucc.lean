@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Data.Fin.Sum
 
 /-!
 # Placing a square matrix in the upper-left block of the next size
@@ -53,39 +54,6 @@ the last basis vector.
 public section
 
 universe u
-
-namespace TauCeti
-
-/-- The bijection `Fin n ⊕ Unit ≃ Fin (n + 1)` keeping the first `n` indices and sending the extra
-index to the last one. -/
-def finSumUnitEquiv (n : ℕ) : Fin n ⊕ Unit ≃ Fin (n + 1) where
-  toFun := Sum.elim Fin.castSucc fun _ ↦ Fin.last n
-  invFun := Fin.lastCases (Sum.inr ()) Sum.inl
-  left_inv := by rintro (i | ⟨⟩) <;> simp
-  right_inv i := by induction i using Fin.lastCases <;> simp
-
-/-- `finSumUnitEquiv n` keeps the first `n` indices. -/
-@[simp]
-theorem finSumUnitEquiv_inl (n : ℕ) (i : Fin n) : finSumUnitEquiv n (.inl i) = i.castSucc :=
-  (rfl)
-
-/-- `finSumUnitEquiv n` sends the extra index to the last one. -/
-@[simp]
-theorem finSumUnitEquiv_inr (n : ℕ) (u : Unit) : finSumUnitEquiv n (.inr u) = Fin.last n :=
-  (rfl)
-
-/-- `finSumUnitEquiv n` reads the first `n` indices back. -/
-@[simp]
-theorem finSumUnitEquiv_symm_castSucc (n : ℕ) (i : Fin n) :
-    (finSumUnitEquiv n).symm i.castSucc = .inl i :=
-  (finSumUnitEquiv n).symm_apply_eq.2 rfl
-
-/-- `finSumUnitEquiv n` reads the last index back as the extra one. -/
-@[simp]
-theorem finSumUnitEquiv_symm_last (n : ℕ) : (finSumUnitEquiv n).symm (Fin.last n) = .inr () :=
-  (finSumUnitEquiv n).symm_apply_eq.2 rfl
-
-end TauCeti
 
 namespace Matrix
 

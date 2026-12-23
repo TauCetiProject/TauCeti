@@ -111,15 +111,14 @@ theorem det_glBlockSucc (g : GL (Fin n) k) : (glBlockSucc k n g).det = g.det :=
       coe_glBlockSucc, det_blockSucc]
 
 /-- The block inclusion commutes with applying a ring homomorphism to the entries. -/
-theorem map_glBlockSucc {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) {m : ℕ}
-    (g : GL (Fin m) R) :
+@[simp]
+theorem _root_.RingHom.map_glBlockSucc {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    {m : ℕ} (g : GL (Fin m) R) :
     GeneralLinearGroup.map f (glBlockSucc R m g) =
-      glBlockSucc S m (GeneralLinearGroup.map f g) := by
-  have hmap (p : ℕ) (h : GL (Fin p) R) :
-      (GeneralLinearGroup.map f h : Matrix (Fin p) (Fin p) S) =
-        (h : Matrix (Fin p) (Fin p) R).map f := by
-    ext; simp [GeneralLinearGroup.map_apply]
-  exact Units.ext <| by rw [hmap, coe_glBlockSucc, coe_glBlockSucc, hmap, map_blockSucc]
+      glBlockSucc S m (GeneralLinearGroup.map f g) :=
+  Units.ext <| by
+    rw [GeneralLinearGroup.val_map_apply, coe_glBlockSucc, coe_glBlockSucc,
+      GeneralLinearGroup.val_map_apply, map_blockSucc]
 
 end CommRing
 

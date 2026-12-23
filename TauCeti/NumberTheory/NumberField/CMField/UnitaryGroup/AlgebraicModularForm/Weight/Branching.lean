@@ -85,21 +85,18 @@ theorem exists_coords_eq_smul_mulVec_of_intertwines {n : ℕ} {ν κ₀ : Infini
     have hz (τ : InfinitePlace E) :
         GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ) =
           Unitary.toUnits (u τ) :=
-      Units.ext <| by
-        ext i j
-        simp [z, unitaryAt_ofPlaces, Matrix.UnitaryGroup.conj_apply]
+      by rw [unitaryAt_ofPlaces, ← Matrix.UnitaryGroup.toUnits_conj, Matrix.UnitaryGroup.conj_conj]
     have hblock (τ : InfinitePlace E) :
         GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1
             (infiniteAdelicUnitaryGroup.blockSuccEquiv E n
               (infiniteAdelicUnitaryGroup.sumHom E 1 1 (z, 1))) : GL (Fin (n + 1)) ℂ) =
           glBlockSucc ℂ n (Unitary.toUnits (u τ)) := by
-      rw [← hz τ, unitaryAt_blockSuccEquiv_sumHom, map_glBlockSucc]
-    refine Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)
+      rw [← hz τ, unitaryAt_blockSuccEquiv_sumHom, RingHom.map_glBlockSucc]
+    refine Matrix.ext_iff_mulVec.2 fun v ↦ ?_
     have h := congrArg DualWeylModule.WeylCoord.coords
       (hT z (DualWeylModule.WeylCoord.ofCoords v))
     rw [coords_schurWeightRep_apply, ← hM, ← hM, coords_schurWeightRep_apply] at h
     simp only [hblock, hz] at h
-    change (M * _) *ᵥ v = (_ * M) *ᵥ v
     simpa only [← Matrix.mulVec_mulVec] using h
   refine ⟨c, fun w ↦ ?_⟩
   rw [← hM, hc, smul_mulVec]
