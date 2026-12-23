@@ -8,11 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.Row
 
-import TauCeti.LinearAlgebra.Dimension.Submodule
+public import TauCeti.LinearAlgebra.Matrix.Polynomial.LeftFactor
 import TauCeti.LinearAlgebra.Matrix.Range
 import Mathlib.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Interpolation for the inverse right-factor gauge shift
@@ -43,67 +41,10 @@ by `Matrix.map_rescale_rightFactorGaugeRatFunc_mul_mul_inv`.
 
 public section
 
-open Polynomial
+open Polynomial TauCeti
 open scoped Matrix
 namespace Matrix
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
-
-omit [DecidableEq n] in
-/-- The row conditions for interpolation are a single matrix equation. -/
-theorem forall_mulVec_sub_inv_smul_apply_eq_zero_iff {m : Type*}
-    (C : Matrix m n K) (z : m → Kˣ) (x y : n → K) :
-    (∀ i, (C *ᵥ (x - (z i : K)⁻¹ • y)) i = 0) ↔
-      C *ᵥ y = fun i => (z i : K) * (C *ᵥ x) i := by
-  rw [funext_iff]
-  apply forall_congr'
-  intro i
-  simp only [mulVec_sub, mulVec_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_eq_zero]
-  rw [eq_comm, inv_mul_eq_iff_eq_mul₀ (z i).ne_zero]
-
-/-- Every value at infinity determines a unique interpolating section exactly when
-the matrix of constraints is invertible. -/
-theorem forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit
-    (C : Matrix n n K) (z : n → Kˣ) :
-    (∀ x : n → K, ∃! y : n → K, ∀ i, (C *ᵥ (x - (z i : K)⁻¹ • y)) i = 0) ↔ IsUnit C := by
-  simp_rw [forall_mulVec_sub_inv_smul_apply_eq_zero_iff]
-  constructor
-  · intro h
-    apply mulVec_injective_iff_isUnit.mp
-    rw [← coe_mulVecLin]
-    refine (injective_iff_map_eq_zero C.mulVecLin).mpr fun x hx => ?_
-    have hu := h (0 : n → K)
-    simp only [mulVec_zero, Pi.zero_apply, mul_zero] at hu
-    rw [mulVecLin_apply, Pi.zero_def] at hx
-    exact hu.unique hx (by rw [mulVec_zero, Pi.zero_def])
-  · intro h x
-    have hb : Function.Bijective C.mulVec :=
-      ⟨mulVec_injective_iff_isUnit.mpr h, mulVec_surjective_iff_isUnit.mpr h⟩
-    exact hb.existsUnique _
-
-omit [DecidableEq n] in
-/-- Interpolation for prescribed row kernels is unique for every value at infinity
-exactly when the intersection of the kernels is trivial. -/
-theorem existsUnique_sub_inv_smul_mem_iff (C : Matrix n n K) (z : n → Kˣ)
-    (H : n → Submodule K (n → K))
-    (hH : ∀ i x, x ∈ H i ↔ (C *ᵥ x) i = 0) :
-    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (z i : K)⁻¹ • y ∈ H i) ↔
-      ⨅ i, H i = ⊥ := by
-  classical
-  simp_rw [hH]
-  rw [forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit,
-    isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C H hH]
-
-omit [Fintype n] [DecidableEq n] in
-/-- Sections with prescribed values in a family of hyperplanes are uniquely determined
-by their value at infinity exactly when the hyperplanes intersect trivially. -/
-theorem existsUnique_sub_inv_smul_mem_iff_of_finrank_quotient_eq_one [Finite n]
-    (H : n → Submodule K (n → K)) (u : n → Kˣ)
-    (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1) :
-    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈ H i) ↔
-      ⨅ i, H i = ⊥ := by
-  let := Fintype.ofFinite n
-  obtain ⟨C, hC⟩ := exists_matrix_mem_iff_of_finrank_quotient_eq_one H hH
-  exact existsUnique_sub_inv_smul_mem_iff C u H hC
 
 namespace GeneralLinearGroup
 
@@ -146,45 +87,13 @@ open GeneralLinearGroup
 
 /-- Hyperplanes with trivial intersection determine a unique normalized gauge at
 any prescribed nonzero nodes, including repeated nodes. -/
-theorem existsUnique_rightFactorGauge_mulVec_mem
+theorem _root_.TauCeti.existsUnique_rightFactorGauge_mulVec_mem
     (H : n → Submodule K (n → K)) (u : n → Kˣ)
     (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1) (h : ⨅ i, H i = ⊥) :
     ∃! B : Matrix n n K, ∀ i x, rightFactorGauge (u i : K) B *ᵥ x ∈ H i := by
   obtain ⟨V, hC⟩ := exists_gl_mem_iff_of_finrank_quotient_eq_one H hH h
   simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V u]
   exact existsUnique_eq
-
-section
-variable {S : Type*} [CommRing S]
-
-/-- A left linear factor exists if its evaluated columns lie in the images of the
-evaluated polynomial matrix and those images have trivial intersection. -/
-theorem exists_eq_charmatrix_mul_of_mulVec_mem_range {ι : Type*}
-    (A : Matrix n n S[X]) (z : ι → S)
-    (h : ⨅ i, LinearMap.range (A.map (eval (z i))).mulVecLin = ⊥)
-    (D : Matrix n n S)
-    (hD : ∀ i x, (scalar n (z i) - D) *ᵥ x ∈ LinearMap.range (A.map (eval (z i))).mulVecLin) :
-    ∃ M : Matrix n n S[X], A = charmatrix D * M := by
-  obtain ⟨M, R, he⟩ : ∃ M : Matrix n n S[X], ∃ R : Matrix n n S,
-      charmatrix D * M + R.map C = A := by
-    refine ⟨(Aᵀ.divByCharmatrixRight Dᵀ)ᵀ, (Aᵀ.evalRight Dᵀ)ᵀ, ?_⟩
-    simpa only [transpose_add, transpose_mul, ← charmatrix_transpose, transpose_transpose,
-      transpose_map] using congrArg transpose (divByCharmatrixRight_mul_add_evalRight Aᵀ Dᵀ)
-  have hr : R = 0 := by
-    apply Matrix.ext_of_mulVec_single
-    intro j
-    rw [zero_mulVec, ← Submodule.mem_bot S, ← h, Submodule.mem_iInf]
-    intro i
-    have hu := congrArg (fun T ↦ T.map (eval (z i))) he
-    rw [← coe_evalRingHom, Matrix.map_add _ (map_add (evalRingHom (z i))),
-      Matrix.map_mul, coe_evalRingHom,
-      map_eval_charmatrix, Matrix.map_map] at hu
-    rw [show eval (z i) ∘ C = id from funext (fun _ ↦ eval_C), Matrix.map_id] at hu
-    rw [eq_sub_of_add_eq' hu, sub_mulVec, ← mulVec_mulVec]
-    exact Submodule.sub_mem _ (LinearMap.mem_range_self _ _) (hD i _)
-  exact ⟨M, by simpa [hr] using he.symm⟩
-
-end
 
 /-- Interpolation at the shifted points determines a left linear factor. At a zero
 shifted point the gauge evaluates to the identity, forcing the image to be full. -/

@@ -205,16 +205,11 @@ theorem GeneralLinearGroup.mem_range_mulVecLin_conj_iff
     (V : GL n K) (B : Matrix n n K) (x : n → K) :
     x ∈ LinearMap.range (V⁻¹.val * B * V.val).mulVecLin ↔
       V.val *ᵥ x ∈ LinearMap.range B.mulVecLin := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    refine ⟨V.val *ᵥ y, ?_⟩
-    simp [mulVec_mulVec, ← Matrix.mul_assoc]
-  · rintro ⟨y, hy⟩
-    refine ⟨V⁻¹.val *ᵥ y, ?_⟩
-    rw [mulVecLin_apply] at hy
-    have hcancel : V.val *ᵥ (V⁻¹.val *ᵥ y) = y := by simp [mulVec_mulVec]
-    simp only [mulVecLin_apply, ← mulVec_mulVec, hcancel, hy]
-    simp [mulVec_mulVec]
+  let e := Matrix.toLin'OfInv V.mul_inv V.inv_mul
+  rw [mulVecLin_mul, mulVecLin_mul]
+  change x ∈ LinearMap.range ((e.toLinearMap.comp B.mulVecLin).comp e.symm.toLinearMap) ↔
+    e.symm x ∈ LinearMap.range B.mulVecLin
+  rw [LinearEquiv.range_comp, LinearMap.range_comp, Submodule.mem_map_equiv]
 
 /-- The column range of the matrix with the two columns `u` and `v` is the span of `u` and `v`. -/
 theorem range_mulVecLin_transpose_of_cons_cons (u v : m → R) :
