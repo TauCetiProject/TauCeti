@@ -45,15 +45,11 @@ theorem heightApprox_eq_volume_reverseAt {x : Cadlag ℝ} {t : ℝ≥0}
     (Homeomorph.subLeft (t : ℝ)).measurableEmbedding
   conv_rhs => rw [← hreflect]
   apply measure_congr
-  have hnull := (x.countable_setOf_not_continuousAt.image (fun r : ℝ≥0 ↦ (r : ℝ))).ae_notMem
-    (μ := volume)
-  filter_upwards [volume.ae_ne (0 : ℝ), volume.ae_ne (t : ℝ), hnull] with s hs ht' hx
+  filter_upwards [volume.ae_ne (0 : ℝ), volume.ae_ne (t : ℝ),
+    x.ae_continuousAt_toNNReal] with s hs ht' hc
   simp only [mem_preimage, mem_ofPred_eq]
   rw [Set.sub_mem_Icc_zero_iff_right, and_congr_right_iff]
   rintro ⟨hs₀, hst⟩
-  have hc : ContinuousAt x s.toNNReal := by
-    by_contra hn
-    exact hx ⟨s.toNNReal, hn, Real.coe_toNNReal _ hs₀⟩
   have hp : 0 < s.toNNReal := Real.toNNReal_pos.2 (hs₀.lt_of_ne hs.symm)
   have hlt : s.toNNReal < t := (Real.toNNReal_lt_iff_lt_coe hs₀).2 (hst.lt_of_ne ht')
   have he : ((t : ℝ) - s).toNNReal = t - s.toNNReal := by
