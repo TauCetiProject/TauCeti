@@ -35,14 +35,12 @@ from a splitting of the quantum Frobenius homomorphism.
 
 ## Main results
 
-* `TauCeti.InternalGrading.contractMap_mem_piece`: the effect on degrees.
-* `TauCeti.InternalGrading.contractMap_id`, `TauCeti.InternalGrading.contractMap_comp`:
-  contraction is functorial.
-* `TauCeti.InternalGrading.exact_contractMap`: if the pair `φ`, `ψ` is exact and `φ` preserves
-  degrees, then the pair of induced maps is exact.
-* `TauCeti.InternalGrading.contractMap_injective`: it preserves injective maps.
-* `TauCeti.InternalGrading.contractMap_surjective`: it preserves surjective maps that preserve
-  degrees.
+* `LinearMap.contractMap_mem_piece`: the effect on degrees.
+* `LinearMap.contractMap_id`, `LinearMap.contractMap_comp`: contraction is functorial.
+* `LinearMap.exact_contractMap`: if the pair `φ`, `ψ` is exact and `φ` preserves degrees, then the
+  pair of induced maps is exact.
+* `LinearMap.contractMap_injective`: it preserves injective maps.
+* `LinearMap.contractMap_surjective`: it preserves surjective maps that preserve degrees.
 
 ## References
 
@@ -161,14 +159,14 @@ theorem _root_.LinearMap.coe_contractMap (φ : M →ₗ[R] N)
 
 /-- The identity of `M` induces the identity of the contraction. -/
 @[simp]
-theorem contractMap_id
+theorem _root_.LinearMap.contractMap_id
     (h : ∀ j, G.piece (f j) ≤ (G.contractSubmodule f).comap (LinearMap.id : M →ₗ[R] M)) :
     LinearMap.id.contractMap h = LinearMap.id :=
   (rfl)
 
 /-- The map of contractions induced by a composite is the composite of the induced maps. -/
-theorem contractMap_comp {κ'' ι'' : Type*} [DecidableEq ι''] {K : InternalGrading R P ι''}
-    {f'' : κ'' → ι''} {φ : M →ₗ[R] N} {ψ : N →ₗ[R] P}
+theorem _root_.LinearMap.contractMap_comp {κ'' ι'' : Type*} [DecidableEq ι'']
+    {K : InternalGrading R P ι''} {f'' : κ'' → ι''} {φ : M →ₗ[R] N} {ψ : N →ₗ[R] P}
     (hφ : ∀ j, G.piece (f j) ≤ (H.contractSubmodule f').comap φ)
     (hψ : ∀ j, H.piece (f' j) ≤ (K.contractSubmodule f'').comap ψ)
     (h : ∀ j, G.piece (f j) ≤ (K.contractSubmodule f'').comap (ψ ∘ₗ φ) :=
@@ -178,15 +176,15 @@ theorem contractMap_comp {κ'' ι'' : Type*} [DecidableEq ι''] {K : InternalGra
 
 /-- If `φ` carries `M_(f j)` into `N_(f' j')`, the induced map of contractions carries degree `j`
 into degree `j'`. -/
-theorem contractMap_mem_piece [DecidableEq κ] [DecidableEq κ'] (hf : Function.Injective f)
-    (hf' : Function.Injective f') {φ : M →ₗ[R] N}
+theorem _root_.LinearMap.contractMap_mem_piece [DecidableEq κ] [DecidableEq κ']
+    (hf : Function.Injective f) (hf' : Function.Injective f') (φ : M →ₗ[R] N)
     (hφ : ∀ j, G.piece (f j) ≤ (H.contractSubmodule f').comap φ) {j : κ} {j' : κ'}
     (h : G.piece (f j) ≤ (H.piece (f' j')).comap φ) {x : G.contractSubmodule f}
     (hx : x ∈ (G.contract hf).piece j) : φ.contractMap hφ x ∈ (H.contract hf').piece j' :=
   h hx
 
 /-- The contraction of an injective map is injective. -/
-theorem contractMap_injective {φ : M →ₗ[R] N}
+theorem _root_.LinearMap.contractMap_injective (φ : M →ₗ[R] N)
     (hφ : ∀ j, G.piece (f j) ≤ (H.contractSubmodule f').comap φ) (h : Function.Injective φ) :
     Function.Injective (φ.contractMap hφ) :=
   LinearMap.injective_restrict h fun _ hx => G.contractSubmodule_le_iff.2 hφ hx
@@ -216,7 +214,8 @@ private theorem map_contractSubmodule {φ : M →ₗ[R] N}
       fun i _ hx => hφ i hx) (Set.range f)
 
 /-- The contraction of a surjective degree-preserving map is surjective. -/
-theorem contractMap_surjective {φ : M →ₗ[R] N} (hφ : ∀ i, G.piece i ≤ (H.piece i).comap φ)
+theorem _root_.LinearMap.contractMap_surjective (φ : M →ₗ[R] N)
+    (hφ : ∀ i, G.piece i ≤ (H.piece i).comap φ)
     (h : Function.Surjective φ) (f : κ → ι) :
     Function.Surjective (φ.contractMap (piece_le_comap_contractSubmodule hφ f)) :=
   (LinearMap.surjective_restrict_iff _).2 <| by
@@ -224,7 +223,8 @@ theorem contractMap_surjective {φ : M →ₗ[R] N} (hφ : ∀ i, G.piece i ≤ 
 
 /-- **Contraction is exact**: if the pair `φ`, `ψ` is exact, `φ` preserves degrees and `ψ` carries
 every `N_(f j)` into a contraction of `P`, then the pair of induced maps is exact. -/
-theorem exact_contractMap {κ' ι' : Type*} [DecidableEq ι'] {K : InternalGrading R P ι'}
+theorem _root_.LinearMap.exact_contractMap {κ' ι' : Type*} [DecidableEq ι']
+    {K : InternalGrading R P ι'}
     {f : κ → ι} {f' : κ' → ι'} {φ : M →ₗ[R] N} {ψ : N →ₗ[R] P}
     (hφ : ∀ i, G.piece i ≤ (H.piece i).comap φ)
     (hψ : ∀ j, H.piece (f j) ≤ (K.contractSubmodule f').comap ψ) (h : Function.Exact φ ψ) :
