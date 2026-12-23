@@ -88,8 +88,8 @@ theorem zero_one_mem_causalPast :
     ((0, 1) : ℝ × ℝ) ∈ causalPast staticCone (Ici 0 ×ˢ univ) (1, 0) := by
   simp [causalPast_staticCone]
 
-/-- Points outside the cone are not in the causal past. -/
-theorem notMem_causalPast :
+/-- The point `(0, 11/10)`, outside the triangle, is not in the causal past of `(1, 0)`. -/
+theorem zero_eleven_div_ten_notMem_causalPast :
     ((0, 11 / 10) : ℝ × ℝ) ∉ causalPast staticCone (Ici 0 ×ˢ univ) (1, 0) := by
   rw [causalPast_staticCone]
   rintro ⟨-, h⟩
