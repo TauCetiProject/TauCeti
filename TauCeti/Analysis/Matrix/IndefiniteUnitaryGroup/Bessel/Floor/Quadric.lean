@@ -80,6 +80,7 @@ theorem ae_floorQuadricMeasure [ContinuousStar A] [PolishSpace A] [BorelSpace A]
   rw [← hx, ← F.gram_floorBasis, star_dotProduct_conjTranspose_mul_mul_mulVec]
 
 /-- The quadric measure of floor `b` is nonzero. -/
+@[simp]
 theorem floorQuadricMeasure_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A]
     (β : skewAdjoint A) : F.floorQuadricMeasure P ϱ b β ≠ 0 := by
   rw [floorQuadricMeasure_def, Ne, Measure.map_eq_zero_iff (by fun_prop)]

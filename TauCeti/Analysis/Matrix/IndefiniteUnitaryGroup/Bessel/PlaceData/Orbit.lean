@@ -160,6 +160,7 @@ theorem PlaceData.map_frameOrbitPoint_floorMeasure {A : Type*} [CommRing A] [Sta
 /-- **The floor measures are nonzero**: for `l ≤ ϱ` the image of `θ_l` is a nonzero quadric
 measure, `θ_{ϱ+1} = μ_H` is nonzero by a field of the place datum, and above that `θ_l` is the
 unit mass. -/
+@[simp]
 theorem PlaceData.floorMeasure_ne_zero {A : Type*} [CommRing A] [StarRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
     {P : HermitianPlace A} {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]

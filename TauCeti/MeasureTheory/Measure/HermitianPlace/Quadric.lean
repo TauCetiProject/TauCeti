@@ -197,6 +197,7 @@ theorem quadricMeasure_apply {s : Set (SplitIndex 1 ι → A)} (hs : MeasurableS
   rw [quadricMeasure_def, Measure.map_apply (P.measurable_quadricChart T β) hs]
 
 /-- The quadric measure is nonzero: it is the image of a product of nonzero measures. -/
+@[simp]
 theorem quadricMeasure_ne_zero : P.quadricMeasure T β ≠ 0 := by
   have := P.isAddHaarMeasure_volume
   have : SFinite P.ν := inferInstance

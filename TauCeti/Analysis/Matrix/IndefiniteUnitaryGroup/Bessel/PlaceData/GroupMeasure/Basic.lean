@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData
 public import TauCeti.MeasureTheory.Group.Convolution.Ordered
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Orbit
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.Convolution.Inv
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -38,6 +40,8 @@ defined, and those over floors from `l` on are carried by `G_l`.
 * `TauCeti.PlaceData.inv_partialGroupMeasure_succ`: the recursion for the inverted convolutions.
 * `TauCeti.PlaceData.partialGroupMeasure_of_gt`: above the top floors the convolution is the unit
   mass at `1`.
+* `TauCeti.PlaceData.partialGroupMeasure_ne_zero`, `TauCeti.PlaceData.groupMeasure_ne_zero`: the
+  convolutions over the floors, and the measure of the group, are nonzero.
 * `TauCeti.PlaceData.quotientMeasureFrom_eq_mconv`, `TauCeti.PlaceData.quotientMeasureFrom_of_gt`:
   `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for `l ≤ ϱ + 1`, and the unit mass at `1` above.
 * `TauCeti.ae_descConv_mem_floorFixingSubgroup`: a descending convolution whose factor of
@@ -53,6 +57,10 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `grh/src/New/Spanning/Frames/Levels.lean`, declarations
 `New.Floors.PlaceData.partialGroupMeasure`, `New.Floors.PlaceData.groupMeasure`,
 `New.Floors.PlaceData.quotientMeasureFrom` and `New.Floors.PlaceData.ae_partialGroupMeasure_mem`.
+`TauCeti.PlaceData.partialGroupMeasure_ne_zero` is adapted from
+leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended from
+grh-lean), same file, `New.Floors.PlaceData.partialGroupMeasure_ne_zero`; there `μ_H` is a
+probability measure, here it is nonzero by the field `neZero_measureH` of the place datum.
 -/
 
 public section
@@ -134,6 +142,26 @@ instance (l : ℕ) : SFinite (F.quotientMeasureFrom l) := by
   infer_instance
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+
+/-- The convolution of the factors `η_a ∗ θ_a` of any floors is nonzero: its total mass is the
+product of the total masses of the factors. -/
+@[simp]
+theorem partialGroupMeasure_ne_zero (l i : ℕ) :
+    F.partialGroupMeasure l i ≠ 0 := by
+  rw [← Measure.measure_univ_ne_zero]
+  induction i generalizing l with
+  | zero => simp
+  | succ i ih =>
+    rw [partialGroupMeasure_succ, Measure.mconv_apply_univ, Measure.mconv_apply_univ]
+    exact mul_ne_zero (ih (l + 1)) (mul_ne_zero
+      (Measure.measure_univ_ne_zero.2 (P.floorHeisenbergMeasureAt_ne_zero ϱ hT l))
+      (Measure.measure_univ_ne_zero.2 (F.floorMeasure_ne_zero l)))
+
+/-- The measure of the group is nonzero. -/
+@[simp]
+theorem groupMeasure_ne_zero : F.groupMeasure ≠ 0 := by
+  rw [groupMeasure_eq_partialGroupMeasure]
+  exact F.partialGroupMeasure_ne_zero 0 (ϱ + 2)
 
 omit [ContinuousStar A] in
 /-- The convolution over `i + j` floors from `l` on splits after the first `i` of them. -/
