@@ -37,7 +37,7 @@ block-triangular invertible matrix is block triangular.
   restricted to the weight parabolic, the generic matrix is block triangular; it is lower
   triangular for a strictly increasing ranking.
 * `TauCeti.GeneralLinear.weightParabolicDefiningHopfIdeal_eq_bot_iff`: the weight parabolic is the
-  whole group exactly when all weights are equal.
+  whole group, over a nontrivial commutative ring, exactly when all weights are equal.
 * `TauCeti.GeneralLinear.weightParabolicGroupScheme`: the resulting closed subgroup scheme.
 * `TauCeti.GeneralLinear.weightParabolicInclusion`: its closed immersion into `GL_N`.
 * `TauCeti.GeneralLinear.weightParabolicPoints`: the matrix-valued points over any commutative
@@ -334,7 +334,8 @@ theorem mem_weightParabolicDefiningPointsSubgroup_iff_blockTriangular (w : Fin N
       ← pointToGeneralLinear_apply, ← pointsMulEquiv_apply]
     exact h hij
 
-/-- The weight parabolic is the whole group `GL_N` exactly when all weights are equal. -/
+/-- Over a nontrivial commutative ring, the weight parabolic is the whole group `GL_N` exactly when
+all weights are equal. -/
 @[simp]
 theorem weightParabolicDefiningHopfIdeal_eq_bot_iff [Nontrivial R] (w : Fin N → α) :
     weightParabolicDefiningHopfIdeal R w = ⊥ ↔ ∀ i j, w i = w j := by
@@ -357,7 +358,8 @@ theorem weightParabolicDefiningHopfIdeal_eq_bot_iff [Nontrivial R] (w : Fin N �
   · intro h
     have hker := weightParabolicDefiningHopfIdeal_toIdeal_le_ker R w
       (RingHom.id (coordinateHopfAlgebra R N)) fun i j hij ↦ absurd (h i j) hij.ne
-    exact eq_bot_iff.mpr fun x hx ↦ hker hx
+    exact (HopfIdeal.toIdeal_le_ker_iff_of_injective (f := RingHom.id (coordinateHopfAlgebra R N))
+      Function.injective_id).mp hker
 
 variable (w : Fin N → α)
 

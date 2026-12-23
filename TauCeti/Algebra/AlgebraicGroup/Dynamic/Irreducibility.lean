@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Irreducible subgroups of an affine group
@@ -19,9 +20,12 @@ proves that the condition is invariant under conjugation and that, for a reducti
 field, an irreducible subgroup is completely reducible.
 
 Here "proper" refers to the closed subgroup scheme `P(λ)`: it is equal to `G` when its defining Hopf
-ideal is zero. If `k` is an algebraically closed field and `G` is reduced and of finite type, then
-it is enough to look at rational points: `Γ` is irreducible exactly when each `P(λ)(k)` that
-contains `Γ` is `G(k)`.
+ideal is zero. If `k` is a field and the rational points of `G` are schematically dense, then it is
+enough to look at rational points: `Γ` is irreducible exactly when each `P(λ)(k)` that contains `Γ`
+is `G(k)`. This applies when `k` is algebraically closed and `G` is reduced and of finite type.
+
+The conjugacy results follow the model of `Subgroup.IsGCompletelyReducible.map_conj` and
+`Subgroup.isGCompletelyReducible_map_conj_iff` for complete reducibility.
 
 ## Main definitions
 
@@ -30,7 +34,10 @@ contains `Γ` is `G(k)`.
 ## Main results
 
 * `Subgroup.isGIrreducible_map_conj_iff`: invariance under conjugation.
-* `Subgroup.isGIrreducible_iff_forall_parabolic_eq_top`: the criterion on rational points.
+* `Subgroup.isGIrreducible_iff_forall_parabolic_eq_top_of_vanishingIdeal_eq_bot`: the criterion on
+  rational points, when they are schematically dense.
+* `Subgroup.isGIrreducible_iff_forall_parabolic_eq_top`: the criterion for a reduced group of finite
+  type over an algebraically closed field.
 * `Subgroup.IsGIrreducible.isGCompletelyReducible`: in a reductive group, irreducible subgroups are
   completely reducible.
 
@@ -87,9 +94,12 @@ theorem isGIrreducible_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k] k)))
     IsGIrreducible (Γ.map (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k))) ↔
       IsGIrreducible Γ := by
   rw [← MulEquiv.toMonoidHom_eq_coe]
-  refine ⟨fun h ↦ (h.map_conj g⁻¹).mono ?_, fun h ↦ h.map_conj g⟩
-  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-  simpa [mul_assoc] using hx
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj g⟩
+  have h' := h.map_conj g⁻¹
+  rw [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one] at h'
+  have h1 : (1 : MulAut (WithConv (H →ₐ[k] k))).toMonoidHom = MonoidHom.id _ :=
+    MonoidHom.ext fun x ↦ MulAut.one_apply _ x
+  rwa [h1, Subgroup.map_id] at h'
 
 end CommRing
 
@@ -97,23 +107,41 @@ section Field
 
 variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
 
-/-- **The criterion on rational points.** For a reduced affine group `G` of finite type over an
-algebraically closed field, `Γ` is irreducible exactly when each `P(λ)(k)` that contains `Γ` is
-`G(k)`. -/
-theorem isGIrreducible_iff_forall_parabolic_eq_top [IsAlgClosed k] [Algebra.FiniteType k H]
-    [IsReduced H] {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
+/-- **The criterion on rational points.** Let `G` be an affine group over a field whose rational
+points are schematically dense. Then `Γ` is irreducible exactly when each `P(λ)(k)` that contains
+`Γ` is `G(k)`. -/
+theorem isGIrreducible_iff_forall_parabolic_eq_top_of_vanishingIdeal_eq_bot
+    (hdense : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
+    {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
     IsGIrreducible Γ ↔ ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l →
       parabolic k l = ⊤ := by
   refine forall₂_congr fun l _ ↦
     ⟨fun h ↦ l.parabolic_eq_top_of_parabolicDefiningHopfIdeal_eq_bot h k, fun h ↦ ?_⟩
-  rw [eq_bot_iff, ← HopfIdeal.vanishingIdeal_top (k := k) (H := H), HopfIdeal.le_vanishingIdeal_iff,
+  rw [eq_bot_iff, ← hdense, HopfIdeal.le_vanishingIdeal_iff,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal, h]
+
+/-- The group of all rational points is irreducible if these points are schematically dense. -/
+theorem isGIrreducible_top_of_vanishingIdeal_eq_bot
+    (hdense : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥) :
+    IsGIrreducible (⊤ : Subgroup (WithConv (H →ₐ[k] k))) :=
+  (isGIrreducible_iff_forall_parabolic_eq_top_of_vanishingIdeal_eq_bot hdense).mpr
+    fun _ ↦ top_le_iff.mp
+
+/-- The criterion on rational points for a reduced affine group of finite type over an
+algebraically closed field: `Γ` is irreducible exactly when each `P(λ)(k)` that contains `Γ` is
+`G(k)`. -/
+theorem isGIrreducible_iff_forall_parabolic_eq_top [IsAlgClosed k] [Algebra.FiniteType k H]
+    [IsReduced H] {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
+    IsGIrreducible Γ ↔ ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l →
+      parabolic k l = ⊤ :=
+  isGIrreducible_iff_forall_parabolic_eq_top_of_vanishingIdeal_eq_bot HopfIdeal.vanishingIdeal_top
 
 /-- The group of all rational points of a reduced affine group of finite type over an algebraically
 closed field is irreducible. -/
+@[simp]
 theorem isGIrreducible_top [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] :
     IsGIrreducible (⊤ : Subgroup (WithConv (H →ₐ[k] k))) :=
-  isGIrreducible_iff_forall_parabolic_eq_top.mpr fun _ ↦ top_le_iff.mp
+  isGIrreducible_top_of_vanishingIdeal_eq_bot HopfIdeal.vanishingIdeal_top
 
 end Field
 
