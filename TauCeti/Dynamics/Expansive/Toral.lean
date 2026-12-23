@@ -157,7 +157,8 @@ theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit
     (by rwa [hv])
   simp only [pow_one] at hfv hgv
   have hzero : v = 0 := LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic hfg
-    (isSpectrallyHyperbolic_iff_mulVecLin.1 (isSpectrallyHyperbolic_map_intCast.2 hhyp)) hfv hgv
+    (by simpa only [f, Matrix.toLin'_apply'] using
+      isSpectrallyHyperbolic_iff_mulVecLin.1 (isSpectrallyHyperbolic_map_intCast.2 hhyp)) hfv hgv
   refine hxy (sub_eq_zero.1 ?_)
   rw [← hv, hzero]
   funext _
