@@ -28,9 +28,10 @@ where the canonical polar factor attains the nuclear seminorm over the operator-
 
 * `LinearMap.abs_traceInner_le_frobenius_mul_frobenius`: Cauchy–Schwarz,
   `|⟪A, B⟫| ≤ ‖A‖_F ‖B‖_F`.
-* `LinearMap.traceInner_linearIsometry_comp`, `LinearMap.traceInner_comp_linearIsometryEquiv`:
-  `⟪W A, W B⟫ = ⟪A, B⟫` for a linear isometry `W`, and `⟪A V, B V⟫ = ⟪A, B⟫` for a linear
-  isometric equivalence `V`.
+* `LinearMap.traceInner_linearIsometry_comp`, `LinearMap.traceInner_linearIsometryEquiv_comp`:
+  `⟪W A, W B⟫ = ⟪A, B⟫` for a linear isometry, or a linear isometric equivalence, `W`.
+* `LinearMap.traceInner_comp_linearIsometryEquiv`: `⟪A V, B V⟫ = ⟪A, B⟫` for a linear isometric
+  equivalence `V`.
 * `LinearMap.traceInner_adjoint`: `⟪A†, B†⟫ = ⟪A, B⟫`.
 * `LinearMap.traceInner_eq_trace`: over `ℝ`, `⟪A, B⟫ = tr (A† B)`.
 * `LinearMap.isGreatest_traceInner_frobenius`: `‖A‖_F` is the greatest value of `⟪D, A⟫` over
@@ -163,13 +164,22 @@ unchanged: `⟪W A, W B⟫ = ⟪A, B⟫`. -/
   rw [traceInner_def, traceInner_def, adjoint_comp, comp_assoc, ← comp_assoc B,
     W.adjoint_comp_self', id_comp]
 
+/-- Composing both arguments on the left with a linear isometric equivalence leaves the real
+trace pairing unchanged: `⟪U A, U B⟫ = ⟪A, B⟫`. This is `traceInner_linearIsometry_comp` for the
+coercion of an equivalence to a linear map. -/
+@[simp] theorem traceInner_linearIsometryEquiv_comp (A B : E →ₗ[𝕜] F) (U : F ≃ₗᵢ[𝕜] G) :
+    traceInner ((U : F →ₗ[𝕜] G) ∘ₗ A) ((U : F →ₗ[𝕜] G) ∘ₗ B) = traceInner A B := by
+  have hU : (U : F →ₗ[𝕜] G) = U.toLinearIsometry.toLinearMap := LinearMap.ext fun _ ↦ by simp
+  rw [hU, traceInner_linearIsometry_comp]
+
 /-- Composing both arguments on the right with a linear isometric equivalence leaves the real
 trace pairing unchanged: `⟪A V, B V⟫ = ⟪A, B⟫`. -/
 @[simp] theorem traceInner_comp_linearIsometryEquiv (A B : E →ₗ[𝕜] F) (V : G ≃ₗᵢ[𝕜] E) :
     traceInner (A ∘ₗ (V : G →ₗ[𝕜] E)) (B ∘ₗ (V : G →ₗ[𝕜] E)) = traceInner A B := by
-  have hV : adjoint (V : G →ₗ[𝕜] E) = (V.symm : E →ₗ[𝕜] G) := V.adjoint_toLinearMap_eq_symm
-  rw [← traceInner_adjoint, adjoint_comp, adjoint_comp, hV, ← traceInner_adjoint A B]
-  exact traceInner_linearIsometry_comp A.adjoint B.adjoint V.symm.toLinearIsometry
+  have hV : adjoint (V : G →ₗ[𝕜] E) = (V.symm : E →ₗ[𝕜] G) :=
+    ((eq_adjoint_iff _ _).2 fun x y ↦ by simp [V.symm.inner_map_eq_flip]).symm
+  rw [← traceInner_adjoint, adjoint_comp, adjoint_comp, hV, traceInner_linearIsometryEquiv_comp,
+    traceInner_adjoint]
 
 end Isometry
 
