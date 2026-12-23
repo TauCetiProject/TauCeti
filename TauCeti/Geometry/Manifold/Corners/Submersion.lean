@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.ImplicitFunction.Orthant
+import TauCeti.Geometry.Manifold.Corners.Model
 import TauCeti.Geometry.Manifold.IsManifold.RangePreserving
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -54,32 +55,9 @@ public section
 open Function Module Set
 open scoped ContDiff Manifold
 
-/-- A chart extended by the model with corners of the quadrant is the chart, with values in the
-ambient Euclidean space. -/
-private theorem OpenPartialHomeomorph.extend_euclideanQuadrant_apply {n : ℕ} {M : Type*}
-    [TopologicalSpace M] (φ : OpenPartialHomeomorph M (EuclideanQuadrant n)) (y : M) :
-    φ.extend (𝓡c n) y = (φ y).val := by
-  rw [φ.extend_coe, comp_apply, modelWithCornersEuclideanQuadrant_apply]
-
 variable {n k : ℕ} {M G : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanQuadrant n) M]
   [NormedAddCommGroup G] [NormedSpace ℝ G] {m : ℕ∞} [IsManifold (𝓡c n) 1 M]
   [IsManifold (𝓡c n) m M] {F : M → G} {U : Set M} {p : (𝓡c n).depthStratum M k}
-
-omit [IsManifold (𝓡c n) 1 M] in
-/-- The differential at `q` of a map `F` to a normed space is the derivative within the orthant of
-`F` read in the preferred chart at `q`. -/
-private theorem hasFDerivWithinAt_comp_extChartAt_symm {q : M}
-    (hF : MDifferentiableAt (𝓡c n) 𝓘(ℝ, G) F q) :
-    HasFDerivWithinAt (F ∘ (extChartAt (𝓡c n) q).symm)
-      (mfderiv (𝓡c n) 𝓘(ℝ, G) F q : EuclideanSpace ℝ (Fin n) →L[ℝ] G) {z | ∀ i, 0 ≤ z i}
-      (chartAt (EuclideanQuadrant n) q q).val := by
-  -- By definition `mfderiv` is the derivative within the range of the model of the map read in the
-  -- preferred charts, and the chart of `G` is the identity.
-  have h : HasFDerivWithinAt (F ∘ (extChartAt (𝓡c n) q).symm)
-      (mfderiv (𝓡c n) 𝓘(ℝ, G) F q : EuclideanSpace ℝ (Fin n) →L[ℝ] G) (range (𝓡c n))
-      (extChartAt (𝓡c n) q q) := hF.hasMFDerivAt.2
-  rwa [range_modelWithCornersEuclideanQuadrant, extChartAt,
-    OpenPartialHomeomorph.extend_euclideanQuadrant_apply] at h
 
 /-- If the restriction of `F` to the depth-`k` stratum is regular at `p`, then the differential of
 `F` at `p` maps the vectors whose coordinates vanish wherever those of `p` do onto the target. -/
@@ -114,7 +92,6 @@ theorem ContMDiffOn.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthS
         mvfderiv (𝓡c n) F p v = w) ∧
       ∀ y ∈ φ.source,
         F y = F p + mvfderiv (𝓡c n) F p ((φ y).val - (φ p).val) := by
-  have hm' : (m : ℕ∞ω) ≠ 0 := mod_cast hm
   set c := chartAt (EuclideanQuadrant n) p.val
   set D : EuclideanSpace ℝ (Fin n) →L[ℝ] G := mfderiv (𝓡c n) 𝓘(ℝ, G) F p
   have hrange : range (𝓡c n) = {z | ∀ i, 0 ≤ z i} := range_modelWithCornersEuclideanQuadrant n
@@ -123,7 +100,7 @@ theorem ContMDiffOn.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthS
   have hDF : ∀ v : EuclideanSpace ℝ (Fin n), mvfderiv (𝓡c n) F p v = D v :=
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c n) F p.val
   have hFp : MDifferentiableAt (𝓡c n) 𝓘(ℝ, G) F p :=
-    (hF.contMDiffAt (hU.mem_nhds hpU)).mdifferentiableAt hm'
+    (hF.contMDiffAt (hU.mem_nhds hpU)).mdifferentiableAt (mod_cast hm)
   have hsurj : SurjOn D {v | ∀ i, (c p).val i = 0 → v i = 0} univ :=
     surjOn_mfderiv_of_isRegularPoint_depthStratum hFp hp
   -- `F` in the preferred chart.
@@ -137,9 +114,10 @@ theorem ContMDiffOn.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthS
       inter_subset_left) fun z hz ↦ hz.2).contDiffOn).mono fun z hz ↦ ⟨?_, hz.2.2⟩
     rw [extChartAt_target, hrange]
     exact ⟨hz.2.1, hz.1⟩
+  -- By definition `mfderiv` is the derivative within `range (𝓡c n)` in the preferred charts.
   obtain ⟨e, hxe, heV, hex, he, hec, hec', hfix, hnorm⟩ :=
     hcont.exists_openPartialHomeomorph_orthant hm hV hpV (c p).property
-      (hasFDerivWithinAt_comp_extChartAt_symm hFp) hsurj
+      (hrange ▸ hFp.hasMFDerivAt.2) hsurj
   rw [← hrange] at he hec hec'
   obtain ⟨φ, hφ, hsource, happly⟩ := he.exists_mem_maximalAtlas_extend_eq
     (IsManifold.chart_mem_maximalAtlas p.val) hec hec'
