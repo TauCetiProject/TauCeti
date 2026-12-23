@@ -5,18 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.Basic
 public import TauCeti.Algebra.Module.GradedModule.BaseChange
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Height
-import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.Algebra.Module.Lattice.Basic
+import Mathlib.RingTheory.FiniteType
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.Polynomial.RationalRoot
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.MonoidAlgebra.IntegrallyClosed
 import TauCeti.Algebra.Polynomial.Laurent.Height
 import TauCeti.Algebra.Polynomial.Laurent.Noetherian
+import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.LinearAlgebra.Dimension.HeightOne
+import TauCeti.RingTheory.Jacobson.Int
 
 /-!
 # The rank of the weight pieces of the Weyl lattice
@@ -35,6 +37,10 @@ The kernel is not maximal when `k` has characteristic zero, with `v` specialized
 element (`finrank_baseChange_weylLatticeGrading_piece_of_charZero`), and when `v` is specialized
 to an element transcendental over a subfield of `k`
 (`finrank_baseChange_weylLatticeGrading_piece_of_transcendental`).
+
+Two of the statements hold for larger fields `K` too: `V_A(λ)_μ` spans `V(λ)_μ` when `v` is not a
+root of unity in `K` (`span_weylLatticeWeight`), and the localizations at the primes of height at
+most one are free when moreover `A → K` is injective.
 
 These statements hold for every Cartan datum. The remaining fields are those of positive
 characteristic with `v` specialized to a root of unity; there the statement amounts to the freeness
@@ -81,6 +87,14 @@ theorem coe_weylLatticeGradingPieceEquiv (hv : IsGenericQuantumParameter v)
       IrreducibleIntegrable D v lam) = (w : weylLattice D K lam) :=
   (rfl)
 
+@[simp]
+theorem coe_weylLatticeGradingPieceEquiv_symm (hv : IsGenericQuantumParameter v)
+    (mu : X) (w : weylLatticeWeight D K lam mu) :
+    ((((weylLatticeGradingPieceEquiv hv mu).symm w :
+      (weylLatticeGrading (K := K) D lam hv).piece mu) : weylLattice D K lam) :
+        IrreducibleIntegrable D v lam) = w :=
+  (rfl)
+
 instance finite_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) (mu : X) :
     Module.Finite ℤ[T;T⁻¹] ((weylLatticeGrading (K := K) D lam hv).piece mu) :=
   have := Module.Finite.iff_fg.mpr (fg_weylLatticeWeight (D := D) (lam := lam) hv mu)
@@ -91,33 +105,48 @@ instance isTorsionFree_weylLatticeGrading_piece [FaithfulSMul ℤ[T;T⁻¹] K]
     IsTorsionFree ℤ[T;T⁻¹] ((weylLatticeGrading (K := K) D lam hv).piece mu) :=
   (weylLatticeGradingPieceEquiv hv mu).injective.moduleIsTorsionFree _ (map_smul _)
 
+/-- The localization of `V_A(λ)_μ` at a prime of `ℤ[v, v⁻¹]` of height at most one is free, when
+`ℤ[v, v⁻¹] → K` is injective. When `K` is the field of fractions its rank is `dim_K V(λ)_μ`, by
+`IsBaseChange.finrank_eq` and `finrank_weylLatticeGrading_piece`. -/
+theorem free_tensorProduct_weylLatticeGrading_piece [FaithfulSMul ℤ[T;T⁻¹] K]
+    (hv : IsGenericQuantumParameter v) (mu : X) (p : Ideal ℤ[T;T⁻¹]) [p.IsPrime]
+    (hp : p.height ≤ 1) (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S]
+    [IsLocalization.AtPrime S p] :
+    Module.Free S (S ⊗[ℤ[T;T⁻¹]] (weylLatticeGrading (K := K) D lam hv).piece mu) :=
+  let _ := Module.addCommMonoidToAddCommGroup ℤ[T;T⁻¹]
+    (M := (weylLatticeGrading (K := K) D lam hv).piece mu)
+  free_tensorProduct_of_height_le_one _ S p hp
+
 end Piece
+
+/-- `V_A(λ)_μ` spans `V(λ)_μ` over `K`, when `v` is not a root of unity. The spans of the `V_A(λ)_μ`
+sum to `V(λ)`, and the weight spaces are independent. -/
+theorem span_weylLatticeWeight (hv : IsGenericQuantumParameter v) (mu : X) :
+    Submodule.span K (weylLatticeWeight D K lam mu : Set (IrreducibleIntegrable D v lam)) =
+      weightSpace D v (IrreducibleIntegrable D v lam) mu := by
+  have hle : ⨆ nu, weylLatticeWeight D K lam nu ≤ (⨆ nu, Submodule.span K
+      (weylLatticeWeight D K lam nu : Set (IrreducibleIntegrable D v lam))).restrictScalars _ :=
+    iSup_le fun nu w hw => Submodule.mem_iSup_of_mem nu (Submodule.subset_span hw)
+  have hsup : ⨆ nu, Submodule.span K
+      (weylLatticeWeight D K lam nu : Set (IrreducibleIntegrable D v lam)) = ⊤ := by
+    rw [iSup_weylLatticeWeight] at hle
+    rw [eq_top_iff,
+      ← span_weylLattice_eq_top fun i => (hv.pow (D.symmetrizer_pos i)).sub_inv_ne_zero]
+    exact Submodule.span_le.mpr hle
+  exact congrFun (((iSupIndep_weightSpace hv).le_iff_eq_of_iSup_eq_top hsup).mp fun nu =>
+    Submodule.span_le.mpr fun w hw => (mem_weylLatticeWeight.mp hw).2) mu
 
 section FractionField
 
 variable [IsFractionRing ℤ[T;T⁻¹] K]
 
-/-- `V_A(λ)_μ` spans `V(λ)_μ` over the field of fractions `K` of `A = ℤ[v, v⁻¹]`. -/
-theorem span_weylLatticeWeight (mu : X) :
-    Submodule.span K (weylLatticeWeight D K lam mu : Set (IrreducibleIntegrable D v lam)) =
-      weightSpace D v (IrreducibleIntegrable D v lam) mu := by
-  have h : weylLatticeWeight D K lam mu = (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] ⊓
-      (weightSpace D v (IrreducibleIntegrable D v lam) mu).restrictScalars ℤ[T;T⁻¹] :=
-    Submodule.ext fun _ => mem_weylLatticeWeight
-  rw [h, Submodule.span_inf_restrictScalars_of_isLocalization _ ℤ[T;T⁻¹]⁰,
-    Submodule.coe_restrictScalars, span_weylLattice_eq_top fun i =>
-      ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)).sub_inv_ne_zero,
-    top_inf_eq]
-
 /-- The `ℤ[v, v⁻¹]`-rank of `V_A(λ)_μ` is `dim_K V(λ)_μ`. -/
 theorem finrank_weylLatticeWeight (mu : X) :
     finrank ℤ[T;T⁻¹] (weylLatticeWeight D K lam mu) =
       finrank K (weightSpace D v (IrreducibleIntegrable D v lam) mu) := by
-  have := isLocalizedModule_id ℤ[T;T⁻¹]⁰ (IrreducibleIntegrable D v lam) K
-  rw [← span_weylLatticeWeight, IsLocalization.finrank_eq K ℤ[T;T⁻¹]⁰ le_rfl,
-    ← IsLocalizedModule.finrank_eq ℤ[T;T⁻¹]⁰
-      ((weylLatticeWeight D K lam mu).toLocalized' K ℤ[T;T⁻¹]⁰ LinearMap.id) le_rfl,
-    Submodule.localized'_eq_span, LinearMap.id_coe, Set.image_id]
+  have hv := isGenericQuantumParameter_laurentParameter K
+  have := Submodule.IsLattice.of_fg K (fg_weylLatticeWeight (D := D) (lam := lam) hv mu)
+  rw [← span_weylLatticeWeight hv, Submodule.IsLattice.finrank_span_eq_finrank]
 
 variable [DecidableEq X]
 
@@ -127,18 +156,6 @@ theorem finrank_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) (mu 
       finrank K (weightSpace D v (IrreducibleIntegrable D v lam) mu) :=
   (weylLatticeGradingPieceEquiv hv mu).finrank_eq.trans (finrank_weylLatticeWeight mu)
 
-/-- The localization of `V_A(λ)_μ` at a prime of `ℤ[v, v⁻¹]` of height at most one is free. Its
-rank is `dim_K V(λ)_μ`, by `Module.finrank_tensorProduct_atPrime` and
-`finrank_weylLatticeGrading_piece`. -/
-theorem free_tensorProduct_weylLatticeGrading_piece
-    (hv : IsGenericQuantumParameter v) (mu : X) (p : Ideal ℤ[T;T⁻¹]) [p.IsPrime]
-    (hp : p.height ≤ 1) (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S]
-    [IsLocalization.AtPrime S p] :
-    Module.Free S (S ⊗[ℤ[T;T⁻¹]] (weylLatticeGrading (K := K) D lam hv).piece mu) :=
-  have := Module.Finite.iff_fg.mpr (fg_weylLatticeWeight (D := D) (lam := lam) hv mu)
-  have := free_tensorProduct_of_height_le_one (weylLatticeWeight D K lam mu) S p hp
-  .of_equiv ((weylLatticeGradingPieceEquiv hv mu).baseChange ℤ[T;T⁻¹] S _ _).symm
-
 /-- **The weight multiplicities of `k ⊗_A V_A(λ)`**, for `A = ℤ[v, v⁻¹]`: if the kernel of `A → k`
 is not maximal, the degree-`μ` piece has dimension `dim_K V(λ)_μ`. -/
 theorem finrank_baseChange_weylLatticeGrading_piece
@@ -147,11 +164,12 @@ theorem finrank_baseChange_weylLatticeGrading_piece
     finrank k (((weylLatticeGrading (K := K) D lam hv).piece mu).baseChange k) =
       finrank K (weightSpace D v (IrreducibleIntegrable D v lam) mu) := by
   have := RingHom.ker_isPrime (algebraMap ℤ[T;T⁻¹] k)
-  have := Module.Finite.iff_fg.mpr (fg_weylLatticeWeight (D := D) (lam := lam) hv mu)
-  rw [← finrank_weylLatticeWeight, ← finrank_tensorProduct_of_height_ker_le_one
-    (weylLatticeWeight D K lam mu) k (height_le_one_of_not_isMaximal _ hk)]
+  let _ := Module.addCommMonoidToAddCommGroup ℤ[T;T⁻¹]
+    (M := (weylLatticeGrading (K := K) D lam hv).piece mu)
   exact ((weylLatticeGrading (K := K) D lam hv).isInternal.finrank_baseChange mu).trans
-    ((weylLatticeGradingPieceEquiv hv mu).baseChange ℤ[T;T⁻¹] k _ _).finrank_eq
+    ((finrank_tensorProduct_of_height_ker_le_one _ k
+      (Ideal.height_le_one_of_not_isMaximal_laurentPolynomial _ hk)).trans
+        (finrank_weylLatticeGrading_piece hv mu))
 
 /-- In characteristic zero, the weight multiplicities of `k ⊗_A V_A(λ)` are those of `V(λ)`, for
 every specialization of `v`, roots of unity included. -/
@@ -160,7 +178,8 @@ theorem finrank_baseChange_weylLatticeGrading_piece_of_charZero
     [CharZero k] [Algebra ℤ[T;T⁻¹] k] :
     finrank k (((weylLatticeGrading (K := K) D lam hv).piece mu).baseChange k) =
       finrank K (weightSpace D v (IrreducibleIntegrable D v lam) mu) :=
-  finrank_baseChange_weylLatticeGrading_piece hv mu k (not_isMaximal_ker_of_charZero k)
+  finrank_baseChange_weylLatticeGrading_piece hv mu k
+    (RingHom.not_isMaximal_ker_algebraMap_of_charZero _ k)
 
 /-- In any characteristic, the weight multiplicities of `k ⊗_A V_A(λ)` are those of `V(λ)` when
 `v` is specialized to an element transcendental over a subfield `F` of `k`. -/
@@ -171,7 +190,7 @@ theorem finrank_baseChange_weylLatticeGrading_piece_of_transcendental
     finrank k (((weylLatticeGrading (K := K) D lam hv).piece mu).baseChange k) =
       finrank K (weightSpace D v (IrreducibleIntegrable D v lam) mu) :=
   finrank_baseChange_weylLatticeGrading_piece hv mu k
-    (not_isMaximal_ker_of_transcendental F (laurentParameter_def k ▸ hq))
+    (RingHom.not_isMaximal_ker_algebraMap_of_transcendental F (laurentParameter_def k ▸ hq))
 
 end FractionField
 
