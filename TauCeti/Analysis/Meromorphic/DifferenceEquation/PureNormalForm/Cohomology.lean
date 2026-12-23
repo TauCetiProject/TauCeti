@@ -28,8 +28,8 @@ Thus the integral-slope recurrences apply at the chosen root `p` of `q`.
   gives vanishing of both groups at positive slope. At negative slope `-d/r`,
   `pureNormalFormNegCokerEquiv` identifies the cokernel with `d` scalar coefficients.
 * `finrank_ker_eq_finrank_quotient_range_rescaleFrobeniusSubOne_pureNormalForm_zero`
-  gives equality of
-  the two finite dimensions at slope zero, including resonances.
+  gives equality of the two finite dimensions at slope zero. Both groups have one
+  scalar coordinate per solution of `p ^ m = c`, so they vanish off resonance.
 
 ## References
 
@@ -184,77 +184,115 @@ theorem finrank_quotient_range_rescaleFrobeniusSubOne_pureNormalForm_neg [Comple
   rw [(pureNormalFormNegCokerEquiv q r p hp c h hd).finrank_eq, Module.finrank_fintype_fun_eq_card,
     Fintype.card_fin]
 
-/-- In slope zero the kernel is the product of the resonant coefficient kernels. -/
+private theorem mem_scalar_resonance_iff (h : ¬ IsOfFinOrder p) (m : ℤ) :
+    m ∈ zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val ↔
+      p ^ m = c := by
+  rw [mem_zeroSlopeResonantFinset_iff_not_isUnit, Matrix.isUnit_iff_isUnit_det,
+    Matrix.det_unique, ← Units.val_inj, Units.val_zpow_eq_zpow_val]
+  simp [sub_eq_zero]
+
+private def scalarResonance (h : ¬ IsOfFinOrder p) :
+    ↥(zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) ≃
+      {m : ℤ // p ^ m = c} :=
+  Equiv.subtypeEquivRight (mem_scalar_resonance_iff p c h)
+
+private theorem scalarMatrix_sub_eq_zero (h : ¬ IsOfFinOrder p)
+    (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) :
+    ((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
+      (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin = 0 := by
+  rw [← Units.val_zpow_eq_zpow_val, (mem_scalar_resonance_iff p c h _).mp m.prop,
+    Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal,
+    sub_self, Matrix.mulVecLin_zero]
+
+/-- At slope zero the kernel has one scalar coordinate for each solution of `p ^ m = c`. -/
 def pureNormalFormZeroKerEquiv (h : ¬ IsOfFinOrder p) :
     LinearMap.ker (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c)) ≃ₗ[𝕜]
-      (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) →
-        LinearMap.ker (((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
-          (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin) :=
-  (LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c)).trans
-    (zeroSlopeKerEquiv p h _)
+      ({m : ℤ // p ^ m = c} → 𝕜) :=
+  (LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c)).trans <|
+    (zeroSlopeKerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c).val).trans <|
+    (LinearEquiv.piCongrRight fun m ↦
+      (LinearEquiv.ofTop _ (by rw [scalarMatrix_sub_eq_zero p c h m, LinearMap.ker_zero])).trans
+        (LinearEquiv.funUnique Unit 𝕜 𝕜)).trans
+      (LinearEquiv.piCongrLeft' 𝕜 (fun _ ↦ 𝕜) (scalarResonance p c h))
 
-/-- The kernel coordinates are the resonant Laurent coefficients in the ramified variable. -/
+/-- The kernel coordinates are Laurent coefficients in the ramified variable. -/
 @[simp↓]
 theorem pureNormalFormZeroKerEquiv_apply (h : ¬ IsOfFinOrder p)
     (x : LinearMap.ker (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c)))
-    (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) :
-    (pureNormalFormZeroKerEquiv q r p hp c h x m).val =
-      vectorLaurentCoeff m (fun _ : Unit ↦ pureNormalFormGermEquiv q r p hp 0 c x.val) := by
-  rw [pureNormalFormZeroKerEquiv, LinearEquiv.trans_apply, zeroSlopeKerEquiv_apply,
-    LinearMap.coe_kerEquivOfComp_apply]
-  exact congrArg (vectorLaurentCoeff m) (funext (vec_apply q r p hp 0 c x.val))
+    (m : {m : ℤ // p ^ m = c}) :
+    pureNormalFormZeroKerEquiv q r p hp c h x m =
+      (laurentSeries 0 (pureNormalFormGermEquiv q r p hp 0 c x.val)).coeff m.val := by
+  -- Reindexing preserves the exponent, and the top kernel is evaluated at ().
+  let e := LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c)
+  change ((zeroSlopeKerEquiv p h _ (e x) ((scalarResonance p c h).symm m)).val ()) = _
+  rw [zeroSlopeKerEquiv_apply, vectorLaurentCoeff_apply]
+  simp only [e, LinearMap.coe_kerEquivOfComp_apply, vec_apply]
+  rfl
 
-/-- The horizontal germ is the sum of the monomials at resonant degrees. -/
+/-- The horizontal germ is the sum of the resonant monomials. -/
 @[simp↓]
 theorem pureNormalFormZeroKerEquiv_symm_val (h : ¬ IsOfFinOrder p)
-    (v : (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) →
-      LinearMap.ker (((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
-        (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin)) :
+    (v : {m : ℤ // p ^ m = c} → 𝕜) :
     pureNormalFormGermEquiv q r p hp 0 c
         ((pureNormalFormZeroKerEquiv q r p hp c h).symm v).val =
-      ∑ m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val,
-        (v m).val () • coordinate (0 : 𝕜) ^ (m : ℤ) := by
+      ∑ᶠ m, v m • coordinate (0 : 𝕜) ^ (m : ℤ) := by
+  let := Fintype.ofEquiv _ (scalarResonance p c h)
+  rw [finsum_eq_sum_of_fintype]
   let e := LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c)
-  let x := (zeroSlopeKerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c).val).symm v
-  have he := congrArg Subtype.val (e.apply_symm_apply x)
-  dsimp only [e] at he
-  rw [LinearMap.coe_kerEquivOfComp_apply] at he
+  let x := (pureNormalFormZeroKerEquiv q r p hp c h).symm v
+  have he := congrArg Subtype.val
+    ((zeroSlopeKerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c).val).symm_apply_apply (e x))
+  rw [zeroSlopeKerEquiv_symm_val] at he
   have he' := congrFun he ()
-  rw [vec_apply] at he'
-  rw [pureNormalFormZeroKerEquiv, LinearEquiv.symm_trans_apply]
-  exact he'.trans (by simp only [x, zeroSlopeKerEquiv_symm_val, Finset.sum_apply,
-    vectorLaurentMonomial_apply])
+  simp only [e, LinearMap.coe_kerEquivOfComp_apply, vec_apply, Finset.sum_apply,
+    vectorLaurentMonomial_apply] at he'
+  refine he'.symm.trans (Fintype.sum_equiv (scalarResonance p c h) _ _ fun m ↦ ?_)
+  have hv := congrFun ((pureNormalFormZeroKerEquiv q r p hp c h).apply_symm_apply v)
+    (scalarResonance p c h m)
+  rw [← hv]
+  rfl
 
-/-- The cokernel in slope zero is the product of the resonant coefficient cokernels. -/
+/-- At slope zero the obstruction space has one scalar coordinate per resonant degree. -/
 def pureNormalFormZeroCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) :
     ((pureNormalForm q r p hp 0 c).carrier ⧸
       LinearMap.range (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c))) ≃ₗ[𝕜]
-      (m : zeroSlopeResonantFinset p (Units.not_isOfFinOrder_of_norm_ne_one h.ne)
-        (Matrix.GeneralLinearGroup.scalar Unit c).val) →
-          ((Unit → 𝕜) ⧸ LinearMap.range (((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
-            (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin)) :=
-  (LinearMap.cokerEquivOfComp _ _ (zero_comp q r p hp c)).trans
-    (zeroSlopeCokerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c))
+        ({m : ℤ // p ^ m = c} → 𝕜) :=
+  let h' := Units.not_isOfFinOrder_of_norm_ne_one h.ne
+  (LinearMap.cokerEquivOfComp _ _ (zero_comp q r p hp c)).trans <|
+    (zeroSlopeCokerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c)).trans <|
+    (LinearEquiv.piCongrRight fun m ↦
+      (Submodule.quotEquivOfEqBot _ (by
+        rw [scalarMatrix_sub_eq_zero p c h' m, LinearMap.range_zero])).trans
+        (LinearEquiv.funUnique Unit 𝕜 𝕜)).trans
+      (LinearEquiv.piCongrLeft' 𝕜 (fun _ ↦ 𝕜) (scalarResonance p c h'))
 
-/-- The obstruction at a resonant degree is the class of the coefficient after
-multiplying the right hand side by `c`. -/
+/-- The degree-`m` obstruction is the Laurent coefficient multiplied by `c`. -/
 @[simp↓]
 theorem pureNormalFormZeroCokerEquiv_mk [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1)
-    (x : (pureNormalForm q r p hp 0 c).carrier)
-    (m : zeroSlopeResonantFinset p (Units.not_isOfFinOrder_of_norm_ne_one h.ne)
-      (Matrix.GeneralLinearGroup.scalar Unit c).val) :
+    (x : (pureNormalForm q r p hp 0 c).carrier) (m : {m : ℤ // p ^ m = c}) :
     pureNormalFormZeroCokerEquiv q r p hp c h (Submodule.Quotient.mk x) m =
-      Submodule.Quotient.mk (vectorLaurentCoeff m (fun _ : Unit ↦
-        algebraMap 𝕜 K c.val * pureNormalFormGermEquiv q r p hp 0 c x)) := by
+      c.val * (laurentSeries 0 (pureNormalFormGermEquiv q r p hp 0 c x)).coeff m.val := by
+  let h' := Units.not_isOfFinOrder_of_norm_ne_one h.ne
+  let i := (scalarResonance p c h').symm m
   rw [pureNormalFormZeroCokerEquiv, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
-    zeroSlopeCokerEquiv_mk, out_apply]
-  simp
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply]
+  -- The reindexing sends m to the same exponent i in the matrix resonance set.
+  have hz : LinearMap.range (((p : 𝕜) ^ (i : ℤ) • (1 : Matrix Unit Unit 𝕜) -
+      (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin) = ⊥ := by
+    rw [scalarMatrix_sub_eq_zero p c h' i, LinearMap.range_zero]
+  change Submodule.quotEquivOfEqBot _ hz
+    (zeroSlopeCokerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c)
+      (Submodule.Quotient.mk (out q r p hp c 0 x)) i) () = _
+  rw [zeroSlopeCokerEquiv_mk, Submodule.quotEquivOfEqBot_apply_mk, out_apply,
+    vectorLaurentCoeff_apply, pow_zero, one_mul, ← Algebra.smul_def, coeff_laurentSeries_smul]
+  rfl
 
 /-- The slope-zero kernel is finite-dimensional for an infinite-order dilation. -/
 theorem finiteDimensional_ker_rescaleFrobeniusSubOne_pureNormalForm_zero (h : ¬ IsOfFinOrder p) :
     FiniteDimensional 𝕜
       (LinearMap.ker (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c))) := by
   let e := pureNormalFormZeroKerEquiv q r p hp c h
+  let := Fintype.ofEquiv _ (scalarResonance p c h)
   exact FiniteDimensional.of_injective e.toLinearMap e.injective
 
 /-- The slope-zero cokernel is finite-dimensional for a contracting dilation. -/
@@ -264,6 +302,7 @@ theorem finiteDimensional_quotient_range_rescaleFrobeniusSubOne_pureNormalForm_z
     FiniteDimensional 𝕜 ((pureNormalForm q r p hp 0 c).carrier ⧸
       LinearMap.range (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c))) := by
   let e := pureNormalFormZeroCokerEquiv q r p hp c h
+  let := Fintype.ofEquiv _ (scalarResonance p c (Units.not_isOfFinOrder_of_norm_ne_one h.ne))
   exact FiniteDimensional.of_injective e.toLinearMap e.injective
 
 /-- The Euler characteristic vanishes in slope zero. -/
@@ -273,9 +312,8 @@ theorem finrank_ker_eq_finrank_quotient_range_rescaleFrobeniusSubOne_pureNormalF
     Module.finrank 𝕜 (LinearMap.ker (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c))) =
     Module.finrank 𝕜 ((pureNormalForm q r p hp 0 c).carrier ⧸
       LinearMap.range (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c))) := by
-  have he := zero_comp q r p hp c
-  exact (LinearMap.kerEquivOfComp _ _ he).finrank_eq.trans
-    ((finrank_ker_eq_finrank_quotient_range_rescaleSubMonomial_zero p h _).trans
-      (LinearMap.cokerEquivOfComp _ _ he).finrank_eq.symm)
+  exact (pureNormalFormZeroKerEquiv q r p hp c
+    (Units.not_isOfFinOrder_of_norm_ne_one h.ne)).finrank_eq.trans
+      (pureNormalFormZeroCokerEquiv q r p hp c h).finrank_eq.symm
 
 end TauCeti.meromorphicGerms
