@@ -31,8 +31,8 @@ which functors restrict to wide subcategories, and what the slices of `WideSubca
 ## Main results
 
 * `CategoryTheory.WideSubcategory.isPullback_of_isPullback_hom`: if `P` has right cancellation, a
-  square in `WideSubcategory P` is a pullback square when it is one in `C`. Thus the inclusion
-  reflects pullbacks.
+  square in `WideSubcategory P` is a pullback square when it is one in `C`. More generally, the
+  inclusion reflects limits of every nonempty shape.
 * `CategoryTheory.WideSubcategory.exists_isPullback`: if moreover pullbacks of morphisms of `P`
   along each other exist and are in `P`, then `WideSubcategory P` has pullbacks and the inclusion
   preserves them. The same holds for `P.Over ⊤ S` and its functor to `C`.
@@ -56,30 +56,26 @@ section Pullback
 
 variable {P : MorphismProperty C} [P.IsMultiplicative] [P.HasOfPostcompProperty P]
 
+/-- If `P` has right cancellation, the inclusion of the wide subcategory of `P` reflects limits of
+every nonempty shape. -/
+instance {J : Type*} [Category* J] [Nonempty J] :
+    ReflectsLimitsOfShape J (wideSubcategoryInclusion P) where
+  reflectsLimit := ⟨fun {c} hc ↦ by
+    -- The inclusion sends a morphism of the wide subcategory to its underlying morphism `.hom`.
+    refine ⟨IsLimit.ofFaithful (wideSubcategoryInclusion P) hc
+      (fun s ↦ ⟨hc.lift ((wideSubcategoryInclusion P).mapCone s), ?_⟩) fun _ ↦ rfl⟩
+    obtain ⟨j⟩ := ‹Nonempty J›
+    have h : hc.lift ((wideSubcategoryInclusion P).mapCone s) ≫ (c.π.app j).hom = (s.π.app j).hom :=
+      hc.fac _ j
+    exact P.of_postcomp (W' := P) _ (c.π.app j).hom (c.π.app j).property
+      (h ▸ (s.π.app j).property)⟩
+
 /-- Let `P` have right cancellation. A square of morphisms of `P` which is a pullback square in `C`
 is a pullback square in the wide subcategory of `P`. -/
 theorem isPullback_of_isPullback_hom {W X Y Z : WideSubcategory P} {fst : W ⟶ X} {snd : W ⟶ Y}
     {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst.hom snd.hom f.hom g.hom) :
-    IsPullback fst snd f g := by
-  refine ⟨⟨hom_ext P h.w⟩, ⟨PullbackCone.IsLimit.mk _
-    (fun s ↦ ⟨h.lift s.fst.hom s.snd.hom congr(($s.condition).hom), ?_⟩)
-    (fun s ↦ hom_ext P (h.lift_fst _ _ _)) (fun s ↦ hom_ext P (h.lift_snd _ _ _))
-    fun s m h₁ h₂ ↦ hom_ext P (h.hom_ext ?_ ?_)⟩⟩
-  · exact P.of_postcomp (W' := P) _ fst.hom fst.property (by simpa using s.fst.property)
-  · simpa using congr(($h₁).hom)
-  · simpa using congr(($h₂).hom)
-
-/-- If `P` has right cancellation, the inclusion of the wide subcategory of `P` reflects
-pullbacks. -/
-instance : ReflectsLimitsOfShape WalkingCospan (wideSubcategoryInclusion P) := by
-  suffices h : ∀ {X Y Z : WideSubcategory P} (f : X ⟶ Z) (g : Y ⟶ Z),
-      ReflectsLimit (cospan f g) (wideSubcategoryInclusion P) from
-    ⟨fun {K} ↦ reflectsLimit_of_iso_diagram _ (diagramIsoCospan K).symm⟩
-  refine fun f g ↦ ⟨fun {c} hc ↦ ?_⟩
-  -- The inclusion sends a morphism of the wide subcategory to its underlying morphism `.hom`.
-  have h : IsPullback (PullbackCone.fst c).hom (PullbackCone.snd c).hom f.hom g.hom :=
-    .of_isLimit (PullbackCone.isLimitMapConeEquiv c (wideSubcategoryInclusion P) hc)
-  exact ⟨(isPullback_of_isPullback_hom h).isLimit.ofIsoLimit (PullbackCone.eta c).symm⟩
+    IsPullback fst snd f g :=
+  .of_map (wideSubcategoryInclusion P) (hom_ext P h.w) h
 
 end Pullback
 
