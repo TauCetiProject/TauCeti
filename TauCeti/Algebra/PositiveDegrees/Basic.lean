@@ -196,6 +196,16 @@ noncomputable def hasAntidiagonal : Finset.HasAntidiagonal d.monoid where
   antidiagonal n := (d.finite_add_fiber n).toFinset
   mem_antidiagonal := by simp
 
+/-- The nonzero allowed degrees are closed under addition. -/
+def positiveSupport : AddSubsemigroup N where
+  carrier := {n | n ∈ d.monoid ∧ n ≠ 0}
+  add_mem' := by
+    rintro n m ⟨hn, hne⟩ ⟨hm, _⟩
+    exact ⟨d.monoid.add_mem hn hm, d.add_ne_zero hn hm hne⟩
+
+@[simp]
+theorem mem_positiveSupport {n : N} : n ∈ positiveSupport d ↔ n ∈ d.monoid ∧ n ≠ 0 := Iff.rfl
+
 section Group
 
 variable {G : Type*} [AddCommGroup G] (d : PositiveDegrees G)

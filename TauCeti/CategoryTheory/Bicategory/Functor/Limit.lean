@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
 public import Mathlib.CategoryTheory.Groupoid
+public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
@@ -237,7 +237,7 @@ def isoMk {x y : Fiber D T} (e : ∀ i, x.obj i ≅ y.obj i)
     { hom i := (e i).inv
       comm {i j} f := by
         rw [← cancel_epi ((transition D f T).map (e i).hom), ← Functor.map_comp_assoc,
-          Iso.hom_inv_id, Functor.map_id, Category.id_comp, reassoc_of% (comm f),
+          Iso.hom_inv_id, CategoryTheory.Functor.map_id, Category.id_comp, reassoc_of% (comm f),
           Iso.hom_inv_id, Category.comp_id] }
 
 section isoMk
@@ -274,7 +274,8 @@ lemma ext {x y : Fiber D T} (h : ∀ i, x.obj i = y.obj i)
   obtain ⟨xo, xi, _, _⟩ := x
   obtain ⟨yo, yi, _, _⟩ := y
   obtain rfl : xo = yo := funext h
-  simp only [eqToHom_refl, Category.comp_id, Functor.map_id, Category.id_comp] at h'
+  simp only [eqToHom_refl, Category.comp_id, CategoryTheory.Functor.map_id,
+    Category.id_comp] at h'
   obtain rfl : @xi = @yi := by
     funext i j f
     exact Iso.ext (h' f)
@@ -412,16 +413,13 @@ def limit : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{max w v', max w v' z} :
       refine Fiber.hom_ext fun i ↦ ?_
       exact (D.obj (.mk i)).mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
         (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-        (congrArg Quiver.Hom.toLoc hfgh)
-        (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) (x.obj i))
+        (congrArg Quiver.Hom.toLoc hfgh) (x.obj i))
     (fun _ x ↦ by
       refine Fiber.hom_ext fun i ↦ ?_
-      exact (D.obj (.mk i)).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _
-        (by simp) (x.obj i))
+      exact (D.obj (.mk i)).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (x.obj i))
     (fun _ x ↦ by
       refine Fiber.hom_ext fun i ↦ ?_
-      exact (D.obj (.mk i)).mapComp'_hom_app_comp_mapId'_hom_app _ rfl _
-        (by simp) (x.obj i))
+      exact (D.obj (.mk i)).mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (x.obj i))
 
 namespace limit
 
@@ -793,7 +791,7 @@ def liftApp (X : LocallyDiscrete Cᵒᵖ) : K.obj X ⥤ Fiber D X.as where
   map φ :=
     { hom i := ((c.π i).app X).toFunctor.map φ
       comm f := ((c.iso f).hom.as.app X).toNatTrans.naturality φ }
-  map_id _ := Fiber.hom_ext fun _ ↦ Functor.map_id _ _
+  map_id _ := Fiber.hom_ext fun _ ↦ CategoryTheory.Functor.map_id _ _
   map_comp _ _ := Fiber.hom_ext fun _ ↦ Functor.map_comp _ _ _
 
 /-- The naturality isomorphism of `lift c` at `g`, with components those of the legs of `c`. -/

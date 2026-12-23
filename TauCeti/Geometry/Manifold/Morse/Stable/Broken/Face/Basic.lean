@@ -30,7 +30,9 @@ point-set facts of `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 * Every point of `∂L(x, y)` is the concatenation, at its first break `z`, of an unbroken
   trajectory and a broken one
   (`exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`
-  in `IsAdaptedPseudoGradient`), refining
+  in `IsAdaptedPseudoGradient`), and at its last break of a broken trajectory and an unbroken one
+  (`exists_last_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`),
+  refining
   `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_iUnion_range`. This first
   break is unique (`TauCeti.IsAdaptedPseudoGradient.eq_of_morseBrokenTrajectorySpaceComp_eq`), so a
   corner `a ⋆ (r ⋆ b)`, broken at `z₁` and `z₂` into unbroken trajectories, lies on the faces of
@@ -99,9 +101,14 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`: the
   first break of a broken trajectory.
+* `exists_last_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`: the
+  last break of a broken trajectory.
 * `eq_of_morseBrokenTrajectorySpaceComp_eq`: the first break is unique.
 * `eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq`: a corner lies only on the faces of its two
   breaks.
+* `mem_range_morseBrokenTrajectorySpaceComp_of_fst`,
+  `mem_range_morseBrokenTrajectorySpaceComp_of_snd`: a break of a factor is a break of the
+  concatenation.
 * `isEmbedding_morseBrokenTrajectorySpaceConcat`, `isEmbedding_morseBrokenTrajectorySpaceComp`:
   concatenation is an embedding.
 * `image_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the interior of a face.
@@ -148,7 +155,7 @@ namespace IsAdaptedPseudoGradient
 variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ}
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 
-/-! ### The first break of a broken trajectory -/
+/-! ### The first and last breaks of a broken trajectory -/
 
 include hc in
 /-- **A broken trajectory breaks first at a critical point.** A point of the boundary of the
@@ -201,6 +208,36 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpa
   by_cases h : f z < c i
   · exact concatLevelRecords_of_lt _ _ _ h
   · exact concatLevelRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 h) (hc i z))
+
+include hc in
+/-- **A broken trajectory breaks last at a critical point.** A point of the boundary of the
+trajectory space from `x` to `y` is the concatenation, at some critical point `z`, of a broken
+trajectory from `x` to `z` and an unbroken trajectory from `z` to `y`: the point `z` is the start
+of the last component. -/
+theorem exists_last_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary
+    (hf : IsMorse 𝓘(ℝ, E) f) {x y : criticalPoints 𝓘(ℝ, E) f}
+    {w : hX.morseBrokenTrajectorySpace c x y}
+    (hw : w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y) :
+    ∃ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
+      (b : hX.morseBrokenTrajectorySpace c z y),
+      b ∉ hX.morseBrokenTrajectorySpaceBoundary c z y ∧
+        hX.morseBrokenTrajectorySpaceComp hc x z y (a, b) = w := by
+  have := hf.finite_criticalPoints.to_subtype
+  -- Induction on the number of critical points below `x`, which drops at the first break.
+  obtain ⟨n, hn⟩ : ∃ n, {q : criticalPoints 𝓘(ℝ, E) f | f q < f x}.ncard = n := ⟨_, rfl⟩
+  induction n using Nat.strong_induction_on generalizing x with | _ n ih => ?_
+  -- Split off the first break, at `z`, and find the last break of the rest.
+  obtain ⟨z, a, w', -, rfl⟩ :=
+    hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc hw
+  by_cases hw' : w' ∈ hX.morseBrokenTrajectorySpaceBoundary c z y
+  · have hzx : f z < f x := value_lt_of_mem_morseBrokenTrajectorySpace a.property
+    have hlt : {q : criticalPoints 𝓘(ℝ, E) f | f q < f z}.ncard < n :=
+      hn ▸ ncard_lt_ncard ((ssubset_iff_of_subset fun q hq ↦ lt_trans hq hzx).2
+        ⟨z, hzx, by simp⟩)
+    obtain ⟨z', a', b, hb, rfl⟩ := ih _ hlt hw' rfl
+    exact ⟨z', hX.morseBrokenTrajectorySpaceComp hc x z z' (a, a'), b, hb,
+      hX.morseBrokenTrajectorySpaceComp_assoc hc x z z' y a a' b⟩
+  · exact ⟨z, a, w', hw', rfl⟩
 
 /-- **The first break of a broken trajectory is unique.** For levels dense between the critical
 values, if the concatenation at `z` of an unbroken trajectory `a` and a broken one `b` is the
@@ -285,6 +322,30 @@ theorem mem_morseBrokenTrajectorySpaceFaceInterior {x y : criticalPoints 𝓘(�
   rintro ⟨z, a, b, ha, hb, hp⟩
   exact ⟨z, (a, b), ⟨ha, hb⟩, hp⟩
 
+/-! ### The breaks of a concatenation -/
+
+/-- **A break of the first factor is a break of the concatenation.** If `a` breaks at `q`, then so
+does the concatenation `a ⋆ b` at `q`. -/
+theorem mem_range_morseBrokenTrajectorySpaceComp_of_fst {x z y q : criticalPoints 𝓘(ℝ, E) f}
+    {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseBrokenTrajectorySpace c z y}
+    (ha : a ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q z)) :
+    hX.morseBrokenTrajectorySpaceComp hc x z y (a, b) ∈
+      range (hX.morseBrokenTrajectorySpaceComp hc x q y) := by
+  obtain ⟨⟨a₁, a₂⟩, rfl⟩ := ha
+  exact ⟨(a₁, hX.morseBrokenTrajectorySpaceComp hc q z y (a₂, b)),
+    (hX.morseBrokenTrajectorySpaceComp_assoc hc x q z y a₁ a₂ b).symm⟩
+
+/-- **A break of the second factor is a break of the concatenation.** If `b` breaks at `q`, then so
+does the concatenation `a ⋆ b` at `q`. -/
+theorem mem_range_morseBrokenTrajectorySpaceComp_of_snd {x z y q : criticalPoints 𝓘(ℝ, E) f}
+    {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseBrokenTrajectorySpace c z y}
+    (hb : b ∈ range (hX.morseBrokenTrajectorySpaceComp hc z q y)) :
+    hX.morseBrokenTrajectorySpaceComp hc x z y (a, b) ∈
+      range (hX.morseBrokenTrajectorySpaceComp hc x q y) := by
+  obtain ⟨⟨b₁, b₂⟩, rfl⟩ := hb
+  exact ⟨(hX.morseBrokenTrajectorySpaceComp hc x z q (a, b₁), b₂),
+    hX.morseBrokenTrajectorySpaceComp_assoc hc x z q y a b₁ b₂⟩
+
 /-! ### The faces of the boundary -/
 
 section Faces
@@ -321,15 +382,13 @@ theorem image_morseBrokenTrajectorySpaceComp_compl_prod_compl
       hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc ha
     exact hw' z''
       (fun h ↦ (mem_morseBrokenTrajectorySpace.1 a₂.property).1 (congrArg Subtype.val h))
-      ⟨(a₁, hX.morseBrokenTrajectorySpaceComp hc z'' z₀ y (a₂, b)),
-        (hX.morseBrokenTrajectorySpaceComp_assoc hc x z'' z₀ y a₁ a₂ b).symm⟩
+      (hX.mem_range_morseBrokenTrajectorySpaceComp_of_fst hc ⟨_, rfl⟩)
   · -- A break of the second factor at `z''` is a break of the concatenation at `z''`.
     obtain ⟨z'', b₁, b₂, -, rfl⟩ :=
       hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc hb
     exact hw' z''
       (fun h ↦ (mem_morseBrokenTrajectorySpace.1 b₁.property).1 (congrArg Subtype.val h.symm))
-      ⟨(hX.morseBrokenTrajectorySpaceComp hc x z₀ z'' (a, b₁), b₂),
-        hX.morseBrokenTrajectorySpaceComp_assoc hc x z₀ z'' y a b₁ b₂⟩
+      (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc ⟨_, rfl⟩)
 
 include hc hdense in
 /-- **A corner lies only on the faces of its two breaks.** A trajectory `a ⋆ (r ⋆ b)` broken at

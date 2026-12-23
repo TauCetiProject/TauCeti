@@ -247,7 +247,8 @@ theorem IsOrder.exists_injective_index_ne_zero (hO : IsOrder ℚ O)
   refine ⟨f, hf, ?_⟩
   rw [hgroup, AddSubgroup.index_comap, ← LinearMap.range_toAddSubgroup, Submodule.range_subtype]
   simpa only [← Submodule.toIntSubmodule_toAddSubgroup M, AddSubgroup.toIntSubmodule_toAddSubgroup]
-    using (Submodule.IsFullLattice.relIndex_ne_zero (N := P) (M := M.restrictScalars ℤ))
+    using (AddSubgroup.relIndex_ne_zero (H := P.toAddSubgroup)
+      (K := (M.restrictScalars ℤ).toAddSubgroup))
 
 /-- The least free index of a full stable lattice is attained by an injective map of positive
 finite additive index. -/

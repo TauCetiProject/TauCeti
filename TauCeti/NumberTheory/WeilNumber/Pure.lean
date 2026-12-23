@@ -12,8 +12,10 @@ public import TauCeti.NumberTheory.WeilNumber.Basic
 public import TauCeti.LinearAlgebra.Charpoly.Roots
 public import TauCeti.LinearAlgebra.Charpoly.ExteriorPower
 public import TauCeti.LinearAlgebra.Charpoly.TensorProduct
+public import TauCeti.LinearAlgebra.SymmetricPower.Charpoly
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Polynomial.Splits
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -71,6 +73,8 @@ space of dimension `d` is a Weil number of weight `d * n`.
   pure of weight `n + m`.
 * `TauCeti.IsPure.exteriorPower`: the `r`-th exterior power of a pure endomorphism of weight `n`
   is pure of weight `r * n`.
+* `TauCeti.IsPure.symmetricPower`: the `r`-th symmetric power of a pure endomorphism of weight `n`
+  is pure of weight `r * n`.
 * `TauCeti.IsPure.isWeilNumber_det`: the determinant of a pure endomorphism of weight `n` of a
   space of dimension `d` is a Weil number of weight `d * n`.
 
@@ -105,11 +109,8 @@ def IsPure (q : ℝ) (n : ℤ) (F : End K V) : Prop :=
 over `K`. -/
 theorem isPure_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra K Ω]
     [Algebra ℚ Ω] : IsPure q n F ↔ ∀ α ∈ F.charpoly.aroots Ω, IsWeilNumber q n α := by
-  let φ : AlgebraicClosure K →ₐ[K] Ω := IsAlgClosed.lift
-  have hroots : F.charpoly.aroots Ω = (F.charpoly.aroots (AlgebraicClosure K)).map φ := by
-    rw [aroots_def, aroots_def, ← φ.comp_algebraMap, ← map_map]
-    exact (IsAlgClosed.splits _).roots_map_of_injective φ.injective
-  rw [IsPure, hroots, Multiset.forall_mem_map_iff]
+  rw [IsPure, ← (IsAlgClosed.splits _).map_aroots_algHom
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] Ω), Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_map_iff]
 
 /-- Purity is preserved and reflected by extension of scalars to any field `L` over `K`. -/
@@ -249,6 +250,21 @@ theorem IsPure.exteriorPower (hF : IsPure q n F) (hq : 1 < q) (r : ℕ) :
   rw [Multiset.mem_powersetCard] at hs
   rw [← hs.2]
   exact IsWeilNumber.multiset_prod hq fun α hα ↦ hF α (Multiset.mem_of_le hs.1 hα)
+
+/-! ### Symmetric powers -/
+
+/-- If `F` is pure of weight `n` relative to `q > 1`, then `Sym^r F` is pure of weight `r * n`: its
+characteristic roots are the products of the unordered `r`-tuples of those of `F`, with
+repetitions allowed. The hypothesis `1 < q` is only needed for `r = 0`, where the sole
+characteristic root is `1`. -/
+theorem IsPure.symmetricPower (hF : IsPure q n F) (hq : 1 < q) (r : ℕ) :
+    IsPure q (r * n) (SymmetricPower.map (ι := Fin r) F) := by
+  intro γ hγ
+  obtain ⟨s, hs, rfl⟩ :=
+    (F.mem_aroots_charpoly_symmetricPower_map_iff (IsAlgClosed.splits _) r).1 hγ
+  have := IsWeilNumber.multiset_prod (s := (s : Multiset _)) hq fun α hα ↦
+    hF α (hs α (Sym.mem_coe.1 hα))
+  rwa [Sym.card_coe] at this
 
 /-! ### Determinants -/
 

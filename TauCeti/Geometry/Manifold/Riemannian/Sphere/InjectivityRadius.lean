@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.InjectivityRadius.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.InjectivityRadius.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Conjugate.ConstantCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Comparison
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Distance
 
 /-!
 # The injectivity radius of the round sphere
@@ -31,8 +31,8 @@ This file computes the pointwise and global injectivity radius of the round unit
   `injectivityRadiusAt_sphereRoundMetricOfRadius`, `injectivityRadius_sphereRoundMetricOfRadius`).
 * Antipodal sharpness (`1 ≤ n`): conjugate multiplicity `n - 1` at `t = 1`
   (`conjugateMultiplicity_sphere_of_norm_eq_pi`), `riemannianEDist (𝓡 n) p (-p) = ENNReal.ofReal π`
-  (`riemannianEDist_sphere_neg_self`), and two distinct minimizing geodesics from `p` to `-p`
-  (`exists_two_minimizing_geodesics_sphere_antipode`).
+  (`TauCeti.riemannianEDist_self_neg_sphere`), and two distinct minimizing geodesics from `p`
+  to `-p` (`exists_two_minimizing_geodesics_sphere_antipode`).
 
 ## References
 
@@ -215,28 +215,6 @@ private theorem isGeodesicCurveOn_riemannianExp_smul_sphere_Icc_of_norm_eq_pi
     by simpa only [one_smul] using riemannianExp_sphere_eq_neg_of_norm_eq_pi hw,
     by rw [pathELength_riemannianExp_smul_sphere_zero_one, ← ofReal_norm, hw]⟩
 
-/-- **Antipodal Riemannian distance on `Sⁿ` (`1 ≤ n`).** The Riemannian distance between `p : Sⁿ`
-and its antipode `-p` is `ENNReal.ofReal Real.pi` (equal to `injectivityRadiusAt p`). -/
-@[simp] theorem riemannianEDist_sphere_neg_self (hn : 1 ≤ n) (p : sphere (0 : E) 1) :
-    riemannianEDist (𝓡 n) p (-p) = ENNReal.ofReal Real.pi := by
-  refine le_antisymm ?_ ?_
-  · obtain ⟨v, hv, -⟩ := exists_norm_eq_pi_tangentSpace_sphere hn p
-    obtain ⟨hgeo, h0, h1, hlen⟩ :=
-      isGeodesicCurveOn_riemannianExp_smul_sphere_Icc_of_norm_eq_pi hv
-    exact (riemannianEDist_le_pathELength (hgeo.contMDiffOn.of_le one_le_two) h0 h1
-      zero_le_one).trans_eq hlen
-  · by_contra! hlt; obtain ⟨v, ⟨hv_lt_inj, hv_exp⟩, -⟩ :=
-      existsUnique_riemannianExp_eq_of_riemannianEDist_lt_injectivityRadiusAt
-        (by rwa [injectivityRadiusAt_sphere_of_one_le hn p])
-    have hv_lt : ‖v‖ < Real.pi := by
-      rwa [← ofReal_norm, injectivityRadiusAt_sphere_of_one_le hn p,
-        ENNReal.ofReal_lt_ofReal_iff Real.pi_pos] at hv_lt_inj
-    have hcos := (inner_coe_riemannianExp_sphere p v).symm
-    rw [hv_exp, coe_neg_sphere, inner_neg_right, real_inner_self_eq_norm_sq,
-      mem_sphere_zero_iff_norm.1 p.property, one_pow] at hcos
-    linarith [Real.cos_pi ▸ Real.strictAntiOn_cos ⟨norm_nonneg v, hv_lt.le⟩
-      ⟨Real.pi_pos.le, le_rfl⟩ hv_lt]
-
 /-- **Sharpness at the injectivity radius on `Sⁿ` (`1 ≤ n`).** At distance `π = inj(p)` from
 `p : Sⁿ`, the antipode `-p` is joined to `p` by two distinct minimizing geodesics on `[0, 1]`
 (disagreeing at their midpoint `t = 1 / 2`). -/
@@ -248,7 +226,7 @@ theorem exists_two_minimizing_geodesics_sphere_antipode (hn : 1 ≤ n) (p : sphe
       IsGeodesicCurveOn (𝓡 n) γ₂ (Icc 0 1) ∧ γ₂ 0 = p ∧ γ₂ 1 = -p ∧
       pathELength (𝓡 n) γ₂ 0 1 = riemannianEDist (𝓡 n) p (-p) := by
   obtain ⟨v, hv, hne⟩ := exists_norm_eq_pi_tangentSpace_sphere hn p
-  have hdist := riemannianEDist_sphere_neg_self hn p
+  have hdist := riemannianEDist_self_neg_sphere (Nat.one_le_iff_ne_zero.mp hn) p
   obtain ⟨h1a, h1b, h1c, h1d⟩ := isGeodesicCurveOn_riemannianExp_smul_sphere_Icc_of_norm_eq_pi hv
   obtain ⟨h2a, h2b, h2c, h2d⟩ :=
     isGeodesicCurveOn_riemannianExp_smul_sphere_Icc_of_norm_eq_pi (w := -v) (by rwa [norm_neg])

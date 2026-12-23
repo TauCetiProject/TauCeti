@@ -66,6 +66,8 @@ those components.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
+* `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
+  restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
   spanning a `G`-stable line lies in `V^χ` for some linear character `χ`.
 * `Representation.charSum_apply_mem`, `Representation.charSum_apply_of_mem`,
@@ -151,6 +153,18 @@ theorem charEigenspace_eq_bot {g : G} (hg : ∀ v, ρ g v = v)
   (Submodule.eq_bot_iff _).2 fun v hv => ρ.eq_zero_of_mem_charEigenspace_of_apply_eq_self χ hinj hv
     (hg v)
 
+/-- **Eigensubmodules along `ι` are stable under the elements commuting with `Δ`.** If `g`
+commutes with every `ι d`, then `ρ g` carries the `ω`-eigensubmodule of the restriction `ρ.comp ι`
+into itself; for commutative `G` this is every `g`. -/
+theorem apply_mem_charEigenspace_of_forall_commute {Δ : Type*} [Monoid Δ] {ι : Δ →* G}
+    {ω : Δ →* kˣ} {g : G} (hg : ∀ d, Commute g (ι d)) {v : V}
+    (hv : v ∈ charEigenspace (ρ.comp ι) ω) : ρ g v ∈ charEigenspace (ρ.comp ι) ω := by
+  simp only [mem_charEigenspace_iff, MonoidHom.comp_apply] at hv ⊢
+  intro d
+  have hc : ρ (ι d) (ρ g v) = ρ g (ρ (ι d) v) := by
+    rw [← mul_apply_eq_comp, ← map_mul, ← (hg d).eq, map_mul, mul_apply_eq_comp]
+  rw [hc, hv d, map_smul]
+
 namespace IntertwiningMap
 
 variable {ρ}
@@ -224,7 +238,7 @@ theorem charEigenspace_eq_invariants_charTwist :
     ρ.charEigenspace χ = (charTwist χ⁻¹ ρ).invariants := by
   ext v
   simp only [mem_charEigenspace_iff_inv_smul, mem_invariants, charTwist_apply_apply,
-    MonoidHom.inv_apply]
+    inv_apply]
 
 /-- The eigensubmodule of the trivial character is the space of invariants. -/
 @[simp]
@@ -290,7 +304,7 @@ theorem charSum_apply_eq_zero_of_mem_invariants [IsDomain k] (hχ : χ ≠ 1) {v
     simpa using DFunLike.congr_fun h g
   have := sum_hom_units_eq_zero _ hχ'
   simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
-    MonoidHom.inv_apply] at this
+    inv_apply] at this
   rw [charSum_apply_of_mem_invariants ρ χ hv, this, zero_smul]
 
 /-- **The character sum squares to the group order times itself**: `S_χ ∘ S_χ = #G • S_χ`. -/
@@ -302,7 +316,7 @@ theorem charSum_comp_charSum : ρ.charSum χ ∘ₗ ρ.charSum χ = Nat.card G �
 theorem charSum_self_apply (g : G) (v : V) :
     ρ.charSum χ (ρ g v) = (χ g : k) • ρ.charSum χ v := by
   have h := norm_self_apply (charTwist χ⁻¹ ρ) g v
-  rw [charTwist_apply_apply, map_smul, MonoidHom.inv_apply] at h
+  rw [charTwist_apply_apply, map_smul, inv_apply] at h
   rw [charSum, ← h, ← Units.smul_def, ← Units.smul_def, smul_inv_smul]
 
 /-- The translation law as an identity of operators: `S_χ ∘ ρ(g) = χ(g) S_χ`. -/

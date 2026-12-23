@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.NumberTheory.ModularForms.Bounds
 public import TauCeti.NumberTheory.Modular
+import TauCeti.NumberTheory.Modular.Orbits
 
 /-!
 # The Petersson inner product
@@ -585,12 +586,8 @@ theorem peterssonInnerFd_definite_of_integrable (f : CuspForm Γ k)
   have hfdo : ∀ τ ∈ ModularGroup.fdo, f τ = 0 := fun τ hτ ↦
     eq_zero_on_fd_of_peterssonInner_self_eq_zero (ModularFormClass.continuous f)
       hint hpet (ModularGroup.fdo_subset_fd hτ)
-  set τ₀ : ℍ := ⟨⟨0, 2⟩, by norm_num⟩ with hτ₀_def
-  have hτ₀ : τ₀ ∈ ModularGroup.fdo := by
-    constructor
-    · norm_num [hτ₀_def, Complex.normSq_apply]
-    · norm_num [hτ₀_def]
-  have hev := Filter.eventually_of_mem (ModularGroup.isOpen_fdo.mem_nhds hτ₀) hfdo
+  have hev := Filter.eventually_of_mem
+    (ModularGroup.isOpen_fdo.mem_nhds TauCeti.ModularGroup.twoI_mem_fdo) hfdo
   have h := UpperHalfPlane.eq_zero_of_frequently (CuspFormClass.holo f)
     (hev.filter_mono nhdsWithin_le_nhds).frequently
   ext τ

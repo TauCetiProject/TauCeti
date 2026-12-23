@@ -9,7 +9,9 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.LaplaceTransform.Decay
 import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
+import TauCeti.MeasureTheory.Integral.Exp.PowerDecay
 
 /-!
 # The real integrals of the Airy functions
@@ -41,7 +43,15 @@ cosine integral of `Ai` and the sine integral `Gi(x) = π⁻¹ ∫₀^∞ sin(t�
   `TauCeti.tendstoLocallyUniformly_integral_sin_cube_div_three_add_mul`: the cosine and sine
   integrals converge locally uniformly in `x`;
 * `TauCeti.airyAi_cos_integral` (9.5.1), `TauCeti.scorerGi_sin_integral` (9.12.19),
-  `TauCeti.airyAi_neg_cos_integral` (9.5.2), `TauCeti.airyBi_real_integral` (9.5.3).
+  `TauCeti.airyAi_neg_cos_integral` (9.5.2), `TauCeti.airyBi_real_integral` (9.5.3);
+* `TauCeti.integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I`: for `κ > 0`, the absolutely
+  convergent integral along the horizontal line `Im t = κ`,
+  `∫_ℝ exp(i((t + iκ)³/3 + x (t + iκ))) dt = 2π Ai(x)`. On that line the integrand has modulus
+  `exp(−κ t² + κ³/3 − κ x)` (`TauCeti.norm_cexp_I_mul_cube_div_three_add_mul_add_mul_I`,
+  `TauCeti.integrable_cexp_I_mul_cube_div_three_add_mul_add_mul_I`); the formula follows from
+  the oscillatory integral over `[−R, R]` by Cauchy's theorem on the rectangle
+  `[−R, R] × [0, κ]`, whose vertical sides vanish as `R → ∞`.
+  This is the form of the Airy integral reached by saddle-point limits.
 
 ## References
 
@@ -381,5 +391,135 @@ theorem airyAi_neg_cos_integral {x : ℝ} (hx : 0 < x) :
     (tendsto_const_nhds (x := c)))).const_mul c⁻¹
   rw [show c⁻¹ * (π * Real.airyAi (-x)) = π / c * Real.airyAi (-x) by ring] at h
   exact h
+
+/-! ### The integral along a horizontal line -/
+
+/-- The Airy phase `i (t³/3 + x t)` at the point `a + y i`, split into real and imaginary parts:
+its real part is `−y a² + y³/3 − y x`. -/
+private theorem I_mul_cube_div_three_add_mul_add_mul_I (x a y : ℝ) :
+    I * (((a : ℂ) + y * I) ^ 3 / 3 + x * ((a : ℂ) + y * I)) =
+      ((-y * a ^ 2 + y ^ 3 / 3 - y * x : ℝ) : ℂ) +
+        ((a ^ 3 / 3 - y ^ 2 * a + x * a : ℝ) : ℂ) * I := by
+  push_cast
+  linear_combination (a ^ 2 * y + a * y ^ 2 * I + y ^ 3 * (I ^ 2 - 1) / 3 + x * y) * I_sq
+
+/-- The modulus of the Airy integrand `exp(i (t³/3 + x t))` at `a + y i` is
+`exp(−y a² + y³/3 − y x)`: Gaussian in `a` on every line `Im t = y > 0`. -/
+theorem norm_cexp_I_mul_cube_div_three_add_mul_add_mul_I (x a y : ℝ) :
+    ‖cexp (I * (((a : ℂ) + y * I) ^ 3 / 3 + x * ((a : ℂ) + y * I)))‖ =
+      Real.exp (-y * a ^ 2 + y ^ 3 / 3 - y * x) := by
+  rw [I_mul_cube_div_three_add_mul_add_mul_I, Complex.norm_exp, Complex.add_re, Complex.ofReal_re,
+    Complex.re_ofReal_mul, Complex.I_re, mul_zero, add_zero]
+
+/-- For `κ > 0` the Airy integrand `exp(i (t³/3 + x t))` is integrable along the horizontal line
+`Im t = κ`, where its modulus is the Gaussian `exp(−κ t² + κ³/3 − κ x)`. -/
+theorem integrable_cexp_I_mul_cube_div_three_add_mul_add_mul_I {κ : ℝ} (hκ : 0 < κ) (x : ℝ) :
+    Integrable fun t : ℝ => cexp (I * (((t : ℂ) + κ * I) ^ 3 / 3 + x * ((t : ℂ) + κ * I))) := by
+  refine ((integrable_exp_neg_mul_sq hκ).const_mul (Real.exp (κ ^ 3 / 3 - κ * x))).mono'
+    (Continuous.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun t => ?_)
+  rw [norm_cexp_I_mul_cube_div_three_add_mul_add_mul_I, ← Real.exp_add]
+  exact le_of_eq (congrArg Real.exp (by ring))
+
+/-- Over a symmetric interval the oscillatory Airy integral is twice the cosine integral, the
+sine part being odd. -/
+private theorem integral_neg_cexp_I_mul_cube_div_three_add_mul (x R : ℝ) :
+    ∫ t in (-R)..R, cexp (I * ((t : ℂ) ^ 3 / 3 + x * t)) =
+      ((2 * ∫ t in (0 : ℝ)..R, Real.cos (t ^ 3 / 3 + x * t) : ℝ) : ℂ) := by
+  have hc : ∀ a b : ℝ, IntervalIntegrable (fun t : ℝ => cexp (I * ((t : ℂ) ^ 3 / 3 + x * t)))
+      volume a b := fun a b => Continuous.intervalIntegrable (by fun_prop) a b
+  have hneg := intervalIntegral.integral_comp_neg (a := 0) (b := R)
+    (fun t : ℝ => cexp (I * ((t : ℂ) ^ 3 / 3 + x * t)))
+  rw [neg_zero] at hneg
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hc (-R) 0) (hc 0 R), ← hneg,
+    ← intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) 0 R) (hc 0 R),
+    Complex.ofReal_mul, ← intervalIntegral.integral_ofReal, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun t _ => ?_
+  simp only [Complex.ofReal_cos, Complex.ofReal_ofNat, Complex.two_cos]
+  push_cast
+  rw [add_comm]
+  refine congrArg₂ (· + ·) (congrArg cexp ?_) (congrArg cexp ?_)
+  · ring
+  · ring
+
+/-- The integral of the vertical sides `∫₀^κ exp(i (t³/3 + x t))` along `Re t = ±R` is at most
+`exp(κ³/3 + κ |x|) ∫₀^κ exp(−R² y) dy`. -/
+private theorem norm_integral_vertical_le {κ : ℝ} (hκ : 0 < κ) (x a : ℝ) :
+    ‖∫ y in (0 : ℝ)..κ, cexp (I * (((a : ℂ) + y * I) ^ 3 / 3 + x * ((a : ℂ) + y * I)))‖ ≤
+      ∫ y in (0 : ℝ)..κ, Real.exp (κ ^ 3 / 3 + κ * |x|) * Real.exp (-(a ^ 2 * y)) := by
+  refine intervalIntegral.norm_integral_le_of_norm_le hκ.le (ae_of_all _ fun y hy => ?_)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+  rw [norm_cexp_I_mul_cube_div_three_add_mul_add_mul_I, ← Real.exp_add]
+  gcongr
+  have hy0 : 0 ≤ y := hy.1.le
+  have hy3 : y ^ 3 ≤ κ ^ 3 := pow_le_pow_left₀ hy0 hy.2 3
+  nlinarith [neg_abs_le x, abs_nonneg x, mul_le_mul_of_nonneg_left hy.2 (abs_nonneg x),
+    mul_le_mul_of_nonneg_left (neg_abs_le x) hy0]
+
+/-- The bound of `TauCeti.norm_integral_vertical_le` tends to `0` as `R → ∞`: the finite-interval
+Laplace decay `TauCeti.tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact` at the constant
+integrand `C` and the real rate `R²`. -/
+private theorem tendsto_integral_exp_neg_sq_mul {κ : ℝ} (hκ : 0 < κ) (C : ℝ) :
+    Tendsto (fun R : ℝ => ∫ y in (0 : ℝ)..κ, C * Real.exp (-(R ^ 2 * y))) atTop (𝓝 0) := by
+  have hR : Tendsto (fun R : ℝ => ((R ^ 2 : ℝ) : ℂ)) atTop (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.re}) :=
+    tendsto_inf.2 ⟨tendsto_cocompact_of_tendsto_dist_comp_atTop 0 (by simp),
+      tendsto_principal.2 (Eventually.of_forall fun R => by
+        rw [mem_ofPred_eq, Complex.ofReal_re]; positivity)⟩
+  have h := (Complex.continuous_re.tendsto _).comp
+    ((tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact hκ.le
+      (integrableOn_const (C := (C : ℂ)) (by simp))).comp hR)
+  rw [Complex.zero_re] at h
+  refine h.congr fun R => ?_
+  have hpt : (fun s : ℝ => cexp (-((R ^ 2 : ℝ) : ℂ) * s) • (C : ℂ)) =
+      fun s => ((C * Real.exp (-(R ^ 2 * s)) : ℝ) : ℂ) := by
+    funext s
+    rw [smul_eq_mul, mul_comm, Complex.ofReal_mul, Complex.ofReal_exp, neg_mul]
+    push_cast
+    rfl
+  simp only [Function.comp_apply]
+  rw [hpt, intervalIntegral.integral_ofReal, Complex.ofReal_re]
+
+/-- **The Airy integral along a horizontal line.** For real `x` and `κ > 0`,
+`∫_ℝ exp(i((t + iκ)³/3 + x (t + iκ))) dt = 2π Ai(x)`, an absolutely convergent integral
+(`TauCeti.integrable_cexp_I_mul_cube_div_three_add_mul_add_mul_I`). -/
+theorem integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I {κ : ℝ} (hκ : 0 < κ) (x : ℝ) :
+    ∫ t : ℝ, cexp (I * (((t : ℂ) + κ * I) ^ 3 / 3 + x * ((t : ℂ) + κ * I))) =
+      2 * π * Real.airyAi x := by
+  set F : ℂ → ℂ := fun w => cexp (I * (w ^ 3 / 3 + x * w)) with hFdef
+  have hF : Differentiable ℂ F := by fun_prop
+  set V : ℝ → ℂ := fun a => ∫ y in (0 : ℝ)..κ, F (a + y * I) with hVdef
+  -- Cauchy's theorem on the rectangle `[−R, R] × [0, κ]`.
+  have hrect (R : ℝ) : ∫ t in (-R)..R, F (t + κ * I) =
+      (∫ t in (-R)..R, F t) + I • V R - I • V (-R) := by
+    have h := integral_boundary_rect_eq_zero_of_differentiableOn F ((-R : ℝ) : ℂ)
+      ((R : ℂ) + κ * I) hF.differentiableOn
+    simp only [Complex.ofReal_re, Complex.ofReal_im, Complex.add_re, Complex.add_im,
+      Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, mul_zero,
+      mul_one, sub_zero, add_zero, zero_add, Complex.ofReal_zero, zero_mul] at h
+    rw [hVdef]
+    linear_combination -h
+  -- The vertical sides vanish in the limit.
+  have hV (a : ℝ → ℝ) (ha : ∀ R, a R ^ 2 = R ^ 2) : Tendsto (fun R => V (a R)) atTop (𝓝 0) := by
+    refine squeeze_zero_norm (fun R => ?_) (tendsto_integral_exp_neg_sq_mul hκ
+      (Real.exp (κ ^ 3 / 3 + κ * |x|)))
+    simpa only [hVdef, hFdef, ha] using norm_integral_vertical_le hκ x (a R)
+  have hlim : Tendsto (fun R : ℝ => ∫ t in (-R)..R, F (t + κ * I)) atTop
+      (𝓝 (2 * π * Real.airyAi x + I • 0 - I • 0)) := by
+    have hcos : Tendsto (fun R : ℝ => ∫ t in (-R)..R, F t) atTop (𝓝 (2 * π * Real.airyAi x)) := by
+      have h := ((Complex.continuous_ofReal.tendsto _).comp
+        ((airyAi_cos_integral x).const_mul 2))
+      simp only [Function.comp_def] at h
+      have h2 := h.congr fun R => (integral_neg_cexp_I_mul_cube_div_three_add_mul x R).symm
+      rwa [show ((2 * (π * Real.airyAi x) : ℝ) : ℂ) = 2 * π * Real.airyAi x by push_cast; ring]
+        at h2
+    refine ((hcos.add ((hV id fun _ => rfl).const_smul I)).sub
+      ((hV (fun R => -R) fun _ => neg_sq _).const_smul I)).congr fun R => ?_
+    exact (hrect R).symm
+  have hlim' : Tendsto (fun R : ℝ => ∫ t in (-R)..R, F (t + κ * I)) atTop
+      (𝓝 (∫ t : ℝ, F (t + κ * I))) :=
+    intervalIntegral_tendsto_integral
+      (integrable_cexp_I_mul_cube_div_three_add_mul_add_mul_I hκ x) tendsto_neg_atTop_atBot
+      tendsto_id
+  rw [smul_zero, add_zero, sub_zero] at hlim
+  exact tendsto_nhds_unique hlim' hlim
 
 end TauCeti

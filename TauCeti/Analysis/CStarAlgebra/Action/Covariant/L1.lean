@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.L1
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Star
+public import TauCeti.Analysis.CStarAlgebra.Representation.L1
 public import TauCeti.MeasureTheory.Measure.Count.Topology
 public import TauCeti.MeasureTheory.Measure.Regular
 public import TauCeti.Topology.Separation.TypeTags
 import Mathlib.Analysis.CStarAlgebra.Spectrum
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
@@ -25,8 +25,8 @@ action `α : CStarAction G A` on a Hilbert space `H`. In
 extended by continuity to `P.integratedOperatorL1 μ` and `P.integratedStarAlgHomL1 μ` on the
 abstract `L¹` completion `UniformSpace.Completion (ConvolutionAlgebra α μ)`.
 
-Here we construct the integrated form directly on the Bochner space `Lp A 1 μ` by Hilbert-space
-vector integration,
+Here we specialize `NonUnitalStarAlgHom.integratedOperatorBochnerL1` to obtain the integrated
+form directly on the Bochner space `Lp A 1 μ` by Hilbert-space vector integration,
 `(P.integratedOperatorBochnerL1 μ f) v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ`,
 for any inner-regular Borel measure (`[R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]`), and
 prove that it matches `P.integratedOperatorL1 μ` across `ConvolutionAlgebra.completionEquivL1`. The
@@ -97,93 +97,63 @@ variable {G A H : Type*} [Group G] [TopologicalSpace G] [R1Space G] [MeasurableS
   [BorelSpace G] [NonUnitalCStarAlgebra A] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [CompleteSpace H] {α : CStarAction G A} (P : CovariantRepresentation α H)
 
-omit [R1Space G] [MeasurableSpace G] [BorelSpace G] in
-private theorem norm_coefficient_group_le (a : A) (g : G) (v : H) :
-    ‖P.coefficient a (P.group g v)‖ ≤ ‖a‖ * ‖v‖ := by
-  refine ((P.coefficient a).le_opNorm _).trans ?_
-  rw [P.isUnitary.norm_map]
-  exact mul_le_mul_of_nonneg_right (NonUnitalStarAlgHom.norm_apply_le _ _) (norm_nonneg _)
-
 /-- For a Bochner-integrable coefficient function `f : G → A` against an inner-regular Borel
 measure, each Hilbert-space orbit integrand `g ↦ P.coefficient (f g) (P.group g v)` is Bochner
 integrable. Neither separability of `H` or `A` nor σ-finiteness of `μ` is assumed. -/
 theorem integrable_integrand_of_integrable {μ : Measure G} [μ.InnerRegularCompactLTTop]
     {f : G → A} (hf : Integrable f μ) (v : H) :
-    Integrable (fun g => P.coefficient (f g) (P.group g v)) μ := by
-  let L : H →L[ℂ] A →L[ℂ] H :=
-    ({ toLinearMap := (P.coefficient : A →ₗ[ℂ] H →L[ℂ] H)
-       cont := map_continuous P.coefficient } : A →L[ℂ] H →L[ℂ] H).flip
-  have hmeas : AEStronglyMeasurable (fun g => L (P.group g v) (f g)) μ :=
-    hf.aefinStronglyMeasurable.aestronglyMeasurable_clm_apply
-      (L.continuous.comp (P.continuous_orbit v))
-  exact (hf.norm.mul_const ‖v‖).mono' hmeas
-    (.of_forall fun g => norm_coefficient_group_le P _ g v)
-
-omit [R1Space G] [BorelSpace G] in
-private theorem norm_integral_integrand_le {μ : Measure G} {f : G → A} (hf : Integrable f μ)
-    (v : H) :
-    ‖∫ g, P.coefficient (f g) (P.group g v) ∂μ‖ ≤ (∫ g, ‖f g‖ ∂μ) * ‖v‖ := by
-  rw [← integral_mul_const]
-  exact norm_integral_le_of_norm_le (hf.norm.mul_const _)
-    (.of_forall fun g => norm_coefficient_group_le P _ g v)
+    Integrable (fun g => P.coefficient (f g) (P.group g v)) μ :=
+  P.coefficient.integrable_integrand_of_integrable
+    P.continuous_orbit P.isUnitary.exists_norm_le hf v
 
 /-- **Vector-valued `L¹` integrated form** of a covariant representation on `Lp A 1 μ`, sending
 `f` to the bounded operator `v ↦ ∫ g, P.coefficient (f g) (P.group g v) ∂μ`. -/
 def integratedOperatorBochnerL1 (μ : Measure G) [μ.InnerRegularCompactLTTop] :
     Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ ℂ
-      (fun (f : Lp A 1 μ) (v : H) => ∫ g, P.coefficient (f g) (P.group g v) ∂μ)
-      (fun f₁ f₂ v => by
-        rw [← integral_add (P.integrable_integrand_of_integrable (L1.integrable_coeFn f₁) v)
-          (P.integrable_integrand_of_integrable (L1.integrable_coeFn f₂) v)]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_add f₁ f₂] with g hg
-        rw [hg, Pi.add_apply, map_add, add_apply])
-      (fun c f v => by
-        rw [← integral_smul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul c f] with g hg
-        rw [hg, Pi.smul_apply, map_smul, smul_apply])
-      (fun f v w => by
-        rw [← integral_add (P.integrable_integrand_of_integrable (L1.integrable_coeFn f) v)
-          (P.integrable_integrand_of_integrable (L1.integrable_coeFn f) w)]
-        simp_rw [map_add])
-      (fun c f v => by
-        rw [← integral_smul]
-        simp_rw [map_smul]))
-    1 fun f v => by
-      simpa only [LinearMap.mk₂_apply, one_mul, L1.norm_eq_integral_norm] using
-        P.norm_integral_integrand_le (L1.integrable_coeFn f) v
+  P.coefficient.integratedOperatorBochnerL1 (fun g => P.group g)
+    P.continuous_orbit P.isUnitary.exists_norm_le μ
 
 /-- The defining Hilbert-space vector integral for `P.integratedOperatorBochnerL1 μ`. -/
 theorem integratedOperatorBochnerL1_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
     (f : Lp A 1 μ) (v : H) :
     P.integratedOperatorBochnerL1 μ f v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ :=
-  (rfl)
+  P.coefficient.integratedOperatorBochnerL1_apply P.continuous_orbit P.isUnitary.exists_norm_le f v
+
+open Filter Topology in
+/-- Pointwise strong convergence of both parts of a covariant pair gives strong convergence
+of the integrated operators for any fixed Bochner `L¹` coefficient function. -/
+theorem tendsto_integratedOperatorBochnerL1_apply {P : CovariantRepresentation α H}
+    {ι : Type*} {R : ι → CovariantRepresentation α H} {l : Filter ι} [l.IsCountablyGenerated]
+    {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (hπ : ∀ a v, Tendsto (fun i => (R i).coefficient a v) l (𝓝 (P.coefficient a v)))
+    (hU : ∀ g v, Tendsto (fun i => (R i).group g v) l (𝓝 (P.group g v)))
+    (f : Lp A 1 μ) (v : H) :
+    Tendsto (fun i => (R i).integratedOperatorBochnerL1 μ f v) l
+      (𝓝 (P.integratedOperatorBochnerL1 μ f v)) := by
+  simp only [integratedOperatorBochnerL1_apply]
+  exact tendsto_integral_coefficient_group hπ hU (L1.integrable_coeFn f) v fun i =>
+    ((R i).integrable_integrand_of_integrable (L1.integrable_coeFn f) v).aestronglyMeasurable
 
 @[simp]
 theorem integratedOperatorBochnerL1_toL1_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
     {f : G → A} (hf : Integrable f μ) (v : H) :
-    P.integratedOperatorBochnerL1 μ (hf.toL1 f) v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ := by
-  rw [integratedOperatorBochnerL1_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toL1] with g hg
-  rw [hg]
+    P.integratedOperatorBochnerL1 μ (hf.toL1 f) v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ :=
+  P.coefficient.integratedOperatorBochnerL1_toL1_apply
+    P.continuous_orbit P.isUnitary.exists_norm_le hf v
 
 /-- The `L¹` integrated form is a contraction on each element: `‖(π ⋊ U)(f)‖ ≤ ‖f‖₁`. -/
 theorem norm_integratedOperatorBochnerL1_apply_le {μ : Measure G} [μ.InnerRegularCompactLTTop]
     (f : Lp A 1 μ) : ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg f) fun v => ?_
-  rw [integratedOperatorBochnerL1_apply, L1.norm_eq_integral_norm]
-  exact P.norm_integral_integrand_le (L1.integrable_coeFn f) v
+  simpa only [integratedOperatorBochnerL1, one_mul] using
+    P.coefficient.norm_integratedOperatorBochnerL1_apply_le
+      P.continuous_orbit P.isUnitary.exists_norm_le P.isUnitary.norm_le_one f
 
 /-- The operator norm of `P.integratedOperatorBochnerL1 μ` is at most `1`, including zero algebras
 and zero Hilbert spaces. -/
 theorem norm_integratedOperatorBochnerL1_le (μ : Measure G) [μ.InnerRegularCompactLTTop] :
     ‖P.integratedOperatorBochnerL1 μ‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f => by
-    simpa only [one_mul] using P.norm_integratedOperatorBochnerL1_apply_le f
+  P.coefficient.norm_integratedOperatorBochnerL1_le P.continuous_orbit P.isUnitary.exists_norm_le μ
+    zero_le_one P.isUnitary.norm_le_one
 
 /-- **Integrated operator of an integrable coefficient function**: for every Bochner-integrable
 `f : G → A`, the vector integrals `ξ ↦ ∫ g, P.coefficient (f g) (P.group g ξ) ∂μ` assemble to a
@@ -263,10 +233,8 @@ theorem integratedOperatorBochnerL1_toLp {μ : Measure G} [IsFiniteMeasureOnComp
     P.integratedOperatorBochnerL1 μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f) =
       P.integratedOperator μ f := by
   ext v
-  rw [integratedOperatorBochnerL1_apply, integratedOperator_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ f] with g hg
-  rw [hg]
+  rw [integratedOperatorBochnerL1, NonUnitalStarAlgHom.integratedOperatorBochnerL1_toLp,
+    NonUnitalStarAlgHom.integratedOperator_apply, integratedOperator_apply]
 
 @[simp]
 theorem integratedOperatorBochnerL1_convolutionAlgebra_toL1 {μ : Measure G}

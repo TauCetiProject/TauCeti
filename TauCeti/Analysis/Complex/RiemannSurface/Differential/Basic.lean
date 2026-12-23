@@ -424,7 +424,7 @@ theorem MeromorphicAt.eventually_apply_ne_zero [IsManifold 𝓘(ℂ) 1 X]
 /-- A `1`-form of infinite order at `x` vanishes on a punctured neighbourhood of `x`. -/
 theorem eventually_apply_eq_zero_of_order_eq_top [IsManifold 𝓘(ℂ) 1 X] (hx : ω.order x = ⊤) :
     ∀ᶠ y in 𝓝[≠] x, ω y = 0 := by
-  filter_upwards [(tendsto_chartAt_nhdsNE x).eventually (meromorphicOrderAt_eq_top_iff.1
+  filter_upwards [(tendsto_chartAt_nhdsNE x).eventually (_root_.meromorphicOrderAt_eq_top_iff.1
       (by rwa [order_def] at hx)),
     nhdsWithin_le_nhds ((chartAt ℂ x).open_source.mem_nhds (mem_chart_source ℂ x))]
     with y hy hys

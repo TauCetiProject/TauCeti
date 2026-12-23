@@ -52,7 +52,7 @@ theorem isCharacterMap_frobenius :
   rw [ValidLieTypeIndex.datumFrobenius_weightMap, isCharacterMap_iff]
   intro s
   simpa only [frobenius_def, weightTorus_apply, torusPointMap_nsmul, torusPointMap_id,
-    torusPointMap_one, MonoidHom.pow_apply, MonoidHom.id_apply, Pi.pow_def,
+    torusPointMap_one, pow_apply, MonoidHom.id_apply, Pi.pow_def,
     ValidLieTypeIndex.fieldOrder_eq_characteristic_pow] using
     (isCharacterMap_iff.mp (SpStd.isCharacterMap_frobenius d.carrierRank
       d.val.characteristic d.val.fieldExponent d.val.Closure))

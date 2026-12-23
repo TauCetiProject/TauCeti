@@ -168,6 +168,12 @@ theorem norm_realCoord_apply (y : InfinitePlace E × n → ℂ) (i : n) (w : Inf
   rw [← Φ.norm_completionEmbedding, completionEmbedding_realCoord_apply, norm_mul,
     Complex.norm_real, Real.norm_of_nonneg (W.realScale_pos w).le]
 
+/-- The real coordinates `κ⁻¹ x` at `(w, i)` have norm `κ_w⁻¹ |x_{i,w}|`. -/
+theorem norm_realCoord_symm_apply (x : n → InfiniteAdeleRing E) (w : InfinitePlace E) (i : n) :
+    ‖W.realCoord.symm x (w, i)‖ = (W.realScale w)⁻¹ * ‖x i w‖ := by
+  rw [realCoord_symm_apply, norm_mul, norm_inv, Complex.norm_real,
+    Real.norm_of_nonneg (W.realScale_pos w).le, Φ.norm_completionEmbedding]
+
 /-- If every component of `x ∈ E_∞^n` has norm at most `B ≥ 0`, then the real coordinates
 `κ⁻¹ x` have norm at most `(∑_w κ_w⁻¹) B`. -/
 theorem norm_realCoord_symm_le [Fintype n] {x : n → InfiniteAdeleRing E} {B : ℝ} (hB : 0 ≤ B)
@@ -366,6 +372,13 @@ theorem realImage_injective : Function.Injective (W.realImage (n := n)) := by
   rw [realImage_apply, Pi.zero_apply, mul_eq_zero, inv_eq_zero, map_eq_zero] at h
   exact h.resolve_left (W.ofReal_realScale_ne_zero w)
 
+/-- In coordinates, the real and finite images of a rational vector `γ ∈ E^n` recover the
+diagonal adelic vector `(γ, γ) ∈ E_∞^n × 𝔸_f^n`. -/
+theorem coordEquiv_realImage_finImage (γ : n → E) :
+    W.coordEquiv (W.realImage γ, W.finImage γ) =
+      (fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i), fun i ↦ algebraMap E 𝔸ᶠ[E] (γ i)) := by
+  rw [coordEquiv_apply, realCoord_realImage, finCoord_apply, smul_finImage]
+
 variable (n) in
 /-- The real coordinates `ℂ^{Φ × n} ≃ E_∞ⁿ`, read in the mixed space of `E`. -/
 def mixedCoord : (InfinitePlace E × n → ℂ) ≃L[ℝ] (n → mixedEmbedding.mixedSpace E) :=
@@ -427,13 +440,8 @@ private theorem infiniteAdeleTrace_realCoord [DecidableEq n] (s : n → ℤˣ)
   have hR (v : InfinitePlace E × n → ℂ) (i : n) :
       φ (W.realCoord v i) = W.realScale w * v (w, i) := by
     rw [← hφ, completionEmbedding_realCoord_apply]
-  have hdiag (t : E) : φ (algebraMap E (InfiniteAdeleRing E) t) = Φ.embedding w t := by
-    rw [← hφ]
-    -- the component at `w` of the diagonal image of `t` is, by definition, the image of `t` in
-    -- the completion `E_w`
-    exact Φ.completionEmbedding_algebraMap w t
   have ht : φ (algebraMap E (InfiniteAdeleRing E) (W.j / 2)) = Complex.I * (w W.j : ℂ) / 2 := by
-    rw [hdiag, map_div₀, hj, map_ofNat]
+    rw [Φ.infiniteAdeleToComplex_algebraMap, map_div₀, hj, map_ofNat]
   rw [hφ]
   simp only [mulVec_diagonal, dotProduct, Pi.star_apply, map_mul, _root_.map_sum, map_intCast,
     hstar, hR, ht, Complex.conj_ofReal]

@@ -297,7 +297,7 @@ theorem HasFPowerSeriesWithinOnBall.clm_apply
     apply FormalMultilinearSeries.le_radius_of_summable_norm
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) hconv
     rw [TauCeti.norm_mkPiRingSeries]
-    exact (TauCeti.norm_sum_range_clm_apply_mul_pow_le p.coeff q.coeff R.property n).trans_eq
+    exact (TauCeti.norm_sum_range_clm_apply_mul_pow_le p.coeff q.coeff R.val_nonneg n).trans_eq
       (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
   · have hyA := Metric.eball_subset_eball hA.r_le hy
     have hyv := Metric.eball_subset_eball hv.r_le hy

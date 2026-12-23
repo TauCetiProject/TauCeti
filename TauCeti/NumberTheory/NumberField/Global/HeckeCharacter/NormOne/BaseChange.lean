@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
 /-!
@@ -27,6 +30,8 @@ change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have 
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicCharacters`: the subgroup of
   continuous characters of the norm-one ideles trivial on the principal ones.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter`: a circle-valued
+  character of `U(1)` trivial on the principal ideles, as an automorphic character of `U(1)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom`: `ofNormOne` as an injective
   homomorphism from that subgroup to the Hecke characters.
 
@@ -36,8 +41,14 @@ change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have 
   base change from `U(1)` iff it is trivial on the ideles fixed by conjugation.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_ofNormOneHom_iff`: the same for the bundled
   map `ofNormOneHom`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`:
-  automorphic characters of `U(1)` are unitary.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.conj_val_apply_normOneAutomorphicCharacters`:
+  automorphic characters of `U(1)` are unitary, so conjugation inverts their values.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.shift_ofNormOne`: the base change of an automorphic
+  character of `U(1)` is unitary (`shift = 0`).
+* `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson`:
+  under Poisson's formula `|x| ∑_{ξ ∈ Eˣ} F(ξ x) = ∑_{ξ ∈ Eˣ} G(ξ (conj x)⁻¹)`, the integrand
+  `ν_E(x) |x|^(1 - s) ∑_{ξ ∈ Eˣ} F(ξ x)` of Tate's integral is that of `G` at `s` and `(conj x)⁻¹`.
 
 ## Provenance
 
@@ -47,7 +58,12 @@ Copyright 2026 Anthropic, PBC), `grh/src/Lib/ClassField/HeckeCharacter/Splitting
 automorphic characters of `U(1)`, built into the circle-valued characters of
 `src/Lib/Weil/DualPair/Defs.lean` in the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0),
-is proved here for `ℂˣ`-valued characters.
+is proved here for `ℂˣ`-valued characters. `circleNormOneAutomorphicCharacter` reads such a
+circle-valued character as a `ℂˣ`-valued one, as `New.Exchange.finTateIntegrand` does in
+`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the same repository and commit.
+`ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson` is adapted from the computation in
+`New.Exchange.zetaIntegrand_eq_tsum` in `src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of the
+same repository and commit.
 
 ## References
 
@@ -86,6 +102,34 @@ omit [IsCMField E] in
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1 :=
   Iff.rfl
 
+/-- A circle-valued character of the norm-one ideles that is trivial on the principal norm-one
+ideles, read as an automorphic character of `U(1)` with values in `ℂˣ`. -/
+def circleNormOneAutomorphicCharacter (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1) :
+    normOneAutomorphicCharacters E :=
+  ⟨{ toMonoidHom := Circle.toUnits.comp ν.toMonoidHom
+     continuous_toFun := Circle.continuous_toUnits.comp ν.continuous },
+    mem_normOneAutomorphicCharacters_iff.2 fun x hx ↦ by simp [hν x hx]⟩
+
+omit [IsCMField E] in
+/-- The automorphic character `circleNormOneAutomorphicCharacter ν hν` takes the values of `ν`,
+read as units of `ℂ`. -/
+@[simp]
+theorem circleNormOneAutomorphicCharacter_apply
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (hν)
+    (x : normOneIdeles (maximalRealSubfield E) E) :
+    (circleNormOneAutomorphicCharacter ν hν).val x = Circle.toUnits (ν x) :=
+  (rfl)
+
+omit [IsCMField E] in
+/-- The automorphic character `circleNormOneAutomorphicCharacter ν hν` takes the values of `ν`. -/
+theorem coe_circleNormOneAutomorphicCharacter_apply
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (hν)
+    (x : normOneIdeles (maximalRealSubfield E) E) :
+    ((circleNormOneAutomorphicCharacter ν hν).val x : ℂ) = ν x := by
+  rw [circleNormOneAutomorphicCharacter_apply, Circle.toUnits_apply, Units.val_mk0]
+
 /-- Base change from `U(1)`, `ν ↦ ν(· / conj ·)`, as a homomorphism from the automorphic
 characters of the norm-one torus to the Hecke characters. -/
 def ofNormOneHom : normOneAutomorphicCharacters E →* HeckeCharacter E where
@@ -123,8 +167,7 @@ theorem exists_ofNormOne_eq_iff {ξ : HeckeCharacter E} :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨ν, hν, rfl⟩ x hx
     rw [ofNormOne_apply_mk, hdiv.mpr hx, map_one]
-  let q : IdeleGroup (𝓞 E) E →ₜ* IdeleClassGroup (𝓞 E) E :=
-    ⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩
+  let q : IdeleGroup (𝓞 E) E →ₜ* IdeleClassGroup (𝓞 E) E := QuotientTopGroup.mk _
   let ν := ContinuousMonoidHom.liftOfIsQuotientMap ideleDivConj isQuotientMap_ideleDivConj
     (ξ.comp q) fun x hx ↦ h x (hdiv.mp hx)
   have hν (x : IdeleGroup (𝓞 E) E) : ν (ideleDivConj x) = ξ (QuotientGroup.mk x) :=
@@ -162,6 +205,53 @@ theorem norm_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicChar
   have hsq := inv_mul_cancel₀ hpos.ne'
   rw [h] at hsq
   exact (mul_self_eq_one_iff.1 hsq).resolve_right (neg_one_lt_zero.trans hpos).ne'
+
+open scoped ComplexConjugate in
+/-- The values of an automorphic character of `U(1)` have modulus one, so their complex conjugates
+are their inverses. -/
+@[simp]
+theorem conj_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicCharacters E)
+    (x : normOneIdeles (maximalRealSubfield E) E) :
+    conj ((ν.val x : ℂˣ) : ℂ) = ((ν.val x : ℂˣ) : ℂ)⁻¹ :=
+  (Complex.inv_eq_conj (norm_val_apply_normOneAutomorphicCharacters ν x)).symm
+
+/-- **The base change of an automorphic character of `U(1)` is unitary**, so its shift vanishes. -/
+@[simp]
+theorem shift_ofNormOne {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ}
+    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) :
+    (ofNormOne χ hχ).shift = 0 := by
+  refine (shift_eq_zero_iff _).mpr fun c ↦ QuotientGroup.induction_on c fun y ↦ ?_
+  rw [ofNormOne_apply_mk]
+  exact norm_val_apply_normOneAutomorphicCharacters
+    ⟨χ, mem_normOneAutomorphicCharacters_iff.mpr hχ⟩ (ideleDivConj y)
+
+open scoped NNReal in
+/-- **Poisson's formula in Tate's integrand.** If `|x| ∑_{ξ ∈ Eˣ} F(ξ x) = ∑_{ξ ∈ Eˣ} G(ξ x')` at
+an idele `x`, where `x' = (conj x)⁻¹`, then `ν_E(x) |x|^(1 - s) ∑_{ξ ∈ Eˣ} F(ξ x)` is
+`ν_E(x') |x'|^s ∑_{ξ ∈ Eˣ} G(ξ x')`, for the base change `ν_E` of an automorphic character `ν`
+of `U(1)`. -/
+theorem ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson (ν : normOneAutomorphicCharacters E)
+    {F G : IdeleGroup (𝓞 E) E → ℂ} {x : IdeleGroup (𝓞 E) E}
+    (hFG : (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) *
+        ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * x) =
+      ∑' ξ : Eˣ, G (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹))
+    (s : ℂ) :
+    (ofNormOneHom ν (QuotientGroup.mk x) : ℂ) * (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ (1 - s) *
+        ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * x) =
+      (ofNormOneHom ν (QuotientGroup.mk (complexConj E • x)⁻¹) : ℂ) *
+        (((ideleNorm (complexConj E • x)⁻¹ : ℝ≥0) : ℝ) : ℂ) ^ s *
+        ∑' ξ : Eˣ, G (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹) := by
+  have hx := coe_ideleNorm_pos x
+  have h_arg : (((ideleNorm x : ℝ≥0) : ℝ) : ℂ).arg ≠ Real.pi := by
+    rw [Complex.arg_ofReal_of_nonneg hx.le]
+    exact Real.pi_ne_zero.symm
+  rw [← hFG]
+  simp only [ofNormOneHom_apply_mk, map_inv, IdeleGroup.ideleDivConj_complexConj_smul,
+    inv_inv, ideleNorm_smul, Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv,
+    Complex.inv_cpow _ _ h_arg, Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 hx.ne'),
+    Complex.cpow_one]
+  ring
 
 end HeckeCharacter
 

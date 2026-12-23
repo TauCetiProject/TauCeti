@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.IsotropicMean
+public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.CoreVec
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.WeilData
 
 /-!
@@ -55,9 +57,18 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   fourth and seventh roots of unity, `θ` invariant under the rational vectors of `V`, a finite `μ`
   and a right-invariant probability measure `ν₀`, the zero term exists, is unique, and has the
   stated theta values.
+* `TauCeti.IsotropicSplitting.apply_zeroTerm_eq_quotientMean`: if moreover `μ` is a right-invariant
+  probability measure, `θ₀(ev_D f)` is the mean of the theta values of `f` along the frame `k`.
 * `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
   `TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D`
   has the stated theta values whenever some bounded map has them, and is `0` otherwise.
+* `TauCeti.IsotropicSplitting.zeroTerm_of_isEmpty`,
+  `TauCeti.IsotropicSplitting.zeroTerm_evalCLM_zero`: over the zero space, for a finite `μ` and a
+  nonzero `θ₀`, the zero term is `f ↦ θ₀(vac)⁻¹ ℓ_D(f) · vac`; for evaluation at the point it is
+  `f ↦ ℓ_D(f) · vac`.
+* `TauCeti.IsotropicSplitting.apply_zeroTerm_dataHeisenbergRep_kVec_add_coreVec`: for any
+  `μ` and `θ₀` and lattice-invariant `θ`, the value `θ₀(ev_D f)` is invariant under rational
+  translations in the span of `k` and the core.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_coreVec`,
   `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_kVec`: for a finite right-invariant
   `ν₀`, `ev_D` is equivariant along the core and, for a right-invariant `μ` and `θ` invariant
@@ -66,6 +77,8 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   the rational vectors of `V` and a finite right-invariant `ν₀`, the slices satisfy the mixed law.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.apply_zero_dataHeisenbergRep_lVec`: a family with the
   mixed law is determined by its value at `0`, `T_ξ f = T_0(ϱ(x⁻¹ l ξ) f)`.
+* `TauCeti.IsotropicSplitting.IsMixedLaw.apply_dataHeisenbergRep_kVec`: in a family with the mixed
+  law, the operators along `k` act by characters, `T_ξ(ϱ(x⁻¹ k b) f) = β_1(2ξ, b) T_ξ f`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.apply_add`,
   `TauCeti.IsotropicSplitting.IsMixedLaw.continuous_apply`,
   `TauCeti.IsotropicSplitting.IsMixedLaw.norm_apply_le`: a family with the mixed law moves along
@@ -163,6 +176,33 @@ theorem zeroTerm_eq_zero_of_not_exists (h : ¬∃ L, D.HasZeroTermValues W μ θ
     D.zeroTerm W μ θ θ₀ = 0 := by
   rw [zeroTerm, dite_eq_right h]
 
+variable (θ₀) in
+/-- If `θ` is lattice-invariant, translating by `x⁻¹ (k a + ι b)` for rational vectors `a` and
+`b` preserves `θ₀(ev_D f)` for any measure `μ` and any bounded form `θ₀` on the core. -/
+theorem apply_zeroTerm_dataHeisenbergRep_kVec_add_coreVec
+    (hθ : IsLatticeInvariant V.rationalVectors θ) (a : p → E) (b : n₀ → E) (f : W.spaceOfData s) :
+    θ₀ (D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s
+      (D.kVec ((FramedHermitianSpace.standard E p).rationalVectors a) +
+        D.coreVec (V₀.rationalVectors b)) f)) = θ₀ (D.zeroTerm W μ θ θ₀ f) := by
+  by_cases h : ∃ L, D.HasZeroTermValues W μ θ θ₀ L
+  · have he (v : W.spaceOfData s) := D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ h v 0
+    simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at he
+    rw [he, he]
+    refine integral_congr_ae (.of_forall fun q ↦ ?_)
+    dsimp only
+    -- Both components are orthogonal to k, so the translation commutes with the integrand's
+    -- Heisenberg operator. The lattice-invariant form θ then absorbs the rational translation.
+    have hphase : adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
+        (D.kVec (Quotient.out q)) (D.kVec ((FramedHermitianSpace.standard E p).rationalVectors a) +
+          D.coreVec (V₀.rationalVectors b)) = 1 := by
+      simp only [HeisenbergDatum.map_add_right, adelicHeisenbergDatum_kVec_kVec,
+        adelicHeisenbergDatum_kVec_coreVec, one_mul]
+    rw [HeisenbergDatum.Representation.apply_apply_comm]
+    simp only [hphase, one_pow, one_smul]
+    rw [kVec_rationalVectors, coreVec_rationalVectors, ← map_add, dataHeisenbergRep_eq]
+    exact hθ.apply_heisenbergRep _ _
+  · simp [D.zeroTerm_eq_zero_of_not_exists W μ h]
+
 /-- The core and the frame `k` are orthogonal, so their operators compose without a phase:
 `ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) = ϱ(x⁻¹ k b) ϱ(x⁻¹ ι x₀ y)`. -/
 theorem dataHeisenbergRep_coreVec_add_kVec
@@ -222,6 +262,17 @@ theorem IsMixedLaw.apply_zero_dataHeisenbergRep_lVec
     (hT : D.IsMixedLaw W T) (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     T 0 (W.dataHeisenbergRep s (D.lVec ξ) f) = T ξ f := by
   simpa using (isMixedLaw_iff D W).1 hT 0 ξ 0 0 f
+
+variable {D W} in
+/-- In a family with the mixed law, the Heisenberg operator of a vector `x⁻¹ k b` acts at the index
+`ξ` as the scalar `β_1(2ξ, b)`. -/
+theorem IsMixedLaw.apply_dataHeisenbergRep_kVec
+    {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hT : D.IsMixedLaw W T) (ξ b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
+    (f : W.spaceOfData s) :
+    T ξ (W.dataHeisenbergRep s (D.kVec b) f) =
+      adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint 1 (ξ + ξ) b • T ξ f := by
+  simpa using (isMixedLaw_iff D W).1 hT ξ 0 0 b f
 
 variable {D W} in
 /-- A family with the mixed law moves along `l`: `T_{ξ+a} f = T_ξ(ϱ(x⁻¹ l a) f)`. -/
@@ -331,6 +382,45 @@ theorem kMean_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     D.kMean W μ hθ (W.dataHeisenbergRep s (D.kVec b) f) = D.kMean W μ hθ f :=
   HeisenbergDatum.Representation.isotropicMean_apply_map _ _ _ _ b f
+
+/-- **Over the zero space the zero term is a multiple of the mean along `k`**: when the core `V₀`
+is the zero space (`n₀` empty), for a finite measure `μ`, a form `θ` invariant under the rational
+vectors of `V` and a nonzero form `θ₀` on `𝒮(V₀)`, the zero term is
+`ev_D f = θ₀(vac)⁻¹ ℓ_D(f) · vac`. -/
+theorem zeroTerm_of_isEmpty [IsEmpty n₀] (hθ₀ : θ₀ ≠ 0) :
+    D.zeroTerm W μ θ θ₀ =
+      ((θ₀ (W.dataVacuum s₀))⁻¹ • D.kMean W μ hθ).smulRight (W.dataVacuum s₀) := by
+  -- On the zero space every vector is `v 0 • vac`, so `θ₀ v = v 0 · θ₀(vac)` with `θ₀(vac) ≠ 0`.
+  have hv (v : W.spaceOfData s₀) : v = v 0 • W.dataVacuum s₀ := by
+    rw [dataVacuum_eq, ← eq_apply_zero_smul_vacuum]
+  have hθv (v : W.spaceOfData s₀) : θ₀ v = v 0 * θ₀ (W.dataVacuum s₀) := by
+    conv_lhs => rw [hv v]
+    rw [map_smul, smul_eq_mul]
+  have hc : θ₀ (W.dataVacuum s₀) ≠ 0 := fun hc ↦ hθ₀ (ContinuousLinearMap.ext fun v ↦ by
+    rw [hθv, hc, mul_zero]
+    rfl)
+  have hL : D.HasZeroTermValues W μ θ θ₀
+      (((θ₀ (W.dataVacuum s₀))⁻¹ • D.kMean W μ hθ).smulRight (W.dataVacuum s₀)) :=
+    (hasZeroTermValues_iff _ _ _).2 fun f y ↦ by
+      simp only [Subsingleton.elim y 0, map_zero, zero_add,
+        HeisenbergDatum.Representation.zero_apply, ContinuousLinearMap.smulRight_apply, map_smul,
+        _root_.smul_apply, smul_eq_mul]
+      rw [mul_right_comm, inv_mul_cancel₀ hc, one_mul, kMean_apply]
+  ext1 f
+  have h := (D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ ⟨_, hL⟩ f 0).trans (hL f 0).symm
+  rw [HeisenbergDatum.Representation.zero_apply, HeisenbergDatum.Representation.zero_apply] at h
+  rw [hv (D.zeroTerm W μ θ θ₀ f), mul_right_cancel₀ hc ((hθv _).symm.trans (h.trans (hθv _)))]
+  exact (hv _).symm
+
+/-- **Over the zero space the zero term is the mean along `k`**: when the core `V₀` is the zero
+space (`n₀` empty), for a finite measure `μ`, a form `θ` invariant under the rational vectors of
+`V`, and evaluation at the point as the form on `𝒮(V₀)`, the zero term is
+`ev_D f = ℓ_D(f) · vac`. -/
+theorem zeroTerm_evalCLM_zero [IsEmpty n₀] :
+    D.zeroTerm W μ θ (evalCLM 0) = (D.kMean W μ hθ).smulRight (W.dataVacuum s₀) := by
+  have h : evalCLM 0 (W.dataVacuum s₀) = 1 := by
+    rw [evalCLM_apply, dataVacuum_eq, vacuum_apply_zero]
+  rw [D.zeroTerm_of_isEmpty W μ hθ fun h0 ↦ by simp [h0] at h, h, inv_one, one_smul]
 
 /-! ### Uniqueness of the zero term and its transformation laws -/
 
@@ -528,6 +618,23 @@ theorem apply_dataHeisenbergRep_zeroTerm_eq_kMean (f : W.spaceOfData s)
       D.kMean W μ hθ (W.dataHeisenbergRep s (D.coreVec y) f) := by
   rw [D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀,
     D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ]
+
+omit [IsFiniteMeasure μ] in
+/-- The value of `θ₀` at the zero term is the mean of the theta values along the frame `k`:
+`θ₀(ev_D f)` is the mean over `b ∈ 𝔸^p / E^p` of `θ(ϱ(x⁻¹ k b) f)`, if `E` contains primitive fourth
+and seventh roots of unity, `θ` is invariant under the rational vectors of `V`, `μ` is a
+right-invariant probability measure and `θ₀` is a theta functional of `V₀` for a right-invariant
+probability measure `ν₀` on the core quotient. -/
+theorem apply_zeroTerm_eq_quotientMean [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+    (f : W.spaceOfData s) :
+    θ₀ (D.zeroTerm W μ θ θ₀ f) =
+      (FramedHermitianSpace.standard E p).rationalVectors.range.quotientMean fun b ↦
+        θ (W.dataHeisenbergRep s (D.kVec b) f) := by
+  have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isAddRightInvariant_of_compactSpace μ
+  have h := D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀ f 0
+  simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at h
+  rw [AddSubgroup.quotientMean_eq_integral_out _ μ]
+  exact h
 
 end IsotropicSplitting
 

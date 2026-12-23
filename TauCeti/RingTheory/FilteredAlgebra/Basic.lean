@@ -69,6 +69,20 @@ theorem toSubmodule_zero (R : Type*) [Semiring R] [Module R A] [IsScalarTower R 
   ext
   simp
 
+/-- The terms of a filtration, regarded as submodules over the scalar ring, form a graded monoid:
+`1` lies in the term of order zero, and multiplication adds filtration orders. -/
+instance (R : Type*) [Semiring R] [Module R A] [IsScalarTower R A A] :
+    SetLike.GradedMonoid (F.toSubmodule R) where
+  one_mem := by simp
+  mul_mem _ _ _ _ ha hb := by
+    rw [toSubmodule_apply, Submodule.restrictScalars_mem] at ha hb ⊢
+    exact F.mul_mem ha hb
+
+/-- The product of the filtration ideals of orders `m` and `n` lies in the one of order
+`m + n`. -/
+theorem ideal_mul_le (m n : ℕ) : F.ideal m * F.ideal n ≤ F.ideal (m + n) :=
+  Ideal.mul_le.mpr fun _ hx _ hy ↦ F.mul_mem hx hy
+
 /-- Powers of the first filtration ideal lie in the corresponding filtration ideals. -/
 theorem ideal_one_pow_le (k : ℕ) : F.ideal 1 ^ k ≤ F.ideal k := by
   induction k with

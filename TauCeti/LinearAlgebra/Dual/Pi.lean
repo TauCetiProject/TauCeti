@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.LinearAlgebra.Dual.Defs
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Pi
 
 /-!
 # Duality for finite products
 
 A functional obtained by summing a finite family of independent component functionals
-gives a duality on the product.
+gives a duality on the product. `TauCeti.sumComponentForms` is the linear form on a finite product
+that sums linear forms on the factors.
 -/
 
 public section
@@ -39,5 +41,37 @@ theorem bijective_of_sum_component_dualPairings {K : Type*} [Semiring K]
       LinearMap.proj_apply, Equiv.piCongrRight_apply, Pi.map_apply, LinearMap.comp_apply]
   rw [funext h]
   exact (transport.bijective.comp s.bijective).comp (b.bijective.comp e.bijective)
+
+section SumComponentForms
+
+variable {R M ι : Type*} {N : ι → Type*} [Semiring R] [Fintype ι] [AddCommMonoid M] [Module R M]
+  [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+
+/-- The sum of linear forms on the factors of a finite product decomposition `e : M ≃ ∀ i, N i`:
+the form `x ↦ ∑ i, f i (e x i)` on `M`. -/
+def sumComponentForms (e : M ≃ₗ[R] ∀ i, N i) (f : ∀ i, Module.Dual R (N i)) :
+    Module.Dual R M :=
+  ∑ i, (f i).comp ((LinearMap.proj i).comp e.toLinearMap)
+
+/-- The sum of linear forms on the factors evaluates componentwise. -/
+@[simp]
+theorem sumComponentForms_apply (e : M ≃ₗ[R] ∀ i, N i) (f : ∀ i, Module.Dual R (N i))
+    (x : M) : sumComponentForms e f x = ∑ i, f i (e x i) := by
+  simp only [sumComponentForms, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+    LinearEquiv.coe_toLinearMap]
+
+/-- The sum of linear forms on the factors is surjective as soon as one of the forms is. -/
+theorem sumComponentForms_surjective (e : M ≃ₗ[R] ∀ i, N i)
+    (f : ∀ i, Module.Dual R (N i)) (i : ι) (hf : Function.Surjective (f i)) :
+    Function.Surjective (sumComponentForms e f) := by
+  classical
+  intro c
+  obtain ⟨a, rfl⟩ := hf c
+  refine ⟨e.symm (Pi.single i a), ?_⟩
+  rw [sumComponentForms_apply, LinearEquiv.apply_symm_apply,
+    Fintype.sum_eq_single i (fun j hj ↦ by rw [Pi.single_eq_of_ne hj, map_zero]),
+    Pi.single_eq_same]
+
+end SumComponentForms
 
 end TauCeti

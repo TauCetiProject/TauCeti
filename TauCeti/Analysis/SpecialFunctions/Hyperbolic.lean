@@ -40,9 +40,9 @@ derivative. These facts support changes of variable in hypergeometric differenti
   tangent of a sum is the Möbius sum of the hyperbolic tangents.
 * `Real.tanh_strictMono` and `Real.tanh_lt_tanh_iff` — `Real.tanh` is strictly monotone, so it
   compares two real numbers exactly as they compare, and is positive on the positive reals.
-* `Real.tanh_nonneg_iff`, `Real.tanh_neg_iff`, `Real.continuous_tanh` and `Real.contDiff_tanh` —
-  `Real.tanh` is nonnegative exactly on `[0, ∞)`, negative exactly on `(-∞, 0)`, continuous and
-  smooth.
+* `Real.tanh_pos_iff`, `Real.tanh_nonneg_iff`, `Real.tanh_neg_iff`, `Real.continuous_tanh`
+  and `Real.contDiff_tanh` — `Real.tanh` is positive exactly on `(0, ∞)`, nonnegative exactly
+  on `[0, ∞)`, negative exactly on `(-∞, 0)`, continuous and smooth.
 * `Real.tanh_mul_cosh` — `tanh x * cosh x = sinh x`.
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
@@ -74,6 +74,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.hasDerivAt_log_cosh`, `Real.abs_sub_log_two_le_log_cosh` and `Real.log_cosh_le_abs` —
   `log (cosh x)` has derivative `tanh x` and lies between `|x| - log 2` and `|x|`, so it is a
   smooth version of `|x|`.
+* `Real.deriv_log_cosh` and `Real.iteratedDeriv_two_log_cosh` — the derivative of `log (cosh x)`
+  is `tanh x` and its second derivative is `1 / cosh² x`.
 * `Real.tendsto_cosh_sub_div_cosh_add_atTop` — `cosh (x - a) / cosh (x + a) → exp (-(2 * a))` as
   `x → ∞`.
 * `Complex.norm_inv_ofReal_cosh_sq_lt_one` and `Complex.hasDerivAt_inv_ofReal_cosh_sq` —
@@ -166,6 +168,11 @@ theorem tanh_nonneg_iff {x : ℝ} : 0 ≤ tanh x ↔ 0 ≤ x := by
 @[simp]
 theorem tanh_neg_iff {x : ℝ} : tanh x < 0 ↔ x < 0 := by
   simpa only [tanh_zero] using @tanh_lt_tanh_iff x 0
+
+/-- The hyperbolic tangent is positive exactly on the positive reals. -/
+@[simp]
+theorem tanh_pos_iff {x : ℝ} : 0 < tanh x ↔ 0 < x := by
+  simpa only [tanh_zero] using tanh_strictMono.lt_iff_lt (a := 0) (b := x)
 
 /-- The hyperbolic tangent is smooth: it is the quotient of `sinh` by the positive function
 `cosh`. -/
@@ -473,6 +480,17 @@ theorem image_cosh_Ioi_abs (s : ℝ) : cosh '' Set.Ioi |s| = Set.Ioi (cosh s) :=
 theorem hasDerivAt_log_cosh (x : ℝ) :
     HasDerivAt (fun x ↦ log (cosh x)) (tanh x) x :=
   ((hasDerivAt_cosh x).log (cosh_pos x).ne').congr_deriv (tanh_eq_sinh_div_cosh x).symm
+
+/-- The derivative of `log (cosh x)` is `tanh x`. -/
+@[simp]
+theorem deriv_log_cosh : deriv (fun x => log (cosh x)) = tanh :=
+  funext fun x => (hasDerivAt_log_cosh x).deriv
+
+/-- The second derivative of `log (cosh x)` is `1 / cosh² x`. -/
+theorem iteratedDeriv_two_log_cosh :
+    iteratedDeriv 2 (fun x => log (cosh x)) = fun x => 1 / cosh x ^ 2 := by
+  ext x
+  rw [iteratedDeriv_succ, iteratedDeriv_one, deriv_log_cosh, deriv_tanh]
 
 /-- `log (cosh x)` is at least `|x| - log 2`, because `cosh x ≥ exp |x| / 2`. -/
 theorem abs_sub_log_two_le_log_cosh (x : ℝ) :

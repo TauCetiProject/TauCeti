@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import Mathlib.Topology.Sequences
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -36,6 +37,8 @@ countably generated part of `μ`.
 * `TauCeti.isSeparable_iff_separableSpace_measuredSets_measure_ne_top`: `μ` is separable exactly
   when the measurable sets of finite measure, with the pseudo-distance `μ(s ∆ t)`, form a
   separable space.
+* `TauCeti.exists_tendsto_measure_symmDiff_of_isSeparable` gives a sequence that converges in
+  measure to a member of an uncountable family of sets of finite measure.
 * `TauCeti.exists_measurableSet_generateFrom_ae_eq`: a set approximated in measure by members of
   a family agrees almost everywhere with a set of the σ-algebra the family generates.
 * `TauCeti.isSeparable_of_isSeparable_restrict`: a measure separable on `s` is separable when
@@ -55,7 +58,7 @@ countably generated part of `μ`.
 public section
 
 open Filter MeasureTheory MeasurableSpace Set TopologicalSpace
-open scoped ENNReal symmDiff
+open scoped ENNReal symmDiff Topology
 
 namespace TauCeti
 
@@ -94,6 +97,44 @@ theorem isSeparable_iff_separableSpace_measuredSets_measure_ne_top :
     · intro s hs hμs ε hε
       obtain ⟨t, htD, hst⟩ := mem_closure_iff_measure_symmDiff_lt.1 (hD ⟨⟨s, hs⟩, hμs⟩) ε hε
       exact ⟨_, ⟨t, htD, rfl⟩, hst⟩
+
+/-- In an uncountable family of null measurable sets of finite measure, some member is a limit
+in measure of members with other indices. The sets themselves can coincide. -/
+theorem exists_tendsto_measure_symmDiff_of_isSeparable [IsSeparable μ]
+    {ι : Type*} [Uncountable ι] {A : ι → Set α}
+    (hA : ∀ t, NullMeasurableSet (A t) μ) (hfin : ∀ t, μ (A t) ≠ ∞) :
+    ∃ i : ι, ∃ j : ℕ → ι, (∀ n, j n ≠ i) ∧
+      Tendsto (fun n ↦ μ (A i ∆ A (j n))) atTop (𝓝 0) := by
+  let Y := {s : MeasuredSets μ // μ s ≠ ∞}
+  have : SeparableSpace Y := isSeparable_iff_separableSpace_measuredSets_measure_ne_top.mp ‹_›
+  let f : ι → Y := fun t ↦
+    ⟨⟨toMeasurable μ (A t), measurableSet_toMeasurable _ _⟩, by
+      -- The coercion from MeasuredSets to sets returns the chosen measurable representative.
+      change μ (toMeasurable μ (A t)) ≠ ∞
+      rw [measure_toMeasurable]
+      exact hfin t⟩
+  obtain ⟨z, hz⟩ := exists_dense_seq (range f)
+  choose u hu using fun n ↦ (z n).property
+  obtain ⟨i, hi⟩ := (range u).ne_univ_iff_exists_notMem.mp
+    (fun h ↦ Set.not_countable_univ (h ▸ countable_range u))
+  obtain ⟨v, hv, ht⟩ := mem_closure_iff_seq_limit.mp (hz ⟨f i, mem_range_self i⟩)
+  choose k hk using hv
+  refine ⟨i, u ∘ k, fun n h ↦ hi ⟨k n, h⟩, ?_⟩
+  have he := (tendsto_const_nhds (x := f i)).edist (tendsto_subtype_rng.mp ht)
+  simp only [edist_self] at he
+  have eq (n : ℕ) : (v n).val = f (u (k n)) := by rw [← hk, hu]
+  have hd (j : ι) : edist (f i) (f j) =
+      μ (toMeasurable μ (A i) ∆ toMeasurable μ (A j)) := by
+    rw [Subtype.edist_eq (f i) (f j), MeasuredSets.edist_def]
+    -- Both subtype projections in f recover the chosen measurable representative.
+    rfl
+  simp_rw [eq, hd] at he
+  have hm (n : ℕ) : μ (A i ∆ A ((u ∘ k) n)) =
+      μ (toMeasurable μ (A i) ∆ toMeasurable μ (A ((u ∘ k) n))) :=
+    measure_congr (ae_eq_set_symmDiff (hA i).toMeasurable_ae_eq.symm
+      (hA _).toMeasurable_ae_eq.symm)
+  simp_rw [hm]
+  exact he
 
 /-- **A set approximated by a family agrees almost everywhere with a set of the σ-algebra it
 generates.** If a set `s` is approximated arbitrarily well by members of `𝒞`, in the measure of

@@ -56,6 +56,8 @@ carries that description over to the weight spaces defined by `π`.
   inverses of the weights.
 * `TauCeti.DiagonalizableGroup.finrank_weightSpace_dual`: over a field, the multiplicity of `x`
   in the dual is the multiplicity of `x⁻¹`.
+* `TauCeti.DiagonalizableGroup.formalCharacter_dual`: over a field, the formal character of the
+  dual is the formal character with every weight inverted.
 * `TauCeti.DiagonalizableGroup.weightSpace_dual_inv_eq_top`: the dual of a comodule on which
   `D(X)` acts through the character `x` is acted on through `x⁻¹`.
 
@@ -168,10 +170,9 @@ from `x`. If every vector has weight `x`, then `N` contains every functional. -/
 theorem eq_top_of_weightSpace_eq_top {x : X} {N : Submodule R (Module.Dual R V)}
     (hN : ∀ φ, φ ∈ N ↔ ∀ y, y ≠ x → ∀ v ∈ weightSpace V π y, φ v = 0)
     (h : weightSpace V π x = ⊤) : N = ⊤ := by
-  classical
   refine eq_top_iff.mpr fun φ _ ↦ (hN φ).mpr fun y hy v hv ↦ ?_
-  have hdisj := (isInternal_weightSpace V π).submodule_iSupIndep.pairwiseDisjoint hy
-  rw [Submodule.disjoint_def.mp hdisj v hv (h ▸ Submodule.mem_top), map_zero]
+  rw [weightSpace_eq_bot_of_eq_top h hy, Submodule.mem_bot] at hv
+  rw [hv, map_zero]
 
 end Functional
 
@@ -291,6 +292,20 @@ theorem finrank_weightSpace_dual (π : C →ₐc[k] MonoidAlgebra k X) (x : X) :
     Module.finrank k (weightSpace (Module.Dual k V) π.toCoalgHom x) =
       Module.finrank k (weightSpace V π.toCoalgHom x⁻¹) :=
   (weightSpaceDualEquiv π x).finrank_eq.trans Subspace.dual_finrank_eq
+
+/-- **Duality inverts the formal character.** Over a field, let `V` be a finite-dimensional
+comodule over a Hopf algebra `C` and `π : C → k[X]` a bialgebra morphism. The formal character of
+the dual of `V`, restricted along `π`, is the formal character of `V`, restricted along `π`, with
+every weight replaced by its inverse. -/
+theorem formalCharacter_dual (π : C →ₐc[k] MonoidAlgebra k X) :
+    letI : Comodule k (MonoidAlgebra k X) V := Comodule.Corestrict π.toCoalgHom
+    letI : Comodule k (MonoidAlgebra k X) (Module.Dual k V) :=
+      Comodule.Corestrict (M := Module.Dual k V) π.toCoalgHom
+    Comodule.formalCharacter k X (Module.Dual k V) =
+      MonoidAlgebra.mapDomain (fun x : X ↦ x⁻¹) (Comodule.formalCharacter k X V) := by
+  let _ : Comodule k (MonoidAlgebra k X) V := Comodule.Corestrict π.toCoalgHom
+  rw [Comodule.corestrict_dual]
+  exact Comodule.formalCharacter_dual
 
 end Field
 

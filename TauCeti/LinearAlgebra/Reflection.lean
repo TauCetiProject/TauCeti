@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -18,6 +19,10 @@ import TauCeti.LinearAlgebra.Dual.Basis
 This file computes the determinant of Mathlib's `Module.reflection` on a finite free module, and
 records that a reflection negates the linear form defining it. Consequently a finite free module
 of positive rank has a linear automorphism of determinant `-1`.
+
+The pre-reflection of an integral character along evaluation at a chosen point can be written
+using natural scalar multiples, as in `AddMonoidHom.preReflection_eval_of_nonneg` and
+`AddMonoidHom.preReflection_eval_of_nonpos`.
 
 It also computes the fixed vectors of a product of reflections `y ↦ y - fᵢ(y) • vᵢ` along
 linearly independent vectors `vᵢ`, each used at most once: they are exactly the common zeros of the
@@ -56,10 +61,51 @@ public section
 
 universe u v
 
+/-- The reflection `y ↦ y - f y • x` is involutive when `f x = 2`.
+This extends `Module.involutive_preReflection` to possibly noncommutative semirings. -/
+theorem LinearMap.involutive_id_sub_smulRight {R M : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M]
+    {f : M →ₗ[R] R} {x : M} (h : f x = 2) :
+    Function.Involutive (LinearMap.id - f.smulRight x : M →ₗ[R] M) := by
+  intro y
+  simp only [LinearMap.sub_apply, LinearMap.id_apply, map_sub]
+  simp [h, two_smul]
+
 namespace Module
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
   {x : M} {f : Module.Dual R M} (h : f x = 2)
+
+/-- If `f x = 1`, applying `preReflection x f` sends every vector into the kernel of `f`. -/
+theorem apply_preReflection_of_eq_one (h : f x = 1) (y : M) :
+    f (preReflection x f y) = 0 := by
+  rw [preReflection_apply, map_sub, map_smul, h, smul_eq_mul, mul_one, sub_self]
+
+/-- A pre-reflection fixes vectors in the kernel of its defining linear form. -/
+theorem preReflection_apply_of_eq_zero {y : M} (h : f y = 0) : preReflection x f y = y := by
+  rw [preReflection_apply, h, zero_smul, sub_zero]
+
+section IntegralCharacters
+
+variable {N : Type*} [AddZeroClass N] {v : N}
+
+/-- For a character with nonnegative value at `v`, pre-reflection subtracts a natural multiple
+of the splitting character. -/
+theorem _root_.AddMonoidHom.preReflection_eval_of_nonneg
+    (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a - (a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
+  simp [Module.preReflection_apply]
+
+/-- For a character with nonpositive value at `v`, pre-reflection adds a natural multiple
+of the splitting character. -/
+theorem _root_.AddMonoidHom.preReflection_eval_of_nonpos
+    (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a + (-a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
+  simp [Module.preReflection_apply]
+
+end IntegralCharacters
 
 /-- The determinant of a module reflection is `-1` on a finite free module. -/
 @[simp]

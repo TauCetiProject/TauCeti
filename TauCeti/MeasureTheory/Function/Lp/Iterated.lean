@@ -213,6 +213,30 @@ theorem eLpNorm_prod_eq_eLpNorm_eLpNorm_left [SFinite μ] [SFinite ν] {f : α �
   (eLpNorm_comp_measurePreserving hf Measure.measurePreserving_swap).symm.trans
     (eLpNorm_prod_eq_eLpNorm_eLpNorm hf.prod_swap)
 
+/-- For `p ≤ q`, the product `Lᵖ` seminorm is bounded by the mixed `Lᵠ(μ; Lᵖ(ν))` seminorm
+of any family representing the sections, times the cost of lowering the outer exponent. -/
+theorem eLpNorm_prod_le_of_ae_eq [SFinite ν] {q : ℝ≥0∞} (hpq : p ≤ q)
+    {f : α × β → ε} {u : α → β → ε} (hf : AEStronglyMeasurable f (μ.prod ν))
+    (hfu : ∀ᵐ x ∂μ, (fun y ↦ f (x, y)) =ᵐ[ν] u x) :
+    eLpNorm f p (μ.prod ν) ≤ eLpNorm (fun x ↦ eLpNorm (u x) p ν) q μ *
+      μ Set.univ ^ (1 / p.toReal - 1 / q.toReal) := by
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hf,
+    ← eLpNorm_congr_ae (hfu.mono fun _ h ↦ eLpNorm_congr_ae h)]
+  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq hf.eLpNorm_prod_right
+
+/-- For `p ≤ q`, the mixed `Lᵖ(μ; Lᵠ(ν))` norm is bounded by the product `Lᵠ` seminorm of
+a joint representative times the cost of lowering the outer exponent. -/
+theorem eNorm_le_of_ae_eq_prod [SFinite ν] {E : Type*} [NormedAddCommGroup E]
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q) {Φ : Lp (Lp E q ν) p μ}
+    {f : α × β → E} (hf : AEStronglyMeasurable f (μ.prod ν))
+    (hΦ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, Φ x y = f (x, y)) :
+    ‖Φ‖ₑ ≤ eLpNorm f q (μ.prod ν) * μ Set.univ ^ (1 / p.toReal - 1 / q.toReal) := by
+  rw [Lp.eNorm_def, eLpNorm_prod_eq_eLpNorm_eLpNorm hf]
+  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq (Lp.aestronglyMeasurable Φ)).trans_eq ?_
+  congr 1
+  rw [← eLpNorm_eNorm _ (Lp.aestronglyMeasurable Φ)]
+  exact eLpNorm_congr_ae (hΦ.mono fun x hx ↦ (Lp.eNorm_def _).trans (eLpNorm_congr_ae hx))
+
 /-- The squared `L²(μ ⊗ ν)` seminorm of an a.e. strongly measurable function is its iterated
 square energy, integrating over the first factor `μ` first. -/
 theorem lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq [SFinite μ] [SFinite ν]

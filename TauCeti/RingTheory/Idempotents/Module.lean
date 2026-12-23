@@ -89,10 +89,12 @@ hypothesis in the intended applications.
   corner functor `M ↦ eM` of Morita theory is built on.
 * `TauCeti.isIdempotentElem_of_smul_eq_self`: an element `e ∈ A` that fixes `S` pointwise and
   annihilates the kernel of `Algebra.lsmul` is automatically idempotent.
-* `TauCeti.IsIndecomposableModule.existsUnique_forall_smul_eq_self`: a central idempotent acts on
-  a module by an idempotent endomorphism, which is `0` or `1` on an indecomposable module, so an
-  indecomposable module is fixed by exactly one term of a complete orthogonal family of central
-  idempotents and killed by the others.
+* `TauCeti.IsIndecomposableModule.forall_smul_eq_zero_or_forall_smul_eq_self`: a central
+  idempotent acts on a module by an idempotent endomorphism, so it acts on an indecomposable module
+  as `0` or as `1`.
+* `TauCeti.IsIndecomposableModule.existsUnique_forall_smul_eq_self`: hence an indecomposable module
+  is fixed by exactly one term of a complete orthogonal family of central idempotents and killed by
+  the others.
 
 ## References
 
@@ -230,7 +232,7 @@ variable {S M R ι : Type*} [Semiring S] [Semiring R]
 /-- An orthogonal idempotent annihilates the piece cut out by any of the others. -/
 theorem smul_eq_zero_of_ne_of_mem_smul_top (he : OrthogonalIdempotents e)
     {i j : ι} (hij : i ≠ j) {x : M} (hx : x ∈ e j • (⊤ : Submodule S M)) : e i • x = 0 :=
-  smul_eq_zero_of_mul_eq_zero_of_mem_smul_top (he.ortho hij) hx
+  smul_eq_zero_of_mul_eq_zero_of_mem_smul (he.ortho hij) hx
 
 /-- The pieces cut out by an orthogonal family are independent: the piece at `i` meets the
 supremum of the others only in `0`, because `eᵢ` fixes the former and kills the latter. -/
@@ -397,32 +399,39 @@ section Indecomposable
 
 variable {A : Type*} [Ring A] {M : Type*} [AddCommGroup M] [Module A M]
 
+/-- **A central idempotent acts on an indecomposable module as `0` or as `1`**: its action is an
+idempotent module endomorphism, and the only idempotent endomorphisms of an indecomposable module
+are `0` and `1`. -/
+theorem IsIndecomposableModule.forall_smul_eq_zero_or_forall_smul_eq_self
+    (hM : IsIndecomposableModule A M) {z : A} (hz : z ∈ Set.center A) (hi : IsIdempotentElem z) :
+    (∀ m : M, z • m = 0) ∨ ∀ m : M, z • m = m := by
+  refine (hM.eq_zero_or_eq_one_of_isIdempotentElem (f := .smulLeft z hz) <|
+    LinearMap.ext fun m ↦ by simp [Module.End.smulLeft_apply, smul_smul, hi.eq]).imp
+    (fun h m ↦ ?_) fun h m ↦ ?_ <;>
+  simpa [Module.End.smulLeft_apply] using LinearMap.congr_fun h m
+
 /-- **An indecomposable module lies over exactly one central idempotent of a decomposition.**
-Each central idempotent `e i` acts on `M` by an idempotent module endomorphism, which is `0` or
-`1` because `M` is indecomposable. Not all of them act by `0`, because they sum to `1` and `M` is
-nonzero, and two of them cannot act by `1`, because their product is `0` (P. Webb, *A Course in
-Finite Group Representation Theory*, Corollary 12.1.3). -/
+Each central idempotent `e i` acts on `M` as `0` or as `1`, because `M` is indecomposable. Not all
+of them act by `0`, because they sum to `1` and `M` is nonzero, and two of them cannot act by `1`,
+because their product is `0` (P. Webb, *A Course in Finite Group Representation Theory*,
+Corollary 12.1.3). -/
 theorem IsIndecomposableModule.existsUnique_forall_smul_eq_self (hM : IsIndecomposableModule A M)
     {ι : Type*} [Fintype ι] {e : ι → A} (he : CompleteOrthogonalIdempotents e)
     (hc : ∀ i, e i ∈ Set.center A) :
     ∃! i, ∀ m : M, e i • m = m := by
   have : Nontrivial M := hM.nontrivial
-  obtain ⟨φ, hφe⟩ : ∃ φ : ι → Module.End A M, ∀ i m, φ i m = e i • m :=
-    ⟨fun i ↦ .smulLeft (e i) (hc i), fun i m ↦ Module.End.smulLeft_apply ..⟩
-  have hφ (i : ι) : φ i = 0 ∨ φ i = 1 := hM.eq_zero_or_eq_one_of_isIdempotentElem <|
-    LinearMap.ext fun m ↦ by rw [mul_apply_eq_comp, hφe, hφe, smul_smul, (he.idem i).eq]
-  have hφ₁ (i : ι) : φ i = 1 ↔ ∀ m : M, e i • m = m := by
-    simp only [LinearMap.ext_iff, hφe, one_apply_eq_self]
   obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  have hex : ∃ i, φ i = 1 := by
-    by_contra! h
+  have hex : ∃ i, ∀ m : M, e i • m = m := by
+    by_contra h
     refine hm ?_
     calc m = (∑ i, e i) • m := by rw [he.complete, one_smul]
-      _ = ∑ i, φ i m := by simp only [Finset.sum_smul, hφe]
-      _ = 0 := Finset.sum_eq_zero fun i _ ↦ by rw [(hφ i).resolve_right (h i), LinearMap.zero_apply]
+      _ = ∑ i, e i • m := Finset.sum_smul ..
+      _ = 0 := Finset.sum_eq_zero fun i _ ↦
+        ((hM.forall_smul_eq_zero_or_forall_smul_eq_self (hc i) (he.idem i)).resolve_right
+          fun hi ↦ h ⟨i, hi⟩) m
   obtain ⟨i, hi⟩ := hex
-  refine ⟨i, (hφ₁ i).mp hi, fun j hj ↦ by_contra fun hji ↦ hm ?_⟩
-  calc m = e j • e i • m := by rw [(hφ₁ i).mp hi, hj]
+  refine ⟨i, hi, fun j hj ↦ by_contra fun hji ↦ hm ?_⟩
+  calc m = e j • e i • m := by rw [hi, hj]
     _ = 0 := by rw [smul_smul, he.ortho hji, zero_smul]
 
 end Indecomposable
@@ -695,9 +704,9 @@ def smulTopProdEquiv (he : IsIdempotentElem e) {f : A} (hsum : e + f = 1) :
     ((e • (⊤ : Submodule S M)).subtype.coprod (f • (⊤ : Submodule S M)).subtype)
     (LinearMap.ext ?_) (LinearMap.ext ?_)
   · rintro ⟨x, y⟩
-    have hx : f • (x : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul_top
+    have hx : f • (x : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul
       (hcompl.symm ▸ he.one_sub_mul_self) x.property
-    have hy : e • (y : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul_top
+    have hy : e • (y : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul
       (hcompl.symm ▸ he.mul_one_sub_self) y.property
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;>
       simp [he.smul_eq_self_of_mem_smul_top x.property, hf.smul_eq_self_of_mem_smul_top y.property,

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
-public import TauCeti.LinearAlgebra.TensorProduct.Homology
+public import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Canonical
 
 import TauCeti.RingTheory.Flat.Extensions
 
@@ -51,83 +50,7 @@ variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
 
 variable {i' i j : ι} (hi' : c.prev i = i') (hij : c.next i = j)
 
-private theorem extendScalarsTmul_mem_ker (S : Type u) [CommRing S] [Algebra R S]
-    (s : S) (z : LinearMap.ker (K.d i j).hom) :
-    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (K.X i)).inv (s ⊗ₜ[R] z.val) ∈
-      LinearMap.ker ((ModuleCat.extendScalars (algebraMap R S)).map (K.d i j)).hom := by
-  rw [LinearMap.mem_ker]
-  -- Viewing the differential as a function exposes the composite needed for naturality.
-  change (ModuleCat.extendScalars (algebraMap R S)).map (K.d i j)
-    ((ModuleCat.extendScalarsAlgebraMapIso (S := S) (K.X i)).inv (s ⊗ₜ[R] z.val)) = 0
-  rw [← ModuleCat.comp_apply, ← ModuleCat.extendScalarsAlgebraMapIso_inv_naturality,
-    ModuleCat.comp_apply, ModuleCat.ofHom_apply, LinearMap.baseChange_tmul,
-    LinearMap.mem_ker.1 z.property, tmul_zero]
-  exact map_zero (ModuleCat.extendScalarsAlgebraMapIso (S := S) (K.X j)).inv.hom
-
-/-- A pure tensor of a scalar and a cycle, regarded as a cycle in the extended complex. -/
-def extendScalarsTmulCycle (S : Type u) [CommRing S] [Algebra R S]
-    (s : S) (z : LinearMap.ker (K.d i j).hom) :
-    LinearMap.ker ((ModuleCat.extendScalars (algebraMap R S)).map (K.d i j)).hom :=
-  ⟨(ModuleCat.extendScalarsAlgebraMapIso (S := S) (K.X i)).inv (s ⊗ₜ[R] z.val),
-    K.extendScalarsTmul_mem_ker S s z⟩
-
-/-- The underlying value of the extended cycle is the inverse image of the pure tensor. -/
-@[simp]
-theorem extendScalarsTmulCycle_val
-    (S : Type u) [CommRing S] [Algebra R S] (s : S) (z : LinearMap.ker (K.d i j).hom) :
-    (K.extendScalarsTmulCycle S s z).val =
-      (ModuleCat.extendScalarsAlgebraMapIso (S := S) (K.X i)).inv (s ⊗ₜ[R] z.val) :=
-  (rfl)
-
-/-- In the tensor model the extended cycle is the pure tensor of the scalar and the cycle. -/
-theorem extendScalarsAlgebraMapIso_hom_extendScalarsTmulCycle
-    (S : Type u) [CommRing S] [Algebra R S] (s : S) (z : LinearMap.ker (K.d i j).hom) :
-    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (K.X i)).hom
-        (K.extendScalarsTmulCycle S s z).val = s ⊗ₜ[R] z.val := by
-  rw [K.extendScalarsTmulCycle_val]
-  exact (ModuleCat.extendScalarsAlgebraMapIso (S := S) (K.X i)).toLinearEquiv
-    |>.apply_symm_apply _
-
 include hi' hij
-
-/-- The comparison from scalar extension of homology to homology after scalar extension.
-It is the tensor-product comparison transported along the kernel-modulo-image equivalences. -/
-def homologyBaseChange (S : Type u) [CommRing S] [Algebra R S] :
-    S ⊗[R] K.homology i →ₗ[S]
-      (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K).homology i :=
-  (K.homologyExtendScalarsLinearEquiv S hi' hij).symm.toLinearMap ∘ₗ
-    LinearMap.homologyBaseChange S (K.d i' i).hom (K.d i j).hom ∘ₗ
-      (LinearEquiv.baseChange R S _ _ (K.homologyLinearEquiv hi' hij)).toLinearMap
-
-/-- The base-change map sends a pure tensor with the homology class of a cycle to the homology
-class of the corresponding tensor cycle. -/
-@[simp]
-theorem homologyBaseChange_tmul_moduleCatKerHomologyClass
-    (S : Type u) [CommRing S] [Algebra R S] (s : S) (z : LinearMap.ker (K.d i j).hom) :
-    K.homologyBaseChange hi' hij S (s ⊗ₜ[R] K.moduleCatKerHomologyClass hij z) =
-      moduleCatKerHomologyClass
-        (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K)
-        hij (K.extendScalarsTmulCycle S s z) := by
-  simp only [homologyBaseChange, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.baseChange_tmul]
-  apply K.homologyExtendScalarsLinearEquiv_symm_apply
-  simp only [LinearMap.coe_homologyBaseChange_tmul,
-    K.coe_homologyLinearEquiv_moduleCatKerHomologyClass, LinearMap.cokernelBaseChangeEquiv_tmul,
-    K.extendScalarsAlgebraMapIso_hom_extendScalarsTmulCycle]
-
-/-- Bijectivity of the comparison can be checked in the kernel-modulo-image model. -/
-theorem homologyBaseChange_bijective_iff (S : Type u) [CommRing S] [Algebra R S] :
-    Function.Bijective (K.homologyBaseChange hi' hij S) ↔
-      Function.Bijective (LinearMap.homologyBaseChange S (K.d i' i).hom (K.d i j).hom) :=
-  ((K.homologyExtendScalarsLinearEquiv S hi' hij).symm.bijective.of_comp_iff' _).trans
-    ((LinearEquiv.baseChange R S _ _ (K.homologyLinearEquiv hi' hij)).bijective.of_comp_iff _)
-
-/-- Surjectivity of the comparison can be checked in the kernel-modulo-image model. -/
-theorem homologyBaseChange_surjective_iff (S : Type u) [CommRing S] [Algebra R S] :
-    Function.Surjective (K.homologyBaseChange hi' hij S) ↔
-      Function.Surjective (LinearMap.homologyBaseChange S (K.d i' i).hom (K.d i j).hom) := by
-  simp only [homologyBaseChange, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    EquivLike.comp_surjective, EquivLike.surjective_comp]
 
 /-- **Homology commutes with base change when the next cokernel is flat.** If `K.X j` and the
 cokernel `K.X j ⧸ range d` of the differential `d : K.X i → K.X j` are flat, then for every

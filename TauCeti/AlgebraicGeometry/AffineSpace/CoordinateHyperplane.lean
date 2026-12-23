@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -39,6 +40,13 @@ noncomputable def coordHyperplane {σ : Type u} (i : σ) : (𝔸(σ; S)).IdealSh
 theorem coordHyperplane_def {σ : Type u} (i : σ) :
     coordHyperplane S i = Scheme.IdealSheafData.ofIdealTop (Ideal.span {AffineSpace.coord S i}) :=
   (rfl)
+
+open Scheme.IdealSheafData in
+/-- Pullback of a coordinate hyperplane is cut out by the pulled-back coordinate. -/
+theorem comap_coordHyperplane_eq_ofIdealTop {S Y : Scheme.{u}} {σ : Type u} (i : σ)
+    (f : Y ⟶ 𝔸(σ; S)) :
+    (coordHyperplane S i).comap f = ofIdealTop (Ideal.span {f.appTop (coord S i)}) := by
+  rw [coordHyperplane_def, comap_ofIdealTop, Ideal.map_span, Set.image_singleton]
 
 /-- Pulling back a coordinate hyperplane along base change `𝔸(σ; S) ⟶ 𝔸(σ; T)` gives the
 corresponding coordinate hyperplane over `S`. -/
@@ -91,11 +99,8 @@ private theorem isPullback_coordStratumι :
     ext i
     rw [AffineSpace.toSpecMvPolyIntEquiv_comp, AffineSpace.toSpecMvPolyIntEquiv_comp]
     rw [← AffineSpace.coord, coordStratumι_appTop_coord, AffineSpace.toSpecMvPolyIntEquiv_apply]
-    have hnat : (Spec.map φ).appTop ((Scheme.ΓSpecIso _).inv (.X i)) =
-        (Scheme.ΓSpecIso _).inv (coordStratumRingHom J (.X i)) := by
-      rw [← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply]
-      simp only [φ, ConcreteCategory.hom_ofHom]
-    rw [hnat]
+    rw [Spec.map_appTop_ΓSpecIso_inv]
+    simp only [φ, ConcreteCategory.hom_ofHom]
     by_cases hi : i ∈ J
     · have hnot : i ∉ Set.range (Subtype.val : {j : σ // j ∉ J} → σ) := by
         rintro ⟨⟨j, hj⟩, rfl⟩

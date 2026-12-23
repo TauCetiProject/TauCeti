@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
@@ -21,7 +22,10 @@ import TauCeti.MeasureTheory.Integral.OddSymmetric
 # Integration on groups
 
 Integrating against an inverse measure is equivalent to precomposing the integrand with
-inversion. This transports integrals between left and right Haar measures.
+inversion (`TauCeti.integral_inv_measure`), and integrating against a negated measure to
+precomposing it with negation (`TauCeti.integral_neg_measure`). This transports integrals between
+left and right Haar measures. In particular, reflecting a law on `ℝ` preserves its second moment
+(`TauCeti.integral_sq_neg_measure`).
 
 For a measure invariant under addition, an integral over a ball can be translated to a ball
 about the origin, and the integral of a translate of a function over a ball is the integral of
@@ -62,6 +66,7 @@ need to be measurable.
 
 ## Main declarations
 
+* `TauCeti.integral_sq_neg_measure`: reflecting a law on `ℝ` preserves its second moment.
 * `TauCeti.integral_comp_add_sub_mul_eq`: moving a translation of an integrable function
   onto an a.e. strongly measurable, essentially bounded function inside an integral.
 * `TauCeti.setIntegral_ball_eq_setIntegral_ball_zero_add`: translating a ball integral to the
@@ -116,12 +121,30 @@ namespace TauCeti
 
 /-- An integral against `μ.inv` is an integral against `μ` with the argument inverted.
 This orientation removes the inverse measure and needs no integrability assumption. -/
+@[to_additive
+  /-- An integral against `μ.neg` is an integral against `μ` with the argument negated.
+  This orientation removes the negated measure and needs no integrability assumption. -/]
 theorem integral_inv_measure {G E : Type*} [MeasurableSpace G] [InvolutiveInv G]
     [MeasurableInv G] [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : G → E) (μ : Measure G) :
     ∫ x, f x ∂μ.inv = ∫ x, f x⁻¹ ∂μ := by
   rw [Measure.inv_def]
   exact integral_map_equiv (MeasurableEquiv.inv G) f
+
+/-- Reflecting a law on `ℝ` preserves its second moment. -/
+@[simp]
+theorem integral_sq_neg_measure (μ : Measure ℝ) : ∫ x, x ^ 2 ∂μ.neg = ∫ x, x ^ 2 ∂μ := by
+  simp [integral_neg_measure]
+
+/-- The integral of a compactly supported continuous function varies continuously
+under right translation of its argument. -/
+theorem continuous_integral_apply_mul {G E : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure G} [IsFiniteMeasureOnCompacts μ]
+    {f : G → E} (hf : Continuous f) (hs : HasCompactSupport f) :
+    Continuous (fun a : G ↦ ∫ x, f (x * a) ∂μ) := by
+  have h := continuous_integral_apply_inv_mul (μ := μ.inv) hf hs
+  simpa only [integral_inv_measure, inv_inv] using h
 
 /-- For a measure invariant under right addition, integrating the translate `y ↦ f (y + a)` over
 `ball x₀ R` is integrating `f` over the translated ball `ball (x₀ + a) R`. No integrability

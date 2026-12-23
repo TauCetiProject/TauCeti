@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 import TauCeti.MeasureTheory.Measure.SmallPartition
 
 /-!
@@ -48,6 +49,11 @@ portmanteau API and is useful when localizing locally finite measures.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
+* `MeasureTheory.ProbabilityMeasure.measure_compl_eq_zero_of_tendsto` — if a weakly convergent
+  family of probability measures is eventually carried by a closed set, so is its limit.
+* `MeasureTheory.ProbabilityMeasure.tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero` — weak
+  convergence of probability measures eventually carried by `K` yields convergence within the
+  closed set of probability measures carried by `closure K`.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport`
   — on a finite-dimensional real normed space, smooth compactly supported test functions determine
   weak convergence of probability measures.
@@ -333,6 +339,25 @@ theorem eventually_measure_pos_of_tendsto_of_mem_support (h : Tendsto μs L (�
   filter_upwards [eventually_lt_of_lt_liminf
     (hpos.trans_le (le_liminf_measure_open_of_tendsto h hV))] with i hi
   exact hi.trans_le (measure_mono hVU)
+
+/-- If a weakly convergent filter of probability measures is eventually carried by a closed set `K`,
+then the limit measure is also carried by `K`. -/
+theorem measure_compl_eq_zero_of_tendsto [L.NeBot] {K : Set Ω} (hK : IsClosed K)
+    (hμs : ∀ᶠ i in L, (μs i : Measure Ω) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
+    (μ : Measure Ω) Kᶜ = 0 :=
+  FiniteMeasure.measure_compl_eq_zero_of_tendsto (μs := fun i ↦ (μs i).toFiniteMeasure)
+    (μ := μ.toFiniteMeasure) hK hμs ((tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds L).1 hlim)
+
+/-- Weak convergence of probability measures eventually carried by `K` yields convergence within
+the closed set of probability measures carried by `closure K`. -/
+theorem tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero [L.NeBot] {K : Set Ω}
+    (hμs : ∀ᶠ i in L, (μs i : Measure Ω) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
+    (μ : Measure Ω) (closure K)ᶜ = 0 ∧
+      Tendsto μs L (𝓝[{ν : ProbabilityMeasure Ω | (ν : Measure Ω) (closure K)ᶜ = 0}] μ) := by
+  have hμs_cl : ∀ᶠ i in L, (μs i : Measure Ω) (closure K)ᶜ = 0 :=
+    hμs.mono fun i hi ↦ measure_mono_null (compl_subset_compl.mpr subset_closure) hi
+  exact ⟨measure_compl_eq_zero_of_tendsto isClosed_closure hμs_cl hlim,
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim hμs_cl⟩
 
 end Support
 

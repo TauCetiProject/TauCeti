@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.RootString.Basic
 public import TauCeti.RingTheory.Nilpotent.BaseChangeAction
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # The Chevalley commutator relation for the chain `β`, `α + β`, `2α + β`
@@ -19,10 +20,9 @@ x * y = y * x + z,   x * z = z * x + 2 • w,
 ```
 
 `w` commuting with `x` and `y` commuting with `z`. These relations also imply that `z` commutes
-with `w`. The integral divided-power exponentials of the four elements act on `R ⊗[ℤ] M` over
-every commutative ring
-`R`, by `TauCeti.baseChangeExp`. The main result below is the **Chevalley commutator relation for
-the chain `β`, `α + β`, `2α + β`**
+with `w`. Suppose the divided powers of all four elements preserve `M`. Their integral
+exponentials `TauCeti.baseChangeExp` act on `R ⊗[ℤ] M` over every commutative ring `R` and
+satisfy the following Chevalley commutator relation without any nilpotence assumption.
 
 ```text
 E_x(t) E_y(u) = E_y(u) E_z(t * u) E_w(t ^ 2 * u) E_x(t).
@@ -36,12 +36,10 @@ which is `TauCeti.baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul` 
 `TauCeti.baseChangeExp_mul_baseChangeExp_of_commutator_eq`. The parameter of the extra factor is
 `t ^ 2 * u`, matching the exponents `(i, j) = (2, 1)` of the root `2 α + β`.
 
-Nothing here divides by a factorial in `R`, so the relation holds over a ring of arbitrary
-characteristic. The whole point is the coefficient-one straightening rule
-`TauCeti.Associative.dividedPower_mul_dividedPower_of_commutator_eq_two_nsmul`; the exponential
-identity is its generating-function form, and the parameters `u`, `t * u`, `t ^ 2 * u`, `t` are
-exactly the four
-monomials `u ^ a (t u) ^ b (t ^ 2 u) ^ c t ^ q` into which `t ^ m u ^ n` factors.
+If `x` or `y` is non-nilpotent, its finite exponential vanishes. Otherwise the bracket
+relations force `z` and `w` to be nilpotent as well. The identity is the generating-function
+form of `TauCeti.Associative.dividedPower_mul_dividedPower_of_commutator_eq_two_nsmul` and
+requires no division by factorials in `R`.
 
 ## Main results
 
@@ -105,57 +103,12 @@ theorem integralDividedPower_mul_integralDividedPower_of_commutator_eq_two_nsmul
 
 /-! ## The generating-function form of the straightening rule -/
 
-/-- Summing over the truncated region `{(m, n, b, c) | m, n < N, (b, c) ∈ chainLeTwoIndex m n}` is
-the same as summing over the slice `{(a, b, c, q) | a + b + c < N, q + b + 2c < N}` of the
-hypercube, the summand transported along `(m, n, b, c) ↦ (n - b - c, b, c, m - b - 2c)`. For `N = 0`
-both sides are empty sums.
-
-This is the four-variable analogue of `Finset.sum_range_min_diag_flip` in
-`TauCeti.Algebra.BigOperators.Finset.Range`, whose name it follows: the inner index set is
-`Associative.chainLeTwoIndex m n` rather than `range (min m n + 1)`, and the image is a slice of the
-hypercube rather than of the cube. -/
-private theorem sum_chainLeTwoIndex_diag_flip {B : Type*} [AddCommMonoid B] (F : ℕ × ℕ × ℕ × ℕ → B)
-    (N : ℕ) : ∑ v ∈ (range N ×ˢ range N).sigma (fun mn => Associative.chainLeTwoIndex mn.1 mn.2),
-        F (v.1.2 - v.2.1 - v.2.2, v.2.1, v.2.2, v.1.1 - v.2.1 - 2 * v.2.2) =
-      ∑ v ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N with
-        v.1 + v.2.1 + v.2.2.1 < N ∧ v.2.2.2 + v.2.1 + 2 * v.2.2.1 < N, F v := by
-  refine Finset.sum_nbij'
-    (fun v => (v.1.2 - v.2.1 - v.2.2, v.2.1, v.2.2, v.1.1 - v.2.1 - 2 * v.2.2))
-    (fun v => ⟨(v.2.2.2 + v.2.1 + 2 * v.2.2.1, v.1 + v.2.1 + v.2.2.1), (v.2.1, v.2.2.1)⟩)
-    ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨⟨m, n⟩, b, c⟩ hv
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainLeTwoIndex] at hv
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-    omega
-  · rintro ⟨a, b, c, q⟩ hv
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hv
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainLeTwoIndex]
-    omega
-  · rintro ⟨⟨m, n⟩, b, c⟩ hv
-    obtain ⟨h1, h2⟩ := Associative.mem_chainLeTwoIndex.mp (Finset.mem_sigma.mp hv).2
-    -- Restate the two bounds with the pair projections reduced, so that `omega` can use them.
-    have hbn : b + c ≤ n := h1
-    have hbm : b + 2 * c ≤ m := h2
-    have e1 : m - b - 2 * c + b + 2 * c = m := by omega
-    have e2 : n - b - c + b + c = n := by omega
-    simp [e1, e2]
-  · rintro ⟨a, b, c, q⟩ _
-    have e1 : a + b + c - b - c = a := by omega
-    have e2 : q + b + 2 * c - b - 2 * c = q := by omega
-    simp [e1, e2]
-  · rintro ⟨⟨m, n⟩, b, c⟩ _
-    rfl
-
--- The combinatorial core: a truncated left factor times a truncated right factor is the reordered
--- quadruple product, once the truncation is wide enough that the reindexed hypercube contains no
--- extra nonzero terms. The reindexing is `(m, n, b, c) ↦ (n - b - c, b, c, m - b - 2c)`, and the
--- monomial `t ^ m u ^ n` factors accordingly as `u ^ a (t u) ^ b (t ^ 2 u) ^ c t ^ q`. The proof
--- is the four-factor analogue of the class-two argument in
--- `Finset.sum_smul_mul_sum_smul_of_mul_eq_sum`, and follows it step for step.
-private theorem sum_smul_mul_sum_smul_of_chainLeTwoOrder {R : Type*} [CommRing R]
-    {B : Type*} [Ring B] [Algebra R B] (Dx Dy Dz Dw : ℕ → B) (N : ℕ)
+/-- The finite generating-function identity for the `chainLeTwoIndex` straightening rule.
+The correction terms of degrees `b, c` contribute `b + 2c` powers of `t` and `b + c` of `u`. -/
+private theorem sum_smul_mul_sum_smul_of_chainLeTwoOrder {R : Type*} [CommMonoid R]
+    {B : Type*} [NonUnitalNonAssocSemiring B] [DistribSMul R B] [IsScalarTower R R B]
+    [IsScalarTower R B B] [SMulCommClass R B B]
+    (Dx Dy Dz Dw : ℕ → B) (N : ℕ)
     (hno : ∀ m n, Dx m * Dy n =
       ∑ p ∈ Associative.chainLeTwoIndex m n,
         Dy (n - p.1 - p.2) * Dz p.1 * Dw p.2 * Dx (m - p.1 - 2 * p.2))
@@ -165,53 +118,20 @@ private theorem sum_smul_mul_sum_smul_of_chainLeTwoOrder {R : Type*} [CommRing R
     (∑ m ∈ range N, t ^ m • Dx m) * (∑ n ∈ range N, u ^ n • Dy n) =
       (∑ a ∈ range N, u ^ a • Dy a) * (∑ b ∈ range N, (t * u) ^ b • Dz b) *
         (∑ c ∈ range N, (t ^ 2 * u) ^ c • Dw c) * (∑ q ∈ range N, t ^ q • Dx q) := by
-  classical
-  set G : ℕ × ℕ × ℕ × ℕ → B := fun v =>
-    (u ^ v.1 * (t * u) ^ v.2.1 * (t ^ 2 * u) ^ v.2.2.1 * t ^ v.2.2.2) •
-      (Dy v.1 * Dz v.2.1 * Dw v.2.2.1 * Dx v.2.2.2) with hG
-  -- Step 1: expand the reordered product over the full hypercube of indices.
-  have hbox : ∑ v ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N, G v =
-      (∑ a ∈ range N, u ^ a • Dy a) * (∑ b ∈ range N, (t * u) ^ b • Dz b) *
-        (∑ c ∈ range N, (t ^ 2 * u) ^ c • Dw c) * (∑ q ∈ range N, t ^ q • Dx q) := by
-    rw [mul_assoc, mul_assoc, Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_mul_sum]
-    simp only [hG, Finset.sum_product, Finset.mul_sum, smul_mul_smul_comm, mul_assoc]
-  -- Step 2: expand the original product over the reindexing domain.
-  have hsrc : ∑ v ∈ (range N ×ˢ range N).sigma
-        (fun mn => Associative.chainLeTwoIndex mn.1 mn.2),
-        (t ^ v.1.1 * u ^ v.1.2) •
-          (Dy (v.1.2 - v.2.1 - v.2.2) * Dz v.2.1 * Dw v.2.2 *
-            Dx (v.1.1 - v.2.1 - 2 * v.2.2)) =
-      (∑ m ∈ range N, t ^ m • Dx m) * (∑ n ∈ range N, u ^ n • Dy n) := by
-    rw [Finset.sum_sigma, Finset.sum_mul_sum]
-    simp only [Finset.sum_product, smul_mul_smul_comm, hno, Finset.smul_sum]
-  -- Step 3: the reindexing itself, onto the part of the hypercube it covers.
-  have hbij : ∑ v ∈ (range N ×ˢ range N).sigma
-        (fun mn => Associative.chainLeTwoIndex mn.1 mn.2),
-        (t ^ v.1.1 * u ^ v.1.2) •
-          (Dy (v.1.2 - v.2.1 - v.2.2) * Dz v.2.1 * Dw v.2.2 *
-            Dx (v.1.1 - v.2.1 - 2 * v.2.2)) =
-      ∑ v ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N with
-        v.1 + v.2.1 + v.2.2.1 < N ∧ v.2.2.2 + v.2.1 + 2 * v.2.2.1 < N, G v := by
-    rw [← sum_chainLeTwoIndex_diag_flip G N]
-    refine Finset.sum_congr rfl ?_
-    -- On the region `m = q + (b + 2c)`, `n = a + (b + c)`, so the scalar `t ^ m * u ^ n` is `G`'s
-    -- `u ^ a * (t * u) ^ b * (t ^ 2 * u) ^ c * t ^ q`.
-    rintro ⟨⟨m, n⟩, b, c⟩ hv
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainLeTwoIndex] at hv
-    obtain ⟨a, rfl⟩ : ∃ a, n = a + (b + c) := ⟨n - b - c, by omega⟩
-    obtain ⟨q, rfl⟩ : ∃ q, m = q + (b + 2 * c) := ⟨m - b - 2 * c, by omega⟩
-    have h1 : a + (b + c) - b - c = a := by omega
-    have h2 : q + (b + 2 * c) - b - 2 * c = q := by omega
-    simp only [hG, h1, h2]
-    congr 1
+  rw [sum_mul_sum]
+  simp only [smul_mul_smul_comm, hno, smul_sum]
+  rw [sum_range_weighted_diag_flip_of_eq_zero (range N ×ˢ range N)
+    (fun ⟨b, c⟩ => b + 2 * c) (fun ⟨b, c⟩ => b + c)]
+  · conv_rhs => simp only [sum_mul_sum, ← sum_product']
+    simp only [sum_product, smul_mul_smul_comm, Nat.sub_sub, Nat.add_sub_cancel]
     simp only [mul_pow, pow_add, pow_mul]
-    ring
-  -- Step 4: off that part the summand vanishes, so the slice already carries the whole sum.
-  rw [← hsrc, hbij, ← hbox]
-  exact Finset.sum_filter_of_ne fun v _ hne => by
-    by_contra h
-    exact hne (by simp [hG, hzero v.1 v.2.1 v.2.2.1 v.2.2.2 (by omega)])
+    simp only [mul_assoc, mul_left_comm, mul_comm]
+  · rintro m hm n hn ⟨b, c⟩
+    simp only [Associative.mem_chainLeTwoIndex, mem_product, mem_range]
+    omega
+  · rintro a _ ⟨b, c⟩ _ q _ h
+    dsimp only at h
+    simp only [Nat.sub_sub, Nat.add_sub_cancel, hzero a b c q (by omega), smul_zero]
 
 /-! ## The Chevalley commutator relation -/
 
@@ -221,6 +141,7 @@ variable {R : Type v} [CommRing R] [Algebra ℤ R]
 
 -- Match tensor products to the module structure carried by the explicit `ℤ`-algebra.
 attribute [local instance high] Algebra.toModule
+attribute [local instance] HasUniqueDiv.of_module_rat
 
 /-- **The Chevalley commutator relation for the chain `β`, `α + β`, `2α + β`.** If
 `x * y = y * x + z` and `x * z = z * x + 2 • w`, with `w` commuting with `x` and `y` commuting
@@ -231,11 +152,11 @@ with `z`, then over every commutative ring `R` the integral divided-power expone
 E_x(t) E_y(u) = E_y(u) E_z(t * u) E_w(t ^ 2 * u) E_x(t).
 ```
 
-No factorial is inverted in `R`: the relation holds in every characteristic. -/
+The relation holds in every characteristic. If either input is non-nilpotent,
+both products vanish. -/
 theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul
     {x y z w : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : Commute x w) (hyz : Commute y z)
-    (hx : IsNilpotent x) (hy : IsNilpotent y) (hz : IsNilpotent z)
     (hMx : ∀ n, ∀ v ∈ M, Associative.dividedPower n x • v ∈ M)
     (hMy : ∀ n, ∀ v ∈ M, Associative.dividedPower n y • v ∈ M)
     (hMz : ∀ n, ∀ v ∈ M, Associative.dividedPower n z • v ∈ M)
@@ -244,22 +165,23 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul
     baseChangeExp x M hMx t * baseChangeExp y M hMy u =
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) * baseChangeExp x M hMx t := by
-  classical
-  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul
-    (R := ℚ) (c := 2) hxy (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz)
-    hyz (isUnit_iff_ne_zero.mpr (by norm_num))
+  by_cases hx : IsNilpotent x
+  case neg => rw [baseChangeExp_eq_zero_of_not_isNilpotent hx, zero_mul, mul_zero]
+  by_cases hy : IsNilpotent y
+  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
-  obtain ⟨kz, hkz⟩ := hz
-  obtain ⟨kw, hkw⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hxz hxw hzw ⟨kx, hkx⟩
-  set N := kx + ky + kz + 2 * kw
-  have hxN : x ^ N = 0 := pow_eq_zero_of_le (by omega) hkx
-  have hyN : y ^ N = 0 := pow_eq_zero_of_le (by omega) hky
-  have hzN : z ^ N = 0 := pow_eq_zero_of_le (by omega) hkz
-  have hwN : w ^ N = 0 := pow_eq_zero_of_le (by omega) hkw
-  rw [baseChangeExp_of_pow_eq_zero x M hMx hxN, baseChangeExp_of_pow_eq_zero y M hMy hyN,
-    baseChangeExp_of_pow_eq_zero z M hMz hzN, baseChangeExp_of_pow_eq_zero w M hMw hwN]
+  -- Both commutators are killed by the same exponent as x.
+  have h2 : IsSMulRegular A (2 : ℕ) := .nat_of_hasUniqueDiv two_ne_zero
+  have hreg : IsSMulRegular A kx.factorial := .nat_of_hasUniqueDiv kx.factorial_ne_zero
+  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz h2
+  have hkz := Associative.pow_eq_zero_of_commutator_eq hxy hyz hkx hreg
+  have hkw := Associative.pow_eq_zero_of_commutator_eq_smul hxz hzw hkx h2 hreg
+  let N := 4 * kx + ky
+  rw [baseChangeExp_of_pow_eq_zero x M hMx (k := N) (pow_eq_zero_of_le (by omega) hkx),
+    baseChangeExp_of_pow_eq_zero y M hMy (k := N) (pow_eq_zero_of_le (by omega) hky),
+    baseChangeExp_of_pow_eq_zero z M hMz (k := N) (pow_eq_zero_of_le (by omega) hkz),
+    baseChangeExp_of_pow_eq_zero w M hMw (k := N) (pow_eq_zero_of_le (by omega) hkw)]
   refine sum_smul_mul_sum_smul_of_chainLeTwoOrder (R := R)
     (fun n => (integralDividedPower x M n (hMx n)).baseChange R)
     (fun n => (integralDividedPower y M n (hMy n)).baseChange R)
@@ -272,31 +194,22 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul
         hMx hMy hMz hMw m n)
     simp only [map_mul, map_sum] at h
     exact h
-  · -- Outside the truncation the reordered quadruple has a vanishing factor.
-    have hvx := forall_baseChange_integralDividedPower_eq_zero_of_le (R := R) x M hMx hkx
-    have hvy := forall_baseChange_integralDividedPower_eq_zero_of_le (R := R) y M hMy hky
-    have hvz := forall_baseChange_integralDividedPower_eq_zero_of_le (R := R) z M hMz hkz
-    have hvw := forall_baseChange_integralDividedPower_eq_zero_of_le (R := R) w M hMw hkw
-    rintro a b c q (habc | hqbc)
-    · rcases le_or_gt ky a with ha | ha
-      · rw [hvy a ha, zero_mul, zero_mul, zero_mul]
-      · rcases le_or_gt kz b with hb | hb
-        · rw [hvz b hb, mul_zero, zero_mul, zero_mul]
-        · rw [hvw c (by omega), mul_zero, zero_mul]
-    · rcases le_or_gt kx q with hq | hq
-      · rw [hvx q hq, mul_zero]
-      · rcases le_or_gt kz b with hb | hb
-        · rw [hvz b hb, mul_zero, zero_mul, zero_mul]
-        · rw [hvw c (by omega), mul_zero, zero_mul]
+  · intro a b c q h
+    -- Outside the truncation one of the four divided powers vanishes.
+    have hv : ky ≤ a ∨ kx ≤ b ∨ kx ≤ c ∨ kx ≤ q := by omega
+    rcases hv with ha | hb | hc | hq
+    · simp [baseChange_integralDividedPower_eq_zero_of_le y M (hMy a) hky ha]
+    · simp [baseChange_integralDividedPower_eq_zero_of_le z M (hMz b) hkz hb]
+    · simp [baseChange_integralDividedPower_eq_zero_of_le w M (hMw c) hkw hc]
+    · simp [baseChange_integralDividedPower_eq_zero_of_le x M (hMx q) hkx hq]
 
-/-- The conjugation form of the Chevalley commutator relation for the chain
-`β`, `α + β`, `2α + β`:
-conjugating the one-parameter subgroup of `y` by that of `x` multiplies it by the one-parameter
-subgroups of `z` and of `w`, at the parameters `t * u` and `t ^ 2 * u`. -/
+/-- Conjugating the exponential of `y` by the exponential of `x` introduces the factors for
+`z` and `w` at parameters `t * u` and `t ^ 2 * u`. Only when `y` is nilpotent must `x` be
+nilpotent, since both sides vanish when `y` is non-nilpotent. -/
 theorem baseChangeExp_conj_of_commutator_eq_two_nsmul
     {x y z w : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : Commute x w) (hyz : Commute y z)
-    (hx : IsNilpotent x) (hy : IsNilpotent y) (hz : IsNilpotent z)
+    (hx : IsNilpotent y → IsNilpotent x)
     (hMx : ∀ n, ∀ v ∈ M, Associative.dividedPower n x • v ∈ M)
     (hMy : ∀ n, ∀ v ∈ M, Associative.dividedPower n y • v ∈ M)
     (hMz : ∀ n, ∀ v ∈ M, Associative.dividedPower n z • v ∈ M)
@@ -305,32 +218,38 @@ theorem baseChangeExp_conj_of_commutator_eq_two_nsmul
     baseChangeExp x M hMx t * baseChangeExp y M hMy u * baseChangeExp x M hMx (-t) =
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) := by
-  rw [baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul M hxy hxz hxw hyz hx hy hz
+  by_cases hy : IsNilpotent y
+  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
+  specialize hx hy
+  rw [baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul M hxy hxz hxw hyz
       hMx hMy hMz hMw t u,
     mul_assoc, ← baseChangeExp_add x M hMx hx t (-t), add_neg_cancel,
     baseChangeExp_zero x M hMx hx, mul_one]
 
 /-- The element-commutator form of the Chevalley commutator relation for the chain
 `β`, `α + β`, `2α + β`: in the group of `R`-linear automorphisms of `R ⊗[ℤ] M`,
-`⁅E_x(t), E_y(u)⁆ = E_z(t * u) E_w(t ^ 2 * u)`. Commutation of `y` and `w` is not assumed
-separately, as `Commute y w` follows from the stated hypotheses in the `ℚ`-algebra `A`. -/
+`⁅E_x(t), E_y(u)⁆ = E_z(t * u) E_w(t ^ 2 * u)`. The bracket relations imply `Commute y w`
+and force `z` and `w` to be nilpotent since `x` is nilpotent. -/
 theorem commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul
     {x y z w : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : Commute x w) (hyz : Commute y z)
-    (hx : IsNilpotent x) (hy : IsNilpotent y) (hz : IsNilpotent z) (hw : IsNilpotent w)
+    (hx : IsNilpotent x) (hy : IsNilpotent y)
     (hMx : ∀ n, ∀ v ∈ M, Associative.dividedPower n x • v ∈ M)
     (hMy : ∀ n, ∀ v ∈ M, Associative.dividedPower n y • v ∈ M)
     (hMz : ∀ n, ∀ v ∈ M, Associative.dividedPower n z • v ∈ M)
     (hMw : ∀ n, ∀ v ∈ M, Associative.dividedPower n w • v ∈ M)
     (t u : Multiplicative R) :
+    let hz := Associative.isNilpotent_of_commutator_eq hxy hyz hx
+    let h2 : IsSMulRegular A (2 : ℕ) := .nat_of_hasUniqueDiv two_ne_zero
+    let hw := Associative.isNilpotent_of_commutator_eq_smul hxz
+      (hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz h2) hx h2
     ⁅baseChangeExpHom x M hMx hx t, baseChangeExpHom y M hMy hy u⁆ =
       baseChangeExpHom z M hMz hz
           (Multiplicative.ofAdd (Multiplicative.toAdd t * Multiplicative.toAdd u)) *
         baseChangeExpHom w M hMw hw
           (Multiplicative.ofAdd (Multiplicative.toAdd t ^ 2 * Multiplicative.toAdd u)) := by
-  have hyw : Commute y w := hyz.of_commutator_eq_of_commutator_eq_smul_left (R := ℚ) (c := 2)
-    hxy (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz)
-    (isUnit_iff_ne_zero.mpr (by norm_num))
+  intro hz h2 hw
+  have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz h2
   have hconj : baseChangeExpHom x M hMx hx t * baseChangeExpHom y M hMy hy u *
         (baseChangeExpHom x M hMx hx t)⁻¹ =
       baseChangeExpHom y M hMy hy u *
@@ -342,7 +261,7 @@ theorem commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul
       rw [← map_inv]
       simp only [LinearEquiv.coe_toLinearMap_mul, baseChangeExpHom_toLinearMap, toAdd_inv,
         toAdd_ofAdd]
-      exact baseChangeExp_conj_of_commutator_eq_two_nsmul M hxy hxz hxw hyz hx hy hz
+      exact baseChangeExp_conj_of_commutator_eq_two_nsmul M hxy hxz hxw hyz (fun _ => hx)
         hMx hMy hMz hMw (Multiplicative.toAdd t) (Multiplicative.toAdd u)
   rw [commutatorElement_def, hconj, mul_assoc (baseChangeExpHom y M hMy hy u),
     ((commute_baseChangeExpHom M hyz hMy hMz hy hz u _).mul_right
@@ -351,38 +270,40 @@ theorem commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul
 /-- The element-commutator form of the Chevalley commutator relation for the reversed chain
 `α`, `α + β`, `α + 2β`: in the group of `R`-linear automorphisms of `R ⊗[ℤ] M`, if
 `x * y = y * x + z` and `z * y = y * z + 2 • w` with `Commute y w` and `Commute x z`, then
-`⁅E_x(t), E_y(u)⁆ = E_z(t * u) E_w(-(t * u ^ 2))`. Commutation of `x` and `w` is not assumed
-separately, as `Commute x w` follows from the stated hypotheses in the `ℚ`-algebra `A`. -/
+`⁅E_x(t), E_y(u)⁆ = E_z(t * u) E_w(-(t * u ^ 2))`. The bracket relations imply `Commute x w`
+and force `z` and `w` to be nilpotent since `y` is nilpotent. -/
 theorem commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul_rev
     {x y z w : A} (M : S) (hxy : x * y = y * x + z) (hzy : z * y = y * z + 2 • w)
     (hyw : Commute y w) (hxz : Commute x z)
-    (hx : IsNilpotent x) (hy : IsNilpotent y) (hz : IsNilpotent z) (hw : IsNilpotent w)
+    (hx : IsNilpotent x) (hy : IsNilpotent y)
     (hMx : ∀ n, ∀ v ∈ M, Associative.dividedPower n x • v ∈ M)
     (hMy : ∀ n, ∀ v ∈ M, Associative.dividedPower n y • v ∈ M)
     (hMz : ∀ n, ∀ v ∈ M, Associative.dividedPower n z • v ∈ M)
     (hMw : ∀ n, ∀ v ∈ M, Associative.dividedPower n w • v ∈ M)
     (t u : Multiplicative R) :
+    let hz := isNilpotent_neg_iff.mp
+      (Associative.isNilpotent_of_commutator_eq (eq_add_neg_of_add_eq hxy.symm) hxz.neg_right hy)
+    let hw := Associative.isNilpotent_of_commutator_eq_smul hzy hyw hz
+      (.nat_of_hasUniqueDiv two_ne_zero)
     ⁅baseChangeExpHom x M hMx hx t, baseChangeExpHom y M hMy hy u⁆ =
       baseChangeExpHom z M hMz hz
           (Multiplicative.ofAdd (Multiplicative.toAdd t * Multiplicative.toAdd u)) *
         baseChangeExpHom w M hMw hw
           (Multiplicative.ofAdd (-(Multiplicative.toAdd t * Multiplicative.toAdd u ^ 2))) := by
+  intro hz hw
   have hyx : y * x = x * y + (-1 : ℤ) • z := by
-    rw [neg_one_zsmul, hxy]
-    abel
+    rw [neg_one_zsmul, hxy, add_neg_cancel_right]
   have hyz' : y * ((-1 : ℤ) • z) = ((-1 : ℤ) • z) * y + 2 • w := by
     rw [neg_one_zsmul, mul_neg, neg_mul, hzy]
     abel
   have hxz' : Commute x ((-1 : ℤ) • z) := hxz.smul_right (-1 : ℤ)
   have hMz' : ∀ n, ∀ v ∈ M, Associative.dividedPower n ((-1 : ℤ) • z) • v ∈ M :=
     fun n => Associative.dividedPower_zsmul_smul_mem (-1 : ℤ) z M (hMz n)
-  have hzw : Commute ((-1 : ℤ) • z) w :=
-    hyw.of_commutator_eq_of_commutator_eq_smul (R := ℚ) (c := 2) hyx
-      (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hyz') hxz'
-      (isUnit_iff_ne_zero.mpr (by norm_num))
+  have hzw := hyw.of_commutator_eq_of_commutator_eq_smul hyx hyz' hxz'
+    (.nat_of_hasUniqueDiv two_ne_zero)
   rw [← commutatorElement_inv,
     commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul M hyx hyz' hyw hxz'
-      hy hx (hz.smul (-1 : ℤ)) hw hMy hMx hMz' hMw u t,
+      hy hx hMy hMx hMz' hMw u t,
     mul_inv_rev, ← MonoidHom.map_inv, ← MonoidHom.map_inv,
     (commute_baseChangeExpHom M hzw.symm hMw hMz' hw (hz.smul (-1 : ℤ)) _ _).eq,
     baseChangeExpHom_zsmul (-1 : ℤ) M hMz hMz' hz (hz.smul (-1 : ℤ))]

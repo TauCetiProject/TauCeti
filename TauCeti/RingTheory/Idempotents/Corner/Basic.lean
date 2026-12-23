@@ -228,6 +228,12 @@ instance instSMul : SMul R he.Corner where
 @[simp]
 theorem val_smul (r : R) (b : he.Corner) : (r • b).val = r • b.val := (rfl)
 
+/-- A tower of scalar actions on the ambient algebra restricts to an idempotent corner. -/
+instance instIsScalarTowerScalars {S : Type*} [SMul S R] [SMul S A]
+    [SMulCommClass S A A] [IsScalarTower S A A] [IsScalarTower S R A] :
+    IsScalarTower S R he.Corner :=
+  ⟨fun a b x => Subtype.ext (smul_assoc a b x.val)⟩
+
 end Corner
 
 @[simp]
@@ -337,6 +343,18 @@ theorem compress_zero : he.compress 0 = 0 :=
 theorem compress_add (x y : A) : he.compress (x + y) = he.compress x + he.compress y :=
   Subtype.ext <| by simp [mul_add, add_mul]
 
+/-- For `x` commuting with `e`, the compression `e x e` commutes with an element `z` of the corner
+`eAe` exactly when `x` commutes with `z` in `A`. -/
+theorem commute_compress_iff {x : A} (hx : Commute e x) {z : he.Corner} :
+    Commute (he.compress x) z ↔ Commute x z.val := by
+  have h₁ : e * x * z.val = x * z.val := by rw [hx.eq, mul_assoc, he.mul_corner_val]
+  have h₂ : z.val * (e * x) = z.val * x := by rw [← mul_assoc, he.corner_val_mul]
+  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext ?_⟩
+  · have h' := congrArg Subtype.val h.eq
+    rwa [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute hx, h₁, h₂] at h'
+  · rw [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute hx, h₁, h₂]
+    exact h.eq
+
 end NonUnitalSemiring
 
 @[simp]
@@ -407,6 +425,35 @@ theorem compressAlgHom_surjective : Function.Surjective (he.compressAlgHom R hc)
   fun y ↦ ⟨y.val, he.compressAlgHom_val R hc y⟩
 
 end AlgHom
+
+section CompressionModule
+
+variable (hc : IsMulCentral e)
+
+/-- The ambient action on the corner obtained by restriction along compression. -/
+abbrev cornerCompHomModule : Module A he.Corner :=
+  Module.compHom he.Corner (he.compressAlgHom ℕ hc).toRingHom
+
+/-- Compression scalars act on underlying corner elements by ambient multiplication. -/
+@[simp]
+theorem cornerCompHomModule_val_smul (r : A) (x : he.Corner) :
+    letI := he.cornerCompHomModule hc
+    (r • x).val = r * x.val := by
+  let _ := he.cornerCompHomModule hc
+  let f := (he.compressAlgHom ℕ hc).toRingHom
+  have hfr : (f r).val = e * r := he.val_compressAlgHom ℕ hc r
+  rw [RingHom.toModule_smul f, Corner.val_mul, hfr,
+    (hc.comm r).eq, mul_assoc, he.mul_corner_val]
+
+/-- Over a commutative semiring, the compression action equals the inherited corner action. -/
+theorem cornerCompHomModule_eq {S : Type*} [CommSemiring S] {a : S}
+    (ha : IsIdempotentElem a) (hac : IsMulCentral a) :
+    ha.cornerCompHomModule hac = Corner.instModule := by
+  apply Module.ext'
+  intro r x
+  exact Subtype.ext (ha.cornerCompHomModule_val_smul hac r x)
+
+end CompressionModule
 
 /-- The corner of a left Noetherian semiring at any idempotent is left Noetherian. -/
 theorem isNoetherianRing_corner [IsNoetherianRing A] : IsNoetherianRing he.Corner := by

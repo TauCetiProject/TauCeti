@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.MeasureTheory.Integral.Bochner.ReCone
 
 /-!
@@ -158,8 +158,7 @@ theorem integrable_and_measure_setOf_norm_le_le_pow_mul_norm_integral
   set N : ℕ := Fintype.card n ^ 2 with hN
   have hN_pos : 1 ≤ N := Nat.one_le_pow _ _ Fintype.card_pos
   have hd : finrank ℝ (Matrix n n ℂ) = 2 * N := by
-    rw [Module.finrank_matrix, Complex.finrank_real_complex, hN]
-    ring
+    rw [Matrix.finrank_real_matrix_complex, hN]
   have hc : 2 * finrank ℝ (Matrix n n ℂ) < 9 * N := by omega
   -- The decay bound makes `f` integrable.
   have hG_int := integrable_div_norm_pow_of_isMulRightInvariant ν hQ hj hν hc

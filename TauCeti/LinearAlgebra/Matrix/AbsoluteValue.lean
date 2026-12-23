@@ -59,6 +59,8 @@ bounded entrywise.
 * `Matrix.abv_det_le_factorial_prod` and `Matrix.abv_det_le_factorial_prod'`: for any absolute
   value, entrywise row bounds `b i` or column bounds `b j` give
   `abv A.det ≤ n! · ∏ i, b i` and `abv A.det ≤ n! · ∏ j, b j`.
+* `Matrix.abv_cramer_apply_le`: entrywise bounds `M` on `A` and `M'` on `b` give
+  `abv (cramer A b i) ≤ n! · M ^ (n - 1) · M'`.
 * `Matrix.abs_mul_apply_le` and `Matrix.abs_adjugate_apply_le`: entrywise bounds on `|·|` for a
   product of two matrices and for the adjugate of a square matrix.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
@@ -199,6 +201,24 @@ theorem abv_det_le_factorial_prod (A : Matrix n n R) (abv : AbsoluteValue R S) {
     abv A.det ≤ (Fintype.card n).factorial * ∏ i, b i := by
   simpa only [det_transpose, transpose_apply] using
     abv_det_le_factorial_prod' Aᵀ abv fun i j ↦ hA j i
+
+/-- **Cramer's rule with bounded entries.** If every entry of `A` has `abv` at most `M` and every
+entry of `b` has `abv` at most `M'`, then every entry of `cramer A b` has `abv` at most
+`n! · M ^ (n - 1) · M'`, where `n` is the size of the matrix. When `A` is invertible, the solution
+of `A x = b` is `(det A)⁻¹ • cramer A b`. -/
+theorem abv_cramer_apply_le {A : Matrix n n R} {b : n → R} {abv : AbsoluteValue R S} {M M' : S}
+    (hA : ∀ i j, abv (A i j) ≤ M) (hb : ∀ i, abv (b i) ≤ M') (i : n) :
+    abv (cramer A b i) ≤ (Fintype.card n).factorial * (M ^ (Fintype.card n - 1) * M') := by
+  rw [cramer_apply]
+  -- Column `i` of `A.updateCol i b` is `b`; the other columns are those of `A`.
+  refine (abv_det_le_factorial_prod' _ abv (b := fun j ↦ if j = i then M' else M)
+    fun k j ↦ ?_).trans_eq ?_
+  · by_cases h : j = i
+    · simpa [h] using hb k
+    · simpa [h] using hA k j
+  · rw [Fintype.prod_eq_mul_prod_compl i, prod_congr rfl fun j hj ↦
+      ite_eq_right_iff.mpr fun h ↦ absurd h (by simpa using hj)]
+    simp [card_compl, mul_comm M']
 
 /-- The matrix `1 + |F|` is entrywise nonnegative. -/
 theorem one_add_map_abs_nonneg {T ι : Type*} [AddCommGroup T] [LinearOrder T]

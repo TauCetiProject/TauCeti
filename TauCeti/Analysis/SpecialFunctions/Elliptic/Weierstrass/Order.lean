@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.Defs
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Order
+import Mathlib.Analysis.Analytic.Polynomial
+import TauCeti.Analysis.Meromorphic.Polynomial
 
 /-!
-# The order of `℘'` at the lattice points
+# The orders of `℘'` and of polynomials in `℘`
 
 Mathlib shows that the Weierstrass function `℘` has a pole of order `2` at every lattice point
 (`PeriodPair.order_weierstrassP`). As `℘'` is the derivative of `℘`
@@ -16,16 +21,22 @@ Mathlib shows that the Weierstrass function `℘` has a pole of order `2` at eve
 order `3` there. So `℘'`, meromorphic on the connected plane, has finite order at every point, and
 has no zeros on a punctured neighbourhood of any point.
 
+A nonzero polynomial `p` in `℘` has order `-2 deg p` at every lattice point, and it is analytic off
+the lattice. So the elliptic function `p(℘)` has order `2 deg p`.
+
 ## Main results
 
 * `PeriodPair.meromorphicOrderAt_derivWeierstrassP`: `℘'` has order `-3` at every lattice point.
 * `PeriodPair.eventually_derivWeierstrassP_ne_zero`: `℘'` has no zeros on a punctured
   neighbourhood of any point.
+* `PeriodPair.meromorphicOrderAt_eval_weierstrassP`: a nonzero polynomial `p` in `℘` has order
+  `-2 deg p` at every lattice point.
+* `PeriodPair.ellipticOrder_eval_weierstrassP`: the elliptic function `p(℘)` has order `2 deg p`.
 -/
 
 public section
 
-open Filter
+open Filter Polynomial Set
 open scoped Topology
 
 namespace PeriodPair
@@ -49,5 +60,37 @@ theorem eventually_derivWeierstrassP_ne_zero (z₀ : ℂ) : ∀ᶠ z in 𝓝[≠
       (Set.mem_univ z₀) ?_
   rw [L.meromorphicOrderAt_derivWeierstrassP (zero_mem _)]
   decide
+
+/-- A nonzero polynomial `p` in `℘` has order `-2 deg p` at every lattice point; this is a pole when
+`p` is not constant. -/
+theorem meromorphicOrderAt_eval_weierstrassP {P : ℂ[X]} (hP : P ≠ 0) {l : ℂ}
+    (hl : l ∈ L.lattice) :
+    meromorphicOrderAt (fun z ↦ P.eval (L.weierstrassP z)) l =
+      ((-2 * P.natDegree : ℤ) : WithTop ℤ) :=
+  TauCeti.meromorphicOrderAt_polynomial_eval (by rw [L.order_weierstrassP l hl]; norm_cast)
+    (by norm_num) hP
+
+/-- The order of the elliptic function `p(℘)` is `2 deg p`. If `p` is not constant, the poles of
+`p(℘)` are the lattice points, each of order `2 deg p`; if `p` is constant, there are none. -/
+@[simp]
+theorem ellipticOrder_eval_weierstrassP (P : ℂ[X]) :
+    L.ellipticOrder (fun z ↦ P.eval (L.weierstrassP z)) = 2 * P.natDegree := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp [ellipticOrder_const]
+  have hmo : MeromorphicOn (fun z ↦ P.eval (L.weierstrassP z)) univ :=
+    meromorphicOn_univ.2 (L.isEllipticFunction_weierstrassP.polynomial_eval P).meromorphic
+  rw [ellipticOrder_def, finsum_mem_def, finsum_eq_single _ 0 fun z hz ↦ ?_]
+  · rw [indicator_of_mem (L.self_mem_periodParallelogram 0),
+      MeromorphicOn.divisor_apply hmo (mem_univ 0),
+      L.meromorphicOrderAt_eval_weierstrassP hP (zero_mem _), WithTop.untop₀_coe]
+    omega
+  by_cases hzP : z ∈ L.periodParallelogram 0
+  · rw [indicator_of_mem hzP, Int.toNat_eq_zero, neg_nonpos,
+      MeromorphicOn.divisor_apply hmo (mem_univ z)]
+    have hzl : z ∉ L.lattice := fun h ↦ hz <| L.eq_of_mem_periodParallelogram_of_sub_mem_lattice
+      hzP (L.self_mem_periodParallelogram 0) (by rwa [sub_zero])
+    exact WithTop.untop₀_nonneg.2 ((AnalyticOnNhd.eval_polynomial P _ (mem_univ _)).comp
+      (L.analyticOnNhd_weierstrassP z hzl)).meromorphicOrderAt_nonneg
+  · rw [indicator_of_notMem hzP]
 
 end PeriodPair

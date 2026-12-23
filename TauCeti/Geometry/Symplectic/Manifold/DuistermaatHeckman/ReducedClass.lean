@@ -187,9 +187,8 @@ theorem deRhamCohomology_mk_eq_add
   intro ω₀ ω₁ F hω₀ hω₁ hFc h₀ h₁ hF
   obtain ⟨γ, hγ⟩ := exists_eq_add_add_mextDerivₗ h hσ hσinv hΦ hΦμ hΦG hαinv hα h₀ h₁ hF
   -- The difference of the two sides is the class of the exact form `d γ`.
-  rw [← map_add, ← sub_eq_zero, ← map_sub, deRhamCohomology.mk_eq_zero_iff]
-  simp only [Submodule.coe_sub, Submodule.coe_add, hγ, add_sub_cancel_left, exactForms_succ]
-  exact LinearMap.mem_range_self _ γ
+  rw [← map_add]
+  exact deRhamCohomology.mk_eq_mk_of_eq_add_mextDerivₗ _ γ hγ
 
 section ConnectionForm
 

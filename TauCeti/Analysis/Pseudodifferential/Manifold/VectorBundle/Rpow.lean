@@ -9,7 +9,8 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
+import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.FunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
@@ -65,10 +66,16 @@ operators of `ℂʳ` (`ContinuousLinearMap.contDiffOn_rpow`), and every factor d
   homogeneous symbols of degree `m z`.
 * `TauCeti.sectionSymbolRpow_zero`, `TauCeti.sectionSymbolRpow_one`,
   `TauCeti.sectionSymbolRpow_comp_sectionSymbolRpow`: `s ^ 0 = 1` and `s ^ 1 = s` at nonzero
-  covectors, and `s ^ z ∘ s ^ w = s ^ (z + w)`.
+  covectors, and `s ^ z ∘ s ^ w = s ^ (z + w)`; at a single nonzero covector where `s(x, ξ)` is
+  positive and injective, `TauCeti.sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero`.
 * `TauCeti.sectionSymbolRpow_smul_covector`: the powers are positively homogeneous of degree `m z`.
 * `TauCeti.isPositive_sectionSymbolRpow`, `TauCeti.sectionSymbolRpow_injective`: the powers are
   again positive and injective at nonzero covectors.
+* `TauCeti.sectionSymbolRpow_apply_of_apply_eq_smul`, `TauCeti.eq_sectionSymbolRpow_iff`: at a
+  nonzero covector `s(x, ξ) ^ z` acts by `μ ^ z` on the eigenvectors of `s(x, ξ)` with eigenvalue
+  `μ`, and this determines it.
+* `TauCeti.sectionSymbolRpow_eq_smul_of_eq_smul`: at a nonzero covector, the real powers of a
+  scalar symbol `r • 1` with `r ≥ 0` are `r ^ z • 1`.
 
 ## References
 
@@ -153,6 +160,63 @@ theorem isPositive_sectionSymbolRpow (z : ℝ) (x : M)
   rw [sectionSymbolRpow_of_ne_zero z hξ]
   exact (ContinuousLinearMap.nonneg_iff_isPositive.mp CFC.rpow_nonneg).toLinearMap
 
+/-- **Eigenvector action of the real powers.** If `s(x, ξ)` is positive at a nonzero covector `ξ`
+and `s(x, ξ) v = μ v`, then `s(x, ξ) ^ z v = μ ^ z v`. -/
+theorem sectionSymbolRpow_apply_of_apply_eq_smul (z : ℝ) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (hs : (s x ξ).IsPositive)
+    {v : E x} {μ : ℝ} (hv : s x ξ v = (μ : ℂ) • v) :
+    sectionSymbolRpow V s z x ξ v = ((μ ^ z : ℝ) : ℂ) • v := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have h0 : 0 ≤ LinearMap.toContinuousLinearMap (s x ξ) :=
+    ContinuousLinearMap.nonneg_iff_isPositive.mpr
+      ((LinearMap.isPositive_toContinuousLinearMap_iff _).mpr hs)
+  rw [sectionSymbolRpow_of_ne_zero z hξ, ContinuousLinearMap.coe_coe, CFC.rpow_eq_cfc_real h0]
+  exact ContinuousLinearMap.cfc_apply_of_apply_eq_smul _
+    (by rwa [LinearMap.coe_toContinuousLinearMap']) (IsSelfAdjoint.of_nonneg h0)
+
+/-- **The real powers are determined by their action on eigenvectors.** At a nonzero covector `ξ`
+at which `s(x, ξ)` is positive, an endomorphism `L` of `E_x` is `s(x, ξ) ^ z` exactly when
+`L v = μ ^ z v` for every eigenvector `v` of `s(x, ξ)` with eigenvalue `μ`. The eigenvalues of
+the positive `s(x, ξ)` are nonnegative, so it suffices to test the nonnegative ones. -/
+theorem eq_sectionSymbolRpow_iff (z : ℝ) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (hs : (s x ξ).IsPositive)
+    {L : E x →ₗ[ℂ] E x} :
+    L = sectionSymbolRpow V s z x ξ ↔ ∀ (μ : ℝ) (v : E x), 0 ≤ μ →
+      Module.End.HasEigenvector (s x ξ) (μ : ℂ) v → L v = ((μ ^ z : ℝ) : ℂ) • v := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  refine ⟨fun hL μ v _ hv ↦ hL ▸ sectionSymbolRpow_apply_of_apply_eq_smul z hξ hs hv.apply_eq_smul,
+    fun hL ↦ (hs.isSymmetric.eigenvectorBasis rfl).toBasis.ext fun i ↦ ?_⟩
+  have hi := hs.isSymmetric.hasEigenvector_eigenvectorBasis rfl i
+  rw [OrthonormalBasis.coe_toBasis, hL _ _ (hs.nonneg_eigenvalues rfl i) hi,
+    sectionSymbolRpow_apply_of_apply_eq_smul (μ := hs.isSymmetric.eigenvalues rfl i) z hξ hs
+      hi.apply_eq_smul]
+
+open scoped ComplexOrder in
+/-- **Real powers of a scalar symbol.** If `s(x, ξ) = r • 1` with `r ≥ 0` at a nonzero covector
+`ξ`, then `s(x, ξ) ^ z = r ^ z • 1`. -/
+theorem sectionSymbolRpow_eq_smul_of_eq_smul (z : ℝ) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {r : ℝ} (hr : 0 ≤ r)
+    (hs : s x ξ = (r : ℂ) • LinearMap.id) :
+    sectionSymbolRpow V s z x ξ = ((r ^ z : ℝ) : ℂ) • LinearMap.id := by
+  have hpos : (s x ξ).IsPositive :=
+    hs ▸ LinearMap.isPositive_id.smul_of_nonneg (Complex.zero_le_real.2 hr)
+  -- Every vector is an eigenvector of `s(x, ξ)` with eigenvalue `r`.
+  exact LinearMap.ext fun v ↦ by
+    simpa using sectionSymbolRpow_apply_of_apply_eq_smul z hξ hpos (v := v) (by simp [hs])
+
+/-- **Powers add under composition at a covector**: if `s(x, ξ)` is positive and injective at a
+nonzero covector `ξ`, then `s(x, ξ) ^ z ∘ s(x, ξ) ^ w = s(x, ξ) ^ (z + w)`. -/
+theorem sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero (z w : ℝ) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hs : (s x ξ).IsPositive ∧ Function.Injective (s x ξ)) :
+    sectionSymbolRpow V s z x ξ ∘ₗ sectionSymbolRpow V s w x ξ =
+      sectionSymbolRpow V s (z + w) x ξ := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  rw [sectionSymbolRpow_of_ne_zero z hξ, sectionSymbolRpow_of_ne_zero w hξ,
+    sectionSymbolRpow_of_ne_zero (z + w) hξ,
+    CFC.rpow_add (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr hs).isUnit,
+    ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp]
+
 variable (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
 include hpos
 
@@ -180,13 +244,9 @@ theorem sectionSymbolRpow_comp_sectionSymbolRpow (z w : ℝ) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     sectionSymbolRpow V s z x ξ ∘ₗ sectionSymbolRpow V s w x ξ =
       sectionSymbolRpow V s (z + w) x ξ := by
-  have := VectorBundle.finiteDimensional ℂ V E x
   by_cases hξ : ξ = 0
   · simp [hξ]
-  rw [sectionSymbolRpow_of_ne_zero z hξ, sectionSymbolRpow_of_ne_zero w hξ,
-    sectionSymbolRpow_of_ne_zero (z + w) hξ,
-    CFC.rpow_add (isStrictlyPositive_toContinuousLinearMap hpos hξ).isUnit,
-    ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp]
+  exact sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero z w hξ (hpos x ξ hξ)
 
 /-- The real powers of a positive injective symbol are injective at nonzero covectors. -/
 theorem sectionSymbolRpow_injective (z : ℝ) {x : M}

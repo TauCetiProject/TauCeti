@@ -210,11 +210,10 @@ theorem signedMorseBoundaryAt_comp_signedMorseBoundaryAt_eq_zero_iff :
     · -- The boundary of a critical point of index `0` or `1` is a chain of index at most `0`,
       -- which the boundary kills.
       ext r
-      rw [signedMorseBoundary_apply, Finsupp.sum, Finsupp.coe_zero, Pi.zero_apply]
+      rw [signedMorseBoundary_apply, Finsupp.sum, FunLike.coe_zero, Pi.zero_apply]
       refine Finset.sum_eq_zero fun q hq ↦ ?_
-      have hpq : hX.signedMorseBoundaryCoeff 𝔬 p q ≠ 0 := fun hpq ↦ Finsupp.mem_support_iff.1 hq
-        (by rw [signedMorseBoundary_single_apply, hpq, Int.cast_zero, mul_zero])
-      have := morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero hpq
+      have := morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero
+        (Finsupp.mem_support_iff.1 hq)
       rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), Int.cast_zero,
         mul_zero]
     · -- A critical point of index `n + 2` is a graded chain, and its boundary is graded too.
@@ -288,7 +287,7 @@ theorem signedMorseBoundaryAt_zero_eq_zero_of_unique_index_zero
     hmin ⟨hy, hy0⟩ ⟨mem_criticalPoints_iff_mfderiv_eq_zero.1 q.val.property, q.property⟩
   rw [signedMorseBoundaryAt_single_apply,
     h.signedMorseBoundaryCoeff_eq_zero_of_unique_index_zero hf 𝔬 hqm p, Int.cast_zero, mul_zero,
-    LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply]
+    LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
 
 end IsMorseSmale
 

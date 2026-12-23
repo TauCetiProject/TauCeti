@@ -72,6 +72,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_apply
     cohomologyMapBaseLinear R X f i x = (cohomologyFunctor X i).map f x :=
   by rfl
 
+/-- Multiplication by a base scalar induces the same scalar multiple of the identity
+on cohomology. -/
+@[simp↓]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_globalSectionsSmul_base
+    (M : X.Modules) (i : ℕ) (r : R) :
+    cohomologyMapBaseLinear R X (M.globalSectionsSmul (baseRingToGlobalSections R X r)) i =
+      r • LinearMap.id := by
+  ext x
+  rw [cohomologyMapBaseLinear_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    base_smul_cohomology, cohomology_smul]
+
 @[simp]
 lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_id
     (M : X.Modules) (i : ℕ) :

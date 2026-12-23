@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Volume
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 
@@ -152,3 +153,28 @@ theorem hasDerivAt_deriv_relativeVolume [IsManifold I 3 M]
 end Family
 
 end Bundle.ContMDiffRiemannianMetric
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [CompactSpace M]
+
+/-- The total volume of a jointly smooth family on a compact manifold is smooth at a time
+where the time domain contains a neighbourhood. -/
+theorem IsSmoothMetricFamilyOn.contDiffAt_riemannianTotalVolume
+    {g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)} {s : Set ℝ}
+    (hg : IsSmoothMetricFamilyOn g s) {t : ℝ} (ht : s ∈ 𝓝 t) :
+    ContDiffAt ℝ ∞ (fun q ↦ riemannianTotalVolume I (WithMetric (g q))) t := by
+  have : IsManifold I ((↑(⊤ : ℕ∞) : ℕ∞ω) + 1) M := by simpa using ‹IsManifold I ∞ M›
+  have h := ContMDiffRiemannianMetric.contDiffAt_relativeVolume (g₀ := g t)
+    (k := ⊤) (fun x ↦ (hg.contMDiffAt ht x).of_le (by simp))
+  have htotal : (fun q ↦ riemannianTotalVolume I (WithMetric (g q))) =
+      fun q ↦ (g t).relativeVolume (g q) + riemannianTotalVolume I (WithMetric (g t)) := by
+    funext q
+    rw [ContMDiffRiemannianMetric.relativeVolume_eq_sub, sub_add_cancel]
+  rw [htotal]
+  exact h.add contDiffAt_const
+
+end TauCeti

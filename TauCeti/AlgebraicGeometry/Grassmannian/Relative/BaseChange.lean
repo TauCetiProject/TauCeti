@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.PullbackSections
 
@@ -25,7 +26,10 @@ an arbitrary scheme over that base.
 
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeGrassmannianHom`: the comparison morphism.
 * `AlgebraicGeometry.Scheme.Hom.grassmannianι_pullbackTildeGrassmannianHom`: its restriction to
-  each affine open is the base-change morphism for sections of `f^* M~`.
+  each affine open is the base-change morphism for sections of `f^* M~`;
+  `AlgebraicGeometry.Scheme.Hom.grassmannianι_pullbackTildeGrassmannianHom_eq_comp_baseChangeHom`
+  writes it as the transport along `Γ(f^* M~, U) ≃ Γ(X, U) ⊗[R] M` followed by
+  `Module.Grassmannian.baseChangeHom`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_pullbackTildeGrassmannianHom`: the comparison and the
   structure morphisms form a cartesian square, with no finiteness hypotheses on `M`.
 
@@ -101,6 +105,61 @@ theorem grassmannianι_pullbackTildeGrassmannianHom (U : X.affineOpens) :
   exact (Modules.grassmannianOpenCover _ k).map_glueMorphismsOfLocallyDirected
     (f.pullbackTildeGrassmannianChartHom M k)
     (fun h ↦ f.grassmannianChartMap_pullbackTildeGrassmannianChartHom M k (leOfHom h)) U
+
+/-- Over an affine open `U`, cancelling the base change `M → Γ(f^* M~, U)` is reading sections
+through `Γ(f^* M~, U) ≃ Γ(X, U) ⊗[R] M` and then cancelling the base change `m ↦ 1 ⊗ m`. -/
+private theorem grassmannianEquiv_pullbackTildeSections (U : X.affineOpens) {A : Type u}
+    [CommRing A] [Algebra Γ(X, U.val) A] [Algebra R A]
+    (N : G(k, A ⊗[Γ(X, U.val)] Γ((Modules.pullback f).obj (tilde M), U.val); A)) :
+    letI := f.sectionsAlgebra U.val
+    letI := f.pullbackTildeSectionsModule M U.val
+    haveI := f.isScalarTower_pullbackTildeSections M U.val
+    ∀ [IsScalarTower R Γ(X, U.val) A],
+    (f.isBaseChange_pullbackTildeSections M U.property).grassmannianEquiv A N =
+      baseChangeEquiv Γ(X, U.val)
+        (((f.pullbackTildeSectionsEquiv M U.property).symm.baseChange Γ(X, U.val) A _
+          _).grassmannianCongr N) := by
+  intro _
+  let := f.sectionsAlgebra U.val
+  let := f.pullbackTildeSectionsModule M U.val
+  have := f.isScalarTower_pullbackTildeSections M U.val
+  have hbc := f.isBaseChange_pullbackTildeSections M U.property
+  rw [IsBaseChange.grassmannianEquiv_apply, baseChangeEquiv_eq_grassmannianEquiv,
+    IsBaseChange.grassmannianEquiv_apply, ← Equiv.trans_apply,
+    ← LinearEquiv.grassmannianCongr_trans]
+  refine congrArg (fun e ↦ LinearEquiv.grassmannianCongr (k := k) e N) ?_
+  refine LinearEquiv.ext fun x ↦ ?_
+  induction x using hbc.tensorProduct_induction A with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m =>
+    have he : (f.pullbackTildeSectionsEquiv M U.property).symm
+        (f.pullbackTildeSections M U.val m) = 1 ⊗ₜ m := by
+      rw [LinearEquiv.symm_apply_eq]
+      exact ((f.pullbackTildeSectionsEquiv_tmul M U.property 1 m).trans (one_smul _ _)).symm
+    rw [LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul, he,
+      IsBaseChange.cancelBaseChange_tensorProduct_isBaseChange,
+      AlgebraTensorModule.cancelBaseChange_tmul, one_smul, IsBaseChange.cancelBaseChange_tmul]
+
+/-- Over an affine open `U`, the global comparison is the transport along
+`Γ(f^* M~, U) ≃ Γ(X, U) ⊗[R] M` followed by the projection `G(k, Γ(X, U) ⊗[R] M) ⟶ G(k, M)` from
+the Grassmannian of the base change. -/
+theorem grassmannianι_pullbackTildeGrassmannianHom_eq_comp_baseChangeHom (U : X.affineOpens) :
+    letI := f.sectionsAlgebra U.val
+    Modules.grassmannianι ((Modules.pullback f).obj (tilde M)) k U ≫
+        f.pullbackTildeGrassmannianHom M k =
+      (schemeIsoOfLinearEquiv k (f.pullbackTildeSectionsEquiv M U.property).symm).hom ≫
+        baseChangeHom R Γ(X, U.val) M k := by
+  let := f.sectionsAlgebra U.val
+  let := f.pullbackTildeSectionsModule M U.val
+  have := f.isScalarTower_pullbackTildeSections M U.val
+  rw [grassmannianι_pullbackTildeGrassmannianHom]
+  refine scheme_hom_ext fun A _ _ N ↦ ?_
+  -- make `A` an `R`-algebra through `Γ(X, U)`
+  let _ : Algebra R A := ((algebraMap Γ(X, U.val) A).comp (algebraMap R Γ(X, U.val))).toAlgebra
+  have : IsScalarTower R Γ(X, U.val) A := .of_algebraMap_eq' rfl
+  rw [IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom,
+    toSchemeHom_comp_schemeIsoOfLinearEquiv_hom_assoc, toSchemeHom_comp_baseChangeHom,
+    grassmannianEquiv_pullbackTildeSections]
 
 /-- The Grassmannian comparison lies over `f`. -/
 @[reassoc (attr := simp)]

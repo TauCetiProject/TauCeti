@@ -17,7 +17,6 @@ import TauCeti.ModelTheory.Infinitary.ConstantSupport
 import TauCeti.ModelTheory.Infinitary.Sublanguage
 import TauCeti.ModelTheory.Infinitary.Theory
 import TauCeti.ModelTheory.Order
-import TauCeti.SetTheory.Cardinal.AlephOne
 import TauCeti.SetTheory.Ordinal.ToType
 
 /-!
@@ -745,7 +744,8 @@ theorem wellOrdering_undefinable (lt : L.Relations 2) :
   have hrel (x y : M) : RelMap lt ![x, y] ↔ x < y := relMap_relStructure_self lt _ _ x y
   have hwo : IsWellOrder M fun x y : M => RelMap lt ![x, y] := by
     simpa only [hrel] using (inferInstance : IsWellOrder M (· < ·))
-  have hc : Countable M := TauCeti.countable_toType_add_one_of_lt_omega_one hα
+  have hc : Countable M :=
+    Cardinal.countable_toType_of_lt_omega_one ((Cardinal.isSuccLimit_omega 1).add_one_lt hα)
   let f := TauCeti.toTypeOrderEmbeddingOfLE (Order.le_succ α)
   exact hbound M _ hne ((hφ M _ hne hc).2 hwo) f fun x y hxy => (hrel _ _).2 (f.strictMono hxy)
 
@@ -867,7 +867,8 @@ theorem not_exists_sentenceω_realize_iff_wellFoundedLT :
   obtain ⟨N, _, _, _, _, hN, hwf⟩ := exists_countable_realize_not_wellFoundedLT.{w, w} φ
     fun α hα =>
       letI := orderStructure (α + 1).ToType
-      have := countable_toType_add_one_of_lt_omega_one hα
+      have :=
+        Cardinal.countable_toType_of_lt_omega_one ((Cardinal.isSuccLimit_omega 1).add_one_lt hα)
       have : Nonempty (α + 1).ToType := nonempty_toType_iff.2 (by simp)
       ⟨α + 1, Order.le_succ α, (hφ (α + 1).ToType).2 inferInstance⟩
   -- an empty order is well-founded, so `N` is nonempty

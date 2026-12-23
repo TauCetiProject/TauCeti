@@ -40,8 +40,11 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   `so m R` for any matrix `M : Matrix m n R`, in particular conjugation by orthogonal matrices.
 * `LieAlgebra.Orthogonal.conjTranspose_mem_so`: the orthogonal Lie algebra is closed under
   conjugate transpose over a star additive monoid.
-* `LieAlgebra.Orthogonal.indefiniteDiagonal_of_isEmpty`: with no negative coordinates the Gram
-  matrix of the indefinite form is the identity matrix.
+* `LieAlgebra.Orthogonal.apply_swap_of_mem_so`: the entries of an element of `so n R` satisfy
+  `X j i = -X i j`.
+* `LieAlgebra.Orthogonal.indefiniteDiagonal_of_isEmpty` and
+  `LieAlgebra.Orthogonal.indefiniteDiagonal_eq_neg_one_of_isEmpty`: with no negative (respectively
+  positive) coordinates the Gram matrix of the indefinite form is `1` (respectively `-1`).
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one`,
   `LieAlgebra.Orthogonal.indefiniteDiagonal_apply_self_ne_zero`,
   `LieAlgebra.Orthogonal.indefiniteDiagonal_eq_fromBlocks`,
@@ -50,9 +53,9 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   `LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal`,
   `LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal`,
   `LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal_mul` and
-  `LieAlgebra.Orthogonal.inv_indefiniteDiagonal`: its diagonal entries are `±1` (hence nonzero),
-  it is `fromBlocks 1 0 0 (-1)`, it is Hermitian (self-adjoint), and it squares to one, so it is
-  invertible and its own inverse.
+  `LieAlgebra.Orthogonal.inv_indefiniteDiagonal`: its diagonal entries are `±1` (hence nonzero
+  over a nontrivial ring), it is `fromBlocks 1 0 0 (-1)`, it is Hermitian (self-adjoint), and it
+  squares to one, so it is invertible and its own inverse.
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_mulVec_apply` and
   `LieAlgebra.Orthogonal.vecMul_indefiniteDiagonal_apply`: it scales the coordinates of a vector by
   its diagonal entries.
@@ -71,6 +74,8 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   `LieAlgebra.Orthogonal.JD_mul_JD` and `LieAlgebra.Orthogonal.isUnit_JD`: the split even
   orthogonal Gram matrix is symmetric, Hermitian, squares to one, and is invertible.
 * `LieAlgebra.Orthogonal.JD_map`: a ring homomorphism applied entrywise keeps it.
+* `LieAlgebra.Orthogonal.fromCols_mul_JD` and `LieAlgebra.Orthogonal.mul_fromBlocks_JD`:
+  multiplying by it on the right exchanges the two blocks of columns.
 * `LieAlgebra.Orthogonal.toBilin'_JD_comp_sumMap`: the split even orthogonal form is unchanged by
   renaming its hyperbolic pairs along an equivalence.
 * `LieAlgebra.Orthogonal.isSymm_JB` and `LieAlgebra.Orthogonal.isUnit_JB_iff`: the split odd
@@ -112,6 +117,11 @@ theorem conjTranspose_mem_so [StarAddMonoid R] {X : Matrix n n R} (hX : X ∈ so
   rw [mem_so] at hX ⊢
   rw [← conjTranspose_transpose_eq_transpose_conjTranspose, hX, conjTranspose_neg]
 
+/-- The entries of an element of the orthogonal Lie algebra `so n R` are skew under swapping the
+indices. -/
+theorem apply_swap_of_mem_so {X : Matrix n n R} (hX : X ∈ so n R) (i j : n) : X j i = -X i j := by
+  rw [← transpose_apply X i j, (mem_so n R X).1 hX, Matrix.neg_apply]
+
 end so
 
 section IndefiniteDiagonal
@@ -129,6 +139,7 @@ theorem indefiniteDiagonal_of_isEmpty [IsEmpty q] : indefiniteDiagonal p q R = 1
   · exact isEmptyElim i
 
 /-- With no positive coordinates, the Gram matrix of the indefinite form is minus the identity. -/
+@[simp]
 theorem indefiniteDiagonal_eq_neg_one_of_isEmpty [IsEmpty p] :
     indefiniteDiagonal p q R = -1 := by
   rw [indefiniteDiagonal, ← diagonal_one, diagonal_neg]
@@ -142,7 +153,8 @@ theorem indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (i : p ⊕ q) :
     indefiniteDiagonal p q R i i = 1 ∨ indefiniteDiagonal p q R i i = -1 := by
   cases i <;> simp [indefiniteDiagonal]
 
-/-- The diagonal entries of the Gram matrix of the indefinite form are nonzero. -/
+/-- Over a nontrivial ring, the diagonal entries of the Gram matrix of the indefinite form are
+nonzero. -/
 theorem indefiniteDiagonal_apply_self_ne_zero [Nontrivial R] (i : p ⊕ q) :
     indefiniteDiagonal p q R i i ≠ 0 := by
   rcases indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (p := p) (q := q) (R := R) i
@@ -164,7 +176,7 @@ theorem isHermitian_indefiniteDiagonal [StarRing R] : (indefiniteDiagonal p q R)
 @[simp]
 theorem star_indefiniteDiagonal [StarRing R] :
     star (indefiniteDiagonal p q R) = indefiniteDiagonal p q R :=
-  isHermitian_indefiniteDiagonal
+  isHermitian_indefiniteDiagonal.star_eq
 
 variable [Fintype p] [Fintype q]
 
@@ -307,6 +319,26 @@ theorem isUnit_JD [Fintype ι] : IsUnit (JD ι R) :=
 @[simp]
 theorem JD_map {S : Type*} [CommRing S] (f : R →+* S) : (JD ι R).map f = JD ι S := by
   simp [JD, fromBlocks_map]
+
+/-- Multiplying by the hyperbolic Gram matrix `(0 1; 1 0)` on the right exchanges the two blocks of
+columns. -/
+@[simp]
+theorem fromCols_mul_JD {m : Type*} [Fintype ι] (L K : Matrix m ι R) :
+    fromCols L K * JD ι R = fromCols K L := by
+  simp [JD, fromCols_mul_fromBlocks]
+
+/-- Multiplying by `diag((0 1; 1 0), B)` on the right exchanges the first two blocks of columns and
+multiplies the third by `B`. -/
+theorem mul_fromBlocks_JD {m n l : Type*} [Fintype ι] [Fintype n] (M : Matrix m ((ι ⊕ ι) ⊕ n) R)
+    (B : Matrix n l R) :
+    M * fromBlocks (JD ι R) 0 0 B =
+      fromCols (fromCols (M.submatrix id (Sum.inl ∘ Sum.inr)) (M.submatrix id (Sum.inl ∘ Sum.inl)))
+        (M.submatrix id Sum.inr * B) := by
+  obtain ⟨M₁, M₂, rfl⟩ : ∃ M₁ M₂, M = fromCols M₁ M₂ := ⟨_, _, (fromCols_toCols M).symm⟩
+  obtain ⟨L, K, rfl⟩ : ∃ L K, M₁ = fromCols L K := ⟨_, _, (fromCols_toCols M₁).symm⟩
+  rw [fromCols_mul_fromBlocks, fromCols_mul_JD, Matrix.mul_zero, Matrix.mul_zero, add_zero,
+    zero_add]
+  ext i ((j | j) | j) <;> simp [Matrix.mul_apply]
 
 /-- The split even orthogonal form does not depend on the names of the hyperbolic pairs:
 renaming both isotropic blocks along an equivalence preserves its values. -/

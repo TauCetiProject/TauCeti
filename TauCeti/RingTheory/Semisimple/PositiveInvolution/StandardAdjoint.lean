@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Algebra.Quaternion.Basic
 public import TauCeti.Algebra.Star.Rosati
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
@@ -19,7 +20,7 @@ Let `D` be a real algebra with involution carrying a cyclic real functional `τ`
 `τ (a * b) = τ (b * a)`, with `τ (a * star a) > 0` for every nonzero `a`: for instance `ℝ` or `ℂ`
 with the real part, or the Hamilton quaternions `ℍ[ℝ]` with the real part. Then `τ ∘ trace` is a
 cyclic positive functional on the matrix algebra `Matrix n n D` with its conjugate transpose
-(`Matrix.sum_map_mul_comm`, `Matrix.map_trace_mul_conjTranspose_self_pos`), and a
+(`Matrix.map_trace_mul_comm`, `Matrix.map_trace_mul_conjTranspose_self_pos`), and a
 matrix `g` is Rosati-positive for it exactly when `g` is Hermitian and `τ (vᴴ g v) > 0` for every
 nonzero column `v` (`Matrix.isRosatiPositive_iff`).
 
@@ -41,6 +42,8 @@ to each simple factor.
 
 * `Matrix.isRosatiPositive_iff`: Rosati-positivity for `τ ∘ trace` is positive definiteness of
   the Hermitian form `v ↦ τ (vᴴ g v)`.
+* `Matrix.isRosatiPositive_iff_posDef`: over `ℝ` and `ℂ`, Rosati-positivity for the real part of
+  the trace is positive definiteness.
 * `AlgEquiv.exists_starAlgEquiv_of_isHermitian`: an algebra isomorphism onto `Matrix n n D` carrying
   the involution to `y ↦ g * yᴴ * g⁻¹` for a positive definite Hermitian `g` (the adjoint for the
   Gram matrix `g⁻¹`) is conjugate to an isomorphism of algebras with involution.
@@ -90,6 +93,15 @@ theorem isRosatiPositive_iff (τ : D →ₗ[ℝ] ℝ) (hcyc : ∀ a b : D, τ (a
     · simp [h0]
     · exact (h _ h0).le
 
+/-- **Rosati-positive matrices over `ℝ` and `ℂ`.** A matrix is Rosati-positive for the real part of
+the trace exactly when it is positive definite. -/
+@[simp]
+theorem isRosatiPositive_iff_posDef {𝕜 : Type*} [RCLike 𝕜] (g : Matrix n n 𝕜) :
+    TauCeti.IsRosatiPositive (RCLike.reLm ∘ₗ traceLinearMap n ℝ 𝕜) g ↔ g.PosDef := by
+  rw [isRosatiPositive_iff _ fun a b ↦ by rw [mul_comm], posDef_iff_dotProduct_mulVec]
+  refine and_congr_right fun hg ↦ forall₂_congr fun v _ ↦ ?_
+  simp [RCLike.pos_iff (K := 𝕜), RCLike.conj_eq_iff_im.mp (hg.star_dotProduct_mulVec_comm v v)]
+
 end Matrix
 
 namespace AlgEquiv
@@ -115,8 +127,7 @@ theorem exists_starAlgEquiv_of_isHermitian [Ring D] [StarRing D] [Algebra ℝ D]
       (u : Matrix n n D) * u = g ∧ ∀ x, f x = (↑u⁻¹ : Matrix n n D) * e x * u := by
   have hiff := Matrix.isRosatiPositive_iff (n := n) τ hcyc
   obtain ⟨f, u, hu, huu, hf⟩ := ((hiff _).mpr ⟨hg, hgpos⟩).exists_starAlgEquiv
-    (fun x y : Matrix n n D ↦ by
-      simpa [Matrix.trace, map_sum] using Matrix.sum_map_mul_comm τ hcyc x y)
+    (fun x y : Matrix n n D ↦ Matrix.map_trace_mul_comm τ hcyc x y)
     (fun (x : Matrix n n D) hx ↦ by
       simpa [Matrix.star_eq_conjTranspose] using
         Matrix.map_trace_mul_conjTranspose_self_pos τ hτ hx)
@@ -136,7 +147,7 @@ theorem exists_starAlgEquiv_of_posDef {𝕜 : Type*} [RCLike 𝕜] (e : E ≃ₐ
     RCLike.conj_eq_iff_im.mp (ha.star_dotProduct_mulVec_comm v v)
   obtain ⟨f, u, hu, hupos, huu, hf⟩ := exists_starAlgEquiv_of_isHermitian RCLike.reLm
     (fun a b ↦ by rw [mul_comm])
-    (fun a ha ↦ by simpa [RCLike.mul_conj] using pow_pos (norm_pos_iff.mpr ha) 2)
+    (fun a ha ↦ RCLike.re_mul_star_pos ha)
     e (g := hg.isUnit.unit) hg.isHermitian
     (fun v hv ↦ by simpa using (RCLike.pos_iff.mp (hg.dotProduct_mulVec_pos hv)).1)
     (by simpa [Matrix.coe_units_inv] using he)
@@ -159,10 +170,7 @@ theorem exists_starAlgEquiv_quaternion (e : E ≃ₐ[ℝ] Matrix n n ℍ[ℝ])
       (u : Matrix n n ℍ[ℝ]) * u = g ∧ ∀ x, f x = (↑u⁻¹ : Matrix n n ℍ[ℝ]) * e x * u :=
   exists_starAlgEquiv_of_isHermitian (QuaternionAlgebra.reₗ _ _ _)
     (fun a b ↦ by simp only [QuaternionAlgebra.reₗ_apply, Quaternion.re_mul]; ring)
-    (fun a ha ↦ by
-      have : 0 < Quaternion.normSq a :=
-        Quaternion.normSq_nonneg.lt_of_ne' (Quaternion.normSq_ne_zero.mpr ha)
-      simpa [Quaternion.self_mul_star] using this)
+    (fun a ha ↦ Quaternion.re_mul_star_pos ha)
     e hg hgpos he
 
 end AlgEquiv

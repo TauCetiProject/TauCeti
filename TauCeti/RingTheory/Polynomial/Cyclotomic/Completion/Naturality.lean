@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 
@@ -33,6 +34,8 @@ of their inputs. The equations below hold for all completed elements, not only f
   naturality in the root algebra.
 * `TauCeti.CycloCompletion.taylorAt_eq_map_taylorAt_root`: every Taylor expansion at a root of
   `Φ_n` is the image of the expansion at the universal root.
+* `TauCeti.CycloCompletion.map_taylorAt_root`: an `R`-algebra map `B →ₐ[R] B'`, extended to
+  `B[X]/(Φ_n) → B'[X]/(Φ_n)`, carries the expansion at the root to the expansion at the root.
 * `TauCeti.CycloCompletion.evalRoot_map_algebraMap`,
   `TauCeti.CycloCompletion.taylorAt_map_algebraMap`: naturality in the coefficient ring.
 * `TauCeti.CycloCompletion.evalRoot_restrict`, `TauCeti.CycloCompletion.taylorAt_restrict`:
@@ -98,6 +101,17 @@ theorem taylorAt_eq_map_taylorAt_root (x : CycloCompletion R S) :
           (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x) := by
   rw [← taylorAt_algHom_apply]
   simp only [AdjoinRoot.algHomEquiv_symm_apply_root]
+
+/-- Extending an `R`-algebra map `g : B →ₐ[R] B'` to the full cyclotomic algebras by fixing the
+root carries the Taylor expansion at the root of `Φ_n` over `B` to the one over `B'`. -/
+theorem map_taylorAt_root (g : B →ₐ[R] B') (x : CycloCompletion R S) :
+    PowerSeries.map (AdjoinRoot.map (g : B →+* B') _ _ (map_cyclotomic n (g : B →+* B')).symm.dvd)
+        (taylorAt hn _ (aeval_root_cyclotomic R B n) x) =
+      taylorAt hn _ (aeval_root_cyclotomic R B' n) x := by
+  have h := taylorAt_algHom_apply hn (aeval_root_cyclotomic R B n)
+    (AdjoinRoot.mapAlgHom g _ _ (map_cyclotomic n (g : B →+* B')).symm.dvd) x
+  simp only [AdjoinRoot.coe_mapAlgHom, AdjoinRoot.map_root] at h
+  exact h.symm
 
 end Taylor
 

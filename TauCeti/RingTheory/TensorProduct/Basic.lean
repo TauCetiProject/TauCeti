@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -35,6 +36,10 @@ characteristic zero, `Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`). 
 For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 `TauCeti.algebraMap_tensorProduct_tmul` expands `algebraMap (A ⊗[R] B) Q (a ⊗ₜ b)` as the product
 `algebraMap A Q a * algebraMap B Q b`.
+
+The algebra `A ⊗[R] B` is the tensor product of `A` and `B` through the products
+`(a ⊗ 1) * (1 ⊗ b)`, in the sense of Mathlib's `IsTensorProduct`
+(`TauCeti.Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight`).
 -/
 
 public section
@@ -176,3 +181,16 @@ theorem algebraMap_tensorProduct_tmul {R A B Q : Type*} [CommSemiring R] [CommSe
 end RightAlgebra
 
 end TauCeti
+
+namespace TauCeti.Algebra.TensorProduct
+
+/-- The tensor product `A ⊗[R] B` of two `R`-algebras is the tensor product of `A` and `B`
+through the products `(a ⊗ 1) * (1 ⊗ b)`. -/
+theorem isTensorProduct_mul_includeLeft_includeRight (R A B : Type*) [CommSemiring R]
+    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] :
+    IsTensorProduct ((LinearMap.mul R (A ⊗[R] B)).compl₁₂
+      (_root_.Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B).toLinearMap
+      (_root_.Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B).toLinearMap) :=
+  .of_equiv (.refl R _) fun a b ↦ by simp
+
+end TauCeti.Algebra.TensorProduct

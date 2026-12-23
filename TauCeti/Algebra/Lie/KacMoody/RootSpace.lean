@@ -74,7 +74,7 @@ The root-space grading and bracket-word spanning arguments adapt those for Serre
 ## Main results
 
 * `TauCeti.KacMoody.iSupIndep_rootSpace`, `TauCeti.KacMoody.lie_mem_rootSpace`,
-  `TauCeti.KacMoody.map_chevalleyInvolution_rootSpace`.
+  `TauCeti.KacMoody.map_chevalleyInvolution_rootSpace`, `TauCeti.KacMoody.finrank_rootSpace_neg`.
 * `TauCeti.KacMoody.isInternal_rootSpace`, `TauCeti.KacMoody.isInternal_rootSpace_rootLattice`,
   `TauCeti.KacMoody.rootSpace_eq_bot_of_notMem_posRootCone_of_neg_notMem`,
   `TauCeti.KacMoody.rootSpace_eq_span_rightNormedBracket_positiveGenerator`,
@@ -86,6 +86,7 @@ The root-space grading and bracket-word spanning arguments adapt those for Serre
   `TauCeti.KacMoody.rootSpace_nsmul_root_eq_bot`,
   `TauCeti.KacMoody.finrank_rootSpace_root`,
   `TauCeti.KacMoody.finiteDimensional_rootSpace_of_ne_zero`,
+  `TauCeti.KacMoody.exists_basis_negativeSubalgebra_mem_rootSpace`,
   `TauCeti.KacMoody.center_toSubmodule_eq_map_cartanCenter`,
   `TauCeti.KacMoody.cartanElement_cartanCenterEquiv_symm`.
 
@@ -196,6 +197,14 @@ private theorem map_chevalleyInvolution_rootSpace_le (α : Module.Dual K H) :
     simpa [LieHom.coe_toLinearMap, LieEquiv.coe_coe] using
       map_chevalleyInvolution_rootSpace_le R (-α) hmem
   · rw [LieHom.coe_toLinearMap, LieEquiv.coe_coe, chevalleyInvolution_chevalleyInvolution]
+
+/-- The root spaces `𝔤_α` and `𝔤_{-α}` have the same dimension, since the Chevalley involution
+maps one onto the other: the multiplicity of `-α` is that of `α`. -/
+@[simp]
+theorem finrank_rootSpace_neg (α : Module.Dual K H) :
+    Module.finrank K (rootSpace R (-α)) = Module.finrank K (rootSpace R α) := by
+  rw [← map_chevalleyInvolution_rootSpace]
+  exact LinearEquiv.finrank_map_eq (chevalleyInvolution R).toLinearEquiv _
 
 private theorem map_chevalleyInvolution_biSup_rootSpace (p : Module.Dual K H → Prop) :
     (⨆ (α : Module.Dual K H) (_ : p α), rootSpace R α).map (chevalleyInvolution R).toLinearMap =
@@ -598,6 +607,36 @@ instance finiteDimensional_rootSpace [FiniteDimensional K H] (α : Module.Dual K
       LinearMap.range_eq_map]
     exact Module.Finite.fg_top.map (cartanElement R)
   · exact finiteDimensional_rootSpace_of_ne_zero R hα
+
+/-- **A basis of `n⁻` made of root vectors.** Over a field of characteristic zero, the negative
+subalgebra has a basis indexed by the pairs of a nonzero element `α` of the positive root cone `Q₊`
+and an index `j < dim 𝔤_{-α}`, whose vector of index `(α, j)` lies in the root space `𝔤_{-α}`. -/
+theorem exists_basis_negativeSubalgebra_mem_rootSpace :
+    ∃ B : Module.Basis (Σ α : {α : Module.Dual K H // α ∈ R.posRootCone ∧ α ≠ 0},
+        Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) K
+        (negativeSubalgebra R),
+      ∀ i, (B i : PresentedLieAlgebra R) ∈ rootSpace R (-(i.1 : Module.Dual K H)) := by
+  classical
+  let s : Set (Module.Dual K H) := {α | α ∈ R.posRootCone ∧ α ≠ 0}
+  let N (α : Module.Dual K H) := rootSpace R (-α)
+  have _ (α : s) : FiniteDimensional K (N α) :=
+    finiteDimensional_rootSpace_of_ne_zero R (neg_ne_zero.mpr α.property.2)
+  -- The root spaces of distinct weights are independent, so their sum is an internal direct sum.
+  have hint := DirectSum.isInternal_biSup_submodule_of_iSupIndep (A := N) s
+    ((iSupIndep_rootSpace R).comp (neg_injective.comp Subtype.val_injective))
+  -- That sum is `n⁻`, the sum of the root spaces of the negatives of nonzero elements of `Q₊`.
+  have heq : ⨆ α ∈ s, N α = (negativeSubalgebra R).toSubmodule := by
+    rw [negativeSubalgebra_toSubmodule_eq_biSup_rootSpace]
+    refine le_antisymm (iSup₂_le fun α hα => ?_) (iSup₂_le fun β hβ => ?_)
+    · exact le_iSup₂_of_le (f := fun β (_ : β ∈ {α : Module.Dual K H |
+        -α ∈ R.posRootCone ∧ α ≠ 0}) => rootSpace R β) (-α)
+        ⟨by simpa using hα.1, neg_ne_zero.mpr hα.2⟩ le_rfl
+    · exact le_iSup₂_of_le (f := fun α (_ : α ∈ s) => N α) (-β)
+        ⟨hβ.1, neg_ne_zero.mpr hβ.2⟩ (by simp only [N, neg_neg, le_rfl])
+  refine ⟨(hint.collectedBasis fun α => (Module.finBasis K (N α)).map
+    (Submodule.comapSubtypeEquivOfLe (le_biSup N α.property)).symm).map
+      (LinearEquiv.ofEq _ _ heq), fun i => ?_⟩
+  exact hint.collectedBasis_mem _ i
 
 /-! ### Simple multiplicities and center when `cartanElement` is injective -/
 

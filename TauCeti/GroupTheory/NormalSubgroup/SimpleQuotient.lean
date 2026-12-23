@@ -56,7 +56,7 @@ theorem surjective_prod_iff_not_ker_le [IsSimpleGroup B] {f : G →* A} {g : G �
   · -- A preimage of `(1, b)` with `b ≠ 1` lies in `ker f` but not in `ker g`.
     obtain ⟨b, hb⟩ := exists_ne (1 : B)
     obtain ⟨x, hx⟩ := h (1, b)
-    simp only [prod_apply, Prod.mk.injEq] at hx
+    simp only [MonoidHom.prod_apply, Prod.mk.injEq] at hx
     exact hb (hx.2 ▸ hle hx.1)
   · -- The image of `ker f` is a nontrivial normal subgroup of `B`, so it is all of `B`.
     have hmap : f.ker.map g = ⊤ :=
@@ -81,7 +81,7 @@ theorem surjective_pi_insert_of_not_iInf_ker_le {f : ∀ i, G →* H i} {J : Set
   intro t
   obtain ⟨x, hx⟩ := (surjective_prod_iff_not_ker_le hJ hi).2 hle
     (fun j ↦ t ⟨j, Set.mem_insert_of_mem i j.property⟩, t ⟨i, Set.mem_insert i J⟩)
-  simp only [prod_apply, Prod.mk.injEq, funext_iff] at hx
+  simp only [MonoidHom.prod_apply, Prod.mk.injEq, funext_iff] at hx
   refine ⟨x, funext fun ⟨j, hj⟩ ↦ ?_⟩
   rcases hj with rfl | hj
   · exact hx.2

@@ -142,6 +142,14 @@ theorem haarCoeff_haarFun_smul [CompleteSpace E] (n m : ℕ) (z : E) :
     · rw [integral_haarFun_mul_of_ne hnm]
       simp [hnm]
 
+/-- A coefficient selected in a finite Haar polynomial is its prescribed vector coefficient. -/
+theorem haarCoeff_finsetSum_haarFun_smul [CompleteSpace E]
+    (s : Finset ℕ) (v : ℕ → E) {k : ℕ} (hk : k ∈ s) :
+    haarCoeff (fun x ↦ ∑ j ∈ s, haarFun j x • v j) k = v k := by
+  rw [haarCoeff_sum s _ (fun j _ ↦
+    ((memLp_haarFun 1 j).integrable le_rfl).smul_const _)]
+  simp [haarCoeff_haarFun_smul, hk]
+
 /-- On each point, adding the next Haar component refines one dyadic average. -/
 private theorem average_dyadicAtom_succ {N : ℕ} (hf : IntegrableOn f (dyadicCell N))
     (hN : 0 < N) (x : I) :

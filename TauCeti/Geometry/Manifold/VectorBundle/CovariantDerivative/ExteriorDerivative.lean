@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Continu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
+public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
@@ -55,6 +56,13 @@ bundle, connection `cov.hom (trivial F)`:
 
 (`CovariantDerivative.mextDeriv_apply_two`).
 
+The induced covariant derivative also obeys a Leibniz rule for the interior product `ι_Y φ` with a
+vector field `Y` differentiable at the point,
+
+`(∇_u (ι_Y φ))(w) = (∇_u φ)(Y, w) + φ(∇_u Y, w)`
+
+(`CovariantDerivative.continuousAlternatingMap_interior_apply`).
+
 These comparisons apply at a single differentiability point, so local coframes are allowed. They
 give the scalar torsion comparison in Cartan's first structure equation. No metric or regularity
 of the connection is required.
@@ -75,6 +83,8 @@ of the connection is required.
 * `CovariantDerivative.mextDeriv_apply_two`,
   `CovariantDerivative.mextDeriv_apply_two_of_torsion_eq_zero`: the two-form comparison,
   with and without torsion.
+* `CovariantDerivative.continuousAlternatingMap_interior_apply`: the Leibniz rule for the interior
+  product with a vector field.
 
 ## References
 
@@ -365,5 +375,37 @@ theorem mextDeriv_apply_two_of_torsion_eq_zero (ht : cov.torsion x = 0)
   simp [cov.mextDeriv_apply_two hφ, ht, h₀]
 
 end TwoForm
+
+/-! ### Interior products -/
+
+section Interior
+
+variable {k : ℕ} {φ : TauCeti.RoughForm I M F (k + 1)}
+
+/-- **The Leibniz rule for the covariant derivative of an interior product**: for a
+fixed-coefficient `(k + 1)`-form `φ` and a vector field `Y`, both differentiable at `x`,
+`(∇_u (ι_Y φ))(w) = (∇_u φ)(Y, w) + φ(∇_u Y, w)`. -/
+theorem continuousAlternatingMap_interior_apply
+    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin (k + 1)]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin (k + 1)]→L[ℝ] F) y (φ y)) x)
+    {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (u : TangentSpace I x)
+    (w : Fin k → TangentSpace I x) :
+    cov.continuousAlternatingMap (Fin k) (trivial F) (φ.interior Y) x u w =
+      cov.continuousAlternatingMap (Fin (k + 1)) (trivial F) φ x u (Matrix.vecCons (Y x) w) +
+        φ x (Matrix.vecCons (cov Y x u) w) := by
+  set W : Fin k → Π y : M, TangentSpace I y := fun j ↦ FiberBundle.extend E (w j)
+  have hWx : (fun j ↦ W j x) = w := funext fun j ↦ FiberBundle.extend_apply_self _ _
+  have hWd (j : Fin k) : MDiffAt (T% (W j)) x := mdifferentiableAt_extend I E (w j)
+  -- Evaluate `∇_u (ι_Y φ)` on the extensions `W` of `w`, and `∇_u φ` on `(Y, W)`. Both evaluation
+  -- rules differentiate the same function `y ↦ φ(Y y, W y)` and subtract the same terms
+  -- `φ(Y, …, ∇_u Wⱼ, …)`, so they differ by the remaining term `φ(∇_u Y, w)`.
+  have hC₁ := cov.continuousAlternatingMap_apply (trivial F)
+    (TauCeti.RoughForm.mdifferentiableAt_interior hY hφ) (s := W) hWd u
+  have hC₂ := cov.continuousAlternatingMap_apply_vecCons (trivial F) hφ hY hWd u
+  simp only [TauCeti.RoughForm.interior_apply, hWx] at hC₁ hC₂
+  rw [hC₁, hC₂]
+  abel
+
+end Interior
 
 end CovariantDerivative

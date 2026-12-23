@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Frame
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 
 /-!
 # Heads keep a point of the split unitary group bounded
@@ -46,6 +47,8 @@ with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have
   (`TauCeti.GramSize.IsHead.mem_matsOfSize_of_splitWeylElement`), using that the inverse of an
   isometry of size `i` of the invertible form `J` has size `i + 4`
   (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
+* The basis vector `e*_a` is dual to `e_a` along the flag of the `e_b`
+  (`TauCeti.GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar`).
 
 ## Provenance
 
@@ -246,6 +249,18 @@ theorem star_splitFrameVec_dotProduct_splitGram_mulVec {b : ℕ} (hb : b < ϱ)
     star (splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ v = v (.inr (.inr ⟨b, hb⟩)) := by
   rw [splitFrameVec_of_lt hb, star_single_inl_dotProduct_splitGram_mulVec]
 
+/-- The basis vector `e*_a` is dual to the frame vector `e_a`: it is orthogonal to the `e_b` with
+`b < a`, and `⟨e_a, e*_a⟩ = 1`. -/
+theorem star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar (a : Fin ϱ) :
+    (∀ b < (a : ℕ), star (splitFrameVec A ϱ κ b) ⬝ᵥ
+      splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) 1 = 0) ∧
+      star (splitFrameVec A ϱ κ a) ⬝ᵥ splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) 1 = 1 := by
+  refine ⟨fun b hb ↦ ?_, ?_⟩
+  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec (hb.trans a.is_lt)]
+    simp [Fin.ext_iff, hb.ne]
+  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec a.is_lt]
+    simp
+
 omit [StarRing A] [Fintype κ] in
 /-- A vector supported on the rows `e_c`, `c < l`, lies in the span of the frame vectors `e_c`,
 `c < l`. -/
@@ -270,22 +285,8 @@ theorem mulVec_sub_mem_span_splitFrameVec_of_mem_unipotentBelow {j : ℕ}
     ⟪u⟫ *ᵥ ω - ω ∈ Submodule.span A (splitFrameVec A ϱ κ '' Set.Iio j) := by
   refine mem_span_splitFrameVec_of_forall fun k hk ↦ by_contra fun hne ↦ hk ?_
   simp only [not_exists, not_and] at hne
-  -- Outside the rows `e_c`, `c < j`, the rows of `u` agree with those of `1` on the support of `ω`:
-  -- the support lies at modified levels at most `ϱ`, and the row `k` at modified level `≥ ϱ`.
-  have hk_lvl : ϱ ≤ if besselFloor k < j then splitLevel k else ϱ := by
-    rcases k with c | (x | x) | c <;> simp only [besselFloor_inl, besselFloor_x, besselFloor_z,
-      besselFloor_eStar, splitLevel_inl, splitLevel_middle, splitLevel_eStar] <;> split_ifs <;>
-      first | omega | exact absurd rfl (hne c (by omega))
-  rw [Pi.sub_apply, sub_eq_zero, ← congrFun (one_mulVec ω) k]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  by_cases hm : ω m = 0
-  · rw [hm, mul_zero, mul_zero]
-  have hm_lvl : (if besselFloor m < j then splitLevel m else ϱ) ≤ ϱ := by
-    rcases m with c | (x | x) | c <;> simp only [besselFloor_inl, besselFloor_x, besselFloor_z,
-      besselFloor_eStar, splitLevel_inl, splitLevel_middle, splitLevel_eStar] <;> split_ifs <;>
-      first | omega | exact absurd (hω c (by omega)) hm
-  dsimp only
-  rw [mem_unipotentBelow.1 hu k m (hm_lvl.trans hk_lvl)]
+  rw [Pi.sub_apply, sub_eq_zero]
+  exact mulVec_apply_of_mem_unipotentBelow hu hω hne
 
 /-- For `v ∈ Q_l` and `a < l`, `v e_a - e_a` lies in the span of the `e_c`, `c < a`. -/
 theorem mulVec_splitFrameVec_sub_mem_span_of_mem_partialUnitriangularSubgroup {l : ℕ}
@@ -327,11 +328,10 @@ theorem hasShortDual_splitFrameVec_one_inv {s : unitaryGroupOf (splitGram ϱ T)}
     S.HasShortDual (splitFrameVec A ϱ κ) a 1 1
       (1 * ((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A)) (d + 1) := by
   set ζ : BesselIndex ϱ κ → A := Pi.single (.inr (.inr ⟨a, ha⟩)) 1
-  refine hasShortDual_iff.mpr ⟨ζ, fun b hb ↦ ?_, ?_, ?_, agreesWithLift_iff.mpr ⟨ζ, by simp, ?_⟩⟩
-  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec (by omega)]
-    simp [ζ, Fin.ext_iff, hb.ne]
-  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec ha]
-    simp [ζ]
+  have h_dual := star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar (T := T) (κ := κ)
+    (⟨a, ha⟩ : Fin ϱ)
+  refine hasShortDual_iff.mpr
+    ⟨ζ, h_dual.1, h_dual.2, ?_, agreesWithLift_iff.mpr ⟨ζ, by simp, ?_⟩⟩
   · rw [lengthLeAt_iff, inv_one, Units.val_one, one_mulVec]
     exact S.single_one_mem_vecsOfSize _ _
   · simp only [inv_one, Units.val_one, one_smul, one_mulVec, one_mul]
@@ -368,7 +368,7 @@ theorem inv_mem_matsOfSize_of_mem_unipotentBelow (hT : T.IsHermitian) (hT' : IsU
     rw [star_splitFrameVec_dotProduct_splitGram_mulVec (by omega)]
     simp [e, splitFrameVec_of_lt (show b' < ϱ by omega)]
   have h_diff := ((S.lengthsDifferLe_splitFrameVec_one_inv_of_mem_unipotentBelow
-    hs).zero_of_hasShortDual (isHermitian_splitGram hT) (Subgroup.one_mem _)
+    hs).zero_of_hasShortDual (isHermitian_hyperbolicGram hT) (Subgroup.one_mem _)
     (Subgroup.mul_mem _ (Subgroup.one_mem _) hx) hρ (by simp) he h).smul_sub_one_mem_matsOfSize
     (isUnit_splitGram ϱ hT') hx hρ
   rw [inv_one, Units.val_one, one_smul, zero_add] at h_diff

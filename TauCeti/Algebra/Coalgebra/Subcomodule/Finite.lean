@@ -116,7 +116,7 @@ theorem exists_finite_subcomodule_mem [Module.Projective R C] (m : M) :
   obtain ⟨σ, hσ⟩ := Module.projective_def'.mp ‹Module.Projective R C›
   let a : C →₀ M := TensorProduct.finsuppScalarRight R R M C
     (σ.lTensor M (Comodule.coact (R := R) (C := C) (M := M) m))
-  have ha (c : C) : a c = Comodule.coactComponent ((Finsupp.lapply c).comp σ) m := by
+  have ha (c : C) : a c = Comodule.coactComponent ((FunLike.evalLinearMap _ _ c).comp σ) m := by
     simp only [a, Comodule.coactComponent_apply, LinearMap.tensorComponent_def]
     generalize Comodule.coact (R := R) (C := C) (M := M) m = t
     induction t using TensorProduct.inductionOn with

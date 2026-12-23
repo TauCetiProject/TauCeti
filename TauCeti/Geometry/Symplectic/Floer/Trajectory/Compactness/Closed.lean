@@ -125,7 +125,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The Floer energy density of a `C¹` map on the plane is continuous when the Hamiltonian vector
 fields of `K_s` and `K_t`, read in the charts of `M`, are `C²`. -/
 private theorem continuous_floerEnergyDensity_of_contDiffOn_inChartAt {u : ℝ × ℝ → M}
@@ -719,16 +719,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
       (∀ v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B := by
-    have hD := isCompact_closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1
-    obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
-      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-      (fun z _ x _ ↦ hJt z x) he
-    obtain ⟨Bs, hBs⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-      he fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num)
-    obtain ⟨Bt, hBt⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-      he fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)
-    exact ⟨c, hc, max Bs Bt, fun z hz x ↦ ⟨hJc z hz x (mem_univ x),
-      (hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩
+    obtain ⟨c, hc, B, hJc, hB⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le
+      (isCompact_closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1)
+      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
+      (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num))
+      (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) he
+    exact ⟨c, hc, B, fun z hz x ↦ ⟨hJc z hz x, hB z hz x⟩⟩
   -- The windows are read about the finitely many integer points of the real axis between the
   -- ends, moved there by `endWindowIndex`.
   exact exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_ball_add_int hω

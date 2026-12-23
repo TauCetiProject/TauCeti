@@ -75,12 +75,6 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 variable [HasZeroObject C] [HasBinaryBiproducts C]
 
-/-- A full subcategory of an additive category closed under binary products has binary
-biproducts: in a preadditive category binary products already are biproducts. -/
-instance (P : ObjectProperty C) [P.IsClosedUnderBinaryProducts] :
-    HasBinaryBiproducts P.FullSubcategory :=
-  HasBinaryBiproducts.of_hasBinaryProducts
-
 namespace ExactStructure
 
 /-- An object property is **extension closed** for an exact structure `E` when the middle term of
@@ -128,6 +122,32 @@ theorem isClosedUnderIsomorphisms (hP : E.IsExtensionClosed P) [P.ContainsZero] 
     exact hP.prop_X₂ (S := ShortComplex.mk e.hom (0 : Y ⟶ Z) (by simp))
       (E.conflation_of_splitting (ShortComplex.Splitting.ofIsIsoOfIsZero _ inferInstance hZ))
       hX hPZ
+
+/-- An extension-closed class containing a zero object is closed under finite coproducts. -/
+theorem isClosedUnderFiniteCoproducts (hP : E.IsExtensionClosed P) [P.ContainsZero] :
+    P.IsClosedUnderFiniteCoproducts := by
+  have := hP.isClosedUnderIsomorphisms
+  have := hP.isClosedUnderBinaryProducts
+  have : P.IsClosedUnderBinaryCoproducts :=
+    P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι (Discrete WalkingPair)
+  have := hasFiniteCoproducts_of_has_binary_and_initial (C := C)
+  exact .mk'
+
+/-- Given conflations `K ↪ A ↠ M` and `K ↪ X ↠ Z` with `A` and `Z` in an extension-closed
+class `P`, there is a conflation `X ↪ Y ↠ M` with `Y` in `P`. -/
+theorem exists_conflation_of_common_source (hP : E.IsExtensionClosed P)
+    {K A M X Z : C} {i : K ⟶ A} {p : A ⟶ M} {w : i ≫ p = 0}
+    {j : K ⟶ X} {q : X ⟶ Z} {v : j ≫ q = 0}
+    (hS : E.Conflation (ShortComplex.mk i p w)) (hT : E.Conflation (ShortComplex.mk j q v))
+    (hA : P A) (hZ : P Z) :
+    ∃ (Y : C) (a : X ⟶ Y) (b : Y ⟶ M) (hab : a ≫ b = 0),
+      E.Conflation (ShortComplex.mk a b hab) ∧ P Y := by
+  have : HasPushout i j := E.hasPushouts_inflations.hasPushout j (E.isInflation_f hS)
+  have sq := IsPushout.of_hasPushout i j
+  have h := E.conflation_cobaseChange hS sq
+  have h' := E.conflation_cobaseChange hT sq.flip
+  rw [cobaseChange_def] at h h'
+  exact ⟨pushout i j, _, _, _, h, hP.prop_X₂ h' hA hZ⟩
 
 end IsExtensionClosed
 

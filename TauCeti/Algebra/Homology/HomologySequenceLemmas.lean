@@ -41,7 +41,7 @@ epimorphism onto the cycles together with the lifts that the definition of the c
 needs.
 
 It also proves that the connecting maps of a `3 × 3` diagram of complexes with short exact rows
-and columns anticommute: the two composites of connecting maps from the homology of one corner to
+and short exact outer columns anticommute. The two composites from the homology of one corner to
 that of the opposite corner differ by a sign. Both composites factor through the connecting maps of
 two auxiliary short exact sequences, `ker (X₂₂ ⟶ X₃₃) ⟶ X₂₂ ⟶ X₃₃` and
 `X₁₁ ⟶ X₁₂ ⊞ X₂₁ ⟶ ker (X₂₂ ⟶ X₃₃)`, and the sign is that of the first map `(f, -f)` of the
@@ -79,7 +79,7 @@ variable, such as for the cup product in Tate cohomology.
   short exact sequence `A ⟶ X ⟶ Q` lifts to an isomorphism `Hᵢ(Q) ≅ Hⱼ(K)` along the kernel
   `K ⟶ A` of an epimorphism `A ⟶ Y` factoring through a quasi-isomorphism `X ⟶ Y`.
 * `HomologicalComplex.HomologySequence.δ_comp_δ_eq_neg`: the connecting maps of a `3 × 3` diagram
-  with short exact rows and columns anticommute.
+  with short exact rows and short exact outer columns anticommute.
 -/
 
 public section
@@ -527,51 +527,41 @@ private noncomputable abbrev crossSequence : ShortComplex A :=
 
 variable {D}
 
-private lemma crossSequence_shortExact (h₁ : D.X₁.ShortExact) (h₂ : D.X₂.ShortExact)
-    (h₃ : D.X₃.ShortExact) (h₁' : (D.map ShortComplex.π₁).ShortExact)
-    (h₂' : (D.map ShortComplex.π₂).ShortExact)
-    (h₃' : (D.map ShortComplex.π₃).ShortExact) :
+private lemma crossSequence_shortExact (h₁ : D.X₁.ShortExact) (h₂ : D.X₂.Exact)
+    [Mono D.X₂.f] (h₃' : (D.map ShortComplex.π₃).Exact) [hm : Mono (D.map ShortComplex.π₃).f] :
     (crossSequence D).ShortExact := by
   have := h₁.mono_f
-  have := h₂.mono_f
-  have : Epi D.g.τ₁ := h₁'.epi_g
-  have : Mono D.f.τ₂ := h₂'.mono_f
-  have : Mono D.f.τ₃ := h₃'.mono_f
+  have := h₁.epi_g
+  have : Mono D.f.τ₃ := by simpa only [ShortComplex.map_f, ShortComplex.π₃_map] using hm
   have : Mono (crossSequence D).f := mono_of_mono_fac (biprod.lift_fst D.X₁.f (-D.f.τ₁))
   have : Epi (crossSequence D).g := by
     rw [epi_iff_surjective_up_to_refinements]
     intro B y
-    -- The image of `y` in `X₃₂` comes from `X₃₁`; lift it to `X₂₁` up to refinement.
-    obtain ⟨B', π, _, a, ha⟩ := surjective_up_to_refinements_of_epi D.g.τ₁ (y ≫ toX₃₁ D h₃)
-    -- The difference of `y` and the image of `a` in `X₂₂` comes from `X₁₂`.
-    have hb : (π ≫ y ≫ incl D - a ≫ D.X₂.f) ≫ D.g.τ₂ = 0 := by
-      rw [Preadditive.sub_comp, Category.assoc, Category.assoc, ← toX₃₁_f D h₃, ← Category.assoc y,
-        ← Category.assoc π, ha, Category.assoc, Category.assoc, D.g.comm₁₂, sub_self]
-    have := h₂'.mono_f
-    let b : B' ⟶ D.X₁.X₂ := h₂'.exact.lift _ hb
-    have hb' : b ≫ D.f.τ₂ = π ≫ y ≫ incl D - a ≫ D.X₂.f := h₂'.exact.lift_f _ hb
-    refine ⟨B', π, inferInstance, biprod.lift b a, ?_⟩
-    rw [← cancel_mono (incl D), Category.assoc, Category.assoc, toK_incl, biprod.lift_desc, hb',
-      sub_add_cancel]
+    -- Lift the image of y in X₂₃ first to X₁₃, then up to refinement to X₁₂.
+    obtain ⟨a, ha⟩ := h₃'.lift' (y ≫ incl D ≫ D.X₂.g) (by simp)
+    rw [ShortComplex.map_f, ShortComplex.π₃_map] at ha
+    obtain ⟨B', π, _, b, hb⟩ := surjective_up_to_refinements_of_epi D.X₁.g a
+    -- The remaining difference lifts along the middle row, so the middle column is not needed.
+    have hc : (π ≫ y ≫ incl D - b ≫ D.f.τ₂) ≫ D.X₂.g = 0 := by
+      simp [D.f.comm₂₃, ← reassoc_of% hb, ha]
+    obtain ⟨c, hc'⟩ := h₂.lift' _ hc
+    refine ⟨B', π, inferInstance, biprod.lift b c, ?_⟩
+    rw [← cancel_mono (incl D)]
+    simp [toK_incl, hc']
   refine { exact := ?_ }
   rw [ShortComplex.exact_iff_exact_up_to_refinements]
   intro B x hx
   have hx' : x ≫ biprod.fst ≫ D.f.τ₂ + x ≫ biprod.snd ≫ D.X₂.f = 0 := by
-    have e := hx =≫ incl D
-    rwa [Category.assoc, toK_incl, zero_comp, biprod.desc_eq, Preadditive.comp_add] at e
+    simpa [toK_incl, biprod.desc_eq] using hx =≫ incl D
   -- The first component of `x` comes from `X₁₁`.
   have hb : (x ≫ biprod.fst) ≫ D.X₁.g = 0 := by
-    rw [← cancel_mono D.f.τ₃, Category.assoc, Category.assoc, ← D.f.comm₂₃, zero_comp,
-      ← Category.assoc biprod.fst, ← Category.assoc x, eq_neg_of_add_eq_zero_left hx',
-      Preadditive.neg_comp, Category.assoc, Category.assoc, D.X₂.zero, comp_zero, comp_zero,
-      neg_zero]
+    rw [← cancel_mono D.f.τ₃]
+    simpa [D.f.comm₂₃] using hx' =≫ D.X₂.g
   refine ⟨B, 𝟙 B, inferInstance, h₁.exact.lift _ hb, ?_⟩
   ext
-  · rw [Category.id_comp, Category.assoc, biprod.lift_fst, h₁.exact.lift_f]
-  · rw [Category.id_comp, Category.assoc, biprod.lift_snd, ← cancel_mono D.X₂.f]
-    simp only [Category.assoc, Preadditive.comp_neg, Preadditive.neg_comp, D.f.comm₁₂]
-    rw [← Category.assoc (h₁.exact.lift _ hb), h₁.exact.lift_f, Category.assoc]
-    exact eq_neg_of_add_eq_zero_right hx'
+  · simp
+  · rw [← cancel_mono D.X₂.f]
+    simpa [D.f.comm₁₂] using eq_neg_of_add_eq_zero_right hx'
 
 /-- The morphism from the cross sequence to the first row: the identity on `X₁₁` and the first
 projection on `X₁₂ ⊞ X₂₁`. -/
@@ -615,13 +605,13 @@ namespace HomologicalComplex.HomologySequence
 open ThreeByThree in
 /-- **The connecting maps of a `3 × 3` diagram anticommute.** Let `D` be a `3 × 3` diagram of
 homological complexes in an abelian category, presented as a short complex `D.X₁ ⟶ D.X₂ ⟶ D.X₃`
-of short complexes, all of whose rows `D.Xᵢ` and columns `D.map π_j` are short exact. Then the two
+of short complexes. Suppose the three rows and the two outer columns are short exact. Then the two
 composites of connecting maps from the homology of the corner `X₃₃` to that of the corner `X₁₁`,
 through the third row and the first column, and through the third column and the first row,
 differ by a sign. -/
 lemma δ_comp_δ_eq_neg (D : ShortComplex (ShortComplex (HomologicalComplex C c)))
     (h₁ : D.X₁.ShortExact) (h₂ : D.X₂.ShortExact) (h₃ : D.X₃.ShortExact)
-    (h₁' : (D.map ShortComplex.π₁).ShortExact) (h₂' : (D.map ShortComplex.π₂).ShortExact)
+    (h₁' : (D.map ShortComplex.π₁).ShortExact)
     (h₃' : (D.map ShortComplex.π₃).ShortExact) (i j k : ι) (hij : c.Rel i j) (hjk : c.Rel j k) :
     h₃.δ i j hij ≫ h₁'.δ j k hjk = -(h₃'.δ i j hij ≫ h₁.δ j k hjk) := by
   have : Epi (D.X₂.g ≫ D.g.τ₃) := by
@@ -629,7 +619,9 @@ lemma δ_comp_δ_eq_neg (D : ShortComplex (ShortComplex (HomologicalComplex C c)
     have : Epi D.g.τ₃ := h₃'.epi_g
     exact epi_comp _ _
   have hE := TauCeti.kernelSequence_shortExact (D.X₂.g ≫ D.g.τ₃)
-  have hT := crossSequence_shortExact (A := HomologicalComplex C c) h₁ h₂ h₃ h₁' h₂' h₃'
+  have := h₂.mono_f
+  have := h₃'.mono_f
+  have hT := crossSequence_shortExact h₁ h₂.exact h₃'.exact
   -- Give the auxiliary and column connecting maps the diagram's objects as endpoints, so rewriting
   -- does not need to unfold the chosen kernels and the column projection functors.
   let δE : D.X₃.X₃.homology i ⟶ (K D).homology j := hE.δ i j hij

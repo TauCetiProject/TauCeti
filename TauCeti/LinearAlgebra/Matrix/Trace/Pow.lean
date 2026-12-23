@@ -39,6 +39,8 @@ indexed by closed walks, which are then analysed combinatorially.
   matrix `X`, `k ≠ 0`, as a sum over closed walks alternating between row and column indices.
 * `Matrix.list_ofFn_prod_apply`, `Matrix.trace_list_ofFn_prod`: entries and trace of a product of
   indexed matrices along `List.ofFn` as sums over walks and closed cyclic walks.
+* `Matrix.trace_list_ofFn_prod_mul_trace_list_ofFn_prod`: the product of the traces of two such
+  products as a sum over pairs of closed cyclic walks.
 * `Matrix.sum_prod_apply_perm_eq_prod_trace_list_ofFn_orbit`: splits the cyclic coordinate sum of
   matrices over the orbits of a permutation into a product, over the orbits, of traces of the
   ordered matrix products along each orbit.
@@ -145,6 +147,16 @@ theorem trace_list_ofFn_prod {κ R : Type*} [Fintype κ] [DecidableEq κ] [CommS
   rw [Fin.consEquiv_apply]
   refine congrArg (A t (@Fin.cons m (fun _ ↦ κ) i d t)) ?_
   refine Fin.lastCases ?_ (fun s ↦ ?_) t <;> simp
+
+/-- The product of the traces of two products of matrices (`k₁ ≠ 0`, `k₂ ≠ 0`) as a sum over
+pairs of closed cyclic walks. -/
+theorem trace_list_ofFn_prod_mul_trace_list_ofFn_prod {κ R : Type*} [Fintype κ] [DecidableEq κ]
+    [CommSemiring R] {k₁ k₂ : ℕ} [NeZero k₁] [NeZero k₂] (A : Fin k₁ → Matrix κ κ R)
+    (B : Fin k₂ → Matrix κ κ R) :
+    (List.ofFn A).prod.trace * (List.ofFn B).prod.trace =
+      ∑ p : (Fin k₁ → κ) × (Fin k₂ → κ),
+        (∏ i, A i (p.1 i) (p.1 (finRotate k₁ i))) * ∏ j, B j (p.2 j) (p.2 (finRotate k₂ j)) := by
+  rw [trace_list_ofFn_prod, trace_list_ofFn_prod, Fintype.sum_prod_type, Fintype.sum_mul_sum]
 
 open scoped Classical in
 /-- Splits a cyclic coordinate sum of matrix products over the orbits of a permutation into a

@@ -87,7 +87,7 @@ theorem pullback_add_mk_mul_pullback_sub_mk_of_cubeClass_eq_one (hc : cubeClass 
   simp only [map_mul, map_pow, pullback_mk, toMumfordClass_mk, mumfordClass_eq_pairing,
     pairing_pullback]
   simp only [CommGrp.add_hom_hom_hom, CommGrp.sub_hom_hom_hom, MonObj.comp_mul, GrpObj.comp_div,
-    ← pairingHom_apply hc, map_mul, map_div, MonoidHom.mul_apply, MonoidHom.div_apply]
+    ← pairingHom_apply hc, map_mul, map_div, mul_apply, div_apply]
   apply Additive.ofMul.injective
   simp only [ofMul_mul, ofMul_div, ofMul_pow]
   abel

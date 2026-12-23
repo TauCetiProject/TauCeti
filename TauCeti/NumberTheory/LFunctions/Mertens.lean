@@ -720,7 +720,7 @@ theorem tendsto_primeIdealZetaSum_univ_sub_log_one_div_sub_one :
   have hg : LocallyIntegrableOn (fun t ↦ P t - Real.log (Real.log t)) (Set.Ici 1) :=
     ((monotone_primeSummatory_inv_absNorm K).locallyIntegrable.locallyIntegrableOn _).sub
       locallyIntegrableOn_log_log
-  have habel := tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero hg
+  have habel := tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero zero_lt_one hg
     (tendsto_primeSummatory_inv_absNorm_sub_log_log K)
   have hshift : Tendsto (fun s : ℝ ↦ s - 1) (𝓝[>] 1) (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_

@@ -57,7 +57,7 @@ theorem le_primarySubfield_iff [FiniteDimensional K L] {p : ℕ} (hp : p.Prime)
   have : Fact p.Prime := ⟨hp⟩
   rw [primarySubfield_def, le_fixedField_iff_le_fixingSubgroup, ← E.restrictNormalHom_ker,
     MonoidHom.range_le_ker_iff, MonoidHom.ext_iff]
-  simp only [MonoidHom.comp_apply, MonoidHom.one_apply, powMonoidHom_apply, map_pow]
+  simp only [MonoidHom.comp_apply, one_apply, powMonoidHom_apply, map_pow]
   rw [← (AlgEquiv.restrictNormalHom_surjective L).forall
     (p := fun τ : Gal(E/K) ↦ τ ^ ordProj[p] (Module.finrank K L) = 1),
     ← IsGalois.card_aut_eq_finrank K E, ← IsPGroup.iff_card]
@@ -108,7 +108,7 @@ theorem finrank_primarySubfield (p : ℕ) :
   have : FiniteDimensional K L := by
     by_contra hn
     exact hdeg (by simp only [Module.finrank_of_infinite_dimensional hn, Nat.factorization_zero,
-      Finsupp.zero_apply, pow_zero])
+      zero_apply, pow_zero])
   obtain ⟨n, hn⟩ := (le_primarySubfield_iff hp).mp (le_refl (primarySubfield K L p))
   rw [← Module.finrank_mul_finrank K (primarySubfield K L p) L,
     Nat.ordProj_mul p Module.finrank_pos.ne' Module.finrank_pos.ne']

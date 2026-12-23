@@ -168,6 +168,11 @@ noncomputable def residueFieldEquiv (n : ℕ) :
   (TauCeti.residueFieldAlgEquivOfSurjective (ψ := (reduction p Ω n).toIntAlgHom)
     (ZMod.ringHom_surjective (reduction p Ω n))).toRingEquiv
 
+/-- Reduction identifies the residue field of each level with the prime field. -/
+instance finite_residueField (n : ℕ) :
+    Finite (ResidueField (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))) :=
+  Finite.of_equiv _ (residueFieldEquiv p Ω n).symm.toEquiv
+
 /-- On canonical residues the residue-field equivalence is cyclotomic reduction. -/
 @[simp]
 theorem residueFieldEquiv_residue (n : ℕ)
