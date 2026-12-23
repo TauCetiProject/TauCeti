@@ -131,7 +131,9 @@ theorem exists_listsCoincidences [IsAlgClosed k] {u c : W ⟶ X}
         W.map φ.op.op (a i).pt := by
       simpa using hred.map_eq ((hJ i φ).mpr hφ)
     refine Ideal.Quotient.algHom_ext k (AlgHom.ext fun r ↦ ?_)
-    exact (congrArg (fun f ↦ f.hom r) ((a i).map_injective h)).symm
+    -- `h` is stated with `sqZeroExtInl`, the goal with `Algebra.ofId k (DualNumber k)`
+    simpa [φ, TrivSqZeroExt.algebraMap_eq_inl] using
+      (congrArg (fun f ↦ f.hom r) ((a i).map_injective h)).symm
   -- `s` collects the images of the `k`-points of the `(a i).R ⧸ J i`.
   let pt (p : Σ i, ((a i).R ⧸ J i) →ₐ[k] k) : W.obj (op (op (.of k k))) :=
     W.map (ofHom (p.2.comp (Ideal.Quotient.mkₐ k (J p.1)))).op.op (a p.1).pt
