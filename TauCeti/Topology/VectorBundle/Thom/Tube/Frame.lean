@@ -32,18 +32,19 @@ on the image under `c` of a local cross product `z × o_ℂ`, with `o_ℂ` the l
 (`TauCeti.VectorBundleOrientation.singularKronecker_singularRelativeCupPullback_thomClass_frame`).
 
 **The sign of a tube.** Let moreover `Φ : E → X` be a tube around `f : B → X`, from a closed
-connected oriented `p`-manifold into a closed oriented `(p + 2)`-manifold, `φ` an open embedding of
-an oriented `p`-dimensional space `W` carrying the local orientation of `W` at `0` to that of `B`
-at `b`, and suppose the composite `Φ ∘ c` carries the local orientation `o_W × o_ℂ` of `W × ℂ` at
-the origin to the local orientation of `X` at `f b`. Then the shriek map of the tube, for the
-integral image of the Thom class, sends `[X]_ℤ` to `[B]_ℤ`
+connected oriented `p`-manifold into a closed oriented `(p + 2)`-manifold, let `φ` be a map from an
+oriented `p`-dimensional space `W`, sending only `0` to `b`, that carries the local orientation of
+`W` at `0` to that of `B` at `b`, and suppose the composite `Φ ∘ c` carries the local orientation
+`o_W × o_ℂ` of `W × ℂ` at the origin to the local orientation of `X` at `f b`. Then the shriek map
+of the tube, for the integral image of the Thom class, sends `[X]_ℤ` to `[B]_ℤ`
 (`TauCeti.VectorBundleOrientation.`
 `tubeShriek_uliftIntCoeffMap_thomClass_intFundamentalClass_eq_of_frame`). This is the criterion
 `TauCeti.tubeShriek_uliftIntCoeffMap_intFundamentalClass_eq_of_singularKronecker` with every
 pairing computed: the hypotheses are now orientation conditions at one point, which for smooth
-data are conditions on derivatives. With it the self-intersection formula
+data are conditions on derivatives. For a surface in a four-manifold (`p = 2`), where the
+self-intersection formula
 `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`
-(`TauCeti.intersectionPairing_map_intFundamentalClass_self`) reads
+(`TauCeti.intersectionPairing_map_intFundamentalClass_self`) applies, it then reads
 `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), [B]_ℤ⟩`, with no sign.
 
 ## Main results
@@ -80,6 +81,18 @@ variable {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensiona
 
 section Frame
 
+omit [FiberBundle ℂ E] [VectorBundle ℝ ℂ E] [NormedSpace ℝ W] [FiniteDimensional ℝ W] in
+/-- A frame `Ψ` along a map `φ : W → B` sending only `0` to `b` gives a map
+`c : W × ℂ → E`, `(w, v) ↦ Ψ w v`, sending only the origin to the zero vector `0_b`. -/
+theorem _root_.TauCeti.preimage_singleton_zeroSection_subset_of_frame (φ : C(W, B)) {b : B}
+    (hφb : φ ⁻¹' {b} ⊆ {0}) (Ψ : ∀ w, ℂ ≃L[ℝ] E (φ w))
+    (hΨ : Continuous fun q : W × ℂ ↦ TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2)) :
+    (⟨_, hΨ⟩ : C(W × ℂ, TotalSpace ℂ E)) ⁻¹' {zeroSection ℂ E b} ⊆ {0} := by
+  rintro ⟨w, v⟩ hq
+  obtain rfl : w = 0 := hφb (congrArg TotalSpace.proj hq)
+  obtain rfl : φ 0 = b := congrArg TotalSpace.proj hq
+  exact Prod.ext rfl ((Ψ 0).map_eq_zero_iff.1 (TotalSpace.mk_inj.1 hq))
+
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
 /-- **The relative cup product with the Thom class, read in a frame.** Let `o` orient the plane
@@ -94,7 +107,6 @@ theorem singularKronecker_singularRelativeCupPullback_thomClass_frame
     (hW : finrank ℝ W = p) (φ : C(W, B)) (hφb : φ ⁻¹' {b} ⊆ {0}) (Ψ : ∀ w, ℂ ≃L[ℝ] E (φ w))
     (hΨ : Continuous fun q : W × ℂ ↦ TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2))
     (hoΨ : ∀ w, Complex.orientation.map (Fin 2) (Ψ w).toLinearEquiv = o (φ w))
-    (hc : (⟨_, hΨ⟩ : C(W × ℂ, TotalSpace ℂ E)) ⁻¹' {zeroSection ℂ E b} ⊆ {0})
     (ℓ : (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p)
     (z : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set W) p) :
@@ -104,13 +116,15 @@ theorem singularKronecker_singularRelativeCupPullback_thomClass_frame
           (ModuleCat.uliftTensorSelfIso ℤ).hom (thomPairProj ℂ E) (𝟙 _) isOpen_compl_singleton
           (isOpen_zeroSectionCompl ℂ E) (compl_singleton_zeroSection_subset_preimage_union ℂ E b)
           p 2 (p + 2) rfl ℓ (o.thomClass Complex.finrank_real_complex))
-        (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨_, hΨ⟩ hc (p + 2)
+        (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨_, hΨ⟩
+          (preimage_singleton_zeroSection_subset_of_frame φ hφb Ψ hΨ) (p + 2)
           (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
             (singleton_prod_singleton.ge : ({0} : Set (W × ℂ)) ⊆ {0} ×ˢ {0}) (p + 2)
             (localHomologyCross {0} {0} p 2
               (z ⊗ₜ (Complex.orientation.localOrientation Complex.finrank_real_complex).val)))) =
       (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularKronecker ℤ p ℓ
         (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ hφb p z) := by
+  have hc := preimage_singleton_zeroSection_subset_of_frame φ hφb Ψ hΨ
   set c : C(W × ℂ, TotalSpace ℂ E) := ⟨_, hΨ⟩
   set u := o.thomClass Complex.finrank_real_complex
   -- The frame pulls the Thom class back to the generator of `H²(ℂ, ℂ ∖ {0})` on the second factor.
@@ -140,21 +154,16 @@ theorem singularKronecker_singularRelativeCupPullback_thomClass_frame
     (Category.comp_id _).trans (Category.id_comp _).symm
   have hZ₁' : ({0}ᶜ : Set (W × ℂ)) ⊆
       (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)) ≫ TopCat.ofHom φ) ⁻¹' {b}ᶜ ∪
-        (𝟙 _ ≫ TopCat.ofHom c) ⁻¹' zeroSectionCompl ℂ E := by
-    intro q hq
-    by_cases h2 : q.2 = 0
-    · exact Or.inl fun h ↦ hq (Prod.ext (hφb h) h2)
-    · exact Or.inr (mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 h2))
+        (𝟙 _ ≫ TopCat.ofHom c) ⁻¹' zeroSectionCompl ℂ E := fun q hq ↦
+    (compl_zero_prod_subset W ℂ hq).imp (fun h h' ↦ h (hφb h'))
+      fun h ↦ mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 h)
   have hZ₁ : ({0}ᶜ : Set (W × ℂ)) ⊆ (TopCat.ofHom c ≫ thomPairProj ℂ E) ⁻¹' {b}ᶜ ∪
       (TopCat.ofHom c ≫ 𝟙 (thomPair ℂ E).fst) ⁻¹' zeroSectionCompl ℂ E := by
     rw [hfac₁, hfac₂]
     exact hZ₁'
   have hZ₂ : ({0}ᶜ : Set (W × ℂ)) ⊆ (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) ⁻¹' {0}ᶜ ∪
-      (𝟙 (TopCat.of (W × ℂ))) ⁻¹' {q : W × ℂ | q.2 ≠ 0} := by
-    intro q hq
-    by_cases h2 : q.2 = 0
-    · exact Or.inl fun h ↦ hq (Prod.ext h h2)
-    · exact Or.inr h2
+      (𝟙 (TopCat.of (W × ℂ))) ⁻¹' {q : W × ℂ | q.2 ≠ 0} :=
+    compl_zero_prod_subset W ℂ
   -- Pulled back along `c`, the relative cup product is the cross product of `φ^* ℓ` with the
   -- generator of `H²(ℂ, ℂ ∖ {0})`: factor `π ∘ c = φ ∘ pr₁` and use the frame on the Thom class.
   have key : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom c) hmaps) (p + 2)
@@ -211,24 +220,24 @@ variable {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X] {f : C(B, 
 
 /-- **The sign of a tube around a plane bundle, read in a framed chart.** Let `Φ : E → X` be a
 tube around `f : B → X`, on a plane bundle oriented by `o`, from a closed connected oriented
-`(k + 1)`-manifold `B` into a closed oriented `(k + 3)`-manifold `X`. Let `φ : W → B` be an open
-embedding of a real vector space oriented by `ω`, carrying the local orientation of `W` at `0` to
-the local orientation of `B` at `b = φ 0`, and let `Ψ w : ℂ ≃ E_(φ w)` be a continuous frame along
-`φ` carrying the complex orientation of `ℂ` to `o`. If the framed chart
+`(k + 1)`-manifold `B` into a closed oriented `(k + 3)`-manifold `X`. Let `φ : W → B` be a map from
+a real vector space oriented by `ω`, sending only `0` to `b = φ 0` and carrying the local
+orientation of `W` at `0` to the local orientation of `B` at `b`, and let `Ψ w : ℂ ≃ E_(φ w)` be
+a continuous frame along `φ` carrying the complex orientation of `ℂ` to `o`. If the framed chart
 `τ : W × ℂ → X`, `(w, v) ↦ Φ (Ψ w v)`, carries the local cross product `o_W × o_ℂ` of the local
 orientations at the origin to the local orientation of `X` at `f b`, then the shriek map of the
 tube for the integral image of the Thom class of `o` sends `[X]_ℤ` to `[B]_ℤ`. -/
 theorem tubeShriek_uliftIntCoeffMap_thomClass_intFundamentalClass_eq_of_frame
     (o : VectorBundleOrientation ℂ E (Fin 2)) {k : ℕ}
     (oX : HomologicalOrientation X EX (k + 1 + 2)) (hm : finrank ℝ EX = k + 1 + 2)
-    (hΦ : IsOpenEmbedding Φ) (hΦf : ∀ b, Φ (zeroSection ℂ E b) = f b) (hf : IsClosed (range f))
+    (hΦ : IsOpenEmbedding Φ) (hΦf : ∀ b, Φ (zeroSection ℂ E b) = f b)
     (oB : HomologicalOrientation B EB (k + 1)) (hp : finrank ℝ EB = k + 1)
     (ω : Orientation ℝ W (Fin (k + 1))) (hW : finrank ℝ W = k + 1)
-    (φ : C(W, B)) (hφ : IsOpenEmbedding φ) (Ψ : ∀ w, ℂ ≃L[ℝ] E (φ w))
+    (φ : C(W, B)) (hφb : φ ⁻¹' {φ 0} ⊆ {0}) (Ψ : ∀ w, ℂ ≃L[ℝ] E (φ w))
     (hΨ : Continuous fun q : W × ℂ ↦ TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2))
     (hoΨ : ∀ w, Complex.orientation.map (Fin 2) (Ψ w).toLinearEquiv = o (φ w))
-    (hB : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ (S := {0}) (T := {φ 0})
-      (fun _ h ↦ hφ.injective h) (k + 1) (ω.localOrientation hW).val = (oB (φ 0)).val)
+    (hB : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ (S := {0}) (T := {φ 0}) hφb (k + 1)
+      (ω.localOrientation hW).val = (oB (φ 0)).val)
     (hX : ∀ hτ, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (Φ.comp ⟨_, hΨ⟩) (S := {0})
         (T := {f (φ 0)}) hτ (k + 1 + 2)
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
@@ -236,7 +245,8 @@ theorem tubeShriek_uliftIntCoeffMap_thomClass_intFundamentalClass_eq_of_frame
           (localHomologyCross {0} {0} (k + 1) 2 ((ω.localOrientation hW).val ⊗ₜ
             (Complex.orientation.localOrientation Complex.finrank_real_complex).val))) =
         (oX (f (φ 0))).val) :
-    tubeShriek ℂ E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf 2 (k + 1) (k + 1 + 2) (by omega)
+    tubeShriek ℂ E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf (isCompact_range f.continuous).isClosed 2 (k + 1)
+        (k + 1 + 2) (by omega)
         (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦ letI := L;
           (thomPair ℂ E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2)
             (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
@@ -244,36 +254,39 @@ theorem tubeShriek_uliftIntCoeffMap_thomClass_intFundamentalClass_eq_of_frame
         (oX.intFundamentalClass hm) =
       oB.intFundamentalClass hp := by
   set b := φ 0
-  have hφb : φ ⁻¹' {b} ⊆ {0} := fun _ h ↦ hφ.injective h
-  have hc : (⟨_, hΨ⟩ : C(W × ℂ, TotalSpace ℂ E)) ⁻¹' {zeroSection ℂ E b} ⊆ {0} := by
-    rintro ⟨w, v⟩ hq
-    obtain rfl : w = 0 := hφ.injective (congrArg TotalSpace.proj hq)
-    exact Prod.ext rfl ((Ψ 0).map_eq_zero_iff.1 (TotalSpace.mk_inj.1 hq))
-  -- A local class at `b` pairing to `1` with `φ_* o_W`, read off by excision along `φ`.
-  have hiso := TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := ModuleCat.of ℤ (ULift.{0} ℤ))
-    (f := TopCat.ofHom φ) hφ 0 (k + 1)
-  obtain ⟨ℓ, hℓ⟩ := (@asIso _ _ _ _ _ hiso).toLinearEquiv.surjective (ω.localCohomologyClass hW)
+  have hc := preimage_singleton_zeroSection_subset_of_frame φ hφb Ψ hΨ
+  -- The local class at `b` dual to `oB b`, read in a chart of `B` at `b`.
+  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (k + 1),
+      (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularKronecker ℤ (k + 1) ℓ (oB b).val =
+        ULift.up 1 := by
+    have key : ∀ {d : ℕ}, finrank ℝ EB = d → ∀ z : LocalOrientation B b d,
+        ∃ ℓ : (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularCohomology
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) d,
+          (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularKronecker ℤ d ℓ z.val =
+            ULift.up 1 := by
+      rintro _ rfl z
+      exact ⟨z.cohomologyClass (chartAt EB b) (mem_chart_source EB b),
+        z.kronecker_cohomologyClass _ _⟩
+    exact key hp (oB b)
+  -- By `hB`, it pairs to `1` with `φ_* o_W`.
   have hpair : (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularKronecker ℤ (k + 1) ℓ
       (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ hφb (k + 1)
         (ω.localOrientation hW).val) = ULift.up 1 := by
-    rw [localHomologyMap_def, ← ConcreteCategory.comp_apply,
-      ← TopPair.singularKronecker_naturality]
-    erw [hℓ]
-    exact Orientation.kronecker_localCohomologyClass _ _
-  refine tubeShriek_uliftIntCoeffMap_intFundamentalClass_eq_of_singularKronecker oX hm hΦ hΦf hf
-    Complex.finrank_real_complex oB hp (by omega)
+    rw [hB]
+    exact hℓ
+  refine tubeShriek_uliftIntCoeffMap_intFundamentalClass_eq_of_singularKronecker oX hm hΦ hΦf
+    (isCompact_range f.continuous).isClosed Complex.finrank_real_complex oB hp (by omega)
     (o.isThomClass_thomClass Complex.finrank_real_complex) b ℓ ?_
     (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨_, hΨ⟩ hc (k + 1 + 2)
       (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
         (singleton_prod_singleton.ge : ({0} : Set (W × ℂ)) ⊆ {0} ×ˢ {0}) (k + 1 + 2)
         (localHomologyCross {0} {0} (k + 1) 2 ((ω.localOrientation hW).val ⊗ₜ
           (Complex.orientation.localOrientation Complex.finrank_real_complex).val)))) ?_ ?_
-  · rw [← hB]
-    exact congrArg ULift.down hpair
+  · exact congrArg ULift.down hℓ
   · erw [← ConcreteCategory.comp_apply, localHomologyMap_comp]
     exact hX _
-  · rw [o.singularKronecker_singularRelativeCupPullback_thomClass_frame hW φ hφb Ψ hΨ hoΨ hc ℓ,
+  · rw [o.singularKronecker_singularRelativeCupPullback_thomClass_frame hW φ hφb Ψ hΨ hoΨ ℓ,
       hpair]
     simp [pow_mul]
 

@@ -1,0 +1,163 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
+public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+public import TauCeti.Topology.VectorBundle.Complex.Orientation
+import TauCeti.Geometry.Manifold.TubularNeighborhood.Frame
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
+
+/-!
+# Framed charts of the tube of a pseudoholomorphic curve preserve orientations
+
+Let `f : S → X` be a pseudoholomorphic embedding of a Riemann surface into an almost complex
+four-manifold `(X, J)`, with normal bundle `N_f` and its complex structure
+(`TauCeti.SmoothEmbedding.normalComplexStructure`), and let `Φ = TauCeti.SmoothEmbedding.tube` be
+its tube. A map `φ : ℂ → S` pseudoholomorphic at `0` with injective derivative there, and a frame
+`Ψ w : ℂ ≃ N_f(φ w)` carrying the complex orientation of `ℂ` to that of `N_f(φ 0)`, give a framed
+chart `τ (w, v) = Φ (Ψ w v)`. It preserves orientations at the origin, for the product of the
+complex orientations of `ℂ` and the complex orientation of `X`
+(`TauCeti.SmoothEmbedding.isOrientationPreservingAt_tube_frame`).
+
+At the origin, `τ` is complex linear along `ℂ × {0}`, where it is `f ∘ φ`, and its derivative
+along `{0} × ℂ` is complex linear modulo the tangent plane of the curve, for the complex structure
+of `N_f(φ 0)` read on `ℂ` through `Ψ 0`, which orients `ℂ` as usual. This is what
+`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation` asks for.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Set Module
+open scoped Manifold ContDiff
+
+namespace TauCeti.SmoothEmbedding
+
+open SmoothAlmostComplexStructure
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
+  [SecondCountableTopology X] [ChartedSpace E X] [IsManifold I ∞ X]
+  {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℝ, ℂ) ∞ S]
+
+/-- **A framed chart of the tube of a pseudoholomorphic curve preserves orientations.** Let
+`τ (w, v) = Φ (Ψ w v)` be a framed chart of the tube `Φ` of a pseudoholomorphic embedding `f` of a
+Riemann surface into an almost complex four-manifold, along a map `φ : ℂ → S` pseudoholomorphic at
+`0` with injective derivative there, and a frame `Ψ` of the normal bundle carrying the complex
+orientation of `ℂ` to that of `N_(φ 0)`. Then `τ` preserves orientations at the origin, for the
+product of the complex orientations of `ℂ` and the complex orientation of the four-manifold. -/
+theorem isOrientationPreservingAt_tube_frame (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
+    (hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ) [IsManifold 𝓘(ℂ) ∞ S]
+    (hE : finrank ℝ E = 4) {J : SmoothAlmostComplexStructure I X}
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (φ : C(ℂ, S))
+    (hφJ : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) (ofComplexManifold ℂ S) φ 0)
+    (hφinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0)) (σ : ℂ ≃L[ℝ] ℂ) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∀ (Ψ : ∀ w, ℂ ≃L[ℝ] f.isImmersion.NormalSpace (φ w) hn)
+      (hΨ : Continuous fun q : ℂ × ℂ ↦ TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2)),
+      (∀ q : ℂ × ℂ, (trivializationAt ℂ (fun x ↦ f.isImmersion.NormalSpace x hn)
+        (φ 0) (TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2))).2 = σ q.2) →
+      Complex.orientation.map (Fin 2) (Ψ 0).toLinearEquiv =
+        (f.normalComplexStructure hn J hdim fun x ↦
+          SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+            (hf.isPseudoholomorphicAt x)).orientation Complex.finrank_real_complex (φ 0) →
+      Manifold.Orientation.IsOrientationPreservingAt
+        (((ofComplexManifold ℂ ℂ).orientation Complex.finrank_real_complex).prod
+          (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation (by simp)))
+        (J.orientation hE) ((f.tube hdim).comp ⟨_, hΨ⟩) (0, 0) := by
+  intro hn
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  intro Ψ hΨ hfib ho
+  have hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn) := fun x ↦
+    SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+      (hf.isPseudoholomorphicAt x)
+  set N : S → Type := fun x ↦ f.isImmersion.NormalSpace x hn
+  set JN := f.normalComplexStructure hn J hdim hJ
+  obtain ⟨r, hr, hd₁, hd₂, hsum⟩ :=
+    f.exists_mfderiv_tube_frame hdim φ hφJ.mdifferentiableAt σ Ψ hΨ hfib
+  set τ := (f.tube hdim).comp ⟨_, hΨ⟩
+  have hτ0 : τ (0, 0) = f (φ 0) :=
+    (congrArg (f.tube hdim) (congrArg (TotalSpace.mk' ℂ (φ 0)) (map_zero (Ψ 0)))).trans
+      (f.tube_zeroSection hdim (φ 0))
+  have hJτ : ∀ v : E, J (τ (0, 0)) v = J (f (φ 0)) v := fun v ↦ by rw [hτ0]
+  -- The complex structure of `N_C` at `φ 0`, read on `ℂ` through `Ψ 0`, gives the orientation
+  -- `Complex.orientation`.
+  let JNa := JN.almostComplexStructureAt (φ 0)
+  let K : AlmostComplexStructure ℂ := JNa.transport (Ψ 0).symm.toLinearEquiv
+  have hkN : finrank ℝ (N (φ 0)) = 2 :=
+    (VectorBundle.finrank_eq ℝ ℂ N (φ 0)).trans Complex.finrank_real_complex
+  have hKo : K.orientation Complex.finrank_real_complex = Complex.orientation := by
+    have he : IsComplexLinearMap JNa K (Ψ 0).symm.toLinearEquiv.toLinearMap :=
+      JNa.isComplexLinearMap_transport (Ψ 0).symm.toLinearEquiv
+    rw [← AlmostComplexStructure.map_orientation he hkN,
+      ← JN.orientation_apply Complex.finrank_real_complex (φ 0), ← ho,
+      ContinuousLinearEquiv.toLinearEquiv_symm, Orientation.map_symm_map]
+  -- At the origin, `τ` is complex linear along `ℂ × {0}`.
+  have hD : ∀ w, mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 (ofComplexManifold ℂ ℂ 0 w) =
+      J (τ (0, 0)) (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 w) := fun w ↦
+    (hd₁ _).trans ((congrArg (mfderiv 𝓘(ℝ, ℂ) I f (φ 0)) (hφJ.mfderiv_apply_commute w)).trans
+      (((hf.isPseudoholomorphicAt (φ 0)).mfderiv_apply_commute _).trans
+        ((hJτ _).symm.trans (congrArg (J (τ (0, 0))) (hd₁ w).symm))))
+  -- Along the fibre, `τ` is complex linear for `K` modulo the tangent plane of the curve.
+  have hl : ∀ ν : ℂ, ∃ w, mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 w =
+      J (τ (0, 0)) (mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 ν) -
+        mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 (K ν) := fun ν ↦ by
+    -- The two fibre derivatives, read in the tangent space at `f (φ 0) = τ (0, 0)`.
+    let n : TangentSpace I (f (φ 0)) := mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 ν
+    let m : TangentSpace I (f (φ 0)) := mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 (K ν)
+    have hK : Ψ 0 (K ν) = JN (φ 0) (Ψ 0 ν) := by simp [K, JNa]
+    have hn₂ : f.isImmersion.normalClass (φ 0) hn n = r • Ψ 0 ν := hd₂ ν
+    have hm₂ : f.isImmersion.normalClass (φ 0) hn m = r • Ψ 0 (K ν) := hd₂ (K ν)
+    have hzero : f.isImmersion.normalClass (φ 0) hn (J (f (φ 0)) n - m) = 0 := by
+      rw [map_sub, ← SmoothEmbedding.normalComplexStructureAt_normalClass (hJ (φ 0)), hn₂, hm₂,
+        hK, map_smul, ← SmoothEmbedding.normalComplexStructure_apply (hdim := hdim), sub_self]
+    obtain ⟨u, hu⟩ := (f.isImmersion.mem_tangentRange_iff _ _ _).1
+      ((f.isImmersion.normalClass_eq_zero_iff _ _ _).1 hzero)
+    obtain ⟨w, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl
+      (f := (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0).toLinearMap)).1 hφinj u
+    exact ⟨w, (hd₁ w).trans (hu.trans
+      (congrArg (fun x : TangentSpace I (f (φ 0)) ↦ x - m) (hJτ n).symm))⟩
+  -- The derivative of `τ` is injective: the fibre part is detected by normal classes.
+  have hinj : Function.Injective (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I τ (0, 0)) := by
+    refine (injective_iff_map_eq_zero _).2 fun (v : ℂ × ℂ) hv₀ ↦ ?_
+    have hv := (hsum v).symm.trans hv₀
+    have h₂ : Ψ 0 v.2 = 0 := by
+      have h : r • Ψ 0 v.2 = 0 :=
+        calc r • Ψ 0 v.2 = f.isImmersion.normalClass (φ 0) hn
+              (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1) +
+              f.isImmersion.normalClass (φ 0) hn
+                (mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2) := by
+              rw [hd₁, Manifold.IsImmersion.normalClass_mfderiv, zero_add]
+              exact (hd₂ _).symm
+          _ = f.isImmersion.normalClass (φ 0) hn
+              (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 +
+                mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2) := (map_add _ _ _).symm
+          _ = 0 := (congrArg (f.isImmersion.normalClass (φ 0) hn) hv).trans
+              (map_zero _)
+      exact (smul_eq_zero.1 h).resolve_left hr.ne'
+    have hv₂ : v.2 = 0 := (map_eq_zero_iff _ (Ψ 0).injective).1 h₂
+    have hd0 : mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2 = 0 :=
+      (congrArg (mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0) hv₂).trans (map_zero _)
+    have hv₁ : mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 = 0 :=
+      (add_zero _).symm.trans ((congrArg (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 + ·)
+        hd0).symm.trans hv)
+    have h₁ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0 v.1 = 0 :=
+      f.isImmersion.mfderiv_injective hn (φ 0)
+        (((hd₁ v.1).symm.trans hv₁).trans (map_zero (mfderiv 𝓘(ℝ, ℂ) I f (φ 0))).symm)
+    exact Prod.ext (hφinj (h₁.trans (map_zero (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0)).symm)) hv₂
+  have hpres := (ofComplexManifold ℂ ℂ).isOrientationPreservingAt_prod_model_orientation
+    Complex.finrank_real_complex K Complex.finrank_real_complex
+    (show finrank ℝ E = 2 + 2 by rw [hE]) hD hl hinj
+  rwa [hKo] at hpres
+
+end TauCeti.SmoothEmbedding
