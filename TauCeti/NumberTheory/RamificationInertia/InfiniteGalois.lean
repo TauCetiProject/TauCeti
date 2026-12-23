@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Galois
 public import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
-import Mathlib.RingTheory.Ideal.Over
 import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.KrullTopology

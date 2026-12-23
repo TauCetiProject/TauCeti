@@ -114,11 +114,9 @@ theorem isDecomposedGenericPrime_comp_restrictNormalHom_iff :
     obtain ⟨⟨Q', _, _⟩⟩ := Q.nonempty_primesOver (S := 𝓞 M)
     have : Q'.LiesOver (span {(p : ℤ)}) := .trans Q' Q _
     have hunder : Q'.under (𝓞 L) = Q := (over_def Q' Q).symm
-    have := charZero_of_injective_ringHom (algebraMap K M).injective
     have : Finite (𝓞 K ⧸ Q'.under (𝓞 K)) := by
-      refine Ring.HasFiniteQuotients.finiteQuotient (Ideal.under_ne_bot (𝓞 K) ?_)
-      refine ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)}) ?_ Q'
-      simpa using hp.ne_zero
+      rw [← Ideal.under_under (B := 𝓞 L), hunder]
+      exact hσ.finite_quotient
     obtain ⟨σ', hσ'⟩ := NumberField.exists_isArithFrobAt_of_finite_quotient K Q'
     obtain ⟨hI, hgen⟩ := isGenericAt_iff.1 (h Q' σ' hσ')
     have hIQ : Q.inertia Gal(L/K) ≤ r.ker := hunder ▸ (hker Q').1 hI
