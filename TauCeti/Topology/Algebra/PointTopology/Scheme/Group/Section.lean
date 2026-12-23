@@ -42,14 +42,10 @@ namespace TauCeti.SchemePointTopology
 
 variable {k : Type u} [CommRing k]
 
-/-- The structure morphism of `Spec k` as a `k`-algebra is the identity. -/
-theorem spec_algebraMap_self : Spec.algebraMap k k = 𝟙 (Spec (.of k)) := by
-  rw [Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-
 /-- `Spec k` over itself through `Spec.algebraMap k k` is the monoidal unit. -/
 noncomputable def overMkAlgebraMapSelfIso :
     Over.mk (Spec.algebraMap k k) ≅ 𝟙_ (Over (Spec (.of k))) :=
-  Over.isoMk (Iso.refl _) (by simp [spec_algebraMap_self])
+  Over.isoMk (Iso.refl _) (by simp)
 
 variable (A : Over (Spec (.of k)))
 
