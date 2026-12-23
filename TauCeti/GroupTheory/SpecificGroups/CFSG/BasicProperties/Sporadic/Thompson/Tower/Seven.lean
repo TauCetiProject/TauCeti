@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Thompson.Tower.Generators
 public import Mathlib.GroupTheory.Index
-import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.GroupTheory.Index.Basic
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.Tactic.Group
