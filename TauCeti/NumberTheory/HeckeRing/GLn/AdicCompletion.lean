@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
@@ -52,8 +53,7 @@ instance isHeckeTriple_integralGL_adicCompletionIntegers :
     IsHeckeTriple (⊤ : Submonoid (GL ι (v.adicCompletion K)))
       (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)
       (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι) :=
-  .top_of_isCompact_of_isOpen (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+  (v.adicCompletionIntegers K).isHeckeTriple_integralGL ι (Valued.isOpen_valuationSubring _)
 
 /-- The indicator of any double coset of `GL_ι(𝒪_v)` in `GL_ι(K_v)` is supported on finitely many
 left cosets of `GL_ι(𝒪_v)`. -/

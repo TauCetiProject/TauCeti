@@ -95,23 +95,12 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
   {k V : Type*} [Field k] [IsAlgClosed k] [CharZero k] [AddCommGroup V] [Module k V]
   (ρ : Representation k (GL n F) V) [ρ.IsIrreducible]
 
-variable (F) in
-/-- The valuation subring of a nonarchimedean local field is compact: it has the same elements as
-the ring of integers `𝒪[F]`. -/
-private theorem compactSpace_valuationSubring : CompactSpace (valuation F).valuationSubring := by
-  have h : ((valuation F).valuationSubring : Set F) = (𝒪[F] : Set F) := Set.ext fun x ↦ by
-    simp only [SetLike.mem_coe, Valuation.mem_valuationSubring_iff, Valuation.mem_integer_iff]
-  have hc : IsCompact (𝒪[F] : Set F) :=
-    isCompact_iff_compactSpace.2 (inferInstance : CompactSpace 𝒪[F])
-  exact isCompact_iff_compactSpace.1 (h ▸ hc)
-
 variable (n F k) in
 omit [IsAlgClosed k] in
 /-- `GL_n` of the valuation subring of a nonarchimedean local field has invertible pro-order in
 every field of characteristic zero. -/
 private theorem hasUnitProOrder_integralGL_valuationSubring :
     HasUnitProOrder k (integralGL (valuation F).valuationSubring F n) :=
-  have := compactSpace_valuationSubring F
   have := (valuation F).valuationSubring.compactSpace_integralGL n
     (valuation F).isOpen_valuationSubring
   hasUnitProOrder_of_algebra ℚ
@@ -125,7 +114,6 @@ admissible (`Representation.IsAdmissible`); if they were infinite-dimensional, `
 would be `0` and the bound would say nothing. -/
 theorem finrank_spherical_le_one [IsSmooth ρ] :
     Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 := by
-  have := compactSpace_valuationSubring F
   rw [(valuation F).integralGL_integer_eq]
   exact finrank_invariants_integralGL_le_one (valuation F).isOpen_valuationSubring
     (hasUnitProOrder_integralGL_valuationSubring n F k)
@@ -136,7 +124,6 @@ such as `ℂ`. The `GL_n(𝒪[F])`-invariants of every irreducible smooth repres
 over `k` have dimension at most one, so in particular they are finite-dimensional. -/
 theorem rank_spherical_le_one_of_uncountable [Uncountable k] [IsSmooth ρ] :
     Module.rank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 := by
-  have := compactSpace_valuationSubring F
   rw [(valuation F).integralGL_integer_eq]
   exact rank_invariants_integralGL_le_one_of_uncountable (valuation F).isOpen_valuationSubring
     (hasUnitProOrder_integralGL_valuationSubring n F k)

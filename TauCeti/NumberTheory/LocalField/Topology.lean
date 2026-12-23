@@ -31,6 +31,9 @@ gives every singleton mass zero. Since `K` is complete for this norm, it has at 
 cardinality of the continuum, by Mathlib's `continuum_le_cardinal_of_nontriviallyNormedField`;
 in particular `K` is uncountable.
 
+The ring of integers `𝒪[K]` is compact (Mathlib's instance), and the same holds for the valuation
+subring `(valuation K).valuationSubring`, which has the same elements.
+
 ## Main declarations
 
 * `TauCeti.instSecondCountableTopologyOfIsNonarchimedeanLocalField`: a nonarchimedean local field
@@ -40,6 +43,8 @@ in particular `K` is uncountable.
 * `TauCeti.continuum_le_cardinal_of_isNonarchimedeanLocalField`,
   `TauCeti.instUncountableOfIsNonarchimedeanLocalField`: a nonarchimedean local field has at least
   the cardinality of the continuum, and is uncountable.
+* `TauCeti.instCompactSpaceValuationSubringOfIsNonarchimedeanLocalField`: the valuation subring of
+  a nonarchimedean local field is compact.
 -/
 
 public section
@@ -84,6 +89,12 @@ theorem continuum_le_cardinal_of_isNonarchimedeanLocalField :
 instance instUncountableOfIsNonarchimedeanLocalField : Uncountable K :=
   Cardinal.aleph0_lt_mk_iff.1
     (Cardinal.aleph0_lt_continuum.trans_le continuum_le_cardinal_of_isNonarchimedeanLocalField)
+
+/-- The valuation subring of a nonarchimedean local field is compact: it has the same elements as
+the ring of integers `𝒪[K]`, by definition, so the instance for `𝒪[K]` applies. -/
+instance instCompactSpaceValuationSubringOfIsNonarchimedeanLocalField :
+    CompactSpace (valuation K).valuationSubring :=
+  inferInstanceAs (CompactSpace 𝒪[K])
 
 /- A nonarchimedean local field is totally disconnected, by
 `TauCeti.instNonarchimedeanRingOfIsValuativeTopology`, Mathlib's
