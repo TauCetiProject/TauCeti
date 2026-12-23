@@ -330,27 +330,6 @@ theorem apply_restrictScalarsLinearEquivOfBijective_symm_apply (hg : Function.Bi
 
 end SemilinearMap
 
-section
-variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [Algebra A B]
-    (f : A →+* C) (e : B ≃+* C) (h : ∀ t, e (algebraMap A B t) = f t)
-
-/-- A ring equivalence respecting the base map identifies the source algebra
-with the target ring viewed as a module by restriction of scalars. -/
-noncomputable def restrictScalarsLinearEquivOfRingEquiv :
-    B ≃ₗ[A] ((restrictScalars f).obj (ModuleCat.of C C)) := by
-  let : Algebra A C := f.toAlgebra
-  exact (AlgEquiv.ofCommutes e h : B ≃ₐ[A] C).toLinearEquiv
-
-/-- The forward map is the given ring equivalence. -/
-@[simp] theorem restrictScalarsLinearEquivOfRingEquiv_apply (x : B) :
-    (restrictScalarsLinearEquivOfRingEquiv f e h x : C) = e x := (rfl)
-
-/-- The inverse is the inverse ring equivalence. -/
-@[simp] theorem restrictScalarsLinearEquivOfRingEquiv_symm_apply (x : C) :
-    (restrictScalarsLinearEquivOfRingEquiv f e h).symm x = e.symm x := (rfl)
-
-end
-
 /-- The `R`-linear map `ULift R → S`, `x ↦ f x.down`, as a morphism to the restriction of scalars
 of `S` along `f : R →+* S`. -/
 noncomputable def uliftUnitToRestrictScalars {R S : Type v} [Ring R] [Ring S] (f : R →+* S) :

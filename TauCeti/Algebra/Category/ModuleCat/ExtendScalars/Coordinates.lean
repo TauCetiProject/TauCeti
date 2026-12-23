@@ -51,7 +51,7 @@ noncomputable def basisCoordinates :
 end
 
 /-- The inverse coordinate map sums the basis tensors. -/
-@[simp] theorem basisCoordinates_symm_apply [Fintype ι] (x : ι → M) :
+theorem basisCoordinates_symm_apply [Fintype ι] (x : ι → M) :
     (basisCoordinates f M b).symm x = ∑ i, b i ⊗ₜ[R, f] x i := by
   conv_lhs => rw [← Finset.univ_sum_single x]
   rw [map_sum]

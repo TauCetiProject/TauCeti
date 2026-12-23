@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -113,29 +114,36 @@ section
 variable {R S : Type u} [CommRing R] [CommRing S]
     (f : R →+* S) (X : ModuleCat R)
 
-/-- Invariance under all coefficient automorphisms over a specified ring map.
-Using the algebra structure induced by the map also allows self-extensions. -/
-def IsGaloisFixed (y : (ModuleCat.extendScalars f).obj X) : Prop :=
+/-- The submodule of vectors fixed by all coefficient automorphisms over the base. -/
+noncomputable def galoisFixed :
+    Submodule R ((ModuleCat.restrictScalars f).obj ((ModuleCat.extendScalars f).obj X)) := by
+  -- With this algebra structure the algebra map is f, also for self-extensions.
   letI : Algebra R S := f.toAlgebra
-  ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y
+  exact (ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X).invariants
+
+/-- Invariance over a specified scalar map is membership in the fixed submodule. -/
+def IsGaloisFixed (y : (ModuleCat.extendScalars f).obj X) : Prop := y ∈ galoisFixed f X
 
 /-- Fixed vectors are unchanged by every coefficient automorphism over the base. -/
 theorem isGaloisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
     IsGaloisFixed f X y ↔
       letI : Algebra R S := f.toAlgebra
-      ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y :=
-  Iff.rfl
+      ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y := by
+  let : Algebra R S := f.toAlgebra
+  exact Representation.mem_invariants (ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X) y
 
 /-- Extending an original vector gives an invariant vector. -/
 @[simp] theorem isGaloisFixed_oneTmul (x : X) : IsGaloisFixed f X (oneTmul f X x) := by
   let : Algebra R S := f.toAlgebra
+  apply (isGaloisFixed_iff f X _).mpr
   intro g
+  -- The carrier of the extension along f is the tensor product for f.toAlgebra.
   erw [oneTmul_apply, extendScalarsRep_tmul]
   exact congrArg (fun z : S ↦ z ⊗ₜ[R] x) (map_one g)
 
 end
 
-variable {R S L : Type u} [Field R] [Field S] [Field L] [Algebra R L]
+variable {R S : Type u} {L : Type*} [Field R] [Field S] [Field L] [Algebra R L]
     (f : R →+* S) (X : ModuleCat R)
 
 /-- If the scalar map presents a Galois extension, the invariant elements
@@ -150,6 +158,8 @@ theorem isGaloisFixed_iff_existsUnique_oneTmul_eq
   have := IsGaloisGroup.of_isGalois R S
   have hi : Function.Injective (oneTmul f X) := oneTmul_injective (S := S) X
   have he : IsGaloisFixed f X y ↔ ∃ x : X, oneTmul f X x = y := by
+    refine (isGaloisFixed_iff f X y).trans ?_
+    -- For f.toAlgebra, extending along algebraMap R S extends along f.
     refine (ModuleCat.extendScalarsRep_fixed_iff (S ≃ₐ[R] S) X (L := S) y).trans ?_
     exact exists_congr fun x ↦ iff_of_eq (congrArg (· = y) (oneTmul_apply f X x).symm)
   exact he.trans hi.existsUnique_iff_exists.symm

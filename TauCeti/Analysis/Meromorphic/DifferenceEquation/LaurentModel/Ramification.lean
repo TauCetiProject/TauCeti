@@ -67,10 +67,6 @@ private theorem orbit_comp (f : M.carrier →ₛₗ[πd] N.carrier)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, overConstants_apply, overConstants_apply]
   exact orbitOp_map_pullbackPow d M N r a f hf x
 
-private theorem mem_model (x : M.carrier) :
-    x ∈ laurentModelSubmodule M r a ↔ x ∈ (orbitOp M r a).locallyFiniteSubmodule :=
-  (mem_laurentModelSubmodule_iff M r a x).trans (Module.End.mem_locallyFiniteSubmodule _ _).symm
-
 /-- An injective horizontal map over a power substitution detects membership
 in the Laurent model. -/
 theorem map_mem_laurentModelSubmodule_pullbackPow_iff
@@ -85,7 +81,8 @@ theorem map_mem_laurentModelSubmodule_pullbackPow_iff
   have H := Module.End.map_mem_locallyFiniteSubmodule_iff _ hi' (orbit_comp d M N r a f hf) v
   -- Here v is given in M.carrier, before restricting the action to the constants.
   erw [overConstants_apply] at H
-  exact (mem_model N r (d * a) _).trans (H.trans (mem_model M r a v).symm)
+  exact (mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule N r (d * a) _).trans
+    (H.trans (mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule M r a v).symm)
 
 open FrobeniusModuleCat
 
@@ -100,7 +97,7 @@ theorem oneTmul_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = 
     (ModuleCat.ExtendScalars.oneTmul _ M.carrier) ?_ ?_ v
   · let : Algebra K K := (pullbackPow (𝕜 := 𝕜) d).toRingHom.toAlgebra
     exact ModuleCat.ExtendScalars.oneTmul_injective (S := K) M.carrier
-  · exact extendScalars_frobenius_oneTmul _ (pullbackPow_comp_rescale d p hp) M
+  · exact fun x ↦ (extendScalars_frobenius_oneTmul _ (pullbackPow_comp_rescale d p hp) M x).symm
 
 /-- If the sum map `x ↦ ∑ i, w^i • f (x i)` of a horizontal semilinear map is injective,
 its value lies in the ramified model iff every coefficient lies in the original model. -/
@@ -140,8 +137,9 @@ theorem sum_mem_laurentModelSubmodule_pullbackPow_iff
   simp only [Module.End.locallyFiniteSubmodule_unit_smul] at h
   -- The sum in h is in the constant-field restriction of N.
   erw [hs x] at h
-  exact (mem_model N r (d * a) _).trans
-    (h.trans (forall_congr' fun i ↦ (mem_model M r a (x i)).symm))
+  exact (mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule N r (d * a) _).trans
+    (h.trans (forall_congr' fun i ↦
+      (mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule M r a (x i)).symm))
 
 open ModuleCat.ExtendScalars
 
@@ -159,7 +157,7 @@ theorem mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = q)
   let D := basisCoordinates πd M.carrier (pullbackPowBasis d)
   let N := (extendScalars _ (pullbackPow_comp_rescale d p hp)).obj M
   have hf (x : M.carrier) : f (M.frobenius x) = N.frobenius (f x) :=
-    extendScalars_frobenius_oneTmul _ (pullbackPow_comp_rescale d p hp) M x
+    (extendScalars_frobenius_oneTmul _ (pullbackPow_comp_rescale d p hp) M x).symm
   have hi : Function.Injective fun x : Fin d → M.carrier =>
       ∑ i, coordinate (0 : 𝕜) ^ i.val • f (x i) := by
     intro x z he
