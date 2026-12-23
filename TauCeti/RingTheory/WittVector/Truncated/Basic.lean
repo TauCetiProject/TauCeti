@@ -29,7 +29,9 @@ to their `p ^ m`-th powers acts on it as the iterated Frobenius
 (`TruncatedWittVector.map_mk_eq_map_iterateFrobenius`).
 
 For `n ≠ 0` the zeroth coordinate is a ring homomorphism `W_n(A) →+* A`. When `A` has
-characteristic `p`, the ring `W_n(A)` has characteristic `p ^ n`, and when moreover `A` is perfect,
+characteristic `p`, a truncated Witt vector is a unit exactly when its zeroth coordinate is
+(`TruncatedWittVector.isUnit_iff_isUnit_coeff_zero`), the ring `W_n(A)` has characteristic `p ^ n`,
+and when moreover `A` is perfect,
 the kernel of the zeroth coordinate is the ideal `(p)`, so that `W_n(A) ⧸ (p) ≃+* A`. These are the
 truncated analogues of `WittVector.ker_constantCoeff` and `WittVector.quotientPEquiv`. For such `A`
 the kernel of the truncation `W(A) →+* W_n(A)` is `(p ^ n)` (`WittVector.ker_truncate`), so
@@ -294,6 +296,15 @@ theorem constantCoeff_apply (x : TruncatedWittVector p n A) :
 theorem constantCoeff_map (f : A →+* B) (x : TruncatedWittVector p n A) :
     constantCoeff (map n f x) = f (constantCoeff x) := by
   simp [constantCoeff_apply]
+
+/-- Over a ring of characteristic `p`, a truncated Witt vector of nonzero length is a unit exactly
+when its zeroth Witt coordinate is a unit. -/
+theorem isUnit_iff_isUnit_coeff_zero [CharP A p] {x : TruncatedWittVector p n A} :
+    IsUnit x ↔ IsUnit (x.coeff 0) := by
+  refine ⟨fun h ↦ constantCoeff_apply x ▸ h.map constantCoeff, fun h ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n A x
+  rw [WittVector.coeff_truncate, Fin.val_zero, ← WittVector.isUnit_iff_isUnit_coeff_zero] at h
+  exact h.map _
 
 theorem constantCoeff_surjective :
     Function.Surjective (constantCoeff : TruncatedWittVector p n A → A) := fun r ↦ by

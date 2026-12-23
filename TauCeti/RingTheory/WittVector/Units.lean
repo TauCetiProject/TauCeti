@@ -64,6 +64,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   `a - b` is a unit of `R`.
 * `RingHom.injective_comp_teichmuller`: for a field `k` of characteristic `p`, `x ↦ φ [x]` is
   injective for every ring homomorphism `φ` from `𝕎 k` to a nontrivial ring.
+* `WittVector.ker_constantCoeff_le_jacobson`: in characteristic `p`, the Witt vectors with `x₀ = 0`
+  lie in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_nonZeroDivisors_iff_isReduced`: in characteristic `p`, `p` is a nonzerodivisor
   of `𝕎 R` iff `R` is reduced.
@@ -243,14 +245,19 @@ theorem _root_.RingHom.injective_comp_teichmuller {k K : Type*} [Field k] [CharP
   have h' : φ (teichmuller p x) = φ (teichmuller p y) := h
   simpa [sub_eq_zero.mpr h'] using hu.map φ
 
-/-- In characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`: every `p y + 1` has zeroth
-Witt coordinate `1`. -/
-theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=
+/-- In characteristic `p`, the Witt vectors with vanishing zeroth Witt coordinate lie in the
+Jacobson radical of `𝕎 R`. -/
+theorem ker_constantCoeff_le_jacobson :
+    RingHom.ker (constantCoeff (p := p) (R := R)) ≤ Ring.jacobson (𝕎 R) := fun x hx ↦
   Ring.mem_jacobson_iff.mpr fun y ↦ isUnit_iff_isUnit_coeff_zero.mpr <| by
-    have h : constantCoeff (p := p) ((p : 𝕎 R) * y + 1) = 1 := by
-      simp only [map_add, map_mul, map_natCast, map_one, CharP.cast_eq_zero, zero_mul, zero_add]
-    rw [constantCoeff_apply] at h
-    exact h ▸ isUnit_one
+    rw [← constantCoeff_apply, map_add, map_mul, (RingHom.mem_ker).mp hx, zero_mul, zero_add,
+      map_one]
+    exact isUnit_one
+
+/-- In characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`. -/
+theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=
+  ker_constantCoeff_le_jacobson <| RingHom.mem_ker.mpr <| by
+    rw [map_natCast, CharP.cast_eq_zero]
 
 /-- In characteristic `p`, `p` is a nonzerodivisor of `𝕎 R` exactly when `R` is reduced: `x * p`
 is `V (F x)`, whose Witt coordinates are `0, x₀ ^ p, x₁ ^ p, …`, so `x * p = 0` exactly when every

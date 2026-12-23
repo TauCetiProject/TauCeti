@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.Localization.Defs
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.Localization
 import TauCeti.RingTheory.Perfect.TensorProduct
 
 /-!
@@ -24,6 +26,7 @@ tensor product of perfect rings is perfect. The zero ring is included.
   ring.
 * `TauCeti.isPerfectFpAlgebra.tensorProduct`, `TauCeti.isPerfectFpAlgebra.of_isPushout`: such rings
   are closed under tensor products and pushouts.
+* `TauCeti.isPerfectFpAlgebra.of_isLocalization`: they are closed under localization.
 -/
 
 public section
@@ -65,6 +68,20 @@ theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRi
   have : PerfectRing B p := hB.1
   have : PerfectRing C p := hC.1
   exact Algebra.TensorProduct.perfectRing p
+
+/-- A localization of a perfect ring with `p = 0` is perfect. -/
+theorem isPerfectFpAlgebra.of_isLocalization [Fact p.Prime] {A B : Type u} [CommRing A]
+    [CommRing B] [Algebra A B] (M : Submonoid A) [IsLocalization M B]
+    (hA : isPerfectFpAlgebra p (.of A)) : isPerfectFpAlgebra p (.of B) := by
+  have h0 : (p : B) = 0 := by
+    rw [← map_natCast (algebraMap A B), show (p : A) = 0 from hA.2, map_zero]
+  refine ⟨?_, h0⟩
+  rcases subsingleton_or_nontrivial A with h | h
+  · have := (algebraMap A B).codomain_trivial
+    exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun x ↦ ⟨x, Subsingleton.elim _ _⟩⟩
+  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA.2
+  have : PerfectRing A p := hA.1
+  exact IsLocalization.perfectRing p M B
 
 instance : (isPerfectFpAlgebra.{u} p).IsClosedUnderIsomorphisms where
   of_iso {A B} e h := by
