@@ -26,21 +26,21 @@ the sets may overlap, under a condition on the overlaps that depends on the numb
 
 ## Main statements
 
-* `MeasureTheory.Measure.le_liminf_measure_union_of_limsup_inter_le`: the inequality passes from `A`
+* `TauCeti.le_liminf_measure_union_of_limsup_inter_le`: the inequality passes from `A`
   and `B` to `A ∪ B` when `B` is measurable and `limsup μᵢ (A ∩ B) ≤ μ (A ∩ B)`.
-* `MeasureTheory.Measure.limsup_measure_finset_le`: upper bounds `limsup μᵢ {ω} ≤ μ {ω}` at the
+* `TauCeti.limsup_measure_finset_le`: upper bounds `limsup μᵢ {ω} ≤ μ {ω}` at the
   points of a finite set `s` give `limsup μᵢ s ≤ μ s`.
-* `MeasureTheory.Measure.le_liminf_measure_sUnion_of_limsup_singleton_le`: the inequality passes
+* `TauCeti.le_liminf_measure_sUnion_of_limsup_singleton_le`: the inequality passes
   from the members of a countable family of measurable sets to its union when two distinct members
   have finitely many common points and `limsup μᵢ {ω} ≤ μ {ω}` at each of these points `ω`.
 -/
 
 public section
 
-open Filter Set
+open Filter MeasureTheory Set
 open scoped ENNReal Topology
 
-namespace MeasureTheory.Measure
+namespace TauCeti
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {l : Filter ι} {μ : Measure Ω} {μs : ι → Measure Ω}
 
@@ -123,4 +123,4 @@ theorem le_liminf_measure_sUnion_of_limsup_singleton_le [MeasurableSingletonClas
   refine (key _ (by simp [image_subset_iff])).trans (liminf_le_liminf (.of_forall fun i ↦ ?_))
   exact measure_mono (by simp [iUnion_subset_iff, subset_iUnion f])
 
-end MeasureTheory.Measure
+end TauCeti
