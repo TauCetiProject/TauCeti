@@ -26,6 +26,10 @@ For `R`-algebras `S` and `A` and a localization `B` of `A` away from `f : A`, Ma
 `IsLocalization.Away.tensorProductEquivTMulRight : S ⊗[R] B ≃ₐ[S] Localization.Away (1 ⊗ₜ f)` is
 computed on elements `1 ⊗ₜ z` by the map of localizations induced by `a ↦ 1 ⊗ₜ a`.
 
+Tensoring a module `M` over a localization `K` of `R` with `K` over `R` does not change it: the map
+`m ↦ 1 ⊗ₜ m` from `M` to `K ⊗[R] M` is bijective. Consequently, for an `R`-module `M`, the two maps
+`K ⊗[R] M → K ⊗[R] (K ⊗[R] M)` inserting `1` in either factor `K` agree.
+
 Finally, `ℚ ⊗[ℤ] M` is the localization of an additive group `M` at the positive integers, so
 each of its elements is a single fraction: a common denominator clears every rational coefficient
 of a finite sum of elementary tensors.
@@ -39,6 +43,9 @@ of a finite sum of elementary tensors.
   map induced by `A → B`.
 * `IsLocalization.Away.tensorProductEquivTMulRight_one_tmul`: the base-change isomorphism on
   elements `1 ⊗ₜ z` is the induced map of localizations.
+* `IsLocalization.bijective_mk_one`: for a module `M` over a localization `K` of `R`, the map
+  `m ↦ 1 ⊗ₜ m` from `M` to `K ⊗[R] M` is bijective.
+* `IsLocalization.lTensor_mk_one`: the two insertions of `1` into `K ⊗[R] (K ⊗[R] M)` agree.
 * `TensorProduct.exists_eq_inv_natCast_tmul`: every element of `ℚ ⊗[ℤ] M` is an elementary
   tensor `(n : ℚ)⁻¹ ⊗ₜ m` with `n ≠ 0`.
 -/
@@ -85,6 +92,39 @@ theorem tensorProduct_tensorProduct_of_algebraMap_eq (R : Type*) [CommSemiring R
   exact _root_.IsLocalization.tensorProduct_tensorProduct R S M B (by ext; simp [H])
 
 end TauCeti.IsLocalization
+
+namespace IsLocalization
+
+open TensorProduct
+
+variable {R : Type*} [CommSemiring R] (S : Submonoid R) (K : Type*) [CommSemiring K] [Algebra R K]
+  [IsLocalization S K] (M : Type*) [AddCommMonoid M] [Module R M]
+
+include S
+
+/-- If `K` is a localization of `R` and `M` is a `K`-module, then `m ↦ 1 ⊗ₜ m` is a bijection from
+`M` to `K ⊗[R] M`. -/
+theorem bijective_mk_one [Module K M] [IsScalarTower R K M] :
+    Function.Bijective (TensorProduct.mk R K M 1) := by
+  have := tensorProduct_compatibleSMul S K K M
+  have h : ⇑(TensorProduct.mk R K M 1) = (TensorProduct.lidOfCompatibleSMul R K M).symm := by
+    ext m
+    rw [LinearEquiv.eq_symm_apply, mk_apply, lidOfCompatibleSMul_tmul, one_smul]
+  exact h ▸ (TensorProduct.lidOfCompatibleSMul R K M).symm.bijective
+
+variable {K M}
+
+/-- If `K` is a localization of `R`, inserting `1` in either factor `K` of `K ⊗[R] (K ⊗[R] M)`
+gives the same map from `K ⊗[R] M`. -/
+theorem lTensor_mk_one (x : K ⊗[R] M) :
+    (TensorProduct.mk R K M 1).lTensor K x = 1 ⊗ₜ[R] x := by
+  have := tensorProduct_compatibleSMul S K K (K ⊗[R] M)
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, tmul_add, hx, hy]
+  | tmul a m =>
+    simpa [smul_tmul'] using CompatibleSMul.smul_tmul (R := R) a (1 : K) ((1 : K) ⊗ₜ[R] m)
+
+end IsLocalization
 
 namespace IsLocalization.Away
 
