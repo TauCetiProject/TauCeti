@@ -310,6 +310,20 @@ lemma mapActionsPullbackHom_joint :
     (L.mapActionsPullbackHom φ hφ ψ).joint = 𝟙 (L.pullback ψ).joint :=
   (rfl)
 
+@[simp]
+lemma mapActionsPullbackHom_fiberIso_hom_as_app (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
+    ((L.mapActionsPullbackHom φ hφ ψ).fiberIso l).hom.as.app a =
+      (λ_ _).hom ≫ (α_ (𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩)) ((L.comparison (ψ.obj l)).app a)
+        ((φ (ψ.obj l)).app a)).inv :=
+  Hom.ofComparisonIso_fiberIso_hom_as_app (L.pullback ψ).joint _ _ _ l a
+
+@[simp]
+lemma mapActionsPullbackHom_fiberIso_inv_as_app (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
+    ((L.mapActionsPullbackHom φ hφ ψ).fiberIso l).inv.as.app a =
+      (α_ (𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩)) ((L.comparison (ψ.obj l)).app a)
+        ((φ (ψ.obj l)).app a)).hom ≫ (λ_ _).inv :=
+  Hom.ofComparisonIso_fiberIso_inv_as_app (L.pullback ψ).joint _ _ _ l a
+
 lemma mapActionsPullbackHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :
     ((L.mapActionsPullbackHom φ hφ ψ).fiberFunctorIso l).hom.app Y =
       𝟙 (((φ (ψ.obj l)).app ⟨SingleObj.star H⟩).toFunctor.obj

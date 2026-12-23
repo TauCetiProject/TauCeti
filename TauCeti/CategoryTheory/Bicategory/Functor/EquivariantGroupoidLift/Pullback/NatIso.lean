@@ -313,6 +313,28 @@ lemma pullbackMapActionsTransHom_joint :
     (L.pullbackMapActionsTransHom α β).joint = 𝟙 (L.pullback ψ).joint :=
   (rfl)
 
+@[simp]
+lemma pullbackMapActionsTransHom_fiberIso_hom_as_app (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
+    ((L.pullbackMapActionsTransHom α β).fiberIso l).hom.as.app a =
+      (λ_ _).hom ≫ ((L.pullback ψ).comparison l).app a ◁
+          (L.normalizedTransport.transportStrongTransComp (α.hom.app l) (β.hom.app l)
+            ((α ≪≫ β).hom.app l) rfl).hom.as.app a ≫
+        (α_ (((L.pullback ψ).comparison l).app a)
+          ((L.normalizedTransport.transportStrongTrans (α.hom.app l)).app a)
+          ((L.normalizedTransport.transportStrongTrans (β.hom.app l)).app a)).inv :=
+  (L.pullback ψ).mapActionsCompHom_fiberIso_hom_as_app _ _ _ _ _ _ _ l a
+
+@[simp]
+lemma pullbackMapActionsTransHom_fiberIso_inv_as_app (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
+    ((L.pullbackMapActionsTransHom α β).fiberIso l).inv.as.app a =
+      ((α_ (((L.pullback ψ).comparison l).app a)
+          ((L.normalizedTransport.transportStrongTrans (α.hom.app l)).app a)
+          ((L.normalizedTransport.transportStrongTrans (β.hom.app l)).app a)).hom ≫
+        ((L.pullback ψ).comparison l).app a ◁
+          (L.normalizedTransport.transportStrongTransComp (α.hom.app l) (β.hom.app l)
+            ((α ≪≫ β).hom.app l) rfl).inv.as.app a) ≫ (λ_ _).inv :=
+  (L.pullback ψ).mapActionsCompHom_fiberIso_inv_as_app _ _ _ _ _ _ _ l a
+
 lemma pullbackMapActionsTransHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :
     ((L.pullbackMapActionsTransHom α β).fiberFunctorIso l).hom.app Y =
       (L.transportComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).inv.app
@@ -379,8 +401,8 @@ noncomputable def pullbackMapActionsCompIso :
     -- components are combined by terms rather than by rewriting.
     exact (congrArg₂ (· ≫ ·) (congrArg (L.fiberEquivalence (ψ''.obj l)).functor.map
       (L.pullbackMapActionsJointCompIso_hom_as_app_toNatTrans_app α β l Y)) h₁).trans
-        ((L.map_unit_comp_transportComp_inv_app (α.hom.app l) (β.hom.app l)
-          ((α ≪≫ β).hom.app l) rfl Y).trans h₂.symm))
+        ((L.map_jointMapComp_inv_app_comp_map_unit_comp_transportComp_inv_app (α.hom.app l)
+          (β.hom.app l) ((α ≪≫ β).hom.app l) rfl Y).trans h₂.symm))
 
 @[simp]
 lemma pullbackMapActionsCompIso_hom_joint_as_app_toNatTrans_app (l : Λ)
