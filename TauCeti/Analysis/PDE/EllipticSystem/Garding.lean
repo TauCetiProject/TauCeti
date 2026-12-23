@@ -12,11 +12,12 @@ import TauCeti.Analysis.Matrix.ContinuousBilinearForm
 import TauCeti.Analysis.PDE.EllipticSystem.Hadamard
 import TauCeti.Analysis.PDE.EllipticSystem.Legendre
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Topology.Algebra.Support
 
 /-!
-# Gårding's inequality for systems with constant coefficients
+# Gårding's inequality for systems
 
 Let `A` be a constant coefficient tensor of a system of `N` equations in `d` variables satisfying
 the Legendre–Hadamard condition `A(ζ ⊗ η) : (ζ ⊗ η) ≥ λ |ζ|² |η|²`. Then
@@ -37,6 +38,18 @@ The constant is optimal: on a nonempty open set, the inequality with constant `�
 Legendre–Hadamard condition with constant `λ` (`TauCeti.PDE.legendreHadamard_of_garding`), by
 Hadamard's oscillating test maps (`IsOpen.legendreHadamard_of_integral_nonneg`) applied to the
 bilinear form of `A − λ I`.
+
+Under the stronger Legendre condition `Aξ : ξ ≥ λ |ξ|²` for all `ξ ∈ ℝ^{N×d}`, the principal part
+is bounded below pointwise, and the inequality extends to measurable coefficients and lower-order
+terms, on all of `H¹(Ω)^N` rather than only on `H¹₀(Ω)^N`. If `|b(x)ξ| ≤ K|ξ|` and
+`c(x)v · v ≥ −γ|v|²` almost everywhere, Young's inequality absorbs the first-order term
+(`TauCeti.PDE.garding_systemEnergyForm_integrand_of_legendre`), and for every `ε > 0`
+
+`B(u, u) ≥ (λ − ε) ‖∇u‖²_{L²(Ω)} − (K²/(4ε) + γ) ‖u‖²_{L²(Ω)}` for every `u ∈ H¹(Ω)^N`
+
+(`TauCeti.PDE.garding_systemEnergyForm_self_of_legendre`). For `λ > 0` and entries of `b`, `c`
+bounded by `M`, the choice `ε = λ/2` gives `B(u, u) ≥ (λ/2) ‖∇u‖² − β ‖u‖²` with `β` depending
+only on `λ`, `M`, `N` and `d` (`TauCeti.PDE.exists_garding_of_legendre`).
 
 ## References
 
@@ -242,5 +255,135 @@ theorem legendreHadamard_of_garding {mu : Measure (EuclideanSpace ℝ ι)} [mu.I
   rw [hB, Matrix.mul_dotProduct_mul, Matrix.dotProduct_self_eq_sum_sq,
     Matrix.dotProduct_self_eq_sum_sq, sub_nonneg, ← mul_assoc] at key
   exact key
+
+/-! ### The Legendre condition -/
+
+section Legendre
+
+/-- **The pointwise Gårding bound under the Legendre condition.** If `A` satisfies the Legendre
+condition `A ξ : ξ ≥ λ |ξ|²` at `ξ`, `|b ξ|² ≤ K² |ξ|²` and `c v ⬝ v ≥ -γ |v|²`, then for every
+`ε > 0` the integrand of the energy form satisfies
+`A ξ : ξ + v ⬝ b ξ + v ⬝ c v ≥ (λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²`. -/
+theorem garding_systemEnergyForm_integrand_of_legendre {b : Matrix κ (κ × ι) ℝ}
+    {c : Matrix κ κ ℝ} {K γ ε : ℝ} (hε : 0 < ε) {ξ : κ × ι → ℝ} {v : κ → ℝ}
+    (hA : lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (hb : (b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ) ≤ K ^ 2 * (ξ ⬝ᵥ ξ))
+    (hc : -γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (c *ᵥ v)) :
+    (lam - ε) * (ξ ⬝ᵥ ξ) - (K ^ 2 / (4 * ε) + γ) * (v ⬝ᵥ v) ≤
+      ξ ⬝ᵥ (A *ᵥ ξ) + v ⬝ᵥ (b *ᵥ ξ) + v ⬝ᵥ (c *ᵥ v) := by
+  have hξ := Matrix.dotProduct_self_nonneg ξ
+  have hv := Matrix.dotProduct_self_nonneg v
+  set Y := ε * (ξ ⬝ᵥ ξ) + K ^ 2 / (4 * ε) * (v ⬝ᵥ v)
+  -- Young's inequality `|v ⬝ b ξ| ≤ Y`, from Cauchy–Schwarz and `4 ε (K²/(4ε)) = K²`.
+  have hsq : (v ⬝ᵥ (b *ᵥ ξ)) ^ 2 ≤ Y ^ 2 := by
+    have hY : Y ^ 2 = (ε * (ξ ⬝ᵥ ξ) - K ^ 2 / (4 * ε) * (v ⬝ᵥ v)) ^ 2 +
+        (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := by
+      simp only [Y]
+      field_simp
+      ring
+    calc (v ⬝ᵥ (b *ᵥ ξ)) ^ 2 ≤ (v ⬝ᵥ v) * ((b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ)) :=
+          Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+      _ ≤ (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := mul_le_mul_of_nonneg_left hb hv
+      _ ≤ Y ^ 2 := by rw [hY]; exact le_add_of_nonneg_left (sq_nonneg _)
+  have hYb := (abs_le_of_sq_le_sq' hsq
+    (add_nonneg (mul_nonneg hε.le hξ) (mul_nonneg (by positivity) hv))).1
+  simp only [Y] at hYb
+  linarith
+
+/-- **Gårding's inequality under the Legendre condition.** Let `A`, `b`, `c` be measurable
+coefficients on `Ω`, with `A` and `c` essentially bounded. If almost everywhere on `Ω` the tensor
+`A` satisfies the Legendre condition with constant `λ`, `b` has operator norm at most `|K|`, and
+the quadratic form of `c` is bounded below by `-γ`, then for every `ε > 0`
+
+`B(u, u) ≥ (λ - ε) ‖∇u‖²_{L²(Ω)} - (K²/(4ε) + γ) ‖u‖²_{L²(Ω)}`
+
+for every `u ∈ H¹(Ω)^N`, not only on `H¹₀(Ω)^N`, on every open set `Ω`. With `ε = λ/2` this is
+`B(u, u) ≥ (λ/2) ‖∇u‖² - (K²/(2λ) + γ) ‖u‖²`. -/
+theorem garding_systemEnergyForm_self_of_legendre {mu : Measure (EuclideanSpace ℝ ι)}
+    [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)}
+    {A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ}
+    {b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ} {c : EuclideanSpace ℝ ι → Matrix κ κ ℝ}
+    {K γ ε : ℝ} (hε : 0 < ε) (hA : ∀ q q', MemLp (fun x ↦ A x q q') ⊤ (mu.restrict Omega))
+    (hbm : ∀ i q, AEStronglyMeasurable (fun x ↦ b x i q) (mu.restrict Omega))
+    (hc : ∀ i j, MemLp (fun x ↦ c x i j) ⊤ (mu.restrict Omega))
+    (hAl : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ))
+    (hbK : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ, (b x *ᵥ ξ) ⬝ᵥ (b x *ᵥ ξ) ≤ K ^ 2 * (ξ ⬝ᵥ ξ))
+    (hcγ : ∀ᵐ x ∂mu.restrict Omega, ∀ v, -γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (c x *ᵥ v))
+    (u : κ → W1p mu Omega 2) :
+    (lam - ε) * ∑ i, ‖W1p.gradient (u i)‖ ^ 2 -
+        (K ^ 2 / (4 * ε) + γ) * ∑ i, ‖W1p.value (u i)‖ ^ 2 ≤
+      systemEnergyForm A b c u u := by
+  classical
+  -- The entries of `b` are bounded by `|K|`, as `|b e_q|² ≤ K²` for the basis vectors `e_q`.
+  have hb (i : κ) (q : κ × ι) : MemLp (fun x ↦ b x i q) ⊤ (mu.restrict Omega) := by
+    refine memLp_top_of_bound (hbm i q) |K| ?_
+    filter_upwards [hbK] with x hx
+    have h := hx (Pi.single q 1)
+    rw [Matrix.mulVec_single_one, dotProduct_single, Pi.single_eq_same, mul_one, mul_one,
+      Matrix.dotProduct_self_eq_sum_sq] at h
+    rw [Real.norm_eq_abs]
+    refine abs_le_of_sq_le_sq ?_ (abs_nonneg K)
+    rw [sq_abs]
+    exact le_trans (Finset.single_le_sum (f := fun i' ↦ (b x).col q i' ^ 2)
+      (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i)) h
+  have hgrad : Integrable (fun x ↦ ∑ q, gradMatrix u x q ^ 2) (mu.restrict Omega) :=
+    integrable_finsetSum _ fun q _ ↦ by
+      simpa only [sq] using (integrableOn_gradMatrix_mul_gradMatrix u u q q).integrable
+  have hval : Integrable (fun x ↦ ∑ i, valueVec u x i ^ 2) (mu.restrict Omega) :=
+    integrable_finsetSum _ fun i _ ↦ by
+      simpa only [sq] using (integrableOn_valueVec_mul_valueVec u u i i).integrable
+  rw [← setIntegral_sum_sq_gradMatrix, ← setIntegral_sum_sq_valueVec, ← integral_const_mul,
+    ← integral_const_mul, ← integral_sub (hgrad.const_mul _) (hval.const_mul _),
+    systemEnergyForm_def]
+  refine integral_mono_ae ((hgrad.const_mul _).sub (hval.const_mul _))
+    (integrable_systemEnergyForm_integrand hA hb hc u u) ?_
+  filter_upwards [hAl, hbK, hcγ] with x hAx hbx hcx
+  simpa only [Matrix.dotProduct_self_eq_sum_sq] using
+    garding_systemEnergyForm_integrand_of_legendre hε (hAx (gradMatrix u x))
+      (hbx (gradMatrix u x)) (hcx (valueVec u x))
+
+/-- **Gårding's inequality under the Legendre condition, with entrywise bounds.** For `λ > 0` and
+`M` there is `β`, depending only on `λ`, `M`, `N` and `d`, with the following property. On every
+open set `Ω`, if `A` is measurable, essentially bounded and satisfies the Legendre condition with
+constant `λ` almost everywhere, and `b`, `c` are measurable with entries bounded by `M` almost
+everywhere, then `B(u, u) ≥ (λ/2) ‖∇u‖²_{L²(Ω)} - β ‖u‖²_{L²(Ω)}` for every `u ∈ H¹(Ω)^N`. -/
+theorem exists_garding_of_legendre (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
+    (M : ℝ) (hlam : 0 < lam) :
+    ∃ β : ℝ, ∀ (Omega : Opens (EuclideanSpace ℝ ι))
+      (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
+      (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ),
+      (∀ q q', MemLp (fun x ↦ A x q q') ⊤ (mu.restrict Omega)) →
+      (∀ i q, AEStronglyMeasurable (fun x ↦ b x i q) (mu.restrict Omega)) →
+      (∀ i j, AEStronglyMeasurable (fun x ↦ c x i j) (mu.restrict Omega)) →
+      (∀ᵐ x ∂mu.restrict Omega, ∀ i q, |b x i q| ≤ M) →
+      (∀ᵐ x ∂mu.restrict Omega, ∀ i j, |c x i j| ≤ M) →
+      (∀ᵐ x ∂mu.restrict Omega, ∀ ξ, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ)) →
+      ∀ u : κ → W1p mu Omega 2,
+        lam / 2 * ∑ i, ‖W1p.gradient (u i)‖ ^ 2 - β * ∑ i, ‖W1p.value (u i)‖ ^ 2 ≤
+          systemEnergyForm A b c u u := by
+  set N : ℝ := (Fintype.card κ : ℝ)
+  set D : ℝ := (Fintype.card (κ × ι) : ℝ)
+  refine ⟨N * D * M ^ 2 / (2 * lam) + N * |M|, fun Omega A b c hA hbm hcm hb hc hAl u ↦ ?_⟩
+  -- `b` has operator norm at most `√(N D) |M|`.
+  have hK : (√(N * D) * M) ^ 2 = N * D * M ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+  have hbK : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ,
+      (b x *ᵥ ξ) ⬝ᵥ (b x *ᵥ ξ) ≤ (√(N * D) * M) ^ 2 * (ξ ⬝ᵥ ξ) := by
+    filter_upwards [hb] with x hx ξ
+    rw [hK]
+    exact Matrix.dotProduct_self_mulVec_le_of_abs_le hx ξ
+  -- The quadratic form of `c` is bounded below by `-N |M|`, by Cauchy–Schwarz.
+  have hcγ : ∀ᵐ x ∂mu.restrict Omega, ∀ v, -(N * |M|) * (v ⬝ᵥ v) ≤ v ⬝ᵥ (c x *ᵥ v) := by
+    filter_upwards [hc] with x hx v
+    have h := Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le
+      (u := c x *ᵥ v) (by positivity : 0 ≤ N * |M|)
+      ((Matrix.dotProduct_self_mulVec_le_of_abs_le hx v).trans_eq (by rw [mul_pow, sq_abs]; ring))
+    linarith [neg_abs_le (v ⬝ᵥ (c x *ᵥ v))]
+  have hcm' (i j : κ) : MemLp (fun x ↦ c x i j) ⊤ (mu.restrict Omega) :=
+    memLp_top_of_bound (hcm i j) M <| by
+      filter_upwards [hc] with x hx using (Real.norm_eq_abs _).trans_le (hx i j)
+  have h := garding_systemEnergyForm_self_of_legendre (half_pos hlam) hA hbm hcm' hAl hbK hcγ u
+  rwa [hK, sub_half, show 4 * (lam / 2) = 2 * lam by ring] at h
+
+end Legendre
 
 end TauCeti.PDE
