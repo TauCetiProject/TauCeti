@@ -206,26 +206,51 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
         rw [add_assoc, ← integral_add h1 h2]
         exact congrArg _ (integral_add (hint hH hH0 hF) (h1.add h2)).symm
 
-/-- The cut-off fundamental solution `t₊ χ(t)` of the second derivative. -/
-private noncomputable def baseKernel (δ t : ℝ) : ℝ := max t 0 * cutoff δ t
+/-- The cut-off fundamental solution `t₊ χ(t)` of the second derivative, with
+`χ = smoothTaper δ (δ / 2)`. -/
+private noncomputable def baseKernel (δ t : ℝ) : ℝ := max t 0 * smoothTaper δ (δ / 2) t
 
 /-- The error `2 χ' + t χ''` made by cutting off the fundamental solution of the second derivative.
 -/
 private noncomputable def baseRemainder (δ t : ℝ) : ℝ :=
-  2 * deriv (cutoff δ) t + t * deriv (deriv (cutoff δ)) t
+  2 * deriv (smoothTaper δ (δ / 2)) t + t * deriv (deriv (smoothTaper δ (δ / 2))) t
 
 private theorem baseKernel_eq_zero_of_notMem_Icc (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc 0 δ) :
     baseKernel δ x = 0 := by
   rcases lt_or_ge x 0 with h | h
   · simp [baseKernel, max_eq_right h.le]
-  · rw [baseKernel, cutoff_eq_zero_of_ge hδ (le_of_not_ge fun h' ↦ hx ⟨h, h'⟩), mul_zero]
+  · rw [baseKernel, smoothTaper_eq_zero_of_le (half_pos hδ).le
+      (le_of_not_ge fun h' ↦ hx ⟨h, h'⟩), mul_zero]
 
 private theorem baseRemainder_eq_zero_of_notMem_Icc (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc 0 δ) :
     baseRemainder δ x = 0 := by
-  have h : x ∉ Ioo (δ / 2) δ := fun h ↦ hx ⟨((half_pos hδ).trans h.1).le, h.2.le⟩
-  rw [baseRemainder, deriv_cutoff_eq_zero_of_notMem_Ioo hδ h,
-    deriv_deriv_cutoff_eq_zero_of_notMem_Ioo hδ h]
+  have h : x ∉ Ioo (δ - δ / 2) δ := fun h ↦
+    hx ⟨((half_pos hδ).trans (by simpa only [sub_half] using h.1)).le, h.2.le⟩
+  have h' : deriv (deriv (smoothTaper δ (δ / 2))) x = 0 := by
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using
+      iteratedDeriv_smoothTaper_eq_zero_of_notMem_Ioo (half_pos hδ).le two_ne_zero h
+  rw [baseRemainder, deriv_smoothTaper_eq_zero_of_notMem_Ioo (half_pos hδ).le h, h']
   ring
+
+/-- The primitive for integrating `baseKernel` against `F''` by parts, on the half line `0 ≤ t`
+where `baseKernel δ t = t χ(t)`. -/
+private theorem hasDerivAt_mul_smoothTaper_smul_sub (δ : ℝ) {F : ℝ → E} (hF : ContDiff ℝ 2 F)
+    (t : ℝ) :
+    HasDerivAt (fun t ↦ (t * smoothTaper δ (δ / 2) t) • deriv F t -
+      (smoothTaper δ (δ / 2) t + t * deriv (smoothTaper δ (δ / 2)) t) • F t)
+      ((t * smoothTaper δ (δ / 2) t) • deriv (deriv F) t - baseRemainder δ t • F t) t := by
+  have hF1 : ContDiff ℝ 1 (deriv F) := (contDiff_succ_iff_deriv (n := 1)).1 (by exact_mod_cast hF)
+    |>.2.2
+  have e0 := ((contDiff_smoothTaper (n := 1) δ (δ / 2)).differentiable one_ne_zero t).hasDerivAt
+  have e1 :=
+    ((contDiff_deriv_smoothTaper (n := 1) δ (δ / 2)).differentiable one_ne_zero t).hasDerivAt
+  have f0 := (hF.differentiable two_ne_zero t).hasDerivAt
+  have f1 := (hF1.differentiable one_ne_zero t).hasDerivAt
+  have h := (((hasDerivAt_id t).mul e0).smul f1).sub
+    ((e0.add ((hasDerivAt_id t).mul e1)).smul f0)
+  refine h.congr_deriv ?_
+  simp only [baseRemainder, id_eq, one_mul, Pi.mul_apply, Pi.add_apply]
+  module
 
 /-- The cut-off fundamental solution inverts the second derivative up to its error term. -/
 private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : ℝ → E}
@@ -233,14 +258,15 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
     ∫ x, baseKernel δ x • deriv (deriv F) x = F 0 + ∫ x, baseRemainder δ x • F x := by
   have hF1 : ContDiff ℝ 1 (deriv F) := (contDiff_succ_iff_deriv (n := 1)).1 (by exact_mod_cast hF)
     |>.2.2
-  have hχ : ContDiff ℝ 2 (cutoff δ) := by exact_mod_cast contDiff_cutoff (n := 2)
-  have hχ1 : ContDiff ℝ 1 (deriv (cutoff δ)) := by exact_mod_cast contDiff_deriv_cutoff (n := 1)
+  have hχ1 : ContDiff ℝ 1 (deriv (smoothTaper δ (δ / 2))) := by
+    exact_mod_cast contDiff_deriv_smoothTaper (n := 1) δ (δ / 2)
+  have hδ2 := half_pos hδ
   have c0 := hF.continuous
   have : Continuous (deriv F) := hF1.continuous
   have : Continuous (deriv (deriv F)) := hF1.continuous_deriv le_rfl
-  have d0 := hχ.continuous
+  have d0 := (contDiff_smoothTaper (n := 0) δ (δ / 2)).continuous
   have d1 := hχ1.continuous
-  have : Continuous (deriv (deriv (cutoff δ))) := hχ1.continuous_deriv le_rfl
+  have : Continuous (deriv (deriv (smoothTaper δ (δ / 2)))) := hχ1.continuous_deriv le_rfl
   rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc
       (f := fun x ↦ baseKernel δ x • deriv (deriv F) x)
       (Function.support_subset_iff'.2 fun x hx ↦ by
@@ -249,27 +275,17 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
       (f := fun x ↦ baseRemainder δ x • F x)
       (Function.support_subset_iff'.2 fun x hx ↦ by
         rw [baseRemainder_eq_zero_of_notMem_Icc hδ hx, zero_smul])]
-  have hd (t : ℝ) : HasDerivAt (fun t ↦ (t * cutoff δ t) • deriv F t -
-      (cutoff δ t + t * deriv (cutoff δ) t) • F t)
-      ((t * cutoff δ t) • deriv (deriv F) t - baseRemainder δ t • F t) t := by
-    have e0 := (hχ.differentiable two_ne_zero t).hasDerivAt
-    have e1 := (hχ1.differentiable one_ne_zero t).hasDerivAt
-    have f0 := (hF.differentiable two_ne_zero t).hasDerivAt
-    have f1 := (hF1.differentiable one_ne_zero t).hasDerivAt
-    have h := (((hasDerivAt_id t).mul e0).smul f1).sub
-      ((e0.add ((hasDerivAt_id t).mul e1)).smul f0)
-    refine h.congr_deriv ?_
-    simp only [baseRemainder, id_eq, one_mul, Pi.mul_apply, Pi.add_apply]
-    module
-  have hi1 : IntervalIntegrable (fun t ↦ (t * cutoff δ t) • deriv (deriv F) t) volume 0 δ :=
+  have hi1 : IntervalIntegrable (fun t ↦ (t * smoothTaper δ (δ / 2) t) • deriv (deriv F) t)
+      volume 0 δ :=
     Continuous.intervalIntegrable (by fun_prop) _ _
   have hi2 : IntervalIntegrable (fun t ↦ baseRemainder δ t • F t) volume 0 δ :=
     Continuous.intervalIntegrable (by unfold baseRemainder; fun_prop) _ _
-  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hd t) (hi1.sub hi2)
-  rw [intervalIntegral.integral_sub hi1 hi2, cutoff_eq_zero_of_ge hδ le_rfl,
-    cutoff_eq_one_of_le hδ.le (half_pos hδ).le,
-    deriv_cutoff_eq_zero_of_notMem_Ioo hδ (t := 0) fun h ↦ (half_pos hδ).not_gt h.1,
-    deriv_cutoff_eq_zero_of_notMem_Ioo hδ right_notMem_Ioo] at h
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ ↦ hasDerivAt_mul_smoothTaper_smul_sub δ hF t) (hi1.sub hi2)
+  rw [intervalIntegral.integral_sub hi1 hi2, smoothTaper_eq_zero_of_le hδ2.le le_rfl,
+    smoothTaper_eq_one_of_le_sub hδ2 (by linarith),
+    deriv_smoothTaper_eq_zero_of_notMem_Ioo hδ2.le (t := 0) fun h ↦ by linarith [h.1],
+    deriv_smoothTaper_eq_zero_of_notMem_Ioo hδ2.le right_notMem_Ioo] at h
   simp only [mul_zero, zero_mul, zero_smul, add_zero, one_smul, sub_zero, zero_sub,
     sub_neg_eq_add, zero_add] at h
   rw [← sub_eq_iff_eq_add, ← h]
@@ -399,10 +415,11 @@ private theorem isApproxKernelPair_zero {ε : ℝ} (hε : 0 < ε) :
   have hδ := half_pos hε
   have hL : ε - ε / 2 ^ (0 + 1) = ε / 2 := by ring
   refine ⟨contDiff_zero.2 ?_, ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · have := (contDiff_cutoff (δ := ε / 2) (n := 0)).continuous
+  · have := (contDiff_smoothTaper (n := 0) (ε / 2) (ε / 2 / 2)).continuous
     unfold baseKernel
     fun_prop
-  · have h1 : ContDiff ℝ ∞ (deriv (cutoff (ε / 2))) := contDiff_deriv_cutoff (n := ⊤)
+  · have h1 : ContDiff ℝ ∞ (deriv (smoothTaper (ε / 2) (ε / 2 / 2))) :=
+      contDiff_deriv_smoothTaper (n := ⊤) _ _
     exact (contDiff_const.mul h1).add (contDiff_id.mul (contDiff_infty_iff_deriv.1 h1).2)
   · rw [hL] at hx
     exact baseKernel_eq_zero_of_notMem_Icc hδ hx

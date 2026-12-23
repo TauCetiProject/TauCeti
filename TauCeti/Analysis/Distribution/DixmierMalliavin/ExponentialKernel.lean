@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.DixmierMalliavin.ShortConvolution
-public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Taper
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.NhdsGTZero
@@ -17,19 +16,18 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Exp.NhdsGTZero
 # Cut-off exponential densities as approximate inverses of `1 - b D`
 
 For `b > 0` the density `b⁻¹ exp (-t / b)` on `[0, ∞)` inverts the operator `1 - b D` acting on
-functions of one variable. Multiplying it by a smooth cutoff `χ` that vanishes on `[δ, ∞)` gives a
-smooth function on the line, `kernel δ b`, which vanishes from `δ` on but not on the negative half
-line. Only its restriction to `[0, δ]` enters `shortConv δ (kernel δ b)`, and that restriction is
-the approximate inverse. The price of the cutoff is the smooth error term `χ' t * exp (-t / b)`,
-which is supported in `[δ / 2, δ]` and tends to `0` with all its derivatives as `b → 0⁺`.
+functions of one variable. Multiplying it by the smooth taper `χ = smoothTaper δ (δ / 2)`, which is
+`1` up to `δ / 2` and `0` from `δ` on, gives a smooth function on the line, `kernel δ b`, which
+vanishes from `δ` on but not on the negative half line. Only its restriction to `[0, δ]` enters
+`shortConv δ (kernel δ b)`, and that restriction is the approximate inverse. The price of the cutoff
+is the smooth error term `χ' t * exp (-t / b)`, which is supported in `[δ / 2, δ]` and tends to `0`
+with all its derivatives as `b → 0⁺`.
 
 These kernels are the factors of the infinite convolution in the parametrix used for the
 Dixmier–Malliavin factorization.
 
 ## Main results
 
-* `iteratedDeriv_cutoff_eq_zero_of_notMem_Ioo`: the derivatives of positive order of the cutoff
-  vanish off `(δ / 2, δ)`.
 * `integral_kernel_smul_sub`: the kernel inverts `1 - b D` up to the error term.
 * `shortConv_kernel_add_smul_shortConv_kernel_deriv`: convolution with the kernel inverts `1 + b D`
   up to convolution with the error term.
@@ -55,105 +53,38 @@ namespace TauCeti.DixmierMalliavin
 
 variable {δ : ℝ}
 
-/-- A smooth cutoff on the half line, equal to `1` on `(-∞, δ / 2]` and to `0` on `[δ, ∞)`. -/
-noncomputable def cutoff (δ t : ℝ) : ℝ := neckCutoff (-(2 / δ)) (t - δ / 2)
-
-/-- The cutoff is the left neck cutoff shifted by `δ / 2`. -/
-theorem cutoff_apply (δ t : ℝ) : cutoff δ t = neckCutoff (-(2 / δ)) (t - δ / 2) := (rfl)
-
-/-- The cutoff is smooth. -/
-theorem contDiff_cutoff {n : ℕ∞} : ContDiff ℝ n (cutoff δ) := by
-  rw [funext (cutoff_apply δ)]
-  exact (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
-
-/-- The cutoff is nonnegative. -/
-theorem cutoff_nonneg (δ t : ℝ) : 0 ≤ cutoff δ t := by
-  rw [cutoff_apply]
-  exact neckCutoff_nonneg _ _
-
-/-- The cutoff is at most `1`. -/
-theorem cutoff_le_one (δ t : ℝ) : cutoff δ t ≤ 1 := by
-  rw [cutoff_apply]
-  exact neckCutoff_le_one _ _
-
-/-- The cutoff is `1` up to `δ / 2`. -/
-theorem cutoff_eq_one_of_le (hδ : 0 ≤ δ) {t : ℝ} (ht : t ≤ δ / 2) : cutoff δ t = 1 := by
-  rw [cutoff_apply]
-  exact neckCutoff_neg_two_div_eq_one hδ (sub_nonpos.2 ht)
-
-/-- The cutoff is `0` from `δ` on. -/
-theorem cutoff_eq_zero_of_ge (hδ : 0 < δ) {t : ℝ} (ht : δ ≤ t) : cutoff δ t = 0 := by
-  rw [cutoff_apply]
-  exact neckCutoff_neg_two_div_eq_zero hδ (by linarith)
-
-/-- Every derivative of positive order of the cutoff vanishes off `(δ / 2, δ)`, in particular at
-`δ / 2` and `δ`. -/
-theorem iteratedDeriv_cutoff_eq_zero_of_notMem_Ioo (hδ : 0 < δ) {n : ℕ} (hn : n ≠ 0) {t : ℝ}
-    (ht : t ∉ Ioo (δ / 2) δ) : iteratedDeriv n (cutoff δ) t = 0 := by
-  have hcut : cutoff δ = fun t ↦ Real.smoothTransition (2 - 2 / δ * t) := funext fun t ↦ by
-    rw [cutoff_apply, neckCutoff_def]
-    congr 1
-    field_simp
-    ring
-  have hs : 2 - 2 / δ * t ∉ Ioo 0 1 := fun h ↦ ht <| by
-    have h1 : 2 / δ * t < 2 := by linarith [h.1]
-    have h2 : 1 < 2 / δ * t := by linarith [h.2]
-    rw [div_mul_eq_mul_div] at h1 h2
-    rw [div_lt_iff₀ hδ] at h1
-    rw [lt_div_iff₀ hδ] at h2
-    constructor <;> linarith
-  have hsub : ContDiff ℝ n fun x ↦ Real.smoothTransition (2 - x) :=
-    Real.smoothTransition.contDiff.comp (contDiff_const.sub contDiff_id)
-  rw [hcut, congrFun (iteratedDeriv_comp_const_mul hsub (2 / δ)) t,
-    congrFun (iteratedDeriv_comp_const_sub n Real.smoothTransition 2) _,
-    Real.smoothTransition.iteratedDeriv_eq_zero_of_notMem_Ioo hn hs, smul_zero, mul_zero]
-
-/-- The derivative of the cutoff vanishes off `(δ / 2, δ)`. -/
-theorem deriv_cutoff_eq_zero_of_notMem_Ioo (hδ : 0 < δ) {t : ℝ} (ht : t ∉ Ioo (δ / 2) δ) :
-    deriv (cutoff δ) t = 0 := by
-  rw [← iteratedDeriv_one]
-  exact iteratedDeriv_cutoff_eq_zero_of_notMem_Ioo hδ one_ne_zero ht
-
-/-- The second derivative of the cutoff vanishes off `(δ / 2, δ)`. -/
-theorem deriv_deriv_cutoff_eq_zero_of_notMem_Ioo (hδ : 0 < δ) {t : ℝ} (ht : t ∉ Ioo (δ / 2) δ) :
-    deriv (deriv (cutoff δ)) t = 0 := by
-  rw [← iteratedDeriv_one (f := cutoff δ), ← iteratedDeriv_succ]
-  exact iteratedDeriv_cutoff_eq_zero_of_notMem_Ioo hδ (Nat.succ_ne_zero 1) ht
-
 /-- The cut-off exponential density `b⁻¹ exp (-t / b)`. Restricted to `t ≥ 0` it inverts `1 - b D`
 up to the smooth error `remainder δ b`, see `integral_kernel_smul_sub`. -/
-noncomputable def kernel (δ b t : ℝ) : ℝ := cutoff δ t * (b⁻¹ * Real.exp (-t / b))
+noncomputable def kernel (δ b t : ℝ) : ℝ := smoothTaper δ (δ / 2) t * (b⁻¹ * Real.exp (-t / b))
 
 /-- The defining formula of the cut-off exponential density. -/
 theorem kernel_apply (δ b t : ℝ) :
-    kernel δ b t = cutoff δ t * (b⁻¹ * Real.exp (-t / b)) := (rfl)
+    kernel δ b t = smoothTaper δ (δ / 2) t * (b⁻¹ * Real.exp (-t / b)) := (rfl)
 
-/-- The error `χ' t * exp (-t / b)` made by cutting off the exponential density with `χ = cutoff δ`.
--/
-noncomputable def remainder (δ b t : ℝ) : ℝ := deriv (cutoff δ) t * Real.exp (-t / b)
+/-- The error `χ' t * exp (-t / b)` made by cutting off the exponential density with
+`χ = smoothTaper δ (δ / 2)`. -/
+noncomputable def remainder (δ b t : ℝ) : ℝ := deriv (smoothTaper δ (δ / 2)) t * Real.exp (-t / b)
 
 /-- The defining formula of the error term. -/
 theorem remainder_apply (δ b t : ℝ) :
-    remainder δ b t = deriv (cutoff δ) t * Real.exp (-t / b) := (rfl)
-
-/-- The derivative of the cutoff is smooth. -/
-theorem contDiff_deriv_cutoff {n : ℕ∞} : ContDiff ℝ n (deriv (cutoff δ)) :=
-  ((contDiff_infty_iff_deriv.1 (contDiff_cutoff (n := ⊤))).2).of_le (by exact_mod_cast le_top)
+    remainder δ b t = deriv (smoothTaper δ (δ / 2)) t * Real.exp (-t / b) := (rfl)
 
 /-- The cut-off exponential density is smooth. -/
 theorem contDiff_kernel {n : ℕ∞} (b : ℝ) : ContDiff ℝ n (kernel δ b) := by
   rw [funext (kernel_apply δ b)]
-  exact contDiff_cutoff.mul (contDiff_const.mul (Real.contDiff_exp.comp (by fun_prop)))
+  exact (contDiff_smoothTaper δ (δ / 2)).mul
+    (contDiff_const.mul (Real.contDiff_exp.comp (by fun_prop)))
 
 /-- The error term is smooth. -/
 theorem contDiff_remainder {n : ℕ∞} (b : ℝ) : ContDiff ℝ n (remainder δ b) := by
   rw [funext (remainder_apply δ b)]
-  exact contDiff_deriv_cutoff.mul (Real.contDiff_exp.comp (by fun_prop))
+  exact (contDiff_deriv_smoothTaper δ (δ / 2)).mul (Real.contDiff_exp.comp (by fun_prop))
 
 /-- The error term vanishes off `(δ / 2, δ)`. -/
 theorem remainder_eq_zero_of_notMem_Ioo (hδ : 0 < δ) (b : ℝ) {t : ℝ} (ht : t ∉ Ioo (δ / 2) δ) :
     remainder δ b t = 0 := by
-  rw [remainder_apply, deriv_cutoff_eq_zero_of_notMem_Ioo hδ ht, zero_mul]
+  rw [remainder_apply, deriv_smoothTaper_eq_zero_of_notMem_Ioo (half_pos hδ).le
+    (by rwa [sub_half]), zero_mul]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -167,13 +98,15 @@ theorem integral_kernel_smul_sub [CompleteSpace E] (hδ : 0 < δ) (b : ℝ) {F :
   have hc' : Continuous (deriv F) := hF.continuous_deriv le_rfl
   have hκ : Continuous (kernel δ b) := (contDiff_kernel (n := 0) b).continuous
   have hr : Continuous (remainder δ b) := (contDiff_remainder (n := 0) b).continuous
-  have hd (t : ℝ) : HasDerivAt (fun t ↦ (cutoff δ t * Real.exp (-t / b)) • F t)
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ (smoothTaper δ (δ / 2) t * Real.exp (-t / b)) • F t)
       (remainder δ b t • F t - kernel δ b t • (F t - b • deriv F t)) t := by
-    have h1 := (((contDiff_cutoff (δ := δ) (n := 1)).differentiable one_ne_zero t).hasDerivAt.mul
-      (Real.hasDerivAt_exp_neg_div b t)).smul (hF.differentiable one_ne_zero t).hasDerivAt
+    have h0 := ((contDiff_smoothTaper (n := 1) δ (δ / 2)).differentiable one_ne_zero t).hasDerivAt
+    have h1 := (h0.mul (Real.hasDerivAt_exp_neg_div b t)).smul
+      (hF.differentiable one_ne_zero t).hasDerivAt
     refine h1.congr_deriv ?_
     simp only [remainder_apply, kernel_apply, smul_sub, smul_smul, add_smul, Pi.mul_apply]
-    have : cutoff δ t * (b⁻¹ * Real.exp (-t / b)) * b = cutoff δ t * Real.exp (-t / b) := by
+    have : smoothTaper δ (δ / 2) t * (b⁻¹ * Real.exp (-t / b)) * b =
+        smoothTaper δ (δ / 2) t * Real.exp (-t / b) := by
       field_simp
     rw [this, mul_neg, neg_smul, div_eq_inv_mul (Real.exp _)]
     abel
@@ -182,8 +115,8 @@ theorem integral_kernel_smul_sub [CompleteSpace E] (hδ : 0 < δ) (b : ℝ) {F :
   have hi2 : IntervalIntegrable (fun t ↦ kernel δ b t • (F t - b • deriv F t)) volume 0 δ :=
     (hκ.smul (hc.sub (hc'.const_smul b))).intervalIntegrable _ _
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hd t) (hi1.sub hi2)
-  rw [intervalIntegral.integral_sub hi1 hi2, cutoff_eq_zero_of_ge hδ le_rfl,
-    cutoff_eq_one_of_le hδ.le (by linarith)] at h
+  rw [intervalIntegral.integral_sub hi1 hi2, smoothTaper_eq_zero_of_le (half_pos hδ).le le_rfl,
+    smoothTaper_eq_one_of_le_sub (half_pos hδ) (by linarith)] at h
   simp only [zero_mul, zero_smul, neg_zero, zero_div, Real.exp_zero, mul_one, one_smul,
     zero_sub] at h
   rw [← sub_eq_iff_eq_add, ← neg_sub, h, neg_neg]
@@ -191,7 +124,7 @@ theorem integral_kernel_smul_sub [CompleteSpace E] (hδ : 0 < δ) (b : ℝ) {F :
 /-- For `b > 0` the cut-off exponential density is nonnegative. -/
 theorem kernel_nonneg {b : ℝ} (hb : 0 < b) (t : ℝ) : 0 ≤ kernel δ b t := by
   rw [kernel_apply]
-  exact mul_nonneg (cutoff_nonneg _ _) (by positivity)
+  exact mul_nonneg (smoothTaper_nonneg _ _ _) (by positivity)
 
 /-- For `b > 0` the cut-off exponential density has mass at most `1`. -/
 private theorem integral_kernel_le_one (hδ : 0 ≤ δ) {b : ℝ} (hb : 0 < b) :
@@ -202,7 +135,7 @@ private theorem integral_kernel_le_one (hδ : 0 ≤ δ) {b : ℝ} (hb : 0 < b) :
           ((contDiff_kernel (n := 0) b).continuous.intervalIntegrable _ _)
           (hexp.intervalIntegrable _ _) fun t _ ↦ ?_
         rw [kernel_apply]
-        exact mul_le_of_le_one_left (by positivity) (cutoff_le_one _ _)
+        exact mul_le_of_le_one_left (by positivity) (smoothTaper_le_one _ _ _)
     _ = 1 - Real.exp (-δ / b) := by
         rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
           (f := fun t ↦ -Real.exp (-t / b)) (fun t _ ↦ ?_) (hexp.intervalIntegrable _ _)]
@@ -275,12 +208,13 @@ theorem contDiff_shortConv_kernel [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb
 /-- Each derivative of the error term tends to `0` uniformly as `b → 0⁺`. -/
 theorem eventually_norm_iteratedDeriv_remainder_le (hδ : 0 < δ) (m : ℕ) {e : ℝ} (he : 0 < e) :
     ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ t, ‖iteratedDeriv m (remainder δ b) t‖ ≤ e := by
-  have hr (b : ℝ) : remainder δ b = fun t ↦ Real.exp (-t / b) • deriv (cutoff δ) t :=
+  have hr (b : ℝ) : remainder δ b = fun t ↦ Real.exp (-t / b) • deriv (smoothTaper δ (δ / 2)) t :=
     funext fun t ↦ by rw [remainder_apply, smul_eq_mul, mul_comm]
   simpa only [pow_zero, mul_one, hr] using
     eventually_norm_iteratedDeriv_exp_neg_div_smul_le (half_pos hδ) 0
-      (by exact_mod_cast contDiff_deriv_cutoff (δ := δ) (n := m))
-      (fun t ht ↦ deriv_cutoff_eq_zero_of_notMem_Ioo hδ fun h ↦ ht (Ioo_subset_Icc_self h)) he
+      (by exact_mod_cast contDiff_deriv_smoothTaper (n := m) δ (δ / 2))
+      (fun t ht ↦ deriv_smoothTaper_eq_zero_of_notMem_Ioo (half_pos hδ).le fun h ↦
+        ht (Ioo_subset_Icc_self (by rwa [sub_half] at h))) he
 
 /-- Convolving a bounded function with the error term gives a function tending to `0` uniformly as
 `b → 0⁺`. -/
