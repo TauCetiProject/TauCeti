@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
-import TauCeti.Algebra.Module.Projective.ConstantRank
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
