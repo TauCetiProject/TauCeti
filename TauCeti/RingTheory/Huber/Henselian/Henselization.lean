@@ -430,30 +430,16 @@ private theorem mul_mem_productSpan {x y : C} (hx : x ∈ K) (hy : y ∈ K) :
     f₁ x * f₂ y ∈ productSpan B₀ f₁ f₂ K :=
   Submodule.subset_span (Set.mem_image2_of_mem hx hy)
 
-/-- Multiplication by an element `b` maps `productSpan B₀ f₁ f₂ K` into itself as soon as it
-maps the generators into it. -/
-private theorem mem_leftOrder_of_forall_mul_mem {b : B}
-    (h : ∀ x ∈ K, ∀ y ∈ K, b * (f₁ x * f₂ y) ∈ productSpan B₀ f₁ f₂ K) :
-    b ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring := by
-  refine Submodule.mem_leftOrder_iff.mpr fun z hz ↦ ?_
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨x, hx, y, hy, rfl⟩ := hz
-    exact h x hx y hy
-  | zero => simp
-  | add z w _ _ hz hw => simpa [mul_add] using add_mem hz hw
-  | smul c z _ hz => simpa [mul_smul_comm] using Submodule.smul_mem _ c hz
-
 private theorem left_mem_leftOrder (c : C) :
     f₁ c ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring :=
-  mem_leftOrder_of_forall_mul_mem fun x hx y hy ↦ by
-    simpa [mul_assoc] using
+  Submodule.mem_leftOrder_span_iff.mpr <| Set.forall_mem_image2.mpr fun x hx y hy ↦ by
+    simpa [productSpan, mul_assoc] using
       mul_mem_productSpan (B₀ := B₀) (f₁ := f₁) (f₂ := f₂) (K.mul_mem_left c hx) hy
 
 private theorem right_mem_leftOrder (c : C) :
     f₂ c ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring :=
-  mem_leftOrder_of_forall_mul_mem fun x hx y hy ↦ by
-    simpa [mul_left_comm] using
+  Submodule.mem_leftOrder_span_iff.mpr <| Set.forall_mem_image2.mpr fun x hx y hy ↦ by
+    simpa [productSpan, mul_left_comm] using
       mul_mem_productSpan (B₀ := B₀) (f₁ := f₁) (f₂ := f₂) hx (K.mul_mem_left c hy)
 
 /-- If `f₁` and `f₂` map `K` into the ideal of definition `J` of a pair of definition `Q`, then
@@ -620,7 +606,10 @@ omit [IsTopologicalRing A] in
 @[simp]
 theorem lift_algebraMap (a : A) : lift P φ hφ (algebraMap A P.Henselization a) = φ a := by
   let : Algebra P.ringOfDefinition B := (φ.comp P.ringOfDefinition.subtype).toAlgebra
-  exact Algebra.pushoutDesc_left _ _ _ _ a
+  simp only [lift, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.pushoutDesc_left]
+  -- The goal is now `⇑{ toRingHom := φ, .. } a = φ a`, the coercion of the `AlgHom` built from
+  -- `φ`, which holds by definition.
+  rfl
 
 omit [IsTopologicalRing A] in
 /-- `lift` extends `φ`. -/

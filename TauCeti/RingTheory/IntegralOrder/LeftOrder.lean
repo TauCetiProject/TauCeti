@@ -32,6 +32,8 @@ The lattice statement rests on clearing denominators, `Submodule.FG.exists_smul_
 ## Main results
 
 * `Submodule.mem_leftOrder_iff`: `x ∈ O_l(M)` exactly when `x * m ∈ M` for all `m ∈ M`.
+* `Submodule.mem_leftOrder_span_iff`: `x ∈ O_l(span R s)` exactly when `x * y ∈ span R s` for all
+  `y ∈ s`.
 * `Submodule.le_leftOrder_iff`: `O_l(M)` is the largest subalgebra `Λ` with `Λ * M ≤ M`.
 * `Subalgebra.leftOrder_toSubmodule`: the left order of a subalgebra, and in particular of an order,
   is itself.
@@ -144,6 +146,18 @@ theorem leftOrder_map {E' : Type*} [Semiring E'] [Algebra R E'] (M : Submodule R
   ext x
   obtain ⟨x, rfl⟩ := e.surjective x
   simp [Subalgebra.mem_map, e.injective.eq_iff, e.surjective.forall, ← map_mul]
+
+/-- **The left order of a span.** An element `x` lies in the left order of `span R s` exactly when
+`x * y ∈ span R s` for every generator `y ∈ s`. -/
+theorem mem_leftOrder_span_iff {s : Set E} {x : E} :
+    x ∈ (span R s).leftOrder ↔ ∀ y ∈ s, x * y ∈ span R s := by
+  refine ⟨fun h y hy => mem_leftOrder_iff.1 h y (subset_span hy), fun h => ?_⟩
+  refine mem_leftOrder_iff.2 fun z hz => ?_
+  induction hz using span_induction with
+  | mem z hz => exact h z hz
+  | zero => simp
+  | add z w _ _ hz hw => simpa [mul_add] using add_mem hz hw
+  | smul c z _ hz => simpa [mul_smul_comm] using smul_mem _ c hz
 
 /-- **Left orders under left multiplication by a unit.** `O_l(u M) = u O_l(M) u⁻¹`: an element `x`
 lies in `O_l(u M)` exactly when `u⁻¹ x u` lies in `O_l(M)`. -/
