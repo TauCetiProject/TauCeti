@@ -90,9 +90,8 @@ noncomputable abbrev coord (f : MvPolynomial σ k) (i : σ) : HypersurfaceRing f
 /-- The point of a hypersurface with values in `B` given by a solution of its equation. -/
 noncomputable def solution {B : Type u} [CommRing B] [Algebra k B] (b : σ → B)
     (hb : MvPolynomial.aeval b f = 0) : HypersurfaceRing f →ₐ[k] B :=
-  Ideal.Quotient.liftₐ _ (MvPolynomial.aeval b) fun a ha ↦ by
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-    rw [map_mul, hb, mul_zero]
+  Ideal.Quotient.liftₐ _ (MvPolynomial.aeval b) fun _ ha ↦ RingHom.mem_ker.mp <|
+    (Ideal.span_singleton_le_iff_mem _).mpr (RingHom.mem_ker.mpr hb) ha
 
 @[simp]
 theorem solution_coord {B : Type u} [CommRing B] [Algebra k B] (b : σ → B)
@@ -179,8 +178,7 @@ theorem mul_eq_zero_of_mem_formalCurveDerivatives_node
       v ((nodeOrigin k).kernelPointDifferential (coord _ 1)) = 0 := by
   obtain ⟨φ, -, hφ⟩ := mem_formalCurveDerivatives_kernelPoint_iff.mp hv
   have h : φ (coord _ 0) * φ (coord _ 1) = 0 := by
-    rw [← map_mul, ← map_mul, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _),
-      map_zero]
+    rw [← map_mul, ← map_mul, Ideal.Quotient.mk_singleton_self, map_zero]
   rw [hφ, hφ]
   rcases mul_eq_zero.mp h with h | h <;> simp [h]
 
@@ -225,8 +223,7 @@ private theorem apply_eq_zero_of_mem_formalCurveDerivatives_surface
     v ((surfaceOrigin k).kernelPointDifferential (coord _ 0)) = 0 := by
   obtain ⟨φ, hφ0, hφ⟩ := mem_formalCurveDerivatives_kernelPoint_iff.mp hv
   have h : φ (coord _ 0) * (φ (coord _ 0) + φ (coord _ 1) * φ (coord _ 2)) = 0 := by
-    have h := congrArg φ (Ideal.Quotient.eq_zero_iff_mem.mpr
-      (Ideal.mem_span_singleton_self (surface k)))
+    have h := congrArg φ (Ideal.Quotient.mk_singleton_self (surface k))
     simp only [map_add, map_mul, map_pow, map_zero] at h
     linear_combination h
   rw [hφ]
@@ -244,14 +241,12 @@ theorem mem_formalCurveSpan_surface_iff
         (surfaceOrigin k).kernelPoint ↔
       v ((surfaceOrigin k).kernelPointDifferential (coord _ 0)) = 0 := by
   refine ⟨fun hv ↦ ?_, fun hv ↦ ?_⟩
-  · have hle : formalCurveSpan k (Spec (.of (HypersurfaceRing (surface k))))
-        (surfaceOrigin k).kernelPoint ≤ LinearMap.ker (Module.Dual.eval k _
-          ((surfaceOrigin k).kernelPointDifferential (coord _ 0))) := by
-      rw [formalCurveSpan_def, Submodule.span_le]
-      intro w hw
-      rw [SetLike.mem_coe, LinearMap.mem_ker, Module.Dual.eval_apply]
-      exact apply_eq_zero_of_mem_formalCurveDerivatives_surface k hw
-    simpa only [LinearMap.mem_ker, Module.Dual.eval_apply] using hle hv
+  · rw [formalCurveSpan_def] at hv
+    have h := LinearMap.eqOn_span (g := 0) (f := Module.Dual.eval k _
+      ((surfaceOrigin k).kernelPointDifferential (coord _ 0))) (fun w hw ↦ by
+        rw [Module.Dual.eval_apply, apply_eq_zero_of_mem_formalCurveDerivatives_surface k hw,
+          LinearMap.zero_apply]) hv
+    rwa [Module.Dual.eval_apply, LinearMap.zero_apply] at h
   · obtain ⟨e₁, he₁, h₁⟩ := exists_mem_formalCurveDerivatives_axis (f := surface k)
       (by simp) 1 (by simp)
     obtain ⟨e₂, he₂, h₂⟩ := exists_mem_formalCurveDerivatives_axis (f := surface k)

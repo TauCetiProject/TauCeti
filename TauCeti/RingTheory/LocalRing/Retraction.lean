@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Local algebras with a retraction to the base
@@ -85,7 +86,5 @@ theorem IsLocalRing.exists_algHom_ker_eq_maximalIdeal {k A : Type*} [Field k] [C
     ∃ ρ : A →ₐ[k] k, RingHom.ker (ρ : A →+* k) = maximalIdeal A := by
   let e : k ≃ₐ[k] ResidueField A := .ofBijective (Algebra.ofId k (ResidueField A))
     ⟨(algebraMap k (ResidueField A)).injective, hk⟩
-  refine ⟨e.symm.toAlgHom.comp (IsScalarTower.toAlgHom k A (ResidueField A)),
-    Ideal.ext fun a ↦ ?_⟩
-  rw [← residue_eq_zero_iff, ← ResidueField.algebraMap_eq]
-  simp
+  let ρ : A →ₐ[k] k := e.symm.toAlgHom.comp (IsScalarTower.toAlgHom k A (ResidueField A))
+  exact ⟨ρ, ker_eq_maximalIdeal (ρ : A →+* k) ρ.augmentation_surjective⟩

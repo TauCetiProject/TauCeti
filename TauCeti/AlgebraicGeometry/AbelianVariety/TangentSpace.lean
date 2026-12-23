@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.AlgebraicGeometry.TangentSpace.Map
 import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.FixedStalkMap
 
 /-!
 # The tangent space of an abelian variety at the identity
@@ -72,17 +73,13 @@ noncomputable section
 lemma algebraMap_zeroResidueField (A : AbelianVariety K) (k : K) :
     algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) k =
       A.zeroResidueFieldRingEquiv.symm k := by
-  have h (y : A.toScheme) (e : A.zeroPoint = y) :
-      (e ▸ algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) k :
-        IsLocalRing.ResidueField (A.toScheme.presheaf.stalk y)) = algebraMap K _ k := by
-    subst e
-    rfl
-  rw [RingEquiv.eq_symm_apply, zeroResidueFieldRingEquiv_apply]
-  refine (congrArg _ (h _ A.zeroPoint_def)).trans ?_
-  rw [← residueFieldRingEquivOfSection_apply A.zeroSection_comp_toOver_hom]
-  exact (RingEquiv.eq_symm_apply _).mp
-    (Scheme.algebraMap_residueField_eq_residueFieldRingEquivOfSection_symm
-      A.zeroSection_comp_toOver_hom k)
+  rw [RingEquiv.eq_symm_apply,
+    IsScalarTower.algebraMap_apply K (A.toScheme.presheaf.stalk A.zeroPoint),
+    IsLocalRing.ResidueField.algebraMap_eq, zeroResidueFieldRingEquiv_residue,
+    TopCat.Presheaf.stalkCongr_hom, CommRingCat.comp_apply]
+  refine (congrArg _ (Scheme.stalkSpecializes_algebraMap K _ k)).trans ?_
+  rw [← A.zeroSection.sectionStalkAlgHom_apply A.toOver.hom A.zeroSection_comp_toOver_hom]
+  exact (AlgHom.commutes _ k).trans (Algebra.algebraMap_self_apply k)
 
 /-- The structure map `K → κ(0)` is bijective: the residue field at the identity is `K`. -/
 lemma algebraMap_zeroResidueField_bijective (A : AbelianVariety K) : Function.Bijective

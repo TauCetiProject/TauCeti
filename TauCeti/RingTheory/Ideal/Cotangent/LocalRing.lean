@@ -199,8 +199,8 @@ theorem _root_.AlgHom.coe_cotangentSpaceMap (φ : A →ₐ[k] B) [IsLocalHom φ]
 theorem _root_.AlgHom.cotangentSpaceMap_id :
     (AlgHom.id k A).cotangentSpaceMap = LinearMap.id := by
   refine LinearMap.ext fun v ↦ ?_
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
-  simp
+  rw [AlgHom.coe_cotangentSpaceMap, LinearMap.id_apply,
+    cotangentSpaceMap_congr_apply (AlgHom.id_toRingHom k A), cotangentSpaceMap_id_apply]
 
 /-- The map of cotangent spaces induced by a composite is the composite of the maps of cotangent
 spaces. -/
@@ -208,8 +208,9 @@ theorem _root_.AlgHom.cotangentSpaceMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ
     [IsLocalHom φ] :
     (ψ.comp φ).cotangentSpaceMap = ψ.cotangentSpaceMap ∘ₗ φ.cotangentSpaceMap := by
   refine LinearMap.ext fun v ↦ ?_
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
-  simp
+  rw [LinearMap.comp_apply, AlgHom.coe_cotangentSpaceMap, AlgHom.coe_cotangentSpaceMap,
+    AlgHom.coe_cotangentSpaceMap, cotangentSpaceMap_congr_apply (AlgHom.comp_toRingHom ψ φ),
+    cotangentSpaceMap_comp_apply]
 
 /-- Applying the map of cotangent spaces induced by a composite is applying the two maps of
 cotangent spaces in turn. -/

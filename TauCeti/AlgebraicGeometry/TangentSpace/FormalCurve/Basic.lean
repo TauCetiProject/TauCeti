@@ -210,13 +210,12 @@ theorem apply_toCotangent_eq_zero_of_mem_formalCurveSpan_of_isNilpotent
     {a : maximalIdeal (X.presheaf.stalk x)} (ha : IsNilpotent (a : X.presheaf.stalk x)) :
     v (Ideal.toCotangent _ a) = 0 := by
   rw [formalCurveSpan_def] at hv
-  induction hv using Submodule.span_induction with
-  | mem w hw =>
-    obtain ⟨φ, rfl⟩ := mem_formalCurveDerivatives_iff.mp hw
-    exact φ.curveDerivative_toCotangent_eq_zero_of_isNilpotent ha
-  | zero => exact LinearMap.zero_apply _
-  | add w₁ w₂ _ _ h₁ h₂ => rw [LinearMap.add_apply, h₁, h₂, add_zero]
-  | smul c w _ h => rw [LinearMap.smul_apply, h, smul_zero]
+  have h := LinearMap.eqOn_span (f := Module.Dual.eval k _ (Ideal.toCotangent _ a)) (g := 0)
+    (fun w hw ↦ by
+      obtain ⟨φ, rfl⟩ := mem_formalCurveDerivatives_iff.mp hw
+      rw [Module.Dual.eval_apply, φ.curveDerivative_toCotangent_eq_zero_of_isNilpotent ha,
+        LinearMap.zero_apply]) hv
+  rwa [Module.Dual.eval_apply, LinearMap.zero_apply] at h
 
 /-- At a point whose maximal ideal consists of nilpotent germs, such as the point of a fat point,
 the curve span is zero, whatever the tangent space is. -/

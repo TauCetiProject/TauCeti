@@ -117,10 +117,7 @@ theorem formalCurveSpan_kernelPoint_eq_top [Algebra.FormallySmooth k A] :
   have : Algebra.FormallySmooth A ((Spec (.of A)).presheaf.stalk ρ.kernelPoint) :=
     .of_isLocalization (RingHom.ker (ρ : A →+* k)).primeCompl
   have : Algebra.FormallySmooth k ((Spec (.of A)).presheaf.stalk ρ.kernelPoint) := .comp k A _
-  let e := ρ.kernelResidueFieldAlgEquiv
-  have hx : Function.Surjective
-      (algebraMap k (ResidueField ((Spec (.of A)).presheaf.stalk ρ.kernelPoint))) := fun a ↦
-    ⟨e.symm a, by rw [← e.commutes, Algebra.algebraMap_self_apply, e.apply_symm_apply]⟩
-  exact formalCurveSpan_eq_top ((Scheme.algebraMap_residueField_surjective_iff k _ _).mpr hx)
+  exact formalCurveSpan_eq_top ((Scheme.algebraMap_residueField_surjective_iff k _ _).mpr
+    (bijective_algebraMap_of_linearEquiv ρ.kernelResidueFieldAlgEquiv.toLinearEquiv).surjective)
 
 end TauCeti.AlgebraicGeometry

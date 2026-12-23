@@ -11,7 +11,9 @@ public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 public import TauCeti.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.MvPowerSeries.Cotangent
 
 /-!
@@ -50,8 +52,10 @@ variable {k A B : Type*} [Field k] [CommRing A] [IsLocalRing A] [Algebra k A]
 /-- A formal curve takes the maximal ideal to power series without constant term. -/
 theorem constantCoeff_apply_eq_zero_of_mem_maximalIdeal (φ : A →ₐ[k] k⟦X⟧) {a : A}
     (ha : a ∈ maximalIdeal A) : constantCoeff (φ a) = 0 := by
-  by_contra h
-  exact ha (isUnit_of_map_unit φ a (isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr h)))
+  let s : A →ₐ[k] k := (constantCoeffAlgHom k).comp φ
+  rw [← ker_eq_maximalIdeal (s : A →+* k) s.augmentation_surjective] at ha
+  simpa only [s, RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply,
+    constantCoeffAlgHom_apply] using ha
 
 /-- The derivative at the closed point of a formal curve `φ : A → k⟦X⟧`: the functional on
 `𝔪 ⧸ 𝔪 ^ 2` taking the class of `a` to the linear coefficient of `φ a`. -/
@@ -97,9 +101,9 @@ theorem Algebra.FormallySmooth.exists_curveDerivative_eq [Algebra.FormallySmooth
   obtain ⟨φ₁, hφ₁⟩ := exists_algHom_dualNumber_eq_inr hk v
   let I : Ideal k⟦X⟧ := Ideal.span {X} ^ 2
   have : IsAdicComplete I k⟦X⟧ := IsAdicComplete.pow two_ne_zero
-  have hX : (Ideal.Quotient.mk I X) * Ideal.Quotient.mk I X = 0 := by
-    rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, ← pow_two]
-    exact Ideal.pow_mem_pow (Ideal.mem_span_singleton_self X) 2
+  have hX : Ideal.Quotient.mk I X * Ideal.Quotient.mk I X = 0 := by
+    rw [← pow_two]
+    exact Ideal.Quotient.mk_pow_eq_zero_of_mem (Ideal.mem_span_singleton_self X) 2
   -- Identify `k[ε]` with `k⟦X⟧ ⧸ (X ^ 2)` and lift along the completion.
   let j : DualNumber k →ₐ[k] k⟦X⟧ ⧸ I :=
     DualNumber.lift ⟨(Algebra.ofId k _, Ideal.Quotient.mk I X), hX, fun _ ↦ .all _ _⟩
