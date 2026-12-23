@@ -22,8 +22,10 @@ is the `π`-adic filtration.
 
 This follows Fargues and Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
 §1.2.1. The shift and ghost formulas follow Mathlib's `WittVector.verschiebung` and
-`WittVector.ghostComponent_verschiebung`. As in `RamifiedWittVector.frobenius`, ghost
-injectivity is used only over universal polynomial algebras.
+`WittVector.ghostComponent_verschiebung`. The coordinate formulas for powers follow
+`WittVector.iterate_verschiebung_coeff` and `WittVector.iterate_verschiebung_coeff_eq_zero`.
+As in `RamifiedWittVector.frobenius`, ghost injectivity is used only over universal polynomial
+algebras.
 -/
 
 public section
@@ -130,39 +132,45 @@ theorem verschiebung_frobenius (hπ : algebraMap O A π = 0) (x : W A) :
   cases n <;> simp only [coeff_frobenius_of_algebraMap_eq_zero hπ,
     verschiebung_coeff_zero, verschiebung_coeff_succ, zero_pow Nat.card_pos.ne']
 
+/-- The `n`-fold Verschiebung shifts each coordinate up by `n`. -/
+@[simp]
+theorem verschiebung_pow_coeff_add (n k : ℕ) (x : W A) :
+    ((verschiebung ^ n) x).coeff (k + n) = x.coeff k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, Nat.add_succ, verschiebung_coeff_succ, ih]
+
+/-- The first `n` coordinates of the `n`-fold Verschiebung vanish. -/
+theorem verschiebung_pow_coeff_of_lt {m n : ℕ} (h : m < n) (x : W A) :
+    ((verschiebung ^ n) x).coeff m = 0 := by
+  induction n generalizing m with
+  | zero => exact (Nat.not_lt_zero _ h).elim
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp]
+    cases m with
+    | zero => exact verschiebung_coeff_zero _
+    | succ m => rw [verschiebung_coeff_succ, ih (Nat.lt_of_succ_lt_succ h)]
+
 /-- The first coordinate after the `n` inserted zeros. -/
 @[simp]
 theorem verschiebung_pow_coeff_self (n : ℕ) (x : W A) :
     ((verschiebung ^ n) x).coeff n = x.coeff 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', mul_apply_eq_comp, verschiebung_coeff_succ, ih]
+  simpa only [zero_add] using verschiebung_pow_coeff_add n 0 x
 
 /-- The image of the `n`-fold Verschiebung is exactly the kernel of truncation at `n`. -/
 theorem truncate_eq_zero_iff_exists_verschiebung_pow (n : ℕ) (x : W A) :
     truncate n x = 0 ↔ ∃ y, (verschiebung ^ n) y = x := by
-  induction n generalizing x with
-  | zero => simp [Subsingleton.elim (truncate 0 x) 0]
-  | succ n ih =>
-    constructor
-    · intro h
-      have hc : ∀ i < n + 1, x.coeff i = 0 := (mem_ker_truncate x).mp h
-      let z : W A := mk fun i ↦ x.coeff (i + 1)
-      have hz : truncate n z = 0 :=
-        (mem_ker_truncate z).mpr fun i hi ↦ hc (i + 1) (Nat.succ_lt_succ hi)
-      obtain ⟨y, hy⟩ := (ih z).mp hz
-      refine ⟨y, ?_⟩
-      rw [pow_succ', mul_apply_eq_comp, hy]
-      ext i
-      cases i <;> simp [z, hc 0 (Nat.succ_pos _)]
-    · rintro ⟨y, rfl⟩
-      rw [pow_succ', mul_apply_eq_comp]
-      have hy := (ih ((verschiebung ^ n) y)).mpr ⟨y, rfl⟩
-      apply (mem_ker_truncate _).mpr
-      rintro (_ | i) hi
-      · exact verschiebung_coeff_zero _
-      rw [verschiebung_coeff_succ]
-      exact (mem_ker_truncate _).mp hy i (Nat.lt_of_succ_lt_succ hi)
+  constructor
+  · intro h
+    refine ⟨mk fun k ↦ x.coeff (k + n), ?_⟩
+    ext i
+    rcases lt_or_ge i n with hi | hi
+    · rw [verschiebung_pow_coeff_of_lt hi, (mem_ker_truncate x).mp h i hi]
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hi
+      rw [verschiebung_pow_coeff_add, coeff_mk]
+  · rintro ⟨y, rfl⟩
+    exact (mem_ker_truncate _).mpr fun _ hi ↦ verschiebung_pow_coeff_of_lt hi y
 
 @[simp]
 theorem truncate_verschiebung_pow (n : ℕ) (x : W A) :
@@ -206,15 +214,6 @@ theorem existsUnique_verschiebung_expansion (s : A → W A) (hs : ∀ a, (s a).c
     rw [sum_range_succ, sum_range_succ, hsum, map_add, map_add, add_right_inj] at h
     simpa only [coeff_truncate, Fin.val_last, verschiebung_pow_coeff_self, hs] using
       congrArg (fun z ↦ z.coeff (Fin.last n)) h
-
-/-- On residue algebras each power of Frobenius acts coordinatewise. -/
-theorem coeff_frobenius_pow_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0)
-    (n : ℕ) (x : W A) (i : ℕ) : ((frobenius ^ n) x).coeff i = x.coeff i ^ q ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', AlgHom.mul_apply, coeff_frobenius_of_algebraMap_eq_zero hπ, ih, pow_succ,
-      pow_mul]
 
 /-- The relation `V F = π` for matching powers on residue algebras. -/
 theorem verschiebung_pow_frobenius_pow (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) :

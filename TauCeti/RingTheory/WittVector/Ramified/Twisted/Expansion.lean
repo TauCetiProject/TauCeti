@@ -50,19 +50,6 @@ theorem existsUnique_verschiebung_twistedTeichmuller (x : W A) :
       truncate n (∑ i ∈ range n, (verschiebung ^ i) (twistedTeichmuller Q (a i))) :=
   existsUnique_verschiebung_expansion _ (fun _ ↦ coeff_zero_twistedTeichmuller _) x
 
-/-- On a residue algebra, evaluating `Q` on a representative lifts the `q`-power map. -/
-theorem iterate_aeval_twistedTeichmuller (hπ : algebraMap O A π = 0) (n : ℕ) (a : A) :
-    (fun z ↦ Polynomial.aeval z Q)^[n] (twistedTeichmuller Q a : W A) =
-      twistedTeichmuller Q (a ^ q ^ n) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h : Polynomial.aeval (a ^ q ^ n) Q = (a ^ q ^ n) ^ q := by
-      have hd : algebraMap O A π ∣ Polynomial.aeval (a ^ q ^ n) Q - (a ^ q ^ n) ^ q :=
-        Polynomial.dvd_aeval_sub_pow Fact.out _
-      rwa [hπ, zero_dvd_iff, sub_eq_zero] at hd
-    rw [Function.iterate_succ_apply', ih, aeval_twistedTeichmuller, h, pow_succ, pow_mul]
-
 /-- On residue algebras a uniformizer digit is a Verschiebung digit with its coefficient
 raised to the corresponding power of Frobenius. -/
 theorem pow_mul_twistedTeichmuller (hπ : algebraMap O A π = 0) (i : ℕ) (a : A) :
