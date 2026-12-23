@@ -171,15 +171,7 @@ theorem IsPlanar.isBipartite_iff [Finite D] (hM : M.IsPlanar) :
   have key : ∀ x y : ZMod 2, 1 = x - y → decide (y = 0) ≠ decide (x = 0) := by decide
   exact key _ _ (hc d) hd
 
-/-! ### Maps whose faces have the same degree -/
-
-/-- If every face of a map has degree `k`, then `k` times the number of faces is twice the number
-of edges. If there are infinitely many darts, then both sides are `0`. -/
-theorem mul_faceCount_eq_two_mul_edgeCount {k : ℕ} (h : ∀ d, M.faceDegree d = k) :
-    k * M.faceCount = 2 * M.edgeCount := by
-  rw [two_mul_edgeCount, faceCount_def]
-  exact M.facePerm.mul_orbitCount_of_forall_minimalPeriod_eq fun d ↦
-    (M.faceDegree_def d).symm.trans (h d)
+/-! ### Quadrangulations -/
 
 variable (M) in
 /-- A map is a *quadrangulation* when every face has degree `4`. -/
