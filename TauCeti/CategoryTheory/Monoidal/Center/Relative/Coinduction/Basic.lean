@@ -27,12 +27,13 @@ summed over the simple classes `S` of `C`, carries a canonical half-braiding rel
 `V ↦ L_F V` is a functor `D ⥤ Z(F)` into the centre of `F`
 (`CategoryTheory.Functor.RelativeCenter`), the coinduction functor of `F`. It is the
 finite-biproduct form of the coend `∫^X F X ⊗ V ⊗ F (ᘁX)`, built from the left duals of the
-simple objects, and mathematically it is left adjoint to the forgetful functor `Z(F) ⥤ D`. The
-induction functor `CategoryTheory.Functor.RelativeCenter.induction`, the right adjoint, uses the
-right duals `Sᘁ` instead, with mates through right pairings. The central comonad
-of `F` is the forgetful functor followed by coinduction, and comparing coinduction with induction
-is what makes every object of `Z(F)` projective relative to that comonad when the global dimension
-of `C` is nonzero. This file constructs the functor, not the adjunction.
+simple objects. When the tensor unit of `C` is simple it is left adjoint to the forgetful functor
+`Z(F) ⥤ D`, by the adjunction constructed in
+`TauCeti.CategoryTheory.Monoidal.Center.Relative.Coinduction.Adjunction`. The induction functor
+`CategoryTheory.Functor.RelativeCenter.induction`, the right adjoint, uses the right duals `Sᘁ`
+instead, with mates through right pairings. The central comonad of `F` is the forgetful functor
+followed by coinduction, and comparing coinduction with induction is what makes every object of
+`Z(F)` projective relative to that comonad when the global dimension of `C` is nonzero.
 
 The natural formula for the half-braiding of a coend runs in the inverse direction,
 `F U ⊗ L_F V ⟶ L_F V ⊗ F U`. Its component from the summand of `T` to that of `S` is, up to
@@ -139,6 +140,20 @@ theorem coevaluation_comp_coinductionMate_whiskerRight {Y A B : C} (f : A ⟶ Y 
           (ᘁA : C) ◁ Y ◁ (B ◁ η_ (ᘁB : C) B ⊗≫ ε_ (ᘁB : C) B ▷ B) ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
+
+/-- Applying the mate of `f` and evaluating `A` against `ᘁA` is applying `f` and evaluating `B`
+against `ᘁB`. -/
+theorem whiskerLeft_coinductionMate_comp_evaluation {Y A B : C} (f : A ⟶ Y ⊗ B) :
+    A ◁ coinductionMate k Y f ≫ (α_ _ _ _).inv ≫ ε_ (ᘁA : C) A ▷ Y =
+      f ▷ (ᘁB : C) ≫ (α_ _ _ _).hom ≫ Y ◁ ε_ (ᘁB : C) B ≫ (ρ_ Y).hom ≫ (λ_ Y).inv := by
+  -- `coinductionMate` is defined as `tensorLeftHomEquiv .. ∘ (tensorRightHomEquiv ..).symm`.
+  have h : (tensorLeftHomEquiv (ᘁB : C) (ᘁA : C) A Y).symm (coinductionMate k Y f) =
+      (tensorRightHomEquiv A (ᘁB : C) B Y).symm f := by
+    simp only [coinductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      tensorRightHomLinearEquiv_symm_apply, tensorLeftHomLinearEquiv_apply, Equiv.symm_apply_apply]
+  simp only [tensorLeftHomEquiv, tensorRightHomEquiv, Equiv.coe_fn_symm_mk] at h
+  rw [← cancel_mono (λ_ Y).hom]
+  simpa using h
 
 /-- The mate of a composite `S ⟶ Y ⊗ T ⟶ (Y ⊗ Z) ⊗ R` is the composite of the mates. -/
 theorem coinductionMate_tensor {Y Z S T R : C} (f : S ⟶ Y ⊗ T) (f' : T ⟶ Z ⊗ R) :

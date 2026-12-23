@@ -106,6 +106,30 @@ theorem ext {X : D} {b b' : F.RelativeHalfBraiding X} (h : ∀ U, (b.β U).hom =
   obtain rfl : β = β' := funext fun U ↦ Iso.ext (h U)
   rfl
 
+/-- The inverse components of a half-braiding relative to `F` are natural. -/
+@[reassoc (attr := simp)]
+theorem naturality_inv {X : D} (b : F.RelativeHalfBraiding X) {U U' : C} (f : U ⟶ U') :
+    F.map f ▷ X ≫ (b.β U').inv = (b.β U).inv ≫ X ◁ F.map f := by
+  rw [Iso.comp_inv_eq, Category.assoc, b.naturality, Iso.inv_hom_id_assoc]
+
+/-- Applying the tensorator `μ` and then moving `F.obj (U ⊗ U')` past `X` agrees with moving
+`F.obj U'` past `X` and then `F.obj U` and then applying `μ`. -/
+@[reassoc]
+theorem monoidal_inv {X : D} (b : F.RelativeHalfBraiding X) (U U' : C) :
+    μ F U U' ▷ X ≫ (b.β (U ⊗ U')).inv =
+      (α_ _ _ _).hom ≫ F.obj U ◁ (b.β U').inv ≫ (α_ _ _ _).inv ≫ (b.β U).inv ▷ F.obj U' ≫
+        (α_ _ _ _).hom ≫ X ◁ μ F U U' := by
+  rw [Iso.comp_inv_eq]
+  simp [b.monoidal]
+
+/-- Applying the unit `ε` and then moving `F.obj (𝟙_ C)` past `X` agrees, up to unitors, with
+applying `ε` on the other side of `X`. -/
+@[reassoc]
+theorem unit_inv {X : D} (b : F.RelativeHalfBraiding X) :
+    ε F ▷ X ≫ (b.β (𝟙_ C)).inv = (λ_ X).hom ≫ (ρ_ X).inv ≫ X ◁ ε F := by
+  rw [Iso.comp_inv_eq]
+  simp [b.unit]
+
 /-- The half-braiding relative to `F` on `X ⊗ Y` built from half-braidings on `X` and `Y`: it
 moves `Y` and then `X`. -/
 def tensor {X Y : D} (bX : F.RelativeHalfBraiding X) (bY : F.RelativeHalfBraiding Y) :
