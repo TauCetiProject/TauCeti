@@ -116,6 +116,7 @@ variable (φ : L.Hom L') (S : L'.joint ⟶ L.joint) (ε : S ≫ φ.joint ≅ �
 @[simp]
 lemma ofJointInverse_joint : (φ.ofJointInverse S ε).joint = S := (rfl)
 
+@[simp]
 lemma ofJointInverse_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
     ((φ.ofJointInverse S ε).fiberIso p).hom.as.app a =
       S.app ⟨(p, a.as)⟩ ◁ (φ.fiberIso p).inv.as.app a ≫ (α_ _ _ _).inv ≫
@@ -126,6 +127,7 @@ lemma ofJointInverse_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleOb
   simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_hom]
   rfl
 
+@[simp]
 lemma ofJointInverse_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
     ((φ.ofJointInverse S ε).fiberIso p).inv.as.app a =
       (λ_ ((L'.comparison p).app a)).inv ≫
