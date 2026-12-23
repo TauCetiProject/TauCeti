@@ -545,31 +545,43 @@ theorem antisymmRel_restrictLE_add_mul (s t u : CoordTensor F ι) :
   refine antisymmRel_restrictLE_of_coeff_eq
     (fun p => finCongr (Nat.add_mul (s.dim p) (t.dim p) (u.dim p))) fun x => ?_
   have hu (p : ι) : 0 < u.dim p := Nat.pos_of_mul_pos_left (Fin.pos (x p))
-  have c₁ (p : ι) : (x p : ℕ) / u.dim p < s.dim p ↔ (x p : ℕ) < s.dim p * u.dim p :=
+  have c₁ (p : ι) : ((x p).divNat : ℕ) < s.dim p ↔ (x p : ℕ) < s.dim p * u.dim p :=
     Nat.div_lt_iff_lt_mul (hu p)
-  have c₂ (p : ι) : s.dim p ≤ (x p : ℕ) / u.dim p ↔ s.dim p * u.dim p ≤ (x p : ℕ) :=
+  have c₂ (p : ι) : s.dim p ≤ ((x p).divNat : ℕ) ↔ s.dim p * u.dim p ≤ (x p : ℕ) :=
     Nat.le_div_iff_mul_le (hu p)
   have m₁ (p : ι) (h : s.dim p * u.dim p ≤ x p) :
       ((x p : ℕ) - s.dim p * u.dim p) % u.dim p = (x p : ℕ) % u.dim p := by
     rw [Nat.mul_comm] at h ⊢
     exact Nat.sub_mul_mod h
   rw [coeff_mul, coeff_add, coeff_add]
-  by_cases hB : ∀ p, s.dim p * u.dim p ≤ (x p : ℕ) <;>
-  split_ifs
-  all_goals first
-    | (exfalso
-       simp only [finCongr_apply, Fin.val_cast, dim_mul, Fin.coe_divNat, c₁, c₂] at *
-       grind)
-    | (simp only [coeff_mul, add_mul, zero_mul, add_zero, zero_add]; done)
-    | (simp only [coeff_mul, add_mul, add_zero, zero_add]
-       first
-         | refine congrArg₂ (· + ·) (congrArg₂ (· * ·) ?_ ?_) (congrArg₂ (· * ·) ?_ ?_)
-         | refine congrArg₂ (· * ·) ?_ ?_
-       all_goals refine coeff_congr _ fun p => ?_
-       all_goals simp only [Fin.coe_divNat, Fin.coe_modNat, finCongr_apply, Fin.val_cast, dim_mul]
-       all_goals first
-         | (rw [Nat.mul_comm (s.dim p)]; exact (Nat.sub_mul_div _ _ _).symm)
-         | exact (m₁ p (hB p)).symm)
+  -- Both sides now split on the same two blocks, read on the first factor of `(s + t) * u`.
+  simp only [finCongr_apply, Fin.val_cast, dim_mul, ← c₁, ← c₂]
+  split_ifs with hs ht ht
+  · -- With no party, both blocks are the whole tensor and the identity is `add_mul`.
+    -- `congr 1` closes the `s`-block by `rfl`.
+    rw [coeff_mul, coeff_mul, add_mul]
+    congr 1
+    congr 1
+    · refine coeff_congr _ fun p => ?_
+      simp only [Fin.coe_divNat]
+      rw [Nat.mul_comm (s.dim p), Nat.sub_mul_div]
+    · refine coeff_congr _ fun p => ?_
+      simp only [Fin.coe_modNat]
+      exact (m₁ p ((c₂ p).1 (ht p))).symm
+  · -- The `s`-block: both sides read the same coordinates, so `congr 1` closes it by `rfl`.
+    rw [add_zero, add_zero, coeff_mul]
+    congr 1
+  · -- The `t`-block: the first factor is shifted by `s.dim p`, the second is unchanged.
+    rw [zero_add, zero_add, coeff_mul]
+    congr 1
+    · refine coeff_congr _ fun p => ?_
+      simp only [Fin.coe_divNat]
+      rw [Nat.mul_comm (s.dim p), Nat.sub_mul_div]
+    · refine coeff_congr _ fun p => ?_
+      simp only [Fin.coe_modNat]
+      exact (m₁ p ((c₂ p).1 (ht p))).symm
+  · -- Neither block: both sides vanish.
+    rw [add_zero, zero_mul]
 
 /-- The Kronecker product distributes over the direct sum on the left, up to equivalence. -/
 theorem antisymmRel_restrictLE_mul_add (s t u : CoordTensor F ι) :
