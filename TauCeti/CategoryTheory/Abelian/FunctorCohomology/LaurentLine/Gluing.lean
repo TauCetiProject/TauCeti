@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.LaurentLine
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.LaurentLine.Basic
 public import TauCeti.Algebra.MonoidAlgebra.LaurentGluing
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+import TauCeti.CategoryTheory.Limits.Types.Products
 
 /-!
 # The gluing map of the Laurent line as an `Ext`-equivalence
@@ -36,16 +37,14 @@ transfer the equivalence from `𝟭 _` to `T`.
 
 * `CategoryTheory.LaurentLine.pointsSumCofan`, `isColimitPointsSumCofan`: `pointsSum T B` as the
   coproduct of the two functors of points `c ↦ Hom(B b, T c)`.
-* `CategoryTheory.LaurentLine.pointsSumComparison`: the identification of `pointsSum T B` with
-  `T ⋙ pointsSum (𝟭 _) B`.
+* `CategoryTheory.LaurentLine.pointsSumComparison`, `pointsSumComparison_app`: the identification
+  of `pointsSum T B` with `T ⋙ pointsSum (𝟭 _) B`, the identity on points.
 * `CategoryTheory.LaurentLine.gluingValueMap`: the map on values induced by the gluing morphism.
 * `CategoryTheory.LaurentLine.extZeroPointsSumAddEquiv`: classes of degree `0` on
   `ℤ[pointsSum (𝟭 _) B]` as families of values of the coefficient.
 
 ## Main results
 
-* `CategoryTheory.Functor.bijective_map_of_bijective_prod`: an additive functor from modules to
-  abelian groups turns a pair of maps exhibiting a product into a pair exhibiting a product.
 * `CategoryTheory.LaurentLine.isExtEquivFor_gluing_id_iff`: the gluing morphism of `𝟭 _` is an
   `Ext`-equivalence for `F` if and only if `gluingValueMap F ψ` is bijective.
 * `CategoryTheory.LaurentLine.bijective_gluingValueMap_forget₂_comp`,
@@ -104,9 +103,23 @@ def isColimitPointsSumCofan (B : Bool → CommAlgCat.{w} R) :
       exact congrArg (fun φ : _ ⟶ s.pt ↦ φ.app c x) (hm b))
 
 /-- The identification of `pointsSum T B` with `T ⋙ pointsSum (𝟭 _) B`. -/
-@[expose] def pointsSumComparison (B : Bool → CommAlgCat.{w} R) :
+def pointsSumComparison (B : Bool → CommAlgCat.{w} R) :
     pointsSum.{w'} T B ⟶ T ⋙ pointsSum.{w'} (𝟭 (CommAlgCat.{w} R)) B where
   app _ := 𝟙 _
+
+/-- `pointsSumComparison` is the identity on points. -/
+theorem pointsSumComparison_app (B : Bool → CommAlgCat.{w} R) (c : C)
+    (x : (pointsSum.{w'} T B).obj c) :
+    (pointsSumComparison.{w'} T B).app c x = x :=
+  (rfl)
+
+/-- The free comparison map of `pointsSumComparison` fixes the generators. -/
+private theorem freeComparisonMap_pointsSumComparison_app_freeMk (B : Bool → CommAlgCat.{w} R)
+    (c : C) (x : (pointsSum.{w'} T B).obj c) :
+    (Functor.freeComparisonMap T (pointsSumComparison.{w'} T B)).app c (AddCommGrpCat.freeMk x) =
+      AddCommGrpCat.freeMk x := by
+  rw [NatTrans.comp_app, Functor.associator_hom_app, Category.comp_id, Functor.whiskerRight_app,
+    AddCommGrpCat.free_map_apply, pointsSumComparison_app]
 
 variable {G : Type w} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]
 
@@ -119,23 +132,18 @@ theorem gluing_comp_freeComparisonMap (ψ : CommAlgCat.{w} R ⥤ CommAlgCat.{w} 
   ext c : 2
   exact AddCommGrpCat.free_hom_ext fun
     | ⟨true, ⟨t⟩⟩ => by
-      simp only [Functor.freeComparisonMap, pointsSumComparison, NatTrans.comp_app,
-        Functor.whiskerRight_app, Functor.whiskerLeft_app, Functor.associator_hom_app,
-        CategoryTheory.Functor.map_id, Category.comp_id]
-      simp only [AddCommGrpCat.comp_apply, AddCommGrpCat.id_apply]
-      rw [gluing_app_torus, gluing_app_torus]
-      -- The remaining identity is that of `free.obj` of `pointsSum T _`, which is
-      -- `T ⋙ pointsSum (𝟭 _) _` only up to unfolding, so `AddCommGrpCat.id_apply` does not match.
-      rfl
+      rw [NatTrans.comp_app (gluing.{w'} (G := G) T ψ),
+        NatTrans.comp_app (Functor.freeComparisonMap T _), AddCommGrpCat.comp_apply,
+        AddCommGrpCat.comp_apply, freeComparisonMap_pointsSumComparison_app_freeMk,
+        Functor.whiskerLeft_app, gluing_app_torus, gluing_app_torus, map_sub,
+        freeComparisonMap_pointsSumComparison_app_freeMk,
+        freeComparisonMap_pointsSumComparison_app_freeMk]
     | ⟨false, ⟨t⟩⟩ => by
-      simp only [Functor.freeComparisonMap, pointsSumComparison, NatTrans.comp_app,
-        Functor.whiskerRight_app, Functor.whiskerLeft_app, Functor.associator_hom_app,
-        CategoryTheory.Functor.map_id, Category.comp_id]
-      simp only [AddCommGrpCat.comp_apply, AddCommGrpCat.id_apply]
-      rw [gluing_app_point, gluing_app_point]
-      -- The remaining identity is that of `free.obj` of `pointsSum T _`, which is
-      -- `T ⋙ pointsSum (𝟭 _) _` only up to unfolding, so `AddCommGrpCat.id_apply` does not match.
-      rfl
+      rw [NatTrans.comp_app (gluing.{w'} (G := G) T ψ),
+        NatTrans.comp_app (Functor.freeComparisonMap T _), AddCommGrpCat.comp_apply,
+        AddCommGrpCat.comp_apply, freeComparisonMap_pointsSumComparison_app_freeMk,
+        Functor.whiskerLeft_app, gluing_app_point, gluing_app_point,
+        freeComparisonMap_pointsSumComparison_app_freeMk]
 
 section Values
 
@@ -150,12 +158,14 @@ noncomputable def gluingValueMap (F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{w'})
       F.map (ψ.map (discToTorus R G (AddSubmonoid.nonneg G).subtype)) (x true)
 
 /-- The point component of `gluingValueMap` is evaluation at `0` on the first disc. -/
+@[simp]
 theorem gluingValueMap_false (F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{w'})
     (ψ : CommAlgCat.{w} R ⥤ CommAlgCat.{w} R) (x : ∀ b, F.obj (ψ.obj (twoDiscs R G b))) :
     gluingValueMap F ψ x false = F.map (ψ.map (evalZero R G (CommAlgCat.of R R))) (x false) := by
   rfl
 
 /-- The torus component of `gluingValueMap` is `x false (T⁻¹) - x true (T)`. -/
+@[simp]
 theorem gluingValueMap_true (F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{w'})
     (ψ : CommAlgCat.{w} R ⥤ CommAlgCat.{w} R) (x : ∀ b, F.obj (ψ.obj (twoDiscs R G b))) :
     gluingValueMap F ψ x true =
@@ -216,6 +226,7 @@ theorem app_freeMk_pointsSum {F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'}}
 
 /-- The degree-`0` class of a morphism `ℤ[pointsSum (𝟭 _) B] ⟶ F` corresponds to its values at the
 identities. -/
+@[simp]
 theorem extZeroPointsSumAddEquiv_mk₀ {F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'}}
     {B : Bool → CommAlgCat.{w} R} (f : pointsSum.{w'} (𝟭 _) B ⋙ AddCommGrpCat.free ⟶ F) (b : Bool) :
     extZeroPointsSumAddEquiv.{t} F B (Ext.mk₀ f) b =
@@ -285,45 +296,45 @@ variable [HasExt.{t} (CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})]
 
 /-- If the comparison along `T` is bijective for each of the functors of points
 `Hom(B b, -)`, then it is bijective for their disjoint union `pointsSum (𝟭 _) B`. -/
-theorem isExtComparisonBijective_pointsSum (F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})
-    (B : Bool → CommAlgCat.{w} R)
-    (h : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T (𝟙 (T ⋙ F))
+theorem isExtComparisonBijective_pointsSum {F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'}}
+    {F' : C ⥤ AddCommGrpCat.{max w w'}} (β : T ⋙ F ⟶ F') (B : Bool → CommAlgCat.{w} R)
+    (h : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T β
       (Functor.freeComparisonMap T (𝟙 (T ⋙ uliftCoyoneda.{w'}.obj (op (B b)))))) :
-    Functor.IsExtComparisonBijective.{t, t'} T (𝟙 (T ⋙ F))
+    Functor.IsExtComparisonBijective.{t, t'} T β
       (Functor.freeComparisonMap T (pointsSumComparison.{w'} T B)) :=
-  Functor.isExtComparisonBijective_of_coproduct T (𝟙 (T ⋙ F))
+  Functor.isExtComparisonBijective_of_coproduct T β
     (isColimitPointsSumCofan.{w'} (𝟭 _) B) (isColimitPointsSumCofan.{w'} T B)
-    -- `pointsSumComparison` is the identity on each summand by definition.
-    (pointsSumComparison.{w'} T B) (fun b ↦ 𝟙 _) (fun b ↦ by ext; rfl) h
+    (pointsSumComparison.{w'} T B) (fun b ↦ 𝟙 _)
+    (fun b ↦ by ext c x; exact (pointsSumComparison_app T B c _).symm) h
 
 /-- **Transfer of the gluing equivalence along `T`.** If the gluing morphism of `𝟭 _` is an
 `Ext`-equivalence for `F` on `R`-algebras, and the comparison along `T` is bijective for the
 functors of points of the four algebras `ψ (torusOrPoint R G b)` and `ψ (twoDiscs R G b)`, then the
 gluing morphism along `T` is an `Ext`-equivalence for `T ⋙ F`. -/
 theorem isExtEquivFor_gluing_of_isExtComparisonBijective (ψ : CommAlgCat.{w} R ⥤ CommAlgCat.{w} R)
-    (F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})
-    (h₀ : IsExtEquivFor.{t} F (gluing.{w'} (G := G) (𝟭 _) ψ))
-    (hpt : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T (𝟙 (T ⋙ F))
+    {F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'}} {F' : C ⥤ AddCommGrpCat.{max w w'}}
+    (β : T ⋙ F ⟶ F') (h₀ : IsExtEquivFor.{t} F (gluing.{w'} (G := G) (𝟭 _) ψ))
+    (hpt : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T β
       (Functor.freeComparisonMap T
         (𝟙 (T ⋙ uliftCoyoneda.{w'}.obj (op (ψ.obj (torusOrPoint R G b)))))))
-    (hdisc : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T (𝟙 (T ⋙ F))
+    (hdisc : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T β
       (Functor.freeComparisonMap T
         (𝟙 (T ⋙ uliftCoyoneda.{w'}.obj (op (ψ.obj (twoDiscs R G b))))))) :
-    IsExtEquivFor.{t'} (T ⋙ F) (gluing.{w'} (G := G) T ψ) := by
+    IsExtEquivFor.{t'} F' (gluing.{w'} (G := G) T ψ) := by
   refine (isExtEquivFor_iff _).2 fun n ↦ ?_
-  have h₁ := (isExtComparisonBijective_pointsSum.{t, t'} T F _ hpt).bijective n
-  have h₂ := (isExtComparisonBijective_pointsSum.{t, t'} T F _ hdisc).bijective n
+  have h₁ := (isExtComparisonBijective_pointsSum.{t, t'} T β _ hpt).bijective n
+  have h₂ := (isExtComparisonBijective_pointsSum.{t, t'} T β _ hdisc).bijective n
   -- Restricting along `T` turns precomposition with the gluing morphism of `𝟭 _` into
   -- precomposition with the gluing morphism along `T`.
-  have hsq : ⇑((Ext.mk₀ (gluing.{w'} (G := G) T ψ)).precomp (T ⋙ F) (zero_add n)) ∘
-      ⇑(Functor.extComparison.{t, t'} T (𝟙 (T ⋙ F))
+  have hsq : ⇑((Ext.mk₀ (gluing.{w'} (G := G) T ψ)).precomp F' (zero_add n)) ∘
+      ⇑(Functor.extComparison.{t, t'} T β
         (Functor.freeComparisonMap T (pointsSumComparison.{w'} T fun b ↦ ψ.obj (twoDiscs R G b)))
           n) =
-      ⇑(Functor.extComparison.{t, t'} T (𝟙 (T ⋙ F))
+      ⇑(Functor.extComparison.{t, t'} T β
         (Functor.freeComparisonMap T
           (pointsSumComparison.{w'} T fun b ↦ ψ.obj (torusOrPoint R G b))) n) ∘
         ⇑((Ext.mk₀ (gluing.{w'} (G := G) (𝟭 _) ψ)).precomp F (zero_add n)) :=
-    funext fun x ↦ Functor.mk₀_comp_extComparison T (𝟙 (T ⋙ F))
+    funext fun x ↦ Functor.mk₀_comp_extComparison T β
       (gluing_comp_freeComparisonMap T ψ) x
   refine (Function.Bijective.of_comp_iff _ h₂).mp ?_
   rw [hsq]
@@ -331,55 +342,28 @@ theorem isExtEquivFor_gluing_of_isExtComparisonBijective (ψ : CommAlgCat.{w} R 
 
 end CategoryTheory.LaurentLine
 
-namespace CategoryTheory.Functor
-
-variable {R : Type w} [Ring R]
-
-/-- An additive functor `U` on `R`-modules turns two linear maps `f b : Y ⟶ P b` that exhibit `Y`
-as the product of `P false` and `P true` into two maps that exhibit `U Y` as the product of
-`U (P false)` and `U (P true)`. -/
-theorem bijective_map_of_bijective_prod (U : ModuleCat.{w} R ⥤ AddCommGrpCat.{w''}) [U.Additive]
-    {Y : ModuleCat.{w} R} {P : Bool → ModuleCat.{w} R} (f : ∀ b, Y ⟶ P b)
-    (hf : Function.Bijective fun y ↦ (f false y, f true y)) :
-    Function.Bijective fun (x : U.obj Y) b ↦ U.map (f b) x := by
-  let e := LinearEquiv.ofBijective ((f false).hom.prod (f true).hom) hf
-  have he (y : Y) : e y = (f false y, f true y) := rfl
-  let i₀ : P false ⟶ Y := ModuleCat.ofHom (e.symm.toLinearMap ∘ₗ LinearMap.inl R _ _)
-  let i₁ : P true ⟶ Y := ModuleCat.ofHom (e.symm.toLinearMap ∘ₗ LinearMap.inr R _ _)
-  have h₀ (z : P false × P true) : f false (e.symm z) = z.1 := by
-    simpa only [he] using congrArg _root_.Prod.fst (e.apply_symm_apply z)
-  have h₁ (z : P false × P true) : f true (e.symm z) = z.2 := by
-    simpa only [he] using congrArg _root_.Prod.snd (e.apply_symm_apply z)
-  have hsum : f false ≫ i₀ + f true ≫ i₁ = 𝟙 Y := by
-    ext y
-    refine e.injective (Prod.ext ?_ ?_) <;>
-      simp [i₀, i₁, he, ← e.symm.map_add, h₀, h₁]
-  have h₀₀ : i₀ ≫ f false = 𝟙 _ := by ext z; simpa [i₀] using h₀ (z, 0)
-  have h₁₁ : i₁ ≫ f true = 𝟙 _ := by ext z; simpa [i₁] using h₁ (0, z)
-  have h₀₁ : i₀ ≫ f true = 0 := by ext z; simpa [i₀] using h₁ (z, 0)
-  have h₁₀ : i₁ ≫ f false = 0 := by ext z; simpa [i₁] using h₀ (0, z)
-  refine Function.bijective_iff_has_inverse.2
-    ⟨fun y ↦ U.map i₀ (y false) + U.map i₁ (y true), fun x ↦ ?_, fun y ↦ ?_⟩
-  · dsimp only
-    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← U.map_comp, ← U.map_comp,
-      ← AddCommGrpCat.hom_add_apply, ← U.map_add, hsum, U.map_id, AddCommGrpCat.id_apply]
-  · funext b
-    cases b
-    · dsimp only
-      rw [_root_.map_add, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-        ← U.map_comp, ← U.map_comp, h₀₀, h₁₀, U.map_id, U.map_zero, AddCommGrpCat.id_apply,
-        AddCommGrpCat.zero_apply, add_zero]
-    · dsimp only
-      rw [_root_.map_add, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-        ← U.map_comp, ← U.map_comp, h₀₁, h₁₁, U.map_id, U.map_zero, AddCommGrpCat.id_apply,
-        AddCommGrpCat.zero_apply, zero_add]
-
-end CategoryTheory.Functor
-
 namespace CategoryTheory.LaurentLine
 
 variable {R : Type w} [CommRing R] {G : Type w} [AddCommGroup G] [LinearOrder G]
   [IsOrderedAddMonoid G]
+
+/-- An additive functor `U` of `R`-modules turns two maps `f b : Y ⟶ P b` exhibiting `Y` as the
+product of `P false` and `P true` into two maps exhibiting `U Y` as the product of their images:
+`U` preserves binary products (`Functor.bijective_pi_prod_map_of_bijective`). -/
+private theorem bijective_map_of_bijective_prod (U : ModuleCat.{w} R ⥤ AddCommGrpCat.{w'})
+    [U.Additive] {Y : ModuleCat.{w} R} {P : Bool → ModuleCat.{w} R} (f : ∀ b, Y ⟶ P b)
+    (hf : Function.Bijective fun y ↦ (f false y, f true y)) :
+    Function.Bijective fun (x : U.obj Y) b ↦ U.map (f b) x := by
+  have h := (U ⋙ forget AddCommGrpCat.{w'}).bijective_pi_prod_map_of_bijective
+    (F := forget (ModuleCat.{w} R)) (f := f false) (g := f true) hf
+  let e : (∀ b, U.obj (P b)) ≃ U.obj (P false) × U.obj (P true) :=
+    { toFun y := (y false, y true)
+      invFun z
+        | false => z.1
+        | true => z.2
+      left_inv y := funext fun b ↦ by cases b <;> rfl
+      right_inv _ := rfl }
+  exact (e.bijective.of_comp_iff' _).mp h
 
 /-- **The degree-zero gluing map for coefficients coming from modules.** For an additive functor
 `U` of `R`-modules, `gluingValueMap` of the composite of the forgetful functor to modules with `U`
@@ -398,21 +382,27 @@ theorem bijective_gluingValueMap_forget₂_comp (U : ModuleCat.{w} R ⥤ AddComm
     | false => π false ≫ L.map (evalZero R G (CommAlgCat.of R R))
     | true => π false ≫ L.map (discToTorus R G (-(AddSubmonoid.nonneg G).subtype)) -
         π true ≫ L.map (discToTorus R G (AddSubmonoid.nonneg G).subtype)
+  have hπ₀ (y : Y) : π false y = y.1 := by
+    simp only [π, ModuleCat.hom_ofHom]
+    exact LinearMap.fst_apply R D D y
+  have hπ₁ (y : Y) : π true y = y.2 := by
+    simp only [π, ModuleCat.hom_ofHom]
+    exact LinearMap.snd_apply R D D y
   have hπ : Function.Bijective fun (x : U.obj Y) b ↦ U.map (π b) x :=
-    Functor.bijective_map_of_bijective_prod U π Function.bijective_id
+    bijective_map_of_bijective_prod U π
+      (by simpa only [hπ₀, hπ₁, Prod.mk.eta, Function.id_def] using Function.bijective_id)
   have hg : Function.Bijective fun (x : U.obj Y) b ↦ U.map (g b) x := by
-    refine Functor.bijective_map_of_bijective_prod U g ?_
+    refine bijective_map_of_bijective_prod U g ?_
     have hfun : (fun y : Y ↦ (g false y, g true y)) =
         fun y ↦ AddMonoidAlgebra.laurentGluing G R y := by
       funext y
       rw [AddMonoidAlgebra.laurentGluing_apply]
       refine Prod.ext ?_ ?_
-      · simp [g, π, L, AddMonoidAlgebra.evalZeroNonneg_apply_self]
-        -- `LinearMap.fst` on `Y = D × D` is the first projection.
-        rfl
-      · simp [g, π, L, AddMonoidAlgebra.mapDomainAlgHom_apply]
-        -- `LinearMap.fst` and `LinearMap.snd` on `Y = D × D` are the two projections.
-        rfl
+      · simp only [g, L, ModuleCat.hom_comp, LinearMap.comp_apply, hπ₀]
+        simp [AddMonoidAlgebra.evalZeroNonneg_apply]
+      · simp only [g, L, ModuleCat.hom_sub, ModuleCat.hom_comp, LinearMap.sub_apply,
+          LinearMap.comp_apply, hπ₀, hπ₁]
+        simp [AddMonoidAlgebra.mapDomainAlgHom_apply]
     rw [hfun]
     exact (AddMonoidAlgebra.laurentGluing G R).bijective
   have hVπ : gluingValueMap (G := G) (L ⋙ U) (𝟭 _) ∘ (fun (x : U.obj Y) b ↦ U.map (π b) x) =
@@ -422,9 +412,8 @@ theorem bijective_gluingValueMap_forget₂_comp (U : ModuleCat.{w} R ⥤ AddComm
     · rw [Function.comp_apply, gluingValueMap_false]
       simp only [g, Functor.comp_map, Functor.id_map, U.map_comp, ConcreteCategory.comp_apply]
     · rw [Function.comp_apply, gluingValueMap_true]
-      simp only [g, Functor.comp_map, Functor.id_map, U.map_sub, U.map_comp]
-      -- Both sides are the difference of the same two composites applied to `x`.
-      rfl
+      simp only [g, Functor.comp_map, Functor.id_map, U.map_sub, U.map_comp, AddCommGrpCat.hom_sub,
+        sub_apply, ConcreteCategory.comp_apply]
   have key : Function.Bijective
       (gluingValueMap (G := G) (L ⋙ U) (𝟭 _) ∘ fun (x : U.obj Y) b ↦ U.map (π b) x) := by
     rw [hVπ]
@@ -486,14 +475,15 @@ theorem isExtEquivFor_gluing_of_iso {C : Type u} [Category.{v} C] (T : C ⥤ Com
     (U : ModuleCat.{w} R ⥤ AddCommGrpCat.{max w w'}) [U.Additive]
     (e : ψ ⋙ F ≅ forget₂ (CommAlgCat.{w} R) (AlgCat.{w} R) ⋙
       forget₂ (AlgCat.{w} R) (ModuleCat.{w} R) ⋙ U)
-    (hpt : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T (𝟙 (T ⋙ F))
+    {F' : C ⥤ AddCommGrpCat.{max w w'}} (β : T ⋙ F ⟶ F')
+    (hpt : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T β
       (Functor.freeComparisonMap T
         (𝟙 (T ⋙ uliftCoyoneda.{w'}.obj (Opposite.op (ψ.obj (torusOrPoint R G b)))))))
-    (hdisc : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T (𝟙 (T ⋙ F))
+    (hdisc : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T β
       (Functor.freeComparisonMap T
         (𝟙 (T ⋙ uliftCoyoneda.{w'}.obj (Opposite.op (ψ.obj (twoDiscs R G b))))))) :
-    IsExtEquivFor.{t'} (T ⋙ F) (gluing.{w'} (G := G) T ψ) :=
-  isExtEquivFor_gluing_of_isExtComparisonBijective.{t, t'} T ψ F
+    IsExtEquivFor.{t'} F' (gluing.{w'} (G := G) T ψ) :=
+  isExtEquivFor_gluing_of_isExtComparisonBijective.{t, t'} T ψ β
     (isExtEquivFor_gluing_id_of_iso.{t} F ψ U e) hpt hdisc
 
 end CategoryTheory.LaurentLine

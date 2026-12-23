@@ -29,7 +29,7 @@ equivariant for the character-twist endomorphism `AddMonoidAlgebra.charTwistAlgH
 
 * `AddMonoidAlgebra.ringHom_ext_of_comp_nonneg`, `algHom_ext_of_comp_nonneg`: ring and algebra
   homomorphisms out of `R[G]` are determined by their restriction to `R[G₊]`.
-* `AddMonoidAlgebra.evalZeroNonneg`, `evalZeroNonneg_single`, `evalZeroNonneg_apply_self`,
+* `AddMonoidAlgebra.evalZeroNonneg`, `evalZeroNonneg_single`, `evalZeroNonneg_apply`,
   `comp_evalZeroNonneg`,
   `evalZeroNonneg_comp_charTwistAlgHom`: evaluation at `0` as an `R`-algebra homomorphism
   `R[G₊] →ₐ[R] B`, its naturality, and its invariance under `charTwistAlgHom`.
@@ -201,10 +201,11 @@ theorem comp_evalZeroNonneg {R B B' : Type*} [CommSemiring R] [Semiring B] [Alge
   simp only [AlgHom.comp_apply, evalZeroNonneg_single]
   split_ifs <;> simp
 
-/-- Evaluation at `0` of an element of `R[M₊]` in `R` is its coefficient at `0`. -/
-theorem evalZeroNonneg_apply_self {R : Type*} [CommSemiring R]
+/-- Evaluation at `0` of an element of `R[M₊]` in an `R`-algebra `B` is the image of its
+coefficient at `0`. -/
+theorem evalZeroNonneg_apply {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
     (y : AddMonoidAlgebra R (AddSubmonoid.nonneg M)) :
-    evalZeroNonneg R R y = y.coeff 0 := by
+    evalZeroNonneg R B y = algebraMap R B (y.coeff 0) := by
   classical
   induction y using AddMonoidAlgebra.induction_linear with
   | zero => simp
