@@ -28,6 +28,8 @@ kernel masses of the vertical sections.
 
 * `MeasureTheory.Measure.map_prodMap_compProd_comap` — for `f : W → Y` measurable and
   `κ : Kernel Y Z`, `(μ ⊗ₘ κ.comap f hf).map (Prod.map f id) = μ.map f ⊗ₘ κ`.
+* `MeasureTheory.MeasurePreserving.compProd` — transport a composition-product by a pair of
+  measure-preserving maps on the base and fibres.
 * `MeasureTheory.Measure.map_prodMap_compProd_comap_prodMk` — if `g` has conditional law `κ`
   given `f` under `μ`, then forgetting `g` in `μ ⊗ₘ η.comap (f, g)` averages `η` over `κ`.
 * `ProbabilityTheory.Kernel.comap_compProd` — pulling back the input of `κ ⊗ₖ η` pulls back the
@@ -47,6 +49,8 @@ kernel masses of the vertical sections.
 * `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
   a measurable `F : W → ℝ≥0∞`, if `κ a V ≤ M` for almost every `a ∈ s`, the integral of `F (p.1)`
   over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times that of `F` over `s`.
+* `MeasureTheory.Measure.lintegral_map_sumElim_compProd`: for vectors indexed by `κ` and `ι`, the
+  integral against the image of `μ ⊗ₘ η` in the vectors indexed by `ι ⊕ κ` is an iterated integral.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
 * `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
@@ -148,6 +152,39 @@ theorem map_prodMap_compProd_comap (μ : Measure W) [SFinite μ] (κ : Kernel Y 
   rw [map_apply hmap hs, compProd_apply (hs.preimage hmap), compProd_apply hs,
     lintegral_map (Kernel.measurable_kernel_prodMk_left hs) hf]
   simp [Set.preimage_preimage]
+
+/-- A product map preserves composition-products if the base map preserves the base measures
+and the fibre map is measurable and preserves the corresponding kernel laws almost everywhere
+with respect to the source base measure. -/
+theorem _root_.MeasureTheory.MeasurePreserving.compProd {T : Type*} [MeasurableSpace T]
+    {μ : Measure W} {ν : Measure Y} [SFinite μ]
+    {κ : Kernel W Z} {η : Kernel Y T} [IsSFiniteKernel κ] [IsSFiniteKernel η]
+    {f : W → Y} {g : Z → T} (hf : MeasurePreserving f μ ν) (hg : Measurable g)
+    (h : ∀ᵐ x ∂μ, MeasurePreserving g (κ x) (η (f x))) :
+    MeasurePreserving (Prod.map f g) (μ ⊗ₘ κ) (ν ⊗ₘ η) := by
+  have heq : κ.map g =ᵐ[μ] η.comap f hf.measurable := by
+    filter_upwards [h] with x hx
+    rw [Kernel.map_apply _ hg, Kernel.comap_apply, hx.map_eq]
+  refine ⟨hf.measurable.prodMap hg, ?_⟩
+  calc
+    _ = (μ ⊗ₘ κ.map g).map (Prod.map f id) := by
+      rw [compProd_map hg, map_map (hf.measurable.prodMap measurable_id) (measurable_id.prodMap hg)]
+      simp only [Prod.map_comp_map, Function.comp_id, Function.id_comp]
+    _ = (μ ⊗ₘ η.comap f hf.measurable).map (Prod.map f id) := by rw [compProd_congr heq]
+    _ = ν ⊗ₘ η := by rw [map_prodMap_compProd_comap, hf.map_eq]
+
+/-- After pairing each base coordinate with its fibre in a composition-product with a Markov
+kernel, projecting onto both base coordinates recovers the original joint law. -/
+@[simp]
+theorem map_prodMap_fst_fst_map_compProd {X S T : Type*} [MeasurableSpace X]
+    [MeasurableSpace S] [MeasurableSpace T] (π : Measure (X × Y)) [SFinite π]
+    (ξ : Kernel (X × Y) (S × T)) [IsMarkovKernel ξ] :
+    ((π ⊗ₘ ξ).map fun z ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))).map
+      (Prod.map Prod.fst Prod.fst) = π := by
+  rw [map_map (measurable_fst.prodMap measurable_fst) (by fun_prop)]
+  have hproj : Prod.map Prod.fst Prod.fst ∘
+      (fun z : (X × Y) × S × T ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))) = Prod.fst := rfl
+  rw [hproj, ← Measure.fst, fst_compProd]
 
 /-- Pushing a kernel forward along `g` before pulling its input back along `f` pushes the second
 factor of the composition-product forward along `Prod.map id g`, with no s-finiteness assumption on
@@ -312,6 +349,18 @@ theorem setLIntegral_compProd_comp_fst_le {μ : Measure W} [SFinite μ] {κ : Ke
   dsimp only
   rw [setLIntegral_const, mul_comm]
   exact mul_le_mul_left ha _
+
+/-- Let `z` have distribution `μ` and, given `z`, let `x` have distribution `η z`. The integral of
+`f` against the resulting measure of the joined vector `(x, z)` is the iterated integral. -/
+theorem lintegral_map_sumElim_compProd {X ι κ : Type*} [MeasurableSpace X] {μ : Measure (κ → X)}
+    [SFinite μ] {η : Kernel (κ → X) (ι → X)} [IsSFiniteKernel η] {f : (ι ⊕ κ → X) → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x, f x ∂(μ ⊗ₘ η).map (fun p ↦ Sum.elim p.2 p.1) =
+      ∫⁻ z, ∫⁻ x, f (Sum.elim x z) ∂η z ∂μ := by
+  have h_join : Measurable fun p : (κ → X) × (ι → X) ↦ (Sum.elim p.2 p.1 : ι ⊕ κ → X) :=
+    (MeasurableEquiv.sumPiEquivProdPi fun _ : ι ⊕ κ ↦ X).symm.measurable.comp measurable_swap
+  rw [lintegral_map hf h_join]
+  exact lintegral_compProd (f := fun p ↦ f (Sum.elim p.2 p.1)) (hf.comp h_join)
 
 end MeasureTheory.Measure
 

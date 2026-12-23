@@ -8,8 +8,11 @@ module
 public import TauCeti.Probability.FreeProbability.Cumulant.Series
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Semicircular.Law
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.FreeProbability.Cumulant.Exponential
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Bounded
 import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
@@ -36,11 +39,16 @@ variance, form a semigroup:
 
 ## Main results
 
+* `MeasureTheory.Measure.coeff_rSeries_eq_freeCumulant`: the free cumulants `κ_{n+1}(μ)` are the
+  coefficients of the R-series of `μ`.
 * `MeasureTheory.Measure.integral_pow_card_eq_sum_prod_freeCumulant`: the moment–cumulant
   formula `m_n(μ) = ∑_{π ∈ NC(n)} ∏_{B ∈ π} κ_{|B|}(μ)`.
 * `MeasureTheory.Measure.freeCumulant_eq_sum_mu_mul_prod_integral_pow`: its inversion
   `κ_n(μ) = ∑_{π ∈ NC(n)} μ(π, 1_n) ∏_{B ∈ π} m_{|B|}(μ)`.
-* `PositiveLinearMap.ofReal_freeCumulant_law`: `κ_n(μ_a) = κ_n(a, …, a)`.
+* `MeasureTheory.Measure.abs_freeCumulant_le`: the free cumulants of a probability measure
+  concentrated on `[-r, r]` satisfy `|κ_n(μ)| ≤ (16 r) ^ n`.
+* `PositiveLinearMap.ofReal_freeCumulant_law` and
+  `PositiveLinearMap.freeCumulant_const_eq_ofReal_freeCumulant_law`: `κ_n(μ_a) = κ_n(a, …, a)`.
 * `MeasureTheory.Measure.ext_of_forall_freeCumulant_eq`: compactly supported probability
   measures with the same free cumulants are equal.
 * `MeasureTheory.Measure.freeCumulant_freeConv`: `κ_n(μ ⊞ ν) = κ_n(μ) + κ_n(ν)`.
@@ -92,6 +100,12 @@ theorem coeff_freeCumulantSeries_eq_freeCumulant (n : ℕ) :
     coeff n (freeCumulantSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X) = μ.freeCumulant n := by
   rw [coeff_freeCumulantSeries, freeCumulant]
 
+/-- The free cumulants `κ_{n+1}(μ)` of `μ` are the coefficients of the R-series of `x` for the
+moment functional of `μ`. -/
+theorem coeff_rSeries_eq_freeCumulant (n : ℕ) :
+    coeff n (rSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X) = μ.freeCumulant (n + 1) := by
+  rw [coeff_rSeries, freeCumulant]
+
 /-- The moment series of `x` for the moment functional of `μ` has the moments `∫ xⁿ dμ` of `μ` as
 coefficients. -/
 theorem momentSeries_eq_mk :
@@ -139,6 +153,15 @@ theorem freeCumulant_eq_sum_mu_mul_prod_integral_pow (n : ℕ) :
       IncidenceAlgebra.mu ℝ π ⊤ * ∏ B ∈ π.val.parts, ∫ x, x ^ #B ∂μ := by
   rw [freeCumulant, freeCumulant_eq_sum_mu_mul_partitionMoment]
   simp only [partitionMoment_const, eval_pow, eval_X]
+
+/-- **Growth of free cumulants.** The free cumulants of a probability measure concentrated on
+`[-r, r]` satisfy `|κ_n(μ)| ≤ (16 r) ^ n`. -/
+theorem abs_freeCumulant_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ r) (n : ℕ) : |μ.freeCumulant n| ≤ (16 * r) ^ n := by
+  have h := norm_freeCumulant_const_le_pow (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X
+    (s := (univ : Finset (Fin n))) (nonneg_of_ae_abs_le hμ) fun k _ _ ↦ by
+      simpa using abs_integral_pow_le hμ k
+  rwa [freeCumulant_const_X, card_univ, Fintype.card_fin, Real.norm_eq_abs] at h
 
 /-- **Free cumulants determine compactly supported laws.** Two compactly supported probability
 measures on `ℝ` with the same free cumulants `κ_n` for `n ≥ 1` are equal. -/
@@ -230,6 +253,15 @@ theorem ofReal_freeCumulant_law (ha : IsSelfAdjoint a) (n : ℕ) :
   rw [coe_toLinearMap, ← ofReal_integral_pow_law φ ha,
     Measure.integral_pow_card_eq_sum_prod_freeCumulant _ ht]
   simp
+
+/-- For a selfadjoint element `a` of a C⋆-algebra, the free cumulant of the constant word
+`(a, …, a)` along a finite set `s` of positions in a linear order is the free cumulant
+`κ_{|s|}(μ_a)` of the law of `a`. -/
+theorem freeCumulant_const_eq_ofReal_freeCumulant_law (ha : IsSelfAdjoint a) {α : Type*}
+    [LinearOrder α] (s : Finset α) :
+    freeCumulant φ.toLinearMap (fun _ : α => a) s = ((law φ a).freeCumulant #s : ℂ) := by
+  rw [freeCumulant_const_eq_coeff_freeCumulantSeries, coeff_freeCumulantSeries,
+    ofReal_freeCumulant_law φ ha]
 
 end PositiveLinearMap
 

@@ -134,7 +134,7 @@ private theorem pairRecords_facts :
   refine isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset
     (π := fun w : M × M × M ↦ w.2.1) (fun _ _ ↦ by simp)
     (h.closure_pairRecords_subset h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁) (fun w hw hwS ↦ ?_)
-    (h.finite_brokenRecords h₀ h₁ hf₀ hf₁ hc₀ hgap₀ hc₁ hgap₁)
+    (h.finite_brokenRecords h₀ h₁ hf₀ hf₁)
   -- Records of broken configurations do not have their middle component in `S`.
   rcases hw with hw | hw
   · rw [hX₀.sourceBrokenRecords_eq_image hX₁ hc₀ hgap₀] at hw

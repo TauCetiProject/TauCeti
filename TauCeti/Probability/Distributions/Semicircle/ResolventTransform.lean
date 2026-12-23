@@ -73,6 +73,9 @@ and strictly increasing. These are the facts behind the outliers of spiked Wigne
 * `TauCeti.Probability.hasDerivAt_resolventTransform_semicircleReal_of_lt`,
   `TauCeti.Probability.strictMonoOn_resolventTransform_semicircleReal_Ioi`: the derivative
   `m'(x) = -m(x) / √((x - a)² - 4 v)` and the monotonicity of `m` above the edge.
+* `TauCeti.Probability.continuousOn_deriv_resolventTransform_semicircleReal`,
+  `TauCeti.Probability.tendsto_deriv_resolventTransform_semicircleReal_nhdsGT`: the derivative is
+  continuous above the edge and tends to `+∞` as `x` decreases to the edge.
 * `TauCeti.Probability.hasDerivAt_resolventTransform_semicircleReal_of_lt_sub`,
   `TauCeti.Probability.strictMonoOn_resolventTransform_semicircleReal_Iio`: the derivative
   `m'(x) = m(x) / √((x - a)² - 4 v)` and the monotonicity of `m` below the edge.
@@ -783,6 +786,48 @@ theorem strictMonoOn_resolventTransform_semicircleReal_Ioi :
     StrictMonoOn (resolventTransform (semicircleReal a v)) (Ioi (a + 2 * √(v : ℝ))) :=
   strictMonoOn_resolventTransform (IsProbabilityMeasure.ne_zero _) (convex_Ioi _)
     (disjoint_left.2 fun _ ↦ notMem_support_semicircleReal_of_lt)
+
+/-- Above the upper edge `a + 2√v`, the derivative of the real transform of `semicircleReal a v` is
+continuous. -/
+theorem continuousOn_deriv_resolventTransform_semicircleReal :
+    ContinuousOn (deriv (resolventTransform (semicircleReal a v) : ℝ → ℝ))
+      (Ioi (a + 2 * √(v : ℝ))) := by
+  set m : ℝ → ℝ := resolventTransform (semicircleReal a v)
+  have hderiv : EqOn (deriv m) (fun x ↦ -m x / √((x - a) ^ 2 - 4 * v))
+      (Ioi (a + 2 * √(v : ℝ))) := fun x hx ↦
+    (hasDerivAt_resolventTransform_semicircleReal_of_lt hx).deriv
+  refine ContinuousOn.congr ?_ hderiv
+  refine fun x hx ↦ ContinuousAt.continuousWithinAt ?_
+  refine ContinuousAt.div (hasDerivAt_resolventTransform_semicircleReal_of_lt hx).continuousAt.neg
+    (by fun_prop) ?_
+  exact (Real.sqrt_pos.2 (sub_sq_sub_four_mul_pos_of_add_two_mul_sqrt_lt hx)).ne'
+
+/-- At the upper edge `a + 2√v` of `semicircleReal a v`, the derivative `∫ (t - x)⁻² dσ(t)` of
+its real transform tends to `+∞` as `x` decreases to the edge. -/
+theorem tendsto_deriv_resolventTransform_semicircleReal_nhdsGT :
+    Tendsto (deriv (resolventTransform (semicircleReal a v) : ℝ → ℝ))
+      (𝓝[>] (a + 2 * √(v : ℝ))) atTop := by
+  set m : ℝ → ℝ := resolventTransform (semicircleReal a v)
+  set e := a + 2 * √(v : ℝ)
+  -- On `(e, e + 1]`, `-m(x) ≥ -m(e + 1) > 0`, while `√((x - a)² - 4 v)` decreases to `0`.
+  have hm : m (e + 1) < 0 := resolventTransform_semicircleReal_neg (by linarith)
+  have hsqrt : Tendsto (fun x : ℝ ↦ √((x - a) ^ 2 - 4 * v)) (𝓝[>] e) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have he : (e - a) ^ 2 - 4 * (v : ℝ) = 0 := by
+        rw [show e - a = 2 * √(v : ℝ) by ring, mul_pow, Real.sq_sqrt v.coe_nonneg]
+        ring
+      have h := ((show Continuous fun x : ℝ ↦ √((x - a) ^ 2 - 4 * v) by fun_prop).tendsto e)
+      rw [he, Real.sqrt_zero] at h
+      exact h.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with x (hx : e < x)
+      exact Real.sqrt_pos.2 (sub_sq_sub_four_mul_pos_of_add_two_mul_sqrt_lt hx)
+  refine tendsto_atTop_mono' _ ?_ (hsqrt.inv_tendsto_nhdsGT_zero.const_mul_atTop (neg_pos.2 hm))
+  filter_upwards [Ioc_mem_nhdsGT (show e < e + 1 by linarith)] with x hx
+  rw [(hasDerivAt_resolventTransform_semicircleReal_of_lt hx.1).deriv, Pi.inv_apply,
+    div_eq_mul_inv]
+  have hmx : m x ≤ m (e + 1) := strictMonoOn_resolventTransform_semicircleReal_Ioi.monotoneOn
+    hx.1 (show e < e + 1 by linarith) hx.2
+  gcongr
 
 /-- **Reflection.** The real transform of `semicircleReal (-a) v` at `-x` is the negative of the
 real transform of `semicircleReal a v` at `x`. -/

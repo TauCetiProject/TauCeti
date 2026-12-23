@@ -41,7 +41,7 @@ theorem _root_.AbsolutelyContinuousOnInterval.exp_two_pi_I_mul_windingNumber
   have hexp : AbsolutelyContinuousOnInterval (fun t ↦ Complex.exp (-A t)) a b :=
     hA.neg.comp_of_contDiffAt fun _ _ ↦ (Complex.contDiff_exp (𝕜 := ℝ) (n := 1)).contDiffAt
   have hsub : AbsolutelyContinuousOnInterval (fun t ↦ γ t - z) a b :=
-    hγ.fun_sub (LipschitzWith.const (α := ℝ) z).lipschitzOnWith.absolutelyContinuousOnInterval
+    hγ.fun_sub (LipschitzWith.const (X := ℝ) z).lipschitzOnWith.absolutelyContinuousOnInterval
   have hfactor : AbsolutelyContinuousOnInterval
       (fun t ↦ (γ t - z) * Complex.exp (-A t)) a b := hsub.smul hexp
   have hzero : ∀ᵐ t, t ∈ uIcc a b →

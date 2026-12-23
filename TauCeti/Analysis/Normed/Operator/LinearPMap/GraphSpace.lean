@@ -48,7 +48,8 @@ of bounded Fredholm operators applies. The bounded operator has the same range a
   of the restriction of a continuous linear map to a submodule.
 * `LinearPMap.tendsto_toGraphSpace_iff`: convergence in the graph norm.
 * `LinearPMap.IsClosed.hasCore_of_denseRange_toGraphSpace`: a submodule of a closed
-  operator's domain with dense graph-space image is a core.
+  operator's domain with dense graph-space image is a core; conversely, the graph vectors of a
+  core are dense in the graph space (`LinearPMap.HasCore.denseRange_toGraphSpace`).
 * `LinearPMap.graphFst` and `LinearPMap.graphSnd`: the inclusion of the graph space into `E` and
   the operator `f` itself, as continuous linear maps of norm at most one.
 * `LinearPMap.isClosed_graphSpace_iff`: the graph space is closed exactly when `f` is.
@@ -391,6 +392,16 @@ theorem IsClosed.hasCore_of_denseRange_toGraphSpace {T : E →ₗ.[𝕜] F}
   apply (T.domRestrict S).mem_graph_iff.mpr
   refine ⟨⟨z n, ⟨(z n).property, hS (z n).property⟩⟩, rfl, ?_⟩
   exact domRestrict_apply (f := T) (y := u n) rfl
+
+/-- The graph vectors of a core `S` of a partial map `T` are dense in the graph space of `T`. This
+is the converse of `LinearPMap.IsClosed.hasCore_of_denseRange_toGraphSpace`. -/
+theorem HasCore.denseRange_toGraphSpace {T : E →ₗ.[𝕜] F} {S : Submodule 𝕜 E} (hS : T.HasCore S) :
+    DenseRange (fun x : S ↦ T.toGraphSpace ⟨x, hS.le_domain x.property⟩) := by
+  intro z
+  obtain ⟨x, rfl⟩ := T.toGraphSpace.surjective z
+  obtain ⟨u, hu, h₁, h₂⟩ := hS.exists_seq_tendsto x
+  exact mem_closure_of_tendsto (tendsto_toGraphSpace_iff.2 ⟨h₁, h₂⟩)
+    (.of_forall fun k ↦ ⟨⟨u k, hu k⟩, rfl⟩)
 
 end LinearPMap
 

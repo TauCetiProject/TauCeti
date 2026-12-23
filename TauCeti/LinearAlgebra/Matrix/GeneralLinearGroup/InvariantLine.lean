@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 
 /-!
@@ -31,7 +33,9 @@ restriction to a subgroup, so a line invariant under the whole group is invarian
 determinant kernel. It survives extension of scalars to a larger field, and it is unchanged by
 conjugating `ρ` by an invertible matrix (a change of basis). Two invertible values of `ρ` that
 anticommute, `ρ g * ρ h = -(ρ h * ρ g)`, rule out an invariant line when `2 ≠ 0`, as for the
-quaternion matrices `i` and `j`.
+quaternion matrices `i` and `j`. So does a value `ρ g` with `ρ(g)² - 1` invertible that some
+`ρ h` conjugates to its inverse, as for a `3`-cycle and a transposition in the standard
+representation of `S₃` away from characteristic `3`.
 
 ## Main declarations
 
@@ -55,6 +59,8 @@ quaternion matrices `i` and `j`.
 * `MonoidHom.hasInvariantLine_one`: the trivial representation has an invariant line.
 * `MonoidHom.not_hasInvariantLine_of_mul_eq_neg_mul`: anticommuting values exclude an invariant
   line away from characteristic `2`.
+* `MonoidHom.not_hasInvariantLine_of_mul_eq_inv_mul`: a value `ρ g` with `ρ(g)² - 1` invertible
+  and `ρ(h) ρ(g) = ρ(g)⁻¹ ρ(h)` for some `h` excludes an invariant line.
 * `MonoidHom.hasInvariantLine_of_forall_apply_one_one_eq`: over an algebraically closed field, a
   representation by `2 × 2` matrices with equal diagonal entries has an invariant line.
 * `MonoidHom.exists_mk_ne_one_of_not_hasInvariantLine`: over an algebraically closed field, a
@@ -170,14 +176,40 @@ theorem not_hasInvariantLine_of_mul_eq_neg_mul (h2 : (2 : K) ≠ 0) {g h : G}
     exact hprod
   rcases mul_eq_zero.1 ((smul_eq_zero.1 hab).resolve_right hv) with h0 | h0
   · exact h2 h0
-  -- A zero eigenvalue of an invertible matrix forces `v = 0`.
-  have hzero : ∀ k : G, ∀ c : K, (ρ k : Matrix n n K) *ᵥ v = c • v → c ≠ 0 := by
-    rintro k c hc rfl
-    rw [zero_smul, ← mulVec_zero (ρ k : Matrix n n K)] at hc
-    exact hv (mulVec_injective_of_isUnit (ρ k).isUnit hc)
   rcases mul_eq_zero.1 h0 with h0 | h0
-  · exact hzero h b hb h0
-  · exact hzero g a ha h0
+  · exact GeneralLinearGroup.ne_zero_of_mulVec_eq_smul hv hb h0
+  · exact GeneralLinearGroup.ne_zero_of_mulVec_eq_smul hv ha h0
+
+/-- **The dihedral obstruction.** If `ρ(h) ρ(g) = ρ(g)⁻¹ ρ(h)` and `ρ(g)² - 1` is invertible, then
+`ρ` has no invariant line: `ρ g` would act on a common eigenvector by a scalar equal to its own
+inverse, so `ρ(g)² - 1` would kill it. This applies to the standard two-dimensional representation
+of `S₃` away from characteristic `3`, where `g` is a `3`-cycle and `h` a transposition. -/
+theorem not_hasInvariantLine_of_mul_eq_inv_mul {g h : G} (hgh : ρ h * ρ g = (ρ g)⁻¹ * ρ h)
+    (hdet : ((ρ g : Matrix n n K) ^ 2 - 1).det ≠ 0) :
+    ¬ ρ.HasInvariantLine := by
+  rintro hline
+  obtain ⟨v, hv, hρ⟩ := hasInvariantLine_iff_exists_mulVec_eq_smul.1 hline
+  obtain ⟨a, ha⟩ := hρ g
+  obtain ⟨b, hb⟩ := hρ h
+  have ha0 := GeneralLinearGroup.ne_zero_of_mulVec_eq_smul hv ha
+  -- `ρ(g)⁻¹` acts on `v` by `a⁻¹`.
+  have hinv : (((ρ g)⁻¹ : GL n K) : Matrix n n K) *ᵥ v = a⁻¹ • v := by
+    have h1 := GeneralLinearGroup.inv_mulVec_mulVec (ρ g) v
+    rw [ha, mulVec_smul] at h1
+    exact (eq_inv_smul_iff₀ ha0).2 h1
+  -- Applying `ρ(h) ρ(g) = ρ(g)⁻¹ ρ(h)` to `v` gives `a b = a⁻¹ b`, so `a = a⁻¹` and `a² = 1`.
+  have hsq : a * a = 1 := by
+    have h1 := congrArg (fun M : GL n K ↦ (M : Matrix n n K) *ᵥ v) hgh
+    simp only [Units.val_mul, ← mulVec_mulVec, ha, hb, mulVec_smul, hinv, smul_smul] at h1
+    have hab : a * b = a⁻¹ * b := smul_left_injective _ hv (by rwa [mul_comm b a⁻¹] at h1)
+    have haa : a = a⁻¹ :=
+      mul_right_cancel₀ (GeneralLinearGroup.ne_zero_of_mulVec_eq_smul hv hb) hab
+    nth_rw 2 [haa]
+    exact mul_inv_cancel₀ ha0
+  -- So `(ρ(g)² - 1) v = 0`, which forces `v = 0`.
+  refine hv (eq_zero_of_mulVec_eq_zero hdet ?_)
+  rw [sub_mulVec, one_mulVec, sq, ← mulVec_mulVec, ha, mulVec_smul, ha, smul_smul, hsq, one_smul,
+    sub_self]
 
 end Monoid
 

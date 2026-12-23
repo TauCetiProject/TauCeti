@@ -31,7 +31,9 @@ read on the jets of affine sections, which realize every jet. Both are instances
 for the end datum alone
 (`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt`), which
 puts no condition on the data away from the end, so that it also applies to an end of a punctured
-surface read in an end chart.
+surface read in an end chart. Two maps converging to the same loop therefore have close coefficient
+fields far out on the end
+(`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt`).
 
 In a unitary trivialization, where the complex structure is constant, the Fredholm property of
 `D_u` follows from a parametrix built from the invertible end models without these slice-defect
@@ -123,6 +125,46 @@ theorem eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt (ω : Sym
     hx hux hδ (by positivity : 0 < ε / 4)] with s hs t ht
   exact (norm_floerJetCoeff_sub_stationaryJetCoeff_le ω (by positivity) (hs t ht)).trans_lt
     (by linarith)
+
+/-- **Two maps converging to the same loop along an end.** Let `J_t(y)` be a `C¹` family of almost
+complex structures and `H_t(y)` a `C²` Hamiltonian, and let `x` be a loop that is continuous on a
+compact set `T` of times. If the loops of `u₁` and of `u₂` converge uniformly on `T` to `x` along a
+filter `l` of `s`, with slice defects `∂t uₖ - X_{H_t}(uₖ)` tending uniformly to zero there, then
+for every `ε > 0`, eventually along `l`, at every `t ∈ T`, the coefficient fields on jets of the
+linearized operators of the datum `(J_t, 0, H_t)` along `u₁` and along `u₂` are within `ε` of each
+other: both are close to the stationary model at `x`
+(`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt`). -/
+theorem eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt (ω : SymplecticForm V)
+    {Je : ℝ → V → AlmostComplexStructure V} {He : ℝ → V → ℝ}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hHe : ContDiff ℝ 2 (uncurry He)) {T : Set ℝ} (hT : IsCompact T) {x : ℝ → V}
+    (hx : ContinuousOn x T) {l : Filter ℝ} {u₁ u₂ : ℝ × ℝ → V}
+    (hux₁ : TendstoUniformlyOn (fun s t ↦ u₁ (s, t)) x l T)
+    (hδ₁ : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (He t)) u₁ (s, t)) 0 l T)
+    (hux₂ : TendstoUniformlyOn (fun s t ↦ u₂ (s, t)) x l T)
+    (hδ₂ : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (He t)) u₂ (s, t)) 0 l T)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ s in l, ∀ t ∈ T,
+      ‖ω.floerJetCoeff (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun w ↦ He w.2) u₁ (s, t) -
+        ω.floerJetCoeff (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun w ↦ He w.2) u₂ (s, t)‖ < ε := by
+  filter_upwards [
+    ω.eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt hJe hHe hT hx hux₁ hδ₁
+      (half_pos hε),
+    ω.eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt hJe hHe hT hx hux₂ hδ₂
+      (half_pos hε)] with s h₁ h₂ t ht
+  have h := norm_sub_le_norm_sub_add_norm_sub
+    (ω.floerJetCoeff (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun w ↦ He w.2) u₁ (s, t))
+    (Floer.stationaryJetCoeff (fun t ↦ Je t (x t))
+      (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (He t)) (x t)) (s, t))
+    (ω.floerJetCoeff (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun w ↦ He w.2) u₂ (s, t))
+  rw [norm_sub_rev (Floer.stationaryJetCoeff _ _ _)] at h
+  linarith [h₁ t ht, h₂ t ht]
 
 variable {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
   {Hm Hp : ℝ → V → ℝ} {Jm Jp : ℝ → V → AlmostComplexStructure V} {R : ℝ} {u : ℝ × ℝ → V}

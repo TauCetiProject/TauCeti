@@ -190,6 +190,33 @@ theorem IsLengthSpace.exists_eVariationOn_lt_ofReal {X : Type*} [PseudoMetricSpa
   rw [edist_dist]
   exact ENNReal.ofReal_lt_ofReal_iff_of_nonneg dist_nonneg |>.2 hr
 
+/-- In a length space, points of the open ball of radius `r + ε` have distance less than
+`ε` from some point of the closed ball of radius `r`. -/
+theorem IsLengthSpace.exists_mem_closedBall_dist_lt {X : Type*} [PseudoMetricSpace X]
+    [IsLengthSpace X] {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) {x y : X}
+    (hy : dist y x < r + ε) : ∃ z ∈ Metric.closedBall x r, dist z y < ε := by
+  by_cases h : dist y x ≤ r
+  · exact ⟨y, Metric.mem_closedBall.mpr h, (dist_self y).trans_lt hε⟩
+  obtain ⟨γ, hγ, hlen⟩ := IsLengthSpace.exists_eVariationOn_lt_ofReal
+    (x := x) (y := y) ((dist_comm x y).trans_lt hy)
+  have hcont : ContinuousOn (fun t ↦ dist (γ t) x) (Icc 0 1) :=
+    continuous_dist.comp_continuousOn (hγ.continuousOn.prodMk continuousOn_const)
+  have hmem : r ∈ Icc (dist (γ 0) x) (dist (γ 1) x) := by
+    rw [hγ.source, hγ.target, dist_self]
+    exact ⟨hr, le_of_not_ge h⟩
+  obtain ⟨t, ht, htx⟩ : ∃ t ∈ Icc (0 : ℝ) 1, dist (γ t) x = r :=
+    intermediate_value_Icc zero_le_one hcont hmem
+  refine ⟨γ t, Metric.mem_closedBall.mpr htx.le, ?_⟩
+  have hleft := eVariationOn.edist_le γ (right_mem_Icc.mpr ht.1) (left_mem_Icc.mpr ht.1)
+  rw [hγ.source, edist_dist, htx] at hleft
+  have hright := eVariationOn.edist_le γ (left_mem_Icc.mpr ht.2) (right_mem_Icc.mpr ht.2)
+  rw [hγ.target, edist_dist] at hright
+  have hsum := (add_le_add hleft hright).trans (eVariationOn.add_le_union γ
+    (fun _ ha _ hb ↦ (mem_Icc.mp ha).2.trans (mem_Icc.mp hb).1))
+  rw [Icc_union_Icc_eq_Icc ht.1 ht.2, ← ENNReal.ofReal_add hr dist_nonneg] at hsum
+  exact (add_lt_add_iff_left r).mp <|
+    (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (add_nonneg hr dist_nonneg)).mp (hsum.trans_lt hlen)
+
 /-- In a length space, every open extended-metric ball of positive radius is path connected. -/
 theorem IsLengthSpace.isPathConnected_eball [IsLengthSpace X] (p : X) {r : ℝ≥0∞}
     (hr : 0 < r) : IsPathConnected (Metric.eball p r) := by

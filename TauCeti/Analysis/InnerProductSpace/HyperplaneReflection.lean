@@ -43,6 +43,8 @@ normal vector and an offset.
 
 * `TauCeti.hyperplaneReflection`: the reflection in the hyperplane `{x | ⟪x, ν⟫ = c}`.
 * `TauCeti.hyperplaneReflection_apply`: the explicit formula.
+* `TauCeti.linearIsometryEquiv_hyperplaneReflection`: its linear part is the reflection
+  `(ℝ ∙ ν)ᗮ.reflection`.
 * `TauCeti.hyperplaneReflection_hyperplaneReflection`: it is an involution.
 * `TauCeti.inner_hyperplaneReflection`: it reverses the signed height `⟪x, ν⟫ - c`.
 * `TauCeti.hyperplaneReflection_eq_self_iff`: its fixed points are the points of the hyperplane.
@@ -124,6 +126,14 @@ the parallel hyperplane through the origin. For `ν = 0` it is the identity. -/
 def hyperplaneReflection (ν : F) (c : ℝ) : F ≃ᵃⁱ[ℝ] F :=
   (ℝ ∙ ν)ᗮ.reflection.toAffineIsometryEquiv.trans
     (AffineIsometryEquiv.constVAdd ℝ F ((2 * (c / ‖ν‖ ^ 2)) • ν))
+
+/-- The linear part of the hyperplane reflection is the linear reflection `(ℝ ∙ ν)ᗮ.reflection`
+in the parallel hyperplane through the origin. -/
+@[simp]
+theorem linearIsometryEquiv_hyperplaneReflection (ν : F) (c : ℝ) :
+    (hyperplaneReflection ν c).linearIsometryEquiv = (ℝ ∙ ν)ᗮ.reflection := by
+  unfold hyperplaneReflection
+  rfl
 
 /-- The hyperplane reflection is the linear reflection `(ℝ ∙ ν)ᗮ.reflection` followed by the
 translation by `(2 c / ‖ν‖²) ν`. -/
@@ -412,7 +422,6 @@ theorem differentiable_hyperplaneReflection (ν : F) (c : ℝ) :
     Differentiable ℝ (hyperplaneReflection ν c) :=
   fun x => (hasFDerivAt_hyperplaneReflection ν c x).differentiableAt
 
-@[simp]
 theorem fderiv_hyperplaneReflection (ν : F) (c : ℝ) (x : F) :
     fderiv ℝ (hyperplaneReflection ν c) x = ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F) :=
   (hasFDerivAt_hyperplaneReflection ν c x).fderiv

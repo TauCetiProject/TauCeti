@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Topology.Algebra.MvPolynomial
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 /-!
 # Uniform convergence of multivariate polynomials on compact sets
@@ -17,10 +20,14 @@ Polynomials in finitely many variables whose total degrees are bounded by a fixe
 finite-dimensional space of coefficient vectors, and evaluation is a continuous function of the
 coefficient vector and the point. Hence coefficientwise convergence of such polynomials gives
 uniform convergence of their evaluations on every compact set
-(`MvPolynomial.tendstoUniformlyOn_eval_of_tendsto_coeff`).
+(`MvPolynomial.tendstoUniformlyOn_eval_of_tendsto_coeff`). Over `ℝ`, the unit sphere of that
+space is compact, so every sequence of nonzero polynomials of degree at most `D` has, after
+rescaling each term by a positive real number, a coefficientwise convergent subsequence with
+nonzero limit (`MvPolynomial.exists_pos_smul_subseq_tendsto_coeff`).
 
 This is the compactness step in the proof of the polynomial ham sandwich theorem for arbitrary
 finite measures, where a limit of bisecting polynomials of bounded degree is again bisecting.
+Positive rescaling does not change the sign sets of a polynomial.
 
 ## References
 
@@ -78,5 +85,48 @@ theorem tendstoUniformlyOn_eval_of_tendsto_coeff [Finite σ] {ι : Type*} {l : F
   exact hvu _ hj x hx
 
 end UniformConvergence
+
+section Compactness
+
+/-- Nonzero real polynomials of total degree at most `D` in finitely many variables are
+sequentially compact up to positive scaling: every sequence `g` of them has a subsequence
+`g ∘ φ` which, after multiplying each term by a positive real number, converges coefficientwise
+to a nonzero polynomial of total degree at most `D`. -/
+theorem exists_pos_smul_subseq_tendsto_coeff [Finite σ] {D : ℕ} {g : ℕ → MvPolynomial σ ℝ}
+    (hg : ∀ k, g k ≠ 0) (hdeg : ∀ k, (g k).totalDegree ≤ D) :
+    ∃ f : MvPolynomial σ ℝ, f ≠ 0 ∧ f.totalDegree ≤ D ∧ ∃ c : ℕ → ℝ, (∀ k, 0 < c k) ∧
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧
+        ∀ m, Tendsto (fun k => (c (φ k) • g (φ k)).coeff m) atTop (𝓝 (f.coeff m)) := by
+  classical
+  cases nonempty_fintype σ
+  -- The coefficient vector of a polynomial of degree at most `D` is its coordinate vector in the
+  -- monomial basis of `restrictTotalDegree σ ℝ D`.
+  let e := (basisRestrictTotalDegree σ ℝ D).equivFun
+  let v : ℕ → {s : σ →₀ ℕ // s.degree ≤ D} → ℝ := fun k =>
+    e ⟨g k, (mem_restrictTotalDegree _ _ _).2 (hdeg k)⟩
+  have hv (k : ℕ) : v k ≠ 0 :=
+    e.map_ne_zero_iff.2 fun h => hg k (congrArg Subtype.val h)
+  -- The normalized coefficient vectors lie on the unit sphere, which is compact.
+  let u : ℕ → {s : σ →₀ ℕ // s.degree ≤ D} → ℝ := fun k => ‖v k‖⁻¹ • v k
+  have hu (k : ℕ) : u k ∈ Metric.sphere 0 1 := by
+    simpa [u] using norm_smul_inv_norm (𝕜 := ℝ) (hv k)
+  obtain ⟨a, ha, φ, hφ, hlim⟩ := (isCompact_sphere _ 1).tendsto_subseq hu
+  let f : MvPolynomial σ ℝ := e.symm a
+  refine ⟨f, fun h0 => ?_, (mem_restrictTotalDegree _ _ _).1 (e.symm a).property,
+    fun k => ‖v k‖⁻¹, fun k => inv_pos.2 (norm_pos_iff.2 (hv k)), φ, hφ, fun m => ?_⟩
+  · refine Metric.ne_of_mem_sphere ha one_ne_zero ?_
+    rw [← e.apply_symm_apply a, show e.symm a = 0 from Subtype.ext h0, map_zero]
+  · by_cases hm : m.degree ≤ D
+    · rw [show f.coeff m = a ⟨m, hm⟩ from coeff_basisRestrictTotalDegree_equivFun_symm D a ⟨m, hm⟩]
+      convert ((continuous_apply (⟨m, hm⟩ : {s : σ →₀ ℕ // s.degree ≤ D})).tendsto a).comp hlim
+        using 1
+      ext k
+      simp [u, v, e]
+    · rw [not_le] at hm
+      rw [coeff_eq_zero_of_mem_restrictTotalDegree (e.symm a).property hm]
+      simp [coeff_eq_zero_of_mem_restrictTotalDegree
+        ((mem_restrictTotalDegree _ _ _).2 (hdeg _)) hm]
+
+end Compactness
 
 end MvPolynomial

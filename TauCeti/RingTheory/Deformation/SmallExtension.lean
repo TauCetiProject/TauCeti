@@ -44,6 +44,9 @@ to small extensions, for instance Schlessinger's condition `(H1)` (Stacks, Lemma
   `C_Λ` with nonzero kernel is a composite of small extensions.
 * `TauCeti.Deformation.ArtinLocalAlg.multiplicativeClosure_smallExtension_iff`: a morphism with
   nonzero kernel is a composite of small extensions exactly when it is surjective.
+* `TauCeti.Deformation.ArtinLocalAlg.mem_of_surjective_of_smallExtension_le`: a class of
+  morphisms stable under composition and containing the isomorphisms and the small extensions
+  contains every surjection.
 
 ## Implementation notes
 
@@ -161,5 +164,19 @@ theorem multiplicativeClosure_smallExtension_iff {A B : ArtinLocalAlg Λ k} (f :
     (smallExtension Λ k).multiplicativeClosure f ↔ Function.Surjective f.hom.left.hom :=
   ⟨surjective_of_multiplicativeClosure_smallExtension,
     fun hf ↦ multiplicativeClosure_smallExtension f hf hker⟩
+
+/-- **Induction on surjections.** A class of morphisms of `C_Λ` that is stable under composition
+and contains the isomorphisms and the small extensions contains every surjection, since a
+surjection is either an isomorphism or a finite composite of small extensions. -/
+theorem mem_of_surjective_of_smallExtension_le (W : MorphismProperty (ArtinLocalAlg Λ k))
+    [W.IsStableUnderComposition] (hiso : MorphismProperty.isomorphisms _ ≤ W)
+    (hsmall : smallExtension Λ k ≤ W) {A B : ArtinLocalAlg Λ k} {f : B ⟶ A}
+    (hf : Function.Surjective f.hom.left.hom) : W f := by
+  by_cases hker : RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left) = ⊥
+  · exact hiso _ (isIso_of_bijective f ⟨(RingHom.injective_iff_ker_eq_bot _).mpr hker, hf⟩)
+  · have : W.IsMultiplicative :=
+      { id_mem X := hiso _ (MorphismProperty.isomorphisms.infer_property (𝟙 X)) }
+    exact (MorphismProperty.multiplicativeClosure_le_iff _ W).mpr hsmall _
+      (multiplicativeClosure_smallExtension f hf hker)
 
 end TauCeti.Deformation.ArtinLocalAlg

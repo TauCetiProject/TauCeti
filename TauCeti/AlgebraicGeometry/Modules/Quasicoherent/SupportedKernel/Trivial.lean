@@ -12,12 +12,15 @@ public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 # The supported kernel along a surjective or an empty open immersion
 
 Let `j : V ⟶ Y` be an open immersion and `N` an `𝒪_Y`-module. The two extreme cases of the
-supported kernel `ker(N ⟶ j_* (N|_V))`, the sections of `N` vanishing on `V`:
+supported kernel `ker(N ⟶ j_* (N|_V))`, the sections of `N` vanishing on `V`, and the local form
+of the first:
 
 * if `j` is surjective (its image is `Y`, as for an open cut out by the unit ideal), the unit
   `N ⟶ j_* (N|_V)` is an isomorphism, so the supported kernel is zero and the supported quotient
   is `N` itself (`isZero_supportedKernel_of_opensRange_eq_top`,
   `isIso_supportedQuotientπ_of_opensRange_eq_top`);
+* more generally, over the image of `j` every section of the supported kernel vanishes, so its
+  restriction to any open inside the image of `j` is zero (`isZero_restrict_supportedKernel`);
 * if `V` is empty (as for an open cut out by the zero ideal), every section vanishes on `V`, so
   the supported kernel is all of `N` and the supported quotient is zero
   (`isIso_supportedKernelι_of_isEmpty`, `isZero_supportedQuotient_of_isEmpty`).
@@ -39,6 +42,21 @@ theorem isZero_supportedKernel_of_opensRange_eq_top (h : j.opensRange = ⊤) :
     IsZero (N.supportedKernel j) :=
   have := isIso_restrictAdjunction_unit_app_of_opensRange_eq_top j N h
   (supportedKernel_def N j).symm ▸ isZero_kernel_of_mono _
+
+/-- **The supported kernel vanishes over the image of `j`**: its restriction to an open `W`
+contained in the image of `j` is zero, since a section over an open inside `W` that vanishes on its
+intersection with the image of `j` vanishes. -/
+theorem isZero_restrict_supportedKernel {W : Y.Opens} (hW : W ≤ j.opensRange) :
+    IsZero ((N.supportedKernel j).restrict W.ι) := by
+  refine (isZero_restrict_iff _ W).2 fun U hU ↦
+    ⟨fun a b ↦ N.supportedKernelι_app_injective j U ?_⟩
+  -- `j(j⁻¹ U) = U`, so every section of the supported kernel over `U` vanishes.
+  have hU' : j ''ᵁ (j ⁻¹ᵁ U) = U := by
+    rw [Scheme.Hom.image_preimage_eq_opensRange_inf]
+    exact inf_eq_right.2 (hU.trans hW)
+  have h0 (t : Γ(N.supportedKernel j, U)) : (N.supportedKernelι j).app U t = 0 := by
+    simpa using (N.mem_range_supportedKernelι_app_iff_of_eq j hU' le_rfl _).1 ⟨t, rfl⟩
+  rw [h0, h0]
 
 /-- **The supported quotient along a surjective open immersion is the module itself**: the
 projection `N ⟶ N.supportedQuotient j` is an isomorphism. -/
