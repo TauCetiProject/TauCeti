@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -492,7 +493,7 @@ theorem norm_inner_le_mul_re_inner_modulus (S : E →L[𝕜] F) (x : E)
   have hbb : b (b x) = T.modulus x :=
     DFunLike.congr_fun (CFC.sqrt_mul_sqrt_self T.modulus T.modulus_nonneg) x
   have e : b ((T.polarFactor†) (S x)) = (T.polarFactor†) (S (b x)) :=
-    DFunLike.congr_fun (h.cfcₙ_nnreal NNReal.sqrt).eq x
+    DFunLike.congr_fun h.cfcSqrt.eq x
   have eq : ⟪T x, S x⟫_𝕜 = ⟪b x, (T.polarFactor†) (S (b x))⟫_𝕜 := by
     rw [← T.polarFactor_modulus_apply x, ← hbb, ← adjoint_inner_right,
       ← adjoint_inner_right b, hb, e]
