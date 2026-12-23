@@ -12,17 +12,13 @@ public import TauCeti.Topology.SpecializingMap
 /-!
 # Smooth generic fibres from isolated non-smooth points
 
-For a specializing morphism, a non-smooth point above a generization of `s` specializes
-to a non-smooth point over `s`. Thus if the latter points have no strict non-smooth
-generizations in the source, the morphism is smooth over every strict generization
-of `s`. This applies in any characteristic, even when the fibre over `s` is nodal.
-Isolation inside that fibre alone would allow a curve of non-smooth points dominating
-the base.
+For a specializing morphism locally of finite presentation over an irreducible base,
+the generic fibre is smooth if the non-smooth points above one non-generic point
+have no strict non-smooth generizations in the source.
 
-For an irreducible base and a non-generic chosen point, a closed map satisfying
-this criterion is smooth over a dense open. If the base is an irreducible
-Noetherian curve the exceptional set is finite. Flatness is unnecessary since the
-argument only passes from smoothness of the morphism to smoothness of a fibre.
+If the morphism is a closed map and its smooth locus contains the generic fibre,
+it is smooth over a dense open of the base. If the base is also Noetherian of
+dimension at most one, only finitely many fibres can be non-smooth.
 -/
 
 public section

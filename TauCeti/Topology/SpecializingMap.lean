@@ -8,12 +8,14 @@ module
 public import Mathlib.Topology.Sober
 
 /-!
-# Sets stable under generalization over strict generizations
+# Specializing maps and density of the kernel image
 
-For a specializing map, if the points of the complement over `s` have no strict
-generizations in the complement, then a set stable under generalization contains every fibre over a
-strict generization of `s`. For a closed map, an open set containing the generic
-fibre contains the preimage of a dense open.
+For a specializing map, let `U` be stable under generalization. If points outside
+`U` over `s` have no strict generizations outside `U`, then `U` contains every
+fibre over a strict generization of `s`.
+
+For any map to an irreducible quasi-sober space, the kernel image of a set
+containing the generic fibre is dense.
 -/
 
 public section
@@ -23,8 +25,8 @@ open TopologicalSpace
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
 
 /-- For a specializing map and a set `U` stable under generalization, isolation among
-generizations outside `U` over `s`
-forces every point over a strict generization of `s` to belong to `U`. -/
+generizations outside `U` over `s` forces every point over a strict generization of `s`
+to belong to `U`. -/
 theorem SpecializingMap.mem_of_strict_specializes (hf : SpecializingMap f)
     {U : Set X} (hU : StableUnderGeneralization U) {s : Y}
     (h : ∀ y, f y = s → y ∉ U → ∀ x, x ⤳ y → x ≠ y → x ∈ U)
