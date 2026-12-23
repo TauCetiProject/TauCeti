@@ -41,8 +41,8 @@ morphisms. Extension by zero along an étale monomorphism also preserves Tor amp
 * `AlgebraicGeometry.Scheme.torAmplitude_smallEtaleExtensionByZero`: extension by zero.
 * `AlgebraicGeometry.Scheme.torAmplitude_constantSheaf_iff` and
   `AlgebraicGeometry.Scheme.finiteTorAmplitude_constantSheaf_iff`: constant sheaves.
-* `AlgebraicGeometry.Scheme.finiteTorAmplitude_eq_bounded`: if every `Λ`-module is flat, for
-  instance over a field, the objects of finite Tor amplitude are the bounded ones.
+* `AlgebraicGeometry.Scheme.finiteTorAmplitude_eq_bounded_of_forall_flat`: if every `Λ`-module is
+  flat, for instance over a field, the objects of finite Tor amplitude are the bounded ones.
 
 ## References
 
@@ -236,9 +236,10 @@ end Constant
 variable (X Λ) in
 /-- If every `Λ`-module is flat, for instance if `Λ` is a field, then the objects of `D(X, Λ)` of
 finite Tor amplitude are the bounded ones. -/
-theorem finiteTorAmplitude_eq_bounded [∀ M : ModuleCat.{u} Λ, Module.Flat Λ M] :
+theorem finiteTorAmplitude_eq_bounded_of_forall_flat
+    [∀ M : ModuleCat.{u} Λ, Module.Flat Λ M] :
     finiteTorAmplitude (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) = TStructure.t.bounded :=
   have := preservesFiniteLimits_tensorLeft_of_forall_flat (S := X) (Λ := Λ)
-  finiteTorAmplitude_eq_bounded_of_forall_flat
+  DerivedCategory.finiteTorAmplitude_eq_bounded_of_forall_flat
 
 end AlgebraicGeometry.Scheme

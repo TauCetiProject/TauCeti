@@ -40,8 +40,8 @@ sheaf of `ℤ/4`-modules, but not of finite Tor amplitude; see
 * `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_smallEtalePullback` and
   `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_smallEtaleExtensionByZero`: inverse
   images and extension by zero.
-* `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_eq_boundedConstructible`: if every
-  `Λ`-module is flat, for instance over a field, `Dᵇ_ctf(X, Λ)` is `Dᵇ_c(X, Λ)`.
+* `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_eq_boundedConstructible_of_forall_flat`:
+  if every `Λ`-module is flat, for instance over a field, `Dᵇ_ctf(X, Λ)` is `Dᵇ_c(X, Λ)`.
 * `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_constantSheaf_iff`: on a nonempty scheme,
   the constant sheaf on a finitely generated module `M` is in `Dᵇ_ctf(X, Λ)` if and only if `M` has
   finite Tor amplitude.
@@ -115,10 +115,11 @@ instance isTriangulated_boundedConstructibleFiniteTor [IsNoetherianRing Λ] :
 
 /-- If every `Λ`-module is flat, for instance if `Λ` is a field, then every object of `Dᵇ_c(X, Λ)`
 is in `Dᵇ_ctf(X, Λ)`. -/
-theorem boundedConstructibleFiniteTor_eq_boundedConstructible
+theorem boundedConstructibleFiniteTor_eq_boundedConstructible_of_forall_flat
     [∀ M : ModuleCat.{u} Λ, Module.Flat Λ M] :
     X.boundedConstructibleFiniteTor Λ = X.boundedConstructible Λ := by
-  rw [boundedConstructibleFiniteTor_def, finiteTorAmplitude_eq_bounded, inf_eq_left]
+  rw [boundedConstructibleFiniteTor_def, finiteTorAmplitude_eq_bounded_of_forall_flat,
+    inf_eq_left]
   exact fun _ h ↦ (boundedConstructible_iff.1 h).1
 
 variable {X Λ}
