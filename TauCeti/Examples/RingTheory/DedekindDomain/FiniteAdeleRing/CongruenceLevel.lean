@@ -43,7 +43,8 @@ theorem upperRightHom_one_mem_level1 (N : Ideal R) :
 `K(N)`: its entry `b = 1` is not in `NÔ`. -/
 theorem upperRightHom_one_notMem_principalLevel {N : Ideal R} (hN₀ : N ≠ ⊥) (hN : N ≠ ⊤) :
     upperRightHom (1 : 𝔸ᶠ[R, K]) ∉ principalLevel K (Fin 2) N := by
-  rw [← map_one (algebraMap R 𝔸ᶠ[R, K]), upperRightHom_algebraMap_mem_principalLevel_iff hN₀]
+  rw [← map_one (algebraMap R 𝔸ᶠ[R, K]),
+    upperRightHom_algebraMap_mem_principalLevel_iff (.inl hN₀)]
   exact (Ideal.ne_top_iff_one N).mp hN
 
 /-- When `R` is not a field and has finite residue fields, the principal level `K(0) = {1}` is not

@@ -31,8 +31,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   principal ideals `r R` and `M R`.
 * `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_completedIdeal_iff`: for `N ≠ ⊥`, or for every
   `N` when `R` is not a field, the rational points of `NÔ` are the elements of `N`.
-* `IsDedekindDomain.FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal`: for
-  `N ≠ ⊥`, the elements of `K` whose diagonal image lies in `NÔ` come from `N`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal`: under
+  the same hypothesis, the elements of `K` whose diagonal image lies in `NÔ` come from `N`.
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal_prod_eq_iInf`: the completion of a product of
   pairwise coprime ideals is the intersection of the completions.
 * `IsDedekindDomain.FiniteAdeleRing.coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal`: an integral
@@ -230,15 +230,15 @@ theorem algebraMap_mem_completedIdeal_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ I
   rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, Subalgebra.coe_algebraMap,
     algebraMap_mem_finiteAdelicIdeal_mk0_iff hN]
 
-/-- For `N ≠ ⊥`, an element of `K` whose diagonal image in the finite adeles lies in `NÔ` is the
-image of an element of `N`: `K ∩ NÔ = N`. -/
-theorem exists_mem_algebraMap_eq_of_mem_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) {x : K}
-    {c : integralAdeles R K} (hc : c ∈ completedIdeal K N)
+/-- If `N ≠ ⊥` or `R` is not a field, an element of `K` whose diagonal image in the finite adeles
+lies in `NÔ` is the image of an element of `N`: `K ∩ NÔ = N`. -/
+theorem exists_mem_algebraMap_eq_of_mem_completedIdeal {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {x : K} {c : integralAdeles R K} (hc : c ∈ completedIdeal K N)
     (hx : (c : 𝔸ᶠ[R, K]) = algebraMap K 𝔸ᶠ[R, K] x) : ∃ r ∈ N, algebraMap R K r = x := by
   obtain ⟨r, rfl⟩ := (algebraMap_mem_integralAdeles_iff (R := R) x).mp (hx ▸ c.property)
   have hrc : algebraMap R (integralAdeles R K) r = c :=
     Subtype.ext (by rw [hx, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K])
-  exact ⟨r, (algebraMap_mem_completedIdeal_iff (.inl hN)).mp (hrc ▸ hc), rfl⟩
+  exact ⟨r, (algebraMap_mem_completedIdeal_iff hN).mp (hrc ▸ hc), rfl⟩
 
 variable (K) in
 /-- The completion of a finite product of pairwise coprime ideals is the intersection of their
@@ -251,14 +251,14 @@ theorem completedIdeal_prod_eq_iInf {ι : Type*} {s : Finset ι} {N : ι → Ide
   exact Ideal.prod_eq_iInf_of_pairwise_isCoprime fun i hi j hj hij ↦ (hN hi hj hij).map _
 
 variable (K) in
-/-- For `N ≠ ⊥`, pulling `NÔ` back along the diagonal map recovers `N`. -/
-theorem comap_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
+/-- If `N ≠ ⊥` or `R` is not a field, pulling `NÔ` back along the diagonal map recovers `N`. -/
+theorem comap_completedIdeal {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R) :
     (completedIdeal K N).comap (algebraMap R (integralAdeles R K)) = N :=
-  Ideal.ext fun _ ↦ algebraMap_mem_completedIdeal_iff (.inl hN)
+  Ideal.ext fun _ ↦ algebraMap_mem_completedIdeal_iff hN
 
 variable (K) in
-/-- For `N ≠ ⊥`, the kernel of the diagonal map `R → Ô ⧸ NÔ` is `N`. -/
-theorem ker_quotientMk_comp_algebraMap {N : Ideal R} (hN : N ≠ ⊥) :
+/-- If `N ≠ ⊥` or `R` is not a field, the kernel of the diagonal map `R → Ô ⧸ NÔ` is `N`. -/
+theorem ker_quotientMk_comp_algebraMap {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R) :
     RingHom.ker ((Ideal.Quotient.mk (completedIdeal K N)).comp
       (algebraMap R (integralAdeles R K))) = N := by
   rw [← RingHom.comap_ker, Ideal.mk_ker, comap_completedIdeal K hN]
@@ -276,7 +276,7 @@ variable (K) in
 /-- For `N ≠ ⊥`, the diagonal map induces a ring isomorphism `R ⧸ N ≃ Ô ⧸ NÔ`. -/
 def quotientEquivQuotientCompletedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
     R ⧸ N ≃+* integralAdeles R K ⧸ completedIdeal K N :=
-  (Ideal.quotEquivOfEq (ker_quotientMk_comp_algebraMap K hN).symm).trans
+  (Ideal.quotEquivOfEq (ker_quotientMk_comp_algebraMap K (.inl hN)).symm).trans
     (RingHom.quotientKerEquivOfSurjective (quotientMk_comp_algebraMap_surjective K hN))
 
 /-- The isomorphism `R ⧸ N ≃ Ô ⧸ NÔ` is induced by the diagonal map. -/

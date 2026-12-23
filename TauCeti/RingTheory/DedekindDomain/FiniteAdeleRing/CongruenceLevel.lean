@@ -432,12 +432,13 @@ theorem upperRightHom_mem_principalLevel_iff {b : 𝔸ᶠ[R, K]} (hb : b ∈ int
   fin_cases i <;> fin_cases j <;> simp [h]
 
 open Matrix.GeneralLinearGroup in
-/-- For a nonzero ideal `N` and `r ∈ R`, the unipotent matrix `[[1, r], [0, 1]]` lies in `K(N)`
-exactly when `r ∈ N`. -/
-theorem upperRightHom_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN₀ : N ≠ ⊥) {r : R} :
+/-- If `N ≠ ⊥` or `R` is not a field, then for `r ∈ R` the unipotent matrix `[[1, r], [0, 1]]`
+lies in `K(N)` exactly when `r ∈ N`. -/
+theorem upperRightHom_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {r : R} :
     upperRightHom (algebraMap R 𝔸ᶠ[R, K] r) ∈ principalLevel K (Fin 2) N ↔ r ∈ N := by
   rw [upperRightHom_mem_principalLevel_iff ((integralAdeles R K).algebraMap_mem r)]
-  exact algebraMap_mem_completedIdeal_iff (.inl hN₀)
+  exact algebraMap_mem_completedIdeal_iff hN
 
 variable (K ι)
 

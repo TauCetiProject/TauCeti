@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Adelic
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -209,11 +208,8 @@ theorem map_Gamma_le_componentGroup {U : Subgroup (GL (Fin 2) (FiniteAdeleRing �
     (CongruenceSubgroup.Gamma M).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) ≤
       componentGroup U g := by
   rintro _ ⟨γ, hγ, rfl⟩
-  have hmem : ∀ i j, (γ.toGL : Matrix (Fin 2) (Fin 2) ℤ) i j -
-      (1 : Matrix (Fin 2) (Fin 2) ℤ) i j ∈ Ideal.span {(M : ℤ)} := by
-    obtain ⟨h00, h01, h10, h11⟩ := CongruenceSubgroup.mem_Gamma_iff_dvd.mp hγ
-    simp [Fin.forall_fin_two, Ideal.mem_span_singleton, h00, h01, h10, h11]
-  exact mapGL_mem_componentGroup_iff.mpr (h (map_algebraMap_mem_principalLevel hmem))
+  exact mapGL_mem_componentGroup_iff.mpr
+    (h ((map_algebraMap_mem_principalLevel_iff_mem_Gamma γ).2 hγ))
 
 /-- **At principal level `N`, the elements of `SL₂(ℤ)` in `Γ_{1,K(N)}` are those of
 `Γ(N)`**: an element of `SL₂(ℤ)` lies in `Γ_{1,K(N)}` exactly when it lies in the principal
