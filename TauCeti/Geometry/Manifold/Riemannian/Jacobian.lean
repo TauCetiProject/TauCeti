@@ -266,8 +266,9 @@ private theorem volumeForm_map_linearEquivAt_symm (o : Manifold.Orientation I M 
       ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx).symm) =
         chartFrameVolume o σ x₀ x := by
   rw [chartFrameVolume_def, riemannianVolumeForm_apply]
-  -- `Trivialization.basisAt` is by definition the image of the basis under `linearEquivAt.symm`.
-  exact congrArg _ (coe_basisAt_reindex_eq_chartLocalFrame σ x₀ hx)
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [Basis.map_apply, Basis.reindex_apply, Trivialization.linearEquivAt_symm_apply,
+    chartLocalFrame_eq_symmL, Trivialization.symmL_apply _ hx]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] gM gN in
 /-- The determinant of a coordinate expression, followed by an identification `C` of the model
