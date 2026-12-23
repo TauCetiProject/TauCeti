@@ -69,6 +69,7 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.l2_opNorm_submatrix_le` and `Matrix.l2_opNorm_submatrix_one_le`: restricting rows and
   columns along injective maps does not increase the operator norm; in particular, a submatrix of
   the identity along injective maps has operator norm at most one.
+* `Matrix.l2_opNorm_submatrix_sub_one_le`: a principal submatrix is as close to `1` as the matrix.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
   operator norm at most the sum of the norms of its off-diagonal blocks;
   `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
@@ -338,6 +339,15 @@ theorem l2_opNorm_submatrix_le {l m o : Type*} [Fintype l] [Fintype m] [Fintype 
       exacts [l2_opNorm_submatrix_one_le he Function.injective_id,
         l2_opNorm_submatrix_one_le hf Function.injective_id]
     _ = ‖A‖ := by ring
+
+/-- Restricting a square matrix to the same rows and columns along an injective map does not move
+it away from `1`: `‖M.submatrix e e - 1‖ ≤ ‖M - 1‖`. -/
+theorem l2_opNorm_submatrix_sub_one_le {l : Type*} [Fintype l] [DecidableEq l] (M : Matrix n n 𝕜)
+    {e : l → n} (he : Function.Injective e) : ‖M.submatrix e e - 1‖ ≤ ‖M - 1‖ := by
+  have heq : M.submatrix e e - 1 = (M - 1).submatrix e e := by
+    simp only [submatrix_sub, Pi.sub_apply, submatrix_one _ he]
+  rw [heq]
+  exact l2_opNorm_submatrix_le (M - 1) he he
 
 /-- A square block matrix with zero diagonal blocks has operator norm at most the sum of the
 norms of its off-diagonal blocks: it is the sum of the two blocks, each placed by partial
