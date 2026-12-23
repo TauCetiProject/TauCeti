@@ -73,17 +73,17 @@ local notation "U'" => QuantizedEnvelopingAlgebra D
 /-- The map `f_R → U_R`, `θᵢ ↦ Eᵢ`. -/
 private def positiveToForm : H₀ →ₐ[𝓡] localizedForm D K :=
   (localizedPositiveHalf D K).codRestrict _ fun x =>
-    localizedPositive_le_localizedForm D K (range_localizedPositiveHalf D K ▸ ⟨x, rfl⟩)
+    localizedFormPositive_le_localizedForm D K (range_localizedPositiveHalf D K ▸ ⟨x, rfl⟩)
 
 /-- The map `f_R → U_R`, `θᵢ ↦ Fᵢ`. -/
 private def negativeToForm : H₀ →ₐ[𝓡] localizedForm D K :=
   (localizedNegativeHalf D K).codRestrict _ fun x =>
-    localizedNegative_le_localizedForm D K (range_localizedNegativeHalf D K ▸ ⟨x, rfl⟩)
+    localizedFormNegative_le_localizedForm D K (range_localizedNegativeHalf D K ▸ ⟨x, rfl⟩)
 
 /-- The map `R[Y] → U_R`, `e_y ↦ K_y`. -/
 private def torusToForm : AddMonoidAlgebra 𝓡 Y →ₐ[𝓡] localizedForm D K :=
   (localizedTorusAlgHom D K).codRestrict _ fun a =>
-    localizedTorus_le_localizedForm D K (range_localizedTorusAlgHom D K ▸ ⟨a, rfl⟩)
+    localizedFormTorus_le_localizedForm D K (range_localizedTorusAlgHom D K ▸ ⟨a, rfl⟩)
 
 private theorem positiveToForm_generator (i : ι) :
     positiveToForm D K (halfGenerator χ₀ h₀ i) = ⟨e D v i, e_mem_localizedForm D K i⟩ :=

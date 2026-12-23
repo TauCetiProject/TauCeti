@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Integral.Form
 
-import Mathlib.LinearAlgebra.DirectSum.Basis
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Integral.Comparison
 import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
@@ -24,7 +23,8 @@ of `v`, which is the scalar extension along `R → K`.
 * `halfSpecialize`: the map `f_R → f_K`.
 * `halfSpecialize_injective`: it is injective when `R` embeds in `K`.
 * `isBaseChange_halfSpecialize`: it is the scalar extension along `R → K`.
-* `f_R` is a free `R`-module.
+* `lift_eq_zero_of_mem_halfRadical`: an `R`-algebra map from `f_R` to a `K`-algebra kills the
+  radical of Lusztig's form over `K`.
 -/
 
 public section
@@ -40,18 +40,6 @@ variable {I X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum I X 
 local notation "𝓡" => SerreCoefficientRing
 local notation "χ₀" => braiding D
 local notation "h₀" => braiding_symm D
-
-/-- The localized integral form is a free module over the localized coefficient ring. -/
-instance : Module.Free 𝓡 (halfIntegralForm D) := by
-  have (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
-    .of_equiv (((Submodule.equivMapOfInjective (halfIntegralForm D).val.toLinearMap
-      Subtype.val_injective _).trans
-        (LinearEquiv.ofEq _ _ (map_halfIntegralGradedPiece D ν))).symm)
-  exact .of_equiv (DirectSum.decomposeLinearEquiv (halfIntegralGradedPiece D)).symm
-
-/-- The half algebra over the localized coefficient ring is a free module. -/
-instance : Module.Free 𝓡 (Half χ₀ h₀) :=
-  .of_equiv (halfIntegralFormEquiv D).symm.toLinearEquiv
 
 variable (K : Type*) [Field K] [Algebra 𝓡 K]
 
@@ -84,5 +72,22 @@ theorem isBaseChange_halfSpecialize : IsBaseChange K (halfSpecialize D K).toLine
   have h : (e.toAlgHom.restrictScalars 𝓡).comp Algebra.TensorProduct.includeRight =
       halfSpecialize D K := half_algHom_ext_generators χ₀ h₀ fun i => by simp [e]
   exact IsBaseChange.of_equiv e.toLinearEquiv fun x => DFunLike.congr_fun h x
+
+variable {D K} in
+/-- Let `φ` be an `R`-algebra map from the half algebra over `R` to a `K`-algebra, sending the
+generators to `x`. Then every element of the radical of Lusztig's form over `K` vanishes at `x`. -/
+theorem lift_eq_zero_of_mem_halfRadical {A : Type*} [Ring A] [Algebra 𝓡 A] [Algebra K A]
+    [IsScalarTower 𝓡 K A] (φ : Half χ₀ h₀ →ₐ[𝓡] A) {x : I → A}
+    (hφ : ∀ i, φ (halfGenerator χ₀ h₀ i) = x i) {r : FreeAlgebra K I} (hr : r ∈ halfRadical χC) :
+    FreeAlgebra.lift K x r = 0 := by
+  let g : Half χC hC →ₐ[K] A :=
+    (AlgHom.liftEquiv 𝓡 K _ _ φ).comp (isBaseChange_halfSpecialize D K).algEquiv.symm.toAlgHom
+  have hg : g.comp (halfMk χC hC) = FreeAlgebra.lift K x := by
+    refine FreeAlgebra.hom_ext (funext fun i => ?_)
+    have hi : (isBaseChange_halfSpecialize D K).algEquiv.symm (halfGenerator χC hC i) =
+        1 ⊗ₜ halfGenerator χ₀ h₀ i := by
+      rw [← halfSpecialize_generator D K i, IsBaseChange.algEquiv_symm_apply]
+    simp [g, hi, hφ]
+  rw [← hg, AlgHom.comp_apply, (halfMk_eq_zero_iff _ _ r).2 hr, map_zero]
 
 end TauCeti.SerreCoefficientRing

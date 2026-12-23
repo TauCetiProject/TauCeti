@@ -237,25 +237,13 @@ theorem algebraMap_parameter_ne_zero :
     algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ≠ 0 :=
   (isGenericQuantumParameter_apply_parameter (algebraMap SerreCoefficientRing K)).ne_zero
 
-/-- The algebra map to a field commutes with integer powers of the parameter. -/
-theorem algebraMap_parameter_zpow (n : ℤ) :
-    algebraMap SerreCoefficientRing K ((parameter ^ n : SerreCoefficientRingˣ)) =
-      algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ n := calc
-  _ = ((Units.map (algebraMap SerreCoefficientRing K : SerreCoefficientRing →* K)
-        parameter ^ n : Kˣ) : K) := by
-    simp only [← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-  _ = _ := by simp only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass]
-
 /-- The algebra map to a field sends the inverse of `vⁿ - v⁻ⁿ` to the inverse of its image. -/
 theorem algebraMap_inv_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
     algebraMap SerreCoefficientRing K
         ((isUnit_parameter_pow_sub_inv hn).unit⁻¹ : SerreCoefficientRingˣ) =
       (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ n -
         (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ n)⁻¹)⁻¹ := by
-  have h := algebraMap_parameter_zpow (K := K) n
-  have h' := algebraMap_parameter_zpow (K := K) (-n)
-  simp only [zpow_neg, zpow_natCast] at h h'
-  rw [map_units_inv, IsUnit.unit_spec, map_sub, h, h']
+  rw [map_units_inv, IsUnit.unit_spec, map_sub, map_units_inv, Units.val_pow_eq_pow_val, map_pow]
 
 end AlgebraMap
 
