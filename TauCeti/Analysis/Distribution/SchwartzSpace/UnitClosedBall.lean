@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 # The Schwartz closed unit ball
 
 This file defines the seminorm-normalized closed unit ball `schwartzUnitClosedBall E G N` of
-Schwartz functions, used to normalize test functions in the grand maximal function. It is strictly
-larger than Stein's class `𝔉_N` (given by `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 1` for
-`m ≤ N`) but comparable to it: it contains `𝔉_N`
+Schwartz functions, used to normalize test functions in the grand maximal function. It contains
+Stein's class `𝔉_N` (given by `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 1` for
+`m ≤ N`) and is comparable to it: it contains `𝔉_N`
 (`mem_schwartzUnitClosedBall_of_one_add_norm_pow_mul_norm_iteratedFDeriv_le`) and is contained
 in `2 ^ N • 𝔉_N` (`one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_mem_schwartzUnitClosedBall`).
 
@@ -41,7 +41,7 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- The seminorm-normalized closed unit ball of `𝓢(E, G)`: the closed unit ball of the finite
-supremum of `schwartzSeminormFamily ℝ E G` over `k, m ≤ N`. It strictly contains Stein's `𝔉_N`
+supremum of `schwartzSeminormFamily ℝ E G` over `k, m ≤ N`. It contains Stein's `𝔉_N`
 and is contained in `2 ^ N • 𝔉_N`, see
 `mem_schwartzUnitClosedBall_of_one_add_norm_pow_mul_norm_iteratedFDeriv_le` and
 `one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_mem_schwartzUnitClosedBall`. -/

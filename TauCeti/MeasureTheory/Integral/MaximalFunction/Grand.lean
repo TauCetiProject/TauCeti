@@ -20,7 +20,7 @@ aperture-one nontangential smooth maximal function
   `𝓜_N f x = ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, M^*_{1, φ} f x`,
 with its defining equation, supremum and strict-superlevel characterizations, algebraic properties,
 and antitonicity in `N`. Since `schwartzUnitClosedBall` contains Stein's `𝔉_N` and lies in
-`2 ^ N • 𝔉_N`, `𝓜_N` is comparable to (not equal to) Stein's grand maximal function within a
+`2 ^ N • 𝔉_N`, `𝓜_N` is comparable to Stein's grand maximal function within a
 factor `2 ^ N`.
 
 ## References
@@ -42,7 +42,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 /-- The **grand maximal function** of order `N`:
 `𝓜_N f x = ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, M^*_{1, φ} f x`, the supremum over the
 seminorm-normalized ball. It is comparable to Stein's grand maximal function within a factor
-`2 ^ N`, not equal to it. -/
+`2 ^ N`. -/
 def grandMaximalFunction (μ : Measure E) (N : ℕ) (f : E → F) (x : E) : ℝ≥0∞ :=
   ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x
 
