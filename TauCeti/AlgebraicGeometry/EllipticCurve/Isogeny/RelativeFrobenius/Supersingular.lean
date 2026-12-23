@@ -18,6 +18,8 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RelativeFrobenius.Naturality
 -- Proof-only: embeddings agreeing on `[p]^* F(W)` differ by `p`-torsion at the generic point.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
+-- Proof-only: an isogeny factors through `F^n` exactly when `p ^ n` divides its inseparable degree.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RelativeFrobenius.Factorisation
 
 /-!
 # Supersingularity and the Verschiebung
@@ -47,6 +49,11 @@ Both implications go through the separable degree of `[p]`.
 Since `[p] = V ∘ F_{W/K}` with `F_{W/K}` purely inseparable, `[p]` and `V` have the same
 separable degree, which connects the two.
 
+Reading pure inseparability through the factorisation theorem (Silverman II.2.12), `W` is
+supersingular exactly when multiplication by `p ^ k`, for any `k ≠ 0`, factors through the
+`p ^ (2k)`-power relative Frobenius `F^(2k) : W → W⁽ᵖ²ᵏ⁾`. Both isogenies have degree `p ^ (2k)`,
+so the factor `W⁽ᵖ²ᵏ⁾ → W` then has degree one.
+
 The same comparison bounds the `p`-torsion of `W` over `K` itself: the kernel of `[p]` has at most
 as many points as its separable degree, which is at most `deg V = p`. So `E[p]` is either zero or
 cyclic of order `p`, and it is the latter over an algebraically closed field exactly when `W` is
@@ -60,6 +67,8 @@ is not étale where the characteristic divides `n`.
 * `WeierstrassCurve.isSupersingular_iff_separableDegree_mulByIntIsogenyOfNeZero_eq_one` and
   `WeierstrassCurve.isSupersingular_iff_separableDegree_mulByIntIsogenyOfNeZero_pow_eq_one`: `W`
   is supersingular exactly when `[p]`, or any `[p ^ k]` with `k ≠ 0`, has separable degree `1`.
+* `WeierstrassCurve.isSupersingular_iff_existsUnique_comp_iterateRelativeFrobeniusIsogeny_eq`:
+  for `k ≠ 0`, `W` is supersingular exactly when `[p ^ k] = v ∘ F^(2k)` for a (unique) isogeny `v`.
 * `WeierstrassCurve.isSupersingular_iff_isPurelyInseparable_verschiebungIsogeny`: `W` is
   supersingular exactly when its Verschiebung is purely inseparable.
 * `WeierstrassCurve.isOrdinary_iff_isSeparable_verschiebungIsogeny`: in characteristic `p > 0`,
@@ -76,7 +85,8 @@ is not étale where the characteristic divides `n`.
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.6.1, III.6.4 and V.3.1.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], II.2.12, III.6.1, III.6.4
+  and V.3.1.
 -/
 
 public section
@@ -180,6 +190,35 @@ theorem isSupersingular_iff_separableDegree_mulByIntIsogenyOfNeZero_pow_eq_one {
   rw [separableDegree_mulByIntIsogenyOfNeZero_pow _ (mod_cast expChar_ne_zero K p), Nat.pow_eq_one,
     or_iff_left hk,
     isSupersingular_iff_separableDegree_mulByIntIsogenyOfNeZero_eq_one]
+
+/-- **Supersingularity is factorisation of `[p ^ k]` through `F^(2k)`**: for `k ≠ 0`, `W` is
+supersingular exactly when `[p ^ k] = v ∘ F^(2k)` for an isogeny `v : W⁽ᵖ²ᵏ⁾ → W`, which is then
+unique. Both sides say that `[p ^ k]`, of degree `p ^ (2k)`, is purely inseparable
+(Silverman II.2.12 and V.3.1). -/
+theorem isSupersingular_iff_existsUnique_comp_iterateRelativeFrobeniusIsogeny_eq {k : ℕ}
+    (hk : k ≠ 0) :
+    W.IsSupersingular p ↔
+      ∃! v : TauCeti.Isogeny (W.map (iterateFrobenius K p (2 * k))).toAffine W.toAffine,
+        v.comp (iterateRelativeFrobeniusIsogeny p W.toAffine (2 * k)) =
+          mulByIntIsogenyOfNeZero W.toAffine
+            (pow_ne_zero k (mod_cast expChar_ne_zero K p : (p : ℤ) ≠ 0)) := by
+  rw [existsUnique_comp_iterateRelativeFrobeniusIsogeny_eq_iff,
+    isSupersingular_iff_separableDegree_mulByIntIsogenyOfNeZero_pow_eq_one p W hk]
+  -- the separable and inseparable degrees of `[p ^ k]` multiply to `p ^ (2k)`
+  have h := separableDegree_mul_inseparableDegree (mulByIntIsogenyOfNeZero W.toAffine
+    (pow_ne_zero k (mod_cast expChar_ne_zero K p : (p : ℤ) ≠ 0)))
+  rw [degree_mulByIntIsogenyOfNeZero_natCast_pow] at h
+  constructor
+  · intro h1
+    rw [h1, one_mul] at h
+    rw [h]
+  · rintro ⟨c, hc⟩
+    rw [hc] at h
+    refine Nat.eq_one_of_mul_eq_one_right (n := c)
+      (Nat.eq_of_mul_eq_mul_left (expChar_pow_pos K p (2 * k)) ?_)
+    rw [mul_one]
+    nth_rw 2 [← h]
+    ring
 
 /-- **Supersingularity is pure inseparability of the Verschiebung**: `W` is supersingular exactly
 when `V : W⁽ᵖ⁾ → W`, the dual of relative Frobenius, is purely inseparable (Silverman V.3.1). -/
