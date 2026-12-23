@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.LinearAlgebra.Projectivization.Independence
 
 /-!
-# Independence of projective points under injective linear maps
+# Independence of projective points under injective linear maps and linear actions
 
 A family of points `[v i]` of a projective space is independent exactly when the vectors `v i`
 are linearly independent, whatever representatives are chosen
 (`Projectivization.independent_mk_iff`). Consequently an injective linear map `f` preserves
 and reflects independence of families of points (`Projectivization.independent_map_iff`): the
-image family `[f (v i)]` is independent exactly when `[v i]` is. For instance, the general linear
-group of a vector space preserves independence of points of its projective space.
+image family `[f (v i)]` is independent exactly when `[v i]` is. In particular a group acting
+linearly on `V`, such as the general or special linear group, preserves and reflects independence
+of families of points of `ℙ K V` (`Projectivization.independent_smul_iff`), so no such group can
+carry an independent family to a dependent one. An independent family of points is injective
+(`Projectivization.Independent.injective`).
 -/
 
 public section
@@ -39,6 +43,10 @@ theorem independent_mk_iff {v : ι → V} (hv : ∀ i, v i ≠ 0) :
     exact ha i
   simpa using h'.units_smul a⁻¹
 
+/-- The points of an independent family are pairwise distinct. -/
+theorem Independent.injective {x : ι → ℙ K V} (hx : Independent x) : Function.Injective x :=
+  (independent_iff.1 hx).injective.of_comp
+
 variable {W : Type*} [AddCommGroup W] [Module K W]
 
 /-- An injective linear map preserves and reflects independence of families of points of
@@ -52,5 +60,19 @@ theorem independent_map_iff {f : V →ₗ[K] W} (hf : Function.Injective f) {x :
   simp only [map_mk]
   rw [independent_mk_iff hfx, independent_mk_iff fun i ↦ (x i).rep_ne_zero]
   exact f.linearIndependent_iff_of_injOn hf.injOn
+
+/-- A group acting linearly on `V` preserves and reflects independence of families of points of
+`ℙ K V`. -/
+@[simp]
+theorem independent_smul_iff {G : Type*} [Group G] [DistribMulAction G V] [SMulCommClass G K V]
+    (g : G) {x : ι → ℙ K V} : Independent (g • x) ↔ Independent x := by
+  -- The action of `g` is the projective map of the linear equivalence `v ↦ g • v`.
+  have hg : g • x = fun i ↦ (x i).map (DistribMulAction.toLinearEquiv K V g).toLinearMap
+      (DistribMulAction.toLinearEquiv K V g).injective := by
+    funext i
+    rw [Pi.smul_apply]
+    induction x i using Projectivization.ind with | h v hv =>
+    simp only [smul_mk, map_mk, LinearEquiv.coe_toLinearMap, DistribMulAction.toLinearEquiv_apply]
+  rw [hg, independent_map_iff]
 
 end Projectivization
