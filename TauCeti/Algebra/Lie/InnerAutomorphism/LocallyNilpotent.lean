@@ -23,15 +23,15 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieModule Module.End
+open LieAlgebra Module.End
 
 /-- If `ad x` is locally nilpotent, the inner automorphism `exp (ad x)` is the exponential of the
 locally nilpotent operator `ad x`. -/
 theorem expAd_apply_eq_locallyNilpotentExp {K L : Type*} [CommRing K] [LieRing L]
     [LieAlgebra K L] [LieAlgebra ℚ L] (x : L) (hx : ∀ y, ∃ k, (ad K L x ^ k) y = 0) (y : L) :
-    expAd x hx y = locallyNilpotentExp (toEnd K L L x) hx y := by
+    expAd x hx y = locallyNilpotentExp (ad K L x) hx y := by
   obtain ⟨k, hk⟩ := hx y
   exact (expAd_apply_eq_sum hx hk).trans
-    (locallyNilpotentExp_apply_eq_sum (toEnd K L L x) hx hk).symm
+    (locallyNilpotentExp_apply_eq_sum (ad K L x) hx hk).symm
 
 end TauCeti

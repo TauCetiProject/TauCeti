@@ -45,8 +45,9 @@ theorem lie_f_pow_succ_toEnd_e_zsmul (t : IsSl2Triple h e f) {c : ℤ}
     ⁅f, (toEnd K L M e ^ (k + 1)) u⁆ = (((k : ℤ) + 1) * (-c - k)) • (toEnd K L M e ^ k) u := by
   rw [t.lie_f_pow_succ_toEnd_e (R := K) (μ := (c : K)) (by rw [hh, Int.cast_smul_eq_zsmul]) hf k,
     ← Int.cast_smul_eq_zsmul K]
+  congr 1
   push_cast
-  rfl
+  ring
 
 variable (K) in
 /-- **The end of a weight string.** Let `M` be a representation without additive torsion. If `u` has
@@ -66,11 +67,14 @@ theorem pow_toEnd_e_apply_eq_zero [HasUniqueDiv M] (t : IsSl2Triple h e f)
         push_cast
         ring
       lie_e := by rw [t.lie_f_pow_succ_toEnd_e_zsmul hh' hf]; simp }
+  have hpow (k : ℕ) (x : M) : (toEnd ℤ L M e ^ k) x = (toEnd K L M e ^ k) x := by
+    induction k with
+    | zero => rw [pow_zero, pow_zero, one_apply_eq_self, one_apply_eq_self]
+    | succ k ih =>
+      rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ih, toEnd_apply_apply,
+        toEnd_apply_apply]
   obtain ⟨k, hk⟩ := he
   have hk' : (toEnd ℤ L M e ^ k) ((toEnd K L M e ^ (n + 1)) u) = 0 := by
-    have hpow (x : M) : (toEnd ℤ L M e ^ k) x = (toEnd K L M e ^ k) x := by
-      simp only [pow_apply_eq_iterate]
-      rfl
     rw [hpow, ← mul_apply_eq_comp, ← pow_add, add_comm, pow_add, mul_apply_eq_comp, hk, map_zero]
   obtain ⟨m, hm⟩ := hP.exists_nat_of_pow_toEnd_f_eq_zero hk'
   omega
