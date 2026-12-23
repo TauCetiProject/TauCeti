@@ -6,8 +6,10 @@ Authors: the Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Data.Finsupp.Prod
 
 /-!
 # Prescribed matrix marginals
@@ -19,7 +21,9 @@ These sums bound the entries of a nonnegative matrix and determine its cost when
 entry's unit cost splits into a row price and a column price.
 
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
-rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`).
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a finitely
+supported function on a product, read as a matrix, are its push-forwards along the two projections
+(`Matrix.hasMarginals_of_iff_mapDomain`).
 -/
 
 public section
@@ -57,6 +61,13 @@ theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintyp
   simp only [hasMarginals_def, submatrix_apply, Function.comp_apply]
   exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
     (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
+
+/-- A function on `ι × κ`, as a matrix, has row sums `a` and column sums `b` exactly when these are
+its push-forwards along the two projections. -/
+theorem hasMarginals_of_iff_mapDomain [AddCommMonoid R] {P : ι × κ →₀ R} {a : ι → R} {b : κ → R} :
+    (Matrix.of fun i j => P (i, j)).HasMarginals a b ↔
+      ⇑(P.mapDomain Prod.fst) = a ∧ ⇑(P.mapDomain Prod.snd) = b := by
+  simp [funext_iff, Finsupp.mapDomain_fst_apply, Finsupp.mapDomain_snd_apply]
 
 /-- The transport polytope of `a` and `b` consists of the nonnegative matrices with row sums
 `a` and column sums `b`. For real probability marginals, `TauCeti.RealPlans μ ν` describes
