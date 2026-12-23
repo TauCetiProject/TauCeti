@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Scheme
+public import Mathlib.AlgebraicGeometry.SpreadingOut
 
 /-!
-# Extensionality of scheme morphisms through `appLE`
+# Extensionality of scheme morphisms
 
 Mathlib's `AlgebraicGeometry.Scheme.Hom.ext` compares two morphisms of schemes with the same
 underlying map through their maps `app` on sections, up to an `eqToHom` restriction. This file
-states the same criterion through the maps `appLE`, which avoids that restriction.
+states the same criterion through the maps `appLE`, which avoids that restriction. It also compares
+two morphisms through their restrictions to the spectra of the local rings of the source.
 
 ## Main results
 
@@ -25,6 +26,8 @@ states the same criterion through the maps `appLE`, which avoids that restrictio
 * `AlgebraicGeometry.Scheme.Hom.appLE_appLE_eq_app`: composing maps `appLE` of `g` and `f` gives
   the map `app` of `f ≫ g`, the form in which the hypothesis of `ext_of_appLE` arises for a
   composite.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_forall_fromSpecStalk`: two morphisms from a locally
+  Noetherian or an integral scheme agree if they agree on the spectrum of every local ring.
 -/
 
 public section
@@ -65,5 +68,13 @@ theorem appLE_appLE_eq_app {X : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {U : Z.O
     (e₁ : V ≤ g ⁻¹ᵁ U) (e₂ : (f ≫ g) ⁻¹ᵁ U ≤ f ⁻¹ᵁ V) (x : Γ(Z, U)) :
     f.appLE V ((f ≫ g) ⁻¹ᵁ U) e₂ (g.appLE U V e₁ x) = (f ≫ g).app U x :=
   (appLE_appLE_of_comp_eq rfl e₁ e₂ le_rfl x).trans (by rw [appLE_eq_app])
+
+/-- Two morphisms `f`, `g : X ⟶ Y` from a germ-injective scheme `X`, for instance a locally
+Noetherian or an integral one, are equal if they agree on the spectrum of every local ring of
+`X`. -/
+theorem ext_of_forall_fromSpecStalk {X Y : Scheme.{u}}
+    [X.IsGermInjective] {f g : X ⟶ Y}
+    (h : ∀ x, X.fromSpecStalk x ≫ f = X.fromSpecStalk x ≫ g) : f = g :=
+  hom_ext_of_forall f g fun x ↦ spread_out_unique_of_isGermInjective' f g (h x)
 
 end AlgebraicGeometry.Scheme.Hom
