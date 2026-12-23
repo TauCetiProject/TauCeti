@@ -77,8 +77,11 @@ Coxeter generators by the free action of the finite Weyl group on the chambers.
   below by an integer at the point.
 * `RootPairing.iUnion_image_closedFundamentalAlcove_eq_univ`: the translates of the closed
   fundamental alcove under the affine Weyl group cover the coweight space.
-* `RootPairing.exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove`: a point lying on no affine
-  root hyperplane is carried into the open fundamental alcove.
+* `RootPairing.exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove_of_lt`: a point lying on no
+  affine root hyperplane, at which every root is bounded below by an integer, is carried into the
+  open fundamental alcove; and so, over an archimedean ring,
+  `RootPairing.exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove`: every point lying on no
+  affine root hyperplane is.
 * `RootPairing.eq_zero_of_mem_corootSpan_of_mem_closedFundamentalAlcove`: the only point of the
   coroot lattice in the closed fundamental alcove is `0`.
 * `RootPairing.exists_mem_affineWeylGroup_preimage_fundamentalAlcove_eq`: **the affine Weyl group
@@ -501,6 +504,19 @@ theorem ncard_separatingAffineRoots_affineSimpleReflection_add_one_of_affineSimp
       (fun p ↦ isAffinePos_wallPerm_simple b hi) hy (.inl rfl)
       ⟨.inr ⟨rfl, b.isPos_of_mem_support hi⟩, by simpa using hky⟩
 
+/-- **A point lying on no affine root hyperplane, at which every root is bounded below by an
+integer, is carried into the open fundamental alcove** by the affine Weyl group. Over an archimedean
+ring the bound holds at every point:
+`RootPairing.exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove`. -/
+theorem exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove_of_lt {x : N}
+    (hx : ∀ j, ∃ n : ℤ, (n : R) < P.root' j x) (hreg : ∀ j (k : ℤ), P.root' j x ≠ k) :
+    ∃ f ∈ P.affineWeylGroup, f x ∈ fundamentalAlcove P b := by
+  obtain ⟨f, hf, hfx⟩ := exists_mem_apply_mem_closedFundamentalAlcove_of_affineCoreflection_mem b
+    (fun i _ ↦ by simpa using P.affineCoreflection_mem_affineWeylGroup i 0)
+    (by simpa using P.affineCoreflection_mem_affineWeylGroup b.highestRoot 1) hx
+  exact ⟨f, hf, mem_fundamentalAlcove_iff_mem_closedFundamentalAlcove.mpr
+    ⟨hfx, P.root'_apply_ne_intCast_of_mem_affineWeylGroup hf hreg⟩⟩
+
 section Transitivity
 
 variable [Archimedean R]
@@ -525,10 +541,8 @@ theorem iUnion_image_closedFundamentalAlcove_eq_univ :
 the affine Weyl group. -/
 theorem exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove {x : N}
     (hx : ∀ j (k : ℤ), P.root' j x ≠ k) :
-    ∃ f ∈ P.affineWeylGroup, f x ∈ fundamentalAlcove P b := by
-  obtain ⟨f, hf, hfx⟩ := exists_mem_affineWeylGroup_apply_mem_closedFundamentalAlcove b x
-  exact ⟨f, hf, mem_fundamentalAlcove_iff_mem_closedFundamentalAlcove.mpr
-    ⟨hfx, P.root'_apply_ne_intCast_of_mem_affineWeylGroup hf hx⟩⟩
+    ∃ f ∈ P.affineWeylGroup, f x ∈ fundamentalAlcove P b :=
+  exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove_of_lt b (fun j ↦ exists_int_lt _) hx
 
 /-- **The affine Weyl group is transitive on the alcoves.** The alcove of a point `x` lying on no
 affine root hyperplane, the set of points lying on no affine root hyperplane and on the same side

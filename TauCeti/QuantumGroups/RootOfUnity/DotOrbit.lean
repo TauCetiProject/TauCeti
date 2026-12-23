@@ -45,9 +45,9 @@ then.
 ## Main results
 
 * `RootPairing.Base.exists_mem_affineWeylGroup_levelPairing_forall_coroot'_lt`,
-  `RootPairing.Base.eq_one_of_mem_affineWeylGroup_levelPairing`: `W_ℓ` carries a weight on no
-  wall, at which every root of `P_ℓ` is bounded below by an integer, into the open alcove, and
-  only the identity carries a weight of the open alcove into it.
+  `RootPairing.Base.eq_one_of_mem_affineWeylGroup_levelPairing_of_forall_coroot'_lt`: `W_ℓ` carries
+  a weight on no wall, at which every root of `P_ℓ` is bounded below by an integer, into the open
+  alcove, and only the identity carries a weight of the open alcove into it.
 * `RootPairing.Base.existsUnique_dotAction_forall_coroot'_add_weylVector_lt`: **a regular integral
   dot orbit contains exactly one dominant integral weight `μ` with `⟨μ + ρ, β^∨⟩ < ℓ_β` for every
   positive root `β`**, without irreducibility.
@@ -78,18 +78,6 @@ variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] [Finite ι]
   {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced] {d : ι → ℕ}
   (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ]
-
-/-- For an irreducible root pairing `Q`, a point at which every root is bounded below by an integer,
-and which lies on no affine root hyperplane, is carried into the fundamental alcove. -/
-private theorem exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove_of_lt [Nonempty ι]
-    {Q : RootPairing ι K M N} [Q.IsCrystallographic] [Q.IsReduced] [Q.IsIrreducible] (b : Q.Base)
-    {x : N} (hx : ∀ j, ∃ n : ℤ, (n : K) < Q.root' j x) (hreg : ∀ j (k : ℤ), Q.root' j x ≠ k) :
-    ∃ f ∈ Q.affineWeylGroup, f x ∈ fundamentalAlcove Q b := by
-  obtain ⟨f, hf, hfA⟩ := exists_mem_apply_mem_closedFundamentalAlcove_of_affineCoreflection_mem b
-    (fun i _ ↦ by simpa using Q.affineCoreflection_mem_affineWeylGroup i 0)
-    (by simpa using Q.affineCoreflection_mem_affineWeylGroup b.highestRoot 1) hx
-  exact ⟨f, hf, mem_fundamentalAlcove_iff_mem_closedFundamentalAlcove.mpr
-    ⟨hfA, Q.root'_apply_ne_intCast_of_mem_affineWeylGroup hf hreg⟩⟩
 
 variable (b : P.Base)
 
@@ -130,7 +118,7 @@ theorem exists_mem_affineWeylGroup_levelPairing_forall_coroot'_lt {x : M}
 
 /-- **Only the identity of `W_ℓ` carries a weight of the open alcove into the open alcove**, for a
 root pairing that need not be irreducible. -/
-theorem eq_one_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
+theorem eq_one_of_mem_affineWeylGroup_levelPairing_of_forall_coroot'_lt {f : M ≃ᵃ[K] M}
     (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {x : M}
     (hx : ∀ j, b.IsPos j → 0 < P.coroot' j x ∧ P.coroot' j x < rootLevel d ℓ j)
     (hfx : ∀ j, b.IsPos j → 0 < P.coroot' j (f x) ∧ P.coroot' j (f x) < rootLevel d ℓ j) :
@@ -182,7 +170,7 @@ theorem existsUnique_dotAction_forall_coroot'_add_weylVector_lt {x : M}
     have hpos (j) (hj : b.IsPos j) :=
       coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hy) hj
     rw [AffineEquiv.dotAction_apply, sub_add_cancel] at hyA hpos
-    have hgf : g * f⁻¹ = 1 := b.eq_one_of_mem_affineWeylGroup_levelPairing hd
+    have hgf : g * f⁻¹ = 1 := b.eq_one_of_mem_affineWeylGroup_levelPairing_of_forall_coroot'_lt hd
       (mul_mem hg (inv_mem hf)) hfA
       (by simpa [AffineEquiv.inv_def] using fun j hj ↦ And.intro (hpos j hj) (hyA j hj))
     rw [AffineEquiv.dotAction_apply, mul_inv_eq_one.mp hgf]
