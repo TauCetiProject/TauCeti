@@ -30,8 +30,8 @@ Superposing translates of the vacuum gives the slices of `ω(g) f` for every `f`
   `θ(f) = ∑_{ξ ∈ M_{q×p}(E)} θ₀(f[ξ])`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`: for `g`
   adapted to `t` and `θ ≠ 0` there is `c ≠ 0` with `(ω(g) vac)[x] = c |vac(t* x)|² vac₀`.
-* `TauCeti.IsotropicSplitting.IsBaseAdapted.exists_ne_zero_zeroTerm_dataVacuum`: for `D`
-  base-adapted and `θ ≠ 0` the zero term of the vacuum is `c vac₀` with `c ≠ 0`.
+* `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_zeroTerm_dataVacuum`: for `D` adapted to
+  `1` and `t`, and `θ ≠ 0`, the zero term of the vacuum is `c vac₀` with `c ≠ 0`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.eq_slice_iff_hasSum`: the theta sum on a single vector
   with nonzero theta value characterizes the slices among families satisfying the mixed law.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_eq_smul_slice`: for `θ ≠ 0`, every family with the
@@ -122,19 +122,19 @@ theorem IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum {g : adelicUnitary
   exact ⟨c, hT.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇
     (by rw [slice_zero]; exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) hc, hc⟩
 
-variable {D} in
 include hθ h₄ h₇ hθ₀ in
-/-- **The zero term of the vacuum along a base-adapted splitting.** For `θ ≠ 0` there is `c ≠ 0`
-with `D₀(vac) = c vac₀`: this is the slice at `0` of `ω(1) vac`, as `D` is adapted to `1` and `1`.
-Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
-vectors of `V`, `θ₀` is a theta functional of `V₀` for a right-invariant probability measure on
-the core quotient, and the zero term is taken against a right-invariant probability measure `μ`
-on `𝔸^p / E^p`. -/
-theorem IsBaseAdapted.exists_ne_zero_zeroTerm_dataVacuum (hD : IsBaseAdapted V V₀ D)
-    (h_ne : θ ≠ 0) :
+/-- **The zero term of the vacuum.** Let `D` be adapted to `1` and some `t`, as a base-adapted
+splitting is (with `t = 1`), and `θ ≠ 0`. There is `c ≠ 0` with `D₀(vac) = c vac₀`: this is the
+slice at `0` of `IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`. Here `E` contains
+primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors of `V`,
+`θ₀` is a theta functional of `V₀` for a right-invariant probability measure on the core
+quotient, and the zero term is taken against a right-invariant probability measure `μ` on
+`𝔸^p / E^p`. -/
+theorem IsAdapted.exists_ne_zero_zeroTerm_dataVacuum
+    {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} (hg : D.IsAdapted 1 t) (h_ne : θ ≠ 0) :
     ∃ c ≠ (0 : ℂ), D.zeroTerm W μ θ θ₀ (W.dataVacuum s) = c • W.dataVacuum s₀ := by
-  obtain ⟨c, hc, h⟩ := IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum D W μ hθ h₄ h₇ hθ₀
-    ((isAdapted_one_one_iff D).2 hD) h_ne
+  obtain ⟨c, hc, h⟩ :=
+    IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum D W μ hθ h₄ h₇ hθ₀ hg h_ne
   refine ⟨c, hc, ?_⟩
   have h0 := h 0
   rw [map_one] at h0
