@@ -194,12 +194,12 @@ theorem irreducible_bDeRhamLogarithm_of_maximalIdeal_eq_ker
     (ε : PreTilt R p) (hε : ε.untilt = 1)
     (hp : (p : R) ≠ 0) (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
       RingHom.ker (fontaineThetaBDeRhamPlus R p))
-    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt R p) p).symm ε) ≠ 1)
     (hker : RingHom.ker (fontaineTheta R p) = span {Perfectoid.xi p ε}) :
     Irreducible (bDeRhamLogarithm ε hε) := by
   rw [IsDiscreteValuationRing.irreducible_iff_uniformizer, hmax,
     ker_fontaineThetaBDeRhamPlus_eq_span R p hker, Ideal.span_singleton_eq_span_singleton]
-  exact (associated_bDeRhamLogarithm_xi_of_maximalIdeal_eq_ker ε hε hp hmax hζ).symm
+  exact (associated_bDeRhamLogarithm_xi_of_maximalIdeal_eq_ker ε hε hp hmax
+    (PreTilt.untilt_frobeniusEquiv_symm_ne_one_of_ker hp hker)).symm
 
 end DiscreteValuationRing
 
@@ -237,7 +237,7 @@ theorem irreducible_bDeRhamLogarithm :
     Irreducible (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)) :=
   irreducible_bDeRhamLogarithm_of_maximalIdeal_eq_ker ε _
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) maximalIdeal_bDeRhamPlus_integer
-    (hε.ne_one (Fact.out : p.Prime).one_lt) (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)
+    (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)
 
 /-- The de Rham logarithmic period is nonzero. -/
 theorem bDeRhamLogarithm_ne_zero : bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε) ≠ 0 :=

@@ -20,7 +20,7 @@ namespace PadicAlgCl
 
 variable (p : ℕ) [Fact p.Prime]
 
-/-- The algebraic closure of `ℚ_p` is formally étale over `ℤ_p` by localization and separability. -/
+/-- The algebraic closure of `ℚ_p` is formally étale over `ℤ_p`. -/
 theorem formallyEtale_padicInt : Algebra.FormallyEtale ℤ_[p] (PadicAlgCl p) :=
   have : Algebra.FormallyEtale ℤ_[p] ℚ_[p] := .of_isLocalization (nonZeroDivisors ℤ_[p])
   have : Algebra.FormallyEtale ℚ_[p] (PadicAlgCl p) := .of_isSeparable _ _

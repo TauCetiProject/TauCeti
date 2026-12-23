@@ -11,6 +11,9 @@ public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 
 /-!
 # The logarithmic uniformizer over the integers of `ℂ_p`
+
+For a primitive system `ε` of `p`-power roots of unity, the period `log [ε]` generates the
+maximal ideal of `B_dR⁺` (`TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm`).
 -/
 
 public section
@@ -25,7 +28,7 @@ theorem irreducible_bDeRhamLogarithm {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsP
     Irreducible (PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one) :=
   PreTilt.irreducible_bDeRhamLogarithm_of_maximalIdeal_eq_ker ε hε.untilt_eq_one
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-    (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p]) hε.untilt_frobeniusEquiv_symm_ne_one
+    (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
     (ker_fontaineTheta_eq_span_xi hε)
 
 end TauCeti.PadicComplexInt

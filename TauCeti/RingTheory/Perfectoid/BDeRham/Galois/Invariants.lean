@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
-public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Basic
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.FieldTheory.Galois.IsProfiniteGaloisGroup
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
@@ -24,7 +24,6 @@ invariants of the twists of `ℂ_p`, in the form
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm`: `t` is a uniformizer of `B_dR⁺`.
 * `TauCeti.PadicComplexInt.smul_bDeRhamLogarithm`: `σ t = χ(σ) t`.
 * `TauCeti.PadicComplexInt.forall_smul_bDeRham_eq_iff`: `B_dR ^ Gal(PadicAlgCl p / K) = K`.
 * `TauCeti.PadicComplexInt.exists_eq_toBDeRhamPlus_mul_of_eventually_mul_smul_eq`: if `a / b` is

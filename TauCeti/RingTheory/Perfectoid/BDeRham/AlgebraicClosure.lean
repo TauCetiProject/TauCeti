@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.BDeRham.GaloisAction
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
 public import TauCeti.RingTheory.Perfectoid.Padic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.FormallyEtale
 import TauCeti.RingTheory.Perfectoid.BDeRham.Section

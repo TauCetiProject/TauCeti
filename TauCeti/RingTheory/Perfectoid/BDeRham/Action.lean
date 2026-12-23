@@ -199,15 +199,14 @@ theorem bDeRhamPlusResidue_smul
   let e := bDeRhamPlusResidueEquiv p C V
   let f := MulSemiringAction.toRingHom G V g
   let fC := MulSemiringAction.toRingHom G C g
-  have h : e.toRingHom.comp (Localization.awayNatCastMap p f) =
-      fC.comp e.toRingHom := by
+  have h : (e : Localization.Away (p : V) →+* C).comp (Localization.awayNatCastMap p f) =
+      fC.comp (e : Localization.Away (p : V) →+* C) := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (p : V))
     apply RingHom.ext
     intro r
-    simp only [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap]
-    change e (algebraMap V _ (f r)) = fC (e (algebraMap V _ r))
-    rw [e.commutes, e.commutes]
-    exact hV g r
+    simpa only [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap, RingHom.coe_coe,
+      AlgEquiv.commutes, ValuationSubring.algebraMap_apply, f, fC,
+      MulSemiringAction.toRingHom_apply] using hV g r
   rw [← bDeRhamPlusResidueEquiv_apply, ← bDeRhamPlusResidueEquiv_apply,
     fontaineThetaBDeRhamPlus_smul]
   exact DFunLike.congr_fun h (fontaineThetaBDeRhamPlus V p x)
