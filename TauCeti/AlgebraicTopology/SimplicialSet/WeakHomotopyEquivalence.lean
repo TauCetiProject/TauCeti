@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
-import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Constructions
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.InternalHom
 
 /-!
 # Weak homotopy equivalences of simplicial sets

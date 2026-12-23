@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
-import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Constructions
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Pullback
 
 /-!
 # Homotopy equivalences over a base and their restrictions to fibres
