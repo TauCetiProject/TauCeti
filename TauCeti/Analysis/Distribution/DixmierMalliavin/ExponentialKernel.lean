@@ -10,8 +10,9 @@ public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Exp.NhdsGTZero
 
 /-!
 # Cut-off exponential densities as approximate inverses of `1 - b D`
@@ -155,11 +156,6 @@ theorem remainder_eq_zero_of_notMem_Ioo (hδ : 0 < δ) (b : ℝ) {t : ℝ} (ht :
     remainder δ b t = 0 := by
   rw [remainder_apply, deriv_cutoff_eq_zero_of_notMem_Ioo hδ ht, zero_mul]
 
-private theorem hasDerivAt_exp_neg_div (b t : ℝ) :
-    HasDerivAt (fun t ↦ Real.exp (-t / b)) (-(b⁻¹ * Real.exp (-t / b))) t := by
-  have h := ((hasDerivAt_id t).neg.div_const b).exp
-  exact h.congr_deriv (by simp only [Pi.neg_apply, id_eq]; ring)
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Integrating `F - b F'` against the cut-off exponential density returns `F 0` up to the integral
@@ -175,12 +171,12 @@ theorem integral_kernel_smul_sub [CompleteSpace E] (hδ : 0 < δ) (b : ℝ) {F :
   have hd (t : ℝ) : HasDerivAt (fun t ↦ (cutoff δ t * Real.exp (-t / b)) • F t)
       (remainder δ b t • F t - kernel δ b t • (F t - b • deriv F t)) t := by
     have h1 := (((contDiff_cutoff (δ := δ) (n := 1)).differentiable one_ne_zero t).hasDerivAt.mul
-      (hasDerivAt_exp_neg_div b t)).smul (hF.differentiable one_ne_zero t).hasDerivAt
+      (Real.hasDerivAt_exp_neg_div b t)).smul (hF.differentiable one_ne_zero t).hasDerivAt
     refine h1.congr_deriv ?_
     simp only [remainder_apply, kernel_apply, smul_sub, smul_smul, add_smul, Pi.mul_apply]
     have : cutoff δ t * (b⁻¹ * Real.exp (-t / b)) * b = cutoff δ t * Real.exp (-t / b) := by
       field_simp
-    rw [this, mul_neg, neg_smul]
+    rw [this, mul_neg, neg_smul, div_eq_inv_mul (Real.exp _)]
     abel
   have hi1 : IntervalIntegrable (fun t ↦ remainder δ b t • F t) volume 0 δ :=
     (hr.smul hc).intervalIntegrable _ _
@@ -213,7 +209,8 @@ private theorem integral_kernel_le_one (hδ : 0 ≤ δ) {b : ℝ} (hb : 0 < b) :
           (f := fun t ↦ -Real.exp (-t / b)) (fun t _ ↦ ?_) (hexp.intervalIntegrable _ _)]
         · simp only [neg_zero, zero_div, Real.exp_zero]
           ring
-        · exact (hasDerivAt_exp_neg_div b t).neg.congr_deriv (neg_neg _)
+        · exact (Real.hasDerivAt_exp_neg_div b t).neg.congr_deriv
+            ((neg_neg _).trans (div_eq_inv_mul _ _))
     _ ≤ 1 := sub_le_self _ (Real.exp_nonneg _)
 
 /-- Convolution with the cut-off exponential density does not increase a supremum bound. -/
@@ -283,27 +280,18 @@ private theorem eventually_norm_mul_exp_le {ρ : ℝ} (hρ : 0 < ρ) (k : ℕ) {
     ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ t, ‖ψ t * Real.exp (-t / b)‖ ≤ e * b ^ k := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := ρ) (b := δ)).exists_bound_of_continuousOn
     hψ.continuousOn
-  have hlim : Tendsto (fun b : ℝ ↦ (b⁻¹) ^ k * Real.exp (-(ρ * b⁻¹))) (𝓝[>] 0) (𝓝 0) := by
-    have h := ((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero k).comp
-      ((tendsto_id.const_mul_atTop hρ).comp tendsto_inv_nhdsGT_zero)).const_mul ((ρ ^ k)⁻¹)
-    rw [mul_zero] at h
-    refine h.congr fun b ↦ ?_
-    simp only [Function.comp_apply, id_eq, mul_pow]
-    field_simp
   have hM' : 0 < |M| + 1 := by positivity
-  filter_upwards [hlim.eventually_lt_const (div_pos he hM'), self_mem_nhdsWithin]
-    with b hb hb0 t
+  filter_upwards [(tendsto_rpow_mul_exp_neg_div_nhdsGT_zero (-(k : ℝ)) hρ).eventually_lt_const
+    (div_pos he hM'), self_mem_nhdsWithin] with b hb hb0 t
   have hb0 : 0 < b := hb0
+  rw [Real.rpow_neg hb0.le, Real.rpow_natCast, inv_mul_lt_iff₀ (pow_pos hb0 k)] at hb
   by_cases ht : t ∈ Icc ρ δ
-  · have h1 : Real.exp (-t / b) ≤ Real.exp (-(ρ * b⁻¹)) := by
-      rw [Real.exp_le_exp, neg_div, neg_le_neg_iff, div_eq_mul_inv]
-      exact mul_le_mul_of_nonneg_right ht.1 (by positivity)
-    have h2 : Real.exp (-(ρ * b⁻¹)) ≤ e / (|M| + 1) * b ^ k := by
-      have := mul_le_mul_of_nonneg_right hb.le (pow_nonneg hb0.le k)
-      rwa [inv_pow, mul_right_comm, inv_mul_cancel₀ (pow_ne_zero k hb0.ne'), one_mul] at this
+  · have h1 : Real.exp (-t / b) ≤ Real.exp (-ρ / b) := by
+      gcongr
+      exact ht.1
     rw [norm_mul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-    calc ‖ψ t‖ * Real.exp (-t / b) ≤ (|M| + 1) * (e / (|M| + 1) * b ^ k) :=
-          mul_le_mul ((hM t ht).trans ((le_abs_self M).trans (by linarith))) (h1.trans h2)
+    calc ‖ψ t‖ * Real.exp (-t / b) ≤ (|M| + 1) * (b ^ k * (e / (|M| + 1))) :=
+          mul_le_mul ((hM t ht).trans ((le_abs_self M).trans (by linarith))) (h1.trans hb.le)
             (Real.exp_nonneg _) hM'.le
       _ = e * b ^ k := by field_simp
   · rw [hψ0 t ht, zero_mul, norm_zero]
@@ -334,7 +322,7 @@ private theorem eventually_norm_iteratedDeriv_mul_exp_le {ρ : ℝ} (hρ : 0 < �
           fun t ↦ b⁻¹ * (ψ t * Real.exp (-t / b)) := by
       funext s
       refine (((hψ.differentiable (by simp) s).hasDerivAt.mul
-        (hasDerivAt_exp_neg_div b s)).congr_deriv ?_).deriv
+        (Real.hasDerivAt_exp_neg_div b s)).congr_deriv ?_).deriv
       simp only [Pi.sub_apply]
       ring
     rw [iteratedDeriv_succ', hder, iteratedDeriv_sub
@@ -363,7 +351,7 @@ theorem eventually_norm_shortConv_remainder_le (hδ : 0 < δ) {f : ℝ → E} {B
   have hB : 0 ≤ B := (norm_nonneg _).trans (hf 0)
   have hA : 0 < e / (B * δ + 1) := by positivity
   filter_upwards [eventually_norm_iteratedDeriv_remainder_le hδ 0 hA] with b hb x
-  refine (norm_shortConv_le hδ.le (fun t ↦ by simpa using hb t) hf x).trans ?_
+  refine (norm_shortConv_le hδ.le (fun t _ ↦ by simpa using hb t) hf x).trans ?_
   rw [mul_assoc, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   exact mul_le_mul_of_nonneg_left (by linarith) he.le
 

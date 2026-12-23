@@ -34,8 +34,9 @@ theorem.
 The kernel `g` is the limit of the convolutions of the cut-off fundamental solution of `D²` with the
 kernels `kernel (ε / 2 ^ (n + 2)) (b n)`. Each convolution gains one derivative, and the parameters
 are chosen successively so small that the derivatives of every order converge geometrically.
-Dixmier and Malliavin use instead the operators `1 + b n D²` and the Fourier transform of the
-reciprocal product; first-order factors allow the kernels to be written down explicitly.
+Dixmier and Malliavin use instead the operators `1 - b n D²`, whose Fourier multipliers
+`1 + b n ξ²` are positive, and the Fourier transform of the reciprocal product; first-order factors
+allow the kernels to be written down explicitly.
 
 ## Main definitions and results
 
@@ -149,9 +150,7 @@ private theorem contDiff_deriv_deriv {F : ℝ → E} (hF : ContDiff ℝ ∞ F) :
 
 private theorem deriv_deriv_comp_add_const (F : ℝ → E) (s : ℝ) :
     deriv (deriv fun t ↦ F (t + s)) = fun t ↦ deriv (deriv F) (t + s) := by
-  have hd (f : ℝ → E) : deriv (fun t ↦ f (t + s)) = fun t ↦ deriv f (t + s) :=
-    funext fun t ↦ deriv_comp_add_const f s t
-  rw [hd, hd]
+  simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using iteratedDeriv_comp_add_const 2 F s
 
 /-- One step of the parametrix: if `G` inverts `F ↦ Ψ` up to the error `H`, then `K ⋆ G` inverts `F
 ↦ (1 - b D) Ψ` up to the error `H + (h + h ⋆ H)`, with `K = kernel δ b` and `h = remainder δ b`. -/

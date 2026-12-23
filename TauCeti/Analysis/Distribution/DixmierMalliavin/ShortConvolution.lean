@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
 
 /-!
@@ -17,12 +16,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
 
 For a kernel `k` and `δ ≥ 0`, `shortConv δ k f` is the function `x ↦ ∫ t in 0..δ, k t • f (x - t)`.
 It is the convolution of `f` with the restriction of `k` to `[0, δ]`. That restriction is in general
-discontinuous at `0` and at `δ`, which is why regularity is taken from `f`. Mathlib's
-differentiability results for `MeasureTheory.convolution`
-(`HasCompactSupport.contDiff_convolution_left` and its right-hand form) need the smooth factor to
-have compact support. Here the smooth factor is `f`, which is not assumed to have compact support,
-while the compactly supported factor, the restriction of `k` to `[0, δ]`, is not smooth; so the
-interval integral is used instead.
+discontinuous at `0` and at `δ`, so regularity is taken from `f`, whose support need not be compact.
+The derivative is computed by `HasCompactSupport.hasFDerivAt_convolution_right_of_integrable`, which
+differentiates `MeasureTheory.convolution` for an integrable, compactly supported left factor.
+The definition is an interval integral because the kernels are integrated by parts on `[0, δ]`.
 
 ## Main results
 
@@ -43,7 +40,7 @@ interval integral is used instead.
 public section
 
 open MeasureTheory Set Filter Topology
-open scoped ContDiff
+open scoped ContDiff Convolution
 
 namespace TauCeti.DixmierMalliavin
 
@@ -72,38 +69,33 @@ theorem shortConv_eq_zero_of_notMem_Icc (hδ : 0 ≤ δ) (hf : ∀ x ∉ Icc 0 L
   have : f (x - t) = 0 := hf _ fun h ↦ hx ⟨by linarith [h.1, ht.1], by linarith [h.2, ht.2]⟩
   simp [this]
 
+/-- Up to the orientation of the interval, `shortConv δ k f` is the convolution of `f` with the
+restriction of `k` to the half-open interval between `0` and `δ`. -/
+private theorem shortConv_eq_smul_convolution (δ : ℝ) (k : ℝ → ℝ) (f : ℝ → E) :
+    shortConv δ k f = fun x ↦ (if 0 ≤ δ then 1 else -1 : ℝ) •
+      ((uIoc 0 δ).indicator k ⋆[ContinuousLinearMap.lsmul ℝ ℝ] f) x := by
+  funext x
+  rw [shortConv_apply, intervalIntegral.intervalIntegral_eq_integral_uIoc, convolution_def,
+    ← integral_indicator measurableSet_uIoc]
+  simp only [ContinuousLinearMap.lsmul_apply, indicator_smul_apply_left]
+
 /-- The one-sided convolution of a continuous kernel with a `C^1` function is differentiable, and
 the derivative falls on the function. -/
 theorem hasDerivAt_shortConv (hk : Continuous k) (hf : ContDiff ℝ 1 f) (x : ℝ) :
     HasDerivAt (shortConv δ k f) (shortConv δ k (deriv f) x) x := by
-  have hd (y : ℝ) : HasDerivAt f (deriv f y) y := (hf.differentiable one_ne_zero y).hasDerivAt
-  have hc' : Continuous (deriv f) := hf.continuous_deriv le_rfl
-  have hc := hf.continuous
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := x - 1 - |δ|)
-    (b := x + 1 + |δ|)).exists_bound_of_continuousOn hc'.continuousOn
-  refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
-    (F := fun y t ↦ k t • f (y - t)) (F' := fun y t ↦ k t • deriv f (y - t))
-    (bound := fun t ↦ ‖k t‖ * M) (Metric.ball_mem_nhds x one_pos)
-    (.of_forall fun y ↦ (by fun_prop : Continuous fun t ↦ k t • f (y - t)).aestronglyMeasurable)
-    ((by fun_prop : Continuous fun t ↦ k t • f (x - t)).intervalIntegrable _ _)
-    (by fun_prop : Continuous fun t ↦ k t • deriv f (x - t)).aestronglyMeasurable
-    (.of_forall fun t ht y hy ↦ ?_)
-    ((by fun_prop : Continuous fun t ↦ ‖k t‖ * M).intervalIntegrable _ _)
-    (.of_forall fun t _ y _ ↦ ?_)).2
-  · rw [norm_smul]
-    refine mul_le_mul_of_nonneg_left (hM _ ?_) (norm_nonneg _)
-    have h1 := abs_lt.1 (Real.dist_eq y x ▸ Metric.mem_ball.1 hy)
-    have h2 : |t| ≤ |δ| := by
-      rcases le_total 0 δ with h | h
-      · rw [uIoc_of_le h] at ht
-        rw [abs_of_pos ht.1, abs_of_nonneg h]
-        exact ht.2
-      · rw [uIoc_of_ge h] at ht
-        rw [abs_of_nonpos ht.2, abs_of_nonpos h]
-        linarith [ht.1]
-    have h3 := abs_le.1 h2
-    constructor <;> linarith [h1.1, h1.2, h3.1, h3.2]
-  · exact ((hd (y - t)).comp_sub_const y t).const_smul (k t)
+  have hcs : HasCompactSupport ((uIoc 0 δ).indicator k) :=
+    .intro isCompact_uIcc fun _ ht ↦ indicator_of_notMem (mt (uIoc_subset_uIcc ·) ht) k
+  have hi : Integrable ((uIoc 0 δ).indicator k) :=
+    (hk.integrableOn_uIoc).integrable_indicator measurableSet_uIoc
+  rw [shortConv_eq_smul_convolution, shortConv_eq_smul_convolution]
+  refine ((hcs.hasFDerivAt_convolution_right_of_integrable (.lsmul ℝ ℝ) hi hf
+    x).hasDerivAt.const_smul _).congr_deriv ?_
+  have hd : ConvolutionExistsAt ((uIoc 0 δ).indicator k) (fderiv ℝ f) x
+      ((ContinuousLinearMap.lsmul ℝ ℝ).precompR ℝ) volume :=
+    hcs.convolutionExists_left_of_continuous_right _ hi.locallyIntegrable
+      (hf.continuous_fderiv one_ne_zero) x
+  rw [convolution_def, ContinuousLinearMap.integral_apply hd.integrable]
+  simp [convolution_def]
 
 /-- The derivative of a one-sided convolution falls on the convolved function. -/
 theorem deriv_shortConv (hk : Continuous k) (hf : ContDiff ℝ 1 f) :
@@ -137,14 +129,15 @@ theorem iteratedDeriv_shortConv (hk : Continuous k) {m : ℕ} (hf : ContDiff ℝ
       deriv_shortConv hk (hf.of_le (by exact_mod_cast Nat.le_add_left 1 m))]
     exact ih ((contDiff_succ_iff_deriv.1 (by exact_mod_cast hf)).2.2)
 
-/-- The supremum bound `A * B * δ` for a one-sided convolution of functions bounded by `A` and `B`.
--/
-theorem norm_shortConv_le (hδ : 0 ≤ δ) {A B : ℝ} (hk : ∀ t, ‖k t‖ ≤ A) (hf : ∀ y, ‖f y‖ ≤ B)
-    (x : ℝ) : ‖shortConv δ k f x‖ ≤ A * B * δ := by
+/-- The supremum bound `A * B * δ` for the one-sided convolution of a function bounded by `B` with a
+kernel bounded by `A` on `[0, δ]`. -/
+theorem norm_shortConv_le (hδ : 0 ≤ δ) {A B : ℝ} (hk : ∀ t ∈ Icc 0 δ, ‖k t‖ ≤ A)
+    (hf : ∀ y, ‖f y‖ ≤ B) (x : ℝ) : ‖shortConv δ k f x‖ ≤ A * B * δ := by
   have := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := δ) (C := A * B)
-    (f := fun t ↦ k t • f (x - t)) fun t _ ↦ by
+    (f := fun t ↦ k t • f (x - t)) fun t ht ↦ by
+      have hkt := hk t (Ioc_subset_Icc_self (uIoc_of_le hδ ▸ ht))
       rw [norm_smul]
-      exact mul_le_mul (hk t) (hf _) (norm_nonneg _) ((norm_nonneg _).trans (hk t))
+      exact mul_le_mul hkt (hf _) (norm_nonneg _) ((norm_nonneg _).trans hkt)
   simpa [shortConv_apply, abs_of_nonneg hδ] using this
 
 end Regularity

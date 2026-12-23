@@ -95,7 +95,9 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
   obtain ⟨β, g, h, hβ, hg, hh, hgs, hhs, hmain⟩ := exists_parametrix hε hτ
   let w : ℕ → LieSmoothSpace I π b := fun n ↦
     Nat.rec (A (A (e.symm v))) (fun n u ↦ u - β n • A u) n
-  obtain ⟨η, hη⟩ := hconv β w hβ rfl fun _ ↦ rfl
+  obtain ⟨η, hη⟩ := hconv (fun n ↦ algebraMap ℝ 𝕜 (β n)) w
+    (fun n ↦ by rw [norm_algebraMap', Real.norm_of_nonneg (hβ n).1.le]; exact (hβ n).2) rfl
+    fun n ↦ by rw [algebraMap_smul]; rfl
   -- The orbit map is jointly continuous on the space of smooth vectors.
   have hcont : Continuous fun p : ℝ × LieSmoothSpace I π b ↦
       π (lieExp (p.1 • X)) (p.2.toSmooth : V) := by
@@ -112,9 +114,8 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := ε)).prod hη.isCompact_insert_range
     |>.exists_bound_of_continuousOn hcont.continuousOn
   have hF : ContDiff ℝ ∞ fun t : ℝ ↦ π (lieExp (t • X)) (v : V) := by
-    simpa only [Function.comp_def, oneParameterSubgroup_apply] using contMDiff_iff_contDiff.1
-      (((isLieSmoothVector_iff I π).1 ((mem_lieSmoothVectors I π).1 v.property)).comp
-        (contMDiff_oneParameterSubgroup X))
+    simpa [oneParameterSubgroup_apply] using (isLieSmoothVector_iff_contDiff _ _).1
+      (((mem_lieSmoothVectors I π).1 v.property).restrict_oneParameterSubgroup X)
   have key := hmain (fun t ↦ π (lieExp (t • X)) (v : V))
     (fun t ↦ π (lieExp (t • X)) (η.toSmooth : V)) M hF
     (fun n t ht ↦ by
