@@ -22,10 +22,10 @@ over the separable closure `K^sep` are as many as its rank
 Thus the group `A(K^sep)[n]` has exactly `deg [n]` elements
 (`AbelianVariety.natCard_torsionBy_geometricPoints`).
 
-Since the degree is multiplicative, `deg [m n] = deg [m] · deg [n]`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul`), the count at every divisor of
-`n` decides the structure of `A(K^sep)[n]`: it is free of rank `r` over `ℤ/n` exactly when
-`deg [d] = d ^ r` for every `d ∣ n` (`AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`).
+Applying this count at every divisor `d` of `n`, the structure criterion for `n`-torsion groups
+(`TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff`) shows that `A(K^sep)[n]` is free
+of rank `r` over `ℤ/n` exactly when `deg [d] = d ^ r` for every `d ∣ n`
+(`AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`).
 Once `deg [n] = n ^ (2 dim A)` is known, this gives the classical rank `2 dim A`; the count here
 does not use the theorem of the cube. At a prime `ℓ` nonzero in `K` the rank is that of the Tate
 module, `TauCeti.AlgebraicGeometry.AbelianVariety.pow_finrank_tateModule`.

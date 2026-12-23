@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Count
-import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 
 /-!
 # The rank of the Tate module of an abelian variety
@@ -100,12 +99,7 @@ theorem natCard_tateModuleLevel (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
 ground field, `A(K^sep)[ℓ ^ n]` is a free `ℤ/ℓ^n`-module of rank `rank T_ℓ A` for every `n`. -/
 theorem nonempty_tateModuleLevel_linearEquiv (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Nonempty (TateModuleLevel ℓ A.geometricPoints n ≃ₗ[ZMod (ℓ ^ n)]
-      (Fin (Module.finrank ℤ_[ℓ] (A.tateModule ℓ)) → ZMod (ℓ ^ n))) := by
-  have hℓn : ℓ ^ n ≠ 0 := pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero
-  obtain ⟨e⟩ := (TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff hℓn).mpr
-    fun d hd ↦ by
-      obtain ⟨b, -, rfl⟩ := (Nat.dvd_prime_pow (Fact.out : ℓ.Prime)).mp hd
-      exact A.natCard_tateModuleLevel hℓ b
-  exact ⟨e.toLinearEquiv (ZMod.map_smul e)⟩
+      (Fin (Module.finrank ℤ_[ℓ] (A.tateModule ℓ)) → ZMod (ℓ ^ n))) :=
+  TateModule.nonempty_tateModuleLevel_linearEquiv_of_natCard (A.natCard_tateModuleLevel hℓ) n
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
