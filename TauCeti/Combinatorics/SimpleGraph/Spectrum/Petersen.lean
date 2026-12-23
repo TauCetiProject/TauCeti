@@ -105,8 +105,8 @@ eigenvalue; compare `SimpleGraph.indepNum_mul_le`. -/
 theorem indepNum_mul_sub_smallestEigenvalue_petersenGraph :
     (petersenGraph.indepNum : ℝ) * (3 - petersenGraph.smallestEigenvalue) =
       Fintype.card {s : Finset (Fin 5) | s.card = 2} * -petersenGraph.smallestEigenvalue := by
-  rw [indepNum_kneserGraph (by simp), smallestEigenvalue_petersenGraph, petersenGraph_card.1]
-  norm_num [Nat.choose_one_right]
+  rw [indepNum_petersenGraph, smallestEigenvalue_petersenGraph, petersenGraph_card.1]
+  norm_num
 
 /-- Every vertex of the Petersen graph outside an independent set `S` of size `4` has exactly
 `2 = -λₙ` neighbours in `S`. This is the equality case of Hoffman's ratio bound
@@ -115,11 +115,9 @@ theorem card_neighborFinset_inter_petersenGraph {S : Finset {s : Finset (Fin 5) 
     (hS : petersenGraph.IsIndepSet (S : Set {s : Finset (Fin 5) | s.card = 2})) (hcard : #S = 4)
     {v : {s : Finset (Fin 5) | s.card = 2}} (hv : v ∉ S) :
     #(petersenGraph.neighborFinset v ∩ S) = 2 := by
-  have hα : petersenGraph.indepNum = #S := by
-    rw [indepNum_kneserGraph (by simp), hcard]
-    rfl
   have h := card_neighbor_inter_eq_of_eq petersenGraph_card.2.1 hS
-    (by exact_mod_cast hα ▸ indepNum_mul_sub_smallestEigenvalue_petersenGraph) hv
+    (by exact_mod_cast hcard ▸ indepNum_petersenGraph ▸
+      indepNum_mul_sub_smallestEigenvalue_petersenGraph) hv
   rw [smallestEigenvalue_petersenGraph, neg_neg] at h
   exact_mod_cast h
 

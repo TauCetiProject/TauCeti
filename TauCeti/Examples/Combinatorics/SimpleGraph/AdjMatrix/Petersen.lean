@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ExpanderMixing
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.HoffmanColoring
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Spectral
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
@@ -55,9 +54,7 @@ example : #{i | 0 ≤ petersenGraph.adjEigenvalues i} = 6 ∧
   exact ⟨rfl, rfl⟩
 
 -- The independence number `4` attains the nonpositive half of Cvetković's bound.
-example : petersenGraph.indepNum = 4 := by
-  rw [indepNum_kneserGraph (by simp)]
-  rfl
+example : petersenGraph.indepNum = 4 := indepNum_petersenGraph
 
 -- Hoffman's bound: `λ₁ + (k - 1) λₙ = 3 - 2 (k - 1) ≤ 0` fails for `k = 2`.
 example : ¬petersenGraph.Colorable 2 := fun h ↦ by
