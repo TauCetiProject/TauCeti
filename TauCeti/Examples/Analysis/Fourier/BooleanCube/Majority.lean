@@ -59,16 +59,12 @@ lemma majority_def (x : Fin 3 → ZMod 2) :
 @[simp] lemma majority_eq_one_iff {x : Fin 3 → ZMod 2} :
     majority x = 1 ↔ #{i | x i = 1} ≤ 1 := by
   rw [majority_def]
-  split_ifs with h
-  · exact iff_of_true rfl h
-  · exact iff_of_false (by norm_num) h
+  exact (by norm_num : (1 : ℝ) ≠ -1).ite_eq_left_iff
 
 @[simp] lemma majority_eq_neg_one_iff {x : Fin 3 → ZMod 2} :
     majority x = -1 ↔ 1 < #{i | x i = 1} := by
   rw [majority_def, ← not_le]
-  split_ifs with h
-  · exact iff_of_false (by norm_num) (not_not_intro h)
-  · exact iff_of_true rfl h
+  exact (by norm_num : (1 : ℝ) ≠ -1).ite_eq_right_iff
 
 lemma majority_eq_one_or_eq_neg_one (x : Fin 3 → ZMod 2) :
     majority x = 1 ∨ majority x = -1 := by

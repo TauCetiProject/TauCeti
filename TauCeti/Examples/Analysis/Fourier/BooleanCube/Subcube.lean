@@ -57,16 +57,12 @@ lemma subcubeIndicator_def (T : Finset ι) (u x : ι → ZMod 2) :
 @[simp] lemma subcubeIndicator_eq_one_iff {T : Finset ι} {u x : ι → ZMod 2} :
     subcubeIndicator T u x = 1 ↔ ∀ i ∈ T, x i = u i := by
   rw [subcubeIndicator_def]
-  split_ifs with h
-  · exact iff_of_true rfl h
-  · exact iff_of_false zero_ne_one h
+  exact one_ne_zero.ite_eq_left_iff
 
 @[simp] lemma subcubeIndicator_eq_zero_iff {T : Finset ι} {u x : ι → ZMod 2} :
     subcubeIndicator T u x = 0 ↔ ¬∀ i ∈ T, x i = u i := by
   rw [subcubeIndicator_def]
-  split_ifs with h
-  · exact iff_of_false one_ne_zero (not_not_intro h)
-  · exact iff_of_true rfl h
+  exact one_ne_zero.ite_eq_right_iff
 
 lemma subcubeIndicator_eq_zero_or_eq_one (T : Finset ι) (u x : ι → ZMod 2) :
     subcubeIndicator T u x = 0 ∨ subcubeIndicator T u x = 1 := by
@@ -101,17 +97,13 @@ lemma subcubeSign_eq_one_or_eq_neg_one (T : Finset ι) (u x : ι → ZMod 2) :
 
 @[simp] lemma subcubeSign_eq_neg_one_iff {T : Finset ι} {u x : ι → ZMod 2} :
     subcubeSign T u x = -1 ↔ ∀ i ∈ T, x i = u i := by
-  unfold subcubeSign
-  split_ifs with h
-  · exact iff_of_true rfl h
-  · exact iff_of_false (by norm_num) h
+  rw [subcubeSign_def]
+  exact (by norm_num : (-1 : ℝ) ≠ 1).ite_eq_left_iff
 
 @[simp] lemma subcubeSign_eq_one_iff {T : Finset ι} {u x : ι → ZMod 2} :
     subcubeSign T u x = 1 ↔ ¬∀ i ∈ T, x i = u i := by
-  unfold subcubeSign
-  split_ifs with h
-  · exact iff_of_false (by norm_num) (not_not_intro h)
-  · exact iff_of_true rfl h
+  rw [subcubeSign_def]
+  exact (by norm_num : (-1 : ℝ) ≠ 1).ite_eq_right_iff
 
 /-- Two points have the same sign exactly when both or neither lie in the subcube. -/
 @[simp] lemma subcubeSign_eq_subcubeSign_iff {T : Finset ι} {u x y : ι → ZMod 2} :

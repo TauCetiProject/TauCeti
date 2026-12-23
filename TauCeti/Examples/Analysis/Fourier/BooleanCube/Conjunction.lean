@@ -47,15 +47,11 @@ lemma conjunction_def (x : Fin 2 → ZMod 2) : conjunction x = if x = 1 then -1 
 
 @[simp] lemma conjunction_eq_neg_one_iff {x : Fin 2 → ZMod 2} : conjunction x = -1 ↔ x = 1 := by
   rw [conjunction_def]
-  split_ifs with h
-  · exact iff_of_true rfl h
-  · exact iff_of_false (by norm_num) h
+  exact (by norm_num : (-1 : ℝ) ≠ 1).ite_eq_left_iff
 
 @[simp] lemma conjunction_eq_one_iff {x : Fin 2 → ZMod 2} : conjunction x = 1 ↔ x ≠ 1 := by
   rw [conjunction_def]
-  split_ifs with h
-  · exact iff_of_false (by norm_num) (not_not_intro h)
-  · exact iff_of_true rfl h
+  exact (by norm_num : (-1 : ℝ) ≠ 1).ite_eq_right_iff
 
 /-- The conjunction is the sign function of the subcube `{(1, 1)}`. -/
 theorem conjunction_eq_subcubeSign : conjunction = subcubeSign univ 1 := by
