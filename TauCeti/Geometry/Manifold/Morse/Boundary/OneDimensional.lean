@@ -52,9 +52,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   lies on a trajectory from a critical point of index `1` to one of index `0`.
 * `eq_or_eq_of_mem_unstableSet_inter_stableSet`: if two different trajectories run from `p` to `q`,
   then `p` and `q` are the only critical points.
-* `exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one`: otherwise there is exactly one
-  trajectory from `p` to each of two distinct critical points of index `0`, and none to any other
-  point.
+* `exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one`: if `f` has a further critical
+  point of nonzero index, then from a critical point `p` of index `1` there is exactly one
+  trajectory to each of two distinct critical points of index `0`, and none to any other point
+  but `p` itself.
 * `IsMorseSmale.exists_ne_morseBoundary_single_of_finrank_eq_one`: the mod-two Morse boundary of
   `p` is the sum of these two critical points.
 * `exists_ne_signedMorseBoundaryCoeff_of_finrank_eq_one`: the integral Morse boundary of `p` has
@@ -94,6 +95,24 @@ theorem isMorseSmale_of_finrank_eq_one (hf : IsMorse 𝓘(ℝ, E) f) (hE : finra
   IsMorseSmale.of_manifoldMorseIndex_eq_zero_or_eq_finrank hf fun x _ ↦
     manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f x
 
+/-- In dimension one, a point whose unstable manifold contains a second point is a critical point
+of index `1`: the unstable manifold of a critical point of index `0` is that point alone. -/
+private theorem mfderiv_eq_zero_and_manifoldMorseIndex_eq_one (hf : IsMorse 𝓘(ℝ, E) f)
+    (hE : finrank ℝ E = 1) {p y : M} (hy : y ∈ hX.flow.unstableSet p) (hyp : y ≠ p) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f p = 1 := by
+  have hp := hX.mfderiv_eq_zero_of_mem_unstableSet hy
+  refine ⟨hp, ((manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f p).resolve_left
+    fun h ↦ hyp ?_).trans hE⟩
+  rwa [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf hp h, mem_singleton_iff] at hy
+
+/-- In dimension one, a point whose stable manifold contains a second point is a critical point of
+index `0`: the stable manifold of a critical point of index `1` is that point alone. -/
+private theorem mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero (hE : finrank ℝ E = 1)
+    {q y : M} (hy : y ∈ hX.flow.stableSet q) (hyq : y ≠ q) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f q = 0 := by
+  have hq := hX.mfderiv_eq_zero_of_mem_stableSet hy
+  exact ⟨hq, by_contra fun h ↦ hyq (hX.eq_of_mem_stableSet_of_finrank_eq_one hE hq h hy)⟩
+
 /-- **Trajectories through the regular points.** In dimension `1`, every point where `df` does not
 vanish lies on a trajectory from a critical point of index `1` to a critical point of index `0`,
 through a point of its middle-level slice. -/
@@ -106,16 +125,10 @@ theorem exists_flow_eq_of_mfderiv_ne_zero_of_finrank_eq_one (hf : IsMorse 𝓘(�
   obtain ⟨b, hb, htb⟩ := hX.exists_tendsto_atTop x
   have hxu : x ∈ hX.flow.unstableSet a := Flow.mem_unstableSet.2 hta
   have hxs : x ∈ hX.flow.stableSet b := Flow.mem_stableSet.2 htb
-  have hb0 : manifoldMorseIndex 𝓘(ℝ, E) f b = 0 := by
-    by_contra h
-    exact hx (hX.eq_of_mem_stableSet_of_finrank_eq_one hE hb h hxs ▸ hb)
-  have ha1 : manifoldMorseIndex 𝓘(ℝ, E) f a = 1 := by
-    rcases manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one (I := 𝓘(ℝ, E)) (M := M) hE
-      f a with h | h
-    · rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf ha h,
-        mem_singleton_iff] at hxu
-      exact absurd (hxu ▸ ha) hx
-    · rw [h, hE]
+  have hb0 : manifoldMorseIndex 𝓘(ℝ, E) f b = 0 :=
+    (hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero hE hxs fun h ↦ hx (h ▸ hb)).2
+  have ha1 : manifoldMorseIndex 𝓘(ℝ, E) f a = 1 :=
+    (hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_one hf hE hxu fun h ↦ hx (h ▸ ha)).2
   obtain ⟨s, hs, -⟩ := hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet
     (ne_of_manifoldMorseIndex_eq_add_one (by rw [ha1, hb0])) ⟨hxu, hxs⟩
   refine ⟨⟨⟨a, mem_criticalPoints_iff_mfderiv_eq_zero.2 ha⟩, ha1⟩,
@@ -208,31 +221,6 @@ private theorem eq_insert_orbit_union_orbit {W : Set M} {x y₁ y₂ : M}
   rw [hX.flow.orbit_union_orbit_eq ((mem_insert_iff.1 hy₁.1).resolve_left hy₁.2)
     ((mem_insert_iff.1 hy₂.1).resolve_left hy₂.2) hne]
 
-/-- In dimension one, a point whose unstable manifold contains two different orbits is a critical
-point of index `1`: the unstable manifold of a critical point of index `0` is that point alone. -/
-private theorem mfderiv_eq_zero_and_manifoldMorseIndex_eq_one (hf : IsMorse 𝓘(ℝ, E) f)
-    (hE : finrank ℝ E = 1) {p y₁ y₂ : M} (hy₁ : y₁ ∈ hX.flow.unstableSet p)
-    (hy₂ : y₂ ∈ hX.flow.unstableSet p) (hne : y₂ ∉ hX.flow.orbit y₁) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f p = 1 := by
-  have hp := hX.mfderiv_eq_zero_of_mem_unstableSet hy₁
-  refine ⟨hp, ((manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f p).resolve_left
-    fun h ↦ hne ?_).trans hE⟩
-  rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf hp h] at hy₁ hy₂
-  rw [mem_singleton_iff.1 hy₁, mem_singleton_iff.1 hy₂]
-  exact hX.flow.mem_orbit_self p
-
-/-- In dimension one, a point whose stable manifold contains two different orbits is a critical
-point of index `0`: the stable manifold of a critical point of index `1` is that point alone. -/
-private theorem mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero (hE : finrank ℝ E = 1)
-    {q y₁ y₂ : M} (hy₁ : y₁ ∈ hX.flow.stableSet q) (hy₂ : y₂ ∈ hX.flow.stableSet q)
-    (hne : y₂ ∉ hX.flow.orbit y₁) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f q = 0 := by
-  have hq := hX.mfderiv_eq_zero_of_mem_stableSet hy₁
-  refine ⟨hq, by_contra fun h ↦ hne ?_⟩
-  rw [hX.eq_of_mem_stableSet_of_finrank_eq_one hE hq h hy₁,
-    hX.eq_of_mem_stableSet_of_finrank_eq_one hE hq h hy₂]
-  exact hX.flow.mem_orbit_self q
-
 variable [ConnectedSpace M]
 
 /-- **A pair of trajectories with common ends fills a connected one-dimensional manifold.** Let `p`
@@ -244,8 +232,15 @@ theorem eq_or_eq_of_mem_unstableSet_inter_stableSet (hf : IsMorse 𝓘(ℝ, E) f
     (hy₁ : y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
     (hy₂ : y₂ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (hne : y₂ ∉ hX.flow.orbit y₁)
     {c : M} (hc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f c = 0) : c = p ∨ c = q := by
-  obtain ⟨hp, hpi⟩ := hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_one hf hE hy₁.1 hy₂.1 hne
-  obtain ⟨hq, hqi⟩ := hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero hE hy₁.2 hy₂.2 hne
+  -- Since `y₁` and `y₂` differ, one of them is not `p`, and one of them is not `q`.
+  have hex (x : M) : ∃ y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q, y ≠ x := by
+    by_cases h : y₁ = x
+    · exact ⟨y₂, hy₂, fun h₂ ↦ hne (by rw [h₂, h]; exact hX.flow.mem_orbit_self x)⟩
+    · exact ⟨y₁, hy₁, h⟩
+  obtain ⟨u, hu, hup⟩ := hex p
+  obtain ⟨v, hv, hvq⟩ := hex q
+  obtain ⟨hp, hpi⟩ := hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_one hf hE hu.1 hup
+  obtain ⟨hq, hqi⟩ := hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero hE hv.2 hvq
   have hpq : p ≠ q := fun h ↦ by rw [h, hqi] at hpi; exact zero_ne_one hpi
   -- The points of `W^u(p) ∩ W^s(q)` are neither `p` nor `q`.
   have hmem {y : M} (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
