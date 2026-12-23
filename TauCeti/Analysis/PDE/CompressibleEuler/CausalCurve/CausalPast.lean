@@ -48,7 +48,7 @@ open Set Filter Topology
 namespace TauCeti.CompressibleEuler
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {κ : ℝ × E → ℝ × E} {D D' S : Set (ℝ × E)} {p q : ℝ × E} {J : Set ℝ} {x : ℝ → E} {t₀ : ℝ}
+  {κ κ' : ℝ × E → ℝ × E} {D D' S : Set (ℝ × E)} {p q : ℝ × E} {J : Set ℝ} {x : ℝ → E} {t₀ : ℝ}
 
 /-- The causal past `J⁻_D(p)` of `p` in `D`: the points of the past causal curves in `D` ending at
 `p`. -/
@@ -106,6 +106,17 @@ theorem causalPast_eq_empty_iff : causalPast κ D p = ∅ ↔ p ∉ D := by
 theorem causalPast_mono (h : D ⊆ D') : causalPast κ D p ⊆ causalPast κ D' p := by
   rintro q ⟨J, x, hx, hq⟩
   exact ⟨J, x, ⟨hx.toIsCausalCurve.mono h, hx.isGreatest, hx.apply_fst⟩, hq⟩
+
+/-- The causal past in `D` only depends on the values of the cone field on `D`. -/
+theorem causalPast_congr (h : EqOn κ κ' D) : causalPast κ D p = causalPast κ' D p := by
+  have hsub {κ₁ κ₂ : ℝ × E → ℝ × E} (h : EqOn κ₁ κ₂ D) : causalPast κ₁ D p ⊆ causalPast κ₂ D p := by
+    rintro q ⟨J, x, hx, hq⟩
+    refine ⟨J, x, ⟨⟨hx.ordConnected, hx.mem, hx.locallyLipschitzOn, ?_⟩, hx.isGreatest,
+      hx.apply_fst⟩, hq⟩
+    filter_upwards [hx.ae_norm_sub_le] with t ht htJ
+    rw [← h (hx.mem t htJ)]
+    exact ht htJ
+  exact (hsub h).antisymm (hsub h.symm)
 
 /-- **Transitivity.** The causal past of a point in the causal past of `p` is contained in the
 causal past of `p`. -/
@@ -211,13 +222,13 @@ theorem causalPast_comp_smul_add {k : ℝ} (hk : 0 < k) (b p : ℝ × E) :
     (show k • q + b ∈ _ by rwa [mem_preimage, hinv', hinv'])
   simpa only [preimage_preimage, hinv, preimage_id', mem_preimage] using h
 
-/-- **Causal pasts of periodic cone fields.** If the cone field and the set `D` are invariant under
-the translation by `b`, then the causal past of `p + b` is the translate of that of `p`. -/
-theorem add_mem_causalPast_add_iff {b : ℝ × E} (hκ : ∀ q, κ (q + b) = κ q)
+/-- **Causal pasts of periodic cone fields.** If the set `D` and the cone field on `D` are invariant
+under the translation by `b`, then the causal past of `p + b` is the translate of that of `p`. -/
+theorem add_mem_causalPast_add_iff {b : ℝ × E} (hκ : ∀ q ∈ D, κ (q + b) = κ q)
     (hD : ∀ q, q + b ∈ D ↔ q ∈ D) : q + b ∈ causalPast κ D (p + b) ↔ q ∈ causalPast κ D p := by
   have h := causalPast_comp_smul_add (κ := κ) (D := D) one_pos b p
-  simp only [one_smul, hκ] at h
-  rw [show (· + b) ⁻¹' D = D from ext hD] at h
+  simp only [one_smul] at h
+  rw [show (· + b) ⁻¹' D = D from ext hD, causalPast_congr hκ] at h
   rw [h, mem_preimage]
 
 /-! ### Constant cone fields -/

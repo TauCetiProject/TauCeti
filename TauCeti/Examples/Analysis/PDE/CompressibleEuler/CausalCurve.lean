@@ -118,7 +118,7 @@ noncomputable def puncturedHalfSpace : Set (ℝ × ℝ) := (Ici 0 ×ˢ univ) \ {
   simp [puncturedHalfSpace]
 
 /-- The causal past of `(1, 0)` in the punctured half-space is not compact: it contains the points
-`(1/2, 1/(n + 2))`, but not their limit. -/
+`(1/2, 1/(2(n + 1)))`, but not their limit. -/
 theorem not_isCompact_causalPast_puncturedHalfSpace :
     ¬ IsCompact (causalPast staticCone puncturedHalfSpace (1, 0)) := by
   intro h

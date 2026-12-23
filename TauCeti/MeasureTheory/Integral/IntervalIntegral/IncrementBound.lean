@@ -22,9 +22,9 @@ regularity of `x`:
   for arbitrary functions `v` and `c`;
 * `TauCeti.intervalIntegral.lipschitzOnWith_of_norm_sub_sub_integral_le`: `x` is Lipschitz on `J`
   if `J` is an interval on which `v` and `c` are bounded;
-* `TauCeti.intervalIntegral.norm_deriv_sub_le_of_norm_sub_sub_integral_le`: if `v` and `c` are
-  continuous on `J`, then `‖x' t - v t‖ ≤ c t` wherever `x` is differentiable in the interior of
-  `J`.
+* `TauCeti.intervalIntegral.norm_deriv_sub_le_of_norm_sub_sub_integral_le`: if `E` is
+  complete and `v` and `c` are continuous on `J`, then `‖x' t - v t‖ ≤ c t` wherever `x` is
+  differentiable in the interior of `J`.
 -/
 
 public section
@@ -78,9 +78,9 @@ theorem lipschitzOnWith_of_norm_sub_sub_integral_le (hJ : J.OrdConnected) {M₁ 
   calc ‖x t - x s‖ ≤ (M₁ + M₂) * |t - s| := by linarith [h s hs t ht hst]
     _ ≤ (M₁ + M₂).toNNReal * |t - s| := by gcongr; exact Real.le_coe_toNNReal _
 
-/-- Let the increments of the curve `x` over the times in `J` differ from the integrals of `v` by at
-most the integrals of `c`, where `v` and `c` are continuous on `J`. If `J` is a neighbourhood of `t`
-and `x` is differentiable at `t`, then `‖x' t - v t‖ ≤ c t`. -/
+/-- Let `E` be a Banach space, and let the increments of the curve `x` over the times in `J` differ
+from the integrals of `v` by at most the integrals of `c`, where `v` and `c` are continuous on `J`.
+If `J` is a neighbourhood of `t` and `x` is differentiable at `t`, then `‖x' t - v t‖ ≤ c t`. -/
 theorem norm_deriv_sub_le_of_norm_sub_sub_integral_le [CompleteSpace E] (hv : ContinuousOn v J)
     (hc : ContinuousOn c J)
     (h : ∀ s ∈ J, ∀ t ∈ J, s ≤ t → ‖x t - x s - ∫ r in s..t, v r‖ ≤ ∫ r in s..t, c r) {t : ℝ}

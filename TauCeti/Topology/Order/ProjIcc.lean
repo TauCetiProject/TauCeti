@@ -40,10 +40,10 @@ the constant extensions of functions `x i` on `[a i, b i]` converge locally unif
 * `Filter.Tendsto.comp_min_atBot`, `TauCeti.tendsto_comp_min_atTop`,
   `TauCeti.tendsto_comp_max_atBot` and `Filter.Tendsto.comp_max_atTop`: the limits at `±∞` of
   the clamped functions `s ↦ f (min s t)` and `s ↦ f (max s t)`.
-* `TauCeti.tendsto_projIcc_of_tendsto`: the projections of convergent points to intervals with
+* `Filter.Tendsto.projIcc`: the projections of convergent points to intervals with
   convergent ends converge to the limit point, if it lies in the limit interval.
-* `TauCeti.tendsto_apply_of_tendstoLocallyUniformly_projIcc`: evaluation of functions on varying
-  intervals at convergent points.
+* `TendstoLocallyUniformly.tendsto_apply_of_projIcc`: evaluation of functions on varying intervals
+  at convergent points.
 -/
 
 public section
@@ -72,9 +72,9 @@ theorem exists_continuous_retraction_uIcc (a b : X) :
 /-- **Projections to moving intervals.** If the ends of the intervals `[a i, b i]` converge to `α`
 and `β`, and `u i → s ∈ [α, β]`, then the projections of the points `u i` to `[a i, b i]` converge
 to `s`. -/
-theorem tendsto_projIcc_of_tendsto {ι : Type*} {l : Filter ι} {a b u : ι → X} {α β s : X}
-    (ha : Tendsto a l (𝓝 α)) (hb : Tendsto b l (𝓝 β)) (hab : ∀ i, a i ≤ b i) (hs : s ∈ Icc α β)
-    (hu : Tendsto u l (𝓝 s)) :
+protected theorem _root_.Filter.Tendsto.projIcc {ι : Type*} {l : Filter ι} {a b u : ι → X}
+    {α β s : X} (ha : Tendsto a l (𝓝 α)) (hb : Tendsto b l (𝓝 β)) (hab : ∀ i, a i ≤ b i)
+    (hs : s ∈ Icc α β) (hu : Tendsto u l (𝓝 s)) :
     Tendsto (fun i ↦ (projIcc (a i) (b i) (hab i) (u i) : X)) l (𝓝 s) := by
   have h := ha.max (hb.min hu)
   rw [min_eq_right hs.2, max_eq_right hs.1] at h
@@ -84,10 +84,10 @@ omit [OrderClosedTopology X] in
 /-- **Evaluation on moving intervals.** If the constant extensions of functions `x i` on the
 intervals `[a i, b i]` converge locally uniformly to `f`, continuous at `s`, then `x i (u i) → f s`
 for all points `u i ∈ [a i, b i]` with `u i → s`. -/
-theorem tendsto_apply_of_tendstoLocallyUniformly_projIcc {ι Y : Type*} [UniformSpace Y]
+theorem _root_.TendstoLocallyUniformly.tendsto_apply_of_projIcc {ι Y : Type*} [UniformSpace Y]
     {l : Filter ι} {a b : ι → X} {hab : ∀ i, a i ≤ b i} {x : ι → X → Y} {f : X → Y} {s : X}
-    (hf : ContinuousAt f s)
-    (h : TendstoLocallyUniformly (fun i t ↦ x i (projIcc (a i) (b i) (hab i) t)) f l) {u : ι → X}
+    (h : TendstoLocallyUniformly (fun i t ↦ x i (projIcc (a i) (b i) (hab i) t)) f l)
+    (hf : ContinuousAt f s) {u : ι → X}
     (hu : ∀ᶠ i in l, u i ∈ Icc (a i) (b i)) (hus : Tendsto u l (𝓝 s)) :
     Tendsto (fun i ↦ x i (u i)) l (𝓝 (f s)) := by
   refine (h.tendsto_comp hf hus).congr' (hu.mono fun i hi ↦ ?_)

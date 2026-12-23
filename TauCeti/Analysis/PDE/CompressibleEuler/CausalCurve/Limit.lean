@@ -69,7 +69,7 @@ theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a
   set u : ℝ → ℕ → ℝ := fun s m ↦ projIcc (a m) (b m) (hab m) s
   have hu (s : ℝ) (m : ℕ) : u s m ∈ Icc (a m) (b m) := (projIcc _ _ (hab m) s).property
   have hut (s : ℝ) (hs : s ∈ Icc α β) : Tendsto (u s) atTop (𝓝 s) :=
-    tendsto_projIcc_of_tendsto ha hb hab hs tendsto_const_nhds
+    ha.projIcc hb hab hs tendsto_const_nhds
   have hlim (s : ℝ) (hs : s ∈ Icc α β) := hy s hs (u s) (hu s) (hut s hs)
   have hyK (s : ℝ) (hs : s ∈ Icc α β) : (s, y s) ∈ K :=
     hK.isClosed.mem_of_tendsto ((hut s hs).prodMk_nhds (hlim s hs))
@@ -135,7 +135,7 @@ theorem exists_strictMono_tendstoUniformlyOn_of_isCausalCurve (hK : IsCompact K)
   obtain ⟨hf, hlim⟩ := h 0
   refine ⟨φ, hφ, f 0, isCausalCurve_of_tendsto hK hκ tendsto_const_nhds
     tendsto_const_nhds (fun _ ↦ hab) (fun m ↦ hx (φ m)) fun s _ u hu hus ↦
-      tendsto_apply_of_tendstoLocallyUniformly_projIcc hf.continuousAt hlim (.of_forall hu) hus, ?_⟩
+      hlim.tendsto_apply_of_projIcc hf.continuousAt (.of_forall hu) hus, ?_⟩
   exact ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact isCompact_Icc).1
     hlim.tendstoLocallyUniformlyOn).congr
       (.of_forall fun m t ht ↦ by simp [projIcc_of_mem _ ht])
@@ -186,8 +186,7 @@ private theorem apply_eq_apply (h : ConvergentCurves κ D K a α p p' x σ τ f)
     (hij : i ≤ j) {s : ℝ} (hs : s ∈ Icc (τ i) p'.1) : f i s = f j s := by
   have hle (m : ℕ) := (h.mem_Icc i m).2
   have hu (m : ℕ) := (projIcc _ _ (hle m) s).property
-  have hus := tendsto_projIcc_of_tendsto (h.tendsto_time i) h.tendsto_end.fst_nhds hle hs
-    tendsto_const_nhds
+  have hus := (h.tendsto_time i).projIcc h.tendsto_end.fst_nhds hle hs tendsto_const_nhds
   exact tendsto_nhds_unique (h.tendsto_apply i s _ (.of_forall hu) hus)
     (h.tendsto_apply j s _ (.of_forall fun m ↦ ⟨(h.anti i j hij _).trans (hu m).1, (hu m).2⟩) hus)
 
@@ -332,7 +331,7 @@ private theorem exists_convergentCurves (hκ : ContinuousOn κ D)
         (nhdsWithin_mono _ (image_subset_iff.2 (hx _).mem) (hKn i j hij _ hmem))
       tendsto_time := fun j ↦ (tendsto_pi_nhds.1 hτ j).comp hφ₂.tendsto_atTop
       tendsto_apply := fun j s u hu hus ↦
-        tendsto_apply_of_tendstoLocallyUniformly_projIcc (hf j).1.continuousAt (hf j).2 hu hus }⟩
+        (hf j).2.tendsto_apply_of_projIcc (hf j).1.continuousAt hu hus }⟩
 
 /-- **The limit curve theorem for past causal curves.** Let `κ = (c, v)` be a continuous cone field
 on a locally closed set `D`, for example on a relatively open subset of a half-space `[t₀, ∞) × E`.
