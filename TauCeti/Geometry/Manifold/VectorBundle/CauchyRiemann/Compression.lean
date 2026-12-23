@@ -16,10 +16,13 @@ fibrewise complex linear map of bundles, and let `r x : W x → V x` be complex 
 of the maps `i x`. The *compression* of `D` to `V` is the operator `σ ↦ r ∘ D (i σ)` on the sections
 of `V` (`TauCeti.operatorCompression`).
 
-This file proves that if `D` and `i` are smooth and `D (i σ)` takes values in the image of `i` for
-every smooth `σ`, so that the compression is the restriction of `D` to the subbundle `V`, then the
-compression is a smooth operator (`TauCeti.contMDiffCovariantDerivativeOn_operatorCompression`). It
-does not assume that `r x` is smooth in `x`, nor that `D` is a Cauchy–Riemann operator.
+Let `D` send `C^(k+1)` sections over a set `u` to `Cᵏ` one-forms over `u`, let `i` be `C^(k+1)`, and
+suppose that over `u` the values of `D (i σ)` lie in the image of `i` for every `C^(k+1)` section
+`σ`, so that the compression is the restriction of `D` to the subbundle `V`. This file proves that
+the compression then sends `C^(k+1)` sections over `u` to `Cᵏ` one-forms over `u`
+(`TauCeti.contMDiffCovariantDerivativeOn_operatorCompression`); in particular it is smooth if `D`
+and `i` are. It is not assumed that `r x` is regular in `x`, nor that `D` is a Cauchy–Riemann
+operator.
 
 The file `TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions` defines the
 compression, proves that the compression of a real Cauchy–Riemann operator is a real Cauchy–Riemann
@@ -62,30 +65,32 @@ variable [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
   [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G] [FiniteDimensional ℝ G]
   [VectorBundle ℝ G W] [VectorBundle ℂ G W] [ContMDiffVectorBundle ∞ G W I]
 
-/-- **The restriction of a smooth operator to an invariant subbundle is smooth.** Let `D` be a
-smooth operator on `W` and let `i : V → W` be a smooth bundle map, complex linear with left inverse
-`r x` in every fibre, such that `D (i σ)` takes values in the image of `i` for every smooth
-section `σ` of `V`. Then `σ ↦ r ∘ D (i σ)` is a smooth operator on `V`, although `r` need not be
-smooth. -/
-theorem contMDiffCovariantDerivativeOn_operatorCompression
-    (hDs : ContMDiffCovariantDerivativeOn G ∞ D univ)
-    (hi : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+/-- **The restriction of a regular operator to an invariant subbundle is regular.** Let `D` send
+sections of `W` that are `C^(k + 1)` on a set `u` to `W`-valued one-forms that are `Cᵏ` on `u`, and
+let `i : V → W` be a `C^(k + 1)` bundle map, complex linear with left inverse `r x` in every fibre,
+such that over `u` the values of `D (i σ)` lie in the image of `i` for every section `σ` of `V` that
+is `C^(k + 1)` on `u`. Then `σ ↦ r ∘ D (i σ)` sends sections of `V` that are `C^(k + 1)` on `u` to
+one-forms that are `Cᵏ` on `u`, although `r x` need not be regular in `x`. -/
+theorem contMDiffCovariantDerivativeOn_operatorCompression {k : ℕ∞} {u : Set M}
+    (hDs : ContMDiffCovariantDerivativeOn G k D u)
+    (hi : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) (k + 1) fun x ↦
       TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x ((i x).restrictScalars ℝ))
     (hr : ∀ x v, r x (i x v) = v)
-    (hinv : ∀ ⦃σ : Π x : M, V x⦄, CMDiff ∞ (T% σ) →
-      ∀ x v, D (fun y ↦ i y (σ y)) x v ∈ range (i x)) :
-    ContMDiffCovariantDerivativeOn F ∞ (operatorCompression i r D) univ where
+    (hinv : ∀ ⦃σ : Π x : M, V x⦄, CMDiff[u] (k + 1) (T% σ) →
+      ∀ x ∈ u, ∀ v, D (fun y ↦ i y (σ y)) x v ∈ range (i x)) :
+    ContMDiffCovariantDerivativeOn F k (operatorCompression i r D) u where
   contMDiff {σ} hσ := by
-    have hσ' : CMDiff ∞ (T% σ) := (contMDiffOn_univ.1 hσ).of_le le_self_add
-    obtain ⟨r', hr', hri⟩ := hi.exists_contMDiff_clm_bundle_complexLeftInverse (n := ⊤)
+    have : ContMDiffVectorBundle k F V I := .of_le (n := ∞) (mod_cast le_top)
+    have : ContMDiffVectorBundle k G W I := .of_le (n := ∞) (mod_cast le_top)
+    obtain ⟨r', hr', hri⟩ := (hi.of_le le_self_add).exists_contMDiff_clm_bundle_complexLeftInverse
       fun x ↦ Function.LeftInverse.injective (g := r x) (hr x)
-    have hiσ : CMDiff ∞ (T% fun y ↦ i y (σ y)) := ContMDiff.clm_bundle_apply hi hσ'
+    have hiσ : CMDiff[u] (k + 1) (T% fun y ↦ i y (σ y)) :=
+      ContMDiffOn.clm_bundle_apply hi.contMDiffOn hσ
     -- On the image of `i` the left inverses `r` and `r'` agree.
-    refine ContMDiffOn.congr (fun x _ ↦ (hr' x).contMDiffWithinAt.clm_bundle_comp
-      (V₁ := TangentSpace I) (hDs.contMDiff (hiσ.of_le (by simp)).contMDiffOn x (mem_univ x)))
-      fun x _ ↦ ?_
+    refine ContMDiffOn.congr (fun x hx ↦ (hr' x).contMDiffWithinAt.clm_bundle_comp
+      (V₁ := TangentSpace I) (hDs.contMDiff hiσ x hx)) fun x hx ↦ ?_
     refine congrArg (TotalSpace.mk x) (ContinuousLinearMap.ext fun v ↦ ?_)
-    obtain ⟨w, hw⟩ := hinv hσ' x v
+    obtain ⟨w, hw⟩ := hinv hσ x hx v
     simp [← hw, hr, hri]
 
 end Bundle

@@ -45,9 +45,9 @@ snake lemma gives the six-term sequence
 proved exact at its four inner terms; that `ker D₁ → ker D₂` is injective and
 `coker D₂ → coker D₃` is surjective comes from the injectivity of the top row
 (`TauCeti.BundleShortExact.bundleMapL_injective`) and the surjectivity of the bottom row
-(`TauCeti.ComplexBundleShortExact.zeroOneBundleMapL_surjective`). It also gives the additivity of
-the index, and an isomorphism of determinant lines
-`det D₂ ≃ det D₁ ⊗ det D₃` that does not depend on a splitting.
+(`TauCeti.ComplexBundleShortExact.zeroOneBundleMapL_surjective`). For `1 < p < ∞`, where the
+realizations are Fredholm, it also gives the additivity of the index, and an isomorphism of
+determinant lines `det D₂ ≃ det D₁ ⊗ det D₃` that does not depend on a splitting.
 
 The Sobolev spaces of the three bundles use one family of charts: `A` is a finite bundle atlas of
 `V₁` whose chart domains lie in the base sets of the preferred trivializations of `V₂` and `V₃`
@@ -58,7 +58,8 @@ bundles.
 ## Main definitions
 
 * `TauCeti.CauchyRiemannShortExact.connectingMap`: the connecting map `δ : ker D₃ → coker D₁`.
-* `TauCeti.CauchyRiemannShortExact.detLineEquiv`: the isomorphism `det D₂ ≃ det D₁ ⊗ det D₃`.
+* `TauCeti.CauchyRiemannShortExact.detLineEquiv`: the isomorphism `det D₂ ≃ det D₁ ⊗ det D₃`,
+  for `1 < p < ∞`.
 
 ## Main results
 
@@ -69,7 +70,8 @@ bundles.
   `TauCeti.CauchyRiemannShortExact.exact_connectingMap_coker` and
   `TauCeti.CauchyRiemannShortExact.exact_coker`: exactness of the six-term sequence at its four
   inner terms.
-* `TauCeti.CauchyRiemannShortExact.index_eq_add`: `index D₂ = index D₁ + index D₃`.
+* `TauCeti.CauchyRiemannShortExact.index_eq_add`: `index D₂ = index D₁ + index D₃`, for
+  `1 < p < ∞`.
 * `TauCeti.CauchyRiemannShortExact.detLineEquiv_eq_detLineEquivOfExact`: the isomorphism of
   determinant lines is `LinearMap.detLineEquivOfExact`, whose values are given by
   `LinearMap.detLineEquivOfExact_tmul`.

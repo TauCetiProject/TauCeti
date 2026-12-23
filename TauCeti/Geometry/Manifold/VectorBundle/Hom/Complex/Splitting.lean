@@ -132,9 +132,7 @@ structure ComplexBundleShortExact (n : WithTop ℕ∞) (i : ∀ x, V x →L[ℂ]
 /-- **Smooth complex linear splittings of short exact sequences.** A short exact sequence
 `0 → V → W → X → 0` of smooth complex vector bundles of finite rank over a real manifold, with
 smooth fibrewise complex linear maps `i` and `p`, splits smoothly: there are smooth fibrewise
-complex linear maps `r : W → V` and `s : X → W` with `r i = 1`, `p s = 1` and `i r + s p = 1`.
-They are the complex linear parts of the maps of a real splitting
-(`TauCeti.BundleShortExact.exists_splitting`). -/
+complex linear maps `r : W → V` and `s : X → W` with `r i = 1`, `p s = 1` and `i r + s p = 1`. -/
 theorem ComplexBundleShortExact.exists_complexSplitting {n : ℕ∞}
     [ContMDiffVectorBundle n F V I] [ContMDiffVectorBundle n G W I] [ContMDiffVectorBundle n H X I]
     {i : ∀ x, V x →L[ℂ] W x} {p : ∀ x, W x →L[ℂ] X x}

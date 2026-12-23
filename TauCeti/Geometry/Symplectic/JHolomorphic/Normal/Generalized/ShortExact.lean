@@ -24,7 +24,7 @@ hypothesis: critical points of `u` are allowed.
 
 On a closed surface the results of
 `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.ShortExact` then apply to the
-realizations `W^{k+1,p} → W^{k,p}`: they give the six-term sequence
+realizations `W^{k+1,p} → W^{k,p}`: for `1 ≤ p < ∞` they give the six-term sequence
 
 `0 → ker D_u^T → ker D_u → ker D_u^N → coker D_u^T → coker D_u → coker D_u^N → 0`
 
@@ -32,7 +32,8 @@ with its connecting map (`TauCeti.CauchyRiemannShortExact.connectingMap`), exact
 terms (`TauCeti.CauchyRiemannShortExact.exact_ker`,
 `TauCeti.CauchyRiemannShortExact.exact_ker_connectingMap`,
 `TauCeti.CauchyRiemannShortExact.exact_connectingMap_coker`,
-`TauCeti.CauchyRiemannShortExact.exact_coker`), the isomorphism
+`TauCeti.CauchyRiemannShortExact.exact_coker`). For `1 < p < ∞`, where the realizations are
+Fredholm, they also give the isomorphism
 `det D_u ≃ det D_u^T ⊗ det D_u^N` (`TauCeti.CauchyRiemannShortExact.detLineEquiv`), and
 
 `ind D_u = ind D_u^T + ind D_u^N`
@@ -47,7 +48,8 @@ one-form `D_u ξ` may have a component in `T_u`.
   `T_u(x) → T_{u x} N → N_u(x)` is exact.
 * `TauCeti.cauchyRiemannShortExact_generalizedTangent_generalizedNormal`: the short exact sequence
   of operators.
-* `TauCeti.index_linearizedCauchyRiemannOperator_eq_add`: additivity of the index.
+* `TauCeti.index_linearizedCauchyRiemannOperator_eq_add`: additivity of the index, for
+  `1 < p < ∞`.
 
 ## References
 

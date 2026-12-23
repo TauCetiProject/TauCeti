@@ -18,10 +18,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Prod
 Four constructions of real Cauchy–Riemann operators. McDuff–Salamon (proof of Theorem C.1.10,
 step 1) use the direct sum, the transport along an isomorphism and the straight-line path, for
 operators which are Fredholm between suitable Sobolev completions, to show that the Fredholm index
-is invariant and additive. The compression is not part of that proof: it restricts an operator to
-a subbundle that it preserves, and contains the transport as a special case. This file only
-constructs the operators and proves that they are again real Cauchy–Riemann operators; it contains
-no Fredholm or index statements.
+is invariant and additive. The compression `σ ↦ r ∘ D (i σ)`, for a left inverse `r` of `i`, is not
+part of that proof, and contains the transport as a special case; `D` need not preserve the image of
+`i`, but where `D (i σ)` takes values in it, the compression is the restriction of `D`. This file
+only constructs the operators and proves that they are again real Cauchy–Riemann operators; it
+contains no Fredholm or index statements.
 
 * The direct sum `D₁ ⊕ D₂ : σ ↦ (D₁ σ.1, D₂ σ.2)` of operators on `V` and `W` is an operator on
   `V ×ᵇ W`.
@@ -45,7 +46,12 @@ no Fredholm or index statements.
   are (`ContMDiffCovariantDerivativeOn.sectionProdMap`).
 * `TauCeti.IsRealCauchyRiemannOperator.compression`: the compression `σ ↦ r ∘ D (i σ)`
   (`TauCeti.operatorCompression`) of a real Cauchy–Riemann operator along a left inverse `r` of a
-  map `i` preserving differentiability of sections is a real Cauchy–Riemann operator. Where
+  map `i` preserving differentiability of sections is a real Cauchy–Riemann operator, complex linear
+  when `D` is (`TauCeti.IsComplexLinearOperator.compression`). Its complex linear part, difference
+  and antilinear part are the compressions of those of `D`
+  (`TauCeti.sectionComplexLinearPart_operatorCompression`,
+  `TauCeti.IsRealCauchyRiemannOperator.difference_compression`,
+  `TauCeti.IsRealCauchyRiemannOperator.antilinearPart_compression`). Where
   `D (i σ)` takes values in the image of `i`, the compression is the restriction of `D`
   (`TauCeti.comp_operatorCompression`).
 * `TauCeti.IsRealCauchyRiemannOperator.transport`: the transport of a real Cauchy–Riemann operator
@@ -416,6 +422,26 @@ theorem operatorCompression_smul' {S : M → Type*} [∀ x, SMul (S x) (V x)]
   congr 2 with y
   exact LinearMapClass.map_smul_of_tower _ _ _
 
+/-- The compression `operatorCompression i r D` applied to a constant multiple `c • σ` is `r`
+composed with `D` applied to the constant multiple `c • i σ`. -/
+theorem operatorCompression_smul {S : Type*} [∀ x, SMul S (V x)] [∀ x, SMul S (W x)]
+    [∀ x, LinearMap.CompatibleSMul (V x) (W x) S ℂ] (c : S) (σ : Π x : M, V x) (x : M) :
+    operatorCompression i r D (c • σ) x =
+      ((r x).restrictScalars ℝ).comp (D (c • fun y ↦ i y (σ y)) x) :=
+  operatorCompression_smul' i r D (fun _ ↦ c) σ x
+
+variable {i r D} in
+/-- Compression commutes with taking the complex linear part. -/
+theorem sectionComplexLinearPart_operatorCompression [∀ x, IsTopologicalAddGroup (V x)]
+    [∀ x, ContinuousSMul ℂ (V x)] [∀ x, IsTopologicalAddGroup (W x)]
+    [∀ x, ContinuousSMul ℂ (W x)] :
+    sectionComplexLinearPart (operatorCompression i r D) =
+      operatorCompression i r (sectionComplexLinearPart D) := by
+  funext σ x
+  simp only [sectionComplexLinearPart_apply, operatorCompression_smul]
+  ext v
+  simp [sectionComplexLinearPart_apply]
+
 end Pointwise
 
 section Add
@@ -444,6 +470,21 @@ theorem operatorCompression_add {x : M}
   have k := hD (hi hσ) (hi hσ')
   rw [Pi.add_def] at k
   simp only [operatorCompression, Pi.add_apply, map_add, k, ContinuousLinearMap.comp_add]
+
+/-- The compression of a complex linear operator along a fibrewise complex linear map `i` preserving
+differentiability of sections is complex linear. Here `r` need not be a left inverse of `i`. -/
+theorem IsComplexLinearOperator.compression [∀ x, ContinuousSMul ℂ (V x)]
+    [∀ x, ContinuousSMul ℂ (W x)] (hD : IsComplexLinearOperator G D)
+    (hi : ∀ ⦃σ : Π x : M, V x⦄ ⦃x : M⦄, MDiffAt (T% σ) x → MDiffAt (T% fun y ↦ i y (σ y)) x) :
+    IsComplexLinearOperator F (operatorCompression i r D) where
+  add hσ hσ' := operatorCompression_add (fun _ h ↦ hi h) hD.add hσ hσ'
+  smul_const a {σ x} hσ := by
+    rw [operatorCompression_smul, hD.smul_const a (hi hσ), ContinuousLinearMap.comp_smul,
+      operatorCompression]
+  complex_I_smul {σ x} hσ := by
+    rw [operatorCompression_smul, hD.complex_I_smul (hi hσ), operatorCompression]
+    ext v
+    simp
 
 end Add
 
@@ -475,6 +516,53 @@ theorem IsRealCauchyRiemannOperator.compression (hD : IsRealCauchyRiemannOperato
     rw [operatorCompression_smul', hD.leibniz (hi hσ) hg, ← hL]
     ext v
     simp
+
+section Difference
+
+variable [VectorBundle ℝ F V] [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I]
+  [VectorBundle ℝ G W] [FiniteDimensional ℝ G] [ContMDiffVectorBundle 1 G W I]
+
+/-- The difference of the compressions of two real Cauchy–Riemann operators is the compression
+`r ∘ A ∘ i` of their difference `A`. -/
+theorem IsRealCauchyRiemannOperator.difference_compression
+    {D' : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x}
+    (hD : IsRealCauchyRiemannOperator G j D) (hD' : IsRealCauchyRiemannOperator G j D')
+    (hi : ∀ ⦃σ : Π x : M, V x⦄ ⦃x : M⦄, MDiffAt (T% σ) x → MDiffAt (T% fun y ↦ i y (σ y)) x)
+    (hr : ∀ x v, r x (i x v) = v) (x : M) (e : V x) :
+    (hD.compression hi hr).difference (hD'.compression hi hr) x e =
+      ((r x).restrictScalars ℝ).comp (hD.difference hD' x (i x e)) := by
+  have hσ := mdifferentiableAt_extend I F e
+  have k := (hD.compression hi hr).difference_apply (hD'.compression hi hr) hσ
+  have k' := hD.difference_apply hD' (hi hσ)
+  simp only [extend_apply_self] at k k'
+  rw [k, k', operatorCompression, operatorCompression, ContinuousLinearMap.comp_sub]
+
+end Difference
+
+section ComplexPart
+
+variable [∀ x, ContinuousSMul ℂ (V x)] [∀ x, ContinuousSMul ℂ (W x)]
+  [NormedSpace ℂ F] [VectorBundle ℂ F V] [NormedSpace ℂ G] [VectorBundle ℂ G W]
+  [VectorBundle ℝ F V] [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I]
+  [VectorBundle ℝ G W] [FiniteDimensional ℝ G] [ContMDiffVectorBundle 1 G W I]
+
+/-- The antilinear part of the compression of a real Cauchy–Riemann operator is the compression
+`r ∘ A ∘ i` of its antilinear part `A`. -/
+theorem IsRealCauchyRiemannOperator.antilinearPart_compression
+    (hD : IsRealCauchyRiemannOperator G j D)
+    (hi : ∀ ⦃σ : Π x : M, V x⦄ ⦃x : M⦄, MDiffAt (T% σ) x → MDiffAt (T% fun y ↦ i y (σ y)) x)
+    (hr : ∀ x v, r x (i x v) = v) (x : M) (e : V x) :
+    (hD.compression hi hr).antilinearPart x e =
+      ((r x).restrictScalars ℝ).comp (hD.antilinearPart x (i x e)) := by
+  have hσ := mdifferentiableAt_extend I F e
+  have k := (hD.compression hi hr).antilinearPart_apply hσ
+  have k' := hD.antilinearPart_apply (hi hσ)
+  simp only [extend_apply_self] at k k'
+  rw [k, k', operatorCompression_smul, operatorCompression]
+  ext v
+  simp
+
+end ComplexPart
 
 end Compression
 
@@ -553,7 +641,7 @@ theorem sectionTransport_smul {S : Type*} [∀ x, SMul S (V x)] [∀ x, SMul S (
     [∀ x, LinearMap.CompatibleSMul (W x) (V x) S ℂ] (c : S) (σ : Π x : M, W x) (x : M) :
     sectionTransport Φ D (c • σ) x =
       ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ).comp (D (c • fun y ↦ (Φ y).symm (σ y)) x) :=
-  sectionTransport_smul' (fun _ ↦ c) σ x
+  operatorCompression_smul _ _ _ c σ x
 
 end Pointwise
 
@@ -599,11 +687,8 @@ omit [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℝ (W x)] in
 /-- Transport commutes with taking the complex linear part. -/
 theorem sectionComplexLinearPart_sectionTransport :
     sectionComplexLinearPart (sectionTransport Φ D) =
-      sectionTransport Φ (sectionComplexLinearPart D) := by
-  funext σ x
-  simp only [sectionComplexLinearPart_apply, sectionTransport_smul]
-  ext v
-  simp [sectionTransport_apply, sectionComplexLinearPart_apply]
+      sectionTransport Φ (sectionComplexLinearPart D) :=
+  sectionComplexLinearPart_operatorCompression
 
 end ComplexLinearPart
 
@@ -630,15 +715,8 @@ inverse preserves differentiability of sections is complex linear. -/
 theorem IsComplexLinearOperator.transport (hD : IsComplexLinearOperator F D)
     (hΦ : ∀ ⦃σ : Π x : M, W x⦄ ⦃x : M⦄, MDiffAt (T% σ) x →
       MDiffAt (T% fun y ↦ (Φ y).symm (σ y)) x) :
-    IsComplexLinearOperator G (sectionTransport Φ D) where
-  add hσ hσ' := sectionTransport_add (fun _ h ↦ hΦ h) hD.add hσ hσ'
-  smul_const a {σ x} hσ := by
-    rw [sectionTransport_smul, hD.smul_const a (hΦ hσ), ContinuousLinearMap.comp_smul,
-      sectionTransport_apply]
-  complex_I_smul {σ x} hσ := by
-    rw [sectionTransport_smul, hD.complex_I_smul (hΦ hσ), sectionTransport_apply]
-    ext v
-    simp
+    IsComplexLinearOperator G (sectionTransport Φ D) :=
+  hD.compression (i := fun x ↦ ((Φ x).symm : W x →L[ℂ] V x)) (r := fun x ↦ (Φ x : V x →L[ℂ] W x)) hΦ
 
 omit [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℝ (W x)] in
 /-- An operator is complex linear exactly when its transport along a fibrewise complex linear
@@ -679,12 +757,9 @@ theorem difference_transport (hD : IsRealCauchyRiemannOperator F j D)
     (hΦ : ∀ ⦃σ : Π x : M, W x⦄ ⦃x : M⦄, MDiffAt (T% σ) x →
       MDiffAt (T% fun y ↦ (Φ y).symm (σ y)) x) (x : M) (e : W x) :
     (hD.transport hΦ).difference (hD'.transport hΦ) x e =
-      ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ).comp (hD.difference hD' x ((Φ x).symm e)) := by
-  have hσ := mdifferentiableAt_extend I G e
-  have k := (hD.transport hΦ).difference_apply (hD'.transport hΦ) hσ
-  have k' := hD.difference_apply hD' (hΦ hσ)
-  simp only [extend_apply_self] at k k'
-  rw [k, k', sectionTransport_apply, sectionTransport_apply, ContinuousLinearMap.comp_sub]
+      ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ).comp (hD.difference hD' x ((Φ x).symm e)) :=
+  hD.difference_compression hD' (i := fun x ↦ ((Φ x).symm : W x →L[ℂ] V x))
+    (r := fun x ↦ (Φ x : V x →L[ℂ] W x)) hΦ (fun x v ↦ (Φ x).apply_symm_apply v) x e
 
 end Difference
 
@@ -700,14 +775,9 @@ theorem antilinearPart_transport (hD : IsRealCauchyRiemannOperator F j D)
     (hΦ : ∀ ⦃σ : Π x : M, W x⦄ ⦃x : M⦄, MDiffAt (T% σ) x →
       MDiffAt (T% fun y ↦ (Φ y).symm (σ y)) x) (x : M) (e : W x) :
     (hD.transport hΦ).antilinearPart x e =
-      ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ).comp (hD.antilinearPart x ((Φ x).symm e)) := by
-  have hσ := mdifferentiableAt_extend I G e
-  have k := (hD.transport hΦ).antilinearPart_apply hσ
-  have k' := hD.antilinearPart_apply (hΦ hσ)
-  simp only [extend_apply_self] at k k'
-  rw [k, k', sectionTransport_smul, sectionTransport_apply]
-  ext v
-  simp
+      ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ).comp (hD.antilinearPart x ((Φ x).symm e)) :=
+  hD.antilinearPart_compression (i := fun x ↦ ((Φ x).symm : W x →L[ℂ] V x))
+    (r := fun x ↦ (Φ x : V x →L[ℂ] W x)) hΦ (fun x v ↦ (Φ x).apply_symm_apply v) x e
 
 end ComplexPart
 

@@ -43,6 +43,8 @@ assumption.
   finite-dimensional real space admits a real-linear involution anticommuting with it.
 * `TauCeti.AlmostComplexStructure.even_finrank_real`: the real dimension of a module carrying an
   almost complex structure is even.
+* `TauCeti.AlmostComplexStructure.finrank_eq_two_mul_finrank_fin_fun`: the real dimension is twice
+  the complex dimension of `ℂᵐ` for `m = finrank ℝ V / 2`.
 * `TauCeti.AlmostComplexStructure.even_finrank_of_forall_mem`: a `J`-invariant subspace has even
   real dimension.
 * `TauCeti.AlmostComplexStructure.even_finrank_genEigenspace_zero_of_anticommute`: the generalized
@@ -149,6 +151,12 @@ theorem even_finrank_real (J : AlmostComplexStructure V) :
     Even (Module.finrank ℝ V) :=
   Module.End.even_finrank_of_mul_self_eq_neg_one not_isSquare_neg_one
     (by simpa [Module.End.mul_eq_comp, Module.End.one_eq_id] using J.square_neg)
+
+/-- A real module `V` carrying an almost complex structure has twice the real dimension of `ℂᵐ`,
+where `m = finrank ℝ V / 2`. So `ℂᵐ` is a complex model of a finite-dimensional `V`. -/
+theorem finrank_eq_two_mul_finrank_fin_fun (J : AlmostComplexStructure V) :
+    Module.finrank ℝ V = 2 * Module.finrank ℂ (Fin (Module.finrank ℝ V / 2) → ℂ) := by
+  rw [Module.finrank_fin_fun, Nat.two_mul_div_two_of_even J.even_finrank_real]
 
 /-- A real subspace invariant under an almost complex structure has even real dimension: `J`
 restricts to an almost complex structure on it. -/
