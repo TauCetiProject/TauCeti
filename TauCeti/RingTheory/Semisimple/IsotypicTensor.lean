@@ -326,6 +326,12 @@ private theorem directSumIsotypicEval_eq_lsum_comp :
   ext j x
   simp
 
+/-- `directSumIsotypicEval` is Mathlib's `DirectSum.toModule` for the evaluation maps: both are
+`DFinsupp.lsum ℕ` by definition. -/
+private theorem directSumIsotypicEval_eq_toModule :
+    directSumIsotypicEval k A S M = DirectSum.toModule A κ M fun _ => isotypicEval k :=
+  rfl
+
 section Naturality
 
 variable {A M} {N : Type*} [AddCommMonoid N] [Module k N] [Module A N] [IsScalarTower k A N]
@@ -407,7 +413,7 @@ theorem directSumIsotypicEval_injective_of_surjective_algebraMap
   -- Each summand maps injectively onto its isotypic component, and these are independent.
   have hind : iSupIndep fun j => LinearMap.range (isotypicEval k (A := A) (S := S j) (M := M)) := by
     simpa only [range_isotypicEval] using iSupIndep_isotypicComponent A M S hS
-  -- `directSumIsotypicEval` and `DirectSum.toModule` are both `DFinsupp.lsum ℕ` by definition.
+  rw [directSumIsotypicEval_eq_toModule]
   exact hind.directSum_toModule_injective fun j ↦
     isotypicEval_injective_of_surjective_algebraMap k (hEnd j)
 
