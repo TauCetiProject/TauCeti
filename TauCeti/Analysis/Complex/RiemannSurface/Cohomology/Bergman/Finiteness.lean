@@ -11,7 +11,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.DolbeaultGluing
 import TauCeti.Analysis.Fredholm.Schwartz
 
 /-!
-# Finiteness of holomorphic Čech `H¹` of a chart cover
+# Finitely many cocycles span the holomorphic Čech cocycles of a chart cover
 
 Let `X` be a Riemann surface with a finite family of holomorphic charts `e i`, and let
 `W'' ≤ W' ≤ W` be three families of opens with `closure (W'' i) ⊆ W' i`, `closure (W' i) ⊆ W i`,
@@ -32,10 +32,10 @@ coboundary `δη`. Hence:
   coboundaries of square-integrable zero-cochains on `W''`.
 * `ChartBergman.exists_finset_forall_cocycle_eq_add_smul_sub`: when the `W'' i` cover `X`, the
   same finitely many cocycles span every holomorphic Čech `1`-cocycle on the `W''`, with no
-  integrability assumption, up to holomorphic coboundaries on `W''`. So the holomorphic Čech `H¹`
-  of the cover `W''`, for the structure sheaf or for a line bundle with these frames, is finite
-  dimensional.
+  integrability assumption, up to holomorphic coboundaries on `W''`.
 
+This is the analytic core of Forster's proof of Theorem 14.9. The statements are about families of
+functions; the passage to the Čech cohomology of a sheaf of holomorphic sections is not made here.
 Finiteness of `H¹` for holomorphic vector bundles of every rank, on every cover, is
 `TopologicalSpace.IsOpenCover.finite_homology_one_cechComplex_holomorphicSectionSheaf`; it is proved
 through the Cauchy–Riemann operator and does not use this file.
@@ -59,10 +59,10 @@ variable {X : Type u} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘
   {e : ι → OpenPartialHomeomorph X ℂ} {W W' W'' : ι → Opens X}
   {U : ι → Set X} {c : ι → ℂ} {R : ι → ℝ≥0∞}
 
-/-- **Finiteness of Bergman `H¹`** (Forster 14.9). Let `closure (W'' i) ⊆ W' i`,
-`closure (W' i) ⊆ W i`, and `closure (W i)` compact inside the coordinate disc `U i`, with the
-`W' i` covering `X`. Then finitely many square-integrable cocycles `s` on `W'` span all of them up
-to coboundaries on `W''`: every square-integrable cocycle `ξ` on `W'` is `b + δη` on the overlaps
+/-- **Finitely many cocycles span the square-integrable cocycles** (Forster 14.9). Let
+`closure (W'' i) ⊆ W' i`, `closure (W' i) ⊆ W i`, and `closure (W i)` compact inside the coordinate disc
+`U i`, with the `W' i` covering `X`. Then finitely many square-integrable cocycles `s` on `W'` span
+all of them up to coboundaries on `W''`: every square-integrable cocycle `ξ` on `W'` is `b + δη` on the overlaps
 of `W''`, for some `b` in the span of `s` and some square-integrable zero-cochain `η` on `W''`. -/
 theorem exists_finset_forall_cocycles₁_eq_add_smul_sub
     (g : ι → ι → X → ℂ)
@@ -122,7 +122,7 @@ theorem exists_finset_forall_cocycles₁_eq_add_smul_sub
     ht i j x hx, smul_eq_mul]
   ring
 
-/-- **Finiteness of holomorphic Čech `H¹` of a chart cover** (Forster 14.9). Let
+/-- **Finitely many cocycles span the holomorphic cocycles of a chart cover** (Forster 14.9). Let
 `closure (W'' i) ⊆ W' i`, `closure (W' i) ⊆ W i`, and `closure (W i)` compact inside the coordinate
 disc `U i`, with the `W'' i` covering `X`. Then finitely many square-integrable cocycles `s` on
 `W'` span the holomorphic Čech `1`-cocycles of the cover `W''` up to holomorphic coboundaries:

@@ -115,9 +115,11 @@ def cechDolbeault :
   smul_mem' := by
     rintro a ⟨c, η⟩ ⟨g, hg, hc, hη⟩
     refine ⟨a • g, fun i ↦ (hg i).const_smul_section, fun i j x hi hj ↦ ?_, fun i x hx ↦ ?_⟩
-    · rw [Prod.smul_mk, ← Complex.coe_smul a c, Submodule.coe_smul, Pi.smul_apply, Pi.smul_apply,
-        holomorphicSectionSheaf.smul_apply, hc i j x hi hj, Complex.coe_smul, smul_sub]
-      simp only [Pi.smul_apply]
+    · -- Real scalars act on cocycles through `ℂ`.
+      have hac : (a • c).val i j ⟨x, hi, hj⟩ = a • c.val i j ⟨x, hi, hj⟩ := by
+        rw [← Complex.coe_smul a c, ← Complex.coe_smul a]
+        simp [-Complex.coe_smul]
+      simpa [hc i j x hi hj, smul_sub] using hac
     · simp [hη i x hx, isRealCauchyRiemannOperator_dbarSection.smul_const a
         (((hg i).mdifferentiableOn (by simp)).mdifferentiableAt ((U i).isOpen.mem_nhds hx))]
 
