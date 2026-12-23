@@ -72,7 +72,7 @@ theorem isPullback_diagonal_baseChange {C : Type*} [Category* C]
   · intro s m hm _; simpa only [Category.assoc, pullback.diagonal_fst, Category.comp_id]
       using congrArg (· ≫ pullback.fst _ _) hm
 
-/-- The graph of `g : Z ⟶ X` over `f : X ⟶ Y` is a base change of the diagonal of `f`. Mathlib's
+/-- The graph of `g : Z ⟶ Y` over `f : Y ⟶ X` is a base change of the diagonal of `f`. Mathlib's
 `CategoryTheory.Limits.pullback_lift_diagonal_isPullback` assumes that `C` has all pullbacks. -/
 theorem isPullback_lift_diagonal_of_hasPullback (g : Z ⟶ Y) (f : Y ⟶ X) [HasPullback f f]
     [HasPullback (g ≫ f) f] :
