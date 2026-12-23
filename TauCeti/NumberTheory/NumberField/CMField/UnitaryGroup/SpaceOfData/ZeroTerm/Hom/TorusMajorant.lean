@@ -130,6 +130,16 @@ private theorem exists_isCompact_forall_mem_of_mul_dyadicDiagonal_mem
     simp only [Matrix.mul_assoc, ← Units.val_mul, h_inv, Units.val_one, Matrix.mul_one]
     rw [h_inf, h_fin, ← Matrix.prodHomeomorph_apply, Homeomorph.symm_apply_apply]
 
+omit [IsCMField E] [Fintype p] [DecidableEq p] in
+/-- A ring homomorphism `π` out of the adeles maps `g⁻¹ ξ`, for `g ∈ GL_{n′}(𝔸)` and a rational
+matrix `ξ`, to `π(g)⁻¹ π(ξ)`. -/
+private theorem map_inv_mul_map_algebraMap {R : Type*} [CommRing R] (π : 𝔸[E] →+* R)
+    (g : GL n' 𝔸[E]) (ξ : Matrix n' p E) :
+    (((g⁻¹ : GL n' 𝔸[E]) : Matrix n' n' 𝔸[E]) * ξ.map (algebraMap E 𝔸[E])).map π =
+      (((GeneralLinearGroup.map π g)⁻¹ : GL n' R) : Matrix n' n' R) *
+        ξ.map (π.comp (algebraMap E 𝔸[E])) := by
+  rw [Matrix.map_mul, Matrix.map_map, ← map_inv, GeneralLinearGroup.val_map_apply, RingHom.coe_comp]
+
 omit [Fintype p] [DecidableEq p] in
 /-- The components of `(x_T h)⁻¹ ξ` are `h_∞⁻¹ x_∞⁻¹ ξ` and `h_f⁻¹ x_f⁻¹ ξ`. -/
 private theorem map_inv_adelicFrame_smul_mul_map (h : adelicUnitaryGroup E s') (ξ : Matrix n' p E) :
@@ -142,32 +152,22 @@ private theorem map_inv_adelicFrame_smul_mul_map (h : adelicUnitaryGroup E s') (
       (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) : Matrix n' n' _) *
         (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) := by
   constructor
-  · rw [← Matrix.mul_assoc, ← Units.val_mul, ← _root_.mul_inv_rev, ← Prod.fst_mul]
-    have h_frame := (MulOpposite.op h • T).map_fst_adelicFrame
-    rw [frame_smul, MulOpposite.unop_op] at h_frame
-    have h_map (g : GL n' 𝔸[E]) :
-        ((GeneralLinearGroup.map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) g : GL n' _) :
-          Matrix n' n' _) = (g : Matrix n' n' 𝔸[E]).map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) :=
-      Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j g
-    have h_ξ : (ξ.map (algebraMap E 𝔸[E])).map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) =
-        ξ.map (algebraMap E (InfiniteAdeleRing E)) :=
-      Matrix.ext fun i j ↦ by
-        rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, RingHom.coe_fst,
-          AdeleRing.algebraMap_fst_def]
-    rw [← h_frame, ← map_inv, h_map, ← h_ξ, ← RingHom.coe_fst, Matrix.map_mul]
-  · rw [← Matrix.mul_assoc, ← Units.val_mul, ← _root_.mul_inv_rev, ← Prod.snd_mul]
-    have h_frame := (MulOpposite.op h • T).map_snd_adelicFrame
-    rw [frame_smul, MulOpposite.unop_op] at h_frame
-    have h_map (g : GL n' 𝔸[E]) :
-        ((GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) g : GL n' _) :
-          Matrix n' n' _) = (g : Matrix n' n' 𝔸[E]).map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) :=
-      Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j g
-    have h_ξ : (ξ.map (algebraMap E 𝔸[E])).map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) =
-        ξ.map (algebraMap E 𝔸ᶠ[E]) :=
-      Matrix.ext fun i j ↦ by
-        rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, RingHom.coe_snd,
-          AdeleRing.algebraMap_snd_def]
-    rw [← h_frame, ← map_inv, h_map, ← h_ξ, ← RingHom.coe_snd, Matrix.map_mul]
+  · have h_frame := (MulOpposite.op h • T).map_fst_adelicFrame
+    rw [frame_smul, MulOpposite.unop_op, Prod.fst_mul] at h_frame
+    have h_alg : (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]).comp (algebraMap E 𝔸[E]) =
+        algebraMap E (InfiniteAdeleRing E) :=
+      RingHom.ext fun x ↦ by
+        rw [RingHom.comp_apply, RingHom.coe_fst, AdeleRing.algebraMap_fst_def]
+    rw [← RingHom.coe_fst, map_inv_mul_map_algebraMap, h_frame, h_alg, _root_.mul_inv_rev,
+      Units.val_mul, Matrix.mul_assoc]
+  · have h_frame := (MulOpposite.op h • T).map_snd_adelicFrame
+    rw [frame_smul, MulOpposite.unop_op, Prod.snd_mul] at h_frame
+    have h_alg : (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]).comp (algebraMap E 𝔸[E]) =
+        algebraMap E 𝔸ᶠ[E] :=
+      RingHom.ext fun x ↦ by
+        rw [RingHom.comp_apply, RingHom.coe_snd, AdeleRing.algebraMap_snd_def]
+    rw [← RingHom.coe_snd, map_inv_mul_map_algebraMap, h_frame, h_alg, _root_.mul_inv_rev,
+      Units.val_mul, Matrix.mul_assoc]
 
 end FramedHermitianSpace
 
