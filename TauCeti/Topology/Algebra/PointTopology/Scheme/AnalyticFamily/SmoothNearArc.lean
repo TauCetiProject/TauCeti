@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Immersion
 public import TauCeti.Analysis.Analytic.Polynomial.EventuallyZero
 public import TauCeti.RingTheory.Smooth.AwayOfUnramified
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Smoothness near an arc, from an immersive analytic family and a tangent bound
@@ -148,19 +150,6 @@ namespace TauCeti.SchemePointTopology
 variable {R : Type} [CommRing R] [Algebra R ℂ] {X : Scheme.{0}} {s : X ⟶ Spec (.of R)} {d : ℕ}
   {φ : (Fin d → ℂ) → Points (R := ℂ) s} {w₀ : Fin d → ℂ}
 
-/-- The value at a complex point `x` over `Spec R` lying in an affine open `W` of a regular function
-on `W` coming from `R` through `ρ`, where `Spec.map ρ = hW.fromSpec ≫ s`, is its image in `ℂ`. -/
-private lemma sectionValue_eq_algebraMap {W : X.Opens} (hW : IsAffineOpen W)
-    {ρ : CommRingCat.of R ⟶ Γ(X, W)} (hρ : Spec.map ρ = hW.fromSpec ≫ s) (x : Points (R := ℂ) s)
-    (hx : x.val ⁻¹ᵁ W = ⊤) (r : R) : x.val.sectionValue (ρ r) = algebraMap R ℂ r := by
-  have h_eq := Scheme.Hom.eq_specMap_comp_fromSpec x.val hW hx
-  have : ρ ≫ (x.val.appLE W ⊤ hx.ge ≫ (Scheme.ΓSpecIso (.of ℂ)).hom) =
-      CommRingCat.ofHom (algebraMap R ℂ) := by
-    refine Spec.map_injective ?_
-    rw [Spec.map_comp, hρ, ← Category.assoc, ← h_eq, x.property]
-  rw [Scheme.Hom.sectionValue_of_preimage_eq_top _ hx]
-  exact congrArg (fun g ↦ g.hom r) this
-
 /-- In an affine chart `W` of `X`, let `A` act on `Γ(X, W)` with `Γ(X, W)[1/f]` formally unramified
 over `A`, and let the point `φ w₀` of a family that is an analytic immersion at `w₀` lie in the
 basic open of `f`. If the functions coming from `A` are constant to first order along the family in
@@ -208,21 +197,13 @@ private lemma sectionValue_algebraMap_eq_aeval {W : X.Opens} (hW : IsAffineOpen 
     x.val.sectionValue (algebraMap (MvPolynomial σ R) Γ(X, W) P) =
       MvPolynomial.aeval
         (fun i ↦ x.val.sectionValue (algebraMap (MvPolynomial σ R) Γ(X, W) (.X i))) P := by
-  have hx' := Scheme.preimage_eq_top_of_closedPoint_mem _ hx
-  let e := (x.val.appLE W ⊤ hx'.ge ≫ (Scheme.ΓSpecIso (.of ℂ)).hom).hom
-  have h_e (g : Γ(X, W)) : x.val.sectionValue g = e g :=
-    Scheme.Hom.sectionValue_of_preimage_eq_top _ hx' g
-  have h_comp : e.comp (algebraMap (MvPolynomial σ R) Γ(X, W)) =
-      (MvPolynomial.aeval fun i ↦
-        x.val.sectionValue (algebraMap (MvPolynomial σ R) Γ(X, W) (.X i))).toRingHom := by
-    refine MvPolynomial.ringHom_ext (fun r ↦ ?_) fun i ↦ ?_
-    · rw [RingHom.comp_apply, ← MvPolynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply,
-        ← h_e]
-      refine (sectionValue_eq_algebraMap hW hρ _ hx' r).trans ?_
-      simp
-    · simp [h_e]
-  rw [h_e]
-  exact RingHom.congr_fun h_comp P
+  -- `x` is the chart point of `W` given by an `R`-algebra map `a : Γ(X, W) → ℂ`, which takes
+  -- section values, so it evaluates the images of polynomials.
+  obtain ⟨a, rfl⟩ := (mem_range_chartPoint_iff_closedPoint s (.of R Γ(X, W)) hW.fromSpec hρ.symm
+    x).2 (by rwa [hW.opensRange_fromSpec])
+  simp only [chartPoint_val, Scheme.Hom.sectionValue_specMap_comp_fromSpec]
+  exact DFunLike.congr_fun (MvPolynomial.aeval_unique
+    (a.comp (IsScalarTower.toAlgHom R (MvPolynomial σ R) Γ(X, W)))) P
 
 /-- In an affine chart `W` over `Spec R`, with `R ⊆ ℂ`, let `R[X₁, …, X_d]` act on `Γ(X, W)` over
 `R`, with `Γ(X, W)[1/f]` formally unramified over it, and let `φ` be a family that is an analytic
@@ -352,20 +333,6 @@ private lemma exists_smoothOfRelativeDimension_of_away {W : X.Opens} (hW : IsAff
   · rw [← Scheme.Hom.isoOpensRange_inv_comp, Category.assoc]
     exact HasRingHomProperty.comp_of_isOpenImmersion _ _ _ h_smooth_c
 
-omit [Algebra R ℂ] in
-/-- A point of `X`, locally of finite type over `Spec R`, with values in a local ring lies in an
-affine chart `W` on which `s` is given by a ring map `R → Γ(X, W)` of finite type. -/
-private lemma exists_chart [LocallyOfFiniteType s] {T : CommRingCat.{0}} [IsLocalRing T]
-    (y : Spec T ⟶ X) :
-    ∃ (W : X.Opens) (hW : IsAffineOpen W) (ρ : CommRingCat.of R ⟶ Γ(X, W)), y ⁻¹ᵁ W = ⊤ ∧
-      Spec.map ρ = hW.fromSpec ≫ s ∧ ρ.hom.FiniteType := by
-  obtain ⟨W, hW, hW_mem, -⟩ :=
-    exists_isAffineOpen_mem_and_subset (x := y (closedPoint T)) (U := ⊤) trivial
-  refine ⟨W, hW, Spec.preimage (hW.fromSpec ≫ s),
-    Scheme.preimage_eq_top_of_closedPoint_mem y hW_mem, Spec.map_preimage _, ?_⟩
-  rw [← HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType), Spec.map_preimage]
-  infer_instance
-
 /-- **Smoothness criterion.** Let `s : X ⟶ Spec R` be locally of finite type over a normal domain
 `R ⊆ ℂ`, and let `φ` be a family of complex points with `d` parameters that is an analytic immersion
 at `w₀`, whose point at `w₀` specialises to its points nearby. Let `arc : Spec V ⟶ X`, for a
@@ -395,13 +362,17 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
   -- An affine chart `W` around the closed point of the arc, on which `s` and the arc are given by
   -- ring maps `R → Γ(X, W)` and `α : Γ(X, W) → V`.
   have : IsDomain R := h_inj.isDomain _
-  obtain ⟨W, hW, ρ, h_arcW, hρ, h_ft⟩ := exists_chart (s := s) arc
+  obtain ⟨W, hW, hW_mem, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (x := arc (closedPoint V)) (U := ⊤) trivial
+  have h_arcW := Scheme.preimage_eq_top_of_closedPoint_mem arc hW_mem
   let α : Γ(X, W) ⟶ CommRingCat.of V := arc.appLE W ⊤ h_arcW.ge ≫ (Scheme.ΓSpecIso _).hom
   have hα : Spec.map α ≫ hW.fromSpec = arc :=
     (Scheme.Hom.eq_specMap_comp_fromSpec arc hW h_arcW).symm
-  let : Algebra R Γ(X, W) := ρ.hom.toAlgebra
-  have : Algebra.FiniteType R Γ(X, W) := h_ft
-  replace hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s := hρ
+  let : Algebra R Γ(X, W) := s.sectionsAlgebra W
+  have : Algebra.FiniteType R Γ(X, W) := RingHom.finiteType_algebraMap.mp <|
+    s.algebraMap_sections W ▸ s.finiteType_ΓSpecIso_inv_comp_appLE hW
+  have hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s :=
+    (s.fromSpec_toSpec hW).symm
   -- The tangent bound bounds the cotangent space at the closed point of the arc, so `d` functions
   -- `z` make some `Γ(X, W)[1/f]`, with `f` nonzero there, a quotient of a standard étale algebra
   -- over `R[X₁, …, X_d]`.
