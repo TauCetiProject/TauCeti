@@ -203,9 +203,9 @@ private theorem exists_opens_forall_map_eq_of_mem_bigEtaleEqLocus
       refine hs _ _ ?_
       rw [Category.assoc, Category.assoc, ← hqm, reassoc_of% hr]
   -- So `E` is the preimage of its image, which is open since `q` is a quotient map.
-  have : Flat q.left := inferInstanceAs (Flat (pullback.fst v.left g.left))
-  have : QuasiCompact q.left := inferInstanceAs (QuasiCompact (pullback.fst v.left g.left))
-  have : Surjective q.left := inferInstanceAs (Surjective (pullback.fst v.left g.left))
+  have : Flat q.left := MorphismProperty.leftPullbackFst_left (P := @Flat) v g ‹_›
+  have : QuasiCompact q.left := MorphismProperty.leftPullbackFst_left (P := @QuasiCompact) v g ‹_›
+  have : Surjective q.left := MorphismProperty.leftPullbackFst_left (P := @Surjective) v g ‹_›
   have hpre : q.left ⁻¹' (q.left '' (E : Set (Over.leftPullback v g).left)) = E :=
     Set.Subset.antisymm (fun _ hx ↦ by obtain ⟨e, he, hex⟩ := hx; exact hsat he hex)
       (Set.subset_preimage_image _ _)
@@ -289,7 +289,7 @@ theorem isSheafFor_piXPullback_singleton_of_flat_of_surjective
       let d := Over.leftPullbackSnd (aᵢ ≫ v i) g
       have hcd := Over.leftPullback_condition (aᵢ ≫ v i) g
       have : Surjective c.left :=
-        inferInstanceAs (Surjective (pullback.fst (aᵢ ≫ v i).left g.left))
+        MorphismProperty.leftPullbackFst_left (P := @Surjective) (aᵢ ≫ v i) g ‹_›
       refine piXPullback_map_injective_of_surjective F c ?_
       simp only [Functor.comp_obj, Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
       rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,

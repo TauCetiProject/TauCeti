@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
@@ -30,6 +31,9 @@ those of `pullback.fst` and `pullback.snd`.
   `CategoryTheory.Over.leftPullbackLift_snd` and the uniqueness part of
   `CategoryTheory.Over.isPullback_leftPullback`.
 * `CategoryTheory.Over.isPullback_leftPullback`: the square is a pullback square in `Over X`.
+* `CategoryTheory.MorphismProperty.leftPullbackFst_left`,
+  `CategoryTheory.MorphismProperty.leftPullbackSnd_left`: the underlying morphisms of the
+  projections inherit a property stable under base change from `g.left` and `v.left`.
 -/
 
 public section
@@ -87,3 +91,22 @@ theorem isPullback_leftPullback :
   IsPullback.of_map_of_faithful (Over.forget X) (IsPullback.of_hasPullback v.left g.left)
 
 end CategoryTheory.Over
+
+namespace CategoryTheory.MorphismProperty
+
+variable {C : Type u} [Category.{v} C] {P : MorphismProperty C} {X : C} {V Y Z : Over X}
+  (v : V ⟶ Y) (g : Z ⟶ Y) [HasPullback v.left g.left]
+
+/-- The underlying morphism of the first projection `V ×_Y Z ⟶ V` is a base change of `g.left`,
+so it inherits any property of `g.left` stable under base change. -/
+theorem leftPullbackFst_left [P.IsStableUnderBaseChange] (H : P g.left) :
+    P (Over.leftPullbackFst v g).left :=
+  P.pullback_fst v.left g.left H
+
+/-- The underlying morphism of the second projection `V ×_Y Z ⟶ Z` is a base change of `v.left`,
+so it inherits any property of `v.left` stable under base change. -/
+theorem leftPullbackSnd_left [P.IsStableUnderBaseChange] (H : P v.left) :
+    P (Over.leftPullbackSnd v g).left :=
+  P.pullback_snd v.left g.left H
+
+end CategoryTheory.MorphismProperty
