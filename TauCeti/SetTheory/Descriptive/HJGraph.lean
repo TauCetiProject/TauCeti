@@ -274,19 +274,10 @@ theorem isMeagre_or_mem_residual_of_forall_orientedHJ
     {B : Set (ℕ → Bool)} (hB : BaireMeasurableSet B)
     (hinv : ∀ ⦃y z⦄, (y, z) ∈ orientedHJ J → y ∈ B → z ∈ B) :
     IsMeagre B ∨ B ∈ residual (ℕ → Bool) := by
-  -- A non-meagre set with the Baire property is comeagre in some word cylinder.
-  have key (A : Set (ℕ → Bool)) (hA : BaireMeasurableSet A) (hn : ¬ IsMeagre A) :
-      ∃ w, IsMeagre (wordCylinder w \ A) := by
-    obtain ⟨u, hu, hAu⟩ := hA.residualEq_isOpen
-    have hAu' : IsMeagre (A \ u) := hAu.mono fun _ hx hxAu ↦ hxAu.2 (hx.1 hxAu.1)
-    obtain ⟨x, hx⟩ : u.Nonempty :=
-      nonempty_of_not_isMeagre fun h ↦ hn ((hAu'.union h).mono (subset_sdiff_union A u))
-    obtain ⟨w, -, hwu⟩ := exists_wordCylinder_subset_of_mem_nhds (hu.mem_nhds hx)
-    exact ⟨w, hAu.mono fun _ hy hywA ↦ hywA.2 (hy.2 (hwu hywA.1))⟩
   refine or_iff_not_imp_left.2 fun hBm ↦ by_contra fun hBr ↦ ?_
   -- `B` is comeagre in the cylinder of `w₁`, and `Bᶜ` in the cylinder of `w₂`.
-  obtain ⟨w₁, h₁⟩ := key B hB hBm
-  obtain ⟨w₂, h₂⟩ := key Bᶜ hB.compl fun h ↦ hBr (compl_compl B ▸ h)
+  obtain ⟨w₁, h₁⟩ := hB.exists_isMeagre_wordCylinder_sdiff hBm
+  obtain ⟨w₂, h₂⟩ := hB.compl.exists_isMeagre_wordCylinder_sdiff fun h ↦ hBr (compl_compl B ▸ h)
   obtain ⟨s, hs, hs₁, hs₂⟩ := hJ (w₁, w₂)
   have ha : wordCylinder (s.1 ++ [false]) ⊆ wordCylinder w₁ :=
     (hs₁.trans (List.prefix_append _ _)).wordCylinder_subset

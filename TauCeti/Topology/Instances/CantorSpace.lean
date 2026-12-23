@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Data.Stream.Init
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.Topology.Baire.BaireMeasurable
 public import Mathlib.Topology.MetricSpace.PiNat
 public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Topology.Baire.Lemmas
 
 /-!
 # Word cylinders and coordinate flips in Cantor space
@@ -59,6 +61,8 @@ the proof that eventual equality `E₀` is generically ergodic.
 * `PiNat.exists_res_eq`: over a nonempty alphabet, every list is `res x L.length` for some `x`.
 * `PiNat.exists_wordCylinder_append_subset_of_mem_nhds`: over a discrete alphabet, every
   neighbourhood of a point of `wordCylinder w` contains the cylinder of an extension of `w`.
+* `BaireMeasurableSet.exists_isMeagre_wordCylinder_sdiff`: a non-meagre set with the Baire
+  property is comeagre in the cylinder of some word.
 * `PiNat.exists_prependWord_append_mem_of_dense`: Miller's Lemma 12. Inside a dense open set of
   pairs, every pair of words extends to a pair whose product of cylinders lies in the set.
 * `TauCeti.continuous_bitFlip`: flipping one bit is continuous on `ι → Bool`.
@@ -524,3 +528,17 @@ theorem image_flipAt_wordCylinder_append_singleton (s : List Bool) (b : Bool) :
   exact congrArg range (funext (flipAt_prependWord_append_singleton s b))
 
 end PiNat
+
+/-- A non-meagre set with the Baire property in `ℕ → α` is comeagre in the cylinder of some word.
+It is comeagre in a nonempty open set, which contains the cylinder of a long enough prefix of any
+of its points. -/
+theorem BaireMeasurableSet.exists_isMeagre_wordCylinder_sdiff {α : Type*} [TopologicalSpace α]
+    {A : Set (ℕ → α)} (hA : BaireMeasurableSet A) (hn : ¬ IsMeagre A) :
+    ∃ w, IsMeagre (PiNat.wordCylinder w \ A) := by
+  obtain ⟨u, hu, ⟨x, hx⟩, huA⟩ := hA.exists_isOpen_nonempty_isMeagre_sdiff hn
+  obtain ⟨I, t, ht, hIu⟩ := isOpen_pi_iff.1 hu x hx
+  refine ⟨(PiNat.res x (I.sup id + 1)).reverse,
+    huA.mono (sdiff_subset_sdiff_left fun y hy ↦ hIu fun i hi ↦ ?_)⟩
+  rw [PiNat.wordCylinder_reverse_res, PiNat.mem_cylinder_iff] at hy
+  rw [hy i (Nat.lt_succ_of_le (I.le_sup (f := id) hi))]
+  exact (ht i hi).2
