@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
+public import TauCeti.Geometry.Manifold.Boundary.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
@@ -27,8 +28,10 @@ The relation is symmetric in `(φ, c, c')` and `(φ⁻¹, c', c)`.
 ## Main results
 
 * `TauCeti.SmoothCollar.map_restrictBoundary`: the image collar sends `(φ x, t)` to `φ (c (x, t))`.
-* `TauCeti.SmoothCollar.setOf_depth_lt_mem_nhds`: the points of depth less than `δ > 0` form a
-  neighbourhood of the zero slice.
+* `TauCeti.SmoothCollar.map_refl`, `TauCeti.SmoothCollar.map_trans`: the image is compatible with
+  identities and composites.
+* `TauCeti.SmoothCollar.symm_apply_collar`: the inverse of a diffeomorphism carrying one collar to
+  another carries the second back to the first.
 * `TauCeti.SmoothCollar.eventually_symm_apply_collar`: if a diffeomorphism carries `c` to `c'` near
   the boundary, then its inverse carries `c'` to `c` near the boundary.
 -/
@@ -83,15 +86,24 @@ theorem map_refl (c : SmoothCollar n k M) :
     c.map (Diffeomorph.refl (𝓡∂ (n + 1)) M k) = c :=
   ext fun p ↦ by simp [map_apply]
 
-/-- The points of `∂M × [0, 1)` of depth less than `δ > 0` form a neighbourhood of every point of
-the zero slice. -/
-theorem setOf_depth_lt_mem_nhds {δ : ℝ} (hδ : 0 < δ) (x : ↥((𝓡∂ (n + 1)).boundary M)) :
-    {p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
-      (p.2 : EuclideanHalfSpace 1).val 0 < δ} ∈ 𝓝 (x, normalIioOpensZero one_pos) := by
-  have h : Continuous fun p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 ↦
-      (p.2 : EuclideanHalfSpace 1).val 0 :=
-    (contMDiff_val_zero (k := 0)).continuous.comp (continuous_subtypeVal.comp continuous_snd)
-  exact h.continuousAt.eventually_lt_const (by simpa using hδ)
+/-- The image of a collar under a composite of diffeomorphisms is the image under the second one of
+the image under the first. -/
+@[simp]
+theorem map_trans {M'' : Type*} [TopologicalSpace M'']
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) M''] (c : SmoothCollar n k M)
+    (φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M') (ψ : M' ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'') :
+    c.map (φ.trans ψ) = (c.map φ).map ψ :=
+  ext fun p ↦ by simp [map_apply]
+
+/-- The inverse of a diffeomorphism carrying the collar `c` to the collar `c'` carries `c'`
+to `c`. -/
+theorem symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
+    {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'}
+    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (p : ↥((𝓡∂ (n + 1)).boundary M') × normalIioOpens 1) :
+    φ.symm (c' p) = c (φ.symm.restrictBoundary p.1, p.2) := by
+  rw [← φ.symm_apply_apply (c _), hc, Diffeomorph.restrictBoundary_symm,
+    Diffeomorph.apply_symm_apply]
 
 /-- **Germs of collars and inverses.** If a diffeomorphism `φ` carries the collar `c` to the collar
 `c'` near the boundary, then `φ⁻¹` carries `c'` to `c` near the boundary. -/
