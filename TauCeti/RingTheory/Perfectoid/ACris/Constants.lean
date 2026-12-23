@@ -91,6 +91,31 @@ theorem map_unramifiedConstants (f : R →+* S) (x : _root_.WittVector p k) :
 
 end ACris
 
+section Localization
+
+variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
+  (X : Type*) [CommRing X] [Algebra (_root_.WittVector p (PreTilt R p)) X]
+  (ι : _root_.WittVector p k →+* R)
+
+local notation "W" => _root_.WittVector p (PreTilt R p)
+local notation "j" => _root_.WittVector.map (Equiv.symm (PreTilt.wittVectorHomEquiv p k R) ι)
+
+/-- Extend Cohen coefficients to any Witt algebra of the tilt after inverting p. -/
+def _root_.Localization.awayUnramifiedConstants : K(p, k) →+* Localization.Away (p : X) :=
+  IsLocalization.Away.lift (p : _root_.WittVector p k)
+    (g := (algebraMap W (Localization.Away (p : X))).comp j) (by
+      rw [map_natCast]
+      simpa only [map_natCast] using
+        IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : X)) (p : X))
+
+@[simp]
+theorem _root_.Localization.awayUnramifiedConstants_algebraMap (x : _root_.WittVector p k) :
+    Localization.awayUnramifiedConstants p X ι (algebraMap (_root_.WittVector p k) K(p, k) x) =
+      algebraMap W (Localization.Away (p : X)) (j x) :=
+  IsLocalization.Away.lift_eq (p : _root_.WittVector p k) _ x
+
+end Localization
+
 namespace BCrisPlus
 
 variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
@@ -98,17 +123,13 @@ variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
 
 /-- The unramified coefficient map into rational crystalline plus periods. -/
 def unramifiedConstants : K(p, k) →+* BCrisPlus p ξ :=
-  IsLocalization.Away.lift (p : _root_.WittVector p k)
-    (g := (algebraMap (ACris p ξ) (BCrisPlus p ξ)).comp (ACris.unramifiedConstants p ξ ι))
-    (by
-      rw [RingHom.comp_apply, map_natCast]
-      exact IsLocalization.Away.algebraMap_isUnit _)
+  Localization.awayUnramifiedConstants p (ACris p ξ) ι
 
 @[simp]
 theorem unramifiedConstants_algebraMap (x : _root_.WittVector p k) :
     unramifiedConstants p ξ ι (algebraMap (_root_.WittVector p k) K(p, k) x) =
       algebraMap (ACris p ξ) (BCrisPlus p ξ) (ACris.unramifiedConstants p ξ ι x) :=
-  IsLocalization.Away.lift_eq (p : _root_.WittVector p k) _ x
+  Localization.awayUnramifiedConstants_algebraMap p (ACris p ξ) ι x
 
 /-- The coefficient map respects the canonical rational p-adic scalars. -/
 @[simp]
@@ -165,12 +186,8 @@ for any element of Fontaine's kernel. -/
 theorem unramifiedConstants_injective (hξ : _root_.WittVector.fontaineTheta R p ξ = 0)
     (hp : IsRegular (p : R)) :
     Function.Injective (unramifiedConstants p ξ ι) := by
-  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun h ↦
-    (Fact.out : ¬IsUnit (p : R)) (isUnit_of_subsingleton _)
-  have : Nontrivial (Localization.Away (p : R)) :=
-    (IsLocalization.injective _ (Submonoid.powers_le.mpr hp.mem_nonZeroDivisors)).nontrivial
   let θ := (_root_.WittVector.fontaineTheta R p).augmentPeriodPDEnvelopeCompletion hξ hp
-  have : Nontrivial (BCrisPlus p ξ) := (Localization.awayNatCastMap p θ).domain_nontrivial
+  have : Nontrivial (BCrisPlus p ξ) := Localization.nontrivial_away_of_map p θ hp
   exact (unramifiedConstants p ξ ι).injective
 
 end BCrisPlus

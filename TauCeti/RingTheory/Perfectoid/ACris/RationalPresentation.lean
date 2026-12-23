@@ -79,31 +79,49 @@ theorem rationalPresentation_apply (hξ : I = Ideal.span {ξ}) (x : Localization
 
 /-- Rational scalars on the localized ideal envelope extend the integral scalars. -/
 instance : Algebra ℚ_[p] (Localization.Away (p : D)) :=
-  (IsLocalization.Away.lift (S := ℚ_[p]) (p : ℤ_[p])
-    (g := algebraMap ℤ_[p] (Localization.Away (p : D))) (by
-      rw [map_natCast]
-      simpa only [map_natCast] using
-        IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : D)) (p : D))).toAlgebra
+  Localization.awayPadicAlgebra p D
 
 instance : IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : D)) :=
-  IsScalarTower.of_algebraMap_eq fun a ↦
-    (IsLocalization.Away.lift_eq (p : ℤ_[p]) _ a).symm
+  Localization.isScalarTower_awayPadicAlgebra p D
 
 end Presentation
 
+section Frobenius
+
+variable {T : Type*} [CommRing T] [CharP T p] [PerfectRing T p]
+  [Algebra ℤ_[p] (_root_.WittVector p T)] (I : Ideal (_root_.WittVector p T))
+
+local notation "D" => periodPDEnvelopeOfIdeal.Completion p I
+local notation "B" => Localization.Away (p : D)
+
+/-- Witt Frobenius on the rationalized completed envelope. -/
+def rationalFrobenius : B →+* B :=
+  Localization.awayNatCastMap p (frobeniusLift p I _root_.WittVector.frobenius
+    (_root_.WittVector.isFrobeniusLift_frobenius p T))
+
+theorem rationalFrobenius_def :
+    rationalFrobenius p I = Localization.awayNatCastMap p (frobeniusLift p I
+      _root_.WittVector.frobenius (_root_.WittVector.isFrobeniusLift_frobenius p T)) := (rfl)
+
+@[simp]
+theorem rationalFrobenius_algebraMap (x : D) :
+    rationalFrobenius p I (algebraMap D B x) =
+      algebraMap D B (frobeniusLift p I _root_.WittVector.frobenius
+        (_root_.WittVector.isFrobeniusLift_frobenius p T) x) :=
+  Localization.awayNatCastMap_algebraMap p _ x
+
 /-- The principal presentation intertwines the two rational Frobenius maps. -/
-theorem rationalPresentation_wittFrobenius {T : Type*} [CommRing T] [CharP T p] [PerfectRing T p]
-    [Algebra ℤ_[p] (_root_.WittVector p T)] {I : Ideal (_root_.WittVector p T)}
+theorem rationalPresentation_wittFrobenius {I : Ideal (_root_.WittVector p T)}
     {ξ : _root_.WittVector p T} (hξ : I = Ideal.span {ξ})
     (x : Localization.Away (p : periodPDEnvelopeOfIdeal.Completion p I)) :
-    rationalPresentation p hξ (Localization.awayNatCastMap p
-      (frobeniusLift p I _root_.WittVector.frobenius
-        (_root_.WittVector.isFrobeniusLift_frobenius p T)) x) =
+    rationalPresentation p hξ (rationalFrobenius p I x) =
       Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p T ξ)
         (rationalPresentation p hξ x) := by
   rw [rationalPresentation_apply, rationalPresentation_apply]
   exact TauCeti.Localization.awayNatCastMap_apply_eq_of_comp_eq p
     (presentation_wittFrobenius p hξ) x
+
+end Frobenius
 
 variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -128,6 +146,21 @@ theorem rationalPresentation_algebraMap_padic (hξ : Iθ = Ideal.span {ξ}) (q :
     exact AlgEquiv.commutes _ _
   exact DFunLike.congr_fun h q
 
+/-- The principal comparison as an equivalence over the rational p-adic scalars. -/
+def rationalPresentationPadic (hξ : Iθ = Ideal.span {ξ}) : B ≃ₐ[ℚ_[p]] BCrisPlus p ξ where
+  __ := (rationalPresentation p hξ).toRingEquiv
+  map_smul' q x := by
+    change rationalPresentation p hξ (q • x) = q • rationalPresentation p hξ x
+    simp only [Algebra.smul_def, map_mul, rationalPresentation_algebraMap_padic]
+
+@[simp]
+theorem rationalPresentationPadic_apply (hξ : Iθ = Ideal.span {ξ}) (x : B) :
+    rationalPresentationPadic p hξ x = rationalPresentation p hξ x := (rfl)
+
+@[simp]
+theorem rationalPresentationPadic_symm_apply (hξ : Iθ = Ideal.span {ξ}) (x : BCrisPlus p ξ) :
+    (rationalPresentationPadic p hξ).symm x = (rationalPresentation p hξ).symm x := (rfl)
+
 variable {S : Type*} [CommRing S] [Fact ¬IsUnit (p : S)]
   [IsAdicComplete (Ideal.span {(p : S)}) S]
 
@@ -140,19 +173,35 @@ theorem _root_.WittVector.comap_ker_fontaineTheta (f : R →+* S) :
     (Iθ').comap (Wmap f) = (RingHom.ker f).comap (_root_.WittVector.fontaineTheta R p) := by
   rw [RingHom.comap_ker, _root_.WittVector.theta_natural_comp, RingHom.comap_ker]
 
-local notation "kerMap" f =>
-  le_trans (Ideal.ker_le_comap _) (ge_of_eq (_root_.WittVector.comap_ker_fontaineTheta p f))
+local notation "D'" => periodPDEnvelopeOfIdeal.Completion p Iθ'
+local notation "B'" => Localization.Away (p : D')
+
+/-- The map on rational envelopes induced by a homomorphism of untilts. -/
+def rationalMap (f : R →+* S) : B →+* B' :=
+  Localization.awayNatCastMap p (map p (Wmap f)
+    ((Ideal.ker_le_comap _).trans_eq (_root_.WittVector.comap_ker_fontaineTheta p f).symm))
+
+/-- Any proof of kernel preservation gives the same localized map. -/
+theorem rationalMap_def (f : R →+* S) (hf : Iθ ≤ (Iθ').comap (Wmap f)) :
+    rationalMap p f = Localization.awayNatCastMap p (map p (Wmap f) hf) := (rfl)
+
+@[simp]
+theorem rationalMap_algebraMap (f : R →+* S) (w : W) :
+    rationalMap p f (algebraMap W B w) =
+      algebraMap (_root_.WittVector p (PreTilt S p)) B' ((Wmap f) w) := by
+  rw [rationalMap, IsScalarTower.algebraMap_apply W D B, Localization.awayNatCastMap_algebraMap,
+    map_algebraMap, ← IsScalarTower.algebraMap_apply]
 
 /-- Every map of untilts induces the same rational map in any pair of principal
 presentations. This includes the action of automorphisms on the plus ring. -/
-theorem rationalPresentation_awayNatCastMap_map {ζ : _root_.WittVector p (PreTilt S p)}
+theorem rationalPresentation_rationalMap {ζ : _root_.WittVector p (PreTilt S p)}
     (hξ : Iθ = Ideal.span {ξ}) (hζ : Iθ' = Ideal.span {ζ}) (f : R →+* S) (x : B) :
-    rationalPresentation p hζ (Localization.awayNatCastMap p (map p (Wmap f) (kerMap f)) x) =
+    rationalPresentation p hζ (rationalMap p f x) =
       BCrisPlus.map p hξ hζ f (rationalPresentation p hξ x) := by
-  rw [rationalPresentation_apply, rationalPresentation_apply, BCrisPlus.map_def]
+  rw [rationalMap, rationalPresentation_apply, rationalPresentation_apply, BCrisPlus.map_def]
   apply TauCeti.Localization.awayNatCastMap_apply_eq_of_comp_eq
   rw [ACris.map_def]
-  exact RingHom.ext (presentation_map p (Wmap f) (kerMap f) hξ hζ)
+  exact RingHom.ext (presentation_map p (Wmap f) _ hξ hζ)
 
 /-- Changing the principal generator is the identity on the rational ideal envelope. -/
 @[simp]
@@ -160,16 +209,19 @@ theorem map_id_rationalPresentation (hξ : Iθ = Ideal.span {ξ}) (hη : Iθ = I
     (x : B) :
     BCrisPlus.map p hξ hη (RingHom.id R) (rationalPresentation p hξ x) =
       rationalPresentation p hη x := by
-  rw [← rationalPresentation_awayNatCastMap_map p hξ hη (RingHom.id R)]
-  simp [Localization.awayNatCastMap_id]
+  rw [← rationalPresentation_rationalMap p hξ hη (RingHom.id R)]
+  simp [rationalMap, Localization.awayNatCastMap_id]
 
 /-- The rational logarithm of a Tate vector gives the same element of the localized
 ideal envelope in every principal presentation. -/
 theorem rationalPresentation_symm_rationalTateLogarithm
-    (hξ : Iθ = Ideal.span {ξ}) (hη : Iθ = Ideal.span {η})
-    (x : ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive Rˣ)) :
-    (rationalPresentation p hξ).symm (rationalTateLogarithm p hξ x) =
-      (rationalPresentation p hη).symm (rationalTateLogarithm p hη x) := by
+    (hξ : Iθ = Ideal.span {ξ}) (hη : Iθ = Ideal.span {η}) :
+    (rationalPresentationPadic p hξ).symm.toLinearMap ∘ₗ rationalTateLogarithm p hξ =
+      (rationalPresentationPadic p hη).symm.toLinearMap ∘ₗ rationalTateLogarithm p hη := by
+  apply LinearMap.ext
+  intro x
+  change (rationalPresentation p hξ).symm (rationalTateLogarithm p hξ x) =
+    (rationalPresentation p hη).symm (rationalTateLogarithm p hη x)
   apply (rationalPresentation p hη).injective
   rw [← map_id_rationalPresentation p hξ hη, AlgEquiv.apply_symm_apply,
     AlgEquiv.apply_symm_apply]
@@ -196,7 +248,7 @@ theorem map_symm_rationalPresentation_tatePeriods_eq
         (Set.range (rationalTateLogarithm p hζ)) {0}
   rw [himage ξ hξ, himage η hη]
   exact congrArg (fun f ↦ Set.range f \ {0})
-    (funext (rationalPresentation_symm_rationalTateLogarithm p hξ hη))
+    (congrArg DFunLike.coe (rationalPresentation_symm_rationalTateLogarithm p hξ hη))
 
 section Constants
 
@@ -208,16 +260,13 @@ local notation "j" => _root_.WittVector.map (Equiv.symm (PreTilt.wittVectorHomEq
 /-- The unramified coefficient map into the rational envelope of Fontaine's kernel.
 It depends on the Cohen map `ι` but requires no generator of the kernel. -/
 def rationalUnramifiedConstants : K(p, k) →+* B :=
-  IsLocalization.Away.lift (p : _root_.WittVector p k)
-    (g := (algebraMap W B).comp j) (by
-      rw [map_natCast]
-      simpa only [map_natCast] using IsLocalization.Away.algebraMap_isUnit (S := B) (p : D))
+  Localization.awayUnramifiedConstants p D ι
 
 @[simp]
 theorem rationalUnramifiedConstants_algebraMap (x : _root_.WittVector p k) :
     rationalUnramifiedConstants p ι (algebraMap (_root_.WittVector p k) K(p, k) x) =
       algebraMap W B (j x) :=
-  IsLocalization.Away.lift_eq (p : _root_.WittVector p k) _ x
+  Localization.awayUnramifiedConstants_algebraMap p D ι x
 
 /-- The coefficient map agrees with the one in each principal plus ring. -/
 @[simp]
@@ -249,56 +298,52 @@ theorem rationalUnramifiedConstants_padicMap (q : ℚ_[p]) :
       algebraMap ℚ_[p] B := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
     ext z
-    simp only [RingHom.comp_apply]
-    rw [← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p],
-      PadicInt.algebraMap_apply, TauCeti.WittVector.FractionRing.padicMap_coe,
+    simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p]]
+    simp only [PadicInt.algebraMap_apply, TauCeti.WittVector.FractionRing.padicMap_coe,
       rationalUnramifiedConstants_algebraMap, TauCeti.WittVector.map_padicConstants,
       IsScalarTower.algebraMap_apply ℤ_[p] W B, TauCeti.WittVector.algebraMap_eq_padicConstants]
   exact DFunLike.congr_fun h q
 
-/-- The unramified field embeds for every p-torsion-free untilt. -/
-theorem rationalUnramifiedConstants_injective (hp : IsRegular (p : R)) :
-    Function.Injective (rationalUnramifiedConstants p ι) := by
-  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun h ↦
-    (Fact.out : ¬IsUnit (p : R)) (isUnit_of_subsingleton _)
-  have : Nontrivial (Localization.Away (p : R)) :=
-    (IsLocalization.injective _ (Submonoid.powers_le.mpr hp.mem_nonZeroDivisors)).nontrivial
+/-- The rational envelope is nontrivial because Fontaine's map extends to an
+augmentation into the untilt after inverting p. -/
+theorem nontrivial_rationalEnvelope (hp : IsRegular (p : R)) : Nontrivial B := by
   let θ := _root_.WittVector.fontaineTheta R p
+  -- Equip R with the scalars induced by θ to form the envelope of the zero ideal.
   let := (θ.comp (algebraMap ℤ_[p] W)).toAlgebra
   let g := map p θ (J := ⊥) (I := Iθ) le_rfl
   let e := presentation p (Ideal.span_singleton_eq_bot.mpr (rfl : (0 : R) = 0)).symm
   let a := (RingHom.id R).augmentPeriodPDEnvelopeCompletion (p := p) (map_zero _) hp
-  have : Nontrivial B :=
-    (Localization.awayNatCastMap p (a.comp (e.toRingHom.comp g))).domain_nontrivial
+  exact Localization.nontrivial_away_of_map p (a.comp (e.toRingHom.comp g)) hp
+
+/-- The unramified field embeds for every p-torsion-free untilt. -/
+theorem rationalUnramifiedConstants_injective (hp : IsRegular (p : R)) :
+    Function.Injective (rationalUnramifiedConstants p ι) := by
+  have := nontrivial_rationalEnvelope p hp
   exact (rationalUnramifiedConstants p ι).injective
 
 /-- Rational coefficients are natural in the untilt. In particular, an automorphism
 fixing the Cohen map fixes the unramified field pointwise. -/
 @[simp]
-theorem awayNatCastMap_map_rationalUnramifiedConstants (f : R →+* S)
+theorem rationalMap_rationalUnramifiedConstants (f : R →+* S)
     (x : K(p, k)) :
-    Localization.awayNatCastMap p (map p (Wmap f) (kerMap f)) (rationalUnramifiedConstants p ι x) =
+    rationalMap p f (rationalUnramifiedConstants p ι x) =
       rationalUnramifiedConstants p (f.comp ι) x := by
-  have he : (Localization.awayNatCastMap p (map p (Wmap f) (kerMap f))).comp
-      (rationalUnramifiedConstants p ι) = rationalUnramifiedConstants p (f.comp ι) := by
+  have he : (rationalMap p f).comp (rationalUnramifiedConstants p ι) =
+      rationalUnramifiedConstants p (f.comp ι) := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
     apply RingHom.ext
     intro w
-    simp only [RingHom.comp_apply, rationalUnramifiedConstants_algebraMap]
-    rw [IsScalarTower.algebraMap_apply W D B, Localization.awayNatCastMap_algebraMap,
-      map_algebraMap, ← IsScalarTower.algebraMap_apply]
-    rw [← PreTilt.map_comp_wittVectorHomEquiv_symm, _root_.WittVector.map_comp, RingHom.comp_apply]
+    simp only [RingHom.comp_apply, rationalUnramifiedConstants_algebraMap, rationalMap_algebraMap,
+      ← PreTilt.map_comp_wittVectorHomEquiv_symm, _root_.WittVector.map_comp]
   exact RingHom.congr_fun he x
 
 /-- Frobenius on the rational envelope restricts to Witt Frobenius on coefficients. -/
 @[simp]
-theorem awayNatCastMap_frobeniusLift_rationalUnramifiedConstants (x : K(p, k)) :
-    Localization.awayNatCastMap p (frobeniusLift p Iθ _root_.WittVector.frobenius
-      (_root_.WittVector.isFrobeniusLift_frobenius p (PreTilt R p)))
-      (rationalUnramifiedConstants p ι x) = rationalUnramifiedConstants p ι (φ(p, k) x) := by
-  have he : (Localization.awayNatCastMap p (frobeniusLift p Iθ _root_.WittVector.frobenius
-      (_root_.WittVector.isFrobeniusLift_frobenius p (PreTilt R p)))).comp
-      (rationalUnramifiedConstants p ι) = (rationalUnramifiedConstants p ι).comp φ(p, k) := by
+theorem rationalFrobenius_rationalUnramifiedConstants (x : K(p, k)) :
+    rationalFrobenius p Iθ (rationalUnramifiedConstants p ι x) =
+      rationalUnramifiedConstants p ι (φ(p, k) x) := by
+  have he : (rationalFrobenius p Iθ).comp (rationalUnramifiedConstants p ι) =
+      (rationalUnramifiedConstants p ι).comp φ(p, k) := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
     apply RingHom.ext
     intro w

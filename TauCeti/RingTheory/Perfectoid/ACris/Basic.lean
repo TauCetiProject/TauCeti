@@ -221,16 +221,10 @@ namespace BCrisPlus
 
 /-- The canonical rational scalar structure comes from localizing the p-adic integer scalars. -/
 instance : Algebra ℚ_[p] (BCrisPlus p ξ) :=
-  (IsLocalization.Away.lift (S := ℚ_[p]) (p : ℤ_[p])
-    (g := algebraMap ℤ_[p] (BCrisPlus p ξ))
-    (by
-      rw [map_natCast]
-      simpa only [map_natCast] using
-        (IsLocalization.Away.algebraMap_isUnit (S := BCrisPlus p ξ) (p : ACris p ξ)))).toAlgebra
+  Localization.awayPadicAlgebra p (ACris p ξ)
 
 instance : IsScalarTower ℤ_[p] ℚ_[p] (BCrisPlus p ξ) :=
-  IsScalarTower.of_algebraMap_eq fun a ↦
-    (IsLocalization.Away.lift_eq (p : ℤ_[p]) _ a).symm
+  Localization.isScalarTower_awayPadicAlgebra p (ACris p ξ)
 
 /-- The crystalline plus map obtained by localizing the integral map at p. -/
 def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})

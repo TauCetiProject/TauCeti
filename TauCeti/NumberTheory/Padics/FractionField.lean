@@ -98,6 +98,30 @@ theorem ringHom_ext_of_continuous [NonAssocSemiring A] [TopologicalSpace A] [T2S
     congrArg DFunLike.coe
       (RingHom.ext_int (f.comp (Int.castRingHom ℤ_[p])) (g.comp (Int.castRingHom _)))
 
+section PadicScalars
+
+variable (p) (X : Type*) [CommSemiring X] [Algebra ℤ_[p] X]
+
+/-- Extend integral scalars after inverting p. Kept explicit since X may already
+have rational scalars, which also induce an algebra on its localization. -/
+@[instance_reducible]
+noncomputable def _root_.Localization.awayPadicAlgebra :
+    Algebra ℚ_[p] (Localization.Away (p : X)) :=
+  (IsLocalization.Away.lift (S := ℚ_[p]) (p : ℤ_[p])
+    (g := algebraMap ℤ_[p] (Localization.Away (p : X))) (by
+      rw [map_natCast]
+      simpa only [map_natCast] using
+        IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : X)) (p : X))).toAlgebra
+
+theorem _root_.Localization.isScalarTower_awayPadicAlgebra :
+    letI := Localization.awayPadicAlgebra p X
+    IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : X)) := by
+  let := Localization.awayPadicAlgebra p X
+  exact IsScalarTower.of_algebraMap_eq fun a ↦
+    (IsLocalization.Away.lift_eq (p : ℤ_[p]) _ a).symm
+
+end PadicScalars
+
 end PadicInt
 
 /-- Maps out of a localized `ℤ_[p]`-algebra preserve the fractions `y ^ n / n!`. -/
