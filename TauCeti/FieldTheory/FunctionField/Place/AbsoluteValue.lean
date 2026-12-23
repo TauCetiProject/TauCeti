@@ -60,32 +60,16 @@ open scoped NNReal WithZero
 
 namespace TauCeti.Place
 
-/-- The realization `ℤᵐ⁰ →*₀ ℝ` with base `exp d`, sending a nonzero `x` to `exp d ^ log x`. -/
-private def expRealization (d : ℕ) : ℤᵐ⁰ →*₀ ℝ :=
-  NNReal.toRealHom.toMonoidWithZeroHom.comp
-    (WithZeroMulInt.toNNReal (Real.toNNReal_pos.mpr (Real.exp_pos d)).ne')
-
-private theorem expRealization_apply (d : ℕ) {x : ℤᵐ⁰} (hx : x ≠ 0) :
-    expRealization d x = Real.exp d ^ WithZero.log x := by
-  rw [expRealization, MonoidWithZeroHom.comp_apply, WithZeroMulInt.toNNReal_neg_apply _ hx]
-  exact (NNReal.coe_zpow _ _).trans (by rw [Real.coe_toNNReal _ (Real.exp_pos _).le])
-
-private theorem expRealization_monotone (d : ℕ) : Monotone (expRealization d) :=
-  NNReal.coe_mono.comp <| WithZeroMulInt.toNNReal_monotone _ <|
-    Real.one_le_toNNReal.mpr (Real.one_le_exp d.cast_nonneg)
-
-private theorem expRealization_eq_zero_iff (d : ℕ) (x : ℤᵐ⁰) :
-    expRealization d x = 0 ↔ x = 0 := by
-  simp [expRealization]
-
 variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P Q : Place k F)
 
 /-- The absolute value `|f|_P = exp (- deg P * ord_P f)` of a place `P` of a function field `F / k`,
 with weight the degree of `P` over `k`: the valuation of `P` realized in `ℝ` with base
 `exp (deg P)`. -/
 def absVal : AbsoluteValue F ℝ :=
-  P.valuation.toAbsoluteValue (expRealization P.degree) (expRealization_monotone _)
-    (expRealization_eq_zero_iff _) fun _ ↦ P.valuation.zero_iff
+  P.valuation.toAbsoluteValue
+    (WithZeroMulInt.toReal (Real.toNNReal_pos.mpr (Real.exp_pos P.degree)).ne')
+    (WithZeroMulInt.toReal_monotone _ (Real.one_le_toNNReal.mpr (Real.one_le_exp (by positivity))))
+    (fun _ ↦ map_eq_zero _) fun _ ↦ P.valuation.zero_iff
 
 variable {P Q}
 
@@ -93,7 +77,8 @@ variable {P Q}
 theorem absVal_apply {f : F} (hf : f ≠ 0) :
     P.absVal f = Real.exp (-(P.degree * P.ord f)) := by
   rw [absVal, Valuation.toAbsoluteValue_apply,
-    expRealization_apply _ (P.valuation.ne_zero_iff.mpr hf), ord_def, ← Real.exp_intCast_mul]
+    WithZeroMulInt.toReal_apply_of_ne_zero _ (P.valuation.ne_zero_iff.mpr hf),
+    Real.coe_toNNReal _ (Real.exp_pos _).le, ord_def, ← Real.exp_intCast_mul]
   push_cast
   ring_nf
 
