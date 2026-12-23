@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Central.Defs
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 import Mathlib.Algebra.Central.Basic
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
 import TauCeti.Algebra.CrossedProduct.CentralSimple
@@ -88,7 +89,7 @@ theorem isCentral_end_standardBlock (hσ : fixedField (Subgroup.zpowers σ) = �
     (hσπ : σ π = π) (hc : Function.minimalPeriod σ c = r) :
     Algebra.IsCentral E (End (standardBlock σ hπ s r)) := by
   obtain ⟨b, hg, ⟨e⟩⟩ := exists_algEquiv_crossedProduct (hπ := hπ) (s := s) hσ hσπ hc
-  have := AlgEquiv.isInvariant_fixedField_zpowers_pow (n := r) hσ
+  have := AlgEquiv.isGalois_fixedField_zpowers_pow (n := r) hσ (NeZero.ne r)
   exact Algebra.IsCentral.of_algEquiv E _ _ e
 
 /-- **The endomorphism algebra of `D(s, r)` is simple.** If `σ` fixes exactly `E` and fixes `π`,
