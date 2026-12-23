@@ -6,26 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
-import TauCeti.Algebra.Algebra.Hom
-import TauCeti.FieldTheory.GaloisGroups.Stabilizer
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
 /-!
 # Inertia on the roots of a uniformizer and on roots of unity
 
-Let `K` be a nonarchimedean local field with uniformizer `π`, and let `E = K^{ur}` be its maximal
-unramified extension inside an algebraic closure `Ω`. For `m > 0` the polynomial `X ^ m - π` is
-irreducible over `E`, so `Gal(Ω / E)` acts transitively on the `m`-th roots of `π`. For a finite
-extension `K` of `ℚ_[p]` inside `PadicAlgCl p`, the automorphisms over `E` lie in the inertia group
-of `K`, so inertia acts transitively on the `m`-th roots of `π`, also when `p` divides `m`.
+Let `K` be a finite extension of `ℚ_[p]` inside `PadicAlgCl p`, with uniformizer `π` and maximal
+unramified extension `K^{ur}`. The automorphisms of `PadicAlgCl p` over `K^{ur}` act transitively on
+the `m`-th roots of `π` (`TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq`) and lie in
+the inertia group of `K`, so inertia acts transitively on these roots, also when `p` divides `m`.
 Inertia fixes every root of unity of order prime to `p`.
 
 ## Main results
 
-* `TauCeti.ne_zero_of_pow_eq_uniformizer`: if `x ^ m = π`, then `m ≠ 0`.
-* `TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq`: two `m`-th roots of a
-  uniformizer `π` of `K` in an algebraic closure `Ω` are conjugate over `K^{ur}`.
 * `AlgEquiv.restrictScalars_mem_inertiaGroup`: an automorphism of `PadicAlgCl p` over `K^{ur}`
   lies in the inertia group of `K`.
 * `TauCeti.PadicAlgCl.exists_mem_inertiaGroup_apply_eq`: inertia is transitive on the `m`-th roots
@@ -43,48 +37,6 @@ here it follows from the irreducibility of `X ^ m - π` over `K^{ur}`.
 -/
 
 public section
-
-open Polynomial
-
-namespace TauCeti
-
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-
-/-- If `x ^ m` is the image of a uniformizer `π` of `K` in a nontrivial `K`-algebra, then
-`m ≠ 0`. -/
-theorem ne_zero_of_pow_eq_uniformizer {L : Type*} [Ring L] [Nontrivial L] [Algebra K L]
-    {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x : L} (hx : x ^ m = algebraMap K L π) :
-    m ≠ 0 := by
-  refine Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K L).injective ?_ hx
-  -- a uniformizer is irreducible in the ring of integers, so it is not `1`
-  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible K π).1 hπ
-  intro h1
-  refine not_irreducible_one (ϖ.ext ?_ ▸ hϖ)
-  simp [hϖπ, h1]
-
-/-- Let `π` be a uniformizer of `K`, and let `Ω` be an algebraic closure of `K`. Two `m`-th roots of
-`π` in `Ω` are conjugate under `Gal(Ω / K^{ur})`. -/
-theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq {Ω : Type*} [Field Ω] [Algebra K Ω]
-    [IsAlgClosure K Ω] {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x y : Ω}
-    (hx : x ^ m = algebraMap K Ω π) (hy : y ^ m = algebraMap K Ω π) :
-    ∃ g : Ω ≃ₐ[maximalUnramifiedExtension K Ω] Ω, g x = y := by
-  have hm := ne_zero_of_pow_eq_uniformizer hπ hx
-  set E := maximalUnramifiedExtension K Ω
-  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed K
-  have : Normal K Ω := IsAlgClosure.normal K Ω
-  have : Normal E Ω := Normal.tower_top_of_normal K E Ω
-  have hirr := X_pow_sub_C_irreducible_maximalUnramifiedExtension (Ω := Ω) hπ hm
-  have hroot {z : Ω} (hz : z ^ m = algebraMap K Ω π) :
-      z ∈ (X ^ m - C (algebraMap K E π)).rootSet Ω := by
-    rw [mem_rootSet_of_ne hirr.ne_zero, map_sub, map_pow, aeval_X, aeval_C,
-      ← IsScalarTower.algebraMap_apply, hz, sub_self]
-  have hyx : (y : Ω) ∈ MulAction.orbit (Ω ≃ₐ[E] Ω) x := by
-    rw [← coe_rootSet_eq_orbit_of_irreducible hirr (hroot hx)]
-    exact hroot hy
-  obtain ⟨g, hg⟩ := hyx
-  exact ⟨g, hg⟩
-
-end TauCeti
 
 namespace AlgEquiv
 

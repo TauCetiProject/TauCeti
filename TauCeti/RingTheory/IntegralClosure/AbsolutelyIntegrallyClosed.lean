@@ -17,8 +17,9 @@ import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.Polynomial.ScaleRoots
-import TauCeti.FieldTheory.Finite.RootsOfUnity
+import TauCeti.Data.Nat.GCD
 import TauCeti.RingTheory.Subring.Basic
 
 /-!
@@ -36,10 +37,6 @@ be stable under the quotients and localizations used to cut a valuation ring int
 
 * `TauCeti.IsAbsolutelyIntegrallyClosed A`: every monic polynomial of positive degree over `A` has
   a root in `A`.
-* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_isPrimitiveRoot_frobeniusFixedSubring`,
-  `TauCeti.IsAbsolutelyIntegrallyClosed.dvd_prime_pow_sub_one_of_isPrimitiveRoot`: for `n ≠ 0`,
-  the field of `p ^ n` elements fixed by Frobenius has a primitive `d`-th root of unity,
-  `d ≠ 0`, exactly when `d ∣ p ^ n - 1`.
 
 ## Main results
 
@@ -53,6 +50,9 @@ be stable under the quotients and localizations used to cut a valuation ring int
 * `TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring`: in an absolutely
   integrally closed domain of characteristic `p`, the subring fixed by the `p ^ n`-power
   Frobenius, `n ≠ 0`, has exactly `p ^ n` elements.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_isPrimitiveRoot_frobeniusFixedSubring`: in an
+  absolutely integrally closed ring of characteristic `p`, the subring fixed by the `p ^ n`-power
+  Frobenius, `n ≠ 0`, has a primitive `d`-th root of unity for every `d ∣ p ^ n - 1`.
 * `TauCeti.isAbsolutelyIntegrallyClosed_iff_isAlgClosed`: for a field, the notion is
   `IsAlgClosed`.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.of_surjective` and
@@ -223,29 +223,34 @@ theorem iSup_of_directed {R ι : Type*} [CommRing R] [Nonempty ι] {S : ι → S
     obtain ⟨a, ha⟩ := exists_root q hq (hqdeg ▸ hdeg)
     exact ⟨inc a, ha.map inc⟩
 
-/-- In an absolutely integrally closed domain of characteristic `p` and for `n ≠ 0`, the field of
-`p ^ n` elements fixed by the `p ^ n`-power Frobenius contains a primitive `d`-th root of unity for
-every divisor `d` of `p ^ n - 1`. -/
-theorem exists_isPrimitiveRoot_frobeniusFixedSubring [IsAbsolutelyIntegrallyClosed A] [IsDomain A]
-    (p : ℕ) [Fact p.Prime] [CharP A p] {n d : ℕ} (hn : n ≠ 0) (hd : d ∣ p ^ n - 1) :
+/-- In an absolutely integrally closed ring of characteristic `p` and for `n ≠ 0`, the subring fixed
+by the `p ^ n`-power Frobenius contains a primitive `d`-th root of unity for every divisor `d` of
+`p ^ n - 1`: a root of the `d`-th cyclotomic polynomial. -/
+theorem exists_isPrimitiveRoot_frobeniusFixedSubring [IsAbsolutelyIntegrallyClosed A]
+    (p : ℕ) [hp : Fact p.Prime] [CharP A p] {n d : ℕ} (hn : n ≠ 0) (hd : d ∣ p ^ n - 1) :
     ∃ a : frobeniusFixedSubring A p n, IsPrimitiveRoot a d := by
-  have : Finite (frobeniusFixedSubring A p n) := finite_frobeniusFixedSubring A p n hn
-  let : Field (frobeniusFixedSubring A p n) := (isField_frobeniusFixedSubring A p hn).toField
-  exact exists_isPrimitiveRoot_of_dvd_natCard_sub_one (by rwa [natCard_frobeniusFixedSubring p hn])
-
-/-- In an absolutely integrally closed domain of characteristic `p`, the order `d ≠ 0` of a
-primitive root of unity in the ring fixed by the `p ^ n`-power Frobenius divides `p ^ n - 1`. For
-`n ≠ 0` this ring is the field of `p ^ n` elements; for `n = 0` the statement is trivial. -/
-theorem dvd_prime_pow_sub_one_of_isPrimitiveRoot [IsAbsolutelyIntegrallyClosed A] [IsDomain A]
-    (p : ℕ) [Fact p.Prime] [CharP A p] {n d : ℕ} {a : frobeniusFixedSubring A p n}
-    (ha : IsPrimitiveRoot a d) (hd : d ≠ 0) : d ∣ p ^ n - 1 := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · rw [pow_zero, Nat.sub_self]
-    exact dvd_zero d
-  have : Finite (frobeniusFixedSubring A p n) := finite_frobeniusFixedSubring A p n hn
-  let : Field (frobeniusFixedSubring A p n) := (isField_frobeniusFixedSubring A p hn).toField
-  rw [← natCard_frobeniusFixedSubring (A := A) p hn]
-  exact dvd_natCard_sub_one_of_isPrimitiveRoot ha hd
+  have : Nontrivial A := CharP.nontrivial_of_char_ne_one hp.out.ne_one
+  have hd0 : 0 < d := Nat.pos_of_dvd_of_pos hd (Nat.sub_pos_of_lt (Nat.one_lt_pow hn hp.out.one_lt))
+  obtain ⟨a, ha⟩ := exists_root (cyclotomic d A) (cyclotomic.monic d A)
+    (by rw [natDegree_cyclotomic]; exact Nat.totient_pos.mpr hd0)
+  have ha1 : a ^ d = 1 := isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self d hd0.ne') ha
+  have haq : a ^ p ^ n = a := by
+    obtain ⟨c, hc⟩ := hd
+    rw [← Nat.sub_add_cancel (Nat.one_le_pow n p hp.out.pos), pow_succ, hc, pow_mul, ha1, one_pow,
+      one_mul]
+  -- The order is `d` because it is so in a residue field `k`, where `d` is invertible.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal A
+  let : Field (A ⧸ m) := Ideal.Quotient.field m
+  have hdA : IsUnit (d : A) := (CharP.isUnit_natCast_iff hp.out).mpr fun h ↦
+    hp.out.coprime_iff_not_dvd.mp (Nat.coprime_pow_sub_one hp.out.ne_zero hn) (h.trans hd)
+  have : NeZero (d : A ⧸ m) :=
+    ⟨by simpa only [map_natCast] using (hdA.map (Ideal.Quotient.mk m)).ne_zero⟩
+  have hprim : IsPrimitiveRoot (Ideal.Quotient.mk m a) d :=
+    isRoot_cyclotomic_iff.mp (by simpa using ha.map (f := Ideal.Quotient.mk m))
+  refine ⟨⟨a, mem_frobeniusFixedSubring.mpr haq⟩, Subtype.ext ha1, fun l hl ↦
+    hprim.dvd_of_pow_eq_one l ?_⟩
+  have hl' : a ^ l = 1 := congrArg Subtype.val hl
+  rw [← map_pow, hl', map_one]
 
 end IsAbsolutelyIntegrallyClosed
 

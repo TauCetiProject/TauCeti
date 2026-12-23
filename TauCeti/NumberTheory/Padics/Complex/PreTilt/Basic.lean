@@ -28,6 +28,8 @@ This file lifts the Galois action of `Gal(PadicAlgCl p / K)` on `𝓞_ℂ_[p]`
 * `TauCeti.PadicComplexInt.toRingHom_wittVector_eq_map`: `σ ∈ Gal(PadicAlgCl p / K)` acts on
   `W(𝓞_ℂ_[p]♭)`, through its action on `𝓞_ℂ_[p]` (`WittVector.mulSemiringAction`), by the map
   induced by `galoisEquiv σ`.
+* `TauCeti.PadicComplexInt.map_galoisEquiv_eq_smul`: its pointwise form, rewriting the induced map
+  to the action of `σ`.
 -/
 
 public section
@@ -80,5 +82,12 @@ theorem toRingHom_wittVector_eq_map (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
       (galoisEquiv σ).toRingHom := RingHom.ext fun x ↦ smul_eq_galoisEquiv σ x
   ext1 x
   rw [MulSemiringAction.toRingHom_apply, WittVector.smul_def, PreTilt.toRingHom_eq_map, h]
+
+/-- The map induced on `W(𝓞_ℂ_[p]♭)` by `σ ∈ Gal(PadicAlgCl p / K)` is the action of `σ`. -/
+theorem map_galoisEquiv_eq_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    (x : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
+    WittVector.map (PreTilt.map p (galoisEquiv σ : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])) x = σ • x := by
+  rw [← RingEquiv.toRingHom_eq_coe, ← toRingHom_wittVector_eq_map,
+    MulSemiringAction.toRingHom_apply]
 
 end TauCeti.PadicComplexInt

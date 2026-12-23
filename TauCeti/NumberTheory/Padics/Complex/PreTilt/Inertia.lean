@@ -5,27 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.TameSubgroup
-public import TauCeti.NumberTheory.Padics.Complex.PreTilt
-import Mathlib.FieldTheory.Galois.Profinite
+public import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Inertia
-import TauCeti.NumberTheory.Padics.Complex.FixedPoints
-import TauCeti.RingTheory.Perfectoid.PreTilt.TransitiveAction
+import TauCeti.NumberTheory.Padics.Complex.PreTilt.TransitiveAction
 
 /-!
-# Inertia on towers of roots of `p` in the tilt of `𝓞_ℂ_[p]`
+# Inertia on towers of roots of a uniformizer in the tilt of `𝓞_ℂ_[p]`
 
-Let `u` and `v` be elements of the tilt of `𝓞_ℂ_[p]` whose untilts `u♯`, `v♯` satisfy
-`u♯ ^ e = p` and `v♯ ^ e = u♯ ^ e`. Some element of the inertia group of `ℚ_[p]`, even of
-`Gal(PadicAlgCl p / ℚ_p^{ur})`, maps `u` to `v`: at every level of the towers this is the
-transitivity of `Gal(PadicAlgCl p / ℚ_p^{ur})` on the roots of `X ^ (p ^ n * e) - p`, and the
-compactness of the Galois group passes it to the limit.
+Let `K` be a finite extension of `ℚ_[p]` inside `PadicAlgCl p` with uniformizer `π`, and let `u` and
+`v` be elements of the tilt of `𝓞_ℂ_[p]` whose untilts `u♯`, `v♯` satisfy `u♯ ^ e = π` and
+`v♯ ^ e = u♯ ^ e`. Some element of the inertia group of `K`, even of
+`Gal(PadicAlgCl p / K^{ur})`, maps `u` to `v`: at every level of the towers this is the
+transitivity of `Gal(PadicAlgCl p / K^{ur})` on the roots of `X ^ (p ^ n * e) - π`, and the
+compactness of the Galois group passes it to the limit. For `K = ℚ_[p]` and `π = p` this gives
+elements of `PadicAlgCl.tameSubgroup f ϖ`.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.map_galoisEquiv_eq_smul`: the map induced on `W(𝓞_ℂ_[p]♭)` by
-  `σ ∈ Gal(PadicAlgCl p / K)` is the action of `σ`.
 * `TauCeti.PadicComplexInt.exists_algEquiv_maximalUnramifiedExtension_preTiltMap_eq`,
   `TauCeti.PadicComplexInt.exists_mem_inertiaGroup_preTiltMap_eq`: transitivity on towers.
 * `TauCeti.PadicComplexInt.mem_tameSubgroup_of_preTiltMap_eq`,
@@ -39,7 +38,7 @@ Adapted from `New.Lift.exists_tameChart` (`src/New/Congruences/Lifting/TameChart
 leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, which descends from grh-lean
 (https://github.com/lsernau/grh-lean), Apache 2.0, Copyright 2026 Anthropic, PBC. There the
 transitivity is proved by counting orbits of inertia; here it follows from the irreducibility of
-`X ^ m - p` over `ℚ_p^{ur}` (`TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq`).
+`X ^ m - π` over `K^{ur}` (`TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq`).
 -/
 
 public section
@@ -50,72 +49,46 @@ namespace TauCeti.PadicComplexInt
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-/-- The map induced on `W(𝓞_ℂ_[p]♭)` by `σ ∈ Gal(PadicAlgCl p / K)` is the action of `σ`. -/
-theorem map_galoisEquiv_eq_smul {K : Type*} [Field K] [Algebra ℚ_[p] K]
-    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
-    WittVector.map (PreTilt.map p (galoisEquiv σ : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])) x = σ • x := by
-  rw [← RingEquiv.toRingHom_eq_coe, ← toRingHom_wittVector_eq_map,
-    MulSemiringAction.toRingHom_apply]
+section LocalField
 
-/-- If `x ^ e = p` in `𝓞_ℂ_[p]`, then `e ≠ 0`. -/
-theorem exponent_ne_zero_of_pow_eq_prime {x : 𝓞_ℂ_[p]} {e : ℕ} (hx : x ^ e = (p : 𝓞_ℂ_[p])) :
-    e ≠ 0 := by
-  rintro rfl
-  rw [pow_zero] at hx
-  exact (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p])) (by rw [← hx]; exact isUnit_one)
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
+  [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {π : Kˣ} {e : ℕ} {u v : PreTilt 𝓞_ℂ_[p] p}
 
-/-- Let `u` and `v` be elements of the tilt of `𝓞_ℂ_[p]` whose untilts have the same `e`-th
-power `p`. Then some automorphism of `PadicAlgCl p` over the maximal unramified
-extension of `ℚ_[p]` maps `u` to `v`. -/
-theorem exists_algEquiv_maximalUnramifiedExtension_preTiltMap_eq {e : ℕ}
-    {u v : PreTilt 𝓞_ℂ_[p] p} (hu : u.untilt ^ e = (p : 𝓞_ℂ_[p]))
+/-- Let `π` be a uniformizer of a finite extension `K` of `ℚ_[p]` inside `PadicAlgCl p`, and let `u`
+and `v` be elements of the tilt of `𝓞_ℂ_[p]` whose untilts have the same `e`-th power `π`. Then
+some automorphism of `PadicAlgCl p` over the maximal unramified extension of `K` maps `u` to
+`v`. -/
+theorem exists_algEquiv_maximalUnramifiedExtension_preTiltMap_eq (hπ : IsUniformizer K π)
+    (hu : ((u.untilt ^ e : 𝓞_ℂ_[p]) : ℂ_[p]) = (algebraMap K (PadicAlgCl p) π : ℂ_[p]))
     (hv : v.untilt ^ e = u.untilt ^ e) :
-    ∃ g : PadicAlgCl p ≃ₐ[maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)] PadicAlgCl p,
-      PreTilt.map p (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]) u = v := by
-  have he := exponent_ne_zero_of_pow_eq_prime hu
-  set E := maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)
-  have : IsGalois E (PadicAlgCl p) := IsGalois.mk
-  have : CompactSpace (PadicAlgCl p ≃ₐ[E] PadicAlgCl p) :=
-    (InfiniteGalois.continuousMulEquivToLimit E (PadicAlgCl p)).toHomeomorph.symm.compactSpace
-  obtain ⟨g, -, hg⟩ :=
-    isCompact_univ.exists_mem_preTilt_map_eq_of_transitive
-      (π := (p : PadicAlgCl p)) (e := e)
-      (Function.Embedding.subtype (· ∈ 𝓞_ℂ_[p])) (fun a : PadicAlgCl p ↦ (a : ℂ_[p]))
-      (fun g : PadicAlgCl p ≃ₐ[E] PadicAlgCl p ↦ (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
-      (fun g ↦ g)
-      (fun g _ a b hab ↦ by
-        simp only [Function.Embedding.subtype_apply] at hab ⊢
-        rw [← UniformSpace.Completion.algEquiv_smul_coe, hab, RingHom.coe_coe,
-          galoisEquiv_apply_coe])
-      (fun n y hy ↦ by
-        rw [Function.Embedding.subtype_apply]
-        apply PadicComplex.exists_coe_eq_of_pow_eq_coe
-          (mul_ne_zero (pow_ne_zero n hp.out.ne_zero) he)
-        rw [← SubmonoidClass.coe_pow, hy, hu]
-        simp)
-      (fun n {a b} ha hb ↦ by
-        obtain ⟨g, hg⟩ := exists_algEquiv_maximalUnramifiedExtension_apply_eq
-          (isUniformizer_padicPrimeUnit p) (by rw [ha]; simp) (by rw [hb]; simp)
-        refine ⟨?_, ⟨g, Set.mem_univ g⟩, congrArg (fun x : PadicAlgCl p ↦ (x : ℂ_[p])) hg⟩
-        simp only [← UniformSpace.Completion.algEquiv_smul_coe]
-        exact isClosed_eq (continuous_smul.comp (continuous_subtypeVal.prodMk continuous_const))
-          continuous_const)
-      hv
-  exact ⟨g, hg⟩
-
-/-- **Inertia is transitive on towers of roots of `p`.** If `u` and `v` in the tilt of `𝓞_ℂ_[p]`
-satisfy `u♯ ^ e = p` and `v♯ ^ e = u♯ ^ e`, some element of the inertia group of `ℚ_[p]`
-maps `u` to `v`. -/
-theorem exists_mem_inertiaGroup_preTiltMap_eq {e : ℕ} {u v : PreTilt 𝓞_ℂ_[p] p}
-    (hu : u.untilt ^ e = (p : 𝓞_ℂ_[p])) (hv : v.untilt ^ e = u.untilt ^ e) :
-    ∃ σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
-      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
-      PreTilt.map p (galoisEquiv σ : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]) u = v := by
-  obtain ⟨g, hg⟩ := exists_algEquiv_maximalUnramifiedExtension_preTiltMap_eq hu hv
-  refine ⟨g.restrictScalars ℚ_[p], g.restrictScalars_mem_inertiaGroup, ?_⟩
-  rw [AlgEquiv.galoisEquiv_restrictScalars]
+    ∃ g : PadicAlgCl p ≃ₐ[maximalUnramifiedExtension K (PadicAlgCl p)] PadicAlgCl p,
+      PreTilt.map p (galoisEquiv (g.restrictScalars K) : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]) u = v := by
+  have : IsAlgClosure K (PadicAlgCl p) := ⟨inferInstance, .tower_top (K := ℚ_[p]) K⟩
+  have : IsScalarTower ℚ_[p] (maximalUnramifiedExtension K (PadicAlgCl p)) (PadicAlgCl p) :=
+    .to₁₃₄ ℚ_[p] K _ _
+  obtain ⟨g, hg⟩ := exists_algEquiv_preTiltMap_eq_of_transitive hu hv fun _ _ _ ↦
+    exists_algEquiv_maximalUnramifiedExtension_apply_eq hπ
+  refine ⟨g, ?_⟩
+  -- `galoisEquiv` only depends on the automorphism over `ℚ_[p]`.
+  rw [← AlgEquiv.galoisEquiv_restrictScalars] at hg ⊢
   exact hg
+
+/-- **Inertia is transitive on towers of roots of a uniformizer.** Let `π` be a uniformizer of a
+finite extension `K` of `ℚ_[p]` inside `PadicAlgCl p`. If `u` and `v` in the tilt of `𝓞_ℂ_[p]`
+satisfy `u♯ ^ e = π` and `v♯ ^ e = u♯ ^ e`, some element of the inertia group of `K` maps `u` to
+`v`. -/
+theorem exists_mem_inertiaGroup_preTiltMap_eq [ValuativeExtension ℚ_[p] K]
+    (hπ : IsUniformizer K π)
+    (hu : ((u.untilt ^ e : 𝓞_ℂ_[p]) : ℂ_[p]) = (algebraMap K (PadicAlgCl p) π : ℂ_[p]))
+    (hv : v.untilt ^ e = u.untilt ^ e) :
+    ∃ σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+      (PadicAlgCl p ≃ₐ[K] PadicAlgCl p),
+      PreTilt.map p (galoisEquiv σ : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]) u = v := by
+  obtain ⟨g, hg⟩ := exists_algEquiv_maximalUnramifiedExtension_preTiltMap_eq hπ hu hv
+  exact ⟨g.restrictScalars K, g.restrictScalars_mem_inertiaGroup, hg⟩
+
+end LocalField
 
 /-- An element `σ` of inertia that maps `u` to `v` with `v♯ = u♯` lies in `tameSubgroup f ϖ`,
 `f ≠ 0`, if `u♯ = ϖ` in `ℂ_[p]`. -/
@@ -146,7 +119,8 @@ theorem exists_mem_tameSubgroup_map_teichmuller_eq {f e : ℕ} (hf : f ≠ 0)
         (WittVector.teichmuller p u) =
       WittVector.teichmuller p ε ^ l * WittVector.teichmuller p u := by
   have hv : (ε ^ l * u).untilt = u.untilt := by rw [map_mul, map_pow, hε, one_pow, one_mul]
-  obtain ⟨σ, hσ, hσu⟩ := exists_mem_inertiaGroup_preTiltMap_eq hu (by rw [hv])
+  obtain ⟨σ, hσ, hσu⟩ := exists_mem_inertiaGroup_preTiltMap_eq (isUniformizer_padicPrimeUnit p)
+    (by rw [hu]; simp) (by rw [hv])
   refine ⟨σ, mem_tameSubgroup_of_preTiltMap_eq hf hϖ hv hσ hσu, ?_⟩
   rw [WittVector.map_teichmuller, hσu, map_mul, map_pow]
 

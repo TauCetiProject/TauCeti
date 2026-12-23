@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Uniformizers of a nonarchimedean local field
@@ -15,6 +16,9 @@ This file records the uniformizer predicate for a nonarchimedean local field.  I
 on `Kˣ`, where the normalized valuation is defined.  The characterization below connects it with
 the irreducible elements of the ring of integers, the convention used by the local-fields
 infrastructure.
+
+A uniformizer is not `1`, so if `x ^ m` is a uniformizer of `K` in an extension, then `m ≠ 0`
+(`TauCeti.ne_zero_of_pow_eq_uniformizer`).
 
 An element of `𝒪[K]` with the valuation of an irreducible element is itself irreducible
 (`TauCeti.irreducible_of_valuation_eq`); this does not need `K` to be a local field.
@@ -137,6 +141,18 @@ theorem exists_isUniformizer : ∃ π : Kˣ, IsUniformizer (K := K) π := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (𝒪[K])
   refine ⟨Units.mk0 (ϖ : K) (fun h => hϖ.ne_zero (Subtype.ext h)), ?_⟩
   exact (isUniformizer_iff_exists_irreducible K _).2 ⟨ϖ, hϖ, rfl⟩
+
+/-- If `x ^ m` is the image of a uniformizer `π` of `K` in a nontrivial `K`-algebra, then
+`m ≠ 0`. -/
+theorem ne_zero_of_pow_eq_uniformizer {L : Type*} [Ring L] [Nontrivial L] [Algebra K L]
+    {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x : L} (hx : x ^ m = algebraMap K L π) :
+    m ≠ 0 := by
+  refine Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K L).injective ?_ hx
+  -- a uniformizer is irreducible in the ring of integers, so it is not `1`
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible K π).1 hπ
+  intro h1
+  refine not_irreducible_one (ϖ.ext ?_ ▸ hϖ)
+  simp [hϖπ, h1]
 
 /-- A uniformizer has valuation `ValuativeRel.uniformizer K`. -/
 theorem IsUniformizer.valuation_eq {π : Kˣ} (hπ : IsUniformizer K π) :

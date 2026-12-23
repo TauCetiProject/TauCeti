@@ -25,8 +25,6 @@ Mathlib has the case `d = p - 1` of the prime field `ZMod p`, as the instance
   enough roots of unity of every order dividing `q - 1`.
 * `TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one`: hence a primitive `d`-th root of unity
   for every such `d`.
-* `TauCeti.dvd_natCard_sub_one_of_isPrimitiveRoot`: conversely, the order `d ≠ 0` of a
-  primitive root of unity divides `q - 1`.
 -/
 
 public section
@@ -50,14 +48,5 @@ theorem exists_isPrimitiveRoot_of_dvd_natCard_sub_one (hd : d ∣ Nat.card F - 1
     ∃ ζ : F, IsPrimitiveRoot ζ d :=
   have := hasEnoughRootsOfUnity_of_dvd_natCard_sub_one hd
   HasEnoughRootsOfUnity.exists_isPrimitiveRoot F d
-
-omit [Finite F] in
-/-- **The order of a root of unity in a finite field with `q` elements divides `q - 1`.** For
-infinite `F` the statement is trivial, as `Nat.card F = 0`. -/
-theorem dvd_natCard_sub_one_of_isPrimitiveRoot {ζ : F} (h : IsPrimitiveRoot ζ d) (hd : d ≠ 0) :
-    d ∣ Nat.card F - 1 := by
-  obtain ⟨u, rfl⟩ := h.isUnit hd
-  rw [← Nat.card_units, (IsPrimitiveRoot.coe_units_iff.mp h).eq_orderOf]
-  exact orderOf_dvd_natCard u
 
 end TauCeti

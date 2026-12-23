@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.Padics.Complex.KummerChart.Basic
 public import TauCeti.NumberTheory.Padics.CupOrthogonality.TameType
 import Mathlib.Data.Nat.PadicValNat
 import Mathlib.Data.Nat.Prime.Factorial
-import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.Padics.Complex.KummerChart.FixingGroup
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.Inertia
@@ -36,14 +35,16 @@ reduction is a primitive `e`-th root of unity. Then `e` divides `p ^ f - 1`, so 
 * `TauCeti.PadicComplexInt.TameChart`: tame charts.
 * `TauCeti.PadicComplexInt.TameChart.dvd_prime_pow_sub_one`, `TameChart.not_dvd_e`: `e` divides
   `p ^ f - 1` and is prime to `p`.
-* `TauCeti.PadicComplexInt.TameChart.subgroup_eq_comap`, `TameChart.normal`: `Γ′` is the preimage
-  of `tameSubgroup f ϖ` and is normal.
-* `TauCeti.PadicComplexInt.TameChart.apply_varpi`: `Γ′` fixes `ϖ`.
-* `TauCeti.PadicComplexInt.TameChart.map_tameGen_pow_z`: `s ^ k (z) = ξ ^ k z`.
+* `TauCeti.PadicComplexInt.TameChart.subgroup_eq_comap`, `TameChart.subgroup_normal`: `Γ′` is the
+  preimage of `tameSubgroup f ϖ` and is normal.
+* `TauCeti.PadicComplexInt.TameChart.apply_ϖ`: `Γ′` fixes `ϖ`.
+* `TauCeti.PadicComplexInt.TameChart.map_tameGen_pow_const`, `TameChart.map_tameGen_pow_z`:
+  `s ^ k` fixes `Λ` pointwise, and `s ^ k (z) = ξ ^ k z`.
 * `TauCeti.PadicComplexInt.TameChart.differentBound_le_one`: the different bound is at most `1`.
-* `TauCeti.PadicComplexInt.TameChart.exists_eq`: if `j` is surjective, `f` is prime to `p` and `e`
-  divides `p ^ f - 1`, there is a tame chart with residue degree `f` and ramification index `e`.
-  `TauCeti.PadicComplexInt.TameChart.exists_e_eq_lcm` takes
+* `TauCeti.PadicComplexInt.TameChart.exists_f_eq_and_e_eq`: if `j` is surjective, `f` is
+  prime to `p` and `e` divides `p ^ f - 1`, there is a tame chart with residue degree `f` and
+  ramification index `e`.
+  `TauCeti.PadicComplexInt.TameChart.exists_e_eq_lcmPowSubOne` takes
   `e = TauCeti.Padics.CupOrthogonality.lcmPowSubOne p r` for `r < p`.
 
 ## Provenance
@@ -55,7 +56,8 @@ leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, which descends f
 chart is a class over a group with a map to `G_p`, the tame generator is a Weil pair of degree `0`
 and the fixing of `Λ` by its powers is a field; here `j` and `ε` are parameters as in
 `TauCeti.PadicComplexInt.KummerChart`, the generator lies in the inertia group, and the action of
-its powers on `Λ` and `z` is proved (`TauCeti.PadicComplexInt.TameChart.map_tameGen_pow_z`).
+its powers on `Λ` and `z` is proved (`TauCeti.PadicComplexInt.TameChart.map_tameGen_pow_const`,
+`TauCeti.PadicComplexInt.TameChart.map_tameGen_pow_z`).
 -/
 
 public section
@@ -113,8 +115,7 @@ variable {Γ : Type*} [Group Γ] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] Padi
 /-- The ramification index `e` divides `p ^ f - 1`, as `𝔽_{p^f}` has a primitive `e`-th root of
 unity. -/
 theorem dvd_prime_pow_sub_one : d.chart.e ∣ p ^ d.f - 1 :=
-  TauCeti.IsAbsolutelyIntegrallyClosed.dvd_prime_pow_sub_one_of_isPrimitiveRoot p
-    d.isPrimitiveRoot_tameMultiplier d.chart.e_ne_zero
+  d.isPrimitiveRoot_tameMultiplier.dvd_prime_pow_sub_one d.chart.e_ne_zero
 
 /-- The ramification index `e` is prime to `p`. -/
 theorem not_dvd_e : ¬p ∣ d.chart.e := fun h ↦
@@ -128,15 +129,30 @@ theorem subgroup_eq_comap : d.subgroup = (PadicAlgCl.tameSubgroup d.f d.ϖ).coma
     fixesConstAndThetaZ_iff_mem_tameSubgroup d.chart d.coe_fontaineTheta_z]
 
 /-- The subgroup `Γ′` is normal. -/
-theorem normal : d.subgroup.Normal := by
+instance subgroup_normal : d.subgroup.Normal := by
   rw [d.subgroup_eq_comap]
   exact (PadicAlgCl.tameSubgroup_normal d.dvd_prime_pow_sub_one d.ϖ_pow).comap j
 
 /-- Every element of `Γ′` fixes `ϖ`. -/
 @[simp]
-theorem apply_varpi {g : Γ} (hg : g ∈ d.subgroup) : j g d.ϖ = d.ϖ :=
+theorem apply_ϖ {g : Γ} (hg : g ∈ d.subgroup) : j g d.ϖ = d.ϖ :=
   (galoisEquiv_eq_self_iff_apply_eq_of_coe_eq d.coe_fontaineTheta_z (j g)).mp
     ((fixesConstAndThetaZ_iff _ _).mp (d.fixes g hg)).2
+
+/-- `θ(z) = ϖ` in terms of the uniformizer of the chart, the simp normal form of `θ(z)`. -/
+@[simp]
+theorem coe_untilt_uniformizer :
+    ((d.chart.uniformizer.untilt : 𝓞_ℂ_[p]) : ℂ_[p]) = (d.ϖ : ℂ_[p]) := by
+  rw [← d.chart.fontaineTheta_z, d.coe_fontaineTheta_z]
+
+/-- The powers of the tame generator fix the constants `Λ` pointwise. -/
+theorem map_tameGen_pow_const (k : ℕ)
+    (a : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p d.f)) :
+    WittVector.map (PreTilt.map p (galoisEquiv (j (d.tameGen ^ k)) : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
+        (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p d.f).subtype a) =
+      WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p d.f).subtype a :=
+  map_map_subtype_eq_of_mem_inertiaGroup d.chart.f_ne_zero
+    (by rw [map_pow]; exact pow_mem d.tameGen_mem_inertiaGroup k) a
 
 /-- `s ^ k (z) = ξ ^ k z`. -/
 theorem map_tameGen_pow_z (k : ℕ) :
@@ -144,20 +160,14 @@ theorem map_tameGen_pow_z (k : ℕ) :
         d.chart.z =
       WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p d.f).subtype
         (d.tameMultiplier ^ k) * d.chart.z := by
-  -- The action of `s` is an automorphism over `ℕ` multiplying `z` by the fixed constant `ξ`.
-  have : SMulCommClass (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℕ
-      (WittVector p (PreTilt 𝓞_ℂ_[p] p)) :=
-    ⟨fun g n x ↦ (DistribSMul.toAddMonoidHom (WittVector p (PreTilt 𝓞_ℂ_[p] p)) g).map_nsmul n x⟩
-  have hc := map_map_subtype_eq_of_mem_inertiaGroup d.chart.f_ne_zero d.tameGen_mem_inertiaGroup
-    d.tameMultiplier
-  rw [map_galoisEquiv_eq_smul, ← MulSemiringAction.toAlgEquiv_apply ℕ] at hc
   have hz := d.map_tameGen_z
-  rw [map_galoisEquiv_eq_smul, ← MulSemiringAction.toAlgEquiv_apply ℕ, mul_comm] at hz
-  rw [map_galoisEquiv_eq_smul, map_pow j, map_pow, mul_comm _ d.chart.z,
-    ← AlgEquiv.pow_apply_eq_mul_pow _ hc hz,
-    ← MulSemiringAction.toAlgAut_apply (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
-    ← map_pow (MulSemiringAction.toAlgAut (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℕ _),
-    MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]
+  rw [map_galoisEquiv_eq_smul] at hz ⊢
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hc := d.map_tameGen_pow_const 1 (d.tameMultiplier ^ k)
+    rw [pow_one, map_galoisEquiv_eq_smul] at hc
+    rw [pow_succ', map_mul, mul_smul, ih, smul_mul', hc, hz, ← mul_assoc, ← map_mul, ← pow_succ]
 
 /-- A tame chart has `differentBound ≤ 1`, since `p` does not divide its ramification index. -/
 theorem differentBound_le_one : d.differentBound ≤ 1 := by
@@ -171,7 +181,7 @@ section Existence
 /-- For `f ≠ 0` and `e ≠ 0` there are `u` in the tilt of `𝓞_ℂ_[p]` with `u♯ ^ e = p`, a chart
 with residue degree `f`, ramification index `e` and coordinate `z = [u]`, and `ϖ ∈ PadicAlgCl p`
 with `ϖ = u♯` in `ℂ_[p]`. -/
-theorem exists_chart_z_eq_teichmuller {f e : ℕ} (hf : f ≠ 0) (he : e ≠ 0) :
+private theorem exists_chart_z_eq_teichmuller {f e : ℕ} (hf : f ≠ 0) (he : e ≠ 0) :
     ∃ (u : PreTilt 𝓞_ℂ_[p] p) (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] f) (ϖ : PadicAlgCl p),
       u.untilt ^ e = (p : 𝓞_ℂ_[p]) ∧ c.e = e ∧ c.z = WittVector.teichmuller p u ∧
       fontaineTheta 𝓞_ℂ_[p] p c.z = u.untilt ∧
@@ -199,7 +209,7 @@ theorem exists_chart_z_eq_teichmuller {f e : ℕ} (hf : f ≠ 0) (he : e ≠ 0) 
 /-- **Existence of tame charts.** Let `j : Γ →* Gal(PadicAlgCl p / ℚ_[p])` be surjective, let
 `f` be prime to `p`, and let `e` divide `p ^ f - 1`. Then there is a tame chart with residue
 degree `f` and ramification index `e`. -/
-theorem TameChart.exists_eq {Γ : Type*} [Group Γ]
+theorem TameChart.exists_f_eq_and_e_eq {Γ : Type*} [Group Γ]
     {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : Function.Surjective j)
     {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem) {f : ℕ} (hpf : ¬p ∣ f) {e : ℕ}
     (he : e ∣ p ^ f - 1) :
@@ -219,7 +229,8 @@ theorem TameChart.exists_eq {Γ : Type*} [Group Γ]
       (A := PreTilt 𝓞_ℂ_[p] p) p hf he
   have ha1 : (a : PreTilt 𝓞_ℂ_[p] p) ^ e = 1 := by
     rw [← SubmonoidClass.coe_pow, ha.pow_eq_one, OneMemClass.coe_one]
-  obtain ⟨σ₀, hσ₀, hσ₀u⟩ := exists_mem_inertiaGroup_preTiltMap_eq hue
+  obtain ⟨σ₀, hσ₀, hσ₀u⟩ := exists_mem_inertiaGroup_preTiltMap_eq
+    (isUniformizer_padicPrimeUnit p) (by rw [hue]; simp)
     (v := (a : PreTilt 𝓞_ℂ_[p] p) * u) (by rw [map_mul, mul_pow, ← map_pow, ha1, map_one, one_mul])
   obtain ⟨s, rfl⟩ := hj σ₀
   refine ⟨{
@@ -256,12 +267,12 @@ theorem TameChart.exists_eq {Γ : Type*} [Group Γ]
 
 /-- If `j : Γ →* Gal(PadicAlgCl p / ℚ_[p])` is surjective and `r < p`, there is a tame chart whose
 ramification index is the least common multiple of the `p ^ i - 1` for `1 ≤ i ≤ r`. -/
-theorem TameChart.exists_e_eq_lcm {Γ : Type*} [Group Γ]
+theorem TameChart.exists_e_eq_lcmPowSubOne {Γ : Type*} [Group Γ]
     {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : Function.Surjective j)
     {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem) {r : ℕ} (hr : r < p) :
     ∃ d : TameChart j ε, d.chart.e = Padics.CupOrthogonality.lcmPowSubOne p r := by
   -- Take `f = r !`, which is prime to `p` and divisible by every `i ≤ r`.
-  obtain ⟨d, -, hd⟩ := TameChart.exists_eq hj hε (f := r.factorial)
+  obtain ⟨d, -, hd⟩ := TameChart.exists_f_eq_and_e_eq hj hε (f := r.factorial)
     (fun h ↦ hr.not_ge ((Nat.Prime.dvd_factorial hp.out).mp h))
     (Padics.CupOrthogonality.lcmPowSubOne_dvd_iff.mpr fun i hi ↦ Nat.pow_sub_one_dvd_pow_sub_one p
       (Nat.dvd_factorial (zero_lt_one.trans_le (Finset.mem_Icc.mp hi).1) (Finset.mem_Icc.mp hi).2))
