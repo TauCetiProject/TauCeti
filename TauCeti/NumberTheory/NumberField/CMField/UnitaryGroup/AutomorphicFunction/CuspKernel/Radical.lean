@@ -147,7 +147,8 @@ theorem exists_conj_mem_dilationGroup [Finite m] {A : InfinitePlace E → Matrix
     linarith [hy_norm w]
   · simp only [map_mul, map_inv, proj_ofPlaces]
     exact mem_dilationGroup_iff.2
-      ⟨(proj s w x * y w * (proj s w x)⁻¹).property, hy_dil w, hy_form w⟩
+      ⟨(proj s w x * y w * (proj s w x)⁻¹).property,
+        (hy_dil w).trans (op_smul_eq_smul _ _).symm, hy_form w⟩
 
 end infiniteAdelicUnitaryGroup
 
@@ -184,7 +185,8 @@ theorem IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadica
     Subgroup.mem_iInf
   refine he.integral_mul_comp_mul_left_eq_zero (continuous_height hw₀)
     (abs_height_mul_sub_le hw₀) (D := D)
-    (fun p hp g ↦ height_mul hw₀ (mem_dilationGroup_iff.1 (mem_D.1 (inv_mem hp) w₀)).2.1 g)
+    (fun p hp g ↦ height_mul hw₀
+      ((mem_dilationGroup_iff.1 (mem_D.1 (inv_mem hp) w₀)).2.1.trans (op_smul_eq_smul _ _)) g)
     (fun W hW ↦ ?_) Ψ
     (fun r hr ↦ hΨ r fun w ↦ mk_one_mem_dilationGroup_iff.1 (mem_D.1 hr w)) y
   obtain ⟨c, hc, h⟩ := exists_conj_mem_dilationGroup hA_iso hW
