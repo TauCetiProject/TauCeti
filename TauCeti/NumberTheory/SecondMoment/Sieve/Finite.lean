@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Field.ENorm
+public import TauCeti.Analysis.RCLike.Basic
 import Mathlib.Tactic.GCongr
 
 /-!
