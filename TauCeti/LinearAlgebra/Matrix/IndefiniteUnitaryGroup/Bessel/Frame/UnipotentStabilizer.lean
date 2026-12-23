@@ -21,9 +21,9 @@ is `1` (`TauCeti.eq_one_of_mem_besselU_of_mul_eq`).
 
 Over a field with involution, for `T = middleGram N = diag(1_κ, -N)` with `star N = N` and
 `diag(1_κ, N)` anisotropic, an isometry `γ` with nonzero frame discriminant has invertible frame
-Gram matrix (`TauCeti.besselFrameDiscriminant_eq_zero_of_det_eq_zero`), and the frame Gram matrix
-of `γ⁻¹` is the conjugate transpose of that of `γ`
-(`Matrix.frameGram_eq_conjTranspose_of_mul_eq_one`), so the theorems apply to `δ = γ⁻¹`.
+Gram matrix (`TauCeti.besselFrameDiscriminant_eq_zero_of_det_eq_zero`). The frame Gram matrix of
+`γ⁻¹` is the conjugate transpose of that of `γ`, so it is invertible too and the theorems apply to
+`δ = γ⁻¹`.
 
 ## References
 

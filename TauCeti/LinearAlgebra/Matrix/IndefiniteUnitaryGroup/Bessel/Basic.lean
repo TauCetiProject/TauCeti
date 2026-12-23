@@ -78,8 +78,6 @@ products of the frame with its image under `γ`.
 * `Matrix.submatrix_castSucc_frameGram`: the first `ϱ` rows of `frameGram T γ` are the
   `e*`-coordinates of the image frame, for every `T`; `Matrix.frameGram_middleGram_apply_last`: for
   `T = diag(1_κ, -N)` its last row is `-N` times the `z`-coordinates.
-* `Matrix.frameGram_eq_conjTranspose_of_mul_eq_one`: for an isometry `γ` of a hermitian split form
-  with `γ δ = 1`, the frame Gram matrix of `δ` is the conjugate transpose of that of `γ`.
 * `Matrix.frameColumns_gram`, `Matrix.frameColumns_gram_self`: the frame Gram matrices as
   pairings of selected columns of the identity and their translates.
 * `Matrix.frameColumns_submatrix_gram`: the same for the frame vectors picked by any `ι`.
@@ -955,26 +953,6 @@ theorem conjTranspose_submatrix_one_besselFrame_mul {n : Type*}
   simpa using one_submatrix_mul besselFrame (Equiv.refl _) M
 
 end FrameColumns
-
-section FrameGramInverse
-
-variable {R : Type*} [Semiring R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
-
-/-- If `γ` preserves the hermitian split form and `γ δ = 1`, then the frame Gram matrix of `δ` is
-the conjugate transpose of that of `γ`. -/
-theorem frameGram_eq_conjTranspose_of_mul_eq_one (hT : (splitGram ϱ T).IsHermitian)
-    {γ δ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
-    (hγ : γᴴ * splitGram ϱ T * γ = splitGram ϱ T) (hδ : γ * δ = 1) :
-    frameGram T δ = (frameGram T γ)ᴴ := by
-  have h : splitGram ϱ T * δ = (splitGram ϱ T * γ)ᴴ := by
-    rw [conjTranspose_mul, hT.eq]
-    nth_rw 1 [← hγ]
-    rw [Matrix.mul_assoc, hδ, Matrix.mul_one]
-  ext a b
-  rw [frameGram_apply, h, conjTranspose_apply, conjTranspose_apply, frameGram_apply]
-
-end FrameGramInverse
 
 /-- On columns orthogonal to the standard Bessel frame `(e₀, …, e_{ϱ-1}, z)`, the split
 form reduces to the ordinary Gram form of their positive middle coordinates, even when
