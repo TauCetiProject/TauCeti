@@ -14,13 +14,16 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 For linear maps `f : M → N` and `g : N → M` and a unit `μ`, the map `f` carries the
 `μ`-eigenspace of `g ∘ f` isomorphically onto the `μ`-eigenspace of `f ∘ g`, with inverse
 `μ⁻¹ • g`. In particular the two composites have the same eigenvalue multiplicities at every
-nonzero eigenvalue over a field. This is the multiplicity form of Mathlib's
-`spectrum.nonzero_mul_comm`, and applied to `f = A` and `g = A†` it shows that the source and
-target Gram operators `A† A` and `A A†` of a linear map between inner product spaces have the
-same nonzero eigenvalues with multiplicity.
+nonzero eigenvalue over a field. The two composites also have the same nonzero spectrum, in any
+dimension, which is Mathlib's `spectrum.nonzero_mul_comm` for maps between different modules.
+Applied to `f = A` and `g = A†` this shows that the source and target Gram operators `A† A` and
+`A A†` of a linear map between inner product spaces have the same nonzero eigenvalues with
+multiplicity.
 
 ## Main declarations
 
+* `LinearMap.isUnit_one_sub_comp_comm`: `1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is.
+* `Module.End.spectrum_comp_comm_diff_zero`: `g ∘ₗ f` and `f ∘ₗ g` have the same nonzero spectrum.
 * `Module.End.eigenspaceCompEquiv`: the linear equivalence induced by `f` between the
   `μ`-eigenspaces of `g ∘ₗ f` and `f ∘ₗ g`.
 * `Module.End.finrank_eigenspace_comp_comm`: the two eigenspaces have the same dimension.
@@ -35,7 +38,53 @@ same nonzero eigenvalues with multiplicity.
 
 public section
 
+namespace LinearMap
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+private theorem isUnit_one_sub_comp_of (f : M →ₗ[R] N) (g : N →ₗ[R] M)
+    (h : IsUnit (1 - f ∘ₗ g : Module.End R N)) : IsUnit (1 - g ∘ₗ f : Module.End R M) := by
+  obtain ⟨t, ht, ht'⟩ := isUnit_iff_exists.mp h
+  -- The inverse is `1 + g ∘ t ∘ f`: both identities are `g` applied to those for `t` at `f x`.
+  refine isUnit_iff_exists.mpr ⟨1 + g ∘ₗ t ∘ₗ f, ?_, ?_⟩ <;> ext x
+  · have := congrArg g (DFunLike.congr_fun ht (f x))
+    simp only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self, coe_comp,
+      Function.comp_apply, map_sub, LinearMap.add_apply, map_add] at this ⊢
+    grind
+  · have := congrArg g (DFunLike.congr_fun ht' (f x))
+    simp only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self, coe_comp,
+      Function.comp_apply, map_sub, LinearMap.add_apply] at this ⊢
+    grind
+
+/-- The rectangular Jacobson identity: for linear maps `f : M → N` and `g : N → M`,
+`1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is. The version for continuous linear maps is
+`ContinuousLinearMap.isUnit_one_sub_comp_comm`. -/
+theorem isUnit_one_sub_comp_comm (f : M →ₗ[R] N) (g : N →ₗ[R] M) :
+    IsUnit (1 - g ∘ₗ f : Module.End R M) ↔ IsUnit (1 - f ∘ₗ g : Module.End R N) :=
+  ⟨isUnit_one_sub_comp_of g f, isUnit_one_sub_comp_of f g⟩
+
+end LinearMap
+
 namespace Module.End
+
+section Field
+
+variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+
+/-- The composites `g ∘ₗ f` and `f ∘ₗ g` have the same nonzero spectrum. This is
+`spectrum.nonzero_mul_comm` for linear maps between two different spaces. -/
+theorem spectrum_comp_comm_diff_zero (f : M →ₗ[K] N) (g : N →ₗ[K] M) :
+    spectrum K (g ∘ₗ f : Module.End K M) \ {0} = spectrum K (f ∘ₗ g : Module.End K N) \ {0} := by
+  ext μ
+  simp only [Set.mem_sdiff, Set.mem_singleton_iff]
+  refine and_congr_left fun hμ ↦ ?_
+  lift μ to Kˣ using IsUnit.mk0 μ hμ
+  rw [spectrum.mem_iff, spectrum.mem_iff, Algebra.algebraMap_eq_smul_one,
+    Algebra.algebraMap_eq_smul_one, ← Units.smul_def, ← Units.smul_def,
+    IsUnit.smul_sub_iff_sub_inv_smul, IsUnit.smul_sub_iff_sub_inv_smul, ← LinearMap.smul_comp,
+    LinearMap.isUnit_one_sub_comp_comm, LinearMap.comp_smul]
+
+end Field
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
