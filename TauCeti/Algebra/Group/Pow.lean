@@ -37,6 +37,7 @@ import TauCeti.Data.Nat.Periodic.Basic
   `x ^ (m - n) = 1`.
 * `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow`: in a commutative monoid, a natural power of a product
   times the first factor gives consecutive monomial exponents.
+* `TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self`: if `a ^ n = a`, then `a ^ (n - 1) = 1`.
 * `TauCeti.eq_mul_zpow_sub_iff_mul_zpow_eq`: in a group, `a = b * h ^ (n - m)` if and only if
   `a * h ^ m = b * h ^ n`.
 * `TauCeti.zpow_sub_mul_zpow_sub_mul_zpow`: shifting an ordered integer-power product by an
@@ -132,6 +133,12 @@ theorem mul_pow_mul_eq_pow_succ_mul_pow {M : Type*} [CommMonoid M] (a b : M) (n 
     (a * b) ^ n * a = a ^ (n + 1) * b ^ n := by
   simp only [mul_pow, pow_succ]
   ac_rfl
+
+/-- If an integer power of an element equals that element, subtracting one from the exponent
+makes the power equal to one. -/
+theorem zpow_sub_one_eq_one_of_zpow_eq_self {A : Type*} [Group A] {a : A} {n : ℤ}
+    (h : a ^ n = a) : a ^ (n - 1) = 1 := by
+  rw [zpow_sub_one, h, mul_inv_cancel]
 
 /-- Moving a power of `h` across an equation: `a = b * h ^ (n - m)` if and only if
 `a * h ^ m = b * h ^ n`. -/

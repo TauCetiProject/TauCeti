@@ -50,10 +50,10 @@ structures are assumed tamed by `ω` on the open set `W` of data off the punctur
 tame over its compact subsets off the puncture.
 
 The chains of Floer cylinders breaking off the two ends, with which these trees form the broken
-limit of the family, are those of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.BrokenLimit`. Not treated
-here are reading those chains and these trees along one subsequence, the bubble trees at the
-bubbling points of the cylinders, and the energy carried by the necks.
+limit of the family, are attached in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.BrokenLimit`. The bubble
+trees at the bubbling points of those cylinders, and the energy carried by the necks, are not
+treated here.
 
 ## References
 

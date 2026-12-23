@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Schubert.FlagRefinement.IntervalSheaf
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Section
-import TauCeti.AlgebraicGeometry.Cover.Directed
+import TauCeti.AlgebraicGeometry.Cover.Open
 
 /-!
 # Gluing affine flags to a section of the flag bundle

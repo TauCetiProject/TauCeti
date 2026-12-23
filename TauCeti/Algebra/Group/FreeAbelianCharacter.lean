@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Group.Equiv.TypeTags
+import Mathlib.LinearAlgebra.Finsupp.Defs
+
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Hom
@@ -32,6 +35,8 @@ subgroup.
 
 ## Main definitions
 
+* `TauCeti.freeAbelianPiCharEquiv`: the character equivalence for integer tuples on a
+  finite index type.
 * `TauCeti.freeAbelianCharEquiv`: the multiplicative equivalence
   `(Multiplicative (σ →₀ ℤ) →* M) ≃* (σ → M)`.
 * `TauCeti.freeAbelianLift`: the homomorphism `Multiplicative (σ →₀ ℤ) →* G` extending a family
@@ -131,6 +136,25 @@ theorem freeAbelianCharEquiv_symm_apply_ofAdd (c : σ → M) (m : σ →₀ ℤ)
     (freeAbelianCharEquiv (M := M)).symm c (Multiplicative.ofAdd m) =
       m.prod fun i n => c i ^ n := by
   simp [freeAbelianCharEquiv, Finsupp.prod, Finsupp.sum]
+
+/-- The characters of a finite integer coordinate lattice are determined by their values on
+the standard generators. -/
+noncomputable def freeAbelianPiCharEquiv [Finite σ] :
+    (Multiplicative (σ → ℤ) →* M) ≃* (σ → M) :=
+  let e := (Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm.toAddEquiv.toMultiplicative
+  e.monoidHomCongrLeft.trans freeAbelianCharEquiv
+
+/-- Evaluation on a standard generator of the finite integer lattice. -/
+@[simp] theorem freeAbelianPiCharEquiv_apply [Finite σ] [DecidableEq σ]
+    (χ : Multiplicative (σ → ℤ) →* M) (i : σ) :
+    freeAbelianPiCharEquiv χ i = χ (Multiplicative.ofAdd (Pi.single i 1)) := by
+  simp [freeAbelianPiCharEquiv, Finsupp.linearEquivFunOnFinite_single]
+
+/-- A character specified by generator values evaluates a tuple as a product of integer powers. -/
+@[simp] theorem freeAbelianPiCharEquiv_symm_apply_ofAdd [Fintype σ]
+    (t : σ → M) (x : σ → ℤ) :
+    freeAbelianPiCharEquiv.symm t (Multiplicative.ofAdd x) = ∏ i, t i ^ x i := by
+  simp [freeAbelianPiCharEquiv, Finsupp.prod_fintype]
 
 /-- Reading off generator values is natural in the target group: post-composing with a
 homomorphism `ψ : M →* N` commutes with `freeAbelianCharEquiv`. -/

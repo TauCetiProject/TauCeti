@@ -31,6 +31,10 @@ namespace LinearMap.GeneralLinearGroup
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
+/-- Applying the general linear group equivalence gives the underlying linear equivalence. -/
+theorem generalLinearEquiv_apply (g : GeneralLinearGroup R M) :
+    generalLinearEquiv R M g = g.toLinearEquiv := rfl
+
 /-- The endomorphism underlying the general-linear-group element of a linear equivalence is that
 equivalence. Mathlib's `coe_ofLinearEquiv` records this only for the underlying function. -/
 @[simp]

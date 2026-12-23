@@ -65,6 +65,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   its weight is unique.
 * `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`,
   `TauCeti.IsWeilNumber.multiset_prod`: weights add under products and are negated by inverses.
+* `TauCeti.IsWeilNumber.abs_coeff_zero_minpoly`: the constant coefficient of the minimal
+  polynomial of a Weil `q`-number of weight `n` and degree `d` has absolute value `q ^ (n d / 2)`.
 * `TauCeti.isWeilNumber_ratCast_iff`: a rational number `r` is a Weil `q`-number of weight `n`
   exactly when `1 < q` and `|r| = q ^ (n / 2)`.
 * `TauCeti.isWeilNumber_inv_iff`: `α⁻¹` is a Weil `q`-number of weight `n` if and only if `α` is
@@ -316,6 +318,32 @@ theorem multiset_prod {s : Multiset K} (hq : 1 < q) (hs : ∀ α ∈ s, IsWeilNu
     rw [Multiset.prod_cons, Multiset.card_cons, Nat.cast_succ, add_one_mul, add_comm]
     exact (hs a (Multiset.mem_cons_self a s)).mul
       (ih fun α hα ↦ hs α (Multiset.mem_cons_of_mem hα))
+
+/-- The constant coefficient of the minimal polynomial over `ℚ` of a Weil `q`-number `α` of weight
+`n` has absolute value `q ^ (n d / 2)`, where `d` is the degree of `α`. Up to sign this coefficient
+is the norm of `α` from `ℚ(α)` to `ℚ`, the product of the complex conjugates of `α`. -/
+theorem abs_coeff_zero_minpoly (h : IsWeilNumber q n α) :
+    |((minpoly ℚ α).coeff 0 : ℝ)| = q ^ ((n * (minpoly ℚ α).natDegree : ℝ) / 2) := by
+  have hm : (minpoly ℚ α).Monic := minpoly.monic h.isIntegral
+  have hroots : ((minpoly ℚ α).aroots ℂ).map (‖·‖) =
+      Multiset.replicate (minpoly ℚ α).natDegree (q ^ ((n : ℝ) / 2)) := by
+    refine Multiset.eq_replicate.mpr ⟨?_, ?_⟩
+    · rw [Multiset.card_map, IsAlgClosed.card_aroots_eq_natDegree]
+    · simp only [Multiset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+      exact fun z hz ↦ h.norm_eq_of_mem_aroots hz
+  -- The constant coefficient, read in `ℂ`.
+  have hcoeff : |((minpoly ℚ α).coeff 0 : ℝ)| =
+      ‖((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0‖ := by
+    simp [coeff_map]
+  -- The constant coefficient of a monic split polynomial is, up to sign, the product of its roots.
+  have hprod : ‖((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0‖ =
+      (((minpoly ℚ α).aroots ℂ).map (‖·‖)).prod := by
+    rw [(IsAlgClosed.splits _).coeff_zero_eq_prod_roots_of_monic (hm.map _), norm_mul,
+      Multiset.norm_prod, aroots_def]
+    simp
+  rw [hcoeff, hprod, hroots, Multiset.prod_replicate, ← Real.rpow_mul_natCast h.pos.le]
+  congr 1
+  ring
 
 /-- The complex conjugate of the image of a Weil `q`-number `α` of weight `n` under a field
 embedding `σ` into `ℂ` is `q ^ n / σ α`. -/

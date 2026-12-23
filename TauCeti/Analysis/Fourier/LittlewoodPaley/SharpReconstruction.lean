@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.StrongConvergence
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Whitney
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.LowFrequency
 import TauCeti.Analysis.SpecificLimits.ZPow
+import TauCeti.Topology.Algebra.Group.Telescoping
 
 /-!
 # Reconstruction by sharp cubic frequency shells
@@ -19,6 +21,11 @@ bounded cube projections on Banach-valued `Lᵖ` with bound `C^d`. At finite exp
 projections converge strongly to the identity as the cubes expand. Thus the low cube
 together with the successive sharp shells reconstructs every input in norm, starting at
 any integer scale.
+
+In positive dimension and for `1 < p < ∞`, the low cube vanishes strongly as its scale
+tends to minus infinity. Consequently the homogeneous shell sums reconstruct every input
+in norm with independent lower and upper integer cutoffs. The shell operators have the
+same full inverse Fourier core formulas as in the inhomogeneous decomposition.
 
 The symbols use the half-open cubes and shells from `TauCeti.dyadicFrequencyCube` and
 `TauCeti.dyadicFrequencyShell`, so their differences agree exactly on every boundary.
@@ -155,6 +162,31 @@ theorem tendsto_dyadicFrequencyCubeProjections
     have hi : |ξ i| < (2 : ℝ) ^ k := hnorm.trans_lt ((hR ξ hξ).trans_lt hk)
     exact ⟨(abs_lt.mp hi).1.le, (abs_lt.mp hi).2⟩
 
+/-- Uniformly bounded realizations of the central dyadic cube projections vanish strongly
+as their scale tends to minus infinity, in positive dimension and for `1 < p < ∞`. -/
+theorem tendsto_dyadicFrequencyCubeProjections_zero [Nonempty d]
+    (hp : 1 < p) (hp_top : p ≠ ∞)
+    {P : ℤ → Lp X p (volume : Measure (EuclideanSpace ℝ d)) →L[ℂ]
+      Lp X p (volume : Measure (EuclideanSpace ℝ d))}
+    {B : ℝ} (hbound : ∀ k, ‖P k‖ ≤ B)
+    (hP : ∀ k (a : EuclideanSpace ℝ d → X) (_ha : Integrable a)
+      (hap : MemLp (𝓕⁻ a) p volume),
+      (P k (hap.toLp (𝓕⁻ a)) : EuclideanSpace ℝ d → X) =ᵐ[volume]
+        𝓕⁻ (fun ξ ↦ dyadicFrequencyCubeProjectionSymbol X k ξ (a ξ)))
+    (f : Lp X p (volume : Measure (EuclideanSpace ℝ d))) :
+    Tendsto (fun k ↦ P k f) atBot (𝓝 0) := by
+  apply tendsto_rectangleProjection_zero (fun k : ℤ ↦ (2 : ℝ) ^ k)
+    (tendsto_zpow_atBot_nhds_zero_of_one_lt (by norm_num : (1 : ℝ) < 2))
+    hp hp_top (.of_forall hbound) _ f
+  intro k a ha hap
+  have heq : (fun ξ ↦ dyadicFrequencyCubeProjectionSymbol X k ξ (a ξ)) =ᵐ[volume]
+      (fun ξ ↦ rectangleProjectionSymbol X (fun _ ↦ -(2 : ℝ) ^ k)
+        (fun _ ↦ (2 : ℝ) ^ k) ξ (a ξ)) := by
+    filter_upwards [dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol
+      (d := d) (X := X) k] with ξ hξ
+    rw [hξ]
+  exact (hP k a ha hap).trans (ae_of_all _ (Real.fourierInv_congr_ae heq))
+
 /-- For any uniformly bounded realization family of the cube symbols, the low cube and
 successive cube differences reconstruct every finite-exponent Bochner `Lᵖ` input in norm,
 starting at any integer scale. -/
@@ -179,7 +211,8 @@ theorem tendsto_low_add_sum_dyadicFrequencyShell
 
 /-- A line Hilbert bound yields bounded sharp cube and shell projections that reconstruct
 every Bochner `Lᵖ` input in norm from any chosen low-frequency scale. The full-core formulas
-identify both families, including all half-open boundary conventions. -/
+identify both families, including all half-open boundary conventions. Each shell operator
+is the difference of the successive cube operators. -/
 theorem exists_sharp_dyadic_reconstruction
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C) (hp : p ≠ ∞) :
@@ -192,6 +225,7 @@ theorem exists_sharp_dyadic_reconstruction
           𝓕⁻ (fun ξ ↦ dyadicFrequencyCubeProjectionSymbol X k ξ (a ξ))) ∧
         ((D k (hap.toLp (𝓕⁻ a)) : EuclideanSpace ℝ d → X) =ᵐ[volume]
           𝓕⁻ (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ (a ξ)))) ∧
+      (∀ k, D k = P (k + 1) - P k) ∧
       ∀ (f : Lp X p (volume : Measure (EuclideanSpace ℝ d))) (k : ℤ),
         Tendsto (fun N : ℕ ↦ P k f + ∑ n ∈ Finset.range N, D (k + n) f)
           atTop (𝓝 f) := by
@@ -200,7 +234,7 @@ theorem exists_sharp_dyadic_reconstruction
     (fun _ ha _ ↦ (hb k).isFourierSymbol.integrable_apply ha)
     (fun _ ha hap ↦ ((hb k).memLp_and_eLpNorm_le ha hap).2)
   choose P hPnorm hP _ using he
-  refine ⟨P, fun k ↦ P (k + 1) - P k, ?_, ?_, ?_⟩
+  refine ⟨P, fun k ↦ P (k + 1) - P k, ?_, ?_, fun _ ↦ rfl, ?_⟩
   · intro k
     refine ⟨hPnorm k, (norm_sub_le _ _).trans ?_⟩
     simpa only [two_mul, NNReal.coe_pow] using add_le_add (hPnorm (k + 1)) (hPnorm k)
@@ -215,5 +249,49 @@ theorem exists_sharp_dyadic_reconstruction
     rw [sub_apply, hF]
     exact Lp.coeFn_sub_ae_eq_of_ae_eq (hP (k + 1) a ha hap) (hP k a ha hap)
   · exact fun f k ↦ tendsto_low_add_sum_dyadicFrequencyShell hp hPnorm hP f k
+
+/-- Homogeneous sharp shell sums converge in norm with independent lower and upper cutoffs.
+The cube realization is only required to be uniformly bounded and to have its prescribed
+action on the full inverse Fourier core. -/
+theorem tendsto_sum_dyadicFrequencyShell [Nonempty d]
+    (hp : 1 < p) (hp_top : p ≠ ∞)
+    {P : ℤ → Lp X p (volume : Measure (EuclideanSpace ℝ d)) →L[ℂ]
+      Lp X p (volume : Measure (EuclideanSpace ℝ d))}
+    {B : ℝ} (hbound : ∀ k, ‖P k‖ ≤ B)
+    (hP : ∀ k (a : EuclideanSpace ℝ d → X) (_ha : Integrable a)
+      (hap : MemLp (𝓕⁻ a) p volume),
+      (P k (hap.toLp (𝓕⁻ a)) : EuclideanSpace ℝ d → X) =ᵐ[volume]
+        𝓕⁻ (fun ξ ↦ dyadicFrequencyCubeProjectionSymbol X k ξ (a ξ)))
+    (f : Lp X p (volume : Measure (EuclideanSpace ℝ d))) :
+    Tendsto (fun mn : ℤ × ℤ ↦ ∑ k ∈ Finset.Ico mn.1 mn.2, (P (k + 1) - P k) f)
+      (atBot ×ˢ atTop) (𝓝 f) := by
+  have hlim := tendsto_sum_Ioc_sub_sub_one (fun k ↦ P k f)
+    (tendsto_dyadicFrequencyCubeProjections_zero hp hp_top hbound hP f)
+    (tendsto_dyadicFrequencyCubeProjections hp_top hbound hP f)
+  simpa only [← Finset.Ico_add_one_add_one_eq_Ioc, ← Finset.sum_Ico_add',
+    add_sub_cancel_right, sub_apply, sub_zero] using hlim
+
+/-- A line Hilbert bound yields bounded homogeneous sharp shell operators that reconstruct
+every Bochner `Lᵖ` input in positive dimension, for `1 < p < ∞`. Both scale cutoffs tend
+independently to their limits; the symbol formulas use half-open shells. -/
+theorem exists_homogeneous_sharp_dyadic_reconstruction [Nonempty d]
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ D : ℤ → Lp X p (volume : Measure (EuclideanSpace ℝ d)) →L[ℂ]
+        Lp X p (volume : Measure (EuclideanSpace ℝ d)),
+      (∀ k, ‖D k‖ ≤ 2 * C ^ Fintype.card d) ∧
+      (∀ k (a : EuclideanSpace ℝ d → X) (_ha : Integrable a)
+        (hap : MemLp (𝓕⁻ a) p volume),
+        (D k (hap.toLp (𝓕⁻ a)) : EuclideanSpace ℝ d → X) =ᵐ[volume]
+          𝓕⁻ (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ (a ξ))) ∧
+      ∀ f : Lp X p (volume : Measure (EuclideanSpace ℝ d)),
+        Tendsto (fun mn : ℤ × ℤ ↦ ∑ k ∈ Finset.Ico mn.1 mn.2, D k f)
+          (atBot ×ˢ atTop) (𝓝 f) := by
+  obtain ⟨P, D, hnorm, hcore, hD, -⟩ := exists_sharp_dyadic_reconstruction (d := d) h hp_top
+  refine ⟨D, fun k ↦ (hnorm k).2, fun k a ha hap ↦ (hcore k a ha hap).2, fun f ↦ ?_⟩
+  simp_rw [hD]
+  exact tendsto_sum_dyadicFrequencyShell hp hp_top
+    (fun k ↦ (hnorm k).1) (fun k a ha hap ↦ (hcore k a ha hap).1) f
 
 end TauCeti

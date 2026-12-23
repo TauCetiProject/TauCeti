@@ -51,8 +51,13 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`, and
   `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership is preservation of the form,
   `⟨g x, g y⟩ = ⟨x, y⟩`.
-* `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`, and
+* `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`,
+  `Matrix.mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf`: `A * g = star g⁻¹ * A`, and
   `Matrix.conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf`: `(A g P)ᴴ v = (A P)ᴴ g⁻¹ v`.
+* `Matrix.mul_conjTranspose_val_inv_eq_val_mul_of_mem_unitaryGroupOf`: for `A * A = 1`,
+  `A * (g⁻¹)ᴴ = g * A`.
+* `Matrix.unitaryGroupOf.orbit_subset_gramFiber`: the frames in the orbit of `X` under
+  `unitaryGroupOf A` have the Gram matrix `Xᴴ A X` of `X`.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
@@ -142,6 +147,19 @@ theorem mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf {g : GL n R} (hg : g ∈ u
     _ = star (g : Matrix n n R) * A := by
         rw [Matrix.mul_assoc _ (g : Matrix n n R), Units.mul_inv, Matrix.mul_one]
 
+/-- For an element `g` of `unitaryGroupOf A`, `A * g = star g⁻¹ * A`. -/
+theorem mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf {g : GL n R}
+    (hg : g ∈ unitaryGroupOf A) : A * (g : Matrix n n R) = star (↑g⁻¹ : Matrix n n R) * A := by
+  simpa using mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem hg)
+
+/-- For an involution `A` (`A * A = 1`) and an element `g` of `unitaryGroupOf A`,
+`A * (g⁻¹)ᴴ = g * A`. -/
+theorem mul_conjTranspose_val_inv_eq_val_mul_of_mem_unitaryGroupOf (hA : A * A = 1) {g : GL n R}
+    (hg : g ∈ unitaryGroupOf A) : A * (↑g⁻¹ : Matrix n n R)ᴴ = (g : Matrix n n R) * A := by
+  have h := mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf hg
+  rw [← star_eq_conjTranspose, ← Matrix.mul_one (A * _), ← hA, ← Matrix.mul_assoc,
+    Matrix.mul_assoc A, ← h, ← Matrix.mul_assoc, hA, Matrix.one_mul]
+
 /-- For an element `g` of `unitaryGroupOf A`, `(A g P)ᴴ v = (A P)ᴴ g⁻¹ v`. -/
 theorem conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf {κ : Type*} {g : GL n R}
     (hg : g ∈ unitaryGroupOf A) (P : Matrix n κ R) (v : n → R) :
@@ -182,6 +200,15 @@ theorem unitaryGroupOf.conjTranspose_mul_mul_mul_cancel (g : unitaryGroupOf A) {
     ((g : GL n R) : Matrix n n R)ᴴ * (A * (((g : GL n R) : Matrix n n R) * X)) = A * X := by
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ A,
     unitaryGroupOf.conjTranspose_mul_mul_cancel]
+
+/-- An element `g` of `unitaryGroupOf A` preserves the Gram matrix of any family `X` for `A`:
+`(g X)ᴴ A (g X) = Xᴴ A X`. -/
+theorem unitaryGroupOf.conjTranspose_mul_mul_mul_self (g : unitaryGroupOf A) {m : Type*}
+    (X : Matrix n m R) :
+    (((g : GL n R) : Matrix n n R) * X)ᴴ * A * (((g : GL n R) : Matrix n n R) * X) =
+      Xᴴ * A * X := by
+  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    unitaryGroupOf.conjTranspose_mul_mul_mul_cancel, ← Matrix.mul_assoc]
 
 /-- **The unitary group of the identity form is the unitary subgroup** of `GL n R`: both consist
 of the invertible matrices `g` with `star g * g = 1`, which for an invertible `g` also gives
@@ -381,6 +408,17 @@ noncomputable def ofMatrix (hA : IsUnit A) (M : Matrix n n R) (hM : star M * A *
 theorem val_ofMatrix (hA : IsUnit A) (M : Matrix n n R) (hM : star M * A * M = A) :
     ((ofMatrix hA M hM : GL n R) : Matrix n n R) = M :=
   (rfl)
+
+/-- The frames in the orbit of a frame `X` under `U(A)` have the Gram matrix `Xᴴ A X` of `X`. -/
+theorem orbit_subset_gramFiber {m : Type*} (X : Matrix n m R) :
+    MulAction.orbit (unitaryGroupOf A) X ⊆ {Y | Yᴴ * A * Y = Xᴴ * A * X} := by
+  rintro _ ⟨γ, rfl⟩
+  have hγ : star ((γ : GL n R) : Matrix n n R) * A * ((γ : GL n R) : Matrix n n R) = A :=
+    mem_unitaryGroupOf_iff.1 γ.property
+  rw [Set.mem_ofPred_eq]
+  beta_reduce
+  rw [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
+  exact conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ X X
 
 end unitaryGroupOf
 

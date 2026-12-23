@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 
 /-!
@@ -65,6 +66,11 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `H_{ϱ+1}`; `TauCeti.inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z`: if `s, g ∈ H_ϱ` agree
   on `z`, then `g⁻¹ s ∈ H_{ϱ+1}`; `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an
   element of `U` fixing every `e*_b` is `1`.
+* `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `𝒩_a` fixes `e_a`.
+* `TauCeti.det_eq_det_toBlock_of_mem_floorFixingSubgroup`: for `s ∈ H_b`, `det s` is the
+  determinant of its block on the indices of floor at least `b`.
+* `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
+  have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹ ∈ Q_{b+1}`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
@@ -116,6 +122,10 @@ The compatibility with ring maps follows `New.Filling.ratToFin_mem_besselU_iff` 
 `72fead102f663d5c7a407964a13dc0cf9d977207`, generalised to `Q_l` and arbitrary ring maps.
 The ring-map lemmas are adapted from
 [Tau Ceti PR #51784](https://github.com/TauCetiProject/TauCeti/pull/51784) by sqrt-of-2.
+That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem_floorUnipotent` in
+`src/New/Spanning/Frames/RealPlaceGauge.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -427,6 +437,20 @@ theorem inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z {s g : unitaryGroupOf (
   rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, Subgroup.coe_inv,
     Units.inv_mul, one_mulVec]
 
+/-- An element of `𝒩_a` fixes `e_a`: its column `e_a` is that of `1`. -/
+theorem apply_inl_of_mem_floorUnipotent {a : Fin ϱ} {g : unitaryGroupOf (splitGram ϱ T)}
+    (hg : g ∈ floorUnipotent ϱ T a) (i : BesselIndex ϱ κ) :
+    ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) := by
+  obtain ⟨h_floor, h_unip⟩ := mem_floorUnipotent.1 hg
+  by_cases hi : besselFloor i < a
+  · -- the rows of floor below `a` are those of `1`
+    exact apply_row_of_mem_floorFixingSubgroup a.isLt.le h_floor hi _
+  · -- in the other rows the level is at least that of `e_a`, and `g` is unitriangular
+    refine mem_unipotentBelow.1 h_unip i _ ?_
+    have ha := a.isLt
+    rcases i with c | (k | u) | c <;> simp at hi ⊢ <;> split_ifs <;> omega
+
 /-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
 theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}
     {g : unitaryGroupOf (splitGram ϱ T)} (hg : g ∈ floorFixingSubgroup ϱ T a)
@@ -447,6 +471,41 @@ theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fi
       · have hc := c.isLt
         simp at hjf hjl; omega
   · omega
+
+/-- For `s ∈ H_b`, `b ≤ ϱ`, the columns of `s` outside the indices of floor at least `b` are those
+of `1`, so `det s` is the determinant of its block on those indices. -/
+theorem det_eq_det_toBlock_of_mem_floorFixingSubgroup {b : ℕ} (hb : b ≤ ϱ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T b) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).det =
+      (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlock
+        (b ≤ splitFloor ·) (b ≤ splitFloor ·)).det :=
+  Matrix.det_eq_det_submatrix_of_col_eq_one _ (Function.Embedding.subtype (b ≤ splitFloor ·))
+    fun k hk i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i k <|
+      (splitFloor_lt_iff_besselFloor_lt hb k).1 <| not_le.1 fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
+
+/-- If `σ, τ ∈ H_b` have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹` lies in
+`Q_{b+1}`. -/
+theorem mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq {b : Fin (ϱ + 1)}
+    {σ τ : unitaryGroupOf (splitGram ϱ T)}
+    (hσ : σ ∈ floorFixingSubgroup ϱ T b) (hτ : τ ∈ floorFixingSubgroup ϱ T b)
+    (h : frameOrbitPoint b σ = frameOrbitPoint b τ) :
+    σ * τ⁻¹ ∈ partialUnitriangularSubgroup ϱ T (b + 1) := by
+  have hmem := mul_mem hσ (inv_mem hτ)
+  have hfix := mulVec_single_one_eq_single_one_iff.1 <| show
+      (((σ * τ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ Pi.single (besselFrame b) 1 =
+          Pi.single (besselFrame b) 1 by
+    -- `σ τ⁻¹ f_b = σ (τ⁻¹ f_b) = σ (σ⁻¹ f_b) = f_b`
+    rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← frameOrbitPoint_def, ← h,
+      frameOrbitPoint_def, mulVec_mulVec, Subgroup.coe_inv, Units.mul_inv, one_mulVec]
+  induction b using Fin.lastCases with
+  | last =>
+    rw [besselFrame_last] at hfix
+    exact floorFixingSubgroup_le_partialUnitriangularSubgroup _
+      (mem_floorFixingSubgroup_succ_of_apply_z hmem hfix)
+  | cast a =>
+    rw [besselFrame_castSucc] at hfix
+    exact mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup hmem hfix
 
 /-- An element of `U` that fixes every `e*_b` is `1`: by the isometry property its rows at the
 `e_b` are those of `1`, so it fixes the `e_b` too and lies in `H_ϱ ∩ 𝒩_{<ϱ}`. -/
