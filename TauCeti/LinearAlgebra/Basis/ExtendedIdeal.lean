@@ -14,8 +14,10 @@ public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Nakayama
 public import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Jacobson.Basic
 
@@ -436,9 +438,8 @@ theorem exists_basis_mk_eq_of_section (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ 
     .mk (e.linearIndependent_mk_smul_top J) (e.span_mk_smul_top J).ge
   have he₀ (k) : e₀ k = Submodule.Quotient.mk (e k) := Basis.mk_apply ..
   -- `s` lifts coordinates in `e₀` through `σ`; it is a `σ`-semilinear section of `M → M ⧸ J M`.
-  let s : (M ⧸ J • (⊤ : Submodule R M)) →ₛₗ[σ] M := e.repr.symm.toLinearMap ∘ₛₗ
-    Finsupp.mapRange.linearMap σ.toSemilinearMap ∘ₛₗ e₀.repr.toLinearMap
-  have hs (k) : s (e₀ k) = e k := by simp [s]
+  let s : (M ⧸ J • (⊤ : Submodule R M)) →ₛₗ[σ] M := e₀.semilinearMap σ e
+  have hs (k) : s (e₀ k) = e k := e₀.semilinearMap_apply_self σ e k
   have hmk (z) : Submodule.Quotient.mk (s z) = z := by
     let p : (M ⧸ J • (⊤ : Submodule R M)) →ₗ[R ⧸ J] M ⧸ J • (⊤ : Submodule R M) :=
       { toFun := fun z ↦ Submodule.Quotient.mk (s z)
@@ -449,20 +450,16 @@ theorem exists_basis_mk_eq_of_section (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ 
       simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, hs, LinearMap.id_apply] using (he₀ k).symm
     simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply] using
       LinearMap.congr_fun hp z
-  -- The change of basis from `e₀` to `b` and its inverse, lifted through `σ`.
-  let G : M →ₗ[R] ι →₀ R :=
-    e.constr ℕ fun k ↦ (b.repr (e₀ k)).mapRange σ (map_zero σ)
-  have hG : G ∘ₛₗ s = Finsupp.mapRange.linearMap σ.toSemilinearMap ∘ₛₗ b.repr.toLinearMap :=
-    e₀.ext fun k ↦ by simp [hs, G]
-  have hs' : Finsupp.linearCombination R (fun i ↦ s (b i)) ∘ₛₗ
-      Finsupp.mapRange.linearMap σ.toSemilinearMap ∘ₛₗ b.repr.toLinearMap = s :=
-    b.ext fun i ↦ by simp
-  refine ⟨.ofRepr (.ofLinearMap G (Finsupp.linearCombination R fun i ↦ s (b i)) ?_ ?_), fun i ↦ ?_⟩
-  · refine Finsupp.lhom_ext' fun i ↦ LinearMap.ext_ring ?_
-    simpa using LinearMap.congr_fun hG (b i)
-  · refine e.ext fun k ↦ ?_
-    simpa [G, hs] using LinearMap.congr_fun hs' (e₀ k)
-  · simp [hmk]
+  -- `M` is the extension of scalars of `M ⧸ J M` along `σ`, with `1 ⊗ z` corresponding to `s z`.
+  let E : TauCeti.BalancedExtension σ (M ⧸ J • (⊤ : Submodule R M)) ≃ₗ[R] M :=
+    (TauCeti.BalancedExtension.basis σ e₀).equiv e (.refl _)
+  have hE : E.toLinearMap ∘ₛₗ TauCeti.BalancedExtension.includeRight σ _ = s := e₀.ext fun k ↦ by
+    rw [LinearMap.comp_apply, TauCeti.BalancedExtension.includeRight_apply,
+      ← TauCeti.BalancedExtension.basis_apply, LinearEquiv.coe_toLinearMap, equiv_apply,
+      Equiv.refl_apply, hs]
+  refine ⟨(TauCeti.BalancedExtension.basis σ b).map E, fun i ↦ ?_⟩
+  simpa [hmk] using congrArg (Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)))
+    (LinearMap.congr_fun hE (b i))
 
 end LiftOfSection
 
