@@ -85,9 +85,9 @@ arc-cover.
 
 ## References
 
-* B. Bhatt and A. Mathew, *The arc-topology*, Forum Math. Pi 9 (2021), Definition 1.2,
-  Example 1.3, Proposition 2.1, Lemma 2.3, Lemma 2.4, Corollary 2.5, Lemma 2.7,
-  Corollary 2.9 and Proposition 2.11.
+* B. Bhatt and A. Mathew, *The arc-topology*, Duke Math. J. 170 (2021), 1899–1988,
+  arXiv:1807.04725v4, Definition 1.2, Example 1.3, Proposition 2.1, Lemma 2.3, Lemma 2.4,
+  Corollary 2.5, Lemma 2.7, Corollary 2.9 and Proposition 2.11.
 -/
 
 public section

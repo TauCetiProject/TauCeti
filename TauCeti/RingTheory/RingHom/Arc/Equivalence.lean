@@ -40,7 +40,7 @@ statements about its completed generic fibre.
 * `AlgHom.IsArcEquivalence.comp`, `AlgHom.IsArcEquivalence.comp_left_iff`,
   `AlgHom.IsArcEquivalence.comp_right_iff`: arc_t-equivalences compose and satisfy two-out-of-three.
 * `AlgHom.isArcEquivalence_restrictScalars_iff`: the notion does not depend on the base ring.
-* `AlgHom.IsArcEquivalence.tensorProduct`: arc_t-equivalences are stable under base change.
+* `AlgHom.IsArcEquivalence.baseChange`: arc_t-equivalences are stable under base change.
 * `AlgHom.IsArcEquivalence.of_isIntegral_of_bijective_awayMap`: an integral homomorphism which is
   bijective after inverting `t` is an arc_t-equivalence.
 * `AlgHom.IsArcEquivalence.of_surjective_of_ker_le_torsion'`,
@@ -57,8 +57,8 @@ statements about its completed generic fibre.
 
 ## References
 
-* B. Bhatt and A. Mathew, *The arc-topology*, Forum Math. Pi 9 (2021), Definition 6.19 and
-  Example 6.20.
+* B. Bhatt and A. Mathew, *The arc-topology*, Duke Math. J. 170 (2021), 1899–1988,
+  arXiv:1807.04725v4, Definition 6.19 and Example 6.20.
 -/
 
 public section
@@ -178,7 +178,7 @@ namespace IsArcEquivalence
 
 /-- **Arc_t-equivalences are stable under base change.** If `R → S` is an arc_t-equivalence of
 `A`-algebras, then so is `T → T ⊗[R] S` for every `R`-algebra `T`. -/
-theorem tensorProduct [Algebra R S] [IsScalarTower A R S] [Algebra R T] [IsScalarTower A R T]
+theorem baseChange [Algebra R S] [IsScalarTower A R S] [Algebra R T] [IsScalarTower A R T]
     (h : (IsScalarTower.toAlgHom A R S).IsArcEquivalence t) :
     (IsScalarTower.toAlgHom A T (T ⊗[R] S)).IsArcEquivalence t := by
   intro V _ _ _ _ _ _ _ ht
