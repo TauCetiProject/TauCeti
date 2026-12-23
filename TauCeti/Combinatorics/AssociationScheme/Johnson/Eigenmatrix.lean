@@ -50,7 +50,6 @@ namespace TauCeti
 
 variable {α : Type*} [Fintype α] [DecidableEq α] {k : ℕ}
 
-
 private abbrev JRel (α : Type*) [DecidableEq α] (k : ℕ) :
     Set.powersetCard α k → Set.powersetCard α k → Fin (k + 1) :=
   johnsonRel (α := α)
@@ -178,7 +177,6 @@ private theorem johnsonEigenspace_zero_eq_layer (hn : 2 * k ≤ Fintype.card α)
   intro v hv
   refine (mem_johnsonEigenspace).2 ⟨hv, fun i => ?_⟩
   exact adjMat_johnsonLayer_zero hn i hv
-
 
 private theorem johnsonEigenspace_iSupIndep {j : ℕ} (hj : j + 1 ≤ k) :
     iSupIndep (fun l : Fin (j + 1) => johnsonEigenspace α k l.val) := by
@@ -834,7 +832,6 @@ private theorem trace_sum_Iic_reindexed_idempotent
   have hrange' : (∑ l ∈ Finset.Iic j, E (σ l)).mulVecLin.range = johnsonLayer α k j.val := by
     simpa [Matrix.toLin'_apply'] using hrange
   rw [hrange', johnsonLayer_finrank (j := j.val) (by omega) hn]
-
 
 /-- **The eigenmatrix of the Johnson scheme.** For `2k ≤ card α`, the primitive idempotents of
 the Johnson scheme on the `k`-subsets of a finite type `α` can be indexed as `E_0, …, E_k` so
