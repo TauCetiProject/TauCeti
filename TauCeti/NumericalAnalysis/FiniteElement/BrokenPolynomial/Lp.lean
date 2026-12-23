@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty
+public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import Mathlib.Analysis.Convex.Measure
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Combination
-import TauCeti.LinearAlgebra.Pi
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 
@@ -41,14 +40,6 @@ variable {d : ℕ} (M : SimplicialMesh d)
 local notation "E" => EuclideanSpace ℝ (Fin d)
 local notation "P" => MvPolynomial (Fin d) ℝ
 
-/-- Broken polynomials of bounded degree form a finite-dimensional space. -/
-instance (k : ℕ) : Module.Finite ℝ (M.brokenPoly k) := by
-  have h : M.brokenPoly k = Submodule.pi univ fun _ ↦ restrictTotalDegree (Fin d) ℝ k := by
-    ext q
-    simp [Submodule.mem_pi, mem_restrictTotalDegree]
-  rw [h]
-  exact Module.Finite.equiv (Submodule.piEquiv _).symm
-
 private theorem memLp_sum_indicator_polynomialEval (p : ℝ≥0∞) (q : Fin M.numCells → P) :
     MemLp (∑ i, (interior (M.cell i).closedInterior).indicator (polynomialEvalₗ (Fin d) (q i)))
       p (volume.restrict (M.domainOpens : Set E)) := by
@@ -74,16 +65,7 @@ def brokenPolyToLp (p : ℝ≥0∞) :
     filter_upwards with x
     simp [Finset.sum_apply, Set.indicator, Finset.mul_sum, mul_ite]
 
-variable [NeZero d]
-
-/-- An almost-everywhere statement on the mesh domain is equivalent to the corresponding
-statements on all closed cells. -/
-theorem ae_restrict_domainOpens_iff {s : E → Prop} :
-    (∀ᵐ x ∂volume.restrict (M.domainOpens : Set E), s x) ↔
-      ∀ i, ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, s x := by
-  rw [M.restrict_domainOpens, M.restrict_domain, Measure.ae_sum_iff]
-
-variable {p : ℝ≥0∞}
+variable [NeZero d] {p : ℝ≥0∞}
 
 /-- On each closed cell the assembled function agrees almost everywhere with that
 cell's polynomial, irrespective of the traces from adjacent cells. -/
@@ -94,8 +76,7 @@ theorem coeFn_brokenPolyToLp (p : ℝ≥0∞) (q : Fin M.numCells → P)
   rw [brokenPolyToLp, LinearMap.coe_mk, AddHom.coe_mk]
   refine Filter.EventuallyEq.trans ((M.ae_restrict_domainOpens_iff.mp
     (M.memLp_sum_indicator_polynomialEval p q).coeFn_toLp) i) ?_
-  rw [← Measure.restrict_congr_set (interior_ae_eq_of_null_frontier
-    ((M.cell i).convex_closedInterior.addHaar_frontier volume))]
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
   filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with x hx
   rw [Finset.sum_apply, Finset.sum_eq_single_of_mem i (Finset.mem_univ i),
     indicator_of_mem hx]
@@ -111,12 +92,12 @@ theorem brokenPolyToLp_injective (p : ℝ≥0∞) :
   rw [h] at he
   have heq := he.symm.trans (M.coeFn_brokenPolyToLp p r i)
   have hne := (M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i)
-  apply polynomialEvalₗ_eq_of_eqOn_isOpen (M.cell i).cellOpen.isOpen hne
-  exact Measure.eqOn_open_of_ae_eq
-    (heq.filter_mono (ae_mono (Measure.restrict_mono
-      (M.cell i).cellOpen_subset_closedInterior le_rfl))) (M.cell i).cellOpen.isOpen
-    ((q i).contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
-    ((r i).contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
+  apply polynomialEvalₗ_injective (Fin d)
+  exact eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen (mu := volume)
+    ((polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2 le_rfl)
+    ((polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2 le_rfl)
+    (M.cell i).cellOpen.isOpen hne (heq.filter_mono (ae_mono (Measure.restrict_mono
+      (M.cell i).cellOpen_subset_closedInterior le_rfl)))
 
 /-- The subspace of Lᵖ represented by broken polynomials of degree at most `k`. -/
 def brokenPolyLp (p : ℝ≥0∞) (k : ℕ) :
@@ -209,5 +190,32 @@ theorem starProjection_brokenPolyLp_eq_iff {k : ℕ} {g : E → ℝ} (hg : MemLp
     rw [brokenPolyLp_def, Submodule.mem_map] at hw
     obtain ⟨q, hq, rfl⟩ := hw
     exact (h q).mpr (heq q hq)
+
+/-- The broken L² projection reproduces any load represented cellwise by polynomials
+of degree at most `k`, with equality as formal polynomials. -/
+theorem eq_of_starProjection_brokenPolyLp_eq_of_ae_eq {k : ℕ} {g : E → ℝ} (hg : MemLp g 2 μ)
+    {r q : Fin M.numCells → P}
+    (hr : (M.brokenPolyLp 2 k).starProjection (hg.toLp g) = M.brokenPolyToLp 2 r)
+    (hq : q ∈ M.brokenPoly k)
+    (he : ∀ i, g =ᵐ[volume.restrict (M.cell i).closedInterior] polynomialEvalₗ (Fin d) (q i)) :
+    r = q := by
+  have heq : hg.toLp g = M.brokenPolyToLp 2 q := by
+    refine Lp.ext (hg.coeFn_toLp.trans (M.ae_restrict_domainOpens_iff.mpr fun i ↦ ?_))
+    exact (he i).trans (M.coeFn_brokenPolyToLp 2 q i).symm
+  apply M.brokenPolyToLp_injective 2
+  rw [← hr, heq]
+  exact Submodule.starProjection_eq_self_iff.mpr (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq)
+
+/-- The broken L² projection minimizes the sum of squared cell errors. -/
+theorem sum_setIntegral_sub_sq_le_of_starProjection_brokenPolyLp_eq {k : ℕ} {g : E → ℝ}
+    (hg : MemLp g 2 μ) {r q : Fin M.numCells → P}
+    (hr : (M.brokenPolyLp 2 k).starProjection (hg.toLp g) = M.brokenPolyToLp 2 r)
+    (hq : q ∈ M.brokenPoly k) :
+    ∑ i, ∫ x in (M.cell i).closedInterior, (g x - polynomialEvalₗ (Fin d) (r i) x) ^ 2 ≤
+      ∑ i, ∫ x in (M.cell i).closedInterior, (g x - polynomialEvalₗ (Fin d) (q i) x) ^ 2 := by
+  rw [← M.norm_sub_brokenPolyToLp_sq hg r, ← M.norm_sub_brokenPolyToLp_sq hg q, ← hr]
+  apply pow_le_pow_left₀ (norm_nonneg _)
+  rw [← dist_eq_norm, ← dist_eq_norm, Submodule.dist_starProjection_eq_infDist]
+  exact Metric.infDist_le_dist_of_mem (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq)
 
 end TauCeti.SimplicialMesh

@@ -399,6 +399,13 @@ theorem restrict_domainOpens :
   refine measure_mono_null hsub (measure_iUnion_null fun i => ?_)
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
+/-- An almost-everywhere statement on the mesh domain is equivalent to the corresponding
+statements on all closed cells. -/
+theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
+    (∀ᵐ x ∂volume.restrict M.domainOpens, s x) ↔
+      ∀ i, ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, s x := by
+  rw [M.restrict_domainOpens, M.restrict_domain, Measure.ae_sum_iff]
+
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
 summing its integrals on the closed cells, with shared faces counted only up to null sets. -/
 theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
