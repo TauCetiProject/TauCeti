@@ -26,8 +26,9 @@ subgroup of `SL₂(ℤ)`, and test the hypotheses and the strength of the conclu
 
 * `TauCeti.isNeat_toLin_map_of_mem_Gamma_three`: every element of `Γ(3) ≤ SL₂(ℤ)` is neat, while
   `TauCeti.neg_one_mem_Gamma_two_and_not_isNeat` shows that `Γ(2)` contains `-1`, which is not.
-* `TauCeti.not_isNeat_toLin_diagonal_two_neg_inv_two` and
-  `TauCeti.isNeat_toLin_diagonal_two_neg_inv_two_sq`: products of eigenvalues count. The matrix
+* `TauCeti.not_isOfFinOrder_of_hasEigenvalue_toLin_diagGL_two_neg_inv_two`,
+  `TauCeti.not_isNeat_toLin_diagGL_two_neg_inv_two` and
+  `TauCeti.isNeat_toLin_diagGL_two_neg_inv_two_sq`: products of eigenvalues count. The matrix
   `diag(2, -1/2)` is not neat, although neither of its eigenvalues is a root of unity; its square
   is neat.
 * `TauCeti.neg_one_mem_of_finiteIndex_torsion`: finite generation is needed. Every subgroup of
@@ -67,9 +68,7 @@ private theorem eq_one_of_sq_sub_mul_add_one_eq_zero {μ : ℂˣ} {t : ℤ} (ht 
   exact Units.ext (sub_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp hμ1))
 
 /-- **`Γ(3)` is neat.** Every element of the principal congruence subgroup `Γ(3)` of `SL₂(ℤ)` is
-neat in `GL₂(ℂ)`. If an eigenvalue `μ` is a root of unity, then the trace `μ + μ⁻¹` is an integer
-between `-2` and `2`. A trace other than `2` in `Γ(3)` is at least `7` in absolute value, so the
-trace is `2` and `μ = 1`. -/
+neat in `GL₂(ℂ)`. -/
 theorem isNeat_toLin_map_of_mem_Gamma_three {g : SL(2, ℤ)} (hg : g ∈ Gamma 3) :
     IsNeat (toLin (map (algebraMap ℤ ℂ) (g : GL (Fin 2) ℤ))) := by
   rw [isNeat_toLin_map_iff]
@@ -101,6 +100,8 @@ theorem isNeat_toLin_map_of_mem_Gamma_three {g : SL(2, ℤ)} (hg : g ∈ Gamma 3
   obtain ⟨l, hl, hkl⟩ := isOfFinOrder_iff_zpow_eq_one.mp hfin
   have hμfin : IsOfFinOrder μ :=
     isOfFinOrder_iff_zpow_eq_one.mpr ⟨k * l, mul_ne_zero hk hl, by rw [zpow_mul, hkl]⟩
+  -- As `μ` is a root of unity, the trace `μ + μ⁻¹` is an integer between `-2` and `2`. A trace
+  -- other than `2` in `Γ(3)` is at least `7` in absolute value, so the trace is `2` and `μ = 1`.
   have hgap (h : t ≠ 2) : 2 < |t| :=
     lt_of_lt_of_le (by norm_num) (sq_sub_two_le_abs_trace_of_mem_Gamma hg h)
   rw [eq_one_of_sq_sub_mul_add_one_eq_zero hgap hμ hμfin, one_zpow]
@@ -117,32 +118,35 @@ theorem neg_one_mem_Gamma_two_and_not_isNeat :
 
 /-! ### Products of eigenvalues -/
 
-/-- The matrix `diag(2, -1/2)` is not neat, although no eigenvalue of it is a root of unity: the
-product `-1` of its two eigenvalues is a nontrivial root of unity in its eigenvalue subgroup. -/
-theorem not_isNeat_toLin_diagonal_two_neg_inv_two :
-    (∀ z : ℂˣ, Module.End.HasEigenvalue (toLin (Matrix.GeneralLinearGroup.diagonal
-        ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹]) :
-          Module.End ℂ (Fin 2 → ℂ)) z → ¬ IsOfFinOrder z) ∧
-      ¬ IsNeat (toLin (Matrix.GeneralLinearGroup.diagonal
-        ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹])) := by
-  refine ⟨fun z hz hfin ↦ ?_, ?_⟩
-  · have hnorm : ‖(z : ℂ)‖ = 1 := (Units.isOfFinOrder_val.mpr hfin).norm_eq_one
-    rw [coe_toLin, coe_diagonal_apply, hasEigenvalue_mulVecLin_diagonal_iff] at hz
-    obtain ⟨i, hi⟩ := hz
-    rw [← hi] at hnorm
-    fin_cases i <;> norm_num at hnorm
-  · refine not_isNeat_of_neg_one_mem_eigenvalueSubgroup ?_
-    rw [eigenvalueSubgroup_toLin_diagGL]
-    have h := mul_mem (Subgroup.subset_closure (Set.mem_range_self (0 : Fin 2)))
-      (Subgroup.subset_closure (Set.mem_range_self (f := ![Units.mk0 (2 : ℂ) two_ne_zero,
-        -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹]) (1 : Fin 2)))
-    simpa using h
+/-- No eigenvalue of the matrix `diag(2, -1/2)` is a root of unity. -/
+theorem not_isOfFinOrder_of_hasEigenvalue_toLin_diagGL_two_neg_inv_two {z : ℂˣ}
+    (hz : Module.End.HasEigenvalue (toLin (Matrix.GeneralLinearGroup.diagonal
+      ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹]) :
+        Module.End ℂ (Fin 2 → ℂ)) z) : ¬ IsOfFinOrder z := by
+  intro hfin
+  have hnorm : ‖(z : ℂ)‖ = 1 := (Units.isOfFinOrder_val.mpr hfin).norm_eq_one
+  rw [coe_toLin, coe_diagonal_apply, hasEigenvalue_mulVecLin_diagonal_iff] at hz
+  obtain ⟨i, hi⟩ := hz
+  rw [← hi] at hnorm
+  fin_cases i <;> norm_num at hnorm
 
-/-- The square `diag(4, 1/4)` of `diag(2, -1/2)` is neat: it is also the square of the neat matrix
-`diag(2, 1/2)`. -/
-theorem isNeat_toLin_diagonal_two_neg_inv_two_sq :
+/-- The matrix `diag(2, -1/2)` is not neat: the product `-1` of its two eigenvalues is a nontrivial
+root of unity in its eigenvalue subgroup. -/
+theorem not_isNeat_toLin_diagGL_two_neg_inv_two :
+    ¬ IsNeat (toLin (Matrix.GeneralLinearGroup.diagonal
+      ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹])) := by
+  refine not_isNeat_of_neg_one_mem_eigenvalueSubgroup ?_
+  rw [eigenvalueSubgroup_toLin_diagGL]
+  have h := mul_mem (Subgroup.subset_closure (Set.mem_range_self (0 : Fin 2)))
+    (Subgroup.subset_closure (Set.mem_range_self (f := ![Units.mk0 (2 : ℂ) two_ne_zero,
+      -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹]) (1 : Fin 2)))
+  simpa using h
+
+/-- The square `diag(4, 1/4)` of `diag(2, -1/2)` is neat. -/
+theorem isNeat_toLin_diagGL_two_neg_inv_two_sq :
     IsNeat (toLin (Matrix.GeneralLinearGroup.diagonal
       ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹] ^ 2)) := by
+  -- It is also the square of the neat matrix `diag(2, 1/2)`.
   have hsq : ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹] ^ 2 =
       ![Units.mk0 (2 : ℂ) two_ne_zero, (Units.mk0 (2 : ℂ) two_ne_zero)⁻¹] ^ 2 := by
     ext i
@@ -152,9 +156,8 @@ theorem isNeat_toLin_diagonal_two_neg_inv_two_sq :
 
 /-! ### Finite generation -/
 
-/-- **Finite generation is needed in Selberg's lemma.** The group of all roots of unity in `GL₁(ℂ)`
-is divisible, so every subgroup of finite index is the whole group; in particular it contains `-1`,
-an element of order two. -/
+/-- **Finite generation is needed in Selberg's lemma.** Every subgroup of finite index of the group
+of all roots of unity in `GL₁(ℂ)` contains `-1`, an element of order two. -/
 theorem neg_one_mem_of_finiteIndex_torsion {Λ' : Subgroup (GL (Fin 1) ℂ)}
     (h : (Λ'.subgroupOf ((CommGroup.torsion ℂˣ).map (scalar (Fin 1)))).FiniteIndex) :
     (-1 : GL (Fin 1) ℂ) ∈ Λ' := by
@@ -183,8 +186,7 @@ theorem neg_one_mem_of_finiteIndex_torsion {Λ' : Subgroup (GL (Fin 1) ℂ)}
 /-- **Torsion-freeness in Selberg's lemma needs characteristic zero.** Let `F` be a field of
 characteristic `p` and `t ∈ Fˣ` of infinite order, for instance the variable of `𝔽_p(t)`. Every
 subgroup of finite index of the finitely generated group `⟨diag(t, 1), (1, 1; 0, 1)⟩ ≤ GL₂(F)`
-contains a nontrivial element whose `p`-th power is `1`. The group contains the unipotent matrices
-with entries `t ^ k`, two of which must lie in the same coset. -/
+contains a nontrivial element whose `p`-th power is `1`. -/
 theorem exists_mem_ne_one_pow_eq_one_of_finiteIndex_closure {F : Type*} [Field F] (p : ℕ)
     [CharP F p] {t : Fˣ} (ht : ¬ IsOfFinOrder t) {Λ' : Subgroup (GL (Fin 2) F)}
     (h : (Λ'.subgroupOf (Subgroup.closure
@@ -192,6 +194,7 @@ theorem exists_mem_ne_one_pow_eq_one_of_finiteIndex_closure {F : Type*} [Field F
     ∃ g ∈ Λ', g ≠ 1 ∧ g ^ p = 1 := by
   set d := Matrix.GeneralLinearGroup.diagonal ![t, 1] with hd
   set Λ := Subgroup.closure {d, upperRightHom (1 : F)}
+  -- The group contains the unipotent matrices with entries `t ^ k`.
   have hmem (k : ℤ) : upperRightHom ((t ^ k : Fˣ) : F) ∈ Λ := by
     have hdk : d ^ k = Matrix.GeneralLinearGroup.diagonal ![t ^ k, 1] := by
       rw [hd, ← map_zpow]
@@ -204,6 +207,7 @@ theorem exists_mem_ne_one_pow_eq_one_of_finiteIndex_closure {F : Type*} [Field F
     rw [← hconj]
     have hdΛ : d ^ k ∈ Λ := zpow_mem (Subgroup.subset_closure (by simp)) k
     exact mul_mem (mul_mem hdΛ (Subgroup.subset_closure (by simp))) (inv_mem hdΛ)
+  -- Two of them lie in the same coset of `Λ'`.
   obtain ⟨j, k, hjk, heq⟩ := Finite.exists_ne_map_eq_of_infinite
     fun k : ℤ ↦ ((⟨_, hmem k⟩ : Λ) : Λ ⧸ Λ'.subgroupOf Λ)
   have hg : upperRightHom (((t ^ k : Fˣ) : F) - ((t ^ j : Fˣ) : F)) ∈ Λ' := by

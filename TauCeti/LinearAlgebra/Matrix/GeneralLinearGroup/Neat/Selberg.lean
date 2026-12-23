@@ -49,6 +49,8 @@ Every element of the kernel is then neat by the congruence criteria of
 
 ## References
 
+* R. C. Alperin, *An elementary account of Selberg's lemma*, Enseign. Math. 33 (1987), 269–273.
+* A. Borel, *Introduction aux groupes arithmétiques*, Hermann (1969), §17.
 * D. Witte Morris, *Introduction to Arithmetic Groups* (2015), Theorems 4.8.2 and 4.8.4 and
   Remark 4.8.5.
 -/
