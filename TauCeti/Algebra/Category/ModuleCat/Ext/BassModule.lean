@@ -28,8 +28,8 @@ with `eₙ ↦ 1 / (a 0 ⋯ a (n - 1))` (`TauCeti.BassModule.exact_bassDiff_line
 Let `R` be commutative. A map from `ℕ →₀ R` to a module `N` is a sequence in `N`, and precomposition
 with the first map of the resolution is the telescope map `(xₖ) ↦ (xₖ - a k • xₖ₊₁)` of `N`
 (`TauCeti.seqTelescope`). So `Hom(L, N)` and `Ext¹(L, N)` are the kernel and the cokernel of the
-telescope map, that is `lim` and `lim¹` of the tower `N ←a₀ N ←a₁ N ← ⋯`, and the higher `Ext`
-groups vanish. The statement for `Hom` is `Function.Exact.homEquivKerSeqTelescope`.
+telescope map, that is `lim` and `lim¹` of the tower `N ←a₀ N ←a₁ N ← ⋯`. The statement for `Hom`
+is `Function.Exact.homEquivKerSeqTelescope`.
 
 ## Main definitions
 
@@ -39,8 +39,8 @@ groups vanish. The statement for `Hom` is `Function.Exact.homEquivKerSeqTelescop
 ## Main results
 
 * `Function.Exact.shortExact_bassShortComplex`: the free resolution of `L`.
-* `ModuleCat.bijective_seqTelescope_iff_subsingleton_hom_ext`: the telescope map of `N` is bijective
-  if and only if `Hom(L, N)` and `Ext¹(L, N)` vanish.
+* `ModuleCat.bijective_seqTelescope_iff_subsingleton_hom_and_subsingleton_ext_one`: the
+  telescope map of `N` is bijective if and only if `Hom(L, N)` and `Ext¹(L, N)` vanish.
 
 ## References
 
@@ -87,7 +87,8 @@ def extOneEquivCokerSeqTelescope (hp : Exact (bassDiff a) p) (hs : Surjective p)
     Ext.{u} (ModuleCat.of R L) N 1 ≃ₗ[R] (ℕ → N) ⧸ LinearMap.range (seqTelescope N a) :=
   (homCokernelEquivExt R (hp.shortExact_bassShortComplex hs) N).symm.trans <|
     let e : (ℕ → N) ≃ₗ[R] (ModuleCat.of R (ℕ →₀ R) ⟶ N) :=
-      (Finsupp.llift N R R ℕ).trans (homLinearEquivOfLinearEquiv R (.refl R N) (ModuleCat.of R (ℕ →₀ R))).symm
+      (Finsupp.llift N R R ℕ).trans
+        (homLinearEquivOfLinearEquiv R (.refl R N) (ModuleCat.of R (ℕ →₀ R))).symm
     (LinearMap.cokerEquivOfComp e e <| LinearMap.ext fun x ↦ hom_ext <| by
       simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
         llift_seqTelescope, Linear.leftComp_apply]
@@ -116,8 +117,8 @@ theorem subsingleton_ext_one_iff_surjective_seqTelescope (hp : Exact (bassDiff a
     Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
 
 /-- The telescope map of `N` is bijective if and only if `Hom(L, N)` and `Ext¹(L, N)` vanish. -/
-theorem bijective_seqTelescope_iff_subsingleton_hom_ext (hp : Exact (bassDiff a) p)
-    (hs : Surjective p) :
+theorem bijective_seqTelescope_iff_subsingleton_hom_and_subsingleton_ext_one
+    (hp : Exact (bassDiff a) p) (hs : Surjective p) :
     Bijective (seqTelescope N a) ↔
       Subsingleton (L →ₗ[R] N) ∧ Subsingleton (Ext.{u} (ModuleCat.of R L) N 1) := by
   rw [hp.subsingleton_hom_iff_injective_seqTelescope hs,

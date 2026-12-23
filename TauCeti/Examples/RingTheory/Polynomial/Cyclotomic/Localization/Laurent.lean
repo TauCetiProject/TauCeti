@@ -65,14 +65,14 @@ variable (R : Type u) [CommRing R]
 example (L : Type u) [CommRing L] [Algebra R[T;T⁻¹] L] [IsLocalization (denominators R) L]
     [Module R[X] L] [IsScalarTower R[X] R[T;T⁻¹] L] [Nontrivial R] : ¬IsHabiroComplete R L := by
   have := (IsLocalization.injective L (denominators_le_nonZeroDivisors R)).nontrivial
-  rw [isHabiroComplete_iff_subsingleton_hom_ext_laurent L]
+  rw [isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one_laurent L]
   exact fun h ↦ not_subsingleton (L →ₗ[R[T;T⁻¹]] L) h.1
 
 -- The quotient `R[q]/(q - 1)` is Habiro-complete, so it receives no nonzero map from the
 -- localization of `R[q]`.
 example (L : Type u) [CommRing L] [Algebra R[X] L] [IsLocalization (xPowSubOneSubmonoid R) L] :
     Subsingleton (L →ₗ[R[X]] R[X] ⧸ Ideal.span {(X - 1 : R[X])}) := by
-  refine ((isHabiroComplete_iff_subsingleton_hom_ext L _).1
+  refine ((isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one L _).1
     (.of_smul_eq_zero one_pos fun y ↦ ?_)).1
   induction y using Submodule.Quotient.induction_on with
   | H p =>

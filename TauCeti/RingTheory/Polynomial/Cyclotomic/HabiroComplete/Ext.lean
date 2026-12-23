@@ -16,11 +16,12 @@ import TauCeti.RingTheory.Localization.BassModule
 Let `R` be a commutative ring and `S⁻¹R[q]` the localization of `R[q]` at all `q ^ m - 1` with
 `m ≥ 1`. An `R[q]`-module `M` is Habiro-complete (`TauCeti.IsHabiroComplete`) if and only if
 `Hom(S⁻¹R[q], M) = 0` and `Ext¹(S⁻¹R[q], M) = 0`
-(`TauCeti.isHabiroComplete_iff_subsingleton_hom_ext`); the higher `Ext` groups vanish for every `M`,
-since `S⁻¹R[q]` is a sequential colimit of free modules of rank one and so has projective dimension
-at most one (`ModuleCat.hasProjectiveDimensionLT_succ_of_isColimit`). For a module over the Laurent
-polynomials `R[q, q⁻¹]` one can compute `Hom` and `Ext¹` over `R[q, q⁻¹]`, out of the localization
-of `R[q, q⁻¹]` (`TauCeti.isHabiroComplete_iff_subsingleton_hom_ext_laurent`).
+(`TauCeti.isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one`); the higher `Ext`
+groups vanish for every `M`, since `S⁻¹R[q]` is a sequential colimit of free modules of rank one and
+so has projective dimension at most one (`ModuleCat.hasProjectiveDimensionLT_succ_of_isColimit`).
+For a module over the Laurent polynomials `R[q, q⁻¹]` one can compute `Hom` and `Ext¹` over
+`R[q, q⁻¹]`, out of the localization of `R[q, q⁻¹]`
+(`TauCeti.isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one_laurent`).
 
 ## References
 
@@ -41,11 +42,12 @@ variable {R : Type u} [CommRing R] (L : Type u) [CommRing L]
 /-- **Habiro-completeness as an `Ext`-orthogonality.** For the localization `L` of `R[X]` at all
 `X ^ m - 1` with `m ≥ 1`, an `R[X]`-module `M` is Habiro-complete if and only if `Hom(L, M)` and
 `Ext¹(L, M)` vanish. -/
-theorem isHabiroComplete_iff_subsingleton_hom_ext [Algebra R[X] L]
+theorem isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one [Algebra R[X] L]
     [IsLocalization (xPowSubOneSubmonoid R) L] (M : Type u) [AddCommGroup M] [Module R[X] M] :
     IsHabiroComplete R M ↔ Subsingleton (L →ₗ[R[X]] M) ∧
       Subsingleton (Ext.{u} (ModuleCat.of R[X] L) (ModuleCat.of R[X] M) 1) := by
-  have h := (ModuleCat.of R[X] M).bijective_seqTelescope_iff_subsingleton_hom_ext
+  have h := ModuleCat.bijective_seqTelescope_iff_subsingleton_hom_and_subsingleton_ext_one
+    (.of R[X] M)
     (BassModule.exact_bassDiff_linearCombination_mk' _
       (exists_dvd_prod_Ico_xPowSubOneDenominator R) L)
     (BassModule.linearCombination_mk'_surjective _
@@ -55,7 +57,7 @@ theorem isHabiroComplete_iff_subsingleton_hom_ext [Algebra R[X] L]
 /-- For the localization `L` of `R[T;T⁻¹]` at all `1 - T ^ m` with `m ≥ 1`, an `R[T;T⁻¹]`-module `M`
 is Habiro-complete as an `R[X]`-module if and only if `Hom(L, M)` and `Ext¹(L, M)`, computed over
 `R[T;T⁻¹]`, vanish. -/
-theorem isHabiroComplete_iff_subsingleton_hom_ext_laurent [Algebra R[T;T⁻¹] L]
+theorem isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one_laurent [Algebra R[T;T⁻¹] L]
     [IsLocalization (LaurentLocalization.denominators R) L] (M : Type u) [AddCommGroup M]
     [Module R[T;T⁻¹] M] [Module R[X] M] [IsScalarTower R[X] R[T;T⁻¹] M] :
     IsHabiroComplete R M ↔ Subsingleton (L →ₗ[R[T;T⁻¹]] M) ∧
@@ -72,7 +74,8 @@ theorem isHabiroComplete_iff_subsingleton_hom_ext_laurent [Algebra R[T;T⁻¹] L
     obtain ⟨j, hij, hj⟩ := exists_dvd_prod_Ico_X_pow_sub_one_of_mem R i hp
     exact ⟨j, hij, by simpa [b, map_prod] using map_dvd (toLaurent : R[X] →+* R[T;T⁻¹]) hj⟩
   rw [isHabiroComplete_iff, ← coe_seqTelescope_algebraMap (S := R[T;T⁻¹])]
-  exact (ModuleCat.of R[T;T⁻¹] M).bijective_seqTelescope_iff_subsingleton_hom_ext
+  exact ModuleCat.bijective_seqTelescope_iff_subsingleton_hom_and_subsingleton_ext_one
+    (.of R[T;T⁻¹] M)
     (BassModule.exact_bassDiff_linearCombination_mk' b hb L)
     (BassModule.linearCombination_mk'_surjective b hb L)
 

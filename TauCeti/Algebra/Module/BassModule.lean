@@ -96,8 +96,8 @@ theorem bassDiff_apply_succ (a : ℕ → A) (f : ℕ →₀ A) (n : ℕ) :
     bassDiff a f (n + 1) = f (n + 1) - f n * a n := by
   simp [bassDiff]
 
-/-- The difference map is injective: the components of `f` are recovered one after the other from
-those of its image. So Bass's module has a free resolution of length one. -/
+/-- The difference map `eᵢ ↦ eᵢ - a i • eᵢ₊₁` is injective, so Bass's module has a free resolution
+of length one. -/
 theorem bassDiff_injective (a : ℕ → A) : Function.Injective (bassDiff a) := by
   refine (injective_iff_map_eq_zero _).2 fun f hf ↦ Finsupp.ext fun n ↦ ?_
   induction n with
