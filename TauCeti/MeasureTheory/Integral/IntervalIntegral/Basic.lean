@@ -36,9 +36,10 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
-* `TauCeti.intervalIntegral.strictMonoOn_primitive_iff_integral_pos`: if the weight is interval
-  integrable from the base point to every point of a set, the primitive is strictly increasing
-  there exactly when the integral between any two ordered distinct points is positive.
+* `TauCeti.intervalIntegral.strictMonoOn_primitive_iff_integral_pos`: for a vector-valued weight
+  in a preordered real normed space where translations preserve strict order, assume interval
+  integrability from the base point to every point of a set. The primitive is strictly increasing
+  there exactly when the integral from `u` to `v` is positive for every `u < v` in the set.
 * `ContinuousOn.strictMonoOn_primitive`: for a locally finite measure positive on nonempty
   open sets, a continuous weight positive in the interior gives a strictly increasing
   primitive based in the interval, even in the presence of point masses.
@@ -298,11 +299,13 @@ theorem monotoneOn_primitive_of_nonneg {f : ℝ → ℝ} {μ : Measure ℝ} {a b
     (ae_mono (Measure.restrict_mono (Ioc_subset_Ioc_right ht.2) le_rfl) hf)
     (hfi.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1 ht.2)))
 
-/-- Suppose the weight is interval integrable from the base point to each point of a set.
-The primitive is strictly increasing there exactly when the integral between any two ordered
-distinct points of the set is positive. The base point can lie outside the set. -/
-theorem strictMonoOn_primitive_iff_integral_pos {f : ℝ → ℝ} {μ : Measure ℝ} {a : ℝ} {s : Set ℝ}
-    (hfi : ∀ t ∈ s, IntervalIntegrable f μ a t) :
+/-- Let `f` take values in a preordered real normed space where translations preserve strict
+order. Suppose `f` is interval integrable from `a` to each point of `s`. Its primitive is strictly
+increasing on `s` exactly when the integral from `u` to `v` is positive for every `u < v` in `s`.
+The base point `a` can lie outside `s`. -/
+theorem strictMonoOn_primitive_iff_integral_pos {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Preorder E] [AddRightStrictMono E] {f : ℝ → E} {μ : Measure ℝ}
+    {a : ℝ} {s : Set ℝ} (hfi : ∀ t ∈ s, IntervalIntegrable f μ a t) :
     StrictMonoOn (fun t ↦ ∫ x in a..t, f x ∂μ) s ↔
       ∀ u ∈ s, ∀ v ∈ s, u < v → 0 < ∫ x in u..v, f x ∂μ := by
   constructor
