@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Intertwining.CyclicDual
 public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
-public import TauCeti.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
@@ -278,6 +277,13 @@ theorem cyclicComponentRange_prod_eq_span_synchronizedDualOrbitComponentSet
 
 end ProductComponentRange
 
+omit [MulAction G X] in
+/-- The selected component function belongs to its cyclic component range. -/
+theorem componentMap_mem_cyclicComponentRange (rho : Representation k G V)
+    (ell : Module.Dual k V) (F : X → V) :
+    componentMap F ell ∈ cyclicComponentRange rho ell F :=
+  cyclicComponentMap_mem_range rho ell F ⟨ell, rho.dual.mem_cyclicSubrepresentation_self ell⟩
+
 /-- If `F` is equivariant, the cyclic component range is zero exactly when the original
 component function `ell ∘ F` is zero. -/
 theorem cyclicComponentRange_eq_bot_iff (rho : Representation k G V)
@@ -286,12 +292,8 @@ theorem cyclicComponentRange_eq_bot_iff (rho : Representation k G V)
     cyclicComponentRange rho ell F = ⊥ ↔ componentMap F ell = 0 := by
   constructor
   · intro hrange
-    have hmem : cyclicComponentMap rho ell F
-        ⟨ell, (rho.dual.mem_cyclicSubrepresentation_self ell)⟩ ∈ cyclicComponentRange rho ell F :=
-      ⟨_, rfl⟩
-    rw [hrange, Submodule.mem_bot] at hmem
-    funext x
-    simpa only [cyclicComponentMap_apply, componentMap_apply, Pi.zero_apply] using congrFun hmem x
+    have hmem := componentMap_mem_cyclicComponentRange rho ell F
+    rwa [hrange, Submodule.mem_bot] at hmem
   · intro hell
     rw [cyclicComponentRange, LinearMap.range_eq_bot]
     ext a x
@@ -321,9 +323,10 @@ section BasisChangeQuotient
 
 variable {W : Type*} [AddCommGroup W] [Module k W]
 
-/-- Constant basis change induces an explicit linear equivalence of the observable cyclic
-quotients, with both numerator and global-relation denominator transported. -/
-private noncomputable def observableQuotientLinearEquiv (e : V ≃ₗ[k] W)
+omit [MulAction G X] in
+/-- Constant basis change transports the cyclic carrier and its global relations, inducing a
+linear equivalence of observable quotients for an arbitrary `F`. -/
+noncomputable def observableQuotientTransportLinearEquiv (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V) (F : X → V) :
     ObservableQuotient rho ell F ≃ₗ[k]
       ObservableQuotient (rho.transport e) (e.symm.dualMap ell) (fun x ↦ e (F x)) :=
@@ -332,12 +335,13 @@ private noncomputable def observableQuotientLinearEquiv (e : V ≃ₗ[k] W)
     (map_cyclicVanishing_transport e rho ell F)
 
 omit [MulAction G X] in
+/-- The linear transport sends a quotient class to the class of the transported cyclic vector. -/
 @[simp]
-private theorem observableQuotientLinearEquiv_apply_mk
+theorem observableQuotientTransportLinearEquiv_apply_mk
     (e : V ≃ₗ[k] W) (rho : Representation k G V)
     (ell : Module.Dual k V) (F : X → V)
     (a : (rho.dual.cyclicSubrepresentation ell).toSubmodule) :
-    observableQuotientLinearEquiv e rho ell F (ObservableQuotient.mk rho ell F a) =
+    observableQuotientTransportLinearEquiv e rho ell F (ObservableQuotient.mk rho ell F a) =
       (ObservableQuotient.mk (rho.transport e) (e.symm.dualMap ell) (fun x ↦ e (F x))
         (Representation.cyclicSubrepresentationDualTransportEquiv e rho ell a)) :=
   (rfl)
@@ -489,7 +493,7 @@ noncomputable def observableQuotientTransportEquiv
     (observableQuotientRepresentation rho ell F hF).Equiv
       (observableQuotientRepresentation (rho.transport e) (e.symm.dualMap ell)
         (fun x ↦ e (F x)) (rho.transport_apply_equivariant e F hF)) :=
-  .mk (observableQuotientLinearEquiv e rho ell F) fun g ↦ by
+  .mk (observableQuotientTransportLinearEquiv e rho ell F) fun g ↦ by
     apply LinearMap.ext
     intro q
     induction q using Submodule.Quotient.induction_on with
@@ -500,7 +504,7 @@ noncomputable def observableQuotientTransportEquiv
       rw [Representation.Equiv.coe_toIntertwiningMap] at htransport
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         observableQuotientRepresentation_apply_mk,
-        observableQuotientLinearEquiv_apply_mk, ← htransport, transport]
+        observableQuotientTransportLinearEquiv_apply_mk, ← htransport, transport]
 
 /-- The induced quotient transport acts on classes by the cyclic dual transport. -/
 @[simp]
@@ -528,7 +532,7 @@ instance finiteDimensional_transportObservableQuotient
     [FiniteDimensional K (ObservableQuotient rho ell F)] :
     FiniteDimensional K
       (ObservableQuotient (rho.transport e) (e.symm.dualMap ell) (fun x ↦ e (F x))) :=
-  (observableQuotientLinearEquiv e rho ell F).finiteDimensional
+  (observableQuotientTransportLinearEquiv e rho ell F).finiteDimensional
 
 /-- Constant basis change conjugates the two coordinate actions through transport of quotient
 classes. -/
@@ -566,21 +570,61 @@ theorem observableQuotientCoordinateTransportEquiv_apply_equivFun
 
 end ObservableCoordinateBasisChange
 
+section ObservableRange
+
+variable {M : Type*} [AddCommGroup M] [Module k M]
+
+-- Elaborate the Mathlib composite before specializing its source to the cyclic subtype.
+private noncomputable def quotientRangeComposite {A : Type*} [AddCommGroup A] [Module k A]
+    (f : A →ₗ[k] M) (p : Submodule k A) (h : p = f.ker) : (A ⧸ p) ≃ₗ[k] f.range :=
+  (Submodule.quotEquivOfEq p f.ker h).trans f.quotKerEquivRange
+
+private theorem quotientRangeComposite_apply_mk {A : Type*} [AddCommGroup A] [Module k A]
+    (f : A →ₗ[k] M) (p : Submodule k A) (h : p = f.ker) (a : A) :
+    (quotientRangeComposite f p h (Submodule.Quotient.mk a) : M) = f a := by
+  rw [quotientRangeComposite, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivRange_apply_mk]
+
+omit [MulAction G X] in
+/-- A map on the cyclic carrier with the observable vanishing kernel identifies the
+observable quotient with its range. -/
+noncomputable def ObservableQuotient.equivRangeOfKerEq
+    (rho : Representation k G V) (ell : Module.Dual k V) (F : X → V)
+    (f : (rho.dual.cyclicSubrepresentation ell).toSubmodule →ₗ[k] M)
+    (h : f.ker = cyclicVanishing rho ell F) :
+    ObservableQuotient rho ell F ≃ₗ[k] LinearMap.range f := by
+  let carrier : Submodule k (Module.Dual k V) :=
+    (rho.dual.cyclicSubrepresentation ell).toSubmodule
+  let e := quotientRangeComposite (k := k) (A := ↥carrier) (M := M)
+    f (cyclicVanishing rho ell F) h.symm
+  -- Both quotient types use the same cyclic carrier and vanishing submodule.
+  with_reducible exact e
+
+omit [MulAction G X] in
+/-- On a quotient representative the range equivalence evaluates the original map. -/
+@[simp]
+theorem ObservableQuotient.equivRangeOfKerEq_apply_mk
+    (rho : Representation k G V) (ell : Module.Dual k V) (F : X → V)
+    (f : (rho.dual.cyclicSubrepresentation ell).toSubmodule →ₗ[k] M)
+    (h : f.ker = cyclicVanishing rho ell F)
+    (a : (rho.dual.cyclicSubrepresentation ell).toSubmodule) :
+    (ObservableQuotient.equivRangeOfKerEq rho ell F f h
+      (ObservableQuotient.mk rho ell F a) : M) = f a := by
+  unfold ObservableQuotient.equivRangeOfKerEq
+  with_reducible
+    exact quotientRangeComposite_apply_mk
+      (k := k) (A := ↥(rho.dual.cyclicSubrepresentation ell).toSubmodule) (M := M)
+      f (cyclicVanishing rho ell F) h.symm a
+
+end ObservableRange
+
 omit [MulAction G X] in
 /-- Evaluating a cyclic functional identifies its observable quotient with the component range. -/
 noncomputable def observableQuotientEquivCyclicComponentRange
     (rho : Representation k G V) (ell : Module.Dual k V) (F : X → V) :
-    ObservableQuotient rho ell F ≃ₗ[k] cyclicComponentRange rho ell F := by
-  let carrier : Submodule k (Module.Dual k V) :=
-    (rho.dual.cyclicSubrepresentation ell).toSubmodule
-  let evaluation : carrier →ₗ[k] X → k := cyclicComponentMap rho ell F
-  let relations : Submodule k carrier := cyclicVanishing rho ell F
-  let characteristic : relations = evaluation.ker := (ker_cyclicComponentMap rho ell F).symm
-  let transport := Submodule.quotEquivOfEq (M := ↥carrier) relations evaluation.ker characteristic
-  let rangeIso := LinearMap.quotKerEquivRange (M := ↥carrier) (M₂ := X → k) evaluation
-  let equivalence := LinearEquiv.trans
-    (σ₁₂ := RingHom.id k) (σ₂₃ := RingHom.id k) (σ₁₃ := RingHom.id k) transport rangeIso
-  exact equivalence
+    ObservableQuotient rho ell F ≃ₗ[k] cyclicComponentRange rho ell F :=
+  ObservableQuotient.equivRangeOfKerEq rho ell F (cyclicComponentMap rho ell F)
+    (ker_cyclicComponentMap rho ell F)
 
 omit [MulAction G X] in
 /-- The quotient-to-range equivalence takes a quotient class to its component function. -/
@@ -590,15 +634,8 @@ theorem observableQuotientEquivCyclicComponentRange_apply_mk
     (a : (rho.dual.cyclicSubrepresentation ell).toSubmodule) :
     (observableQuotientEquivCyclicComponentRange rho ell F (ObservableQuotient.mk rho ell F a) :
       X → k) = cyclicComponentMap rho ell F a := by
-  let carrier : Submodule k (Module.Dual k V) :=
-    (rho.dual.cyclicSubrepresentation ell).toSubmodule
-  let evaluation : carrier →ₗ[k] X → k := cyclicComponentMap rho ell F
-  let relations : Submodule k carrier := cyclicVanishing rho ell F
-  have characteristic : relations = evaluation.ker := (ker_cyclicComponentMap rho ell F).symm
-  change (LinearMap.quotKerEquivRange (M := ↥carrier) evaluation
-    (Submodule.quotEquivOfEq (M := ↥carrier) relations evaluation.ker characteristic
-      (Submodule.Quotient.mk a)) : X → k) = evaluation a
-  rw [Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivRange_apply_mk]
+  exact ObservableQuotient.equivRangeOfKerEq_apply_mk rho ell F (cyclicComponentMap rho ell F)
+    (ker_cyclicComponentMap rho ell F) a
 
 section ProductQuotient
 

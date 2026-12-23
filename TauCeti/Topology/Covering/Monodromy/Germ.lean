@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Covering.DeckChange
 public import TauCeti.Topology.Homotopy.Lifting.Basic
 public import Mathlib.Order.Filter.Germ.Basic
-public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RepresentationTheory.Basic
 
 /-!
 # Chart representatives and endpoint germs of covering maps

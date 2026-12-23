@@ -11,11 +11,13 @@ public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.Observable
 public import TauCeti.Topology.Covering.AssociatedBundle
 
 /-!
-# Component continuation on quotient coverings
+# Observable bundle core and loop endpoint germs on quotient coverings
 
 The observable bundle core of a quotient covering has explicit coordinate transitions. In a
 path-connected total space, the pullbacks of based-loop endpoint germs are the dual orbit of
-the component germ, and their span is the cyclic germ range.
+the component germ, and their span is the cyclic germ range. The analytic continuation
+interpretation also uses neighborhood holomorphy. Its descent under the quotient covering
+is treated in `TauCeti.Analysis.Complex.Fuchsian.CoveringDescent`.
 
 ## References
 
