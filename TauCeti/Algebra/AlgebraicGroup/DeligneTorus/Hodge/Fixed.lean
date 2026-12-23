@@ -30,11 +30,6 @@ open scoped TensorProduct
 
 namespace TauCeti.DeligneTorus
 
-/-- The universal point `splittingPoint` of the split torus `S_ℂ` is injective on `O(S)`. -/
-theorem splittingPoint_injective : Function.Injective splittingPoint.ofConv := fun s t hst ↦
-  Algebra.TensorProduct.includeRight_injective (algebraMap ℝ ℂ).injective
-    (splittingBialgEquiv.injective (by simpa using hst))
-
 /-- **The real vectors of type `(0, 0)` are the vectors fixed by `S`.** -/
 theorem one_tmul_mem_hodgeComponent_zero_zero_iff {V : Type*} [AddCommGroup V] [Module ℝ V]
     [Comodule ℝ S V] {v : V} :

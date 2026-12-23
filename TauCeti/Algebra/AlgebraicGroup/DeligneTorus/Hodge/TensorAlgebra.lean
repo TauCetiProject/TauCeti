@@ -22,13 +22,8 @@ identification `ℂ ⊗[ℝ] T(V) ≃ T(ℂ ⊗[ℝ] V)` the Hodge component `T(
 products `v₁ ⊗ ⋯ ⊗ vₘ` of vectors `vᵢ ∈ V^{pᵢ,qᵢ}` with `∑ pᵢ = p` and `∑ qᵢ = q`. For `V = W × Wᵛ`
 this describes the types of the mixed tensors of `W`.
 
-## Main definitions
-
-* `TauCeti.DeligneTorus.hodgeGrading V`: the grading of `ℂ ⊗[ℝ] V` by the Hodge components.
-
 ## Main results
 
-* `TauCeti.DeligneTorus.map_mem_hodgeComponent`: morphisms of representations preserve Hodge types.
 * `TauCeti.DeligneTorus.gradedMonoid_hodgeComponent`: Hodge types add under multiplication in a
   comodule algebra.
 * `TauCeti.DeligneTorus.hodgeComponent_tensorAlgebra`: **the Hodge components of `T(V)`** are the
@@ -46,35 +41,6 @@ open TauCeti.Algebra
 open scoped TensorProduct
 
 namespace TauCeti.DeligneTorus
-
-/-! ### Functoriality -/
-
-section Map
-
-variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [Comodule ℝ S V]
-  [AddCommGroup W] [Module ℝ W] [Comodule ℝ S W]
-
-/-- **Morphisms of representations preserve Hodge types**: the complexification of a morphism
-`V → W` of representations of `S` maps `V^{p,q}` into `W^{p,q}`. -/
-theorem map_mem_hodgeComponent (f : Comodule.Hom ℝ S V W) {p q : ℤ} {v : ℂ ⊗[ℝ] V}
-    (hv : v ∈ hodgeComponent V p q) :
-    f.toLinearMap.baseChange ℂ v ∈ hodgeComponent W p q := by
-  have hcomm (v : ℂ ⊗[ℝ] V) : LinearMap.rTensor W (IsScalarTower.toAlgHom ℝ ℂ
-      (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap (f.toLinearMap.baseChange ℂ v) =
-      f.toLinearMap.baseChange (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
-        (LinearMap.rTensor V (IsScalarTower.toAlgHom ℝ ℂ
-          (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap v) := by
-    induction v using TensorProduct.inductionOn with
-    | tmul c x => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [mem_hodgeComponent_iff] at hv ⊢
-  have h := LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint f splittingPoint.ofConv)
-    (LinearMap.rTensor V (IsScalarTower.toAlgHom ℝ ℂ
-      (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap v)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hv, map_smul] at h
-  rw [hcomm, ← h]
-
-end Map
 
 /-! ### Comodule algebras -/
 
@@ -109,17 +75,6 @@ section TensorAlgebra
 
 variable (V : Type*) [AddCommGroup V] [Module ℝ V] [Comodule ℝ S V]
 
-/-- The grading of the complexification `ℂ ⊗[ℝ] V` of a representation of `S` by its Hodge
-components `V^{p,q}`. -/
-noncomputable def hodgeGrading : InternalGrading ℂ (ℂ ⊗[ℝ] V) (ℤ × ℤ) :=
-  ⟨fun pq ↦ hodgeComponent V pq.1 pq.2, isInternal_hodgeComponent V⟩
-
-/-- The piece of degree `(p, q)` of `hodgeGrading V` is `V^{p,q}`. -/
-@[simp]
-theorem hodgeGrading_piece (pq : ℤ × ℤ) :
-    (hodgeGrading V).piece pq = hodgeComponent V pq.1 pq.2 :=
-  (rfl)
-
 attribute [local instance] Comodule.tensorAlgebra
 
 /-- **The Hodge components of the tensor algebra.** Under `ℂ ⊗[ℝ] T(V) ≃ T(ℂ ⊗[ℝ] V)`, the
@@ -141,7 +96,8 @@ theorem hodgeComponent_tensorAlgebra (p q : ℤ) :
     have hmem := SetLike.list_prod_ofFn_mem_graded
       (A := fun pq : ℤ × ℤ ↦ hodgeComponent (TensorAlgebra ℝ V) pq.1 pq.2) d
       (fun i ↦ e (TensorAlgebra.ι ℂ (x i))) fun i ↦ by
-        simpa [e] using map_mem_hodgeComponent (Comodule.Hom.tensorAlgebraι ℝ S V) (hx i)
+        simpa [e] using map_mem_hodgeComponent (Comodule.Hom.tensorAlgebraι ℝ S V)
+          ((hodgeGrading_piece V (d i)).le (hx i))
     rw [List.sum_ofFn, hd] at hmem
     simpa [TensorAlgebra.tprod_apply, List.map_ofFn, Function.comp_def, map_list_prod] using hmem
   have hpq := (congrFun (((isInternal_hodgeComponent (TensorAlgebra ℝ V)).submodule_iSupIndep

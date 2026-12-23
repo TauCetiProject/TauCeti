@@ -21,10 +21,13 @@ Hodge tensor in this sense unless `n = 0`.
 A mixed tensor is a Hodge tensor exactly when the Mumford–Tate group `MT(V) ⊆ GL_V` fixes it. If `V`
 is polarizable, `MT(V)` is reductive
 (`TauCeti.Hodge.HodgeStructureOn.reductiveCommHopfAlgProperty_quotient_mumfordTateHopfIdeal`), hence
-linearly reductive, so `MT(V)` is the common fixer of finitely many Hodge tensors. Both statements
-hold scheme-theoretically, as equalities of Hopf ideals of `O(GL_V)` and on points with values in
-every commutative `ℚ`-algebra. They specialize the statements for an arbitrary homomorphism from
-the Deligne torus in `TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.HodgeTensor`.
+linearly reductive, so `MT(V)` is the common fixer of finitely many Hodge tensors.
+
+The first statement is proved as an inclusion criterion for Hopf ideals of `O(GL_V)`: a tensor is a
+Hodge tensor exactly when the ideal of its stabilizer lies below the ideal of `MT(V)`. The second is
+proved as an equality of Hopf ideals, and on points with values in every commutative `ℚ`-algebra.
+Both specialize the statements for an arbitrary homomorphism from the Deligne torus in
+`TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.HodgeTensor`.
 
 ## Main definitions
 
@@ -127,20 +130,28 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeTensors
     {t : TensorAlgebra ℚ ((Fin d → ℚ) × Module.Dual ℚ (Fin d → ℚ))} :
     Comodule.stabilizerHopfIdeal ℚ (coordinateHopfAlgebra ℚ d) t ≤ hs.mumfordTateHopfIdeal hℚ b ↔
       t ∈ hs.hodgeTensors hℚ b := by
-  rw [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom, hodgeTensors_def]
-  exact DeligneTorus.stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeTensors
+  rw [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom, hodgeTensors_def,
+    mem_hodgeTensors_iff]
+  exact stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeClasses
+
+/-- `GL_d` over `ℚ` is linearly reductive, in terms of comodules over its coordinate ring. -/
+private theorem isLinearlyReductive_coordinateHopfAlgebra (d : ℕ) :
+    Coalgebra.IsLinearlyReductive.{0, 0, 0} ℚ (coordinateHopfAlgebra ℚ d) :=
+  (linearlyReductiveCommHopfAlgProperty_iff ℚ _).mp
+    (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra ℚ d)
 
 variable (hpol : IsPolarizable hℂ hs)
 
 include hpol
 
-/-- The Mumford–Tate group of a polarizable rational Hodge structure is linearly reductive: every
-representation is completely reducible. -/
-theorem isLinearlyReductive_quotient_mumfordTateHopfIdeal :
+/-- The Mumford–Tate group of the homomorphism `h_V : S → GL_{V,ℝ}` of a polarizable rational Hodge
+structure is linearly reductive. -/
+private theorem isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom :
     Coalgebra.IsLinearlyReductive.{0, 0, 0} ℚ
-      (coordinateHopfAlgebra ℚ d ⧸ (hs.mumfordTateHopfIdeal hℚ b).toIdeal) :=
-  (linearlyReductiveCommHopfAlgProperty_iff ℚ _).mp
-    (hs.reductiveCommHopfAlgProperty_quotient_mumfordTateHopfIdeal hℚ b hpol).linearlyReductive
+      (coordinateHopfAlgebra ℚ d ⧸
+        (DeligneTorus.mumfordTateHopfIdeal (hs.deligneHom hℚ b)).toIdeal) := by
+  rw [← mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom]
+  exact hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal hℚ b hpol
 
 /-- **The Mumford–Tate group of a polarizable Hodge structure is the fixer of finitely many Hodge
 tensors**: there are finitely many rational mixed tensors of type `(0, 0)` whose common stabilizer
@@ -150,15 +161,11 @@ theorem exists_hodgeTensors_iSup_stabilizerHopfIdeal_eq :
       ⨆ i, Comodule.stabilizerHopfIdeal ℚ (coordinateHopfAlgebra ℚ d)
         (t i : TensorAlgebra ℚ ((Fin d → ℚ) × Module.Dual ℚ (Fin d → ℚ))) =
           hs.mumfordTateHopfIdeal hℚ b := by
-  have hMT := hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal hℚ b hpol
-  rw [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom] at hMT
   -- `hs.hodgeTensors hℚ b` is the subalgebra of Hodge tensors of `h_V` by definition
   simp only [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom]
   exact exists_hodgeTensors_iSup_stabilizerHopfIdeal_eq_mumfordTateHopfIdeal
-    (isFaithful_standardComodule ℚ d)
-    ((linearlyReductiveCommHopfAlgProperty_iff ℚ _).mp
-      (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra ℚ d))
-    (hs.deligneHom hℚ b) hMT
+    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra d)
+    (hs.deligneHom hℚ b) (hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom hℚ b hpol)
 
 /-- **The Mumford–Tate group of a polarizable Hodge structure is the fixer of its Hodge tensors**,
 as a closed subgroup scheme of `GL_V`. -/
@@ -166,15 +173,11 @@ theorem iSup_stabilizerHopfIdeal_hodgeTensors_eq :
     ⨆ t : hs.hodgeTensors hℚ b, Comodule.stabilizerHopfIdeal ℚ (coordinateHopfAlgebra ℚ d)
         (t : TensorAlgebra ℚ ((Fin d → ℚ) × Module.Dual ℚ (Fin d → ℚ))) =
       hs.mumfordTateHopfIdeal hℚ b := by
-  have hMT := hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal hℚ b hpol
-  rw [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom] at hMT
   -- `hs.hodgeTensors hℚ b` is the subalgebra of Hodge tensors of `h_V` by definition
   simp only [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom]
   exact iSup_stabilizerHopfIdeal_hodgeTensors_eq_mumfordTateHopfIdeal
-    (isFaithful_standardComodule ℚ d)
-    ((linearlyReductiveCommHopfAlgProperty_iff ℚ _).mp
-      (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra ℚ d))
-    (hs.deligneHom hℚ b) hMT
+    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra d)
+    (hs.deligneHom hℚ b) (hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom hℚ b hpol)
 
 /-- **`MT(V)` on points, by finitely many Hodge tensors.** For a polarizable rational Hodge
 structure `V` there are finitely many Hodge tensors such that, over every commutative `ℚ`-algebra
@@ -186,15 +189,11 @@ theorem exists_hodgeTensors_mem_quotientPointsSubgroup_iff :
             (CommAlgCat.of ℚ A) ↔
           ∀ i, Comodule.endOfPoint (TensorAlgebra ℚ ((Fin d → ℚ) × Module.Dual ℚ (Fin d → ℚ)))
             g.ofConv (1 ⊗ₜ[ℚ] ↑(t i)) = 1 ⊗ₜ[ℚ] ↑(t i) := by
-  have hMT := hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal hℚ b hpol
-  rw [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom] at hMT
   -- `hs.hodgeTensors hℚ b` is the subalgebra of Hodge tensors of `h_V` by definition
   simp only [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom]
   exact DeligneTorus.exists_hodgeTensors_mem_quotientPointsSubgroup_iff
-    (isFaithful_standardComodule ℚ d)
-    ((linearlyReductiveCommHopfAlgProperty_iff ℚ _).mp
-      (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra ℚ d))
-    (hs.deligneHom hℚ b) hMT
+    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra d)
+    (hs.deligneHom hℚ b) (hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom hℚ b hpol)
 
 /-- **`MT(V)` on points, by all Hodge tensors.** For a polarizable rational Hodge structure `V`, a
 point of `GL_V` with values in a commutative `ℚ`-algebra lies in `MT(V)` exactly when it fixes every
@@ -206,13 +205,10 @@ theorem mem_quotientPointsSubgroup_mumfordTateHopfIdeal_iff {A : Type*} [CommRin
       ∀ t ∈ hs.hodgeTensors hℚ b,
         Comodule.endOfPoint (TensorAlgebra ℚ ((Fin d → ℚ) × Module.Dual ℚ (Fin d → ℚ))) g.ofConv
           (1 ⊗ₜ[ℚ] t) = 1 ⊗ₜ[ℚ] t := by
-  have hMT := hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal hℚ b hpol
-  rw [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom] at hMT
   simp only [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom, hodgeTensors_def]
   exact DeligneTorus.mem_quotientPointsSubgroup_mumfordTateHopfIdeal_iff
-    (isFaithful_standardComodule ℚ d)
-    ((linearlyReductiveCommHopfAlgProperty_iff ℚ _).mp
-      (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra ℚ d))
-    (hs.deligneHom hℚ b) hMT g
+    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra d)
+    (hs.deligneHom hℚ b)
+    (hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom hℚ b hpol) g
 
 end TauCeti.Hodge.HodgeStructureOn

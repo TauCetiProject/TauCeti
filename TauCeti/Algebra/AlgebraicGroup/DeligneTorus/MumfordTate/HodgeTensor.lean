@@ -194,6 +194,7 @@ theorem map_mem_hodgeClasses_iff_of_injective (f : Comodule.Hom ℚ H M N)
 
 attribute [local instance] Comodule.Prod in
 /-- A pair is a Hodge class of `M × N` exactly when both components are Hodge classes. -/
+@[simp]
 theorem mem_hodgeClasses_prod_iff {x : M × N} :
     x ∈ hodgeClasses (M × N) h ↔ x.1 ∈ hodgeClasses M h ∧ x.2 ∈ hodgeClasses N h := by
   refine ⟨fun hx ↦ ⟨by simpa using map_mem_hodgeClasses Comodule.prodFst hx,
@@ -287,12 +288,13 @@ theorem mem_hodgeTensors_iff {t : TensorAlgebra ℚ (V × Module.Dual ℚ V)} :
     t ∈ hodgeTensors V h ↔ t ∈ hodgeClasses (TensorAlgebra ℚ (V × Module.Dual ℚ V)) h :=
   Iff.rfl
 
-/-- **The Mumford–Tate group fixes exactly the Hodge tensors**: a rational mixed tensor is of type
-`(0, 0)` exactly when its stabilizer in `G` contains `MT(h)`. -/
-theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeTensors
-    {t : TensorAlgebra ℚ (V × Module.Dual ℚ V)} :
-    Comodule.stabilizerHopfIdeal ℚ H t ≤ mumfordTateHopfIdeal h ↔ t ∈ hodgeTensors V h :=
-  stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeClasses
+/-- The underlying subspace of the subalgebra of Hodge tensors is the subspace of Hodge classes of
+the representation of `G` on mixed tensors. -/
+@[simp]
+theorem hodgeTensors_toSubmodule :
+    Subalgebra.toSubmodule (hodgeTensors V h) =
+      hodgeClasses (TensorAlgebra ℚ (V × Module.Dual ℚ V)) h :=
+  (rfl)
 
 /-- The tensor of degree one given by a vector `v` and a functional `φ` is a Hodge tensor exactly
 when `v` and `φ` are Hodge classes. -/
@@ -323,8 +325,8 @@ theorem exists_hodgeTensors_iSup_stabilizerHopfIdeal_eq_mumfordTateHopfIdeal :
         mumfordTateHopfIdeal h := by
   obtain ⟨n, t, ht⟩ := (mumfordTateHopfIdeal h).exists_mixedTensor_iSup_stabilizerHopfIdeal_eq
     hV hG hMT
-  refine ⟨n, fun i ↦ ⟨t i, stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeTensors.mp ?_⟩,
-    ht⟩
+  refine ⟨n, fun i ↦ ⟨t i, mem_hodgeTensors_iff.mpr <|
+    stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeClasses.mp ?_⟩, ht⟩
   rw [← ht, ← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.iSup_toIdeal]
   exact le_iSup (fun i ↦ (Comodule.stabilizerHopfIdeal ℚ H (t i)).toIdeal) i
 
@@ -339,7 +341,8 @@ theorem iSup_stabilizerHopfIdeal_hodgeTensors_eq_mumfordTateHopfIdeal :
   refine le_antisymm ?_ (ht ▸ ?_) <;>
     rw [← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.iSup_toIdeal]
   · exact iSup_le fun t ↦ HopfIdeal.toIdeal_le_toIdeal.mpr <|
-      stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeTensors.mpr t.property
+      stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeClasses.mpr
+        (mem_hodgeTensors_iff.mp t.property)
   · rw [HopfIdeal.iSup_toIdeal]
     exact iSup_le fun i ↦ le_iSup (fun t : hodgeTensors V h ↦ (Comodule.stabilizerHopfIdeal ℚ H
       (t : TensorAlgebra ℚ (V × Module.Dual ℚ V))).toIdeal) (t i)
