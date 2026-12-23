@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
-import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.Algebra.Homology.Endomorphism.SubOneComplex
@@ -127,6 +127,9 @@ variable {k : Type*} [CommSemiring k] [Algebra k S]
 /-- The Frobenius differential over any base semiring whose image is fixed by the shift. -/
 noncomputable def frobeniusSubOneOfAlgebra : Module.End k M.carrier :=
   M.frobenius.toLinearMapOfMapAlgebraMap hσ - 1
+
+theorem frobeniusSubOneOfAlgebra_def :
+    M.frobeniusSubOneOfAlgebra hσ = M.frobenius.toLinearMapOfMapAlgebraMap hσ - 1 := (rfl)
 
 @[simp]
 theorem frobeniusSubOneOfAlgebra_apply (m : M.carrier) :

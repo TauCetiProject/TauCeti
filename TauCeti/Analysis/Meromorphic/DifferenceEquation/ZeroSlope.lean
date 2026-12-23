@@ -63,6 +63,48 @@ theorem mem_zeroSlopeResonantFinset_iff_not_isUnit (q : 𝕜ˣ) (hq : ¬ IsOfFin
     m ∈ zeroSlopeResonantFinset q hq C ↔ ¬ IsUnit ((q : 𝕜) ^ m • (1 : Matrix ι ι 𝕜) - C) := by
   rw [mem_zeroSlopeResonantFinset, spectrum.mem_iff, Algebra.algebraMap_eq_smul_one]
 
+section Scalar
+
+variable (ι) [Nonempty ι] (p c : 𝕜ˣ) (h : ¬ IsOfFinOrder p)
+
+/-- A scalar matrix on a nonzero space resonates exactly at powers equal to the scalar. -/
+theorem mem_zeroSlopeResonantFinset_scalar_iff (m : ℤ) :
+    m ∈ zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar ι c).val ↔
+      p ^ m = c := by
+  rw [mem_zeroSlopeResonantFinset, Matrix.GeneralLinearGroup.coe_scalar,
+    Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, ← Algebra.algebraMap_eq_smul_one,
+    spectrum.scalar_eq, Set.mem_singleton_iff, ← Units.val_inj, Units.val_zpow_eq_zpow_val]
+
+/-- Reindex scalar resonant degrees by the corresponding equality of units. -/
+def zeroSlopeScalarResonanceEquiv :
+    ↥(zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar ι c).val) ≃
+      {m : ℤ // p ^ m = c} :=
+  Equiv.subtypeEquivRight (mem_zeroSlopeResonantFinset_scalar_iff ι p c h)
+
+@[simp↓] theorem zeroSlopeScalarResonanceEquiv_apply_val
+    (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar ι c).val) :
+    (zeroSlopeScalarResonanceEquiv ι p c h m).val = m.val :=
+  Equiv.subtypeEquivRight_apply_coe _ _
+
+@[simp↓] theorem zeroSlopeScalarResonanceEquiv_symm_apply_val (m : {m : ℤ // p ^ m = c}) :
+    ((zeroSlopeScalarResonanceEquiv ι p c h).symm m).val = m.val :=
+  Equiv.subtypeEquivRight_symm_apply_coe _ _
+
+omit [Nonempty ι] in
+/-- At each scalar resonance the entire coefficient operator vanishes. -/
+theorem mulVecLin_sub_scalar_eq_zero_of_mem_zeroSlopeResonantFinset
+    (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar ι c).val) :
+    ((p : 𝕜) ^ (m : ℤ) • (1 : Matrix ι ι 𝕜) -
+      (Matrix.GeneralLinearGroup.scalar ι c).val).mulVecLin = 0 := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact Subsingleton.elim _ _
+  rw [← Units.val_zpow_eq_zpow_val,
+    (mem_zeroSlopeResonantFinset_scalar_iff ι p c h _).mp m.prop,
+    Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal,
+    sub_self, Matrix.mulVecLin_zero]
+
+end Scalar
+
 /-- The slope-zero difference operator acts on degree-`m` Laurent coefficients by `q^m I - C`. -/
 theorem vectorLaurentCoeff_rescaleSubMonomial_zero (q : 𝕜ˣ) (C : Matrix ι ι 𝕜)
     (x : ι → K) (m : ℤ) :

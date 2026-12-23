@@ -30,7 +30,7 @@ local notation "K" => meromorphicGerms 𝕜 0
 local notation "Frob" => FrobeniusModuleCat (AlgEquiv.toRingEquiv (rescale q) : K →+* K)
 
 /-- The cohomology differential over the ground field of constants. -/
-def rescaleFrobeniusSubOne (M : Frob) : Module.End 𝕜 M.carrier :=
+abbrev rescaleFrobeniusSubOne (M : Frob) : Module.End 𝕜 M.carrier :=
   M.frobeniusSubOneOfAlgebra (k := 𝕜) (rescale q).commutes
 
 @[simp]
