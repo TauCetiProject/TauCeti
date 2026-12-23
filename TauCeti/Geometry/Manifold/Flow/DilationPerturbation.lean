@@ -453,8 +453,7 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   let A : TangentSpace I p →L[ℝ] E := mfderiv I 𝓘(ℝ, E) φ p
   have hA : A.IsInvertible := φ.isInvertible_mfderiv hn hpφ
   -- The tangent space of `E` at `φ p` is definitionally `E`, so `hφv p hpφ` gives `A (v p) = u`.
-  have hAu : A.inverse u = v p :=
-    (congrArg A.inverse (hφv p hpφ).symm).trans (hA.inverse_apply_self _)
+  have hAu : A.inverse u = v p := hA.inverse_apply_eq.mpr (hφv p hpφ).symm
   simpa only [add_sub_cancel] using returnDerivative_eq_smul_of_eqOn_compl hv1 hP hp
     (hv_axis σ hσσ).1 hw (hw_axis σ hσσ).1 ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
     (fun ξ ↦ Submodule.mem_span_singleton.2 ⟨_, by
