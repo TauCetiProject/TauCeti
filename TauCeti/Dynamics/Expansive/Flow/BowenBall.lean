@@ -61,10 +61,11 @@ theorem IsExpansiveFlow.exists_twoSidedBowenBall_subset (h : IsExpansiveFlow g) 
 /-- A flow by isometries is not expansive if points off the orbit of `x` accumulate at `x`. For
 instance a linear flow on the torus of dimension at least two is not expansive. -/
 theorem not_isExpansiveFlow_of_isometry (hg : ∀ s, Isometry (g s)) {x : X}
-    (hx : ∃ᶠ y in 𝓝 x, y ∉ range fun u ↦ g u x) : ¬ IsExpansiveFlow g := by
+    (hx : ∃ᶠ y in 𝓝 x, y ∉ g.orbit x) : ¬ IsExpansiveFlow g := by
   intro h
   obtain ⟨ε, hε, hsub⟩ := h.exists_twoSidedBowenBall_subset one_pos
   obtain ⟨y, hy, hyε⟩ := (hx.and_eventually (Metric.closedBall_mem_nhds x hε)).exists
+  rw [g.orbit_eq_range] at hy
   refine hy (image_subset_range _ _ (hsub x ?_))
   rwa [g.twoSidedBowenBall_of_isometry hg]
 
