@@ -28,18 +28,6 @@ variable {A : Type u} [Ring A] (T : FGModuleCat.{u} A)
 
 noncomputable section
 
-/-- The underlying module of `T` with its left action by evaluation of endomorphisms. -/
-abbrev overEnd : ModuleCat (End T) :=
-  letI := Module.compHom T (endRingEquiv T).toRingHom
-  ModuleCat.of (End T) T
-
--- Simplify these formulas before carrier normalization changes their implicit arguments.
-/-- The endomorphism action on the underlying module is evaluation. -/
-@[simp↓]
-theorem overEnd_smul (g : End T) (x : T.overEnd) :
-    g • x = g.asHom.hom.hom x :=
-  congrArg (fun f : Module.End A T ↦ f x) (endRingEquiv_apply T g)
-
 /-- Evaluation at one identifies `Hom(A,T)`, with the postcomposition action,
 with `T` as a left module over its endomorphism ring. -/
 def regularHomIsoOverEnd :
@@ -54,6 +42,7 @@ def regularHomIsoOverEnd :
   change (f ≫ g.asHom).hom.hom 1 = g.asHom.hom.hom (f.hom.hom 1)
   rw [hom_hom_comp, LinearMap.comp_apply]
 
+-- Simplify these formulas before carrier normalization changes their implicit arguments.
 @[simp↓]
 theorem regularHomIsoOverEnd_hom_apply (f : of A A ⟶ T) :
     (regularHomIsoOverEnd T).hom f = f.hom.hom 1 := (rfl)
