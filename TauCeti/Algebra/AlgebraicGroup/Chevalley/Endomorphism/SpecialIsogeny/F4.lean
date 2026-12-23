@@ -520,6 +520,7 @@ variable {ht : F4.Valid} {K : Type} [Field K] [CharP K 2] [Algebra (ZMod 2) K]
 /-- **The comparison with the short-root carrier intertwines the exceptional isogenies**: the
 image of `τ g` in the carrier over `𝔽₂` is the image of `g` under the carrier's exceptional
 endomorphism `TauCeti.F4ShortRoot.PrimeField.specialIsogeny`. -/
+@[simp]
 theorem f4ShortRootComparison_f4ChevalleySpecialIsogeny
     (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
     f4ShortRootComparison ht K (f4ChevalleySpecialIsogeny ht K g) =
