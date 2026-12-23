@@ -93,13 +93,11 @@ theorem roots_T_real_eq_map_zeros (n : ℕ) :
     (T ℝ n).roots = univ.val.map (zeros measureT n) :=
   isOrthogonal_T.roots_eq_map_zeros isOrthogonalityMeasure_measureT n
 
-/-- Chebyshev–Gauss quadrature at the indexed zeros: for `n ≠ 0`, the rule with the equal weights
-`π / n` at the nodes `zeros measureT n j` integrates every polynomial of degree less than `2 n`
-exactly. -/
-private theorem integral_eval_measureT_eq_sum {n : ℕ} (hn : n ≠ 0) {q : ℝ[X]}
-    (hq : q.natDegree < 2 * n) :
+/-- Chebyshev–Gauss quadrature at the indexed zeros: the rule with the equal weights `π / n` at the
+nodes `zeros measureT n j` integrates every polynomial of degree less than `2 n` exactly. -/
+private theorem integral_eval_measureT_eq_sum {n : ℕ} {q : ℝ[X]} (hq : q.natDegree < 2 * n) :
     ∫ x, q.eval x ∂measureT = ∑ j, π / n * q.eval (zeros measureT n j) := by
-  have h := integral_eval_rootMeasure_T hn (P := q)
+  have h := integral_eval_rootMeasure_T (n := n) (by omega) (P := q)
     ((degree_le_natDegree.trans_lt (WithBot.coe_lt_coe.mpr hq)).trans_eq (by norm_cast))
   rw [integral_rootMeasure, roots_T_real_eq_map_zeros, eq_inv_mul_iff_mul_eq₀ pi_ne_zero] at h
   simp only [Multiset.card_map, card_val, card_univ, Fintype.card_fin, Multiset.map_map,
@@ -120,7 +118,7 @@ theorem christoffelNumber_measureT (n : ℕ) (i : Fin n) :
   rw [← interpWeight_eq_of_forall_integral_eq_sum (hμ.zeros_injective n)
       (fun q hq ↦ hμ.integral_eq_sum_christoffelNumber (hdeg hq)),
     interpWeight_eq_of_forall_integral_eq_sum (hμ.zeros_injective n)
-      (fun q hq ↦ integral_eval_measureT_eq_sum i.pos.ne' (hdeg hq))]
+      (fun q hq ↦ integral_eval_measureT_eq_sum (hdeg hq))]
 
 /-- **Chebyshev–Gauss quadrature as a Gauss measure.** The `n`-point Gauss measure of the
 Chebyshev measure is `π` times the root-counting measure of `Tₙ`: the Gauss nodes are the zeros of
