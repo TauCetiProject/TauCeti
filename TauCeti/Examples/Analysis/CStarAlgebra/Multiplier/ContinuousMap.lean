@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.ZeroAtInfty.ContinuousMap
+public import TauCeti.Topology.Maps.IsEmpty
 public import TauCeti.Topology.Order.Interval.LocallyCompact
 
 /-!
@@ -15,16 +16,16 @@ Concrete checks of `ContinuousMap.compMultiplierEquiv` and
 `ContinuousMap.range_compMultiplier_subset_range_coe_iff`:
 
 1. The inclusion `(0, 1) → [0, 1]` induces a nondegenerate star homomorphism
-   `C₀([0, 1], ℂ) → 𝓜(ℂ, C₀((0, 1), ℂ))` (`isMultiplierNondegenerate_inclusion`), but the
+   `C₀([0, 1], ℂ) → 𝓜(ℂ, C₀((0, 1), ℂ))` (`isMultiplierNondegenerate_iooInclusion`), but the
    constant function `1` on `[0, 1]` restricts to a function outside `C₀((0, 1), ℂ)`
    (`compMultiplier_one_notMem_range_coe`), and the inclusion is not proper
-   (`not_isProperMap_inclusion`).
+   (`not_isProperMap_iooInclusion`).
 2. For empty `X`, `C₀(X, ℂ)` is zero, the only star homomorphism into `𝓜(ℂ, C₀(X, ℂ))` is `0`
    (`eq_zero_of_isEmpty`), it is nondegenerate (`isMultiplierNondegenerate_zero_of_isEmpty`), and it
    is the homomorphism of the empty map (`compMultiplier_emptyMap`), which is proper
-   (`isProperMap_emptyMap`). For empty `Y` and nonempty `X`, the zero homomorphism is degenerate
-   (`not_isMultiplierNondegenerate_zero`), and there is no continuous map `X → Y`
-   (`isEmpty_continuousMap`).
+   (`isProperMap_emptyMap`). For empty `Y` and nonempty `X` there is no continuous map `X → Y`
+   (`isEmpty_continuousMap`), so for nonempty locally compact regular `X` the zero homomorphism
+   is degenerate (`not_isMultiplierNondegenerate_zero`).
 3. The identity of `ℝ` induces the inclusion of `C₀(ℝ, ℂ)` into its multiplier algebra and is
    proper, so its homomorphism takes values in `C₀(ℝ, ℂ)` (`range_compMultiplier_id_subset`). The
    constant map `ℝ → ℝ` at `0` induces `f ↦ f 0 • 1`
@@ -46,33 +47,42 @@ namespace TauCeti.MultiplierContinuousMapExample
 /-! ### 1. The inclusion `(0, 1) → [0, 1]` -/
 
 /-- The inclusion of `(0, 1)` into `[0, 1]`. -/
-def inclusion : C(Set.Ioo (0 : ℝ) 1, Set.Icc (0 : ℝ) 1) :=
-  ⟨Set.inclusion Set.Ioo_subset_Icc_self, continuous_inclusion _⟩
+def iooInclusion : C(Set.Ioo (0 : ℝ) 1, Set.Icc (0 : ℝ) 1) :=
+  ContinuousMap.inclusion Set.Ioo_subset_Icc_self
+
+@[simp]
+theorem coe_iooInclusion_apply (t : Set.Ioo (0 : ℝ) 1) : (iooInclusion t : ℝ) = t :=
+  (rfl)
 
 /-- The restriction along the inclusion `(0, 1) → [0, 1]` is nondegenerate. -/
-theorem isMultiplierNondegenerate_inclusion :
-    inclusion.compMultiplier.IsMultiplierNondegenerate :=
-  inclusion.isMultiplierNondegenerate_compMultiplier
+theorem isMultiplierNondegenerate_iooInclusion :
+    iooInclusion.compMultiplier.IsMultiplierNondegenerate :=
+  iooInclusion.isMultiplierNondegenerate_compMultiplier
 
 /-- The constant function `1` on the compact interval `[0, 1]`, as a function vanishing at
 infinity. -/
 def one : C₀(Set.Icc (0 : ℝ) 1, ℂ) :=
   ContinuousMap.liftZeroAtInfty 1
 
+@[simp]
+theorem one_apply (t : Set.Icc (0 : ℝ) 1) : one t = 1 :=
+  (rfl)
+
 /-- The restriction of the constant function `1` to `(0, 1)` does not lie in `C₀((0, 1), ℂ)`. -/
 theorem compMultiplier_one_notMem_range_coe :
-    inclusion.compMultiplier one ∉ Set.range (DoubleCentralizer.coe ℂ) := by
+    iooInclusion.compMultiplier one ∉ Set.range (DoubleCentralizer.coe ℂ) := by
   have : NoncompactSpace (Set.Ioo (0 : ℝ) 1) := not_compactSpace_iff.1 fun h =>
     (isCompact_Ioo_iff.1 (isCompact_iff_compactSpace.2 h)).not_gt one_pos
-  rw [compMultiplier_apply, BoundedContinuousFunction.multiplierStarAlgEquiv_symm_mem_range_coe_iff]
+  rw [compMultiplier_apply, ← multiplierStarAlgEquiv_symm_apply,
+    BoundedContinuousFunction.multiplierStarAlgEquiv_symm_mem_range_coe_iff]
   intro h
   refine one_ne_zero (tendsto_const_nhds_iff.1 (h.congr fun t => ?_))
-  simp [one]
+  simp
 
 /-- The inclusion `(0, 1) → [0, 1]` is not proper. -/
-theorem not_isProperMap_inclusion : ¬ IsProperMap inclusion := fun hp =>
+theorem not_isProperMap_iooInclusion : ¬ IsProperMap iooInclusion := fun hp =>
   compMultiplier_one_notMem_range_coe <|
-    (range_compMultiplier_subset_range_coe_iff inclusion).2 hp ⟨one, rfl⟩
+    (range_compMultiplier_subset_range_coe_iff iooInclusion).2 hp ⟨one, rfl⟩
 
 /-! ### 2. Empty spaces -/
 
@@ -101,8 +111,7 @@ theorem compMultiplier_emptyMap : (emptyMap X Y).compMultiplier = 0 :=
 
 /-- The empty map is proper. -/
 theorem isProperMap_emptyMap : IsProperMap (emptyMap X Y) :=
-  isProperMap_iff_ultrafilter.2 ⟨(emptyMap X Y).continuous, fun 𝒰 _ _ =>
-    isEmptyElim (Filter.nonempty_of_neBot (𝒰 : Filter X)).some⟩
+  (IsClosedEmbedding.of_isEmpty _).isProperMap
 
 /-- For empty `X`, the zero homomorphism `C₀(Y, ℂ) → 𝓜(ℂ, C₀(X, ℂ))` is nondegenerate: its closed
 span `0` is all of `C₀(X, ℂ)`. -/
@@ -132,14 +141,14 @@ variable (X Y : Type*) [TopologicalSpace X] [TopologicalSpace Y] [Nonempty X] [I
 
 /-- For empty `Y` and nonempty `X`, there is no continuous map `X → Y`. -/
 theorem isEmpty_continuousMap : IsEmpty C(X, Y) :=
-  ⟨fun h => isEmptyElim (h (Classical.arbitrary X))⟩
+  DFunLike.coe.isEmpty
 
-/-- For empty `Y` and nonempty `X`, the zero homomorphism `C₀(Y, ℂ) → 𝓜(ℂ, C₀(X, ℂ))` is
-degenerate, since a nondegenerate one would give a continuous map `X → Y`. -/
+/-- For empty `Y` and nonempty locally compact regular `X`, the zero homomorphism
+`C₀(Y, ℂ) → 𝓜(ℂ, C₀(X, ℂ))` is degenerate, since a nondegenerate one would give a continuous map
+`X → Y`. -/
 theorem not_isMultiplierNondegenerate_zero [LocallyCompactSpace X] [RegularSpace X] :
     ¬ (0 : C₀(Y, ℂ) →⋆ₙₐ[ℂ] 𝓜(ℂ, C₀(X, ℂ))).IsMultiplierNondegenerate := fun h =>
-  have : T2Space Y := ⟨fun y => isEmptyElim y⟩
-  isEmptyElim (h.toContinuousMap (Classical.arbitrary X))
+  (isEmpty_continuousMap X Y).elim h.toContinuousMap
 
 end EmptyCodomain
 
@@ -161,8 +170,7 @@ theorem multiplierStarAlgEquiv_compMultiplier_const (f : C₀(ℝ, ℂ)) :
 
 /-- The constant map `ℝ → ℝ` at `0` is not proper. -/
 theorem not_isProperMap_const : ¬ IsProperMap (ContinuousMap.const ℝ (0 : ℝ)) := fun hp =>
-  noncompact_univ ℝ <| (hp.isCompact_preimage (isCompact_singleton (x := (0 : ℝ))))
-    |>.of_isClosed_subset isClosed_univ fun t _ => by simp
+  not_compactSpace_iff.2 inferInstance ((isProperMap_const_iff (0 : ℝ)).1 hp)
 
 /-- The homomorphism of the constant map `ℝ → ℝ` at `0` is nondegenerate. -/
 theorem isMultiplierNondegenerate_compMultiplier_const :
