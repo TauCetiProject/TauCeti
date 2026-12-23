@@ -29,8 +29,6 @@ instance search for `Scheme.Hom.IsOver` in importers of that file.
   `Spec R` at `x`, as a `k`-algebra map.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.isLocalization_atPrime_stalk_Spec`: the stalk of
   `Spec R` at `x` is the localization of `R` at the prime ideal of `x`.
-* `TauCeti.AlgebraicGeometry.StructureSheaf.toStalkAlgHom_mem_maximalIdeal_iff`: the germ of `r`
-  at `x` is a nonunit exactly when `r` lies in the prime ideal of `x`.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.toStalkAlgHom_closedPoint_bijective`: for a local
   `k`-algebra `R`, the map to the stalk at the closed point is bijective.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.isScalarTower_functionField_Spec`: for a `k`-algebra
@@ -97,15 +95,6 @@ instance isLocalization_atPrime_stalk_Spec (x : Spec R) :
     Algebra.algebra_ext _ _ (algebraMap_stalk_Spec_apply R x)
   rw [h]
   exact StructureSheaf.IsLocalization.to_stalk R x
-
-/-- The germ at `x` of an element `r` of `R` lies in the maximal ideal exactly when `r` lies in the
-prime ideal of `x`. -/
-lemma toStalkAlgHom_mem_maximalIdeal_iff (x : Spec R) (r : R) :
-    toStalkAlgHom k R x r ∈ IsLocalRing.maximalIdeal ((Spec R).presheaf.stalk x) ↔
-      r ∈ x.asIdeal := by
-  have := x.isPrime
-  rw [coe_toStalkAlgHom, ← algebraMap_stalk_Spec_apply]
-  exact IsLocalization.AtPrime.to_map_mem_maximal_iff ((Spec R).presheaf.stalk x) x.asIdeal r
 
 /-- For a local `k`-algebra `R`, the map from `R` to the stalk of `Spec R` at its closed point is
 bijective. -/

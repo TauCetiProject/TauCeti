@@ -54,11 +54,6 @@ off.
 * `TauCeti.AlgebraicGeometry.Scheme.residueFieldAlgEquivOfSpecializes`: over a base ring `k`,
   the residue field of that prime is `κ(x)` as a `k`-algebra, restricting the general
   `Ideal.residueFieldAlgEquivOfIsLocalization` along `isLocalization_stalkSpecializes`.
-* `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap`: over a base ring `k`, the
-  specialization map is a map of `k`-algebras.
-* `AlgebraicGeometry.Scheme.Hom.stalkAlgHom`: for a morphism `f` over `Spec k` with `f x = y`, the
-  pullback of germs `𝒪_{Y,y} → 𝒪_{X,x}` as a map of `k`-algebras, respecting identity and
-  composition.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_comap_stalkSpecializes_maximalIdeal_eq_span_singleton`:
   on a locally Noetherian integral scheme, every prime element of `𝒪_{X,y}` generates the prime of
   a codimension-one generization of `y`, by Krull's principal ideal theorem.
@@ -292,16 +287,6 @@ theorem residueFieldAlgEquivOfSpecializes_algebraMap (h : x ⤳ y) (a : X.preshe
   haveI := isLocalization_stalkSpecializes h
   Ideal.residueFieldAlgEquivOfIsLocalization_algebraMap (X.presheaf.stalk x) _ a
 
-variable (k : Type u) [CommRing k] [X.Over (Spec (.of k))] in
-/-- For a specialization `x ⤳ y` of a scheme over `Spec k`, the specialization map
-`𝒪_{X,y} ⟶ 𝒪_{X,x}` is compatible with the `k`-algebra structures of the stalks. -/
-theorem stalkSpecializes_algebraMap (h : x ⤳ y) (c : k) :
-    X.presheaf.stalkSpecializes h (algebraMap k (X.presheaf.stalk y) c) =
-      algebraMap k (X.presheaf.stalk x) c := by
-  simp only [_root_.AlgebraicGeometry.Scheme.algebraMap_stalk_eq_baseRingToStalk,
-    _root_.AlgebraicGeometry.Scheme.baseRingToStalk_apply]
-  exact congr($(X.presheaf.germ_stalkSpecializes trivial h) _)
-
 /-- **Prime elements of a local ring and codimension-one generizations.** On a locally Noetherian
 integral scheme, every prime element `p` of the local ring `𝒪_{X,y}` generates the prime of
 `𝒪_{X,y}` lying under the maximal ideal of `𝒪_{X,x}` for some codimension-one generization `x`
@@ -390,73 +375,5 @@ theorem stalkSpecializes_residue_residueFieldCongr_residueFieldMap {X X' : Schem
       g.stalkMap ξ' ≫ X'.presheaf.stalkSpecializes h' ≫ X'.residue x' := by
   subst hx
   simp [Scheme.residue_residueFieldMap, ← Scheme.Hom.stalkSpecializes_stalkMap_assoc]
-
-section StalkAlgHom
-
-variable (k : Type u) [CommRing k] {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))]
-  [Y.Over (Spec (.of k))] [Z.Over (Spec (.of k))]
-
-/-- For a morphism `f : X ⟶ Y` over `Spec k` and points with `f x = y`, the pullback of germs
-`𝒪_{Y,y} → 𝒪_{X,x}`, as a `k`-algebra homomorphism. The image point `y` is specified separately,
-so that no transport is needed when `f x = y` only holds propositionally. -/
-noncomputable def stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
-    (h : f x = y) : Y.presheaf.stalk y →ₐ[k] X.presheaf.stalk x where
-  __ := (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom
-  commutes' c := by
-    -- The underlying function of the composite ring homomorphism is the composite of the two maps.
-    change f.stalkMap x (Y.presheaf.stalkSpecializes _ (algebraMap k _ c)) = _
-    rw [TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap, stalkMap_algebraMap]
-
-/-- The ring homomorphism underlying `stalkAlgHom` is the specialization map along `f x = y`
-followed by the stalk map. -/
-theorem toRingHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
-    (h : f x = y) :
-    (f.stalkAlgHom k h : Y.presheaf.stalk y →+* X.presheaf.stalk x) =
-      (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom :=
-  (rfl)
-
-/-- At the image point itself, `stalkAlgHom` is the stalk map. -/
-@[simp]
-theorem stalkAlgHom_rfl_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
-    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a := by
-  simpa using congr($(f.toRingHom_stalkAlgHom k (rfl : f x = f x)) a)
-
-/-- The pullback of germs is a local homomorphism. -/
-instance isLocalHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
-    (h : f x = y) : IsLocalHom (f.stalkAlgHom k h) := by
-  subst h
-  exact ⟨fun a ha ↦ isUnit_of_map_unit (f.stalkMap x).hom a (by simpa using ha)⟩
-
-/-- Pulling back germs along the identity does nothing. -/
-@[simp]
-theorem stalkAlgHom_id {x : X} (h : (𝟙 X : X ⟶ X) x = x) :
-    stalkAlgHom k (𝟙 X) h = AlgHom.id k (X.presheaf.stalk x) := by
-  ext a
-  rw [AlgHom.id_apply]
-  -- `𝟙 X x` is `x` by definition, so the statement is about the stalk map at `x`.
-  exact ((𝟙 X : X ⟶ X).stalkAlgHom_rfl_apply k x a).trans
-    (congr($(stalkMap_id X x) a).trans (CommRingCat.id_apply _ a))
-
-/-- Pulling back germs along a composite is the composite of the pullbacks. -/
-theorem stalkAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) [f.IsOver (Spec (.of k))]
-    [g.IsOver (Spec (.of k))] {x : X} {y : Y} {z : Z} (hf : f x = y) (hg : g y = z)
-    (h : (f ≫ g) x = z) :
-    (f ≫ g).stalkAlgHom k h = (f.stalkAlgHom k hf).comp (g.stalkAlgHom k hg) := by
-  subst hf hg
-  ext a
-  -- `(f ≫ g) x` is `g (f x)` by definition, so the left side is the stalk map of `f ≫ g` at `x`.
-  refine ((f ≫ g).stalkAlgHom_rfl_apply k x a).trans
-    (congr($(stalkMap_comp f g x) a).trans ((CommRingCat.comp_apply _ _ a).trans ?_))
-  simp
-
-/-- The pullback of germs is bijective when the stalk map is an isomorphism, for instance for an
-open immersion. -/
-theorem stalkAlgHom_bijective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
-    (h : f x = y) [IsIso (f.stalkMap x)] : Function.Bijective (f.stalkAlgHom k h) := by
-  subst h
-  rw [show ⇑(f.stalkAlgHom k rfl) = f.stalkMap x from funext (f.stalkAlgHom_rfl_apply k x)]
-  exact ConcreteCategory.bijective_of_isIso (f.stalkMap x)
-
-end StalkAlgHom
 
 end AlgebraicGeometry.Scheme.Hom

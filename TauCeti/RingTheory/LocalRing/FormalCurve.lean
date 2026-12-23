@@ -13,6 +13,8 @@ import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+import TauCeti.RingTheory.LocalRing.Retraction
 
 /-!
 # Formal curves in local algebras and their derivatives
@@ -25,8 +27,9 @@ the derivative `φ.curveDerivative` of the curve.
 When `k` is the residue field of `A`, every functional `v` on `𝔪 ⧸ 𝔪 ^ 2` comes from a
 `k`-algebra homomorphism `A → k[ε]`. If `A` is moreover formally smooth over `k`, this first-order
 curve lifts to a formal one, because `k⟦X⟧` is complete for the ideal `(X ^ 2)`; so every tangent
-vector is the derivative of a formal curve. This fails for singular `A`: elements of `𝔪` that are
-nilpotent are killed by every derivative of a formal curve.
+vector is the derivative of a formal curve. This can fail when `A` is not formally smooth: the class
+of a nilpotent element of `𝔪` is killed by every derivative of a formal curve, so if such a class is
+not zero, some tangent vector is not the derivative of a formal curve.
 
 ## Main declarations
 
@@ -46,8 +49,9 @@ namespace AlgHom
 
 /-- An `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧` is local, since the constant
 coefficient makes it a surjection onto `R`. -/
-instance isLocalHom_powerSeries {R A : Type*} [CommRing R] [Nontrivial R] [CommRing A]
+instance isLocalHom_powerSeries {R A : Type*} [CommRing R] [CommRing A]
     [IsLocalRing A] [Algebra R A] (φ : A →ₐ[R] R⟦X⟧) : IsLocalHom φ := by
+  have : Nontrivial R := (algebraMap R A).domain_nontrivial
   have : IsLocalHom ((constantCoeff (R := R)).comp (φ : A →+* R⟦X⟧)) :=
     .of_surjective _ fun c ↦ ⟨algebraMap R A c, by simp⟩
   have := isLocalHom_of_comp (φ : A →+* R⟦X⟧) (constantCoeff (R := R))
@@ -95,16 +99,6 @@ end AlgHom
 
 variable {k A : Type*} [Field k] [CommRing A] [IsLocalRing A] [Algebra k A]
 
-/-- If `k` is the residue field of `A`, reduction modulo `𝔪` is an augmentation `ρ : A → k` with
-kernel `𝔪`. -/
-private theorem exists_augmentation (hk : Function.Surjective (algebraMap k (ResidueField A))) :
-    ∃ ρ : A →ₐ[k] k, ∀ a, ρ a = 0 ↔ a ∈ maximalIdeal A := by
-  let e : k ≃ₐ[k] ResidueField A := .ofBijective (Algebra.ofId k (ResidueField A))
-    ⟨(algebraMap k (ResidueField A)).injective, hk⟩
-  refine ⟨e.symm.toAlgHom.comp (IsScalarTower.toAlgHom k A (ResidueField A)), fun a ↦ ?_⟩
-  rw [← residue_eq_zero_iff, ← ResidueField.algebraMap_eq]
-  simp
-
 /-- **Tangent vectors are first-order curves.** Let `A` be a local algebra over a field `k` with
 residue field `k`. Every functional `v` on `𝔪 ⧸ 𝔪 ^ 2` is the `ε`-part, on `𝔪`, of a `k`-algebra
 homomorphism `A → k[ε]`. -/
@@ -113,21 +107,26 @@ theorem IsLocalRing.exists_algHom_dualNumber_eq_inr
     (v : Module.Dual k (CotangentSpace A)) :
     ∃ φ : A →ₐ[k] DualNumber k, ∀ a : maximalIdeal A,
       φ a = TrivSqZeroExt.inr (v ((maximalIdeal A).toCotangent a)) := by
-  obtain ⟨ρ, hρ⟩ := exists_augmentation hk
-  -- `d a = v [a - ρ a]` is a derivation over `ρ` extending `v`.
+  obtain ⟨ρ, hρ⟩ := exists_algHom_ker_eq_maximalIdeal hk
   let e : (RingHom.ker (ρ : A →+* k)).Cotangent →ₗ[k] CotangentSpace A :=
-    Ideal.mapCotangent _ _ (AlgHom.id k A) fun a ha ↦ (hρ a).mp ha
-  let d : A →ₗ[k] k := v ∘ₗ e ∘ₗ ρ.kerCotangentMap
-  have hmul (a b : A) : d (a * b) = ρ a * d b + ρ b * d a := by
-    simp only [d, LinearMap.comp_apply, AlgHom.kerCotangentMap_mul, map_add, map_smul, smul_eq_mul]
-  have h1 : d 1 = 0 := by simpa using hmul 1 1
-  have hd (a : maximalIdeal A) : d a = v ((maximalIdeal A).toCotangent a) :=
-    congrArg (v ∘ₗ e) (ρ.kerCotangentMap_coe ⟨a, (hρ a).mpr a.property⟩)
-  refine ⟨.ofLinearMap ((TrivSqZeroExt.inlAlgHom k k k).toLinearMap ∘ₗ ρ.toLinearMap +
-    TrivSqZeroExt.inrHom k k ∘ₗ d) ?_ fun a b ↦ ?_, fun a ↦ ?_⟩
-  · ext <;> simp [h1]
-  · ext <;> simp [hmul, mul_comm (d a)]
-  · ext <;> simp [(hρ a).mpr a.property, hd]
+    Ideal.mapCotangent _ _ (AlgHom.id k A) hρ.le
+  -- `v` as a functional on `ker ρ`, semilinear because `A` acts on cotangent vectors through `ρ`.
+  let l : RingHom.ker (ρ : A →+* k) →ₛₗ[(ρ : A →+* k)] k :=
+    { toFun a := v (e (Ideal.toCotangent _ a))
+      map_add' a b := by simp only [map_add]
+      map_smul' a b := by
+        rw [map_smul, ρ.smul_cotangent_ker, map_smul, map_smul, RingHom.coe_coe] }
+  have ho : (Algebra.ofId k k).comp ρ = ρ := AlgHom.ext fun _ ↦ rfl
+  refine ⟨TauCeti.tangentDualLift ho l, fun a ↦ ?_⟩
+  have ha : (a : A) ∈ RingHom.ker (ρ : A →+* k) := hρ.ge a.property
+  have hl : l ⟨a, ha⟩ = v ((maximalIdeal A).toCotangent a) := by
+    simp only [l, LinearMap.coe_mk, AddHom.coe_mk]
+    exact congrArg v ((Ideal.mapCotangent_toCotangent _ _ (AlgHom.id k A) hρ.le ⟨a, ha⟩).trans
+      (congrArg _ (Subtype.ext (AlgHom.id_apply (R := k) (a : A)))))
+  ext
+  · rw [TauCeti.tangentDualLift_fst, TrivSqZeroExt.fst_inr]
+    exact RingHom.mem_ker.mp ha
+  · rw [TauCeti.tangentDualLift_snd_of_mem_ker ho l ha, hl, TrivSqZeroExt.snd_inr]
 
 /-- **Formally smooth points are curve-spanned, one vector at a time.** Let `A` be a formally
 smooth local algebra over a field `k` with residue field `k`. Every functional on `𝔪 ⧸ 𝔪 ^ 2` is

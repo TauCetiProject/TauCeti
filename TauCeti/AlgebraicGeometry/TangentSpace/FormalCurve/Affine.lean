@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.TangentSpace.Differential
 public import TauCeti.AlgebraicGeometry.TangentSpace.FormalCurve.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 
 /-!
 # Formal curves in affine schemes
@@ -19,6 +20,8 @@ computed: the curves are the tuples of power series that satisfy the equations.
 
 ## Main declarations
 
+* `AlgHom.curveDerivative_kernelPointDifferential`: the derivative of a formal curve takes the
+  differential of `a` to the linear coefficient of the image of `a`.
 * `TauCeti.AlgebraicGeometry.mem_formalCurveDerivatives_kernelPoint_iff`: the derivatives of formal
   curves at `ρ`, in terms of homomorphisms `A → k⟦X⟧`.
 * `TauCeti.AlgebraicGeometry.exists_mem_formalCurveDerivatives_kernelPoint`: every homomorphism
@@ -61,11 +64,12 @@ private theorem exists_algHom_stalk_comp_eq (φ : A →ₐ[k] k⟦X⟧)
     StructureSheaf.isScalarTower_stalk_Spec k (.of A) x
   refine ⟨IsLocalization.liftAlgHom (M := x.asIdeal.primeCompl) (f := φ) hunit,
     AlgHom.ext fun a ↦ ?_⟩
-  exact (congrArg _ (hi a).symm).trans (IsLocalization.lift_eq hunit a)
+  rw [AlgHom.comp_apply, ← hi]
+  exact (IsLocalization.liftAlgHom_apply (hf := hunit) _).trans (IsLocalization.lift_eq hunit a)
 
 /-- The derivative of a formal curve `ψ : 𝒪_{Spec A, ρ} → k⟦X⟧` takes the differential of `a` to
 the linear coefficient of the image of `a`. -/
-theorem curveDerivative_kernelPointDifferential
+theorem _root_.AlgHom.curveDerivative_kernelPointDifferential
     (ψ : (Spec (.of A)).presheaf.stalk ρ.kernelPoint →ₐ[k] k⟦X⟧) (a : A) :
     ψ.curveDerivative (ρ.kernelPointDifferential a) =
       coeff 1 (ψ (StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint a)) := by
@@ -87,7 +91,7 @@ theorem exists_mem_formalCurveDerivatives_kernelPoint {ρ : A →ₐ[k] k} (φ :
       ∀ a, v (ρ.kernelPointDifferential a) = coeff 1 (φ a) := by
   obtain ⟨ψ, rfl⟩ := exists_algHom_stalk_comp_eq ρ φ hφ
   exact ⟨ψ.curveDerivative, mem_formalCurveDerivatives_iff.mpr ⟨ψ, rfl⟩,
-    curveDerivative_kernelPointDifferential ρ ψ⟩
+    ρ.curveDerivative_kernelPointDifferential ψ⟩
 
 /-- **Formal curves in an affine scheme.** A tangent vector `v` of `Spec A` at the rational point
 `ρ` is the derivative of a formal curve exactly when there is a `k`-algebra homomorphism
@@ -102,7 +106,7 @@ theorem mem_formalCurveDerivatives_kernelPoint_iff {ρ : A →ₐ[k] k}
   · rw [mem_formalCurveDerivatives_iff]
     rintro ⟨ψ, rfl⟩
     refine ⟨ψ.comp (StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint), fun a ↦ ?_,
-      curveDerivative_kernelPointDifferential ρ ψ⟩
+      ρ.curveDerivative_kernelPointDifferential ψ⟩
     have h0 := ψ.constantCoeff_apply_eq_zero_of_mem_maximalIdeal
       ((ρ.toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff (a - algebraMap k A (ρ a))).mpr (by simp))
     rw [map_sub, AlgHom.commutes, map_sub, AlgHom.commutes, map_sub, sub_eq_zero] at h0

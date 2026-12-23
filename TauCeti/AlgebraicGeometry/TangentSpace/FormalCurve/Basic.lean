@@ -86,6 +86,13 @@ theorem formalDiscStalkEquiv_symm_apply (f : k⟦X⟧) :
         (formalDiscOrigin k) f :=
   congrFun (StructureSheaf.coe_toStalkAlgHom k (CommRingCat.of k⟦X⟧) (formalDiscOrigin k)) f
 
+/-- `formalDiscStalkEquiv` takes the germ of a power series at the origin to the power series. -/
+@[simp]
+theorem formalDiscStalkEquiv_toStalk (f : k⟦X⟧) :
+    formalDiscStalkEquiv k (_root_.AlgebraicGeometry.StructureSheaf.toStalk
+      (CommRingCat.of k⟦X⟧) (formalDiscOrigin k) f) = f := by
+  rw [← formalDiscStalkEquiv_symm_apply, AlgEquiv.apply_symm_apply]
+
 /-- The tangent vector `∂/∂X` of the formal disc `Spec k⟦X⟧` at its origin. -/
 def formalDiscTangentVector :
     Module.Dual k (ZariskiCotangentSpace (Spec (.of k⟦X⟧)) (formalDiscOrigin k)) :=
@@ -160,6 +167,9 @@ theorem exists_formalCurve_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] k�
       ((congrArg (X.fromSpecStalk x) Spec_closedPoint).trans X.fromSpecStalk_closedPoint)
   have hγ : γ.IsOver (Spec (.of k)) := ⟨by
     rw [Category.assoc, Scheme.fromSpecStalk_comp_over, ← Spec.map_comp, specOverSpec_over]
+    -- The composite of `CommRingCat.ofHom (algebraMap k _)` with `f` is, by definition, `ofHom` of
+    -- the composite ring homomorphism. `CommRingCat.ofHom_comp` does not rewrite here, because the
+    -- stalk is the carrier of a colimit in `CommRingCat` and not syntactically of the form `.of _`.
     exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) φ.comp_algebraMap⟩
   refine ⟨γ, hγ, h, AlgHom.ext fun a ↦ (formalDiscStalkEquiv k).symm.injective ?_⟩
   let t : .of k⟦X⟧ ⟶ (Spec (.of k⟦X⟧)).presheaf.stalk (formalDiscOrigin k) :=
@@ -238,7 +248,7 @@ end Functoriality
 /-! ### Nilpotent and smooth points -/
 
 /-- Vectors in the curve span kill the classes of nilpotent germs, because `k⟦X⟧` is reduced. -/
-theorem apply_toCotangent_eq_zero_of_mem_formalCurveSpan
+theorem apply_toCotangent_eq_zero_of_mem_formalCurveSpan_of_isNilpotent
     {v : Module.Dual k (ZariskiCotangentSpace X x)} (hv : v ∈ formalCurveSpan k X x)
     {a : maximalIdeal (X.presheaf.stalk x)} (ha : IsNilpotent (a : X.presheaf.stalk x)) :
     v (Ideal.toCotangent _ a) = 0 := by
@@ -258,7 +268,7 @@ theorem formalCurveSpan_eq_bot
     formalCurveSpan k X x = ⊥ := by
   refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ LinearMap.ext fun w ↦ ?_
   obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ w
-  exact apply_toCotangent_eq_zero_of_mem_formalCurveSpan hv (h a a.property)
+  exact apply_toCotangent_eq_zero_of_mem_formalCurveSpan_of_isNilpotent hv (h a a.property)
 
 /-- At a `k`-rational point whose local ring is formally smooth over `k`, every tangent vector is
 the derivative of a single formal curve. -/

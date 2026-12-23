@@ -35,6 +35,8 @@ case).
   cotangent spaces over `IsLocalRing.ResidueField.map`, respecting identity and composition.
 * `IsLocalRing.cotangentSpaceMap_surjective`: a surjective local ring homomorphism induces a
   surjective map of cotangent spaces.
+* `IsLocalRing.isScalarTower_residueField_cotangentSpace`: the action of `k` on the cotangent space
+  of a local `k`-algebra factors through the residue field.
 * `AlgHom.cotangentSpaceMap`: a local homomorphism of local `k`-algebras induces a `k`-linear map
   between cotangent spaces, respecting identity and composition, surjective or bijective when the
   homomorphism is.
@@ -156,6 +158,12 @@ section AlgHom
 variable {k A B C : Type*} [CommRing k] [CommRing A] [IsLocalRing A] [Algebra k A]
   [CommRing B] [IsLocalRing B] [Algebra k B] [CommRing C] [IsLocalRing C] [Algebra k C]
 
+/-- The action of the base ring on the cotangent space of a local `k`-algebra factors through the
+residue field. -/
+instance isScalarTower_residueField_cotangentSpace :
+    IsScalarTower k (ResidueField A) (CotangentSpace A) :=
+  .to₁₃₄ k A _ _
+
 /-- A local homomorphism of local `k`-algebras induces a `k`-linear map between their cotangent
 spaces. It is `IsLocalRing.cotangentSpaceMap` of the underlying ring homomorphism, with the
 semilinearity over the residue fields replaced by linearity over `k`. -/
@@ -199,21 +207,9 @@ theorem _root_.AlgHom.cotangentSpaceMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ
 /-- A surjective local homomorphism of local `k`-algebras is surjective on cotangent spaces. -/
 theorem _root_.AlgHom.cotangentSpaceMap_surjective {φ : A →ₐ[k] B} [IsLocalHom φ]
     (hφ : Function.Surjective φ) : Function.Surjective φ.cotangentSpaceMap := by
-  intro v
-  obtain ⟨⟨b, hb⟩, rfl⟩ := Ideal.toCotangent_surjective _ v
-  obtain ⟨a, rfl⟩ := hφ b
-  exact ⟨Ideal.toCotangent _ ⟨a, fun ha ↦ hb (ha.map φ)⟩, by simp⟩
-
-/-- An isomorphism of local `k`-algebras is bijective on cotangent spaces. -/
-theorem _root_.AlgHom.cotangentSpaceMap_bijective {φ : A →ₐ[k] B} [IsLocalHom φ]
-    (hφ : Function.Bijective φ) : Function.Bijective φ.cotangentSpaceMap := by
-  let e := AlgEquiv.ofBijective φ hφ
-  have : IsLocalHom (e.symm : B →ₐ[k] A) := ⟨fun b hb ↦ (isUnit_map_iff e.symm b).mp hb⟩
-  refine ⟨Function.LeftInverse.injective (g := (e.symm : B →ₐ[k] A).cotangentSpaceMap) fun v ↦ ?_,
-    AlgHom.cotangentSpaceMap_surjective hφ.surjective⟩
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
-  have ha : e.symm (φ a) = a := e.symm_apply_apply _
-  simp [ha]
+  rw [show ⇑φ.cotangentSpaceMap = IsLocalRing.cotangentSpaceMap (φ : A →+* B) from
+    funext φ.cotangentSpaceMap_apply]
+  exact IsLocalRing.cotangentSpaceMap_surjective hφ
 
 end AlgHom
 
@@ -245,6 +241,16 @@ theorem cotangentSpaceEquiv_toLinearMap {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] (σ : R ≃+* S) :
     (cotangentSpaceEquiv σ).toLinearMap = cotangentSpaceMap (σ : R →+* S) :=
   LinearEquiv.toLinearMap_ofLinearMap _ _ _ _
+
+/-- An isomorphism of local `k`-algebras is bijective on cotangent spaces. -/
+theorem _root_.AlgHom.cotangentSpaceMap_bijective {k A B : Type*} [CommRing k] [CommRing A]
+    [IsLocalRing A] [Algebra k A] [CommRing B] [IsLocalRing B] [Algebra k B] {φ : A →ₐ[k] B}
+    [IsLocalHom φ] (hφ : Function.Bijective φ) : Function.Bijective φ.cotangentSpaceMap := by
+  let σ : A ≃+* B := .ofBijective (φ : A →+* B) hφ
+  rw [show ⇑φ.cotangentSpaceMap = cotangentSpaceEquiv σ from funext fun v ↦ ?_]
+  · exact (cotangentSpaceEquiv σ).bijective
+  · rw [φ.cotangentSpaceMap_apply, ← LinearEquiv.coe_toLinearMap, cotangentSpaceEquiv_toLinearMap]
+    exact cotangentSpaceMap_congr_apply (RingHom.ext fun _ ↦ rfl) v
 
 /-- On `Ideal.toCotangent` representatives, `cotangentSpaceEquiv` acts by applying `σ`. -/
 @[simp]

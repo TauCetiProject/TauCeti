@@ -108,18 +108,12 @@ lemma cotangentMap_one : cotangentMap R A 1 = 0 := by
 /-- On the augmentation ideal, the cotangent map is the quotient map. -/
 @[simp]
 lemma cotangentMap_augmentation (x : AugmentationIdeal R A) :
-    cotangentMap R A (x : A) = (AugmentationIdeal R A).toCotangent x := by
-  rw [cotangentMap_apply]
-  have hx : counit (R := R) (x : A) = 0 := by
-    exact x.prop
-  apply (AugmentationIdeal R A).toCotangent.congr_arg
-  ext
-  simp [hx]
+    cotangentMap R A (x : A) = (AugmentationIdeal R A).toCotangent x :=
+  (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_coe x
 
 /-- Every element of the cotangent space is the cotangent class of some element. -/
-lemma cotangentMap_surjective : Function.Surjective (cotangentMap R A) := fun c ↦ by
-  obtain ⟨a, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective c
-  exact ⟨a, cotangentMap_augmentation R A a⟩
+lemma cotangentMap_surjective : Function.Surjective (cotangentMap R A) :=
+  (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_surjective
 
 /-- The cotangent displacement of a product satisfies the Leibniz rule for the
 action through the counit. -/

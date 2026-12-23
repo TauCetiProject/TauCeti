@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 
@@ -110,12 +110,6 @@ end AlgebraicGeometry.Scheme.Hom
 namespace TauCeti.AlgebraicGeometry
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] {x : X}
-
-/-- The action of the base field on the Zariski cotangent space factors through the residue
-field. -/
-instance isScalarTower_residueField_zariskiCotangentSpace :
-    IsScalarTower k (ResidueField (X.presheaf.stalk x)) (ZariskiCotangentSpace X x) :=
-  .to₁₃₄ k (X.presheaf.stalk x) _ _
 
 /-- At a point with residue field `k`, the Zariski tangent space, which is the dual of
 `𝔪_x ⧸ 𝔪_x ^ 2` over the residue field, is its dual over `k`. -/

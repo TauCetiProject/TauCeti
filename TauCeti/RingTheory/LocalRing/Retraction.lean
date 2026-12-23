@@ -23,6 +23,8 @@ is the residue field of `R`, has residue field `k`.
 * `AlgHom.maximalIdeal_eq_map_sup_ker`: `𝔪_A = 𝔪_R A + ker g`, for local rings `R` and `A`.
 * `AlgHom.bijective_algebraMap_residueField_tensor`: the residue field of the closed fibre
   `k ⊗[R] A` is `k`.
+* `IsLocalRing.exists_algHom_ker_eq_maximalIdeal`: over a field `k`, a local algebra with residue
+  field `k` has a retraction to `k` with kernel the maximal ideal.
 -/
 
 public section
@@ -75,3 +77,15 @@ theorem bijective_algebraMap_residueField_tensor (g : A →ₐ[R] R)
   simp [ι]
 
 end AlgHom
+
+/-- If a field `k` is the residue field of a local `k`-algebra `A`, reduction modulo the maximal
+ideal is a retraction `A →ₐ[k] k` with kernel the maximal ideal. -/
+theorem IsLocalRing.exists_algHom_ker_eq_maximalIdeal {k A : Type*} [Field k] [CommRing A]
+    [IsLocalRing A] [Algebra k A] (hk : Function.Surjective (algebraMap k (ResidueField A))) :
+    ∃ ρ : A →ₐ[k] k, RingHom.ker (ρ : A →+* k) = maximalIdeal A := by
+  let e : k ≃ₐ[k] ResidueField A := .ofBijective (Algebra.ofId k (ResidueField A))
+    ⟨(algebraMap k (ResidueField A)).injective, hk⟩
+  refine ⟨e.symm.toAlgHom.comp (IsScalarTower.toAlgHom k A (ResidueField A)),
+    Ideal.ext fun a ↦ ?_⟩
+  rw [← residue_eq_zero_iff, ← ResidueField.algebraMap_eq]
+  simp

@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
-public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
-import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
+public import TauCeti.AlgebraicGeometry.TangentSpace.Map
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.Localization
 
@@ -39,7 +39,8 @@ which is equal to it but not by definition.
 * `AlgHom.kernelPointDifferential_surjective`: every cotangent vector is a differential.
 * `AlgHom.dual_ext_kernelPointDifferential`: a tangent vector is determined by its values on the
   differentials of algebra generators.
-* `AlgHom.algebraMap_residueField_kernelPoint_surjective`: the residue field at `ρ` is `k`.
+* `AlgHom.tangentMap_specMap_kernelPointDifferential`: the tangent map of `Spec g`, evaluated
+  on differentials.
 -/
 
 public section
@@ -60,7 +61,9 @@ variable {k A : Type u} [CommRing k] [IsDomain k] [CommRing A] [Algebra k A] (ρ
 theorem toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff (a : A) :
     StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint a ∈
       maximalIdeal ((Spec (.of A)).presheaf.stalk ρ.kernelPoint) ↔ ρ a = 0 := by
-  rw [StructureSheaf.toStalkAlgHom_mem_maximalIdeal_iff, kernelPoint_asIdeal]
+  rw [StructureSheaf.coe_toStalkAlgHom]
+  refine (StructureSheaf.toStalk_mem_maximalIdeal_iff (R := .of A) ρ.kernelPoint a).trans ?_
+  rw [kernelPoint_asIdeal]
   exact RingHom.mem_ker
 
 /-- Taking germs identifies the cotangent space `ker ρ ⧸ (ker ρ) ^ 2` with the Zariski cotangent
@@ -100,21 +103,32 @@ theorem kernelPointDifferential_mul (a b : A) :
       ρ a • ρ.kernelPointDifferential b + ρ b • ρ.kernelPointDifferential a := by
   simp only [kernelPointDifferential, LinearMap.comp_apply, kerCotangentMap_mul, map_add, map_smul]
 
+/-- **Tangent maps in coordinates.** For `g : A →ₐ[k] B` and a rational point `ρ` of `Spec B`, the
+tangent map of `Spec g : Spec B ⟶ Spec A` at `ρ` takes a tangent vector `v` to the vector whose
+value on the differential of `a : A` is the value of `v` on the differential of `g a`. -/
+theorem tangentMap_specMap_kernelPointDifferential {B : Type u} [CommRing B] [Algebra k B]
+    (g : A →ₐ[k] B) (ρ : B →ₐ[k] k)
+    (h : Spec.map (CommRingCat.ofHom g.toRingHom) ρ.kernelPoint = (ρ.comp g).kernelPoint)
+    (v : Module.Dual k (ZariskiCotangentSpace (Spec (.of B)) ρ.kernelPoint)) (a : A) :
+    (Spec.map (CommRingCat.ofHom g.toRingHom)).tangentMap k h v
+        ((ρ.comp g).kernelPointDifferential a) = v (ρ.kernelPointDifferential (g a)) := by
+  let x := a - algebraMap k A (ρ (g a))
+  have hx : (Spec.map (CommRingCat.ofHom g.toRingHom)).stalkAlgHom k h
+      (StructureSheaf.toStalkAlgHom k (.of A) (ρ.comp g).kernelPoint x) =
+        StructureSheaf.toStalkAlgHom k (.of B) ρ.kernelPoint (g x) := by
+    rw [StructureSheaf.coe_toStalkAlgHom, StructureSheaf.coe_toStalkAlgHom]
+    exact congr($(Scheme.Hom.toRingHom_stalkAlgHom k _ h) _).trans
+      congr($(StructureSheaf.stalkMap_toStalk_of_eq (CommRingCat.ofHom g.toRingHom)
+        ρ.kernelPoint h.symm) x)
+  rw [(ρ.comp g).kernelPointDifferential_eq_toCotangent a
+      (g := ⟨_, ((ρ.comp g).toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff x).mpr
+        (by simp [x])⟩) rfl, Scheme.Hom.tangentMap_apply_toCotangent]
+  exact congrArg v (ρ.kernelPointDifferential_eq_toCotangent (g a)
+    (hx.trans (by simp [x]))).symm
+
 end Domain
 
 variable {k A : Type u} [Field k] [CommRing A] [Algebra k A] (ρ : A →ₐ[k] k)
-
-/-- The residue field of `Spec A` at the rational point `ρ` is `k`. -/
-theorem algebraMap_residueField_kernelPoint_surjective :
-    Function.Surjective (algebraMap k ((Spec (.of A)).residueField ρ.kernelPoint)) := by
-  refine Scheme.algebraMap_residueField_surjective_of_section
-    (p := Spec.map (CommRingCat.ofHom (ρ : A →+* k))) ?_ ?_
-  · rw [specOverSpec_over]
-    exact ρ.specSplitEpi_section ▸ ρ.specSplitEpi.id
-  · refine PrimeSpectrum.ext ?_
-    rw [kernelPoint_asIdeal, RingHom.ker, ← IsLocalRing.maximalIdeal_eq_bot]
-    -- `Spec.map` of a ring homomorphism is contraction of prime ideals, by definition.
-    rfl
 
 private theorem kerCotangentGerm_bijective : Function.Bijective ρ.kerCotangentGerm := by
   let p := RingHom.ker (ρ : A →+* k)
@@ -128,7 +142,8 @@ private theorem kerCotangentGerm_bijective : Function.Bijective ρ.kerCotangentG
   · exact LinearEquiv.bijective _
   · funext c
     obtain ⟨a, rfl⟩ := p.toCotangent_surjective c
-    rw [Ideal.cotangentLocalizationEquiv_toCotangent]
+    rw [kerCotangentGerm, Ideal.mapCotangent_toCotangent,
+      Ideal.cotangentLocalizationEquiv_toCotangent]
     exact congrArg _ (Subtype.ext ((congrFun (StructureSheaf.coe_toStalkAlgHom k (.of A) _) _).trans
       (StructureSheaf.algebraMap_stalk_Spec_apply (.of A) _ _).symm))
 

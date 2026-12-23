@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
+public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 public import TauCeti.RingTheory.Ideal.Cotangent.Localization
 
 /-!
@@ -121,14 +122,6 @@ theorem kernelCotangentLinearEquivZariski_toCotangent (a : RingHom.ker (f : H �
             exact a.property⟩ :=
   Ideal.cotangentLocalizationEquiv_toCotangent (RingHom.ker (f : H →+* k))
     ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) a
-
-/-- The ground-field action on the Zariski cotangent space factors through the residue field. -/
-instance isScalarTower_zariskiCotangentSpace :
-    IsScalarTower k
-      (IsLocalRing.ResidueField ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)))
-      (TauCeti.AlgebraicGeometry.ZariskiCotangentSpace
-        (Spec (CommRingCat.of H)) (kernelPoint f)) :=
-  IsScalarTower.to₁₃₄ k ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) _ _
 
 /-- The cotangent space of an augmentation kernel and the Zariski cotangent space at its point
 have the same dimension over the ground field. -/
