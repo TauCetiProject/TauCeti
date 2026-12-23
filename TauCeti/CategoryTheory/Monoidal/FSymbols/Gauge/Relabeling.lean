@@ -108,6 +108,11 @@ theorem reindex_refl (g : N.gaugeGroup R) : reindex (Equiv.refl N) g = g := by
   rw [reindex_apply, reindexGL_congr g (h a) (h b) (h c), finCongr_refl,
     _root_.Equiv.reindexGL_refl, MulEquiv.refl_apply]
 
+/-- Transport along the identity, as the unit of the group of automorphisms, does nothing. -/
+@[simp]
+theorem reindex_one (g : N.gaugeGroup R) : reindex (1 : N.Equiv N) g = g := by
+  rw [Equiv.one_def, reindex_refl]
+
 /-- Transport along a composite is the composite of the transports. -/
 @[simp]
 theorem reindex_reindex (σ : N.Equiv N') (τ : N'.Equiv N'') (g : N.gaugeGroup R) :
@@ -123,11 +128,13 @@ theorem reindex_reindex (σ : N.Equiv N') (τ : N'.Equiv N'') (g : N.gaugeGroup 
 /-- Relabelings act on normalized gauges by group automorphisms. -/
 instance instMulDistribMulAction : MulDistribMulAction (N.Equiv N) (N.gaugeGroup R) where
   smul σ g := reindex σ g
-  one_smul g := reindex_refl g
+  one_smul g := reindex_one g
   mul_smul σ τ g := (reindex_reindex τ σ g).symm
   smul_one σ := map_one (reindex σ)
   smul_mul σ g h := map_mul (reindex σ) g h
 
+/-- The action of an automorphism of the fusion rules on gauges is transport along it. -/
+@[simp]
 theorem smul_eq_reindex (σ : N.Equiv N) (g : N.gaugeGroup R) : σ • g = reindex σ g := (rfl)
 
 end Semiring
@@ -198,8 +205,8 @@ theorem smul_eq (x : N.RelabelingGaugeGroup R) (P : FSymbols R N) :
 /-- The joint action of relabelings and gauges on F-symbols is a group action. -/
 instance instMulActionFSymbols : MulAction (N.RelabelingGaugeGroup R) (FSymbols R N) where
   one_smul P := by
-    rw [smul_eq, SemidirectProduct.one_left, SemidirectProduct.one_right, Equiv.one_def,
-      FSymbols.reindex_refl, one_smul]
+    rw [smul_eq, SemidirectProduct.one_left, SemidirectProduct.one_right,
+      FSymbols.reindex_one, one_smul]
   mul_smul x y P := by
     rw [smul_eq, smul_eq, smul_eq, SemidirectProduct.mul_left, SemidirectProduct.mul_right,
       MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
@@ -210,8 +217,8 @@ instance instMulActionFSymbols : MulAction (N.RelabelingGaugeGroup R) (FSymbols 
 @[simp]
 theorem inl_smul (g : N.gaugeGroup R) (P : FSymbols R N) :
     (SemidirectProduct.inl g : N.RelabelingGaugeGroup R) • P = g • P := by
-  rw [smul_eq, SemidirectProduct.left_inl, SemidirectProduct.right_inl, Equiv.one_def,
-    FSymbols.reindex_refl]
+  rw [smul_eq, SemidirectProduct.left_inl, SemidirectProduct.right_inl,
+    FSymbols.reindex_one]
 
 /-- An automorphism of the fusion rules, as an element of the combined group, acts by
 relabeling. -/

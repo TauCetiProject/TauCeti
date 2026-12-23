@@ -391,6 +391,11 @@ theorem reindex_refl (P : FSymbols R N) : P.reindex (FusionRules.Equiv.refl N) =
   ext a b c d ⟨e, i, j⟩ ⟨f, k, l⟩
   rfl
 
+/-- Relabeling along the identity, as the unit of the group of automorphisms, does nothing. -/
+@[simp]
+theorem reindex_one (P : FSymbols R N) : P.reindex (1 : N.Equiv N) = P := by
+  rw [FusionRules.Equiv.one_def, reindex_refl]
+
 /-- Relabeling along a composite is the composite of the relabelings. -/
 @[simp]
 theorem reindex_reindex (σ : N.Equiv N') (τ : N'.Equiv N'') (P : FSymbols R N) :
@@ -410,9 +415,11 @@ theorem reindex_reindex_symm (σ : N.Equiv N') (P : FSymbols R N') :
 /-- Automorphisms of the fusion rules act on F-symbols by relabeling. -/
 instance instMulActionEquiv : MulAction (N.Equiv N) (FSymbols R N) where
   smul σ P := P.reindex σ
-  one_smul P := P.reindex_refl
+  one_smul P := P.reindex_one
   mul_smul σ τ P := (P.reindex_reindex τ σ).symm
 
+/-- The action of an automorphism of the fusion rules is relabeling along it. -/
+@[simp]
 theorem smul_eq_reindex (σ : N.Equiv N) (P : FSymbols R N) : σ • P = P.reindex σ := (rfl)
 
 /-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. -/
