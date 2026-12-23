@@ -14,6 +14,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Leibniz
 import TauCeti.NumberTheory.EulerPolynomials.Bernoulli
 import TauCeti.NumberTheory.EulerPolynomials.EulerNumbers
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Fourier series of the Euler polynomials and Dirichlet beta values
@@ -24,9 +25,9 @@ For `n ≥ 1` and `0 ≤ x ≤ 1` the Euler polynomials have the Fourier series
 They follow from the Fourier series of the Bernoulli polynomials on `[0, 1]`
 (`hasSum_one_div_nat_pow_mul_sin`, `hasSum_one_div_nat_pow_mul_cos`) and the expression
 `Eₙ(x) = 2^{n+1}/(n+1) (B_{n+1}((x+1)/2) - B_{n+1}(x/2))`
-(`Polynomial.euler_eq_bernoulli`): in the difference of the two Bernoulli series the shift of the
-argument by a half period multiplies the `m`-th term by `(-1)ᵐ`, so the even terms cancel and the
-odd terms double.
+(`Polynomial.aeval_euler_eq_bernoulli`): in the difference of the two Bernoulli series the shift
+of the argument by a half period multiplies the `m`-th term by `(-1)ᵐ`, so the even terms cancel
+and the odd terms double (`TauCeti.hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul`).
 
 At `x = 1/2`, where `sin((2k+1)π/2) = (-1)ᵏ` and `E_{2n}(1/2) = 𝐄_{2n}/2^{2n}`
 (`TauCeti.eulerNumber_eq_two_pow_mul_euler_eval`), the sine series gives the values `β(2n+1)` of
@@ -60,6 +61,18 @@ Since these beta values tend to `1`, the signed Euler numbers grow like
   D. W. Lozier, R. F. Boisvert and C. W. Clark (eds.), *NIST Handbook of Mathematical
   Functions*, Cambridge University Press, 2010, 24.8.4 and 24.8.5, p. 592, and 24.11.3, p. 593.
 * L. Comtet, *Advanced Combinatorics*, D. Reidel, 1974, Chapter 1, Exercise 37, p. 89.
+* B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), `COMB/Euler/DirichletBeta.lean`:
+  an earlier formalization of the Dirichlet beta values, `hasSum_dirichletBeta_two_mul_add_one`
+  and `tendsto_sum_range_dirichletBeta_two_mul_add_one`, the same pair of a `HasSum` statement for
+  `n ≥ 1` and a partial-sum statement for every `n` as
+  `hasSum_neg_one_pow_div_odd_pow_eq_eulerNumber` and
+  `tendsto_sum_neg_one_pow_div_odd_pow_eq_eulerNumber` here.
+* B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+  `DLMF/BernoulliEuler/Series.lean` and `DLMF/BernoulliEuler/Asymptotics.lean`: earlier
+  formalizations of DLMF 24.8.4–24.8.5 (`hasSum_sin_odd_eulerFun`, `hasSum_cos_odd_eulerFun`) and
+  24.11.3 (`eulerNumber_two_mul_isEquivalent`). The statements here follow the forms of these
+  results in the Tau Ceti roadmap, and the proofs go through the Bernoulli Fourier series of Mathlib
+  as described above.
 -/
 
 public section
@@ -68,32 +81,6 @@ open Asymptotics Filter Finset Polynomial Real Topology
 open scoped Nat
 
 namespace TauCeti
-
-/-- The Euler polynomials over `ℝ` through the Bernoulli polynomials:
-`Eₙ(x) = 2^{n+1}/(n+1) (B_{n+1}((x+1)/2) - B_{n+1}(x/2))`. -/
-private theorem aeval_euler_eq_bernoulli (n : ℕ) (x : ℝ) :
-    aeval x (euler n) = 2 ^ (n + 1) / (n + 1) *
-      (aeval ((x + 1) / 2) (bernoulli (n + 1)) - aeval (x / 2) (bernoulli (n + 1))) := by
-  rw [euler_eq_bernoulli]
-  simp only [map_mul, map_sub, aeval_C, aeval_comp, map_add, aeval_X, map_one, eq_ratCast]
-  push_cast
-  ring_nf
-
-/-- The odd terms of a series whose `m`-th term carries the factor `(-1)ᵐ - 1`: if
-`∑ₘ ((-1)ᵐ - 1) aₘ = L`, then `∑ₖ a_{2k+1} = -L/2`. -/
-private theorem hasSum_odd_of_hasSum_neg_one_pow_sub_one_mul {a : ℕ → ℝ} {L : ℝ}
-    (h : HasSum (fun m ↦ ((-1) ^ m - 1) * a m) L) :
-    HasSum (fun k : ℕ ↦ a (2 * k + 1)) (-(L / 2)) := by
-  have hinj : Function.Injective fun k : ℕ ↦ 2 * k + 1 := fun i j hij ↦ by simpa using hij
-  have h' := (hinj.hasSum_iff (f := fun m ↦ ((-1) ^ m - 1) * a m) fun m hm ↦ ?_).2 h
-  · convert h'.div_const (-2) using 1
-    · ext k
-      simp only [Function.comp_apply, pow_succ, pow_mul]
-      ring
-    · ring
-  · obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' m
-    · simp [pow_mul]
-    · exact absurd ⟨k, rfl⟩ hm
 
 /-- **Fourier series of the Euler polynomials of even index** (DLMF 24.8.4): for `n ≥ 1` and
 `0 ≤ x ≤ 1`, `∑_{k ≥ 0} sin((2k+1)πx)/(2k+1)^{2n+1} = (-1)ⁿ π^{2n+1}/(4 (2n)!) E_{2n}(x)`. -/
@@ -106,14 +93,14 @@ theorem hasSum_sin_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     (x := (x + 1) / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
   have h2 := hasSum_one_div_nat_pow_mul_sin hn
     (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have h := hasSum_odd_of_hasSum_neg_one_pow_sub_one_mul
+  have h := hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul (R := ℝ)
     (a := fun m : ℕ ↦ Real.sin (m * π * x) / (m : ℝ) ^ (2 * n + 1)) (h1.sub h2 |>.congr_fun ?_)
   · convert h using 1
     · ext k
       push_cast
       ring
     · rw [aeval_euler_eq_bernoulli, Nat.factorial_succ]
-      simp only [eval_map_algebraMap]
+      simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul]
       push_cast
       field_simp
       ring
@@ -121,7 +108,7 @@ theorem hasSum_sin_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     intro m
     have hs : 2 * π * m * ((x + 1) / 2) = m * π * x + m * π := by ring
     have hs' : 2 * π * m * (x / 2) = m * π * x := by ring
-    simp only [hs, hs', Real.sin_add_nat_mul_pi]
+    simp only [hs, hs', Real.sin_add_nat_mul_pi, smul_eq_mul]
     ring
 
 /-- **Fourier series of the Euler polynomials of odd index** (DLMF 24.8.5): for `n ≥ 1` and
@@ -135,7 +122,7 @@ theorem hasSum_cos_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     (x := (x + 1) / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
   have h2 := hasSum_one_div_nat_pow_mul_cos hn
     (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have h := hasSum_odd_of_hasSum_neg_one_pow_sub_one_mul
+  have h := hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul (R := ℝ)
     (a := fun m : ℕ ↦ Real.cos (m * π * x) / (m : ℝ) ^ (2 * n)) (h1.sub h2 |>.congr_fun ?_)
   · convert h using 1
     · ext k
@@ -145,7 +132,7 @@ theorem hasSum_cos_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
       have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
       rw [hm, aeval_euler_eq_bernoulli, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
         Nat.factorial_succ (2 * m + 1)]
-      simp only [eval_map_algebraMap]
+      simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul]
       push_cast
       field_simp
       ring
@@ -153,7 +140,7 @@ theorem hasSum_cos_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     intro m
     have hs : 2 * π * m * ((x + 1) / 2) = m * π * x + m * π := by ring
     have hs' : 2 * π * m * (x / 2) = m * π * x := by ring
-    simp only [hs, hs', Real.cos_add_nat_mul_pi]
+    simp only [hs, hs', Real.cos_add_nat_mul_pi, smul_eq_mul]
     ring
 
 /-- **Sums of reciprocal even powers of the odd integers**: for `n ≥ 1`,
@@ -180,12 +167,11 @@ theorem hasSum_neg_one_pow_div_odd_pow_eq_eulerNumber {n : ℕ} (hn : n ≠ 0) :
       Real.sin_pi_div_two, mul_one]
   · -- `E_{2n}(1/2) = 𝐄_{2n}/2^{2n}`.
     have he : aeval (2⁻¹ : ℝ) (euler (2 * n)) = eulerNumber (2 * n) / 2 ^ (2 * n) := by
+      have h := congrArg (Rat.cast (K := ℝ)) (eulerNumber_eq_two_pow_mul_euler_eval (2 * n))
+      rw [Rat.cast_intCast, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat] at h
       rw [show (2⁻¹ : ℝ) = algebraMap ℚ ℝ 2⁻¹ by simp,
-        aeval_algebraMap_apply_eq_algebraMap_eval, eq_ratCast,
-        ← mul_div_cancel_left₀ ((euler (2 * n)).eval 2⁻¹) (pow_ne_zero (2 * n) two_ne_zero),
-        ← eulerNumber_eq_two_pow_mul_euler_eval]
-      push_cast
-      rfl
+        aeval_algebraMap_apply_eq_algebraMap_eval, eq_ratCast, h]
+      field_simp
     rw [he, pow_succ 4, pow_mul]
     field_simp
     ring
@@ -231,8 +217,8 @@ theorem tendsto_tsum_neg_one_pow_div_odd_pow_nhds_one :
       rw [mul_zero] at h0
       simpa only [hk, ↓reduceIte, Function.comp_def, div_pow, one_pow, mul_one_div] using h0
   · filter_upwards [eventually_ne_atTop 0] with n hn k
-    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, norm_pow, Real.norm_eq_abs,
-      abs_of_pos (by positivity)]
+    simp only [norm_div, norm_pow, norm_neg, norm_one, one_pow, Real.norm_eq_abs]
+    rw [abs_of_pos (by positivity)]
     gcongr
     · linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
     · omega
