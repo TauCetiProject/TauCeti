@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Smooth
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
+public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
 
 /-!
@@ -66,8 +67,9 @@ datum, that is, the action for the quasi-split inner form.
   dominant.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
   `RootPairing.Base.isOfFinAddOrder_hodgeSharp_iff`: `x^♯` is torsion exactly when `δ (x^◇) = 0`.
-* `RootPairing.lift_hodgeSharp_comp`, `RootPairing.Base.smoothAverage_hodgeDiamond_comp_subtype`:
-  the behaviour of the two invariants under restriction of `Γ`.
+* `RootPairing.compMap_hodgeSharp_comp`,
+  `RootPairing.Base.smoothAverage_hodgeDiamond_comp_subtype`: the behaviour of the two invariants
+  under restriction of `Γ`.
 * `RootPairing.Base.hodgeDiamond_neg`: `(-x)^◇ = -w₀ (x^◇)`.
 
 ## References
@@ -142,14 +144,12 @@ theorem ker_hodgeSharp :
 
 /-- **Restricting the action**: the integral Hodge invariant for `Γ` is the image of the one for a
 subgroup, or more generally for a group mapping to `Γ`, in the smaller coinvariants. -/
-theorem lift_hodgeSharp_comp {Γ' : Type*} [Monoid Γ'] (f : Γ' →* Γ) (x : N) :
-    Coinvariants.lift (P.fundamentalGroupRepresentation (μ.comp f))
-      (Coinvariants.mk (P.fundamentalGroupRepresentation μ))
-      (fun σ ↦ LinearMap.ext fun y ↦ by
-        rw [fundamentalGroupRepresentation_comp, LinearMap.comp_apply, MonoidHom.comp_apply,
-          Coinvariants.mk_self_apply]) (P.hodgeSharp (μ.comp f) x) =
+@[simp]
+theorem compMap_hodgeSharp_comp {Γ' : Type*} [Monoid Γ'] (f : Γ' →* Γ) (x : N) :
+    Coinvariants.compMap (P.fundamentalGroupRepresentation μ) f
+      (P.fundamentalGroupRepresentation_comp μ f) (P.hodgeSharp (μ.comp f) x) =
       P.hodgeSharp μ x := by
-  rw [hodgeSharp_apply, Coinvariants.lift_mk, hodgeSharp_apply]
+  rw [hodgeSharp_apply, Coinvariants.compMap_mk, hodgeSharp_apply]
 
 /-- The integral Hodge invariant of `x` is the class of the dominant representative of its Weyl
 orbit. -/
@@ -289,6 +289,7 @@ theorem isOfFinAddOrder_hodgeSharp_iff (x : N) :
 
 /-- **Restricting the action**: averaging the rational Hodge invariant for a compact subgroup `Γ'`
 over `Γ` gives the rational Hodge invariant for `Γ`. -/
+@[simp]
 theorem smoothAverage_hodgeDiamond_comp_subtype (Γ' : Subgroup Γ) [CompactSpace Γ']
     (x : N) :
     ((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
