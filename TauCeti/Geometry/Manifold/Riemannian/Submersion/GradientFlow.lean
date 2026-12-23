@@ -175,14 +175,12 @@ theorem comp_maximalIntegralCurve_of_isMIntegralCurve (hg : ContMDiff J 𝓘(ℝ
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   rw [h.comp_maximalIntegralCurve hg hV, hz]
   -- The prescribed curve relates the unit field on the line to the negative gradient.
-  have hd : MDifferentiable 𝓘(ℝ) J c := fun r ↦ (hc r).mdifferentiableAt
-  have hrel (r : ℝ) : mfderiv 𝓘(ℝ) J c r (1 : ℝ) = (-mgradient J g) (c r) := by
-    rw [(hc r).mfderiv]
-    exact one_smul ℝ ((-mgradient J g) (c r))
+  simp only [isMIntegralCurve_iff_curveVelocity_eq, curveVelocity_apply, forall_and] at hc
+  have hd : MDifferentiable 𝓘(ℝ) J c := hc.1
   funext t
   rw [← flowOf_apply]
   simpa only [flowOf_const, smul_eq_mul, mul_one, zero_add] using
-    (hd.apply_flowOf (contMDiff_neg_mgradient_one hg) hrel
+    (hd.apply_flowOf (contMDiff_neg_mgradient_one hg) hc.2
       ((isCompleteVectorField_const (1 : ℝ)).mem_flowDomain t 0)).symm
 
 /-- **Limits of lifted trajectories project to limits on the base.** If `-grad (g ∘ f)` is
