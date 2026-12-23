@@ -52,6 +52,8 @@ the program relative to every oracle extending those answers.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln`: when the answers are exactly the values
   of an oracle, the values of a program relative to that oracle are exactly the outputs of its
   successful runs.
+* `TauCeti.Oracle.Single.Code.exists_forall_evaln_eq_some_of_computable`: a computable function is
+  computed by a program whose runs have use `0`, whatever answers are supplied.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln_range_map`: the values of a program
   relative to a total oracle are exactly the outputs of its successful runs against the finite
   initial segments of the oracle.
@@ -635,6 +637,18 @@ theorem mem_eval_iff_exists_evaln {O : ℕ →. ℕ} (hσ : ∀ z y, σ z = some
     {c : Code} {y : ℕ} : y ∈ eval O c n ↔ ∃ k d, evaln σ k c n = some d ∧ d.output = y :=
   ⟨exists_evaln_eq_some_of_mem_eval fun z y => (hσ z y).2, fun ⟨_, _, h, hy⟩ =>
     hy ▸ evaln_sound h fun z _ y' hy' => (hσ z y').1 hy'⟩
+
+/-- A computable function is computed by a program that makes no queries. The fuel for each input
+does not depend on the answers supplied. -/
+theorem exists_forall_evaln_eq_some_of_computable {g : ℕ → ℕ} (hg : Computable g) :
+    ∃ c : Code, ∀ n, ∃ k, ∀ σ, evaln σ k c n = some ⟨g n, 0⟩ := by
+  obtain ⟨c, hc⟩ := exists_code_of_computable hg
+  refine ⟨c, fun n => ?_⟩
+  -- the program halts when no answer is supplied, so it makes no query
+  obtain ⟨k, ⟨y, u⟩, hd, rfl⟩ := exists_evaln_eq_some_of_mem_eval (σ := fun _ => none)
+    (O := fun _ => Part.none) (by simp) (hc _ n ▸ Part.mem_some (g n))
+  obtain rfl : u = 0 := Nat.le_zero.1 (evaln_use_le_of_forall_eq_none (fun _ _ => rfl) hd)
+  exact ⟨k, fun σ => evaln_eq_some_of_use_eq_zero σ hd rfl⟩
 
 /-- If `t` computes the address `q` on the everywhere undefined oracle, then at sufficient
 fuel `comp oracle t` looks up `q` with use `q + 1` when the answer is supplied, and fails

@@ -8,7 +8,9 @@ module
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TypeTwo.Basic
 import TauCeti.Computability.SingleOracle.FiniteUse
+import TauCeti.Computability.RecursiveIn
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.TuringDegree
 
 /-!
 # Type-2 computability and the continuity of computable maps
@@ -34,10 +36,15 @@ address `2 z + 1`, which reads the input inside the join.
 
 * `TauCeti.TypeTwo.exists_forall_computesIn_id`: one program computes the identity relative to
   every advice.
-* `TauCeti.TypeTwo.type2Computable_const_iff`: the constant map at a stream is Type-2 computable
-  exactly when the stream is computable.
+* `TauCeti.TypeTwo.exists_forall_computesIn_const`: one program computes every constant map
+  relative to its own value.
 * `TauCeti.TypeTwo.Type2Computable.type2ComputableIn`: relativization, a Type-2 computable map is
   computable relative to every advice.
+* `TauCeti.TypeTwo.Type2ComputableIn.turingReducible`: a map computable relative to `p` sends
+  streams reducible to `p` to streams reducible to `p`.
+* `TauCeti.TypeTwo.type2ComputableIn_const_iff`, `TauCeti.TypeTwo.type2Computable_const_iff`: the
+  constant map at a stream is computable relative to `p` exactly when the stream is Turing reducible
+  to `p`, and without advice exactly when the stream is computable.
 * `TauCeti.TypeTwo.Type2ComputableIn.continuous`: a map computable relative to some advice is
   continuous.
 
@@ -54,6 +61,7 @@ address `2 z + 1`, which reads the input inside the join.
 public section
 
 open TauCeti.Oracle.Single
+open scoped Computability
 
 namespace TauCeti.TypeTwo
 
@@ -99,18 +107,13 @@ theorem exists_forall_computesIn_id : ∃ e : Code, ∀ p, ComputesIn p e fun x 
   exact ⟨Code.comp Code.oracle c, fun p => computesIn_iff.2 fun x n => by
     rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul_add_one]⟩
 
-/-- The constant map at `a` is Type-2 computable, without advice, exactly when `a` is a computable
-stream. -/
-@[simp]
-theorem type2Computable_const_iff {a : ℕ → ℕ} : Type2Computable (fun _ => a) ↔ Computable a := by
-  rw [type2Computable_iff]
-  refine ⟨fun ⟨e, he⟩ => ?_, fun ha => ?_⟩
-  · -- relative to the zero oracle, `e` is an ordinary program for `a`
-    refine Partrec.nat_iff.2 (Nat.Partrec.Code.exists_code.2 ⟨e.toPartrecCode, ?_⟩)
-    rw [Code.eval_toPartrecCode_zero]
-    exact funext fun n => he (fun _ => 0) n
-  · obtain ⟨c, hc⟩ := Code.exists_code_of_computable ha
-    exact ⟨c, fun x n => hc x n⟩
+/-- One program computes every constant map relative to its own value: on the input `n` it reads the
+join at the even address `2 n`, which holds the advice entry `a n`. -/
+theorem exists_forall_computesIn_const : ∃ e : Code, ∀ a : ℕ → ℕ, ComputesIn a e fun _ => a := by
+  obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun n => 2 * n)
+    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp
+  exact ⟨Code.comp Code.oracle c, fun a => computesIn_iff.2 fun x n => by
+    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul]⟩
 
 /-- **Relativization.** A Type-2 computable map is computable relative to every advice stream. -/
 theorem Type2Computable.type2ComputableIn {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F)
@@ -122,6 +125,49 @@ theorem Type2Computable.type2ComputableIn {F : (ℕ → ℕ) → ℕ → ℕ} (h
     funext fun n => (computesIn_iff.1 (hd p) x n).trans (PFun.coe_val x n).symm
   exact type2ComputableIn_iff.2
     ⟨e.subst d, computesIn_iff.2 fun x n => by rw [Code.eval_subst, hjoin x, he x n]⟩
+
+/-- The join of two streams reducible to `f` is reducible to `f`. -/
+theorem join_turingReducible {p x : ℕ → ℕ} {f : ℕ →. ℕ} (hp : (p : ℕ →. ℕ) ≤ᵀ f)
+    (hx : (x : ℕ →. ℕ) ≤ᵀ f) : (join p x : ℕ →. ℕ) ≤ᵀ f := by
+  -- halving the values of `PFun.turingJoin` forgets the side that it records
+  refine RecursiveIn.iff_nat.2 <|
+    ((RecursiveIn.iff_nat.1 (PFun.turingJoin_turingReducible hp hx)).map_primrec
+      (Primrec.nat_iff.1 Primrec.nat_div2)).of_eq fun z => ?_
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z <;> simp [PFun.coe_val]
+
+/-- **Computable maps preserve reducibility to the advice.** A map computable relative to `p` sends
+each stream reducible to `p`, in particular each computable stream, to a stream reducible to `p`. -/
+theorem Type2ComputableIn.turingReducible {p : ℕ → ℕ} {F : (ℕ → ℕ) → ℕ → ℕ} {x : ℕ → ℕ}
+    (hF : Type2ComputableIn p F) (hx : (x : ℕ →. ℕ) ≤ᵀ (p : ℕ →. ℕ)) :
+    (F x : ℕ →. ℕ) ≤ᵀ (p : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := type2ComputableIn_iff.1 hF
+  exact (Code.turingReducible_iff_exists_code.2
+    ⟨e, funext fun n => (computesIn_iff.1 he x n).trans (PFun.coe_val _ n).symm⟩).trans
+    (join_turingReducible .rfl hx)
+
+/-- The constant map at `a` is computable relative to `p` exactly when `a` is Turing reducible to
+`p`. -/
+@[simp]
+theorem type2ComputableIn_const_iff {p a : ℕ → ℕ} :
+    Type2ComputableIn p (fun _ => a) ↔ (a : ℕ →. ℕ) ≤ᵀ (p : ℕ →. ℕ) := by
+  refine ⟨fun h => h.turingReducible .rfl, fun h => ?_⟩
+  obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 h
+  obtain ⟨d, hd⟩ := exists_forall_computesIn_const
+  -- the program `d` turns the oracle `join p x` into the oracle `p`
+  have hjoin (x) : Code.eval (join p x : ℕ →. ℕ) d = (p : ℕ →. ℕ) :=
+    funext fun n => (computesIn_iff.1 (hd p) x n).trans (PFun.coe_val p n).symm
+  exact type2ComputableIn_iff.2
+    ⟨c.subst d, computesIn_iff.2 fun x n => by rw [Code.eval_subst, hjoin x, hc, PFun.coe_val]⟩
+
+/-- The constant map at `a` is Type-2 computable, without advice, exactly when `a` is a computable
+stream. -/
+@[simp]
+theorem type2Computable_const_iff {a : ℕ → ℕ} : Type2Computable (fun _ => a) ↔ Computable a := by
+  refine ⟨fun h => ?_, fun ha => ?_⟩
+  · exact (type2ComputableIn_const_iff.1 (h.type2ComputableIn 0)).partrec_of_oracle
+      fun _ hg => Set.mem_singleton_iff.1 hg ▸ (Computable.const 0).partrec
+  · obtain ⟨c, hc⟩ := Code.exists_code_of_computable ha
+    exact type2Computable_iff.2 ⟨c, fun x n => hc x n⟩
 
 /-- **Computable maps are continuous.** A map computable relative to some advice is continuous. -/
 theorem Type2ComputableIn.continuous {p : ℕ → ℕ} {F : (ℕ → ℕ) → ℕ → ℕ}

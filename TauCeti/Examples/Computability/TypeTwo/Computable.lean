@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.TypeTwo.Computable
-import Mathlib.Computability.Halting
+import TauCeti.Computability.Jump.Basic
 import TauCeti.Examples.Computability.SingleOracle.FiniteUse
 import TauCeti.Examples.Computability.TypeTwo.Basic
 
@@ -29,13 +29,6 @@ open TauCeti.Oracle.Single TauCeti.TypeTwo
 
 namespace TauCeti.Examples.TypeTwo
 
-/-- One program computes every constant map at `a` relative to the advice `a`. -/
-theorem exists_forall_computesIn_const : ∃ e : Code, ∀ a : ℕ → ℕ, ComputesIn a e fun _ => a := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun n => 2 * n)
-    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp
-  exact ⟨Code.comp Code.oracle c, fun a => computesIn_iff.2 fun x n => by
-    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul]⟩
-
 -- With advice allowed to depend on the input, one program would compute every map.
 example : ∃ e : Code, ∀ (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ → ℕ), ∃ p : ℕ → ℕ, ∀ n,
     Code.eval (join p x : ℕ →. ℕ) e n = Part.some (F x n) := by
@@ -49,18 +42,11 @@ example : ¬ ∃ p, Type2ComputableIn p
   fun ⟨_, hp⟩ => not_continuous_zeroTest hp.continuous
 
 -- The constant map at some stream `a` is computable relative to `a`, but not without advice.
-example : ∃ a : ℕ → ℕ, Type2ComputableIn a (fun _ => a) ∧ ¬ Type2Computable fun _ => a := by
-  classical
-  obtain ⟨e, he⟩ := exists_forall_computesIn_const
-  -- the indicator of the halting problem on input `0`
-  let K : Nat.Partrec.Code → Prop := fun c => (c.eval 0).Dom
-  refine ⟨fun n => if K (Denumerable.ofNat _ n) then 1 else 0, type2ComputableIn_iff.2 ⟨e, he _⟩,
-    fun h => ComputablePred.halting_problem 0 ?_⟩
-  have ha := (type2Computable_const_iff.1 h).comp (Computable.encode (α := Nat.Partrec.Code))
-  refine ComputablePred.computable_iff.2 ⟨fun c => (if K c then 1 else 0 : ℕ) == 1, ?_, ?_⟩
-  · exact (Primrec.beq.to_comp.comp ha (Computable.const 1)).of_eq fun c => by simp
-  · funext c
-    by_cases hc : K c <;> simp_all [K]
+example : ∃ a : ℕ → ℕ, Type2ComputableIn a (fun _ => a) ∧ ¬ Type2Computable fun _ => a :=
+  ⟨(∅ : Set ℕ).jump.indicator 1, type2ComputableIn_const_iff.2 .rfl, fun h =>
+    Set.not_computablePred_mem_jump ∅ <| (Set.partrec_oracle_iff _).1 <| by
+      rw [Set.oracle_eq_indicator]
+      exact type2Computable_const_iff.1 h⟩
 
 -- Reading `x 0` and then `x (x 0)` through the join computes `x ↦ (n ↦ x (x 0))`, by one program
 -- for every advice.

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.TypeTwo.AdviceTable
+import TauCeti.Computability.TypeTwo.Interpreter
 
 /-!
 # Regression examples: the advice table
@@ -30,8 +31,9 @@ example (a x : ℕ → ℕ) (n : ℕ) :
 
 -- So the advice table of the constant map at a noncomputable stream is not computable.
 example {a : ℕ → ℕ} (ha : ¬ Computable a) : ¬ Computable (adviceTable fun _ => a) := fun h =>
-  ha <| (turingReducible_adviceTable_const a).partrec_of_oracle fun _ hg =>
-    Set.mem_singleton_iff.1 hg ▸ h
+  ha <| (turingReducible_adviceTable (F := fun _ => a) continuous_const
+    (Computable.const 0).partrec.turingReducible).partrec_of_oracle fun _ hg =>
+      Set.mem_singleton_iff.1 hg ▸ h
 
 -- For `x ↦ (n ↦ x 0)`, the empty prefix does not determine the output.
 example (x : ℕ → ℕ) (n : ℕ) :

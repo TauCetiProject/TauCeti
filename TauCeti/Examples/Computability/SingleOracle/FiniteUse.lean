@@ -49,44 +49,30 @@ example : ¬ ∃ m, ∀ (O : ℕ → ℕ), ∀ O' ∈ PiNat.cylinder O m,
   · simp [O] at this
   · simp [O, hpos, hpos.ne'] at this
 
-/-- A computable function is computed by a program that makes no queries, whatever answers are
-supplied. -/
-private theorem exists_forall_evaln_eq_some_of_computable {g : ℕ → ℕ} (hg : Computable g) :
-    ∃ c : Code, ∀ σ n, ∃ k, Code.evaln σ k c n = some ⟨g n, 0⟩ := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable hg
-  refine ⟨c, fun σ n => ?_⟩
-  -- the program halts when no answer is supplied, so it makes no query
-  obtain ⟨k, ⟨y, u⟩, hd, rfl⟩ := Code.exists_evaln_eq_some_of_mem_eval (σ := fun _ => none)
-    (O := fun _ => Part.none) (by simp) (hc _ n ▸ Part.mem_some (g n))
-  obtain rfl : u = 0 := Nat.le_zero.1 (Code.evaln_use_le_of_forall_eq_none (fun _ _ => rfl) hd)
-  exact ⟨k, Code.evaln_eq_some_of_eqOn hd fun z hz => absurd hz (Nat.not_lt_zero z)⟩
-
 /-- Some program returns `O (2 * O 1 + 1)` at every oracle `O` and input, by a run with use exactly
 `2 * O 1 + 2`. -/
 theorem exists_forall_eval_eq_apply_two_mul_add_one :
     ∃ e : Code, ∀ (O : ℕ → ℕ) n, Code.eval (O : ℕ →. ℕ) e n = Part.some (O (2 * O 1 + 1)) ∧
       ∃ k, Code.evaln (fun z => some (O z)) k e n = some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩ := by
-  obtain ⟨c₁, h₁⟩ := exists_forall_evaln_eq_some_of_computable (g := fun _ => 1)
-    (Computable.const 1)
-  obtain ⟨c, hc⟩ := exists_forall_evaln_eq_some_of_computable (g := fun z => 2 * z + 1)
+  obtain ⟨c₁, h₁⟩ := Code.exists_code_of_computable (g := fun _ => 1) (Computable.const 1)
+  obtain ⟨c, hc⟩ := Code.exists_forall_evaln_eq_some_of_computable (g := fun z => 2 * z + 1)
     (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)).to_comp
   refine ⟨.comp .oracle (.comp c (.comp .oracle c₁)), fun O n => ?_⟩
   suffices h : ∃ k, Code.evaln (fun z => some (O z)) k
       (.comp .oracle (.comp c (.comp .oracle c₁))) n = some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩ from
     ⟨Part.eq_some_iff.2 (h.elim fun _ hk => Code.evaln_sound hk (by simp)), h⟩
-  obtain ⟨k₁, hk₁⟩ := h₁ (fun z => some (O z)) n
-  obtain ⟨k₂, hk₂⟩ := hc (fun z => some (O z)) (O 1)
-  have hn := Code.evaln_bound hk₁
-  -- fuel for both computable parts, the input and the two queries
+  obtain ⟨k₁, hk₁⟩ := Code.exists_forall_evaln_comp_oracle_eq_map_of_mem_eval_none
+    (h₁ _ n ▸ Part.mem_some 1)
+  obtain ⟨k₂, hk₂⟩ := hc (O 1)
+  -- fuel for the query at `1`, the address `2 * O 1 + 1` and the query there
   let K := k₁ + k₂ + 2 * O 1 + 1
   have hread : Code.evaln (fun z => some (O z)) (K + 1) (.comp .oracle c₁) n =
-      some ⟨O 1, 2⟩ := by
-    rw [Code.evaln_comp_oracle, Code.evaln_mono (by omega) hk₁]
-    simp [K]
+      some ⟨O 1, 2⟩ := hk₁ _ _ (by omega)
+  have hn := Code.evaln_bound hread
   have haddr : Code.evaln (fun z => some (O z)) (K + 1) (.comp c (.comp .oracle c₁)) n =
       some ⟨2 * O 1 + 1, 2⟩ :=
     Code.evaln_succ_comp_eq_some.2
-      ⟨by omega, _, _, hread, Code.evaln_mono (by omega) hk₂, by simp⟩
+      ⟨by omega, _, _, hread, Code.evaln_mono (by omega) (hk₂ _), by simp⟩
   refine ⟨K + 1, ?_⟩
   rw [Code.evaln_comp_oracle, haddr]
   simp [K]

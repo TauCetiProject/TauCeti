@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Computability.TuringDegree
 public import TauCeti.Computability.TypeTwo.Basic
-import TauCeti.Computability.RecursiveIn
 
 /-!
 # The advice table of a map on Baire space
@@ -36,8 +34,6 @@ input eventually become positive.
   `F · n` is constant on the cylinder of that prefix, and `0` otherwise.
 * `TauCeti.TypeTwo.adviceTable_pair_prefixCode_pos_iff`: an entry along a prefix is positive
   exactly when the prefix determines the output.
-* `TauCeti.TypeTwo.turingReducible_adviceTable_const`: a stream is Turing reducible to the advice
-  table of the constant map at it.
 
 -/
 
@@ -89,18 +85,5 @@ theorem adviceTable_pair_prefixCode_pos_iff (F : (ℕ → ℕ) → ℕ → ℕ) 
 theorem adviceTable_pair_prefixCode_eq_zero_iff (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ → ℕ) (n m : ℕ) :
     adviceTable F (Nat.pair n (prefixCode x m)) = 0 ↔ ¬∀ y ∈ PiNat.cylinder x m, F y n = F x n := by
   rw [← adviceTable_pair_prefixCode_pos_iff, Nat.pos_iff_ne_zero, not_not]
-
-/-- The advice table of the constant map at `a` computes `a`. -/
-theorem turingReducible_adviceTable_const (a : ℕ → ℕ) :
-    TuringReducible (a : ℕ →. ℕ) (adviceTable fun _ => a : ℕ →. ℕ) := by
-  -- read the entry at the empty prefix and subtract one
-  have hg : Nat.Primrec fun n => Nat.pair n (Encodable.encode ([] : List ℕ)) :=
-    Nat.Primrec.pair .id (.const _)
-  refine RecursiveIn.iff_nat.2 <| (((Nat.RecursiveIn.oracle _
-    (Set.mem_singleton _)).comp_primrec hg).map_primrec Nat.Primrec.pred).of_eq fun n => ?_
-  have h : adviceTable (fun _ => a) (Nat.pair n (Encodable.encode ([] : List ℕ))) = a n + 1 := by
-    have := adviceTable_pair_prefixCode (fun _ => a) 0 n 0
-    rwa [prefixCode_def, PiNat.res_zero, ite_eq_left fun _ _ => rfl] at this
-  rw [PFun.coe_val, h, Part.map_some, Nat.pred_succ, PFun.coe_val]
 
 end TauCeti.TypeTwo
