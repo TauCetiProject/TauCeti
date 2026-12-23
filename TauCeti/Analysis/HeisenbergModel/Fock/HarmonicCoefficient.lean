@@ -55,7 +55,7 @@ adjointness of substitutions in the Fischer pairing
 * `TauCeti.Fock.innerSL_polyVector_weilRep_polyVector`: the harmonic matrix-coefficient formula.
 * `TauCeti.Fock.innerSL_polyVector_weilRep_polyVector_pos`: positivity at positive definite `u`.
 * `TauCeti.Fock.innerSL_polyVector_weilRep_polyVector_of_polynomialAction_eq_smul`: the
-  coefficient of a polynomial in the variables of sign `1` that the substitution by `C(u)` scales.
+  coefficient of a harmonic polynomial that the substitution by `C(u)` scales.
 
 ## Provenance
 
@@ -298,29 +298,18 @@ theorem innerSL_polyVector_weilRep_polyVector_pos
     polynomialAction_mul_apply, ← innerSL_polyVector_polynomialAction]
   exact mul_pos (inv_pos.2 (posDef_negBlock ε hu).det_pos) (innerSL_self_pos hBP)
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- A polynomial in the variables of sign `1` is killed by `∂_i ∂_j` whenever `ε i ≠ ε j`. -/
-theorem pderiv_pderiv_eq_zero_of_mem_supported {P : MvPolynomial ι ℂ}
-    (hP : P ∈ supported ℂ {i | ε i = 1}) {i j : ι} (h : ε i ≠ ε j) :
-    pderiv i (pderiv j P) = 0 := by
-  have h_neg {k : ι} (hk : ε k ≠ 1) : pderiv k P = 0 :=
-    pderiv_eq_zero_of_notMem_vars fun hk' ↦ hk (mem_supported.1 hP hk')
-  by_cases hj : ε j = 1
-  · rw [pderiv_comm, h_neg (h.trans_eq hj), map_zero]
-  · rw [h_neg hj, map_zero]
-
-/-- **Coefficients of eigenvectors of the complex-linear part.** Let `P` be a polynomial in the
-variables of sign `1` and `u ∈ U(ε)`. If the substitution `TauCeti.polynomialAction` by the
-complex-linear part `C(u)` multiplies `P` by `t`, then
+/-- **Coefficients of eigenvectors of the complex-linear part.** Let `P` be a polynomial killed
+by `∂_i ∂_j` whenever `ε i ≠ ε j`, and `u ∈ U(ε)`. If the substitution `TauCeti.polynomialAction`
+by the complex-linear part `C(u)` multiplies `P` by `t`, then
 `⟨v_P, ω_ε(u) v_P⟩ = det(u₋₋)⁻¹ · conj t⁻¹ · ⟨v_P, v_P⟩`. -/
 theorem innerSL_polyVector_weilRep_polyVector_of_polynomialAction_eq_smul
-    {P : MvPolynomial ι ℂ} (hP : P ∈ supported ℂ {i | ε i = 1}) {t : ℂ}
+    {P : MvPolynomial ι ℂ} (hP : ∀ i j, ε i ≠ ε j → pderiv i (pderiv j P) = 0) {t : ℂ}
     (h : polynomialAction (complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ)) P = t • P) :
     innerSL (polyVector ε P) (weilRep ε u (polyVector ε P)) =
       (negBlock ε ((u : GL ι ℂ) : Matrix ι ι ℂ)).det⁻¹ * conj t⁻¹ *
         innerSL (polyVector ε P) (polyVector ε P) := by
   have harmonic (i j : ι) (_ : () = ()) (hij : ε i ≠ ε j) : pderiv i (pderiv j P) = 0 :=
-    pderiv_pderiv_eq_zero_of_mem_supported hP hij
+    hP i j hij
   have h_one := nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 (isUnit_complexLinearPart ε u))
   rcases eq_or_ne t 0 with rfl | ht
   · -- As `C(u)` is invertible, `P = 0`.

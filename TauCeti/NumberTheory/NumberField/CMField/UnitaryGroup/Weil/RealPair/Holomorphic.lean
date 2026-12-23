@@ -38,7 +38,7 @@ products over the places of highest polynomials lie in it.
   second space.
 * `TauCeti.polyVector_prod_variableMinor_pow_mem_holomorphicVectors`,
   `TauCeti.polyVector_prod_staircaseProd_mem_holomorphicVectors`: two such products, of powers of
-  one minor in the columns of sign `1` and of staircase products.
+  one minor in the columns of sign `1`, with an exponent for each place, and of staircase products.
 
 ## References
 
@@ -166,27 +166,27 @@ theorem polyVector_prod_mem_holomorphicVectors (ho : IsPosFirstOrder s o)
 open MvPolynomial in
 /-- **Powers of a minor in the positive columns are holomorphic.** For a definite second space,
 a positive-first order `o` and a minor of the matrix of variables on rows `i` and on columns `c`
-running over the coordinates of sign `1`, the vector of the product over the places of its
-`d`-th powers has holomorphic coefficients of weight `-d - γ′` on the coordinates of sign `1` and
-`|n′| - γ′` on the others. -/
+running over the coordinates of sign `1`, the vector of the product over the places `w` of its
+`d w`-th powers has holomorphic coefficients of weight `-d w - γ′ w` at `w` on the coordinates of
+sign `1` and `|n′| - γ′ w` on the others. -/
 theorem polyVector_prod_variableMinor_pow_mem_holomorphicVectors {l : Type*} [Fintype l]
     [DecidableEq l] (ho : IsPosFirstOrder s o) (i : l → n') {c : l → n}
     (hc : Set.range c = {k | s k = 1})
-    (d : ℕ) :
+    (d : InfinitePlace E → ℕ) :
     polyVector (blockSign (InfinitePlace E) (pairSigns (1 : n' → ℤˣ) s))
-        (∏ w, variableMinor w i c ^ d) ∈
+        (∏ w, variableMinor w i c ^ d w) ∈
       holomorphicVectors Φ s 1 γ' o
-        fun w k ↦ (if s k = 1 then -(d : ℤ) else Fintype.card n') - γ' w := by
+        fun w k ↦ (if s k = 1 then -(d w : ℤ) else Fintype.card n') - γ' w := by
   have hcs (a : l) : s (c a) = 1 := by
     have : c a ∈ Set.range c := ⟨a, rfl⟩
     rwa [hc] at this
-  have h_eq : (∏ w, variableMinor w i c ^ d : MvPolynomial (InfinitePlace E × n' × n) ℂ) =
-      ∏ w, rename (fun x ↦ (w, x)) (mvPolynomialMinor ℂ i c ^ d) := by
+  have h_eq : (∏ w, variableMinor w i c ^ d w : MvPolynomial (InfinitePlace E × n' × n) ℂ) =
+      ∏ w, rename (fun x ↦ (w, x)) (mvPolynomialMinor ℂ i c ^ d w) := by
     simp only [variableMinor_def, map_pow]
   rw [h_eq]
   refine polyVector_prod_mem_holomorphicVectors ho (m := fun _ ↦ o) (fun _ _ _ _ h ↦ h)
-    (ν := fun _ k ↦ if s k = 1 then (Fintype.card n' : ℂ) / 2 + d else -(Fintype.card n' / 2))
-    (fun w k ↦ ?_) (fun _ ↦ ?_) fun _ a b ha hb ↦ ?_
+    (ν := fun w k ↦ if s k = 1 then (Fintype.card n' : ℂ) / 2 + d w else -(Fintype.card n' / 2))
+    (fun w k ↦ ?_) (fun w ↦ ?_) fun w a b ha hb ↦ ?_
   · split_ifs <;> push_cast <;> ring
   · rw [isKHighest_fockColHom_iff, map_pow, rename_swap_mvPolynomialMinor]
     have h₁ := isKHighest_fockRowHom_one (K := ℂ) (fun k : n ↦ decide (s k = 1))
@@ -197,7 +197,7 @@ theorem polyVector_prod_variableMinor_pow_mem_holomorphicVectors {l : Type*} [Fi
         obtain ⟨b, rfl⟩ := hb
         rw [hc]
         simpa [hcs b] using hab.symm)
-    convert isKHighest_fockRowHom_pow h₁ hmin d using 1
+    convert isKHighest_fockRowHom_pow h₁ hmin (d w) using 1
     funext k
     by_cases hk : s k = 1
     · have : k ∈ Set.range c := hc ▸ hk
@@ -206,7 +206,7 @@ theorem polyVector_prod_variableMinor_pow_mem_holomorphicVectors {l : Type*} [Fi
       simp [hk, this, neg_div]
   · refine IsColTermwiseHarmonic.fockColLower_eq_zero _
       (isColTermwiseHarmonic_of_mem_supported (V := Set.range i ×ˢ Set.range c) ?_
-        (Subalgebra.pow_mem _ (mvPolynomialMinor_mem_supported i c) d)) (by simp [ha, hb])
+        (Subalgebra.pow_mem _ (mvPolynomialMinor_mem_supported i c) (d w))) (by simp [ha, hb])
     rintro x _ _ ⟨-, ⟨a, rfl⟩⟩ ⟨-, ⟨b, rfl⟩⟩
     simp [hcs a, hcs b]
 

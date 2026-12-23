@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Matched determinant polynomials
@@ -37,8 +38,6 @@ exchange identity between products of determinants.
 * `Matrix.mvPolynomialSubst_one_mvPolynomialMinor`,
   `TauCeti.familyMvPolynomialSubst_one_variableMinor`: substituting `X ↦ X * B` multiplies a minor
   in the columns `c` by the minor of `B` on `c`, when the columns `c` of `B` vanish off `c`.
-* `Matrix.det_map_mul_eq_sum_smul`: for `Y` invertible, `det (A * Z)` is a combination of the
-  determinants `det (Y|_r * Z)` over the choices `r` of rows of `Y`.
 * `TauCeti.matchedPoly`: the matched determinant polynomial.
 * `TauCeti.map_variableMinor`, `TauCeti.aeval_variableMinor`, `TauCeti.map_matchedPoly`,
   `TauCeti.aeval_matchedPoly`: coefficient maps and evaluation.
@@ -57,9 +56,8 @@ The substitution in full minors is the determinant step of `New.Rows.detKernel_s
 `src/New/OneLift/HeckeValues/PeriodAtOne.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 The substitution in a minor of some columns, `TauCeti.familyMvPolynomialSubst_one_variableMinor`,
-is adapted from `New.Rows.linSubst_variableMinor`, and the expansion
-`Matrix.det_map_mul_eq_sum_smul` from the proof of `New.Rows.realPairWeil_mem_span_pairedDetProd`,
-both in `src/Lib/SiegelWeil/Reproduction.lean` of the same repository at the same commit.
+is adapted from `New.Rows.linSubst_variableMinor` in `src/Lib/SiegelWeil/Reproduction.lean` of the
+same repository at the same commit.
 -/
 
 public section
@@ -82,39 +80,11 @@ theorem mvPolynomialSubst_one_mvPolynomialMinor [DecidableEq m] (B : Matrix n n 
   · rw [mvPolynomialMinor_eq_zero_of_not_injective_right i hc, map_zero, smul_zero]
   have h_mul : (mvPolynomialX m n R * B.map C).submatrix i c =
       (mvPolynomialX m n R).submatrix i c * (B.submatrix c c).map C := by
-    refine Matrix.ext fun a b ↦ ?_
-    simp only [submatrix_apply, Matrix.mul_apply, map_apply]
-    exact (Fintype.sum_of_injective c hc _ _ (fun k hk ↦ by simp [hB k b hk]) fun _ ↦ rfl).symm
+    rw [submatrix_mul_of_injective_right _ _ i c c hc fun k b hk ↦
+      by_contra fun h ↦ hk (by simp [hB k b h]), submatrix_map]
   rw [mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det, AlgHom.mapMatrix_apply, ← submatrix_map,
     mvPolynomialX_map_mvPolynomialSubst, Matrix.map_one C (map_zero C) (map_one C), Matrix.one_mul,
     h_mul, det_mul, ← RingHom.mapMatrix_apply, ← RingHom.map_det, smul_eq_C_mul, mul_comm]
-
-/-- **Expanding a determinant along an invertible matrix.** For `Y` invertible, the determinant
-of `A * Z`, with `A` over `R` and `Z` over an `R`-algebra, is the combination of the determinants
-of `Y|_r * Z` over the choices `r` of rows of `Y`, with the coefficients
-`∏ a, (A * Y⁻¹) a (r a)`. -/
-theorem det_map_mul_eq_sum_smul {S l m : Type*} [CommRing S] [Algebra R S] [Fintype l]
-    [DecidableEq l] [Fintype m] [DecidableEq m] (A : Matrix l m R) {Y : Matrix m m R}
-    (hY : IsUnit Y) (Z : Matrix m l S) :
-    (A.map (algebraMap R S) * Z).det = ∑ r : l → m, (∏ a, (A * Y⁻¹) a (r a)) •
-      ((Y.submatrix r id).map (algebraMap R S) * Z).det := by
-  set M := A * Y⁻¹
-  have hA : A = M * Y := by
-    rw [Matrix.mul_assoc, nonsing_inv_mul _ ((isUnit_iff_isUnit_det Y).1 hY), Matrix.mul_one]
-  -- The rows of `A * Z` are the combinations with coefficients `M` of the rows of `Y * Z`.
-  have h_rows : A.map (algebraMap R S) * Z =
-      of fun a ↦ ∑ k, M a k • (Y.map (algebraMap R S) * Z) k := by
-    ext a b
-    simp only [hA, Matrix.map_mul, Matrix.mul_assoc, of_apply, Finset.sum_apply, Pi.smul_apply,
-      Matrix.mul_apply (M := M.map _), map_apply]
-    simp only [Algebra.smul_def]
-  rw [h_rows]
-  refine ((detRowAlternating (R := S) (n := l)).toMultilinearMap.map_sum
-    fun a k ↦ M a k • (Y.map (algebraMap R S) * Z) k).trans (Finset.sum_congr rfl fun r _ ↦ ?_)
-  refine (((detRowAlternating (R := S) (n := l)).toMultilinearMap.restrictScalars R).map_smul_univ
-    (fun a ↦ M a (r a)) fun a ↦ (Y.map (algebraMap R S) * Z) (r a)).trans
-      (congrArg _ (congrArg det (Matrix.ext fun a b ↦ ?_)))
-  simp [Matrix.mul_apply]
 
 end Matrix
 

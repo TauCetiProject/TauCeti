@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.ContDiffZPow
+import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
 -- Non-public: the operator norm of a block diagonal matrix and of a submatrix, in the norm bound
 -- only.
 import TauCeti.Analysis.Matrix.L2OpNorm
@@ -36,6 +37,7 @@ sends polynomial vectors to multiples of polynomial vectors.
 ## Main results
 
 * `TauCeti.Fock.continuous_piPairWeil`: the action is jointly continuous.
+* `TauCeti.Fock.innerSL_piPairWeil`: it preserves the bounded positive definite form.
 * `TauCeti.Fock.contDiff_piPairCharacter`, `TauCeti.Fock.contDiff_piPairHom_apply`: the determinant
   character and the entries of the block diagonal element are smooth along smooth families.
 * `TauCeti.Fock.HasFiniteMoments.piPairWeil`: it preserves finite moments.
@@ -191,6 +193,25 @@ theorem continuous_piPairWeil :
     ((continuous_weilRep (ε := blockSign T (pairSigns ε ε'))).comp
       (((continuous_piPairHom ε ε' T).comp continuous_fst).prodMk continuous_snd))
 
+open scoped ComplexConjugate in
+/-- The action of a pair of families preserves the bounded positive definite form of the Fock
+model. -/
+@[simp]
+theorem innerSL_piPairWeil (p : (T → unitaryGroup ε) × (T → unitaryGroup ε'))
+    (v w : FockSpace (blockSign T (pairSigns ε ε'))) :
+    ReproducingModel.innerSL (piPairWeil ε ε' T γ γ' p v) (piPairWeil ε ε' T γ γ' p w) =
+      ReproducingModel.innerSL v w := by
+  have hn : ‖(piPairCharacter ε ε' T γ γ' p : ℂ)‖ = 1 := by
+    rw [piPairCharacter_apply, Units.coe_prod, norm_prod]
+    exact Finset.prod_eq_one fun τ _ ↦ norm_pairCharacter ε ε' _ _ _
+  have hχ :
+      (piPairCharacter ε ε' T γ γ' p : ℂ) * conj (piPairCharacter ε ε' T γ γ' p : ℂ) = 1 := by
+    rw [Complex.mul_conj', hn, Complex.ofReal_one, one_pow]
+  simp only [piPairWeil_def, map_smulₛₗ, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply,
+    smul_eq_mul]
+  rw [← mul_assoc, hχ, one_mul]
+  exact ReproducingModel.innerSL_weilRep (multiplier _) (piPairHom ε ε' T p) v w cocycle_multiplier
+
 /-- The action of a pair of families preserves finite moments. -/
 theorem HasFiniteMoments.piPairWeil {v : FockSpace (blockSign T (pairSigns ε ε'))}
     (hv : HasFiniteMoments v) (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
@@ -312,9 +333,11 @@ theorem det_negBlock_piPairHom_one_left (g : T → unitaryGroup ε') :
   refine h.trans (Finset.prod_congr rfl fun τ _ ↦ ?_)
   rw [pairHom_val, OneMemClass.coe_one, Units.val_one, det_negBlock_one_kronecker ε ε']
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  have h_tr (M : Matrix C C ℂ) : (Mᵀ.toSquareBlock ε' σ).det = (M.toSquareBlock ε' σ).det :=
-    det_transpose (M.toSquareBlock ε' σ)
-  rw [h_tr, ← InvMemClass.coe_inv, toSquareBlock_inv ε', det_conjTranspose, Complex.star_def]
+  have h_tr (M : Matrix C C ℂ) : Mᵀ.toSquareBlock ε' σ = (M.toSquareBlock ε' σ)ᵀ := by
+    ext i j
+    simp [toSquareBlock_def]
+  rw [h_tr, det_transpose, ← InvMemClass.coe_inv, toSquareBlock_inv, det_conjTranspose,
+    Complex.star_def]
 
 /-- On polynomials in the variables of sign `1`, the substitution by the complex-linear part of
 the element `(x_τ ↦ x_τ g_τ⁻¹)_τ` is `X_τ ↦ X_τ * B τ`, where `B τ` keeps the entries of

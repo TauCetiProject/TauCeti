@@ -9,7 +9,9 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.HarmonicCoefficient
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
 public import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
-import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
+import TauCeti.Algebra.MvPolynomial.Supported
+import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Matrix coefficients of polynomial vectors under the real Weil action
@@ -17,7 +19,15 @@ import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
 For the real Weil action `ω_∞ = TauCeti.realPairWeil Φ s s' γ γ'` of `G_∞(s) × G_∞(s′)` and a
 polynomial `P` in the variables `X_{w,a,b}`, the **matrix coefficient**
 `TauCeti.polyMatrixCoeff Φ s s' γ γ' P p = ⟨v_P, ω_∞(p) v_P⟩` pairs the Fock vector `v_P` with its
-translate by `p`.
+translate by `p`. It is conjugated by inversion of `p` and continuous in `p`.
+
+These are the archimedean polynomial inputs to the reproducing formula by theta lifts to a large
+definite unitary group. The coefficient formula computes, along the first group, the matrix
+coefficient of a polynomial vector that the second group scales, as a product of quotients of
+minors; this identifies its theta lift as a holomorphic model function. The span statement shows
+that the translates of such vectors by the definite second group stay among products of minors of
+`Y w * X_w`, for any choice of invertible `Y w`, so that a spanning family of these products
+reaches all of them.
 
 When `P` is a polynomial in the variables of sign `1` that the substitutions `X_w ↦ X_w * B w`
 by matrices not mixing the signs of `s` only scale, by powers of the determinants of the two
@@ -26,9 +36,9 @@ the determinants of the components of `x` and of their two diagonal blocks. Equi
 the product of the quotient of minors `TauCeti.DiscreteSeries.holMinorsPi` of one weight and the
 conjugate of that of another.
 
-On the second group, for a definite `s′ = 1`, the translates of a product of powers of minors of
-the variables in columns of sign `1` are combinations of products of minors of `Y w * X_w`, for
-any invertible matrices `Y w`.
+On the second group, for a definite `s′ = 1`, the translates of the product over the places `w`
+of the `d w`-th powers of one minor (fixed rows, and fixed columns of sign `1`) are combinations of
+products of minors of `Y w * X_w`, for any invertible matrices `Y w`.
 
 ## Main definitions
 
@@ -36,6 +46,8 @@ any invertible matrices `Y w`.
 
 ## Main results
 
+* `TauCeti.polyMatrixCoeff_inv`, `TauCeti.continuous_polyMatrixCoeff`: the coefficient at `p⁻¹` is
+  the conjugate of that at `p`, and the coefficient is continuous.
 * `TauCeti.polyMatrixCoeff_mk_one_eq`: the coefficient on the first group, as a product of powers
   of determinants.
 * `TauCeti.polyMatrixCoeff_mk_one_eq_holMinorsPi_mul_conj`: the same through `holMinorsPi`.
@@ -49,9 +61,11 @@ Adapted from `New.polyMatrixCoeff` in `src/Lib/Weil/DualPair/HolomorphicData.lea
 `New.Rows.polyMatrixCoeff_eq_holMinorsPi_mul_conj` and
 `New.Rows.realPairWeil_mem_span_pairedDetProd` in `src/Lib/SiegelWeil/Reproduction.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean). There the
-second result is stated with `New.pairedDetProd` and rows of `Y` over `E`; here the matrices
-`Y w` are complex, and the coefficient is computed for every family of signs `s′`.
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean). There
+`realPairWeil_one_mk_polyVector_prod_variableMinor_pow_mem_span` is stated with
+`New.pairedDetProd`, one exponent and rows of one matrix `Y` over `E`; here the exponents depend on
+the place, the matrices `Y w` are complex, and the coefficient is computed for every family of signs
+`s′`.
 -/
 
 public section
@@ -92,6 +106,26 @@ theorem polyMatrixCoeff_one (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) 
         (polyVector _ P) := by
   simp [polyMatrixCoeff_def]
 
+/-- The matrix coefficient at `p⁻¹` is the conjugate of that at `p`, as the real Weil action
+preserves the bounded positive definite form. -/
+theorem polyMatrixCoeff_inv (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    (p : infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s') :
+    polyMatrixCoeff Φ s s' γ γ' P p⁻¹ = conj (polyMatrixCoeff Φ s s' γ γ' P p) := by
+  have h : realPairWeil Φ s s' γ γ' p (realPairWeil Φ s s' γ γ' p⁻¹ (polyVector _ P)) =
+      polyVector (blockSign (InfinitePlace E) (pairSigns s' s)) P := by
+    simpa using congrArg (· (polyVector _ P)) (map_mul (realPairWeil Φ s s' γ γ') p p⁻¹).symm
+  rw [polyMatrixCoeff_def, polyMatrixCoeff_def, ReproducingModel.conj_innerSL,
+    ← innerSL_realPairWeil Φ s s' γ γ' p (polyVector _ P), h]
+
+/-- The matrix coefficient is continuous. -/
+@[fun_prop]
+theorem continuous_polyMatrixCoeff (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
+    Continuous (polyMatrixCoeff Φ s s' γ γ' P) := by
+  rw [show polyMatrixCoeff Φ s s' γ γ' P = fun p ↦ ReproducingModel.innerSL
+      (polyVector (blockSign (InfinitePlace E) (pairSigns s' s)) P)
+      (realPairWeil Φ s s' γ γ' p (polyVector _ P)) from funext (polyMatrixCoeff_def Φ s s' γ γ' P)]
+  fun_prop
+
 variable {Φ s s' γ γ'}
 
 /-- **The coefficient along the first group.** Let `P` be a polynomial in the variables of sign
@@ -128,7 +162,7 @@ theorem polyMatrixCoeff_mk_one_eq {P : MvPolynomial (InfinitePlace E × n' × n)
         ((((((g w)⁻¹ : unitaryGroup s) : GL n ℂ) : Matrix n n ℂ)).toSquareBlock s σ)ᵀ := by
       ext i j
       simp [B, toSquareBlock_def, i.property, j.property]
-    rw [h, det_transpose, toSquareBlock_inv s, det_conjTranspose, Complex.star_def]
+    rw [h, det_transpose, toSquareBlock_inv, det_conjTranspose, Complex.star_def]
   have h_subst :=
     (polynomialAction_complexLinearPart_piPairHom_one_left (InfinitePlace E) g hP).trans
       (hscale B hB)
@@ -138,7 +172,9 @@ theorem polyMatrixCoeff_mk_one_eq {P : MvPolynomial (InfinitePlace E × n' × n)
   rw [show ((fun _ ↦ 1, fun w ↦ fockUnitaryAt Φ w s x) :
       (InfinitePlace E → unitaryGroup s') × (InfinitePlace E → unitaryGroup s)) = (1, g) from rfl,
     piPairWeil_def, FunLike.coe_smul, Pi.smul_apply, map_smul,
-    innerSL_polyVector_weilRep_polyVector_of_polynomialAction_eq_smul _ hP h_subst]
+    innerSL_polyVector_weilRep_polyVector_of_polynomialAction_eq_smul _
+      (fun i j h ↦ pderiv_pderiv_eq_zero_of_mem_supported hP fun ⟨hi, hj⟩ ↦
+        h (Eq.trans hi (Eq.symm hj))) h_subst]
   have h_ne : (1 : ℤˣ) ≠ -1 := by decide
   -- Collect the scalars: the character, `det (u₋₋)⁻¹` and `conj t⁻¹` are products over the places.
   simp only [det_negBlock_piPairHom_one_left, polyMatrixCoeff_one, hB_block, piPairCharacter_apply,
@@ -183,15 +219,15 @@ theorem polyMatrixCoeff_mk_one_eq_holMinorsPi_mul_conj
   set Pm := (((g : GL n ℂ) : Matrix n n ℂ).toSquareBlock s (-1)).det
   have hD : D ≠ 0 := GeneralLinearGroup.det_ne_zero _
   have hD' : conj D ≠ 0 := (map_ne_zero _).2 hD
-  have hPp : Pp ≠ 0 := det_toSquareBlock_ne_zero s g 1
+  have hPp : Pp ≠ 0 := det_toSquareBlock_ne_zero g 1
   have hPp' : conj Pp ≠ 0 := (map_ne_zero _).2 hPp
   have hPm : Pm = conj Pp / conj D := by
-    rw [eq_div_iff hD', show Pp = D * conj Pm from det_toSquareBlock_one_eq s g, map_mul,
+    rw [eq_div_iff hD', show Pp = D * conj Pm from det_toSquareBlock_one_eq g, map_mul,
       Complex.conj_conj]
     ring
   have hPm' : conj Pm = Pp / D := by
     rw [hPm, map_div₀, Complex.conj_conj, Complex.conj_conj]
-  have hDD : conj D = D⁻¹ := eq_inv_of_mul_eq_one_left (conj_det_mul_det s g)
+  have hDD : conj D = D⁻¹ := eq_inv_of_mul_eq_one_left (conj_det_mul_det g)
   rw [hPm', hPm, map_div₀, map_zpow₀, map_zpow₀, hDD]
   simp only [sub_zero, zpow_sub₀ hD, zpow_sub₀ hPp, zpow_add₀ hD, zpow_add₀ hPp, zpow_add₀ hPp',
     zpow_add₀ (inv_ne_zero hD), _root_.zpow_neg, zpow_natCast,
@@ -200,18 +236,18 @@ theorem polyMatrixCoeff_mk_one_eq_holMinorsPi_mul_conj
 
 /-- **Translates of powers of a minor by a definite group.** Let `c` pick columns of sign `1` and
 let `Y w` be invertible matrices. For `y` in the definite group `G_∞(1)`, the action of `(1, y)`
-sends the vector of `∏ w, M_w ^ d`, where `M_w` is the minor of the variables at `w` in the rows
-`i` and the columns `c`, into the span of the vectors of the products over `w` and `k < d` of
+sends the vector of `∏ w, M_w ^ d w`, where `M_w` is the minor of the variables at `w` in the rows
+`i` and the columns `c`, into the span of the vectors of the products over `w` and `k < d w` of
 `det (Y w|_{I w k} * X_w|_c)`, the determinants of the rows `I w k` of `Y w` times the columns `c`
 of the matrix of variables at `w`. -/
 theorem realPairWeil_one_mk_polyVector_prod_variableMinor_pow_mem_span {l : Type*} [Fintype l]
     [DecidableEq l] (i : l → n') {c : l → n} (hc : ∀ b, s (c b) = 1)
-    {Y : InfinitePlace E → Matrix n' n' ℂ} (hY : ∀ w, IsUnit (Y w)) (d : ℕ)
+    {Y : InfinitePlace E → Matrix n' n' ℂ} (hY : ∀ w, IsUnit (Y w)) (d : InfinitePlace E → ℕ)
     (y : infiniteAdelicUnitaryGroup E (1 : n' → ℤˣ)) :
     realPairWeil Φ s 1 γ γ' (1, y)
         (polyVector (blockSign (InfinitePlace E) (pairSigns (1 : n' → ℤˣ) s))
-          (∏ w, variableMinor w i c ^ d)) ∈
-      Submodule.span ℂ (Set.range fun I : InfinitePlace E → Fin d → l → n' ↦
+          (∏ w, variableMinor w i c ^ d w)) ∈
+      Submodule.span ℂ (Set.range fun I : (w : InfinitePlace E) → Fin (d w) → l → n' ↦
         polyVector (blockSign (InfinitePlace E) (pairSigns (1 : n' → ℤˣ) s))
           (∏ w, ∏ k, (((Y w).submatrix (I w k) id).map C *
             of fun a b ↦ (X (w, a, c b) : MvPolynomial (InfinitePlace E × n' × n) ℂ)).det)) := by
@@ -236,8 +272,9 @@ theorem realPairWeil_one_mk_polyVector_prod_variableMinor_pow_mem_span {l : Type
       ∑ r : l → n', (∏ a, (((g w)ᵀ.submatrix i id) * (Y w)⁻¹) a (r a)) •
         (((Y w).submatrix r id).map (algebraMap ℂ _) *
           of fun a b ↦ (X (w, a, c b) : MvPolynomial (InfinitePlace E × n' × n) ℂ)).det := by
-    rw [← det_map_mul_eq_sum_smul _ (hY w), variableMinor_def, mvPolynomialMinor_eq_det_submatrix,
-      ← AlgHom.comp_apply, AlgHom.map_det]
+    rw [← det_map_mul_mul_eq_sum_smul,
+      nonsing_inv_mul_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 (hY w)), variableMinor_def,
+      mvPolynomialMinor_eq_det_submatrix, ← AlgHom.comp_apply, AlgHom.map_det]
     refine congrArg det (Matrix.ext fun a b ↦ ?_)
     simp [h_entry, Matrix.mul_apply, mvPolynomialX_apply]
   simp only [MvPolynomial.algebraMap_eq] at h_minor

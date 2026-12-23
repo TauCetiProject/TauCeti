@@ -36,6 +36,7 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 * `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
   the second.
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
+* `TauCeti.innerSL_realPairWeil`: the action preserves the bounded positive definite form.
 * `TauCeti.Fock.HasFiniteMoments.realPairWeil`: the action preserves finite moments.
 * `TauCeti.realPairWeil_piTensor`: it acts on external products place by place.
 * `TauCeti.realPairWeil_polyVector_of_signBlocks`: if every component of `g` and `h` is block
@@ -115,6 +116,15 @@ theorem continuous_realPairWeil :
       realPairWeil Φ s s' γ γ' q.1 q.2 := by
   simp only [realPairWeil_apply]
   fun_prop
+
+/-- The real Weil action preserves the bounded positive definite form of the Fock model. -/
+@[simp]
+theorem innerSL_realPairWeil
+    (p : infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s')
+    (v w : FockSpace (blockSign (InfinitePlace E) (pairSigns s' s))) :
+    ReproducingModel.innerSL (realPairWeil Φ s s' γ γ' p v) (realPairWeil Φ s s' γ γ' p w) =
+      ReproducingModel.innerSL v w := by
+  rw [realPairWeil_apply, innerSL_piPairWeil]
 
 /-- The real Weil action of `G_∞(s) × G_∞(s′)` preserves finite moments. -/
 theorem _root_.TauCeti.Fock.HasFiniteMoments.realPairWeil

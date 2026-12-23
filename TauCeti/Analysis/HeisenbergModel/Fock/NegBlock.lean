@@ -19,11 +19,30 @@ of sign `+1`. For `g ∈ U(ε)`, Jacobi's complementary-minor identity
 (`Matrix.det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl`) gives
 `det g₊₊ = det g · det (g⁻¹)₋₋`, and `(g⁻¹)₋₋ = (g₋₋)ᴴ`.
 
+In terms of the diagonal blocks `u.toSquareBlock ε σ` on the indices of each sign `σ`, the blocks
+of `g ∈ U(ε)` are invertible (`TauCeti.Fock.det_toSquareBlock_ne_zero`), satisfy Jacobi's identity
+`det g₊₊ = det g · conj (det g₋₋)` (`TauCeti.Fock.det_toSquareBlock_one_eq`), and those of `g⁻¹`
+are their conjugate transposes (`TauCeti.Fock.toSquareBlock_inv`); moreover `|det g| = 1`
+(`TauCeti.Fock.conj_det_mul_det`).
+
 ## Main results
 
 * `TauCeti.Fock.det_negBlock_sumElim`: `det (negBlock (Sum.elim 1 (-1)) u) = det u₂₂`.
 * `TauCeti.Fock.det_negBlock_neg`: `det (negBlock (-ε) u) = det u₊₊`.
 * `TauCeti.Fock.det_posBlock`: `det g₊₊ = det g · conj (det g₋₋)` for `g ∈ U(ε)`.
+* `TauCeti.Fock.det_toSquareBlock_one`, `TauCeti.Fock.toSquareBlock_neg_one`: the blocks of signs
+  `1` and `-1` through `posBlock` and `negBlock`.
+* `TauCeti.Fock.det_toSquareBlock_one_eq`, `TauCeti.Fock.det_toSquareBlock_ne_zero`,
+  `TauCeti.Fock.toSquareBlock_inv`, `TauCeti.Fock.conj_det_mul_det`: the blocks of `g ∈ U(ε)`.
+
+## Attribution
+
+The statements on the blocks of each sign are adapted from `U.principalMinor_sign_ne_zero` in
+`src/Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability.lean` and from
+`jacobi_complementary_minor`, `U.principalMinor_coe_inv` in
+`src/Lib/General/LinearAlgebra/HermitianMatrices.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 
 ## References
 
@@ -95,6 +114,63 @@ theorem det_posBlock (g : unitaryGroup ε) :
     simp only [InvMemClass.coe_inv, coe_units_inv, Equiv.Perm.coe_one, CompTriple.comp_eq,
       submatrix_apply, Function.comp_apply, Equiv.sumCompl_apply_inl, negBlock_apply, e]
   rw [hpos, hJ, hinv, negBlock_inv, det_conjTranspose, Complex.star_def]
+
+variable (ε) in
+/-- The block of a matrix on the indices of sign `1` has the determinant of its positive block. -/
+theorem det_toSquareBlock_one (u : Matrix ι ι ℂ) :
+    (u.toSquareBlock ε 1).det = (posBlock ε u).det := by
+  -- The indices of sign `1` are those of sign other than `-1`.
+  let e : {i // ε i = 1} ≃ {i // ε i ≠ -1} :=
+    Equiv.subtypeEquivRight fun i ↦ by rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
+  have h_block : (posBlock ε u).submatrix e e = u.toSquareBlock ε 1 := by
+    ext i j
+    simp [e]
+  rw [← h_block, det_submatrix_equiv_self]
+
+omit [Fintype ι] [DecidableEq ι] in
+variable (ε) in
+/-- The block of a matrix on the indices of sign `-1` is its negative block. -/
+theorem toSquareBlock_neg_one (u : Matrix ι ι ℂ) : u.toSquareBlock ε (-1) = negBlock ε u := by
+  ext i j
+  simp
+
+/-- **Jacobi's complementary minor for `U(ε)`**, for the blocks of the two signs:
+`det g₊₊ = det g · conj (det g₋₋)`. -/
+theorem det_toSquareBlock_one_eq (g : unitaryGroup ε) :
+    (((g : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε 1).det =
+      ((g : GL ι ℂ) : Matrix ι ι ℂ).det *
+        conj (((g : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε (-1)).det := by
+  rw [det_toSquareBlock_one, toSquareBlock_neg_one, det_posBlock]
+
+/-- The blocks of a signed unitary matrix on the indices of either sign are invertible. -/
+theorem det_toSquareBlock_ne_zero (g : unitaryGroup ε) (σ : ℤˣ) :
+    (((g : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ).det ≠ 0 := by
+  have h_neg : (((g : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε (-1)).det ≠ 0 := by
+    rw [toSquareBlock_neg_one]
+    have h := multiplier_ne_zero g
+    rwa [multiplier_apply, map_ne_zero] at h
+  rcases Int.units_eq_one_or σ with rfl | rfl
+  · rw [det_toSquareBlock_one_eq]
+    exact mul_ne_zero (GeneralLinearGroup.det_ne_zero _) ((map_ne_zero _).2 h_neg)
+  · exact h_neg
+
+/-- The block of `g⁻¹` on the indices of one sign is the conjugate transpose of that of `g`, for
+`g ∈ U(ε)`. -/
+theorem toSquareBlock_inv (g : unitaryGroup ε) (σ : ℤˣ) :
+    (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ =
+      (((g : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ)ᴴ := by
+  rw [val_inv_unitaryGroup, signMatrix_eq_diagonal]
+  ext i j
+  have hi : ε i = σ := i.property
+  have hj : ε j = σ := j.property
+  rcases Int.units_eq_one_or σ with rfl | rfl <;>
+    simp [toSquareBlock_def, diagonal_mul, mul_diagonal, hi, hj]
+
+/-- The determinant of a signed unitary matrix has modulus one: `conj (det g) * det g = 1`. -/
+theorem conj_det_mul_det (g : unitaryGroup ε) :
+    conj ((g : GL ι ℂ) : Matrix ι ι ℂ).det * ((g : GL ι ℂ) : Matrix ι ι ℂ).det = 1 :=
+  Unitary.mem_iff_star_mul_self.1
+    (det_mem_unitary_of_mem_unitaryGroupOf isUnit_signMatrix g.property)
 
 end TauCeti.Fock
 
