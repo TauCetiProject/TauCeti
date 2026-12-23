@@ -86,6 +86,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `X + j` for `j < n`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
+* `TauCeti.natDegree_ascPochhammer_comp_C_mul_X_add_C`,
+  `TauCeti.leadingCoeff_ascPochhammer_comp_C_mul_X_add_C`: over a semiring without zero divisors,
+  `(d X + c)ₙ` has degree `n` and leading coefficient `dⁿ` for `d ≠ 0`.
 * `TauCeti.descPochhammer_eval_neg`: `(−r)^(n↓) = (−1)ⁿ r^(n↑)`.
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
   `TauCeti.ascPochhammer_eval_neg_natCast_ne_zero`: in characteristic zero, it does not vanish
@@ -592,6 +595,23 @@ theorem ascPochhammer_eq_prod_range [CommSemiring R] (n : ℕ) :
 theorem ascPochhammer_eval_eq_prod_range [CommSemiring R] (n : ℕ) (x : R) :
     (ascPochhammer R n).eval x = ∏ j ∈ Finset.range n, (x + j) := by
   simp [ascPochhammer_eq_prod_range, eval_prod]
+
+/-- Over a semiring without zero divisors, the rising factorial polynomial of degree `n`
+composed with a linear polynomial `d X + c`, `d ≠ 0`, has degree `n`. -/
+theorem natDegree_ascPochhammer_comp_C_mul_X_add_C [Semiring R] [NoZeroDivisors R] (n : ℕ)
+    {d : R} (hd : d ≠ 0) (c : R) :
+    ((ascPochhammer R n).comp (C d * X + C c)).natDegree = n := by
+  have : Nontrivial R := ⟨⟨d, 0, hd⟩⟩
+  rw [natDegree_comp, natDegree_linear hd, ascPochhammer_natDegree, mul_one]
+
+/-- Over a semiring without zero divisors, the rising factorial polynomial of degree `n`
+composed with a linear polynomial `d X + c`, `d ≠ 0`, has leading coefficient `dⁿ`. -/
+theorem leadingCoeff_ascPochhammer_comp_C_mul_X_add_C [Semiring R] [NoZeroDivisors R] (n : ℕ)
+    {d : R} (hd : d ≠ 0) (c : R) :
+    ((ascPochhammer R n).comp (C d * X + C c)).leadingCoeff = d ^ n := by
+  have : Nontrivial R := ⟨⟨d, 0, hd⟩⟩
+  rw [leadingCoeff_comp (by rw [natDegree_linear hd]; exact one_ne_zero), leadingCoeff_linear hd,
+    (monic_ascPochhammer R n).leadingCoeff, one_mul, ascPochhammer_natDegree]
 
 /-- The multiplication formula for rising factorials on an equally spaced grid. -/
 theorem prod_ascPochhammer_eval_div {K : Type*} [Semifield K] (x : K) (m n : ℕ) :

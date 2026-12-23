@@ -307,7 +307,7 @@ private theorem injective_pi_factorₐ_iInf {ι : Type*} (J : ι → Ideal (MvPo
   convert Ideal.quotientInfToPiQuotient_inj J using 1
   ext x i
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rfl
+  simp [Ideal.quotientInfToPiQuotient_mk']
 
 omit [Finite σ] in
 /-- **The Hilbert function of an intersection is at most the sum.** For finitely many ideals
@@ -332,7 +332,8 @@ theorem multiWeightHilbertFunction_iInf_le_sum {ι : Type*} [Fintype ι]
       injective_pi_factorₐ_iInf J <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
     have := fun i ↦ Module.Free.of_divisionRing K
       ((multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap)
-    calc multiWeightHilbertFunction w (⨅ i, J i) T = finrank K V := (rfl)
+    calc multiWeightHilbertFunction w (⨅ i, J i) T = finrank K V :=
+          multiWeightHilbertFunction_def w _ T
       _ ≤ _ := LinearMap.finrank_le_finrank_of_injective hρ
       _ = ∑ i, multiWeightHilbertFunction w (J i) T := Module.finrank_pi_fintype K
   · push Not at hfin
@@ -357,12 +358,8 @@ theorem exists_sum_multiWeightHilbertFunction_le_iInf (hw : ∀ i, ∃ k, w k i 
         multiWeightHilbertFunction w (⨅ i, J i) (T + C) := by
   classical
   -- Chinese remainder elements: `e i ≡ 1 mod J i` and `e i ∈ J j` for `j ≠ i`.
-  have he (i : ι) : ∃ e : MvPolynomial σ K, ∀ j,
-      Ideal.Quotient.mk (J j) e = (Pi.single i 1 : ∀ j, MvPolynomial σ K ⧸ J j) j := by
-    obtain ⟨x, hx⟩ := Ideal.quotientInfToPiQuotient_surj hJ (Pi.single i 1)
-    obtain ⟨e, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact ⟨e, congrFun hx⟩
-  choose e he using he
+  choose e he using fun i ↦ Ideal.pi_quotient_surjective hJ
+    (Pi.single i 1 : ∀ j, MvPolynomial σ K ⧸ J j)
   choose C hC using fun i ↦ MvPolynomial.exists_mem_multiWeightFiltration (R := K) w (e i)
   refine ⟨∑ i, C i, fun T ↦ ?_⟩
   have := fun i ↦ finiteDimensional_map_multiWeightFiltration hw (J i) T
