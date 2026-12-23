@@ -67,6 +67,11 @@ both sides, in order to apply the rule to `e.symm` as well.
 * `Manifold.IsImmersionAtOfComplement.mem_codChart_source_and_extend_eq`: in the charts of
   immersion data, a point `b` of the source chart is sent by `f` to the point read as
   `h.equiv (b, 0)` in the target chart.
+* `Manifold.IsImmersionAtOfComplement.exists_mfderiv_apply_eq`: the derivative of an immersion of
+  positive order is `v ↦ (v, 0)` followed by a continuous linear equivalence `E × F ≃L[𝕜] E'`.
+* `Manifold.IsImmersionAtOfComplement.exists_isTopCompl_range_mfderiv`: the complement of an
+  immersion of positive order is isomorphic to a topological complement of the range of the
+  derivative.
 * `Manifold.IsImmersionAt.exists_chart_eq_linearMap`: a continuous immersion of a manifold
   modelled on `E` into a manifold with boundaryless model reads as an injective continuous linear
   map in a chart of its source and a chart of its target of class `C^n` with inverse of class
@@ -469,6 +474,69 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.mem_codChart_source_and_extend
     h.writtenInCharts hb
   refine ⟨hy, hw, ?_, h.target_subset_preimage_target hb⟩
   rw [← hw, (h.codChart.extend J).left_inv (by simpa using hy)]
+
+/-! ### The complement and the range of the derivative -/
+
+/-- **The derivative of an immersion is an inclusion.** If `f` is a `C^n` immersion at `x`,
+`n ≠ 0`, with complement `F`, then `mfderiv I J f x` is the inclusion `v ↦ (v, 0)` followed by a
+continuous linear equivalence `E × F ≃L[𝕜] E'`. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.exists_mfderiv_apply_eq {x : M}
+    (h : IsImmersionAtOfComplement F I J n f x) (hn : n ≠ 0) :
+    ∃ e : (E × F) ≃L[𝕜] E', ∀ v : E, mfderiv I J f x v = e (v, 0) := by
+  have hn' : 1 ≤ n := ENat.one_le_iff_ne_zero_withTop.mpr hn
+  have hφ := IsManifold.maximalAtlas_subset_of_le hn' h.domChart_mem_maximalAtlas
+  have hψ := IsManifold.maximalAtlas_subset_of_le hn' h.codChart_mem_maximalAtlas
+  obtain ⟨a, ha⟩ : ∃ a : E ≃L[𝕜] E, (a : E →L[𝕜] E) = mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x :=
+    isInvertible_mfderiv_extend hφ h.mem_domChart_source
+  obtain ⟨b, hb⟩ : ∃ b : E' ≃L[𝕜] E',
+      (b : E' →L[𝕜] E') = mfderiv J 𝓘(𝕜, E') (h.codChart.extend J) (f x) :=
+    isInvertible_mfderiv_extend hψ h.mem_codChart_source
+  -- In the immersion charts, `f` is the linear map `L : u ↦ h.equiv (u, 0)`, so `b ∘ df = L ∘ a`.
+  let L : E →L[𝕜] E' := (h.equiv : E × F →L[𝕜] E') ∘L .inl 𝕜 E F
+  have hL : HasMFDerivAt I 𝓘(𝕜, E') (L ∘ h.domChart.extend I) x
+      (L ∘L mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x) :=
+    L.hasFDerivAt.hasMFDerivAt.comp x
+      (h.domChart.mdifferentiableAt_extend hφ h.mem_domChart_source).hasMFDerivAt
+  have hf : HasMFDerivAt I 𝓘(𝕜, E') (h.codChart.extend J ∘ f) x
+      (mfderiv J 𝓘(𝕜, E') (h.codChart.extend J) (f x) ∘L mfderiv I J f x) :=
+    (h.codChart.mdifferentiableAt_extend hψ h.mem_codChart_source).hasMFDerivAt.comp x
+      (h.contMDiffAt.mdifferentiableAt hn).hasMFDerivAt
+  have heq : h.codChart.extend J ∘ f =ᶠ[nhds x] L ∘ h.domChart.extend I := by
+    filter_upwards [h.domChart.open_source.mem_nhds h.mem_domChart_source] with y hy
+    have hy' : y ∈ (h.domChart.extend I).source := by rwa [h.domChart.extend_source]
+    have hw := h.writtenInCharts ((h.domChart.extend I).map_source hy')
+    rw [Function.comp_apply, Function.comp_apply, (h.domChart.extend I).left_inv hy'] at hw
+    exact hw
+  have hd := hasMFDerivAt_unique hf (hL.congr_of_eventuallyEq heq)
+  rw [← ha, ← hb] at hd
+  -- The tangent spaces are identified with the model spaces, which they are by definition.
+  refine ⟨(a.prodCongr (.refl 𝕜 F)).trans (h.equiv.trans b.symm), fun v ↦ ?_⟩
+  exact b.eq_symm_apply.2 (DFunLike.congr_fun hd v)
+
+/-- **The complement of an immersion is a complement of the range of the derivative.** If `f` is a
+`C^n` immersion at `x`, `n ≠ 0`, with complement `F`, then the range of `mfderiv I J f x` has a
+topological complement that is continuously linearly isomorphic to `F`. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.exists_isTopCompl_range_mfderiv {x : M}
+    (h : IsImmersionAtOfComplement F I J n f x) (hn : n ≠ 0) :
+    ∃ Q : Submodule 𝕜 E', Q.IsTopCompl (mfderiv I J f x).range ∧ Nonempty (F ≃L[𝕜] Q) := by
+  obtain ⟨e, he⟩ := h.exists_mfderiv_apply_eq hn
+  -- `R` embeds `F` as the complement, and its left inverse `P` has kernel the range of `df`.
+  let R : F →L[𝕜] E' := (e : E × F →L[𝕜] E') ∘L .inr 𝕜 E F
+  let P : E' →L[𝕜] F := .snd 𝕜 E F ∘L (e.symm : E' →L[𝕜] E × F)
+  have hPR : Function.LeftInverse P R := fun y ↦ by simp [P, R]
+  have hker : P.ker = (mfderiv I J f x).range := by
+    ext v
+    refine ⟨fun hv ↦ ⟨(e.symm v).1, ?_⟩, ?_⟩
+    · have hv : (e.symm v).2 = 0 := by simpa [P] using hv
+      exact (he _).trans (by rw [← hv, Prod.mk.eta, e.apply_symm_apply])
+    · rintro ⟨u, rfl⟩
+      have hu : P (e (u, 0)) = 0 := by simp [P]
+      exact (congrArg P (he u)).trans hu
+  refine ⟨R.range, hker ▸ R.isTopCompl_range_ker_of_leftInverse P hPR,
+    ⟨.ofContinuousLinearMap R.rangeRestrict (P ∘L R.range.subtypeL) ?_
+      (ContinuousLinearMap.ext hPR)⟩⟩
+  ext ⟨_, y, rfl⟩
+  exact congrArg R (hPR y)
 
 /-! ### Injectivity of `tangentMap` -/
 
