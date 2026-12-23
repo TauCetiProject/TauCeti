@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Analysis.Convex.Hull
-import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Convex.Segment
 
 /-!
