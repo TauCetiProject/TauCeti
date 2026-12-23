@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Pareto.PDF
+public import TauCeti.Probability.PointProcess.PoissonDirichlet.Intensity
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -17,7 +18,8 @@ import TauCeti.Probability.Distributions.Pareto.Basic
 For `0 < α < 2` and `|β| ≤ 1`, the stable Lévy measure has density proportional to
 `|x| ^ (-1 - α)`, with respective weights `1 + β` and `1 - β` on the positive and
 negative half-lines. It has no atom at zero. Parameters outside this non-Gaussian range
-give the zero measure.
+give the zero measure. At skewness `1` it is a multiple of the Poisson–Dirichlet intensity
+`TauCeti.Probability.zetaIntensity α`.
 
 Restricting to either tail gives a multiple of a Pareto law or its reflection, and at full
 skewness `|β| = 1` the measure lives on a single half-line. In particular,
@@ -173,21 +175,36 @@ theorem stableLevyMeasure_restrict_Ioi (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1)
     exact div_nonneg
       (mul_nonneg (stableLevyDensity_coefficient_pos hα).le (by linarith [(abs_le.mp hβ).1]))
       (mul_nonneg hα.1.le (rpow_nonneg hε.le _))
-  rw [stableLevyMeasure_def, paretoMeasure, ← withDensity_smul _ (measurable_paretoPDF ε α),
-    restrict_withDensity measurableSet_Ioi, ← withDensity_indicator measurableSet_Ioi]
-  apply withDensity_congr_ae
-  filter_upwards [(volume : Measure ℝ).ae_ne ε] with x hx
-  by_cases hxe : ε < x
-  · have hxpos := hε.trans hxe
-    simp only [indicator_of_mem (mem_Ioi.mpr hxe), Pi.smul_apply, smul_eq_mul,
-      paretoPDF_of_le hxe.le,
-      ← ENNReal.ofReal_mul hc, stableLevyDensity_of_ne_zero hα hβ hxpos.ne',
-      ite_eq_left hxpos, abs_of_pos hxpos]
+  have hε' : α * ε ^ α ≠ 0 := mul_ne_zero hα.1.ne' (rpow_pos_of_pos hε α).ne'
+  rw [stableLevyMeasure_def, restrict_withDensity measurableSet_Ioi,
+    Measure.restrict_congr_set Ioi_ae_eq_Ici, smul_paretoMeasure hc, div_mul_cancel₀ _ hε']
+  refine withDensity_congr_ae ((ae_restrict_mem measurableSet_Ici).mono fun x (hx : ε ≤ x) ↦ ?_)
+  have hx₀ : 0 < x := hε.trans_le hx
+  simp only [stableLevyDensity_of_ne_zero hα hβ hx₀.ne', ite_eq_left hx₀, abs_of_pos hx₀]
+
+/-- The Lévy measure of a stable law with skewness `1` is a multiple of `zetaIntensity α`. -/
+theorem stableLevyMeasure_one_eq_smul_zetaIntensity (hα₂ : α ≤ 2) :
+    stableLevyMeasure α 1 =
+      ENNReal.ofReal (2 * Gamma (1 + α) * sin (π * α / 2) / (π * α)) •
+        zetaIntensity α := by
+  rcases le_or_gt α 0 with hα₀ | hα₀
+  · rw [zetaIntensity_of_nonpos hα₀, smul_zero, stableLevyMeasure_eq_zero_of_not (by grind)]
+  rcases hα₂.eq_or_lt with rfl | hα₂
+  · rw [stableLevyMeasure_eq_zero_of_not (by grind)]
+    simp
+  have hα : α ∈ Ioo 0 2 := ⟨hα₀, hα₂⟩
+  rw [stableLevyMeasure_def, zetaIntensity_def, ← withDensity_indicator measurableSet_Ioi,
+    ← withDensity_smul _ (Measurable.indicator (by fun_prop) measurableSet_Ioi)]
+  congr 1 with x
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · simp [stableLevyDensity_of_ne_zero (β := 1) hα (by simp) hx.ne, hx.not_gt]
+  · simp
+  · rw [stableLevyDensity_of_ne_zero hα (by simp) hx.ne', Pi.smul_apply,
+      indicator_of_mem (mem_Ioi.2 hx), smul_eq_mul, ite_eq_left hx, abs_of_pos hx,
+      ← ENNReal.ofReal_mul' (mul_nonneg hα₀.le (rpow_nonneg hx.le _)),
+      show -(α + 1) = -1 - α by ring]
     congr 1
-    field_simp [hα.1.ne', (rpow_pos_of_pos hε α).ne']
-  · have hlt : x < ε := lt_of_le_of_ne (le_of_not_gt hxe) hx
-    simp only [indicator_of_notMem (mt mem_Ioi.mp hxe), Pi.smul_apply,
-      paretoPDF_of_lt hlt, smul_zero]
+    field
 
 /-- The mass above a positive cutoff, including the vanishing tail at skewness `-1`. -/
 theorem stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) (hε : 0 < ε) :

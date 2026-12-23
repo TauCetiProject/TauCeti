@@ -15,7 +15,7 @@ consumers to pass between distributional and density formulations.
 -/
 public section
 noncomputable section
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory Set
 namespace TauCeti.Probability
 /-- The `ℝ≥0∞`-valued Pareto density is measurable. -/
 theorem measurable_paretoPDF (t r : ℝ) : Measurable (paretoPDF t r) := by
@@ -37,4 +37,19 @@ theorem rnDeriv_paretoMeasure (t r : ℝ) :
     (paretoMeasure t r).rnDeriv volume =ᵐ[volume] paretoPDF t r := by
   unfold paretoMeasure
   exact Measure.rnDeriv_withDensity volume (measurable_paretoPDF t r)
+/-- A nonnegative multiple of a Pareto law is Lebesgue measure on `[t, ∞)` weighted by the same
+multiple of the Pareto density. -/
+theorem smul_paretoMeasure {c : ℝ} (hc : 0 ≤ c) (t r : ℝ) :
+    ENNReal.ofReal c • paretoMeasure t r =
+      (volume.restrict (Ici t)).withDensity fun x ↦
+        ENNReal.ofReal (c * (r * t ^ r) * x ^ (-(r + 1))) := by
+  rw [paretoMeasure, ← withDensity_smul _ (measurable_paretoPDF t r),
+    ← withDensity_indicator measurableSet_Ici]
+  congr 1 with x
+  by_cases hx : t ≤ x
+  · rw [indicator_of_mem (mem_Ici.2 hx), Pi.smul_apply, paretoPDF_of_le hx, smul_eq_mul,
+      ← ENNReal.ofReal_mul hc, mul_assoc c]
+  · rw [indicator_of_notMem (by simpa using hx), Pi.smul_apply, paretoPDF_of_lt (not_le.1 hx),
+      smul_zero]
+
 end TauCeti.Probability

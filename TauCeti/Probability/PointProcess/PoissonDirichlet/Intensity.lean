@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Stable.LevyMeasure
+public import Mathlib.Probability.Distributions.Pareto
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Probability.Distributions.Pareto.PDF
 
 /-!
 # The intensity of the Poisson–Dirichlet point process
@@ -31,9 +32,10 @@ The definition makes sense for every real `ζ`, and gives the zero measure for `
 * `TauCeti.Probability.setLIntegral_Ioi_rpow_zetaIntensity`,
   `TauCeti.Probability.setLIntegral_Ioo_rpow_zetaIntensity`: the moments above and below a cutoff;
 * `TauCeti.Probability.zetaIntensity_restrict_Ici`: above a cutoff, the intensity is a multiple of a
-  Pareto law;
-* `TauCeti.Probability.stableLevyMeasure_one_eq_smul_zetaIntensity`: the Lévy measure of a totally
-  skewed stable law is a multiple of the intensity.
+  Pareto law.
+
+The Lévy measure of a totally skewed stable law is a multiple of the intensity
+(`TauCeti.Probability.stableLevyMeasure_one_eq_smul_zetaIntensity`).
 
 ## References
 
@@ -156,40 +158,10 @@ theorem zetaIntensity_restrict_Ici (ζ : ℝ) (ht : 0 < t) :
       ENNReal.ofReal (t ^ (-ζ)) • paretoMeasure t ζ := by
   rw [zetaIntensity_def, restrict_withDensity measurableSet_Ici,
     Measure.restrict_restrict measurableSet_Ici, inter_eq_left.2 (Ici_subset_Ioi.2 ht),
-    ← withDensity_indicator measurableSet_Ici, paretoMeasure,
-    ← withDensity_smul _ (measurable_paretoPDF t ζ)]
+    smul_paretoMeasure (by positivity)]
   congr 1 with x
-  by_cases hx : t ≤ x
-  · rw [indicator_of_mem (mem_Ici.2 hx), Pi.smul_apply, paretoPDF_of_le hx, smul_eq_mul,
-      ← ENNReal.ofReal_mul (by positivity), Real.rpow_neg ht.le,
-      show -(ζ + 1) = -1 - ζ by ring]
-    congr 1
-    field
-  · rw [indicator_of_notMem (by simpa using hx), Pi.smul_apply,
-      paretoPDF_of_lt (not_le.1 hx), smul_zero]
-
-/-- The Lévy measure of a stable law with skewness `1` is a multiple of `zetaIntensity α`. -/
-theorem stableLevyMeasure_one_eq_smul_zetaIntensity {α : ℝ} (hα₂ : α ≤ 2) :
-    stableLevyMeasure α 1 =
-      ENNReal.ofReal (2 * Real.Gamma (1 + α) * Real.sin (Real.pi * α / 2) / (Real.pi * α)) •
-        zetaIntensity α := by
-  rcases le_or_gt α 0 with hα₀ | hα₀
-  · rw [zetaIntensity_of_nonpos hα₀, smul_zero, stableLevyMeasure_eq_zero_of_not (by grind)]
-  rcases hα₂.eq_or_lt with rfl | hα₂
-  · rw [stableLevyMeasure_eq_zero_of_not (by grind)]
-    simp
-  have hα : α ∈ Ioo 0 2 := ⟨hα₀, hα₂⟩
-  rw [stableLevyMeasure_def, zetaIntensity_def, ← withDensity_indicator measurableSet_Ioi,
-    ← withDensity_smul _ (Measurable.indicator (by fun_prop) measurableSet_Ioi)]
-  congr 1 with x
-  rcases lt_trichotomy x 0 with hx | rfl | hx
-  · simp [stableLevyDensity_of_ne_zero (β := 1) hα (by simp) hx.ne, hx.not_gt]
-  · simp
-  · rw [stableLevyDensity_of_ne_zero hα (by simp) hx.ne', Pi.smul_apply,
-      indicator_of_mem (mem_Ioi.2 hx), smul_eq_mul, ite_eq_left hx, abs_of_pos hx,
-      ← ENNReal.ofReal_mul' (mul_nonneg hα₀.le (Real.rpow_nonneg hx.le _)),
-      show -(α + 1) = -1 - α by ring]
-    congr 1
-    field
+  rw [Real.rpow_neg ht.le, show -(ζ + 1) = -1 - ζ by ring]
+  congr 2
+  field
 
 end TauCeti.Probability
