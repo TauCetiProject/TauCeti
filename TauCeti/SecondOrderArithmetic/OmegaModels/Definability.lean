@@ -9,6 +9,7 @@ public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.SecondOrderArithmetic.Subsystems.Basic
+import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.FinCases
 import TauCeti.Computability.Hierarchy.Closure
@@ -771,8 +772,8 @@ if and only if the program numbered `xs 0` halts on input `xs 1` relative to `(X
     (Xs : Fin 1 → CodedSet M) :
     evalDomFormula.Realize M xs Xs ↔
       (Code.eval (Xs 0 : Set ℕ).oracle (Denumerable.ofNat Code (xs 0)) (xs 1)).Dom := by
-  have hxs : xs = ![xs 0, xs 1] := by funext i; fin_cases i <;> rfl
-  have hXs : Xs = ![Xs 0] := by funext i; fin_cases i; rfl
+  have hxs : xs = ![xs 0, xs 1] := (FinVec.etaExpand_eq xs).symm
+  have hXs : Xs = ![Xs 0] := (FinVec.etaExpand_eq Xs).symm
   conv_lhs => rw [hxs, hXs]
   simp only [evalDomFormula, BoundedFormula.realize_exN, Matrix.Fin.snoc_vecCons,
     Matrix.Fin.snoc_vecEmpty, realize_validTraceCodeFormula]
@@ -787,13 +788,6 @@ if and only if the program numbered `xs 0` halts on input `xs 1` relative to `(X
       rwa [hτ]
     · exact (hcd (Fin.last l)) ▸ hcode
     · exact (hcd (Fin.last l)) ▸ hinput
-
-/-- Specialization of `realize_evalDomFormula` to an encoded program `c : Code`. -/
-theorem realize_evalDomFormula_encode (M : SecondOrder.Model ℕ) (c : Code) (x : ℕ)
-    (Y : CodedSet M) :
-    evalDomFormula.Realize M ![Encodable.encode c, x] ![Y] ↔
-      (Code.eval (Y : Set ℕ).oracle c x).Dom := by
-  simp
 
 end TraceEncoding
 
