@@ -77,10 +77,8 @@ theorem pfaffian_smul_topVector_eq [Nontrivial R] [LinearOrder ι] [Fintype ι]
   have hpf := pfaffian_map b' c' LinearMap.id ω
   rw [exteriorPower.map_id, LinearMap.id_apply] at hpf
   have htop : b.topVector = (LinearMap.toMatrix b' c' LinearMap.id).det • c.topVector := by
-    rw [b.topVector_eq_ιMulti_orderIso eb, c.topVector_eq_ιMulti_orderIso ec]
     have hcoe : (⇑b ∘ ⇑eb) = ⇑b' := funext fun j ↦ by simp [b']
-    have hcoe2 : (⇑c ∘ ⇑ec) = ⇑c' := funext fun i ↦ by simp [c']
-    rw [hcoe, hcoe2, c'.exteriorPower_ιMulti_eq_det_smul, Module.Basis.det_apply,
+    rw [c.topVector_eq_det_smul_topVector b ec eb, hcoe, Module.Basis.det_apply,
       LinearMap.toMatrix_id_eq_basis_toMatrix]
   rw [htop, smul_smul, ← pfaffian_reindex_orderIso c ec.symm ω, hpf,
     pfaffian_reindex_orderIso b eb.symm ω, mul_comm]
