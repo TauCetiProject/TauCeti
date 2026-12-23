@@ -120,12 +120,10 @@ theorem cyclicOperator_pow_apply (k : ℕ) (φ : MultilinearMap (RingHom.id R) (
 
 /-- The cyclic operator on `n`-cochains has order dividing `n + 1`. -/
 theorem cyclicOperator_pow_eq_one (n : ℕ) : cyclicOperator R A M n ^ (n + 1) = 1 := by
-  have hrot : finRotate (n + 1) ^ (n + 1) = 1 :=
-    Equiv.ext fun c ↦ Fin.ext <| by
-      rw [Fin.coe_finRotate_pow, Nat.add_mod_right, Nat.mod_eq_of_lt c.isLt, Equiv.Perm.one_apply]
   ext φ a
-  rw [cyclicOperator_pow_apply, hrot, (Nat.even_mul_succ_self n).neg_one_pow, one_smul,
-    Equiv.Perm.one_def, Equiv.refl_symm, Equiv.coe_refl, comp_id, _root_.one_apply_eq_self]
+  rw [cyclicOperator_pow_apply, Fin.finRotate_pow_self,
+    (Nat.even_mul_succ_self n).neg_one_pow, one_smul, Equiv.Perm.one_def, Equiv.refl_symm,
+    Equiv.coe_refl, comp_id, _root_.one_apply_eq_self]
 
 /-- The cyclic cochains are the fixed points of the cyclic operator. -/
 theorem mem_cyclicCochains_iff_cyclicOperator_apply_eq_self
