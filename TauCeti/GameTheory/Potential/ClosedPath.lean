@@ -12,9 +12,9 @@ import Mathlib.Tactic.Abel
 /-!
 # Closed paths of deviations and exact potentials
 
-A path of unilateral deviations from `a` is a list `s : List (Σ i, A i)`; `⟨i, b⟩` sets
-player `i`'s strategy to `b`. For finitely many players and costs in an additive commutative group,
-a cost game has an exact potential iff every closed path has cost change zero
+A path of unilateral deviations from `a` is a list `s : List (Σ i, A i)`; `⟨i, b⟩` sets player
+`i`'s strategy to `b`. For finitely many players and costs in an additive commutative group, a cost
+game has an exact potential iff every closed path has cost change zero
 (`TauCeti.exists_isExactPotential_iff_closedPath`), iff every four-cycle in which two distinct
 players each deviate and return has total cost change zero
 (`TauCeti.exists_isExactPotential_iff_fourCycle`); the strategy sets need not be finite. Matching
@@ -26,7 +26,6 @@ public section
 namespace TauCeti
 open Function
 variable {N : Type*} [DecidableEq N] {A : N → Type*} {R : Type*}
-
 /-- The profile reached from `a` by the unilateral deviations of the list `s`, in order;
 a deviation `⟨i, b⟩` sets player `i`'s strategy to `b`. -/
 @[expose] def deviateAlong (a : ∀ i, A i) (s : List (Σ i, A i)) : ∀ i, A i :=
@@ -39,32 +38,35 @@ deviation contributes the change in the cost of the player who deviates. -/
   | _, [] => 0
   | a, d :: s =>
       (C d.1 (update a d.1 d.2) - C d.1 a) + pathCostChange C (update a d.1 d.2) s
-
 /-- The empty path reaches its starting profile. -/
 @[simp] theorem deviateAlong_nil (a : ∀ i, A i) : deviateAlong a [] = a := rfl
 /-- The empty path has cost change zero. -/
 @[simp] theorem pathCostChange_nil [Zero R] [Add R] [Sub R] (C : N → (∀ i, A i) → R)
     (a : ∀ i, A i) :
     pathCostChange C a [] = 0 := rfl
+/-- The first deviation of a path is taken first. -/
+@[simp] theorem deviateAlong_cons (a : ∀ i, A i) (d : Σ i, A i) (s : List (Σ i, A i)) :
+    deviateAlong a (d :: s) = deviateAlong (update a d.1 d.2) s := rfl
+/-- The cost change along a path is the first deviator's cost change plus the cost change
+along the rest of the path. -/
+@[simp] theorem pathCostChange_cons [Zero R] [Add R] [Sub R] (C : N → (∀ i, A i) → R)
+    (a : ∀ i, A i) (d : Σ i, A i) (s : List (Σ i, A i)) :
+    pathCostChange C a (d :: s) =
+      (C d.1 (update a d.1 d.2) - C d.1 a) + pathCostChange C (update a d.1 d.2) s := rfl
 variable {C : N → (∀ i, A i) → R}
 
-/-- Along any path, the cost change of a game with an exact potential `Φ` is the change
-of `Φ`. -/
+/-- Along any path, the cost change of a game with an exact potential `Φ` is the change of `Φ`. -/
 theorem IsExactPotential.pathCostChange_eq_sub [AddCommGroup R] {Φ : (∀ i, A i) → R}
     (h : IsExactPotential C Φ) (s : List (Σ i, A i)) (a : ∀ i, A i) :
     pathCostChange C a s = Φ (deviateAlong a s) - Φ a := by
   induction s generalizing a with
   | nil => simp
   | cons d s ih =>
-    change (C d.1 (update a d.1 d.2) - C d.1 a) + pathCostChange C (update a d.1 d.2) s = _
-    rw [ih, h.sub_eq, add_comm (_ - Φ a), sub_add_sub_cancel]; rfl
-private theorem deviateAlong_fourCycle (a : ∀ i, A i) {i j : N} (hij : i ≠ j) (b : A i)
-    (c : A j) :
-    deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a := by
-  simp [deviateAlong, update_comm hij]
-
-private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R)
-    (a : ∀ i, A i)
+    rw [pathCostChange_cons, deviateAlong_cons, ih, h.sub_eq, add_comm (_ - Φ a),
+      sub_add_sub_cancel]
+/-- The cost change along the four-cycle of the distinct players `i` and `j` from `a`, in which
+`i` deviates to `b`, `j` to `c`, and both return to their strategies at `a`. -/
+theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R) (a : ∀ i, A i)
     {i j : N} (hij : i ≠ j) (b : A i) (c : A j) :
     pathCostChange C a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] =
       (C i (update a i b) - C i a) +
@@ -76,15 +78,11 @@ private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i
     rw [update_comm hij, update_idem, ← hi]
     exact update_eq_self _ _
   simp [pathCostChange, h3, add_assoc]
-
 variable [Finite N] [AddCommGroup R]
 
 private theorem exists_isExactPotential_of_fourCycle_base (a₀ : ∀ i, A i)
     (h4 : ∀ (a : ∀ i, A i) (i j : N), i ≠ j → ∀ b : A i,
-      (C i (update a i b) - C i a) +
-        (C j (update (update a i b) j (a₀ j)) - C j (update a i b)) +
-        (C i (update a j (a₀ j)) - C i (update (update a i b) j (a₀ j))) +
-        (C j a - C j (update a j (a₀ j))) = 0) :
+      pathCostChange C a [⟨i, b⟩, ⟨j, a₀ j⟩, ⟨i, a i⟩, ⟨j, a j⟩] = 0) :
     ∃ Φ, IsExactPotential C Φ := by
   have key : ∀ s : Finset N, ∃ Φ : (∀ i, A i) → R,
       ∀ i ∈ s, ∀ (a : ∀ i, A i) (b : A i),
@@ -99,12 +97,13 @@ private theorem exists_isExactPotential_of_fourCycle_base (a₀ : ∀ i, A i)
         rw [add_sub_add_left_eq_sub, sub_sub_sub_cancel_right]
       have hij : i ≠ j := fun h ↦ hjs (h ▸ his)
       have hc := h4 a i j hij b
+      rw [pathCostChange_fourCycle C a hij] at hc
       have hih := hΦ i his (update a j (a₀ j)) b
       rw [← update_comm hij] at hih
       dsimp only
-      linear_combination (norm := skip) hc - hih - hih
+      linear_combination (norm := skip) hc + hih
       abel
-  let _ := Fintype.ofFinite N
+  have := Fintype.ofFinite N
   obtain ⟨Φ, hΦ⟩ := key Finset.univ
   exact ⟨Φ, isExactPotential_iff.2 fun a i b ↦ hΦ i (Finset.mem_univ i) a b⟩
 
@@ -117,9 +116,8 @@ theorem exists_isExactPotential_iff_closedPath :
   · rw [hΦ.pathCostChange_eq_sub, hs, sub_self]
   rcases isEmpty_or_nonempty (∀ i, A i) with hA | ⟨⟨a₀⟩⟩
   · exact ⟨0, isExactPotential_iff.2 fun a ↦ hA.elim a⟩
-  refine exists_isExactPotential_of_fourCycle_base a₀ fun a i j hij b ↦ ?_
-  rw [← pathCostChange_fourCycle C a hij]
-  exact h a _ (deviateAlong_fourCycle a hij b _)
+  exact exists_isExactPotential_of_fourCycle_base a₀ fun a i j hij b ↦
+    h a _ (by simp [deviateAlong, update_comm hij])
 
 /-- With finitely many players, a cost game has an exact potential if and only if every four-cycle
 in which two distinct players each deviate and then return has total cost change zero. -/
@@ -132,19 +130,21 @@ theorem exists_isExactPotential_iff_fourCycle :
           (C j a - C j (update a j c)) = 0 := by
   refine ⟨fun ⟨Φ, hΦ⟩ a i j hij b c ↦ ?_, fun h ↦ ?_⟩
   · rw [← pathCostChange_fourCycle C a hij, hΦ.pathCostChange_eq_sub,
-      deviateAlong_fourCycle a hij b c, sub_self]
+      show deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a from
+        by simp [deviateAlong, update_comm hij], sub_self]
   rcases isEmpty_or_nonempty (∀ i, A i) with hA | ⟨⟨a₀⟩⟩
   · exact ⟨0, isExactPotential_iff.2 fun a ↦ hA.elim a⟩
-  exact exists_isExactPotential_of_fourCycle_base a₀ fun a i j hij b ↦ h a i j hij b _
+  refine exists_isExactPotential_of_fourCycle_base a₀ fun a i j hij b ↦ ?_
+  rw [pathCostChange_fourCycle C a hij]
+  exact h a i j hij b _
 
 /-- Matching pennies over `ℤ` has no exact potential: from the profile where both players play
-`false`, the four-cycle of players `0` and `1` has total cost change `8`. Player `0` pays `-1`
-when the strategies agree and `1` otherwise, and player `1` pays the opposite. -/
+`false`, the four-cycle of players `0` and `1` has total cost change `8`. Player `0` pays `-1` when
+the strategies agree and `1` otherwise, and player `1` pays the opposite. -/
 theorem not_exists_isExactPotential_matchingPennies :
     ¬ ∃ Φ : (Fin 2 → Bool) → ℤ, IsExactPotential
       (fun i a ↦ if (i = 0) = (a 0 = a 1) then (-1 : ℤ) else 1) Φ := by
   intro h
   have := (exists_isExactPotential_iff_fourCycle.1 h) (fun _ ↦ false) 0 1 (by decide) true true
   revert this; decide
-
 end TauCeti
