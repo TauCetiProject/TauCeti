@@ -518,11 +518,11 @@ theorem mem_normalizer_zpowers_of_mul_mul_inv_eq_pow (ht : IsOfFinOrder t)
 
 /-- **The square of a normalizing element does not invert.** If `s * t * s⁻¹` lies in `⟨t⟩`, for
 example because `s` normalizes `⟨t⟩`, and the order of `t` is divisible by `4`, then conjugation by
-`s ^ 2` does not invert `t`: otherwise `-1` would be a square modulo `4`. The order `0` of an
-element of infinite order is allowed. -/
+`s ^ 2` does not invert `t`. The order `0` of an element of infinite order is allowed. -/
 theorem sq_conj_ne_inv (ht : 4 ∣ orderOf t) (h : s * t * s⁻¹ ∈ Subgroup.zpowers t) :
     s ^ 2 * t * (s ^ 2)⁻¹ ≠ t⁻¹ := fun hinv ↦ by
   obtain ⟨e, he⟩ := Subgroup.mem_zpowers_iff.mp h
+  -- If `s * t * s⁻¹ = t ^ e` and `s ^ 2` inverts `t`, then `-1` is the square of `e` modulo `4`.
   have h1 : t ^ (e * e) = t ^ (-1 : ℤ) := by
     rw [zpow_mul, he, conj_zpow, he, zpow_neg_one, ← hinv]
     simp only [sq, mul_inv_rev, mul_assoc]

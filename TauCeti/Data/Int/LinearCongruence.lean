@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Prime.Defs
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
 import Mathlib.Algebra.EuclideanDomain.Int
-import Mathlib.RingTheory.Multiplicity
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
