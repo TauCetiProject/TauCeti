@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.LinearMap.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Algebra.Basic
 
 /-!
 # Lowering a string of vectors
@@ -52,10 +53,9 @@ theorem lower_iterate_succ {A L S : M →ₗ[R] M} {χ s : R}
     L (A^[n + 1] x) =
       ((∑ k ∈ range (n + 1), χ ^ k) * (1 - s ^ 2 * χ ^ n)) • A^[n] x := by
   have hSn (n : ℕ) : S (A^[n] x) = (χ ^ n * s) • A^[n] x := by
-    induction n with
-    | zero => simpa using hS
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', hSA, ih, map_smul, smul_smul, ← mul_assoc, ← pow_succ']
+    have h : S * A = χ • (A * S) := LinearMap.ext hSA
+    simpa [pow_apply_eq_iterate, hS, smul_smul] using
+      LinearMap.congr_fun (mul_pow_of_mul_eq_smul_mul h n) x
   induction n with
   | zero =>
     simp only [zero_add, Function.iterate_one, Function.iterate_zero_apply, hLA, hL, map_zero,

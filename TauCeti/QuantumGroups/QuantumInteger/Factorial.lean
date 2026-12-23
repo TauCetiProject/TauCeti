@@ -165,6 +165,14 @@ theorem quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ
     (hn : quantumFactorial q (n + 1) ≠ 0) : quantumInteger q ((n : ℤ) + 1) ≠ 0 := by
   rw [quantumFactorial_succ] at hn; exact_mod_cast right_ne_zero_of_mul hn
 
+/-- If `[n + 1]_q! ≠ 0`, then `(∑ k ≤ n, q^(-2k)) / [n + 1]_q = q⁻ⁿ`. -/
+theorem sum_range_zpow_neg_two_pow_div_quantumInteger {q : K} {n : ℕ}
+    (hn : quantumFactorial q (n + 1) ≠ 0) :
+    (∑ k ∈ range (n + 1), (q ^ (-2 : ℤ)) ^ k) / quantumInteger q (n + 1) = q ^ (-n : ℤ) := by
+  rw [sum_range_zpow_neg_two_pow_eq_zpow_neg_mul_quantumInteger
+    (sub_inv_ne_zero_of_quantumFactorial_ne_zero n.succ_ne_zero hn),
+    mul_div_cancel_right₀ _ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hn)]
+
 /-- Quantum factorials do not vanish at a generic quantum parameter. -/
 @[simp] theorem quantumFactorial_ne_zero {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ) :
     quantumFactorial q n ≠ 0 :=
@@ -365,6 +373,18 @@ theorem quantumDividedPower_zero_left_of_ne_zero (x : A) {m : ℕ} (hm : m ≠ 0
     quantumDividedPower (0 : K) x m = 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
   simp [quantumDividedPower_def, quantumFactorial_succ, quantumInteger_def]
+
+/-- `q^(-2n) qᵐ = q^(m - 2n)` as factors of a divided power `x^(n)`. For `q = 0` and `n ≠ 0` the
+two numbers can differ, but then `x^(n) = 0`. -/
+theorem zpow_mul_zpow_smul_quantumDividedPower (q : K) (x : A) (m : ℤ) (n : ℕ) :
+    (q ^ (-2 * n : ℤ) * q ^ m) • quantumDividedPower q x n =
+      q ^ (m - 2 * n) • quantumDividedPower q x n := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · cases n with
+    | zero => simp
+    | succ n => simp [quantumDividedPower_zero_left_of_ne_zero x n.succ_ne_zero]
+  · rw [← zpow_add₀ hq]
+    congr 2; ring
 
 /-- Commuting an element past a quantum divided power under `u x = c • (x u)`. -/
 theorem mul_quantumDividedPower_of_mul_eq_smul_mul (q : K) {c : K} {u x : A}

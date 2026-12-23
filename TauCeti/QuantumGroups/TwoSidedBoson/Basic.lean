@@ -152,18 +152,6 @@ def flip : TwoSidedBoson p V where
 
 /-! ### Divided powers -/
 
-/-- `p^(-2n) pᵐ = p^(m - 2n)` as factors of a divided power `z^(n)`. For `p = 0` and `n ≠ 0` the
-two numbers can differ, but then `z^(n) = 0`. -/
-private theorem zpow_mul_zpow_smul_quantumDividedPower {A : Type*} [Semiring A] [Algebra K A]
-    (z : A) (m : ℤ) (n : ℕ) : (p ^ (-2 * n : ℤ) * p ^ m) • quantumDividedPower p z n =
-      p ^ (m - 2 * n) • quantumDividedPower p z n := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · cases n with
-    | zero => simp
-    | succ n => simp [quantumDividedPower_def, quantumFactorial_succ, quantumInteger_def]
-  · rw [← zpow_add₀ hp]
-    congr 2; ring
-
 /-- The divided power `l^(n) = lⁿ / [n]!` of the left multiplication. -/
 def dividedLeft (n : ℕ) : Module.End K V := quantumDividedPower p M.mulLeft n
 
@@ -202,14 +190,6 @@ theorem scale_dividedLeft (n : ℕ) (x : V) :
   rw [zpow_mul, zpow_natCast, dividedLeft_def, ← mul_apply_eq_comp,
     mul_quantumDividedPower_of_mul_eq_smul_mul p h, LinearMap.smul_apply, mul_apply_eq_comp]
 
-/-- `(∑ k ≤ n, p^(-2k)) / [n + 1] = p⁻ⁿ`. -/
-private theorem sum_zpow_neg_two_pow_div {n : ℕ} (hn : quantumFactorial p (n + 1) ≠ 0) :
-    (∑ k ∈ Finset.range (n + 1), (p ^ (-2 : ℤ)) ^ k) / quantumInteger p (n + 1) =
-      p ^ (-n : ℤ) := by
-  rw [sum_range_zpow_neg_two_pow_eq_zpow_neg_mul_quantumInteger
-    (sub_inv_ne_zero_of_quantumFactorial_ne_zero n.succ_ne_zero hn),
-    mul_div_cancel_right₀ _ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hn)]
-
 /-- `L l^(n+1) = p⁻ⁿ l^(n) + p^(-2(n+1)) l^(n+1) L`. -/
 theorem removeLeft_dividedLeft_succ {n : ℕ} (hn : quantumFactorial p (n + 1) ≠ 0) (x : V) :
     M.removeLeft (M.dividedLeft (n + 1) x) = p ^ (-n : ℤ) • M.dividedLeft n x +
@@ -217,7 +197,8 @@ theorem removeLeft_dividedLeft_succ {n : ℕ} (hn : quantumFactorial p (n + 1) �
   have h : M.removeLeft * M.mulLeft = p ^ (-2 : ℤ) • (M.mulLeft * M.removeLeft) + 1 :=
     LinearMap.ext fun x => (M.removeLeft_mulLeft x).trans (add_comm _ _)
   have h1 := mul_quantumDividedPower_succ_of_mul_eq_smul_mul_add p (b := 1) h (by simp) n
-  simp only [one_pow, mul_one, sum_zpow_neg_two_pow_div hn, ← dividedLeft_def] at h1
+  simp only [one_pow, mul_one, sum_range_zpow_neg_two_pow_div_quantumInteger hn,
+    ← dividedLeft_def] at h1
   rw [← mul_apply_eq_comp, h1, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.smul_apply,
     mul_apply_eq_comp, add_comm, zpow_mul, ← zpow_natCast (p ^ (-2 : ℤ)), Nat.cast_succ]
 
@@ -231,7 +212,8 @@ theorem removeRight_dividedLeft_succ {n : ℕ} (hn : quantumFactorial p (n + 1) 
     (LinearMap.ext M.scale_mulLeft : M.scale * M.mulLeft = p ^ (-2 : ℤ) • (M.mulLeft * M.scale)) n
   have h2 := Finset.sum_range_reflect (fun k => (p ^ (-2 : ℤ)) ^ k) (n + 1)
   simp only [Nat.add_sub_cancel] at h2
-  simp only [one_pow, one_mul, one_smul, h2, sum_zpow_neg_two_pow_div hn, ← dividedLeft_def] at h1
+  simp only [one_pow, one_mul, one_smul, h2, sum_range_zpow_neg_two_pow_div_quantumInteger hn,
+    ← dividedLeft_def] at h1
   rw [← mul_apply_eq_comp, h1, LinearMap.add_apply, LinearMap.smul_apply, mul_apply_eq_comp,
     mul_apply_eq_comp]
 
@@ -295,7 +277,7 @@ theorem scale_adString (hS : M.scale c = p ^ m • c) (s : ℕ) :
   rw [adString_def, ← mul_apply_eq_comp,
     mul_quantumDividedPower_of_mul_eq_smul_mul p scale_mul_ad, LinearMap.smul_apply,
     mul_apply_eq_comp, hS, map_smul, smul_smul, ← zpow_natCast, ← zpow_mul]
-  exact LinearMap.congr_fun (zpow_mul_zpow_smul_quantumDividedPower (p := p)
+  exact LinearMap.congr_fun (zpow_mul_zpow_smul_quantumDividedPower p
     (M.mulRight - M.mulLeft * M.scale) m s) c
 
 /-- `r κ_s = [s + 1] κ_(s+1) + p^(m-2s) l κ_s`. -/
@@ -333,7 +315,7 @@ theorem removeRight_adString_succ {s : ℕ} (hs : quantumFactorial p (s + 1) ≠
     congr 1; push_cast; ring
   simp only [adString_def, quantumDividedPower_def, LinearMap.smul_apply, pow_apply_eq_iterate,
     map_smul, h, smul_smul, quantumFactorial_succ]
-  rw [e, ← sum_zpow_neg_two_pow_div hs]
+  rw [e, ← sum_range_zpow_neg_two_pow_div_quantumInteger hs]
   congr 1
   ring
 

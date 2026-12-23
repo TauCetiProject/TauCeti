@@ -275,7 +275,7 @@ theorem quantumInteger_natCast_eq_sum {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) 
   rw [Finset.sum_congr rfl hterm, quantumInteger, div_eq_iff hq, geom_sum₂_mul]
   simp only [zpow_neg, zpow_natCast, inv_pow]
 
-/-- The geometric sum `∑_(i ≤ n) q^(2i)` is `q^n [n + 1]_q`. -/
+/-- If `q - q⁻¹ ≠ 0`, then the geometric sum `∑_(i ≤ n) q^(2i)` is `q^n [n + 1]_q`. -/
 theorem sum_range_pow_two_mul_eq_pow_mul_quantumInteger {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     ∑ i ∈ Finset.range (n + 1), q ^ (2 * i) = q ^ n * quantumInteger q ((n : ℤ) + 1) := by
   have hq0 := ne_zero_of_sub_inv_ne_zero hq
@@ -288,7 +288,7 @@ theorem sum_range_pow_two_mul_eq_pow_mul_quantumInteger {q : K} (hq : q - q⁻¹
   push_cast
   ring
 
-/-- `∑ k ≤ n, q^(-2k) = q⁻ⁿ [n + 1]_q`, the form of
+/-- If `q - q⁻¹ ≠ 0`, then `∑ k ≤ n, q^(-2k) = q⁻ⁿ [n + 1]_q`. This is the form of
 `sum_range_pow_two_mul_eq_pow_mul_quantumInteger` with negative exponents. -/
 theorem sum_range_zpow_neg_two_pow_eq_zpow_neg_mul_quantumInteger {q : K}
     (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
