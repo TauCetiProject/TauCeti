@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -56,6 +57,7 @@ products of the frame with its image under `γ`.
 * `TauCeti.card_subtype_le_splitFloor`: the number of basis vectors of floor at least `l`.
 * `TauCeti.isHermitian_hyperbolicGram`: the Gram matrix of hyperbolic planes and a hermitian `T`,
   in particular the split form, is hermitian.
+* `TauCeti.hyperbolicGram_mem_matrix`: it is integral when `T` is.
 * `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
 * `TauCeti.map_middleGram`: `(middleGram N).map f = middleGram (f N)` for a ring map `f`.
@@ -234,6 +236,15 @@ theorem isHermitian_hyperbolicGram {R : Type*} [NonAssocSemiring R] [StarRing R]
     [DecidableEq κ] {μ : Type*} {T : Matrix μ μ R} (hT : T.IsHermitian) :
     (hyperbolicGram κ T).IsHermitian := by
   ext (a | i | a) (b | j | b) <;> simp [hT.apply, (isHermitian_one (n := κ) (α := R)).apply]
+
+/-- The Gram matrix of hyperbolic planes and an integral middle block is integral. -/
+theorem hyperbolicGram_mem_matrix {R : Type*} [Ring R] {𝒪 : Subring R} {κ μ : Type*} [Fintype κ]
+    [DecidableEq κ] [Fintype μ] [DecidableEq μ] {T : Matrix μ μ R} (hT : T ∈ 𝒪.matrix) :
+    hyperbolicGram κ T ∈ 𝒪.matrix := by
+  have h_one (a b : κ) : (1 : Matrix κ κ R) a b ∈ 𝒪 := Subring.mem_matrix.1 (one_mem _) a b
+  refine Subring.mem_matrix.2 ?_
+  rintro (i | i | i) (j | j | j)
+  all_goals simp [h_one, Subring.mem_matrix.1 hT _ _]
 
 /-- The Gram matrix of `ϱ` hyperbolic planes and a middle block with Gram matrix `T`: the matrix
 `hyperbolicGram` for pairs indexed by `Fin ϱ`. -/
