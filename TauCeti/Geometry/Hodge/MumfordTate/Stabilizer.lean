@@ -113,20 +113,6 @@ theorem realComoduleHom_apply (x : ℝ ⊗[ℚ] (Fin d → ℚ)) :
     hs.realComoduleHom hℚ b x = TensorProduct.piScalarRight ℚ ℝ ℝ (Fin d) x :=
   (rfl)
 
-/-- **Rational vectors in coordinates.** The identification of `ℂ ⊗[ℝ] ℝ^d` with `V_ℂ` in the basis
-induced by `b` carries the real coordinate vector of `w ∈ ℚ^d` to the vector of `V_ℚ` with
-coordinates `w`, read in `V_ℂ`. -/
-theorem tensorPiEquiv_rationalBasis_one_tmul_piScalarRight (w : Fin d → ℚ) :
-    (rationalBasis hℚ hℂ b).tensorPiEquiv ℝ
-        (1 ⊗ₜ[ℝ] TensorProduct.piScalarRight ℚ ℝ ℝ (Fin d) (1 ⊗ₜ[ℚ] w)) =
-      rationalToComplexLinearEquiv hℚ hℂ (1 ⊗ₜ[ℚ] b.equivFun.symm w) := by
-  simp only [Module.Basis.equivFun_symm_apply, TensorProduct.tmul_sum, map_sum]
-  rw [TensorProduct.piScalarRight_one_tmul, Module.Basis.tensorPiEquiv_tmul, one_smul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [rationalBasis_apply, ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
-    TensorProduct.tmul_smul, ← algebraMap_smul ℂ (w i), map_smul, Function.comp_apply,
-    ← IsScalarTower.algebraMap_apply ℚ ℝ ℂ]
-
 /-- The complexification of `ℝ ⊗ W ⊆ ℝ^d`, carried to `V_ℂ` by the basis induced by `b`, is the
 complexification of the image of `W` in `V_ℚ`. -/
 private theorem map_tensorPiEquiv_baseChange_map_piScalarRight (W : Submodule ℚ (Fin d → ℚ)) :

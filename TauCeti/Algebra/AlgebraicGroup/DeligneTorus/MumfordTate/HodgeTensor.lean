@@ -121,6 +121,20 @@ theorem mem_hodgeClasses_iff_coact_realComodule {m : M} :
   let _ := realComodule M h
   rw [mem_hodgeClasses_iff, one_tmul_mem_hodgeComponent_zero_zero_iff]
 
+/-- `O(S)` is a `ℚ`-algebra through `ℝ`, so that points of `G_ℝ` with values in `O(S)` can be read
+as points of `G`. -/
+private noncomputable local instance : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ ℝ)
+
+private local instance : IsScalarTower ℚ ℝ S := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+
+/-- The rational coordinate kernel of `h` is the kernel of the point of `G` with values in `O(S)`
+defined by `h`. -/
+private theorem rationalCoordinateKernel_eq_ker :
+    rationalCoordinateKernel h =
+      RingHom.ker ((AlgHom.liftEquiv ℚ ℝ H S).symm h.hom : H →+* S) := by
+  ext x
+  simp
+
 /-- **The Mumford–Tate group fixes exactly the Hodge classes.** The stabilizer in `G` of a rational
 vector `m` contains `MT(h)`, that is, its Hopf ideal lies below the Mumford–Tate ideal, exactly
 when `m` is of type `(0, 0)`. -/
@@ -128,16 +142,22 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeClasses {m : M}
     Comodule.stabilizerHopfIdeal ℚ H m ≤ mumfordTateHopfIdeal h ↔ m ∈ hodgeClasses M h := by
   let _ := Comodule.baseChange (R := ℚ) (H := H) (M := M) ℝ
   let _ : Comodule ℝ S (ℝ ⊗[ℚ] M) := Comodule.Corestrict h.hom.toCoalgHom
-  -- `S` is a `ℚ`-algebra through `ℝ`, to read points of `G_ℝ` with values in `S` as points of `G`
-  let _ : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ ℝ)
-  have _ : IsScalarTower ℚ ℝ S := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   rw [le_mumfordTateHopfIdeal_iff_toIdeal_le_rationalCoordinateKernel,
     mem_hodgeClasses_iff_coact_realComodule, realComodule_def,
     ← Comodule.stabilizerHopfIdeal_eq_bot_iff, Comodule.stabilizerHopfIdeal_corestrict_eq_bot_iff,
-    Comodule.stabilizerHopfIdeal_baseChange_le_ker_iff]
-  -- the two kernels consist of the `x` with `h*(1 ⊗ x) = 0`
-  refine iff_of_eq (congrArg _ (Ideal.ext fun x ↦ ?_))
-  simp
+    Comodule.stabilizerHopfIdeal_baseChange_le_ker_iff, rationalCoordinateKernel_eq_ker]
+  -- by definition, both kernels are those of the point `x ↦ h*(1 ⊗ x)`
+  rfl
+
+/-- A rational vector is a Hodge class exactly when the point of `G` with values in `O(S)` defined
+by `h` fixes it. -/
+private theorem mem_hodgeClasses_iff_endOfPoint {m : M} :
+    m ∈ hodgeClasses M h ↔
+      Comodule.endOfPoint M ((AlgHom.liftEquiv ℚ ℝ H S).symm h.hom) (1 ⊗ₜ[ℚ] m) = 1 ⊗ₜ[ℚ] m := by
+  rw [← stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeClasses,
+    le_mumfordTateHopfIdeal_iff_toIdeal_le_rationalCoordinateKernel,
+    rationalCoordinateKernel_eq_ker]
+  exact Comodule.stabilizerHopfIdeal_le_ker_iff m (WithConv.toConv _)
 
 /-- The Mumford–Tate group fixes the Hodge classes, as a statement on the coaction: `m` is a Hodge
 class exactly when it is a fixed vector of `M` restricted to `MT(h)`. -/
@@ -213,15 +233,8 @@ theorem mem_hodgeClasses_tensorAlgebra_iff {t : TensorAlgebra ℚ M} :
     t ∈ hodgeClasses (TensorAlgebra ℚ M) h ↔
       TensorAlgebra.baseChange ℝ (ℝ ⊗[ℚ] M) ℂ (TensorAlgebra.baseChange ℚ M ℝ t) ∈
         tensorAlgebraPiece (hodgeGrading (ℝ ⊗[ℚ] M)) (0, 0) := by
-  let _ : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ ℝ)
-  have _ : IsScalarTower ℚ ℝ S := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   -- the point of `G` with values in `O(S)` defined by `h`; `t` is a Hodge class when it fixes `t`
   let δ : H →ₐ[ℚ] S := (AlgHom.liftEquiv ℚ ℝ H S).symm h.hom
-  have hδ : (Comodule.stabilizerHopfIdeal ℚ H t).toIdeal ≤ rationalCoordinateKernel h ↔
-      Comodule.endOfPoint (TensorAlgebra ℚ M) δ (1 ⊗ₜ[ℚ] t) = 1 ⊗ₜ[ℚ] t := by
-    rw [← Comodule.stabilizerHopfIdeal_le_ker_iff t (WithConv.toConv δ)]
-    refine iff_of_eq (congrArg _ (Ideal.ext fun x ↦ ?_))
-    simp [δ]
   -- through `h`, the universal point of `S` acts on `ℝ ⊗ M` as the real extension of `δ`
   have hE : letI := realComodule M h
       Comodule.endOfPoint (ℝ ⊗[ℚ] M) (AlgHom.id ℝ S) =
@@ -231,16 +244,10 @@ theorem mem_hodgeClasses_tensorAlgebra_iff {t : TensorAlgebra ℚ M} :
     let _ := Comodule.baseChange (R := ℚ) (H := H) (M := M) ℝ
     exact Comodule.endOfPoint_corestrict (V := ℝ ⊗[ℚ] M) h.hom (AlgHom.id ℝ S)
   let _ := realComodule M h
-  rw [← stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeClasses,
-    le_mumfordTateHopfIdeal_iff_toIdeal_le_rationalCoordinateKernel, hδ,
-    ← TensorAlgebra.baseChangeEquiv_one_tmul (S := ℂ),
+  rw [mem_hodgeClasses_iff_endOfPoint, ← TensorAlgebra.baseChangeEquiv_one_tmul (S := ℂ),
     baseChangeEquiv_mem_tensorAlgebraPiece_iff, one_tmul_mem_hodgeComponent_zero_zero_iff,
-    ← Comodule.stabilizerHopfIdeal_eq_bot_iff,
-    ← HopfIdeal.toIdeal_le_ker_iff_of_injective (f := AlgHom.id ℝ S)
-      (AlgHom.coe_id ℝ S ▸ Function.injective_id)]
-  refine Iff.trans ?_ (Comodule.stabilizerHopfIdeal_le_ker_iff _
-    (WithConv.toConv (AlgHom.id ℝ S))).symm
-  rw [WithConv.ofConv_toConv, ← Comodule.endOfPoint_tensorAlgebra_baseChange_eq_iff (K := ℝ) δ t,
+    ← Comodule.mem_fixedSubcomodule, Comodule.mem_fixedSubcomodule_iff_endOfPoint_id,
+    ← Comodule.endOfPoint_tensorAlgebra_baseChange_eq_iff (K := ℝ) δ t,
     Comodule.endOfPoint_tensorAlgebra_one_tmul_eq_iff (AlgHom.id ℝ S), hE]
   let _ := Comodule.baseChange (R := ℚ) (H := H) (M := M) ℝ
   exact Comodule.endOfPoint_tensorAlgebra_one_tmul_eq_iff _ _

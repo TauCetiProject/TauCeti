@@ -57,10 +57,8 @@ theorem stabilizerHopfIdeal_mul_le (h : IsRightComoduleAlgebra ρ) (x y : B) :
 whole group. -/
 theorem stabilizerHopfIdeal_algebraMap (h : IsRightComoduleAlgebra ρ) (c : k) :
     Comodule.stabilizerHopfIdeal k H (algebraMap k B c) = ⊥ := by
-  have hinj : Function.Injective (AlgHom.id k H) := AlgHom.coe_id k H ▸ Function.injective_id
-  rw [← HopfIdeal.toIdeal_le_ker_iff_of_injective hinj]
-  refine (Comodule.stabilizerHopfIdeal_le_ker_iff _ (WithConv.toConv (AlgHom.id k H))).mpr ?_
-  rw [Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul, ← algebraMap_smul H c, map_smul,
-    ← Algebra.TensorProduct.one_def, h.endOfPoint_one]
+  refine (Comodule.stabilizerHopfIdeal_eq_bot_iff _).mpr ?_
+  -- the coaction is a homomorphism of `k`-algebras `B → B ⊗ H`
+  rw [← h.coactAlgHom_apply, AlgHom.commutes, Algebra.TensorProduct.algebraMap_apply]
 
 end TauCeti.IsRightComoduleAlgebra
