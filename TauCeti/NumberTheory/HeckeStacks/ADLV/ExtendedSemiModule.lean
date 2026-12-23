@@ -99,12 +99,13 @@ private theorem mem_superlevel {n : ℕ} {x : Fin h → K} :
   Iff.rfl
 
 private theorem superlevel_le (n : ℕ) : superlevel hσ m ϖ M n ≤ M :=
-  fun _ hx => hx.1
+  fun _ hx => ((mem_superlevel hσ).mp hx).1
 
 private theorem superlevel_succ_le (hϖ : v ϖ = 1) (n : ℕ) :
     superlevel hσ m ϖ M (n + 1) ≤ superlevel hσ m ϖ M n :=
-  fun _ hx => ⟨hx.1, AddValuation.inv_pow_smul_mem_of_le (AddValuation.ne_zero_of_map_eq_one hϖ)
-    (zero_le_one.trans_eq hϖ.symm) hx.2 n.le_succ⟩
+  fun _ hx => (mem_superlevel hσ).mpr ⟨((mem_superlevel hσ).mp hx).1,
+    AddValuation.inv_pow_smul_mem_of_le (AddValuation.ne_zero_of_map_eq_one hϖ)
+      (zero_le_one.trans_eq hϖ.symm) ((mem_superlevel hσ).mp hx).2 n.le_succ⟩
 
 /-- The leading indices of the `n`-th superlevel lattice are the `a` with `n ≤ φ_M a`. -/
 private theorem leadingIndices_superlevel (hϖ : v ϖ = 1)

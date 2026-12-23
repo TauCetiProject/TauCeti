@@ -65,9 +65,13 @@ noncomputable def superbasicElement [NeZero h] (m : ℕ) (ϖ : Kˣ) : GL (Fin h)
 /-- `b σ(x)` is the superbasic Frobenius of `x`. -/
 theorem superbasicElement_mulVec [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : Kˣ) (x : Fin h → K) :
     (superbasicElement m ϖ : GL (Fin h) K).val *ᵥ (σ ∘ x) = superbasicFrobenius m σ (ϖ : K) x := by
-  refine (LinearEquiv.toMatrixGLₛₗ_mulVec_repr (LinearEquiv.ofBijective _
-    (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero))
-    (Pi.basisFun K (Fin h)) (σ ∘ x)).trans ?_
+  -- By definition `b` is the matrix of the superbasic Frobenius for the identity of `K`.
+  have hb := LinearEquiv.congr_fun (GeneralLinearGroup.mulVecSemilinearEquiv_toMatrixGLₛₗ _
+    (LinearEquiv.ofBijective (superbasicFrobenius m (RingHom.id K) (ϖ : K))
+      (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero))) (σ ∘ x)
+  rw [← superbasicElement, GeneralLinearGroup.mulVecSemilinearEquiv_apply, RingHom.coe_id,
+    Function.id_comp, LinearEquiv.ofBijective_apply] at hb
+  rw [hb]
   ext k
   simp
 

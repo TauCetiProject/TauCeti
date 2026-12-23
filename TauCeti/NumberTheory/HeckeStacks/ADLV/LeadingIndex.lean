@@ -991,7 +991,8 @@ theorem mem_leadingIndexSubmodule {c : ℤ} {x : Fin h → K} :
 
 /-- The submodules of vectors of leading index at least `c` decrease with `c`. -/
 theorem leadingIndexSubmodule_antitone : Antitone (leadingIndexSubmodule v h) :=
-  fun _ _ hcd _ hx => (WithTop.coe_le_coe.mpr hcd).trans hx
+  fun _ _ hcd _ hx => mem_leadingIndexSubmodule.mpr
+    ((WithTop.coe_le_coe.mpr hcd).trans (mem_leadingIndexSubmodule.mp hx))
 
 /-- Intersecting a set with the vectors of leading index at least `c` keeps exactly the leading
 indices `≥ c`. -/
