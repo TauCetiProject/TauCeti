@@ -73,6 +73,8 @@ weights `d` by `d ∘ e`.
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 * `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B = Fᴴ A x`.
+* `Matrix.IsHermitian.conjTranspose_inv_mul_mul_mul`: for hermitian invertible `A`,
+  `(A⁻¹ F)ᴴ A G = Fᴴ G`.
 * `Matrix.transposeStarRingEquiv`: transpose as a star ring equivalence to the opposite.
 * `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
   star orthogonality over commutative coefficients.
@@ -82,6 +84,9 @@ weights `d` by `d ∘ e`.
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
   factors of a hermitian pairing `Xᴴ * A * Y`.
+* `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_comm` and
+  `Matrix.conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero`: for hermitian `A`,
+  `Xᴴ * (A * Y) = 0` is symmetric in `X` and `Y`, and gives `Xᴴ * (A * (Y * Z)) = 0`.
 * `Matrix.conjTranspose_mul_mul_mul_conjTranspose_eq_one`: if `J J' = 1` and `L k = 1`, then `kᴴ J`
   is a left inverse of `J' Lᴴ`.
 * `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
@@ -370,6 +375,13 @@ theorem conjTranspose_inv_mul_mul {q : Type*} {B : Matrix n n R} {x : GL n R}
   rw [← conjTranspose_inv_mul_mul_mul_inv_mul hx F (x : Matrix n n R),
     nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
 
+/-- For a hermitian invertible `A`, pairing `A⁻¹ F` with `G` through `A` is the plain pairing of `F`
+with `G`: `(A⁻¹ F)ᴴ A G = Fᴴ G`. -/
+theorem IsHermitian.conjTranspose_inv_mul_mul_mul {q r : Type*} (hA : A.IsHermitian)
+    (huA : IsUnit A) (F : Matrix n q R) (G : Matrix n r R) : (A⁻¹ * F)ᴴ * A * G = Fᴴ * G := by
+  simp only [conjTranspose_mul, hA.inv.eq, Matrix.mul_assoc,
+    nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det A).1 huA)]
+
 end CommRing
 
 /-- If `b` is invertible and `bᴴ * B * b = Mᴴ * A * M`, then `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
@@ -403,6 +415,21 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
+
+/-- If `Xᴴ * (A * Y) = 0`, then `Xᴴ * (A * (Y * Z)) = 0` for every `Z`. -/
+theorem conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero {n l o p R : Type*}
+    [Fintype n] [Fintype l] [Semiring R] [Star R] {A : Matrix n n R} {X : Matrix n o R}
+    {Y : Matrix n l R} (h : Xᴴ * (A * Y) = 0) (Z : Matrix l p R) : Xᴴ * (A * (Y * Z)) = 0 := by
+  rw [← Matrix.mul_assoc A, ← Matrix.mul_assoc, h, Matrix.zero_mul]
+
+/-- For a hermitian matrix `A`, `Xᴴ * (A * Y) = 0` if and only if `Yᴴ * (A * X) = 0`: the
+symmetric form of `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`, with the
+products associated to the right. -/
+theorem IsHermitian.conjTranspose_mul_mul_eq_zero_comm {n l o R : Type*} [Fintype n] [Semiring R]
+    [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n o R} {Y : Matrix n l R} :
+    Xᴴ * (A * Y) = 0 ↔ Yᴴ * (A * X) = 0 := by
+  simp only [← Matrix.mul_assoc]
+  exact ⟨hA.conjTranspose_mul_mul_eq_zero_of_eq_zero, hA.conjTranspose_mul_mul_eq_zero_of_eq_zero⟩
 
 /-- If `J J' = 1` and `L k = 1`, then `kᴴ J` is a left inverse of `J' Lᴴ`. -/
 theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {n m R : Type*} [Fintype n]

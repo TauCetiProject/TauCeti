@@ -85,7 +85,8 @@ subgroup is the nonabelian cohomology of the quotient, as in degree zero
 * `TauCeti.CrossedModule.H1.mk_eq_mk_iff`: two `1`-cocycles have the same class exactly when the
   second is, pointwise, a twist followed by a gauge of the first;
   `TauCeti.CrossedModule.H1.mk_twist` and `TauCeti.CrossedModule.H1.mk_gauge` state that the
-  bundled moves preserve the class.
+  bundled moves preserve the class, and `TauCeti.CrossedModule.H1.mk_eq_mk_of_gauge` that a
+  pointwise gauge does.
 * `TauCeti.CrossedModule.OneCocycle.twist_boundary`: twisting by a boundary `∂ s` is the gauge by
   `TauCeti.CrossedModule.OneCocycle.boundaryGauge`.
 * `TauCeti.CrossedModule.H1.mk_eq_one_iff`: the class of a `1`-cocycle is the base point exactly
@@ -548,12 +549,22 @@ theorem mk_twist [ContinuousMul H] [ContinuousSMul G H] (z : OneCocycle G M) (a 
     mk (z.twist a) = mk z :=
   (mk_eq_mk_iff.mpr ⟨a, 1, fun g ↦ by simp, fun g k ↦ by simp⟩).symm
 
+/-- Two `1`-cocycles have the same class when the second is the gauge of the first by `v`, written
+pointwise as in `TauCeti.CrossedModule.OneCocycle.gauge`; unlike `H1.mk_gauge`, this needs no
+continuity hypotheses. -/
+theorem mk_eq_mk_of_gauge {z z' : OneCocycle G M} (v : C(G, T))
+    (hp : ∀ g, z'.cochain g = M.boundary (v g) * z.cochain g)
+    (hu : ∀ g k, z'.defect g k = v g * M.act (z.cochain g) (g • v k) * z.defect g k *
+      (v (g * k))⁻¹) :
+    mk z = mk z' :=
+  mk_eq_mk_iff.mpr ⟨1, v, fun g ↦ by simp [hp], fun g k ↦ by simp [hu, M.act.map_one]⟩
+
 /-- A gauged `1`-cocycle has the same class. -/
 @[simp]
 theorem mk_gauge [ContinuousMul H] [ContinuousSMul G T] [ContinuousMul G]
     (hM : Continuous fun q : H × T ↦ M.act q.1 q.2) (z : OneCocycle G M) (v : C(G, T)) :
     mk (z.gauge hM v) = mk z :=
-  (mk_eq_mk_iff.mpr ⟨1, v, fun g ↦ by simp, fun g k ↦ by simp⟩).symm
+  (mk_eq_mk_of_gauge v (fun _ ↦ rfl) (fun _ _ ↦ rfl)).symm
 
 /-- The map `H¹(G, H) → H¹(G, T → H)` of pointed sets, `[f] ↦ [(f, 1)]`. -/
 def ofH1 : NonabelianH1 G H → H1 G M :=

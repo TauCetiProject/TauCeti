@@ -114,10 +114,7 @@ dimension `r` has trace `r`. -/
 @[simp]
 theorem trace_starProjection : U.starProjection.trace = Module.finrank 𝕜 U := by
   set e := stdOrthonormalBasis 𝕜 U
-  have hsum : HasSum (fun i ↦ rankOne 𝕜 (e i : E) (e i : E)) U.starProjection := by
-    rw [e.starProjection_eq_sum_rankOne]
-    exact hasSum_fintype _
-  rw [trace_eq_tsum_of_hasSum_rankOne .of_finite hsum, tsum_fintype]
+  rw [e.starProjection_eq_sum_rankOne, trace_sum_rankOne]
   have he (i) : ‖(e i : E)‖ = 1 := e.norm_eq_one i
   simp [inner_self_eq_norm_sq_to_K, he]
 
