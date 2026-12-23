@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Operator
-import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Reparametrization
 import TauCeti.Topology.Algebra.Module.Quotient
@@ -53,7 +52,7 @@ Cauchy–Riemann operator satisfies `D_(u ∘ φ) (ξ ∘ φ) = (D_u ξ) ∘ dφ
 
 ## Main results
 
-* `TauCeti.generalizedTangentSpace_contMDiffMap_comp`: `T_(u ∘ φ) = φ*T_u`.
+* `TauCeti.fiberEquiv_generalizedNormalCompEquiv_apply`: `N_(u ∘ φ)(x) ≃ N_u(φ x)` is `[v] ↦ [v]`.
 * `TauCeti.contMDiff_generalizedNormalCompEquiv`: `N_(u ∘ φ) ≃ φ*N_u` is smooth.
 * `TauCeti.generalizedNormalCauchyRiemannOperator_comp_apply`: the normal operator of `u ∘ φ` on
   sections pulled back from `N_u`.
@@ -92,16 +91,11 @@ variable {S S' : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold �
   (hφ : IsPseudoholomorphic (ofComplexManifold ℂ S') (ofComplexManifold ℂ S) φ)
   (hneφ : ∃ x₁ x₂, u.comp φ x₁ ≠ u.comp φ x₂)
 
-omit [PreconnectedSpace S] [PreconnectedSpace S'] [FiniteDimensional ℝ E] [I.Boundaryless] in
-include hJu hφ in
-/-- The composite of a pseudoholomorphic curve `u` with a holomorphic map `φ` of its domain is
-pseudoholomorphic: `IsPseudoholomorphic.comp`, for the composite as a bundled smooth map. -/
-theorem isPseudoholomorphic_contMDiffMap_comp :
-    IsPseudoholomorphic (ofComplexManifold ℂ S') J (u.comp φ) :=
-  hJu.comp hφ
-
-/-- The composite `u ∘ φ` is pseudoholomorphic. -/
-local notation "hJuφ" => isPseudoholomorphic_contMDiffMap_comp hJu hφ
+/-- The composite `u ∘ φ` is pseudoholomorphic. The `id` records the statement for the bundled map
+`u.comp φ`: the type of `hJu.comp hφ` mentions the function `u ∘ φ`, for which the instances on the
+normal bundle of `u.comp φ` are not found. -/
+local notation "hJuφ" =>
+  @id (IsPseudoholomorphic (ofComplexManifold ℂ S') J (u.comp φ)) (hJu.comp hφ)
 
 /-- The complex structure `J_N` of the generalized normal bundle of `u`. -/
 local notation "K" => generalizedNormalComplexStructure hJu hne
@@ -112,18 +106,7 @@ local notation "K'" => generalizedNormalComplexStructure hJuφ hneφ
 /-- The model fibre `ℝ^(dim N - 2)` of the generalized normal bundles. -/
 local notation "R" => Fin (finrank ℝ E - 2) → ℝ
 
-/-! ### The generalized tangent and normal bundles -/
-
-include hJu hφ hneφ in
-/-- **The generalized tangent bundle of a branched cover is the pullback**:
-`T_(u ∘ φ)(x) = T_u(φ x)`, for a pseudoholomorphic curve `u` and a holomorphic map `φ` of
-connected Riemann surfaces with `u ∘ φ` nonconstant. -/
-theorem generalizedTangentSpace_contMDiffMap_comp (x : S') :
-    generalizedTangentSpace I (u.comp φ) x = generalizedTangentSpace I u (φ x) := by
-  have hφ' := isPseudoholomorphic_ofComplexManifold_iff.1 hφ
-  obtain ⟨x₁, x₂, h⟩ := hneφ
-  exact generalizedTangentSpace_comp u.contMDiff hJu ⟨φ x₁, φ x₂, h⟩ (.of_forall hφ')
-    (RiemannSurface.not_eventuallyConst_of_ne hφ' (fun h' ↦ h (congrArg u h')) x)
+/-! ### The generalized normal bundle -/
 
 /-- The real linear isomorphism `T_{u (φ x)} N ⧸ T_(u ∘ φ)(x) ≃ T_{u (φ x)} N ⧸ T_u(φ x)`,
 `[v] ↦ [v]`, underlying `TauCeti.generalizedNormalCompEquiv`. -/
@@ -178,6 +161,71 @@ def generalizedNormalCompEquiv (x : S') :
   (K').fiberEquivOfIntertwines (K) (f := φ) (quotientCompEquiv hJu hφ hneφ)
     (quotientCompEquiv_generalizedNormalComplexStructure hJu hne hφ hneφ) x
 
+/-- The isomorphism `N_(u ∘ φ)(x) ≃ N_u(φ x)`, read in the quotients of `T_{u (φ x)} N`, is the
+identification `[v] ↦ [v]` of the quotients by the equal subspaces `T_(u ∘ φ)(x)` and
+`T_u(φ x)`. -/
+@[simp]
+theorem fiberEquiv_generalizedNormalCompEquiv_apply (x : S')
+    (w : letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+      letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+      (generalizedNormalComplexStructure hJuφ hneφ).Fiber x) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+    letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+    (generalizedNormalComplexStructure hJu hne).fiberEquiv (φ x)
+        (generalizedNormalCompEquiv hJu hne hφ hneφ x w) =
+      Submodule.quotEquivOfEq (generalizedTangentSpace I (u.comp φ) x)
+        (generalizedTangentSpace I u (φ x))
+        (generalizedTangentSpace_contMDiffMap_comp hJu hφ hneφ x)
+        ((generalizedNormalComplexStructure hJuφ hneφ).fiberEquiv x w) := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  let := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+  let := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+  refine (Bundle.ContinuousComplexStructure.fiberEquiv_fiberEquivOfIntertwines (K') (K)
+    (f := φ) _ _ x w).trans ?_
+  obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ ((K').fiberEquiv x w)
+  rw [← hv]
+  exact quotientCompEquiv_mk hJu hφ hneφ x v
+
+/-- The inverse isomorphism `N_u(φ x) ≃ N_(u ∘ φ)(x)`, read in the quotients of `T_{u (φ x)} N`,
+is the identification `[v] ↦ [v]` of the quotients by the equal subspaces `T_u(φ x)` and
+`T_(u ∘ φ)(x)`. -/
+@[simp]
+theorem fiberEquiv_generalizedNormalCompEquiv_symm_apply (x : S')
+    (w : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+      (generalizedNormalComplexStructure hJu hne).Fiber (φ x)) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+    letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+    (generalizedNormalComplexStructure hJuφ hneφ).fiberEquiv x
+        ((generalizedNormalCompEquiv hJu hne hφ hneφ x).symm w) =
+      Submodule.quotEquivOfEq (generalizedTangentSpace I u (φ x))
+        (generalizedTangentSpace I (u.comp φ) x)
+        (generalizedTangentSpace_contMDiffMap_comp hJu hφ hneφ x).symm
+        ((generalizedNormalComplexStructure hJu hne).fiberEquiv (φ x) w) := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  let := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+  let := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+  have h := fiberEquiv_generalizedNormalCompEquiv_apply hJu hne hφ hneφ x
+    ((generalizedNormalCompEquiv hJu hne hφ hneφ x).symm w)
+  refine (LinearEquiv.eq_symm_apply _).2 (h.symm.trans (congrArg ((K).fiberEquiv (φ x)) ?_))
+  exact (generalizedNormalCompEquiv hJu hne hφ hneφ x).apply_symm_apply w
+
 /-- The isomorphism `N_(u ∘ φ)(x) ≃ N_u(φ x)` is the identity on representatives. -/
 theorem fiberEquiv_generalizedNormalCompEquiv {x : S'}
     {w : letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
@@ -205,10 +253,8 @@ theorem fiberEquiv_generalizedNormalCompEquiv {x : S'}
   let := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
   let := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
   let := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
-  refine (Bundle.ContinuousComplexStructure.fiberEquiv_fiberEquivOfIntertwines (K') (K)
-    (f := φ) _ _ x w).trans ?_
-  rw [hw]
-  exact quotientCompEquiv_mk hJu hφ hneφ x v
+  exact (fiberEquiv_generalizedNormalCompEquiv_apply hJu hne hφ hneφ x w).trans
+    (congrArg (Submodule.quotEquivOfEq _ _ _) hw)
 
 /-- The inverse isomorphism `N_u(φ x) ≃ N_(u ∘ φ)(x)` is the identity on representatives. -/
 theorem fiberEquiv_generalizedNormalCompEquiv_symm {x : S'}
@@ -237,15 +283,8 @@ theorem fiberEquiv_generalizedNormalCompEquiv_symm {x : S'}
   let := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
   let := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
   let := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
-  obtain ⟨v', hv'⟩ := Submodule.Quotient.mk_surjective _
-    ((K').fiberEquiv x ((generalizedNormalCompEquiv hJu hne hφ hneφ x).symm w))
-  have h := hw.symm.trans ((congrArg ((K).fiberEquiv (φ x))
-    ((generalizedNormalCompEquiv hJu hne hφ hneφ x).apply_symm_apply w).symm).trans
-      (fiberEquiv_generalizedNormalCompEquiv hJu hne hφ hneφ (v := v') hv'.symm))
-  rw [← hv']
-  refine (Submodule.Quotient.eq _).2 ?_
-  rw [generalizedTangentSpace_contMDiffMap_comp hJu hφ hneφ x]
-  exact (Submodule.Quotient.eq _).1 h.symm
+  exact (fiberEquiv_generalizedNormalCompEquiv_symm_apply hJu hne hφ hneφ x w).trans
+    (congrArg (Submodule.quotEquivOfEq _ _ _) hw)
 
 variable (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G)]
@@ -466,8 +505,8 @@ theorem generalizedNormalCompEquiv_generalizedNormalCauchyRiemannOperator_apply 
   rw [← sectionTransport_generalizedNormalCompEquiv_eq_cauchyRiemannOperatorPullback hJu hne hφ
     hneφ G (σ := fun y ↦ generalizedNormalCompEquiv hJu hne hφ hneφ y (ν y)) hσ,
     sectionTransport_apply]
-  simp only [ContinuousLinearEquiv.symm_apply_apply]
-  rfl
+  simp only [ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe]
 
 /-- **The kernel of the normal operator of a branched cover** corresponds to the kernel of
 `φ*D_u^N` under `N_(u ∘ φ) ≃ φ*N_u`: a differentiable section `ν` of `N_(u ∘ φ)` satisfies

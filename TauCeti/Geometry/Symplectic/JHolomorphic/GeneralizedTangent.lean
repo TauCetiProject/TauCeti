@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Analysis.Complex.LeadingFactor
 import TauCeti.Analysis.Complex.RiemannSurface.Degree
+import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -119,6 +120,8 @@ total order are invariant under biholomorphisms of the source
 * `TauCeti.totalCriticalPointOrder_eq_zero_iff`: `Z(du) = 0` exactly when `u` is an immersion.
 * `TauCeti.generalizedTangentSpace_comp`: the generalized tangent space of `u ∘ φ` at `x` is that of
   `u` at `φ x`, for a holomorphic map `φ` not constant near `x`.
+* `TauCeti.generalizedTangentSpace_contMDiffMap_comp`: this holds at every point when `u ∘ φ` is a
+  nonconstant curve on a connected surface.
 * `TauCeti.criticalPointOrder_comp`: the order of a critical point of a composite `u ∘ φ` with a
   holomorphic map of local multiplicity `e` is `(e - 1) + e * ord(du; φ x)`.
 * `TauCeti.criticalPointOrder_comp_diffeomorph`, `TauCeti.totalCriticalPointOrder_comp_diffeomorph`:
@@ -705,6 +708,20 @@ theorem generalizedTangentSpace_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
   refine (generalizedTangentSpace_def I (u ∘ φ) x).trans ?_
   rw [leadingRange_congr (heq.filter_mono nhdsWithin_le_nhds)]
   exact leadingRange_fderiv_comp_of_analyticOrderAt hg hF hF₀ he he₀
+
+/-- **The generalized tangent bundle of a branched cover is the pullback**:
+`T_(u ∘ φ)(x) = T_u(φ x)` at every point `x`, for a pseudoholomorphic curve `u` and a holomorphic
+map `φ` of connected Riemann surfaces with `u ∘ φ` nonconstant. -/
+theorem generalizedTangentSpace_contMDiffMap_comp [PreconnectedSpace S']
+    {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} {φ : C^∞⟮𝓘(ℝ, ℂ), S'; 𝓘(ℝ, ℂ), S⟯}
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hφ : IsPseudoholomorphic (ofComplexManifold ℂ S') (ofComplexManifold ℂ S) φ)
+    (hne : ∃ x₁ x₂, u.comp φ x₁ ≠ u.comp φ x₂) (x : S') :
+    generalizedTangentSpace I (u.comp φ) x = generalizedTangentSpace I u (φ x) := by
+  have hφ' := isPseudoholomorphic_ofComplexManifold_iff.1 hφ
+  obtain ⟨x₁, x₂, h⟩ := hne
+  exact generalizedTangentSpace_comp u.contMDiff hJu ⟨φ x₁, φ x₂, h⟩ (.of_forall hφ')
+    (not_eventuallyConst_of_ne hφ' (fun h' ↦ h (congrArg u h')) x)
 
 /-- **The order of a critical point of a composite.** Let `u` be a nonconstant smooth
 pseudoholomorphic curve on a connected Riemann surface `S`, and `φ : S' → S` a map of Riemann
