@@ -110,7 +110,7 @@ instance flat_fromSpecStalk (X : Scheme.{u}) (x : X) : Flat (X.fromSpecStalk x) 
 /-- The base change of a reduced scheme to the spectrum of a stalk of the base is reduced. -/
 theorem isReduced_pullback_fromSpecStalk {A S : Scheme.{u}} [IsReduced A] (z : A ⟶ S) (s : S) :
     IsReduced (pullback z (S.fromSpecStalk s)) :=
-  (pullback.fst z (S.fromSpecStalk s)).isReduced_of_flat_of_isPreimmersion
+  (pullback.fst z (S.fromSpecStalk s)).isReduced_of_flat_of_surjectiveOnStalks
 
 /-- A point `f` of `S` with values in a local ring whose closed point specialises to `x` factors
 through the spectrum of the stalk at `x`. -/
@@ -172,7 +172,7 @@ theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ 
     let a := pullback.fst p (Y.fromSpecStalk (p x))
     let b := pullback.snd p (Y.fromSpecStalk (p x))
     have : IsIso b := h _
-    have := a.isIso_stalkMap_of_flat_of_isPreimmersion z
+    have := a.isIso_stalkMap_of_flat_of_surjectiveOnStalks z
     have hc : IsIso ((a ≫ p).stalkMap z) := by
       rw [show a ≫ p = b ≫ Y.fromSpecStalk (p x) from pullback.condition, Hom.stalkMap_comp]
       have hb : IsIso (b.stalkMap z) := (isIso_iff_isIso_stalkMap b).mp inferInstance |>.2 z
