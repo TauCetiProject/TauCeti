@@ -37,6 +37,8 @@ but not for the integral formulas or functoriality.
 * `TauCeti.grassmannBundle.mpushforward`: the push-forward `f_# V` along `f : M → M'`.
 * `TauCeti.grassmannBundle.lintegral_mpushforward`,
   `TauCeti.grassmannBundle.integral_mpushforward`: integrals against `f_# V`.
+* `TauCeti.grassmannBundle.mpushforward_apply`: the value of `f_# V` on a measurable set;
+  `TauCeti.grassmannBundle.mpushforward_restrict`: its restriction to the planes over a set.
 * `TauCeti.grassmannBundle.weight_mpushforward`,
   `TauCeti.grassmannBundle.weight_mpushforward_apply`: the mass formula, `‖f_# V‖` is the image
   under `f` of `J_S f(x) dV(x, S)`.
@@ -49,7 +51,8 @@ but not for the integral formulas or functoriality.
   isometry there is no density.
 * `TauCeti.grassmannBundle.support_weight_mpushforward_subset`,
   `TauCeti.grassmannBundle.support_weight_mpushforward_eq`: the support of `f_# V`, for `f` proper
-  on the support of `V`.
+  on the support of `V`. `TauCeti.grassmannBundle.image_support_subset_support_weight_mpushforward`
+  is the inclusion that needs no properness.
 * `TauCeti.grassmannBundle.isFiniteMeasureOnCompacts_mpushforward`: `f_# V` is a varifold when `f`
   is proper on the support of `V`.
 * `TauCeti.grassmannBundle.varifoldTendsto_mpushforward`: continuity under varifold convergence.
@@ -83,7 +86,7 @@ variable {E E' E'' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [RiemannianBundle (fun x : M'' ↦ TangentSpace I'' x)]
   [IsManifold I 1 M] [IsManifold I' 1 M'] [IsManifold I'' 1 M''] {k : ℕ}
   {f : M → M'} {g : M' → M''}
-  {V : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)}
+  {V V₁ V₂ : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)}
 
 /-! ### The push-forward -/
 
@@ -152,6 +155,29 @@ theorem integral_mpushforward {G : Type*} [NormedAddCommGroup G] [NormedSpace �
   integral_pushforward (A := mfderiv I I' f) hf.continuous
     (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) hφ
 
+/-- **The push-forward of a set** `s` of planes is the integral of `J_S f(x)` over the planes
+`(x, S)` with `(f x, df_x S) ∈ s`. -/
+theorem mpushforward_apply {s : Set (grassmannBundle E' (TangentSpace I' : M' → Type _) k)}
+    (hs : MeasurableSet s) :
+    mpushforward I I' f V s =
+      ∫⁻ p in {p | ∃ h : jacobian f (mfderiv I I' f) p ≠ 0,
+        imagePlane E' f (mfderiv I I' f) ⟨p, h⟩ ∈ s},
+        ENNReal.ofReal (jacobian f (mfderiv I I' f) p) ∂V :=
+  pushforward_apply (A := mfderiv I I' f) hf.continuous
+    (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) hs
+
+/-- The push-forward is additive in the varifold. -/
+theorem mpushforward_add :
+    mpushforward I I' f (V₁ + V₂) = mpushforward I I' f V₁ + mpushforward I I' f V₂ :=
+  pushforward_add (A := mfderiv I I' f) hf.continuous
+    (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv)
+
+/-- The push-forward commutes with multiplication by a constant. -/
+theorem mpushforward_smul (c : ℝ≥0∞) :
+    mpushforward I I' f (c • V) = c • mpushforward I I' f V :=
+  pushforward_smul (A := mfderiv I I' f) hf.continuous
+    (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) c
+
 /-- **Isometric immersions**: if every differential `df_x` is an isometry, then `f_# V` is the image
 of `V` under `(x, P) ↦ (f x, df_x P df_x†)` (`TauCeti.grassmannBundle.coe_imagePlane_of_isometry`),
 without any density. -/
@@ -194,6 +220,13 @@ theorem weight_mpushforward :
   weight_pushforward (A := mfderiv I I' f) hf.continuous
     fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv
 
+/-- **Restriction**: `(f_# V)⌞s = f_# (V⌞f⁻¹ s)`. -/
+theorem mpushforward_restrict {s : Set M'} (hs : MeasurableSet s) :
+    mpushforward I I' f (V.restrict (proj ⁻¹' (f ⁻¹' s))) =
+      (mpushforward I I' f V).restrict (proj ⁻¹' s) :=
+  pushforward_restrict (A := mfderiv I I' f) hf.continuous
+    (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) hs
+
 variable [MeasurableSpace M] [BorelSpace M]
 
 /-- **Mass bound**: if `‖df_x‖ ≤ C` at the points `x` of the support of `V` with `f x ∈ s`, then
@@ -213,6 +246,15 @@ theorem support_weight_mpushforward_subset [HereditarilyLindelofSpace M] [T2Spac
   have := Manifold.locallyCompact_of_finiteDimensional (M := M') I'
   support_weight_pushforward_subset (A := mfderiv I I' f) hf.continuous
     (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) hprop
+
+/-- If `df_x` is injective on `S` for almost every plane `(x, S)`, as it is for an immersion, then
+the image of the support of `V` lies in the support of `f_# V`. No properness is needed. -/
+theorem image_support_subset_support_weight_mpushforward
+    (hinj : ∀ᵐ p ∂V, InjOn (mfderiv I I' f p.val.proj)
+      (p.val.snd.range : Set (TangentSpace I p.val.proj))) :
+    f '' (weight V).support ⊆ (weight (mpushforward I I' f V)).support :=
+  image_support_subset_support_weight_pushforward (A := mfderiv I I' f) hf.continuous
+    (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) hinj
 
 /-- If `f` is proper on the support of `V` and `df_x` is injective on `S` for almost every plane
 `(x, S)`, as it is for an immersion, then the support of `f_# V` is the image of the support of

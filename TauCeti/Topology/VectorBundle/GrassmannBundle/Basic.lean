@@ -284,6 +284,18 @@ theorem range_orthonormalFrameAt_comp_grassmannBundle (p : TauCeti.grassmannBund
   ext v
   simp
 
+/-- `Bundle.Trivialization.range_orthonormalFrameAt_comp_grassmannBundle`, stated as the image of a
+plane under the frame. -/
+theorem map_orthonormalFrameAt_range_grassmannBundle (p : TauCeti.grassmannBundle F E k) :
+    ((e.grassmannBundle c b k p).2 : V →L[ℝ] V).range.map
+      ((e.orthonormalFrameAt c b p.val.proj).toLinearEquiv : V →ₗ[ℝ] E p.val.proj) =
+        p.val.snd.range := by
+  rw [coe_grassmannBundle_apply_snd, LinearIsometryEquiv.range_conjStarAlgEquiv,
+    ← Submodule.map_comp]
+  convert Submodule.map_id _
+  ext v
+  simp
+
 /-- The inverse Grassmann bundle chart conjugates a model projection by the frame
 `e.orthonormalFrameAt c b`. -/
 @[simp]

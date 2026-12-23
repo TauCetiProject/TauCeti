@@ -100,6 +100,13 @@ theorem jacobian_ne_zero_iff {p : grassmannBundle F E k} :
 
 omit [∀ b, FiniteDimensional ℝ (E' b)] in
 variable {f A} in
+/-- The Jacobian along a plane vanishes exactly when the fibre map is not injective on the plane. -/
+theorem jacobian_eq_zero_iff {p : grassmannBundle F E k} :
+    jacobian f A p = 0 ↔ ¬ InjOn (A p.val.proj) (p.val.snd.range : Set (E p.val.proj)) :=
+  Euclidean.grassmannian.jacobian_eq_zero_iff
+
+omit [∀ b, FiniteDimensional ℝ (E' b)] in
+variable {f A} in
 /-- An injective fibre map has positive Jacobian along every plane. -/
 theorem jacobian_pos {p : grassmannBundle F E k} (h : Function.Injective (A p.val.proj)) :
     0 < jacobian f A p :=
@@ -321,14 +328,12 @@ private theorem grassmannBundle_imagePlane
   have h₁ : ((φ'.grassmannBundle c' b' k (imagePlane F' f A p)).2 : V' →L[ℝ] V').range.map
       (σ'.toLinearEquiv : V' →ₗ[ℝ] E' (f p.val.val.proj)) =
         (A p.val.val.proj ∘L p.val.val.snd).range :=
-    (LinearMap.range_comp _ _).symm.trans
-      ((φ'.range_orthonormalFrameAt_comp_grassmannBundle c' b' k
-        (imagePlane F' f A p)).trans
-        (range_snd_imagePlane f A p))
+    -- By definition `imagePlane F' f A p` lies over `f x`, so its frame is `σ'`.
+    (φ'.map_orthonormalFrameAt_range_grassmannBundle c' b' k (imagePlane F' f A p)).trans
+      (range_snd_imagePlane f A p)
   have h₂ : ((φ.grassmannBundle c b k p.val).2 : V →L[ℝ] V).range.map
       (σ.toLinearEquiv : V →ₗ[ℝ] E p.val.val.proj) = p.val.val.snd.range :=
-    (LinearMap.range_comp _ _).symm.trans
-      (φ.range_orthonormalFrameAt_comp_grassmannBundle c b k p.val)
+    φ.map_orthonormalFrameAt_range_grassmannBundle c b k p.val
   -- Apply the isometry `σ'_{f x}` to both planes: each becomes `A_x (range P)`.
   refine Submodule.map_injective_of_injective
     (f := (σ'.toLinearEquiv : V' →ₗ[ℝ] E' (f p.val.val.proj))) σ'.toLinearEquiv.injective

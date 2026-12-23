@@ -123,7 +123,7 @@ theorem pushforward_eq_zero_of_not_injOn
     pushforward F' f A V = 0 := by
   have h₀ : (fun p : grassmannBundle F E k ↦ ENNReal.ofReal (jacobian f A p)) =ᵐ[V] 0 := by
     filter_upwards [h] with p hp
-    rw [not_ne_iff.1 (mt jacobian_ne_zero_iff.1 hp), ENNReal.ofReal_zero, Pi.zero_apply]
+    rw [jacobian_eq_zero_iff.2 hp, ENNReal.ofReal_zero, Pi.zero_apply]
   rw [pushforward_def, withDensity_congr_ae h₀, withDensity_zero, Measure.comap_zero,
     Measure.map_zero]
 
