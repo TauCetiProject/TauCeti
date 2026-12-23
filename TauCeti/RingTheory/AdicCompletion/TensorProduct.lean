@@ -159,6 +159,7 @@ noncomputable def equivTensorProductOfAtPrime :
       (equivMaximalIdealOfAtPrime (𝔪.map (algebraMap A (A ⊗[R] R'))) Bₘ).toRingEquiv
 
 /-- `equivTensorProductOfAtPrime` sends the image of `a ∈ A` to the image of `a ⊗ₜ 1`. -/
+@[simp]
 theorem equivTensorProductOfAtPrime_of_algebraMap (a : A) :
     equivTensorProductOfAtPrime hJ 𝔪 h𝔪 Aₘ Bₘ
         (of (IsLocalRing.maximalIdeal Aₘ) Aₘ (algebraMap A Aₘ a)) =
