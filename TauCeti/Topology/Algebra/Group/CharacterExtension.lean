@@ -163,9 +163,11 @@ theorem exists_domRestrict_eq_and_isOpen_ker_iff [IsRootableBy A ℕ] (χ : H �
   obtain ⟨ψ₀, hψ₀⟩ := exists_comp_eq_of_injective_of_isRootableBy H.subtype_injective χ
   obtain ⟨ψ, hUψ, hψ⟩ := exists_le_ker_and_eqOn_of_inf_le_ker (R := U) (U := H) ψ₀
     fun x hx ↦ by
-      have h := mem_ker.mp (hmem (show (⟨x, hx.2⟩ : H) ∈ Subtype.val ⁻¹' t from hU hx.1))
-      rwa [← hψ₀, comp_apply, Subgroup.coe_subtype, Subgroup.coe_mk, ← mem_ker] at h
+      have h := mem_ker.mp
+        (hmem (Set.mem_preimage.mpr (hU hx.1) : (⟨x, hx.2⟩ : H) ∈ Subtype.val ⁻¹' t))
+      simpa using (DFunLike.congr_fun hψ₀ ⟨x, hx.2⟩).trans h
   refine ⟨ψ, ext fun x ↦ ?_, Subgroup.isOpen_mono hUψ U.isOpen⟩
-  rw [domRestrict_apply, hψ x.property, ← H.coe_subtype, ← comp_apply, hψ₀]
+  rw [domRestrict_apply, hψ x.property]
+  exact DFunLike.congr_fun hψ₀ x
 
 end MonoidHom
