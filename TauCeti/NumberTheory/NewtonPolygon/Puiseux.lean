@@ -55,9 +55,9 @@ For example `Y² - t` has the single slope `-1/2`, and its two roots `± t ^ (1/
   and `Polynomial.card_filter_roots_map_realAddVal_eq`: for such `P`, the endpoints and the width
   of a finite face of slope `σ` count the Puiseux roots of order above `-σ`, at least `-σ` and
   exactly `-σ`.
-* `Polynomial.isGreatest_card_filter_roots_addVal_nonneg`: for a split polynomial over the Puiseux
-  field whose coefficients have order at least `0`, with at least one of order `0`, the number of
-  roots of order at least `0` is the largest index of a coefficient of order `0`;
+* `Polynomial.Splits.isGreatest_card_filter_roots_addVal_nonneg`: for a split polynomial over the
+  Puiseux field whose coefficients have order at least `0`, with at least one of order `0`, the
+  number of roots of order at least `0` is the largest index of a coefficient of order `0`;
   `Polynomial.isGreatest_card_filter_roots_addVal_nonneg_of_isAlgClosed` is the form over an
   algebraically closed `K` of characteristic zero.
 
@@ -185,8 +185,8 @@ theorem card_filter_roots_map_realAddVal_eq {P : K⸨X⸩[X]}
 at least `0`, at least one of them order `0`. Then the number of roots of `P` of order at least
 `0`, counted with multiplicity and including the root zero, is the largest `j` for which `Fⱼ` has
 order `0`. -/
-theorem isGreatest_card_filter_roots_addVal_nonneg {P : (puiseuxField K)[X]} (hs : P.Splits)
-    (hP : ∀ i, 0 ≤ addVal K (P.coeff i)) (h0 : ∃ i, addVal K (P.coeff i) = 0) :
+theorem Splits.isGreatest_card_filter_roots_addVal_nonneg {P : (puiseuxField K)[X]}
+    (hs : P.Splits) (hP : ∀ i, 0 ≤ addVal K (P.coeff i)) (h0 : ∃ i, addVal K (P.coeff i) = 0) :
     IsGreatest {j | addVal K (P.coeff j) = 0} (P.roots.filter (0 ≤ addVal K ·)).card := by
   have hle (x : puiseuxField K) : (0 : WithTop ℝ) ≤ realAddVal K x ↔ 0 ≤ addVal K x := by
     simpa using ratCast_le_realAddVal_iff (x := x) (q := 0)
@@ -231,7 +231,7 @@ largest `j` for which `Fⱼ` has order `0`, with no splitting assumption. -/
 theorem isGreatest_card_filter_roots_addVal_nonneg_of_isAlgClosed {P : (puiseuxField K)[X]}
     (hP : ∀ i, 0 ≤ addVal K (P.coeff i)) (h0 : ∃ i, addVal K (P.coeff i) = 0) :
     IsGreatest {j | addVal K (P.coeff j) = 0} (P.roots.filter (0 ≤ addVal K ·)).card :=
-  isGreatest_card_filter_roots_addVal_nonneg (IsAlgClosed.splits P) hP h0
+  (IsAlgClosed.splits P).isGreatest_card_filter_roots_addVal_nonneg hP h0
 
 end AlgClosed
 

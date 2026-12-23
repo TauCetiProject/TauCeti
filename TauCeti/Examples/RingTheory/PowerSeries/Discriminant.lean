@@ -35,8 +35,7 @@ theorem splits_X_sq_sub_C_one_add_X (h2 : (2 : K) ≠ 0) :
     (X ^ 2 - C (1 + PowerSeries.X) : K⟦X⟧[X]).Splits := by
   have hred : (X ^ 2 - C (1 + PowerSeries.X) : K⟦X⟧[X]).map PowerSeries.constantCoeff =
       (X - C 1) * (X + C 1) := by
-    rw [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, map_add, map_one,
-      PowerSeries.constantCoeff_X, add_zero, C_1]
+    simp
     ring
   refine Splits.of_constantCoeff_discr_ne_zero (hred ▸ (Splits.X_sub_C 1).mul (.X_add_C 1)) ?_ ?_
   · rw [(monic_X_pow_sub_C _ two_ne_zero).leadingCoeff, map_one]
