@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
@@ -77,19 +78,19 @@ theorem exists_pullback_fst_comp_eq_of_forall_exists_opens [IsIntegral S]
     · rw [← Category.assoc, ← Category.assoc, hgv a _ t (ht.trans (Category.assoc _ _ _).symm),
         hgv b _ t (ht.trans (congr(pullback.fst (q ≫ sX) j ≫ $(pullback.condition)).trans
           (Category.assoc _ _ _).symm))]
-  let 𝒰 : X.OpenCover := X.openCoverOfIsOpenCover V <| top_le_iff.mp fun x _ ↦
-    TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hxV x⟩
+  have hV : TopologicalSpace.IsOpenCover V :=
+    .mk <| top_le_iff.mp fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hxV x⟩
+  let 𝒰 : X.OpenCover := X.openCoverOfIsOpenCover V hV
   let G : X ⟶ Y := 𝒰.glueMorphisms g hcompat
-  have hG (x : X) : (V x).ι ≫ G = g x := 𝒰.ι_glueMorphisms g hcompat x
-  refine ⟨G, 𝒰.hom_ext _ _ fun (x : X) ↦ ?_,
-    Scheme.Cover.hom_ext (𝒰.pullback₁ (pullback.fst sX j)) _ _ fun (x : X) ↦ ?_⟩
-  · -- The chart `𝒰.f x` is `(V x).ι` by definition.
-    change (V x).ι ≫ G ≫ sY = (V x).ι ≫ sX
-    rw [reassoc_of% hG, hg]
-  · -- The charts of the pullback cover are the projections from `X_η ×_X V x` by definition.
-    change pullback.fst (pullback.fst sX j) (V x).ι ≫ pullback.fst sX j ≫ G =
-      pullback.fst (pullback.fst sX j) (V x).ι ≫ v
-    rw [pullback.condition_assoc, hG]
-    exact hgv x _ _ pullback.condition
+  have hG (x : 𝒰.I₀) : 𝒰.f x ≫ G = g x := 𝒰.ι_glueMorphisms g hcompat x
+  have h𝒰 (x : 𝒰.I₀) : 𝒰.f x = (V x).ι := Scheme.openCoverOfIsOpenCover_f X V hV x
+  refine ⟨G, 𝒰.hom_ext _ _ fun x ↦ ?_,
+    Scheme.Cover.hom_ext (𝒰.pullback₁ (pullback.fst sX j)) _ _ fun x ↦ ?_⟩
+  · rw [reassoc_of% hG x, h𝒰 x]
+    exact hg x
+  · have H := (𝒰.isPullback_pullbackHom (pullback.fst sX j) x).w
+    rw [reassoc_of% H, hG x]
+    rw [h𝒰 x] at H
+    exact hgv x _ _ H
 
 end TauCeti.AlgebraicGeometry
