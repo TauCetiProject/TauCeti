@@ -48,10 +48,6 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [IsTriangulated C]
   (s : Slicing C) {a : ℝ} {X Y : (s.tStructure a).heart.FullSubcategory}
 
-/-- An object of the heart is zero in the heart exactly when it is zero in `C`. -/
-private lemma isZero_obj_iff : IsZero X.obj ↔ IsZero X := by
-  rw [← ObjectProperty.ι_obj, Functor.isZero_obj_iff]
-
 /-- In the heart `P((a, a + 1])` of `s.tStructure a`, a nonzero quotient `Y` of `X` has least phase
 at least that of `X` (Bridgeland, Lemma 3.4). -/
 theorem phiMinus_le_phiMinus_of_epi (f : X ⟶ Y) [Epi f] (hY : ¬ IsZero Y) :
@@ -60,8 +56,9 @@ theorem phiMinus_le_phiMinus_of_epi (f : X ⟶ Y) [Epi f] (hY : ¬ IsZero Y) :
   obtain ⟨δ, hT⟩ := (s.tStructure a).exists_distTriang_of_shortExact (kernelSequence_shortExact f)
   exact s.phiMinus_le_phiMinus_of_distTriang (I := Ioc a (a + 1)) _ hT
     (fun x hx y hy ↦ hx.2.trans (add_le_add_left hy.1.le 1)) (s.interval_Ioc_obj _)
-    (s.interval_Ioc_obj _) (fun h ↦ hY ((s.isZero_obj_iff.1 h).of_epi f))
-    (mt s.isZero_obj_iff.1 hY)
+    -- `(ι _).obj X` is `X.obj` by definition (`ObjectProperty.ι_obj`), here and below.
+    (s.interval_Ioc_obj _) (fun h ↦ hY (((ι _).isZero_of_isZero_obj h).of_epi f))
+    (mt (ι _).isZero_of_isZero_obj hY)
 
 /-- In the heart `P((a, a + 1])` of `s.tStructure a`, a nonzero subobject `X` of `Y` has greatest
 phase at most that of `Y` (Bridgeland, Lemma 3.4). -/
@@ -71,8 +68,8 @@ theorem phiPlus_le_phiPlus_of_mono (f : X ⟶ Y) [Mono f] (hX : ¬ IsZero X) :
   obtain ⟨δ, hT⟩ := (s.tStructure a).exists_distTriang_of_shortExact (cokernelSequence_shortExact f)
   exact s.phiPlus_le_phiPlus_of_distTriang (I := Ioc a (a + 1)) _ hT
     (fun x hx y hy ↦ hx.2.trans (add_le_add_left hy.1.le 1)) (s.interval_Ioc_obj _)
-    (s.interval_Ioc_obj _) (mt s.isZero_obj_iff.1 hX)
-    (fun h ↦ hX ((s.isZero_obj_iff.1 h).of_mono f))
+    (s.interval_Ioc_obj _) (mt (ι _).isZero_of_isZero_obj hX)
+    (fun h ↦ hX (((ι _).isZero_of_isZero_obj h).of_mono f))
 
 /-- Let `A ≤ B` be subobjects of an object `X` of the heart `P((a, a + 1])` of `s.tStructure a`, and
 let `I` be an interval. If the phases of `B` and of `X / A` lie in `I`, so do those of `B / A`. -/
@@ -81,20 +78,19 @@ theorem interval_cokernel_ofLE {I : Set ℝ} [OrdConnected I] {A B : Subobject X
     (hA : s.interval I (cokernel A.arrow).obj) :
     s.interval I (cokernel (Subobject.ofLE A B h)).obj := by
   by_cases hQ : IsZero (cokernel (Subobject.ofLE A B h))
-  · exact (s.interval I).prop_of_isZero (s.isZero_obj_iff.2 hQ)
+  · exact (s.interval I).prop_of_isZero ((ι _).map_isZero hQ)
   -- The quotient `B / A` is a subobject of `X / A`.
   let j := cokernel.map (Subobject.ofLE A B h) A.arrow (𝟙 _) B.arrow (by simp)
   have : Mono j :=
     Abelian.mono_cokernel_map_of_isPullback (IsPullback.of_vert_isIso_mono ⟨by simp⟩)
-  have h₁ := s.phiMinus_le_phiMinus_of_epi (cokernel.π (Subobject.ofLE A B h)) hQ
-  have h₂ := s.phiPlus_le_phiPlus_of_mono j hQ
-  have h₃ := s.phiMinus_le_phiPlus (cokernel (Subobject.ofLE A B h)).obj
   have hB₀ : ¬ IsZero (B : (s.tStructure a).heart.FullSubcategory).obj := fun hB₀ ↦
-    hQ ((s.isZero_obj_iff.1 hB₀).of_epi (cokernel.π _))
-  have hA₀ : ¬ IsZero (cokernel A.arrow).obj := fun hA₀ ↦ hQ ((s.isZero_obj_iff.1 hA₀).of_mono j)
-  have hB' := (s.phiMinus_mem_and_phiPlus_mem hB₀ hB).1
-  have hA' := (s.phiMinus_mem_and_phiPlus_mem hA₀ hA).2
-  exact (s.interval_iff_of_ordConnected (mt s.isZero_obj_iff.1 hQ)).2
-    ⟨Set.Icc_subset I hB' hA' ⟨h₁, h₃.trans h₂⟩, Set.Icc_subset I hB' hA' ⟨h₁.trans h₃, h₂⟩⟩
+    hQ (((ι _).isZero_of_isZero_obj hB₀).of_epi (cokernel.π _))
+  have hA₀ : ¬ IsZero (cokernel A.arrow).obj := fun hA₀ ↦
+    hQ (((ι _).isZero_of_isZero_obj hA₀).of_mono j)
+  exact s.interval_mono (Set.Icc_subset I (s.phiMinus_mem_and_phiPlus_mem hB₀ hB).1
+      (s.phiMinus_mem_and_phiPlus_mem hA₀ hA).2) _
+    ((s.interval_Icc_iff (mt (ι _).isZero_of_isZero_obj hQ)).2
+      ⟨s.phiMinus_le_phiMinus_of_epi (cokernel.π (Subobject.ofLE A B h)) hQ,
+        s.phiPlus_le_phiPlus_of_mono j hQ⟩)
 
 end TauCeti.Slicing

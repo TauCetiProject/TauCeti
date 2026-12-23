@@ -184,7 +184,7 @@ end HasCokernels
 section Balanced
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasCokernels C] [Balanced C]
-  {P : ObjectProperty C}
+  (P : ObjectProperty C)
 
 /-- For `P` closed under isomorphisms, the subobject of `X` given by a short exact sequence
 `0 ⟶ A ⟶ X ⟶ B ⟶ 0` is strict exactly when `A` and `B` have the property `P`. -/

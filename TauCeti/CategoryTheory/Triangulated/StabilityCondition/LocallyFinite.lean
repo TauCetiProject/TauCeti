@@ -87,6 +87,8 @@ theorem length_mul_le_re_exp_mul_Z
         σ.Z (v (TriangulatedK0.of E.obj))).re := by
   let H := (σ.slicing.tStructure (t - 1 / 2)).heart
   let P := (σ.slicing.interval (Ioo (t - η) (t + η))).inverseImage H.ι
+  have hP (Y : H.FullSubcategory) : P Y ↔ σ.slicing.interval (Ioo (t - η) (t + η)) Y.obj :=
+    prop_inverseImage_iff _ _ _
   let r (Y : H.FullSubcategory) : ℝ := (Complex.exp (((-(Real.pi * t) : ℝ) : ℂ) * Complex.I) *
     σ.Z (v (TriangulatedK0.of Y.obj))).re
   have hr : P.IsAdditiveOn r := (P.isAdditiveOn_iff r).2 fun S hS _ _ _ ↦ by
@@ -95,10 +97,10 @@ theorem length_mul_le_re_exp_mul_Z
   have hmass Y (hY : P Y) : Real.cos (Real.pi * η) * σ.mass Y.obj ≤ r Y :=
     -- The right side of the estimate is the value `r Y` of the local function `r`.
     σ.cos_mul_mass_le_re_exp_mul_Z (hη.trans (by norm_num))
-      (σ.slicing.interval_mono Ioo_subset_Icc_self _ hY)
+      (σ.slicing.interval_mono Ioo_subset_Icc_self _ ((hP Y).1 hY))
   -- A nonzero object of `P((t - η, t + η))` exists only for `0 < η`.
   have hcos Y (hY : P Y) (hY' : ¬ IsZero Y.obj) : 0 ≤ Real.cos (Real.pi * η) := by
-    have hη₀ := (σ.slicing.phiMinus_mem_and_phiPlus_mem hY' hY).1
+    have hη₀ := (σ.slicing.phiMinus_mem_and_phiPlus_mem hY' ((hP Y).1 hY)).1
     refine Real.cos_nonneg_of_mem_Icc ⟨?_, ?_⟩ <;> nlinarith [Real.pi_pos, hη₀.1, hη₀.2, hη]
   have h₀ Y (hY : P Y) : 0 ≤ r Y := by
     by_cases hY' : IsZero Y.obj
@@ -106,9 +108,11 @@ theorem length_mul_le_re_exp_mul_Z
     · exact (mul_nonneg (hcos Y hY hY') (σ.mass_nonneg _)).trans (hmass Y hY)
   rw [← nsmul_eq_mul]
   refine hr.length_nsmul_le h₀ (fun Y hY hY' ↦ ?_) (prop_of_mem_strictSubobjects p.head.property)
-    (fun A B h hA hB ↦ σ.slicing.interval_cokernel_ofLE h (P.mem_strictSubobjects_iff.1 hB).1
-      (P.mem_strictSubobjects_iff.1 hA).2) p
-  replace hY' : ¬ IsZero Y.obj := by rwa [← ObjectProperty.ι_obj, Functor.isZero_obj_iff]
+    (fun A B h hA hB ↦ (hP _).2 <| σ.slicing.interval_cokernel_ofLE h
+      ((hP _).1 (P.mem_strictSubobjects_iff.1 hB).1)
+      ((hP _).1 (P.mem_strictSubobjects_iff.1 hA).2)) p
+  -- `H.ι.obj Y` is `Y.obj` by definition (`ObjectProperty.ι_obj`).
+  replace hY' : ¬ IsZero Y.obj := mt H.ι.isZero_of_isZero_obj hY'
   exact (mul_le_mul_of_nonneg_left (σ.le_mass_of_forall_le_norm_Z hc hY') (hcos Y hY hY')).trans
     (hmass Y hY)
 
