@@ -109,6 +109,8 @@ differential forms on an almost complex manifold.
   `ContinuousLinearMap.typeProjection_one_one_apply` and
   `ContinuousLinearMap.typeProjection_zero_two_apply`: the type components of two-forms, in terms
   of the values of the form with `J` applied to its arguments.
+* `ContinuousAlternatingMap.isOfType_one_one_iff`: a two-form has type `(1,1)` exactly when it is
+  invariant under `J`.
 
 ## Implementation notes
 
@@ -905,6 +907,18 @@ form. -/
 theorem isOfType_iff_typeProjection_eq (hJ : ∀ v, J (J v) = -v) :
     ω.IsOfType J p q ↔ p + q = k ∧ J.typeProjection p q ω = ω :=
   ⟨fun h ↦ ⟨h.1, h.typeProjection_self⟩, fun ⟨hpq, h⟩ ↦ h ▸ isOfType_typeProjection hJ hpq ω⟩
+
+/-- For `J² = -1`, a two-form has type `(1,1)` exactly when it is invariant under `J`. -/
+theorem _root_.ContinuousAlternatingMap.isOfType_one_one_iff (hJ : ∀ v, J (J v) = -v)
+    {β : V [⋀^Fin 2]→L[ℝ] F} : β.IsOfType J 1 1 ↔ ∀ v w, β ![J v, J w] = β ![v, w] := by
+  rw [isOfType_iff_typeProjection_eq hJ]
+  refine ⟨fun ⟨_, h⟩ v w ↦ ?_, fun h ↦ ⟨rfl, ?_⟩⟩
+  · have hvw := typeProjection_one_one_apply hJ β v w
+    rw [h, eq_inv_smul_iff₀ two_ne_zero, two_smul] at hvw
+    exact (add_left_cancel hvw).symm
+  · ext a
+    obtain ⟨v, w, rfl⟩ : ∃ v w, a = ![v, w] := ⟨a 0, a 1, by ext i; fin_cases i <;> rfl⟩
+    rw [typeProjection_one_one_apply hJ, h, ← two_smul ℂ, inv_smul_smul₀ two_ne_zero]
 
 /-- The type projections are complementary idempotents. -/
 @[simp]
