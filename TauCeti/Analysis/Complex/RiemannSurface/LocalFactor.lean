@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
 public import Mathlib.Topology.Covering.Basic
-public import Mathlib.Topology.Connected.Clopen
-public import Mathlib.Topology.LocallyConstant.Basic
-public import Mathlib.Analysis.Normed.Module.RCLike.Real
 public import Mathlib.Topology.WithTopology
 public import Mathlib.Geometry.Manifold.Complex
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
 # Local holomorphic factors on a Riemann surface
@@ -48,7 +43,7 @@ translates of local primitives by unit multiples of local factors.
 * `TauCeti.RiemannSurface.LocalFactorSpace`: the space of points and factor values of modulus
   `ρ`, with its graph topology.
 * `TauCeti.RiemannSurface.LocalFactorSpace.isCoveringMap_proj`: its projection to the base is a
-  covering map when preconnected local factors exist around every point.
+  covering map when local factors exist around every point.
 -/
 
 public section
@@ -80,7 +75,7 @@ theorem mono (hf : IsLocalFactor ρ f V) (hW : IsOpen W) (hWV : W ⊆ V) :
   ⟨hW, hf.mdifferentiableOn.mono hWV, fun x hx => hf.norm_eq x (hWV hx)⟩
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
-theorem nonzero (hρ : ∀ x, 0 < ρ x) (hf : IsLocalFactor ρ f V) {x : X} (hx : x ∈ V) :
+theorem ne_zero (hρ : ∀ x, 0 < ρ x) (hf : IsLocalFactor ρ f V) {x : X} (hx : x ∈ V) :
     f x ≠ 0 := by
   intro h
   have := hf.norm_eq x hx
@@ -162,7 +157,7 @@ theorem eqOn_const_mul (hρ : ∀ x, 0 < ρ x) (hVpre : IsPreconnected V)
   have hh : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h V := by
     change MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x => g x / f x) V
     convert hg.mdifferentiableOn.div hf.mdifferentiableOn
-      (fun x hx => hf.nonzero hρ hx) using 1
+      (fun x hx => hf.ne_zero hρ hx) using 1
   have hnorm : ∀ x ∈ V, ‖h x‖ = 1 := by
     intro x hx
     rw [show h x = g x / f x from rfl, norm_div, hg.norm_eq x hx, hf.norm_eq x hx,
@@ -171,11 +166,12 @@ theorem eqOn_const_mul (hρ : ∀ x, 0 < ρ x) (hVpre : IsPreconnected V)
     eq_const_of_mdifferentiableOn_norm_eq_one hf.isOpen hVpre hh hnorm
   refine ⟨c, hc, fun x hx => ?_⟩
   have hhx : g x / f x = c := hhc hx
-  have hfx : f x ≠ 0 := hf.nonzero hρ hx
+  have hfx : f x ≠ 0 := hf.ne_zero hρ hx
   calc g x = (g x / f x) * f x := by field_simp [hfx]
     _ = c * f x := by rw [hhx]
 
-/-- Two local factors of the same modulus which agree at a point agree near that point. -/
+/-- Two local factors of the same **positive** modulus which agree at a point agree near that
+point. -/
 theorem eventuallyEq_of_eq (hρ : ∀ x, 0 < ρ x)
     (hf : IsLocalFactor ρ f V) (hg : IsLocalFactor ρ g W) {x : X}
     (hxV : x ∈ V) (hxW : x ∈ W) (hfg : f x = g x) :
@@ -197,7 +193,7 @@ theorem eventuallyEq_of_eq (hρ : ∀ x, 0 < ρ x)
     rw [hfg] at h1
     have hgx : g x ≠ 0 := by
       rw [← hfg]
-      exact hf.nonzero hρ hxV
+      exact hf.ne_zero hρ hxV
     have h2 : c * g x = 1 * g x := by simpa using h1.symm
     exact mul_right_cancel₀ hgx h2
   have hCmem : C ∈ 𝓝 x := hCopen.mem_nhds hxC
@@ -213,14 +209,14 @@ end IsLocalFactor
 
 /-- The space of pairs `(x, z)` with `‖z‖ = ρ x`, topologized below by the graphs of local
 factors of `ρ`. -/
-@[expose] public def LocalFactorSpace (ρ : X → ℝ) : Type _ := {p : X × ℂ // ‖p.2‖ = ρ p.1}
+public def LocalFactorSpace (ρ : X → ℝ) : Type _ := {p : X × ℂ // ‖p.2‖ = ρ p.1}
 
 namespace IsLocalFactor
 
 variable {ρ : X → ℝ} {f : X → ℂ} {V : Set X}
 
 /-- The graph of a local factor on its domain, as a map into `LocalFactorSpace ρ`. -/
-@[expose] public def graph (hf : IsLocalFactor ρ f V) (x : V) : LocalFactorSpace ρ :=
+public def graph (hf : IsLocalFactor ρ f V) (x : V) : LocalFactorSpace ρ :=
   ⟨(x.val, f x.val), hf.norm_eq x.val x.property⟩
 
 end IsLocalFactor
@@ -236,10 +232,29 @@ namespace LocalFactorSpace
 variable {ρ : X → ℝ}
 
 /-- The base point of a point of `LocalFactorSpace ρ`. -/
-@[expose] public def proj (e : LocalFactorSpace ρ) : X := e.val.fst
+public def proj (e : LocalFactorSpace ρ) : X := e.val.fst
 
 /-- The factor value of a point of `LocalFactorSpace ρ`. -/
-@[expose] public def value (e : LocalFactorSpace ρ) : ℂ := e.val.snd
+public def value (e : LocalFactorSpace ρ) : ℂ := e.val.snd
+
+/-- Construct a point of `LocalFactorSpace ρ` from a base point and a value satisfying the
+modulus constraint. -/
+public def mk (x : X) (z : ℂ) (hz : ‖z‖ = ρ x) : LocalFactorSpace ρ := ⟨(x, z), hz⟩
+
+omit [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] in
+@[simp]
+theorem proj_mk (x : X) (z : ℂ) (hz : ‖z‖ = ρ x) : proj (mk x z hz) = x :=
+  by simp [mk, proj]
+
+omit [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] in
+@[simp]
+theorem value_mk (x : X) (z : ℂ) (hz : ‖z‖ = ρ x) : value (mk x z hz) = z :=
+  by simp [mk, value]
+
+omit [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] in
+@[simp]
+theorem norm_value (e : LocalFactorSpace ρ) : ‖value e‖ = ρ (proj e) :=
+  by simpa [proj, value] using e.property
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 @[simp]
@@ -269,7 +284,7 @@ theorem isOpen_image_graph {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f 
     IsOpen (hf.graph '' Set.univ) :=
   TopologicalSpace.GenerateOpen.basic _ ⟨f, V, hf, rfl⟩
 
-/-- The graph of a local factor is continuous. -/
+/-- The graph of a local factor of a **positive** modulus is continuous. -/
 theorem continuous_graph (hρ : ∀ x, 0 < ρ x) {f : X → ℂ} {V : Set X}
     (hf : IsLocalFactor ρ f V) : Continuous hf.graph := by
   rw [continuous_iff_continuousAt]
@@ -297,15 +312,13 @@ theorem continuous_graph (hρ : ∀ x, 0 < ρ x) {f : X → ℂ} {V : Set X}
     exact hfgz.symm
 
 /-- **The covering space of local factors.** Let `ρ` be a positive modulus on a Riemann surface
-and suppose every point has a preconnected neighbourhood carrying a local holomorphic factor of
-`ρ`. Then the projection `LocalFactorSpace.proj : LocalFactorSpace ρ → X` is a covering map whose
-sheets over such a neighbourhood are the graphs of the unit multiples of its factor. -/
+and suppose every point has a neighbourhood carrying a local holomorphic factor of `ρ`. Then the
+projection `LocalFactorSpace.proj : LocalFactorSpace ρ → X` is a covering map. -/
 theorem isCoveringMap_proj (hρ : ∀ x, 0 < ρ x)
-    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsPreconnected V ∧
-      IsLocalFactor ρ f V) :
+    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsLocalFactor ρ f V) :
     IsCoveringMap (proj (ρ := ρ)) := by
   classical
-  choose f U hxU _ hf using hloc
+  choose f U hxU hf using hloc
   let unitSphere := Metric.sphere (0 : ℂ) 1
   have : Nonempty unitSphere :=
     ⟨⟨1, by simp [unitSphere]⟩⟩
@@ -386,7 +399,7 @@ theorem isCoveringMap_proj (hρ : ∀ x, 0 < ρ x)
     have hval : c i * f x y.val = c j * f x y.val := by
       have := congrArg value hxy
       simpa [factor, value, IsLocalFactor.graph] using this.symm
-    have hfx : f x y.val ≠ 0 := (hf x).nonzero hρ y.property
+    have hfx : f x y.val ≠ 0 := (hf x).ne_zero hρ y.property
     have hcij : c i = c j := mul_right_cancel₀ hfx hval
     have hsub : (WithTopology.ofTopology i : unitSphere) =
         (WithTopology.ofTopology j : unitSphere) := Subtype.ext hcij
@@ -394,7 +407,7 @@ theorem isCoveringMap_proj (hρ : ∀ x, 0 < ρ x)
   · -- the sheets exhaust the preimage of `U x`
     intro e he
     rcases e with ⟨⟨y, z⟩, hz⟩
-    have hfx : f x y ≠ 0 := (hf x).nonzero hρ he
+    have hfx : f x y ≠ 0 := (hf x).ne_zero hρ he
     have hfxnorm : ‖f x y‖ = ρ y := (hf x).norm_eq y he
     let c0 : ℂ := z / f x y
     have hc0 : ‖c0‖ = 1 := by
