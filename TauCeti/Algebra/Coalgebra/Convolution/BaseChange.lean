@@ -26,6 +26,8 @@ different module structures.
   convolution.
 * `LinearMap.apply_tensorComponent_comul_one_tmul`: the same for functionals, with the convolution
   over `S ⊗[R] C` written as two successive contractions of the comultiplication.
+* `LinearMap.toConv_baseChange_convMul`: scalar extension `f ↦ S ⊗ f` is multiplicative for
+  convolution.
 -/
 
 public section
@@ -61,5 +63,15 @@ theorem apply_tensorComponent_comul_one_tmul (F₁ F₂ : S ⊗[R] C →ₗ[S] S
     F₁ (tensorComponent F₂ (Coalgebra.comul (1 ⊗ₜ[R] c))) = (G₁ * G₂) c :=
   (LinearMap.congr_fun (convMul_eq_comp_tensorComponent (toConv F₁) (toConv F₂))
     (1 ⊗ₜ[R] c)).symm.trans (map_convMul_apply_one_tmul (RingHom.id S) _ _ G₁ G₂ h₁ h₂ c)
+
+/-- **Scalar extension of linear maps is multiplicative for convolution.** -/
+@[simp]
+theorem toConv_baseChange_convMul {R C A : Type*} (S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [AddCommMonoid C] [Module R C] [CoalgebraStruct R C] [Semiring A] [Algebra R A]
+    (f g : WithConv (C →ₗ[R] A)) :
+    toConv ((f * g).ofConv.baseChange S) =
+      toConv (f.ofConv.baseChange S) * toConv (g.ofConv.baseChange S) := by
+  refine ofConv_injective (TensorProduct.AlgebraTensorModule.ext fun s c ↦ ?_)
+  simp [convMul_def, ← (Coalgebra.Repr.arbitrary R c).eq, TensorProduct.tmul_sum]
 
 end LinearMap
