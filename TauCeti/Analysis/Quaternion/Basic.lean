@@ -15,9 +15,9 @@ This file develops basic facts about a real seminormed inner-product space with 
 right action by the quaternions. Right multiplication by quaternions scales inner products. For a
 unit vector in a seminormed module, it gives a linear isometry from the quaternions onto the
 corresponding quaternionic line, without requiring an inner product. The file also records the
-real dimension of a finite quaternionic coordinate space, finds unit vectors orthogonal to a
-quaternionic line in real dimension above four, and packages the standard basis
-`1, i, j, k` of the quaternions as an orthonormal basis.
+real dimension of a finite quaternionic coordinate space and its real coordinates, finds unit
+vectors orthogonal to a quaternionic line in real dimension above four, and packages the standard
+basis `1, i, j, k` of the quaternions as an orthonormal basis.
 
 ## Main declarations
 
@@ -33,6 +33,8 @@ quaternionic line in real dimension above four, and packages the standard basis
 * `TauCeti.finrank_piLp_quaternion`: a finite quaternionic coordinate space has real dimension
   four times the number of coordinates.
 * `TauCeti.finrank_piLp_quaternion_fin_succ`: `ℍᵏ⁺¹` has real dimension `(4k + 3) + 1`.
+* `TauCeti.quaternionPiLpRealCoords`: the real coordinates `ℍⁱ ≃L[ℝ] ℝ⁴ⁱ`, listing the
+  coordinates `re, imI, imJ, imK` of each quaternionic coordinate in turn.
 * `Quaternion.orthonormalBasisOneIJK`: the basis `1, i, j, k` of `ℍ` as an orthonormal basis.
 * `Quaternion.normSq_inv_norm_smul_star`, `Quaternion.mul_inv_norm_smul_star`: for nonzero `q`,
   normalizing `star q` by `‖q‖⁻¹` gives a unit quaternion, and right multiplication by it sends any
@@ -179,5 +181,25 @@ theorem finrank_piLp_quaternion_fin_succ (p : ℝ≥0∞) (k : ℕ) :
     finrank ℝ (PiLp p fun _ : Fin (k + 1) ↦ ℍ) = 4 * k + 3 + 1 := by
   rw [finrank_piLp_quaternion, Fintype.card_fin]
   omega
+
+/-- **The real coordinates of `ℍⁱ`**, for `m = 4i`: the vector `v` of
+`PiLp p (fun _ : Fin i ↦ ℍ)` goes to the real vector listing the four coordinates
+`re, imI, imJ, imK` of `v 0`, then those of `v 1`, and so on
+(`TauCeti.quaternionPiLpRealCoords_apply`). It is the coordinate isomorphism of the `ℝ`-basis
+`{eⱼ, i • eⱼ, j • eⱼ, k • eⱼ}` of `ℍⁱ`, indexed in this order. -/
+noncomputable def quaternionPiLpRealCoords (p : ℝ≥0∞) [Fact (1 ≤ p)] {i m : ℕ} (hm : 4 * i = m) :
+    (PiLp p fun _ : Fin i ↦ ℍ) ≃L[ℝ] (Fin m → ℝ) :=
+  (((QuaternionAlgebra.basisOneIJK (-1 : ℝ) 0 (-1)).smulTower (PiLp.basisFun p ℍ (Fin i))).reindex
+    ((Equiv.prodComm _ _).trans (finProdFinEquiv.trans (finCongr (by omega))))).equivFun
+    |>.toContinuousLinearEquiv
+
+/-- The coordinates `4j, 4j + 1, 4j + 2, 4j + 3` of `quaternionPiLpRealCoords p hm v` are the
+coordinates `re, imI, imJ, imK` of `v j`. -/
+@[simp]
+theorem quaternionPiLpRealCoords_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] {i m : ℕ} (hm : 4 * i = m)
+    (v : PiLp p fun _ : Fin i ↦ ℍ) (j : Fin i) (a : Fin 4) :
+    quaternionPiLpRealCoords p hm v (Fin.cast (by omega) (finProdFinEquiv (j, a))) =
+      ![(v j).re, (v j).imI, (v j).imJ, (v j).imK] a := by
+  simp [quaternionPiLpRealCoords, Module.Basis.smulTower_repr]
 
 end TauCeti
