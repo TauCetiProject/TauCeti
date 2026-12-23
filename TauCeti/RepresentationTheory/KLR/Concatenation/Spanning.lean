@@ -103,7 +103,7 @@ theorem y_mem_range_concat (r : Fin (n + m)) : y (P := P) r ∈ (concat P n m).r
 /-- Every sequence idempotent is the concatenation of the idempotents of its two blocks. -/
 theorem e_mem_range_concat (i : Fin (n + m) → I) : e (P := P) i ∈ (concat P n m).range :=
   (AlgHom.mem_range _).mpr ⟨e (fun r ↦ i (Fin.castAdd m r)) ⊗ₜ e (fun r ↦ i (Fin.natAdd n r)), by
-    rw [concat_e_tmul_e, Fin.append_castAdd_natAdd]⟩
+    exact concat_e_comp_castAdd_tmul_e_comp_natAdd i⟩
 
 /-- Every diagonal element lies in the image of concatenation. -/
 theorem diagonal_mem_range_concat (f : (Fin (n + m) → I) → k) :
