@@ -25,11 +25,13 @@ The quotient `h / W` of two functions on `ℍ` is defined as the meromorphic nor
 quotient of their extensions to `ℂ`. For holomorphic `W` and `h`, it equals `h / W` off the zeros
 of `W` and takes the limiting value at a removable zero. If moreover `W` divides `h` locally at each
 zero of `W`, the quotient is holomorphic on `ℍ` and `W * (h / W) = h` everywhere; when `W` is not
-identically zero, it is the only holomorphic function with this property. If, in addition, `W` and `h` transform
+identically zero, it is the only holomorphic function with this property. If, in addition,
+`W` and `h` transform
 under a subgroup `Γ` of `SL₂(ℤ)` in weights `k` and `k + w` with a common multiplier `c γ` (for
 instance the determinant of a representation of `Γ`), and the quotient is bounded at every cusp, it
-is a modular form of weight `w` on `Γ`. For the monic equation of order `s` the coefficient `bₗ`
-has weight `w = 2 * (s - l)`.
+is a modular form of weight `w` on `Γ`. In an application to a modular covariant equation of
+order `s`, one may choose `w = 2 * (s - l)`. This file assumes the corresponding transformation
+laws; it does not derive them from Serre derivatives or from the rank of a solution space.
 
 The monic operator `f⁽ˢ⁾ + ∑ₗ bₗ f⁽ˡ⁾`, evaluated on a given jet, vanishes wherever `W ≠ 0` once
 the cofactor identity holds, and hence on all of `ℍ` when it is continuous and `W` is a nonzero
@@ -60,7 +62,15 @@ holomorphic function.
 ## References
 
 * Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
-  arXiv:1310.4458v1, Lemma 2.2(b), pp. 7–8, equation (16), and p. 21.
+  arXiv:1310.4458v1: historical motivation, with the original-paper comparison still pending.
+  The previously supplied locators (Lemma 2.2(b), pp. 7–8, equation (16), and p. 21) have not
+  been verified against this version and are not claimed as support for these Lean statements.
+
+The results here are conditional quotient and annihilation lemmas, not a formalization of a
+rank-specific theorem from that paper. Local analytic divisibility, common-multiplier
+transformation laws, cusp boundedness, and the cofactor identity are supplied hypotheses.
+The jet is arbitrary; this file does not construct it from derivatives of a vector-valued modular
+form or identify the order with the rank of a representation.
 -/
 
 public section
