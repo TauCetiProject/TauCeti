@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Variational
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
@@ -30,20 +31,26 @@ Both rest on the decomposition `L(H) = L(G) + L(H \ G)` for `G ≤ H`
 Weyl's inequality gives the first statement; its rank is at most the number of edges of `H \ G`
 (`SimpleGraph.rank_lapMatrix_le_card_edgeFinset`), so rank interlacing gives the second.
 
-As consequences, the largest eigenvalue and the algebraic connectivity do not decrease when
-edges are added (`SimpleGraph.largestLapEigenvalue_le_of_le`,
-`SimpleGraph.algebraicConnectivity_le_of_le`).
+As consequences, the largest eigenvalue, the algebraic connectivity and the sum of the `k` largest
+eigenvalues do not decrease when edges are added (`SimpleGraph.largestLapEigenvalue_le_of_le`,
+`SimpleGraph.algebraicConnectivity_le_of_le`, `SimpleGraph.prefixSum_lapEigenvalues_le_of_le`).
+
+For a union of two graphs that need not be comparable, *Ky Fan's inequality* bounds the sum of the
+`k` largest eigenvalues of `G ⊔ H` by the sum of those of `G` and of `H`
+(`SimpleGraph.prefixSum_lapEigenvalues_sup_le`).
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
   Proposition 3.2.1 (ii) (interlacing for one added edge) and Theorem 2.8.1 (the Courant–Weyl
   inequalities).
+* K. Fan, *On a theorem of Weyl concerning eigenvalues of linear transformations I*, Proc. Nat.
+  Acad. Sci. U.S.A. 35 (1949), 652–655.
 -/
 
 public section
 
-open Finset Matrix
+open Finset Matrix TauCeti
 
 namespace SimpleGraph
 
@@ -96,5 +103,28 @@ theorem algebraicConnectivity_le_of_le (h : G ≤ H) :
   · rw [G.algebraicConnectivity_of_two_le hn, H.algebraicConnectivity_of_two_le hn]
     exact lapEigenvalues_le_of_le h _
   · rw [G.algebraicConnectivity_of_lt_two (by omega), H.algebraicConnectivity_of_lt_two (by omega)]
+
+/-- Adding edges does not decrease the sum of the `k` largest Laplacian eigenvalues. -/
+theorem prefixSum_lapEigenvalues_le_of_le (h : G ≤ H) (k : ℕ) :
+    prefixSum k G.lapEigenvalues ≤ prefixSum k H.lapEigenvalues :=
+  prefixSum_mono k (lapEigenvalues_le_of_le h)
+
+/-- **Ky Fan's inequality for graph Laplacians**: the sum of the `k` largest Laplacian
+eigenvalues of `G ⊔ H` is at most the sum of those of `G` and of `H`. -/
+theorem prefixSum_lapEigenvalues_sup_le [DecidableRel (G ⊔ H).Adj] (k : ℕ) :
+    prefixSum k (G ⊔ H).lapEigenvalues ≤
+      prefixSum k G.lapEigenvalues + prefixSum k H.lapEigenvalues := by
+  classical
+  -- `G ⊔ H` is the edge-disjoint union of `G` and `H \ G`, whose Laplacians add up.
+  have hdisj : prefixSum k (G ⊔ H \ G).lapEigenvalues ≤
+      prefixSum k G.lapEigenvalues + prefixSum k (H \ G).lapEigenvalues := by
+    simp only [lapEigenvalues_def]
+    rw [IsHermitian.eigenvalues₀_congr (lapMatrix_sup_of_disjoint ℝ disjoint_sdiff_self_right) _
+      ((G.isHermitian_lapMatrix ℝ).add ((H \ G).isHermitian_lapMatrix ℝ))]
+    exact IsHermitian.prefixSum_eigenvalues₀_add_le _ _ k
+  have heq : prefixSum k (G ⊔ H).lapEigenvalues = prefixSum k (G ⊔ H \ G).lapEigenvalues := by
+    congr! 2
+    exact (sup_sdiff_self _ _).symm
+  linarith [prefixSum_lapEigenvalues_le_of_le (G := H \ G) (H := H) sdiff_le k]
 
 end SimpleGraph

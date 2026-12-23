@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.IndependentSeries.BoundedPartialSums
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
 /-!
 # Random sign series and copies of `c₀`

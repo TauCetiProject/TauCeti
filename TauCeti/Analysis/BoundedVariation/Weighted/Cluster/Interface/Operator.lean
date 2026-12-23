@@ -13,7 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.InterfaceOperator
 
 For a cluster `Ω` with interface areas `A_ij` (`TauCeti.Cluster.interfaceArea`), the interface
 quadratic form is `⟨a, L_A a⟩ = Σ_{i<j} A_ij (a_i − a_j)²`, with `L_A` the interface operator
-(`TauCeti.interfaceOperator`) of the real numbers `A_ij`. For a `C¹` weight in dimension `n ≥ 2`,
+(`TauCeti.interfaceOperator`) of the real numbers `A_ij`. For a `C¹` weight,
 if every cell has positive weighted measure, `L_A` is positive definite on the tangent space
 `E^{(q−1)}` of the simplex (`TauCeti.Cluster.inner_interfaceOperator_self_pos`): the interface
 graph is connected (`TauCeti.Cluster.interfaceGraph_connected`), and the interface areas are
@@ -37,7 +37,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Module
+open MeasureTheory
 open scoped InnerProductSpace
 
 namespace TauCeti
@@ -64,24 +64,22 @@ theorem interfaceAreaReal_comm (Ω : Cluster W q) (i j : Fin q) :
 theorem interfaceAreaReal_nonneg (Ω : Cluster W q) (i j : Fin q) : 0 ≤ Ω.interfaceAreaReal i j :=
   ENNReal.toReal_nonneg
 
-/-- For a `C¹` weight, in dimension `n ≥ 2`, the real interface area `A_ij`, `i ≠ j`, recovers
-the interface area. -/
-theorem ofReal_interfaceAreaReal (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank ℝ E) (Ω : Cluster W q)
+/-- For a `C¹` weight, the real interface area `A_ij`, `i ≠ j`, recovers the interface area. -/
+theorem ofReal_interfaceAreaReal (hW : ContDiff ℝ 1 W) (Ω : Cluster W q)
     {i j : Fin q} (hij : i ≠ j) : ENNReal.ofReal (Ω.interfaceAreaReal i j) = Ω.interfaceArea i j :=
-  ENNReal.ofReal_toReal (Ω.interfaceArea_ne_top hW hn hij)
+  ENNReal.ofReal_toReal (Ω.interfaceArea_ne_top hW hij)
 
-/-- **Positive definiteness of the interface quadratic form.** For a `C¹` weight, in dimension
-`n ≥ 2`, if every cell of a cluster has positive weighted measure, then the interface operator
-`L_A` of its interface areas is positive definite on the tangent space `E^{(q−1)}` of the
-simplex. -/
-theorem inner_interfaceOperator_self_pos (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank ℝ E)
+/-- **Positive definiteness of the interface quadratic form.** For a `C¹` weight, if every cell of a
+cluster has positive weighted measure, then the interface operator `L_A` of its interface areas is
+positive definite on the tangent space `E^{(q−1)}` of the simplex. -/
+theorem inner_interfaceOperator_self_pos (hW : ContDiff ℝ 1 W)
     [NeZero q] (Ω : Cluster W q) (hpos : ∀ i, weightedMeasure W (Ω.cell i) ≠ 0)
     {a : EuclideanSpace ℝ (Fin q)} (ha : a ∈ simplexTangent (Fin q)) (ha0 : a ≠ 0) :
     0 < ⟪a, interfaceOperator q Ω.interfaceAreaReal a⟫_ℝ :=
   TauCeti.inner_interfaceOperator_self_pos (fun i j _ => Ω.interfaceAreaReal_nonneg i j)
-    (Ω.interfaceGraph_connected hW hn hpos) (fun _ _ _ hadj => by
+    (Ω.interfaceGraph_connected hW hpos) (fun _ _ _ hadj => by
       rw [interfaceGraph_adj] at hadj
-      exact ENNReal.toReal_pos hadj.2 (Ω.interfaceArea_ne_top hW hn hadj.1)) ha ha0
+      exact ENNReal.toReal_pos hadj.2 (Ω.interfaceArea_ne_top hW hadj.1)) ha ha0
 
 end Cluster
 

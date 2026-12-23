@@ -53,6 +53,10 @@ theorem orthogonalAd_apply (g : orthogonalGroup n ℝ) (M : Matrix n n ℂ) :
     simp
   simp [orthogonalAd, h]
 
+/-- Conjugation fixes the identity matrix. -/
+theorem orthogonalAd_one (g : orthogonalGroup n ℝ) : orthogonalAd n g 1 = 1 := by
+  simp [orthogonalAd]
+
 /-- `O(n)` acts on `𝔤𝔩ₙ(ℂ)` by Lie algebra automorphisms. -/
 instance instIsLieActionOrthogonalAd : (orthogonalAd n).IsLieAction :=
   .of_lieEquiv (fun g ↦
