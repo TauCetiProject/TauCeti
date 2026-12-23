@@ -174,6 +174,8 @@ sends an element of `A` to the constant function with this value. It induces
 noncomputable def constPresheafToRelativelyDiscrete :
     (Functor.const CompHaus.{u}ᵒᵖ).obj A ⟶ ((relativelyDiscrete R).obj A).obj where
   app S := CommAlgCat.ofHom (constFGContinuous R S.unop A)
+  -- By the definition of `relativelyDiscrete`, restriction along `π` is `fgContinuousComap`; the
+  -- restriction maps of the constant presheaf are identities.
   naturality _ _ π := (Category.id_comp _).trans
     (congrArg CommAlgCat.ofHom (fgContinuousComap_comp_constFGContinuous π.unop.hom.hom).symm)
 
@@ -193,8 +195,9 @@ noncomputable def discreteToRelativelyDiscrete :
 
 /-- Before sheafification, the inclusion of the discrete condensed algebra is the inclusion of the
 constant functions. -/
--- `Condensed.discrete` is by definition the sheafification of the constant presheaf.
-@[reassoc (attr := simp)]
+-- `Condensed.discrete` is by definition the sheafification of the constant presheaf. The `reassoc`
+-- form is not a simp lemma, because `simp` proves it from this one.
+@[simp, reassoc]
 theorem toSheafify_comp_discreteToRelativelyDiscrete_hom :
     toSheafify (coherentTopology CompHaus.{u}) ((Functor.const CompHaus.{u}ᵒᵖ).obj A) ≫
       (discreteToRelativelyDiscrete A).hom = constPresheafToRelativelyDiscrete A :=
@@ -237,6 +240,8 @@ natural in `A`. -/
 theorem constPresheafToRelativelyDiscrete_naturality :
     (Functor.const CompHaus.{u}ᵒᵖ).map φ ≫ constPresheafToRelativelyDiscrete B =
       constPresheafToRelativelyDiscrete A ≫ ((relativelyDiscrete R).map φ).hom := by
+  -- At `S`, the definitions of `constPresheafToRelativelyDiscrete` and `relativelyDiscrete` give
+  -- `constFGContinuous` and `fgContinuousCompLeft`, and that of `Functor.const` gives `φ`.
   ext S : 2
   exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_constFGContinuous φ.hom).symm
 
@@ -299,19 +304,26 @@ algebra whose sections are the continuous functions to `R`. For `ℤ_ℓ`, which
 applies to `ULift ℤ_ℓ`. -/
 noncomputable def isColimitRelativelyDiscreteCofan :
     IsColimit (BinaryCofan.mk (discreteToRelativelyDiscrete A) (scalarsToRelativelyDiscrete A)) :=
+  -- A pair of morphisms to a sheaf `F` gives a cofan of presheaves with point `F`, by composition
+  -- of the first one with `toSheafify`, and so a unique morphism from the presheaf coproduct. By
+  -- `constantSheaf_hom_ext`, morphisms out of the discrete condensed algebra, by definition a
+  -- constant sheaf, can be compared after composition with `toSheafify`. The morphism of presheaves
+  -- underlying a composite is by definition the composite of the underlying morphisms.
   let hP := isColimitPresheafCofan A
-  BinaryCofan.IsColimit.mk _
-    (fun {F} f g ↦ ⟨hP.desc (BinaryCofan.mk (toSheafify _ _ ≫ f.hom) g.hom)⟩)
-    (fun {F} f g ↦ constantSheaf_hom_ext _
-      ((toSheafify_comp_discreteToRelativelyDiscrete_hom_assoc A
-        (hP.desc (BinaryCofan.mk (toSheafify _ _ ≫ f.hom) g.hom))).trans (hP.fac _ ⟨.left⟩)))
-    (fun f g ↦ Sheaf.hom_ext (hP.fac _ ⟨.right⟩))
-    (fun {F} f g m hf hg ↦ Sheaf.hom_ext (hP.uniq (BinaryCofan.mk (toSheafify _ _ ≫ f.hom) g.hom)
-      m.hom (by
-        subst hf hg
-        rintro ⟨_ | _⟩
-        · exact (toSheafify_comp_discreteToRelativelyDiscrete_hom_assoc A _).symm
-        · rfl)))
+  let c {F : Condensed.{u} (CommAlgCat.{u + 1} R)}
+      (f : (Condensed.discrete (CommAlgCat.{u + 1} R)).obj A ⟶ F)
+      (g : (relativelyDiscrete R).obj (.of R R) ⟶ F) :=
+    BinaryCofan.mk (toSheafify _ _ ≫ f.hom) g.hom
+  BinaryCofan.IsColimit.mk _ (fun f g ↦ ⟨hP.desc (c f g)⟩)
+    (fun f g ↦ constantSheaf_hom_ext _
+      ((toSheafify_comp_discreteToRelativelyDiscrete_hom_assoc A (hP.desc (c f g))).trans
+        (hP.fac (c f g) ⟨.left⟩)))
+    (fun f g ↦ Sheaf.hom_ext (hP.fac (c f g) ⟨.right⟩))
+    (fun f g m hf hg ↦ Sheaf.hom_ext (hP.uniq (c f g) m.hom (by
+      subst hf hg
+      rintro ⟨_ | _⟩
+      · exact (toSheafify_comp_discreteToRelativelyDiscrete_hom_assoc A _).symm
+      · exact (ObjectProperty.FullSubcategory.comp_hom _ _ _).symm)))
 
 /-- **The relatively discrete condensed algebra is `A_disc ⊗_{R_disc} R`.** Over a noetherian
 profinite ring `R` in `Type (u + 1)`, the relatively discrete condensed algebra of `A` is the

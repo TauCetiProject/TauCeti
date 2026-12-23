@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Algebra.Algebra.Bilinear
@@ -73,8 +74,8 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   is the `I`-adic one.
 * `TauCeti.fgContinuous_iff_exists_sum_smul`: over a noetherian profinite ring, the FG-continuous
   functions are the finite sums `s ↦ ∑ i, c i s • m i` with `c i` continuous.
-* `TauCeti.fgContinuous_iff_isLocallyConstant_of_smul_eq_zero`: on a compact space, the
-  FG-continuous functions to a module that is killed by an open ideal are the locally constant
+* `TauCeti.fgContinuous_iff_isLocallyConstant_of_isOpen_torsionOf`: on a compact space, the
+  FG-continuous functions to a module whose elements have open annihilators are the locally constant
   functions.
 
 ## References
@@ -316,17 +317,18 @@ theorem _root_.TauCeti.fgContinuous_iff_continuous_of_isOpen [Semiring R] [Compa
   exact hs ▸ add_mem (Submodule.mem_sup_right (Submodule.subset_span hm))
     (Submodule.mem_sup_left hn)
 
-/-- If an open ideal of `R` annihilates `M`, for instance if `R = ℤ_ℓ` and `M` is an `𝔽_ℓ`-vector
-space, then the FG-continuous functions from a compact space to `M` are the locally constant
-ones. -/
-theorem _root_.TauCeti.fgContinuous_iff_isLocallyConstant_of_smul_eq_zero [Ring R]
-    [ContinuousAdd R] [Module R M] {I : Ideal R} (hI : IsOpen (I : Set R))
-    (h : ∀ r ∈ I, ∀ m : M, r • m = 0) : FGContinuous R f ↔ IsLocallyConstant f := by
+/-- If every element of `M` has an open annihilator in `R`, for instance if `R = ℤ_ℓ` and `M` is an
+`𝔽_ℓ`-vector space or `ℚ_ℓ / ℤ_ℓ`, then the FG-continuous functions from a compact space to `M` are
+the locally constant ones. -/
+theorem _root_.TauCeti.fgContinuous_iff_isLocallyConstant_of_isOpen_torsionOf [Ring R]
+    [ContinuousAdd R] [Module R M] (h : ∀ m : M, IsOpen (Ideal.torsionOf R M m : Set R)) :
+    FGContinuous R f ↔ IsLocallyConstant f := by
   let _ : TopologicalSpace M := ⊥
   have : DiscreteTopology M := ⟨rfl⟩
   have : ContinuousSMul R M := ⟨continuous_prod_of_discrete_right.2 fun m ↦
     AddMonoidHom.continuous_of_isOpen_ker (LinearMap.toSpanSingleton R M m).toAddMonoidHom
-      (AddSubgroup.isOpen_mono (H₁ := I.toAddSubgroup) (fun r hr ↦ h r hr m) hI)⟩
+      (AddSubgroup.isOpen_mono (H₁ := (Ideal.torsionOf R M m).toAddSubgroup)
+        (fun r hr ↦ (Ideal.mem_torsionOf_iff m r).1 hr) (h m))⟩
   exact fgContinuous_iff_isLocallyConstant
 
 end AddCommGroup

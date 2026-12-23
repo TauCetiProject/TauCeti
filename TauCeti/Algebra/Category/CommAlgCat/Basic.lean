@@ -79,18 +79,15 @@ instance reflectsLimitsOfSize_forget : ReflectsLimitsOfSize.{w, w'}
     have hfac (s : Cone F) (j : J) (x : s.pt) :
         (c.π.app j).hom (hc.lift ((forget (CommAlgCat.{v} k)).mapCone s) x) = (s.π.app j).hom x :=
       ConcreteCategory.congr_hom (hc.fac ((forget (CommAlgCat.{v} k)).mapCone s) j) x
-    exact ⟨{
-      lift s := ofHom {
+    exact ⟨.ofFaithful (forget (CommAlgCat.{v} k)) hc
+      (fun s ↦ ofHom {
         toFun := hc.lift ((forget (CommAlgCat.{v} k)).mapCone s)
         map_one' := hext fun j ↦ by simp [hfac]
         map_mul' _ _ := hext fun j ↦ by simp [hfac]
         map_zero' := hext fun j ↦ by simp [hfac]
         map_add' _ _ := hext fun j ↦ by simp [hfac]
-        commutes' _ := hext fun j ↦ by simp [hfac] }
-      fac s j := by ext x; exact hfac s j x
-      uniq s m hm := by
-        ext x
-        exact hext fun j ↦ (congr($(hm j).hom x)).trans (hfac s j x).symm }⟩⟩⟩
+        commutes' _ := hext fun j ↦ by simp [hfac] })
+      fun _ ↦ rfl⟩⟩⟩
 
 /-- Bundling the forward map of the algebra equivalence associated to an isomorphism
 recovers its forward morphism. -/
