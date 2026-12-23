@@ -16,9 +16,8 @@ The **`ω`-jump** `Z⁽ω⁾` of a set `Z ⊆ ℕ` is the uniform join of all it
 above every finite iterated jump `Z⁽ⁿ⁾` in the Turing order.
 
 Monotonicity uses the iterated jump compiler `TauCeti.Oracle.Single.Code.jumpProgram` together
-with a uniform one-one reduction from any set `Z` to its jump `Z'`, yielding a one-one reduction
-`A⁽ω⁾ ≤₁ B⁽ω⁾` whenever `A ≤_T B`. Shifting the first coordinate shows that `(Z⁽ⁿ⁾)⁽ω⁾` is
-one-one equivalent to `Z⁽ω⁾`, and hence every low set has the `ω`-jump of `∅`.
+with the uniform one-one reduction `Set.exists_primrec_oneOneReducible_jump_uniform` from any set
+`Z` to its jump `Z'`, yielding a one-one reduction `A⁽ω⁾ ≤₁ B⁽ω⁾` whenever `A ≤_T B`.
 
 ## Main definitions
 
@@ -34,10 +33,6 @@ one-one equivalent to `Z⁽ω⁾`, and hence every low set has the `ω`-jump of 
 * `Set.oneOneReducible_omegaJump_omegaJump`, `Set.turingReducible_omegaJump_omegaJump`,
   `Set.oneOneEquiv_omegaJump_omegaJump`, `Set.turingEquivalent_omegaJump_omegaJump`: monotonicity
   and Turing-degree invariance of the `ω`-jump.
-* `Set.oneOneEquiv_omegaJump_iterate_jump`, `Set.turingEquivalent_omegaJump_iterate_jump`:
-  `(Z⁽ⁿ⁾)⁽ω⁾` is one-one and Turing equivalent to `Z⁽ω⁾`.
-* `Set.Low.oneOneEquiv_omegaJump`, `Set.Low.turingEquivalent_omegaJump`: every low set has an
-  `ω`-jump one-one and Turing equivalent to `∅⁽ω⁾`.
 
 ## References
 
@@ -88,23 +83,11 @@ theorem not_omegaJump_turingReducible_iterate_jump (n : ℕ) :
   Z.not_iterate_jump_turingReducible_of_lt n.lt_succ_self
     ((turingReducible_iterate_jump_omegaJump Z (n + 1)).trans h)
 
-/-- A single primitive-recursive injection reduces every set `Z` one-one to `Z.jump`. -/
-private theorem exists_uniform_oneOneReducible_jump :
-    ∃ f : ℕ → ℕ, Primrec f ∧ Function.Injective f ∧
-      ∀ (Z : Set ℕ) (x : ℕ), x ∈ Z ↔ f x ∈ Z.jump := by
-  obtain ⟨cp, hcp⟩ := Code.exists_forall_eval_eq_of_partrec Nat.Partrec.ppred
-  let c₀ : Code := Code.comp cp Code.oracle
-  refine ⟨c₀.haltingIndex, Code.primrec₂_haltingIndex.comp (Primrec.const c₀) Primrec.id,
-    fun _ _ h => (Code.haltingIndex_inj.1 h).2, fun Z x => ?_⟩
-  rw [mem_jump, Code.ofNat_haltingIndex, Code.eval_fixInput, Code.eval_comp, Code.eval_oracle,
-    oracle_apply, hcp Z.oracle]
-  by_cases hx : x ∈ Z <;> simp [hx, Part.bind_eq_bind, Option.isSome_iff_exists, Nat.ppred_eq_some]
-
 /-- **The `ω`-jump is monotone:** if `A ≤_T B`, then `A⁽ω⁾` reduces one-one to `B⁽ω⁾`. -/
 theorem oneOneReducible_omegaJump_omegaJump (h : TuringReducible A.oracle B.oracle) :
     OneOneReducible (· ∈ A.omegaJump) (· ∈ B.omegaJump) := by
   obtain ⟨d, hd⟩ := Code.turingReducible_iff_exists_code.1 h
-  obtain ⟨f, hf, hfinj, hfj⟩ := exists_uniform_oneOneReducible_jump
+  obtain ⟨f, hf, hfinj, hfj⟩ := exists_primrec_oneOneReducible_jump_uniform
   refine ⟨fun p => Nat.pair (p.unpair.1 + 1) ((Code.jumpProgram^[p.unpair.1] d).jumpIndex
       (f p.unpair.2)), ?_, ?_, ?_⟩
   · exact (Primrec₂.natPair.comp
@@ -138,42 +121,6 @@ theorem oneOneEquiv_omegaJump_omegaJump (h : TuringEquivalent A.oracle B.oracle)
 /-- Turing equivalent sets have Turing equivalent `ω`-jumps. -/
 theorem turingEquivalent_omegaJump_omegaJump (h : TuringEquivalent A.oracle B.oracle) :
     TuringEquivalent A.omegaJump.oracle B.omegaJump.oracle :=
-  ⟨turingReducible_omegaJump_omegaJump h.1, turingReducible_omegaJump_omegaJump h.2⟩
-
-/-- Shifting the jump index shows `(Z⁽ⁿ⁾)⁽ω⁾` is one-one equivalent to `Z⁽ω⁾`. -/
-theorem oneOneEquiv_omegaJump_iterate_jump (n : ℕ) :
-    OneOneEquiv (· ∈ (jump^[n] Z).omegaJump) (· ∈ Z.omegaJump) := by
-  refine ⟨⟨fun p => Nat.pair (p.unpair.1 + n) p.unpair.2, ?_, ?_, ?_⟩,
-    oneOneReducible_omegaJump_omegaJump (turingReducible_iterate_jump_of_le Z (Nat.zero_le n))⟩
-  · exact (Primrec₂.natPair.comp
-      (Primrec.nat_add.comp (Primrec.fst.comp Primrec.unpair) (Primrec.const n))
-      (Primrec.snd.comp Primrec.unpair)).to_comp
-  · intro p q hpq
-    obtain ⟨h1, h2⟩ := Nat.pair_eq_pair.1 hpq
-    rw [← Nat.pair_unpair p, ← Nat.pair_unpair q, Nat.add_right_cancel h1, h2]
-  · intro p
-    dsimp only
-    rw [mem_omegaJump, pair_mem_omegaJump, Function.iterate_add_apply]
-
-/-- `(Z⁽ⁿ⁾)⁽ω⁾` is Turing equivalent to `Z⁽ω⁾`. -/
-theorem turingEquivalent_omegaJump_iterate_jump (n : ℕ) :
-    TuringEquivalent (jump^[n] Z).omegaJump.oracle Z.omegaJump.oracle :=
-  ⟨(oneOneEquiv_omegaJump_iterate_jump Z n).1.to_many_one.turingReducible_oracle,
-    (oneOneEquiv_omegaJump_iterate_jump Z n).2.to_many_one.turingReducible_oracle⟩
-
-/-- Every low set has an `ω`-jump one-one equivalent to `∅⁽ω⁾`. -/
-theorem Low.oneOneEquiv_omegaJump (hA : A.Low) :
-    OneOneEquiv (· ∈ A.omegaJump) (· ∈ (∅ : Set ℕ).omegaJump) := by
-  have h1 : OneOneEquiv (· ∈ A.omegaJump) (· ∈ A.jump.omegaJump) := by
-    simpa only [Function.iterate_one] using (oneOneEquiv_omegaJump_iterate_jump A 1).symm
-  have h2 : OneOneEquiv (· ∈ (∅ : Set ℕ).jump.omegaJump) (· ∈ (∅ : Set ℕ).omegaJump) := by
-    simpa only [Function.iterate_one] using oneOneEquiv_omegaJump_iterate_jump (∅ : Set ℕ) 1
-  exact h1.trans ((oneOneEquiv_omegaJump_omegaJump ((low_def A).1 hA)).trans h2)
-
-/-- Every low set has an `ω`-jump Turing equivalent to `∅⁽ω⁾`. -/
-theorem Low.turingEquivalent_omegaJump (hA : A.Low) :
-    TuringEquivalent A.omegaJump.oracle (∅ : Set ℕ).omegaJump.oracle :=
-  ⟨hA.oneOneEquiv_omegaJump.1.to_many_one.turingReducible_oracle,
-    hA.oneOneEquiv_omegaJump.2.to_many_one.turingReducible_oracle⟩
+  (oneOneEquiv_omegaJump_omegaJump h).to_many_one.turingEquivalent_oracle
 
 end Set

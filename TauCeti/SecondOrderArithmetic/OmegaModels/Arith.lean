@@ -39,7 +39,7 @@ Turing order, and strictly contained in `Set.univ` because no `ω`-jump `Z.omega
 * `TauCeti.SecondOrderArithmetic.ARITH_subset_of_closed`: minimality among nonempty families
   closed downward under Turing reducibility and under the Turing jump.
 * `TauCeti.SecondOrderArithmetic.turingReducible_omegaJump_empty_of_mem_ARITH`,
-  `omegaJump_not_mem_ARITH`, `ARITH_ssubset_univ`, `ARITH_ne_setOf_turingReducible`,
+  `omegaJump_notMem_ARITH`, `ARITH_ssubset_univ`, `ARITH_ne_setOf_turingReducible`,
   `countable_ARITH`: upper bound by `∅⁽ω⁾`, exclusion of every `ω`-jump, non-principality, and
   countability.
 
@@ -138,14 +138,8 @@ theorem jump_mem_ARITH_iff {X : Set ℕ} : X.jump ∈ ARITH ↔ X ∈ ARITH :=
 
 /-- `X⁽ᵏ⁾ ∈ ARITH` iff `X ∈ ARITH`. -/
 @[simp]
-theorem iterate_jump_mem_ARITH_iff {X : Set ℕ} (k : ℕ) : Set.jump^[k] X ∈ ARITH ↔ X ∈ ARITH := by
-  constructor
-  · intro h
-    exact mem_ARITH_of_turingReducible h (Set.turingReducible_iterate_jump_of_le X (Nat.zero_le k))
-  · rintro ⟨n, hn⟩
-    refine ⟨k + n, ?_⟩
-    rw [Function.iterate_add_apply]
-    exact Set.turingReducible_iterate_jump_iterate_jump hn k
+theorem iterate_jump_mem_ARITH_iff {X : Set ℕ} (k : ℕ) : Set.jump^[k] X ∈ ARITH ↔ X ∈ ARITH :=
+  Function.iterate_iff (f := Set.jump) (P := (· ∈ ARITH)) (fun _ => jump_mem_ARITH_iff) k X
 
 /-- `Xᶜ ∈ ARITH` iff `X ∈ ARITH`. -/
 @[simp]
@@ -224,7 +218,7 @@ theorem turingReducible_omegaJump_empty_of_mem_ARITH {X : Set ℕ} (hX : X ∈ A
   hn.trans (Set.turingReducible_iterate_jump_omegaJump ∅ n)
 
 /-- No `ω`-jump `Z⁽ω⁾` belongs to `ARITH` [DM, 5.6.9]. -/
-theorem omegaJump_not_mem_ARITH (Z : Set ℕ) : Z.omegaJump ∉ ARITH := by
+theorem omegaJump_notMem_ARITH (Z : Set ℕ) : Z.omegaJump ∉ ARITH := by
   rintro ⟨n, hn⟩
   have h0 := (Set.turingReducible_omegaJump_omegaJump
     (Set.empty_turingReducible Z.oracle)).trans hn
@@ -233,7 +227,7 @@ theorem omegaJump_not_mem_ARITH (Z : Set ℕ) : Z.omegaJump ∉ ARITH := by
 /-- `ARITH` is a proper subset of `Set.univ`. -/
 theorem ARITH_ssubset_univ : ARITH ⊂ Set.univ :=
   Set.ssubset_univ_iff.2 fun h =>
-    omegaJump_not_mem_ARITH ∅ (h ▸ Set.mem_univ _)
+    omegaJump_notMem_ARITH ∅ (h ▸ Set.mem_univ _)
 
 /-- `ARITH` is not a principal Turing ideal `{Y | Y ≤_T X}`. -/
 theorem ARITH_ne_setOf_turingReducible (X : Set ℕ) :
