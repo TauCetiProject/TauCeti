@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.Basic.Real.Basic
 
@@ -61,6 +62,7 @@ function alone, which is what the random walk and the voltage problem depend on.
   conductances (automatic on a finite vertex type) has positive weight.
 * `SimpleGraph.graph_unitNetwork` and `SimpleGraph.weight_unitNetwork`: the graph of the unit
   network of `G` is `G`, and the weight of a vertex is its degree.
+* `SimpleGraph.totalWeight_unitNetwork`: the total weight is twice the number of edges.
 
 ## References
 
@@ -410,5 +412,14 @@ theorem weight_unitNetwork (x : V) [Fintype (G.neighborSet x)] :
   exact finsum_congr fun y => by
     rw [finsum_eq_if, unitNetwork_cond]
     exact if_congr (mem_neighborSet G x y).symm rfl rfl
+
+variable [Fintype V]
+
+/-- The total weight of the unit network of a finite simple graph is twice its number of edges. -/
+@[simp]
+theorem totalWeight_unitNetwork :
+    G.unitNetwork.totalWeight = 2 * (G.edgeFinset.card : ℝ) := by
+  simp [TauCeti.ElectricalNetwork.totalWeight_def, ← Nat.cast_sum,
+    G.sum_degrees_eq_twice_card_edges]
 
 end SimpleGraph

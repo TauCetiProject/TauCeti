@@ -11,8 +11,9 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
@@ -74,6 +75,9 @@ an irreducibility assumption on the group.
   scheme is the supremum of the Krull dimensions of the members of an open cover.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion`: the image of a
   preimmersion has the Krull dimension of its source.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one`: the
+  reduced closure of a codimension-one point of a scheme of dimension at most two has dimension at
+  most one.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_opens_eq_iSup_ringKrullDim_stalk`: the Krull
   dimension of an open subscheme is the supremum of the dimensions of its local rings.
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top`: coheights are finite on a locally
@@ -148,6 +152,19 @@ has the Krull dimension of its image. -/
 theorem topologicalKrullDim_range_of_isPreimmersion {X Y : Scheme.{u}} (f : X ⟶ Y)
     [IsPreimmersion f] : topologicalKrullDim (Set.range f) = topologicalKrullDim X :=
   f.isEmbedding.toHomeomorph.symm.isHomeomorph.topologicalKrullDim_eq
+
+/-- The reduced closure of a codimension-one point of a scheme of dimension at most two is a
+scheme of dimension at most one. -/
+theorem topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one {X : Scheme.{u}}
+    (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
+    topologicalKrullDim (Scheme.IdealSheafData.vanishingIdeal
+      (⟨closure {(η : X)}, isClosed_closure⟩ : TopologicalSpace.Closeds X)).subscheme ≤ 1 := by
+  rw [← topologicalKrullDim_range_of_isPreimmersion (Scheme.IdealSheafData.subschemeι _),
+    Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
+  refine topologicalKrullDim_closure_singleton_le_of_not_isMax (d := 1) ?_ ?_
+  · intro x
+    exact WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim x).trans hdim)
+  · exact Order.coheight_ne_zero.mp (by simp [η.property])
 
 /-- The Krull dimension of an open subscheme `U` of `X` is the supremum of the Krull dimensions
 of the local rings of `X` at the points of `U`. -/
