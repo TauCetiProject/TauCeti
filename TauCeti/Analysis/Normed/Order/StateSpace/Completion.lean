@@ -87,10 +87,9 @@ theorem isOrderedAddMonoid_completion :
     letI := h.completionPartialOrder
     IsOrderedAddMonoid (Completion E) := by
   let := h.completionPartialOrder
-  refine { add_le_add_left := fun x y hxy z => ?_ }
-  exact h.completion_le_iff_forall_mem_stateSpace.2 fun φ hφ => by
-    rw [map_add, map_add]
-    exact add_le_add_left (h.completion_le_iff_forall_mem_stateSpace.1 hxy φ hφ) _
+  exact Function.Injective.isOrderedAddMonoid
+    (fun (x : Completion E) (φ : OrderUnit.stateSpace e) => (toStrongDual φ.val).fromCompletion x)
+    (fun x y => funext fun φ => map_add (toStrongDual φ.val).fromCompletion x y) Iff.rfl
 
 /-- The canonical inclusion of an order-unit space into its completion preserves and reflects
 order. -/
