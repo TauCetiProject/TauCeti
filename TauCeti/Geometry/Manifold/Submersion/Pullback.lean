@@ -51,17 +51,19 @@ theorem Manifold.IsSubmersionAt.mvfderiv_comp_eq_zero {π : M → B} {x : M}
     have hg' : MDifferentiableAt I 𝓘(ℝ, G) (g ∘ π) (e.symm (e x)) := by rwa [e.left_inv hx]
     have hw := hasMFDerivWithinAt_iff_hasFDerivWithinAt.mp
       (hg'.hasMFDerivAt.comp_hasMFDerivWithinAt _ hd.hasMFDerivWithinAt)
-    let w : E := mfderiv I 𝓘(ℝ, E) e x v
-    have hp : a.projection w = 0 :=
-      (a.projection_apply _).trans
-        ((a.mfderiv_eq_zero_iff one_ne_zero a.mem_domChart_source v).mp hv)
+    let w := mvfderiv I e x v
+    have hwv : w = NormedSpace.fromTangentSpace (e x) (mfderiv I 𝓘(ℝ, E) e x v) :=
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply e x v
+    rw [NormedSpace.fromTangentSpace_apply] at hwv
+    have hp : a.projection w = 0 := by
+      rw [a.projection_apply, hwv]
+      exact (a.mfderiv_eq_zero_iff one_ne_zero a.mem_domChart_source v).mp hv
     have he (y) (hy : y ∈ e.target) (z) (hz : z ∈ e.target) (he : a.projection y = a.projection z) :
         (g ∘ π ∘ e.symm) y = (g ∘ π ∘ e.symm) z := by
       apply congrArg g
       apply (a.apply_eq_iff_equiv_fst_eq
         (by simpa only [e, OpenPartialHomeomorph.extend_source] using e.map_target hy)
         (by simpa only [e, OpenPartialHomeomorph.extend_source] using e.map_target hz)).mpr
-      change (a.equiv (e (e.symm y))).1 = (a.equiv (e (e.symm z))).1
       rwa [e.right_inv hy, e.right_inv hz, ← a.projection_apply, ← a.projection_apply]
     have hr := hw.apply_eq_zero_of_add_smul_eq (v := w)
       (I.convex_range.starConvex (a.domChart.extend_target_subset_range (e.map_source hx)))
@@ -71,9 +73,8 @@ theorem Manifold.IsSubmersionAt.mvfderiv_comp_eq_zero {π : M → B} {x : M}
       (mfderivWithin_extend_symm_comp_mfderiv_extend' a.domChart_mem_maximalAtlas
         a.mem_domChart_source) v
     rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-    exact (congrArg (mfderiv I 𝓘(ℝ, G) (g ∘ π) x) hid.symm).trans (by
-      rw [show mfderiv I 𝓘(ℝ, G) (g ∘ π) x = mfderiv I 𝓘(ℝ, G) (g ∘ π) (e.symm (e x)) by
-        rw [e.left_inv hx]]
-      exact hr)
-  · rw [mvfderiv_zero_of_not_mdifferentiableAt hg]
-    rfl
+    rw [hwv] at hr
+    have hbase := DFunLike.congr_fun (mfderiv_congr_point (I := I) (I' := 𝓘(ℝ, G))
+      (f := g ∘ π) (e.left_inv hx).symm) v
+    exact hbase.trans ((congrArg (mfderiv I 𝓘(ℝ, G) (g ∘ π) (e.symm (e x))) hid.symm).trans hr)
+  · simp [mvfderiv_zero_of_not_mdifferentiableAt hg]

@@ -14,6 +14,8 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Topology.Algebra.Affine.Segment
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Differentiable maps with constant derivative in one direction
@@ -100,22 +102,20 @@ theorem HasFDerivWithinAt.apply_eq_zero_of_add_smul_eq {s U : Set E} {f : E → 
     (he : ∀ y ∈ U, ∀ r : ℝ, y + r • v ∈ U → f (y + r • v) = f y) : L v = 0 := by
   -- Compare the segments from x to two points differing by a nonzero multiple of v.
   obtain ⟨a, ha⟩ := hi
-  have hc : Continuous (fun r : ℝ ↦ a + r • v) := by fun_prop
-  obtain ⟨r, hr, hr₀⟩ := ((hc.continuousWithinAt (x := 0) (s := Ioi 0)).eventually
-    (show ∀ᶠ y in 𝓝 (a + (0 : ℝ) • v), y ∈ s from by simpa using mem_interior_iff_mem_nhds.mp ha)
-      |>.and self_mem_nhdsWithin).exists
+  have hmem := (TauCeti.tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) a v).eventually_mem
+    (mem_interior_iff_mem_nhds.mp ha)
+  obtain ⟨r, hr, hr₀⟩ := (hmem.and self_mem_nhdsWithin).exists
   have hm (y : E) (hy : y ∈ s) : MapsTo (AffineMap.lineMap x y) (Icc (0 : ℝ) 1) s :=
     fun _ hu ↦ hs.segment_subset hy (lineMap_mem_segment ℝ x y hu)
   have hd (y : E) (hy : y ∈ s) :
       HasDerivWithinAt (f ∘ AffineMap.lineMap x y) (L (y - x)) (Icc (0 : ℝ) 1) 0 :=
-    (show HasFDerivWithinAt f L s (AffineMap.lineMap x y (0 : ℝ)) by
-      simpa using hf).comp_hasDerivWithinAt
-      0 AffineMap.hasDerivWithinAt_lineMap (hm y hy)
+    hf.comp_hasDerivWithinAt_of_eq 0 AffineMap.hasDerivWithinAt_lineMap (hm y hy) (by simp)
   have ht (y : E) (hy : y ∈ s) :
       ∀ᶠ u in 𝓝[Icc (0 : ℝ) 1] 0, AffineMap.lineMap x y u ∈ U := by
-    have hh : Tendsto (AffineMap.lineMap x y) (𝓝[Icc (0 : ℝ) 1] 0) (𝓝[s] x) := by
-      simpa using ((AffineMap.lineMap_continuous (R := ℝ) (p := x) (q := y)).continuousWithinAt
-        (x := 0)).tendsto_nhdsWithin (hm y hy)
+    have hh : Tendsto (AffineMap.lineMap x y) (𝓝[Icc (0 : ℝ) 1] 0) (𝓝[s] x) :=
+      tendsto_nhdsWithin_iff.mpr
+        ⟨(AffineMap.tendsto_lineMap_zero x y).mono_left nhdsWithin_le_nhds,
+          eventually_mem_nhdsWithin.mono (fun _ hu ↦ hm y hy hu)⟩
     exact hh hU
   have ha' := interior_subset ha
   have hEq : f ∘ AffineMap.lineMap x (a + r • v) =ᶠ[𝓝[Icc (0 : ℝ) 1] 0]
