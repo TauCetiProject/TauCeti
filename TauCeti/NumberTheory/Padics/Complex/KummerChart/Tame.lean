@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.CupOrthogonality.TameType
 import Mathlib.Data.Nat.PadicValNat
 import Mathlib.Data.Nat.Prime.Factorial
 import TauCeti.Data.Nat.GCD
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Inertia
 import TauCeti.NumberTheory.Padics.Complex.KummerChart.FixingGroup
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.Inertia
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed

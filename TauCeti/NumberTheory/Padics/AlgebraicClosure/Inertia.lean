@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
