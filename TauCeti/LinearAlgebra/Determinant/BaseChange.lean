@@ -42,8 +42,9 @@ realifies and complexifies to the line of the scalar-extended space.
   empty generator.
 * `LinearEquiv.detLineBaseChange_tmul_ιMulti`,
   `LinearEquiv.coe_detLineBaseChange_tmul_of_coe_eq_ιMulti`,
-  `LinearEquiv.detLineEquivOfFinrankEqZero_detLineBaseChange_tmul`: the same statements for
-  `LinearEquiv.detLineBaseChange e`.
+  `LinearEquiv.detLineEquivOfFinrankEqZero_detLineBaseChange_tmul`: the value of
+  `LinearEquiv.detLineBaseChange e` on exterior products of generators, in the exterior algebra on
+  an exterior product indexed by any `Fin n`, and on the empty generator in rank zero.
 -/
 
 public section
@@ -130,7 +131,8 @@ variable {R : Type*} [CommRing R] {S : Type*} [CommRing S] [Algebra R S] [Strong
   {U : Type*} [AddCommGroup U] [Module S U]
 
 /-- **Determinant lines commute with extension of scalars, up to an identification**: an
-`S`-linear isomorphism `e : S ⊗[R] V ≃ U` from the extension of scalars of a free `R`-module `V`
+`S`-linear isomorphism `e : S ⊗[R] V ≃ U` from the extension of scalars of a free `R`-module `V`,
+for `R` and `S` with the strong rank condition (for instance nontrivial commutative rings),
 induces the isomorphism `S ⊗[R] det V ≃ det U` sending `s ⊗ (v₁ ∧ ⋯ ∧ vₙ)` to
 `s • e (1 ⊗ v₁) ∧ ⋯ ∧ e (1 ⊗ vₙ)` (`LinearEquiv.coe_detLineBaseChange_tmul_of_coe_eq_ιMulti`). It is
 `TauCeti.detLineBaseChangeEquiv` followed by the map of determinant lines induced by `e`. -/

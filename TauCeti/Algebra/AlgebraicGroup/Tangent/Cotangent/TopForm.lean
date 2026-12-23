@@ -22,8 +22,9 @@ top-degree differential forms are the top exterior power
 `ω_G = ⋀ᵈ ω`, `d = dim ω`
 
 (`TauCeti.Bialgebra.TopFormLine`), the determinant line of `ω`. Over a field, a *gauge form* is a
-nonzero element of it; gauge forms define the Haar measures `|ω|_v` on the groups of local points
-and, through their product over all places, the Tamagawa measure.
+nonzero element of it; gauge forms define the Haar measures `|ω|_v` on the groups of local points,
+and these local measures are the inputs from which the Tamagawa measure is built, after inserting
+convergence factors in their product over all places and normalizing globally.
 
 The construction `TauCeti.Bialgebra.TopFormLine` is stated for a commutative bialgebra, where it
 is just the determinant line of the cotangent space at the identity of the affine monoid; its
@@ -36,7 +37,8 @@ This file proves the three basic properties of this line, for a finite free cota
 
 * it has rank one (`TauCeti.Bialgebra.finrank_topFormLine`), so over a field a gauge form is
   unique up to a nonzero scalar;
-* its formation commutes with every extension of scalars `R → S` through the canonical map
+* its formation commutes with every extension of scalars `R → S` between nontrivial commutative
+  rings (more generally, rings with the strong rank condition) through the canonical map
   `c ⊗ (dh₁ ∧ ⋯ ∧ dh_d) ↦ c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_d))`, where `dh` is the class of
   `h - ε h` in `ω` (`TauCeti.Bialgebra.topFormLineBaseChangeEquiv` and
   `TauCeti.Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`); this is the base
@@ -105,7 +107,8 @@ variable [StrongRankCondition R] [StrongRankCondition S]
 
 /-- **The top-form line commutes with extension of scalars**: when the cotangent space at the
 identity is finite free, for instance finite-dimensional over a field, and `S` is a commutative
-`R`-algebra, the isomorphism `S ⊗[R] ω_{Spec A} ≃ ω_{Spec (S ⊗[R] A)}` sending
+`R`-algebra, with `R` and `S` nontrivial (more generally, satisfying the strong rank condition),
+the isomorphism `S ⊗[R] ω_{Spec A} ≃ ω_{Spec (S ⊗[R] A)}` sending
 `c ⊗ (dh₁ ∧ ⋯ ∧ dh_d)` to `c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_d))`, where `dh` is the class of
 `h - ε h` (`TauCeti.Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`). It is the
 base change of determinant lines `LinearEquiv.detLineBaseChange` along the base change of
