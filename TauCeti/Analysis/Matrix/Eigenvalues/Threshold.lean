@@ -27,15 +27,15 @@ principal subspaces. This file translates between such counts and gaps in the so
 
 ## Main statements
 
-* `Matrix.IsHermitian.lt_card_le_eigenvalues_iff`: the sorted eigenvalue at index `j` is at least
+* `Matrix.IsHermitian.lt_card_eigenvalues_ge_iff`: the sorted eigenvalue at index `j` is at least
   `c` exactly when `j` is below the number of eigenvalues at least `c`.
-* `Matrix.IsHermitian.card_le_eigenvalues_eq_iff`: exactly `p` eigenvalues are at least `c` iff
+* `Matrix.IsHermitian.card_eigenvalues_ge_eq_iff`: exactly `p` eigenvalues are at least `c` iff
   `p ≤ N` and the sorted eigenvalues at least `c` are those of index below `p`;
-  `Matrix.IsHermitian.card_le_eigenvalues_eq_iff_of_lt` is the form `λ_p ≥ c > λ_{p+1}` for
+  `Matrix.IsHermitian.card_eigenvalues_ge_eq_iff_of_lt` is the form `λ_p ≥ c > λ_{p+1}` for
   `0 < p < N`.
-* `Matrix.IsHermitian.exists_card_le_eigenvalues_eq_iff`: some threshold counts exactly `p`
+* `Matrix.IsHermitian.exists_card_eigenvalues_ge_eq_iff`: some threshold counts exactly `p`
   eigenvalues iff `p ≤ N` and every sorted eigenvalue of index below `p` exceeds every other one;
-  `Matrix.IsHermitian.exists_card_le_eigenvalues_eq_iff_of_lt` is the gap form `λ_{p+1} < λ_p`.
+  `Matrix.IsHermitian.exists_card_eigenvalues_ge_eq_iff_of_lt` is the gap form `λ_{p+1} < λ_p`.
 * `Matrix.IsHermitian.le_eigenvalues_iff_of_card_eq`: two thresholds counting the same number of
   eigenvalues select the same eigenvalues.
 -/
@@ -50,7 +50,7 @@ variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] {A : Matr
 
 /-- The sorted eigenvalue of index `j` of a Hermitian matrix is at least `c` exactly when `j` is
 below the number of eigenvalues at least `c`, counted with multiplicity. -/
-theorem lt_card_le_eigenvalues_iff (hA : A.IsHermitian) (c : ℝ) (j : Fin (Fintype.card ι)) :
+theorem lt_card_eigenvalues_ge_iff (hA : A.IsHermitian) (c : ℝ) (j : Fin (Fintype.card ι)) :
     (j : ℕ) < #{i | c ≤ hA.eigenvalues i} ↔ c ≤ hA.eigenvalues₀ j := by
   rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (c ≤ ·)]
   exact Tuple.lt_card_ge_iff_apply_ge_of_antitone hA.eigenvalues₀_antitone
@@ -58,33 +58,33 @@ theorem lt_card_le_eigenvalues_iff (hA : A.IsHermitian) (c : ℝ) (j : Fin (Fint
 /-- Exactly `p` eigenvalues of a Hermitian matrix of size `N`, counted with multiplicity, are at
 least `c` iff `p ≤ N` and the sorted eigenvalues at least `c` are exactly those of index
 below `p`. -/
-theorem card_le_eigenvalues_eq_iff (hA : A.IsHermitian) {c : ℝ} {p : ℕ} :
+theorem card_eigenvalues_ge_eq_iff (hA : A.IsHermitian) {c : ℝ} {p : ℕ} :
     #{i | c ≤ hA.eigenvalues i} = p ↔
       p ≤ Fintype.card ι ∧ ∀ j : Fin (Fintype.card ι), c ≤ hA.eigenvalues₀ j ↔ (j : ℕ) < p := by
   refine ⟨?_, fun ⟨hp, h⟩ ↦ ?_⟩
   · rintro rfl
-    exact ⟨card_le_univ _, fun j ↦ (hA.lt_card_le_eigenvalues_iff c j).symm⟩
+    exact ⟨card_le_univ _, fun j ↦ (hA.lt_card_eigenvalues_ge_iff c j).symm⟩
   rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (c ≤ ·),
     filter_congr (fun j _ ↦ h j), Fin.card_filter_val_lt, min_eq_right hp]
 
 /-- For `0 < p < N`, exactly `p` eigenvalues of a Hermitian matrix of size `N`, counted with
 multiplicity, are at least `c` iff `λ_p ≥ c > λ_{p+1}`, where `λ_{j+1}` is the sorted eigenvalue
 `hA.eigenvalues₀ j`. -/
-theorem card_le_eigenvalues_eq_iff_of_lt (hA : A.IsHermitian) {c : ℝ} {p : ℕ} (hp : 0 < p)
+theorem card_eigenvalues_ge_eq_iff_of_lt (hA : A.IsHermitian) {c : ℝ} {p : ℕ} (hp : 0 < p)
     (hpN : p < Fintype.card ι) :
     #{i | c ≤ hA.eigenvalues i} = p ↔
       c ≤ hA.eigenvalues₀ ⟨p - 1, by omega⟩ ∧ hA.eigenvalues₀ ⟨p, hpN⟩ < c := by
-  simp only [← not_le, ← hA.lt_card_le_eigenvalues_iff]
+  simp only [← not_le, ← hA.lt_card_eigenvalues_ge_iff]
   omega
 
 /-- Some threshold `c` has exactly `p` eigenvalues of a Hermitian matrix of size `N`, counted with
 multiplicity, at least `c` iff `p ≤ N` and every sorted eigenvalue of index below `p` is larger
 than every sorted eigenvalue of index at least `p`. -/
-theorem exists_card_le_eigenvalues_eq_iff (hA : A.IsHermitian) {p : ℕ} :
+theorem exists_card_eigenvalues_ge_eq_iff (hA : A.IsHermitian) {p : ℕ} :
     (∃ c : ℝ, #{i | c ≤ hA.eigenvalues i} = p) ↔
       p ≤ Fintype.card ι ∧ ∀ i j : Fin (Fintype.card ι), (i : ℕ) < p → p ≤ (j : ℕ) →
         hA.eigenvalues₀ j < hA.eigenvalues₀ i := by
-  simp only [card_le_eigenvalues_eq_iff]
+  simp only [card_eigenvalues_ge_eq_iff]
   refine ⟨fun ⟨c, hp, h⟩ ↦ ⟨hp, fun i j hi hj ↦ ?_⟩, fun ⟨hp, h⟩ ↦ ?_⟩
   · exact (lt_of_not_ge fun h' ↦ (Nat.not_lt.2 hj) ((h j).1 h')).trans_le ((h i).2 hi)
   rcases Nat.eq_zero_or_pos p with rfl | hp0
@@ -101,12 +101,12 @@ theorem exists_card_le_eigenvalues_eq_iff (hA : A.IsHermitian) {p : ℕ} :
 /-- For `0 < p < N`, some threshold `c` has exactly `p` eigenvalues of a Hermitian matrix of size
 `N`, counted with multiplicity, at least `c` iff the sorted eigenvalues have a gap
 `λ_{p+1} < λ_p` there, where `λ_{j+1}` is `hA.eigenvalues₀ j`. Then `c = λ_p` is such a
-threshold, by `Matrix.IsHermitian.card_le_eigenvalues_eq_iff_of_lt`. -/
-theorem exists_card_le_eigenvalues_eq_iff_of_lt (hA : A.IsHermitian) {p : ℕ} (hp : 0 < p)
+threshold, by `Matrix.IsHermitian.card_eigenvalues_ge_eq_iff_of_lt`. -/
+theorem exists_card_eigenvalues_ge_eq_iff_of_lt (hA : A.IsHermitian) {p : ℕ} (hp : 0 < p)
     (hpN : p < Fintype.card ι) :
     (∃ c : ℝ, #{i | c ≤ hA.eigenvalues i} = p) ↔
       hA.eigenvalues₀ ⟨p, hpN⟩ < hA.eigenvalues₀ ⟨p - 1, by omega⟩ := by
-  simp only [hA.card_le_eigenvalues_eq_iff_of_lt hp hpN]
+  simp only [hA.card_eigenvalues_ge_eq_iff_of_lt hp hpN]
   exact ⟨fun ⟨c, h₁, h₂⟩ ↦ h₂.trans_le h₁, fun h ↦ ⟨_, le_rfl, h⟩⟩
 
 /-- Two thresholds counting the same number of eigenvalues of a Hermitian matrix, with
@@ -116,7 +116,7 @@ the eigenvalues at least the threshold, depends only on the count. -/
 theorem le_eigenvalues_iff_of_card_eq (hA : A.IsHermitian) {c c' : ℝ}
     (h : #{i | c ≤ hA.eigenvalues i} = #{i | c' ≤ hA.eigenvalues i}) (i : ι) :
     c ≤ hA.eigenvalues i ↔ c' ≤ hA.eigenvalues i := by
-  rw [← hA.eigenvalues₀_equivOfCardEq_symm, ← lt_card_le_eigenvalues_iff, h,
-    lt_card_le_eigenvalues_iff]
+  rw [← hA.eigenvalues₀_equivOfCardEq_symm, ← lt_card_eigenvalues_ge_iff, h,
+    lt_card_eigenvalues_ge_iff]
 
 end Matrix.IsHermitian
