@@ -117,13 +117,6 @@ theorem laurentSeries_pullbackPow (d : ℕ+) (φ : meromorphicGerms 𝕜 0) :
     LaurentSeries.expand_coe, taylorSeries_comp_pow hh (d : ℕ) d.ne_zero]
   simp only [Nat.cast_mul, mul_neg]
 
-/-- Pullback by the degree-`d` power map multiplies the order, including at the zero germ. -/
-@[simp]
-theorem order_pullbackPow (d : ℕ+) (φ : meromorphicGerms 𝕜 0) :
-    order (pullbackPow d φ) = d.val • order φ := by
-  rw [← orderTop_laurentSeries, laurentSeries_pullbackPow, LaurentSeries.orderTop_expand,
-    orderTop_laurentSeries]
-
 /-- After power pullback, the coefficient at exponent `d * n` is the original coefficient
 at exponent `n`, including when `n` is negative. -/
 @[simp]

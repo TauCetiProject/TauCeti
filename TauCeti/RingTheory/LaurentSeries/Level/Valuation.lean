@@ -81,12 +81,16 @@ noncomputable def addVal : AddValuation (Level k r) (WithTop ℤ) :=
 theorem addVal_apply (x : Level k r) :
     addVal r x = (ringEquivLaurentSeries k r x).orderTop := (rfl)
 
+/-- The order on the base field scales by the ramification degree, including at zero. -/
+theorem addVal_algebraMap (t : k⸨X⸩) :
+    addVal r (Algebra.algebraMap k⸨X⸩ (Level k r) t) = r.val • t.orderTop := by
+  rw [addVal_apply, Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand]
+
 /-- Each power basis term has order in the corresponding residue class modulo the degree. -/
 theorem addVal_smul_basis (t : k⸨X⸩) (i : Fin r) :
     addVal r (t • basis k r i) = r.val • t.orderTop + ↑(i.val : ℤ) := by
   rw [Level.basis_apply, Algebra.smul_def, AddValuation.map_mul, AddValuation.map_pow]
-  rw [addVal_apply, Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand,
-    addVal_apply, Level.ringEquiv_parameter,
+  rw [addVal_algebraMap, addVal_apply, Level.ringEquiv_parameter,
     HahnSeries.orderTop_single one_ne_zero]
   simp only [← WithTop.coe_nsmul, nsmul_eq_mul, mul_one]
 
