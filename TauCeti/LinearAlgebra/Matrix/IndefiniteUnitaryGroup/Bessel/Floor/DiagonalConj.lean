@@ -15,8 +15,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 Let `D` be an isometry of the split form whose matrix and whose inverse's matrix are diagonal.
 Conjugation by `D` scales the entry `(f_a, f_{a+1})` of an isometry `v` by the two diagonal
 entries (`TauCeti.besselSimpleRootSum_conj_diagonal`), and it maps the Bessel unipotent group
-`besselU ϱ T` into itself (`TauCeti.conj_mem_besselU_of_diagonal`). The split Weyl elements are
-such isometries.
+`besselU ϱ T` into itself (`TauCeti.conj_mem_besselU_of_diagonal`). The quotients `w_q⁻¹ w_p` of two
+split Weyl elements of the same length are such isometries
+(`TauCeti.coe_inv_splitWeylElement_mul_splitWeylElement`).
 -/
 
 @[expose] public section

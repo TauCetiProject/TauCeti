@@ -51,6 +51,10 @@ of the pairing, and the active points and deep vectors at a position.
 * `TauCeti.PlaceData.IsCut.measurable_frameCorrelation`: the correlation is jointly measurable.
 * `TauCeti.PlaceData.quotientMeasureFrom_setOf_isFloorNear_le`: if each floor gives the points
   near the box mass at most `V`, then `θ_{≥l}` gives them mass at most `V^{ϱ+2-l}`.
+* `TauCeti.PlaceData.IsActive.exists_unit_mem_stableProducts`: over two heads of length `j`, each
+  `e_a` with `a < j` is shallow at an active point.
+* `TauCeti.PlaceData.HasDeepVector.pow_mul_measure_setOf_isActive_le`: at a position with a deep
+  vector, the mass of the active points is bounded by moments of the depths.
 
 ## References
 
@@ -213,6 +217,21 @@ theorem IsCut.isFloorNear_of_ne_zero {W : unitaryGroupOf (splitGram ϱ T) → Eu
   obtain ⟨u, hu, hu_box⟩ := hW.exists_mul_mem_box h
   exact isFloorNear_iff.2 ⟨u, besselU_le_partialUnitriangularSubgroup j hu, hu_box⟩
 
+/-- **Active points have shallow first vectors.** Let `1 / M` have size `1`, let `W` be a cut Bessel
+function and `p`, `q` heads of length `j`. If `y` is active at the position `x`, then for `a < j`
+some unit whose inverse has size `10 (ϱ + 1)` is a stable product of `e_a` at `y` and `y x`. -/
+theorem IsActive.exists_unit_mem_stableProducts (Γ : F.Gauge)
+    (hM : ((F.level⁻¹ : Aˣ) : A) ∈ Γ.ofSize 1) {j : ℕ} {p q : ℕ → Aˣ} (hp : Γ.IsHead j p)
+    (hq : Γ.IsHead j q) {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I}
+    (hW : F.IsCut W) {x y : unitaryGroupOf (splitGram ϱ T)} (h : F.IsActive j p q W x y)
+    {a : Fin ϱ} (ha : (a : ℕ) < j) :
+    ∃ c : Aˣ, (c : A) ∈ stableProducts (splitGram ϱ T) (GramSize.splitFrameVec A ϱ κ) F.closePairs a
+        (y : GL (BesselIndex ϱ κ) A) x ∧ ((c⁻¹ : Aˣ) : A) ∈ Γ.ofSize (10 * (ϱ + 1)) :=
+  Γ.exists_unit_mem_stableProducts hM hp hq
+    (hW.isFloorNear_of_ne_zero j fun h_zero ↦ h.inner_ne_zero (by rw [h_zero, inner_zero_left]))
+    (hW.isFloorNear_of_ne_zero j fun h_zero ↦ h.inner_ne_zero (by rw [h_zero, inner_zero_right]))
+    h.isFloorNear_left h.isFloorNear_right ha
+
 /-- Let `W` be a cut Bessel function, `p` a head of length `ϱ` and `x ∈ H_ϱ`. If `W y ≠ 0` and
 `W ((w_p x)⁻¹ y) ≠ 0`, then the entries of `y` have size `60 (ϱ + 1)²`. -/
 theorem Gauge.mem_matsOfSize_of_ne_zero (Γ : F.Gauge)
@@ -235,6 +254,32 @@ theorem Gauge.mem_matsOfSize_of_ne_zero (Γ : F.Gauge)
 section Integration
 
 variable [PolishSpace A] [BorelSpace A] [ContinuousStar A]
+
+/-- **Active points are rare at a position with a deep vector.** If every active point `y` at `x`
+has a frame vector `e_a`, `j ≤ a`, of depth at least `D`, then `D^s` times the mass of the active
+points is at most the sum over `j ≤ a` of the integrals of `depth_a(y, x)^s`, for every measure
+`μ`. -/
+theorem HasDeepVector.pow_mul_measure_setOf_isActive_le {j : ℕ} {p q : ℕ → Aˣ}
+    {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} {x : unitaryGroupOf (splitGram ϱ T)}
+    {D : ℝ≥0∞} (h : F.HasDeepVector j p q W x D) (μ : Measure (unitaryGroupOf (splitGram ϱ T)))
+    (s : ℕ) :
+    D ^ s * μ {y | F.IsActive j p q W x y} ≤
+      ∑ a : Fin ϱ with j ≤ a.val, ∫⁻ y, F.depth a y x ^ s ∂μ := by
+  have h_subset : {y | F.IsActive j p q W x y} ⊆
+      ⋃ a ∈ Finset.univ.filter fun a : Fin ϱ ↦ j ≤ a.val, {y | D ^ s ≤ F.depth a y x ^ s} := by
+    intro y hy
+    obtain ⟨a, ha, hD⟩ := h y hy
+    simp only [mem_iUnion]
+    exact ⟨a, by simpa using ha, pow_le_pow_left hD s⟩
+  calc D ^ s * μ {y | F.IsActive j p q W x y}
+      ≤ D ^ s * ∑ a : Fin ϱ with j ≤ a.val, μ {y | D ^ s ≤ F.depth a y x ^ s} := by
+        gcongr
+        exact (measure_mono h_subset).trans (measure_biUnion_finset_le _ _)
+    _ = ∑ a : Fin ϱ with j ≤ a.val, D ^ s * μ {y | D ^ s ≤ F.depth a y x ^ s} :=
+        Finset.mul_sum ..
+    _ ≤ ∑ a : Fin ϱ with j ≤ a.val, ∫⁻ y, F.depth a y x ^ s ∂μ :=
+        Finset.sum_le_sum fun a _ ↦ mul_meas_ge_le_lintegral
+          ((F.measurable_depth a measurable_id measurable_const).pow_const s) _
 
 /-- If every floor gives the points near the box mass at most `V`, then `θ_{≥l}` gives the `g` with
 `g c` near the box at the top mass at most `V^{ϱ+2-l}`. -/
