@@ -121,10 +121,10 @@ section Constants
 
 open scoped ModuleCat.Algebra
 
-variable {k : Type*} [CommRing k] [Algebra k S]
+variable {k : Type*} [CommSemiring k] [Algebra k S]
   (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
 
-/-- The Frobenius differential over any base ring whose image is fixed by the shift. -/
+/-- The Frobenius differential over any base semiring whose image is fixed by the shift. -/
 noncomputable def frobeniusSubOneOfAlgebra : Module.End k M.carrier :=
   M.frobenius.toLinearMapOfMapAlgebraMap hσ - 1
 
