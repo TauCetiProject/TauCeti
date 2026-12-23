@@ -335,21 +335,20 @@ theorem not_mdifferentiableAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph
     exact hasFDerivAt_prodHalfSpaceAmbient_apply_zero hz
   -- On the half-space, the normal coordinate of `prodHalfSpaceAmbient ∘ prodHalfSpaceAmbientInv`
   -- is the normal coordinate `v ↦ v 0`.
-  have h₀ := (hφ.comp_hasFDerivWithinAt (J y) hG.hasFDerivWithinAt).congr
-    (f₁ := fun v : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) ↦ v 0) (fun v hv ↦ ?_) ?_
-  · let L : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) 0
-    have h₁ : HasFDerivWithinAt (fun v : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) ↦ v 0) L
-        (range J) (J y) :=
-      L.hasFDerivAt.hasFDerivWithinAt
-    -- The two derivatives agree, as the half-space has unique derivatives; on `e₀` the first is
-    -- `0` and the second is `1`.
-    have := congrArg (fun T ↦ T (EuclideanSpace.single 0 1))
-      ((J.uniqueDiffOn _ (mem_range_self y)).eq h₀ h₁)
-    simp [L] at this
-  · rw [range_modelWithCornersEuclideanHalfSpace] at hv
+  have hEq : EqOn (fun v : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) ↦ v 0)
+      (φ ∘ prodHalfSpaceAmbientInv p q) (range J) := fun v hv ↦ by
+    rw [range_modelWithCornersEuclideanHalfSpace] at hv
     exact (congrArg (fun w ↦ w 0) (prodHalfSpaceAmbient_prodHalfSpaceAmbientInv hv)).symm
-  · have hy : 0 ≤ J y 0 := y.property
-    exact (congrArg (fun w ↦ w 0) (prodHalfSpaceAmbient_prodHalfSpaceAmbientInv hy)).symm
+  have h₀ := (hφ.comp_hasFDerivWithinAt (J y) hG.hasFDerivWithinAt).congr' hEq (mem_range_self y)
+  let L : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) 0
+  have h₁ : HasFDerivWithinAt (fun v : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) ↦ v 0) L
+      (range J) (J y) :=
+    L.hasFDerivAt.hasFDerivWithinAt
+  -- The two derivatives agree, as the half-space has unique derivatives; on `e₀` the first is
+  -- `0` and the second is `1`.
+  have := congrArg (fun T ↦ T (EuclideanSpace.single 0 1))
+    ((J.uniqueDiffOn _ (mem_range_self y)).eq h₀ h₁)
+  simp [L] at this
 
 end HalfSpace
 
@@ -419,15 +418,7 @@ theorem not_mdifferentiableAt_roundedSquareHomeomorph_symm {z : normalIioOpens 1
     (hP.comp _ h).congr_of_eventuallyEq
       (Eventually.of_forall fun w ↦ (coe_roundedSquareHomeomorph_symm_apply w).symm)
   have hv := isLocalDiffeomorph_subtype_val (I := 𝓡∂ (1 + 1)) (n := 1) (roundedSquareHomeomorph z)
-  have hLI : MDifferentiableAt (𝓡∂ (1 + 1)) ((𝓡∂ 1).prod (𝓡∂ 1))
-      ((ρ₀).symm ∘ (Subtype.val : roundedSquare → EuclideanHalfSpace (1 + 1)))
-      (hv.localInverse (roundedSquareHomeomorph z).val) := by
-    rw [hv.localInverse_left_inv hv.localInverse_mem_target]
-    exact h₁
-  have h₂ := hLI.comp _ (hv.mdifferentiableAt_localInverse one_ne_zero)
-  have h₃ := h₂.congr_of_eventuallyEq (hv.localInverse_eventuallyEq_right.mono fun w hw ↦ by
-    simp only [Function.comp_apply] at hw ⊢
-    rw [hw])
+  have h₃ := (hv.mdifferentiableAt_comp_iff one_ne_zero).mp h₁
   rw [coe_roundedSquareHomeomorph_apply] at h₃
   exact not_mdifferentiableAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm
     (z := ((z.1 : EuclideanHalfSpace 1), (z.2 : EuclideanHalfSpace 1))) hz h₃

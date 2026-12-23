@@ -597,8 +597,7 @@ theorem isLocalDiffeomorph_roundedCorner [IsManifold (𝓡∂ (p + 1)) k M]
 /-- Near a corner point `z = (x₁, x₂)`, the collar depths of a point of `M × N`, read through the
 local inverses of the collars, are differentiable in the product atlas, and along the corner chart
 at `(x₁, x₂)` they are the inverse rounding of the collar depths. -/
-private theorem exists_mdifferentiableAt_eventuallyEq_roundedSquareHomeomorph_symm
-    [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] (hk : 1 ≤ k)
+private theorem exists_mdifferentiableAt_eventuallyEq_roundedSquareHomeomorph_symm (hk : 1 ≤ k)
     (x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) :
     ∃ G : M × N → normalIioOpens 1 × normalIioOpens 1,
       MDifferentiableAt ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) ((𝓡∂ 1).prod (𝓡∂ 1)) G
@@ -606,8 +605,6 @@ private theorem exists_mdifferentiableAt_eventuallyEq_roundedSquareHomeomorph_sy
       roundedSquareHomeomorph.symm =ᶠ[𝓝 (roundedSquareHomeomorph
         (normalIioOpensZero one_pos, normalIioOpensZero one_pos))]
         G ∘ roundedCorner c d ∘ fun r ↦ (x, r) := by
-  have := isManifold_boundary (n := p) (k := k) M
-  have := isManifold_boundary (n := q) (k := k) N
   have hk₀ : k ≠ 0 := (lt_of_lt_of_le zero_lt_one hk).ne'
   have hc := c.isLocalDiffeomorph (x.1, normalIioOpensZero one_pos)
   have hd := d.isLocalDiffeomorph (x.2, normalIioOpensZero one_pos)
@@ -616,17 +613,10 @@ private theorem exists_mdifferentiableAt_eventuallyEq_roundedSquareHomeomorph_sy
   rw [c.apply_zero] at hc'
   rw [d.apply_zero] at hd'
   refine ⟨fun w ↦ ((hc.localInverse w.1).2, (hd.localInverse w.2).2),
-    (mdifferentiableAt_snd.comp (x.1.val, x.2.val)
-        (hc'.comp (x.1.val, x.2.val) mdifferentiableAt_fst)).prodMk
-      (mdifferentiableAt_snd.comp (x.1.val, x.2.val)
-        (hd'.comp (x.1.val, x.2.val) mdifferentiableAt_snd)), ?_⟩
+    hc'.snd.prodMap hd'.snd, ?_⟩
   -- Near the corner of the rounded square, the depths stay in the domains of the local inverses.
-  have t : Tendsto roundedSquareHomeomorph.symm
-      (𝓝 (roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos)))
-      (𝓝 (normalIioOpensZero one_pos, normalIioOpensZero one_pos)) := by
-    have := roundedSquareHomeomorph.symm.continuous.tendsto
-      (roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos))
-    rwa [Homeomorph.symm_apply_apply] at this
+  have t := (roundedSquareHomeomorph.symm_map_nhds_eq
+    (normalIioOpensZero one_pos, normalIioOpensZero one_pos)).le
   filter_upwards [(tendsto_const_nhds.prodMk_nhds ((continuous_fst.tendsto _).comp t)).eventually
       hc.localInverse_eventuallyEq_left,
     (tendsto_const_nhds.prodMk_nhds ((continuous_snd.tendsto _).comp t)).eventually
