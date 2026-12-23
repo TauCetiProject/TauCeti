@@ -38,6 +38,10 @@ to the alphabets `Fin d`.
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 9, (9.2).
 * R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Theorem A1.3.3.
+* `schurBasis_repr_mul_nonneg` corresponds to `mul_mem_schurNatSpan` in
+  `EnumerativeCombinatorics/SymmetricFunction/SchurPositive.lean` of the Lean formalization
+  AxiomMath/EnumerativeCombinatorics by Colin Defant, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0).
 -/
 
 public section

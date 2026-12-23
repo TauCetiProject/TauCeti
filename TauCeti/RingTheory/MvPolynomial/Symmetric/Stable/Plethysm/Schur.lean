@@ -46,13 +46,15 @@ row and `0` otherwise.
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 8.
-* R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Chapter 7, Appendix 2, the proof of
-  Theorem A2.7.
-* The proof plan follows the Lean formalization AxiomMath/EnumerativeCombinatorics by Colin Defant,
-  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0): `plethysm_schurFun_add` in
-  `EnumerativeCombinatorics/SymmetricFunction/Plethysm/SchurFunAdd.lean` and
-  `plethysm_schurFun_mem_schurNatSpan` in
-  `EnumerativeCombinatorics/SymmetricFunction/Plethysm/SchurPositivity.lean`.
+* R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Chapter 7, Appendix 2, Theorem A2.7.
+* The Lean formalization AxiomMath/EnumerativeCombinatorics by Colin Defant, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0), in the directory
+  `EnumerativeCombinatorics/SymmetricFunction`. The statement of `plethysm_add_of_stableSchur`
+  corresponds to `plethysm_schurFun_add` in `Plethysm/SchurFunAdd.lean`. Both proofs start from the
+  coproduct of a Schur function; the one there passes to the plethysm through a polynomial identity
+  in the power sums, and the one here through the convolution product. The two positivity results
+  follow the additive steps of `plethysm_schurFun_mem_schurNatSpan` and `plethysm_mem_schurNatSpan`
+  in `Plethysm/SchurPositivity.lean`.
 -/
 
 public section
