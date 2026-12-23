@@ -25,7 +25,11 @@ construction, uniqueness and translation follow `New.Exchange.areMatched_matchOf
 `New.AreMatched.unique` and `New.AreMatched.translate` in
 `grh/src/New/Determinant/Chain/SquareLaw.lean` at the same revision, including the comparison
 of completions `New.Exchange.exists_firstCols_eq_mul_of_invLastRows_eq`. The column covariance
-follows `New.AreMatched.right_mul` in `grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean`.
+follows `New.AreMatched.right_mul` in `grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean`, and
+the row covariance follows `New.AreMatched.left_mul` in
+`src/Lib/General/LinearAlgebra/PartnerAlgebra.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from `grh-lean`).
 -/
 
 public section
@@ -114,6 +118,39 @@ theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
     GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, hdet] at h'
   simpa only [inv_one, Units.val_one, Matrix.one_mul, map_mul, mul_assoc,
     h.apply_toRows₂_inv_eq g] using h'.symm
+
+/-- The row value transforms by the inverse determinant character under a change of basis:
+`χ(det u) Φ(u x) = Φ(x)` for `u ∈ GL_a(O)`. -/
+theorem AreMatrixPartners.row_mul_left (h : O.AreMatrixPartners χ Φ Ψ) (u : GL a O)
+    (x : Matrix a (b ⊕ a) A) : χ u.val.det * Φ (u.val.map Subtype.val * x) = Φ x := by
+  -- At the last rows of `g⁻¹`, `u` moves to the completion `g (1 ⊕ u⁻¹)`.
+  have key (u : GL a O) (g : GL (b ⊕ a) O) :
+      χ u.val.det * Φ (u.val.map Subtype.val * g⁻¹.val.toRows₂.map Subtype.val) =
+        Φ (g⁻¹.val.toRows₂.map Subtype.val) := by
+    have h' := h.apply_toRows₂_inv_eq (g * fromBlocksGL (1, u⁻¹))
+    have hdet : (g * fromBlocksGL (1, u⁻¹)).val.det * u.val.det = g.val.det := by
+      rw [Units.val_mul, det_mul, det_fromBlocksGL, Units.val_one, det_one, one_mul, mul_assoc,
+        ← det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, det_one, mul_one]
+    rw [GeneralLinearGroup.toRows₂_coe_mul_fromBlocksGL_inv,
+      GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, inv_inv, Units.val_one, Matrix.mul_one,
+      show (u.val * g⁻¹.val.toRows₂).map Subtype.val =
+        u.val.map Subtype.val * g⁻¹.val.toRows₂.map Subtype.val from
+          Matrix.map_mul (f := O.subtype)] at h'
+    rw [h.apply_toRows₂_inv_eq g, ← hdet, map_mul, mul_comm (χ _) (χ u.val.det), mul_assoc, ← h']
+  by_cases hx : Φ x = 0
+  · -- Then `Φ (u x) = 0` too: otherwise `u x`, and so `x = u⁻¹ (u x)`, is a last-rows frame.
+    by_cases hux : Φ (u.val.map Subtype.val * x) = 0
+    · rw [hx, hux, mul_zero]
+    obtain ⟨g, hg⟩ := h.row_support _ hux
+    have h₁ := key u⁻¹ g
+    rw [hg, ← Matrix.mul_assoc, show u⁻¹.val.map Subtype.val * u.val.map Subtype.val =
+      (u⁻¹.val * u.val).map Subtype.val from (Matrix.map_mul (f := O.subtype)).symm,
+      ← Units.val_mul, inv_mul_cancel, Units.val_one,
+      Matrix.map_one _ (ZeroMemClass.coe_zero O) (OneMemClass.coe_one O), Matrix.one_mul, hx,
+      mul_zero] at h₁
+    exact absurd h₁.symm hux
+  · obtain ⟨g, rfl⟩ := h.row_support x hx
+    exact key u g
 
 variable (O χ Ψ) in
 /-- The candidate row partner evaluates the determinant-weighted column datum at a completion
