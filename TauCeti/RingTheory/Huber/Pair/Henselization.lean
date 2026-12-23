@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.Henselian.Henselization
 import TauCeti.RingTheory.Henselization.Residue
+import TauCeti.RingTheory.Subring.Basic
 
 /-!
 # The henselization of a Huber pair
@@ -164,9 +165,17 @@ theorem Hom.ext_henselization {P : PairOfDefinition A} {g h : Hom (S.henselizati
 
 /-- Every morphism from `(Aʰ, (A⁺)ʰ)` to a henselian Huber pair is the extension of its
 restriction along the canonical morphism. -/
+@[simp ←]
 theorem Hom.eq_henselizationLift {P : PairOfDefinition A} (g : Hom (S.henselization P) U) :
     g = (g.comp (S.henselizationHom P)).henselizationLift P :=
   Hom.ext_henselization (by rw [Hom.henselizationLift_comp_henselizationHom])
+
+/-- The extension of the canonical morphism `(A, A⁺) → (Aʰ, (A⁺)ʰ)` to the henselization is the
+identity. -/
+@[simp]
+theorem Hom.henselizationLift_henselizationHom (P : PairOfDefinition A) :
+    (S.henselizationHom P).henselizationLift P = Hom.id _ :=
+  Hom.ext_henselization (by rw [Hom.henselizationLift_comp_henselizationHom, Hom.id_comp])
 
 end Lift
 
@@ -221,10 +230,8 @@ theorem henselization_plus_eq_integralClosure (S : Pair A) {P : PairOfDefinition
       (pairOfDefinition P).isOpen_ringOfDefinition
   · exact (integralClosure R P.Henselization).algebraMap_mem
       ⟨_, (le_sup_left : _ ≤ R) ⟨a, ha, rfl⟩⟩
-  · refine Subring.integralClosure_subring_le_iff.mpr (sup_le ?_
+  · exact Subring.integralClosure_subring_le_iff.mpr (sup_le (subset_plusClosure _)
       (ringOfDefinition_le_henselization_plus S hP))
-    rintro _ ⟨a, ha, rfl⟩
-    exact (S.henselizationHom P).map_mem_plus a ha
 
 /-! ### Independence of the pair of definition -/
 
@@ -242,12 +249,11 @@ isomorphism `TauCeti.Huber.PairOfDefinition.Henselization.algEquiv` between the 
 theorem map_henselization_plus_algEquiv (S : Pair A) (P P' : PairOfDefinition A) :
     (S.henselization P).plus.map (algEquiv P P' : P.Henselization →+* _) =
       (S.henselization P').plus := by
-  refine le_antisymm ?_ fun x hx ↦ ⟨algEquiv P' P x,
-    algEquiv_mem_henselization_plus S P' P hx, ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    exact algEquiv_mem_henselization_plus S P P' hx
-  · rw [← algEquiv_symm P P']
-    exact (algEquiv P P').apply_symm_apply x
+  refine Subring.map_equiv_eq_of_le_comap (algEquiv P P').toRingEquiv
+    (fun x hx ↦ algEquiv_mem_henselization_plus S P P' hx) fun x hx ↦ ?_
+  rw [Subring.mem_comap, RingEquiv.coe_toRingHom, AlgEquiv.toRingEquiv_symm,
+    AlgEquiv.coe_toRingEquiv, algEquiv_symm]
+  exact algEquiv_mem_henselization_plus S P' P hx
 
 /-! ### The henselization of a henselian Huber pair -/
 
@@ -266,6 +272,6 @@ theorem henselization_plus_eq_map_of_isHenselian [IsHenselian A] (S : Pair A)
     RingHom.ext (RingEquiv.ofBijective_apply _ _)] at h
   have := h.isIntegrallyClosedIn
   exact le_antisymm (henselization_plus_le S P h.isOpen fun a ha ↦ ⟨a, ha, rfl⟩)
-    fun _ ⟨a, ha, hx⟩ ↦ hx ▸ (S.henselizationHom P).map_mem_plus a ha
+    (subset_plusClosure _)
 
 end TauCeti.Huber.Pair
