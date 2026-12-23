@@ -17,10 +17,10 @@ a degree, is the sum of its values on the factors.
 
 ## Main results
 
-* `CategoryTheory.Abelian.HNFiltration.of_chain_eq_sum_factor`: the class of a step of the
-  filtration is the sum of the classes of the factors below it.
-* `CategoryTheory.Abelian.HNFiltration.of_eq_sum_factor`: the class of `E` is the sum of the classes
-  of the factors.
+* `CategoryTheory.Abelian.HNFiltration.abelianK0_of_chain_eq_sum_factor`: the class of a step
+  of the filtration is the sum of the classes of the factors below it.
+* `CategoryTheory.Abelian.HNFiltration.abelianK0_of_eq_sum_factor`: the class of `E` is the sum
+  of the classes of the factors.
 -/
 
 public section
@@ -37,7 +37,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C] {T :
 /-- The class in abelian `K₀` of the step `Eᵢ` of a Harder–Narasimhan filtration is the sum of the
 classes of the factors `Eⱼ₊₁ / Eⱼ` with `j < i`. This holds beyond the number of factors as well,
 since the remaining factors `⊤ / ⊤` are zero. -/
-theorem of_chain_eq_sum_factor (F : HNFiltration P φ E) (i : ℕ) :
+theorem abelianK0_of_chain_eq_sum_factor (F : HNFiltration P φ E) (i : ℕ) :
     (AbelianK0.of (F.chain i : C) : AbelianK0.{w} C) =
       ∑ j ∈ Finset.range i, AbelianK0.of (F.factor j) := by
   induction i with
@@ -52,10 +52,10 @@ theorem of_chain_eq_sum_factor (F : HNFiltration P φ E) (i : ℕ) :
 
 /-- The class in abelian `K₀` of an object with a Harder–Narasimhan filtration is the sum of the
 classes of the factors of the filtration. -/
-theorem of_eq_sum_factor (F : HNFiltration P φ E) :
+theorem abelianK0_of_eq_sum_factor (F : HNFiltration P φ E) :
     (AbelianK0.of E : AbelianK0.{w} C) = ∑ i ∈ Finset.range F.n, AbelianK0.of (F.factor i) := by
   have : IsIso (F.chain F.n).arrow :=
     (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ le_rfl)
-  rw [← AbelianK0.of_congr (asIso (F.chain F.n).arrow), of_chain_eq_sum_factor]
+  rw [← AbelianK0.of_congr (asIso (F.chain F.n).arrow), abelianK0_of_chain_eq_sum_factor]
 
 end CategoryTheory.Abelian.HNFiltration

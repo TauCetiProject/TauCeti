@@ -249,7 +249,7 @@ theorem total_hnType (F : FinitelyPresentedSheaf X) :
   have hsum (f : AbelianK0.{u + 1} (FinitelyPresentedSheaf X) →+ ℤ) :
       f (AbelianK0.of F) = ∑ i : Fin (hnFiltration k F).n,
         f (AbelianK0.of ((hnFiltration k F).factor i)) := by
-    rw [(hnFiltration k F).of_eq_sum_factor, map_sum, Finset.sum_range]
+    rw [(hnFiltration k F).abelianK0_of_eq_sum_factor, map_sum, Finset.sum_range]
   rw [CurveSheafClass.HNType.total_def, classes_hnType_eq_ofFn k (hnFiltration k F)]
   refine CurveSheafClass.ext (Nat.cast_injective (R := ℤ) ?_) ?_
   · rw [CurveSheafClass.rank_list_sum, List.map_ofFn, List.sum_ofFn]

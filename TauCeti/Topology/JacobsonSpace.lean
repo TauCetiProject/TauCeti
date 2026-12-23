@@ -57,11 +57,11 @@ theorem closure_image_closedPoints (hf : Continuous f) :
 
 end Continuous
 
-/-- The set of closed points in a set is closed when it is finite. -/
-theorem Set.Finite.isClosed_inter_closedPoints {X : Type*} [TopologicalSpace X] {Z : Set X}
-    (h : (Z ∩ closedPoints X).Finite) : IsClosed (Z ∩ closedPoints X) := by
-  rw [← (Z ∩ closedPoints X).biUnion_of_singleton]
-  exact h.isClosed_biUnion fun _ hx ↦ hx.2
+/-- A finite set of closed points is closed. -/
+theorem Set.Finite.isClosed_of_subset_closedPoints {X : Type*} [TopologicalSpace X] {S : Set X}
+    (h : S.Finite) (hS : S ⊆ closedPoints X) : IsClosed S := by
+  rw [← S.biUnion_of_singleton]
+  exact h.isClosed_biUnion fun _ hx ↦ hS hx
 
 /-- **A locally closed subset of a Jacobson space with finitely many closed points is finite**: it
 lies in the closure of its closed points, and a finite set of closed points is closed. -/
@@ -70,14 +70,14 @@ theorem IsLocallyClosed.finite_of_finite_inter_closedPoints {X : Type*} [Topolog
     Z.Finite := by
   refine h.subset (subset_closure.trans ?_)
   rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ,
-    h.isClosed_inter_closedPoints.closure_eq]
+    (h.isClosed_of_subset_closedPoints Set.inter_subset_right).closure_eq]
 
 /-- **A finite locally closed subset of a Jacobson space is closed.** -/
 theorem IsLocallyClosed.isClosed_of_finite {X : Type*} [TopologicalSpace X] [JacobsonSpace X]
     {Z : Set X} (hZ : IsLocallyClosed Z) (h : Z.Finite) : IsClosed Z := by
   refine isClosed_of_closure_subset ?_
   rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ,
-    (h.inter_of_left _).isClosed_inter_closedPoints.closure_eq]
+    ((h.inter_of_left _).isClosed_of_subset_closedPoints Set.inter_subset_right).closure_eq]
   exact Set.inter_subset_left
 
 /-- **A locally closed subset of a Jacobson space lies in an open set if its closed points do.** -/
