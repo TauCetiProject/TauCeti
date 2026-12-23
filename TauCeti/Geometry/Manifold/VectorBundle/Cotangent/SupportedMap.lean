@@ -26,12 +26,11 @@ them as a subtype. The zero section itself is `Set.zeroSupportedCotangentMap K`.
 ## Main results
 
 * `Set.mem_supportedCotangentMaps`: membership is the pointwise vanishing condition off `K`.
-* `Set.supportedCotangentMaps_eq`: the defining set equality for `Set.supportedCotangentMaps`.
 * `Set.zeroSupportedCotangentMap_val`: the underlying map of the zero supported map is the zero
   section.
-* `Set.eventually_nhds_zeroSupportedCotangentMap_iff`: eventual properties in the subtype topology
-  of supported cotangent maps at the zero map transfer to the ambient topology restricted to
-  supported maps.
+* `Set.eventually_nhds_zeroSupportedCotangentMap_of_eventually`: eventual properties in the
+  ambient topology restricted to supported maps transfer to the subtype topology near the zero
+  supported map.
 
 ## References
 
@@ -75,15 +74,6 @@ theorem mem_supportedCotangentMaps {K : Set M}
       zeroSection (E →L[𝕜] 𝕜) (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x :=
   Iff.rfl
 
-/-- The set of supported cotangent maps is the set of maps vanishing outside `K`. -/
-theorem supportedCotangentMaps_eq (K : Set M) :
-    supportedCotangentMaps (I := I) (n := n) K =
-      {S : C^n⟮I, M; I.prod 𝓘(𝕜, E →L[𝕜] 𝕜), CotangentBundle I M⟯ |
-        ∀ x ∉ K, S x =
-          zeroSection (E →L[𝕜] 𝕜) (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x} := by
-  ext S
-  exact mem_supportedCotangentMaps
-
 /-- The zero section as a supported map into the cotangent bundle. -/
 def zeroSupportedCotangentMap (K : Set M) :
     SupportedCotangentMap (I := I) (n := n) K :=
@@ -104,15 +94,19 @@ theorem zeroSupportedCotangentMap_val (K : Set M) :
 variable [IsManifold I n M]
   [IsManifold (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) n (CotangentBundle I M)]
 
-/-- On supported cotangent maps, eventual properties in the subtype topology at the zero supported
-map transfer to the ambient topology restricted to the supported maps. -/
-theorem eventually_nhds_zeroSupportedCotangentMap_iff (K : Set M)
-    (P : C^n⟮I, M; I.prod 𝓘(𝕜, E →L[𝕜] 𝕜), CotangentBundle I M⟯ → Prop) :
-    (∀ᶠ S : SupportedCotangentMap (I := I) (n := n) K in
-        𝓝 (zeroSupportedCotangentMap (I := I) (n := n) K), P S.val) ↔
-      ∀ᶠ S : C^n⟮I, M; I.prod 𝓘(𝕜, E →L[𝕜] 𝕜), CotangentBundle I M⟯ in
-        𝓝[supportedCotangentMaps (I := I) (n := n) K]
-          (zeroSupportedCotangentMap (I := I) (n := n) K).val, P S := by
+/-- On supported cotangent maps, an eventual property in the ambient topology near the zero
+section, restricted to the maps vanishing outside `K`, transfers to the subtype near the zero
+supported map. -/
+theorem eventually_nhds_zeroSupportedCotangentMap_of_eventually (K : Set M)
+    {P : C^n⟮I, M; I.prod 𝓘(𝕜, E →L[𝕜] 𝕜), CotangentBundle I M⟯ → Prop}
+    (h : ∀ᶠ S in 𝓝[{S : C^n⟮I, M; I.prod 𝓘(𝕜, E →L[𝕜] 𝕜), CotangentBundle I M⟯ |
+        ∀ x ∉ K, S x = zeroSection (E →L[𝕜] 𝕜)
+          (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x}]
+      (0 : ContMDiffSection I (E →L[𝕜] 𝕜) n
+        fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜).toContMDiffMap, P S) :
+    ∀ᶠ S : SupportedCotangentMap (I := I) (n := n) K in
+      𝓝 (zeroSupportedCotangentMap (I := I) (n := n) K), P S.val := by
   rw [eventually_nhds_subtype_iff]
+  exact h
 
 end Set
