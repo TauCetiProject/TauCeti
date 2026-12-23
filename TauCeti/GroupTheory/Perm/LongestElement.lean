@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.LongestElement
 public import TauCeti.GroupTheory.Perm.Coxeter
-import TauCeti.Data.Finset.Inversions.Complement
 
 /-!
 # Order reversal as the longest element of the symmetric group
