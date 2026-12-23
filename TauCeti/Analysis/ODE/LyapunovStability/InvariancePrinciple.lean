@@ -137,8 +137,7 @@ theorem tendsto_of_completeOrbitSet_subset_singleton (hf : LocallyLipschitz f)
     Tendsto γ atTop (𝓝 x₀) := by
   -- The ω-limit set lies in `S`, so its points on complete solutions inside it are `x₀`.
   have hΩS : {y | MapClusterPt y atTop γ} ⊆ S := fun y hy ↦
-    hS.closure_subset_iff.2 (image_subset_iff.2 hγS)
-      (mapClusterPt_atTop_iff_forall_mem_closure.1 hy 0)
+    hS.mem_of_mapClusterPt hy ((eventually_ge_atTop 0).mono hγS)
   exact hb.isCompact_closure.tendsto_nhds_of_unique_mapClusterPt
     ((eventually_ge_atTop 0).mono fun t ht ↦ subset_closure (mem_image_of_mem γ ht))
     fun y _ hy ↦ h (completeOrbitSet_monotone f (inter_subset_inter_left _ hΩS)

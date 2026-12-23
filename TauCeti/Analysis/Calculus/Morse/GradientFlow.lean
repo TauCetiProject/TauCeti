@@ -259,8 +259,8 @@ theorem contDiff_neg_gradient (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) 
 theorem antitone_comp_neg_gradient
     (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ∀ t, DifferentiableAt ℝ f (γ t)) :
     Antitone (f ∘ γ) :=
-  antitone_of_hasDerivAt_nonpos
-    (fun t ↦ hasDerivAt_comp_neg_gradient hγ (hf t)) fun _ ↦ neg_nonpos.mpr (sq_nonneg _)
+  antitoneOn_univ.1 ((hγ.isIntegralCurveOn univ).antitoneOn_comp_neg_gradient convex_univ
+    fun t _ ↦ hf t)
 
 /-- If a global negative gradient trajectory contains no critical point, then the value of `f` is
 strictly decreasing along it. -/
