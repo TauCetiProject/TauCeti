@@ -693,7 +693,8 @@ theorem kerOfSurjective_quotientMapOfLe (H : _root_.CommHopfAlgCat.{v} R)
   apply HopfIdeal.ext
   intro x
   obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [HopfIdeal.mem_kerOfSurjective, Bialgebra.Quotient.factorBialgHom_mk, Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal]
+  rw [HopfIdeal.mem_kerOfSurjective, Bialgebra.Quotient.factorBialgHom_mk,
+    Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal]
   conv_lhs => rw [← HopfIdeal.comapOfSurjective_map_mkBialgHom hIJ]
   rw [HopfIdeal.mem_comapOfSurjective, Bialgebra.Quotient.mkBialgHom_apply]
 

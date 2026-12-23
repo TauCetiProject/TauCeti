@@ -10,6 +10,7 @@ public import TauCeti.Algebra.HopfAlgebra.FiniteDual.DualAnnihilator
 public import TauCeti.Algebra.HopfAlgebra.Milnor.Profile
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import Mathlib.Algebra.BigOperators.Intervals
+import TauCeti.Data.Finsupp.Interval
 
 /-!
 # The exhaustive chain of finite quotients of the Milnor Hopf algebra
@@ -26,9 +27,10 @@ is a Hopf algebra, free of rank `p ^ (N choose 2)` over `R`. The ideals decrease
 
 Dually, the functionals vanishing on `chainHopfIdeal R p N` form an increasing chain of finite
 subalgebras of the convolution algebra of all functionals on the Milnor Hopf algebra. Each is
-isomorphic to the dual of one of the quotients above (`Ideal.dualQuotientEquivDualAnnihilator`),
-which is a Hopf algebra. The chain starts with the scalars, and for `p ≠ 1` its union is the graded
-dual: the functionals vanishing on all monomials of large degree.
+isomorphic to the dual of one of the quotients above
+(`Ideal.dualQuotEquivDualAnnihilatorSubalgebra`), which is a Hopf algebra. The chain starts with the
+scalars, and for `p ≠ 1` its union is the graded dual: the functionals vanishing on all monomials of
+large degree.
 
 For `R = 𝔽₂` and `p = 2`, where the Milnor Hopf algebra is the dual Steenrod algebra, the graded
 dual is the Steenrod algebra `A` by Milnor's theorem, and the member of the chain with index
@@ -48,8 +50,8 @@ operations dual to the exterior generators `τᵢ`.
   `TauCeti.MilnorHopfAlgebra.iInf_toIdeal_chainHopfIdeal_eq_bot`: the ideals decrease to zero.
 * `TauCeti.MilnorHopfAlgebra.finrank_quotient_chainHopfIdeal`: the quotient has rank
   `p ^ (N choose 2)`.
-* `TauCeti.MilnorHopfAlgebra.dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one`: the chain of
-  annihilators starts with the scalars.
+* `TauCeti.MilnorHopfAlgebra.dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one`: the chain
+  of annihilators starts with the scalars.
 * `TauCeti.MilnorHopfAlgebra.mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff`: the union of
   the annihilators is the graded dual.
 
@@ -203,8 +205,8 @@ theorem finrank_dualAnnihilatorSubalgebra_chainHopfIdeal [Nontrivial R] (N : ℕ
   rw [Ideal.finrank_dualAnnihilatorSubalgebra, finrank_quotient_chainHopfIdeal]
 
 variable (R p) in
-/-- **The chain starts with the scalars**: the annihilators of the ideals of index `0` and `1` consist
-of the scalars. -/
+/-- **The chain starts with the scalars**: the annihilators of the ideals of index `0` and `1`
+consist of the scalars. -/
 theorem dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one {N : ℕ} (hN : N ≤ 1) :
     ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra = ⊥ := by
   cases subsingleton_or_nontrivial R
@@ -213,7 +215,7 @@ theorem dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one {N : ℕ} (hN 
   · have := Module.Free.of_equiv (WithConv.linearEquiv R
       (Module.Dual R (MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal))).symm
     have := Module.Free.of_equiv
-      ((chainHopfIdeal R p N).toIdeal.dualQuotientEquivDualAnnihilator R).toLinearEquiv
+      ((chainHopfIdeal R p N).toIdeal.dualQuotEquivDualAnnihilatorSubalgebra R).toLinearEquiv
     refine Subalgebra.eq_bot_of_finrank_one ?_
     rw [finrank_dualAnnihilatorSubalgebra_chainHopfIdeal, Nat.choose_eq_zero_of_lt (by omega),
       pow_zero]
@@ -236,16 +238,14 @@ theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff (hp : p ≠ 1)
     cases subsingleton_or_nontrivial R
     · exact ⟨0, fun _ _ ↦ Subsingleton.elim _ _⟩
     -- Only finitely many monomials lie in the box of index `N`; the others are in the ideal.
-    have := Module.Finite.finite_basis (R := R)
-      (M := MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal)
-      (profileBasis R p (isProfile_const_tsub N))
-    obtain ⟨d, hd⟩ := (Set.finite_range fun c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ (N - (s + 1))} ↦
-      (c : ℕ →₀ ℕ).weight fun s ↦ p ^ (s + 1) - 1).bddAbove
+    have hfin : {c : ℕ →₀ ℕ | ∀ s, c s < p ^ (N - (s + 1))}.Finite :=
+      ((range N).finsupp fun s ↦ range (p ^ (N - (s + 1)))).finite_toSet.subset fun c hc ↦
+        (Finsupp.forall_lt_iff_mem_finsupp_range (fun s hs ↦ by
+          rw [Nat.sub_eq_zero_of_le (by grind), pow_zero]) c).mp hc
+    obtain ⟨d, hd⟩ := (hfin.image fun c ↦ c.weight fun s ↦ p ^ (s + 1) - 1).bddAbove
     refine ⟨d + 1, fun c hc ↦ hN _ (prod_xi_pow_mem_chainHopfIdeal_iff.mpr ?_)⟩
     by_contra! hbox
-    have h := hd ⟨⟨c, hbox⟩, rfl⟩
-    dsimp only at h
-    omega
+    exact absurd (hd (Set.mem_image_of_mem _ hbox)) (by omega)
   · rintro ⟨d, hd⟩
     refine ⟨d, fun x hx ↦ ?_⟩
     rw [mem_chainHopfIdeal_iff] at hx

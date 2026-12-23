@@ -151,7 +151,8 @@ noncomputable def basisQuotientSpanRangeXPowOfEqOne {s : Finset σ}
     (hs : ∀ i ∉ s, n i = 1) :
     Module.Basis (s.finsupp fun i ↦ Finset.range (n i)) R
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) :=
-  (basisQuotientSpanRangeXPow n).reindex (Equiv.subtypeEquivRight (Finsupp.forall_lt_iff_mem_finsupp_range hs))
+  (basisQuotientSpanRangeXPow n).reindex
+    (Equiv.subtypeEquivRight (Finsupp.forall_lt_iff_mem_finsupp_range hs))
 
 variable {n} in
 /-- The basis vector of `basisQuotientSpanRangeXPowOfEqOne` attached to `c` is the class of the

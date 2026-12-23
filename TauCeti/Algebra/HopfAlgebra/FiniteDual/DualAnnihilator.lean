@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.Algebra.Bialgebra.Quotient
-public import TauCeti.Algebra.Coalgebra.Basic
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Coalgebra.Convolution
@@ -24,12 +23,12 @@ convolution dual of `D` with this subalgebra
 (`Submodule.dualAnnihilatorSubalgebraEquivOfSurjective`).
 
 The main case is the projection `H → H ⧸ I` from a bialgebra to its quotient by a two-sided ideal
-which is a coideal (`Ideal.dualQuotientEquivDualAnnihilator`), for example by a Hopf ideal. When
-`H ⧸ I` is finite and projective, its dual is itself a bialgebra
+which is a coideal (`Ideal.dualQuotEquivDualAnnihilatorSubalgebra`), for example by a Hopf ideal.
+When `H ⧸ I` is finite and projective, its dual is itself a bialgebra
 (`TauCeti.ConvolutionDual.instBialgebra`), although the full linear dual of `H` need not be one.
 For `I ≤ J`, the inclusion of the annihilator of `J` in the annihilator of `I` is the transpose of
 the bialgebra homomorphism `H ⧸ I → H ⧸ J`
-(`Ideal.dualQuotientEquivDualAnnihilator_convPrecomp_factorBialgHom`).
+(`Ideal.dualQuotEquivDualAnnihilatorSubalgebra_convPrecomp_factorBialgHom`).
 
 ## Main definitions
 
@@ -37,7 +36,7 @@ the bialgebra homomorphism `H ⧸ I → H ⧸ J`
   the convolution dual.
 * `Submodule.dualAnnihilatorSubalgebraEquivOfSurjective`: the identification with the dual of the
   target of a surjective coalgebra homomorphism whose kernel is the coideal.
-* `Ideal.dualQuotientEquivDualAnnihilator`: the identification with the dual of a quotient
+* `Ideal.dualQuotEquivDualAnnihilatorSubalgebra`: the identification with the dual of a quotient
   bialgebra.
 
 ## References
@@ -136,27 +135,29 @@ variable (I : Ideal H) [I.IsTwoSided] [(I.restrictScalars R).IsCoideal]
 
 /-- **The dual of a quotient bialgebra**: transposition of `H → H ⧸ I` is an isomorphism from the
 convolution dual of `H ⧸ I` onto the functionals on `H` vanishing on `I`. -/
-noncomputable def dualQuotientEquivDualAnnihilator :
+noncomputable def dualQuotEquivDualAnnihilatorSubalgebra :
     ConvolutionDual R (H ⧸ I) ≃ₐ[R] (I.restrictScalars R).dualAnnihilatorSubalgebra :=
   Submodule.dualAnnihilatorSubalgebraEquivOfSurjective
     (Bialgebra.Quotient.mkBialgHom (R := R) I).toCoalgHom
     (Bialgebra.Quotient.mkBialgHom_surjective (R := R) I)
     (by ext x; simp [Ideal.Quotient.eq_zero_iff_mem])
 
-/-- `dualQuotientEquivDualAnnihilator` is composition with the projection `H → H ⧸ I`. -/
+/-- `dualQuotEquivDualAnnihilatorSubalgebra` is composition with the projection `H → H ⧸ I`. -/
 @[simp]
-theorem dualQuotientEquivDualAnnihilator_apply_ofConv (φ : ConvolutionDual R (H ⧸ I)) (x : H) :
-    (I.dualQuotientEquivDualAnnihilator R φ : ConvolutionDual R H).ofConv x =
+theorem dualQuotEquivDualAnnihilatorSubalgebra_apply_ofConv (φ : ConvolutionDual R (H ⧸ I))
+    (x : H) :
+    (I.dualQuotEquivDualAnnihilatorSubalgebra R φ : ConvolutionDual R H).ofConv x =
       φ.ofConv (Ideal.Quotient.mk I x) := by
-  simp [dualQuotientEquivDualAnnihilator]
+  simp [dualQuotEquivDualAnnihilatorSubalgebra]
 
-/-- The inverse of `dualQuotientEquivDualAnnihilator` descends a functional to the quotient. -/
+/-- The inverse of `dualQuotEquivDualAnnihilatorSubalgebra` descends a functional to the
+quotient. -/
 @[simp]
-theorem dualQuotientEquivDualAnnihilator_symm_apply_ofConv_mk
+theorem dualQuotEquivDualAnnihilatorSubalgebra_symm_apply_ofConv_mk
     (φ : (I.restrictScalars R).dualAnnihilatorSubalgebra) (x : H) :
-    ((I.dualQuotientEquivDualAnnihilator R).symm φ).ofConv (Ideal.Quotient.mk I x) =
+    ((I.dualQuotEquivDualAnnihilatorSubalgebra R).symm φ).ofConv (Ideal.Quotient.mk I x) =
       (φ : ConvolutionDual R H).ofConv x := by
-  rw [← dualQuotientEquivDualAnnihilator_apply_ofConv, AlgEquiv.apply_symm_apply]
+  rw [← dualQuotEquivDualAnnihilatorSubalgebra_apply_ofConv, AlgEquiv.apply_symm_apply]
 
 /-- The annihilator of a two-sided coideal with finite free quotient has the rank of the
 quotient. -/
@@ -164,20 +165,20 @@ theorem finrank_dualAnnihilatorSubalgebra [Module.Free R (H ⧸ I)] [Module.Fini
     Module.finrank R (I.restrictScalars R).dualAnnihilatorSubalgebra =
       Module.finrank R (H ⧸ I) := by
   nontriviality R
-  rw [← (I.dualQuotientEquivDualAnnihilator R).toLinearEquiv.finrank_eq,
+  rw [← (I.dualQuotEquivDualAnnihilatorSubalgebra R).toLinearEquiv.finrank_eq,
     (WithConv.linearEquiv R _).finrank_eq, Module.finrank_linearMap_self]
 
 variable {I}
 
 /-- For two-sided coideals `I ≤ J`, the inclusion of the annihilator of `J` into the annihilator of
 `I` is the transpose of the bialgebra homomorphism `H ⧸ I → H ⧸ J`. -/
-theorem dualQuotientEquivDualAnnihilator_convPrecomp_factorBialgHom {J : Ideal H} [J.IsTwoSided]
-    [(J.restrictScalars R).IsCoideal] (hIJ : I ≤ J) (φ : ConvolutionDual R (H ⧸ J)) :
-    I.dualQuotientEquivDualAnnihilator R
+theorem dualQuotEquivDualAnnihilatorSubalgebra_convPrecomp_factorBialgHom {J : Ideal H}
+    [J.IsTwoSided] [(J.restrictScalars R).IsCoideal] (hIJ : I ≤ J) (φ : ConvolutionDual R (H ⧸ J)) :
+    I.dualQuotEquivDualAnnihilatorSubalgebra R
         ((Bialgebra.Quotient.factorBialgHom R hIJ).toCoalgHom.convPrecomp φ) =
       Subalgebra.inclusion
         (Submodule.dualAnnihilatorSubalgebra_anti (Submodule.restrictScalars_mono R hIJ))
-        (J.dualQuotientEquivDualAnnihilator R φ) := by
+        (J.dualQuotEquivDualAnnihilatorSubalgebra R φ) := by
   refine Subtype.ext (WithConv.ext (LinearMap.ext fun x ↦ ?_))
   simp
 

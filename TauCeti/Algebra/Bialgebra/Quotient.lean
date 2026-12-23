@@ -30,6 +30,9 @@ of a `TauCeti.HopfIdeal`, use `Bialgebra.Quotient.liftBialgHom I.toIdeal` direct
 * `Bialgebra.Quotient.factorBialgHom`: the bialgebra morphism `H ⧸ J →ₐc[R] H ⧸ J'` between the
   quotients by nested two-sided coideals `J ≤ J'`.
 
+The file also records that the zero submodule of a coalgebra is a coideal
+(`Submodule.isCoideal_bot`).
+
 ## References
 
 The construction descends an algebra homomorphism through the algebra quotient
@@ -38,6 +41,12 @@ Mathlib's quotient bialgebra machinery (`Mathlib.RingTheory.Bialgebra.Quotient`)
 -/
 
 public section
+
+/-- The zero submodule is a coideal. -/
+instance Submodule.isCoideal_bot {R C : Type*} [CommRing R] [AddCommGroup C] [Module R C]
+    [CoalgebraStruct R C] : (⊥ : Submodule R C).IsCoideal where
+  counit_eq_zero x hx := by rw [(mem_bot R).mp hx, map_zero]
+  map_mkQ_comul_eq_zero x hx := by rw [(mem_bot R).mp hx, map_zero, map_zero]
 
 namespace Bialgebra.Quotient
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.RingTheory.Coalgebra.Basic
-public import Mathlib.RingTheory.Coalgebra.Quotient
 
 /-!
 # Coalgebra extensionality and counit identities
@@ -25,7 +24,6 @@ The same holds after a linear map `g` is applied to one leg: `(id ⊗ g) (Δ a) 
 ## Main declarations
 
 * `Coalgebra.ext`: equality of coalgebras from equality of comultiplication and counit.
-* `Submodule.isCoideal_bot`: the zero submodule is a coideal.
 * `Coalgebra.sum_smul_counit`: the right counit identity in a finite coproduct representation.
 * `Coalgebra.sum_tmul_tmul_tmul_eq`: four-fold coassociativity in finite coproduct
   representations.
@@ -47,12 +45,6 @@ The same holds after a linear map `g` is applied to one leg: `(id ⊗ g) (Δ a) 
 public section
 
 open scoped TensorProduct
-
-/-- The zero submodule is a coideal. -/
-instance Submodule.isCoideal_bot {R C : Type*} [CommRing R] [AddCommGroup C] [Module R C]
-    [CoalgebraStruct R C] : (⊥ : Submodule R C).IsCoideal where
-  counit_eq_zero x hx := by rw [(mem_bot R).mp hx, map_zero]
-  map_mkQ_comul_eq_zero x hx := by rw [(mem_bot R).mp hx, map_zero, map_zero]
 
 namespace Coalgebra
 
