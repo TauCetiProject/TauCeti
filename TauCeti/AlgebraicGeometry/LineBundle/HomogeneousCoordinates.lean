@@ -306,6 +306,25 @@ theorem tensorPow (h : x.IsHomogeneousCoordinates M s v) (n : ℕ) :
     simpa only [pow_succ', Scheme.Modules.tensorPowSection_succ, Function.comp_def] using
       (h.tensorObj ih).comp_sections fun i ↦ (i, i)
 
+/-- **Homogeneous coordinates of products of sections.** If `v` is a vector of homogeneous
+coordinates of a point for the sections `s i`, the products `∏ a, v (e a)` are homogeneous
+coordinates of the point for the products of the sections `s (e a)`, which are sections of the
+tensor power `Mᵐ`. -/
+theorem tensorPowProdSection (h : x.IsHomogeneousCoordinates M s v) (m : ℕ) :
+    x.IsHomogeneousCoordinates (TauCeti.tensorPow M m)
+      (fun e : Fin m → ι ↦ Scheme.Modules.tensorPowProdSection (s ∘ e))
+      fun e ↦ ∏ a, v (e a) := by
+  induction m with
+  | zero =>
+    simpa only [Finset.univ_eq_empty, Finset.prod_empty, map_one,
+      Scheme.Modules.tensorPowProdSection_zero] using
+      isHomogeneousCoordinates_appTop x fun _ : Fin 0 → ι ↦ (1 : Γ(X, ⊤))
+  | succ m ih =>
+    -- `tensorPow M (m + 1)` is reducibly `M ⊗ tensorPow M m`.
+    have := (h.tensorObj ih).comp_sections fun e : Fin (m + 1) → ι ↦ (e 0, Fin.tail e)
+    simpa only [Fin.prod_univ_succ, Function.comp_def, Scheme.Modules.tensorPowProdSection_succ,
+      Fin.tail_def] using this
+
 section Invertible
 
 variable [SheafOfModules.isInvertible X M]

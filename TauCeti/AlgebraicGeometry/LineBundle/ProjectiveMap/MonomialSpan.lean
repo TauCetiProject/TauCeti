@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Order.Filter.AtTopBot.Defs
-public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates.TensorPowProdSection
+public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
@@ -20,21 +20,20 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 Let `L` be an invertible sheaf on a scheme `X` with finitely many global sections `s i`, and let
 `c : k →+* Γ(X, ⊤)` be a ring of coefficients. The products of `m` of the sections `s i` are
-sections of the tensor power `Lᵐ` (`Scheme.Modules.tensorPowProdSection`, from
-`HomogeneousCoordinates/TensorPowProdSection.lean`), the monomials of degree `m`. If on the
-locus where `s j` does not vanish every function is a polynomial over `k` in the ratios
-`s l / s j` (`InvertibleSheaf.coordinateRingHom` is surjective), then every section of `Lᵐ`
-times a power of `s j` is a form in the `s l` there. Reading this at one point with homogeneous
+sections of the tensor power `Lᵐ` (`Scheme.Modules.tensorPowProdSection`), the monomials of
+degree `m`. If on the locus where `s j` does not vanish every function is a polynomial over `k`
+in the ratios `s l / s j` (`InvertibleSheaf.coordinateRingHom` is surjective, so
+`InvertibleSheaf.exists_eq_eval₂_sectionRatio` applies), then every section of `Lᵐ` times a power
+of `s j` is a form in the `s l` there (homogenizing with
+`TauCeti.pow_mul_aeval_mem_span_range_pow`). Reading this at one point with homogeneous
 coordinates `v` and using the saturation of the spans of forms in high degree
 (`TauCeti.eventually_mem_span_range_pow_of_mul_pow`) gives one half of Serre's theorem: for a
 noetherian ring `k` and a quasi-compact scheme-theoretically dominant point `x : T ⟶ X` whose
-coordinates are each zero or a unit, with one equal to `1`, every section of `Lᵐ` is a
-`k`-linear combination of the monomials of degree `m` for all large `m`.
+coordinates are each zero or a unit, with one a unit, every section of `Lᵐ` is a `k`-linear
+combination of the monomials of degree `m` for all large `m`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_eq_eval₂_sectionRatio`: on a chart with
-  surjective coordinate homomorphism, every function is a polynomial in the section ratios.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_mul_pow_mem_span_pow`: in homogeneous
   coordinates, the value of a section of `Lᵐ` at a point of the chart of `s j`, times a power of
   `v j`, is the value of a form.
@@ -65,63 +64,7 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 variable {X : Scheme.{u}} (L : InvertibleSheaf X) {ι : Type u} (s : ι → Γ(L.obj, ⊤))
   {k : Type u} [CommRing k] (c : k →+* Γ(X, ⊤))
 
-/-- On a chart whose coordinate homomorphism is surjective, every function is a polynomial in the
-section ratios, with coefficients pulled back from `k`. -/
-theorem exists_eq_eval₂_sectionRatio {j : ι}
-    (hj : Function.Surjective (L.coordinateRingHom s c j))
-    (f : Γ(X, L.obj.nonvanishingLocus (s j))) :
-    ∃ P : MvPolynomial ι k,
-      f = P.eval₂ ((X.presheaf.map (homOfLE le_top).op).hom.comp c) (L.sectionRatio s j) := by
-  obtain ⟨P, hP⟩ := hj ((L.obj.nonvanishingLocus (s j)).topIso.inv f)
-  refine ⟨P, ?_⟩
-  have := congrArg (L.obj.nonvanishingLocus (s j)).topIso.hom hP
-  rw [Iso.inv_hom_id_apply] at this
-  rw [← this, coordinateRingHom_def, coe_eval₂Hom]
-  change (L.obj.nonvanishingLocus (s j)).topIso.hom.hom (eval₂ _ _ P) = _
-  rw [MvPolynomial.eval₂_comp_left]
-  congr 1
-  · ext a
-    simp only [RingHom.comp_apply]
-    exact Iso.inv_hom_id_apply _ _
-  · funext l
-    simp only [Function.comp_apply]
-    exact Iso.inv_hom_id_apply _ _
-
 variable {L s c}
-
-/-- **Homogenization.** Let `y j = 1` and `v l = v j * y l` for every `l`. If the polynomial `P`
-has total degree at most `D`, then `v j ^ D` times the value of `P` at `y` is the value at `v` of
-a form of degree `D`. -/
-private theorem pow_mul_aeval_mem_span_range_pow {F : Type*} [CommRing F] [Algebra k F]
-    {v y : ι → F} {j : ι} (hy : y j = 1) (hvy : ∀ l, v l = v j * y l)
-    {P : MvPolynomial ι k} {D : ℕ} (hD : P.totalDegree ≤ D) :
-    v j ^ D * aeval y P ∈ span k (range v) ^ D := by
-  have hQ : (P.homogenizeWith (MvPolynomial.X j) D).IsHomogeneous D :=
-    isHomogeneous_homogenizeWith (isHomogeneous_X k j)
-  have hQv : aeval v (P.homogenizeWith (MvPolynomial.X j) D) = v j ^ D * aeval y P := by
-    rw [aeval_def]
-    conv_lhs => rw [show v = fun l ↦ v j * y l from funext hvy]
-    rw [hQ.eval₂_const_mul, ← aeval_def,
-      apply_homogenizeWith_eq_of_map_eq_one (aeval y) (by simp [hy]) hD]
-  have := (map_homogeneousSubmodule_aeval_eq_span_range_pow (k := k) v D).le ⟨_, hQ, rfl⟩
-  rwa [AlgHom.toLinearMap_apply, hQv] at this
-
-/-- Pulling back along a point a polynomial in functions on an open evaluates the polynomial at
-the pulled back functions. -/
-private theorem appLE_eval₂ {T : Scheme.{u}} [Algebra k Γ(T, ⊤)] {x : T ⟶ X}
-    (hk : ∀ a, algebraMap k Γ(T, ⊤) a = x.appTop (c a)) {U : X.Opens} {hU : ⊤ ≤ x ⁻¹ᵁ U}
-    (g : ι → Γ(X, U)) (P : MvPolynomial ι k) :
-    x.appLE U ⊤ hU (P.eval₂ ((X.presheaf.map (homOfLE le_top).op).hom.comp c) g) =
-      aeval (fun l ↦ x.appLE U ⊤ hU (g l)) P := by
-  have hres (r : Γ(X, ⊤)) :
-      x.appLE U ⊤ hU (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op r) = x.appTop r := by
-    have h₁ : ∀ e, x.appLE ⊤ ⊤ e = x.appTop := fun _ ↦ Scheme.Hom.appLE_eq_app _
-    rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE, h₁]
-  change (x.appLE U ⊤ hU).hom (eval₂ _ _ P) = _
-  rw [MvPolynomial.eval₂_comp_left, aeval_def]
-  congr 1
-  ext a
-  simp [hres, hk]
 
 /-- **Sections in a chart, in homogeneous coordinates.** Let `x : T ⟶ X` be a point with
 homogeneous coordinates `v` for the sections `s`, with `v j` a unit, and let the chart where `s j`
@@ -162,21 +105,24 @@ theorem exists_mul_pow_mem_span_pow {T : Scheme.{u}} [Algebra k Γ(T, ⊤)] {x :
     have hr := L.sectionRatio_smul s j l
     rw [sectionOnNonvanishing_def, sectionOnNonvanishing_def] at hr
     rw [h.apply_eq_appLE_mul hU hr.symm, mul_comm]
+  -- Pulling back the coefficients of `P` along `x` gives their images in `Γ(T, ⊤)`.
+  have h₁ : ∀ e, x.appLE ⊤ ⊤ e = x.appTop := fun _ ↦ Scheme.Hom.appLE_eq_app _
+  have hcoef : (x.appLE U ⊤ hU).hom.comp ((X.presheaf.map (homOfLE le_top).op).hom.comp c) =
+      algebraMap k Γ(T, ⊤) := RingHom.ext fun a ↦ by
+    rw [hk, RingHom.comp_apply, RingHom.comp_apply, ← CommRingCat.comp_apply,
+      Scheme.Hom.map_appLE, h₁]
   -- Homogenizing `P` gives a form of degree `m + deg P` with value `v j ^ (m + deg P) * P(y)`.
   refine ⟨P.totalDegree, ?_⟩
   have := pow_mul_aeval_mem_span_range_pow (k := k) hy hvy (P := P)
     (D := m + P.totalDegree) (by lia)
-  rw [hΨt, appLE_eval₂ hk]
+  rw [hΨt, MvPolynomial.hom_eval₂ P _ (x.appLE U ⊤ hU).hom, hcoef, ← aeval_def]
   convert this using 1
   ring
 
-/-- **Serre's theorem, spanning half, at a point.** Let `X` carry finitely many sections `s i`
-of an invertible sheaf `L` whose charts are polynomial in the section ratios over a noetherian
-ring `k`, and let `x : T ⟶ X` be a point with homogeneous coordinates `v` for `s`, where
-`v i = 1` and each `v j` is zero or a unit, and which is quasi-compact and scheme-theoretically
-dominant. Then for all large `m`, every section of `Lᵐ` is a `k`-linear combination of the
-monomials of degree `m` in the sections `s i`. -/
-theorem eventually_exists_eq_sum_tensorPowProdSection [IsNoetherianRing k] [Fintype ι]
+/-- The spanning half of Serre's theorem at a point, for coordinates normalized by `v i = 1` and
+coefficients mapped to `Γ(T, ⊤)` by a compatible algebra structure. -/
+private theorem eventually_exists_eq_sum_tensorPowProdSection_of_eq_one [IsNoetherianRing k]
+    [Fintype ι]
     {T : Scheme.{u}} [Algebra k Γ(T, ⊤)] {x : T ⟶ X} [QuasiCompact x]
     [IsSchemeTheoreticallyDominant x] (hk : ∀ a, algebraMap k Γ(T, ⊤) a = x.appTop (c a))
     {v : ι → Γ(T, ⊤)} (h : x.IsHomogeneousCoordinates L.obj s v)
@@ -190,7 +136,8 @@ theorem eventually_exists_eq_sum_tensorPowProdSection [IsNoetherianRing k] [Fint
   -- `Ψ` is the evaluation in the coordinates `∏ a, v (e a)` of the monomials.
   have hM := h.tensorPowProdSection m
   have hΨ := hM.isSectionLift_eval
-  let Ψ : Γ(TauCeti.tensorPow L.obj m, ⊤) →+ Γ(T, ⊤) := AddMonoidHom.mk' hM.eval hΨ.map_add
+  let Ψ : Γ(TauCeti.tensorPow L.obj m, ⊤) →+ Γ(T, ⊤) := AddMonoidHom.mk' hM.eval hM.eval_add
+  have hΨ_apply (t' : Γ(TauCeti.tensorPow L.obj m, ⊤)) : Ψ t' = hM.eval t' := rfl
   have hΨj (j : ι) : hM.eval (Scheme.Modules.tensorPowSection (s j) m) = v j ^ m := by
     simp [← Scheme.Modules.tensorPowProdSection_const, Function.comp_def]
   -- The value of `t` is the value at `v` of a form of degree `m`.
@@ -211,10 +158,29 @@ theorem eventually_exists_eq_sum_tensorPowProdSection [IsNoetherianRing k] [Fint
   rw [span_pow, hrange, mem_span_range_iff_exists_fun] at hmem
   obtain ⟨a, ha⟩ := hmem
   refine ⟨a, hΨ.injective ?_⟩
-  change Ψ t = Ψ (∑ e, _)
-  rw [map_sum, ← ha]
+  rw [← hΨ_apply, ← hΨ_apply, map_sum, ← ha]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  change _ = hM.eval (c (a e) • _)
-  rw [hΨ.map_smul_eq_mul, ← hk, ← Algebra.smul_def, hM.eval_section]
+  rw [hΨ_apply, hM.eval_smul, hM.eval_section, ← hk, ← Algebra.smul_def]
+
+/-- **Serre's theorem, spanning half, at a point.** Let `X` carry finitely many sections `s i`
+of an invertible sheaf `L` whose charts are polynomial in the section ratios over a noetherian
+ring `k`, and let `x : T ⟶ X` be a point with homogeneous coordinates `v` for `s`, where `v i` is
+a unit and each `v j` is zero or a unit, and which is quasi-compact and scheme-theoretically
+dominant. Then for all large `m`, every section of `Lᵐ` is a `k`-linear combination of the
+monomials of degree `m` in the sections `s i`. -/
+theorem eventually_exists_eq_sum_tensorPowProdSection [IsNoetherianRing k] [Fintype ι]
+    {T : Scheme.{u}} {x : T ⟶ X} [QuasiCompact x] [IsSchemeTheoreticallyDominant x]
+    {v : ι → Γ(T, ⊤)} (h : x.IsHomogeneousCoordinates L.obj s v)
+    (hsurj : ∀ j, Function.Surjective (L.coordinateRingHom s c j)) {i : ι} (hvi : IsUnit (v i))
+    (hv : ∀ j, v j = 0 ∨ IsUnit (v j)) :
+    ∀ᶠ m in atTop, ∀ t : Γ(TauCeti.tensorPow L.obj m, ⊤), ∃ a : (Fin m → ι) → k,
+      t = ∑ e, c (a e) • Scheme.Modules.tensorPowProdSection (s ∘ e) := by
+  -- `k` acts on `Γ(T, ⊤)` through `x`, and dividing by `v i` normalizes it to `1`.
+  let _ : Algebra k Γ(T, ⊤) := (x.appTop.hom.comp c).toAlgebra
+  refine eventually_exists_eq_sum_tensorPowProdSection_of_eq_one (fun _ ↦ rfl)
+    (h.units_mul hvi.unit⁻¹) hsurj (i := i) hvi.val_inv_mul fun j ↦ ?_
+  rcases hv j with h0 | hu
+  · exact Or.inl (by rw [h0, mul_zero])
+  · exact Or.inr ((Units.isUnit _).mul hu)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
