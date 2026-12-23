@@ -16,7 +16,7 @@ A transition ending at `n + 1` splits into the transition to `n` and the last ar
 carries the transitions of a sequence functor to those of the image sequence
 (`CategoryTheory.Functor.map_ofSequence_map`). A property of morphisms that contains the identities
 and is stable under composition holds for all transitions once it holds for the arrows of the
-sequence (`CategoryTheory.MorphismProperty.ofSequence_map`).
+sequence (`CategoryTheory.MorphismProperty.ofSequence_map_mem`).
 -/
 
 public section
@@ -50,7 +50,7 @@ namespace CategoryTheory.MorphismProperty
 
 /-- If a multiplicative morphism property `W` holds for every arrow of a sequence, then it holds
 for all transitions of its sequence functor. -/
-theorem ofSequence_map {C : Type*} [Category* C] {X : ℕ → C} (W : MorphismProperty C)
+theorem ofSequence_map_mem {C : Type*} [Category* C] {X : ℕ → C} (W : MorphismProperty C)
     [W.IsMultiplicative] {f : ∀ n, X n ⟶ X (n + 1)} (hf : ∀ n, W (f n)) {i j : ℕ} (φ : i ⟶ j) :
     W ((Functor.ofSequence f).map φ) :=
   Functor.map_homOfLE_op_mem (F := (Functor.ofSequence f).op) W.op (leOfHom φ) fun m _ _ ↦ by

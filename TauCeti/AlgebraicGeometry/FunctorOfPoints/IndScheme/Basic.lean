@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
 import TauCeti.CategoryTheory.Functor.OfSequence
-import Mathlib.CategoryTheory.Limits.FilteredColimitCommutesFiniteLimit
+import Mathlib.CategoryTheory.Limits.Types.Filtered
 
 /-!
 # Ind-schemes over a commutative ring
@@ -152,7 +152,7 @@ theorem isIndSchemeOf_of_iSup_eq_top [hc : ∀ N, CompactSpace (X N).left] (hP :
     NatTrans.ofSequence (fun N ↦ (e N).hom ≫ (S N).ι) fun N ↦ by simp [reassoc_of% (hf N)]
   refine .of_isColimit (c := Cocone.mk F α) ?_ hc hP fun i j g ↦ by
     rw [← Over.forget_map, map_ofSequence_map]
-    exact MorphismProperty.ofSequence_map @IsClosedImmersion hfc g
+    exact MorphismProperty.ofSequence_map_mem @IsClosedImmersion hfc g
   -- The legs of `α` are injective and jointly surjective on `A`-points, for every `A`.
   refine evaluationJointlyReflectsColimits _ fun A ↦
     Types.FilteredColimit.isColimitOf' _ _ (fun x ↦ ?_) fun N x y hxy ↦ ⟨N, 𝟙 _, congrArg _ ?_⟩

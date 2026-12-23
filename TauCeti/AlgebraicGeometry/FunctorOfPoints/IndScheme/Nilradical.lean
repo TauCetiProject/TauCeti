@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.RingTheory.AdjoinRoot.Reduction
 
 /-!
 # The functor of nilpotent elements is an ind-projective ind-scheme
