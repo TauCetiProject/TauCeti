@@ -78,6 +78,11 @@ variable {K : Type*} [RCLike K]
 theorem eNorm_ofReal (r : ℝ) : ‖(r : K)‖ₑ = ‖r‖ₑ :=
   eNorm_algebraMap' K r
 
+/-- The extended norm of a natural number cast to an `RCLike` field is that number. -/
+@[simp]
+theorem eNorm_natCast (n : ℕ) : ‖(n : K)‖ₑ = n := by
+  rw [← ofReal_norm, norm_natCast, ENNReal.ofReal_natCast]
+
 /-- For a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has extended norm `a⁻¹`; at `a = ∞` both
 sides vanish. -/
 theorem eNorm_ofReal_inv_toReal {a : ℝ≥0∞} (h₀ : a ≠ 0) : ‖((a.toReal⁻¹ : ℝ) : K)‖ₑ = a⁻¹ := by

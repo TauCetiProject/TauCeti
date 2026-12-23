@@ -149,18 +149,6 @@ theorem doubleNorm_eq_eLpNorm_lawNorm [SigmaFinite ν] (x : ι × κ → E) :
   simp_rw [lawNorm_def, Finset.smul_sum, smul_smul]
 
 omit [IsProbabilityMeasure ν] in
-/-- The random norm of the tuple of row sums `i ↦ ∑ j, ε'ⱼ • x (i, j)` depends measurably on
-the column coefficients `ε'`. -/
-theorem measurable_lawNorm_sum_smul [SigmaFinite ν] (x : ι × κ → E) :
-    Measurable fun w : κ → 𝕜 ↦ lawNorm ν s (fun i ↦ ∑ j, w j • x (i, j)) := by
-  have hf : Measurable fun zw : (κ → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, zw.2 i • ∑ j, zw.1 j • x (i, j)‖ₑ :=
-    (by fun_prop : Continuous fun zw : (κ → 𝕜) × (ι → 𝕜) ↦
-      ‖∑ i, zw.2 i • ∑ j, zw.1 j • x (i, j)‖ₑ).measurable
-  convert hf.eLpNorm_prod_right (p := s) (ν := Measure.pi fun _ : ι ↦ ν) using 1
-  funext w
-  rw [lawNorm_def, eLpNorm_eNorm _ (by fun_prop)]
-
-omit [IsProbabilityMeasure ν] in
 /-- Changing the signs of some rows and columns of an array does not change its double random
 norm, for a σ-finite coefficient law invariant under negation, at every exponent. -/
 @[simp]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
-public import TauCeti.Probability.RandomSums.Norm
+public import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 public import TauCeti.Probability.RandomSums.Symmetry
 
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
@@ -118,13 +118,9 @@ theorem lawNorm_eq_eLpNorm_lawNorm_smul (hg : TauCeti.SymmetricLaw 𝕜 id g)
 omit [IsProbabilityMeasure u] in
 /-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
 those coefficients. -/
-theorem measurable_lawNorm_smul [SigmaFinite u] (y : ι → E) :
-    Measurable fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • y i) := by
-  have hf : Measurable fun zw : (ι → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, zw.2 i • zw.1 i • y i‖ₑ :=
-    (by fun_prop : Continuous fun zw : (ι → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, zw.2 i • zw.1 i • y i‖ₑ).measurable
-  convert hf.eLpNorm_prod_right (p := p) (ν := Measure.pi fun _ : ι ↦ u) using 1
-  funext z
-  rw [lawNorm_def, eLpNorm_eNorm _ (by fun_prop)]
+theorem measurable_lawNorm_smul (y : ι → E) :
+    Measurable fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • y i) :=
+  ((lowerSemicontinuous_lawNorm u p).comp (by fun_prop)).measurable
 
 /-- **Contraction principle.** For a field-symmetric coefficient law `g` and `1 ≤ p ≤ ∞`,
 multiplying the vectors of a tuple by scalars of norm at most `M` multiplies the random norm

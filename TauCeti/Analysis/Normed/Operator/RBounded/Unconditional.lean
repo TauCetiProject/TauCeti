@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Operator.RBounded.Diagonal
 public import TauCeti.Analysis.Normed.Operator.RBounded.Hull
 public import TauCeti.Probability.RandomSums.Norm.Diagonal
+public import TauCeti.Probability.RandomSums.Duality
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # R-bounds from unconditional decompositions
@@ -59,8 +61,10 @@ theorem doubleNorm_apply_le_mul_lawNorm {ν : Measure 𝕜} [SigmaFinite ν] {T 
     doubleNorm ν p (fun ij : ι × κ ↦ T ij.1 (x ij.2)) ≤ A * lawNorm ν p x := by
   rw [doubleNorm_eq_eLpNorm_lawNorm, lawNorm_def]
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
-    (measurable_lawNorm_sum_smul (ν := ν) (s := p)
-      (fun ij : ι × κ ↦ T ij.1 (x ij.2))).aestronglyMeasurable (.of_forall fun w ↦ ?_)
+    (((lowerSemicontinuous_lawNorm ν p).comp
+      (by fun_prop : Continuous fun w : κ → 𝕜 ↦
+        fun i ↦ ∑ j, w j • T i (x j))).measurable.aestronglyMeasurable)
+    (.of_forall fun w ↦ ?_)
   have h : (fun i ↦ ∑ j, w j • T i (x j)) = fun i ↦ T i (∑ j, w j • x j) := by
     simp only [_root_.map_sum, _root_.map_smul]
   rw [eNorm_eq_self, h]
@@ -88,15 +92,6 @@ theorem familyBound_range_le_of_forall_lawNorm_le (hu : IsUnitLaw u) (hp : 1 ≤
   rw [familyBound_range_eq_iSup hu]
   exact iSup₂_le fun N x ↦ ENNReal.div_le_of_le_mul
     (lawNorm_apply_le_mul_lawNorm hu hp (hU N) x)
-
-/-- A sum over `Fin a` is the sum over `Fin K`, for `a ≤ K`, of its extension by zero. -/
-private theorem sum_fin_eq_sum_fin_dite {M : Type*} [AddCommMonoid M] {a K : ℕ} (h : a ≤ K)
-    (f : Fin a → M) : ∑ i, f i = ∑ n : Fin K, if hn : (n : ℕ) < a then f ⟨n, hn⟩ else 0 := by
-  refine Fintype.sum_of_injective (Fin.castLE h) (Fin.castLE_injective h) _ _ ?_ fun i ↦ ?_
-  · intro n hn
-    simp only [dite_eq_right_iff]
-    exact fun hlt ↦ (hn ⟨⟨n, hlt⟩, Fin.ext rfl⟩).elim
-  · simp
 
 /-- **Sums with freely chosen middle factors.** Let `u` be a unit law and `1 ≤ p`. Suppose that
 every initial segment of the operators `Uₙ : X →L[𝕜] Y` randomizes every vector boundedly,
@@ -128,7 +123,7 @@ theorem familyBound_sum_comp_le (hu : IsUnitLaw u) (hp : 1 ≤ p) {U : ℕ → X
     split_ifs
     exacts [Set.mem_insert_of_mem _ (hT _ _), Set.mem_insert _ _]
   have hFG (l : Fin L) (v : X) : F l v = ∑ n : Fin K, V n (G (n, l) (U n v)) := by
-    rw [hFT l, _root_.sum_apply, sum_fin_eq_sum_fin_dite (hkK l)]
+    rw [hFT l, _root_.sum_apply, ← Fin.sum_dite_lt_eq_sum (hkK l)]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
     simp only [G]
     split_ifs <;> simp

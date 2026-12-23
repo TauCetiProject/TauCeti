@@ -397,6 +397,19 @@ theorem prod_ite_lt_eq_prod_castLE {M : Type*} [CommMonoid M] {n k : ℕ} (hk : 
     (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).right⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)).symm
 
+/-- A product over `Fin n` of a family on `Fin k` extended by one equals its original product. -/
+@[to_additive /-- A sum over `Fin n` of a family on `Fin k` extended by zero equals its original
+sum. -/]
+theorem prod_dite_lt_eq_prod {M : Type*} [CommMonoid M] {n k : ℕ} (hk : k ≤ n)
+    (f : Fin k → M) :
+    ∏ i : Fin n, (if hi : (i : ℕ) < k then f ⟨i, hi⟩ else 1) = ∏ j : Fin k, f j := by
+  symm
+  refine Fintype.prod_of_injective (Fin.castLE hk) (Fin.castLE_injective hk) _ _ ?_ fun i ↦ ?_
+  · intro j hj
+    simp only [dite_eq_right_iff]
+    exact fun hlt ↦ (hj ⟨⟨j, hlt⟩, Fin.ext rfl⟩).elim
+  · simp
+
 /-- A product over the indices of `Fin (n + 1)` satisfying a predicate splits off the first
 index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` satisfying a predicate splits off the
