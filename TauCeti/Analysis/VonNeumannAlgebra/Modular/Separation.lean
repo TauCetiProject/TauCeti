@@ -76,6 +76,11 @@ private noncomputable def selfAdjointTests (M : VonNeumannAlgebra H) : Submodule
   M.toStarSubalgebra.toSubalgebra.toSubmodule.restrictScalars ℝ ⊓
     selfAdjoint.submodule ℝ (H →L[ℂ] H)
 
+private theorem mem_selfAdjointTests {M : VonNeumannAlgebra H} {x : H →L[ℂ] H} :
+    x ∈ selfAdjointTests M ↔ x ∈ M ∧ IsSelfAdjoint x := by
+  simp [selfAdjointTests, ← Submodule.mem_toAddSubgroup (selfAdjoint.submodule ℝ (H →L[ℂ] H)),
+    selfAdjoint.mem_iff, isSelfAdjoint_iff]
+
 private noncomputable def probe (M : VonNeumannAlgebra H) (Ω : H) (μ : ℂ) :
     (H →L[ℂ] H) →ₗ[ℝ] WeakDual ℝ (selfAdjointTests M) :=
   letI := InnerProductSpace.rclikeToReal ℂ H
@@ -110,12 +115,15 @@ private theorem isCompact_probe_image (M : VonNeumannAlgebra H) (Ω : H) (μ : �
       continuous_id Ω (a.val Ω))).re
   have hi := (hu.inter_right isClosed_image_ofCLM_setOf_isSelfAdjoint).image hf
   rw [← Set.image_inter ofCLM_injective, Set.image_image, Set.inter_right_comm] at hi
-  -- The first intersection is the carrier of selfAdjointTests, and toCLM undoes ofCLM.
-  exact hi
+  have tests : (selfAdjointTests M : Set (H →L[ℂ] H)) = ↑M ∩ {x | IsSelfAdjoint x} := by
+    ext x
+    simp [mem_selfAdjointTests]
+  simpa only [tests, Function.comp_def, toCLM_ofCLM] using hi
 
-/-- A single self-adjoint operator `x` solves the moment equations for all self-adjoint
-tests with uniform norm control. The commutant element `y` is arbitrary and
-the vector `Ω` need not be cyclic or separating. -/
+/-- For arbitrary `y ∈ M.commutant` and `μ : ℂ` with `0 < μ.re`, there is a self-adjoint
+`x ∈ M` with `‖x‖ ≤ ‖y‖ / μ.re` such that
+`(⟪a Ω, y Ω⟫_ℂ).re = (μ * ⟪a Ω, x Ω⟫_ℂ).re` for every self-adjoint `a ∈ M`.
+The vector `Ω` need not be cyclic or separating. -/
 public theorem exists_isSelfAdjoint_eq_re_inner (M : VonNeumannAlgebra H) (Ω : H)
     (y : H →L[ℂ] H) (hy : y ∈ M.commutant) (μ : ℂ) (hμ : 0 < μ.re) :
     ∃ x : H →L[ℂ] H, x ∈ M ∧ IsSelfAdjoint x ∧ ‖x‖ ≤ ‖y‖ / μ.re ∧
@@ -130,17 +138,19 @@ public theorem exists_isSelfAdjoint_eq_re_inner (M : VonNeumannAlgebra H) (Ω : 
     rw [← iInter_halfSpaces_eq convex closed, Set.mem_iInter]
     intro f
     obtain ⟨a, e⟩ := WeakDual.exists_forall_apply_eq_apply f
-    obtain ⟨x, hx, hs, hn, hw⟩ :=
-      exists_isSelfAdjoint_re_inner_le Ω y hy μ hμ a.val a.property.1 a.property.2
+    obtain ⟨ha, hsa⟩ := mem_selfAdjointTests.mp a.property
+    obtain ⟨x, hx, hs, hn, hw⟩ := exists_isSelfAdjoint_re_inner_le Ω y hy μ hμ a.val ha hsa
     have m : x ∈ (selfAdjointTests M : Set (H →L[ℂ] H)) ∩ Metric.closedBall 0 c :=
-      ⟨⟨hx, hs⟩, by simpa [Metric.mem_closedBall, c] using hn⟩
+      ⟨mem_selfAdjointTests.mpr ⟨hx, hs⟩, by simpa [Metric.mem_closedBall, c] using hn⟩
     refine ⟨_, ⟨x, m, rfl⟩, ?_⟩
     simp only [e, probe_apply, one_mul]
     exact hw
-  obtain ⟨x, ⟨⟨hx, hs⟩, hn⟩, he⟩ := mem
+  obtain ⟨x, ⟨ht, hn⟩, he⟩ := mem
+  obtain ⟨hx, hs⟩ := mem_selfAdjointTests.mp ht
   refine ⟨x, hx, hs, by simpa [Metric.mem_closedBall] using hn, ?_⟩
   intro a ha hsa
-  have e := congrArg (fun f : WeakDual ℝ (selfAdjointTests M) => f ⟨a, ha, hsa⟩) he.symm
-  simpa only [probe_apply, one_mul] using e
+  let test : selfAdjointTests M := ⟨a, mem_selfAdjointTests.mpr ⟨ha, hsa⟩⟩
+  have e := congrArg (fun f : WeakDual ℝ (selfAdjointTests M) => f test) he.symm
+  simpa only [probe_apply, one_mul, test] using e
 
 end VonNeumannAlgebra
