@@ -22,6 +22,8 @@ cotype `μ` in the group of type `λ`. These numbers are the structure constants
 
 ## Main results
 
+* `TauCeti.card_eq_mul_of_hallNumber_ne_zero` gives `Nat.card G = Nat.card A * Nat.card B`
+  whenever `hallNumber G A B ≠ 0`.
 * `TauCeti.hallNumber_congr`: Hall numbers only depend on the isomorphism types of `G`, `A`
   and `B`.
 * `TauCeti.hallNumber_comm`: **symmetry of Hall numbers.** For a finite `G`, exchanging the
@@ -65,6 +67,15 @@ theorem hallNumber_def (G A B : Type*) [AddCommGroup G] [AddGroup A] [AddGroup B
     hallNumber G A B =
       Nat.card {H : AddSubgroup G // Nonempty ((G ⧸ H) ≃+ A) ∧ Nonempty (H ≃+ B)} :=
   (rfl)
+
+/-- A nonzero Hall number forces the ambient order to be the product of the orders of
+the two factors. -/
+theorem card_eq_mul_of_hallNumber_ne_zero {G A B : Type*} [AddCommGroup G] [AddGroup A]
+    [AddGroup B] (h : hallNumber G A B ≠ 0) : Nat.card G = Nat.card A * Nat.card B := by
+  rw [hallNumber_def] at h
+  obtain ⟨H, ⟨e⟩, ⟨f⟩⟩ := (Nat.card_ne_zero.mp h).1
+  rw [H.card_eq_card_quotient_mul_card_addSubgroup, Nat.card_congr e.toEquiv,
+    Nat.card_congr f.toEquiv]
 
 /-- Hall numbers only depend on the isomorphism types of the three groups. -/
 theorem hallNumber_congr {G G' A A' B B' : Type*} [AddCommGroup G] [AddCommGroup G']

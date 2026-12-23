@@ -77,15 +77,6 @@ theorem hallNumber_assoc [Fintype (AddSubgroup G)] :
 
 end Chains
 
-/-- A nonzero Hall number forces the ambient order to be the product of the orders of
-the two factors. -/
-theorem card_eq_mul_of_hallNumber_ne_zero {G A B : Type*} [AddCommGroup G] [AddGroup A]
-    [AddGroup B] (h : hallNumber G A B ≠ 0) : Nat.card G = Nat.card A * Nat.card B := by
-  rw [hallNumber_def] at h
-  obtain ⟨H, ⟨e⟩, ⟨f⟩⟩ := (Nat.card_ne_zero.mp h).1
-  rw [H.card_eq_card_quotient_mul_card_addSubgroup, Nat.card_congr e.toEquiv,
-    Nat.card_congr f.toEquiv]
-
 open FinAbPGroupClass
 
 open Classical in
@@ -109,7 +100,7 @@ theorem sum_ite_hallCoeff_eq_hallNumber {p : ℕ} (hp : p.Prime) (G : Type*) [Ad
     intro γ _ hγ
     refine ite_eq_right fun ⟨f⟩ ↦ hγ ?_
     have h := (nonempty_addEquiv_toGroup_iff hp.one_lt).mp ⟨f.symm.trans e⟩
-    simpa using h
+    exact sigma_mk_injective h
   · have hzero : hallNumber G (mu.toGroup p) (nu.toGroup p) = 0 := by
       by_contra h
       apply hG
@@ -133,17 +124,22 @@ theorem hallCoeff_assoc {p : ℕ} (hp : p.Prime) (lam mu nu rho : FinAbPGroupCla
     Fintype.card_subtype, Finset.card_filter, Finset.mul_sum, Finset.sum_mul]
   rw [Finset.sum_comm]
   conv_rhs => rw [Finset.sum_comm]
-  refine Eq.trans ?_ ((hallNumber_assoc (lam.toGroup p) (mu.toGroup p) (nu.toGroup p)
-    (rho.toGroup p)).trans ?_)
-  · refine Finset.sum_congr rfl fun K _ ↦ ?_
-    by_cases h : Nonempty (K ≃+ rho.toGroup p)
-    · simpa only [h, and_true, ite_true, mul_ite, mul_one, mul_zero] using
-        sum_ite_hallCoeff_eq_hallNumber hp (lam.toGroup p ⧸ K) mu nu
-    · simp [h]
-  · refine Finset.sum_congr rfl fun L _ ↦ ?_
-    by_cases h : Nonempty ((lam.toGroup p ⧸ L) ≃+ mu.toGroup p)
-    · simpa only [h, true_and, ite_true, ite_mul, one_mul, zero_mul] using
-        (sum_ite_hallCoeff_eq_hallNumber hp L nu rho).symm
-    · simp [h]
+  calc
+    _ = ∑ K : AddSubgroup (lam.toGroup p), if Nonempty (K ≃+ rho.toGroup p) then
+          hallNumber (lam.toGroup p ⧸ K) (mu.toGroup p) (nu.toGroup p) else 0 := by
+      refine Finset.sum_congr rfl fun K _ ↦ ?_
+      by_cases h : Nonempty (K ≃+ rho.toGroup p)
+      · simpa only [h, and_true, ite_true, mul_ite, mul_one, mul_zero] using
+          sum_ite_hallCoeff_eq_hallNumber hp (lam.toGroup p ⧸ K) mu nu
+      · simp [h]
+    _ = ∑ L : AddSubgroup (lam.toGroup p), if Nonempty ((lam.toGroup p ⧸ L) ≃+ mu.toGroup p)
+          then hallNumber L (nu.toGroup p) (rho.toGroup p) else 0 :=
+      hallNumber_assoc (lam.toGroup p) (mu.toGroup p) (nu.toGroup p) (rho.toGroup p)
+    _ = _ := by
+      refine Finset.sum_congr rfl fun L _ ↦ ?_
+      by_cases h : Nonempty ((lam.toGroup p ⧸ L) ≃+ mu.toGroup p)
+      · simpa only [h, true_and, ite_true, ite_mul, one_mul, zero_mul] using
+          (sum_ite_hallCoeff_eq_hallNumber hp L nu rho).symm
+      · simp [h]
 
 end TauCeti
