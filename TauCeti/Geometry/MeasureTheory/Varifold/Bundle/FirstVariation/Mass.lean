@@ -33,7 +33,7 @@ with first variation `δV` (`TauCeti.grassmannBundle.firstVariation`).
 * `TauCeti.grassmannBundle.isStationary_iff_firstVariationMass_univ_eq_zero`: `V` is stationary if
   and only if `‖δV‖(M) = 0`.
 * `TauCeti.grassmannBundle.firstVariationMass_le_measure`: if `|δV(X)| ≤ ∫ |X| dμ` for every
-  compactly supported `C¹` field `X`, then `‖δV‖ ≤ μ`.
+  compactly supported `C¹` field `X` with support in `U`, then `‖δV‖(U) ≤ μ(U)`.
 * `TauCeti.grassmannBundle.hasLocallyBoundedFirstVariation_of_eq_integral_inner`: `V` has locally
   bounded first variation if `δV(X) = ∫ ⟪η, X⟫ dμ` for every such `X`, with `|η| ≤ 1` and `μ` finite
   on compact sets.
@@ -253,14 +253,15 @@ section Domination
 variable [MeasurableSpace M] {μ : Measure M}
 
 /-- **Domination of the total first variation.** If `|δV(X)| ≤ ∫ |X| dμ` for every compactly
-supported `C¹` field `X`, then `‖δV‖(U) ≤ μ(U)` for every set `U`. -/
+supported `C¹` field `X` with support in `U`, then `‖δV‖(U) ≤ μ(U)`. -/
 theorem firstVariationMass_le_measure
     (h : ∀ X : (x : M) → TangentSpace I x,
       ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
-        HasCompactSupport (β := E) X → ‖firstVariation I V X‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ) (U : Set M) :
+        HasCompactSupport (β := E) X → tsupport (α := E) X ⊆ U →
+          ‖firstVariation I V X‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ) :
     firstVariationMass I V U ≤ μ U := by
   refine firstVariationMass_le_iff.2 fun X hX hXc hXU hX1 ↦ ?_
-  refine (Real.ofReal_le_eNorm _).trans ((h X hX hXc).trans (lintegral_le_meas (fun x ↦ ?_)
+  refine (Real.ofReal_le_eNorm _).trans ((h X hX hXc hXU).trans (lintegral_le_meas (fun x ↦ ?_)
     fun x hx ↦ ?_))
   · rw [← ofReal_norm]
     exact ENNReal.ofReal_le_one.2 (hX1 x)
@@ -274,8 +275,9 @@ theorem hasLocallyBoundedFirstVariation_of_eNorm_firstVariation_le [IsFiniteMeas
       ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
         HasCompactSupport (β := E) X → ‖firstVariation I V X‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ) :
     HasLocallyBoundedFirstVariation I V :=
-  hasLocallyBoundedFirstVariation_iff_forall_isCompact.2 fun K hK ↦
-    ne_top_of_le_ne_top hK.measure_lt_top.ne (firstVariationMass_le_measure h K)
+  hasLocallyBoundedFirstVariation_iff_forall_isCompact.2 fun _ hK ↦
+    ne_top_of_le_ne_top hK.measure_lt_top.ne
+      (firstVariationMass_le_measure fun X hX hXc _ ↦ h X hX hXc)
 
 /-- **Locally bounded first variation from an integral representation.** If
 `δV(X) = ∫ ⟪η, X⟫ dμ` for every compactly supported `C¹` vector field `X`, for a measure `μ` finite
