@@ -121,7 +121,8 @@ theorem tsum_ofReal_cond_eq_ofReal_weight {N : ElectricalNetwork V} {x : V}
 theorem IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top {N : ElectricalNetwork V}
     (hlf : N.IsLocallyFiniteNetwork) (x : V) :
     ∑' y, ENNReal.ofReal (N.cond x y) ≠ ∞ :=
-  (tsum_ofReal_cond_eq_ofReal_weight (hlf x)).trans_ne ENNReal.ofReal_ne_top
+  (tsum_ofReal_cond_eq_ofReal_weight (N.isLocallyFiniteNetwork_def.1 hlf x)).trans_ne
+    ENNReal.ofReal_ne_top
 
 /-- From a vertex of positive weight the walk moves to `y` with probability `c x y / c x`. A
 positive weight forces `N.cond x` to have finite support, so no finiteness hypothesis is needed. -/

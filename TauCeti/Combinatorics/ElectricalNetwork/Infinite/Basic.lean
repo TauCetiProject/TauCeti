@@ -98,9 +98,10 @@ theorem weight_wired_some (S : Finset V) (x : S)
     (hfin : (Function.support (N.cond x.val)).Finite := by exact Set.toFinite _) :
     (N.wired S).weight (some x) = N.weight x.val := by
   rw [weight_eq_sum, Fintype.sum_option, wired_cond_some_none, weight_def,
-    TauCeti.finsum_eq_sum_add_finsum_compl hfin S, add_comm]
-  simp only [wired_cond_some_some]
-  exact congrArg _ (finsum_set_coe_eq_finsum_mem (f := N.cond x.val) (↑S : Set V)ᶜ).symm
+    TauCeti.finsum_eq_sum_add_finsum_compl hfin S,
+    finsum_subtype_eq_finsum_cond (f := N.cond x.val) (fun i => i ∉ S),
+    add_comm (∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x.val y)]
+  simp only [wired_cond_some_some, Set.mem_compl_iff, Finset.mem_coe]
 
 /-- The effective resistance from `a` to the merged vertex `none` in `N.wired S`, and `0`
 when `a ∉ S`. -/
