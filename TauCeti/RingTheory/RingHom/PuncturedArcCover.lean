@@ -101,16 +101,11 @@ theorem isPuncturedArcCover_top (f : A →+* B) : f.IsPuncturedArcCover ⊤ :=
 /-- The property of being an arc_I-cover depends only on the radical of `I`. -/
 theorem isPuncturedArcCover_congr_radical (f : A →+* B) {I J : Ideal A}
     (h : I.radical = J.radical) : f.IsPuncturedArcCover I ↔ f.IsPuncturedArcCover J := by
-  have hbot {V : Type u} [CommRing V] [IsDomain V] (φ : A →+* V) (K : Ideal A) :
-      K.radical.map φ = ⊥ ↔ K.map φ = ⊥ := by
-    rw [Ideal.map_eq_bot_iff_le_ker, Ideal.map_eq_bot_iff_le_ker,
-      (RingHom.ker_isPrime φ).isRadical.radical_le_iff]
-  have htop {V : Type u} [CommRing V] (φ : A →+* V) (K : Ideal A) :
-      K.radical.map φ = ⊤ ↔ K.map φ = ⊤ := by
-    rw [← Ideal.radical_eq_top, Ideal.radical_map_radical, Ideal.radical_eq_top]
   refine forall_congr' fun V ↦ forall₄_congr fun _ _ _ _ ↦ forall_congr' fun φ ↦ ?_
-  exact imp_congr (not_congr (by rw [← hbot, h, hbot]))
-    (imp_congr (not_congr (by rw [← htop, h, htop])) Iff.rfl)
+  exact imp_congr (not_congr
+    (by rw [← Ideal.map_radical_eq_bot_iff, h, Ideal.map_radical_eq_bot_iff]))
+    (imp_congr (not_congr (by rw [← Ideal.map_radical_eq_top_iff, h, Ideal.map_radical_eq_top_iff]))
+      Iff.rfl)
 
 /-- For the principal ideal `I = (t)`, the tests are the homomorphisms `φ : A →+* V` for which
 `φ t` is neither zero nor a unit. -/
@@ -185,7 +180,9 @@ theorem isPuncturedArcCover_iff_isArcCover_prod {A B : Type (max u v)} [CommRing
       have hker : ∀ x ∈ I, φ x = 0 := fun _ hx ↦
         RingHom.mem_ker.mp ((Ideal.map_eq_bot_iff_le_ker φ).mp h0 hx)
       exact HasArcLift.of_comp_eq ((Ideal.Quotient.lift I φ hker).comp
-        ((RingHom.fst _ _).comp (RingHom.snd _ _))) (by ext; simp)
+        ((RingHom.fst _ _).comp (RingHom.snd _ _))) (by
+          simp only [RingHom.comp_assoc, RingHom.snd_comp_prod, RingHom.fst_comp_prod]
+          exact Ideal.Quotient.lift_comp_mk I φ hker)
     by_cases h1 : I.map φ = ⊤
     · -- If `I V = V`, then some `φ (g j)` is a unit and `φ` factors through `L j`.
       rw [← hg, Ideal.map_span, ← Set.range_comp'] at h1
@@ -193,7 +190,9 @@ theorem isPuncturedArcCover_iff_isArcCover_prod {A B : Type (max u v)} [CommRing
         TauCeti.Module.isUnimodular_iff_exists_isUnit.mp
           (TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top.mpr h1)
       exact HasArcLift.of_comp_eq ((IsLocalization.Away.lift (g j) hj).comp
-        ((Pi.evalRingHom L j).comp ((RingHom.snd _ _).comp (RingHom.snd _ _)))) (by ext; simp)
+        ((Pi.evalRingHom L j).comp ((RingHom.snd _ _).comp (RingHom.snd _ _)))) (by
+          simp only [RingHom.comp_assoc, RingHom.snd_comp_prod]
+          exact IsLocalization.Away.lift_comp (S := L j) (g j) hj)
     exact HasArcLift.of_comp (g := RingHom.fst _ _) <| by
       rw [RingHom.fst_comp_prod]
       exact h V φ h0 h1

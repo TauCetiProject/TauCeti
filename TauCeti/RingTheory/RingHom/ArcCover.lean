@@ -161,9 +161,8 @@ theorem tensorProduct [Algebra A B] [Algebra A C] {φ : C →+* V}
     (algebraMap C (C ⊗[A] B)).HasArcLift φ := by
   obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := hasArcLift_iff.mp h
   refine hasArcLift_iff.mpr ⟨W, i₁, i₂, i₃, i₄, e, Algebra.TensorProduct.liftRingHom (e.comp φ) ψ
-    (by rw [hψ, RingHom.comp_assoc]), he, he', ?_⟩
-  ext c
-  simp [Algebra.TensorProduct.algebraMap_apply]
+    (by rw [hψ, RingHom.comp_assoc]), he, he',
+    Algebra.TensorProduct.liftRingHom_comp_includeLeftRingHom _ _ _⟩
 
 end HasArcLift
 
