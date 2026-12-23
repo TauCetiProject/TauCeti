@@ -7,11 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-import TauCeti.RepresentationTheory.HeckeOperator.Pullback
+import TauCeti.NumberTheory.HeckeRing.GLn.InverseTranspose
 
 /-!
 # Inverse-transpose duality for minuscule double cosets and Hecke operators of `GL_n`
@@ -20,8 +19,14 @@ Let `R` be a commutative ring with an algebra map to a field `K`, let `K₀ = in
 and let `η_j = diag(π^{(j)}, 1^{(n - j)})` (`HeckeRing.GLn.minusculeDiag`) for `π ∈ Kˣ` and `j : ℕ`.
 The inverse-transpose automorphism `θ(g) = (g⁻¹)ᵀ` (`Matrix.GeneralLinearGroup.inverseTranspose`)
 preserves `K₀` and inverts diagonal matrices, so `g ↦ η_n · θ(g)` swaps `K₀ η_j K₀` and
-`K₀ η_{n - j} K₀`. On any representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`,
-`[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(η_n⁻¹) ∘ [K₀ η_{n - j} K₀]`.
+`K₀ η_{n - j} K₀`; since the transpose is `g ↦ θ(g⁻¹)`, it preserves `K₀ η_j K₀`
+(`HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`, in
+`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule`).
+
+Combining this set-level bijection with the general indicator duality
+`Representation.heckeOperator_comp_inverseTranspose_indicator` shows that on any representation `ρ`
+of `GL_n(K)` and `K₀`-invariant vector `v`, the minuscule double coset operator `[K₀ η_j K₀]` for
+`ρ ∘ θ` equals `ρ(η_n⁻¹)` applied to `[K₀ η_{n - j} K₀]` for `ρ`.
 
 ## Main results
 
@@ -85,31 +90,12 @@ theorem doubleCosetOperator_comp_inverseTranspose_minusculeDiag
         (integralGL R K (Fin n)) (minusculeDiag π n j) v =
       ρ (minusculeDiag π n n)⁻¹
         (ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n (n - j)) v) := by
-  classical
-  have hcomap : (integralGL R K (Fin n)).comap GeneralLinearGroup.inverseTranspose.toMonoidHom =
-      integralGL R K (Fin n) := by
-    ext g; exact inverseTranspose_mem_integralGL_iff
-  have hfun : (fun g : GL (Fin n) K ↦
-      (doubleCoset (minusculeDiag π n (n - j))
-          (integralGL R K (Fin n)) (integralGL R K (Fin n))).indicator (1 : GL (Fin n) K → A)
-        ((minusculeDiag π n n)⁻¹⁻¹ * GeneralLinearGroup.inverseTranspose.toMonoidHom g)) =
-      (doubleCoset (minusculeDiag π n j)
-          (integralGL R K (Fin n)) (integralGL R K (Fin n))).indicator 1 := by
-    ext g
-    rw [inv_inv, MulEquiv.coe_toMonoidHom, Set.indicator_apply, Set.indicator_apply,
-      Pi.one_apply, Pi.one_apply]
-    simp only [minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (R := R) π j g]
   rw [Representation.doubleCosetOperator_def, Representation.doubleCosetOperator_def]
-  have h := Representation.heckeOperator_comp_apply_inv_mul (ρ := ρ) (K := integralGL R K (Fin n))
-    (f := (doubleCoset (minusculeDiag π n (n - j))
-      (integralGL R K (Fin n)) (integralGL R K (Fin n))).indicator (1 : GL (Fin n) K → A))
-    GeneralLinearGroup.inverseTranspose.toMonoidHom
-    (QuotientGroup.mk_surjective.comp GeneralLinearGroup.inverseTranspose.surjective)
-    (fun g k hk ↦ by
-      rw [Set.indicator_apply, Set.indicator_apply, Pi.one_apply, Pi.one_apply]
-      simp only [DoubleCoset.mul_mem_doubleCoset_iff_right hk])
-    hv (minusculeDiag π n n)⁻¹
-  rwa [hcomap, hfun] at h
+  exact ρ.heckeOperator_comp_inverseTranspose_indicator
+    (fun _ _ hk ↦ DoubleCoset.mul_mem_doubleCoset_iff_right hk) (minusculeDiag π n n)⁻¹
+    (fun g ↦ by
+      rw [inv_inv]
+      exact minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (R := R) π j g) hv
 
 end RepresentationDuality
 

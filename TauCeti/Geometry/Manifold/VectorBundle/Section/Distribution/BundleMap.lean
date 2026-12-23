@@ -480,6 +480,16 @@ theorem mapCLM_eq_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) {B : ∀ x, V x →
   ext x
   simp [hAB]
 
+/-- **Bundle maps commute with multiplication by smooth functions**: `A (g T) = g (A T)` for a
+smooth function `g`. -/
+theorem mapCLM_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (T : BundleDistribution I M F V) :
+    mapCLM hA (smulLeftDualCLM g T) = smulLeftDualCLM g (mapCLM hA T) := by
+  refine DFunLike.ext _ _ fun τ ↦ ?_
+  simp only [smulLeftDualCLM_apply, mapCLM_apply]
+  congr 1
+  ext x
+  simp
+
 /-- On a continuous section `u` of `V`, the action of `A` is the distribution of the section
 `x ↦ A x (u x)` of `W`. -/
 theorem mapCLM_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M]

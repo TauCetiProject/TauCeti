@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
-# Multiples of small points of the circle
+# Lipschitz maps and multiples of small points of the circle
 
 On `AddCircle p` the norm is the distance to the nearest multiple of the period, so it is at most
 `|p| / 2`. Multiplying a point `x` by `n` multiplies its norm by `n` as long as `n * ‖x‖` stays
@@ -23,11 +23,15 @@ times a step of length at most `t`. The norm lifts to a `1`-Lipschitz function o
 
 * `AddCircle.exists_coe_eq_and_abs_eq_norm`: every point has a real representative whose
   absolute value equals the circle norm, by Mathlib's `AddCircle.norm_eq`.
+* `AddCircle.lipschitzWith_of_lift`: a Lipschitz lift gives a map between additive circles
+  with the same Lipschitz constant.
 * `AddCircle.lipschitzWith_norm_coe`: `x ↦ ‖(x : AddCircle p)‖` is `1`-Lipschitz on `ℝ`.
 * `AddCircle.exists_nsmul_eq_and_norm_eq_div`: every point `x` is `n • y` with `‖y‖ = ‖x‖ / n`.
 * `AddCircle.exists_abs_lt_and_eq_add_of_dist_lt`: a point within distance `ε` of `y` is `y + e`
   for a real `e` with `|e| < ε`.
 * `AddCircle.norm_nsmul_of_mul_norm_le`: `‖n • x‖ = n * ‖x‖` when `n * ‖x‖ ≤ |p| / 2`.
+* `AddCircle.norm_two_pow_nsmul_of_forall_le`: `‖2 ^ k • x‖ = 2 ^ k * ‖x‖` when all `‖2 ^ j • x‖`
+  with `j < k` are at most `|p| / 4`.
 * `AddCircle.exists_le_norm_two_pow_nsmul`: a nonzero point killed by `2 ^ n` has a multiple
   `2 ^ k • x`, `k < n`, of norm at least `|p| / 4`.
 -/
@@ -45,6 +49,19 @@ theorem exists_coe_eq_and_abs_eq_norm (x : AddCircle p) :
   refine ⟨y - round (p⁻¹ * y) * p, ?_, (norm_eq p).symm⟩
   rw [coe_sub, sub_eq_self, coe_eq_zero_iff]
   exact ⟨round (p⁻¹ * y), zsmul_eq_mul _ _⟩
+
+/-- A map between additive circles with a `C`-Lipschitz lift is `C`-Lipschitz for the quotient
+metrics. The source and target periods may differ or vanish. -/
+theorem lipschitzWith_of_lift {q : ℝ} {φ : AddCircle p → AddCircle q} {F : ℝ → ℝ} {C : NNReal}
+    (hL : LipschitzWith C F) (hφ : ∀ x : ℝ, φ x = F x) : LipschitzWith C φ := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
+  -- Lift the difference by a shortest representative, so the distance is preserved.
+  obtain ⟨t, ht, hnorm⟩ := (x - (y : AddCircle p)).exists_coe_eq_and_abs_eq_norm
+  have hx : ((t + y : ℝ) : AddCircle p) = x := by rw [coe_add, ht, sub_add_cancel]
+  rw [dist_eq_norm x, ← hnorm, ← hx, hφ, hφ, dist_eq_norm, ← coe_sub]
+  refine QuotientAddGroup.norm_mk_le_norm.trans ?_
+  simpa only [dist_eq_norm, add_sub_cancel_right, Real.norm_eq_abs] using hL.dist_le_mul (t + y) y
 
 /-- The norm of `AddCircle p` lifts to a `1`-Lipschitz function on `ℝ`. -/
 theorem lipschitzWith_norm_coe : LipschitzWith 1 fun x : ℝ ↦ ‖(x : AddCircle p)‖ := by
@@ -83,21 +100,24 @@ theorem norm_nsmul_of_mul_norm_le {x : AddCircle p} {n : ℕ} (h : n * ‖x‖ �
   · exact norm_eq_of_zero
   · exact (norm_coe_eq_abs_iff p hp).mpr h
 
+/-- Doubling a point `x` of the circle `k` times multiplies its norm by `2 ^ k`, as long as the
+norms before the last doubling are at most a quarter of the period. -/
+theorem norm_two_pow_nsmul_of_forall_le {x : AddCircle p} {k : ℕ}
+    (h : ∀ j < k, ‖2 ^ j • x‖ ≤ |p| / 4) : ‖2 ^ k • x‖ = 2 ^ k * ‖x‖ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, mul_nsmul, norm_nsmul_of_mul_norm_le (by push_cast; linarith [h k (by omega)]),
+      ih fun j hj ↦ h j (by omega)]
+    push_cast
+    ring
+
 /-- If `x ≠ 0` and `2 ^ n • x = 0`, then some `2 ^ k • x` with `k < n` has norm at least a
 quarter of the period. -/
 theorem exists_le_norm_two_pow_nsmul {x : AddCircle p} (hx : x ≠ 0) {n : ℕ}
     (hn : 2 ^ n • x = 0) : ∃ k < n, |p| / 4 ≤ ‖2 ^ k • x‖ := by
   by_contra! h
-  have key : ∀ k ≤ n, ‖2 ^ k • x‖ = 2 ^ k * ‖x‖ := by
-    intro k hk
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, mul_nsmul, norm_nsmul_of_mul_norm_le (by push_cast; linarith [h k (by omega)]),
-        ih (by omega)]
-      push_cast
-      ring
-  have := key n le_rfl
+  have := norm_two_pow_nsmul_of_forall_le fun j hj ↦ (h j hj).le
   rw [hn, norm_zero] at this
   exact hx (norm_eq_zero.mp
     ((mul_eq_zero.mp this.symm).resolve_left (pow_ne_zero n two_ne_zero)))

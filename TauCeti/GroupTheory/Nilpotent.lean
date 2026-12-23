@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Nilpotent
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Central series steps above a normal subgroup

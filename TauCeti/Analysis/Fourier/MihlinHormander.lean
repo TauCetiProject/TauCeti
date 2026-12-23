@@ -54,7 +54,7 @@ origin (`ContDiffBump.convolution_tendsto_right`), because near each `ξ ≠ 0` 
 with `m` for large `n`.
 
 * The mollified pieces are supported in `closedBall 0 (2 ^ j)`, and since derivatives commute
-  with the mollification (`HasCompactSupport.iteratedFDeriv_normed_convolution`), they satisfy
+  with the mollification (`ContDiffBump.iteratedFDeriv_normed_convolution`), they satisfy
   the derivative bounds `‖D^k (ρₙ ⋆ (ψⱼ • m)) ξ‖ ≤ C A / (2 ^ j) ^ k` for `k ≤ N` of the pieces
   themselves (`ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaley_smul_le`), with `C`
   independent of `j` and `n`. So the kernels `𝓕⁻ σₙ` satisfy Hörmander's condition
@@ -197,10 +197,8 @@ private theorem norm_iteratedFDeriv_mihlinPiece_le {N : ℕ} {m : V → ℂ}
     (hm : ContDiffOn ℝ N m {0}ᶜ) {k : ℕ} (hk : k ≤ N) {j : ℤ} {B : ℝ}
     (hB : ∀ ξ, ‖iteratedFDeriv ℝ k (fun ξ ↦ mihlinBump.littlewoodPaley j ξ • m ξ) ξ‖ ≤ B)
     (n : ℕ) (ξ : V) : ‖iteratedFDeriv ℝ k (mihlinPiece hm n j) ξ‖ ≤ B := by
-  rw [coe_mihlinPiece, HasCompactSupport.iteratedFDeriv_normed_convolution
-    (f := fun ξ ↦ mihlinBump.littlewoodPaley j ξ • m ξ)
-    (mihlinBump.hasCompactSupport_littlewoodPaley j).smul_right
-    (mihlinBump.contDiff_littlewoodPaley_smul (n := N) hm j) _ (mod_cast hk)]
+  rw [coe_mihlinPiece, (mihlinMollifier n).iteratedFDeriv_normed_convolution
+    (mihlinBump.contDiff_littlewoodPaley_smul (n := N) hm j) (mod_cast hk)]
   exact (mihlinMollifier n).norm_normed_convolution_le (.of_forall hB) ξ
 
 /-- The truncation `∑_{-n < j ≤ n} ψⱼ • m` of a symbol of class `C^N` away from the origin,
@@ -311,8 +309,8 @@ private theorem star_toLp_mihlinTrunc {N : ℕ} {m : V → ℂ} (hm : ContDiffOn
       (mihlinTrunc hm' n).toLp ∞ (volume : Measure V) := by
   apply Lp.ext
   filter_upwards [Lp.coeFn_star ((mihlinTrunc hm n).toLp ∞ (volume : Measure V)),
-    (mihlinTrunc hm n).coeFn_toLp ∞ (volume : Measure V),
-    (mihlinTrunc hm' n).coeFn_toLp ∞ (volume : Measure V)] with ξ h₁ h₂ h₃
+    (mihlinTrunc hm n).coeFn_toLp ENNReal.top_ne_zero (volume : Measure V),
+    (mihlinTrunc hm' n).coeFn_toLp ENNReal.top_ne_zero (volume : Measure V)] with ξ h₁ h₂ h₃
   rw [h₁, Pi.star_apply, h₂, h₃, Complex.star_def, conj_mihlinTrunc_apply hm hm']
 
 /-- **The Calderón–Zygmund bound for the truncations**, uniformly in the truncation and in the
@@ -375,8 +373,8 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
   have hm0 : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA 0 (Nat.zero_le _) ξ hξ
   refine Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto (B := 1)
     (.of_forall (norm_toLp_mihlinTrunc_le hm hm0)) ?_ f fun n ↦ hC hm hmA n f
-  filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ∞ (volume : Measure V),
-    hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
+  filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ENNReal.top_ne_zero
+      (volume : Measure V), hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
   simp only [h₁, h₂]
   exact tendsto_mihlinTrunc hm h₃
 
@@ -465,8 +463,8 @@ theorem _root_.SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iterat
   have h := hC (hm.1.of_le (mod_cast le_top)).contDiffOn hmA (hm_bdd.toLp m) hm_bdd.coeFn_toLp
     (φ.toLp 2)
   rwa [SchwartzMap.toLp_fourierMultiplierCLM_eq hm hm_bdd,
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 _),
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 _)] at h
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero _),
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero _)] at h
 
 /-- **The Mihlin–Hörmander multiplier theorem on `Lᵖ`.** Let `V` be a real inner product space of
 finite dimension `n ≥ 1`, let `2N > n` and `1 < p < ∞`. There is a constant `C` such that for
@@ -494,7 +492,7 @@ theorem exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le [No
   have hS : ∀ φ : 𝓢(V, F), ‖(T φ).toLp p‖ ≤ C * A * ‖φ.toLp p‖ := by
     intro φ
     rw [SchwartzMap.norm_toLp, SchwartzMap.norm_toLp]
-    have hfin : eLpNorm (φ : V → F) p volume ≠ (∞ : ℝ≥0∞) := (φ.memLp p).eLpNorm_ne_top
+    have hfin : eLpNorm (φ : V → F) p volume ≠ (∞ : ℝ≥0∞) := (φ.eLpNorm_lt_top p volume).ne
     calc _ ≤ ((C : ℝ≥0∞) * A * eLpNorm (φ : V → F) p volume).toReal :=
           ENNReal.toReal_mono (by finiteness) (hC hm hmA φ)
       _ = _ := by simp [ENNReal.toReal_mul]

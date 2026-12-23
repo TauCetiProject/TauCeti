@@ -83,6 +83,12 @@ theorem smul_toLinearMap (r : R) (f : Hom R C M N) : (r • f).toLinearMap = r �
 theorem zero_apply (m : M) : (0 : Hom R C M N) m = 0 :=
   rfl
 
+/-- An injective comodule morphism out of a nontrivial comodule is not the zero morphism. This is
+the comodule version of `LinearMap.ne_zero_of_injective`. -/
+theorem ne_zero_of_injective [Nontrivial M] {f : Hom R C M N} (hf : Function.Injective f) :
+    f ≠ 0 := fun h ↦
+  LinearMap.ne_zero_of_injective (f := f.toLinearMap) hf (by rw [h, zero_toLinearMap])
+
 /-- Addition of comodule morphisms is pointwise addition. -/
 @[simp]
 theorem add_apply (f g : Hom R C M N) (m : M) : (f + g) m = f m + g m :=

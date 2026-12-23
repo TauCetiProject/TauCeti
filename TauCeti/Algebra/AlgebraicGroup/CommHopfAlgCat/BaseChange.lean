@@ -7,7 +7,9 @@ module
 
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.RingTheory.Flat.Descent
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
@@ -37,9 +39,12 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeMap_surjective`: base change preserves surjectivity.
 * `CommHopfAlgCat.baseChangeMap_surjective_of_iso`: surjectivity in isomorphic presentations.
 * `CommHopfAlgCat.baseChangeMap_injective`: flat base change preserves injectivity.
+* `CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`: faithful flatness of a
+  morphism descends along a faithfully flat extension of the base ring.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
-  composes in stages and is trivial along the identity.
+  composes in stages and is trivial along the identity. The tower comparison is natural by
+  `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality`.
 * `CommHopfAlgCat.baseChangePointsMulEquiv`: the inherited point equivalence
   `(K ⊗[k] H →ₐ[K] A) ≃* (H →ₐ[k] A)`.
 * `CommHopfAlgCat.baseChangeIsoPointsMulEquiv`: the same equivalence for a Hopf `K`-algebra
@@ -147,6 +152,16 @@ theorem baseChangeMap_injective [Module.Flat k K] {H L : _root_.CommHopfAlgCat.{
     Function.Injective (baseChangeMap (K := K) φ).hom :=
   Module.Flat.lTensor_preserves_injective_linearMap φ.hom.toLinearMap hφ
 
+/-- Faithful flatness of a morphism of commutative Hopf algebras descends along a faithfully flat
+extension `K` of the base ring: if the scalar extension of `φ` is faithfully flat, then so is `φ`.
+The extension `K` may lie in a different universe from the Hopf algebras. -/
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap
+    [Module.FaithfullyFlat k K] {H L : _root_.CommHopfAlgCat.{v} k}
+    (φ : H ⟶ L) (h : (baseChangeMap (K := K) φ).hom.toAlgHom.toRingHom.FaithfullyFlat) :
+    φ.hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  refine RingHom.FaithfullyFlat.of_lTensor (S := k) K (f := φ.hom.toAlgHom) ?_
+  rwa [hom_baseChangeMap, Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom] at h
+
 /-- Base change is functorial on commutative Hopf algebras. -/
 noncomputable abbrev baseChangeFunctor :
     _root_.CommHopfAlgCat.{v} k ⥤ _root_.CommHopfAlgCat.{max w v} K where
@@ -244,6 +259,23 @@ lemma hom_baseChangeTowerIso_hom (H : _root_.CommHopfAlgCat.{v} k) :
     (baseChangeTowerIso (E := E) k K H).hom.hom =
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).toBialgHom :=
   (rfl)
+
+/-- The inverse tower comparison is the inverse of the bialgebra tower equivalence. -/
+lemma hom_baseChangeTowerIso_inv (H : _root_.CommHopfAlgCat.{v} k) :
+    (baseChangeTowerIso (E := E) k K H).inv.hom =
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).symm.toBialgHom := by
+  rw [baseChangeTowerIso, _root_.CommHopfAlgCat.isoMk_inv, _root_.CommHopfAlgCat.hom_ofHom]
+
+variable {k K} in
+/-- The tower comparison commutes with scalar extension of a Hopf algebra morphism. -/
+@[reassoc (attr := simp)]
+theorem _root_.CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality
+    {A B : _root_.CommHopfAlgCat.{v} k} (f : A ⟶ B) :
+    baseChangeMap (K := K) (baseChangeMap (K := E) f) ≫ (baseChangeTowerIso k K B).hom =
+      (baseChangeTowerIso (E := E) k K A).hom ≫ baseChangeMap (K := K) f := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  simp only [_root_.CommHopfAlgCat.hom_comp, hom_baseChangeTowerIso_hom, hom_baseChangeMap]
+  exact TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality E K f.hom
 
 /-- The tower comparison sends `1 ⊗ x` to the base change of `x ∈ E ⊗[k] H` along `E → K`. -/
 lemma baseChangeTowerIso_hom_one_tmul (H : _root_.CommHopfAlgCat.{v} k) (x : E ⊗[k] H) :

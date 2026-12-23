@@ -8,9 +8,14 @@ module
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.Topology.Algebra.Valued.LocallyCompact
 public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Algebra.Ring.Action.Invariant
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+import TauCeti.RingTheory.Length.Finiteness
 import TauCeti.Topology.Algebra.Valued.NormedValued
+import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # Integer rings of valued rings and nonarchimedean normed fields
@@ -29,7 +34,9 @@ norm of `K` is dense, for instance if its value group is all of `ℝ_{>0}`, the 
 
 A ring homomorphism `φ : K → L` of nonarchimedean fields with `‖φ x‖ ≤ ‖x‖` maps `𝒪[K]` into
 `𝒪[L]`, and the restriction is local, so it induces a homomorphism of residue fields. Such maps
-are the coefficient maps along which reductions modulo the maximal ideal are functorial.
+are the coefficient maps along which reductions modulo the maximal ideal are functorial. In the
+same way an action of a monoid on `K` by isometric ring endomorphisms, such as that of
+`Gal(PadicAlgCl p / ℚ_p)` on `ℂ_p`, restricts to an action on `𝒪[K]`.
 
 ## Main results
 
@@ -48,6 +55,8 @@ are the coefficient maps along which reductions modulo the maximal ideal are fun
   of norm at most that of one of its elements.
 * `Valued.integer.exists_eq_mul_of_linearMap_maximalIdeal`: every `𝒪[K]`-linear map
   `𝓂[K] → K` is multiplication by an element of `K`.
+* `Valued.integer.isInvariantSubring`: a monoid acting on `K` by isometric ring endomorphisms
+  acts on `𝒪[K]`, by the restriction of its action on `K`.
 * `RingHom.integerRestrict`: a norm-nonincreasing homomorphism of nonarchimedean fields restricts
   to a local homomorphism `𝒪[K] →+* 𝒪[L]` of valuation rings
   (`RingHom.isLocalHom_integerRestrict`), hence induces a map of residue fields.
@@ -59,8 +68,19 @@ are the coefficient maps along which reductions modulo the maximal ideal are fun
   products of `K` preserve and reflect bounded sets.
 * `TauCeti.isOpen_maximalIdeal_integer`: for any valued field `K`, the maximal ideal `𝓂[K]` of
   `𝒪[K]` is open.
+* `TauCeti.isOpen_principalUnitGroup`: the principal units `1 + 𝓂` of a valued field form an open
+  subgroup of its units.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
   is not finitely generated.
+* `Submodule.not_fg_prod_maximalIdeal_integer`: over a densely normed ultrametric field,
+  `P × 𝓂[K]` is not finitely generated for any submodule `P` over `𝒪[K]`.
+* `Ideal.FG.length_quotient_eq_top_of_le_maximalIdeal`: a finitely generated proper ideal of
+  the integers of a densely normed ultrametric field has infinite colength.
+* `Ideal.FG.length_quotient_prod_eq_top_of_le_maximalIdeal`: if `I` is a finitely generated
+  proper ideal of these integers, the quotient by `I × Q` has infinite length for any submodule
+  `Q` of a second module.
+* `Submodule.length_quotient_prod_span_singleton_eq_top`: for `I = (a)`, membership of `a` in
+  the maximal ideal suffices to simplify the product length.
 -/
 
 public section
@@ -267,6 +287,21 @@ instance RingHom.isLocalHom_integerRestrict : IsLocalHom (φ.integerRestrict hφ
 
 end IntegerRestrict
 
+section Action
+
+variable {K G : Type*} [NormedField K] [IsUltrametricDist K] [Monoid G] [MulSemiringAction G K]
+  [IsIsometricSMul G K]
+
+/-- A monoid acting on a nonarchimedean field `K` by isometric ring endomorphisms preserves the
+valuation ring `𝒪[K]`, so it acts on `𝒪[K]` by ring endomorphisms
+(`IsInvariantSubring.toMulSemiringAction`), compatibly with the inclusion `𝒪[K] → K`
+(`IsInvariantSubring.subtypeHom`). -/
+instance Valued.integer.isInvariantSubring : IsInvariantSubring G (Valued.integer K) where
+  smul_mem g x hx := Valued.integer.mem_iff_norm_le_one.mpr
+    ((IsIsometricSMul.norm_smul g x).trans_le (Valued.integer.mem_iff_norm_le_one.mp hx))
+
+end Action
+
 section DenselyNormed
 
 variable {K : Type*} [DenselyNormedField K] [IsUltrametricDist K]
@@ -312,6 +347,16 @@ theorem isOpen_maximalIdeal_integer {K : Type*} [Field K] {Γ₀ : Type*}
   simp [Valued.maximalIdeal, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
     Valuation.Integer.not_isUnit_iff_valuation_lt_one]
 
+/-- The principal units `1 + 𝓂` of a valued field form an open subgroup of its units. -/
+theorem isOpen_principalUnitGroup {K : Type*} [Field K] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] :
+    IsOpen ((Valued.v : Valuation K Γ₀).valuationSubring.principalUnitGroup : Set Kˣ) := by
+  have hcont : Continuous (fun t : Kˣ ↦ (t : K) - 1) := by fun_prop
+  convert (Valued.isOpen_ball K 1).preimage hcont
+  ext t
+  simp [ValuationSubring.mem_principalUnitGroup_iff,
+    (Valued.v.isEquiv_valuation_valuationSubring).lt_one_iff_lt_one]
+
 variable {K : Type*} [DenselyNormedField K] [IsUltrametricDist K]
 
 /-- The maximal ideal of the valuation ring of a densely normed nonarchimedean field is not
@@ -332,5 +377,36 @@ theorem not_fg_maximalIdeal_integer : ¬ (maximalIdeal (Valued.integer K)).FG :=
     Valued.integer.coe_span_singleton_eq_closedBall π ▸ SetLike.mem_coe.2 hym
   rw [mem_closedBall_zero_iff, hy] at hyπ
   exact hyπ.not_gt hπx
+
+open Submodule
+
+/-- For any submodule over the integers of a densely normed ultrametric field, its product
+with the maximal ideal is not finitely generated. -/
+@[simp high] theorem _root_.Submodule.not_fg_prod_maximalIdeal_integer {M : Type*}
+    [AddCommMonoid M] [Module 𝒪[K] M] (P : Submodule 𝒪[K] M) :
+    ¬ (P.prod 𝓂[K]).FG := fun h ↦ not_fg_maximalIdeal_integer (fg_prod_iff.mp h).2
+
+/-- In a densely normed ultrametric field, the quotient of the valuation ring by a finitely
+generated ideal contained in the maximal ideal has infinite length. -/
+@[simp] theorem _root_.Ideal.FG.length_quotient_eq_top_of_le_maximalIdeal {I : Ideal 𝒪[K]}
+    (hI : I.FG) (hle : I ≤ 𝓂[K]) :
+    Module.length 𝒪[K] (𝒪[K] ⧸ I) = ⊤ :=
+  Submodule.FG.length_quotient_eq_top_of_le_of_not_fg hI hle not_fg_maximalIdeal_integer
+
+/-- If `I` is a finitely generated ideal of the valued integers contained in the maximal ideal,
+the quotient by `I × Q` has infinite length for every submodule `Q` of a second module. -/
+@[simp] theorem _root_.Ideal.FG.length_quotient_prod_eq_top_of_le_maximalIdeal {I : Ideal 𝒪[K]}
+    (hI : I.FG) (hle : I ≤ 𝓂[K]) {M : Type*} [AddCommGroup M] [Module 𝒪[K] M]
+    (Q : Submodule 𝒪[K] M) : Module.length 𝒪[K] ((𝒪[K] × M) ⧸ Submodule.prod I Q) = ⊤ :=
+  (Submodule.length_quotient_prod_eq_top_iff I Q).2
+    (.inl (hI.length_quotient_eq_top_of_le_maximalIdeal hle))
+
+/-- A principal ideal generated in the maximal ideal gives infinite product colength for every
+right factor. This form simplifies directly from membership of the generator. -/
+@[simp] theorem _root_.Submodule.length_quotient_prod_span_singleton_eq_top {M : Type*}
+    [AddCommGroup M] [Module 𝒪[K] M] (Q : Submodule 𝒪[K] M) {a : 𝒪[K]} (ha : a ∈ 𝓂[K]) :
+    Module.length 𝒪[K] ((𝒪[K] × M) ⧸ Submodule.prod (Ideal.span {a}) Q) = ⊤ :=
+  Ideal.FG.length_quotient_prod_eq_top_of_le_maximalIdeal (fg_span_singleton a)
+    ((Ideal.span_singleton_le_iff_mem _).mpr ha) Q
 
 end TauCeti

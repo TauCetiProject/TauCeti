@@ -53,26 +53,24 @@ theorem gammaZero_invariant_ext_of_fieldPoints
   let b : Z ⟶ Spec (.of K) := pullback.snd _ _
   let π : Z ⟶ U.base := pullback.fst _ _
   have : Smooth U.structureMap := (smoothOfRelativeDimension_gammaOneLevelThreeFamily_structureMap
-    B N hN).smooth
+    B N fun _ ↦ (EllObj.universalLevelThree B).structureMap.natCast_residueField_ne_zero_iff.mpr
+      (hN _)).smooth
   have : Smooth b := inferInstanceAs (Smooth (pullback.snd U.structureMap v))
   have : IsReduced Z := b.isReduced_of_smooth
   have : Epi π := Flat.epi_of_flat_of_surjective (pullback.fst U.structureMap v)
   apply (cancel_epi π).mp
-  apply Scheme.Hom.ext_of_algClosedPoints b
+  apply Scheme.Hom.ext_of_rationalPoints b
   intro p hp
-  let g := p ≫ π
-  let Y : EllObj B := ⟨Spec (.of K), v, U.curve.baseChange g⟩
-  let m : Y ⟶ U := {
-    base := g
-    base_structureMap := by
-      dsimp only [g, π, Y]
-      rw [Category.assoc, pullback.condition, ← Category.assoc]
-      exact (congrArg (· ≫ v) hp).trans (Category.id_comp v)
-    total := (U.curve.baseChangeIso g).hom ≫ pullback.fst _ _
-    isPullback := U.curve.isPullback_baseChange g
-    zero_total := (U.curve.zero_baseChangeIso_hom_assoc g _).trans
-      (pullbackSection_fst _ _ _ _) }
+  -- the rational point `p` of the fibre is a point of `U.base` over `v`, along which `U` pulls back
+  have hπ : (p ≫ π) ≫ U.structureMap = v := by
+    simpa [π, b, pullback.condition] using congrArg (· ≫ v) hp
+  let g : Over.mk v ⟶ (EllObj.forget B).obj U := Over.homMk (p ≫ π) hπ
+  have hg : (U.baseChangeHom g).base = p ≫ π :=
+    (U.baseChangeHom_base g).trans (Over.homMk_left _ _)
+  have htu : (U.baseChangeHom g).base ≫ t U c = (U.baseChangeHom g).base ≫ u U c := by
+    rw [ht, hu]
+    exact h _ _
   rw [← Category.assoc, ← Category.assoc]
-  exact (ht m c).trans ((h _ _).trans (hu m c).symm)
+  exact (congrArg (· ≫ t U c) hg.symm).trans (htu.trans (congrArg (· ≫ u U c) hg))
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

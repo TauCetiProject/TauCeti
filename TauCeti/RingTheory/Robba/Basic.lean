@@ -10,8 +10,11 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Basic.Real.Pointwise
+import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Instances.Int
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
@@ -60,6 +63,8 @@ not constructed here.
 
 ## Main results
 
+* `TauCeti.tendsto_laurentGaussNorm_nhdsLT_one` gives the boundary limit of the Gauss norms
+  of a Robba series with bounded coefficients.
 * `TauCeti.LaurentConvergesAt.addRingConvolution`: convergence at a radius is preserved by
   convolution.
 * `TauCeti.RobbaRing.isUnit_monomial_bounded`: `t` is a unit of the bounded Robba ring.
@@ -201,6 +206,25 @@ theorem laurentGaussNorm_add_le [IsUltrametricDist R] {ρ : ℝ} (hρ : 0 ≤ ρ
       by rw [max_mul_of_nonneg _ _ (zpow_nonneg hρ n)]
          exact max_le_max (le_laurentGaussNorm ha n) (le_laurentGaussNorm hb n)
 
+/-- A perturbation strictly smaller than the Laurent Gauss norm does not change it. -/
+theorem laurentGaussNorm_eq_of_sub_lt [IsUltrametricDist R] {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : ℤ → R}
+    (ha : BddAbove (Set.range fun n ↦ ‖a n‖ * ρ ^ n))
+    (hb : BddAbove (Set.range fun n ↦ ‖b n‖ * ρ ^ n))
+    (h : laurentGaussNorm ρ (a - b) < laurentGaussNorm ρ b) :
+    laurentGaussNorm ρ a = laurentGaussNorm ρ b := by
+  have hd : BddAbove (Set.range fun n ↦ ‖(a - b) n‖ * ρ ^ n) := by
+    refine ⟨laurentGaussNorm ρ a + laurentGaussNorm ρ b, Set.forall_mem_range.2 fun n ↦ ?_⟩
+    refine (mul_le_mul_of_nonneg_right (norm_sub_le (a n) (b n)) (zpow_nonneg hρ n)).trans ?_
+    rw [add_mul]
+    exact add_le_add (le_laurentGaussNorm ha n) (le_laurentGaussNorm hb n)
+  have hu := laurentGaussNorm_add_le hρ hd hb
+  rw [sub_add_cancel, max_eq_right h.le] at hu
+  have hl := laurentGaussNorm_add_le (a := -(a - b)) hρ (by
+    simpa only [Pi.neg_apply, norm_neg] using hd) ha
+  rw [neg_sub, sub_add_cancel] at hl
+  rw [← neg_sub a b, laurentGaussNorm_neg] at hl
+  exact le_antisymm hu (le_of_not_gt fun h' ↦ (max_lt h h').not_ge hl)
+
 /-- The coefficients of a Laurent series converging on a circle of radius `0 < ρ ≤ 1` tend to zero
 at `-∞`: for `n ≤ 0` they satisfy `‖aₙ‖ ≤ ‖aₙ‖ ρⁿ`. -/
 theorem LaurentConvergesAt.tendsto_atBot {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ₁ : ρ ≤ 1) {a : ℤ → R}
@@ -231,9 +255,70 @@ theorem laurentGaussNorm_smul_le [SeminormedRing R] {ρ : ℝ} (hρ : 0 ≤ ρ) 
       _ ≤ ‖c‖ * laurentGaussNorm ρ a :=
           mul_le_mul_of_nonneg_left (le_laurentGaussNorm ha n) (norm_nonneg c)
 
+section Interpolation
+
+variable {R : Type*} [SeminormedAddGroup R] {r s ρ : ℝ} {a : ℤ → R}
+
+/-- Between two positive radii every weighted coefficient is bounded by the larger endpoint
+weighted coefficient. -/
+theorem norm_mul_zpow_le_max_endpoints (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) (n : ℤ) :
+    ‖a n‖ * ρ ^ n ≤ max (‖a n‖ * r ^ n) (‖a n‖ * s ^ n) := by
+  rw [← mul_max_of_nonneg _ _ (norm_nonneg _)]
+  exact mul_le_mul_of_nonneg_left (zpow_le_max_endpoints hr hrρ hρs n) (norm_nonneg _)
+
+/-- Convergence at both endpoints implies convergence throughout a closed positive-radius
+annulus. -/
+theorem LaurentConvergesAt.of_endpoints (har : LaurentConvergesAt r a)
+    (has : LaurentConvergesAt s a) (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) :
+    LaurentConvergesAt ρ a := by
+  refine laurentConvergesAt_iff.2 <| squeeze_zero
+    (fun n ↦ mul_nonneg (norm_nonneg _) (zpow_nonneg (hr.trans_le hrρ).le n))
+    (norm_mul_zpow_le_max_endpoints hr hrρ hρs) ?_
+  simpa only [max_self] using (laurentConvergesAt_iff.1 har).max (laurentConvergesAt_iff.1 has)
+
+/-- If the weighted coefficients are bounded above at both positive endpoints, the Gauss norm
+at each intermediate radius is at most the maximum of the endpoint norms. -/
+theorem laurentGaussNorm_le_max_endpoints (har : BddAbove (Set.range fun n ↦ ‖a n‖ * r ^ n))
+    (has : BddAbove (Set.range fun n ↦ ‖a n‖ * s ^ n))
+    (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) :
+    laurentGaussNorm ρ a ≤ max (laurentGaussNorm r a) (laurentGaussNorm s a) :=
+  laurentGaussNorm_le fun n ↦ (norm_mul_zpow_le_max_endpoints hr hrρ hρs n).trans
+    (max_le_max (le_laurentGaussNorm har n) (le_laurentGaussNorm has n))
+
+end Interpolation
+
 /-! ### Convolution at one radius -/
 
 section Convolution
+
+namespace IsConvolutionRing
+
+variable [NormedRing R] {S : Submodule R (ℤ → R)} [IsConvolutionRing S]
+
+/-- Multiplication by `t^m` scales the Gauss norm by `ρ^m` at any positive radius. -/
+@[simp↓]
+theorem laurentGaussNorm_monomial_mul {ρ : ℝ} (hρ : 0 < ρ) (m : ℤ) (f : S) :
+    laurentGaussNorm ρ ((monomial m 1 * f : S) : ℤ → R) =
+      ρ ^ m * laurentGaussNorm ρ (f : ℤ → R) := by
+  rw [laurentGaussNorm_def, laurentGaussNorm_def, Real.mul_iSup_of_nonneg (zpow_pos hρ m).le,
+    ← (Equiv.addRight m).iSup_comp (g := fun n ↦ ‖((monomial m 1 * f : S) : ℤ → R) n‖ * ρ ^ n)]
+  refine iSup_congr fun n ↦ ?_
+  simp only [Equiv.coe_addRight, coe_monomial_mul_apply, add_sub_cancel_right, one_mul,
+    zpow_add₀ hρ.ne']
+  rw [mul_comm (ρ ^ n), mul_left_comm]
+
+/-- The relative error of a lift of `t^q` is small precisely when the absolute error is
+strictly smaller than `ρ^q`. -/
+theorem laurentGaussNorm_monomial_mul_sub_one_lt_one_iff {ρ : ℝ} (hρ : 0 < ρ)
+    (u : S) (q : ℤ) :
+    laurentGaussNorm ρ ((monomial (-q) 1 * u - 1 : S) : ℤ → R) < 1 ↔
+      laurentGaussNorm ρ ((u - monomial q 1 : S) : ℤ → R) < ρ ^ q := by
+  have heq : monomial (-q) 1 * u - 1 = monomial (-q) 1 * (u - monomial q 1) := by
+    simp [mul_sub]
+  rw [heq, laurentGaussNorm_monomial_mul hρ, zpow_neg,
+    inv_mul_lt_iff₀ (zpow_pos hρ q), mul_one]
+
+end IsConvolutionRing
 
 variable [SeminormedRing R] {ρ : ℝ} {a b c : ℤ → R}
 
@@ -402,6 +487,36 @@ theorem mem_robbaCoeff_iff_eventually {a : ℤ → R} :
   · obtain ⟨l, hl, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1 h
     exact ⟨l, hl, fun ρ _ hlρ hρ ↦ hsub ⟨hlρ, hρ⟩⟩
 
+/-- At the outer boundary of the open unit annulus the Gauss norm of a bounded Robba
+series tends to the supremum of the coefficient norms. -/
+theorem tendsto_laurentGaussNorm_nhdsLT_one {a : ℤ → R}
+    (ha : a ∈ robbaCoeff R) (hb : BddAbove (Set.range fun n ↦ ‖a n‖)) :
+    Tendsto (fun ρ ↦ laurentGaussNorm ρ a) (𝓝[<] 1) (𝓝 (laurentGaussNorm 1 a)) := by
+  have h₁ : BddAbove (Set.range fun n ↦ ‖a n‖ * (1 : ℝ) ^ n) := by simpa using hb
+  have hc (n : ℤ) : Tendsto (fun ρ : ℝ ↦ ‖a n‖ * ρ ^ n) (𝓝[<] 1) (𝓝 (‖a n‖ * (1 : ℝ) ^ n)) :=
+    ((continuousAt_zpow₀ 1 n (Or.inl one_ne_zero)).continuousWithinAt.const_mul _)
+  have he := mem_robbaCoeff_iff_eventually.1 ha
+  refine tendsto_order.2 ⟨fun b hb' ↦ ?_, fun b hb' ↦ ?_⟩
+  · rw [laurentGaussNorm_def] at hb'
+    obtain ⟨n, hn⟩ := exists_lt_of_lt_ciSup hb'
+    filter_upwards [he, (hc n).eventually (lt_mem_nhds hn)] with ρ hρ h
+    exact h.trans_le (le_laurentGaussNorm hρ.bddAbove n)
+  · obtain ⟨c, hlow, hhigh⟩ := exists_between hb'
+    obtain ⟨r, hr, har⟩ := (Eventually.and (Ioo_mem_nhdsLT zero_lt_one) he).exists
+    -- Outside a finite set both endpoint weights are already bounded by c.
+    have hf : {n | ¬ ‖a n‖ * r ^ n < c}.Finite :=
+      (laurentConvergesAt_iff.1 har).eventually
+        (gt_mem_nhds ((laurentGaussNorm_nonneg 1 a).trans_lt hlow))
+    have hfin : ∀ᶠ ρ in 𝓝[<] (1 : ℝ), ∀ n ∈ {n | ¬ ‖a n‖ * r ^ n < c}, ‖a n‖ * ρ ^ n < c :=
+      hf.eventually_all.2 fun n _ ↦ (hc n).eventually
+        (gt_mem_nhds ((le_laurentGaussNorm h₁ n).trans_lt hlow))
+    filter_upwards [Ioo_mem_nhdsLT hr.2, hfin] with ρ hρ h
+    refine lt_of_le_of_lt (laurentGaussNorm_le fun n ↦ ?_) hhigh
+    by_cases hn : ‖a n‖ * r ^ n < c
+    · exact (norm_mul_zpow_le_max_endpoints hr.1 hρ.1.le hρ.2.le n).trans
+        (max_le hn.le ((le_laurentGaussNorm h₁ n).trans hlow.le))
+    · exact (h n hn).le
+
 /-- A property holding at every radius close enough to `1` holds at some positive radius. -/
 private theorem exists_pos_of_eventually {p : ℝ → Prop} (h : ∀ᶠ ρ in 𝓝[<] (1 : ℝ), p ρ) :
     ∃ ρ, 0 < ρ ∧ p ρ :=
@@ -560,6 +675,16 @@ variable [NormOneClass R]
 /-- Integral series have bounded coefficients. -/
 theorem integral_le_bounded : integral (robbaCoeff R) ≤ (bounded R).toSubring :=
   fun _ hf ↦ ⟨1, Set.forall_mem_range.2 (mem_integral.1 hf)⟩
+
+/-- The integral Robba ring acts on the bounded Robba ring by the natural inclusion. -/
+noncomputable instance : Algebra (integral (robbaCoeff R)) (bounded R) :=
+  (Subring.inclusion integral_le_bounded).toAlgebra
+
+/-- The inclusion into the bounded ring preserves the underlying Robba series. -/
+@[simp]
+theorem coe_algebraMap_integral (x : integral (robbaCoeff R)) :
+    (algebraMap (integral (robbaCoeff R)) (bounded R) x : RobbaRing R) = x.val :=
+  (rfl)
 
 end CommRing
 

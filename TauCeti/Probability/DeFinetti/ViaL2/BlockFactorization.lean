@@ -43,9 +43,9 @@ The tuples appearing in a product of disjoint-window block averages are exactly 
 factor `i` reads its own window, and the windows are ordered, so `window_lt_window` makes each
 tuple strictly monotone.
 
-*Averaging.* `prod_blockAverage_window_eq_expect` writes a product of disjoint-window block
-averages as a plain average over those tuples, so conditioning it on the tail returns the single
-common value. Meanwhile the same product converges in `L¹` to `∏ i, (tailConditionalMeasure ω).real
+*Averaging.* `prod_blockAverage_eq_smul_sum` writes a product of disjoint-window block averages
+as a plain average over those tuples, so conditioning it on the tail returns the single common
+value. Meanwhile the same product converges in `L¹` to `∏ i, (tailConditionalMeasure ω).real
 (B i)` by the disjoint-window convergence theorem in `ViaL2/WindowProduct.lean`.
 A constant sequence that converges must equal its limit, which is the factorization.
 
@@ -101,16 +101,6 @@ private theorem measurable_prod_indicator {r : ℕ} {B : Fin r → Set α}
 
 namespace Contractable
 
-/-- **Selection invariance for indicator blocks.** The `Fin r`-indexed indicator observable is a
-measurable function of the block, so `condExp_block_comp_tailProcess_ae_eq` applies to it. -/
-private theorem condExp_prod_indicator_ae_eq {μ : Measure Ω} [IsFiniteMeasure μ] {X : ℕ → Ω → α}
-    (hX : Contractable μ X) (hX_meas : ∀ n, Measurable (X n)) {r : ℕ} {k l : Fin r → ℕ}
-    (hk : StrictMono k) (hl : StrictMono l) {B : Fin r → Set α}
-    (hB : ∀ i, MeasurableSet (B i)) :
-    μ[fun ω => ∏ i, (B i).indicator (fun _ => (1 : ℝ)) (X (k i) ω) | tailProcess X]
-      =ᵐ[μ] μ[fun ω => ∏ i, (B i).indicator (fun _ => (1 : ℝ)) (X (l i) ω) | tailProcess X] :=
-  hX.condExp_block_comp_tailProcess_ae_eq hX_meas hk hl (measurable_prod_indicator hB)
-
 /-- **Constancy of the averaged product.** Every product of disjoint-window block averages of
 indicators has the same conditional expectation given the tail, namely that of the block product
 along `k`, since each tuple it averages over is a strictly monotone selection. -/
@@ -125,10 +115,12 @@ private theorem condExp_prod_blockAverage_disjointWindow_ae_eq {μ : Measure Ω}
   have hcard : c ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   set G : (Fin r → Fin (n + 1)) → Ω → ℝ :=
     fun js ω => ∏ i, (B i).indicator (fun _ => (1 : ℝ)) (X (window (n + 1) (i : ℕ) (js i : ℕ)) ω)
-  -- Every tuple is a strictly monotone selection, so all the terms share one conditional law.
+  -- Every tuple is a strictly monotone selection, and the indicator product is a measurable
+  -- function of the block, so all the terms share one conditional law.
   have hterm : ∀ js, μ[G js | tailProcess X]
       =ᵐ[μ] μ[fun ω => ∏ i, (B i).indicator (fun _ => (1 : ℝ)) (X (k i) ω) | tailProcess X] :=
-    fun js => hX.condExp_prod_indicator_ae_eq hX_meas (window_selection_strictMono js) hk hB
+    fun js => hX.condExp_block_comp_tailProcess_ae_eq hX_meas (window_selection_strictMono js) hk
+      (measurable_prod_indicator hB)
   have hsum : μ[∑ js, G js | tailProcess X] =ᵐ[μ] fun ω =>
       c * μ[fun ω => ∏ i, (B i).indicator (fun _ => (1 : ℝ)) (X (k i) ω) | tailProcess X] ω := by
     refine (condExp_finsetSum
@@ -139,7 +131,9 @@ private theorem condExp_prod_blockAverage_disjointWindow_ae_eq {μ : Measure Ω}
     rw [Finset.sum_apply, Finset.sum_congr rfl fun js hjs => hω js hjs]
     simp [hc, Finset.card_univ]
   calc _ =ᵐ[μ] μ[c⁻¹ • ∑ js, G js | tailProcess X] := by
-        rw [prod_blockAverage_disjointWindow_eq_smul_sum _ n]
+        refine .of_eq <| congrArg (μ[· | tailProcess X]) ?_
+        rw [prod_blockAverage_eq_smul_sum ℝ _ (fun i : Fin r => disjointWindow (i : ℕ) n)]
+        simp only [disjointWindow_apply, hc, G]
     _ =ᵐ[μ] c⁻¹ • μ[∑ js, G js | tailProcess X] := condExp_smul _ _ _
     _ =ᵐ[μ] _ := by
         filter_upwards [hsum] with ω hω
@@ -176,10 +170,10 @@ theorem condExp_blockIndicatorProd_strictMono_tailProcess_ae_eq_prod_directingMe
     fun n ω => ∏ i : Fin r, blockAverage (Y i) (disjointWindow (i : ℕ) n) ω with hP
   have hP_int : ∀ n, Integrable (P n) μ := by
     intro n
-    simp only [hP, prod_blockAverage_disjointWindow_eq_smul_sum Y n]
+    simp only [hP, prod_blockAverage_eq_smul_sum ℝ Y (fun i : Fin r => disjointWindow (i : ℕ) n),
+      disjointWindow_apply]
     exact (integrable_finsetSum' _ fun js _ =>
-      integrable_prod_indicator_comp (fun i => (hX_meas _).aemeasurable) hB).smul
-      (((Fintype.card (Fin r → Fin (n + 1)) : ℝ))⁻¹)
+      integrable_prod_indicator_comp (fun i => (hX_meas _).aemeasurable) hB).smul _
   have hconst : ∀ n, μ[P n | tailProcess X] =ᵐ[μ] μ[Z | tailProcess X] :=
     condExp_prod_blockAverage_disjointWindow_ae_eq hX hX_meas hk hB
   -- `L¹` convergence of the same product to `W`.

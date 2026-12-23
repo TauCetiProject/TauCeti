@@ -22,6 +22,10 @@ base-change homomorphism `WeierstrassCurve.Affine.pointMap : W(K) →+ W(L)` on 
 field extension `L/K`, and a coordinate descent lemma for points whose abscissa is already
 rational.
 
+The identification and its inverse fix each point
+(`WeierstrassCurve.Affine.Point.equivBaseChangeSelf_apply` and
+`WeierstrassCurve.Affine.Point.equivBaseChangeSelf_symm_apply`).
+
 `pointMap` is Mathlib's `WeierstrassCurve.Affine.Point.map` and is not a new construction: the
 only content is the alignment of `W` with `W⁄K`, which `baseChange_self` supplies and Mathlib's
 `AddEquiv.cast` transports along. It and `pointMap_some` were adapted, with the author's proofs,
@@ -79,6 +83,20 @@ the point group along `baseChange_self`. Point-group facts stated for `W⁄F`, t
 statements produce, are read on `W` itself through it. -/
 noncomputable def equivBaseChangeSelf : W.Point ≃+ (W⁄F).toAffine.Point :=
   AddEquiv.cast (M := fun W' : Affine F ↦ W'.Point) W.baseChange_self.symm
+
+variable {W} in
+/-- The identification with the trivial base change acts as the identity on points. -/
+theorem equivBaseChangeSelf_apply (P : W.Point) : equivBaseChangeSelf W P = P := by
+  -- Since `W⁄F` unfolds to `W`, the two point types agree definitionally.
+  rw [equivBaseChangeSelf, AddEquiv.cast_apply]
+  exact cast_eq _ P
+
+variable {W} in
+/-- The inverse identification with the trivial base change fixes every point. -/
+theorem equivBaseChangeSelf_symm_apply (P : (W⁄F).toAffine.Point) :
+    (equivBaseChangeSelf W).symm P = P :=
+  -- Since `W⁄F` unfolds to `W`, we can also view `P` as a point of `W`.
+  (equivBaseChangeSelf W).symm_apply_eq.mpr (equivBaseChangeSelf_apply (W := W) P).symm
 
 /-- **`equivBaseChangeSelf` keeps the coordinates of an affine point.** -/
 @[simp]

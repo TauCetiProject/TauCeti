@@ -38,10 +38,18 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   Kronecker-product definition and entry formula as the product over `τ` of the one-place Schur
   matrix entries.
 * `TauCeti.DualWeylModule.prodSchurMatrix_map`: base change along any ring homomorphism `φ`.
+* `TauCeti.DualWeylModule.map_prodSchurMatrix_mvPolynomialX`: `prodSchurMatrix μ z` is obtained by
+  evaluating the universal integer-polynomial multi-place Schur matrix at `z`.
+* `TauCeti.DualWeylModule.continuous_prodSchurMatrix`: continuity of `prodSchurMatrix μ` over any
+  topological commutative ring.
+* `TauCeti.DualWeylModule.conjTranspose_prodSchurMatrix`: conjugate transpose identity for
+  `prodSchurMatrix μ z` over any commutative star ring.
 * `TauCeti.DualWeylModule.prodSchurMatrix_one`, `TauCeti.DualWeylModule.prodSchurMatrix_mul`,
   `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_mul_eq_det_pow_smul`,
+  `TauCeti.DualWeylModule.prodSchurMatrix_eq_prod_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.prodSchurMatrix_smul`: identity, rectangular multiplicativity,
-  right-multiplication with full-column determinant factors, and factorwise homogeneity
+  right-multiplication with full-column determinant factors, full columns split off on both
+  sides, and factorwise homogeneity
   `∏ τ, t τ ^ (μ τ).card`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_diagonal`,
   `TauCeti.DualWeylModule.prodSchurMatrix_mulVec_evalVector_one_of_blockTriangular`,
@@ -53,6 +61,9 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
 * `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi`,
   `TauCeti.DualWeylModule.coe_prodSchurRep_apply`, and
   `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`: matrix formulas for `prodSchurRep`.
+* `TauCeti.DualWeylModule.coe_prodSchurRep_eq_submatrix`: full columns of the shapes are powers of
+  the determinants.
+* `TauCeti.DualWeylModule.prodSchurRep_map`: base change of `prodSchurRep`.
 * `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
   equals `prodSchurChar N μ e g`.
 
@@ -64,14 +75,15 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   **44** (1982), 207–278.
 
 Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur_apply_eq_prod`,
-`New.schur_map`, `New.schur_one`, `New.schur_mul_left`, `New.schur_mul_right`, `New.schur_smul`,
-`New.schur_diagonal`, `New.weylRep`, `New.weyl_character`) in `grh-lean`
+`New.schur_map`, `New.continuous_schur`, `New.schur_one`, `New.schur_mul_left`,
+`New.schur_mul_right`, `New.schur_smul`, `New.schur_diagonal`, `New.weylRep`,
+`New.weyl_character`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
-open Matrix
+open Matrix MvPolynomial
 
 namespace TauCeti
 
@@ -112,6 +124,47 @@ theorem prodSchurMatrix_map {S : Type*} [CommRing S] (μ : Φ → YoungDiagram) 
     (prodSchurMatrix μ z).map φ = prodSchurMatrix μ (fun τ ↦ (z τ).map φ) := by
   rw [prodSchurMatrix, map_kroneckerPi]
   simp only [prodSchurMatrix, schurMatrix_map]
+
+/-- **Integer polynomiality of multi-place Schur matrices.** The entries of `prodSchurMatrix μ z`
+are obtained by evaluating the universal integer-polynomial multi-place Schur matrix at the entries
+of `z`. -/
+theorem map_prodSchurMatrix_mvPolynomialX (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix μ fun τ ↦
+        Matrix.of fun b a ↦ (X (⟨τ, b, a⟩ : Σ τ : Φ, Fin (N' τ) × Fin (N τ)) :
+          MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (N τ)) ℤ)).map
+        (aeval fun ⟨τ, b, a⟩ ↦ z τ b a) =
+      prodSchurMatrix μ z := by
+  have h := prodSchurMatrix_map μ
+    (aeval (R := ℤ) fun ⟨τ, b, a⟩ ↦ z τ b a).toRingHom
+    (fun τ ↦ Matrix.of fun b a ↦ (X (⟨τ, b, a⟩ : Σ τ : Φ, Fin (N' τ) × Fin (N τ)) :
+      MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (N τ)) ℤ))
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
+  rw [h]
+  congr 1
+  ext τ b a
+  simp
+
+/-- **Continuity of multi-place Schur matrices.** Over any topological commutative ring,
+`prodSchurMatrix μ` depends continuously on the family of matrices `z`. -/
+theorem continuous_prodSchurMatrix [TopologicalSpace R] [IsTopologicalSemiring R]
+    (μ : Φ → YoungDiagram) :
+    Continuous (prodSchurMatrix (R := R) (N := N) (N' := N') μ) := by
+  refine continuous_pi fun T ↦ continuous_pi fun U ↦ ?_
+  simp only [prodSchurMatrix_apply]
+  have h : ∀ τ : Φ, Continuous (fun z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R ↦
+      schurMatrix (μ τ) (z τ) (T τ) (U τ)) := fun τ ↦
+    ((continuous_apply (U τ)).comp ((continuous_apply (T τ)).comp
+      (continuous_schurMatrix (R := R) (N := N τ) (N' := N' τ) (μ τ)))).comp (continuous_apply τ)
+  fun_prop
+
+/-- The conjugate transpose of a multi-place Schur matrix is the transpose of the multi-place Schur
+matrix of the entrywise conjugate family, over any commutative star ring `R`. -/
+theorem conjTranspose_prodSchurMatrix [StarRing R] (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix μ z)ᴴ = (prodSchurMatrix μ (fun τ ↦ (z τ).map star))ᵀ := by
+  simp only [prodSchurMatrix_def, conjTranspose_kroneckerPi, transpose_kroneckerPi,
+    conjTranspose_schurMatrix]
 
 /-- The multi-place Schur matrix of the identity family is the identity matrix. -/
 @[simp]
@@ -157,6 +210,24 @@ theorem submatrix_prodSchurMatrix_mul_eq_det_pow_smul [DecidableEq Φ] {d : Φ �
   ext τ T U
   exact congrFun (congrFun (submatrix_schurMatrix_mul_eq_det_pow_smul (hμ τ) (hν τ) (h τ)
     (z τ) (g τ)) T) U
+
+/-- **Full columns of a multi-place Schur matrix.** If each `ν τ` is `μ τ` with `d τ` columns of the
+full height `N τ` prepended, both with at most `N τ` rows, then the Schur matrix of a family `g` of
+square matrices for `ν` is `∏ τ, det (g τ) ^ d τ` times that for `μ`, the tableaux being matched by
+deleting the full columns. -/
+theorem prodSchurMatrix_eq_prod_det_pow_smul_submatrix {d : Φ → ℕ} {μ ν : Φ → YoungDiagram}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ, ∀ i < N τ, (ν τ).rowLen i = (μ τ).rowLen i + d τ)
+    (g : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) R) :
+    prodSchurMatrix ν g = (∏ τ, (g τ).det ^ d τ) • (prodSchurMatrix μ g).submatrix
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ))
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) := by
+  ext T U
+  simp only [prodSchurMatrix_apply, Matrix.smul_apply, submatrix_apply, smul_eq_mul,
+    ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [schurMatrix_eq_det_pow_smul_submatrix (hμ τ) (hν τ) (h τ)]
+  simp
 
 /-- Factorwise homogeneity of `prodSchurMatrix`: scaling the `τ`-th matrix by `t τ` scales
 `prodSchurMatrix` by `∏ τ, t τ ^ (μ τ).card`. -/
@@ -248,6 +319,33 @@ theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : 
       (∏ τ : Φ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R)) •
         prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) := by
   simp only [coe_prodSchurRep_eq_kroneckerPi, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
+
+/-- **Full columns are powers of the determinant.** If each `ν τ` is `μ τ` with `d τ` columns of the
+full height `N τ` prepended, both with at most `N τ` rows, then `prodSchurRep ν e` is
+`prodSchurRep μ (e + d)`, the tableaux being matched by deleting the full columns. -/
+theorem coe_prodSchurRep_eq_submatrix [DecidableEq Φ] {d : Φ → ℕ} {μ ν : Φ → YoungDiagram}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ, ∀ i < N τ, (ν τ).rowLen i = (μ τ).rowLen i + d τ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (ν τ))] (e : Φ → ℤ) (g : ∀ τ, GL (Fin (N τ)) R) :
+    (prodSchurRep ν e g).val = (prodSchurRep μ (fun τ ↦ e τ + d τ) g).val.submatrix
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ))
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) := by
+  rw [coe_prodSchurRep_apply, coe_prodSchurRep_apply,
+    prodSchurMatrix_eq_prod_det_pow_smul_submatrix hμ hν h, smul_smul, submatrix_smul,
+    ← Finset.prod_mul_distrib]
+  simp only [_root_.zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val,
+    GeneralLinearGroup.val_det_apply, Pi.smul_apply]
+
+/-- `prodSchurRep` commutes with base change along any ring homomorphism `φ : R →+* S`. -/
+theorem prodSchurRep_map {S : Type*} [CommRing S] [DecidableEq Φ] (μ : Φ → YoungDiagram)
+    (e : Φ → ℤ) [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (φ : R →+* S)
+    (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
+    prodSchurRep μ e (fun τ ↦ GeneralLinearGroup.map φ (g τ)) =
+      GeneralLinearGroup.map φ (prodSchurRep μ e g) := by
+  apply Units.ext
+  simp only [coe_prodSchurRep_eq_kroneckerPi, schurRep_map, GeneralLinearGroup.val_map_apply,
+    map_kroneckerPi]
 
 /-- Evaluating `prodSchurRep` on a single-coordinate group element `Pi.mulSingle τ₀ k` gives a
 Kronecker product equal to `1` at every place `τ ≠ τ₀` and `schurRep (μ τ₀) (e τ₀) k` at `τ₀`. -/

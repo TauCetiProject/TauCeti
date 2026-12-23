@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.Topology.Algebra.MulAction.Orbit
 import TauCeti.Topology.Maps.OpenQuotient
@@ -68,11 +69,6 @@ theorem isConstructible_orbit {S : Scheme.{u}} (G : Over S) {X : Over S} [MonObj
     [LocallyOfFiniteType G.hom] [CompactSpace G.left] [IsLocallyNoetherian X.left]
     [CompactSpace X.left] (x : 𝟙_ (Over S) ⟶ X) :
     IsConstructible (orbit G x) := by
-  have : LocallyOfFiniteType ((orbitMap G x).left ≫ X.hom) := by
-    rw [Over.w]
-    infer_instance
-  have : LocallyOfFiniteType (orbitMap G x).left :=
-    locallyOfFiniteType_of_comp (orbitMap G x).left X.hom
   have h : orbit G x = Set.range (orbitMap G x).left := Set.ext (mem_orbit G x)
   simpa [h] using (orbitMap G x).left.isConstructible_image IsConstructible.univ
 
@@ -91,11 +87,10 @@ theorem exists_orbitMap_left_apply_eq_smul_left_apply (x : 𝟙_ (Over (Spec (.o
     {c : G.left} (hc : IsClosed {c}) (a : (𝟙_ (Over (Spec (.of k)))).left) :
     ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, (orbitMap G x).left c = (g • x).left a := by
   let g : 𝟙_ (Over (Spec (.of k))) ⟶ G :=
-    Over.homMk (U := 𝟙_ _) (V := G) (pointOfClosedPoint G.hom c hc)
-      (pointOfClosedPoint_comp G.hom c _)
+    TauCeti.RationalPoint.pointOfClosedPoint c hc
   refine ⟨g, ?_⟩
   rw [← left_comp_orbitMap_left, Scheme.Hom.comp_apply]
-  exact congrArg _ (pointOfClosedPoint_apply G.hom c hc a).symm
+  exact congrArg _ (TauCeti.RationalPoint.pointOfClosedPoint_apply (A := G) c hc a).symm
 
 /-- Over an algebraically closed field, with `G` locally of finite type, the closed points of the
 geometric orbit of `x` are exactly the points underlying its translates by rational points of

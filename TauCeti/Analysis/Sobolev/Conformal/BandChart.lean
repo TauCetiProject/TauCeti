@@ -50,7 +50,9 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   This coefficient is `β(φ)` times the one for the cutoff `1`, plus a term that only reads the
   value of a jet and involves the derivative of `β`
   (`TauCeti.ConformalBandChart.transferCoeff_apply_eq_smul_add`), so where `β` is `1` to first
-  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`).
+  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`),
+  and where `β` vanishes to first order it vanishes
+  (`TauCeti.ConformalBandChart.transferCoeff_eq_zero_of_eq_zero`).
   The weight enters it only through the factor `r √ρ` in front of the value of a jet, and the
   coefficient field of a first-order operator on the conformal jets of `ρ` only through the factor
   `ρ^(-1/2)` in front of its zeroth-order part, so their composite does not depend on the weight
@@ -233,6 +235,42 @@ theorem exists_fderiv_chart_eq_zero_one (ζ : ℝ × ℝ) :
     calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
       _ = r⁻¹ := by field_simp
 
+/-- **The derivative of the chart has a bounded inverse along `(1, 0)`.** It is multiplication by
+`a + i b`, so it commutes with the rotation `(u, v) ↦ (v, -u)`: the rotation of the preimage `y` of
+`(0, 1)` from `TauCeti.ConformalBandChart.exists_fderiv_chart_eq_zero_one`, of the same norm, is a
+preimage of `(1, 0)`. -/
+theorem exists_fderiv_chart_eq_one_zero (ζ : ℝ × ℝ) :
+    ∃ y : ℝ × ℝ, fderiv ℝ Φ.chart ζ y = (1, 0) ∧ ‖y‖ ≤ (Φ.scale ζ)⁻¹ := by
+  obtain ⟨y, hy, hyr⟩ := Φ.exists_fderiv_chart_eq_zero_one ζ
+  refine ⟨(y.2, -y.1), ?_, ?_⟩
+  · have hsplit (u : ℝ × ℝ) : u = u.1 • ((1 : ℝ), (0 : ℝ)) + u.2 • ((0 : ℝ), (1 : ℝ)) := by
+      ext <;> simp
+    rw [hsplit y, map_add, map_smul, map_smul, Φ.fderiv_chart_zero_one] at hy
+    rw [hsplit (y.2, -y.1), map_add, map_smul, map_smul, Φ.fderiv_chart_zero_one]
+    obtain ⟨hy₁, hy₂⟩ := Prod.ext_iff.1 hy
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at hy₁ hy₂
+    ext <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;>
+      linarith
+  · rwa [Prod.norm_def, norm_neg, max_comm, ← Prod.norm_def]
+
+/-- **The derivative of the chart is onto, with a bounded inverse.** Every vector `e` is the image
+under `dφ(ζ)` of a vector of norm at most `2 ‖e‖ / r(ζ)`: combine the preimages of `(1, 0)` and
+`(0, 1)`. -/
+theorem exists_fderiv_chart_eq (ζ e : ℝ × ℝ) :
+    ∃ y : ℝ × ℝ, fderiv ℝ Φ.chart ζ y = e ∧ ‖y‖ ≤ 2 * ‖e‖ / Φ.scale ζ := by
+  have hr := Φ.scale_pos ζ
+  obtain ⟨y₁, hy₁, hy₁r⟩ := Φ.exists_fderiv_chart_eq_one_zero ζ
+  obtain ⟨y₂, hy₂, hy₂r⟩ := Φ.exists_fderiv_chart_eq_zero_one ζ
+  refine ⟨e.1 • y₁ + e.2 • y₂, ?_, ?_⟩
+  · rw [map_add, map_smul, map_smul, hy₁, hy₂]
+    ext <;> simp
+  · calc ‖e.1 • y₁ + e.2 • y₂‖ ≤ ‖e.1‖ * (Φ.scale ζ)⁻¹ + ‖e.2‖ * (Φ.scale ζ)⁻¹ := by
+          refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul] <;> gcongr
+      _ ≤ ‖e‖ * (Φ.scale ζ)⁻¹ + ‖e‖ * (Φ.scale ζ)⁻¹ := by
+          gcongr
+          exacts [norm_fst_le e, norm_snd_le e]
+      _ = 2 * ‖e‖ / Φ.scale ζ := by ring
+
 /-- **An upper bound on the weighted conformal scale.** If the area factor `ρ r(ζ)²` of a metric
 `ρ (ds² + dt²)` read in the chart is at most `c²`, with `c ≥ 0`, then its weighted conformal scale
 `r(ζ) √ρ` is at most `c`. -/
@@ -242,6 +280,16 @@ theorem scale_mul_sqrt_le_of_mul_sq_le {ζ : ℝ × ℝ} {ρ c : ℝ} (hc : 0 �
         rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (Φ.scale_pos ζ).le, mul_comm]
     _ ≤ √(c ^ 2) := Real.sqrt_le_sqrt h
     _ = c := Real.sqrt_sq hc
+
+/-- **An upper bound on the area factor.** If the weighted conformal scale `r(ζ) √ρ` of a metric
+`ρ (ds² + dt²)` read in the chart is at most `c`, then its area factor `ρ r(ζ)²` is at most `c²`.
+This is the converse of `scale_mul_sqrt_le_of_mul_sq_le`. -/
+theorem mul_sq_scale_le_sq_of_scale_mul_sqrt_le {ζ : ℝ × ℝ} {ρ c : ℝ}
+    (h : Φ.scale ζ * √ρ ≤ c) : ρ * Φ.scale ζ ^ 2 ≤ c ^ 2 := by
+  rcases le_or_gt 0 ρ with hρ | hρ
+  · calc ρ * Φ.scale ζ ^ 2 = (Φ.scale ζ * √ρ) ^ 2 := by rw [mul_pow, Real.sq_sqrt hρ, mul_comm]
+      _ ≤ c ^ 2 := pow_le_pow_left₀ (mul_nonneg (Φ.scale_pos ζ).le (Real.sqrt_nonneg _)) h 2
+  · exact (mul_nonpos_of_nonpos_of_nonneg hρ.le (sq_nonneg _)).trans (sq_nonneg c)
 
 section Weighted
 
@@ -286,6 +334,22 @@ theorem norm_fderiv_comp_chart_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
     _ ≤ (a * B) * (2 * Φ.scale ζ) :=
         mul_le_mul hB (Φ.norm_fderiv_chart_le ζ) (norm_nonneg _) ((norm_nonneg _).trans hB)
     _ = 2 * B * (Φ.scale ζ * a) := by ring
+
+/-- **The derivative is bounded by the derivative in the chart.** The derivative of a map `w`
+differentiable at `φ(ζ)` is at most twice the derivative of `w ∘ φ` at `ζ` divided by the conformal
+scale `r(ζ)`: every vector `v` is the image under `dφ(ζ)` of a vector of norm at most
+`2 ‖v‖ / r(ζ)`. -/
+theorem norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (Φ.chart ζ)) :
+    ‖fderiv ℝ w (Φ.chart ζ)‖ ≤ 2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / Φ.scale ζ := by
+  have hr := Φ.scale_pos ζ
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  obtain ⟨y, hy, hyr⟩ := Φ.exists_fderiv_chart_eq ζ v
+  calc ‖fderiv ℝ w (Φ.chart ζ) v‖ = ‖fderiv ℝ (w ∘ Φ.chart) ζ y‖ := by
+        rw [← hy, ← ContinuousLinearMap.comp_apply, ← fderiv_comp ζ hw (Φ.differentiable_chart ζ)]
+    _ ≤ ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * ‖y‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * (2 * ‖v‖ / Φ.scale ζ) := by gcongr
+    _ = 2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / Φ.scale ζ * ‖v‖ := by ring
 
 end Weighted
 
@@ -464,15 +528,16 @@ theorem eLpNorm_inv_smul_comp_bandCoord {h : ℝ × ℝ → W}
 `Lᵖ` function on the strip. -/
 theorem memLp_smul_comp_chart {g : ℝ × ℝ → W} (hg : MemLp g p μ) :
     MemLp (fun ζ ↦ a ζ • g (Φ.chart ζ)) p StripSobolev.stripMeasure := by
-  rw [memLp_iff, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
-  exact hg
+  rw [memLp_iff_eLpNorm_of_ne_zero ha.ne_zero, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
+  exact hg.eLpNorm_lt_top
 
 /-- Reading an `Lᵖ` function on the strip in the band coordinates and dividing by an `Lᵖ` scale
 gives an `Lᵖ(μ)` function on `U`. -/
 theorem memLp_inv_smul_comp_bandCoord {h : ℝ × ℝ → W} (hh : MemLp h p StripSobolev.stripMeasure) :
     MemLp (fun z ↦ (a (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) p μ := by
-  rw [memLp_iff, ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
-  exact hh
+  rw [memLp_iff_eLpNorm_of_ne_zero ha.ne_zero,
+    ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
+  exact hh.eLpNorm_lt_top
 
 variable [Fact (1 ≤ p)]
 
@@ -765,6 +830,15 @@ theorem transferCoeff_eq_of_eq_one {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ
   rw [transferCoeff_apply_eq_smul_add, h1, h0]
   simp
 
+/-- Where a cutoff `β` vanishes to first order, at `φ(ζ)`, the jet coefficient of the transfer with
+`β` at `ζ` vanishes. -/
+theorem transferCoeff_eq_zero_of_eq_zero {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (h0 : β (Φ.chart ζ) = 0)
+    (h0' : fderiv ℝ β (Φ.chart ζ) = 0) :
+    Φ.transferCoeff (V := V) ρ β ζ = 0 := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [transferCoeff_apply_eq_smul_add, h0, h0']
+  simp
+
 /-- **Changing the weight does not change an operator read along the chart.** Let `w = φ(ζ)`. The
 coefficient field `∂s + A ∂t + k L` of a first-order operator on conformal jets, composed with the
 jet coefficient of the transfer for the weight `ρ`, only sees the weight through the product
@@ -949,6 +1023,22 @@ theorem continuous_transferCoeff {ρ β : ℝ × ℝ → ℝ} (hβ : ContDiff �
   unfold transferCoeff
   simp only [hκeq]
   fun_prop (disch := first | exact hr0 | exact hr0 _)
+
+/-- For an open set `S` of the plane, a weight `ρ` continuous on `S` and a continuous cutoff `β`
+supported in `S` away from the center of the chart, `√ρ β` read in the chart is continuous. This is
+the continuity hypothesis of `continuous_transferCoeff`. -/
+theorem continuous_sqrt_chart_mul {S : Set (ℝ × ℝ)} {ρ β : ℝ × ℝ → ℝ} (hS : IsOpen S)
+    (hρ : ContinuousOn ρ S) (hβ : Continuous β) (hβS : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ S) :
+    Continuous fun ζ ↦ √(ρ (Φ.chart ζ)) * β (Φ.chart ζ) := by
+  refine continuous_iff_continuousAt.2 fun ζ ↦
+    ContinuousAt.comp (g := fun w ↦ √(ρ w) * β w) ?_ Φ.continuous_chart.continuousAt
+  by_cases hw : Φ.chart ζ ∈ S
+  · exact (Real.continuous_sqrt.continuousAt.comp
+      (hρ.continuousAt (hS.mem_nhds hw))).mul hβ.continuousAt
+  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβS _ h (Φ.chart_ne_center ζ))
+    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
+    simp [hy]
 
 end Jet
 

@@ -10,6 +10,9 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.Coset.Card
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.FieldTheory.Minpoly.DegreeBound
+import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
 # Artin–Schreier extensions
@@ -18,14 +21,16 @@ A root of `X ^ p - X - u` in characteristic `p` generates a Galois extension who
 automorphisms translate the root by elements of the prime field. If `u` is not of the
 form `w ^ p - w` in the base field, the extension has degree `p` and its Galois group
 is the additive group of `ZMod p`. Moreover `X ^ p - X - u` is irreducible exactly when `u` is
-not of this form. This supplies the field-theoretic input for the ramification theory of
-Artin–Schreier covers.
+not of this form. Since `X ^ p - X - u` is separable, a root in a normal extension that is fixed
+by every automorphism lies in the base field
+(`TauCeti.ArtinSchreier.mem_range_algebraMap_of_fixed`).
+This supplies the field-theoretic input for the ramification theory of Artin–Schreier covers.
 
 ## References
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Proposition 3.7.8.
-* Mathlib: `Subfield.splits_bot` and `IsGalois.card_aut_eq_finrank`.
+* Mathlib: `Polynomial.splits_X_pow_char_sub_X` and `IsGalois.card_aut_eq_finrank`.
 * Mathlib: `irreducible_X_pow_sub_C_of_prime` (`Mathlib/FieldTheory/KummerPolynomial.lean`), whose
   proof is adapted for `irreducible_X_pow_sub_X_sub_C`.
 -/
@@ -49,13 +54,6 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 variable {p : ℕ} [Fact p.Prime]
 variable {u : K}
 
-private theorem monic_polynomial (u : K) : (X ^ p - X - C u : K[X]).Monic := by
-  have h : (X + C u).degree < ↑p := by
-    rw [degree_X_add_C]
-    exact_mod_cast (Fact.out : p.Prime).one_lt
-  convert monic_X_pow_sub h using 1
-  ring
-
 section Root
 
 -- `y` is a root of `X ^ p - X - u` in `L`, a field extension of `K`.
@@ -63,7 +61,7 @@ variable {y : L} (hy : y ^ p - y = algebraMap K L u)
 include hy
 
 private theorem integral_root : IsIntegral K y := by
-  refine ⟨X ^ p - X - C u, monic_polynomial u, ?_⟩
+  refine ⟨X ^ p - X - C u, monic_X_pow_sub_X_sub_C u (Fact.out : p.Prime).one_lt, ?_⟩
   simp [hy]
 
 omit [Fact p.Prime] in
@@ -154,6 +152,17 @@ theorem translationHom_eq_of_same_u {z : L} (hz : z ^ p - z = algebraMap K L u) 
   simp only [ZMod.castHom_apply]
   linear_combination h
 
+omit [Fact p.Prime] in
+/-- In a normal extension `L / K`, a root of the Artin–Schreier polynomial `X ^ p - X - u` that is
+fixed by every automorphism of `L` over `K` lies in `K`: the polynomial is separable. -/
+theorem mem_range_algebraMap_of_fixed [Normal K L] (hfix : ∀ σ : Gal(L/K), σ y = y) :
+    y ∈ Set.range (algebraMap K L) := by
+  refine mem_range_algebraMap_of_isSeparable_of_fixed ?_ hfix
+  refine (separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : K) (-1) (-u) dvd_rfl
+    (by simp)).of_dvd (minpoly.dvd K _ ?_)
+  simp only [map_one, one_mul, map_neg, aeval_add, aeval_C, aeval_X_pow, aeval_X, neg_mul]
+  linear_combination hy
+
 variable (hgen : K⟮y⟯ = ⊤)
 include hgen
 
@@ -189,7 +198,8 @@ theorem isSplittingField : IsSplittingField K L (X ^ p - X - C u) := by
     rw [← IntermediateField.top_toSubalgebra, ← hgen,
       IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hint.isAlgebraic]
     apply Algebra.adjoin_mono
-    rw [Set.singleton_subset_iff, mem_rootSet_of_ne (monic_polynomial u).ne_zero]
+    rw [Set.singleton_subset_iff,
+      mem_rootSet_of_ne (monic_X_pow_sub_X_sub_C u (Fact.out : p.Prime).one_lt).ne_zero]
     simp [hy]
   · refine top_unique fun x _ ↦ ?_
     obtain ⟨r, rfl⟩ := algebraMap_surjective_of_eq_zero hy hgen hp x
@@ -290,17 +300,12 @@ theorem irreducible_X_pow_sub_X_sub_C (hu : ∀ w : K, w ^ p - w ≠ u) :
     Irreducible (X ^ p - X - C u : K[X]) := by
   rcases CharP.char_is_prime_or_zero K p with hp | hp
   · have := Fact.mk hp
-    have hne := (monic_polynomial (p := p) u).ne_zero
     have hdeg : (X ^ p - X - C u : K[X]).natDegree = p := by
-      rw [natDegree_sub_C, natDegree_X_pow_sub_X (Fact.out : p.Prime).one_lt]
-    have hnu : ¬ IsUnit (X ^ p - X - C u : K[X]) := by
-      rw [isUnit_iff_degree_eq_zero, degree_eq_natDegree hne, hdeg, Nat.cast_eq_zero]
-      exact (Fact.out : p.Prime).ne_zero
-    obtain ⟨g, hg, hgf⟩ := WfDvdMonoid.exists_irreducible_factor hnu hne
-    suffices hg' : g.natDegree = p from
-      (associated_of_dvd_of_natDegree_le hgf hne (hdeg.trans hg'.symm).le).irreducible hg
-    have : Fact (Irreducible g) := ⟨hg⟩
-    rw [← AdjoinRoot.powerBasis_dim hg.ne_zero, ← (AdjoinRoot.powerBasis hg.ne_zero).finrank]
+      rw [natDegree_sub_C, natDegree_X_pow_sub_X hp.one_lt]
+    apply irreducible_of_finrank_adjoinRoot (by rw [hdeg]; exact hp.pos)
+    intro g hg hgf
+    rw [hdeg]
+    let : Fact (Irreducible g) := ⟨hg⟩
     exact finrank_eq (root_pow_sub_root_of_dvd hgf) (IntermediateField.adjoin_root_eq_top g) hu
   · exact absurd (by simp [hp]) (hu (1 - u))
 

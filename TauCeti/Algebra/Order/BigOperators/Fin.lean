@@ -10,6 +10,10 @@ public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
+public import Mathlib.Order.Monotone.Monovary
+public import Mathlib.Algebra.Order.Ring.Defs
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
@@ -31,6 +35,12 @@ by the product of the whole family. In the same way, a monotone sequence of term
 bounds the `(n - i)`-th power of its `i`-th term, the length of the tail it starts, by the product
 of the whole sequence. So if that product is at most `B ^ k`, every term starting a tail of at
 least `k` terms is at most `B`.
+
+Padding two samples with the same observations adds the same amount to both sums, so
+monovariance of the sums of two functions over samples of one size passes to all smaller sizes.
+
+In comparisons with the path graph, the squared difference across each edge bounds the sum
+of the squared consecutive gaps it crosses when the vertices are ordered by value.
 
 ## Main results
 
@@ -54,6 +64,10 @@ least `k` terms is at most `B`.
   `cᵢ ^ (n - i) ≤ ∏ⱼ cⱼ`.
 * `Fin.le_of_prod_le_pow_of_monotone`: if moreover `∏ⱼ cⱼ ≤ B ^ k` with `0 ≤ B` and `k ≠ 0`, then
   `cᵢ ≤ B` whenever `i + k ≤ n`.
+* `Fin.monovary_sum_of_le`: if the sums of `f` and `g` over samples of size `m` vary together,
+  so do their sums over samples of every size `n ≤ m`.
+* `Monotone.sum_sq_succ_sub_castSucc_le` shows that for monotone `g`, the sum of squared
+  consecutive gaps from `i` to `j` is at most `(g i - g j) ^ 2`.
 -/
 
 public section
@@ -230,4 +244,67 @@ theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrd
         rw [filter_true_of_mem fun k _ ↦ k.isLt]
     _ ≤ _ := hM
 
+/-- Monovariance of the sums of two functions over samples of size `m` gives monovariance over
+samples of every smaller size `n`: both samples are padded with the same `m - n` observations,
+which adds the same amount to each sum. -/
+theorem monovary_sum_of_le {X A B : Type*} [AddCommMonoid A] [PartialOrder A]
+    [IsOrderedCancelAddMonoid A] [AddCommMonoid B] [PartialOrder B] [IsOrderedCancelAddMonoid B]
+    {f : X → A} {g : X → B} {m n : ℕ} (hnm : n ≤ m)
+    (h : Monovary (fun x : Fin m → X ↦ ∑ i, f (x i)) (fun x : Fin m → X ↦ ∑ i, g (x i))) :
+    Monovary (fun x : Fin n → X ↦ ∑ i, f (x i)) (fun x : Fin n → X ↦ ∑ i, g (x i)) := by
+  intro x y hxy
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp at hxy
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnm
+  have hpad := h (i := Fin.append x fun _ : Fin k ↦ x ⟨0, hn⟩)
+    (j := Fin.append y fun _ : Fin k ↦ x ⟨0, hn⟩)
+  simpa [Fin.sum_univ_add] using hpad (by simpa [Fin.sum_univ_add] using hxy)
+
+/-- For a sequence `a` of size `n + 2` starting with a nonnegative entry and with its last
+entry at least its penultimate entry, if `(a 0 * ∏ j, a j) ^ 2 < δ ^ (n + 3)` for nonnegative
+`δ`, some reverse pair among the first `n + 1` terms has product less than `δ`. -/
+theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [LinearOrder R]
+    [ZeroLEOneClass R] [PosMulMono R] {n : ℕ} {a : Fin (n + 2) → R}
+    (hlast : a (0 : Fin (n + 1)).rev.castSucc ≤ a (Fin.last (n + 1))) (ha : 0 ≤ a 0)
+    {δ : R} (hδ : 0 ≤ δ) (hsmall : (a 0 * ∏ j, a j) ^ 2 < δ ^ (n + 3)) :
+    ∃ i : Fin (n + 1), i ≤ i.rev ∧ a i.castSucc * a i.rev.castSucc < δ := by
+  have : MulPosMono R := PosMulMono.toMulPosMono
+  by_contra! h
+  have hpair (i : Fin (n + 1)) : δ ≤ a i.castSucc * a i.rev.castSucc := by
+    rcases le_total i i.rev with hi | hi
+    · exact h i hi
+    · simpa only [Fin.rev_rev, mul_comm] using h i.rev (by simpa only [Fin.rev_rev] using hi)
+  have hp : δ ^ (n + 1) ≤ (∏ i : Fin (n + 1), a i.castSucc) ^ 2 := by
+    have H := Finset.prod_le_prod₀ (s := Finset.univ) (fun _ _ ↦ hδ) (fun i _ ↦ hpair i)
+    have hr : (∏ i : Fin (n + 1), a i.rev.castSucc) = ∏ i : Fin (n + 1), a i.castSucc :=
+      Equiv.prod_comp Fin.revPerm (fun i : Fin (n + 1) ↦ a i.castSucc)
+    simpa [Finset.prod_mul_distrib, hr, pow_two] using H
+  have hends : δ ≤ a 0 * a (Fin.last (n + 1)) := by
+    refine (hpair 0).trans ?_
+    simpa only [Fin.castSucc_zero] using mul_le_mul_of_nonneg_left hlast ha
+  apply hsmall.not_ge
+  calc
+    δ ^ (n + 3) = δ ^ 2 * δ ^ (n + 1) := by rw [← pow_add]; congr 1; omega
+    _ ≤ (a 0 * a (Fin.last (n + 1))) ^ 2 * (∏ i : Fin (n + 1), a i.castSucc) ^ 2 :=
+      mul_le_mul (pow_le_pow_left₀ hδ hends _) hp (pow_nonneg hδ _) (pow_nonneg (hδ.trans hends) _)
+    _ = (a 0 * ∏ i, a i) ^ 2 := by rw [Fin.prod_univ_castSucc a, ← mul_pow]; congr 1; ac_rfl
+
 end Fin
+
+open Finset in
+/-- For a nondecreasing sequence, the sum of the squares of the consecutive differences between
+two indices is at most the square of the difference of the values at these indices. -/
+theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder R] [IsOrderedRing R]
+    {m : ℕ} {g : Fin (m + 1) → R} (hg : Monotone g) (i j : Fin (m + 1)) :
+    ∑ k : Fin m with i ≤ k.castSucc ∧ k.succ ≤ j, (g k.succ - g k.castSucc) ^ 2 ≤
+      (g i - g j) ^ 2 := by
+  rcases lt_or_ge i j with hij | hij
+  · obtain ⟨a, rfl⟩ := Fin.exists_castSucc_eq.mpr (hij.trans_le (Fin.le_last _)).ne
+    obtain ⟨b, rfl⟩ := Fin.exists_succ_eq.mpr ((Fin.zero_le _).trans_lt hij).ne'
+    have hab := Fin.castSucc_lt_succ_iff.mp hij
+    simp only [Fin.castSucc_le_castSucc_iff, Fin.succ_le_succ_iff, filter_le_le_eq_Icc]
+    refine (sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hg k.castSucc_le_succ)).trans ?_
+    rw [Fin.sum_Icc_sub hab g, ← neg_sub, neg_sq]
+  · refine (sum_eq_zero fun k hk ↦ ?_).trans_le (pow_nonneg (sub_nonneg.2 (hg hij)) 2)
+    obtain ⟨_, h₁, h₂⟩ := mem_filter.mp hk
+    exact (Fin.castSucc_lt_succ.not_ge (h₂.trans (hij.trans h₁))).elim

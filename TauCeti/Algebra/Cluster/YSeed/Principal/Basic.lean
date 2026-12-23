@@ -58,7 +58,7 @@ theorem toExtendedMatrix_principalYSeed :
     B.principalYSeed.toExtendedMatrix = B.principalExtension := by
   ext : 1
   · ext (i | i) k <;>
-      simp [principalExtension_matrix, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+      simp [principalExtension_matrix, Matrix.one_apply, Finsupp.single_apply]
   · simp
 
 /-- Every frozen column of a principal matrix pattern has finite support, even with infinitely
@@ -79,6 +79,13 @@ theorem toTropicalYSeed_principalExtension_mutationWord (w : List K)
         B.principalYSeed.mutationWord w := by
   apply YSeed.toExtendedMatrix_injective
   simp
+
+/-- Reading the initial principal extension recovers the principal tropical seed. -/
+@[simp]
+theorem toTropicalYSeed_principalExtension (h : B.principalExtension.HasFiniteFrozenColumnSupport) :
+    B.principalExtension.toTropicalYSeed h = B.principalYSeed := by
+  simpa only [mutationWord_nil, YSeed.mutationWord_nil] using
+    B.toTropicalYSeed_principalExtension_mutationWord [] (by simpa only [mutationWord_nil] using h)
 
 /-- A normalized principal coefficient has the finitely supported exponent vector obtained by
 reading the corresponding frozen column along the same mutation word. -/

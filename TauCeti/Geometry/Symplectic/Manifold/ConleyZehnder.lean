@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.FrameTrivialization
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Maslov
 public import TauCeti.Geometry.Symplectic.ConleyZehnder.FrameChange
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
@@ -75,6 +76,16 @@ index of the capped orbit, which grades the generators of the capped Floer compl
   square, with change of frame a loop on every segment and constant along the far edge, give the
   same index.
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_comp_eq`: independence of the frame over a cap.
+* `TauCeti.SmoothTwoForm.framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply`,
+  `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft`: for
+  a frame `χ(t) = Φ(t) ∘ Ψ(t)` written relative to a family `Φ` with `Φ(0) = 1`, the path read in
+  `χ` is the propagator of the trivialized coefficient `S(t) = -Ψ(t)⁻¹ Ψ'(t)`
+  (`TauCeti.trivializedCoeff`), and the index read in `χ` is the index of that propagator.
+* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_reparam`: reading a family reparametrized by a
+  map of the unit interval fixing its endpoints in the reparametrized frame gives the same index.
+  The reparametrized family is again a family along the reparametrized curve
+  (`TauCeti.SmoothTwoForm.continuous_family_reparam`,
+  `TauCeti.SmoothTwoForm.eval₂_family_reparam`).
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_comp_symm`: along the reversed loop, in the
   reversed frame, the family `Φ'(t) = Φ(1 - t) Φ(1)⁻¹` has the opposite index.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame`: existence of symplectic frames,
@@ -158,6 +169,12 @@ theorem apply_trans_symm_apply (hφ : IsSymplecticFrame σ ω₀ f φ)
     ω₀ ((φ y).trans (ψ y).symm v) ((φ y).trans (ψ y).symm w) = ω₀ v w := by
   rw [← hψ.apply_apply y, ← hφ.apply_apply y]
   simp
+
+/-- A symplectic frame along `f` is a symplectic frame along every map with the same values. -/
+theorem congr (hφ : IsSymplecticFrame σ ω₀ f φ) {f' : Y → M} (hf : ∀ y, f' y = f y) :
+    IsSymplecticFrame σ ω₀ f' φ :=
+  ⟨hφ.continuous.congr fun q ↦ TotalSpace.ext (hf q.1).symm HEq.rfl,
+    fun y v w ↦ (σ.eval₂_congr_basePoint (hf y) _ _).trans (hφ.apply_apply y v w)⟩
 
 end IsSymplecticFrame
 
@@ -305,6 +322,107 @@ theorem frameConleyZehnderIndex_trans [FiniteDimensional ℝ W] [FiniteDimension
     ext v
     rw [Path.map_coe, Function.comp_apply]
     simp
+
+/-- **The path read in a frame relative to `Φ` is the propagator of the trivialized loop.** Let
+`Φ(t) : T_(γ 0) M ≃ T_(γ t) M` be a family of linear maps along `γ` with `Φ(0) = 1`, and let
+`χ(t) = Φ(t) ∘ Ψ(t)` be a frame along `γ` written relative to `Φ`, for a `C¹` family `Ψ` of
+invertible maps `W → T_(γ 0) M`. Then the path `χ(t)⁻¹ ∘ Φ(t) ∘ χ(0)` read in `χ` is the
+propagator of `ζ' = S(t) ζ` for the trivialized coefficient `S(t) = -Ψ(t)⁻¹ Ψ'(t)`. -/
+theorem framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply [CompleteSpace W]
+    {Ψ : ℝ → W →L[ℝ] E}
+    (hχ : Continuous fun q : unitInterval × W ↦ (⟨γ q.1, χ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₀ : ∀ v, Φ 0 v = v) (hΨ : ContDiff ℝ 1 Ψ) (hΨi : ∀ t, (Ψ t).IsInvertible)
+    (hχΨ : ∀ (t : unitInterval) v, χ t v = Φ t (Ψ t v)) (t : unitInterval) (v : W) :
+    framePath hχ hΦ t v = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v := by
+  -- The propagator of `ξ' = 0` is the identity, so the right side is `Ψ(t)⁻¹ (Ψ(0) v)`.
+  rw [dysonSeriesLeft_trivializedCoeff_apply hΨ hΨi continuous_const, framePath_apply]
+  simp only [dysonSeriesLeft_const, smul_zero, NormedSpace.exp_zero, one_apply_eq_self]
+  -- Both sides are carried by `χ(t)` to `Φ(t) (Ψ(0) v)`.
+  apply (χ t).injective
+  rw [ContinuousLinearEquiv.apply_symm_apply, hχΨ t, (hΨi t).self_apply_inverse, hχΨ 0]
+  -- `Φ(0) = 1`; the vectors `Ψ(0) v` live in `T_(γ 0) M = E`, so the step is a term.
+  exact congrArg (Φ t) ((hΦ₀ _).trans (congrArg (fun r : ℝ ↦ Ψ r v) Set.Icc.coe_zero))
+
+/-- **The index in a frame relative to `Φ` is the index of the trivialized loop.** Under the
+hypotheses of `TauCeti.SmoothTwoForm.framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply`,
+for a symplectic frame `χ` with model `(W, ω₀)` and a family `Φ` preserving `σ`, the
+Conley–Zehnder index of `Φ` read in `χ` is the Conley–Zehnder index of any path `P` of linear
+symplectic maps of `(W, ω₀)` that agrees on `[0, 1]` with the propagator of `ζ' = S(t) ζ` for the
+trivialized coefficient `S(t) = -Ψ(t)⁻¹ Ψ'(t)`. -/
+theorem frameConleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft
+    [FiniteDimensional ℝ W] (hχ : IsSymplecticFrame σ ω₀ γ χ) {Ψ : ℝ → W →L[ℝ] E}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) (hΦ₀ : ∀ v, Φ 0 v = v)
+    (hΨ : ContDiff ℝ 1 Ψ) (hΨi : ∀ t, (Ψ t).IsInvertible)
+    (hχΨ : ∀ (t : unitInterval) v, χ t v = Φ t (Ψ t v)) {A B : W →L[ℝ] W} (P : Path A B)
+    (hP : ∀ t u v, ω₀ (P t u) (P t v) = ω₀ u v)
+    (hPΨ : ∀ t : unitInterval, P t = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t) :
+    frameConleyZehnderIndex ω₀ hχ hΦ hΦσ = ω₀.conleyZehnderIndex P hP := by
+  rw [frameConleyZehnderIndex_def]
+  exact ω₀.conleyZehnderIndex_congr _ _ _ fun t ↦ ContinuousLinearMap.ext fun v ↦
+    (framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply hχ.continuous hΦ hΦ₀ hΨ hΨi hχΨ t
+      v).trans (by rw [hPΨ])
+
+omit [FiniteDimensional ℝ E] in
+/-- A family `Φ` of linear maps along `γ`, continuous into the tangent bundle, reparametrized by a
+continuous map `r` of the unit interval, is continuous into the tangent bundle along every curve
+`γ'` with `γ' t = γ (r t)`. -/
+theorem continuous_family_reparam
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    {r : unitInterval → unitInterval} (hr : Continuous r) {γ' : unitInterval → M}
+    (hγ' : ∀ t, γ' t = γ (r t)) :
+    Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Φ (r q.1) q.2⟩ : TangentBundle I M) :=
+  (hΦ.comp ((hr.comp continuous_fst).prodMk continuous_snd)).congr fun q ↦
+    TotalSpace.ext (hγ' q.1).symm HEq.rfl
+
+omit [FiniteDimensional ℝ E] in
+/-- A family `Φ` of linear maps along `γ` preserving `σ`, reparametrized by a map `r` of the unit
+interval fixing `0`, preserves `σ` along every curve `γ'` with `γ' t = γ (r t)`. -/
+theorem eval₂_family_reparam (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
+    {r : unitInterval → unitInterval} (hr₀ : r 0 = 0) {γ' : unitInterval → M}
+    (hγ' : ∀ t, γ' t = γ (r t)) (t : unitInterval) (u v : TangentSpace I (γ' 0)) :
+    σ.eval₂ (γ' t) (Φ (r t) u) (Φ (r t) v) = σ.eval₂ (γ' 0) u v :=
+  (σ.eval₂_congr_basePoint (hγ' t) _ _).trans
+    ((hΦσ (r t) u v).trans (σ.eval₂_congr_basePoint (by rw [hγ' 0, hr₀]) _ _))
+
+/-- **Reparametrization.** Let `r` be a continuous map of the unit interval fixing `0` and `1`.
+Reading the family `t ↦ Φ (r t)` in the frame `t ↦ χ (r t)` gives the same Conley–Zehnder index
+as reading `Φ` in `χ`: the path read in the reparametrized frame is the reparametrized path,
+which is homotopic to it relative to its endpoints. The reparametrized frame and family are taken
+as any frame `ψ` and family `Ψ` along a path `γ'` which agree with them as maps into the model
+spaces, so that `γ'` may be `γ ∘ r` up to an equality of points, as for the loops of a cylinder
+whose ends are given loops. -/
+theorem frameConleyZehnderIndex_reparam [FiniteDimensional ℝ W]
+    (hχ : IsSymplecticFrame σ ω₀ γ χ)
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
+    {r : unitInterval → unitInterval} (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1)
+    {γ' : unitInterval → M} {ψ : ∀ t, W ≃L[ℝ] TangentSpace I (γ' t)}
+    {Ψ : ∀ t, TangentSpace I (γ' 0) ≃L[ℝ] TangentSpace I (γ' t)}
+    (hψ : IsSymplecticFrame σ ω₀ γ' ψ)
+    (hΨ : Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Ψ q.1 q.2⟩ : TangentBundle I M))
+    (hΨσ : ∀ t u v, σ.eval₂ (γ' t) (Ψ t u) (Ψ t v) = σ.eval₂ (γ' 0) u v)
+    (hψχ : ∀ t v, ψ t v = χ (r t) v) (hΨΦ : ∀ t v, Ψ t v = Φ (r t) v) :
+    frameConleyZehnderIndex ω₀ hψ hΨ hΨσ = frameConleyZehnderIndex ω₀ hχ hΦ hΦσ := by
+  -- Read in `ψ`, the family `Ψ` is the path read in `χ` reparametrized by `r`.
+  have hpt (t : unitInterval) : framePath hψ.continuous hΨ t =
+      (framePath hχ.continuous hΦ).reparam r hr hr₀ hr₁ t := by
+    ext v
+    rw [Path.coe_reparam, Function.comp_apply, framePath_apply, framePath_apply]
+    have h₀ : (ψ 0 v : E) = χ 0 v := (hψχ 0 v).trans (congrArg (fun s ↦ (χ s v : E)) hr₀)
+    exact (ψ t).symm_apply_eq.2 (((hΨΦ t _).trans (congrArg (Φ (r t)) h₀)).trans
+      ((hψχ t _).trans ((χ (r t)).apply_symm_apply _)).symm)
+  rw [frameConleyZehnderIndex_def, frameConleyZehnderIndex_def,
+    ω₀.conleyZehnderIndex_congr _ _ _ hpt]
+  exact (ω₀.conleyZehnderIndex_eq_of_homotopy (Path.Homotopy.reparam _ r hr hr₀ hr₁)
+    fun p ↦ apply_framePath_apply hχ hΦ hΦσ _).symm
 
 /-- **The reflection identity along a loop.** Let `χ` be a symplectic frame along `γ`, and `Φ` a
 family of linear maps along `γ` preserving `σ` which starts at the identity, such as the

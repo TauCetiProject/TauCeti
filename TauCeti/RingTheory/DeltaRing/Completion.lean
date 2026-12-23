@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The `δ`-structure on an adic completion
@@ -20,6 +21,9 @@ passes to the inverse limit: the `I`-adic completion `AdicCompletion I A` carrie
 for which the canonical map `A → AdicCompletion I A` is a map of `δ`-rings. No finiteness
 hypothesis on `I` is needed for the construction. When `I` is finitely generated this is the only
 `δ`-structure on the completion compatible with the canonical map.
+
+A ring endomorphism of the `p`-adic completion of any commutative ring `R` is a Frobenius lift if
+and only if it lifts the `p`-th power map modulo `p` on the image of `R`.
 
 Nothing here assumes that `p` is prime, that `A` is `p`-torsion free, or that `A` is `I`-adically
 separated.
@@ -34,9 +38,12 @@ separated.
   with its compatibility with the transition maps `TauCeti.DeltaRing.factorPow_quotientDelta`.
 * `TauCeti.DeltaRing.adicCompletion`: the `δ`-structure on `AdicCompletion I A`, characterised
   by `TauCeti.DeltaRing.evalₐ_delta_adicCompletion`, and compatible with the canonical map
-  (`TauCeti.DeltaRing.delta_adicCompletion_algebraMap`).
+  (`TauCeti.DeltaRing.delta_adicCompletion_algebraMap`), which is thus a `δ`-map
+  (`TauCeti.DeltaRing.isDeltaMap_algebraMap_adicCompletion`).
 * `TauCeti.DeltaRing.eq_adicCompletion`: for finitely generated `I`, every `δ`-structure on the
   completion compatible with the canonical map is `TauCeti.DeltaRing.adicCompletion`.
+* `TauCeti.DeltaRing.isFrobeniusLift_adicCompletion_iff`: being a Frobenius lift of the `p`-adic
+  completion of a ring can be checked on the ring.
 
 ## References
 
@@ -189,12 +196,20 @@ theorem evalₐ_delta_adicCompletion_eq_of_evalₐ_eq (hp : (p : A) ∈ I) {n : 
     evalₐ I n ((adicCompletion hp).delta x) = evalₐ I n ((adicCompletion hp).delta y) := by
   simp [h]
 
-/-- The canonical map `A → AdicCompletion I A` is a map of `δ`-rings. -/
+/-- The canonical map `A → AdicCompletion I A` commutes with `δ`. -/
 @[simp]
 theorem delta_adicCompletion_algebraMap (hp : (p : A) ∈ I) (a : A) :
     (adicCompletion hp).delta (algebraMap A (AdicCompletion I A) a) =
       algebraMap A (AdicCompletion I A) (delta p a) :=
   ext_evalₐ fun n ↦ by simp [evalₐ_delta_adicCompletion]
+
+/-- The canonical map `A → AdicCompletion I A` is a `δ`-map for the `δ`-structure
+`TauCeti.DeltaRing.adicCompletion`. -/
+theorem isDeltaMap_algebraMap_adicCompletion (hp : (p : A) ∈ I) :
+    letI := adicCompletion hp
+    IsDeltaMap p (algebraMap A (AdicCompletion I A)) :=
+  letI := adicCompletion hp
+  ⟨fun a ↦ (delta_adicCompletion_algebraMap hp a).symm⟩
 
 /-- For a finitely generated ideal `I` containing `p`, every `δ`-structure on `AdicCompletion I A`
 for which the canonical map from `A` commutes with `δ` is `adicCompletion` (Bhatt and Scholze,
@@ -211,12 +226,34 @@ theorem eq_adicCompletion (fg : I.FG) (hp : (p : A) ∈ I) (d : DeltaRing p (Adi
   -- The continuity of `d` makes `d.delta x` congruent to `δ a` modulo the `n`-th power of `I`.
   let := d
   have hd' := delta_sub_delta_mem_pow hp' (n := n) (by rwa [← Ideal.map_pow])
-  rw [hd, ← Ideal.map_pow, ← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, map_sub, sub_eq_zero]
-    at hd'
-  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, map_sub, sub_eq_zero] at ha
+  rw [hd, ← Ideal.map_pow, ← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub,
+    sub_eq_zero] at hd'
+  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at ha
   simp [hd', ha]
 
 end Completion
+
+section FrobeniusLift
+
+variable {R : Type*} [CommRing R]
+
+/-- A ring endomorphism of the `p`-adic completion of `R` is a Frobenius lift if and only if it
+lifts the `p`-th power map modulo `p` on the image of `R`. -/
+theorem isFrobeniusLift_adicCompletion_iff
+    {φ : AdicCompletion (Ideal.span {(p : R)}) R →+* AdicCompletion (Ideal.span {(p : R)}) R} :
+    IsFrobeniusLift p φ ↔ ∀ x : R, (p : AdicCompletion (Ideal.span {(p : R)}) R) ∣
+      φ (algebraMap R _ x) - algebraMap R _ x ^ p := by
+  refine ⟨fun h x ↦ h.dvd_sub_pow _, fun h ↦ ⟨fun x ↦ ?_⟩⟩
+  -- `x` is congruent modulo `p` to the image of some `r : R`.
+  obtain ⟨r, hr⟩ := exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton _) 1 x
+  rw [pow_one, Ideal.map_span_natCast, Ideal.mem_span_singleton] at hr
+  have h₁ : (p : AdicCompletion (Ideal.span {(p : R)}) R) ∣ φ x - φ (algebraMap R _ r) := by
+    simpa using map_dvd φ hr
+  have h₂ := hr.trans (sub_dvd_pow_sub_pow x (algebraMap R _ r) p)
+  convert dvd_sub (dvd_add h₁ (h r)) h₂ using 1
+  ring
+
+end FrobeniusLift
 
 end DeltaRing
 

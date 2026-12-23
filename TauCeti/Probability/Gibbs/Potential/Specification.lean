@@ -47,6 +47,13 @@ The Gibbs measures of `TauCeti.Potential.gibbsSpecification` are thus the measur
 (`TauCeti.Potential.isGibbs_gibbsSpecification_iff`). By quasilocality and compactness, a Gibbs
 probability measure exists (`TauCeti.Potential.exists_isGibbs_gibbsSpecification`).
 
+A measurable map of the configurations that sends the completions of one boundary condition
+bijectively onto those of another, and on them carries one Hamiltonian to the other, maps the Gibbs
+distributions accordingly
+(`TauCeti.Potential.map_gibbsDistribution_eq`, `TauCeti.Potential.map_gibbsKernel_eq`). In
+particular the specification of a potential invariant under a group acting on the sites is
+equivariant (`TauCeti.Potential.isEquivariant_gibbsSpecification`).
+
 ## References
 
 * S. Friedli and Y. Velenik, *Statistical Mechanics of Lattice Systems*, Cambridge University
@@ -140,6 +147,54 @@ theorem gibbsDistribution_congr {Λ : Finset I} {ω η : I → S} (h : ∀ i ∉
     Φ.gibbsDistribution Λ ω = Φ.gibbsDistribution Λ η := by
   simp only [gibbsDistribution_def, Finset.setOf_forall_notMem_eq_congr h]
 
+/-- The mass of a measurable event under the finite-volume Gibbs distribution, as a sum
+indexed by the spins placed in the volume. This formula allows arbitrary site types. -/
+theorem gibbsDistribution_apply_eq_sum_updateFinset_of_measurableSet
+    [Fintype S] [DecidableEq I] (Λ : Finset I) (ω : I → S) (A : Set (I → S))
+    (hA : MeasurableSet A) :
+    Φ.gibbsDistribution Λ ω A = ∑ ζ : Λ → S, A.indicator (fun x ↦ ENNReal.ofReal
+      (Real.exp (-Φ.hamiltonian Λ x) / Φ.partitionFunction Λ x)) (updateFinset ω Λ ζ) := by
+  rw [gibbsDistribution_def, finiteBoltzmannMeasure_apply' _ _ hA, ← partitionFunction_def,
+    Finset.sum_toFinset_setOf_forall_notMem_eq]
+  refine Finset.sum_congr rfl fun ζ _ ↦ ?_
+  by_cases hA : updateFinset ω Λ ζ ∈ A
+  · simp only [Set.indicator_of_mem hA, Φ.partitionFunction_congr (ω := updateFinset ω Λ ζ)
+      (η := ω) fun _ hi ↦ updateFinset_apply_of_notMem hi]
+  · simp only [Set.indicator_of_notMem hA]
+
+/-- **The single-site Gibbs law on the full configuration space.** The probability of a
+measurable spin event `A` at `i` is its normalized Boltzmann weight. -/
+theorem gibbsDistribution_singleton_apply_setOf_mem [Fintype S] [DecidableEq I]
+    (i : I) (ω : I → S) (A : Finset S) (hA : MeasurableSet (A : Set S)) :
+    Φ.gibbsDistribution {i} ω {x | x i ∈ A} = ENNReal.ofReal
+      ((∑ s ∈ A, Real.exp (-Φ.hamiltonian {i} (update ω i s))) /
+        ∑ s, Real.exp (-Φ.hamiltonian {i} (update ω i s))) := by
+  classical
+  let e := Equiv.funUnique ({i} : Finset I) S
+  have he (ζ : ({i} : Finset I) → S) : e ζ = ζ ⟨i, Finset.mem_singleton_self i⟩ := by
+    rw [Equiv.funUnique_apply]
+    exact congrArg ζ (Subsingleton.elim _ _)
+  have hu (ζ : ({i} : Finset I) → S) : updateFinset ω {i} ζ = update ω i (e ζ) := by
+    rw [updateFinset_singleton, he]
+  have hm (ζ : ({i} : Finset I) → S) : updateFinset ω {i} ζ ∈ {x | x i ∈ A} ↔ e ζ ∈ A := by
+    simp [hu]
+  have hZ : Φ.partitionFunction {i} ω = ∑ s, Real.exp (-Φ.hamiltonian {i} (update ω i s)) := by
+    rw [partitionFunction_eq_sum_updateFinset]
+    exact Fintype.sum_equiv e _ _ fun ζ ↦ by rw [hu]
+  have hAm : MeasurableSet {x : I → S | x i ∈ A} :=
+    hA.preimage (measurable_pi_apply i)
+  rw [Φ.gibbsDistribution_apply_eq_sum_updateFinset_of_measurableSet {i} ω _ hAm,
+    Finset.sum_div,
+    ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ div_nonneg (Real.exp_pos _).le
+      (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)),
+    ← Finset.sum_indicator_subset _ (Finset.subset_univ A)]
+  refine Fintype.sum_equiv e _ _ fun ζ ↦ ?_
+  have hden := Φ.partitionFunction_congr (ω := updateFinset ω {i} ζ)
+    (η := ω) fun _ hi ↦ updateFinset_apply_of_notMem hi
+  by_cases hs : e ζ ∈ A
+  · rw [Set.indicator_of_mem ((hm ζ).2 hs), Set.indicator_of_mem hs, hden, hZ, hu]
+  · rw [Set.indicator_of_notMem (mt (hm ζ).1 hs), Set.indicator_of_notMem hs]
+
 variable [Countable I] [MeasurableSingletonClass S]
 
 /-- The Gibbs distribution in `Λ` with boundary condition `ω` is carried by the configurations
@@ -173,12 +228,15 @@ theorem gibbsDistribution_apply_eq_sum_updateFinset [Fintype S] [DecidableEq I] 
     (ω : I → S) (A : Set (I → S)) :
     Φ.gibbsDistribution Λ ω A = ∑ ζ : Λ → S, A.indicator (fun x ↦ ENNReal.ofReal
       (Real.exp (-Φ.hamiltonian Λ x) / Φ.partitionFunction Λ x)) (updateFinset ω Λ ζ) := by
-  rw [gibbsDistribution_apply, Finset.sum_toFinset_setOf_forall_notMem_eq]
+  classical
+  let C := {x : I → S | ∀ i ∉ Λ, x i = ω i}
+  have hC : C.Finite := Λ.finite_setOf_forall_notMem_eq ω
+  rw [← measure_inter_conull (Φ.gibbsDistribution_compl_setOf_forall_notMem_eq_eq_zero Λ ω),
+    Φ.gibbsDistribution_apply_eq_sum_updateFinset_of_measurableSet Λ ω (A ∩ C)
+      (hC.subset Set.inter_subset_right).measurableSet]
   refine Finset.sum_congr rfl fun ζ _ ↦ ?_
-  by_cases hA : updateFinset ω Λ ζ ∈ A
-  · simp only [Set.indicator_of_mem hA, Φ.partitionFunction_congr (ω := updateFinset ω Λ ζ)
-      (η := ω) fun _ hi ↦ updateFinset_apply_of_notMem hi]
-  · simp only [Set.indicator_of_notMem hA]
+  have hζ : updateFinset ω Λ ζ ∈ C := fun _ hi ↦ updateFinset_apply_of_notMem hi
+  by_cases ha : updateFinset ω Λ ζ ∈ A <;> simp [ha, hζ]
 
 end Finite
 
@@ -196,7 +254,7 @@ private theorem exp_neg_hamiltonian_eq_mul (hΦ : Φ.IsAbsSummable) {Λ Δ : Fin
     Real.exp (-Φ.hamiltonian Δ y) = Real.exp (-Φ.hamiltonian Λ y) *
       Real.exp (-(Φ.hamiltonian Δ x - Φ.hamiltonian Λ x)) := by
   have hdep := Φ.dependsOn_hamiltonian_sub_hamiltonian h fun ω ↦
-    (hΦ.hasSum_hamiltonian Φ.bddAbove_range_abs_apply Δ ω).summable
+    (hΦ.hasSum_hamiltonian Δ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) ω).summable
   have hyx : Φ.hamiltonian Δ y - Φ.hamiltonian Λ y = Φ.hamiltonian Δ x - Φ.hamiltonian Λ x :=
     hdep fun i hi ↦ hxy i hi
   rw [← hyx, ← Real.exp_add]
@@ -281,7 +339,7 @@ private theorem measurable_ofReal_exp_div_partitionFunction (hΦ : Φ.IsAbsSumma
   cases nonempty_fintype S
   have hH : Measurable fun x ↦ Real.exp (-Φ.hamiltonian Λ x) :=
     Real.measurable_exp.comp (measurable_hamiltonian Φ.measurable_apply fun ω ↦
-      (hΦ.hasSum_hamiltonian Φ.bddAbove_range_abs_apply Λ ω).summable).neg
+      (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) ω).summable).neg
   have hZ : Measurable (Φ.partitionFunction Λ) := by
     simp_rw [funext (Φ.partitionFunction_eq_sum_updateFinset Λ)]
     exact Finset.measurable_sum _ fun ζ _ ↦ hH.comp measurable_updateFinset_left
@@ -432,5 +490,81 @@ theorem exists_isGibbs_gibbsSpecification [Nonempty S] (hΦ : Φ.IsAbsSummable) 
   Specification.exists_isGibbs_of_isQuasilocal (isQuasilocal_gibbsSpecification Γ hΦ)
 
 end Specification
+
+/-! ### Symmetries of the Gibbs distribution -/
+
+section Symmetry
+
+variable {Φ} [Finite S] [MeasurableSpace S]
+
+/-- **Symmetries of the Gibbs distribution.** A measurable map `e` of the configurations that maps
+the completions of `ω` in `Λ` bijectively onto the completions of `ω'` in `Λ'`, and on them
+carries the Hamiltonian `H_Λ` of `Φ` to the Hamiltonian `H_{Λ'}` of `Ψ`, maps `γ_Λ(· | ω)` for `Φ`
+to `γ_{Λ'}(· | ω')` for `Ψ`. -/
+theorem map_gibbsDistribution_eq {Ψ : Potential I S} {e : (I → S) → (I → S)} (he : Measurable e)
+    {Λ Λ' : Finset I} {ω ω' : I → S}
+    (hbij : Set.BijOn e {x | ∀ i ∉ Λ, x i = ω i} {x | ∀ i ∉ Λ', x i = ω' i})
+    (hH : ∀ x, (∀ i ∉ Λ, x i = ω i) → Ψ.hamiltonian Λ' (e x) = Φ.hamiltonian Λ x) :
+    (Φ.gibbsDistribution Λ ω).map e = Ψ.gibbsDistribution Λ' ω' := by
+  rw [gibbsDistribution_def, gibbsDistribution_def]
+  exact map_finiteBoltzmannMeasure_of_bijOn _ _ he hbij fun x hx ↦ by rw [hH x hx]
+
+variable {Γ : Type*} [Group Γ] [MulAction Γ I]
+variable [MeasurableSingletonClass S] [Countable I] [TopologicalSpace S]
+
+/-- **Symmetries of the Gibbs kernels.** Suppose `F` acts on the completions of `ω` in `Λ` by a
+bijection `e` onto the completions of `ω'` in `Λ'` that carries `H_Λ` of `Φ` to `H_{Λ'}` of `Ψ`.
+Then `F` maps `γ_Λ(· | ω)` for `Φ` to `γ_{Λ'}(· | ω')` for `Ψ`. -/
+theorem map_gibbsKernel_eq {Ψ : Potential I S} (hΦ : Φ.IsAbsSummable) (hΨ : Ψ.IsAbsSummable)
+    {e : (I → S) → (I → S)} {F : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S)}
+    {Λ Λ' : Finset I} {ω ω' : (⊤ : Subshift Γ I S)}
+    (hF : ∀ x : (⊤ : Subshift Γ I S), (∀ i ∉ Λ, x.val i = ω.val i) → (F x).val = e x.val)
+    (hbij : Set.BijOn e {x | ∀ i ∉ Λ, x i = ω.val i} {x | ∀ i ∉ Λ', x i = ω'.val i})
+    (hH : ∀ x, (∀ i ∉ Λ, x i = ω.val i) → Ψ.hamiltonian Λ' (e x) = Φ.hamiltonian Λ x) :
+    (gibbsKernel Γ hΦ Λ ω).map F = gibbsKernel Γ hΨ Λ' ω' := by
+  classical
+  -- Extend the bijection measurably off the finite set supporting the kernel.
+  let C := {x : I → S | ∀ i ∉ Λ, x i = ω.val i}
+  let f := C.piecewise e (fun _ ↦ ω'.val)
+  have hef : Set.EqOn e f C := fun x hx ↦ (Set.piecewise_eq_of_mem _ _ _ hx).symm
+  have hf : Measurable f := by
+    refine (measurable_const (a := ω'.val)).measurable_of_countable_ne
+      ((Λ.finite_setOf_forall_notMem_eq ω.val).countable.mono ?_)
+    exact fun x hx ↦ by_contra fun h ↦ hx (Set.piecewise_eq_of_notMem C e (fun _ ↦ ω'.val) h).symm
+  let G : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S) :=
+    fun x ↦ ⟨f x.val, Subshift.mem_top _⟩
+  have hG : Measurable G := (hf.comp measurable_subtypeVal).subtype_mk
+  have hae : ∀ᵐ x ∂gibbsKernel Γ hΦ Λ ω, x.val ∈ C := by
+    rw [ae_iff]
+    exact (gibbsKernel_apply_preimage Γ hΦ Λ ω Cᶜ).trans
+      (Φ.gibbsDistribution_compl_setOf_forall_notMem_eq_eq_zero Λ ω.val)
+  rw [Measure.map_congr (show F =ᵐ[gibbsKernel Γ hΦ Λ ω] G from
+    hae.mono fun x hx ↦ Subtype.ext ((hF x hx).trans (hef hx)))]
+  refine (MeasurableEmbedding.subtypeVal Subshift.measurableSet_coe_top).map_injective ?_
+  refine (Measure.map_map measurable_subtypeVal hG).trans ?_
+  rw [show Subtype.val ∘ G = f ∘ Subtype.val from rfl,
+    ← Measure.map_map hf measurable_subtypeVal, map_val_gibbsKernel, map_val_gibbsKernel]
+  exact map_gibbsDistribution_eq hf (hbij.congr hef) fun x hx ↦ by rw [← hef hx, hH x hx]
+
+open scoped Pointwise in
+/-- **The specification of an invariant potential is equivariant.** If `Φ_{g • B}(g • x) = Φ_B(x)`
+for every `g : Γ`, the Gibbs kernels satisfy `γ_Λ(· | ω) ∘ (g • ·)⁻¹ = γ_{g • Λ}(· | g • ω)`. -/
+theorem isEquivariant_gibbsSpecification [DecidableEq I] (hΦ : Φ.IsAbsSummable)
+    (hinv : ∀ (g : Γ) (B : Finset I) (x : I → S), Φ (g • B) (fun i ↦ x (g⁻¹ • i)) = Φ B x) :
+    (gibbsSpecification Γ hΦ).IsEquivariant := by
+  refine Specification.isEquivariant_iff.2 fun g Λ ω ↦ ?_
+  simp only [gibbsSpecification_kernel]
+  -- The action of `g` on the configurations `I → S`, `(e x) i = x (g⁻¹ • i)`.
+  let e : (I → S) ≃ (I → S) := Equiv.piCongrLeft' (fun _ ↦ S) (MulAction.toPerm g)
+  have he (x : I → S) (i : I) : e x i = x (g⁻¹ • i) := by simp [e]
+  have he' : ⇑e = fun x i ↦ x (g⁻¹ • i) := funext fun x ↦ funext (he x)
+  refine map_gibbsKernel_eq (e := e) hΦ hΦ
+    (fun ω _ ↦ funext fun i ↦ by rw [he, Subshift.smul_apply]) (e.bijOn fun x ↦ ?_)
+    fun x _ ↦ by rw [he', hamiltonian_smul_finset g (hinv g) Λ x]
+  simp only [Set.mem_ofPred_eq, he, Subshift.smul_apply]
+  refine ⟨fun hx i hi ↦ ?_, fun hx i hi ↦ hx _ fun h ↦ hi (Finset.inv_smul_mem_iff.1 h)⟩
+  simpa using hx (g • i) (by rwa [Finset.smul_mem_smul_finset_iff])
+
+end Symmetry
 
 end TauCeti.Potential

@@ -35,6 +35,11 @@ of the image under `φ` of the matrix of `c' i` in `c i`, has the differential m
 second. In particular their differentials have images of the same dimensions
 (`HomologicalComplex.finrank_range_matrixBaseChange_d_eq`).
 
+For a periodic complex `C`, shifting and taking the coordinate base change commute, in the sense
+that the coordinate base change of `C⟦k⟧` in the bases `c (i + k)` and the shift of the coordinate
+base change of `C` have the same differential matrices
+(`HomologicalComplex.toMatrix_matrixBaseChange_shift_d`).
+
 ## Main results
 
 * `HomologicalComplex.map_reidemeisterTorsion_matrixBaseChange`: naturality of the torsion of the
@@ -46,6 +51,8 @@ second. In particular their differentials have images of the same dimensions
   coordinate base change under a change of the bases of `C`.
 * `HomologicalComplex.finrank_range_matrixBaseChange_d_eq`: the ranks of the differentials of the
   coordinate base change do not depend on the bases of `C`.
+* `HomologicalComplex.toMatrix_matrixBaseChange_shift_d`: the coordinate base change of a shifted
+  periodic complex has the matrices of differentials of the shift of the coordinate base change.
 -/
 
 public section
@@ -164,5 +171,25 @@ theorem reidemeisterTorsion_matrixBaseChange_eq_mul_finprod_det
   simp_rw [det_basisChangeBasis]
 
 end BasisChange
+
+section Shift
+
+open CategoryTheory
+
+/-- The coordinate base change of the shift `C⟦k⟧` of a periodic complex, in the bases `c (i + k)`
+of its terms, and the shift of the coordinate base change of `C` have the same matrices of
+differentials: those of `C` multiplied by `(-1) ^ k`, with `φ` applied to every entry. -/
+theorem toMatrix_matrixBaseChange_shift_d {B : Type*} [CommRing B] (φ : A →+* B) {p : ℕ}
+    {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod p))} {n : ZMod p → ℕ}
+    (c : ∀ i, Basis (Fin (n i)) A (C.X i)) (k : ℤ) (i j : ZMod p) :
+    LinearMap.toMatrix ((C⟦k⟧).matrixBaseChangeBasis (fun i ↦ c (i + k)) φ i)
+        ((C⟦k⟧).matrixBaseChangeBasis (fun i ↦ c (i + k)) φ j)
+        (((C⟦k⟧).matrixBaseChange (fun i ↦ c (i + k)) φ).d i j).hom =
+      LinearMap.toMatrix (C.matrixBaseChangeBasis c φ (i + k)) (C.matrixBaseChangeBasis c φ (j + k))
+        (((C.matrixBaseChange c φ)⟦k⟧).d i j).hom := by
+  rw [toMatrix_matrixBaseChange_d, toMatrix_shift_d, toMatrix_shift_d,
+    toMatrix_matrixBaseChange_d, Matrix.map_smul _ _ fun a ↦ map_zsmul φ _ a]
+
+end Shift
 
 end HomologicalComplex

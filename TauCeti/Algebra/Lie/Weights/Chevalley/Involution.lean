@@ -231,7 +231,7 @@ private theorem map_lie_eq_of_mem_rootSpace (hn : hx.IsChevalleyNormalized) (ω 
           (fun γ hγ _ ↦ hωroot γ hγ) (hcartan (coroot χ₁)),
         hωroot χ₁ hχ₁, hωroot χ₂ hχ₂]
       simp
-    · exact LinearMap.map_lie_swap
+    · exact TauCeti.map_lie_swap
         (ω.map_lie_eq_of_isZero_of_isNonZero hzero hωmem (not_not.mp hχ₂) hχ₁ hw hv)
   · by_cases hχ₂ : χ₂.IsNonZero
     · exact ω.map_lie_eq_of_isZero_of_isNonZero hzero hωmem (not_not.mp hχ₁) hχ₂ hv hw

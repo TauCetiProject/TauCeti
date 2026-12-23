@@ -238,6 +238,13 @@ def strandSucc (i : Fin (n - 1)) : Fin n := ⟨i + 1, by have := i.isLt; omega�
 
 @[simp] theorem val_strandSucc (i : Fin (n - 1)) : (strandSucc i : ℕ) = i + 1 := (rfl)
 
+/-- A strand index written out by its value is `strand`. -/
+theorem mk_eq_strand (i : Fin (n - 1)) (h : (i : ℕ) < n) : (⟨i, h⟩ : Fin n) = strand i := (rfl)
+
+/-- A strand index written out by its value is `strandSucc`. -/
+theorem mk_eq_strandSucc (i : Fin (n - 1)) (h : (i : ℕ) + 1 < n) :
+    (⟨i + 1, h⟩ : Fin n) = strandSucc i := (rfl)
+
 /-- Reversing the crossing index sends the lower crossed strand to the reversal of the upper
 crossed strand. -/
 @[simp]

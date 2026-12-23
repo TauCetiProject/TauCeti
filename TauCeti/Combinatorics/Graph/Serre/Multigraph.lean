@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.OfEndpoints
 public import TauCeti.Combinatorics.Graph.Serre.Iso
 
 /-!
@@ -323,31 +324,25 @@ variable (O : Set Γ.E)
 
 /-- The multigraph on all vertices whose edges are the darts in `O`, each joining its source
 and its target. Loops and parallel darts remain distinct edges. -/
-def endpointGraph : Graph Γ.V Γ.E where
-  vertexSet := Set.univ
-  edgeSet := O
-  IsLink e x y := e ∈ O ∧ s(Γ.src e, Γ.tgt e) = s(x, y)
-  isLink_symm _ _ := ⟨fun _ _ h => ⟨h.1, h.2.trans Sym2.eq_swap⟩⟩
-  eq_or_eq_of_isLink_of_isLink _ _ _ _ _ h k := by
-    rcases Sym2.eq_iff.mp (h.2.symm.trans k.2) with h | h
-    · exact Or.inl h.1
-    · exact Or.inr h.1
-  edge_mem_iff_exists_isLink e := ⟨fun he => ⟨_, _, he, rfl⟩, fun ⟨_, _, he, _⟩ => he⟩
-  left_mem_of_isLink _ _ _ _ := Set.mem_univ _
+def endpointGraph : Graph Γ.V Γ.E :=
+  Graph.ofEndpoints O (fun e => Γ.src e) (fun e => Γ.tgt e)
 
 @[simp, grind =] theorem vertexSet_endpointGraph :
-    (Γ.endpointGraph O).vertexSet = Set.univ := (rfl)
+    (Γ.endpointGraph O).vertexSet = Set.univ :=
+  Graph.vertexSet_ofEndpoints ..
 
-@[simp, grind =] theorem edgeSet_endpointGraph : (Γ.endpointGraph O).edgeSet = O := (rfl)
+@[simp, grind =] theorem edgeSet_endpointGraph : (Γ.endpointGraph O).edgeSet = O :=
+  Graph.edgeSet_ofEndpoints ..
 
 @[simp, grind =] theorem endpointGraph_isLink (e : Γ.E) (x y : Γ.V) :
-    (Γ.endpointGraph O).IsLink e x y ↔ e ∈ O ∧ s(Γ.src e, Γ.tgt e) = s(x, y) := Iff.rfl
+    (Γ.endpointGraph O).IsLink e x y ↔ e ∈ O ∧ s(Γ.src e, Γ.tgt e) = s(x, y) := by
+  simp [endpointGraph]
 
 variable {Γ O} in
 /-- A chosen dart is an edge of the multigraph joining its source and its target. -/
 theorem endpointGraph_isLink_src_tgt {e : Γ.E} (he : e ∈ O) :
     (Γ.endpointGraph O).IsLink e (Γ.src e) (Γ.tgt e) :=
-  ⟨he, rfl⟩
+  (endpointGraph_isLink ..).2 ⟨he, rfl⟩
 
 /-- A dart is a loop at a vertex `x` of the multigraph exactly when it is chosen and both of its
 ends equal `x`. -/
@@ -374,7 +369,9 @@ variable {Γ} in
 /-- Enlarging the dart set enlarges the multigraph. -/
 @[gcongr] theorem endpointGraph_mono {O O' : Set Γ.E} (h : O ⊆ O') :
     Γ.endpointGraph O ≤ Γ.endpointGraph O' :=
-  ⟨subset_rfl, fun _ _ _ hl => ⟨h hl.1, hl.2⟩⟩
+  ⟨by simp, fun _ _ _ hl => by
+    rw [endpointGraph_isLink] at hl ⊢
+    exact ⟨h hl.1, hl.2⟩⟩
 
 variable {Γ} in
 /-- The multigraph of the darts in `O` is a subgraph of that of the darts in `O'` exactly when
@@ -396,19 +393,19 @@ variable {Γ} in
 
 /-- Without darts, the multigraph has no edges. -/
 theorem endpointGraph_empty : Γ.endpointGraph ∅ = Graph.noEdge Set.univ Γ.E :=
-  Graph.ext rfl fun _ _ _ => by simp
+  Graph.ext (by simp) fun _ _ _ => by simp
 
 /-- Restricting the multigraph of the darts in `O` to a set `F` of edges gives the multigraph of
 the darts in `O ∩ F`. -/
 @[simp] theorem endpointGraph_restrict (F : Set Γ.E) :
     (Γ.endpointGraph O).restrict F = Γ.endpointGraph (O ∩ F) :=
-  Graph.ext rfl fun _ _ _ => by simp [and_assoc, and_left_comm]
+  Graph.ext (by simp) fun _ _ _ => by simp [and_assoc, and_left_comm]
 
 /-- Deleting a set `F` of edges from the multigraph of the darts in `O` gives the multigraph of
 the darts in `O \ F`. -/
 @[simp] theorem endpointGraph_deleteEdges (F : Set Γ.E) :
     (Γ.endpointGraph O).deleteEdges F = Γ.endpointGraph (O \ F) :=
-  Graph.ext rfl fun _ _ _ => by simp [and_right_comm]
+  Graph.ext (by simp) fun _ _ _ => by simp [and_right_comm]
 
 variable {Γ O}
 
@@ -453,7 +450,7 @@ private theorem IsOrientation.bijective_edge_endpointGraph (hO : Γ.IsOrientatio
   · have := hO.bijective_edge.1 (a₁ := ⟨e, by simpa using e.property⟩)
       (a₂ := ⟨e', by simpa using e'.property⟩)
       (congrArg Subtype.val h)
-    exact Subtype.ext (congrArg Subtype.val this)
+    exact Subtype.ext (congrArg (fun x : O ↦ (x : Γ.E)) this)
   · obtain ⟨⟨e, he⟩, hq⟩ := hO.bijective_edge.2 q
     exact ⟨⟨e, by simpa using he⟩, Subtype.ext hq⟩
 
@@ -465,7 +462,8 @@ noncomputable def IsOrientation.endpointGraphIsoToGraph (hO : Γ.IsOrientation O
   vertexEquiv := Equiv.subtypeEquivRight fun _ ↦ by simp
   edgeEquiv := .ofBijective _ hO.bijective_edge_endpointGraph
   map_isLink_iff := by
-    rintro ⟨e, he : e ∈ O⟩ a b
+    rintro ⟨e, he⟩ a b
+    rw [edgeSet_endpointGraph] at he
     simp [he]
 
 /-- The isomorphism of the multigraph of an orientation with the multigraph of reversal pairs is

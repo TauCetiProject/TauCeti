@@ -71,8 +71,7 @@ theorem exists_eq_real_smul_prodGramMatrix_of_isHermitian_of_conjTranspose_mul_m
   classical
   set G : Matrix (∀ τ, BoundedSSYT (N τ) (μ τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℂ :=
     prodGramMatrix ℂ N μ with hG
-  have hG_pos : G.PosDef := posDef_prodGramMatrix μ fun _ hx ↦
-    star_mul_self_pos (isRegular_iff_ne_zero.mpr hx)
+  have hG_pos : G.PosDef := posDef_prodGramMatrix_complex μ
   have hG_unit : IsUnit G.det := (Matrix.isUnit_iff_isUnit_det G).mp hG_pos.isUnit
   have hcomm : ∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
       (G⁻¹ * A) * kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) =
@@ -141,12 +140,10 @@ theorem exists_eq_real_smul_gramMatrix_of_isHermitian_of_conjTranspose_mul_mul_e
   obtain ⟨r, hr⟩ :=
     exists_eq_real_smul_prodGramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq
       (Φ := PUnit.{1}) (N := fun _ ↦ N) (μ := fun _ ↦ μ) hA' fun u ↦ by
-        rw [Matrix.kroneckerPi_unique (a := fun _ : PUnit.{1} ↦ BoundedSSYT N μ)
-          (b := fun _ : PUnit.{1} ↦ BoundedSSYT N μ), Matrix.conjTranspose_submatrix,
+        rw [kroneckerPi_schurMatrix_unique, Matrix.conjTranspose_submatrix,
           Matrix.submatrix_mul_equiv _ _ e e e, Matrix.submatrix_mul_equiv _ _ e e e,
           hinv (u PUnit.unit)]
-  rw [prodGramMatrix_def, Matrix.kroneckerPi_unique (a := fun _ : PUnit.{1} ↦ BoundedSSYT N μ)
-    (b := fun _ : PUnit.{1} ↦ BoundedSSYT N μ)] at hr
+  rw [prodGramMatrix_unique] at hr
   refine ⟨r, ?_⟩
   ext i j
   simpa [e] using congrFun (congrFun hr (e.symm i)) (e.symm j)

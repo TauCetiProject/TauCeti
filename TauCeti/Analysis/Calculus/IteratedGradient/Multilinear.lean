@@ -27,9 +27,14 @@ same difference norm
 
 Precomposing with a single outer contraction `TauCeti.IteratedGradient.contractL j 1 h` curries `h`
 into the first argument of the corresponding continuous multilinear map
-(`TauCeti.IteratedGradient.toContinuousMultilinearMapₗᵢ_contractL_one`). Along a finite orthonormal
-basis `b` of `E`, the operator norm of an iterated gradient and the sum of the norms of its basis
-entries are comparable with explicit constants (`1` and `(card ι) ^ (j + 1)`).
+(`TauCeti.IteratedGradient.toContinuousMultilinearMapₗᵢ_contractL_one`). In uncurried form, the
+multilinear map of order `j + 2` is the left uncurrying of the one of order `j + 1` applied to the
+outer direction
+(`TauCeti.IteratedGradient.toContinuousMultilinearMapₗᵢ_succ_eq_curryLeft_symm`), and the one of
+order `1` is the left uncurrying of the inner product
+(`TauCeti.IteratedGradient.toContinuousMultilinearMapₗᵢ_zero_eq_curryLeft_symm`). Along a finite
+orthonormal basis `b` of `E`, the operator norm of an iterated gradient and the sum of the norms of
+its basis entries are comparable with explicit constants (`1` and `(card ι) ^ (j + 1)`).
 
 ## Main declarations
 
@@ -178,6 +183,34 @@ theorem toContinuousMultilinearMapₗᵢ_contractL_one (j : ℕ) (h : E)
   rw [toContinuousMultilinearMapₗᵢ_apply, ContinuousMultilinearMap.curryLeft_apply,
     toContinuousMultilinearMapₗᵢ_apply, contractL_one, ContinuousLinearMap.apply_apply,
     Fin.cons_comp_rev, evalTupleL_snoc_apply]
+
+/-- The multilinear form of `G : IteratedGradient E (j + 1)` is the left uncurrying of the field
+`h ↦ toContinuousMultilinearMapₗᵢ E j (G h)`: the outer direction of `G` becomes the first
+argument. This is the uncurried form of
+`TauCeti.IteratedGradient.toContinuousMultilinearMapₗᵢ_contractL_one`. -/
+theorem toContinuousMultilinearMapₗᵢ_succ_eq_curryLeft_symm (j : ℕ)
+    (G : IteratedGradient E (j + 1)) :
+    toContinuousMultilinearMapₗᵢ E (j + 1) G =
+      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1 + 1) => E) ℝ).symm
+        ((toContinuousMultilinearMapₗᵢ E j).toContinuousLinearEquiv.toContinuousLinearMap.comp
+          G) := by
+  rw [LinearIsometryEquiv.eq_symm_apply]
+  ext h v
+  rw [continuousMultilinearCurryLeftEquiv_apply, ← ContinuousMultilinearMap.curryLeft_apply,
+    ← toContinuousMultilinearMapₗᵢ_contractL_one, contractL_one, ContinuousLinearMap.apply_apply]
+  simp
+
+/-- The multilinear form of a gradient `g` is the left uncurrying of the field `h ↦ ⟪g, h⟫` of
+multilinear maps of order zero. -/
+theorem toContinuousMultilinearMapₗᵢ_zero_eq_curryLeft_symm (g : E) :
+    toContinuousMultilinearMapₗᵢ E 0 g =
+      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (0 + 1) => E) ℝ).symm
+        (((continuousMultilinearCurryFin0 ℝ E ℝ).symm.toContinuousLinearEquiv :
+          ℝ →L[ℝ] E [×0]→L[ℝ] ℝ).comp (innerSL ℝ g)) := by
+  ext m
+  rw [coe_toContinuousMultilinearMapₗᵢ, toContinuousMultilinearMap_zero,
+    continuousMultilinearCurryLeftEquiv_symm_apply, ContinuousLinearMap.comp_apply]
+  simp
 
 /-- Under `toContinuousMultilinearMapₗᵢ`, the classical `j`th iterated-gradient field of any
 scalar function `f` at `x` is `iteratedFDeriv ℝ (j + 1) f x`. No differentiability assumption is

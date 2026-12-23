@@ -49,6 +49,9 @@ operation is introduced.
 * `LaurentSeries.lie_smul_laurentSeriesDerivation`: the coefficient formula for the commutator.
 * `LaurentSeries.weightDerivation_intCastAddHom`: the weight derivation of the integer cast is
   the Euler operator `X D`.
+* `LaurentSeries.coeff_neg_one_single_neg_mul_derivative`: `n` times the coefficient of `Xⁿ` in
+  `f` is the residue of `X⁻ⁿ D f`.
+* `LaurentSeries.coeff_iterate_derivative_mul_single`: the coefficients of `Dⁱ (b v X ^ a)`.
 * `LaurentSeries.coeff_derivative_order_sub_one`: the coefficient of `X ^ (r - 1)` in `D f` is
   `r` times the leading coefficient of `f`, where `r = f.order`.
 * `LaurentSeries.orderTop_le_orderTop_derivative_add_one`: `ord f ≤ ord (D f) + 1`.
@@ -293,6 +296,17 @@ theorem derivative_eq_zero_iff_eq_single [IsAddTorsionFree V] {f : LaurentSeries
 
 end Module
 
+/-- The coefficient of `Xⁿ` in the `i`-th derivative of `b v X^a` is `(n + 1) ⋯ (n + i)` times the
+coefficient of `X^(n + i - a)` in `b`, times `v`. -/
+theorem coeff_iterate_derivative_mul_single {R : Type*} [Ring R] (b : R⸨X⸩) (i : ℕ) (a n : ℤ)
+    (v : R) : ((derivative R)^[i] (b * single a v)).coeff n =
+      b.coeff (n + i - a) * (ascPochhammer R i).eval ((n + 1 : ℤ) : R) * v := by
+  have h : (ascPochhammer R i).eval ((n + 1 : ℤ) : R) = ((ascPochhammer ℤ i).eval (n + 1) : ℤ) := by
+    rw [← ascPochhammer_map (Int.castRingHom R), Polynomial.eval_intCast_map]
+    simp
+  rw [derivative_iterate_coeff, ← Polynomial.eval_eq_smeval, descPochhammer_eval_eq_ascPochhammer,
+    add_sub_cancel_right, coeff_mul_single, h, ← Int.cast_comm, zsmul_eq_mul, mul_assoc]
+
 /-- Over any ring, the derivative of `X ^ n` vanishes if and only if `n` vanishes in `R`. -/
 theorem derivative_single_one_eq_zero_iff {R : Type*} [Ring R] {n : ℤ} :
     derivative R (single n (1 : R)) = 0 ↔ (n : R) = 0 := by
@@ -314,6 +328,12 @@ theorem zero_le_orderTop_mul_derivative {R : Type*} [Ring R] {f g : R⸨X⸩} (h
 theorem coeff_single_one_mul_derivative {R : Type*} [Ring R] (f : R⸨X⸩) (n : ℤ) :
     (single (1 : ℤ) (1 : R) * derivative R f).coeff n = n • f.coeff n := by
   rw [coeff_single_mul, one_mul, coeff_derivative_sub_one]
+
+/-- `n` times the coefficient of `Xⁿ` in `f` is the residue, the coefficient of `X⁻¹`, of
+`X⁻ⁿ D f`. -/
+theorem coeff_neg_one_single_neg_mul_derivative {R : Type*} [Ring R] (f : R⸨X⸩) (n : ℤ) :
+    (single (-n) (1 : R) * derivative R f).coeff (-1) = n • f.coeff n := by
+  rw [coeff_single_mul, one_mul, show (-1 : ℤ) - -n = n - 1 by ring, coeff_derivative_sub_one]
 
 /-- The weight derivation of the integer cast is the Euler operator `X D`. -/
 theorem weightDerivation_intCastAddHom {R : Type*} [CommRing R] (f : R⸨X⸩) :

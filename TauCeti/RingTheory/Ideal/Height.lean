@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
+import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -54,12 +56,18 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
 * `Ideal.height_radical`: the height of an ideal equals that of its radical.
 * `Ideal.lt_height_iff_eq_maximalIdeal`: in a local ring of Krull dimension `n + 1`, a prime has
   height greater than `n` iff it is the maximal ideal.
+* `Ideal.height_eq_one_of_ne_bot_of_not_isMaximal`: in a domain of dimension at most two, a
+  nonzero, nonmaximal prime has height one.
 * `Ideal.one_le_height_of_mem_minimalPrimes_span_singleton`: a minimal prime over the principal
   ideal of an element lying in no minimal prime has positive height.
 * `Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton`: in a Noetherian ring, a minimal
   prime over the principal ideal of an element lying in no minimal prime has height one.
 * `Ideal.mem_minimalPrimes_span_singleton_of_height_eq_one`: conversely, a prime of height one
   containing an element lying in no minimal prime is minimal over its principal ideal.
+* `Ideal.finite_setOf_height_eq_one_and_mem`: in a Noetherian ring, only finitely many primes of
+  height one contain a given element lying in no minimal prime.
+* `Ideal.finite_setOf_height_eq_one_and_mem_of_ne_zero`: the same for a nonzero element of a
+  Noetherian domain, as a set of primes of height one.
 * `Ideal.exists_le_isPrime_height_eq_one`: a prime of finite positive height contains a prime of
   height one.
 * `Ideal.exists_isPrime_height_eq_one_of_not_isField`: a domain which is not a field and whose
@@ -74,6 +82,8 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
   contain `y`, but every prime strictly containing `q` does, then `R ⧸ q` has dimension at most one.
 * `Ideal.two_le_height_of_isRelPrime`: in a unique factorization domain, a prime containing two
   relatively prime elements has height at least two.
+* `Ideal.two_le_height_span_pair_of_isRelPrime`: in a unique factorization domain, two relatively
+  prime elements generate an ideal of height at least two.
 * `Ideal.height_span_pair_eq_two_of_isRelPrime`: in a Noetherian unique factorization domain,
   two relatively prime elements generating a proper ideal generate an ideal of height two.
 * `Ideal.height_le_height_under_of_strictMono`: if contraction of primes along `R → S` is
@@ -108,6 +118,19 @@ theorem lt_height_iff_eq_maximalIdeal {n : ℕ} (hdim : ringKrullDim R = n + 1) 
 
 end IsLocalRing
 
+/-- In a domain of Krull dimension at most two, a nonzero, nonmaximal prime has height one. -/
+theorem height_eq_one_of_ne_bot_of_not_isMaximal {R : Type*} [CommRing R] [IsDomain R]
+    (P : Ideal R) [P.IsPrime] (hdim : ringKrullDim R ≤ 2) (hP : P ≠ ⊥)
+    (hmax : ¬ P.IsMaximal) : P.height = 1 := by
+  obtain ⟨M, hM, hPM⟩ := P.exists_le_maximal IsPrime.ne_top'
+  have hlt : P < M := lt_of_le_of_ne hPM (fun h => hmax (by rwa [h]))
+  have hle : P.height + 1 ≤ 2 := calc
+    P.height + 1 ≤ M.height := height_add_one_le_of_lt_of_isPrime hlt
+    _ ≤ 2 := WithBot.coe_le_coe.mp (M.height_le_ringKrullDim_of_isPrime.trans hdim)
+  rw [← one_add_one_eq_two] at hle
+  exact le_antisymm ((ENat.add_le_add_iff_right ENat.one_ne_top).mp hle)
+    (Order.one_le_iff_ne_zero.mpr (height_eq_zero_iff_eq_bot.not.mpr hP))
+
 /-- A minimal prime over the principal ideal of an element lying in no minimal prime has positive
 height: it contains that element, so it is not a minimal prime. -/
 theorem one_le_height_of_mem_minimalPrimes_span_singleton {R : Type*} [CommRing R] {f : R}
@@ -140,6 +163,27 @@ theorem mem_minimalPrimes_span_singleton_of_height_eq_one {R : Type*} [CommRing 
   -- Every minimal prime over `f` contains `f`, so it is not a minimal prime of `R`.
   rw [height_eq_inf_minimalPrimes]
   exact le_iInf₂ fun q hq ↦ one_le_height_of_mem_minimalPrimes_span_singleton hf hq
+
+/-- In a Noetherian ring, only finitely many primes of height one contain a given element lying in
+no minimal prime. -/
+theorem finite_setOf_height_eq_one_and_mem {R : Type*} [CommRing R] [IsNoetherianRing R] {a : R}
+    (ha : ∀ q ∈ minimalPrimes R, a ∉ q) :
+    {q : PrimeSpectrum R | q.asIdeal.height = 1 ∧ a ∈ q.asIdeal}.Finite :=
+  Set.Finite.of_finite_image (f := PrimeSpectrum.asIdeal)
+    ((finite_minimalPrimes_of_isNoetherianRing R (span {a})).subset <| by
+      rintro _ ⟨q, hq, rfl⟩
+      exact mem_minimalPrimes_span_singleton_of_height_eq_one ha hq.2 hq.1)
+    fun q _ q' _ h ↦ PrimeSpectrum.ext h
+
+/-- In a Noetherian domain, only finitely many primes of height one contain a given nonzero
+element. -/
+theorem finite_setOf_height_eq_one_and_mem_of_ne_zero {R : Type*} [CommRing R] [IsDomain R]
+    [IsNoetherianRing R] {a : R} (ha : a ≠ 0) :
+    {q : {q : PrimeSpectrum R // q.asIdeal.height = 1} | a ∈ q.val.asIdeal}.Finite :=
+  ((finite_setOf_height_eq_one_and_mem <|
+    forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors <|
+      mem_nonZeroDivisors_of_ne_zero ha).preimage
+        Subtype.val_injective.injOn).subset fun q hq ↦ ⟨q.property, hq⟩
 
 /-- A prime `p` of finite positive height contains a prime of height one. In a domain, every
 nonzero prime has positive height, see `Ideal.height_eq_zero_iff_eq_bot`. -/
@@ -202,20 +246,24 @@ theorem two_le_height_of_isRelPrime (h : IsRelPrime x y) {p : Ideal R} [p.IsPrim
     _ ≤ (span {q}).height + 1 := by gcongr
     _ ≤ p.height := h₂
 
+/-- In a unique factorization domain, two relatively prime elements generate an ideal of height
+at least two. The unit ideal, which has no minimal primes, has height `⊤`. -/
+theorem two_le_height_span_pair_of_isRelPrime (h : IsRelPrime x y) : 2 ≤ (span {x, y}).height := by
+  rw [height_eq_inf_minimalPrimes]
+  refine le_iInf₂ fun p hp ↦ ?_
+  have := hp.isPrime
+  exact two_le_height_of_isRelPrime h (hp.le (subset_span (by simp)))
+    (hp.le (subset_span (by simp)))
+
 /-- In a Noetherian unique factorization domain, two relatively prime elements generating a
 proper ideal generate an ideal of height two. -/
 theorem height_span_pair_eq_two_of_isRelPrime [IsNoetherianRing R] (h : IsRelPrime x y)
     (hxy : span {x, y} ≠ ⊤) : (span {x, y}).height = 2 := by
   classical
-  refine le_antisymm ?_ ?_
-  · have := height_span_le_card_of_span_ne_top (s := {x, y}) (by simpa using hxy)
-    rw [Finset.coe_pair] at this
-    exact this.trans (by exact_mod_cast Finset.card_le_two)
-  · rw [height_eq_inf_minimalPrimes]
-    refine le_iInf₂ fun p hp ↦ ?_
-    have := hp.isPrime
-    exact two_le_height_of_isRelPrime h (hp.le (subset_span (by simp)))
-      (hp.le (subset_span (by simp)))
+  refine le_antisymm ?_ (two_le_height_span_pair_of_isRelPrime h)
+  have := height_span_le_card_of_span_ne_top (s := {x, y}) (by simpa using hxy)
+  rw [Finset.coe_pair] at this
+  exact this.trans (by exact_mod_cast Finset.card_le_two)
 
 end UniqueFactorizationMonoid
 

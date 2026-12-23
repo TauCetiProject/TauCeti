@@ -54,9 +54,8 @@ theorem IsOfNaiveExactOrder.isOfExactOrder
     rw [this, map_one]
   have hgrp := hφ.exists_grpObj_isMonHom_pointsDivisor hN hkill
   have hI : E.multiplesDivisor P N = E.pointsDivisor φ := by
-    rw [← hφ1]
-    exact E.multiplesDivisor_ofAdd_one_eq_pointsDivisor φ
-  exact isOfExactOrder_of_multiplesDivisor_eq_of_isSubgroup hI hgrp
+    simpa only [hφ1] using multiplesDivisor_eq_pointsDivisor_of_isUnit φ isUnit_one
+  exact (isOfExactOrder_iff_of_multiplesDivisor_eq hI).mpr hgrp
 
 /-- Drinfeld and naive exact order agree where the level is invertible. -/
 @[simp]

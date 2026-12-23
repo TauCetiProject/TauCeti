@@ -171,7 +171,8 @@ theorem centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom
     ((rationalCoordinateMap (comoduleDeligneHom b)).comp
       ((coordinateHopfAlgebraAlgEquiv ℚ d).toAlgHom.comp (coordinateRingMap ℚ d)).toRingHom
       ).toRatAlgHom
-  suffices hg : Matrix.centralizerIdeal A ≤ RingHom.ker g by
+  suffices hg :
+      Matrix.centralizerIdeal A ≤ RingHom.ker (g : MvPolynomial (Fin d × Fin d) ℚ →+* S) by
     intro x hx
     simpa [g, mem_rationalCoordinateKernel] using hg hx
   rw [Matrix.centralizerIdeal_le_ker_iff]
@@ -211,7 +212,8 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom
       algebraMap ℚ S ∘ v := by
     rw [IsScalarTower.algebraMap_eq ℚ ℝ S, RingHom.coe_comp, Function.comp_assoc]
     exact (b.coact_equivFun_symm_eq_tmul_one_iff _).mp hv
-  have hker : rationalCoordinateKernel (comoduleDeligneHom b) = RingHom.ker g.ofConv := by
+  have hker : rationalCoordinateKernel (comoduleDeligneHom b) =
+      RingHom.ker (g.ofConv : coordinateHopfAlgebra ℚ d →+* S) := by
     ext x
     simp [mem_rationalCoordinateKernel, g]
   rw [le_mumfordTateHopfIdeal_iff_toIdeal_le_rationalCoordinateKernel, hker,
@@ -253,9 +255,8 @@ theorem mumfordTateHopfIdeal_tateComodule_eq_bot {m : ℤ} (hm : m ≠ 0)
   refine eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ ?_
   rw [map_zero]
   -- a complex point of `S` whose norm has `m`-th power `det g`
-  let := Group.rootableByIntOfRootableByNat ℂˣ
   obtain ⟨w, hw : w ^ m = _⟩ :=
-    RootableBy.surjective_pow ℂˣ ℤ hm (Units.map (algebraMap ℚ ℂ).toMonoidHom g.det)
+    IsRootableBy.surjective_pow ℂˣ ℤ hm (Units.map (algebraMap ℚ ℂ).toMonoidHom g.det)
   let p : WithConv (S →ₐ[ℝ] ℂ) := (complexSplitting ℂ).symm (w, 1)
   let φ : coordinateHopfAlgebra ℚ 1 →ₐ[ℚ] ℂ :=
     ((p.ofConv.comp (comoduleDeligneHom b).hom.toAlgHom).restrictScalars ℚ).comp

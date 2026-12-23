@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryDat
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
@@ -37,8 +37,10 @@ boundary.
   `β ≤ 1 - (n + 1) / q`
   (`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith`).
 * Every weak solution is Hölder continuous up to the boundary as soon as its boundary values are
-  Lipschitz, with an exponent `α₀ > 0` that depends only on `Ω`, `λ`, `Λ` and `q`
-  (`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`). So `∇u` agrees almost
+  Lipschitz, at one exponent `α₀ ∈ (0, 1]` that depends only on `Ω`, `λ`, `Λ` and `q`
+  (`Set.IsLipschitzDomain.exists_le_and_ae_eq_and_holderOnWith_quasilinear`, an instance of the
+  estimate `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`, which holds at every
+  exponent below a De Giorgi bound and the Morrey gains). So `∇u` agrees almost
   everywhere with a function that is `β`-Hölder on `closure Ω` for every such `β` with `β ≤ α₀`
   (`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear`). This applies in
   particular to the weak solutions constructed by Schauder's fixed-point theorem, in
@@ -235,7 +237,7 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
   by_cases hqn : (n : ℝ≥0∞) + 1 < q
   swap
   · exact ⟨1, one_pos, fun hβ _ _ _ hβq =>
-      absurd (natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
+      absurd (ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ)
         (zero_lt_two.trans_le hq).ne' hβq) hqn⟩
   have hΩL : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E :=
     isLipschitzDomain_of_contDiffAt fun x hx => by

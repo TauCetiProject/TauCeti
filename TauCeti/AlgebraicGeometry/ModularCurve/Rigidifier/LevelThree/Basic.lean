@@ -33,7 +33,7 @@ to `aP + bQ` is injective on every fibre
 the universal level-three normal form (`ModuliProblem.gammaNaiveThreeRepresentableBy`): its base
 `B × Spec ℤ[1/3, ζ₃][μ, 1/(μ³ - 1)]` is the fine moduli scheme of naive full level three over `B`.
 It is affine over `B`, and affine when `B` is (`EllObj.isAffineHom_prodCurve_structureMap` and
-`EllObj.isAffine_prodCurve_base`). No hypothesis on `B` is needed: a naive `[Γ(3)]`-structure can
+`AlgebraicGeometry.isAffine_prod`). No hypothesis on `B` is needed: a naive `[Γ(3)]`-structure can
 only exist over a base on which `3` is invertible, and the coefficient ring already contains `1/3`.
 Over `B = Spec ℤ[1/3]` this is the affine universal family of naive full level three of Katz and
 Mazur (KM 2.2.11), one of the two rigidifiers through which they prove that a relatively
@@ -53,6 +53,9 @@ representable, affine, rigid moduli problem is representable (KM 4.7.0).
 
 * `TauCeti.AlgebraicGeometry.EllObj.existsUnique_hom_universalLevelThree`: the universal property
   of the universal level-three normal form in `Ell/B`.
+* `TauCeti.AlgebraicGeometry.EllObj.smoothOfRelativeDimension_universalLevelThree_structureMap`:
+  the base of the universal level-three normal form over `B` is smooth of relative dimension one
+  over `B`.
 * `ModuliProblem.naiveLevelEquiv_gammaNaiveThreeRepresentableBy_homEquiv_fst` and
   `ModuliProblem.naiveLevelEquiv_gammaNaiveThreeRepresentableBy_homEquiv_snd`: the naive
   `[Γ(3)]`-structure attached to an arrow `k` is the pullback of the universal basis along `k`.
@@ -130,6 +133,12 @@ projection, as an object of `Ell/B` through the first projection. Its basis of t
 `prodCurvePoint B firstPointHom`, `prodCurvePoint B secondPointHom`. -/
 noncomputable abbrev universalLevelThree : EllObj B :=
   prodCurve B curveGeom.{u}
+
+/-- The universal full level-three parameter is smooth of relative dimension one over the
+base. -/
+instance smoothOfRelativeDimension_universalLevelThree_structureMap :
+    SmoothOfRelativeDimension 1 (EllObj.universalLevelThree B).structureMap :=
+  MorphismProperty.of_isPullback (IsPullback.of_hasBinaryProduct' _ _).flip inferInstance
 
 variable {B} {X : EllObj B}
 

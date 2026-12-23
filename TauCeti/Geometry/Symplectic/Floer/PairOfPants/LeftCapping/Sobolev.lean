@@ -39,6 +39,15 @@ finite-dimensional kernel and closed range, as
   `TauCeti.Floer.norm_sub_sq_le_inv_cappedCylindricalWeight`). There `ρ⁻¹` is also at most the
   Jacobian of the chart of the end
   (`TauCeti.Floer.inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart`).
+* **Comparison with the pair of pants.** The weight `ρ` is at most the cylindrical weight of the
+  pair of pants (`TauCeti.Floer.cappedCylindricalWeight_le_cylindricalWeight`), so an essential
+  bound for `ρ` on the coefficient field of `D_u` gives one for the cylindrical weight on the pair
+  of pants (`memLp_floerConformalJetCoeff_cylindricalWeight_of_cappedCylindricalWeight`).
+  Conversely, bounds for the cylindrical weight on the pair of pants give bounds for `ρ` on the
+  capped surface for any map whose coefficient field agrees, on the disc `|w| < 1/2`, with that of
+  a map bounded there (`ae_floerConformalJetCoeff_cappedCylindricalWeight_of_cylindricalWeight`).
+  Both lemmas are in the namespace `TauCeti.SymplecticForm`, and serve the pre-gluing at the input
+  end and at the recentred output end of the capped surface.
 * **Comparing the energies.** For `T ≥ 1`, the capped surface is covered by the compact set
   `S_T ∪ {|w| ≤ 1/4}` and the bands `(T, ∞) × [0, 1)` of the input end at `1` and of the output
   end, read in the positive end charts `φ'_q`: the band of the end at `0` lies in the disc
@@ -111,6 +120,13 @@ theorem cappedCylindricalWeight_nonneg (z : ℝ × ℝ) : 0 ≤ cappedCylindrica
   add_nonneg (inv_nonneg.2 ((Complex.normSq_nonneg _).trans (le_max_left _ _)))
     (inv_nonneg.2 (Complex.normSq_nonneg _))
 
+/-- The cylindrical weight of the capped surface is measurable on all of `ℝ × ℝ`, including the
+puncture `1`, where it takes the junk value of the inverse at `0`. -/
+@[fun_prop]
+theorem measurable_cappedCylindricalWeight : Measurable cappedCylindricalWeight := by
+  rw [funext cappedCylindricalWeight_apply]
+  fun_prop
+
 /-- The cylindrical weight of the capped surface is a conformal weight on `ℂ ∖ {1}`: it is
 continuous and positive there. -/
 theorem isWeight_cappedCylindricalWeight :
@@ -141,6 +157,14 @@ theorem cappedCylindricalWeight_eq_cylindricalWeight {z : ℝ × ℝ}
   rw [Complex.normSq_eq_norm_sq]
   nlinarith
 
+/-- Away from `0`, the cylindrical weight of the capped surface is at most the cylindrical weight
+of the pair of pants. -/
+theorem cappedCylindricalWeight_le_cylindricalWeight {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ 0) :
+    cappedCylindricalWeight z ≤ cylindricalWeight z := by
+  rw [cappedCylindricalWeight_apply, cylindricalWeight_apply]
+  exact add_le_add_left (inv_anti₀ (Complex.normSq_pos.2 hz) (le_max_left _ _)) _
+
 /-! ### The ends of the capped surface -/
 
 /-- Beyond the height `0` of the input end at `1` or of the output end, the cylindrical weight of
@@ -149,6 +173,16 @@ theorem cappedCylindricalWeight_positiveEndChart {q : Puncture} (hq : q ≠ zero
     (hζ : 0 < ζ.1) :
     cappedCylindricalWeight (positiveEndChart q ζ) = cylindricalWeight (positiveEndChart q ζ) :=
   cappedCylindricalWeight_eq_cylindricalWeight (half_le_norm_positiveEndChart hq hζ)
+
+/-- Beyond the height `0` of the output end recentred at `c ∈ [0, 1]`, the cylindrical weight of
+the capped surface is the cylindrical weight of the pair of pants: the point lies off the disc
+`|w| < 1/2`. -/
+theorem cappedCylindricalWeight_positiveEndChart_inf_add {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    cappedCylindricalWeight (positiveEndChart inf ζ + (c, 0)) =
+      cylindricalWeight (positiveEndChart inf ζ + (c, 0)) :=
+  cappedCylindricalWeight_eq_cylindricalWeight
+    (half_le_norm_positiveEndChart_inf_add ((abs_of_nonneg hc₀).trans_le hc₁) hζ)
 
 /-- Beyond the height `0` of the input end, `|w - 1|² ≤ 5 ρ⁻¹` for the cylindrical weight `ρ` of the
 capped surface. -/
@@ -432,6 +466,82 @@ namespace SymplecticForm
 open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-! ### Comparison with the weight of the pair of pants -/
+
+/-- **The bound on `D_u` for the weight of the pair of pants.** On the pair of pants, the
+coefficient field on the conformal jets of its cylindrical weight, of a `C¹` map along `C¹` data,
+is essentially bounded if that of the cylindrical weight of the capped surface is essentially
+bounded on the capped surface. -/
+theorem memLp_floerConformalJetCoeff_cylindricalWeight_of_cappedCylindricalWeight
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 (uncurry J) (z, u z))
+    (hKs : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hM : MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u) ∞
+      (volume.restrict cappedDomain)) :
+    MemLp (ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u) ∞
+      (volume.restrict thricePuncturedSphereReal) := by
+  have hS := isOpen_thricePuncturedSphereReal.measurableSet
+  have hSU := thricePuncturedSphereReal_subset_cappedDomain
+  refine memLp_top_of_bound ((ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight hJ
+    hKs hKt hu).aestronglyMeasurable hS)
+    (lpNorm (ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u) ∞
+      (volume.restrict cappedDomain)) ?_
+  filter_upwards [ae_restrict_mem hS, ae_restrict_of_ae_restrict_of_subset hSU
+    (ae_le_lpNorm_exponent_top hM)] with z hz hzM
+  exact (ω.norm_floerConformalJetCoeff_le_of_weight_le J Ks Kt u
+    (isWeight_cappedCylindricalWeight.pos z (mem_cappedDomain.1 (hSU hz)))
+    (cappedCylindricalWeight_le_cylindricalWeight (mem_thricePuncturedSphereReal_iff.1 hz).1)).trans
+    hzM
+
+/-- **From the weight of the pair of pants to that of the capped surface.** Let `M'` and `M` be
+the coefficient fields on conformal jets along maps `w` and `u`, and suppose that `M' = M` at the
+points `z` of the capped surface in the disc `|z| < 1/2` (reading `z` in `ℂ`) for the cylindrical
+weight of the capped surface. Essential bounds on the pair of pants, for its cylindrical weight, on
+`M'` and on `M' - M` where a condition `P` holds, together with an essential bound on `M` for the
+cylindrical weight of the capped surface, give the same bounds on the capped surface for its
+cylindrical weight. Off the disc `|z| < 1/2` the two weights agree. This applies to a map `w`
+pre-glued at an end of the capped surface, which is `u` on that disc. -/
+theorem ae_floerConformalJetCoeff_cappedCylindricalWeight_of_cylindricalWeight
+    (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u w : ℝ × ℝ → V}
+    (P : ℝ × ℝ → Prop) {B BM δ : ℝ} (hδ : 0 ≤ δ)
+    (hw : ∀ z ∈ cappedDomain, ‖Complex.equivRealProdCLM.symm z‖ < 1 / 2 →
+      ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z =
+        ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z)
+    (hB : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
+      ‖ω.floerConformalJetCoeff cylindricalWeight J Ks Kt w z‖ ≤ B)
+    (hclose : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal, P z →
+      ‖ω.floerConformalJetCoeff cylindricalWeight J Ks Kt w z -
+        ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u z‖ ≤ δ)
+    (hM : ∀ᵐ z ∂volume.restrict cappedDomain,
+      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z‖ ≤ BM) :
+    (∀ᵐ z ∂volume.restrict cappedDomain,
+      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z‖ ≤ max B BM) ∧
+    (∀ᵐ z ∂volume.restrict cappedDomain, P z →
+      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z -
+        ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z‖ ≤ δ) := by
+  have hS := isOpen_thricePuncturedSphereReal.measurableSet
+  have hU := isOpen_cappedDomain.measurableSet
+  -- Both statements hold at almost every point of the capped surface, which lies in `S`.
+  have hpt : ∀ᵐ z, z ∈ cappedDomain →
+      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z‖ ≤ max B BM ∧
+      (P z → ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z -
+          ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z‖ ≤ δ) := by
+    filter_upwards [(ae_restrict_iff' hS).1 hB, (ae_restrict_iff' hS).1 hclose,
+      (ae_restrict_iff' hU).1 hM, ae_mem_thricePuncturedSphereReal] with z hzB hzc hzM hzS hz
+    rcases le_or_gt (1 / 2) ‖Complex.equivRealProdCLM.symm z‖ with h | h
+    · have hρ := cappedCylindricalWeight_eq_cylindricalWeight h
+      rw [ω.floerConformalJetCoeff_congr_weight J Ks Kt _ hρ,
+        ω.floerConformalJetCoeff_congr_weight J Ks Kt u hρ]
+      exact ⟨(hzB hzS).trans (le_max_left _ _), hzc hzS⟩
+    · rw [hw z hz h, sub_self, norm_zero]
+      exact ⟨(hzM hz).trans (le_max_right _ _), fun _ ↦ hδ⟩
+  refine ⟨?_, ?_⟩ <;> filter_upwards [ae_restrict_mem hU, ae_restrict_of_ae hpt] with z hz hzp
+  exacts [(hzp hz).1, (hzp hz).2]
+
+/-! ### The coefficient field of the capped family -/
 
 /-- Beyond the height `0` of the input end at `1` or of the output end, the coefficient field on
 the conformal jets of the cylindrical weight of the capped surface is that of the cylindrical
@@ -752,6 +862,28 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_cappedExchangePertur
     ω.exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_cappedExchangePerturbation_add
       hH hHs hL hc₀ hc₁ hX hx hnd hJe hJex hJeq hJeq_inf hJ hu hc hF hF_inf hux hux_inf hδ hδ_inf
   exact finiteDimensional_ker_of_estimate isWeight_cappedCylindricalWeight hK hKU _ hest
+
+omit [FiniteDimensional ℝ V] in
+/-- **The end structures of the capped surface are compatible when `J` is.** If the structures
+`J` are compatible with `ω` on the capped surface `ℂ ∖ {1}` and are `J_e,1(t)` beyond the height
+`R₁` of the input end at `1` and `J_e,∞(t)` beyond the height `R₁` of the output end recentred at
+`c ∈ [0, 1]`, then the end structures `J_e,q(t)` of both ends are compatible with `ω`: they are
+values of `J` on the capped surface. -/
+theorem compatible_of_forall_compatible_cappedDomain (ω : SymplecticForm V) {c : ℝ} (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJc : ∀ z ∈ cappedDomain, ∀ y, ω.Compatible (J z y))
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    (q : Puncture) (hq : q ≠ zero) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
+  refine Puncture.forall_ne_zero_of_one_of_inf (P := fun q _ ↦ ω.Compatible (Je q t y)) ?_ ?_ q hq
+  · have h := hJc _ (thricePuncturedSphereReal_subset_cappedDomain
+      (positiveEndChart_mem_thricePuncturedSphereReal (q := one) (z := (max R₁ 1, t))
+        (zero_lt_one.trans_le (le_max_right R₁ 1)))) y
+    rwa [hJeq (max R₁ 1, t) (le_max_left _ _)] at h
+  · have h := hJc _ (mem_cappedDomain.2 (equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one
+      (ζ := (max R₁ 1, t)) hc₀ hc₁ (zero_lt_one.trans_le (le_max_right R₁ 1)))) y
+    rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
 
 /-- **The linearized operator along the input-exchange family capped at `0` has closed range on
 `W^{1,2}`.** Under the hypotheses of the semi-Fredholm estimate

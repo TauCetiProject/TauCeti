@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Divisibility.Prod
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import TauCeti.LinearAlgebra.Pi.Blocks
 import TauCeti.LinearAlgebra.SModEq.Basic
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Adic completeness of products
@@ -96,6 +97,16 @@ factors. -/
 theorem AdicCompletion.pi_of (x : ∀ i, M i) (j : ι) :
     AdicCompletion.pi I M (of I (∀ i, M i) x) j = of I (M j) (x j) := by
   simp [AdicCompletion.pi, map_of]
+
+/-- The inverse comparison for a finite product takes each standard vector over the
+completed ring to the image of the corresponding standard vector over the original ring. -/
+@[simp]
+theorem AdicCompletion.piEquivOfFintype_symm_single [DecidableEq ι] [Fintype ι] (i : ι) :
+    (piEquivOfFintype I (fun _ : ι ↦ R)).symm (Pi.single i 1) =
+      of I (ι → R) (Pi.single i 1) := by
+  rw [LinearEquiv.symm_apply_eq]
+  funext j
+  by_cases hij : j = i <;> simp [hij]
 
 /-- A product of `I`-adically Hausdorff modules is `I`-adically Hausdorff. -/
 instance IsHausdorff.pi [∀ i, IsHausdorff I (M i)] : IsHausdorff I (∀ i, M i) := by

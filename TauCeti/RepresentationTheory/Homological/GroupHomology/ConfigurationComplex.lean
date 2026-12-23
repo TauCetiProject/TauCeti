@@ -491,7 +491,7 @@ theorem exact_configurationDifferential {n : ℕ} (hn : (n + 1 : ℕ∞) < ENat.
     obtain ⟨c', hc', -, hcc'⟩ := exists_sub_mem_range_of_eq_zero s hc
     -- no word of length `n + 1` has the `n + 2` distinct letters of `s`, so `c' = 0`
     have hc'0 : c' = 0 := MonoidAlgebra.ext <| Finsupp.ext fun w ↦ by
-      rw [MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+      rw [MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
       refine mem_supported'.1 hc' w fun hw ↦ ?_
       have := Finset.card_le_card (s := s) (t := Finset.univ.map w) fun y hy ↦ by
         simpa using hw hy

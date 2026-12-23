@@ -28,8 +28,15 @@ In coordinates, the coordinate automorphism `GeneralLinear.conjCoordinateIso Q` 
 (`TauCeti.QuadraticOrthogonal.definingHopfIdeal_comapOfSurjective_conjCoordinateIso`), as in
 `TauCeti.ConstantForm.groupSchemeCongr` for constant matrices.
 
+Over a single `R`-algebra `A` the isometry may be any `Q ∈ GLₙ(A)` with `q'(Q x) = q(x)` over `A`,
+not only the base change of one over `R`. It gives an isomorphism between the `A`-points of `O(q)`
+and those of `O(q')` (`TauCeti.QuadraticOrthogonal.pointsConjMulEquiv`).
+
 ## Main declarations
 
+* `TauCeti.QuadraticOrthogonal.pointsConjMulEquiv`: conjugation by an isometry over `A`, as an
+  isomorphism from the `A`-points of `O(q)` to those of `O(q')`, natural in `A`
+  (`TauCeti.QuadraticOrthogonal.mapValue_pointsConjMulEquiv`).
 * `TauCeti.QuadraticOrthogonal.coordinateHopfAlgebraCongr`: for an isometry `P` from `q` to `q'`,
   the coordinate Hopf algebras of `O(q)` and `O(q')` are isomorphic, through conjugation by `P⁻¹`
   on `GLₙ`.
@@ -50,7 +57,7 @@ In coordinates, the coordinate automorphism `GeneralLinear.conjCoordinateIso Q` 
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (baseChangeForm baseChangeForm_map_mulVec)
+open QuadraticForm (baseChangeForm baseChangeForm_map_mulVec baseChangeForm_map_mulVec_of_algHom)
 
 namespace TauCeti.QuadraticOrthogonal
 
@@ -74,6 +81,66 @@ theorem conj_mem_pointsSubgroup_iff {A : Type*} [CommRing A] [Algebra R A] (Q : 
     rwa [← mulVec_mulVec, ← mulVec_mulVec, hx, hQ, hQ] at this
   · rw [← mulVec_mulVec, ← mulVec_mulVec, hQ, h]
     conv_rhs => rw [← one_mulVec y, ← Units.mul_inv Q, ← mulVec_mulVec, hQ]
+
+/-- Conjugation by an isometry `Q` over `A` maps `O(q)(A)` onto `O(q')(A)`. -/
+theorem map_conj_pointsSubgroup {A : Type*} [CommRing A] [Algebra R A] (Q : GL (Fin n) A)
+    (hQ : ∀ x, baseChangeForm q' A ((Q : Matrix (Fin n) (Fin n) A) *ᵥ x) = baseChangeForm q A x) :
+    (pointsSubgroup R n q A).map (MulAut.conj Q : GL (Fin n) A →* GL (Fin n) A) =
+      pointsSubgroup R n q' A := by
+  ext g
+  refine ⟨?_, fun hg ↦ ⟨Q⁻¹ * g * Q, (conj_mem_pointsSubgroup_iff Q hQ _).1 ?_, ?_⟩⟩
+  · rintro ⟨g, hg, rfl⟩
+    simpa [conj_mem_pointsSubgroup_iff Q hQ] using hg
+  · simpa [mul_assoc] using hg
+  · simp [mul_assoc]
+
+/-- **Conjugation by an isometry over `A`**: if `q'(Q x) = q(x)` over `A`, then `g ↦ Q g Q⁻¹` is an
+isomorphism from the `A`-points of `O(q)` to those of `O(q')`. The isometry `Q` need not be defined
+over `R`. -/
+noncomputable def pointsConjMulEquiv {A : Type*} [CommRing A] [Algebra R A] (Q : GL (Fin n) A)
+    (hQ : ∀ x, baseChangeForm q' A ((Q : Matrix (Fin n) (Fin n) A) *ᵥ x) = baseChangeForm q A x) :
+    HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A) ≃*
+      HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q') (CommAlgCat.of R A) :=
+  ((pointsMulEquiv R n q A).trans
+    (Subgroup.congrOfMapEq (MulAut.conj Q) (map_conj_pointsSubgroup Q hQ))).trans
+      (pointsMulEquiv R n q' A).symm
+
+/-- The matrix of `pointsConjMulEquiv Q hQ p` is `Q g Q⁻¹`, for `g` the matrix of `p`. -/
+@[simp]
+theorem coe_pointsMulEquiv_pointsConjMulEquiv {A : Type*} [CommRing A] [Algebra R A]
+    (Q : GL (Fin n) A)
+    (hQ : ∀ x, baseChangeForm q' A ((Q : Matrix (Fin n) (Fin n) A) *ᵥ x) = baseChangeForm q A x)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A)) :
+    (pointsMulEquiv R n q' A (pointsConjMulEquiv Q hQ p) : GL (Fin n) A) =
+      Q * pointsMulEquiv R n q A p * Q⁻¹ := by
+  rw [pointsConjMulEquiv, MulEquiv.trans_apply, MulEquiv.apply_symm_apply, MulEquiv.trans_apply]
+  exact (Subgroup.coe_congrOfMapEq_apply _ _ _).trans (MulAut.conj_apply _ _)
+
+/-- The matrix of `(pointsConjMulEquiv Q hQ).symm p` is `Q⁻¹ g Q`, for `g` the matrix of `p`. -/
+@[simp]
+theorem coe_pointsMulEquiv_pointsConjMulEquiv_symm {A : Type*} [CommRing A] [Algebra R A]
+    (Q : GL (Fin n) A)
+    (hQ : ∀ x, baseChangeForm q' A ((Q : Matrix (Fin n) (Fin n) A) *ᵥ x) = baseChangeForm q A x)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q') (CommAlgCat.of R A)) :
+    (pointsMulEquiv R n q A ((pointsConjMulEquiv Q hQ).symm p) : GL (Fin n) A) =
+      Q⁻¹ * pointsMulEquiv R n q' A p * Q := by
+  obtain ⟨p, rfl⟩ := (pointsConjMulEquiv Q hQ).surjective p
+  rw [MulEquiv.symm_apply_apply, coe_pointsMulEquiv_pointsConjMulEquiv]
+  group
+
+/-- **Conjugation by an isometry is natural in the value algebra.** -/
+theorem mapValue_pointsConjMulEquiv {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
+    [Algebra R B] (φ : A →ₐ[R] B) (Q : GL (Fin n) A)
+    (hQ : ∀ x, baseChangeForm q' A ((Q : Matrix (Fin n) (Fin n) A) *ᵥ x) = baseChangeForm q A x)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A)) :
+    AlgHom.mapValue (H := coordinateHopfAlgebra R n q') φ (pointsConjMulEquiv Q hQ p) =
+      pointsConjMulEquiv (GeneralLinearGroup.map (φ : A →+* B) Q)
+        (baseChangeForm_map_mulVec_of_algHom φ hQ)
+        (AlgHom.mapValue (H := coordinateHopfAlgebra R n q) φ p) := by
+  refine (pointsMulEquiv R n q' B).injective (Subtype.ext ?_)
+  rw [coe_pointsMulEquiv_mapValue, coe_pointsMulEquiv_pointsConjMulEquiv Q hQ,
+    coe_pointsMulEquiv_pointsConjMulEquiv _ (baseChangeForm_map_mulVec_of_algHom φ hQ),
+    coe_pointsMulEquiv_mapValue, map_mul, map_mul, map_inv]
 
 /-! ### The defining Hopf ideals -/
 

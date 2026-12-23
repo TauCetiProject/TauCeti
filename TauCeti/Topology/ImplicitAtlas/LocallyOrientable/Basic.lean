@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import TauCeti.RepresentationTheory.Pi.External
+public import TauCeti.Topology.Homeomorph.Action
 public import TauCeti.Topology.ImplicitAtlas.Basic
 
 /-!
@@ -58,13 +59,6 @@ variable {A : Type*} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] 
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ}
 
-omit [DecidableEq A] [∀ α, Finite (Γ α)] [∀ I, T2Space (T I)] in
-/-- An element of `Γ_I` fixing `x` sends no other point of `X_I` to `x`, so it induces a map of
-the local homology of `X_I` at `x` to itself. -/
-theorem act_preimage_singleton_subset {I : Finset A} {g : (α : I) → Γ α} {x : T I}
-    (hg : act I g x = x) : ⇑(act I g).toContinuousMap ⁻¹' {x} ⊆ {x} :=
-  fun _ hy ↦ (act I g).injective (hy.trans hg.symm)
-
 /-- An implicit atlas is **locally orientable** (Pardon, Definition 4.1.2) when at every regular
 zero `x ∈ X_I^reg ∩ s_I⁻¹(0)` the stabilizer of `x` in `Γ_I` acts trivially on
 `o_x ⊗ o_(E_I)^∨`, where `o_x = Hₙ(X_I, X_I ∖ {x}; ℤ)` is the local orientation line of the
@@ -77,7 +71,7 @@ def IsLocallyOrientable (𝒜 : ImplicitAtlas Γ E ρ T act X d) : Prop :=
     ∀ (g : (α : I) → Γ α) (hg : act I g x = x) (n : ℕ),
       (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) →
       localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-          (act_preimage_singleton_subset hg) n =
+          (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
         (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
           𝟙 _
 
@@ -88,7 +82,7 @@ theorem isLocallyOrientable_iff {𝒜 : ImplicitAtlas Γ E ρ T act X d} :
         ∀ (g : (α : I) → Γ α) (hg : act I g x = x) (n : ℕ),
           (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) →
           localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-              (act_preimage_singleton_subset hg) n =
+              (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
             (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) :
               ℤ) • 𝟙 _ :=
   Iff.rfl
@@ -101,7 +95,7 @@ theorem IsLocallyOrientable.localHomologyMap_eq {𝒜 : ImplicitAtlas Γ E ρ T 
     (hx₀ : x ∈ kuranishiZeroSet 𝒜.kuranishi ∅ I) {g : (α : I) → Γ α} (hg : act I g x = x)
     {n : ℕ} (hn : (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ)) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-        (act_preimage_singleton_subset hg) n =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
         𝟙 _ :=
   h I x hx hx₀ g hg n hn

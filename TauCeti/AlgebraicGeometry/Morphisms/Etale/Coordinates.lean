@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Étale coordinates on an open of a scheme
@@ -39,6 +40,8 @@ requires; for `d` coordinates use `ULift (Fin d)`.
   space are étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.mono`: étale coordinates restrict to étale
   coordinates on a smaller open.
+* `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.smoothOfRelativeDimension`: an open with `n`
+  étale coordinates is smooth of relative dimension `n`.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.exists_isEtaleCoordinates`: if `f` is smooth of
   relative dimension `d`, every point of `X` has an affine open neighbourhood with `d` étale
   coordinates.
@@ -114,6 +117,23 @@ theorem IsEtaleCoordinates.mono {f : X ⟶ S} {U V : X.Opens} {z : n → Γ(X, U
   rw [e]
   infer_instance
 
+/-- An open with `n` étale coordinates is smooth of relative dimension `n`: if `f` is locally of
+finite presentation, the morphism `U ⟶ 𝔸(n; S)` with coordinates `z` is étale. -/
+theorem IsEtaleCoordinates.smoothOfRelativeDimension [Finite n] {f : X ⟶ S}
+    [LocallyOfFinitePresentation f] {U : X.Opens} {z : n → Γ(X, U)}
+    (hz : f.IsEtaleCoordinates U z) : SmoothOfRelativeDimension (Nat.card n) (U.ι ≫ f) := by
+  have hg := AffineSpace.homOfVector_over (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)
+  have := (isEtaleCoordinates_iff f U z).1 hz
+  have : LocallyOfFinitePresentation
+      (AffineSpace.homOfVector (U.ι ≫ f) (fun i ↦ U.topIso.inv (z i)) ≫ 𝔸(n; S) ↘ S) := by
+    rw [hg]; infer_instance
+  have := locallyOfFinitePresentation_of_comp
+    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)) (𝔸(n; S) ↘ S)
+  have := TauCeti.AlgebraicGeometry.etale_of_formallyEtale
+    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i))
+  rw [← hg, ← zero_add (Nat.card n)]
+  infer_instance
+
 /-- The lifting property of étale coordinates `z` on `U`: let `ψ : C ⟶ C'` be a surjective ring
 homomorphism whose kernel has square zero, `y'` a `C'`-valued point of `X` that factors through `U`
 and lies over a `C`-valued point `t` of `S`, and `c i` lifts to `C` of the values of the `z i` at
@@ -125,8 +145,7 @@ theorem IsEtaleCoordinates.existsUnique_lift {f : X ⟶ S} {U : X.Opens} {z : n 
     (t : Spec C ⟶ S) (ht : y' ≫ f = Spec.map ψ ≫ t) (hy' : y' ⁻¹ᵁ U = ⊤) (c : n → C)
     (hc : ∀ i, ψ (c i) = y'.sectionValue (z i)) :
     ∃! y : Spec C ⟶ X, Spec.map ψ ≫ y = y' ∧ y ≫ f = t ∧ ∀ i, y.sectionValue (z i) = c i := by
-  have : TauCeti.AlgebraicGeometry.IsFirstOrderThickening (Spec.map ψ) :=
-    (TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_iff ψ hψ).2 (by rwa [← pow_two])
+  have := TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hψ hker
   obtain ⟨w', rfl⟩ := y'.exists_comp_ι_eq_of_preimage_eq_top hy'
   have hsq : w' ≫ AffineSpace.homOfVector (U.ι ≫ f) (fun i ↦ U.topIso.inv (z i)) =
       Spec.map ψ ≫ AffineSpace.homOfVector t (fun i ↦ (Scheme.ΓSpecIso C).inv (c i)) := by

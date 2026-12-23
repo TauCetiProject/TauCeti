@@ -137,6 +137,13 @@ lemma Hom.toSchemeFunctor_obj (A : AbelianVariety K) :
 abbrev Hom.toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) : A.toScheme ⟶ B.toScheme :=
   (Hom.toOverHom f).left
 
+/-- The underlying scheme morphism of a homomorphism of abelian varieties is that of its underlying
+homomorphism of group objects `f.hom.hom`, the form in which group-scheme results such as kernel
+criteria apply. -/
+lemma toSchemeHom_eq_hom_hom_hom_hom_left {A B : AbelianVariety K} (f : A ⟶ B) :
+    Hom.toSchemeHom f = f.hom.hom.hom.hom.left :=
+  (rfl)
+
 /-- The morphism map of `Hom.toSchemeFunctor` returns the underlying scheme morphism, transported
 along its object-map equalities. -/
 @[simp]

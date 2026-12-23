@@ -26,7 +26,7 @@ a set of closed points therefore counts the points
 `AlgebraicGeometry.Scheme.Hom.finsum_mem_natCast_residueDegree_eq_ncard`).
 
 If the scheme is also reduced, its rational points determine every morphism from it to a scheme
-(`AlgebraicGeometry.Scheme.Hom.ext_of_algClosedPoints`). Each closed point where two morphisms
+(`AlgebraicGeometry.Scheme.Hom.ext_of_rationalPoints`). Each closed point where two morphisms
 agree has a neighbourhood on which both maps have the same affine target. These neighbourhoods
 cover the source by the Jacobson property. On each of them the rational points are dense, so the
 two maps agree by the density test for separated targets,
@@ -81,7 +81,7 @@ variable {Y : Scheme.{u}} (b : X ⟶ Spec (.of k)) [LocallyOfFiniteType b] [IsRe
 
 /-- Maps from a reduced scheme locally of finite type over an algebraically closed field
 agree if they agree on its rational points. The target is an arbitrary scheme. -/
-theorem ext_of_algClosedPoints {f g : X ⟶ Y}
+theorem ext_of_rationalPoints {f g : X ⟶ Y}
     (h : ∀ (p : Spec (.of k) ⟶ X), p ≫ b = 𝟙 _ → p ≫ f = p ≫ g) : f = g := by
   have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace b
   refine Scheme.hom_ext_of_forall f g fun x ↦ ?_

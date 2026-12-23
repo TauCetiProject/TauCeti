@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
 # Tempered distributions vanishing at low frequencies
@@ -33,8 +35,16 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
   are the sums of their homogeneous blocks.
 * `TemperedDistribution.eq_zero_of_mem_vanishingAtLowFrequencies`: an element of `𝓢'_h` with
   spectrum at the origin is zero.
+* `TemperedDistribution.eq_of_forall_homogeneousLittlewoodPaleyBlock_eq`: two elements of `𝓢'_h`
+  with the same homogeneous blocks are equal.
+* `TemperedDistribution.mem_vanishingAtLowFrequencies_of_isVanishingOn_ball`: a distribution whose
+  Fourier transform vanishes near the origin lies in `𝓢'_h`; so do the blocks `Pⱼ u`
+  (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies`).
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_of_tendsto_sum`: a limit of the partial sums
   of the homogeneous blocks of a distribution lies in `𝓢'_h`.
+* `TemperedDistribution.vanishingAtLowFrequenciesLp F φ p`: the subspace `Lᵖ ∩ 𝓢'_h` of `Lᵖ`. It is
+  closed (`TemperedDistribution.isClosed_vanishingAtLowFrequenciesLp`), and for `p < ∞` on a
+  nontrivial space it is all of `Lᵖ` (`TemperedDistribution.vanishingAtLowFrequenciesLp_eq_top`).
 
 ## References
 
@@ -104,6 +114,33 @@ theorem eq_of_mem_vanishingAtLowFrequencies {u v : 𝓢'(E, F)}
     (h : IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ) : u = v :=
   sub_eq_zero.1 (eq_zero_of_mem_vanishingAtLowFrequencies φ (sub_mem hu hv) h)
 
+/-- **Distributions without low frequencies lie in `𝓢'_h`.** If the Fourier transform of `u`
+vanishes on a ball of positive radius about the origin, then `u ∈ 𝓢'_h`: its low-pass truncations
+vanish at low enough frequency. -/
+theorem mem_vanishingAtLowFrequencies_of_isVanishingOn_ball {u : 𝓢'(E, F)} {r : ℝ} (hr : 0 < r)
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.ball 0 r)) :
+    u ∈ vanishingAtLowFrequencies F φ :=
+  (mem_vanishingAtLowFrequencies_iff φ).2
+    (tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball φ hr hu)
+
+/-- **The blocks vanish at low frequencies.** For every tempered distribution `u`,
+`Pⱼ u ∈ 𝓢'_h`. -/
+theorem homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies (j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j u ∈ vanishingAtLowFrequencies F φ :=
+  mem_vanishingAtLowFrequencies_of_isVanishingOn_ball φ
+    (mul_pos (zpow_pos two_pos (j - 1)) φ.rIn_pos)
+    ((isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ j u).mono Set.subset_union_left)
+
+/-- **Elements of `𝓢'_h` are determined by their blocks.** Two elements of `𝓢'_h` with the same
+homogeneous blocks `Pⱼ`, `j ∈ ℤ`, are equal, since each is the sum of its blocks. -/
+theorem eq_of_forall_homogeneousLittlewoodPaleyBlock_eq {u v : 𝓢'(E, F)}
+    (hu : u ∈ vanishingAtLowFrequencies F φ) (hv : v ∈ vanishingAtLowFrequencies F φ)
+    (h : ∀ j, homogeneousLittlewoodPaleyBlock F φ j u = homogeneousLittlewoodPaleyBlock F φ j v) :
+    u = v := by
+  have hu' := (mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 hu
+  simp only [h] at hu'
+  exact tendsto_nhds_unique hu' ((mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 hv)
+
 /-- **Sums of blocks lie in `𝓢'_h`.** If the two-sided partial sums `∑_{a < j ≤ b} Pⱼ u` converge
 to `v`, then `v ∈ 𝓢'_h`: `v` has the same blocks as `u`, so it is the sum of its own blocks. -/
 theorem mem_vanishingAtLowFrequencies_of_tendsto_sum {u v : 𝓢'(E, F)}
@@ -115,5 +152,76 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_sum {u v : 𝓢'(E, F)}
     (isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ h)
   rw [mem_vanishingAtLowFrequencies_iff_tendsto_sum]
   simpa only [hb] using h
+
+/-! ### `Lᵖ` functions vanishing at low frequencies -/
+
+section Lp
+
+open MeasureTheory
+open scoped ENNReal
+
+variable [CompleteSpace F]
+
+variable (F) in
+/-- The space `Lᵖ ∩ 𝓢'_h` of the **`Lᵖ` functions vanishing at low frequencies**, as a subspace of
+`Lᵖ`. For `p < ∞` on a nontrivial space it is all of `Lᵖ`
+(`TemperedDistribution.vanishingAtLowFrequenciesLp_eq_top`); for `p = ∞` it is a proper
+closed subspace, which contains no nonzero constant. -/
+noncomputable def vanishingAtLowFrequenciesLp (φ : ContDiffBump (0 : E)) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Submodule ℂ (Lp F p (volume : Measure E)) :=
+  (vanishingAtLowFrequencies F φ).comap
+    (Lp.toTemperedDistributionCLM F (volume : Measure E) p).toLinearMap
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+@[simp]
+theorem mem_vanishingAtLowFrequenciesLp {g : Lp F p (volume : Measure E)} :
+    g ∈ vanishingAtLowFrequenciesLp F φ p ↔ (g : 𝓢'(E, F)) ∈ vanishingAtLowFrequencies F φ :=
+  Iff.rfl
+
+/-- For `p < ∞` on a nontrivial space every `Lᵖ` function vanishes at low frequencies. -/
+theorem vanishingAtLowFrequenciesLp_eq_top [Nontrivial E] (hp : p ≠ ∞) :
+    vanishingAtLowFrequenciesLp F φ p = ⊤ :=
+  Submodule.eq_top_iff'.2 fun g ↦ (mem_vanishingAtLowFrequencies_iff φ).2
+    (tendsto_fourierMultiplierCLM_two_zpow_atBot φ hp g)
+
+/-- **`Lᵖ ∩ 𝓢'_h` is closed in `Lᵖ`**, for every `1 ≤ p ≤ ∞`: the low-pass truncations are bounded
+on `Lᵖ` uniformly in the frequency. -/
+theorem isClosed_vanishingAtLowFrequenciesLp :
+    IsClosed (vanishingAtLowFrequenciesLp F φ p : Set (Lp F p (volume : Measure E))) := by
+  have hset : (vanishingAtLowFrequenciesLp F φ p : Set (Lp F p (volume : Measure E))) =
+      ⋂ ψ : 𝓢(E, ℂ), {g : Lp F p (volume : Measure E) | Tendsto (fun a : ℤ ↦ fourierMultiplierCLM F
+        (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) (g : 𝓢'(E, F)) ψ) atBot (𝓝 0)} := by
+    ext g
+    simp only [SetLike.mem_coe, mem_vanishingAtLowFrequenciesLp, mem_vanishingAtLowFrequencies_iff,
+      PointwiseConvergenceCLM.tendsto_iff_forall_tendsto, zero_apply, Set.mem_iInter,
+      Set.mem_ofPred_eq]
+  rw [hset]
+  refine isClosed_iInter fun ψ ↦ ?_
+  have hpq : (1 - p⁻¹)⁻¹.HolderConjugate p :=
+    (ENNReal.HolderConjugate.inv_one_sub_inv' (Fact.out : 1 ≤ p)).symm
+  have : Fact (1 ≤ (1 - p⁻¹)⁻¹) := ⟨hpq.one_le⟩
+  set K := (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖ψ.toLp (1 - p⁻¹)⁻¹ (volume : Measure E)‖
+  -- The truncations of `f ∈ Lᵖ`, tested against `ψ`, are bounded by `K ‖f‖`.
+  have hbound (a : ℤ) (f : Lp F p (volume : Measure E)) :
+      ‖fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) (f : 𝓢'(E, F)) ψ‖ ≤
+        K * ‖f‖ := by
+    obtain ⟨h, hh, hhf⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le φ
+      (zpow_pos (two_pos (α := ℝ)) a).ne' f
+    rw [hh]
+    refine (Lp.norm_toTemperedDistribution_apply_le hpq h ψ).trans ?_
+    calc _ ≤ (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖f‖ * ‖ψ.toLp (1 - p⁻¹)⁻¹ volume‖ := by gcongr
+      _ = K * ‖f‖ := by ring
+  -- So they are equicontinuous in `f`, and convergence to `0` is a closed condition.
+  refine (LipschitzWith.uniformEquicontinuous _ K.toNNReal fun a ↦ .of_dist_le' fun f g ↦
+    ?_).equicontinuous.isClosed_setOfPred_tendsto continuous_const
+  rw [dist_eq_norm, dist_eq_norm, ← sub_apply, ← map_sub, ← Lp.toTemperedDistribution_sub]
+  exact hbound a (f - g)
+
+instance completeSpace_vanishingAtLowFrequenciesLp :
+    CompleteSpace (vanishingAtLowFrequenciesLp F φ p) :=
+  (isClosed_vanishingAtLowFrequenciesLp φ).completeSpace_coe
+
+end Lp
 
 end TemperedDistribution

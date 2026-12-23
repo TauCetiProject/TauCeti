@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Cayley.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Algebra.Algebra.NatCast
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Basic
 
 /-!
 # Cayley charts of almost complex structures of finite regularity
@@ -301,6 +301,23 @@ theorem toContMDiff_toSmooth_cayleyParam {J₀ : SmoothAlmostComplexStructure I 
   ext x v
   simp only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply,
     toSmooth_toEndomorphism, cayleyParam_toEndomorphism_apply, ContMDiffSection.coeFn_mk]
+
+/-- Near a point where a `Cⁿ` structure `J` is smooth, so is its Cayley coordinate relative to a
+smooth structure `J₀`. -/
+theorem contMDiffAt_cayleyCoord {J₀ : SmoothAlmostComplexStructure I M}
+    (hJJ : ∀ x, IsUnit ((J₀.toContMDiff n).toEndomorphism x + J.toEndomorphism x)) {x : M}
+    (hx : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ (fun y ↦
+      TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) y
+        (J.toEndomorphism y)) x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ (fun y ↦
+      TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) y
+        ((J₀.toContMDiff n).cayleyCoord J hJJ y)) x := by
+  have hJJ' : IsUnit (J₀.toEndomorphism x + J.toEndomorphism x) := by
+    simpa only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply] using hJJ x
+  refine (ContMDiffAt.cayleyCoord_hom_bundle (f := id) contMDiffAt_id
+    (J₀.toEndomorphism.contMDiff x) hx hJJ').congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun y ↦ ?_)
+  simp only [cayleyCoord_apply, id, SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply]
 
 variable (J₀) in
 /-- **The Cayley chart of almost complex structures of finite regularity.** For a `Cⁿ` almost

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import TauCeti.Algebra.Polynomial.Derivative
 public import TauCeti.LinearAlgebra.End.Exp
 public import TauCeti.RingTheory.Derivation.Basic
+public import TauCeti.RingTheory.Derivation.LocallyNilpotent
 import Mathlib.Algebra.Module.Rat
 import Mathlib.Tactic.FieldSimp
 
@@ -46,12 +47,19 @@ polynomial ring, scaled by `r`, the Taylor exponential is the Taylor shift `p �
   `taylorExp D a`.
 * `Derivation.taylorExp_apply_eq_locallyNilpotentExp`: the Taylor exponential is the exponential
   `Module.End.locallyNilpotentExp` of the underlying linear endomorphism.
+* `Derivation.toLinearMap_taylorExp`: the same identity between linear maps.
+* `Derivation.exists_pow_taylorExp_sub_one_apply_eq_zero`: the Taylor exponential of a locally
+  nilpotent derivation is locally unipotent.
+* `Derivation.taylorExp_congr`: the Taylor exponential does not depend on the proof of local
+  nilpotence.
 * `Derivation.taylorExp_apply_of_apply_eq_zero`: the Taylor exponential fixes the elements killed
   by the derivation.
 * `Derivation.taylorExp_apply_mem`: the Taylor exponential preserves every ideal mapped into
   itself by the derivation.
 * `Derivation.map_taylorExp`: Taylor exponentials are natural for additive maps intertwining
   two derivations.
+* `Derivation.taylorExp_add_of_commute`: the Taylor exponential of a sum of two commuting locally
+  nilpotent derivations is the composite of their Taylor exponentials.
 * `Polynomial.taylorExp_smul_derivative'`: for the scaled derivative of a polynomial ring the
   Taylor exponential is `Polynomial.taylorAlgHom`.
 
@@ -106,7 +114,7 @@ private theorem coeff_taylorPolynomial (a : A) (n : ℕ) :
     (taylorPolynomial D hD a).coeff n = (n ! : ℚ)⁻¹ • D^[n] a := by
   classical
   simp only [taylorPolynomial, finsetSum_coeff, coeff_monomial_apply]
-  rw [sum_ite_eq']
+  rw [sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [mem_range, not_lt] at h
@@ -192,11 +200,32 @@ the Taylor exponential of `D` is `Module.End.locallyNilpotentExp` of the linear 
 `D`, which is locally nilpotent since its powers are the iterates of `D`. -/
 theorem taylorExp_apply_eq_locallyNilpotentExp (a : A) :
     taylorExp D hD a = Module.End.locallyNilpotentExp D.toLinearMap
-      (fun b ↦ (hD b).imp fun _ hn ↦ by rwa [_root_.pow_apply_eq_iterate, coeFn_coe]) a := by
+      (fun b ↦ D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD b)) a := by
   obtain ⟨n, hn⟩ := hD a
   rw [taylorExp_apply_eq_sum D hD hn, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := n)
     (by rwa [_root_.pow_apply_eq_iterate, coeFn_coe])]
   simp only [_root_.pow_apply_eq_iterate, coeFn_coe]
+
+/-- The linear map underlying the Taylor exponential of a locally nilpotent derivation is the
+exponential of the underlying linear endomorphism. -/
+theorem toLinearMap_taylorExp :
+    (taylorExp D hD).toLinearMap =
+      Module.End.locallyNilpotentExp D.toLinearMap
+        (fun a ↦ D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD a)) :=
+  LinearMap.ext fun a ↦ D.taylorExp_apply_eq_locallyNilpotentExp hD a
+
+/-- **The Taylor exponential of a locally nilpotent derivation is locally unipotent.** -/
+theorem exists_pow_taylorExp_sub_one_apply_eq_zero (a : A) :
+    ∃ n : ℕ, (((D.taylorExp hD).toLinearMap - 1) ^ n) a = 0 := by
+  rw [D.toLinearMap_taylorExp hD]
+  exact Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero _ _ a
+
+/-- The Taylor exponential depends only on the derivation, not on the proof of its local
+nilpotence. -/
+theorem taylorExp_congr {D' : Derivation R A A} (hD' : ∀ a, ∃ n, D'^[n] a = 0) (h : D = D') :
+    taylorExp D hD = taylorExp D' hD' := by
+  subst h
+  rfl
 
 /-- **Constants of the derivation are fixed by its Taylor exponential**: if `D` kills `a`, then
 the Taylor exponential of `D` fixes `a`. -/
@@ -232,6 +261,17 @@ theorem map_taylorExp {R' B : Type*} [CommSemiring R'] [CommRing B] [Algebra R' 
     f (taylorExp D hD a) = taylorExp D' hD' (f a) := by
   rw [taylorExp_apply_eq_locallyNilpotentExp, taylorExp_apply_eq_locallyNilpotentExp]
   exact Module.End.map_locallyNilpotentExp _ _ _ f hf a
+
+/-- **The Taylor exponential of a sum of commuting derivations.** If `D` and `E` are commuting
+locally nilpotent derivations, then `exp (D + E) = exp D ∘ exp E`. -/
+theorem taylorExp_add_of_commute {E : Derivation R A A} (h : Commute (D : Module.End R A) E)
+    (hE : ∀ a, ∃ n, E^[n] a = 0) :
+    taylorExp (D + E) (exists_iterate_add_eq_zero_of_commute h hD hE) =
+      (taylorExp D hD).comp (taylorExp E hE) := by
+  ext a
+  simp only [AlgHom.comp_apply, taylorExp_apply_eq_locallyNilpotentExp,
+    ← Module.End.locallyNilpotentExp_add_of_commute _ _ h]
+  exact LinearEquiv.congr_fun (Module.End.locallyNilpotentExp_congr _ _ _ (coe_add_linearMap D E)) a
 
 end TaylorExp
 

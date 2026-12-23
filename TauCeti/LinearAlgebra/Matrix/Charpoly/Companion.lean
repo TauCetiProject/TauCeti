@@ -76,6 +76,8 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
   the denominator companion matrix is invertible over a domain.
 * `LinearMap.toMatrix_eq_companion_of_basis_shift`: an endomorphism that shifts each basis vector
   to the next has the companion matrix of its characteristic polynomial in that basis.
+* `Matrix.exists_mul_mul_inv_eq_reindex_companion`: over a field, a matrix with a cyclic vector is
+  conjugate to the companion matrix of its characteristic polynomial.
 
 ## References
 
@@ -165,6 +167,31 @@ section CommRing
 
 variable {R : Type*} [CommRing R] {p : R[X]}
 
+/-- At a root of a monic polynomial, its row of successive powers is a left eigenvector of
+the companion matrix. -/
+theorem vecMul_companion_of_isRoot (hp : p.Monic) {x : R} (hx : p.IsRoot x) :
+    (fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) ᵥ* p.companion =
+      x • (fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) := by
+  ext j
+  by_cases hj : j.val + 1 = p.natDegree
+  · have hlast (i : Fin p.natDegree) : i.val ≠ p.natDegree := i.isLt.ne
+    have heval := hx.eq_zero
+    rw [eval_eq_sum_range, Finset.sum_range_succ, hp.coeff_natDegree, one_mul] at heval
+    simp only [vecMul, dotProduct, companion_apply, hj, hlast, ↓reduceIte,
+      mul_neg, Finset.sum_neg_distrib, Pi.smul_apply, smul_eq_mul]
+    rw [Fin.sum_univ_eq_sum_range (fun i ↦ x ^ i * p.coeff i)]
+    rw [← pow_succ', hj]
+    simp_rw [mul_comm (x ^ _) (p.coeff _)]
+    linear_combination -heval
+  · have hlt : j.val + 1 < p.natDegree := by omega
+    let k : Fin p.natDegree := ⟨j.val + 1, hlt⟩
+    rw [vecMul, dotProduct, Finset.sum_eq_single k]
+    · simp [k, pow_succ']
+    · intro i _ hi
+      have hne : i.val ≠ j.val + 1 := fun he ↦ hi (Fin.ext he)
+      simp [hne, hj]
+    · simp
+
 /-- For a monic polynomial `p`, the matrix of multiplication by the root of `AdjoinRoot p` in the
 power basis `1, root p, …, root p ^ (d - 1)` is the companion matrix of `p`. -/
 theorem leftMulMatrix_root_eq_companion (hp : p.Monic) :
@@ -241,7 +268,8 @@ theorem rank_reindex_companion_sub_companion_eq_one [IsDomain R] {q : R[X]}
   let B : Matrix (Fin 1) (Fin 1) R := (Q - p.companion).submatrix (fun _ ↦ i) (fun _ ↦ j)
   have hB : B.det ≠ 0 := (det_fin_one B).trans_ne hij
   have hrank : B.rank = 1 := by rw [rank_of_det_ne_zero hB, Fintype.card_fin]
-  exact hrank ▸ rank_submatrix_le (Q - p.companion) (fun _ : Fin 1 ↦ i) (fun _ : Fin 1 ↦ j)
+  exact hrank ▸
+    rank_submatrix_le_of_finite_width (Q - p.companion) (fun _ : Fin 1 ↦ i) (fun _ : Fin 1 ↦ j)
 
 /-- Multiplying the reindexed companion of `q` by the inverse of the companion of `p`
 gives the identity outside the first column, provided the latter companion is invertible. -/
@@ -336,3 +364,46 @@ theorem toMatrix_eq_companion_of_basis_shift (A : Module.End R V) {d : ℕ}
   simp [hcol, hlast, hd, i.isLt.ne, Finsupp.single_apply]
 
 end LinearMap
+
+namespace Matrix
+
+open Module Polynomial
+
+variable {K : Type*} [Field K] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **A matrix with a cyclic vector is conjugate to its companion matrix.** If for some vector `v`
+the vectors `v, Z v, …, Z ^ (d - 1) v` are linearly independent, where `d = Fintype.card n` is the
+degree of the characteristic polynomial, then `Z` is conjugate by an element of `GL n K` to the
+companion matrix of its characteristic polynomial, reindexed along any bijection `e` from `Fin d`
+to the index type. -/
+theorem exists_mul_mul_inv_eq_reindex_companion (Z : Matrix n n K) {v : n → K}
+    (e : Fin Z.charpoly.natDegree ≃ n)
+    (hv : LinearIndependent K fun k : Fin Z.charpoly.natDegree ↦ (Z ^ (k : ℕ)) *ᵥ v) :
+    ∃ g : GL n K, (g : Matrix n n K) * Z * (g⁻¹ : GL n K) =
+      Matrix.reindex e e Z.charpoly.companion := by
+  have hcard : Fintype.card (Fin Z.charpoly.natDegree) = finrank K (n → K) := by simp
+  let b := Basis.mk hv (hv.span_eq_top_of_card_eq_finrank' hcard).ge
+  have hd : Z.mulVecLin.charpoly.natDegree = Z.charpoly.natDegree := by rw [charpoly_mulVecLin]
+  have hb := LinearMap.toMatrix_eq_companion_of_basis_shift Z.mulVecLin b hd fun j hj ↦ by
+    simp [b, pow_succ', mulVec_mulVec]
+  rw [reindex_companion_eq hd rfl (charpoly_mulVecLin Z), finCongr_refl, reindex_refl_refl] at hb
+  let b' := b.reindex e
+  let standard := Pi.basisFun K n
+  let := b'.invertibleToMatrix standard
+  let g : GL n K := unitOfInvertible (b'.toMatrix standard)
+  have hg' : (↑g⁻¹ : Matrix n n K) = standard.toMatrix b' := by
+    apply left_inv_eq_right_inv (Units.inv_mul g)
+    simp [g]
+  have hZ : LinearMap.toMatrix standard standard Z.mulVecLin = Z := by simp [standard]
+  refine ⟨g, ?_⟩
+  calc (g : Matrix n n K) * Z * (g⁻¹ : GL n K)
+      = b'.toMatrix standard * LinearMap.toMatrix standard standard Z.mulVecLin *
+          standard.toMatrix b' := by rw [hZ, hg', val_unitOfInvertible]
+    _ = LinearMap.toMatrix b' b' Z.mulVecLin :=
+      basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix _ _ _ _ _
+    _ = Matrix.reindex e e (LinearMap.toMatrix b b Z.mulVecLin) := by
+      ext i j
+      simp [b', LinearMap.toMatrix_apply]
+    _ = _ := by rw [hb]
+
+end Matrix

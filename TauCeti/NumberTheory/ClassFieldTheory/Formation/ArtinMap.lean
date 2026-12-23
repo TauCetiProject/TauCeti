@@ -338,14 +338,14 @@ private theorem inv_cupFundamentalClass_zero (x : L.TrivialTateH 0) :
         (TateCohomology.H0LinearEquivTrivialIntZModCard L.Gal x) := by
   obtain ⟨k, hk⟩ := ZMod.intCast_surjective
     (TateCohomology.H0LinearEquivTrivialIntZModCard L.Gal x)
-  have hx : x = k • TateCohomology.trivialTateHZeroOne L.Gal := by
+  have hx : x = k • TateCohomology.trivialOne (k := ℤ) (G := L.Gal) ℤ := by
     apply (TateCohomology.H0LinearEquivTrivialIntZModCard L.Gal).injective
-    rw [map_zsmul, TateCohomology.H0LinearEquivTrivialIntZModCard_trivialTateHZeroOne,
+    rw [map_zsmul, TateCohomology.H0LinearEquivTrivialIntZModCard_trivialOne,
       zsmul_one, hk]
   rw [hx, map_zsmul, map_zsmul, cupFundamentalClass_apply,
-    cupClass_trivialTateHZeroOne, map_zsmul, Iso.inv_hom_id_apply,
+    cupClass_trivialOne, map_zsmul, Iso.inv_hom_id_apply,
     map_zsmul, inv_fundamentalClass, map_zsmul,
-    TateCohomology.H0LinearEquivTrivialIntZModCard_trivialTateHZeroOne]
+    TateCohomology.H0LinearEquivTrivialIntZModCard_trivialOne]
   congr 1
   rw [← L.degree_eq_natCard_gal]
   simpa only [Nat.cast_one] using (ZMod.toRatAddCircle_natCast L.degree 1).symm

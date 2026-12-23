@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Support
-public import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Compactly supported de Rham cohomology
@@ -49,6 +48,8 @@ still pulls back to a compactly supported closed form.
 * `TauCeti.compactlySupportedDeRhamCohomology.map`: the induced map on cohomology.
 * `TauCeti.compactlySupportedDeRhamCohomology.equivOfDiffeomorph`: the induced isomorphism for a
   diffeomorphism.
+* `TauCeti.SmoothForm.funSMulₗ_mem_compactlySupportedForms`: the product of a compactly
+  supported form with a smooth function is compactly supported.
 * `TauCeti.SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms`: the restriction to an
   open subset `U` of a form with compact support inside `U` is compactly supported.
 * `TauCeti.SmoothForm.mpullback_mem_compactlySupportedClosedForms`: the pullback of a closed form
@@ -94,6 +95,17 @@ theorem mem_compactlySupportedForms {k : ℕ} {φ : SmoothForm I M ℝ k} :
     φ ∈ compactlySupportedForms I M k ↔
       IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.val) :=
   Iff.rfl
+
+variable {I} in
+/-- The product `g α` of a compactly supported smooth form with a smooth function is compactly
+supported. -/
+theorem SmoothForm.funSMulₗ_mem_compactlySupportedForms {k : ℕ} (g : C^∞⟮I, M; ℝ⟯)
+    {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k) :
+    SmoothForm.funSMulₗ g α ∈ compactlySupportedForms I M k := by
+  refine (mem_compactlySupportedForms I).2
+    (((mem_compactlySupportedForms I).1 hα).of_isClosed_subset (isClosed_tsupport _) ?_)
+  rw [SmoothForm.coe_funSMulₗ]
+  exact tsupport_smul_subset_right _ _
 
 variable {I} in
 /-- A function vanishing wherever a compactly supported form vanishes has compact support. -/
@@ -525,10 +537,7 @@ theorem subsingleton_compactlySupportedDeRhamCohomology_of_finrank_lt [FiniteDim
     Subsingleton (compactlySupportedDeRhamCohomology I M k) := by
   refine subsingleton_of_forall_eq 0 fun c ↦ ?_
   obtain ⟨φ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I k c
-  -- Each tangent space `TangentSpace I x` is the model space `E`.
-  have hφ : φ = 0 := Subtype.ext <| Subtype.ext <| funext fun x ↦
-    ContinuousAlternatingMap.eq_zero_of_finrank_lt _ (by rw [Fintype.card_fin]; exact hk)
-  rw [hφ, map_zero]
+  rw [show φ = 0 from Subtype.ext (SmoothForm.eq_zero_of_finrank_lt hk _), map_zero]
 
 end Complex
 

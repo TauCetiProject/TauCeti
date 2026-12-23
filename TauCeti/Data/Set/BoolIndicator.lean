@@ -23,6 +23,8 @@ sets is a sum over those functions.
 * `TauCeti.setOf_eq_true_injective`: `ω ↦ {a | ω a = true}` is injective.
 * `TauCeti.setOf_decide_mem_eq` and `TauCeti.filter_decide_mem_eq`: the set, respectively
   finset, of `a ↦ decide (a ∈ M)` is `M`.
+* `TauCeti.decide_notMem_lt_decide_notMem_iff`: in the order `false < true`, the Boolean function
+  `a ↦ decide (a ∉ s)` is smaller at `a` than at `b` exactly when `a ∈ s` and `b ∉ s`.
 * `TauCeti.equivSetOfEqTrue`: the Boolean functions whose sets satisfy `P` correspond to the sets
   satisfying `P`.
 * `TauCeti.finite_setOf_setOf_eq_true`: finitely many sets satisfying `P` give finitely many
@@ -72,6 +74,12 @@ theorem filter_decide_mem_eq [Fintype α] [DecidableEq α] (S : Finset α) :
     ({a | decide (a ∈ S) = true} : Finset α) = S := by
   ext a
   simp
+
+/-- For the labelling `i ↦ decide (i ∉ s)`, the label of `a` is smaller than that of `b` exactly
+when `a ∈ s` and `b ∉ s`. -/
+theorem decide_notMem_lt_decide_notMem_iff {s : Set α} [DecidablePred (· ∈ s)] {a b : α} :
+    decide (a ∉ s) < decide (b ∉ s) ↔ a ∈ s ∧ b ∉ s := by
+  simp [Bool.lt_iff]
 
 open Classical in
 /-- The Boolean functions `ω : α → Bool` whose sets `{a | ω a = true}` satisfy `P` correspond to

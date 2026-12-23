@@ -114,7 +114,8 @@ theorem isFullLattice_comap_completion (N : Submodule 𝒪[Completion K] W)
   obtain ⟨t, ht, htspan⟩ := (fg_span_iff_fg_span_finset_subset _).mp hfg
   let s := f ⁻¹' (t : Set W)
   have hfinj : Function.Injective f :=
-    hf.injective_of_tensorProduct_mk_injective (FaithfullyFlat.tensorProduct_mk_injective V)
+    (LinearMap.injective_iff_tensorProduct_mk_injective hf.liftBaseChange_injective).mpr
+      (FaithfullyFlat.tensorProduct_mk_injective V)
   have hs : s.Finite := t.finite_toSet.preimage hfinj.injOn
   have hsimage : f '' s = (t : Set W) := image_preimage_eq_of_subset
     (ht.trans (Set.image_subset_range f (P : Set V)))

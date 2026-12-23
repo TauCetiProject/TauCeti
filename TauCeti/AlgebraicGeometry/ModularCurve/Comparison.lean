@@ -67,8 +67,10 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.etale_exactOrderScheme_hom`: where `N` is
   invertible on `S`, the exact-order scheme of an elliptic curve over `S` is étale over `S`
   (Katz–Mazur 3.7.1).
-* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneRelRepData` and
-  `TauCeti.AlgebraicGeometry.ModuliProblem.etale_gammaOneRelRepData_rep_hom`: where `N` is
+* `TauCeti.AlgebraicGeometry.ModuliProblem.etale_gammaOneRelRepData_rep_hom`: where `N` is
+  invertible on the base of an object of `Ell/B`, the scheme representing `[Γ₁(N)]` over that object
+  is étale over its base.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneRelRepData`: where `N` is
   invertible on `B`, `[Γ₁(N)]` is étale over `Ell/B` (Katz–Mazur 3.7.1).
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGamma` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaAction_hom_comp_gammaToGammaNaive`: the comparison
@@ -111,18 +113,22 @@ variable (B N) in
 noncomputable def gammaOneToGammaOneNaive (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     gammaOne B N ⟶ gammaOneNaive B N where
   app X := TypeCat.ofHom fun α ↦ (naiveLevelEquiv X.unop).symm
-    ⟨gammaOneZModHom α,
+    ⟨(zmodMonoidHomEquiv N _).symm
+        ⟨(gammaOneEquiv X.unop α).val, (gammaOneEquiv X.unop α).property.pow_eq_one⟩,
       EllipticCurveGeom.IsOfExactOrder.isFiberwiseInjective
-        (by rw [gammaOneZModHom_one]
+        (by rw [zmodMonoidHomEquiv_symm_apply_ofAdd_one]
             exact (gammaOneEquiv X.unop α).property)
         fun s ↦ X.unop.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)⟩
   naturality X Y φ := by
     ext α
     apply (naiveLevelEquiv _).injective
     apply Subtype.ext
+    apply (zmodMonoidHomEquiv N _).injective
+    apply Subtype.ext
     simp only [op_unop, TypeCat.Fun.toFun_apply, comp_apply, TypeCat.hom_ofHom,
-      TypeCat.Fun.coe_mk, Equiv.apply_symm_apply]
-    rw [← Quiver.Hom.op_unop φ, gammaOneZModHom_map, naiveLevelEquiv_map, Equiv.apply_symm_apply]
+      TypeCat.Fun.coe_mk, Equiv.apply_symm_apply, coe_zmodMonoidHomEquiv_apply]
+    rw [← Quiver.Hom.op_unop φ, gammaOneEquiv_map, naiveLevelEquiv_map, Equiv.apply_symm_apply,
+      MonoidHom.comp_apply, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
 
 variable {hN : ∀ b : B, (N : B.residueField b) ≠ 0}
 
@@ -132,9 +138,7 @@ theorem naiveLevelEquiv_gammaOneToGammaOneNaive_app_apply (X : EllObj B)
     (α : (gammaOne B N).obj (op X)) (a : ZMod N) :
     (naiveLevelEquiv X ((gammaOneToGammaOneNaive B N hN).app (op X) α)).val (.ofAdd a) =
       (gammaOneEquiv X α).val ^ a.val := by
-  simp only [gammaOneToGammaOneNaive, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
-    Equiv.apply_symm_apply]
-  exact gammaOneZModHom_apply α a
+  simp [gammaOneToGammaOneNaive]
 
 /-- The naive level structure associated to a Drinfeld point sends `1` to that point,
 including when `N = 1`. -/
@@ -143,7 +147,8 @@ theorem naiveLevelEquiv_gammaOneToGammaOneNaive_app_one (X : EllObj B)
     (naiveLevelEquiv X ((gammaOneToGammaOneNaive B N hN).app (op X) α)).val (.ofAdd 1) =
       (gammaOneEquiv X α).val := by
   simp only [gammaOneToGammaOneNaive, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
-    Equiv.apply_symm_apply, gammaOneZModHom_one]
+    Equiv.apply_symm_apply]
+  rw [zmodMonoidHomEquiv_symm_apply_ofAdd_one]
 
 /-- Where `N` is invertible, the comparison from Drinfeld to naive `[Γ₁(N)]` is an
 isomorphism of moduli problems. -/
@@ -404,6 +409,15 @@ namespace ModuliProblem
 
 variable {B : Scheme.{u}}
 
+/-- The scheme representing `[Γ₁(N)]`-structures on base changes of an object `X` of `Ell/B` is
+étale over the base of `X` when `N` is invertible on that base. The level need not be invertible
+on `B`. -/
+theorem etale_gammaOneRelRepData_rep_hom {N : ℕ} (X : EllObj B)
+    (hN : ∀ x : X.base, (N : X.base.residueField x) ≠ 0) :
+    Etale ((gammaOneRelRepData B N).rep X).hom := by
+  rw [gammaOneRelRepData_rep]
+  exact X.curve.etale_exactOrderScheme_hom N hN
+
 variable (B) in
 /-- **The moduli problem `[Γ₁(N)]` is étale over `Ell/B` when `N` is invertible on `B`**
 (Katz–Mazur, 3.7.1): every representing scheme, the exact-order scheme of an elliptic curve `E/S`
@@ -412,16 +426,8 @@ over `B`, is étale over `S` (`EllipticCurveGeom.etale_exactOrderScheme_hom`). T
 `Ell/B`. -/
 theorem hasProperty_etale_gammaOneRelRepData (N : ℕ) (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     (gammaOneRelRepData B N).HasProperty @Etale :=
-  (RelRepData.hasProperty_iff _).mpr fun X ↦ by
-    rw [gammaOneRelRepData_rep]
-    exact X.curve.etale_exactOrderScheme_hom N fun _ ↦
-      X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
-
-/-- When `N` is invertible on `B`, the scheme representing `[Γ₁(N)]`-structures on base changes of
-an object of `Ell/B` is étale over its base. -/
-theorem etale_gammaOneRelRepData_rep_hom {N : ℕ} (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
-    (X : EllObj B) : Etale ((gammaOneRelRepData B N).rep X).hom :=
-  (RelRepData.hasProperty_iff _).mp (hasProperty_etale_gammaOneRelRepData B N hN) X
+  (RelRepData.hasProperty_iff _).mpr fun X ↦ etale_gammaOneRelRepData_rep_hom X fun _ ↦
+    X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
 
 end ModuliProblem
 

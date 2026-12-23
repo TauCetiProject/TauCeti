@@ -45,8 +45,9 @@ restricting to `ψ`; any other `ψ` has `s₁ ψ ≠ -1`
 the sign characters of `Λ` restricting to `φ` by their restrictions to `ker ι`
 (`TauCeti.finprod_mem_fiberwise`) gives the product over them.
 
-The covers of odd degree, on which restriction of sign characters is a bijection, are not treated
-here.
+The covers of odd degree, on which restriction of sign characters is a bijection, are treated in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.OddDegree`, and the two cases combine
+to covers of every finite degree in `TauCeti.torusTwistSign_eq_coverTwistSign`.
 
 ## Main results
 
@@ -237,16 +238,8 @@ theorem torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow [IsZLattice ℝ 
     torusTwistSign A' hν' hμ' hp hp_top φ =
       coverTwistSign (Λ'.addSubgroupOf Λ) (torusTwistSign A hν hμ hp hp_top)
         (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom) := by
-  rw [torusTwistSign_eq_finprod_of_relIndex_eq_two_pow A A' hν hμ hν' hμ' hΛ hn hν'_eq hμ'_eq hp
-    hp_top hφ, coverTwistSign_def]
-  -- Restriction to `Λ'.addSubgroupOf Λ` is restriction along `Λ' ≤ Λ` composed with the
-  -- isomorphism `Λ'.addSubgroupOf Λ ≃ Λ'`, which cancels since it is surjective.
-  have he : AddSubmonoidClass.subtype (Λ'.addSubgroupOf Λ) =
-      (AddSubgroup.inclusion hΛ).comp (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom :=
-    AddMonoidHom.ext fun g ↦ Subtype.ext (by simp)
-  refine finprod_mem_congr (Set.ext fun χ ↦ ?_) fun _ _ ↦ rfl
-  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AddMonoidHom.domRestrict, he,
-    ← AddMonoidHom.comp_assoc,
-    AddMonoidHom.cancel_right (AddSubgroup.addSubgroupOfEquivOfLe hΛ).surjective]
+  rw [coverTwistSign_addSubgroupOf]
+  exact torusTwistSign_eq_finprod_of_relIndex_eq_two_pow A A' hν hμ hν' hμ' hΛ hn hν'_eq hμ'_eq hp
+    hp_top hφ
 
 end TauCeti

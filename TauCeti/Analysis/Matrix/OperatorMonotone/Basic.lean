@@ -50,6 +50,8 @@ calculus `cfc f A`; since the spectrum of a matrix is finite, every `f` is conti
   or concave functions are again so, and constants and the identity are all three.
 * `TauCeti.IsOperatorMonotoneOn.comp`: if `g` is operator monotone on `I` and maps `I` into `J`,
   and `f` is operator monotone on `J`, then `f ∘ g` is operator monotone on `I`.
+* `TauCeti.IsOperatorMonotoneOn.neg_comp_neg`: if `f` is operator monotone on `I`, then
+  `x ↦ -f (-x)` is operator monotone on `-I`.
 * `TauCeti.isOperatorMonotoneOn_of_tendsto`: a pointwise limit on `I`, along any nontrivial
   filter, of operator monotone functions on `I` is operator monotone on `I`.
 * `TauCeti.isOperatorConvexOn_sq_and_not_isMatrixMonotoneOn`: squaring is operator convex on
@@ -66,7 +68,7 @@ calculus `cfc f A`; since the spectrum of a matrix is finite, every `f` is conti
 public section
 
 open Filter Matrix Set Topology
-open scoped MatrixOrder ComplexOrder
+open scoped MatrixOrder ComplexOrder Pointwise
 
 namespace TauCeti
 
@@ -255,16 +257,14 @@ theorem cfc_le_cfc_of_card_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hf : IsMatrixMonotoneOn n f I) (hι : Fintype.card ι ≤ n) {A B : Matrix ι ι ℂ}
     (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
     cfc f A ≤ cfc f B := by
-  -- `B - A` is positive semidefinite, hence Hermitian.
-  have hBA := (le_iff.1 hAB).isHermitian
   by_cases hA : A.IsHermitian
-  · -- `B = A + (B - A)` is Hermitian.
-    exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA
-      (add_sub_cancel A B ▸ hA.add hBA) hAI hBI hAB
+  · exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA (isHermitian_iff_isSelfAdjoint.mpr
+      ((IsSelfAdjoint.iff_of_le hAB).mp hA.isSelfAdjoint)) hAI hBI hAB
   · -- `A = B - (B - A)`, so `B` is not Hermitian either, and both sides are `0`.
-    have hB : ¬ B.IsHermitian := fun hB ↦ hA (sub_sub_cancel B A ▸ hB.sub hBA)
+    have hB : ¬ IsSelfAdjoint B :=
+      mt (IsSelfAdjoint.iff_of_le hAB).mpr (mt isHermitian_iff_isSelfAdjoint.mpr hA)
     rw [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA),
-      cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
+      cfc_apply_of_not_predicate B hB]
 
 /-- A matrix monotone function of order `n` preserves the Loewner order between `n × n` matrices
 with spectra in `I`. -/
@@ -314,6 +314,19 @@ theorem comp (hf : IsMatrixMonotoneOn n f J) (hg : IsMatrixMonotoneOn n g I)
     obtain ⟨hB', hBJ, hBc⟩ := key hB hBI
     rw [hAc, hBc]
     exact hf hA' hB' hAJ hBJ (hg hA hB hAI hBI hAB)
+
+/-- **Reflection.** If `f` is matrix monotone of order `n` on `I`, then `x ↦ -f (-x)` is matrix
+monotone of order `n` on the reflected set `-I`. -/
+theorem neg_comp_neg (hf : IsMatrixMonotoneOn n f I) :
+    IsMatrixMonotoneOn n (fun x ↦ -f (-x)) (-I) :=
+  fun A B hA hB hAI hBI hAB ↦ by
+    rw [cfc_neg, cfc_neg,
+      cfc_comp_neg f A ((A.finite_real_spectrum.image _).continuousOn _) hA.isSelfAdjoint,
+      cfc_comp_neg f B ((B.finite_real_spectrum.image _).continuousOn _) hB.isSelfAdjoint,
+      neg_le_neg_iff]
+    refine hf hB.neg hA.neg ?_ ?_ (neg_le_neg hAB)
+    · rwa [← spectrum.neg_eq, Set.neg_subset]
+    · rwa [← spectrum.neg_eq, Set.neg_subset]
 
 end IsMatrixMonotoneOn
 
@@ -372,6 +385,12 @@ monotone on `J`, then `f ∘ g` is operator monotone on `I`. -/
 theorem comp (hf : IsOperatorMonotoneOn f J) (hg : IsOperatorMonotoneOn g I)
     (hgIJ : MapsTo g I J) : IsOperatorMonotoneOn (f ∘ g) I :=
   fun n ↦ (hf n).comp (hg n) hgIJ
+
+/-- **Reflection.** If `f` is operator monotone on `I`, then `x ↦ -f (-x)` is operator monotone
+on the reflected set `-I`. -/
+theorem neg_comp_neg (hf : IsOperatorMonotoneOn f I) :
+    IsOperatorMonotoneOn (fun x ↦ -f (-x)) (-I) :=
+  fun n ↦ (hf n).neg_comp_neg
 
 end IsOperatorMonotoneOn
 

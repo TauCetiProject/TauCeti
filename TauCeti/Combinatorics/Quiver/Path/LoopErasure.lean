@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Monoid.Unbundled.OrderDual
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Data.Fintype.Card
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Removing nonpositive loops from weighted quiver paths
@@ -81,5 +82,13 @@ theorem exists_pos_length_le_card_addWeight_ge [Fintype V]
     obtain ⟨q, hq, hpq⟩ := p.exists_length_lt_card_addWeight_ge w hw
     exact ⟨q.cons e, by simp, by simpa [Nat.lt_iff_add_one_le] using hq,
       by simpa using add_le_add hpq le_rfl⟩
+
+/-- On a finite quiver, a positive-length path can be replaced by a positive-length path with
+the same endpoints and at most as many arrows as there are vertices. -/
+theorem exists_pos_length_le_card [Fintype V] {a b : V} (p : Path a b) (hp : 0 < p.length) :
+    ∃ q : Path a b, 0 < q.length ∧ q.length ≤ Fintype.card V := by
+  obtain ⟨q, hq, hqn, -⟩ := p.exists_pos_length_le_card_addWeight_ge (R := ℕ) (fun _ ↦ 0)
+    (fun _ c ↦ by rw [addWeight_const, nsmul_zero]) hp
+  exact ⟨q, hq, hqn⟩
 
 end Quiver.Path

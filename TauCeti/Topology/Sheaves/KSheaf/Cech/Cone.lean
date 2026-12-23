@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Lattice
+public import TauCeti.CategoryTheory.Thin
 public import TauCeti.Order.CompleteLattice.MulticoequalizerDiagram
 public import TauCeti.Topology.Sheaves.CoverSystems
 public import TauCeti.Topology.Sheaves.KSheaf.ShortExact
@@ -49,7 +51,15 @@ mapping cone, the Čech cone along `W` at `Y`, is acyclic.
 ## Main definitions
 
 * `TopCat.KPresheaf.restrictInf F M`: the restriction `K ↦ F(M ∩ K)` of `F` to the intersections
-  with `M`, with the restriction maps `TopCat.KPresheaf.infRestriction F M : F ⟶ F(M ∩ -)`.
+  with `M`, with the restriction maps `TopCat.KPresheaf.infRestriction F M : F ⟶ F(M ∩ -)` and
+  `TopCat.KPresheaf.restrictInfMap F h : F(M ∩ -) ⟶ F(M' ∩ -)` for `M' ⊆ M`. On a compact space,
+  `TopCat.KPresheaf.prodFunctorCompIsoRestrictInf` identifies it with the composite of `F` with the
+  categorical product `M ⨯ -`, and `TopCat.KPresheaf.restrictInfTopIso` identifies `F(X ∩ -)` with
+  `F`.
+* `TopCat.KPresheaf.restrictInfFunctor F`: the restrictions `F(Y ∩ -)` as a functor of `Y`, with
+  the identifications `TopCat.KPresheaf.restrictInfFunctorEvalIso` of its values at `M` with
+  `F(M ∩ -)` and, on a compact space, `TopCat.KPresheaf.restrictInfFunctorTopIso` of its values at
+  `X` with `F`.
 * `TopCat.KPresheaf.cechCone F W`: the iterated mapping cone of the restrictions of `F` to the
   members of a finite family `W` of compact sets.
 
@@ -60,6 +70,10 @@ mapping cone, the Čech cone along `W` at `Y`, is acyclic.
   restrictions `F(M ∩ -)` and to Čech cones.
 * `TopCat.KPresheaf.acyclic_cechCone_obj`: the Čech cone along `W` is acyclic on the compact sets
   covered by `W`.
+* `TopCat.KPresheaf.acyclic_obj_of_forall_le`: local acyclicity is global. If `F` is acyclic on
+  the compact subsets of each member of `W`, it is acyclic on every compact set covered by `W`,
+  since the Čech cone along `W` is acyclic there, and peeling off one member at a time recovers
+  `F(Y)` up to quasi-isomorphism.
 
 ## References
 
@@ -122,6 +136,111 @@ def infRestriction : F ⟶ F.restrictInf M where
 theorem infRestriction_app (K : (Compacts X)ᵒᵖ) :
     (F.infRestriction M).app K = F.map (opHomOfLE (inf_le_right : M ⊓ K.unop ≤ K.unop)) :=
   (rfl)
+
+variable {M} in
+/-- The restrictions `F(M ∩ K) ⟶ F(M' ∩ K)` for `M' ⊆ M`, as a morphism `F(M ∩ -) ⟶ F(M' ∩ -)` of
+K-presheaves. -/
+@[expose] def restrictInfMap {M' : Compacts X} (h : M' ≤ M) :
+    F.restrictInf M ⟶ F.restrictInf M' where
+  app K := F.map (opHomOfLE (inf_le_inf_right K.unop h))
+  naturality _ _ _ := by
+    simp only [restrictInf_map]
+    exact F.map_comp_map_eq_map_comp_map _ _ _ _
+
+variable {M} in
+@[simp]
+theorem restrictInfMap_app {M' : Compacts X} (h : M' ≤ M) (K : (Compacts X)ᵒᵖ) :
+    (F.restrictInfMap h).app K = F.map (opHomOfLE (inf_le_inf_right K.unop h)) :=
+  (rfl)
+
+/-- The restrictions `F(Y ∩ -)` of `F`, as a functor of the compact set `Y`. -/
+@[expose, simps obj map]
+def restrictInfFunctor : (Compacts X)ᵒᵖ ⥤ KPresheaf A X where
+  obj Y := F.restrictInf Y.unop
+  map f := F.restrictInfMap (leOfHom f.unop)
+  map_id Y := by
+    ext K
+    exact F.map_id _
+  map_comp f g := by
+    ext K
+    exact F.map_comp _ _
+
+/-- The values of `F(Y ∩ -)` at `M`, as a functor of `Y`, form the restriction `F(M ∩ -)`. -/
+def restrictInfFunctorEvalIso :
+    F.restrictInfFunctor ⋙ (evaluation _ _).obj (op M) ≅ F.restrictInf M :=
+  NatIso.ofComponents
+    (fun Y ↦ F.mapIso (eqToIso (congrArg op (inf_comm Y.unop M).symm)).symm)
+    fun _ ↦ Functor.map_comp_map_eq_map_comp_map F _ _ _ _
+
+@[simp]
+theorem restrictInfFunctorEvalIso_hom_app (Y : (Compacts X)ᵒᵖ) :
+    (F.restrictInfFunctorEvalIso M).hom.app Y =
+      F.map (opHomOfLE (inf_comm M Y.unop).le) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+@[simp]
+theorem restrictInfFunctorEvalIso_inv_app (Y : (Compacts X)ᵒᵖ) :
+    (F.restrictInfFunctorEvalIso M).inv.app Y =
+      F.map (opHomOfLE (inf_comm Y.unop M).le) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+variable [CompactSpace X]
+
+/-- On a compact space, the restriction `F(M ∩ -)` is the composite of `F` with the product
+functor `M ⨯ -`, since the categorical product of compact sets is their intersection. -/
+def prodFunctorCompIsoRestrictInf : (prod.functor.obj M).op ⋙ F ≅ F.restrictInf M :=
+  NatIso.ofComponents (fun K ↦ F.mapIso (eqToIso (CompleteLattice.prod_eq_inf M K.unop)).symm.op)
+    fun _ ↦ by
+    simp only [Functor.comp_map, Functor.mapIso_hom, restrictInf_map]
+    exact F.map_comp_map_eq_map_comp_map _ _ _ _
+
+@[simp]
+theorem prodFunctorCompIsoRestrictInf_hom_app (K : (Compacts X)ᵒᵖ) :
+    (F.prodFunctorCompIsoRestrictInf M).hom.app K =
+      F.map (opHomOfLE (CompleteLattice.prod_eq_inf M K.unop).ge) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+@[simp]
+theorem prodFunctorCompIsoRestrictInf_inv_app (K : (Compacts X)ᵒᵖ) :
+    (F.prodFunctorCompIsoRestrictInf M).inv.app K =
+      F.map (opHomOfLE (CompleteLattice.prod_eq_inf M K.unop).le) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+/-- On a compact space, the restriction `F(X ∩ -)` to the intersections with the whole space is
+`F`. -/
+def restrictInfTopIso : F.restrictInf ⊤ ≅ F :=
+  NatIso.ofComponents (fun K ↦ F.mapIso (iso_of_both_ways
+    (homOfLE (le_inf le_top le_rfl) : K.unop ⟶ ⊤ ⊓ K.unop) (homOfLE inf_le_right)).op) fun _ ↦ by
+    simp only [Functor.mapIso_hom, restrictInf_map]
+    exact F.map_comp_map_eq_map_comp_map _ _ _ _
+
+@[simp]
+theorem restrictInfTopIso_hom_app (K : (Compacts X)ᵒᵖ) :
+    F.restrictInfTopIso.hom.app K =
+      F.map (opHomOfLE (le_inf le_top le_rfl : K.unop ≤ ⊤ ⊓ K.unop)) :=
+  (rfl)
+
+@[simp]
+theorem restrictInfTopIso_inv_app (K : (Compacts X)ᵒᵖ) :
+    F.restrictInfTopIso.inv.app K = F.map (opHomOfLE (inf_le_right : ⊤ ⊓ K.unop ≤ K.unop)) :=
+  (rfl)
+
+/-- The sections of `F(Y ∩ -)` over `X`, as a functor of `Y`, are those of `F`. -/
+def restrictInfFunctorTopIso :
+    F.restrictInfFunctor ⋙ (evaluation _ _).obj (op ⊤) ≅ F :=
+  NatIso.ofComponents
+    (fun Y ↦ F.mapIso (eqToIso (congrArg op (inf_top_eq Y.unop).symm)).symm)
+    fun _ ↦ Functor.map_comp_map_eq_map_comp_map F _ _ _ _
+
+@[simp]
+theorem restrictInfFunctorTopIso_hom_app (Y : (Compacts X)ᵒᵖ) :
+    F.restrictInfFunctorTopIso.hom.app Y = F.map (opHomOfLE (inf_top_eq Y.unop).ge) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+@[simp]
+theorem restrictInfFunctorTopIso_inv_app (Y : (Compacts X)ᵒᵖ) :
+    F.restrictInfFunctorTopIso.inv.app Y = F.map (opHomOfLE (inf_top_eq Y.unop).le) :=
+  F.congr_map (Subsingleton.elim _ _)
 
 end Restriction
 
@@ -245,6 +364,50 @@ theorem acyclic_cechCone_obj_top [CompactSpace X] (h₀ : (F.obj (op ⊥)).Acycl
   acyclic_cechCone_obj h₀ hF _ ⊤ fun x _ ↦ by
     obtain ⟨i, hx⟩ := Set.mem_iUnion.1 (U.iUnion_eq_univ ▸ Set.mem_univ x)
     exact Set.mem_iUnion.2 ⟨i.down, hx⟩
+
+/-- If `F` is acyclic at every compact subset of `M`, then so is every Čech cone of `F`. -/
+private theorem acyclic_cechCone_obj_of_le {M : Compacts X}
+    (hM : ∀ Z ≤ M, (F.obj (op Z)).Acyclic) :
+    ∀ {n : ℕ} (V : Fin n → Compacts X) (Z : Compacts X), Z ≤ M →
+      ((F.cechCone V).obj (op Z)).Acyclic
+  | 0, V, Z, hZ => by
+    rw [cechCone_zero]
+    exact hM Z hZ
+  | n + 1, V, Z, hZ => by
+    -- the mapping cone of a map between acyclic complexes
+    rw [cechCone_succ, NatTrans.mappingConeFunctor_obj]
+    exact (quasiIso_iff_acyclic_mappingCone _).1 (quasiIso_of_acyclic _
+      (acyclic_cechCone_obj_of_le hM (Fin.tail V) Z hZ)
+      (acyclic_cechCone_obj_of_le hM (Fin.tail V) _ (inf_le_right.trans hZ)))
+
+/-- If the Čech cone of `F` along `W` is acyclic at `Y`, and `F` is acyclic at every compact
+subset of every member of `W`, then `F` is acyclic at `Y`. -/
+private theorem acyclic_obj_of_acyclic_cechCone_obj :
+    ∀ {n : ℕ} (W : Fin n → Compacts X), (∀ i, ∀ Z ≤ W i, (F.obj (op Z)).Acyclic) →
+      ∀ Y : Compacts X, ((F.cechCone W).obj (op Y)).Acyclic → (F.obj (op Y)).Acyclic
+  | 0, W, _, Y, hY => by
+    rwa [cechCone_zero] at hY
+  | n + 1, W, hloc, Y, hY => by
+    -- the Čech cone along `W` at `Y` is the mapping cone of a map to the Čech cone along the
+    -- remaining members at `W 0 ∩ Y`, which is acyclic since `W 0 ∩ Y ≤ W 0`
+    rw [cechCone_succ, NatTrans.mappingConeFunctor_obj] at hY
+    have := (quasiIso_iff_acyclic_mappingCone _).2 hY
+    have ht := acyclic_cechCone_obj_of_le (hloc 0) (Fin.tail W) (W 0 ⊓ Y) inf_le_left
+    exact acyclic_obj_of_acyclic_cechCone_obj (Fin.tail W) (fun i ↦ hloc i.succ) Y
+      fun k ↦ (exactAt_iff_of_quasiIsoAt
+        (((F.cechCone (Fin.tail W)).infRestriction (W 0)).app (op Y)) k).2 (ht k)
+
+/-- **Local acyclicity is global** for the first two homotopy K-sheaf axioms. Let `F` be a
+K-presheaf of cochain complexes such that `F(∅)` is acyclic and the Mayer–Vietoris map of every
+bicartesian square of compact sets is a quasi-isomorphism, and let `W` be a finite family of compact
+sets such that `F` is acyclic at every compact subset of every member of `W`. Then `F` is acyclic
+at every compact set covered by the members of `W`. -/
+theorem acyclic_obj_of_forall_le (h₀ : (F.obj (op ⊥)).Acyclic)
+    (hF : ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄ (h : Lattice.BicartSq K₁ K₂ K₃ K₄),
+      QuasiIso (F.mayerVietorisDesc h))
+    {n : ℕ} (W : Fin n → Compacts X) (hloc : ∀ i, ∀ Z ≤ W i, (F.obj (op Z)).Acyclic)
+    (Y : Compacts X) (hY : (Y : Set X) ⊆ ⋃ i, (W i : Set X)) : (F.obj (op Y)).Acyclic :=
+  acyclic_obj_of_acyclic_cechCone_obj W hloc Y (acyclic_cechCone_obj h₀ hF W Y hY)
 
 end CechCone
 

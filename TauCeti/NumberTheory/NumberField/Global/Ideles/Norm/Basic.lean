@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
@@ -60,14 +61,26 @@ class group.
 * `TauCeti.GlobalNumberFields.ideleNorm_ideleNormSection`: the section is right inverse to the
   idele norm.
 * `TauCeti.GlobalNumberFields.ideleNorm_surjective`: every positive real number is an idele norm.
+* `TauCeti.GlobalNumberFields.exists_idele_norm_ideleInfiniteCoord_sq_eq`: over a totally
+  complex field, an idele with prescribed squared absolute values at the infinite places and
+  finite part `1`.
+* `TauCeti.GlobalNumberFields.coe_ideleNorm_eq_mixedEmbedding_norm_mul`: the idele norm of `z` is
+  `|N_{K ⊗ ℝ/ℝ}(z_∞)| · ∏ᶠ v, ‖z_v‖`, where the infinite part `z_∞` is read in the mixed space.
 * `TauCeti.GlobalNumberFields.mixedEmbedding_norm_eq_ideleNorm`: for an idele whose finite part is
   an everywhere-integral unit, its idele norm equals the mixed norm of its infinite part.
+* `TauCeti.GlobalNumberFields.coe_ideleNorm_twoInf`: `|2_∞|_𝔸 = 2 ^ [K : ℚ]`, and its integral
+  powers `coe_ideleNorm_twoInf_zpow`: `|2_∞ ^ k|_𝔸 = (2 ^ [K : ℚ]) ^ k`.
 
 ## References
 
 * J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §16.
 * J. Neukirch, *Algebraic Number Theory*, Chapter VI, §1.
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, §3.3.
+* `TauCeti.GlobalNumberFields.coe_ideleNorm_eq_mixedEmbedding_norm_mul` is adapted from
+  https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213, a port of
+  `New.ZetaIntegral.ideleModule` of https://github.com/leanprover-community/riemann-hypothesis at
+  commit `bc0e48a9c6`, file `src/Lib/ClassField/HeckeL/IdelicThetaSum.lean` (Apache 2.0; it
+  descends from lsernau/grh-lean).
 -/
 
 public section
@@ -370,6 +383,18 @@ theorem ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits {y : (FiniteAdeleRin
     Valued.toNormedField.norm_eq_one_iff.mpr (FiniteAdeleRing.mem_integralUnits_iff.mp hy v)
   simp only [hv, finprod_one, Units.val_one, NNReal.coe_one]
 
+/-- The idele norm is the mixed norm `|N_{K ⊗ ℝ/ℝ}(z_∞)|` of the infinite part, read in the mixed
+space, times the product of the norms of the finite coordinates. -/
+theorem coe_ideleNorm_eq_mixedEmbedding_norm_mul (z : IdeleGroup (𝓞 K) K) :
+    ((ideleNorm z : ℝ≥0) : ℝ) =
+      mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K (z : AdeleRing (𝓞 K) K).1) *
+        ∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(v.ideleFiniteCoord z : v.adicCompletion K)‖ := by
+  rw [InfiniteAdeleRing.ringEquiv_mixedSpace_apply,
+    InfiniteAdeleRing.mixedEmbedding_norm_ringEquiv_mixedSpace,
+    InfiniteAdeleRing.norm_def]
+  simp only [coe_ideleNorm, completionNormalizedAbsValue_apply,
+    InfinitePlace.coe_ideleInfiniteCoord]
+
 /-- For an idele whose finite part is an everywhere-integral unit, the idele norm is the mixed norm
 of its infinite part. -/
 theorem mixedEmbedding_norm_eq_ideleNorm {z : IdeleGroup (𝓞 K) K}
@@ -381,11 +406,23 @@ theorem mixedEmbedding_norm_eq_ideleNorm {z : IdeleGroup (𝓞 K) K}
     have hv := FiniteAdeleRing.mem_integralUnits_iff.mp hz v
     rw [IdeleGroup.coe_toFiniteIdele] at hv
     rw [HeightOneSpectrum.coe_ideleFiniteCoord, FinitePlace.norm_def, hv, map_one, NNReal.coe_one]
-  rw [InfiniteAdeleRing.ringEquiv_mixedSpace_apply,
-    InfiniteAdeleRing.mixedEmbedding_norm_ringEquiv_mixedSpace,
-    InfiniteAdeleRing.norm_def]
-  simp only [coe_ideleNorm, finprod_congr hfin, finprod_one, mul_one,
-    completionNormalizedAbsValue_apply, InfinitePlace.coe_ideleInfiniteCoord]
+  rw [coe_ideleNorm_eq_mixedEmbedding_norm_mul, finprod_congr hfin, finprod_one, mul_one]
+
+/-- The idele `2_∞` has idele norm `|2_∞|_𝔸 = 2 ^ [K : ℚ]`. -/
+theorem coe_ideleNorm_twoInf :
+    ((ideleNorm (twoInf K) : ℝ≥0) : ℝ) = (2 : ℝ) ^ Module.finrank ℚ K := by
+  have h2 : Algebra.norm ℚ (2 : K) = 2 ^ Module.finrank ℚ K := by
+    simpa using Algebra.norm_natCast (S := K) ℚ 2
+  -- the finite part of `2_∞` is `1`, so its idele norm is the mixed norm of `2 : K`,
+  -- which is `|N_{K/ℚ}(2)|`
+  rw [← mixedEmbedding_norm_eq_ideleNorm (by rw [toFiniteIdele_twoInf]; exact one_mem _),
+    ← zpow_one (twoInf K), coe_twoInf_zpow, ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]
+  simp [mixedEmbedding.norm_eq_norm, h2]
+
+/-- The integral powers of `2_∞` have idele norm `|2_∞ ^ k|_𝔸 = (2 ^ [K : ℚ]) ^ k`. -/
+theorem coe_ideleNorm_twoInf_zpow (k : ℤ) :
+    ((ideleNorm (twoInf K ^ k) : ℝ≥0) : ℝ) = ((2 : ℝ) ^ Module.finrank ℚ K) ^ k := by
+  simp only [map_zpow, Units.val_zpow_eq_zpow_val, NNReal.coe_zpow, coe_ideleNorm_twoInf]
 
 /-- **The product formula on ideles**: the idele norm of a principal idele is `1`. -/
 @[simp]
@@ -415,6 +452,17 @@ theorem principalSubgroup_le_ker_ideleNorm :
     IdeleGroup.principalSubgroup (𝓞 K) K ≤ (ideleNorm (K := K)).ker := by
   rintro _ ⟨x, rfl⟩
   exact ideleNorm_unitEmbedding x
+
+/-- Left multiplication by a principal idele preserves the idele norm. -/
+@[simp]
+theorem ideleNorm_principal_mul (γ : IdeleGroup.principalSubgroup (𝓞 K) K)
+    (b : IdeleGroup (𝓞 K) K) :
+    ideleNorm ((γ : IdeleGroup (𝓞 K) K) * b) = ideleNorm b := by
+  rw [map_mul, MonoidHom.mem_ker.mp (principalSubgroup_le_ker_ideleNorm γ.property), one_mul]
+
+/-- The real-valued idele norm is strictly positive. -/
+theorem coe_ideleNorm_pos (b : IdeleGroup (𝓞 K) K) : 0 < ((ideleNorm b : ℝ≥0) : ℝ) :=
+  NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr (ideleNorm b).ne_zero)
 
 /-- On an idele concentrated at one finite place `v`, the idele norm is the norm of the `v`-adic
 coordinate. -/
@@ -469,6 +517,29 @@ theorem ideleNorm_ideleNormSection (w : InfinitePlace K) (t : ℝ≥0ˣ) :
   Units.ext <| NNReal.eq <| by
     rw [ideleNormSection_apply, coe_ideleNorm_ofCompletion,
       completionNormalizedAbsValue_completionNormSection]
+
+open scoped NumberField.AdeleRing in
+/-- For positive reals `t w` indexed by the infinite places of a totally complex field there is
+an idele with squared absolute value `t w` at each infinite place `w`, finite part `1` and idele
+norm `∏ w, t w`. -/
+theorem exists_idele_norm_ideleInfiniteCoord_sq_eq
+    [IsTotallyComplex K] {t : InfinitePlace K → ℝ} (ht : ∀ w, 0 < t w) :
+    ∃ δ : IdeleGroup (𝓞 K) K,
+      (∀ w, ‖(w.ideleInfiniteCoord δ : w.Completion)‖ ^ 2 = t w) ∧ (δ : 𝔸[K]).2 = 1 ∧
+      ((ideleNorm δ : ℝ≥0) : ℝ) = ∏ w, t w := by
+  classical
+  let u (w : InfinitePlace K) : ℝ≥0ˣ := Units.mk0 (t w).toNNReal (Real.toNNReal_pos.2 (ht w)).ne'
+  have hu (w : InfinitePlace K) : ((u w : ℝ≥0) : ℝ) = t w := by
+    rw [Units.val_mk0, Real.coe_toNNReal _ (ht w).le]
+  refine ⟨∏ w, ideleNormSection K w (u w), fun w ↦ ?_, ?_, ?_⟩
+  · simp only [ideleNormSection_apply]
+    rw [InfinitePlace.ideleInfiniteCoord_prod_ofCompletion (R := 𝓞 K) w Finset.univ]
+    simp only [Finset.mem_univ, ↓reduceIte]
+    rw [← IsTotallyComplex.mult_eq w, ← InfinitePlace.completionNormalizedAbsValue_apply,
+      InfinitePlace.completionNormalizedAbsValue_completionNormSection, hu]
+  · rw [← IdeleGroup.coe_toFiniteIdele]
+    simp [ideleNormSection_apply, IdeleGroup.toFiniteIdele_ofCompletion]
+  · simp only [map_prod, ideleNorm_ideleNormSection, Units.coe_prod, NNReal.coe_prod, hu]
 
 /-! ### Continuity and surjectivity -/
 
@@ -534,6 +605,11 @@ private lemma continuous_ideleNormAux : Continuous (ideleNormAux (K := K)) := by
 theorem continuous_ideleNorm : Continuous (ideleNorm (K := K)) :=
   (MonoidHom.continuous_iff_continuous_val _).2 <|
     continuous_real_toNNReal.comp continuous_ideleNormAux
+
+/-- The real-valued idele norm `b ↦ ((ideleNorm b : ℝ≥0) : ℝ)` is continuous. -/
+theorem continuous_coe_ideleNorm :
+    Continuous (fun b : IdeleGroup (𝓞 K) K ↦ ((ideleNorm b : ℝ≥0) : ℝ)) :=
+  NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleNorm)
 
 /-- The idele norm is surjective: every positive real number is the idele norm of an idele
 concentrated at a single infinite place. -/

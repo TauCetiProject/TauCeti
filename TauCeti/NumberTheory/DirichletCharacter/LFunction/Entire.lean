@@ -42,8 +42,14 @@ is not principal, so its `E` is its L-function.
 * `DirichletCharacter.differentiable_entireLFunction`,
   `DirichletCharacter.entireLFunction_ne_zero_of_one_le_re`: `E_χ` is entire and has no zero on
   `Re s ≥ 1`.
+* `DirichletCharacter.entireLFunction_eq_zero_iff`: the zeros of `E_χ` are those of `L(·, χ)`
+  other than the pole of the principal character.
 * `DirichletCharacter.LSeriesHasSum_twist_vonMangoldt`: the Dirichlet series of `χ Λ` is
   `δ_χ / (s - 1) - E_χ' / E_χ` on `Re s > 1`.
+* `DirichletCharacter.analyticOrderAt_entireLFunction`: `E_χ` and `L(·, χ)` have the same
+  analytic order at every point.
+* `DirichletCharacter.analyticOrderAt_LFunctionTrivChar₁_one`: the case `N = 1`, the entire
+  extension of `(s - 1) ζ(s)` and `ζ` have the same analytic order at every point.
 * `DirichletCharacter.tendsto_sub_mul_logDeriv_entireLFunction`: the residue of `E_χ' / E_χ` at
   `s` is the order of vanishing of `E_χ` at `s`.
 * `DirichletCharacter.entireLFunction_legendreTwist`: `E` of a Legendre twist by an odd prime not
@@ -99,6 +105,18 @@ theorem entireLFunction_ne_zero_of_one_le_re (hs : 1 ≤ s.re) : χ.entireLFunct
   · rw [entireLFunction_of_ne_one hχ]
     exact LFunction_ne_zero_of_one_le_re χ (.inl hχ) hs
 
+/-- The zeros of `E_χ` are the zeros of `L(·, χ)` away from the pole of the principal character:
+`E_χ(1) ≠ 0`, and the factor `s - 1` of `E_χ` for principal `χ` vanishes only at `1`. -/
+theorem entireLFunction_eq_zero_iff :
+    χ.entireLFunction s = 0 ↔ χ.LFunction s = 0 ∧ (s ≠ 1 ∨ χ ≠ 1) := by
+  obtain rfl | hχ := eq_or_ne χ 1
+  · obtain rfl | hs := eq_or_ne s 1
+    · exact iff_of_false (entireLFunction_ne_zero_of_one_le_re _ (by simp)) (by simp)
+    · rw [entireLFunction_one_apply hs, mul_eq_zero, sub_eq_zero]
+      simp [hs]
+  · rw [entireLFunction_of_ne_one hχ]
+    simp [hχ]
+
 open Classical in
 /-- For `Re s > 1`, `∑ χ(n) Λ(n) n^{-s} = δ_χ / (s - 1) - E_χ'(s) / E_χ(s)`, where `δ_χ` is `1`
 if `χ` is principal and `0` otherwise. -/
@@ -123,6 +141,43 @@ theorem analyticOrderAt_entireLFunction_ne_top (s : ℂ) : analyticOrderAt χ.en
   -- An entire function of infinite order at a point is zero, but `E_χ(1) ≠ 0`.
   fun h_top ↦ χ.entireLFunction_ne_zero_of_one_le_re (s := 1) le_rfl
     (congrFun ((AnalyticOnNhd.analyticOrderAt_eq_top_iff_eq_zero s (by fun_prop)).1 h_top) 1)
+
+/-- `E_χ` and `L(·, χ)` have the same analytic order at every point. For principal `χ` and
+`s ≠ 1`, `E_χ` is `L(·, χ)` times the factor `z - 1`, analytic and nonzero at `s`. At `s = 1`
+both orders are `0`: `E_χ(1) ≠ 0`, and Mathlib's `analyticOrderAt` is `0` at the pole of the
+principal L-function, where it is not analytic. It is a pre-simp lemma, so that it applies before
+`simp` rewrites the L-function of an explicitly principal `χ`. -/
+@[simp↓]
+theorem analyticOrderAt_entireLFunction (s : ℂ) :
+    analyticOrderAt χ.entireLFunction s = analyticOrderAt χ.LFunction s := by
+  rcases eq_or_ne χ 1 with rfl | hχ
+  · rcases eq_or_ne s 1 with rfl | hs
+    · rw [(analyticAt_entireLFunction _ 1).analyticOrderAt_eq_zero.mpr
+          (entireLFunction_ne_zero_of_one_le_re _ (by simp)),
+        analyticOrderAt_of_not_analyticAt (by simp)]
+    have hev : (1 : DirichletCharacter ℂ N).entireLFunction =ᶠ[𝓝 s]
+        (fun z ↦ z - 1) * (1 : DirichletCharacter ℂ N).LFunction :=
+      mem_of_superset (isOpen_ne.mem_nhds hs) fun z hz ↦ entireLFunction_one_apply hz
+    have hlin : AnalyticAt ℂ (fun z : ℂ ↦ z - 1) s := by fun_prop
+    rw [analyticOrderAt_congr hev, analyticOrderAt_mul hlin (analyticAt_LFunction _ (.inl hs)),
+      hlin.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hs), zero_add]
+  · rw [entireLFunction_of_ne_one hχ]
+
+/-- The analytic orders of `LFunctionTrivChar₁ 1` (the entire extension of `(s - 1) ζ(s)`) and of
+`ζ` agree everywhere; at `s = 1` both are `0`, since `LFunctionTrivChar₁ 1 1 = 1` and `ζ` is not
+analytic at `1`. The case `N = 1` of `DirichletCharacter.analyticOrderAt_entireLFunction`. -/
+theorem analyticOrderAt_LFunctionTrivChar₁_one {ρ : ℂ} :
+    analyticOrderAt (LFunctionTrivChar₁ 1) ρ = analyticOrderAt riemannZeta ρ := by
+  rw [← entireLFunction_one, analyticOrderAt_entireLFunction, LFunction_modOne_eq]
+
+/-- `E_χ` and `L(·, χ)` have the same `analyticOrderNatAt` at every point. At the pole `s = 1` of
+the principal L-function both values are `0`: `E_χ(1) ≠ 0`, and `analyticOrderAt` is `0` at a
+point where the function is not analytic. A pre-simp lemma, like
+`DirichletCharacter.analyticOrderAt_entireLFunction`. -/
+@[simp↓]
+theorem analyticOrderNatAt_entireLFunction (s : ℂ) :
+    analyticOrderNatAt χ.entireLFunction s = analyticOrderNatAt χ.LFunction s := by
+  rw [analyticOrderNatAt, analyticOrderAt_entireLFunction, analyticOrderNatAt]
 
 /-- The residue of `E_χ' / E_χ` at any point `s` is the order of vanishing of `E_χ` at `s`: so
 `E_χ' / E_χ` has at most simple poles. -/

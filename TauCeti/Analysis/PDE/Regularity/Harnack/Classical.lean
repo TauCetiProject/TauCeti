@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.Analysis.PDE.Regularity.InverseCoercive
+import TauCeti.Analysis.PDE.Regularity.InverseCoercive.LowerOrder
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -17,7 +18,9 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 For a classical solution with continuously differentiable principal coefficients, Green's identity
 provides the weak equation on an interior ball. The weak Moser estimates on that ball give
 pointwise bounds for the continuous solution. The lower-order estimate allows measurable drift
-and potential and uses bounds on their rescaled sizes.
+and potential and uses bounds on their rescaled sizes. Both estimates go through the
+inverse-coercive form of the ellipticity hypothesis, so that their constants depend on the
+ellipticity constants `λ, Λ` only through `(Λ/λ)²`.
 
 ## Main statements
 
@@ -25,7 +28,8 @@ and potential and uses bounds on their rescaled sizes.
   the principal equation, uniform over coefficient fields with a fixed upper bound on the squared
   ellipticity ratio.
 * `TauCeti.PDE.exists_pos_forall_le_mul_of_divMatrixGradient_eq_lowerOrder`: the pointwise
-  estimate in the presence of drift and potential.
+  estimate in the presence of drift and potential, uniform over coefficient fields with a fixed
+  upper bound on the squared ellipticity ratio and on the rescaled lower-order coefficients.
 
 Otis Chodosh proved the principal-equation bridge and estimate. Riccardo Brasca extended the
 argument to measurable drift and potential.
@@ -83,15 +87,16 @@ theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_zero (ratio : ℝ) :
 
 include μ in
 /-- Moser's pointwise Harnack estimate for a nonnegative classical solution with bounded measurable
-drift and potential. The comparison constant depends on the ellipticity bounds, dimension,
-normalization of the Haar measure and the bound on the rescaled lower-order coefficients. -/
-theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_lowerOrder (lam Lam σ : ℝ) :
+drift and potential on the fourfold ball. The comparison constant depends only on an upper bound
+`ratio` for the squared ellipticity ratio, a bound `σ` for the rescaled sizes `βr/λ` and `γr²/λ`
+of the lower-order coefficients, the dimension and the normalization of the Haar measure. -/
+theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_lowerOrder (ratio σ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ {U : Opens E} {a : E → Matrix ι ι ℝ} {b : E → E} {c g : E → ℝ}
-      {β γ r : ℝ} {x₀ : E},
-      let R := 16 * √(Fintype.card ι : ℝ) * r
+      {lam Lam β γ r : ℝ} {x₀ : E},
+      let R := 4 * r
       closedBall x₀ R ⊆ U → (∀ i j, ContDiffOn ℝ 1 (fun x ↦ a x i j) U) →
       ContDiffOn ℝ 2 g U → UniformlyEllipticOn (ball x₀ R) a lam Lam →
-      AEStronglyMeasurable b (μ.restrict (ball x₀ R)) →
+      Lam ^ 2 / lam ≤ ratio * lam → AEStronglyMeasurable b (μ.restrict (ball x₀ R)) →
       AEStronglyMeasurable c (μ.restrict (ball x₀ R)) →
       (∀ x ∈ ball x₀ R, ‖b x‖ ≤ β) → (∀ x ∈ ball x₀ R, ‖c x‖ ≤ γ) →
       (∀ᵐ x ∂μ.restrict (ball x₀ R), 0 ≤ g x) →
@@ -101,19 +106,15 @@ theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_lowerOrder (lam Lam σ 
   classical
   rcases isEmpty_or_nonempty ι with hι | hι
   · refine ⟨1, one_pos, ?_⟩
-    intro U a b c g β γ r x₀ R _ _ _ _ _ _ _ _ _ _ _ _ y _ z _
+    intro U a b c g lam Lam β γ r x₀ R _ _ _ _ _ _ _ _ _ _ _ _ _ y _ z _
     rw [Subsingleton.elim y z, one_mul]
   obtain ⟨C, hC, hH⟩ :=
-    exists_ae_ae_value_le_mul_value_lowerOrder (mu := μ) (lam := lam) (Lam := Lam) σ
+    IsUniformlyEllipticAE.exists_ae_ae_value_le_mul_value_lowerOrder (mu := μ) ratio σ
   refine ⟨C, hC, ?_⟩
-  intro U a b c g β γ r x₀ R hsub ha hg hA hb hc hb' hc' hg₀ heq hβ hγ
+  intro U a b c g lam Lam β γ r x₀ R hsub ha hg hA hratio hb hc hb' hc' hg₀ heq hβ hγ
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
-  have hrR : r ≤ R := by
-    have hsqrt := Real.one_le_sqrt.2 (Nat.one_le_cast.2 (Fintype.card_pos (α := ι)))
-    dsimp [R]
-    nlinarith [mul_le_mul_of_nonneg_right hsqrt hr.le]
-  have hsmall : ball x₀ r ⊆ ball x₀ R := ball_subset_ball hrR
+  have hsmall : ball x₀ r ⊆ ball x₀ R := ball_subset_ball (by dsimp [R]; linarith)
   have hbLp := memLp_top_of_bound hb β ((ae_restrict_mem isOpen_ball.measurableSet).mono hb')
   have hcLp := memLp_top_of_bound hc γ ((ae_restrict_mem isOpen_ball.measurableSet).mono hc')
   obtain ⟨v, hv, hweak, haB⟩ := exists_w1p_weak_ball hsub ha hg hA.upper_nonneg
@@ -121,8 +122,9 @@ theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_lowerOrder (lam Lam σ 
   have hv₀ : ∀ᵐ x ∂μ.restrict (ball x₀ R), 0 ≤ W1p.value v x := by
     filter_upwards [hv, hg₀] with x hx hpos
     exact hx ▸ hpos
-  have hae := hH (Omega := ⟨ball x₀ R, isOpen_ball⟩) hA haB hb hc hb' hc' hweak hv₀
-    Subset.rfl hβ hγ
+  have hae := hH (Omega := ⟨ball x₀ R, isOpen_ball⟩)
+    (hA.isUniformlyEllipticAE isOpen_ball.measurableSet.nullMeasurableSet) hratio haB hb hc hb'
+    hc' hweak hv₀ Subset.rfl hβ hγ
   exact ContinuousOn.forall_le_mul_of_ae_ae
     (hg.continuousOn.mono (hsmall.trans (ball_subset_closedBall.trans hsub))) isOpen_ball
     (ae_mono (Measure.restrict_mono hsmall le_rfl) hv) hae

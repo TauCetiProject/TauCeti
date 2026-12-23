@@ -14,8 +14,9 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Points
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.FiniteIndex
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.FiniteSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.NormalSubgroup
@@ -160,7 +161,7 @@ theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent
     reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H) := by
   rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation]
   refine ⟨(smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _),
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _),
     FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent H, ?_⟩
   exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal
     H _ (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal H)

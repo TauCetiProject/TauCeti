@@ -26,7 +26,8 @@ namespace `TauCeti.SmoothEmbedding`): if every point of `Q` has an open neighbou
 which `g` extends to a partial diffeomorphism `φ_U` from a neighbourhood of `i(U)`, whose
 differential carries `ξ` onto `ξ'` and induces `c` on contact lines along `i(U)`, then `g` extends
 to one partial diffeomorphism `φ` from a neighbourhood of all of `i(Q)` whose differential carries
-`ξ` onto `ξ'`. Neither `Q` nor the neighbourhoods need be compact.
+`ξ` onto `ξ'` and induces `c` on contact lines along `i(Q)`. Neither `Q` nor the neighbourhoods
+need be compact.
 
 **First-order data form an affine space.** By the neighbourhood theorem with prescribed first-order
 data (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq`), it suffices to
@@ -50,10 +51,9 @@ and is Levi-orthogonal to `d i_q (T_q Q)`, so it lies in this maximal isotropic 
 which `A q` is the injective `d g_q`; and `T_{i q} M` and `T_{g q} N` both have dimension
 `2 n + 1`.
 
-The resulting `φ` is not claimed to induce `c` on contact lines along `i(Q)`, since the
-neighbourhood theorem with prescribed first-order data does not control the differential of `φ`
-along `i(Q)`. This file does not build the local germs. The neighbourhood theorem for trivial
-contact lines
+The neighbourhood theorem with prescribed first-order data makes `φ` induce on contact lines the
+map induced by `A q`, which is `c q`. This file does not build the local germs. The neighbourhood
+theorem for trivial contact lines
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_kerDistribution_eq_contactization`) fixes the
 map of contact lines only up to a positive factor and has a one-jet space as source, so local germs
 between `M` and `N` that all induce the same `c` still have to be built from it.
@@ -62,7 +62,7 @@ between `M` and `N` that all induce the same `c` still have to be built from it.
 
 * `exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local`, in the namespace
   `TauCeti.SmoothEmbedding`: contact neighbourhood germs of a Legendrian embedding which induce the
-  same map of contact lines glue to a global contact neighbourhood germ.
+  same map of contact lines glue to a global contact neighbourhood germ inducing that map.
 
 ## References
 
@@ -284,8 +284,9 @@ that every point of `Q` has an open neighbourhood `U` with a partial diffeomorph
 to `N`, whose source contains `i(U)`, with `φ_U ∘ i = g` on `U`, whose differential carries `ξ`
 onto `ξ'` at every point of its source and induces `c q` on contact lines at `i q` for `q ∈ U`.
 Then there is one partial diffeomorphism `φ` from `M` to `N` whose source contains `i(Q)`, with
-`φ ∘ i = g`, whose differential carries `ξ` onto `ξ'` at every point of its source. No contact
-form, coorientation or compactness is needed. -/
+`φ ∘ i = g`, whose differential carries `ξ` onto `ξ'` at every point of its source and induces
+`c q` on contact lines at `i q` for every `q`. No contact form, coorientation or compactness is
+needed. -/
 theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local
     [I.Boundaryless] [T2Space M] [SecondCountableTopology M] [J.Boundaryless]
     [K.Boundaryless] [T2Space N] [SecondCountableTopology N] [Nonempty Q]
@@ -298,7 +299,8 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local
       (∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) ∧
       ∀ q ∈ U, ∀ v, (ξ' (g q)).mkQ (mfderiv I K φ (i q) v) = c q ((ξ (i q)).mkQ v)) :
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = g ∧
-      ∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x) := by
+      (∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) ∧
+      ∀ q v, (ξ' (g q)).mkQ (mfderiv I K φ (i q) v) = c q ((ξ (i q)).mkQ v) := by
   have : T2Space Q := i.isEmbedding.t2Space
   have : SecondCountableTopology Q := i.isEmbedding.isInducing.secondCountableTopology
   have : LocallyCompactSpace Q := Manifold.locallyCompact_of_finiteDimensional J
@@ -312,11 +314,13 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local
     obtain ⟨U, hU, hqU, φ, hφU, hφ, hcφ⟩ := hloc q₀
     exact ⟨U, hU, hqU, _, legendrianData_of_partialDiffeomorph hξ hξ' i.contMDiff hU φ hφU hφ hcφ⟩
   have hAξ (q : Q) := eq_comap_of_mem_legendrianDataSet (hc q) (hAm q)
-  exact i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ hξ'
+  obtain ⟨φ, hsrc, hφi, hφ, hφA⟩ := i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ hξ'
     (fun q ↦ hi.isContactDistribution.bijective_distributionLeviForm (i q))
     hg.isImmersion.contMDiff hgi hA
     (fun q ↦ isInvertible_of_mem_legendrianDataSet hi hg (hc q) (hAm q)) (fun q ↦ (hAm q).1) hAξ
     fun q u v ↦ distributionLeviForm_restrict_of_mem_legendrianDataSet (hAm q) (hAξ q) u v
+  -- `φ` induces the map of contact lines of `A q`, which is `c q`.
+  exact ⟨φ, hsrc, hφi, hφ, fun q v ↦ (hφA q v).trans ((hAm q).2.1 v)⟩
 
 end SmoothEmbedding
 

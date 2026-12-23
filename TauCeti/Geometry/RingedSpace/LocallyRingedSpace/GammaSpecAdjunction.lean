@@ -15,6 +15,11 @@ morphism from a locally ringed space to an affine spectrum, using Mathlib's
 `Spec_Γ_naturality` and `AlgebraicGeometry.LocallyRingedSpace.Γ_Spec_left_triangle`.
 `AlgebraicGeometry.LocallyRingedSpace.toΓSpec_comp_locallyRingedSpaceMap_base_apply`
 computes the map on points as comap of `toΓSpecFun` along the same ring map.
+`AlgebraicGeometry.LocallyRingedSpace.stalkMap_toStalk_apply` computes the stalk maps of a morphism
+to an affine spectrum on the images of ring elements.
+Morphisms to `Spec R` are determined by how they pull back the elements of `R`
+(`AlgebraicGeometry.LocallyRingedSpace.hom_ext_of_toSpecΓ_comp_Γ_map_eq`), the version for locally
+ringed spaces of `AlgebraicGeometry.ext_to_Spec`.
 -/
 
 public section
@@ -48,5 +53,32 @@ theorem Γ_map_toΓSpec_comp (X : LocallyRingedSpace.{u}) {R : CommRingCat.{u}}
     _ = toSpecΓ R ≫ Γ.map (Spec.toLocallyRingedSpace.map f.op).op ≫ Γ.map X.toΓSpec.op := by
       exact congrArg (toSpecΓ R ≫ ·) ((congrArg Γ.map op_comp).trans (Γ.map_comp _ _))
     _ = _ := by rw [← Spec_Γ_naturality_assoc, htriangle, Category.comp_id]
+
+/-- On stalks, a morphism to `Spec R` sends the image of `r : R` in a stalk of `Spec R` to the
+germ of the pullback of `r`, seen as a global section of `Spec R`. -/
+theorem stalkMap_toStalk_apply {X : LocallyRingedSpace.{u}} {R : CommRingCat.{u}}
+    (g : X ⟶ Spec.locallyRingedSpaceObj R) (x : X) (r : R) :
+    g.stalkMap x (StructureSheaf.toStalk R (g.base x) r) =
+      X.presheaf.Γgerm x (Γ.map g.op (toSpecΓ R r)) := by
+  -- `toStalk R _ r` is the germ on `⊤` of `algebraMap R Γ(R, ⊤) r`, which is `toSpecΓ R r`.
+  have h : StructureSheaf.toStalk R (g.base x) r =
+      (Spec.locallyRingedSpaceObj R).presheaf.germ ⊤ (g.base x) trivial (toSpecΓ R r) :=
+    (StructureSheaf.algebraMap_germ_apply ⊤ _ trivial r).symm
+  rw [h]
+  exact stalkMap_germ_apply g ⊤ x (TopologicalSpace.Opens.mem_top _) _
+
+/-- Two morphisms of locally ringed spaces to `Spec R` are equal when they pull the elements of `R`
+back to the same global sections. For schemes this is `AlgebraicGeometry.ext_to_Spec`. -/
+theorem hom_ext_of_toSpecΓ_comp_Γ_map_eq {X : LocallyRingedSpace.{u}} {R : CommRingCat.{u}}
+    {f g : X ⟶ Spec.locallyRingedSpaceObj R}
+    (h : toSpecΓ R ≫ Γ.map f.op = toSpecΓ R ≫ Γ.map g.op) : f = g :=
+  -- This uses a definitional equality: `homEquiv.symm φ` is `Γ.rightOp.map φ ≫ counit.app (op R)`
+  -- (`Adjunction.homEquiv_counit`), that is `(Γ.map φ.op).op ≫ (toSpecΓ R).op`
+  -- (`Functor.rightOp_map`, `ΓSpec.locallyRingedSpaceAdjunction_counit_app`), which is
+  -- `(toSpecΓ R ≫ Γ.map φ.op).op` by composition in the opposite category. Rewriting with these
+  -- lemmas fails: `Spec.locallyRingedSpaceObj R` and `Spec.toLocallyRingedSpace.obj (op R)`, and
+  -- the global sections of `Spec R` and the codomain of the counit, agree only up to unfolding.
+  (ΓSpec.locallyRingedSpaceAdjunction.homEquiv X (op R)).symm.injective <|
+    Opposite.unop_injective h
 
 end AlgebraicGeometry.LocallyRingedSpace

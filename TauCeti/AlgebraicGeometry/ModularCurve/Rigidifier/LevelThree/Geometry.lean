@@ -14,13 +14,15 @@ public import TauCeti.AlgebraicGeometry.Noetherian
 # The base of the pointed full level-three family
 
 The base of the universal level-three curve is smooth of relative dimension one over the base
-scheme, since the ring of the level-three normal form is standard smooth of relative dimension one
-over the integers (`WeierstrassCurve.UniversalLevelThree.smoothOfRelativeDimension_terminal_from`).
-Adding a point of exact order `N` gives a finite morphism to it, for every `N`
+scheme (`EllObj.smoothOfRelativeDimension_universalLevelThree_structureMap`). Adding a point of
+exact order `N` gives a finite morphism to it, for every `N`
 (`ModuliProblem.isFinite_gammaOneRelRepData_rep_hom`; for `N = 0` its source is empty), which is
-étale where `N` is invertible. So for every `N` the base of the universal curve with a point of
-exact order `N` and a level-three basis is affine over the base scheme and Noetherian over a
-Noetherian base, and it is smooth of relative dimension one where `N` is invertible.
+étale if `N` is invertible on the base of the universal level-three curve
+(`ModuliProblem.etale_gammaOneRelRepData_rep_hom`). So for every `N` the base of the universal curve
+with a point of exact order `N` and a level-three basis is affine over the base scheme and
+Noetherian over a Noetherian base, and it is smooth of relative dimension one if `N` is invertible
+on the base of the universal level-three curve. As three is invertible there, this last hypothesis
+holds for `N = 3` over every base scheme.
 -/
 
 public section
@@ -33,12 +35,6 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable (B : Scheme.{u}) (N : ℕ)
 
-/-- The universal full level-three parameter is smooth of relative dimension one over the
-base. -/
-instance smoothOfRelativeDimension_universalLevelThree_structureMap :
-    SmoothOfRelativeDimension 1 (EllObj.universalLevelThree B).structureMap :=
-  MorphismProperty.of_isPullback (IsPullback.of_hasBinaryProduct' _ _).flip inferInstance
-
 /-- The base of the universal curve carrying a point of exact order `N` and a level-three basis
 is affine over the base scheme. -/
 instance isAffineHom_gammaOneLevelThreeFamily_structureMap :
@@ -50,13 +46,15 @@ instance isAffineHom_gammaOneLevelThreeFamily_structureMap :
   -- `gammaOneLevelThreeFamily_base`, which holds by unfolding.
   exact inferInstanceAs (IsAffineHom (((gammaOneRelRepData B N).rep U).hom ≫ U.structureMap))
 
-/-- With `N` invertible, the base of the universal pointed full level-three curve is
-smooth of relative dimension one. -/
+/-- If `N` is invertible on the base of the universal level-three curve, the base of the universal
+pointed full level-three curve is smooth of relative dimension one over the base scheme. The level
+need not be invertible on `B`. -/
 theorem smoothOfRelativeDimension_gammaOneLevelThreeFamily_structureMap
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    (hN : ∀ x : (EllObj.universalLevelThree B).base,
+      (N : (EllObj.universalLevelThree B).base.residueField x) ≠ 0) :
     SmoothOfRelativeDimension 1 (gammaOneLevelThreeFamily B N).structureMap := by
   let U := EllObj.universalLevelThree B
-  have := etale_gammaOneRelRepData_rep_hom hN U
+  have := etale_gammaOneRelRepData_rep_hom U hN
   rw [gammaOneLevelThreeFamily_structureMap]
   -- An étale morphism is smooth of relative dimension `0`, and relative dimensions add up. As in
   -- `isAffineHom_gammaOneLevelThreeFamily_structureMap`, the source is restated as the

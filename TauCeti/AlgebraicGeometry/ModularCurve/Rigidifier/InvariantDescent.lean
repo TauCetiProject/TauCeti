@@ -16,9 +16,10 @@ Let `(V, s)` be an object of `Ell/B` with a structure `s` of a moduli problem `P
 fppf-locally: every structure on every object of `Ell/B` is, on an fppf covering of its base, the
 pull-back of `s` (`ModuliProblem.IsFppfLocallyPullback`). A morphism `u` from the base of `V` to a
 scheme which agrees on any two lifts of the same structure descends uniquely to a natural
-invariant `t` of `P` with `t V s = u` (`ModuliProblem.existsUnique_invariant_of_fppfCover`). In
-particular two natural invariants of `P` are equal as soon as they agree on `(V, s)`
-(`ModuliProblem.invariant_ext_of_fppfCover`).
+invariant `t` of `P` with `t V s = u`
+(`ModuliProblem.existsUnique_invariant_of_isFppfLocallyPullback`). In particular two natural
+invariants of `P` are equal as soon as they agree on `(V, s)`
+(`ModuliProblem.invariant_ext_of_isFppfLocallyPullback`).
 -/
 
 public section
@@ -68,12 +69,9 @@ private theorem comp_eq_of_lifts {X Y Z : EllObj B} {a : P.obj (op X)}
   let w := EllObj.Hom.lift q (v ≫ p) g hb
   have hw : w ≫ q = v ≫ p := EllObj.Hom.lift_comp _ _ _ _
   -- `v ≫ k` and `w ≫ l` pull `s` back to the pull-backs of `a` along `v ≫ p = w ≫ q`
-  have hs : P.map (v ≫ k).op s = P.map (w ≫ l).op s := calc
-    P.map (v ≫ k).op s = P.map (v ≫ p).op a := by
-      simpa only [op_comp, Functor.map_comp_apply] using congrArg (P.map v.op) hk
-    _ = P.map (w ≫ q).op a := by rw [hw]
-    _ = P.map (w ≫ l).op s := by
-      simpa only [op_comp, Functor.map_comp_apply] using congrArg (P.map w.op) hl.symm
+  have hs : P.map (v ≫ k).op s = P.map (w ≫ l).op s := by
+    rw [map_op_comp_apply, hk, ← map_op_comp_apply, ← hw, map_op_comp_apply, ← hl,
+      ← map_op_comp_apply]
   have he := hu (v ≫ k) (w ≫ l) hs
   have hvb : v.base = f := EllObj.baseChangeFunctorHom_base _
   have hwb : w.base = g := EllObj.Hom.lift_base _ _ _ _
@@ -120,7 +118,7 @@ private theorem existsUnique_lift_compatible {X : EllObj B} (a : P.obj (op X))
 
 /-- A map on a rigidified family that covers the moduli problem fppf-locally descends
 uniquely to a scheme-valued natural invariant, provided it agrees on lifts of the same structure. -/
-theorem existsUnique_invariant_of_fppfCover
+theorem existsUnique_invariant_of_isFppfLocallyPullback
     (cover : ∀ (X : EllObj B) (a : P.obj (op X)), IsFppfLocallyPullback s a) :
     ∃! t : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T),
       (∀ {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X)),
@@ -135,7 +133,7 @@ theorem existsUnique_invariant_of_fppfCover
     intro Y f k hk
     rw [← Category.assoc, ← EllObj.comp_base]
     apply ht X a (f ≫ p) k
-    simpa only [op_comp, Functor.map_comp_apply] using hk
+    rw [hk, map_op_comp_apply]
   · have hid := ht V s (𝟙 V) (𝟙 V) rfl
     simpa only [EllObj.id_base, Category.id_comp] using hid
   · rintro v ⟨hv, he⟩
@@ -148,7 +146,7 @@ end Descent
 
 /-- Two scheme-valued natural invariants of a moduli problem are equal if they agree on a structure
 `s` on `V` which covers the moduli problem fppf-locally. -/
-theorem invariant_ext_of_fppfCover
+theorem invariant_ext_of_isFppfLocallyPullback
     (cover : ∀ (X : EllObj B) (a : P.obj (op X)), IsFppfLocallyPullback s a)
     {t u : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T)}
     (ht : ∀ {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X)),
@@ -160,6 +158,7 @@ theorem invariant_ext_of_fppfCover
   have hlift {W : EllObj B} (k l : W ⟶ V) (hkl : P.map k.op s = P.map l.op s) :
       k.base ≫ t V s = l.base ≫ t V s := by
     rw [ht, ht, hkl]
-  exact (existsUnique_invariant_of_fppfCover (t V s) hlift cover).unique ⟨ht, rfl⟩ ⟨hu, e.symm⟩
+  exact (existsUnique_invariant_of_isFppfLocallyPullback (t V s) hlift cover).unique
+    ⟨ht, rfl⟩ ⟨hu, e.symm⟩
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

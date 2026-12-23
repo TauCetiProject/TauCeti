@@ -52,7 +52,8 @@ orthogonal group scheme `SO(q_l)` of the split form.
 
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitScale` and
   `TauCeti.AntidiagonalSpecialOrthogonal.splitDelta`: the diagonal entries of `δ`, and `δ` as an
-  invertible matrix when `2` is invertible, built with `TauCeti.diagGL` (`coe_splitDelta`,
+  invertible matrix when `2` is invertible, built with `Matrix.GeneralLinearGroup.diagonal`
+  (`coe_splitDelta`,
   `coe_splitDelta_inv`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitForm_diagonal_splitScale_mulVec`:
   `q_l(δ y) = yᵀ J_l y`.
@@ -137,13 +138,13 @@ theorem splitForm_diagonal_splitScale_mulVec (y : Fin l → R) :
 variable (R l) in
 /-- The matrix `δ` as an element of `GL_l(R)`, when `2` is invertible. -/
 noncomputable def splitDelta [Invertible (2 : R)] : GL (Fin l) R :=
-  diagGL fun i ↦ if 2 * (i : ℕ) + 1 < l then unitOfInvertible 2 else 1
+  GeneralLinearGroup.diagonal fun i ↦ if 2 * (i : ℕ) + 1 < l then unitOfInvertible 2 else 1
 
 /-- The matrix of `δ` is the diagonal matrix of `splitScale R l`. -/
 @[simp]
 theorem coe_splitDelta [Invertible (2 : R)] :
     (splitDelta R l : Matrix (Fin l) (Fin l) R) = diagonal (splitScale R l) := by
-  rw [splitDelta, diagGL_coe]
+  rw [splitDelta, GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   ext i
   rw [splitScale_apply]
@@ -154,7 +155,7 @@ elsewhere. -/
 theorem coe_splitDelta_inv [Invertible (2 : R)] :
     (((splitDelta R l)⁻¹ : GL (Fin l) R) : Matrix (Fin l) (Fin l) R) =
       diagonal fun i : Fin l ↦ if 2 * (i : ℕ) + 1 < l then ⅟2 else (1 : R) := by
-  rw [splitDelta, ← map_inv, diagGL_coe]
+  rw [splitDelta, ← map_inv, GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   ext i
   rw [Pi.inv_apply]

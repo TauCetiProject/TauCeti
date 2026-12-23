@@ -88,8 +88,9 @@ image of `HF^∞` in `HF⁺` is located, in `TauCeti.LowDimTopology.Heegaard.Fla
 
 * `TauCeti.HeegaardRegionSystem.isLocalizedModule_minusToInfinity`: `HF^∞` is the localization of
   `HF⁻` at the powers of `U`.
-* `TauCeti.HeegaardRegionSystem.X_smul_infinityHomology_bijective`: `U` acts bijectively on
-  `HF^∞`.
+* `TauCeti.HeegaardRegionSystem.X_smul_infinityHomology_bijective` and
+  `TauCeti.HeegaardRegionSystem.X_pow_smul_infinityHomology_bijective`: `U` and its powers act
+  bijectively on `HF^∞`.
 * `TauCeti.HeegaardRegionSystem.exists_X_pow_smul_eq_minusToInfinity` and
   `TauCeti.HeegaardRegionSystem.minusToInfinity_eq_zero_iff`: every class of `HF^∞` is a class of
   `HF⁻` divided by a power of `U`, and the kernel of `HF⁻ → HF^∞` is the `U`-power torsion.
@@ -308,6 +309,11 @@ theorem isLocalizedModule_minusToInfinity :
 theorem X_smul_infinityHomology_bijective :
     Function.Bijective fun b : H.infinityHomology χ h => (X : (ZMod 2)[X]) • b :=
   X_smul_homology_restrictScalars_bijective infinityDifferential_mapRange_toLaurent h
+
+/-- **Every power of `U` acts bijectively on `HF^∞`.** -/
+theorem X_pow_smul_infinityHomology_bijective (k : ℕ) :
+    Function.Bijective fun b : H.infinityHomology χ h => (X : (ZMod 2)[X]) ^ k • b := by
+  simpa only [smul_iterate] using (X_smul_infinityHomology_bijective h).iterate k
 
 /-- Every class of `HF^∞` becomes the image of a class of `HF⁻` after multiplication by a power of
 `U`. -/

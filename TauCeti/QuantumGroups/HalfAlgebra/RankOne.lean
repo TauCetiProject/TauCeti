@@ -1,0 +1,222 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
+
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.Algebra.FreeAlgebra
+import TauCeti.RingTheory.Algebraic.LinearIndependent
+
+/-!
+# Lusztig's half algebra on one generator
+
+Pairing a power of a simple generator with a polynomial in that generator extracts the
+corresponding coefficient, multiplied by the norm of the power. The norms are nonzero at a
+generic Cartan parameter, so a simple generator generates a polynomial subalgebra in any rank.
+In rank one this is the whole half algebra and the radical of the free pairing vanishes.
+The radical also vanishes for empty index types, with no restriction on the parameter.
+
+The rank-one norm is the quantum factorial times a power of the parameter in Lusztig's
+form with generator norm one.
+See G. Lusztig, *Introduction to Quantum Groups*, §1.2 for the form and its normalization.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open FreeAlgebra Polynomial
+
+section Pairing
+
+variable {R I : Type*} [CommRing R] [DecidableEq I] (χ : I → I → R)
+variable (hχ : ∀ i j, χ i j = χ j i)
+
+/-- Pairing with the `n`th power of a simple generator extracts the `n`th coefficient of a
+polynomial in that generator, weighted by the norm of the power. -/
+theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
+    halfPairing χ hχ (halfGenerator χ hχ i ^ n) (aeval (halfGenerator χ hχ i) p) =
+      freePairing χ (ι R i ^ n) (ι R i ^ n) * p.coeff n := by
+  have pairing_eq_zero {m n : ℕ} (h : m ≠ n) :
+      freePairing χ (ι R i ^ n) (ι R i ^ m) = 0 := by
+    -- Skew deletion lowers the power on the right in step with the power on the left.
+    induction n generalizing m with
+    | zero =>
+      cases m with
+      | zero => exact (h rfl).elim
+      | succ m => simp [map_pow]
+    | succ n ih =>
+      cases m with
+      | zero => simp [map_pow]
+      | succ m =>
+        rw [pow_succ', freePairing_ι_mul_left, freeRemove_ι_pow_succ]
+        simp [ih (fun e => h (congrArg Nat.succ e))]
+  induction p using Polynomial.induction_on' with
+  | add p r hp hr => simp [hp, hr, mul_add]
+  | monomial m a =>
+    have hmap (k : ℕ) :
+        halfMk χ hχ (ι R i ^ k) = halfGenerator χ hχ i ^ k := by simp
+    rw [aeval_monomial, ← Algebra.smul_def, map_smul, smul_eq_mul, ← hmap n, ← hmap m,
+      halfPairing_halfMk, coeff_monomial_apply]
+    rcases eq_or_ne m n with rfl | h
+    · simp [mul_comm]
+    · simp [Ne.symm h, pairing_eq_zero h]
+
+variable [IsDomain R]
+
+/-- Polynomial evaluation at a simple generator is injective when all its powers have
+nonzero norms for Lusztig's form. -/
+theorem aeval_halfGenerator_injective (i : I)
+    (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
+    Function.Injective (aeval (halfGenerator χ hχ i) : Polynomial R →ₐ[R] Half χ hχ) := by
+  intro p r hpr
+  ext n
+  apply mul_left_cancel₀ (h n)
+  simpa only [halfPairing_generator_pow_aeval] using
+    congrArg (halfPairing χ hχ (halfGenerator χ hχ i ^ n)) hpr
+
+/-- The powers of a simple generator of Lusztig's half algebra are linearly independent when
+they all have nonzero norm. -/
+theorem linearIndependent_halfGenerator_pow (i : I)
+    (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
+    LinearIndependent R fun n : ℕ => halfGenerator χ hχ i ^ n :=
+  (transcendental_iff_injective.mpr (aeval_halfGenerator_injective χ hχ i h)).linearIndependent_pow
+
+/-- With at most one simple generator, an algebra map out of the free algebra kills the radical of
+Lusztig's form as soon as it kills every power `θᵢⁿ` of norm zero. This supplies the radical
+relations for a tuple of operators in rank one, at an arbitrary parameter. -/
+theorem lift_eq_zero_of_mem_halfRadical_of_subsingleton [Subsingleton I] {A : Type*} [Semiring A]
+    [Algebra R A] {g : I → A}
+    (hg : ∀ (i : I) (n : ℕ), freePairing χ (ι R i ^ n) (ι R i ^ n) = 0 → g i ^ n = 0)
+    {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) : FreeAlgebra.lift R g x = 0 := by
+  rcases isEmpty_or_nonempty I with hI | ⟨⟨i⟩⟩
+  · rw [show g = 0 from funext fun j => isEmptyElim j]
+    exact lift_zero_eq_zero_of_mem_halfRadical hx
+  · let : Nonempty I := ⟨i⟩
+    have hsurj : Function.Surjective (aeval (ι R i) : Polynomial R →ₐ[R] FreeAlgebra R I) := by
+      rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval,
+        ← Set.range_eq_singleton (f := ι R) (fun j => congrArg (ι R) (Subsingleton.elim j i))]
+      exact FreeAlgebra.adjoin_range_ι R I
+    obtain ⟨p, rfl⟩ := hsurj x
+    have hχ (j k : I) : χ j k = χ k j := by rw [Subsingleton.elim j k]
+    have hz := (halfMk_eq_zero_iff χ hχ _).2 hx
+    rw [← aeval_algHom_apply, halfMk_ι] at hz
+    rw [← aeval_algHom_apply, FreeAlgebra.lift_ι_apply, aeval_eq_sum_range]
+    refine Finset.sum_eq_zero fun n _ => ?_
+    have hn := halfPairing_generator_pow_aeval χ hχ i n p
+    rw [hz, map_zero, eq_comm, mul_eq_zero] at hn
+    rcases hn with hn | hn
+    · rw [hg i n hn, smul_zero]
+    · rw [hn, zero_smul]
+
+/-- For at most one simple generator, nonzero norms of its powers force the radical of
+the free pairing to vanish. -/
+theorem halfIdeal_eq_bot_of_subsingleton [Subsingleton I]
+    (h : ∀ (i : I) (n : ℕ), freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
+    halfIdeal χ hχ = ⊥ := by
+  refine le_antisymm (fun x hx => Ideal.mem_bot.mpr ?_) bot_le
+  have hid : FreeAlgebra.lift R (ι R) = AlgHom.id R (FreeAlgebra R I) :=
+    FreeAlgebra.lift_comp_ι (AlgHom.id R (FreeAlgebra R I))
+  simpa only [hid, AlgHom.id_apply] using
+    lift_eq_zero_of_mem_halfRadical_of_subsingleton χ (g := ι R)
+    (fun i n hn => (h i n hn).elim) ((mem_halfIdeal χ hχ).1 hx)
+
+end Pairing
+
+section Polynomial
+
+variable {R I : Type*} [CommRing R] [DecidableEq I] [Subsingleton I] (χ : I → I → R)
+variable (hχ : ∀ i j, χ i j = χ j i)
+
+/-- In rank one with zero radical, the polynomial algebra identifies with Lusztig's half algebra,
+with `X` mapped to the simple generator. -/
+def polynomialEquivHalf (h : halfIdeal χ hχ = ⊥) (i : I) : Polynomial R ≃ₐ[R] Half χ hχ := by
+  let f : Polynomial R →ₐ[R] Half χ hχ := aeval (halfGenerator χ hχ i)
+  let g := halfLift χ hχ (FreeAlgebra.lift R (fun _ => (Polynomial.X : Polynomial R))) (by
+    intro x hx
+    rw [← mem_halfIdeal χ hχ, h, Ideal.mem_bot] at hx
+    simp [hx])
+  exact AlgEquiv.ofAlgHom f g
+    (half_algHom_ext_generators χ hχ fun j => by
+      rw [Subsingleton.elim j i, AlgHom.comp_apply, AlgHom.id_apply]
+      simp [f, g]) (by ext; simp [f, g])
+
+/-- The polynomial comparison acts by evaluation at the simple generator. -/
+@[simp]
+theorem polynomialEquivHalf_apply (h : halfIdeal χ hχ = ⊥) (i : I) (p : Polynomial R) :
+    polynomialEquivHalf χ hχ h i p = aeval (halfGenerator χ hχ i) p :=
+  (rfl)
+
+/-- The inverse polynomial comparison sends the simple generator to `X`. -/
+@[simp]
+theorem polynomialEquivHalf_symm_generator (h : halfIdeal χ hχ = ⊥) (i j : I) :
+    (polynomialEquivHalf χ hχ h i).symm (halfGenerator χ hχ j) = Polynomial.X := by
+  apply (polynomialEquivHalf χ hχ h i).injective
+  simp [Subsingleton.elim j i]
+
+end Polynomial
+
+section QuantumFactorial
+
+variable {K I : Type*} [Field K] [DecidableEq I] (χ : I → I → K)
+
+/-- If the diagonal braiding at `i` is `t²`, the norm of `θᵢⁿ` is
+`t^(n(n-1)/2) [n]_t!` in the form with generator norm one. -/
+theorem freePairing_ι_pow_ι_pow_quantumFactorial (i : I) {t : K}
+    (ht : t - t⁻¹ ≠ 0) (hχ : χ i i = t ^ 2) (n : ℕ) :
+    freePairing χ (ι K i ^ n) (ι K i ^ n) = t ^ (n.choose 2) * quantumFactorial t n := by
+  rw [freePairing_ι_pow_ι_pow, hχ]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp_rw [← pow_mul] at ih ⊢
+    rw [Finset.prod_range_succ, ih, sum_range_pow_two_mul_eq_pow_mul_quantumInteger ht,
+      Nat.choose_succ_succ n 1, Nat.choose_one_right, pow_add, quantumFactorial_succ]
+    push_cast
+    ring
+
+/-- If the diagonal braiding at `i` is `t²` and `θᵢⁿ` has norm zero, then `[n]_t! = 0`. This holds
+for every `t`, as `[n]_t! = 0` for `n > 0` when `t - t⁻¹ = 0`. -/
+theorem quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero {i : I} {t : K}
+    (hχ : χ i i = t ^ 2) {n : ℕ} (h : freePairing χ (ι K i ^ n) (ι K i ^ n) = 0) :
+    quantumFactorial t n = 0 := by
+  by_cases h1 : t - t⁻¹ = 0
+  · rcases n with _ | n
+    · simp at h
+    · rw [quantumFactorial_succ, quantumInteger_def, h1, div_zero, mul_zero]
+  · rw [freePairing_ι_pow_ι_pow_quantumFactorial χ i h1 hχ] at h
+    exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (ne_zero_of_sub_inv_ne_zero h1))
+
+end QuantumFactorial
+
+section Cartan
+
+variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq I]
+variable (D : CartanDatum I X Y) {q : K}
+
+/-- The powers of a simple generator have nonzero norms when its parameter is generic. -/
+theorem freePairing_ι_pow_ι_pow_ne_zero {i : I}
+    (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (n : ℕ) :
+    freePairing (cartanBraiding D q) (ι K i ^ n) (ι K i ^ n) ≠ 0 := fun h =>
+  quantumFactorial_ne_zero hi n
+    (quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero _ (cartanBraiding_self D q i) h)
+
+/-- At a generic Cartan parameter the radical vanishes for a datum of rank at most one.
+In rank one this gives the polynomial comparison `polynomialEquivHalf`. -/
+theorem halfIdeal_cartanBraiding_eq_bot [Subsingleton I] (hq : IsGenericQuantumParameter q) :
+    halfIdeal (cartanBraiding D q) (cartanBraiding_symm D q) = ⊥ :=
+  halfIdeal_eq_bot_of_subsingleton _ _ fun i n =>
+    freePairing_ι_pow_ι_pow_ne_zero D (hq.pow (D.symmetrizer_pos i)) n
+
+end Cartan
+
+end TauCeti

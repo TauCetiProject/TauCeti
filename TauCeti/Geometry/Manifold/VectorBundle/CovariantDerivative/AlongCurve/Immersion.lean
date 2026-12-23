@@ -74,7 +74,7 @@ theorem inner_alongCurve_eq_inner (hcov : cov.IsLeviCivitaConnection)
   let X := extend E (curveVelocity I γ t)
   have hX : MDiffAt (T% X) (γ t) := mdifferentiableAt_extend I E _
   have hXv : X (γ t) = curveVelocity I γ t := by simp [X]
-  have hgauss := hcov.inner_apply_eq_inner_mvfderiv hf hg
+  have hgauss := hcov.inner_apply_eq_inner_mvfderiv hf (Filter.Eventually.of_forall hg)
     hX hZ (V t)
   rw [hXv, real_inner_comm (V t),
     real_inner_comm (mvfderiv I f (γ t) (V t))] at hgauss

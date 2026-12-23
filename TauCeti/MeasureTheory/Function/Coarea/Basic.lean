@@ -9,11 +9,12 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 public import TauCeti.MeasureTheory.Function.Coarea.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Function.Coarea.Measurability
+import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.Order.Disjoint
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -157,19 +158,8 @@ theorem ofReal_normDet_adjoint_mul_volume_le
   set h : E → E := fun x ↦ x + M (f x - L x)
   set k := finrank ℝ E - finrank ℝ F
   have hlip := hf.lipschitzOnWith_id_add_comp_sub M
-  -- `h '' s` is Lebesgue measurable: `h` is a continuous injection on a Borel subset of `s` of
-  -- full measure, and Lipschitz on the null remainder.
-  have hmeas : NullMeasurableSet (h '' s) := by
-    obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
-    have hnull : volume (h '' (s \ t)) = 0 := by
-      rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
-      refine nonpos_iff_eq_zero.1 (((hlip.mono sdiff_subset).euclideanHausdorffMeasure_image_le
-        _).trans_eq ?_)
-      rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, (ae_eq_set.1 hst).2, mul_zero]
-    rw [← union_sdiff_cancel hts, image_union]
-    exact (ht.image_of_continuousOn_injOn (hlip.continuousOn.mono hts)
-      ((hf.injOn_id_add_comp_sub hδ).mono hts)).nullMeasurableSet.union
-      (NullMeasurableSet.of_null hnull)
+  have hmeas : NullMeasurableSet (h '' s) :=
+    hlip.hasLusinN.nullMeasurableSet_image hs (hlip.continuousOn.aemeasurable₀ hs)
   have hvol : volume s ≤ ((1 - δ * ‖M‖₊)⁻¹ ^ finrank ℝ E : ℝ≥0) * volume (h '' s) := by
     simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using
       euclideanHausdorffMeasure_le_image_straighten hf hδ subset_rfl (finrank ℝ E)
@@ -337,12 +327,9 @@ private theorem exists_partition_le_and_le (hs : MeasurableSet s)
     exists_partition_approximatesLinearOn_of_hasFDerivWithinAt f (S j) (fderiv ℝ f)
       (fun x hx ↦ (hd x hx.1).hasFDerivAt.hasFDerivWithinAt) δ fun A ↦ (hδpos A).ne'
   refine ⟨fun p ↦ S p.1 ∩ t p.1 p.2, fun p ↦ (hSm p.1).inter (ht_meas p.1 p.2), ?_, ?_, ?_⟩
-  · rintro ⟨i, n⟩ ⟨j, n'⟩ hne
-    by_cases hij : i = j
-    · subst hij
-      exact (ht_disj i fun hn ↦ hne (Prod.ext rfl hn)).mono inter_subset_right
-        inter_subset_right
-    · exact (hSd hij).mono inter_subset_left inter_subset_left
+  · exact hSd.disjoint_uncurry
+      (fun i _ _ h ↦ (ht_disj i h).mono inter_subset_right inter_subset_right)
+      fun _ _ ↦ inter_subset_left
   · refine Subset.antisymm (iUnion_subset fun p ↦ inter_subset_left.trans inter_subset_left)
       fun x hx ↦ ?_
     obtain ⟨j, hj⟩ := exists_mem_Ico_zpow

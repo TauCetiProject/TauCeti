@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Pairing
 public import TauCeti.QuantumGroups.HalfAlgebra.Quotient
 
 import Mathlib.LinearAlgebra.Quotient.Bilinear
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.FreeAlgebra
 
 /-!
@@ -74,6 +75,9 @@ abbrev Half := FreeAlgebra R I ⧸ halfIdeal χ hχ
 def halfMk : FreeAlgebra R I →ₐ[R] Half χ hχ :=
   Ideal.Quotient.mkₐ R (halfIdeal χ hχ)
 
+/-- The map to Lusztig's half is the algebra quotient map for the radical ideal. -/
+theorem halfMk_def : halfMk χ hχ = Ideal.Quotient.mkₐ R (halfIdeal χ hχ) := (rfl)
+
 /-- A simple generator of the half quantum algebra. -/
 def halfGenerator (i : I) : Half χ hχ := halfMk χ hχ (ι R i)
 
@@ -84,6 +88,18 @@ theorem halfMk_ι (i : I) : halfMk χ hχ (ι R i) = halfGenerator χ hχ i := b
 /-- Every element of the half algebra has a free-algebra representative. -/
 theorem halfMk_surjective : Function.Surjective (halfMk χ hχ) :=
   Ideal.Quotient.mkₐ_surjective R (halfIdeal χ hχ)
+
+/-- The simple generators generate the half algebra. -/
+theorem adjoin_range_halfGenerator : Algebra.adjoin R (Set.range (halfGenerator χ hχ)) = ⊤ := by
+  have hlift : FreeAlgebra.lift R (halfGenerator χ hχ) = halfMk χ hχ :=
+    FreeAlgebra.hom_ext (funext fun i => by simp)
+  rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, hlift,
+    (halfMk χ hχ).range_eq_top.mpr (halfMk_surjective χ hχ)]
+
+/-- The quotient map sends a free word to the corresponding word in the simple generators. -/
+theorem halfMk_list_prod_map_ι (w : List I) :
+    halfMk χ hχ (w.map (ι R)).prod = (w.map (halfGenerator χ hχ)).prod := by
+  simp [map_list_prod, List.map_map, Function.comp_def]
 
 /-- A representative vanishes precisely when it is in the radical. -/
 @[simp]
@@ -136,8 +152,11 @@ theorem half_algHom_ext_generators {A : Type*} [Semiring A] [Algebra R A]
 
 /-- Constant term descends to the half algebra. -/
 def halfAugmentation : Half χ hχ →ₐ[R] R :=
-  halfLift χ hχ algebraMapInv fun x hx => by
-    simpa using (mem_halfRadical.mp hx) 1
+  halfLift χ hχ algebraMapInv fun _ hx => algebraMapInv_eq_zero_of_mem_halfRadical hx
+
+/-- Over a nontrivial base ring, the augmentation shows that the half algebra is nontrivial. -/
+instance [Nontrivial R] : Nontrivial (Half χ hχ) :=
+  (halfAugmentation χ hχ).toRingHom.domain_nontrivial
 
 /-- The augmentation of a representative is its constant term. -/
 @[simp]
@@ -171,6 +190,12 @@ theorem halfPairing_compl₁₂_halfMk :
       freePairing χ := by
   refine LinearMap.ext₂ fun x y => ?_
   simpa only [LinearMap.compl₁₂_apply, AlgHom.toLinearMap_apply] using halfPairing_halfMk χ hχ x y
+
+/-- The pairing of two words in the simple generators is the free pairing of those words. -/
+theorem halfPairing_list_prod_map_halfGenerator (u v : List I) :
+    halfPairing χ hχ (u.map (halfGenerator χ hχ)).prod (v.map (halfGenerator χ hχ)).prod =
+      freePairing χ (u.map (ι R)).prod (v.map (ι R)).prod := by
+  rw [← halfMk_list_prod_map_ι, ← halfMk_list_prod_map_ι, halfPairing_halfMk]
 
 /-- The descended pairing is symmetric. -/
 theorem isSymm_halfPairing : (halfPairing χ hχ).IsSymm := by
@@ -208,6 +233,13 @@ theorem halfPairing_generator_generator (i j : I) :
       if i = j then 1 else 0 := by
   simpa only [halfGenerator, halfPairing_halfMk] using freePairing_ι_ι χ i j
 
+/-- Over a nontrivial ring, the generators of the half algebra are nonzero, since they have norm
+`1` for Lusztig's form. -/
+@[simp]
+theorem halfGenerator_ne_zero [Nontrivial R] (i : I) : halfGenerator χ hχ i ≠ 0 := by
+  intro h
+  simpa [h] using halfPairing_generator_generator χ hχ i i
+
 /-- The quotient preserves the coefficient ring faithfully. -/
 theorem half_algebraMap_injective : Function.Injective (algebraMap R (Half χ hχ)) := by
   have h : Function.LeftInverse (halfAugmentation χ hχ) (algebraMap R (Half χ hχ)) :=
@@ -216,19 +248,19 @@ theorem half_algebraMap_injective : Function.Injective (algebraMap R (Half χ h�
 
 /-- Every diagonal scaling of the generators descends to an algebra endomorphism. -/
 def halfScale (c : I → R) : Half χ hχ →ₐ[R] Half χ hχ :=
-  HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => freeHalfScale_mem_halfRadical c hx) c
+  HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfRadical c hx) c
 
 /-- Diagonal scaling on a free representative. -/
 @[simp]
 theorem halfScale_halfMk (c : I → R) (x : FreeAlgebra R I) :
-    halfScale χ hχ c (halfMk χ hχ x) = halfMk χ hχ (freeHalfScale c x) :=
+    halfScale χ hχ c (halfMk χ hχ x) = halfMk χ hχ (diagScale c x) :=
   HalfQuotient.scale_mk _ _ c x
 
 /-- Diagonal scaling multiplies each generator by its chosen coefficient. -/
 @[simp]
 theorem halfScale_generator (c : I → R) (i : I) :
     halfScale χ hχ c (halfGenerator χ hχ i) = c i • halfGenerator χ hχ i := by
-  simp only [halfGenerator, halfScale_halfMk, freeHalfScale_ι, map_smul]
+  simp only [halfGenerator, halfScale_halfMk, diagScale_ι, map_smul]
 
 /-- Scaling by one is the identity algebra endomorphism. -/
 @[simp]
@@ -302,6 +334,47 @@ theorem halfPairing_mul_generator_left (i : I) (x y : Half χ hχ) :
   simpa only [halfGenerator, ← map_mul, halfPairing_halfMk, halfRemoveRight_halfMk]
     using freePairing_mul_ι_left χ (hχ i) x y
 
+/-- The form on two products of two generators. For words of any length on the free algebra see
+`TauCeti.freePairing_prod_ofFn_prod_ofFn`. -/
+@[simp]
+theorem halfPairing_generator_mul_generator (i j k l : I) :
+    halfPairing χ hχ (halfGenerator χ hχ i * halfGenerator χ hχ j)
+        (halfGenerator χ hχ k * halfGenerator χ hχ l) =
+      (if i = k then if j = l then 1 else 0 else 0) +
+        if i = l then if j = k then χ i k else 0 else 0 := by
+  rw [halfPairing_generator_mul_left, SigmaDerivation.leibniz, halfScale_generator,
+    halfRemove_generator, halfRemove_generator]
+  split_ifs <;> simp_all [add_comm]
+
+/-- For `i ≠ j` the norm of `α θᵢ θⱼ + β θⱼ θᵢ` is `α² + β² + 2 α β χ i j`. -/
+theorem halfPairing_smul_add_smul_self {i j : I} (h : i ≠ j) (α β : R) :
+    halfPairing χ hχ
+        (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i))
+        (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i)) =
+      α ^ 2 + β ^ 2 + 2 * α * β * χ i j := by
+  simp only [map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
+    halfPairing_generator_mul_generator, h, h.symm, hχ j i, ite_true, ite_false]
+  ring
+
+/-- Let `i ≠ j` and `α² + β² = c²`. If `2 α β² ≠ 0`, which over a domain means `2 α β ≠ 0`, then
+`α θᵢ θⱼ + β θⱼ θᵢ` is not `c θᵢ θⱼ`. -/
+theorem smul_halfGenerator_mul_add_smul_ne_smul {i j : I} (h : i ≠ j) {α β c : R}
+    (hc : α ^ 2 + β ^ 2 = c ^ 2) (h0 : 2 * α * β ^ 2 ≠ 0) :
+    α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+        β • (halfGenerator χ hχ j * halfGenerator χ hχ i) ≠
+      c • (halfGenerator χ hχ i * halfGenerator χ hχ j) := by
+  intro e
+  -- Compare the norms, and the pairings with `θⱼ θᵢ`.
+  have h1 : c ^ 2 = α ^ 2 + β ^ 2 + 2 * α * β * χ i j := by
+    rw [← halfPairing_smul_add_smul_self χ hχ h α β, e]
+    simp [h, sq]
+  have h2 : α * χ i j + β = c * χ i j := by
+    simpa [h, h.symm] using
+      congrArg (halfPairing χ hχ · (halfGenerator χ hχ j * halfGenerator χ hχ i)) e
+  exact h0 (by linear_combination 2 * α * β * h2 - (c - α) * (h1 + hc))
+
 /-- Left and right skew derivatives commute. -/
 theorem halfRemove_halfRemoveRight (i j : I) (x : Half χ hχ) :
     halfRemove χ hχ i (halfRemoveRight χ hχ j x) =
@@ -330,6 +403,22 @@ theorem forall_halfRemoveRight_eq_zero_iff (x : Half χ hχ) :
     star_mem_halfRadical_iff hχ] at hkernel
   simp only [freeRemove_star, star_mem_halfRadical_iff hχ] at hkernel
   rw [hkernel, ← halfMk_eq_zero_iff χ hχ, map_sub, AlgHom.commutes, sub_eq_zero]
+
+/-- Over a nontrivial ring, the structure map from the coefficient ring to the half algebra is
+bijective if and only if there are no generators. -/
+theorem bijective_algebraMap_half_iff [Nontrivial R] :
+    Function.Bijective (algebraMap R (Half χ hχ)) ↔ IsEmpty I := by
+  constructor
+  · rintro ⟨-, h⟩
+    refine ⟨fun i ↦ one_ne_zero (α := R) ?_⟩
+    obtain ⟨r, hr⟩ := h (halfGenerator χ hχ i)
+    have hr0 : r = 0 := by simpa using congrArg (halfAugmentation χ hχ) hr
+    have hp := halfPairing_generator_generator χ hχ i i
+    rw [← hr, hr0] at hp
+    simpa using hp.symm
+  · intro
+    refine ⟨half_algebraMap_injective χ hχ, fun x ↦ ⟨halfAugmentation χ hχ x, ?_⟩⟩
+    exact ((forall_halfRemove_eq_zero_iff χ hχ x).1 isEmptyElim).symm
 
 /-- The right skew Leibniz rule on the half algebra. -/
 theorem halfRemoveRight_mul (i : I) (x y : Half χ hχ) :

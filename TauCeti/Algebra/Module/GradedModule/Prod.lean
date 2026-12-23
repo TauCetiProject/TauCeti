@@ -6,16 +6,25 @@ Authors: Wentao Li
 module
 
 public import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.LinearAlgebra.Graded.Prod
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Algebra.GradedMulAction
+
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Products of internally graded modules
 
 The product of two internally graded modules has the componentwise grading. This supplies
 the grading on finite biproducts and mapping cones of curved differential graded modules.
-The two inclusions into the product have degree zero, and a product of maps of degree `q` has
-degree `q` (`LinearMap.IsHomogeneous.prodMap`).
+Its pieces are the containment product grading `TauCeti.Graded.prod` of the two families of pieces
+(`TauCeti.InternalGrading.prod_piece_eq`), so the degrees of the projections, the inclusions and
+products of maps (`LinearMap.isHomogeneous_inl`, `LinearMap.IsHomogeneous.prodMap`) are those of
+`TauCeti.LinearAlgebra.Graded.Prod`.
+
+For decompositions `𝒜` and `ℬ`, the coordinatewise pieces `(𝒜 i).prod (ℬ i)` form a decomposition
+(`DirectSum.instDecompositionProd`), whose components are the pairs of components
+(`DirectSum.coe_decompose_prod`).
 -/
 
 public section
@@ -97,6 +106,10 @@ noncomputable def prod : InternalGrading R (M × N) ι := by
 theorem prod_piece (p : ι) : (G.prod H).piece p = (G.piece p).prod (H.piece p) := by
   simp only [prod, ofDecomposition_piece]
 
+/-- The pieces of the product are the product grading of the pieces of the factors. -/
+theorem prod_piece_eq : (G.prod H).piece = Graded.prod G.piece H.piece :=
+  funext fun p ↦ (prod_piece G H p).trans (Graded.prod_apply G.piece H.piece p).symm
+
 /-- A scalar action graded on both factors is graded on their product. -/
 instance instGradedSMulProd {A S κ : Type*} [SetLike S A] [SMul A M] [SMul A N] [VAdd κ ι]
     (𝒜 : κ → S) [hG : SetLike.GradedSMul 𝒜 G.piece] [hH : SetLike.GradedSMul 𝒜 H.piece] :
@@ -105,27 +118,34 @@ instance instGradedSMulProd {A S κ : Type*} [SetLike S A] [SMul A M] [SMul A N]
     rw [prod_piece, Submodule.mem_prod] at hz ⊢
     exact ⟨SetLike.GradedSMul.smul_mem ha hz.1, SetLike.GradedSMul.smul_mem ha hz.2⟩
 
-/-- The first inclusion into the product has degree zero. -/
-theorem isHomogeneous_inl [AddMonoid ι] :
-    LinearMap.IsHomogeneous (LinearMap.inl R M N) G.piece (G.prod H).piece 0 :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by simpa using hx
-
-/-- The second inclusion into the product has degree zero. -/
-theorem isHomogeneous_inr [AddMonoid ι] :
-    LinearMap.IsHomogeneous (LinearMap.inr R M N) H.piece (G.prod H).piece 0 :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by simpa using hx
-
-variable {G H} in
-/-- The product of two maps of degree `q` has degree `q` for the product gradings. The maps may be
-linear over a ring `S` other than the ring `R` of the gradings. -/
-theorem _root_.LinearMap.IsHomogeneous.prodMap [Add ι] {S M' N' : Type*} [Semiring S]
-    [AddCommMonoid M'] [AddCommMonoid N'] [Module R M'] [Module R N'] [Module S M] [Module S N]
-    [Module S M'] [Module S N'] {G' : InternalGrading R M' ι} {H' : InternalGrading R N' ι}
-    {f : M →ₗ[S] M'} {g : N →ₗ[S] N'} {q : ι} (hf : LinearMap.IsHomogeneous f G.piece G'.piece q)
-    (hg : LinearMap.IsHomogeneous g H.piece H'.piece q) :
-    LinearMap.IsHomogeneous (f.prodMap g) (G.prod H).piece (G'.prod H').piece q :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by
-    rw [prod_piece, Submodule.mem_prod] at hx ⊢
-    exact ⟨hf.map_mem hx.1, hg.map_mem hx.2⟩
-
 end TauCeti.InternalGrading
+
+variable {R ι A B : Type*} [Semiring R] [DecidableEq ι]
+  [AddCommMonoid A] [AddCommMonoid B] [Module R A] [Module R B]
+  (𝒜 : ι → Submodule R A) (ℬ : ι → Submodule R B)
+  [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+
+/-- Coordinatewise product pieces form an internal decomposition. -/
+noncomputable instance DirectSum.instDecompositionProd :
+    DirectSum.Decomposition (fun i ↦ (𝒜 i).prod (ℬ i)) := by
+  let G := TauCeti.InternalGrading.ofDecomposition 𝒜
+  let H := TauCeti.InternalGrading.ofDecomposition ℬ
+  have hpieces : (G.prod H).piece = fun i ↦ (𝒜 i).prod (ℬ i) := by
+    funext i
+    simp only [G, H, TauCeti.InternalGrading.prod_piece,
+      TauCeti.InternalGrading.ofDecomposition_piece]
+  rw [← hpieces]
+  exact (G.prod H).isInternal.chooseDecomposition
+
+/-- The homogeneous component of a pair is the pair of its homogeneous components. -/
+@[simp]
+theorem DirectSum.coe_decompose_prod (x : A × B) (i : ι) :
+    (DirectSum.decompose (fun i ↦ (𝒜 i).prod (ℬ i)) x i : A × B) =
+      ((DirectSum.decompose 𝒜 x.1 i : A), (DirectSum.decompose ℬ x.2 i : B)) := by
+  apply Prod.ext
+  · exact DirectSum.map_decompose_shift (fun i ↦ (𝒜 i).prod (ℬ i)) 𝒜
+      (LinearMap.fst R A B).toAddMonoidHom id Function.injective_id
+      (fun _ _ hx ↦ (Submodule.mem_prod.mp hx).1) i x
+  · exact DirectSum.map_decompose_shift (fun i ↦ (𝒜 i).prod (ℬ i)) ℬ
+      (LinearMap.snd R A B).toAddMonoidHom id Function.injective_id
+      (fun _ _ hx ↦ (Submodule.mem_prod.mp hx).2) i x

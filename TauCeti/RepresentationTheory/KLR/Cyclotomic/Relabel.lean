@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
-public import TauCeti.RepresentationTheory.KLR.Relabel
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Restrict
+public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
 
 /-!
 # Relabelling the colours of a cyclotomic quiver Hecke algebra
@@ -42,26 +42,23 @@ variable [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
 
 variable {n : ℕ} {Λ : I → ℕ} {Λ' : J → ℕ}
 
-/-- The relabelled first dot satisfies the cyclotomic relation of the relabelled weight. -/
-private theorem relabel_cyclotomic (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)
-    (hΛ : ∀ i, Λ' (σ i) = Λ i) (r : Fin n) (hr : (r : ℕ) = 0) (i : Fin n → I) :
-    (mkAlgHom (Λ := Λ')).comp (relabelEquiv σ hQ).toAlgHom (y r) ^ Λ (i r) *
-      (mkAlgHom (Λ := Λ')).comp (relabelEquiv σ hQ).toAlgHom (e i) = 0 := by
-  simpa [hΛ] using mkAlgHom_y_pow_mul_mkAlgHom_e (Λ := Λ') (P := P') r hr (σ ∘ i)
-
 /-- The isomorphism of cyclotomic quiver Hecke algebras relabelling colours along `σ`, for
 weights with `Λ' ∘ σ = Λ`. It is induced by `QuiverHeckeAlgebra.relabelEquiv`. -/
 def relabelEquiv (σ : I ≃ J) (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)
     (hΛ : ∀ i, Λ' (σ i) = Λ i) :
     CyclotomicQuiverHeckeAlgebra P n Λ ≃ₐ[k] CyclotomicQuiverHeckeAlgebra P' n Λ' :=
   AlgEquiv.ofAlgHom
-    (lift (mkAlgHom.comp (QuiverHeckeAlgebra.relabelEquiv σ hQ).toAlgHom)
-      (relabel_cyclotomic hQ hΛ))
-    (lift (mkAlgHom.comp (QuiverHeckeAlgebra.relabelEquiv σ.symm
-        (Parameters.Q_symm_apply hQ)).toAlgHom)
-      (relabel_cyclotomic _ fun j => by simpa using (hΛ (σ.symm j)).symm))
-    (hom_ext (QuiverHeckeAlgebra.hom_ext (by simp [Function.comp_def]) (by simp) (by simp)))
-    (hom_ext (QuiverHeckeAlgebra.hom_ext (by simp [Function.comp_def]) (by simp) (by simp)))
+    (restrictColors σ.symm.toEmbedding (Parameters.Q_symm_apply hQ)
+      (fun j => by simpa using (hΛ (σ.symm j)).symm))
+    (restrictColors σ.toEmbedding hQ hΛ)
+    (by
+      rw [restrictColors_comp_restrictColors]
+      simp only [Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding]
+      exact restrictColors_refl)
+    (by
+      rw [restrictColors_comp_restrictColors]
+      simp only [Function.Embedding.equiv_toEmbedding_trans_symm_toEmbedding]
+      exact restrictColors_refl)
 
 variable (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j) (hΛ : ∀ i, Λ' (σ i) = Λ i)
 
@@ -70,7 +67,8 @@ relabelling. -/
 @[simp]
 theorem relabelEquiv_mkAlgHom (a : QuiverHeckeAlgebra P n) :
     relabelEquiv σ hQ hΛ (mkAlgHom a) = mkAlgHom (QuiverHeckeAlgebra.relabelEquiv σ hQ a) := by
-  simp [relabelEquiv]
+  rw [relabelEquiv, AlgEquiv.ofAlgHom_apply, restrictColors_mkAlgHom]
+  rw [← QuiverHeckeAlgebra.relabelEquiv_toAlgHom, AlgEquiv.coe_toAlgHom]
 
 /-- The inverse of a cyclotomic relabelling is the relabelling along the inverse bijection. -/
 @[simp]

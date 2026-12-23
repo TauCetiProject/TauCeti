@@ -130,6 +130,15 @@ theorem mem_minimalPrimes_stalk_of_le_trdeg (h : IsPureDimensional d X) (x : X)
   exact fun y hy ↦ (TauCeti.mem_genericPoints_iff.mp hη y hy).le
 
 include k in
+/-- On a scheme locally of finite type over a field and pure of dimension `d`, the codimension
+of any point plus the transcendence degree of its residue field equals `d`. -/
+theorem coheight_add_trdeg_eq_of_isPureDimensional (h : IsPureDimensional d X) (x : X) :
+    Order.coheight x + (Algebra.trdeg k (X.residueField x)).toNat = d := by
+  have hdim := topologicalKrullDimAt_eq_ringKrullDim_stalk_add_toNat_trdeg_residueField k x
+  rw [topologicalKrullDimAt_eq_of_isPureDimensional k h x, ringKrullDim_stalk_eq_coheight] at hdim
+  exact_mod_cast hdim.symm
+
+include k in
 /-- **Local rings at closed points of a pure-dimensional scheme.** On a scheme locally of finite
 type over a field and pure of dimension `d`, the local ring at a closed point has dimension `d`. -/
 theorem ringKrullDim_stalk_eq_of_isPureDimensional_of_isClosed (h : IsPureDimensional d X)

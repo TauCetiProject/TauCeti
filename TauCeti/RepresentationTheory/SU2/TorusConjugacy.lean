@@ -27,6 +27,8 @@ scalar does not change the conjugation it induces.
 
 * `TauCeti.SU2.exists_conj_mem_torus`: **torus conjugacy**, every element of `SU(2)` is conjugate
   into the maximal torus.
+* `TauCeti.SU2.exists_smul_eq_self_quotient_torus`: the same statement read on the flag manifold
+  `SU(2) ⧸ T`, every left translation of `SU(2) ⧸ T` having a fixed point.
 * `TauCeti.SU2.exists_isConj_torusHom` and `TauCeti.SU2.exists_isConj_torusExp`: the same
   statement read through the parametrisations of `T`, every element of `SU(2)` being conjugate to
   `diag (z, z⁻¹)` for some `z` on the circle, equivalently to `diag (e^{iθ}, e^{-iθ})` for some
@@ -90,6 +92,14 @@ theorem exists_conj_mem_torus (g : SU2) : ∃ u : SU2, u * g * u⁻¹ ∈ torus 
     Matrix.exists_mem_unitaryGroup_star_mul_mul_eq_diagonal (g : Matrix (Fin 2) (Fin 2) ℂ)
   exact exists_conj_mem_torus_of_isDiag_star_left_conjugate g (U := ⟨U, hU⟩)
     (hd ▸ Matrix.isDiag_diagonal d)
+
+/-- **Every left translation of `SU(2) ⧸ T` has a fixed point**: for every `k ∈ SU(2)` there is a
+coset `[g]` with `k [g] = [g]`, that is, with `g⁻¹ k g ∈ T`. This is the torus conjugacy
+`TauCeti.SU2.exists_conj_mem_torus` read on the flag manifold `SU(2) ⧸ T`. -/
+theorem exists_smul_eq_self_quotient_torus (k : SU2) : ∃ y : SU2 ⧸ torus, k • y = y := by
+  obtain ⟨u, hu⟩ := exists_conj_mem_torus k
+  refine ⟨(u⁻¹ : SU2), ?_⟩
+  rwa [MulAction.Quotient.smul_coe, smul_eq_mul, eq_comm, QuotientGroup.eq, inv_inv, ← mul_assoc]
 
 /-- Every element of `SU(2)` is conjugate to the torus element `diag (z, z⁻¹)` for some point `z`
 of the circle: `TauCeti.SU2.exists_conj_mem_torus` read through the parametrisation

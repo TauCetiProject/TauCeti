@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.TensorProduct.Descent
-import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Descent of faithful flatness over coinvariants
@@ -65,18 +64,9 @@ can be checked over an algebraic closure. -/
 theorem faithfullyFlat_coinvariants_baseChange_iff (I : HopfIdeal R H) :
     ((baseChangeHopfIdeal (K := S) I).coinvariants.val :
       (baseChangeHopfIdeal (K := S) I).coinvariants →+* baseChange (K := S) H).FaithfullyFlat ↔
-      (I.coinvariants.val : I.coinvariants →+* H).FaithfullyFlat := by
-  refine ⟨faithfullyFlat_coinvariants_of_baseChange I, fun h ↦ ?_⟩
-  have he : (baseChangeHopfIdeal (K := S) I).coinvariants.val.toRingHom =
-      (Algebra.TensorProduct.lTensor (S := S) S I.coinvariants.val).toRingHom.comp
-        (coinvariantsBaseChangeEquiv (S := S) I).symm.toRingEquiv.toRingHom := by
-    apply RingHom.ext
-    intro z
-    exact (map_coinvariantsBaseChangeEquiv_symm I z).symm
-  simp only [AlgHom.toRingHom_eq_coe] at he
-  rw [he]
-  exact RingHom.FaithfullyFlat.stableUnderComposition _ _
-    (RingHom.FaithfullyFlat.of_bijective (coinvariantsBaseChangeEquiv I).symm.bijective)
-    (h.lTensor S)
+      (I.coinvariants.val : I.coinvariants →+* H).FaithfullyFlat :=
+  ⟨faithfullyFlat_coinvariants_of_baseChange I,
+    property_val_coinvariants_baseChangeHopfIdeal RingHom.FaithfullyFlat.respectsIso
+      RingHom.FaithfullyFlat.isStableUnderBaseChange I⟩
 
 end TauCeti.CommHopfAlgCat

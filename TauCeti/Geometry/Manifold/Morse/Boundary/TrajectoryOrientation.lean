@@ -64,7 +64,10 @@ The comparison map depends continuously on the point of `W^u(p) ∩ W^s(q)`
 (`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_trajectoryComparison`), so the orientation is
 locally constant there: read on bases of the kernels converging to a basis of the kernel at `y₀`,
 the orientations at the points near `y₀` are the orientation at `y₀`
-(`TauCeti.IsAdaptedPseudoGradient.eventually_trajectorySpaceOrientation_eq_iff`). This is what
+(`TauCeti.IsAdaptedPseudoGradient.eventually_trajectorySpaceOrientation_eq_iff`). Carried to a
+fixed space `F` by continuous linear maps `A_y : Vp → F` that restrict to isomorphisms of the
+kernels onto `F`, it is a locally constant orientation of `F`
+(`TauCeti.IsAdaptedPseudoGradient.eventually_map_trajectorySpaceOrientation_eq`). This is what
 makes the pointwise orientations an orientation of the spaces of trajectories.
 
 ## Main definitions
@@ -89,6 +92,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   orientation of an unstable manifold reverses it.
 * `eventually_trajectorySpaceOrientation_eq_iff`: the orientation is locally constant along
   `W^u(p) ∩ W^s(q)`.
+* `eventually_map_trajectorySpaceOrientation_eq`: the orientation, read through a continuous
+  family of maps, is locally constant.
 * `map_ker_trajectoryComparison_negativeChange`,
   `trajectorySpaceOrientation_map_negativeChange`: it does not depend on the Morse charts.
 
@@ -353,6 +358,121 @@ theorem eventually_trajectorySpaceOrientation_eq_iff
       φq.finrank_negativeWeight_fun)] with y hy hC b hb
   rw [eq_comm, eq_comm (a := hX.trajectorySpaceOrientation φp φq op oq hk y₀ hC₀)]
   exact hy hC (finrank_ker_trajectoryComparison hC hk) b hb
+
+omit hφp hφq in
+/-- Where a linear map `A` restricted to the kernel of a surjection `C : Vp → ℝ × Vq` is an
+isomorphism `G` onto `F`, the map `(A, C) : Vp → F × (ℝ × Vq)` is injective. -/
+private theorem injective_prod_trajectoryComparison {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (A : ({i // φp.weight i < 0} → ℝ) →L[ℝ] F)
+    (G : LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap ≃ₗ[ℝ] F)
+    (hG : ∀ v, G v = A v) :
+    Injective (A.prod (hX.trajectoryComparison φp φq y)) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  have hv' := Prod.ext_iff.1 hv
+  have hk : v ∈ LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap := hv'.2
+  have h0 : G ⟨v, hk⟩ = 0 := by rw [hG]; exact hv'.1
+  simpa using h0
+
+omit hφp hφq in
+/-- Where a linear map `A : Vp → F` restricts to an isomorphism `G` from the kernel of the
+comparison map `C : Vp → ℝ × Vq` onto a space `F` of dimension `ind p - 1 - ind q`, the map
+`(A, C) : Vp → F × (ℝ × Vq)` is an isomorphism. -/
+private theorem exists_continuousLinearEquiv_prod_trajectoryComparison {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    (hF : Module.finrank ℝ F = k)
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f p = k + (1 + manifoldMorseIndex 𝓘(ℝ, E) f q))
+    (A : ({i // φp.weight i < 0} → ℝ) →L[ℝ] F)
+    (G : LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap ≃ₗ[ℝ] F)
+    (hG : ∀ v, G v = A v) :
+    ∃ e : ({i // φp.weight i < 0} → ℝ) ≃L[ℝ] F × (ℝ × ({i // φq.weight i < 0} → ℝ)),
+      (e : _ →L[ℝ] _) = A.prod (hX.trajectoryComparison φp φq y) := by
+  have hdim : Module.finrank ℝ ({i // φp.weight i < 0} → ℝ) =
+      Module.finrank ℝ (F × (ℝ × ({i // φq.weight i < 0} → ℝ))) := by
+    rw [Module.finrank_prod, φq.finrank_prod_negativeWeight_fun, φp.finrank_negativeWeight_fun,
+      hF, hk]
+  exact ⟨(LinearMap.linearEquivOfInjective _ (injective_prod_trajectoryComparison A G hG)
+    hdim).toContinuousLinearEquiv, rfl⟩
+
+omit hφp hφq in
+/-- In the situation of `exists_continuousLinearEquiv_prod_trajectoryComparison`, the inverse of
+`(A, C)` sends `(w, 0)` to the vector `G⁻¹ w` of the kernel. -/
+private theorem inverse_prod_trajectoryComparison_apply {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    (hF : Module.finrank ℝ F = k)
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f p = k + (1 + manifoldMorseIndex 𝓘(ℝ, E) f q))
+    (A : ({i // φp.weight i < 0} → ℝ) →L[ℝ] F)
+    (G : LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap ≃ₗ[ℝ] F)
+    (hG : ∀ v, G v = A v) (w : F) :
+    ContinuousLinearMap.inverse (A.prod (hX.trajectoryComparison φp φq y)) (w, 0) =
+      (G.symm w : ({i // φp.weight i < 0} → ℝ)) := by
+  obtain ⟨e, he⟩ := exists_continuousLinearEquiv_prod_trajectoryComparison hF hk A G hG
+  rw [← he, ContinuousLinearMap.inverse_equiv, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.symm_apply_eq]
+  have h0 : hX.trajectoryComparison φp φq y (G.symm w : _) = 0 := (G.symm w).property
+  rw [← ContinuousLinearEquiv.coe_coe e, he, ContinuousLinearMap.prod_apply, h0, ← hG,
+    LinearEquiv.apply_symm_apply]
+
+/-- **The orientation of the space of trajectories, read through a continuous family of maps, is
+locally constant.** Let `A y : Vp → F` be continuous linear maps depending continuously on the
+point `y` of `W^u(p) ∩ W^s(q)`, and suppose that at `y₀` the map `A y₀` restricts to an
+isomorphism `G₀` from the kernel of the comparison map onto `F`. Then at every point `y` near `y₀`
+at which `A y` restricts to an isomorphism `G` of the kernel onto `F`, the orientation of the space
+of trajectories at `y`, carried to `F` by `G`, is the one at `y₀` carried to `F` by `G₀`. -/
+theorem eventually_map_trajectorySpaceOrientation_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] (hF : Module.finrank ℝ F = k)
+    (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)))
+    (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)))
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f p = k + (1 + manifoldMorseIndex 𝓘(ℝ, E) f q))
+    (hf : IsMorse 𝓘(ℝ, E) f) {y₀ : M} (hy₀ : y₀ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
+    (hC₀ : Surjective (hX.trajectoryComparison φp φq y₀))
+    {A : M → ({i // φp.weight i < 0} → ℝ) →L[ℝ] F}
+    (hA : ContinuousWithinAt A (hX.flow.unstableSet p ∩ hX.flow.stableSet q) y₀)
+    (G₀ : LinearMap.ker (hX.trajectoryComparison φp φq y₀).toLinearMap ≃ₗ[ℝ] F)
+    (hG₀ : ∀ v, G₀ v = A y₀ v) :
+    ∀ᶠ y in 𝓝[hX.flow.unstableSet p ∩ hX.flow.stableSet q] y₀,
+      ∀ (hC : Surjective (hX.trajectoryComparison φp φq y))
+        (G : LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap ≃ₗ[ℝ] F),
+        (∀ v, G v = A y v) →
+          Orientation.map (Fin k) G (hX.trajectorySpaceOrientation φp φq op oq hk y hC) =
+            Orientation.map (Fin k) G₀ (hX.trajectorySpaceOrientation φp φq op oq hk y₀ hC₀) := by
+  let fb : Module.Basis (Fin k) ℝ F := Module.finBasisOfFinrankEq ℝ F hF
+  obtain ⟨e₀, he₀⟩ := exists_continuousLinearEquiv_prod_trajectoryComparison hF hk (A y₀) G₀ hG₀
+  -- The maps `(A y, C y)` vary continuously, and so do their inverses near `y₀`, where
+  -- `(A y₀, C y₀)` is an isomorphism; the inverses carry `(fb i, 0)` to vectors tending to the
+  -- basis `G₀⁻¹ fb` of the kernel at `y₀`.
+  have hΨ : ContinuousWithinAt (fun y ↦ (A y).prod (hX.trajectoryComparison φp φq y))
+      (hX.flow.unstableSet p ∩ hX.flow.stableSet q) y₀ :=
+    (ContinuousLinearMap.prodL ℝ).continuous.continuousAt.comp_continuousWithinAt
+      (hA.prodMk (continuousWithinAt_trajectoryComparison hφp hφq hf hy₀))
+  have h₀ : ContinuousAt ContinuousLinearMap.inverse
+      ((A y₀).prod (hX.trajectoryComparison φp φq y₀)) :=
+    he₀ ▸ (contDiffAt_map_inverse (n := 0) e₀).continuousAt
+  have hv : Tendsto (fun y i ↦ ContinuousLinearMap.inverse
+        ((A y).prod (hX.trajectoryComparison φp φq y)) (fb i, 0))
+      (𝓝[hX.flow.unstableSet p ∩ hX.flow.stableSet q] y₀)
+      (𝓝 fun i ↦ ((fb.map G₀.symm) i : ({i // φp.weight i < 0} → ℝ))) := by
+    refine tendsto_pi_nhds.2 fun i ↦ ?_
+    have h := ((ContinuousLinearMap.apply ℝ _ ((fb i, 0) :
+      F × (ℝ × ({i // φq.weight i < 0} → ℝ)))).continuous.tendsto _).comp
+        (ContinuousAt.comp_continuousWithinAt
+          (f := fun y ↦ (A y).prod (hX.trajectoryComparison φp φq y)) h₀ hΨ)
+    simp only [Function.comp_apply, ContinuousLinearMap.apply_apply] at h
+    rwa [inverse_prod_trajectoryComparison_apply hF hk (A y₀) G₀ hG₀] at h
+  filter_upwards [eventually_trajectorySpaceOrientation_eq_iff hφp hφq op oq hk hf hy₀ hC₀
+    (fb.map G₀.symm) hv] with y hy hC G hG
+  -- Both orientations carried to `F` are `fb.orientation` or its opposite, and they are
+  -- `fb.orientation` together.
+  have hb := hy hC (fb.map G.symm) fun i ↦
+    (inverse_prod_trajectoryComparison_apply hF hk (A y) G hG (fb i)).symm
+  rw [Module.Basis.orientation_map, Module.Basis.orientation_map, ← Orientation.map_symm,
+    ← Orientation.map_symm, Equiv.eq_symm_apply, Equiv.eq_symm_apply] at hb
+  have hcard : Nat.card (Fin k) = Module.finrank ℝ F := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_fin, hF]
+  rcases Orientation.eq_or_eq_neg (Orientation.map (Fin k) G₀
+      (hX.trajectorySpaceOrientation φp φq op oq hk y₀ hC₀)) fb.orientation hcard with h₀ | h₀
+  · rw [h₀, hb.2 h₀]
+  · rw [h₀, (Orientation.eq_or_eq_neg _ fb.orientation hcard).resolve_left fun h ↦
+      Module.Ray.ne_neg_self fb.orientation ((hb.1 h).symm.trans h₀)]
 
 end Orientation
 

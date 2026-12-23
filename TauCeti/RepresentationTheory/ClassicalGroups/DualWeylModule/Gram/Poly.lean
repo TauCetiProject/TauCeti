@@ -34,6 +34,8 @@ This map realizes the Weyl lattice inside the dual Weyl lattice:
 * `TauCeti.DualWeylModule.gramPoly_injective` and `TauCeti.DualWeylModule.range_gramPoly`:
   `P` is injective over every torsion-free commutative ring (`[IsAddTorsionFree R]`) and maps onto
   `dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` over every field of characteristic zero.
+* `TauCeti.DualWeylModule.gramPoly_single_highestWeight`: `P` sends the highest-weight basis vector
+  to the highest-weight bideterminant.
 
 ## Provenance
 
@@ -97,13 +99,20 @@ theorem map_gramPoly {S : Type*} [CommRing S] (φ : R →+* S) (hμ : μ.colLen 
   refine Finset.sum_congr rfl fun T _ ↦ ?_
   rw [← gramMatrix_map φ, ← RingHom.map_mulVec]
 
+/-- Evaluating `gramPoly R N μ hμ v` at a matrix `x` equals the dot product of
+`evalVector μ hμ x` with `gramMatrix R N μ *ᵥ v`. -/
+theorem eval_gramPoly (hμ : μ.colLen 0 ≤ n) (x : Matrix (Fin N) (Fin n) R)
+    (v : BoundedSSYT N μ → R) :
+    eval (fun p ↦ x p.fst p.snd) (gramPoly R N μ hμ v) =
+      evalVector μ hμ x ⬝ᵥ (gramMatrix R N μ *ᵥ v) := by
+  simp only [gramPoly_apply, map_sum, smul_eval, dotProduct, evalVector_apply]
+  exact Finset.sum_congr rfl fun T _ ↦ mul_comm _ _
+
 /-- Evaluating `gramPoly` at an evaluation vector `evalVector μ hμ y` produces the Weyl kernel
 `weylKernel μ hμ x y` at every matrix `x`. -/
 theorem eval_gramPoly_evalVector (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n) R) :
     eval (fun p ↦ x p.fst p.snd) (gramPoly R N μ hμ (evalVector μ hμ y)) = weylKernel μ hμ x y := by
-  simp only [gramPoly_apply, map_sum, smul_eval, ← evalVector_apply μ hμ x]
-  rw [weylKernel_eq_dotProduct_gramMatrix_mulVec, dotProduct]
-  exact Finset.sum_congr rfl fun T _ ↦ mul_comm _ _
+  rw [eval_gramPoly, weylKernel_eq_dotProduct_gramMatrix_mulVec]
 
 /-- **Equivariance of `gramPoly`.** For every rectangular matrix `z : Matrix (Fin N') (Fin N) R`,
 `gramPoly` intertwines the Schur action `schurMatrix μ z` with left multiplication by `zᵀ` on the
@@ -149,14 +158,9 @@ theorem gramPoly_submatrix_schurMatrix_mulVec {ν : YoungDiagram} {d : ℕ}
 theorem gramPoly_injective [IsAddTorsionFree R] (hμ : μ.colLen 0 ≤ n) :
     Function.Injective (gramPoly R N μ hμ) := by
   classical
-  have hR : (gramMatrix R N μ).det ∈ nonZeroDivisors R := by
-    rw [mem_nonZeroDivisors_iff_left]
-    intro x hx
-    rw [det_gramMatrix_eq_intCast, ← zsmul_eq_mul] at hx
-    exact (IsAddTorsionFree.zsmul_eq_zero_iff_right (det_gramMatrix_ne_zero N μ)).mp hx
   have hli := linearIndependent_bideterminant_ssytFilling R N μ hμ
   exact hli.fintypeLinearCombination_injective.comp
-    (Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hR)
+    (Matrix.mulVec_injective_of_det_mem_nonZeroDivisors (det_gramMatrix_mem_nonZeroDivisors N μ))
 
 /-- Over any field of characteristic zero, the range of `gramPoly` is the entire dual Weyl
 module `dualWeylModule K N (fun s : Fin n ↦ μ.rowLen s)`. -/
@@ -175,6 +179,50 @@ theorem range_gramPoly {K : Type*} [Field K] [CharZero K] (hμ : μ.colLen 0 ≤
     refine ⟨ξ, ?_⟩
     rw [gramPoly_apply, ← mulVecLin_apply, hξ]
     simp
+
+/-- The Gram polynomial of the highest-weight basis vector is the highest-weight
+bideterminant. -/
+@[simp]
+theorem gramPoly_single_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N)
+    (hμ : μ.colLen 0 ≤ n) :
+    gramPoly R N μ hμ (Pi.single (BoundedSSYT.highestWeight μ hN) 1) =
+      bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN)) := by
+  have hcol : gramMatrix R N μ *ᵥ Pi.single (BoundedSSYT.highestWeight μ hN) 1 =
+      Pi.single (BoundedSSYT.highestWeight μ hN) 1 := by
+    rw [mulVec_single_one, col_gramMatrix_highestWeight]
+  rw [gramPoly_apply, hcol]
+  simp [Pi.single_apply]
+
+/-- Extracting a monomial coefficient `m` from `eval (C ∘ x) (gramPoly (MvPolynomial σ R) N μ hμ θ)`
+equals evaluating `gramPoly R N μ hμ (fun i ↦ (θ i).coeff m)` at `x`. -/
+theorem coeff_eval_gramPoly_C {σ : Type*} (hμ : μ.colLen 0 ≤ n)
+    (θ : BoundedSSYT N μ → MvPolynomial σ R) (x : Fin N × Fin n → R) (m : σ →₀ ℕ) :
+    (eval (C ∘ x) (gramPoly (MvPolynomial σ R) N μ hμ θ)).coeff m =
+      eval x (gramPoly R N μ hμ fun i ↦ (θ i).coeff m) := by
+  let xm : Matrix (Fin N) (Fin n) R := Matrix.of (Function.curry x)
+  have hxm : x = fun p ↦ xm p.fst p.snd := funext fun ⟨i, j⟩ ↦ by simp [xm]
+  have hCxm : C ∘ x = fun p ↦ (xm.map (C : R →+* MvPolynomial σ R)) p.fst p.snd :=
+    funext fun ⟨i, j⟩ ↦ by simp [xm]
+  rw [hCxm, eval_gramPoly, hxm, eval_gramPoly, evalVector_map μ hμ C xm,
+    ← gramMatrix_map (C : R →+* MvPolynomial σ R), Matrix.dotProduct_mulVec]
+  have hvec : (C ∘ evalVector μ hμ xm) ᵥ* (gramMatrix R N μ).map C =
+      C ∘ (evalVector μ hμ xm ᵥ* gramMatrix R N μ) :=
+    funext fun i ↦ (RingHom.map_vecMul (C : R →+* MvPolynomial σ R) (gramMatrix R N μ)
+      (evalVector μ hμ xm) i).symm
+  rw [hvec, dotProduct, coeff_sum]
+  simp only [Function.comp_apply, coeff_C_mul]
+  rw [← dotProduct, ← Matrix.dotProduct_mulVec]
+
+/-- The Gram polynomial of an evaluation vector `evalVector μ hN A` is `mvPolynomialMulLeft Aᵀ`
+applied to the highest-weight bideterminant. -/
+theorem gramPoly_evalVector (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
+    (A : Matrix (Fin N') (Fin N) R) :
+    gramPoly R N' μ hμ (evalVector μ hN A) =
+      mvPolynomialMulLeft Aᵀ
+        (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN))) := by
+  classical
+  have h := gramPoly_schurMatrix_mulVec hμ A (Pi.single (BoundedSSYT.highestWeight μ hN) 1)
+  rwa [schurMatrix_mulVec_single_highestWeight, gramPoly_single_highestWeight] at h
 
 end DualWeylModule
 

@@ -81,7 +81,7 @@ private theorem isStarProjection_mul_mul (hJ : J.IsHermitian) (hJJ : J * J = 1) 
     (hP : IsStarProjection P) (hPJP : P * J * P = 0) :
     IsStarProjection (J * P * J) ∧ P * (J * P * J) = 0 ∧ J * P * J * P = 0 := by
   have hJs : star J = J := hJ
-  have hQ := hP.conjugate (u := J) (by rw [hJs, hJJ])
+  have hQ := hP.conjugate (u := J) (by rw [hJs, hJJ, mul_one])
   have hPQ := hP.isSelfAdjoint.isStarOrtho_conjugate (u := J) hPJP
   rw [hJs] at hQ hPQ
   exact ⟨hQ, hPQ.mul_eq_zero' hQ.isSelfAdjoint, hPQ.mul_eq_zero hQ.isSelfAdjoint⟩

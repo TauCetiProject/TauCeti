@@ -33,6 +33,8 @@ formula for the ideles of `L` extended to `M`
 * `TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap`: the idele norm, extended back to `L`,
   is the product of the Galois conjugates.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_ideleClassNormMap`: the same for idele classes.
+* `TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap_eq_mul_smul`: for a quadratic extension
+  with nontrivial automorphism `g`, the idele norm, extended back to `L`, is `x · g x`.
 * `TauCeti.GlobalNumberFields.ideleNormMap_eq_one_iff_mul_smul_eq_one`: the norm-one criterion
   for a quadratic extension.
 * `TauCeti.GlobalNumberFields.ideleNormMap_ofFiniteIdele_eq_one_iff`: a lifted finite idele has
@@ -89,17 +91,25 @@ theorem ideleClassExtension_ideleClassNormMap (x : IdeleGroup (𝓞 L) L) :
   rw [ideleClassNormMap_mk, ideleClassExtension_mk, ideleExtension_ideleNormMap,
     QuotientGroup.mk_prod]
 
+/-- **The idele norm of a quadratic extension**: if `g` is the nontrivial automorphism of the
+quadratic extension `L / K`, then, extended back to `L`, the norm of an idele `x` of `L` is
+`x · g x`. -/
+theorem ideleExtension_ideleNormMap_eq_mul_smul {K L : Type*} [Field K] [NumberField K]
+    [Field L] [NumberField L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
+    {g : L ≃ₐ[K] L} (hg : g ≠ 1) (x : IdeleGroup (𝓞 L) L) :
+    ideleExtension K L (ideleNormMap K L x) = x * g • x := by
+  classical
+  rw [ideleExtension_ideleNormMap, Algebra.IsQuadraticExtension.univ_eq_pair K L hg,
+    Finset.prod_pair (Ne.symm hg), ← idele_smul_def, ← idele_smul_def, one_smul]
+
 /-- In a quadratic extension, the relative idele norm is one exactly when the product of the
 idele and its conjugate is one. -/
 theorem ideleNormMap_eq_one_iff_mul_smul_eq_one {K L : Type*} [Field K] [NumberField K]
     [Field L] [NumberField L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
     {g : L ≃ₐ[K] L} (hg : g ≠ 1) (x : IdeleGroup (𝓞 L) L) :
     ideleNormMap K L x = 1 ↔ x * (g • x) = 1 := by
-  classical
-  have hN := ideleExtension_ideleNormMap K L x
-  rw [Algebra.IsQuadraticExtension.univ_eq_pair K L hg, Finset.prod_pair (Ne.symm hg)] at hN
-  simp only [← idele_smul_def, one_smul] at hN
-  rw [← hN, ← map_one (ideleExtension K L), (ideleExtension_injective K L).eq_iff]
+  rw [← ideleExtension_ideleNormMap_eq_mul_smul hg, ← map_one (ideleExtension K L),
+    (ideleExtension_injective K L).eq_iff]
 
 /-- A finite idele lifted into the full idele group has trivial relative norm if and only if
 the product of its Galois conjugates in the finite idele group is `1`. -/
