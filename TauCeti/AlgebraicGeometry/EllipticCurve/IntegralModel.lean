@@ -55,6 +55,8 @@ compatible with `K → L`.
 * `WeierstrassCurve.IsIntegral.baseChange` and `WeierstrassCurve.integralModel_baseChange`:
   integrality is preserved by base change along a map `R → S` compatible with `K → L`, and the
   integral model of the base change is the image of the integral model.
+* `WeierstrassCurve.IsIntegral.map_ringEquiv`: integrality is likewise preserved along an
+  isomorphism `e : R ≃+* R'` extended by an isomorphism `σ : K ≃+* K'`.
 
 The integral-closedness hypothesis is what the proof actually consumes. A discrete valuation ring
 with its fraction field is the intended application and satisfies it through
@@ -381,6 +383,25 @@ theorem integralModel_baseChange [Field L] [Algebra S L] [Algebra K L] [Faithful
   integralModel_eq_of_baseChange_eq (baseChange_map_integralModel hRS W)
 
 end BaseChange
+
+section RingEquiv
+
+variable {R R' K K' : Type*} [CommRing R] [CommRing R'] [Field K] [Field K'] [Algebra R K]
+  [Algebra R' K'] (e : R ≃+* R') {σ : K ≃+* K'}
+  (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R' K' (e r))
+
+include hσ
+
+/-- **Integrality transports along ring isomorphisms.** If `σ : K ≃+* K'` extends `e : R ≃+* R'`,
+then the image under `σ` of an equation integral over `R` is integral over `R'`. This is
+`WeierstrassCurve.IsIntegral.baseChange` for the algebra structures given by `e` and `σ`. -/
+theorem IsIntegral.map_ringEquiv (W : WeierstrassCurve K) [IsIntegral R W] :
+    IsIntegral R' (W.map (σ : K →+* K')) :=
+  let := e.toRingHom.toAlgebra
+  let := σ.toRingHom.toAlgebra
+  IsIntegral.baseChange (RingHom.ext fun r ↦ (hσ r).symm) W
+
+end RingEquiv
 
 end WeierstrassCurve
 
