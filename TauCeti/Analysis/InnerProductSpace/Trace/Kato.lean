@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import TauCeti.Algebra.BigOperators.Finset.TraceFreeCubic
-import TauCeti.Analysis.InnerProductSpace.Trace.Free
 
 /-!
 # The refined Kato inequality for Codazzi tensors
