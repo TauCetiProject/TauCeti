@@ -211,7 +211,7 @@ This makes a priori estimates with a large zero-order shift, such as
 `μ ‖u‖ + ‖D²u‖ ≤ C ‖L u - μ u‖`, uniform along the segment of operators of the method of
 continuity: the threshold depends on the operator, but near each `t` the change of operator is
 absorbed by the highest-order term `D i`, uniformly in `μ`. -/
-theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Type*} {X : ℝ → ι → ℝ}
+theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Sort*} {X : ℝ → ι → ℝ}
     {D : ι → ℝ} {F : ℝ → ℝ → ι → ℝ} {C K : ℝ} (hD : ∀ i, 0 ≤ D i)
     (hDX : ∀ μ, 0 ≤ μ → ∀ i, D i ≤ X μ i)
     (hF : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, ∀ μ, 0 ≤ μ → ∀ i,
