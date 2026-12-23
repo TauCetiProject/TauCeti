@@ -93,12 +93,9 @@ sections**, on a scheme over a field `k` whose underlying space is Jacobson, in 
 truncation degree. -/
 theorem eulerCharBelow_eq_finrank_globalSections_of_finite_support (n : ℕ) :
     eulerCharBelow k X M (n + 1) = finrank k Γ(M, ⊤) := by
-  induction n with
-  | zero => simp [eulerCharBelow_succ, finrank_cohomology_zero_eq_finrank_globalSections]
-  | succ n ih =>
-    have := M.subsingleton_cohomology_succ_of_finite_support hM n
-    rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton (M := Cohomology M (n + 1)),
-      Nat.cast_zero, mul_zero, add_zero]
+  rw [eulerCharBelow_eq_of_subsingleton_cohomology k M (Nat.le_add_left 1 n) fun
+      | i + 1, _, _ => M.subsingleton_cohomology_succ_of_finite_support hM i]
+  simp
 
 end Jacobson
 

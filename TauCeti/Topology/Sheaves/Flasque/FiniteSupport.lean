@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.JacobsonSpace
 public import Mathlib.Topology.Sheaves.Flasque
 import TauCeti.Topology.JacobsonSpace
-import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Sheaves.Stalks.Support
+import TauCeti.Topology.Sheaves.SupportedCohomology
 
 /-!
 # Sheaves with finite support are flasque
@@ -49,18 +49,11 @@ theorem IsSheaf.isFlasque_of_finite_support [JacobsonSpace X] {F : Presheaf AddC
           (isOpen_diff_sectionSupport s).isClosed_compl.isLocallyClosed
       · obtain ⟨hxU, h⟩ := mem_sectionSupport_iff.1 hx
         exact ⟨_, _, h⟩
-    -- glue `s` with zero on the complement of its support
-    let T : Opens X := ⟨_, hZ.isOpen_compl⟩
-    have hsT : F.map (homOfLE (inf_le_left : U.unop ⊓ T ≤ U.unop)).op s =
-        F.map (homOfLE (inf_le_right : U.unop ⊓ T ≤ T)).op 0 := by
-      rw [map_zero]
-      exact (map_eq_zero_iff_disjoint_sectionSupport ⟨F, hF⟩ _ s).2
-        (Set.disjoint_left.2 fun _ hx ↦ hx.2)
-    obtain ⟨g, ⟨hg, -⟩, -⟩ := hF.existsUnique_gluing_sup s 0 hsT
-    have hV : V.unop ≤ U.unop ⊔ T := fun x _ ↦
-      (em (x ∈ F.sectionSupport s)).imp (fun h ↦ sectionSupport_subset s h) fun h ↦ h
-    refine ⟨F.map (homOfLE hV).op g, ?_⟩
-    rw [← hg, ← Functor.map_comp_apply]
-    rfl
+    -- excision extends `s` by zero off its support
+    obtain ⟨t, ⟨-, ht⟩, -⟩ := Sheaf.existsUnique_mem_supportedSections_map_eq ⟨F, hF⟩
+      (S := ⟨F.sectionSupport s, hZ⟩) (leOfHom i.unop)
+      (fun x _ ↦ (em (x ∈ F.sectionSupport s)).imp (fun h ↦ sectionSupport_subset s h) id)
+      ((Sheaf.mem_supportedSections_iff_sectionSupport_subset _).2 subset_rfl)
+    exact ⟨t, ht⟩
 
 end TopCat.Presheaf

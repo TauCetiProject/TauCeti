@@ -295,6 +295,18 @@ theorem classes_hnType_eq_append_of_shortExact {S : ShortComplex (FinitelyPresen
       (Abelian.HNFiltration.ofShortExactFactorIsoOfLT hS H₁ H₃ _ _ i.isLt)
   · exact curveSheafClass_congr k (Abelian.HNFiltration.ofShortExactFactorIsoAdd hS H₁ H₃ _ _ rfl)
 
+/-- The Harder–Narasimhan type of a direct sum `F ⊞ G` of semistable coherent sheaves on a curve,
+where `G` has smaller slope than `F`, consists of the classes of `F` and `G`. -/
+theorem classes_hnType_biprod_of_isSemistable (hF : IsSemistable k F) (hG : IsSemistable k G)
+    (h : slope k G < slope k F) :
+    (hnType k (F ⊞ G)).classes = [curveSheafClass k F, curveSheafClass k G] := by
+  have hF' := (classes_hnType_eq_singleton_iff k).2 hF
+  have hG' := (classes_hnType_eq_singleton_iff k).2 hG
+  have := classes_hnType_eq_append_of_shortExact k
+    (ShortComplex.Splitting.ofHasBinaryBiproduct F G).shortExact
+    (by simpa [hF', hG', ← slope_def] using h)
+  simpa [hF', hG'] using this
+
 /-- Isomorphic coherent sheaves on a curve have the same Harder–Narasimhan type. -/
 theorem hnType_congr (e : F ≅ G) : hnType k F = hnType k G := by
   -- apply the statement on extensions to `0 ⟶ F ⟶ G ⟶ 0 ⟶ 0`
@@ -355,14 +367,10 @@ theorem classes_hnType_biprod_toFinitelyPresented (L M : InvertibleSheaf X)
     (hnType k ((InvertibleSheaf.toFinitelyPresented X).obj L ⊞
       (InvertibleSheaf.toFinitelyPresented X).obj M)).classes =
         [⟨1, L.eulerDegree k⟩, ⟨1, M.eulerDegree k⟩] := by
-  have hL := (classes_hnType_eq_singleton_iff k).2 (isSemistable_toFinitelyPresented_obj k L)
-  have hM := (classes_hnType_eq_singleton_iff k).2 (isSemistable_toFinitelyPresented_obj k M)
-  rw [curveSheafClass_toFinitelyPresented_obj] at hL hM
-  have := classes_hnType_eq_append_of_shortExact k (ShortComplex.Splitting.ofHasBinaryBiproduct
-    ((InvertibleSheaf.toFinitelyPresented X).obj L)
-    ((InvertibleSheaf.toFinitelyPresented X).obj M)).shortExact (by
-      simpa [hL, hM, CurveSheafClass.slope_def] using h)
-  simpa [hL, hM] using this
+  rw [classes_hnType_biprod_of_isSemistable k (isSemistable_toFinitelyPresented_obj k L)
+    (isSemistable_toFinitelyPresented_obj k M)
+    (by simpa [slope_def, CurveSheafClass.slope_def] using h),
+    curveSheafClass_toFinitelyPresented_obj, curveSheafClass_toFinitelyPresented_obj]
 
 end Curve
 

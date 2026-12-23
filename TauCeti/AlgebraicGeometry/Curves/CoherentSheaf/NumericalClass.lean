@@ -39,6 +39,8 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
   class is additive in short exact sequences.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_toFinitelyPresented_obj`: the
   class of a line bundle `L` is `(1, deg L)`.
+* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_toFinitelyPresented_obj_obj`:
+  the class of a vector bundle `E` of constant rank `r` is `(r, deg E)`.
 
 ## References
 
@@ -92,6 +94,15 @@ theorem curveSheafClass_toFinitelyPresented_obj (L : InvertibleSheaf X) :
     curveSheafClass k ((InvertibleSheaf.toFinitelyPresented X).obj L) = ⟨1, L.eulerDegree k⟩ := by
   rw [curveSheafClass_def, InvertibleSheaf.toModules_obj_toFinitelyPresented_obj,
     L.curveSheafClass_obj k]
+
+/-- The class of a vector bundle `E` of constant rank `r`, as a coherent sheaf, is `(r, deg E)`. -/
+@[simp]
+theorem curveSheafClass_toFinitelyPresented_obj_obj {r : ℕ}
+    (E : FiniteLocallyFreeSheaf.FixedRank X r) :
+    curveSheafClass k ((FiniteLocallyFreeSheaf.toFinitelyPresented X).obj E.obj) =
+      ⟨r, E.vectorBundleDegree k⟩ := by
+  rw [curveSheafClass_def, FiniteLocallyFreeSheaf.toModules_obj_toFinitelyPresented_obj,
+    E.curveSheafClass_obj_obj k]
 
 end Integral
 

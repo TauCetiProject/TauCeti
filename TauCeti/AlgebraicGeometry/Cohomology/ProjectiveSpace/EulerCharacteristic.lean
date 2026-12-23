@@ -139,12 +139,9 @@ theorem eulerCharBelow_twistingSheaf_of_le (b : Basis κ k M) (m : ℤ) {n q : �
     (hn : Fintype.card κ = n + 2) (hq : n + 2 ≤ q) :
     eulerCharBelow k (Proj 𝒜) (Proj.twistingSheaf 𝒜 m) q =
       Ring.choose (m + ((n + 1 : ℕ) : ℤ)) (n + 1) := by
-  induction q, hq using Nat.le_induction with
-  | base => exact b.eulerCharBelow_twistingSheaf m hn
-  | succ q hq ih =>
-    have := b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) q (by omega)
-    rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton, Nat.cast_zero, mul_zero,
-      add_zero]
+  rw [eulerCharBelow_eq_of_subsingleton_cohomology k _ hq fun i hi _ ↦
+    b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) i (by omega)]
+  exact b.eulerCharBelow_twistingSheaf m hn
 
 /-- **The Euler characteristic of the twisting sheaves on the projective plane.** On the
 projective plane `Proj (Sym M)` over a field `k`, with `M` of dimension three,

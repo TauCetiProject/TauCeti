@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.Skyscraper
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
@@ -162,7 +163,7 @@ open _root_.AlgebraicGeometry
 @[simp]
 theorem genericRank_obj {X : Scheme.{u}} [IsIntegral X] (L : InvertibleSheaf X) :
     Scheme.Modules.genericRank L.obj = 1 := by
-  have h := ((toFixedRankOne X).obj L).genericRank_obj_obj
-  rwa [toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj] at h
+  rw [Scheme.Modules.genericRank_def]
+  exact Scheme.Modules.finrank_stalk_of_isInvertible L.obj (genericPoint X)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

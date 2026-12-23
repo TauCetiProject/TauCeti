@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.MayerVietoris
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.Topology.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.AffineOpen
+import TauCeti.Topology.JacobsonSpace
 
 /-!
 # Vanishing of quasi-coherent cohomology in dimension at most one
@@ -102,9 +103,8 @@ theorem subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one [M.IsQua
       ∀ y ∈ V, y ∉ U → y = z := by
     by_cases hz : z ∈ U
     · exact ⟨⊥, isAffineOpen_bot X, fun h ↦ (h hz).elim, fun y hy ↦ hy.elim⟩
-    have hclosed : IsClosed ((U : Set X)ᶜ \ {z}) := by
-      rw [← Set.biUnion_of_singleton ((U : Set X)ᶜ \ {z})]
-      exact hfin.sdiff.isClosed_biUnion fun y hy ↦ hcl hy.1
+    have hclosed : IsClosed ((U : Set X)ᶜ \ {z}) :=
+      hfin.sdiff.isClosed_of_subset_closedPoints (Set.sdiff_subset.trans hcl)
     obtain ⟨V, hV, hzV, hVsub⟩ := exists_isAffineOpen_mem_and_subset
       (U := ⟨_, hclosed.isOpen_compl⟩) (x := z) (by simp)
     refine ⟨V, hV, fun _ ↦ hzV, fun y hy hyU ↦ ?_⟩

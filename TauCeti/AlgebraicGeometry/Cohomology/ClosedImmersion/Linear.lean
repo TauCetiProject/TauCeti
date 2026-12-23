@@ -168,13 +168,9 @@ theorem eulerCharBelow_pushforward_structureSheaf [IsFinite (X ↘ Spec (.of k))
       (X ↘ Spec (.of k)).finrank s := by
   let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
   -- Truncating above degree zero only adds the vanishing positive-degree terms.
-  have hM : eulerCharBelow k X M (n + 1) = eulerCharBelow k X M 1 := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      have := subsingleton_cohomology_succ_of_isAffineHom (X ↘ Spec (.of k)) M n
-      rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton (M := Cohomology M (n + 1)),
-        Nat.cast_zero, mul_zero, add_zero]
+  have hM : eulerCharBelow k X M (n + 1) = eulerCharBelow k X M 1 :=
+    eulerCharBelow_eq_of_subsingleton_cohomology k M (Nat.le_add_left 1 n) fun
+      | i + 1, _, _ => subsingleton_cohomology_succ_of_isAffineHom (X ↘ Spec (.of k)) M i
   refine (eulerCharBelow_pushforward f k M (n + 1)).trans ?_
   rw [hM, eulerCharBelow_succ, eulerCharBelow_zero, pow_zero, one_mul, zero_add,
     finrank_cohomology_zero_eq_finrank_globalSections]
