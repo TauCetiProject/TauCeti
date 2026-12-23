@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Conformal
+import TauCeti.Geometry.Manifold.ContMDiff.RPow
 
 /-!
 # The Riemannian volume under a conformal change of metric
@@ -29,12 +30,14 @@ invariance of the denominator of the Yamabe quotient under `v ↦ u v`.
 
 The copies of `M` carry their Borel `σ`-algebras. The identities refine the pointwise
 comparison of chart densities `TauCeti.WithMetric.chartVolumeDensity_rescale`, and use no
-orientation. In real dimension two, the relative volume density recovers the positive factor
-between pointwise proportional metrics.
+orientation. For pointwise positively proportional metrics, the `2 / N` power of the relative
+volume density gives a rescaling factor. In real dimension two this is the density itself.
 
 ## Main results
 
 * `Bundle.ContMDiffRiemannianMetric.relativeVolumeDensity_rescale`: the conformal relative density.
+* `Bundle.ContMDiffRiemannianMetric.eq_rescale_relativeVolumeDensity_rpow`:
+  pointwise proportional metrics are related by rescaling with the `2 / N` power of the density.
 * `Bundle.ContMDiffRiemannianMetric.eq_rescale_relativeVolumeDensity_of_finrank_eq_two`:
   in real dimension two the relative density is the factor relating pointwise proportional metrics.
 
@@ -135,6 +138,28 @@ theorem relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul
   · ext v w
     simp [h]
 
+/-- If `g'` is pointwise a positive multiple of `g`, then `g'` is the rescaling of `g` by
+`J ^ (2 / N)`, where `J` is the relative volume density and `N` is the real dimension. In dimension
+zero the metrics agree and the rescaling factor is one. -/
+theorem eq_rescale_relativeVolumeDensity_rpow [IsManifold I (n + 1) M]
+    (g g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (h : ∀ x, ∃ a : ℝ, 0 < a ∧ g'.inner x = a • g.inner x) :
+    g' = g.rescale (fun x ↦ g.relativeVolumeDensity g' x ^ (2 / (Module.finrank ℝ E : ℝ)))
+      ((g.contMDiff_relativeVolumeDensity g' le_rfl le_rfl).rpow_const_of_ne
+        (fun x ↦ (g.relativeVolumeDensity_pos g' x).ne') _)
+      (fun x ↦ Real.rpow_pos_of_pos (g.relativeVolumeDensity_pos g' x) _) := by
+  ext x v w
+  by_cases hE : Module.finrank ℝ E = 0
+  · have : Subsingleton (TangentSpace I x) := (Module.finrank_zero_iff.1 hE : Subsingleton E)
+    simp only [Subsingleton.elim w 0, map_zero]
+  obtain ⟨a, ha, hInner⟩ := h x
+  have hDensity := g.relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul g' (Real.sqrt_pos.2 ha)
+    (by simpa only [Real.sq_sqrt ha.le] using hInner)
+  have hFactor : g.relativeVolumeDensity g' x ^ (2 / (Module.finrank ℝ E : ℝ)) = a := by
+    rw [hDensity, ← Real.rpow_natCast_mul (Real.sqrt_nonneg a),
+      mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hE), Real.rpow_two, Real.sq_sqrt ha.le]
+  simp only [hInner, ContMDiffRiemannianMetric.rescale_inner, hFactor, smul_apply, smul_eq_mul]
+
 /-- In real dimension two, if `g'` is pointwise a positive multiple of `g`, then `g'` is the
 rescaling of `g` by the relative volume density. -/
 theorem eq_rescale_relativeVolumeDensity_of_finrank_eq_two [IsManifold I (n + 1) M]
@@ -143,12 +168,10 @@ theorem eq_rescale_relativeVolumeDensity_of_finrank_eq_two [IsManifold I (n + 1)
     (h : ∀ x, ∃ a : ℝ, 0 < a ∧ g'.inner x = a • g.inner x) :
     g' = g.rescale (g.relativeVolumeDensity g')
       (g.contMDiff_relativeVolumeDensity g' le_rfl le_rfl) (g.relativeVolumeDensity_pos g') := by
+  refine (g.eq_rescale_relativeVolumeDensity_rpow g' h).trans ?_
   ext x v w
-  obtain ⟨a, ha, hInner⟩ := h x
-  have hc := g.relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul g' (Real.sqrt_pos.2 ha)
-    (by simpa only [Real.sq_sqrt ha.le] using hInner)
-  rw [hE, Real.sq_sqrt ha.le] at hc
-  simp only [hInner, ContMDiffRiemannianMetric.rescale_inner, hc, smul_apply, smul_eq_mul]
+  simp only [ContMDiffRiemannianMetric.rescale_inner, hE, Nat.cast_ofNat,
+    div_self (two_ne_zero : (2 : ℝ) ≠ 0), Real.rpow_one]
 
 end Bundle.ContMDiffRiemannianMetric
 

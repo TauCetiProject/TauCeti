@@ -159,6 +159,15 @@ theorem _root_.Diffeomorph.toHyperbolicRiemannianIsometry_apply (x : WithMetric 
   exact congrArg (WithMetric.toWithMetric H.metric)
     (congr_fun (f.coe_restrictScalarsSelf ℝ) x.ofWithMetric)
 
+/-- The inverse Riemannian isometry acts by the inverse biholomorphism on the carrier. -/
+@[simp]
+theorem _root_.Diffeomorph.toHyperbolicRiemannianIsometry_symm_apply (y : WithMetric H.metric) :
+    (f.toHyperbolicRiemannianIsometry G H hG hH).symm y =
+      WithMetric.toWithMetric G.metric (f.symm y.ofWithMetric) := by
+  apply EquivLike.injective (f.toHyperbolicRiemannianIsometry G H hG hH)
+  rw [RiemannianIsometry.apply_symm_apply, Diffeomorph.toHyperbolicRiemannianIsometry_apply,
+    WithMetric.ofWithMetric_toWithMetric, f.apply_symm_apply, WithMetric.toWithMetric_ofWithMetric]
+
 end Biholomorphism
 
 section Automorphism
