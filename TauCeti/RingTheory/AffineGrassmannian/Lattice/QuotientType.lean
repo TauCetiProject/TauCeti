@@ -256,6 +256,14 @@ theorem hasQuotientType_iff_exists_demazureFiltration :
 theorem HasQuotientType.hasQuotientTypeLE (h : Λ.HasQuotientType μ) : Λ.HasQuotientTypeLE μ :=
   ⟨h.1, μ, h.2, rfl, fun _ ↦ le_rfl⟩
 
+/-- The standard lattice is the only lattice of quotient type zero. -/
+@[simp]
+theorem hasQuotientType_zero_iff : Λ.HasQuotientType (0 : ι → ℕ) ↔ Λ = standard R K ι := by
+  refine ⟨fun h ↦ hasQuotientTypeLE_zero_iff.mp h.hasQuotientTypeLE, fun h ↦ ?_⟩
+  obtain ⟨hΛ, ν, hf, hsum, -⟩ := hasQuotientTypeLE_zero_iff.mpr h
+  obtain rfl : ν = 0 := by simpa [funext_iff] using hsum
+  exact ⟨hΛ, hf⟩
+
 /-- **The exact type can be tested on any decomposition of the quotient.** If `Λ ⊆ R^ι` and
 `R^ι ⧸ Λ ≃ ∏ l, R ⧸ 𝔪 ^ ν l`, then `Λ` has quotient type `μ` exactly when
 `∑ i, min k (μ i) = ∑ l, min k (ν l)` for every `k`. -/

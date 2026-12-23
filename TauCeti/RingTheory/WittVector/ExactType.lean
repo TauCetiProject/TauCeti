@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Filtration.Demazure.ExactType
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.PadicConstants
@@ -92,24 +93,6 @@ private theorem map_span_p {S : Type*} [CommRing S] [Algebra (𝕎 R) (𝕎 S)] 
     (Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R) (𝕎 S)) = Ideal.span {(p : 𝕎 S)} := by
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
 
-/-- A prime of `W(R)` containing `p` is the preimage of a prime of `R`. So if the family
-`φ x : R → S x` is jointly surjective on spectra, then it is the preimage of a prime of some
-`W(S x)`. -/
-private theorem zeroLocus_p_subset_iUnion_range_comap {X : Type*} {S : X → Type*}
-    [∀ x, CommRing (S x)] [∀ x, Algebra (𝕎 R) (𝕎 (S x))]
-    (φ : ∀ x, R →+* S x) (halg : ∀ x, algebraMap (𝕎 R) (𝕎 (S x)) = map (φ x))
-    (hφ : ⋃ x, Set.range (PrimeSpectrum.comap (φ x)) = Set.univ) :
-    PrimeSpectrum.zeroLocus (Ideal.span {(p : 𝕎 R)} : Set (𝕎 R)) ⊆
-      ⋃ x, Set.range (PrimeSpectrum.comap (algebraMap (𝕎 R) (𝕎 (S x)))) := by
-  intro P hP
-  rw [PrimeSpectrum.zeroLocus_span] at hP
-  obtain ⟨q, rfl⟩ := zeroLocus_p_subset_range_comap_constantCoeff hP
-  obtain ⟨x, q', rfl⟩ := Set.mem_iUnion.1 (hφ.symm ▸ Set.mem_univ q)
-  refine Set.mem_iUnion.2 ⟨x, q'.comap constantCoeff, ?_⟩
-  have hcomp : (constantCoeff (p := p)).comp (map (φ x)) = (φ x).comp constantCoeff :=
-    RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, constantCoeff_apply, map_coeff]
-  rw [halg, ← PrimeSpectrum.comap_comp_apply, ← PrimeSpectrum.comap_comp_apply, hcomp]
-
 variable {Q : Type*} [AddCommGroup Q] [Module (WittVector p R) Q] {ι : Type*} [Fintype ι]
   {μ : ι → ℕ}
 
@@ -156,21 +139,20 @@ theorem N_eq_pow_smul_top_of_forall_baseChange
     F.N i = Ideal.span {(p : 𝕎 R)} ^ i • ⊤ := by
   -- Replace `S x` by its reduction `T x`, which has the same spectrum.
   let T (x : X) := S x ⧸ nilradical (S x)
-  have (x : X) : IsReduced (T x) :=
-    (Ideal.isRadical_iff_quotient_reduced _).1 (Ideal.radical_isRadical _)
+  have (x : X) : IsReduced (T x) := isReduced_quotient_nilradical (S x)
   let π (x : X) : S x →+* T x := Ideal.Quotient.mk _
   let (x : X) : Algebra (𝕎 (S x)) (𝕎 (T x)) := (map (π x)).toAlgebra
   let (x : X) : Algebra (𝕎 R) (𝕎 (T x)) := (map ((π x).comp (φ x))).toAlgebra
   have (x : X) : IsScalarTower (𝕎 R) (𝕎 (S x)) (𝕎 (T x)) := .of_algebraMap_eq' <| by
     rw [halg, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, map_comp]
   have hT : ⋃ x, Set.range (PrimeSpectrum.comap ((π x).comp (φ x))) = Set.univ := by
-    have hπ (x : X) : Set.range (PrimeSpectrum.comap (π x)) = Set.univ := by
-      rw [range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
-        PrimeSpectrum.zeroLocus_nilradical]
+    have hπ (x : X) : Set.range (PrimeSpectrum.comap (π x)) = Set.univ :=
+      (PrimeSpectrum.comap_quotientMk_bijective_of_le_nilradical le_rfl).2.range_eq
     simpa only [PrimeSpectrum.comap_comp, Set.range_comp, hπ, Set.image_univ] using hφ
   refine F.N_eq_pow_smul_top_of_forall_baseChange (fun x ↦ 𝕎 (T x))
     (fun _ ↦ lTensor_subtype_span_p_injective_of_isReduced)
-    (zeroLocus_p_subset_iUnion_range_comap _ (fun _ ↦ rfl) hT) fun x ↦ ?_
+    ((PrimeSpectrum.zeroLocus_span _).trans_subset
+      (zeroLocus_p_subset_iUnion_range_comap_map _ hT)) fun x ↦ ?_
   -- Over `T x` the base change of `F` and the `p`-adic filtration have the same type.
   obtain ⟨G, hG⟩ := exists_forall_N_eq_pow_smul_top_baseChange (h x) (T x)
   let e := TensorProduct.AlgebraTensorModule.cancelBaseChange (𝕎 R) (𝕎 (S x)) (𝕎 (T x)) (𝕎 (T x)) Q
@@ -202,7 +184,8 @@ theorem exists_forall_N_eq_pow_smul_top_iff_forall_baseChange {X : Type*} {S : X
     ⟨{(p : 𝕎 R)}, by simp⟩ ((Ideal.span_singleton_le_iff_mem _).2 p_mem_jacobson)
     (fun x ↦ 𝕎 (S x)) (fun _ ↦ lTensor_subtype_span_p_injective_of_isReduced) ?_]
   · exact forall_congr' fun x ↦ by rw [map_span_p]
-  · exact zeroLocus_p_subset_iUnion_range_comap φ halg hφ
+  · simpa only [PrimeSpectrum.zeroLocus_span, halg] using
+      zeroLocus_p_subset_iUnion_range_comap_map φ hφ
 
 /-- **Modules of constant type.** Let `R` be a perfect ring of characteristic `p`, `Q` a finite
 `W(R)`-module, and `φ x : R → K x` ring maps to perfect fields such that every prime of `R` is the

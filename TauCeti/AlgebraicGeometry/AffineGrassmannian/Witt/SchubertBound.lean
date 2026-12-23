@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.ExactType
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.TensorProduct
@@ -494,6 +495,26 @@ theorem mem_schubertCellWittLatticeSubfunctor {Λ : (wittLatticeFunctor p n).obj
           (Λ.awayNatCastBaseChange (WittVector.map φ)).HasQuotientType μ :=
   Iff.rfl
 
+/-- Over a perfect ring, a lattice lies in `Gr_μ` as soon as it has quotient type `μ` at every map
+to a perfect field: it is then contained in the standard lattice. -/
+theorem mem_schubertCellWittLatticeSubfunctor_iff_forall_perfectField [PerfectRing A.obj p]
+    {Λ : (wittLatticeFunctor p n).obj A} :
+    Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A ↔
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
+        (Λ.awayNatCastBaseChange (WittVector.map φ)).HasQuotientType μ :=
+  and_iff_right_of_imp fun h ↦
+    (mem_schubertWittLatticeSubfunctor_iff_forall_perfectField.mpr
+      fun _ _ _ _ φ ↦ (h φ).hasQuotientTypeLE).1
+
+/-- The standard lattice is the only point of `Gr_0`. -/
+@[simp]
+theorem mem_schubertCellWittLatticeSubfunctor_zero_iff {Λ : (wittLatticeFunctor p n).obj A} :
+    Λ ∈ (schubertCellWittLatticeSubfunctor p n 0).obj A ↔
+      Λ = standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n) := by
+  rw [← mem_schubertWittLatticeSubfunctor_zero_iff, mem_schubertCellWittLatticeSubfunctor,
+    mem_schubertWittLatticeSubfunctor]
+  simp only [hasQuotientType_zero_iff, hasQuotientTypeLE_zero_iff]
+
 /-- The locus `Gr_μ` is contained in the bounded piece `Gr_{≤μ}`. -/
 theorem schubertCellWittLatticeSubfunctor_le (μ : Fin n → ℕ) :
     schubertCellWittLatticeSubfunctor.{u} p n μ ≤ schubertWittLatticeSubfunctor p n μ :=
@@ -562,7 +583,6 @@ theorem mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration [Per
   have hA := (isReducedFpAlgebra_iff.mp A.property).2
   rcases subsingleton_or_nontrivial A.obj with hs | hs
   · -- Over the zero ring every module is zero.
-    have : Subsingleton (𝕎 A.obj) := ⟨fun _ _ ↦ WittVector.ext fun _ ↦ Subsingleton.elim _ _⟩
     have := Module.subsingleton (𝕎 A.obj)
       (RelQuotient (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ)
     exact ⟨.ofStableFiltration (fun _ _ ↦ Subsingleton.elim _ _) (fun _ ↦ inferInstance)
@@ -618,8 +638,11 @@ theorem exists_ideal_map_mem_schubertCellWittLatticeSubfunctor_iff
         ¬ ∏ ν ∈ S, I ν ≤ RingHom.ker ψ := by
     rw [iff_not_comm, (hΛ.2 ψ).not_hasQuotientType_iff, (RingHom.ker_isPrime ψ).prod_le]
     refine exists_congr fun ν ↦ and_congr (by simp [S]) ?_
-    exact (mem_schubertWittLatticeSubfunctor_iff_hasQuotientTypeLE isReducedFpAlgebra_of_charP
-      |>.symm.trans (hI ν (ObjectProperty.homMk (CommRingCat.ofHom ψ)))).symm
+    have h := hI ν (ObjectProperty.homMk (CommRingCat.ofHom ψ) :
+      A ⟶ ⟨CommRingCat.of K, isReducedFpAlgebra_of_charP⟩)
+    rw [wittLatticeFunctor_map_apply, mem_schubertWittLatticeSubfunctor_iff_hasQuotientTypeLE,
+      ObjectProperty.homMk_hom, CommRingCat.hom_ofHom] at h
+    exact h.symm
   refine ⟨∏ ν ∈ S, I ν, fun {A'} f ↦ ⟨fun h ↦ ?_, fun h ↦ ⟨?_, fun K _ _ _ φ ↦ ?_⟩⟩⟩
   · by_contra hne
     obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne

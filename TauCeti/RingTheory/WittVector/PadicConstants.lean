@@ -49,7 +49,10 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
   `W(k)` is separated for `(p)` and for the ideal `V(W(k))` of Witt vectors with vanishing `0`-th
   coordinate, as `V(W(k)) ^ (n + 1) ⊆ (p ^ n)`
   (`TauCeti.WittVector.ker_constantCoeff_pow_succ_le`). So the primes of `W(k)` containing `p` come
-  from primes of `k` (`TauCeti.WittVector.zeroLocus_p_subset_range_comap_constantCoeff`).
+  from primes of `k` (`TauCeti.WittVector.zeroLocus_p_subset_range_comap_constantCoeff`), and a
+  family of ring maps `k → S x` that is jointly surjective on spectra gives maps `W(k) → W(S x)`
+  whose images on spectra cover these primes
+  (`TauCeti.WittVector.zeroLocus_p_subset_iUnion_range_comap_map`).
 * `TauCeti.WittVector.frobeniusSubId`: the `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`.
 * `TauCeti.WittVector.constantsMod`: the canonical finite constants `ℤ/p^n → W(k)/p^n`, with
   reduction formula `TauCeti.WittVector.constantsMod_toZModPow` and Frobenius invariance
@@ -184,6 +187,22 @@ theorem zeroLocus_p_subset_range_comap_constantCoeff :
   rw [range_comap_of_surjective _ _ (constantCoeff_surjective p)]
   refine P.isPrime.le_of_pow_le ((ker_constantCoeff_pow_succ_le 1).trans ?_)
   rwa [pow_one, Ideal.span_le]
+
+omit [CharP k p] in
+/-- If a family of ring maps `φ x : k → S x` is jointly surjective on spectra, then every prime of
+`W(k)` containing `p` is the preimage of a prime of some `W(S x)` under `W(φ x)`. -/
+theorem zeroLocus_p_subset_iUnion_range_comap_map {X : Type*} {S : X → Type*}
+    [∀ x, CommRing (S x)] (φ : ∀ x, k →+* S x)
+    (hφ : ⋃ x, Set.range (PrimeSpectrum.comap (φ x)) = Set.univ) :
+    PrimeSpectrum.zeroLocus {(p : 𝕎 k)} ⊆
+      ⋃ x, Set.range (PrimeSpectrum.comap (map (φ x) : 𝕎 k →+* 𝕎 (S x))) := by
+  intro P hP
+  obtain ⟨q, rfl⟩ := zeroLocus_p_subset_range_comap_constantCoeff hP
+  obtain ⟨x, q', rfl⟩ := Set.mem_iUnion.1 (hφ.symm ▸ Set.mem_univ q)
+  refine Set.mem_iUnion.2 ⟨x, q'.comap constantCoeff, ?_⟩
+  have hcomp : (constantCoeff (p := p)).comp (map (φ x)) = (φ x).comp constantCoeff :=
+    RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, constantCoeff_apply, map_coeff]
+  rw [← PrimeSpectrum.comap_comp_apply, ← PrimeSpectrum.comap_comp_apply, hcomp]
 
 variable (p k) in
 /-- In characteristic `p`, the `0`-th coordinate of `p : 𝕎 k` vanishes. -/

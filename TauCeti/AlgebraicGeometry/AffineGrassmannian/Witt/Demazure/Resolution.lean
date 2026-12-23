@@ -129,6 +129,7 @@ noncomputable def wittDemazureResolutionToLattice :
   naturality _ _ f := by
     apply ConcreteCategory.hom_ext
     intro x
+    -- Both functors act on elements by base change along `W(f)`, by definition.
     exact x.lattice_awayNatCastBaseChange (WittVector.map f.hom.hom)
       (awayNatCastBaseChange_standard _)
 

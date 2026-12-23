@@ -287,6 +287,7 @@ theorem lattice_ofSteps : (ofSteps L Λ h₀ hL hI hΛ hfin hproj hrank).lattice
 /-- The chain of the point defined by a chain is the given one. -/
 @[simp]
 theorem step_ofSteps (i : ℕ) : (ofSteps L Λ h₀ hL hI hΛ hfin hproj hrank).step i = L i :=
+  -- By definition, the `i`-th step of the filtration in `ofSteps` is the image of `L i` in `Λ₀ ⧸ Λ`.
   Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype (toSubmodule_le_of_steps hL hΛ i)
     (steps_le h₀ hL i)
 
@@ -308,6 +309,7 @@ def fiberEquiv (h : Λ ≤ Λ₀) :
 
 /-- The filtration attached to a point over `Λ` has the images of the members of the chain as its
 steps. -/
+@[simp]
 theorem fiberEquiv_apply_N (h : Λ ≤ Λ₀) (x : {x : DemazureSublattice I μ Λ₀ // x.lattice = Λ})
     (i : ℕ) : (fiberEquiv h x).N i =
       ((x.val.step i).comap Λ₀.toSubmodule.subtype).map (Submodule.mkQ _) := by
@@ -379,6 +381,8 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
         ⟨(Localization.awayNatCastMap n f).compLeft κ v,
           compLeft_mem_awayNatCastBaseChange f v.property⟩ := by
     simp
+  -- The cast along `rfl` in the definition of `awayNatCastBaseChange` reduces, so the filtration is
+  -- by definition the transport of the base change of `x.filtration`.
   have hN : (x.awayNatCastBaseChange f rfl).filtration.N i =
       ((x.filtration.N i).baseChange B').map
         (relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le).toLinearMap := by

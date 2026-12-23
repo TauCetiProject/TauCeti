@@ -221,7 +221,8 @@ theorem N_eq_pow_smul_top_of_forall_baseChange (F : I.DemazureFiltration μ M) {
     obtain ⟨w, hw⟩ := ht
     obtain rfl : (Submodule.inclusion (F.pow_smul_top_le i)).lTensor (A' x) w = t :=
       F.lTensor_subtype_N_injective (hI x) i <| by
-        rw [← LinearMap.lTensor_comp_apply, Submodule.subtype_comp_inclusion]
+        rw [← LinearMap.lTensor_comp_apply, Submodule.subtype_comp_inclusion,
+          ← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor]
         exact hw
     have h0 : Submodule.mkQ ((I ^ i • ⊤ : Submodule A M).comap (F.N i).subtype) ∘ₗ
         Submodule.inclusion (F.pow_smul_top_le i) = 0 :=
