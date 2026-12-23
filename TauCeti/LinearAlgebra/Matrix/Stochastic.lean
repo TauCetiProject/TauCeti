@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.Matrix.Stochastic
 
 import Mathlib.Tactic.FieldSimp
@@ -47,6 +48,10 @@ solution of `x = b + c • P *ᵥ x` with `b ≥ 0` is nonnegative, because at a
   divisors, a row-stochastic matrix fixes the constant vectors
   (`Matrix.map_mulVec_const_of_mem_rowStochastic`), so a nonzero constant eigenvector has
   eigenvalue `1`.
+* `Matrix.abs_det_eq_one_iff_of_mem_rowStochastic`: a row-stochastic matrix has a determinant of
+  absolute value `1` exactly when it is a permutation matrix. This is the equality case of
+  Hadamard's bound `|det P| ≤ ∏ i, ∑ j, |P i j| = 1` (`Matrix.abs_det_le_prod_sum_abs`): equality
+  forces every map `g` that is not a bijection to have `∏ i, P i (g i) = 0`.
 -/
 
 public section
@@ -259,5 +264,80 @@ theorem ringInverse_one_sub_smul_mulVec_one (hP : P ∈ rowStochastic R n) (hc�
     _ = (1 - c)⁻¹ • 1 := by rw [mulVec_mulVec, Ring.inverse_mul_cancel _ hu, one_mulVec]
 
 end Resolvent
+
+section Determinant
+
+open Equiv
+
+variable {R n : Type*} [Fintype n] [DecidableEq n] [CommRing R] [LinearOrder R]
+  [IsStrictOrderedRing R] {P : Matrix n n R}
+
+/-- If the determinant of a row-stochastic matrix `P` has absolute value `1`, then every map
+`g` that is not injective has `∏ i, P i (g i) = 0`. Indeed, these products sum to
+`∏ i, ∑ j, P i j = 1` over all maps `g`, while those over the permutations already sum to at least
+`|det P| = 1` by the Leibniz formula. -/
+private theorem prod_eq_zero_of_abs_det_eq_one_of_not_injective (hP : P ∈ rowStochastic R n)
+    (h : |P.det| = 1) {g : n → n} (hg : ¬ Function.Injective g) : ∏ i, P i (g i) = 0 := by
+  have hnn (f : n → n) : 0 ≤ ∏ i, P i (f i) :=
+    prod_nonneg fun _ _ ↦ nonneg_of_mem_rowStochastic hP
+  have hsum : ∑ g : n → n, ∏ i, P i (g i) = 1 := by
+    rw [← Fintype.prod_sum (fun i j ↦ P i j)]
+    simp [sum_row_of_mem_rowStochastic hP]
+  set s := univ.map (⟨fun σ : Perm n ↦ ⇑σ, DFunLike.coe_injective⟩ : Perm n ↪ (n → n)) with hs
+  have hperm : 1 ≤ ∑ g ∈ s, ∏ i, P i (g i) := by
+    rw [hs, sum_map, ← h, ← det_transpose, det_apply']
+    refine (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun σ _ ↦ ?_)
+    simp [abs_mul, abs_unit_intCast,
+      abs_of_nonneg (prod_nonneg fun _ _ ↦ nonneg_of_mem_rowStochastic hP)]
+  have hcompl : ∑ g ∈ sᶜ, ∏ i, P i (g i) = 0 := by
+    have := sum_add_sum_compl s fun g ↦ ∏ i, P i (g i)
+    have := sum_nonneg fun g (_ : g ∈ sᶜ) ↦ hnn g
+    linarith
+  refine (sum_eq_zero_iff_of_nonneg fun g _ ↦ hnn g).1 hcompl g ?_
+  simp only [hs, mem_compl, mem_map, mem_univ, true_and, Function.Embedding.coeFn_mk, not_exists]
+  rintro σ rfl
+  exact hg σ.injective
+
+/-- **Row-stochastic matrices of determinant `±1`.** A row-stochastic matrix has determinant of
+absolute value `1` exactly when it is a permutation matrix. -/
+theorem abs_det_eq_one_iff_of_mem_rowStochastic (hP : P ∈ rowStochastic R n) :
+    |P.det| = 1 ↔ ∃ σ : Perm n, σ.permMatrix R = P := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  swap
+  · rintro ⟨σ, rfl⟩
+    rw [det_permutation, abs_unit_intCast]
+  -- Some permutation `σ` carries a nonzero product `∏ i, P i (σ i)`, by the Leibniz formula.
+  obtain ⟨σ, hσ⟩ : ∃ σ : Perm n, ∏ i, P i (σ i) ≠ 0 := by
+    by_contra! hall
+    have hdet : P.det = 0 := by
+      rw [← det_transpose, det_apply']
+      exact sum_eq_zero fun σ _ ↦ by simp [hall σ]
+    simp [hdet] at h
+  have hσi (i : n) : P i (σ i) ≠ 0 := prod_ne_zero_iff.1 hσ i (mem_univ i)
+  -- Row `i` vanishes off `σ i`: sending `i` to another positive entry `j` instead of `σ i` would
+  -- give a map that is not injective, with a nonzero product.
+  have hoff (i j : n) (hj : j ≠ σ i) : P i j = 0 := by
+    by_contra hij
+    have hg : ¬ Function.Injective (Function.update (⇑σ) i j) := by
+      intro hinj
+      have hk : σ.symm j ≠ i := fun hk ↦ hj (by rw [← hk, Equiv.apply_symm_apply])
+      exact hk (hinj (by simp [Function.update_of_ne hk]))
+    refine (prod_ne_zero_iff.2 fun k _ ↦ ?_)
+      (prod_eq_zero_of_abs_det_eq_one_of_not_injective hP h hg)
+    by_cases hki : k = i
+    · subst hki
+      simpa using hij
+    · simpa [Function.update_of_ne hki] using hσi k
+  refine ⟨σ, ?_⟩
+  ext i j
+  have hrow : P i (σ i) = 1 := by
+    rw [← sum_row_of_mem_rowStochastic hP i,
+      sum_eq_single (σ i) (fun j _ hj ↦ hoff i j hj) (by simp)]
+  by_cases hj : σ i = j
+  · subst hj
+    simp [hrow]
+  · simp [hj, hoff i j (Ne.symm hj)]
+
+end Determinant
 
 end Matrix

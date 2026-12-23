@@ -46,6 +46,8 @@ convex.
 
 * `TauCeti.Manifold.hessian_dist_sq_self`: the Hessian of the squared distance from any point at
   that point is `2 g_p`.
+* `TauCeti.Manifold.laplaceBeltrami_dist_pow_four_self`: the fourth power of the distance from any
+  point has Laplacian zero at that point.
 * `TauCeti.Manifold.exists_abs_hessian_dist_sq_riemannianExp_sub_le`: pulled back along `exp_p`,
   the Hessian of `d²` is twice the exponential pullback metric up to `O(‖v‖)`.
 * `TauCeti.Manifold.exists_abs_hessian_dist_sq_sub_le`: near `p`, `Hess d² = 2 g + O(d)`.
@@ -102,6 +104,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
     hessian_norm_sq_comp_of_eq_zero hlog BoundarylessManifold.isInteriorPoint
       h.riemannianLog_self]
   simp only [h.mvfderiv_riemannianLog_self, ContinuousLinearMap.id_apply]
+
+/-- The Laplacian of the fourth power of distance vanishes at the center. -/
+@[simp] theorem laplaceBeltrami_dist_pow_four_self (p : M) :
+    laplaceBeltrami I (fun q ↦ dist p q ^ 4) p = 0 := by
+  let d (q : M) := dist p q ^ 2
+  have hd : ContMDiffAt I 𝓘(ℝ) 2 d p := (contMDiffAt_dist_sq_self p).of_le (by simp)
+  have heq : (fun q ↦ dist p q ^ 4) = d * d := by
+    funext q
+    simp only [Pi.mul_apply, d]
+    ring
+  rw [heq, laplaceBeltrami_mul_of_contMDiffAt I hd hd]
+  simp only [d, dist_self, zero_pow two_ne_zero, mgradient_dist_sq_self,
+    inner_zero_left, zero_mul, mul_zero, add_zero]
 
 /-- The Hessian of the squared distance from `p`, paired with the images of two fixed vectors under
 `d exp_p` at `v`, is a `C¹` function of `v` near the origin. -/

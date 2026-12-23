@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
-public import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure
+public import TauCeti.Analysis.InnerProductSpace.Isometry
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.Analysis.RCLike.SesquilinearForm
 
