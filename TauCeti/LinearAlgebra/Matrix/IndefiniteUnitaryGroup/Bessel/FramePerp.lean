@@ -25,6 +25,7 @@ The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 The coordinates of the combinations of the frame and of its image, read through the frame Gram
 matrix (`TauCeti.besselFrameMatrix_mulVec_apply_besselFrame`,
 `TauCeti.besselFrameMatrix_mulVec_comp_besselFrame`, `TauCeti.frameGram_mulVec_apply`,
+`TauCeti.frameGram_mulVec_eq_single_of_mulVec_eq`,
 `TauCeti.star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero`), are adapted from
 `New.frameImage_one_mulVec`, `New.Filling.frameImage_one_conjTranspose_mulVec_ratGram`,
 `New.Filling.form_frameImage_one` and `New.Filling.frameProducts_mulVec`
@@ -110,6 +111,23 @@ theorem apply_eStar_eq_zero_of_frameGram_mulVec_eq_single {K : Type*} [Semiring 
   rw [hc, Pi.single_eq_of_ne (Fin.castSucc_ne_last a), besselFrame_castSucc,
     splitGram_mulVec_apply_inl] at h
   exact h.symm
+
+/-- If a combination `f x` of the frame equals a combination `γ f x'` of its image, the frame Gram
+matrix of `γ` maps `x'` to `T z z * x_z` at the last index and to `0` elsewhere. -/
+theorem frameGram_mulVec_eq_single_of_mulVec_eq {K : Type*} [Semiring K] [Fintype κ]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    {x x' : Fin (ϱ + 1) → K}
+    (h : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ x =
+      γ.submatrix id besselFrame *ᵥ x') :
+    frameGram T γ *ᵥ x' = Pi.single (Fin.last ϱ) (T (.inr ()) (.inr ()) * x (Fin.last ϱ)) := by
+  have hE (A : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) (v : Fin (ϱ + 1) → K) :
+      A *ᵥ (besselFrameMatrix *ᵥ v) = A.submatrix id besselFrame *ᵥ v := by
+    rw [mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one, Equiv.refl_symm,
+      Equiv.coe_refl, Function.id_comp]
+  ext a
+  rw [frameGram_mulVec_apply, hE, ← h, ← hE 1, ← frameGram_mulVec_apply, frameGram_one,
+    single_mulVec_eq]
+  simp only [Pi.smul_apply, smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero]
 
 /-- The norm of a vector without `e*`-coordinates, for the split form of `diag(1_κ, -N)`, is
 the norm of its part in `X₀` minus `N` times the norm of its `z`-coordinate. -/

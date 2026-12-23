@@ -86,6 +86,8 @@ products of the frame with its image under `γ`.
   standard frame has the single entry `-N`.
 * `TauCeti.star_mulVec_dotProduct_splitGram_mulVec_besselFrame`: the value of that form at a
   combination `E x` of the frame is `-(star x_z * N * x_z)`.
+* `TauCeti.frameGram_eq_conjTranspose_of_splitGram_mul_eq`: if `J γ' = γᴴ J` for hermitian `T`,
+  the frame Gram matrix of `γ'` is the conjugate transpose of that of `γ`.
 * `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
   `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`: the frame stabilizer fixes the frame
   columns and preserves the frame Gram matrix under left and right multiplication.
@@ -988,6 +990,23 @@ theorem star_mulVec_dotProduct_splitGram_mulVec_besselFrame {N : R} (x : Fin (ϱ
   simp [mul_assoc]
 
 end FrameSelfGram
+
+section FrameGramConjTranspose
+
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+
+/-- If `J γ' = γᴴ J` for the split form `J` of a hermitian `T` (for instance `γ' = γ⁻¹` for an
+isometry `γ`), the frame Gram matrix of `γ'` is the conjugate transpose of that of `γ`. -/
+theorem frameGram_eq_conjTranspose_of_splitGram_mul_eq {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+    (hT : T.IsHermitian) {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (h : splitGram ϱ T * γ' = γᴴ * splitGram ϱ T) :
+    frameGram T γ' = (frameGram T γ)ᴴ := by
+  have hJ : (splitGram ϱ T)ᴴ = splitGram ϱ T := (isHermitian_hyperbolicGram hT).eq
+  ext a b
+  rw [frameGram_apply, conjTranspose_apply, frameGram_apply, h, ← hJ, ← conjTranspose_mul,
+    conjTranspose_apply, hJ]
+
+end FrameGramConjTranspose
 
 section InclusionMatrix
 

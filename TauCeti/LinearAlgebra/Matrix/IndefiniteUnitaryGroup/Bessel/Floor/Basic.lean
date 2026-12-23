@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
+import TauCeti.LinearAlgebra.Matrix.RowPad
 
 /-!
 # Floor groups and the Bessel subgroup of the split unitary group
@@ -75,6 +77,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `A s f_b - A f_b` is a combination of the `A f_c` with `c < b`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
+* `TauCeti.frameMinor_eq_zero_of_mulVec_eq_zero`: a nonzero vector killed by the frame Gram matrix
+  whose coefficients vanish from `j` on forces `δ_j(γ) = 0`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
   `b < l`, the entry `(e*_b, e*_a)` of `s` is that of `1`.
 * `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
@@ -700,6 +704,24 @@ theorem frameMinor_inv_mul_mul_of_mem_besselU {u u' : unitaryGroupOf (splitGram 
       frameMinor T γ j :=
   frameMinor_inv_mul_mul (besselU_le_partialUnitriangularSubgroup (ϱ + 2) hu)
     (besselU_le_partialUnitriangularSubgroup (ϱ + 2) hu') γ j (by have := j.is_le; omega)
+
+omit [StarRing R] [DecidableEq κ] in
+/-- If the frame Gram matrix of `γ` kills a nonzero `x` whose coefficients vanish from the index
+`j` on, the leading minor `δ_j(γ)` vanishes.
+
+Adapted from `New.Filling.leadingMinor_eq_zero_of_mulVec_eq_zero`
+(`src/New/Spanning/RemainingTerms/BorderedDeterminant.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean. -/
+theorem frameMinor_eq_zero_of_mulVec_eq_zero [IsDomain R]
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} {j : Fin (ϱ + 2)} {x : Fin (ϱ + 1) → R}
+    (hx : x ≠ 0) (hZx : frameGram T γ *ᵥ x = 0)
+    (habove : ∀ b : Fin (ϱ + 1), (j : ℕ) ≤ b → x b = 0) : frameMinor T γ j = 0 := by
+  have hpad : rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram T γ) *ᵥ x = 0 :=
+    (rowPad_mulVec_eq_iff _ x 0).2 ⟨fun i _ ↦ by rw [hZx],
+      fun i hi ↦ habove i (not_lt.1 hi)⟩
+  rw [frameMinor_def, ← det_rowPad_lt]
+  exact exists_mulVec_eq_zero_iff.1 ⟨x, hx, hpad⟩
 
 end FrameMinor
 
