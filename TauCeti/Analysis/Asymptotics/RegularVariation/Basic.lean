@@ -32,7 +32,11 @@ and Tauberian theorems.
   `TauCeti.IsRegularlyVarying.const_mul`, `TauCeti.IsRegularlyVarying.mul`,
   `TauCeti.IsRegularlyVarying.inv`: powers are regularly varying, and regular variation is
   stable under eventual equality, positive scalars, products and inverses;
+  `TauCeti.IsRegularlyVarying.of_tendsto_div`: a function asymptotic to a positive multiple of a
+  regularly varying function is regularly varying with the same index;
   `TauCeti.IsRegularlyVarying.unique`: the index is unique.
+* `TauCeti.IsRegularlyVarying.eventually_le_pow_mul`: for `1 ≤ b` and `b ^ ρ < r`, eventually
+  `U (x bᵏ) ≤ rᵏ U x` for every `k`.
 * `TauCeti.exists_rpow_of_tendsto_div`: if `U` is measurable and eventually positive and the
   ratios `U (t x) / U t` converge for every `x > 0`, the limit is a power `x ^ ρ`
   (Bingham–Goldie–Teugels, Theorem 1.4.1; Resnick, Proposition 2.3(i)).
@@ -143,6 +147,46 @@ theorem IsRegularlyVarying.inv {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVary
     rw [Real.rpow_neg hx.le]
     refine ((h.tendsto_div x hx).inv₀ (Real.rpow_pos_of_pos hx ρ).ne').congr (fun t ↦ ?_)
     rw [inv_div_inv, inv_div]
+
+/-- A function asymptotic to a positive multiple of a regularly varying function is regularly
+varying with the same index: if `V t / U t → k > 0`, then `V` varies like `U`. -/
+theorem IsRegularlyVarying.of_tendsto_div {ρ k : ℝ} {U V : ℝ → ℝ} (h : IsRegularlyVarying ρ U)
+    (hVU : Tendsto (fun t ↦ V t / U t) atTop (𝓝 k)) (hk : 0 < k) : IsRegularlyVarying ρ V := by
+  have hV : ∀ᶠ t in atTop, 0 < V t := by
+    filter_upwards [h.eventually_pos, hVU.eventually (lt_mem_nhds hk)] with t hUt hVUt
+    simpa [hUt.ne'] using mul_pos hVUt hUt
+  refine ⟨hV, fun x hx ↦ ?_⟩
+  have := ((hVU.comp (tendsto_id.atTop_mul_const hx)).mul (h.tendsto_div x hx)).mul
+    (hVU.inv₀ hk.ne')
+  rw [mul_right_comm, mul_inv_cancel₀ hk.ne', one_mul] at this
+  refine this.congr' ?_
+  filter_upwards [h.eventually_pos, hV, eventually_comp_mul h.eventually_pos hx] with t ht hVt htx
+  simp only [Function.comp_apply, id]
+  field_simp
+
+/-- **Geometric growth bound.** If `U` is regularly varying with index `ρ`, `1 ≤ b` and
+`b ^ ρ < r`, then eventually `U (x bᵏ) > 0` and `U (x bᵏ) ≤ rᵏ U x` for every `k`: the ratio
+`U (y b) / U y` tends to `b ^ ρ`, so it is eventually at most `r`, and the bound iterates. -/
+theorem IsRegularlyVarying.eventually_le_pow_mul {ρ : ℝ} {U : ℝ → ℝ}
+    (hU : IsRegularlyVarying ρ U) {b r : ℝ} (hb : 1 ≤ b) (hr : b ^ ρ < r) :
+    ∀ᶠ x in atTop, (∀ k : ℕ, 0 < U (x * b ^ k)) ∧ ∀ k : ℕ, U (x * b ^ k) ≤ r ^ k * U x := by
+  have hb0 : 0 < b := one_pos.trans_le hb
+  have hr0 : 0 ≤ r := ((Real.rpow_pos_of_pos hb0 ρ).trans hr).le
+  obtain ⟨x₀, hx₀⟩ := (hU.eventually_pos.and ((hU.tendsto_div b hb0).eventually
+    (gt_mem_nhds hr))).exists_forall_of_atTop
+  have hge (x : ℝ) (hx : max x₀ 1 ≤ x) (k : ℕ) : max x₀ 1 ≤ x * b ^ k :=
+    hx.trans (le_mul_of_one_le_right ((lt_max_of_lt_right one_pos).le.trans hx)
+      (one_le_pow₀ hb))
+  filter_upwards [eventually_ge_atTop (max x₀ 1)] with x hx
+  refine ⟨fun k ↦ (hx₀ _ ((le_max_left _ _).trans (hge x hx k))).1, fun k ↦ ?_⟩
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hk := hx₀ _ ((le_max_left _ _).trans (hge x hx k))
+    calc U (x * b ^ (k + 1)) = U (x * b ^ k * b) := by rw [pow_succ, mul_assoc]
+      _ ≤ r * U (x * b ^ k) := ((div_lt_iff₀ hk.1).1 hk.2).le
+      _ ≤ r * (r ^ k * U x) := mul_le_mul_of_nonneg_left ih hr0
+      _ = r ^ (k + 1) * U x := by ring
 
 /-- The index of a regularly varying function is unique. -/
 theorem IsRegularlyVarying.unique {ρ σ : ℝ} {U : ℝ → ℝ} (hρ : IsRegularlyVarying ρ U)
