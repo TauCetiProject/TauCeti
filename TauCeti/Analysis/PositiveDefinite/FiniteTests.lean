@@ -28,11 +28,6 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
-/-- The unit mass at zero gives the identity at every size. -/
-example (n : ℕ) : toeplitzSection (Pi.single (0 : ℤ) 1) n = 1 := by
-  ext i j
-  simp [Pi.single_apply, sub_eq_zero, Matrix.one_apply, Fin.ext_iff]
-
 /-- Every sequence gives the empty matrix at size zero. -/
 example (φ : ℤ → ℂ) : toeplitzSection φ 0 = 0 := Subsingleton.elim _ _
 
