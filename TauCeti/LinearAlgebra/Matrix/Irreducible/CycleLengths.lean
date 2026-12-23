@@ -9,6 +9,7 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.LinearAlgebra.Matrix.Irreducible.Period
 
 import TauCeti.Combinatorics.Network.ClosedWalkLengths
+import TauCeti.Combinatorics.Quiver.Path.Power
 
 /-!
 # The period as the gcd of cycle lengths
@@ -69,22 +70,17 @@ theorem exists_mem_returnLengths_of_mem_cycleLengths (hA : ∀ i j, 0 ≤ A i j)
   exact ⟨c 0, (succ_mem_returnLengths_iff hA).mpr
     ⟨c, rfl, by simpa only [finRotate_apply] using hc⟩⟩
 
-end ReturnLengths
-
-section Period
-
-variable [Fintype n] [DecidableEq n] [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
-  {A : Matrix n n R}
-
 /-- The gcd of all simple cycle lengths of a nonnegative matrix divides the period of every
 index, including indices in a reducible matrix. -/
 theorem setGcd_cycleLengths_dvd_period (hA : ∀ i j, 0 ≤ A i j) (i : n) :
     Nat.setGcd A.cycleLengths ∣ A.period i := by
-  let := A.toQuiver
+  let : Quiver n := ⟨fun j l ↦ PLift (0 < A j l)⟩
   apply dvd_period_iff_forall_mem_returnLengths.mpr
   intro k hk
-  obtain ⟨⟨p, rfl⟩⟩ :=
-    (pow_apply_pos_iff_nonempty_path hA k i i).mp (mem_returnLengths.mp hk).2
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (mem_returnLengths.mp hk).1.ne'
+  obtain ⟨c, -, hc⟩ := (succ_mem_returnLengths_iff hA).mp hk
+  obtain ⟨p, hp⟩ := TauCeti.exists_path_length_eq_of_step c (fun t ↦ PLift.up (hc t))
+  rw [Nat.succ_eq_add_one, ← hp]
   apply TauCeti.ArrowWalk.dvd_length_of_dvd_cycle_lengths
     (Q := fun j l : n ↦ PLift (0 < A j l)) p
   intro j q hq
@@ -92,6 +88,13 @@ theorem setGcd_cycleLengths_dvd_period (hA : ∀ i j, 0 ≤ A i j) (i : n) :
   exact Nat.setGcd_dvd_of_mem (mem_cycleLengths.mpr
     ⟨((TauCeti.ArrowWalk.isCycle_def q).mp hq).1, c, hc,
       fun t ↦ (hstep t).some.down⟩)
+
+end ReturnLengths
+
+section Period
+
+variable [Fintype n] [DecidableEq n] [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+  {A : Matrix n n R}
 
 /-- **The period as a gcd of cycle lengths.** For an irreducible matrix the period of every
 index is the gcd of the lengths of all simple directed cycles in the graph of positive entries. -/
