@@ -39,8 +39,8 @@ is integral only after clearing denominators. The symmetrization of that matrix 
 
 * `TauCeti.isFiniteType_of`: a constructor that does not ask for the symmetric vanishing pattern,
   which the symmetrizer already forces.
-* `TauCeti.isFiniteType_of_isFiniteCartan`: a matrix satisfying Mathlib's `Matrix.IsFiniteCartan` is
-  of finite type.
+* `Matrix.IsFiniteCartan.isFiniteType`: a matrix satisfying Mathlib's `Matrix.IsFiniteCartan` is of
+  finite type.
 * `TauCeti.isFiniteType_of_posDef_map_intCast`: the constructor for a generalized Cartan matrix
   whose rational cast is itself positive definite, with the constant-one symmetrizer. The
   simply-laced Cartan matrices are of this kind.
@@ -98,8 +98,7 @@ statements the classification runs on.
   be a null vector, only to point away from the positive cone coordinatewise, so a single vector can
   rule out a whole family of diagrams.
 * `RootPairing.Base.isFiniteType_cartanMatrix`: **the Cartan matrix of a base of a finite
-  crystallographic root pairing is of finite type**, and `TauCeti.HasCartanType.isFiniteType`: so is
-  the standard Cartan matrix of any Dynkin type realized by such a base.
+  crystallographic root pairing is of finite type**.
 
 ## References
 
@@ -158,8 +157,8 @@ theorem isFiniteType_of [Finite B] (h2 : ∀ i, A i i = 2) (hle : ∀ i j, i ≠
 `Matrix.IsFiniteCartan` asks for a positive integer symmetrizer and positive definiteness over `ℤ`,
 which `Matrix.posDef_map_intCast_iff` carries over to `ℚ`. The converse also holds:
 `TauCeti.isFiniteType_iff_isFiniteCartan`. -/
-theorem isFiniteType_of_isFiniteCartan [Fintype B] [DecidableEq B] (h : A.IsFiniteCartan) :
-    IsFiniteType A := by
+theorem _root_.Matrix.IsFiniteCartan.isFiniteType [Fintype B] [DecidableEq B]
+    (h : A.IsFiniteCartan) : IsFiniteType A := by
   obtain ⟨d, hd, hpd⟩ := h.exists_posDef
   refine isFiniteType_of h.diag h.offDiag_nonpos (d := fun i ↦ d i)
     (fun i ↦ Int.cast_pos.mpr (hd i)) ?_
@@ -833,28 +832,6 @@ theorem isFiniteType_cartanMatrix [Finite ι] (b : P.Base) : IsFiniteType b.cart
       ⟨fun i ↦ (P.posRootForm ℤ).rootLength i, fun i ↦ (P.posRootForm ℤ).rootLength_pos i, by
         simpa [Matrix.transpose_mul, Matrix.diagonal_transpose] using
           b.cartanMatrix_mul_diagonal_rootLength_posDef.transpose⟩
-  simpa using (isFiniteType_of_isFiniteCartan h).transpose
+  simpa using h.isFiniteType.transpose
 
 end RootPairing.Base
-
-namespace TauCeti
-
-section RootPairing
-
-variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {P : RootPairing ι R M N}
-
-/-- **The standard Cartan matrix of a Dynkin type realized by a base is of finite type.** This is
-the shape in which the finite-type condition eliminates candidate Dynkin types. -/
-theorem HasCartanType.isFiniteType [Finite ι] [CharZero R] [IsDomain R]
-    [P.IsCrystallographic] {b : P.Base} {t : DynkinType}
-    (h : HasCartanType P b t) : IsFiniteType t.cartanMatrix := by
-  -- Relabelling by the inverse of the matching turns the standard matrix into a principal
-  -- submatrix - indeed a reindexing - of the Cartan matrix of the base.
-  obtain ⟨e, he⟩ := (hasCartanType_iff_reindex b t).mp h
-  rw [← he]
-  exact b.isFiniteType_cartanMatrix.submatrix e.symm.injective
-
-end RootPairing
-
-end TauCeti

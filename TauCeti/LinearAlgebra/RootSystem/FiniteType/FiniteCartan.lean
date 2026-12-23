@@ -53,6 +53,6 @@ theorem isFiniteType_iff_isFiniteCartan [Fintype B] [DecidableEq B] :
     convert hpd.smul hN using 1
     ext i j
     simp [Matrix.diagonal_mul, he, mul_assoc]
-  · exact isFiniteType_of_isFiniteCartan
+  · exact Matrix.IsFiniteCartan.isFiniteType
 
 end TauCeti
