@@ -247,18 +247,16 @@ private theorem IsSupersingular.existsUnique_comp_frobeniusIsogeny_eq
 
 /-- **Over `𝔽_(p^(2k))` a supersingular Frobenius is `[p ^ k]` times an automorphism**: if `F` has
 `p ^ (2k)` elements and `W` is supersingular, then `π = [p ^ k] ∘ u` for a unique automorphism `u`
-of `W` over `F`. The automorphism is the inverse of the factor `v` in `[p ^ k] = v ∘ π`, which has
-degree one. -/
+of `W` over `F`. -/
 theorem IsSupersingular.existsUnique_ofIsogeny_frobeniusIsogeny_eq_nsmul_val
     (hq : Nat.card F = p ^ (2 * k)) (hW : W.IsSupersingular p) :
     ∃! u : (Hom W.toAffine W.toAffine)ˣ,
       Hom.ofIsogeny (frobeniusIsogeny W.toAffine) = p ^ k • (u : Hom W.toAffine W.toAffine) := by
   obtain ⟨v, hv, -⟩ := hW.existsUnique_comp_frobeniusIsogeny_eq p hq
-  -- `v` has degree one, as `[p ^ k]` and `π` both have degree `p ^ (2k)`
-  have hdeg : v.degree = 1 := by
-    have h := congrArg Isogeny.degree hv
-    rw [degree_comp, degree_frobeniusIsogeny, hq, degree_mulByIntIsogenyOfNeZero_natCast_pow] at h
-    exact (Nat.mul_eq_right (expChar_pow_pos F p (2 * k)).ne').1 h
+  -- `u` is the inverse of the factor `v` in `[p ^ k] = v ∘ π`; `v` has degree one, as
+  -- `[p ^ k]` and `π` both have degree `p ^ (2k)`
+  have hdeg : v.degree = 1 := degree_eq_one_of_comp_eq_of_degree_le hv (by
+    rw [degree_frobeniusIsogeny, hq, degree_mulByIntIsogenyOfNeZero_natCast_pow])
   obtain ⟨V, hV⟩ := (Hom.isUnit_iff_degree_eq_one (f := Hom.ofIsogeny v)).2
     (by rwa [Hom.degree_ofIsogeny])
   -- in the endomorphism ring, `V π = p ^ k`
@@ -279,15 +277,13 @@ theorem IsSupersingular.existsUnique_ofIsogeny_frobeniusIsogeny_eq_nsmul_val
 elements and `W` is supersingular, then `a_q = p ^ k · t` with `|t| ≤ 2`, so
 `a_q ∈ {0, ±p ^ k, ±2 p ^ k}`. Here `t` is the trace of the automorphism `u` with
 `π = [p ^ k] ∘ u` of
-`WeierstrassCurve.IsSupersingular.existsUnique_ofIsogeny_frobeniusIsogeny_eq_nsmul_val`, so
-`a_q = p ^ k · t` by
-`TauCeti.Isogeny.frobeniusTrace_eq_mul_polar_degree_of_ofIsogeny_frobeniusIsogeny_eq_zsmul`, and
-`|t| ≤ 2` by `TauCeti.Isogeny.Hom.abs_polar_degree_le_two_of_degree_eq_one`. -/
+`WeierstrassCurve.IsSupersingular.existsUnique_ofIsogeny_frobeniusIsogeny_eq_nsmul_val`. -/
 theorem IsSupersingular.exists_abs_le_two_and_frobeniusTrace_eq_mul
     (hq : Nat.card F = p ^ (2 * k)) (hW : W.IsSupersingular p) :
     ∃ t : ℤ, |t| ≤ 2 ∧ W.frobeniusTrace = p ^ k * t := by
   obtain ⟨u, hu, -⟩ := hW.existsUnique_ofIsogeny_frobeniusIsogeny_eq_nsmul_val p hq
   rw [← natCast_zsmul] at hu
+  -- `a_q = p ^ k · tr u` as `π = p ^ k u`, and `|tr u| ≤ 2` as `u` has degree one
   refine ⟨_, Hom.abs_polar_degree_le_two_of_degree_eq_one (Hom.degree_coe_units u), ?_⟩
   rw [frobeniusTrace_eq_mul_polar_degree_of_ofIsogeny_frobeniusIsogeny_eq_zsmul _ hu,
     Nat.cast_pow]

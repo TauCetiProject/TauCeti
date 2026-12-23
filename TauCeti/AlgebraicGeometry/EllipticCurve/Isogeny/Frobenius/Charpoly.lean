@@ -156,12 +156,12 @@ theorem ofIsogeny_frobeniusIsogeny_mul_self :
     natCast_zsmul]
 
 /-- **The Frobenius trace is the trace of Frobenius in the endomorphism ring**:
-`a_q = deg (π + 1) - deg π - 1`. Both `a_q` and the trace `t` of `π` make `π` a root of
-`X² - c X + q` (Silverman III.6.2 and V.2.3.1), so `(a_q - t) π = 0`, and `π ≠ 0`. -/
+`a_q = deg (π + 1) - deg π - 1` (Silverman III.6.2 and V.2.3.1). -/
 theorem frobeniusTrace_eq_polar_degree_ofIsogeny_frobeniusIsogeny :
     W.frobeniusTrace =
       QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ))
         (Hom.ofIsogeny (frobeniusIsogeny W)) 1 := by
+  -- both `a_q` and the trace `t` of `π` make `π` a root of `X² - c X + q`
   have h := ofIsogeny_frobeniusIsogeny_mul_self W
   rw [Hom.mul_self_eq_polar_smul_sub_degree, Hom.degree_ofIsogeny, degree_frobeniusIsogeny,
     sub_left_inj] at h

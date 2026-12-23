@@ -115,25 +115,18 @@ theorem degreeForm_posDef : (degreeForm W₁ W₂).PosDef := fun f hf ↦ by
   simpa [Nat.pos_iff_ne_zero] using hf
 
 /-- **The Cauchy–Schwarz inequality for the degree**: `⟨f, g⟩² ≤ 4 deg f deg g`, where
-`⟨f, g⟩ = deg (f + g) - deg f - deg g` is the degree polarisation (Silverman V.1.2). For `g ≠ 0`
-this is positivity of the degree at `(2 deg g) f - ⟨f, g⟩ g`, whose degree is
-`deg g (4 deg f deg g - ⟨f, g⟩²)`. -/
+`⟨f, g⟩ = deg (f + g) - deg f - deg g` is the degree polarisation (Silverman V.1.2). -/
 theorem sq_polar_degree_le_four_mul_degree_mul_degree (f g : Hom W₁ W₂) :
     QuadraticMap.polar (fun h : Hom W₁ W₂ ↦ (h.degree : ℤ)) f g ^ 2 ≤
       4 * f.degree * g.degree := by
-  rcases eq_or_ne g 0 with rfl | hg
-  · simp
-  have hg' : 0 < (g.degree : ℤ) := by
-    exact_mod_cast Nat.pos_of_ne_zero ((degree_eq_zero_iff g).not.2 hg)
+  -- Cauchy–Schwarz for the polar bilinear form of the degree form, whose diagonal is `2 deg`
+  have h := LinearMap.BilinForm.apply_sq_le_of_symm (degreeForm W₁ W₂).polarBilin
+    (fun h ↦ by simp [QuadraticMap.polar_self]) ⟨fun x y ↦ QuadraticMap.polar_comm _ x y⟩ f g
+  simp only [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self, degreeForm_apply,
+    nsmul_eq_mul, Nat.cast_ofNat] at h
   have hform : ⇑(degreeForm W₁ W₂) = fun h : Hom W₁ W₂ ↦ (h.degree : ℤ) := funext degreeForm_apply
-  have h := Int.natCast_nonneg ((2 * (g.degree : ℤ)) • f -
-    QuadraticMap.polar (fun h : Hom W₁ W₂ ↦ (h.degree : ℤ)) f g • g).degree
-  -- expand the degree form at `(2 deg g) f + (-⟨f, g⟩) g`
-  rw [← degreeForm_apply, sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (degreeForm W₁ W₂),
-    QuadraticMap.map_smul, QuadraticMap.map_smul, QuadraticMap.polar_smul_left,
-    QuadraticMap.polar_smul_right, hform] at h
-  simp only [smul_eq_mul] at h
-  nlinarith
+  rw [hform] at h
+  linarith
 
 section Endomorphism
 

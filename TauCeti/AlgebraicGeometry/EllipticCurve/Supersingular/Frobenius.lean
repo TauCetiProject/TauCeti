@@ -6,20 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Supersingular.JInvariant
--- Proof-only: supersingularity is factorisation of `[p]` through `F²`, with a factor of degree one.
+-- Proof-only: supersingularity is factorisation of `[p]` through `F²`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RelativeFrobenius.Supersingular
 -- Proof-only: an isogeny of degree one is a change of variables.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
+-- Proof-only: `deg [p ^ k] = p ^ (2k)`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Degree
 
 /-!
 # Supersingular `j`-invariants are fixed by the `p²`-power map
 
 Let `W` be an elliptic curve over a field `K` of exponential characteristic `p`. If `W` is
 supersingular, multiplication by `p` factors through the `p²`-power relative Frobenius
-`F² : W → W⁽ᵖ²⁾` with a factor `W⁽ᵖ²⁾ → W` of degree one
-(`WeierstrassCurve.isSupersingular_iff_existsUnique_comp_iterateRelativeFrobeniusIsogeny_eq` and
-`TauCeti.Isogeny.degree_eq_one_of_comp_iterateRelativeFrobeniusIsogeny_eq`), which is an
-isomorphism `W⁽ᵖ²⁾ ≅ W`. So `j(W) ^ (p ^ 2) = j(W⁽ᵖ²⁾) = j(W)` (Silverman V.3.1).
+`F² : W → W⁽ᵖ²⁾`
+(`WeierstrassCurve.isSupersingular_iff_existsUnique_comp_iterateRelativeFrobeniusIsogeny_eq`).
+Both have degree `p²`, so the factor `W⁽ᵖ²⁾ → W` has degree one
+(`TauCeti.Isogeny.degree_eq_one_of_comp_eq_of_degree_le`) and is an isomorphism `W⁽ᵖ²⁾ ≅ W`.
+So `j(W) ^ (p ^ 2) = j(W⁽ᵖ²⁾) = j(W)` (Silverman V.3.1).
 
 In characteristic `p > 0` this says that a supersingular `j`-invariant lies in the subfield `𝔽_(p²)`
 of `K`. When `p = 1`, the characteristic-zero case, every curve counts as supersingular and the
@@ -48,14 +51,15 @@ variable {K : Type*} [Field K] (p : ℕ) [ExpChar K p] (W : WeierstrassCurve K) 
 
 /-- **A supersingular `j`-invariant is fixed by the `p²`-power map**: if `W` is supersingular, then
 `j(W) ^ (p ^ 2) = j(W)`, so in characteristic `p > 0` the `j`-invariant lies in `𝔽_(p²)`; when
-`p = 1` the statement is trivial. Multiplication by `p` is the relative Frobenius `W → W⁽ᵖ²⁾`
-followed by an isomorphism `W⁽ᵖ²⁾ ≅ W`, and `j(W⁽ᵖ²⁾) = j(W) ^ (p ^ 2)` (Silverman V.3.1). -/
+`p = 1` the statement is trivial (Silverman V.3.1). -/
 theorem IsSupersingular.j_pow_pow_two_eq_self (hW : W.IsSupersingular p) :
     W.j ^ p ^ 2 = W.j := by
   obtain ⟨v, hv, -⟩ :=
     (isSupersingular_iff_existsUnique_comp_iterateRelativeFrobeniusIsogeny_eq p W one_ne_zero).1 hW
+  -- `[p] = v ∘ F²` with both of degree `p²`, so `v : W⁽ᵖ²⁾ → W` is a change of variables
   obtain ⟨C, hC, -⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one v
-    (degree_eq_one_of_comp_iterateRelativeFrobeniusIsogeny_eq p W hv)
+    (degree_eq_one_of_comp_eq_of_degree_le hv (by
+      rw [degree_mulByIntIsogenyOfNeZero_natCast_pow, degree_iterateRelativeFrobeniusIsogeny]))
   -- compare `j = Δ⁻¹ c₄³`, which needs no ellipticity instance, along `C • W⁽ᵖ²⁾ = W`
   have hj := congrArg (fun E : WeierstrassCurve K ↦ E.Δ⁻¹ * E.c₄ ^ 3) hC
   rwa [← j_eq, ← j_eq, variableChange_j, map_j, iterateFrobenius_def, mul_one] at hj

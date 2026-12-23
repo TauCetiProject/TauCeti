@@ -68,9 +68,7 @@ is not étale where the characteristic divides `n`.
   `WeierstrassCurve.isSupersingular_iff_separableDegree_mulByIntIsogenyOfNeZero_pow_eq_one`: `W`
   is supersingular exactly when `[p]`, or any `[p ^ k]` with `k ≠ 0`, has separable degree `1`.
 * `WeierstrassCurve.isSupersingular_iff_existsUnique_comp_iterateRelativeFrobeniusIsogeny_eq`:
-  for `k ≠ 0`, `W` is supersingular exactly when `[p ^ k] = v ∘ F^(2k)` for a (unique) isogeny `v`,
-  and `TauCeti.Isogeny.degree_eq_one_of_comp_iterateRelativeFrobeniusIsogeny_eq`: such a factor `v`
-  has degree one.
+  for `k ≠ 0`, `W` is supersingular exactly when `[p ^ k] = v ∘ F^(2k)` for a (unique) isogeny `v`.
 * `WeierstrassCurve.isSupersingular_iff_isPurelyInseparable_verschiebungIsogeny`: `W` is
   supersingular exactly when its Verschiebung is purely inseparable.
 * `WeierstrassCurve.isOrdinary_iff_isSeparable_verschiebungIsogeny`: in characteristic `p > 0`,
@@ -92,26 +90,6 @@ is not étale where the characteristic divides `n`.
 -/
 
 public section
-
-namespace TauCeti.Isogeny
-
-variable {K : Type*} [Field K] (p : ℕ) [ExpChar K p] (W : WeierstrassCurve K) [W.IsElliptic]
-
-/-- **A factor of `[p ^ k]` through `F^(2k)` has degree one**: if `[p ^ k] = v ∘ F^(2k)`, then
-`v` has degree one, since `[p ^ k]` and `F^(2k)` both have degree `p ^ (2k)`. By
-`TauCeti.Isogeny.exists_variableChangeIsogeny_eq_of_degree_eq_one`, `v` is an isomorphism. -/
-theorem degree_eq_one_of_comp_iterateRelativeFrobeniusIsogeny_eq {k : ℕ}
-    {v : Isogeny (W.map (iterateFrobenius K p (2 * k))).toAffine W.toAffine}
-    (hv : v.comp (iterateRelativeFrobeniusIsogeny p W.toAffine (2 * k)) =
-      mulByIntIsogenyOfNeZero W.toAffine
-        (pow_ne_zero k (mod_cast expChar_ne_zero K p : (p : ℤ) ≠ 0))) :
-    v.degree = 1 := by
-  have h := congrArg Isogeny.degree hv
-  rw [degree_comp, degree_iterateRelativeFrobeniusIsogeny,
-    degree_mulByIntIsogenyOfNeZero_natCast_pow] at h
-  exact (Nat.mul_eq_right (expChar_pow_pos K p (2 * k)).ne').1 h
-
-end TauCeti.Isogeny
 
 open TauCeti.Isogeny WeierstrassCurve.Affine
 
