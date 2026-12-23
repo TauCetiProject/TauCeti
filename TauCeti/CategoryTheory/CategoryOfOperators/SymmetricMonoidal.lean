@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.CategoryTheory.Category.Pointed.Fin
+import TauCeti.CategoryTheory.FiberedCategory.Fiber
 public import TauCeti.CategoryTheory.Monoidal.Braided.ListTensor
 
 /-!
@@ -518,18 +519,15 @@ lemma isHomLift_id_induction {n : FinPointed.{w}}
   obtain ⟨φ, rfl⟩ := exists_ι_map_eq g (isHomLift_iff.1 hg)
   exact ι_map φ
 
-/-- A map of families is invertible in `C^n` when it is invertible in `C^⊗`. -/
-instance (n : FinPointed.{w}) : (ι C n).ReflectsIsomorphisms where
-  reflects {Y Y'} φ _ := by
-    have : (toFinPointed C).IsHomLift (𝟙 n) ((ι C n).map φ) := isHomLift_iff.2 (ι_map_base φ)
-    obtain ⟨ψ, hψ⟩ := exists_ι_map_eq (inv ((ι C n).map φ))
-      (isHomLift_iff.1 (inferInstanceAs ((toFinPointed C).IsHomLift (𝟙 n) (inv ((ι C n).map φ)))))
-    exact ⟨ψ, (ι C n).map_injective (by simp [hψ]), (ι C n).map_injective (by simp [hψ])⟩
-
 instance (n : FinPointed.{w}) : (toFiber C n).Full where
   map_surjective {Y Y'} χ := by
     obtain ⟨φ, hφ⟩ := exists_ι_map_eq χ.val (isHomLift_iff.1 χ.property)
     exact ⟨φ, Functor.Fiber.hom_ext hφ⟩
+
+/-- A map of families is invertible in `C^n` when it is invertible in `C^⊗`. -/
+instance (n : FinPointed.{w}) : (ι C n).ReflectsIsomorphisms := by
+  rw [← toFiber_comp_fiberInclusion n]
+  infer_instance
 
 instance (n : FinPointed.{w}) : (toFiber C n).EssSurj where
   mem_essImage := by
