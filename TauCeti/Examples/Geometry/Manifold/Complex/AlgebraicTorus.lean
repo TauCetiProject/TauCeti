@@ -7,9 +7,12 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Torus.Exterior
 public import TauCeti.Geometry.Manifold.Complex.CWModel
-public import TauCeti.RingTheory.MvPolynomial.AlgebraicTorus
+public import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicTorus
 public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 import TauCeti.AlgebraicTopology.Cellular.Dimension
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Homeomorph.ULift
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The algebraic torus `(ℂ*)ⁿ` and its torus model
@@ -40,10 +43,8 @@ For `n = 1` this is the affine hyperbola `x y = 1`, homotopy equivalent to the c
 
 ## Main declarations
 
-* `TauCeti.algebraicTorusHomeomorph`: over a topological commutative ring `R`, the zero locus of
-  `xᵢ yᵢ - 1` is homeomorphic to `(Rˣ)^ι`.
 * `TauCeti.algebraicTorusHomotopyEquiv`: the zero locus over `ℂ` is homotopy equivalent to the
-  torus `ι → S¹`.
+  torus `ι → S¹`, through the homeomorphism `TauCeti.algebraicTorusHomeomorph` with `(ℂˣ)^ι`.
 * `TauCeti.finrank_singularHomology_affineZeroLocus_algebraicTorusEquations`: its Betti numbers are
   binomial coefficients.
 * `TauCeti.nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations`:
@@ -71,54 +72,6 @@ universe u
 
 namespace TauCeti
 
-section Units
-
-variable (R : Type*) [CommRing R] [TopologicalSpace R] (ι : Type*)
-
-/-- Over a topological commutative ring `R`, the zero locus of `xᵢ yᵢ - 1` in `R^(ι ⊕ ι)` is
-homeomorphic to the algebraic torus `(Rˣ)^ι`, by sending a point to the units `xᵢ` with inverses
-`yᵢ`. -/
-def algebraicTorusHomeomorph :
-    affineZeroLocus (algebraicTorusEquations R ι) ≃ₜ (ι → Rˣ) where
-  toFun z i := ⟨(z : ι ⊕ ι → R) (Sum.inl i), (z : ι ⊕ ι → R) (Sum.inr i),
-    mem_affineZeroLocus_algebraicTorusEquations.1 z.property i,
-    (mul_comm _ _).trans (mem_affineZeroLocus_algebraicTorusEquations.1 z.property i)⟩
-  invFun w := ⟨Sum.elim (fun i ↦ (w i : R)) fun i ↦ ↑(w i)⁻¹,
-    mem_affineZeroLocus_algebraicTorusEquations.2 fun i ↦ (w i).mul_inv⟩
-  left_inv z := by ext (i | i) <;> rfl
-  right_inv w := rfl
-  continuous_toFun := continuous_pi fun i ↦ Units.continuous_iff.2
-    ⟨(continuous_apply (Sum.inl i)).comp continuous_subtypeVal,
-      (continuous_apply (Sum.inr i)).comp continuous_subtypeVal⟩
-  continuous_invFun := by
-    refine Continuous.subtype_mk (continuous_pi fun j ↦ ?_) _
-    rcases j with i | i
-    · exact Units.continuous_val.comp (continuous_apply i)
-    · exact Units.continuous_coe_inv.comp (continuous_apply i)
-
-@[simp]
-theorem coe_algebraicTorusHomeomorph_apply (z : affineZeroLocus (algebraicTorusEquations R ι))
-    (i : ι) : (algebraicTorusHomeomorph R ι z i : R) = (z : ι ⊕ ι → R) (Sum.inl i) :=
-  (rfl)
-
-@[simp]
-theorem coe_inv_algebraicTorusHomeomorph_apply
-    (z : affineZeroLocus (algebraicTorusEquations R ι)) (i : ι) :
-    (↑(algebraicTorusHomeomorph R ι z i)⁻¹ : R) = (z : ι ⊕ ι → R) (Sum.inr i) :=
-  (rfl)
-
-@[simp]
-theorem coe_algebraicTorusHomeomorph_symm_apply_inl (w : ι → Rˣ) (i : ι) :
-    ((algebraicTorusHomeomorph R ι).symm w : ι ⊕ ι → R) (Sum.inl i) = w i :=
-  (rfl)
-
-@[simp]
-theorem coe_algebraicTorusHomeomorph_symm_apply_inr (w : ι → Rˣ) (i : ι) :
-    ((algebraicTorusHomeomorph R ι).symm w : ι ⊕ ι → R) (Sum.inr i) = ↑(w i)⁻¹ :=
-  (rfl)
-
-end Units
-
 section Complex
 
 variable (ι : Type u)
@@ -130,7 +83,11 @@ def algebraicTorusHomotopyEquiv :
     affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ (ι → ULift.{u} Circle) :=
   (algebraicTorusHomeomorph ℂ ι).toHomotopyEquiv.trans <|
     (ContinuousMap.HomotopyEquiv.piCongrRight fun _ ↦
-      unitsHomeomorphNeZero.toHomotopyEquiv.trans (complSingletonHomotopyEquivSphere 0)).trans
+      -- Recast the nonzero elements `{g // g ≠ 0}` as the complement `{0}ᶜ` explicitly, so that
+      -- the composite is type-correct without unfolding `Set` membership.
+      (unitsHomeomorphNeZero.trans <|
+        (Homeomorph.refl ℂ).subtype fun _ ↦ by simp).toHomotopyEquiv.trans
+          (complSingletonHomotopyEquivSphere 0)).trans
       (Homeomorph.piCongrRight fun _ ↦
         Circle.homeomorphSphere.symm.trans Homeomorph.ulift.symm).toHomotopyEquiv
 
@@ -141,24 +98,14 @@ theorem coe_algebraicTorusHomotopyEquiv_apply
     (z : affineZeroLocus (algebraicTorusEquations ℂ ι)) (i : ι) :
     ((algebraicTorusHomotopyEquiv ι z i).down : ℂ) =
       ‖(z : ι ⊕ ι → ℂ) (Sum.inl i)‖⁻¹ • (z : ι ⊕ ι → ℂ) (Sum.inl i) := by
-  -- The product homotopy equivalence acts coordinatewise; it has no evaluation lemma.
-  have h : algebraicTorusHomotopyEquiv ι z i = ULift.up (Circle.homeomorphSphere.symm
-      (complSingletonHomotopyEquivSphere (0 : ℂ)
-        ⟨(z : ι ⊕ ι → ℂ) (Sum.inl i), (algebraicTorusHomeomorph ℂ ι z i).ne_zero⟩)) :=
-    rfl
-  simp [h]
+  simp [algebraicTorusHomotopyEquiv]
 
 /-- The homotopy inverse of `TauCeti.algebraicTorusHomotopyEquiv` includes the torus `ι → S¹`
 into `(ℂ*)^ι`; its `xᵢ`-coordinate is the `i`-th point of the torus. -/
 @[simp]
 theorem coe_algebraicTorusHomotopyEquiv_symm_apply_inl (w : ι → ULift.{u} Circle) (i : ι) :
     ((algebraicTorusHomotopyEquiv ι).symm w : ι ⊕ ι → ℂ) (Sum.inl i) = ((w i).down : ℂ) := by
-  -- The product homotopy equivalence acts coordinatewise; it has no evaluation lemma.
-  have h : ((algebraicTorusHomotopyEquiv ι).symm w : ι ⊕ ι → ℂ) (Sum.inl i) =
-      ((complSingletonHomotopyEquivSphere (0 : ℂ)).symm (Circle.homeomorphSphere (w i).down) :
-        ℂ) :=
-    congrArg Subtype.val (unitsHomeomorphNeZero.apply_symm_apply _)
-  simp [h]
+  simp [algebraicTorusHomotopyEquiv, ← Homeomorph.symm_toHomotopyEquiv]
 
 /-- The homotopy inverse of `TauCeti.algebraicTorusHomotopyEquiv` includes the torus `ι → S¹`
 into `(ℂ*)^ι`; its `yᵢ`-coordinate is the inverse of the `i`-th point of the torus. -/
