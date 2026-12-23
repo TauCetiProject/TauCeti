@@ -156,16 +156,6 @@ private lemma relClass_comp_reflectMap_succ (c : SingularCube Y (n + 2)) (j : Fi
   · simp
   · simp [hk]
 
-/-- Applying the reflection of the square to two coordinates reflects the first of them. -/
-private lemma cubeOnSquare_squareReflectFst {m : ℕ} {i j : Fin m} (hij : i ≠ j) :
-    cubeOnSquare i j squareReflectFst = reflectMap i := by
-  ext z k
-  rcases eq_or_ne k j with rfl | hkj
-  · simp [reflectMap_apply, hij.symm]
-  rcases eq_or_ne k i with rfl | hki
-  · simp [cubeOnSquare_apply_left hij, reflectMap_apply]
-  · simp [cubeOnSquare_apply_of_ne hki hkj, reflectMap_apply, hki]
-
 /-- Transposing two coordinates has the same effect on classes as reflecting the first. -/
 private lemma relClass_comp_cubeOnSquare_prodSwap_eq (c : SingularCube Y (n + 2))
     {i j : Fin (n + 2)} (hij : i ≠ j) :
@@ -175,11 +165,14 @@ private lemma relClass_comp_cubeOnSquare_prodSwap_eq (c : SingularCube Y (n + 2)
   · exact relClass_congr (homotopicWith_comp_cubeOnSquare hc hij
       (squareSweep_homotopicWith_prodSwap.symm.trans squareSweep_homotopicWith_squareReflectFst))
   · rw [relClass_comp_cubeOnSquare_eq_one hc hij Prod.swap_surjective fun x hx ↦
-        ⟨x.swap, by simpa [mem_squareBoundary_iff, or_comm, or_assoc, or_left_comm] using hx,
-          x.swap_swap⟩,
+        ⟨x.swap, by
+          simp only [mem_squareBoundary_iff, Prod.fst_swap, Prod.snd_swap] at hx ⊢
+          tauto, x.swap_swap⟩,
       relClass_comp_cubeOnSquare_eq_one hc hij (fun x ↦ ⟨(σ x.1, x.2), by simp⟩) fun x hx ↦
         ⟨(σ x.1, x.2), by
-          simpa [mem_squareBoundary_iff, or_comm, or_assoc, or_left_comm] using hx, by simp⟩]
+          simp only [mem_squareBoundary_iff, unitInterval.symm_eq_zero,
+            unitInterval.symm_eq_one] at hx ⊢
+          tauto, by simp⟩]
 
 /-- **Reflecting a coordinate inverts the class** of a cube. This includes the first coordinate,
 which plays a special role in the definition of relative homotopy groups. -/

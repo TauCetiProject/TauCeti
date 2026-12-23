@@ -173,7 +173,8 @@ private lemma face_zero_comp_sweepMap_leftHalf (l : Fin m) :
     (face l.castSucc 0 (c.comp (sweepMap l))).comp (cubeLeftHalf l) = face l.succ 0 c := by
   ext y
   simp only [ContinuousMap.comp_apply, face_apply]
-  rw [sweepMap_insertNth_eq_succ (squareSweep_zero_left_of_half (coe_cubeLeftHalf_apply_self l y))
+  rw [sweepMap_insertNth_eq_succ
+    (squareSweep_apply_zero_left_of_half (coe_cubeLeftHalf_apply_self l y))
     (update_cubeLeftHalf_self l y)]
 
 private lemma face_zero_comp_sweepMap_rightHalf (l : Fin m) :
@@ -181,7 +182,7 @@ private lemma face_zero_comp_sweepMap_rightHalf (l : Fin m) :
   ext y
   simp only [ContinuousMap.comp_apply, face_apply]
   rw [sweepMap_insertNth_eq_castSucc
-    (squareSweep_zero_left_of_half_add (coe_cubeRightHalf_apply_self l y))
+    (squareSweep_apply_zero_left_of_half_add (coe_cubeRightHalf_apply_self l y))
     (update_cubeRightHalf_self l y)]
 
 private lemma face_one_comp_sweepMap_leftHalf (l : Fin m) :
@@ -189,7 +190,7 @@ private lemma face_one_comp_sweepMap_leftHalf (l : Fin m) :
   ext y
   simp only [ContinuousMap.comp_apply, face_apply]
   rw [sweepMap_insertNth_eq_castSucc
-    (squareSweep_one_left_of_half (coe_cubeLeftHalf_apply_self l y))
+    (squareSweep_apply_one_left_of_half (coe_cubeLeftHalf_apply_self l y))
     (update_cubeLeftHalf_self l y)]
 
 private lemma face_one_comp_sweepMap_rightHalf (l : Fin m) :
@@ -197,7 +198,7 @@ private lemma face_one_comp_sweepMap_rightHalf (l : Fin m) :
   ext y
   simp only [ContinuousMap.comp_apply, face_apply]
   rw [sweepMap_insertNth_eq_succ
-    (squareSweep_one_left_of_half_add (coe_cubeRightHalf_apply_self l y))
+    (squareSweep_apply_one_left_of_half_add (coe_cubeRightHalf_apply_self l y))
     (update_cubeRightHalf_self l y)]
 
 /-- The two faces of a swept cube in the coordinate `l` send the wall halfway along the coordinate
@@ -211,7 +212,7 @@ private lemma EdgesMapTo.face_comp_sweepMap_mem (hc : EdgesMapTo B c) {l : Fin m
   rw [face_apply, ContinuousMap.comp_apply]
   rcases ht with rfl | rfl <;> refine hc (castSucc_ne_succ l) ?_ ?_ <;>
     simp [sweepMap, cubeOnSquare_apply_left (castSucc_ne_succ l), hl,
-      squareSweep_zero_left_of_half hy', squareSweep_one_left_of_half hy']
+      squareSweep_apply_zero_left_of_half hy', squareSweep_apply_one_left_of_half hy']
 
 end Sweep
 
@@ -333,7 +334,8 @@ theorem relClassHom_boundary_ofCube {c : SingularCube Y (n + 3)}
     relClassHom b n (boundary Y ℤ (n + 2) (ofCube Y ℤ c)) = 0 := by
   have := sum_relFaceTerm_eq_zero_aux (b := b) (n + 2) c (edgesMapTo_iff.2 hc)
     fun _ j hj ↦ absurd j.isLt (by omega)
-  simpa [relFaceTerm] using this
+  rw [boundary_ofCube, map_sum]
+  simpa only [map_zsmul, map_sub, relClassHom_ofCube, relFaceTerm] using this
 
 /-- Chains pushed forward along a map with values in `B` have trivial class. -/
 theorem relClassHom_map {X : Type*} [TopologicalSpace X] (f : C(X, Y)) (hf : range f ⊆ B)

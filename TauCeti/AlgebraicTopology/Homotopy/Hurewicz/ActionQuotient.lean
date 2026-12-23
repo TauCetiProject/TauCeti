@@ -105,8 +105,10 @@ def hurewiczActionQuotientHom (X : BasedTopPair.{0}) (n : ℕ) :
 theorem hurewiczActionQuotientHom_ofMul_coe {X : BasedTopPair.{0}} {n : ℕ}
     (a : RelHomotopyGroup (Fin (n + 1)) X) :
     hurewiczActionQuotientHom X n (Additive.ofMul (a : _ ⧸ actionSubgroup (Fin (n + 1)) X)) =
-      (hurewicz (ModuleCat.of ℤ ℤ) (n + 1) a).hom 1 :=
-  hurewiczIntHom_apply X n (Additive.ofMul a)
+      (hurewicz (ModuleCat.of ℤ ℤ) (n + 1) a).hom 1 := by
+  rw [hurewiczActionQuotientHom, MonoidHom.toAdditiveLeft_apply_apply, toMul_ofMul,
+    QuotientGroup.lift_mk, AddMonoidHom.toMultiplicativeRight_apply_apply, toAdd_ofAdd,
+    hurewiczIntHom_apply, toMul_ofMul]
 
 /-- **Naturality** of the relative Hurewicz map on the quotient by the action. -/
 theorem hurewiczActionQuotientHom_map {X Z : BasedTopPair.{0}} (f : X ⟶ Z) {n : ℕ}
@@ -288,9 +290,10 @@ theorem hurewicz_apply_one_eq_zero_iff (b : B)
     (a : RelHomotopyGroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) :
     (hurewicz (ModuleCat.of ℤ ℤ) (n + 1) a).hom 1 = 0 ↔
       a ∈ actionSubgroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ := by
-  refine ⟨fun ha ↦ ?_, fun ha ↦
-    (hurewiczIntHom_apply _ n (Additive.ofMul a)).symm.trans
-      (actionSubgroup_le_ker_hurewiczIntHom _ n ha)⟩
+  refine ⟨fun ha ↦ ?_, fun ha ↦ by
+    have := actionSubgroup_le_ker_hurewiczIntHom _ n ha
+    rwa [MonoidHom.mem_ker, AddMonoidHom.toMultiplicativeRight_apply_apply, ofAdd_eq_one,
+      hurewiczIntHom_apply, toMul_ofMul] at this⟩
   obtain ⟨p, rfl⟩ := mk_surjective a
   obtain ⟨D⟩ := nonempty_subspaceCubeDeformation_enlarge h
   have hcp : (p.val.comp (cubeSplitHomeomorph (n + 1)).toContinuousMap).comp
@@ -319,8 +322,8 @@ theorem injective_hurewiczActionQuotientHom (b : B)
       Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset B, b⟩)) :
     Function.Injective (hurewiczActionQuotientHom ⟨TopPair.ofSubset B, b⟩ n) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective x.toMul
-  obtain rfl : Additive.ofMul (a : _ ⧸ actionSubgroup _ _) = x := congrArg Additive.ofMul ha
+  obtain ⟨x, rfl⟩ := Additive.ofMul.surjective x
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
   rw [hurewiczActionQuotientHom_ofMul_coe, hurewicz_apply_one_eq_zero_iff b h] at hx
   rwa [ofMul_eq_zero, QuotientGroup.eq_one_iff]
 

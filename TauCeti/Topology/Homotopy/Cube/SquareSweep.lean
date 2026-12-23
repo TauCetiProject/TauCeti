@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Basic
 public import TauCeti.Topology.Homotopy.Cube.Basic
 
 /-!
@@ -219,25 +220,25 @@ theorem squareSweep_apply_one_right (s : I) : squareSweep (s, 1) = (1, 1) := by
   norm_num [squareSweep_apply, boundarySegment, projIcc_of_right_le]
 
 /-- On the first half of the side `s = 0`, the sweep runs along the side `t = 0`. -/
-theorem squareSweep_zero_left_of_half {t y : I} (h : (t : ℝ) = y / 2) :
+theorem squareSweep_apply_zero_left_of_half {t y : I} (h : (t : ℝ) = y / 2) :
     squareSweep (0, t) = (y, 0) := by
   have ht : 2 * (t : ℝ) = y := by linarith
   simp [squareSweep_apply, boundarySegment, ht, projIcc_of_le_left, unitInterval.le_one]
 
 /-- On the second half of the side `s = 0`, the sweep runs along the side `s = 1`. -/
-theorem squareSweep_zero_left_of_half_add {t y : I} (h : (t : ℝ) = (y + 1) / 2) :
+theorem squareSweep_apply_zero_left_of_half_add {t y : I} (h : (t : ℝ) = (y + 1) / 2) :
     squareSweep (0, t) = (1, y) := by
   have ht : 2 * (t : ℝ) = y + 1 := by linarith
   simp [squareSweep_apply, boundarySegment, ht, projIcc_of_right_le, unitInterval.nonneg]
 
 /-- On the first half of the side `s = 1`, the sweep runs along the side `s = 0`. -/
-theorem squareSweep_one_left_of_half {t y : I} (h : (t : ℝ) = y / 2) :
+theorem squareSweep_apply_one_left_of_half {t y : I} (h : (t : ℝ) = y / 2) :
     squareSweep (1, t) = (0, y) := by
   have ht : 2 * (t : ℝ) = y := by linarith
   simp [squareSweep_apply, boundarySegment, ht, projIcc_of_le_left, unitInterval.le_one]
 
 /-- On the second half of the side `s = 1`, the sweep runs along the side `t = 1`. -/
-theorem squareSweep_one_left_of_half_add {t y : I} (h : (t : ℝ) = (y + 1) / 2) :
+theorem squareSweep_apply_one_left_of_half_add {t y : I} (h : (t : ℝ) = (y + 1) / 2) :
     squareSweep (1, t) = (y, 1) := by
   have ht : 2 * (t : ℝ) = y + 1 := by linarith
   simp [squareSweep_apply, boundarySegment, ht, projIcc_of_right_le, unitInterval.nonneg]
@@ -277,10 +278,10 @@ theorem surjOn_squareSweep : SurjOn squareSweep squareBoundary squareBoundary :=
   let u (z : I) : I := ⟨z / 2, by linarith [z.property.1], by linarith [z.property.2]⟩
   let v (z : I) : I := ⟨(z + 1) / 2, by linarith [z.property.1], by linarith [z.property.2]⟩
   rcases hxy with h | h | h | h <;> obtain rfl := h
-  · exact ⟨(1, u y), by simp [mem_squareBoundary_iff], squareSweep_one_left_of_half rfl⟩
-  · exact ⟨(0, v y), by simp [mem_squareBoundary_iff], squareSweep_zero_left_of_half_add rfl⟩
-  · exact ⟨(0, u x), by simp [mem_squareBoundary_iff], squareSweep_zero_left_of_half rfl⟩
-  · exact ⟨(1, v x), by simp [mem_squareBoundary_iff], squareSweep_one_left_of_half_add rfl⟩
+  · exact ⟨(1, u y), by simp [mem_squareBoundary_iff], squareSweep_apply_one_left_of_half rfl⟩
+  · exact ⟨(0, v y), by simp [mem_squareBoundary_iff], squareSweep_apply_zero_left_of_half_add rfl⟩
+  · exact ⟨(0, u x), by simp [mem_squareBoundary_iff], squareSweep_apply_zero_left_of_half rfl⟩
+  · exact ⟨(1, v x), by simp [mem_squareBoundary_iff], squareSweep_apply_one_left_of_half_add rfl⟩
 
 /-- The homotopy moving the ends of the segments of the sweep linearly in arc length: if the
 segments at `t = 0` and at `t = 1` stay on sides of the square, it is a homotopy through self-maps
@@ -330,6 +331,17 @@ def squareReflectFst : C(I × I, I × I) :=
 @[simp]
 theorem squareReflectFst_apply (x : I × I) : squareReflectFst x = (σ x.1, x.2) :=
   (rfl)
+
+/-- Applying the reflection of the square to two coordinates of the cube reflects the first of
+them. -/
+theorem cubeOnSquare_squareReflectFst {m : ℕ} {i j : Fin m} (hij : i ≠ j) :
+    cubeOnSquare i j squareReflectFst = SingularCube.reflectMap i := by
+  ext z k
+  rcases eq_or_ne k j with rfl | hkj
+  · simp [SingularCube.reflectMap_apply, hij.symm]
+  rcases eq_or_ne k i with rfl | hki
+  · simp [cubeOnSquare_apply_left hij, SingularCube.reflectMap_apply]
+  · simp [cubeOnSquare_apply_of_ne hki hkj, SingularCube.reflectMap_apply, hki]
 
 /-- **The sweep is homotopic to the reflection** `(s, t) ↦ (1 - s, t)` through self-maps of the pair
 `(I², ∂I²)`. -/
