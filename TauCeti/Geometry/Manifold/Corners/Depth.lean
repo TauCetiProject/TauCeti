@@ -68,8 +68,8 @@ along `Sᵏ⁻¹ × Sⁿ⁻ᵏ⁻¹`, and `M × [0, 1]` along `∂M × {0, 1}`.
   quadrant, the depth of a point counts the vanishing coordinates of its image in any chart.
 * `ModelWithCorners.depth_eq_card_filter_chartAt`: the same count in a preferred chart, as the
   cardinality of a finset.
-* `MDifferentiableAt.finrank_sub_depth_le`: a map with injective differential does not decrease
-  the dimension of the largest linear subspace in the cone.
+* `ModelWithCorners.finrank_sub_depth_le_of_injective_mfderiv`: a map with injective differential
+  does not decrease the dimension of the largest linear subspace in the cone.
 * `IsLocalDiffeomorphAt.depth_eq`, `Diffeomorph.depth_eq`: (local) diffeomorphisms preserve the
   depth.
 * `ModelWithCorners.depthAt_prod`, `ModelWithCorners.depth_prod`: the depth of a point of a
@@ -151,6 +151,18 @@ theorem exists_finrank_add_depthAt_eq (hy : y ∈ range I) :
   simp only [depthAt]
   omega
 
+/-- Outside `range I`, a closed set, the positive tangent cone is empty, and the depth is the junk
+value `finrank ℝ E`. -/
+private theorem depthAt_of_notMem_range (hy : y ∉ range I) : I.depthAt y = finrank ℝ E := by
+  classical
+  have h : Nat.findGreatest (fun d ↦ ∃ V : Submodule ℝ E,
+      (V : Set E) ⊆ posTangentConeAt (range I) y ∧ finrank ℝ V = d) (finrank ℝ E) = 0 := by
+    refine Nat.findGreatest_eq_zero_iff.2 fun _ _ _ ⟨V, hV, _⟩ ↦ hy ?_
+    exact I.isClosed_range.closure_subset
+      ((zero_mem_tangentConeAt_iff (𝕜 := NNReal)).1 (hV V.zero_mem))
+  simp only [depthAt]
+  omega
+
 variable [FiniteDimensional ℝ E]
 
 open Classical in
@@ -216,10 +228,14 @@ variable [FiniteDimensional ℝ E']
 omit [FiniteDimensional ℝ E] in
 /-- An injective linear map carrying the positive tangent cone of `range I` at `y` into that of
 `range I'` at `y'` cannot decrease the dimension of the largest linear subspace in the cone. -/
-theorem finrank_sub_depthAt_le_of_mapsTo (hy : y ∈ range I) {y' : E'} {D : E →ₗ[ℝ] E'}
+theorem finrank_sub_depthAt_le_of_mapsTo {y' : E'} {D : E →ₗ[ℝ] E'}
     (hD : Injective D)
     (hmaps : MapsTo D (posTangentConeAt (range I) y) (posTangentConeAt (range I') y')) :
     finrank ℝ E - I.depthAt y ≤ finrank ℝ E' - I'.depthAt y' := by
+  by_cases hy : y ∈ range I
+  swap
+  · rw [depthAt_of_notMem_range hy, Nat.sub_self]
+    exact Nat.zero_le _
   obtain ⟨V, hV, hVd⟩ := exists_finrank_add_depthAt_eq hy
   have hW := finrank_add_depthAt_le (I := I') (y := y') (V.map D) <| by
     rintro _ ⟨v, hv, rfl⟩
@@ -232,11 +248,11 @@ omit [FiniteDimensional ℝ E] in
 /-- Let `φ` be differentiable within `s` at `y`, with injective differential, where `s` is a
 neighbourhood of `y` within `range I` which `φ` maps into `range I'`. Then the largest linear
 subspace in the positive tangent cone at `φ y` has at least the dimension of the one at `y`. -/
-theorem finrank_sub_depthAt_le_of_hasFDerivWithinAt (hy : y ∈ range I) {φ : E → E'}
-    {D : E →L[ℝ] E'} {s : Set E} (hs : s ∈ 𝓝[range I] y) (hφ : MapsTo φ s (range I'))
+theorem finrank_sub_depthAt_le_of_hasFDerivWithinAt {φ : E → E'} {D : E →L[ℝ] E'}
+    {s : Set E} (hs : s ∈ 𝓝[range I] y) (hφ : MapsTo φ s (range I'))
     (hφD : HasFDerivWithinAt φ D s y) (hD : Injective D) :
     finrank ℝ E - I.depthAt y ≤ finrank ℝ E' - I'.depthAt (φ y) := by
-  refine finrank_sub_depthAt_le_of_mapsTo hy (D := (D : E →ₗ[ℝ] E')) hD fun v hv ↦ ?_
+  refine finrank_sub_depthAt_le_of_mapsTo (D := (D : E →ₗ[ℝ] E')) hD fun v hv ↦ ?_
   have hv' : v ∈ posTangentConeAt s y := tangentConeAt_mono_nhds (nhdsWithin_le_iff.mpr hs) hv
   exact posTangentConeAt_mono (image_subset_iff.mpr hφ) (hφD.mapsTo_posTangentConeAt hv')
 
@@ -446,7 +462,7 @@ theorem depthAt_extend_eq_depth (hn : n ≠ 0) {e : OpenPartialHomeomorph M H}
     have hφy : φ (e.extend I x) = e'.extend I x := by
       simp [φ, e.left_inv hx]
     rw [← hφy]
-    refine finrank_sub_depthAt_le_of_hasFDerivWithinAt (by simp)
+    refine finrank_sub_depthAt_le_of_hasFDerivWithinAt
       (I.extendCoordChange_source_mem_nhdsWithin' hx hx')
       (φ.mapsTo.mono_right fun _ hz ↦ e'.extend_target_subset_range (I := I) hz.1)
       (((I.contDiffOn_extendCoordChange he he').differentiableOn hn _ hφx).hasFDerivWithinAt)
@@ -538,12 +554,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
 
-/-- If a map is differentiable at `x` with injective differential, the largest linear subspace in
-the positive tangent cone at `f x` has at least the dimension of the one at `x`. In equal
-dimensions, the map does not increase the depth. -/
-theorem MDifferentiableAt.finrank_sub_depth_le {f : M → N} {x : M} (hf : MDifferentiableAt I I' f x)
+/-- If the differential of a map at `x` is injective, the largest linear subspace in the positive
+tangent cone at `f x` has at least the dimension of the one at `x`. In equal dimensions, the map
+does not increase the depth. -/
+theorem ModelWithCorners.finrank_sub_depth_le_of_injective_mfderiv {f : M → N} {x : M}
     (hf' : Injective (mfderiv I I' f x)) :
     finrank ℝ E - I.depth x ≤ finrank ℝ E' - I'.depth (f x) := by
+  have hf : MDifferentiableAt I I' f x := mdifferentiableAt_of_mfderiv_injective hf'
   rw [hf.mfderiv] at hf'
   have hφ := hf.differentiableWithinAt_writtenInExtChartAt.hasFDerivWithinAt
   have hs : (extChartAt I x).target ∩
@@ -552,8 +569,7 @@ theorem MDifferentiableAt.finrank_sub_depth_le {f : M → N} {x : M} (hf : MDiff
     Filter.inter_mem (extChartAt_target_mem_nhdsWithin x)
       (mem_nhdsWithin_of_mem_nhds (extChartAt_preimage_mem_nhds
         (hf.continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds (f x)))))
-  have h := finrank_sub_depthAt_le_of_hasFDerivWithinAt (I := I) (I' := I')
-    (extChartAt_target_subset_range x (mem_extChartAt_target x)) hs
+  have h := finrank_sub_depthAt_le_of_hasFDerivWithinAt (I := I) (I' := I') hs
     (writtenInExtChartAt_mapsTo.mono_right (extChartAt_target_subset_range _))
     (hφ.mono (inter_subset_left.trans (extChartAt_target_subset_range x))) hf'
   rwa [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at h
@@ -564,8 +580,8 @@ variable [FiniteDimensional ℝ E] {n : WithTop ℕ∞}
 theorem IsLocalDiffeomorphAt.depth_eq (hn : n ≠ 0) {f : M → N} {x : M}
     (hf : IsLocalDiffeomorphAt I I' n f x) : I'.depth (f x) = I.depth x := by
   have hg := hf.localInverse_isLocalDiffeomorphAt
-  have h₁ := (hf.mdifferentiableAt hn).finrank_sub_depth_le (hf.isInvertible_mfderiv hn).injective
-  have h₂ := (hg.mdifferentiableAt hn).finrank_sub_depth_le (hg.isInvertible_mfderiv hn).injective
+  have h₁ := finrank_sub_depth_le_of_injective_mfderiv (hf.isInvertible_mfderiv hn).injective
+  have h₂ := finrank_sub_depth_le_of_injective_mfderiv (hg.isInvertible_mfderiv hn).injective
   rw [hf.localInverse_left_inv hf.localInverse_mem_target] at h₂
   have hE : finrank ℝ E = finrank ℝ E' :=
     (hf.mfderivToContinuousLinearEquiv hn).toLinearEquiv.finrank_eq
