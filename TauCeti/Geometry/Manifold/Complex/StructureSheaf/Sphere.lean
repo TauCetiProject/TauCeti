@@ -257,8 +257,7 @@ instance instUniqueGlobalSectionsAlgHomOnePoint :
   let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) le_top
   inferInstance
 
-/-- Distinct points of the Riemann sphere `OnePoint ℂ` give the same character of
-`𝒪_{ℙ¹}(⊤)`. -/
+/-- Point evaluation on the Riemann sphere is not injective. -/
 theorem not_injective_evalTopAlgHom_onePoint :
     ¬ Function.Injective (evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)) :=
   let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) le_top
