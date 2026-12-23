@@ -29,9 +29,12 @@ It then carries out the trace-determinant argument of global convergence. If the
 ratios `⟪s, y⟫ / ‖s‖²` and `‖y‖² / ⟪s, y⟫` of the steps stay above `m > 0` and below `M`, then
 `trace (B k) - log (det (B k))` grows by at most `M - log m - 1 + log cos² θ k` per step, where
 `θ k` is the angle between the gradient and the quasi-Newton direction
-(`Matrix.PosDef.trace_sub_log_det_bfgsUpdate_le`), while it stays above the dimension. Hence
-`cos² θ k` stays above a fixed `δ > 0` infinitely often, and Zoutendijk's theorem
-(`TauCeti.summable_zoutendijk`) turns this into `liminf ‖∇ f (x k)‖ = 0`. Under Nocedal–Wright's
+(`Matrix.PosDef.trace_sub_log_det_bfgsUpdate_le`), while it stays above the dimension. Hence, if
+no gradient along the run vanishes, `cos² θ k` stays above a fixed `δ > 0` infinitely often, and
+Zoutendijk's theorem (`TauCeti.summable_zoutendijk`) turns this into `liminf ‖∇ f (x k)‖ = 0`. A
+run that reaches a stationary point stays there, so the liminf claim is immediate in that case.
+When `∇ f` is Lipschitz with constant `L` on the initial sublevel set, the upper bound holds with
+`M = L² / m`, so only the lower bound `m` needs to be assumed. Under Nocedal–Wright's
 Assumption 6.1 the curvature ratios are bounded in this way, which is how the convergence of the
 BFGS method on a strongly convex sublevel set is proved.
 
@@ -48,11 +51,12 @@ BFGS method on a strongly convex sublevel set is proved.
 * `TauCeti.IsBFGSRun.posDef`: for `c₂ < 1`, every matrix of a run is positive definite.
 * `TauCeti.IsBFGSRun.dotProduct_pos_iff`: for `c₂ < 1`, the curvature condition `0 < sᵀ y` holds at
   step `k` if and only if `∇ f (x k) ≠ 0`.
-* `TauCeti.IsBFGSRun.exists_frequently_le_inner_sq_div`: with curvature ratios between `m > 0`
-  and `M`, the squared cosines of the angles between gradients and directions are at least a
-  fixed `δ > 0` infinitely often.
-* `TauCeti.IsBFGSRun.frequently_norm_gradient_lt`: with moreover `f` bounded below and `∇ f`
-  Lipschitz on the initial sublevel set, `liminf ‖∇ f (x k)‖ = 0`.
+* `TauCeti.IsBFGSRun.exists_frequently_le_inner_sq_div`: for `c₂ < 1`, if no gradient along the
+  run vanishes and the curvature ratios lie between `m > 0` and `M`, then the squared cosines of
+  the angles between gradients and directions are at least a fixed `δ > 0` infinitely often.
+* `TauCeti.IsBFGSRun.frequently_norm_gradient_lt`: for `0 < c₁` and `c₂ < 1`, if `f` is bounded
+  below and `∇ f` is Lipschitz on the initial sublevel set, and the curvature ratios
+  `⟪s, y⟫ / ‖s‖²` stay above `m > 0`, then `liminf ‖∇ f (x k)‖ = 0`.
 
 ## References
 
@@ -104,10 +108,10 @@ theorem PosDef.inner_bfgsDirection_neg {B : Matrix ι ι ℝ} (hB : B.PosDef)
   rw [star_trivial, dotProduct_comm] at h
   simpa [EuclideanSpace.inner_eq_star_dotProduct] using h
 
-/-- The quasi-Newton direction of a positive definite matrix and a nonzero gradient is nonzero. -/
-theorem PosDef.bfgsDirection_ne_zero {B : Matrix ι ι ℝ} (hB : B.PosDef)
-    {g : EuclideanSpace ℝ ι} (hg : g ≠ 0) : bfgsDirection B g ≠ 0 := fun h ↦ by
-  simpa [h] using hB.inner_bfgsDirection_neg hg
+/-- The quasi-Newton direction of an invertible matrix and a nonzero gradient is nonzero. -/
+theorem bfgsDirection_ne_zero {B : Matrix ι ι ℝ} (hB : IsUnit B) {g : EuclideanSpace ℝ ι}
+    (hg : g ≠ 0) : bfgsDirection B g ≠ 0 := fun h ↦ hg <| by
+  simpa [h] using (mulVec_bfgsDirection hB g).symm
 
 end Matrix
 
@@ -175,8 +179,9 @@ theorem dotProduct_pos_iff (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₂ : c₂ <
   refine ⟨fun h hg ↦ ?_, hrun.dotProduct_pos_of_posDef hc₂ (hrun.posDef hc₂ k)⟩
   simp [hrun.succ_eq_self hg] at h
 
-/-- Along a run, the cosine of the angle between the step `s = x (k + 1) - x k` and `B k s` is the
-cosine of the angle between the gradient and the quasi-Newton direction. -/
+/-- Along a run, if `B k` is positive definite and `α k ≠ 0`, then the squared cosine of the angle
+between the step `s = x (k + 1) - x k` and `B k s` equals the squared cosine of the angle between
+the gradient and the quasi-Newton direction. (The cosines themselves have opposite signs.) -/
 private theorem sq_dotProduct_div_eq (hrun : IsBFGSRun f c₁ c₂ x B α) {k : ℕ} (hB : (B k).PosDef)
     (hα : α k ≠ 0) :
     ((x (k + 1) - x k).ofLp ⬝ᵥ (B k *ᵥ (x (k + 1) - x k).ofLp)) ^ 2 /
@@ -220,7 +225,7 @@ private theorem trace_sub_log_det_succ_le (hrun : IsBFGSRun f c₁ c₂ x B α) 
   have hlog : Real.log m ≤ Real.log (y ⬝ᵥ s / (s ⬝ᵥ s)) :=
     Real.log_le_log hm ((le_div_iff₀ hss).2 (by rwa [dotProduct_comm s s] at hmk))
   rw [hrun.update k, ← hrun.sq_dotProduct_div_eq hB hα.ne']
-  linarith [hB.trace_sub_log_det_bfgsUpdate_le hs hsy]
+  linarith [hB.trace_sub_log_det_bfgsUpdate_le hsy]
 
 /-- **The angles of a BFGS run do not degenerate.** Let the steps satisfy the Wolfe conditions
 with `c₂ < 1`, let no gradient along the run vanish, and let the curvature ratios of the steps
@@ -247,7 +252,7 @@ theorem exists_frequently_le_inner_sq_div (hrun : IsBFGSRun f c₁ c₂ x B α) 
         (‖∇ f (x k)‖ ^ 2 * ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2) := by
       have := ((hrun.posDef hc₂ k).inner_bfgsDirection_neg (hg k)).ne
       have := norm_pos_iff.2 (hg k)
-      have := norm_pos_iff.2 ((hrun.posDef hc₂ k).bfgsDirection_ne_zero (hg k))
+      have := norm_pos_iff.2 (bfgsDirection_ne_zero (hrun.posDef hc₂ k).isUnit (hg k))
       positivity
     have hlog := (Real.log_lt_iff_lt_exp hpos).2 (hN k hk)
     linarith [hrun.trace_sub_log_det_succ_le hc₂ (hg k) hm (hmk k) (hMk k)]
@@ -270,14 +275,14 @@ theorem exists_frequently_le_inner_sq_div (hrun : IsBFGSRun f c₁ c₂ x B α) 
 Theorem 6.5). Let `f` be bounded below on the initial sublevel set and have a gradient that is
 Lipschitz there, let the steps satisfy the Wolfe conditions with `0 < c₁` and `c₂ < 1`, and let the
 steps `s = x (k + 1) - x k` and gradient changes `y = ∇ f (x (k + 1)) - ∇ f (x k)` satisfy
-`m ‖s‖² ≤ ⟪s, y⟫` and `‖y‖² ≤ M ⟪s, y⟫` with `m > 0`. Then `liminf ‖∇ f (x k)‖ = 0`: for every
-`ε > 0`, `‖∇ f (x k)‖ < ε` for infinitely many `k`. -/
+`m ‖s‖² ≤ ⟪s, y⟫` with `m > 0`. Then `liminf ‖∇ f (x k)‖ = 0`: for every `ε > 0`,
+`‖∇ f (x k)‖ < ε` for infinitely many `k`. The upper curvature bound `‖y‖² ≤ (L² / m) ⟪s, y⟫`
+follows from the Lipschitz bound. -/
 theorem frequently_norm_gradient_lt (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁ : 0 < c₁)
     (hc₂ : c₂ < 1) (hbdd : BddBelow (f '' {y | f y ≤ f (x 0)})) {L : ℝ≥0}
-    (hlip : LipschitzOnWith L (∇ f) {y | f y ≤ f (x 0)}) {m M : ℝ} (hm : 0 < m)
+    (hlip : LipschitzOnWith L (∇ f) {y | f y ≤ f (x 0)}) {m : ℝ} (hm : 0 < m)
     (hmk : ∀ k, m * ‖x (k + 1) - x k‖ ^ 2 ≤ ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ)
-    (hMk : ∀ k, ‖∇ f (x (k + 1)) - ∇ f (x k)‖ ^ 2 ≤
-      M * ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ) {ε : ℝ} (hε : 0 < ε) :
+    {ε : ℝ} (hε : 0 < ε) :
     ∃ᶠ k in atTop, ‖∇ f (x k)‖ < ε := by
   by_cases h0 : ∃ k, ∇ f (x k) = 0
   · -- A run that reaches a stationary point stays there.
@@ -290,13 +295,27 @@ theorem frequently_norm_gradient_lt (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hj
     simpa [hstay j, hk] using hε
   simp only [not_exists] at h0
+  have hp k := ((hrun.posDef hc₂ k).inner_bfgsDirection_neg (h0 k)).le
+  -- Sufficient decrease keeps the run in the initial sublevel set, where `∇ f` is Lipschitz.
+  have hanti : Antitone fun k ↦ f (x k) := antitone_nat_of_succ_le fun k ↦ by
+    obtain ⟨hα, hdec, -⟩ := isWolfeStep_iff.mp (hrun.wolfe k)
+    have := mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hc₁.le hα.le) (hp k)
+    rw [hrun.step k]
+    linarith
+  have hmem (k : ℕ) : x k ∈ {y | f y ≤ f (x 0)} := hanti (Nat.zero_le k)
+  -- Hence `‖y‖² ≤ L² ‖s‖² ≤ (L² / m) ⟪s, y⟫`.
+  have hMk (k : ℕ) : ‖∇ f (x (k + 1)) - ∇ f (x k)‖ ^ 2 ≤
+      (L ^ 2 / m : ℝ) * ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ :=
+    calc ‖∇ f (x (k + 1)) - ∇ f (x k)‖ ^ 2 ≤ ((L : ℝ) * ‖x (k + 1) - x k‖) ^ 2 :=
+          pow_le_pow_left₀ (norm_nonneg _) (hlip.norm_sub_le (hmem (k + 1)) (hmem k)) 2
+      _ = (L ^ 2 / m : ℝ) * (m * ‖x (k + 1) - x k‖ ^ 2) := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hmk k) (by positivity)
   obtain ⟨δ, hδ, hfreq⟩ := hrun.exists_frequently_le_inner_sq_div hc₂ h0 hm hmk hMk
   -- The terms `cos² θ k ‖∇ f (x k)‖²` of the Zoutendijk series tend to zero.
-  have hsum := summable_zoutendijk hc₁ hc₂ hbdd hlip
-    (fun k ↦ ((hrun.posDef hc₂ k).inner_bfgsDirection_neg (h0 k)).le) hrun.wolfe hrun.step
+  have hsum := summable_zoutendijk hc₁ hc₂ hbdd hlip hp hrun.wolfe hrun.step
   have hev := hsum.tendsto_atTop_zero.eventually (gt_mem_nhds (by positivity : 0 < δ * ε ^ 2))
   refine (hfreq.and_eventually hev).mono fun k ⟨hk, hk'⟩ ↦ ?_
-  have hp := (hrun.posDef hc₂ k).bfgsDirection_ne_zero (h0 k)
+  have hp := bfgsDirection_ne_zero (hrun.posDef hc₂ k).isUnit (h0 k)
   have hg2 : 0 < ‖∇ f (x k)‖ ^ 2 := by have := norm_pos_iff.2 (h0 k); positivity
   have hp2 : 0 < ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2 := by
     have := norm_pos_iff.2 hp; positivity
