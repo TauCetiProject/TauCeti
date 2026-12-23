@@ -29,8 +29,9 @@ No pivotal structure is assumed, so a full turn need not be the identity.
 
 * `CategoryTheory.ExactPairing.coevaluation_comp_corotate_comp_rotate_evaluation`: the
   compatibility with closing up.
-* `CategoryTheory.ExactPairing.corotate_corotate_corotate` and
-  `CategoryTheory.ExactPairing.rotate_rotate_rotate`: three rotations are the double mate.
+* `CategoryTheory.ExactPairing.corotate_corotate_corotate_eq_rightMate_rightMate` and
+  `CategoryTheory.ExactPairing.rotate_rotate_rotate_eq_leftMate_leftMate`: three rotations are
+  the double mate.
 
 ## References
 
@@ -160,9 +161,9 @@ theorem rightMate_tensor_eq_corotate (pX : ExactPairing X X') (pY : ExactPairing
 /-- **Three rotations are a full turn**: applied three times to `g : Z ⟶ X ⊗ Y`, the rotation gives
 the double right adjoint mate of `g`, for the tensor product pairings of `X ⊗ Y` with `Y' ⊗ X'` and
 of `Y' ⊗ X'` with `X'' ⊗ Y''`. -/
-theorem corotate_corotate_corotate (pX : ExactPairing X X') (pY : ExactPairing Y Y')
-    (pZ : ExactPairing Z Z') (pX' : ExactPairing X' X'') (pY' : ExactPairing Y' Y'')
-    (pZ' : ExactPairing Z' Z'') (g : Z ⟶ X ⊗ Y) :
+theorem corotate_corotate_corotate_eq_rightMate_rightMate (pX : ExactPairing X X')
+    (pY : ExactPairing Y Y') (pZ : ExactPairing Z Z') (pX' : ExactPairing X' X'')
+    (pY' : ExactPairing Y' Y'') (pZ' : ExactPairing Z' Z'') (g : Z ⟶ X ⊗ Y) :
     corotate pZ' pY' (corotate pY pX' (corotate pX pZ g)) =
       rightMate (tensor : ExactPairing (Y' ⊗ X') (X'' ⊗ Y'')) pZ'
         (rightMate pZ (tensor : ExactPairing (X ⊗ Y) (Y' ⊗ X')) g) := by
@@ -201,7 +202,7 @@ theorem leftMate_tensor_eq_rotate (pX : ExactPairing X' X) (pY : ExactPairing Y'
 /-- **Three rotations are a full turn**: applied three times to `f : X ⊗ Y ⟶ Z`, the rotation gives
 the double left adjoint mate of `f`, for the tensor product pairings of `Y' ⊗ X'` with `X ⊗ Y` and
 of `X'' ⊗ Y''` with `Y' ⊗ X'`. -/
-theorem rotate_rotate_rotate (pX : ExactPairing X' X) (pY : ExactPairing Y' Y)
+theorem rotate_rotate_rotate_eq_leftMate_leftMate (pX : ExactPairing X' X) (pY : ExactPairing Y' Y)
     (pZ : ExactPairing Z' Z) (pX' : ExactPairing X'' X') (pY' : ExactPairing Y'' Y')
     (pZ' : ExactPairing Z'' Z') (f : X ⊗ Y ⟶ Z) :
     rotate pZ' pY' (rotate pY pX' (rotate pX pZ f)) =
