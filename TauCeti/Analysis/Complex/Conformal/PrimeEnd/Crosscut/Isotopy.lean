@@ -12,6 +12,7 @@ public import TauCeti.Topology.JordanCurve.Basic
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 import TauCeti.Analysis.Complex.Conformal.PrimeEnd.Crosscut.Decomposition
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
+import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Homotopy.AmbientIsotopyConj
 import TauCeti.Topology.Homotopy.Isotopy.Alexander
 
@@ -47,55 +48,6 @@ public section
 open Function Metric Set Topology TauCeti
 open scoped unitInterval
 
-/-- Apply gluing by closed embeddings to the inclusions into two unions. -/
-private theorem exists_homeomorph_union_of_closed {X : Type*}
-    [TopologicalSpace X] {A₁ A₂ B₁ B₂ : Set X}
-    (hA₁ : IsClosed A₁) (hA₂ : IsClosed A₂) (hB₁ : IsClosed B₁) (hB₂ : IsClosed B₂)
-    (e₁ : A₁ ≃ₜ B₁) (e₂ : A₂ ≃ₜ B₂)
-    (h : ∀ u : A₁, ∀ v : A₂, (u : X) = (v : X) ↔ (e₁ u : X) = (e₂ v : X)) :
-    ∃ e : ↥(A₁ ∪ A₂) ≃ₜ ↥(B₁ ∪ B₂),
-      (∀ u : A₁, (e (inclusion subset_union_left u) : X) = e₁ u) ∧
-      (∀ v : A₂, (e (inclusion subset_union_right v) : X) = e₂ v) := by
-  have cover (S T : Set X) :
-      range (inclusion (subset_union_left : S ⊆ S ∪ T)) ∪
-        range (inclusion (subset_union_right : T ⊆ S ∪ T)) = univ := by
-    rw [range_inclusion, range_inclusion]
-    exact eq_univ_of_forall fun z ↦ z.property
-  have hi₁ : IsClosedEmbedding (inclusion (subset_union_left : A₁ ⊆ A₁ ∪ A₂)) :=
-    .inclusion _ (hA₁.preimage continuous_subtypeVal)
-  have hi₂ : IsClosedEmbedding (inclusion (subset_union_right : A₂ ⊆ A₁ ∪ A₂)) :=
-    .inclusion _ (hA₂.preimage continuous_subtypeVal)
-  have hj₁ : IsClosedEmbedding (inclusion (subset_union_left : B₁ ⊆ B₁ ∪ B₂) ∘ e₁) :=
-    (IsClosedEmbedding.inclusion _ (hB₁.preimage continuous_subtypeVal)).comp e₁.isClosedEmbedding
-  have hj₂ : IsClosedEmbedding (inclusion (subset_union_right : B₂ ⊆ B₁ ∪ B₂) ∘ e₂) :=
-    (IsClosedEmbedding.inclusion _ (hB₂.preimage continuous_subtypeVal)).comp e₂.isClosedEmbedding
-  let e := Homeomorph.ofIsClosedEmbeddings hi₁ hi₂ (cover A₁ A₂) hj₁ hj₂ (by
-    rw [e₁.surjective.range_comp, e₂.surjective.range_comp]
-    exact cover B₁ B₂) (fun u v ↦ by
-    rw [Subtype.ext_iff, Subtype.ext_iff]
-    exact h u v)
-  refine ⟨e, fun u ↦ ?_, fun v ↦ ?_⟩
-  · simp only [e, Homeomorph.ofIsClosedEmbeddings_apply_left]
-    rfl
-  · simp only [e, Homeomorph.ofIsClosedEmbeddings_apply_right]
-    rfl
-
-/-- Extend a prescribed boundary homeomorphism to the filled hulls. -/
-private theorem exists_homeomorph_filledHull_of_boundary {C₁ C₂ : Set ℂ}
-    (hC₁ : IsJordanCurve C₁) (φ : C₁ ≃ₜ C₂) :
-    ∃ e : filledHull C₁ ≃ₜ filledHull C₂,
-      ∀ u : C₁, (e (inclusion subset_filledHull u) : ℂ) = φ u := by
-  obtain ⟨g, hgS, -, hgD⟩ := hC₁.exists_homeomorph_image_sphere
-  let gS : sphere (0 : ℂ) 1 ≃ₜ C₁ := g.sets (by rw [← hgS, g.preimage_image])
-  obtain ⟨f, hfS, -, -, hfD⟩ := (gS.trans φ).exists_homeomorph_sphere_eq
-  let gD : closedBall (0 : ℂ) 1 ≃ₜ filledHull C₁ := g.sets (by rw [← hgD, g.preimage_image])
-  let fD : closedBall (0 : ℂ) 1 ≃ₜ filledHull C₂ := f.sets (by rw [← hfD, f.preimage_image])
-  refine ⟨gD.symm.trans fD, fun u ↦ ?_⟩
-  obtain ⟨w, rfl⟩ := gS.surjective u
-  have hw : gD (inclusion sphere_subset_closedBall w) = inclusion subset_filledHull (gS w) := rfl
-  rw [← hw, Homeomorph.trans_apply, gD.symm_apply_apply]
-  exact hfS w
-
 /-- Match the two crosscuts and fix a common frontier arc on a pair of closed halves. -/
 private theorem exists_homeomorph_filledHull_range_union_range
     {x y : ℂ} {α β δ : Path x y} {U : Set ℂ}
@@ -108,9 +60,8 @@ private theorem exists_homeomorph_filledHull_range_union_range
   let eβ := (β.continuous.isClosedEmbedding hβ.injective).isEmbedding.toHomeomorph
   let eαβ := eα.symm.trans eβ
   have heαβ (t : I) : (eαβ ⟨α t, mem_range_self t⟩ : ℂ) = β t := by
-    change (eβ (eα.symm (eα t)) : ℂ) = β t
-    rw [eα.symm_apply_apply]
-    rfl
+    simp only [eαβ, eα, eβ, Homeomorph.trans_apply, IsEmbedding.toHomeomorph_symm_apply,
+      IsEmbedding.toHomeomorph_apply_coe]
   have eq_on_common_endpoints {γ γ' : Path x y} (hγ : γ.IsCrosscut U) {t : I} {z : range δ}
       (hz : γ t = z) : γ' t = z := by
     have h : γ t ∈ ({x, y} : Set ℂ) := (hγ.range_inter_range_eq_pair hU hδ).subset
@@ -121,21 +72,23 @@ private theorem exists_homeomorph_filledHull_range_union_range
     · have h1 := hγ.injective (ht.trans γ.target.symm)
       simpa only [h1, Path.target] using hz
   have hglue (u : range α) (v : range δ) :
-      (u : ℂ) = (v : ℂ) ↔ (eαβ u : ℂ) = (v : ℂ) := by
-    obtain ⟨t, ht⟩ := u.property
-    rw [show u = ⟨α t, mem_range_self t⟩ from Subtype.ext ht.symm]
-    change α t = v ↔ (eαβ ⟨α t, mem_range_self t⟩ : ℂ) = v
-    rw [heαβ]
+      (u : ℂ) = (v : ℂ) ↔ (eαβ u : ℂ) = (Homeomorph.refl (range δ) v : ℂ) := by
+    obtain ⟨_, t, rfl⟩ := u
+    rw [heαβ, Homeomorph.refl_apply]
     exact ⟨eq_on_common_endpoints hα, eq_on_common_endpoints hβ⟩
   have hδc := (isCompact_range δ.continuous).isClosed
-  obtain ⟨φ, hφα, hφδ⟩ :=
-    exists_homeomorph_union_of_closed (isCompact_range α.continuous).isClosed hδc
-      (isCompact_range β.continuous).isClosed hδc eαβ (Homeomorph.refl _) hglue
-  obtain ⟨e, he⟩ := exists_homeomorph_filledHull_of_boundary hJ φ
-  refine ⟨e, fun t ↦ ?_, fun z ↦ ?_⟩
-  · exact (he ⟨α t, Or.inl (mem_range_self t)⟩).trans
-      ((hφα ⟨α t, mem_range_self t⟩).trans (heαβ t))
-  · exact (he ⟨z, Or.inr z.property⟩).trans (hφδ z)
+  let φ := Homeomorph.unionOfIsClosed (isCompact_range α.continuous).isClosed hδc
+    (isCompact_range β.continuous).isClosed hδc eαβ (Homeomorph.refl _) hglue
+  obtain ⟨e, he⟩ := φ.exists_homeomorph_filledHull_of_boundary hJ
+  refine ⟨e, fun t ↦ ?_, ?_⟩
+  · have ht := he (inclusion subset_union_left ⟨α t, mem_range_self t⟩)
+    simp only [φ, Homeomorph.unionOfIsClosed_apply_left, coe_inclusion, heαβ] at ht
+    simpa only [inclusion_mk] using ht
+  · rintro ⟨z, hz⟩
+    have hz' := he (inclusion subset_union_right ⟨z, hz⟩)
+    simp only [φ, Homeomorph.unionOfIsClosed_apply_right, coe_inclusion, Homeomorph.refl_apply,
+      id_eq] at hz'
+    simpa only [inclusion_mk] using hz'
 
 /-- Glue the corresponding pairs of closed halves to match the crosscuts in the whole disc. -/
 private theorem exists_homeomorph_closedBall_of_crosscuts {x y : ℂ} {α β : Path x y}
@@ -177,20 +130,29 @@ private theorem exists_homeomorph_closedBall_of_crosscuts {x y : ℂ} {α β : P
       have hv' : v = ⟨α t, subset_filledHull (Or.inl (mem_range_self t))⟩ :=
         e₂.injective (Subtype.ext ((ht.trans h).symm.trans (he₂α t).symm))
       rw [hu', hv']
-  obtain ⟨e, he₁, he₂⟩ := exists_homeomorph_union_of_closed
+  let e := Homeomorph.unionOfIsClosed
     hJα₁.isClosed.isClosed_filledHull hJα₂.isClosed.isClosed_filledHull
     hJβ₁.isClosed.isClosed_filledHull hJβ₂.isClosed.isClosed_filledHull e₁ e₂ hglue
   let f : closedBall (0 : ℂ) 1 ≃ₜ closedBall (0 : ℂ) 1 :=
-    ((Homeomorph.setCongr hUα.symm).trans e).trans (Homeomorph.setCongr hUβ)
+    ((Homeomorph.setCongr hUα).symm.trans e).trans (Homeomorph.setCongr hUβ)
+  have hf (z : ↥(filledHull (range α ∪ range δ₁) ∪ filledHull (range α ∪ range δ₂))) :
+      (f ⟨z, hUα.subset z.property⟩ : ℂ) = e z := by
+    unfold f
+    rw [← Homeomorph.setCongr_apply hUα z, Homeomorph.trans_apply, Homeomorph.trans_apply,
+      Homeomorph.symm_apply_apply, Homeomorph.setCongr_apply]
   refine ⟨f, fun z hz ↦ ?_, fun t ↦ ?_⟩
   · have hzS : (z : ℂ) ∈ range δ₁ ∪ range δ₂ := hS.symm ▸ mem_sphere_zero_iff_norm.mpr hz
     apply Subtype.ext
     rcases hzS with hz₁ | hz₂
-    · exact (he₁ ⟨z, subset_filledHull (Or.inr hz₁)⟩).trans (he₁δ ⟨z, hz₁⟩)
-    · exact (he₂ ⟨z, subset_filledHull (Or.inr hz₂)⟩).trans (he₂δ ⟨z, hz₂⟩)
+    · simpa only [e, Homeomorph.unionOfIsClosed_apply_left, coe_inclusion, he₁δ ⟨z, hz₁⟩] using
+        hf (inclusion subset_union_left ⟨z, subset_filledHull (Or.inr hz₁)⟩)
+    · simpa only [e, Homeomorph.unionOfIsClosed_apply_right, coe_inclusion, he₂δ ⟨z, hz₂⟩] using
+        hf (inclusion subset_union_right ⟨z, subset_filledHull (Or.inr hz₂)⟩)
   · have ht : α t ∈ filledHull (range α ∪ range δ₁) :=
       subset_filledHull (Or.inl (mem_range_self t))
-    exact ⟨hUα.subset (Or.inl ht), (he₁ ⟨α t, ht⟩).trans (he₁α t)⟩
+    refine ⟨hUα.subset (Or.inl ht), ?_⟩
+    simpa only [e, Homeomorph.unionOfIsClosed_apply_left, coe_inclusion, he₁α] using
+      hf (inclusion subset_union_left ⟨α t, ht⟩)
 
 namespace Path
 
@@ -245,20 +207,27 @@ theorem IsJordanCurve.exists_ambientIsotopy_filledHull_of_proper_arcs {C : Set �
     hB ▸ hq.map_homeomorph g.symm
   obtain ⟨Φ, hfix, hmatch⟩ := hpB.exists_ambientIsotopy_closedBall hqB
   let gD : closedBall (0 : ℂ) 1 ≃ₜ filledHull C := g.sets (by rw [← hgD, g.preimage_image])
+  have hgDcoe (z : closedBall (0 : ℂ) 1) : (gD z : ℂ) = g z := by
+    simp only [gD, Homeomorph.subtype_apply_coe]
+  have hgDsymm (z : filledHull C) : (gD.symm z : ℂ) = g.symm z := by
+    simp only [gD, Homeomorph.subtype_symm_apply_coe]
   refine ⟨Φ.transport gD, fun s z hz ↦ ?_, fun t ↦ ?_⟩
   · have hzS : (gD.symm z : ℂ) ∈ sphere (0 : ℂ) 1 := by
-      change g.symm (z : ℂ) ∈ sphere (0 : ℂ) 1
-      rwa [← mem_preimage, ← g.image_eq_preimage_symm, hgS]
+      rwa [hgDsymm, ← mem_preimage, ← g.image_eq_preimage_symm, hgS]
     rw [AmbientIsotopy.transport_apply, hfix s (gD.symm z) hzS, gD.apply_symm_apply]
   · obtain ⟨ht, h⟩ := hmatch t
-    change g.symm (α t) ∈ closedBall (0 : ℂ) 1 at ht
+    have hpmap : (p.map g.symm.continuous) t = g.symm (α t) := by
+      simp only [Path.map_coe, Function.comp_apply, p, Path.coe_mk_mk]
+    have hqmap : (q.map g.symm.continuous) t = g.symm (β t) := by
+      simp only [Path.map_coe, Function.comp_apply, q, Path.coe_mk_mk]
     have htD : α t ∈ filledHull C := by
-      rw [← hgD, g.image_eq_preimage_symm]
+      rw [← hgD, g.image_eq_preimage_symm, mem_preimage, ← hpmap]
       exact ht
+    have hin : gD.symm ⟨α t, htD⟩ = ⟨(p.map g.symm.continuous) t, ht⟩ := by
+      apply Subtype.ext
+      simpa only [hgDsymm, Subtype.coe_mk] using hpmap.symm
     refine ⟨htD, ?_⟩
-    rw [AmbientIsotopy.finalHomeomorph_transport]
-    change g (Φ.finalHomeomorph ⟨g.symm (α t), ht⟩ : ℂ) = β t
-    change (Φ.finalHomeomorph ⟨g.symm (α t), ht⟩ : ℂ) = g.symm (β t) at h
-    rw [h, g.apply_symm_apply]
+    rw [AmbientIsotopy.finalHomeomorph_transport, Homeomorph.trans_apply, Homeomorph.trans_apply,
+      hgDcoe, hin, h, hqmap, g.apply_symm_apply]
 
 end TauCeti
