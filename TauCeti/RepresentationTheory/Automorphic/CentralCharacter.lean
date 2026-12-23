@@ -37,7 +37,7 @@ character of a nonzero left `Γ`-invariant function.
 * `TauCeti.centralCharacterSubmodule Z χ`: the submodule of functions with central character `χ`.
 * `TauCeti.centralCharacterRepresentation χ hZ`: for central `Z`, the action of `G` by right
   translation on the functions with central character `χ`, the restriction of
-  `Representation.rightTranslation`.
+  `Representation.rightRegular`.
 
 ## Main statements
 
@@ -199,22 +199,22 @@ variable (χ) in
 the functions with central character `χ` by `(R(y) f)(g) = f (g * y)`. -/
 def centralCharacterRepresentation (hZ : Z ≤ Subgroup.center G) :
     Representation k G (centralCharacterSubmodule Z χ) :=
-  (Representation.rightTranslation k G k).subrepresentation (centralCharacterSubmodule Z χ)
+  (Representation.rightRegular k G k).subrepresentation (centralCharacterSubmodule Z χ)
     fun y ↦ by
-      simpa only [Representation.rightTranslation_eq_funLeft] using
+      simpa only [Representation.rightRegular_eq_funLeft] using
         centralCharacterSubmodule_le_comap_funLeft hZ y
 
 @[simp]
 theorem centralCharacterRepresentation_apply_coe (hZ : Z ≤ Subgroup.center G) (y : G)
     (f : centralCharacterSubmodule Z χ) (g : G) :
     (centralCharacterRepresentation χ hZ y f : G → k) g = (f : G → k) (g * y) :=
-  Representation.rightTranslation_apply y (f : G → k) g
+  Representation.rightRegular_apply y (f : G → k) g
 
 /-- The inclusion of the functions with central character `χ` into all functions intertwines
 `TauCeti.centralCharacterRepresentation` with right translation. -/
 theorem subtype_comp_centralCharacterRepresentation (hZ : Z ≤ Subgroup.center G) (y : G) :
     (centralCharacterSubmodule Z χ).subtype ∘ₗ centralCharacterRepresentation χ hZ y =
-      Representation.rightTranslation k G k y ∘ₗ (centralCharacterSubmodule Z χ).subtype := by
+      Representation.rightRegular k G k y ∘ₗ (centralCharacterSubmodule Z χ).subtype := by
   ext
   simp
 
@@ -329,8 +329,8 @@ theorem iSupIndep_centralCharacterSubmodule (Z : Subgroup G) :
   · exact fun _ ↦ disjoint_of_subsingleton
   have := NoZeroDivisors.to_isDomain k
   simpa only [centralCharacterSubmodule_eq_iInf_eigenspace, MonoidHom.comp_apply,
-    Subgroup.subtype_apply, Representation.rightTranslation_eq_funLeft] using
-    iSupIndep_iInf_eigenspace_unitHom (ρ := (Representation.rightTranslation k G k).comp Z.subtype)
+    Subgroup.subtype_apply, Representation.rightRegular_eq_funLeft] using
+    iSupIndep_iInf_eigenspace_unitHom (ρ := (Representation.rightRegular k G k).comp Z.subtype)
 
 /-- For central `Z`, a character `χ` is the central character of a nonzero left `Γ`-invariant
 function exactly when it is trivial on `Γ ∩ Z`. -/
