@@ -17,12 +17,12 @@ import TauCeti.Topology.Order.LeftRight
 
 For any right-continuous path on a conditionally complete linear order with closed rays, the
 first hit of an open set from any starting time `a` can be computed using any dense family of
-sampling times containing the times isolated on the right, that is, the greatest element if there
-is one and the times which have a successor. On a densely ordered time axis without greatest
-element, every dense family qualifies. When the time axis is second-countable and has the order
-topology, a countable such family exists, making open-set hitting times ambient-measurable for
-everywhere right-continuous processes and almost-everywhere measurable under almost-sure
-right-continuity.
+sampling times containing the times `t` isolated on the right, that is, those with `𝓝[>] t = ⊥`.
+If the time axis has the order topology, these are the greatest element if there is one and the
+times which have a successor, so that every dense family qualifies on a densely ordered axis
+without greatest element. When moreover the time axis is second-countable, a countable such family
+exists, making open-set hitting times ambient-measurable for everywhere right-continuous processes
+and almost-everywhere measurable under almost-sure right-continuity.
 
 For a continuous real path on nonnegative time, the first hit of a closed upper level is the
 supremum of the first strict hits of levels approaching it from below. Each strict hit can in
@@ -72,10 +72,11 @@ namespace IsRightContinuous
 open scoped Classical in
 /-- Hits of an open set from a starting time `a` by a right-continuous path `f` on a conditionally
 complete linear order with closed rays can be computed from any dense family of sampling times
-containing the times isolated on the right. This condition cannot be dropped: right-continuity at a
-time `t` isolated on the right, such as a greatest element, is vacuous, and a hit occurring only at
-`t` would be missed. On a densely ordered time axis without greatest element, no time is isolated on
-the right and every dense family satisfies it. -/
+containing the times `t` isolated on the right, that is, those with `𝓝[>] t = ⊥`. This condition
+cannot be dropped: right-continuity at such a time `t`, for instance a greatest element, is vacuous,
+and a hit occurring only at `t` would be missed. On a densely ordered time axis without greatest
+element and with the order topology, no time is isolated on the right and every dense family
+satisfies it. -/
 theorem hittingAfter_eq_iInf_of_isOpen {ι E κ : Type*} [ConditionallyCompleteLinearOrder ι]
     [TopologicalSpace ι] [ClosedIicTopology ι] [ClosedIciTopology ι] [TopologicalSpace E]
     {f : ι → E} (hf : IsRightContinuous f) {U : Set E} (hU : IsOpen U) {d : κ → ι}

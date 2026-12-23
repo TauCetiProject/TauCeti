@@ -402,26 +402,25 @@ theorem Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
     IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) U a) := by
   have hlt := hX.measurableSet_hittingAfter_lt_of_isOpen_of_isRightContinuous hrc hU a
   refine isStoppingTime_of_measurableSet_lt_of_isRightContinuous' hlt fun i hi ↦ ?_
-  -- At a time `i` isolated from the right, an entrance time equal to `i` is attained: the path
-  -- enters `U` at some time `u ≤ i`, since otherwise it would enter only from the successor of `i`.
-  have hattained {ω : Ω} (h : Function.hittingAfter (X · ω) U a = i) :
-      ∃ u, a ≤ u ∧ u ≤ i ∧ X u ω ∈ U := by
-    rcases nhdsGT_eq_bot_iff.1 hi with htop | ⟨b, hib⟩
-    · by_contra! hno
-      exact WithTop.coe_ne_top
-        (h.symm.trans (Function.hittingAfter_eq_top_iff.mpr fun u hau ↦ hno u hau (htop u)))
-    · obtain ⟨u, hu, hUu⟩ := Function.hittingAfter_lt_iff.1 (h ▸ WithTop.coe_lt_coe.2 hib.lt)
-      exact ⟨u, hu.1, hib.le_of_lt hu.2, hUu⟩
+  -- A time `i` isolated on the right is not a limit from the right, so an entrance time equal to
+  -- `i` is attained.
+  have hlim : ¬ Order.IsPredLimit i := fun h ↦
+    (nhdsGT_eq_bot_iff.1 hi).elim (fun htop ↦ h.not_isMax htop.isMax) fun ⟨_, hib⟩ ↦
+      h.isPredPrelimit _ hib
+  have hattained {ω : Ω} (h : Function.hittingAfter (X · ω) U a = i) : a ≤ i ∧ X i ω ∈ U := by
+    classical
+    rw [Function.hittingAfter_def] at h
+    split_ifs at h with hne
+    · obtain rfl := WithTop.coe_inj.1 h
+      exact csInf_mem_of_not_isPredLimit (s := {u | a ≤ u ∧ X u ω ∈ U}) hne
+        ⟨a, fun _ hu ↦ hu.1⟩ hlim
+    · exact absurd h.symm WithTop.coe_ne_top
   have heq : {ω | Function.hittingAfter (X · ω) U a = i} =
       {ω | Function.hittingAfter (X · ω) U a < i}ᶜ ∩ {ω | a ≤ i ∧ X i ω ∈ U} := by
     ext ω
     simp only [mem_ofPred_eq, mem_inter_iff, mem_compl_iff]
     constructor
-    · intro h
-      obtain ⟨u, hau, hui, hUu⟩ := hattained h
-      obtain rfl : u = i :=
-        hui.antisymm (WithTop.coe_le_coe.mp (h ▸ Function.hittingAfter_le_of_mem hau hUu))
-      exact ⟨h.not_lt, hau, hUu⟩
+    · exact fun h ↦ ⟨h.not_lt, hattained h⟩
     · rintro ⟨hlt, hai, hUi⟩
       exact le_antisymm (Function.hittingAfter_le_of_mem hai hUi) (not_lt.mp hlt)
   rw [heq]

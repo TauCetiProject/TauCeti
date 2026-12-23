@@ -237,15 +237,15 @@ theorem Dense.exists_mem_Ico_apply_mem {ι α : Type*} [LinearOrder ι] [Topolog
 right-continuous at `u`, then every neighbourhood `U` of `f u` contains `f x` for some `x ∈ D` with
 `u ≤ x`. Here `u` may be the greatest element. -/
 theorem Dense.exists_mem_Ici_apply_mem {ι α : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [ClosedIicTopology ι] [ClosedIciTopology ι] [TopologicalSpace α] {D : Set ι} (hD : Dense D)
+    [ClosedIicTopology ι] [TopologicalSpace α] {D : Set ι} (hD : Dense D)
     {f : ι → α} {u : ι} (hiso : 𝓝[>] u = ⊥ → u ∈ D)
     (hf : ContinuousWithinAt f (Ioi u) u) {U : Set α} (hU : U ∈ 𝓝 (f u)) :
     ∃ x ∈ D, x ∈ Ici u ∧ f x ∈ U := by
-  rcases isTop_or_exists_gt u with htop | ⟨v, huv⟩
-  · exact ⟨u, hiso (by rw [htop.isMax.Ioi_eq, nhdsWithin_empty]), self_mem_Ici,
-      mem_of_mem_nhds hU⟩
-  · obtain ⟨x, hxD, hx, hfx⟩ := hD.exists_mem_Ico_apply_mem hiso huv hf hU
-    exact ⟨x, hxD, hx.1, hfx⟩
+  obtain hu | _ := Filter.eq_or_neBot (𝓝[>] u)
+  · exact ⟨u, hiso hu, self_mem_Ici, mem_of_mem_nhds hU⟩
+  · obtain ⟨x, hxD, hx, hfx⟩ := ((hD.frequently_mem_nhdsWithin isOpen_Ioi).and_eventually
+      (Filter.inter_mem self_mem_nhdsWithin (hf hU))).exists
+    exact ⟨x, hxD, Ioi_subset_Ici_self hx, hfx⟩
 
 /-- Let `D` be a dense set containing every point of `[a, t)` which is isolated on the right, where
 `a ≤ t`. A function right-continuous on `[a, t)` visits an open set `U` somewhere in `[a, t]` if and
