@@ -25,7 +25,9 @@ symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial
 ## Main statements
 
 * `TauCeti.aeval_weilLift`: if `deg h ≤ g` and `x * y = q`, then the value of the Weil lift at `x`
-  is `x ^ g * h(x + y)`.
+  is `x ^ g * h(x + y)`; `TauCeti.eval_weilLift` is the form for `x`, `y` in the coefficient ring.
+* `TauCeti.weilLift_C`, `TauCeti.weilLift_one`, `TauCeti.weilLift_add`, `TauCeti.weilLift_C_mul`,
+  `TauCeti.weilLift_sum`: the Weil lift of a constant `a` is `a X ^ g`, and the Weil lift is linear.
 * `TauCeti.monic_weilLift`: if the coefficient of `X ^ g` in `h` is `1`, the Weil lift is monic.
 * `TauCeti.coeff_weilLift_add_natDegree`: if `deg h ≤ g`, the coefficient of `X ^ (g + deg h)`
   in the Weil lift is the leading coefficient of `h`.
@@ -35,7 +37,7 @@ symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial
 * `TauCeti.weilLift_mul`: if `deg h₁ ≤ g₁` and `deg h₂ ≤ g₂`, the Weil lift of `h₁ * h₂` in
   degree `g₁ + g₂` is the product of the Weil lifts.
 * `TauCeti.weilLift_multiset_prod_X_sub_C`: over a commutative ring, the Weil lift of
-  `∏ (X - u)` is `∏ (X ^ 2 - u X + q)`.
+  `∏ (X - u)` in degree `card s`, the number of factors, is `∏ (X ^ 2 - u X + q)`.
 
 ## References
 
@@ -67,11 +69,6 @@ theorem weilLift_def (q : R) (g : ℕ) (h : R[X]) :
 theorem weilLift_zero (q : R) (g : ℕ) : weilLift q g 0 = 0 := by
   simp [weilLift_def]
 
-/-- The Weil lift of `1` in degree `0` is `1`. -/
-@[simp]
-theorem weilLift_zero_one (q : R) : weilLift q 0 1 = 1 := by
-  simp [weilLift_def]
-
 /-- For `q = 0` and `deg h ≤ g`, the Weil lift is `X ^ g * h`. -/
 theorem weilLift_zero_left {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
     weilLift 0 g h = X ^ g * h := by
@@ -83,12 +80,20 @@ theorem weilLift_zero_left {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
     pow_add]
   ring
 
+/-- The Weil lift is additive. -/
+@[simp]
+theorem weilLift_add (q : R) (g : ℕ) (h₁ h₂ : R[X]) :
+    weilLift q g (h₁ + h₂) = weilLift q g h₁ + weilLift q g h₂ := by
+  simp only [weilLift_def, coeff_add, map_add, add_mul, sum_add_distrib]
+
 /-- A constant factor of `h` is a constant factor of its Weil lift. -/
+@[simp]
 theorem weilLift_C_mul (q : R) (g : ℕ) (c : R) (h : R[X]) :
     weilLift q g (C c * h) = C c * weilLift q g h := by
   simp only [weilLift_def, coeff_C_mul, map_mul, mul_sum, mul_assoc]
 
 /-- The Weil lift of a finite sum is the sum of the Weil lifts. -/
+@[simp]
 theorem weilLift_sum {ι : Type*} (q : R) (g : ℕ) (s : Finset ι) (h : ι → R[X]) :
     weilLift q g (∑ j ∈ s, h j) = ∑ j ∈ s, weilLift q g (h j) := by
   simp only [weilLift_def, finsetSum_coeff, map_sum, sum_mul]
@@ -101,6 +106,16 @@ theorem weilLift_monomial (q : R) {g i : ℕ} (hi : i ≤ g) (a : R) :
   · rw [coeff_monomial_same]
   · intro j _ hj
     rw [coeff_monomial_of_ne a hj, map_zero, zero_mul, zero_mul]
+
+/-- The Weil lift of a constant `a` is `a X ^ g`. -/
+@[simp]
+theorem weilLift_C (q : R) (g : ℕ) (a : R) : weilLift q g (C a) = C a * X ^ g := by
+  simpa using weilLift_monomial q (Nat.zero_le g) a
+
+/-- The Weil lift of `1` is `X ^ g`. -/
+@[simp]
+theorem weilLift_one (q : R) (g : ℕ) : weilLift q g 1 = X ^ g := by
+  rw [← C_1, weilLift_C, C_1, one_mul]
 
 /-- **The Weil lift is multiplicative** in the polynomial and the degree: for `deg h₁ ≤ g₁` and
 `deg h₂ ≤ g₂`, the Weil lift of `h₁ * h₂` in degree `g₁ + g₂` is the product of the two lifts. -/
@@ -134,6 +149,13 @@ theorem aeval_weilLift {A : Type*} [CommSemiring A] [Algebra R A] {q : R} {g : �
   rw [← hxy, pow_two x, ← mul_add, mul_pow, ← pow_sub_mul_pow x hi]
   ring
 
+/-- The form of `aeval_weilLift` in the coefficient ring: for `deg h ≤ g` and `x * y = q`, the Weil
+lift takes the value `x ^ g * h(x + y)` at `x`. -/
+theorem eval_weilLift {q : R} {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) {x y : R}
+    (hxy : x * y = q) : (weilLift q g h).eval x = x ^ g * h.eval (x + y) := by
+  rw [← coe_aeval_eq_eval x, ← coe_aeval_eq_eval (x + y)]
+  exact aeval_weilLift hg (by rw [hxy, Algebra.algebraMap_self, RingHom.id_apply])
+
 /-- **The constant term of the Weil lift** is `q ^ g` times the coefficient of `X ^ g` in `h`. -/
 @[simp]
 theorem coeff_zero_weilLift (q : R) (g : ℕ) (h : R[X]) :
@@ -160,7 +182,7 @@ theorem coeff_weilLift_add_natDegree (q : R) {g : ℕ} {h : R[X]} (hg : h.natDeg
       rw [← hdeg, (hA.pow _).coeff_natDegree]
     rw [show g + h.natDegree = h.natDegree * 2 + (g - h.natDegree) by omega, coeff_mul_X_pow,
       coeff_C_mul, htop, mul_one, coeff_natDegree]
-  intro i hi hne
+  intro i _ hne
   rcases lt_or_gt_of_ne hne with hlt | hlt
   · refine coeff_eq_zero_of_natDegree_lt <| (natDegree_mul_le_of_le
       ((natDegree_C_mul_le _ _).trans (hdeg i).le) (natDegree_X_pow_le _)).trans_lt ?_

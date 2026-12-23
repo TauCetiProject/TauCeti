@@ -15,9 +15,9 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 A symmetric polynomial `P` is the Weil lift `T ^ g * h(T + q / T)` of its real Weil polynomial `h`.
 This file compares the roots of `P` and of `h`, counted with multiplicity: the roots of `P`, sent
-to `α + q / α`, are the roots of `h`, each twice, and the multiplicity of a square root `s` of `q`
-in `P` is twice the multiplicity of `2 s` in `h`. No Weil condition on the absolute values of the
-roots is needed.
+to `α + q / α`, are the roots of `h`, each twice, and the multiplicity of a nonzero square root `s`
+of `q` in `P` is twice the multiplicity of `2 s` in `h`. No Weil condition on the absolute values
+of the roots is needed.
 
 ## Main statements
 
@@ -27,8 +27,6 @@ roots is needed.
   then `h` splits.
 * `TauCeti.rootMultiplicity_weilLift_of_sq_eq`: for a non-zero-divisor `s` with `s ^ 2 = q` and
   `deg h ≤ g`, the multiplicity of `s` in the Weil lift is twice that of `2 s` in `h`.
-* `TauCeti.IsWeilSymmetric.map_algebraMap_eq_weilLift`: over any commutative ring, a symmetric
-  integer polynomial is the Weil lift of its real Weil polynomial.
 * `TauCeti.IsWeilSymmetric.map_add_div_aroots`,
   `TauCeti.IsWeilSymmetric.count_aroots_of_sq_eq`: the two statements for a symmetric integer
   polynomial and its real Weil polynomial.
@@ -46,6 +44,14 @@ public section
 open Polynomial
 
 namespace TauCeti
+
+/-- A root `α` of `X ^ 2 - u X + q` with `q ≠ 0` is nonzero and satisfies `α + q / α = u`. -/
+private theorem ne_zero_and_add_div_eq_of_sq_sub_mul_add_eq_zero {F : Type*} [Field F] {q u α : F}
+    (hq : q ≠ 0) (hα : α ^ 2 - u * α + q = 0) : α ≠ 0 ∧ α + q / α = u := by
+  have hα0 : α ≠ 0 := fun H ↦ hq (by simpa [H] using hα)
+  refine ⟨hα0, ?_⟩
+  field_simp
+  linear_combination hα
 
 section Field
 
@@ -70,16 +76,12 @@ theorem splits_of_splits_weilLift (hg : h.natDegree ≤ g) (hs : (weilLift q g h
   obtain ⟨α, hα⟩ := IsAlgClosed.exists_root (X ^ 2 - C u * X + C (ι q)) fun H ↦ by
     rw [natDegree_eq_zero_iff_degree_le_zero.2 H.le] at hdeg
     exact two_ne_zero hdeg.symm
-  replace hα : α ^ 2 - u * α + ι q = 0 := by simpa using hα
-  have hα0 : α ≠ 0 := fun H ↦ hqι (by simpa [H] using hα)
-  have hu' : α + ι q / α = u := by
-    field_simp
-    linear_combination hα
+  obtain ⟨hα0, hu'⟩ : α ≠ 0 ∧ α + ι q / α = u :=
+    ne_zero_and_add_div_eq_of_sq_sub_mul_add_eq_zero hqι (by simpa using hα)
   have hroot : α ∈ ((weilLift q g h).map ι).roots := by
-    rw [mem_roots (Polynomial.map_ne_zero hW), IsRoot.def, map_weilLift, ← coe_aeval_eq_eval,
-      aeval_weilLift (R := AlgebraicClosure K) (q := ι q) (h := h.map ι)
-        (natDegree_map_le.trans hg) (y := ι q / α) (mul_div_cancel₀ _ hα0), hu',
-      coe_aeval_eq_eval, (isRoot_of_mem_roots hu).eq_zero, mul_zero]
+    rw [mem_roots (Polynomial.map_ne_zero hW), IsRoot.def, map_weilLift,
+      eval_weilLift (natDegree_map_le.trans hg) (y := ι q / α) (mul_div_cancel₀ _ hα0), hu',
+      (isRoot_of_mem_roots hu).eq_zero, mul_zero]
   rw [hs.roots_map, Multiset.mem_map] at hroot
   obtain ⟨a, -, rfl⟩ := hroot
   exact ⟨a + q / a, by rw [← hu', map_add, map_div₀]⟩
@@ -92,10 +94,8 @@ theorem map_add_div_roots_X_sq_sub_C_mul_X_add_C (hq : q ≠ 0) {u : K}
   rw [Multiset.eq_replicate, Multiset.card_map, ← hs.natDegree_eq_card_roots]
   refine ⟨hdeg, fun v hv ↦ ?_⟩
   obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.1 hv
-  replace hα : α ^ 2 - u * α + q = 0 := by simpa using isRoot_of_mem_roots hα
-  have hα0 : α ≠ 0 := fun H ↦ hq (by simpa [H] using hα)
-  field_simp
-  linear_combination hα
+  exact (ne_zero_and_add_div_eq_of_sq_sub_mul_add_eq_zero hq
+    (by simpa using isRoot_of_mem_roots hα)).2
 
 /-- **The roots of the Weil lift, sent to `α + q / α`, are the roots of `h`, each twice**, counted
 with multiplicity: over a field, for `q ≠ 0` and `deg h = g`, when the Weil lift splits. -/
@@ -155,8 +155,7 @@ theorem rootMultiplicity_weilLift_of_sq_eq {R : Type*} [CommRing R] {q s : R} {g
       rw [(monic_X_sub_C _).natDegree_pow, natDegree_X_sub_C, mul_one]
     rw [mul_comm, ← hlin, ← weilLift_mul q hpow hmk, ← hk, Nat.add_sub_cancel' (by omega)]
   have heval : (weilLift q (g - m) k).eval s ≠ 0 := by
-    rw [← coe_aeval_eq_eval, aeval_weilLift hmk (y := s) (by rw [← sq, hsq, Algebra.algebraMap_self,
-      RingHom.id_apply]), ← two_mul, coe_aeval_eq_eval]
+    rw [eval_weilLift hmk (y := s) (by rw [← sq, hsq]), ← two_mul]
     intro H
     exact hndvd (dvd_iff_isRoot.2 ((mul_left_mem_nonZeroDivisors_eq_zero_iff (pow_mem hs _)).1 H))
   have hW0 : weilLift q (g - m) k ≠ 0 := fun H ↦ heval (by rw [H, eval_zero])
@@ -165,14 +164,6 @@ theorem rootMultiplicity_weilLift_of_sq_eq {R : Type*} [CommRing R] {q s : R} {g
 namespace IsWeilSymmetric
 
 variable {q g : ℕ} {P : ℤ[X]}
-
-/-- Over any commutative ring `R`, the image of a symmetric `P` is the Weil lift of the image of its
-real Weil polynomial. -/
-theorem map_algebraMap_eq_weilLift (hP : IsWeilSymmetric q g P) (hq : 0 < q) (R : Type*)
-    [CommRing R] : P.map (algebraMap ℤ R) =
-      weilLift (q : R) g ((realWeilPolynomial q g P).map (algebraMap ℤ R)) := by
-  conv_lhs => rw [realWeilPolynomial_spec hq hP]
-  rw [map_weilLift, map_natCast]
 
 /-- **The roots of a symmetric `P`, sent to `α + q / α`, are the roots of its real Weil
 polynomial, each twice**, counted with multiplicity: in any field in which `q` and the leading
