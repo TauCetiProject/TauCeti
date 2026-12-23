@@ -30,6 +30,9 @@ conditioning on the terminal σ-algebra, which commutes with scalar multiplicati
   the extension is a `𝕜`-linear operator of norm at most `K`. It is uniquely characterized by
   agreement on finite tests and factorization through relative conditioning on the terminal
   σ-algebra, even among continuous real-linear operators.
+* `TauCeti.exists_Lp_extension_martingaleTransform_restrictScalars_of_iSup_eq`: for a filtration
+  that generates the σ-algebra of `Ω`, agreement on finite tests alone characterizes the extension
+  among continuous real-linear operators.
 
 ## References
 
@@ -142,5 +145,55 @@ theorem exists_Lp_extension_martingaleTransform_restrictScalars [NontriviallyNor
     T𝕜.opNorm_le_bound K.coe_nonneg fun u ↦ ?_, by simpa only [hcoe] using hlim⟩
   rw [hcoe]
   exact (T.le_opNorm u).trans (mul_le_mul_of_nonneg_right hnorm (norm_nonneg u))
+
+/-- **Extension of a transform with scalar-linear coefficients for a generating filtration.** Let
+the measure be σ-finite on every level of a filtration `ℱ` indexed by `ℤ` that generates the
+σ-algebra of `Ω`, let `1 < p < ∞`, and let `z`, `v` be `𝕜`-linear coefficient fields whose
+martingale transform satisfies `‖T g‖_p ≤ K ‖g b‖_p` on every finite test `g` on a window
+`[a, b]`. Then there is a continuous `𝕜`-linear operator `T` on `Lᵖ` such that
+
+* `T` agrees with the martingale transform on every finite test, even one that is only almost
+  everywhere constant outside its window;
+* every continuous real-linear operator that agrees with the martingale transform on finite tests
+  is `T` with its scalars restricted to `ℝ`;
+* `‖T‖ ≤ K`;
+* for every `u ∈ Lᵖ`, every family `f` of relative conditional expectations of `u` with respect to
+  the levels `ℱ j`, and every almost everywhere limit `c` of `f j` as `j → -∞`, the truncations
+  `z c + ∑_{a < j ≤ b} v j (f j - f (j - 1))` converge to `T u` in `Lᵖ` as `a → -∞` and `b → ∞`
+  independently. -/
+theorem exists_Lp_extension_martingaleTransform_restrictScalars_of_iSup_eq
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 Y] [Algebra ℝ 𝕜]
+    [IsScalarTower ℝ 𝕜 E] [IsScalarTower ℝ 𝕜 Y] {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y}
+    [SigmaFiniteFiltration μ ℱ] [CompleteSpace Y] [Fact (1 ≤ p)] (hgen : ⨆ j, ℱ j = m)
+    (hp : 1 < p) (hp_top : p ≠ ∞) {K : ℝ≥0}
+    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) p μ →
+      eLpNorm (martingaleTransform z v a g b) p μ ≤ K * eLpNorm (g b) p μ) :
+    ∃ T : Lp E p μ →L[𝕜] Lp Y p μ,
+      (∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+        (∀ j ≤ a, g j =ᵐ[μ] g a) → (∀ j, b ≤ j → g j =ᵐ[μ] g b) → ∀ u : Lp E p μ,
+        u =ᵐ[μ] g b → T u =ᵐ[μ] martingaleTransform z v a g b) ∧
+      (∀ S : Lp E p μ →L[ℝ] Lp Y p μ, (∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄,
+        MartingaleOnCover g ℱ μ → (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) →
+        ∀ u : Lp E p μ, u =ᵐ[μ] g b → S u =ᵐ[μ] martingaleTransform z v a g b) →
+        S = T.restrictScalars ℝ) ∧
+      ‖T‖ ≤ K ∧
+      ∀ (u : Lp E p μ) (f : ℤ → Ω → E), (∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j)) →
+        ∀ c : Ω → E, (∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) →
+        Tendsto (fun t : ℤ × ℤ ↦ eLpNorm (fun ω ↦ z ω (c ω) +
+          ∑ j ∈ Ioc t.1 t.2, v j ω (f j ω - f (j - 1) ω) - T u ω) p μ)
+          (atBot ×ˢ atTop) (𝓝 0) := by
+  obtain ⟨T, hagree, -, -, hnorm, hlim⟩ :=
+    exists_Lp_extension_martingaleTransform_restrictScalars hp hp_top hK
+  -- For a generating filtration, agreement on finite tests alone determines a real-linear
+  -- operator, and `T` with its scalars restricted to `ℝ` is one such operator.
+  obtain ⟨T₀, -, huniq, -, -⟩ :=
+    exists_Lp_extension_martingaleTransform_of_iSup_eq (z := fun ω ↦ (z ω).restrictScalars ℝ)
+      (v := fun j ω ↦ (v j ω).restrictScalars ℝ) hgen hp hp_top
+      (by simpa only [martingaleTransform_restrictScalars] using hK)
+  simp only [martingaleTransform_restrictScalars] at huniq
+  have hT : T.restrictScalars ℝ = T₀ := huniq _ fun _ _ hab _ hg hga hgb u hu ↦
+    hagree hab hg (fun j hj ↦ .of_eq (hga j hj)) (fun j hj ↦ .of_eq (hgb j hj)) u hu
+  exact ⟨T, hagree, fun S hS ↦ (huniq S hS).trans hT.symm, hnorm, hlim⟩
 
 end TauCeti
