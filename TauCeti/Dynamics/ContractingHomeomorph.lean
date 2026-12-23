@@ -10,8 +10,10 @@ public import TauCeti.Topology.Homeomorph.PreservingSet
 public import TauCeti.Topology.Spectral.LocallySpectral
 public import TauCeti.Topology.Spectral.Taut
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Maps.IsOpenMap
 import TauCeti.Topology.Spectral.Prespectral
+import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Topology.Spectral.Quotient
 
 /-!
@@ -23,7 +25,7 @@ neighbourhood of `X₀`, and every backward orbit starting outside `X₀` eventu
 quasi-compact open subset. On a taut locally spectral space such a homeomorphism behaves away from
 `X₀` like multiplication by `p` on `ℚ_[p] ∖ {0}`: `X₀` is closed, the powers of `γ` act freely and
 properly discontinuously on `X ∖ X₀`, and the orbit space of `X ∖ X₀` is spectral. If moreover the
-generalizations of each point form a chain, as they do in an analytic adic space, then the orbit map
+generalizations of each moved point form a chain, as they do in an analytic adic space, then the orbit map
 is a covering map.
 
 The results rest on a *trapping region*: a quasi-compact open neighbourhood `W` of `X₀` with
@@ -48,11 +50,12 @@ without the chain condition.
   point outside the fixed locus.
 * `Homeomorph.IsContractingToFixedPoints.properlyDiscontinuousSMul`: the powers of `γ` act properly
   discontinuously on the complement of the fixed locus.
-* `Homeomorph.IsContractingToFixedPoints.exists_isWanderingOpen`: if generalizations form chains,
-  every point outside the fixed locus has an open neighbourhood whose translates by the powers of
-  `γ` are pairwise disjoint.
-* `Homeomorph.IsContractingToFixedPoints.isQuotientCoveringMap`: if generalizations form chains, the
-  orbit map on the complement of the fixed locus is a covering map, hence a local homeomorphism.
+* `Homeomorph.IsContractingToFixedPoints.exists_isWanderingOpen`: every point outside the fixed
+  locus whose generalizations form a chain has an open neighbourhood whose translates by the powers
+  of `γ` are pairwise disjoint.
+* `Homeomorph.IsContractingToFixedPoints.isQuotientCoveringMap`: if the generalizations of each
+  moved point form a chain, the orbit map on the complement of the fixed locus is a covering map,
+  hence a local homeomorphism.
 * `Homeomorph.IsContractingToFixedPoints.spectralSpace_quotient`: the orbit space of the complement
   of the fixed locus is spectral.
 
@@ -116,16 +119,10 @@ theorem periodicPts_eq_fixedPoints [PrespectralSpace X] : periodicPts γ = fixed
 point. -/
 theorem zpow_apply_eq_self_iff [PrespectralSpace X] (hx : x ∉ fixedPoints γ) {n : ℤ} :
     (γ ^ n) x = x ↔ n = 0 := by
-  refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
-  have hnat {k : ℕ} (hk : (γ ^ k) x = x) : k = 0 := by
-    by_contra hk0
-    exact hx (hγ.periodicPts_eq_fixedPoints ▸
-      mk_mem_periodicPts (Nat.pos_of_ne_zero hk0) (by rwa [coe_pow] at hk))
-  obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg
-  · simpa using hnat (by simpa using h)
-  · have hk := congrArg (γ ^ (k : ℤ)) h
-    rw [← zpow_add_apply, add_neg_cancel, zpow_zero, one_apply, zpow_natCast] at hk
-    simpa using hnat hk.symm
+  have h := MulAction.zpow_smul_eq_iff_minimalPeriod_dvd (a := γ) (b := x) (n := n)
+  simp only [Homeomorph.smul_def] at h
+  rw [h, minimalPeriod_eq_zero_of_notMem_periodicPts (hγ.periodicPts_eq_fixedPoints ▸ hx),
+    Nat.cast_zero, zero_dvd_iff]
 
 /-! ### Trapping regions -/
 
@@ -161,21 +158,25 @@ theorem exists_isOpen_isCompact_mapsTo [PrespectralSpace X] :
       congr 1
       lia
 
-/-- If `W` is a trapping region of `γ` in a taut space, every quasi-compact set of moved points lies
-in `γ⁻ᵃ(W) ∖ F` for some `a`, where `F` is the closed set `γᵇ(closure W)` for some `b`. -/
-theorem exists_mapsTo_disjoint_image_closure [TautSpace X] (hWo : IsOpen W) (hWc : IsCompact W)
-    (hfW : fixedPoints γ ⊆ W) (hW : MapsTo γ W W) (hK : IsCompact K)
-    (hKf : Disjoint K (fixedPoints γ)) :
-    ∃ a b : ℕ, MapsTo γ^[a] K W ∧ IsClosed (γ^[b] '' closure W) ∧
-      Disjoint K (γ^[b] '' closure W) := by
+/-- If `W` is a trapping region of `γ`, some iterate of `γ` maps a given quasi-compact set into
+`W`. -/
+theorem exists_mapsTo_iterate (hWo : IsOpen W) (hfW : fixedPoints γ ⊆ W) (hW : MapsTo γ W W)
+    (hK : IsCompact K) : ∃ a : ℕ, MapsTo γ^[a] K W := by
   have hmono : Monotone fun n ↦ γ^[n] ⁻¹' W := monotone_nat_of_le_succ fun n x hx ↦ by
     rw [mem_preimage, iterate_succ_apply']
     exact hW hx
-  have habs {C : Set X} (hC : IsCompact C) : ∃ n, MapsTo γ^[n] C W :=
-    hC.elim_directed_cover (fun n ↦ γ^[n] ⁻¹' W) (fun n ↦ hWo.preimage (γ.continuous.iterate n))
-      (fun x _ ↦ mem_iUnion.2 (hγ.eventually_iterate_mem x hWo hfW).exists) hmono.directed_le
-  obtain ⟨a, ha⟩ := habs hK
-  obtain ⟨m, hm⟩ := habs (TautSpace.isCompact_closure_of_isOpen hWo hWc)
+  exact hK.elim_directed_cover (fun n ↦ γ^[n] ⁻¹' W)
+    (fun n ↦ hWo.preimage (γ.continuous.iterate n))
+    (fun x _ ↦ mem_iUnion.2 (hγ.eventually_iterate_mem x hWo hfW).exists) hmono.directed_le
+
+/-- If `W` is a trapping region of `γ` in a taut space, every quasi-compact set of moved points is
+disjoint from the closed set `γᵇ(closure W)` for some `b`. -/
+theorem exists_disjoint_image_closure [TautSpace X] (hWo : IsOpen W) (hWc : IsCompact W)
+    (hfW : fixedPoints γ ⊆ W) (hW : MapsTo γ W W) (hK : IsCompact K)
+    (hKf : Disjoint K (fixedPoints γ)) :
+    ∃ b : ℕ, IsClosed (γ^[b] '' closure W) ∧ Disjoint K (γ^[b] '' closure W) := by
+  obtain ⟨m, hm⟩ := hγ.exists_mapsTo_iterate hWo hfW hW
+    (TautSpace.isCompact_closure_of_isOpen hWo hWc)
   have hanti : Antitone fun n ↦ γ^[n] '' closure W := antitone_nat_of_succ_le fun n ↦ by
     rw [iterate_succ, image_comp]
     exact image_mono (hW.closure γ.continuous).image_subset
@@ -190,7 +191,7 @@ theorem exists_mapsTo_disjoint_image_closure [TautSpace X] (hWo : IsOpen W) (hWc
       rw [iterate_add_apply, (LeftInverse.iterate γ.symm_apply_apply n) _] at hn
       exact hn (hm hy)) (directed_of_isDirected_le fun _ _ h ↦
         compl_subset_compl.2 (hanti h))
-  exact ⟨a, b, ha, hclosed b, subset_compl_iff_disjoint_right.1 hb⟩
+  exact ⟨b, hclosed b, subset_compl_iff_disjoint_right.1 hb⟩
 
 /-! ### The fixed locus -/
 
@@ -199,7 +200,7 @@ points is closed. -/
 theorem isClosed_fixedPoints [PrespectralSpace X] [TautSpace X] : IsClosed (fixedPoints γ) := by
   obtain ⟨W, hWo, hWc, hfW, hW⟩ := hγ.exists_isOpen_isCompact_mapsTo
   refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun x hx ↦ ?_)
-  obtain ⟨-, b, -, hcl, hb⟩ := hγ.exists_mapsTo_disjoint_image_closure hWo hWc hfW hW
+  obtain ⟨b, hcl, hb⟩ := hγ.exists_disjoint_image_closure hWo hWc hfW hW
     isCompact_singleton (disjoint_singleton_left.2 hx)
   filter_upwards [hcl.isOpen_compl.mem_nhds (disjoint_singleton_left.1 hb)] with y hy hyf
   exact hy ⟨y, subset_closure (hfW hyf), (hyf.iterate b).eq⟩
@@ -209,25 +210,21 @@ fixed points is a spectral space. -/
 theorem spectralSpace_fixedPoints [TautSpace X] (hX : IsLocallySpectralSpace X) :
     SpectralSpace (fixedPoints γ) := by
   have := hX.prespectralSpace
-  obtain ⟨U, hfU, hUc⟩ := hγ.isCompact_fixedPoints.exists_isCompact_open_superset
-  have hU := U.isOpen.isOpenEmbedding_subtypeVal
-  have : SpectralSpace U := spectralSpace_iff_isLocallySpectralSpace.2
-    ⟨hU.isLocallySpectralSpace hX, isCompact_iff_compactSpace.1 hUc, .of_isOpenEmbedding hU⟩
-  have := isCompact_iff_compactSpace.1 hγ.isCompact_fixedPoints
-  have := (hγ.isClosed_fixedPoints.preimage (continuous_subtypeVal (p := (· ∈ U)))).spectralSpace
-  exact (IsEmbedding.subtypeVal.homeomorphOfSubsetRange fun x hx ↦ ⟨⟨x, hfU hx⟩, rfl⟩).symm
-    |>.isOpenEmbedding.spectralSpace
+  have := hX.quasiSober
+  have := hX.t0Space
+  exact hγ.isClosed_fixedPoints.isProConstructible.spectralSpace_of_isCompact
+    hγ.isCompact_fixedPoints
 
 /-! ### Proper discontinuity -/
 
 /-- Large iterates of a homeomorphism that is contracting to its fixed points move a quasi-compact
-set of moved points off any other such set. -/
+set off any quasi-compact set of moved points. -/
 theorem eventually_disjoint_image_iterate [PrespectralSpace X] [TautSpace X] (hK : IsCompact K)
-    (hL : IsCompact L) (hKf : Disjoint K (fixedPoints γ)) (hLf : Disjoint L (fixedPoints γ)) :
+    (hL : IsCompact L) (hLf : Disjoint L (fixedPoints γ)) :
     ∀ᶠ n in atTop, Disjoint (γ^[n] '' K) L := by
   obtain ⟨W, hWo, hWc, hfW, hW⟩ := hγ.exists_isOpen_isCompact_mapsTo
-  obtain ⟨a, -, ha, -⟩ := hγ.exists_mapsTo_disjoint_image_closure hWo hWc hfW hW hK hKf
-  obtain ⟨-, b, -, -, hb⟩ := hγ.exists_mapsTo_disjoint_image_closure hWo hWc hfW hW hL hLf
+  obtain ⟨a, ha⟩ := hγ.exists_mapsTo_iterate hWo hfW hW hK
+  obtain ⟨b, -, hb⟩ := hγ.exists_disjoint_image_closure hWo hWc hfW hW hL hLf
   filter_upwards [eventually_ge_atTop (b + a)] with n hn
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hn
   refine disjoint_left.2 (forall_mem_image.2 fun x hx hxL ↦ disjoint_left.1 hb hxL
@@ -242,7 +239,7 @@ theorem exists_isOpen_isCompact_eventually_disjoint [PrespectralSpace X] [TautSp
   obtain ⟨K, ⟨hKo, hKc⟩, hxK, hK⟩ := PrespectralSpace.isTopologicalBasis
     |>.exists_subset_of_mem_open (mem_compl hx) hγ.isClosed_fixedPoints.isOpen_compl
   have hKf : Disjoint K (fixedPoints γ) := subset_compl_iff_disjoint_right.1 hK
-  exact ⟨K, hKo, hKc, hxK, hγ.eventually_disjoint_image_iterate hKc hKc hKf hKf⟩
+  exact ⟨K, hKo, hKc, hxK, hγ.eventually_disjoint_image_iterate hKc hKc hKf⟩
 
 /-- **Proper discontinuity.** The powers of a homeomorphism of a taut prespectral space that is
 contracting to its fixed points act properly discontinuously on the complement of the fixed
@@ -252,13 +249,11 @@ theorem properlyDiscontinuousSMul [PrespectralSpace X] [TautSpace X] :
       ((fixedPoints γ)ᶜ : Set X) where
   finite_disjoint_inter_image {K L} hK hL := by
     let δ := γ.restrictComplFixedPoints
-    have hdisj (K : Set ((fixedPoints γ)ᶜ : Set X)) :
-        Disjoint (Subtype.val '' K) (fixedPoints γ) :=
-      disjoint_left.2 (forall_mem_image.2 fun x _ ↦ x.property)
     have key {K L : Set ((fixedPoints γ)ᶜ : Set X)} (hK : IsCompact K) (hL : IsCompact L) :
         ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ x ∈ K, (δ ^ (n : ℤ)) x ∉ L := by
       obtain ⟨N, hN⟩ := eventually_atTop.1 (hγ.eventually_disjoint_image_iterate
-        (hK.image continuous_subtypeVal) (hL.image continuous_subtypeVal) (hdisj K) (hdisj L))
+        (hK.image continuous_subtypeVal) (hL.image continuous_subtypeVal)
+        (disjoint_left.2 (forall_mem_image.2 fun x _ ↦ x.property)))
       refine ⟨N, fun n hn x hx hxL ↦ disjoint_left.1 (hN n hn)
         (mem_image_of_mem _ (mem_image_of_mem _ hx)) ⟨_, hxL, ?_⟩⟩
       rw [coe_restrictComplFixedPoints_zpow_apply, zpow_natCast, coe_pow]
@@ -280,17 +275,17 @@ theorem properlyDiscontinuousSMul [PrespectralSpace X] [TautSpace X] :
 
 /-! ### Wandering neighbourhoods and the orbit map -/
 
-/-- Suppose that the generalizations of each point of a taut locally spectral space form a chain. If
-`γ` is contracting to its fixed points, a moved point and its image under a positive iterate of `γ`
-have disjoint neighbourhoods. -/
+/-- If `γ` is a homeomorphism of a taut locally spectral space that is contracting to its fixed
+points, a moved point whose generalizations form a chain and its image under a positive iterate of
+`γ` have disjoint neighbourhoods. -/
 theorem disjoint_nhds_nhds_iterate [TautSpace X] (hX : IsLocallySpectralSpace X)
-    (hchain : ∀ x : X, IsChain (· ⤳ ·) {y | y ⤳ x}) (hx : x ∉ fixedPoints γ) {n : ℕ}
+    (hchain : IsChain (· ⤳ ·) {y | y ⤳ x}) (hx : x ∉ fixedPoints γ) {n : ℕ}
     (hn : 0 < n) : Disjoint (𝓝 x) (𝓝 (γ^[n] x)) := by
   have := hX.prespectralSpace
-  have hiter {g : X → X} (hg : Continuous g) {z : X} (hz : g z ⤳ z) (k : ℕ) : g^[k] z ⤳ z := by
-    induction k with
-    | zero => exact specializes_rfl
-    | succ k ih => exact iterate_succ_apply g k z ▸ (hz.map (hg.iterate k)).trans ih
+  -- continuous maps are monotone for the specialization preorder, where `a ≤ b` means `b ⤳ a`
+  have hiter {g : X → X} (hg : Continuous g) {z : X} (hz : g z ⤳ z) (k : ℕ) : g^[k] z ⤳ z :=
+    letI := specializationPreorder X
+    hg.specialization_monotone.monotone_iterate_of_le_map hz k.zero_le
   -- a common generalization `z` is comparable with `γ⁻ⁿ z`, which also generalizes `x`
   refine hX.disjoint_nhds_nhds_iff.2 fun z hz hzn ↦ ?_
   have hzf : z ∉ fixedPoints γ := fun h ↦ hx (hz.mem_closed hγ.isClosed_fixedPoints h)
@@ -300,7 +295,7 @@ theorem disjoint_nhds_nhds_iterate [TautSpace X] (hX : IsLocallySpectralSpace X)
       hzn.map (γ.symm.continuous.iterate n)
   have htend : Tendsto (n * ·) atTop atTop := tendsto_id.const_mul_atTop' hn
   -- either way, one of the two semi-orbits of `z` returns to every neighbourhood of `z`
-  obtain h | h := (hchain x).total hz hw
+  obtain h | h := hchain.total hz hw
   · obtain ⟨k, hk⟩ := (htend.eventually hK).exists
     refine disjoint_left.1 hk (mem_image_of_mem _ hzK) ?_
     rw [iterate_mul]
@@ -311,12 +306,12 @@ theorem disjoint_nhds_nhds_iterate [TautSpace X] (hX : IsLocallySpectralSpace X)
     rw [iterate_mul] at hk
     exact hk ((hiter (γ.symm.continuous.iterate n) h k).mem_open hKo hzK)
 
-/-- **Wandering neighbourhoods.** Suppose that the generalizations of each point of a taut locally
-spectral space form a chain. If `γ` is contracting to its fixed points, every point outside the
-fixed locus lies in a wandering open set of `γ`, that is, in an open set whose translates by the
-powers of `γ` are pairwise disjoint (`Homeomorph.isWanderingOpen_iff_pairwise_disjoint_zpow`). -/
+/-- **Wandering neighbourhoods.** If `γ` is a homeomorphism of a taut locally spectral space that is
+contracting to its fixed points, every moved point whose generalizations form a chain lies in a
+wandering open set of `γ`, that is, in an open set whose translates by the powers of `γ` are
+pairwise disjoint (`Homeomorph.isWanderingOpen_iff_pairwise_disjoint_zpow`). -/
 theorem exists_isWanderingOpen [TautSpace X] (hX : IsLocallySpectralSpace X)
-    (hchain : ∀ x : X, IsChain (· ⤳ ·) {y | y ⤳ x}) (hx : x ∉ fixedPoints γ) :
+    (hchain : IsChain (· ⤳ ·) {y | y ⤳ x}) (hx : x ∉ fixedPoints γ) :
     ∃ U, IsWanderingOpen γ U ∧ x ∈ U := by
   have := hX.prespectralSpace
   obtain ⟨K, hKo, -, hxK, hK⟩ := hγ.exists_isOpen_isCompact_eventually_disjoint hx
@@ -338,27 +333,27 @@ theorem exists_isWanderingOpen [TautSpace X] (hX : IsLocallySpectralSpace X)
   · exact hUd _ (inter_subset_left.trans interior_subset) n hnN hn
   · exact (hN n hnN).mono (image_mono inter_subset_right) inter_subset_right
 
-/-- If generalizations form chains, the non-wandering set of a homeomorphism of a taut locally
+/-- If the generalizations of each moved point form a chain, the non-wandering set of a homeomorphism of a taut locally
 spectral space that is contracting to its fixed points is the fixed locus. -/
 theorem nonwanderingSet_eq_fixedPoints [TautSpace X] (hX : IsLocallySpectralSpace X)
-    (hchain : ∀ x : X, IsChain (· ⤳ ·) {y | y ⤳ x}) : nonwanderingSet γ = fixedPoints γ :=
+    (hchain : ∀ x ∉ fixedPoints γ, IsChain (· ⤳ ·) {y | y ⤳ x}) : nonwanderingSet γ = fixedPoints γ :=
   Subset.antisymm (fun _ hx ↦ by_contra fun hxf ↦
-      notMem_nonwanderingSet_iff.2 (hγ.exists_isWanderingOpen hX hchain hxf) hx)
+      notMem_nonwanderingSet_iff.2 (hγ.exists_isWanderingOpen hX (hchain _ hxf) hxf) hx)
     fun _ hx ↦ hx.mem_nonwanderingSet
 
-/-- **The orbit map is a covering map.** Suppose that the generalizations of each point of a taut
-locally spectral space form a chain. If `γ` is contracting to its fixed points, the quotient map of
+/-- **The orbit map is a covering map.** Suppose that the generalizations of each moved point of
+a taut locally spectral space form a chain. If `γ` is contracting to its fixed points, the quotient map of
 the complement of the fixed locus by the powers of `γ` is a covering map, and in particular a local
 homeomorphism (`IsQuotientCoveringMap.isLocalHomeomorph`). -/
 theorem isQuotientCoveringMap [TautSpace X] (hX : IsLocallySpectralSpace X)
-    (hchain : ∀ x : X, IsChain (· ⤳ ·) {y | y ⤳ x}) :
+    (hchain : ∀ x ∉ fixedPoints γ, IsChain (· ⤳ ·) {y | y ⤳ x}) :
     IsQuotientCoveringMap
       (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers γ.restrictComplFixedPoints)
         ((fixedPoints γ)ᶜ : Set X)))
       (Subgroup.zpowers γ.restrictComplFixedPoints) := by
   refine isQuotientCoveringMap_quotientMk_of_nonwanderingSet_eq_empty _
     (eq_empty_of_forall_notMem fun x ↦ ?_)
-  obtain ⟨U, hU, hxU⟩ := hγ.exists_isWanderingOpen hX hchain x.property
+  obtain ⟨U, hU, hxU⟩ := hγ.exists_isWanderingOpen hX (hchain x x.property) x.property
   exact notMem_nonwanderingSet_iff.2 ⟨_, hU.preimage continuous_subtypeVal fun x ↦
     coe_restrictComplFixedPoints_apply γ x, hxU⟩
 
@@ -394,12 +389,9 @@ theorem compactSpace_quotient [PrespectralSpace X] :
   have hD : IsCompact (Subtype.val ⁻¹' (W \ γ '' W) : Set ((fixedPoints γ)ᶜ : Set X)) := by
     refine IsInducing.subtypeVal.isCompact_preimage' (hWc.diff (γ.isOpenMap _ hWo)) fun x hx ↦ ?_
     exact ⟨⟨x, fun hxf ↦ hx.2 ⟨x, hfW hxf, mem_fixedPoints_iff.1 hxf⟩⟩, rfl⟩
-  refine ⟨(hD.image continuous_quotient_mk').of_isClosed_subset isClosed_univ fun y _ ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := Quotient.exists_rep y
+  refine MulAction.compactSpace_orbitRelQuotient_of_isCompact hD fun x ↦ ?_
   obtain ⟨m, hm⟩ := hγ.exists_zpow_apply_mem_sdiff_image hWo hWc hfW x.property
-  exact ⟨(γ.restrictComplFixedPoints ^ m) x, by simpa using hm,
-    Quotient.sound (MulAction.orbitRel_apply.2 ⟨⟨_, m, rfl⟩, by
-      simp only [Subgroup.smul_def, Homeomorph.smul_def]⟩)⟩
+  exact ⟨⟨_, m, rfl⟩, by simpa [Subgroup.smul_def] using hm⟩
 
 /-- **The orbit space is spectral.** If `γ` is a homeomorphism of a taut locally spectral space that
 is contracting to its fixed points, then the orbit space of the complement of the fixed locus by the

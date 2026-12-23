@@ -163,7 +163,7 @@ example : IsCoveringMap (Quotient.mk (MulAction.orbitRel
     (Subgroup.zpowers (sierpinskiMulP p).restrictComplFixedPoints)
     ((fixedPoints (sierpinskiMulP p))ᶜ : Set (Prop × ℚ_[p])))) :=
   ((isContractingToFixedPoints_sierpinskiMulP p).isQuotientCoveringMap
-    (isLocallySpectralSpace_sierpinski_prod p) (isChain_sierpinski_prod p)).isCoveringMap
+    (isLocallySpectralSpace_sierpinski_prod p) fun q _ ↦ isChain_sierpinski_prod p q).isCoveringMap
 
 end Sierpinski
 

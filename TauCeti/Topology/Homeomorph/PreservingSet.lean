@@ -134,6 +134,17 @@ theorem coe_restrictComplFixedPoints_apply (f : X ≃ₜ X) (x : ((fixedPoints f
   rw [restrictComplFixedPoints, coe_restrictComplHomeomorph_apply]
 
 @[simp]
+theorem coe_restrictComplFixedPoints_symm_apply (f : X ≃ₜ X) (x : ((fixedPoints f)ᶜ : Set X)) :
+    (f.restrictComplFixedPoints.symm x : X) = f.symm x := by
+  rw [eq_comm, symm_apply_eq, ← coe_restrictComplFixedPoints_apply, apply_symm_apply]
+
+@[simp]
+theorem coe_restrictComplFixedPoints_iterate_apply (f : X ≃ₜ X) (n : ℕ)
+    (x : ((fixedPoints f)ᶜ : Set X)) :
+    (f.restrictComplFixedPoints^[n] x : X) = f^[n] x :=
+  Semiconj.iterate_right (f := Subtype.val) (coe_restrictComplFixedPoints_apply f) n x
+
+@[simp]
 theorem coe_restrictComplFixedPoints_zpow_apply (f : X ≃ₜ X) (n : ℤ)
     (x : ((fixedPoints f)ᶜ : Set X)) :
     ((f.restrictComplFixedPoints ^ n) x : X) = (f ^ n) x := by
