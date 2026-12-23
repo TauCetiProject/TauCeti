@@ -52,6 +52,8 @@ On the real line the condition need only be checked in the direction `1`: a conv
 
 ## Main results
 
+* `TauCeti.SelfConcordantOn.differentiableAt_fderiv_fderiv`: the second derivative of a
+  self-concordant function is differentiable on its domain.
 * `TauCeti.SelfConcordantOn.fderiv_fderiv_self_nonneg`: the second derivative of a
   self-concordant function is nonnegative in every direction;
   `TauCeti.SelfConcordantOn.iteratedFDeriv_two_self_nonneg` is the `iteratedFDeriv` form.
@@ -112,6 +114,12 @@ variable {f : E → ℝ} {U : Set E}
 /-- The domain of a self-concordant function is convex. -/
 theorem convex (hf : SelfConcordantOn f U) : Convex ℝ U :=
   hf.convexOn.1
+
+/-- The second derivative of a self-concordant function is differentiable on its domain. -/
+theorem differentiableAt_fderiv_fderiv (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) :
+    DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ f)) x :=
+  (((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds hx)).fderiv_right (m := 2)
+    (by norm_num)).hasFDerivAt_fderiv le_rfl).differentiableAt
 
 /-- The second derivative of a self-concordant function is nonnegative in every direction. -/
 theorem fderiv_fderiv_self_nonneg (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) (v : E) :
