@@ -47,6 +47,8 @@ A compact set meets only finitely many left cosets of an open subgroup
   compact they form a coinitial family in `OpenSubgroup G`.
 * `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
   can be tested on any open subgroup.
+* `Subgroup.continuous_iff_forall_continuous_mul_of_isOpen`: continuity of a map can be tested on
+  the right cosets of an open subgroup.
 * `MonoidHom.openSubgroupComapOrderIsoOfSurjective`: the correspondence theorem for a surjective
   homomorphism with open kernel, between the subgroups of its target and the open subgroups of its
   source containing the kernel.
@@ -196,6 +198,19 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
     exact h.isOpen_preimage _ (isOpen_discrete _)
 
 end OpenSubgroup
+
+/-- A map out of a group with an open subgroup `H` is continuous if and only if its restriction to
+each right coset `H * x`, read as a map on `H`, is continuous. -/
+theorem Subgroup.continuous_iff_forall_continuous_mul_of_isOpen {G X : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [TopologicalSpace X] {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) {f : G → X} :
+    Continuous f ↔ ∀ x : G, Continuous fun h : H ↦ f (h * x) := by
+  refine ⟨fun hf x ↦ hf.comp ((continuous_mul_const x).comp continuous_subtypeVal), fun hf ↦
+    continuous_iff_continuousAt.mpr fun x ↦ ?_⟩
+  have he : Topology.IsOpenEmbedding fun h : H ↦ (h : G) * x :=
+    (Homeomorph.mulRight x).isOpenEmbedding.comp hH.isOpenEmbedding_subtypeVal
+  have h₁ : ContinuousAt (fun h : H ↦ f (h * x)) 1 := (hf x).continuousAt
+  simpa using he.continuousAt_iff.mp h₁
 
 /-- When left translations on the source and target are continuous, a group homomorphism is
 continuous if and only if its restriction to an open subgroup is continuous. -/
