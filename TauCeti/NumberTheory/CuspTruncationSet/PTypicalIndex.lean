@@ -67,8 +67,8 @@ theorem pTypicalLength_cuspTruncationSet_eq_add_one_iff (hp : p ≠ 0) :
   have h (j : ℕ) : 0 < m * p ^ j := by positivity
   simp [pTypicalLength_eq_add_one_iff, h]
 
-/-- For `p ≠ 1`, if the prime-to-`p` part of `a` divides `m`, then `m * p ^ j` lies in `S(a,b,r)`
-for only finitely many `j`. Here `a` and `b` need not be coprime. -/
+/-- For positive `b` and `p ≠ 1`, if the prime-to-`p` part of `a` divides `m`, then `m * p ^ j` lies
+in `S(a,b,r)` for only finitely many `j`. Here `a` and `b` need not be coprime. -/
 theorem finite_setOf_mul_pow_mem_cuspTruncationSet (hb : 0 < b) (hp : p ≠ 1)
     (h : ordCompl[p] a ∣ m) (r : ℕ) : {j | m * p ^ j ∈ cuspTruncationSet a b r}.Finite := by
   obtain huniv | ⟨s, hs⟩ :=

@@ -128,6 +128,12 @@ theorem pTypicalLength_eq_zero_of_notMem (h : d ∉ S) : S.pTypicalLength p d = 
   pTypicalLength_eq_of_forall fun j ↦
     iff_of_false (fun hj ↦ h (S.mem_of_dvd hj (dvd_mul_right d _))) j.not_lt_zero
 
+/-- For `p = 1` every length is `0`: either all `j` satisfy `d * 1 ^ j ∈ S`, or none does. The
+priority puts this lemma before `pTypicalLength_self`, which would loop at `p = 1`. -/
+@[simp high]
+theorem pTypicalLength_one_left (S : TruncationSet) (d : ℕ) : S.pTypicalLength 1 d = 0 := by
+  by_cases h : d ∈ S <;> simp [pTypicalLength_def, h, Set.infinite_univ.ncard]
+
 /-- If `d * p ^ j ∈ S` for only finitely many `j`, the `p`-typical length of `S` at `d` is positive
 exactly when `d ∈ S`. -/
 theorem pTypicalLength_pos_iff (h : {j | d * p ^ j ∈ S}.Finite) :
@@ -186,9 +192,9 @@ theorem pTypicalLength_self (S : TruncationSet) (p : ℕ) :
     S.pTypicalLength p p = S.pTypicalLength p 1 - 1 := by
   simpa using S.pTypicalLength_pow p 1
 
-/-- Let `d` be not divisible by `p`, and suppose that the prime-to-`p` part of `n` divides `d`.
-Then removing the multiples of `n` from `S` cuts the `p`-typical length at `d` down to at most the
-exponent of `p` in `n`. -/
+/-- Suppose that `p` does not divide `d`, that `d * p ^ j ∈ S` for only finitely many `j`, and that
+the prime-to-`p` part of `n` divides `d`. Then removing the multiples of `n` from `S` replaces the
+`p`-typical length at `d` by its minimum with the exponent of `p` in `n`. -/
 theorem pTypicalLength_withoutMultiples_of_dvd (hd : ¬ p ∣ d)
     (hfin : {j | d * p ^ j ∈ S}.Finite) (h : ordCompl[p] n ∣ d) :
     (S.withoutMultiples {n}).pTypicalLength p d =
@@ -208,8 +214,8 @@ theorem pTypicalLength_withoutMultiples_of_dvd (hd : ¬ p ∣ d)
   · rw [← Nat.ordProj_mul_ordCompl_eq_self n p, mul_comm d]
     exact Nat.mul_dvd_mul (pow_dvd_pow p hj) h
 
-/-- If the prime-to-`p` part of `n` does not divide `d`, then removing the multiples of `n` from
-`S` does not change the `p`-typical length at `d`. -/
+/-- For a prime `p`, if the prime-to-`p` part of `n` does not divide `d`, then removing the
+multiples of `n` from `S` does not change the `p`-typical length at `d`. -/
 theorem pTypicalLength_withoutMultiples_of_not_dvd (hp : p.Prime) (h : ¬ ordCompl[p] n ∣ d) :
     (S.withoutMultiples {n}).pTypicalLength p d = S.pTypicalLength p d := by
   simp only [pTypicalLength_def, mem_withoutMultiples, Set.forall_mem_singleton]
@@ -242,8 +248,8 @@ theorem pTypicalLength_Ioc_eq_add_one_iff (hp : p ≠ 0) :
   have h (j : ℕ) : 0 < d * p ^ j := Nat.mul_pos hd (Nat.pow_pos (Nat.pos_of_ne_zero hp))
   simp [pTypicalLength_eq_add_one_iff, h]
 
-/-- Enlarging `{1, …, m}` by `m + 1` raises the `p`-typical length by one at a `d` for which
-`m + 1 = d * p ^ j` for some `j`. -/
+/-- For `p ≠ 1`, enlarging `{1, …, m}` by `m + 1` raises the `p`-typical length by one at a `d` for
+which `m + 1 = d * p ^ j` for some `j`. -/
 theorem pTypicalLength_Ioc_add_one_of_eq (hp : p ≠ 1) (h : d * p ^ j = m + 1) :
     (Ioc (m + 1)).pTypicalLength p d = (Ioc m).pTypicalLength p d + 1 := by
   obtain rfl | hp : p = 0 ∨ 1 < p := by omega
