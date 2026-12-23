@@ -19,6 +19,8 @@ The coordinate vectors are the differentials of its coordinate cocharacters.
 
 ## Main declarations
 
+* `characterDifferential`: the character lattice in the dual of the tangent space.
+* `characterDifferential_cocharacter`: the pairing of the two differentials.
 * `derivation_ext`: coordinate monomials determine tangent derivations, even in infinite rank.
 * `tangentLinearEquiv`: the coordinate equivalence over any commutative coefficient algebra.
 * `tangentBasis_apply`: the basis vectors are the coordinate-cocharacter differentials.
@@ -35,10 +37,14 @@ open TauCeti.Bialgebra
 
 noncomputable section
 
-variable {R B I : Type*} [CommRing R] [CommRing B] [Algebra R B]
+variable {R B I : Type*}
 
 local notation "A" => MonoidAlgebra R (Multiplicative (I →₀ ℤ))
 local notation "C" => CounitAlgebra R A B
+
+section
+
+variable [CommSemiring R] [Semiring B] [Algebra R B]
 
 private def monomialDerivative (d : Derivation R A C) : (I →₀ ℤ) →+ C where
   toFun m := d (MonoidAlgebra.single (Multiplicative.ofAdd m) 1)
@@ -53,6 +59,84 @@ private def monomialDerivative (d : Derivation R A C) : (I →₀ ℤ) →+ C wh
     -- Display its identical multiplication on `C` so that `one_mul` applies.
     change (1 : C) * d _ + (1 : C) * d _ = d _ + d _
     simp only [one_mul, add_comm]
+
+variable (R B) in
+/-- Differentiation at the identity takes the character with exponent vector `m` to a
+linear functional on the tangent space. It is additive in `m`, even in infinite rank. -/
+def characterDifferential : (I →₀ ℤ) →+ Module.Dual B (Derivation R A C) where
+  toFun m :=
+    { toFun := fun d ↦ CounitAlgebra.algEquivSelf R A B
+        (d (MonoidAlgebra.single (Multiplicative.ofAdd m) 1))
+      map_add' := fun _ _ ↦ (CounitAlgebra.algEquivSelf R A B).map_add _ _
+      map_smul' := fun b d ↦ algEquivSelf_derivation_smul_apply b d _ }
+  map_zero' := by
+    apply LinearMap.ext
+    intro d
+    change CounitAlgebra.algEquivSelf R A B (monomialDerivative d 0) = 0
+    rw [map_zero, map_zero]
+  map_add' m n := by
+    apply LinearMap.ext
+    intro d
+    change CounitAlgebra.algEquivSelf R A B (monomialDerivative d (m + n)) = _
+    rw [map_add, map_add]
+    rfl
+
+theorem characterDifferential_apply (m : I →₀ ℤ) (d : Derivation R A C) :
+    characterDifferential R B m d = CounitAlgebra.algEquivSelf R A B
+      (d (MonoidAlgebra.single (Multiplicative.ofAdd m) 1)) := by
+  rw [characterDifferential]
+  rfl
+
+private def tangentCoordinates : Derivation R A C →ₗ[B] (I → B) where
+  toFun d i := characterDifferential R B (Finsupp.single i 1) d
+  map_add' d e := funext fun i ↦ map_add (characterDifferential R B (Finsupp.single i 1)) d e
+  map_smul' b d := funext fun i ↦ map_smul (characterDifferential R B (Finsupp.single i 1)) b d
+
+private theorem tangentCoordinates_apply (d : Derivation R A C) (i : I) :
+    tangentCoordinates d i =
+      CounitAlgebra.algEquivSelf R A B
+        (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) :=
+  rfl
+
+end
+
+section
+
+variable [CommSemiring R] [Ring B] [Algebra R B]
+
+private theorem characterDifferential_of_map (φ : A →ₐc[R] LaurentPolynomial R)
+    (m : I →₀ ℤ) (a : ℤ)
+    (h : φ (MonoidAlgebra.single (Multiplicative.ofAdd m) 1) = LaurentPolynomial.T a) :
+    characterDifferential R B m (derivationComp φ
+      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)) = (a : B) := by
+  rw [characterDifferential_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
+    h, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
+  simp
+
+variable (R B) in
+/-- In characteristic zero, differentiation at the identity detects every character. -/
+theorem characterDifferential_injective [CharZero B] :
+    Function.Injective (characterDifferential R B (I := I)) := by
+  intro m n h
+  ext i
+  let l := FunLike.evalAddMonoidHom (I →₀ ℤ) i
+  let φ := (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toBialgHom.comp
+    (MonoidAlgebra.mapDomainBialgHom R l.toMultiplicative)
+  let d := derivationComp φ ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)
+  have hd (x : I →₀ ℤ) : characterDifferential R B x d = (x i : B) := by
+    apply characterDifferential_of_map φ x (x i)
+    simp only [φ, BialgHom.comp_apply, MonoidAlgebra.mapDomainBialgHom_single,
+      BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
+      AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
+      AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd]
+    rfl
+  have hm := hd m
+  rw [h, hd, Int.cast_inj] at hm
+  exact hm.symm
+
+end
+
+variable [CommRing R] [CommRing B] [Algebra R B]
 
 /-- A tangent derivation of a split torus is determined by its coordinate monomials.
 The index type need not be finite for this generator test. -/
@@ -78,17 +162,16 @@ theorem derivation_ext {d e : Derivation R A C}
       rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
     rw [hs, Derivation.map_smul, Derivation.map_smul, hm]
 
-private def tangentCoordinates : Derivation R A C →ₗ[B] (I → B) where
-  toFun d i :=
-    CounitAlgebra.algEquivSelf R A B
-      (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1))
-  map_add' _d _e := funext fun _i ↦ (CounitAlgebra.algEquivSelf R A B).map_add _ _
-  map_smul' b d := funext fun _i ↦ algEquivSelf_derivation_smul_apply b d _
-
-private theorem tangentCoordinates_apply (d : Derivation R A C) (i : I) :
-    tangentCoordinates d i =
-      CounitAlgebra.algEquivSelf R A B
-        (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) :=
+variable (R B) in
+/-- Pairing a character differential with a cocharacter differential gives the integral
+character–cocharacter pairing in the coefficient algebra. -/
+theorem characterDifferential_cocharacter (m : I →₀ ℤ) (l : (I →₀ ℤ) →+ ℤ) :
+    characterDifferential R B m (derivationCompLieHom
+      ((BialgHom.id R A).cocharacter l.toMultiplicative)
+      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)) = (l m : B) := by
+  rw [derivationCompLieHom_apply]
+  apply characterDifferential_of_map
+  rw [BialgHom.cocharacter_id_single]
   rfl
 
 private def coordinateDerivation (i : I) : Derivation R A C :=
@@ -99,18 +182,9 @@ private def coordinateDerivation (i : I) : Derivation R A C :=
 private theorem tangentCoordinates_coordinateDerivation [DecidableEq I] (i j : I) :
     tangentCoordinates (coordinateDerivation (R := R) (B := B) i) j =
       if i = j then 1 else 0 := by
-  rw [tangentCoordinates_apply]
-  simp only [coordinateDerivation, derivationCompLieHom_apply,
-    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgHom.cocharacter_id_single,
-    AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
-    FunLike.evalAddMonoidHom_apply]
-  rw [← LaurentPolynomial.T]
-  by_cases h : i = j
-  · subst j
-    simp only [Finsupp.single_eq_same, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T,
-      one_smul, ↓reduceIte]
-  · simp only [Finsupp.single_eq_of_ne h, LaurentPolynomial.T_zero,
-      Derivation.map_one_eq_zero, map_zero, h, ↓reduceIte]
+  change characterDifferential R B (Finsupp.single j 1) _ = _
+  rw [coordinateDerivation, characterDifferential_cocharacter]
+  simp [Finsupp.single_apply]
 
 private theorem tangentCoordinates_injective :
     Function.Injective (tangentCoordinates (R := R) (B := B) (I := I)) := by
@@ -176,6 +250,14 @@ theorem tangentBasis_apply [Finite I] (i : I) :
   rw [tangentLinearEquiv_apply]
   simpa only [coordinateDerivation, tangentCoordinates_apply, Pi.single_apply, eq_comm] using
     (tangentCoordinates_coordinateDerivation (R := R) (B := B) i j).symm
+
+variable (R B) in
+/-- In the tangent basis a character differential has the exponent vector as coordinates. -/
+@[simp]
+theorem characterDifferential_tangentBasis [Finite I] (m : I →₀ ℤ) (i : I) :
+    characterDifferential R B m (tangentBasis i) = (m i : B) := by
+  rw [tangentBasis_apply, characterDifferential_cocharacter]
+  rfl
 
 /-- Every tangent vector is the sum of its coordinate values times the coordinate
 cocharacter differentials. -/
