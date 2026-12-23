@@ -8,7 +8,7 @@ module
 import TauCeti.Algebra.BigOperators.ZPow
 public import Mathlib.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.Algebra.Order.Floor.BigOperators
+import Mathlib.Algebra.Order.Floor.BigOperators
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
