@@ -103,11 +103,8 @@ open scoped ENNReal
 
 namespace MeasureTheory.Lp
 
-local instance realScalarComm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] :
-    SMulCommClass ℝ 𝕜 E := by
-  have := ContinuousConstSMul.smulCommClass_real 𝕜 E
-  exact SMulCommClass.symm 𝕜 ℝ E
+attribute [local instance] ContinuousConstSMul.smulCommClass_real
+attribute [local instance 100] SMulCommClass.symm
 
 section LeftInvariant
 
@@ -132,6 +129,15 @@ theorem integrable_smul_leftTranslation (hp : p ≠ ∞) {h : G → 𝕜} (hh : 
   hh.smul_bdd_of_continuous ‖f‖ (continuous_leftTranslation_apply hp f) (.of_forall fun _ ↦
     (LinearIsometryEquiv.norm_map _ _).le)
 
+omit [NormedSpace ℝ E] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
+private theorem leftTranslation_bound (f : Lp E p μ) :
+    ∀ᵐ y ∂μ,
+      ‖(leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.toContinuousLinearMap f‖ ≤
+        1 * ‖f‖ :=
+  .of_forall fun y ↦ by
+    change ‖leftTranslation μ p 𝕜 (E := E) y f‖ ≤ 1 * ‖f‖
+    rw [LinearIsometryEquiv.norm_map, one_mul]
+
 variable (μ p) in
 /-- **Convolution** on a group `G` by an integrable kernel, as the bilinear map
 `L¹(G, μ; 𝕜) →L Lᵖ(G, μ; E) →L Lᵖ(G, μ; E)` sending `(h, f)` to the `Lᵖ`-valued Bochner
@@ -140,27 +146,33 @@ def convolutionL (hp : p ≠ ∞) : Lp 𝕜 1 μ →L[𝕜] Lp E p μ →L[𝕜]
   weightedStrongIntegralL1 (𝕜 := 𝕜) (E := Lp E p μ) (F := Lp E p μ)
     (fun y ↦ (leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.toContinuousLinearMap) μ
     (fun h f ↦ integrable_smul_leftTranslation hp (L1.integrable_coeFn h) f)
-    ⟨1, .of_forall fun y ↦ (leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.norm_toContinuousLinearMap_le⟩
+    ⟨1, zero_le_one, leftTranslation_bound⟩
 
 variable {hp : p ≠ ∞}
 
 /-- The convolution `h ⋆ f` is the `Lᵖ`-valued integral of the left translates of `f` weighted
 by `h`. -/
 theorem convolutionL_apply (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
-    convolutionL μ p hp h f = ∫ y, h y • leftTranslation μ p 𝕜 y f ∂μ :=
-  weightedStrongIntegralL1_apply _ μ _ _ h f
+    convolutionL μ p hp h f = ∫ y, h y • leftTranslation μ p 𝕜 y f ∂μ := by
+  rw [convolutionL]
+  exact weightedStrongIntegralL1_apply _ μ _ _ h f
 
 /-- The convolution of the `L¹` class of an integrable function `h` with `f`. -/
 theorem convolutionL_toL1 {h : G → 𝕜} (hh : Integrable h μ) (f : Lp E p μ) :
     convolutionL μ p hp (hh.toL1 h) f = ∫ y, h y • leftTranslation μ p 𝕜 y f ∂μ := by
+  rw [convolutionL]
   exact weightedStrongIntegralL1_toL1 _ μ _ _ hh f
 
 /-- **Young's inequality** for an `L¹` kernel: `‖h ⋆ f‖_p ≤ ‖h‖₁ ‖f‖_p`. -/
 theorem norm_convolutionL_apply_le (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
-    ‖convolutionL μ p hp h f‖ ≤ ‖h‖ * ‖f‖ :=
-  (convolutionL μ p hp h).le_of_opNorm_le (by
-    simpa [convolutionL] using norm_weightedStrongIntegralL1_le _ μ _
-      (.of_forall fun y ↦ (leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.norm_toContinuousLinearMap_le) h) f
+    ‖convolutionL μ p hp h f‖ ≤ ‖h‖ * ‖f‖ := by
+  have hnorm := norm_weightedStrongIntegralL1_le
+    (𝕜 := 𝕜) (E := Lp E p μ) (F := Lp E p μ)
+    (fun y ↦ (leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.toContinuousLinearMap) μ
+    (fun k v ↦ integrable_smul_leftTranslation hp (L1.integrable_coeFn k) v)
+    zero_le_one leftTranslation_bound h
+  rw [convolutionL]
+  exact ContinuousLinearMap.le_of_opNorm_le _ (hnorm.trans_eq (one_mul _)) f
 
 /-- Convolution has operator norm at most one as a bilinear map. -/
 theorem norm_convolutionL_le : ‖convolutionL (𝕜 := 𝕜) (E := E) μ p hp‖ ≤ 1 :=

@@ -108,11 +108,8 @@ open scoped InnerProductSpace Topology
 
 namespace TauCeti
 
-local instance realScalarComm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] :
-    SMulCommClass ℝ 𝕜 E := by
-  have := ContinuousConstSMul.smulCommClass_real 𝕜 E
-  exact SMulCommClass.symm 𝕜 ℝ E
+attribute [local instance] ContinuousConstSMul.smulCommClass_real
+attribute [local instance 100] SMulCommClass.symm
 
 section Action
 
@@ -152,7 +149,8 @@ noncomputable def _root_.ContRepresentation.integratedOperatorL1
     (G →₁[μ] 𝕜) →L[𝕜] E →L[𝕜] E :=
   TauCeti.weightedStrongIntegralL1 (fun g => π (.ofAdd g)) μ
     (fun f v => integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn f) v)
-    ⟨hbdd.choose, .of_forall fun g => hbdd.choose_spec (.ofAdd g)⟩
+    ⟨hbdd.choose, (norm_nonneg _).trans (hbdd.choose_spec (.ofAdd 0)),
+      fun v ↦ .of_forall fun g ↦ (π _).le_of_opNorm_le (hbdd.choose_spec (.ofAdd g)) v⟩
 
 variable {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
@@ -183,7 +181,8 @@ theorem _root_.ContRepresentation.norm_integratedOperatorL1_le {C : ℝ} (hC : �
     ‖π.integratedOperatorL1 hcont hbdd μ f‖ ≤ C * ‖f‖ := by
   rw [ContRepresentation.integratedOperatorL1]
   exact TauCeti.norm_weightedStrongIntegralL1_le _ _ _
-    (.of_forall fun g => hC (.ofAdd g)) f
+    ((norm_nonneg _).trans (hC (.ofAdd 0)))
+    (fun v ↦ .of_forall fun g ↦ (π _).le_of_opNorm_le (hC (.ofAdd g)) v) f
 
 end Normed
 
