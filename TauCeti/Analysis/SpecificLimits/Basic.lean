@@ -62,6 +62,8 @@ that holds only on it.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
+* `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
+  the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
   contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
 
@@ -329,6 +331,27 @@ theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [DivisionSemiring
   exact tendsto_nhdsWithin_iff.2 ⟨h0,
     (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
 
+open Topology in
+/-- For `0 ≤ c`, the quotient `(⌊c * n⌋₊ + 1) / n` tends to `c` as the natural number `n` tends
+to infinity. -/
+theorem tendsto_nat_floor_mul_add_one_div_atTop {R : Type*} [TopologicalSpace R] [Field R]
+    [LinearOrder R] [IsStrictOrderedRing R] [OrderTopology R] [FloorRing R] {c : R}
+    (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ ((⌊c * n⌋₊ + 1 : ℕ) : R) / n) atTop (𝓝 c) := by
+  have h := ((tendsto_nat_floor_mul_div_atTop hc).comp (tendsto_natCast_atTop_atTop (R := R))).add
+    (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := R)))
+  rw [add_zero] at h
+  refine h.congr fun n ↦ ?_
+  simp [add_div]
+
+open Topology in
+/-- The `ℝ≥0∞`-valued form of `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`. -/
+theorem tendsto_ennreal_nat_floor_mul_add_one_div_atTop {c : ℝ} (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ ((⌊c * n⌋₊ + 1 : ℕ) : ENNReal) / n) atTop (𝓝 (ENNReal.ofReal c)) := by
+  refine (ENNReal.tendsto_ofReal (tendsto_nat_floor_mul_add_one_div_atTop hc)).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hn), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_natCast]
 
 open Topology in
 /-- **Invariance and decay under a conditional contraction.** Let `u` be a nonnegative real

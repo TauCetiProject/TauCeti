@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 
 /-!
 # Hermitian spaces with an adelic frame over a CM field
@@ -115,6 +116,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
   `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
   u* J v` whenever `P* J P = D`.
+* `TauCeti.FramedHermitianSpace.gram_eq_of_frame_snd_eq`,
+  `TauCeti.FramedHermitianSpace.signs_eq_of_frame_eq`: the finite frame determines `J`, and the
+  frame determines the signs.
 * `TauCeti.FramedHermitianSpace.map_fst_inv_adelicFrame_mul_map`,
   `TauCeti.FramedHermitianSpace.map_snd_inv_adelicFrame_mul_map`: the components of `x⁻¹ ξ`, for a
   rational matrix `ξ`, are `x_∞⁻¹ ξ` and `x_f⁻¹ ξ`.
@@ -246,6 +250,28 @@ theorem star_inv_frame_snd :
       V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   (Matrix.mul_one _).symm.trans (Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
 
+/-- **The finite frame determines the Gram matrix**: spaces with the same finite frame, of any
+signs, have the same Gram matrix, since `x_f* J x_f = 1`. -/
+theorem gram_eq_of_frame_snd_eq {s' : ι → ℤˣ} {V : FramedHermitianSpace E s}
+    {V' : FramedHermitianSpace E s'} (h : V.frame.2 = V'.frame.2) : V.gram = V'.gram := by
+  have hJ := V.star_inv_frame_snd
+  rw [h, V'.star_inv_frame_snd] at hJ
+  exact Matrix.map_injective
+    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E))
+    (V'.frame.2.isUnit.mul_right_cancel hJ).symm
+
+/-- **The frame determines the signs**: spaces with the same frame have the same signs, since the
+finite frame determines the Gram matrix `J` and `x_∞* J x_∞ = diag(s)`. -/
+theorem signs_eq_of_frame_eq {s' : ι → ℤˣ} {V : FramedHermitianSpace E s}
+    {V' : FramedHermitianSpace E s'} (h : V.frame = V'.frame) : s = s' := by
+  have hd := V.star_mul_gram_mul_fst
+  rw [h, gram_eq_of_frame_snd_eq (congrArg Prod.snd h), V'.star_mul_gram_mul_fst] at hd
+  funext i
+  have hi : algebraMap E (InfiniteAdeleRing E) ((s' i : ℤ) : E) =
+      algebraMap E (InfiniteAdeleRing E) ((s i : ℤ) : E) := by
+    simpa only [map_intCast] using congrFun (diagonal_injective hd) i
+  exact (Units.ext (Int.cast_injective ((algebraMap E (InfiniteAdeleRing E)).injective hi))).symm
+
 /-- At the infinite places, `x⁻¹ J⁻¹ (x*)⁻¹ = diag(s)`: the inverse of the frame equation
 `x* J x = diag(s)`. -/
 theorem inv_frame_fst_mul_inv_gram_map_mul_inv_star :
@@ -302,9 +328,8 @@ theorem map_fst_inv_adelicFrame_mul_map {τ : Type*} (ξ : Matrix ι τ E) :
     (((V.adelicFrame⁻¹ : GL ι 𝔸[E]) : Matrix ι ι 𝔸[E]) * ξ.map (algebraMap E 𝔸[E])).map Prod.fst =
       ((V.frame.1⁻¹ : GL ι _) : Matrix ι ι _) * ξ.map (algebraMap E (InfiniteAdeleRing E)) := by
   have h_ξ : (ξ.map (algebraMap E 𝔸[E])).map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) =
-      ξ.map (algebraMap E (InfiniteAdeleRing E)) := Matrix.ext fun i j ↦ by
-    rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, RingHom.coe_fst,
-      AdeleRing.algebraMap_fst_def]
+      ξ.map (algebraMap E (InfiniteAdeleRing E)) :=
+    congrArg Prod.fst (GlobalNumberFields.prodEquiv_map_algebraMap ξ)
   rw [← RingHom.coe_fst, GeneralLinearGroup.map_val_inv_mul, map_fst_adelicFrame, h_ξ]
 
 /-- The finite component of `x⁻¹ ξ`, for a rational matrix `ξ`, is `x_f⁻¹ ξ`. -/
@@ -312,9 +337,8 @@ theorem map_snd_inv_adelicFrame_mul_map {τ : Type*} (ξ : Matrix ι τ E) :
     (((V.adelicFrame⁻¹ : GL ι 𝔸[E]) : Matrix ι ι 𝔸[E]) * ξ.map (algebraMap E 𝔸[E])).map Prod.snd =
       ((V.frame.2⁻¹ : GL ι _) : Matrix ι ι _) * ξ.map (algebraMap E 𝔸ᶠ[E]) := by
   have h_ξ : (ξ.map (algebraMap E 𝔸[E])).map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) =
-      ξ.map (algebraMap E 𝔸ᶠ[E]) := Matrix.ext fun i j ↦ by
-    rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, RingHom.coe_snd,
-      AdeleRing.algebraMap_snd_def]
+      ξ.map (algebraMap E 𝔸ᶠ[E]) :=
+    congrArg Prod.snd (GlobalNumberFields.prodEquiv_map_algebraMap ξ)
   rw [← RingHom.coe_snd, GeneralLinearGroup.map_val_inv_mul, map_snd_adelicFrame, h_ξ]
 
 /-! ### The Gram pairing -/
