@@ -28,26 +28,12 @@ coordinate-sum map, and proves that this coordinate model is isometric to the
 simple-root model `TauCeti.IntegralLattice.typeARootLattice n`, whose Gram matrix is the Cartan
 matrix `CartanMatrix.A n`.
 
-The Bourbaki simple roots are `αᵢ = eᵢ - eᵢ₊₁` for `0 ≤ i < n`, and their dot products are the
-entries of `CartanMatrix.A n`.  The coefficients of a vector in this basis are read off by the
-partial sums: pairing `αᵢ` with the indicator vector of the coordinates `0, …, k` gives `1` when
-`i = k` and `0` otherwise, while pairing it with the all-ones vector gives `0`.  Consequently
-
-```text
-x = ∑ₖ (x₀ + ⋯ + xₖ) αₖ        whenever x₀ + ⋯ + xₙ = 0,
-```
-
-because the difference of the two sides has every partial sum equal to zero, and a vector all of
-whose partial sums vanish is zero.  This identity shows at once that the simple roots form a
-rational basis of the hyperplane and that their integral span is exactly the set of integral
-vectors in it, since the partial sums of an integral vector are integers.
+This file uses the basis `TauCeti.zeroSumBasis` of consecutive coordinate differences from
+`TauCeti.LinearAlgebra.ZeroSum` over `ℚ`; its integral span consists of the integral vectors in
+the hyperplane because their partial sums are integers.
 
 ## Main declarations
 
-* `TauCeti.zeroSumSimpleRoot`: the simple root `eᵢ - eᵢ₊₁`.
-* `TauCeti.sum_smul_zeroSumSimpleRoot`: the partial-sum expansion of a vector of
-  coordinate sum zero in the simple roots.
-* `TauCeti.zeroSumBasis`: the simple roots as a rational basis of the hyperplane.
 * `TauCeti.IntegralLattice.zeroSumLattice`: the lattice `Aₙ` with the restricted dot product.
 * `TauCeti.IntegralLattice.mem_zeroSumLattice_carrier_iff`: its carrier consists exactly of the
   integral vectors of coordinate sum zero.

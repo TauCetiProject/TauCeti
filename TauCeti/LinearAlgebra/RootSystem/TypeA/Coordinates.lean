@@ -5,23 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Folding.EvenTypeA
-public import TauCeti.LinearAlgebra.ZeroSum
+public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
+public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.SimplyLaced
+public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.TypeA
+public import TauCeti.LinearAlgebra.ZeroSum
 
 /-!
-# Classical coordinates for the type-A orbit-sum fold
+# Classical coordinates for type-A root pairings
 
 For a numbered base of type `Aₘ`, the simple roots are carried to the adjacent coordinate
 vectors `eᵢ - eᵢ₊₁` by a linear equivalence with the sum-zero hyperplane. This equivalence
 preserves coroot evaluations in the dot-product normalization and carries the reversal of
-the simple chain to negated coordinate reversal. In even rank `m = 2n` the short fold axes
-become `eᵢ - e_{2n-i}`, and the existing interval description of the orbit sums gives the
-classical type-B roots in these actual coordinates.
+the simple chain to negated coordinate reversal.
 
 ## References
 
-* N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, plates I and II.
+* N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, plate I.
 -/
 
 public section
@@ -44,6 +44,14 @@ theorem coe_typeAWeightEquiv_root (i : Fin m) :
     (b.typeAWeightEquiv e (P.root (e i)) : Fin (m + 1) → R) = zeroSumSimpleRoot m i := by
   rw [← b.toWeightBasis_apply (e i), typeAWeightEquiv, Basis.equiv_apply, e.symm_apply_apply,
     coe_zeroSumBasis_apply]
+
+/-- The inverse coordinate equivalence sends consecutive differences to the numbered simple
+roots. -/
+@[simp]
+theorem typeAWeightEquiv_symm_zeroSumBasis (i : Fin m) :
+    (b.typeAWeightEquiv e).symm (zeroSumBasis m i) = P.root (e i) := by
+  rw [typeAWeightEquiv, Basis.equiv_symm, Basis.equiv_apply, _root_.Equiv.symm_symm,
+    toWeightBasis_apply]
 
 variable {b e} {σ : P.Aut}
 
@@ -141,14 +149,13 @@ theorem typeAWeightEquiv_dotProduct (hsl : b.cartanMatrix.IsSimplyLaced) (x y : 
       zeroSumSimpleRoot_dotProduct_zeroSumSimpleRoot, simplyLacedForm_apply_root,
       root_coroot'_eq_pairing]
     rw [← b.algebraMap_cartanMatrixIn_apply ℤ, ← Base.cartanMatrix, he, algebraMap_int_eq]
-    rfl
+    exact eq_intCast (Int.castRingHom R) _
   exact LinearMap.congr_fun₂ h x y
 
 include he in
 /-- The coordinate equivalence also transports every coroot functional to dot product with its
-root vector. Thus transporting the pairing along this map and its dual yields the classical
-root pairing on the sum-zero hyperplane. -/
-theorem typeAWeightEquiv_coroot' (i : ι) (x : M) :
+root vector. -/
+theorem typeAWeightEquiv_dotProduct_root (i : ι) (x : M) :
     (b.typeAWeightEquiv e x : Fin (m + 1) → R) ⬝ᵥ
       (b.typeAWeightEquiv e (P.root i) : Fin (m + 1) → R) = P.coroot' i x := by
   have hsl : b.cartanMatrix.IsSimplyLaced := by
@@ -161,112 +168,13 @@ theorem typeAWeightEquiv_coroot' (i : ι) (x : M) :
 
 include he in
 /-- In the root pairing transported onto the sum-zero hyperplane and its dual, the coroots
-are dot products against the corresponding root vectors. The based equivalence is the native
-`RootPairing.equivMapDual` with the coordinate map as its weight equivalence. -/
-theorem coroot_mapDual_typeAWeightEquiv (i : ι)
+are dot products against the corresponding root vectors. -/
+theorem mapDual_typeAWeightEquiv_coroot_apply (i : ι)
     (x : singleParityCheckCode R (Fin (m + 1))) :
     (P.mapDual (_root_.Equiv.refl ι) (b.typeAWeightEquiv e)).coroot i x =
       (x : Fin (m + 1) → R) ⬝ᵥ (b.typeAWeightEquiv e (P.root i) : Fin (m + 1) → R) := by
   obtain ⟨y, rfl⟩ := (b.typeAWeightEquiv e).surjective x
   rw [mapDual_coroot_apply, _root_.Equiv.refl_symm, _root_.Equiv.refl_apply,
-    LinearEquiv.symm_apply_apply, typeAWeightEquiv_coroot' he]
-
-end RootPairing.Base
-
-namespace RootPairing.Base
-
-open TauCeti Finset
-
-variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [P.IsRootSystem]
-  {b : P.Base} {σ : P.Aut} {n : ℕ} (e : Fin (2 * n) ≃ b.support)
-
-/-- The short axis of the even type-A fold in the sum-zero hyperplane is the difference of
-coordinate vectors at opposite letters. -/
-theorem coe_typeAWeightEquiv_typeAFoldAxis (i : Fin n) :
-    (b.typeAWeightEquiv e (b.typeAFoldAxis e i) : Fin (2 * n + 1) → R) =
-      Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)) 1 -
-        Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)).rev 1 := by
-  rw [typeAFoldAxis_eq_sum, map_sum, Submodule.coe_sum]
-  simp only [apply_ite, map_zero, coe_typeAWeightEquiv_root, Submodule.coe_zero]
-  let a : Fin (2 * n + 1) := i.castLE (by omega)
-  have ha : a ≤ a.rev := by simp [a, Fin.le_def, Fin.val_rev]; omega
-  simpa only [a, Fin.val_castLE, Fin.val_rev, Nat.succ_sub_succ_eq_sub] using
-    sum_ite_zeroSumSimpleRoot (R := R) (2 * n) ha
-
-/-- The simple orbit sums in classical coordinates are consecutive differences of the short axes,
-with the last axis itself as the last simple root. -/
-theorem coe_typeAWeightEquiv_orbitSum_simple [Finite ι]
-    (hrev : ∀ i, σ.indexEquiv (e i) = e i.rev) (i : Fin n) :
-    let f (j : Fin n) : Fin (2 * n + 1) → R :=
-      Pi.single (j.castLE (by omega : n ≤ 2 * n + 1)) 1 -
-        Pi.single (j.castLE (by omega : n ≤ 2 * n + 1)).rev 1
-    (b.typeAWeightEquiv e (P.orbitSum σ (e (i.castLE (by omega)))) : Fin (2 * n + 1) → R) =
-      if h : i.val + 1 < n then f i - f ⟨i.val + 1, h⟩ else f i := by
-  dsimp only
-  rw [orbitSum_simple_of_evenTypeA hrev]
-  split <;> simp only [map_sub, Submodule.coe_sub, coe_typeAWeightEquiv_typeAFoldAxis]
-
-variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] [IsDomain R] [CharZero R]
-  (hrev : ∀ i, σ.indexEquiv (e i) = e i.rev)
-  (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.A (2 * n) i j)
-
-include hrev he in
-/-- The positive orbit sums in classical coordinates are exactly the short axes `fᵢ`, and
-`fᵢ ± fⱼ` for `i < j`. Each displayed vector has a positive root lift. -/
-theorem exists_isPos_orbitSum_eq_iff_typeAWeightEquiv {x : M} :
-    (∃ r, b.IsPos r ∧ P.orbitSum σ r = x) ↔
-      let f (i : Fin n) : Fin (2 * n + 1) → R :=
-        Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)) 1 -
-          Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)).rev 1
-      ∃ i, (b.typeAWeightEquiv e x : Fin (2 * n + 1) → R) = f i ∨ ∃ j, i < j ∧
-        ((b.typeAWeightEquiv e x : Fin (2 * n + 1) → R) = f i - f j ∨
-          (b.typeAWeightEquiv e x : Fin (2 * n + 1) → R) = f i + f j) := by
-  let E := (singleParityCheckCode R (Fin (2 * n + 1))).subtype.comp
-    (b.typeAWeightEquiv e).toLinearMap
-  have hE : Function.Injective E := Subtype.val_injective.comp (b.typeAWeightEquiv e).injective
-  have haxis (i : Fin n) : E (b.typeAFoldAxis e i) =
-      Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)) 1 -
-        Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)).rev 1 :=
-    coe_typeAWeightEquiv_typeAFoldAxis e i
-  have hcoe (v : M) : (b.typeAWeightEquiv e v : Fin (2 * n + 1) → R) = E v := rfl
-  dsimp only
-  rw [Base.exists_isPos_orbitSum_eq_iff_of_evenTypeA hrev he]
-  simp only [hcoe, ← haxis, ← map_sub E, ← map_add E, hE.eq_iff]
-
-include hrev he in
-/-- In classical coordinates on the hyperplane of `2n + 1` letters, the distinct orbit sums
-under reversal are precisely the vectors `±fᵢ`, `±(fᵢ - fⱼ)` and `±(fᵢ + fⱼ)` for `i < j`, where
-`fᵢ = eᵢ - e_{2n-i}`. -/
-theorem mem_foldedIndices_iff_typeAWeightEquiv {x : M} :
-    x ∈ P.foldedIndices σ ↔
-      let f (i : Fin n) : Fin (2 * n + 1) → R :=
-        Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)) 1 -
-        Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)).rev 1
-      ∃ y, ((b.typeAWeightEquiv e x : Fin (2 * n + 1) → R) = y ∨
-        (b.typeAWeightEquiv e x : Fin (2 * n + 1) → R) = -y) ∧
-        ∃ i, y = f i ∨ ∃ j, i < j ∧ (y = f i - f j ∨ y = f i + f j) := by
-  let E := (singleParityCheckCode R (Fin (2 * n + 1))).subtype.comp
-    (b.typeAWeightEquiv e).toLinearMap
-  have hE : Function.Injective E := Subtype.val_injective.comp (b.typeAWeightEquiv e).injective
-  have haxis (i : Fin n) : E (b.typeAFoldAxis e i) =
-      Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)) 1 -
-        Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)).rev 1 :=
-    coe_typeAWeightEquiv_typeAFoldAxis e i
-  have hcoe (v : M) : (b.typeAWeightEquiv e v : Fin (2 * n + 1) → R) = E v := rfl
-  have hsign (v : M) : E x = E v ∨ E x = -E v ↔ x = v ∨ x = -v := by
-    rw [← map_neg, hE.eq_iff, hE.eq_iff]
-  dsimp only
-  rw [RootPairing.mem_foldedIndices_iff_of_evenTypeA hrev he]
-  simp only [hcoe, ← haxis, ← map_sub E, ← map_add E]
-  constructor
-  · rintro ⟨y, hxy, i, rfl | ⟨j, hij, rfl | rfl⟩⟩
-    · exact ⟨_, (hsign _).mpr hxy, i, Or.inl rfl⟩
-    · exact ⟨_, (hsign _).mpr hxy, i, Or.inr ⟨j, hij, Or.inl rfl⟩⟩
-    · exact ⟨_, (hsign _).mpr hxy, i, Or.inr ⟨j, hij, Or.inr rfl⟩⟩
-  · rintro ⟨y, hxy, i, rfl | ⟨j, hij, rfl | rfl⟩⟩
-    · exact ⟨_, (hsign _).mp hxy, i, Or.inl rfl⟩
-    · exact ⟨_, (hsign _).mp hxy, i, Or.inr ⟨j, hij, Or.inl rfl⟩⟩
-    · exact ⟨_, (hsign _).mp hxy, i, Or.inr ⟨j, hij, Or.inr rfl⟩⟩
+    LinearEquiv.symm_apply_apply, typeAWeightEquiv_dotProduct_root he]
 
 end RootPairing.Base
