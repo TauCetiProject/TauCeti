@@ -109,8 +109,7 @@ theorem finiteDimensional_formsOfTypeOfLevel_of_definite {s : ι → ℤˣ}
     (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) :
     FiniteDimensional ℂ (V.formsOfTypeOfLevel μ e K) :=
   V.finiteDimensional_formsOfTypeOfLevel_of_decay he K 1 fun F _ g ↦ by
-    -- The height is the reciprocal first minimum of a definite space, so it is one.
-    rw [height_def, firstMinimum_eq_one_of_forall_eq _ hs, inv_one, mul_one, mul_one]
+    rw [V.height_eq_one_of_forall_eq hs, mul_one, mul_one]
     exact F.val.norm_coe_le_norm g
 
 end FramedHermitianSpace

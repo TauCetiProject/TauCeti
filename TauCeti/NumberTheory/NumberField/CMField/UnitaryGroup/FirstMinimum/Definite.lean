@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
-import Mathlib.NumberTheory.NumberField.House
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 
 /-!
@@ -20,11 +18,25 @@ for instance `(1, …, 1)`. Its truncated first minimum is one
 value at least one. At the corresponding infinite place it is bounded by the squared length of
 the archimedean coordinates of `y`, so `y` has length at least one.
 
-In particular the standard space has first minimum one
-(`TauCeti.FramedHermitianSpace.firstMinimum_standard`), and the height of a definite space is
-constant equal to one (`TauCeti.FramedHermitianSpace.height_eq_one_of_definite`). So a function on
-the adelic unitary group of a definite space decays rapidly exactly when it is bounded
-(`TauCeti.FramedHermitianSpace.hasRapidDecay_iff_of_definite`).
+Consequently the height of such a space is constant equal to one
+(`TauCeti.FramedHermitianSpace.height_eq_one_of_forall_eq`), so a function on its adelic unitary
+group decays rapidly exactly when it is bounded
+(`TauCeti.FramedHermitianSpace.hasRapidDecay_iff_of_forall_eq`). The case of signs `(1, …, 1)` is
+recorded separately, and the standard space has first minimum one.
+
+## Main results
+
+* `TauCeti.FramedHermitianSpace.firstMinimum_eq_one_of_forall_eq`: a space whose signs are all
+  equal has truncated first minimum one.
+* `TauCeti.FramedHermitianSpace.height_eq_one_of_forall_eq`: its height is constant equal to one.
+* `TauCeti.FramedHermitianSpace.hasRapidDecay_iff_of_forall_eq`: a function on its adelic unitary
+  group decays rapidly exactly when it is bounded.
+* `TauCeti.FramedHermitianSpace.firstMinimum_eq_one_of_definite`,
+  `TauCeti.FramedHermitianSpace.height_eq_one_of_definite`,
+  `TauCeti.FramedHermitianSpace.hasRapidDecay_iff_of_definite`: the special cases for signs
+  `(1, …, 1)`; `TauCeti.FramedHermitianSpace.firstMinimum_standard` for the standard space.
+
+## Attribution
 
 This is `New.Space.one_le_firstMinimum` in `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
 of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/blob/bc0e48a9c6/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean)
@@ -59,17 +71,10 @@ theorem firstMinimum_eq_one_of_forall_eq {s : ι → ℤˣ} (V : FramedHermitian
       ← vectorLength_def] at h
     have hu : ((u : ℤ) : ℝ) ≠ 0 := by simp
     exact mul_ne_zero two_ne_zero (mul_ne_zero hu (pow_pos hlen 2).ne') h.symm
-  obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm
-    (α := ⟨_, V.isIntegral_star_dotProduct_gram_mulVec hy hy⟩)
-    (fun h ↦ ha₀ (congrArg Subtype.val h))
-  -- The coercion of `⟨a, _⟩ : 𝓞 E` to `E` is `a` by definition.
-  replace hσ : 1 ≤ ‖σ (star y ⬝ᵥ V.gram *ᵥ y)‖ := hσ
-  have hw := V.infinitePlace_gram_le (InfinitePlace.mk σ) y y
-  rw [InfinitePlace.apply] at hw
-  have hloc := V.norm_archCoordsAt_le_vectorLength (InfinitePlace.mk σ) y
-  have hloc₀ := norm_nonneg (V.archCoordsAt (InfinitePlace.mk σ) y)
   by_contra! h
-  nlinarith [mul_le_mul hloc hloc hloc₀ hlen.le]
+  apply ha₀
+  simpa only [gramForm_apply] using V.gramForm_eq_zero_of_vectorLength_mul_lt_one hy hy
+    ((mul_le_of_le_one_left hlen.le h.le).trans_lt h)
 
 /-- A space of signs `(1, …, 1)` has truncated first minimum one. -/
 @[simp]
@@ -81,17 +86,30 @@ theorem firstMinimum_eq_one_of_definite (V : FramedHermitianSpace E (1 : ι → 
 theorem firstMinimum_standard : (standard E ι).firstMinimum = 1 :=
   firstMinimum_eq_one_of_definite _
 
+/-- The height of a space whose signs are all equal is constant equal to one. -/
+theorem height_eq_one_of_forall_eq {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {u : ℤˣ}
+    (hs : ∀ i, s i = u) (g : adelicUnitaryGroup E s) : V.height g = 1 := by
+  rw [height_def, firstMinimum_eq_one_of_forall_eq _ hs, inv_one]
+
 /-- The height of a definite space, one of signs `(1, …, 1)`, is constant equal to one. -/
 @[simp]
 theorem height_eq_one_of_definite (V : FramedHermitianSpace E (1 : ι → ℤˣ))
-    (g : adelicUnitaryGroup E (1 : ι → ℤˣ)) : V.height g = 1 := by
-  rw [height_def, firstMinimum_eq_one_of_definite, inv_one]
+    (g : adelicUnitaryGroup E (1 : ι → ℤˣ)) : V.height g = 1 :=
+  V.height_eq_one_of_forall_eq (fun _ ↦ rfl) g
+
+/-- On the adelic unitary group of a space whose signs are all equal, a function decays rapidly
+exactly when it is bounded, since the height is constant. -/
+theorem hasRapidDecay_iff_of_forall_eq {s : ι → ℤˣ} {V : FramedHermitianSpace E s} {u : ℤˣ}
+    (hs : ∀ i, s i = u) {W : Type*} [SeminormedAddCommGroup W]
+    {F : adelicUnitaryGroup E s → W} :
+    V.HasRapidDecay F ↔ ∃ C : ℝ, ∀ g, ‖F g‖ ≤ C := by
+  simp [hasRapidDecay_iff, V.height_eq_one_of_forall_eq hs]
 
 /-- On the adelic unitary group of a definite space, one of signs `(1, …, 1)`, a function decays
 rapidly exactly when it is bounded, since the height is constant. -/
 theorem hasRapidDecay_iff_of_definite {V : FramedHermitianSpace E (1 : ι → ℤˣ)} {W : Type*}
     [SeminormedAddCommGroup W] {F : adelicUnitaryGroup E (1 : ι → ℤˣ) → W} :
-    V.HasRapidDecay F ↔ ∃ C : ℝ, ∀ g, ‖F g‖ ≤ C := by
-  simp [hasRapidDecay_iff]
+    V.HasRapidDecay F ↔ ∃ C : ℝ, ∀ g, ‖F g‖ ≤ C :=
+  hasRapidDecay_iff_of_forall_eq fun _ ↦ rfl
 
 end TauCeti.FramedHermitianSpace
