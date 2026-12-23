@@ -171,8 +171,9 @@ theorem exists_pos_sublevel_subset_of_mem_nhdsSet {X : Type*} [TopologicalSpace 
 open Filter Topology in
 /-- Near a strict local minimum, a sufficiently low preconnected set meeting a small
 neighbourhood lies inside any prescribed neighbourhood. -/
-private theorem exists_gt_forall_isPreconnected_subset_of_strictLocalMin {X : Type*}
-    [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] {f : X → ℝ} {x : X} {s : Set X}
+private theorem exists_gt_forall_isPreconnected_subset_of_strictLocalMin {X β : Type*}
+    [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [LinearOrder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [NoMaxOrder β] {f : X → β} {x : X} {s : Set X}
     (hs : s ∈ 𝓝 x) (hf : ContinuousOn f s) (hmin : ∀ᶠ y in 𝓝[≠] x, f x < f y) {U : Set X}
     (hU : U ∈ 𝓝 x) :
     ∃ c > f x, ∃ V ∈ 𝓝 x, ∀ S : Set X, IsPreconnected S → (S ∩ V).Nonempty →
@@ -197,8 +198,9 @@ open Filter Topology in
 /-- A strict local minimum `x` of a function continuous near it is enclosed by a ring of
 higher values. Every preconnected set from `x` to a distinct point `y` reaches a value at least
 `μ` for some `μ > g x` depending on `x` and `y`. -/
-theorem exists_gt_forall_isPreconnected_exists_le {X : Type*} [TopologicalSpace X]
-    [T2Space X] [LocallyCompactSpace X] {g : X → ℝ} {x y : X} {s : Set X}
+theorem exists_gt_forall_isPreconnected_exists_le {X β : Type*} [TopologicalSpace X]
+    [T2Space X] [LocallyCompactSpace X] [LinearOrder β] [TopologicalSpace β]
+    [ClosedIicTopology β] [NoMaxOrder β] {g : X → β} {x y : X} {s : Set X}
     (hs : s ∈ 𝓝 x) (hgc : ContinuousOn g s)
     (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : y ≠ x) :
     ∃ μ, g x < μ ∧ ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → ∃ z ∈ K, μ ≤ g z := by
@@ -211,15 +213,17 @@ theorem exists_gt_forall_isPreconnected_exists_le {X : Type*} [TopologicalSpace 
   exact (hsub K hK ⟨x, hxK, mem_of_mem_nhds hV⟩ hKlt hyK) (mem_singleton y)
 
 open Filter Topology in
-/-- **Stability of a strict local minimum.** Let `x` be a strict local minimum of a real function
+/-- **Stability of a strict local minimum.** Let `x` be a strict local minimum of a function
 `f` on a locally compact Hausdorff space, with `f` continuous on a neighbourhood of `x`. For every
 neighbourhood `U` of `x`, every point `y` close enough to `x` has the following property: every
 preconnected set containing `y` on which `f` stays at most `f y` lies in `U`.
 
 Applied to the trajectories of a dynamical system along which `f` does not increase, such as the
 energy of a Hamiltonian system, this is the Lyapunov stability of `x`. -/
-theorem eventually_forall_isPreconnected_subset_of_strictLocalMin {X : Type*}
-    [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] {f : X → ℝ} {x : X} {s : Set X}
+theorem eventually_forall_isPreconnected_subset_of_strictLocalMin {X β : Type*}
+    [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [LinearOrder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [ClosedIciTopology β] [NoMaxOrder β]
+    {f : X → β} {x : X} {s : Set X}
     (hs : s ∈ 𝓝 x) (hf : ContinuousOn f s) (hmin : ∀ᶠ y in 𝓝[≠] x, f x < f y) {U : Set X}
     (hU : U ∈ 𝓝 x) :
     ∀ᶠ y in 𝓝 x, ∀ S : Set X, IsPreconnected S → y ∈ S → (∀ z ∈ S, f z ≤ f y) → S ⊆ U := by

@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.LocalExtr
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Morse.Deformation
 import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.Order.Sublevel
 
 /-!
@@ -42,8 +43,8 @@ compact.
 ## Main results
 
 * `TauCeti.exists_mfderiv_eq_zero_not_isLocalMin`: the mountain pass critical point.
-* `TauCeti.exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn`: the same when `g` is continuous
-  and smooth only on the open sublevel `{g < b}`.
+* `TauCeti.exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn`: the same when `{g < b}` is open
+  and `g` is smooth there.
 
 ## References
 
@@ -174,16 +175,17 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g)
   exact (not_le.2 hm'c) (csInf_le hSbdd hm'S)
 
 /-- **The mountain pass lemma for a function smooth below a level.** The conclusion of
-`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin` holds when `g` is continuous and smooth only on
-the open sublevel `{g < b}`. -/
-theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn (hgc : Continuous g) {b : ℝ}
+`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin` holds when the sublevel `{g < b}` is open
+and `g` is smooth there. -/
+theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn {b : ℝ}
+    (hb : IsOpen {z | g z < b})
     (hg : ContMDiffOn I 𝓘(ℝ) ∞ g {z | g z < b})
     {x y : M} (hcpt : ∀ c d, g x < c → d < b → IsCompact (g ⁻¹' Icc c d))
     (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y ≤ g x) (hyx' : y ≠ x)
     (hy : y ∈ connectedComponentIn {z | g z < b} x) :
     ∃ z, g x < g z ∧ g z < b ∧ mfderiv I 𝓘(ℝ) g z = 0 ∧ ¬ IsLocalMin g z := by
   have hxb : g x < b := connectedComponentIn_nonempty_iff.1 ⟨y, hy⟩
-  set W : TopologicalSpace.Opens M := ⟨{z | g z < b}, isOpen_lt hgc continuous_const⟩
+  set W : TopologicalSpace.Opens M := ⟨{z | g z < b}, hb⟩
   let g' : W → ℝ := g ∘ Subtype.val
   have hg's : ContMDiff I 𝓘(ℝ) ∞ g' := fun z ↦
     (hg.contMDiffAt (W.isOpen.mem_nhds z.property)).comp z contMDiff_subtypeVal.contMDiffAt
@@ -191,12 +193,8 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn (hgc : Continuous g
   have hcpt' : ∀ c d, g' x' < c → d < b → IsCompact (g' ⁻¹' Icc c d) :=
     fun c d hc hd ↦ IsInducing.subtypeVal.isCompact_preimage' (hcpt c d hc hd)
       fun z hz ↦ ⟨(⟨z, hz.2.trans_lt hd⟩ : W), rfl⟩
-  have hx' : ∀ᶠ z in 𝓝[≠] x', g' x' < g' z := by
-    have ht : Filter.Tendsto (Subtype.val : W → M) (𝓝[≠] x') (𝓝[≠] x) :=
-      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        (continuous_subtypeVal.continuousAt.mono_left nhdsWithin_le_nhds)
-        (eventually_nhdsWithin_of_forall fun z (hz : z ≠ x') h ↦ hz (Subtype.ext h))
-    exact ht.eventually hx
+  have hx' : ∀ᶠ z in 𝓝[≠] x', g' x' < g' z :=
+    (tendsto_subtype_val_nhdsNE x').eventually hx
   have hyW : y ∈ W := connectedComponentIn_subset _ _ hy
   have hy' : (⟨y, hyW⟩ : W) ∈ connectedComponentIn {z : W | g' z < b} x' := by
     have huniv : {z : W | g' z < b} = univ := eq_univ_of_forall fun z ↦ z.property
