@@ -104,7 +104,6 @@ theorem tupleRootQuotient_of_isEmpty [IsEmpty ι] :
   simp [tupleRootQuotient_def]
 
 /-- The one-entry quotient is monic division by the single linear factor. -/
-@[simp]
 theorem tupleRootQuotient_of_unique [Unique ι] :
     f.tupleRootQuotient x =
       f.map (algebraMap F (f.tupleRootField x)) /ₘ (X - C (f.tupleRoot x default)) := by
