@@ -229,12 +229,10 @@ theorem finiteAdelicUnitaryGroup.mem_range_baseChange_iff {g : finiteAdelicUnita
       (fun _ hx ↦ (mem_range_finiteAdeleExtension_iff K L).2 hx) (g := (g : GL ι 𝔸ᶠ[L]))
       fun σ ↦ (coe_galoisAction σ g).symm.trans (congrArg Subtype.val (h σ))
     -- `k` is unitary, since its image is and the extension of finite adeles is injective.
-    have hku : star k * k = 1 := by
-      refine GeneralLinearGroup.map_injective (finiteAdeleExtension_injective K L) ?_
-      rw [map_mul, GeneralLinearGroup.map_star_apply (finiteAdeleExtension_star K L), hk, map_one]
-      exact (mem_unitarySubgroup_iff.1 g.property).1
-    exact ⟨⟨k, mem_unitarySubgroup_iff.2 ⟨hku, mul_eq_one_comm.1 hku⟩⟩,
-      Subtype.ext ((coe_baseChange _).trans hk)⟩
+    have hku : k ∈ unitarySubgroup (GL ι 𝔸ᶠ[K]) :=
+      (GeneralLinearGroup.map_mem_unitarySubgroup_iff (finiteAdeleExtension_injective K L)
+        (finiteAdeleExtension_star K L)).1 (by rw [hk]; exact g.property)
+    exact ⟨⟨k, hku⟩, Subtype.ext ((coe_baseChange _).trans hk)⟩
 
 /-- **Descent along a cyclic extension**: for a generator `σ` of `Gal(L/K)`, an element of `G_f(L)`
 is a base change from `K` exactly when `σ` fixes it. -/

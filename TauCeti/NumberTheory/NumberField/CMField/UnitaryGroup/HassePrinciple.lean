@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseChange
 import Mathlib.Tactic.Group
-import TauCeti.Data.Matrix.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.GaloisCohomology.GeneralLinearHilbert90
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.CMField.Extension
@@ -39,7 +39,7 @@ theorem used here (`TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq`).
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.exists_map_eq_inv_mul_of_map_eq`: the Hasse principle.
+* `TauCeti.finiteAdelicUnitaryGroup.exists_mem_unitarySubgroup_map_eq_inv_mul`: the Hasse principle.
 
 ## References
 
@@ -92,16 +92,11 @@ private theorem exists_star_mul_map_mul_eq_one {J : Matrix ι ι K} {g : GL ι L
       Units.inv_mul, star_one]
   let x : Matrix ι ι (InfiniteAdeleRing K) :=
     .of fun i j ↦ (infiniteAdeleHomeomorphPi K).symm fun w ↦ (z w : Matrix ι ι ℂ) i j
-  have hx (w : InfinitePlace K) : x.map (infiniteAdeleToComplex K w) = z w := by
-    ext i j
-    simp only [x, map_apply, of_apply]
-    rw [infiniteAdeleToComplex_apply, ← infiniteAdeleHomeomorphPi_apply,
-      Homeomorph.apply_symm_apply]
+  have hx (w : InfinitePlace K) : x.map (infiniteAdeleToComplex K w) = z w :=
+    Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm
+      (fun w ↦ (z w : Matrix ι ι ℂ)) w
   have h_eq : star x * J.map (algebraMap K (InfiniteAdeleRing K)) * x = 1 := by
-    refine Matrix.ext_of_map_injective_family (fun w ↦ infiniteAdeleToComplex K w)
-      (fun a b hab ↦ (infiniteAdeleHomeomorphPi K).injective <| funext fun w ↦ by
-        simpa only [infiniteAdeleHomeomorphPi_apply, infiniteAdeleToComplex_apply] using
-          congr_fun hab w) fun w ↦ ?_
+    refine Matrix.ext_map_infiniteAdeleToComplex fun w ↦ ?_
     have hJw : (J.map (algebraMap K (InfiniteAdeleRing K))).map (infiniteAdeleToComplex K w) =
         J.map w.embedding := by
       ext i j
@@ -128,12 +123,17 @@ private theorem exists_star_mul_mul_eq_one {ζ₄ ζ₇ : K} (h₄ : IsPrimitive
   exact ⟨l, Units.ext (by simpa [V] using hl)⟩
 
 omit [NumberField K] [IsCMField K] [IsGalois K L] in
+/-- Complex conjugation on a CM field commutes with every automorphism `τ`. -/
+private theorem apply_star (τ : L ≃ₐ[K] L) (x : L) :
+    (τ : L →+* L) (star x) = star ((τ : L →+* L) x) := by
+  rw [star_eq_complexConj, star_eq_complexConj, map_complexConj]
+
+omit [NumberField K] [IsCMField K] [IsGalois K L] in
 /-- Conjugation of matrices over a CM field commutes with the action of an automorphism `τ`. -/
 private theorem map_star_eq (τ : L ≃ₐ[K] L) (g : GL ι L) :
     GeneralLinearGroup.map (τ : L →+* L) (star g) =
       star (GeneralLinearGroup.map (τ : L →+* L) g) :=
-  GeneralLinearGroup.map_star_apply
-    (fun x ↦ by rw [star_eq_complexConj, star_eq_complexConj, map_complexConj]) g
+  GeneralLinearGroup.map_star (apply_star τ) g
 
 omit [NumberField K] [IsCMField K] [IsCMField L] [IsGalois K L] in
 /-- The group `Gal(L/K)` acts on matrices over `L` and over its finite adeles compatibly. -/
@@ -175,10 +175,8 @@ private theorem exists_map_eq_mul_inv {σ : L ≃ₐ[K] L} (hσ : Subgroup.zpowe
   | succ k ih =>
     obtain ⟨t, ht, htu⟩ := ih
     refine ⟨s * GeneralLinearGroup.map (σ : L →+* L) t, mul_mem hs ?_, ?_⟩
-    · have h : star (GeneralLinearGroup.map (σ : L →+* L) t) *
-          GeneralLinearGroup.map (σ : L →+* L) t = 1 := by
-        rw [← map_star_eq, ← map_mul, (mem_unitarySubgroup_iff.1 ht).1, map_one]
-      exact mem_unitarySubgroup_iff.2 ⟨h, mul_eq_one_comm.1 h⟩
+    · exact (GeneralLinearGroup.map_mem_unitarySubgroup_iff (σ : L →+* L).injective
+        (apply_star σ)).2 ht
     · rw [map_mul, hu, ← map_finiteAdeleGaloisAction_map, htu,
         map_finiteAdeleGaloisAction_mul_inv, mul_assoc, inv_mul_cancel_left, ← pow_succ']
 
@@ -230,12 +228,13 @@ private theorem exists_mul_map_eq_and_star_mul_eq {σ : L ≃ₐ[K] L} (hσ : Su
           (GeneralLinearGroup.map (algebraMap K L) J) :=
       GeneralLinearGroup.ext fun i j ↦ by simp
     rw [hsq, hJ, map_mul, map_mul,
-      GeneralLinearGroup.map_star_apply (finiteAdeleExtension_star K L),
-      GeneralLinearGroup.map_star_apply (fun x ↦ algebraMap_star_comm x), hy, star_mul, mul_assoc,
+      GeneralLinearGroup.map_star (finiteAdeleExtension_star K L),
+      GeneralLinearGroup.map_star (fun x ↦ algebraMap_star_comm x), hy, star_mul, mul_assoc,
       ← mul_assoc (star (u : GL ι 𝔸ᶠ[L])⁻¹),
       (mem_unitarySubgroup_iff.1 (inv_mem u.property)).1, one_mul]
 
-/-- The Hasse principle `exists_map_eq_inv_mul_of_map_eq` for a generator `σ` of `Gal(L/K)`. -/
+/-- The Hasse principle `finiteAdelicUnitaryGroup.exists_mem_unitarySubgroup_map_eq_inv_mul` for a
+generator `σ` of `Gal(L/K)`. -/
 private theorem exists_map_eq_inv_mul_of_zpowers_eq_top {ζ₄ ζ₇ : K} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) {σ : L ≃ₐ[K] L} (hσ : Subgroup.zpowers σ = ⊤) {s : GL ι L}
     {u : finiteAdelicUnitaryGroup L ι}
@@ -243,19 +242,17 @@ private theorem exists_map_eq_inv_mul_of_zpowers_eq_top {ζ₄ ζ₇ : K} (h₄ 
       u * (galoisAction K ι σ u : GL ι 𝔸ᶠ[L])⁻¹) :
     ∃ g ∈ unitarySubgroup (GL ι L), GeneralLinearGroup.map (σ : L →+* L) g = s⁻¹ * g := by
   -- `s` is unitary, since its image over the finite adeles is.
-  have hs : s ∈ unitarySubgroup (GL ι L) := by
-    have h : star s * s = 1 := by
-      refine map_algebraMap_injective ?_
-      rw [map_mul, GeneralLinearGroup.map_star_apply (fun x ↦ algebraMap_star_comm x), hu, map_one]
-      exact (mem_unitarySubgroup_iff.1
-        (mul_mem u.property (inv_mem (galoisAction K ι σ u).property))).1
-    exact mem_unitarySubgroup_iff.2 ⟨h, mul_eq_one_comm.1 h⟩
+  have hs : s ∈ unitarySubgroup (GL ι L) :=
+    (GeneralLinearGroup.map_mem_unitarySubgroup_iff
+      (FiniteAdeleRing.algebraMap_injective L (RingOfIntegers.not_isField L))
+      algebraMap_star_comm).1
+      (hu ▸ mul_mem u.property (inv_mem (galoisAction K ι σ u).property))
   obtain ⟨g, J, y, hg, hJ, hy⟩ := exists_mul_map_eq_and_star_mul_eq hσ hs hu
   obtain ⟨l, hl⟩ := exists_star_mul_mul_eq_one h₄ h₇ hJ hy
   -- `g * l` is unitary, and `σ` fixes `l`.
   have hgl : star (g * GeneralLinearGroup.map (algebraMap K L) l) *
       (g * GeneralLinearGroup.map (algebraMap K L) l) = 1 := by
-    rw [star_mul, ← GeneralLinearGroup.map_star_apply
+    rw [star_mul, ← GeneralLinearGroup.map_star
       (fun x ↦ (complexConj_algebraMap K L x).symm), mul_assoc, ← mul_assoc (star g), ← hJ,
       ← map_mul, ← map_mul, ← mul_assoc, hl, map_one]
   refine ⟨_, mem_unitarySubgroup_iff.2 ⟨hgl, mul_eq_one_comm.1 hgl⟩, ?_⟩
@@ -263,39 +260,35 @@ private theorem exists_map_eq_inv_mul_of_zpowers_eq_top {ζ₄ ζ₇ : K} (h₄ 
       GeneralLinearGroup.map (algebraMap K L) l := GeneralLinearGroup.ext fun i j ↦ by simp
   rw [map_mul, hfix, ← mul_assoc, eq_inv_mul_of_mul_eq hg]
 
+end FramedHermitianSpace
+
+namespace finiteAdelicUnitaryGroup
+
 omit [IsGalois K L] in
 /-- **A Hasse principle for twisted cocycles of unitary groups.** Let `L / K` be an extension of CM
 fields, `σ` an automorphism of `L` over `K`, and let `K` contain primitive fourth and seventh roots
 of unity. Let `s` be an invertible matrix over `L`. If `s = u * (σ u)⁻¹` for a unitary matrix `u`
 over the finite adeles of `L`, then `s = g * (σ g)⁻¹` for a unitary matrix `g` over `L`. -/
-theorem exists_map_eq_inv_mul_of_map_eq {ζ₄ ζ₇ : K} (h₄ : IsPrimitiveRoot ζ₄ 4)
+theorem exists_mem_unitarySubgroup_map_eq_inv_mul {ζ₄ ζ₇ : K} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) (σ : L ≃ₐ[K] L) {s : GL ι L} {u : finiteAdelicUnitaryGroup L ι}
     (hu : GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L]) s =
       u * (galoisAction K ι σ u : GL ι 𝔸ᶠ[L])⁻¹) :
     ∃ g ∈ unitarySubgroup (GL ι L), GeneralLinearGroup.map (σ : L →+* L) g = s⁻¹ * g := by
   -- Replace `K` by the fixed field `F` of `σ`, so that `σ` generates the Galois group.
-  let H := Subgroup.zpowers σ
-  let F := IntermediateField.fixedField H
-  let e : H ≃* (L ≃ₐ[F] L) := IntermediateField.subgroupEquivAlgEquiv H
-  have : IsGalois F L := IsGalois.of_card_aut_eq_finrank F L <| by
-    rw [IntermediateField.finrank_fixedField_eq_card, Nat.card_congr e.toEquiv]
-  let τ : L ≃ₐ[F] L := e ⟨σ, Subgroup.mem_zpowers σ⟩
-  have hτσ (x : L) : τ x = σ x :=
-    congrFun (IntermediateField.coe_subgroupEquivAlgEquiv_apply H ⟨σ, Subgroup.mem_zpowers σ⟩) x
-  have hτ : Subgroup.zpowers τ = ⊤ := by
-    refine (Subgroup.eq_top_iff' _).2 fun ρ ↦ ?_
-    obtain ⟨⟨_, k, rfl⟩, rfl⟩ := e.surjective ρ
-    exact ⟨k, (map_zpow e _ k).symm⟩
+  let F := IntermediateField.fixedField (Subgroup.zpowers σ)
+  let τ : L ≃ₐ[F] L := σ.toFixedFieldAlgEquiv
+  have hτσ (x : L) : τ x = σ x := AlgEquiv.toFixedFieldAlgEquiv_apply σ x
+  have hτ : Subgroup.zpowers τ = ⊤ := AlgEquiv.zpowers_toFixedFieldAlgEquiv_eq_top σ
   have hu' : galoisAction F ι τ u = galoisAction K ι σ u := by
     refine Subtype.ext ?_
     rw [coe_galoisAction, coe_galoisAction]
     have hστ : τ.toRingEquiv = σ.toRingEquiv := RingEquiv.ext hτσ
     exact GeneralLinearGroup.ext fun i j ↦ by simp [finiteAdeleGaloisAction_apply, hστ]
-  obtain ⟨g, hg, h⟩ := exists_map_eq_inv_mul_of_zpowers_eq_top
+  obtain ⟨g, hg, h⟩ := FramedHermitianSpace.exists_map_eq_inv_mul_of_zpowers_eq_top
     (h₄.map_of_injective (algebraMap K F).injective)
     (h₇.map_of_injective (algebraMap K F).injective) hτ (hu' ▸ hu)
   exact ⟨g, hg, h ▸ GeneralLinearGroup.ext fun i j ↦ by simp [hτσ]⟩
 
-end FramedHermitianSpace
+end finiteAdelicUnitaryGroup
 
 end TauCeti

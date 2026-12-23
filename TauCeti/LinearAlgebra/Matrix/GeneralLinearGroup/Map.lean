@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
@@ -42,8 +43,10 @@ all of which a construction transporting a group of matrices along a change of s
   of a ring hom.
 * `Matrix.GeneralLinearGroup.exists_map_eq_of_forall_map_eq`: descent of an invertible matrix fixed
   by ring endomorphisms whose common fixed points lie in the range of `f`.
-* `Matrix.GeneralLinearGroup.map_star_apply`: change of scalars along a homomorphism of star rings
+* `Matrix.GeneralLinearGroup.map_star`: change of scalars along a homomorphism of star rings
   commutes with the conjugate transpose.
+* `Matrix.GeneralLinearGroup.map_mem_unitarySubgroup_iff`: change of scalars along an injective
+  homomorphism of star rings preserves and reflects unitarity.
 * `Matrix.GeneralLinearGroup.mul_inv_entry_mem`: an entry of `(x * y)⁻¹` lies in an additive
   submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
@@ -197,9 +200,19 @@ theorem exists_map_eq_of_forall_map_eq {T : Type*} {f : R →+* S} (hf : Functio
     ⟨hrange hg, hrange fun t ↦ by rw [_root_.map_inv, hg t]⟩
 
 /-- If `f` commutes with the involutions, then so does the map of invertible matrices along `f`. -/
-theorem map_star_apply [StarRing R] [StarRing S] {f : R →+* S} (hf : ∀ x, f (star x) = star (f x))
-    (g : GL n R) : map f (star g) = star (map f g) :=
+protected theorem map_star [StarRing R] [StarRing S] {f : R →+* S}
+    (hf : ∀ x, f (star x) = star (f x)) (g : GL n R) : map f (star g) = star (map f g) :=
   GeneralLinearGroup.ext fun i j ↦ by simp [hf]
+
+/-- An injective map `f` commuting with the involutions sends an invertible matrix to a unitary one
+exactly when the matrix is unitary. -/
+theorem map_mem_unitarySubgroup_iff [StarRing R] [StarRing S] {f : R →+* S}
+    (hf_inj : Function.Injective f) (hf : ∀ x, f (star x) = star (f x)) {g : GL n R} :
+    map f g ∈ unitarySubgroup (GL n S) ↔ g ∈ unitarySubgroup (GL n R) := by
+  have h_inj := map_injective (n := n) hf_inj
+  rw [mem_unitarySubgroup_iff, mem_unitarySubgroup_iff, Unitary.mem_iff, Unitary.mem_iff,
+    ← GeneralLinearGroup.map_star hf, ← map_mul, ← map_mul, ← map_one (map (n := n) f),
+    h_inj.eq_iff, h_inj.eq_iff]
 
 /-- **Which invertible matrices come from a field `K`** along a ring hom `f : K →+* S`: those whose
 entries all lie in the range of `f`. Unlike `mem_range_map_iff_of_injective`, no condition on the
