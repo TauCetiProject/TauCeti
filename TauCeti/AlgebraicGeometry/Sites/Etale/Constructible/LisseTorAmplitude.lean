@@ -11,10 +11,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
-import TauCeti.Algebra.Homology.DerivedCategory.TopCohomology
 import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Stalk
 import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.EtaleNeighborhood
-import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.Extensions
 import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
 import TauCeti.CategoryTheory.Sites.ConstantSheaf
 import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf
@@ -65,27 +63,6 @@ open CategoryTheory Limits Pretriangulated Triangulated DerivedCategory Homologi
 namespace AlgebraicGeometry.Scheme
 
 variable {X Y : Scheme.{u}} {Λ : Type u} [CommRing Λ]
-
-/-- Let `p : F ⟶ G` be an epimorphism of étale sheaves, and `σ` an epimorphism to `G` from the
-constant sheaf on a finite free module `P`. On an étale neighbourhood of a given geometric point, a
-morphism from the constant sheaf on `P` to `F` has an epimorphic composite with `p`. -/
-private lemma exists_epi_comp_smallEtalePullback_map
-    {F G : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)} (p : F ⟶ G) [Epi p]
-    {P : ModuleCat.{u} Λ} [Module.Free Λ P] [Module.Finite Λ P]
-    (σ : (constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj P ⟶ G) [Epi σ]
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X) :
-    ∃ (U : Scheme.{u}) (f : U ⟶ X) (_ : Etale f) (t : Spec (.of Ω) ⟶ U)
-      (g : (constantSheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)).obj P ⟶
-        (f.smallEtalePullback (ModuleCat.{u} Λ)).obj F),
-      t ≫ f = s ∧ Epi (g ≫ (f.smallEtalePullback (ModuleCat.{u} Λ)).map p) := by
-  obtain ⟨R, hR, hlift⟩ := Sheaf.exists_mem_comp_smallEtalePullback_map_eq p σ
-  obtain ⟨W, f, hf, t, ht⟩ := exists_comp_left_eq_of_mem_smallEtaleTopology hR s
-  obtain ⟨g, hg⟩ := hlift f hf
-  refine ⟨W.left, W.hom, W.prop, t, g, ?_, ?_⟩
-  · -- The structure morphism of `W` is `f.left`, as `f` is a morphism to the terminal object `𝟙 X`.
-    have hW : W.hom = f.left := (MorphismProperty.Over.w f).symm.trans (Category.comp_id _)
-    rw [hW, ht]
-  exact (congr_arg (fun φ ↦ Epi φ) hg).mpr (epi_comp _ _)
 
 section Locus
 
@@ -207,7 +184,8 @@ private lemma exists_distTriang_smallEtalePullback
   let q := (constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).map
     (ModuleCat.ofHom (X := P) π) ≫ e'.inv
   have : Epi q := epi_comp _ _
-  obtain ⟨U, f, hf, t, g, ht, hg⟩ := exists_epi_comp_smallEtalePullback_map (L.pOpcycles c) q s
+  obtain ⟨U, f, hf, t, g, ht, hg⟩ :=
+    Sheaf.exists_epi_comp_smallEtalePullback_map (L.pOpcycles c) q s
   let : HasDerivedCategory (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) := .standard _
   let F := f.smallEtalePullback (ModuleCat.{u} Λ)
   let L' : CochainComplex _ ℤ := (F.mapHomologicalComplex (.up ℤ)).obj L

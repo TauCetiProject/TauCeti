@@ -78,8 +78,7 @@ theorem not_finiteTorAmplitude_of_shortExact {A : Type u} [CommRing A]
   let F := (TauCeti.derivedTensor (ModuleCat.{u} A)).flip.obj N ⋙ homologyFunctor _ 0
   have hT := hS.singleTriangle_distinguished
   have hzero (m : ℤ) (hm : m ≠ 0) : IsZero (F.obj (N⟦m⟧)) :=
-    torAmplitude_iff.1 ((torAmplitude_shift_iff (a := -m) (b := -m) m).2 (by simpa using h₀)) M 0
-      (by lia)
+    torAmplitude_iff.1 (show torAmplitude _ (-m) (-m) (N⟦m⟧) by simpa using h₀) M 0 (by lia)
   let α : F.obj N ⟶ F.obj ((singleFunctor _ 0).obj (𝟙_ (ModuleCat.{u} A))) :=
     F.map hS.singleTriangle.mor₁
   let β : F.obj ((singleFunctor _ 0).obj (𝟙_ (ModuleCat.{u} A))) ⟶ F.obj N :=

@@ -62,7 +62,7 @@ theorem hasCompleteTorAmplitude_quotient (hf : f ∈ nonZeroDivisors A) (I : Ide
     [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ I))] :
     HasCompleteTorAmplitude I (-1) 0
       ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A (A ⧸ Ideal.span {f}))) := by
-  refine hasCompleteTorAmplitude_iff.2 fun N n hn ↦ ?_
+  refine hasCompleteTorAmplitude_iff.2 (torAmplitude_iff.2 fun N n hn ↦ ?_)
   set R := (isRegular_iff_mem_nonZeroDivisors.2 hf).left
     |>.mulQuotientSpanSingletonShortComplex_shortExact.projectiveResolution
   let P := R.cochainComplex

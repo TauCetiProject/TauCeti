@@ -22,8 +22,9 @@ it has Tor amplitude in some interval. Both are properties of objects of the der
 they are invariant under quasi-isomorphism by construction.
 
 An object with Tor amplitude in `[a, b]` has cohomology in `[a, b]`, by taking `N` to be the unit.
-A complex of flat objects concentrated in degrees `[a, b]` has Tor amplitude in `[a, b]`, and so
-does every object with cohomology in `[a, b]` when all objects of `C` are flat. As
+When tensoring with every object of `C` is right exact, as for modules and for sheaves of modules, a
+complex of flat objects concentrated in degrees `[a, b]` has Tor amplitude in `[a, b]`, and so does
+every object with cohomology in `[a, b]` when moreover all objects of `C` are flat. As
 `K ↦ Hⁿ(K ⊗ᴸ N)` is homological, two out of three objects in a distinguished triangle determine a
 bound for the third, and the objects of finite Tor amplitude form a triangulated subcategory.
 
@@ -131,6 +132,7 @@ instance isStableUnderRetracts_finiteTorAmplitude :
 
 /-- The shift `K⟦m⟧` has Tor amplitude in `[a, b]` exactly when `K` has Tor amplitude in
 `[a + m, b + m]`. -/
+@[simp]
 lemma torAmplitude_shift_iff (m : ℤ) :
     torAmplitude C a b (K⟦m⟧) ↔ torAmplitude C (a + m) (b + m) K := by
   simp only [torAmplitude_iff, isZero_homologyFunctor_derivedTensor_shift_iff]
@@ -139,7 +141,7 @@ lemma torAmplitude_shift_iff (m : ℤ) :
 
 instance isStableUnderShift_finiteTorAmplitude : (finiteTorAmplitude C).IsStableUnderShift ℤ where
   isStableUnderShiftBy m := ⟨fun _ ⟨a, b, h⟩ ↦
-    ⟨a - m, b - m, (torAmplitude_shift_iff m).2 (by simpa using h)⟩⟩
+    ⟨a - m, b - m, by simpa using h⟩⟩
 
 section Triangle
 
@@ -216,7 +218,8 @@ private lemma isZero_homologyFunctor_derivedTensor_single (L : CochainComplex C 
         (((derivedTensor C).obj _).mapIso ((singleFunctorIsoCompQ C 0).app N) ≪≫ e) ≪≫
           (homologyFunctorFactors C n).app _)
 
-/-- A complex of flat objects concentrated in degrees `[a, b]` has Tor amplitude in `[a, b]`. -/
+/-- When tensoring with every object of `C` is right exact, a complex of flat objects concentrated
+in degrees `[a, b]` has Tor amplitude in `[a, b]`. -/
 theorem torAmplitude_Q_obj_of_flat
     [∀ M : C, PreservesFiniteColimits (MonoidalCategory.tensorLeft M)]
     (P : CochainComplex C ℤ) [P.IsStrictlyGE a] [P.IsStrictlyLE b]
