@@ -13,33 +13,35 @@ import TauCeti.Algebra.TensorProduct.BaseChange
 
 Let `S` be a commutative `R`-algebra. For an `R`-algebra `A`, the map `x ↦ 1 ⊗ x` from `A` to
 `S ⊗[R] A` induces a map from `A ⊗[R] A` to the tensor square of `S ⊗[R] A` over `S`. It is
-`TauCeti.Algebra.TensorProduct.baseChangeSquare`, a homomorphism of `R`-algebras. For an `R`-module
-`M`, `TauCeti.TensorProduct.baseChangeCube` is the corresponding map from `M ⊗[R] (M ⊗[R] M)` to the
-tensor cube of `S ⊗[R] M` over `S`.
+`Algebra.TensorProduct.baseChangeSquare`, a homomorphism of `R`-algebras. For an `R`-module `M`,
+`TensorProduct.baseChangeCube` is the corresponding map from `M ⊗[R] (M ⊗[R] M)` to the tensor cube
+of `S ⊗[R] M` over `S`.
 
 ## Main results
 
-* `TauCeti.Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange`: `baseChangeSquare` agrees
-  with Mathlib's `TensorProduct.AlgebraTensorModule.distribBaseChange` on `1 ⊗ t`.
-* `TauCeti.TensorProduct.baseChangeCube_tmul`, `TauCeti.TensorProduct.baseChangeCube_assoc_tmul`:
-  the values of `baseChangeCube` on `x ⊗ (y ⊗ z)` and on the reassociation of `(x ⊗ y) ⊗ z`, for
-  tensors in place of `y ⊗ z` and `x ⊗ y`. The second is also given for the associators of algebras,
-  in `TauCeti.TensorProduct.baseChangeCube_algebraAssoc_tmul`.
+* `Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange`: `baseChangeSquare` agrees with
+  Mathlib's `TensorProduct.AlgebraTensorModule.distribBaseChange` on `1 ⊗ t`.
+* `TensorProduct.baseChangeCube_tmul`, `TensorProduct.baseChangeCube_assoc_tmul`: the values of
+  `baseChangeCube` on `x ⊗ (y ⊗ z)` and on the reassociation of `(x ⊗ y) ⊗ z`, for tensors in place
+  of `y ⊗ z` and `x ⊗ y`. The second is also given for the associators of algebras, in
+  `TensorProduct.baseChangeCube_algebraAssoc_tmul`.
 -/
 
 public section
 
 open scoped TensorProduct
 
-namespace TauCeti.Algebra.TensorProduct
+namespace Algebra.TensorProduct
+
+open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv baseChangeTensorAlgEquiv_tmul
+  baseChangeTensorAlgEquiv_toLinearEquiv)
 
 variable (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A] [Algebra R A]
 
 /-- The canonical map from `A ⊗[R] A` to the tensor square of `S ⊗[R] A` over `S`. It is the
 restriction of `baseChangeTensorAlgEquiv` to the elements `1 ⊗ t`. -/
 noncomputable def baseChangeSquare : A ⊗[R] A →ₐ[R] (S ⊗[R] A) ⊗[S] (S ⊗[R] A) :=
-  ((baseChangeTensorAlgEquiv R S A A).toAlgHom.restrictScalars R).comp
-    Algebra.TensorProduct.includeRight
+  ((baseChangeTensorAlgEquiv R S A A).toAlgHom.restrictScalars R).comp includeRight
 
 variable {A}
 
@@ -55,11 +57,9 @@ theorem baseChangeSquare_eq_distribBaseChange (t : A ⊗[R] A) :
       _root_.TensorProduct.AlgebraTensorModule.distribBaseChange R S A A (1 ⊗ₜ t) :=
   LinearEquiv.congr_fun (baseChangeTensorAlgEquiv_toLinearEquiv R S A A) (1 ⊗ₜ t)
 
-end TauCeti.Algebra.TensorProduct
+end Algebra.TensorProduct
 
-namespace TauCeti.TensorProduct
-
-open _root_.TensorProduct
+namespace TensorProduct
 
 variable (R S M : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] [AddCommMonoid M]
   [Module R M]
@@ -107,4 +107,4 @@ theorem baseChangeCube_eq_of_one_tmul_eq {t u : M ⊗[R] (M ⊗[R] M)}
     (h : (1 : S) ⊗ₜ[R] t = 1 ⊗ₜ u) : baseChangeCube R S M t = baseChangeCube R S M u := by
   simp only [baseChangeCube, LinearMap.comp_apply, mk_apply, h]
 
-end TauCeti.TensorProduct
+end TensorProduct
