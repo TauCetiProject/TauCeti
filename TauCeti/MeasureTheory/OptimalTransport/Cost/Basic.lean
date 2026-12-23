@@ -183,10 +183,8 @@ theorem transportCost_mono_of_ae_mem {A : Set X} {B : Set Y} (hA : ∀ᵐ x ∂�
     (hB : ∀ᵐ y ∂ν, y ∈ B) (h : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ c' (x, y)) :
     transportCost c μ ν ≤ transportCost c' μ ν := by
   refine le_transportCost fun π hπ ↦ (transportCost_le_lintegral hπ _).trans (lintegral_mono_ae ?_)
-  rw [← hπ.fst_eq] at hA
-  rw [← hπ.snd_eq] at hB
-  filter_upwards [ae_of_ae_map measurable_fst.aemeasurable hA,
-    ae_of_ae_map measurable_snd.aemeasurable hB] with z h1 h2 using h _ h1 _ h2
+  filter_upwards [hπ.measurePreserving_fst.quasiMeasurePreserving.ae hA,
+    hπ.measurePreserving_snd.quasiMeasurePreserving.ae hB] with z h1 h2 using h _ h1 _ h2
 
 /-- Two costs that agree almost everywhere for every feasible plan have the same transport cost.
 Agreeing `μ.prod ν`-almost everywhere is *not* enough: a coupling may be singular with respect
