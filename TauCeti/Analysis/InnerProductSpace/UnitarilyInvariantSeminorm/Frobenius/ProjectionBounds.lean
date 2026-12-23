@@ -16,10 +16,12 @@ The Frobenius energy `‖A pr_U‖_F²` of a map on a subspace differs from `dim
 bound `Submodule.norm_trace_starProjection_comp_le`. Summed over a finite family of maps and
 subspaces, the total energy is controlled by the Gram defects of the original maps, not by
 their operator norms. On the whole spaces, a family whose summed squared Gram defect is at most
-`e` times the total source dimension has total energy at least `1 - √e` times that dimension,
-and one map with `‖A† A - 1‖² ≤ e dim` has `‖A† A‖ ≤ (1 + √e) √dim`. These are
-`TauCeti.UnitarilyInvariantSeminorm.one_sub_sqrt_mul_sum_finrank_le_sum_sq_frobenius` and
-`LinearMap.frobenius_adjoint_comp_self_le_of_sq_frobenius_le`.
+`e` times the total source dimension has total energy at least `1 - √e` times that dimension. This
+is `TauCeti.UnitarilyInvariantSeminorm.one_sub_sqrt_mul_sum_finrank_le_sum_sq_frobenius`. In the
+other direction,
+`TauCeti.UnitarilyInvariantSeminorm.sum_sq_frobenius_le_of_sum_sq_frobenius_sub_one_le`
+bounds `∑ i, ‖B i‖_F²` for endomorphisms `B i` with `∑ i, ‖B i - 1‖_F²` at most `e` times the total
+dimension; it applies to the Gram operators `B i = A i† A i`.
 -/
 
 public section
@@ -48,19 +50,6 @@ theorem abs_sq_frobenius_comp_starProjection_sub_finrank_le (A : V →ₗ[𝕜] 
   have henergy := congrArg (RCLike.re : 𝕜 → ℝ) (sq_frobenius_comp_starProjection A U)
   rw [RCLike.ofReal_re, U.starProjection_isSymmetric.adjoint_eq] at henergy
   rwa [← henergy] at h
-
-/-- If `‖A† A - 1‖_F² ≤ e dim V`, then `‖A† A‖_F ≤ (1 + √e) √(dim V)`. -/
-theorem frobenius_adjoint_comp_self_le_of_sq_frobenius_le (A : V →ₗ[𝕜] H) {e : ℝ}
-    (h : UnitarilyInvariantSeminorm.frobenius 𝕜 V V (A.adjoint ∘ₗ A - 1) ^ 2 ≤
-      e * (finrank 𝕜 V : ℝ)) :
-    UnitarilyInvariantSeminorm.frobenius 𝕜 V V (A.adjoint ∘ₗ A) ≤
-      (1 + √e) * √(finrank 𝕜 V : ℝ) := by
-  have hdefect := Real.le_sqrt_of_sq_le h
-  rw [Real.sqrt_mul' e (Nat.cast_nonneg _)] at hdefect
-  have htri := map_add_le_add (UnitarilyInvariantSeminorm.frobenius 𝕜 V V)
-    (A.adjoint ∘ₗ A - 1) 1
-  rw [sub_add_cancel, frobenius_one] at htri
-  linarith only [htri, hdefect]
 
 end LinearMap
 
@@ -103,5 +92,32 @@ theorem one_sub_sqrt_mul_sum_finrank_le_sum_sq_frobenius (A : ∀ i, E i →ₗ[
       _ ≤ √R * √(e * R) := by gcongr
       _ = _ := by rw [Real.sqrt_mul' e hR, mul_left_comm, Real.mul_self_sqrt hR]
   linarith only [h, hbound]
+
+/-- Let `d i = dim (E i)`. If endomorphisms `B i` satisfy `∑ i, ‖B i - 1‖_F² ≤ e ∑ i, d i`, then
+`∑ i, ‖B i‖_F² ≤ (1 + √e)² ∑ i, d i`. -/
+theorem sum_sq_frobenius_le_of_sum_sq_frobenius_sub_one_le (B : ∀ i, End 𝕜 (E i)) {e : ℝ}
+    (h : (∑ i, frobenius 𝕜 (E i) (E i) (B i - 1) ^ 2) ≤ e * ∑ i, (finrank 𝕜 (E i) : ℝ)) :
+    ∑ i, frobenius 𝕜 (E i) (E i) (B i) ^ 2 ≤
+      (1 + √e) ^ 2 * ∑ i, (finrank 𝕜 (E i) : ℝ) := by
+  set d := fun i ↦ (finrank 𝕜 (E i) : ℝ)
+  set g := fun i ↦ frobenius 𝕜 (E i) (E i) (B i - 1)
+  have hd (i : ι) : 0 ≤ d i := Nat.cast_nonneg _
+  have hR : 0 ≤ ∑ i, d i := sum_nonneg fun i _ ↦ hd i
+  have htri (i : ι) : frobenius 𝕜 (E i) (E i) (B i) ≤ g i + √(d i) := by
+    have h' := map_add_le_add (frobenius 𝕜 (E i) (E i)) (B i - 1) 1
+    rwa [sub_add_cancel, frobenius_one] at h'
+  have hg : ∑ i, g i ^ 2 ≤ √e ^ 2 * ∑ i, d i :=
+    h.trans (mul_le_mul_of_nonneg_right (by rw [Real.sq_sqrt']; exact le_max_left _ _) hR)
+  have hcross : ∑ i, g i * √(d i) ≤ √e * ∑ i, d i := by
+    refine (Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans ?_
+    simp only [Real.sq_sqrt (hd _)]
+    refine (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hg) (Real.sqrt_nonneg _)).trans_eq ?_
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Real.sqrt_nonneg _), mul_assoc,
+      Real.mul_self_sqrt hR]
+  refine (sum_le_sum fun i _ ↦ pow_le_pow_left₀ (apply_nonneg ..) (htri i) 2).trans ?_
+  simp only [add_sq, Real.sq_sqrt (hd _), sum_add_distrib, mul_assoc, ← mul_sum]
+  have hsquare : (1 + √e) ^ 2 * ∑ i, d i =
+      √e ^ 2 * ∑ i, d i + 2 * (√e * ∑ i, d i) + ∑ i, d i := by ring
+  linarith only [hsquare, hg, hcross]
 
 end TauCeti.UnitarilyInvariantSeminorm

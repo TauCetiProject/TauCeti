@@ -29,8 +29,7 @@ linear maps.
   `‖tr (A† B)‖ ≤ ‖A‖_F ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection`: the orthogonal projection onto
   `U` has `‖pr_U‖_F² = dim U`.
-* `TauCeti.UnitarilyInvariantSeminorm.frobenius_id` and
-  `TauCeti.UnitarilyInvariantSeminorm.frobenius_one`: the identity of `E` has `‖1‖_F = √(dim E)`.
+* `Submodule.frobenius_starProjection`: `‖pr_U‖_F = √(dim U)`.
 * `Submodule.norm_trace_starProjection_comp_le`: `‖tr (pr_U Q)‖ ≤ √(dim U) ‖Q‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_comp_starProjection` and
   `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection_comp`: `‖A pr_U‖_F²` and
@@ -94,15 +93,6 @@ theorem norm_trace_adjoint_comp_le (A B : E →ₗ[𝕜] F) :
         (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ norm_inner_le_norm _ _)
     _ ≤ _ := Real.sum_mul_le_sqrt_mul_sqrt _ _ _
 
--- The priority puts this rule before `frobenius_apply_eq_sqrt_sum_sq_singularValues`, a simp lemma
--- that rewrites every `frobenius` as a sum over singular values.
-variable (𝕜 E) in
-/-- The Frobenius seminorm of the identity map of `E` is `√(dim E)`. -/
-@[simp high]
-theorem frobenius_id : frobenius 𝕜 E E .id = √(finrank 𝕜 E : ℝ) := by
-  rw [frobenius_apply (stdOrthonormalBasis 𝕜 E)]
-  simp
-
 /-- The absolute trace of an endomorphism is bounded by its Frobenius seminorm times the
 square root of the dimension. -/
 theorem _root_.LinearMap.norm_trace_le_sqrt_finrank_mul_frobenius (A : End 𝕜 E) :
@@ -127,23 +117,16 @@ theorem sq_frobenius_starProjection (U : Submodule 𝕜 E) :
 omit [FiniteDimensional 𝕜 F] in
 /-- The Frobenius seminorm of the orthogonal projection onto `U` is `√(dim U)`. -/
 @[simp high]
-theorem frobenius_starProjection (U : Submodule 𝕜 E) :
+theorem _root_.Submodule.frobenius_starProjection (U : Submodule 𝕜 E) :
     frobenius 𝕜 E E (U.starProjection : E →ₗ[𝕜] E) = √(finrank 𝕜 U : ℝ) := by
   rw [← sq_frobenius_starProjection U, Real.sqrt_sq (apply_nonneg ..)]
-
-variable (𝕜 E) in
-/-- The Frobenius seminorm of the identity of `E`, as the unit `1` of its endomorphism ring, is
-`√(dim E)`. -/
-@[simp high]
-theorem frobenius_one : frobenius 𝕜 E E 1 = √(finrank 𝕜 E : ℝ) := by
-  rw [Module.End.one_eq_id, frobenius_id]
 
 /-- The trace pairing with the orthogonal projection onto `U` has norm at most
 `√(dim U)` times the Frobenius seminorm of the paired operator. -/
 theorem _root_.Submodule.norm_trace_starProjection_comp_le (U : Submodule 𝕜 E) (Q : E →ₗ[𝕜] E) :
     ‖trace 𝕜 E (U.starProjection.toLinearMap ∘ₗ Q)‖ ≤
       √(finrank 𝕜 U : ℝ) * frobenius 𝕜 E E Q := by
-  simpa only [U.starProjection_isSymmetric.adjoint_eq, frobenius_starProjection] using
+  simpa only [U.starProjection_isSymmetric.adjoint_eq, Submodule.frobenius_starProjection] using
     norm_trace_adjoint_comp_le U.starProjection.toLinearMap Q
 
 /-- The squared Frobenius seminorm of `A pr_U` is the Hilbert–Schmidt inner product of `pr_U` with

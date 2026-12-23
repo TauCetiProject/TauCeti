@@ -69,6 +69,8 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
   Frobenius normalization `‖A‖_F⁻¹ A`, which are `σᵢ(A) / ‖A‖_F`
   (`LinearMap.singularValues_frobenius_inv_smul`), are at most `1`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_rankOne`: `‖u ⊗ v‖_F = ‖u‖ ‖v‖`.
+* `TauCeti.UnitarilyInvariantSeminorm.frobenius_id` and
+  `TauCeti.UnitarilyInvariantSeminorm.frobenius_one`: the identity of `E` has `‖1‖_F = √(dim E)`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add` and
   `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add_of_re_trace_adjoint_comp_eq_zero`:
   expansion of `‖A + B‖_F²` via the trace pairing `re tr(A† B)` and the Frobenius Pythagorean
@@ -203,6 +205,22 @@ theorem frobenius_rankOne (u : F) (v : E) :
     rw [norm_inner_symm]
   simp only [ContinuousLinearMap.coe_coe, hsum, ← mul_pow,
     Real.sqrt_sq (mul_nonneg (norm_nonneg u) (norm_nonneg v))]
+
+-- The priority puts this rule before `frobenius_apply_eq_sqrt_sum_sq_singularValues`, a simp lemma
+-- that rewrites every `frobenius` as a sum over singular values.
+variable (𝕜 E) in
+/-- The Frobenius seminorm of the identity map of `E` is `√(dim E)`. -/
+@[simp high]
+theorem frobenius_id : frobenius 𝕜 E E .id = √(finrank 𝕜 E : ℝ) := by
+  rw [frobenius_apply (stdOrthonormalBasis 𝕜 E)]
+  simp
+
+variable (𝕜 E) in
+/-- The Frobenius seminorm of the identity of `E`, as the unit `1` of its endomorphism ring, is
+`√(dim E)`. -/
+@[simp high]
+theorem frobenius_one : frobenius 𝕜 E E 1 = √(finrank 𝕜 E : ℝ) := by
+  rw [Module.End.one_eq_id, frobenius_id]
 
 end TauCeti.UnitarilyInvariantSeminorm
 
