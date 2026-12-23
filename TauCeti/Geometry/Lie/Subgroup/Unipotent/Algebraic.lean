@@ -52,9 +52,9 @@ theorem coe_eq_setOf_isNilpotent_and_log_mem [ConnectedSpace K]
   · apply IsAlgebraicSet.subset_of_eventually_mem_unipotent hK hn
       (isAlgebraicSet_unipotent_log_mem K.linearLieSubalgebra.toSubmodule)
     filter_upwards [K.eventually_log_mem_linearLieAlgebra hK hn] with u hu
-    exact ⟨hn _ u.property, (Subgroup.mem_linearLieSubalgebra_iff hK).mpr hu⟩
+    exact ⟨hn _ u.property, Subgroup.mem_linearLieSubalgebra_iff.mpr hu⟩
   · rintro a ⟨ha, hx⟩
-    exact K.mem_of_log_mem_linearLieAlgebra ha ((Subgroup.mem_linearLieSubalgebra_iff hK).mp hx)
+    exact K.mem_of_log_mem_linearLieAlgebra ha (Subgroup.mem_linearLieSubalgebra_iff.mp hx)
 
 /-- A connected closed subgroup of unipotent matrices is algebraic in
 the matrix entries. -/

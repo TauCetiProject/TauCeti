@@ -32,6 +32,8 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
   `e • d + (1 - e) • c`.
 * `IsIdempotentElem.val_map_mul_cutGL_inv_mul`: the same patch mapped along a ring hom `f` is
   `f e • map f d + (1 - f e) • map f c`.
+* `IsIdempotentElem.cutGL_add_of_mul_eq_zero`: for idempotents `e` and `f` with `e * f = 0`, the
+  cut along `e + f` is the product of the cuts along `e` and `f`.
 * `IsIdempotentElem.cutGL_one`: cutting along `1` is the identity.
 * `Matrix.GeneralLinearGroup.map_cutGL`: cutting along `e` commutes with a ring hom `f`, which
   carries it to cutting along `f e`.
@@ -111,16 +113,24 @@ theorem val_map_mul_cutGL_inv_mul {B : Type*} [CommRing B] (f : A →+* B)
   rw [GeneralLinearGroup.map_apply, he.val_mul_cutGL_inv_mul]
   simp
 
+/-- For idempotents `e` and `f` with `e * f = 0`, the cut of `g` along `e + f` is the product of
+its cuts along `e` and `f`. -/
+theorem cutGL_add_of_mul_eq_zero (he : IsIdempotentElem e) {f : A} (hf : IsIdempotentElem f)
+    (h0 : e * f = 0) (g : GL n A) :
+    (he.add hf (by rw [mul_comm f, h0, add_zero])).cutGL g = he.cutGL g * hf.cutGL g := by
+  ext : 1
+  simp only [Units.val_mul, val_cutGL, add_mul, mul_add, smul_mul_smul_comm, mul_sub, sub_mul, h0,
+    mul_one, one_mul]
+  module
+
 /-- An invertible matrix is the product of its cuts along the complementary idempotents `e` and
 `1 - e`. -/
 @[simp]
 theorem cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (g : GL n A) :
     he.cutGL g * he.one_sub.cutGL g = g := by
+  rw [← he.cutGL_add_of_mul_eq_zero he.one_sub he.mul_one_sub_self]
   ext : 1
-  simp only [Units.val_mul, val_cutGL, sub_sub_cancel, add_mul, mul_add, smul_mul_smul_comm,
-    mul_one, one_mul]
-  rw [he.mul_one_sub_self, he.eq, he.one_sub.eq, he.one_sub_mul_self, zero_smul]
-  module
+  simp
 
 /-- Cutting along the idempotent `1` is the identity. -/
 @[simp]
