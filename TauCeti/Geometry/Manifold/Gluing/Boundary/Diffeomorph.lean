@@ -48,6 +48,8 @@ at `0`.
 * `TauCeti.BoundaryPushout.swap_seamCollar`: exchanging the pieces reverses the seam collar.
 * `TauCeti.BoundaryPushout.congrDiffeomorph_seamCollar`: the induced map preserves the seam
   collar at every signed depth at which `φ` and `ψ` carry the collars to each other.
+* `TauCeti.BoundaryPushout.eventually_congrDiffeomorph_seamCollar`: the induced map preserves the
+  seam collar near every point of depth zero.
 * `TauCeti.BoundaryPushout.congrDiffeomorph_symm`: the inverse of the induced map is induced by
   the inverses.
 * `TauCeti.BoundaryPushout.isSmoothEmbedding_inr`: for `1 ≤ k`, the inclusion of `N` into
@@ -442,6 +444,17 @@ theorem congrDiffeomorph_seamCollar {p : ↥((𝓡∂ (n + 1)).boundary M) × si
     congrDiffeomorph φ ψ hc hd he (seamCollar c d e p) =
       seamCollar c' d' e' (φ.restrictBoundary p.1, p.2) :=
   congrHomeomorph_seamCollar φ ψ he hcp hdp
+
+/-- **The induced diffeomorphism preserves the germ of the seam collar.** Near every point of signed
+depth zero, it moves the point of signed depth `t` over `x ∈ ∂M` to the point of signed depth `t`
+over `φ x ∈ ∂M'`. -/
+theorem eventually_congrDiffeomorph_seamCollar {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+    (hp : (p.2 : ℝ) = 0) :
+    letI := chartedSpace c d e
+    letI := chartedSpace c' d' e'
+    ∀ᶠ q in 𝓝 p, congrDiffeomorph φ ψ hc hd he (seamCollar c d e q) =
+      seamCollar c' d' e' (φ.restrictBoundary q.1, q.2) :=
+  eventually_congrHomeomorph_seamCollar φ ψ hc hd he hp
 
 end Congr
 
