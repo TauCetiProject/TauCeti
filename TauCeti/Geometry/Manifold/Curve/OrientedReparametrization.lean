@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
-public import TauCeti.Geometry.Manifold.PiecewisePath.Reparametrization
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Holder.Jet.Bounds
-import TauCeti.Geometry.Manifold.LipschitzCurve
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Interval
 import TauCeti.Order.Hom.Set
 import TauCeti.Topology.Order.OpenInterval
@@ -50,8 +48,6 @@ the reparametrization class.
 * `TauCeti.IsOrientedReparametrization.tendsto_atTop_iff` and
   `TauCeti.IsOrientedReparametrization.tendsto_atBot_iff`: endpoint limits.
 * `TauCeti.exists_contDiffOn_isOrientedChangeOfParameter_Ioo`: open intervals and `(-1, 1)`.
-* `TauCeti.Manifold.IsPiecewiseC1Reparam.isOrientedChangeOfParameter`: piecewise `C¹` changes of
-  parameter with positive one-sided derivatives are oriented changes of parameter.
 * `TauCeti.IsOrientedChangeOfParameter.ae_curveVelocity_comp_eq_smul`: the chain rule.
 * `TauCeti.IsOrientedReparametrization.ae_curveVelocityLift_mem_iff`: almost everywhere conditions
   on the velocity.
@@ -200,26 +196,6 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {γ δ : ℝ → M} {φ : ℝ → ℝ} {s t : Set ℝ}
-
-/-- An increasing piecewise `C¹` change of parameter of `[c, d]` with positive one-sided derivatives
-is an oriented change of parameter from `[c, d]` onto `[φ c, φ d]`. -/
-theorem Manifold.IsPiecewiseC1Reparam.isOrientedChangeOfParameter {c d : ℝ}
-    (h : IsPiecewiseC1Reparam φ c d) :
-    IsOrientedChangeOfParameter φ (Icc c d) (Icc (φ c) (φ d)) where
-  ordConnected := ordConnected_Icc
-  strictMonoOn := h.strictMonoOn
-  image_eq := h.bijOn.image_eq
-  locallyAbsolutelyContinuousOn := (isLocallyLipschitzCurveOn_modelSpace_iff.1
-    h.isPiecewiseContMDiffOn.isLocallyLipschitzCurveOn).locallyAbsolutelyContinuousOn
-  ae_deriv_pos := by
-    filter_upwards [(ae_restrict_iff' measurableSet_Icc).1
-      (h.isPiecewiseContMDiffOn.ae_mdifferentiableAt one_ne_zero)] with t hd ht
-    replace hd := (hd ht).differentiableAt
-    rcases ht.2.lt_or_eq with htd | rfl
-    · rw [← hd.derivWithin (uniqueDiffWithinAt_Ici t)]
-      exact h.derivWithin_Ici_pos t ⟨ht.1, htd⟩
-    · rw [← hd.derivWithin (uniqueDiffWithinAt_Iic t)]
-      exact h.derivWithin_Iic_pos t ⟨h.lt, le_rfl⟩
 
 /-- **The chain rule** for an oriented change of parameter: if `δ` is differentiable at almost every
 point of `t`, then `δ ∘ φ` is differentiable at almost every point of `s`, and there its velocity is

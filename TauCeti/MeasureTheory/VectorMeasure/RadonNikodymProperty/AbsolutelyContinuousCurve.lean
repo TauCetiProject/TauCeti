@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 public import TauCeti.MeasureTheory.Function.MetricDerivative.StieltjesMeasure
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.WeakDeriv.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
@@ -71,12 +72,11 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {f : ℝ → X} 
 
 namespace AbsolutelyContinuousOnInterval
 
-/-- An absolutely continuous curve on `[a, b]` into a space with the Radon–Nikodým property has
-an interval integrable almost-everywhere derivative on `[a, b]`. -/
-private theorem exists_ae_hasDerivAt_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
+/-- An absolutely continuous curve on `[a, b]`, `a ≤ b`, into a space with the Radon–Nikodým
+property is differentiable at almost every point of `[a, b]`. -/
+private theorem ae_differentiableAt_of_hasRNP_of_le (hf : AbsolutelyContinuousOnInterval f a b)
     (hX : TauCeti.HasRNP X) (hab : a ≤ b) :
-    ∃ g : ℝ → X, IntervalIntegrable g volume a b ∧
-      ∀ᵐ t, t ∈ Icc a b → HasDerivAt f (g t) t := by
+    ∀ᵐ t, t ∈ Icc a b → DifferentiableAt ℝ f t := by
   have := hX.completeSpace
   have hBV : BoundedVariationOn f (Icc a b) := by
     simpa [uIcc_of_le hab] using hf.boundedVariationOn
@@ -100,8 +100,9 @@ private theorem exists_ae_hasDerivAt_of_hasRNP (hf : AbsolutelyContinuousOnInter
       inter_eq_left.2 (Ioc_subset_Icc_self.trans (Icc_subset_Icc_right ht.2)),
       ← intervalIntegral.integral_of_le ht.1] at h
     rw [← h, add_sub_cancel]
-  exact ⟨g, hgi, (ae_restrict_iff' measurableSet_Icc).1
-    (TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral hab f hgi hincr)⟩
+  filter_upwards [(ae_restrict_iff' measurableSet_Icc).1
+    (TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral hab f hgi hincr)]
+    with t ht hmem using (ht hmem).differentiableAt
 
 /-- In a real normed space with the Radon–Nikodým property, an absolutely continuous curve is
 differentiable at almost every point of its interval. -/
@@ -109,9 +110,7 @@ theorem ae_differentiableAt_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b
     (hX : TauCeti.HasRNP X) : ∀ᵐ t, t ∈ uIcc a b → DifferentiableAt ℝ f t := by
   wlog hab : a ≤ b
   · simpa only [uIcc_comm] using this hf.symm hX (le_of_not_ge hab)
-  obtain ⟨g, -, hg⟩ := hf.exists_ae_hasDerivAt_of_hasRNP hX hab
-  filter_upwards [hg] with t ht hmem
-  exact (ht (by rwa [uIcc_of_le hab] at hmem)).differentiableAt
+  simpa only [uIcc_of_le hab] using hf.ae_differentiableAt_of_hasRNP_of_le hX hab
 
 /-- In a real normed space with the Radon–Nikodým property, an absolutely continuous curve has
 its derivative as a derivative at almost every point of its half-open interval. -/
@@ -121,17 +120,13 @@ theorem ae_hasDerivAt_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
   exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
 
 /-- In a real normed space with the Radon–Nikodým property, the derivative of an absolutely
-continuous curve is interval integrable. -/
+continuous curve is interval integrable. This is a case of
+`BoundedVariationOn.intervalIntegrable_deriv_of_completeSpace`, which holds in every real Banach
+space. -/
 theorem intervalIntegrable_deriv_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
-    (hX : TauCeti.HasRNP X) : IntervalIntegrable (deriv f) volume a b := by
-  wlog hab : a ≤ b
-  · exact (this hf.symm hX (le_of_not_ge hab)).symm
-  obtain ⟨g, hgi, hg⟩ := hf.exists_ae_hasDerivAt_of_hasRNP hX hab
-  refine hgi.congr_ae ?_
-  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_uIoc]
-  filter_upwards [hg] with t ht hmem
-  rw [uIoc_of_le hab] at hmem
-  exact (ht (Ioc_subset_Icc_self hmem)).deriv.symm
+    (hX : TauCeti.HasRNP X) : IntervalIntegrable (deriv f) volume a b :=
+  have := hX.completeSpace
+  hf.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace
 
 /-- *Fundamental theorem of calculus* for an absolutely continuous curve in a real normed space
 with the Radon–Nikodým property: the curve is the integral of its derivative. -/

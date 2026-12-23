@@ -132,16 +132,6 @@ theorem isLocallyAbsolutelyContinuousCurveOn_modelSpace_iff {γ : ℝ → E} (hs
   exact ⟨fun h ↦ .of_forall_exists_mem_nhdsWithin h.2,
     fun h ↦ ⟨h.continuousOn hs, fun t _ ↦ ⟨s, self_mem_nhdsWithin, h⟩⟩⟩
 
-/-- A `C¹` curve on an interval is locally absolutely continuous. -/
-theorem _root_.ContMDiffOn.isLocallyAbsolutelyContinuousCurveOn
-    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s) (hs : s.OrdConnected) :
-    IsLocallyAbsolutelyContinuousCurveOn I γ s := by
-  refine ⟨hγ.continuousOn, fun t ht ↦ ?_⟩
-  obtain ⟨-, hd⟩ := contMDiffWithinAt_iff_target.1 (hγ t ht)
-  obtain ⟨K, U, hU, hK⟩ := hd.contDiffWithinAt.exists_lipschitzOnWith hs.convex
-  exact ⟨U, hU, locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦
-    (hK.mono hab).absolutelyContinuousOnInterval⟩
-
 /-- A locally Lipschitz curve is locally absolutely continuous. -/
 theorem IsLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn
     (h : IsLocallyLipschitzCurveOn I γ s) : IsLocallyAbsolutelyContinuousCurveOn I γ s := by
@@ -149,6 +139,12 @@ theorem IsLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn
   obtain ⟨U, hU, K, -, hK⟩ := isLocallyLipschitzCurveOn_iff.1 h t ht
   exact ⟨U, hU, locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦
     (hK.mono hab).absolutelyContinuousOnInterval⟩
+
+/-- A `C¹` curve on an interval is locally absolutely continuous. -/
+theorem _root_.ContMDiffOn.isLocallyAbsolutelyContinuousCurveOn
+    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s) (hs : s.OrdConnected) :
+    IsLocallyAbsolutelyContinuousCurveOn I γ s :=
+  (hγ.isLocallyLipschitzCurveOn hs.convex).isLocallyAbsolutelyContinuousCurveOn
 
 namespace IsLocallyAbsolutelyContinuousCurveOn
 
