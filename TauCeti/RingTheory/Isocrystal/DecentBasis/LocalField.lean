@@ -67,11 +67,18 @@ private theorem exists_residue_integerFrobenius_eq_pow :
   exact ⟨p, f, hp', charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p,
     f.ne_zero, fun x ↦ by simp [Nat.card_eq_fintype_card, hf]⟩
 
+/-- The two maps from the ring of integers of `E` to `Breve E` agree. -/
+private theorem algebraMap_algebraMap_integer (x : 𝒪[E]) :
+    algebraMap 𝒪[Breve E] (Breve E) (algebraMap 𝒪[E] 𝒪[Breve E] x) = algebraMap E (Breve E) x := by
+  rw [Algebra.algebraMap_ofSubsemiring_apply]
+  exact Valuation.HasExtension.val_algebraMap x
+
 /-- The Frobenius of `Breve E` extends the Frobenius of its ring of integers. -/
 private theorem frobenius_algebraMap_integer (x : 𝒪[Breve E]) :
     (frobenius E : Breve E →+* Breve E) (algebraMap 𝒪[Breve E] (Breve E) x) =
-      algebraMap 𝒪[Breve E] (Breve E) (integerFrobenius E x) :=
-  (coe_integerFrobenius_apply x).symm
+      algebraMap 𝒪[Breve E] (Breve E) (integerFrobenius E x) := by
+  rw [Algebra.algebraMap_ofSubsemiring_apply, Algebra.algebraMap_ofSubsemiring_apply]
+  exact (coe_integerFrobenius_apply x).symm
 
 /-- **The Newton vector of an isocrystal over `Breve E`.** Let `π` be a uniformizer of the
 nonarchimedean local field `E`. For every injective endomorphism `Φ` of a finite-dimensional
@@ -86,9 +93,7 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes {π : 𝒪[E]} (hπ : Irredu
   have := breveIsAdicComplete E
   obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   have : Fact p.Prime := ⟨hp⟩
-  have hπ' : ((algebraMap 𝒪[E] 𝒪[Breve E] π : 𝒪[Breve E]) : Breve E) = algebraMap E (Breve E) π :=
-    Valuation.HasExtension.val_algebraMap π
-  rw [← hπ']
+  rw [← algebraMap_algebraMap_integer π]
   exact LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (σ := (frobenius E : Breve E →+* Breve E)) frobenius_algebraMap_integer hf hφ
@@ -108,9 +113,7 @@ private theorem exists_equiv_forall_mk_eq_iff {π : 𝒪[E]} (hπ : Irreducible 
   have := breveIsAdicComplete E
   obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   have : Fact p.Prime := ⟨hp⟩
-  have hπ' : ((algebraMap 𝒪[E] 𝒪[Breve E] π : 𝒪[Breve E]) : Breve E) = algebraMap E (Breve E) π :=
-    Valuation.HasExtension.val_algebraMap π
-  rw [← hπ']
+  rw [← algebraMap_algebraMap_integer π]
   exact ⟨_, fun b ν ↦ IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (σ := (frobenius E : Breve E →+* Breve E)) frobenius_algebraMap_integer hf hφ

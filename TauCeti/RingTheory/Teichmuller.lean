@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Teichmuller
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.GroupTheory.Perm.Semiconj
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 
 /-!
@@ -102,15 +103,18 @@ theorem TauCeti.IsLocalRing.exists_minimalPeriod_eq {O : Type*} [CommRing O] [Is
     (Nat.one_lt_pow hf (Fact.out : p.Prime).one_lt) (by simp [hf]) hn
   have hφn (x : O) : residue O ((φ ^ n) x) = residue O x ^ p ^ (f * n) := by
     rw [(residue O).map_pow_endomorphism_apply hφ, ← pow_mul]
-  have h𝔪 : maximalIdeal O ≤ (maximalIdeal O).comap (φ ^ n) := fun x hx ↦ by
-    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hφn, (residue_eq_zero_iff x).2 hx,
-      zero_pow (pow_ne_zero _ (Fact.out : p.Prime).ne_zero)]
-  -- the sequence `x` of the `p ^ m`-th roots of `ξ`, whose Teichmüller lift has period `n`
+  have h𝔪 : maximalIdeal O ≤ (maximalIdeal O).comap (φ ^ n) :=
+    Ideal.map_le_iff_le_comap.1 <| map_maximalIdeal_le_of_residue_eq
+      (τ := iterateFrobenius (ResidueField O) p (f * n)) fun x ↦ by rw [hφn, iterateFrobenius_def]
+  -- the sequence `x` of the `p ^ m`-th roots of `ξ`, whose Teichmüller lift has period `n`.
+  -- `Perfection.teichmuller₀` is stated for quotients by ideals, so here `ξ`, and
+  -- below `hφn w` and `hξ'`, are read in `O ⧸ maximalIdeal O`, which is `ResidueField O` by
+  -- definition
   have : CharP (O ⧸ maximalIdeal O) p := inferInstanceAs (CharP (ResidueField O) p)
   have : PerfectRing (O ⧸ maximalIdeal O) p := inferInstanceAs (PerfectRing (ResidueField O) p)
   obtain ⟨x, hx⟩ := Perfection.coeff_surjective (surjective_frobenius (O ⧸ maximalIdeal O) p) 0 ξ
-  have hT : residue O (Perfection.teichmuller₀ p (maximalIdeal O) x) = ξ :=
-    (Perfection.mk_teichmuller₀ x).trans hx
+  have hT : residue O (Perfection.teichmuller₀ p (maximalIdeal O) x) = ξ := by
+    rw [residue_def, Perfection.mk_teichmuller₀, hx]
   have hξ' : ξ ^ p ^ (f * n) = ξ := by
     simpa [hξ, IsPeriodicPt, IsFixedPt, pow_iterate, ← pow_mul] using
       isPeriodicPt_minimalPeriod (· ^ p ^ f) ξ

@@ -53,8 +53,8 @@ theorem surjective_sum_mul_coefficientFrobenius {f : ℕ} (hf : 0 < f) {s : Fins
   have hφ (x : k⟦X⟧) : residue k⟦X⟧ (PowerSeries.map (iterateFrobenius k p f) x) =
       residue k⟦X⟧ x ^ p ^ f := by
     rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
-      ← PowerSeries.ker_coeff_eq_max_ideal, RingHom.mem_ker, map_sub, map_pow,
-      PowerSeries.constantCoeff_map, iterateFrobenius_def, sub_self]
+      ← PowerSeries.ker_coeff_eq_max_ideal, RingHom.mem_ker]
+    simp [iterateFrobenius_def]
   exact IsDiscreteValuationRing.surjective_sum_mul_iterate hσ hf.ne' hφ
     PowerSeries.irreducible_X (PowerSeries.map_X _) s a ha
 

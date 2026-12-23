@@ -102,6 +102,15 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {p f 
   [IsAdicComplete (maximalIdeal O) O] {φ : O →+* O} {π : O}
   {L : Type*} [Field L] [Algebra O L] [IsFractionRing O L] {σ : L →+* L}
 
+/-- `σ` is an automorphism of `L`, since the difference polynomial `x ↦ σ x` is surjective. -/
+private theorem exists_ringEquiv_coe_eq
+    (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π) :
+    ∃ τ : L ≃+* L, (τ : L →+* L) = σ :=
+  ⟨.ofBijective σ ⟨σ.injective, by
+    simpa using surjective_sum_mul_iterate hσ hf hφ hπ hφπ {1} 1 ⟨1, by simp⟩⟩,
+    RingHom.ext fun x ↦ RingEquiv.ofBijective_apply σ _ x⟩
+
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
 exactly one class. -/
 private theorem exists_equiv_forall_mk_eq_iff
@@ -115,32 +124,37 @@ private theorem exists_equiv_forall_mk_eq_iff
   have hv := valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ : Irreducible (φ π))
   have hπv := isUniformizer_algebraMap_of_irreducible L hπ
   have hσπ : σ (algebraMap O L π) = algebraMap O L π := by rw [hσ, hφπ]
-  -- `σ` is an automorphism, since the difference polynomial `x ↦ σ x` is surjective
-  let τ := RingEquiv.ofBijective σ ⟨σ.injective, by
-    simpa using surjective_sum_mul_iterate hσ hf hφ hπ hφπ {1} 1 ⟨1, by simp⟩⟩
-  have : RingHomInvPair σ τ.symm := RingHomInvPair.of_ringEquiv τ
-  have : RingHomInvPair (τ.symm : L →+* L) σ := RingHomInvPair.of_ringEquiv_symm τ
-  have hper (m : ℕ) (hm : m ≠ 0) : ∃ c, minimalPeriod σ c = m := by
+  obtain ⟨τ, rfl⟩ := exists_ringEquiv_coe_eq hσ hf hφ hπ hφπ
+  have := RingHomInvPair.of_ringEquiv τ
+  have := RingHomInvPair.of_ringEquiv_symm τ
+  have hper (m : ℕ) (hm : m ≠ 0) : ∃ c, minimalPeriod (τ : L →+* L) c = m := by
     obtain ⟨x, hx⟩ := IsLocalRing.exists_minimalPeriod_eq hf hφ hm
-    have hsemi : Semiconj (algebraMap O L) φ σ := fun x ↦ (hσ x).symm
+    have hsemi : Semiconj (algebraMap O L) φ (τ : L →+* L) := fun x ↦ (hσ x).symm
     exact ⟨_, (hsemi.minimalPeriod_eq_of_injective (IsFractionRing.injective O L) x).trans hx⟩
   have hex (b : GL (Fin n) L) : ∃ ν : {ν : Fin n → ℚ // IsNewtonVector ν},
-      ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear σ).HasNewtonSlopes
+      ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear (τ : L →+* L)).HasNewtonSlopes
         (algebraMap O L π) (ν : Fin n → ℚ) := by
-    have hb : Injective ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear σ) := by
-      rw [← GeneralLinearGroup.toLinearMap_mulVecSemilinearEquiv σ b]
-      exact (GeneralLinearGroup.mulVecSemilinearEquiv σ b).injective
+    have hb : Injective ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear (τ : L →+* L)) := by
+      rw [← GeneralLinearGroup.toLinearMap_mulVecSemilinearEquiv (τ : L →+* L) b]
+      exact (GeneralLinearGroup.mulVecSemilinearEquiv (τ : L →+* L) b).injective
     obtain ⟨ν, ⟨hν, h⟩, -⟩ := LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes
       hσ hf hφ hπ hφπ hb (finrank_fin_fun L)
     exact ⟨⟨ν, hν⟩, h⟩
   choose N hN using hex
-  have key (b c : GL (Fin n) L) : TwistedConjClasses.mk (GeneralLinearGroup.map σ) b =
+  have key (b c : GL (Fin n) L) : TwistedConjClasses.mk (GeneralLinearGroup.map (τ : L →+* L)) b =
       .mk _ c ↔ N b = N c := by
-    rw [← GeneralLinearGroup.exists_forall_apply_mulVecSemilinear_eq_iff_mk_eq, Subtype.ext_iff]
-    exact (hN b).exists_linearEquiv_iff_eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hper
-      (N b).property.antitone (N c).property.antitone (hN c)
+    have h := LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq
+      (Φ := GeneralLinearGroup.mulVecSemilinearEquiv (τ : L →+* L) b)
+      (Ψ := GeneralLinearGroup.mulVecSemilinearEquiv (τ : L →+* L) c)
+      (Pi.basisFun L _) (Pi.basisFun L _)
+    rw [GeneralLinearGroup.toMatrixGLₛₗ_mulVecSemilinearEquiv,
+      GeneralLinearGroup.toMatrixGLₛₗ_mulVecSemilinearEquiv] at h
+    rw [← h, Subtype.ext_iff]
+    simpa only [GeneralLinearGroup.mulVecSemilinearEquiv_apply, mulVecSemilinear_apply] using
+      (hN b).exists_linearEquiv_iff_eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hper
+        (N b).property.antitone (N c).property.antitone (hN c)
   have hN' (b : GL (Fin n) L) (ν : {ν : Fin n → ℚ // IsNewtonVector ν}) : N b = ν ↔
-      ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear σ).HasNewtonSlopes
+      ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear (τ : L →+* L)).HasNewtonSlopes
         (algebraMap O L π) (ν : Fin n → ℚ) :=
     ⟨fun h ↦ h ▸ hN b, fun h ↦ Subtype.ext <| (hN b).eq_of_antitone hv hπv.ne_zero
       hπv.val_lt_one.ne hσπ h (N b).property.antitone ν.property.antitone⟩
