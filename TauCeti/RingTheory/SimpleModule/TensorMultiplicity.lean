@@ -212,7 +212,7 @@ theorem tmul_mem_tensorSubmodule_iff {W : Submodule k V} {s : S} (hs : s ≠ 0) 
   obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one k hs
   -- Contracting with a functional `f` such that `f s = 1` maps `S ⊗ W` to `W` and `s ⊗ v` to `v`.
   obtain ⟨y, hy⟩ := mem_tensorSubmodule_iff.1 hv
-  change W.subtype.lTensor S y = s ⊗ₜ[k] v at hy
+  rw [AlgebraTensorModule.coe_lTensor] at hy
   have key : TensorProduct.lid k V (f.rTensor V (W.subtype.lTensor S y)) ∈ W := by
     rw [← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
     exact (TensorProduct.lid k W (f.rTensor W y)).property
