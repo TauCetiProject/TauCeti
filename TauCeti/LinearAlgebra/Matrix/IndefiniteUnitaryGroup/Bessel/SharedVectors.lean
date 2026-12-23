@@ -34,13 +34,12 @@ perfectly with the subframe (`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRat
   coefficients in `γ f`, respectively in `f`, are prescribed from `j` on.
 * `TauCeti.mul_star_last_eq_of_besselFrame_mulVec_eq`: the coefficients at `z` and `γ z` of a shared
   vector have the same norm.
+* `TauCeti.apply_last_eq_zero_iff_of_besselFrame_mulVec_eq`: a shared vector `f x = γ f x'` has no
+  `z` coefficient in `x` exactly when it has none in `x'`, by the equality of norms.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_of_notMem_range_besselSubframe`: the shared
   vectors at the frame indices outside the subframe.
 * `TauCeti.IsBesselNegativeFrame`: the columns of `ω` lie in `y V₋`, are orthogonal to `A ∩ γ A`
   and pair perfectly with the subframe.
-* `TauCeti.apply_last_eq_zero_of_besselFrame_mulVec_eq`: a vector `f x = γ f x'` with no `z`
-  coefficient in `x` has none in `x'`, through `TauCeti.star_dotProduct_besselFrame_selfGram_mulVec`
-  and `Matrix.unitaryGroupOf.conjTranspose_mul_mul_mul_self`.
 * `TauCeti.conjTranspose_mul_splitGram_mul_submatrix_besselFrame`: the products of `ω` with a frame
   `g f` factor through the matrix `fᴴ (1 - J) y⁻¹ g f`.
 * `TauCeti.conjTranspose_mul_splitGram_submatrix`, `TauCeti.submatrix_splitGram_mul_eq_neg`: the
@@ -164,6 +163,20 @@ theorem mul_star_last_eq_of_besselFrame_mulVec_eq {N : R} (hN : N ≠ 0)
     linear_combination h
   exact mul_left_cancel₀ hN h'
 
+/-- Let `γ` be an isometry of the split form of `diag(1, -N)`, `N ≠ 0`. A common vector
+`f x = γ f y` of the frame `f` and of its image has no `z` coefficient in `x` exactly when it has
+none in `y`. For `N = 1` this says that the vectors `f x` of the orthogonality condition of
+`TauCeti.IsBesselNegativeFrame` are images of combinations of `e₀, …, e_{ϱ-1}`. -/
+theorem apply_last_eq_zero_iff_of_besselFrame_mulVec_eq {N : R} (hN : N ≠ 0)
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
+    {x y : Fin (ϱ + 1) → R}
+    (hxy : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
+      γ *ᵥ (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ y) :
+    x (Fin.last ϱ) = 0 ↔ y (Fin.last ϱ) = 0 := by
+  have h0 (a : R) : a * star a = 0 ↔ a = 0 := by simp
+  rw [← h0 (x _), mul_star_last_eq_of_besselFrame_mulVec_eq hN hγ hxy, h0]
+
 end LastCoefficient
 
 section Subframe
@@ -237,23 +250,6 @@ lemma exists_eq_one_sub_splitGram_mul_submatrix {m : Type*} {W : Matrix (BesselI
   · have hb : W (.inr (.inr b)) l = -W (.inl b) l := by
       simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using h (.inl b) l
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.sum_univ_castSucc, hb]
-
-/-- If a combination `f x` of the frame with no `z` coefficient is a combination `γ f x'` of its
-image under `γ`, then `x'` has no `z` coefficient either: the vectors `f x` of the orthogonality
-condition of `TauCeti.IsBesselNegativeFrame` are images of combinations of `e₀, …, e_{r-1}`. -/
-theorem apply_last_eq_zero_of_besselFrame_mulVec_eq {γ : G} {x x' : Fin (r + 1) → ℂ}
-    (hx : x (Fin.last r) = 0)
-    (hshare : (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame *ᵥ x =
-      (γ.val.val * (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame) *ᵥ
-        x') :
-    x' (Fin.last r) = 0 := by
-  have h := star_dotProduct_besselFrame_selfGram_mulVec (R := ℂ) (ϱ := r) (κ := κ) (N := 1) x
-  have h' := star_dotProduct_besselFrame_selfGram_mulVec (R := ℂ) (ϱ := r) (κ := κ) (N := 1) x'
-  simp only [Equiv.coe_refl] at h h'
-  rw [Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hshare,
-    ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
-    unitaryGroupOf.conjTranspose_mul_mul_mul_self, h'] at h
-  simpa [hx] using h
 
 /-- **The products of `ω` with a frame `g f`.** Let `y` be an isometry of `J` and let
 `y⁻¹ ω = (1 - J) f c`. Then the products `ωᴴ J g f` of the columns of `ω` with the frame `g f` are

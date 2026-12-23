@@ -220,26 +220,26 @@ end Field
 
 section Prescribe
 
-variable {K V : Type*} [Ring K] [AddCommGroup V] [Module K V] {n : ℕ} {v w : Fin (n + 1) → V}
+variable {K V : Type*} [Ring K] [AddCommGroup V] [Module K V] {n : ℕ} {v w : Fin n → V}
 
 /-- If at every index `k ≥ j` a pair occurs for `v` and `w` whose leading coefficient on the side
 of `w` is a unit, then a common vector of the spans of `v` and `w` can be found whose coefficients
 in `w` are prescribed from `j` on. If the prescribed coefficients vanish from some index `m` on, so
 do the coefficients of this vector in both families. -/
-theorem exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt {j : ℕ} {a b : Fin (n + 1) → K}
-    (h : ∀ k : Fin (n + 1), j ≤ k → PairOccursInColumnsAt v w k (a k) (b k))
-    (hb : ∀ k : Fin (n + 1), j ≤ k → IsUnit (b k)) (z : Fin (n + 1) → K) :
-    ∃ x y : Fin (n + 1) → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
-      (∀ k : Fin (n + 1), j ≤ k → y k = z k) ∧
-      ∀ m : ℕ, (∀ k : Fin (n + 1), m ≤ k → z k = 0) →
-        ∀ k : Fin (n + 1), m ≤ k → x k = 0 ∧ y k = 0 := by
+theorem exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt {j : ℕ} {a b : Fin n → K}
+    (h : ∀ k : Fin n, j ≤ k → PairOccursInColumnsAt v w k (a k) (b k))
+    (hb : ∀ k : Fin n, j ≤ k → IsUnit (b k)) (z : Fin n → K) :
+    ∃ x y : Fin n → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
+      (∀ k : Fin n, j ≤ k → y k = z k) ∧
+      ∀ m : ℕ, (∀ k : Fin n, m ≤ k → z k = 0) →
+        ∀ k : Fin n, m ≤ k → x k = 0 ∧ y k = 0 := by
   -- Descending induction on `k`: the coefficients at the indices `i ≥ k` are corrected one by one
   -- by a multiple of the pair at `i`, which has no coefficients above `i`. The multiple is `0` as
   -- long as the prescribed coefficients vanish.
-  suffices H : ∀ k : Fin (n + 2), ∃ x y : Fin (n + 1) → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
-      (∀ i : Fin (n + 1), k ≤ i.castSucc → j ≤ i → y i = z i) ∧
-      ∀ m : ℕ, (∀ i : Fin (n + 1), m ≤ i → z i = 0) →
-        ∀ i : Fin (n + 1), m ≤ i → x i = 0 ∧ y i = 0 by
+  suffices H : ∀ k : Fin (n + 1), ∃ x y : Fin n → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
+      (∀ i : Fin n, k ≤ i.castSucc → j ≤ i → y i = z i) ∧
+      ∀ m : ℕ, (∀ i : Fin n, m ≤ i → z i = 0) →
+        ∀ i : Fin n, m ≤ i → x i = 0 ∧ y i = 0 by
     obtain ⟨x, y, hxy, H, H0⟩ := H 0
     exact ⟨x, y, hxy, fun i hi ↦ H i (Fin.zero_le _) hi, H0⟩
   intro k

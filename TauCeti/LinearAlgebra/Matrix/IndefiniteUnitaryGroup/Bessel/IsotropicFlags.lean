@@ -19,14 +19,14 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
 (with `M e_ϱ = M z`). For a matrix `γ` this file studies the common isotropic space
 `I_γ = A ∩ γ A`:
 
-* the flag spaces have dimension `j` for invertible `M`, and the unipotent Bessel group preserves
-  each `F_{<j}`;
+* the flag spaces have dimension `j` when `M` acts injectively, and the unipotent Bessel group
+  preserves each `F_{<j}`;
 * if norm-one pairs occur for `γ` from `j ≤ ϱ` (`TauCeti.BesselNormOnePairOccursFrom`), then
   `γ A = γ F_{<j} + I_γ` and `A = F_{<j} + I_γ`;
 * for `N ≠ 0` and an isometry `γ` of `J`, a common vector of `A + ⟨z⟩` and `γ (A + ⟨z⟩)` lies in
   `I_γ` as soon as one of its coefficients at `z` and `γ z` vanishes;
-* `A = γ A` exactly when `dim I_γ = ϱ`, for invertible `γ`;
-* for an isometry `γ` and `u, u'` in the unipotent Bessel group, `I_{u γ u'} = u I_γ`,
+* over a field, `A = γ A` exactly when `dim I_γ = ϱ`;
+* for any matrix `γ` and `u, u'` in the unipotent Bessel group, `I_{u γ u'} = u I_γ`,
   so `dim I_γ` is constant on the double cosets of the unipotent Bessel group.
 
 ## Main definitions and results
@@ -50,8 +50,8 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
   and the lemmas about them in the Riemann Hypothesis project of the Lean community
   (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit `bc0e48a9c6`,
   file `src/New/Spanning/Unfolding/TermStructure.lean`), which descends from
-  https://github.com/lsernau/grh-lean, stated here for matrices over a field
-  with involution instead of the rational points of the filling data.
+  https://github.com/lsernau/grh-lean, stated here for matrices over a
+  commutative ring instead of the rational points of the filling data.
 -/
 
 public section
@@ -60,7 +60,7 @@ open Matrix Module
 
 namespace TauCeti
 
-variable {K : Type*} [Field K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+variable {K : Type*} [CommRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 section Flags
 
@@ -93,18 +93,14 @@ abbrev besselIsotropicSpan (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K
     Submodule K (BesselIndex ϱ κ → K) :=
   besselFlagSpan M ϱ
 
-/-- Coefficients of the frame vanish from the index `ϱ` on when the coefficient at `z` does. -/
-private theorem forall_le_apply_eq_zero_iff {x : Fin (ϱ + 1) → K} :
-    (∀ a : Fin (ϱ + 1), ϱ ≤ (a : ℕ) → x a = 0) ↔ x (Fin.last ϱ) = 0 :=
-  ⟨fun h ↦ h _ le_rfl, fun h a ha ↦ by
-    rwa [show a = Fin.last ϱ from Fin.ext (le_antisymm (Fin.is_le a) ha)]⟩
-
 /-- The vectors of `M A` are the vectors `M f x` whose coefficient at `z` vanishes. -/
 theorem mem_besselIsotropicSpan {M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
     {y : BesselIndex ϱ κ → K} :
     y ∈ besselIsotropicSpan M ↔ ∃ x : Fin (ϱ + 1) → K,
       x (Fin.last ϱ) = 0 ∧ M *ᵥ (besselFrameMatrix *ᵥ x) = y := by
-  simp only [mem_besselFlagSpan, forall_le_apply_eq_zero_iff]
+  have h (a : Fin (ϱ + 1)) : ϱ ≤ (a : ℕ) ↔ a = Fin.last ϱ := by
+    rw [← Fin.last_le_iff, Fin.le_def, Fin.val_last]
+  simp only [mem_besselFlagSpan, h, forall_eq]
 
 /-- The common isotropic space `I_γ = A ∩ γ A`. -/
 def besselCommonIsotropic (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
@@ -145,24 +141,12 @@ theorem besselFrameMatrix_mulVec_mem_besselCommonIsotropic_of_last_eq_zero
   mem_besselCommonIsotropic.2 ⟨mem_besselIsotropicSpan.2 ⟨x, hx, one_mulVec _⟩,
     mem_besselIsotropicSpan.2 ⟨x', hx', hxx'.symm⟩⟩
 
-/-- For invertible `M`, the combinations `M f x` of the frame determine their coefficients. -/
-private theorem mulVec_besselFrameMatrix_injective
-    {M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (hM : IsUnit M) :
-    Function.Injective fun x : Fin (ϱ + 1) → K ↦ M *ᵥ (besselFrameMatrix *ᵥ x) := by
-  intro x y hxy
-  have h := mulVec_injective_of_isUnit hM hxy
-  funext b
-  rw [← besselFrameMatrix_mulVec_apply_besselFrame (κ := κ) x b, h,
-    besselFrameMatrix_mulVec_apply_besselFrame]
-
-/-- For invertible `M`, the flag space `M F_{<j}` has dimension `j` when `j ≤ ϱ + 1`. -/
-theorem finrank_besselFlagSpan {M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (hM : IsUnit M) {j : ℕ} (hj : j ≤ ϱ + 1) : finrank K (besselFlagSpan M j) = j := by
-  have hinj : Function.Injective (M * besselFrameMatrix (κ := κ) (K := K)).mulVec := by
-    intro x y hxy
-    simp only [← mulVec_mulVec] at hxy
-    exact mulVec_besselFrameMatrix_injective hM hxy
-  exact (mulVec_injective_iff.1 hinj).finrank_spanFlag hj
+/-- For a matrix `M` acting injectively, for instance an invertible one, the flag space `M F_{<j}`
+has dimension `j` when `j ≤ ϱ + 1`. -/
+theorem finrank_besselFlagSpan [Nontrivial K]
+    {M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (hM : Function.Injective M.mulVec) {j : ℕ}
+    (hj : j ≤ ϱ + 1) : finrank K (besselFlagSpan M j) = j :=
+  (linearIndependent_col_mul_besselFrameMatrix hM).finrank_spanFlag hj
 
 /-- Let `I ≤ M A` and `j ≤ ϱ`, and suppose that `I` contains vectors `M f x'` with any given
 coefficients at the indices from `j` on, the last one being `0`. Then `M A = M F_{<j} + I`. -/
@@ -181,17 +165,22 @@ theorem besselFlagSpan_sup_eq_besselIsotropicSpan
     exact Submodule.add_mem_sup
       (mem_besselFlagSpan.2 ⟨x - x', fun a ha ↦ sub_eq_zero.2 (hx' a ha).symm, rfl⟩) hmem
 
-/-- For invertible `γ`, we have `A = γ A` exactly when `I_γ = A ∩ γ A` has dimension `ϱ`. -/
-theorem besselIsotropicSpan_one_eq_iff_finrank {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (hγ : IsUnit γ) :
-    besselIsotropicSpan 1 = besselIsotropicSpan γ ↔ finrank K (besselCommonIsotropic γ) = ϱ := by
-  have hone : finrank K (besselIsotropicSpan (1 : Matrix (BesselIndex ϱ κ) _ K)) = ϱ :=
-    finrank_besselFlagSpan isUnit_one (Nat.le_succ ϱ)
-  have hγ' : finrank K (besselIsotropicSpan γ) = ϱ := finrank_besselFlagSpan hγ (Nat.le_succ ϱ)
+/-- Over a field, `A = γ A` exactly when `I_γ = A ∩ γ A` has dimension `ϱ`. -/
+theorem besselIsotropicSpan_one_eq_iff_finrank {F : Type*} [Field F]
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) F} :
+    besselIsotropicSpan 1 = besselIsotropicSpan γ ↔ finrank F (besselCommonIsotropic γ) = ϱ := by
+  have hone : finrank F (besselIsotropicSpan (1 : Matrix (BesselIndex ϱ κ) _ F)) = ϱ :=
+    finrank_besselFlagSpan (mulVec_injective_of_isUnit isUnit_one) (Nat.le_succ ϱ)
+  -- `γ A` is the image of `A`, so its dimension is at most `ϱ`.
+  have hle : finrank F (besselIsotropicSpan γ) ≤ ϱ := by
+    have hγA := besselFlagSpan_mul γ 1 ϱ
+    rw [Matrix.mul_one] at hγA
+    rw [besselIsotropicSpan, hγA]
+    exact (Submodule.finrank_map_le _ _).trans hone.le
   refine ⟨fun h ↦ by rw [besselCommonIsotropic_def, ← h, inf_idem, hone], fun h ↦ ?_⟩
-  exact (Submodule.eq_of_le_of_finrank_eq (besselCommonIsotropic_le_besselIsotropicSpan_one γ)
-    (h.trans hone.symm)).symm.trans (Submodule.eq_of_le_of_finrank_eq
-      (besselCommonIsotropic_le_besselIsotropicSpan γ) (h.trans hγ'.symm))
+  exact (Submodule.eq_of_le_of_finrank_le (besselCommonIsotropic_le_besselIsotropicSpan_one γ)
+    (hone.trans h.symm).le).symm.trans (Submodule.eq_of_le_of_finrank_le
+      (besselCommonIsotropic_le_besselIsotropicSpan γ) (hle.trans h.ge))
 
 end Flags
 
@@ -201,17 +190,16 @@ variable [StarRing K] {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ �
 
 /-- A common vector `f x = γ f x'` of `A + ⟨z⟩` and `γ (A + ⟨z⟩)` lies in `I_γ = A ∩ γ A` as soon
 as one of its coefficients at `z` and `γ z` vanishes. -/
-theorem besselFrameMatrix_mulVec_mem_besselCommonIsotropic (hN : N ≠ 0)
+theorem besselFrameMatrix_mulVec_mem_besselCommonIsotropic [NoZeroDivisors K] (hN : N ≠ 0)
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
     {x x' : Fin (ϱ + 1) → K} (hxx' : besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ x'))
     (hlast : x (Fin.last ϱ) = 0 ∨ x' (Fin.last ϱ) = 0) :
     besselFrameMatrix *ᵥ x ∈ besselCommonIsotropic γ := by
-  -- The two coefficients have the same norm.
-  have hnorm := mul_star_last_eq_of_besselFrame_mulVec_eq hN hγ (by
+  -- One coefficient vanishes exactly when the other does.
+  have hiff := apply_last_eq_zero_iff_of_besselFrame_mulVec_eq hN hγ (by
     simpa only [besselFrameMatrix_eq_submatrix, Equiv.coe_refl] using hxx')
-  obtain ⟨hx, hx'⟩ : x (Fin.last ϱ) = 0 ∧ x' (Fin.last ϱ) = 0 := by
-    obtain h | h := hlast <;> simp_all
-  exact besselFrameMatrix_mulVec_mem_besselCommonIsotropic_of_last_eq_zero hxx' hx hx'
+  exact besselFrameMatrix_mulVec_mem_besselCommonIsotropic_of_last_eq_zero hxx'
+    (hlast.elim id hiff.2) (hlast.elim hiff.1 id)
 
 /-- If norm-one pairs occur for `γ` from `j ≤ ϱ`, then `γ A = γ F_{<j} + I_γ`. -/
 theorem BesselNormOnePairOccursFrom.besselFlagSpan_sup_besselCommonIsotropic {j : ℕ}
@@ -222,7 +210,7 @@ theorem BesselNormOnePairOccursFrom.besselFlagSpan_sup_besselCommonIsotropic {j 
   obtain ⟨x, x', hxx', hx', hzero⟩ := hocc.exists_mulVec_eq_and_apply_eq v
   rw [submatrix_besselFrame_mulVec, submatrix_besselFrame_mulVec, one_mulVec] at hxx'
   -- The coefficients at `z` and `γ z` vanish because the prescribed one does.
-  obtain ⟨h, h'⟩ := hzero ϱ (forall_le_apply_eq_zero_iff.2 hv) (Fin.last ϱ) le_rfl
+  obtain ⟨h, h'⟩ := hzero ϱ (fun a ha ↦ by rwa [Fin.last_le_iff.1 ha]) (Fin.last ϱ) le_rfl
   refine ⟨x', hx', ?_⟩
   rw [← hxx']
   exact besselFrameMatrix_mulVec_mem_besselCommonIsotropic_of_last_eq_zero hxx' h h'
@@ -236,7 +224,7 @@ theorem BesselNormOnePairOccursFrom.besselFlagSpan_one_sup_besselCommonIsotropic
   obtain ⟨x, x', hxx', hx, hzero⟩ := hocc.exists_mulVec_eq_and_apply_eq_left v
   rw [submatrix_besselFrame_mulVec, submatrix_besselFrame_mulVec, one_mulVec] at hxx'
   -- The coefficients at `z` and `γ z` vanish because the prescribed one does.
-  obtain ⟨h, h'⟩ := hzero ϱ (forall_le_apply_eq_zero_iff.2 hv) (Fin.last ϱ) le_rfl
+  obtain ⟨h, h'⟩ := hzero ϱ (fun a ha ↦ by rwa [Fin.last_le_iff.1 ha]) (Fin.last ϱ) le_rfl
   refine ⟨x, hx, ?_⟩
   rw [one_mulVec]
   exact besselFrameMatrix_mulVec_mem_besselCommonIsotropic_of_last_eq_zero hxx' h h'
@@ -287,38 +275,33 @@ theorem map_mulVecLin_besselFlagSpan_one (hu : u ∈ besselU ϱ T) (j : ℕ) :
     mulVec_mem_besselFlagSpan_one hu hy) fun y hy ↦ ?_
   exact ⟨_, mulVec_mem_besselFlagSpan_one (inv_mem hu) hy, by simp [mulVec_mulVec]⟩
 
-/-- For `u, u'` in the unipotent group, `I_{u γ u'} = u I_γ`. -/
+/-- For `u, u'` in the unipotent group and any matrix `γ`, `I_{u γ u'} = u I_γ`. -/
 theorem besselCommonIsotropic_mul_mul_of_mem_besselU (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T)
-    (γ : unitaryGroupOf (splitGram ϱ T)) :
-    besselCommonIsotropic (((u * γ * u' : unitaryGroupOf (splitGram ϱ T)) :
-        GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) =
-      (besselCommonIsotropic (((γ : GL (BesselIndex ϱ κ) K) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K))).map
-          ((u : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).mulVecLin
-      := by
+    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
+    besselCommonIsotropic
+        (((u : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * γ *
+          ((u' : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)) =
+      (besselCommonIsotropic γ).map
+      ((u : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).mulVecLin := by
   -- `u γ u' A = u (γ A)` since `u' A = A`.
-  have h : besselIsotropicSpan (((u * γ * u' : unitaryGroupOf (splitGram ϱ T)) :
-      GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) =
-      (besselIsotropicSpan ((γ : GL (BesselIndex ϱ κ) K) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)).map
-          ((u : GL (BesselIndex ϱ κ) K) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).mulVecLin := by
-    have hu'A := besselFlagSpan_mul ((u' : GL (BesselIndex ϱ κ) K) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) 1 ϱ
-    rw [Matrix.mul_one, map_mulVecLin_besselFlagSpan_one hu'] at hu'A
-    rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul, besselIsotropicSpan,
-      besselFlagSpan_mul, hu'A, ← besselFlagSpan_mul, Matrix.mul_one, besselFlagSpan_mul]
-  rw [besselCommonIsotropic_def, besselCommonIsotropic_def, h,
+  have hu'A := besselFlagSpan_mul
+    ((u' : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) 1 ϱ
+  rw [Matrix.mul_one, map_mulVecLin_besselFlagSpan_one hu'] at hu'A
+  have hγA := besselFlagSpan_mul γ 1 ϱ
+  rw [Matrix.mul_one] at hγA
+  rw [besselCommonIsotropic_def, besselCommonIsotropic_def, Matrix.mul_assoc, besselIsotropicSpan,
+    besselIsotropicSpan, besselIsotropicSpan, besselFlagSpan_mul, besselFlagSpan_mul, hu'A, ← hγA,
     Submodule.map_inf _ (mulVec_injective_of_isUnit (u : GL (BesselIndex ϱ κ) K).isUnit),
     map_mulVecLin_besselFlagSpan_one hu]
 
-/-- For `u, u'` in the unipotent group, `I_{u γ u'}` and `I_γ` have the same dimension. -/
+/-- For `u, u'` in the unipotent group and any matrix `γ`, `I_{u γ u'}` and `I_γ` have the same
+dimension. -/
 theorem finrank_besselCommonIsotropic_mul_mul_of_mem_besselU (hu : u ∈ besselU ϱ T)
-    (hu' : u' ∈ besselU ϱ T) (γ : unitaryGroupOf (splitGram ϱ T)) :
-    finrank K (besselCommonIsotropic (((u * γ * u' : unitaryGroupOf (splitGram ϱ T)) :
-        GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)) =
-      finrank K (besselCommonIsotropic (((γ : GL (BesselIndex ϱ κ) K) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K))) := by
+    (hu' : u' ∈ besselU ϱ T) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
+    finrank K (besselCommonIsotropic
+        (((u : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * γ *
+          ((u' : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K))) =
+      finrank K (besselCommonIsotropic γ) := by
   rw [besselCommonIsotropic_mul_mul_of_mem_besselU hu hu']
   exact (Submodule.equivMapOfInjective _
     (mulVec_injective_of_isUnit (u : GL (BesselIndex ϱ κ) K).isUnit) _).finrank_eq.symm
