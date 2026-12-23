@@ -32,7 +32,8 @@ attribute [local instance] skewLaurentNatAction
 
 open scoped ChangeOfRings
 universe u
-variable {K : Type u} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
+section
+variable {K : Type u} [CommRing K] [MulSemiringAction (Multiplicative ℤ) K]
 local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 
 variable (v : ShiftInvariantValuation K) {M : FrobeniusModuleCat
@@ -74,6 +75,45 @@ theorem le_valuation_det_mul_cyclicOperator_coeff (B : Basis (Fin n) K M.carrier
         (n - j.val) i
   · simpa [d, y, hk] using hx i
 
+/-- The excess valuation of the cyclic determinant above the row bound is nonnegative.
+It bounds the possible shortfall of every coefficient below the predicted line. -/
+theorem exists_nonneg_le_valuation_cyclicOperator_coeff
+    (B : Basis (Fin n) K M.carrier) (b s : Fin n → ℝ)
+    (hD : ∀ i j, ↑(b i - b j + s i) ≤ v.val (B.repr (M.frobenius (B j)) i))
+    (hx : ∀ i, ↑(b i) ≤ v.val (B.repr x i)) (t : ℝ) (ht : ∀ i, t ≤ s i) :
+    ∃ d : ℝ, 0 ≤ d ∧
+        v.val (B.det h.basis) =
+          ↑((∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4 + d) ∧
+        ∀ j : Fin n, ↑(((n : ℝ) - j.val) * t - d) ≤ v.val ((cyclicOperator h).coeff j.val) := by
+  let c := (∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4
+  have hl : ↑c ≤ v.val (B.det h.basis) := by
+    rw [show ⇑h.basis = fun i ↦ M.frobenius^[i.val] x from funext h.basis_apply_frobenius]
+    simpa only [c, Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub, ← add_sub_assoc] using
+      B.le_addValuation_det_iterate v.val (σ : K →+* K)
+        (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
+  obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp
+    (v.val.ne_top_of_isUnit (B.isUnit_det h.basis))
+  rw [← hr, WithTop.coe_le_coe] at hl
+  refine ⟨r - c, sub_nonneg.mpr hl, ?_, fun j ↦ ?_⟩
+  · rw [← hr, WithTop.coe_eq_coe]
+    exact (add_sub_cancel c r).symm
+  have hu := le_valuation_det_mul_cyclicOperator_coeff v h B b s hD hx t ht j
+  rw [AddValuation.map_mul, ← hr] at hu
+  apply WithTop.le_of_add_le_add_left (WithTop.coe_ne_top (a := r))
+  rw [← WithTop.coe_add, show r + (((n : ℝ) - j.val) * t - (r - c)) =
+    c + ((n : ℝ) - j.val) * t by ring]
+  exact hu
+
+end
+
+variable {K : Type u} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
+local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
+
+variable (v : ShiftInvariantValuation K) {M : FrobeniusModuleCat
+      (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ)) : K →+* K)}
+    {n : ℕ} {x : M.carrier}
+    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n x)
+
 /-- Slope `t` has full multiplicity iff the constant coefficient has valuation `n * t`
 and each coefficient `j < n` has valuation at least `(n - j) * t`. -/
 theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff (t : ℝ) :
@@ -112,35 +152,6 @@ theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff (t : ℝ) :
     · subst j; simp
     rw [hc]
     exact hb ⟨j, by omega⟩
-
-/-- The excess valuation of the cyclic determinant above the row bound is nonnegative.
-It bounds the possible shortfall of every coefficient below the predicted line. -/
-theorem exists_nonneg_le_valuation_cyclicOperator_coeff
-    (B : Basis (Fin n) K M.carrier) (b s : Fin n → ℝ)
-    (hD : ∀ i j, ↑(b i - b j + s i) ≤ v.val (B.repr (M.frobenius (B j)) i))
-    (hx : ∀ i, ↑(b i) ≤ v.val (B.repr x i)) (t : ℝ) (ht : ∀ i, t ≤ s i) :
-    ∃ d : ℝ, 0 ≤ d ∧
-        v.val (B.det h.basis) =
-          ↑((∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4 + d) ∧
-        ∀ j : Fin n, ↑(((n : ℝ) - j.val) * t - d) ≤ v.val ((cyclicOperator h).coeff j.val) := by
-  let c := (∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4
-  have hl : ↑c ≤ v.val (B.det h.basis) := by
-    rw [show ⇑h.basis = fun i ↦ M.frobenius^[i.val] x from funext h.basis_apply_frobenius]
-    simpa only [c, Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub, ← add_sub_assoc] using
-      B.le_addValuation_det_iterate v.val (σ : K →+* K)
-        (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
-  obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp
-    ((AddValuation.ne_top_iff v.val).mpr (B.isUnit_det h.basis).ne_zero)
-  rw [← hr, WithTop.coe_le_coe] at hl
-  refine ⟨r - c, sub_nonneg.mpr hl, ?_, fun j ↦ ?_⟩
-  · rw [← hr, WithTop.coe_eq_coe]
-    exact (add_sub_cancel c r).symm
-  have hu := le_valuation_det_mul_cyclicOperator_coeff v h B b s hD hx t ht j
-  rw [AddValuation.map_mul, ← hr] at hu
-  apply WithTop.le_of_add_le_add_left (WithTop.coe_ne_top (a := r))
-  rw [← WithTop.coe_add, show r + (((n : ℝ) - j.val) * t - (r - c)) =
-    c + ((n : ℝ) - j.val) * t by ring]
-  exact hu
 
 private theorem sum_cyclic_weights (n : ℕ) (t : ℝ) :
     (∑ i : Fin n, -((i.val : ℝ) * t)) + ((n : ℝ) - 1) / 2 * (n * t) = 0 := by
