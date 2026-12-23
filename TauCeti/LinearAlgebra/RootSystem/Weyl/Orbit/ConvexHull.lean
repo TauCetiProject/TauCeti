@@ -164,7 +164,7 @@ theorem mem_convexHull_orbit_weylGroup_of_rootConeLE {χ μ : M} (hμ : μ ∈ d
   intro f
   -- The linear form `f` is the pairing with a coweight `c`, as the root pairing is perfect.
   obtain ⟨c, rfl⟩ : ∃ c : N, P.toLinearMap.flip c = f :=
-    ⟨_, P.toLinearMap.flip.toPerfPair.apply_symm_apply f⟩
+    ⟨_, P.toLinearMap.flip.apply_symm_toPerfPair_self f⟩
   -- A Weyl translate `c'` of `c` is dominant for the flipped root pairing.
   obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P.flip b.flip c
   obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u

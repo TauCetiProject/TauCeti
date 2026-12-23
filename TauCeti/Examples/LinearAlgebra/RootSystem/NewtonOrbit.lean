@@ -61,7 +61,8 @@ theorem ofTrivialAction_halfHalf_le :
     ⟨fun _ ↦ 1 / 2, fun _ _ ↦ by norm_num, ?_⟩
   have hsupp : (diagonalRootBase.{0} 1).support = {diagonalSimpleRootIndex 1 0} := by
     simpa only [rationalRootBase, Base.support_baseChange] using support_rationalRootBase_one.{0}
-  rw [NewtonOrbit.dominant_ofCocharacter_eq_self _ _ halfHalf_mem_dominantChamber,
+  rw [NewtonOrbit.ofTrivialAction_eq_ofCocharacter, NewtonOrbit.ofTrivialAction_eq_ofCocharacter,
+    NewtonOrbit.dominant_ofCocharacter_eq_self _ _ halfHalf_mem_dominantChamber,
     NewtonOrbit.dominant_ofCocharacter_eq_self _ _ oneZero_mem_dominantChamber, hsupp,
     Finset.sum_singleton, oneZero_eq, ← tmul_sub]
   refine congrArg _ (funext fun ⟨j⟩ ↦ ?_)
@@ -74,7 +75,8 @@ example :
       .ofTrivialAction oneZero := by
   refine lt_of_le_of_ne ofTrivialAction_halfHalf_le fun h ↦ ?_
   have h' := congr(NewtonOrbit.dominant (diagonalRootBase.{0} 1) $h)
-  rw [NewtonOrbit.dominant_ofCocharacter_eq_self _ _ halfHalf_mem_dominantChamber,
+  rw [NewtonOrbit.ofTrivialAction_eq_ofCocharacter, NewtonOrbit.ofTrivialAction_eq_ofCocharacter,
+    NewtonOrbit.dominant_ofCocharacter_eq_self _ _ halfHalf_mem_dominantChamber,
     NewtonOrbit.dominant_ofCocharacter_eq_self _ _ oneZero_mem_dominantChamber] at h'
   have h₁ := congr(TensorProduct.rid ℤ ℚ ((LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ)
     (⟨1⟩ : ULift.{0} (Fin 2))).baseChange ℚ $h'))
@@ -107,7 +109,8 @@ example {P : RootPairing ι ℤ ℤ ℤ} :
     ¬ ν₀ ≤ ν₁ ∧ ¬ ν₁ ≤ ν₀ := by
   have hne : (1 : ℚ) ⊗ₜ[ℤ] (1 : ℤ) ≠ 0 := fun h ↦ by
     simpa using congr(TensorProduct.rid ℤ ℚ $h)
-  simp only [NewtonOrbit.ofCocharacter_le_iff_eq_of_isEmpty]
+  simp only [NewtonOrbit.ofTrivialAction_eq_ofCocharacter,
+    NewtonOrbit.ofCocharacter_le_iff_eq_of_isEmpty]
   exact ⟨hne.symm, hne⟩
 
 end Torus

@@ -104,12 +104,13 @@ theorem weylOrbitLE_mk_iff {x y : M} :
 /-- The dominance order on Weyl orbits is reflexive. -/
 @[refl, simp]
 theorem weylOrbitLE_refl (ω : orbitRel.Quotient P.weylGroup M) : P.weylOrbitLE ω ω :=
-  Set.Subset.refl _
+  weylOrbitLE_iff_convexHull_subset.mpr subset_rfl
 
 /-- The dominance order on Weyl orbits is transitive. -/
 theorem weylOrbitLE_trans {ω₁ ω₂ ω₃ : orbitRel.Quotient P.weylGroup M}
     (h₁ : P.weylOrbitLE ω₁ ω₂) (h₂ : P.weylOrbitLE ω₂ ω₃) : P.weylOrbitLE ω₁ ω₃ :=
-  Set.Subset.trans h₁ h₂
+  weylOrbitLE_iff_convexHull_subset.mpr <|
+    (weylOrbitLE_iff_convexHull_subset.mp h₁).trans (weylOrbitLE_iff_convexHull_subset.mp h₂)
 
 /-- **Equivalences of root pairings preserve the dominance order on Weyl orbits.** For an
 automorphism, no compatibility with a base is required. -/

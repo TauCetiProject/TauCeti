@@ -130,12 +130,24 @@ theorem orbit_ofCocharacter {x : ℚ ⊗[ℤ] N}
     (ofCocharacter x hx).orbit = Quotient.mk'' x :=
   (rfl)
 
+/-- The trivial action carries every rational cocharacter into its Weyl orbit. -/
+theorem dualGaloisRepresentation_one_mem_orbit (x : ℚ ⊗[ℤ] N) (σ : Γ) :
+    (P.dualGaloisRepresentation 1).baseChange ℚ σ x ∈
+      MulAction.orbit (P.flip.baseChange ℚ).weylGroup x := by
+  rw [Representation.baseChange_apply, isTrivial_def, LinearMap.baseChange_id, LinearMap.id_apply]
+  exact mem_orbit_self x
+
 /-- **When `Γ` acts trivially, as for a split group, every rational cocharacter has a Newton
 orbit.** -/
-noncomputable abbrev ofTrivialAction (x : ℚ ⊗[ℤ] N) : NewtonOrbit (1 : Γ →* P.Aut) :=
-  ofCocharacter x fun σ ↦ by
-    rw [Representation.baseChange_apply, isTrivial_def, LinearMap.baseChange_id, LinearMap.id_apply]
-    exact mem_orbit_self x
+noncomputable def ofTrivialAction (x : ℚ ⊗[ℤ] N) : NewtonOrbit (1 : Γ →* P.Aut) :=
+  ofCocharacter x (dualGaloisRepresentation_one_mem_orbit x)
+
+/-- For the trivial action, the Newton orbit of `x` is `NewtonOrbit.ofCocharacter x`. -/
+@[simp]
+theorem ofTrivialAction_eq_ofCocharacter (x : ℚ ⊗[ℤ] N) :
+    (ofTrivialAction x : NewtonOrbit (1 : Γ →* P.Aut)) =
+      ofCocharacter x (dualGaloisRepresentation_one_mem_orbit x) :=
+  (rfl)
 
 /-- A cocharacter representing a Newton orbit is carried by `Γ` into its Weyl orbit. -/
 theorem dualGaloisRepresentation_mem_orbit (ν : NewtonOrbit μ) {x : ℚ ⊗[ℤ] N}
@@ -149,7 +161,8 @@ theorem dualGaloisRepresentation_mem_orbit (ν : NewtonOrbit μ) {x : ℚ ⊗[�
 /-- Every Newton orbit is the orbit of a rational cocharacter. -/
 theorem exists_ofCocharacter_eq (ν : NewtonOrbit μ) : ∃ x hx, ofCocharacter x hx = ν := by
   obtain ⟨x, hx⟩ := Quotient.mk''_surjective ν.orbit
-  exact ⟨x, ν.dualGaloisRepresentation_mem_orbit hx.symm, NewtonOrbit.ext hx⟩
+  exact ⟨x, ν.dualGaloisRepresentation_mem_orbit hx.symm,
+    NewtonOrbit.ext ((orbit_ofCocharacter _).trans hx)⟩
 
 /-- Two cocharacters have the same Newton orbit exactly when they lie in one Weyl orbit. -/
 theorem ofCocharacter_eq_iff {x y : ℚ ⊗[ℤ] N}
@@ -230,8 +243,9 @@ noncomputable def dominant (ν : NewtonOrbit μ) : ℚ ⊗[ℤ] N :=
 
 /-- The dominant representative is dominant. -/
 theorem dominant_mem_dominantChamber (ν : NewtonOrbit μ) :
-    ν.dominant b ∈ dominantChamber (P.flip.baseChange ℚ) (b.flip.baseChange ℚ) :=
-  Subtype.property _
+    ν.dominant b ∈ dominantChamber (P.flip.baseChange ℚ) (b.flip.baseChange ℚ) := by
+  rw [dominant]
+  exact Subtype.property _
 
 /-- The Newton orbit is the Weyl orbit of its dominant representative. -/
 theorem mk_dominant (ν : NewtonOrbit μ) : Quotient.mk'' (ν.dominant b) = ν.orbit := by
@@ -310,7 +324,7 @@ noncomputable def equivDominantInvariants :
   invFun x := ofCocharacter x.val fun σ ↦ by
     rw [(mem_invariants _ _).mp x.property.2 σ]
     exact mem_orbit_self _
-  left_inv ν := NewtonOrbit.ext (mk_dominant b ν)
+  left_inv ν := NewtonOrbit.ext ((orbit_ofCocharacter _).trans (mk_dominant b ν))
   right_inv x := Subtype.ext (dominant_ofCocharacter_eq_self b _ x.property.1)
 
 /-- The bijection sends a Newton orbit to its dominant representative. -/
@@ -345,8 +359,8 @@ noncomputable def fundamentalGroupClass (ν : NewtonOrbit μ) : ℚ ⊗[ℤ] (N 
 theorem fundamentalGroupClass_ofCocharacter {x : ℚ ⊗[ℤ] N}
     (hx : ∀ σ, (P.dualGaloisRepresentation μ).baseChange ℚ σ x ∈
       MulAction.orbit (P.flip.baseChange ℚ).weylGroup x) :
-    (ofCocharacter x hx).fundamentalGroupClass = (P.corootSpan ℤ).mkQ.baseChange ℚ x :=
-  MulAction.orbitRelQuotientLift_mk _
+    (ofCocharacter x hx).fundamentalGroupClass = (P.corootSpan ℤ).mkQ.baseChange ℚ x := by
+  rw [fundamentalGroupClass, orbit_ofCocharacter, MulAction.orbitRelQuotientLift_mk]
 
 /-- **Comparable Newton orbits have the same image in `ℚ ⊗ π₁`**: dominance does not change the
 central component. -/
@@ -399,7 +413,8 @@ noncomputable def twist : NewtonOrbit μ ≃o NewtonOrbit ν where
       Equiv.apply_symm_apply, y.smul_orbit]⟩
   left_inv x := NewtonOrbit.ext (Equiv.symm_apply_apply _ _)
   right_inv y := NewtonOrbit.ext (Equiv.apply_symm_apply _ _)
-  map_rel_iff' := Equiv.weylOrbitLE_weylOrbitEquiv_iff _
+  map_rel_iff' := le_iff_weylOrbitLE.trans <|
+    (Equiv.weylOrbitLE_weylOrbitEquiv_iff _).trans le_iff_weylOrbitLE.symm
 
 /-- The Weyl orbit underlying a transported Newton orbit. -/
 @[simp]

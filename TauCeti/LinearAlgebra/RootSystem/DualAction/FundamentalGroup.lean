@@ -144,7 +144,7 @@ theorem fundamentalGroupEquiv_id :
   refine LinearEquiv.ext fun c ↦ ?_
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   rw [fundamentalGroupEquiv_mk, LinearEquiv.refl_apply]
-  exact congrArg _ ((LinearEquiv.symm_apply_eq _).mpr rfl)
+  exact congrArg _ ((LinearEquiv.symm_apply_eq _).mpr (by simp))
 
 /-- The isomorphism of algebraic fundamental groups of a composite is the composite of the
 isomorphisms. -/

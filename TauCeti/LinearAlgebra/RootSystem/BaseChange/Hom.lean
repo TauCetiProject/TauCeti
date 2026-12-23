@@ -257,11 +257,36 @@ theorem dualBaseChange_def (e : P.Equiv Q) :
     e.dualBaseChange S = (Equiv.symm Q.flip P.flip e.flip).baseChange S :=
   (rfl)
 
+/-- The weight map of `e.dualBaseChange S`, which acts on the coweights of `P`, is the extension of
+the inverse of the coweight equivalence of `e`. -/
+@[simp]
+theorem weightMap_dualBaseChange (e : P.Equiv Q) :
+    (e.dualBaseChange S).toHom.weightMap =
+      (e.coweightEquiv.symm : N →ₗ[R] N₂).baseChange S := by
+  rw [dualBaseChange_def, toHom_baseChange, Hom.weightMap_baseChange, inv_weightMap,
+    weightEquiv_flip]
+
+/-- The coweight map of `e.dualBaseChange S`, which acts on the weights of `Q`, is the extension of
+the inverse of the weight equivalence of `e`. -/
+@[simp]
+theorem coweightMap_dualBaseChange (e : P.Equiv Q) :
+    (e.dualBaseChange S).toHom.coweightMap =
+      (e.weightEquiv.symm : M₂ →ₗ[R] M).baseChange S := by
+  rw [dualBaseChange_def, toHom_baseChange, Hom.coweightMap_baseChange, inv_coweightMap,
+    coweightEquiv_flip]
+
+/-- The equivalence of dual pairings over `S` permutes the root indices as `e` does. -/
+@[simp]
+theorem indexEquiv_dualBaseChange (e : P.Equiv Q) :
+    (e.dualBaseChange S).indexEquiv = e.indexEquiv := by
+  rw [dualBaseChange_def, toHom_baseChange, Hom.indexEquiv_baseChange, inv_indexEquiv, toHom_flip,
+    Hom.flip_indexEquiv, _root_.Equiv.symm_symm]
+
 /-- The action of `RootPairing.Equiv.dualBaseChange` on coweights. -/
 theorem dualBaseChange_weightEquiv (e : P.Equiv Q) (x : S ⊗[R] N) :
     (e.dualBaseChange S).weightEquiv x =
       (e.coweightEquiv.symm : N →ₗ[R] N₂).baseChange S x := by
-  rw [dualBaseChange_def, weightEquiv_baseChange, weightEquiv_symm_flip]
+  rw [weightEquiv_apply, weightMap_dualBaseChange]
 
 /-- Composing `e` with an automorphism `w` of the target composes the induced equivalences. -/
 theorem dualBaseChange_comp_aut (e : P.Equiv Q) (w : Q.Aut) :
