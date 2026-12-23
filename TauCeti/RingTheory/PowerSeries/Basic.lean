@@ -51,6 +51,9 @@ coefficients `map f` acts on the constant coefficient.
   `(1 - X) H_a = H_c - X H_b`.
 * `PowerSeries.instCharZero`: power series over a semiring of characteristic zero have
   characteristic zero.
+* `PowerSeries.invertibleOfNat`, `PowerSeries.invOf_ofNat`: a numeral that is invertible in the
+  coefficients is invertible in the power series, with the constant series of its inverse as
+  inverse.
 * `PowerSeries.coeff_mul_of_ne_zero`: for `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` is
   `f₀ * gₖ + fₖ * g₀ + Σ_{0 < i < k} fᵢ * g_{k - i}`.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
@@ -292,6 +295,17 @@ variable {R : Type*} [Semiring R]
 constant embedding `C` is injective. -/
 instance [CharZero R] : CharZero R⟦X⟧ :=
   charZero_of_injective_ringHom C_injective
+
+/-- A numeral that is invertible in the coefficients is invertible in the power series, with inverse
+the constant series of its inverse. -/
+noncomputable instance invertibleOfNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+    Invertible (ofNat(n) : R⟦X⟧) :=
+  (Invertible.map (C : R →+* R⟦X⟧) ofNat(n)).copy _ (map_ofNat C n).symm
+
+/-- The inverse of a numeral in the power series is the constant series of its inverse. -/
+@[simp]
+theorem invOf_ofNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+    ⅟(ofNat(n) : R⟦X⟧) = C ⅟(ofNat(n) : R) := (rfl)
 
 /-- For `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` splits into the two end terms `f₀ * gₖ` and
 `fₖ * g₀` and the terms `fᵢ * g_{k - i}` with `0 < i < k`. -/
