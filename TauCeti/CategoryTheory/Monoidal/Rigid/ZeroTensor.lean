@@ -11,9 +11,9 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 /-!
 # Zero tensor products and duals
 
-Let `A` be an object with a dual in a braided monoidal category with zero morphisms, and let `Z` be
-an object with `A ⊗ Z = 0`. Then the dual of `A` also has zero tensor product with `Z`, and all
-morphisms `X ⊗ A ⟶ Z` and `A ⟶ Z` are zero.
+Let `A` be an object with a dual in a braided monoidal category, and let `Z` be an object such that
+`A ⊗ Z` is a zero object. Then the dual of `A` also has zero tensor product with `Z`. If the
+category has zero morphisms, all morphisms `X ⊗ A ⟶ Z` and `A ⟶ Z` are zero.
 
 The braiding is needed: it moves `A` past its dual. For the category of additive endofunctors of
 `Ab × Ab`, with composition as tensor product, the functors `(X, Y) ↦ (Y, 0)` and
@@ -39,12 +39,13 @@ open CategoryTheory Limits MonoidalCategory
 
 namespace CategoryTheory.Limits.IsZero
 
-variable {C : Type*} [Category* C] [HasZeroMorphisms C] [MonoidalCategory C] [BraidedCategory C]
+variable {C : Type*} [Category* C] [MonoidalCategory C] [BraidedCategory C]
 
 /-- If `(A, B)` is an exact pairing in a braided category and `A ⊗ Z` is zero, then `B ⊗ Z` is
 zero. -/
 theorem tensorObj_of_exactPairing {A B Z : C} [ExactPairing A B] (h : IsZero (A ⊗ Z)) :
     IsZero (B ⊗ Z) := by
+  let : HasZeroMorphisms C := h.hasZeroMorphisms
   have : (tensorLeft B).IsLeftAdjoint := (tensorLeftAdjunction A B).isLeftAdjoint
   -- `B` is a retract of `B ⊗ A ⊗ B`, and the braiding brings `A` next to `Z`.
   have h₁ : IsZero ((B ⊗ A ⊗ B) ⊗ Z) :=
@@ -56,6 +57,8 @@ theorem tensorObj_of_exactPairing {A B Z : C} [ExactPairing A B] (h : IsZero (A 
       retract := by simp [← comp_whiskerRight, ExactPairing.coevaluation_evaluation_assoc] }
   have : Mono r.i := mono_of_mono_fac r.retract
   exact IsZero.of_mono r.i h₁
+
+variable [HasZeroMorphisms C]
 
 /-- If `(A, B)` is an exact pairing in a braided category and `A ⊗ Z` is zero, then every morphism
 `X ⊗ A ⟶ Z` is zero. The dual object `B` is an explicit argument, because neither the hypothesis `h`

@@ -13,16 +13,17 @@ import TauCeti.CategoryTheory.Triangulated.HomExact
 /-!
 # Dualizable idempotents split the tensor unit
 
-Let `C` be a pretriangulated category with a monoidal structure for which every functor
-`X ⊗ -` is triangulated. A morphism `u : 𝟙_ C ⟶ A` is idempotent if `A ◁ u` is an isomorphism, so
-that `A ≅ A ⊗ A`. Let `I ⟶ 𝟙_ C ⟶ A ⟶ I⟦1⟧` be a distinguished triangle on `u`, with first
-morphism `i`.
+Let `C` be a pretriangulated category with a monoidal structure, let `I ⟶ M ⟶ A ⟶ I⟦1⟧` be a
+distinguished triangle with first morphism `i` and second morphism `u`, and suppose that `A ⊗ -` is
+triangulated and that `A ◁ u` is an isomorphism.
 
-Then `A ⊗ I = 0`, and in a braided category `i` is idempotent in the dual sense: `I ◁ i` is an
-isomorphism. If moreover `A` has a dual, the triangle splits. There is a unique isomorphism
-`𝟙_ C ≅ I ⊞ A` that is compatible with `i` and `u`. So `A` and `I` are complementary direct factors
-of the unit. The projection `𝟙_ C ⟶ I` is again idempotent, as for every retract of the unit
-(`TauCeti.isIso_whiskerLeft_of_comp_eq_id`).
+Then `A ⊗ I = 0`. In a braided category, if `I ⊗ -` is also triangulated, then `I ◁ i` is an
+isomorphism. If moreover `A` has a dual, the triangle splits: there is a unique isomorphism
+`M ≅ I ⊞ A` that is compatible with `i` and `u`.
+
+The main case is `M = 𝟙_ C`. Then `u` is an idempotent morphism, so that `A ≅ A ⊗ A`, and `A` and
+`I` are complementary direct factors of the unit. The projection `𝟙_ C ⟶ I` is again idempotent, as
+for every retract of the unit (`TauCeti.isIso_whiskerLeft_of_comp_eq_id`).
 
 Both conditions are needed for the splitting. In the derived category of abelian groups,
 `ℤ ⟶ ℤ[1/p]` is idempotent, but it is not split, because `Hom(ℤ[1/p], ℤ) = 0`; here `ℤ[1/p]` has no
@@ -38,7 +39,7 @@ but `R` is indecomposable as a bimodule; here there is no braiding.
 * `TauCeti.mor₃_eq_zero_of_distTriang`: if `A` has a dual, the
   morphism `A ⟶ I⟦1⟧` is zero.
 * `TauCeti.existsUnique_iso_binaryBiproduct_of_distTriang`: if `A` has a dual, there is a unique
-  isomorphism `𝟙_ C ≅ I ⊞ A` compatible with `i` and `u`.
+  isomorphism `M ≅ I ⊞ A` compatible with `i` and `u`.
 
 ## References
 
@@ -54,29 +55,33 @@ namespace TauCeti
 
 variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [MonoidalCategory C]
-  [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).IsTriangulated]
-  {A I : C} {i : I ⟶ 𝟙_ C} {u : 𝟙_ C ⟶ A} {δ : A ⟶ I⟦(1 : ℤ)⟧}
+  {A I M : C} [(tensorLeft A).CommShift ℤ] [(tensorLeft A).IsTriangulated]
+  {i : I ⟶ M} {u : M ⟶ A} {δ : A ⟶ I⟦(1 : ℤ)⟧}
 
-/-- If `I ⟶ 𝟙_ C ⟶ A ⟶ I⟦1⟧` is a distinguished triangle whose second morphism `u` is idempotent,
-that is, `A ◁ u` is an isomorphism, then `A ⊗ I` is zero. -/
+/-- If `I ⟶ M ⟶ A ⟶ I⟦1⟧` is a distinguished triangle, `A ⊗ -` is triangulated and `A ◁ u` is an
+isomorphism for the second morphism `u`, then `A ⊗ I` is zero. For `M = 𝟙_ C`, the condition on `u`
+says that `u` is idempotent. -/
 theorem isZero_tensorObj_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C) [IsIso (A ◁ u)] :
     IsZero (A ⊗ I) :=
   Triangle.isZero₁_of_isIso₂ _ ((tensorLeft A).map_distinguished _ hT) ‹IsIso (A ◁ u)›
 
 variable [BraidedCategory C]
 
-/-- If `I ⟶ 𝟙_ C ⟶ A ⟶ I⟦1⟧` is a distinguished triangle in a braided category and `A ◁ u` is an
-isomorphism for its second morphism `u`, then `I ◁ i` is an isomorphism for its first
-morphism `i`. -/
-theorem isIso_whiskerLeft_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C)
+/-- If `I ⟶ M ⟶ A ⟶ I⟦1⟧` is a distinguished triangle in a braided category, `A ⊗ -` and `I ⊗ -`
+are triangulated and `A ◁ u` is an isomorphism for the second morphism `u`, then `I ◁ i` is an
+isomorphism for the first morphism `i`. For `M = 𝟙_ C`, this says that `i` is idempotent in the dual
+sense. -/
+theorem isIso_whiskerLeft_of_distTriang [(tensorLeft I).CommShift ℤ]
+    [(tensorLeft I).IsTriangulated] (hT : Triangle.mk i u δ ∈ distTriang C)
     [IsIso (A ◁ u)] : IsIso (I ◁ i) :=
   (Triangle.isZero₃_iff_isIso₁ _ ((tensorLeft I).map_distinguished _ hT)).1
     ((isZero_tensorObj_of_distTriang hT).of_iso (β_ I A))
 
 variable [HasRightDual A]
 
-/-- Let `I ⟶ 𝟙_ C ⟶ A ⟶ I⟦1⟧` be a distinguished triangle in a braided category such that `A ◁ u`
-is an isomorphism for its second morphism `u`. If `A` has a dual, the third morphism is zero. -/
+/-- Let `I ⟶ M ⟶ A ⟶ I⟦1⟧` be a distinguished triangle in a braided category such that `A ⊗ -` is
+triangulated and `A ◁ u` is an isomorphism for the second morphism `u`. If `A` has a dual, the third
+morphism is zero. -/
 theorem mor₃_eq_zero_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C)
     [IsIso (A ◁ u)] : δ = 0 := by
   have h : IsZero (A ⊗ I⟦(1 : ℤ)⟧) :=
@@ -84,13 +89,14 @@ theorem mor₃_eq_zero_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C)
       (((tensorLeft A).commShiftIso (1 : ℤ)).app I)
   exact h.eq_zero_of_tensorObj Aᘁ _
 
-/-- **A dualizable idempotent splits the unit.** Let `I ⟶ 𝟙_ C ⟶ A ⟶ I⟦1⟧` be a distinguished
-triangle in a braided category such that `A ◁ u` is an isomorphism for its second morphism `u`. If
-`A` has a dual, there is a unique isomorphism `𝟙_ C ≅ I ⊞ A` that carries the first morphism to the
-inclusion of `I` and the projection to `A` to the second morphism. -/
+/-- **A dualizable idempotent splits the unit.** Let `I ⟶ M ⟶ A ⟶ I⟦1⟧` be a distinguished
+triangle in a braided category such that `A ⊗ -` is triangulated and `A ◁ u` is an isomorphism for
+the second morphism `u`. If `A` has a dual, there is a unique isomorphism `M ≅ I ⊞ A` that carries
+the first morphism to the inclusion of `I` and the projection to `A` to the second morphism. The
+splitting of the unit is the case `M = 𝟙_ C`. -/
 theorem existsUnique_iso_binaryBiproduct_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C)
     [IsIso (A ◁ u)] :
-    ∃! e : 𝟙_ C ≅ I ⊞ A, i ≫ e.hom = biprod.inl ∧ e.hom ≫ biprod.snd = u := by
+    ∃! e : M ≅ I ⊞ A, i ≫ e.hom = biprod.inl ∧ e.hom ≫ biprod.snd = u := by
   have hδ : δ = 0 := mor₃_eq_zero_of_distTriang hT
   obtain ⟨e, he, he'⟩ := exists_iso_binaryBiproduct_of_distTriang _ hT hδ
   dsimp only [Triangle.mk_obj₁, Triangle.mk_obj₂, Triangle.mk_obj₃, Triangle.mk_mor₁,
