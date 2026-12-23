@@ -7,12 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Convex.Integral
-import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.MeasureTheory.Function.CurveAction.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Average
 
 /-!
 # Cell averages on a uniform partition
@@ -242,29 +241,18 @@ integrability of `g` is needed. -/
 theorem mul_norm_intervalCellAverage_sq_le {g : ℝ → E} {a h : ℝ} (hh : 0 < h) {k : ℕ}
     (hg2 : IntervalIntegrable (fun s ↦ ‖g s‖ ^ 2) volume (a + k * h) (a + (k + 1) * h)) :
     h * ‖intervalCellAverage g a h k‖ ^ 2 ≤ ∫ s in (a + k * h)..(a + (k + 1) * h), ‖g s‖ ^ 2 := by
-  have hlt : a + k * h < a + (k + 1) * h := by nlinarith
-  have hpq := hlt.le
-  have hnn : 0 ≤ ∫ s in (a + k * h)..(a + (k + 1) * h), ‖g s‖ ^ 2 :=
-    intervalIntegral.integral_nonneg_of_forall hpq fun _ ↦ sq_nonneg _
-  by_cases hE : CompleteSpace E
-  swap
-  · simpa [intervalCellAverage, intervalIntegral, integral_of_not_completeSpace hE] using hnn
+  have hpq : a + k * h ≤ a + (k + 1) * h := by nlinarith
   by_cases hg : IntervalIntegrable g volume (a + k * h) (a + (k + 1) * h)
   swap
-  · simpa [intervalCellAverage, intervalIntegral.integral_undef hg] using hnn
+  · simpa [intervalCellAverage, intervalIntegral.integral_undef hg] using
+      intervalIntegral.integral_nonneg_of_forall hpq fun s ↦ sq_nonneg ‖g s‖
   have hvol : volume.real (Ioc (a + k * h) (a + (k + 1) * h)) = h := by
     rw [Real.volume_real_Ioc_of_le hpq]
     ring
-  have hJ := (convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).map_set_average_le
-    (continuous_norm.pow 2).continuousOn isClosed_univ
-    (by rw [Real.volume_Ioc]; exact (ENNReal.ofReal_pos.2 (sub_pos.2 hlt)).ne')
-    (by simp [Real.volume_Ioc]) (by simp) hg.1 (by simpa [Function.comp_def] using hg2.1)
-  simp only [Pi.pow_apply, setAverage_eq, hvol, smul_eq_mul] at hJ
-  rw [intervalCellAverage_def, intervalIntegral.integral_of_le hpq,
-    intervalIntegral.integral_of_le hpq]
-  calc h * ‖h⁻¹ • ∫ s in Ioc (a + k * h) (a + (k + 1) * h), g s‖ ^ 2
-      ≤ h * (h⁻¹ * ∫ s in Ioc (a + k * h) (a + (k + 1) * h), ‖g s‖ ^ 2) := by gcongr
-    _ = _ := by field_simp
+  have hJ := TauCeti.measureReal_mul_sq_norm_setAverage_le measure_Ioc_lt_top.ne
+    ((memLp_two_iff_integrable_sq_norm hg.1.aestronglyMeasurable).2 hg2.1)
+  rwa [setAverage_eq, hvol, ← intervalIntegral.integral_of_le hpq,
+    ← intervalIntegral.integral_of_le hpq, ← intervalCellAverage_def] at hJ
 
 /-- The cellwise average is a contraction in `L²(a, b)`. For `N = 0` it is `0`. -/
 theorem integral_norm_intervalStepAverage_sq_le {a b : ℝ} (N : ℕ) {g : ℝ → E}
