@@ -97,10 +97,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-- **Flow-box shifts on a C¹ manifold.** Let a `C^n` partial diffeomorphism `φ` onto
 an open subset of the model space carry a vector field `v` to the constant field `u`. Suppose
-`ℓ u = 1`, `σ > 0`, and the open sets `U ⊆ φ.target` and `V` contain the axis segments `[0, σ] • u`
-and `(0, σ) • u`, respectively. For `m + 1 ≤ n`, there is a family
+`ℓ u = 1`, `σ > 0`, and the axis segment `[0, σ] • u` lies in the target of `φ`. Let `V` be any
+neighbourhood of its middle third `[σ / 3, 2σ / 3] • u`. For `m + 1 ≤ n`, there is a family
 `W x : E →L[ℝ] T_x M` such that every `x ↦ W x w` is a `C^m` vector field and `W` vanishes
-outside a compact subset of `φ⁻¹ (U ∩ V)`. For all small `w` and `z` the time-`σ` map of
+outside a compact subset of `φ⁻¹ (φ.target ∩ V)`. For all small `w` and `z` the time-`σ` map of
 `v + W · w` carries `φ⁻¹ z` to `φ⁻¹ (z + σ • u + (w - ℓ w • u))`. Taking `m = n = ∞`
 gives smooth perturbations in a smooth chart. A `C¹` chart already gives continuous
 perturbations, without any global regularity or boundary condition on `v`. -/
@@ -109,49 +109,40 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
     {v : (x : M) → TangentSpace I x}
     (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) {u : E}
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
-    {σ : ℝ} (hσ : 0 < σ) {U V : Set E} (hU : IsOpen U) (hUφ : U ⊆ φ.target)
-    (hσU : ∀ τ ∈ Icc 0 σ, τ • u ∈ U) (hV : IsOpen V) (hσV : ∀ τ ∈ Ioo 0 σ, τ • u ∈ V) :
+    {σ : ℝ} (hσ : 0 < σ) (hσφ : ∀ τ ∈ Icc 0 σ, τ • u ∈ φ.target)
+    {V : Set E} (hσV : ∀ τ ∈ Icc (σ / 3) (2 * σ / 3), V ∈ 𝓝 (τ • u)) :
     ∃ W : (x : M) → E →L[ℝ] TangentSpace I x,
       (∀ w : E, ContMDiff I I.tangent m (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
-      (∃ K ⊆ φ.symm '' (U ∩ V), IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
+      (∃ K ⊆ φ.symm '' (φ.target ∩ V), IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
       ∃ δ > 0, ∀ w z : E, ‖w‖ < δ → ‖z‖ < δ →
         (σ, φ.symm z) ∈ flowDomain (fun x ↦ v x + W x w) ∧
           flowOf (fun x ↦ v x + W x w) σ (φ.symm z) = φ.symm (z + σ • u + (w - ℓ w • u)) := by
-  -- The cut-off shift family `Z` in the flow box lives in `U'`, which away from the two ends of the
-  -- axis segment, where `Z` vanishes anyway, lies in `V`.
-  set U' : Set E := U ∩ ({z | ℓ z < σ / 4} ∪ {z | 3 * σ / 4 < ℓ z} ∪ V)
-  have hU' : IsOpen U' := hU.inter (((isOpen_lt ℓ.continuous continuous_const).union
-    (isOpen_lt continuous_const ℓ.continuous)).union hV)
-  have hσU' (τ : ℝ) (hτ : τ ∈ Icc 0 σ) : τ • u ∈ U' := by
-    refine ⟨hσU τ hτ, ?_⟩
-    simp only [mem_union, mem_ofPred_eq, map_smul, hℓ, smul_eq_mul, mul_one]
-    refine or_iff_not_imp_left.mpr fun h ↦ hσV τ ?_
-    obtain ⟨h₁, h₂⟩ := not_or.mp h
-    constructor <;> linarith
+  -- Outside the closed slab the shift vanishes, so the path can leave `V` there.
+  set S := ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3)
+  have hS : IsClosed S := isClosed_Icc.preimage ℓ.continuous
+  set U := φ.target ∩ (Sᶜ ∪ interior V)
+  have hU : IsOpen U := φ.open_target.inter (hS.isOpen_compl.union isOpen_interior)
+  have hσU (τ : ℝ) (hτ : τ ∈ Icc 0 σ) : τ • u ∈ U := by
+    refine ⟨hσφ τ hτ, or_iff_not_imp_left.mpr fun h ↦ mem_interior_iff_mem_nhds.2 (hσV τ ?_)⟩
+    simpa [S, hℓ] using h
   obtain ⟨Z, hZ, hZc, hZU, hZout, δ, hδ, hflowE⟩ := exists_contDiff_flowOf_add_apply_eq hℓ
-    (v := fun _ : E ↦ u) hU' (fun _ _ ↦ rfl) hσ hσU'
-  -- The support of `Z` lies in the slab `σ / 3 ≤ ℓ z ≤ 2 σ / 3`, hence in `U ∩ V`.
-  have hZslab : tsupport Z ⊆ ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3) :=
-    closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h)))
-      (isClosed_Icc.preimage ℓ.continuous)
-  have hZUV : tsupport Z ⊆ U ∩ V := fun z hz ↦ by
-    obtain ⟨hzU, h⟩ := hZU hz
-    refine ⟨hzU, h.resolve_left ?_⟩
-    simp only [mem_union, mem_ofPred_eq, not_or]
-    constructor <;> linarith [(hZslab hz).1, (hZslab hz).2]
-  have hUt : U' ⊆ φ.target := fun z hz ↦ hUφ hz.1
-  have hZt : tsupport Z ⊆ φ.target := fun z hz ↦ hUφ (hZUV hz).1
+    (v := fun _ : E ↦ u) hU (fun _ _ ↦ rfl) hσ hσU
+  have hZS : tsupport Z ⊆ S :=
+    closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h))) hS
+  have hZt : tsupport Z ⊆ φ.target := hZU.trans inter_subset_left
+  have hZV : tsupport Z ⊆ φ.target ∩ V := fun z hz ↦
+    ⟨hZt hz, interior_subset ((hZU hz).2.resolve_left (not_not.mpr (hZS hz)))⟩
   -- The family `Z` transplanted through `φ`.
   obtain ⟨W, hW, hWφ, hW0⟩ :=
     φ.exists_contMDiff_mfderiv_apply_apply_eq hmn (hZ.of_le (by simp)) hZc hZt
-  refine ⟨W, hW, ⟨φ.symm '' tsupport Z, image_mono hZUV,
+  refine ⟨W, hW, ⟨φ.symm '' tsupport Z, image_mono hZV,
     hZc.isCompact.image_of_continuousOn (φ.symm.contMDiffOn.continuousOn.mono hZt), hW0⟩, δ, hδ,
     fun w z hw hz ↦ ?_⟩
   -- On the source of `φ`, the field `v + W · w` is carried to `x ↦ u + Z x w`, whose trajectory of
-  -- `z` stays in `U'` up to time `σ`.
+  -- `z` stays in `U` up to time `σ`.
   obtain ⟨hE_dom, hE_traj, hE_eq⟩ := hflowE w z hw hz
   have hzt : z ∈ φ.target :=
-    hUt (flowOf_zero (I := 𝓘(ℝ, E)) _ z ▸ hE_traj 0 ⟨le_rfl, hσ.le⟩)
+    flowOf_zero (I := 𝓘(ℝ, E)) _ z ▸ (hE_traj 0 ⟨le_rfl, hσ.le⟩).1
   have hF : CMDiff 1 (fun x : E ↦ (⟨x, u + Z x w⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.2
       ((contDiff_const.add (hZ.clm_apply contDiff_const)).of_le (by simp))
@@ -163,7 +154,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
     fun s hs ↦ by
       rw [φ.right_inv hzt]
-      exact hUt (hE_traj s (by rwa [uIcc_of_le hσ.le] at hs))
+      exact (hE_traj s (by rwa [uIcc_of_le hσ.le] at hs)).1
   exact ⟨hdom, by rwa [φ.right_inv hzt, hE_eq] at heq⟩
 
 variable [I.Boundaryless] [IsManifold I ∞ M]
@@ -267,30 +258,30 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
             flowOf v T₀ (φ.symm (z + (w - ℓ w • u))) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hv1 : CMDiff 1 (T% v) := hv.of_le (by simp)
-  -- In a chart `φ` centred at `p`, `v` is the constant field `u` and the trajectory of `p` runs
-  -- along the axis segment `[0, σ] • u` up to time `σ`.
+  -- Straighten the trajectory up to time `σ` in a chart centred at `p`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, -⟩ :=
-    exists_partialDiffeomorph_axis hv
+    exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp) hv.contMDiffOn univ_mem
       (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
-  -- The shift family `W` is supported in the ball, away from the rest of the trajectory, which
-  -- does not meet the open axis segment `(0, σ) • u` since `p` does not return before time `T₀`.
+  -- Localize the shift to the ball and away from the rest of the trajectory.
   obtain ⟨V, hV, hσV, hVR⟩ := exists_isOpen_forall_flowOf_ne_symm hv1 hP hmin φ hσ.le
     (fun τ hτ ↦ (hrO (hball τ (Ioo_subset_Icc_self hτ))).1)
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
-    exists_linearMap_flowOf_add_symm_eq_symm_add (m := ⊤) (by simp) φ
-      hφv hℓ hσ isOpen_ball (fun z hz ↦ (hrO hz).1) hball hV hσV
+    exists_linearMap_flowOf_add_symm_eq_symm_add (m := ⊤) (by simp) φ hφv hℓ hσ
+      (fun τ hτ ↦ (hrO (hball τ hτ)).1) (V := ball 0 r ∩ V) fun τ hτ ↦ by
+        have ht : τ ∈ Ioo 0 σ := ⟨by linarith [hτ.1], by linarith [hτ.2]⟩
+        exact (isOpen_ball.inter hV).mem_nhds ⟨hball τ (Ioo_subset_Icc_self ht), hσV τ ht⟩
   obtain ⟨ε, hε, hεy⟩ := exists_pos_forall_flowOf_symm_add_smul_mem_compl hv1 φ hK.isClosed
     hσ.le hσT.le hP (fun z hz ↦ (hrO hz).1) hball (hv_axis σ ⟨hσ.le, le_rfl⟩).2
     fun t ht hK' ↦ by
-      obtain ⟨z, hz, hzK⟩ := hKUV hK'
-      exact hVR z hz.2 t ht hzK.symm
+      obtain ⟨z, ⟨-, -, hzV⟩, hzK⟩ := hKUV hK'
+      exact hVR z hzV t ht hzK.symm
   set P : E →L[ℝ] E := 1 - ℓ.smulRight u
   set δ := min δ₁ (ε / (1 + ‖P‖))
   refine ⟨φ, u, ℓ, W, hpφ, hφp, hℓ, hφv, hW, ⟨K, fun x hx ↦ ?_, hK, hWK⟩, δ,
     lt_min hδ₁ (div_pos hε (by positivity)), fun w z hw hz ↦ ?_⟩
-  · obtain ⟨z, hz, rfl⟩ := hKUV hx
-    exact interior_subset (hrO hz.1).2
+  · obtain ⟨z, ⟨-, hzr, -⟩, rfl⟩ := hKUV hx
+    exact interior_subset (hrO hzr).2
   -- The translated point `y = z + P w` is small.
   set y := z + P w with hy_def
   have hy : ‖y‖ < ε := calc

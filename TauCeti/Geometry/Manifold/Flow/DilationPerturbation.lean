@@ -449,7 +449,7 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   have hn : ((⊤ : ℕ∞) : ℕ∞ω) ≠ 0 := by simp
   -- In the chart `φ` the orbit runs along the axis `[0, σ] • u` with constant velocity `u`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩ :=
-    exists_partialDiffeomorph_axis hv
+    exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp) hv.contMDiffOn univ_mem
       (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
   obtain ⟨hvσ, hvσ_eq⟩ := hv_axis σ ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
