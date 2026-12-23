@@ -355,11 +355,15 @@ theorem curvedDesuspension_of_pos {n : ℕ} (hn : 0 < n) :
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
   rfl
 
-/-- In positive arity, the curved desuspension evaluates `F` on the word of Koszul-twisted
-letters. -/
-theorem curvedDesuspension_apply {n : ℕ} (hn : 0 < n) (x : Fin n → A) :
+/-- The curved desuspension evaluates `F` on the word of Koszul-twisted letters; in arity zero
+that word is the empty word. -/
+theorem curvedDesuspension_apply {n : ℕ} (x : Fin n → A) :
     curvedDesuspension G F n x =
       F (of R A n (PiTensorProduct.tprod R fun i ↦ G.koszulTwist ((n : ℤ) - 1 - i) (x i))) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [curvedDesuspension_zero_apply, one_eq_of_zero]
+    congr 3
+    exact funext fun i ↦ i.elim0
   rw [curvedDesuspension_of_pos G F hn, desuspension_apply G _ hn, LinearMap.comp_apply,
     reducedInclusion_of]
 
@@ -524,18 +528,22 @@ theorem taylor_reducedInclusion (z : ReducedTensorWords R A) :
     𝒜.taylor (reducedInclusion R A z) = AInfinity.suspensionTaylor 𝒜.grading 𝒜.m z := by
   simp [taylor_apply]
 
-/-- On a pure tensor word of positive length the Taylor map is the operation of that arity, with
-the `i`-th letter twisted by the Koszul twist of parameter `n - 1 - i`. -/
-theorem taylor_of_tprod {n : ℕ} (hn : 0 < n) (x : Fin n → A) :
+/-- On a pure tensor word the Taylor map is the operation of that arity, with the `i`-th letter
+twisted by the Koszul twist of parameter `n - 1 - i`; on the empty word it is the curvature. -/
+theorem taylor_of_tprod {n : ℕ} (x : Fin n → A) :
     𝒜.taylor (of R A n (PiTensorProduct.tprod R x)) =
       𝒜.m n fun i ↦ 𝒜.grading.koszulTwist ((n : ℤ) - 1 - i) (x i) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [m_zero_apply, ← taylor_one, one_eq_of_zero]
+    congr 3
+    exact funext fun i ↦ i.elim0
   rw [taylor_apply, reducedProjection_of_of_pos R A hn, AInfinity.suspensionTaylor_of_tprod,
     counit_of_of_ne_zero R A hn.ne', zero_smul, add_zero]
 
 /-- On a one-letter word the Taylor map is the unary operation. -/
 @[simp]
 theorem taylor_cons_one (x : A) : 𝒜.taylor (cons R A x 1) = 𝒜.m 1 ![x] := by
-  rw [cons_one_eq_of, 𝒜.taylor_of_tprod one_pos]
+  rw [cons_one_eq_of, 𝒜.taylor_of_tprod]
   congr 1
   funext i
   fin_cases i
@@ -548,7 +556,7 @@ theorem taylor_cons_cons_one (x y : A) :
     𝒜.taylor (cons R A x (cons R A y 1)) = 𝒜.m 2 ![𝒜.grading.koszulTwist 1 x, y] := by
   rw [cons_one_eq_of, cons_of_tprod]
   -- The word has length `1 + 1`, which is `2` by computation.
-  refine (𝒜.taylor_of_tprod (n := 2) two_pos (Fin.cons x ![y])).trans ?_
+  refine (𝒜.taylor_of_tprod (n := 2) (Fin.cons x ![y])).trans ?_
   congr 1
   funext i
   fin_cases i <;> simp [InternalGrading.koszulTwist_zero]
@@ -557,20 +565,17 @@ theorem taylor_cons_cons_one (x y : A) :
 for `n = 0` that operation is the curvature. -/
 theorem taylor_of_eq_zero_of_m_eq_zero {n : ℕ} (h : 𝒜.m n = 0) (z : TensorPower R n A) :
     𝒜.taylor (of R A n z) = 0 := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · rw [taylor_apply, reducedProjection_of_zero, map_zero, zero_add, ← m_zero_apply _ ![], h,
-      _root_.zero_apply, smul_zero]
   induction z using PiTensorProduct.induction_on with
   | smul_tprod r x =>
-    rw [map_smul, map_smul, 𝒜.taylor_of_tprod hn, h, _root_.zero_apply, smul_zero]
+    rw [map_smul, map_smul, 𝒜.taylor_of_tprod, h, _root_.zero_apply, smul_zero]
   | add y y' hy hy' => rw [map_add, map_add, hy, hy', add_zero]
 
-/-- In positive arity, `𝒜.m n x` evaluates the Taylor map on the pure tensor word whose `i`-th
-letter is twisted by the Koszul twist of parameter `n - 1 - i`. -/
-theorem m_apply_eq_taylor_of_tprod_koszulTwist {n : ℕ} (hn : 0 < n) (x : Fin n → A) :
+/-- `𝒜.m n x` evaluates the Taylor map on the pure tensor word whose `i`-th letter is twisted by the
+Koszul twist of parameter `n - 1 - i`; in arity zero that word is the empty word. -/
+theorem m_apply_eq_taylor_of_tprod_koszulTwist {n : ℕ} (x : Fin n → A) :
     𝒜.m n x = 𝒜.taylor (of R A n
       (PiTensorProduct.tprod R fun i ↦ 𝒜.grading.koszulTwist ((n : ℤ) - 1 - i) (x i))) := by
-  rw [taylor_of_tprod 𝒜 hn]
+  rw [taylor_of_tprod 𝒜]
   congr 1
   funext i
   rw [← LinearMap.comp_apply (𝒜.grading.koszulTwist _), InternalGrading.koszulTwist_comp_self,
@@ -609,12 +614,8 @@ theorem isHomogeneous_taylor :
 theorem ext_of_taylor {𝒜 𝒜' : CurvedAInfinityAlgebra R A} (hG : 𝒜.grading = 𝒜'.grading)
     (h : 𝒜.taylor = 𝒜'.taylor) : 𝒜 = 𝒜' := by
   refine ext hG (funext fun n ↦ ?_)
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · ext x
-    rw [m_zero_apply, m_zero_apply, ← taylor_one, ← taylor_one, h]
-  · ext x
-    rw [m_apply_eq_taylor_of_tprod_koszulTwist 𝒜 hn, m_apply_eq_taylor_of_tprod_koszulTwist 𝒜' hn,
-      h, hG]
+  ext x
+  rw [m_apply_eq_taylor_of_tprod_koszulTwist 𝒜, m_apply_eq_taylor_of_tprod_koszulTwist 𝒜', h, hG]
 
 /-- The curved `A∞` algebra whose suspended Taylor map is `F`, a map of degree one for the
 suspended grading whose graded coderivation squares to zero. Its operations are the curved

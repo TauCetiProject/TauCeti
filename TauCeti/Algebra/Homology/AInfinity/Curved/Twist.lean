@@ -256,13 +256,13 @@ theorem twist_taylor (b : A) (hb : b ∈ 𝒜.grading.piece 1) (T : ℕ)
     (hT : 𝒜.IsInsertionBound b T) : (𝒜.twist b hb T hT).taylor = 𝒜.twistTaylor b T :=
   taylor_ofTaylor ..
 
-/-- In positive arity, the deformed operation evaluates the deformed Taylor map on the word of
-Koszul-twisted letters. -/
+/-- The deformed operation evaluates the deformed Taylor map on the word of Koszul-twisted letters;
+in arity zero that word is the empty word. -/
 theorem twist_m_apply (b : A) (hb : b ∈ 𝒜.grading.piece 1) (T : ℕ) (hT : 𝒜.IsInsertionBound b T)
-    {n : ℕ} (hn : 0 < n) (x : Fin n → A) :
+    {n : ℕ} (x : Fin n → A) :
     (𝒜.twist b hb T hT).m n x = 𝒜.twistTaylor b T (of R A n
       (PiTensorProduct.tprod R fun i ↦ 𝒜.grading.koszulTwist ((n : ℤ) - 1 - i) (x i))) := by
-  rw [m_apply_eq_taylor_of_tprod_koszulTwist _ hn, twist_taylor, twist_grading]
+  rw [m_apply_eq_taylor_of_tprod_koszulTwist, twist_taylor, twist_grading]
 
 /-- The deformed algebra does not depend on the insertion bound. -/
 theorem twist_eq_twist (b : A) (hb : b ∈ 𝒜.grading.piece 1) {T T' : ℕ}
@@ -300,7 +300,7 @@ theorem twist_m_eq_zero_of_m_eq_zero {N : ℕ} (hN : ∀ n, N < n → 𝒜.m n =
     (hb : b ∈ 𝒜.grading.piece 1) (T : ℕ) (hT : 𝒜.IsInsertionBound b T) {n : ℕ} (hn : N < n) :
     (𝒜.twist b hb T hT).m n = 0 := by
   ext x
-  rw [twist_m_apply b hb T hT (by omega : 0 < n), twistTaylor_apply, _root_.zero_apply]
+  rw [twist_m_apply b hb T hT, twistTaylor_apply, _root_.zero_apply]
   exact Finset.sum_eq_zero fun t _ ↦
     𝒜.insertionTaylor_of_eq_zero_of_m_eq_zero b (hN _ (by omega)) _
 
@@ -311,11 +311,8 @@ theorem twist_m_of_m_eq_zero {N : ℕ} (hN : ∀ n, N < n → 𝒜.m n = 0) (b :
     (hb : b ∈ 𝒜.grading.piece 1) (T : ℕ) (hT : 𝒜.IsInsertionBound b T) :
     (𝒜.twist b hb T hT).m N = 𝒜.m N := by
   ext x
-  rcases Nat.eq_zero_or_pos N with rfl | hpos
-  · rw [m_zero_apply, m_zero_apply, ← taylor_one, ← taylor_one, twist_taylor, one_eq_of_zero,
-      𝒜.twistTaylor_of_of_m_eq_zero hN hT]
-  · rw [twist_m_apply b hb T hT hpos, 𝒜.twistTaylor_of_of_m_eq_zero hN hT,
-      ← m_apply_eq_taylor_of_tprod_koszulTwist _ hpos]
+  rw [twist_m_apply b hb T hT, 𝒜.twistTaylor_of_of_m_eq_zero hN hT,
+    ← m_apply_eq_taylor_of_tprod_koszulTwist]
 
 /-! ### The deformed curvature -/
 
