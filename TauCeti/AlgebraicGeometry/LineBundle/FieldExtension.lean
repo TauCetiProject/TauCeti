@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
+public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
@@ -41,9 +42,12 @@ of the affine real conic `x² + y² = 1` has order two, while its base change to
 whose Picard group is trivial.
 
 This gives the injectivity of `Pic(X)` into the `k`-points of the relative Picard sheaf,
-in particular for curves without rational points. For a universally closed, quasi-separated
-morphism with geometrically integral fibres, it also shows that a line-bundle class is trivial on
-every residue fibre exactly when it is trivial on every geometric fibre
+in particular for curves without rational points. Along a tower of field extensions `k → L → K`
+over a point `g : Spec k ⟶ S` of the base of `f : X ⟶ S`, it gives the injectivity of pullback
+from the fibre `X_L` to the fibre `X_K`
+(`TauCeti.AlgebraicGeometry.pullback_fiberTowerMap_injective`). For a universally closed,
+quasi-separated morphism with geometrically integral fibres, it also shows that a line-bundle
+class is trivial on every residue fibre exactly when it is trivial on every geometric fibre
 (`TauCeti.AlgebraicGeometry.LineBundleClass.fiberwise_trivial_iff_geometrically_fiberwise_trivial`).
 Pointwise, triviality on the fibre over a field-valued point depends only on the image of that
 point (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one`),
@@ -219,3 +223,23 @@ theorem fiberwise_trivial_iff_geometrically_fiberwise_trivial {X S : Scheme.{u}}
   rwa [hb] at h
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of k) ⟶ S)
+  (L K : Type u) [Field L] [Field K] [Algebra k L] [Algebra k K] [Algebra L K]
+  [IsScalarTower k L K]
+
+/-- If the fibre `X_L` is integral, universally closed and quasi-separated over `L`, then pulling
+back line-bundle classes along `X_K ⟶ X_L` is injective. -/
+lemma pullback_fiberTowerMap_injective [IsIntegral (pullback (Spec.algebraMap k L ≫ g) f)]
+    [UniversallyClosed (pullback.fst (Spec.algebraMap k L ≫ g) f)]
+    [QuasiSeparated (pullback.fst (Spec.algebraMap k L ≫ g) f)] :
+    Function.Injective (LineBundleClass.pullback (fiberTowerMap f g L K)) :=
+  LineBundleClass.pullback_injective (isPullback_fiberTowerMap f g L K)
+
+end TauCeti.AlgebraicGeometry

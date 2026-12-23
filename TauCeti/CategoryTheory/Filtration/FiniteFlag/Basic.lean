@@ -109,7 +109,7 @@ lemma isInflation_ι (F : FiniteFlag E P X n) (i : Fin (n + 1)) :
   induction i using Fin.reverseInduction with
   | last =>
     have := F.top
-    exact E.inflations.of_isIso _
+    exact E.isInflation_of_isIso _
   | cast i ih =>
     rw [← F.filtration.flagStep_ι_app i]
     exact E.isInflation_comp _ _ (F.isInflation i) ih

@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.Minor
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.Polar
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
 
 /-!
 # Principal minors of unitary matrices
@@ -60,6 +62,9 @@ minors.
   `Matrix.norm_principalMinorProd_le_one_of_mem_unitaryGroup`: the principal minors of a unitary
   matrix, and the products of principal minors `Matrix.principalMinorProd` built from them,
   have norm at most `1`.
+* `Matrix.norm_principalMinor_sq_add_norm_apply_sq_le_one_of_mem_unitaryGroup`: for unitary `u` and
+  an entry `u i j` with exactly one of `i`, `j` in `s`,
+  `‖u.principalMinor s‖ ^ 2 + ‖u i j‖ ^ 2 ≤ 1`.
 
 ## References
 
@@ -176,5 +181,40 @@ theorem norm_principalMinorProd_le_one_of_mem_unitaryGroup {k : Matrix n n 𝕜}
     Finset.prod_const_one
   rw [norm_div, apply_ite norm, hdet, norm_one, ite_self, div_one]
   exact norm_principalMinor_le_one_of_mem_unitaryGroup hk _
+
+open Finset in
+/-- **An entry outside the diagonal blocks.** Let `u` be unitary and `s` a set of indices. If
+exactly one of `i` and `j` lies in `s`, then `‖u.principalMinor s‖ ^ 2 + ‖u i j‖ ^ 2 ≤ 1`. -/
+theorem norm_principalMinor_sq_add_norm_apply_sq_le_one_of_mem_unitaryGroup {u : Matrix n n 𝕜}
+    (hu : u ∈ unitaryGroup n 𝕜) {s : Finset n} {i j : n} (hij : i ∈ s ↔ j ∉ s) :
+    ‖u.principalMinor s‖ ^ 2 + ‖u i j‖ ^ 2 ≤ 1 := by
+  -- The columns of `u` are the rows of its transpose, so assume that the row `i` meets the block.
+  wlog hi : i ∈ s generalizing u i j
+  · simpa using this (transpose_mem_unitaryGroup_iff.2 hu) (i := j) (j := i) (by tauto) (by tauto)
+  have hj : j ∉ s := hij.1 hi
+  have hrow (a : n) : ∑ b, ‖u a b‖ ^ 2 = 1 := by
+    simpa using (mem_doublyStochastic_iff_sum.1 (of_norm_sq_mem_doublyStochastic hu)).2.1 a
+  -- `q a` is the part of the squared norm of the row `a` inside the block.
+  let q (a : n) : ℝ := ∑ b ∈ s, ‖u a b‖ ^ 2
+  have hq0 (a : n) : 0 ≤ q a := sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hq1 (a : n) : q a ≤ 1 :=
+    (sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans_eq (hrow a)
+  have hqi : q i + ‖u i j‖ ^ 2 ≤ 1 := by
+    rw [add_comm, ← sum_insert (f := fun b ↦ ‖u i b‖ ^ 2) hj]
+    exact (sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans_eq (hrow i)
+  -- Hadamard's inequality for the rows of the block.
+  have hdet : ‖u.principalMinor s‖ ^ 2 ≤ ∏ a ∈ s, q a := by
+    let A : Matrix s s 𝕜 := u.submatrix Subtype.val Subtype.val
+    have hrows (a : s) : ‖WithLp.toLp 2 (A a)‖ ^ 2 = q a := by
+      simp only [EuclideanSpace.norm_sq_eq, A, q, submatrix_apply]
+      rw [sum_coe_sort s fun b ↦ ‖u a b‖ ^ 2]
+    calc ‖u.principalMinor s‖ ^ 2 ≤ (∏ a : s, ‖WithLp.toLp 2 (A a)‖) ^ 2 := by
+          rw [principalMinor_def]
+          exact pow_le_pow_left₀ (norm_nonneg _) (norm_det_le_prod_norm_toLp A) 2
+      _ = ∏ a ∈ s, q a := by simp only [← prod_pow, hrows, prod_coe_sort s q]
+  have hprod : ∏ a ∈ s, q a ≤ q i := by
+    rw [← mul_prod_erase s q hi]
+    exact mul_le_of_le_one_right (hq0 i) (prod_le_one₀ (fun a _ ↦ hq0 a) fun a _ ↦ hq1 a)
+  linarith
 
 end Matrix

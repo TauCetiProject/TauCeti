@@ -28,7 +28,7 @@ open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits
 
 namespace TauCeti.StratifiedAlgebras
 
-universe t u v w
+universe t u v w w'
 
 section
 
@@ -55,6 +55,22 @@ theorem exists_standardQuotient_ext_ne_zero [LE I] {P : I → ModuleCat.{v} R} {
   refine ⟨i, hi, ?_⟩
   by_contra! h
   exact hy (ext_eq_zero_of_iso e h y)
+
+/-- To test vanishing from standard flags to flags by a family, test just
+the pairs of generators. The family on the right can use any index type. -/
+theorem ext_eq_zero_of_hasFiniteFlag_standardObjects [LE I]
+    {P : I → ModuleCat.{v} R} {s : Set I} {J : Type w'}
+    {Y : J → ModuleCat.{v} R}
+    (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M)
+    (hN : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Y).isoClosure N)
+    (h : ∀ i ∈ s, ∀ j, ∀ x : Ext.{t} (standardQuotient P i) (Y j) n, x = 0)
+    (x : Ext.{t} M N n) : x = 0 := by
+  refine hM.ext_eq_zero hN ?_ x
+  intro X Z hX hZ y
+  obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff _).mp hX
+  simp only [ObjectProperty.prop_isoClosure_iff, ObjectProperty.ofObj_iff] at hZ
+  obtain ⟨_, ⟨j, rfl⟩, ⟨f⟩⟩ := hZ
+  exact (extAddEquivOfIso e f n).map_eq_zero_iff.mp (h i hi j _)
 
 end
 
