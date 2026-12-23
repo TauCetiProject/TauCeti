@@ -57,6 +57,10 @@ operator `d/dx + 1` kills no unit, since `1 ^ p + 0 = 1`.
   and `D^[p] = 0`, the operator `D + a` has a horizontal unit if and only if
   `a ^ p + D^[p - 1] a = 0`.
 
+* `Derivation.exists_unit_mem_horizontal`: if `a ^ p + D^[p - 1] a = 0`, the operator `D + a` has a
+  horizontal unit in any local subring that is stable under `D` and contains `a` and an element `x`
+  with `D x = 1`, whether or not `D^[p] = 0`.
+
 ## Implementation notes
 
 The converse direction of `Derivation.exists_unit_horizontal_iff` uses Katz's projector in one
@@ -393,6 +397,69 @@ theorem exists_unit_horizontal_iff (p : ℕ) [Fact p.Prime] [CharP A p] [IsLocal
   rw [Nat.sub_add_cancel hp.pos, hN, LinearMap.zero_apply, mul_zero] at hproj
   rw [IsUnit.unit_spec]
   simpa only [N, LinearMap.add_apply, coeFn_coe, LinearMap.mulLeft_apply] using hproj
+
+/-- The case of `exists_unit_mem_horizontal` in which `D^[p]` vanishes on the subring `S`. -/
+private theorem exists_unit_mem_horizontal_of_pPow_eq_zero (p : ℕ) [Fact p.Prime] [CharP A p]
+    (D : Derivation R A A) (S : Subring A) [IsLocalRing S] (hS : ∀ y ∈ S, D y ∈ S)
+    (hD : ∀ y ∈ S, D.pPow p y = 0) {x a : A} (hxS : x ∈ S) (hx : D x = 1) (haS : a ∈ S)
+    (h : a ^ p + D^[p - 1] a = 0) : ∃ u : Aˣ, (u : A) ∈ S ∧ D u + a * u = 0 := by
+  have : CharP S p := S.subtype.charP Subtype.val_injective p
+  -- The restriction of `D` to `S`.
+  let E : Derivation ℤ S S := Derivation.mk' (AddMonoidHom.toIntLinearMap
+    { toFun := fun y ↦ ⟨D y, hS y y.property⟩
+      map_zero' := Subtype.ext (by simp)
+      map_add' := fun y z ↦ Subtype.ext (by simp) }) fun y z ↦ Subtype.ext (by simp)
+  have hE : Function.Semiconj (Subtype.val : S → A) E D := fun _ ↦ rfl
+  obtain ⟨u, hu⟩ := (exists_unit_horizontal_iff p E (x := ⟨x, hxS⟩)
+    (Derivation.ext fun y ↦ Subtype.ext (by
+      rw [pPow_apply, (hE.iterate_right p).eq, ← pPow_apply, hD y y.property]
+      simp))
+    (Subtype.ext hx) ⟨a, haS⟩).mpr (Subtype.ext (by
+      rw [Subring.coe_add, (hE.iterate_right (p - 1)).eq]
+      simpa using h))
+  exact ⟨Units.map S.subtype.toMonoidHom u, u.val.property, congr(Subtype.val $hu)⟩
+
+/-- **Horizontal units in a subring.** Let `D` be a derivation of a ring `A` of characteristic `p`,
+and let `S` be a local subring stable under `D` that contains `a` and an element `x` with `D x = 1`.
+If `a ^ p + D^[p - 1] a = 0`, then `D + a` kills a unit of `A` lying in `S`. There is no hypothesis
+on `D^[p]`, as `D` preserves its kernel, which contains `x` and `a`. -/
+theorem exists_unit_mem_horizontal (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A)
+    (S : Subring A) [IsLocalRing S] (hS : ∀ y ∈ S, D y ∈ S) {x a : A}
+    (hxS : x ∈ S) (hx : D x = 1) (haS : a ∈ S) (h : a ^ p + D^[p - 1] a = 0) :
+    ∃ u : Aˣ, (u : A) ∈ S ∧ D u + a * u = 0 := by
+  have hp : p - 1 + 1 = p := Nat.sub_add_cancel (Fact.out : p.Prime).pos
+  -- The kernel `T` of `D^[p]` in `S`, a local ring stable under `D`.
+  let T : Subring A :=
+    { carrier := {y | y ∈ S ∧ D.pPow p y = 0}
+      zero_mem' := ⟨zero_mem S, map_zero _⟩
+      one_mem' := ⟨one_mem S, map_one_eq_zero _⟩
+      add_mem' := fun hy hz ↦ ⟨add_mem hy.1 hz.1, by rw [map_add, hy.2, hz.2, add_zero]⟩
+      mul_mem' := fun hy hz ↦ ⟨mul_mem hy.1 hz.1, by simp [leibniz, hy.2, hz.2]⟩
+      neg_mem' := fun hy ↦ ⟨neg_mem hy.1, by rw [map_neg, hy.2, neg_zero]⟩ }
+  have hunit (y : T) (hy : IsUnit (⟨y, y.property.1⟩ : S)) : IsUnit y := by
+    obtain ⟨z, hz⟩ := hy.exists_left_inv
+    have hz' : (z : A) * y = 1 := congr(Subtype.val $hz)
+    have hDz := congr(D.pPow p $hz')
+    rw [leibniz, y.property.2, smul_zero, zero_add, smul_eq_mul, map_one_eq_zero] at hDz
+    exact .of_mul_eq_one_right ⟨z, z.property, by linear_combination z * hDz - D.pPow p z * hz'⟩
+      (Subtype.ext hz')
+  have : Nontrivial A := S.subtype_injective.nontrivial
+  have : IsLocalRing T := .of_isUnit_or_isUnit_one_sub_self fun y ↦
+    (IsLocalRing.isUnit_or_isUnit_one_sub_self (⟨y, y.property.1⟩ : S)).imp (hunit y)
+      (hunit (1 - y))
+  have hTD (y : A) (hy : y ∈ T) : D y ∈ T := ⟨hS y hy.1, by
+    rw [pPow_apply, ← Function.iterate_succ_apply, Function.iterate_succ_apply', ← pPow_apply,
+      hy.2, map_zero]⟩
+  have hxT : x ∈ T := ⟨hxS, by
+    rw [pPow_apply, ← hp, Function.iterate_succ_apply, hx,
+      ← Nat.sub_add_cancel (Nat.le_sub_one_of_lt (Fact.out : p.Prime).one_lt),
+      Function.iterate_succ_apply, map_one_eq_zero, iterate_map_zero]⟩
+  have haT : a ∈ T := ⟨haS, by
+    rw [pPow_apply, ← hp, Function.iterate_succ_apply', eq_neg_of_add_eq_zero_right h, map_neg,
+      D.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p), neg_zero]⟩
+  obtain ⟨u, hu, hDu⟩ := D.exists_unit_mem_horizontal_of_pPow_eq_zero p T hTD
+    (fun y hy ↦ hy.2) hxT hx haT h
+  exact ⟨u, hu.1, hDu⟩
 
 end Projector
 

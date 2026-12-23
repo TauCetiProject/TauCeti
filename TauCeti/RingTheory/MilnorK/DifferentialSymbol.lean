@@ -32,7 +32,8 @@ integer `n` vanishes in `R`, for instance `n = p` in characteristic `p`, the sym
 In characteristic `p` the inverse Cartier operator `C⁻¹`, `db ↦ [b ^ (p - 1) db]`, fixes
 logarithmic differentials, since `C⁻¹ (a⁻¹ da) = [a ^ (-p) a ^ (p - 1) da] = [a⁻¹ da]`. Hence
 `C⁻¹ (dlog x) = [dlog x]` for every `x`, and `dlog` maps `K_nᴹ(R)` into the logarithmic `n`-forms
-`ν(n)`.
+`ν(n)`. As `ν(n)` is killed by `p`, this gives a homomorphism `dlog : K_nᴹ(R)/p → ν(n)`
+(`TauCeti.MilnorK.dlogModP`).
 
 The differential symbol of a degree-one symbol `{a}` vanishes exactly when `da = 0`. Let `k` be a
 field of characteristic `p` over a base ring `A` whose image lies in `k ^ p` (e.g. `ℤ` or `𝔽ₚ`).
@@ -47,6 +48,8 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
 
 * `TauCeti.MilnorK.dlog A`: the differential symbol `K_*ᴹ(R) → ⋀_R Ω[R⁄A]`, a graded ring
   homomorphism.
+* `TauCeti.MilnorK.dlogModP p A n`: in characteristic `p`, the homomorphism `K_nᴹ(R)/p → ν(n)`
+  into the logarithmic `n`-forms induced by `dlog`.
 
 ## Main results
 
@@ -64,6 +67,9 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
   image lies in `k ^ p`, `dlog {a} = 0` exactly when `a` is a `p`-th power.
 * `TauCeti.MilnorK.dlog_eq_zero_iff_exists_nsmul_eq`: in characteristic `p`, over a base ring `A`
   whose image lies in `k ^ p`, the kernel of `dlog` on `K₁ᴹ(k)` is `p K₁ᴹ(k)`.
+* `TauCeti.MilnorK.injective_dlogModP_iff`, `TauCeti.MilnorK.surjective_dlogModP_iff`:
+  injectivity and surjectivity of `dlogModP` in terms of `dlog`.
+* `TauCeti.MilnorK.map_coe_dlogModP`: naturality of `dlogModP`.
 
 ## References
 
@@ -222,5 +228,61 @@ theorem dlog_mem_logarithmicForms {n : ℕ} {x : MilnorK R} (hx : x ∈ degree R
     (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x), (inverseCartier_dlog p A x).symm⟩
 
 end InverseCartier
+
+section ModP
+
+variable (p : ℕ) [Fact p.Prime] (A : Type*) {R S : Type*} [CommRing A] [CommRing R] [CommRing S]
+  [Algebra A R] [Algebra A S] [CharP R p] [CharP S p]
+
+/-- In characteristic `p`, the homomorphism `K_nᴹ(R)/p → ν(n)` into the logarithmic `n`-forms
+induced by the differential symbol, `{u₁, …, uₙ} ↦ u₁⁻¹ du₁ ∧ ⋯ ∧ uₙ⁻¹ duₙ`. -/
+noncomputable def dlogModP (n : ℕ) :
+    degree R n ⧸ (nsmulAddMonoidHom (α := degree R n) p).range →+
+      KaehlerDeRham.logarithmicForms p A R n :=
+  QuotientAddGroup.lift _
+    { toFun := fun x ↦ ⟨dlog A (x : MilnorK R), dlog_mem_logarithmicForms p A x.property⟩
+      map_zero' := Subtype.ext (by simp)
+      map_add' := fun x y ↦ Subtype.ext (by simp) } <| by
+    rintro _ ⟨x, rfl⟩
+    exact Subtype.ext (dlog_nsmul_eq_zero (CharP.cast_eq_zero R p) (x : MilnorK R))
+
+/-- `dlogModP` sends the class of `x ∈ K_nᴹ(R)` to the differential symbol of `x`. -/
+@[simp]
+theorem coe_dlogModP_mk {n : ℕ} (x : degree R n) :
+    (dlogModP p A n (QuotientAddGroup.mk x) : ExteriorAlgebra R Ω[R⁄A]) =
+      dlog A (x : MilnorK R) :=
+  (rfl)
+
+/-- `K_nᴹ(R)/p → ν(n)` is injective exactly when every class of `K_nᴹ(R)` with vanishing
+differential symbol is divisible by `p` in `K_nᴹ(R)`. -/
+theorem injective_dlogModP_iff {n : ℕ} :
+    Function.Injective (dlogModP p A (R := R) n) ↔
+      ∀ x ∈ degree R n, dlog A x = 0 → ∃ y ∈ degree R n, p • y = x := by
+  rw [injective_iff_map_eq_zero, QuotientAddGroup.mk_surjective.forall]
+  simp only [Subtype.forall, Subtype.ext_iff, coe_dlogModP_mk, QuotientAddGroup.eq_zero_iff,
+    AddMonoidHom.mem_range, nsmulAddMonoidHom_apply, ZeroMemClass.coe_zero, Subtype.exists,
+    Submodule.coe_smul_of_tower, exists_prop]
+
+/-- `K_nᴹ(R)/p → ν(n)` is surjective exactly when every logarithmic `n`-form is the differential
+symbol of a class of `K_nᴹ(R)`. -/
+theorem surjective_dlogModP_iff {n : ℕ} :
+    Function.Surjective (dlogModP p A (R := R) n) ↔
+      ∀ ω ∈ KaehlerDeRham.logarithmicForms p A R n, ∃ x ∈ degree R n, dlog A x = ω := by
+  simp only [Function.Surjective, QuotientAddGroup.mk_surjective.exists, Subtype.forall,
+    Subtype.ext_iff, coe_dlogModP_mk, Subtype.exists, exists_prop]
+
+variable {A} in
+/-- **Naturality** of `K_nᴹ(R)/p → ν(n)` along an `A`-algebra homomorphism `f : R → S`. -/
+theorem map_coe_dlogModP (f : R →ₐ[A] S) (n : ℕ)
+    (x : degree R n ⧸ (nsmulAddMonoidHom (α := degree R n) p).range) :
+    KaehlerDeRham.map f (dlogModP p A n x : ExteriorAlgebra R Ω[R⁄A]) =
+      dlogModP p A n (QuotientAddGroup.map _ (nsmulAddMonoidHom (α := degree S n) p).range
+        (degreeMap (f : R →+* S) n : degree R n →+ degree S n) (by
+          rintro _ ⟨y, rfl⟩
+          exact ⟨degreeMap (f : R →+* S) n y, by simp⟩) x) := by
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
+  simp [map_dlog]
+
+end ModP
 
 end TauCeti.MilnorK
