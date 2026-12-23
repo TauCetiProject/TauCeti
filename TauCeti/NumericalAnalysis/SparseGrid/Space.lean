@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.NumericalAnalysis.SparseGrid.Hierarchical
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Data.Fin.Tuple.NatAntidiagonal
@@ -84,6 +85,14 @@ theorem sparseGridSpace_def (d n : ℕ) :
 /-- The defining formula of the full-grid space. -/
 theorem fullGridSpace_def (d n : ℕ) :
     fullGridSpace d n = ⨆ l ∈ fullLevels d n, incrementSpace l := (rfl)
+
+instance (d n : ℕ) : FiniteDimensional ℝ (sparseGridSpace d n) := by
+  rw [sparseGridSpace_def, biSup_incrementSpace_eq_span]
+  exact FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
+
+instance (d n : ℕ) : FiniteDimensional ℝ (fullGridSpace d n) := by
+  rw [fullGridSpace_def, biSup_incrementSpace_eq_span]
+  exact FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
 
 /-- A level vector is a sparse-grid level exactly when all its entries are at least `1` and their
 sum is at most `n + d − 1`. -/
