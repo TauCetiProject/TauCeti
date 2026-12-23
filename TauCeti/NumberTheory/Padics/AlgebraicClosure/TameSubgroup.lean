@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.Algebra.CharZero.NatCast
+import TauCeti.Algebra.GroupWithZero.Pow
 import TauCeti.Data.Nat.GCD
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
@@ -91,7 +91,8 @@ private theorem div_pow_prime_pow_sub_one_eq_one {f e : ℕ} (he : e ∣ p ^ f -
 /-- If `ϖ ^ e = p` for a divisor `e` of `p ^ f - 1`, the subgroup `tameSubgroup f ϖ` is normal. -/
 theorem tameSubgroup_normal {f e : ℕ} (he : e ∣ p ^ f - 1) {ϖ : PadicAlgCl p}
     (hϖ : ϖ ^ e = p) : (tameSubgroup f ϖ).Normal := by
-  have hϖ0 : ϖ ≠ 0 := TauCeti.ne_zero_of_pow_eq_natCast hϖ hp.out.ne_zero hp.out.ne_one
+  have hϖ0 : ϖ ≠ 0 := TauCeti.ne_zero_of_pow_eq hϖ (Nat.cast_ne_zero.mpr hp.out.ne_zero)
+    (Nat.cast_ne_one.mpr hp.out.ne_one)
   -- An element of the subgroup fixes every `e`-th root `x` of `p`, as `x / ϖ` is a root of unity.
   have hroot {n : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} (hn : n ∈ tameSubgroup f ϖ)
       {x : PadicAlgCl p} (hx : x ^ e = p) : n x = x := by
@@ -112,7 +113,8 @@ theorem tameSubgroup_normal {f e : ℕ} (he : e ∣ p ^ f - 1) {ϖ : PadicAlgCl 
 theorem pow_mem_tameSubgroup {f e : ℕ} (he : e ∣ p ^ f - 1) {ϖ : PadicAlgCl p}
     (hϖ : ϖ ^ e = p) (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
     σ ^ (f * (p ^ f - 1)) ∈ tameSubgroup f ϖ := by
-  have hϖ0 : ϖ ≠ 0 := TauCeti.ne_zero_of_pow_eq_natCast hϖ hp.out.ne_zero hp.out.ne_one
+  have hϖ0 : ϖ ≠ 0 := TauCeti.ne_zero_of_pow_eq hϖ (Nat.cast_ne_zero.mpr hp.out.ne_zero)
+    (Nat.cast_ne_one.mpr hp.out.ne_one)
   rw [pow_mul]
   set h := σ ^ f
   have hfix {ζ : PadicAlgCl p} (hζ : ζ ^ (p ^ f - 1) = 1) : h ζ = ζ :=

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
-import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Inertia
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.TransitiveAction
 
