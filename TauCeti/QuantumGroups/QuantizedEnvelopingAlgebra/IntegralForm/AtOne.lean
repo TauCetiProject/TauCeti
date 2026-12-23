@@ -7,7 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
+import TauCeti.Algebra.Subalgebra.Center.BaseChange
 
 /-!
 # The toral generators of the specialized integral form at `v = 1`
@@ -62,20 +64,15 @@ variable (D) in
 /-- **`K_y` is central in `U_R`** when `v = 1` in `R`. -/
 theorem commute_specializedK (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
     (x : IntegralFormBaseChange D R) : Commute (specializedK D R y) x := by
-  set S : Subalgebra ℤ[T;T⁻¹] (integralForm D 𝕂) :=
-    (Subalgebra.centralizer ℤ[T;T⁻¹] {specializedK D R y}).comap
-      (Algebra.TensorProduct.includeRight : integralForm D 𝕂 →ₐ[ℤ[T;T⁻¹]] _)
-  have mem {z} (hz : z ∈ integralForm D 𝕂)
-      (h : Commute (specializedK D R y) ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] ⟨z, hz⟩)) :
-      z ∈ S.map (integralForm D 𝕂).val :=
-    ⟨⟨z, hz⟩, (Subalgebra.mem_centralizer_iff ℤ[T;T⁻¹]).mpr (by rintro _ rfl; exact h.eq), rfl⟩
-  have hle : integralForm D 𝕂 ≤ S.map (integralForm D 𝕂).val := by
-    refine integralForm_le D 𝕂 ((integralFormGenerators_subset_iff D 𝕂).mpr
-      ⟨fun i m => mem (quantumDividedPower_e_mem_integralForm i m) ?_,
-        fun i m => mem (quantumDividedPower_f_mem_integralForm i m) ?_,
-        fun z => mem (k_mem_integralForm z) ?_,
-        fun i m => mem (simpleToralBinomial_mem_integralForm i m) ?_,
-        fun z c m => mem (toralBinomial_mem_integralForm z c m) ?_⟩)
+  have hs : Algebra.adjoin ℤ[T;T⁻¹]
+      ((integralForm D 𝕂).val ⁻¹' integralFormGenerators D 𝕂) = ⊤ := by
+    rw [← Algebra.comap_val_adjoin (integralForm_def D 𝕂).ge, ← integralForm_def]
+    exact eq_top_iff.mpr fun z _ => z.property
+  have hgen : integralFormGenerators D 𝕂 ⊆
+      {z | ∀ hz : z ∈ integralForm D 𝕂,
+        Commute (specializedK D R y) ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] ⟨z, hz⟩)} := by
+    refine (integralFormGenerators_subset_iff D 𝕂).mpr
+      ⟨fun i m _ => ?_, fun i m _ => ?_, fun z _ => ?_, fun i m _ => ?_, fun z c m _ => ?_⟩
     · refine commute_specializedK_of_mul_eq hR (n := D.pairing (D.root i) y * m) ?_
       rw [zpow_mul, zpow_natCast]
       exact k_mul_quantumDividedPower_e D v _ y i m
@@ -90,15 +87,8 @@ theorem commute_specializedK (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
         rwa [← simpleToralBinomial_def] at h)
     · exact commute_specializedK_of_mul_eq hR (n := 0) (by
         rw [zpow_zero, one_smul]; exact commute_k_toralBinomial D v y _ z c m)
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ h₁ h₂ => exact h₁.add_right h₂
-  | tmul r x =>
-    obtain ⟨x', hx', hxx'⟩ := hle x.property
-    obtain rfl : x' = x := Subtype.ext hxx'
-    have h : Commute (specializedK D R y) ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x') :=
-      (Subalgebra.mem_centralizer_iff ℤ[T;T⁻¹]).mp hx' _ rfl
-    rw [TensorProduct.tmul_eq_smul_one_tmul r]
-    exact h.smul_right r
+  exact (Subalgebra.mem_center_iff.mp ((Subalgebra.mem_center_tensorProduct_iff_forall_commute
+    hs).mpr fun c hc => (hgen hc c.property).symm) x).symm
 
 private theorem algebraMap_T_one_sub_T_neg_one :
     algebraMap ℤ[T;T⁻¹] 𝕂 (T 1 - T (-1)) = v - v⁻¹ := by

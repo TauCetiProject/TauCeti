@@ -122,33 +122,15 @@ theorem integralToralSubalgebra_toralBinomial_add {m : ℕ}
           ⟨_, single_mem_integralToralSubalgebra y⟩ ^ p.2 *
           ⟨_, single_mem_integralToralSubalgebra (-z)⟩ ^ p.1 *
           ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra z d p.2⟩) := by
-  have hshift (x : (AddMonoidAlgebra K Y)ˣ) (c : ℤ) (m : ℕ) :
-      laurentEval (laurentParameterUnit K ^ d • x)
-          (toralBinomialPolynomial (laurentParameter K) c m) =
-        laurentEval x (toralBinomialPolynomial (laurentParameter K) (c + d) m) := by
-    simpa only [val_laurentParameterUnit] using
-      laurentEval_zpow_smul_toralBinomialPolynomial (laurentParameterUnit K) d c m x
-  have hinv : (((laurentParameterUnit K ^ d • groupAlgebraUnit K z)⁻¹ : (AddMonoidAlgebra K Y)ˣ) :
-      AddMonoidAlgebra K Y) = laurentParameter K ^ (-d) • AddMonoidAlgebra.single (-z) (1 : K) := by
-    rw [Units.smul_inv, ← zpow_neg, ← groupAlgebraUnit_neg]
-    simp only [Units.val_smul, Units.smul_def, Units.val_zpow_eq_zpow_val,
-      val_laurentParameterUnit, val_groupAlgebraUnit]
-  have hV := laurentEval_mul_toralBinomialPolynomial hm c (groupAlgebraUnit K y)
-    (laurentParameterUnit K ^ d • groupAlgebraUnit K z)
-  have hmul : groupAlgebraUnit K y * laurentParameterUnit K ^ d • groupAlgebraUnit K z =
-      laurentParameterUnit K ^ d • groupAlgebraUnit K (y + z) :=
-    Units.ext <| by
-      rw [groupAlgebraUnit_add, Units.val_mul, Units.val_smul, Units.val_smul, Units.val_mul,
-        mul_smul_comm]
-  rw [hmul, hshift] at hV
-  refine Subtype.ext (hV.trans ?_)
+  have h := laurentEval_mul_toralBinomialPolynomial_add hm c d (groupAlgebraUnit K y)
+    (groupAlgebraUnit K z)
+  rw [← groupAlgebraUnit_add, ← groupAlgebraUnit_neg] at h
+  refine Subtype.ext (h.trans ?_)
   rw [AddSubmonoidClass.coe_finsetSum]
   refine sum_congr rfl fun p _ => ?_
-  rw [hshift, zero_add, hinv, Subalgebra.coe_smul, ← algebraMap_smul K (T _ : ℤ[T;T⁻¹]),
+  rw [Subalgebra.coe_smul, ← algebraMap_smul K (T _ : ℤ[T;T⁻¹]),
     algebraMap_T_eq_laurentParameter_zpow]
-  simp only [sub_eq_add_neg, ← neg_mul, zpow_add₀ (laurentParameter_ne_zero K), zpow_mul,
-    zpow_natCast, smul_pow, mul_smul, mul_smul_comm, smul_mul_assoc, val_groupAlgebraUnit,
-    Subalgebra.coe_mul, Subalgebra.coe_pow]
+  simp only [val_groupAlgebraUnit, Subalgebra.coe_mul, Subalgebra.coe_pow]
 
 variable {κ : Type*}
 
