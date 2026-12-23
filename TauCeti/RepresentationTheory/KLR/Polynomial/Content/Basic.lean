@@ -20,7 +20,7 @@ simultaneous permutation of the variables and the sequence labels.
 Evaluation at any sequence identifies these invariants with the polynomials invariant under
 its Young subgroup. The polynomial module is finite free over this invariant algebra, of rank
 `ν.degree!` over a nonzero coefficient ring. It has a basis of monomials, each in a single
-summand, whose generating function of colour-weighted degrees is the product of the
+summand, whose generating function of colour-weighted degrees per sequence is the product of the
 q-factorials of the colour multiplicities. This is the polynomial factor in the freeness of
 the quiver Hecke algebra over its centre and in its graded rank. Colours may be infinite, and
 the coefficient ring may have zero divisors.
@@ -264,22 +264,23 @@ theorem exists_basis_contentPolynomialInvariants_eq_single_prod_X_pow [Decidable
   have hG : permInvariants k (fiberSubgroup i') =
       permInvariants k (fiberSubgroup (i : Fin ν.degree → I)) :=
     congrArg (permInvariants k) (fiberSubgroup_comp_of_injective Subtype.val_injective i').symm
-  let b₁ := b₀.mapCoeffs (Subalgebra.equivOfEq _ _ hG).toRingEquiv fun _ _ => rfl
+  let b₁ := b₀.mapCoeffs (Subalgebra.equivOfEq _ _ hG).toRingEquiv fun _ _ => by
+    simp [Subalgebra.smul_def]
   let b := ((Pi.basis fun _ : Seq ν => b₁).mapₛₗ (contentPolynomialEquiv i).symm).reindex
     (Equiv.sigmaEquivProd _ _)
   refine ⟨κ, inferInstance, b, fun x r => e₀ x.2 ((toSequence i x.1).symm r), fun x => ?_,
     fun S _ t j => ?_⟩
   · obtain ⟨j₀, c⟩ := x
-    funext j
     simp only [b, Basis.reindex_apply, Basis.mapₛₗ_apply, Pi.basis_apply,
-      Equiv.sigmaEquivProd_symm_apply, contentPolynomialEquiv_symm_apply]
-    by_cases hj : j = j₀
-    · subst hj
-      rw [Pi.single_eq_same, Pi.single_eq_same, show b₁ c = b₀ c from b₀.mapCoeffs_apply _ _ c,
-        hb₀, map_prod]
-      conv_rhs => rw [← Equiv.prod_comp (toSequence i j)]
-      simp
-    · simp [Pi.single_eq_of_ne hj]
+      Equiv.sigmaEquivProd_symm_apply]
+    change (fun j => rename (R := k) (toSequence i j)
+      ((Pi.single j₀ (b₁ c) : Seq ν → MvPolynomial (Fin ν.degree) k) j)) = _
+    funext j
+    rw [Pi.apply_single (fun j => rename (R := k) (toSequence i j)) (fun _ => map_zero _)]
+    congr 1
+    rw [show b₁ c = b₀ c from b₀.mapCoeffs_apply _ _ c, hb₀, map_prod]
+    conv_rhs => rw [← Equiv.prod_comp (toSequence i j₀)]
+    simp
   · -- Reindex the strands along a permutation taking `i` to `j`.
     have hj (c : κ) : ∏ r, t (j r) ^ e₀ c ((toSequence i j).symm r) =
         ∏ s, t (i' s) ^ e₀ c s := by

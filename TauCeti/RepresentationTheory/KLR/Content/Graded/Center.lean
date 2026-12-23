@@ -60,14 +60,20 @@ variable {I : Type u} {k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 basis over the invariant fixed-content polynomial families `Z(ν)`, its centre, consisting of
 homogeneous normal forms `ψ_w y ^ a e(i)`, whose degrees have the generating function
 `∑_(w, i) q ^ deg(ψ_w e(i)) * ∏_j [ν j]_(q ^ (2 d_j))!`: the sum over permutations `w` and
-sequences `i` of content `ν` of the degree of the crossing `ψ_w e(i)`, times the q-factorials of
-the colour multiplicities in `q ^ (2 d_j)`. It holds for all parameters, over every commutative
-ring. -/
+sequences `i` of content `ν` of `q` raised to the degree of the crossing `ψ_w e(i)`, times the
+q-factorials of the colour multiplicities in `q ^ (2 d_j)`. It holds for all parameters, over
+every commutative ring. -/
 theorem exists_basis_contentPolynomialInvariants_mem_contentGradedPiece :
     ∃ (κ : Type u) (_ : Fintype κ)
       (b : Module.Basis κ (contentPolynomialInvariants ν k)
         (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner)
       (d : κ → ℤ),
+      (∀ x, ∃ (w : Equiv.Perm (Fin ν.degree)) (a : Fin ν.degree →₀ ℕ) (i : Seq ν),
+        b x = contentBasisOfReducedWords P ν.degree ν
+          (permCoxeterSystem ν.degree).reducedWord
+          (permCoxeterSystem ν.degree).isReduced_reducedWord
+          (permCoxeterSystem ν.degree).wordProd_reducedWord
+          (w, a, Seq.equivSubtypeContent i)) ∧
       (∀ x, b x ∈ contentGradedPiece P ν (d x)) ∧
       ∑ x, (T (d x) : ℤ[T;T⁻¹]) =
         (∑ w : Equiv.Perm (Fin ν.degree), ∑ i : Seq ν, T (A.permutationDegree w i)) *
@@ -90,7 +96,8 @@ theorem exists_basis_contentPolynomialInvariants_mem_contentGradedPiece :
   refine ⟨_, inferInstance, (Pi.basis fun _ => bP).map (contentCrossingPolynomialFamilyEquiv P
       cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord),
     fun x => A.permutationDegree x.1 x.2.1 +
-      Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.1 r)) (a x.2), fun x => ?_, ?_⟩
+      Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.1 r)) (a x.2),
+    fun x => ⟨x.1, a x.2, x.2.1, hb x⟩, fun x => ?_, ?_⟩
   · rw [hb]
     simpa only [Seq.coe_equivSubtypeContent_apply] using
       contentBasisOfReducedWords_mem_contentGradedPiece P ν.degree ν _ _ _
@@ -99,7 +106,7 @@ theorem exists_basis_contentPolynomialInvariants_mem_contentGradedPiece :
     refine Finset.sum_congr rfl fun w _ => Finset.sum_congr rfl fun i _ => ?_
     rw [← hgen _ (fun j => T (2 * A.symmetrizer j : ℤ)) i, Finset.mul_sum]
     refine Finset.sum_congr rfl fun c _ => ?_
-    rw [T_add, Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)]
+    rw [T_add, Finsupp.weight_eq_sum]
     push_cast
     rw [T_sum]
     refine congrArg _ (Finset.prod_congr rfl fun r _ => ?_)
