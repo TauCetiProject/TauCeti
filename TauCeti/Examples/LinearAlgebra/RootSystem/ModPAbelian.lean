@@ -15,14 +15,16 @@ of mod `p` abelian type at a few test nodes. The examples show that these nodes 
 or omitted. In each of them `x` lists the coefficients of a difference `μ - ν` in the simple
 coroots, where `μ` is of mod `p` abelian type and `ν` is dominant.
 
-* In type `C₂`, take `μ = 2ϖ₂^∨ = (1, 1)` and `ν = (2, 0)`. The difference is `-α₁^∨`, so `ν ≤ μ`
-  fails. The test node `1` detects this, and the node `2` does not.
-* In type `D₄^ℍ`, take `μ = 2ϖ₄^∨ = (1, 1, 1, 1)`. For `ν = 2ϖ₃^∨ = (1, 1, 1, -1)` only the test
-  node `3` detects that `ν ≤ μ` fails, and for `ν = (2, 0, 0, 0)` only the test node `1` does. For
-  `μ = 2ϖ₃^∨` and `ν = 2ϖ₄^∨` only the test node `4` does.
-* In type `B₃`, take `μ = ϖ₁^∨ = (1, 0, 0)` and `ν = 0`. The difference is not an integral
-  combination of simple coroots, although it pairs nonnegatively with every fundamental weight.
-  The test is therefore only valid within a coset of the coroot lattice.
+* In type `C₂`, take `μ = 2ϖ₂^∨` and `ν = 2ϖ₁^∨`. Then `μ - ν = -α₁^∨`, that is `x = (-1, 0)`, so
+  `ν ≤ μ` fails. The test node `1` detects this, and the node `2` does not.
+* In type `D₄^ℍ`, take `μ = 2ϖ₄^∨`. For `ν = 2ϖ₃^∨` the difference is `α₄^∨ - α₃^∨`, and only the
+  test node `3` detects that `ν ≤ μ` fails. For `ν = 2ϖ₁^∨` it is `α₄^∨ - α₁^∨`, and only the test
+  node `1` does. For `μ = 2ϖ₃^∨` and `ν = 2ϖ₄^∨` it is `α₃^∨ - α₄^∨`, and only the test node `4`
+  does. With the indices of Lean, explained below, these differences are `x = (1, -1, 0, 0)`,
+  `(1, 0, 0, -1)` and `(-1, 1, 0, 0)`.
+* In type `B₃`, take `μ = ϖ₁^∨` and `ν = 0`. The difference is `α₁^∨ + α₂^∨ + ½ α₃^∨`, which is not
+  an integral combination of simple coroots, although it pairs nonnegatively with every fundamental
+  weight. The test is therefore only valid within a coset of the coroot lattice.
 
 In type `D` the nodes are numbered as in Mathlib's `CartanMatrix.D`, so Bourbaki's nodes `1`, `2`,
 `3`, `4` have the indices `3`, `2`, `1`, `0`.

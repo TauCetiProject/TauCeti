@@ -98,8 +98,10 @@ variable {ι R M N κ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCo
 attribute [simp] cartanMatrix_node_symm
 
 /-- The labelling of an irreducible diagram by a single mod-`p` abelian type, given by an
-identification of the simple roots with the nodes that matches the Cartan matrices. -/
-def ofEquiv (t : ModPAbelianType) (ht : t.dynkinType.Valid) (e : b.support ≃ Fin t.dynkinType.rank)
+identification of the simple roots with the nodes that matches the Cartan matrices. It is exposed
+because its field `type` occurs in the type of its field `node`. -/
+@[expose] def ofEquiv (t : ModPAbelianType) (ht : t.dynkinType.Valid)
+    (e : b.support ≃ Fin t.dynkinType.rank)
     (he : ∀ i j, b.cartanMatrix i j = t.dynkinType.cartanMatrix (e i) (e j)) :
     b.ModPAbelianLabelling Unit where
   type _ := t
@@ -132,8 +134,21 @@ section OfEquiv
 variable (t : ModPAbelianType) (ht : t.dynkinType.Valid) (e : b.support ≃ Fin t.dynkinType.rank)
   (he : ∀ i j, b.cartanMatrix i j = t.dynkinType.cartanMatrix (e i) (e j))
 
+-- `(rfl)`, not `rfl`: as a `dsimp` lemma this would rewrite the type of the field `node`, and then
+-- the lemmas on `node` below would not apply.
 @[simp]
 theorem type_ofEquiv (k : Unit) : (ofEquiv t ht e he).type k = t := (rfl)
+
+/-- The node of a simple root in `RootPairing.Base.ModPAbelianLabelling.ofEquiv` is the given
+one. -/
+@[simp]
+theorem node_ofEquiv (i : b.support) : (ofEquiv t ht e he).node i = ⟨(), e i⟩ := rfl
+
+/-- The simple root at a node in `RootPairing.Base.ModPAbelianLabelling.ofEquiv` is the given
+one. -/
+@[simp]
+theorem node_symm_ofEquiv (k : Unit) (j : Fin t.dynkinType.rank) :
+    (ofEquiv t ht e he).node.symm ⟨k, j⟩ = e.symm j := rfl
 
 @[simp]
 theorem mem_cocharacterNodes_ofEquiv {i : b.support} :
@@ -248,6 +263,7 @@ def modPAbelianCoweights : AddSubmonoid Y where
   add_mem' hx hy := ⟨fun i ↦ by simpa only [map_add] using add_nonneg (hx.1 i) (hy.1 i),
     fun i hi ↦ by simp only [map_add, hx.2 i hi, hy.2 i hi, add_zero]⟩
 
+@[simp]
 theorem mem_modPAbelianCoweights {y : Y} :
     y ∈ L.modPAbelianCoweights ↔
       (∀ i : b.support, 0 ≤ P.root' i y) ∧ ∀ i ∉ L.cocharacterNodes, P.root' i y = 0 := Iff.rfl

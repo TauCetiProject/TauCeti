@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
+import TauCeti.Algebra.Order.BigOperators.WeightedGrowth
 import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 
 /-!
@@ -164,41 +165,11 @@ variable {n : ℕ}
 
 end Mem
 
-/-! ### The test on the standard Cartan matrices -/
+/-! ### The test on the standard Cartan matrices
 
-/-- A sequence on `0, …, N` that is convex and does not decrease in its first step is nonnegative
-as soon as its first term is. -/
-private lemma nonneg_of_two_mul_le_add {N : ℕ} {y : ℕ → ℤ} (h0 : 0 ≤ y 0)
-    (h1 : 1 ≤ N → y 0 ≤ y 1) (h : ∀ k, k + 2 ≤ N → 2 * y (k + 1) ≤ y k + y (k + 2)) :
-    ∀ k ≤ N, 0 ≤ y k := by
-  have key : ∀ k, k + 1 ≤ N → 0 ≤ y k ∧ y k ≤ y (k + 1) := fun k ↦ by
-    induction k with
-    | zero => exact fun hk ↦ ⟨h0, h1 hk⟩
-    | succ k ih =>
-      intro hk
-      have h2 := ih (by omega)
-      have h3 := h k hk
-      exact ⟨h2.1.trans h2.2, by linarith⟩
-  rintro (_ | k) hk
-  · exact h0
-  · exact (key k hk).1.trans (key k hk).2
-
-/-- The extension by zero to `ℕ` of a vector indexed by `Fin n`. -/
-private def extendZero {n : ℕ} (x : Fin n → ℤ) (k : ℕ) : ℤ := if h : k < n then x ⟨k, h⟩ else 0
-
-private lemma extendZero_val {n : ℕ} (x : Fin n → ℤ) (i : Fin n) : extendZero x i = x i := by
-  simp [extendZero]
-
-/-- A row of a matrix with the entries of a chain, evaluated at a vector. -/
-private lemma mulVec_eq_of_chainBEntry {n L : ℕ} {M : Matrix (Fin n) (Fin n) ℤ} (i : Fin n)
-    (hM : ∀ s : Fin n, M i s = chainBEntry L i s) (x : Fin n → ℤ) :
-    (M *ᵥ x) i = 2 * extendZero x i - (if (i : ℕ) = 0 then 0 else extendZero x (i - 1))
-      - (if (i : ℕ) + 1 = n then 0 else
-          (if (i : ℕ) + 1 = L then 2 else 1) * extendZero x (i + 1)) := by
-  have h := sum_range_chainBEntry_mul (L := L) i.isLt (extendZero x)
-  simp only [Int.cast_id] at h
-  rw [← Fin.sum_univ_eq_sum_range (fun s ↦ chainBEntry L i s * extendZero x s)] at h
-  simpa only [mulVec, dotProduct, hM, extendZero_val] using h
+In each type the coefficients along the chain of the diagram form a convex sequence. The rows at one
+end of the chain, together with the test nodes, show that the sequence increases away from that end
+and that its value there is nonnegative. -/
 
 private lemma nonneg_B {n : ℕ} {x : Fin n → ℤ}
     (hx : ∀ i : Fin n, (i : ℕ) ≠ 0 → (CartanMatrix.B n *ᵥ x) i ≤ 0)
@@ -206,87 +177,50 @@ private lemma nonneg_B {n : ℕ} {x : Fin n → ℤ}
   by_cases hi : (i : ℕ) + 1 = n
   · exact htest i hi
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  have row (a : ℕ) (ha : a < m + 1) : 2 * extendZero x (a + 1) - extendZero x a -
-      (if a = m then 0 else (if a + 1 = m then 2 else 1) * extendZero x (a + 2)) ≤ 0 := by
-    have h := (mulVec_eq_of_chainBEntry (L := m + 1) ⟨a + 1, by omega⟩
-      (fun s ↦ (chainBEntry_eq_cartanMatrix_B _ s).symm) x).symm.trans_le (hx _ (by simp))
+  obtain ⟨y, rfl⟩ := Fin.val_injective.surjective_comp_right x
+  have row (a : ℕ) (ha : a < m + 1) : 2 * y (a + 1) - y a -
+      (if a < m then (if a + 1 = m then 2 else 1) * y (a + 2) else 0) ≤ 0 := by
+    have h := (mulVec_apply_of_eq_chainBEntry (L := m + 1) (i := ⟨a + 1, by omega⟩)
+      (fun s ↦ (chainBEntry_eq_cartanMatrix_B _ s).symm) _).symm.trans_le (hx _ (by simp))
     simpa using h
-  have hm : 0 ≤ extendZero x (m + 1) := by
-    simpa only [← extendZero_val] using htest ⟨m + 1, by omega⟩ rfl
-  -- Read the coefficients from the last node but one back to the first node.
-  have h0 := row m (by omega)
-  simp only [ite_true] at h0
-  have := nonneg_of_two_mul_le_add (N := m) (y := fun k ↦ extendZero x (m - k)) ?_ ?_ ?_
-    (m - i) (by omega)
-  · rwa [Nat.sub_sub_self (by omega), extendZero_val] at this
-  · rw [Nat.sub_zero]; linarith
-  · intro h
-    obtain ⟨l, rfl⟩ : ∃ l, m = l + 1 := ⟨m - 1, by omega⟩
-    have := row l (by omega)
-    simp only [Nat.add_sub_cancel, Nat.sub_zero, Nat.left_eq_add, one_ne_zero, ite_false,
-      ite_true] at this ⊢
-    linarith
-  · intro k hk
-    obtain ⟨l, rfl⟩ : ∃ l, m = l + (k + 2) := ⟨m - (k + 2), by omega⟩
-    have := row l (by omega)
-    rw [ite_eq_right (by omega), ite_eq_right (by omega)] at this
-    simp only [show l + (k + 2) - (k + 1) = l + 1 by omega,
-      show l + (k + 2) - k = l + 2 by omega, Nat.add_sub_cancel]
-    linarith
+  have hm : 0 ≤ y (m + 1) := htest ⟨m + 1, by omega⟩ rfl
+  -- The last row says that `2 y (m + 1) ≤ y m`, and the chain is read up to the node `m`.
+  have hlast := row m (by omega)
+  simp only [lt_irrefl, ite_false] at hlast
+  have hanti : AntitoneOn y (Set.Iic m) := by
+    refine antitoneOn_Iic_of_two_mul_le_add (fun j hj ↦ ?_) fun j hj ↦ ?_
+    · have := row j (by omega)
+      subst hj
+      simp only [lt_add_one, ite_true] at this
+      linarith
+    · have := row j (by omega)
+      rw [ite_eq_left (by omega), ite_eq_right (by omega)] at this
+      linarith
+  have := hanti (Set.mem_Iic.mpr (by omega : (i : ℕ) ≤ m)) Set.self_mem_Iic (by omega)
+  simp only [Function.comp_apply]
+  linarith
 
 private lemma nonneg_C {n : ℕ} {x : Fin n → ℤ}
     (hx : ∀ i : Fin n, (i : ℕ) + 1 ≠ n → (CartanMatrix.C n *ᵥ x) i ≤ 0)
     (htest : ∀ i : Fin n, (i : ℕ) = 0 → 0 ≤ x i) (i : Fin n) : 0 ≤ x i := by
-  have row (a : ℕ) (ha : a + 1 < n) : 2 * extendZero x a -
-      (if a = 0 then 0 else extendZero x (a - 1)) - extendZero x (a + 1) ≤ 0 := by
-    have h := (mulVec_eq_of_chainBEntry (L := 0) ⟨a, by omega⟩ (fun s ↦ by
-      simp only [CartanMatrix.C, chainBEntry_def, of_apply, Fin.ext_iff]
-      split_ifs <;> omega) x).symm.trans_le (hx _ (by simpa using ha.ne))
-    simpa [ha.ne] using h
-  have h0 : 0 ≤ extendZero x 0 := by
-    simpa only [← extendZero_val] using htest ⟨0, i.pos⟩ rfl
-  rw [← extendZero_val x i]
-  refine nonneg_of_two_mul_le_add (N := n - 1) h0 (fun h ↦ ?_) (fun k hk ↦ ?_) i (by omega)
-  · have := row 0 (by omega)
-    simp only [ite_true, zero_add] at this
-    linarith
-  · have := row (k + 1) (by omega)
-    rw [ite_eq_right (by omega), Nat.add_sub_cancel] at this
-    linarith
-
-/-- The rows of the Cartan matrix of type `D` along the chain, from the index `3` on. -/
-private lemma mulVec_D_of_three_le {n : ℕ} (x : Fin n → ℤ) (k : ℕ) (hk : k + 3 < n) :
-    (CartanMatrix.D n *ᵥ x) ⟨k + 3, hk⟩ = 2 * extendZero x (k + 3) - extendZero x (k + 2)
-      - (if k + 4 = n then 0 else extendZero x (k + 4)) := by
-  rw [mulVec_eq_of_chainBEntry (L := 0) ⟨k + 3, hk⟩ fun s ↦ by
-    simp only [CartanMatrix.D, chainBEntry_def, of_apply, Fin.ext_iff]
-    split_ifs <;> omega]
-  simp
-
-/-- The rows of the Cartan matrix of type `D` at the two fork nodes. -/
-private lemma mulVec_D_of_lt_two {n : ℕ} (x : Fin n → ℤ) (i : Fin n) (hi : (i : ℕ) < 2)
-    (hn : 2 < n) : (CartanMatrix.D n *ᵥ x) i = 2 * x i - extendZero x 2 := by
-  have hne : i ≠ ⟨2, hn⟩ := by simp only [ne_eq, Fin.ext_iff]; omega
-  rw [mulVec, dotProduct, Fintype.sum_eq_add i ⟨2, hn⟩ hne fun j hj ↦ ?_]
-  · rw [← extendZero_val x ⟨2, hn⟩]
-    simp only [CartanMatrix.D, of_apply, hne, hn.not_ge, hi, ite_true, ite_false, and_true,
-      show ¬((i : ℕ) = 2) by omega, false_and]
-    ring
-  · have : CartanMatrix.D n i j = 0 := by
-      simp only [ne_eq, Fin.ext_iff] at hj
-      simp only [CartanMatrix.D, of_apply, Fin.ext_iff]
-      split_ifs <;> omega
-    rw [this, zero_mul]
-
-/-- The row of the Cartan matrix of type `D` at the branch node. -/
-private lemma mulVec_D_two {n : ℕ} (x : Fin n → ℤ) (hn : 3 < n) :
-    (CartanMatrix.D n *ᵥ x) ⟨2, by omega⟩ =
-      2 * extendZero x 2 - extendZero x 0 - extendZero x 1 - extendZero x 3 := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-  simp only [mulVec, dotProduct, Fin.sum_univ_succ, ← extendZero_val x, CartanMatrix.D, of_apply,
-    Fin.ext_iff, Fin.val_succ, Fin.val_zero]
-  simp
-  ring
+  obtain ⟨y, rfl⟩ := Fin.val_injective.surjective_comp_right x
+  have row (a : ℕ) (ha : a + 1 < n) :
+      2 * y a - (if a = 0 then 0 else y (a - 1)) - y (a + 1) ≤ 0 := by
+    have h := (mulVec_apply_of_eq_chainBEntry (L := 0) (i := ⟨a, by omega⟩) (fun s ↦ by
+      simp only [CartanMatrix.C, chainBEntry_def, of_apply, Fin.ext_iff, Int.cast_id]
+      split_ifs <;> omega) _).symm.trans_le (hx _ (by simpa using ha.ne))
+    simpa [ha] using h
+  have h0 : 0 ≤ y 0 := htest ⟨0, i.pos⟩ rfl
+  have hmono : MonotoneOn y (Set.Iic (n - 1)) := by
+    refine monotoneOn_Iic_of_two_mul_le_add (fun h ↦ ?_) fun j hj ↦ ?_
+    · have := row 0 (by omega)
+      simp only [ite_true, zero_add] at this
+      linarith
+    · have := row (j + 1) (by omega)
+      rw [ite_eq_right (by omega), Nat.add_sub_cancel] at this
+      linarith
+  exact h0.trans <|
+    hmono (Set.mem_Iic.mpr (Nat.zero_le _)) (Set.mem_Iic.mpr (by omega)) (Nat.zero_le _)
 
 /-- The coefficients along the chain of a diagram of type `D`, read away from the branch node. -/
 private lemma nonneg_DR {n : ℕ} {x : Fin n → ℤ}
@@ -295,21 +229,29 @@ private lemma nonneg_DR {n : ℕ} {x : Fin n → ℤ}
   by_cases hi : (i : ℕ) < 2
   · exact htest i hi
   have hn : 2 < n := by omega
-  have h0 := mulVec_D_of_lt_two x ⟨0, by omega⟩ (by simp) hn ▸ hx _ (by simp; omega)
-  have h1 := mulVec_D_of_lt_two x ⟨1, by omega⟩ (by simp) hn ▸ hx _ (by simp; omega)
+  obtain ⟨y, rfl⟩ := Fin.val_injective.surjective_comp_right x
+  have h0 := cartanMatrix_D_mulVec_of_lt_two (i := ⟨0, by omega⟩) _ (by simp) hn ▸
+    hx _ (by simp; omega)
+  have h1 := cartanMatrix_D_mulVec_of_lt_two (i := ⟨1, by omega⟩) _ (by simp) hn ▸
+    hx _ (by simp; omega)
   have t0 := htest ⟨0, by omega⟩ (by simp)
   have t1 := htest ⟨1, by omega⟩ (by simp)
-  simp only [← extendZero_val x] at h0 h1 t0 t1
-  have := nonneg_of_two_mul_le_add (N := n - 3) (y := fun k ↦ extendZero x (k + 2))
-    (by linarith) (fun h ↦ ?_) (fun k hk ↦ ?_) (i - 2) (by omega)
-  · rwa [Nat.sub_add_cancel (by omega), extendZero_val] at this
-  · have := mulVec_D_two x (by omega) ▸ hx ⟨2, hn⟩ (by simp; omega)
-    simp only [zero_add, Nat.reduceAdd]
-    linarith
-  · have := mulVec_D_of_three_le x k (by omega) ▸ hx _ (by simp; omega)
-    rw [ite_eq_right (by omega)] at this
-    simp only [add_assoc, Nat.reduceAdd]
-    linarith
+  simp only [Function.comp_apply] at h0 h1 t0 t1
+  have hmono : MonotoneOn (fun k ↦ y (k + 2)) (Set.Iic (n - 3)) := by
+    refine monotoneOn_Iic_of_two_mul_le_add (fun h ↦ ?_) fun k hk ↦ ?_
+    · have := cartanMatrix_D_mulVec_two (n := n) _ (by omega) ▸ hx ⟨2, hn⟩ (by simp; omega)
+      simp only [Function.comp_apply, zero_add, Nat.reduceAdd] at this ⊢
+      linarith
+    · have hk' : k + 3 < n := by omega
+      have := cartanMatrix_D_mulVec_add_three _ hk' ▸ hx ⟨k + 3, hk'⟩ (by simp; omega)
+      rw [dite_eq_left (by omega)] at this
+      simp only [Function.comp_apply, add_assoc, Nat.reduceAdd] at this ⊢
+      linarith
+  have := hmono (Set.mem_Iic.mpr (Nat.zero_le _)) (Set.mem_Iic.mpr (by omega : (i : ℕ) - 2 ≤ _))
+    (Nat.zero_le _)
+  simp only [zero_add, Nat.sub_add_cancel (not_lt.mp hi)] at this
+  simp only [Function.comp_apply]
+  linarith
 
 /-- The coefficients along the chain of a diagram of type `D`, read towards the branch node. -/
 private lemma nonneg_DH {n : ℕ} {x : Fin n → ℤ}
@@ -318,23 +260,26 @@ private lemma nonneg_DH {n : ℕ} {x : Fin n → ℤ}
   by_cases hi : (i : ℕ) < 2
   · exact htest i (.inl hi)
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  have row (k : ℕ) (hk : k < m) := mulVec_D_of_three_le x k (by omega) ▸ hx _ (by simp)
-  have hm : 0 ≤ extendZero x (m + 2) := by
-    simpa only [← extendZero_val] using htest ⟨m + 2, by omega⟩ (.inr rfl)
-  have := nonneg_of_two_mul_le_add (N := m) (y := fun k ↦ extendZero x (m - k + 2))
-    hm (fun h ↦ ?_) (fun k hk ↦ ?_) (m + 2 - i) (by omega)
-  · rwa [show m - (m + 2 - i) + 2 = i by omega, extendZero_val] at this
-  · obtain ⟨l, rfl⟩ : ∃ l, m = l + 1 := ⟨m - 1, by omega⟩
-    have := row l (by omega)
-    simp only [ite_true, sub_zero, Nat.add_sub_cancel, Nat.sub_zero, add_assoc, Nat.reduceAdd]
-      at this hm ⊢
-    linarith
-  · obtain ⟨l, rfl⟩ : ∃ l, m = l + (k + 2) := ⟨m - (k + 2), by omega⟩
-    have := row l (by omega)
-    rw [ite_eq_right (by omega)] at this
-    simp only [show l + (k + 2) - (k + 1) + 2 = l + 3 by omega,
-      show l + (k + 2) - k + 2 = l + 4 by omega, Nat.add_sub_cancel]
-    linarith
+  obtain ⟨y, rfl⟩ := Fin.val_injective.surjective_comp_right x
+  have row (k : ℕ) (hk : k < m) :
+      2 * y (k + 3) - y (k + 2) - (if k + 4 < m + 3 then y (k + 4) else 0) ≤ 0 := by
+    have hk' : k + 3 < m + 3 := by omega
+    have h := cartanMatrix_D_mulVec_add_three _ hk' ▸ hx ⟨k + 3, hk'⟩ (by simp)
+    simpa using h
+  have hm : 0 ≤ y (m + 2) := htest ⟨m + 2, by omega⟩ (.inr rfl)
+  have hanti : AntitoneOn (fun k ↦ y (k + 2)) (Set.Iic m) := by
+    refine antitoneOn_Iic_of_two_mul_le_add (fun j hj ↦ ?_) fun j hj ↦ ?_
+    · have := row j (by omega)
+      subst hj
+      simp only [lt_irrefl, ite_false, add_assoc, Nat.reduceAdd] at this hm ⊢
+      linarith
+    · have := row j (by omega)
+      rw [ite_eq_left (by omega)] at this
+      simp only [add_assoc, Nat.reduceAdd]
+      linarith
+  have := hanti (Set.mem_Iic.mpr (by omega : (i : ℕ) - 2 ≤ m)) Set.self_mem_Iic (by omega)
+  simp only [Nat.sub_add_cancel (not_lt.mp hi)] at this
+  exact hm.trans this
 
 /-- **The test nodes detect nonnegativity.** Let `t` be a mod-`p` abelian type with standard Cartan
 matrix `A`, and let `x` be an integral vector such that `(A x)ᵢ ≤ 0` at every node `i` outside
