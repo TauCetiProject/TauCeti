@@ -76,7 +76,10 @@ coinduction from `K.subgroupOf H` to `H`. It commutes with the action of `H`. -/
 private def coindVRestrict :
     IntertwiningMap ((coind K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).comp
       H.subtype) (σ.coind (K.subgroupOf H).subtype) :=
-  { toFun f := ⟨fun x ↦ f.val x, fun k x ↦ f.property ⟨k, k.property⟩ x⟩
+  { toFun f := ⟨fun x ↦ f.val x, fun k x ↦ by
+      simpa only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+        MulEquiv.symm_apply_apply, Subgroup.subtype_apply, Subgroup.subgroupOfEquivOfLe_apply_coe,
+        Subgroup.coe_mul] using f.property (subgroupOfEquivOfLe hKH k) x⟩
     map_add' _ _ := rfl
     map_smul' _ _ := rfl
     isIntertwining' h := LinearMap.ext fun f ↦ Subtype.ext (funext fun x ↦ by
@@ -140,12 +143,16 @@ private def coindVEvalOne :
     (σ.compactInduction.toRepresentation.coind H.subtype).IntertwiningMap
       (coind K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)) :=
   { toFun F := ⟨fun g ↦ (F.val g).val.val 1, fun k g ↦ by
-      have h₁ : F.val (k * g) = _ := F.property ⟨k, hKH k.property⟩ g
-      have h₂ := (F.val g).val.property ⟨⟨k, hKH k.property⟩, k.property⟩ 1
-      rw [mul_one] at h₂
-      refine (congrArg (fun v ↦ v.val.val 1) h₁).trans ?_
-      rw [compactInduction_apply_apply, one_mul]
-      exact h₂⟩
+      -- `x` is `k`, seen as an element of the subgroup `K.subgroupOf H` of `H`.
+      let x : K.subgroupOf H := (subgroupOfEquivOfLe hKH).symm k
+      have hx : ((x : H) : G) = k := Subgroup.subgroupOfEquivOfLe_symm_apply_coe_coe hKH k
+      have h₁ := F.property (x : H) g
+      have h₂ := (F.val g).val.property x 1
+      rw [Subgroup.subtype_apply, hx] at h₁
+      rw [Subgroup.subtype_apply, mul_one] at h₂
+      beta_reduce
+      rw [Subgroup.subtype_apply, h₁, compactInduction_apply_apply, one_mul, h₂,
+        MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]⟩
     map_add' _ _ := rfl
     map_smul' _ _ := rfl
     isIntertwining' g := LinearMap.ext fun F ↦ Subtype.ext (funext fun x ↦ by
@@ -315,12 +322,6 @@ end Transitivity
 
 section Open
 
-/-- A smooth representation of `K.subgroupOf H` is smooth as a representation of `K`. -/
-instance instIsSmoothCompSubgroupOfEquivOfLeSymm
-    (σ : Representation A (K.subgroupOf H) V) [IsSmooth σ] (hKH : K ≤ H) :
-    IsSmooth (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom) :=
-  .comp (Subgroup.subgroupOfContinuousMulEquivOfLe hKH).symm.continuous
-
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
   {σ : Representation A (K.subgroupOf H) V} (hKH : K ≤ H)
 
@@ -350,19 +351,11 @@ theorem compactInductionCompactInductionEquiv_compactInductionOfSmooth (hH : IsO
   · rw [dite_eq_right hgH, dite_eq_right (mt (@hKH g) hgH)]
     simp
 
-end Open
-
-section Algebraic
-
-variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
-  [WeaklyLocallyCompactSpace G] [AddCommGroup V] [Module A V] {H K : Subgroup G}
-  {σ : Representation A (K.subgroupOf H) V} [IsSmooth σ] (hKH : K ≤ H)
-
 /-- For open subgroups `K ≤ H` and smooth `σ`, transitivity of compact induction sends the
 identity-coset vector of the identity-coset vector of `w` to the identity-coset vector of `w`. This
 is not a simp lemma, because the left side contains the openness of `K` in `G` only inside a
 proof. -/
-theorem compactInductionCompactInductionEquiv_compactInductionUnit
+theorem compactInductionCompactInductionEquiv_compactInductionUnit [IsSmooth σ]
     (hH : IsOpen (H : Set G)) (hK : IsOpen (K : Set G)) (w : V) :
     compactInductionCompactInductionEquiv σ hKH (H.isClosed_of_isOpen hH)
         (compactInductionUnit hH (compactInductionUnit (Subgroup.subgroupOf_isOpen H K hK) w)) =
@@ -372,6 +365,14 @@ theorem compactInductionCompactInductionEquiv_compactInductionUnit
     compactInductionUnit_apply hH _ (IsSmooth.isOpen_stabilizer _),
     compactInductionUnit_apply hK w (IsSmooth.isOpen_stabilizer w)]
   exact compactInductionCompactInductionEquiv_compactInductionOfSmooth hKH hH hK _
+
+end Open
+
+section Algebraic
+
+variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
+  [WeaklyLocallyCompactSpace G] [AddCommGroup V] [Module A V] {H K : Subgroup G}
+  {σ : Representation A (K.subgroupOf H) V} [IsSmooth σ] (hKH : K ≤ H)
 
 /-- For open subgroups `K ≤ H`, transitivity of compact induction corresponds to the map `Φ` from
 iterated algebraic induction to algebraic induction that sends `⟦1 ⊗ ⟦k ⊗ w⟧⟧` to `⟦k ⊗ w⟧`. -/

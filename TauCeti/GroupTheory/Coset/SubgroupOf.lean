@@ -24,10 +24,7 @@ namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of a subgroup `H` of `G`. Its
-body is exposed so that Mathlib's lemmas about `Quotient.map'`, such as `Continuous.quotient_map'`,
-apply to it. -/
-@[expose]
+/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of a subgroup `H` of `G`. -/
 def quotientSubgroupOfToQuotient (K H : Subgroup G) (q : H ⧸ K.subgroupOf H) : G ⧸ K :=
   Quotient.map' (fun h : H ↦ (h : G)) (fun a b h ↦ by
     rw [QuotientGroup.leftRel_apply] at h ⊢
@@ -38,6 +35,12 @@ def quotientSubgroupOfToQuotient (K H : Subgroup G) (q : H ⧸ K.subgroupOf H) :
 theorem quotientSubgroupOfToQuotient_apply_mk (K H : Subgroup G) (h : H) :
     quotientSubgroupOfToQuotient K H (h : H ⧸ K.subgroupOf H) = ((h : G) : G ⧸ K) :=
   (rfl)
+
+/-- The induced map is compatible with the projections `H → H ⧸ K.subgroupOf H` and `G → G ⧸ K`. -/
+theorem quotientSubgroupOfToQuotient_comp_mk (K H : Subgroup G) :
+    quotientSubgroupOfToQuotient K H ∘ (QuotientGroup.mk : H → H ⧸ K.subgroupOf H) =
+      (QuotientGroup.mk : G → G ⧸ K) ∘ Subtype.val :=
+  funext (quotientSubgroupOfToQuotient_apply_mk K H)
 
 /-- The map `H ⧸ K.subgroupOf H → G ⧸ K` is injective. -/
 theorem quotientSubgroupOfToQuotient_injective (K H : Subgroup G) :
