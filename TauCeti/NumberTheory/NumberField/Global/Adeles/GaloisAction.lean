@@ -45,8 +45,8 @@ with the diagonal embedding of units
 finite ideles via `adicCompletionCongr`
 (`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`).
 An automorphism of `L` over `K` preserves the place of `K` below a place of `L`
-(`TauCeti.GlobalNumberFields.under_equivOfRingEquiv_mapRingEquiv`), so its transport fixes the
-indicator of the places above a set of places of `K`
+(`IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`), so its transport fixes
+the indicator of the places above a set of places of `K`
 (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne_primesAbove`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
@@ -500,16 +500,6 @@ theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing 
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
 
-omit [NumberField L] in
-variable {K L} in
-/-- An automorphism of `L` over `K` carries a finite place of `L` to a place over the same finite
-place of `K`. -/
-theorem under_equivOfRingEquiv_mapRingEquiv (σ : L ≃ₐ[K] L) (u : HeightOneSpectrum (𝓞 L)) :
-    (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv) u).under
-        (𝓞 K) =
-      u.under (𝓞 K) := by
-  rw [HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv, HeightOneSpectrum.under_smul]
-
 variable {K L} in
 /-- Transport along an automorphism of `L` over `K` fixes the indicator of the finite places of
 `L` above a set of finite places of `K`. -/
@@ -523,12 +513,12 @@ theorem finiteAdeleEquiv_indicatorOne_primesAbove (σ : L ≃ₐ[K] L)
   ext u
   constructor
   · rintro ⟨v, hv, rfl⟩
-    simpa only [HeightOneSpectrum.mem_primesAbove_iff, under_equivOfRingEquiv_mapRingEquiv]
-      using hv
+    simpa only [HeightOneSpectrum.mem_primesAbove_iff,
+      HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv] using hv
   · intro hu
     let e := HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv)
     refine ⟨e.symm u, ?_, e.apply_symm_apply u⟩
-    have h := under_equivOfRingEquiv_mapRingEquiv σ (e.symm u)
+    have h := HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv σ (e.symm u)
     rw [Equiv.apply_symm_apply] at h
     rwa [HeightOneSpectrum.mem_primesAbove_iff, ← h, ← HeightOneSpectrum.mem_primesAbove_iff]
 

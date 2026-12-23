@@ -201,12 +201,6 @@ variable {E E' : Type*} [Field E] [NumberField E] [IsCMField E] [Field E'] [Numb
   [CommGroup M]
 
 omit [IsCMField E] [IsCMField E'] in
-/-- The order of a generator `σ` of `Gal(E' / E)` is the degree `[E' : E]`. -/
-private theorem orderOf_eq_finrank_of_forall_mem_zpowers [IsGalois E E'] {σ : E' ≃ₐ[E] E'}
-    (hgen : ∀ τ : E' ≃ₐ[E] E', τ ∈ Subgroup.zpowers σ) : orderOf σ = Module.finrank E E' :=
-  (orderOf_eq_card_of_forall_mem_zpowers hgen).trans (IsGalois.card_aut_eq_finrank E E')
-
-omit [IsCMField E] [IsCMField E'] in
 /-- Let `σ` generate `Gal(E' / E)`, act freely on `V`, and let `V` meet each fibre at most once. At
 a place above a place below `V`, the twisted norm of `1 + 1_V (X - 1)` is `X`. -/
 private theorem map_proj_twistedNorm_one_add_indicatorOne_smul [IsGalois E E'] {σ : E' ≃ₐ[E] E'}
@@ -222,7 +216,7 @@ private theorem map_proj_twistedNorm_one_add_indicatorOne_smul [IsGalois E E'] {
   have : Algebra.IsInvariant (𝓞 E) (𝓞 E') (E' ≃ₐ[E] E') :=
     (inferInstance : IsGaloisGroup (E' ≃ₐ[E] E') (𝓞 E) (𝓞 E')).isInvariant
   rw [MonoidHom.twistedNorm_eq_prod_iterate, Polynomial.map_prod,
-    ← orderOf_eq_finrank_of_forall_mem_zpowers hgen]
+    ← AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hgen]
   simp only [MonoidHom.coe_ofClass, iterate_map_one_add_indicatorOne_smul,
     FiniteAdeleRing.map_proj_one_add_indicatorOne_smul, Set.mem_ofPred_eq]
   -- exactly one factor, the one carrying a place of `V` to `u`, is `X`; the others are `1`
@@ -270,7 +264,7 @@ private theorem inv_mul_mem_integralOn [IsGalois E E'] {σ : E' ≃ₐ[E] E'}
     (hδ : δ ∈ integralOn E' ι (otherPlacesAbove E V))
     (hN : (galoisAction E ι σ).toMonoidHom.twistedNorm (Module.finrank E E') δ = γ) :
     a⁻¹ * δ ∈ integralOn E' ι (placesAboveConj E E' (under (𝓞 E) '' V)) := by
-  have hord := orderOf_eq_finrank_of_forall_mem_zpowers hgen
+  have hord := AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hgen
   set τ := (galoisAction E ι σ).toMonoidHom
   -- the conjugates `σ^[i] δ`, `0 < i < [E' : E]`, are integral at `V`
   have h_iter (i : ℕ) (hi₀ : i ≠ 0) (hi : i < Module.finrank E E') :

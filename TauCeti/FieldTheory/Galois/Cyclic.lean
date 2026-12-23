@@ -34,9 +34,10 @@ and a cyclic group has at most one subgroup of each index.
 * `AlgEquiv.relativeGenerator`: the corresponding generator over any intermediate field,
   with fixed points given by the image of the intermediate field and order equal to the
   degree of the top step.
-* `AlgEquiv.mem_zpowers_of_prime_finrank`, `AlgEquiv.orderOf_eq_finrank_of_prime`: in a finite
-  Galois extension of prime degree, every automorphism other than `1` generates the Galois group
-  and has order the degree.
+* `AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers`: a generator of the Galois group has order
+  the degree of the extension.
+* `AlgEquiv.mem_zpowers_of_prime_finrank`: in a finite Galois extension of prime degree, every
+  automorphism other than `1` generates the Galois group.
 -/
 
 public section
@@ -146,20 +147,20 @@ end AlgEquiv
 
 namespace AlgEquiv
 
-variable {F L : Type*} [Field F] [Field L] [Algebra F L] [FiniteDimensional F L] [IsGalois F L]
+variable {F L : Type*} [Field F] [Field L] [Algebra F L] [IsGalois F L]
+
+/-- An automorphism `σ` whose integer powers exhaust the Galois group of `L / F` has order the
+degree `[L : F]`. -/
+theorem orderOf_eq_finrank_of_forall_mem_zpowers {σ : Gal(L/F)}
+    (hgen : ∀ τ : Gal(L/F), τ ∈ Subgroup.zpowers σ) : orderOf σ = finrank F L :=
+  have := IsGalois.finiteDimensional_of_zpowers_eq_top σ ((Subgroup.eq_top_iff' _).2 hgen)
+  (orderOf_eq_card_of_forall_mem_zpowers hgen).trans (IsGalois.card_aut_eq_finrank F L)
 
 /-- In a finite Galois extension of prime degree, every automorphism `σ ≠ 1` generates the
 Galois group. -/
-theorem mem_zpowers_of_prime_finrank (hp : (finrank F L).Prime) {σ : Gal(L/F)} (hσ : σ ≠ 1)
-    (τ : Gal(L/F)) : τ ∈ Subgroup.zpowers σ :=
+theorem mem_zpowers_of_prime_finrank [FiniteDimensional F L] (hp : (finrank F L).Prime)
+    {σ : Gal(L/F)} (hσ : σ ≠ 1) (τ : Gal(L/F)) : τ ∈ Subgroup.zpowers σ :=
   have : Fact (finrank F L).Prime := ⟨hp⟩
   mem_zpowers_of_prime_card (IsGalois.card_aut_eq_finrank F L) hσ
-
-/-- In a finite Galois extension of prime degree, every automorphism `σ ≠ 1` has order the
-degree. -/
-theorem orderOf_eq_finrank_of_prime (hp : (finrank F L).Prime) {σ : Gal(L/F)} (hσ : σ ≠ 1) :
-    orderOf σ = finrank F L :=
-  (orderOf_eq_card_of_forall_mem_zpowers (mem_zpowers_of_prime_finrank hp hσ)).trans
-    (IsGalois.card_aut_eq_finrank F L)
 
 end AlgEquiv
