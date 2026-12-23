@@ -96,12 +96,11 @@ private theorem integralLeafSubgroup_comap_fst (𝔞 : LieIdeal ℝ (LeftInvaria
         LieIdeal ℝ (LeftInvariantDerivation (I.prod I') (G × G'))) :
         LieSubalgebra ℝ (LeftInvariantDerivation (I.prod I') (G × G'))).integralLeafSubgroup
           (I := I.prod I') =
-      ((𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I)).prod ⊥ := by
-  have h : ((𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I)).prod (⊥ : Subgroup G') =
-      ((𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I)).map
-        (ContMDiffMonoidMorphism.inl (I := I) (I' := I') (n := ∞) (G := G) (G' := G')).toMonoidHom := by
-    rw [ContMDiffMonoidMorphism.toMonoidHom_inl, Subgroup.map_inl]
-  rw [h, LieSubalgebra.map_integralLeafSubgroup]
+      ((𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup
+        (I := I)).prod ⊥ := by
+  rw [← Subgroup.map_inl,
+    ← ContMDiffMonoidMorphism.toMonoidHom_inl (I := I) (I' := I') (n := ∞),
+    LieSubalgebra.map_integralLeafSubgroup]
   congr 1
   ext D
   rw [LieIdeal.mem_toLieSubalgebra, LieIdeal.mem_comap, LieSubmodule.mem_inf, LieIdeal.mem_comap,
@@ -122,12 +121,11 @@ private theorem integralLeafSubgroup_comap_snd (𝔟 : LieIdeal ℝ (LeftInvaria
         LieIdeal ℝ (LeftInvariantDerivation (I.prod I') (G × G'))) :
         LieSubalgebra ℝ (LeftInvariantDerivation (I.prod I') (G × G'))).integralLeafSubgroup
           (I := I.prod I') =
-      (⊥ : Subgroup G).prod ((𝔟 : LieSubalgebra ℝ (LeftInvariantDerivation I' G')).integralLeafSubgroup (I := I')) := by
-  have h : (⊥ : Subgroup G).prod ((𝔟 : LieSubalgebra ℝ (LeftInvariantDerivation I' G')).integralLeafSubgroup (I := I')) =
-      ((𝔟 : LieSubalgebra ℝ (LeftInvariantDerivation I' G')).integralLeafSubgroup (I := I')).map
-        (ContMDiffMonoidMorphism.inr (I := I) (I' := I') (n := ∞) (G := G) (G' := G')).toMonoidHom := by
-    rw [ContMDiffMonoidMorphism.toMonoidHom_inr, Subgroup.map_inr]
-  rw [h, LieSubalgebra.map_integralLeafSubgroup]
+      (⊥ : Subgroup G).prod
+        ((𝔟 : LieSubalgebra ℝ (LeftInvariantDerivation I' G')).integralLeafSubgroup (I := I')) := by
+  rw [← Subgroup.map_inr,
+    ← ContMDiffMonoidMorphism.toMonoidHom_inr (I := I) (I' := I') (n := ∞),
+    LieSubalgebra.map_integralLeafSubgroup]
   congr 1
   ext D
   rw [LieIdeal.mem_toLieSubalgebra, LieIdeal.mem_comap, LieSubmodule.mem_inf, LieIdeal.mem_comap,

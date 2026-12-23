@@ -9,10 +9,7 @@ public import TauCeti.Algebra.Lie.Ideal
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Normal
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
-import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.Subgroup.Commutative
-import TauCeti.Geometry.Lie.Subgroup.Embedded
-import TauCeti.Geometry.Lie.Subgroup.Immersed.Naturality
 
 /-!
 # Centralizers of connected immersed subgroups, and closed ideal subgroups
@@ -170,7 +167,6 @@ variable {𝔞 𝔟 : LieIdeal ℝ (LeftInvariantDerivation I G)}
 
 /-- The Lie algebra of the centralizer of the integral leaf subgroup of an ideal `𝔞` is the
 centralizer of `𝔞`. -/
-@[simp]
 theorem lieSubalgebraOfSubgroup_centralizer_integralLeafSubgroup [T2Space G]
     (𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G)) :
     lieSubalgebraOfSubgroup (I := I) (Subgroup.centralizer

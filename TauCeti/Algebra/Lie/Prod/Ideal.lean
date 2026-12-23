@@ -93,8 +93,8 @@ theorem comap_fst_inf_comap_snd_le_iff {X : LieIdeal R (L × L')} {I : LieIdeal 
   obtain ⟨hp₁, hp₂⟩ := (LieSubmodule.mem_inf ..).mp hp
   simpa using X.add_mem (h (LieIdeal.mem_comap.mp hp₁)) (h' (LieIdeal.mem_comap.mp hp₂))
 
-/-- The simple ideals of a product of semisimple Lie algebras are the ideals `I × 0` and `0 × I'`, for
-simple ideals `I` of `L` and `I'` of `L'`. -/
+/-- The simple ideals of a product of semisimple Lie algebras are the ideals `I × 0` and `0 × I'`,
+for simple ideals `I` of `L` and `I'` of `L'`. -/
 theorem isAtom_prod_iff [LieAlgebra.IsSemisimple R L] [LieAlgebra.IsSemisimple R L']
     [LieAlgebra.IsSemisimple R (L × L')] {K : LieIdeal R (L × L')} :
     IsAtom K ↔

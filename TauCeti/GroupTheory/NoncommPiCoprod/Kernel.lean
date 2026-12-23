@@ -75,8 +75,8 @@ theorem finite_ker_noncommPiCoprod [Finite (Subgroup.center G)]
     (hinj : ∀ i, Function.Injective (ϕ i)) (hgen : ⨆ i, (ϕ i).range = ⊤) :
     Finite (noncommPiCoprod ϕ hcomm).ker :=
   Finite.of_injective
-    (fun x i ↦ (⟨ϕ i (x.val i), apply_mem_center_of_mem_ker_noncommPiCoprod hinj hgen x.property i⟩ :
-      Subgroup.center G))
+    (fun x i ↦ (⟨ϕ i (x.val i),
+      apply_mem_center_of_mem_ker_noncommPiCoprod hinj hgen x.property i⟩ : Subgroup.center G))
     fun _ _ h ↦ Subtype.ext <| funext fun i ↦ hinj i (congrArg Subtype.val (congrFun h i))
 
 end MonoidHom
