@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.LinearAlgebra.LinearPMap.Word
-import Mathlib.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Polynomial
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
 # Natural iterated domains of a spectral integral
@@ -50,27 +51,15 @@ theorem proj_norm_le_spectralIntegral_proj_norm_le (P : ProjValMeasure X H)
       ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
         P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩).symm
 
-/-- The range of a spectral cutoff lies in the word domain of every repeated spectral-integral
-word, since it is contained in the domain and invariant. -/
-private theorem range_proj_norm_le_le_wordDomain (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) (M : ℝ) (w : List Unit) :
-    LinearMap.range ((P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) :
-        H →L[ℂ] H) : H →ₗ[ℂ] H) ≤
-      LinearPMap.wordDomain (fun _ : Unit ↦ P.spectralIntegral f hf) w := by
-  refine LinearPMap.le_wordDomain (fun _ ↦ ?_) (fun _ ↦ ?_) w
-  · rintro _ ⟨y, rfl⟩
-    exact P.proj_norm_le_mem_spectralIntegral_domain hf M y
-  · refine LinearPMap.isInvariant_iff.mpr ?_
-    rintro ⟨_, _⟩ ⟨y, rfl⟩
-    exact ⟨_, P.proj_norm_le_spectralIntegral_proj_norm_le hf M y⟩
-
 /-- Every spectral cutoff belongs to every natural iterated domain. -/
 theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
     P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
       (P.spectralIntegral f hf).domainPow n := by
-  rw [← LinearPMap.wordDomain_replicate (fun _ : Unit ↦ P.spectralIntegral f hf) () n]
-  exact P.range_proj_norm_le_le_wordDomain hf M _ ⟨x, rfl⟩
+  rw [P.domainPow_spectralIntegral hf n]
+  exact P.proj_mem_spectralIntegral_domain_of_bound (hf.pow_const n) _ (M := M ^ n)
+    (Eventually.of_forall fun t ht => by
+      simpa only [norm_pow] using pow_le_pow_left₀ (norm_nonneg (f t)) ht n)
 
 /-- The intersection of all natural iterated domains is dense. -/
 theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
@@ -79,13 +68,6 @@ theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
   mem_closure_of_tendsto (P.tendsto_proj_norm_le_apply hf x)
     (Eventually.of_forall fun M : ℝ => (Submodule.mem_iInf _).mpr fun n =>
       P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x)
-
-/-- Every natural iterated domain `D(Aⁿ)` of the spectral integral is dense. -/
-theorem dense_spectralIntegral_domainPow (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) (n : ℕ) :
-    Dense ((P.spectralIntegral f hf).domainPow n : Set H) :=
-  (P.dense_iInf_spectralIntegral_domainPow hf).mono fun _ hx =>
-    ((Submodule.mem_iInf _).mp hx) n
 
 /-- The intersection of all natural iterated domains is a core of the spectral integral. -/
 theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
@@ -108,8 +90,8 @@ theorem proj_norm_le_mem_domain_wordPMap_replicate (P : ProjValMeasure X H)
     P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
       (LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf)
         (List.replicate n ())).domain := by
-  rw [LinearPMap.domain_wordPMap]
-  exact P.range_proj_norm_le_le_wordDomain hf M _ ⟨x, rfl⟩
+  rw [LinearPMap.domain_wordPMap, LinearPMap.wordDomain_replicate]
+  exact P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
 
 /-- On a cutoff vector `P_M x`, the repeated spectral-integral word agrees with the `n`-th
 power of the truncated bounded integral. -/
@@ -174,7 +156,8 @@ theorem norm_wordPMap_replicate_proj_norm_le_le_pow_mul_norm (P : ProjValMeasure
     simp [hC, P.proj_empty]
 
 /-- The scalar norm series of cutoff iterates is summable for every real radius `r`. -/
-theorem summable_norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
+theorem summable_pow_div_factorial_mul_norm_wordPMap_replicate_proj_norm_le
+    (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) {M r : ℝ} (x : H) :
     Summable fun n : ℕ => (r ^ n / (n.factorial : ℝ)) *
       ‖LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
@@ -182,9 +165,8 @@ theorem summable_norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
           P.proj_norm_le_mem_domain_wordPMap_replicate hf M n x⟩‖ := by
   let z := P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x
   have hs : Summable fun n : ℕ =>
-      ((n.factorial : ℝ)⁻¹ * (|r| * |M|) ^ n) * ‖z‖ := by
-    simpa only [smul_eq_mul] using
-      ((NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (|r| * |M|)).summable.mul_right ‖z‖)
+      ((|r| * |M|) ^ n / (n.factorial : ℝ)) * ‖z‖ :=
+    (Real.summable_pow_div_factorial (|r| * |M|)).mul_right ‖z‖
   apply hs.of_norm_bounded
   intro n
   rw [norm_mul, norm_div, norm_pow, Real.norm_eq_abs r,
@@ -200,7 +182,7 @@ theorem summable_norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
     _ ≤ (|r| ^ n / (n.factorial : ℝ)) * (|M| ^ n * ‖z‖) :=
       mul_le_mul_of_nonneg_left hn
         (div_nonneg (pow_nonneg (abs_nonneg r) n) (Nat.cast_nonneg _))
-    _ = ((n.factorial : ℝ)⁻¹ * (|r| * |M|) ^ n) * ‖z‖ := by
-      rw [div_eq_mul_inv, mul_pow]; ring
+    _ = (|r| * |M|) ^ n / (n.factorial : ℝ) * ‖z‖ := by
+      rw [mul_pow]; ring
 
 end TauCeti.ProjValMeasure
