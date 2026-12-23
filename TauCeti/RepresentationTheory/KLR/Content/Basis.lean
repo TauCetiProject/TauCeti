@@ -190,6 +190,23 @@ theorem contentCrossingPolynomialFamilyEquiv_apply
           contentPolynomialFamilyMap P ν (f w) :=
   contentCrossingPolynomialFamilyMap_apply ω f
 
+/-- The family consisting of one dot monomial `y ^ a` on one sequence `j`, at one permutation
+`w`, corresponds to the normal form `ψ_(ω w) y ^ a e(j)`, a vector of the fixed-content quiver
+Hecke basis. -/
+theorem contentCrossingPolynomialFamilyEquiv_single_single_monomial
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w)
+    (w : Equiv.Perm (Fin ν.degree)) (j : Seq ν) (a : Fin ν.degree →₀ ℕ) :
+    contentCrossingPolynomialFamilyEquiv P ω hω hprod
+        (Pi.single w (Pi.single j (MvPolynomial.monomial a 1))) =
+      contentBasisOfReducedWords P ν.degree ν ω hω hprod (w, a, Seq.equivSubtypeContent j) := by
+  rw [contentCrossingPolynomialFamilyEquiv, LinearEquiv.ofBijective_apply,
+    contentCrossingPolynomialFamilyMap, LinearMap.lsum_piSingle, contentBasisOfReducedWords_apply]
+  refine Subtype.ext ?_
+  simp [contentPolynomialFamilyMap_single, val_contentNormalForm, mul_assoc,
+    ((isMulCentral_contentIdempotent ν).comm _).left_comm]
+
 end QuiverHeckeAlgebra
 
 namespace ContentQuiverHeckeAlgebra
