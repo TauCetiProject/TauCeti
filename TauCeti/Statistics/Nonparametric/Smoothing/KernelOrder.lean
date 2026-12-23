@@ -13,6 +13,7 @@ public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
+import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
 
 /-!
 # Kernels of order `ℓ` and the Legendre kernels
@@ -42,6 +43,9 @@ of order `ℓ` reproduces the polynomials of degree at most `ℓ` at `0` in the 
 
 ## Main results
 
+* `TauCeti.IsKernelOfOrder.mono`, `TauCeti.isKernelOfOrder_zero_iff`: a kernel of order `ℓ` is a
+  kernel of every lower order, and a kernel of order `0` is an integrable function with integral
+  `1`.
 * `TauCeti.IsKernelOfOrder.integrable_pow_mul`: the moments `∫ u^j K(u) du`, `j ≤ ℓ`, of a kernel
   of order `ℓ` are integrals of integrable functions.
 * `TauCeti.IsKernelOfOrder.integral_pow_mul`, `TauCeti.IsKernelOfOrder.integral_eval_mul`: the
@@ -51,9 +55,10 @@ of order `ℓ` reproduces the polynomials of degree at most `ℓ` at `0` in the 
   of positive Lebesgue measure.
 * `TauCeti.legendreKernel_eq_indicator_cdKernel`: `K_ℓ` is the Christoffel–Darboux kernel of the
   Legendre polynomials at `0` on `[-1, 1]`, and `0` outside.
-* `Polynomial.integral_eval_mul_legendreKernel`: `∫ q(u) K_ℓ(u) du = q(0)` for every real
-  polynomial `q` of degree at most `ℓ`.
-* `TauCeti.isKernelOfOrder_legendreKernel`: `K_ℓ` is a kernel of order `ℓ`.
+* `TauCeti.isKernelOfOrder_legendreKernel`: `K_ℓ` is a kernel of order `ℓ`, so its moments and
+  its reproducing property `∫ q(u) K_ℓ(u) du = q(0)`, for real polynomials `q` of degree at most
+  `ℓ`, are the general `TauCeti.IsKernelOfOrder.integral_pow_mul` and
+  `TauCeti.IsKernelOfOrder.integral_eval_mul`.
 * `TauCeti.exists_abs_legendreKernel_le`: `K_ℓ` is bounded.
 
 ## References
@@ -101,6 +106,22 @@ theorem IsKernelOfOrder.integrable_pow_mul {K : ℝ → ℝ} {ℓ : ℕ} (hK : I
     · linarith [pow_le_pow_right₀ hu hj]
   simp only [Real.norm_eq_abs, Pi.add_apply, abs_mul, abs_pow, abs_abs]
   nlinarith [mul_le_mul_of_nonneg_right hpow (abs_nonneg (K u))]
+
+/-- A kernel of order `ℓ` is a kernel of every order `m ≤ ℓ`. -/
+theorem IsKernelOfOrder.mono {K : ℝ → ℝ} {ℓ m : ℕ} (hK : IsKernelOfOrder K ℓ) (hm : m ≤ ℓ) :
+    IsKernelOfOrder K m where
+  integrable := hK.integrable
+  integrable_abs_pow_mul := (hK.integrable_pow_mul hm).norm.mono'
+    (((continuous_abs.pow m).aestronglyMeasurable).mul hK.integrable.aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun u ↦ by simp)
+  integral_eq_one := hK.integral_eq_one
+  integral_pow_mul_eq_zero j hj := hK.integral_pow_mul_eq_zero j (Finset.Icc_subset_Icc_right hm hj)
+
+/-- A kernel of order `0` is an integrable function with integral `1`. -/
+@[simp]
+theorem isKernelOfOrder_zero_iff {K : ℝ → ℝ} :
+    IsKernelOfOrder K 0 ↔ Integrable K ∧ ∫ u, K u = 1 := by
+  simp [isKernelOfOrder_iff]
 
 /-- The moments of a kernel of order `ℓ`: `∫ u^j K(u) du` is `1` for `j = 0` and `0` for
 `1 ≤ j ≤ ℓ`. -/
@@ -186,8 +207,9 @@ outside `[-1, 1]`. -/
 theorem legendreKernel_eq_indicator_cdKernel (ℓ : ℕ) :
     legendreKernel ℓ = (Icc (-1) 1).indicator (cdKernel (jacobiMeasure 0 0) (jacobi 0 0) ℓ 0) := by
   have hnorm (m : ℕ) : normSq (jacobiMeasure 0 0) (jacobi 0 0) m = 2 / (2 * m + 1) := by
-    rw [normSq_jacobi (by norm_num) (by norm_num), jacobiNormSq_eq_div (by positivity)]
-    simp [Real.Gamma_nat_eq_factorial, Nat.factorial_ne_zero]
+    rw [normSq_def, pairing_jacobiMeasure_zero_zero,
+      integral_jacobi_zero_zero_mul_jacobi_zero_zero, ite_eq_left_iff]
+    exact fun h ↦ (h rfl).elim
   rw [legendreKernel_def]
   congr 1 with u
   simp only [cdKernel_def, hnorm, jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, eval_mul,
@@ -195,9 +217,10 @@ theorem legendreKernel_eq_indicator_cdKernel (ℓ : ℕ) :
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   field_simp
 
-/-- **The reproducing property of the Legendre kernel**: `∫ q(u) K_ℓ(u) du = q(0)` for every real
-polynomial `q` of degree at most `ℓ`. -/
-theorem _root_.Polynomial.integral_eval_mul_legendreKernel {ℓ : ℕ} (q : ℝ[X])
+/-- The reproducing property of the Legendre kernel, `∫ q(u) K_ℓ(u) du = q(0)` for every real
+polynomial `q` of degree at most `ℓ`: the input to `isKernelOfOrder_legendreKernel`, after which
+it is `IsKernelOfOrder.integral_eval_mul`. -/
+private theorem integral_eval_mul_legendreKernel {ℓ : ℕ} (q : ℝ[X])
     (hq : q.natDegree ≤ ℓ) :
     ∫ u, q.eval u * legendreKernel ℓ u = q.eval 0 := by
   rw [← integral_mul_cdKernel_of_natDegree_le
@@ -206,13 +229,6 @@ theorem _root_.Polynomial.integral_eval_mul_legendreKernel {ℓ : ℕ} (q : ℝ[
   simp_rw [← indicator_mul_right _ (fun u ↦ eval u q)]
   rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioo, jacobiMeasure_zero_zero]
 
-/-- The moments of the Legendre kernel: `∫ u^j K_ℓ(u) du` is `1` for `j = 0` and `0` for
-`1 ≤ j ≤ ℓ`. -/
-theorem integral_pow_mul_legendreKernel {ℓ j : ℕ} (hj : j ≤ ℓ) :
-    ∫ u, u ^ j * legendreKernel ℓ u = if j = 0 then 1 else 0 := by
-  simpa [zero_pow_eq] using
-    integral_eval_mul_legendreKernel (X ^ j) ((natDegree_X_pow_le j).trans hj)
-
 /-- **The Legendre kernel** `K_ℓ` is a kernel of order `ℓ` (Tsybakov, Proposition 1.3). -/
 theorem isKernelOfOrder_legendreKernel (ℓ : ℕ) : IsKernelOfOrder (legendreKernel ℓ) ℓ where
   integrable := by
@@ -220,10 +236,11 @@ theorem isKernelOfOrder_legendreKernel (ℓ : ℕ) : IsKernelOfOrder (legendreKe
   integrable_abs_pow_mul :=
     integrable_mul_legendreKernel ℓ (f := fun u ↦ |u| ^ ℓ)
       (Continuous.integrableOn_Icc (by fun_prop))
-  integral_eq_one := by simpa using integral_pow_mul_legendreKernel (ℓ := ℓ) (j := 0) ℓ.zero_le
+  integral_eq_one := by simpa using integral_eval_mul_legendreKernel (ℓ := ℓ) 1 (by simp)
   integral_pow_mul_eq_zero j hj := by
-    rw [integral_pow_mul_legendreKernel (Finset.mem_Icc.1 hj).2]
-    simp [Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hj).1]
+    obtain ⟨hj1, hjℓ⟩ := Finset.mem_Icc.1 hj
+    simpa [zero_pow (Nat.one_le_iff_ne_zero.1 hj1)] using
+      integral_eval_mul_legendreKernel (X ^ j) ((natDegree_X_pow_le j).trans hjℓ)
 
 /-- The Legendre kernel is bounded: it is a polynomial on `[-1, 1]` and `0` outside. -/
 theorem exists_abs_legendreKernel_le (ℓ : ℕ) : ∃ C, ∀ u, |legendreKernel ℓ u| ≤ C := by
