@@ -40,7 +40,7 @@ applied to its coefficients, and `Θ_m`, `Θ'_m` for the theta functions of degr
   `T_{s Ω} θ` to that of `T'_{s v} θ'` for all `s ∈ S`.
 * `PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`: for
   squarefree `d ≡ 7 mod 8` there is one bound `M` for `‖σ(T_{x Ω₀} θ(0))‖` over all CM lattices,
-  periods `Ω₀ ∈ L.lattice`, automorphisms `σ` fixing `ω` and `x ∈ ℚ(√-d)`.
+  periods `Ω₀ ∈ L.lattice`, automorphisms `σ` of `ℂ` and `x ∈ ℚ(√-d)`.
 
 This file establishes the finite-set complex multiplication theorem for twisted translates of `θ`:
 for any period `Ω ∈ L.lattice` of a CM lattice `L`, any finite set of `ℚ`-multiples of
@@ -383,27 +383,43 @@ theorem exists_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a₁
       (hw_eq ▸ hΩ) hv (hw_eq ▸ hΛ) hns
 
 /-- The values at `0` of the translates of translated theta functions of CM lattices by the
-points `x Ω₀`, `x ∈ ℚ(√-d)` and `Ω₀` a period, have conjugates bounded by one constant under the
-automorphisms of `ℂ` fixing `ω = (1 + √-d) / 2`: each conjugate is such a value for a Galois
-conjugate lattice, and these values are bounded uniformly over all lattices stable under `ω`. -/
+points `x Ω₀`, `x ∈ ℚ(√-d)` and `Ω₀` a period, have conjugates bounded by one constant under all
+automorphisms of `ℂ`. Such an automorphism sends `ω = (1 + √-d) / 2` to `ω` or to `conj ω`, and
+in the second case its composite with complex conjugation fixes `ω`. Under an automorphism fixing
+`ω`, each conjugate is such a value for a Galois conjugate lattice, and these values are bounded
+uniformly over all lattices stable under `ω`. -/
 theorem exists_norm_map_twistedTranslate_translatedTheta_zero_le (hs : Squarefree d)
     (hd : d % 8 = 7) :
     ∃ M : ℝ, ∀ (L : PeriodPair) (t a₁ : ℂ), L.IsCMLattice d t a₁ → ∀ Ω₀ ∈ L.lattice,
-      ∀ σ : ℂ ≃+* ℂ, σ (cmOmega d) = cmOmega d →
-        ∀ x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0,
+      ∀ (σ : ℂ ≃+* ℂ) (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0),
         ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate (cmEmbedding d x * Ω₀)
           (L.translatedTheta t) 0)‖ ≤ M := by
   obtain ⟨M, hM⟩ := exists_norm_twistedTranslate_translatedTheta_le hs (N := 2) two_ne_zero
-  refine ⟨M, fun L t a₁ hC Ω₀ h₀ σ hσ x ↦ ?_⟩
-  obtain ⟨L', t', hC', -, -⟩ := hC.exists_galConjugate hd σ
-  obtain ⟨v, -, hv⟩ := hC.exists_taylorSeries_twistedTranslate_eq_map hd σ hσ
-    hC'.isNormalizedPointed h₀ {cmEmbedding d x} fun s hs ↦ by
-      rw [Finset.mem_singleton.mp hs]
-      exact exists_intCast_mul_cmEmbedding_mem_leftOrder hC.isCMPoint.cmOmega_mem_leftOrder x
-  have h_value := apply_eq_of_taylorSeries_eq_map (hv _ (Finset.mem_singleton_self _))
-  rw [RingHom.coe_coe] at h_value
-  rw [← h_value]
-  exact hM L' t' (fun _ ↦ hC'.isCMPoint.cmOmega_mul_mem)
-    (by exact_mod_cast hC'.isCMPoint.two_mul_mem) _
+  refine ⟨M, fun L t a₁ hC Ω₀ h₀ ↦ ?_⟩
+  have h_fix (σ : ℂ ≃+* ℂ) (hσ : σ (cmOmega d) = cmOmega d)
+      (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
+      ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate (cmEmbedding d x * Ω₀)
+        (L.translatedTheta t) 0)‖ ≤ M := by
+    obtain ⟨L', t', hC', -, -⟩ := hC.exists_galConjugate hd σ
+    obtain ⟨v, -, hv⟩ := hC.exists_taylorSeries_twistedTranslate_eq_map hd σ hσ
+      hC'.isNormalizedPointed h₀ {cmEmbedding d x} fun s hs ↦ by
+        rw [Finset.mem_singleton.mp hs]
+        exact exists_intCast_mul_cmEmbedding_mem_leftOrder hC.isCMPoint.cmOmega_mem_leftOrder x
+    have h_value := apply_eq_of_taylorSeries_eq_map (hv _ (Finset.mem_singleton_self _))
+    rw [RingHom.coe_coe] at h_value
+    rw [← h_value]
+    exact hM L' t' (fun _ ↦ hC'.isCMPoint.cmOmega_mul_mem)
+      (by exact_mod_cast hC'.isCMPoint.two_mul_mem) _
+  intro σ x
+  -- `σ ω` is a root of `X ^ 2 - X + (d + 1) / 4`, whose roots are `ω` and `conj ω`.
+  have h_sq : σ (cmOmega d) ^ 2 = σ (cmOmega d) - ((d : ℂ) + 1) / 4 := by
+    rw [← map_pow, cmOmega_sq, map_sub, map_div₀, map_add, map_natCast, map_one, map_ofNat]
+  have h_roots :
+      (σ (cmOmega d) - cmOmega d) * (σ (cmOmega d) - starRingEnd ℂ (cmOmega d)) = 0 := by
+    linear_combination h_sq - σ (cmOmega d) * cmOmega_add_conj (d := d) + cmOmega_mul_conj (d := d)
+  rcases mul_eq_zero.mp h_roots with h | h
+  · exact h_fix σ (sub_eq_zero.mp h) x
+  · have h_conj := h_fix (σ.trans Complex.conjAe.toRingEquiv) (by simp [sub_eq_zero.mp h]) x
+    simpa using h_conj
 
 end PeriodPair.IsCMLattice
