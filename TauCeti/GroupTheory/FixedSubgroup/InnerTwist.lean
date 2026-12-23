@@ -18,9 +18,10 @@ import Mathlib.Tactic.Group
 # The fixed points of an inner twist of an endomorphism
 
 Let `F` be an endomorphism of a group `G` and `x : G`. The *inner twist* of `F` by `x` is the
-endomorphism `g ↦ x * F g * x⁻¹`, written `(MulAut.conj x).toMonoidHom.comp F`. Its fixed
-subgroup is the stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹`, and
-its cosets are the fibres of the orbit map `g ↦ g⁻¹ * x * F g`.
+endomorphism `g ↦ x * F g * x⁻¹`, written `(MulAut.conj x).toMonoidHom.comp F`, or
+`(MulAut.conj x : G →* G).comp F` in simp normal form. Its fixed subgroup is the stabilizer of `x`
+under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹`, and its cosets are the fibres of the orbit
+map `g ↦ g⁻¹ * x * F g`.
 
 Changing `x` by twisted conjugation transports the fixed subgroup by ordinary conjugation
 (`MonoidHom.fixedSubgroupConjEquiv`). This commutes with intertwining homomorphisms
@@ -198,16 +199,16 @@ the `m`-th iterate of the inner twist `g ↦ x * F g * x⁻¹` are the elements 
 twisted norm `x * F x * ⋯ * F^(m - 1) x`. In particular the inner twist has period `m` on that
 centralizer. -/
 theorem iterate_conj_comp_apply_eq_self_iff {m : ℕ} (hF : ∀ y, (⇑F)^[m] y = y) (x g : G) :
-    (⇑((MulAut.conj x).toMonoidHom.comp F))^[m] g = g ↔
+    (⇑((MulAut.conj x : G →* G).comp F))^[m] g = g ↔
       g ∈ Subgroup.centralizer {F.twistedNorm m x} := by
-  rw [Subgroup.mem_centralizer_singleton_iff, iterate_conj_comp_apply, hF,
-    mul_inv_eq_iff_eq_mul]
+  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_centralizer_singleton_iff,
+    iterate_conj_comp_apply, hF, mul_inv_eq_iff_eq_mul]
   exact eq_comm
 
 /-- If `F^[m] = id`, the fixed points of the inner twist `g ↦ x * F g * x⁻¹` centralize the twisted
 norm `x * F x * ⋯ * F^(m - 1) x`. -/
 theorem fixedSubgroup_conj_comp_le_centralizer {m : ℕ} (hF : ∀ y, (⇑F)^[m] y = y) (x : G) :
-    fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ≤
+    fixedSubgroup ((MulAut.conj x : G →* G).comp F) ≤
       Subgroup.centralizer {F.twistedNorm m x} := fun g hg ↦
   (F.iterate_conj_comp_apply_eq_self_iff hF x g).mp
     (Function.iterate_fixed (mem_fixedSubgroup.mp hg) m)
@@ -215,8 +216,9 @@ theorem fixedSubgroup_conj_comp_le_centralizer {m : ℕ} (hF : ∀ y, (⇑F)^[m]
 /-- The iterates of `F` on a fixed point `g` of the inner twist `g ↦ x * F g * x⁻¹` are the
 conjugates of `g` by the inverses of the twisted norms of `x`. -/
 theorem iterate_apply_of_mem_fixedSubgroup_conj_comp {x g : G}
-    (hg : g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F)) (i : ℕ) :
+    (hg : g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F)) (i : ℕ) :
     (⇑F)^[i] g = (F.twistedNorm i x)⁻¹ * g * F.twistedNorm i x := by
+  rw [← MulEquiv.toMonoidHom_eq_coe] at hg
   have h := iterate_conj_comp_apply F x i g
   rw [Function.iterate_fixed (mem_fixedSubgroup.mp hg) i, eq_mul_inv_iff_mul_eq] at h
   rw [mul_assoc, h, inv_mul_cancel_left]
@@ -231,7 +233,7 @@ of the inner twist `g ↦ x * F g * x⁻¹`. -/
 private theorem exists_mem_fixedSubgroup_conj_comp_apply_eq (hm : m ≠ 0) (hF : ∀ y, (⇑F)^[m] y = y)
     (he : Function.Bijective fun (y : G) (i : Fin m) ↦ e ((⇑F)^[i] y)) (x : G) {h : Q}
     (hh : h ∈ Subgroup.centralizer {e (F.twistedNorm m x)}) :
-    ∃ g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F), e g = h := by
+    ∃ g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F), e g = h := by
   -- The coordinates of a fixed point are forced: they are the conjugates of `h` by the norms.
   let c (i : ℕ) : Q := (e (F.twistedNorm i x))⁻¹ * h * e (F.twistedNorm i x)
   obtain ⟨g, hg⟩ := he.surjective fun i ↦ c i
@@ -244,7 +246,7 @@ private theorem exists_mem_fixedSubgroup_conj_comp_apply_eq (hm : m ≠ 0) (hF :
   have hsucc (i : ℕ) (hi : i < m) : e ((⇑F)^[i + 1] g) = c (i + 1) :=
     (Nat.succ_le_of_lt hi).lt_or_eq.elim (hg _) fun hi' ↦ by rw [← Nat.succ_eq_add_one, hi', hcm]
   refine ⟨g, ?_, hc0⟩
-  rw [mem_fixedSubgroup_conj_comp_iff]
+  rw [← MulEquiv.toMonoidHom_eq_coe, mem_fixedSubgroup_conj_comp_iff]
   refine he.injective (funext fun i ↦ ?_)
   simp only [iterate_map_mul, iterate_map_inv, map_mul, map_inv, ← Function.iterate_succ_apply,
     hsucc i i.isLt, hg i i.isLt, c, twistedNorm_succ']
@@ -257,7 +259,7 @@ from `G` to `Q ^ m`. Then `e` restricts to an isomorphism from the fixed subgrou
 `x * F x * ⋯ * F^(m - 1) x`. -/
 noncomputable def fixedSubgroupConjCompEquivCentralizer (hm : m ≠ 0) (hF : ∀ y, (⇑F)^[m] y = y)
     (he : Function.Bijective fun (y : G) (i : Fin m) ↦ e ((⇑F)^[i] y)) (x : G) :
-    ↥(fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F)) ≃*
+    ↥(fixedSubgroup ((MulAut.conj x : G →* G).comp F)) ≃*
       ↥(Subgroup.centralizer {e (F.twistedNorm m x)}) :=
   MulEquiv.ofBijective
     ((e.comp (Subgroup.subtype _)).codRestrict _ fun g ↦ by
@@ -265,7 +267,7 @@ noncomputable def fixedSubgroupConjCompEquivCentralizer (hm : m ≠ 0) (hF : ∀
       exact (Subgroup.mem_centralizer_singleton_iff.mp
         (F.fixedSubgroup_conj_comp_le_centralizer hF x g.property)).map e)
     ⟨fun g g' h ↦ Subtype.ext <| he.injective <| funext fun i ↦ by
-        have h' : e g = e g' := congrArg Subtype.val h
+        have h' : e g = e g' := by simpa using congrArg Subtype.val h
         simp only [F.iterate_apply_of_mem_fixedSubgroup_conj_comp g.property,
           F.iterate_apply_of_mem_fixedSubgroup_conj_comp g'.property, map_mul, h'],
       fun h ↦ by
@@ -275,9 +277,10 @@ noncomputable def fixedSubgroupConjCompEquivCentralizer (hm : m ≠ 0) (hF : ∀
 
 /-- The isomorphism of `MonoidHom.fixedSubgroupConjCompEquivCentralizer` is the restriction
 of `e`. -/
+@[simp]
 theorem coe_fixedSubgroupConjCompEquivCentralizer_apply (hm : m ≠ 0) (hF : ∀ y, (⇑F)^[m] y = y)
     (he : Function.Bijective fun (y : G) (i : Fin m) ↦ e ((⇑F)^[i] y)) (x : G)
-    (g : fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F)) :
+    (g : fixedSubgroup ((MulAut.conj x : G →* G).comp F)) :
     (F.fixedSubgroupConjCompEquivCentralizer e hm hF he x g : Q) = e g :=
   (rfl)
 

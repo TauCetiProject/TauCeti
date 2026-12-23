@@ -10,9 +10,9 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 /-!
 # Tests for the comparison of twisted centralizers with centralizers of norms
 
-These checks fix the conventions of `TauCeti.AlgHom.twistedCentralizerEquivCentralizer` for a cyclic
-Galois extension of fields `L / K` with generator `σ`: a point of the twisted centralizer satisfies
-`δ * σ x = x * δ`, and for `[L : K] = 2` the norm is `δ * σ δ`, in this order.
+These checks fix the conventions of `TauCeti.AlgHom.fixedSubgroupConjCompEquivCentralizer` for a
+cyclic Galois extension of fields `L / K` with generator `σ`: a point of the twisted centralizer
+satisfies `δ * σ x = x * δ`, and for `[L : K] = 2` the norm is `δ * σ δ`, in this order.
 -/
 
 open Algebra.TensorProduct TauCeti TensorProduct WithConv
@@ -23,11 +23,12 @@ variable {K L H : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K 
 
 /-- *twisted_equation*: membership in the twisted centralizer is `δ * σ x = x * δ`. -/
 example (x : WithConv (H →ₐ[K] L ⊗[K] L)) :
-    x ∈ fixedSubgroup ((MulAut.conj (mapValue includeRight δ)).toMonoidHom.comp
-        (mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ)))) ↔
+    x ∈ fixedSubgroup ((MulAut.conj (mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ) : _ →* _).comp
+        (mapValue (H := H) (map (.id K L) (MulSemiringAction.toAlgHom K L σ)))) ↔
       mapValue includeRight δ * mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ)) x =
         x * mapValue includeRight δ := by
-  rw [MonoidHom.mem_fixedSubgroup_conj_comp_iff, mul_inv_eq_iff_eq_mul]
+  rw [← MulEquiv.toMonoidHom_eq_coe, MonoidHom.mem_fixedSubgroup_conj_comp_iff,
+    mul_inv_eq_iff_eq_mul]
 
 /-- *norm_quadratic*: for a quadratic extension the norm is `δ * σ δ`. -/
 example (hσ : orderOf σ = 2) :
@@ -39,10 +40,10 @@ example (hσ : orderOf σ = 2) :
 /-- *galois_extension*: for a cyclic Galois extension of fields, the twisted centralizer over `L`
 is isomorphic to the centralizer of the norm in the group of `L`-valued points. -/
 noncomputable example (hσ : ∀ g, g ∈ Subgroup.zpowers σ) :
-    ↥(fixedSubgroup ((MulAut.conj (mapValue includeRight δ)).toMonoidHom.comp
-        (mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ))))) ≃*
+    ↥(fixedSubgroup ((MulAut.conj (mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ) : _ →* _).comp
+        (mapValue (H := H) (map (.id K L) (MulSemiringAction.toAlgHom K L σ))))) ≃*
       ↥(Subgroup.centralizer
         {(mapValue (MulSemiringAction.toAlgHom K L σ)).twistedNorm (orderOf σ) δ}) :=
-  (TauCeti.AlgHom.twistedCentralizerEquivCentralizer L hσ δ).trans <| .subgroupCongr <| by
-    rw [show IsScalarTower.toAlgHom K L L = .id K L from AlgHom.ext fun _ ↦ rfl,
+  (TauCeti.AlgHom.fixedSubgroupConjCompEquivCentralizer L hσ δ).trans <| .subgroupCongr <| by
+    rw [show IsScalarTower.toAlgHom K L L = .id K L from AlgHom.ext fun _ ↦ by simp,
       AlgHom.mapValue_id, MonoidHom.id_apply]
