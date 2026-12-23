@@ -64,7 +64,7 @@ whose trajectory through `0` runs along the axis segment `[0, σ] • u` inside 
 Then up to time `σ` the trajectory of `w` through `p` is the image of that segment under `φ⁻¹`,
 and if the time-`σ` map of `F` has derivative `L` at `0`, then that of `w` has derivative
 `dφ⁻¹ ∘ L ∘ dφ_p` at `p`. -/
-theorem flowOf_eq_symm_smul_of_axis [IsManifold I 1 M] [BoundarylessManifold I M]
+theorem flowOf_eq_symm_smul_of_axis [IsManifold I 1 M]
     {n : ℕ∞ω} (hn : n ≠ 0) (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) {p : M}
     (hpφ : p ∈ φ.source) (hφp : φ p = 0) {w : (x : M) → TangentSpace I x} {F : E → E}
     (hw : CMDiff 1 (fun x ↦ (⟨x, w x⟩ : TangentBundle I M)))
@@ -98,7 +98,7 @@ of the model space carry a `C¹` vector field `v` to the constant field `u`. If 
 to `z + t • u`, with `t ≥ 0`, lies in the target of `φ`, then the trajectory of `φ⁻¹ z` is defined
 up to time `t` and its time-`t` point is `φ⁻¹ (z + t • u)`. -/
 theorem _root_.PartialDiffeomorph.flowOf_symm_eq_symm_add_smul [IsManifold I 1 M]
-    [BoundarylessManifold I M] {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) (hn : n ≠ 0)
+    {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) (hn : n ≠ 0)
     {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {t : ℝ} (ht : 0 ≤ t)
     {z : E} (hz : ∀ s ∈ Icc 0 t, z + s • u ∈ φ.target) :

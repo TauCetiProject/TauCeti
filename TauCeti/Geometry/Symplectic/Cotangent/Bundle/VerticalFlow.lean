@@ -108,7 +108,7 @@ theorem isMIntegralCurve_hamiltonianVectorField_comp_proj {g : M → ℝ} {x : M
   change ((0 : E), s • -dg) = s • ((0 : E), -dg)
   simp
 
-variable [T2Space M] [I.Boundaryless]
+variable [T2Space M]
 
 /-- **The Hamiltonian flow of a function on the base translates the fibres.** For a `C²`
 function `g` on `M`, the Hamiltonian flow of `g ∘ π` on `T*M` moves a covector `p` over `x` to

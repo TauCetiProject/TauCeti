@@ -133,7 +133,7 @@ section Flow
 
 variable [IsManifold I 2 M] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-  [T2Space N] [BoundarylessManifold J N]
+  [T2Space N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
@@ -183,7 +183,7 @@ theorem tendsto_maximalIntegralCurve_of_tendsto (hg : ContMDiff J 𝓘(ℝ) 2 g)
   exact (h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  [T2Space M] [BoundarylessManifold I M]
+  [T2Space M]
 
 /-- **A lifted trajectory has the length of its projection.** On every time interval within its
 interval of existence, the maximal trajectory of `-grad (g ∘ f)` through `z` has the same
@@ -271,7 +271,7 @@ section Convergence
 variable [IsManifold I 2 M] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-  [T2Space M] [BoundarylessManifold I M] [T2Space N] [BoundarylessManifold J N]
+  [T2Space M] [T2Space N] [BoundarylessManifold J N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
@@ -296,6 +296,8 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
   filter_upwards [hlen, eventually_ge_atTop 0] with t ht ht0 s
   rw [h.pathELength_maximalIntegralCurve hg fun r hr ↦ hIci (ht0.trans hr.1)]
   exact ht s
+
+variable [BoundarylessManifold I M]
 
 /-- **Lifted trajectories converge exponentially fast into the critical fibre.** Let the maximal
 trajectory `c` of `-grad g` through `f z` converge to a nondegenerate critical point `x` of `g`,

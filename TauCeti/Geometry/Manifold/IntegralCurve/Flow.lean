@@ -14,10 +14,11 @@ import Mathlib.Topology.Connected.Clopen
 /-!
 # The flow law for maximal integral curves
 
-The maximal integral curve of an autonomous vector field can be restarted at any time in its
-interval of existence. Its new maximal interval is the translate of the original interval, and
-the restarted curve is the corresponding translate of the original curve. These are the domain
-and value laws that turn the family `maximalIntegralCurve v` into a partial flow.
+On a Hausdorff C¹ manifold, possibly with boundary, the maximal integral curve of a C¹ field
+can be restarted at any time in its interval of existence. Its new maximal interval is the
+translate of the original interval, and the restarted curve is the corresponding translate of
+the original curve. These domain and value laws turn the family `maximalIntegralCurve v` into
+a partial flow.
 
 The domain statement is essential: `maximalIntegralCurve` is total only by assigning its initial
 point as a junk value outside the interval of existence, so an unconditional flow equation would
@@ -59,7 +60,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {v : (x : M) → TangentSpace I x} {s t : ℝ} {x : M}
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- Any two times in the maximal interval lie in a common open subinterval on which the maximal
 curve is an integral curve. -/
@@ -171,13 +172,13 @@ maximal integral curve through `x` is defined at time `t`. -/
 def maximalIntegralCurveFlowDomain (v : (x : M) → TangentSpace I x) : Set (M × ℝ) :=
   {p | p.2 ∈ maximalIntegralCurveInterval v p.1}
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- Membership in the natural domain of the maximal flow. -/
 @[simp] theorem mem_maximalIntegralCurveFlowDomain {p : M × ℝ} :
     p ∈ maximalIntegralCurveFlowDomain v ↔ p.2 ∈ maximalIntegralCurveInterval v p.1 :=
   Iff.rfl
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- For a complete vector field, whose maximal integral curves are all defined for all time, the
 natural domain of the maximal flow is everything. -/
 theorem maximalIntegralCurveFlowDomain_eq_univ
@@ -194,7 +195,7 @@ private def IsMaximalIntegralCurveFlowPoint (n : ℕ) (v : (x : M) → TangentSp
     ContMDiffAt (I.prod 𝓘(ℝ, ℝ)) I (n + 1 : ℕ)
       (fun q : M × ℝ ↦ maximalIntegralCurve v q.1 q.2) p
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- For finite differentiability order, being a regular point of the maximal flow is an open
 condition. -/
 private theorem isOpen_isMaximalIntegralCurveFlowPoint (n : ℕ)
@@ -212,6 +213,10 @@ private theorem isOpen_isMaximalIntegralCurveFlowPoint (n : ℕ)
   rintro q ⟨hqu, hq⟩
   refine ⟨Filter.mem_of_superset (hu.mem_nhds hqu) hup, hq⟩
 
+section Regularity
+
+variable [BoundarylessManifold I M]
+
 /-- Every initial state at time zero is a regular point of the finite-order maximal flow. -/
 private theorem isMaximalIntegralCurveFlowPoint_zero [CompleteSpace E]
     (n : ℕ) (hv : CMDiff (n + 1 : ℕ) (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (x : M) :
@@ -222,6 +227,7 @@ private theorem isMaximalIntegralCurveFlowPoint_zero [CompleteSpace E]
   apply contMDiffAt_maximalIntegralCurve (n := (n : ℕ∞))
   simpa using hv.contMDiffAt
 
+omit [BoundarylessManifold I M] in
 /-- Regular points compose according to the flow law. -/
 private theorem IsMaximalIntegralCurveFlowPoint.add (n : ℕ)
     (hv : CMDiff (n + 1 : ℕ) (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
@@ -436,6 +442,8 @@ theorem mapClusterPt_atTop_maximalIntegralCurve [CompleteSpace E]
   exact (heq.mapClusterPt_iff.mp (hz.continuousAt_comp hcont)).of_comp
     (tendsto_atTop_add_const_right _ s tendsto_id)
 
+end Regularity
+
 /-! ### Flows whose orbits are integral curves -/
 
 /-- **The orbits of a flow of `v` are the maximal integral curves of `v`.** If the orbits
@@ -449,7 +457,7 @@ theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
   rw [Flow.map_zero_apply] at h
   exact h.symm
 
-omit [T2Space M] [BoundarylessManifold I M] in
+omit [T2Space M] in
 /-- A flow fixes a zero of a vector field if the field is C¹ there and the orbit of that
 point is an integral curve of the field. -/
 theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M} {p : M}

@@ -23,7 +23,7 @@ curves of `X` and of `Y`. So the flow of a product field is the product of the f
 trajectories are the pairs of trajectories of the factors, run with the same time: the maximal
 interval of existence through `(x, y)` is the intersection of those through `x` and `y`
 (`TauCeti.Manifold.maximalIntegralCurveInterval_prodVectorField`), and for `C¹` fields on
-Hausdorff boundaryless manifolds the maximal integral curve through `(x, y)` is the pair of maximal
+Hausdorff manifolds the maximal integral curve through `(x, y)` is the pair of maximal
 integral curves through `x` and `y` there (`TauCeti.Manifold.maximalIntegralCurve_prodVectorField`).
 
 For an arbitrary vector field `V` on a product `M × F` with a normed space `F`, the second component
@@ -118,9 +118,9 @@ theorem maximalIntegralCurveInterval_prodVectorField (x : M) (y : N) :
 
 /-- **The maximal integral curve of a product field** through `(x, y)` is, on its maximal interval
 of existence, the pair of the maximal integral curves of the factors through `x` and through `y`,
-for `C¹` fields on Hausdorff boundaryless manifolds. -/
+for `C¹` fields on Hausdorff manifolds. -/
 theorem maximalIntegralCurve_prodVectorField [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M] [T2Space N] [IsManifold J 1 N] [BoundarylessManifold J N]
+    [T2Space N] [IsManifold J 1 N]
     (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle J N))) {x : M} {y : N} {t : ℝ}
     (ht : t ∈ maximalIntegralCurveInterval (prodVectorField X Y) (x, y)) :

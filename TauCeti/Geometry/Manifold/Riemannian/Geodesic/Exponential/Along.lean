@@ -22,12 +22,14 @@ Let `N` be a boundaryless Riemannian manifold, `f : M → N` a map and `ν` a ve
 
 `E (x, r) = exp_{f x} (r ν x)`, `(x, r) ∈ M × ℝ`
 
-(`TauCeti.Manifold.riemannianExpAlong`), defined on the open set of the `(x, r)` for which `r ν x`
+(`TauCeti.Manifold.riemannianExpAlong`), defined on the set of the `(x, r)` for which `r ν x`
 is in the domain of the exponential map (`TauCeti.Manifold.riemannianExpAlongDomain`), which
 contains `M × {0}`. When `f` is the inclusion of a hypersurface and `ν` a unit normal field, `E` is
 the normal exponential of the hypersurface, whose restriction to a neighbourhood of `M × {0}` gives
 the Fermi coordinates. When `f` is a curve, `E` is the exponential variation of the curve along `ν`
 (`TauCeti.Manifold.exponentialVariation`) with the parameters swapped.
+
+The identity `E (x, 0) = f x` holds even when the Hausdorff target has boundary.
 
 Over an open set `S` of `M` on which `ν` is continuous, the part of the domain over `S` is open
 (`TauCeti.Manifold.isOpen_inter_riemannianExpAlongDomain`), and `E` is `C^m` on it when `ν` is `C^m`
@@ -113,6 +115,7 @@ theorem riemannianExpAlong_mk (x : M) :
     (fun r ↦ riemannianExpAlong J f ν (x, r)) = maximalGeodesic J N (f x) (ν x) :=
   funext fun r ↦ riemannianExp_smul (f x) (ν x) r
 
+omit [J.Boundaryless] in
 @[simp]
 theorem riemannianExpAlong_mk_zero (x : M) : riemannianExpAlong J f ν (x, 0) = f x := by
   simp [riemannianExpAlong_def]

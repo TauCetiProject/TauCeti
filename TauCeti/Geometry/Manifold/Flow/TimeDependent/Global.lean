@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 /-!
 # Time-dependent flows with complete suspension
 
-Let `X` be a jointly `C¹` time-dependent vector field on a boundaryless manifold `M` whose
+Let `X` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `M` whose
 suspension is complete, so that its time-dependent flow `φ_{s, t}` is defined at all times. This
 file records consequences of the composition law `φ_{s, t} ∘ φ_{r, s} = φ_{r, t}`
 (`TauCeti.timeDependentFlowOf_trans`) for the individual time maps and for maps moved by the flow.
@@ -19,7 +19,8 @@ file records consequences of the composition law `φ_{s, t} ∘ φ_{r, s} = φ_{
   (`TauCeti.timeDependentFlowOf_symm`), so every time map is injective
   (`TauCeti.timeDependentFlowOf_injective`). These are the complete-suspension forms of
   `TauCeti.timeDependentFlowOf_symm_of_mem`.
-* For a `C^n` field, `1 ≤ n`, and a `C^n` time function `τ`, moving a map `v` by the flow,
+* On a boundaryless manifold with complete model, for a `C^n` field, `1 ≤ n`, and a `C^n` time
+  function `τ`, moving a map `v` by the flow,
   `z ↦ φ_{r, τ z} (v z)`, preserves and reflects `C^n` regularity
   (`TauCeti.contMDiff_timeDependentFlowOf_comp_iff`).
 
@@ -38,7 +39,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
-  [IsManifold I 1 M] [BoundarylessManifold I M] {X : ℝ → (x : M) → TangentSpace I x}
+  [IsManifold I 1 M] {X : ℝ → (x : M) → TangentSpace I x}
   (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
 include hcomplete
 
@@ -59,6 +60,8 @@ theorem timeDependentFlowOf_injective (s t : ℝ) : Injective (timeDependentFlow
   LeftInverse.injective (g := timeDependentFlowOf X t s) (timeDependentFlowOf_symm hcomplete hX s t)
 
 end Inverse
+
+variable [BoundarylessManifold I M]
 
 /-- **Moving a map by the flow.** If the suspension of a `C^n` time-dependent field, `1 ≤ n`, on a
 manifold modelled on a complete normed space is complete, and `τ` is a `C^n` time function, then

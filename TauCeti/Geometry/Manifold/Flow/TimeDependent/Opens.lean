@@ -22,7 +22,8 @@ with the same values. This file compares the two.
   (`TauCeti.contMDiffAt_timeDependentField_of_opens`); this glues local constructions.
 * The flow of the restriction is the flow of `X`, as long as it is defined: if the flow of the
   restriction runs from `(s, x)` up to time `t`, so does the flow of `X`, and the two agree
-  (`TauCeti.timeDependentFlowOf_restrict_opens`). Their differentials agree as well
+  (`TauCeti.timeDependentFlowOf_restrict_opens`). On a finite-dimensional boundaryless manifold,
+  their differentials also agree
   (`TauCeti.mfderiv_timeDependentFlowOf_restrict_opens_apply`).
 
 So local computations with a flow, for instance with forms only defined on `U`, may be carried out
@@ -97,6 +98,7 @@ variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {s t : ℝ} {y : U}
 include hX
 
+omit [BoundarylessManifold I M] in
 /-- **The flow of a restriction to an open submanifold is the ambient flow.** If the flow of the
 restriction of `X` to an open submanifold `U` runs from `(s, y)` up to time `t`, then so does the
 flow of `X`, and the two flows agree at time `t`. -/

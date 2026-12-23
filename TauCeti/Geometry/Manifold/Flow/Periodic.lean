@@ -489,7 +489,7 @@ theorem mem_contractiblePeriodicSolutions_of_tendstoUniformly_Ioi {ι F : Type*}
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
   {s t : ℝ} {x : M}
@@ -640,7 +640,7 @@ theorem IsNondegenerateFixedPt.eventually_forall_mem_periodicSolutions_eq [Finit
 
 section CompleteSpace
 
-variable [CompleteSpace E]
+variable [BoundarylessManifold I M] [CompleteSpace E]
 
 /-- **The derivative of the flow over one more period.** Let `X` be a `T`-periodic jointly `C¹`
 field, let the flow from `(s, x)` be defined at time `s + T`, and the flow from `s` at time `t` at
@@ -820,8 +820,10 @@ theorem semiconj_timeDependentFlowOf_add_period (hT : Periodic X T) (s s' : ℝ)
     _ = timeDependentFlowOf X s' (s' + T) (timeDependentFlowOf X s s' y) := by
         rw [timeDependentFlowOf_trans hc hX, timeDependentFlowOf_trans hc hX]
 
+variable [BoundarylessManifold I M]
+
 /-- **Nondegeneracy does not depend on the initial time.** If `X` is `T`-periodic and its
-suspension is complete on a manifold modelled on a complete normed space,
+suspension is complete on a boundaryless manifold with complete model,
 `timeDependentFlowOf X s s' x` is a nondegenerate fixed point of the return map at time `s'`
 exactly when `x` is a nondegenerate fixed point of the return map at time `s`. -/
 theorem isNondegenerateFixedPt_timeDependentFlowOf_iff [CompleteSpace E] (hT : Periodic X T)
@@ -836,6 +838,7 @@ theorem isNondegenerateFixedPt_timeDependentFlowOf_iff [CompleteSpace E] (hT : P
     (hΦ ▸ semiconj_timeDependentFlowOf_add_period hX hc hT s s')
   rwa [hΦ] at h
 
+omit [BoundarylessManifold I M] in
 /-- For a complete suspension, a trajectory from `(s, x)` that is `T`-periodic is a `T`-periodic
 solution of `X`. -/
 private theorem timeDependentFlowOf_mem_periodicSolutions_of_periodic
@@ -904,7 +907,7 @@ end Complete
 
 section Compact
 
-variable [CompactSpace M]
+variable [BoundarylessManifold I M] [CompactSpace M]
 
 /-- **Finiteness of nondegenerate periodic solutions.** Let `X` be a jointly `C¹` time-dependent
 vector field on a compact boundaryless manifold (whose model space is then automatically

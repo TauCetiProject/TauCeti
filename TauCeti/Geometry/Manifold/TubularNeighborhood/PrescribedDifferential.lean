@@ -221,7 +221,7 @@ private theorem transportedNormalExp_eq :
   rw [ContinuousLinearMap.comp_apply, transportedNormalExp]
 
 omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M]
+  [IsManifold I ∞ Q] [IsManifold J ∞ M] [K.Boundaryless]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] in
 /-- The transported normal exponential sends the zero section to `g`. -/
 private theorem transportedNormalExp_zeroSection (q : Q) :

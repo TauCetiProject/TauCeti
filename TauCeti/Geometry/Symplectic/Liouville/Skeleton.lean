@@ -118,6 +118,7 @@ section Flow
 
 variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
+omit [BoundarylessManifold I M] in
 /-- **The zeros of a vector field lie in its skeleton**: the trajectory through a zero of a `C¹`
 field is constant. -/
 theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiff I I.tangent 1 (T% Z)) (hx : Z x = 0) :

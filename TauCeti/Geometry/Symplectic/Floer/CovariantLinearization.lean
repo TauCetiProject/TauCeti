@@ -520,7 +520,7 @@ theorem floerLinearization_eq_deriv_sectionCoord_of_floerOperator_eq_zero
 
 section StationaryCylinder
 
-variable [T2Space M] [BoundarylessManifold I M]
+variable [T2Space M]
 
 /-- **The linearization at a stationary cylinder.** Let `G` be a time-dependent Hamiltonian whose
 vector field `X_{G_t}` is jointly `C¹`, with time-dependent flow `φ`, and let
@@ -553,6 +553,8 @@ theorem floerLinearization_timeDependentFlowOf (ω : SmoothTwoForm I M)
   rw [curveVelocity_timeDependentFlowOf hX h, hamiltonianVectorField_const]
   simp only [CovariantDerivative.zero, sub_self, map_zero, zero_apply, sub_zero, add_zero,
     Pi.zero_apply]
+
+variable [BoundarylessManifold I M]
 
 /-- **The linearized flow lies in the kernel of the linearization at a stationary cylinder.** Let
 `G` be a time-dependent Hamiltonian whose vector field `X_{G_t}` is jointly `C²`, with

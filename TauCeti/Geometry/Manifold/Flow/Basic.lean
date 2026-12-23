@@ -19,9 +19,10 @@ This file presents Tau Ceti's maximal integral curves as a partial flow whose ar
 as time followed by initial point.  The domain and value are adapters for
 `maximalIntegralCurveFlowDomain` and `maximalIntegralCurve`, not independent constructions.  The
 domain-aware group law records both the value equation and the condition that the composite time
-remains in the interval of existence.
+remains in the interval of existence. This law holds on a Hausdorff C¹ manifold with or without
+boundary for a C¹ field.
 
-For complete normed model spaces, the existing smooth-dependence theorem for maximal integral
+On boundaryless manifolds with complete model spaces, smooth dependence of maximal integral
 curves gives joint openness of the domain and joint smoothness of the flow, so flowing a `C^n`
 family of points for a `C^n` family of times is again `C^n`.  At time zero, the derivative of the
 flow is the field in the time direction and the identity in the space directions, so flowing for a
@@ -221,7 +222,7 @@ theorem isLUB_setOf_mem_flowDomain_of_notMem {v : (x : M) → TangentSpace I x} 
 
 section FlowLaw
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M]
   {v : (x : M) → TangentSpace I x}
 
 /-- The trajectory `t ↦ flowOf v t x` is an integral curve on its maximal interval of

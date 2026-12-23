@@ -28,7 +28,8 @@ identity seam and a `1`-periodic field the seamed solutions are the `1`-periodic
 seamed solution of the reversed field `(t, x) ↦ -X (1 - t) x` with seam `f`
 (`TauCeti.comp_one_sub_mem_seamedSolutions_iff`).
 
-When the suspension of `X` is complete, for instance on a compact manifold, every solution is a
+Suppose `M` is Hausdorff and `X` is jointly `C¹` with complete suspension, as on a compact
+boundaryless manifold. Every solution is a
 trajectory of the time-dependent flow `φ_t = timeDependentFlowOf X 0 t`. So evaluation at time `0`
 identifies the seamed solutions with the points at which the time-one map agrees with the seam,
 `φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism these are the fixed
@@ -148,7 +149,7 @@ theorem comp_one_sub_mem_seamedSolutions_iff {g : M → M} {γ : ℝ → M} (hgf
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
@@ -206,7 +207,7 @@ theorem seamedSolutionsEquiv_symm_apply (f : M → M)
     ((seamedSolutionsEquiv hX hc f).symm x).val t = timeDependentFlowOf X 0 t x :=
   (rfl)
 
-variable [FiniteDimensional ℝ E]
+variable [BoundarylessManifold I M] [CompleteSpace E]
 
 /-- **The seamed path of a trajectory depends continuously on its start.** -/
 theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :
@@ -219,7 +220,7 @@ theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :
       (((0 : ℝ), (p.2 : ℝ)), (p.1 : M)))
 
 /-- **The seamed solutions in a path component start in a clopen set.** For a jointly `C¹`
-time-dependent field with complete suspension on a manifold modelled on a finite-dimensional space,
+time-dependent field with complete suspension on a boundaryless manifold with complete model,
 and a continuous seam `f`, the starts of the seamed solutions whose seamed path lies in the path
 component of a given `f`-seamed path `δ` form a clopen subset of the set where the time-one map
 agrees with `f`. -/

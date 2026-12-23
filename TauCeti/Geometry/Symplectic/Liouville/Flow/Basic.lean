@@ -102,6 +102,7 @@ theorem _root_.IsLocalDiffeomorph.mfderiv_apply_eq_of_interior_eq {f : M → M�
 
 variable [T2Space M₂] [BoundarylessManifold I₂ M₂]
 
+omit [BoundarylessManifold I₂ M₂] in
 /-- **Symplectomorphisms preserving a primitive commute with the Liouville flow.** Let `ψ : M → M₂`
 be a diffeomorphism with `ψ^*σ₂ = σ` and `ψ^*α₂ = α`, where `σ₂` is nondegenerate, and let
 `ι_Z σ = α` and `ι_{Z₂} σ₂ = α₂` with `Z₂` of class `C^1`. Then `ψ` conjugates the maximal flows:

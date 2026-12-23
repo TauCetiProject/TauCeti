@@ -304,6 +304,7 @@ private theorem contMDiffAt_extend_glueInr_and_mvfderiv
 
 variable [T2Space Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued] [J.Boundaryless]
 
+omit [J.Boundaryless] in
 /-- **The Liouville flow on the end translates the collar coordinate**:
 `φ_τ (t, s) = (t + τ, s)` on the cylinder `ℝ × S`, read in the glued manifold. -/
 theorem flowOf_glueInr

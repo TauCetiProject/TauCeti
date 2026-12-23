@@ -100,7 +100,7 @@ protected theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ cov.ex
 
 end Definitions
 
-variable [T2Space M] [IsManifold I ∞ M] [I.Boundaryless]
+variable [T2Space M] [IsManifold I ∞ M]
   (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
   [ContMDiffCovariantDerivative cov 1] {p : M} {v : TangentSpace I p} {t : ℝ}
 
@@ -110,6 +110,8 @@ protected theorem exp_zero (p : M) : cov.exp p 0 = p := by
   rw [exp_def, CovariantDerivative.maximalGeodesic_zero_velocity]
 
 /-! ### The exponential map along a ray -/
+
+variable [I.Boundaryless]
 
 /-- The multiple `t v` lies in the domain of the exponential map exactly when the geodesic with
 initial velocity `v` is defined at time `t`. -/

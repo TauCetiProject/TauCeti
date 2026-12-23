@@ -92,7 +92,7 @@ variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 /-! ### Floer bands of the ends -/
 
-omit [FiniteDimensional ℝ F] in
+omit [FiniteDimensional ℝ F] [I.Boundaryless] in
 /-- The cylindrical data `H'_b(t) dt` and `Jb(±t)` of a band of the end `q`, for a `C³` period-one
 Hamiltonian `Hb q` and `C³` period-one structures `Jb t` tamed by `σ`, satisfy the hypotheses of
 the matching conditions for Floer cylinders: the end Hamiltonian is `C²` and of period one, the

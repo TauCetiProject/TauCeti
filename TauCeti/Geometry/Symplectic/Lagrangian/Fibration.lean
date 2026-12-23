@@ -217,7 +217,7 @@ theorem contMDiff_hamiltonianVectorField_comp [FiniteDimensional ℝ E] {g : B �
 `x` of the Hamiltonian vector field of a `C²` pulled-back function `g ∘ π`, the projection `π` is
 constant. -/
 theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp [FiniteDimensional ℝ E]
-    [T2Space M] [BoundarylessManifold I M] [IsManifold J 1 B] {g : B → ℝ}
+    [T2Space M] [IsManifold J 1 B] {g : B → ℝ}
     (hg : ContMDiff J 𝓘(ℝ) 2 g) {x : M} {t : ℝ}
     (ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x) :
     π (maximalIntegralCurve (σ.hamiltonianVectorField (g ∘ π)) x t) = π x := by

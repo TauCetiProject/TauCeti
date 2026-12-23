@@ -123,7 +123,7 @@ theorem DegenerateArnoldCriticalNumberStatement.minCriticalCount_le_encard_fixed
 
 namespace IsNondegenerate
 
-variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] (h : σ.IsNondegenerate)
+variable [FiniteDimensional ℝ E] [T2Space M] (h : σ.IsNondegenerate)
 include h
 
 /-- **Common critical points are fixed by a time-dependent Hamiltonian flow.** For a jointly `C²`
