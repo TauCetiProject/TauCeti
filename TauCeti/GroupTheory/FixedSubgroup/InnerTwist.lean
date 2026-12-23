@@ -18,10 +18,9 @@ import Mathlib.Tactic.Group
 # The fixed points of an inner twist of an endomorphism
 
 Let `F` be an endomorphism of a group `G` and `x : G`. The *inner twist* of `F` by `x` is the
-endomorphism `g ↦ x * F g * x⁻¹`, written `(MulAut.conj x).toMonoidHom.comp F`, or
-`(MulAut.conj x : G →* G).comp F` in simp normal form. Its fixed subgroup is the stabilizer of `x`
-under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹`, and its cosets are the fibres of the orbit
-map `g ↦ g⁻¹ * x * F g`.
+endomorphism `g ↦ x * F g * x⁻¹`, written `(MulAut.conj x : G →* G).comp F`. Its fixed subgroup is
+the stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹`, and its cosets are
+the fibres of the orbit map `g ↦ g⁻¹ * x * F g`.
 
 Changing `x` by twisted conjugation transports the fixed subgroup by ordinary conjugation
 (`MonoidHom.fixedSubgroupConjEquiv`). This commutes with intertwining homomorphisms
@@ -61,7 +60,8 @@ algebraic group with values in a cyclic Galois algebra that is split.
   homomorphisms.
 
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
-  when `x * F g * x⁻¹ = g`.
+  when `x * F g * x⁻¹ = g`; equivalently, by
+  `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`, when `x * F g = g * x`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
   is the fixed subgroup of the inner twist of `F` by `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
@@ -97,24 +97,29 @@ namespace MonoidHom
 
 /-- An element `g` is fixed by the inner twist of `F` by `x` when `x * F g * x⁻¹ = g`. -/
 theorem mem_fixedSubgroup_conj_comp_iff (F : G →* G) (x g : G) :
-    g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ↔ x * F g * x⁻¹ = g := by
-  rw [mem_fixedSubgroup, coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulAut.conj_apply]
+    g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F) ↔ x * F g * x⁻¹ = g := by
+  rw [mem_fixedSubgroup, comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply]
+
+/-- **The twisted equation.** An element `g` is fixed by the inner twist `g ↦ x * F g * x⁻¹` when
+`x * F g = g * x`. -/
+theorem mem_fixedSubgroup_conj_comp_iff_mul_eq_mul (F : G →* G) (x g : G) :
+    g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F) ↔ x * F g = g * x := by
+  rw [mem_fixedSubgroup_conj_comp_iff, mul_inv_eq_iff_eq_mul]
 
 /-- The stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹` is the fixed
 subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. -/
 theorem stabilizer_twistedConjAction (F : G →* G) (x : G) :
     @MulAction.stabilizer G G _ F.twistedConjAction x =
-      fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) := by
+      fixedSubgroup ((MulAut.conj x : G →* G).comp F) := by
   ext g
-  rw [mem_stabilizer_twistedConjAction_iff, mem_fixedSubgroup_conj_comp_iff,
-    mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
+  rw [mem_stabilizer_twistedConjAction_iff, mem_fixedSubgroup_conj_comp_iff_mul_eq_mul,
+    mul_inv_eq_iff_eq_mul, eq_comm]
 
 /-- The orbit map `g ↦ g⁻¹ * x * F g` of `x` for `F`-twisted conjugation takes the value `x` at
 `g` exactly when `g` is fixed by the inner twist `k ↦ x * F k * x⁻¹` of `F` by `x`. -/
 theorem twistedConjugate_eq_self_iff (F : G →* G) (x g : G) :
-    F.twistedConjugate x g = x ↔ g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) := by
-  rw [mem_fixedSubgroup_conj_comp_iff, twistedConjugate_apply, mul_inv_eq_iff_eq_mul, mul_assoc,
+    F.twistedConjugate x g = x ↔ g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F) := by
+  rw [mem_fixedSubgroup_conj_comp_iff_mul_eq_mul, twistedConjugate_apply, mul_assoc,
     inv_mul_eq_iff_eq_mul]
 
 /-- Two elements `g` and `h` have the same image under the orbit map `g ↦ g⁻¹ * x * F g` of `x`
@@ -122,7 +127,7 @@ for `F`-twisted conjugation exactly when `g * h⁻¹` is fixed by the inner twis
 `k ↦ x * F k * x⁻¹` of `F` by `x`. -/
 theorem twistedConjugate_eq_twistedConjugate_iff (F : G →* G) (x g h : G) :
     F.twistedConjugate x g = F.twistedConjugate x h ↔
-      g * h⁻¹ ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) := by
+      g * h⁻¹ ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F) := by
   rw [← twistedConjugate_eq_self_iff, twistedConjugate_mul, inv_inv, map_inv,
     mul_inv_eq_iff_eq_mul, ← eq_inv_mul_iff_mul_eq, twistedConjugate_apply F x h, mul_assoc]
 
@@ -130,13 +135,13 @@ theorem twistedConjugate_eq_twistedConjugate_iff (F : G →* G) (x g h : G) :
 orbit map `g ↦ g⁻¹ * x * F g` of `x` for `F`-twisted conjugation has finite fibres: each nonempty
 fibre is a coset of the fixed subgroup of the inner twist. -/
 theorem finite_preimage_twistedConjugate (F : G →* G) (x z : G)
-    [Finite (fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F))] :
+    [Finite (fixedSubgroup ((MulAut.conj x : G →* G).comp F))] :
     (F.twistedConjugate x ⁻¹' {z}).Finite := by
   rcases (F.twistedConjugate x ⁻¹' {z}).eq_empty_or_nonempty with h | ⟨h, hh⟩
   · rw [h]
     exact Set.finite_empty
   · refine ((Set.toFinite
-      (fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) : Set G)).image (· * h)).subset
+      (fixedSubgroup ((MulAut.conj x : G →* G).comp F) : Set G)).image (· * h)).subset
       fun g hg ↦ ⟨g * h⁻¹, ?_, inv_mul_cancel_right g h⟩
     exact (F.twistedConjugate_eq_twistedConjugate_iff x g h).mp (hg.trans hh.symm)
 
@@ -201,8 +206,7 @@ centralizer. -/
 theorem iterate_conj_comp_apply_eq_self_iff {m : ℕ} (hF : ∀ y, (⇑F)^[m] y = y) (x g : G) :
     (⇑((MulAut.conj x : G →* G).comp F))^[m] g = g ↔
       g ∈ Subgroup.centralizer {F.twistedNorm m x} := by
-  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_centralizer_singleton_iff,
-    iterate_conj_comp_apply, hF, mul_inv_eq_iff_eq_mul]
+  rw [Subgroup.mem_centralizer_singleton_iff, iterate_conj_comp_apply, hF, mul_inv_eq_iff_eq_mul]
   exact eq_comm
 
 /-- If `F^[m] = id`, the fixed points of the inner twist `g ↦ x * F g * x⁻¹` centralize the twisted
@@ -218,7 +222,6 @@ conjugates of `g` by the inverses of the twisted norms of `x`. -/
 theorem iterate_apply_of_mem_fixedSubgroup_conj_comp {x g : G}
     (hg : g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F)) (i : ℕ) :
     (⇑F)^[i] g = (F.twistedNorm i x)⁻¹ * g * F.twistedNorm i x := by
-  rw [← MulEquiv.toMonoidHom_eq_coe] at hg
   have h := iterate_conj_comp_apply F x i g
   rw [Function.iterate_fixed (mem_fixedSubgroup.mp hg) i, eq_mul_inv_iff_mul_eq] at h
   rw [mul_assoc, h, inv_mul_cancel_left]
@@ -246,7 +249,7 @@ private theorem exists_mem_fixedSubgroup_conj_comp_apply_eq (hm : m ≠ 0) (hF :
   have hsucc (i : ℕ) (hi : i < m) : e ((⇑F)^[i + 1] g) = c (i + 1) :=
     (Nat.succ_le_of_lt hi).lt_or_eq.elim (hg _) fun hi' ↦ by rw [← Nat.succ_eq_add_one, hi', hcm]
   refine ⟨g, ?_, hc0⟩
-  rw [← MulEquiv.toMonoidHom_eq_coe, mem_fixedSubgroup_conj_comp_iff]
+  rw [mem_fixedSubgroup_conj_comp_iff]
   refine he.injective (funext fun i ↦ ?_)
   simp only [iterate_map_mul, iterate_map_inv, map_mul, map_inv, ← Function.iterate_succ_apply,
     hsucc i i.isLt, hg i i.isLt, c, twistedNorm_succ']
@@ -310,7 +313,7 @@ variable (F : Monoid.End G)
 `F ^ (m * r)`: the two endomorphisms have the same `m * r`-th power. -/
 theorem fixedSubgroup_conj_comp_le_fixedSubgroup_pow {x : G} {m r : ℕ} (hx : (F ^ m) x = x)
     (hr : MonoidHom.twistedNorm F m x ^ r = 1) :
-    fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ≤
+    fixedSubgroup ((MulAut.conj x : G →* G).comp F) ≤
       fixedSubgroup ((F ^ (m * r) : Monoid.End G) : G →* G) := fun g hg ↦ by
   rw [Monoid.End.coe_pow] at hx
   exact mem_fixedSubgroup.mpr <| (congrFun ((Monoid.End.coe_pow _ F (m * r)).trans
@@ -324,7 +327,7 @@ has finitely many fixed points. -/
 theorem finite_fixedSubgroup_conj_comp
     (hF : ∀ n ≠ 0, Finite (fixedSubgroup ((F ^ n : Monoid.End G) : G →* G))) {x : G} {m : ℕ}
     (hm : m ≠ 0) (hx : (F ^ m) x = x) :
-    Finite (fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F)) := by
+    Finite (fixedSubgroup ((MulAut.conj x : G →* G).comp F)) := by
   have := hF m hm
   -- The twisted norm of `x` lies in the finite group of fixed points of `F ^ m`.
   have hy : MonoidHom.twistedNorm F m x ∈ fixedSubgroup ((F ^ m : Monoid.End G) : G →* G) := by

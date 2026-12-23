@@ -10,7 +10,7 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 /-!
 # Tests for the comparison of twisted centralizers with centralizers of norms
 
-These checks fix the conventions of `TauCeti.AlgHom.fixedSubgroupConjCompEquivCentralizer` for a
+These checks fix the conventions of `TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer` for a
 cyclic Galois extension of fields `L / K` with generator `σ`: a point of the twisted centralizer
 satisfies `δ * σ x = x * δ`, and for `[L : K] = 2` the norm is `δ * σ δ`, in this order.
 -/
@@ -26,9 +26,8 @@ example (x : WithConv (H →ₐ[K] L ⊗[K] L)) :
     x ∈ fixedSubgroup ((MulAut.conj (mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ) : _ →* _).comp
         (mapValue (H := H) (map (.id K L) (MulSemiringAction.toAlgHom K L σ)))) ↔
       mapValue includeRight δ * mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ)) x =
-        x * mapValue includeRight δ := by
-  rw [← MulEquiv.toMonoidHom_eq_coe, MonoidHom.mem_fixedSubgroup_conj_comp_iff,
-    mul_inv_eq_iff_eq_mul]
+        x * mapValue includeRight δ :=
+  MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul ..
 
 /-- *norm_quadratic*: for a quadratic extension the norm is `δ * σ δ`. -/
 example (hσ : orderOf σ = 2) :
@@ -44,6 +43,6 @@ noncomputable example (hσ : ∀ g, g ∈ Subgroup.zpowers σ) :
         (mapValue (H := H) (map (.id K L) (MulSemiringAction.toAlgHom K L σ))))) ≃*
       ↥(Subgroup.centralizer
         {(mapValue (MulSemiringAction.toAlgHom K L σ)).twistedNorm (orderOf σ) δ}) :=
-  (TauCeti.AlgHom.fixedSubgroupConjCompEquivCentralizer L hσ δ).trans <| .subgroupCongr <| by
+  (TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer L hσ δ).trans <| .subgroupCongr <| by
     rw [show IsScalarTower.toAlgHom K L L = .id K L from AlgHom.ext fun _ ↦ by simp,
       AlgHom.mapValue_id, MonoidHom.id_apply]

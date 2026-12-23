@@ -248,7 +248,7 @@ theorem twistedNorm_inv_mul_mul_apply_of_iterate_eq {G : Type*} [Group G] (τ : 
 its iterates conjugated by the twisted norms of `c`:
 `(v ↦ c * τ v * c⁻¹)^[n] v = N_n(c) * τ^n v * N_n(c)⁻¹`. -/
 theorem iterate_conj_comp_apply {G : Type*} [Group G] (τ : G →* G) (c : G) (n : ℕ) (v : G) :
-    (⇑((MulAut.conj c).toMonoidHom.comp τ))^[n] v =
+    (⇑((MulAut.conj c : G →* G).comp τ))^[n] v =
       τ.twistedNorm n c * (⇑τ)^[n] v * (τ.twistedNorm n c)⁻¹ := by
   induction n with
   | zero => simp
@@ -260,7 +260,7 @@ theorem iterate_conj_comp_apply {G : Type*} [Group G] (τ : G →* G) (c : G) (n
 `v ↦ c * τ v * c⁻¹` of `τ` has the same `m * r`-th iterate as `τ`. -/
 theorem iterate_conj_comp_eq_iterate {G : Type*} [Group G] (τ : G →* G) {c : G} {m r : ℕ}
     (hc : (⇑τ)^[m] c = c) (hr : τ.twistedNorm m c ^ r = 1) :
-    (⇑((MulAut.conj c).toMonoidHom.comp τ))^[m * r] = (⇑τ)^[m * r] :=
+    (⇑((MulAut.conj c : G →* G).comp τ))^[m * r] = (⇑τ)^[m * r] :=
   funext fun v ↦ by
     rw [iterate_conj_comp_apply, twistedNorm_mul_eq_pow τ hc, hr, one_mul, inv_one, mul_one]
 

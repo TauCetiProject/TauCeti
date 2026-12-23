@@ -18,7 +18,7 @@ This file packages these identifications as algebra isomorphisms:
 
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap G A B : B ⊗[A] B ≃ₐ[B] (G → B)`, the Galois
   isomorphism `b ⊗ b' ↦ (g ↦ b * g • b')`;
-* `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMapOfAlgebra G A B C : C ⊗[A] B ≃ₐ[C] (G → C)`, its
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMapBaseChange G A B C : C ⊗[A] B ≃ₐ[C] (G → C)`, its
   base change `c ⊗ b ↦ (g ↦ c * g • b)` to a `B`-algebra `C`;
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.iterGaloisMap G A B k :
   (⨂[A] _ : Fin (k + 1), B) ≃ₐ[A] ((Fin k → G) → B)`, the iterated Galois isomorphism
@@ -67,7 +67,7 @@ variable (G A B) in
 /-- The Galois isomorphism `C ⊗[A] B ≃ₐ[C] (G → C)`, `c ⊗ b ↦ (g ↦ c * g • b)`, for an algebra `C`
 over a finite étale `G`-torsor `B`: the torsor is trivial over `Spec C`, because it is trivial over
 `Spec B`. It is the base change of `galoisMap` along `B → C`. -/
-noncomputable def galoisMapOfAlgebra : C ⊗[A] B ≃ₐ[C] (G → C) :=
+noncomputable def galoisMapBaseChange : C ⊗[A] B ≃ₐ[C] (G → C) :=
   have := Fintype.ofFinite G
   have := Classical.decEq G
   (_root_.Algebra.TensorProduct.cancelBaseChange A B C C B).symm.trans <|
@@ -75,12 +75,12 @@ noncomputable def galoisMapOfAlgebra : C ⊗[A] B ≃ₐ[C] (G → C) :=
       _root_.Algebra.TensorProduct.piScalarRight B C C G
 
 @[simp]
-theorem galoisMapOfAlgebra_tmul (c : C) (b : B) (g : G) :
-    galoisMapOfAlgebra G A B C (c ⊗ₜ b) g = c * algebraMap B C (g • b) := by
-  simp [galoisMapOfAlgebra, _root_.Algebra.smul_def, mul_comm]
+theorem galoisMapBaseChange_tmul (c : C) (b : B) (g : G) :
+    galoisMapBaseChange G A B C (c ⊗ₜ b) g = c * algebraMap B C (g • b) := by
+  simp [galoisMapBaseChange, _root_.Algebra.smul_def, mul_comm]
 
-/-- For `C = B` the isomorphism `galoisMapOfAlgebra` is `galoisMap`. -/
-theorem galoisMapOfAlgebra_self : galoisMapOfAlgebra G A B B = galoisMap G A B := by
+/-- For `C = B` the isomorphism `galoisMapBaseChange` is `galoisMap`. -/
+theorem galoisMapBaseChange_self : galoisMapBaseChange G A B B = galoisMap G A B := by
   ext x g
   induction x using TensorProduct.inductionOn with
   | tmul c b => simp
