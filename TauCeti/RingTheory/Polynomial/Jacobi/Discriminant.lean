@@ -8,8 +8,6 @@ module
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
-import Mathlib.Tactic.ComputeDegree
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import TauCeti.RingTheory.Polynomial.Pochhammer
