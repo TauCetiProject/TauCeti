@@ -22,17 +22,21 @@ the sum over the integral overlattices `L'` of `L`
 (`TauCeti.IntegralHermitianLattice.overlattices`), where `length(L' / L)` is the length of the
 `R`-module `L' / L`, `t(L')` is the type of `L'`, the number of its nonzero fundamental invariants,
 and `m_q(a; X) = ∏_{i < a} (1 - (-q) ^ i X)` is the Cho–Yamauchi weight
-(`TauCeti.choYamauchiWeight`). The sum is a `finsum`: over a discrete valuation ring with finite
-residue field and for a nondegenerate form there are finitely many integral overlattices
-(`TauCeti.IntegralHermitianLattice.finite_overlattices`), and then it is the finite sum of the
-formula (`TauCeti.IntegralHermitianLattice.normalizedSiegelPolynomial_eq_sum`).
+(`TauCeti.choYamauchiWeight`). The length is taken through `ENat.toNat`, so a quotient `L' / L` of
+infinite length would contribute the exponent `0`; this does not occur when `K` is the fraction
+field of a discrete valuation ring `R`, where `L' / L` has finite length. The sum is a `finsum`:
+over a discrete valuation ring with finite residue field and for a nondegenerate form there are
+finitely many integral overlattices (`TauCeti.IntegralHermitianLattice.finite_overlattices`), and
+whenever there are finitely many it is the finite sum of the formula
+(`TauCeti.IntegralHermitianLattice.normalizedSiegelPolynomial_eq_sum`).
 
 For an unramified quadratic extension `F / F₀` of nonarchimedean local fields, with `R = O_F` and
 `q = #k_{F₀}`, Cho–Yamauchi and Li–Zhang show that `D_L` interpolates the normalized local
-densities of `L`: `D_L((-q) ^ (-k)) = Den(⟨1⟩_{n + k}, L) / Den(⟨1⟩_{n + k}, ⟨1⟩_n)` for
-`k ≥ 0`, where `n` is the rank of `L`. For a full-rank lattice in the nonsplit hermitian space the
-central derivative `∂Den(L) = -D_L'(1)` is the analytic side of the Kudla–Rapoport identity. That
-interpolation is not proved in this file, which develops `D_L` from its overlattice formula.
+densities of a lattice `L` for a nondegenerate hermitian form:
+`D_L((-q) ^ (-k)) = Den(⟨1⟩_{n + k}, L) / Den(⟨1⟩_{n + k}, ⟨1⟩_n)` for `k ≥ 0`, where `n` is the
+rank of `L`. For a full-rank lattice in the nonsplit hermitian space the central derivative
+`∂Den(L) = -D_L'(1)` is the analytic side of the Kudla–Rapoport identity. That interpolation is
+not proved in this file, which develops `D_L` from its overlattice formula.
 
 ## Main definitions
 
@@ -41,7 +45,7 @@ interpolation is not proved in this file, which develops `D_L` from its overlatt
 ## Main statements
 
 * `TauCeti.IntegralHermitianLattice.normalizedSiegelPolynomial_eq_sum`: the formula as a finite
-  sum, over a discrete valuation ring with finite residue field and for a nondegenerate form.
+  sum, when `L` has finitely many integral overlattices.
 * `TauCeti.IntegralHermitianLattice.IsSelfDual.normalizedSiegelPolynomial_eq_one`: a self-dual
   lattice has `D_L = 1`.
 * `TauCeti.IntegralHermitianLattice.normalizedSiegelPolynomial_map`: `D_L` is invariant under
@@ -77,7 +81,8 @@ variable [IsLocalRing R]
 
 /-- The **normalized Siegel polynomial** `D_L(X) = ∑_{L'} X ^ (2 length(L' / L)) m_q(t(L'); X)`
 of an integral Hermitian lattice `L` with parameter `q`, summed over the integral overlattices `L'`
-of `L`, where `t(L')` is the type of `L'` and `m_q` is the Cho–Yamauchi weight. The sum is a
+of `L`, where `t(L')` is the type of `L'` and `m_q` is the Cho–Yamauchi weight. The length of
+`L' / L` is taken through `ENat.toNat`, so an infinite length gives the exponent `0`. The sum is a
 `finsum`, a finite sum whenever `L` has finitely many integral overlattices
 (`TauCeti.IntegralHermitianLattice.normalizedSiegelPolynomial_eq_sum`). -/
 noncomputable def normalizedSiegelPolynomial (L : IntegralHermitianLattice R H) (q : S) : S[X] :=
@@ -107,7 +112,7 @@ theorem normalizedSiegelPolynomial_map (L : IntegralHermitianLattice R H) (e : V
     (he : ∀ x y, G (e x) (e y) = H x y) (q : S) :
     (L.map e he).normalizedSiegelPolynomial q = L.normalizedSiegelPolynomial q := by
   rw [normalizedSiegelPolynomial_def, normalizedSiegelPolynomial_def, overlattices_map,
-    finsum_mem_image (map_injective e he).injOn]
+    finsum_mem_image (map_injective he).injOn]
   refine finsum_mem_congr rfl fun L' _ ↦ ?_
   rw [type_map, carrier_map, carrier_map,
     length_quotient_comap_subtype_map (f := (e : V →ₗ[K] W).restrictScalars R) e.injective]
@@ -123,7 +128,7 @@ private theorem X_pow_mul_choYamauchiWeight_ne_zero [Nontrivial S] (q : S) (n t 
 /-- **Change of coefficients.** A ring homomorphism `f` maps the normalized Siegel polynomial with
 parameter `q` to the one with parameter `f q`. -/
 @[simp]
-theorem map_normalizedSiegelPolynomial (f : S →+* S') (L : IntegralHermitianLattice R H)
+theorem map_normalizedSiegelPolynomial (L : IntegralHermitianLattice R H) (f : S →+* S')
     (q : S) : (L.normalizedSiegelPolynomial q).map f = L.normalizedSiegelPolynomial (f q) := by
   rcases subsingleton_or_nontrivial S' with hS' | hS'
   · exact Subsingleton.elim _ _
@@ -140,21 +145,22 @@ theorem map_normalizedSiegelPolynomial (f : S →+* S') (L : IntegralHermitianLa
   rw [finsum_mem_eq_zero_of_infinite, finsum_mem_eq_zero_of_infinite, Polynomial.map_zero] <;>
   · rwa [Set.inter_eq_left.2 fun L' _ ↦ X_pow_mul_choYamauchiWeight_ne_zero _ _ _]
 
+/-- **The overlattice formula as a finite sum.** If `L` has finitely many integral overlattices,
+as it does over a discrete valuation ring with finite residue field and for a nondegenerate form
+(`TauCeti.IntegralHermitianLattice.finite_overlattices`), then `D_L(X)` is the finite sum over
+them of `X ^ (2 length(L' / L)) m_q(t(L'); X)`. -/
+theorem normalizedSiegelPolynomial_eq_sum (L : IntegralHermitianLattice R H)
+    (hfin : L.overlattices.Finite) (q : S) :
+    L.normalizedSiegelPolynomial q = ∑ L' ∈ hfin.toFinset,
+      X ^ (2 * (length R (L'.carrier ⧸ L.carrier.comap L'.carrier.subtype)).toNat) *
+        choYamauchiWeight q L'.type :=
+  finsum_mem_eq_finite_toFinset_sum _ _
+
 end LocalRing
 
 section DiscreteValuationRing
 
 variable [IsDiscreteValuationRing R]
-
-/-- **The overlattice formula as a finite sum.** Over a discrete valuation ring with finite residue
-field and for a nondegenerate form, `D_L(X)` is the finite sum over the integral overlattices `L'`
-of `L` of `X ^ (2 length(L' / L)) m_q(t(L'); X)`. -/
-theorem normalizedSiegelPolynomial_eq_sum [IsFractionRing R K] [Finite (R ⧸ maximalIdeal R)]
-    (L : IntegralHermitianLattice R H) (hH : H.SeparatingLeft) (q : S) :
-    L.normalizedSiegelPolynomial q = ∑ L' ∈ (L.finite_overlattices hH).toFinset,
-      X ^ (2 * (length R (L'.carrier ⧸ L.carrier.comap L'.carrier.subtype)).toNat) *
-        choYamauchiWeight q L'.type :=
-  finsum_mem_eq_finite_toFinset_sum _ _
 
 /-- The overlattice sum of a lattice of rank one, indexed by the index `j` of the overlattice:
 `∑_{2 j ≤ a} X ^ (2 j) m_q(t_j; X) = ∑_{i ≤ a} (-X) ^ i`, where `t_j` is `1` if `2 j < a` and `0`
@@ -183,7 +189,7 @@ private theorem sum_range_X_pow_mul_choYamauchiWeight (q : S) (a : ℕ) :
 /-- **Lattices of rank one.** If `L = R e` and `H e e = u ϖ ^ a` for a uniformizer `ϖ` and a unit
 `u`, then `D_L(X) = ∑_{i = 0}^{a} (-X) ^ i = 1 - X + X ^ 2 - ⋯ + (-X) ^ a`, independently of `q`. -/
 theorem normalizedSiegelPolynomial_eq_sum_range_neg_X_pow {L : IntegralHermitianLattice R H}
-    [IsFractionRing R K] {e : V} (hL : L.carrier = R ∙ e) {ϖ : R} (hϖ : Irreducible ϖ) (u : Rˣ)
+    {e : V} (hL : L.carrier = R ∙ e) {ϖ : R} (hϖ : Irreducible ϖ) (u : Rˣ)
     {a : ℕ} (hee : H e e = ((u * ϖ ^ a : R) : K)) (q : S) :
     L.normalizedSiegelPolynomial q = ∑ i ∈ range (a + 1), (-X) ^ i := by
   have he0 : e ≠ 0 := by
@@ -220,7 +226,7 @@ theorem normalizedSiegelPolynomial_eq_sum_range_neg_X_pow {L : IntegralHermitian
 
 /-- A lattice of rank one with Gram value `ϖ ^ 3` has `D_L(X) = 1 - X + X ^ 2 - X ^ 3`, with
 `D_L(1) = 0` and negative derivative `-D_L'(1) = 2` at `X = 1`. -/
-example {L : IntegralHermitianLattice R H} [IsFractionRing R K] {e : V} (hL : L.carrier = R ∙ e)
+example {L : IntegralHermitianLattice R H} {e : V} (hL : L.carrier = R ∙ e)
     {ϖ : R} (hϖ : Irreducible ϖ) (hee : H e e = ((ϖ ^ 3 : R) : K)) (q : ℤ) :
     L.normalizedSiegelPolynomial q = 1 - X + X ^ 2 - X ^ 3 ∧
       (L.normalizedSiegelPolynomial q).eval 1 = 0 ∧

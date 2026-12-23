@@ -25,7 +25,9 @@ calculation used for different ideals and for relative ideal norms.
 
 The quotient by `(x)` has length `v(x)`
 (`IsDiscreteValuationRing.length_quotient_span_singleton_eq_addVal`), and an ideal containing `x`
-has colength at most `v(x)` (`IsDiscreteValuationRing.length_quotient_le_addVal`).
+has colength at most `v(x)` (`IsDiscreteValuationRing.length_quotient_le_addVal`). Likewise, for
+`m` with trivial annihilator, the line `O (a m)` has colength `v(a)` in the line `O m`
+(`TauCeti.IsDiscreteValuationRing.length_quotient_span_singleton_smul`).
 
 An element is squarefree exactly when the length of the quotient by its principal
 ideal (`Ring.ord`) is at most one. This detects reducedness of principal divisors at
@@ -264,6 +266,27 @@ theorem length_quotient_le_of_pow_mul_mem {ϖ : O} (hϖ : Irreducible ϖ) {J : I
   simp [addVal_uniformizer hϖ, (addVal_eq_zero_iff).2 hu]
 
 end IsDiscreteValuationRing
+
+namespace TauCeti.IsDiscreteValuationRing
+
+variable {O : Type*} [CommRing O] [IsDomain O] [_root_.IsDiscreteValuationRing O]
+
+open _root_.IsDiscreteValuationRing in
+/-- **Index of a rescaled line.** If `x` has trivial annihilator, the quotient of the line `O x`
+by the line `O (a x)` has length the valuation of `a`, infinite for `a = 0`: the map `r ↦ r x`
+identifies it with `O ⧸ (a)`. -/
+theorem length_quotient_span_singleton_smul {M : Type*} [AddCommGroup M] [Module O M] {x : M}
+    (hx : Function.Injective (LinearMap.toSpanSingleton O M x)) (a : O) :
+    Module.length O (↥(O ∙ x) ⧸ (O ∙ (a • x)).comap (O ∙ x).subtype) = addVal O a := by
+  have h₁ : (⊤ : Submodule O O).map (LinearMap.toSpanSingleton O M x) = O ∙ x := by
+    rw [Submodule.map_top, LinearMap.range_toSpanSingleton]
+  have h₂ : Submodule.map (LinearMap.toSpanSingleton O M x) (Ideal.span {a}) = O ∙ (a • x) := by
+    rw [← Ideal.submodule_span_eq, Submodule.map_span, Set.image_singleton,
+      LinearMap.toSpanSingleton_apply]
+  rw [← h₁, ← h₂, TauCeti.length_quotient_comap_subtype_map hx,
+    TauCeti.length_quotient_comap_subtype_top, length_quotient_span_singleton_eq_addVal]
+
+end TauCeti.IsDiscreteValuationRing
 
 namespace Matrix
 

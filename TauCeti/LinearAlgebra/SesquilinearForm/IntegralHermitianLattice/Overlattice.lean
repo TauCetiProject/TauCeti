@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Invariants
-import Mathlib.RingTheory.OrderOfVanishing.Noetherian
-import TauCeti.Algebra.Module.Lattice.LengthIndex
+import TauCeti.Algebra.Module.Lattice
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Length
+import TauCeti.RingTheory.DiscreteValuationRing.Uniformizer
 
 /-!
 # Integral overlattices of an integral Hermitian lattice
@@ -36,6 +38,8 @@ integral overlattices of `L` are the lattices `R (ϖ ^ j)⁻¹ e` with `2 j ≤ 
   integral overlattice.
 * `TauCeti.IntegralHermitianLattice.overlattices_map`: transport along an isometry maps the
   integral overlattices of `L` onto those of the transported lattice.
+* `TauCeti.IntegralHermitianLattice.finite_overlattices_of_finite_discriminantModule`: a lattice
+  with finite discriminant module has finitely many integral overlattices.
 * `TauCeti.IntegralHermitianLattice.finite_overlattices`: over a discrete valuation ring with
   finite residue field, a lattice for a nondegenerate form has finitely many integral overlattices.
 * `TauCeti.IntegralHermitianLattice.mem_overlattices_iff_of_carrier_eq_span_singleton`: the
@@ -66,6 +70,11 @@ form whose carrier contains that of `L`. The lattice `L` is one of them. -/
 def overlattices (L : IntegralHermitianLattice R H) : Set (IntegralHermitianLattice R H) :=
   {L' | L.carrier ≤ L'.carrier}
 
+/-- The integral overlattices of `L` are the lattices whose carrier contains that of `L`. -/
+theorem overlattices_def (L : IntegralHermitianLattice R H) :
+    L.overlattices = {L' | L.carrier ≤ L'.carrier} :=
+  (rfl)
+
 /-- `L'` is an integral overlattice of `L` exactly when its carrier contains that of `L`. -/
 @[simp]
 theorem mem_overlattices_iff {L L' : IntegralHermitianLattice R H} :
@@ -88,13 +97,6 @@ theorem IsSelfDual.overlattices_eq {L : IntegralHermitianLattice R H} (hL : L.Is
     IntegralHermitianLattice.ext <| le_antisymm
       ((carrier_le_dual_of_mem_overlattices hL').trans (L.isSelfDual_iff.1 hL).le) hL'⟩
 
-/-- Transport along an isometric linear equivalence is injective on lattices. -/
-theorem map_injective (e : V ≃ₗ[K] W) (he : ∀ x y, G (e x) (e y) = H x y) :
-    Function.Injective fun L : IntegralHermitianLattice R H ↦ L.map e he := by
-  intro L₁ L₂ h
-  refine IntegralHermitianLattice.ext <| SetLike.ext fun x ↦ ?_
-  simpa using congrArg (fun L ↦ e x ∈ L.carrier) h
-
 /-- **Transport of overlattices.** The integral overlattices of the transport of `L` along an
 isometry `e` are the transports of the integral overlattices of `L`. -/
 theorem overlattices_map (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
@@ -112,62 +114,51 @@ theorem overlattices_map (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
     rw [mem_overlattices_iff, carrier_map, carrier_map]
     exact Submodule.map_mono hL'
 
+/-- **Finiteness from the discriminant module.** If `L^∨ / L` is finite, then `L` has finitely
+many integral overlattices: their carriers lie in the interval `[L, L^∨]`, which corresponds to
+the submodules of `L^∨ / L`. -/
+theorem finite_overlattices_of_finite_discriminantModule (L : IntegralHermitianLattice R H)
+    [Finite L.DiscriminantModule] : L.overlattices.Finite := by
+  have hr : (L.carrier.submoduleOf L.dual).map L.dual.subtype = L.carrier := by
+    rw [Submodule.map_subtype_submoduleOf, inf_eq_left.2 L.carrier_le_dual]
+  have : Finite (Submodule R L.DiscriminantModule) :=
+    Finite.of_injective _ SetLike.coe_injective
+  have : Finite (Set.Icc L.carrier L.dual) :=
+    Finite.of_equiv _ (Submodule.iccOrderIsoQuotientOfMapEq _ hr).symm.toEquiv
+  refine Set.Finite.of_finite_image (f := carrier)
+    ((Set.toFinite (Set.Icc L.carrier L.dual)).subset ?_) fun _ _ _ _ h ↦
+      IntegralHermitianLattice.ext h
+  rintro _ ⟨L', hL', rfl⟩
+  exact ⟨hL', carrier_le_dual_of_mem_overlattices hL'⟩
+
 end CommRing
 
 section DiscreteValuationRing
 
 variable {K V : Type*} [Field K] [StarRing K] [AddCommGroup V] [Module K V]
-  {R : Subring K} [IsDiscreteValuationRing R] [IsFractionRing R K]
-  {H : V →ₛₗ[starRingEnd K] V →ₗ[K] K}
+  {R : Subring K} [IsDiscreteValuationRing R] {H : V →ₛₗ[starRingEnd K] V →ₗ[K] K}
 
 /-- **Finiteness of the integral overlattices.** Over a discrete valuation ring with finite residue
 field, a lattice for a nondegenerate form has finitely many integral overlattices: they lie
 between `L` and `L^∨`, and `L^∨ / L` is finite. -/
-theorem finite_overlattices [Finite (R ⧸ maximalIdeal R)] (L : IntegralHermitianLattice R H)
-    (hH : H.SeparatingLeft) : L.overlattices.Finite := by
+theorem finite_overlattices [IsFractionRing R K] [Finite (R ⧸ maximalIdeal R)]
+    (L : IntegralHermitianLattice R H) (hH : H.SeparatingLeft) : L.overlattices.Finite := by
   have : Finite L.DiscriminantModule := Nat.finite_of_card_ne_zero <| by
     rw [natCard_discriminantModule (L := L) hH]
     exact pow_ne_zero _ Nat.card_pos.ne'
-  -- An integral overlattice `L'` is determined by the image of `L'` in `L^∨ / L`.
-  let f (L' : IntegralHermitianLattice R H) : Set L.DiscriminantModule :=
-    Submodule.Quotient.mk '' {x : L.dual | (x : V) ∈ L'.carrier}
-  have key {L₁ L₂ : IntegralHermitianLattice R H} (h₁ : L₁ ∈ L.overlattices)
-      (h₂ : L₂ ∈ L.overlattices) (h : f L₁ = f L₂) : L₁.carrier ≤ L₂.carrier := by
-    intro x hx
-    obtain ⟨y, hy, hxy⟩ : Submodule.Quotient.mk ⟨x, carrier_le_dual_of_mem_overlattices h₁ hx⟩ ∈
-        f L₂ := h ▸ ⟨_, hx, rfl⟩
-    rw [Submodule.Quotient.eq, Submodule.mem_submoduleOf] at hxy
-    simpa using L₂.carrier.sub_mem hy (h₂ hxy)
-  exact Set.Finite.of_finite_image (Set.toFinite _) fun L₁ h₁ L₂ h₂ h ↦
-    IntegralHermitianLattice.ext (le_antisymm (key h₁ h₂ h) (key h₂ h₁ h.symm))
+  exact L.finite_overlattices_of_finite_discriminantModule
 
 /-! ### Lattices of rank one -/
 
 variable {L : IntegralHermitianLattice R H} {e : V} {ϖ : R}
 
-omit [IsFractionRing R K] in
-/-- The involution maps a uniformizer of `R` to a unit multiple of itself. -/
-private theorem exists_unit_star_eq (L : IntegralHermitianLattice R H) (hϖ : Irreducible ϖ) :
-    ∃ w : Rˣ, star (ϖ : K) = ((w * ϖ : R) : K) := by
-  let σ : R ≃* R :=
-    { toFun r := ⟨star (r : K), L.star_mem r.property⟩
-      invFun r := ⟨star (r : K), L.star_mem r.property⟩
-      left_inv r := Subtype.ext (star_star (r : K))
-      right_inv r := Subtype.ext (star_star (r : K))
-      map_mul' x y := Subtype.ext (by simp) }
-  obtain ⟨w, hw⟩ := IsDiscreteValuationRing.associated_of_irreducible R hϖ (hϖ.map σ)
-  refine ⟨w, ?_⟩
-  rw [mul_comm]
-  exact (congrArg Subtype.val hw).symm
-
-omit [IsFractionRing R K] in
 /-- The norm of `(ϖ ^ j)⁻¹ e`, cleared of denominators: for a unit `w` with `star ϖ = w ϖ`,
 `H ((ϖ ^ j)⁻¹ e) ((ϖ ^ j)⁻¹ e) · w ^ j ϖ ^ (2 j) = H e e`. -/
 private theorem exists_form_inv_pow_smul_mul (L : IntegralHermitianLattice R H)
     (hϖ : Irreducible ϖ) (j : ℕ) :
     ∃ w : Rˣ, H (((ϖ : K) ^ j)⁻¹ • e) (((ϖ : K) ^ j)⁻¹ • e) * ((w ^ j * ϖ ^ (2 * j) : R) : K) =
       H e e := by
-  obtain ⟨w, hw⟩ := L.exists_unit_star_eq hϖ
+  obtain ⟨w, hw⟩ := exists_unit_star_coe_eq_of_irreducible L.star_mem hϖ
   have hϖ0 : (ϖ : K) ≠ 0 := by simpa using hϖ.ne_zero
   have hw0 : ((w : R) : K) ≠ 0 := by simp
   refine ⟨w, ?_⟩
@@ -176,7 +167,6 @@ private theorem exists_form_inv_pow_smul_mul (L : IntegralHermitianLattice R H)
   field_simp
   ring
 
-omit [IsFractionRing R K] in
 /-- If `2 j ≤ a`, the vector `(ϖ ^ j)⁻¹ e` has norm `v ϖ ^ (a - 2 j)` for a unit `v`. -/
 private theorem exists_form_inv_pow_smul_eq (L : IntegralHermitianLattice R H)
     (hϖ : Irreducible ϖ) (u : Rˣ) {a : ℕ} (hee : H e e = ((u * ϖ ^ a : R) : K)) {j : ℕ}
@@ -193,12 +183,10 @@ private theorem exists_form_inv_pow_smul_eq (L : IntegralHermitianLattice R H)
           rw [hwu, Nat.sub_add_cancel hj]
       _ = _ := by simp only [Units.val_mul, Units.val_pow_eq_pow_val, pow_add]; ring
 
-omit [StarRing K] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-/-- `R e ⊆ R (ϖ ^ j)⁻¹ e`, since `e = ϖ ^ j (ϖ ^ j)⁻¹ e`. -/
-private theorem span_singleton_le_span_singleton_inv_pow_smul (hϖ : Irreducible ϖ) (e : V)
-    (j : ℕ) : R ∙ e ≤ R ∙ ((ϖ : K) ^ j)⁻¹ • e := by
-  rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
-  refine ⟨ϖ ^ j, ?_⟩
+omit [StarRing K] [IsDiscreteValuationRing R] in
+/-- `e = ϖ ^ j (ϖ ^ j)⁻¹ e`. -/
+private theorem pow_smul_inv_pow_smul (hϖ : Irreducible ϖ) (e : V) (j : ℕ) :
+    ϖ ^ j • ((ϖ : K) ^ j)⁻¹ • e = e := by
   rw [Subring.smul_def, smul_smul, Subring.coe_pow, mul_inv_cancel₀ (pow_ne_zero _ (by
     simpa using hϖ.ne_zero)), one_smul]
 
@@ -210,23 +198,22 @@ theorem exists_carrier_eq_span_singleton_inv_pow_smul_iff (hL : L.carrier = R �
   set x := ((ϖ : K) ^ j)⁻¹ • e
   constructor
   · rintro ⟨L', hL'⟩
-    by_contra! hlt
     have hx : x ∈ L'.carrier := hL' ▸ Submodule.mem_span_singleton_self x
     obtain ⟨w, hw⟩ := L.exists_form_inv_pow_smul_mul (e := e) hϖ j
-    -- `r = H x x ∈ R` satisfies `r w ^ j ϖ ^ (2 j) = u ϖ ^ a` with `2 j > a`, so `ϖ ∣ u`.
-    set r : R := ⟨H x x, L'.integral x hx x hx⟩
-    obtain ⟨k, hk⟩ : ∃ k, 2 * j = a + (k + 1) := ⟨2 * j - a - 1, by omega⟩
-    have hr : r * w ^ j * ϖ ^ (k + 1) * ϖ ^ a = u * ϖ ^ a := by
-      apply Subtype.ext
-      rw [← hee, ← hw, hk]
-      simp only [Subring.coe_mul, Subring.coe_pow, pow_add]
-      ring
-    have hu := mul_right_cancel₀ (pow_ne_zero a hϖ.ne_zero) hr
-    exact hϖ.not_isUnit (isUnit_of_dvd_unit ⟨r * w ^ j * ϖ ^ k, by rw [← hu]; ring⟩ u.isUnit)
+    -- `H x x ∈ R` and `H x x · w ^ j ϖ ^ (2 j) = u ϖ ^ a`, so `ϖ ^ (2 j) ∣ ϖ ^ a`.
+    have hdvd : ϖ ^ (2 * j) ∣ (u : R) * ϖ ^ a :=
+      ⟨⟨H x x, L'.integral x hx x hx⟩ * w ^ j, Subtype.ext <| by
+        rw [← hee, ← hw]
+        simp only [Subring.coe_mul, Subring.coe_pow]
+        ring⟩
+    rwa [Units.dvd_mul_left, pow_dvd_pow_iff hϖ.ne_zero hϖ.not_isUnit] at hdvd
   · intro hj
     obtain ⟨v, hv⟩ := L.exists_form_inv_pow_smul_eq hϖ u hee hj
-    have hle : L.carrier ≤ R ∙ x := hL ▸ span_singleton_le_span_singleton_inv_pow_smul hϖ e j
-    have := Submodule.IsFullLattice.of_le_of_fg K hle (Submodule.fg_span_singleton x)
+    -- `R x` is the image of the full lattice `L = R e` under the homothety `(ϖ ^ j)⁻¹`.
+    have hϖ0 : ((ϖ : K) ^ j)⁻¹ ≠ 0 := inv_ne_zero (pow_ne_zero _ (by simpa using hϖ.ne_zero))
+    have : (R ∙ x).IsFullLattice K := by
+      have := Submodule.IsFullLattice.map L.carrier (LinearEquiv.smulOfNeZero K V _ hϖ0)
+      rwa [hL, Submodule.map_span, Set.image_singleton] at this
     refine ⟨ofCarrier (R ∙ x) L.star_mem L.isSymm ?_, rfl⟩
     rintro y hy z hz
     obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hy
@@ -235,7 +222,6 @@ theorem exists_carrier_eq_span_singleton_inv_pow_smul_iff (hL : L.carrier = R �
       starRingEnd_apply, smul_eq_mul, smul_eq_mul]
     exact R.mul_mem (L.star_mem r.property) (R.mul_mem s.property (Subtype.prop _))
 
-omit [IsFractionRing R K] in
 /-- An integral overlattice of `L = R e` with `H e e = u ϖ ^ a` lies in `L^∨ = R (u ϖ ^ a)⁻¹ e`,
 so it is `R (ϖ ^ j)⁻¹ e` for some `j ≤ a`. -/
 private theorem exists_carrier_eq_span_singleton_of_mem_overlattices (hL : L.carrier = R ∙ e)
@@ -294,7 +280,8 @@ theorem mem_overlattices_iff_of_carrier_eq_span_singleton (hL : L.carrier = R �
   · obtain ⟨j, hj⟩ := exists_carrier_eq_span_singleton_of_mem_overlattices hL hϖ u hee h
     exact ⟨j, (exists_carrier_eq_span_singleton_inv_pow_smul_iff hL hϖ u hee j).1 ⟨L', hj⟩, hj⟩
   · rw [mem_overlattices_iff, hL, hj]
-    exact span_singleton_le_span_singleton_inv_pow_smul hϖ e j
+    exact (Submodule.span_singleton_smul_le R (ϖ ^ j) _).trans_eq'
+      (by rw [pow_smul_inv_pow_smul hϖ])
 
 /-- The overlattice `R (ϖ ^ j)⁻¹ e` of `L = R e` with `H e e = u ϖ ^ a` has the single fundamental
 invariant `a - 2 j`. -/
@@ -312,25 +299,15 @@ theorem length_quotient_of_carrier_eq_span_singleton (hL : L.carrier = R ∙ e) 
     (hϖ : Irreducible ϖ) {L' : IntegralHermitianLattice R H} {j : ℕ}
     (hL' : L'.carrier = R ∙ ((ϖ : K) ^ j)⁻¹ • e) :
     (length R (L'.carrier ⧸ L.carrier.comap L'.carrier.subtype)).toNat = j := by
-  have hϖ0 : (ϖ : K) ^ j ≠ 0 := pow_ne_zero _ (by simpa using hϖ.ne_zero)
-  have he : K ∙ e = ⊤ := by
-    rw [← Submodule.IsFullLattice.span_eq_top (A := K) (M := L.carrier), hL,
-      Submodule.span_span_of_tower]
-  have hrank : finrank K V = 1 := by rw [← finrank_top K V, ← he, finrank_span_singleton he0]
-  -- `L = g L'` for the homothety `g = ϖ ^ j`, whose index is `v(det g) = v(ϖ ^ j) = j`.
-  set g : V →ₗ[K] V := (ϖ : K) ^ j • LinearMap.id
-  have hLL' : L.carrier = L'.carrier.map (g.restrictScalars R) := by
-    rw [hL, hL', Submodule.map_span, Set.image_singleton, LinearMap.restrictScalars_apply,
-      LinearMap.smul_apply, LinearMap.id_apply, smul_inv_smul₀ hϖ0]
-  have hle : L.carrier ≤ L'.carrier := by
-    rw [hL, hL']
-    exact span_singleton_le_span_singleton_inv_pow_smul hϖ e j
-  have h := Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det K L'.carrier
-    (g := g) (by rw [LinearMap.det_smul, LinearMap.det_id, mul_one, hrank, pow_one]; exact hϖ0)
-  rw [← hLL', Submodule.lengthIndex_of_le hle, LinearMap.det_smul, LinearMap.det_id, mul_one,
-    hrank, pow_one, ← Subring.coe_pow, ← Algebra.algebraMap_ofSubsemiring_apply, map_pow,
-    map_pow, Ring.ordFrac_irreducible hϖ, ← WithZero.exp_nsmul, WithZero.log_exp, nsmul_one] at h
-  exact_mod_cast h
+  set x := ((ϖ : K) ^ j)⁻¹ • e
+  have hx0 : x ≠ 0 := smul_ne_zero (inv_ne_zero (pow_ne_zero _ (by simpa using hϖ.ne_zero))) he0
+  -- `L = R (ϖ ^ j x)` inside `L' = R x`, and `r ↦ r x` is injective.
+  have hx : Function.Injective (LinearMap.toSpanSingleton R V x) := fun r s h ↦
+    Subtype.ext (smul_left_injective K hx0 (by simpa [Subring.smul_def] using h))
+  have hLx : L.carrier = R ∙ (ϖ ^ j • x) := by rw [hL, pow_smul_inv_pow_smul hϖ]
+  rw [hL', hLx, TauCeti.IsDiscreteValuationRing.length_quotient_span_singleton_smul hx,
+    AddValuation.map_pow, IsDiscreteValuationRing.addVal_uniformizer hϖ, nsmul_one,
+    ENat.toNat_natCast]
 
 end DiscreteValuationRing
 
