@@ -28,16 +28,18 @@ By Bernstein's theorem a continuous completely monotone function `f` on `[0, ∞
 the exponentials `t ↦ e^{−rt}`, so `x ↦ f(‖x‖²)` is a mixture of the Gaussians `e^{−r‖x‖²}` and
 hence positive definite on any real inner product space. Since `t ↦ e^{−c√t}` is completely
 monotone for `c ≥ 0`, the exponential covariance `x ↦ e^{−c‖x‖}` is positive definite as well.
-If `f` is not constant, the mixture charges some `r > 0`, whose Gaussian is strictly positive
-definite, and then `f(‖x − y‖²)` is a strictly positive definite kernel.
+If `f` is not constant, the representing measure gives positive mass to `(0, ∞)`, where every
+Gaussian is strictly positive definite, and then `f(‖x − y‖²)` is a strictly positive definite
+kernel.
 
 Conversely, let `ψ(‖x − y‖²)` be positive semidefinite on `ℝ^d` for every `d`. The vertices of
 regular simplices in high dimension show that `ψ ≥ 0`. Two copies of `ℝ^d` at distance `√h` in
 `ℝ^{d+1}`, with opposite coefficients, show that `ψ(t) − ψ(t + h)` again gives a positive
-semidefinite kernel on every `ℝ^d`. By induction all the forward differences of `ψ` alternate in
-sign, which for `ψ` continuous at `0` characterizes complete monotonicity. This is Schoenberg's
-theorem. Continuity at `0` cannot be dropped: `ψ(0) = 0` and `ψ(t) = e^{−t}` for `t > 0` defines a
-function that is completely monotone on `(0, ∞)`, but at two points its matrix is indefinite.
+semidefinite kernel on every `ℝ^d` for every step `h ≥ 0`. By induction all the forward
+differences of `ψ` with nonnegative steps alternate in sign, which for `ψ` continuous at `0`
+characterizes complete monotonicity. This is Schoenberg's theorem. Continuity at `0` cannot be
+dropped: `ψ(0) = 0` and `ψ(t) = e^{−t}` for `t > 0` defines a function that is completely monotone
+on `(0, ∞)`, but at two points its matrix is indefinite.
 
 ## Main results
 
@@ -49,10 +51,12 @@ function that is completely monotone on `(0, ∞)`, but at two points its matrix
   definite for a nonconstant continuous completely monotone `f`.
 * `TauCeti.neg_div_le_of_posSemidef_sq_norm`: if `ψ(‖x − y‖²)` is positive semidefinite on `ℝ^d`,
   `d ≥ 1`, then `ψ ≥ −ψ(0)/d` on `[0, ∞)`.
-* `TauCeti.posSemidef_neg_fwdDiff_sq_norm`: a kernel `ψ(‖x − y‖²)` that is positive semidefinite on
-  `ℝ^{d+1}` gives the positive semidefinite kernel `ψ(‖x − y‖²) − ψ(‖x − y‖² + h)` on `ℝ^d`.
+* `Matrix.PosSemidef.neg_fwdDiff_sq_norm`: a kernel `ψ(‖x − y‖²)` that is positive semidefinite
+  on `ℝ^{d+1}` gives, for every `h ≥ 0`, the positive semidefinite kernel
+  `ψ(‖x − y‖²) − ψ(‖x − y‖² + h)` on `ℝ^d`.
 * `TauCeti.isDifferenceCompletelyMonotone_of_posSemidef_sq_norm`: if `ψ(‖x − y‖²)` is positive
-  semidefinite on every `ℝ^d`, the forward differences of `ψ` alternate in sign.
+  semidefinite on every `ℝ^d`, the forward differences of `ψ` with nonnegative steps alternate in
+  sign.
 * `TauCeti.posSemidef_sq_norm_iff`, `TauCeti.posDef_sq_norm_iff`: **Schoenberg's theorem**, in the
   semidefinite and in the strict form.
 
@@ -173,7 +177,7 @@ theorem neg_div_le_of_posSemidef_sq_norm {d : ℕ} (hd : 1 ≤ d) {ψ : ℝ → 
 /-- If `ψ (‖x - y‖²)` is positive semidefinite on `ℝ^{d+1}` and `h ≥ 0`, then the kernel
 `ψ (‖x - y‖²) - ψ (‖x - y‖² + h)` is positive semidefinite on `ℝ^d`: up to the factor `2` it is the
 kernel on `ℝ^{d+1}` at two parallel copies of `ℝ^d` at distance `√h`, with opposite signs. -/
-theorem posSemidef_neg_fwdDiff_sq_norm {d : ℕ} {ψ : ℝ → ℝ}
+theorem _root_.Matrix.PosSemidef.neg_fwdDiff_sq_norm {d : ℕ} {ψ : ℝ → ℝ}
     (hψ : Matrix.PosSemidef fun x y : EuclideanSpace ℝ (Fin (d + 1)) ↦ ψ (‖x - y‖ ^ 2)) {h : ℝ}
     (hh : 0 ≤ h) :
     Matrix.PosSemidef fun x y : EuclideanSpace ℝ (Fin d) ↦ -fwdDiff h ψ (‖x - y‖ ^ 2) := by
@@ -208,7 +212,7 @@ theorem isDifferenceCompletelyMonotone_of_posSemidef_sq_norm {ψ : ℝ → ℝ}
       neg_div_le_of_posSemidef_sq_norm hd (h d) ht
   | cons a l ih =>
     have := ih (ψ := fun t ↦ -fwdDiff a ψ t)
-      (fun d ↦ posSemidef_neg_fwdDiff_sq_norm (h (d + 1)) (hl a (by simp)))
+      (fun d ↦ (h (d + 1)).neg_fwdDiff_sq_norm (hl a (by simp)))
       fun k hk ↦ hl k (List.mem_cons_of_mem a hk)
     rw [fwdDiffList_neg] at this
     rwa [fwdDiffList_cons_eq_fwdDiffList_fwdDiff, List.length_cons, pow_succ, mul_assoc,
@@ -217,7 +221,7 @@ theorem isDifferenceCompletelyMonotone_of_posSemidef_sq_norm {ψ : ℝ → ℝ}
 /-- **Schoenberg's theorem.** For `ψ` right-continuous at `0`, the kernel `ψ (‖x - y‖²)` is
 positive semidefinite on `ℝ^d` for every `d` exactly when `ψ` is completely monotone on `(0, ∞)`.
 Wendland, *Scattered Data Approximation*, Theorem 7.13. -/
-theorem posSemidef_sq_norm_iff {ψ : ℝ → ℝ} (hψ : ContinuousWithinAt ψ (Ici 0) 0) :
+theorem posSemidef_sq_norm_iff (ψ : ℝ → ℝ) (hψ : ContinuousWithinAt ψ (Ici 0) 0) :
     (∀ d, Matrix.PosSemidef fun x y : EuclideanSpace ℝ (Fin d) ↦ ψ (‖x - y‖ ^ 2)) ↔
       IsCompletelyMonotoneOnIoi ψ := by
   refine ⟨fun h ↦ ((isDifferenceCompletelyMonotone_of_posSemidef_sq_norm
@@ -231,10 +235,10 @@ theorem posSemidef_sq_norm_iff {ψ : ℝ → ℝ} (hψ : ContinuousWithinAt ψ (
 `ψ (‖x - y‖²)` is strictly positive definite on `ℝ^d` for every `d` exactly when `ψ` is completely
 monotone on `(0, ∞)` and not constant on `[0, ∞)`. Wendland, *Scattered Data Approximation*,
 Theorem 7.14. -/
-theorem posDef_sq_norm_iff {ψ : ℝ → ℝ} (hψ : ContinuousWithinAt ψ (Ici 0) 0) :
+theorem posDef_sq_norm_iff (ψ : ℝ → ℝ) (hψ : ContinuousWithinAt ψ (Ici 0) 0) :
     (∀ d, Matrix.PosDef fun x y : EuclideanSpace ℝ (Fin d) ↦ ψ (‖x - y‖ ^ 2)) ↔
       IsCompletelyMonotoneOnIoi ψ ∧ ∃ t, 0 ≤ t ∧ ψ t ≠ ψ 0 := by
-  refine ⟨fun h ↦ ⟨(posSemidef_sq_norm_iff hψ).1 fun d ↦ (h d).posSemidef, ?_⟩,
+  refine ⟨fun h ↦ ⟨(posSemidef_sq_norm_iff ψ hψ).1 fun d ↦ (h d).posSemidef, ?_⟩,
     fun ⟨h, hne⟩ d ↦ (h.isContinuousCompletelyMonotoneOnIoi hψ).posDef_sq_norm hne⟩
   by_contra! hc
   -- the Gram matrix of a constant kernel at two points is singular

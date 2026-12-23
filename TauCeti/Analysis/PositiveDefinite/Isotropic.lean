@@ -145,8 +145,8 @@ theorem mem_isotropicClassInf_iff_completelyMonotone_sqrt {φ : ℝ → ℝ} :
   have hc : ContinuousWithinAt (fun t ↦ φ (Real.sqrt t)) (Ici 0) 0 :=
     (h 0).1.comp Real.continuous_sqrt.continuousOn (fun t _ ↦ mem_Ici.2 (Real.sqrt_nonneg t))
       0 self_mem_Ici
-  refine ⟨(h 0).2.1, ((posSemidef_sq_norm_iff hc).1 fun d ↦ ?_).isContinuousCompletelyMonotoneOnIoi
-    hc⟩
+  refine ⟨(h 0).2.1,
+    ((posSemidef_sq_norm_iff _ hc).1 fun d ↦ ?_).isContinuousCompletelyMonotoneOnIoi hc⟩
   simp only [Real.sqrt_sq (norm_nonneg _)]
   cases d with
   | zero =>
