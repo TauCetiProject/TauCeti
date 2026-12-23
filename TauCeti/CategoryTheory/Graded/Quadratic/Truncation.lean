@@ -151,7 +151,9 @@ theorem ker_truncate :
     LinearMap.ker (truncate e i j L) = excludedClasses e i j L :=
   ker_truncate_of_le e i j L (map_proj_orthogonal e i j hs hf L).ge
 
-/-- The dual of the full subquiver in degree two is the quotient of the dual
+/-- Suppose only finitely many omitted blocks contribute, their last arrow modules
+are finite projective, and the restricted quotient map has projective cokernel.
+Then the dual of the full subquiver in degree two is the quotient of the dual
 by classes of paths through omitted vertices. -/
 def truncationEquiv :
     ((Square R (reverseDual R V) (e j) (e i) ⧸ orthogonal L) ⧸
