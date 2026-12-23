@@ -36,16 +36,6 @@ namespace MeasureTheory.Measure
 
 variable {μ : Measure ℂ} [IsFiniteMeasure μ] {K : Set ℂ}
 
-/-- The logarithmic kernel is integrable at every point outside a compact carrier. -/
-theorem integrable_log_norm_sub_of_notMem (hK : IsCompact K) (hμ : μ Kᶜ = 0)
-    {z : ℂ} (hz : z ∉ K) : Integrable (fun w ↦ Real.log ‖z - w‖) μ := by
-  have hc : ContinuousOn (fun w ↦ Real.log ‖z - w‖) K :=
-    (continuous_const.sub continuous_id).norm.continuousOn.log fun w hw ↦
-      norm_ne_zero_iff.mpr (sub_ne_zero.mpr (ne_of_mem_of_not_mem hw hz).symm)
-  have ha : ∀ᵐ w ∂μ, w ∈ K := ae_iff.mpr hμ
-  rw [← Measure.restrict_eq_self_of_ae_mem ha]
-  exact hc.integrableOn_compact hK
-
 /-- The planar logarithmic potential is harmonic off any compact carrier. -/
 theorem harmonicOnNhd_logarithmicPotential (hK : IsCompact K) (hμ : μ Kᶜ = 0) :
     HarmonicOnNhd μ.logarithmicPotential Kᶜ := by
@@ -97,27 +87,18 @@ namespace MeasureTheory.ProbabilityMeasure
 
 variable {μ : ProbabilityMeasure ℂ} {K : Set ℂ}
 
-/-- Outside a compact carrier the extended potential is finite and equals the negative
-of the planar Bochner potential. -/
-theorem logPotential_eq_neg_logarithmicPotential_of_notMem (hK : IsCompact K)
-    (hμ : (μ : Measure ℂ) Kᶜ = 0) {z : ℂ} (hz : z ∉ K) :
-    μ.logPotential z = ↑(-(μ : Measure ℂ).logarithmicPotential z) :=
-  μ.logPotential_eq_neg_measure_logarithmicPotential z
-    (Measure.integrable_log_norm_sub_of_notMem hK hμ hz)
-    (measure_mono_null (singleton_subset_iff.mpr hz) hμ)
-
 /-- The real value of the extended potential is harmonic outside a compact carrier. -/
-theorem harmonicOnNhd_logPotential (hK : IsCompact K) (hμ : (μ : Measure ℂ) Kᶜ = 0) :
+theorem harmonicOnNhd_toReal_logPotential (hK : IsCompact K) (hμ : (μ : Measure ℂ) Kᶜ = 0) :
     HarmonicOnNhd (fun z ↦ (μ.logPotential z).toReal) Kᶜ := by
   intro z hz
   refine (harmonicAt_congr_nhds ?_).mpr
     ((Measure.harmonicOnNhd_logarithmicPotential hK hμ).neg z hz)
   filter_upwards [hK.isClosed.isOpen_compl.mem_nhds hz] with w hw
-  simp [logPotential_eq_neg_logarithmicPotential_of_notMem hK hμ hw]
+  simp [logPotential_eq_neg_measure_logarithmicPotential_of_notMem hK hμ hw]
 
 /-- At infinity the extended potential is asymptotic to `-log ‖z‖` with vanishing
 additive error. -/
-theorem tendsto_logPotential_add_log_norm (hK : IsBounded K) (hμ : (μ : Measure ℂ) Kᶜ = 0) :
+theorem tendsto_toReal_logPotential_add_log_norm (hK : IsBounded K) (hμ : (μ : Measure ℂ) Kᶜ = 0) :
     Tendsto (fun z ↦ (μ.logPotential z).toReal + Real.log ‖z‖) (cobounded ℂ) (𝓝 0) := by
   have h := (Measure.tendsto_logarithmicPotential_sub_mul_log_norm hK hμ).neg
   rw [neg_zero] at h
@@ -126,6 +107,7 @@ theorem tendsto_logPotential_add_log_norm (hK : IsBounded K) (hμ : (μ : Measur
   have hcl := hK.isCompact_closure
   have hμcl := measure_mono_null (compl_subset_compl.mpr (subset_closure (s := K))) hμ
   filter_upwards [hcl.compl_mem_cocompact] with z hz
-  simp [logPotential_eq_neg_logarithmicPotential_of_notMem hcl hμcl hz, sub_eq_add_neg, add_comm]
+  simp [logPotential_eq_neg_measure_logarithmicPotential_of_notMem hcl hμcl hz,
+    sub_eq_add_neg, add_comm]
 
 end MeasureTheory.ProbabilityMeasure

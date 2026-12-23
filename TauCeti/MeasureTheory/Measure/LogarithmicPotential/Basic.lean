@@ -60,6 +60,17 @@ def logarithmicPotential (μ : Measure ℂ) (z : ℂ) : ℝ :=
 theorem logarithmicPotential_def (μ : Measure ℂ) (z : ℂ) :
     μ.logarithmicPotential z = ∫ w, Real.log ‖z - w‖ ∂μ := (rfl)
 
+/-- The logarithmic kernel is integrable at every point outside a compact carrier. -/
+theorem integrable_log_norm_sub_of_notMem {μ : Measure ℂ} [IsFiniteMeasure μ]
+    {K : Set ℂ} (hK : IsCompact K) (hμ : μ Kᶜ = 0)
+    {z : ℂ} (hz : z ∉ K) : Integrable (fun w ↦ Real.log ‖z - w‖) μ := by
+  have hc : ContinuousOn (fun w ↦ Real.log ‖z - w‖) K :=
+    (continuous_const.sub continuous_id).norm.continuousOn.log fun w hw ↦
+      norm_ne_zero_iff.mpr (sub_ne_zero.mpr (ne_of_mem_of_not_mem hw hz).symm)
+  have ha : ∀ᵐ w ∂μ, w ∈ K := ae_iff.mpr hμ
+  rw [← Measure.restrict_eq_self_of_ae_mem ha]
+  exact hc.integrableOn_compact hK
+
 /-- The complex logarithmic kernel is integrable off the real axis for a finite real measure
 carried by a compact set. -/
 theorem integrable_clog_sub_of_im_ne_zero (μ : Measure ℝ) [IsFiniteMeasure μ]
