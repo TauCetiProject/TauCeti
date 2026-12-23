@@ -34,6 +34,8 @@ K-theory over fields with `[k : k ^ p] = p`.
   then `p` is prime.
 * `TauCeti.exists_pow_eq_algebraMap_of_mem_adjoin_fieldRange_frobenius`: if `α ^ p = a` in an
   extension of `k`, then every element of `k ^ p(a)` has a `p`-th root in `k⟮α⟯`.
+* `TauCeti.exists_pow_eq_of_isAlgebraic`: over a perfect field, an algebraic element has a
+  `p ^ n`-th root in `F` for every `n`.
 
 ## References
 
@@ -156,5 +158,21 @@ theorem exists_pow_eq_algebraMap_of_mem_adjoin_fieldRange_frobenius (p : ℕ) {k
     · exact ⟨α, IntermediateField.mem_adjoin_simple_self k α, by rw [frobenius_def, hα]⟩
   obtain ⟨β, hβ, hβb⟩ := hS hb
   exact ⟨β, hβ, by rwa [← frobenius_def]⟩
+
+open IntermediateField in
+/-- Over a perfect field `k` of exponential characteristic `p`, an algebraic element `x` of any
+extension `F` has a `p ^ n`-th root in `F` for every `n`. -/
+theorem exists_pow_eq_of_isAlgebraic (p : ℕ) {k F : Type*} [Field k] [Field F] [Algebra k F]
+    [ExpChar k p] [PerfectRing k p] {x : F} (hx : IsAlgebraic k x) (n : ℕ) :
+    ∃ y : F, y ^ p ^ n = x := by
+  have : Algebra.IsAlgebraic k k⟮x⟯ := isAlgebraic_adjoin_simple hx.isIntegral
+  have := PerfectRing.toPerfectField k p
+  have : PerfectField k⟮x⟯ := Algebra.IsAlgebraic.perfectField k
+  have : ExpChar k⟮x⟯ p := expChar_of_injective_algebraMap (algebraMap k _).injective p
+  obtain ⟨y, hy⟩ :=
+    (iterateFrobeniusEquiv k⟮x⟯ p n).surjective ⟨x, mem_adjoin_simple_self k x⟩
+  refine ⟨y, ?_⟩
+  rw [coe_iterateFrobeniusEquiv, iterateFrobenius_def] at hy
+  exact congrArg Subtype.val hy
 
 end TauCeti
