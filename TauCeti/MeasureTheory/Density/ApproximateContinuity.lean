@@ -49,6 +49,13 @@ essentially bounded near `x`, has derivative `f x` at `x` for its indefinite int
   approximately continuous exactly at the irrational points.
 * `TauCeti.hasDerivAt_integral_of_approximatelyContinuousAt`: a function essentially bounded near
   `x` is the derivative at `x` of its indefinite integral if it is approximately continuous at `x`.
+* `AEMeasurable.ae_approximatelyContinuousAt`,
+  `TauCeti.aemeasurable_of_ae_approximatelyContinuousAt` and
+  `TauCeti.aemeasurable_iff_ae_approximatelyContinuousAt`: **Denjoy's theorem**, a function
+  into a second-countable metric space is almost everywhere measurable iff it is approximately
+  continuous almost everywhere, for a locally finite measure on a second-countable metric space
+  with the Besicovitch covering property (Lebesgue measure on `ℝ`, for instance). The proof
+  applies `TauCeti.nullMeasurableSet_iff_ae_isDensityPoint` to the preimages of open sets.
 
 ## Proof of the derivative theorem
 
@@ -67,6 +74,11 @@ approximately continuous there.
 
 * A. M. Bruckner, *Differentiation of Real Functions*, Lecture Notes in Mathematics 659,
   Springer, 1978, Chapter II, §5, p. 19 (definition) and Theorem 5.5, p. 21 (derivatives).
+* A. M. Bruckner, *Differentiation of Real Functions*, CRM Monograph Series 5, AMS 1994,
+  Chapter II, §5, Theorem 5.2 (Denjoy), p. 19.
+* B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>), file
+  `CKMA/Analysis/Real/ApproximateContinuity.lean`: the density points and the forward half of
+  Denjoy's theorem (`CKMA.ae_approximatelyContinuousAt`) are adapted from there.
 -/
 
 public section
@@ -342,5 +354,60 @@ theorem hasDerivAt_integral_of_approximatelyContinuousAt {f : ℝ → E} {a x C 
   linarith
 
 end Derivative
+
+/-! ### Denjoy's theorem -/
+
+section Denjoy
+
+variable {α Y : Type*} [MetricSpace α] [MeasurableSpace α] [SecondCountableTopology α]
+  [BorelSpace α] [HasBesicovitchCovering α] {μ : Measure α} [IsLocallyFiniteMeasure μ]
+  [PseudoMetricSpace Y] {f : α → Y}
+
+/-- **Denjoy's theorem, forward half.** An almost everywhere measurable function into a
+second-countable metric space is approximately continuous almost everywhere. -/
+theorem _root_.AEMeasurable.ae_approximatelyContinuousAt [SecondCountableTopology Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] (hf : AEMeasurable f μ) :
+    ∀ᵐ x ∂μ, ApproximatelyContinuousAt μ f x := by
+  have key (g : α → Y) (hg : Measurable g) : ∀ᵐ x ∂μ, ApproximatelyContinuousAt μ g x := by
+    have hall : ∀ᵐ x ∂μ, ∀ U ∈ TopologicalSpace.countableBasis Y,
+        x ∈ g ⁻¹' U → IsDensityPoint (g ⁻¹' U) x μ :=
+      (ae_ball_iff (TopologicalSpace.countable_countableBasis Y)).2 fun U hU ↦
+        ((TopologicalSpace.isOpen_of_mem_countableBasis hU).measurableSet.preimage
+          hg).nullMeasurableSet.ae_isDensityPoint
+    filter_upwards [hall] with x hx
+    refine approximatelyContinuousAt_iff.2 fun ε hε ↦ ?_
+    obtain ⟨U, hU, hxU, hUball⟩ :=
+      (TopologicalSpace.isBasis_countableBasis Y).mem_nhds_iff.1 (ball_mem_nhds (g x) hε)
+    have hsub : {y | ε ≤ dist (g y) (g x)} ⊆ (g ⁻¹' U)ᶜ := fun y hy hyU ↦
+      not_lt.2 hy (mem_ball.1 (hUball hyU))
+    exact HasDensityZeroAt.mono (isDensityPoint_iff.1 (hx U hU hxU)) hsub.eventuallySubset
+  filter_upwards [key _ hf.measurable_mk, hf.ae_eq_mk] with x hx hfx
+  exact hx.congr_ae hf.ae_eq_mk.symm hfx.symm
+
+/-- **Denjoy's theorem, backward half.** A function into a second-countable metric space that is
+approximately continuous almost everywhere is almost everywhere measurable. -/
+theorem aemeasurable_of_ae_approximatelyContinuousAt [SecondCountableTopology Y]
+    [MeasurableSpace Y] [BorelSpace Y] (h : ∀ᵐ x ∂μ, ApproximatelyContinuousAt μ f x) :
+    AEMeasurable f μ := by
+  refine NullMeasurable.aemeasurable (μ := μ) ?_
+  refine measurable_of_isOpen fun U hU ↦ ?_
+  -- a measurable set for the completed σ-algebra is a null-measurable set
+  have hU' : NullMeasurableSet (f ⁻¹' U) μ :=
+    nullMeasurableSet_of_ae_isDensityPoint (h.mono fun x hx hxU ↦ by
+      obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU _ hxU
+      have hsub : (f ⁻¹' U)ᶜ ⊆ {y | ε ≤ dist (f y) (f x)} := fun y hy ↦
+        not_lt.1 fun hlt ↦ hy (hball (mem_ball.2 hlt))
+      exact isDensityPoint_iff.2 (HasDensityZeroAt.mono (hx.hasDensityAt hε) hsub.eventuallySubset))
+  exact hU'
+
+/-- **Denjoy's theorem** (Bruckner 1994, Chapter II, Theorem 5.2): a function into a
+second-countable metric space is almost everywhere measurable iff it is approximately continuous
+almost everywhere. -/
+theorem aemeasurable_iff_ae_approximatelyContinuousAt [SecondCountableTopology Y]
+    [MeasurableSpace Y] [BorelSpace Y] :
+    AEMeasurable f μ ↔ ∀ᵐ x ∂μ, ApproximatelyContinuousAt μ f x :=
+  ⟨AEMeasurable.ae_approximatelyContinuousAt, aemeasurable_of_ae_approximatelyContinuousAt⟩
+
+end Denjoy
 
 end TauCeti

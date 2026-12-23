@@ -65,6 +65,8 @@ interior.
   have the same densities.
 * `TauCeti.hasDensityAt_congr_of_eventuallyEq` and its companions: densities and the essential
   interior, exterior and boundary at `x` only depend on the set near `x`.
+* `TauCeti.HasDensityZeroAt` and `TauCeti.IsDensityPoint`: `s` has density `0` at `x`, and `x`
+  is a density point of `s` (`sᶜ` has density `0` at `x`).
 * `TauCeti.essentialInterior_compl` and `TauCeti.essentialBoundary_compl`: complements.
 * `TauCeti.essentialBoundary_union_subset` and `TauCeti.essentialBoundary_inter_subset`.
 * `TauCeti.essentialInterior_preimage_add_right` and its companions: for a translation-invariant
@@ -78,6 +80,8 @@ interior.
   the densities at a point of the cells of a finite almost disjoint partition add up to `1`.
 * `TauCeti.essentialInterior_ae_eq` and `TauCeti.measure_essentialBoundary`: Lebesgue's density
   theorem.
+* `TauCeti.nullMeasurableSet_iff_ae_isDensityPoint`: a set is null-measurable iff almost every
+  point of it is a density point of it.
 * `TauCeti.not_hasDensityAt_zero_of_eventually_ofReal_pow_le_mul_measure_inter_ball`: a lower
   volume density bound against a Haar measure rules out density zero.
 * `TauCeti.not_hasDensityAt_zero_of_eventually_exists_ball_subset`: so does containing a ball of
@@ -93,6 +97,9 @@ interior.
 * F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, §5.4 and §16.1.
 * L. C. Evans and R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, §1.7 and
   §5.8.
+* B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>), file
+  `CKMA/Analysis/Real/ApproximateContinuity.lean`: the density points `TauCeti.IsDensityPoint`
+  are adapted from there.
 -/
 
 public section
@@ -435,6 +442,36 @@ theorem essentialBoundary_inter_subset (hs : NullMeasurableSet s μ) :
   · exact hx.2 (essentialExterior_anti inter_subset_left hs')
   · exact hx.2 (essentialExterior_anti inter_subset_left hs')
 
+/-! ### Density points -/
+
+/-- `s` has **density `0`** at `x` with respect to `μ` (by default the volume):
+`TauCeti.HasDensityAt μ s x 0`, for outer measure and centred closed balls. -/
+abbrev HasDensityZeroAt (s : Set α) (x : α) (μ : Measure α := by volume_tac) : Prop :=
+  HasDensityAt μ s x 0
+
+/-- `x` is a **density point** of `s` with respect to `μ` (by default the volume): the
+complement of `s` has density `0` at `x`. -/
+def IsDensityPoint (s : Set α) (x : α) (μ : Measure α := by volume_tac) : Prop :=
+  HasDensityZeroAt sᶜ x μ
+
+theorem isDensityPoint_iff : IsDensityPoint s x μ ↔ HasDensityAt μ sᶜ x 0 :=
+  Iff.rfl
+
+/-- `x` is a density point of `s` iff it lies in the essential exterior of `sᶜ`. -/
+theorem isDensityPoint_iff_mem_essentialExterior :
+    IsDensityPoint s x μ ↔ x ∈ essentialExterior μ sᶜ :=
+  mem_essentialExterior.symm
+
+/-- Density zero passes to subsets up to null sets. -/
+theorem HasDensityZeroAt.mono (h : HasDensityZeroAt t x μ) (hst : s ≤ᵐ[μ] t) :
+    HasDensityZeroAt s x μ :=
+  mem_essentialExterior.1 (essentialExterior_anti_ae hst (mem_essentialExterior.2 h))
+
+/-- A density point of `s` is a density point of any set containing `s` up to a null set. -/
+theorem IsDensityPoint.mono (h : IsDensityPoint s x μ) (hst : s ≤ᵐ[μ] t) :
+    IsDensityPoint t x μ :=
+  HasDensityZeroAt.mono h hst.compl
+
 section Compl
 
 variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
@@ -656,6 +693,36 @@ a null-measurable set. -/
 theorem essentialInterior_essentialInterior (hs : NullMeasurableSet s μ) :
     essentialInterior μ (essentialInterior μ s) = essentialInterior μ s :=
   essentialInterior_congr_ae (essentialInterior_ae_eq hs)
+
+/-- **Lebesgue's density theorem** for density points: almost every point of a null-measurable
+set is a density point of it. -/
+theorem _root_.MeasureTheory.NullMeasurableSet.ae_isDensityPoint (hs : NullMeasurableSet s μ) :
+    ∀ᵐ x ∂μ, x ∈ s → IsDensityPoint s x μ := by
+  filter_upwards [ae_hasDensityAt_indicator hs.compl] with x hx hxs
+  rwa [indicator_of_notMem (not_not.2 hxs)] at hx
+
+/-- A set is null-measurable if almost every point of it is a density point of it. -/
+theorem nullMeasurableSet_of_ae_isDensityPoint (h : ∀ᵐ x ∂μ, x ∈ s → IsDensityPoint s x μ) :
+    NullMeasurableSet s μ := by
+  set G := toMeasurable μ sᶜ
+  have hG (x : α) (hx : IsDensityPoint s x μ) : HasDensityAt μ G x 0 :=
+    (isDensityPoint_iff.1 hx).toMeasurable
+  have hnull : μ (s ∩ G) = 0 := by
+    refine measure_eq_zero_iff_ae_notMem.2 ?_
+    filter_upwards [h, ae_hasDensityAt_indicator
+      (measurableSet_toMeasurable μ sᶜ).nullMeasurableSet] with x hx hd hxG
+    rw [indicator_of_mem hxG.2, Pi.one_apply] at hd
+    exact zero_ne_one ((hG x (hx hxG.1)).unique hd)
+  have hGs : Gᶜ ⊆ s := compl_subset_comm.1 (subset_toMeasurable μ sᶜ)
+  have hs : s = Gᶜ ∪ (s ∩ G) := by
+    rw [union_comm, ← inter_eq_self_of_subset_right hGs, inter_union_compl]
+  rw [hs]
+  exact (measurableSet_toMeasurable μ sᶜ).compl.nullMeasurableSet.union (.of_null hnull)
+
+/-- A set is null-measurable iff almost every point of it is a density point of it. -/
+theorem nullMeasurableSet_iff_ae_isDensityPoint :
+    NullMeasurableSet s μ ↔ ∀ᵐ x ∂μ, x ∈ s → IsDensityPoint s x μ :=
+  ⟨NullMeasurableSet.ae_isDensityPoint, nullMeasurableSet_of_ae_isDensityPoint⟩
 
 end Lebesgue
 
