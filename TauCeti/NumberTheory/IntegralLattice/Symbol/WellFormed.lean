@@ -228,6 +228,7 @@ theorem genusSymbol_oddPadic_of_notMem {p : ℕ}
 
 /-- The odd primes of the genus symbol of a lattice are the odd primes dividing its
 determinant. -/
+@[simp]
 theorem support_genusSymbol_oddPadic :
     (L.genusSymbol hN).oddPadic.support = L.determinant.natAbs.primeFactors.erase 2 := by
   ext p

@@ -15,8 +15,8 @@ The lattice `⟨3⟩` has the `2`-adic symbol `1_3^{-1}` and the `3`-adic symbol
 Likewise `⟨5⟩` has the symbols `1_5^{-1}` and `5^{+1}`, of `5`-excess `4`, and `1 + 4 = 5`. This
 file tests the well-formedness conditions of `TauCeti.GenusSymbol.IsWellFormed` on the genus
 symbols `1_t^{ε₂ 1} q^{ε₃ 1}` of signature `(1, 0)` and determinant an odd prime `q`
-(`TauCeti.GenusSymbol.rankOne`). Such a symbol is well formed exactly when
-(`TauCeti.GenusSymbol.isWellFormed_rankOne_iff`)
+(`TauCeti.Examples.GenusSymbol.rankOne`). Such a symbol is well formed exactly when
+(`TauCeti.Examples.GenusSymbol.isWellFormed_rankOne_iff`)
 
 * its `2`-adic term is legal: `t` is odd and `ε₂ = χ₈(t)`, so that the term is `1_{±1}^{+1}` or
   `1_{±3}^{-1}`;
@@ -24,21 +24,22 @@ symbols `1_t^{ε₂ 1} q^{ε₃ 1}` of signature `(1, 0)` and determinant an odd
 * the oddity formula holds: `t = 1 + (q - 1) + 4·[ε₃ = -1]`.
 
 For `q = 3` the second and third clauses are independent, tested on symbols with legal terms
-(`TauCeti.GenusSymbol.isWellFormed_rankOne_three_iff`):
+(`TauCeti.Examples.GenusSymbol.isWellFormed_rankOne_three_iff`):
 
 * `1_3^{-1} 3^{+1}`, the symbol of `⟨3⟩`, is well formed
-  (`TauCeti.GenusSymbol.isWellFormed_rankOne_three_true_three_false`);
+  (`TauCeti.Examples.GenusSymbol.isWellFormed_rankOne_three_true_three_false`);
 * `1_5^{-1} 3^{+1}` has the forced signs and fails only the oddity formula, `1 + 2 ≢ 5`
-  (`TauCeti.GenusSymbol.not_isWellFormed_rankOne_three_true_five_false`);
+  (`TauCeti.Examples.GenusSymbol.not_isWellFormed_rankOne_three_true_five_false`);
 * `1_7^{+1} 3^{-1}` satisfies the oddity formula, since `3^{-1}` has `3`-excess `2 + 4 = 6` and
   `1 + 6 = 7`, but has the opposite signs at both primes
-  (`TauCeti.GenusSymbol.not_isWellFormed_rankOne_three_false_seven_true`).
+  (`TauCeti.Examples.GenusSymbol.not_isWellFormed_rankOne_three_false_seven_true`).
 
 The `2`-adic terms `1_3^{+1}` and `1_1^{-1}` are illegal, so the symbols containing them are
 rejected before either clause is read
-(`TauCeti.GenusSymbol.not_isWellFormed_rankOne_three_false_three`,
-`TauCeti.GenusSymbol.not_isWellFormed_rankOne_three_true_one`). Finally `1_5^{-1} 5^{+1}`, the
-symbol of `⟨5⟩`, is well formed (`TauCeti.GenusSymbol.isWellFormed_rankOne_five_true_five_false`).
+(`TauCeti.Examples.GenusSymbol.not_isWellFormed_rankOne_three_false_three`,
+`TauCeti.Examples.GenusSymbol.not_isWellFormed_rankOne_three_true_one`). Finally
+`1_5^{-1} 5^{+1}`, the symbol of `⟨5⟩`, is well formed
+(`TauCeti.Examples.GenusSymbol.isWellFormed_rankOne_five_true_five_false`).
 
 ## References
 
@@ -49,19 +50,14 @@ symbol of `⟨5⟩`, is well formed (`TauCeti.GenusSymbol.isWellFormed_rankOne_f
 
 public section
 
-open ZMod
+open ZMod TauCeti TauCeti.GenusSymbol
 
-namespace TauCeti.GenusSymbol
+namespace TauCeti.Examples.GenusSymbol
 
 /-- The `2`-adic symbol `1_t^{ε 1}`: one constituent, of scale `1`, rank one and type I, with
 sign `ε` (`true` for `-1`) and oddity `t`. -/
 noncomputable def twoAdicRankOne (ε : Bool) (t : ZMod (2 ^ 3)) : TwoAdicSymbol where
-  ranks := Finsupp.single 0 1
-  typeI := {0}
-  typeI_subset_support := by simp
-  even_rank_of_notMem_typeI i hi := by
-    rw [Finset.mem_singleton] at hi
-    simp [Ne.symm hi]
+  toDyadicJordanProfile := DyadicJordanProfile.unaryTypeI 0
   sign i := decide (i = 0) && ε
   oddity i := if i = 0 then t else 0
   sign_eq_false_of_ranks_eq_zero i hi := by
@@ -70,7 +66,7 @@ noncomputable def twoAdicRankOne (ε : Bool) (t : ZMod (2 ^ 3)) : TwoAdicSymbol 
       simp at hi
     simp [this]
   oddity_eq_zero_of_notMem_typeI i hi := by
-    rw [Finset.mem_singleton] at hi
+    rw [DyadicJordanProfile.unaryTypeI_typeI, Finset.mem_singleton] at hi
     simp [hi]
 
 /-- The `p`-adic symbol `p^{ε 1}`: one constituent, of scale `p` and rank one, with sign `ε`
@@ -126,9 +122,9 @@ theorem isWellFormed_rankOne_iff (hq : q.Prime) :
   simp [rankOne, twoAdicRankOne, oddPadicRankOne, rank_def, Finsupp.weight_single, h8, hq, hq2,
     jacobiSym.one_left, hq.ne_zero, and_assoc]
 
-/-- The determinant-`3` case of `TauCeti.GenusSymbol.isWellFormed_rankOne_iff`: as `χ₈(3) = -1`,
-the symbol `1_t^{ε₂ 1} 3^{ε₃ 1}` is well formed exactly when its `2`-adic term is legal,
-`ε₂ = -1`, `ε₃ = +1`, and `t = 3 + 4·[ε₃ = -1]`. -/
+/-- The determinant-`3` case of `TauCeti.Examples.GenusSymbol.isWellFormed_rankOne_iff`: as
+`χ₈(3) = -1`, the symbol `1_t^{ε₂ 1} 3^{ε₃ 1}` is well formed exactly when its `2`-adic term is
+legal, `ε₂ = -1`, `ε₃ = +1`, and `t = 3 + 4·[ε₃ = -1]`. -/
 theorem isWellFormed_rankOne_three_iff :
     (rankOne 3 ε₂ t ε₃).IsWellFormed ↔
       (ZMod.castHom (by decide : 2 ∣ 2 ^ 3) (ZMod 2) t = 1 ∧ χ₈ t = if ε₂ then -1 else 1) ∧
@@ -164,4 +160,4 @@ formula reads `1 + 4 = 5`. -/
 theorem isWellFormed_rankOne_five_true_five_false : (rankOne 5 true 5 false).IsWellFormed :=
   (isWellFormed_rankOne_iff Nat.prime_five).mpr (by decide)
 
-end TauCeti.GenusSymbol
+end TauCeti.Examples.GenusSymbol
