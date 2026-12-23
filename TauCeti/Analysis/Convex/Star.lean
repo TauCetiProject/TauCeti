@@ -180,7 +180,7 @@ theorem Set.convex_setOf_starConvex {𝕜 E : Type*} [Semifield 𝕜] [LinearOrd
   -- Write `c • (a • y₁ + b • y₂) + d • z` as `(c * a) • y₁ + β • w` with `β = c * b + d` and
   -- `w = (c * b / β) • y₂ + (d / β) • z`, a point of the segment from `y₂` to `z`.
   rcases (add_nonneg (mul_nonneg hc hb) hd).eq_or_lt with hβ | hβ
-  · obtain ⟨hcb, rfl⟩ := (add_eq_zero_iff_of_nonneg (mul_nonneg hc hb) hd).1 hβ.symm
+  · obtain ⟨hcb, rfl⟩ := (add_eq_zero_iff_of_nonneg_left (mul_nonneg hc hb) hd).1 hβ.symm
     obtain rfl : c = 1 := by simpa using hcd
     obtain rfl : b = 0 := by simpa using hcb
     obtain rfl : a = 1 := by simpa using hab

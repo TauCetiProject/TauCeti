@@ -40,6 +40,7 @@ where flatness of the cokernel is its torsion-freeness.
   intersection of `A ⊗ M₁` and `A ⊗ M₂` inside `A ⊗ M`.
 * `Submodule.baseChange_inf_of_flat`: over a flat coefficient algebra, extension of scalars commutes
   with intersections of submodules.
+* `Submodule.baseChange_iInf_of_flat`: the same for finite intersections.
 * `Submodule.baseChange_comap_of_flat`: over a flat coefficient algebra, extension of scalars
   commutes with preimages of submodules under linear maps.
 * `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
@@ -144,6 +145,16 @@ theorem baseChange_inf_of_flat [Module.Flat R A] :
     (M₁ ⊓ M₂).baseChange A = M₁.baseChange A ⊓ M₂.baseChange A := by
   rw [← ker_baseChange_mkQ_prod_mkQ, LinearMap.ker_baseChange_of_flat, LinearMap.ker_prod,
     ker_mkQ, ker_mkQ]
+
+/-- Over a flat coefficient algebra, extension of scalars commutes with finite intersections of
+submodules: `A ⊗ ⋂ᵢ Mᵢ = ⋂ᵢ A ⊗ Mᵢ` inside `A ⊗[R] M` for a finite family `Mᵢ`. -/
+theorem baseChange_iInf_of_flat [Module.Flat R A] {ι : Type*} [Finite ι]
+    (p : ι → Submodule R M) : (⨅ i, p i).baseChange A = ⨅ i, (p i).baseChange A := by
+  have := Fintype.ofFinite ι
+  rw [← Finset.inf_univ_eq_iInf, ← Finset.inf_univ_eq_iInf]
+  induction (Finset.univ : Finset ι) using Finset.cons_induction with
+  | empty => simp
+  | cons a s ha ih => rw [Finset.inf_cons, Finset.inf_cons, baseChange_inf_of_flat, ih]
 
 /-- Flat base change commutes with the preimage of a submodule under a linear map. -/
 @[simp]

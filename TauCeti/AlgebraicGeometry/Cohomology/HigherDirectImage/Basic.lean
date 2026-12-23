@@ -50,6 +50,15 @@ def higherDirectImageZeroIso (f : X ⟶ Y) :
   letI := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
   (Scheme.Modules.pushforward f).rightDerivedZeroIsoSelf
 
+/-- The scheme comparison is the canonical degree-zero right derived functor isomorphism. -/
+theorem higherDirectImageZeroIso_eq_rightDerivedZeroIsoSelf (f : X ⟶ Y) :
+    let F := Scheme.Modules.pushforward f
+    letI := F.additive_of_preserves_binary_products
+    f.higherDirectImageZeroIso = F.rightDerivedZeroIsoSelf := by
+  -- This is the defining isomorphism with the same additive pushforward instance.
+  unfold higherDirectImageZeroIso
+  rfl
+
 /-- Every higher direct image from an empty scheme vanishes. -/
 theorem isZero_higherDirectImage_of_isEmpty (f : X ⟶ Y) [IsEmpty X]
     (F : X.Modules) (q : ℕ) : IsZero ((f.higherDirectImage q).obj F) := by

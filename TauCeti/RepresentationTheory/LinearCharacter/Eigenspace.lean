@@ -63,6 +63,8 @@ those components.
 * `Representation.charEigenspace_eq_invariants_charTwist`: `V^χ` is the space of invariants of the
   twist of `ρ` by `χ⁻¹`; `Representation.charEigenspace_one`: the trivial character gives the
   invariants.
+* `Representation.mem_charEigenspace_dual_iff`: a linear form `ψ` is a `χ`-eigenvector of the
+  contragredient iff `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)`.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
@@ -238,13 +240,23 @@ theorem charEigenspace_eq_invariants_charTwist :
     ρ.charEigenspace χ = (charTwist χ⁻¹ ρ).invariants := by
   ext v
   simp only [mem_charEigenspace_iff_inv_smul, mem_invariants, charTwist_apply_apply,
-    MonoidHom.inv_apply]
+    inv_apply]
 
 /-- The eigensubmodule of the trivial character is the space of invariants. -/
 @[simp]
 theorem charEigenspace_one : ρ.charEigenspace 1 = ρ.invariants := by
   ext v
   simp [mem_invariants]
+
+/-- **Eigenvectors of the contragredient.** A linear form `ψ` lies in the `χ`-eigensubmodule of
+the dual representation exactly when `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)` for every `g` and `v`. -/
+theorem mem_charEigenspace_dual_iff {ψ : Dual k V} :
+    ψ ∈ ρ.dual.charEigenspace χ ↔ ∀ g v, ψ (ρ g v) = (((χ g)⁻¹ : kˣ) : k) * ψ v := by
+  rw [mem_charEigenspace_iff]
+  refine ⟨fun h g v => ?_, fun h g => LinearMap.ext fun v => ?_⟩
+  · have := LinearMap.congr_fun (h g⁻¹) v
+    simpa [dual_apply, Dual.transpose_apply] using this
+  · simp [dual_apply, Dual.transpose_apply, h]
 
 end Group
 
@@ -304,7 +316,7 @@ theorem charSum_apply_eq_zero_of_mem_invariants [IsDomain k] (hχ : χ ≠ 1) {v
     simpa using DFunLike.congr_fun h g
   have := sum_hom_units_eq_zero _ hχ'
   simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
-    MonoidHom.inv_apply] at this
+    inv_apply] at this
   rw [charSum_apply_of_mem_invariants ρ χ hv, this, zero_smul]
 
 /-- **The character sum squares to the group order times itself**: `S_χ ∘ S_χ = #G • S_χ`. -/
@@ -316,7 +328,7 @@ theorem charSum_comp_charSum : ρ.charSum χ ∘ₗ ρ.charSum χ = Nat.card G �
 theorem charSum_self_apply (g : G) (v : V) :
     ρ.charSum χ (ρ g v) = (χ g : k) • ρ.charSum χ v := by
   have h := norm_self_apply (charTwist χ⁻¹ ρ) g v
-  rw [charTwist_apply_apply, map_smul, MonoidHom.inv_apply] at h
+  rw [charTwist_apply_apply, map_smul, inv_apply] at h
   rw [charSum, ← h, ← Units.smul_def, ← Units.smul_def, smul_inv_smul]
 
 /-- The translation law as an identity of operators: `S_χ ∘ ρ(g) = χ(g) S_χ`. -/

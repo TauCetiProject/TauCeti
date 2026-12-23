@@ -10,8 +10,10 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
@@ -19,6 +21,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -43,12 +46,13 @@ eigenvalue, a root of multiplicity one of the characteristic polynomial, are nev
 the dot product. Since the characteristic polynomial commutes with
 `algebraMap`, a scalar `r` lies in the spectrum of a matrix `A` over a field `K` exactly when
 `algebraMap K L r` lies in the spectrum of `A.map (algebraMap K L)` over any field extension `L`.
-The eigenspace at `μ` is trivial when
-`A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
-the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
-dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
-the kernel of its matrix minus `μ • 1`. Finally, an eigenvalue of the image of a matrix `M` over
-`A` in an `A`-algebra that is a domain is a root of the characteristic polynomial of `M`, and so is
+The eigenspace at `μ` is the kernel of `A - μ • 1`, so its dimension is the size of `A` minus
+the rank of `A - μ • 1`, and it is trivial when `A - μ • 1` is invertible. It also records that
+conjugate matrices have generalized eigenspaces of the same dimension, and that an endomorphism and
+its matrix in a basis have eigenspaces of the same dimension; the coordinates of the basis identify
+the eigenspace of the endomorphism at `μ` with the kernel of its matrix minus `μ • 1`. Finally, an
+eigenvalue of the image of a matrix `M` over `A` in an `A`-algebra that is a domain is a root of
+the characteristic polynomial of `M`, and so is
 integral over `A`. For generalized eigenspaces, it records transport along intertwiners and to
 the inverse of an invertible matrix, the orthogonality of generalized eigenvectors of `A` and `Aᵀ`
 for distinct eigenvalues, and an extensionality principle when the generalized eigenspaces span.
@@ -78,6 +82,8 @@ the inverse of an invertible matrix.
   its image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
   at `μ` is zero-dimensional.
+* `Matrix.finrank_eigenspace_toLin'`: over a domain, the eigenspace of `A` at `μ` has dimension
+  the size of `A` minus the rank of `A - μ • 1`.
 * `Matrix.finrank_genEigenspace_toLin'_conj`: the generalized eigenspaces of `P X P⁻¹` and of `X`
   have the same dimension.
 * `LinearMap.finrank_eigenspace_toLin'_toMatrix`: the eigenspaces of an endomorphism and of its
@@ -98,6 +104,9 @@ the inverse of an invertible matrix.
   if and only if those of `A` span.
 * `Matrix.iSup_maxGenEigenspace_fromBlocks_eq_top`: if the generalized eigenspaces of `A` and
   of `B` span, so do those of `fromBlocks A 0 0 B`.
+* `Matrix.GeneralLinearGroup.mulVecLin_scalar_mul` and
+  `Matrix.GeneralLinearGroup.maxGenEigenspace_scalar_mul`: a unit scalar scales the matrix
+  endomorphism and relabels its maximal generalized eigenspaces.
 * `Matrix.GeneralLinearGroup.mem_maxGenEigenspace_inv_of_mem`: a generalized `μ`-eigenvector of
   `A : GL n K` is a generalized `μ⁻¹`-eigenvector of `A⁻¹`.
 * `Matrix.GeneralLinearGroup.iSup_maxGenEigenspace_eq_top_of_mul_eq`: if `Q * X = Y * Q` for
@@ -191,6 +200,20 @@ theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUni
 section IsDomain
 
 variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- Over a domain, the geometric multiplicity of `μ` as an eigenvalue of a square matrix `A`, the
+dimension of its eigenspace, is the size of `A` minus the rank of `A - μ • 1`. -/
+theorem finrank_eigenspace_toLin' (A : Matrix n n R) (μ : R) :
+    Module.finrank R (Module.End.eigenspace (toLin' A) μ) =
+      Fintype.card n - (A - μ • 1).rank := by
+  have h : Module.End.eigenspace (toLin' A) μ = LinearMap.ker (A - μ • 1).mulVecLin := by
+    ext v
+    simp [sub_eq_zero]
+  have hrk := (LinearMap.ker (A - μ • 1).mulVecLin).finrank_quotient_add_finrank
+  rw [(A - μ • 1).mulVecLin.quotKerEquivRange.finrank_eq, finrank_range_mulVecLin,
+    Module.finrank_fintype_fun_eq_card] at hrk
+  rw [h]
+  omega
 
 /-- Over a domain, `μ` is a root of the characteristic polynomial of `A` exactly when `A` has a
 nonzero eigenvector for `μ`. -/
@@ -456,6 +479,21 @@ theorem iSup_maxGenEigenspace_fromBlocks_eq_top
     Submodule.prod_top, Submodule.map_top, LinearEquiv.range]
 
 namespace GeneralLinearGroup
+
+/-- Multiplication by a scalar matrix scales the associated linear endomorphism. -/
+theorem mulVecLin_scalar_mul {R : Type*} [CommRing R] (c : Rˣ) (C : GL n R) :
+    ((scalar n c * C : GL n R) : Matrix n n R).mulVecLin =
+      (c : R) • (C : Matrix n n R).mulVecLin := by
+  ext x i
+  simp
+
+/-- After multiplication by a unit scalar, the maximal generalized eigenspace at `μ` is the
+original maximal generalized eigenspace at `μ / c`. -/
+theorem maxGenEigenspace_scalar_mul (c : Kˣ) (C : GL n K) (μ : K) :
+    maxGenEigenspace ((scalar n c * C : GL n K) : Matrix n n K).mulVecLin μ =
+      maxGenEigenspace (C : Matrix n n K).mulVecLin (μ / (c : K)) := by
+  simp only [mulVecLin_scalar_mul, maxGenEigenspace,
+    Module.End.genEigenspace_smul_eq_div _ c.ne_zero]
 
 /-- A generalized `μ`-eigenvector of an invertible matrix `A` is a generalized `μ⁻¹`-eigenvector
 of `A⁻¹`. -/

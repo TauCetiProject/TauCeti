@@ -19,10 +19,10 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 /-!
 # The flow near a rest point
 
-Let `v` be a vector field on a boundaryless manifold modelled on a Banach space and `p` a rest
-point, `v p = 0`. The trajectory through `p` is constant, so `p` lies in the flow domain at every
-time and every time-`t` map of the flow fixes it (`TauCeti.flowOf_eq_self_of_eq_zero`). The
-differentials `dφ_t(p) : T_p M → T_p M` of these maps form a one-parameter family of operators on
+If a vector field `v` vanishes at `p`, then `p` lies in the flow domain at every time. If `v`
+is C¹ at `p`, every time-`t` map fixes `p` (`ContMDiffAt.flowOf_eq_self_of_eq_zero`). On a
+boundaryless Hausdorff manifold modelled on a Banach space, for a C¹ field, the differentials
+`dφ_t(p) : T_p M → T_p M` of these maps form a one-parameter family of operators on
 the single tangent space `T_p M`.
 
 Read `v` in the preferred chart at `p`, as the inverse-chart pullback
@@ -53,9 +53,9 @@ nondegeneracy there.
 
 ## Main results
 
-* `TauCeti.mem_flowDomain_of_eq_zero`, `TauCeti.flowOf_eq_self_of_eq_zero`: the flow is defined at
-  a rest point for all time and fixes it.
-* `TauCeti.apply_ne_zero_of_forall_flowOf_ne`: a closed orbit of positive least period is not a
+* `TauCeti.mem_flowDomain_of_eq_zero`, `ContMDiffAt.flowOf_eq_self_of_eq_zero`: the flow is defined
+  at a rest point for all time and fixes it if the field is C¹ there.
+* `ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne`: a closed orbit of positive least period is not a
   rest point.
 * `TauCeti.mdifferentiableAt_flowOf_of_eq_zero`: the time-`t` maps are differentiable at a rest
   point.
@@ -96,22 +96,20 @@ theorem mem_flowDomain_of_eq_zero (hp : v p = 0) (t : ℝ) : (t, p) ∈ flowDoma
   mem_flowDomain.2 ((isMIntegralCurve_const hp).maximalIntegralCurveInterval_eq_univ rfl ▸
     mem_univ t)
 
-variable [T2Space M]
+/-- The flow fixes a rest point at which the vector field is C¹. -/
+theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) (t : ℝ) :
+    flowOf v t p = p := by
+  rw [flowOf_apply, hv.maximalIntegralCurve_eq_const_of_eq_zero hp]
 
-/-- **The flow fixes a rest point.** Every time-`t` map of the flow of a `C¹` field fixes a point
-at which the field vanishes. -/
-theorem flowOf_eq_self_of_eq_zero [IsManifold I 1 M] [BoundarylessManifold I M]
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hp : v p = 0) (t : ℝ) :
-    flowOf v t p = p :=
-  flowOf_eq_of_isMIntegralCurve hv (isMIntegralCurve_const hp) t
-
-/-- **A closed orbit of positive least period is not a rest point.** If the flow of a `C¹` field
-does not return to `p` at any time in `(0, T₀)`, with `T₀ > 0`, then the field does not vanish at
-`p`. -/
-theorem apply_ne_zero_of_forall_flowOf_ne [IsManifold I 1 M] [BoundarylessManifold I M]
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {T₀ : ℝ} (hT₀ : 0 < T₀)
+/-- If the flow does not return to `p` at any time in `(0, T₀)`, with `T₀ > 0`, and the field
+is C¹ at `p`, then it does not vanish there. -/
+theorem _root_.ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne [IsManifold I 1 M]
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) {T₀ : ℝ} (hT₀ : 0 < T₀)
     (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p) : v p ≠ 0 := fun h0 ↦
-  hmin (T₀ / 2) ⟨by positivity, by linarith⟩ (flowOf_eq_self_of_eq_zero hv h0 _)
+  hmin (T₀ / 2) ⟨by positivity, by linarith⟩ (hv.flowOf_eq_self_of_eq_zero h0 _)
+
+variable [T2Space M]
 
 /-- **The time-`t` maps of the flow are differentiable at a rest point.** For a `C¹` field `v` on a
 boundaryless manifold modelled on a Banach space, every time-`t` map of the flow is differentiable
@@ -150,7 +148,7 @@ theorem hasDerivAt_mfderiv_flowOf_of_eq_zero
     |>.congr_of_eventuallyEq (Eventually.of_forall fun t ↦ ?_)
   -- Each time-`t` map fixes `p`, so its differential is read in the single chart at `p`.
   exact (mdifferentiableAt_flowOf_of_eq_zero hv1 hp t).mfderiv_eq_fderiv_extChartAt_conj
-    (flowOf_eq_self_of_eq_zero hv1 hp t)
+    (hv1.contMDiffAt.flowOf_eq_self_of_eq_zero hp t)
 
 omit [CompleteSpace E] in
 /-- **Linearization of the flow of a `C¹` field at a rest point.** On a boundaryless manifold
@@ -170,7 +168,7 @@ theorem hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional [FiniteDimensi
       mfderiv I I (flowOf v t) p := by
     have hchart : HasMFDerivAt I 𝓘(ℝ, E) (extChartAt I p) (flowOf v t p)
         (ContinuousLinearMap.id ℝ E) := by
-      rw [flowOf_eq_self_of_eq_zero hv hp t]
+      rw [hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t]
       exact hasMFDerivAt_extChartAt_self p
     rw [(hchart.comp p (mdifferentiableAt_flowOf_of_eq_zero hv hp t).hasMFDerivAt).mfderiv]
     exact ContinuousLinearMap.id_comp _
@@ -197,7 +195,7 @@ theorem eventually_isNondegenerateFixedPt_flowOf [FiniteDimensional ℝ E]
       (A := fun t ↦ (mfderiv I I (flowOf v t) p : E →L[ℝ] E)) (mfderiv_flowOf_zero_eq_one v p)
       hL] with t ht
   -- `ht` is about vectors of `E`, which are the tangent vectors at `p` by definition.
-  exact isNondegenerateFixedPt_iff.2 ⟨flowOf_eq_self_of_eq_zero hv hp t,
+  exact isNondegenerateFixedPt_iff.2 ⟨hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t,
     mdifferentiableAt_flowOf_of_eq_zero hv hp t, ht⟩
 
 omit [CompleteSpace E] in
@@ -242,7 +240,7 @@ theorem eventually_fixedPointSign_flowOf_eq_zeroSign [FiniteDimensional ℝ E]
   rw [sign_mul, sign_pos (pow_pos (neg_pos.2 htneg) _), one_mul] at ht
   have hne : fixedPointDet I (flowOf v t) p ≠ 0 := by
     rwa [← sign_ne_zero, ht, sign_ne_zero]
-  refine ⟨(fixedPointDet_ne_zero_iff (flowOf_eq_self_of_eq_zero hv hp t)
+  refine ⟨(fixedPointDet_ne_zero_iff (hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t)
     (mdifferentiableAt_flowOf_of_eq_zero hv hp t)).1 hne, ?_⟩
   rw [fixedPointSign_eq_sign hne, zeroSign_eq_sign hdet, ht]
 

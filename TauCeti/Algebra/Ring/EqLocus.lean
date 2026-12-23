@@ -27,8 +27,6 @@ infrastructure for the fixed subring `σ.eqLocus (RingHom.id R)`:
   retraction when `∑ i ∈ range p, (σ ^ i) e = 1`.
 * `TauCeti.dvd_eqLocus_of_coe_dvd`: divisibility between `σ`-fixed elements descends to
   `σ.eqLocus (RingHom.id R)` when `σ ^ p = 1` and `∑ i ∈ range p, (σ ^ i) e = 1`.
-* `RingHom.restrictEqLocus`, `RingHom.coe_restrictEqLocus`: restriction of a commuting ring
-  endomorphism `ρ` to `θ.eqLocus (RingHom.id R)`.
 * `MulSemiringAction.algebraMapEqLocus`: when a group action on a `k`-algebra `R` commutes with
   `k`, the structure map `algebraMap k R` lands in the fixed subring of every group element.
 -/
@@ -98,25 +96,6 @@ theorem dvd_eqLocus_of_coe_dvd {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e 
 end CommRing
 
 end TauCeti
-
-namespace RingHom
-
-/-- Restriction of a ring endomorphism `ρ` to the fixed subring `θ.eqLocus (RingHom.id R)` of a
-commuting endomorphism `θ`. -/
-def restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* R}
-    (h_comm : θ.comp ρ = ρ.comp θ) :
-    θ.eqLocus (RingHom.id R) →+* θ.eqLocus (RingHom.id R) :=
-  ρ.restrict (θ.eqLocus (RingHom.id R)) (θ.eqLocus (RingHom.id R)) fun x (hx : θ x = x) ↦
-    (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
-
-/-- Coercion of `ρ.restrictEqLocus h_comm x` to `R` is `ρ x`. -/
-@[simp]
-theorem coe_restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* R}
-    (h_comm : θ.comp ρ = ρ.comp θ) (x : θ.eqLocus (RingHom.id R)) :
-    (ρ.restrictEqLocus h_comm x : R) = ρ x :=
-  RingHom.coe_restrict_apply _ _ _ _ x
-
-end RingHom
 
 namespace MulSemiringAction
 

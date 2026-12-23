@@ -23,7 +23,7 @@ this description cannot see.
   (`TauCeti.HasStandardKernel.unique`). Testing `T` on `1_{B(y, r)} e` for a vector `e ≠ 0` gives
   equal averages of `K x ·` and `K' x ·` over `B(y, r)` at almost every `x` near a point `x₀ ≠ y`,
   and both kernels are continuous off the diagonal
-  (`TauCeti.HasStandardKernel.continuousOn_uncurry`).
+  (`TauCeti.IsStandardKernel.continuousOn_uncurry`).
 * **The kernel determines the operator up to a bounded multiplication operator.** An operator
   that agrees with `T` off the support of its argument has the same standard kernel
   (`TauCeti.HasStandardKernel.of_forall_ae_eq`); in particular so does `T + M_a` for the

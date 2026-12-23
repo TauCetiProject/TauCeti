@@ -213,6 +213,40 @@ theorem restrictScalarsEquiv_pullbackComp_inv_app_apply (g : C(B', B'')) (f : C(
     DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_comp R g f hg hf).symm,
     DGRightModuleCat.restrictScalarsCompApp_inv_apply]
 
+/-- `TauCeti.DGLocalSystem.pullbackComp` with the identity as the outer map: the identification
+`(id ∘ f)^* M ≅ f^* id^* M` is the pullback along `f` of `M ≅ id^* M`. -/
+theorem pullbackComp_id_left_hom_app (f : C(B, B')) (hf : f b = b')
+    (M : DGLocalSystem.{uM} B' b' R) :
+    (pullbackComp R (.id B') f (ContinuousMap.id_apply b') hf).hom.app M =
+      (pullback R f hf).map ((pullbackId R).inv.app M) := by
+  -- `erw`: `(id ∘ f)^* M` is `f^* M` only up to unfolding `ContinuousMap.comp`.
+  erw [← cancel_epi ((pullbackComp R (.id B') f (ContinuousMap.id_apply b') hf).inv.app M),
+    Iso.inv_hom_id_app]
+  ext x
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B') (ContinuousMap.id_apply b'))
+    M).injective
+  erw [DGRightModuleCat.comp_apply, DGRightModuleCat.restrictScalars_map_apply,
+    restrictScalarsEquiv_pullbackId_inv_app_apply, DGRightModuleCat.id_apply]
+  exact (restrictScalarsEquiv_pullbackComp_inv_app_apply R (.id B') f _ hf M x).symm
+
+/-- `TauCeti.DGLocalSystem.pullbackComp` with the identity as the inner map: the identification
+`(g ∘ id)^* M ≅ id^* g^* M` is the identification `g^* M ≅ id^* g^* M`. -/
+theorem pullbackComp_id_right_hom_app (g : C(B, B')) (hg : g b = b')
+    (M : DGLocalSystem.{uM} B' b' R) :
+    (pullbackComp R g (.id B) hg (ContinuousMap.id_apply b)).hom.app M =
+      (pullbackId R).inv.app ((pullback R g hg).obj M) := by
+  -- `erw`: `(g ∘ id)^* M` is `g^* M` only up to unfolding `ContinuousMap.comp`.
+  erw [← cancel_epi ((pullbackComp R g (.id B) hg (ContinuousMap.id_apply b)).inv.app M),
+    Iso.inv_hom_id_app]
+  ext x
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B)
+    (ContinuousMap.id_apply b)) _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) M).injective
+  erw [DGRightModuleCat.comp_apply, restrictScalarsEquiv_pullbackId_inv_app_apply,
+    DGRightModuleCat.id_apply]
+  exact (restrictScalarsEquiv_pullbackComp_inv_app_apply R g (.id B) hg _ M x).symm
+
 end DGLocalSystem
 
 section Family

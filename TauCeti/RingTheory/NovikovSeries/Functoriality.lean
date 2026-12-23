@@ -172,7 +172,7 @@ private theorem coeff_convolution_map_eq_sum (ρ : V →+ V') (σ : W →+ W') (
         (fun u' hu' => mem_filter.2 ⟨mem_image.2 ⟨(p₀.1, u'),
           (hT _).2 ⟨by rw [hu'.2]; exact hp₀h', hv₀, mem_support.1 hu'.1⟩, rfl⟩, hu'.2⟩)
         fun u' hu' => (mem_filter.1 hu').2]
-    simp only [map_sum, AddMonoidHom.finsetSum_apply]
+    simp only [map_sum, sum_apply]
     rw [sum_comm, ← sum_product']
     refine sum_congr (Finset.ext fun p => ?_) fun _ _ => rfl
     simp only [mem_product, mem_filter, mem_image, Prod.mk.injEq]

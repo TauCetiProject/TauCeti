@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Different.Hilbert
 public import TauCeti.NumberTheory.LocalField.Different.Trace
 public import TauCeti.NumberTheory.LocalField.Herbrand.Basic
+import TauCeti.NumberTheory.LocalField.Herbrand.Bounds
 
 /-!
 # The trace below the Herbrand shift
@@ -18,12 +19,20 @@ identity `#G_1 + ⋯ + #G_m = n · #G_0`, gives
 
 `e(L/K) (n + 1) ≤ ψℕ_{L/K}(n) + 1 + d(L/K)`.
 
+If the upper ramification group at `n` is trivial, this inequality is an equality.
 The trace formula for powers of the maximal ideal then bounds the integral trace below the
 Herbrand shift. This is the trace input to the Herbrand-shifted norm inclusion in
 `TauCeti.NumberTheory.LocalField.Norm.Herbrand`.
 
 ## Main results
 
+* `TauCeti.ramificationIndex_mul_succ_le_psiNat_add_one_add_differentExponent`:
+  Serre’s inequality comparing the different exponent with the integral inverse Herbrand value.
+* `TauCeti.differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot` determines
+  the different exponent at an integral upper cutoff with trivial ramification group.
+* `TauCeti.differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGroup_eq_bot`
+  bounds the different exponent by the corresponding ramification index times the successor
+  of the upper depth.
 * `TauCeti.intTrace_mem_maximalIdeal_pow_succ_of_mem_psiNat`: the integral trace carries
   `𝓂[L] ^ (ψℕ_{L/K}(n) + 1)` into `𝓂[K] ^ (n + 1)`.
 * `TauCeti.trace_mem_maximalIdeal_pow_succ`: when `[L : K] ≥ 2` and `G_{v+1} = Gal(L/K)`,
@@ -48,34 +57,38 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
   [IsGalois K L]
 
-/-- `e(L/K) (n + 1) ≤ ψℕ_{L/K}(n) + 1 + d(L/K)`: Hilbert's formula, truncated at `ψℕ_{L/K}(n)`,
-together with `#G_1 + ⋯ + #G_m = n · #G_0` for `m = ψℕ_{L/K}(n)`. -/
-private theorem ramificationIndex_mul_succ_le (n : ℕ) :
+/-- If the upper ramification group is trivial at an integral depth `n`, the different
+exponent `d`, relative ramification index `e` and inverse Herbrand value `ψ(n)` satisfy
+`d + ψ(n) + 1 = e * (n + 1)`. -/
+theorem differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot {n : ℕ}
+    (h : upperRamificationGroup K L ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    differentExponent K L + (psiNat K L n + 1) = ramificationIndex K L * (n + 1) := by
+  rw [upperRamificationGroup_natCast] at h
+  have hsucc : lowerRamificationGroup K L (psiNat K L n + 1 : ℕ) = ⊥ := by
+    apply eq_bot_iff.mpr
+    rw [← h]
+    apply lowerRamificationGroup_antitone
+    exact_mod_cast Nat.le_succ (psiNat K L n)
+  rw [differentExponent_eq_sum_range_lowerRamificationGroup K L hsucc]
+  exact sum_range_card_lowerRamificationGroup_sub_one_add_psiNat_add_one_eq n
+
+/-- At an integral upper depth where the ramification group is trivial, the different
+exponent is bounded by the ramification index times the successor of that depth. -/
+theorem differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGroup_eq_bot {n : ℕ}
+    (h : upperRamificationGroup K L ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    differentExponent K L ≤ ramificationIndex K L * (n + 1) := by
+  have heq := differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot h
+  omega
+
+/-- For every natural number `n`, the ramification index, inverse Herbrand depth, and different
+exponent satisfy `e(L/K) (n + 1) ≤ ψℕ_{L/K}(n) + 1 + d(L/K)`
+(Serre, *Local Fields*, Chapter V, §3). -/
+theorem ramificationIndex_mul_succ_le_psiNat_add_one_add_differentExponent (n : ℕ) :
     ramificationIndex K L * (n + 1) ≤ psiNat K L n + 1 + differentExponent K L := by
-  set m := psiNat K L n
-  set g : ℕ → ℕ := fun i ↦ Nat.card (lowerRamificationGroup K L i)
-  have hg : ∀ i, 1 ≤ g i := fun i ↦ Nat.card_pos
-  -- `#G_0 + #G_1 + ⋯ + #G_m = (n + 1) e(L/K)`.
-  have hsum : ∑ i ∈ Finset.range (m + 1), g i = ramificationIndex K L * (n + 1) := by
-    have h : ∑ i ∈ Finset.range m, g (i + 1) = n * g 0 := by
-      have h₀ := (psiNat_eq_iff K L).1 (rfl : psiNat K L n = m)
-      rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-        at h₀
-      simp only [g, Nat.cast_zero, ← h₀]
-      exact Finset.sum_congr rfl fun i _ ↦ by rw [Nat.add_comm i 1]
-    rw [Finset.sum_range_succ', h, ← natCard_lowerRamificationGroup_zero K L]
-    simp only [g, Nat.cast_zero]
-    ring
-  -- Hilbert's formula, truncated at `m`: `∑_{i ≤ m} (#G_i - 1) ≤ d(L/K)`.
-  have htrunc : ∑ i ∈ Finset.range (m + 1), (g i - 1) ≤ differentExponent K L :=
-    sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent K L (m + 1)
-  have hsub : ∑ i ∈ Finset.range (m + 1), (g i - 1) + (m + 1) =
-      ∑ i ∈ Finset.range (m + 1), g i := by
-    calc ∑ i ∈ Finset.range (m + 1), (g i - 1) + (m + 1)
-        = ∑ i ∈ Finset.range (m + 1), (g i - 1 + 1) := by
-          rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one]
-      _ = ∑ i ∈ Finset.range (m + 1), g i :=
-          Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hg i)
+  have hsum := sum_range_card_lowerRamificationGroup_sub_one_add_psiNat_add_one_eq
+    (K := K) (L := L) n
+  have htrunc := sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent K L
+    (psiNat K L n + 1)
   omega
 
 /-- **The trace below the Herbrand shift.** In a finite Galois extension `L/K` of nonarchimedean
@@ -83,7 +96,8 @@ local fields, the integral trace carries `𝓂[L] ^ (ψℕ_{L/K}(n) + 1)` into `
 theorem intTrace_mem_maximalIdeal_pow_succ_of_mem_psiNat {n : ℕ} {x : 𝒪[L]}
     (hx : x ∈ 𝓂[L] ^ (psiNat K L n + 1)) :
     Algebra.intTrace 𝒪[K] 𝒪[L] x ∈ 𝓂[K] ^ (n + 1) :=
-  intTrace_mem_maximalIdeal_pow_of_mem hx (ramificationIndex_mul_succ_le n)
+  intTrace_mem_maximalIdeal_pow_of_mem hx
+    (ramificationIndex_mul_succ_le_psiNat_add_one_add_differentExponent n)
 
 /-- If `[L : K] ≥ 2` and `G_{v+1} = Gal(L/K)`, the trace carries `𝓂[L] ^ v` into
 `𝓂[K] ^ (v + 1)`: Hilbert's formula, truncated at `v + 1`, gives

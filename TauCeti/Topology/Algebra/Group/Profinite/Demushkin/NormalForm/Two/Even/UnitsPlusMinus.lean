@@ -126,7 +126,7 @@ theorem gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo {q : ℕ} (
     rw [hσ _ (by omega) (by omega), hσ _ (by omega) (by omega)]
   rw [Finset.sum_congr rfl hrest]
   simp only [Nat.mul_zero, Nat.zero_add, Nat.mul_one, hσ₁, hσ₂, gradedMkZero_mul,
-    hσ 0 (by omega) (by omega), hσ 3 (by omega) (by omega), map_add, AddMonoidHom.add_apply]
+    hσ 0 (by omega) (by omega), hσ 3 (by omega) (by omega), map_add, add_apply]
   have hkey := (isProP_freeProP p (Fin n)).gradedBracket_gradedMkZero_padicPow_neg_add p
     (freeProPGen p n 0) (freeProPGen p n 3) c
   rw [show ∀ S A B C D : gradedPiece p (freeProP p (Fin n)) (0 + 0 + 1),
