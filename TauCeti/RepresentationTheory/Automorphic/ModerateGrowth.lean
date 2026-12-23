@@ -36,11 +36,13 @@ section Norm
 variable [Norm V] {H H' : X → ℝ} {F : Y → ℝ} {f : X → V} {n m : ℝ}
 
 /-- A bound by a nonnegative multiple of the `n`-th power of `H`. -/
+@[expose]
 def HasModerateGrowthOfOrder (H : X → ℝ) (n : ℝ) (f : X → V) : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * H x ^ n
 
 /-- A function has moderate growth with respect to `H` if it satisfies a global
 polynomial bound in `H` with some nonnegative real exponent. -/
+@[expose]
 def HasModerateGrowth (H : X → ℝ) (f : X → V) : Prop :=
   ∃ n : ℝ, 0 ≤ n ∧ HasModerateGrowthOfOrder H n f
 
