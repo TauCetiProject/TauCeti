@@ -17,7 +17,8 @@ definite unitary group of rank `n` to forms on a definite unitary group of large
 `κ v h` is the number of columns of height `h` at the infinite place `v`, and `e v` the power of the
 determinant. If `c ≤ e`, the weight of the lift is `(κ', a)`, where `κ'` agrees with `κ` below
 height `n`, is `e - c` at height `n`, and `0` above: in terms of highest weights, `(λ₁, …, λ_n)`
-goes to `(λ₁ - c + a, …, λ_n - c + a, a, …, a)`. Section 7.1 uses `a = 0`.
+goes to `(λ₁ - c + a, …, λ_n - c + a, a, …, a)`.
+For `a = 0` this is `(λ₁ - c, …, λ_n - c, 0, …, 0)`.
 
 ## Main results
 

@@ -29,16 +29,6 @@ public section
 open NumberField NumberField.InfinitePlace NumberField.InfinitePlace.Completion
   NumberField.IsCMField
 
-namespace NumberField.InfinitePlace
-
-/-- Every complex embedding is the chosen embedding of an infinite place or its conjugate. -/
-theorem exists_eq_embedding_or_conjugate {E : Type*} [Field E] (τ : E →+* ℂ) :
-    ∃ w : InfinitePlace E, τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
-  ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
-    rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
-
-end NumberField.InfinitePlace
-
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
