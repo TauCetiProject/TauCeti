@@ -19,19 +19,20 @@ import TauCeti.RingTheory.Ideal.Operations
 # Faithfulness, surjectivity and bijectivity on fibres
 
 For a prime `p` of a commutative ring `R`, the fibre of an `R`-module `M` at `p` is
-`κ(p) ⊗[R] M`, with `κ(p)` the residue field. A linear map into a finite module is surjective iff
-it is surjective on every fibre: the cokernel is finite with zero fibres, so it vanishes by
-Nakayama's lemma (`Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct`,
+`κ(p) ⊗[R] M`, with `κ(p)` the residue field. A linear map with finite cokernel is surjective iff
+it is surjective on every fibre: the cokernel has zero fibres, so it vanishes by Nakayama's
+lemma (`Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct`,
 `LinearMap.surjective_iff_forall_surjective_lTensor_residueField`). More generally, the residue
 fields can be replaced by any family of modules `P i` such that every maximal ideal `m` satisfies
 `m • P i ≠ P i` for some `i` (`Module.subsingleton_iff_forall_subsingleton_tensorProduct`,
 `LinearMap.surjective_iff_forall_surjective_lTensor`).
 
-If moreover the target is projective, the same holds for bijectivity
-(`LinearMap.bijective_iff_forall_bijective_lTensor_residueField`): a surjection onto a projective
-module splits, so its kernel is a finite direct summand of the source whose fibres are the kernels
-of the fibre maps. Thus a map between finite projective modules, for instance a bilinear pairing
-read as a map into the dual, is an isomorphism exactly when it is one at every point of
+Bijectivity is detected only on the fibres at all primes, and under more hypotheses: a linear map
+from a finite module to a finite projective module is bijective iff it is bijective on every fibre
+(`LinearMap.bijective_iff_forall_bijective_lTensor_residueField`). Indeed, a surjection onto a
+projective module splits, so its kernel is a finite direct summand of the source whose fibres are
+the kernels of the fibre maps. Thus a map between finite projective modules, for instance a bilinear
+pairing read as a map into the dual, is an isomorphism exactly when it is one at every point of
 `Spec R`. In particular a surjection from a finite module onto a projective module is bijective
 when each fibre of its source has dimension at most the corresponding fibre of its target
 (`LinearMap.bijective_of_surjective_of_forall_finrank_residueField_le`).
@@ -131,11 +132,12 @@ namespace LinearMap
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
 /-- **Surjectivity is detected by a family of tensor products.** Let `P i` be `R`-modules such that
-every maximal ideal `m` of `R` satisfies `m • P i ≠ P i` for some `i`. Then a linear map `f` into a
-finite module is surjective iff `P i ⊗ f` is surjective for all `i`. -/
+every maximal ideal `m` of `R` satisfies `m • P i ≠ P i` for some `i`. Then a linear map `f` with
+finite cokernel is surjective iff `P i ⊗ f` is surjective for all `i`. -/
 theorem surjective_iff_forall_surjective_lTensor {ι : Type*} {P : ι → Type*}
-    [∀ i, AddCommGroup (P i)] [∀ i, Module R (P i)] [Module.Finite R N]
-    (hP : ∀ m : Ideal R, m.IsMaximal → ∃ i, m • (⊤ : Submodule R (P i)) ≠ ⊤) (f : M →ₗ[R] N) :
+    [∀ i, AddCommGroup (P i)] [∀ i, Module R (P i)]
+    (hP : ∀ m : Ideal R, m.IsMaximal → ∃ i, m • (⊤ : Submodule R (P i)) ≠ ⊤) (f : M →ₗ[R] N)
+    [Module.Finite R (N ⧸ range f)] :
     Function.Surjective f ↔ ∀ i, Function.Surjective (f.lTensor (P i)) := by
   rw [← range_eq_top, ← Submodule.Quotient.subsingleton_iff,
     Module.subsingleton_iff_forall_subsingleton_tensorProduct hP]
@@ -143,10 +145,10 @@ theorem surjective_iff_forall_surjective_lTensor {ι : Type*} {P : ι → Type*}
   rw [← range_eq_top, ← Submodule.Quotient.subsingleton_iff]
   exact (lTensor.equiv (P i) f.exact_map_mkQ_range (range f).mkQ_surjective).symm.subsingleton_congr
 
-/-- A linear map into a finite module is surjective iff it is surjective on the fibre at every
+/-- A linear map with finite cokernel is surjective iff it is surjective on the fibre at every
 prime. -/
-theorem surjective_iff_forall_surjective_lTensor_residueField [Module.Finite R N]
-    (f : M →ₗ[R] N) :
+theorem surjective_iff_forall_surjective_lTensor_residueField (f : M →ₗ[R] N)
+    [Module.Finite R (N ⧸ range f)] :
     Function.Surjective f ↔
       ∀ p : PrimeSpectrum R, Function.Surjective (f.lTensor p.asIdeal.ResidueField) :=
   surjective_iff_forall_surjective_lTensor (fun m hm ↦
