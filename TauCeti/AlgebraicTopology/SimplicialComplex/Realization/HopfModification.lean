@@ -883,7 +883,7 @@ private theorem localDegree_openSimplexChart_hopfModification
   have hcomp := TauCeti.HomologicalOrientation.localDegree_comp_of_preimage_eq_singleton
     (o.comap V.isOpenEmbedding') o o hn hn hn (G.comp incl) hA
   rw [hAc, hindex, one_mul] at hcomp
-  rw [hhA, hcomp, ← (o.comap W.isOpenEmbedding').localDegree_comap_comp o hn hn hincl G hfib,
+  rw [hhA, hcomp, ← (o.comap W.isOpenEmbedding').localDegree_comap o hn hn hincl G hfib,
     TauCeti.HomologicalOrientation.comap_comap_of_comp_eq _ _ hincl V.isOpenEmbedding' rfl]
 
 omit hV hh in

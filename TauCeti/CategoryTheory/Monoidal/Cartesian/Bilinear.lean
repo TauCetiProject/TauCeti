@@ -42,8 +42,9 @@ sets, this transports alternating and skew-symmetric pairings of group objects.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.isAlternating_iff`: alternation is the single identity
-  `lift (𝟙 A) (𝟙 A) ≫ e = 1` for the universal point.
+* `TauCeti.CategoryTheory.isBilinear_iff`, `TauCeti.CategoryTheory.isAlternating_iff` and
+  `TauCeti.CategoryTheory.isSkewSymmetric_iff`: bilinearity, alternation and skew symmetry reduce
+  to identities on the universal points.
 * `TauCeti.CategoryTheory.IsAlternating.isSkewSymmetric`: a bilinear alternating morphism is
   skew-symmetric.
 * `TauCeti.CategoryTheory.IsBilinear.map`, `TauCeti.CategoryTheory.IsAlternating.map` and
@@ -80,6 +81,23 @@ structure IsBilinear [MonObj A] [MonObj B] (e : A ⊗ B ⟶ M) : Prop where
   /-- Multiplicativity in the second variable. -/
   lift_mul_right {T : C} (a : T ⟶ A) (b b' : T ⟶ B) :
     lift a (b * b') ≫ e = (lift a b ≫ e) * (lift a b' ≫ e)
+
+/-- Bilinearity is a pair of identities on the universal triples over `(A ⊗ A) ⊗ B` and
+`A ⊗ (B ⊗ B)`: multiplying in either variable before applying `e` agrees with the pointwise
+product of applying `e` to each projection. -/
+theorem isBilinear_iff [MonObj A] [MonObj B] {e : A ⊗ B ⟶ M} :
+    IsBilinear e ↔
+      μ[A] ▷ B ≫ e = (fst A A ▷ B ≫ e) * (snd A A ▷ B ≫ e) ∧
+      A ◁ μ[B] ≫ e = (A ◁ fst B B ≫ e) * (A ◁ snd B B ≫ e) := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ ⟨fun a a' b ↦ ?_, fun a b b' ↦ ?_⟩⟩
+  · simpa only [← MonObj.comp_mul, ← MonObj.mul_eq_mul, ← lift_whiskerRight, lift_fst_snd,
+      Category.id_comp] using
+      h.lift_mul_left (fst (A ⊗ A) B ≫ fst A A) (fst (A ⊗ A) B ≫ snd A A) (snd (A ⊗ A) B)
+  · simpa only [← MonObj.comp_mul, ← MonObj.mul_eq_mul, ← lift_whiskerLeft, lift_fst_snd,
+      Category.id_comp] using
+      h.lift_mul_right (fst A (B ⊗ B)) (snd A (B ⊗ B) ≫ fst B B) (snd A (B ⊗ B) ≫ snd B B)
+  · simpa [MonObj.comp_mul, ← Hom.mul_def] using lift (lift a a') b ≫= h₁
+  · simpa [MonObj.comp_mul, ← Hom.mul_def] using lift a (lift b b') ≫= h₂
 
 /-- A morphism `e : A ⊗ A ⟶ M` into a monoid object is *alternating* if it is trivial on the
 diagonal: `lift a a ≫ e = 1` for every `T`-valued point `a` of `A`. -/
@@ -194,45 +212,35 @@ end Skew
 
 section Functor
 
-variable (F : C ⥤ D) [F.Monoidal] {A B M : C} [MonObj M]
+variable (F : C ⥤ D) [F.Monoidal] {A B M : C}
 
 /-- A monoidal functor between cartesian monoidal categories preserves bilinear morphisms: if
 `e : A ⊗ B ⟶ M` is bilinear, so is `μ F A B ≫ F.map e : F.obj A ⊗ F.obj B ⟶ F.obj M`. -/
-theorem IsBilinear.map [MonObj A] [MonObj B] {e : A ⊗ B ⟶ M} (h : IsBilinear e) :
+theorem IsBilinear.map [MonObj M] [MonObj A] [MonObj B] {e : A ⊗ B ⟶ M} (h : IsBilinear e) :
     IsBilinear (Functor.LaxMonoidal.μ F A B ≫ F.map e) := by
-  -- Every triple of points of `F.obj A`, `F.obj A`, `F.obj B` (resp. `F.obj A`, `F.obj B`,
-  -- `F.obj B`) is the image under `F` of the universal triple on `A ⊗ (A ⊗ B)` (resp.
-  -- `A ⊗ (B ⊗ B)`), precomposed with a point of the image of that product.
+  rw [isBilinear_iff] at h ⊢
   constructor
-  · intro T a a' b
-    let c : T ⟶ F.obj (A ⊗ (A ⊗ B)) :=
-      lift a (lift a' b ≫ Functor.LaxMonoidal.μ F A B) ≫ Functor.LaxMonoidal.μ F _ _
-    have key := congrArg F.map
-      (h.lift_mul_left (fst A (A ⊗ B)) (snd _ _ ≫ fst A B) (snd _ _ ≫ snd A B))
-    simp only [Functor.map_comp, F.map_mul, ← Functor.Monoidal.lift_μ] at key
-    simpa only [c, Category.assoc, MonObj.comp_mul, comp_lift_assoc, Functor.Monoidal.μ_fst,
-      Functor.Monoidal.μ_snd_assoc, Functor.Monoidal.μ_snd, lift_fst, lift_snd_assoc, lift_snd]
-      using c ≫= key
-  · intro T a b b'
-    let c : T ⟶ F.obj (A ⊗ (B ⊗ B)) :=
-      lift a (lift b b' ≫ Functor.LaxMonoidal.μ F B B) ≫ Functor.LaxMonoidal.μ F _ _
-    have key := congrArg F.map
-      (h.lift_mul_right (fst A (B ⊗ B)) (snd _ _ ≫ fst B B) (snd _ _ ≫ snd B B))
-    simp only [Functor.map_comp, F.map_mul, ← Functor.Monoidal.lift_μ] at key
-    simpa only [c, Category.assoc, MonObj.comp_mul, comp_lift_assoc, Functor.Monoidal.μ_fst,
-      Functor.Monoidal.μ_snd_assoc, Functor.Monoidal.μ_snd, lift_fst, lift_snd_assoc, lift_snd]
-      using c ≫= key
+  · rw [← Functor.Monoidal.μ_fst, ← Functor.Monoidal.μ_snd]
+    simpa [F.map_mul, MonObj.comp_mul, comp_whiskerRight,
+      -Functor.Monoidal.μ_fst, -Functor.Monoidal.μ_snd] using
+      (Functor.LaxMonoidal.μ F A A ▷ F.obj B ≫ Functor.LaxMonoidal.μ F (A ⊗ A) B) ≫=
+        congrArg F.map h.1
+  · rw [← Functor.Monoidal.μ_fst, ← Functor.Monoidal.μ_snd]
+    simpa [F.map_mul, MonObj.comp_mul, MonoidalCategory.whiskerLeft_comp,
+      -Functor.Monoidal.μ_fst, -Functor.Monoidal.μ_snd] using
+      (F.obj A ◁ Functor.LaxMonoidal.μ F B B ≫ Functor.LaxMonoidal.μ F A (B ⊗ B)) ≫=
+        congrArg F.map h.2
 
 /-- A monoidal functor between cartesian monoidal categories preserves alternating morphisms: if
 `e : A ⊗ A ⟶ M` is alternating, so is `μ F A A ≫ F.map e`. -/
-theorem IsAlternating.map {e : A ⊗ A ⟶ M} (h : IsAlternating e) :
+theorem IsAlternating.map [MonObj M] {e : A ⊗ A ⟶ M} (h : IsAlternating e) :
     IsAlternating (Functor.LaxMonoidal.μ F A A ≫ F.map e) := by
   rw [isAlternating_iff] at h ⊢
   rw [← F.map_id, Functor.Monoidal.lift_μ_assoc, ← F.map_comp, h, F.map_one]
 
 /-- A monoidal functor between cartesian monoidal categories preserves skew-symmetric morphisms:
 if `e : A ⊗ A ⟶ M` is skew-symmetric, so is `μ F A A ≫ F.map e`. -/
-theorem IsSkewSymmetric.map {A M : C} [GrpObj M] {e : A ⊗ A ⟶ M} (h : IsSkewSymmetric e) :
+theorem IsSkewSymmetric.map [GrpObj M] {e : A ⊗ A ⟶ M} (h : IsSkewSymmetric e) :
     IsSkewSymmetric (Functor.LaxMonoidal.μ F A A ≫ F.map e) := by
   rw [isSkewSymmetric_iff] at h ⊢
   have hswap : lift (snd (F.obj A) (F.obj A)) (fst (F.obj A) (F.obj A)) ≫
@@ -252,11 +260,11 @@ open TauCeti.CategoryTheory
 
 variable {C : Type u₁} [Category.{v₁} C] [CartesianMonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [CartesianMonoidalCategory D]
-  {F : C ⥤ D} [F.Monoidal] {A B M : C} [MonObj M]
+  {F : C ⥤ D} [F.Monoidal] {A B M : C}
 
 /-- A faithful monoidal functor between cartesian monoidal categories reflects bilinear
 morphisms. -/
-theorem isBilinear_map_iff [F.Faithful] [MonObj A] [MonObj B] {e : A ⊗ B ⟶ M} :
+theorem isBilinear_map_iff [F.Faithful] [MonObj M] [MonObj A] [MonObj B] {e : A ⊗ B ⟶ M} :
     IsBilinear (Functor.LaxMonoidal.μ F A B ≫ F.map e) ↔ IsBilinear e := by
   refine ⟨fun h ↦ ⟨fun a a' b ↦ F.map_injective ?_, fun a b b' ↦ F.map_injective ?_⟩,
     fun h ↦ h.map F⟩
@@ -267,7 +275,7 @@ theorem isBilinear_map_iff [F.Faithful] [MonObj A] [MonObj B] {e : A ⊗ B ⟶ M
 
 /-- A faithful monoidal functor between cartesian monoidal categories reflects alternating
 morphisms. -/
-theorem isAlternating_map_iff [F.Faithful] {e : A ⊗ A ⟶ M} :
+theorem isAlternating_map_iff [F.Faithful] [MonObj M] {e : A ⊗ A ⟶ M} :
     IsAlternating (Functor.LaxMonoidal.μ F A A ≫ F.map e) ↔ IsAlternating e := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map F⟩
   rw [isAlternating_iff] at h ⊢
@@ -276,7 +284,7 @@ theorem isAlternating_map_iff [F.Faithful] {e : A ⊗ A ⟶ M} :
 
 /-- A faithful monoidal functor between cartesian monoidal categories reflects skew-symmetric
 morphisms. -/
-theorem isSkewSymmetric_map_iff [F.Faithful] {A M : C} [GrpObj M] {e : A ⊗ A ⟶ M} :
+theorem isSkewSymmetric_map_iff [F.Faithful] [GrpObj M] {e : A ⊗ A ⟶ M} :
     IsSkewSymmetric (Functor.LaxMonoidal.μ F A A ≫ F.map e) ↔ IsSkewSymmetric e := by
   refine ⟨fun h T a b ↦ F.map_injective ?_, fun h ↦ h.map F⟩
   simpa only [Functor.map_inv', F.map_comp, ← Functor.Monoidal.lift_μ_assoc] using

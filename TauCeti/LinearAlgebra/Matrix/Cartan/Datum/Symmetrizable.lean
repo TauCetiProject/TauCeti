@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
 
 /-!
 # Symmetrizable matrix data of Cartan data
@@ -60,6 +61,23 @@ lemma toSymmetrizableDatum_cartan : D.toSymmetrizableDatum.cartan = D.cartan := 
 @[simp]
 lemma toSymmetrizableDatum_symmetrizer :
     D.toSymmetrizableDatum.symmetrizer = D.symmetrizer := (rfl)
+
+/-- Pairing an integral combination of simple roots with `κ(ν) = Σ νⱼ dⱼ hⱼ` agrees with the
+symmetrized Cartan bilinear form on `(μ, ν)`. -/
+lemma pairing_linearCombination_root_degreeTorus (μ : ι →₀ ℤ) (ν : ι →₀ ℕ) :
+    D.pairing (Finsupp.linearCombination ℤ D.root μ) (D.degreeTorus ν) =
+      D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm μ
+        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) := by
+  induction μ using Finsupp.induction_linear with
+  | zero => simp
+  | add μ₁ μ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
+  | single i a =>
+    induction ν using Finsupp.induction_linear with
+    | zero => simp
+    | add ν₁ ν₂ h₁ h₂ => simp only [degreeTorus_add, map_add, h₁, h₂]
+    | single j n =>
+      simp [Finsupp.mapRange_single, D.pairing_root_simpleTorus,
+        SymmetrizableDatum.symmetrizedMatrix_apply]
 
 /-- A morphism of Cartan data preserves the underlying `SymmetrizableDatum`. -/
 lemma Hom.toSymmetrizableDatum_eq {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}

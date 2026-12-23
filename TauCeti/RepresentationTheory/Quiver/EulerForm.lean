@@ -15,6 +15,7 @@ public import TauCeti.Combinatorics.SimpleGraph.AdditiveFunction
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.RepresentationTheory.Quiver.FirstArrow
 public import TauCeti.RepresentationTheory.Quiver.LastArrow
+import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
@@ -413,7 +414,7 @@ public theorem titsForm_posDef_iff_posDef_graphCartanMatrix
     (h : ∀ i j : Q, Fintype.card (i ⟶ j) + Fintype.card (j ⟶ i) ≤ 1) :
     (titsForm Q).PosDef ↔ ((Quiver.underlyingGraph Q).graphCartanMatrix ℚ).PosDef := by
   rw [titsForm_posDef_iff_posDef_toMatrix, toMatrix_titsPolarForm_eq_graphCartanMatrix Q h,
-    ← Matrix.posDef_map_intCast_iff,
+    ← Matrix.posDef_map_intCast_iff (K := ℚ),
     ← SimpleGraph.graphCartanMatrix_map _ (Int.castRingHom ℚ), Int.coe_castRingHom]
 
 end TauCeti
