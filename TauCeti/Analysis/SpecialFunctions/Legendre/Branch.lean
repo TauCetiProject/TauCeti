@@ -26,10 +26,10 @@ bases and arguments, and the topology of `D` and `U`, are in `TauCeti.Analysis.C
 This file proves that the prefactors `((1 + z) / (1 - z))^s` and `(1 - z²)^s` are holomorphic on
 `D` and that `((z + 1) / (z - 1))^s` and `(z - 1)^s (z + 1)^s` are holomorphic on `U`, the
 logarithmic derivative `2 s / (1 - z²)` of `((1 + z) / (1 - z))^s` on `D` and of
-`((z + 1) / (z - 1))^s` on `U`, that the argument `(1 - z) / 2` lies in the cut plane
-`{w | 1 - w ∈ slitPlane}` of the hypergeometric function, and the branch identities between these
-powers: on all of `D` for `(1 - z²)^s` and `((1 + z) / (1 - z))^s`, on all of `U` for
-`((z + 1) / (z - 1))^s`, and on the right half-plane `0 < re z` for `(z² - 1)^s`.
+`((z + 1) / (z - 1))^s` off `[-1, 1]` (in particular on `U`), that the argument `(1 - z) / 2`
+lies in the cut plane `{w | 1 - w ∈ slitPlane}` of the hypergeometric function, and the branch
+identities between these powers: on all of `D` for `(1 - z²)^s` and `((1 + z) / (1 - z))^s`, on
+all of `U` for `((z + 1) / (z - 1))^s`, and on the right half-plane `0 < re z` for `(z² - 1)^s`.
 
 ## Main results
 
@@ -47,9 +47,9 @@ powers: on all of `D` for `(1 - z²)^s` and `((1 + z) / (1 - z))^s`, on all of `
   `Complex.differentiableOn_sub_one_cpow_mul_add_one_cpow`: the power prefactors are holomorphic on
   their domains.
 * `Complex.hasDerivAt_one_add_div_one_sub_cpow`, `Complex.hasDerivAt_add_one_div_sub_one_cpow`:
-  on `D`, respectively `U`, the powers `((1 + z) / (1 - z))^s` and `((z + 1) / (z - 1))^s` have
-  logarithmic derivative `2 s / (1 - z²)`; for `s = μ / 2` these are the prefactors of the
-  Legendre functions of the first kind.
+  on `D`, respectively off `[-1, 1]` (in particular on `U`), the powers `((1 + z) / (1 - z))^s`
+  and `((z + 1) / (z - 1))^s` have logarithmic derivative `2 s / (1 - z²)`; for `s = μ / 2` these
+  are the prefactors of the Legendre functions of the first kind.
 
 ## References
 
@@ -158,16 +158,16 @@ theorem differentiableOn_add_one_div_sub_one_cpow (s : ℂ) :
   exact (differentiableOn_id.add (differentiableOn_const 1)).div
     (differentiableOn_id.sub (differentiableOn_const 1)) fun z hz => slitPlane_ne_zero hz
 
-/-- On the cut plane `ℂ \ (-∞, 1]`, `((x + 1) / (x - 1))^s` has logarithmic derivative
+/-- Wherever `(x + 1) / (x - 1)` lies in the slit plane, that is for `x ∉ [-1, 1]` (in particular
+on the cut plane `ℂ \ (-∞, 1]`), `((x + 1) / (x - 1))^s` has logarithmic derivative
 `2 s / (1 - x²)`. For `s = μ / 2` this is the prefactor of the associated Legendre function of
 the first kind. -/
-theorem hasDerivAt_add_one_div_sub_one_cpow (s : ℂ) {x : ℂ} (hx : x - 1 ∈ slitPlane) :
+theorem hasDerivAt_add_one_div_sub_one_cpow (s : ℂ) {x : ℂ} (hx : (x + 1) / (x - 1) ∈ slitPlane) :
     HasDerivAt (fun y => ((y + 1) / (y - 1)) ^ s)
       (((x + 1) / (x - 1)) ^ s * (2 * s / (1 - x ^ 2))) x := by
-  have hx₁ := slitPlane_ne_zero hx
-  have hx₂ := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hx)
+  obtain ⟨hx₂, hx₁⟩ := div_ne_zero_iff.mp (slitPlane_ne_zero hx)
   have h := TauCeti.hasDerivAt_sub_div_sub_cpow (α := -1) (γ := 1) (a := s)
-    (by simpa only [sub_neg_eq_add] using add_one_div_sub_one_mem_slitPlane hx)
+    (by simpa only [sub_neg_eq_add] using hx)
   simp only [sub_neg_eq_add] at h
   refine h.congr_deriv ?_
   rw [show 1 - x ^ 2 = -((x - 1) * (x + 1)) by ring]

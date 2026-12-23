@@ -451,6 +451,7 @@ theorem associatedLegendreP_legendreEquation (ν μ : ℂ) {z : ℂ} (hz : z - 1
   -- Near `2` the equation follows from Gauss's equation for the hypergeometric series.
   exact legendreEquation_mul_regularizedGaussHypergeometric (by norm_num) (by norm_num)
     ((hU.eventually_mem h2).mono fun y hy =>
-      (hasDerivAt_add_one_div_sub_one_cpow (μ / 2) hy).congr_deriv (by ring))
+      (hasDerivAt_add_one_div_sub_one_cpow (μ / 2)
+        (add_one_div_sub_one_mem_slitPlane hy)).congr_deriv (by ring))
 
 end Complex
