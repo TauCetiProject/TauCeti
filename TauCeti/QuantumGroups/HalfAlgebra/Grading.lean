@@ -57,15 +57,28 @@ theorem freePairing_eq_zero_of_mem_wordSpan_of_ne {μ ν : I →₀ ℕ} (h : μ
   exact freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne χ
     (fun he => h (u.property.symm.trans (he.trans v.property)))
 
-variable (hχ : ∀ i j, χ i j = χ j i)
+/-- Every multidegree component of an element of Lusztig's radical belongs to the radical. -/
+theorem decompose_mem_halfRadical {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) (ν : I →₀ ℕ) :
+    (DirectSum.decompose 𝒯 x ν : FreeAlgebra R I) ∈ halfRadical χ :=
+  mem_halfRadical.2 fun y => ((freePairing χ).apply_decompose_left_eq_apply_decompose_right 𝒯
+    (fun _ _ h _ ha _ hb ↦ freePairing_eq_zero_of_mem_wordSpan_of_ne χ h ha hb) ν x y).trans
+    (mem_halfRadical.1 hx _)
 
 /-- Every multidegree component of an element of Lusztig's radical ideal belongs to the ideal. -/
-theorem isHomogeneous_halfIdeal : (halfIdeal χ hχ).IsHomogeneous 𝒯 := by
-  intro ν x hx
-  rw [mem_halfIdeal, mem_halfRadical] at hx ⊢
-  intro y
-  exact ((freePairing χ).apply_decompose_left_eq_apply_decompose_right 𝒯
-    (fun _ _ h _ ha _ hb ↦ freePairing_eq_zero_of_mem_wordSpan_of_ne χ h ha hb) ν x y).trans (hx _)
+theorem isHomogeneous_halfIdeal (hχ : ∀ i j, χ i j = χ j i) :
+    (halfIdeal χ hχ).IsHomogeneous 𝒯 := fun ν _ hx =>
+  (mem_halfIdeal χ hχ).2 (decompose_mem_halfRadical χ ((mem_halfIdeal χ hχ).1 hx) ν)
+
+/-- An additive map vanishing on the homogeneous elements of Lusztig's radical vanishes on the
+radical. -/
+theorem map_eq_zero_of_mem_halfRadical {M F : Type*} [AddCommMonoid M]
+    [FunLike F (FreeAlgebra R I) M] [AddMonoidHomClass F (FreeAlgebra R I) M] (φ : F)
+    (h : ∀ ν, ∀ x ∈ 𝒯 ν, x ∈ halfRadical χ → φ x = 0) {x : FreeAlgebra R I}
+    (hx : x ∈ halfRadical χ) : φ x = 0 := by
+  classical
+  rw [← DirectSum.sum_support_decompose 𝒯 x, map_sum]
+  exact Finset.sum_eq_zero fun ν _ =>
+    h ν _ (SetLike.coe_mem _) (decompose_mem_halfRadical χ hx ν)
 
 end FreePairing
 
@@ -90,6 +103,39 @@ theorem halfGenerator_mem_halfGradedPiece (i : I) :
     halfGenerator χ hχ i ∈ halfGradedPiece χ hχ (Finsupp.single i 1) := by
   rw [← halfMk_ι, halfMk_def, Ideal.Quotient.mkₐ_eq_mk]
   exact GradedAlgebra.mk_mem_quotientPiece 𝒯 (halfIdeal χ hχ) (mem_wordSpan_self (ι R) deg i)
+
+/-- Left multiplication by `θᵢ` shifts the multidegree projections. -/
+theorem proj_halfGenerator_mul (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) (ν + Finsupp.single i 1) (halfGenerator χ hχ i * x) =
+      halfGenerator χ hχ i * GradedAlgebra.proj (halfGradedPiece χ hχ) ν x := by
+  -- Mathlib has `IsCancelAdd` for finitely supported functions, but not the bundled class needed by
+  -- `DirectSum.coe_decompose_mul_add_of_left_mem`.
+  let _ : AddLeftCancelMonoid (I →₀ ℕ) := { add_left_cancel := fun _ _ _ => add_left_cancel }
+  rw [add_comm, GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
+    DirectSum.coe_decompose_mul_add_of_left_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]
+
+/-- Right multiplication by `θᵢ` shifts the multidegree projections. -/
+theorem proj_mul_halfGenerator (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) (ν + Finsupp.single i 1) (x * halfGenerator χ hχ i) =
+      GradedAlgebra.proj (halfGradedPiece χ hχ) ν x * halfGenerator χ hχ i := by
+  -- As above, Mathlib does not have the bundled class.
+  let _ : AddRightCancelMonoid (I →₀ ℕ) := { add_right_cancel := fun _ _ _ => add_right_cancel }
+  rw [GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
+    DirectSum.coe_decompose_mul_add_of_right_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]
+
+/-- A product `θᵢ x` has no component in a degree not involving `αᵢ`. -/
+theorem proj_halfGenerator_mul_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) ν (halfGenerator χ hχ i * x) = 0 := by
+  rw [GradedAlgebra.proj_apply]
+  exact DirectSum.coe_decompose_mul_of_left_mem_of_not_le _
+    (halfGenerator_mem_halfGradedPiece χ hχ i) (by simp [hν])
+
+/-- A product `x θᵢ` has no component in a degree not involving `αᵢ`. -/
+theorem proj_mul_halfGenerator_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) ν (x * halfGenerator χ hχ i) = 0 := by
+  rw [GradedAlgebra.proj_apply]
+  exact DirectSum.coe_decompose_mul_of_right_mem_of_not_le _
+    (halfGenerator_mem_halfGradedPiece χ hχ i) (by simp [hν])
 
 /-- The projection to the half algebra preserves the multidegree. -/
 def halfMkGraded : 𝒯 →ₐᵍ[R] halfGradedPiece χ hχ where

@@ -671,7 +671,7 @@ theorem twoGroupFundamental_isSolution (σ ρ z : ℂ) :
       simp [twoGroupFundamental]
     · simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
         ← Complex.exp_add]
-      ring
+      ring_nf
   · convert hasDerivAt_exp_const_mul (σ + 1) z using 1 <;>
       simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
   · convert hasDerivAt_exp_const_mul ρ z using 1 <;>

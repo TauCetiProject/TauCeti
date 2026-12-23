@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.MellinTransform
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Arsinh
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
@@ -39,9 +40,22 @@ decay `|K_ν(c)| ≤ (π / (2c))^{1/2} e^{(Re ν)² / (2c) − c}`, and the subs
 converges, so `ν ↦ K_ν(c)` is entire, and its `j`-th derivative inserts `(log u)^j` into the
 defining integral.
 
+Conjugating the order conjugates the kernel, so with `K_{−ν} = K_ν` the value `K_{ir}(c)` is real
+for real `r`. For a real order `σ`, pairing `t` with `−t` gives the even form
+`K_σ(c) = ½ ∫_ℝ cosh(σ t) e^{−c cosh t} dt`, whose weight grows with `|σ|`; hence
+`K_σ(c) ≤ K_τ(c)` when `|σ| ≤ |τ|`, and `K_σ(c) ≤ K_{1/2}(c) = (π / (2c))^{1/2} e^{−c}` when
+`|σ| ≤ 1/2`. Schläfli's integral is a Macdonald integral, which gives the form
+`K_ν(c) = ½ (c / 2)^{−ν} ∫₀^∞ s^{ν − 1} e^{−s − c² / (4s)} ds` (DLMF 10.32.10). From it the
+Mellin transform of `K_ν` is `∫₀^∞ K_ν(y) y^{s − 1} dy = 2^{s − 2} Γ((s + ν) / 2) Γ((s − ν) / 2)`
+for `|Re ν| < Re s` (DLMF 10.43.19), and for `Re ν > 0` the behaviour at `0` is
+`K_ν(c) ~ ½ Γ(ν) (c / 2)^{−ν}` (DLMF 10.30.2), since the Macdonald integral tends to Euler's
+integral for `Γ(ν)`.
+
 The kernel `K_ν(c)` at `c = 2π |n| y` is the Bessel factor of the nonconstant Fourier
-coefficients of the nonholomorphic Eisenstein series for `SL₂(ℤ)`. On the positive axis it agrees
-with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along `(−∞, 0]`.
+coefficients of the nonholomorphic Eisenstein series for `SL₂(ℤ)`, and of Maass forms; its
+Mellin transform produces the archimedean gamma factors of their `L`-functions. On the positive
+axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along
+`(−∞, 0]`.
 
 ## Main definitions
 
@@ -55,10 +69,16 @@ with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along
   `Complex.positiveAxisBesselK_eq_integral_cosh`: the Mellin form, the full-line form
   `½ ∫_ℝ e^{ν t} e^{−c cosh t} dt` and the cosh form (DLMF 10.32.9).
 * `Complex.positiveAxisBesselK_neg`: `K_{−ν}(c) = K_ν(c)` (DLMF 10.27.3).
+* `Complex.positiveAxisBesselK_eq_of_sq_eq`: `K_μ(c) = K_ν(c)` whenever `μ² = ν²`.
 * `Complex.positiveAxisBesselK_ofReal_eq_integral`, `Complex.im_positiveAxisBesselK_ofReal`,
   `Complex.re_positiveAxisBesselK_ofReal_pos`: `K_σ(c)` is real for real `σ`, and positive for
   `c > 0`.
 * `Complex.norm_positiveAxisBesselK_le`: `|K_ν(c)| ≤ K_{Re ν}(c)`.
+* `Complex.positiveAxisBesselK_conj`, `Complex.im_positiveAxisBesselK_ofReal_mul_I`:
+  `K_{conj ν}(c)` is the conjugate of `K_ν(c)`, and `K_{ir}(c)` is real for real `r`.
+* `Complex.re_positiveAxisBesselK_ofReal_le_of_abs_le`,
+  `Complex.re_positiveAxisBesselK_ofReal_le_sqrt_mul_exp`: `K_σ(c) ≤ K_τ(c)` for real orders
+  with `|σ| ≤ |τ|`, and `K_σ(c) ≤ (π / (2c))^{1/2} e^{−c}` for `|σ| ≤ 1/2`.
 * `Complex.norm_positiveAxisBesselK_le_sqrt_mul_exp`,
   `Complex.norm_positiveAxisBesselK_le_rpow_mul_exp`, `Complex.exists_norm_positiveAxisBesselK_le`:
   the decay `|K_ν(x)| ≤ C x^{−1/2} e^{−x}` for `x ≥ 1`, uniformly for `ν` with bounded real part.
@@ -69,6 +89,10 @@ with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along
   derivative is `½ ∫₀^∞ (log u)^j exp(−c (u + u⁻¹) / 2) exp(ν log u) du / u`.
 * `Complex.hasDerivAt_positiveAxisBesselK_arg`: `c ↦ K_ν(c)` has derivative
   `−(K_{ν+1}(c) + K_{ν−1}(c))/2` for `c ≠ 0` (DLMF 10.29.2).
+* `Complex.hasDerivAt_deriv_positiveAxisBesselK`: `K_ν′` has derivative
+  `−(K_{ν+1}′(c) + K_{ν−1}′(c))/2` at `c ≠ 0`.
+* `Complex.exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp`: `|K_ν(x)|` and `|K_ν′(x)|` are
+  at most `C e^{−x}` for `x ≥ 1`.
 * `Complex.positiveAxisBesselK_add_one_sub_sub_one`:
   `c (K_{ν+1}(c) − K_{ν−1}(c)) = 2νK_ν(c)` (DLMF 10.29.1).
 * `Complex.re_positiveAxisBesselK_add_one_sub_sub_one`: the real part of this recurrence
@@ -76,13 +100,18 @@ with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along
 * `Complex.positiveAxisBesselK_ode`: the modified Bessel equation in the real argument
   (DLMF 10.25.1) for arbitrary complex order at positive real arguments, and for the zero
   extension at nonpositive arguments.
+* `Complex.positiveAxisBesselK_eq_cpow_mul_integral`: the Macdonald form (DLMF 10.32.10).
+* `Complex.hasMellin_positiveAxisBesselK`: the Mellin transform
+  `2^{s − 2} Γ((s + ν) / 2) Γ((s − ν) / 2)` for `|Re ν| < Re s` (DLMF 10.43.19).
+* `Complex.tendsto_cpow_mul_positiveAxisBesselK_nhdsGT_zero`: `(c / 2)^ν K_ν(c) → Γ(ν) / 2` as
+  `c → 0⁺`, for `Re ν > 0` (DLMF 10.30.2).
 
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, equations 10.25.1, 10.27.3, 10.29.1,
-  10.29.2, 10.32.9, 10.32.10 and 10.39.2, <https://dlmf.nist.gov/10.25>,
-  <https://dlmf.nist.gov/10.27>, <https://dlmf.nist.gov/10.29>, <https://dlmf.nist.gov/10.32>,
-  <https://dlmf.nist.gov/10.39>.
+  10.29.2, 10.30.2, 10.32.9, 10.32.10, 10.39.2 and 10.43.19, <https://dlmf.nist.gov/10.25>,
+  <https://dlmf.nist.gov/10.27>, <https://dlmf.nist.gov/10.29>, <https://dlmf.nist.gov/10.30>,
+  <https://dlmf.nist.gov/10.32>, <https://dlmf.nist.gov/10.39>, <https://dlmf.nist.gov/10.43>.
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §§3.7, 6.22.
 -/
@@ -91,7 +120,7 @@ public section
 
 noncomputable section
 
-open Real Set MeasureTheory Filter Topology Asymptotics
+open Real Set MeasureTheory Filter Topology Asymptotics ComplexConjugate
 open Complex hiding exp continuous_exp
 
 namespace Complex
@@ -161,6 +190,14 @@ theorem positiveAxisBesselK_neg (ν : ℂ) (c : ℝ) :
     positiveAxisBesselK (-ν) c = positiveAxisBesselK ν c := by
   rw [positiveAxisBesselK_eq_mellin, positiveAxisBesselK_eq_mellin, ← mellin_comp_inv]
   simp only [inv_inv, add_comm]
+
+/-- Orders with equal squares give the same kernel: `K_μ(c) = K_ν(c)` whenever `μ² = ν²`, since
+then `μ = ±ν` and `K` is even in the order. -/
+theorem positiveAxisBesselK_eq_of_sq_eq {μ ν : ℂ} (h : μ ^ 2 = ν ^ 2) (c : ℝ) :
+    positiveAxisBesselK μ c = positiveAxisBesselK ν c := by
+  obtain rfl | rfl := sq_eq_sq_iff_eq_or_eq_neg.1 h
+  · rfl
+  · exact positiveAxisBesselK_neg ν c
 
 /-! ### The kernels `(log u)^j e^{−(c / 2)(u + u⁻¹)}` -/
 
@@ -253,6 +290,59 @@ theorem norm_positiveAxisBesselK_le (ν : ℂ) (c : ℝ) :
   · norm_num
   · refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
     simp [Complex.norm_exp]
+
+/-- **Conjugation of the order.** For real `c`, `K_{conj ν}(c)` is the complex conjugate of
+`K_ν(c)`. -/
+theorem positiveAxisBesselK_conj (ν : ℂ) (c : ℝ) :
+    positiveAxisBesselK (conj ν) c = conj (positiveAxisBesselK ν c) := by
+  rw [positiveAxisBesselK_eq_integral, positiveAxisBesselK_eq_integral, map_mul, ← integral_conj]
+  congr 1
+  · rw [map_div₀, map_one, map_ofNat]
+  · refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
+    simp only [map_mul, ← exp_conj, map_neg, conj_ofReal]
+
+/-- For real `r`, `K_{ir}(c)` is real: conjugation sends the order `ir` to `−ir`, and
+`K_{−ν} = K_ν`. -/
+@[simp]
+theorem im_positiveAxisBesselK_ofReal_mul_I (r c : ℝ) :
+    (positiveAxisBesselK (r * I) c).im = 0 := by
+  rw [← conj_eq_iff_im, ← positiveAxisBesselK_conj]
+  simp
+
+/-- For a real order `σ` and `c > 0`, `K_σ(c) = ½ ∫_ℝ cosh(σ t) e^{−c cosh t} dt`, by pairing `t`
+with `−t` in the full-line form. -/
+private lemma re_positiveAxisBesselK_ofReal_eq_integral_cosh (σ : ℝ) {c : ℝ} (hc : 0 < c) :
+    (positiveAxisBesselK σ c).re =
+      1 / 2 * ∫ t : ℝ, Real.cosh (σ * t) * Real.exp (-(c * Real.cosh t)) := by
+  have hK := positiveAxisBesselK_ofReal_eq_integral σ c
+  have hK' := positiveAxisBesselK_ofReal_eq_integral (-σ) c
+  rw [ofReal_neg, positiveAxisBesselK_neg, hK, ofReal_inj] at hK'
+  have hsum : (∫ t : ℝ, Real.exp (σ * t) * Real.exp (-(c * Real.cosh t))) +
+      ∫ t : ℝ, Real.exp (-σ * t) * Real.exp (-(c * Real.cosh t)) =
+      2 * ∫ t : ℝ, Real.cosh (σ * t) * Real.exp (-(c * Real.cosh t)) := by
+    rw [← integral_add (Real.integrable_exp_mul_mul_exp_neg_mul_cosh _ hc)
+      (Real.integrable_exp_mul_mul_exp_neg_mul_cosh _ hc), ← integral_const_mul]
+    refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
+    dsimp only
+    rw [Real.cosh_eq (σ * t)]
+    ring_nf
+  rw [hK, ofReal_re]
+  linarith
+
+/-- **Monotonicity in a real order.** For real orders with `|σ| ≤ |τ|`, `K_σ(c) ≤ K_τ(c)`: in the
+even form `½ ∫_ℝ cosh(σ t) e^{−c cosh t} dt` the weight `cosh(σ t)` increases with `|σ|`. -/
+theorem re_positiveAxisBesselK_ofReal_le_of_abs_le {σ τ : ℝ} (h : |σ| ≤ |τ|) (c : ℝ) :
+    (positiveAxisBesselK σ c).re ≤ (positiveAxisBesselK τ c).re := by
+  rcases le_or_gt c 0 with hc | hc
+  · simp [positiveAxisBesselK_of_nonpos _ hc]
+  rw [re_positiveAxisBesselK_ofReal_eq_integral_cosh σ hc,
+    re_positiveAxisBesselK_ofReal_eq_integral_cosh τ hc]
+  refine mul_le_mul_of_nonneg_left (integral_mono
+    (Real.integrable_cosh_mul_mul_exp_neg_mul_cosh σ hc)
+    (Real.integrable_cosh_mul_mul_exp_neg_mul_cosh τ hc) fun t ↦ ?_) one_half_pos.le
+  gcongr
+  rw [Real.cosh_le_cosh, abs_mul, abs_mul]
+  exact mul_le_mul_of_nonneg_right h (abs_nonneg t)
 
 /-- **Decay of the kernel.** `|K_ν(c)| ≤ (π / (2c))^{1/2} e^{(Re ν)² / (2c) − c}`: for `c > 0`,
 by `cosh t ≥ 1 + t² / 2`, the full-line form is dominated by a Gaussian integral. -/
@@ -350,23 +440,25 @@ theorem positiveAxisBesselK_one_half (c : ℝ) :
   · rw [positiveAxisBesselK_of_nonpos _ hc,
       Real.sqrt_eq_zero'.mpr (div_nonpos_of_nonneg_of_nonpos pi_pos.le (by linarith)), zero_mul,
       ofReal_zero]
-  -- `K_{±1/2}(c) = ½ I(±1/2)` with `I(σ) = ∫_ℝ e^{σ t} e^{−c cosh t} dt`
-  have hK := positiveAxisBesselK_ofReal_eq_integral (1 / 2) c
-  have hK' := positiveAxisBesselK_ofReal_eq_integral (-(1 / 2)) c
-  -- evenness makes `I(1/2) = I(−1/2)`, and `I(1/2) + I(−1/2) = 2 ∫_ℝ cosh(t / 2) e^{−c cosh t} dt`
-  rw [ofReal_neg, positiveAxisBesselK_neg, hK, ofReal_inj] at hK'
-  have hsum : (∫ t : ℝ, Real.exp (1 / 2 * t) * Real.exp (-(c * Real.cosh t))) +
-      ∫ t : ℝ, Real.exp (-(1 / 2) * t) * Real.exp (-(c * Real.cosh t)) =
-      2 * ∫ t : ℝ, Real.cosh (t / 2) * Real.exp (-(c * Real.cosh t)) := by
-    rw [← integral_add (Real.integrable_exp_mul_mul_exp_neg_mul_cosh _ hc)
-      (Real.integrable_exp_mul_mul_exp_neg_mul_cosh _ hc), ← integral_const_mul]
-    refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-    dsimp only
-    rw [Real.cosh_eq (t / 2)]
-    ring_nf
-  rw [integral_cosh_half_mul_exp_neg_mul_cosh c] at hsum
-  rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, hK, ofReal_inj]
-  linarith
+  -- the even form at `σ = 1/2`, with `cosh (1/2 · t) = cosh (t / 2)`
+  have hint : ∫ t : ℝ, Real.cosh (1 / 2 * t) * Real.exp (-(c * Real.cosh t)) =
+      2 * √(π / (2 * c)) * Real.exp (-c) := by
+    simpa only [one_div, inv_mul_eq_div] using integral_cosh_half_mul_exp_neg_mul_cosh c
+  have h := re_positiveAxisBesselK_ofReal_eq_integral_cosh (1 / 2) hc
+  rw [hint] at h
+  rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num]
+  apply Complex.ext
+  · rw [h, ofReal_re]
+    ring
+  · rw [im_positiveAxisBesselK_ofReal, ofReal_im]
+
+/-- **The bound by the half-integer order.** For a real order with `|σ| ≤ 1/2`,
+`K_σ(c) ≤ K_{1/2}(c) = (π / (2c))^{1/2} e^{−c}`. -/
+theorem re_positiveAxisBesselK_ofReal_le_sqrt_mul_exp {σ : ℝ} (hσ : |σ| ≤ 1 / 2) (c : ℝ) :
+    (positiveAxisBesselK σ c).re ≤ √(π / (2 * c)) * Real.exp (-c) := by
+  have h := re_positiveAxisBesselK_ofReal_le_of_abs_le (τ := 1 / 2)
+    (hσ.trans_eq (abs_of_pos one_half_pos).symm) c
+  rwa [show ((1 / 2 : ℝ) : ℂ) = 1 / 2 by norm_num, positiveAxisBesselK_one_half, ofReal_re] at h
 
 /-! ### Holomorphy in the order -/
 
@@ -518,6 +610,43 @@ theorem hasDerivAt_positiveAxisBesselK_arg (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
       add_mul, sub_mul, one_mul, exp_add, exp_sub, exp_neg]
     ring
 
+/-- The derivative `K_ν′` of `positiveAxisBesselK ν` in the real argument has derivative
+`−(K_{ν+1}′(c) + K_{ν−1}′(c))/2` at every `c ≠ 0` (differentiating DLMF 10.29.2). -/
+theorem hasDerivAt_deriv_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
+    HasDerivAt (deriv (positiveAxisBesselK ν))
+      (-(deriv (positiveAxisBesselK (ν + 1)) c + deriv (positiveAxisBesselK (ν - 1)) c) / 2) c := by
+  have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 c] fun x ↦
+      -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
+    filter_upwards [isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hc)] with x hx
+    exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
+  rw [(hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc).deriv]
+  exact (((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).congr_of_eventuallyEq he
+
+/-- **Exponential decay of the kernel and its derivative.** There is `C ≥ 0` with
+`|K_ν(x)| ≤ C e^{−x}` and `|K_ν′(x)| ≤ C e^{−x}` for all `x ≥ 1`. -/
+theorem exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp (ν : ℂ) :
+    ∃ C, 0 ≤ C ∧ ∀ x : ℝ, 1 ≤ x → ‖positiveAxisBesselK ν x‖ ≤ C * Real.exp (-x) ∧
+      ‖deriv (positiveAxisBesselK ν) x‖ ≤ C * Real.exp (-x) := by
+  have hs : Bornology.IsBounded (re '' {ν - 1, ν, ν + 1}) :=
+    ((toFinite _).image _).isBounded
+  obtain ⟨C, hC⟩ := exists_norm_positiveAxisBesselK_le hs
+  have hb (μ : ℂ) (hμ : μ ∈ ({ν - 1, ν, ν + 1} : Set ℂ)) (x : ℝ) (hx : 1 ≤ x) :
+      ‖positiveAxisBesselK μ x‖ ≤ max C 0 * Real.exp (-x) := by
+    refine (hC μ hμ x hx).trans ?_
+    have hr : x ^ (-(1 / 2) : ℝ) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hx (by norm_num)
+    calc C * x ^ (-(1 / 2) : ℝ) * Real.exp (-x)
+        ≤ max C 0 * x ^ (-(1 / 2) : ℝ) * Real.exp (-x) := by gcongr; exact le_max_left _ _
+      _ ≤ max C 0 * 1 * Real.exp (-x) := by gcongr
+      _ = max C 0 * Real.exp (-x) := by rw [mul_one]
+  refine ⟨max C 0, le_max_right _ _, fun x hx ↦ ⟨hb ν (by simp) x hx, ?_⟩⟩
+  rw [(hasDerivAt_positiveAxisBesselK_arg ν (by linarith : x ≠ 0)).deriv, norm_div, norm_neg,
+    RCLike.norm_ofNat]
+  have h₁ := hb (ν + 1) (by simp) x hx
+  have h₂ := hb (ν - 1) (by simp) x hx
+  linarith [norm_add_le (positiveAxisBesselK (ν + 1) x) (positiveAxisBesselK (ν - 1) x)]
+
 /-- The adjacent-order difference for `positiveAxisBesselK` (DLMF 10.29.1), with the
 denominator cleared. For `c ≤ 0`, all three terms vanish. -/
 theorem positiveAxisBesselK_add_one_sub_sub_one (ν : ℂ) (c : ℝ) :
@@ -581,15 +710,10 @@ theorem positiveAxisBesselK_ode (ν : ℂ) (c : ℝ) :
   by_cases hc : c = 0
   · subst c
     simp [positiveAxisBesselK_of_nonpos ν le_rfl]
-  have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 c] fun x ↦
-      -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
-    have hn : ({0}ᶜ : Set ℝ) ∈ 𝓝 c :=
-      isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hc)
-    filter_upwards [hn] with x hx
-    exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
-  have hd := (((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
-    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).congr_of_eventuallyEq he
-  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv,
+  rw [Function.iterate_succ_apply', Function.iterate_one,
+    (hasDerivAt_deriv_positiveAxisBesselK ν hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc).deriv,
     (hasDerivAt_positiveAxisBesselK_arg ν hc).deriv]
   rw [add_sub_cancel_right, sub_add_cancel]
   have h₁ := positiveAxisBesselK_add_one_sub_sub_one (ν + 1) c
@@ -598,5 +722,100 @@ theorem positiveAxisBesselK_ode (ν : ℂ) (c : ℝ) :
   rw [add_sub_cancel_right] at h₁
   rw [sub_add_cancel] at h₂
   linear_combination (c : ℂ) / 4 * (h₁ - h₂) + ν / 2 * h₀
+
+/-! ### The Macdonald form: the Mellin transform and the behaviour at `0` -/
+
+/-- **The Macdonald form** (DLMF 10.32.10): for `c > 0`,
+`K_ν(c) = ½ (c / 2)^{−ν} ∫₀^∞ s^{ν − 1} e^{−s − c² / (4s)} ds`. -/
+theorem positiveAxisBesselK_eq_cpow_mul_integral (ν : ℂ) {c : ℝ} (hc : 0 < c) :
+    positiveAxisBesselK ν c = (c / 2 : ℂ) ^ (-ν) / 2 *
+      ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (ν - 1) * Real.exp (-(s + c ^ 2 / 4 / s)) := by
+  rw [positiveAxisBesselK_eq_integral_cosh ν hc, integral_exp_neg_mul_cosh_mul_cosh_Ioi hc]
+
+/-- The Macdonald integral (DLMF 10.32.10) for the real part of `K_σ(c)` at real order. -/
+theorem re_positiveAxisBesselK_ofReal_eq_integral (σ : ℝ) {c : ℝ} (hc : 0 < c) :
+    (positiveAxisBesselK σ c).re = (c / 2) ^ (-σ) / 2 *
+      ∫ s in Ioi (0 : ℝ), s ^ (σ - 1) * Real.exp (-(s + c ^ 2 / 4 / s)) := by
+  rw [positiveAxisBesselK_eq_cpow_mul_integral _ hc, ← ofReal_re (_ * _ : ℝ)]
+  apply congrArg Complex.re
+  simp only [ofReal_mul, ofReal_div, ofReal_cpow (show 0 ≤ c / 2 by positivity),
+    ofReal_neg, ofReal_ofNat, ← integral_complex_ofReal]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
+  simp only [ofReal_cpow (mem_Ioi.1 hs).le, ofReal_sub, ofReal_one]
+
+/-- **The behaviour at `0`** (DLMF 10.30.2): for `Re ν > 0`, `K_ν(c) ~ ½ Γ(ν) (c / 2)^{−ν}` as
+`c → 0⁺`, in the form `(c / 2)^ν K_ν(c) → Γ(ν) / 2`. -/
+theorem tendsto_cpow_mul_positiveAxisBesselK_nhdsGT_zero {ν : ℂ} (hν : 0 < ν.re) :
+    Tendsto (fun c : ℝ ↦ (c / 2 : ℂ) ^ ν * positiveAxisBesselK ν c) (𝓝[>] 0)
+      (𝓝 (Gamma ν / 2)) := by
+  have hsq : Tendsto (fun c : ℝ ↦ c ^ 2 / 4) (𝓝[>] 0) (𝓝[≥] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
+      (Eventually.of_forall fun c ↦ mem_Ici.mpr (by positivity))
+    have hcont : Continuous fun c : ℝ ↦ c ^ 2 / 4 := by fun_prop
+    simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine (((tendsto_integral_cpow_mul_exp_neg_add_div_Ioi hν).comp hsq).div_const 2).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with c (hc : 0 < c)
+  have hc2 : (c / 2 : ℂ) ^ ν ≠ 0 := by
+    rw [Ne, cpow_eq_zero_iff, not_and_or]
+    exact Or.inl (div_ne_zero (ofReal_ne_zero.mpr hc.ne') two_ne_zero)
+  rw [Function.comp_apply, positiveAxisBesselK_eq_cpow_mul_integral ν hc, cpow_neg]
+  set I := ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (ν - 1) * Real.exp (-(s + c ^ 2 / 4 / s))
+  field_simp
+
+/-- **The Mellin transform of `K_ν`** (DLMF 10.43.19). For `|Re ν| < Re s`, the Mellin transform
+`∫₀^∞ K_ν(y) y^{s − 1} dy` converges absolutely and equals
+`2^{s − 2} Γ((s + ν) / 2) Γ((s − ν) / 2)`. -/
+theorem hasMellin_positiveAxisBesselK {ν s : ℂ} (hs : |ν.re| < s.re) :
+    HasMellin (positiveAxisBesselK ν) s
+      (2 ^ (s - 2) * Gamma ((s + ν) / 2) * Gamma ((s - ν) / 2)) := by
+  set Q : ℝ → ℂ := fun c ↦ ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (ν - 1) * Real.exp (-(t + c / t))
+    with hQdef
+  have h₁ : 0 < ((s - ν) / ((2 : ℝ) : ℂ)).re := by
+    rw [ofReal_ofNat, div_ofNat_re, sub_re]
+    linarith [le_abs_self ν.re]
+  have h₂ : 0 < ((s - ν) / ((2 : ℝ) : ℂ) + ν).re := by
+    rw [ofReal_ofNat, add_re, div_ofNat_re, sub_re]
+    linarith [neg_abs_le ν.re]
+  -- `K_ν(y) = ½ (y / 2)^{−ν} Q((y / 2)²)`: substitute `t²` into `Q`, weight by `t^{−ν}`,
+  -- then rescale `t = y / 2`
+  set m := Gamma ((s - ν) / ((2 : ℝ) : ℂ)) * Gamma ((s - ν) / ((2 : ℝ) : ℂ) + ν) with hm
+  have hQ₂ : HasMellin (fun t : ℝ ↦ Q (t ^ (2 : ℝ))) (s - ν) (|(2 : ℝ)|⁻¹ • m) :=
+    (hasMellin_integral_cpow_mul_exp_neg_add_div_Ioi h₁ h₂).comp_rpow two_ne_zero
+  have hQ : HasMellin (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • Q (t ^ (2 : ℝ))) s (|(2 : ℝ)|⁻¹ • m) :=
+    HasMellin.cpow_smul (by rwa [← sub_eq_add_neg])
+  have hhalf : (0 : ℝ) < 1 / 2 := one_half_pos
+  have hscale : HasMellin (fun y : ℝ ↦ (1 / 2 : ℂ) •
+      (((1 / 2 * y : ℝ) : ℂ) ^ (-ν) • Q ((1 / 2 * y) ^ (2 : ℝ)))) s
+      ((1 / 2 : ℂ) • (((1 / 2 : ℝ) : ℂ) ^ (-s) • (|(2 : ℝ)|⁻¹ • m))) :=
+    ⟨((MellinConvergent.comp_mul_left hhalf).mpr hQ.1).const_smul _, by
+      rw [mellin_const_smul, mellin_comp_mul_left (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • Q (t ^ (2 : ℝ))) s
+        hhalf, hQ.2]⟩
+  have hval : (1 / 2 : ℂ) • (((1 / 2 : ℝ) : ℂ) ^ (-s) • (|(2 : ℝ)|⁻¹ • m)) =
+      2 ^ (s - 2) * Gamma ((s + ν) / 2) * Gamma ((s - ν) / 2) := by
+    have harg : (2 : ℂ).arg ≠ π := by
+      rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, arg_ofReal_of_nonneg zero_le_two]
+      exact pi_pos.ne
+    have hpow : ((1 / 2 : ℝ) : ℂ) ^ (-s) = 2 ^ s := by
+      rw [show ((1 / 2 : ℝ) : ℂ) = (2 : ℂ)⁻¹ by norm_num, inv_cpow _ _ harg, cpow_neg, inv_inv]
+    have hsub : (2 : ℂ) ^ (s - 2) = 2 ^ s / 4 := by
+      rw [cpow_sub _ _ two_ne_zero, cpow_two]
+      norm_num
+    have hadd : (s - ν) / ((2 : ℝ) : ℂ) + ν = (s + ν) / 2 := by
+      push_cast
+      ring
+    rw [hm, hadd, hpow, hsub, abs_two, real_smul, smul_eq_mul, smul_eq_mul]
+    push_cast
+    ring
+  rw [← hval]
+  refine (TauCeti.hasMellin_congr fun y (hy : 0 < y) ↦ ?_).mpr hscale
+  have hy2 : (1 / 2 * y) ^ (2 : ℝ) = y ^ 2 / 4 := by
+    rw [Real.rpow_two]
+    ring
+  rw [positiveAxisBesselK_eq_cpow_mul_integral ν hy]
+  simp only [hQdef, hy2, smul_eq_mul]
+  push_cast
+  rw [show 1 / 2 * (y : ℂ) = y / 2 by ring]
+  ring
 
 end Complex

@@ -74,11 +74,11 @@ noncomputable def compactlySupportedCoboundary (h : G.LocallyFiniteNonLoop) :
     map_add' := by
       intro c c'
       ext e
-      simp only [Finsupp.ofSupportFinite_coe, Finsupp.add_apply, map_add, Pi.add_apply]
+      simp only [Finsupp.ofSupportFinite_coe, add_apply, map_add, Pi.add_apply]
     map_smul' := by
       intro a c
       ext e
-      simp only [Finsupp.ofSupportFinite_coe, Finsupp.smul_apply, map_smul, Pi.smul_apply,
+      simp only [Finsupp.ofSupportFinite_coe, smul_apply, map_smul, Pi.smul_apply,
         RingHom.id_apply] }
 
 variable (h : G.LocallyFiniteNonLoop)
@@ -119,7 +119,7 @@ theorem mem_H0c_iff {c : G.Vertex →₀ M} :
   have ker : c ∈ G.H0c R M h ↔
       ∀ e : G.Edge, (G.tgt? e).elim 0 c = (G.src? e).elim 0 c := by
     simp only [LinearMap.mem_ker, DFunLike.ext_iff, compactlySupportedCoboundary_apply,
-      Finsupp.zero_apply, sub_eq_zero]
+      zero_apply, sub_eq_zero]
   have leg (e : (↑G.compactEdgesᶜ : Type _)) :
       (G.tgt? e).elim 0 c = (G.src? e).elim 0 c ↔ (G.legEndpoint e).elim c c = 0 := by
     rw [tgt?_leg, src?_leg]
@@ -215,6 +215,13 @@ theorem dualCoboundary_apply_eq_sum [Fintype G.Edge] (φ : G.Edge → M) (v : G.
       ∑ e, ((if G.src? e = some v then φ e else 0) - if G.tgt? e = some v then φ e else 0) :=
   G.dualCoboundary_apply_eq_sum_of_subset R M h φ v _ (by simp)
 
+/-- The dual coboundary does not depend on the scalars: it agrees with the dual coboundary over
+`ℤ`. -/
+theorem dualCoboundary_eq_int (φ : G.Edge → M) :
+    G.dualCoboundary R M h φ = G.dualCoboundary ℤ M h φ := by
+  ext v
+  simp
+
 /-- The dual `H1cDual` of compactly supported first cohomology is the kernel of the dual
 coboundary: the edge cochains with zero divergence at every vertex. For a commutative ring `R`,
 `H1cDualEquivLinearMap` identifies it with the `R`-linear maps from `H1c R R h` to `M`. -/
@@ -275,6 +282,24 @@ theorem linearCombination_comp_compactlySupportedCoboundary (φ : G.Edge → M) 
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   simp only [compactlySupportedCoboundary_apply, Option.elim_finsuppSingle, sub_smul, ite_smul,
     zero_smul, smul_sub, smul_ite, smul_zero, neg_sub]
+
+variable (R h) in
+/-- Pointwise form of `linearCombination_comp_compactlySupportedCoboundary`: pairing `φ` with the
+coboundary of `c` is minus pairing the dual coboundary of `φ` with `c`. -/
+theorem linearCombination_compactlySupportedCoboundary (φ : G.Edge → M) (c : G.Vertex →₀ R) :
+    Finsupp.linearCombination R φ (G.compactlySupportedCoboundary R R h c) =
+      -Finsupp.linearCombination R (G.dualCoboundary R M h φ) c :=
+  LinearMap.congr_fun (G.linearCombination_comp_compactlySupportedCoboundary R M h φ) c
+
+variable (R h) in
+/-- The value of the dual coboundary of `φ` at `v` is minus the pairing of `φ` with the coboundary
+of the basis vertex cochain at `v`. -/
+theorem dualCoboundary_apply_eq_neg_linearCombination (φ : G.Edge → M) (v : G.Vertex) :
+    G.dualCoboundary R M h φ v =
+      -Finsupp.linearCombination R φ
+        (G.compactlySupportedCoboundary R R h (Finsupp.single v 1)) := by
+  rw [linearCombination_compactlySupportedCoboundary, Finsupp.linearCombination_single, one_smul,
+    neg_neg]
 
 end Duality
 

@@ -25,7 +25,8 @@ dimension of the code it generates, and `[B | I]` has as many rows as the codime
 it checks.
 
 Sums of partitioned matrices are computed blockwise (`Matrix.fromCols_add`,
-`Matrix.fromRows_add`), as for `Matrix.fromBlocks_add`.
+`Matrix.fromRows_add`), as for `Matrix.fromBlocks_add`, and so is the matrix `Aᵀ N A` for
+`A = fromCols X Y` (`Matrix.transpose_fromCols_mul_mul_fromCols`).
 
 It also identifies the row-partitioned matrix `(0; 1)`, reindexed along an equivalence
 `e : ι ≃ n₁ ⊕ n₂`, with the frame of the standard basis columns `e⁻¹ (inr j)` of `ι`.
@@ -46,6 +47,8 @@ a combination of the gradients of the equations.
 * `Matrix.linearIndependent_row_fromCols_one`: the rows of `[B | I]` are linearly
   independent.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
+* `Matrix.transpose_fromCols_mul_mul_fromCols`: the matrix `Aᵀ N A` for `A = fromCols X Y`, in
+  blocks.
 * `Matrix.conjTranspose_mul_self_fromRows_add_eq`, `Matrix.conjTranspose_mul_self_fromRows_add`:
   replacing pairs of rows by their sums adds the cross term to the Gram matrix.
 * `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
@@ -58,6 +61,15 @@ a combination of the gradients of the equations.
   a Gram matrix of `(F | p)` with an added block has a unit determinant.
 * `Matrix.mulVec_surjective_fromRows_replicateRow_iff`: if `A` has full row rank, the matrix
   `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
+* `Matrix.det_submatrix_fromRows_submatrix_one`: the determinant of the standard frame `(1 0)`, the
+  matrix of some rows of the identity, stacked over `Y` is a minor of `Y`.
+
+## Attribution
+
+`Matrix.det_submatrix_fromRows_submatrix_one` is adapted from `New.Rows.stackedDet_standardFrame` in
+`grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
+at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -87,6 +99,13 @@ theorem fromRows_add (A₁ B₁ : Matrix m₁ n R) (A₂ B₂ : Matrix m₂ n R)
   ext (i | i) j <;> rfl
 
 end Add
+
+/-- The matrix `Aᵀ N A` for `A = fromCols X Y`, in blocks. -/
+theorem transpose_fromCols_mul_mul_fromCols {m n₁ n₂ R : Type*} [Fintype m] [Semiring R]
+    (X : Matrix m n₁ R) (Y : Matrix m n₂ R) (N : Matrix m m R) :
+    (fromCols X Y)ᵀ * N * fromCols X Y =
+      fromBlocks (Xᵀ * N * X) (Xᵀ * N * Y) (Yᵀ * N * X) (Yᵀ * N * Y) := by
+  rw [transpose_fromCols, fromRows_mul, fromRows_mul_fromCols]
 
 /-- **Replacing pairs of rows by their sums.** The Gram matrix of the matrix with rows `U + W`
 and `V` is the Gram matrix of the matrix with rows `U`, `W` and `V` plus the cross term
@@ -222,5 +241,17 @@ theorem mulVec_surjective_fromRows_replicateRow_iff [Fintype m] {A : Matrix m n 
     fun hmem ↦ (h hmem).elim⟩⟩
 
 end Field
+
+/-- The determinant of the standard frame stacked over `Y`, with the columns ordered by `e`, is the
+minor of `Y` in the columns `e ∘ inr`. The frame consists of the rows `e ∘ inl` of the identity
+matrix, so in this order of the columns it is `(1 0)`. -/
+theorem det_submatrix_fromRows_submatrix_one {R p N L : Type*} [CommRing R] [Fintype p]
+    [DecidableEq p] [Fintype N] [DecidableEq N] [DecidableEq L] (e : p ⊕ N ↪ L) (Y : Matrix N L R) :
+    ((((1 : Matrix L L R).submatrix (e ∘ Sum.inl) id).fromRows Y).submatrix id e).det =
+      (Y.submatrix id (e ∘ Sum.inr)).det := by
+  have h : (((1 : Matrix L L R).submatrix (e ∘ Sum.inl) id).fromRows Y).submatrix id e =
+      fromBlocks 1 0 (Y.submatrix id (e ∘ Sum.inl)) (Y.submatrix id (e ∘ Sum.inr)) := by
+    ext (i | i) (k | k) <;> simp [Matrix.one_apply]
+  rw [h, det_fromBlocks_zero₁₂, det_one, one_mul]
 
 end Matrix

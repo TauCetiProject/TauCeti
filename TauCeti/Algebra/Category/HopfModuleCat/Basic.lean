@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Finiteness.Small
@@ -108,6 +109,19 @@ theorem hom_id (M : HopfModuleCat k H) : (𝟙 M : M ⟶ M).hom = LinearMap.id :
 theorem hom_comp {M N P : HopfModuleCat k H} (f : M ⟶ N) (g : N ⟶ P) :
     (f ≫ g).hom = g.hom ∘ₗ f.hom := (rfl)
 
+/-- The native linear map underlying a sum of morphisms is the sum of the native linear maps. -/
+@[simp]
+theorem hom_add {M N : HopfModuleCat k H} (f g : M ⟶ N) : (f + g).hom = f.hom + g.hom := (rfl)
+
+/-- The native linear map underlying the negation of a morphism is the negated native map. -/
+@[simp]
+theorem hom_neg {M N : HopfModuleCat k H} (f : M ⟶ N) : (-f).hom = -f.hom := (rfl)
+
+/-- The native linear map underlying a difference of morphisms is the difference of the native
+linear maps. -/
+@[simp]
+theorem hom_sub {M N : HopfModuleCat k H} (f g : M ⟶ N) : (f - g).hom = f.hom - g.hom := (rfl)
+
 end Ring
 
 section Small
@@ -158,9 +172,23 @@ instance (M : HopfModuleCat k H) : IsScalarTower k H M :=
   IsScalarTower.of_algebraMap_smul fun r x =>
     (ModuleCat.restrictScalars.smul_def (algebraMap k H) (M := (M : ModuleCat.{u} H)) r x).symm
 
+variable {k H} in
+/-- The native linear map underlying a scalar multiple of a morphism is the scalar multiple of the
+native linear map. -/
+@[simp]
+theorem hom_smul {M N : HopfModuleCat k H} (c : k) (f : M ⟶ N) : (c • f).hom = c • f.hom := (rfl)
+
 /-- Forget the `H`-action by native restriction of scalars to `k`. -/
 abbrev forgetToModule : HopfModuleCat k H ⥤ ModuleCat.{u} k :=
   ModuleCat.restrictScalars (algebraMap k H)
+
+instance : CategoryTheory.Limits.PreservesFiniteLimits (forgetToModule k H) :=
+  inferInstanceAs (CategoryTheory.Limits.PreservesFiniteLimits
+    (ModuleCat.restrictScalars.{u} (algebraMap k H)))
+
+instance : CategoryTheory.Limits.PreservesFiniteColimits (forgetToModule k H) :=
+  inferInstanceAs (CategoryTheory.Limits.PreservesFiniteColimits
+    (ModuleCat.restrictScalars.{u} (algebraMap k H)))
 
 /-- The forgetful functor keeps the underlying function of a morphism. -/
 @[simp]

@@ -48,7 +48,8 @@ restriction. Inflation, the other named instance, is in
 * `TauCeti.NonabelianH1.Cocycle.setoid`: the cohomology relation on cocycles.
 * `TauCeti.NonabelianH1.Cocycle.twist`: the twist `g ↦ a⁻¹ * f g * g • a` of a cocycle by
   `a : A`; two cocycles are cohomologous exactly when one is a twist of the other
-  (`TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_twist_eq`).
+  (`TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_twist_eq`). The left gauge action is
+  `a • f = f.twist a⁻¹`, with orbit relation `TauCeti.NonabelianH1.Cocycle.setoid_eq_orbitRel`.
 * `TauCeti.NonabelianH1.Cocycle.coboundary`: the cocycle `g ↦ u * (g • u)⁻¹`, obtained by
   twisting the trivial cocycle by `u⁻¹`. Its class is the base point
   (`TauCeti.NonabelianH1.mk_coboundary`).
@@ -74,10 +75,14 @@ restriction. Inflation, the other named instance, is in
 * `TauCeti.NonabelianH1.map_one`, `TauCeti.NonabelianH1.map_id` and
   `TauCeti.NonabelianH1.map_map`: the induced maps are maps of pointed sets, and the construction
   is functorial.
+* `TauCeti.NonabelianH1.map_leftInverse`: a left inverse of a compatible pair induces a left
+  inverse on classes.
 
 ## References
 
 * J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5 and III.1.
+* M. Kim, *The motivic fundamental group of `P¹ ∖ {0, 1, ∞}` and the theorem of Siegel*,
+  Invent. Math. 161 (2005), §1, gauge action.
 -/
 
 public section
@@ -407,6 +412,17 @@ theorem map_map {G'' A'' : Type*} [Group G''] [TopologicalSpace G''] [Group A'']
   induction c using induction_on
   simpa only [map_mk] using congrArg mk (Cocycle.map_map _ ψ φ h ψ' φ' h')
 
+/-- If `ψ ∘ ψ'` and `φ' ∘ φ` are identities, then the map induced by `(ψ', φ')` is a left inverse
+of the map induced by `(ψ, φ)`. -/
+theorem map_leftInverse {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
+    (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a) {ψ' : G →ₜ* G'} {φ' : A' →ₜ* A}
+    (h' : ∀ (g : G) (a : A'), φ' (ψ' g • a) = g • φ' a) (hψ : Function.LeftInverse ψ ψ')
+    (hφ : Function.LeftInverse φ' φ) :
+    Function.LeftInverse (map ψ' φ' h') (map ψ φ h) := fun x ↦ by
+  induction x using induction_on with | mk f =>
+  simp only [map_mk]
+  exact congrArg mk (Cocycle.ext fun g ↦ by simp [hψ g, hφ (f g)])
+
 /-- The bijection `H¹(G, A) ≃ H¹(G', A')` induced by a bijection of cocycles that preserves and
 reflects the cohomology relation. -/
 def congr (e : Cocycle G A ≃ Cocycle G' A') (he : ∀ f f' : Cocycle G A, f ≈ f' ↔ e f ≈ e f') :
@@ -425,6 +441,69 @@ theorem congr_symm_mk (e : Cocycle G A ≃ Cocycle G' A')
   (rfl)
 
 end Map
+
+section Gauge
+
+open _root_.MulAction
+
+variable [ContinuousMul A] [ContinuousSMul G A]
+
+/-- The left gauge action, with inverse parameter relative to `Cocycle.twist`. -/
+instance : MulAction A (Cocycle G A) where
+  smul a c := c.twist a⁻¹
+  one_smul c := (congrArg c.twist inv_one).trans c.twist_one
+  mul_smul a b c := (congrArg c.twist (mul_inv_rev a b)).trans (c.twist_twist b⁻¹ a⁻¹).symm
+
+/-- The gauge by `a` is the twist by `a⁻¹`. -/
+theorem Cocycle.smul_def (a : A) (c : Cocycle G A) : a • c = c.twist a⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem Cocycle.smul_apply (a : A) (c : Cocycle G A) (g : G) :
+    (a • c) g = a * c g * (g • a)⁻¹ := by
+  simp [smul_def, smul_inv']
+
+/-- Two cocycles have the same class exactly when a gauge carries the first to the second. -/
+theorem mk_eq_mk_iff_exists_smul_eq {c d : Cocycle G A} :
+    mk c = mk d ↔ ∃ a : A, a • c = d := by
+  rw [mk_eq_mk_iff, ← Cocycle.equiv_iff, Cocycle.equiv_iff_exists_twist_eq]
+  simp only [Cocycle.smul_def]
+  exact (Equiv.inv A).exists_congr_left
+
+/-- The cohomology relation is the orbit relation of the gauge action. -/
+theorem Cocycle.setoid_eq_orbitRel :
+    (Cocycle.setoid (G := G) (A := A)) = orbitRel A (Cocycle G A) := by
+  refine Setoid.ext fun c d ↦ ?_
+  rw [orbitRel_apply, mem_orbit_iff, ← mk_eq_mk_iff_exists_smul_eq, eq_comm, mk_eq_mk_iff]
+  exact Cocycle.equiv_iff
+
+@[simp]
+theorem mk_smul (a : A) (c : Cocycle G A) : mk (a • c) = mk c := by
+  rw [Cocycle.smul_def, mk_twist]
+
+/-- Compatible pairs carry gauges to gauges under the coefficient homomorphism. -/
+@[simp]
+theorem Cocycle.map_smul {G' B : Type*} [Group G'] [TopologicalSpace G'] [Group B]
+    [TopologicalSpace B] [MulDistribMulAction G' B] [ContinuousMul B] [ContinuousSMul G' B]
+    (ψ : G' →ₜ* G) (φ : A →ₜ* B) (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+    (a : A) (c : Cocycle G A) : (a • c).map ψ φ h = φ a • c.map ψ φ h := by
+  ext
+  simp [h]
+
+end Gauge
+
+/-- An ambient twist between kernel-valued cocycles projects to an invariant. The pointwise
+hypothesis uses the parameter convention of `mk_eq_mk_iff` and needs no continuity of the
+operations on `U`. -/
+theorem apply_mem_fixedPoints_of_twist {U V : Type*} [Group U] [TopologicalSpace U]
+    [MulDistribMulAction G U] [Group V] [MulDistribMulAction G V]
+    {i : A →ₜ* U} {p : U →* V} {c d : Cocycle G A} {x : U}
+    (hp : ∀ (g : G) (u : U), p (g • u) = g • p u)
+    (hpi : ∀ a, p (i a) = 1) (hx : ∀ g, i (d g) = x⁻¹ * i (c g) * g • x) :
+    p x ∈ FixedPoints.subgroup G V := by
+  refine (FixedPoints.mem_subgroup _ _ _).mpr fun g ↦ ?_
+  symm
+  simpa [hp, hpi, inv_mul_eq_one] using (congrArg p (hx g)).symm
 
 section MapEquiv
 

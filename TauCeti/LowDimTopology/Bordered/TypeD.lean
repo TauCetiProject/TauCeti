@@ -248,29 +248,34 @@ theorem idMorphism_apply [DecidableEq X] (x y : X) :
     N.idMorphism x y = if x = y then ι (N.idem x) else 0 := by
   simp only [idMorphism, Matrix.diagonal_apply]
 
+/-- Left multiplication by the source identity fixes a matrix exactly when the source
+idempotents fix its rows. -/
+theorem idMorphism_mul_eq_self_iff [DecidableEq X] {Y : Type*} {F : Matrix X Y A} :
+    N.idMorphism * F = F ↔ ∀ x y, ι (N.idem x) * F x y = F x y := by
+  simp only [← Matrix.ext_iff, idMorphism_def, Matrix.diagonal_mul]
+
+/-- Right multiplication by the target identity fixes a matrix exactly when the target
+idempotents fix its columns. -/
+theorem mul_idMorphism_eq_self_iff [DecidableEq X'] {Y : Type*} {F : Matrix Y X' A} :
+    F * N'.idMorphism = F ↔ ∀ y x', F y x' * ι (N'.idem x') = F y x' := by
+  simp only [← Matrix.ext_iff, idMorphism_def, Matrix.mul_diagonal]
+
 /-- A matrix is a morphism exactly when the identity morphisms of its source and target are
 units for it on the left and on the right. -/
 theorem mem_morphisms_iff_mul [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A} :
     F ∈ morphisms N N' ↔ N.idMorphism * F = F ∧ F * N'.idMorphism = F := by
-  constructor
-  · intro hF
-    constructor <;> ext x x' <;>
-      simp [idMorphism, Matrix.diagonal_mul, Matrix.mul_diagonal, (hF x x').1, (hF x x').2]
-  · rintro ⟨h₁, h₂⟩ x x'
-    exact ⟨by simpa [idMorphism, Matrix.diagonal_mul] using congrFun (congrFun h₁ x) x',
-      by simpa [idMorphism, Matrix.mul_diagonal] using congrFun (congrFun h₂ x) x'⟩
+  simp only [mem_morphisms_iff, idMorphism_mul_eq_self_iff, mul_idMorphism_eq_self_iff,
+    forall_and]
 
 /-- The identity morphism is a left unit for morphisms. -/
 theorem idMorphism_mul [DecidableEq X] {F : Matrix X X' A} (hF : F ∈ morphisms N N') :
-    N.idMorphism * F = F := by
-  classical
-  exact (mem_morphisms_iff_mul.mp hF).1
+    N.idMorphism * F = F :=
+  idMorphism_mul_eq_self_iff.mpr fun x x' => (mem_morphisms_iff.mp hF x x').1
 
 /-- The identity morphism is a right unit for morphisms. -/
 theorem mul_idMorphism [DecidableEq X'] {F : Matrix X X' A} (hF : F ∈ morphisms N N') :
-    F * N'.idMorphism = F := by
-  classical
-  exact (mem_morphisms_iff_mul.mp hF).2
+    F * N'.idMorphism = F :=
+  mul_idMorphism_eq_self_iff.mpr fun x x' => (mem_morphisms_iff.mp hF x x').2
 
 variable (N) in
 /-- When the `ι s` are idempotents, the identity morphism is a morphism. -/
@@ -393,6 +398,38 @@ theorem morphismDifferential_mem_morphisms (hd : IsUngradedDGAlgebra d) (hι : �
     morphismDifferential N N' F ∈ morphisms N N' :=
   add_mem (add_mem (map_mem_morphisms hd hι hF) (mul_mem_morphisms hF (coeff_mem_morphisms N')))
     (mul_mem_morphisms (coeff_mem_morphisms N) hF)
+
+/-! ### Unit idempotents -/
+
+/-- Assign the unit idempotent to every generator, preserving the coefficient matrix.
+Every matrix between structures of this form is a morphism, so any cycle admits a mapping cone
+with the same diagonal coefficient blocks. -/
+def withUnitIdem (N : TypeDStructure d ι X) : TypeDStructure d (fun _ : Unit => 1) X where
+  idem _ := ()
+  coeff := N.coeff
+  idem_mul_coeff _ _ := one_mul _
+  coeff_mul_idem _ _ := mul_one _
+  map_coeff_add_coeff_mul_coeff := N.map_coeff_add_coeff_mul_coeff
+
+@[simp]
+theorem withUnitIdem_coeff (N : TypeDStructure d ι X) :
+    N.withUnitIdem.coeff = N.coeff :=
+  (rfl)
+
+/-- With unit idempotents on both sides every matrix is a morphism. -/
+theorem mem_morphisms_withUnitIdem {T : Type*} {κ : T → A}
+    (N : TypeDStructure d ι X) (N' : TypeDStructure d κ X') (F : Matrix X X' A) :
+    F ∈ morphisms N.withUnitIdem N'.withUnitIdem :=
+  mem_morphisms_iff.mpr fun _ _ => ⟨one_mul _, mul_one _⟩
+
+/-- Replacing the idempotents by the unit preserves the differential on matrices. -/
+@[simp]
+theorem morphismDifferential_withUnitIdem (N : TypeDStructure d ι X)
+    (N' : TypeDStructure d ι X') :
+    morphismDifferential N.withUnitIdem N'.withUnitIdem = morphismDifferential N N' := by
+  refine LinearMap.ext fun F => ?_
+  rw [morphismDifferential_apply, morphismDifferential_apply, withUnitIdem_coeff,
+    withUnitIdem_coeff]
 
 /-! ### Mapping cones -/
 

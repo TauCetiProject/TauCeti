@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Hodge.Structure
 public import TauCeti.LinearAlgebra.End.DiagonalAction
 
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Order.SupIndep
 
 /-!
 # The Hodge decomposition
@@ -510,12 +511,8 @@ theorem disjoint_iSup_ge_iSup_lt (h : IsHodgeDecomposition ω n H) (p : ℤ) :
 complementary: this is the opposedness of the filtration the decomposition generates. -/
 theorem isCompl_iSup_ge_iSup_lt (h : IsHodgeDecomposition ω n H) (p : ℤ) :
     IsCompl (⨆ q, ⨆ (_ : p ≤ q), H q) (⨆ q, ⨆ (_ : q < p), H q) := by
-  refine ⟨h.disjoint_iSup_ge_iSup_lt p, codisjoint_iff.2 (top_unique ?_)⟩
-  rw [← h.iSup_eq_top]
-  refine iSup_le fun q ↦ ?_
-  rcases le_or_gt p q with hq | hq
-  · exact le_sup_of_le_left (le_iSup₂_of_le q hq le_rfl)
-  · exact le_sup_of_le_right (le_iSup₂_of_le q hq le_rfl)
+  simpa only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_le] using
+    h.iSupIndep.isCompl_biSup_biSup_compl h.iSup_eq_top {q | p ≤ q}
 
 end IsHodgeDecomposition
 

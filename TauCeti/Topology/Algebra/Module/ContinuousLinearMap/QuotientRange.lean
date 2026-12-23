@@ -25,6 +25,11 @@ quotient lift. No norm, completeness, or choice of an inner product is required.
 coordinates and their coordinate changes only need a semiring; the identification with
 the quotient needs a ring.
 
+The related `ContinuousLinearMap.isInvertible_prod_mkQL` starts from an operator whose
+restriction to a submodule `S` is invertible: pairing the operator with the quotient map
+identifies the ambient space with the product of the operator codomain and the quotient by `S`.
+Its inverse is described by `ContinuousLinearMap.inverse_prod_mkQL_apply`.
+
 Reference: J. M. Lee, *Introduction to Smooth Manifolds*, second edition,
 the normal-bundle construction preceding Theorem 6.24.
 -/
@@ -130,6 +135,65 @@ coordinate. -/
   (rfl)
 
 end Ring
+
+section OperatorQuotient
+
+variable {𝕜 : Type*} [Ring 𝕜]
+  {X : Type*} [TopologicalSpace X] [AddCommGroup X] [Module 𝕜 X] [IsTopologicalAddGroup X]
+  {Y : Type*} [TopologicalSpace Y] [AddCommGroup Y] [Module 𝕜 Y]
+  {S : Submodule 𝕜 X} {L : X →L[𝕜] Y}
+
+omit [IsTopologicalAddGroup X] in
+/-- Adding an element of the submodule changes only the operator coordinate of the product
+with the quotient map. -/
+theorem prod_mkQL_add_of_mem {w : X} (hw : w ∈ S) (φ : X) :
+    L.prod S.mkQL (φ + w) = (L φ + L w, S.mkQL φ) := by
+  simp [prod_apply, map_add, Submodule.mkQL_apply, Submodule.mkQ_apply,
+    (Submodule.Quotient.mk_eq_zero S).2 hw]
+
+/-- If a continuous linear map restricts to a continuous linear isomorphism from a submodule
+`S` onto its codomain, its product with the quotient map by `S` is invertible. -/
+theorem isInvertible_prod_mkQL (hL : (L ∘L S.subtypeL).IsInvertible) :
+    (L.prod S.mkQL).IsInvertible := by
+  let B : Y →L[𝕜] X := S.subtypeL ∘L (L ∘L S.subtypeL).inverse
+  let P : X →L[𝕜] X := .id 𝕜 X - B ∘L L
+  have hP : S ≤ P.ker := by
+    intro x hx
+    simp only [LinearMap.mem_ker, coe_coe, P, B, sub_apply, id_apply, comp_apply,
+      Submodule.subtypeL_apply]
+    have h := hL.inverse_apply_self (⟨x, hx⟩ : S)
+    exact sub_eq_zero.2 (congrArg Subtype.val h).symm
+  let Q : X ⧸ S →L[𝕜] X := S.liftQL P hP
+  let G : Y × X ⧸ S →L[𝕜] X := B ∘L .fst 𝕜 Y (X ⧸ S) + Q ∘L .snd 𝕜 Y (X ⧸ S)
+  have hleft : G ∘L L.prod S.mkQL = .id 𝕜 X := by
+    ext x
+    simp [G, Q, P, Submodule.liftQL_apply, Submodule.mkQL_apply, Submodule.liftQ_apply]
+  have hsurj : Function.Surjective (L.prod S.mkQL) := by
+    rintro ⟨f, b⟩
+    obtain ⟨φ, rfl⟩ := S.mkQ_surjective b
+    obtain ⟨w, hw⟩ := hL.surjective (f - L φ)
+    refine ⟨φ + w, ?_⟩
+    have hw' : L w = f - L φ := by simpa only [comp_apply, Submodule.subtypeL_apply] using hw
+    simp [prod_mkQL_add_of_mem w.property, hw']
+  refine IsInvertible.of_inverse ?_ hleft
+  -- A left inverse of a surjection is also a right inverse.
+  apply ContinuousLinearMap.ext
+  intro y
+  obtain ⟨x, rfl⟩ := hsurj y
+  have h := congrArg (fun A : X →L[𝕜] X ↦ A x) hleft
+  exact congrArg (L.prod S.mkQL) h
+
+/-- The inverse of `v ↦ (L v, [v])` sends `(f, [φ])` to `φ + w`, where `w ∈ S` is the solution of
+`L w = f - L φ`. -/
+theorem inverse_prod_mkQL_apply (hL : (L ∘L S.subtypeL).IsInvertible) (f : Y) (φ : X) :
+    (L.prod S.mkQL).inverse (f, S.mkQL φ) = φ + ((L ∘L S.subtypeL).inverse (f - L φ) : X) := by
+  rw [(isInvertible_prod_mkQL hL).inverse_apply_eq]
+  have hw : L ((L ∘L S.subtypeL).inverse (f - L φ) : X) = f - L φ := by
+    simpa only [comp_apply, Submodule.subtypeL_apply] using hL.self_apply_inverse (f - L φ)
+  rw [prod_mkQL_add_of_mem (Subtype.property _), hw]
+  simp
+
+end OperatorQuotient
 
 section CoordinateChange
 

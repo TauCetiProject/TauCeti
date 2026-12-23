@@ -49,10 +49,15 @@ Lemma 3.13.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreIdempotent`: the idempotents `E₀`, `E₁`, `E₂`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreDifferential`: the elements `d₀`, `d₁`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreHomotopy`: the elements `η₀`, `η₁`.
+* `TauCeti.KLR.QuiverHeckeAlgebra.serreNormalizedHomotopy`: the contracting homotopy
+  `(-t⁻¹η₀, t⁻¹η₁)`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreEquiv`: the isomorphism `RE₀ × RE₂ ≃ₗ[R] RE₁`.
 
 ## Main results
 
+* `TauCeti.KLR.QuiverHeckeAlgebra.serreSplitting`: the nine split-complex identities for the
+  differentials and normalized homotopies, shared by the projective-module and induction
+  Serre decompositions.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreDifferential_zero_mul_serreDifferential_one`: `d₀ d₁ = 0`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreDifferential_zero_mul_serreHomotopy_zero`,
   `TauCeti.KLR.QuiverHeckeAlgebra.serreHomotopy_one_mul_serreDifferential_one` and
@@ -428,11 +433,53 @@ theorem serreHomotopy_one_mul_serreIdempotent_one :
   simp only [serreHomotopy, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_assoc,
     (isIdempotentElem_serreIdempotent i j 1).eq]
 
-omit [Fintype I] [DecidableEq I] in
-private theorem inv_mul_t (ha : A.cartan i j = -1) :
-    (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) * P.t i j (A.ne_of_cartan_eq_neg_one ha) =
-      1 :=
-  Units.inv_mul _
+/-- The normalized contracting homotopy of the Serre complex: `(-t_ij⁻¹ η₀, t_ij⁻¹ η₁)`.
+Its splitting identities are collected in `serreSplitting`. -/
+def serreNormalizedHomotopy (ha : A.cartan i j = -1) : Fin 2 → QuiverHeckeAlgebra P 3 :=
+  ![-((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 0),
+    (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 1]
+
+/-- The first normalized homotopy is the negative inverse-parameter multiple of η₀. -/
+@[simp]
+theorem serreNormalizedHomotopy_zero (ha : A.cartan i j = -1) :
+    serreNormalizedHomotopy (P := P) ha 0 =
+      -((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 0) := by
+  simp [serreNormalizedHomotopy]
+
+/-- The second normalized homotopy is the inverse-parameter multiple of η₁. -/
+@[simp]
+theorem serreNormalizedHomotopy_one (ha : A.cartan i j = -1) :
+    serreNormalizedHomotopy (P := P) ha 1 =
+      (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 1 := by
+  simp [serreNormalizedHomotopy]
+
+/-- The normalized Serre complex satisfies the nine identities of a split complex of
+principal left ideals. These witnesses are shared by the projective-module and induction
+Serre decompositions. -/
+theorem serreSplitting (ha : A.cartan i j = -1) :
+    serreDifferential P i j 0 * serreIdempotent P i j 1 = serreDifferential P i j 0 ∧
+    serreNormalizedHomotopy (P := P) ha 0 * serreIdempotent P i j 0 =
+      serreNormalizedHomotopy (P := P) ha 0 ∧
+    serreDifferential P i j 1 * serreIdempotent P i j 2 = serreDifferential P i j 1 ∧
+    serreNormalizedHomotopy (P := P) ha 1 * serreIdempotent P i j 1 =
+      serreNormalizedHomotopy (P := P) ha 1 ∧
+    serreDifferential P i j 0 * serreNormalizedHomotopy (P := P) ha 0 = serreIdempotent P i j 0 ∧
+    serreNormalizedHomotopy (P := P) ha 1 * serreDifferential P i j 1 = serreIdempotent P i j 2 ∧
+    serreNormalizedHomotopy (P := P) ha 0 * serreDifferential P i j 0 +
+      serreDifferential P i j 1 * serreNormalizedHomotopy (P := P) ha 1 = serreIdempotent P i j 1 ∧
+    serreDifferential P i j 0 * serreDifferential P i j 1 = 0 ∧
+    serreNormalizedHomotopy (P := P) ha 1 * serreNormalizedHomotopy (P := P) ha 0 = 0 := by
+  refine ⟨serreDifferential_zero_mul_serreIdempotent_one i j, ?_,
+    serreDifferential_one_mul_serreIdempotent_two i j, ?_, ?_, ?_, ?_,
+    serreDifferential_zero_mul_serreDifferential_one i j, ?_⟩
+  · simp only [serreNormalizedHomotopy, Matrix.cons_val_zero, neg_mul, smul_mul_assoc,
+      serreHomotopy_zero_mul_serreIdempotent_zero]
+  · simp only [serreNormalizedHomotopy, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      smul_mul_assoc, serreHomotopy_one_mul_serreIdempotent_one]
+  · simp [serreNormalizedHomotopy, serreDifferential_zero_mul_serreHomotopy_zero ha, smul_smul]
+  · simp [serreNormalizedHomotopy, serreHomotopy_one_mul_serreDifferential_one ha, smul_smul]
+  · simp [serreNormalizedHomotopy, serreDifferential_one_mul_serreHomotopy_one ha, smul_smul]
+  · simp [serreNormalizedHomotopy, serreHomotopy_one_mul_serreHomotopy_zero]
 
 variable (P) in
 /-- **The Serre decomposition for `a_ij = -1`** (Khovanov–Lauda I, Proposition 2.13, here for any
@@ -444,19 +491,8 @@ def serreEquiv (ha : A.cartan i j = -1) :
         (Ideal.span {serreIdempotent P i j 2} : Ideal (QuiverHeckeAlgebra P 3))) ≃ₗ[
           QuiverHeckeAlgebra P 3]
       (Ideal.span {serreIdempotent P i j 1} : Ideal (QuiverHeckeAlgebra P 3)) :=
-  prodSpanSingletonLinearEquiv (a₀ := serreDifferential P i j 0)
-    (b₀ := -((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 0))
-    (a₁ := serreDifferential P i j 1)
-    (b₁ := (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 1)
-    (serreDifferential_zero_mul_serreIdempotent_one i j)
-    (by rw [neg_mul, smul_mul_assoc, serreHomotopy_zero_mul_serreIdempotent_zero])
-    (serreDifferential_one_mul_serreIdempotent_two i j)
-    (by rw [smul_mul_assoc, serreHomotopy_one_mul_serreIdempotent_one])
-    (by simp [serreDifferential_zero_mul_serreHomotopy_zero ha, smul_smul, inv_mul_t ha])
-    (by simp [serreHomotopy_one_mul_serreDifferential_one ha, smul_smul, inv_mul_t ha])
-    (by simp [serreDifferential_one_mul_serreHomotopy_one ha, smul_smul, inv_mul_t ha])
-    (serreDifferential_zero_mul_serreDifferential_one i j)
-    (by simp [serreHomotopy_one_mul_serreHomotopy_zero])
+  let ⟨hd₀, hη₀, hd₁, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
+  prodSpanSingletonLinearEquiv hd₀ hη₀ hd₁ hη₁ h₀ h₂ h₁ hdd hηη
 
 @[simp]
 theorem coe_serreEquiv_apply (ha : A.cartan i j = -1)
@@ -466,7 +502,7 @@ theorem coe_serreEquiv_apply (ha : A.cartan i j = -1)
       (x.1 : QuiverHeckeAlgebra P 3) * serreDifferential P i j 0 +
         (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) •
           ((x.2 : QuiverHeckeAlgebra P 3) * serreHomotopy P i j 1) := by
-  simp [serreEquiv]
+  simp [serreEquiv, serreNormalizedHomotopy]
 
 @[simp]
 theorem coe_serreEquiv_symm_apply_fst (ha : A.cartan i j = -1)
@@ -474,7 +510,7 @@ theorem coe_serreEquiv_symm_apply_fst (ha : A.cartan i j = -1)
     (((serreEquiv P ha).symm w).1 : QuiverHeckeAlgebra P 3) =
       -((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) •
         ((w : QuiverHeckeAlgebra P 3) * serreHomotopy P i j 0)) := by
-  simp [serreEquiv]
+  simp [serreEquiv, serreNormalizedHomotopy]
 
 @[simp]
 theorem coe_serreEquiv_symm_apply_snd (ha : A.cartan i j = -1)

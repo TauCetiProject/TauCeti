@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
+import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 
 /-!
 # Smoothness of projective space
@@ -122,6 +124,15 @@ it. -/
 instance instSmoothOfRelativeDimensionOverFin (n : ℕ) :
     SmoothOfRelativeDimension n (Proj (homogeneousSubmodule R (Fin (n + 1) → R)) ↘ Spec (.of R)) :=
   instSmoothOfRelativeDimensionProjToSpecFin R n
+
+/-- `Proj (Sym V)` with `dim V = d + 1` is smooth of relative dimension `d` over `Spec k`. -/
+theorem smoothOfRelativeDimension_proj_of_finrank_eq_succ {k V : Type u} [Field k]
+    [AddCommGroup V] [Module k V] {d : ℕ} (hV : Module.finrank k V = d + 1) :
+    SmoothOfRelativeDimension d (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)) := by
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
+  let b : Module.Basis (Fin (d + 1)) k V := Module.finBasisOfFinrankEq k V hV
+  rw [over_eq_projToSpec]
+  simpa using smoothOfRelativeDimension_projToSpec k b
 
 end TauCeti.SymmetricAlgebra
 
