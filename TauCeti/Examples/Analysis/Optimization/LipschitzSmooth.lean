@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Analysis.Calculus.Gradient
-public import TauCeti.Analysis.Optimization.LipschitzSmooth
+import TauCeti.Analysis.Optimization.LipschitzSmooth
 
 /-!
 # Examples: the quadratic bounds of smooth functions are sharp
@@ -29,11 +29,8 @@ the quadratic upper and lower bounds, sufficient decrease, and the gradient boun
   (1.2.19).
 -/
 
-public section
-
+open TauCeti
 open scoped Gradient InnerProductSpace NNReal
-
-namespace TauCeti.Examples.LipschitzSmooth
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
@@ -90,22 +87,7 @@ example {K c : ℝ} (x : E) :
 
 /-! ### Affine functions -/
 
-/-- The gradient of the affine function `c + ⟪a, x⟫` is `a` at every point. -/
-theorem gradient_const_add_inner (a : E) (c : ℝ) (x : E) :
-    ∇ (fun z : E ↦ c + ⟪a, z⟫_ℝ) x = a := by
-  rw [gradient_const_add, gradient_inner_const_left]
-
-omit [CompleteSpace E] in
-/-- The affine function `c + ⟪a, x⟫` is `0`-smooth. -/
-theorem lipschitzSmoothWith_const_add_inner (a : E) (c : ℝ) :
-    LipschitzSmoothWith ℝ 0 fun z : E ↦ c + ⟪a, z⟫_ℝ := by
-  convert (lipschitzSmoothWith_const (𝕜 := ℝ) (F := E) c).add
-    (innerSL ℝ a).toContinuousAffineMap.lipschitzSmoothWith using 1
-  · simp
-  · funext z
-    simp
-
-/-- For the `0`-smooth affine function `c + ⟪a, x⟫` both quadratic bounds,
+/-- The affine function `c + ⟪a, x⟫` is `0`-smooth, and for it both quadratic bounds,
 `LipschitzSmoothWith.le_add_inner_gradient_add` and
 `LipschitzSmoothWith.add_inner_gradient_sub_le` at `K = 0`, are equalities. -/
 example (a : E) (c : ℝ) (x y : E) :
@@ -113,9 +95,10 @@ example (a : E) (c : ℝ) (x y : E) :
     LipschitzSmoothWith ℝ 0 f ∧
       f y = f x + ⟪∇ f x, y - x⟫_ℝ + (0 : ℝ≥0) / 2 * ‖y - x‖ ^ 2 ∧
       f x + ⟪∇ f x, y - x⟫_ℝ - (0 : ℝ≥0) / 2 * ‖y - x‖ ^ 2 = f y := by
-  refine ⟨lipschitzSmoothWith_const_add_inner a c, ?_, ?_⟩ <;>
-  · simp only [gradient_const_add_inner, inner_sub_right, NNReal.coe_zero, zero_div, zero_mul,
-      add_zero, sub_zero]
+  refine ⟨(ContinuousAffineMap.const ℝ E c +
+    (innerSL ℝ a).toContinuousAffineMap).lipschitzSmoothWith, ?_, ?_⟩ <;>
+  · simp only [gradient_const_add, gradient_inner_const_left, inner_sub_right, NNReal.coe_zero,
+      zero_div, zero_mul, add_zero, sub_zero]
     ring
 
 /-- For the `0`-smooth affine function `c + ⟪a, x⟫` sufficient decrease
@@ -123,25 +106,24 @@ example (a : E) (c : ℝ) (x y : E) :
 example (a : E) (c : ℝ) (x : E) (η : ℝ) :
     let f : E → ℝ := fun z ↦ c + ⟪a, z⟫_ℝ
     f (x - η • ∇ f x) = f x - η * (1 - (0 : ℝ≥0) * η / 2) * ‖∇ f x‖ ^ 2 := by
-  simp only [gradient_const_add_inner, inner_sub_right, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, NNReal.coe_zero, zero_mul, zero_div, sub_zero, mul_one]
+  simp only [gradient_const_add, gradient_inner_const_left, inner_sub_right,
+    real_inner_smul_right, real_inner_self_eq_norm_sq, NNReal.coe_zero, zero_mul, zero_div,
+    sub_zero, mul_one]
   ring
 
 /-- A `0`-smooth function that is bounded below has zero gradient everywhere: this is the gradient
 bound `LipschitzSmoothWith.norm_gradient_sq_le` at `K = 0`. -/
-theorem gradient_eq_zero_of_lipschitzSmoothWith_zero {f : E → ℝ} {m : ℝ}
-    (hf : LipschitzSmoothWith ℝ 0 f) (hm : ∀ y, m ≤ f y) (x : E) : ∇ f x = 0 := by
-  have h := hf.norm_gradient_sq_le hm x
-  rw [NNReal.coe_zero, mul_zero, zero_mul] at h
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h (sq_nonneg _)))
+example {f : E → ℝ} {m : ℝ} (hf : LipschitzSmoothWith ℝ 0 f) (hm : ∀ y, m ≤ f y) (x : E) :
+    ∇ f x = 0 := by
+  simpa using hf.norm_gradient_sq_le hm x
 
-/-- Consequently an affine function `c + ⟪a, x⟫` is bounded below only when `a = 0`. -/
+/-- By the same gradient bound, an affine function `c + ⟪a, x⟫` is bounded below only when
+`a = 0`. -/
 example (a : E) (c : ℝ) : (∃ m, ∀ y, m ≤ c + ⟪a, y⟫_ℝ) ↔ a = 0 := by
   constructor
   · rintro ⟨m, hm⟩
-    simpa [gradient_const_add_inner] using
-      gradient_eq_zero_of_lipschitzSmoothWith_zero (lipschitzSmoothWith_const_add_inner a c) hm 0
+    have hf : LipschitzSmoothWith ℝ 0 fun z : E ↦ c + ⟪a, z⟫_ℝ :=
+      (ContinuousAffineMap.const ℝ E c + (innerSL ℝ a).toContinuousAffineMap).lipschitzSmoothWith
+    simpa using hf.norm_gradient_sq_le hm 0
   · rintro rfl
     exact ⟨c, fun y ↦ by simp⟩
-
-end TauCeti.Examples.LipschitzSmooth

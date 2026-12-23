@@ -22,6 +22,10 @@ convex smooth functions are equalities. For `-‖x‖ ^ 2 / 2 + c`, which is `1`
 nontrivial space, not convex, cocoercivity fails at every pair of distinct points. The strongly
 convex inequality for a quadratic form with moduli `μ` and `K` is an equality along eigenvectors
 with eigenvalue `μ` or `K`.
+
+## References
+
+* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.5.
 -/
 
 open TauCeti Real

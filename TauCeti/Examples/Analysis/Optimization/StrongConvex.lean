@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Function.Minimizer
 
