@@ -133,12 +133,12 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal DerivedCategory
 variable {C}
 
 @[simp]
-lemma _root_.DerivedCategory.derivedTensorFlipIso_hom_app_app (X Y : DerivedCategory C) :
+lemma derivedTensorFlipIso_hom_app_app (X Y : DerivedCategory C) :
     ((derivedTensorFlipIso C).hom.app X).app Y = ((derivedTensorIso C).hom.app Y).app X := by
   simp [derivedTensorFlipIso]
 
 @[simp]
-lemma _root_.DerivedCategory.derivedTensorFlipIso_inv_app_app (X Y : DerivedCategory C) :
+lemma derivedTensorFlipIso_inv_app_app (X Y : DerivedCategory C) :
     ((derivedTensorFlipIso C).inv.app X).app Y = ((derivedTensorIso C).inv.app Y).app X := by
   simp [derivedTensorFlipIso]
 
@@ -183,7 +183,7 @@ private lemma derivedTensorBraiding_eq :
 /-- `derivedTensorIso` identifies the derived braiding with the braiding
 of the localized tensor product. -/
 @[reassoc]
-lemma _root_.DerivedCategory.derivedTensorBraiding_hom_app_app (X Y : DerivedCategory C) :
+lemma derivedTensorBraiding_hom_app_app (X Y : DerivedCategory C) :
     ((derivedTensorBraiding C).hom.app X).app Y =
       ((derivedTensorIso C).hom.app X).app Y ≫ (β_ X Y).hom ≫
         ((derivedTensorIso C).inv.app Y).app X := by
@@ -192,7 +192,7 @@ lemma _root_.DerivedCategory.derivedTensorBraiding_hom_app_app (X Y : DerivedCat
 /-- `derivedTensorIso` identifies the inverse derived braiding with the inverse braiding
 of the localized tensor product. -/
 @[reassoc]
-lemma _root_.DerivedCategory.derivedTensorBraiding_inv_app_app (X Y : DerivedCategory C) :
+lemma derivedTensorBraiding_inv_app_app (X Y : DerivedCategory C) :
     ((derivedTensorBraiding C).inv.app X).app Y =
       ((derivedTensorIso C).hom.app Y).app X ≫ (β_ X Y).inv ≫
         ((derivedTensorIso C).inv.app X).app Y := by
@@ -216,7 +216,7 @@ lemma derivedTensorIso_associator (P R S : KFlat C) :
 
 /-- The localized left unit constraint agrees with the derived left unitor. -/
 @[reassoc (attr := simp)]
-lemma _root_.DerivedCategory.derivedTensorIso_leftUnitor (X : DerivedCategory C) :
+lemma derivedTensorIso_leftUnitor (X : DerivedCategory C) :
     ((derivedTensorIso C).hom.app (𝟙_ (DerivedCategory C))).app X ≫ (λ_ X).hom =
       (derivedTensorLeftUnitor C).hom.app X := by
   suffices (derivedTensorIso C).hom.app (𝟙_ (DerivedCategory C)) ≫
@@ -234,14 +234,14 @@ lemma _root_.DerivedCategory.derivedTensorIso_leftUnitor (X : DerivedCategory C)
 
 /-- The inverse comparison followed by the derived left unitor is the localized left unitor. -/
 @[reassoc (attr := simp)]
-lemma _root_.DerivedCategory.derivedTensorIso_inv_leftUnitor (X : DerivedCategory C) :
+lemma derivedTensorIso_inv_leftUnitor (X : DerivedCategory C) :
     ((derivedTensorIso C).inv.app (𝟙_ (DerivedCategory C))).app X ≫
       (derivedTensorLeftUnitor C).hom.app X = (λ_ X).hom := by
-  rw [← X.derivedTensorIso_leftUnitor, Iso.inv_hom_id_app_app_assoc]
+  rw [← derivedTensorIso_leftUnitor X, Iso.inv_hom_id_app_app_assoc]
 
 /-- The localized right unit constraint agrees with the derived right unitor. -/
 @[reassoc (attr := simp)]
-lemma _root_.DerivedCategory.derivedTensorIso_rightUnitor (X : DerivedCategory C) :
+lemma derivedTensorIso_rightUnitor (X : DerivedCategory C) :
     ((derivedTensorIso C).hom.app X).app (𝟙_ (DerivedCategory C)) ≫ (ρ_ X).hom =
       (derivedTensorRightUnitor C).hom.app X := by
   suffices (derivedTensorFlipIso C).hom.app (𝟙_ (DerivedCategory C)) ≫
@@ -260,10 +260,10 @@ lemma _root_.DerivedCategory.derivedTensorIso_rightUnitor (X : DerivedCategory C
 
 /-- The inverse comparison followed by the derived right unitor is the localized right unitor. -/
 @[reassoc (attr := simp)]
-lemma _root_.DerivedCategory.derivedTensorIso_inv_rightUnitor (X : DerivedCategory C) :
+lemma derivedTensorIso_inv_rightUnitor (X : DerivedCategory C) :
     ((derivedTensorIso C).inv.app X).app (𝟙_ (DerivedCategory C)) ≫
       (derivedTensorRightUnitor C).hom.app X = (ρ_ X).hom := by
-  rw [← X.derivedTensorIso_rightUnitor, Iso.inv_hom_id_app_app_assoc]
+  rw [← derivedTensorIso_rightUnitor X, Iso.inv_hom_id_app_app_assoc]
 
 /-- Shift comparison for left tensoring in the localized monoidal category. -/
 scoped instance _root_.DerivedCategory.tensorLeftCommShift (X : DerivedCategory C) :
@@ -271,7 +271,7 @@ scoped instance _root_.DerivedCategory.tensorLeftCommShift (X : DerivedCategory 
   CommShift.ofIso ((derivedTensorIso C).app X) ℤ
 
 /-- The comparison with localized left tensoring commutes with shifts. -/
-scoped instance _root_.DerivedCategory.derivedTensorIso_app_commShift (X : DerivedCategory C) :
+scoped instance derivedTensorIso_app_commShift (X : DerivedCategory C) :
     NatTrans.CommShift ((derivedTensorIso C).app X).hom ℤ :=
   CommShift.ofIso_compatibility ((derivedTensorIso C).app X) ℤ
 
@@ -293,7 +293,7 @@ scoped instance _root_.DerivedCategory.tensorRightCommShift (X : DerivedCategory
   CommShift.ofIso ((derivedTensorFlipIso C).app X) ℤ
 
 /-- The comparison with localized right tensoring commutes with shifts. -/
-scoped instance _root_.DerivedCategory.derivedTensorFlipIso_app_commShift (X : DerivedCategory C) :
+scoped instance derivedTensorFlipIso_app_commShift (X : DerivedCategory C) :
     NatTrans.CommShift ((derivedTensorFlipIso C).app X).hom ℤ :=
   CommShift.ofIso_compatibility ((derivedTensorFlipIso C).app X) ℤ
 

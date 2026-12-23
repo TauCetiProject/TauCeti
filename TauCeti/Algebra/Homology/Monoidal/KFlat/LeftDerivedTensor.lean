@@ -879,7 +879,7 @@ variable {D}
 
 /-- On complexes the derived braiding intertwines the counits with the Koszul braiding. -/
 @[reassoc (attr := simp)]
-lemma _root_.CochainComplex.derivedTensorBraiding_hom_app_app_comp_counit
+lemma derivedTensorBraiding_hom_app_app_comp_counit
     (P R : CochainComplex D ℤ) :
     ((derivedTensorBraiding D).hom.app (Q.obj P)).app (Q.obj R) ≫
       ((derivedTensorCounit D).app R).app P =
@@ -888,7 +888,7 @@ lemma _root_.CochainComplex.derivedTensorBraiding_hom_app_app_comp_counit
 
 /-- The inverse derived braiding intertwines the counits with the inverse Koszul braiding. -/
 @[reassoc (attr := simp)]
-lemma _root_.CochainComplex.derivedTensorBraiding_inv_app_app_comp_counit
+lemma derivedTensorBraiding_inv_app_app_comp_counit
     (P R : CochainComplex D ℤ) :
     ((derivedTensorBraiding D).inv.app (Q.obj P)).app (Q.obj R) ≫
       ((derivedTensorCounit D).app P).app R =

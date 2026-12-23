@@ -36,9 +36,7 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian DerivedCategory
 
 universe w w'
 
-open TauCeti
-
-namespace Nat
+namespace TauCeti
 
 variable (n : ℕ) [NeZero n] [HasDerivedCategory.{w} (ModuleCat.{0} ℤ)]
 
@@ -153,4 +151,4 @@ theorem isEmpty_restrictScalars_adj_derivedExtendScalars_zmod [Nontrivial (ZMod 
   (πₙ).isEmpty_restrictScalars_adj_derivedExtendScalars_of_isSMulRegular (r := (n : ℤ))
     (IsSMulRegular.of_ne_zero (Int.natCast_ne_zero.mpr (NeZero.ne n))) (by simp)
 
-end Nat
+end TauCeti
