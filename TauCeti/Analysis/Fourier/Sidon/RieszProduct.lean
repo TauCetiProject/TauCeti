@@ -188,8 +188,8 @@ theorem fourierCoeff_rieszProduct_signed_sum {n : ℕ} {k : Fin n → ℤ}
   · have hdi : d i = 2 := rieszDigit_injective (by simpa [rieszDigit] using (hd i).trans hi)
     simp [rieszWeight, hdi, hi]
 
-/-- Every nonzero Fourier coefficient of a Riesz product is a signed sum of the
-original frequencies. No separation or size assumption on the parameters is needed. -/
+/-- Every frequency with a nonzero Fourier coefficient of a Riesz product is a signed sum
+of the defining frequencies. No separation or size assumption on the parameters is needed. -/
 theorem exists_signed_sum_of_fourierCoeff_rieszProduct_ne_zero (k : ι → ℤ)
     (u : ι → ℂ) {m : ℤ}
     (hm : AddCircle.fourierCoeff (fun t ↦ (rieszProduct k u t : ℂ)) m ≠ 0) :
@@ -240,7 +240,8 @@ theorem fourierCoeff_rieszProduct_neg_frequency {n : ℕ} {k : Fin n → ℤ}
       intro i
       by_cases h : i = j <;> simp [h])
 
-/-- Every nonzero spectral frequency lies within the sum of the preceding frequencies
+/-- For nonnegative defining frequencies, the absolute value of every nonzero frequency
+with a nonzero Fourier coefficient lies within the sum of the preceding frequencies
 of one of the defining frequencies. -/
 theorem exists_near_frequency_of_fourierCoeff_rieszProduct_ne_zero {n : ℕ} {k : Fin n → ℤ}
     (hk : ∀ i, 0 ≤ k i) (u : Fin n → ℂ) {m : ℤ} (hm0 : m ≠ 0)
@@ -259,8 +260,9 @@ theorem exists_near_frequency_of_fourierCoeff_rieszProduct_ne_zero {n : ℕ} {k 
   exact ⟨j, hf ▸ Fin.abs_sum_mul_bounds_of_forall_gt_eq_zero hk
     (fun i ↦ abs_le.mpr (hε i)) j hjabs hz⟩
 
-/-- The nonzero spectrum of a sufficiently lacunary Riesz product lies in the strict
-windows `(kⱼ/A, A kⱼ)`. The strictness includes the boundary value of the ratio bound. -/
+/-- For sufficiently lacunary positive defining frequencies, the absolute value of every
+nonzero frequency with a nonzero Fourier coefficient lies in a strict window `(kⱼ/A, A kⱼ)`.
+The strictness includes the boundary value of the ratio bound. -/
 theorem exists_div_lt_abs_and_abs_lt_mul_of_fourierCoeff_rieszProduct_ne_zero
     {n : ℕ} {k : Fin n → ℤ} (hk : ∀ i, 0 < k i) {A B : ℝ} (hA : 1 < A)
     (hB : (2 * A - 1) / (A - 1) ≤ B)
