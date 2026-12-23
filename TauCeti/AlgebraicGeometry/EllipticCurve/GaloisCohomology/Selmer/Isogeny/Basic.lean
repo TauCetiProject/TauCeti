@@ -314,7 +314,9 @@ def selmerShaMap : φ.selmerGroup τ →+ φ.shafarevichTateGroupKer τ where
     (φ.mem_selmerGroup_iff τ).1 c.property⟩,
     (φ.mem_shafarevichTateGroupKer_iff τ).2 <|
       explicitCoeff1_explicitCoeff1_eq_zero _ _ (ofIsogeny φ).kerCoeffIncl
-        (ofIsogeny φ).pointCoeffMap _ _ (fun P ↦ by rw [Hom.kerCoeffIncl_apply]; exact P.property)
+        (ofIsogeny φ).pointCoeffMap _ _ (fun P ↦ by
+          rw [DistribMulActionHom.kerSubtype_apply]
+          exact P.property)
             c⟩
   map_zero' := by ext; simp
   map_add' _ _ := by ext; simp

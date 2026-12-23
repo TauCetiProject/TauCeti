@@ -30,7 +30,7 @@ same `G_L`-module.
 An `L`-embedding `τ : Lˢ → Mˢ` of separable closures, for a tower `K → L → M`, induces
 `A(Lˢ) → A(Mˢ)`, equivariant along the map of Galois groups `G_M → G_L` attached to `τ`. A
 homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whose kernel
-`φ.KerCoeff L = A(Lˢ)[φ]` is again a discrete `G_L`-module; for `φ = [n]` it is the module of
+`KerCoeff L φ = A(Lˢ)[φ]` is again a discrete `G_L`-module; for `φ = [n]` it is the module of
 `n`-torsion points. The points of `A` over `L` are the `G_L`-invariants of `A(Lˢ)`.
 
 ## Main definitions
@@ -44,7 +44,7 @@ homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whos
   representation of `Field.absoluteGaloisGroup K`, and the map of a homomorphism `A ⟶ B`.
 * `AbelianVariety.pointRepH1Equiv`: the comparison of its degree-one continuous cohomology with
   cocycle classes for the action of `Gal(Kˢ/K)` on `A(Kˢ)`.
-* `AbelianVariety.Hom.KerCoeff`: the discrete `G_L`-module `A(Lˢ)[φ]`.
+* `AbelianVariety.KerCoeff`: the discrete `G_L`-module `A(Lˢ)[φ]`.
 
 ## Main results
 
@@ -74,14 +74,6 @@ universe u
 variable {K : Type u} [Field K] (A : AbelianVariety K) {B C : AbelianVariety K}
   (L : Type u) [Field L] [Algebra K L] {M N : Type u} [Field M] [Algebra K M]
   [Field N] [Algebra K N]
-
-/-- Extension of scalars along an automorphism `σ` of `L` over `K` is the action of `σ` on the
-`L`-valued points of the scheme `A` over `K`. -/
-theorem Points.toMul_map_algEquiv {A : AbelianVariety K} {L : Type u} [CommRing L] [Algebra K L]
-    (σ : L ≃ₐ[K] L) (P : A.Points L) : (Points.map σ.toAlgHom P).toMul = σ • P.toMul :=
-  Over.OverMorphism.ext <| by
-    rw [Points.toMul_map_left, Over.pointGaloisAction_smul_left, AlgHom.toRingHom_eq_coe,
-      AlgEquiv.toAlgHom_toRingHom]
 
 /-! ### The points over the separable closure -/
 
@@ -169,9 +161,13 @@ instance PointCoeff.instContinuousSMul :
     (fun σ hσ ↦ ?_) ?_
   · simp only [Subgroup.mem_iInf, MulAction.mem_stabilizer_iff] at hσ
     rw [MulAction.mem_stabilizer_iff, smul_pointCoeffEquiv]
-    refine congrArg _ (Eq.trans (Additive.toMul.injective ?_) (DFunLike.congr_fun Points.map_id P))
-    rw [Points.toMul_map, Points.toMul_map]
-    exact hs _ _ hσ
+    have h : Points.map (σ.toAlgHom.restrictScalars K) P = Points.map (AlgHom.id K _) P := by
+      apply Additive.toMul.injective
+      rw [Points.toMul_map, Points.toMul_map]
+      refine hs _ _ fun a ha ↦ ?_
+      rw [AlgHom.restrictScalars_apply, AlgEquiv.toAlgHom_apply, AlgHom.id_apply,
+        ← AlgEquiv.smul_def, hσ a ha]
+    rw [h, Points.map_id, AddMonoidHom.id_apply]
   · simp only [Subgroup.coe_iInf]
     exact isOpen_biInter_finset fun a _ ↦ stabilizer_isOpen_of_isIntegral a
 
@@ -195,8 +191,8 @@ theorem pointCoeffEquiv_symm_pointCoeffMap (φ : A ⟶ B) (P : A.PointCoeff L) :
 @[simp]
 theorem pointCoeffMap_id : pointCoeffMap L (𝟙 A) = .id _ :=
   DistribMulActionHom.ext fun P ↦ (A.pointCoeffEquiv L).symm.injective <| by
-    rw [pointCoeffEquiv_symm_pointCoeffMap, Points.mapHom_id]
-    rfl
+    rw [pointCoeffEquiv_symm_pointCoeffMap, Points.mapHom_id, AddMonoidHom.id_apply,
+      DistribMulActionHom.id_apply]
 
 /-- The map on points over `Lˢ` is functorial in the abelian variety. -/
 theorem pointCoeffMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
@@ -245,6 +241,12 @@ theorem mem_H0_pointCoeff_iff {P : A.PointCoeff L} :
   simp only [Set.forall_mem_range, AddMonoidHom.mem_range] at h
   simp only [FixedPoints.mem_addSubgroup, smul_pointCoeffEquiv, AddMonoidHom.mem_range,
     basePointCoeff_apply, (A.pointCoeffEquiv L).injective.eq_iff, h]
+
+/-- The Galois group `G_L` fixes the points of `A` over `L`. -/
+@[simp]
+theorem smul_basePointCoeff (σ : AbsoluteGaloisGroup L) (P : A.Points L) :
+    σ • A.basePointCoeff L P = A.basePointCoeff L P :=
+  (FixedPoints.mem_addSubgroup _ _ _).1 (mem_H0_pointCoeff_iff.2 ⟨P, rfl⟩) σ
 
 variable (A L) in
 /-- **The points of `A` over `L` are the Galois invariants of the points over `Lˢ`.** -/
@@ -384,8 +386,11 @@ theorem PointCoeff.baseChangeEquiv_smul (σ : AbsoluteGaloisGroup L)
 variable (L) in
 /-- **The kernel `A(Lˢ)[φ]`** of a homomorphism `φ : A ⟶ B` on the points over `Lˢ`, as a
 coefficient module of the Galois cohomology of `A` over `L`. For `φ = [n]` it is the module of
-`n`-torsion points. Its topology is the subspace topology, which is discrete. -/
-abbrev Hom.KerCoeff (φ : A ⟶ B) : Type u :=
+`n`-torsion points. Its topology is the subspace topology, which is discrete, and `G_L` acts
+continuously by restriction, since `φ` is equivariant
+(`DistribMulActionHom.instDistribMulActionKer`). Its inclusion in `A(Lˢ)` is
+`(pointCoeffMap L φ).kerSubtype`. -/
+abbrev KerCoeff (φ : A ⟶ B) : Type u :=
   (pointCoeffMap L φ : A.PointCoeff L →+ B.PointCoeff L).ker
 
 section Kernel
@@ -400,62 +405,29 @@ theorem ker_pointCoeffMap_mulBy (n : ℤ) :
   rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, pointCoeffMap_mulBy]
   exact (Submodule.mem_torsionBy_iff n P).symm
 
-/-- The Galois action commutes with `φ`, so it preserves `A(Lˢ)[φ]`. -/
-theorem smul_mem_kerCoeff (σ : AbsoluteGaloisGroup L) {P : A.PointCoeff L}
-    (hP : P ∈ (pointCoeffMap L φ : A.PointCoeff L →+ B.PointCoeff L).ker) :
-    σ • P ∈ (pointCoeffMap L φ : A.PointCoeff L →+ B.PointCoeff L).ker := by
-  rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass] at hP ⊢
-  rw [map_smul, hP, smul_zero]
-
-instance Hom.KerCoeff.instDistribMulAction :
-    DistribMulAction (AbsoluteGaloisGroup L) (Hom.KerCoeff L φ) :=
-  (pointCoeffMap L φ : A.PointCoeff L →+ B.PointCoeff L).ker.restrictDistribMulAction
-    fun σ _ ↦ smul_mem_kerCoeff σ
-
-/-- The Galois action on `A(Lˢ)[φ]` is the action on `A(Lˢ)`. -/
-@[simp]
-theorem coe_smul_kerCoeff (σ : AbsoluteGaloisGroup L) (P : Hom.KerCoeff L φ) :
-    ((σ • P : Hom.KerCoeff L φ) : A.PointCoeff L) = σ • (P : A.PointCoeff L) :=
-  AddSubgroup.restrictDistribMulAction_coe_smul _ (fun σ _ ↦ smul_mem_kerCoeff σ) σ P
-
-/-- **`A(Lˢ)[φ]` is a discrete `G_L`-module.** -/
-instance Hom.KerCoeff.instContinuousSMul :
-    ContinuousSMul (AbsoluteGaloisGroup L) (Hom.KerCoeff L φ) :=
-  AddSubgroup.restrictDistribMulAction_continuousSMul _ fun σ _ ↦ smul_mem_kerCoeff σ
-
-variable (L φ) in
-/-- The inclusion `A(Lˢ)[φ] → A(Lˢ)`, as a `G_L`-equivariant homomorphism. -/
-def kerCoeffIncl : Hom.KerCoeff L φ →+[AbsoluteGaloisGroup L] A.PointCoeff L where
-  toAddMonoidHom := AddSubgroup.subtype _
-  map_smul' _ _ := coe_smul_kerCoeff _ _
-
-@[simp]
-theorem kerCoeffIncl_apply (P : Hom.KerCoeff L φ) : kerCoeffIncl L φ P = (P : A.PointCoeff L) :=
-  (rfl)
-
 variable [Algebra L M] [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M)
 
 variable (φ) in
 /-- **The map `A(Lˢ)[φ] → A(Mˢ)[φ]`** along an embedding `τ : Lˢ →ₐ[L] Mˢ`, the restriction of
 `pointCoeffBaseChange τ`. -/
-def kerCoeffBaseChange : Hom.KerCoeff L φ →+ Hom.KerCoeff M φ :=
+def kerCoeffBaseChange : KerCoeff L φ →+ KerCoeff M φ :=
   ((A.pointCoeffBaseChange τ).comp (AddSubgroup.subtype _)).codRestrict _ fun P ↦ by
     have hP : pointCoeffMap L φ (P : A.PointCoeff L) = 0 := P.property
     rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, AddMonoidHom.comp_apply,
       ← pointCoeffBaseChange_pointCoeffMap, AddSubgroup.coe_subtype, hP, map_zero]
 
 @[simp]
-theorem coe_kerCoeffBaseChange (P : Hom.KerCoeff L φ) :
+theorem coe_kerCoeffBaseChange (P : KerCoeff L φ) :
     (kerCoeffBaseChange φ τ P : A.PointCoeff M) = A.pointCoeffBaseChange τ P :=
   (rfl)
 
 /-- `A(Lˢ)[φ] → A(Mˢ)[φ]` is equivariant along the map `G_M → G_L` attached to `τ`. -/
 @[simp]
-theorem kerCoeffBaseChange_smul (g : AbsoluteGaloisGroup M) (P : Hom.KerCoeff L φ) :
+theorem kerCoeffBaseChange_smul (g : AbsoluteGaloisGroup M) (P : KerCoeff L φ) :
     kerCoeffBaseChange φ τ (absoluteGaloisGroupMap τ g • P) = g • kerCoeffBaseChange φ τ P :=
   Subtype.ext <| by
-    rw [coe_kerCoeffBaseChange, coe_smul_kerCoeff, coe_smul_kerCoeff, coe_kerCoeffBaseChange,
-      pointCoeffBaseChange_smul]
+    rw [coe_kerCoeffBaseChange, DistribMulActionHom.coe_smul_ker,
+      DistribMulActionHom.coe_smul_ker, coe_kerCoeffBaseChange, pointCoeffBaseChange_smul]
 
 end Kernel
 

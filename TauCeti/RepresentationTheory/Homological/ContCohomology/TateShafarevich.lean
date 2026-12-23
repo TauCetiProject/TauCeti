@@ -18,22 +18,22 @@ of these groups, functorially.
 
 ## Main definitions
 
-* `ContinuousCohomology.tateShafarevichMap`: the map of Tate–Shafarevich groups of a morphism of
-  representations.
+* `TauCeti.ContinuousCohomology.tateShafarevichMap`: the map of Tate–Shafarevich groups of a
+  morphism of representations.
 
 ## Main results
 
-* `ContinuousCohomology.map_mem_tateShafarevich`: a morphism of representations preserves the
-  everywhere locally trivial classes.
+* `TauCeti.ContinuousCohomology.map_mem_tateShafarevich`: a morphism of representations preserves
+  the everywhere locally trivial classes.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory _root_.ContinuousCohomology
 
 universe u v
 
-namespace ContinuousCohomology
+namespace TauCeti.ContinuousCohomology
 
 variable {K : Type u} {V : Type v} [Field K] (f : V → Type u) [∀ v, Field (f v)]
   [∀ v, Algebra K (f v)] {A B C : TopRep ℤ (Field.absoluteGaloisGroup K)} (n : ℕ)
@@ -81,4 +81,4 @@ theorem tateShafarevichMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
       coe_tateShafarevichMap, CategoryTheory.Functor.map_comp, TopModuleCat.hom_comp,
       ContinuousLinearMap.comp_apply]
 
-end ContinuousCohomology
+end TauCeti.ContinuousCohomology

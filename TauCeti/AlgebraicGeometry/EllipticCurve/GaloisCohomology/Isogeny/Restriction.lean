@@ -111,7 +111,7 @@ theorem coe_kerCoeffBaseChange (P : (ofIsogeny φ).KerCoeff) :
 theorem kerCoeffBaseChange_smul (g : AbsoluteGaloisGroup L) (P : (ofIsogeny φ).KerCoeff) :
     φ.kerCoeffBaseChange τ (absoluteGaloisGroupMap τ g • P) = g • φ.kerCoeffBaseChange τ P :=
   Subtype.ext <| by
-    rw [coe_kerCoeffBaseChange, Hom.coe_smul_kerCoeff, Hom.coe_smul_kerCoeff,
+    rw [coe_kerCoeffBaseChange, DistribMulActionHom.coe_smul_ker, DistribMulActionHom.coe_smul_ker,
       coe_kerCoeffBaseChange, pointCoeffBaseChange_smul]
 
 /-- **Restriction `H¹(G_K, E₁[φ]) → H¹(G_L, E₁[φ])`** along `τ`: pullback along the compatible
@@ -186,8 +186,8 @@ theorem dualKerCoeffBaseChange_smul (g : AbsoluteGaloisGroup L)
     φ.dualKerCoeffBaseChange τ (absoluteGaloisGroupMap τ g • Q) =
       g • φ.dualKerCoeffBaseChange τ Q :=
   Subtype.ext <| by
-    rw [coe_dualKerCoeffBaseChange, Hom.coe_smul_kerCoeff, Hom.coe_smul_kerCoeff,
-      coe_dualKerCoeffBaseChange, pointCoeffBaseChange_smul]
+    rw [coe_dualKerCoeffBaseChange, DistribMulActionHom.coe_smul_ker,
+      DistribMulActionHom.coe_smul_ker, coe_dualKerCoeffBaseChange, pointCoeffBaseChange_smul]
 
 /-- **Restriction `H¹(G_K, E₂[φ̂]) → H¹(G_L, E₂[(φ_L)^])`** along `τ`: pullback along the
 compatible pair `(absoluteGaloisGroupMap τ, dualKerCoeffBaseChange τ)`. Its target is the first

@@ -70,8 +70,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
   `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`.
-* `TauCeti.AlgebraicGeometry.specOverMapObjIso`: for a tower `R → A → B`, the scheme `Spec B` over
-  `Spec A`, viewed over `Spec R`, is `Spec B` over `Spec R`.
+* `TauCeti.AlgebraicGeometry.overMapObjOverMkIsoOverMk`: for a tower `R → A → B`, the
+  scheme `Spec B` over `Spec A`, viewed over `Spec R`, is `Spec B` over `Spec R`.
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
   `Spec R` with image in an affine open over `Spec R` factors through it by a unique algebra
   homomorphism.
@@ -341,22 +341,24 @@ variable (R A B) [Algebra A B] [IsScalarTower R A B]
 
 /-- For a tower `R → A → B` of algebras, `Spec B` over `Spec A`, viewed over `Spec R` through
 `Spec A ⟶ Spec R`, is `Spec B` with its structure morphism over `Spec R`. -/
-noncomputable def specOverMapObjIso :
+noncomputable def overMapObjOverMkIsoOverMk :
     (Over.map (Spec.algebraMap R A)).obj (Over.mk (Spec.algebraMap A B)) ≅
       Over.mk (Spec.algebraMap R B) :=
   Over.isoMk (Iso.refl _) <| by
     simp only [Iso.refl_hom, Category.id_comp, Over.mk_hom, Over.map_obj_hom, Spec.algebraMap,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq R A B]
 
-/-- The underlying scheme morphism of `specOverMapObjIso` is the identity of `Spec B`. -/
+/-- The underlying scheme morphism of `overMapObjOverMkIsoOverMk` is the identity of `Spec B`. -/
 @[simp]
-theorem specOverMapObjIso_hom_left : (specOverMapObjIso R A B).hom.left = 𝟙 (Spec (.of B)) :=
+theorem overMapObjOverMkIsoOverMk_hom_left :
+    (overMapObjOverMkIsoOverMk R A B).hom.left = 𝟙 (Spec (.of B)) :=
   (rfl)
 
-/-- The underlying scheme morphism of the inverse of `specOverMapObjIso` is the identity of
+/-- The underlying scheme morphism of the inverse of `overMapObjOverMkIsoOverMk` is the identity of
 `Spec B`. -/
 @[simp]
-theorem specOverMapObjIso_inv_left : (specOverMapObjIso R A B).inv.left = 𝟙 (Spec (.of B)) :=
+theorem overMapObjOverMkIsoOverMk_inv_left :
+    (overMapObjOverMkIsoOverMk R A B).inv.left = 𝟙 (Spec (.of B)) :=
   (rfl)
 
 end Tower

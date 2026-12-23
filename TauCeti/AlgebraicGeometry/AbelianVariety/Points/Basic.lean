@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
+public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
@@ -119,6 +120,15 @@ theorem map_map (g : M →ₐ[K] N) (f : L →ₐ[K] M) (P : A.Points L) :
 theorem map_congr {f g : L →ₐ[K] M} (h : ∀ x, f x = g x) (P : A.Points L) : map f P = map g P := by
   rw [AlgHom.ext h]
 
+open scoped CategoryTheory.Over in
+/-- Extension of scalars along an automorphism `σ` of `L` over `K` is the action of `σ` on the
+`L`-valued points of the scheme `A` over `K`. -/
+theorem toMul_map_algEquiv (σ : L ≃ₐ[K] L) (P : A.Points L) :
+    (map σ.toAlgHom P).toMul = σ • P.toMul :=
+  Over.OverMorphism.ext <| by
+    rw [toMul_map_left, Over.pointGaloisAction_smul_left, AlgHom.toRingHom_eq_coe,
+      AlgEquiv.toAlgHom_toRingHom]
+
 /-- The points of an abelian variety over a field inject into its points over any nonzero
 extension ring. -/
 theorem map_injective {F : Type u} [Field F] [Algebra K F] [Nontrivial M] (f : F →ₐ[K] M) :
@@ -224,8 +234,8 @@ variable (A) (L M : Type u) [Field L] [Algebra K L] [CommRing M] [Algebra K M] [
 `K → L → M`, the group `(A.baseChange L)(M)` is `A(M)`, by projection to `A`. -/
 noncomputable def baseChangeEquiv : (A.baseChange L).Points M ≃+ A.Points M :=
   ((baseChangePointMulEquiv A L _).trans
-    { toFun x := (specOverMapObjIso K L M).inv ≫ x
-      invFun x := (specOverMapObjIso K L M).hom ≫ x
+    { toFun x := (overMapObjOverMkIsoOverMk K L M).inv ≫ x
+      invFun x := (overMapObjOverMkIsoOverMk K L M).hom ≫ x
       left_inv _ := Iso.hom_inv_id_assoc _ _
       right_inv _ := Iso.inv_hom_id_assoc _ _
       map_mul' := MonObj.comp_mul _ }).toAdditive
@@ -236,14 +246,14 @@ variable {A L M}
 followed by the identification of the two structures of `Spec M` over `Spec K`. -/
 private theorem toMul_baseChangeEquiv (P : (A.baseChange L).Points M) :
     (baseChangeEquiv A L M P).toMul =
-      (specOverMapObjIso K L M).inv ≫ baseChangePointMulEquiv A L _ P.toMul :=
+      (overMapObjOverMkIsoOverMk K L M).inv ≫ baseChangePointMulEquiv A L _ P.toMul :=
   rfl
 
 /-- The comparison of points composes a point of `A.baseChange L` with the projection to `A`. -/
 @[simp]
 theorem toMul_baseChangeEquiv_left (P : (A.baseChange L).Points M) :
     (baseChangeEquiv A L M P).toMul.left = P.toMul.left ≫ A.baseChangeπ L := by
-  rw [toMul_baseChangeEquiv, Over.comp_left, specOverMapObjIso_inv_left,
+  rw [toMul_baseChangeEquiv, Over.comp_left, overMapObjOverMkIsoOverMk_inv_left,
     ← baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ]
   exact Category.id_comp _
 

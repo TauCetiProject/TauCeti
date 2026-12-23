@@ -97,7 +97,9 @@ theorem mem_torsionBy_of_pointCoeffMap_eq_zero {P : W₁.PointCoeff}
 def kerCoeffToTorsionCoeff :
     (ofIsogeny φ).KerCoeff →+[AbsoluteGaloisGroup K] W₁.TorsionCoeff φ.degree where
   toFun P := ⟨P, φ.mem_torsionBy_of_pointCoeffMap_eq_zero P.property⟩
-  map_smul' σ P := Subtype.ext <| by rw [coe_smul_torsionCoeff, coe_smul_kerCoeff]; rfl
+  map_smul' σ P := Subtype.ext <| by
+    rw [coe_smul_torsionCoeff, DistribMulActionHom.coe_smul_ker]
+    rfl
   map_zero' := (rfl)
   map_add' _ _ := (rfl)
 
@@ -155,7 +157,8 @@ def torsionCoeffToDualKerCoeff :
     rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, pointCoeffMap_dual_pointCoeffMap]
     exact AddSubgroup.torsionBy.nsmul_iff.1 P.property⟩
   map_smul' σ P := Subtype.ext <| by
-    simp only [MonoidHom.id_apply, coe_smul_kerCoeff, coe_smul_torsionCoeff, map_smul]
+    simp only [MonoidHom.id_apply, DistribMulActionHom.coe_smul_ker, coe_smul_torsionCoeff,
+      map_smul]
   map_zero' := Subtype.ext <| by simp only [ZeroMemClass.coe_zero, map_zero]
   map_add' _ _ := Subtype.ext <| by simp only [AddSubgroup.coe_add, _root_.map_add]
 
@@ -176,8 +179,8 @@ theorem explicitCoeff1_torsionCoeffIncl_kerCoeffToTorsionCoeff
   have h : (W₁.torsionCoeffIncl φ.degree).comp φ.kerCoeffToTorsionCoeff =
       (ofIsogeny φ).kerCoeffIncl := by
     ext
-    rw [DistribMulActionHom.comp_apply, torsionCoeffIncl_apply, kerCoeffIncl_apply,
-      coe_kerCoeffToTorsionCoeff]
+    rw [DistribMulActionHom.comp_apply, torsionCoeffIncl_apply,
+      DistribMulActionHom.kerSubtype_apply, coe_kerCoeffToTorsionCoeff]
   rw [← AddMonoidHom.comp_apply, ← explicitCoeff1_comp]
   simp only [h]
 
@@ -281,7 +284,7 @@ theorem explicitCoeff1_kerCoeffToTorsionCoeff_eq_zero_iff
   constructor
   · rintro ⟨d, rfl⟩
     obtain ⟨Q, hQ⟩ := W₂.mem_H0_pointCoeff_iff.1 <| (FixedPoints.mem_addSubgroup _ _ _).2
-      fun σ ↦ (coe_smul_kerCoeff σ _).symm.trans
+      fun σ ↦ (DistribMulActionHom.coe_smul_ker σ _).symm.trans
         (congrArg Subtype.val ((FixedPoints.mem_addSubgroup _ _ _).1 d.property σ))
     refine ⟨Q, W₁.basePointCoeff_injective ?_, (φ.explicitDelta0_torsionShortExact hQ.symm).symm⟩
     rw [← pointCoeffMap_basePointCoeff, hQ, map_zero]
@@ -293,7 +296,7 @@ theorem explicitCoeff1_kerCoeffToTorsionCoeff_eq_zero_iff
         map_zero]
     refine ⟨⟨⟨W₂.basePointCoeff Q, hmem⟩, (FixedPoints.mem_addSubgroup _ _ _).2 fun σ ↦
       Subtype.ext ?_⟩, φ.explicitDelta0_torsionShortExact rfl⟩
-    rw [coe_smul_kerCoeff, smul_basePointCoeff]
+    rw [DistribMulActionHom.coe_smul_ker, smul_basePointCoeff]
 
 end Separable
 

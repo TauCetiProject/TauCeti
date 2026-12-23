@@ -155,33 +155,10 @@ theorem pointCoeffMap_basePointCoeff [DecidableEq K] (f : Hom W₁.toAffine W₂
 
 /-- **The kernel `E₁(Kˢ)[f]`** of the action of a morphism `f : W₁ → W₂` over `K` on the points
 over `Kˢ`, as a coefficient module of the Galois cohomology of `W₁`. Its topology is the subspace
-topology, which is discrete. -/
+topology, which is discrete, and `G_K` acts continuously by restriction, since `f` is equivariant
+(`DistribMulActionHom.instDistribMulActionKer`). -/
 abbrev KerCoeff (f : Hom W₁.toAffine W₂.toAffine) : Type _ :=
   (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).ker
-
-variable {f : Hom W₁.toAffine W₂.toAffine}
-
-/-- The Galois action commutes with `f`, so it preserves `E₁(Kˢ)[f]`. -/
-theorem smul_mem_kerCoeff (σ : AbsoluteGaloisGroup K) {P : W₁.PointCoeff}
-    (hP : P ∈ (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).ker) :
-    σ • P ∈ (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).ker := by
-  rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass] at hP ⊢
-  rw [map_smul, hP, smul_zero]
-
-instance : DistribMulAction (AbsoluteGaloisGroup K) f.KerCoeff :=
-  (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).ker.restrictDistribMulAction
-    fun σ _ ↦ smul_mem_kerCoeff σ
-
-/-- The Galois action on `E₁(Kˢ)[f]` is the action on `E₁(Kˢ)`. -/
-@[simp]
-theorem coe_smul_kerCoeff (σ : AbsoluteGaloisGroup K) (P : f.KerCoeff) :
-    ((σ • P : f.KerCoeff) : W₁.PointCoeff) = σ • (P : W₁.PointCoeff) :=
-  AddSubgroup.restrictDistribMulAction_coe_smul _ (fun σ _ ↦ smul_mem_kerCoeff σ) σ P
-
-/-- **`E₁(Kˢ)[f]` is a discrete `G_K`-module**: the restriction of the continuous action on
-`E₁(Kˢ)` to a stable subgroup is continuous. -/
-instance KerCoeff.instContinuousSMul : ContinuousSMul (AbsoluteGaloisGroup K) f.KerCoeff :=
-  AddSubgroup.restrictDistribMulAction_continuousSMul _ fun σ _ ↦ smul_mem_kerCoeff σ
 
 /-- Rational kernel points are exactly the Galois invariants of the separable-closure kernel
 `E₁(Kˢ)[f]`. -/
@@ -219,22 +196,14 @@ theorem coe_kerPointMapEquivInvariants [DecidableEq K] (f : Hom W₁.toAffine W�
     (P : f.pointMapHom.ker) :
     ((f.kerPointMapEquivInvariants P).val : W₁.PointCoeff) = W₁.basePointCoeff P := (rfl)
 
-variable (f) in
 /-- The inclusion `E₁(Kˢ)[f] → E₁(Kˢ)`, as a `G_K`-equivariant homomorphism. -/
-def kerCoeffIncl : f.KerCoeff →+[AbsoluteGaloisGroup K] W₁.PointCoeff where
-  toFun := Subtype.val
-  map_smul' _ _ := (rfl)
-  map_zero' := (rfl)
-  map_add' _ _ := (rfl)
-
-/-- The inclusion `E₁(Kˢ)[f] → E₁(Kˢ)` forgets membership in the kernel. -/
-@[simp]
-theorem kerCoeffIncl_apply (P : f.KerCoeff) : f.kerCoeffIncl P = (P : W₁.PointCoeff) :=
-  (rfl)
+abbrev kerCoeffIncl (f : Hom W₁.toAffine W₂.toAffine) :
+    f.KerCoeff →+[AbsoluteGaloisGroup K] W₁.PointCoeff :=
+  f.pointCoeffMap.kerSubtype
 
 /-! ### The Kummer cocycle -/
 
-variable [DecidableEq K]
+variable [DecidableEq K] {f : Hom W₁.toAffine W₂.toAffine}
 
 /-- **The Kummer difference lies in the kernel**: if `f Q` is the image of a point of `E₂(K)`,
 then `σ Q - Q` is killed by `f`, because `G_K` fixes `f Q`. -/
@@ -345,7 +314,7 @@ theorem kummerShortExact_inclDistribMulActionHom :
     φ.kummerShortExact.inclDistribMulActionHom = (ofIsogeny φ).kerCoeffIncl := by
   ext P
   rw [DiscreteShortExact.inclDistribMulActionHom_apply, Isogeny.kummerShortExact_incl,
-    kerCoeffIncl_apply, AddSubgroup.coe_subtype]
+    DistribMulActionHom.kerSubtype_apply, AddSubgroup.coe_subtype]
 
 /-- The equivariant projection of the Kummer sequence is `TauCeti.Isogeny.Hom.pointCoeffMap`. -/
 @[simp]

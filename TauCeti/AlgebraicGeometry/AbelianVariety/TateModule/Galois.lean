@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
+public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
