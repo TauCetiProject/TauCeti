@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.Finite.PrimitivePolynomial.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ResidueCharacter
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
-public import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ScaledLabel
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Tame
 public import TauCeti.NumberTheory.SecondMoment.AllowedLabel
 
@@ -25,9 +25,10 @@ places of `D` and its twist places are `Q`, its tame part is `ω ^ j ψ_ξ` for 
 `t_O = n - r_O` are odd with `r_O ≤ r` and `t_O ≤ t`, each `c_w` is a label of degree `r_O`, over
 each auxiliary prime some chosen place carries a primitive label of degree `r` or the label `X - 1`
 of degree one, each `T_w` is injective on the `(|k_w| - 1)`-th roots of unity (`k_w` the residue
-field at `w`), and no `c_w` vanishes at the unit of `k_w` that names the tame part of `O` at `w`
-through `T_w` (`MulChar.thetaCharMulEquiv`). The last condition says that no label scaled by the
-inverse of that unit has the root `1`.
+field at `w`), and no `c_w` vanishes at the unit `a_w` of `k_w` that names the tame part of `O` at
+`w` through `T_w` (`TauCeti.ThetaLift.DescentPair.namingUnit`). The last condition says that no
+scaled label, `c_w` with its roots multiplied by `a_w⁻¹`
+(`TauCeti.ThetaLift.DescentPair.scaledLabel`), has the root `1`.
 
 ## Main definitions
 
@@ -39,18 +40,18 @@ inverse of that unit has the root `1`.
   places of a lift setting are auxiliary places of `D`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsLiftSetting.rank_le_two_mul`: the rank `n` of `V` is at
   most `2 n_m`, `n_m = k + m (t + 1)` with `k = r + 1 - m`.
+* `TauCeti.OneSidedBound.AdmissibleData.IsLiftSetting.not_isRoot_one_scaledLabel`: no scaled
+  label has the root `1`.
 
 ## Attribution
 
-Adapted from `New.Selmer.IsLiftSetting`, `New.Selmer.scaledTypePoly`,
-`New.Selmer.IsLiftSetting.card_le` and `New.Selmer.IsLiftSetting.isChosen_chosenPlace`
+Adapted from `New.Selmer.IsLiftSetting`, `New.Selmer.IsLiftSetting.card_le` and
+`New.Selmer.IsLiftSetting.isChosen_chosenPlace`
 (`src/New/Congruences/GaloisRepresentations/SelmerHypotheses.lean`) of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the
-twist is a tame character of the data and the scaled labels are formed explicitly; here the twist
-is any tame character, and the condition on the scaled labels is stated through the unit naming
-the tame part.
+twist is a tame character of the data; here it is any tame character with its modulus.
 -/
 
 public section
@@ -121,13 +122,11 @@ structure IsLiftSetting (T : ∀ w, MulChar (K w) ℂ)
   characters of `k_wˣ` by units (`MulChar.thetaCharMulEquiv`). -/
   injOn_rootsOfUnity (w : O.chosen) : Set.InjOn (T w.val)
     {x | x ^ (Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) - 1) = 1}
-  /-- No `c_w` vanishes at the unit naming, through `T_w`, the tame part at `w`; equivalently, the
-  label scaled by the inverse of that unit does not have the root `1`. -/
-  not_isRoot (w : O.chosen) : ¬ (c w).IsRoot
-    ((T w.val).thetaCharMulEquiv
-      ((T w.val).eq_one_of_injOn_rootsOfUnity (injOn_rootsOfUnity w))
-      (MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w))) :
-        IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
+  /-- No `c_w` vanishes at the unit `a_w` naming, through `T_w`, the tame part at `w`
+  (`DescentPair.namingUnit`); equivalently, the scaled label does not have the root `1`
+  (`IsLiftSetting.not_isRoot_one_scaledLabel`). -/
+  not_isRoot (w : O.chosen) :
+    ¬ (c w).IsRoot (O.namingUnit w (T w.val) (injOn_rootsOfUnity w))
 
 namespace IsLiftSetting
 
@@ -152,6 +151,12 @@ theorem rank_le_two_mul (h : D.IsLiftSetting T O c ξ) :
   have hm : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
   have hle : 5 * 3 ^ D.e' + 1 ≤ 2 ^ D.e * (5 * 3 ^ D.e' + 1) := Nat.le_mul_of_pos_left _ hm
   omega
+
+/-- In a lift setting, no scaled label (`DescentPair.scaledLabel`) has the root `1`. -/
+theorem not_isRoot_one_scaledLabel (h : D.IsLiftSetting T O c ξ) (w : O.chosen) :
+    ¬ (O.scaledLabel w (T w.val) (h.injOn_rootsOfUnity w) (c w)).IsRoot 1 := by
+  rw [DescentPair.isRoot_one_scaledLabel_iff]
+  exact h.not_isRoot w
 
 end IsLiftSetting
 

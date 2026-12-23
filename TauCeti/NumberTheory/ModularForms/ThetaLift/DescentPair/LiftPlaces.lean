@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.PrimeDensity
+import TauCeti.NumberTheory.NumberField.CMField.SplitPlaceAvoidance
 
 /-!
 # Infinitely many places off the level of a descent pair
 
 For a descent pair `O`, infinitely many finite places `w` of the CM field are split,
 `conj w ≠ w`, and lie with their conjugates off the level places of `O`
-(`TauCeti.ThetaLift.DescentPair.infinite_liftPlaces`): the places of prime norm are infinite in
-number, and only finitely many of them are fixed by conjugation.
+(`TauCeti.ThetaLift.DescentPair.infinite_liftPlaces`): a CM field has infinitely many split places
+(`TauCeti.NumberField.IsCMField.infinite_setOf_conjPlace_ne`), and the level places and their
+conjugates are finite in number.
 
 ## Attribution
 
@@ -37,16 +38,14 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {r :
 /-- Infinitely many finite places are split and lie, together with their conjugates, off the
 level places of a descent pair. -/
 theorem infinite_liftPlaces : O.liftPlaces.Infinite := by
-  have hfin : ({w | (Ideal.absNorm w.asIdeal).Prime ∧ w.conjPlace = w} ∪
-      ((O.levelPlaces : Set (HeightOneSpectrum (𝓞 E))) ∪
-        HeightOneSpectrum.conjPlace ⁻¹' O.levelPlaces)).Finite :=
-    (TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E).union <|
-      O.levelPlaces.finite_toSet.union <|
-      O.levelPlaces.finite_toSet.preimage
-        (Function.Involutive.injective HeightOneSpectrum.conjPlace_conjPlace).injOn
-  refine ((TauCeti.infinite_setOf_prime_absNorm (K := E)).sdiff hfin).mono fun w hw ↦ ?_
+  have hfin : ((O.levelPlaces : Set (HeightOneSpectrum (𝓞 E))) ∪
+      HeightOneSpectrum.conjPlace ⁻¹' O.levelPlaces).Finite :=
+    O.levelPlaces.finite_toSet.union <| O.levelPlaces.finite_toSet.preimage
+      (Function.Involutive.injective HeightOneSpectrum.conjPlace_conjPlace).injOn
+  refine ((TauCeti.NumberField.IsCMField.infinite_setOf_conjPlace_ne E).sdiff hfin).mono
+    fun w hw ↦ ?_
   simp only [Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_union, Set.mem_preimage, Finset.mem_coe,
-    not_or, not_and] at hw
-  exact O.mem_liftPlaces.2 ⟨hw.2.1 hw.1, hw.2.2.1, hw.2.2.2⟩
+    not_or] at hw
+  exact O.mem_liftPlaces.2 ⟨hw.1, hw.2.1, hw.2.2⟩
 
 end TauCeti.ThetaLift.DescentPair
