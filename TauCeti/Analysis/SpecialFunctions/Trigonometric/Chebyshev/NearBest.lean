@@ -19,8 +19,9 @@ projection is within the factor `4 + (4/π²) log(n + 1)` of the best approximat
 
 ## Main results
 
-* `TauCeti.abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le`: a polynomial of degree at most `n`
-  within `M` of `f` on `[-1, 1]` gives `|f - f_n| ≤ (1 + Λ_n) M` there.
+* `TauCeti.abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le`: for `θ ↦ f (cos θ)` interval
+  integrable on `[0, π]`, a polynomial of degree at most `n` within `M` of `f` on `[-1, 1]` gives
+  `|f - f_n| ≤ (1 + Λ_n) M` there.
 * `ContinuousOn.abs_sub_chebyshevProj_le_mul_bestApproxError`: `|f - f_n| ≤ (1 + Λ_n) Eₙ(f)` on
   `[-1, 1]`.
 * `ContinuousOn.abs_sub_chebyshevProj_le_bestApproxError`:
@@ -40,9 +41,9 @@ namespace TauCeti
 
 variable {f : ℝ → ℝ} {n : ℕ} {x : ℝ}
 
-/-- If a polynomial of degree at most `n` is within `M` of `f` on `[-1, 1]`, then the Chebyshev
-projection of `f` of degree `n` is within `(1 + Λ_n) M` of `f` there, where `Λ_n` is the Lebesgue
-constant of the projection. -/
+/-- If `θ ↦ f (cos θ)` is interval integrable on `[0, π]` and a polynomial of degree at most `n` is
+within `M` of `f` on `[-1, 1]`, then the Chebyshev projection of `f` of degree `n` is within
+`(1 + Λ_n) M` of `f` there, where `Λ_n` is the Lebesgue constant of the projection. -/
 theorem abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le
     (hf : IntervalIntegrable (fun θ ↦ f (cos θ)) volume 0 π) {p : ℝ[X]} (hp : p.natDegree ≤ n)
     {M : ℝ} (hM : ∀ y ∈ Icc (-1 : ℝ) 1, |f y - p.eval y| ≤ M) (hx : x ∈ Icc (-1 : ℝ) 1) :
