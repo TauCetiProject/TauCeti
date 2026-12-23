@@ -29,8 +29,9 @@ smooth `B`-modules. When moreover both filtrations satisfy the right-shift estim
 Suppose that `f` is bijective, so that `B` is a model of `S ⊗[R] A`. The quotients by left ideals
 commute with every extension of scalars (`AlgEquiv.quotientBaseChangeEquiv`), so the comparison
 map matches the kernels of the projections to the `n`-th quotients. It is injective if `S` is
-projective over `R`, of any rank, and surjective if `S` is finite over `R`. **Hence it is an
-isomorphism if `S` is a finite projective `R`-module** (`TauCeti.ModuleTower.limBaseChangeEquiv`).
+projective over `R`, of any rank, and surjective if `S` is finite over `R`; for the latter `f` need
+only be surjective. **Hence it is an isomorphism if `S` is a finite projective `R`-module**
+(`TauCeti.ModuleTower.limBaseChangeEquiv`).
 
 Injectivity uses that the contractions `s ⊗ x ↦ g(s) x`, for `g : S → R` linear, separate the points
 of a tensor product with a projective module. For surjectivity, the successive differences of a
@@ -199,11 +200,7 @@ private theorem limπ_limBaseChange_eq_quotientBaseChangeEquiv (e : S ⊗[R] A �
   induction z using TensorProduct.inductionOn with
   | tmul s x =>
     obtain ⟨a, ha⟩ := quotientsπ_surjective J hJ n ((quotients J hJ).limπ n x)
-    rw [limπ_limBaseChange_tmul hJ' _ _ s ha, quotientsObjEquiv_quotientsπ,
-      LinearMap.baseChange_tmul, LinearMap.restrictScalars_apply, LinearMap.comp_apply, ← ha,
-      LinearEquiv.coe_toLinearMap, quotientsObjEquiv_quotientsπ,
-      AlgEquiv.quotientBaseChangeEquiv_tmul_mk, Submodule.quotEquivOfEq_mk,
-      AlgEquiv.toAlgHom_apply]
+    simp [limπ_limBaseChange_tmul hJ' _ _ s ha, ← ha, -limBaseChange_tmul]
   | add z w hz hw => simp only [map_add, hz, hw]
 
 /-- **The comparison matches the kernels of the projections**, for every `S`: if `B` is a model of
@@ -238,40 +235,39 @@ theorem limBaseChange_injective [Module.Projective R S] (hf : Function.Bijective
     map_zero, map_zero]
   exact LinearMap.mem_ker.1 (LinearMap.tensorComponent g (TensorProduct.comm R S _ y)).property
 
-/-- The comparison map is surjective when `B` is a model of `S ⊗[R] A` and `S` is a finite
-`R`-module. -/
-theorem limBaseChange_surjective [Module.Finite R S] (hf : Function.Bijective f) :
+/-- The comparison map is surjective when `f` is surjective and `S` is a finite `R`-module. -/
+theorem limBaseChange_surjective [Module.Finite R S] (hf : Function.Surjective f) :
     Function.Surjective (limBaseChange (hJ := hJ) hJ' f hJJ') := by
-  obtain ⟨e, rfl⟩ : ∃ e : S ⊗[R] A ≃ₐ[S] B, e.toAlgHom = f :=
-    ⟨.ofBijective f hf, AlgEquiv.toAlgHom_ofBijective f hf⟩
   intro y
   obtain ⟨k, b, hb⟩ := Module.Finite.exists_fin (R := R) (M := S)
-  have hy (n : ℕ) : ∃ p : S ⊗[R] A, quotientsπ J' hJ' n (e p) = (quotients J' hJ').limπ n y := by
-    obtain ⟨c, hc⟩ := quotientsπ_surjective J' hJ' n ((quotients J' hJ').limπ n y)
-    exact ⟨e.symm c, by rw [e.apply_symm_apply, hc]⟩
-  choose p hp using hy
+  choose p hp using fun n ↦ ((quotientsπ_surjective J' hJ' n).comp hf) ((quotients J' hJ').limπ n y)
+  simp only [Function.comp_apply] at hp
   -- Expand the first representative, and the successive differences with coefficients in `Jₙ`.
   obtain ⟨c, hc⟩ := TensorProduct.exists_eq_sum_tmul_of_span_eq_top hb
     (TensorProduct.comm R S A (p 0))
   replace hc : ∑ i, b i ⊗ₜ[R] c i = p 0 :=
     (TensorProduct.comm R S A).injective (by simp only [hc, map_sum, TensorProduct.comm_tmul])
-  have hd (n : ℕ) : ∃ d : Fin k → J n, ∑ i, b i ⊗ₜ[R] (d i : A) = p (n + 1) - p n := by
-    have h : e (p (n + 1) - p n) ∈ J' n := by
+  have hd (n : ℕ) : ∃ d : Fin k → J n,
+      f (∑ i, b i ⊗ₜ[R] (d i : A)) = f (p (n + 1)) - f (p n) := by
+    have h : f (p (n + 1) - p n) ∈ J' n := by
       rw [map_sub, ← quotientsπ_eq_quotientsπ_iff (hJ := hJ'), hp n]
       exact quotientsπ_eq_limπ_of_le n.le_succ (hp (n + 1))
-    rw [hJJ' n, e.mem_map_baseChangeRingHom_iff] at h
+    rw [hJJ' n, f.mem_map_baseChangeRingHom_iff hf] at h
     obtain ⟨w, hw⟩ := h
     obtain ⟨d, hd⟩ := TensorProduct.exists_eq_sum_tmul_of_span_eq_top hb
       (TensorProduct.comm R S _ w)
-    refine ⟨d, (TensorProduct.comm R S A).injective ?_⟩
-    rw [← hw, ← LinearMap.rTensor_comm, hd]
+    refine ⟨d, ?_⟩
+    rw [← map_sub, ← hw]
+    refine congrArg f ((TensorProduct.comm R S A).injective ?_)
+    rw [← LinearMap.rTensor_comm, hd]
     simp only [map_sum, TensorProduct.comm_tmul, LinearMap.rTensor_tmul, Submodule.subtype_apply]
   choose d hd using hd
   -- The partial sums of these expansions form compatible families.
   let a (n : ℕ) (i : Fin k) : A := c i + ∑ m ∈ Finset.range n, (d m i : A)
-  have ha (n : ℕ) : ∑ i, b i ⊗ₜ[R] a n i = p n := by
+  have ha (n : ℕ) : f (∑ i, b i ⊗ₜ[R] a n i) = f (p n) := by
     simp only [a, tmul_add, tmul_sum, Finset.sum_add_distrib, hc]
-    rw [Finset.sum_comm, Finset.sum_congr rfl fun m _ ↦ hd m, Finset.sum_range_sub, add_sub_cancel]
+    rw [Finset.sum_comm, map_add, map_sum, Finset.sum_congr rfl fun m _ ↦ hd m,
+      Finset.sum_range_sub (fun m ↦ f (p m)), add_sub_cancel]
   let x (i : Fin k) : (quotients J hJ).lim :=
     ⟨fun n ↦ quotientsπ J hJ n (a n i), (quotients J hJ).mem_lim.2 fun n ↦ by
       rw [transition_quotientsπ, quotientsπ_eq_quotientsπ_iff]
@@ -293,7 +289,7 @@ variable (hJ) in
 of `B` generated by the image of `Jₙ`. -/
 def limBaseChangeEquiv : S ⊗[R] (quotients J hJ).lim ≃ₗ[S] (quotients J' hJ').lim :=
   LinearEquiv.ofBijective (limBaseChange hJ' f hJJ')
-    ⟨limBaseChange_injective hJ' f hJJ' hf, limBaseChange_surjective hJ' f hJJ' hf⟩
+    ⟨limBaseChange_injective hJ' f hJJ' hf, limBaseChange_surjective hJ' f hJJ' hf.surjective⟩
 
 @[simp]
 theorem coe_limBaseChangeEquiv :

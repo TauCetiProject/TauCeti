@@ -395,9 +395,7 @@ variable {Γ R S}
 theorem baseChangeAlgHom_tmul (s : S) (f : HahnSeries Γ R) :
     baseChangeAlgHom Γ R S (s ⊗ₜ f) = s • mapRingHom (algebraMap R S) f := by
   ext g
-  rw [baseChangeAlgHom, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, ← Algebra.smul_def,
-    HahnSeries.coeff_smul, HahnSeries.coeff_smul, coeff_mapAlgHom, coeff_mapRingHom,
-    Algebra.ofId_apply]
+  simp [baseChangeAlgHom, Algebra.ofId_apply, ← Algebra.smul_def]
 
 /-- Coefficient extension of Hahn series is the comparison map
 `HahnModule.tensorProductToHahnModule` for the coefficient module `S`. -/
@@ -407,9 +405,7 @@ theorem baseChangeAlgHom_eq_tensorProductToHahnModule (z : S ⊗[R] HahnSeries �
   induction z using TensorProduct.inductionOn with
   | tmul s f =>
     ext g
-    rw [baseChangeAlgHom_tmul, TensorProduct.comm_tmul, HahnModule.tensorProductToHahnModule_tmul,
-      HahnModule.coeff_smul_single_zero, HahnSeries.coeff_smul, coeff_mapRingHom, smul_eq_mul,
-      mul_comm, Algebra.smul_def]
+    simp [Algebra.smul_def (R := R), mul_comm s]
   | add z w hz hw => rw [map_add, map_add, map_add, HahnModule.of_symm_add, hz, hw]
 
 /-- Coefficient extension of Hahn series is surjective when `S` is a finite `R`-module. -/

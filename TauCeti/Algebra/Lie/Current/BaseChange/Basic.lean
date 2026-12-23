@@ -104,9 +104,7 @@ theorem coeff_baseChangeHom (n : ℤ) (u : S ⊗[R] currentAlgebra R L) :
   induction u using TensorProduct.inductionOn with
   | add u v hu hv => simp only [tmul_add, map_add, hu, hv]
   | tmul f x =>
-    rw [baseChangeHom_tmul_tmul, coeff_tmul, LinearMap.baseChange_tmul, coeff_tmul,
-      HahnSeries.coeff_smul, coeff_mapRingHom, smul_assoc, algebraMap_smul, ← tmul_smul,
-      smul_tmul', smul_eq_mul, mul_one]
+    simp [smul_tmul', Algebra.smul_def (R := R), mul_comm s]
 
 /-- Coefficient extension of currents is induced by coefficient extension of Laurent series. -/
 private theorem baseChangeHom_eq (u : S ⊗[R] currentAlgebra R L) :
@@ -215,10 +213,7 @@ theorem residuePairing_baseChangeHom (Φ : LinearMap.BilinForm R L)
   induction v using TensorProduct.inductionOn with
   | add v v' hv hv' => simp only [tmul_add, map_add, hv, hv']
   | tmul g y =>
-    rw [baseChangeHom_tmul_tmul, baseChangeHom_tmul_tmul, residuePairing_tmul, map_smul, map_smul,
-      LinearMap.smul_apply, ← LaurentSeries.map_residuePairing, LinearMap.BilinForm.baseChange_tmul,
-      LinearMap.BilinForm.baseChange_tmul, residuePairing_tmul]
-    simp only [Algebra.smul_def, map_mul, Algebra.algebraMap_self_apply]
+    simp [← LaurentSeries.map_residuePairing, Algebra.smul_def (R := R)]
     ring
 
 end TauCeti.CurrentAlgebra
