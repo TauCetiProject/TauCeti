@@ -355,7 +355,9 @@ theorem weylGroup_smul_mem_coweightLattice_flip (w : P.weylGroup) {x : M}
     (hx : x ∈ P.flip.coweightLattice) : w • x ∈ P.flip.coweightLattice := by
   have hw : Equiv.weightHom P w ∈ Subgroup.closure (Set.range P.flip.coreflection) := by
     have h : Equiv.weightHom P w ∈ ((Equiv.weightHom P).domRestrict P.weylGroup).range := ⟨w, rfl⟩
-    rwa [range_weylGroup_weightHom] at h
+    have hr : P.flip.coreflection = P.reflection :=
+      funext fun i ↦ by rw [coreflection_eq_flip_reflection, flip_flip]
+    rwa [range_weylGroup_weightHom, ← hr] at h
   have h := P.flip.mem_coweightLattice_of_mem_closure_range_coreflection hw hx
   rwa [Equiv.weightHom_apply_eq_smul] at h
 

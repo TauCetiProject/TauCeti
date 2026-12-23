@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PhaseSum.Orthogonality
 public import TauCeti.QuantumGroups.RootOfUnity.DotOrbit
 import TauCeti.Data.Nat.GCD
+import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Coefficients
 
 /-!
 # Nonsingularity of the matrix of Weyl phase sums on level-`ℓ` alcoves
@@ -78,13 +79,13 @@ private theorem phaseRadical_eq_of_forall_repr [CharZero K] [P.IsRootSystem] (b 
     obtain ⟨htΛ, ht⟩ := InvariantForm.mem_phaseRadical.mp ht
     -- pair `t` with the fundamental weights
     have hm (j : b.support) : ∃ m : ℤ, b.toWeightBasis.repr t j = m * rootLevel d ℓ j := by
-      have hϖ := b.flip.fundamentalCoweightBasis_mem_coweightLattice j
+      have hϖ := b.flip.fundamentalCoweightBasis_mem_coweightLattice (b.flipSupportEquiv.symm j)
       obtain ⟨n, hn⟩ := (he t htΛ _ hϖ).mp (ht _ hϖ)
       refine hc t htΛ j n (hn ▸ ?_)
       conv_rhs => rw [← b.toWeightBasis.sum_repr t]
-      have hδ (i : b.support) : P.coroot' i (b.flip.fundamentalCoweightBasis j) =
-          if i = j then 1 else 0 := b.flip.root'_fundamentalCoweightBasis i j
-      simp [hB, hδ]
+      simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, toWeightBasis_apply,
+        hB, coroot'_fundamentalCoweightBasis_flip]
+      simp
     choose m hm using hm
     rw [← b.toWeightBasis.sum_repr t]
     refine sum_mem fun j _ ↦ ?_
@@ -94,11 +95,11 @@ private theorem phaseRadical_eq_of_forall_repr [CharZero K] [P.IsRootSystem] (b 
     rintro _ ⟨i, rfl⟩
     rw [AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe]
     have hmem : (rootLevel d ℓ i : K) • P.root i ∈ P.flip.coweightLattice := by
-      rw [Nat.cast_smul_eq_nsmul]
+      rw [Nat.cast_smul_eq_nsmul, ← P.flip_coroot]
       exact nsmul_mem (P.flip.coroot_mem_coweightLattice i) _
     refine InvariantForm.mem_phaseRadical.mpr ⟨hmem, fun y hy ↦ (he _ hmem y hy).mpr ?_⟩
-    -- the roots of `P.flip` are the coroots of `P`, by definition
-    obtain ⟨n, hn⟩ : ∃ n : ℤ, P.coroot' i y = n := P.flip.mem_coweightLattice.mp hy i
+    obtain ⟨n, hn⟩ : ∃ n : ℤ, P.coroot' i y = n := by
+      simpa only [flip_root'] using P.flip.mem_coweightLattice.mp hy i
     -- `ℓ_i d_i` is a multiple of `ℓ`
     have hlev : (rootLevel d ℓ i : K) * d i = ℓ * (d i / ℓ.gcd (d i) : ℕ) := by
       rw [rootLevel_def]
@@ -177,11 +178,12 @@ theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylG
       w • x ∈ P.flip.coweightLattice.toAddSubgroup :=
     P.weylGroup_smul_mem_coweightLattice_flip w hx
   have hint {x : M} (hx : ∀ i ∈ b.support, ∃ n : ℤ, P.coroot' i x = n) :
-      x + ρ ∈ P.flip.coweightLattice.toAddSubgroup :=
-    P.flip.mem_coweightLattice.mpr <|
-      P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦ by
-        obtain ⟨n, hn⟩ := hx i hi
-        exact ⟨n + 1, by rw [coroot'_add_weylVector P b hi, hn, Int.cast_add, Int.cast_one]⟩
+      x + ρ ∈ P.flip.coweightLattice.toAddSubgroup := by
+    refine P.flip.mem_coweightLattice.mpr ?_
+    simp only [flip_root']
+    refine P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦ ?_
+    obtain ⟨n, hn⟩ := hx i hi
+    exact ⟨n + 1, by rw [coroot'_add_weylVector P b hi, hn, Int.cast_add, Int.cast_one]⟩
   refine b.det_weylPhaseSum_ne_zero (σ := fun x : C ↦ (x : M) + ρ) hΛ hfin
     (fun x ↦ hint fun i hi ↦ ?_) (fun w w' x y h ↦ ?_) fun y hy ↦ ?_
   · obtain ⟨n, hn⟩ := ((hC x).mp x.property).1 i hi
@@ -205,7 +207,7 @@ theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylG
     · -- a regular weight is moved into the alcove by an element `f = w + t` of `W_ℓ`
       left
       obtain ⟨w, z, t, hz, ht, rfl⟩ := b.exists_eq_smul_add_weylVector_add hd
-        (fun i _ ↦ P.flip.mem_coweightLattice.mp hy i) hreg
+        (fun i _ ↦ by simpa only [flip_root'] using P.flip.mem_coweightLattice.mp hy i) hreg
       refine ⟨w, ⟨z, (hC z).mpr hz⟩, ?_⟩
       rw [smul_add w (z + ρ), add_sub_cancel_left]
       exact InvariantForm.smul_mem_phaseRadical hΛ _ (hrad ▸ ht)

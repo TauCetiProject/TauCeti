@@ -171,9 +171,7 @@ theorem Base.relIndex_span_rootLevel_smul_root_ne_zero [P.IsRootSystem] (b : P.B
       obtain ⟨i, rfl⟩ := hx
       have h : ℓ • P.flip.coroot i = ℓ.gcd (d i) • ((rootLevel d ℓ i : K) • P.root i) := by
         rw [← Nat.cast_smul_eq_nsmul K, ← Nat.cast_smul_eq_nsmul K, smul_smul, ← Nat.cast_mul,
-          mul_comm, rootLevel_mul_gcd]
-        -- the coroots of `P.flip` are the roots of `P`, by definition
-        rfl
+          mul_comm, rootLevel_mul_gcd, flip_coroot]
       exact h ▸ nsmul_mem (subset_span (mem_range_self i)) _
     | zero => rw [smul_zero]; exact zero_mem _
     | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
