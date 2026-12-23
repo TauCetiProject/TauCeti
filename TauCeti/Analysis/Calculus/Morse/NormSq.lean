@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.Morse.Prod
 import TauCeti.Analysis.Calculus.Morse.ScalarComposition
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
@@ -30,8 +31,8 @@ Separately, a radial function `z ↦ U ‖z‖` has, at `q ≠ 0` and in the rad
 Hessian `U''(‖q‖) ‖q‖²` of its profile `U` along the ray; this is used for the radial Hessian of
 central-force Hamiltonians.
 
-The origin is the only critical point of the squared norm, and it is nondegenerate in finite
-dimensions; the negated squared norm `z ↦ -‖z‖ ^ 2` has Morse index the dimension. On a product
+The origin is the only critical point of the squared norm, and it is nondegenerate on a complete
+space; the negated squared norm `z ↦ -‖z‖ ^ 2` has Morse index the dimension. On a product
 `E × F` of inner product spaces the separated sum `(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` is the model of a
 nondegenerate critical point of index `dim E`, in the normalization of a Morse chart with no factor
 `1/2`: its only critical point is the origin, which is nondegenerate, its second derivative is
@@ -159,12 +160,13 @@ theorem nondegenerate_hessianQuadraticForm_norm_sq [FiniteDimensional ℝ F] (x 
   exact QuadraticMap.nondegenerate_iff_radical_eq_bot.2
     ((QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).1 hpos).2
 
-/-- **The squared norm has a nondegenerate critical point at the origin**, its minimum. -/
-theorem isNondegenerateCriticalPoint_norm_sq [FiniteDimensional ℝ F] :
+/-- **The squared norm of a real Hilbert space has a nondegenerate critical point at the origin**,
+its minimum: its second derivative is twice the Riesz isomorphism. -/
+theorem isNondegenerateCriticalPoint_norm_sq [CompleteSpace F] :
     IsNondegenerateCriticalPoint (fun z : F ↦ ‖z‖ ^ 2) 0 :=
-  isNondegenerateCriticalPoint_iff_hessianQuadraticForm_nondegenerate.2
-    ⟨(contDiff_norm_sq ℝ).contDiffAt, fderiv_norm_sq_eq_zero_iff.2 rfl,
-      nondegenerate_hessianQuadraticForm_norm_sq 0⟩
+  ⟨(contDiff_norm_sq ℝ).contDiffAt, fderiv_norm_sq_eq_zero_iff.2 rfl,
+    InnerProductSpace.isInvertible_of_apply_apply_eq_mul_inner two_ne_zero
+      (fderiv_fderiv_norm_sq_apply 0)⟩
 
 /-- **The negated squared norm has Morse index the dimension** at every point: its Hessian is
 negative definite. -/
@@ -212,9 +214,8 @@ theorem fderiv_fderiv_neg_norm_sq_add_norm_sq_apply (p v w : E × F) :
   simp [ContinuousLinearMap.coprodEquivL_apply_apply, fderiv_fderiv_norm_sq_apply]
 
 /-- **The origin is a nondegenerate critical point of the model**
-`(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` in finite dimensions. -/
-theorem isNondegenerateCriticalPoint_neg_norm_sq_add_norm_sq [FiniteDimensional ℝ E]
-    [FiniteDimensional ℝ F] :
+`(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` on a product of real Hilbert spaces. -/
+theorem isNondegenerateCriticalPoint_neg_norm_sq_add_norm_sq [CompleteSpace E] [CompleteSpace F] :
     IsNondegenerateCriticalPoint (fun p : E × F ↦ -‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) 0 := by
   rw [neg_norm_sq_add_norm_sq_eq_comp, ← Prod.mk_zero_zero]
   exact isNondegenerateCriticalPoint_norm_sq.neg.comp_fst_add_comp_snd
@@ -263,7 +264,7 @@ theorem morseIndex_const_mul_norm_sq [FiniteDimensional ℝ F] (a : ℝ) (x : F)
       morseIndex_norm_sq]
 
 /-- For `a ≠ 0`, the origin is a nondegenerate critical point of `u ↦ a * ‖u‖ ^ 2`. -/
-theorem isNondegenerateCriticalPoint_const_mul_norm_sq [FiniteDimensional ℝ F] {a : ℝ}
+theorem isNondegenerateCriticalPoint_const_mul_norm_sq [CompleteSpace F] {a : ℝ}
     (ha : a ≠ 0) : IsNondegenerateCriticalPoint (fun z : F ↦ a * ‖z‖ ^ 2) 0 := by
   have hφ : ContDiffAt ℝ 2 (fun t : ℝ ↦ a * t) (‖(0 : F)‖ ^ 2) :=
     (contDiff_const.mul contDiff_id).contDiffAt
