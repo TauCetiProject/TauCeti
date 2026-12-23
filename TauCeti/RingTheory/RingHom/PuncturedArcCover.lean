@@ -63,27 +63,40 @@ namespace RingHom
 
 variable {A B C : Type u} [CommRing A] [CommRing B] [CommRing C]
 
+section Square
+
+variable {V W : Type*} [CommRing V] [CommRing W] {f : A →+* B} {φ : A →+* V} {e : V →+* W}
+  {ψ : B →+* W} {I : Ideal A}
+
+/-- In a commutative square with `e` injective, `I W` is nonzero if `I V` is. -/
+private theorem map_map_ne_bot_of_injective (he : Function.Injective e)
+    (hψ : ψ.comp f = e.comp φ) (h : I.map φ ≠ ⊥) : (I.map f).map ψ ≠ ⊥ := by
+  rw [Ideal.map_map, hψ, ← Ideal.map_map]
+  exact (Ideal.map_eq_bot_iff_of_injective he).not.mpr h
+
+/-- In a commutative square with `e` local, `I W` is a proper ideal if `I V` is. -/
+private theorem map_map_ne_top_of_isLocalHom [IsLocalRing V] [IsLocalRing W] [IsLocalHom e]
+    (hψ : ψ.comp f = e.comp φ) (h : I.map φ ≠ ⊤) : (I.map f).map ψ ≠ ⊤ := by
+  rw [Ideal.map_map, hψ, ← Ideal.map_map]
+  exact ((Ideal.map_mono (IsLocalRing.le_maximalIdeal h)).trans_lt
+    (IsLocalRing.map_maximalIdeal_lt_top e)).ne
+
+end Square
+
 /-- A ring homomorphism `f : A →+* B` is a *punctured arc-cover* for an ideal `I` of `A`, or an
 *arc_I-cover*, if every homomorphism `φ : A →+* V` to a valuation domain `V` of rank at most one
-such that `I V` is neither zero nor the unit ideal lifts along `f` after an injective local
-homomorphism `e : V →+* W` to a valuation domain `W` of rank at most one: there is `ψ : B →+* W`
-with `ψ ∘ f = e ∘ φ`. As for `RingHom.IsArcCover`, the test rings live in the universe of `A` and
-`B`. -/
+such that `I V` is neither zero nor the unit ideal lifts along `f` up to an extension of valuation
+domains of rank at most one (`RingHom.HasArcLift`). As for `RingHom.IsArcCover`, the test rings
+live in the universe of `A` and `B`. -/
 def IsPuncturedArcCover (f : A →+* B) (I : Ideal A) : Prop :=
   ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
-    (φ : A →+* V), I.map φ ≠ ⊥ → I.map φ ≠ ⊤ →
-    ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
-      (_ : Ring.KrullDimLE 1 W) (e : V →+* W) (ψ : B →+* W),
-      Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ
+    (φ : A →+* V), I.map φ ≠ ⊥ → I.map φ ≠ ⊤ → f.HasArcLift φ
 
 /-- Unfolding `RingHom.IsPuncturedArcCover`. -/
 theorem isPuncturedArcCover_iff (f : A →+* B) (I : Ideal A) :
     f.IsPuncturedArcCover I ↔
       ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
-        (φ : A →+* V), I.map φ ≠ ⊥ → I.map φ ≠ ⊤ →
-        ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
-          (_ : Ring.KrullDimLE 1 W) (e : V →+* W) (ψ : B →+* W),
-          Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ :=
+        (φ : A →+* V), I.map φ ≠ ⊥ → I.map φ ≠ ⊤ → f.HasArcLift φ :=
   Iff.rfl
 
 /-- An arc-cover is an arc_I-cover for every ideal `I`. -/
@@ -119,10 +132,7 @@ theorem isPuncturedArcCover_congr_radical (f : A →+* B) {I J : Ideal A}
 theorem isPuncturedArcCover_span_singleton_iff (f : A →+* B) (t : A) :
     f.IsPuncturedArcCover (Ideal.span {t}) ↔
       ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
-        (φ : A →+* V), φ t ≠ 0 → ¬IsUnit (φ t) →
-        ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
-          (_ : Ring.KrullDimLE 1 W) (e : V →+* W) (ψ : B →+* W),
-          Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ := by
+        (φ : A →+* V), φ t ≠ 0 → ¬IsUnit (φ t) → f.HasArcLift φ := by
   simp only [isPuncturedArcCover_iff, Ideal.map_span, Set.image_singleton, ne_eq,
     Ideal.span_singleton_eq_bot, Ideal.span_singleton_eq_top]
 
@@ -135,23 +145,14 @@ protected theorem id (I : Ideal A) : (RingHom.id A).IsPuncturedArcCover I :=
 /-- If `f : A →+* B` is an arc_I-cover and `g : B →+* C` is a punctured arc-cover for the extended
 ideal `I B`, then `g ∘ f` is an arc_I-cover. -/
 protected theorem comp {f : A →+* B} {g : B →+* C} {I : Ideal A} (hf : f.IsPuncturedArcCover I)
-    (hg : g.IsPuncturedArcCover (I.map f)) : (g.comp f).IsPuncturedArcCover I := by
-  intro V _ _ _ _ φ h0 h1
-  obtain ⟨W₁, _, _, _, _, e₁, ψ₁, he₁, _, hψ₁⟩ := hf V φ h0 h1
-  have hmap : (I.map f).map ψ₁ = (I.map φ).map e₁ := by rw [Ideal.map_map, hψ₁, Ideal.map_map]
-  obtain ⟨W₂, i₁, i₂, i₃, i₄, e₂, ψ₂, he₂, _, hψ₂⟩ := hg W₁ ψ₁
-    (hmap ▸ (Ideal.map_eq_bot_iff_of_injective he₁).not.mpr h0)
-    (hmap ▸ ((Ideal.map_mono (IsLocalRing.le_maximalIdeal h1)).trans_lt
-      (IsLocalRing.map_maximalIdeal_lt_top e₁)).ne)
-  refine ⟨W₂, i₁, i₂, i₃, i₄, e₂.comp e₁, ψ₂, he₂.comp he₁, inferInstance, ?_⟩
-  rw [← RingHom.comp_assoc, hψ₂, RingHom.comp_assoc, hψ₁, RingHom.comp_assoc]
+    (hg : g.IsPuncturedArcCover (I.map f)) : (g.comp f).IsPuncturedArcCover I :=
+  fun V _ _ _ _ φ h0 h1 ↦ (hf V φ h0 h1).comp fun W _ _ _ _ _ ψ he _ hψ ↦
+    hg W ψ (map_map_ne_bot_of_injective he hψ h0) (map_map_ne_top_of_isLocalHom hψ h1)
 
 /-- If a composite `g ∘ f` is an arc_I-cover, then so is `f`. -/
 theorem of_comp {f : A →+* B} {g : B →+* C} {I : Ideal A}
-    (h : (g.comp f).IsPuncturedArcCover I) : f.IsPuncturedArcCover I := by
-  intro V _ _ _ _ φ h0 h1
-  obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := h V φ h0 h1
-  exact ⟨W, i₁, i₂, i₃, i₄, e, ψ.comp g, he, he', by rw [RingHom.comp_assoc, hψ]⟩
+    (h : (g.comp f).IsPuncturedArcCover I) : f.IsPuncturedArcCover I :=
+  fun V _ _ _ _ φ h0 h1 ↦ (h V φ h0 h1).of_comp
 
 /-- **Arc_I-covers are stable under base change.** If `A →+* B` is an arc_I-cover, then
 `C →+* C ⊗[A] B` is a punctured arc-cover for the extended ideal `I C`, for every `A`-algebra
@@ -161,13 +162,7 @@ theorem tensorProduct [Algebra A B] [Algebra A C] {I : Ideal A}
     (algebraMap C (C ⊗[A] B)).IsPuncturedArcCover (I.map (algebraMap A C)) := by
   intro V _ _ _ _ φ h0 h1
   rw [Ideal.map_map] at h0 h1
-  obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := h V (φ.comp (algebraMap A C)) h0 h1
-  let : Algebra A W := ((e.comp φ).comp (algebraMap A C)).toAlgebra
-  let φ' : C →ₐ[A] W := { e.comp φ with commutes' := fun _ ↦ rfl }
-  let ψ' : B →ₐ[A] W := { ψ with commutes' := fun a ↦ congr($hψ a) }
-  refine ⟨W, i₁, i₂, i₃, i₄, e, (Algebra.TensorProduct.productMap φ' ψ').toRingHom, he, he', ?_⟩
-  ext c
-  simp [Algebra.TensorProduct.algebraMap_apply, φ', ψ']
+  exact (h V _ h0 h1).tensorProduct
 
 /-- If some homomorphism from `A` to a valuation domain of rank at most one is a test for `I`,
 then an arc_I-cover does not carry `I` to the unit ideal. In particular, if `A` is itself a
@@ -178,9 +173,7 @@ theorem map_ne_top {f : A →+* B} {I : Ideal A} (hf : f.IsPuncturedArcCover I) 
     (h0 : I.map φ ≠ ⊥) (h1 : I.map φ ≠ ⊤) : I.map f ≠ ⊤ := by
   intro hI
   obtain ⟨W, _, _, _, _, e, ψ, _, _, hψ⟩ := hf V φ h0 h1
-  refine ((Ideal.map_mono (IsLocalRing.le_maximalIdeal h1)).trans_lt
-    (IsLocalRing.map_maximalIdeal_lt_top e)).ne ?_
-  rw [Ideal.map_map, ← hψ, ← Ideal.map_map, hI, Ideal.map_top]
+  exact map_map_ne_top_of_isLocalHom hψ h1 (by rw [hI, Ideal.map_top])
 
 end IsPuncturedArcCover
 
@@ -199,10 +192,8 @@ theorem isPuncturedArcCover_iff_isArcCover_prod (f : A →+* B) {I : Ideal A} {�
   · by_cases h0 : I.map φ = ⊥
     · -- If `I V = 0`, then `φ` factors through `A ⧸ I`.
       have hker : ∀ x ∈ I, φ x = 0 := fun _ hx ↦ (Ideal.map_eq_bot_iff_le_ker φ).mp h0 hx
-      exact ⟨V, ‹_›, ‹_›, ‹_›, ‹_›, RingHom.id V,
-        (Ideal.Quotient.lift I φ hker).comp
-          ((RingHom.fst _ _).comp (RingHom.snd _ _)),
-        Function.injective_id, inferInstance, by ext; simp⟩
+      exact HasArcLift.of_comp_eq ((Ideal.Quotient.lift I φ hker).comp
+        ((RingHom.fst _ _).comp (RingHom.snd _ _))) (by ext; simp)
     by_cases h1 : I.map φ = ⊤
     · -- If `I V = V`, then some `φ (g j)` is a unit and `φ` factors through `L j`.
       obtain ⟨j, hj⟩ : ∃ j, IsUnit (φ (g j)) := by
@@ -211,13 +202,11 @@ theorem isPuncturedArcCover_iff_isArcCover_prod (f : A →+* B) {I : Ideal A} {�
         rw [← hg, Ideal.map_span, Ideal.span_le]
         rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
         exact H j
-      exact ⟨V, ‹_›, ‹_›, ‹_›, ‹_›, RingHom.id V,
-        (IsLocalization.Away.lift (g j) hj).comp
-          ((Pi.evalRingHom L j).comp ((RingHom.snd _ _).comp (RingHom.snd _ _))),
-        Function.injective_id, inferInstance, by ext; simp⟩
-    obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := h V φ h0 h1
-    exact ⟨W, i₁, i₂, i₃, i₄, e, ψ.comp (RingHom.fst _ _), he, he',
-      by rw [RingHom.comp_assoc, RingHom.fst_comp_prod, hψ]⟩
+      exact HasArcLift.of_comp_eq ((IsLocalization.Away.lift (g j) hj).comp
+        ((Pi.evalRingHom L j).comp ((RingHom.snd _ _).comp (RingHom.snd _ _)))) (by ext; simp)
+    exact HasArcLift.of_comp (g := RingHom.fst _ _) <| by
+      rw [RingHom.fst_comp_prod]
+      exact h V φ h0 h1
   · obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := h V φ
     -- A homomorphism from the product to the domain `W` factors through one of the factors.
     obtain ⟨ψ, rfl⟩ | ⟨ψ, rfl⟩ := ψ.exists_eq_comp_fst_or_snd
@@ -227,8 +216,8 @@ theorem isPuncturedArcCover_iff_isArcCover_prod (f : A →+* B) {I : Ideal A} {�
     obtain ⟨ψ, rfl⟩ | ⟨ψ, rfl⟩ := ψ.exists_eq_comp_fst_or_snd
     · -- The factor `A ⧸ I` is excluded, because `I` is not zero in `W`.
       rw [RingHom.comp_assoc, RingHom.fst_comp_prod] at hψ
-      refine absurd ?_ ((Ideal.map_eq_bot_iff_of_injective he).not.mpr h0)
-      rw [Ideal.map_map, ← hψ, ← Ideal.map_map, Ideal.map_quotient_self, Ideal.map_bot]
+      exact absurd (by rw [Ideal.map_quotient_self, Ideal.map_bot])
+        (map_map_ne_bot_of_injective he hψ h0)
     · -- The factor `∏ j, L j` is excluded, because `I` is not the unit ideal in `W`.
       rw [RingHom.comp_assoc, RingHom.snd_comp_prod] at hψ
       have htop : I.map (algebraMap A (∀ j, L j)) = ⊤ := by
@@ -237,8 +226,6 @@ theorem isPuncturedArcCover_iff_isArcCover_prod (f : A →+* B) {I : Ideal A} {�
         · have hj : g j ∈ I := hg ▸ Ideal.subset_span (Set.mem_range_self j)
           exact Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hj)
             (by simpa using IsLocalization.Away.algebraMap_isUnit (S := L j) (g j))
-      refine absurd ?_ ((Ideal.map_mono (IsLocalRing.le_maximalIdeal h1)).trans_lt
-        (IsLocalRing.map_maximalIdeal_lt_top e)).ne
-      rw [Ideal.map_map, ← hψ, ← Ideal.map_map, htop, Ideal.map_top]
+      exact absurd (by rw [htop, Ideal.map_top]) (map_map_ne_top_of_isLocalHom hψ h1)
 
 end RingHom
