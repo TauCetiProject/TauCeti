@@ -217,3 +217,33 @@ theorem _root_.IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure
               AlgEquiv.restrictScalarsHom_apply]
 
 end TauCeti.PadicAlgCl
+
+namespace TauCeti.GaloisRep
+
+variable {p : ℕ} [Fact p.Prime]
+
+variable (p) in
+/-- `(s, m)` is a **Weil pair**: `s⁻¹` is a Frobenius element for `p ^ m` at the valuation ring of
+`ℚ_pᵃˡᵍ`; `m = 0` means that `s` is in the inertia group. -/
+def IsWeilPair (s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (m : ℕ) : Prop :=
+  (PadicAlgCl.integerValuationSubring p).IsFrob (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (p ^ m) s⁻¹
+
+/-- A Weil pair is a geometric Frobenius for the indicated residue power. -/
+theorem isWeilPair_iff {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {m : ℕ} :
+    IsWeilPair p s m ↔ (PadicAlgCl.integerValuationSubring p).IsFrob
+      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (p ^ m) s⁻¹ :=
+  Iff.rfl
+
+/-- Weil pairs of degree zero are inertia elements. -/
+theorem isWeilPair_zero_iff {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} :
+    IsWeilPair p s 0 ↔ s ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
+  rw [isWeilPair_iff, pow_zero, ← ValuationSubring.mem_inertiaGroup_iff, Subgroup.inv_mem_iff]
+
+/-- Taking a natural power multiplies the degree of the Weil pair. -/
+theorem IsWeilPair.pow {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {m : ℕ}
+    (h : IsWeilPair p s m) (n : ℕ) : IsWeilPair p (s ^ n) (n * m) := by
+  rw [isWeilPair_iff] at h ⊢
+  simpa only [Nat.mul_comm n m, pow_mul, inv_pow] using ValuationSubring.IsFrob.pow h n
+
+end TauCeti.GaloisRep

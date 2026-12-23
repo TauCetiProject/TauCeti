@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
 public import TauCeti.RingTheory.Perfectoid.AMax.Invariants
+public import TauCeti.RingTheory.WittVector.PadicInt
 
 /-!
 # The localization `B⁺_max[1/t]` and its Frobenius
@@ -81,6 +82,23 @@ namespace BMaxAwayPeriod
 `t`, which extends `BMaxPlus.frobenius`. -/
 noncomputable abbrev frobenius (ε : S) : BMaxAwayPeriod p ε →+* BMaxAwayPeriod p ε :=
   bMaxAwayFrobenius p ε (bCrisPlusPeriod p ε) (isUnit_algebraMap_frobenius_bCrisPlusPeriod p ε)
+
+omit [Algebra ℤ_[p] (WittVector p S)] in
+/-- Frobenius on `B⁺_max[1/t]` fixes the scalars from `ℤ_p → W(S)`. -/
+theorem frobenius_algebraMap_padicInt (ε : S)
+    (c : ℤ_[p]) :
+    let := (TauCeti.WittVector.padicIntHom p S).toAlgebra
+    frobenius p ε (algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c) =
+      algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c := by
+  dsimp only
+  let := (TauCeti.WittVector.padicIntHom p S).toAlgebra
+  change frobenius p ε (algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c) =
+    algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p S) (BMaxAwayPeriod p ε),
+    IsScalarTower.algebraMap_apply (WittVector p S) (BMaxPlus p ε) (BMaxAwayPeriod p ε),
+    frobenius, bMaxAwayFrobenius_algebraMap, BMaxPlus.frobenius_algebraMap_wittVector,
+    WittVector.frobeniusEquiv_apply, RingHom.algebraMap_toAlgebra,
+    TauCeti.WittVector.frobenius_padicIntHom]
 
 /-- Frobenius multiplies the period `t` of `B⁺_max[1/t]` by `p`. -/
 theorem frobenius_period (ε : S) :

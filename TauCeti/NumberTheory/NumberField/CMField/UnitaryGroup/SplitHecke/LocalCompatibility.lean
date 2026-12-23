@@ -45,7 +45,7 @@ open NumberField IsDedekindDomain Polynomial TauCeti.finiteAdelicUnitaryGroup
 
 namespace TauCeti.GaloisRep
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : ℕ}
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ}
   {W : Type*} [AddCommMonoid W] [Module ℂ W] {ℓ : ℕ} [Fact ℓ.Prime] (ι : ℂ ≃+* PadicAlgCl ℓ)
 
 /-- The **local conditions** at a place `A` of `Ω = Eᵃˡᵍ` over `w`, for a vector `φ` of `ρ`,
@@ -63,6 +63,20 @@ def IsCompatibleAt (ρ : Representation ℂ (finiteAdelicUnitaryGroup E (Fin n))
         A.IsFrob (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) (Nat.card (𝓞 E ⧸ w.asIdeal)) s⁻¹ →
           PolyKillsAt E r A s (Q.map ι.toRingHom)
 
+/-- Restate the good, jump and polynomial clauses of local compatibility. -/
+theorem isCompatibleAt_iff (ρ : Representation ℂ (finiteAdelicUnitaryGroup E (Fin n)) W) (φ : W)
+    (J : (E →+* ℂ) → Multiset ℤ) (w : HeightOneSpectrum (𝓞 E))
+    (r : Representation (PadicAlgCl ℓ) (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E)
+      (Fin n → PadicAlgCl ℓ))
+    (A : ValuationSubring (AlgebraicClosure E)) :
+    IsCompatibleAt ι ρ φ J w r A ↔
+  IsGoodAt E r A ∧ HasJumpsAt E r A ι J ∧
+    ∀ (hw : w.conjPlace ≠ w) (Q : ℂ[X]), ρ.HasSplitHeckePolynomialAt w hw φ Q →
+      ∀ s : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E,
+        A.IsFrob (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) (Nat.card (𝓞 E ⧸ w.asIdeal)) s⁻¹ →
+          PolyKillsAt E r A s (Q.map ι.toRingHom) :=
+  Iff.rfl
+
 section Consequences
 
 variable {ι} {ρ : Representation ℂ (finiteAdelicUnitaryGroup E (Fin n)) W} {φ : W}
@@ -71,12 +85,29 @@ variable {ι} {ρ : Representation ℂ (finiteAdelicUnitaryGroup E (Fin n)) W} {
     (Fin n → PadicAlgCl ℓ)}
   {A : ValuationSubring (AlgebraicClosure E)}
 
+/-- Local compatibility implies good reduction. -/
+theorem IsCompatibleAt.isGoodAt (h : IsCompatibleAt ι ρ φ J w r A) : IsGoodAt E r A :=
+  h.1
+
+/-- Local compatibility gives the specified Hodge–Tate jumps. -/
+theorem IsCompatibleAt.hasJumpsAt (h : IsCompatibleAt ι ρ φ J w r A) :
+    HasJumpsAt E r A ι J :=
+  h.2.1
+
+/-- Local compatibility gives the split Hecke polynomial at each geometric Frobenius. -/
+theorem IsCompatibleAt.polyKillsAt (h : IsCompatibleAt ι ρ φ J w r A)
+    (hw : w.conjPlace ≠ w) {Q : ℂ[X]} (hQ : ρ.HasSplitHeckePolynomialAt w hw φ Q)
+    {s : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
+    (hs : A.IsFrob (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E)
+      (Nat.card (𝓞 E ⧸ w.asIdeal)) s⁻¹) : PolyKillsAt E r A s (Q.map ι.toRingHom) :=
+  h.2.2 hw Q hQ s hs
+
 /-- At a place away from `ℓ`, a representation satisfying the local conditions is unramified. -/
 theorem IsCompatibleAt.apply_eq_one (h : IsCompatibleAt ι ρ φ J w r A)
     (hℓ : A.valuation (ℓ : AlgebraicClosure E) = 1)
     {s : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
     (hs : s ∈ A.inertiaGroup (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E)) : r s = 1 :=
-  (isGoodAt_iff_of_valuation_eq_one hℓ).1 h.1 s hs
+  (isGoodAt_iff_of_valuation_eq_one hℓ).1 h.isGoodAt s hs
 
 /-- At a place away from `ℓ` over a split place `w` where `φ` has Hecke polynomial `Q`, a
 representation satisfying the local conditions sends every geometric Frobenius element to a root
@@ -87,7 +118,7 @@ theorem IsCompatibleAt.aeval_eq_zero (h : IsCompatibleAt ι ρ φ J w r A)
     (hs : A.IsFrob (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E)
       (Nat.card (𝓞 E ⧸ w.asIdeal)) s⁻¹) :
     aeval (r s) (Q.map ι.toRingHom) = 0 :=
-  (polyKillsAt_iff_of_valuation_eq_one hℓ).1 (h.2.2 hw Q hQ s hs)
+  (polyKillsAt_iff_of_valuation_eq_one hℓ).1 (h.polyKillsAt hw hQ hs)
 
 end Consequences
 

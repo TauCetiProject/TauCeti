@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.FiniteExtension
+public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Basic
 
 /-!
 # The linear Frobenius on potential periods
@@ -95,9 +95,8 @@ private theorem baseChange_map_frobGal_apply (hf : ∀ v, f (ρ s v) = ρ' s (f 
     (d : BMax ℓ ⊗[ℤ_[ℓ]] V) :
     f.baseChange (BMax ℓ) (TensorProduct.map (frobGal ℓ n (j s)).toLinearMap (ρ s) d) =
       TensorProduct.map (frobGal ℓ n (j s)).toLinearMap (ρ' s) (f.baseChange (BMax ℓ) d) := by
-  induction d using TensorProduct.inductionOn with
-  | tmul b v => simp only [TensorProduct.map_tmul, LinearMap.baseChange_tmul, hf]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  have h : f ∘ₗ ρ s = ρ' s ∘ₗ f := LinearMap.ext hf
+  simp only [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map, LinearMap.map_lTensor, h]
 
 /-- An equivariant map `f : V → W` carries potential periods of `V` to potential periods of `W`. -/
 theorem baseChange_mem_potentialPeriods (hf : ∀ g v, f (ρ g v) = ρ' g (f v))

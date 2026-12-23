@@ -104,6 +104,19 @@ theorem PadicPlaceEmbedding.nonempty_of_liesOver {K : Type*} [Field K] [NumberFi
   let ⟨e, he⟩ := ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq ℓ hv h
   ⟨⟨e, he⟩⟩
 
+variable {ℓ} in
+/-- `ℓ` is not a unit at a place that has a local datum. -/
+theorem PadicPlaceEmbedding.valuation_natCast_lt_one {Ω : Type*} [Field Ω]
+    {A : ValuationSubring Ω} (L : PadicPlaceEmbedding ℓ A) : A.valuation (ℓ : Ω) < 1 := by
+  obtain ⟨e, rfl⟩ := L
+  exact ValuationSubring.valuation_comap_integerValuationSubring_natCast_lt_one ℓ e
+
+variable {ℓ} in
+/-- There are no local data at a place where `ℓ` is a unit. -/
+theorem isEmpty_padicPlaceEmbedding {Ω : Type*} [Field Ω] {A : ValuationSubring Ω}
+    (hℓ : A.valuation (ℓ : Ω) = 1) : IsEmpty (PadicPlaceEmbedding ℓ A) :=
+  ⟨fun L ↦ L.valuation_natCast_lt_one.ne hℓ⟩
+
 variable {ℓ} (K : Type*) [Field K] [Algebra K Ω] {A : ValuationSubring Ω}
 
 namespace PadicPlaceEmbedding

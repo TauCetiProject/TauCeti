@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Jumps
 public import TauCeti.RepresentationTheory.RestrictScalars
+public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.FiniteExtension
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
@@ -80,6 +81,13 @@ def IsGoodAt : Prop :=
     ∀ L : PadicPlaceEmbedding ℓ A,
       IsMaxAdmissible (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ])
 
+/-- Restate the two defining clauses of `IsGoodAt`. -/
+theorem isGoodAt_iff : IsGoodAt K ρ A ↔
+  (A.valuation (ℓ : Ω) = 1 → ∀ s ∈ A.inertiaGroup (Ω ≃ₐ[K] Ω), ρ s = 1) ∧
+    ∀ L : PadicPlaceEmbedding ℓ A,
+      IsMaxAdmissible (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) :=
+  Iff.rfl
+
 /-- `ρ` is **of finite type** at `A`: it is trivial on the inertia elements near `1` when `ℓ` is a
 unit at `A`, and its restriction to the decomposition group of `A` is potentially
 `B_max`-admissible along every local datum at `A`. -/
@@ -88,6 +96,14 @@ def IsFiniteTypeAt : Prop :=
       ∀ᶠ s in 𝓝 (1 : Ω ≃ₐ[K] Ω), s ∈ A.inertiaGroup (Ω ≃ₐ[K] Ω) → ρ s = 1) ∧
     ∀ L : PadicPlaceEmbedding ℓ A,
       IsPotentiallyMaxAdmissible (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ])
+
+/-- Restate the two defining clauses of `IsFiniteTypeAt`. -/
+theorem isFiniteTypeAt_iff : IsFiniteTypeAt K ρ A ↔
+  (A.valuation (ℓ : Ω) = 1 →
+      ∀ᶠ s in 𝓝 (1 : Ω ≃ₐ[K] Ω), s ∈ A.inertiaGroup (Ω ≃ₐ[K] Ω) → ρ s = 1) ∧
+    ∀ L : PadicPlaceEmbedding ℓ A,
+      IsPotentiallyMaxAdmissible (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) :=
+  Iff.rfl
 
 /-- The polynomial `P` **kills** `s` at `A` for `ρ`: `P (ρ s) = 0` when `ℓ` is a unit at `A`, and,
 for every local datum at `A`, if `s` lies in the decomposition group, `P` kills `(s, m)`
@@ -98,22 +114,40 @@ def PolyKillsAt (s : Ω ≃ₐ[K] Ω) (P : (PadicAlgCl ℓ)[X]) : Prop :=
       IsWeilPair ℓ (L.toGal K ⟨s, hs⟩) m →
         IsKilledBy (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) ⟨s, hs⟩ m P
 
+/-- Restate the two defining clauses of `PolyKillsAt`. -/
+theorem polyKillsAt_iff (s : Ω ≃ₐ[K] Ω) (P : (PadicAlgCl ℓ)[X]) : PolyKillsAt K ρ A s P ↔
+  (A.valuation (ℓ : Ω) = 1 → aeval (ρ s) P = 0) ∧
+    ∀ (L : PadicPlaceEmbedding ℓ A) (hs : s ∈ A.decompositionSubgroup K) (m : ℕ),
+      IsWeilPair ℓ (L.toGal K ⟨s, hs⟩) m →
+        IsKilledBy (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) ⟨s, hs⟩ m P :=
+  Iff.rfl
+
+variable {K ρ A} in
+/-- Good reduction gives `B_max`-admissibility for every local datum. -/
+theorem IsGoodAt.isMaxAdmissible (h : IsGoodAt K ρ A) (L : PadicPlaceEmbedding ℓ A) :
+    IsMaxAdmissible (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) :=
+  (isGoodAt_iff K ρ A).1 h |>.2 L
+
+variable {K ρ A} in
+/-- Finite type gives potential `B_max`-admissibility for every local datum. -/
+theorem IsFiniteTypeAt.isPotentiallyMaxAdmissible (h : IsFiniteTypeAt K ρ A)
+    (L : PadicPlaceEmbedding ℓ A) :
+    IsPotentiallyMaxAdmissible (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) :=
+  (isFiniteTypeAt_iff K ρ A).1 h |>.2 L
+
+variable {K ρ A} in
+/-- The local polynomial condition gives annihilation on the periods of each Weil pair. -/
+theorem PolyKillsAt.isKilledBy {s : Ω ≃ₐ[K] Ω} {P : (PadicAlgCl ℓ)[X]}
+    (h : PolyKillsAt K ρ A s P) (L : PadicPlaceEmbedding ℓ A) (hs : s ∈ A.decompositionSubgroup K)
+    (m : ℕ) (hm : IsWeilPair ℓ (L.toGal K ⟨s, hs⟩) m) :
+    IsKilledBy (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) ⟨s, hs⟩ m P :=
+  (polyKillsAt_iff K ρ A s P).1 h |>.2 L hs m hm
+
 variable {K ρ A} in
 /-- A representation that is good at `A` is of finite type at `A`. -/
 theorem IsGoodAt.isFiniteTypeAt (h : IsGoodAt K ρ A) : IsFiniteTypeAt K ρ A :=
   ⟨fun hℓ ↦ Filter.Eventually.of_forall fun s hs ↦ h.1 hℓ s hs,
     fun L ↦ (h.2 L).isPotentiallyMaxAdmissible⟩
-
-/-- `ℓ` is not a unit at a place that has a local datum. -/
-theorem PadicPlaceEmbedding.valuation_natCast_lt_one {Ω : Type*} [Field Ω]
-    {A : ValuationSubring Ω} (L : PadicPlaceEmbedding ℓ A) : A.valuation (ℓ : Ω) < 1 := by
-  obtain ⟨e, rfl⟩ := L
-  exact ValuationSubring.valuation_comap_integerValuationSubring_natCast_lt_one ℓ e
-
-/-- There are no local data at a place where `ℓ` is a unit. -/
-theorem isEmpty_padicPlaceEmbedding {Ω : Type*} [Field Ω] {A : ValuationSubring Ω}
-    (hℓ : A.valuation (ℓ : Ω) = 1) : IsEmpty (PadicPlaceEmbedding ℓ A) :=
-  ⟨fun L ↦ L.valuation_natCast_lt_one.ne hℓ⟩
 
 variable {K ρ A} in
 /-- At a place where `ℓ` is a unit, `ρ` is good if and only if it is trivial on inertia. -/
