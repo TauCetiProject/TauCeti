@@ -19,11 +19,20 @@ import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 Let `S` be a Dedekind domain, `π : S`, `a` a natural number and `v` a prime of `S` over a rational
 prime `p`. Tate's local invariant of `π` at `v`, for the finite field with `p ^ a` elements, is
-the rational number `f(v) ord_v(π) / a`, where `f(v)` is the residue degree. Its class in `ℚ / ℤ`
-is the invariant at `v` of the endomorphism algebra of a simple abelian variety over that field
-with Frobenius `π`. The local invariants of a central division algebra over a number field add up
-to `0` in `ℚ / ℤ`. The sum formula proved here verifies this condition for the invariants of `π`,
-together with `1 / 2` at each real place. No algebra is constructed in this file.
+the rational number `f(v) ord_v(π) / a`, where `f(v)` is the residue degree.
+
+The interpretation as an invariant of an algebra needs `S` to be the ring of integers of `ℚ(π)`. Let
+`A` be a simple abelian variety with Frobenius `π` over the field with `p ^ a` elements. The center
+of its endomorphism algebra is `ℚ(π)`, and the class of `f(v) ord_v(π) / a` in `ℚ / ℤ` is the
+invariant of this algebra at the place `v` of `ℚ(π)`. The local invariants of a central division
+algebra over a number field add up to `0` in `ℚ / ℤ`. For `K = ℚ(π)`, the sum formula proved here
+verifies this condition for the invariants of `π`, together with `1 / 2` at each real place. No
+algebra is constructed in this file. For a larger ring `S` the number is only the ideal-theoretic
+expression.
+
+In the general identities, `e(v) f(v)` is the product of the ramification index and the residue
+degree over `ℤ` of an ideal `v`, which need not be prime. If `v` is a nonzero prime of the ring of
+integers of a number field `K`, this product is the local degree `[K_v : ℚ_p]`.
 
 For example, let `q = p` and `π = √p` in `K = ℚ(√p)`. There is one prime over `p`, with
 ramification index `2`, residue degree `1` and `ord_v(π) = 1`, so its invariant is `1`. There are
@@ -37,9 +46,9 @@ two real places, and `1 + 2 / 2 = 2` is the number of infinite places.
 
 * `TauCeti.tateInvariant_mul`: the invariant is additive in `π`.
 * `TauCeti.tateInvariant_eq_mul_div`: for an ideal `v` over `p`, the invariant is
-  `[K_v : ℚ_p] ord_v(π) / ord_v(p ^ a)`, with `[K_v : ℚ_p]` written as `e(v) f(v)`.
-* `TauCeti.tateInvariant_pow`: passing from `π` and `a` to `π ^ n` and `a * n`, for `n ≠ 0`,
-  does not change the invariant.
+  `e(v) f(v) ord_v(π) / ord_v(p ^ a)`.
+* `TauCeti.tateInvariant_pow`: in the same ring `S` and at the same ideal `v`, replacing `π` and `a`
+  by `π ^ n` and `a * n`, for `n ≠ 0`, does not change the number.
 * `TauCeti.tateInvariant_add_tateInvariant_map`: if `π * σ π = p ^ a` for an automorphism `σ`
   of `S` and `a ≠ 0`, then for an ideal `v` over `p` the invariants at `v` and `σ v` add up to
   `e(v) f(v)`.
@@ -105,8 +114,10 @@ theorem tateInvariant_mul {ρ : S} (hπ : π ≠ 0) (hρ : ρ ≠ 0) (a : ℕ) (
   push_cast
   ring
 
-/-- Passing to the extension of degree `n ≠ 0` of the finite field, which replaces `π` by `π ^ n`
-and `a` by `a * n`, does not change Tate's invariant. -/
+/-- In a fixed ring `S` and at a fixed ideal `v`, replacing `π` by `π ^ n` and `a` by `a * n`, for
+`n ≠ 0`, does not change the number `f(v) ord_v(π) / a`. This does not compare endomorphism
+algebras over the extension of degree `n` of the finite field: the center `ℚ(π ^ n)` of the new
+algebra can be smaller than `ℚ(π)`, and then its places are different. -/
 theorem tateInvariant_pow {n : ℕ} (hn : n ≠ 0) (a : ℕ) (π : S) (v : Ideal S) :
     tateInvariant (a * n) (π ^ n) v = tateInvariant a π v := by
   classical
@@ -140,7 +151,8 @@ private theorem ramificationIdx_int_eq_count [DecidableEq (Ideal S)] (hp : (p : 
   convert this
 
 /-- For an ideal `v` over a natural number `p` that is not zero in `S`, Tate's invariant is
-`[K_v : ℚ_p] ord_v(π) / ord_v(p ^ a)`, where the local degree is `e(v) f(v)`. -/
+`e(v) f(v) ord_v(π) / ord_v(p ^ a)`, with the ramification index `e(v)` and the residue degree
+`f(v)` over `ℤ`. -/
 theorem tateInvariant_eq_mul_div [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) (a : ℕ) (π : S) :
     tateInvariant a π v =
       (v.ramificationIdx ℤ * v.inertiaDeg ℤ : ℕ) * (normalizedFactors (span {π})).count v /
@@ -163,7 +175,8 @@ theorem tateInvariant_eq_mul_div [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) (a
 
 open scoped Pointwise in
 /-- If `π * σ π = p ^ a` for an automorphism `σ` of `S`, then Tate's invariants of `π` at an ideal
-`v` over `p` and at `σ v` add up to the local degree `e(v) f(v)`. -/
+`v` over `p` and at `σ v` add up to the product `e(v) f(v)` of the ramification index and the
+residue degree over `ℤ`. -/
 theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) (σ : S ≃+* S)
     (h : π * σ π = (p : S) ^ a) :
     tateInvariant a π v + tateInvariant a π (v.map σ) =
@@ -192,7 +205,8 @@ theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) 
   exact_mod_cast (congrArg (v.inertiaDeg ℤ * ·) hsum).trans (by ring)
 
 /-- If `π * σ π = p ^ a` and the automorphism `σ` fixes an ideal `v` over `p`, then Tate's
-invariant at `v` is half the local degree `e(v) f(v)`. -/
+invariant at `v` is half the product `e(v) f(v)` of the ramification index and the residue degree
+over `ℤ`. -/
 theorem tateInvariant_eq_div_two_of_map_eq (hp : (p : S) ≠ 0) (ha : a ≠ 0) (σ : S ≃+* S)
     (h : π * σ π = (p : S) ^ a) (hv : v.map σ = v) :
     tateInvariant a π v = (v.ramificationIdx ℤ * v.inertiaDeg ℤ : ℕ) / 2 := by
