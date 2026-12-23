@@ -112,13 +112,6 @@ theorem isVarifoldTangent_zero_iff [BorelSpace E] :
     IsVarifoldTangent (0 : Measure (W × grassmannian ℝ E k)) x C ↔ C = 0 :=
   isVarifoldTangent_iff_eq_of_eventually_blowUp_eq (by simp)
 
-/-- The product of a sequence tending to `0` from the right with a positive number. -/
-private theorem tendsto_mul_const_nhdsGT_zero (hr : Tendsto r atTop (𝓝[>] 0)) {ρ : ℝ}
-    (hρ : 0 < ρ) : Tendsto (fun n ↦ r n * ρ) atTop (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨by simpa using
-    (hr.mono_right nhdsWithin_le_nhds).mul_const ρ, ?_⟩
-  filter_upwards [hr.eventually self_mem_nhdsWithin] with n hn using mul_pos hn hρ
-
 variable [BorelSpace E]
 
 /-- Multiples of varifold tangents are varifold tangents of the multiples. -/
@@ -132,8 +125,8 @@ theorem IsVarifoldTangent.smul (h : IsVarifoldTangent V x C) (c : ℝ≥0) :
 theorem IsVarifoldTangent.blowUp (h : IsVarifoldTangent V x C) {s : ℝ} (hs : 0 < s) :
     IsVarifoldTangent V x (blowUp C 0 s) := by
   obtain ⟨_, r, hr, hC⟩ := h
-  refine ⟨isFiniteMeasureOnCompacts_blowUp C 0 hs, _, tendsto_mul_const_nhdsGT_zero hr hs,
-    varifoldTendsto_iff.2 fun f ↦ ?_⟩
+  refine ⟨isFiniteMeasureOnCompacts_blowUp C 0 hs, _,
+    by simpa using Filter.TendstoNhdsWithinIoi.mul_const hs hr, varifoldTendsto_iff.2 fun f ↦ ?_⟩
   refine ((varifoldTendsto_blowUp hC 0 hs).tendsto_integral f).congr' ?_
   filter_upwards [hr.eventually self_mem_nhdsWithin] with n hn
   rw [blowUp_blowUp V x (le_of_lt hn) s]
@@ -159,8 +152,10 @@ theorem varifoldTendsto_blowUp_restrict_iff {U : Set E} (hU : U ∈ 𝓝 x)
   refine forall_congr' fun f ↦ tendsto_congr' ?_
   obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
   obtain ⟨R, hR, hfR⟩ := exists_forall_norm_fst_lt f.hasCompactSupport.isCompact
+  have hrR : Tendsto (fun n ↦ r n * R) atTop (𝓝[>] 0) := by
+    simpa using Filter.TendstoNhdsWithinIoi.mul_const hR hr
   filter_upwards [hr.eventually self_mem_nhdsWithin,
-    (tendsto_mul_const_nhdsGT_zero hr hR).eventually (Ioo_mem_nhdsGT hε)] with n hn hnε
+    hrR.eventually (Ioo_mem_nhdsGT hε)] with n hn hnε
   rw [blowUp_restrict V x (ne_of_gt hn)]
   refine setIntegral_eq_integral_of_forall_compl_eq_zero fun q hq ↦ ?_
   refine image_eq_zero_of_notMem_tsupport fun hqf ↦ hq (hεU ?_)
@@ -205,7 +200,8 @@ theorem IsVarifoldTangent.weight_ball_le (h : IsVarifoldTangent V x C) (ρ : ℝ
   rcases le_or_gt ρ 0 with hρ | hρ
   · simp [ball_eq_empty.2 hρ]
   obtain ⟨_, r, hr, hC⟩ := h
-  have hr' := tendsto_mul_const_nhdsGT_zero hr hρ
+  have hr' : Tendsto (fun n ↦ r n * ρ) atTop (𝓝[>] 0) := by
+    simpa using Filter.TendstoNhdsWithinIoi.mul_const hρ hr
   rw [weight_apply measurableSet_ball]
   calc C (Prod.fst ⁻¹' (Subtype.val ⁻¹' ball (0 : E) ρ))
       ≤ liminf (fun n ↦ Euclidean.blowUp V x (r n)
@@ -302,9 +298,10 @@ private theorem IsVarifoldTangent.le_weight_ball [IsFiniteMeasureOnCompacts V]
   have hlim : Tendsto (fun n ↦ Euclidean.blowUp V' x (s n)
       (Prod.fst ⁻¹' (Subtype.val ⁻¹' ball (0 : E) σ))) atTop
       (𝓝 (θ * (unitBallVolume k * ENNReal.ofReal σ ^ k))) := by
+    have hsσ : Tendsto (fun n ↦ s n * σ) atTop (𝓝[>] 0) := by
+      simpa using Filter.TendstoNhdsWithinIoi.mul_const hσ hs
     simp_rw [blowUp_preimage_ball V' x (hpos _)]
-    exact ENNReal.Tendsto.mul_const
-      ((Measure.hasDensity_iff.1 hθ').comp (tendsto_mul_const_nhdsGT_zero hs hσ))
+    exact ENNReal.Tendsto.mul_const ((Measure.hasDensity_iff.1 hθ').comp hsσ)
       (.inr (unitBallVolume_mul_ofReal_pow_ne_top k σ))
   calc θ * (unitBallVolume k * ENNReal.ofReal σ ^ k)
       ≤ limsup (fun n ↦ Euclidean.blowUp V' x (s n) {q | (q.1 : E) ∈ closedBall 0 σ}) atTop :=
@@ -394,7 +391,8 @@ theorem IsVarifoldTangent.isStationary [IsFiniteMeasureOnCompacts V] (h : IsVari
   simp only [coe_tangentialDivergenceCc] at hlim
   rw [firstVariation_apply]
   refine tendsto_nhds_unique hlim ?_
-  have hrR := tendsto_mul_const_nhdsGT_zero hr hR
+  have hrR : Tendsto (fun n ↦ r n * R) atTop (𝓝[>] 0) := by
+    simpa using Filter.TendstoNhdsWithinIoi.mul_const hR hr
   have hδ' := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hδ.comp hrR)
   have hbound : Tendsto (fun n ↦ c * R ^ (k - 1 : ℤ) * (ENNReal.ofReal ((r n * R) ^ (1 - k : ℤ)) *
       firstVariationMass V (ball x (r n * R))).toReal) atTop (𝓝 0) := by

@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
 public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Basic
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Geometry.MeasureTheory.Varifold.StationaryExamples
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Checks for varifold tangents
@@ -46,7 +45,7 @@ with a constant plane `P`, are the varifolds `Euclidean.lineVarifold x u P` and
 public section
 
 open MeasureTheory Set TopologicalSpace Metric Euclidean Filter Module Topology
-open scoped ENNReal Distributions InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti.Examples.VarifoldTangent
 
@@ -178,22 +177,6 @@ theorem isVarifoldTangent_volume_iff (hE : 1 < finrank ℝ E) (P : grassmannian 
 
 /-! ### The vertical lift of a line -/
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The normalization of a nonzero vector is a unit vector. -/
-private theorem norm_inv_norm_smul (hw : w ≠ 0) : ‖‖w‖⁻¹ • w‖ = 1 := by
-  rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hw)]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The line spanned by a vector is the line spanned by its normalization. -/
-private theorem spanLine_eq_spanLine_normalize (hw : w ≠ 0) :
-    grassmannian.spanLine ℝ w hw = grassmannian.spanLine ℝ (‖w‖⁻¹ • w)
-      (smul_ne_zero (inv_ne_zero (norm_ne_zero_iff.2 hw)) hw) := by
-  refine Subtype.ext ?_
-  rw [grassmannian.coe_spanLine_of_norm_eq_one _ (norm_inv_norm_smul hw),
-    grassmannian.coe_spanLine_eq_inv_norm_sq_smul]
-  ext y
-  simp [smul_smul, pow_two, mul_comm]
-
 /-- The vertical lift of a line through `0` is its only varifold tangent at `0`. When
 `w` is orthogonal to `u`, the lift does not have locally bounded first variation
 (`Euclidean.not_exists_abs_firstVariation_verticalLift_le`). -/
@@ -205,9 +188,17 @@ theorem isVarifoldTangent_verticalLift_iff (hu : u ≠ 0) (hw : w ≠ 0) :
 /-- The vertical lift of a line along an orthogonal vector is not stationary. -/
 theorem not_isStationary_verticalLift (a : E) (hu : u ≠ 0) (hw : w ≠ 0) (huw : ⟪w, u⟫_ℝ = 0) :
     ¬IsStationary (verticalLift a u w hw) := fun h ↦ by
-  rw [verticalLift_def, spanLine_eq_spanLine_normalize hw, ← verticalLift_def] at h
+  have hw₁ : ‖‖w‖⁻¹ • w‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hw
+  have hw₀ : ‖w‖⁻¹ • w ≠ 0 := norm_ne_zero_iff.1 (hw₁ ▸ one_ne_zero)
+  have hspan : grassmannian.spanLine ℝ w hw = grassmannian.spanLine ℝ (‖w‖⁻¹ • w) hw₀ := by
+    refine Subtype.ext ?_
+    rw [grassmannian.coe_spanLine_of_norm_eq_one _ hw₁,
+      grassmannian.coe_spanLine_eq_inv_norm_sq_smul]
+    ext y
+    simp [smul_smul, pow_two, mul_comm]
+  rw [verticalLift_def, hspan, ← verticalLift_def] at h
   exact not_exists_abs_firstVariation_verticalLift_le (a := a) hu
-    (by rw [real_inner_smul_left, huw, mul_zero]) (norm_inv_norm_smul hw) one_pos
+    (by rw [real_inner_smul_left, huw, mul_zero]) hw₁ one_pos
     ⟨0, fun X _ M _ ↦ by rw [isStationary_iff.1 h X, abs_zero, zero_mul]⟩
 
 /-! ### The first variation hypothesis is local -/
@@ -215,33 +206,25 @@ theorem not_isStationary_verticalLift (a : E) (hu : u ≠ 0) (hw : w ≠ 0) (huw
 /-- A line carrying its own direction is stationary. -/
 theorem isStationary_lineVarifold (a : E) (hu : u ≠ 0) :
     IsStationary (lineVarifold a u (grassmannian.spanLine ℝ u hu)) := by
+  -- The line is the image of a Haar measure on `ℝ ∙ u` under `s ↦ a + s`.
+  let e := ContinuousLinearEquiv.toSpanNonzeroSingleton ℝ u hu
+  have hline : lineVarifold a u (grassmannian.spanLine ℝ u hu) =
+      ((((volume : Measure ℝ).map e).map fun s : ℝ ∙ u ↦ a + (s : E)).comap
+        ((↑) : (⊤ : Opens E) → E)).map fun x ↦ (x, grassmannian.spanLine ℝ u hu) := by
+    let g : ℝ → (⊤ : Opens E) := fun t ↦ ⟨a + t • u, by simp⟩
+    have hg : Measurable g := Measurable.subtype_mk (by fun_prop)
+    have hcoe : (fun s : ℝ ∙ u ↦ a + (s : E)) ∘ e = ((↑) : (⊤ : Opens E) → E) ∘ g := rfl
+    have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens E) → E) :=
+      .subtypeVal (⊤ : Opens E).isOpen.measurableSet
+    rw [Measure.map_map (by fun_prop) e.continuous.measurable, hcoe,
+      ← Measure.map_map hemb.measurable hg, hemb.comap_map, Measure.map_map (by fun_prop) hg,
+      lineVarifold_def]
+    exact congrArg (Measure.map · volume) (funext fun t ↦ lineVarifoldParam_apply a u _ t)
+  have := e.isAddHaarMeasure_map (volume : Measure ℝ)
   refine isStationary_iff.2 fun X ↦ ?_
-  have hX : ContDiff ℝ 1 fun t : ℝ ↦ ⟪u, X (a + t • u)⟫_ℝ :=
-    contDiff_const.inner ℝ (X.contDiff.comp (by fun_prop))
-  have hXc : HasCompactSupport fun t : ℝ ↦ ⟪u, X (a + t • u)⟫_ℝ :=
-    (X.hasCompactSupport.comp_isClosedEmbedding (isClosedEmbedding_add_smul_left a hu)).comp_left
-      (g := fun y ↦ ⟪u, y⟫_ℝ) (inner_zero_right _)
-  have hd (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ⟪u, X (a + t • u)⟫_ℝ)
-      ⟪u, fderiv ℝ X (a + t • u) u⟫_ℝ t := by
-    have hline : HasDerivAt (fun t : ℝ ↦ a + t • u) u t := by
-      simpa using ((hasDerivAt_id t).smul_const u).const_add a
-    simpa using (hasDerivAt_const t u).inner ℝ
-      ((X.contDiff.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t hline)
-  rw [firstVariation_lineVarifold_apply hu]
-  have hdiv (t : ℝ) : tangentialDivergence X (a + t • u) (grassmannian.spanLine ℝ u hu) =
-      (‖u‖ ^ 2)⁻¹ * ⟪u, fderiv ℝ X (a + t • u) u⟫_ℝ := by
-    rw [spanLine_eq_spanLine_normalize hu,
-      tangentialDivergence_spanLine X _ _ (norm_inv_norm_smul hu), map_smul,
-      real_inner_smul_left, real_inner_smul_right, ← mul_assoc, ← mul_inv, ← pow_two]
-  simp only [hdiv]
-  rw [integral_const_mul]
-  refine mul_eq_zero_of_right _ ?_
-  have hderiv : (fun t : ℝ ↦ ⟪u, fderiv ℝ X (a + t • u) u⟫_ℝ) =
-      deriv fun t : ℝ ↦ ⟪u, X (a + t • u)⟫_ℝ := funext fun t ↦ (hd t).deriv.symm
-  refine integral_eq_zero_of_hasDerivAt_of_integrable hd ?_
-    (hX.continuous.integrable_of_hasCompactSupport hXc)
-  rw [hderiv]
-  exact (hX.continuous_deriv le_rfl).integrable_of_hasCompactSupport hXc.deriv
+  rw [hline, firstVariation_map_affinePlane_eq_zero (ℝ ∙ u) a _ ⊤ _ fun x ↦ ?_, zero_apply]
+  rw [← grassmannian.range_coe_spanLine u hu]
+  exact LinearMap.mem_range_self _ x
 
 variable {q : E}
 
