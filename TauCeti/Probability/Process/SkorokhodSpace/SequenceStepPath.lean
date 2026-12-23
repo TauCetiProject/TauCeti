@@ -94,13 +94,14 @@ theorem continuousAt_stepPath (h : ∀ j : ℕ, c * t ≠ j + 1) : ContinuousAt 
 
 /-- The left limit of the step path at time `t` is the term of index `⌈c t⌉ - 1`; at `t = 0`, where
 the left limit is the value, this is the first term. -/
-@[simp] theorem leftLim_stepPath [T2Space E] (t : ℝ≥0) :
+@[simp] theorem leftLim_stepPath [T1Space E] (t : ℝ≥0) :
     leftLim (stepPath c s) t = s (⌈c * t⌉₊ - 1) := by
   rcases eq_zero_or_pos t with rfl | ht
   · rw [leftLim_eq_of_isBot IsBotZeroClass.isBot_zero]
     simp
   have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
-  exact leftLim_eq_of_tendsto (tendsto_nhds_of_eventually_eq (eventually_stepPath_eq_nhdsLT c s t))
+  exact (tendsto_const_nhds_iff.1 (((stepPath c s).isCadlag.tendsto_nhdsLT_leftLim t).congr'
+    (eventually_stepPath_eq_nhdsLT c s t))).symm
 
 end Basic
 
