@@ -238,7 +238,7 @@ variable {K : Type*} [CommRing K] [Algebra R K]
 theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
     ((weilPower hP r).map (algebraMap R K)).Splits := by
   rw [weilPower_eq_tschirnhausPolynomial]
-  exact splits_map_tschirnhausPolynomial hP hs _
+  exact splits_map_tschirnhausPolynomial hs _
 
 /-- If `P` splits over an integral domain `K`, the set of roots in `K` of the `r`-th Weil power of
 `P` is the set of the `r`-th powers of the roots of `P`. -/

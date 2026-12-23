@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.FieldTheory.SplittingField.Construction
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
+import Mathlib.Data.Multiset.Fintype
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -49,6 +50,8 @@ recomputed at the transform, whose roots are in bijection with those of `f`.
 * `Polynomial.tschirnhausPolynomial_multiset_prod_X_sub_C`,
   `Polynomial.splits_tschirnhausPolynomial`: over any commutative ring, the transform of
   `∏ (X - a)` is `∏ (X - T(a))`, and the transform of a polynomial that splits also splits.
+* `Polynomial.splits_map_tschirnhausPolynomial`: if `f` splits after a base change, so does its
+  transform, also when `f` is not monic.
 * `Polynomial.ne_zero_tschirnhausPolynomial_field`: the transform of any nonzero field
   polynomial is nonzero.
 * `Polynomial.monic_tschirnhausPolynomial`, `Polynomial.natDegree_tschirnhausPolynomial`: the
@@ -100,6 +103,24 @@ private theorem natDegree_C_X_sub_map_C_le (T : R[X]) :
     (C X - T.map C : R[X][X]).natDegree ≤ T.natDegree :=
   (natDegree_sub_le _ _).trans (max_le (by simp) natDegree_map_le)
 
+/-- Base change of `f(X)`, as a polynomial in `X` with constant coefficients in `Y`. -/
+private theorem map_C_map_mapRingHom (f : R[X]) (φ : R →+* S) :
+    (f.map C).map (mapRingHom φ) = (f.map φ).map C := by
+  rw [map_map, map_map, mapRingHom_comp_C]
+
+/-- Base change of `Y - T(X)`. -/
+private theorem C_X_sub_map_C_map_mapRingHom (T : R[X]) (φ : R →+* S) :
+    (C X - T.map C : R[X][X]).map (mapRingHom φ) = C X - (T.map φ).map C := by
+  rw [Polynomial.map_sub, map_C, coe_mapRingHom, map_X, map_C_map_mapRingHom]
+
+/-- The resultant of `f` and `Y - T(X)` at fixed degree bounds commutes with every ring
+morphism. -/
+private theorem map_resultant_C_X_sub_map_C (f T : R[X]) (m n : ℕ) (φ : R →+* S) :
+    (resultant (f.map C) (C X - T.map C : R[X][X]) m n).map φ =
+      resultant ((f.map φ).map C) (C X - (T.map φ).map C) m n := by
+  rw [← coe_mapRingHom, ← resultant_map_map, map_C_map_mapRingHom, C_X_sub_map_C_map_mapRingHom,
+    coe_mapRingHom]
+
 /-- For monic `f`, the resultant defining the Tschirnhaus transform may be computed with any
 valid bound `n` on the degree of `T`. -/
 theorem tschirnhausPolynomial_eq_resultant {f : R[X]} (hf : f.Monic) (T : R[X]) {n : ℕ}
@@ -115,11 +136,8 @@ theorem map_tschirnhausPolynomial {f : R[X]} (hf : f.Monic) (T : R[X]) (φ : R �
     (tschirnhausPolynomial f T).map φ = tschirnhausPolynomial (f.map φ) (T.map φ) := by
   nontriviality S
   rw [tschirnhausPolynomial_eq_resultant hf T le_rfl,
-    tschirnhausPolynomial_eq_resultant (hf.map φ) (T.map φ) natDegree_map_le, hf.natDegree_map]
-  simp only [← coe_mapRingHom]
-  rw [← resultant_map_map]
-  have hC : (mapRingHom φ).comp C = C.comp φ := RingHom.ext fun a ↦ by simp
-  congr 1 <;> simp [map_map, hC]
+    tschirnhausPolynomial_eq_resultant (hf.map φ) (T.map φ) natDegree_map_le, hf.natDegree_map,
+    map_resultant_C_X_sub_map_C]
 
 /-- The Tschirnhaus transform commutes with an injective base change, without requiring `f` to
 be monic. -/
@@ -127,20 +145,10 @@ be monic. -/
 theorem map_tschirnhausPolynomial_of_injective (f T : R[X]) (φ : R →+* S)
     (hφ : Function.Injective φ) :
     (tschirnhausPolynomial f T).map φ = tschirnhausPolynomial (f.map φ) (T.map φ) := by
-  have hφ' : Function.Injective (mapRingHom φ) := map_injective φ hφ
-  rw [tschirnhausPolynomial, tschirnhausPolynomial]
-  conv_lhs => rw [← coe_mapRingHom φ]
-  rw [← resultant_map_map]
-  have hC : (mapRingHom φ).comp C = C.comp φ := RingHom.ext fun a ↦ by simp
-  have hfmap : (f.map C).map (mapRingHom φ) = (f.map φ).map C := by
-    simp [map_map, hC]
-  have hgmap : (C X - T.map C : R[X][X]).map (mapRingHom φ) =
-      C X - (T.map φ).map C := by simp [map_map, hC]
-  rw [hfmap, hgmap]
-  congr 1
-  · simp [natDegree_map_eq_of_injective C_injective,
-      natDegree_map_eq_of_injective hφ]
-  · rw [← hgmap, natDegree_map_eq_of_injective hφ']
+  rw [tschirnhausPolynomial_def, tschirnhausPolynomial_def, map_resultant_C_X_sub_map_C,
+    natDegree_map_eq_of_injective C_injective, natDegree_map_eq_of_injective C_injective,
+    natDegree_map_eq_of_injective hφ, ← C_X_sub_map_C_map_mapRingHom,
+    natDegree_map_eq_of_injective (map_injective φ hφ)]
 
 /-- **The root-product formula.** Over a domain in which `f` splits, its Tschirnhaus transform is
 its leading coefficient raised to the degree in `X` of `Y - T(X)`, times the product of
@@ -199,25 +207,17 @@ theorem isRoot_tschirnhausPolynomial [IsDomain R] {f : R[X]} (hf : f ≠ 0) {a :
 
 /-- **The product formula over a commutative ring.** The Tschirnhaus transform by `T` of the product
 of `X - a` over a multiset is the product of `X - T(a)`. -/
-theorem tschirnhausPolynomial_multiset_prod_X_sub_C (m : Multiset R) (T : R[X]) :
+theorem tschirnhausPolynomial_multiset_prod_X_sub_C (T : R[X]) (m : Multiset R) :
     tschirnhausPolynomial (m.map fun a ↦ X - C a).prod T =
       (m.map fun a ↦ X - C (T.eval a)).prod := by
+  classical
   nontriviality R
-  rw [tschirnhausPolynomial_eq_resultant (monic_multisetProd_X_sub_C m) T le_rfl,
-    natDegree_multiset_prod_X_sub_C_eq_card]
-  induction m using Multiset.induction with
-  | empty => simp
-  | cons a s ih =>
-    have hs : ((s.map fun a ↦ X - C a).prod.map C : R[X][X]).natDegree ≤ s.card :=
-      natDegree_map_le.trans (natDegree_multiset_prod_X_sub_C_eq_card s).le
-    have ha : ((X - C a).map C : R[X][X]).natDegree ≤ 1 :=
-      natDegree_map_le.trans (natDegree_X_sub_C_le a)
-    rw [Multiset.map_cons, Multiset.prod_cons, Polynomial.map_mul, Multiset.card_cons,
-      add_comm s.card 1, resultant_mul_left_of_natDegree_le ha hs (natDegree_C_X_sub_map_C_le T),
-      ih, Polynomial.map_sub, map_X, map_C,
-      resultant_X_sub_C_left _ _ _ (natDegree_C_X_sub_map_C_le T), Multiset.map_cons,
-      Multiset.prod_cons]
-    simp [eval_map]
+  rw [Multiset.prod_map_eq_prod_toEnumFinset, Multiset.prod_map_eq_prod_toEnumFinset,
+    tschirnhausPolynomial_def, Polynomial.map_prod,
+    resultant_prod_left_of_monic _ fun i _ ↦ (monic_X_sub_C i.1).map C]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [Polynomial.map_sub, map_X, map_C, natDegree_X_sub_C, resultant_X_sub_C_left _ _ _ le_rfl]
+  simp [eval_map]
 
 /-- The Tschirnhaus transform of a polynomial that splits also splits, over any commutative
 ring. -/
@@ -355,13 +355,28 @@ theorem Monic.tschirnhausRootMap_surjective {f : K[X]} (hf : f.Monic)
   exact Set.surjOn_image _ _
 
 omit [IsDomain L] in
-/-- If a monic polynomial splits after a base change, then its Tschirnhaus transform splits
-after the same base change. -/
-theorem splits_map_tschirnhausPolynomial {f : K[X]} (hf : f.Monic)
+/-- If a polynomial splits after a base change, then its Tschirnhaus transform splits after the same
+base change. The degrees may drop: then the image of the transform is the transform of the image
+times constants and factors `X - c`. -/
+theorem splits_map_tschirnhausPolynomial {f : K[X]}
     (hs : (f.map (algebraMap K L)).Splits) (T : K[X]) :
     ((tschirnhausPolynomial f T).map (algebraMap K L)).Splits := by
-  rw [map_tschirnhausPolynomial hf]
-  exact splits_tschirnhausPolynomial hs _
+  set φ := algebraMap K L
+  have hcoeff (i : ℕ) : ((C X - (T.map φ).map C : L[X][X]).coeff i).Splits := by
+    cases i with
+    | zero => simp
+    | succ i => simp
+  obtain ⟨j, hj⟩ : ∃ j, (f.map C).natDegree = ((f.map φ).map C).natDegree + j :=
+    Nat.exists_eq_add_of_le (map_C_map_mapRingHom f φ ▸ natDegree_map_le)
+  obtain ⟨k, hk⟩ : ∃ k, (C X - T.map C : K[X][X]).natDegree =
+      (C X - (T.map φ).map C : L[X][X]).natDegree + k :=
+    Nat.exists_eq_add_of_le (C_X_sub_map_C_map_mapRingHom T φ ▸ natDegree_map_le)
+  have hneg : (-1 : L[X]).Splits := Splits.one.neg
+  rw [tschirnhausPolynomial_def, map_resultant_C_X_sub_map_C, hj, hk,
+    resultant_add_left_deg _ _ _ _ _ le_rfl, resultant_add_right_deg _ _ _ _ _ le_rfl,
+    ← tschirnhausPolynomial_def, coeff_map]
+  exact ((hneg.pow _).mul ((hcoeff _).pow _)).mul
+    (((Splits.C _).pow _).mul (splits_tschirnhausPolynomial hs _))
 
 end Algebra
 
@@ -406,14 +421,6 @@ theorem rootSet_tschirnhausPolynomial_field {f : K[X]}
   classical
   ext b
   simp [rootSet_def, aroots_tschirnhausPolynomial_field hs]
-
-/-- If a polynomial over a field splits after a base change to a domain, then its Tschirnhaus
-transform splits after the same base change. -/
-theorem splits_map_tschirnhausPolynomial_field {f : K[X]}
-    (hs : (f.map (algebraMap K L)).Splits) (T : K[X]) :
-    ((tschirnhausPolynomial f T).map (algebraMap K L)).Splits := by
-  rw [map_tschirnhausPolynomial_of_injective f T _ (algebraMap K L).injective]
-  exact splits_tschirnhausPolynomial hs _
 
 /-- Over a field, if `a` is a root in a domain of the nonzero polynomial `f`, then `T(a)` is a
 root of the Tschirnhaus transform of `f` by `T`. -/
@@ -505,7 +512,7 @@ theorem separable_tschirnhausPolynomial_iff_of_splits {f : K[X]} (hf : f ≠ 0)
   have hmem : ∀ a, a ∈ f.rootSet L ↔ a ∈ f.aroots L := fun a ↦ by
     rw [rootSet_def, Finset.mem_coe, Multiset.mem_toFinset]
   have hsT : ((tschirnhausPolynomial f T).map (algebraMap K L)).Splits := by
-    exact splits_map_tschirnhausPolynomial_field hs _
+    exact splits_map_tschirnhausPolynomial hs _
   have hfT : tschirnhausPolynomial f T ≠ 0 := ne_zero_tschirnhausPolynomial_field hf T
   rw [← nodup_aroots_iff_of_splits hfT hsT,
     ← nodup_aroots_iff_of_splits hf hs, aroots_tschirnhausPolynomial_field hs]
