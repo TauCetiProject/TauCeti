@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.WittVector.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Units
 
@@ -31,6 +32,11 @@ is a perfect valuation ring with a rank-one valuation (through the sharp map), t
   (`PreTilt.mem_radical_span_pair_of_not_dvd`): the zeroth Witt coordinate `δ₀` is nonzero and
   divides a power `a₀ ^ n` of the zeroth coordinate of a nonunit `a`, say `a₀ ^ n = δ₀ u`, and then
   `a ^ n - δ [u]` has zeroth coordinate zero, so lies in `(p)`.
+* If `p ∤ δ`, the ideal `(δ)` is closed for the `(a, c)`-adic topology for any two nonunits `a`
+  and `c` (`PreTilt.dvd_of_forall_exists_sub_mem_span_pow`): the intersection of the ideals
+  `(p ^ m, δ)` is `p`-saturated and lies in `(p, δ)`, so it is `(δ)` by
+  `WittVector.eq_span_singleton_of_coeff_zero_dvd`, and a power of `(a, c)` lies in each
+  `(p ^ m, δ)` by the previous point.
 
 ## Main results
 
@@ -38,11 +44,14 @@ is a perfect valuation ring with a rank-one valuation (through the sharp map), t
   `(a, c)`-adically complete.
 * `PreTilt.mem_radical_span_pair_of_not_dvd`: if `p ∤ δ`, every nonunit of `A_inf` lies in the
   radical of `(p, δ)`.
+* `PreTilt.dvd_of_forall_exists_sub_mem_span_pow`: if `p ∤ δ` and `a, c` are nonunits of `A_inf`,
+  then `δ ∣ y` as soon as every power of `(a, c)` contains some `y - δ x`.
 
 ## Provenance
 
 The statements follow `New.Period.Ainf.prime_p`, `New.Period.Ainf.isAdicComplete_span_pair` and
-`New.Period.Ainf.mem_radical_of_not_isUnit` in
+`New.Period.Ainf.mem_radical_of_not_isUnit`, and `New.Period.dvd_of_forall_exists_sub_mem_span_pow`
+in
 `src/Lib/PadicHodge/PeriodRings/Ainf.lean` of grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), where they are proved for `C = ℂ_p`; the proofs here
 go through zeroth Witt coordinates and the sharp map instead.
@@ -91,5 +100,38 @@ theorem mem_radical_span_pair_of_not_dvd {δ a : WittVector p (PreTilt (𝒪[C])
   rw [← sub_add_cancel (a ^ n) (δ * teichmuller p u)]
   exact add_mem (Ideal.span_mono (by simp) h)
     (Ideal.mul_mem_right _ _ (Ideal.subset_span (by simp)))
+
+/-- **Divisibility by approximation in `A_inf`.** Let `a` and `c` be nonunits of
+`A_inf = W(O_C♭)` and let `δ` be prime to `p`. If for every `m` some `y - δ x` lies in
+`(a, c) ^ m`, then `δ` divides `y`. -/
+theorem dvd_of_forall_exists_sub_mem_span_pow {a c δ y : WittVector p (PreTilt (𝒪[C]) p)}
+    (ha : ¬IsUnit a) (hc : ¬IsUnit c) (hδ : ¬(p : WittVector p (PreTilt (𝒪[C]) p)) ∣ δ)
+    (h : ∀ m : ℕ, ∃ x, y - δ * x ∈ Ideal.span {a, c} ^ m) : δ ∣ y := by
+  have hp : Prime (p : WittVector p (PreTilt (𝒪[C]) p)) := prime_p_iff_isDomain.mpr inferInstance
+  -- `⋂ (p ^ m, δ)` is `p`-saturated and lies in `(p, δ)`, so it is `(δ)`
+  have hI : ⨅ m : ℕ, Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p)) ^ m, δ} =
+      Ideal.span {δ} := by
+    refine eq_span_singleton_of_coeff_zero_dvd δ
+      (Ideal.mem_iInf.mpr fun m ↦ Ideal.subset_span (by simp)) (fun x hx ↦ ?_) fun x hx ↦ ?_
+    · exact Ideal.mem_iInf.mpr fun m ↦
+        (hp.mul_mem_span_pair_pow_succ_iff hδ m).mp (Ideal.mem_iInf.mp hx (m + 1))
+    · obtain ⟨u, v, hx⟩ := Ideal.mem_span_pair.mp (by simpa using Ideal.mem_iInf.mp hx 1)
+      refine ⟨constantCoeff v, ?_⟩
+      rw [← hx, ← constantCoeff_apply, ← constantCoeff_apply, map_add, map_mul, map_mul,
+        map_natCast, CharP.cast_eq_zero, mul_zero, zero_add, mul_comm]
+  rw [← Ideal.mem_span_singleton, ← hI]
+  refine Ideal.mem_iInf.mpr fun m ↦ ?_
+  -- the nonunits `a`, `c` lie in the radical of `(p, δ)`, which lies in that of `(p ^ m, δ)`
+  have hrad : (Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p)), δ}).radical ≤
+      (Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p)) ^ m, δ}).radical :=
+    Ideal.radical_le_radical_iff.mpr (Ideal.span_le.mpr (Set.pair_subset
+      (Ideal.mem_radical_iff.mpr ⟨m, Ideal.subset_span (by simp)⟩)
+      (Ideal.le_radical (Ideal.subset_span (by simp)))))
+  obtain ⟨N, hN⟩ := Ideal.exists_pow_le_of_le_radical_of_fg
+    (Ideal.span_le.mpr (Set.pair_subset (hrad (mem_radical_span_pair_of_not_dvd hδ ha))
+      (hrad (mem_radical_span_pair_of_not_dvd hδ hc)))) (Submodule.fg_span (by simp))
+  obtain ⟨x, hx⟩ := h N
+  exact (Submodule.sub_mem_iff_left _ (Ideal.mul_mem_right x _ (Ideal.subset_span (by simp)))).mp
+    (hN hx)
 
 end PreTilt
