@@ -22,6 +22,9 @@ direct summand of the Clifford algebra `C(Q)`, as `ι` has a linear left inverse
 
 * `CliffordAlgebra.vectorComplementProj`: a projection of `C(Q)` with kernel `ι(M)`.
 * `CliffordAlgebra.vectorComplementProj_eq_zero_iff`: its kernel is `ι(M)`.
+* `CliffordAlgebra.sub_vectorComplementProj_mem_range_ι`,
+  `CliffordAlgebra.vectorComplementProj_vectorComplementProj`: it is the identity up to vectors, and
+  idempotent.
 * `CliffordAlgebra.baseChange_vectorComplementProj_eq_zero_iff`: the kernel of its scalar extension
   to `A` is the image of `A ⊗[R] M`.
 -/
@@ -74,5 +77,20 @@ theorem vectorComplementProj_eq_zero_iff {x : CliffordAlgebra Q} :
     exact ⟨_, hx.symm⟩
   · rintro ⟨m, rfl⟩
     exact vectorComplementProj_ι m
+
+variable (Q) in
+/-- `vectorComplementProj Q` changes an element of `C(Q)` by a vector. -/
+theorem sub_vectorComplementProj_mem_range_ι (x : CliffordAlgebra Q) :
+    x - vectorComplementProj Q x ∈ LinearMap.range (ι Q) := by
+  rw [vectorComplementProj, LinearMap.sub_apply, LinearMap.id_apply, sub_sub_cancel]
+  exact LinearMap.mem_range_self _ _
+
+/-- `vectorComplementProj Q` is idempotent. -/
+@[simp]
+theorem vectorComplementProj_vectorComplementProj (x : CliffordAlgebra Q) :
+    vectorComplementProj Q (vectorComplementProj Q x) = vectorComplementProj Q x := by
+  have h := vectorComplementProj_eq_zero_iff.2 (sub_vectorComplementProj_mem_range_ι Q x)
+  rw [map_sub, sub_eq_zero] at h
+  exact h.symm
 
 end CliffordAlgebra

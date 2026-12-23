@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 public import TauCeti.RingTheory.TensorProduct.Free
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Closed subgroup schemes of `GL(C)` inside the units of an algebra `C`
@@ -83,6 +82,16 @@ noncomputable def genericElement : HGL R N ⊗[R] C :=
 /-- The value at `1` of the inverse of the generic matrix of `GL_N`. -/
 noncomputable def genericInverse : HGL R N ⊗[R] C :=
   valueAtOne b (GeneralLinear.genericMatrix R N)⁻¹
+
+theorem genericElement_def :
+    genericElement b = Matrix.toLin (Algebra.TensorProduct.basis _ b)
+      (Algebra.TensorProduct.basis _ b) (GeneralLinear.genericMatrix R N) 1 := by
+  rw [genericElement, valueAtOne]
+
+theorem genericInverse_def :
+    genericInverse b = Matrix.toLin (Algebra.TensorProduct.basis _ b)
+      (Algebra.TensorProduct.basis _ b) (GeneralLinear.genericMatrix R N)⁻¹ 1 := by
+  rw [genericInverse, valueAtOne]
 
 /-- The elements `X(bⱼ) - X(1) bⱼ` for `X` the generic matrix: they vanish at an invertible matrix
 exactly when it is left multiplication by a unit. -/

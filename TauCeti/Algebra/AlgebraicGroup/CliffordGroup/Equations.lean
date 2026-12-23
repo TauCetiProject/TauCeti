@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.LeftRegular
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
+import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LocallyHomogeneous
 import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.ComplementProj
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.Free
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -120,15 +122,14 @@ private theorem map_unitsSubgroup :
 /-- `unitsSubgroup q A` is `GPin(q_A)`, through `unitsEquiv`. -/
 noncomputable def unitsSubgroupEquiv :
     unitsSubgroup q A ≃* cliffordGroup (baseChangeForm q A) :=
-  ((unitsEquiv q A).subgroupMap _).trans (MulEquiv.subgroupCongr (map_unitsSubgroup q A))
+  Subgroup.congrOfMapEq (unitsEquiv q A) (map_unitsSubgroup q A)
 
 variable {q A} in
 /-- `unitsSubgroupEquiv` is the restriction of `unitsEquiv`. -/
 @[simp]
 theorem coe_unitsSubgroupEquiv (x : unitsSubgroup q A) :
     (unitsSubgroupEquiv q A x : (CliffordAlgebra (baseChangeForm q A))ˣ) = unitsEquiv q A x := by
-  rw [unitsSubgroupEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    MulEquiv.coe_subgroupMap_apply]
+  rw [unitsSubgroupEquiv, Subgroup.coe_congrOfMapEq_apply]
 
 private theorem map_specialUnitsSubgroup :
     (specialUnitsSubgroup q A).map
@@ -139,7 +140,7 @@ private theorem map_specialUnitsSubgroup :
 /-- `specialUnitsSubgroup q A` is `GSpin(q_A)`, through `unitsEquiv`. -/
 noncomputable def specialUnitsSubgroupEquiv :
     specialUnitsSubgroup q A ≃* specialCliffordGroup (baseChangeForm q A) :=
-  ((unitsEquiv q A).subgroupMap _).trans (MulEquiv.subgroupCongr (map_specialUnitsSubgroup q A))
+  Subgroup.congrOfMapEq (unitsEquiv q A) (map_specialUnitsSubgroup q A)
 
 variable {q A} in
 /-- `specialUnitsSubgroupEquiv` is the restriction of `unitsEquiv`. -/
@@ -147,8 +148,7 @@ variable {q A} in
 theorem coe_specialUnitsSubgroupEquiv (x : specialUnitsSubgroup q A) :
     (specialUnitsSubgroupEquiv q A x : (CliffordAlgebra (baseChangeForm q A))ˣ) =
       unitsEquiv q A x := by
-  rw [specialUnitsSubgroupEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    MulEquiv.coe_subgroupMap_apply]
+  rw [specialUnitsSubgroupEquiv, Subgroup.coe_congrOfMapEq_apply]
 
 /-- `GSpin(q_A)` lies in `GPin(q_A)`. -/
 theorem specialUnitsSubgroup_le_unitsSubgroup : specialUnitsSubgroup q A ≤ unitsSubgroup q A :=
@@ -258,8 +258,8 @@ private theorem map_homogeneousEquation (b : Module.Basis (Fin N) R (CliffordAlg
   have hsmul (a : A) (z : A ⊗[R] CliffordAlgebra q) :
       Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) (a • z) =
         φ a • Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) z := by
-    rw [Algebra.smul_def, Algebra.smul_def, map_mul]
-    simp [Algebra.TensorProduct.algebraMap_apply]
+    rw [Algebra.TensorProduct.map_apply_eq_map, Algebra.TensorProduct.map_apply_eq_map,
+      AlgHom.tensorProduct_map_smul]
   rw [homogeneousEquation, hsmul, Algebra.TensorProduct.map_baseChange_apply,
     ← Algebra.TensorProduct.basis_repr_map, Algebra.TensorProduct.map_baseChange_apply,
     homogeneousEquation]
