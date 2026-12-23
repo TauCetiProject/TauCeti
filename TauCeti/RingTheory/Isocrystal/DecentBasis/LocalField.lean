@@ -54,19 +54,6 @@ namespace TauCeti.MaxUnramifiedCompletion
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-variable (E) in
-/-- The Frobenius of the ring of integers of `Breve E` lifts a nontrivial power of the Frobenius of
-its residue field. -/
-private theorem exists_residue_integerFrobenius_eq_pow :
-    ∃ p f : ℕ, p.Prime ∧ CharP 𝓀[Breve E] p ∧ f ≠ 0 ∧
-      ∀ x : 𝒪[Breve E], IsLocalRing.residue 𝒪[Breve E] (integerFrobenius E x) =
-        IsLocalRing.residue 𝒪[Breve E] x ^ p ^ f := by
-  obtain ⟨p, hp⟩ := CharP.exists 𝓀[E]
-  have := Fintype.ofFinite 𝓀[E]
-  obtain ⟨f, hp', hf⟩ := FiniteField.card 𝓀[E] p
-  exact ⟨p, f, hp', charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p,
-    f.ne_zero, fun x ↦ by simp [Nat.card_eq_fintype_card, hf]⟩
-
 /-- The two maps from the ring of integers of `E` to `Breve E` agree. -/
 private theorem algebraMap_algebraMap_integer (x : 𝒪[E]) :
     algebraMap 𝒪[Breve E] (Breve E) (algebraMap 𝒪[E] 𝒪[Breve E] x) = algebraMap E (Breve E) x := by

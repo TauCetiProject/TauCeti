@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
@@ -35,12 +36,18 @@ clears the denominator of the right-hand side by a power of `π`, which `σ` fix
 The fields `W(k)[1/p]` and `k((π))` with their Frobenius endomorphisms are examples, as is the
 completed maximal unramified extension of a nonarchimedean local field.
 
+The endomorphism `σ` is itself a difference polynomial. For its bijectivity it is enough that the
+residue field is perfect.
+
 ## Main results
 
+* `TauCeti.IsLocalRing.surjective_of_residue_eq_pow`: a lift of a power of Frobenius which fixes `π`
+  is surjective on `O` if the residue field is perfect.
 * `TauCeti.IsLocalRing.surjective_sum_mul_iterate`: surjectivity on `O` when a coefficient is a
   unit.
 * `TauCeti.IsDiscreteValuationRing.surjective_sum_mul_iterate`: surjectivity on `L` when a
   coefficient is nonzero.
+* `TauCeti.IsDiscreteValuationRing.bijective_of_residue_eq_pow`: `σ` is bijective.
 
 ## References
 
@@ -54,6 +61,45 @@ open Finset Function IsLocalRing
 
 variable {O : Type*} [CommRing O] {p f : ℕ} [Fact p.Prime] {φ : O →+* O} {π : O}
 
+/-- **Successive approximation.** Let `O` be a complete local ring with maximal ideal `(π)`. An
+additive endomorphism of `O` which commutes with multiplication by `π` and is surjective modulo `π`
+is surjective. -/
+private theorem surjective_of_forall_exists_sub_eq_mul [IsLocalRing O]
+    [IsAdicComplete (maximalIdeal O) O] (hπ : maximalIdeal O = Ideal.span {π}) (P : O →+ O)
+    (hPπ : ∀ x, P (π * x) = π * P x) (hP : ∀ y, ∃ x z, y - P x = π * z) : Surjective P := by
+  have hPπ' (n : ℕ) (x : O) : P (π ^ n * x) = π ^ n * P x := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ', mul_assoc, hPπ, ih, mul_assoc]
+  have hmem (n : ℕ) (z : O) : z ∈ (maximalIdeal O ^ n • ⊤ : Ideal O) ↔ ∃ y, π ^ n * y = z := by
+    rw [smul_eq_mul, Ideal.mul_top, hπ, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+    exact exists_congr fun _ => eq_comm
+  have hF := (TauCeti.isCompleteFiltration_pow_smul_top (M := O) (maximalIdeal O)).restrictScalars ℤ
+  have h := hF.surjOn hF.eq_zero_of_forall_mem P.toIntLinearMap
+    (fun n => Submodule.map_le_iff_le_comap.2 fun x hx => ?_) fun n z hz => ?_
+  · simpa [Set.surjOn_univ] using h
+  · obtain ⟨y, rfl⟩ := (hmem n x).1 hx
+    rw [Submodule.mem_comap, AddMonoidHom.coe_toIntLinearMap, Submodule.restrictScalars_mem]
+    exact (hmem n _).2 ⟨P y, (hPπ' n y).symm⟩
+  · obtain ⟨y, rfl⟩ := (hmem n z).1 hz
+    obtain ⟨x, z, hx⟩ := hP y
+    refine ⟨π ^ n * x, (hmem n _).2 ⟨x, rfl⟩, (hmem (n + 1) _).2 ⟨z, ?_⟩⟩
+    rw [AddMonoidHom.coe_toIntLinearMap, hPπ', ← mul_sub, hx, pow_succ, mul_assoc]
+
+/-- Let `O` be a complete local ring with maximal ideal `(π)` and perfect residue field of
+characteristic `p`. An endomorphism of `O` which fixes `π` and lifts the `p ^ f`-power Frobenius is
+surjective. -/
+theorem TauCeti.IsLocalRing.surjective_of_residue_eq_pow [IsLocalRing O] [CharP (ResidueField O) p]
+    [PerfectRing (ResidueField O) p] [IsAdicComplete (maximalIdeal O) O]
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : maximalIdeal O = Ideal.span {π})
+    (hφπ : φ π = π) : Surjective φ := by
+  refine surjective_of_forall_exists_sub_eq_mul hπ φ.toAddMonoidHom (by simp [hφπ]) fun y => ?_
+  obtain ⟨ξ, hξ⟩ := (bijective_iterateFrobenius (ResidueField O) p f).surjective (residue O y)
+  obtain ⟨x, rfl⟩ := residue_surjective ξ
+  refine ⟨x, Ideal.mem_span_singleton.1 ?_⟩
+  rw [← hπ, ← residue_eq_zero_iff, map_sub, sub_eq_zero, ← hξ, iterateFrobenius_def]
+  exact (hφ x).symm
+
 /-- Let `O` be a complete local ring with maximal ideal `(π)` and algebraically closed residue
 field of characteristic `p`, and let `φ` be an endomorphism of `O` which fixes `π` and lifts the
 `p ^ f`-power Frobenius, with `f ≠ 0`. A difference polynomial `x ↦ ∑ᵢ aᵢ φⁱ(x)` with a unit among
@@ -65,11 +111,8 @@ theorem TauCeti.IsLocalRing.surjective_sum_mul_iterate [IsLocalRing O] [CharP (R
     Surjective fun x : O => ∑ i ∈ s, a i * φ^[i] x := by
   let P : O →+ O := ∑ i ∈ s, (AddMonoidHom.mulLeft (a i)).comp (φ ^ i).toAddMonoidHom
   have hP (x : O) : P x = ∑ i ∈ s, a i * φ^[i] x := by simp [P, RingHom.coe_pow]
-  have hPπ (n : ℕ) (x : O) : P (π ^ n * x) = π ^ n * P x := by
-    simp only [hP, iterate_map_mul, iterate_map_pow, iterate_fixed hφπ, mul_sum, mul_left_comm]
-  have hmem (n : ℕ) (z : O) : z ∈ (maximalIdeal O ^ n • ⊤ : Ideal O) ↔ ∃ y, π ^ n * y = z := by
-    rw [smul_eq_mul, Ideal.mul_top, hπ, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-    exact exists_congr fun _ => eq_comm
+  have hPπ (x : O) : P (π * x) = π * P x := by
+    simp only [hP, iterate_map_mul, iterate_fixed hφπ, mul_sum, mul_left_comm]
   -- `P` is surjective modulo `π`
   have hP' (y : O) : ∃ x z, y - P x = π * z := by
     obtain ⟨ξ, hξ⟩ := TauCeti.surjective_sum_mul_iterateFrobenius s (fun i => residue O (a i))
@@ -81,17 +124,7 @@ theorem TauCeti.IsLocalRing.surjective_sum_mul_iterate [IsLocalRing O] [CharP (R
     refine sum_congr rfl fun i _ => ?_
     rw [map_mul, ← RingHom.coe_pow, (residue O).map_pow_endomorphism_apply hφ, ← pow_mul,
       iterateFrobenius_def]
-  have hF := (TauCeti.isCompleteFiltration_pow_smul_top (M := O) (maximalIdeal O)).restrictScalars ℤ
-  have h := hF.surjOn hF.eq_zero_of_forall_mem P.toIntLinearMap
-    (fun n => Submodule.map_le_iff_le_comap.2 fun x hx => ?_) fun n z hz => ?_
-  · simp only [← hP]
-    simpa [Set.surjOn_univ] using h
-  · obtain ⟨y, rfl⟩ := (hmem n x).1 hx
-    exact (hmem n _).2 ⟨P y, (hPπ n y).symm⟩
-  · obtain ⟨y, rfl⟩ := (hmem n z).1 hz
-    obtain ⟨x, z, hx⟩ := hP' y
-    refine ⟨π ^ n * x, (hmem n _).2 ⟨x, rfl⟩, (hmem (n + 1) _).2 ⟨z, ?_⟩⟩
-    rw [AddMonoidHom.coe_toIntLinearMap, hPπ, ← mul_sub, hx, pow_succ, mul_assoc]
+  simpa only [← hP] using surjective_of_forall_exists_sub_eq_mul hπ P hPπ hP'
 
 /-- **Difference polynomials are surjective.** Let `O` be a complete discrete valuation ring with
 algebraically closed residue field of characteristic `p`, and let `φ` be an endomorphism of `O`
@@ -138,3 +171,20 @@ theorem TauCeti.IsDiscreteValuationRing.surjective_sum_mul_iterate [IsDomain O]
     _ = y := by
         rw [show ∑ i ∈ s, c i * φ^[i] x = w from hx, ← hw]
         field_simp
+
+/-- **Bijectivity of a Frobenius lift.** Let `O` be a complete discrete valuation ring with perfect
+residue field of characteristic `p`, and let `φ` be an endomorphism of `O` which fixes a uniformizer
+`π` and lifts the `p ^ f`-power Frobenius. Then the extension `σ` of `φ` to the fraction field `L`
+is bijective. -/
+theorem TauCeti.IsDiscreteValuationRing.bijective_of_residue_eq_pow [IsDomain O]
+    [IsDiscreteValuationRing O] [CharP (ResidueField O) p] [PerfectRing (ResidueField O) p]
+    [IsAdicComplete (maximalIdeal O) O] {L : Type*} [Field L] [Algebra O L] [IsFractionRing O L]
+    {σ : L →+* L} (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x))
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π) :
+    Bijective σ := by
+  refine ⟨σ.injective, fun y => ?_⟩
+  have hφ' := IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ
+  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := O) y
+  obtain ⟨a, rfl⟩ := hφ' a
+  obtain ⟨b, rfl⟩ := hφ' b
+  exact ⟨algebraMap O L a / algebraMap O L b, by rw [map_div₀, hσ, hσ]⟩

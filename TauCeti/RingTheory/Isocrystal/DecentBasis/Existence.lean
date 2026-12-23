@@ -146,9 +146,8 @@ theorem span_iterate_eq_zpow_smul_eq_top [FiniteDimensional L V]
   set E := {x | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] x = algebraMap O L π ^ c • x}
   set U := Submodule.span L E
   have hσπ : σ (algebraMap O L π) = algebraMap O L π := by rw [hσ, hφπ]
-  have : RingHomSurjective σ := ⟨by
-    simpa using TauCeti.IsDiscreteValuationRing.surjective_sum_mul_iterate hσ hf hφ hπ hφπ {1} 1
-      ⟨1, by simp⟩⟩
+  have : RingHomSurjective σ :=
+    ⟨(TauCeti.IsDiscreteValuationRing.bijective_of_residue_eq_pow hσ hφ hπ hφπ).surjective⟩
   have hU : U ≤ U.comap Φ := Submodule.mapsTo_span fun x ⟨r, c, hr, hx⟩ => ⟨r, c, hr, by
     rw [← iterate_succ_apply, iterate_succ_apply', hx, map_smulₛₗ, map_zpow₀, hσπ]⟩
   by_contra h

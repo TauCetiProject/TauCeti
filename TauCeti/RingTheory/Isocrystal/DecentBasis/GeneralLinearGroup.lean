@@ -102,15 +102,6 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {p f 
   [IsAdicComplete (maximalIdeal O) O] {φ : O →+* O} {π : O}
   {L : Type*} [Field L] [Algebra O L] [IsFractionRing O L] {σ : L →+* L}
 
-/-- `σ` is an automorphism of `L`, since the difference polynomial `x ↦ σ x` is surjective. -/
-private theorem exists_ringEquiv_coe_eq
-    (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
-    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π) :
-    ∃ τ : L ≃+* L, (τ : L →+* L) = σ :=
-  ⟨.ofBijective σ ⟨σ.injective, by
-    simpa using surjective_sum_mul_iterate hσ hf hφ hπ hφπ {1} 1 ⟨1, by simp⟩⟩,
-    RingHom.ext fun x ↦ RingEquiv.ofBijective_apply σ _ x⟩
-
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
 exactly one class. -/
 private theorem exists_equiv_forall_mk_eq_iff
@@ -124,7 +115,9 @@ private theorem exists_equiv_forall_mk_eq_iff
   have hv := valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ : Irreducible (φ π))
   have hπv := isUniformizer_algebraMap_of_irreducible L hπ
   have hσπ : σ (algebraMap O L π) = algebraMap O L π := by rw [hσ, hφπ]
-  obtain ⟨τ, rfl⟩ := exists_ringEquiv_coe_eq hσ hf hφ hπ hφπ
+  obtain ⟨τ, rfl⟩ : ∃ τ : L ≃+* L, (τ : L →+* L) = σ :=
+    ⟨.ofBijective σ (bijective_of_residue_eq_pow hσ hφ hπ hφπ),
+      RingHom.ext fun x ↦ RingEquiv.ofBijective_apply σ _ x⟩
   have := RingHomInvPair.of_ringEquiv τ
   have := RingHomInvPair.of_ringEquiv_symm τ
   have hper (m : ℕ) (hm : m ≠ 0) : ∃ c, minimalPeriod (τ : L →+* L) c = m := by
@@ -147,8 +140,7 @@ private theorem exists_equiv_forall_mk_eq_iff
       (Φ := GeneralLinearGroup.mulVecSemilinearEquiv (τ : L →+* L) b)
       (Ψ := GeneralLinearGroup.mulVecSemilinearEquiv (τ : L →+* L) c)
       (Pi.basisFun L _) (Pi.basisFun L _)
-    rw [GeneralLinearGroup.toMatrixGLₛₗ_mulVecSemilinearEquiv,
-      GeneralLinearGroup.toMatrixGLₛₗ_mulVecSemilinearEquiv] at h
+    simp only [GeneralLinearGroup.toMatrixGLₛₗ_mulVecSemilinearEquiv] at h
     rw [← h, Subtype.ext_iff]
     simpa only [GeneralLinearGroup.mulVecSemilinearEquiv_apply, mulVecSemilinear_apply] using
       (hN b).exists_linearEquiv_iff_eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hper

@@ -99,13 +99,17 @@ theorem surjOn_sub_id_pow_smul_top_of_residue_eq_pow (h𝔪 : (maximalIdeal O).F
       (maximalIdeal O ^ m • ⊤ : Submodule O M).comap Ψ :=
     pow_smul_top_le_comap_pow_smul_topₛₗ
       (map_maximalIdeal_le_of_residue_eq (residue_eq_iterateFrobenius hφ)) Ψ m
+  let P : M →ₗ[ℤ] M := (Ψ.toAddMonoidHom - AddMonoidHom.id M).toIntLinearMap
+  have hP (x : M) : P x = Ψ x - x := by simp [P]
   have hF := ((TauCeti.isCompleteFiltration_pow_smul_top (M := M)
     (maximalIdeal O)).comp_add_right n).restrictScalars ℤ
-  have h := hF.surjOn hF.eq_zero_of_forall_mem (Ψ.toAddMonoidHom - AddMonoidHom.id M).toIntLinearMap
-    (fun m => map_le_iff_le_comap.2 fun x hx =>
-      sub_mem (mem_comap.1 (hΨ (m + n) hx)) hx) fun m z hz => ?_
+  have h := hF.surjOn hF.eq_zero_of_forall_mem P
+    (fun m => map_le_iff_le_comap.2 fun x hx => by
+      rw [restrictScalars_mem] at hx
+      rw [mem_comap, hP, restrictScalars_mem]
+      exact sub_mem (mem_comap.1 (hΨ (m + n) hx)) hx) fun m z hz => ?_
   · simp only [Nat.zero_add] at h
-    exact h.congr fun x _ => by simp
+    exact h.congr fun x _ => hP x
   -- apply surjectivity modulo `𝔪` to the restriction of `Ψ` to `𝔪 ^ (m + n) M`
   rw [restrictScalars_mem] at hz
   have : Module.Finite O (maximalIdeal O ^ (m + n) • ⊤ : Submodule O M) :=
@@ -115,8 +119,8 @@ theorem surjOn_sub_id_pow_smul_top_of_residue_eq_pow (h𝔪 : (maximalIdeal O).F
   refine ⟨x, x.property, ?_⟩
   have := mem_map_of_mem (f := (maximalIdeal O ^ (m + n) • ⊤ : Submodule O M).subtype) hx
   rw [map_smul'', Submodule.map_top, range_subtype, ← mul_smul, ← pow_succ'] at this
-  rw [restrictScalars_mem, Nat.add_right_comm]
-  exact this
+  rw [restrictScalars_mem, Nat.add_right_comm, hP]
+  simpa only [subtype_apply, Submodule.coe_sub, coe_restrict_apply] using this
 
 /-- **Surjectivity of `Ψ - 1`.** Let `O` be a local ring with finitely generated maximal ideal `𝔪`
 and algebraically closed residue field of characteristic `p`, and let `φ` be an endomorphism of `O`

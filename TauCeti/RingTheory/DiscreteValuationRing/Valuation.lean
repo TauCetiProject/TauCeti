@@ -79,19 +79,15 @@ theorem valuation_map_eq_of_irreducible {S : Type*} [CommRing S] [IsDomain S]
       rw [hu, map_mul, map_pow]
       exact (u.isUnit.map φ).mul (h.pow n)
     exact hφπ.of_map
-  have hunit (u : Rˣ) : (maximalIdeal R).valuation K (algebraMap R K u) = 1 := by
-    rw [HeightOneSpectrum.valuation_eq_one_iff_notMem, asIdeal_maximalIdeal]
-    simp
-  have hunit' (u : Rˣ) : (maximalIdeal S).valuation E (algebraMap S E (φ u)) = 1 := by
-    rw [HeightOneSpectrum.valuation_eq_one_iff_notMem, asIdeal_maximalIdeal]
-    simpa using u.isUnit.map φ
+  let := φ.toAlgebra
+  have hm : (IsLocalRing.maximalIdeal R).map (algebraMap R S) = IsLocalRing.maximalIdeal S := by
+    rw [hπ.maximalIdeal_eq, hφπ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton,
+      RingHom.algebraMap_toAlgebra]
   have key (a : R) : (maximalIdeal S).valuation E (σ (algebraMap R K a)) =
       (maximalIdeal R).valuation K (algebraMap R K a) := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · simp
-    obtain ⟨n, u, rfl⟩ := eq_unit_mul_pow_irreducible ha hπ
-    simp [hσ, hunit, hunit', valuation_algebraMap_of_irreducible K hπ,
-      valuation_algebraMap_of_irreducible E hφπ]
+    rw [hσ, HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.valuation_of_algebraMap,
+      intValuation_maximalIdeal, intValuation_maximalIdeal,
+      ← addVal_algebraMap_of_map_maximalIdeal_eq hm a, RingHom.algebraMap_toAlgebra]
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := R) x
   rw [map_div₀, map_div₀, map_div₀, key, key]
 
