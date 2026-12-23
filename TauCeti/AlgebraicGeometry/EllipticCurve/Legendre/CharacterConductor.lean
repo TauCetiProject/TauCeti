@@ -23,9 +23,8 @@ the character of `ω l` is ramified at `p` exactly when the character of `ω` is
 `ω ∈ {1, -1, 2, -2}` the character of `ω` is ramified at no odd prime, so every odd prime dividing
 the conductor of the character of `ω l` is a prime of bad reduction of `E`. Since a primitive
 character is determined by its values at almost all primes, the same holds for the level of any
-primitive character with the Legendre-symbol values of `ω l`. Neither semistability nor full
-rational two-torsion is assumed, and the odd part of the conductor may be `1`, as it is for
-`l = -1` and every such `ω`.
+primitive character with the Legendre-symbol values of `ω l`. Semistability is not assumed, and
+the odd part of the conductor may be `1`, as it is for `l = -1` and every such `ω`.
 
 The prime `2` is excluded: `y² = x (x - 1) (x + 9/16)` has good reduction at `2`, while the
 character of the square class of `-9/16`, which is that of `-1`, has conductor `4`.
@@ -55,14 +54,6 @@ open WeierstrassCurve Filter
 
 variable {E : WeierstrassCurve ℚ} {p : Nat.Primes} {C : VariableChange ℚ} {d l : ℚ}
 
-/-- A rational curve with good reduction at some prime, carried by a change of variables to the
-scaled Legendre equation with parameter `l`, has `l ≠ 0`. -/
-private theorem ne_zero_of_hasGoodReductionAt (hC : C • E = scaledLegendre d l)
-    (hgood : E.HasGoodReductionAt p) : l ≠ 0 := by
-  have := hgood.isElliptic
-  have : (scaledLegendre d l).IsElliptic := hC ▸ inferInstance
-  exact ((isElliptic_scaledLegendre_iff_ne_zero d l two_ne_zero).mp this).2.1
-
 /-- **At a good odd prime, the character of `ω l` is ramified exactly when that of `ω` is.** Let
 `E` be a rational curve carried by a change of variables to `y² = x (x - d) (x - d l)`, with good
 reduction at an odd prime `p`. Then for every rational `ω`, the prime `p` divides
@@ -73,7 +64,7 @@ theorem prime_dvd_squareClassDiscr_mul_iff_of_hasGoodReductionAt (hp : (p : ℕ)
   have := Fact.mk p.prop
   rcases eq_or_ne ω 0 with rfl | hω
   · simp
-  have hl := ne_zero_of_hasGoodReductionAt hC hgood
+  have hl := legendre_ne_zero_of_good_reduction hC hgood
   rw [Rat.prime_dvd_squareClassDiscr_iff (mul_ne_zero hω hl) hp,
     Rat.prime_dvd_squareClassDiscr_iff hω hp, padicValRat.mul hω hl,
     (legendre_units_of_good_reduction hp hC hgood).1, add_zero]
@@ -113,7 +104,7 @@ theorem not_hasGoodReductionAt_of_dvd_level (hp : (p : ℕ) ≠ 2) (hC : C • E
   intro hgood
   have hω₀ : (ω : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; simp at hω)
   have hN := hχ.level_eq_natAbs_squareClassDiscr
-    (mul_ne_zero hω₀ (ne_zero_of_hasGoodReductionAt hC hgood)) h
+    (mul_ne_zero hω₀ (legendre_ne_zero_of_good_reduction hC hgood)) h
   refine not_hasGoodReductionAt_of_prime_dvd_squareClassDiscr hp hC hω ?_ hgood
   rw [Int.ofNat_dvd_left, ← hN]
   exact hpN
