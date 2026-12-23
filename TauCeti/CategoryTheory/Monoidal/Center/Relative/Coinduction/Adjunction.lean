@@ -91,18 +91,14 @@ private theorem counitSummand_naturality {X X' : D} {b : F.RelativeHalfBraiding 
     {b' : F.RelativeHalfBraiding X'} (f : X ⟶ X')
     (hf : ∀ U, F.obj U ◁ f ≫ (b'.β U).inv = (b.β U).inv ≫ f ▷ F.obj U) (S : C) :
     F.obj S ◁ f ▷ F.obj (ᘁS : C) ≫ counitSummand b' S = counitSummand b S ≫ f := by
-  calc
-    _ = 𝟙 _ ⊗≫ (F.obj S ◁ f ≫ (b'.β S).inv) ▷ F.obj (ᘁS : C) ⊗≫
-          X' ◁ (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F) ⊗≫ 𝟙 _ := by
-      simp only [counitSummand]; monoidal
-    _ = 𝟙 _ ⊗≫ (b.β S).inv ▷ F.obj (ᘁS : C) ⊗≫
-          (f ▷ (F.obj S ⊗ F.obj (ᘁS : C)) ≫
-            X' ◁ (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F)) ⊗≫ 𝟙 _ := by
-      rw [hf]; monoidal
-    _ = 𝟙 _ ⊗≫ (b.β S).inv ▷ F.obj (ᘁS : C) ⊗≫
-          X ◁ (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F) ⊗≫ (f ▷ 𝟙_ D ≫ (ρ_ X').hom) := by
-      rw [← whisker_exchange]; monoidal
-    _ = _ := by rw [rightUnitor_naturality]; simp only [counitSummand]; monoidal
+  -- The counit summand is the inverse tensor-right Frobenius reciprocity of the image pairing.
+  let := F.mapExactPairing (ᘁS : C) S
+  have e {Y : D} (c : F.RelativeHalfBraiding Y) : counitSummand c S =
+      (α_ _ _ _).inv ≫ (tensorRightHomEquiv _ (F.obj (ᘁS : C)) (F.obj S) Y).symm (c.β S).inv := by
+    simp only [counitSummand, tensorRightHomEquiv, Equiv.coe_fn_symm_mk,
+      mapExactPairing_evaluation]
+  rw [e, e, associator_inv_naturality_middle_assoc, ← tensorRightHomEquiv_symm_naturality, hf,
+    ← tensorRightHomEquiv_symm_comp, Category.assoc]
 
 variable (F) in
 /-- The `R`-component `V ⟶ F R ⊗ V ⊗ F (ᘁR)` of the unit at `V`, for an isomorphism
@@ -125,7 +121,8 @@ private theorem unitSummand_naturality {R : C} (u : R ≅ 𝟙_ C) {V V' : D} (h
     _ = _ := by rw [← whisker_exchange]; simp only [unitSummand]; monoidal
 
 /-- The unit summand of `𝟙_ D` followed by the image of the evaluation of `(ᘁR, R)` is the
-identity: the image under `F` of `TauCeti.whiskerLeft_leftAdjointMate_comp_evaluation`. -/
+identity: the image under `F` of
+`CategoryTheory.Iso.hom_tensorHom_leftAdjointMate_inv_comp_evaluation` for `u.symm`. -/
 private theorem unit_comp_counit_map {R : C} (u : R ≅ 𝟙_ C) :
     (λ_ (𝟙_ D)).inv ≫ (ε F ≫ F.map u.inv) ▷ 𝟙_ D ≫ F.obj R ◁ (ε F ≫ F.map (ᘁu.hom)) ≫
       μ F R (ᘁR : C) ≫ F.map (ε_ (ᘁR : C) R) ≫ η F = 𝟙 (𝟙_ D) := by
@@ -134,7 +131,13 @@ private theorem unit_comp_counit_map {R : C} (u : R ≅ 𝟙_ C) :
       simp only [Functor.map_comp, map_leftUnitor_inv, map_whiskerRight, map_whiskerLeft,
         Category.assoc, μ_δ_assoc, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp]
       rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc, whisker_exchange_assoc]
-    _ = _ := by rw [TauCeti.whiskerLeft_leftAdjointMate_comp_evaluation]; simp [unitors_inv_equal]
+    _ = _ := by
+      rw [← tensorHom_def_assoc, ← u.symm_hom, ← u.symm_inv,
+        u.symm.hom_tensorHom_leftAdjointMate_inv_comp_evaluation]
+      -- The chosen left dual of the unit is the unit itself.
+      dsimp only [HasLeftDual.leftDual]
+      rw [ExactPairing.unit_evaluation]
+      simp [unitors_inv_equal]
 
 /-- The unit followed by the counit, at the summand of an object `R ≅ 𝟙_ C`, is the identity. -/
 private theorem unitSummand_comp_counitSummand {R : C} (u : R ≅ 𝟙_ C) {X : D}

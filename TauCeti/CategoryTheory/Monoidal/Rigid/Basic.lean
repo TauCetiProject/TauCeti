@@ -60,9 +60,7 @@ tensor product pairings: in string diagrams, the loop of `f` sits inside the loo
   `CategoryTheory.tensorLeftHomEquiv` and `CategoryTheory.tensorRightHomEquiv` of a morphism
   `S ⊗ T' ⟶ U` agree after inserting coevaluations;
 * `TauCeti.whiskerLeft_rightAdjointMate_comp_evaluation`: for `φ : R ≅ 𝟙_ C` and a normalized
-  pairing of `Rᘁ` and `R`, contracting `R` with the right adjoint mate of `φ.hom` is `φ`;
-* `TauCeti.whiskerLeft_leftAdjointMate_comp_evaluation`: for `f : X ⟶ 𝟙_ C`, contracting `X` with
-  the left adjoint mate `ᘁf : 𝟙_ C ⟶ ᘁX` is `f`.
+  pairing of `Rᘁ` and `R`, contracting `R` with the right adjoint mate of `φ.hom` is `φ`.
 -/
 
 public section
@@ -453,15 +451,5 @@ theorem whiskerLeft_rightAdjointMate_comp_evaluation {R : C} [HasRightDual R]
     _ = _ := by
       rw [ExactPairing.coevaluation_evaluation'']
       monoidal
-
-/-- For `f : X ⟶ 𝟙_ C`, contracting `X` with the left adjoint mate `ᘁf : 𝟙_ C ⟶ ᘁX` through the
-evaluation of `(ᘁX, X)` is `f`. -/
-@[reassoc]
-theorem whiskerLeft_leftAdjointMate_comp_evaluation {X : C} [HasLeftDual X] (f : X ⟶ 𝟙_ C) :
-    X ◁ (ᘁf) ≫ ε_ (ᘁX : C) X = (ρ_ X).hom ≫ f := by
-  rw [leftAdjointMate_comp_evaluation]
-  -- The chosen left dual of the unit is the unit itself.
-  dsimp only [HasLeftDual.leftDual]
-  rw [ExactPairing.unit_evaluation, rightUnitor_naturality]
 
 end TauCeti
