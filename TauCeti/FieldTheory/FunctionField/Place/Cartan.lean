@@ -101,6 +101,13 @@ theorem cartanExponents_map_inv_smul (P : Place k F) (σ : F ≃ₐ[k] F) (g : G
   have h := cartanExponents_map (σ⁻¹ • P) σ g
   rwa [← smul_eq_map_self, smul_inv_smul] at h
 
+/-- Transporting both the matrix and the place preserves its ordered Smith exponents. -/
+@[simp high]
+theorem cartanExponents_map_smul (P : Place k F) (σ : F ≃ₐ[k] F) (g : GL (Fin n) F) :
+    (Matrix.GeneralLinearGroup.map (σ : F →+* F) g).cartanExponents (σ • P).integers =
+      g.cartanExponents P.integers := by
+  rw [smul_eq_map_self, cartanExponents_map]
+
 end Transport
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}

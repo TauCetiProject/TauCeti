@@ -76,6 +76,14 @@ theorem singularSupport_inv (G : LocalFrames k F n) : singularSupport G⁻¹ = G
   simp only [mem_singularSupport, RestrictedProduct.inv_apply, ne_eq, cartanExponents_eq_zero_iff,
     Subgroup.inv_mem_iff]
 
+/-- Composing two frame changes regular at a place preserves regularity there. -/
+theorem notMem_singularSupport_mul {G H : LocalFrames k F n} {P : Place k F}
+    (hG : P ∉ G.singularSupport) (hH : P ∉ H.singularSupport) :
+    P ∉ (G * H).singularSupport := by
+  simp only [mem_singularSupport, RestrictedProduct.mul_apply, not_not,
+    cartanExponents_eq_zero_iff] at *
+  exact mul_mem hG hH
+
 /-- A single rational change of frame at every place. -/
 def ofRational (hF : IsFunctionField k F) : GL (Fin n) F →* LocalFrames k F n :=
   rationalDiagonal (fun _ ↦ MonoidHom.id _) _
