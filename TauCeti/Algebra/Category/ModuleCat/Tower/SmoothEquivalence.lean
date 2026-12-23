@@ -56,7 +56,7 @@ counit of the equivalence are identity maps on carriers
 * `TauCeti.ModuleTower.limSmul_restrictScalars_toLimRingHom`: the action of the completion on a
   discrete module is recovered from its restriction to `A`.
 * `TauCeti.ModuleTower.limSmul_restrictScalars`: the action of the completion on a smooth module
-  with scalars restricted along a ring endomorphism of `A` with a continuous extension.
+  with scalars restricted along a ring homomorphism with a continuous extension to the completions.
 
 ## References
 
@@ -125,19 +125,21 @@ theorem limSmul_restrictScalars_toLimRingHom :
     fun a ↦ ((ModuleCat.restrictScalars.smul_def (toLimRingHom hJr) a m).trans
       (by rw [coe_toLimRingHom])).symm) x).symm
 
-/-- **The action of the completion on a module with restricted scalars.** If `f : A →+* A` and a
-continuous map `g` of `lim A ⧸ Jₙ` satisfy `g ∘ ι = ι ∘ f`, then the completion acts on the
-restriction of scalars of a smooth module `M` along `f` by `x • m = g x • m`. -/
-theorem limSmul_restrictScalars {f : A →+* A} {g : (quotients J hJ).lim → (quotients J hJ).lim}
-    (hg : Continuous g) (hfg : ∀ x, g (toLimQuotients J hJ x) = toLimQuotients J hJ (f x))
+/-- **The action of the completion on a module with restricted scalars.** Let `f : B →+* A` be a
+ring homomorphism and `g : lim B ⧸ Iₙ → lim A ⧸ Jₙ` a continuous map with `g ∘ ι = ι ∘ f`. Then the
+completion of `B` acts on the restriction of scalars of a smooth `A`-module `M` along `f` by
+`x • m = g x • m`. -/
+theorem limSmul_restrictScalars {B : Type*} [Ring B] {I : ℕ → Submodule B B} {hI : Antitone I}
+    {f : B →+* A} {g : (quotients I hI).lim → (quotients J hJ).lim}
+    (hg : Continuous g) (hfg : ∀ x, g (toLimQuotients I hI x) = toLimQuotients J hJ (f x))
     {M : ModuleCat.{w} A} (hM : smoothModules J M)
-    (hM' : smoothModules J ((ModuleCat.restrictScalars f).obj M))
-    (x : (quotients J hJ).lim) (m : M) :
+    (hM' : smoothModules I ((ModuleCat.restrictScalars f).obj M))
+    (x : (quotients I hI).lim) (m : M) :
     limSmul hM' x m = limSmul hM (g x) m :=
-  -- Both sides are locally constant in `x` and extend the action `c • m = f c • m` of `A`. The
+  -- Both sides are locally constant in `x` and extend the action `c • m = f c • m` of `B`. The
   -- restriction of scalars has the same carrier as `M`.
   (congrFun (eq_limSmul_of_isLocallyConstant hM' (m := m)
-    (g := (fun y ↦ limSmul hM (g y) m : (quotients J hJ).lim → M))
+    (g := (fun y ↦ limSmul hM (g y) m : (quotients I hI).lim → M))
     ((isLocallyConstant_limSmul hM m).comp_continuous hg) fun c ↦
       ((congrArg (limSmul hM · m) (hfg c)).trans (limSmul_toLimQuotients hM (f c) m)).trans
         (ModuleCat.restrictScalars.smul_def f c m).symm) x).symm

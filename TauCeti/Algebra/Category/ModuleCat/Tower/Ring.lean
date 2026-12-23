@@ -50,6 +50,8 @@ the currents of high order are not two-sided.
 * `TauCeti.ModuleTower.limSmul`: the action of `lim A ⧸ Jₙ` on a smooth `A`-module.
 * `TauCeti.ModuleTower.limMul`: the multiplication of `lim A ⧸ Jₙ`.
 * `TauCeti.ModuleTower.limRing`: the ring structure of `lim A ⧸ Jₙ`.
+* `TauCeti.ModuleTower.limAlgebra`: the `R`-algebra structure of `lim A ⧸ Jₙ`, for an `R`-algebra
+  `A`.
 * `TauCeti.ModuleTower.toLimRingHom`: the canonical ring homomorphism `A → lim A ⧸ Jₙ`.
 * `TauCeti.ModuleTower.limModule`: the module structure over `lim A ⧸ Jₙ` of a smooth `A`-module.
 
@@ -385,6 +387,45 @@ theorem coe_toLimRingHom :
     letI := limRing (hJ := hJ) hJr
     ⇑(toLimRingHom hJr) = toLimQuotients J hJ :=
   (rfl)
+
+section Algebra
+
+variable (R : Type*) [CommSemiring R] [Algebra R A]
+
+/-- **The algebra structure of the completion** `lim A ⧸ Jₙ` of an `R`-algebra `A`, for the ring
+structure `TauCeti.ModuleTower.limRing`, through the canonical map `A → lim A ⧸ Jₙ`. Its scalar
+multiplication by `r : R` is the action of the image of `r` in `A`.
+
+The body is exposed so that, for an instance built from it, the scalar multiplication and the
+structure map unfold to these formulas. -/
+@[expose, instance_reducible]
+def limAlgebra :
+    letI := limRing (hJ := hJ) hJr
+    Algebra R (quotients J hJ).lim :=
+  letI := limRing (hJ := hJ) hJr
+  { smul r x := algebraMap R A r • x
+    -- The unit of the completion is the image of `1` and its multiplication is `limMul`.
+    algebraMap :=
+      { toFun r := toLimQuotients J hJ (algebraMap R A r)
+        map_one' := congrArg (toLimQuotients J hJ) (map_one _)
+        map_mul' r s := (congrArg (toLimQuotients J hJ) (map_mul _ r s)).trans
+          (toLimQuotients_mul hJr _ _)
+        map_zero' := by rw [map_zero, map_zero]
+        map_add' r s := by rw [map_add, map_add] }
+    commutes' r x := (smul_eq_limMul hJr _ x).symm.trans
+      (limMul_toLimQuotients_of_commute hJr (fun b ↦ Algebra.commute_algebraMap_right r b) x).symm
+    smul_def' r x := smul_eq_limMul hJr _ x }
+
+variable {R} in
+/-- On a smooth module, a scalar of `R` acts through the completion as it does through `A`. -/
+@[simp]
+theorem algebraMap_limSmul {M : ModuleCat.{w} A} (hM : smoothModules J M) (r : R) (m : M) :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    limSmul hM (algebraMap R (quotients J hJ).lim r) m = algebraMap R A r • m :=
+  limSmul_toLimQuotients hM _ m
+
+end Algebra
 
 /-- **A smooth module is a module over the completion** `lim A ⧸ Jₙ`, for the ring structure
 `TauCeti.ModuleTower.limRing`, through the action `TauCeti.ModuleTower.limSmul`: a point acts on a

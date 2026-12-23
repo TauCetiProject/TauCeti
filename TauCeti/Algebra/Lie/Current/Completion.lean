@@ -208,21 +208,8 @@ variable (Φ hΦ hΦs a)
 
 /-- The completed enveloping algebra is an `R`-algebra, through the canonical map `U → Û`. Its
 scalar multiplication by `r : R` is the action of the image of `r` in `U`. -/
-instance : Algebra R (CompletedEnveloping Φ hΦ hΦs a) where
-  smul r x := algebraMap R UK r • x
-  -- The unit of `Û` is the image of `1` and its multiplication is `ModuleTower.limMul`.
-  algebraMap :=
-    { toFun r := ModuleTower.toLimQuotients _ _ (algebraMap R UK r)
-      map_one' := congrArg (ModuleTower.toLimQuotients _ _) (map_one _)
-      map_mul' r s := (congrArg (ModuleTower.toLimQuotients _ _) (map_mul _ r s)).trans
-        (ModuleTower.toLimQuotients_mul (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
-          _ _)
-      map_zero' := by rw [map_zero, map_zero]
-      map_add' r s := by rw [map_add, map_add] }
-  commutes' r x := (ModuleTower.smul_eq_limMul _ _ x).symm.trans
-    (ModuleTower.limMul_toLimQuotients_of_commute _ (fun b ↦ Algebra.commute_algebraMap_right r b)
-      x).symm
-  smul_def' r x := ModuleTower.smul_eq_limMul _ _ x
+instance : Algebra R (CompletedEnveloping Φ hΦ hΦs a) :=
+  ModuleTower.limAlgebra (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 instance : IsScalarTower R UK (CompletedEnveloping Φ hΦ hΦs a) :=
   .of_algebraMap_smul fun _ _ ↦ rfl
@@ -272,14 +259,6 @@ theorem limSmul_toCompletedEnveloping {M : ModuleCat UK}
     ModuleTower.limSmul hM (toCompletedEnveloping Φ hΦ hΦs a b) m = b • m := by
   rw [coe_toCompletedEnveloping]
   exact ModuleTower.limSmul_toLimQuotients hM b m
-
-/-- On a smooth module, a scalar of `R` acts through `Û` as it does through `U`. -/
-@[simp]
-theorem algebraMap_limSmul {M : ModuleCat UK}
-    (hM : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) M) (r : R) (m : M) :
-    ModuleTower.limSmul hM (algebraMap R (CompletedEnveloping Φ hΦ hΦs a) r) m =
-      algebraMap R UK r • m := by
-  rw [← AlgHom.commutes (toCompletedEnveloping Φ hΦ hΦs a), limSmul_toCompletedEnveloping]
 
 /-- The unit of the completed enveloping algebra acts trivially on a smooth module. -/
 @[simp]
