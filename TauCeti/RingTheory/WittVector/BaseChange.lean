@@ -342,10 +342,13 @@ variable (p : ℕ) [Fact p.Prime] {R A B : Type*} [CommRing R] [CommRing A] [Com
 
 omit [CharP A p] in
 include hA in
-/-- The zeroth coordinate of `W(A)` is semilinear along the zeroth coordinate of `W(R)`. -/
-private theorem coeff_zero_smul_eq_mul (r : WittVector p R) (x : WittVector p A) :
-    (r • x).coeff 0 = algebraMap R A (r.coeff 0) * x.coeff 0 := by
-  rw [Algebra.smul_def, mul_coeff_zero, hA, map_coeff]
+/-- If `W(R)` acts on `A` through the zeroth coordinate `W(R) → R`, then the zeroth coordinate
+`W(A) → A` is `W(R)`-linear. -/
+private theorem coeff_zero_smul_eq_smul [Algebra (WittVector p R) A]
+    (h : algebraMap (WittVector p R) A = (algebraMap R A).comp constantCoeff)
+    (r : WittVector p R) (x : WittVector p A) : (r • x).coeff 0 = r • x.coeff 0 := by
+  simp only [Algebra.smul_def, mul_coeff_zero, hA, map_coeff, h, RingHom.comp_apply,
+    constantCoeff_apply]
 
 include hA hfrobA in
 /-- **Witt vectors of a faithfully flat algebra are faithfully flat modulo `p`.** Let `R → A` be
@@ -379,9 +382,8 @@ theorem faithfullyFlat_quotient_span_natCast [CharP R p]
   have : Module.FaithfullyFlat (W ⧸ I) R :=
     RingHom.faithfullyFlat_algebraMap_iff.mp (.of_bijective e.bijective)
   have : Module.FaithfullyFlat (W ⧸ I) A := .trans (W ⧸ I) R A
-  let l : WittVector p A →ₗ[W] A := constantCoeffLinearMap p fun r x ↦ by
-    rw [coeff_zero_smul_eq_mul p hA, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
-      RingHom.comp_apply, constantCoeff_apply]
+  let l : WittVector p A →ₗ[W] A :=
+    constantCoeffLinearMap p (coeff_zero_smul_eq_smul p hA (RingHom.algebraMap_toAlgebra _))
   have hl : LinearMap.ker l = I • ⊤ := by
     ext x
     rw [LinearMap.mem_ker, constantCoeffLinearMap_apply, coeff_zero_eq_zero_iff_p_dvd p hfrobA,
@@ -424,12 +426,8 @@ theorem bijective_quotSMulTop_map_productMap :
   let := ((algebraMap R B).comp (constantCoeff : WittVector p R →+* R)).toAlgebra
   have : IsScalarTower (WittVector p R) R A := .of_algebraMap_eq' rfl
   have : IsScalarTower (WittVector p R) R B := .of_algebraMap_eq' rfl
-  have hcA (r : WittVector p R) (x : WittVector p A) : (r • x).coeff 0 = r • x.coeff 0 := by
-    rw [coeff_zero_smul_eq_mul p hA, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
-      RingHom.comp_apply, constantCoeff_apply]
-  have hcB (r : WittVector p R) (x : WittVector p B) : (r • x).coeff 0 = r • x.coeff 0 := by
-    rw [coeff_zero_smul_eq_mul p hB, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
-      RingHom.comp_apply, constantCoeff_apply]
+  have hcA := coeff_zero_smul_eq_smul p hA (RingHom.algebraMap_toAlgebra _)
+  have hcB := coeff_zero_smul_eq_smul p hB (RingHom.algebraMap_toAlgebra _)
   have : CompatibleSMul (WittVector p R) R A B :=
     .of_algebraMap_surjective A B (constantCoeff_surjective p)
   let e : A ⊗[WittVector p R] B ≃ₗ[WittVector p R] A ⊗[R] B :=

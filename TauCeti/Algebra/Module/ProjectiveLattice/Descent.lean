@@ -33,7 +33,7 @@ This applies to the Witt vectors `A = W(R)`, `B = W(S)`, `C = W(S ⊗[R] S)` of 
 
 ## Main results
 
-* `TauCeti.ProjectiveLattice.compLeft_mem_awayNatCastBaseChange_iff`,
+* `TauCeti.ProjectiveLattice.compLeft_mem_awayNatCastBaseChange_iff_mem`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_injective`: a lattice is recovered from its base
   change along `f : A →+* B` if `A ⧸ (n) → B ⧸ (n)` is injective.
 * `TauCeti.ProjectiveLattice.existsUnique_awayNatCastBaseChange_eq`: effective descent.
@@ -91,7 +91,7 @@ private theorem exists_smul_eq_of_compLeft_eq_smul
 
 /-- If `A ⧸ (n) → B ⧸ (n)` is injective, a vector lies in a lattice `Λ` over `A` exactly when its
 image lies in the base change of `Λ` to `B`. -/
-theorem compLeft_mem_awayNatCastBaseChange_iff
+theorem compLeft_mem_awayNatCastBaseChange_iff_mem
     (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a)
     {Λ : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))}
     {v : ι → Localization.Away (n : A)} :
@@ -121,7 +121,8 @@ theorem compLeft_mem_awayNatCastBaseChange_iff
 `B`. -/
 theorem awayNatCastBaseChange_injective (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a) :
     Function.Injective (awayNatCastBaseChange (n := n) (ι := ι) f) := fun Λ Λ' h ↦ ext fun v ↦ by
-  rw [← compLeft_mem_awayNatCastBaseChange_iff f hf, h, compLeft_mem_awayNatCastBaseChange_iff f hf]
+  rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf, h,
+    compLeft_mem_awayNatCastBaseChange_iff_mem f hf]
 
 end Separated
 
@@ -162,10 +163,6 @@ private theorem compLeft_divPow {B : Type*} [CommRing B] (f : A →+* B) (v : ι
     (Localization.awayNatCastMap n f).compLeft ι (divPow n ι A m v) = divPow n ι B m (f ∘ v) := by
   ext i
   simp [divPow_apply]
-
-private theorem isSMulRegular_natCast [FaithfulSMul A (Localization.Away (n : A))] :
-    IsSMulRegular A (n : A) :=
-  ((IsLocalization.Away.faithfulSMul_iff_isRegular (n : A) (Localization.Away (n : A))).mp ‹_›).left
 
 end divPow
 
@@ -244,9 +241,11 @@ theorem existsUnique_awayNatCastBaseChange_eq [Algebra A B] [Algebra A C]
   have hN' (v : ι → B) : (n : A) ^ k • v ∈ N := by
     simpa [Algebra.smul_def, funext_iff, Pi.smul_def] using hN v
   have hB : IsSMulRegular B (n : A) := fun x y hxy ↦
-    isSMulRegular_natCast (n := n) (by simpa [Algebra.smul_def] using hxy)
+    IsLocalization.Away.isSMulRegular_of_faithfulSMul (n : B) (Localization.Away (n : B))
+      (by simpa [Algebra.smul_def] using hxy)
   have hC : IsSMulRegular C (n : A) := fun x y hxy ↦
-    isSMulRegular_natCast (n := n) (by simpa [Algebra.smul_def] using hxy)
+    IsLocalization.Away.isSMulRegular_of_faithfulSMul (n : C) (Localization.Away (n : C))
+      (by simpa [Algebra.smul_def] using hxy)
   have hAB := algebraMap_injective_of_faithfullyFlat_quotient_of_isHausdorff hB
   have : FaithfulSMul A (Localization.Away (n : A)) := by
     refine (IsLocalization.Away.faithfulSMul_iff_isRegular (n : A) _).mpr

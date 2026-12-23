@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 public import Mathlib.CategoryTheory.Sites.Coverage
 public import TauCeti.Algebra.Category.Ring.Perfect
 import TauCeti.AlgebraicGeometry.Sites.Flat
+import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -125,17 +126,16 @@ theorem isSheaf_perfectFpqcTopology_iff [Fact p.Prime]
     (faithfullyFlat_pi_comp_iff_of_surjective e.surjective _).mpr hs
   -- The full family is a sheaf family because the subfamily is one, and stays separated after
   -- base change.
-  refine Presieve.isSheafFor_of_factorsThru (S := .ofArrows (fun i ↦ Y (e i)) fun i ↦ f (e i)) P
-    ?_ (h _ _ _ _ he) fun Z g _ ↦ ⟨.ofArrows (fun i ↦ pullback g (f (e i)))
-      fun i ↦ pullback.fst g (f (e i)), ?_, ?_⟩
-  · rintro _ _ ⟨i⟩
-    exact ⟨_, 𝟙 _, _, ⟨(e i : ι)⟩, Category.id_comp _⟩
-  · refine (h _ _ _ (fun i ↦ (pullback.fst g (f (e i))).unop) ?_).isSeparatedFor
+  refine Presieve.isSheafFor_ofArrows_of_factorsThru f
+    (fun i ↦ .ofArrows _ fun j ↦ pullback.fst (f i) (f (e j))) (fun i ↦ ?_) (h _ _ _ _ he) ?_ ?_
+  · refine (h _ _ _ (fun j ↦ (pullback.fst (f i) (f (e j))).unop) ?_).isSeparatedFor
     exact (ofArrows_mem_perfectFpqcPrecoverage_iff_faithfullyFlat _).mp <|
       Precoverage.mem_coverings_of_isPullback _
-        ((ofArrows_mem_perfectFpqcPrecoverage_iff_faithfullyFlat _).mpr he) g _ _
-        fun i ↦ .of_hasPullback g (f (e i))
-  · rintro _ _ ⟨i⟩
-    exact ⟨_, pullback.snd g (f (e i)), _, ⟨i⟩, pullback.condition.symm⟩
+        ((ofArrows_mem_perfectFpqcPrecoverage_iff_faithfullyFlat _).mpr he) (f i) _ _
+        fun j ↦ .of_hasPullback (f i) (f (e j))
+  · rintro _ _ ⟨j⟩
+    exact ⟨_, 𝟙 _, _, ⟨(e j : ι)⟩, Category.id_comp _⟩
+  · rintro i _ _ ⟨j⟩
+    exact ⟨_, pullback.snd (f i) (f (e j)), _, ⟨j⟩, pullback.condition.symm⟩
 
 end TauCeti

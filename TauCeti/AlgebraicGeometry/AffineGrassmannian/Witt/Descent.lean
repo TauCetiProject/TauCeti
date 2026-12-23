@@ -175,9 +175,6 @@ private theorem existsUnique_forall_awayNatCastBaseChange_map_eq [CharP R p] [Pe
   have : PerfectRing ((∀ k, B k) ⊗[R] ∀ k, B k) p := Algebra.TensorProduct.perfectRing p
   have := isReduced_of_perfectRing (∀ k, B k) p
   have := isReduced_of_perfectRing ((∀ k, B k) ⊗[R] ∀ k, B k) p
-  have := WittVector.faithfulSMul_localizationAway_of_isReduced (p := p) (R := ∀ k, B k)
-  have := WittVector.faithfulSMul_localizationAway_of_isReduced (p := p)
-    (R := (∀ k, B k) ⊗[R] ∀ k, B k)
   obtain ⟨Λ', hΛ', hunique⟩ := ProjectiveLattice.existsUnique_forall_awayNatCastBaseChange_eq
     (WittVector.bijective_pi_map (p := p) (f := Pi.evalRingHom B) Function.bijective_id) Λ
   obtain ⟨Λ₀, hΛ₀, hunique₀⟩ := existsUnique_awayNatCastBaseChange_map_eq (R := R) Λ'
@@ -219,8 +216,10 @@ theorem perfectWittLatticeFunctor_map_injective {A B : (isPerfectFpAlgebra.{u} p
   · have := (subsingleton_and_nonempty_obj p n A).1
     exact Function.injective_of_subsingleton _
   have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
+  intro Λ Λ' h
+  rw [perfectWittLatticeFunctor_map_apply, perfectWittLatticeFunctor_map_apply] at h
   refine ProjectiveLattice.awayNatCastBaseChange_injective (WittVector.map f.hom.hom)
-    fun a ⟨b, hb⟩ ↦ ?_
+    (fun a ⟨b, hb⟩ ↦ ?_) h
   rw [← WittVector.coeff_zero_eq_zero_iff_p_dvd p (surjective_frobenius A.obj p)]
   -- `p` divides the image of `a`, whose zeroth coordinate `f a₀` therefore vanishes.
   refine hf ?_
@@ -256,11 +255,10 @@ theorem existsUnique_perfectWittLatticeFunctor_map_eq {κ : Type*} [_root_.Finit
   let C (k l : κ) : (isPerfectFpAlgebra.{u} p).FullSubcategory :=
     ⟨.of ((B k).obj ⊗[A.obj] (B l).obj),
       isPerfectFpAlgebra.tensorProduct A.property (B k).property (B l).property⟩
-  have (k l : κ) : FaithfulSMul (WittVector p ((B k).obj ⊗[A.obj] (B l).obj))
-      (Localization.Away (p : WittVector p ((B k).obj ⊗[A.obj] (B l).obj))) :=
+  have (k l : κ) : IsReduced ((B k).obj ⊗[A.obj] (B l).obj) :=
     have := (isPerfectFpAlgebra_iff.mp (C k l).property).1
-    have := isReduced_of_perfectRing ((B k).obj ⊗[A.obj] (B l).obj) p
-    WittVector.faithfulSMul_localizationAway_of_isReduced
+    isReduced_of_perfectRing _ p
+  simp only [perfectWittLatticeFunctor_map_apply] at h ⊢
   refine existsUnique_forall_awayNatCastBaseChange_map_eq (R := A.obj) (B := fun k ↦ (B k).obj) Λ
     fun k l ↦ ?_
   refine h k l (C k l) (ObjectProperty.homMk (CommRingCat.ofHom (algebraMap _ _)))

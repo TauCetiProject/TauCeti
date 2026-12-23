@@ -30,56 +30,6 @@ namespace TauCeti.ProjectiveLattice
 variable {n : ℕ} {ι κ : Type*} {A : Type*} [CommRing A] {B : κ → Type*}
   [∀ k, CommRing (B k)] {f : ∀ k, A →+* B k}
 
-section Comparison
-
-variable [Finite ι] [Finite κ] [∀ k, FaithfulSMul (B k) (Localization.Away (n : B k))]
-
-/-- Vectors over `A[1/n]` are families of vectors over the `Bₖ[1/n]`, if `A` is the product of the
-`Bₖ`. -/
-private theorem bijective_compLeft_awayNatCastMap (hf : Function.Bijective (RingHom.pi f)) :
-    Function.Bijective fun (v : ι → Localization.Away (n : A)) k ↦
-      (Localization.awayNatCastMap n (f k)).compLeft ι v := by
-  have := Fintype.ofFinite κ
-  have := Fintype.ofFinite ι
-  constructor
-  · refine fun v w h ↦ funext fun i ↦ ?_
-    obtain ⟨m, a, ha⟩ := IsLocalization.Away.surj (n : A) (v i - w i)
-    have ha' : a = 0 := hf.injective <| funext fun k ↦
-      FaithfulSMul.algebraMap_injective (B k) (Localization.Away (n : B k)) <| by
-        have h1 := congrArg (Localization.awayNatCastMap n (f k)) ha
-        have h2 : Localization.awayNatCastMap n (f k) (v i) =
-          Localization.awayNatCastMap n (f k) (w i) := congrFun (congrFun h k) i
-        simpa [h2] using h1.symm
-    rw [ha', map_zero, ((IsLocalization.Away.algebraMap_isUnit (n : A)).pow m).mul_left_eq_zero,
-      sub_eq_zero] at ha
-    exact ha
-  · intro w
-    choose m b hb using fun k i ↦ IsLocalization.Away.surj (n : B k) (w k i)
-    let M := ∑ k, ∑ i, m k i
-    have hM (k : κ) (i : ι) : m k i ≤ M :=
-      (Finset.single_le_sum (f := m k) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans
-        (Finset.single_le_sum (f := fun k ↦ ∑ i, m k i) (fun _ _ ↦ Nat.zero_le _)
-          (Finset.mem_univ k))
-    choose a ha using fun i ↦ hf.surjective fun k ↦ (n : B k) ^ (M - m k i) * b k i
-    refine ⟨fun i ↦ IsLocalization.Away.invSelf (n : A) ^ M * algebraMap A _ (a i),
-      funext fun k ↦ funext fun i ↦ ?_⟩
-    have hu : algebraMap (B k) (Localization.Away (n : B k)) n *
-      IsLocalization.Away.invSelf (n : B k) = 1 := IsLocalization.Away.mul_invSelf _
-    have ha' : f k (a i) = (n : B k) ^ (M - m k i) * b k i := congrFun (ha i) k
-    have hpow : (algebraMap (B k) (Localization.Away (n : B k)) n) ^ (M - m k i) *
-        (algebraMap (B k) (Localization.Away (n : B k)) n) ^ m k i =
-        (algebraMap (B k) (Localization.Away (n : B k)) n) ^ M := by
-      rw [← pow_add, Nat.sub_add_cancel (hM k i)]
-    calc _ = IsLocalization.Away.invSelf (n : B k) ^ M *
-          algebraMap (B k) (Localization.Away (n : B k)) (f k (a i)) := by simp
-      _ = (algebraMap (B k) (Localization.Away (n : B k)) n *
-          IsLocalization.Away.invSelf (n : B k)) ^ M * w k i := by
-        rw [ha', map_mul, map_pow, ← hb, mul_pow, ← hpow]
-        ring
-      _ = w k i := by rw [hu, one_pow, one_mul]
-
-end Comparison
-
 variable [Finite ι] [Finite κ] [∀ k, FaithfulSMul (B k) (Localization.Away (n : B k))]
 
 /-- If `f k : A →+* B k` identify `A` with a finite product, a vector lies in a lattice `Λ` over `A`
@@ -104,7 +54,7 @@ theorem mem_iff_forall_compLeft_mem_awayNatCastBaseChange (hf : Function.Bijecti
   choose s hs using fun k ↦ hf.surjective (Pi.single k 1)
   have hs' (k l : κ) : f l (s k) = Pi.single (M := B) k 1 l := congrFun (hs k) l
   have hsum : v = ∑ k, s k • w k := by
-    refine (bijective_compLeft_awayNatCastMap (n := n) (ι := ι) hf).injective <| funext fun l ↦ ?_
+    refine (Localization.bijective_compLeft_awayNatCastMap n ι hf).injective <| funext fun l ↦ ?_
     simp only [← hc]
     rw [map_sum, Finset.sum_eq_single l]
     · rw [map_smulₛₗ, hs', Pi.single_eq_same, one_smul, hwv]
@@ -114,6 +64,7 @@ theorem mem_iff_forall_compLeft_mem_awayNatCastBaseChange (hf : Function.Bijecti
   rw [hsum]
   exact sum_mem fun k _ ↦ SMulMemClass.smul_mem _ (hw k)
 
+omit [Finite ι] [∀ k, FaithfulSMul (B k) (Localization.Away (n : B k))] in
 /-- The lattice over `A` with given components over the factors `Bₖ`. -/
 private theorem exists_forall_mem_iff (hf : Function.Bijective (RingHom.pi f))
     (Λ : ∀ k, ProjectiveLattice (B k) (Localization.Away (n : B k))
@@ -122,7 +73,7 @@ private theorem exists_forall_mem_iff (hf : Function.Bijective (RingHom.pi f))
       ∀ v, v ∈ Λ₀ ↔ ∀ k, (Localization.awayNatCastMap n (f k)).compLeft ι v ∈ Λ k := by
   classical
   have := Fintype.ofFinite κ
-  have hb := bijective_compLeft_awayNatCastMap (n := n) (ι := ι) hf
+  have hb := Localization.bijective_compLeft_awayNatCastMap n ι hf
   let := fun k ↦ (f k).toAlgebra
   let c (k : κ) : (ι → Localization.Away (n : A)) →ₗ[A] ι → Localization.Away (n : B k) :=
     { toFun := (Localization.awayNatCastMap n (f k)).compLeft ι
@@ -174,7 +125,7 @@ theorem existsUnique_forall_awayNatCastBaseChange_eq (hf : Function.Bijective (R
     refine le_antisymm ((toSubmodule_awayNatCastBaseChange_le_iff _).mpr fun v hv ↦
       (h₀ v).mp hv k) fun x hx ↦ ?_
     -- Extend `x` by zero to the other factors.
-    obtain ⟨v, hv⟩ := (bijective_compLeft_awayNatCastMap (n := n) (ι := ι) hf).surjective
+    obtain ⟨v, hv⟩ := (Localization.bijective_compLeft_awayNatCastMap n ι hf).surjective
       (Pi.single k x)
     have hv' (l : κ) : (Localization.awayNatCastMap n (f l)).compLeft ι v =
       Pi.single (M := fun k ↦ ι → Localization.Away (n : B k)) k x l := congrFun hv l

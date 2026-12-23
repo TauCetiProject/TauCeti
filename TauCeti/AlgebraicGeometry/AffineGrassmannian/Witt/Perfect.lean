@@ -23,6 +23,7 @@ Scholze.
   are reduced.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on perfect rings with `p = 0`.
+* `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor_map_apply`: ring maps act by base change.
 
 ## References
 
@@ -47,12 +48,9 @@ theorem isPerfectFpAlgebra_le_isReducedFpAlgebra :
   have := h.1
   isReducedFpAlgebra_iff.mpr ⟨isReduced_of_perfectRing A p, h.2⟩
 
-/-- For a perfect ring `A` with `p = 0`, `W(A)` embeds in `W(A)[1/p]`. -/
-instance (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
-    FaithfulSMul (WittVector p A.obj) (Localization.Away (p : WittVector p A.obj)) :=
-  have := (isPerfectFpAlgebra_iff.mp A.property).1
-  have := isReduced_of_perfectRing A.obj p
-  WittVector.faithfulSMul_localizationAway_of_isReduced
+/-- Perfect rings with `p = 0` are reduced. -/
+instance (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) : IsReduced A.obj :=
+  (isReducedFpAlgebra_iff.mp (isPerfectFpAlgebra_le_isReducedFpAlgebra _ A.property)).1
 
 variable (p) (n : ℕ) in
 /-- The points of the Witt vector affine Grassmannian of `GL_n`: a perfect ring `A` with `p = 0`
@@ -62,5 +60,14 @@ rings. An abbreviation so that the lattice structure is available on its values.
 noncomputable abbrev perfectWittLatticeFunctor :
     (isPerfectFpAlgebra.{u} p).FullSubcategory ⥤ Type u :=
   ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙ wittLatticeFunctor p n
+
+/-- A map of perfect rings acts on Witt vector lattices by base change along the induced map of
+Witt vectors. -/
+theorem perfectWittLatticeFunctor_map_apply {n : ℕ}
+    {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : A ⟶ B)
+    (Λ : (perfectWittLatticeFunctor p n).obj A) :
+    (perfectWittLatticeFunctor p n).map f Λ =
+      Λ.awayNatCastBaseChange (WittVector.map f.hom.hom) :=
+  (rfl)
 
 end TauCeti.AffineGrassmannian

@@ -81,11 +81,9 @@ theorem isReducedFpAlgebra_iff {A : CommRingCat.{u}} :
 
 variable {p} [Fact p.Prime]
 
-/-- For a reduced ring `A` with `p = 0`, `W(A)` embeds in `W(A)[1/p]`. -/
-instance (A : (isReducedFpAlgebra.{u} p).FullSubcategory) :
-    FaithfulSMul (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) :=
-  have := (isReducedFpAlgebra_iff.mp A.property).1
-  WittVector.faithfulSMul_localizationAway_of_isReduced
+/-- The coefficient rings of the Witt vector lattice functor are reduced. -/
+instance (A : (isReducedFpAlgebra.{u} p).FullSubcategory) : IsReduced A.obj :=
+  (isReducedFpAlgebra_iff.mp A.property).1
 
 variable (p) (n : ℕ)
 

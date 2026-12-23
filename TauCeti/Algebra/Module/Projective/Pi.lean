@@ -34,7 +34,6 @@ theorem Module.finite_and_projective_pi_of_bijective {κ A : Type*} {B : κ → 
     [∀ k, Module.Projective (B k) (M k)] :
     Module.Finite A (∀ k, M k) ∧ Module.Projective A (∀ k, M k) := by
   classical
-  have := Fintype.ofFinite κ
   let e : A ≃ₗ[A] ∀ k, B k := .ofBijective (LinearMap.pi fun k ↦ Algebra.linearMap A (B k)) hf
   -- Each factor `B k` is a direct summand of `A`.
   have (k : κ) : Module.Projective A (B k) :=
@@ -45,4 +44,4 @@ theorem Module.finite_and_projective_pi_of_bijective {κ A : Type*} {B : κ → 
       ((Function.surjective_eval k).comp e.surjective)
   have (k : κ) : Module.Finite A (M k) := .trans (B k) _
   have (k : κ) : Module.Projective A (M k) := .trans A (B k) _
-  exact ⟨inferInstance, .of_equiv (DirectSum.linearEquivFunOnFintype A κ _)⟩
+  exact ⟨inferInstance, inferInstance⟩
