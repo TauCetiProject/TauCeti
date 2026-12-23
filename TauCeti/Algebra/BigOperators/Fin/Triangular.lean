@@ -22,7 +22,7 @@ public noncomputable section
 namespace Fin
 
 /-- Backward substitution for a strictly upper-triangular recurrence on `Fin (d + 1)`. -/
-def descendingTriangularSolution {A : Type*} [NonUnitalNonAssocRing A] {d : ℕ}
+def descendingTriangularSolution {A : Type*} [AddCommGroup A] [Mul A] {d : ℕ}
     (b : Fin (d + 1) → A) (m : Fin (d + 1) → Fin (d + 1) → A)
     (a : Fin (d + 1)) : A :=
   b a - ∑ x, if a < x then descendingTriangularSolution b m x * m x a else 0
@@ -31,7 +31,7 @@ decreasing_by
   omega
 
 /-- The defining equation for descending triangular backward substitution. -/
-theorem descendingTriangularSolution_eq {A : Type*} [NonUnitalNonAssocRing A] {d : ℕ}
+theorem descendingTriangularSolution_eq {A : Type*} [AddCommGroup A] [Mul A] {d : ℕ}
     (b : Fin (d + 1) → A) (m : Fin (d + 1) → Fin (d + 1) → A)
     (a : Fin (d + 1)) :
     descendingTriangularSolution b m a =
@@ -39,7 +39,7 @@ theorem descendingTriangularSolution_eq {A : Type*} [NonUnitalNonAssocRing A] {d
   rw [descendingTriangularSolution]
 
 /-- The descending triangular recursion has a unique solution. -/
-theorem eq_descendingTriangularSolution {A : Type*} [NonUnitalNonAssocRing A] {d : ℕ}
+theorem eq_descendingTriangularSolution {A : Type*} [AddCommGroup A] [Mul A] {d : ℕ}
     (b : Fin (d + 1) → A) (m : Fin (d + 1) → Fin (d + 1) → A)
     (q : Fin (d + 1) → A)
     (hq : ∀ a, q a = b a - ∑ x, if a < x then q x * m x a else 0) :
