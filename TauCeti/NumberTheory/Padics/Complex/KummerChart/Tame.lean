@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Inertia
 public import TauCeti.NumberTheory.Padics.Complex.KummerChart.Basic
+public import TauCeti.NumberTheory.Padics.CupOrthogonality.TameType
 import Mathlib.Data.Nat.PadicValNat
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.FieldTheory.Galois.Profinite
@@ -45,8 +46,8 @@ for a constant `ξ ∈ Λ = W(𝔽_{p^f})` that is a primitive `e`-th root of un
   elements `u` of the tilt with `u♯ ^ e = p`.
 * `TauCeti.PadicComplexInt.TameChart.exists_eq`: if `j` is surjective, `f` is prime to `p` and `e`
   divides `p ^ f - 1`, there is a tame chart with residue degree `f` and ramification index `e`.
-  `TauCeti.PadicComplexInt.TameChart.exists_e_eq_lcm` takes `e = lcm_{1 ≤ i ≤ r} (p ^ i - 1)`
-  for `r < p`.
+  `TauCeti.PadicComplexInt.TameChart.exists_e_eq_lcm` takes
+  `e = TauCeti.Padics.CupOrthogonality.lcmPowSubOne p r` for `r < p`.
 
 ## Provenance
 
@@ -519,11 +520,11 @@ ramification index is the least common multiple of the `p ^ i - 1` for `1 ≤ i 
 theorem TameChart.exists_e_eq_lcm {Γ : Type*} [Group Γ]
     {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : Function.Surjective j)
     {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem) {r : ℕ} (hr : r < p) :
-    ∃ d : TameChart j ε, d.chart.e = (Finset.Icc 1 r).lcm fun i ↦ p ^ i - 1 := by
+    ∃ d : TameChart j ε, d.chart.e = Padics.CupOrthogonality.lcmPowSubOne p r := by
   -- Take `f = r !`, which is prime to `p` and divisible by every `i ≤ r`.
   obtain ⟨d, -, hd⟩ := TameChart.exists_eq hj hε (f := r.factorial)
     (fun h ↦ hr.not_ge ((Nat.Prime.dvd_factorial hp.out).mp h))
-    (Finset.lcm_dvd fun i hi ↦ Nat.pow_sub_one_dvd_pow_sub_one p
+    (Padics.CupOrthogonality.lcmPowSubOne_dvd_iff.mpr fun i hi ↦ Nat.pow_sub_one_dvd_pow_sub_one p
       (Nat.dvd_factorial (zero_lt_one.trans_le (Finset.mem_Icc.mp hi).1) (Finset.mem_Icc.mp hi).2))
   exact ⟨d, hd⟩
 
