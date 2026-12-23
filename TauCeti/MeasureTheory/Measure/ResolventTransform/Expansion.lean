@@ -332,7 +332,6 @@ theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le
     TendstoUniformlyOn (fun (y : ℝ) (μ : Measure ℝ) ↦ (y : ℂ) ^ (n + 1) *
       (resolventTransform μ (y * I) + ∑ k ∈ range (n + 1), (s k : ℂ) * (y * I)⁻¹ ^ (k + 1)))
       (fun _ ↦ 0) atTop S := by
-  let r := n + 1
   have ht : Tendsto (fun y : ℝ ↦ C / y) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop tendsto_id
   refine Metric.tendstoUniformlyOn_iff.mpr fun ε hε ↦ ?_
@@ -341,7 +340,7 @@ theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le
   obtain ⟨hfin, hm, hr, hbound⟩ := hS ν hν
   have hz : (y * I : ℂ).im ≠ 0 := by simpa using hy₀.ne'
   have hb := norm_resolventTransform_add_sum_le hr hz
-  rw [sum_congr (s₁ := range r) rfl (fun k hk ↦ congrArg
+  rw [sum_congr (s₁ := range (n + 1)) rfl (fun k hk ↦ congrArg
     (fun t : ℝ ↦ (t : ℂ) * (y * I)⁻¹ ^ (k + 1))
     (hm k (Nat.le_of_lt_succ (mem_range.mp hk))))] at hb
   simp only [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hy₀, norm_I, mul_one,

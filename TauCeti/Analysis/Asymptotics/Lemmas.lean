@@ -169,7 +169,7 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `TauCeti.tendsto_add_div_add_atTop`: `(t + x) / (t + y) → 1` as `t → ∞`.
 * `TauCeti.tendsto_zero_of_eventually_mul_norm_le`: `f x ‖g x‖ ≤ K` eventually along a filter on
   which `f → ∞` implies `g → 0`.
-* `Complex.tendsto_mul_I_pow_mul_add_sum_of_tendsto` extracts a coefficient of a complex
+* `TauCeti.tendsto_mul_I_pow_mul_add_sum_of_tendsto` extracts a coefficient of a complex
   expansion along the imaginary axis.
 * `TauCeti.eventually_mul_abs_im_le_of_mul_norm_le`: an eventual bound on `y ‖f y‖` bounds
   `y |Im f y|`.
@@ -683,11 +683,9 @@ theorem eventually_mul_abs_im_le_of_mul_norm_le {f : ℝ → ℂ} {C : ℝ}
   filter_upwards [h, eventually_gt_atTop 0] with y hy hy0
   exact (mul_le_mul_of_nonneg_left (Complex.abs_im_le_norm _) hy0.le).trans hy
 
-end TauCeti
-
 open Complex Finset in
 /-- Extract the coefficient of order `n` from a little-oh expansion along the imaginary axis. -/
-theorem Complex.tendsto_mul_I_pow_mul_add_sum_of_tendsto {s : ℕ → ℂ}
+theorem tendsto_mul_I_pow_mul_add_sum_of_tendsto {s : ℕ → ℂ}
     {F : ℂ → ℂ} {n : ℕ}
     (h : Tendsto (fun y : ℝ ↦ (y : ℂ) ^ (n + 1) *
       (F (y * I) + ∑ k ∈ range (n + 1), s k * (y * I)⁻¹ ^ (k + 1))) atTop (𝓝 0)) :
@@ -701,3 +699,5 @@ theorem Complex.tendsto_mul_I_pow_mul_add_sum_of_tendsto {s : ℕ → ℂ}
   rw [sum_range_succ, ← add_assoc, ← mul_assoc, mul_comm (I ^ _), ← mul_pow]
   rw [mul_add, mul_left_comm _ (s n), inv_pow, mul_inv_cancel₀ (pow_ne_zero _ hz)]
   simp
+
+end TauCeti

@@ -60,11 +60,12 @@ private theorem integrable_sq_of_tendsto_resolventTransform_add_sum
     have he (z w : ℂ) (hz : z ≠ 0) :
         z ^ (2 + 1) * (w + ∑ k ∈ range 2, (s k : ℂ) * z⁻¹ ^ (k + 1)) =
           z ^ 3 * w + z ^ 2 * s 0 + z * s 1 := by
-      norm_num [sum_range_succ]
+      simp only [sum_range_succ, sum_range_zero, zero_add, inv_pow]
       field_simp
       ring
     rw [he _ _ hz, h₀]
-    simp [pow_succ]
+    simp only [pow_succ, pow_zero, one_mul, add_re, mul_re, mul_im, ofReal_re, ofReal_im,
+      I_re, I_im]
     ring
   exact integrable_sq_of_eventually_mul_sub_mul_im_resolventTransform_le
     (ht.eventually_le_const (lt_add_one _))
@@ -87,12 +88,15 @@ private theorem tendsto_resolventTransform_withDensity_sq
     sum_congr (s₁ := range 2) rfl
     (fun k hk ↦ congrArg (fun t : ℝ ↦ (t : ℂ) * (y * I)⁻¹ ^ (k + 1)) (hm k (mem_range.mp hk)))]
   -- Separate the two known coefficients, then cancel the square in each tail term.
-  rw [sum_range_add, ← add_assoc, add_assoc 2 n, pow_add, mul_comm (_ ^ 2)]
-  rw [mul_assoc, mul_add, mul_sum]
-  congr 2
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [add_assoc, pow_add, mul_left_comm, inv_pow _ 2,
-    mul_inv_cancel_left₀ (pow_ne_zero _ hz')]
+  have tail : ((y : ℂ) * I) ^ 2 *
+      (∑ k ∈ range n, (s (2 + k) : ℂ) * (y * I)⁻¹ ^ (2 + k + 1)) =
+      ∑ k ∈ range n, (s (2 + k) : ℂ) * (y * I)⁻¹ ^ (k + 1) := by
+    rw [mul_sum]
+    refine sum_congr rfl fun k _ ↦ ?_
+    rw [add_assoc, pow_add]
+    field_simp
+  rw [sum_range_add, ← tail, add_assoc 2 n, pow_add]
+  ring
 
 /-- **Moment recovery.** If the resolvent transform of a finite measure has an expansion
 through order `2 * m` along the positive imaginary axis, its coefficients are the moments
