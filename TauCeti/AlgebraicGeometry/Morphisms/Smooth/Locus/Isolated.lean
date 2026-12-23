@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.Topology.SpecializingMap
+import TauCeti.Topology.Sober
 
 /-!
 # Smooth generic fibres from isolated non-smooth points
@@ -44,17 +45,6 @@ theorem smooth_fiberToSpecResidueField_genericPoint_of_isolated (hsp : Specializ
     (hsp.preimage_genericPoint_subset_of_isolated
       f.smoothLocus.isOpen.stableUnderGeneralization hs h)
 
-omit [LocallyOfFinitePresentation f] in
-/-- For a closed map to an irreducible Noetherian curve, the complement of an open
-containing the generic fibre maps to a finite set. -/
-theorem finite_image_compl_of_preimage_genericPoint_subset [NoetherianSpace S]
-    (hcl : IsClosedMap f) (hd : topologicalKrullDim S ≤ 1) {U : X.Opens}
-    (h : f ⁻¹' {genericPoint S} ⊆ U) : (f '' (U : Set X)ᶜ).Finite := by
-  apply TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem hd
-    (hcl _ U.isOpen.isClosed_compl)
-  rintro ⟨x, hx, e⟩
-  exact hx (h (Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr e)))
-
 /-- A closed map over an irreducible Noetherian curve smooth over the generic point
 has only finitely many non-smooth fibres. -/
 theorem finite_not_smooth_fiber_of_preimage_genericPoint_subset_smoothLocus
@@ -63,12 +53,9 @@ theorem finite_not_smooth_fiber_of_preimage_genericPoint_subset_smoothLocus
     {t : S | ¬ Smooth (f.fiberToSpecResidueField t)}.Finite := by
   refine (f.finite_image_compl_of_preimage_genericPoint_subset hcl hd
     (U := f.smoothLocus) hg).subset fun t ht ↦ ?_
-  by_contra hn
-  apply ht
-  apply f.smooth_fiberToSpecResidueField_of_preimage_subset_smoothLocus
-  intro x hx
-  rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
-  exact by_contra fun hm ↦ hn ⟨x, hm, hx⟩
+  obtain ⟨x, hxt, hx⟩ := Set.not_subset.mp
+    (mt (f.smooth_fiberToSpecResidueField_of_preimage_subset_smoothLocus (s := t)) ht)
+  exact ⟨x, hx, hxt⟩
 
 /-- A closed map over an irreducible base smooth over the generic point is smooth
 over a dense open. -/
@@ -76,7 +63,7 @@ theorem exists_dense_smooth_restrict_of_preimage_genericPoint_subset_smoothLocus
     (hcl : IsClosedMap f) (hg : f ⁻¹' {genericPoint S} ⊆ f.smoothLocus) :
     ∃ U : S.Opens, Dense (U : Set S) ∧ Smooth (f ∣_ U) := by
   have ho := isClosedMap_iff_kernImage.mp hcl f.smoothLocus.isOpen
-  have hd := Set.dense_kernImage_of_preimage_genericPoint_subset hg
+  have hd := hg.dense_kernImage_of_preimage_genericPoint_subset
   exact ⟨⟨_, ho⟩, hd, (f.smooth_restrict_iff_preimage_le_smoothLocus _).mpr
     (Set.preimage_kernImage.l_u_le _)⟩
 

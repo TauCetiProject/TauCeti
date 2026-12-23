@@ -171,6 +171,15 @@ section Maps
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 open TopologicalSpace in
+omit [TopologicalSpace X] in
+/-- If a set contains the generic fibre, the largest set whose preimage lies in it
+is dense in the base. -/
+theorem Set.Subset.dense_kernImage_of_preimage_genericPoint_subset
+    [QuasiSober Y] [IrreducibleSpace Y] {f : X → Y}
+    {U : Set X} (hg : f ⁻¹' {genericPoint Y} ⊆ U) : Dense (Set.kernImage f U) :=
+  fun y ↦ closure_mono (Set.subset_kernImage_iff.mpr hg) (genericPoint_specializes y).mem_closure
+
+open TopologicalSpace in
 /-- For a closed subset of a Noetherian quasi-sober source, if its image misses the generic
 point of the target then so does the closure of that image.
 
