@@ -17,7 +17,7 @@ the radius vector multiplied by `Complex.I`.
 
 * `TauCeti.UpperHalfPlane.exists_velocity_eq_smul_I_mul_sub_circleCenter` uses the center
   determined by two points of distinct real parts on the line.
-* `TauCeti.UpperHalfPlane.exists_velocity_eq_smul_I_mul_sub_midpoint` uses the midpoint of
+* `TauCeti.UpperHalfPlane.exists_velocity_eq_smul_I_mul_sub_add_div_two` uses the midpoint of
   the two finite ideal endpoints of the line.
 -/
 
@@ -54,7 +54,7 @@ theorem exists_velocity_eq_smul_I_mul_sub_circleCenter {g : PSL(2, ℝ)} {p q : 
 
 /-- The velocity of the geodesic line from the finite ideal endpoint `a` to `b` is a nonzero
 real multiple of `Complex.I` times the radius from `(a + b) / 2` to the current point. -/
-theorem exists_velocity_eq_smul_I_mul_sub_midpoint {g : PSL(2, ℝ)} {a b : ℝ}
+theorem exists_velocity_eq_smul_I_mul_sub_add_div_two {g : PSL(2, ℝ)} {a b : ℝ}
     (ha : g • ((0 : ℝ) : OnePoint ℝ) = a) (hb : g • (∞ : OnePoint ℝ) = b) {p : ℍ} {s : ℝ}
     (hp : geodesicLine g s = p) :
     ∃ μ : ℝ, μ ≠ 0 ∧ velocity g s = μ • (Complex.I * ((p : ℂ) - ((a + b) / 2 : ℝ))) := by
