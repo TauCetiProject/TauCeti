@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Probability.RandomSums.Norm
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
@@ -17,6 +18,10 @@ If `n ≠ 0` vectors `y i` of a seminormed space span `ℓʳₙ` isometrically, 
 independent coefficients of law `ν` has `r`-th moment `n ^ (1 / r)` times the scalar `r`-th
 moment of `ν` (`MeasureTheory.Measure.lawNorm_eq_of_norm_sum_smul_eq`): the `ℓʳ` sum and the
 `Lʳ` seminorm can be interchanged, and every coordinate has the law `ν`.
+
+The same interchange computes the `ℓʳ` norm of the row moments of a finite family indexed by a
+sigma type as the `Lʳ` seminorm of the `ℓʳ` tuple of row sums, all rows sharing one family of
+independent coefficients (`MeasureTheory.Measure.eLpNorm_count_lawNorm_eq_eLpNorm_toLp_sum`).
 -/
 
 public section
@@ -53,5 +58,26 @@ theorem lawNorm_eq_of_norm_sum_smul_eq {y : Fin n → F}
     _ = _ := by
       rw [eLpNorm_const _ hr₀ (NeZero.ne _), Measure.count_univ, one_div]
       simp
+
+/-- The `ℓʳ` norm of the row moments of a finite family indexed by a sigma type is the `Lʳ`
+seminorm of the `ℓʳ` tuple of its random row sums. The identity includes infinite values,
+`r = ∞` and empty rows. -/
+theorem eLpNorm_count_lawNorm_eq_eLpNorm_toLp_sum {ι E : Type*} {κ : ι → Type*} [Fintype ι]
+    [∀ i, Fintype (κ i)] [MeasurableSpace ι] [MeasurableSingletonClass ι] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] (x : Sigma κ → E) :
+    eLpNorm (fun i ↦ lawNorm ν r (fun j ↦ x ⟨i, j⟩)) r Measure.count =
+      eLpNorm (fun z : Sigma κ → 𝕜 ↦ WithLp.toLp r
+        (fun i ↦ ∑ j, z ⟨i, j⟩ • x ⟨i, j⟩)) r (Measure.pi fun _ ↦ ν) := by
+  have hrow (i : ι) : lawNorm ν r (fun j ↦ x ⟨i, j⟩) =
+      eLpNorm (fun z : Sigma κ → 𝕜 ↦ ∑ j, z ⟨i, j⟩ • x ⟨i, j⟩) r
+        (Measure.pi fun _ ↦ ν) := by
+    rw [lawNorm_def]
+    exact (eLpNorm_comp_measurePreserving
+      (by fun_prop : Continuous fun z : κ i → 𝕜 ↦ ∑ j, z j • x ⟨i, j⟩).aestronglyMeasurable
+      (TauCeti.measurePreserving_pi_comp_embedding (fun _ : Sigma κ ↦ ν)
+        ⟨Sigma.mk i, sigma_mk_injective⟩)).symm
+  simp_rw [hrow]
+  exact eLpNorm_count_eLpNorm_eval_piLp
+    (fun z : Sigma κ → 𝕜 ↦ WithLp.toLp r (fun i ↦ ∑ j, z ⟨i, j⟩ • x ⟨i, j⟩))
 
 end MeasureTheory.Measure

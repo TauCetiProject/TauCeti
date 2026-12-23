@@ -46,8 +46,11 @@ the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its 
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
 The counting-measure seminorm of a finite family is its `PiLp` norm
-(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and it does not increase as the exponent increases,
-including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`). Weighting a finite family by
+(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`); for a rectangular family, the `ℓᵖ` norm of
+its row norms is its `ℓᵖ` norm over all entries
+(`MeasureTheory.eLpNorm_count_enorm_toLp_sigma`). The counting-measure seminorm does not
+increase as the exponent increases, including `∞`
+(`MeasureTheory.eLpNorm_count_le_of_exponent_le`). Weighting a finite family by
 independent identically distributed scalar coefficients multiplies the `Lᵖ` seminorm of its
 `ℓᵖ` norm by the scalar `p`-th moment (`MeasureTheory.eLpNorm_toLp_smul_pi`).
 
@@ -255,6 +258,17 @@ theorem eLpNorm_count_eq_enorm_toLp {ι E : Type*} [Fintype ι] [MeasurableSpace
     _ = _ := by
       rw [← ofReal_norm, ← equiv_lpPiLp_norm x]
       simp only [x, Equiv.apply_symm_apply, ofReal_norm]
+
+/-- The `ℓᵖ` norm of the row norms of a finite rectangular family is its `ℓᵖ` norm over all
+entries. The identity includes the essential-supremum endpoint and empty rows. -/
+theorem eLpNorm_count_enorm_toLp_sigma {ι κ E : Type*} [Fintype ι] [Fintype κ]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [NormedAddCommGroup E]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : (Σ _ : ι, κ) → E) :
+    eLpNorm (fun i ↦ ‖WithLp.toLp p (fun j ↦ x ⟨i, j⟩)‖ₑ) p Measure.count =
+      ‖WithLp.toLp p x‖ₑ := by
+  rw [eLpNorm_eNorm (fun i ↦ WithLp.toLp p (fun j ↦ x ⟨i, j⟩)) .of_discrete,
+    eLpNorm_count_eq_enorm_toLp]
+  exact (LinearIsometryEquiv.piLpCurry ℤ p (fun _ _ ↦ E)).eNorm_map (WithLp.toLp p x)
 
 /-- On a finite index type, the counting-measure seminorm does not increase when the
 exponent increases. The comparison includes the essential-supremum endpoint. -/
