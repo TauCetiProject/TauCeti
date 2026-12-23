@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Inertia
 public import TauCeti.NumberTheory.Padics.Complex.KummerChart.Basic
+import Mathlib.Data.Nat.PadicValNat
+import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
@@ -38,10 +40,13 @@ for a constant `ξ ∈ Λ = W(𝔽_{p^f})` that is a primitive `e`-th root of un
 * `TauCeti.PadicComplexInt.TameChart`: tame charts.
 * `TauCeti.PadicComplexInt.TameChart.apply_varpi`: `Γ′` fixes `ϖ`.
 * `TauCeti.PadicComplexInt.TameChart.map_tameGen_pow_z`: `s ^ k (z) = [ξ] ^ k z`.
+* `TauCeti.PadicComplexInt.TameChart.differentBound_le_one`: the different bound is at most `1`.
 * `TauCeti.PadicComplexInt.exists_mem_inertiaGroup_preTiltMap_eq`: inertia is transitive on the
   elements `u` of the tilt with `u♯ ^ e = p`.
 * `TauCeti.PadicComplexInt.TameChart.exists_eq`: if `j` is surjective, `f` is prime to `p` and `e`
   divides `p ^ f - 1`, there is a tame chart with residue degree `f` and ramification index `e`.
+  `TauCeti.PadicComplexInt.TameChart.exists_e_eq_lcm` takes `e = lcm_{1 ≤ i ≤ r} (p ^ i - 1)`
+  for `r < p`.
 
 ## Provenance
 
@@ -196,6 +201,11 @@ theorem map_tameGen_pow_z (k : ℕ) :
     rw [pow_succ', map_mul, map_galoisEquiv_mul, ih, map_mul,
       map_map_subtype_eq_of_mem_inertiaGroup d.chart.f_ne_zero d.tameGen_mem_inertiaGroup,
       d.map_tameGen_z, ← mul_assoc, ← map_mul, ← pow_succ]
+
+/-- A tame chart has `differentBound ≤ 1`, since `p` does not divide its ramification index. -/
+theorem differentBound_le_one : d.differentBound ≤ 1 := by
+  rw [KummerChart.differentBound_def]
+  split_ifs <;> simp [Nat.padicValNat_def, multiplicity_eq_zero_of_not_dvd d.not_dvd_e]
 
 end TameChart
 
@@ -503,6 +513,19 @@ theorem TameChart.exists_eq {Γ : Type*} [Group Γ]
     ϖ_pow := by rwa [hce]
     not_dvd_e := by rw [hce]; exact fun h ↦ not_dvd_prime_pow_sub_one hf (h.trans he)
     normal := (tameSubgroup_normal he hϖ).comap j }, rfl, hce⟩
+
+/-- If `j : Γ →* Gal(PadicAlgCl p / ℚ_[p])` is surjective and `r < p`, there is a tame chart whose
+ramification index is the least common multiple of the `p ^ i - 1` for `1 ≤ i ≤ r`. -/
+theorem TameChart.exists_e_eq_lcm {Γ : Type*} [Group Γ]
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : Function.Surjective j)
+    {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem) {r : ℕ} (hr : r < p) :
+    ∃ d : TameChart j ε, d.chart.e = (Finset.Icc 1 r).lcm fun i ↦ p ^ i - 1 := by
+  -- Take `f = r !`, which is prime to `p` and divisible by every `i ≤ r`.
+  obtain ⟨d, -, hd⟩ := TameChart.exists_eq hj hε (f := r.factorial)
+    (fun h ↦ hr.not_ge ((Nat.Prime.dvd_factorial hp.out).mp h))
+    (Finset.lcm_dvd fun i hi ↦ Nat.pow_sub_one_dvd_pow_sub_one p
+      (Nat.dvd_factorial (zero_lt_one.trans_le (Finset.mem_Icc.mp hi).1) (Finset.mem_Icc.mp hi).2))
+  exact ⟨d, hd⟩
 
 end Existence
 
