@@ -37,12 +37,16 @@ precomposes with `· ∘ f` (`TauCeti.CMType.weightJumps_induced`).
 
 * `TauCeti.CMType.weightJumps Φ κ σ`: the multiset of `N` Hodge–Tate jumps of the weight family
   `κ : EmbeddingWeight (InfinitePlace E) N` at `σ : E →+* ℂ` relative to the CM type `Φ`.
+* `TauCeti.CMType.weightExponent Φ κ σ`: the same jumps as a vector indexed by `Fin N`.
 
 ## Main results
 
 * `TauCeti.CMType.weightJumps_of_mem`, `TauCeti.CMType.weightJumps_of_notMem`, and
   `TauCeti.CMType.mem_weightJumps_of_mem`: unfolding and membership criteria according to whether
   `σ ∈ Φ`.
+* `TauCeti.CMType.weightExponent_of_mem`, `TauCeti.CMType.weightExponent_of_notMem`, and
+  `TauCeti.CMType.mem_weightJumps_iff_exists_weightExponent_eq`: the values of `weightExponent`,
+  and the jumps as its entries.
 * `TauCeti.CMType.card_weightJumps`: there are `N` jumps at every embedding.
 * `TauCeti.CMType.nodup_weightJumps`: the jumps of a dominant weight at every embedding are
   pairwise distinct.
@@ -64,6 +68,12 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `src/Lib/GaloisRep/Main/Defs.lean` (`New.jumps`, `New.Weight.nodup_jumps`), reformulated in terms
 of `TauCeti.CMType`, `TauCeti.EmbeddingWeight`, and `TauCeti.DominantWeight.hodgeMultiset` and
 extended with duality, determinant-twist, and base-change identities.
+
+`weightExponent` and `mem_weightJumps_iff_exists_weightExponent_eq` are adapted from
+`New.Variety.weylFormulaExponents`, `New.Variety.weylEigenExponents` and
+`New.Variety.exists_jump_add_eq_shifted_exponent` in `src/Lib/Shimura/Transfer/WeightOccurs.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from `grh-lean`.
 -/
 
 public section
@@ -118,6 +128,41 @@ theorem mem_weightJumps_of_mem (Φ : CMType E) {N : ℕ} (κ : EmbeddingWeight (
   refine Fin.revPerm.exists_congr fun j ↦ ?_
   rw [Fin.revPerm_apply, DominantWeight.hodgeShift_dual_apply, DominantWeight.hodgeShift_apply]
   omega
+
+open scoped Classical in
+/-- The **jumps of `κ` at `σ`** as a vector: `j - λ_j` if `σ ∈ Φ`, and `λ_{N-1-j} + j` otherwise,
+with `λ = κ_v` the dominant weight at the place `v` of `σ`. Its entries are the jumps
+`TauCeti.CMType.weightJumps Φ κ σ`
+(`TauCeti.CMType.mem_weightJumps_iff_exists_weightExponent_eq`). -/
+noncomputable def weightExponent (Φ : CMType E) {N : ℕ} (κ : EmbeddingWeight (InfinitePlace E) N)
+    (σ : E →+* ℂ) (j : Fin N) : ℤ :=
+  if σ ∈ Φ then (j : ℤ) - (κ (InfinitePlace.mk σ)).val j
+  else (κ (InfinitePlace.mk σ)).val j.rev + j
+
+/-- At an embedding `σ ∈ Φ`, the `j`-th exponent is `j - λ_j`. -/
+theorem weightExponent_of_mem (Φ : CMType E) {N : ℕ} (κ : EmbeddingWeight (InfinitePlace E) N)
+    {σ : E →+* ℂ} (hσ : σ ∈ Φ) (j : Fin N) :
+    Φ.weightExponent κ σ j = j - (κ (InfinitePlace.mk σ)).val j :=
+  ite_eq_left hσ
+
+/-- At an embedding `σ ∉ Φ`, the `j`-th exponent is `λ_{N-1-j} + j`. -/
+theorem weightExponent_of_notMem (Φ : CMType E) {N : ℕ} (κ : EmbeddingWeight (InfinitePlace E) N)
+    {σ : E →+* ℂ} (hσ : σ ∉ Φ) (j : Fin N) :
+    Φ.weightExponent κ σ j = (κ (InfinitePlace.mk σ)).val j.rev + j :=
+  ite_eq_right hσ
+
+/-- The jumps of `κ` at `σ` are the entries of `weightExponent Φ κ σ`. -/
+theorem mem_weightJumps_iff_exists_weightExponent_eq (Φ : CMType E) {N : ℕ}
+    (κ : EmbeddingWeight (InfinitePlace E) N) {σ : E →+* ℂ} {z : ℤ} :
+    z ∈ Φ.weightJumps κ σ ↔ ∃ j, Φ.weightExponent κ σ j = z := by
+  by_cases hσ : σ ∈ Φ
+  · simp only [Φ.mem_weightJumps_of_mem κ hσ, Φ.weightExponent_of_mem κ hσ]
+  · rw [Φ.weightJumps_of_notMem κ hσ, DominantWeight.mem_hodgeMultiset]
+    refine Fin.revPerm.exists_congr fun i ↦ ?_
+    rw [Φ.weightExponent_of_notMem κ hσ, Fin.revPerm_apply, Fin.rev_rev,
+      DominantWeight.hodgeShift_apply, Fin.val_rev]
+    have := i.isLt
+    omega
 
 /-- Passing to the complementary CM type `star Φ` has the same effect as conjugating `σ`. -/
 @[simp]
