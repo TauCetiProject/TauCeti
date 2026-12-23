@@ -27,8 +27,8 @@ This is the tensor structure in which slopes are computed: the Newton slopes of 
 sums of a slope of `D` and a slope of `D'`, which is
 `TauCeti.FiniteIsocrystal.hasNewtonSlopes_tensorObj` in
 `TauCeti.Algebra.Category.FiniteIsocrystal.NewtonSlopes`. The functor from isocrystals to vector
-bundles on the Fargues–Fontaine curve is a tensor functor. The dual isocrystal, which
-makes this category rigid, is in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
+bundles on the Fargues–Fontaine curve is a tensor functor (not formalized here). The dual
+isocrystal, which makes this category rigid, is in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
 
 ## Main definitions
 

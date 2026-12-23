@@ -7,7 +7,6 @@ module
 
 import TauCeti.Algebra.Category.FiniteIsocrystal.NewtonSlopes
 import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
-import Mathlib.Tactic.NormNum
 
 /-!
 # Slopes of tensor constructions of the block of slope `1/2`
