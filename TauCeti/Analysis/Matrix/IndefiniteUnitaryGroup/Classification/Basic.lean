@@ -124,7 +124,6 @@ theorem IsLoxodromic.ncard_fixedBy_sphere (h : IsLoxodromic γ) :
 /-! ### The types on lifts -/
 
 /-- The class of `g` fixes a point of the open ball exactly when `ballMap g` does. -/
-@[simp]
 theorem mem_fixedBy_ball_mk {w : ball (0 : EuclideanSpace 𝕜 q) 1} :
     w ∈ fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1)
         (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ↔
@@ -132,7 +131,6 @@ theorem mem_fixedBy_ball_mk {w : ball (0 : EuclideanSpace 𝕜 q) 1} :
   rw [mem_fixedBy, Subtype.ext_iff, coe_mk_smul_ball]
 
 /-- The class of `g` fixes a point of the unit sphere exactly when `ballMap g` does. -/
-@[simp]
 theorem mem_fixedBy_sphere_mk {b : sphere (0 : EuclideanSpace 𝕜 q) 1} :
     b ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1)
         (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ↔
