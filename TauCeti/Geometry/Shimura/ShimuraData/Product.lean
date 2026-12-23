@@ -70,13 +70,6 @@ section Axioms
 
 variable {A B : FiniteTypeCommHopfAlgCat.{0, 0} ℚ}
 
-/-- A tensor product of finite-type algebras has finite type. This is a local instance because the
-intermediate algebra of the transitivity argument is not determined by the goal. -/
-local instance {k : Type} [Field k] {H K : Type} [CommRing H] [CommRing K] [Algebra k H]
-    [Algebra k K] [Algebra.FiniteType k H] [Algebra.FiniteType k K] :
-    Algebra.FiniteType k (H ⊗[k] K) :=
-  FiniteTypeCommHopfAlgCat.tensorProduct_finiteType H K
-
 /-- Let `h` be a homomorphism from the Deligne torus to the real extension of `G₁ × G₂`, with `G₂`
 semisimple. If both components of `h` are nontrivial on every nontrivial rational quotient, then so
 is `h`. Some condition on the factors is necessary: for commutative groups the product of the two
@@ -90,74 +83,18 @@ theorem IsNontrivialOnRationalQuotients.of_tensorProduct (hB : semisimpleCommHop
     IsNontrivialOnRationalQuotients h := by
   refine ⟨fun Q f hf hQ ht ↦ ?_⟩
   obtain ⟨g, hg, hgf⟩ | ⟨P, i, g, hP, hg, hgf⟩ :=
-    FiniteTypeCommHopfAlgCat.exists_hom_of_injective_tensorProduct
+    FiniteTypeCommHopfAlgCat.exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
       (fun _ _ r ↦ hB.hom_eq_unit_comp_counit r) f hf.injective
   · refine h₁.comp_ne g (g.faithfullyFlat_of_injective hg) hQ ?_
-    refine ((Fℝ).map_comp_assoc g (CommHopfAlgCat.includeLeft A.obj B.obj) h).symm.trans ?_
-    rw [hgf]
-    exact ht
+    rwa [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
+      ← Functor.map_comp_assoc, hgf]
   · refine h₂.comp_ne g (g.faithfullyFlat_of_injective hg) hP ?_
-    refine ((Fℝ).map_comp_assoc g (CommHopfAlgCat.includeRight A.obj B.obj) h).symm.trans ?_
-    rw [hgf]
-    refine ((Fℝ).map_comp_assoc i f h).trans ((congrArg ((Fℝ).map i ≫ ·) ht).trans ?_)
+    rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
+      ← Functor.map_comp_assoc, hgf, Functor.map_comp_assoc, CommHopfAlgCat.baseChangeFunctor_map,
+      CommHopfAlgCat.baseChangeFunctor_map, ht]
     apply CommHopfAlgCat.hom_ext
     ext x
     simp
-
-/-- The real extension of a product is the product of the real extensions. -/
-private def realTensorIso (A B : FiniteTypeCommHopfAlgCat.{0, 0} ℚ) :
-    CommHopfAlgCat.baseChange (K := ℝ) (FiniteTypeCommHopfAlgCat.tensorProduct A B).obj ≅
-      CommHopfAlgCat.of ℝ (CommHopfAlgCat.baseChange (K := ℝ) A.obj ⊗[ℝ]
-        CommHopfAlgCat.baseChange (K := ℝ) B.obj) :=
-  (finiteTypeCommHopfAlgProperty ℝ).ι.mapIso
-    (FiniteTypeCommHopfAlgCat.baseChangeTensorProductIso ℝ A B)
-
-private theorem includeLeft_comp_realTensorIso_inv :
-    CommHopfAlgCat.includeLeft (CommHopfAlgCat.baseChange (K := ℝ) A.obj)
-        (CommHopfAlgCat.baseChange (K := ℝ) B.obj) ≫ (realTensorIso A B).inv =
-      CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) :=
-  (Iso.comp_inv_eq _).mpr (congrArg (·.hom)
-    (FiniteTypeCommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductIso_hom
-      ℝ A B)).symm
-
-private theorem includeRight_comp_realTensorIso_inv :
-    CommHopfAlgCat.includeRight (CommHopfAlgCat.baseChange (K := ℝ) A.obj)
-        (CommHopfAlgCat.baseChange (K := ℝ) B.obj) ≫ (realTensorIso A B).inv =
-      CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) :=
-  (Iso.comp_inv_eq _).mpr (congrArg (·.hom)
-    (FiniteTypeCommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductIso_hom
-      ℝ A B)).symm
-
-/-- A homomorphism to the real extension of a product is determined by its two components. -/
-private theorem baseChange_tensorProduct_hom_ext
-    {h h' : CommHopfAlgCat.baseChange (K := ℝ)
-      (FiniteTypeCommHopfAlgCat.tensorProduct A B).obj ⟶ S₀}
-    (h₁ : CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h =
-      CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h')
-    (h₂ : CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h =
-      CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h') : h = h' := by
-  apply (cancel_epi (realTensorIso A B).inv).mp
-  rw [← includeLeft_comp_realTensorIso_inv, Category.assoc, Category.assoc] at h₁
-  rw [← includeRight_comp_realTensorIso_inv, Category.assoc, Category.assoc] at h₂
-  exact CommHopfAlgCat.tensorProduct_hom_ext h₁ h₂
-
-/-- The left component of the homomorphism to a product with given components. -/
-private theorem baseChangeMap_includeLeft_comp_desc
-    (a : CommHopfAlgCat.baseChange (K := ℝ) A.obj ⟶ S₀)
-    (b : CommHopfAlgCat.baseChange (K := ℝ) B.obj ⟶ S₀) :
-    CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫
-      (realTensorIso A B).hom ≫ CommHopfAlgCat.tensorProductDesc a b = a := by
-  rw [← includeLeft_comp_realTensorIso_inv, Category.assoc, Iso.inv_hom_id_assoc,
-    CommHopfAlgCat.includeLeft_tensorProductDesc]
-
-/-- The right component of the homomorphism to a product with given components. -/
-private theorem baseChangeMap_includeRight_comp_desc
-    (a : CommHopfAlgCat.baseChange (K := ℝ) A.obj ⟶ S₀)
-    (b : CommHopfAlgCat.baseChange (K := ℝ) B.obj ⟶ S₀) :
-    CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫
-      (realTensorIso A B).hom ≫ CommHopfAlgCat.tensorProductDesc a b = b := by
-  rw [← includeRight_comp_realTensorIso_inv, Category.assoc, Iso.inv_hom_id_assoc,
-    CommHopfAlgCat.includeRight_tensorProductDesc]
 
 /-- SV1 for a homomorphism to the real extension of a product of rational groups can be checked on
 the two components. -/
@@ -169,9 +106,11 @@ theorem hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff
           (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h) ∧
         DeligneTorus.HasShimuraAdjointHodgeTypes
           (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h) := by
-  rw [← includeLeft_comp_realTensorIso_inv, ← includeRight_comp_realTensorIso_inv, Category.assoc,
-    Category.assoc, ← DeligneTorus.hasShimuraAdjointHodgeTypes_tensorProduct_iff]
-  exact (DeligneTorus.HasShimuraAdjointHodgeTypes.iso_hom_comp_iff (realTensorIso A B).symm).symm
+  rw [← DeligneTorus.HasShimuraAdjointHodgeTypes.iso_hom_comp_iff
+      (CommHopfAlgCat.baseChangeTensorProductIso ℝ A.obj B.obj).symm,
+    DeligneTorus.hasShimuraAdjointHodgeTypes_tensorProduct_iff, Iso.symm_hom,
+    CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
+    CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
 
 /-- SV2 for a homomorphism to the real extension of a product of rational groups can be checked on
 the two components. -/
@@ -183,10 +122,11 @@ theorem isCartanInvolutionAtI_baseChange_tensorProduct_iff
           (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h) ∧
         DeligneTorus.IsCartanInvolutionAtI
           (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h) := by
-  rw [← includeLeft_comp_realTensorIso_inv, ← includeRight_comp_realTensorIso_inv, Category.assoc,
-    Category.assoc, ← DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff]
-  exact (DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff
-    (e := (realTensorIso A B).symm)).symm
+  rw [← DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff
+      (e := (CommHopfAlgCat.baseChangeTensorProductIso ℝ A.obj B.obj).symm),
+    DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff, Iso.symm_hom,
+    CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
+    CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
 
 /-- The center-quotient projection commutes with the left projection of a product, after real
 extension and up to the comparison of center quotients. -/
@@ -200,12 +140,10 @@ private theorem includeLeft_comp_centerQuotient
           (FiniteTypeCommHopfAlgCat.tensorProduct A B).centerQuotientι ≫ h =
       CommHopfAlgCat.baseChangeMap A.centerQuotientι ≫
         CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h := by
-  refine (congrArg ((Fℝ).map (CommHopfAlgCat.includeLeft A.centerQuotient.obj
-    B.centerQuotient.obj) ≫ ·) ((Fℝ).map_comp_assoc (A.centerQuotientTensorProductIso B).hom
-      (FiniteTypeCommHopfAlgCat.tensorProduct A B).centerQuotientι h).symm).trans ?_
-  refine ((Fℝ).map_comp_assoc _ _ h).symm.trans ?_
-  rw [A.includeLeft_comp_centerQuotientTensorProductIso_hom_comp_centerQuotientι B]
-  exact (Fℝ).map_comp_assoc A.centerQuotientι (CommHopfAlgCat.includeLeft A.obj B.obj) h
+  -- Write all five scalar extensions as values of the base-change functor.
+  iterate 5 rw [← CommHopfAlgCat.baseChangeFunctor_map]
+  rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, Category.assoc,
+    A.includeLeft_comp_centerQuotientTensorProductIso_hom_comp_centerQuotientι B]
 
 /-- The center-quotient projection commutes with the right projection of a product, after real
 extension and up to the comparison of center quotients. -/
@@ -219,12 +157,10 @@ private theorem includeRight_comp_centerQuotient
           (FiniteTypeCommHopfAlgCat.tensorProduct A B).centerQuotientι ≫ h =
       CommHopfAlgCat.baseChangeMap B.centerQuotientι ≫
         CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h := by
-  refine (congrArg ((Fℝ).map (CommHopfAlgCat.includeRight A.centerQuotient.obj
-    B.centerQuotient.obj) ≫ ·) ((Fℝ).map_comp_assoc (A.centerQuotientTensorProductIso B).hom
-      (FiniteTypeCommHopfAlgCat.tensorProduct A B).centerQuotientι h).symm).trans ?_
-  refine ((Fℝ).map_comp_assoc _ _ h).symm.trans ?_
-  rw [A.includeRight_comp_centerQuotientTensorProductIso_hom_comp_centerQuotientι B]
-  exact (Fℝ).map_comp_assoc B.centerQuotientι (CommHopfAlgCat.includeRight A.obj B.obj) h
+  -- Write all five scalar extensions as values of the base-change functor.
+  iterate 5 rw [← CommHopfAlgCat.baseChangeFunctor_map]
+  rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, Category.assoc,
+    A.includeRight_comp_centerQuotientTensorProductIso_hom_comp_centerQuotientι B]
 
 end Axioms
 
@@ -235,14 +171,16 @@ variable (D E : PureDatum)
 private theorem mem_orbit_prodX_iff
     {h : CommHopfAlgCat.baseChange (K := ℝ)
       (FiniteTypeCommHopfAlgCat.tensorProduct D.G.obj E.G.obj).obj ⟶ S₀} :
-    h ∈ ((D.X.prod E.X).map (realTensorIso D.G.obj E.G.obj).hom).orbit ↔
+    h ∈ ((D.X.prod E.X).map
+        (CommHopfAlgCat.baseChangeTensorProductIso ℝ D.G.obj.obj E.G.obj.obj).hom).orbit ↔
       CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft D.G.obj.obj E.G.obj.obj) ≫ h ∈
           D.X.orbit ∧
         CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight D.G.obj.obj E.G.obj.obj) ≫ h ∈
           E.X.orbit := by
   rw [ShimuraData.ConjugacyClass.mem_orbit_map_iso_hom_iff,
-    ShimuraData.ConjugacyClass.mem_orbit_prod_iff, ← Category.assoc, ← Category.assoc,
-    includeLeft_comp_realTensorIso_inv, includeRight_comp_realTensorIso_inv]
+    ShimuraData.ConjugacyClass.mem_orbit_prod_iff,
+    CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
+    CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
 
 /-- **The product of two pure Shimura data.** Its group is the product of the groups, and a
 homomorphism from the Deligne torus belongs to its class exactly when both components belong to
@@ -254,7 +192,7 @@ def prod : PureDatum where
   G := ⟨FiniteTypeCommHopfAlgCat.tensorProduct D.G.obj E.G.obj,
     reductiveCommHopfAlgProperty.tensorProduct _ _ D.G.property E.G.property⟩
   X := (D.X.prod E.X).map
-    (FiniteTypeCommHopfAlgCat.baseChangeTensorProductIso ℝ D.G.obj E.G.obj).hom.hom
+    (CommHopfAlgCat.baseChangeTensorProductIso ℝ D.G.obj.obj E.G.obj.obj).hom
   sv1 h := by
     obtain ⟨h₁, h₂⟩ := (mem_orbit_prodX_iff D E).mp h.property
     exact hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff.mpr
@@ -263,20 +201,29 @@ def prod : PureDatum where
     obtain ⟨h₁, h₂⟩ := (mem_orbit_prodX_iff D E).mp h.property
     let e := (Fℝ).mapIso (D.G.obj.centerQuotientTensorProductIso E.G.obj)
     refine (DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff (e := e)).mp ?_
-    refine isCartanInvolutionAtI_baseChange_tensorProduct_iff.mpr ⟨?_, ?_⟩
-    · exact (includeLeft_comp_centerQuotient h.val).symm ▸ D.sv2 ⟨_, h₁⟩
-    · exact (includeRight_comp_centerQuotient h.val).symm ▸ E.sv2 ⟨_, h₂⟩
+    rw [Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
+      isCartanInvolutionAtI_baseChange_tensorProduct_iff, includeLeft_comp_centerQuotient,
+      includeRight_comp_centerQuotient]
+    exact ⟨D.sv2 ⟨_, h₁⟩, E.sv2 ⟨_, h₂⟩⟩
   sv3 h := by
     obtain ⟨h₁, h₂⟩ := (mem_orbit_prodX_iff D E).mp h.property
     refine (IsNontrivialOnRationalQuotients.baseChangeMap_iso_hom_comp_iff
       (D.G.obj.centerQuotientTensorProductIso E.G.obj)).mp ?_
     refine .of_tensorProduct E.G.property.semisimple_centerQuotient ?_ ?_
-    · exact (includeLeft_comp_centerQuotient h.val).symm ▸ D.sv3 ⟨_, h₁⟩
-    · exact (includeRight_comp_centerQuotient h.val).symm ▸ E.sv3 ⟨_, h₂⟩
+    · rw [includeLeft_comp_centerQuotient]
+      exact D.sv3 ⟨_, h₁⟩
+    · rw [includeRight_comp_centerQuotient]
+      exact E.sv3 ⟨_, h₂⟩
 
 /-- The group of the product datum is the product of the groups. -/
 @[simp]
 theorem prod_G_obj : (prod D E).G.obj = FiniteTypeCommHopfAlgCat.tensorProduct D.G.obj E.G.obj :=
+  (rfl)
+
+/-- The class of the product datum is the product of the classes, transported along the comparison
+of the real extension of the product with the product of the real extensions. -/
+theorem prod_X : (prod D E).X = (D.X.prod E.X).map
+    (CommHopfAlgCat.baseChangeTensorProductIso ℝ D.G.obj.obj E.G.obj.obj).hom :=
   (rfl)
 
 /-- A homomorphism from the Deligne torus belongs to the class of a product datum exactly when its
@@ -284,8 +231,10 @@ two components belong to the classes of the factors. -/
 theorem mem_orbit_prod_X_iff {h : (Fℝ).obj (prod D E).G.obj.obj ⟶ S₀} :
     h ∈ (prod D E).X.orbit ↔
       (Fℝ).map (CommHopfAlgCat.includeLeft D.G.obj.obj E.G.obj.obj) ≫ h ∈ D.X.orbit ∧
-        (Fℝ).map (CommHopfAlgCat.includeRight D.G.obj.obj E.G.obj.obj) ≫ h ∈ E.X.orbit :=
-  mem_orbit_prodX_iff D E
+        (Fℝ).map (CommHopfAlgCat.includeRight D.G.obj.obj E.G.obj.obj) ≫ h ∈ E.X.orbit := by
+  rw [prod_X, CommHopfAlgCat.baseChangeFunctor_map, CommHopfAlgCat.baseChangeFunctor_map]
+  -- The coordinate algebra of `prod D E` reduces to the tensor product.
+  exact mem_orbit_prodX_iff D E
 
 /-- The projection of a product of pure Shimura data to the first factor. -/
 def prodFst : prod D E ⟶ D where
@@ -322,12 +271,17 @@ def prodLift (f : F ⟶ D) (g : F ⟶ E) : F ⟶ prod D E where
   map_X := by
     refine (ShimuraData.ConjugacyClass.mapsTo_iff _ _ _).mp fun h hh ↦ ?_
     refine (mem_orbit_prod_X_iff D E).mpr ⟨?_, ?_⟩
-    · refine Set.mem_of_eq_of_mem (((Fℝ).map_comp_assoc _ _ h).symm.trans ?_)
-        (f.mapPoint ⟨h, hh⟩).property
-      rw [CommHopfAlgCat.includeLeft_tensorProductDesc, Hom.coe_mapPoint]
-    · refine Set.mem_of_eq_of_mem (((Fℝ).map_comp_assoc _ _ h).symm.trans ?_)
-        (g.mapPoint ⟨h, hh⟩).property
-      rw [CommHopfAlgCat.includeRight_tensorProductDesc, Hom.coe_mapPoint]
+    -- The coordinate algebra of `prod D E` reduces to the tensor product.
+    · change (Fℝ).map (CommHopfAlgCat.includeLeft _ _) ≫
+        (Fℝ).map (CommHopfAlgCat.tensorProductDesc f.comap g.comap) ≫ h ∈ _
+      rw [← Functor.map_comp_assoc, CommHopfAlgCat.includeLeft_tensorProductDesc,
+        ← Hom.coe_mapPoint f ⟨h, hh⟩]
+      exact (f.mapPoint ⟨h, hh⟩).property
+    · change (Fℝ).map (CommHopfAlgCat.includeRight _ _) ≫
+        (Fℝ).map (CommHopfAlgCat.tensorProductDesc f.comap g.comap) ≫ h ∈ _
+      rw [← Functor.map_comp_assoc, CommHopfAlgCat.includeRight_tensorProductDesc,
+        ← Hom.coe_mapPoint g ⟨h, hh⟩]
+      exact (g.mapPoint ⟨h, hh⟩).property
 
 /-- The coordinate map of `prodLift f g` is the map out of the tensor product with components the
 coordinate maps of `f` and `g`. -/
@@ -370,22 +324,27 @@ theorem prod_point_ext {x y : (prod D E).Point}
   have h₁' := congrArg Subtype.val h₁
   have h₂' := congrArg Subtype.val h₂
   rw [Hom.coe_mapPoint, Hom.coe_mapPoint] at h₁' h₂'
-  exact Subtype.ext (baseChange_tensorProduct_hom_ext (A := D.G.obj) (B := E.G.obj) h₁' h₂')
+  exact Subtype.ext (CommHopfAlgCat.baseChange_tensorProduct_hom_ext h₁' h₂')
 
 /-- The point of a product of pure Shimura data with given components. -/
+-- The coordinate algebra of `prod D E` reduces to the tensor product. Hence the lemmas on morphisms
+-- out of the base change of a tensor product apply here and in the next two proofs.
 private def pairPoint (x : D.Point) (y : E.Point) : (prod D E).Point :=
-  ⟨(realTensorIso D.G.obj E.G.obj).hom ≫ CommHopfAlgCat.tensorProductDesc x.val y.val,
-    (mem_orbit_prod_X_iff D E).mpr
-      ⟨Set.mem_of_eq_of_mem (baseChangeMap_includeLeft_comp_desc _ _) x.property,
-        Set.mem_of_eq_of_mem (baseChangeMap_includeRight_comp_desc _ _) y.property⟩⟩
+  ⟨CommHopfAlgCat.baseChangeTensorProductDesc x.val y.val, by
+    refine (mem_orbit_prod_X_iff D E).mpr
+      ⟨Set.mem_of_eq_of_mem ?_ x.property, Set.mem_of_eq_of_mem ?_ y.property⟩
+    · exact CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _
+    · exact CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _⟩
 
 private theorem prodFst_mapPoint_pairPoint (x : D.Point) (y : E.Point) :
     (prodFst D E).mapPoint (pairPoint x y) = x :=
-  Subtype.ext ((Hom.coe_mapPoint _ _).trans (baseChangeMap_includeLeft_comp_desc _ _))
+  Subtype.ext ((Hom.coe_mapPoint _ _).trans
+    (CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _))
 
 private theorem prodSnd_mapPoint_pairPoint (x : D.Point) (y : E.Point) :
     (prodSnd D E).mapPoint (pairPoint x y) = y :=
-  Subtype.ext ((Hom.coe_mapPoint _ _).trans (baseChangeMap_includeRight_comp_desc _ _))
+  Subtype.ext ((Hom.coe_mapPoint _ _).trans
+    (CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _))
 
 /-- Points of a product of pure Shimura data are pairs of points. -/
 def prodPointEquiv : (prod D E).Point ≃ D.Point × E.Point where
@@ -419,33 +378,35 @@ theorem prodLift_mapPoint (f : F ⟶ D) (g : F ⟶ E) (x : F.Point) :
   rw [Equiv.eq_symm_apply, prodPointEquiv_apply, ← comp_mapPoint, ← comp_mapPoint, prodLift_prodFst,
     prodLift_prodSnd]
 
-/-- A point of a product of pure Shimura data is special exactly when both of its components are:
-the product of two rational subtori is a rational subtorus of the product. -/
+/-- A point of a product of pure Shimura data is special exactly when both of its components are. -/
 theorem isSpecial_prod_iff {x : (prod D E).Point} :
     IsSpecial x ↔ IsSpecial ((prodFst D E).mapPoint x) ∧ IsSpecial ((prodSnd D E).mapPoint x) := by
   refine ⟨fun hx ↦ ⟨hx.mapPoint _, hx.mapPoint _⟩, ?_⟩
   rintro ⟨h₁, h₂⟩
   obtain ⟨P, hP⟩ := (isSpecial_def _).mp h₁
   obtain ⟨Q, hQ⟩ := (isSpecial_def _).mp h₂
+  -- The product of the two rational subtori is a rational subtorus of the product.
   let T : TorusCommHopfAlgCat ℚ :=
     ⟨FiniteTypeCommHopfAlgCat.tensorProduct P.torus.obj Q.torus.obj,
       torusCommHopfAlgProperty.tensorProduct _ _ _ P.torus.property Q.torus.property⟩
-  let h : (Fℝ).obj T.obj.obj ⟶ S₀ :=
-    (realTensorIso P.torus.obj Q.torus.obj).hom ≫ CommHopfAlgCat.tensorProductDesc P.lift Q.lift
+  -- The coordinate algebra of `T` reduces to the tensor product of those of `P` and `Q`.
+  let h : (Fℝ).obj T.obj.obj ⟶ S₀ := CommHopfAlgCat.baseChangeTensorProductDesc P.lift Q.lift
   let p : ofTorus T h ⟶ P.datum :=
     { comap := CommHopfAlgCat.includeLeft P.torus.obj.obj Q.torus.obj.obj
-      map_X := (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h)).mpr <|
-        Set.mem_of_eq_of_mem ((congrArg ((Fℝ).map _ ≫ ·) (coe_point_ofTorus T h _)).trans
-          ((baseChangeMap_includeLeft_comp_desc P.lift Q.lift).trans
-            (coe_point_ofTorus _ _ (ofTorus.point P.torus P.lift)).symm))
-          (ofTorus.point P.torus P.lift).property }
+      map_X := by
+        rw [ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h),
+          coe_point_ofTorus]
+        refine Set.mem_of_eq_of_mem ?_ (ofTorus.point P.torus P.lift).property
+        rw [coe_point_ofTorus]
+        exact CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _ }
   let q : ofTorus T h ⟶ Q.datum :=
     { comap := CommHopfAlgCat.includeRight P.torus.obj.obj Q.torus.obj.obj
-      map_X := (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h)).mpr <|
-        Set.mem_of_eq_of_mem ((congrArg ((Fℝ).map _ ≫ ·) (coe_point_ofTorus T h _)).trans
-          ((baseChangeMap_includeRight_comp_desc P.lift Q.lift).trans
-            (coe_point_ofTorus _ _ (ofTorus.point Q.torus Q.lift)).symm))
-          (ofTorus.point Q.torus Q.lift).property }
+      map_X := by
+        rw [ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h),
+          coe_point_ofTorus]
+        refine Set.mem_of_eq_of_mem ?_ (ofTorus.point Q.torus Q.lift).property
+        rw [coe_point_ofTorus]
+        exact CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _ }
   have hx : (prodLift (p ≫ P.inclusion) (q ≫ Q.inclusion)).mapPoint (ofTorus.point T h) = x := by
     apply prodPointEquiv.injective
     rw [prodLift_mapPoint, Equiv.apply_symm_apply, comp_mapPoint, comp_mapPoint,

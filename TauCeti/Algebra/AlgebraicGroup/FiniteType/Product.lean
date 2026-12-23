@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteStability
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
+public import TauCeti.RingTheory.FiniteType.TensorProduct
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 
 /-!
@@ -20,8 +20,7 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 This file packages the tensor product of two finite-type commutative Hopf algebras as another
 object of `FiniteTypeCommHopfAlgCat`. On affine group schemes this is the coordinate algebra
 of the direct product. The Hopf-algebra structure is Mathlib's tensor-product Hopf algebra;
-the finite-type input is Mathlib's stability of finite type under base change, followed by
-transitivity of finite type along `R → H₁ → H₁ ⊗[R] H₂`.
+the finite-type input is `Algebra.FiniteType.tensorProduct`.
 
 The coordinate inclusions `H₁ → H₁ ⊗[R] H₂` and `H₂ → H₁ ⊗[R] H₂` are also bundled as
 morphisms in `FiniteTypeCommHopfAlgCat`. The points of the finite-type product are identified
@@ -51,12 +50,6 @@ namespace FiniteTypeCommHopfAlgCat
 
 variable {R : Type u} [CommRing R]
 
-/-- The tensor product of two finite-type commutative algebras is finite type over the base. -/
-theorem tensorProduct_finiteType (A B : Type v) [CommRing A] [CommRing B]
-    [Algebra R A] [Algebra R B] [Algebra.FiniteType R A] [Algebra.FiniteType R B] :
-    Algebra.FiniteType R (A ⊗[R] B) :=
-  Algebra.FiniteType.trans (R := R) (S := A) (A := A ⊗[R] B) inferInstance inferInstance
-
 /-- The tensor product of two finite-type commutative Hopf algebras, bundled as a finite-type
 commutative Hopf algebra.
 
@@ -64,7 +57,6 @@ Contravariantly, this is the coordinate-Hopf-algebra model for the product of th
 affine group schemes. -/
 noncomputable abbrev tensorProduct (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
     FiniteTypeCommHopfAlgCat.{u, v} R :=
-  letI : Algebra.FiniteType R (H ⊗[R] K) := tensorProduct_finiteType (R := R) H K
   of R (H ⊗[R] K)
 
 /-- Tensor products preserve isomorphisms of finite-type commutative Hopf algebras: the
@@ -136,14 +128,12 @@ theorem tensorProductCongr_trans
 Hopf-algebra category. On points this is the first projection from product points. -/
 noncomputable abbrev includeLeft (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
     H ⟶ tensorProduct H K :=
-  letI : Algebra.FiniteType R (H ⊗[R] K) := tensorProduct_finiteType (R := R) H K
   ofHom (Bialgebra.TensorProduct.includeLeft (R := R) (H₁ := H) (H₂ := K))
 
 /-- The right coordinate inclusion `K → H ⊗[R] K`, bundled in the finite-type commutative
 Hopf-algebra category. On points this is the second projection from product points. -/
 noncomputable abbrev includeRight (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
     K ⟶ tensorProduct H K :=
-  letI : Algebra.FiniteType R (H ⊗[R] K) := tensorProduct_finiteType (R := R) H K
   ofHom (Bialgebra.TensorProduct.includeRight (R := R) (H₁ := H) (H₂ := K))
 
 /-- The left coordinate inclusion sends `h` to `h ⊗ 1`. -/

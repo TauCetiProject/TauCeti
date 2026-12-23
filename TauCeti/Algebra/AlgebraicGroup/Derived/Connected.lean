@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
-import Mathlib.RingTheory.FiniteStability
 import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.FiniteType.TensorProduct
 
 /-!
 # Connectedness of the derived subgroup
@@ -90,9 +90,6 @@ private theorem commutatorToDerivedAlgHom_eq_one_of_isIdempotentElem
     (hεe : Bialgebra.counitAlgHom k _ e = 1) :
     commutatorToDerivedAlgHom H e = 1 := by
   let f := commutatorToDerivedAlgHom (k := k) H
-  let _ : Algebra.FiniteType k (H ⊗[k] H) :=
-    Algebra.FiniteType.trans (R := k) (S := H) (A := H ⊗[k] H)
-      inferInstance inferInstance
   have he := he.map f
   apply eq_one_of_isIdempotentElem_of_forall_algHom_apply_eq_one (k := k) (K := k) he
   intro φ

@@ -8,10 +8,10 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Bialgebra.ProductIdeal
 public import TauCeti.RingTheory.FiniteType.GenericPointLifting
-import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.FiniteType.AlgHom
+import TauCeti.RingTheory.FiniteType.TensorProduct
 import TauCeti.RingTheory.TensorProduct.IsDomain
 
 /-!
@@ -70,8 +70,6 @@ theorem Set.ContainsBasicOpenPoints.productIdeal {S : Set (WithConv (H →ₐ[k]
   let φ : H →ₐ[k] (H ⧸ I) ⊗[k] (H ⧸ J) := Bialgebra.productCoordinateMap k I J
   have hφ : RingHom.ker (φ : H →+* (H ⧸ I) ⊗[k] (H ⧸ J)) = Bialgebra.productIdeal k I J :=
     (I.productIdeal_eq_ker J).symm
-  have : Algebra.FiniteType k ((H ⧸ I) ⊗[k] (H ⧸ J)) :=
-    Algebra.FiniteType.trans (S := H ⧸ I) inferInstance inferInstance
   have ht : Ideal.Quotient.mkₐ k I g ⊗ₜ[k] Ideal.Quotient.mkₐ k J g' ≠ 0 :=
     tmul_ne_zero (mt Ideal.Quotient.eq_zero_iff_mem.mp hg)
       (mt Ideal.Quotient.eq_zero_iff_mem.mp hg')

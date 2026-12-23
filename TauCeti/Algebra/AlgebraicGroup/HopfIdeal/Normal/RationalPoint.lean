@@ -7,9 +7,9 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
-import Mathlib.RingTheory.FiniteStability
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.FiniteType.Tensor.Product
+import TauCeti.RingTheory.FiniteType.TensorProduct
 
 /-!
 # Normality of reduced closed subgroups from rational points
@@ -64,9 +64,6 @@ theorem isNormal_of_forall_le_conjugate (I : HopfIdeal k H) [IsReduced (H ⧸ I.
   let q : H →ₐ[k] H ⧸ I.toIdeal := Ideal.Quotient.mkₐ k I.toIdeal
   let F : H ⊗[k] H →ₐ[k] H ⊗[k] (H ⧸ I.toIdeal) :=
     Algebra.TensorProduct.map (AlgHom.id k H) q
-  let _ : Algebra.FiniteType k (H ⊗[k] (H ⧸ I.toIdeal)) :=
-    Algebra.FiniteType.trans (R := k) (S := H) (A := H ⊗[k] (H ⧸ I.toIdeal))
-      inferInstance inferInstance
   rw [← Ideal.ker_tensorProduct_map_id_quotient, RingHom.mem_ker]
   apply eq_of_forall_algHom_apply_eq (k := k) (K := k)
   intro φ

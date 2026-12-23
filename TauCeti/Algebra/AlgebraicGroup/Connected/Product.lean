@@ -143,8 +143,6 @@ universe v
 
 variable (H K : FiniteTypeCommHopfAlgCat.{u, v} k)
 
-attribute [local instance] tensorProduct_finiteType
-
 /-- The first projection of a product of affine groups maps the identity to the identity: the
 left coordinate inclusion pulls the augmentation point of `H ⊗[k] K` back to that of `H`. -/
 private theorem comap_includeLeft_augmentationPoint :

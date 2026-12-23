@@ -8,13 +8,13 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
-import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Idempotents
 import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.Connected.Translation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Descent
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.FiniteType.TensorProduct
 
 /-!
 # Normality of the identity component
@@ -162,8 +162,6 @@ private theorem map_id_quotient_conjugation_componentIdempotent_eq_one
   let q : H →ₐ[k] Q := Ideal.Quotient.mkₐ k I
   let F : H ⊗[k] H →ₐ[k] H ⊗[k] Q :=
     Algebra.TensorProduct.map (AlgHom.id k H) q
-  let _ : Algebra.FiniteType k (H ⊗[k] Q) :=
-    Algebra.FiniteType.trans (R := k) (S := H) (A := H ⊗[k] Q) inferInstance inferInstance
   have ha_idem : IsIdempotentElem (F (conjugationAlgHom (R := k) (H := H) e)) :=
     ((PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent
       (Bialgebra.augmentationPoint k H)).map

@@ -68,8 +68,7 @@ noncomputable instance coordinateHopfAlgebra_finiteType
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
     [Algebra.FiniteType k H] [Algebra.FiniteType k K] :
     Algebra.FiniteType k A.coordinateHopfAlgebra :=
-  Algebra.FiniteType.equiv
-    (FiniteTypeCommHopfAlgCat.tensorProduct_finiteType (R := k) H K) A.coordinateAlgEquiv.symm
+  Algebra.FiniteType.equiv inferInstance A.coordinateAlgEquiv.symm
 
 /-- The coordinate morphism representing inclusion of the normal factor in a semidirect
 product. -/

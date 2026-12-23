@@ -107,8 +107,6 @@ theorem lieSubalgebra_eq_top_and_hopfIdeal_eq_bot_of_unbalanced_unipotent_pair [
     (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m))
   let g := q.comp (Bialgebra.TensorProduct.includeRight
     (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m))
-  have : Algebra.FiniteType K (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m) :=
-    FiniteTypeCommHopfAlgCat.tensorProduct_finiteType _ _
   have hLie : I.lieSubalgebra (B := K) = ⊤ := by
     apply I.lieSubalgebra_eq_top_of_surjective_prod
     let A := (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m) ⧸ I.toIdeal

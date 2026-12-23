@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.FiniteType.Tensor.Product
+import TauCeti.RingTheory.FiniteType.TensorProduct
 
 /-!
 # The semisimple-part endomorphism of a commutative affine group
@@ -291,8 +292,6 @@ noncomputable def semisimplePartBialgHom : H →ₐc[k] H :=
       -- convolution product; the semisimple part of a product of commuting points is the product
       -- of the semisimple parts.
       ext f
-      let _ : Algebra.FiniteType k (H ⊗[k] H) :=
-        FiniteTypeCommHopfAlgCat.tensorProduct_finiteType (R := k) H H
       refine eq_of_forall_algHom_apply_eq (k := k) (A := H ⊗[k] H) (K := k) fun φ ↦ ?_
       let g : WithConv (H →ₐ[k] k) := toConv (φ.comp Algebra.TensorProduct.includeLeft)
       let h : WithConv (H →ₐ[k] k) := toConv (φ.comp Algebra.TensorProduct.includeRight)

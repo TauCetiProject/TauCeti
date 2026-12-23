@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.RingTheory.Idempotents.Connected.Components
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.RingTheory.FiniteType.TensorProduct
 import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.Idempotents.LinearIndependent
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
@@ -312,9 +313,6 @@ private theorem map_comp_comulAlgHom_componentCoordinateMap
       (Bialgebra.comulAlgHom k H).comp (componentCoordinateMap H) := by
   classical
   let C := ConnectedComponents (PrimeSpectrum H)
-  let _ : Algebra.FiniteType k (TensorProduct k H H) :=
-    Algebra.FiniteType.trans (R := k) (S := H) (A := TensorProduct k H H)
-      inferInstance inferInstance
   let e := (ConstantGroup.functionAlgEquiv k C).symm
   apply AlgHom.toLinearMap_injective
   refine ((Pi.basisFun k C).map e.toLinearEquiv).ext fun D ↦ ?_

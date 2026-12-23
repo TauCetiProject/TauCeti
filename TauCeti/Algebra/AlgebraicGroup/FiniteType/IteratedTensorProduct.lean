@@ -43,7 +43,7 @@ theorem _root_.CommHopfAlgCat.finiteType_iteratedTensorProduct (R : Type u) [Com
   · intro X Y hX hY
     let _ := hX
     let _ := hY
-    exact tensorProduct_finiteType X Y
+    exact Algebra.FiniteType.tensorProduct
 
 variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
 

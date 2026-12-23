@@ -36,9 +36,9 @@ instance when it is semisimple in characteristic zero.
 * `TauCeti.CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff` and
   `TauCeti.CommHopfAlgCat.mem_kernelHopfIdeal_includeLeft_iff`: the kernel of the projection to
   one factor is the other factor.
-* `TauCeti.FiniteTypeCommHopfAlgCat.exists_hom_of_injective_tensorProduct`: a quotient of
-  `G₁ × G₂`, where `G₂` has no nontrivial homomorphism to a commutative group, is a quotient of
-  `G₁` or has a nontrivial quotient that is a quotient of `G₂`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq`: a
+  quotient of `G₁ × G₂`, where `G₂` has no nontrivial homomorphism to a commutative group, is a
+  quotient of `G₁` or has a nontrivial quotient that is a quotient of `G₂`.
 
 ## References
 
@@ -240,11 +240,9 @@ variable {k : Type u} [Field k]
 /-- **Quotients of a product with a perfect factor.** Let `Q` be a quotient of `G₁ × G₂`, where
 every homomorphism from `G₂` to a commutative group is trivial. Either the quotient map factors
 through a quotient map `G₁ → Q`, or `Q` has a nontrivial quotient `P` such that `G₁ × G₂ → Q → P`
-factors through a quotient map `G₂ → P`. Quotient maps are injective on coordinate algebras.
-
-If `G₁ → Q` is not surjective, take for `P` the quotient of `Q` by its image. Otherwise the image
-of `G₂` is central, hence trivial. -/
-theorem exists_hom_of_injective_tensorProduct {H K Q : FiniteTypeCommHopfAlgCat.{u, u} k}
+factors through a quotient map `G₂ → P`. Quotient maps are injective on coordinate algebras. -/
+theorem exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
+    {H K Q : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hK : ∀ (C : _root_.CommHopfAlgCat.{u} k) [_root_.Coalgebra.IsCocomm k C] (r : C ⟶ K.obj),
       r = _root_.CommHopfAlgCat.ofHom
         ((_root_.Bialgebra.unitBialgHom k K.obj).comp (_root_.Bialgebra.counitBialgHom k C)))
@@ -254,6 +252,8 @@ theorem exists_hom_of_injective_tensorProduct {H K Q : FiniteTypeCommHopfAlgCat.
       ∃ (P : FiniteTypeCommHopfAlgCat.{u, u} k) (i : P.obj ⟶ Q.obj) (g : P.obj ⟶ K.obj),
         HopfIdeal.augmentation k P.obj ≠ ⊥ ∧ Function.Injective g.hom ∧
           g ≫ _root_.CommHopfAlgCat.includeRight H.obj K.obj = i ≫ f := by
+  -- If `G₁ → Q` is surjective, then the image of `G₂` is central, hence trivial. Otherwise `P` is
+  -- the quotient of `Q` by the image of `G₁`.
   by_cases hl : Function.Injective (projectLeft.comp f.hom)
   · refine .inl ⟨_root_.CommHopfAlgCat.ofHom (projectLeft.comp f.hom), hl, ?_⟩
     have hc := AffineGroup.Product.isCentralPoint_projectRight_of_injective f.hom hl

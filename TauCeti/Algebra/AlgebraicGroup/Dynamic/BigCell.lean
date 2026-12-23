@@ -19,6 +19,7 @@ import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.RingTheory.FiniteType.TensorProduct
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Constructible.Basic
@@ -225,7 +226,7 @@ private theorem locallyOfFiniteType_specMap_bigCellCoordinateMap [Algebra.Finite
   rw [CommRingCat.hom_ofHom]
   apply RingHom.FiniteType.of_comp_finiteType (f := algebraMap k H)
   rw [AlgHom.toRingHom_eq_coe, l.bigCellCoordinateMap.comp_algebraMap]
-  exact RingHom.finiteType_algebraMap.mpr (FiniteTypeCommHopfAlgCat.tensorProduct_finiteType _ _)
+  exact RingHom.finiteType_algebraMap.mpr inferInstance
 
 /-- Multiplication of the dynamic unipotent subgroup with the opposite dynamic parabolic is
 dominant for a smooth connected affine group of finite type over a field. -/
@@ -290,7 +291,7 @@ theorem dense_interior_image_specMap_bigCellCoordinateMap
     (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)
   let m := Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)
   let : HopfAlgebra k B := inferInstance
-  let : Algebra.FiniteType k B := FiniteTypeCommHopfAlgCat.tensorProduct_finiteType _ _
+  let : Algebra.FiniteType k B := .tensorProduct
   let : IsNoetherianRing B := Algebra.FiniteType.isNoetherianRing k B
   let : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   let : JacobsonSpace (Spec (CommRingCat.of B)) :=

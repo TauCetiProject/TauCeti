@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
-import Mathlib.RingTheory.FiniteStability
 import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.FiniteType.TensorProduct
 
 /-!
 # Detecting invariant idempotents on algebraically closed points
@@ -51,9 +51,6 @@ theorem mem_coinvariants_iff_forall_mul_of_isIdempotentElem
   let coact := (Algebra.TensorProduct.map (AlgHom.id k H)
     (Ideal.Quotient.mkₐ k I.toIdeal)).comp (Bialgebra.comulAlgHom k H)
   let inc : H →ₐ[k] H ⊗[k] (H ⧸ I.toIdeal) := Algebra.TensorProduct.includeLeft
-  let _ : Algebra.FiniteType k (H ⊗[k] (H ⧸ I.toIdeal)) :=
-    Algebra.FiniteType.trans (R := k) (S := H) (A := H ⊗[k] (H ⧸ I.toIdeal))
-      inferInstance inferInstance
   apply mem_coinvariants_iff.mpr
   apply eq_of_isIdempotentElem_of_forall_algHom_apply_eq
     (k := k) (K := K) (he.map coact) (he.map inc)

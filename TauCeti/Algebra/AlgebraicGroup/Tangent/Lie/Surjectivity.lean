@@ -67,8 +67,6 @@ theorem surjective_prod_mapDomain_of_surjective_differential
     Surjective ((BialgHom.mapDomain (A := L) f).prod (BialgHom.mapDomain (A := L) g)) := by
   let p := (Bialgebra.mulBialgHom k H).comp (Bialgebra.TensorProduct.map f g)
   have hdp := (surjective_derivationCompLieHom_mulBialgHom_comp_map_iff f g).mpr hd
-  have : Algebra.FiniteType k (A ⊗[k] B) :=
-    FiniteTypeCommHopfAlgCat.tensorProduct_finiteType _ _
   have hi := injective_of_surjective_differential
     (geometricallyConnectedCommHopfAlgProperty.tensorProduct _ _ hA hB) p hdp
   have hp := mapDomain_surjective_of_injective L (_root_.CommHopfAlgCat.ofHom p) hi
