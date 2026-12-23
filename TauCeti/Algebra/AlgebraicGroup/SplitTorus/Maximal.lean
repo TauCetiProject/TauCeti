@@ -41,8 +41,9 @@ every closed subgroup containing the torus.
 * `TauCeti.SplitMaximalTorus.comapOfIso`: transport along an isomorphism of coordinate Hopf
   algebras.
 * `TauCeti.SplitMaximalTorus.comapOfIso_innerConjugationIso` and
-  `TauCeti.SplitMaximalTorus.conjugate_mapDomain_coordinateMap`: conjugation by a point of the
-  torus fixes the parametrized torus and every closed subgroup containing it.
+  `TauCeti.SplitMaximalTorus.conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal`:
+  conjugation by a point of the torus fixes the parametrized torus and every closed subgroup
+  containing it.
 * `TauCeti.SplitMaximalTorus.baseChange`: base change along `R → S`.
 * `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_one_tmul`: the base-changed torus
   restricts `1 ⊗ h` to the coefficient image of the restriction of `h`.
@@ -230,6 +231,7 @@ variable (T : SplitMaximalTorus R H r)
 
 /-- **Conjugation by a rational point of the torus fixes the parametrized torus**: the torus is
 commutative, so the inner automorphism restricts to the identity on it. -/
+@[simp↓]
 theorem comapOfIso_innerConjugationIso :
     T.comapOfIso (H.innerConjugationIso (BialgHom.mapDomain T.coordinateMap.hom t)) = T := by
   ext1
@@ -241,7 +243,8 @@ theorem comapOfIso_innerConjugationIso :
 
 /-- Conjugation by a rational point of the torus fixes every closed subgroup containing the torus.
 Inclusions of defining ideals reverse inclusions of subgroups. -/
-theorem conjugate_mapDomain_coordinateMap {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) :
+theorem conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal
+    {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) :
     I.conjugate (BialgHom.mapDomain T.coordinateMap.hom t) = I := by
   refine I.conjugate_eq_self_of_mem_quotientPointsSubgroup ?_
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]

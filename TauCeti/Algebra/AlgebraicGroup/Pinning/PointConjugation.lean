@@ -71,11 +71,13 @@ theorem comapOfIso_innerConjugationIso_borel :
       P.borel := by
   simp only [comapOfIso_borel, CommHopfAlgCat.innerConjugationIso_hom_hom,
     ← HopfIdeal.conjugate_eq_comapOfSurjective]
-  exact P.torus.conjugate_mapDomain_coordinateMap t P.borel_le_torus
+  exact P.torus.conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal t
+    P.borel_le_torus
 
 /-- **Conjugation by a point of the torus rescales a pinning.** The transport of a pinning along
 conjugation by a point `t` of its torus has the same torus and the same Borel subgroup, and its root
 vector at a simple root `α` is `α(t) • X_α`: it is the rescaling by the family `χ ↦ χ(t)`. -/
+@[simp↓]
 theorem comapOfIso_innerConjugationIso :
     P.comapOfIso (H.innerConjugationIso (BialgHom.mapDomain P.torus.coordinateMap.hom t)) =
       P.rescale fun χ ↦ DiagonalizableGroup.charOfPoint t.ofConv (Multiplicative.ofAdd χ) := by
