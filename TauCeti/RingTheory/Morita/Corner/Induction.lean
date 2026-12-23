@@ -423,13 +423,14 @@ theorem mapEquiv_refl :
     mapEquiv he φ (LinearEquiv.refl A N) =
       LinearEquiv.refl B (he.Induction φ N) := by
   apply LinearEquiv.toLinearMap_injective
-  exact map_id
+  rw [mapEquiv_toLinearMap, LinearEquiv.refl_toLinearMap, map_id,
+    LinearEquiv.refl_toLinearMap]
 
 @[simp]
 theorem mapEquiv_trans (g : N ≃ₗ[A] N') (g' : N' ≃ₗ[A] N'') :
     mapEquiv he φ (g.trans g') = (mapEquiv he φ g).trans (mapEquiv he φ g') := by
   apply LinearEquiv.toLinearMap_injective
-  exact map_comp g.toLinearMap g'.toLinearMap
+  simp only [mapEquiv_toLinearMap, LinearEquiv.coe_trans, map_comp]
 
 @[simp]
 theorem mapEquiv_tmul (g : N ≃ₗ[A] N') (b : B) (n : N) :

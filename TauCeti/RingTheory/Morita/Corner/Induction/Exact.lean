@@ -59,7 +59,9 @@ private noncomputable def uliftFunctorCompFunctorIso :
   NatIso.ofComponents (fun N ↦ (mapEquiv he φ (ULift.moduleEquiv (R := A) (M := N))).toModuleIso)
     fun {X _} g ↦ ModuleCat.hom_ext <| by
       simp only [LinearEquiv.toModuleIso_hom, mapEquiv_toLinearMap]
-      -- Express the categorical ULift maps as compositions of linear maps.
+      -- Rewriting with uliftFunctor_map leaves its ofHom source and target definitionally
+      -- equal to, but syntactically different from, the uliftFunctor objects. Then hom_comp
+      -- and functor_map_hom cannot match; change exposes the underlying linear maps together.
       change map he φ _ ∘ₗ map he φ (ULift.moduleEquiv.symm.toLinearMap ∘ₗ g.hom ∘ₗ
         (ULift.moduleEquiv (R := A) (M := X)).toLinearMap) = map he φ g.hom ∘ₗ map he φ _
       rw [← map_comp, ← map_comp, ← LinearMap.comp_assoc, LinearEquiv.comp_symm,
