@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Basic
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.Exp.Basic
 
 /-!
 # The leading error term of the Padé approximants of the exponential
