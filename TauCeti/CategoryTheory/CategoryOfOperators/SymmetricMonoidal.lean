@@ -397,6 +397,7 @@ lemma ι_map_app {n : FinPointed.{w}} {Y Y' : Fin n.len → C} (φ : Y ⟶ Y')
   simp [ι]
 
 /-- Postcomposing with a map of families postcomposes the components with its members. -/
+@[simp]
 lemma comp_ι_map_app {n : FinPointed.{w}} {Y Y' : Fin n.len → C} (f : X ⟶ (ι C n).obj Y)
     (φ : Y ⟶ Y') (j : Fin n.len) :
     (f ≫ (ι C n).map φ).app j =
@@ -407,6 +408,7 @@ lemma comp_ι_map_app {n : FinPointed.{w}} {Y Y' : Fin n.len → C} (f : X ⟶ (
 
 /-- Precomposing with a map of families tensors its members over each fiber before applying the
 component of the second morphism. -/
+@[simp]
 lemma ι_map_comp_app {n : FinPointed.{w}} {Y Y' : Fin n.len → C} (φ : Y ⟶ Y')
     (f : (ι C n).obj Y' ⟶ Z) (j : Fin Z.base.len) :
     ((ι C n).map φ ≫ f).app j =

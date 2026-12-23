@@ -112,6 +112,33 @@ lemma categoryOfOperators_mono {W W' : MorphismProperty C} (h : W ≤ W') :
   W.categoryOfOperators_le_iff.2 fun _ _ _ _ hφ ↦
     categoryOfOperators_ι_map_iff.2 fun i ↦ h _ (hφ i)
 
+/-- The identity of a family is the family of the identities of its members. -/
+instance [W.ContainsIdentities] : (categoryOfOperators.{w} W).ContainsIdentities where
+  id_mem X := by
+    have h : W.categoryOfOperators ((ι C X.base).map (𝟙 X.obj)) :=
+      categoryOfOperators_ι_map_iff.2 fun i ↦ W.id_mem (X.obj i)
+    rwa [Functor.map_id] at h
+
+/-- Composable maps of `W.categoryOfOperators` are families over the same object of `Fin_*`, and
+they are composed member by member. -/
+instance [W.IsStableUnderComposition] :
+    (categoryOfOperators.{w} W).IsStableUnderComposition where
+  comp_mem {X Y Z} f g hf hg := by
+    obtain ⟨n, hn⟩ := exists_isHomLift_of_categoryOfOperators hf
+    obtain ⟨m, hm⟩ := exists_isHomLift_of_categoryOfOperators hg
+    obtain rfl : n = m := (IsHomLift.codomain_eq (toFinPointed C) (𝟙 n) f).symm.trans
+      (IsHomLift.domain_eq (toFinPointed C) (𝟙 m) g)
+    induction hn using isHomLift_id_induction with
+    | ι_map φ =>
+      obtain ⟨b, Z⟩ := Z
+      obtain rfl : b = n := IsHomLift.codomain_eq (toFinPointed C) (𝟙 n) g
+      obtain ⟨ψ, rfl⟩ := exists_ι_map_eq g (isHomLift_iff.1 hm)
+      rw [← Functor.map_comp, categoryOfOperators_ι_map_iff]
+      rw [categoryOfOperators_ι_map_iff] at hf hg
+      exact fun i ↦ W.comp_mem _ _ (hf i) (hg i)
+
+instance [W.IsMultiplicative] : (categoryOfOperators.{w} W).IsMultiplicative where
+
 /-- For `W` the class of all maps, `W.categoryOfOperators` is the class of the maps of `C^⊗` over
 identities of `Fin_*`. -/
 lemma categoryOfOperators_top_iff {X Y : CategoryOfOperators.{w} C} {g : X ⟶ Y} :
