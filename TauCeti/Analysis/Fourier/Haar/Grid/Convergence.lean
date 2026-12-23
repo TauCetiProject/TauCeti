@@ -142,18 +142,18 @@ private theorem ae_tendsto_integral_sum_randomHaarShiftGeneration_dilation
       (atBot ×ˢ atTop) (𝓝 (∫ z, g (z, x) ∂ρ)) := by
   let S := fun (q : ℤ × ℤ) (z : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ) ↦
     ∑ j ∈ Finset.Ico q.1 q.2, randomHaarShiftGeneration k f z.1.1 j z.1.2 z.2
-  have hm (q) : StronglyMeasurable (S q) :=
-    Finset.stronglyMeasurable_fun_sum _ fun j _ ↦
-      stronglyMeasurable_randomHaarShiftGeneration_dilation
-        (measurable_of_eq_sum_haarStep hk) hf.aestronglyMeasurable j
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  have hint : ∀ᵐ x ∂volume, ∀ q : ℤ × ℤ, Integrable (fun z ↦ S q (z, x)) ρ :=
+    ae_all_iff.2 fun q ↦
+      ae_integrable_sum_randomHaarShiftGeneration_dilation hk hc hA hB hp_top hf q.1 q.2
   let M := fun z ↦ ⨆ m : ℤ, ⨆ n : ℤ, ‖S (m, n) z‖ₑ
   have hM : MemLp M p (ρ.prod volume) :=
     memLp_iSup_eNorm_sum_randomHaarShiftGeneration_dilation hk hc hA hB hp hp_top hf
   filter_upwards [(hM.comp_measurePreserving
     Measure.measurePreserving_swap).ae_memLp_prod_right,
-    Measure.ae_ae_snd_of_ae_prod ρ volume hg] with x hx hlim
+    Measure.ae_ae_snd_of_ae_prod ρ volume hg, hint] with x hx hlim hi
   have hmeas (q) : AEStronglyMeasurable (fun z ↦ S q (z, x)) ρ :=
-    ((hm q).comp_measurable (measurable_id.prodMk measurable_const)).aestronglyMeasurable
+    (hi q).aestronglyMeasurable
   have hmax : ∫⁻ z, ⨆ q, ‖S q (z, x)‖ₑ ∂ρ ≠ ∞ := by
     simpa only [iSup_prod, M, Function.comp_apply, Prod.swap_prod_mk, eNorm_eq_self] using
       (hasFiniteIntegral_iff_eNorm.1 (hx.integrable hp.le).hasFiniteIntegral).ne
@@ -202,10 +202,9 @@ theorem tendsto_eLpNorm_ae_tendsto_integral_sum_randomHaarShiftGeneration_dilati
   refine tendsto_nhds_bot_mono hLp (.of_forall fun q ↦ ?_)
   have heq : (fun x ↦ (∫ z, S q (z, x) ∂ρ) - ∫ z, g (z, x) ∂ρ) =ᵐ[volume]
       fun x ↦ ∫ z, (S q (z, x) - g (z, x)) ∂ρ := by
-    filter_upwards [((hS q).comp_measurePreserving
-      Measure.measurePreserving_swap).ae_memLp_prod_right, hg.ae_memLp_prod_right]
-      with x hx hy
-    exact (integral_sub (hx.integrable hp.le) (hy.integrable hp.le)).symm
+    filter_upwards [ae_integrable_sum_randomHaarShiftGeneration_dilation
+      (ρ := ρ) hk hc hA hB hp_top hf q.1 q.2, hg.ae_memLp_prod_right] with x hx hy
+    exact (integral_sub hx (hy.integrable hp.le)).symm
   exact (eLpNorm_congr_ae heq).le.trans
     ((eLpNorm_integral_prod_left_le hp.le ((S q - g) ∘ Prod.swap)).trans_eq
       (eLpNorm_comp_measurePreserving ((hS q).sub hgm).aestronglyMeasurable
