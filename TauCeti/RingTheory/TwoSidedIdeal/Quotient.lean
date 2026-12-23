@@ -435,6 +435,12 @@ theorem congr_mk (e : A ≃+* B) (I : TwoSidedIdeal A) (a : A) :
   unfold congr
   exact (RingEquiv.ofBijective_apply _ _ _).trans (lift_mk _ _ _ _)
 
+/-- The inverse quotient equivalence applies the inverse ring equivalence to representatives. -/
+@[simp]
+theorem congr_symm_mk (e : A ≃+* B) (I : TwoSidedIdeal A) (b : B) :
+    (congr e I).symm (mk (I.map e) b) = mk I (e.symm b) := by
+  rw [RingEquiv.symm_apply_eq, congr_mk, e.apply_symm_apply]
+
 /-- Mapping an ideal into the quotient commutes with the induced equivalence. -/
 @[simp]
 theorem map_congr_map_mk (e : A ≃+* B) (I J : TwoSidedIdeal A) :
