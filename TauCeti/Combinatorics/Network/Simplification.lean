@@ -43,7 +43,7 @@ Arrow-disjointness is not preserved, nor is the number of arrows from one vertex
 * `TauCeti.ArrowWalk.toSupportDigraph_ofSupportDigraph`: lifting is a section of projection.
 * `TauCeti.ArrowWalk.toSupportDigraph_eq_toSupportDigraph_iff`: two walks have the same
   projection exactly when they have the same vertices.
-* `TauCeti.injective_toSupportDigraph_of_pairwise_internallyDisjoint`: projection is injective
+* `TauCeti.toSupportDigraph_injective_of_pairwise_internallyDisjoint`: projection is injective
   on families of internally disjoint walks between distinct nonadjacent terminals.
 * `TauCeti.reachableAvoiding_supportDigraph_iff`: deleting vertices separates the same pairs in
   `Q` and in its support digraph.
@@ -66,7 +66,7 @@ def supportDigraph : Digraph V where
 
 @[simp]
 theorem supportDigraph_adj {v w : V} : (supportDigraph Q).Adj v w ↔ Nonempty (Q v w) :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- The support digraph of the adjacency arrow family of a digraph is the digraph itself. -/
 @[simp]
@@ -135,6 +135,22 @@ theorem vertices_toSupportDigraph (p : ArrowWalk Q s t) :
 theorem vertices_ofSupportDigraph (p : ArrowWalk (supportDigraph Q).AdjHom s t) :
     p.ofSupportDigraph.vertices = p.vertices :=
   vertices_mapPath_of_obj_eq_id _ rfl p
+
+/-- Projection replaces each arrow of a walk by the arrow of the support digraph joining the same
+vertices. -/
+@[simp]
+theorem arrows_toSupportDigraph (p : ArrowWalk Q s t) :
+    p.toSupportDigraph.arrows =
+      p.arrows.map fun a ↦ ⟨a.1, a.2.1, ⟨supportDigraph_adj.2 ⟨a.2.2⟩⟩⟩ :=
+  Prefunctor.arrows_mapPath _ p
+
+/-- Lifting replaces each arrow of a walk along the support digraph by the chosen arrow of `Q`
+joining the same vertices. -/
+@[simp]
+theorem arrows_ofSupportDigraph (p : ArrowWalk (supportDigraph Q).AdjHom s t) :
+    p.ofSupportDigraph.arrows =
+      p.arrows.map fun a ↦ ⟨a.1, a.2.1, (supportDigraph_adj.1 a.2.2.down).some⟩ :=
+  Prefunctor.arrows_mapPath _ p
 
 @[simp]
 theorem length_toSupportDigraph (p : ArrowWalk Q s t) :
@@ -214,7 +230,7 @@ to `t`. A family of walks from `s` to `t` pairwise sharing no vertex other than 
 pairwise distinct projections to the support digraph. Both hypotheses are needed: two parallel
 arrows from `s` to `t` are internally disjoint one-arrow walks with the same projection, and so
 are two copies of the empty walk when `s = t`. -/
-theorem injective_toSupportDigraph_of_pairwise_internallyDisjoint (hst : s ≠ t)
+theorem toSupportDigraph_injective_of_pairwise_internallyDisjoint (hst : s ≠ t)
     (hadj : IsEmpty (Q s t)) {ι : Type*} {P : ι → ArrowWalk Q s t}
     (hP : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j)) :
     Function.Injective fun i ↦ (P i).toSupportDigraph :=
