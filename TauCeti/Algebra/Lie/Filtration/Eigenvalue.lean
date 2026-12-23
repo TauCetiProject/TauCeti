@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Filtration.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Weights.Eigenvector
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 
 /-!
 # The filtration of a Lie algebra by the eigenvalues of `ad h`
@@ -56,7 +57,9 @@ def ofEigenspaceAd (h : L) : LieFiltration ℤ R L where
   lie_mem hx hy := lie_mem_of_mem_iSup _ _ _ (fun i j _ hx _ hy ↦
     lie_mem_of_mem_iSup _ _ _ (fun hi hj x hx y hy ↦ Submodule.mem_iSup_of_mem (i + j)
       (Submodule.mem_iSup_of_mem (add_le_add hi hj)
-        (by simpa using lie_mem_eigenspace_toEnd_add hx hy))) hx hy) hx hy
+        (by
+          rw [ad_eq_toEnd] at hy ⊢
+          simpa using lie_mem_eigenspace_toEnd_add hx hy))) hx hy) hx hy
 
 /-- Layer `i` is the sum of the eigenspaces of `ad h` at the integers `j ≥ i`. -/
 theorem ofEigenspaceAd_layer (h : L) (i : ℤ) :
@@ -78,8 +81,8 @@ theorem ofEigenspaceAd_layer_le_iff {h : L} {i : ℤ} {p : Submodule R L} :
 filtration of `-h` on the adjoint module. -/
 theorem ofEigenspaceAd_layer_eq_weightFiltration (h : L) (i : ℤ) :
     (ofEigenspaceAd R h).layer i = weightFiltration R (-h) L (-i) := by
-  simp only [ofEigenspaceAd_layer, weightFiltration_def, eigenspace_ad_eq_eigenspace_toEnd_neg h,
-    ← Int.cast_neg]
+  simp only [ofEigenspaceAd_layer, weightFiltration_def, ← ad_eq_toEnd, map_neg,
+    Module.End.eigenspace_neg, ← Int.cast_neg]
   exact (Equiv.neg ℤ).iSup_congr fun j ↦ by simp
 
 end LieFiltration

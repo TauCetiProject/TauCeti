@@ -148,6 +148,16 @@ theorem root_apply_twoWeylVector_flip_eq_two_mul_height (i : H.root) :
     RootPairing.flip_flip] at h
   exact h
 
+/-- **A root vector of `γ` is an eigenvector of `ad (2ρ^∨)`, with eigenvalue twice the height of
+`γ`.** -/
+theorem mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace {γ : H.root} {z : L}
+    (hz : z ∈ rootSpace H ((γ : Weight K H L) : H → K)) :
+    z ∈ (ad K L (twoWeylVector (rootSystem H).flip b.flip : H)).eigenspace
+      ((2 * b.height γ : ℤ) : K) := by
+  rw [Module.End.mem_eigenspace_iff, ad_apply, ← LieSubalgebra.coe_bracket_of_module,
+    lie_eq_smul_of_mem_rootSpace hz, root_apply_twoWeylVector_flip_eq_two_mul_height]
+  norm_cast
+
 /-- **The positive nilradical is the part of positive principal degree.** The positive nilradical
 `n⁺` is the sum of the eigenspaces of `ad (2ρ^∨)` at the positive integers: a root `α` takes the
 value `2 ht(α)` at `2ρ^∨`. -/
@@ -169,10 +179,9 @@ theorem iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical :
       fun _ _ ↦ add_mem
     have hα : 0 < b.height (α : H.root) :=
       b.isPos_iff.mp ((mem_posRoots _ b _).mp α.property)
-    refine Submodule.mem_iSup_of_mem (2 * b.height (α : H.root))
-      (Submodule.mem_iSup_of_mem (by omega) ?_)
-    have h := lie_eq_smul_of_mem_rootSpace hy (twoWeylVector (rootSystem H).flip b.flip)
-    simpa [Module.End.mem_eigenspace_iff, root_apply_twoWeylVector_flip_eq_two_mul_height] using h
+    exact Submodule.mem_iSup_of_mem (2 * b.height (α : H.root))
+      (Submodule.mem_iSup_of_mem (by omega)
+        (mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace b hy))
 
 /-- **No root vanishes at `2ρ^∨`.** -/
 theorem root_apply_twoWeylVector_flip_ne_zero (i : H.root) :
@@ -215,16 +224,6 @@ theorem iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra :
     ← H.ker_ad_eq_toSubmodule_of_forall_root_apply_ne_zero
       fun α hα ↦ root_apply_twoWeylVector_flip_ne_zero b ⟨α, hα⟩, ← Module.End.eigenspace_zero]
   simp only [le_iff_eq_or_lt, iSup_or, iSup_sup_eq, iSup_iSup_eq_right, Int.cast_zero]
-
-/-- **A root vector of `γ` is an eigenvector of `ad (2ρ^∨)`, with eigenvalue twice the height of
-`γ`.** -/
-theorem mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace {γ : H.root} {z : L}
-    (hz : z ∈ rootSpace H ((γ : Weight K H L) : H → K)) :
-    z ∈ (ad K L (twoWeylVector (rootSystem H).flip b.flip : H)).eigenspace
-      ((2 * b.height γ : ℤ) : K) := by
-  rw [Module.End.mem_eigenspace_iff, ad_apply, ← LieSubalgebra.coe_bracket_of_module,
-    lie_eq_smul_of_mem_rootSpace hz, root_apply_twoWeylVector_flip_eq_two_mul_height]
-  norm_cast
 
 /-! ### The principal triple -/
 

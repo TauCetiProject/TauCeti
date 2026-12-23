@@ -8,11 +8,9 @@ module
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.Algebra.Lie.Filtration.Operations
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # A slice theorem for the exponential gauge action
@@ -211,23 +209,15 @@ private theorem exists_mem_baseChange_add_lie_mem {p q V : Submodule K 𝔤}
     (h : ∀ b ∈ p, ∃ y ∈ q, b + ⁅y, f⁆ ∈ V) {B : Type*} [CommRing B] [Algebra K B]
     {b : B ⊗[K] 𝔤} (hb : b ∈ p.baseChange B) :
     ∃ y ∈ q.baseChange B, b + ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B := by
-  rw [Submodule.baseChange_eq_span] at hb
-  induction hb using Submodule.span_induction with
-  | mem b hb =>
-    obtain ⟨z, hz, rfl⟩ := hb
-    obtain ⟨y, hy, hyV⟩ := h z hz
-    refine ⟨1 ⊗ₜ y, Submodule.tmul_mem_baseChange_of_mem _ hy, ?_⟩
-    simpa [TensorProduct.tmul_add] using Submodule.tmul_mem_baseChange_of_mem (1 : B) hyV
-  | zero => exact ⟨0, zero_mem _, by simp⟩
-  | add b b' _ _ hb hb' =>
-    obtain ⟨y, hy, hyV⟩ := hb
-    obtain ⟨y', hy', hyV'⟩ := hb'
-    exact ⟨y + y', add_mem hy hy', by
-      simpa only [add_lie, add_add_add_comm] using add_mem hyV hyV'⟩
-  | smul c b _ hb =>
-    obtain ⟨y, hy, hyV⟩ := hb
-    exact ⟨c • y, Submodule.smul_mem _ c hy, by
-      simpa only [smul_lie, smul_add] using Submodule.smul_mem _ c hyV⟩
+  have hle : p ≤ q.map (LieModule.toEnd K 𝔤 𝔤 f) ⊔ V := fun b hb ↦ by
+    obtain ⟨y, hy, hyV⟩ := h b hb
+    refine Submodule.mem_sup.2 ⟨_, ⟨y, hy, rfl⟩, _, hyV, ?_⟩
+    rw [LieModule.toEnd_apply_apply, ← lie_skew, add_left_comm, neg_add_cancel, add_zero]
+  have hb' := Submodule.baseChange_mono B hle hb
+  rw [Submodule.baseChange_sup, Submodule.baseChange_map, ← LieModule.toEnd_baseChange] at hb'
+  obtain ⟨_, ⟨y, hy, rfl⟩, v, hv, rfl⟩ := Submodule.mem_sup.1 hb'
+  refine ⟨y, hy, ?_⟩
+  rwa [LieModule.toEnd_apply_apply, ← lie_skew, add_right_comm, neg_add_cancel, zero_add]
 
 omit [Algebra ℚ K] in
 /-- If `z ↦ ⁅z, f⁆` is injective from `p` to `𝔤 ⧸ V`, then it stays so after extension of scalars to
@@ -236,26 +226,16 @@ private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
     (h : ∀ y ∈ p, ⁅y, f⁆ ∈ V → y = 0) {B : Type*} [CommRing B] [Algebra K B] [Module.Flat K B]
     {y : B ⊗[K] 𝔤} (hy : y ∈ p.baseChange B) (hyV : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B) :
     y = 0 := by
-  obtain ⟨y, rfl⟩ := Submodule.toBaseChange_surjective' _ _ hy
-  let g : p →ₗ[K] 𝔤 ⧸ V :=
-    V.mkQ ∘ₗ (LieAlgebra.ad K 𝔤 : 𝔤 →ₗ[K] Module.End K 𝔤).flip f ∘ₗ p.subtype
-  have hg : Function.Injective g := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro z hz
-    exact Subtype.ext (h z z.property (by simpa [g] using hz))
-  have key (y : B ⊗[K] p) :
-      V.mkQ.baseChange B ⁅(p.toBaseChange B y : B ⊗[K] 𝔤), 1 ⊗ₜ f⁆ = g.lTensor B y := by
-    induction y with
-    | add y y' hy hy' => simp only [map_add, Submodule.coe_add, add_lie, hy, hy']
-    | tmul b z => simp [g]
-  have hker : V.baseChange B ≤ LinearMap.ker (V.mkQ.baseChange B) := by
-    rw [Submodule.baseChange_eq_span, Submodule.span_le]
-    rintro _ ⟨v, hv, rfl⟩
-    simp [(Submodule.Quotient.mk_eq_zero V).2 hv]
-  have hy0 : y = 0 := Module.Flat.lTensor_preserves_injective_linearMap g hg <| by
-    rw [map_zero, ← key]
-    exact LinearMap.mem_ker.1 (hker hyV)
-  rw [hy0, map_zero, ZeroMemClass.coe_zero]
+  have hbot : p ⊓ V.comap (LieModule.toEnd K 𝔤 𝔤 f) = ⊥ := by
+    refine (Submodule.eq_bot_iff _).2 fun z hz ↦ h z hz.1 ?_
+    rw [← lie_skew, neg_mem_iff]
+    simpa using hz.2
+  have hy' : y ∈ (p ⊓ V.comap (LieModule.toEnd K 𝔤 𝔤 f)).baseChange B := by
+    rw [Submodule.baseChange_inf_of_flat, Submodule.baseChange_comap, Submodule.mem_inf,
+      Submodule.mem_comap, ← LieModule.toEnd_baseChange, LieModule.toEnd_apply_apply]
+    rw [← lie_skew, neg_mem_iff] at hyV
+    exact ⟨hy, hyV⟩
+  rwa [hbot, Submodule.baseChange_bot, Submodule.mem_bot] at hy'
 
 /-- For `x` in the extension of layer `d ≥ 0`, the gauge transformation by `exp x` preserves the set
 of connections `δ + a` with `a - f` in the extension of layer `0`, in both directions. -/

@@ -165,6 +165,7 @@ def gaugeRepresentation : L →ₗ⁅K⁆ Module.End K (L × K) where
     abel
 
 omit [Algebra ℚ K] in
+/-- The infinitesimal gauge transformation by `x`, evaluated at `(A, c)`. -/
 @[simp]
 theorem gaugeRepresentation_apply_apply (x A : L) (c : K) :
     D.gaugeRepresentation x (A, c) = (⁅x, A⁆ - c • D x, 0) := by

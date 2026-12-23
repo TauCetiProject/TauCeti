@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.Sl2.Principal
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
-import TauCeti.Algebra.Lie.Weights.Eigenvector
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 
 /-!
 # The Drinfeld–Sokolov normal form for the exponential gauge action
@@ -100,9 +100,9 @@ variable {K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K �
 lies in the sum of the eigenspaces of `ad h` at the nonnegative integers. -/
 theorem ker_ad_e_le_layer_zero (t : IsSl2Triple h e f) :
     (ad K 𝔤 e).ker ≤ (LieFiltration.ofEigenspaceAd K h).layer 0 := by
-  refine (t.ker_toEnd_e_eq_iSup_inf_eigenspace (K := K) (M := 𝔤)).le.trans
-    (iSup_le fun n ↦ inf_le_right.trans ?_)
-  simpa [ad_eq_toEnd] using LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer (R := K) h
+  rw [ad_eq_toEnd, t.ker_toEnd_e_eq_iSup_inf_eigenspace, ← ad_eq_toEnd]
+  refine iSup_le fun n ↦ inf_le_right.trans ?_
+  simpa using LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer (R := K) h
     (Int.natCast_nonneg n)
 
 omit [CharZero K] [FiniteDimensional K 𝔤] in
@@ -119,14 +119,14 @@ theorem exists_mem_layer_add_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {i : ℤ} 
     ∃ y ∈ (LieFiltration.ofEigenspaceAd K h).layer (i + 2), b + ⁅y, f⁆ ∈ (ad K 𝔤 e).ker := by
   have hle : (LieFiltration.ofEigenspaceAd K h).layer i ≤
       ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).map (ad K 𝔤 f) ⊔ (ad K 𝔤 e).ker := by
-    refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj z hz ↦ ?_
+    refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦ ?_
+    -- The graded decomposition for the opposite triple `(-h, f, e)`.
+    have hdecomp := t.symm.eigenspace_add_two_le_map_toEnd_e_sup_ker_toEnd_f (K := K) (M := 𝔤)
+      (-((j + 2 : ℤ) : K))
     have hj' : -((j + 2 : ℤ) : K) + 2 = -(j : K) := by push_cast; ring
-    have hz' := t.symm.eigenspace_add_two_le_map_toEnd_e_sup_ker_toEnd_f (K := K) (M := 𝔤)
-      (-((j + 2 : ℤ) : K)) (by rwa [hj', ← eigenspace_ad_eq_eigenspace_toEnd_neg])
-    refine (sup_le_sup (Submodule.map_mono fun w hw ↦ ?_) inf_le_left :
-      _ ≤ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).map (ad K 𝔤 f) ⊔ (ad K 𝔤 e).ker) hz'
-    refine LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h (add_le_add_left hj 2) ?_
-    rwa [eigenspace_ad_eq_eigenspace_toEnd_neg]
+    simp only [← ad_eq_toEnd, map_neg, Module.End.eigenspace_neg, hj', neg_neg] at hdecomp
+    exact hdecomp.trans (sup_le_sup (Submodule.map_mono
+      (LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h (add_le_add_left hj 2))) inf_le_left)
   obtain ⟨_, ⟨y, hy, rfl⟩, v, hv, rfl⟩ := Submodule.mem_sup.1 (hle hb)
   refine ⟨y, hy, ?_⟩
   rwa [ad_apply, ← lie_skew, add_right_comm, neg_add_cancel, zero_add]
@@ -137,15 +137,13 @@ theorem eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y 
     (hy : y ∈ (LieFiltration.ofEigenspaceAd K h).layer 2) (hyf : ⁅y, f⁆ ∈ (ad K 𝔤 e).ker) :
     y = 0 := by
   -- `⁅f, y⁆` lies in `[f, 𝔤] ⊓ ker (ad e) = ⊥`, so `y` is killed by `f`.
-  have hfy : y ∈ (LieModule.toEnd K 𝔤 𝔤 f).ker := by
+  have hfy : y ∈ (ad K 𝔤 f).ker := by
     refine Submodule.disjoint_def.1 t.symm.isCompl_range_ad_e_ker_ad_f.disjoint _ ⟨y, rfl⟩ ?_
-    rwa [LieModule.toEnd_apply_apply, ← lie_skew, neg_mem_iff]
+    rwa [ad_apply, ← lie_skew, neg_mem_iff]
   -- The kernel of `ad f` has nonpositive weights.
-  rw [t.ker_toEnd_f_eq_iSup_inf_eigenspace] at hfy
-  have hle : ⨆ n : ℕ, (LieModule.toEnd K 𝔤 𝔤 f).ker ⊓
-      (LieModule.toEnd K 𝔤 𝔤 h).eigenspace (-(n : K)) ≤
-        ⨆ j ∈ {j : ℤ | j ≤ 0}, (ad K 𝔤 h).eigenspace (j : K) :=
-    iSup_le fun n ↦ inf_le_right.trans (le_iSup₂_of_le (-n : ℤ) (by simp) (by simp [ad_eq_toEnd]))
+  have hle : (ad K 𝔤 f).ker ≤ ⨆ j ∈ {j : ℤ | j ≤ 0}, (ad K 𝔤 h).eigenspace (j : K) := by
+    rw [ad_eq_toEnd, t.ker_toEnd_f_eq_iSup_inf_eigenspace]
+    exact iSup_le fun n ↦ inf_le_right.trans (le_iSup₂_of_le (-n : ℤ) (by simp) (by simp))
   have hind := (ad K 𝔤 h).eigenspaces_iSupIndep.comp (f := fun z : ℤ ↦ (z : K))
     Int.cast_injective
   have hdisj := hind.disjoint_biSup_biSup (s := {j | 2 ≤ j}) (t := {j | j ≤ 0})
@@ -200,8 +198,8 @@ theorem normalForm_def (t : IsSl2Triple h e f) (δ : Derivation K B B) (a : B �
 /-- If `a - f` does not have nonnegative weight, then the gauge element is `0`. -/
 theorem normalFormGauge_of_notMem (t : IsSl2Triple h e f) (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∉ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
-    t.normalFormGauge δ a = 0 :=
-  dite_eq_right ha
+    t.normalFormGauge δ a = 0 := by
+  rw [normalFormGauge, dite_eq_right ha]
 
 /-- If `a - f` does not have nonnegative weight, then the normal form of `a` is `a`. -/
 theorem normalForm_of_notMem (t : IsSl2Triple h e f) (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
@@ -299,7 +297,7 @@ theorem map_normalForm (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
     ExtendScalars.map g LieHom.id (t.normalForm δ a) =
       t.normalForm δ' (ExtendScalars.map g LieHom.id a) := by
-  rw [t.map_normalForm_eq_expGauge g hg, t.map_normalFormGauge g hg ha, normalForm]
+  rw [t.map_normalForm_eq_expGauge g hg, t.map_normalFormGauge g hg ha, normalForm_def]
 
 end NormalForm
 
