@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootSubgroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Kernel
+
+/-!
+# Integral root subgroups of `SO(q_{2n})`
+
+Let `q_{2n}` be the standard split form of even rank `2n ≥ 2` over a commutative ring `R`, with no
+assumption on `2`. Its special orthogonal group scheme is the kernel of the Dickson invariant
+(`TauCeti.QuadraticOrthogonal.splitDicksonKernelGroupScheme`), which in characteristic two is
+smaller than `ker(det) ⊆ O(q_{2n})`. This file shows that the root subgroups
+`x_α : 𝔾ₐ → ker(det) ⊆ O(q_{2n})`
+(`TauCeti.AntidiagonalSpecialOrthogonal.splitFormRootSubgroup`) factor through `SO(q_{2n})`, as
+closed immersions over every `R`.
+
+The Dickson invariant of `x_α(a)` vanishes because `x_α(a)` is the image of the matrix `x_α(X)` over
+`ℤ[X]`: there multiplication by `2` is injective, so determinant one suffices
+(`TauCeti.QuadraticOrthogonal.splitEvenDickson_splitPointsMulEquiv_eq_zero_of_map`).
+
+## Main declarations
+
+In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
+
+* `splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom`: a point of `O(q_{2n})` with
+  matrix `x_α(a)` has Dickson invariant `0`.
+* `splitEvenRootSubgroupCoordinateMap` and `splitEvenRootSubgroup`: the coordinate morphism and the
+  closed immersion `𝔾ₐ → SO(q_{2n})`.
+* `splitEvenRootSubgroup_comp_splitDicksonKernelInclusion`: the root subgroups of `SO(q_{2n})` and
+  of `ker(det)` agree in `O(q_{2n})`.
+
+## References
+
+* B. Conrad, *Reductive group schemes*, Appendix C, Definition C.2.10 (p. 317), for
+  `SO(q) = ker D_q` in even rank.
+* J. E. Humphreys, *Linear Algebraic Groups* (1975), §26.3, for the root subgroups of the
+  orthogonal groups in the antidiagonal model.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory Matrix Polynomial WithConv
+open TauCeti.QuadraticForm (splitForm)
+
+namespace TauCeti.AntidiagonalSpecialOrthogonal
+
+universe u w
+
+variable {n : ℕ} (α : SplitFormRootIndex (2 * n))
+
+variable (R : Type u) [CommRing R]
+
+variable [NeZero n]
+
+/-- **The root matrices of even rank have Dickson invariant `0`**: a point of `O(q_{2n})` with
+matrix `x_α(a)` has Dickson invariant `0`, over every commutative ring. -/
+theorem splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom {A : Type w}
+    [CommRing A] [Algebra R A]
+    (p : HopfAlgebra.points (R := R)
+      (H := QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+      (CommAlgCat.of R A)) {a : Multiplicative A}
+    (hp : (QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A p :
+      GL (Fin (2 * n)) A) = splitFormRootHom α A a) :
+    splitEvenDickson (QuadraticOrthogonal.splitPointsMulEquiv R n A p) = 0 := by
+  -- `x_α(a)` is the image of `x_α(X)` along the ring homomorphism `ℤ[X] → A` sending `X` to `a`.
+  let _ : Algebra ℤ[X] A := (aeval (R := ℤ) a.toAdd).toRingHom.toAlgebra
+  have ha : algebraMap ℤ[X] A X = a.toAdd := aeval_X a.toAdd
+  obtain ⟨hmem, hdet⟩ := (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mp
+    (splitFormRootHom_mem_detKernelPointsSubgroup α ℤ[X] (Multiplicative.ofAdd (X : ℤ[X])))
+  refine QuadraticOrthogonal.splitEvenDickson_splitPointsMulEquiv_eq_zero_of_map
+    (IsSMulRegular.of_ne_zero two_ne_zero) p hmem hdet (hp.trans (Units.ext ?_))
+  ext i j
+  rw [Matrix.GeneralLinearGroup.map_apply, coe_splitFormRootHom, coe_splitFormRootHom, toAdd_ofAdd,
+    ← ha, ← map_splitFormRootMatrix, Matrix.map_apply]
+
+/-- The Hopf ideal of `SO(q_{2n})` in the coordinate Hopf algebra of `O(q_{2n})` vanishes on every
+root subgroup. -/
+theorem splitDicksonKernelHopfIdeal_toIdeal_le_ker_splitFormRootSubgroupCoordinateMap :
+    (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n).toIdeal ≤
+      RingHom.ker (CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+          (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
+            (splitForm R (2 * n))) ≫
+        splitFormRootSubgroupCoordinateMap α R).hom.toAlgHom.toRingHom := by
+  set f := CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+    (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
+      splitFormRootSubgroupCoordinateMap α R with hf
+  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _
+    (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) (toConv f.hom.toAlgHom)).mp ?_
+  refine (QuadraticOrthogonal.mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff _).mpr ?_
+  -- The point of `O(q_{2n})` in question is the generic point of the root subgroup.
+  refine splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom α R
+    (toConv f.hom.toAlgHom) (a := Multiplicative.ofAdd (SymmetricAlgebra.ι R R 1)) ?_
+  rw [← QuadraticOrthogonal.pointsMulEquiv_coe, GeneralLinear.pointsMulEquiv_apply,
+    CommHopfAlgCat.quotientPointsHom_apply, WithConv.ofConv_toConv, ← BialgHom.comp_toAlgHom,
+    ← CommHopfAlgCat.hom_comp, hf, ← Category.assoc, CommHopfAlgCat.mkQuotient_comp_liftQuotient]
+  exact pointToGeneralLinear_mkQuotient_comp_splitFormRootSubgroupCoordinateMap α R
+
+/-- **The coordinate morphism of the root subgroup** `x_α : 𝔾ₐ → SO(q_{2n})`: that of
+`x_α : 𝔾ₐ → O(q_{2n})`, factored through the kernel of the Dickson invariant. Its direction is
+opposite to the represented group-scheme morphism. -/
+noncomputable def splitEvenRootSubgroupCoordinateMap :
+    QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n ⟶
+      AdditiveGroup.coordinateHopfAlgebra R :=
+  CommHopfAlgCat.liftQuotient (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n) _
+    (splitDicksonKernelHopfIdeal_toIdeal_le_ker_splitFormRootSubgroupCoordinateMap α R)
+
+/-- Restricting functions from `O(q_{2n})` to `SO(q_{2n})` and then to the root subgroup agrees with
+restricting them to `ker(det)` and then to the root subgroup. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_splitEvenRootSubgroupCoordinateMap :
+    CommHopfAlgCat.mkQuotient
+        (QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+        (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n) ≫
+        splitEvenRootSubgroupCoordinateMap α R =
+      CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+          (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
+            (splitForm R (2 * n))) ≫
+        splitFormRootSubgroupCoordinateMap α R :=
+  CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+
+/-- The coordinate morphism of a root subgroup of `SO(q_{2n})` is surjective. -/
+theorem splitEvenRootSubgroupCoordinateMap_surjective :
+    Function.Surjective (splitEvenRootSubgroupCoordinateMap α R).hom :=
+  CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
+    ((splitFormRootSubgroupCoordinateMap_surjective α R).comp
+      (CommHopfAlgCat.quotientMapOfLe_surjective _ _))
+
+/-- **The root subgroup** `x_α : 𝔾ₐ → SO(q_{2n})`, as a morphism of affine group schemes over an
+arbitrary commutative ring. -/
+noncomputable def splitEvenRootSubgroup :
+    AdditiveGroup.groupScheme R ⟶ QuadraticOrthogonal.splitDicksonKernelGroupScheme R n :=
+  eqToHom (AdditiveGroup.groupScheme_def R) ≫
+    (hopfSpec (CommRingCat.of R)).map (splitEvenRootSubgroupCoordinateMap α R).op
+
+/-- The root subgroup is relative spectrum applied contravariantly to its coordinate morphism. -/
+theorem splitEvenRootSubgroup_def :
+    splitEvenRootSubgroup α R =
+      eqToHom (AdditiveGroup.groupScheme_def R) ≫
+        (hopfSpec (CommRingCat.of R)).map (splitEvenRootSubgroupCoordinateMap α R).op :=
+  (rfl)
+
+/-- **Each root subgroup is a closed subgroup scheme** of `SO(q_{2n})`. -/
+instance isClosedImmersion_splitEvenRootSubgroup :
+    IsClosedImmersion (splitEvenRootSubgroup α R).hom.hom.left := by
+  rw [splitEvenRootSubgroup_def]
+  exact (CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_iff
+    (AdditiveGroup.groupScheme_def R) _).mpr (splitEvenRootSubgroupCoordinateMap_surjective α R)
+
+/-- **The root subgroups of `SO(q_{2n})` and of `ker(det)` agree in `O(q_{2n})`.** -/
+theorem splitEvenRootSubgroup_comp_splitDicksonKernelInclusion :
+    splitEvenRootSubgroup α R ≫ QuadraticOrthogonal.splitDicksonKernelInclusion R n =
+      splitFormRootSubgroup α R ≫
+        CommHopfAlgCat.quotientSpecMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+          (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
+            (splitForm R (2 * n))) := by
+  rw [splitEvenRootSubgroup_def, splitFormRootSubgroup_def,
+    QuadraticOrthogonal.splitDicksonKernelInclusion_def, CommHopfAlgCat.kernelSpecι_def,
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecMapOfLe_def, Category.assoc,
+    Category.assoc, ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
+    mkQuotient_comp_splitEvenRootSubgroupCoordinateMap]
+
+end TauCeti.AntidiagonalSpecialOrthogonal

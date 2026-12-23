@@ -57,6 +57,9 @@ automorphism of the split even space and the same Dickson invariant.
 
 * `TauCeti.QuadraticOrthogonal.mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff`: a point
   of `O(q_{2n})` lies in `SO(q_{2n})` exactly when its Dickson invariant is `0`.
+* `TauCeti.QuadraticOrthogonal.splitEvenDickson_splitPointsMulEquiv_eq_zero_of_map`: a point of
+  `O(q_{2n})` whose matrix lifts to one preserving `q_{2n}` with determinant `1`, over a ring in
+  which `2` is regular, has Dickson invariant `0`.
 * `TauCeti.QuadraticOrthogonal.map_baseChangeHopfIdeal_splitDicksonKernelHopfIdeal`: the
   base-change isomorphism of `O(q_{2n})` carries the base change of the Hopf ideal of `SO(q_{2n})`
   over `R` onto the Hopf ideal of `SO(q_{2n})` over `S`.
@@ -179,6 +182,46 @@ theorem coe_splitDicksonKernelPointsMulEquiv
   -- The component isomorphism sends a quotient point to its image among the points of `O(q_{2n})`.
   exact congrArg _
     (congrArg Subtype.val (CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply _ _ _ p))
+
+/-- **Determinant one gives Dickson invariant `0` for matrices that lift to a ring in which `2` is
+regular.** If the matrix of a point `p` of `O(q_{2n})` with values in `A` is the image of a matrix
+over `S` that preserves `q_{2n}` and has determinant `1`, and multiplication by `2` is injective on
+`S`, then the Dickson invariant of `p` is `0`. The lift is needed: over `𝔽₂` the swap of the two
+coordinates preserves `q₂ = xy` and has determinant `1` and Dickson invariant `1`. -/
+theorem splitEvenDickson_splitPointsMulEquiv_eq_zero_of_map {S : Type v} [CommRing S] [Algebra S A]
+    (h2 : IsSMulRegular S (2 : S))
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+      (CommAlgCat.of R A))
+    {g : Matrix.GeneralLinearGroup (Fin (2 * n)) S}
+    (hg : g ∈ pointsSubgroup S (2 * n) (splitForm S (2 * n)) S)
+    (hdet : (g : Matrix (Fin (2 * n)) (Fin (2 * n)) S).det = 1)
+    (hp : (pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A p :
+        Matrix.GeneralLinearGroup (Fin (2 * n)) A) =
+      Matrix.GeneralLinearGroup.map (algebraMap S A) g) :
+    splitEvenDickson (splitPointsMulEquiv R n A p) = 0 := by
+  -- The point of `O(q_{2n})` over `S` with matrix `g`.
+  let r := (pointsMulEquiv S (2 * n) (splitForm S (2 * n)) S).symm ⟨g, hg⟩
+  have hr : (pointsMulEquiv S (2 * n) (splitForm S (2 * n)) S r :
+      Matrix.GeneralLinearGroup (Fin (2 * n)) S) = g :=
+    congrArg Subtype.val (MulEquiv.apply_symm_apply _ _)
+  have h0 : splitEvenDickson (splitPointsMulEquiv S n S r) = 0 := by
+    have h := det_eq_one_sub_two_mul_splitEvenDickson (splitPointsMulEquiv S n S r)
+    rw [← det_pointsMulEquiv_eq_det_splitPointsMulEquiv, hr, hdet] at h
+    refine h2 ?_
+    simp only [smul_eq_mul, mul_zero]
+    linear_combination h
+  rw [splitEvenDickson_of_splitEvenSpaceBaseChange (splitPointsMulEquiv S n S r) _ fun v ↦ ?_, h0,
+    map_zero]
+  -- Both automorphisms act by `g`, over `S` and over `A`.
+  obtain ⟨y, rfl⟩ := (splitFormIsometryEquiv S n).toLinearEquiv.surjective v
+  simp only [QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
+  rw [splitPointsMulEquiv_apply, splitPointsMulEquiv_apply, hr, hp,
+    splitEvenSpaceBaseChange_splitFormIsometryEquiv,
+    splitEvenSpaceBaseChange_splitFormIsometryEquiv, QuadraticMap.IsometryEquiv.symm_apply_apply,
+    QuadraticMap.IsometryEquiv.symm_apply_apply]
+  congr 1
+  funext i
+  exact RingHom.map_mulVec (algebraMap S A) _ y i
 
 end Points
 
