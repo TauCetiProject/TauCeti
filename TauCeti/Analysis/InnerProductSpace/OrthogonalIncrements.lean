@@ -15,15 +15,15 @@ import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 
 A path `x : ι → H` in a real inner product space, indexed by a preorder, *has orthogonal
 increments* if `x b - x a` and `x c - x b` are orthogonal for all `a ≤ b ≤ c`. The increments over
-any two intervals with disjoint interiors are then orthogonal, and the inner product of the
-increments over two arbitrary intervals is the squared norm of the increment over their
-intersection.
+`(a, b]` and `(c, d]` are then orthogonal when `b ≤ c`. If the index is linearly ordered, the inner
+product of the increments over any two intervals `(a, b]` and `(c, d]` is the squared norm of the
+increment over their intersection.
 
 Orthogonality of the increments amounts to the additivity of their squared norms: a path has
 orthogonal increments exactly when `‖x c - x a‖² = ‖x b - x a‖² + ‖x c - x b‖²` for `a ≤ b ≤ c`. In
-particular, if `μ` is a measure on `ι` such that `‖x b - x a‖² = μ (a, b]` for all `a ≤ b`, then `x`
-has orthogonal increments, and the inner product of two increments is the measure of the
-intersection of the two intervals.
+particular, if `ι` is linearly ordered with measurable intervals and `μ` is a measure on `ι` such
+that `‖x b - x a‖² = μ (a, b]` for all `a ≤ b`, then `x` has orthogonal increments, and the inner
+product of two increments is the measure of the intersection of the two intervals.
 
 ## Main definitions
 
@@ -32,6 +32,7 @@ intersection of the two intervals.
 
 ## Main statements
 
+* `TauCeti.hasOrthogonalIncrements_iff`: the defining condition.
 * `TauCeti.hasOrthogonalIncrements_iff_norm_sub_sq`: orthogonality of the increments is additivity
   of their squared norms.
 * `TauCeti.HasOrthogonalIncrements.inner_sub_sub`: the inner product of two increments.
@@ -40,6 +41,8 @@ intersection of the two intervals.
   given by a measure.
 * `TauCeti.norm_sum_bilin_sub_sq_eq_integral`: in that case, summing increments with coefficients is
   an isometry from step functions for the `L²(μ)` norm.
+* `TauCeti.inner_lsmul_lsmul`: scalar multiplication multiplies inner products, so that the isometry
+  applies to scalar coefficients.
 
 ## References
 
@@ -65,6 +68,12 @@ def HasOrthogonalIncrements (x : ι → H) : Prop :=
   ∀ ⦃a b c⦄, a ≤ b → b ≤ c → ⟪x b - x a, x c - x b⟫_ℝ = 0
 
 variable {x : ι → H} {a b c d : ι}
+
+/-- A path has orthogonal increments if and only if `x b - x a` and `x c - x b` are orthogonal for
+all `a ≤ b ≤ c`. -/
+theorem hasOrthogonalIncrements_iff :
+    HasOrthogonalIncrements x ↔ ∀ ⦃a b c⦄, a ≤ b → b ≤ c → ⟪x b - x a, x c - x b⟫_ℝ = 0 :=
+  (Iff.rfl)
 
 /-- Orthogonality of the increments is additivity of their squared norms. -/
 theorem hasOrthogonalIncrements_iff_norm_sub_sq :
@@ -223,5 +232,14 @@ theorem norm_sum_bilin_sub_sq_eq_integral (h : ∀ a b, a ≤ b → ‖x b - x a
     integral_indicator_const _ (measurableSet_Ioc.inter measurableSet_Ioc), smul_eq_mul, mul_comm]
 
 end Measure
+
+/-- Scalar multiplication, as a bilinear map, multiplies inner products. -/
+theorem inner_lsmul_lsmul {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (r r' : 𝕜) (y y' : F) :
+    ⟪ContinuousLinearMap.lsmul 𝕜 𝕜 r y, ContinuousLinearMap.lsmul 𝕜 𝕜 r' y'⟫_𝕜 =
+      ⟪r, r'⟫_𝕜 * ⟪y, y'⟫_𝕜 := by
+  simp only [ContinuousLinearMap.lsmul_apply, inner_smul_left, inner_smul_right,
+    RCLike.inner_apply]
+  ring
 
 end TauCeti

@@ -104,13 +104,14 @@ theorem harmonicMeasure_apply {s : Set ℝ≥0} (hs : MeasurableSet s) :
   by_cases h : ((n : ℝ≥0) + 1)⁻¹ ∈ s <;> simp [Measure.dirac_apply' _ hs, h]
 
 /-- The total mass of the measure is `π² / 6`. -/
+@[simp]
 theorem harmonicMeasure_univ : harmonicMeasure univ = ENNReal.ofReal (π ^ 2 / 6) := by
   rw [harmonicMeasure_apply .univ, ← hasSum_one_div_add_one_sq.tsum_eq,
     ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hasSum_one_div_add_one_sq.summable]
   simp
 
 instance : IsFiniteMeasure harmonicMeasure :=
-  ⟨by simp [harmonicMeasure_univ]⟩
+  ⟨by simp⟩
 
 /-- The squared norms of the increments of the path are given by a measure. -/
 theorem enorm_harmonicPath_sub_sq (a b : ℝ≥0) (hab : a ≤ b) :
@@ -128,8 +129,8 @@ theorem hasOrthogonalIncrements_harmonicPath : HasOrthogonalIncrements harmonicP
 
 /-- The path is càdlàg. -/
 theorem isCadlag_harmonicPath : IsCadlag harmonicPath := by
-  refine isCadlag_of_norm_sub_sq_le (g := fun t ↦ harmonicMeasure.real (Iic t))
-    (fun a b hab ↦ measureReal_mono (Iic_subset_Iic.2 hab)) (fun t ↦ ?_) fun a b hab ↦ ?_
+  refine isCadlag_of_norm_sub_sq_le (g := fun t ↦ harmonicMeasure.real (Iic t)) (fun t ↦ ?_)
+    fun a b hab ↦ ?_
   · refine (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp ?_
     exact tendsto_measure_Iic_nhdsGT ⟨t + 1, lt_add_one t, measure_ne_top _ _⟩
   · rw [norm_sub_sq_eq_measureReal enorm_harmonicPath_sub_sq hab, ← Iic_union_Ioc_eq_Iic hab,
@@ -139,12 +140,12 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ℝ≥0 mΩ}
 
 /-- **The elementary integrals of the real integrands are bounded**: for a real simple process `V`
 bounded by `C`, `‖(V ● x) t ω‖² ≤ C² π² / 6`. -/
-theorem norm_integral_harmonicPath_sq_le (V : SimpleProcess ℝ 𝓕) {C : ℝ} (hC : 0 ≤ C)
+theorem norm_integral_harmonicPath_sq_le (V : SimpleProcess ℝ 𝓕) {C : ℝ}
     (hV : ∀ t ω, ‖V t ω‖ ≤ C) (t : ℝ≥0) (ω : Ω) :
     ‖(V ●[ContinuousLinearMap.lsmul ℝ ℝ] fun t _ ↦ harmonicPath t) t ω‖ ^ 2 ≤
       C ^ 2 * (π ^ 2 / 6) := by
   have h := V.norm_integral_lsmul_le (X := fun t _ ↦ harmonicPath t) (ω := ω)
-    enorm_harmonicPath_sub_sq hC (t := t) fun s _ ↦ hV s ω
+    enorm_harmonicPath_sub_sq (t := t) fun s _ ↦ hV s ω
   refine (pow_le_pow_left₀ (norm_nonneg _) h 2).trans ?_
   rw [mul_pow, norm_sub_sq_eq_measureReal enorm_harmonicPath_sub_sq bot_le]
   gcongr

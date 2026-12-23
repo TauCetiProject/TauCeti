@@ -24,8 +24,9 @@ This is a pathwise identity, with no expectation. If `μ` is the Stieltjes measu
 function `A`, it bounds the elementary integrals of real integrands by an integral against `dA`,
 even when the paths of `X` have infinite variation. The identity holds more generally for integrands
 with values in an inner product space `E` paired with `X` by a bilinear map `B` such that
-`⟪B e x, B e' x'⟫ = ⟪e, e'⟫ ⟪x, x'⟫`, such as a tensor product. It has no analogue for the
-integrands with values in the dual of `H` paired by evaluation.
+`⟪B e x, B e' x'⟫ = ⟪e, e'⟫ ⟪x, x'⟫`, such as a tensor product. When `H` is
+infinite-dimensional, there is in general no such control for the integrands with values in the dual
+of `H` paired by evaluation: see `TauCeti.harmonicPath`.
 
 ## Main statements
 
@@ -105,13 +106,16 @@ theorem enorm_integral_sq_eq_setLIntegral (V : SimpleProcess E 𝓕)
   rw [← V.norm_integral_sq_eq_setIntegral hB hX t] at h
   simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using h
 
-/-- Along a path with orthogonal increments, the elementary integral at time `t` of a simple process
-bounded by `C`, for a bilinear map which multiplies inner products, has norm at most
-`C ‖X t ω - X ⊥ ω‖`. -/
+/-- If `‖X b ω - X a ω‖² = μ (a, b]` for `a ≤ b`, and `B` multiplies inner products, then the
+elementary integral for `B` at time `t` of a simple process bounded by `C` on `(⊥, t]` has norm at
+most `C ‖X t ω - X ⊥ ω‖`. -/
 theorem norm_integral_le_mul_norm_sub (V : SimpleProcess E 𝓕)
     (hB : ∀ e e' x x', ⟪B e x, B e' x'⟫_ℝ = ⟪e, e'⟫_ℝ * ⟪x, x'⟫_ℝ)
-    (hX : ∀ a b, a ≤ b → ‖X b ω - X a ω‖ₑ ^ 2 = μ (Ioc a b)) {C : ℝ} (hC : 0 ≤ C) {t : ι}
+    (hX : ∀ a b, a ≤ b → ‖X b ω - X a ω‖ₑ ^ 2 = μ (Ioc a b)) {C : ℝ} {t : ι}
     (hV : ∀ s ∈ Ioc ⊥ t, ‖V s ω‖ ≤ C) : ‖(V ●[B] X) t ω‖ ≤ C * ‖X t ω - X ⊥ ω‖ := by
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · simp [integral_bot]
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hV t ⟨bot_lt_iff_ne_bot.2 ht, le_rfl⟩)
   refine le_of_sq_le_sq ?_ (by positivity)
   have hμ := measure_Ioc_ne_top_of_enorm_sub_sq_eq (x := (X · ω)) hX ⊥ t
   rw [V.norm_integral_sq_eq_setIntegral hB hX t, mul_pow,
@@ -123,14 +127,6 @@ theorem norm_integral_le_mul_norm_sub (V : SimpleProcess E 𝓕)
 
 /-! ### Real integrands -/
 
-/-- Scalar multiplication multiplies inner products. -/
-private theorem inner_lsmul_lsmul (r r' : ℝ) (x x' : H) :
-    ⟪ContinuousLinearMap.lsmul ℝ ℝ r x, ContinuousLinearMap.lsmul ℝ ℝ r' x'⟫_ℝ =
-      ⟪r, r'⟫_ℝ * ⟪x, x'⟫_ℝ := by
-  simp only [ContinuousLinearMap.lsmul_apply, real_inner_smul_left, real_inner_smul_right,
-    RCLike.inner_apply, conj_trivial]
-  ring
-
 /-- **Isometry for real integrands.** If `‖X b ω - X a ω‖² = μ (a, b]` for `a ≤ b`, then
 `‖(V ● X) t ω‖² = ∫_{(⊥, t]} V_s(ω)² dμ(s)` for every real simple process `V`. -/
 theorem enorm_integral_lsmul_sq_eq_setLIntegral (V : SimpleProcess ℝ 𝓕)
@@ -138,12 +134,12 @@ theorem enorm_integral_lsmul_sq_eq_setLIntegral (V : SimpleProcess ℝ 𝓕)
     ‖(V ●[ContinuousLinearMap.lsmul ℝ ℝ] X) t ω‖ₑ ^ 2 = ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂μ :=
   V.enorm_integral_sq_eq_setLIntegral inner_lsmul_lsmul hX t
 
-/-- Along a path with orthogonal increments, the elementary integral at time `t` of a real simple
-process bounded by `C` has norm at most `C ‖X t ω - X ⊥ ω‖`. -/
+/-- If `‖X b ω - X a ω‖² = μ (a, b]` for `a ≤ b`, then the elementary integral at time `t` of a real
+simple process bounded by `C` on `(⊥, t]` has norm at most `C ‖X t ω - X ⊥ ω‖`. -/
 theorem norm_integral_lsmul_le (V : SimpleProcess ℝ 𝓕)
-    (hX : ∀ a b, a ≤ b → ‖X b ω - X a ω‖ₑ ^ 2 = μ (Ioc a b)) {C : ℝ} (hC : 0 ≤ C) {t : ι}
+    (hX : ∀ a b, a ≤ b → ‖X b ω - X a ω‖ₑ ^ 2 = μ (Ioc a b)) {C : ℝ} {t : ι}
     (hV : ∀ s ∈ Ioc ⊥ t, ‖V s ω‖ ≤ C) :
     ‖(V ●[ContinuousLinearMap.lsmul ℝ ℝ] X) t ω‖ ≤ C * ‖X t ω - X ⊥ ω‖ :=
-  V.norm_integral_le_mul_norm_sub inner_lsmul_lsmul hX hC hV
+  V.norm_integral_le_mul_norm_sub inner_lsmul_lsmul hX hV
 
 end TauCeti.SimpleProcess
