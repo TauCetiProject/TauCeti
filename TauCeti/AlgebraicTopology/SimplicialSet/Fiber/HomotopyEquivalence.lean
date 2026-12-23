@@ -117,25 +117,20 @@ theorem isHomotopyEquivalenceOver_of_section {T : SSet.{u}} (i : X ⟶ T) (a : T
 
 open modelCategoryQuillen in
 /-- A weak homotopy equivalence over `S` between Kan complexes whose maps to `S` are Kan fibrations
-is a homotopy equivalence over `S`. As in `RightFibration/Whitehead.lean`, the graph of the map is
-factored to give a span of trivial fibrations. -/
+is a homotopy equivalence over `S`. -/
 theorem isHomotopyEquivalenceOver_of_isWeakHomotopyEquivalence [KanComplex X] [KanComplex Y]
     [Fibration p] [Fibration q] [IsWeakHomotopyEquivalence f] (hf : f ≫ q = p) :
     IsHomotopyEquivalenceOver p q f := by
-  -- Factor the graph of `f` as an anodyne extension followed by a Kan fibration. Both projections
-  -- are Kan fibrations, and weak homotopy equivalences by two out of three.
+  -- Factor the graph of `f` as an anodyne extension followed by a Kan fibration, as in
+  -- `RightFibration/Whitehead.lean`. Both projections are trivial fibrations.
   obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := exists_graph_factorization_of_wfs
     anodyneExtensions (fibrations SSet.{u}) (mem_fibrations p) (mem_fibrations q) hf
     fun a ha i hi hia ↦ by
       have : Fibration a := ⟨ha⟩
-      have := hi.isWeakHomotopyEquivalence
-      have : IsWeakHomotopyEquivalence (i ≫ a) := by rw [hia]; infer_instance
-      exact (rlp_monomorphisms_iff_isWeakHomotopyEquivalence a).2 (.of_precomp i a)
+      exact rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hia
   have : Fibration b := ⟨hb⟩
-  have := hi.isWeakHomotopyEquivalence
-  have : IsWeakHomotopyEquivalence (i ≫ b) := by rwa [hib]
   exact isHomotopyEquivalenceOver_of_section i a b hia hib w ha
-    ((rlp_monomorphisms_iff_isWeakHomotopyEquivalence b).2 (.of_precomp i b))
+    (rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hib)
 
 /-- For a common replacement whose first leg is trivial, weak equivalence on
 the fibres of `f` passes to the other leg. -/

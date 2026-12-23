@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.CategoryTheory.Comma.Over.LiftingProperty
 import TauCeti.CategoryTheory.Comma.Presheaf.Pullback
@@ -139,17 +140,17 @@ theorem leftAnodyneExtensions.of_isPullback {i : A ⟶ B} {i' : X ⟶ Y} {t : X 
   rw [← rightAnodyneExtensions_opFunctor_map_iff] at hi ⊢
   exact hi.of_isPullback (sq.map opFunctor)
 
-open modelCategoryQuillen in
+open modelCategoryQuillen HomotopicalAlgebra in
 /-- The pullback of an anodyne extension along a Kan fibration is an anodyne extension. -/
 theorem anodyneExtensions.of_isPullback {i : A ⟶ B} {i' : X ⟶ Y} {t : X ⟶ A} {y : Y ⟶ B}
-    [HomotopicalAlgebra.Fibration y] (sq : IsPullback t i' i y) (hi : anodyneExtensions i) :
+    [Fibration y] (sq : IsPullback t i' i y) (hi : anodyneExtensions i) :
     anodyneExtensions i' := by
   have : (Over.pullback y ⋙ Over.forget Y).IsLeftAdjoint :=
     Over.isLeftAdjoint_pullback_comp_forget.{u} y
   rw [anodyneExtensions_eq_llp_rlp] at hi ⊢
   refine llp_of_isPullback (I := J.{u}) (fun P Q P' Q' j j' p q z b hj sq₁ sq₂ ↦ ?_) hi sq
-  have : HomotopicalAlgebra.Fibration q :=
-    (fibration_iff q).2 (J.rlp.of_isPullback sq₂.flip ((fibration_iff y).1 ‹_›))
+  have : Fibration q :=
+    ⟨(fibrations SSet.{u}).of_isPullback sq₂.flip (mem_fibrations y)⟩
   rw [← anodyneExtensions_eq_llp_rlp]
   simp only [J, iSup_iff] at hj
   obtain ⟨n, ⟨k⟩⟩ := hj

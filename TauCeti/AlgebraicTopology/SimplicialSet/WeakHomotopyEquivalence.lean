@@ -188,8 +188,7 @@ lemma nonempty [IsWeakHomotopyEquivalence f] [Y.Nonempty] : X.Nonempty := by
   obtain ⟨y⟩ := ‹Y.Nonempty›
   exact (h.app _ y).elim
 
-/-- A weak homotopy equivalence induces a bijection on connected components, as maps into a discrete
-simplicial set detect. -/
+/-- A weak homotopy equivalence induces a bijection on connected components. -/
 lemma bijective_mapπ₀ [IsWeakHomotopyEquivalence f] : Function.Bijective (mapπ₀ f) := by
   -- Maps from `K` to the discrete simplicial set on `ι` are functions `π₀ K → ι`, compatibly with
   -- precomposition, and homotopic maps give the same function.
@@ -340,13 +339,15 @@ lemma isWeaklyContractible_iff_isWeakHomotopyEquivalence {K : SSet.{u}} (p : K �
       obtain ⟨H'⟩ := H'.nonempty_symm
       exact H'.nonempty_trans H
     -- Transposing this homotopy across the braiding `K ⊗ M ≅ M ⊗ K` gives the required homotopy.
-    have H' := (H.uncurry.precomp (β_ K M).hom).curry
-    have h₁ : curry ((β_ K M).hom ≫ uncurry E) = 𝟙 M := by
-      rw [uncurry_curry, SymmetricCategory.symmetry_assoc, ← uncurry_id_eq_ev, curry_uncurry]
-    have h₂ : curry ((β_ K M).hom ≫ uncurry (const x ≫ E)) = evalAt x Z ≫ constMaps K Z := by
+    have H' := H.ihomSwap
+    have h₁ : ihomSwapEquiv M K Z E = 𝟙 M := by
+      rw [ihomSwapEquiv_apply, uncurry_curry,
+        SymmetricCategory.symmetry_assoc, ← uncurry_id_eq_ev, curry_uncurry]
+    have h₂ : ihomSwapEquiv M K Z (const x ≫ E) = evalAt x Z ≫ constMaps K Z := by
       have hs : (β_ K M).hom ≫ M ◁ const x ≫ (β_ M K).hom = snd K M ≫ lift (const x) (𝟙 M) := by
         ext : 1 <;> simp
-      rw [evalAt_constMaps, uncurry_natural_left, uncurry_curry, evalAt_eq, reassoc_of% hs]
+      rw [ihomSwapEquiv_apply, evalAt_constMaps, uncurry_natural_left, uncurry_curry, evalAt_eq,
+        reassoc_of% hs]
     rw [h₁, h₂] at H'
     exact ⟨H'⟩
 

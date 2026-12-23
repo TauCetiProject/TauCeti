@@ -57,10 +57,8 @@ theorem isWeakHomotopyEquivalence_fst_of_isPullback (sq : IsPullback fst snd p w
   -- Factor `w` as an anodyne extension followed by a Kan fibration, which is a trivial fibration.
   let d := factorizationData anodyneExtensions (fibrations SSet.{u}) w
   have : Fibration d.p := (fibration_iff _).2 d.hp
-  have : KanComplex d.Z := isFibrant_of_fibration d.p
   have := d.hi.isWeakHomotopyEquivalence
-  have : IsWeakHomotopyEquivalence (d.i ≫ d.p) := by rwa [d.fac]
-  have hd := (rlp_monomorphisms_iff_isWeakHomotopyEquivalence d.p).2 (.of_precomp d.i d.p)
+  have hd := rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp this d.fac
   -- Its base change along `p` is a trivial fibration, and that of the extension is anodyne.
   have sq₁ := IsPullback.of_hasPullback p d.p
   have sq₂ := IsPullback.of_right' (by rwa [d.fac] : IsPullback fst snd p (d.i ≫ d.p)) sq₁

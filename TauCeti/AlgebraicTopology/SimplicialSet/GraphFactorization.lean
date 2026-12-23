@@ -11,10 +11,12 @@ public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 /-!
 # Factoring the graph of a map of simplicial sets over a base
 
-Let `f : X ⟶ Y` be a map over `S`. Factoring its graph `X ⟶ X ×_S Y` by a weak factorization system
-gives a common replacement `T` of `X` and `Y` over `S`, whose first projection `T ⟶ X` is a trivial
-fibration with a section recovering `f` (`SSet.HasGraphFactorization`,
-`SSet.exists_graph_factorization_of_wfs`).
+Let `f : X ⟶ Y` be a map over `S`, and let `W` and `F` be two classes of maps such that every map
+factors as a map in `W` followed by one in `F`. Suppose that `F` contains `X ⟶ S` and `Y ⟶ S` and
+is stable under base change and composition, and that every map to `X` in `F` with a section in `W`
+is a trivial fibration. Then factoring the graph `X ⟶ X ×_S Y` of `f` gives a common replacement
+`T` of `X` and `Y` over `S`, whose first projection `T ⟶ X` is a trivial fibration with a section
+recovering `f` (`SSet.HasGraphFactorization`, `SSet.exists_graph_factorization_of_wfs`).
 
 This is used for the right and the left anodyne extensions in
 `TauCeti/AlgebraicTopology/Quasicategory/RightFibration/Whitehead.lean`, and for the anodyne

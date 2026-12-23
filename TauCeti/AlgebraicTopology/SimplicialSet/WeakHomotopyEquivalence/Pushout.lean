@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
-import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Pullback
 import TauCeti.CategoryTheory.Monoidal.Closed.Pushout
@@ -24,13 +23,18 @@ nor any finiteness or Kan condition on the simplicial sets which are glued.
   homotopy equivalences induces a weak homotopy equivalence of the pushouts.
 * `SSet.isWeakHomotopyEquivalence_inl_of_isPushout`, **left properness**: weak homotopy
   equivalences are stable under cobase change along monomorphisms.
-* `SSet.isWeakHomotopyEquivalence_of_sup_eq_top`: a map is a weak homotopy equivalence when its
-  restrictions to two subcomplexes covering the source, and to their intersection, are. This is the
-  form used in inductions over the simplices of a simplicial set.
+* `SSet.isWeakHomotopyEquivalence_of_sup_eq_top`: let a map send two subcomplexes `A` and `B`
+  covering the source into two subcomplexes `A'` and `B'` covering the target. If its restrictions
+  `A ⟶ A'`, `B ⟶ B'` and `A ⊓ B ⟶ A' ⊓ B'` are weak homotopy equivalences, then so is the map.
+  This is the form used in inductions over the simplices of a simplicial set.
 * `SSet.isWeaklyContractible_of_sup_eq_top`: a simplicial set covered by two weakly contractible
   subcomplexes with weakly contractible intersection is weakly contractible.
-* `SSet.not_isWeakHomotopyEquivalence_of_isPushout_boundary_one`: the simplicial circle is not
-  weakly contractible, so that the gluing lemma fails without the monomorphisms.
+
+The gluing lemma fails without the assumption that the leg `A' ⟶ B'` of the target span is a
+monomorphism. Indeed, the three components of the map from the span `Δ[1] ⟵ ∂Δ[1] ⟶ Δ[0]` to the
+span `Δ[0] ⟵ ∂Δ[1] ⟶ Δ[0]` are weak homotopy equivalences, but the pushout of the first span is the
+simplicial circle, which is not weakly contractible
+(`SSet.not_isWeaklyContractible_of_isPushout_boundary_one`), and that of the second is `Δ[0]`.
 
 For a Kan complex `Z`, the functor `Fun(-, Z)` sends pushout squares to pullback squares,
 monomorphisms to Kan fibrations and weak homotopy equivalences to weak homotopy equivalences
@@ -123,40 +127,5 @@ theorem isWeaklyContractible_of_sup_eq_top {A B : X.Subcomplex} (h : A ⊔ B = �
     (stdSimplex.isTerminalObj₀.hom_ext _ _)
 
 end Subcomplex
-
-/-- The simplicial circle, which is the pushout `S` of `Δ[1] ⟵ ∂Δ[1] ⟶ Δ[0]`, is not weakly
-contractible: the map to the nerve of the group `ℤ` sending its edge to `1` is not homotopic to a
-constant map.
-
-So the gluing lemma `SSet.isWeakHomotopyEquivalence_of_isPushout_of_isPushout` fails without the
-assumption that `A' ⟶ B'` is a monomorphism. The proof adapts that of
-`SSet.not_isWeaklyContractible_boundary_two`. Indeed, the three components of the map from the span
-`Δ[1] ⟵ ∂Δ[1] ⟶ Δ[0]` to the span `Δ[0] ⟵ ∂Δ[1] ⟶ Δ[0]`, whose pushout is `Δ[0]`, are weak
-homotopy equivalences. -/
-theorem not_isWeakHomotopyEquivalence_of_isPushout_boundary_one {S : SSet.{u}} {l : Δ[1] ⟶ S}
-    {r : Δ[0] ⟶ S} {t : (∂Δ[1] : SSet.{u}) ⟶ Δ[0]} (sq : IsPushout ∂Δ[1].ι t l r) (p : S ⟶ Δ[0]) :
-    ¬ IsWeakHomotopyEquivalence p := by
-  rw [← isWeaklyContractible_iff_isWeakHomotopyEquivalence]
-  intro _
-  let G := Multiplicative (ULift.{u} ℤ)
-  let g : G := Multiplicative.ofAdd (ULift.up 1)
-  let N : SSet.{u} := nerve (SingleObj G)
-  have hN (x y : N _⦋0⦌) : x = y := ComposableArrows.ext₀ (Subsingleton.elim _ _)
-  let γ : N _⦋1⦌ := (nerve.edgeMk (C := SingleObj G) (x := SingleObj.star G)
-    (y := SingleObj.star G) g).edge
-  -- The map from `S` sending its edge to `g`.
-  let φ : S ⟶ N := sq.desc (yonedaEquiv.symm γ) (const (N.δ 0 γ))
-    (boundary.hom_ext fun _ ↦ yonedaEquiv.injective (hN _ _))
-  obtain ⟨z, ⟨H⟩⟩ := IsWeaklyContractible.exists_homotopy_const φ
-  -- Both ends of the edge of `S` are its vertex, so a homotopy forces its value `g` to be `1`.
-  have hδ (i : Fin 2) : S.δ i (yonedaEquiv l) = yonedaEquiv r := by
-    have ht : boundary.ι i ≫ t = 𝟙 _ := stdSimplex.isTerminalObj₀.hom_ext _ _
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← boundary.ι_ι, Category.assoc, sq.w]
-    simp [reassoc_of% ht]
-  have hφ : φ.app _ (yonedaEquiv l) = γ := by
-    rw [← yonedaEquiv_comp, sq.inl_desc, Equiv.apply_symm_apply]
-  have h := nerve.edgeElem_homotopy H (yonedaEquiv l)
-  rw [hδ, hδ, nerve.edgeElem_const_app, mul_one, hφ] at h
-  exact absurd (mul_eq_right.1 h.symm : g = 1) (by decide)
 
 end SSet
