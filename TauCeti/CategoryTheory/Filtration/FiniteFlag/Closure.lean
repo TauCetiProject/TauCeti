@@ -20,7 +20,10 @@ themselves admit such flags can be refined to a single flag with factors in `P`.
 Binary biproducts are split extensions in every exact structure. Together with the empty flag,
 this gives closure under finite coproducts of objects admitting finite flags with factors in `P`.
 
-In an abelian category, if every subobject of an object with `P` has a finite flag with factors in
+In an abelian category, every class that contains zero and `P` and is closed under extensions
+contains the objects with such flags (`hasFiniteFlag_le_of_isClosedUnderExtensions`).
+
+If every subobject of an object with `P` in an abelian category has a finite flag with factors in
 `P`, then so does every subobject of an object with such a flag (`hasFiniteFlag_of_mono`), and the
 same holds for quotients (`hasFiniteFlag_of_epi`). A simple object with a finite flag with factors
 in `P` has `P`, if `P` is closed under isomorphisms (`hasFiniteFlag.prop_of_simple`).
@@ -206,6 +209,13 @@ lemma hasFiniteFlag_le [Q.ContainsZero] (hQ : E.IsExtensionClosed Q) (h : P ≤ 
   intro X hX
   exact hX.induction_on (motive := Q) Q.prop_of_isZero
     (fun hS h₁ h₃ ↦ hQ.prop_X₂ hS h₁ (h _ h₃))
+
+/-- In an abelian category, a class that contains zero, is closed under extensions and contains the
+objects with `P` contains every object with a finite flag with factors in `P`. -/
+theorem hasFiniteFlag_le_of_isClosedUnderExtensions {A : Type*} [Category* A] [Abelian A]
+    {P Q : ObjectProperty A} [Q.ContainsZero] [Q.IsClosedUnderExtensions] (h : P ≤ Q) :
+    (abelian A).hasFiniteFlag P ≤ Q :=
+  hasFiniteFlag_le ((isExtensionClosed_abelian_iff Q).mpr inferInstance) h
 
 /-- Finite flags generate the least extension-closed class containing zero and `P`. -/
 lemma hasFiniteFlag_le_iff [Q.ContainsZero] (hQ : E.IsExtensionClosed Q) :
