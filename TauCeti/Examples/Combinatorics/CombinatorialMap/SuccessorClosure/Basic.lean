@@ -33,17 +33,6 @@ open CombinatorialMap
 
 /-! ### General facts -/
 
-/-- A face that runs through the darts `a`, `b`, `c`, `d` in this order and then returns to `a` has
-degree `4` if `a ≠ c`. If `a = c`, its degree is `1` or `2`. -/
-theorem faceDegree_eq_four {D : Type*} (M : CombinatorialMap D) {a b c d : D}
-    (hab : M.facePerm a = b) (hbc : M.facePerm b = c) (hcd : M.facePerm c = d)
-    (hda : M.facePerm d = a) (hac : a ≠ c) : M.faceDegree a = 4 := by
-  have h2 : M.facePerm^[2] a = c := by rw [iterate_succ_apply, iterate_one, hab, hbc]
-  have h4 : M.facePerm^[4] a = a := by
-    rw [iterate_add_apply M.facePerm 2 2, h2, iterate_succ_apply, iterate_one, hcd, hda]
-  rw [faceDegree_def]
-  exact minimalPeriod_eq_prime_pow (p := 2) (k := 1) (fun h ↦ hac (h.eq.symm.trans h2)) h4
-
 /-- Let all the corners of a map with a single face be active, the contour being the cyclic rotation
 of `Fin n` with `n > 0`. Then the closure is connected, so it has a face and `V - E + F ≤ 2`. -/
 theorem isConnected_closureMap_univ_of_finRotate {n : ℕ} (hn : n ≠ 0)
@@ -57,8 +46,7 @@ theorem isConnected_closureMap_univ_of_finRotate {n : ℕ} (hn : n ≠ 0)
   have hconn : C.IsConnected := isConnected_closureMap _ ⟨⟨0, Nat.pos_of_ne_zero hn⟩, mem_univ _⟩
     fun _ _ _ _ ↦ Subsingleton.elim _ _
   refine ⟨hconn, ?_, ?_⟩
-  · rw [faceCount_def]
-    exact have := hconn.nonempty; C.facePerm.orbitCount_pos
+  · exact have := hconn.nonempty; C.faceCount_pos
   · rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
     exact hconn.eulerChar_le_two
 
@@ -79,17 +67,6 @@ theorem closureMap_σ_false_of_two_steps {n : ℕ} {M : CombinatorialMap (Fin n)
   · exact h
   · obtain rfl : k = 1 := by omega
     exact hne hx.2
-
-/-- Let all the corners be active. If exactly one arc arrives in the corner `σ d`, that of `i`, then
-`(d, true)`, `(i, false)`, `(σ d, true)` are consecutive at their vertex. -/
-theorem closureMap_σ_of_unique_arrival {D : Type*} [Finite D] {M : CombinatorialMap D} {ℓ : D → ℤ}
-    {d i : D} (h : ∀ i', M.closureSucc ℓ univ i' = some (M.σ d) ↔ i' = i) :
-    let C := M.closureMap ℓ univ (mapsTo_univ _ _)
-    C.σ (⟨d, mem_univ d⟩, true) = (⟨i, mem_univ i⟩, false) ∧
-      C.σ (⟨i, mem_univ i⟩, false) = (⟨M.σ d, mem_univ _⟩, true) := by
-  have hi := (h i).2 rfl
-  exact ⟨(closureMap_σ_true_eq_false_iff _).2 ⟨hi, fun i' _ hi' ↦ ((h i').1 hi' ▸ le_rfl)⟩,
-    (closureMap_σ_false_eq_true_iff _ hi).2 ⟨rfl, fun i' _ hi' ↦ ((h i').1 hi' ▸ le_rfl)⟩⟩
 
 /-! ### One edge -/
 
@@ -147,20 +124,27 @@ example : edgeClosure.IsPlanar ∧ edgeClosure.faceCount = 1 := by
   exact ⟨⟨hconn, by omega⟩, by omega⟩
 
 example : edgeClosure.faceDegree (⟨0, mem_univ _⟩, true) = 4 := by
-  have harrive := closureMap_σ_of_unique_arrival (M := edgeTree) (ℓ := edgeLabel) (d := 0) (i := 1)
+  have hφ (d : Fin 2) (b : Bool) : edgeClosure.facePerm (⟨d, mem_univ d⟩, b) =
+      edgeClosure.σ (⟨d, mem_univ d⟩, !b) := by
+    rw [facePerm_apply, edgeClosure, closureMap_α_apply]
+  have harrive := closureMap_σ_of_unique_arrival (M := edgeTree) (ℓ := edgeLabel)
+    (mapsTo_univ _ _) (d := ⟨0, mem_univ _⟩) (i := ⟨1, mem_univ _⟩)
     (by simp only [closureSucc_edgeTree]; decide)
-  refine faceDegree_eq_four edgeClosure (b := (⟨0, mem_univ _⟩, false))
-    (c := (⟨1, mem_univ _⟩, false))
-    (d := (⟨1, mem_univ _⟩, true)) ?_ ?_ ?_ ?_ (by simp) <;>
-    rw [edgeClosure, facePerm_apply, closureMap_α_apply]
-  · exact closureMap_σ_false_of_two_steps facePerm_edgeTree (closureSucc_edgeTree 0)
+  have h₀ : edgeClosure.facePerm (⟨0, mem_univ _⟩, true) = (⟨0, mem_univ _⟩, false) :=
+    (hφ 0 true).trans <| closureMap_σ_false_of_two_steps facePerm_edgeTree (closureSucc_edgeTree 0)
       (closureSucc_edgeTree 0) (by decide) (by rw [closureSucc_edgeTree]; decide)
-  · exact harrive.1
-  · refine (closureMap_σ_true_eq_true_iff _).2 ⟨rfl, fun i _ ↦ ?_⟩
+  have h₁ : edgeClosure.facePerm (⟨0, mem_univ _⟩, false) = (⟨1, mem_univ _⟩, false) :=
+    (hφ 0 false).trans harrive.1
+  have h₂ : edgeClosure.facePerm (⟨1, mem_univ _⟩, false) = (⟨1, mem_univ _⟩, true) := by
+    refine (hφ 1 false).trans ((closureMap_σ_true_eq_true_iff _).2 ⟨rfl, fun i _ ↦ ?_⟩)
     rw [closureSucc_edgeTree]
     revert i
     decide
-  · exact harrive.2
+  have h₃ : edgeClosure.facePerm (⟨1, mem_univ _⟩, true) = (⟨0, mem_univ _⟩, true) :=
+    (hφ 1 true).trans harrive.2
+  rw [faceDegree_eq_four_iff]
+  simp only [iterate_succ_apply, iterate_zero_apply, h₀, h₁, h₂, h₃]
+  simp
 
 /-! ### The cherry -/
 
@@ -202,6 +186,11 @@ noncomputable def cherryClosure : CombinatorialMap (↥(univ : Set (Fin 4)) × B
 def cherryDart (d : Fin 4) (b : Bool) : ↥(univ : Set (Fin 4)) × Bool :=
   (⟨d, mem_univ d⟩, b)
 
+/-- An end of an arc is determined by its corner of departure and its side. -/
+theorem cherryDart_inj {d d' : Fin 4} {b b' : Bool} :
+    cherryDart d b = cherryDart d' b' ↔ d = d' ∧ b = b' := by
+  simp [cherryDart]
+
 /-- The rotation of the closure of the cherry is
 `((0, true) (1, false) (2, true) (3, false)) ((0, false) (2, false))`, and it fixes `(1, true)` and
 `(3, true)`: at the root, the arcs to the extra vertex and those to the leaves alternate. -/
@@ -217,7 +206,7 @@ theorem σ_cherryClosure (d : Fin 4) (b : Bool) : cherryClosure.σ (cherryDart d
       (h : ∀ i', cherry.closureSucc cherryLabel univ i' = some (cherry.σ d) ↔ i' = i) :
       cherryClosure.σ (cherryDart d true) = cherryDart i false ∧
         cherryClosure.σ (cherryDart i false) = cherryDart (cherry.σ d) true :=
-    closureMap_σ_of_unique_arrival h
+    closureMap_σ_of_unique_arrival _ fun i' ↦ by rw [h i', Subtype.ext_iff]
   have hleaf (d : Fin 4) (hd : cherry.σ d = d)
       (h : ∀ i, cherry.closureSucc cherryLabel univ i ≠ some d) :
       cherryClosure.σ (cherryDart d true) = cherryDart d true :=
@@ -268,14 +257,14 @@ example : cherryClosure.IsPlanar ∧ cherryClosure.faceCount = 2 := by
 -- Both faces have degree `4`: one goes through the leaf of the dart `3`, the other through that of
 -- the dart `1`.
 example : cherryClosure.faceDegree (cherryDart 0 true) = 4 := by
-  refine faceDegree_eq_four cherryClosure (b := cherryDart 2 false) (c := cherryDart 3 false)
-    (d := cherryDart 3 true) ?_ ?_ ?_ ?_ (by simp [cherryDart]) <;>
-    rw [facePerm_cherryClosure, σ_cherryClosure] <;> rfl
+  rw [faceDegree_eq_four_iff]
+  simp [iterate_succ_apply, -facePerm_apply, facePerm_cherryClosure, σ_cherryClosure,
+    cherryDart_inj]
 
 example : cherryClosure.faceDegree (cherryDart 0 false) = 4 := by
-  refine faceDegree_eq_four cherryClosure (b := cherryDart 1 false) (c := cherryDart 1 true)
-    (d := cherryDart 2 true) ?_ ?_ ?_ ?_ (by simp [cherryDart]) <;>
-    rw [facePerm_cherryClosure, σ_cherryClosure] <;> rfl
+  rw [faceDegree_eq_four_iff]
+  simp [iterate_succ_apply, -facePerm_apply, facePerm_cherryClosure, σ_cherryClosure,
+    cherryDart_inj]
 
 -- The root has two corners, and the arcs of the two leaves arrive there: its degree is `2 + 2`.
 example : cherryClosure.vertexDegree (cherryDart 0 true) = 4 := by

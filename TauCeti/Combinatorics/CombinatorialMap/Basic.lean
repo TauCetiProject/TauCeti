@@ -362,6 +362,16 @@ theorem faceDegree_pos [Finite D] (d : D) : 0 < M.faceDegree d := by
   rw [faceDegree_def]
   exact M.facePerm.minimalPeriod_pos d
 
+/-- The face of `d` has degree `4` exactly when the face permutation comes back to `d` after four
+steps but not after two. -/
+theorem faceDegree_eq_four_iff {d : D} :
+    M.faceDegree d = 4 ↔ M.facePerm^[4] d = d ∧ M.facePerm^[2] d ≠ d := by
+  rw [faceDegree_def]
+  refine ⟨fun h ↦ ⟨h ▸ iterate_minimalPeriod, fun h2 ↦ ?_⟩,
+    fun ⟨h4, h2⟩ ↦ minimalPeriod_eq_prime_pow (p := 2) (k := 1) h2 h4⟩
+  have := IsPeriodicPt.minimalPeriod_le two_pos h2
+  omega
+
 /-- Two darts at the same vertex give the same vertex degree. -/
 theorem vertexDegree_eq_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
     M.vertexDegree d = M.vertexDegree d' :=

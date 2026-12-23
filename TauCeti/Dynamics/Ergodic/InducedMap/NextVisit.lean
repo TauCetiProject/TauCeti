@@ -43,6 +43,13 @@ open Classical in
 noncomputable def nextVisit (T : X → X) (A : Set X) (x : X) : Option X :=
   if positiveReturnTime T A x = ⊤ then none else some (inducedMap T A x)
 
+open Classical in
+/-- The next visit in terms of the return time: `none` when this time is infinite, and the first
+return otherwise. -/
+theorem nextVisit_def (T : X → X) (A : Set X) (x : X) :
+    nextVisit T A x = if positiveReturnTime T A x = ⊤ then none else some (inducedMap T A x) :=
+  (rfl)
+
 /-- There is no next visit exactly when the orbit never comes to `A` after time `0`. -/
 theorem nextVisit_eq_none_iff : nextVisit T A x = none ↔ ∀ n, 0 < n → T^[n] x ∉ A := by
   simp [nextVisit, positiveReturnTime_eq_top_iff]

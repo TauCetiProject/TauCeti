@@ -138,6 +138,7 @@ theorem faceOf_eq_of_closureSucc_eq_some (h : M.closureSucc ℓ A d = some j) :
   exact M.faceOf_iterate_facePerm n d
 
 /-- No corner is its own successor. -/
+@[simp]
 theorem closureSucc_ne_some_self : M.closureSucc ℓ A d ≠ some d := fun h ↦ by
   have := label_eq_of_closureSucc_eq_some h
   omega

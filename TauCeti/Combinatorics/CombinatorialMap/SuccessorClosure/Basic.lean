@@ -56,6 +56,8 @@ here.
   `TauCeti.CombinatorialMap.closureMap_σ_false_eq_false_iff`,
   `TauCeti.CombinatorialMap.closureMap_σ_false_eq_true_iff`,
   `TauCeti.CombinatorialMap.closureMap_σ_false_eq_iff_of_eq_none`: the rotation of the closure.
+* `TauCeti.CombinatorialMap.closureMap_σ_of_unique_arrival`: the rotation around a corner in which
+  exactly one arc arrives.
 * `TauCeti.CombinatorialMap.vertexOf_closureMap_eq_iff`: two darts of the closure start at the same
   vertex exactly when they have the same cell.
 * `TauCeti.CombinatorialMap.vertexCount_closureMap`,
@@ -198,6 +200,23 @@ private theorem closureEndTime_eq_of_closureEnd_eq {x : A × Bool} {j : D} {n : 
   rw [← minimalPeriod_facePerm_symm] at hn hmlt
   rw [hm, iterate_injOn_Iio_minimalPeriod hmlt hn (hmj.trans (congrArg Prod.fst hx))]
 
+/-- If the time of the end `x` in the corner `j` is `n`, the end `y` is at the place `φ⁻ᵐ j` with
+`n < m ≤ deg j`, and no time of an end in the corner `j` lies strictly between `n` and `m`, then `y`
+comes after `x`. For `m = deg j`, the place of `y` is that of `(j, true)`. -/
+private theorem closureTurn_eq_of_forall_notMem_Ioo {x y : A × Bool} {j : D} {n m : ℕ}
+    (hx : (M.closureEnd ℓ A x).2 = some j) (hn : M.closureEndTime ℓ A x = n) (hnm : n < m)
+    (hm : m ≤ M.faceDegree j) (hy : M.closureEnd ℓ A y = (M.facePerm.symm^[m] j, some j))
+    (hgap : ∀ z, (M.closureEnd ℓ A z).2 = some j → M.closureEndTime ℓ A z ∉ Ioo (n : ℕ∞) m) :
+    M.closureTurn ℓ A x = y := by
+  obtain ⟨n', hn', -, hnj⟩ := exists_closureEndTime_eq hx
+  obtain rfl : n' = n := by exact_mod_cast hn'.symm.trans hn
+  refine closureTurn_eq_iff.2 ⟨m - n', by omega, ?_, fun i hi him ⟨z, hz⟩ ↦ ?_⟩
+  · rw [← hnj, ← iterate_add_apply, Nat.sub_add_cancel hnm.le, hx, hy]
+  · rw [← hnj, ← iterate_add_apply, hx] at hz
+    refine hgap z (congrArg Prod.snd hz) ?_
+    rw [closureEndTime_eq_of_closureEnd_eq (by omega) hz, mem_Ioo, Nat.cast_lt, Nat.cast_lt]
+    omega
+
 /-- The next end in the corner `j` is the one with the next larger time. -/
 private theorem closureTurn_eq_of_lt {x y : A × Bool} {j : D}
     (hx : (M.closureEnd ℓ A x).2 = some j) (hy : (M.closureEnd ℓ A y).2 = some j)
@@ -206,18 +225,12 @@ private theorem closureTurn_eq_of_lt {x y : A × Bool} {j : D}
       M.closureEndTime ℓ A x < M.closureEndTime ℓ A z →
         M.closureEndTime ℓ A y ≤ M.closureEndTime ℓ A z) :
     M.closureTurn ℓ A x = y := by
-  obtain ⟨n, hn, -, hnj⟩ := exists_closureEndTime_eq hx
+  obtain ⟨n, hn, -, -⟩ := exists_closureEndTime_eq hx
   obtain ⟨m, hm, hmlt, hmj⟩ := exists_closureEndTime_eq hy
-  rw [hn] at hxy hmin
-  rw [hm] at hxy hmin
-  rw [Nat.cast_lt] at hxy
-  refine closureTurn_eq_iff.2 ⟨m - n, by omega, ?_, fun i hi him ⟨z, hz⟩ ↦ ?_⟩
-  · rw [← hnj, ← iterate_add_apply, Nat.sub_add_cancel hxy.le, hmj, hx, ← hy]
-  · rw [← hnj, ← iterate_add_apply, hx] at hz
-    have ht := closureEndTime_eq_of_closureEnd_eq (by omega) hz
-    have := hmin z (congrArg Prod.snd hz) (by rw [ht]; exact_mod_cast (by omega : n < i + n))
-    rw [ht, Nat.cast_le] at this
-    omega
+  rw [hn, hm] at hxy
+  rw [hn, hm] at hmin
+  exact closureTurn_eq_of_forall_notMem_Ioo hx hn (Nat.cast_lt.1 hxy) hmlt.le
+    (Prod.ext hmj.symm hy) fun z hz h ↦ (hmin z hz h.1).not_gt h.2
 
 /-- After the last end in the corner `j` comes the departing end `(j, true)`. -/
 private theorem closureTurn_eq_of_forall_le {x : A × Bool} {j : A}
@@ -225,17 +238,11 @@ private theorem closureTurn_eq_of_forall_le {x : A × Bool} {j : A}
     (hmax : ∀ z, (M.closureEnd ℓ A z).2 = some (j : D) →
       M.closureEndTime ℓ A z ≤ M.closureEndTime ℓ A x) :
     M.closureTurn ℓ A x = (j, true) := by
-  obtain ⟨n, hn, hnlt, hnj⟩ := exists_closureEndTime_eq hx
+  obtain ⟨n, hn, hnlt, -⟩ := exists_closureEndTime_eq hx
   rw [hn] at hmax
-  refine closureTurn_eq_iff.2 ⟨M.faceDegree j - n, by omega, ?_, fun i hi him ⟨z, hz⟩ ↦ ?_⟩
-  · have hj : M.facePerm.symm^[M.faceDegree j] (j : D) = j := by
-      rw [← minimalPeriod_facePerm_symm, iterate_minimalPeriod]
-    rw [← hnj, ← iterate_add_apply, Nat.sub_add_cancel hnlt.le, hj, hx, closureEnd_true]
-  · rw [← hnj, ← iterate_add_apply, hx] at hz
-    have ht := closureEndTime_eq_of_closureEnd_eq (by omega) hz
-    have := hmax z (congrArg Prod.snd hz)
-    rw [ht, Nat.cast_le] at this
-    omega
+  refine closureTurn_eq_of_forall_notMem_Ioo hx hn hnlt le_rfl ?_
+    fun z hz h ↦ (hmax z hz).not_gt h.1
+  rw [closureEnd_true, ← minimalPeriod_facePerm_symm, iterate_minimalPeriod]
 
 /-- The turn in a corner, by times: the next larger time, and after the largest one the departing
 end. -/
@@ -350,6 +357,18 @@ theorem closureMap_σ_false_eq_iff_of_eq_none {i : A} {y : A × Bool}
   · simp [hi, hrange, eq_comm (a := none), and_assoc]
   · simp [hi]
 
+/-- If exactly one arc arrives in the corner `σ d`, that of `i`, then `(d, true)`, `(i, false)`,
+`(σ d, true)` are consecutive at their vertex. -/
+theorem closureMap_σ_of_unique_arrival {d i : A}
+    (h : ∀ i' : A, M.closureSucc ℓ A i' = some (M.σ d) ↔ i' = i) :
+    (M.closureMap ℓ A hA).σ (d, true) = (i, false) ∧
+      (M.closureMap ℓ A hA).σ (i, false) = (⟨M.σ d, hA d.property⟩, true) := by
+  have hi := (h i).2 rfl
+  have hle (i' : D) (hi' : i' ∈ A) (hs : M.closureSucc ℓ A i' = some (M.σ d)) : i' = i :=
+    congrArg Subtype.val ((h ⟨i', hi'⟩).1 hs)
+  exact ⟨(closureMap_σ_true_eq_false_iff hA).2 ⟨hi, fun i' hi' hs ↦ (hle i' hi' hs ▸ le_rfl)⟩,
+    (closureMap_σ_false_eq_true_iff hA hi).2 ⟨rfl, fun i' hi' hs ↦ (hle i' hi' hs ▸ le_rfl)⟩⟩
+
 /-! ### The vertices of the closure -/
 
 /-- The turn in a corner does not change the cell. -/
@@ -363,7 +382,8 @@ private theorem closureCell_closureTurn (x : A × Bool) :
   rw [key, key, ← hn, faceOf_iterate_facePerm_symm]
 
 /-- The rotation of the closure does not change the cell. -/
-private theorem closureCell_closureMap_σ (x : A × Bool) :
+@[simp]
+theorem closureCell_closureMap_σ (x : A × Bool) :
     M.closureCell ℓ A ((M.closureMap ℓ A hA).σ x) = M.closureCell ℓ A x := by
   obtain ⟨d, _ | _⟩ := x
   · rw [closureMap_σ_false, closureCell_closureTurn]
