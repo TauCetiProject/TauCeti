@@ -34,7 +34,7 @@ factorization of a bounded-variation curve through its cumulative variation
 * `TauCeti.exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top`: a closed path of
   finite length `L` is joined, in the free loop space, to an `L`-Lipschitz closed path in the same
   free homotopy class whose length is at most `L`.
-* `TauCeti.freeLoopLength_symm_closedUnitPath`: the length of the free loop
+* `TauCeti.freeLoopLength_circleMapHomeomorphClosedUnitPath_symm`: the length of the free loop
   `circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩` is the total variation of that path.
 * `TauCeti.freeLoopLength_def`: the length of a free loop is the total variation of its
   unit-interval representative.
@@ -69,7 +69,8 @@ lemma freeLoopLength_def (γ : C(Circle, M)) :
 
 /-- The length of the free loop associated with a closed unit-interval path is the total
 variation of that path. -/
-@[simp] theorem freeLoopLength_symm_closedUnitPath (p : C(I, M)) (hp : p 0 = p 1) :
+@[simp] theorem freeLoopLength_circleMapHomeomorphClosedUnitPath_symm (p : C(I, M))
+    (hp : p 0 = p 1) :
     freeLoopLength (circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩) = eVariationOn p univ := by
   rw [freeLoopLength_def]
   congr 1

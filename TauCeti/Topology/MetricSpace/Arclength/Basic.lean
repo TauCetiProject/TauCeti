@@ -518,8 +518,9 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : T
   have hgL : g (eVariationOn p univ).toReal = p 1 := by simpa [h1] using hgEq h1mem
   refine ⟨g, hgLip', hg0, hgL, ?_⟩
   intro t
-  have h := hgEq ⟨unitInterval.nonneg t, unitInterval.le_one t⟩
+  have h := hgEq ⟨unitInterval.nonneg' (t := t), unitInterval.le_one' (t := t)⟩
   rw [← unitInterval.univ_eq_Icc] at h
   exact h
 
 end TauCeti
+

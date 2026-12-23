@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.SampledSmoothApproximation
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homotopy
+import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.MetricSpace.Lipschitz.Limit
@@ -20,20 +21,20 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Length
 # Existence of a shortest loop in a free homotopy class
 
 Let `M` be a compact Riemannian manifold (with the Riemannian distance, `[MetricSpace M]` and
-`[IsRiemannianManifold I M]`). A free loop is a continuous map `γ : Circle → M`; its length is the
+`[IsRiemannianManifold unitInterval M]`). A free loop is a continuous map `γ : Circle → M`; its length is the
 total variation of its unit-interval representative,
 `TauCeti.freeLoopLength γ = eVariationOn (γ ∘ unitToCircle) univ`.
 
 We prove the direct-method existence theorem: every path component of the free loop space contains
 a loop of minimal length. The argument is:
 
-* every loop is homotopic to a smooth loop (`TauCeti.Manifold.exists_smooth_loop_joined`), so the
+* every loop is homotopic to a smooth loop (`ContinuousMap.exists_contMDiff_homotopic`), so the
   path component contains a loop of finite length and the infimum of the lengths is finite;
 * a minimizing sequence is replaced, inside its free homotopy class, by Lipschitz loops with
   bounded Lipschitz constant
   (`TauCeti.exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top`);
 * Arzelà–Ascoli (`TauCeti.exists_tendsto_subseq_of_lipschitzWith_of_tendsto`) extracts a convergent
-  subsequence in `C(I, M)`;
+  subsequence in `C(unitInterval, M)`;
 * the limit stays in the free homotopy class because uniformly close loops are homotopic through
   short geodesics (`TauCeti.Manifold.exists_pos_forall_homotopic_of_edist_lt`);
 * lower semicontinuity of total variation
@@ -60,7 +61,7 @@ public section
 
 open Set Metric Function Filter
 open Bundle Manifold
-open scoped ENNReal NNReal unitInterval Topology ContDiff Manifold
+open scoped ENNReal NNReal Topology ContDiff Manifold
 
 namespace TauCeti.Manifold
 
@@ -79,14 +80,14 @@ sequence of closed paths in the same class that are `l n`-Lipschitz and joined t
 the free loop space. -/
 private lemma exists_lipschitzOnWith_symm_mem_pathComponent_sequence
     {γ₀ : C(Circle, M)} {v : ℕ → ℝ≥0∞}
-    (p : ℕ → C(I, M)) (hp : ∀ n, p n 0 = p n 1)
+    (p : ℕ → C(unitInterval, M)) (hp : ∀ n, p n 0 = p n 1)
     (hv_ne_top : ∀ n, v n ≠ ⊤)
     (hplen : ∀ n, eVariationOn (p n) univ = v n)
     (hpmem : ∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨p n, hp n⟩ ∈ pathComponent γ₀) :
-    ∃ (q : ℕ → C(I, M)) (hq_closed : ∀ n, q n 0 = q n 1),
+    ∃ (q : ℕ → C(unitInterval, M)) (hq_closed : ∀ n, q n 0 = q n 1),
       (∀ n, LipschitzOnWith (v n).toNNReal (q n) univ) ∧
       (∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀) := by
-  have hq_exists : ∀ n : ℕ, ∃ q : C(I, M), ∃ hq : q 0 = q 1,
+  have hq_exists : ∀ n : ℕ, ∃ q : C(unitInterval, M), ∃ hq : q 0 = q 1,
       LipschitzOnWith (v n).toNNReal q univ ∧
       Joined (circleMapHomeomorphClosedUnitPath.symm ⟨q, hq⟩)
         (circleMapHomeomorphClosedUnitPath.symm ⟨p n, hp n⟩) := by
@@ -125,19 +126,21 @@ lemma exists_mem_pathComponent_freeLoopLength_lt_top
     ∃ γ ∈ pathComponent γ₀, freeLoopLength γ < ⊤ := by
   let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IM) (n := ∞)
-  obtain ⟨γ, hγ, hj⟩ := exists_smooth_loop_joined («I» := IM) (M := M) γ₀
-  exact ⟨γ, mem_pathComponent_iff.mpr hj,
-    freeLoopLength_lt_top_of_contMDiff (hγ.of_le (by simp))⟩
+  obtain ⟨γ, hγ, hhom⟩ := γ₀.exists_contMDiff_homotopic (I := 𝓡 1) (J := IM) (n := ⊤)
+  have hγ' : ContMDiff 𝓘(ℝ) IM ∞ (γ ∘ Circle.exp) :=
+    (TauCeti.contMDiff_circle_iff_comp_circleExp (I := IM) (n := ∞)).mp hγ
+  refine ⟨γ, mem_pathComponent_iff.mpr (ContinuousMap.homotopic_iff_joined.mp hhom), ?_⟩
+  exact freeLoopLength_lt_top_of_contMDiff (hγ'.of_le (by simp))
 
 /-- A uniform limit of loops in a free homotopy class lies in that class. -/
 private lemma mem_pathComponent_of_tendsto_uniformly
-    {γ₀ : C(Circle, M)} {q : ℕ → C(I, M)} {qlim : C(I, M)} {φ : ℕ → ℕ}
+    {γ₀ : C(Circle, M)} {q : ℕ → C(unitInterval, M)} {qlim : C(unitInterval, M)} {φ : ℕ → ℕ}
     (hconv : Tendsto (q ∘ φ) atTop (𝓝 qlim))
     (hq_closed : ∀ n, q n 0 = q n 1) (hcl : qlim 0 = qlim 1)
     (hq_mem : ∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀) :
     circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩ ∈ pathComponent γ₀ := by
   obtain ⟨r, hrpos, -, hhom⟩ :=
-    TauCeti.Manifold.exists_pos_forall_homotopic_of_edist_lt («I» := IM) (M := M)
+    TauCeti.Manifold.exists_pos_forall_homotopic_of_edist_lt (I := IM) (M := M)
   have hconv_at : ∀ᶠ k in atTop, dist (q (φ k)) qlim < r := by
     rw [Metric.tendsto_atTop] at hconv
     exact eventually_atTop.mpr (hconv r hrpos)
@@ -165,12 +168,12 @@ uniformly convergent subsequence whose limit is closed, stays in the free homoto
 `L`-Lipschitz, and has length at most `L`. -/
 private lemma exists_limit_loop
     (γ₀ : C(Circle, M))
-    {L : ℝ≥0} {l : ℕ → ℝ≥0} {q : ℕ → C(I, M)}
+    {L : ℝ≥0} {l : ℕ → ℝ≥0} {q : ℕ → C(unitInterval, M)}
     (hq_closed : ∀ n, q n 0 = q n 1)
     (hl_tendsto : Tendsto l atTop (𝓝 L))
     (hq_lip : ∀ n, LipschitzOnWith (l n) (q n) univ)
     (hq_mem : ∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀) :
-    ∃ (qlim : C(I, M)) (hcl : qlim 0 = qlim 1),
+    ∃ (qlim : C(unitInterval, M)) (hcl : qlim 0 = qlim 1),
       circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩ ∈ pathComponent γ₀ ∧
       eVariationOn qlim univ ≤ (L : ℝ≥0∞) ∧
       LipschitzOnWith L qlim univ := by
@@ -180,7 +183,7 @@ private lemma exists_limit_loop
     exists_tendsto_subseq_of_lipschitzWith_of_tendsto hl_tendsto
       (fun n => lipschitzOnWith_univ.mp (hq_lip n))
   have hcl : qlim 0 = qlim 1 :=
-    (isClosed_eq (continuous_eval_const (0 : I)) (continuous_eval_const (1 : I))).mem_of_tendsto
+    (isClosed_eq (continuous_eval_const (0 : unitInterval)) (continuous_eval_const (1 : unitInterval))).mem_of_tendsto
       hconv (Eventually.of_forall fun k => hq_closed (φ k))
   refine ⟨qlim, hcl,
     mem_pathComponent_of_tendsto_uniformly (IM := IM) hconv hq_closed hcl hq_mem, ?_, ?_⟩
@@ -207,7 +210,7 @@ in that path component. Moreover, every finite length in the path
 component is at least `L`. -/
 private lemma exists_lipschitz_sequence
     (γ₀ : C(Circle, M)) :
-    ∃ (L : ℝ≥0) (l : ℕ → ℝ≥0) (q : ℕ → C(I, M))
+    ∃ (L : ℝ≥0) (l : ℕ → ℝ≥0) (q : ℕ → C(unitInterval, M))
       (hq_closed : ∀ n, q n 0 = q n 1),
       Tendsto l atTop (𝓝 L) ∧
       (∀ n, LipschitzOnWith (l n) (q n) univ) ∧
@@ -238,7 +241,7 @@ private lemma exists_lipschitz_sequence
     rw [show (fun n => (v n).toNNReal) = ENNReal.toNNReal ∘ v by rfl,
       ENNReal.tendsto_toNNReal_iff' (a := L) hv_ne_top]
     simpa only [hL_coe] using hv_tendsto
-  have hrep : ∀ n, ∃ (p : C(I, M)) (hp : p 0 = p 1),
+  have hrep : ∀ n, ∃ (p : C(unitInterval, M)) (hp : p 0 = p 1),
       eVariationOn p univ = v n ∧
         circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩ ∈ pathComponent γ₀ := by
     intro n
@@ -267,7 +270,7 @@ and such that `L` is a lower bound for all finite lengths in the path component,
 Arzelà–Ascoli produces a limit loop of minimal length `L` which is `L`-Lipschitz. -/
 private lemma exists_minimizer_of_lipschitz_sequence
     (γ₀ : C(Circle, M))
-    {L : ℝ≥0} {l : ℕ → ℝ≥0} {q : ℕ → C(I, M)}
+    {L : ℝ≥0} {l : ℕ → ℝ≥0} {q : ℕ → C(unitInterval, M)}
     (hq_closed : ∀ n, q n 0 = q n 1)
     (hl_tendsto : Tendsto l atTop (𝓝 L))
     (hq_lip : ∀ n, LipschitzOnWith (l n) (q n) univ)
@@ -309,7 +312,7 @@ theorem exists_length_minimizer_mem_pathComponent
       freeLoopLength γ = (L : ℝ≥0∞) ∧
       (∀ δ ∈ pathComponent γ₀, freeLoopLength γ ≤ freeLoopLength δ) ∧
       LipschitzOnWith L (γ.comp TauCeti.unitToCircle) univ ∧
-      (∀ s t : I, s ≤ t →
+      (∀ s t : unitInterval, s ≤ t →
         eVariationOn (γ.comp TauCeti.unitToCircle) (Icc s t) =
           (L : ℝ≥0∞) * ENNReal.ofReal ((t : ℝ) - (s : ℝ))) := by
   classical
@@ -327,3 +330,7 @@ theorem exists_length_minimizer_mem_pathComponent
 end Minimizer
 
 end TauCeti.Manifold
+
+
+
+
