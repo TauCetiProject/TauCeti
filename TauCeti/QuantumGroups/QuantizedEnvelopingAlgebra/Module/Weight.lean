@@ -61,6 +61,8 @@ direct sums, and under submodules.
   are independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero`:
+  `[Kᵢ; 0 choose n + 1]` kills `M_λ` when `⟨λ, hᵢ⟩ = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
@@ -251,6 +253,18 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
     simpleKInv D q i • m = (q ^ D.symmetrizer i) ^ (-D.pairing lam (D.coroot i)) • m := by
   rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul, mul_neg]
+
+/-- When `⟨λ, hᵢ⟩ = 0`, the simple-coroot binomial `[Kᵢ; 0 choose n + 1]` kills `M_λ`. -/
+theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) {i : ι} (hi : D.coweight lam i = 0) (n : ℕ) :
+    simpleToralBinomial D q i (n + 1) • m = 0 := by
+  have hk : k D q (D.simpleTorus i) • m = ((1 : Kˣ) : K) • m := by
+    rw [mem_weightSpace.mp hm, D.simpleTorus_def, map_nsmul, ← D.coweight_def, hi, smul_zero,
+      zpow_zero, Units.val_one]
+  -- The value of `[Kᵢ; 0 choose n + 1]` at `Kᵢ = 1` has the factor `qᵢ^0 - qᵢ^0`.
+  rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D q hk,
+    laurentEval_toralBinomialPolynomial, Finset.prod_range_succ']
+  simp
 
 /-- The toral binomials preserve the weight spaces. -/
 theorem toralBinomial_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)

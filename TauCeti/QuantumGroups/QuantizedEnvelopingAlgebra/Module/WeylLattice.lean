@@ -31,6 +31,8 @@ Andersen–Polo–Wen, §1.20).
 For every `v`, `V_A(λ) = Σ_μ V_A(λ)_μ` with `V_A(λ)_μ = V_A(λ) ∩ V(λ)_μ` (`weylLatticeWeight`,
 `iSup_weylLatticeWeight`), and `[K_y; c choose m]` acts on `V_A(λ)_μ` by the Laurent Gaussian
 `[⟨μ, y⟩ + c choose m]_v` when `[m]_v! ≠ 0` (`toralBinomial_smul_of_mem_weylLatticeWeight`).
+A vector of `V_A(λ)` has weight `ν` exactly when every `K_y ∈ U_A` acts on it by `v^⟨ν, y⟩`
+(`coe_weylLattice_mem_weightSpace_iff`).
 
 When `v` is not a root of unity:
 
@@ -245,6 +247,16 @@ theorem toralBinomial_smul_of_mem_weylLatticeWeight {mu : X} {w : IrreducibleInt
     toralBinomial D v v y c m • w = signedLaurentQuantumBinomial (D.pairing mu y + c) m • w := by
   rw [toralBinomial_smul_of_mem_weightSpace (mem_weylLatticeWeight.mp hw).2 y c hm, algebraMap_smul]
 
+/-- A vector `w` of `V_A(λ)` has weight `ν` exactly when `K_y w = v^⟨ν, y⟩ w` in the `U_A`-module
+`V_A(λ)`, for every `y`. -/
+theorem coe_weylLattice_mem_weightSpace_iff {nu : X} {w : weylLattice D K lam} :
+    (w : IrreducibleIntegrable D v lam) ∈ weightSpace D v (IrreducibleIntegrable D v lam) nu ↔
+      ∀ y, (⟨k D v y, k_mem_integralForm y⟩ : integralForm D K) • w =
+        (T (D.pairing nu y) : ℤ[T;T⁻¹]) • w := by
+  refine mem_weightSpace.trans (forall_congr' fun y => ?_)
+  rw [Subtype.ext_iff, Submodule.coe_smul, Submodule.coe_smul_of_tower, Subalgebra.smul_def,
+    ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
+
 /-! ### Words in the divided powers and finite generation -/
 
 /-- **`V_A(λ)_μ` is spanned by the vectors `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ`** with `nⱼ > 0` and
@@ -406,18 +418,6 @@ end FractionField
 
 section Orthogonal
 
-/-- When `⟨λ, hᵢ⟩ = 0`, the simple-coroot binomial `[Kᵢ; 0 choose n + 1]` kills `v_λ`. -/
-private theorem simpleToralBinomial_succ_smul_highestVector_eq_zero {i : ι}
-    (hi : D.coweight lam i = 0) (n : ℕ) :
-    simpleToralBinomial D v i (n + 1) • highestVector D v lam = 0 := by
-  have hk : k D v (D.simpleTorus i) • highestVector D v lam =
-      ((1 : Kˣ) : K) • highestVector D v lam := by
-    rw [k_smul_highestVector, D.simpleTorus_def, map_nsmul, ← D.coweight_def, hi, smul_zero,
-      zpow_zero, Units.val_one]
-  rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D v hk,
-    laurentEval_toralBinomialPolynomial, Finset.prod_range_succ']
-  simp
-
 variable (D K) in
 /-- **Check (weights orthogonal to the simple coroots)**: when `⟨λ, hᵢ⟩ = 0` for every `i`,
 `V_A(λ) = A v_λ`, for every parameter `v`. For a datum without simple roots this is every
@@ -450,7 +450,8 @@ theorem weylLattice_eq_span_of_coweight_eq_zero (h : ∀ i, D.coweight lam i = 0
   · exact quantumDividedPower_e_succ_smul_eq_zero (e_smul_highestVector i) n _
   · rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le (Nat.le_add_left 1 n)
       (f_pow_succ_smul_highestVector_eq_zero (n := 0) (h i)), smul_zero]
-  · exact simpleToralBinomial_succ_smul_highestVector_eq_zero (h i) n
+  · exact simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero highestVector_mem_weightSpace
+      (h i) n
 
 variable (D K) in
 /-- **Check (weights orthogonal to the simple coroots)**: when `⟨λ, hᵢ⟩ = 0` for every `i` and
@@ -473,16 +474,6 @@ theorem coe_weylLatticeEquivOfCoweightEqZero_apply [FaithfulSMul ℤ[T;T⁻¹] K
   rw [weylLatticeEquivOfCoweightEqZero, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     LinearEquiv.toSpanNonzeroSingleton_apply]
 
-/-- A vector `w` of `V_A(λ)` has weight `ν` exactly when `K_y w = v^⟨ν, y⟩ w` in the `U_A`-module
-`V_A(λ)`, for every `y`. -/
-private theorem coe_mem_weightSpace_iff {nu : X} {w : weylLattice D K lam} :
-    (w : IrreducibleIntegrable D v lam) ∈ weightSpace D v (IrreducibleIntegrable D v lam) nu ↔
-      ∀ y, (⟨k D v y, k_mem_integralForm y⟩ : integralForm D K) • w =
-        (T (D.pairing nu y) : ℤ[T;T⁻¹]) • w := by
-  refine mem_weightSpace.trans (forall_congr' fun y => ?_)
-  rw [Subtype.ext_iff, Submodule.coe_smul, Submodule.coe_smul_of_tower, Subalgebra.smul_def,
-    ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
-
 /-- **Check (weights orthogonal to the simple coroots)**: when `v` is not a root of unity and
 `⟨μ, hᵢ⟩ = 0` for every `i`, a nonzero `U_A`-linear map `V_A(λ) → V_A(μ)` exists only for `λ = μ`.
 So, for such `v`, the `U_A`-module `V_A(μ)` determines `μ`. -/
@@ -495,8 +486,8 @@ theorem eq_of_linearMap_weylLattice_ne_zero_of_coweight_eq_zero (hv : IsGenericQ
     exact (φ.map_smul ⟨u, hu⟩ x).trans (by rw [h, smul_zero, LinearMap.zero_apply])
   -- The image of `v_λ` has weight `λ`, and every vector of `V_A(μ) = A v_μ` has weight `μ`.
   have hlam : (φ x : IrreducibleIntegrable D v mu) ∈ weightSpace D v _ lam :=
-    coe_mem_weightSpace_iff.mpr fun y => by
-      rw [← map_smul, coe_mem_weightSpace_iff.mp highestVector_mem_weightSpace y,
+    coe_weylLattice_mem_weightSpace_iff.mpr fun y => by
+      rw [← map_smul, coe_weylLattice_mem_weightSpace_iff.mp highestVector_mem_weightSpace y,
         LinearMap.map_smul_of_tower]
   have hmu' : (φ x : IrreducibleIntegrable D v mu) ∈ weightSpace D v _ mu := by
     have h : (φ x : IrreducibleIntegrable D v mu) ∈
