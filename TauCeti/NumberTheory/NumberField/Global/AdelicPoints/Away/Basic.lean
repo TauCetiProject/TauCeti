@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Decomposition
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
-import TauCeti.Topology.Algebra.RestrictedProduct.Away.Glue
 
 /-!
 # Splitting off finitely many places from adelic points
@@ -247,43 +246,25 @@ theorem awayContinuousMulEquiv_diagonal (g : WithConv (H →ₐ[K] K)) :
 
 /-! ### The projection away from a set of places -/
 
-/-- The finite adele with the coordinates of `a` at the places of `S` and the coordinates of `b` at
-the other places. -/
-private def glueAdele (a : FiniteAdeleRing R K) (b : FiniteAdeleRing.Away R K S) :
-    FiniteAdeleRing R K :=
-  RestrictedProductAway.glue S a b
-
-private theorem glueAdele_of_mem (a : FiniteAdeleRing R K) (b : FiniteAdeleRing.Away R K S)
-    {v : HeightOneSpectrum R} (hv : v ∈ S) : glueAdele a b v = a v :=
-  RestrictedProductAway.glue_apply_of_mem _ _ hv
-
-private theorem glueAdele_of_notMem (a : FiniteAdeleRing R K) (b : FiniteAdeleRing.Away R K S)
-    {v : HeightOneSpectrum R} (hv : v ∉ S) : glueAdele a b v = b ⟨v, hv⟩ :=
-  RestrictedProductAway.glue_apply_of_notMem _ _ hv
-
-private theorem continuous_glueAdele (a : FiniteAdeleRing R K) :
-    Continuous (glueAdele (S := S) a) :=
-  RestrictedProductAway.continuous_glue a
-
 /-- The finite adelic point with the components of `x` at the places of `S` and the components of
 `y` at the other places. -/
 private def glue (x : FiniteAdelicPoints R K H) (y : FiniteAwayPoints R K H S) :
     FiniteAdelicPoints R K H :=
   toConv
-    { toFun h := glueAdele (x.ofConv h) (y.ofConv h)
+    { toFun h := FiniteAdeleRing.glueAway (x.ofConv h) (y.ofConv h)
       map_one' := FiniteAdeleRing.ext K fun v ↦ by
-        by_cases hv : v ∈ S <;> simp [glueAdele_of_mem, glueAdele_of_notMem, hv]
+        by_cases hv : v ∈ S <;> simp [hv]
       map_mul' a b := FiniteAdeleRing.ext K fun v ↦ by
-        by_cases hv : v ∈ S <;> simp [glueAdele_of_mem, glueAdele_of_notMem, hv]
+        by_cases hv : v ∈ S <;> simp [hv]
       map_zero' := FiniteAdeleRing.ext K fun v ↦ by
-        by_cases hv : v ∈ S <;> simp [glueAdele_of_mem, glueAdele_of_notMem, hv]
+        by_cases hv : v ∈ S <;> simp [hv]
       map_add' a b := FiniteAdeleRing.ext K fun v ↦ by
-        by_cases hv : v ∈ S <;> simp [glueAdele_of_mem, glueAdele_of_notMem, hv]
+        by_cases hv : v ∈ S <;> simp [hv]
       commutes' c := FiniteAdeleRing.ext K fun v ↦ by
-        by_cases hv : v ∈ S <;> simp [glueAdele_of_mem, glueAdele_of_notMem, hv] }
+        by_cases hv : v ∈ S <;> simp [hv] }
 
 private theorem ofConv_glue (x : FiniteAdelicPoints R K H) (y : FiniteAwayPoints R K H S) (h : H) :
-    (glue x y).ofConv h = glueAdele (x.ofConv h) (y.ofConv h) :=
+    (glue x y).ofConv h = FiniteAdeleRing.glueAway (x.ofConv h) (y.ofConv h) :=
   rfl
 
 /-- For every set `S` of finite places, the projection `G(𝔸_{K,f}) → G(𝔸_{K,f}^S)` is an open
@@ -292,20 +273,15 @@ theorem isOpenQuotientMap_finiteAwayProjection :
     IsOpenQuotientMap (finiteAwayProjection R K H S) := by
   have hglue (x : FiniteAdelicPoints R K H) (y : FiniteAwayPoints R K H S) :
       finiteAwayProjection R K H S (glue x y) = y := by
-    refine ofConv_injective (AlgHom.ext fun h ↦ FiniteAdeleRing.Away.ext fun v ↦ ?_)
-    rw [finiteAwayProjection_apply_apply]
-    rw [FiniteAdeleRing.restrictAway_apply, ofConv_glue, glueAdele_of_notMem _ _ v.property]
+    refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
+    rw [finiteAwayProjection_apply_apply, ofConv_glue, FiniteAdeleRing.restrictAway_glueAway]
   refine ⟨fun y ↦ ⟨glue 1 y, hglue 1 y⟩, continuous_finiteAwayProjection,
     IsOpenMap.of_sections fun x ↦ ⟨glue x, ?_, ?_, hglue x⟩⟩
   · exact (PointTopology.continuous_withConv_iff.2 fun h ↦
-      (continuous_glueAdele (x.ofConv h)).comp
+      (FiniteAdeleRing.continuous_glueAway (x.ofConv h)).comp
         (PointTopology.continuous_eval_ofConv h)).continuousAt
-  · refine ofConv_injective (AlgHom.ext fun h ↦ FiniteAdeleRing.ext K fun v ↦ ?_)
-    rw [ofConv_glue]
-    by_cases hv : v ∈ S
-    · rw [glueAdele_of_mem _ _ hv]
-    · rw [glueAdele_of_notMem _ _ hv, finiteAwayProjection_apply_apply,
-        FiniteAdeleRing.restrictAway_apply]
+  · refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
+    rw [ofConv_glue, finiteAwayProjection_apply_apply, FiniteAdeleRing.glueAway_restrictAway]
 
 /-! ### Splitting off no places -/
 

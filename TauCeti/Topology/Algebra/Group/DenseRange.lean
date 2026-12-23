@@ -32,6 +32,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- For a homomorphism `f` that is an open quotient map, the product of a set `s` with the kernel
 of `f` is dense exactly when the image of `s` is dense. -/
+@[to_additive /-- For a homomorphism `f` of additive groups that is an open
+quotient map, the sum of a set `s` with the kernel of `f` is dense exactly when the image of `s` is
+dense. -/]
 theorem IsOpenQuotientMap.dense_mul_ker_iff {H : Type*} [Group H] [TopologicalSpace H]
     {f : G →* H} (hf : IsOpenQuotientMap f) (s : Set G) :
     Dense (s * (f.ker : Set G)) ↔ Dense (f '' s) := by
@@ -48,6 +51,8 @@ theorem IsOpenQuotientMap.dense_mul_ker_iff {H : Type*} [Group H] [TopologicalSp
 
 /-- If `f` has dense range in `G` and `U` is an open subgroup, then every element of `G` is a
 product `f x * u` with `u ∈ U`. -/
+@[to_additive /-- If `f` has dense range in the additive group `G` and `U` is an open
+additive subgroup, then every element of `G` is a sum `f x + u` with `u ∈ U`. -/]
 theorem DenseRange.exists_mul_eq [ContinuousConstSMul G G] {X : Type*} {f : X → G}
     (hf : DenseRange f) {U : Subgroup G} (hU : IsOpen (U : Set G)) (g : G) :
     ∃ x, ∃ u ∈ U, f x * u = g := by

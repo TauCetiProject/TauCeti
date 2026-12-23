@@ -57,8 +57,8 @@ example : ¬HasStrongApproximation ℤ ℚ ℚ[T;T⁻¹] ∅ := by
   have hε' : ε * ε = 1 := by
     have := hsq (a := Units.map (integralAdeles ℤ ℚ).subtype.toMonoidHom ε)
       (mem_integralUnits_iff_val_mem_and_inv_mem.2 ⟨ε.val.property, ε⁻¹.val.property⟩)
-    refine Units.ext (Subtype.ext ?_)
-    exact congrArg Units.val this
+    rw [Set.mem_ofPred_eq, ← map_mul] at this
+    exact Units.map_injective Subtype.val_injective (this.trans (map_one _).symm)
   have h2 := congrArg (Units.map (integralAdelesToZMod 5 : integralAdeles ℤ ℚ →* ZMod 5)) hε'
   rw [map_mul, hε, map_one] at h2
   exact absurd h2 (by decide)
@@ -80,7 +80,7 @@ example (v : HeightOneSpectrum R) (ϖ : Kˣ) (hϖ : ϖ ≠ 1) :
         w.val.adicCompletion K)).toMonoidHom ϖ)
     let x : AdelicPoints R K K[T;T⁻¹] :=
       finiteEmbed R K _ (MultiplicativeGroup.pointsMulEquiv.symm u)
-    x ∈ supportedOn R K K[T;T⁻¹] {v} ∧ x ∉ supportedOn R K K[T;T⁻¹] ∅ := by
+    x ∈ finiteSupportedOn R K K[T;T⁻¹] {v} ∧ x ∉ finiteSupportedOn R K K[T;T⁻¹] ∅ := by
   intro u x
   have hx (w : HeightOneSpectrum R) :
       localProjection R K _ w x = 1 ↔ (u : FiniteAdeleRing R K) w = 1 := by
@@ -88,13 +88,13 @@ example (v : HeightOneSpectrum R) (ϖ : Kˣ) (hϖ : ϖ ≠ 1) :
       MultiplicativeGroup.mapValue_pointsMulEquiv_symm_apply, EmbeddingLike.map_eq_one_iff,
       Units.ext_iff, Units.val_one, Units.coe_map]
     simp [proj_apply]
-  refine ⟨mem_supportedOn_iff.2 fun w hw ↦ (hx w).2 ?_, fun h ↦ hϖ ?_⟩
+  refine ⟨mem_finiteSupportedOn_iff.2 fun w hw ↦ (hx w).2 ?_, fun h ↦ hϖ ?_⟩
   · exact extendByOneUnits_apply_of_notMem _ _ hw
-  · have := (hx v).1 (mem_supportedOn_iff.1 h v (Set.notMem_empty v))
+  · have := (hx v).1 (mem_finiteSupportedOn_iff.1 h v (Set.notMem_empty v))
     rw [extendByOneUnits_apply_of_mem _ _ (Set.mem_singleton v)] at this
     exact Units.ext ((algebraMap K (v.adicCompletion K)).injective (by simpa using this))
 
 /-- An adelic point with trivial finite component lies in `G(K_∅)`. -/
 example (H : Type*) [CommRing H] [HopfAlgebra K H] (x : AdelicPoints R K H)
-    (hx : finiteProjection R K H x = 1) : x ∈ supportedOn R K H ∅ := by
-  rwa [supportedOn_empty, MonoidHom.mem_ker]
+    (hx : finiteProjection R K H x = 1) : x ∈ finiteSupportedOn R K H ∅ := by
+  rwa [finiteSupportedOn_empty, MonoidHom.mem_ker]

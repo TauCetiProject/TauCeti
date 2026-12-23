@@ -26,7 +26,7 @@ open subgroup `U`.
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.supportedOn R K H S`: the subgroup `G(K_S)` of `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.finiteSupportedOn R K H S`: the subgroup `G(K_S)` of `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.HasStrongApproximation R K H S`: strong approximation with respect to the
   infinite places and `S`.
 
@@ -65,27 +65,34 @@ variable (R K H : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 
 /-- The subgroup `G(K_S)` of the adelic points whose component at every finite place outside `S` is
 trivial. The infinite components are arbitrary. -/
-noncomputable def supportedOn (S : Set (HeightOneSpectrum R)) : Subgroup (AdelicPoints R K H) :=
+noncomputable def finiteSupportedOn (S : Set (HeightOneSpectrum R)) :
+    Subgroup (AdelicPoints R K H) :=
   ((finiteAwayProjection R K H S).comp (finiteProjection R K H)).ker
 
 /-- `G(K_S)` is the kernel of the projection of the finite component away from `S`. -/
-theorem supportedOn_def (S : Set (HeightOneSpectrum R)) :
-    supportedOn R K H S = ((finiteAwayProjection R K H S).comp (finiteProjection R K H)).ker :=
+theorem finiteSupportedOn_def (S : Set (HeightOneSpectrum R)) :
+    finiteSupportedOn R K H S =
+      ((finiteAwayProjection R K H S).comp (finiteProjection R K H)).ker :=
   (rfl)
 
 /-- An affine group `G = Spec H` has **strong approximation** with respect to the infinite places
 and the set `S` of finite places when `G(K) G(K_S)` is dense in `G(𝔸_K)`. -/
 def HasStrongApproximation (S : Set (HeightOneSpectrum R)) : Prop :=
-  Dense ((diagonal R K H).range * supportedOn R K H S : Set (AdelicPoints R K H))
+  Dense ((diagonal R K H).range * finiteSupportedOn R K H S : Set (AdelicPoints R K H))
 
 variable {R K H}
+
+/-- Strong approximation is the density of the set `G(K) G(K_S)` in `G(𝔸_K)`. -/
+theorem hasStrongApproximation_def : HasStrongApproximation R K H S ↔
+    Dense ((diagonal R K H).range * finiteSupportedOn R K H S : Set (AdelicPoints R K H)) :=
+  Iff.rfl
 
 /-- An adelic point lies in `G(K_S)` exactly when its component at every finite place outside `S` is
 trivial. -/
 @[simp]
-theorem mem_supportedOn_iff {x : AdelicPoints R K H} :
-    x ∈ supportedOn R K H S ↔ ∀ v ∉ S, localProjection R K H v x = 1 := by
-  rw [supportedOn_def, MonoidHom.mem_ker, MonoidHom.comp_apply]
+theorem mem_finiteSupportedOn_iff {x : AdelicPoints R K H} :
+    x ∈ finiteSupportedOn R K H S ↔ ∀ v ∉ S, localProjection R K H v x = 1 := by
+  rw [finiteSupportedOn_def, MonoidHom.mem_ker, MonoidHom.comp_apply]
   constructor
   · intro h v hv
     refine WithConv.ofConv_injective (AlgHom.ext fun a ↦ ?_)
@@ -98,27 +105,28 @@ theorem mem_supportedOn_iff {x : AdelicPoints R K H} :
 
 /-- `G(K_S)` grows with `S`. -/
 @[gcongr]
-theorem supportedOn_mono (h : S ⊆ T) : supportedOn R K H S ≤ supportedOn R K H T := fun _ hx ↦
-  mem_supportedOn_iff.2 fun v hv ↦ mem_supportedOn_iff.1 hx v fun hv' ↦ hv (h hv')
+theorem finiteSupportedOn_mono (h : S ⊆ T) :
+    finiteSupportedOn R K H S ≤ finiteSupportedOn R K H T := fun _ hx ↦
+  mem_finiteSupportedOn_iff.2 fun v hv ↦ mem_finiteSupportedOn_iff.1 hx v fun hv' ↦ hv (h hv')
 
 variable (R K H) in
 /-- For `S = ∅`, `G(K_S)` consists of the adelic points with trivial finite component. -/
-theorem supportedOn_empty : supportedOn R K H ∅ = (finiteProjection R K H).ker := by
-  rw [supportedOn_def]
+theorem finiteSupportedOn_empty : finiteSupportedOn R K H ∅ = (finiteProjection R K H).ker := by
+  rw [finiteSupportedOn_def]
   exact MonoidHom.ker_comp_of_injective _ _ finiteAwayProjection_empty_bijective.1
 
 variable (R K H) in
 /-- When `S` contains every finite place, `G(K_S)` is the whole group of adelic points. -/
 @[simp]
-theorem supportedOn_univ : supportedOn R K H Set.univ = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ mem_supportedOn_iff.2 fun v hv ↦ (hv (Set.mem_univ v)).elim
+theorem finiteSupportedOn_univ : finiteSupportedOn R K H Set.univ = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_finiteSupportedOn_iff.2 fun v hv ↦ (hv (Set.mem_univ v)).elim
 
 /-- Strong approximation: every adelic point is a limit of products `g y` of a rational point `g`
 and an adelic point `y` with trivial components at the finite places outside `S`. -/
 theorem hasStrongApproximation_iff : HasStrongApproximation R K H S ↔
     Dense {x : AdelicPoints R K H | ∃ g : WithConv (H →ₐ[K] K), ∃ y : AdelicPoints R K H,
       (∀ v ∉ S, localProjection R K H v y = 1) ∧ diagonal R K H g * y = x} := by
-  rw [HasStrongApproximation]
+  rw [hasStrongApproximation_def]
   refine iff_of_eq (congrArg Dense (Set.ext fun x ↦ ?_))
   simp [Set.mem_mul]
 
@@ -128,7 +136,7 @@ theorem hasStrongApproximation_iff_denseRange_finiteAwayDiagonal :
     HasStrongApproximation R K H S ↔ DenseRange (finiteAwayDiagonal R K H S) := by
   have hf : IsOpenQuotientMap ((finiteAwayProjection R K H S).comp (finiteProjection R K H)) :=
     isOpenQuotientMap_finiteAwayProjection.comp isOpenQuotientMap_finiteProjection
-  rw [HasStrongApproximation, supportedOn_def, hf.dense_mul_ker_iff, DenseRange,
+  rw [hasStrongApproximation_def, finiteSupportedOn_def, hf.dense_mul_ker_iff, DenseRange,
     MonoidHom.coe_range, ← Set.range_comp]
   refine iff_of_eq (congrArg (Dense <| Set.range ·) (funext fun g ↦ ?_))
   simp
@@ -137,7 +145,7 @@ theorem hasStrongApproximation_iff_denseRange_finiteAwayDiagonal :
 rational points are dense in its finite adelic points. -/
 theorem hasStrongApproximation_empty_iff :
     HasStrongApproximation R K H ∅ ↔ DenseRange (finiteDiagonal R K H) := by
-  rw [HasStrongApproximation, supportedOn_empty,
+  rw [hasStrongApproximation_def, finiteSupportedOn_empty,
     isOpenQuotientMap_finiteProjection.dense_mul_ker_iff, DenseRange, MonoidHom.coe_range,
     ← Set.range_comp]
   exact iff_of_eq (congrArg (Dense <| Set.range ·) (funext finiteProjection_diagonal))
@@ -147,7 +155,7 @@ namespace HasStrongApproximation
 /-- Strong approximation with respect to the infinite places and `S` implies strong approximation
 with respect to the infinite places and every `T ⊇ S`. -/
 theorem mono (h : HasStrongApproximation R K H S) (hST : S ⊆ T) : HasStrongApproximation R K H T :=
-  Dense.mono (Set.mul_subset_mul_left (supportedOn_mono hST)) h
+  Dense.mono (Set.mul_subset_mul_left (finiteSupportedOn_mono hST)) h
 
 /-- **`G(𝔸_{K,f}^S) = G(K) U`** for every open subgroup `U`, when `G` has strong approximation with
 respect to the infinite places and `S`. -/

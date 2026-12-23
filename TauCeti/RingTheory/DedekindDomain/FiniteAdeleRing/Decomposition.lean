@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Decomposition
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.Topology.Algebra.RestrictedProduct.Away.Glue
 
 /-!
 # The finite adele ring split along a finite set of places
@@ -31,6 +32,9 @@ coordinate, and whose inverse is continuous because the local integers are open.
 * `IsDedekindDomain.FiniteAdeleRing.Away R K S`: the finite adele ring away from `S`.
 * `IsDedekindDomain.FiniteAdeleRing.restrictAway K S`: the continuous `K`-algebra map
   `𝔸_{K,f} → 𝔸_{K,f}^S` forgetting the coordinates at `S`.
+* `IsDedekindDomain.FiniteAdeleRing.glueAway a b`: for any set `S`, the finite adele with the
+  coordinates of `a` at the places of `S` and those of `b : 𝔸_{K,f}^S` at the other places. For
+  fixed `a` it is a continuous section of `restrictAway K S`.
 * `IsDedekindDomain.FiniteAdeleRing.Away.integers`: the open subring integral at every place
   outside `S`.
 * `IsDedekindDomain.FiniteAdeleRing.Away.integersSubalgebra`: the same subring, as a subalgebra
@@ -258,6 +262,48 @@ theorem restrictAway_mem_integers_iff {x : FiniteAdeleRing R K} :
     restrictAway K S x ∈ Away.integers ↔ x ∈ sIntegralAdeles R K S := by
   simp only [Away.mem_integers, restrictAway_apply, mem_sIntegralAdeles, Subtype.forall,
     Set.mem_compl_iff]
+
+/-! ### Replacing the coordinates away from a set of places -/
+
+section Glue
+
+variable {R K S}
+
+/-- The finite adele with the coordinates of `a` at the places of `S` and the coordinates of `b` at
+the other places. No finiteness of `S` is needed. -/
+def glueAway (a : FiniteAdeleRing R K) (b : Away R K S) : FiniteAdeleRing R K :=
+  TauCeti.RestrictedProductAway.glue S a b
+
+/-- At the places of `S`, the coordinates of `glueAway a b` are those of `a`. -/
+@[simp]
+theorem glueAway_apply_of_mem (a : FiniteAdeleRing R K) (b : Away R K S)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) : glueAway a b v = a v :=
+  TauCeti.RestrictedProductAway.glue_apply_of_mem _ _ hv
+
+/-- At the places outside `S`, the coordinates of `glueAway a b` are those of `b`. -/
+@[simp]
+theorem glueAway_apply_of_notMem (a : FiniteAdeleRing R K) (b : Away R K S)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) : glueAway a b v = b ⟨v, hv⟩ :=
+  TauCeti.RestrictedProductAway.glue_apply_of_notMem _ _ hv
+
+/-- The finite adele `glueAway a b` depends continuously on `b`. -/
+@[fun_prop]
+theorem continuous_glueAway (a : FiniteAdeleRing R K) : Continuous (glueAway (S := S) a) :=
+  TauCeti.RestrictedProductAway.continuous_glue a
+
+/-- Gluing is a section of the restriction to the places outside `S`. -/
+@[simp]
+theorem restrictAway_glueAway (a : FiniteAdeleRing R K) (b : Away R K S) :
+    restrictAway K S (glueAway a b) = b :=
+  Away.ext fun v ↦ by rw [restrictAway_apply, glueAway_apply_of_notMem _ _ v.property]
+
+/-- Gluing a finite adele to its own restriction gives it back. -/
+@[simp]
+theorem glueAway_restrictAway (a : FiniteAdeleRing R K) :
+    glueAway a (restrictAway K S a) = a :=
+  FiniteAdeleRing.ext K fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
+
+end Glue
 
 /-! ### The splitting along a finite set of places -/
 
