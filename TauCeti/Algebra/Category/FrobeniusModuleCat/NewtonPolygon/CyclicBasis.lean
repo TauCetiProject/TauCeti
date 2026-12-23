@@ -16,7 +16,7 @@ import Mathlib.Tactic.Linarith
 Cramer's rule bounds cyclic coefficients by comparing determinants of iterates.
 Full multiplicity at `t` is equivalent to sharp determinant and entry bounds
 in a weighted basis (`slopeMultiplicity_eq_iff_exists_weighted_basis`).
-At zero slope the cyclic system matrix is integral with valuation-zero determinant.
+At slope zero the Frobenius matrix is integral and the system determinant has valuation zero.
 -/
 
 public section
