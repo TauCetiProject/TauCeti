@@ -27,8 +27,7 @@ envied via `Set.MapsTo.exists_isCycle`, and give the next good to an unenvied pl
 
 ## Main definitions and results
 
-* `TauCeti.FairDivision.bundle`: the `Finset` of goods assigned to player `i` by an allocation.
-* `TauCeti.FairDivision.IsEF1`: envy-freeness up to one good for an allocation.
+* `TauCeti.FairDivision.bundle`, `TauCeti.FairDivision.IsEF1`: player bundles and EF1 allocations.
 * `TauCeti.FairDivision.exists_isEF1_of_monotone`: existence of an EF1 allocation for monotone
   valuations into a linear order when `ι` is nonempty and `α` is finite.
 
@@ -50,8 +49,7 @@ def bundle {ι α : Type*} [Fintype α] [DecidableEq ι] (a : α → ι) (i : ι
 
 @[simp]
 theorem mem_bundle {ι α : Type*} [Fintype α] [DecidableEq ι] {a : α → ι} {i : ι} {g : α} :
-    g ∈ bundle a i ↔ a g = i := by
-  simp [bundle]
+    g ∈ bundle a i ↔ a g = i := by simp [bundle]
 
 /-- Envy-freeness up to one good: whenever player `i` values the bundle of `j` above its own,
 removing some single good from the bundle of `j` removes the envy. -/
@@ -118,7 +116,7 @@ theorem exists_isEF1_of_monotone {ι α R : Type*} [DecidableEq ι] [Nonempty ι
           if i₀ = k then insert g₀ (S.filter (a · = k)) else S.filter (a · = k) := fun k => by
         rw [Finset.filter_insert, hS]; simp [a']
       have hmono : ∀ i, u i (S.filter (a · = i)) ≤ u i ((insert g₀ S).filter (a' · = i)) := fun i =>
-        by rw [hins]; split_ifs; exact hu i (Finset.subset_insert _ _); exact le_rfl
+        by rw [hins]; split_ifs <;> [exact hu i (Finset.subset_insert _ _); exact le_rfl]
       refine ⟨a', fun i j => ?_⟩
       by_cases hij : i = j
       · exact Or.inl (hij ▸ le_rfl)
