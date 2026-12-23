@@ -25,16 +25,18 @@ the transpose.
 
 ## Main results
 
-* `Module.End.iInf_eigenspace_dualMap_eq_dualAnnihilator`: the joint eigenspace of the transposes
+* `TauCeti.iInf_eigenspace_dualMap_eq_dualAnnihilator`: the joint eigenspace of the transposes
   is an annihilator.
-* `Module.End.iInfEigenspaceDualMapEquiv`: it is the dual of `V_χ`, by restriction.
-* `Module.End.iSup_iInf_eigenspace_dualMap_eq_top`: the joint eigenspaces of the transposes span
+* `TauCeti.iInfEigenspaceDualMapEquiv`: it is the dual of `V_χ`, by restriction.
+* `TauCeti.iSup_iInf_eigenspace_dualMap_eq_top`: the joint eigenspaces of the transposes span
   the dual when only finitely many `V_χ` are nonzero.
 -/
 
 public section
 
-namespace Module.End
+namespace TauCeti
+
+open _root_.Module
 
 variable {R V ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup V] [Module R V]
   {f : ι → End R V}
@@ -43,11 +45,11 @@ variable {R V ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup V] [Module R V
 consists of the functionals vanishing on every joint eigenspace for `ψ ≠ χ`. -/
 theorem iInf_eigenspace_dualMap_eq_dualAnnihilator
     (hf : ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) = ⊤) (χ : ι → R) :
-    ⨅ i, eigenspace (f i).dualMap (χ i) =
+    ⨅ i, End.eigenspace (f i).dualMap (χ i) =
       (⨆ (ψ) (_ : ψ ≠ χ), ⨅ i, (f i).eigenspace (ψ i)).dualAnnihilator := by
   ext φ
   simp only [Submodule.dualAnnihilator_iSup_eq, Submodule.mem_iInf, Submodule.mem_dualAnnihilator,
-    mem_eigenspace_iff]
+    End.mem_eigenspace_iff]
   refine ⟨fun hφ ψ hψ v hv => ?_, fun hφ i => LinearMap.ext fun v => ?_⟩
   · obtain ⟨i, hi⟩ := Function.ne_iff.mp hψ
     have h := LinearMap.congr_fun (hφ i) v
@@ -69,17 +71,17 @@ theorem iInf_eigenspace_dualMap_eq_dualAnnihilator
 transposes for `χ` with the dual of the joint eigenspace of the family for `χ`. -/
 noncomputable def iInfEigenspaceDualMapEquiv [Module.IsTorsionFree R V]
     (hf : ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) = ⊤) (χ : ι → R) :
-    (⨅ i, eigenspace (f i).dualMap (χ i) : Submodule R (Dual R V)) ≃ₗ[R]
+    (⨅ i, End.eigenspace (f i).dualMap (χ i) : Submodule R (Dual R V)) ≃ₗ[R]
       Dual R (⨅ i, (f i).eigenspace (χ i) : Submodule R V) :=
   (LinearEquiv.ofEq _ _ (iInf_eigenspace_dualMap_eq_dualAnnihilator hf χ)).trans
     (Submodule.dualAnnihilatorEquivOfIsCompl _ _
-      ((TauCeti.iSupIndep_iInf_eigenspace f).isCompl_biSup_ne hf χ))
+      ((iSupIndep_iInf_eigenspace f).isCompl_biSup_ne hf χ))
 
-/-- The identification `Module.End.iInfEigenspaceDualMapEquiv` is restriction of functionals. -/
+/-- The identification `TauCeti.iInfEigenspaceDualMapEquiv` is restriction of functionals. -/
 @[simp]
 theorem iInfEigenspaceDualMapEquiv_apply [Module.IsTorsionFree R V]
     (hf : ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) = ⊤) (χ : ι → R)
-    (φ : (⨅ i, eigenspace (f i).dualMap (χ i) : Submodule R (Dual R V)))
+    (φ : (⨅ i, End.eigenspace (f i).dualMap (χ i) : Submodule R (Dual R V)))
     (v : (⨅ i, (f i).eigenspace (χ i) : Submodule R V)) :
     iInfEigenspaceDualMapEquiv hf χ φ v = (φ : Dual R V) v := by
   rw [iInfEigenspaceDualMapEquiv, LinearEquiv.trans_apply,
@@ -89,7 +91,7 @@ theorem iInfEigenspaceDualMapEquiv_apply [Module.IsTorsionFree R V]
 the transposes for `χ` is zero. -/
 theorem iInf_eigenspace_dualMap_eq_bot
     (hf : ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) = ⊤) {χ : ι → R}
-    (h : ⨅ i, (f i).eigenspace (χ i) = ⊥) : ⨅ i, eigenspace (f i).dualMap (χ i) = ⊥ := by
+    (h : ⨅ i, (f i).eigenspace (χ i) = ⊥) : ⨅ i, End.eigenspace (f i).dualMap (χ i) = ⊥ := by
   have htop := hf
   rw [iSup_split_single _ χ, h, bot_sup_eq] at htop
   rw [iInf_eigenspace_dualMap_eq_dualAnnihilator hf, htop, Submodule.dualAnnihilator_top]
@@ -99,26 +101,26 @@ eigenspaces of the transposes span the dual. -/
 theorem iSup_iInf_eigenspace_dualMap_eq_top [Module.IsTorsionFree R V]
     (hf : ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) = ⊤)
     (hfin : {χ : ι → R | ⨅ i, (f i).eigenspace (χ i) ≠ ⊥}.Finite) :
-    ⨆ χ : ι → R, ⨅ i, eigenspace (f i).dualMap (χ i) = ⊤ := by
+    ⨆ χ : ι → R, ⨅ i, End.eigenspace (f i).dualMap (χ i) = ⊤ := by
   let E (χ : ι → R) : Submodule R V := ⨅ i, (f i).eigenspace (χ i)
   have : Finite {χ // E χ ≠ ⊥} := hfin.to_subtype
   have := Fintype.ofFinite {χ // E χ ≠ ⊥}
   have hind : iSupIndep fun χ : {χ // E χ ≠ ⊥} => E χ :=
-    (TauCeti.iSupIndep_iInf_eigenspace f).comp Subtype.val_injective
+    (iSupIndep_iInf_eigenspace f).comp Subtype.val_injective
   have htop : ⨆ χ : {χ // E χ ≠ ⊥}, E χ = ⊤ := (iSup_ne_bot_subtype E).trans hf
   refine Submodule.eq_top_iff'.mpr fun φ => ?_
   -- `φ` is the sum of its compositions with the projections to the nonzero joint eigenspaces.
   have hφ : φ = ∑ χ : {χ // E χ ≠ ⊥},
-      φ ∘ₗ (E χ).subtype ∘ₗ TauCeti.internalProjection hind htop χ := LinearMap.ext fun v => by
-    conv_lhs => rw [← TauCeti.sum_coe_internalProjection hind htop v, map_sum]
+      φ ∘ₗ (E χ).subtype ∘ₗ internalProjection hind htop χ := LinearMap.ext fun v => by
+    conv_lhs => rw [← sum_coe_internalProjection hind htop v, map_sum]
     simp only [LinearMap.sum_apply, LinearMap.comp_apply, Submodule.subtype_apply]
   rw [hφ]
   refine Submodule.sum_mem _ fun χ _ => Submodule.mem_iSup_of_mem χ.val ?_
   rw [iInf_eigenspace_dualMap_eq_dualAnnihilator hf, Submodule.mem_dualAnnihilator]
   intro v hv
   have hle : ⨆ (ψ) (_ : ψ ≠ χ.val), E ψ ≤
-      LinearMap.ker (TauCeti.internalProjection hind htop χ) := by
-    rw [TauCeti.ker_internalProjection]
+      LinearMap.ker (internalProjection hind htop χ) := by
+    rw [ker_internalProjection]
     refine iSup₂_le fun ψ hψ => ?_
     by_cases h : E ψ = ⊥
     · exact h.le.trans bot_le
@@ -126,4 +128,4 @@ theorem iSup_iInf_eigenspace_dualMap_eq_top [Module.IsTorsionFree R V]
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mem_ker.mp (hle hv), map_zero,
     map_zero]
 
-end Module.End
+end TauCeti

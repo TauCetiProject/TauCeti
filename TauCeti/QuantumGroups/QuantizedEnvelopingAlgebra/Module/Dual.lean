@@ -122,7 +122,7 @@ noncomputable def dualWeightSpaceEquiv (hM : IsTypeOneWeightModule D q M) (mu : 
       Module.Dual K (weightSpace D q M mu) :=
   ((LinearEquiv.ofEq _ _ (weightSpace_dual_eq_comap (-mu))).trans
     ((dualEquiv K U M).ofSubmodule' _)).trans <|
-      (Module.End.iInfEigenspaceDualMapEquiv (iSup_iInf_eigenspace_neg_eq_top hM) _).trans
+      (iInfEigenspaceDualMapEquiv (iSup_iInf_eigenspace_neg_eq_top hM) _).trans
         (LinearEquiv.ofEq _ _ (weightSpace_eq_iInf_eigenspace_neg mu)).dualMap
 
 /-- The isomorphism `(M^*)_(-μ) ≃ (M_μ)^*` is restriction of functionals. -/
@@ -157,7 +157,7 @@ theorem mem_weightSpace_dual_neg_iff (hM : IsTypeOneWeightModule D q M) {mu : X}
       ∀ lam, (∃ y, q ^ D.pairing lam y ≠ q ^ D.pairing mu y) →
         ∀ m ∈ weightSpace D q M lam, dualEquiv K U M φ m = 0 := by
   rw [weightSpace_dual_eq_comap, Submodule.mem_comap,
-    Module.End.iInf_eigenspace_dualMap_eq_dualAnnihilator (iSup_iInf_eigenspace_neg_eq_top hM)]
+    iInf_eigenspace_dualMap_eq_dualAnnihilator (iSup_iInf_eigenspace_neg_eq_top hM)]
   simp only [Submodule.dualAnnihilator_iSup_eq, Submodule.mem_iInf,
     Submodule.mem_dualAnnihilator, LinearEquiv.coe_toLinearMap]
   refine ⟨fun h lam ⟨y, hy⟩ m hm => ?_, fun h ψ hψ m hm => ?_⟩
@@ -210,12 +210,12 @@ theorem IsTypeOneWeightModule.dual (hM : IsTypeOneWeightModule D q M)
   have hT := iSup_iInf_eigenspace_neg_eq_top hM
   have h : ⊤ ≤ (⨆ nu, weightSpace D q (BialgebraModule.Dual K U M) nu).comap
       (dualEquiv K U M).symm.toLinearMap := by
-    rw [← Module.End.iSup_iInf_eigenspace_dualMap_eq_top hT
+    rw [← iSup_iInf_eigenspace_dualMap_eq_top hT
       (finite_setOf_iInf_eigenspace_neg_ne_bot hM hfin)]
     refine iSup_le fun χ => ?_
     by_cases hχ : ⨅ y, Module.End.eigenspace
         (DistribSMul.toLinearMap K M (k D q (-y))) (χ y) = ⊥
-    · rw [Module.End.iInf_eigenspace_dualMap_eq_bot hT hχ]
+    · rw [iInf_eigenspace_dualMap_eq_bot hT hχ]
       exact bot_le
     · obtain ⟨mu, rfl⟩ := exists_eq_of_iInf_eigenspace_neg_ne_bot hM hχ
       refine fun ψ hψ => Submodule.mem_iSup_of_mem (-mu) ?_
