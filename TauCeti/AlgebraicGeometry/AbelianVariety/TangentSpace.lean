@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.AlgebraicGeometry.TangentSpace.Map
-import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.FixedStalkMap
 
 /-!
@@ -77,16 +76,15 @@ lemma algebraMap_zeroResidueField (A : AbelianVariety K) (k : K) :
     IsScalarTower.algebraMap_apply K (A.toScheme.presheaf.stalk A.zeroPoint),
     IsLocalRing.ResidueField.algebraMap_eq, zeroResidueFieldRingEquiv_residue,
     TopCat.Presheaf.stalkCongr_hom, CommRingCat.comp_apply]
-  refine (congrArg _ (Scheme.stalkSpecializes_algebraMap K _ k)).trans ?_
-  rw [← A.zeroSection.sectionStalkAlgHom_apply A.toOver.hom A.zeroSection_comp_toOver_hom]
-  exact (AlgHom.commutes _ k).trans (Algebra.algebraMap_self_apply k)
+  -- The structure morphism of `A.toScheme` as a scheme over `Spec K` is `A.toOver.hom`, by the
+  -- definition of `OverClass.fromOver`.
+  exact (congrArg _ (Scheme.stalkSpecializes_algebraMap K _ k)).trans
+    (Scheme.stalkClosedPointTo_algebraMap_of_section A.zeroSection_comp_toOver_hom k)
 
 /-- The structure map `K → κ(0)` is bijective: the residue field at the identity is `K`. -/
 lemma algebraMap_zeroResidueField_bijective (A : AbelianVariety K) : Function.Bijective
     (algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint))) :=
-  ⟨(algebraMap K _).injective, (Scheme.algebraMap_residueField_surjective_iff K _ _).mp
-    (Scheme.algebraMap_residueField_bijective_of_section A.zeroSection_comp_toOver_hom
-      A.zeroPoint_def.symm).surjective⟩
+  funext A.algebraMap_zeroResidueField ▸ A.zeroResidueFieldRingEquiv.symm.bijective
 
 /-- The residue field at the identity has dimension one over the ground field, since the
 structure map of the `K`-algebra `κ(0)` is bijective. -/

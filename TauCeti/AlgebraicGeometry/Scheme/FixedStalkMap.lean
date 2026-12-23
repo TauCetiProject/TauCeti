@@ -171,6 +171,16 @@ theorem sectionStalkAlgHom_apply (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R
   rw [sectionStalkAlgHom, AlgHom.comp_apply, stalkAlgHom_rfl_apply, AlgEquiv.coe_toAlgHom,
     TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv_stalkMap]
 
+/-- Evaluation along a section of the structure morphism is the identity on scalars. -/
+theorem _root_.AlgebraicGeometry.Scheme.stalkClosedPointTo_algebraMap_of_section
+    [X.Over (Spec (.of R))] {p : Spec (.of R) ⟶ X} (hp : p ≫ (X ↘ Spec (.of R)) = 𝟙 _) (r : R) :
+    Scheme.stalkClosedPointTo p
+      (algebraMap R (X.presheaf.stalk (p (IsLocalRing.closedPoint R))) r) = r := by
+  have : p.IsOver (Spec (.of R)) := ⟨by
+    rw [hp, specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]⟩
+  rw [← TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv_stalkMap R,
+    stalkMap_algebraMap, AlgEquiv.commutes, Algebra.algebraMap_self_apply]
+
 /-- A section is invariant under an endomorphism over the affine base if evaluation at the
 section is invariant under the induced endomorphism of the stalk at its closed point. -/
 theorem section_comp_eq_of_stalk (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R))

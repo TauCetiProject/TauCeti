@@ -38,6 +38,8 @@ nilpotent germs.
 * `TauCeti.AlgebraicGeometry.formalCurveSpan`: the `k`-subspace they span.
 * `TauCeti.AlgebraicGeometry.mem_formalCurveSpan_iff`: its elements are the finite `k`-linear
   combinations of derivatives.
+* `TauCeti.AlgebraicGeometry.apply_eq_zero_of_mem_formalCurveSpan`: a cotangent vector killed by all
+  derivatives is killed by the curve span.
 * `TauCeti.AlgebraicGeometry.mem_formalCurveDerivatives_iff`: the derivatives of formal curves, in
   terms of homomorphisms `𝒪_{X,x} → k⟦X⟧`.
 * `TauCeti.AlgebraicGeometry.map_formalCurveSpan_le`: a tangent map takes the curve span into the
@@ -131,6 +133,16 @@ theorem mem_formalCurveSpan_iff {v : Module.Dual k (ZariskiCotangentSpace X x)} 
         ∑ i, c i • (w i : Module.Dual k (ZariskiCotangentSpace X x)) = v :=
   Submodule.mem_span_set'
 
+/-- A cotangent vector killed by the derivatives of all formal curves through `x` is killed by the
+curve span. -/
+theorem apply_eq_zero_of_mem_formalCurveSpan {c : ZariskiCotangentSpace X x}
+    (h : ∀ w ∈ formalCurveDerivatives k X x, w c = 0)
+    {v : Module.Dual k (ZariskiCotangentSpace X x)} (hv : v ∈ formalCurveSpan k X x) : v c = 0 := by
+  rw [formalCurveSpan_def] at hv
+  have hc := LinearMap.eqOn_span (f := Module.Dual.eval k _ c) (g := 0)
+    (fun w hw ↦ by rw [Module.Dual.eval_apply, h w hw, LinearMap.zero_apply]) hv
+  rwa [Module.Dual.eval_apply, LinearMap.zero_apply] at hc
+
 /-- The derivative of a formal curve `γ` through `x` is the derivative of the homomorphism
 `𝒪_{X,x} → k⟦X⟧` that pulls germs back along `γ`. -/
 theorem tangentMap_formalDiscTangentVector (γ : Spec (.of k⟦X⟧) ⟶ X)
@@ -191,7 +203,7 @@ theorem image_formalCurveDerivatives (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (h 
   congr 1
   refine AlgHom.ext fun a ↦ ?_
   rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
-  exact congrArg φ (e.symm_apply_apply a)
+  exact congrArg φ (AlgEquiv.ofBijective_symm_apply_apply _ _ a)
 
 /-- Where the stalk map of `f` is an isomorphism, for instance for an isomorphism or an open
 immersion, the tangent map of `f` identifies the curve spans. -/
@@ -209,13 +221,9 @@ theorem apply_toCotangent_eq_zero_of_mem_formalCurveSpan_of_isNilpotent
     {v : Module.Dual k (ZariskiCotangentSpace X x)} (hv : v ∈ formalCurveSpan k X x)
     {a : maximalIdeal (X.presheaf.stalk x)} (ha : IsNilpotent (a : X.presheaf.stalk x)) :
     v (Ideal.toCotangent _ a) = 0 := by
-  rw [formalCurveSpan_def] at hv
-  have h := LinearMap.eqOn_span (f := Module.Dual.eval k _ (Ideal.toCotangent _ a)) (g := 0)
-    (fun w hw ↦ by
-      obtain ⟨φ, rfl⟩ := mem_formalCurveDerivatives_iff.mp hw
-      rw [Module.Dual.eval_apply, φ.curveDerivative_toCotangent_eq_zero_of_isNilpotent ha,
-        LinearMap.zero_apply]) hv
-  rwa [Module.Dual.eval_apply, LinearMap.zero_apply] at h
+  refine apply_eq_zero_of_mem_formalCurveSpan (fun w hw ↦ ?_) hv
+  obtain ⟨φ, rfl⟩ := mem_formalCurveDerivatives_iff.mp hw
+  exact φ.curveDerivative_toCotangent_eq_zero_of_isNilpotent ha
 
 /-- At a point whose maximal ideal consists of nilpotent germs, such as the point of a fat point,
 the curve span is zero, whatever the tangent space is. -/
@@ -243,7 +251,9 @@ theorem formalCurveSpan_eq_top [Algebra.FormallySmooth k (X.presheaf.stalk x)]
   rw [formalCurveSpan_def, formalCurveDerivatives_eq_univ hx, Submodule.span_univ]
 
 /-- **Smooth rational points are curve-spanned.** At a `k`-rational point of the smooth locus of a
-scheme locally of finite type over `k`, the curve span is the whole tangent space. -/
+scheme locally of finite type over `k`, the curve span is the whole tangent space. At a point given
+by a section of the structure morphism, `hx` holds by
+`Scheme.algebraMap_residueField_bijective_of_section`. -/
 theorem formalCurveSpan_eq_top_of_mem_smoothLocus
     [LocallyOfFiniteType (X ↘ Spec (.of k))] (hs : x ∈ (X ↘ Spec (.of k)).smoothLocus)
     (hx : Function.Surjective (algebraMap k (X.residueField x))) :

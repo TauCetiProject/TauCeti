@@ -124,9 +124,7 @@ theorem algebraMap_residueField_eq_residueFieldRingEquivOfSection_symm
     (algebraMap k (X.presheaf.stalk (s (IsLocalRing.closedPoint k))) c))
   rw [CommRingCat.comp_apply] at h
   -- `X.residue` is by definition the residue map of the stalk, which is its algebra map.
-  refine h.trans ?_
-  rw [← s.sectionStalkAlgHom_apply (X ↘ Spec (.of k)) hs]
-  exact (AlgHom.commutes _ c).trans (Algebra.algebraMap_self_apply c)
+  exact h.trans (stalkClosedPointTo_algebraMap_of_section hs c)
 
 /-- At a rational point `x` of a scheme over a field `k`, given by a section `s` of the structure
 morphism, the residue field is `k`. -/

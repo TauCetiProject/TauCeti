@@ -102,7 +102,7 @@ def zariskiTangentSpaceEquivDual
     ZariskiTangentSpace X x ≃ₗ[k] Module.Dual k (ZariskiCotangentSpace X x) :=
   (LinearMap.extendScalarsOfSurjectiveEquiv hx).symm ≪≫ₗ
     (LinearEquiv.ofBijective (Algebra.linearMap k (ResidueField (X.presheaf.stalk x)))
-      ⟨(algebraMap k _).injective, hx⟩).symm.congrRight
+      (by rw [Algebra.coe_linearMap]; exact ⟨(algebraMap k _).injective, hx⟩)).symm.congrRight
 
 /-- Under `zariskiTangentSpaceEquivDual`, the values of a tangent vector in the residue field
 `κ(x)` are the images of its values in `k`. -/
@@ -114,9 +114,8 @@ theorem algebraMap_zariskiTangentSpaceEquivDual_apply
       v w := by
   rw [zariskiTangentSpaceEquivDual, LinearEquiv.trans_apply,
     LinearMap.extendScalarsOfSurjectiveEquiv_symm_apply, LinearEquiv.congrRight_apply_apply,
-    LinearMap.restrictScalars_apply]
-  exact (LinearEquiv.ofBijective (Algebra.linearMap k (ResidueField (X.presheaf.stalk x)))
-    ⟨(algebraMap k _).injective, hx⟩).apply_symm_apply (v w)
+    LinearMap.restrictScalars_apply, ← Algebra.linearMap_apply,
+    LinearEquiv.apply_ofBijective_symm_apply]
 
 /-- The inverse of `zariskiTangentSpaceEquivDual` composes a functional with `k → κ(x)`. -/
 @[simp]

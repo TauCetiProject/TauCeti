@@ -240,23 +240,18 @@ theorem mem_formalCurveSpan_surface_iff
     v ∈ formalCurveSpan k (Spec (.of (HypersurfaceRing (surface k))))
         (surfaceOrigin k).kernelPoint ↔
       v ((surfaceOrigin k).kernelPointDifferential (coord _ 0)) = 0 := by
-  refine ⟨fun hv ↦ ?_, fun hv ↦ ?_⟩
-  · rw [formalCurveSpan_def] at hv
-    have h := LinearMap.eqOn_span (g := 0) (f := Module.Dual.eval k _
-      ((surfaceOrigin k).kernelPointDifferential (coord _ 0))) (fun w hw ↦ by
-        rw [Module.Dual.eval_apply, apply_eq_zero_of_mem_formalCurveDerivatives_surface k hw,
-          LinearMap.zero_apply]) hv
-    rwa [Module.Dual.eval_apply, LinearMap.zero_apply] at h
-  · obtain ⟨e₁, he₁, h₁⟩ := exists_mem_formalCurveDerivatives_axis (f := surface k)
-      (by simp) 1 (by simp)
-    obtain ⟨e₂, he₂, h₂⟩ := exists_mem_formalCurveDerivatives_axis (f := surface k)
-      (by simp) 2 (by simp)
-    rw [show v = v ((surfaceOrigin k).kernelPointDifferential (coord _ 1)) • e₁ +
-        v ((surfaceOrigin k).kernelPointDifferential (coord _ 2)) • e₂ from
-      dual_ext_coord fun j ↦ by fin_cases j <;> simp [h₁, h₂, hv]]
-    exact Submodule.add_mem _
-      (Submodule.smul_mem _ _ (formalCurveDerivatives_subset_formalCurveSpan he₁))
-      (Submodule.smul_mem _ _ (formalCurveDerivatives_subset_formalCurveSpan he₂))
+  refine ⟨apply_eq_zero_of_mem_formalCurveSpan fun w ↦
+    apply_eq_zero_of_mem_formalCurveDerivatives_surface k, fun hv ↦ ?_⟩
+  obtain ⟨e₁, he₁, h₁⟩ := exists_mem_formalCurveDerivatives_axis (f := surface k)
+    (by simp) 1 (by simp)
+  obtain ⟨e₂, he₂, h₂⟩ := exists_mem_formalCurveDerivatives_axis (f := surface k)
+    (by simp) 2 (by simp)
+  rw [show v = v ((surfaceOrigin k).kernelPointDifferential (coord _ 1)) • e₁ +
+      v ((surfaceOrigin k).kernelPointDifferential (coord _ 2)) • e₂ from
+    dual_ext_coord fun j ↦ by fin_cases j <;> simp [h₁, h₂, hv]]
+  exact Submodule.add_mem _
+    (Submodule.smul_mem _ _ (formalCurveDerivatives_subset_formalCurveSpan he₁))
+    (Submodule.smul_mem _ _ (formalCurveDerivatives_subset_formalCurveSpan he₂))
 
 /-- The surface `x ^ 2 + x * y * z = 0` is not curve-spanned at the origin. -/
 theorem formalCurveSpan_surface_ne_top :
