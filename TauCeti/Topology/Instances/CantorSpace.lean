@@ -59,8 +59,8 @@ the proof that eventual equality `E₀` is generically ergodic.
   embedding onto the clopen set `wordCylinder w`.
 * `PiNat.wordCylinder_reverse_res`: `wordCylinder (res x n).reverse = cylinder x n`.
 * `PiNat.exists_res_eq`: over a nonempty alphabet, every list is `res x L.length` for some `x`.
-* `PiNat.exists_wordCylinder_append_subset_of_mem_nhds`: over a discrete alphabet, every
-  neighbourhood of a point of `wordCylinder w` contains the cylinder of an extension of `w`.
+* `PiNat.exists_wordCylinder_append_subset_of_mem_nhds`: every neighbourhood of a point of
+  `wordCylinder w` contains the cylinder of an extension of `w`.
 * `BaireMeasurableSet.exists_isMeagre_wordCylinder_sdiff`: a non-meagre set with the Baire
   property is comeagre in the cylinder of some word.
 * `PiNat.exists_prependWord_append_mem_of_dense`: Miller's Lemma 12. Inside a dense open set of
@@ -397,12 +397,19 @@ theorem continuous_of_res_eq_of_dist_le [TopologicalSpace α] [DiscreteTopology 
 
 /-! ### Refinement inside neighbourhoods and dense open sets -/
 
-/-- Over a discrete alphabet, every neighbourhood `s` of a point `x` of the cylinder of a word `w`
-contains the cylinder of some extension `w ++ a` of `w` that still contains `x`. -/
-theorem exists_wordCylinder_append_subset_of_mem_nhds [TopologicalSpace α] [DiscreteTopology α]
+/-- Every neighbourhood `s` of a point `x` of the cylinder of a word `w` contains the cylinder of
+some extension `w ++ a` of `w` that still contains `x`. -/
+theorem exists_wordCylinder_append_subset_of_mem_nhds [TopologicalSpace α]
     {s : Set (ℕ → α)} (hs : s ∈ 𝓝 x) (hw : x ∈ wordCylinder w) :
     ∃ a, x ∈ wordCylinder (w ++ a) ∧ wordCylinder (w ++ a) ⊆ s := by
-  obtain ⟨_, ⟨x', n, rfl⟩, hx, hxs⟩ := (isTopologicalBasis_cylinders _).mem_nhds_iff.1 hs
+  -- A box around `x` inside `s` constrains only the coordinates of a finite set `I`, so it
+  -- contains the cylinder of `x` of any length beyond `I`.
+  obtain ⟨u, hus, hu, hx⟩ := mem_nhds_iff.1 hs
+  obtain ⟨I, t, ht, hIu⟩ := isOpen_pi_iff.1 hu x hx
+  set n := I.sup id + 1
+  have hxs : cylinder x n ⊆ s := fun y hy ↦ hus <| hIu fun i hi ↦ by
+    rw [mem_cylinder_iff.1 hy i (Nat.lt_succ_of_le (I.le_sup (f := id) hi))]
+    exact (ht i hi).2
   have hxL : x ∈ wordCylinder (res x (w.length + n)).reverse := by
     rw [wordCylinder_reverse_res]
     exact self_mem_cylinder x _
@@ -412,12 +419,10 @@ theorem exists_wordCylinder_append_subset_of_mem_nhds [TopologicalSpace α] [Dis
   obtain ⟨a, ha⟩ := hpre
   refine ⟨a, ha ▸ hxL, ?_⟩
   rw [ha, wordCylinder_reverse_res]
-  refine (cylinder_anti x (Nat.le_add_left n _)).trans ?_
-  rwa [mem_cylinder_iff_eq.1 hx]
+  exact (cylinder_anti x (Nat.le_add_left n _)).trans hxs
 
-/-- Over a discrete alphabet, every neighbourhood of a point `x` contains the cylinder of a word
-that contains `x`. -/
-theorem exists_wordCylinder_subset_of_mem_nhds [TopologicalSpace α] [DiscreteTopology α]
+/-- Every neighbourhood of a point `x` contains the cylinder of a word that contains `x`. -/
+theorem exists_wordCylinder_subset_of_mem_nhds [TopologicalSpace α]
     {s : Set (ℕ → α)} (hs : s ∈ 𝓝 x) : ∃ w, x ∈ wordCylinder w ∧ wordCylinder w ⊆ s := by
   simpa using exists_wordCylinder_append_subset_of_mem_nhds hs (w := [])
     (by simp [wordCylinder_nil])
@@ -536,9 +541,5 @@ theorem BaireMeasurableSet.exists_isMeagre_wordCylinder_sdiff {α : Type*} [Topo
     {A : Set (ℕ → α)} (hA : BaireMeasurableSet A) (hn : ¬ IsMeagre A) :
     ∃ w, IsMeagre (PiNat.wordCylinder w \ A) := by
   obtain ⟨u, hu, ⟨x, hx⟩, huA⟩ := hA.exists_isOpen_nonempty_isMeagre_sdiff hn
-  obtain ⟨I, t, ht, hIu⟩ := isOpen_pi_iff.1 hu x hx
-  refine ⟨(PiNat.res x (I.sup id + 1)).reverse,
-    huA.mono (sdiff_subset_sdiff_left fun y hy ↦ hIu fun i hi ↦ ?_)⟩
-  rw [PiNat.wordCylinder_reverse_res, PiNat.mem_cylinder_iff] at hy
-  rw [hy i (Nat.lt_succ_of_le (I.le_sup (f := id) hi))]
-  exact (ht i hi).2
+  obtain ⟨w, -, hw⟩ := PiNat.exists_wordCylinder_subset_of_mem_nhds (hu.mem_nhds hx)
+  exact ⟨w, huA.mono (sdiff_subset_sdiff_left hw)⟩
