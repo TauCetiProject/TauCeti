@@ -115,6 +115,7 @@ theorem normOneAutomorphicRestriction_apply_eq_toUnits (χ : HeckeCharacter E)
 
 /-- On the restriction of a Hecke character to the norm-one ideles,
 `circleNormOneAutomorphicCharacter` is `normOneAutomorphicRestriction`. -/
+@[simp]
 theorem circleNormOneAutomorphicCharacter_normOneRestriction (χ : HeckeCharacter E)
     (h : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ.normOneRestriction x = 1) :
