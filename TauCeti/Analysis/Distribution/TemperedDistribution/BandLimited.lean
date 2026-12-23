@@ -30,8 +30,6 @@ Quantitative bounds for the derivatives of `f` are Bernstein's inequalities, in
 
 ## Main results
 
-* `Distribution.IsVanishingOn.ae_eq_schwartzConvolution_of_fourier`: an `Lᵖ` function is
-  reproduced by convolution with `𝓕⁻ χ` if `χ` is one near the support of its Fourier transform.
 * `MeasureTheory.MemLp.exists_hasTemperateGrowth_ae_eq_of_dsupport_fourier_subset`,
   `MeasureTheory.MemLp.exists_contDiff_ae_eq_of_dsupport_fourier_subset`: an `Lᵖ` function whose
   Fourier transform has compact support agrees almost everywhere with a smooth function, which
@@ -54,20 +52,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **A band-limited `Lᵖ` function is reproduced by a Schwartz kernel.** If the Fourier transform of
-`f ∈ Lᵖ` vanishes on `s` and the Schwartz function `χ` equals one outside a closed subset of `s`
-(that is, `tsupport (χ - 1) ⊆ s`), then `f` agrees almost everywhere with its convolution with
-`𝓕⁻ χ`, which is defined at every point. -/
-theorem Distribution.IsVanishingOn.ae_eq_schwartzConvolution_of_fourier
-    {f : Lp F p (volume : Measure E)} {s : Set E}
-    (hf : IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) s) {χ : 𝓢(E, ℂ)}
-    (hχ : tsupport (⇑χ - 1) ⊆ s) :
-    f =ᵐ[volume] schwartzConvolution (f : 𝓢'(E, F)) (𝓕⁻ χ) := by
-  filter_upwards [ae_eq_fourierInv_convolution_of_isVanishingOn hf hχ] with x hx
-  rw [hx, convolution_eq_swap, Lp.schwartzConvolution_toTemperedDistribution,
-    SchwartzMap.fourierInv_coe]
-  simp only [ContinuousLinearMap.lsmul_apply]
-
 namespace MeasureTheory.MemLp
 
 variable {f : E → F} {K : Set E}
@@ -83,8 +67,10 @@ theorem exists_hasTemperateGrowth_ae_eq_of_dsupport_fourier_subset (hf : MemLp f
     Disjoint.subset_compl_left
       (TauCeti.disjoint_tsupport_iff_eventuallyEq.2 (hχ.mono fun η hη ↦ by simp [hη]))
   have hv := isVanishingOn_compl_dsupport (𝓕 (hf.toLp f : 𝓢'(E, F)) : 𝓢'(E, F))
-  exact ⟨_, hasTemperateGrowth_schwartzConvolution _ (𝓕⁻ χ), hf.coeFn_toLp.symm.trans <|
-    hv.ae_eq_schwartzConvolution_of_fourier (hχK.trans (Set.compl_subset_compl.2 hs))⟩
+  refine ⟨_, hasTemperateGrowth_schwartzConvolution (hf.toLp f : 𝓢'(E, F)) (𝓕⁻ χ),
+    hf.coeFn_toLp.symm.trans ?_⟩
+  rw [Lp.schwartzConvolution_toTemperedDistribution_eq_convolution, SchwartzMap.fourierInv_coe]
+  exact ae_eq_fourierInv_convolution_of_isVanishingOn hv (hχK.trans (Set.compl_subset_compl.2 hs))
 
 /-- **Band-limited `Lᵖ` functions are smooth.** If `f ∈ Lᵖ` and its Fourier transform, as a tempered
 distribution, is supported in a compact set, then `f` agrees almost everywhere with a smooth
