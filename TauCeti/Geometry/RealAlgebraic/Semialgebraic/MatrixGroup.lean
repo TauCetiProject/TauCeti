@@ -35,19 +35,20 @@ open scoped Pointwise
 variable {G ι R : Type*} [Fintype ι] [CommRing R] [LinearOrder R]
   [HasSemialgebraicProjections R]
 
-/-- Matrix multiplication preserves semialgebraicity for arbitrary sets of entries.
-The matrices need not be invertible. -/
-theorem TauCeti.IsSemialgebraic.image2_matrix_mul {S T : Set ((ι × ι) → R)}
+/-- The set of products of two semialgebraic sets of rectangular matrices is
+semialgebraic when their inner dimensions agree. -/
+theorem TauCeti.IsSemialgebraic.image2_matrix_mul {m n p : Type*}
+    [Finite m] [Fintype n] [Finite p] {S : Set (m × n → R)} {T : Set (n × p → R)}
     (hs : IsSemialgebraic S) (ht : IsSemialgebraic T) :
-    IsSemialgebraic (Set.image2 (fun a b (ij : ι × ι) ↦ ∑ k, a (ij.1, k) * b (k, ij.2)) S T) := by
-  let p : ι × ι → MvPolynomial ((ι × ι) ⊕ (ι × ι)) R :=
+    IsSemialgebraic (Set.image2 (fun a b (ij : m × p) ↦ ∑ k, a (ij.1, k) * b (k, ij.2)) S T) := by
+  let f : m × p → MvPolynomial ((m × n) ⊕ (n × p)) R :=
     fun ij ↦ ∑ k, X (Sum.inl (ij.1, k)) * X (Sum.inr (k, ij.2))
-  convert (hs.preimage_sumArrowEquivProdArrow_prod ht).image_eval p using 1
+  convert (hs.preimage_sumArrowEquivProdArrow_prod ht).image_eval f using 1
   rw [← Equiv.image_symm_eq_preimage, Set.image_image, ← Set.image_prod]
   apply Set.image_congr
   intro x _
   ext ij
-  simp [p, Equiv.sumArrowEquivProdArrow]
+  simp [f, Equiv.sumArrowEquivProdArrow]
 
 variable [DecidableEq ι]
 

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.ResidueField
+import TauCeti.Algebra.Polynomial.Lifts
+import TauCeti.RingTheory.Polynomial.Distinguished
+import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.Valuation.GeomSum
 
 /-!
@@ -19,10 +22,15 @@ the initial polynomial and the weighted leading coefficient of the Euler product
 bound. If this bound exceeds `(v c) ^ (n + 1)` and the residue field has more than `1 + P.natDegree`
 elements, the bound is achieved or exceeded by `P` at some point on the circle `v x = v c`.
 
+`AddValuation.exists_eval_le_of_one_add_X_pow_congruence` is the additive form for polynomials
+with integral coefficients and a reference factor `B` of unit leading coefficient: the
+integrality of the quotient comes from the monic modulus.
+
 This is the polynomial estimate used in
 `New.Selmer.StickelbergerSystem.exists_point_ellVal_universalChar_le` in
 `grh/src/New/Congruences/Selmer/StickelbergerLine.lean` of [lsernau/grh-lean][short-proof].
-Valuations here are multiplicative, so small errors have small values.
+The estimates in `Valuation` are multiplicative, so small errors have small values; the
+`AddValuation` form uses the opposite order.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Congruences/Selmer/StickelbergerLine.lean
 -/
@@ -89,3 +97,52 @@ theorem exists_valuation_eval_ge_of_one_add_X_pow_congruence {K Γ₀ : Type*} [
   exact hprod
 
 end Valuation
+
+namespace AddValuation
+
+open Polynomial
+
+/-- **An additive form of the congruence estimate, for integral polynomials.** Let `v` be an
+additive valuation of `K` whose residue field has more than `1 + deg(P)` elements, and let `P`,
+`A`, `B` have integral coefficients, with `P ≡ (1 + X) ^ k A B` modulo `(1 + X) ^ p ^ N - 1` and
+`B` of unit leading coefficient. If `0 ≤ v(c) ≤ v(p)` and `v(A(0)) + deg(B) v(c) < (N + 1) v(c)`,
+then `v(P(x)) ≤ v(A(0)) + deg(B) v(c)` at some `x` with `v(x) = v(c)`. -/
+theorem exists_eval_le_of_one_add_X_pow_congruence {K Γ : Type*} [Field K] [AddCommGroup Γ]
+    [LinearOrder Γ] [IsOrderedAddMonoid Γ] (v : AddValuation K (WithTop Γ)) {p N k : ℕ}
+    {P A B H : K[X]} (hP : P ∈ lifts v.toValuation.integer.subtype)
+    (hA : A ∈ lifts v.toValuation.integer.subtype) (hB : B ∈ lifts v.toValuation.integer.subtype)
+    (hcong : P - (1 + X) ^ k * (A * B) = ((1 + X) ^ p ^ N - 1) * H)
+    (hB_lead : v B.leadingCoeff = 0) {c : K} (hc : 0 ≤ v c) (hcp : v c ≤ v (p : K))
+    (hsep : v (A.coeff 0) + B.natDegree • v c < (N + 1) • v c)
+    (hcard : ((1 + P.natDegree : ℕ) : ENat) <
+      ENat.card (IsLocalRing.ResidueField v.toValuation.valuationSubring)) :
+    ∃ x : K, v x = v c ∧ v (P.eval x) ≤ v (A.coeff 0) + B.natDegree • v c := by
+  set V := v.toValuation
+  -- The quotient `H` has integral coefficients, as `(1 + X) ^ p ^ N - 1` is monic over them.
+  have hF : P - (1 + X) ^ k * (A * B) ∈ lifts V.integer.subtype := by
+    have hX : (1 + X : K[X]) ^ k ∈ lifts V.integer.subtype :=
+      pow_mem (add_mem (one_mem _) (X_mem_lifts _)) k
+    rw [lifts_iff_liftsRing] at hP hA hB hX ⊢
+    exact sub_mem hP (mul_mem hX (mul_mem hA hB))
+  have hc' : V c ≤ 1 := (mem_integer_toValuation_iff v).2 hc
+  -- If `p ^ N = 0`, the modulus is `0` and the quotient can be taken to be `0`.
+  obtain ⟨H, hcong, hH⟩ : ∃ H : K[X], P - (1 + X) ^ k * (A * B) = ((1 + X) ^ p ^ N - 1) * H ∧
+      H.gaussValuation V (V c) ≤ 1 := by
+    rcases eq_or_ne (p ^ N) 0 with h0 | h0
+    · exact ⟨0, by simpa [h0] using hcong, by simp [gaussValuation_zero]⟩
+    refine ⟨H, hcong, (monotone_gaussValuation V H hc').trans
+      ((Valuation.gaussValuation_le_one_iff_mem_lifts V).2 ?_)⟩
+    exact mem_lifts_of_eq_map_mul (TauCeti.Polynomial.monic_one_add_X_pow_sub_one h0) hF
+      (by simpa using hcong)
+  have hsep' : V c ^ (N + 1) < V (A.coeff 0) * (V B.leadingCoeff * V c ^ B.natDegree) := by
+    simpa only [_root_.map_mul, _root_.map_pow] using (toValuation_lt_toValuation_iff v
+      (x := c ^ (N + 1)) (y := A.coeff 0 * (B.leadingCoeff * c ^ B.natDegree))).2
+      (by simpa [hB_lead] using hsep)
+  obtain ⟨x, hx, hPx⟩ := Valuation.exists_valuation_eval_ge_of_one_add_X_pow_congruence V c
+    ((toValuation_le_toValuation_iff v).2 hcp) hc' hcong hH hsep' hcard
+  refine ⟨x, (toValuation_eq_toValuation_iff v).1 hx, ?_⟩
+  simpa [hB_lead] using (toValuation_le_toValuation_iff v
+    (x := A.coeff 0 * (B.leadingCoeff * c ^ B.natDegree)) (y := P.eval x)).1
+    (by simpa only [_root_.map_mul, _root_.map_pow] using hPx)
+
+end AddValuation
