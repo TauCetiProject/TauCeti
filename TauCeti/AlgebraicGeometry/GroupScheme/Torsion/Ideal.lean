@@ -45,8 +45,8 @@ The endomorphism `ρ b` restricts to `G[𝔞]` when right multiplication by `b` 
 ideal `𝔞` (`TauCeti.GroupScheme.torsionBySetSMul`). For a two-sided ideal these restrictions form
 an action of `O` on the commutative group scheme `G[𝔞]`
 (`TauCeti.GroupScheme.torsionBySetRingHom`) in which the elements of `𝔞` act as zero
-(`TauCeti.GroupScheme.torsionBySetRingHom_eq_zero_of_mem`), so that for a ring `O` it is an action of
-`O ⧸ 𝔞` (`TauCeti.GroupScheme.torsionBySetQuotientRingHom`).
+(`TauCeti.GroupScheme.torsionBySetRingHom_eq_zero_of_mem`), so that for a ring `O` it is an action
+of `O ⧸ 𝔞` (`TauCeti.GroupScheme.torsionBySetQuotientRingHom`).
 
 Formation of `G[s]` commutes with every base change `b : T ⟶ S`
 (`TauCeti.GroupScheme.torsionBySetBaseChangeIso`), where `O` acts on the base change of `G` through
