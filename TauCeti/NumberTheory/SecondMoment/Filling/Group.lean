@@ -61,9 +61,13 @@ archimedean and finite components are taken separately.
   `TauCeti.SecondMoment.Filling.mem_principalLevel_iff`,
   `TauCeti.SecondMoment.Filling.mem_reducedImage_iff`: membership in `K`, `K(M)` and reduced
   images.
-* `TauCeti.SecondMoment.Filling.coe_toLatticeBasis`, `TauCeti.SecondMoment.Filling.coe_inclHFin`,
-  `TauCeti.SecondMoment.Filling.coe_ratToFin`, `TauCeti.SecondMoment.Filling.coe_ratToInf_apply`:
-  the matrices of the maps between the groups.
+* `TauCeti.SecondMoment.Filling.coe_toLatticeBasis`,
+  `TauCeti.SecondMoment.Filling.coe_toLatticeBasis_symm`,
+  `TauCeti.SecondMoment.Filling.coe_inclHFin`, `TauCeti.SecondMoment.Filling.coe_ratToFin`,
+  `TauCeti.SecondMoment.Filling.coe_ratToInf_apply`: the matrices of the maps between the groups.
+* `TauCeti.SecondMoment.Filling.inclHFin_mem_besselH`: `ι(h)` fixes `e_a`, `z` and `e*_a`.
+* `TauCeti.SecondMoment.Filling.frameGram_ratToFin`: the frame Gram matrix of a rational element
+  in the lattice basis is its frame Gram matrix `Z(γ)` in the standard basis.
 
 ## References
 
@@ -135,6 +139,14 @@ theorem coe_toLatticeBasis (g : G S 𝔸ᶠ[E]) :
       (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ * g * besselLatticeBasis κ k₀ ϱ S.π :=
   unitaryGroupOf.coe_frameEquiv _ g
 
+/-- The change back from the lattice basis is conjugation by the inverse of
+`besselLatticeBasis`. -/
+@[simp]
+theorem coe_toLatticeBasis_symm (g : GFin S k₀) :
+    ((toLatticeBasis S k₀).symm g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
+      besselLatticeBasis κ k₀ ϱ S.π * g * (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ :=
+  unitaryGroupOf.coe_frameEquiv_symm _ g
+
 /-- `K`: the integral points of the lattice-basis group, that is, the stabiliser of the lattice
 spanned by the lattice basis. -/
 noncomputable def latticeStabilizer : Subgroup (GFin S k₀) :=
@@ -173,8 +185,8 @@ theorem coe_inclHFin (h : finiteAdelicUnitaryGroup E κ) :
       (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ *
         (splitInclusion ϱ ((S.N : 𝔸ᶠ[E])) (unitarySubgroupUnitsEquiv h) :
           GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) *
-        besselLatticeBasis κ k₀ ϱ S.π :=
-  unitaryGroupOf.coe_frameEquiv _ _
+        besselLatticeBasis κ k₀ ϱ S.π := by
+  simp only [inclHFin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_toLatticeBasis]
 
 /-- The target of reduction at the chosen places: the product of the general linear groups
 of the residue fields at the chosen places above `p₀` and `p₁`. -/
@@ -197,10 +209,10 @@ noncomputable def toIntegral :
 theorem integralGL_toIntegral (g : latticeStabilizer S k₀) :
     FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) (toIntegral S k₀ g) =
       ((g : GFin S k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) := by
-  rw [toIntegral, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    ← MonoidHom.ofInjective_apply (FiniteAdeleRing.integralGL_injective E (BesselIndex ϱ κ)),
-    MulEquiv.apply_symm_apply]
-  rfl
+  simp only [toIntegral, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MonoidHom.apply_ofInjective_symm]
+  -- `MonoidHom.codRestrict` only attaches the proof that `g` lies in the range of `integralGL`
+  exact congrArg Subtype.val (MonoidHom.codRestrict_apply _ _ _ g)
 
 /-- `red`: the reduction of `K` at all the chosen places. -/
 noncomputable def reduction : latticeStabilizer S k₀ →* ResidueGL S :=
@@ -251,11 +263,21 @@ noncomputable def frameProducts (γ : G S E) : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 
   Matrix.frameGram (middleGram ((S.N : E)))
     ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)
 
+theorem frameProducts_def (γ : G S E) :
+    S.frameProducts γ = Matrix.frameGram (middleGram ((S.N : E)))
+      ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) :=
+  (rfl)
+
 /-- The discriminant quantity `|D_{ϱ+1}|² − N²|D_ϱ|²` of the frame Gram matrix of `γ`,
 where `D_l` is its leading principal minor of order `l`. -/
 noncomputable def termDisc (γ : G S E) : E :=
   besselFrameDiscriminant ((S.N : E))
     ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)
+
+theorem termDisc_def (γ : G S E) :
+    S.termDisc γ = besselFrameDiscriminant ((S.N : E))
+      ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) :=
+  (rfl)
 
 /-- The discriminant quantity `termDisc γ` in terms of the frame Gram matrix `Z(γ)` and its
 leading principal block of order `ϱ`. -/
@@ -291,9 +313,8 @@ theorem basisScale_inr_inl_inl (Φ : CMType E) (v : InfinitePlace E) (i : κ) :
 /-- The scale of `z` is `1/√N`. -/
 @[simp]
 theorem basisScale_inr_inl_inr (Φ : CMType E) (v : InfinitePlace E) (u : Unit) :
-    S.basisScale Φ v (Sum.inr (Sum.inl (Sum.inr u))) =
-      ((S.kappa Φ v ^ (ϱ - ϱ) / Real.sqrt (S.N : ℝ) : ℝ) : ℂ) :=
-  (rfl)
+    S.basisScale Φ v (Sum.inr (Sum.inl (Sum.inr u))) = ((Real.sqrt (S.N : ℝ) : ℝ) : ℂ)⁻¹ := by
+  simp [basisScale]
 
 /-- The scale of `e*_a` is the inverse of the scale of `e_a`. -/
 @[simp]
@@ -313,7 +334,8 @@ theorem basisScale_ne_zero (Φ : CMType E) (v : InfinitePlace E) :
   rintro (a | (i | u) | a)
   · exact basisScale_inl S Φ v a ▸ Complex.ofReal_ne_zero.mpr (hs a)
   · exact basisScale_inr_inl_inl S Φ v i ▸ one_ne_zero
-  · exact basisScale_inr_inl_inr S Φ v u ▸ Complex.ofReal_ne_zero.mpr (hs ϱ)
+  · rw [basisScale_inr_inl_inr]
+    exact inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos_of_pos (by exact_mod_cast hN)).ne')
   · exact basisScale_inr_inr S Φ v a ▸ inv_ne_zero (Complex.ofReal_ne_zero.mpr (hs a))
 
 /-- The invertible diagonal complex matrix of the scales of the normalised basis at `v`. -/
@@ -408,8 +430,88 @@ theorem coe_ratToInf_apply (Φ : CMType E) (γ : G S E) (v : InfinitePlace E) :
       (basisScaleGL S Φ v)⁻¹ *
         GeneralLinearGroup.map (Φ.embedding v) (γ : GL (BesselIndex ϱ κ) E) *
         basisScaleGL S Φ v := by
-  rw [← coe_mapG S (Φ.embedding v)]
-  exact unitaryGroupOf.coe_frameEquiv _ _
+  simp only [ratToInf, MonoidHom.pi_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    unitaryGroupOf.coe_frameEquiv, coe_mapG]
+
+/-! ### The inclusion of `U(X₀)` and the frame -/
+
+/-- `ι(h)` fixes `e_a`, `z` and `e*_a`: it lies in `besselH`. -/
+theorem inclHFin_mem_besselH (h : finiteAdelicUnitaryGroup E κ) :
+    inclHFin S k₀ h ∈ besselH ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])) := by
+  have hB := besselLatticeBasis_mem_columnRowFixingSubgroup κ k₀ ϱ S.π (R := 𝔸ᶠ[E])
+  have hι := (mem_floorFixingSubgroup _ _).1 (splitInclusion_mem_floorFixingSubgroup (ϱ := ϱ)
+    (S.N : 𝔸ᶠ[E]) (unitarySubgroupUnitsEquiv (M := Matrix κ κ 𝔸ᶠ[E]) h))
+  have hι' : ((splitInclusion ϱ (S.N : 𝔸ᶠ[E])
+      (unitarySubgroupUnitsEquiv (M := Matrix κ κ 𝔸ᶠ[E]) h) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E])) ∈
+      columnRowFixingSubgroup 𝔸ᶠ[E] {j : BesselIndex ϱ κ | besselFloor j < ϱ + 1} ∅ :=
+    mem_columnRowFixingSubgroup_iff.2 ⟨fun j hj i ↦ hι i j hj, by simp⟩
+  have key : ((inclHFin S k₀ h : GFin S k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) ∈
+      columnRowFixingSubgroup 𝔸ᶠ[E] {j : BesselIndex ϱ κ | besselFloor j < ϱ + 1} ∅ := by
+    have h_eq : ((inclHFin S k₀ h : GFin S k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
+        (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ * (splitInclusion ϱ (S.N : 𝔸ᶠ[E])
+          (unitarySubgroupUnitsEquiv (M := Matrix κ κ 𝔸ᶠ[E]) h) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) *
+          besselLatticeBasis κ k₀ ϱ S.π :=
+      coe_toLatticeBasis S k₀ _
+    rw [h_eq]
+    exact mul_mem (mul_mem (inv_mem hB) hι') hB
+  rw [mem_floorFixingSubgroup]
+  exact fun i j hj ↦ (mem_columnRowFixingSubgroup_iff.1 key).1 j hj i
+
+/-- The frame Gram matrix of a rational `γ` in the lattice basis is its frame Gram matrix `Z(γ)`,
+read in the finite adeles. -/
+theorem frameGram_ratToFin (γ : G S E) :
+    Matrix.frameGram (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E]))
+        (((ratToFin S k₀ γ : GFin S k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
+      (S.frameProducts γ).map (algebraMap E 𝔸ᶠ[E]) := by
+  set B : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
+    ((besselLatticeBasis κ k₀ ϱ S.π : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) with hB_def
+  set B' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
+    (((besselLatticeBasis κ k₀ ϱ S.π)⁻¹ : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) with hB'_def
+  set F : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) 𝔸ᶠ[E] :=
+    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]).submatrix (Equiv.refl _) besselFrame
+  set g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
+    ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL (BesselIndex ϱ κ) E) :
+      GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])
+  -- `B` fixes the frame columns
+  have hBF : B * F = F := by
+    have hB := (mem_columnRowFixingSubgroup_iff.1
+      (besselLatticeBasis_mem_columnRowFixingSubgroup κ k₀ ϱ S.π (R := 𝔸ᶠ[E]))).1
+    refine Matrix.ext fun i a ↦ ?_
+    have := hB (besselFrame a) (by rw [Set.mem_ofPred_eq, besselFloor_besselFrame]; exact a.isLt) i
+    simpa [F, B, Matrix.mul_apply, Matrix.one_apply] using this
+  -- `Bᴴ J B = J_L`, hence `J_L B⁻¹ = Bᴴ J`
+  have hgram := conjTranspose_besselLatticeBasis_mul_splitGram_mul κ k₀ ϱ S.π ((S.N : 𝔸ᶠ[E]))
+    (by exact_mod_cast S.π_mul_star)
+  have hBB' : B * B' = 1 := by simp [B, B']
+  have hJL : splitGram ϱ (latticeMiddleGram κ k₀ ((S.N : 𝔸ᶠ[E]))) * B' =
+      Bᴴ * splitGram ϱ (middleGram ((S.N : 𝔸ᶠ[E]))) := by
+    rw [← hgram, Matrix.mul_assoc, Matrix.mul_assoc, hBB',
+      Matrix.mul_one]
+  have hmap : splitGram ϱ (middleGram ((S.N : 𝔸ᶠ[E]))) * g =
+      (splitGram ϱ (middleGram ((S.N : E))) *
+        ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)).map
+        (algebraMap E 𝔸ᶠ[E]) := by
+    have h := S.map_stdGram (algebraMap E 𝔸ᶠ[E])
+    simp only [stdGram] at h
+    rw [Matrix.map_mul, h]
+    rfl
+  rw [coe_ratToFin, ← Matrix.frameColumns_gram]
+  simp only [Units.val_mul]
+  rw [← hB'_def, ← hB_def]
+  calc Fᴴ * splitGram ϱ (latticeMiddleGram κ k₀ ((S.N : 𝔸ᶠ[E]))) * (B' * g * B * F)
+      = Fᴴ * (splitGram ϱ (middleGram ((S.N : 𝔸ᶠ[E]))) * g) * F := by
+        rw [Matrix.mul_assoc B' g B, Matrix.mul_assoc B', Matrix.mul_assoc g, hBF,
+          ← Matrix.mul_assoc, Matrix.mul_assoc Fᴴ, hJL, ← Matrix.mul_assoc Fᴴ Bᴴ,
+          ← Matrix.conjTranspose_mul, hBF]
+        simp only [Matrix.mul_assoc]
+    _ = _ := by
+        rw [hmap, Matrix.conjTranspose_submatrix_one_besselFrame_mul, Matrix.mul_submatrix_one]
+        refine Matrix.ext fun a b ↦ ?_
+        simp only [frameProducts, Matrix.frameGram_apply, Matrix.submatrix_apply, Matrix.map_apply,
+          id_eq, Equiv.refl_symm, Equiv.coe_refl, Function.comp_apply]
 
 end Filling
 
