@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Endomorphism.Herr.Basic
 public import TauCeti.Algebra.Homology.Endomorphism.SubOneComplex
+public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.Projection.LeftInverse
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
@@ -40,7 +41,6 @@ the bijectivity of `γ - 1` on `ker ψ` is a theorem about the module.
 ## Main definitions
 
 * `Module.End.herrComparison`: the map `F`.
-* `Module.End.restrictKer`: the restriction of `γ` to `ker ψ`.
 * `Module.End.herrKernelι`: the inclusion of the complex `ker ψ --(γ - 1)--> ker ψ`.
 * `Module.End.herrResolvent`: the operator `q`.
 * `Module.End.herrSection`: the map `S`.
@@ -78,7 +78,7 @@ section Comparison
 
 /-- The comparison `F` of Herr short complexes, with components `id`, `(a, b) ↦ (-ψ a, b)` and
 `c ↦ -ψ c`. -/
-abbrev herrShortComplexComparison :
+def herrShortComplexComparison :
     φ.herrShortComplex γ hφγ ⟶ ψ.herrShortComplex γ hψγ where
   τ₁ := 𝟙 _
   τ₂ := ModuleCat.ofHom ((-ψ).prodMap LinearMap.id)
@@ -94,35 +94,73 @@ abbrev herrShortComplexComparison :
     simp [h, h']
     abel
 
+/-- The first component of `herrShortComplexComparison` is the identity. -/
+@[simp]
+theorem herrShortComplexComparison_τ₁ :
+    (herrShortComplexComparison hφγ hψγ hψφ).τ₁ = 𝟙 (ModuleCat.of C M) :=
+  (rfl)
+
+/-- The middle component of `herrShortComplexComparison` is `(a, b) ↦ (-ψ a, b)`. -/
+@[simp]
+theorem herrShortComplexComparison_τ₂ :
+    (herrShortComplexComparison hφγ hψγ hψφ).τ₂ =
+      ModuleCat.ofHom ((-ψ).prodMap LinearMap.id) :=
+  (rfl)
+
+/-- The last component of `herrShortComplexComparison` is `-ψ`. -/
+@[simp]
+theorem herrShortComplexComparison_τ₃ :
+    (herrShortComplexComparison hφγ hψγ hψφ).τ₃ = ModuleCat.ofHom (-ψ) :=
+  (rfl)
+
 /-- The comparison `F : C_{φ,γ} ⟶ C_{ψ,γ}` of Herr complexes for a left inverse `ψ` of `φ`: it is
 the identity in degree `0`, `(a, b) ↦ (-ψ a, b)` in degree `1` and `c ↦ -ψ c` in degree `2`. -/
-noncomputable abbrev herrComparison : φ.herrComplex γ hφγ ⟶ ψ.herrComplex γ hψγ :=
+noncomputable def herrComparison : φ.herrComplex γ hφγ ⟶ ψ.herrComplex γ hψγ :=
   ShortComplex.threeTermMap (herrShortComplexComparison hφγ hψγ hψφ)
 
+/-- The degree-`0` component of `herrComparison` is the identity. -/
+@[simp]
+theorem herrComparison_f₀ : (herrComparison hφγ hψγ hψφ).f 0 =
+    (φ.herrShortComplex γ hφγ).threeTermXIso₀.hom ≫
+      (ψ.herrShortComplex γ hψγ).threeTermXIso₀.inv := by
+  simp [herrComparison]
+
+/-- The degree-`1` component of `herrComparison` is `(a, b) ↦ (-ψ a, b)`. -/
+@[simp]
+theorem herrComparison_f₁ : (herrComparison hφγ hψγ hψφ).f 1 =
+    (φ.herrShortComplex γ hφγ).threeTermXIso₁.hom ≫
+      ModuleCat.ofHom ((-ψ).prodMap LinearMap.id) ≫
+        (ψ.herrShortComplex γ hψγ).threeTermXIso₁.inv := by
+  simp [herrComparison]
+
+/-- The degree-`2` component of `herrComparison` is `-ψ`. -/
+@[simp]
+theorem herrComparison_f₂ : (herrComparison hφγ hψγ hψφ).f 2 =
+    (φ.herrShortComplex γ hφγ).threeTermXIso₂.hom ≫ ModuleCat.ofHom (-ψ) ≫
+      (ψ.herrShortComplex γ hψγ).threeTermXIso₂.inv := by
+  simp [herrComparison]
+
 /-- The comparison of Herr complexes is natural in the module with its three operators. -/
+@[reassoc]
 theorem herrComplexMap_comp_herrComparison {N : Type v} [AddCommGroup N] [Module C N]
     {φ' ψ' γ' : Module.End C N} (hφγ' : Commute φ' γ') (hψγ' : Commute ψ' γ')
     (hψφ' : ψ' ∘ₗ φ' = LinearMap.id) (f : M →ₗ[C] N) (hfφ : f ∘ₗ φ = φ' ∘ₗ f)
     (hfψ : f ∘ₗ ψ = ψ' ∘ₗ f) (hfγ : f ∘ₗ γ = γ' ∘ₗ f) :
     herrComplexMap hφγ hφγ' f hfφ hfγ ≫ herrComparison hφγ' hψγ' hψφ' =
       herrComparison hφγ hψγ hψφ ≫ herrComplexMap hψγ hψγ' f hfψ hfγ := by
-  rw [← ShortComplex.threeTermMap_comp, ← ShortComplex.threeTermMap_comp]
-  congr 1
   have h (x : M) : f (ψ x) = ψ' (f x) := LinearMap.congr_fun hfψ x
-  ext x <;> simp [h]
+  apply ShortComplex.from_threeTerm_hom_ext
+  · simp
+  all_goals
+    simp only [HomologicalComplex.comp_f, herrComplexMap_f₁, herrComplexMap_f₂,
+      herrComparison_f₁, herrComparison_f₂, Category.assoc, Iso.inv_hom_id_assoc,
+      ← Category.assoc (ModuleCat.ofHom _), ← ModuleCat.ofHom_comp]
+    congr 3
+    ext x <;> simp [h]
 
 end Comparison
 
 section Kernel
-
-/-- The restriction of `γ` to the kernel of an endomorphism `ψ` commuting with it. -/
-def restrictKer : Module.End C (LinearMap.ker ψ) :=
-  γ.restrict fun x hx ↦ by
-    rw [LinearMap.mem_ker] at hx ⊢
-    simpa [hx] using LinearMap.congr_fun hψγ.eq x
-
-@[simp]
-theorem coe_restrictKer_apply (x : LinearMap.ker ψ) : (restrictKer hψγ x : M) = γ x := (rfl)
 
 /-- The inclusion of the complex `ker ψ --(γ - 1)--> ker ψ`, in degrees `1` and `2`, into the Herr
 complex of `(φ, γ)`: it is `x ↦ (x, 0)` in degree `1` and `x ↦ x` in degree `2`. -/
@@ -226,7 +264,7 @@ theorem shortExact_herrKernel :
   have hF : IsIso ((herrComparison hφγ hψγ hψφ).f n) := by
     by_cases h₀ : n = 0
     · subst h₀
-      simp only [ShortComplex.threeTermMap_f₀]
+      rw [herrComparison_f₀]
       infer_instance
     · exact (ShortComplex.isZero_threeTerm_X _ n h₀ h₁ h₂).isIso
         (ShortComplex.isZero_threeTerm_X _ n h₀ h₁ h₂) _
@@ -249,27 +287,38 @@ section Resolvent
 
 variable (hγ : Function.Bijective ⇑(restrictKer hψγ - 1))
 
-/-- The projector `id - φ ∘ ψ`, with values in `ker ψ`. -/
-private def kerProjector : M →ₗ[C] LinearMap.ker ψ :=
-  (LinearMap.id - φ ∘ₗ ψ).codRestrict (LinearMap.ker ψ)
-    (LinearMap.congr_fun (LinearMap.comp_id_sub_comp_of_comp_eq_id hψφ))
-
-private theorem coe_kerProjector_apply (x : M) : (kerProjector hψφ x : M) = x - φ (ψ x) := rfl
-
-/-- The operator `q` of the Herr comparison: the projector `id - φ ∘ ψ` onto `ker ψ` followed by
-the inverse of `γ - 1` on `ker ψ`. -/
+/-- The operator `q` of the Herr comparison: the projection onto `ker ψ` along `range φ`, which is
+`id - φ ∘ ψ`, followed by the inverse of `γ - 1` on `ker ψ`. -/
 noncomputable def herrResolvent : Module.End C M :=
   (LinearMap.ker ψ).subtype ∘ₗ (LinearEquiv.ofBijective _ hγ).symm.toLinearMap ∘ₗ
-    kerProjector hψφ
+    (LinearMap.ker ψ).projectionOnto (LinearMap.range φ)
+      (LinearMap.isCompl_range_ker_of_leftInverse (LinearMap.congr_fun hψφ)).symm
 
 /-- The operator `q` takes values in the kernel of `ψ`. -/
 theorem comp_herrResolvent_eq_zero : ψ ∘ₗ herrResolvent hψγ hψφ hγ = 0 :=
   LinearMap.ext fun _ ↦ ((LinearEquiv.ofBijective _ hγ).symm _).property
 
+/-- `ψ (q x) = 0`. -/
+@[simp]
+theorem apply_herrResolvent_eq_zero (x : M) : ψ (herrResolvent hψγ hψφ hγ x) = 0 :=
+  LinearMap.congr_fun (comp_herrResolvent_eq_zero hψγ hψφ hγ) x
+
 /-- `(γ - 1) ∘ q` is the projector `id - φ ∘ ψ`. -/
 theorem sub_one_comp_herrResolvent :
     (γ - 1) ∘ₗ herrResolvent hψγ hψφ hγ = LinearMap.id - φ ∘ₗ ψ :=
-  LinearMap.ext fun _ ↦ congrArg Subtype.val ((LinearEquiv.ofBijective _ hγ).apply_symm_apply _)
+  LinearMap.ext fun x ↦ by
+    have h := congrArg Subtype.val ((LinearEquiv.ofBijective _ hγ).apply_symm_apply
+      ((LinearMap.ker ψ).projectionOnto (LinearMap.range φ)
+        (LinearMap.isCompl_range_ker_of_leftInverse (LinearMap.congr_fun hψφ)).symm x))
+    have h' (y : LinearMap.ker ψ) : ((restrictKer hψγ - 1) y : M) = γ y - y := by simp
+    rw [LinearEquiv.ofBijective_apply, h'] at h
+    exact h.trans (LinearMap.congr_fun (LinearMap.projection_ker_range_of_comp_eq_id hψφ) x)
+
+/-- `γ (q x) - q x = x - φ (ψ x)`. -/
+@[simp]
+theorem apply_herrResolvent_sub_herrResolvent (x : M) :
+    γ (herrResolvent hψγ hψφ hγ x) - herrResolvent hψγ hψφ hγ x = x - φ (ψ x) :=
+  LinearMap.congr_fun (sub_one_comp_herrResolvent hψγ hψφ hγ) x
 
 /-- The operator `q` is the only one with values in `ker ψ` whose composite with `γ - 1` is the
 projector `id - φ ∘ ψ`. -/
@@ -279,30 +328,45 @@ theorem eq_herrResolvent_iff {q : Module.End C M} :
   · rintro rfl
     exact ⟨comp_herrResolvent_eq_zero hψγ hψφ hγ, sub_one_comp_herrResolvent hψγ hψφ hγ⟩
   · refine congrArg Subtype.val (hγ.injective (a₁ := ⟨q x, LinearMap.congr_fun h₀ x⟩)
-      (a₂ := ⟨herrResolvent hψγ hψφ hγ x,
-        LinearMap.congr_fun (comp_herrResolvent_eq_zero hψγ hψφ hγ) x⟩)
+      (a₂ := ⟨herrResolvent hψγ hψφ hγ x, apply_herrResolvent_eq_zero hψγ hψφ hγ x⟩)
       (Subtype.ext ?_))
-    exact LinearMap.congr_fun (h₁.trans (sub_one_comp_herrResolvent hψγ hψφ hγ).symm) x
+    simpa using LinearMap.congr_fun (h₁.trans (sub_one_comp_herrResolvent hψγ hψφ hγ).symm) x
 
 /-- The operator `q` vanishes on the range of `φ`. -/
 theorem herrResolvent_comp_eq_zero : herrResolvent hψγ hψφ hγ ∘ₗ φ = 0 := by
-  have h : kerProjector hψφ ∘ₗ φ = 0 := LinearMap.ext fun x ↦ Subtype.ext
-    (LinearMap.congr_fun (LinearMap.id_sub_comp_comp_of_comp_eq_id hψφ) x)
-  rw [herrResolvent, LinearMap.comp_assoc, LinearMap.comp_assoc, h, LinearMap.comp_zero,
-    LinearMap.comp_zero]
+  refine LinearMap.ext fun x ↦ ?_
+  simp [herrResolvent, Submodule.projectionOnto_apply_of_mem_right _ (LinearMap.mem_range_self φ x)]
+
+/-- `q (φ x) = 0`. -/
+@[simp]
+theorem herrResolvent_apply_apply_eq_zero (x : M) : herrResolvent hψγ hψφ hγ (φ x) = 0 :=
+  LinearMap.congr_fun (herrResolvent_comp_eq_zero hψγ hψφ hγ) x
 
 include hφγ in
 /-- `q ∘ (γ - 1)` is the projector `id - φ ∘ ψ`. -/
 theorem herrResolvent_comp_sub_one :
     herrResolvent hψγ hψφ hγ ∘ₗ (γ - 1) = LinearMap.id - φ ∘ₗ ψ := by
-  have h : kerProjector hψφ ∘ₗ (γ - 1) = (restrictKer hψγ - 1) ∘ₗ kerProjector hψφ := by
+  have hP := LinearMap.projection_ker_range_of_comp_eq_id hψφ
+  have h : (LinearMap.ker ψ).projectionOnto (LinearMap.range φ)
+        (LinearMap.isCompl_range_ker_of_leftInverse (LinearMap.congr_fun hψφ)).symm ∘ₗ (γ - 1) =
+      (restrictKer hψγ - 1) ∘ₗ (LinearMap.ker ψ).projectionOnto (LinearMap.range φ)
+        (LinearMap.isCompl_range_ker_of_leftInverse (LinearMap.congr_fun hψφ)).symm := by
     ext x
     have h₁ (y : M) : φ (γ y) = γ (φ y) := LinearMap.congr_fun hφγ.eq y
     have h₂ (y : M) : ψ (γ y) = γ (ψ y) := LinearMap.congr_fun hψγ.eq y
-    simp [coe_kerProjector_apply, h₁, h₂]
+    simp [hP, h₁, h₂]
   rw [herrResolvent, LinearMap.comp_assoc, LinearMap.comp_assoc, h]
-  exact LinearMap.ext fun _ ↦ congrArg Subtype.val
-    ((LinearEquiv.ofBijective _ hγ).symm_apply_apply _)
+  exact LinearMap.ext fun x ↦
+    (congrArg Subtype.val ((LinearEquiv.ofBijective _ hγ).symm_apply_apply _)).trans
+      (LinearMap.congr_fun hP x)
+
+include hφγ in
+/-- `q (γ x) - q x = x - φ (ψ x)`. -/
+@[simp]
+theorem herrResolvent_apply_sub_herrResolvent (x : M) :
+    herrResolvent hψγ hψφ hγ (γ x) - herrResolvent hψγ hψφ hγ x = x - φ (ψ x) :=
+  (map_sub _ _ _).symm.trans
+    (LinearMap.congr_fun (herrResolvent_comp_sub_one hφγ hψγ hψφ hγ) x)
 
 end Resolvent
 
@@ -312,7 +376,7 @@ variable (hγ : Function.Bijective ⇑(restrictKer hψγ - 1))
 
 /-- The section `S` of Herr short complexes, with components `id`, `(a, b) ↦ (-φ a - q b, b)` and
 `c ↦ -φ c`. -/
-noncomputable abbrev herrShortComplexSection :
+noncomputable def herrShortComplexSection :
     ψ.herrShortComplex γ hψγ ⟶ φ.herrShortComplex γ hφγ where
   τ₁ := 𝟙 _
   τ₂ := ModuleCat.ofHom ((-(φ ∘ₗ LinearMap.fst C M M) -
@@ -320,34 +384,73 @@ noncomputable abbrev herrShortComplexSection :
   τ₃ := ModuleCat.ofHom (-φ)
   comm₁₂ := by
     refine ModuleCat.hom_ext (LinearMap.ext fun (x : M) ↦ ?_)
-    have h : herrResolvent hψγ hψφ hγ (γ x - x) = x - φ (ψ x) :=
-      LinearMap.congr_fun (herrResolvent_comp_sub_one hφγ hψγ hψφ hγ) x
-    rw [map_sub] at h
-    simp [h]
+    simp [herrResolvent_apply_sub_herrResolvent hφγ]
   comm₂₃ := by
     refine ModuleCat.hom_ext (LinearMap.ext fun (x : M × M) ↦ ?_)
     have h : γ (herrResolvent hψγ hψφ hγ x.2) = x.2 - φ (ψ x.2) + herrResolvent hψγ hψφ hγ x.2 :=
-      sub_eq_iff_eq_add.mp (LinearMap.congr_fun (sub_one_comp_herrResolvent hψγ hψφ hγ) x.2)
+      sub_eq_iff_eq_add.mp (apply_herrResolvent_sub_herrResolvent hψγ hψφ hγ x.2)
     have h' : φ (γ x.1) = γ (φ x.1) := LinearMap.congr_fun hφγ.eq x.1
     simp [h, h']
     abel
 
+/-- The first component of `herrShortComplexSection` is the identity. -/
+@[simp]
+theorem herrShortComplexSection_τ₁ :
+    (herrShortComplexSection hφγ hψγ hψφ hγ).τ₁ = 𝟙 (ModuleCat.of C M) :=
+  (rfl)
+
+/-- The middle component of `herrShortComplexSection` is `(a, b) ↦ (-φ a - q b, b)`. -/
+@[simp]
+theorem herrShortComplexSection_τ₂ :
+    (herrShortComplexSection hφγ hψγ hψφ hγ).τ₂ =
+      ModuleCat.ofHom ((-(φ ∘ₗ LinearMap.fst C M M) -
+        herrResolvent hψγ hψφ hγ ∘ₗ LinearMap.snd C M M).prod (LinearMap.snd C M M)) :=
+  (rfl)
+
+/-- The last component of `herrShortComplexSection` is `-φ`. -/
+@[simp]
+theorem herrShortComplexSection_τ₃ :
+    (herrShortComplexSection hφγ hψγ hψφ hγ).τ₃ = ModuleCat.ofHom (-φ) :=
+  (rfl)
+
 /-- The section `S : C_{ψ,γ} ⟶ C_{φ,γ}` of the comparison of Herr complexes, for `γ - 1` bijective
 on `ker ψ`: it is the identity in degree `0`, `(a, b) ↦ (-φ a - q b, b)` in degree `1`, for
 `q = herrResolvent hψγ hψφ hγ`, and `c ↦ -φ c` in degree `2`. -/
-noncomputable abbrev herrSection : ψ.herrComplex γ hψγ ⟶ φ.herrComplex γ hφγ :=
+noncomputable def herrSection : ψ.herrComplex γ hψγ ⟶ φ.herrComplex γ hφγ :=
   ShortComplex.threeTermMap (herrShortComplexSection hφγ hψγ hψφ hγ)
+
+/-- The degree-`0` component of `herrSection` is the identity. -/
+@[simp]
+theorem herrSection_f₀ : (herrSection hφγ hψγ hψφ hγ).f 0 =
+    (ψ.herrShortComplex γ hψγ).threeTermXIso₀.hom ≫
+      (φ.herrShortComplex γ hφγ).threeTermXIso₀.inv := by
+  simp [herrSection]
+
+/-- The degree-`1` component of `herrSection` is `(a, b) ↦ (-φ a - q b, b)`. -/
+@[simp]
+theorem herrSection_f₁ : (herrSection hφγ hψγ hψφ hγ).f 1 =
+    (ψ.herrShortComplex γ hψγ).threeTermXIso₁.hom ≫
+      ModuleCat.ofHom ((-(φ ∘ₗ LinearMap.fst C M M) -
+        herrResolvent hψγ hψφ hγ ∘ₗ LinearMap.snd C M M).prod (LinearMap.snd C M M)) ≫
+        (φ.herrShortComplex γ hφγ).threeTermXIso₁.inv := by
+  simp [herrSection]
+
+/-- The degree-`2` component of `herrSection` is `-φ`. -/
+@[simp]
+theorem herrSection_f₂ : (herrSection hφγ hψγ hψφ hγ).f 2 =
+    (ψ.herrShortComplex γ hψγ).threeTermXIso₂.hom ≫ ModuleCat.ofHom (-φ) ≫
+      (φ.herrShortComplex γ hφγ).threeTermXIso₂.inv := by
+  simp [herrSection]
 
 /-- The map `S` is a section of the comparison `F` of Herr complexes. -/
 @[reassoc (attr := simp)]
 theorem herrSection_comp_herrComparison :
     herrSection hφγ hψγ hψφ hγ ≫ herrComparison hφγ hψγ hψφ = 𝟙 _ := by
-  rw [← ShortComplex.threeTermMap_comp, ← ShortComplex.threeTermMap_id]
+  rw [herrSection, herrComparison, ← ShortComplex.threeTermMap_comp,
+    ← ShortComplex.threeTermMap_id]
   congr 1
   have h (x : M) : ψ (φ x) = x := LinearMap.congr_fun hψφ x
-  have h' (x : M) : ψ (herrResolvent hψγ hψφ hγ x) = 0 :=
-    LinearMap.congr_fun (comp_herrResolvent_eq_zero hψγ hψφ hγ) x
-  ext x <;> simp [h, h']
+  ext x <;> simp [h]
 
 /-- The homotopy `H` from the identity to `S ∘ F` on the Herr complex of `(φ, γ)`: its component
 in degree `2` is `c ↦ (q c, 0)`, for `q = herrResolvent hψγ hψφ hγ`, and all others vanish. -/
@@ -361,18 +464,11 @@ noncomputable def herrHomotopy :
       (by simp)
       (by
         refine ModuleCat.hom_ext (LinearMap.ext fun (x : M × M) ↦ ?_)
-        have h₁ : herrResolvent hψγ hψφ hγ (γ x.1 - x.1) = x.1 - φ (ψ x.1) :=
-          LinearMap.congr_fun (herrResolvent_comp_sub_one hφγ hψγ hψφ hγ) x.1
-        have h₂ : herrResolvent hψγ hψφ hγ (φ x.2) = 0 :=
-          LinearMap.congr_fun (herrResolvent_comp_eq_zero hψγ hψφ hγ) x.2
-        rw [map_sub] at h₁
-        simp [h₁, h₂])
+        simp [herrResolvent_apply_sub_herrResolvent hφγ])
       (by
         refine ModuleCat.hom_ext (LinearMap.ext fun (x : M) ↦ ?_)
-        have h : γ (herrResolvent hψγ hψφ hγ x) - herrResolvent hψγ hψφ hγ x = x - φ (ψ x) :=
-          LinearMap.congr_fun (sub_one_comp_herrResolvent hψγ hψφ hγ) x
-        simp [h]))).trans
-    (Homotopy.ofEq (ShortComplex.threeTermMap_comp _ _))
+        simp))).trans
+    (Homotopy.ofEq (by rw [herrComparison, herrSection, ShortComplex.threeTermMap_comp]))
 
 /-- The component of `herrHomotopy` from degree `1` to degree `0` is zero. -/
 @[simp]

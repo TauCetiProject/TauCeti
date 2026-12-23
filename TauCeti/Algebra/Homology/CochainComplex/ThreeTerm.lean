@@ -125,19 +125,24 @@ private noncomputable def threeTermMapF (φ : S ⟶ T) : ∀ n : ℤ, S.threeTer
   | 2 => S.threeTermXIso₂.hom ≫ φ.τ₃ ≫ T.threeTermXIso₂.inv
   | _ => 0
 
+private theorem threeTermMapF_zero (φ : S ⟶ T) :
+    threeTermMapF φ 0 = S.threeTermXIso₀.hom ≫ φ.τ₁ ≫ T.threeTermXIso₀.inv := rfl
+
+private theorem threeTermMapF_one (φ : S ⟶ T) :
+    threeTermMapF φ 1 = S.threeTermXIso₁.hom ≫ φ.τ₂ ≫ T.threeTermXIso₁.inv := rfl
+
+private theorem threeTermMapF_two (φ : S ⟶ T) :
+    threeTermMapF φ 2 = S.threeTermXIso₂.hom ≫ φ.τ₃ ≫ T.threeTermXIso₂.inv := rfl
+
 private theorem threeTermMapF_comm (φ : S ⟶ T) (n : ℤ) :
     threeTermMapF φ n ≫ T.threeTerm.d n (n + 1) =
       S.threeTerm.d n (n + 1) ≫ threeTermMapF φ (n + 1) := by
   by_cases h₀ : n = 0
   · subst h₀
-    change (S.threeTermXIso₀.hom ≫ φ.τ₁ ≫ T.threeTermXIso₀.inv) ≫ T.threeTerm.d 0 1 =
-      S.threeTerm.d 0 1 ≫ S.threeTermXIso₁.hom ≫ φ.τ₂ ≫ T.threeTermXIso₁.inv
-    simp [threeTerm_d₀₁, φ.comm₁₂_assoc]
+    simp [threeTermMapF_zero, threeTermMapF_one, threeTerm_d₀₁, φ.comm₁₂_assoc]
   by_cases h₁ : n = 1
   · subst h₁
-    change (S.threeTermXIso₁.hom ≫ φ.τ₂ ≫ T.threeTermXIso₁.inv) ≫ T.threeTerm.d 1 2 =
-      S.threeTerm.d 1 2 ≫ S.threeTermXIso₂.hom ≫ φ.τ₃ ≫ T.threeTermXIso₂.inv
-    simp [threeTerm_d₁₂, φ.comm₂₃_assoc]
+    simp [threeTermMapF_one, threeTermMapF_two, threeTerm_d₁₂, φ.comm₂₃_assoc]
   by_cases h₂ : n = 2
   · exact (T.isZero_threeTerm_X (n + 1) (by lia) (by lia) (by lia)).eq_of_tgt _ _
   · exact (S.isZero_threeTerm_X n h₀ h₁ h₂).eq_of_src _ _

@@ -118,6 +118,18 @@ and `2`, with differentials `x ↦ ((φ - 1) x, (γ - 1) x)` and `(a, b) ↦ (γ
 noncomputable abbrev herrComplex : CochainComplex (ModuleCat.{v} C) ℤ :=
   (φ.herrShortComplex γ hφγ).threeTerm
 
+/-- The differential of the Herr complex from degree `0` to degree `1` is `herrD₀`. -/
+theorem herrComplex_d₀₁ : (φ.herrComplex γ hφγ).d 0 1 =
+    (φ.herrShortComplex γ hφγ).threeTermXIso₀.hom ≫ ModuleCat.ofHom (herrD₀ φ γ) ≫
+      (φ.herrShortComplex γ hφγ).threeTermXIso₁.inv :=
+  ShortComplex.threeTerm_d₀₁ _
+
+/-- The differential of the Herr complex from degree `1` to degree `2` is `herrD₁`. -/
+theorem herrComplex_d₁₂ : (φ.herrComplex γ hφγ).d 1 2 =
+    (φ.herrShortComplex γ hφγ).threeTermXIso₁.hom ≫ ModuleCat.ofHom (herrD₁ φ γ) ≫
+      (φ.herrShortComplex γ hφγ).threeTermXIso₂.inv :=
+  ShortComplex.threeTerm_d₁₂ _
+
 end Complex
 
 section Map
@@ -128,7 +140,7 @@ variable {N P : Type v} [AddCommGroup N] [Module C N] [AddCommGroup P] [Module C
 
 /-- The map of Herr short complexes induced by a linear map `f` intertwining both operators: it is
 `f` on the outer terms and `f × f` on the middle term. -/
-abbrev herrShortComplexMap (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f) :
+def herrShortComplexMap (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f) :
     φ.herrShortComplex γ hφγ ⟶ φ'.herrShortComplex γ' hφγ' where
   τ₁ := ModuleCat.ofHom f
   τ₂ := ModuleCat.ofHom (f.prodMap f)
@@ -136,38 +148,79 @@ abbrev herrShortComplexMap (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f)
   comm₁₂ := by exact ModuleCat.hom_ext (herrD₀_comp_of_comp_eq_comp hf hf')
   comm₂₃ := by exact ModuleCat.hom_ext (herrD₁_comp_of_comp_eq_comp hf hf')
 
+/-- The first component of `herrShortComplexMap` is `f`. -/
+@[simp]
+theorem herrShortComplexMap_τ₁ (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f) :
+    (herrShortComplexMap hφγ hφγ' f hf hf').τ₁ = ModuleCat.ofHom f :=
+  (rfl)
+
+/-- The middle component of `herrShortComplexMap` is `f × f`. -/
+@[simp]
+theorem herrShortComplexMap_τ₂ (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f) :
+    (herrShortComplexMap hφγ hφγ' f hf hf').τ₂ = ModuleCat.ofHom (f.prodMap f) :=
+  (rfl)
+
+/-- The last component of `herrShortComplexMap` is `f`. -/
+@[simp]
+theorem herrShortComplexMap_τ₃ (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f) :
+    (herrShortComplexMap hφγ hφγ' f hf hf').τ₃ = ModuleCat.ofHom f :=
+  (rfl)
+
 /-- The map of Herr complexes induced by a linear map `f` intertwining both operators: it is `f` in
 degrees `0` and `2` and `f × f` in degree `1`. -/
-noncomputable abbrev herrComplexMap (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f)
+noncomputable def herrComplexMap (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f)
     (hf' : f ∘ₗ γ = γ' ∘ₗ f) : φ.herrComplex γ hφγ ⟶ φ'.herrComplex γ' hφγ' :=
   ShortComplex.threeTermMap (herrShortComplexMap hφγ hφγ' f hf hf')
+
+/-- The degree-`0` component of `herrComplexMap` is `f`. -/
+@[simp]
+theorem herrComplexMap_f₀ (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f) :
+    (herrComplexMap hφγ hφγ' f hf hf').f 0 =
+      (φ.herrShortComplex γ hφγ).threeTermXIso₀.hom ≫ ModuleCat.ofHom f ≫
+        (φ'.herrShortComplex γ' hφγ').threeTermXIso₀.inv := by
+  simp [herrComplexMap]
+
+/-- The degree-`1` component of `herrComplexMap` is `f × f`. -/
+@[simp]
+theorem herrComplexMap_f₁ (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f) :
+    (herrComplexMap hφγ hφγ' f hf hf').f 1 =
+      (φ.herrShortComplex γ hφγ).threeTermXIso₁.hom ≫ ModuleCat.ofHom (f.prodMap f) ≫
+        (φ'.herrShortComplex γ' hφγ').threeTermXIso₁.inv := by
+  simp [herrComplexMap]
+
+/-- The degree-`2` component of `herrComplexMap` is `f`. -/
+@[simp]
+theorem herrComplexMap_f₂ (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f) :
+    (herrComplexMap hφγ hφγ' f hf hf').f 2 =
+      (φ.herrShortComplex γ hφγ).threeTermXIso₂.hom ≫ ModuleCat.ofHom f ≫
+        (φ'.herrShortComplex γ' hφγ').threeTermXIso₂.inv := by
+  simp [herrComplexMap]
 
 /-- The identity induces the identity of Herr complexes. -/
 @[simp]
 theorem herrComplexMap_id :
     herrComplexMap hφγ hφγ (LinearMap.id : M →ₗ[C] M) (by rw [LinearMap.id_comp, LinearMap.comp_id])
       (by rw [LinearMap.id_comp, LinearMap.comp_id]) = 𝟙 (φ.herrComplex γ hφγ) := by
-  rw [← ShortComplex.threeTermMap_id]
-  congr 1
+  apply ShortComplex.from_threeTerm_hom_ext <;> simp
 
 /-- The map of Herr complexes induced by a composite is the composite. -/
+@[reassoc]
 theorem herrComplexMap_comp (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f)
     (g : N →ₗ[C] P) (hg : g ∘ₗ φ' = φ'' ∘ₗ g) (hg' : g ∘ₗ γ' = γ'' ∘ₗ g) :
     herrComplexMap hφγ hφγ'' (g ∘ₗ f)
         (by rw [LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc, hg, LinearMap.comp_assoc])
         (by rw [LinearMap.comp_assoc, hf', ← LinearMap.comp_assoc, hg', LinearMap.comp_assoc]) =
       herrComplexMap hφγ hφγ' f hf hf' ≫ herrComplexMap hφγ' hφγ'' g hg hg' := by
-  rw [← ShortComplex.threeTermMap_comp]
-  congr 1
+  apply ShortComplex.from_threeTerm_hom_ext <;> simp [← LinearMap.prodMap_comp]
 
 /-- The map of Herr complexes induced by a sum is the sum. -/
+@[simp]
 theorem herrComplexMap_add (f g : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (hf' : f ∘ₗ γ = γ' ∘ₗ f)
     (hg : g ∘ₗ φ = φ' ∘ₗ g) (hg' : g ∘ₗ γ = γ' ∘ₗ g) :
     herrComplexMap hφγ hφγ' (f + g) (by rw [LinearMap.add_comp, hf, hg, LinearMap.comp_add])
         (by rw [LinearMap.add_comp, hf', hg', LinearMap.comp_add]) =
       herrComplexMap hφγ hφγ' f hf hf' + herrComplexMap hφγ hφγ' g hg hg' := by
-  rw [← ShortComplex.threeTermMap_add]
-  congr 1
+  apply ShortComplex.from_threeTerm_hom_ext <;> simp [LinearMap.prodMap_add, ModuleCat.ofHom_add]
 
 end Map
 
