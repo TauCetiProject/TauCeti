@@ -478,6 +478,7 @@ theorem repr_mul_basis (a : Algebra c) (h g : G) :
   simpa using repr_mul_smul_basis a 1 h g
 
 /-- The coefficients of the product of `a` with `d[h]` on the left. -/
+@[simp]
 theorem repr_smul_basis_mul (a : Algebra c) (d : D) (h g : G) :
     (basis c).repr ((d • basis c h) * a) g =
       d * c.action h ((basis c).repr a (h⁻¹ * g)) * c.factor h (h⁻¹ * g) := by

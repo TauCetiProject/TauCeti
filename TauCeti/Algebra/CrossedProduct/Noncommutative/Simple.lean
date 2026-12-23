@@ -204,11 +204,7 @@ theorem isSimpleRing_iff
       ∀ J : Ideal S, (∀ g, ∀ s ∈ J, c.action g s ∈ J) → J = ⊥ ∨ J = ⊤ := by
   constructor
   · intro h
-    have hS : Nontrivial S := by
-      refine (subsingleton_or_nontrivial S).resolve_left fun _ => ?_
-      have := Module.subsingleton S (Algebra c)
-      exact one_ne_zero (Subsingleton.elim (1 : Algebra c) 0)
-    refine ⟨hS, fun J hJ => ?_⟩
+    refine ⟨Module.nontrivial S (Algebra c), fun J hJ => ?_⟩
     have hJ' (g : G) (s : S) (hs : s ∈ J.toTwoSided) : c.action g s ∈ J.toTwoSided :=
       Ideal.mem_toTwoSided.2 (hJ g s (Ideal.mem_toTwoSided.1 hs))
     rcases h.simple.eq_bot_or_eq_top (coeffIdeal c J.toTwoSided hJ') with h0 | h1

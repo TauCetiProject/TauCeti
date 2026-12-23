@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Simple
 public import TauCeti.Algebra.TensorProduct.Galois
 public import Mathlib.Algebra.Central.Basic
-import Mathlib.RingTheory.Flat.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Basic
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
 # Crossed products with coefficients in a scalar extension with a Galois group
@@ -114,12 +113,7 @@ theorem isCentral_of_isGaloisGroup
     obtain ⟨r, hr⟩ := (GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq G
       (e.symm s)).1 fun g => by
         apply e.injective
-        have hg : TensorProduct.map LinearMap.id (DistribSMul.toLinearMap F L g) s = s :=
-          (action_eq_map c hc g s).symm.trans (hs g)
-        rw [e.apply_symm_apply, ← TauCeti.tensorProductMap_toLinearMap_eq_smul]
-        -- `e` is `TensorProduct.comm` as a map, so it exchanges the two factors of `map`.
-        exact (TensorProduct.map_comm _ _ _).symm.trans
-          ((congrArg _ (e.apply_symm_apply s)).trans hg)
+        rw [Algebra.TensorProduct.comm_smul, e.apply_symm_apply, ← action_eq_map c hc, hs g]
     have hrs : algebraMap K (K ⊗[F] L) r = s := by
       simpa [e, Algebra.TensorProduct.algebraMap_apply] using congrArg e hr
     rw [← hrs, AlgHom.commutes]
@@ -138,10 +132,8 @@ theorem isSimpleRing_of_isGaloisGroup
     (hc : ∀ g x l, c.action g (x ⊗ₜ[F] l) = x ⊗ₜ[F] (g • l)) : IsSimpleRing (Algebra c) := by
   have := IsGaloisGroup.faithful (G := G) (A := F) (B := L)
   have := IsGaloisGroup.commutes (G := G) (A := F) (B := L)
-  have hS : Nontrivial (K ⊗[F] L) := (_root_.Algebra.TensorProduct.includeRight_injective (A := K)
-    (B := L) (algebraMap F K).injective).nontrivial
   refine (isSimpleRing_iff c (eq_zero_of_forall_mul_action_sub_eq_zero c hc)).2
-    ⟨hS, fun J hJ => ?_⟩
+    ⟨inferInstance, fun J hJ => ?_⟩
   have := (IsGaloisGroup.isInvariant : _root_.Algebra.IsInvariant F L G)
   have hstab (g : G) (y : K ⊗[F] L) (hy : y ∈ J) :
       TensorProduct.map LinearMap.id (DistribSMul.toLinearMap F L g) y ∈ J := by

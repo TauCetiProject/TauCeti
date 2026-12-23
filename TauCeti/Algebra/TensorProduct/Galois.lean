@@ -222,9 +222,9 @@ theorem baseChange_comap_eq_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
     obtain ⟨z, rfl⟩ := hy
     exact ⟨z, rfl⟩
   have hcomm (g : G) (y : L ⊗[k] V) : g • f y = f (g • y) := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a v => simp [hf, TensorProduct.smul_tmul']
-    | add y z hy hz => simp only [smul_add, map_add, hy, hz]
+    rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul,
+      ← TauCeti.tensorProductMap_toLinearMap_eq_smul, hf, hf]
+    simp only [LinearMap.lTensor_def, TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id]
   have hbot : W.map f = ⊥ := by
     refine eq_bot_of_forall_smul_mem G _ ?_ ?_
     · rintro g _ ⟨y, hy, rfl⟩
@@ -293,9 +293,8 @@ theorem map_comap_includeRight_eq_of_forall_smul_mem (I : Ideal (L ⊗[k] A))
     simp
   apply Submodule.restrictScalars_injective k
   rw [← Ideal.rightTensorIdeal_def, Ideal.restrictScalars_rightTensorIdeal_eq_baseChange, hcomap,
-    Submodule.baseChange_comap_eq_of_forall_smul_mem G _ hI]
-  ext x
-  simp only [Submodule.restrictScalars_mem]
+    Submodule.baseChange_comap_eq_of_forall_smul_mem G _ hI,
+    Submodule.restrictScalars_restrictScalars]
 
 /-- Let a group `G` act on the field `L` over `k` with fixed field `k`. An ideal of the scalar
 extension `A ⊗[k] L` of an algebra that is stable under the action of `G` on the scalar factor is
@@ -309,15 +308,13 @@ theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
   let e := Algebra.TensorProduct.comm k L A
   let f : L ⊗[k] A →+* A ⊗[k] L := e.toAlgHom.toRingHom
   have hf : f.comp (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom =
-      Algebra.TensorProduct.includeLeftRingHom := by
-    ext a
-    simp [f, e]
-  have h := map_comap_includeRight_eq_of_forall_smul_mem G (I.comap f) fun g y hy ↦ by
-    rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul]
-    -- `f` is `TensorProduct.comm` as a map, so it exchanges the two factors of `map`.
-    exact Ideal.mem_comap.2 ((congrArg (· ∈ I)
-      (TensorProduct.map_comm LinearMap.id (DistribSMul.toLinearMap k L g) y)).mp
-        (hI g (f y) hy))
+      Algebra.TensorProduct.includeLeftRingHom :=
+    congrArg AlgHom.toRingHom
+      (Algebra.TensorProduct.comm_comp_includeRight (R := k) (A := L) (B := A))
+  have hstable (g : G) (y : L ⊗[k] A) (hy : e y ∈ I) : e (g • y) ∈ I := by
+    rw [Algebra.TensorProduct.comm_smul]
+    exact hI g _ hy
+  have h := map_comap_includeRight_eq_of_forall_smul_mem G (I.comap f) hstable
   replace h := congrArg (Ideal.map f) h
   rwa [Ideal.map_map, Ideal.comap_comap, hf, Ideal.map_comap_of_surjective f e.surjective] at h
 
