@@ -42,7 +42,7 @@ Both identities are first proved when the element is a unit (`u : Aˣ`), using
 the fact that `D` commutes with multiplication by `p`-th powers in characteristic `p`. For an
 arbitrary element `x : A`, we pass to the monic polynomial `f = X + C x ∈ A[X]` (a
 non-zero-divisor), invert `f` in `Localization.Away f` where `algebraMap A[X] (Localization.Away f)`
-is injective, extend `D.mapCoeffsToPolynomial` to the localization, pull the identity back to
+is injective, extend `D.mapCoeffsToPolynomial` to the localization, pull both identities back to
 `A[X]`, and evaluate at `0`.
 
 ## References
@@ -60,70 +60,6 @@ open Polynomial
 namespace Derivation
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-
-private theorem iterate_mul_pow_char (p : ℕ) [CharP A p] (D : Derivation R A A) (k : ℕ)
-    (a b : A) : D^[k] (a ^ p * b) = a ^ p * D^[k] b := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, Derivation.leibniz,
-      Derivation.leibniz_pow]
-    simp [smul_eq_mul]
-
-private theorem neg_pow_char (p : ℕ) [Fact p.Prime] [CharP A p] (a : A) : (-a) ^ p = -a ^ p := by
-  rcases (Fact.out : p.Prime).eq_two_or_odd with rfl | hodd
-  · have h2 : (2 : A) = 0 := CharP.cast_eq_zero A 2
-    linear_combination a ^ 2 * h2
-  · exact (Nat.odd_iff.mpr hodd).neg_pow a
-
-private theorem iterate_extendOfIsLocalization_algebraMap {R' B L : Type*} [CommRing R']
-    [CommRing B] [Algebra R' B] [CommRing L] [Algebra R' L] [Algebra B L] [IsScalarTower R' B L]
-    (S : Submonoid B) [IsLocalization S L] (D : Derivation R' B B) (k : ℕ) (b : B) :
-    (((Algebra.linearMap B L).compDer D).extendOfIsLocalization (T := L) S)^[k]
-        (algebraMap B L b) =
-      algebraMap B L (D^[k] b) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih,
-      extendOfIsLocalization_algebraMap]
-    rfl
-
-private theorem smul_iterate_extendOfIsLocalization_algebraMap {R' B L : Type*} [CommRing R']
-    [CommRing B] [Algebra R' B] [CommRing L] [Algebra R' L] [Algebra B L] [IsScalarTower R' B L]
-    (S : Submonoid B) [IsLocalization S L] (D : Derivation R' B B) (g : B) (k : ℕ) (b : B) :
-    ((algebraMap B L g) •
-        ((Algebra.linearMap B L).compDer D).extendOfIsLocalization (T := L) S)^[k]
-        (algebraMap B L b) =
-      algebraMap B L ((g • D)^[k] b) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih,
-      _root_.smul_apply, _root_.smul_apply, extendOfIsLocalization_algebraMap, smul_eq_mul,
-      smul_eq_mul, map_mul]
-    rfl
-
-private theorem eval_zero_iterate_mapCoeffsToPolynomial (D : Derivation R A A) (k : ℕ)
-    (f : A[X]) :
-    Polynomial.eval 0 (D.mapCoeffsToPolynomial^[k] f) = D^[k] (Polynomial.eval 0 f) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ← ih,
-      ← Polynomial.coeff_zero_eq_eval_zero, ← Polynomial.coeff_zero_eq_eval_zero,
-      coeff_mapCoeffsToPolynomial]
-
-private theorem eval_zero_smul_iterate_mapCoeffsToPolynomial (D : Derivation R A A) (g : A[X])
-    (k : ℕ) (f : A[X]) :
-    Polynomial.eval 0 ((g • D.mapCoeffsToPolynomial)^[k] f) =
-      ((Polynomial.eval 0 g) • D)^[k] (Polynomial.eval 0 f) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ← ih,
-      _root_.smul_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul, Polynomial.eval_mul]
-    simp only [← Polynomial.coeff_zero_eq_eval_zero, coeff_mapCoeffsToPolynomial]
 
 private theorem hochschild_identity_of_unit (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (u : Aˣ) :
@@ -149,60 +85,14 @@ private theorem hochschild_identity_of_unit (p : ℕ) [Fact p.Prime] [CharP A p]
     simp only [b]
     linear_combination -D^[p] u * hpow
   have hup_ap : (u : A) ^ p * a ^ p = -(D u) ^ p := by
-    rw [← mul_pow, show (u : A) * a = -D u by simp only [a]; linear_combination -D u * u.mul_inv,
-      neg_pow_char p]
+    rw [← mul_pow, show (u : A) * a = -D u by simp only [a]; linear_combination -D u * u.mul_inv]
+    exact map_neg (frobenius A p) (D u)
   have hup_iter : (u : A) ^ p * D^[p - 1] a = -D^[p - 1] ((u : A) ^ (p - 1) * D u) := by
-    rw [← iterate_mul_pow_char p D (p - 1) u a, hup_a]
-    have hneg : ∀ (k : ℕ) (z : A), D^[k] (-z) = -D^[k] z := fun k z ↦ by
-      induction k with
-      | zero => rfl
-      | succ k ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_neg]
-    exact hneg (p - 1) _
+    rw [← D.iterate_apply_mul_of_apply_eq_zero
+      (D.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) (u : A)) (p - 1) a, hup_a]
+    exact iterate_map_neg D (p - 1) _
   rw [mul_add, hup_ap, hup_iter, hup_b] at hmul
   linear_combination -hmul
-
-private theorem hochschild_identity_via_loc (p : ℕ) [Fact p.Prime] [CharP A p]
-    (D : Derivation R A A) (x : A) (L : Type*) [CommRing L] [Algebra A[X] L]
-    [IsLocalization (Submonoid.powers (Polynomial.X + Polynomial.C x)) L] :
-    D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p := by
-  let f : A[X] := Polynomial.X + Polynomial.C x
-  have hmem : Submonoid.powers f ≤ nonZeroDivisors A[X] :=
-    Submonoid.powers_le.mpr (Polynomial.Monic.mem_nonZeroDivisors (Polynomial.monic_X_add_C x))
-  have hinj : Function.Injective (algebraMap A[X] L) := IsLocalization.injective L hmem
-  have : CharP L p := charP_of_injective_algebraMap hinj p
-  let D₁ : Derivation ℤ A[X] A[X] := (D.restrictScalars ℤ).mapCoeffsToPolynomial
-  let D₂ : Derivation ℤ L L :=
-    ((Algebra.linearMap A[X] L).compDer D₁).extendOfIsLocalization (T := L) (Submonoid.powers f)
-  let u : Lˣ := (IsLocalization.Away.algebraMap_isUnit f).unit
-  have hu : (u : L) = algebraMap A[X] L f := rfl
-  have hL := hochschild_identity_of_unit p D₂ u
-  rw [hu] at hL
-  have hpoly : D₁^[p - 1] (f ^ (p - 1) * D₁ f) - f ^ (p - 1) * D₁^[p] f = -(D₁ f) ^ p := by
-    apply hinj
-    have hD₂f : D₂ (algebraMap A[X] L f) = algebraMap A[X] L (D₁ f) := by
-      simp [D₂, extendOfIsLocalization_algebraMap]
-    rw [hD₂f, ← map_pow, ← map_mul,
-      iterate_extendOfIsLocalization_algebraMap (Submonoid.powers f) D₁,
-      iterate_extendOfIsLocalization_algebraMap (Submonoid.powers f) D₁] at hL
-    simpa only [map_sub, map_neg, map_pow, map_mul] using hL
-  have hev := congrArg (Polynomial.eval 0) hpoly
-  have hfx : Polynomial.eval 0 f = x := by simp [f]
-  have hD₁f : Polynomial.eval 0 ((D.restrictScalars ℤ).mapCoeffsToPolynomial f) = D x := by
-    rw [← Polynomial.coeff_zero_eq_eval_zero, coeff_mapCoeffsToPolynomial,
-      Polynomial.coeff_zero_eq_eval_zero, hfx]
-    rfl
-  dsimp only [D₁] at hev
-  rw [Polynomial.eval_sub, Polynomial.eval_neg, Polynomial.eval_pow, Polynomial.eval_mul,
-    eval_zero_iterate_mapCoeffsToPolynomial, eval_zero_iterate_mapCoeffsToPolynomial,
-    Polynomial.eval_mul, Polynomial.eval_pow, hfx, hD₁f] at hev
-  exact hev
-
-/-- **Hochschild's identity** ([Kat72, (3.5.2.6)]): in prime characteristic `p`, for any
-derivation `D : Derivation R A A` and any `x : A`,
-`D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`. -/
-theorem hochschild_identity (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (x : A) :
-    D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p :=
-  hochschild_identity_via_loc p D x (Localization.Away (Polynomial.X + Polynomial.C x))
 
 private theorem smul_iterate_pred_self_of_unit (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (u : Aˣ) :
@@ -210,8 +100,7 @@ private theorem smul_iterate_pred_self_of_unit (p : ℕ) [Fact p.Prime] [CharP A
   have hp : 1 ≤ p := (Fact.out : p.Prime).one_le
   let E : Derivation R A[X] A[X] :=
     D.mapCoeffsToPolynomial + (Polynomial.derivative' (R := A)).restrictScalars R
-  have hEC : ∀ a : A, E (Polynomial.C a) = Polynomial.C (D a) := fun a ↦ by
-    simp [E]
+  have hEC : Function.Semiconj Polynomial.C D E := fun a ↦ by simp [E]
   have hEX : E Polynomial.X = 1 := by simp [E]
   let cu : A[X] := Polynomial.C (u : A)
   let cu_inv : A[X] := Polynomial.C (↑u⁻¹ : A)
@@ -229,35 +118,29 @@ private theorem smul_iterate_pred_self_of_unit (p : ℕ) [Fact p.Prime] [CharP A
       rw [mul_comm, hcu_pow_mul]
     linear_combination cu ^ p * hcoeff - ((cu • E)^[p - 1] cu) * hcu_pow_mul'
   have hiter_mul : cu ^ p * E^[p - 1] cu_inv = E^[p - 1] (cu ^ (p - 1)) := by
-    rw [← iterate_mul_pow_char p E (p - 1) cu cu_inv]
+    rw [← E.iterate_apply_mul_of_apply_eq_zero
+      (E.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A[X] p) cu) (p - 1) cu_inv]
     congr 1
     nth_rw 1 [← Nat.sub_add_cancel hp]
     rw [pow_succ, mul_assoc, mul_comm cu cu_inv, hcu_mul, mul_one]
   rw [hiter_mul] at hmul
-  have hEC_iter : ∀ (k : ℕ) (a : A), E^[k] (Polynomial.C a) = Polynomial.C (D^[k] a) := fun k a ↦ by
-    induction k with
-    | zero => rfl
-    | succ k ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, hEC]
-  have hEcu_iter : ∀ (k : ℕ) (a : A),
-      (cu • E)^[k] (Polynomial.C a) = Polynomial.C (((u : A) • D)^[k] a) := fun k a ↦ by
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih,
-        _root_.smul_apply, _root_.smul_apply, hEC, smul_eq_mul, smul_eq_mul, ← map_mul]
+  have hEcu : Function.Semiconj Polynomial.C ⇑((u : A) • D) ⇑(cu • E) := fun a ↦ by
+    simp only [_root_.smul_apply, smul_eq_mul, map_mul, hEC a, cu]
   have hC : Polynomial.C (((u : A) • D)^[p - 1] u) =
       Polynomial.C (-(u : A) * D^[p - 1] ((u : A) ^ (p - 1))) := by
-    rw [← hEcu_iter, map_mul, map_neg, ← hEC_iter, map_pow]
+    rw [hEcu.iterate_right (p - 1) (u : A), map_mul, map_neg,
+      hEC.iterate_right (p - 1) ((u : A) ^ (p - 1)), map_pow]
     exact hmul
   exact Polynomial.C_injective hC
 
-private theorem smul_iterate_pred_self_via_loc (p : ℕ) [Fact p.Prime] [CharP A p]
-    (D : Derivation R A A) (g : A) (L : Type*) [CommRing L] [Algebra A[X] L]
-    [IsLocalization (Submonoid.powers (Polynomial.X + Polynomial.C g)) L] :
-    (g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1)) := by
-  let f : A[X] := Polynomial.X + Polynomial.C g
+private theorem hochschild_and_deligne_via_loc (p : ℕ) [Fact p.Prime] [CharP A p]
+    (D : Derivation R A A) (x : A) (L : Type*) [CommRing L] [Algebra A[X] L]
+    [IsLocalization (Submonoid.powers (Polynomial.X + Polynomial.C x)) L] :
+    (D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p) ∧
+      ((x • D)^[p - 1] x = -x * D^[p - 1] (x ^ (p - 1))) := by
+  let f : A[X] := Polynomial.X + Polynomial.C x
   have hmem : Submonoid.powers f ≤ nonZeroDivisors A[X] :=
-    Submonoid.powers_le.mpr (Polynomial.Monic.mem_nonZeroDivisors (Polynomial.monic_X_add_C g))
+    Submonoid.powers_le.mpr (Polynomial.Monic.mem_nonZeroDivisors (Polynomial.monic_X_add_C x))
   have hinj : Function.Injective (algebraMap A[X] L) := IsLocalization.injective L hmem
   have : CharP L p := charP_of_injective_algebraMap hinj p
   let D₁ : Derivation ℤ A[X] A[X] := (D.restrictScalars ℤ).mapCoeffsToPolynomial
@@ -265,27 +148,57 @@ private theorem smul_iterate_pred_self_via_loc (p : ℕ) [Fact p.Prime] [CharP A
     ((Algebra.linearMap A[X] L).compDer D₁).extendOfIsLocalization (T := L) (Submonoid.powers f)
   let u : Lˣ := (IsLocalization.Away.algebraMap_isUnit f).unit
   have hu : (u : L) = algebraMap A[X] L f := rfl
-  have hL := smul_iterate_pred_self_of_unit p D₂ u
-  rw [hu] at hL
-  have hpoly : (f • D₁)^[p - 1] f = -f * D₁^[p - 1] (f ^ (p - 1)) := by
-    apply hinj
-    rw [← map_pow] at hL
-    simpa only [D₂, map_neg, map_mul,
-      smul_iterate_extendOfIsLocalization_algebraMap (Submonoid.powers f) D₁,
-      iterate_extendOfIsLocalization_algebraMap (Submonoid.powers f) D₁] using hL
-  have hev := congrArg (Polynomial.eval 0) hpoly
-  have hfg : Polynomial.eval 0 f = g := by simp [f]
-  dsimp only [D₁] at hev
-  rw [Polynomial.eval_mul, Polynomial.eval_neg, eval_zero_smul_iterate_mapCoeffsToPolynomial,
-    eval_zero_iterate_mapCoeffsToPolynomial, Polynomial.eval_pow, hfg] at hev
-  exact hev
+  have hloc : Function.Semiconj (algebraMap A[X] L) D₁ D₂ := fun b ↦
+    (extendOfIsLocalization_algebraMap (Submonoid.powers f)
+      ((Algebra.linearMap A[X] L).compDer D₁) b).symm
+  have hloc_smul :
+      Function.Semiconj (algebraMap A[X] L) ⇑(f • D₁) ⇑((algebraMap A[X] L f) • D₂) :=
+    fun b ↦ by simp only [_root_.smul_apply, smul_eq_mul, map_mul, hloc b]
+  have hev_sc : Function.Semiconj (Polynomial.eval 0) D₁ D := fun b ↦ by
+    simp only [D₁, ← Polynomial.coeff_zero_eq_eval_zero, coeff_mapCoeffsToPolynomial]
+    rfl
+  have hev_smul : Function.Semiconj (Polynomial.eval 0) ⇑(f • D₁) ⇑(x • D) := fun b ↦ by
+    simp only [_root_.smul_apply, smul_eq_mul, Polynomial.eval_mul, hev_sc b, f,
+      Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C, zero_add]
+  have hfx : Polynomial.eval 0 f = x := by simp [f]
+  constructor
+  · have hL := hochschild_identity_of_unit p D₂ u
+    rw [hu] at hL
+    have hpoly : D₁^[p - 1] (f ^ (p - 1) * D₁ f) - f ^ (p - 1) * D₁^[p] f = -(D₁ f) ^ p := by
+      apply hinj
+      rw [← hloc f, ← map_pow, ← map_mul, (hloc.iterate_right (p - 1) _).symm,
+        (hloc.iterate_right p f).symm] at hL
+      simpa only [map_sub, map_neg, map_pow, map_mul] using hL
+    have hev := congrArg (Polynomial.eval 0) hpoly
+    rw [Polynomial.eval_sub, Polynomial.eval_neg, Polynomial.eval_pow, Polynomial.eval_mul,
+      hev_sc.iterate_right (p - 1), hev_sc.iterate_right p,
+      Polynomial.eval_mul, Polynomial.eval_pow, hev_sc f, hfx] at hev
+    exact hev
+  · have hL := smul_iterate_pred_self_of_unit p D₂ u
+    rw [hu] at hL
+    have hpoly : (f • D₁)^[p - 1] f = -f * D₁^[p - 1] (f ^ (p - 1)) := by
+      apply hinj
+      rw [← map_pow, (hloc_smul.iterate_right (p - 1) f).symm,
+        (hloc.iterate_right (p - 1) _).symm] at hL
+      simpa only [map_neg, map_mul] using hL
+    have hev := congrArg (Polynomial.eval 0) hpoly
+    rw [Polynomial.eval_mul, Polynomial.eval_neg, hev_smul.iterate_right (p - 1),
+      hev_sc.iterate_right (p - 1), Polynomial.eval_pow, hfx] at hev
+    exact hev
+
+/-- **Hochschild's identity** ([Kat72, (3.5.2.6)]): in prime characteristic `p`, for any
+derivation `D : Derivation R A A` and any `x : A`,
+`D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`. -/
+theorem hochschild_identity (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (x : A) :
+    D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p :=
+  (hochschild_and_deligne_via_loc p D x (Localization.Away (Polynomial.X + Polynomial.C x))).1
 
 /-- **Deligne's scaling coefficient** ([Kat70, Proposition 5.3]): in prime characteristic `p`,
 for any derivation `D : Derivation R A A` and `g : A`,
 `(g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1))`. -/
 theorem smul_iterate_pred_self (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (g : A) :
     (g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1)) :=
-  smul_iterate_pred_self_via_loc p D g (Localization.Away (Polynomial.X + Polynomial.C g))
+  (hochschild_and_deligne_via_loc p D g (Localization.Away (Polynomial.X + Polynomial.C g))).2
 
 /-- Rewriting `Derivation.pPow_smul` with Deligne's coefficient ([Kat70, Proposition 5.3]):
 `(g • D).pPow p = g ^ p • D.pPow p + (-(g * D^[p - 1] (g ^ (p - 1)))) • D`. -/
