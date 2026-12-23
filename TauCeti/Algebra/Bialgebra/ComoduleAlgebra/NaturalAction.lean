@@ -27,6 +27,8 @@ the action of `G` by change of gauge.
 ## Main definitions
 
 * `AlgHom.pointAct`: the action of `G(S)` on `X(S)` for a comodule algebra.
+* `TauCeti.ComoduleAlgebra.rationalPointAct`: the left action of `G(R)` on `A` by algebra
+  homomorphisms.
 * `TauCeti.ComoduleAlgebra.NaturalAction`: a natural right action of `G(S)` on `X(S)`.
 * `TauCeti.ComoduleAlgebra.NaturalAction.toComoduleAlgebra`: its comodule algebra.
 * `TauCeti.ComoduleAlgebra.equivNaturalAction`: the two notions are equivalent.
@@ -124,6 +126,57 @@ theorem _root_.AlgHom.pointAct_mul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ
   exact h2
 
 end PointAct
+
+section RationalPoint
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]
+  [Algebra R A] [ComoduleAlgebra R H A]
+
+variable (R H A) in
+/-- The left action of the points `g` of `Spec H` with values in `R` on a commutative comodule
+algebra `A` by algebra homomorphisms: `g` sends `a` to `∑ a₀ * g a₁`. It is the translation of
+functions along the right action of `Spec H` on `Spec A`. -/
+noncomputable def rationalPointAct : WithConv (H →ₐ[R] R) →* (A →ₐ[R] A) where
+  toFun g := (AlgHom.id R A).pointAct (AlgHom.mapValue (Algebra.ofId R A) g)
+  map_one' := by
+    rw [map_one, AlgHom.pointAct_one]
+    exact AlgHom.ext fun a ↦ (AlgHom.one_apply a).symm
+  map_mul' g h := by
+    refine Eq.trans ?_ (AlgHom.ext fun a ↦ (AlgHom.mul_apply _ _ a).symm : AlgHom.comp _ _ = _)
+    rw [map_mul, AlgHom.pointAct_mul, AlgHom.comp_pointAct, AlgHom.comp_id,
+      AlgHom.mapValue_apply _ (AlgHom.mapValue _ h), AlgHom.mapValue_apply _ h, ofConv_toConv,
+      ← AlgHom.comp_assoc, Algebra.comp_ofId]
+
+/-- The action of a rational point is its action on the universal point of `Spec A`. -/
+theorem rationalPointAct_def (g : WithConv (H →ₐ[R] R)) :
+    rationalPointAct R H A g =
+      (AlgHom.id R A).pointAct (AlgHom.mapValue (Algebra.ofId R A) g) :=
+  (rfl)
+
+/-- The value of the action: apply the point to the second factor of the coaction. -/
+theorem rationalPointAct_apply (g : WithConv (H →ₐ[R] R)) (a : A) :
+    rationalPointAct R H A g a =
+      Algebra.TensorProduct.lift (AlgHom.id R A) ((Algebra.ofId R A).comp g.ofConv)
+        (fun _ _ ↦ .all _ _) (coact (R := R) (C := H) a) := by
+  rw [rationalPointAct_def, AlgHom.pointAct_apply, AlgHom.mapValue_apply, ofConv_toConv]
+
+/-- The value of a translated function at a point `p` is the value of the function at the translate
+of `p`. -/
+@[simp]
+theorem comp_rationalPointAct {S : Type*} [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S)
+    (g : WithConv (H →ₐ[R] R)) :
+    p.comp (rationalPointAct R H A g) = p.pointAct (AlgHom.mapValue (Algebra.ofId R S) g) := by
+  rw [rationalPointAct_def, AlgHom.comp_pointAct, AlgHom.comp_id,
+    AlgHom.mapValue_apply _ (AlgHom.mapValue _ g), AlgHom.mapValue_apply _ g, ofConv_toConv,
+    ← AlgHom.comp_assoc, Algebra.comp_ofId, ← AlgHom.mapValue_apply]
+
+/-- The rational points fix the coinvariants. -/
+@[simp]
+theorem rationalPointAct_apply_of_mem_coinvariants {a : A} (ha : a ∈ coinvariants R H A)
+    (g : WithConv (H →ₐ[R] R)) : rationalPointAct R H A g a = a :=
+  pointAct_apply_of_mem_coinvariants ha _ _
+
+end RationalPoint
 
 variable (R : Type*) (H : Type v) (A : Type w) [CommSemiring R] [CommSemiring H] [Bialgebra R H]
   [CommSemiring A] [Algebra R A]

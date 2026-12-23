@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.RingTheory.PiTensorProduct.Map
 
 /-!
@@ -33,6 +34,8 @@ as above is closed, then the limit is conjugate to `x` by an element of this sub
   conjugates by `λ(u)`.
 * `TauCeti.Cocharacter.productMap_limit_eq`: a function which is constant on these conjugates does
   not separate `x` from the limit.
+* `TauCeti.Cocharacter.tupleEval_limit`: for a commutative `H`, a function that is invariant under
+  simultaneous conjugation has the same value at `x` and at the limit.
 * `TauCeti.Cocharacter.exists_limit_eq_conj`: if the orbit under a subgroup that contains each
   `λ(u)` is closed, then the limit lies in it.
 
@@ -115,6 +118,16 @@ theorem exists_limit_eq_conj {K : Subgroup (WithConv (H →ₐ[k] k))}
     ∃ g ∈ K, ∀ i, limit k l ⟨x i, hx i⟩ = g * x i * g⁻¹ :=
   (hS _).mp fun f hf ↦ productMap_limit_eq_zero hx f fun u ↦
     (hS _).mpr ⟨pointsHom k l u, hK u, fun _ ↦ rfl⟩ f hf
+
+/-- A function on `G ^ ι` that is invariant under simultaneous conjugation has the same value at `x`
+and at the limit of `x` along `λ`. -/
+theorem tupleEval_limit {H : Type*} [CommRing H] [HopfAlgebra k H] [DecidableEq ι]
+    {l : H →ₐc[k] LaurentPolynomial k} {x : ι → WithConv (H →ₐ[k] k)}
+    (hx : ∀ i, x i ∈ parabolic k l) {f : ⨂[k] _ : ι, H}
+    (hf : f ∈ HopfAlgebra.tupleInvariants k H ι) :
+    HopfAlgebra.tupleEval (fun i ↦ limit k l ⟨x i, hx i⟩) f = HopfAlgebra.tupleEval x f := by
+  simpa only [HopfAlgebra.tupleEval_def] using productMap_limit_eq hx f fun u ↦ by
+    simpa only [HopfAlgebra.tupleEval_def] using HopfAlgebra.tupleEval_conj hf (pointsHom k l u) x
 
 end Cocharacter
 
