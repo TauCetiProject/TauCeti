@@ -44,6 +44,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Equiv.measurePreserving_uniformOn_univ`: a measurable bijection is measure preserving
   between the `uniformOn univ` measures on its domain and codomain (both are zero when the
   carriers are infinite or empty).
+* `MeasureTheory.Measure.uniformOfFinset_univ_eq_smul_count`: the uniform law on a finite type is
+  scaled counting measure.
 * `TauCeti.Probability.smulInvariantMeasure_uniformOn`,
   `TauCeti.Probability.vaddInvariantMeasure_uniformOn`: the uniform law on a set that every group
   element maps onto itself is invariant under the group.
@@ -274,6 +276,16 @@ theorem map_uniformOn_univ (e : α ≃ β) :
 
 end Equiv
 
+namespace MeasureTheory.Measure
+
+/-- The uniform measure on all of a finite type is counting measure scaled by the reciprocal of the
+cardinality. -/
+theorem uniformOfFinset_univ_eq_smul_count {γ : Type*} [Fintype γ] [MeasurableSpace γ] :
+    uniformOfFinset (Finset.univ : Finset γ) = (Fintype.card γ : ℝ≥0∞)⁻¹ • count := by
+  rw [uniformOfFinset, ← Finset.smul_sum, ← sum_fintype, ← count, Finset.card_univ]
+
+end MeasureTheory.Measure
+
 namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] {Ω : ι → Type*} in
@@ -363,7 +375,7 @@ instance isMulRightInvariant_uniformOfFinset_univ {G : Type*} [Group G] [Fintype
     [MeasurableSpace G] [MeasurableMul G] :
     (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulRightInvariant := by
   -- The uniform law is a multiple of counting measure, which is right-invariant.
-  rw [Measure.uniformOfFinset, ← Finset.smul_sum, ← Measure.sum_fintype, ← Measure.count]
+  rw [Measure.uniformOfFinset_univ_eq_smul_count]
   infer_instance
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
