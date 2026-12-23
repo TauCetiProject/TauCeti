@@ -18,17 +18,22 @@ parameter `q` is arbitrary: it may be a root of unity of any order, and `k` may 
 characteristic. The `k`-structure on a `U_k`-module is required to be the restriction of the
 `U_k`-structure (`IsScalarTower k U_k M`, a parameter of `SatisfiesWeightLaws`).
 
-A `U_k`-module `M` with an internal grading `G : InternalGrading k M X` by `k`-subspaces
-`M_μ = G.piece μ` is *type-1* when the pieces satisfy the weight laws
-(`SatisfiesWeightLaws D M G.piece`): for `m ∈ M_μ`,
+Let `M` be a `U_k`-module with a given internal grading `G : InternalGrading k M X` by `k`-subspaces
+`M_μ = G.piece μ`. The grading satisfies the *weight laws* (`SatisfiesWeightLaws D M G.piece`), and
+`M` is said to be type-1 for the grading `G`, when for `m ∈ M_μ`
 * `K_y m = q^⟨μ, y⟩ m` for every `y ∈ Y`;
 * `[K_y; c choose n] m = [⟨μ, y⟩ + c choose n]_q m` for every `y ∈ Y` and `c ∈ ℤ`, the signed
   Gaussian binomial `signedLaurentQuantumBinomial` specialized at `q`;
 * `[Kᵢ; 0 choose n] m = [⟨μ, hᵢ⟩ choose n]_(qᵢ) m`, the signed Gaussian binomial at `qᵢ = q^(dᵢ)`;
 * `Eᵢ^(r) M_μ ⊆ M_(μ + rαᵢ)` and `Fᵢ^(r) M_μ ⊆ M_(μ - rαᵢ)`.
 These are the images in `U_k` of the generators of `U_A`, so the laws pin down the action of the
-torus of `U_k` on each `M_μ` and the weight shifts of its divided powers. The grading is part of
-the data. Graded maps are the degree-zero `LinearMap.IsHomogeneous` maps, and their kernels and
+torus of `U_k` on each `M_μ` and the weight shifts of its divided powers.
+
+A `U_k`-module `M` is *type-1* (`IsTypeOne D k M`) when some grading of `M` satisfies the weight
+laws. Such a grading is unique (`SatisfiesWeightLaws.unique`, in `TypeOne/Graded.lean`), so being
+type-1 is a property of the module and not an additional structure.
+
+Graded maps are the degree-zero `LinearMap.IsHomogeneous` maps, and their kernels and
 images are homogeneous (`LinearMap.IsHomogeneous.isHomogeneous_ker`,
 `LinearMap.IsHomogeneous.isHomogeneous_range`).
 
@@ -42,8 +47,8 @@ images are homogeneous (`LinearMap.IsHomogeneous.isHomogeneous_ker`,
 ## Main results
 
 * `SatisfiesWeightLaws.submodule`, `SatisfiesWeightLaws.quotient`, `SatisfiesWeightLaws.prod`:
-  homogeneous `U_k`-submodules and quotients by homogeneous `U_k`-submodules of type-1 modules,
-  and products of two type-1 modules, are type-1, for the gradings `InternalGrading.submodule`,
+  the weight laws pass to homogeneous `U_k`-submodules, to quotients by homogeneous
+  `U_k`-submodules and to products of two modules, with the gradings `InternalGrading.submodule`,
   `InternalGrading.quotient` and `InternalGrading.prod`.
 * `IsTypeOne.of_linearEquiv`, `IsTypeOne.of_subsingleton`, `IsTypeOne.prod`: being type-1 is
   invariant under `U_k`-linear equivalences, and holds for zero modules and products.
