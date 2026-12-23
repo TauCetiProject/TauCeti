@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.Infix
+public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
+import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Data.Bool.Count
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Abel
 
 /-!
 # Highest weight vectors in tensor powers of the plane
@@ -24,14 +25,16 @@ question with `a` letters `true` are the Dyck words with `true` as the opening l
 is a Catalan number. This holds in every characteristic, and the proof does not use filtrations by
 Weyl modules.
 
-The proofs use functions on all words, with recursion on the first letter. The matrix acts by
+The proofs use functions on all words, with values in an additive commutative group, and recursion
+on the first letter. The matrix acts by
 `TauCeti.TemperleyLieb.raise`, the sum over the words obtained by changing some letters `false` to
 `true`. The vanishing for `n < 2 * a` is an inclusion-exclusion over the letters `false` of a word.
 The general statement follows by induction on `n`, splitting off the first letter.
 
 ## Main definitions
 
-* `TauCeti.TemperleyLieb.unipotent`: the matrix `!![1, 1; 0, 1]`, indexed by booleans.
+* `TauCeti.TemperleyLieb.unipotent`: the matrix `!![1, 1; 0, 1]`, indexed by booleans. Over a
+  commutative ring it is a transvection (`TauCeti.TemperleyLieb.unipotent_eq_transvection`).
 * `TauCeti.TemperleyLieb.raise`: its action on the functions of words.
 * `TauCeti.TemperleyLieb.IsHighest`: highest weight vectors, as functions of words.
 
@@ -48,15 +51,49 @@ public section
 
 namespace TauCeti.TemperleyLieb
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*}
+
+section Unipotent
 
 /-- The upper unipotent matrix `!![1, 1; 0, 1]`, with `false` the first index. -/
-def unipotent : Matrix Bool Bool R :=
+def unipotent [Zero R] [One R] : Matrix Bool Bool R :=
   Matrix.of fun x y ↦ if x = true ∧ y = false then 0 else 1
 
 /-- The entries of the unipotent matrix. -/
-theorem unipotent_apply (x y : Bool) :
+theorem unipotent_apply [Zero R] [One R] (x y : Bool) :
     (unipotent : Matrix Bool Bool R) x y = if x = true ∧ y = false then 0 else 1 := (rfl)
+
+@[simp]
+theorem unipotent_false_false [Zero R] [One R] :
+    (unipotent : Matrix Bool Bool R) false false = 1 := by
+  simp [unipotent_apply]
+
+@[simp]
+theorem unipotent_false_true [Zero R] [One R] :
+    (unipotent : Matrix Bool Bool R) false true = 1 := by
+  simp [unipotent_apply]
+
+@[simp]
+theorem unipotent_true_false [Zero R] [One R] :
+    (unipotent : Matrix Bool Bool R) true false = 0 := by
+  simp [unipotent_apply]
+
+@[simp]
+theorem unipotent_true_true [Zero R] [One R] :
+    (unipotent : Matrix Bool Bool R) true true = 1 := by
+  simp [unipotent_apply]
+
+/-- Over a commutative ring, the unipotent matrix is a transvection. -/
+theorem unipotent_eq_transvection [CommRing R] :
+    (unipotent : Matrix Bool Bool R) = Matrix.transvection false true 1 := by
+  ext x y
+  cases x <;> cases y <;> simp [Matrix.transvection]
+
+end Unipotent
+
+section Raise
+
+variable [Add R]
 
 /-- The action of `!![1, 1; 0, 1]` on each letter of a word. -/
 def raise : (List Bool → R) → List Bool → R
@@ -67,12 +104,29 @@ def raise : (List Bool → R) → List Bool → R
 @[simp]
 theorem raise_nil (x : List Bool → R) : raise x [] = x [] := (rfl)
 
+/-- The recursion of `raise` at the letter `false`. It is not a `simp` lemma, because it doubles the
+number of terms. -/
 theorem raise_cons_false (x : List Bool → R) (l : List Bool) :
     raise x (false :: l) = raise (fun r ↦ x (false :: r)) l + raise (fun r ↦ x (true :: r)) l :=
   (rfl)
 
+@[simp]
 theorem raise_cons_true (x : List Bool → R) (l : List Bool) :
     raise x (true :: l) = raise (fun r ↦ x (true :: r)) l := (rfl)
+
+end Raise
+
+/-- A function on words of length `m` supported on the words with `a` letters `true`, and fixed by
+the unipotent matrix. -/
+structure IsHighest [Add R] [Zero R] (m a : ℕ) (x : List Bool → R) : Prop where
+  /-- The support condition. -/
+  eq_zero : ∀ l : List Bool, l.length = m → l.count true ≠ a → x l = 0
+  /-- Invariance under the unipotent matrix. -/
+  raise_eq : ∀ l : List Bool, l.length = m → raise x l = x l
+
+section AddCommGroup
+
+variable [AddCommGroup R]
 
 /-- The sum over the words obtained from a word by replacing some letters `true` by `false`. -/
 private def lowerSum : (List Bool → R) → List Bool → R
@@ -90,7 +144,7 @@ private theorem altSum_add (x y : List Bool → R) (l : List Bool) :
     altSum (fun r ↦ x r + y r) l = altSum x l + altSum y l := by
   induction l generalizing x y with
   | nil => simp only [altSum]
-  | cons b l ih => cases b <;> simp only [altSum, ih]; ring
+  | cons b l ih => cases b <;> simp only [altSum, ih]; abel
 
 private theorem altSum_congr {x y : List Bool → R} {l : List Bool}
     (h : ∀ r, r.length = l.length → x r = y r) : altSum x l = altSum y l := by
@@ -105,7 +159,7 @@ private theorem altSum_raise (x : List Bool → R) (l : List Bool) :
     altSum (raise x) l = lowerSum x l := by
   induction l generalizing x with
   | nil => simp only [altSum, raise, lowerSum]
-  | cons b l ih => cases b <;> simp only [altSum, lowerSum, raise, altSum_add, ih]; ring
+  | cons b l ih => cases b <;> simp only [altSum, lowerSum, raise, altSum_add, ih]; abel
 
 private theorem altSum_eq_zero {x : List Bool → R} {l : List Bool}
     (h : ∀ r, r.length = l.length → r.count true ≤ l.count false → x r = 0) :
@@ -131,14 +185,6 @@ private theorem lowerSum_eq {x : List Bool → R} {l : List Bool}
       rw [lowerSum, ih fun r hr hc ↦ h _ (by simp [hr]) (by simp; omega),
         ih fun r hr hc ↦ h _ (by simp [hr]) (by simpa using hc),
         h (false :: l) (by simp) (by simp), zero_add]
-
-/-- A function on words of length `m` supported on the words with `a` letters `true`, and fixed by
-the unipotent matrix. -/
-structure IsHighest (m a : ℕ) (x : List Bool → R) : Prop where
-  /-- The support condition. -/
-  eq_zero : ∀ l : List Bool, l.length = m → l.count true ≠ a → x l = 0
-  /-- Invariance under the unipotent matrix. -/
-  raise_eq : ∀ l : List Bool, l.length = m → raise x l = x l
 
 /-- There are no highest weight vectors of negative weight. -/
 theorem IsHighest.eq_zero_of_lt {m a : ℕ} {x : List Bool → R} (h : IsHighest m a x)
@@ -194,9 +240,21 @@ theorem IsHighest.eq_zero_of_suffix {m a : ℕ} {x : List Bool → R} (h : IsHig
           omega
         · exact hs r' hr'
 
+end AddCommGroup
+
 /-! ### Highest weight vectors as functions on configurations -/
 
 variable {n : ℕ}
+
+/-- A list of length `n` is the list of the values of a function on `Fin n`. -/
+private theorem exists_ofFn_eq {l : List Bool} (hl : l.length = n) :
+    ∃ s : Fin n → Bool, List.ofFn s = l := by
+  subst hl
+  exact ⟨l.get, List.ofFn_get l⟩
+
+section CommSemiring
+
+variable [CommSemiring R]
 
 /-- On the words of length `n`, the operator `raise` is the `n`-th Kronecker power of the unipotent
 matrix. -/
@@ -209,14 +267,14 @@ theorem raise_ofFn (x : List Bool → R) (s : Fin n → Bool) :
     have h (b : Bool) := ih (fun r ↦ x (b :: r)) (Fin.tail s)
     simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerPower_apply] at h ⊢
     have hs : List.ofFn s = s 0 :: List.ofFn (Fin.tail s) := List.ofFn_succ
-    rw [hs, ← (Fin.consEquiv fun _ ↦ Bool).sum_comp, Fintype.sum_prod_type, Fintype.sum_bool]
-    simp only [Fin.prod_univ_succ, Fin.consEquiv_apply, Fin.cons_zero, Fin.cons_succ,
+    rw [hs, Fintype.sum_piFinSucc, Fintype.sum_bool]
+    simp only [Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ,
       List.ofFn_succ, mul_assoc, ← Finset.mul_sum]
     cases s 0
     · rw [raise_cons_false, h, h]
-      simp [unipotent_apply, Fin.tail, add_comm]
+      simp [Fin.tail, add_comm]
     · rw [raise_cons_true, h]
-      simp [unipotent_apply, Fin.tail]
+      simp [Fin.tail]
 
 /-- A vector fixed by the unipotent matrix and supported on the words with `a` letters `true`, as a
 function on all words. -/
@@ -224,17 +282,19 @@ private theorem exists_isHighest {a : ℕ} {v : (Fin n → Bool) → R}
     (hu : (unipotent.kroneckerPower (Fin n)).mulVec v = v)
     (ha : ∀ s, (List.ofFn s).count true ≠ a → v s = 0) :
     ∃ x : List Bool → R, IsHighest n a x ∧ ∀ s, x (List.ofFn s) = v s := by
-  let x : List Bool → R := fun l ↦ v fun i ↦ l.getD i false
-  have hx (s : Fin n → Bool) : x (List.ofFn s) = v s :=
-    congrArg v (funext fun i ↦ by simp [List.getD_eq_getElem?_getD])
-  have hword (l : List Bool) (hl : l.length = n) : ∃ s : Fin n → Bool, List.ofFn s = l := by
-    subst hl
-    exact ⟨l.get, List.ofFn_get l⟩
+  obtain ⟨x, he⟩ := List.ofFn_injective.surjective_comp_right v
+  have hx (s : Fin n → Bool) : x (List.ofFn s) = v s := congrFun he s
   refine ⟨x, ⟨fun l hl hc ↦ ?_, fun l hl ↦ ?_⟩, hx⟩
-  · obtain ⟨s, rfl⟩ := hword l hl
+  · obtain ⟨s, rfl⟩ := exists_ofFn_eq hl
     rw [hx, ha s hc]
-  · obtain ⟨s, rfl⟩ := hword l hl
+  · obtain ⟨s, rfl⟩ := exists_ofFn_eq hl
     simp only [raise_ofFn, hx, hu]
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R]
 
 /-- **There are no highest weight vectors of negative weight** in the tensor powers of `R²`: a
 vector supported on the words with `a` letters `true` and fixed by the unipotent matrix is zero if
@@ -256,9 +316,9 @@ theorem eq_zero_of_unipotent_mulVec_eq {a : ℕ} {v : (Fin n → Bool) → R}
   funext s
   rw [← hx, Pi.zero_apply]
   refine h.eq_zero_of_suffix (fun l hl hs ↦ ?_) List.length_ofFn
-  obtain ⟨t, rfl⟩ : ∃ t : Fin n → Bool, List.ofFn t = l := by
-    subst hl
-    exact ⟨l.get, List.ofFn_get l⟩
+  obtain ⟨t, rfl⟩ := exists_ofFn_eq hl
   rw [hx, hv t hs]
+
+end CommRing
 
 end TauCeti.TemperleyLieb
