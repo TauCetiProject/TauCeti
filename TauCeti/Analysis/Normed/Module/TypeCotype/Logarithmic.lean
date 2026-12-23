@@ -8,19 +8,27 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Realification
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Supremum
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
+import TauCeti.Analysis.Normed.Module.TypeCotype.Endpoints
+import TauCeti.Analysis.Normed.Module.TypeCotype.Interpolation
+import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
-# Logarithmic upper bounds for type two of finite supremum products
+# Logarithmic upper bounds for type of finite supremum products
 
 The type-two constant of a supremum product of `N` copies of a space of type two with
 constant `C` is at most `C * √(max 2 (2 * exp 1 * log N))`. Real signs over real normed
 spaces and complex phases over complex normed spaces are covered; scalars and inner product
 spaces have type two with constant one. The auxiliary estimate at any moment `s ≥ 2` has
 multiplier `C * √(s - 1) * N ^ (1 / s)`, allowing the moment to be chosen for the dimension.
-These bounds supply the type-two endpoint for interpolation with the type-one estimate.
+
+Interpolating this type-two bound with the type-one bound `1` by the Riesz–Thorin theorem
+gives, for `1 ≤ p ≤ 2` and a complex space of type two with constant `C`, the type-`p` bound
+`(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)` for real signs and for complex phases. Over
+the reals, the coordinate inclusion of `ℓ∞_N(ℝ)` into `ℓ∞_N(ℂ)` gives the bound
+`max 2 (2 * exp 1 * log N) ^ (1 - 1 / p)` for the real space `ℓ∞_N`.
 
 ## References
 
@@ -147,6 +155,79 @@ theorem tau_pi_phaseLaw_two_le_sqrt_log (hE : HasType E 2 C) :
       ENNReal.ofReal
         (C * Real.sqrt (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)))) :=
   tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_two_le_sqrt_log hE)
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- If a complex normed space `E` has type two with constant `C`, then for `1 ≤ p ≤ 2` the
+real-sign type-`p` constant of a finite supremum product of `N` copies of `E` is at most
+`(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)`. -/
+theorem tau_pi_rademacherMeasure_le_rpow_log (hE : HasType E 2 C) {p : ℝ} (hp₁ : 1 ≤ p)
+    (hp₂ : p ≤ 2) :
+    tau (κ → E) Probability.rademacherMeasure (.ofReal p) (.ofReal p) ≤
+      ENNReal.ofReal
+        ((C ^ 2 * max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^ (1 - p⁻¹)) := by
+  set M := max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))
+  -- The type-one endpoint: signs have norm one.
+  have h₀ : tau (κ → E) Probability.rademacherMeasure 1 1 ≤ ((1 : ℝ≥0) : ℝ≥0∞) :=
+    tau_one_le_one_of_ae_norm_le_one
+      ((ProbabilityTheory.HasLaw.id (μ := Probability.rademacherMeasure)
+        |>.ae_norm_eq_one_of_rademacherMeasure).mono fun _ h ↦ h.le)
+  -- The type-two endpoint, with `C * √M = √(C ^ 2 * M)`.
+  have hsqrt : (C : ℝ) * Real.sqrt M = Real.sqrt (C ^ 2 * M) := by
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq C.coe_nonneg]
+  obtain ⟨M₁, hM₁⟩ : ∃ M₁ : ℝ≥0, (M₁ : ℝ) = Real.sqrt (C ^ 2 * M) :=
+    ⟨⟨_, Real.sqrt_nonneg _⟩, rfl⟩
+  have h₁ : tau (κ → E) Probability.rademacherMeasure 2 2 ≤ M₁ := by
+    rw [← ENNReal.ofReal_coe_nnreal, hM₁, ← hsqrt]
+    exact tau_pi_rademacherMeasure_two_le_sqrt_log hE
+  rcases hp₁.eq_or_lt with rfl | hp₁
+  · simpa using h₀
+  rcases hp₂.eq_or_lt with rfl | hp₂
+  · rw [show (1 : ℝ) - 2⁻¹ = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, ENNReal.ofReal_ofNat,
+      ← hM₁, ENNReal.ofReal_coe_nnreal]
+    exact h₁
+  -- In between, interpolate with `θ = 2 * (1 - 1 / p)`, so that `1 / p = (1 - θ) + θ / 2`.
+  have hp₀ : 0 < p := zero_lt_one.trans hp₁
+  have hθ : 2 * (1 - p⁻¹) ∈ Set.Ioo (0 : ℝ) 1 := by
+    have h₁' : p⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp₁
+    have h₂' : 2⁻¹ < p⁻¹ := inv_strictAnti₀ hp₀ hp₂
+    constructor <;> linarith
+  have hinv : (ENNReal.ofReal p)⁻¹ = ENNReal.ofReal (1 - 2 * (1 - p⁻¹)) * 1⁻¹ +
+      ENNReal.ofReal (2 * (1 - p⁻¹)) * 2⁻¹ := by
+    rw [inv_one, mul_one, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
+      ← ENNReal.ofReal_mul hθ.1.le,
+      ← ENNReal.ofReal_add (by linarith [hθ.2]) (mul_nonneg hθ.1.le (by norm_num)),
+      ← ENNReal.ofReal_inv_of_pos hp₀]
+    congr 1
+    ring
+  refine (tau_le_rpow_mul_rpow le_rfl one_le_two hθ hinv hinv h₀ h₁).trans_eq ?_
+  rw [NNReal.one_rpow, one_mul, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_rpow, hM₁,
+    Real.sqrt_eq_rpow, ← Real.rpow_mul (by positivity)]
+  congr 2
+  ring
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- If a complex normed space `E` has type two with constant `C`, then for `1 ≤ p ≤ 2` the
+phase type-`p` constant of a finite supremum product of `N` copies of `E` satisfies the same
+bound `(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)` as its real-sign constant. -/
+theorem tau_pi_phaseLaw_le_rpow_log (hE : HasType E 2 C) {p : ℝ} (hp₁ : 1 ≤ p)
+    (hp₂ : p ≤ 2) :
+    tau (κ → E) phaseLaw (.ofReal p) (.ofReal p) ≤
+      ENNReal.ofReal
+        ((C ^ 2 * max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^ (1 - p⁻¹)) :=
+  tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_le_rpow_log hE hp₁ hp₂)
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- For `1 ≤ p ≤ 2`, the real-sign type-`p` constant of the real space `ℓ∞_N` is at most
+`max 2 (2 * exp 1 * log N) ^ (1 - 1 / p)`. -/
+theorem tau_pi_real_rademacherMeasure_le_rpow_log {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
+    tau (κ → ℝ) Probability.rademacherMeasure (.ofReal p) (.ofReal p) ≤
+      ENNReal.ofReal (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)) ^ (1 - p⁻¹)) := by
+  -- The coordinatewise inclusion `ℓ∞_N(ℝ) → ℓ∞_N(ℂ)` is a real-linear isometry.
+  let f : (κ → ℝ) →ₗᵢ[ℝ] (κ → ℂ) :=
+    { toLinearMap := Complex.ofRealLI.toLinearMap.compLeft κ
+      norm_map' x := by simp [Pi.norm_def, LinearMap.compLeft] }
+  simpa using f.tau_le.trans (tau_pi_rademacherMeasure_le_rpow_log (E := ℂ) (C := 1)
+    (hasType_two_of_innerProductSpace ℝ ℂ) hp₁ hp₂)
 
 end TypeCotype
 
