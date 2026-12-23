@@ -12,7 +12,7 @@ import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 
 /-!
 # Étale isogenies and their fibers on geometric points
@@ -23,7 +23,9 @@ the quasi-inverse isogeny `B ⟶ A` gives multiplication by `d`, which is étale
 
 When `f` is étale, every point of `B` with values in a separably closed extension `Ω` of `K` is
 the image of exactly `d` points of `A` with values in `Ω`: these are the lifts of the point through
-the finite étale morphism `f` (`AlgebraicGeometry.Scheme.Hom.natCard_lifts_eq_finrank_of_etale`).
+the finite étale morphism `f`, which form its geometric fibre
+(`TauCeti.FiniteEtaleScheme.fiberCompInclIso`), and that fibre has as many elements as the rank of
+`f` (`TauCeti.FiniteEtaleScheme.natCard_fiber_obj`).
 In particular `A(Ω) → B(Ω)` is surjective, so that
 ```text
 0 → A(Ω)[f] → A(Ω) → B(Ω) → 0
@@ -92,13 +94,15 @@ theorem IsIsogeny.natCard_fiber_eq_deg (hf : IsIsogeny f) [Etale (Hom.toSchemeHo
     Nat.card {x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver //
       x ≫ Hom.toOverHom f = y} = deg f := by
   have := hf.isFinite
-  let s : Spec (.of Ω) := default
-  rw [deg_eq_finrank hf (y.left s),
-    ← (Hom.toSchemeHom f).natCard_lifts_eq_finrank_of_etale y.left s]
-  exact Nat.card_congr
-    { toFun x := ⟨x.val.left, congrArg Over.Hom.left x.property⟩
-      invFun l := ⟨Over.homMk l.val (comp_hom_eq_of_comp_eq l.property),
-        Over.OverMorphism.ext l.property⟩
+  let i := ((FiniteEtaleScheme.fiberCompInclIso y.left).app
+    (FiniteEtaleScheme.ofHom (Hom.toSchemeHom f))).toEquiv
+  rw [deg_eq_finrank hf (y.left (default : Spec (.of Ω)))]
+  refine (Nat.card_congr (Equiv.trans ?_ i.symm)).trans
+    (FiniteEtaleScheme.natCard_fiber_obj (.ofHom (Hom.toSchemeHom f)) y.left)
+  exact
+    { toFun x := Over.homMk x.val.left (congrArg Over.Hom.left x.property)
+      invFun l := ⟨Over.homMk l.left (comp_hom_eq_of_comp_eq (Over.w l)),
+        Over.OverMorphism.ext (Over.w l)⟩
       left_inv _ := rfl
       right_inv _ := rfl }
 

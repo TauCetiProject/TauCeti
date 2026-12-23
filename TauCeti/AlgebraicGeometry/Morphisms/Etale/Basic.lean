@@ -14,7 +14,6 @@ import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
-import TauCeti.AlgebraicGeometry.BaseChangeSection
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Affine
@@ -53,10 +52,7 @@ When `X` has at least that many points over `Spec K`, its coordinate ring is a f
 copies of `K` (`Algebra.IsFiniteSplit.of_finrank_le_card_algHom`), so `f` is étale. Conversely,
 over a separably closed field a finite étale `K`-algebra is a finite product of copies of `K`, so a
 finite étale scheme over `Spec K` has exactly as many points over `Spec K` as its rank, and as many
-points of its underlying set. Base changing along a `K`-valued point `y` of a scheme `Y`, the
-lifts of `y` through a finite étale morphism `X ⟶ Y` are the sections of the base change, so there
-are as many as the rank of the morphism at `y`
-(`TauCeti.AlgebraicGeometry.baseChangePointEquiv` identifies the two).
+points of its underlying set.
 
 Points over `Spec K` are written as morphisms `𝟙_ (Over (Spec K)) ⟶ Over.mk f` of the cartesian
 monoidal category `Over (Spec K)`, as for the points of group schemes over `Spec K`.
@@ -98,9 +94,6 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   `AlgebraicGeometry.Scheme.Hom.natCard_preimage_singleton_eq_finrank`: the underlying set of such
   an `X` has `f.finrank s` elements, and a finite étale morphism has `f.finrank y` points over
   each point `y` with separably closed residue field.
-* `AlgebraicGeometry.Scheme.Hom.natCard_lifts_eq_finrank_of_etale`: over a separably closed field
-  `K`, a `K`-valued point `y` lifts through a finite étale morphism `f` in exactly `f.finrank (y s)`
-  ways.
 * `TauCeti.AlgebraicGeometry.etale_isFinite_finrank_of_isPullback_SpecMap`: for a local ring `A`
   and an `A`-algebra `B` whose closed fibre is finite étale, the base change of
   `Spec B ⟶ Spec A` along a field-valued point of the closed point is finite étale of the same
@@ -220,22 +213,6 @@ theorem Scheme.Hom.natCard_preimage_singleton_eq_finrank {Y : Scheme.{u}} (f : X
   exact (Scheme.Hom.finrank_of_isPullback _ _ _ _
     (IsPullback.of_hasPullback f (Y.fromSpecResidueField y)) s).trans
       (by rw [Scheme.fromSpecResidueField_apply])
-
-open Limits in
-/-- **The lifts of a separably closed point through a finite étale morphism.** If `K` is separably
-closed and `f` is finite étale, then a `K`-valued point `y` of `Y` lifts through `f` in exactly
-`f.finrank (y s)` ways: the lifts are the sections of the base change of `f` along `y`. -/
-theorem Scheme.Hom.natCard_lifts_eq_finrank_of_etale [IsSepClosed K] {Y : Scheme.{u}}
-    (f : X ⟶ Y) [IsFinite f] [Etale f] (y : Spec (.of K) ⟶ Y) (s : Spec (.of K)) :
-    Nat.card {l : Spec (.of K) ⟶ X // l ≫ f = y} = f.finrank (y s) := by
-  rw [← f.finrank_pullback_fst y s, ← (pullback.fst y f).natCard_eq_finrank_of_etale s]
-  refine Nat.card_congr (((TauCeti.AlgebraicGeometry.baseChangePointEquiv f y
-    (Over.mk (𝟙 _))).trans ?_).symm)
-  exact
-    { toFun x := ⟨x.left, by simpa using Over.w x⟩
-      invFun l := Over.homMk l.val (by simpa using l.property)
-      left_inv _ := rfl
-      right_inv _ := rfl }
 
 end AlgebraicGeometry
 
