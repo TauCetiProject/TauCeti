@@ -43,10 +43,13 @@ The construction is compatible with the two basic operations on pairs `(X, E)`:
   `det Ω_{X/R} ⊗ 𝒪_X(E)`, and its class `mk_logCanonical` in the Picard group;
 * `TauCeti.AlgebraicGeometry.logCanonicalTopIso`: the empty-boundary identification
   `ω_{X/R}(∅) ≅ det Ω_{X/R}`;
-* `TauCeti.AlgebraicGeometry.pullbackLogCanonicalIso`: pullback of the twisted canonical line along
-  a morphism with invertible cotangent map, assembled from the pullback of the canonical line
-  (`pullbackDetRelativeDifferentialsIso`), of duals (`InvertibleSheaf.pullbackDualIso`) and of the
-  ideal sheaf (`Scheme.IdealSheafData.IsEffectiveCartier.pullbackToInvertibleSheafIso`).
+* `TauCeti.AlgebraicGeometry.pullbackLogCanonicalIsoOfIso`: pullback of the twisted canonical line
+  along any morphism, given an identification of the pullback of the canonical line, assembled from
+  the pullback of duals (`InvertibleSheaf.pullbackDualIso`) and of the ideal sheaf
+  (`Scheme.IdealSheafData.IsEffectiveCartier.pullbackToInvertibleSheafIso`);
+* `TauCeti.AlgebraicGeometry.pullbackLogCanonicalIso`: its case for a morphism with invertible
+  cotangent map, through the pullback of the canonical line
+  (`pullbackDetRelativeDifferentialsIso`).
 
 ## References
 
@@ -132,6 +135,47 @@ end Definition
 
 section Pullback
 
+section OfIso
+
+variable {R} {X Y : Scheme.{u}} [Y.Over (Spec (.of R))] [Smooth (Y ↘ Spec (.of R))]
+
+variable (R) in
+/-- **Pullback of the twisted canonical line along a given identification of the canonical
+line.** For a morphism `f : X ⟶ Y`, an effective Cartier divisor `E` on `Y` whose inverse image
+`f⁻¹ E` is effective Cartier, and an isomorphism `e : f^* det Ω_{Y/R} ≅ K` of line bundles on `X`,
+`f^* ω_{Y/R}(E) ≅ K ⊗ 𝒪_X(f⁻¹ E)`: pullback commutes with the tensor product and the dual, the
+canonical line is transported by `e`, and the ideal sheaf of `E` pulls back to that of `f⁻¹ E`
+(`Scheme.IdealSheafData.IsEffectiveCartier.pullbackToInvertibleSheafIso`). -/
+def pullbackLogCanonicalIsoOfIso (f : X ⟶ Y) {E : Y.IdealSheafData} (hE : E.IsEffectiveCartier)
+    (hE' : (E.comap f).IsEffectiveCartier) {K : InvertibleSheaf X}
+    (e : (InvertibleSheaf.pullback f).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det ≅
+      K) :
+    (InvertibleSheaf.pullback f).obj (logCanonical R Y hE) ≅
+      K.tensorProduct hE'.toInvertibleSheaf.dual :=
+  InvertibleSheaf.pullbackTensorProductIso f _ _ ≪≫
+    InvertibleSheaf.tensorProductCongrLeft e ≪≫
+    InvertibleSheaf.tensorProductCongrRight
+      (InvertibleSheaf.pullbackDualIso f _ ≪≫
+        InvertibleSheaf.dualCongr (hE.pullbackToInvertibleSheafIso hE'))
+
+variable (R) in
+/-- `pullbackLogCanonicalIsoOfIso` is the tensor product of `e` with the dual of the pullback of
+the ideal sheaf, after commuting pullback with the tensor product. -/
+lemma pullbackLogCanonicalIsoOfIso_def (f : X ⟶ Y) {E : Y.IdealSheafData}
+    (hE : E.IsEffectiveCartier) (hE' : (E.comap f).IsEffectiveCartier) {K : InvertibleSheaf X}
+    (e : (InvertibleSheaf.pullback f).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det ≅
+      K) :
+    pullbackLogCanonicalIsoOfIso R f hE hE' e =
+      eqToIso (congrArg (InvertibleSheaf.pullback f).obj (logCanonical_def R Y hE)) ≪≫
+        InvertibleSheaf.pullbackTensorProductIso f _ _ ≪≫
+        InvertibleSheaf.tensorProductCongrLeft e ≪≫
+        InvertibleSheaf.tensorProductCongrRight
+          (InvertibleSheaf.pullbackDualIso f _ ≪≫
+            InvertibleSheaf.dualCongr (hE.pullbackToInvertibleSheafIso hE')) :=
+  (rfl)
+
+end OfIso
+
 variable {R} {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
   [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))]
 
@@ -140,31 +184,22 @@ variable (R) in
 cotangent map is an isomorphism, such as an open immersion or an isomorphism, and let `E` be an
 effective Cartier divisor on `Y` whose inverse image `f⁻¹ E` is effective Cartier (automatic for
 flat `f`, by `Scheme.IdealSheafData.IsEffectiveCartier.comap`). Then `f^* ω_{Y/R}(E)` is
-`ω_{X/R}(f⁻¹ E)`: pullback commutes with the tensor product and the dual, carries the canonical line
-to the canonical line (`pullbackDetRelativeDifferentialsIso`), and carries the ideal sheaf of `E`
-to that of `f⁻¹ E` (`Scheme.IdealSheafData.IsEffectiveCartier.pullbackToInvertibleSheafIso`). -/
+`ω_{X/R}(f⁻¹ E)`: `pullbackLogCanonicalIsoOfIso` for the pullback of the canonical line to the
+canonical line (`pullbackDetRelativeDifferentialsIso`). -/
 def pullbackLogCanonicalIso (f : X ⟶ Y) [f.IsOver (Spec (.of R))] [IsIso (cotangentMap R f)]
     {E : Y.IdealSheafData} (hE : E.IsEffectiveCartier) (hE' : (E.comap f).IsEffectiveCartier) :
     (InvertibleSheaf.pullback f).obj (logCanonical R Y hE) ≅ logCanonical R X hE' :=
-  InvertibleSheaf.pullbackTensorProductIso f _ _ ≪≫
-    InvertibleSheaf.tensorProductCongrLeft (pullbackDetRelativeDifferentialsIso R f) ≪≫
-    InvertibleSheaf.tensorProductCongrRight
-      (InvertibleSheaf.pullbackDualIso f _ ≪≫
-        InvertibleSheaf.dualCongr (hE.pullbackToInvertibleSheafIso hE'))
+  pullbackLogCanonicalIsoOfIso R f hE hE' (pullbackDetRelativeDifferentialsIso R f) ≪≫
+    eqToIso (logCanonical_def R X hE').symm
 
 variable (R) in
-/-- `pullbackLogCanonicalIso` is the tensor product of the pullback of the canonical line with the
-dual of the pullback of the ideal sheaf, after commuting pullback with the tensor product. -/
+/-- `pullbackLogCanonicalIso` is `pullbackLogCanonicalIsoOfIso` for the pullback
+`pullbackDetRelativeDifferentialsIso` of the canonical line. -/
 lemma pullbackLogCanonicalIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     [IsIso (cotangentMap R f)] {E : Y.IdealSheafData} (hE : E.IsEffectiveCartier)
     (hE' : (E.comap f).IsEffectiveCartier) :
     pullbackLogCanonicalIso R f hE hE' =
-      eqToIso (congrArg (InvertibleSheaf.pullback f).obj (logCanonical_def R Y hE)) ≪≫
-        InvertibleSheaf.pullbackTensorProductIso f _ _ ≪≫
-        InvertibleSheaf.tensorProductCongrLeft (pullbackDetRelativeDifferentialsIso R f) ≪≫
-        InvertibleSheaf.tensorProductCongrRight
-          (InvertibleSheaf.pullbackDualIso f _ ≪≫
-            InvertibleSheaf.dualCongr (hE.pullbackToInvertibleSheafIso hE')) ≪≫
+      pullbackLogCanonicalIsoOfIso R f hE hE' (pullbackDetRelativeDifferentialsIso R f) ≪≫
         eqToIso (logCanonical_def R X hE').symm :=
   (rfl)
 

@@ -23,10 +23,11 @@ jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.const_apply` and
 it is càdlàg and the constant path at its initial value otherwise.
 
 Before a fixed time, a càdlàg path has only finitely many jumps larger than any `ε > 0`, and its
-values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`). A uniform path-distance
-bound also bounds the distance between corresponding left limits
-(`TauCeti.Cadlag.dist_leftLim_le`). Jump sizes tend to zero
-from the right (`TauCeti.Cadlag.tendsto_jumpSize_nhdsGT`), and there are countably many jump
+values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`). A path with a limit at
+infinity has only finitely many jumps of size at least `ε > 0` in all
+(`TauCeti.Cadlag.finite_setOf_jumpSize_ge`). A uniform path-distance bound also bounds the
+distance between corresponding left limits (`TauCeti.Cadlag.dist_leftLim_le`). Jump sizes tend
+to zero from the right (`TauCeti.Cadlag.tendsto_jumpSize_nhdsGT`), and there are countably many jump
 times (`TauCeti.Cadlag.countable_setOf_jumpSize_pos`). Its discontinuity times are countable
 (`TauCeti.Cadlag.countable_setOf_not_continuousAt`), so its continuity times are dense
 (`TauCeti.Cadlag.dense_setOf_continuousAt`). The underlying partition and compactness
@@ -183,6 +184,13 @@ theorem finite_setOf_jumpSize_gt [PseudoMetricSpace E] (x : Cadlag E) (T : ℝ�
   simp only [jumpSize_eq_dist]
   exact ⟨x.isCadlag.finite_setOf_dist_leftLim_gt hε T,
     x.isCadlag.isCompact_closure_image (Set.Icc_bot (a := T) ▸ isCompact_Icc)⟩
+
+/-- A càdlàg path with a limit at infinity has only finitely many jumps of size at least `ε > 0`. -/
+theorem finite_setOf_jumpSize_ge [PseudoMetricSpace E] (x : Cadlag E) {l : E}
+    (hx : Tendsto (fun t ↦ x t) atTop (𝓝 l)) {ε : ℝ} (hε : 0 < ε) :
+    {t | ε ≤ x.jumpSize t}.Finite := by
+  simp only [jumpSize_eq_dist]
+  exact x.isCadlag.finite_setOf_dist_leftLim_ge hx hε
 
 /-- Jump sizes tend to zero along strict right neighborhoods of any fixed time. -/
 theorem tendsto_jumpSize_nhdsGT [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
