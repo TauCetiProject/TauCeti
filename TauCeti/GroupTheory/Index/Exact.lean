@@ -46,8 +46,6 @@ homomorphisms of any type, in the form in which a long exact cohomology sequence
   cohomology sequence cut off by a vanishing `H³`.
 * `MonoidHom.card_mul_card_mul_card_of_exact`: the six-term alternating identity
   `|A₀| * |A₂| * |A₄| = |A₁| * |A₃| * |A₅|`, the nine-term one padded with trivial groups.
-* `MonoidHom.card_eq_card_ker_mul_card_mul_card_range`:
-  `|T| = |ker p| * |D| * |range r|` for `r : T → J` and a surjection `p : ker r → D`.
 -/
 
 public section
@@ -124,16 +122,6 @@ theorem card_mul_card_mul_card_of_exact (f₀ : A₀ →* A₁) (f₁ : A₁ →
     ((range_eq_top.2 h₅).trans ker_one.symm) (Subsingleton.elim _ _) (Subsingleton.elim _ _)
     (Function.surjective_to_subsingleton _)
   simpa only [Subgroup.card_bot, mul_one] using h
-
-/-- **Orders along a map and a surjection from its kernel**: for `r : T →* J` and a surjection
-`p : ker r →* D`, `|T| = |ker p| * |D| * |range r|`. -/
-@[to_additive card_eq_card_ker_mul_card_mul_card_range
-/-- **Orders along a map and a surjection from its kernel**: for `r : T →+ J` and a surjection
-`p : ker r →+ D`, `|T| = |ker p| * |D| * |range r|`. -/]
-theorem card_eq_card_ker_mul_card_mul_card_range {T J D : Type*} [Group T] [Group J]
-    [Group D] (r : T →* J) (p : r.ker →* D) (hp : Function.Surjective p) :
-    Nat.card T = Nat.card p.ker * Nat.card D * Nat.card r.range := by
-  rw [← Subgroup.card_ker_mul_card_range r, ← Subgroup.card_ker_mul_card_of_surjective hp]
 
 end MonoidHom
 

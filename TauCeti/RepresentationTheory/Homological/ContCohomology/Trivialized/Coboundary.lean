@@ -89,7 +89,7 @@ finite index containing `I`, whose quotient acts on `M` compatibly and has a Hig
 `U` and contains those with zero cocycle and the constant trivialisations of coboundaries. Then
 taking the cocycle maps `ker r` onto the coboundaries, and its kernel has as many elements
 (`Nat.card`) as there are equivariant functions on `X`. -/
-theorem exists_surjective_ker_natCard_eq [IsTopologicalGroup G] [Nonempty X]
+theorem exists_surjective_ker_natCard_eq [SeparatelyContinuousMul G] [Nonempty X]
     [Fintype (G ⧸ U)] (hU : IsOpen (U : Set G)) (hI : I ⊆ U)
     (hW : ∀ (g : G) (a : M), (g : G ⧸ U) • a = g • a)
     (τ : M →+ M) (hτ : ∀ a : M, ∑ δ : G ⧸ U, δ • τ (δ⁻¹ • a) = a)
@@ -102,10 +102,12 @@ theorem exists_surjective_ker_natCard_eq [IsTopologicalGroup G] [Nonempty X]
       Nat.card p.ker = Nat.card {f : X → M // ∀ (g : G) x, g • f x = f (g • x)} := by
   have hUM := fun u (hu : u ∈ U) a ↦ smul_eq_self_of_mem_of_mk_smul_eq (U := U) hW hu a
   obtain ⟨x₀⟩ := ‹Nonempty X›
+  -- `p` takes the cocycle; addition in `r.ker` and in the range is that of the cochains
   let p : r.ker →+ (d0 G M).range := AddMonoidHom.mk'
     (fun P ↦ ⟨P.val.val.2, by
       rw [snd_eq_d0 hW τ hτ P.val (h_vanish P.val P.property) x₀]
       exact ⟨_, rfl⟩⟩) fun _ _ ↦ rfl
+  -- the value of `p` is its underlying cocycle, by definition of `p`
   have hp_coe (P : r.ker) : (p P : G → M) = P.val.val.2 := rfl
   -- on the kernel of `p` the cocycle is zero
   have h0 (P : p.ker) : P.val.val.val.2 = 0 := by
@@ -122,9 +124,12 @@ theorem exists_surjective_ker_natCard_eq [IsTopologicalGroup G] [Nonempty X]
         invFun f := ⟨⟨⟨(f.val, 0), mem_trivializedCocycles_iff.2 ⟨continuous_const,
             fun _ _ ↦ rfl, fun g x ↦ by simp [f.property]⟩⟩, h_zero _ rfl⟩, ?_⟩
         left_inv P := ?_
+        -- the round trip keeps the function `f.val` itself
         right_inv f := rfl }
     · simpa [h0] using smul_fst P.val.val g x
+    -- the cocycle `(f.val, 0)` has zero image under `p`, as its second component is `0`
     · exact Subtype.ext rfl
+    -- the first components agree by construction, the second ones by `h0`
     · exact Subtype.ext (Subtype.ext (Subtype.ext (Prod.ext rfl (h0 P).symm)))
 
 end TauCeti.ContCohomology.TrivializedCocycles
