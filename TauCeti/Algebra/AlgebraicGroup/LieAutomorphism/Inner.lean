@@ -76,7 +76,7 @@ namespace TauCeti.LieAutomorphism
 universe u v
 
 /-- The matrix of `ad x` in a basis is nilpotent when `ad x` is. -/
-theorem isNilpotent_toMatrixAlgEquiv_ad {k L : Type*} [Field k] [LieRing L] [LieAlgebra k L]
+theorem isNilpotent_toMatrixAlgEquiv_ad {k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L]
     {n : ℕ} (b : Module.Basis (Fin n) k L) {x : L} (hx : IsNilpotent (ad k L x)) :
     IsNilpotent (LinearMap.toMatrixAlgEquiv b (ad k L x)) :=
   hx.map (LinearMap.toMatrixAlgEquiv b)
