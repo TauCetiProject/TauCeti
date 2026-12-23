@@ -50,7 +50,7 @@ theorem mapsTo_span_range_iterate {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
     exact ⟨n + 1, Function.iterate_succ_apply' _ n v₀⟩)
 
 /-- An intertwiner carries the orbit span onto the orbit span of the image. -/
-theorem span_range_iterate_map {k V W : Type*} [Semiring k]
+theorem map_span_range_iterate {k V W : Type*} [Semiring k]
     [AddCommMonoid V] [AddCommMonoid W] [Module k V] [Module k W]
     {T : Module.End k V} {U : Module.End k W} (f : V →ₗ[k] W)
     (h : U.comp f = f.comp T) (x : V) :
@@ -87,7 +87,7 @@ theorem map_mem_locallyFiniteSubmodule_iff {V W : Type*} [AddCommMonoid V] [AddC
     (f : V →ₗ[R] W) (hf : Function.Injective f) (h : U.comp f = f.comp T) (x : V) :
     f x ∈ U.locallyFiniteSubmodule ↔ x ∈ T.locallyFiniteSubmodule := by
   rw [mem_locallyFiniteSubmodule, mem_locallyFiniteSubmodule, Module.Finite.iff_fg,
-    Module.Finite.iff_fg, ← span_range_iterate_map f h]
+    Module.Finite.iff_fg, ← map_span_range_iterate f h]
   exact Submodule.fg_map_iff f hf
 
 /-- An endomorphism sends locally finite vectors to locally finite vectors. -/
@@ -230,11 +230,11 @@ theorem sum_mem_locallyFiniteSubmodule_iff {k W ι : Type*} {V : ι → Type*}
     have hp : (T i).comp (LinearMap.proj i) = (LinearMap.proj i).comp D :=
       (LinearMap.proj_comp_piMap T i).symm
     rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← LinearMap.proj_apply (R := k) i x,
-      ← span_range_iterate_map _ hp]
+      ← map_span_range_iterate _ hp]
     exact h.map _
   · intro h
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← span_range_iterate_map _ (he i)]
+    rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← map_span_range_iterate _ (he i)]
     exact (Module.Finite.iff_fg.mp ((mem_locallyFiniteSubmodule _ _).mp (h i))).map _
 
 end Module.End

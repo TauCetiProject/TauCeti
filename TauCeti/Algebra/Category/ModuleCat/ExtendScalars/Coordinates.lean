@@ -57,7 +57,7 @@ theorem basisCoordinates_symm_apply [Fintype ι] (x : ι → M) :
   exact Finset.sum_congr rfl fun i _ ↦ basisCoordinates_symm_single f M b (x i) i
 
 /-- Reconstruction of an element from its coordinates. -/
-@[simp] theorem basisCoordinates_sum [Fintype ι] (x : (extendScalars f).obj M) :
+@[simp] theorem sum_tmul_basisCoordinates [Fintype ι] (x : (extendScalars f).obj M) :
     ∑ i, (b i ⊗ₜ[R, f] (basisCoordinates f M b x i)) = x :=
   (basisCoordinates_symm_apply f M b _).symm.trans ((basisCoordinates f M b).symm_apply_apply x)
 
