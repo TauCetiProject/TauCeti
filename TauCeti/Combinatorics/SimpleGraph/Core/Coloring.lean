@@ -29,6 +29,8 @@ even `n ≥ 4` it folds onto an edge.
 
 ## Main results
 
+* `SimpleGraph.chromaticNumber_eq_of_hom_of_hom`: homomorphically equivalent graphs have the same
+  chromatic number;
 * `SimpleGraph.IsCoreRetract.chromaticNumber_eq`, `SimpleGraph.IsCoreRetract.cliqueNum_eq`: a core
   retract has the chromatic number and the clique number of the graph;
 * `SimpleGraph.IsClique.isCoreRetract_iff`: a finite clique `s` is a core retract exactly when the
@@ -37,6 +39,10 @@ even `n ≥ 4` it folds onto an edge.
   a core retract;
 * `SimpleGraph.isCoreRetract_singleton_iff`: a single vertex is a core retract exactly when the
   graph has no edges;
+* `SimpleGraph.IsCore.coe_eq_univ_of_isClique`: a core with a clique `s` that is colourable with
+  `#s` colours has no vertex outside `s`;
+* `SimpleGraph.IsCore.eq_or_eq_of_isBipartite`: a bipartite core with an edge has no vertex
+  besides the two ends of that edge;
 * `SimpleGraph.isCore_of_forall_colorable_induce_compl`: a graph that is not `n`-colourable, but
   is after deleting any one vertex, is a core;
 * `SimpleGraph.IsMinimalImperfect.isCore`, `SimpleGraph.IsOddCycle.isCore`: minimal imperfect
@@ -62,23 +68,22 @@ variable {V : Type u} {G : SimpleGraph V}
 
 /-! ### The invariants of a core retract -/
 
+/-- Homomorphically equivalent graphs have the same chromatic number. -/
+theorem chromaticNumber_eq_of_hom_of_hom {W : Type*} {H : SimpleGraph W} (f : G →g H)
+    (g : H →g G) : G.chromaticNumber = H.chromaticNumber :=
+  le_antisymm (chromaticNumber_mono_of_hom f) (chromaticNumber_mono_of_hom g)
+
 /-- A core retract has the chromatic number of the graph. -/
 theorem IsCoreRetract.chromaticNumber_eq {s : Finset V} (hs : G.IsCoreRetract s) :
-    (G.induce (s : Set V)).chromaticNumber = G.chromaticNumber := by
-  obtain ⟨r⟩ := hs.nonempty_hom
-  exact (chromaticNumber_mono_of_hom (Embedding.induce (G := G) (s : Set V)).toHom).antisymm
-    (chromaticNumber_mono_of_hom r)
+    (G.induce (s : Set V)).chromaticNumber = G.chromaticNumber :=
+  let ⟨r⟩ := hs.nonempty_hom
+  chromaticNumber_eq_of_hom_of_hom (Embedding.induce (s : Set V)).toHom r
 
 /-- A core retract has the clique number of the graph. -/
 theorem IsCoreRetract.cliqueNum_eq {s : Finset V} (hs : G.IsCoreRetract s) :
-    (G.induce (s : Set V)).cliqueNum = G.cliqueNum := by
-  obtain ⟨r⟩ := hs.nonempty_hom
-  -- Both graphs can be coloured with `#s` colours, so their cliques are bounded.
-  have hc : (G.induce (s : Set V)).Colorable #s := by
-    simpa using (G.induce (s : Set V)).colorable_of_fintype
-  exact ((Embedding.induce (G := G) (s : Set V)).toHom.cliqueNum_le
-    ⟨_, (hc.of_hom r).cliqueFree (Nat.lt_succ_self _)⟩).antisymm
-      (r.cliqueNum_le ⟨_, hc.cliqueFree (Nat.lt_succ_self _)⟩)
+    (G.induce (s : Set V)).cliqueNum = G.cliqueNum :=
+  let ⟨r⟩ := hs.nonempty_hom
+  (cliqueNum_eq_of_hom_of_hom r (Embedding.induce (s : Set V)).toHom).symm
 
 /-! ### Cliques as core retracts -/
 
@@ -105,6 +110,21 @@ theorem IsBipartite.isCoreRetract_pair [DecidableEq V] (hG : G.IsBipartite) {u v
 @[simp]
 theorem isCoreRetract_singleton_iff {v : V} : G.IsCoreRetract {v} ↔ G = ⊥ := by
   rw [IsClique.isCoreRetract_iff (by simp), card_singleton, colorable_one_iff]
+
+/-- A core with a clique `s` that is colourable with `#s` colours has no vertex outside `s`, so
+it is the complete graph on `s`. -/
+theorem IsCore.coe_eq_univ_of_isClique (hG : G.IsCore) {s : Finset V}
+    (hs : G.IsClique (s : Set V)) (h : G.Colorable #s) : (s : Set V) = Set.univ :=
+  let ⟨r⟩ := (hs.isCoreRetract_iff.2 h).nonempty_hom
+  hG.eq_univ_of_hom_induce r
+
+/-- A bipartite core with an edge `uv` has no vertex besides `u` and `v`. -/
+theorem IsCore.eq_or_eq_of_isBipartite (hG : G.IsCore) (h : G.IsBipartite) {u v : V}
+    (huv : G.Adj u v) (w : V) : w = u ∨ w = v := by
+  classical
+  obtain ⟨r⟩ := (h.isCoreRetract_pair huv).nonempty_hom
+  have hw := hG.eq_univ_of_hom_induce r ▸ Set.mem_univ w
+  simpa using hw
 
 /-! ### Critical graphs are cores -/
 
