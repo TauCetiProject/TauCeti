@@ -172,7 +172,7 @@ open CategoryTheory in
 carried along the identification `μₙ ≅ μₙ^{⊗1}`. -/
 theorem kummerCupProduct_one (a : Fin 1 → Kˣ) :
     kummerCupProduct K n hn a =
-      ContinuousCohomology.coeffMap (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom 1
+      (continuousCohomologyFunctor _ _ 1).map (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom
         (kummerMapCanonical K n hn (a 0)).toAdd := by
   -- concatenation with the empty tensor is the identity of `μₙ^{⊗1}`
   have hunit : mulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 1
@@ -196,7 +196,7 @@ theorem kummerCupProduct_one (a : Fin 1 → Kˣ) :
     (mulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 1)
     (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom (𝟙 _) hcompat 0 1
     (kummerCupProduct K n hn (Fin.init a)) (kummerMapCanonical K n hn (a 0)).toAdd
-  rw [ContinuousCohomology.coeffMap_id, id_apply] at hcup
+  rw [CategoryTheory.Functor.map_id, id_apply] at hcup
   rw [kummerCupProduct_succ]
   refine hcup.trans ?_
   rw [kummerCupProduct_zero]
@@ -234,7 +234,7 @@ theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
         (congrArg (fun t ↦ (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 1).bil t y)
           (oneIso_hom_apply x).symm)) 1 1
     (kummerMapCanonical K n hn (a 0)).toAdd (kummerMapCanonical K n hn (a 1)).toAdd
-  rw [ContinuousCohomology.coeffMap_id, ContinuousCohomology.coeffMap_id, id_apply,
+  rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, id_apply,
     id_apply] at hcup
   rw [hcup, kummerCupProduct_succ, kummerCupProduct_one]
   -- `Fin.init a 0` and `Fin.last 1` are `a 0` and `1` by definition
@@ -263,7 +263,7 @@ theorem galoisSymbol_symbol {h : ℕ} (a : Fin h → Kˣ) :
 identification `μₙ ≅ μₙ^{⊗1}`. -/
 theorem galoisSymbol_one (a : Fin 1 → Kˣ) :
     galoisSymbol hn 1 ⟨MilnorK.symbol (List.ofFn a), MilnorK.symbol_ofFn_mem_degree a⟩ =
-      ContinuousCohomology.coeffMap (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom 1
+      (continuousCohomologyFunctor _ _ 1).map (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom
         (kummerMapCanonical K n hn (a 0)).toAdd := by
   rw [galoisSymbol_symbol, kummerCupProduct_one]
 

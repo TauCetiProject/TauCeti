@@ -24,7 +24,7 @@ Carleson-measure, and tent-space theory.
 
 ## Main results
 
-* `MeasureTheory.Measure.upperHalfSpaceMeasure_prod_apply`,
+* `MeasureTheory.Measure.upperHalfSpaceMeasure_prod`,
   `MeasureTheory.Measure.upperHalfSpaceMeasure_prod_Ioo`: measure of `s ×ˢ t` and `s ×ˢ Ioo a b`.
 * `MeasureTheory.Measure.ae_snd_pos_upperHalfSpaceMeasure`: `μ.upperHalfSpaceMeasure`-a.e. point
   has `0 < p.2`.
@@ -77,14 +77,14 @@ instance {μ : Measure X} [SigmaFinite μ] : SigmaFinite μ.upperHalfSpaceMeasur
     μ.upperHalfSpaceMeasure ≤ ν.upperHalfSpaceMeasure := prod_mono h le_rfl
 
 /-- Evaluation of `MeasureTheory.Measure.upperHalfSpaceMeasure` on a product set `s ×ˢ t`. -/
-@[simp] theorem upperHalfSpaceMeasure_prod_apply (μ : Measure X) (s : Set X) (t : Set ℝ) :
+@[simp] theorem upperHalfSpaceMeasure_prod (μ : Measure X) (s : Set X) (t : Set ℝ) :
     μ.upperHalfSpaceMeasure (s ×ˢ t) = μ s * multHaar t := prod_prod s t
 
 /-- `MeasureTheory.Measure.upperHalfSpaceMeasure` gives zero mass to `{p | p.2 ≤ 0}`. -/
 theorem upperHalfSpaceMeasure_snd_nonpos (μ : Measure X) :
     μ.upperHalfSpaceMeasure {p : X × ℝ | p.2 ≤ 0} = 0 := by
   have hEq : {p : X × ℝ | p.2 ≤ 0} = (univ : Set X) ×ˢ Iic (0 : ℝ) := by ext p; simp
-  rw [hEq, upperHalfSpaceMeasure_prod_apply, multHaar_Iic_zero, mul_zero]
+  rw [hEq, upperHalfSpaceMeasure_prod, multHaar_Iic_zero, mul_zero]
 
 /-- `μ.upperHalfSpaceMeasure`-almost every point of `X × ℝ` has positive height. -/
 theorem ae_snd_pos_upperHalfSpaceMeasure (μ : Measure X) :
@@ -96,7 +96,7 @@ theorem ae_snd_pos_upperHalfSpaceMeasure (μ : Measure X) :
 theorem upperHalfSpaceMeasure_prod_Ioo (μ : Measure X) (s : Set X) {a b : ℝ}
     (ha : 0 < a) (hab : a ≤ b) :
     μ.upperHalfSpaceMeasure (s ×ˢ Ioo a b) = μ s * ENNReal.ofReal (Real.log b - Real.log a) := by
-  rw [upperHalfSpaceMeasure_prod_apply, multHaar_Ioo ha hab]
+  rw [upperHalfSpaceMeasure_prod, multHaar_Ioo ha hab]
 
 /-- Tonelli formula for `MeasureTheory.Measure.upperHalfSpaceMeasure` on an a.e. measurable
 function. -/
@@ -198,14 +198,15 @@ theorem ae_snd_pos_squareFunctionMeasure (μ : Measure X) (F : X × ℝ → E) :
     ∀ᵐ p ∂μ.squareFunctionMeasure F, 0 < p.2 :=
   (μ.squareFunctionMeasure_absolutelyContinuous F).ae_le (μ.ae_snd_pos_upperHalfSpaceMeasure)
 
-/-- Lower integral against `MeasureTheory.Measure.squareFunctionMeasure` for a.e. measurable
-`‖F ·‖ₑ` and `g`. -/
+/-- Lower integral against `MeasureTheory.Measure.squareFunctionMeasure` for
+`μ.upperHalfSpaceMeasure`-a.e. measurable `‖F ·‖ₑ` and
+`μ.squareFunctionMeasure F`-a.e. measurable `g`. -/
 theorem lintegral_squareFunctionMeasure {μ : Measure X} {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
-    {g : X × ℝ → ℝ≥0∞} (hg : AEMeasurable g μ.upperHalfSpaceMeasure) :
+    {g : X × ℝ → ℝ≥0∞} (hg : AEMeasurable g (μ.squareFunctionMeasure F)) :
     ∫⁻ p, g p ∂μ.squareFunctionMeasure F =
       ∫⁻ p, ‖F p‖ₑ ^ 2 * g p ∂μ.upperHalfSpaceMeasure :=
-  lintegral_withDensity_eq_lintegral_mul₀ (hF.pow_const 2) hg
+  lintegral_withDensity_eq_lintegral_mul₀' (hF.pow_const 2) hg
 
 end SquareFunctionMeasure
 end MeasureTheory.Measure

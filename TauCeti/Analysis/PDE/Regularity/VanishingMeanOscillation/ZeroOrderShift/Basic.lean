@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.DirichletProblem.WholeSpace
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
+import TauCeti.Analysis.PDE.Regularity.SmallMeanOscillation.Normalized
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
@@ -70,6 +71,20 @@ For every `κ > 0` and `f, G ∈ L²` the shifted equation has exactly one solut
 `H¹(ℝ^{n+1})`, it lies in `W^{1,p}(ℝ^{n+1})`, and it satisfies the estimate. Data in `Lᵖ` alone,
 with existence and uniqueness in `W^{1,p}(ℝ^{n+1})`, are treated in
 `TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W1p`.
+
+Dividing the coefficients `a`, the shift `κ` and the data `f`, `G` by `λ > 0` changes no weak
+solution and turns the ellipticity constants `λ`, `Λ` into `1`, `Λ / λ`. So each estimate above
+also holds with a constant `C` and a threshold `δ` depending on `λ` and `Λ` only through a bound
+`ratio` for `Λ / λ`, once the mean deviation or the VMO modulus is measured as `δ λ`, the shift
+threshold is `16 λ / r₀²`, and the data enter as `‖G‖_{Lᵖ} / λ`, `R ‖f‖_{Lᵖ} / λ` in the
+interior and `(κ λ)^{-1/2} ‖f‖_{Lᵖ}` in the whole space, where the zero-order term
+`√κ ‖u‖_{Lᵖ}` on the left becomes `(κ / λ)^{1/2} ‖u‖_{Lᵖ}`. These normalized forms, in the
+namespace `TauCeti.PDE`, carry the suffix `_of_le_mul`:
+
+* `exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le_of_le_mul`;
+* `exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_of_le_mul`;
+* `exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le_of_le_mul`;
+* `exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_memVMO_of_le_mul`.
 
 The duality step below the critical exponent is stated for arbitrary value and gradient fields
 (`TauCeti.PDE.eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq`), so that it also
@@ -356,6 +371,24 @@ private theorem add_le_mul_add_of_le {A K : ℝ≥0} {X U Gn Fn gn : ℝ≥0∞}
         · push_cast
           exact le_add_self
     _ = _ := by rw [← mul_add]
+
+/-- The right side of the shifted estimate for the data `λ⁻¹ f`, `λ⁻¹ G` and the shift `λ⁻¹ κ` is
+`‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`: for `λ > 0`,
+
+`‖λ⁻¹ G‖_{Lᵖ} + (λ⁻¹ κ)^{-1/2} ‖λ⁻¹ f‖_{Lᵖ} = λ⁻¹ ‖G‖_{Lᵖ} + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`.
+
+This is the arithmetic that turns the shifted estimates at ellipticity constants `1, Λ / λ` into
+their forms normalized by `λ`. -/
+theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {lam : ℝ} (hlam : 0 < lam)
+    (G : α → E) (f : α → F) :
+    eLpNorm (lam⁻¹ • G) p μ + ENNReal.ofReal (√(lam⁻¹ * κ))⁻¹ * eLpNorm (lam⁻¹ • f) p μ =
+      ENNReal.ofReal lam⁻¹ * eLpNorm G p μ + ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p μ := by
+  rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
+    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))]
+  -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
+  rw [← mul_inv, show κ * lam = lam⁻¹ * κ * lam ^ 2 by field_simp,
+    Real.sqrt_mul' _ (sq_nonneg lam), Real.sqrt_sq hlam.le]
 
 end Shift
 
@@ -1003,6 +1036,258 @@ theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_memVM
   refine ⟨16 / (r₁ / 2) ^ 2, by positivity, fun {κ} hκ => ?_⟩
   exact hmain (by positivity) hκ (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
     hbmo.locallyIntegrable.aestronglyMeasurable) hell (hsub ⟨by positivity, by linarith⟩).le
+
+section Normalized
+
+/-! ### Normalizing the ellipticity constant -/
+
+/-- **The interior `W^{1,p}` estimate with a scalar datum, for coefficients of small mean
+oscillation, normalized by the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`. There are
+constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property.
+Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, bounded by `Λ`, such that on every ball
+`B` of radius at most `r₀` some constant matrix `A`, uniformly elliptic with constants `λ, Λ`, has
+mean deviation `⨍_B ‖a - A‖ ≤ δ λ` from `a`. Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G`
+weakly in `Ω`, let `B(x₀, 2R) ⊆ Ω` with `4 R ≤ r₀`, let `a` be uniformly elliptic with constants
+`λ ≤ Λ ≤ ratio · λ` on `B(x₀, 2R)`, let `f` and `G` be square integrable on `B(x₀, 2R)`, and let
+`∇u` lie in `Lᵖ(B(x₀, R))`. Then
+
+`‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, 2R))} / λ + R ‖f‖_{Lᵖ(B(x₀, 2R))} / λ +
+  R⁻¹ ‖u‖_{Lᵖ(B(x₀, 2R))})`.
+
+Compare `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le`, whose
+constant and threshold depend on `λ` and `Λ` separately. -/
+theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le_of_le_mul
+    {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {r₀ lam Lam : ℝ},
+        AEStronglyMeasurable a volume → (∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) →
+        (∀ (c : EuclideanSpace ℝ (Fin (n + 1))) (r : ℝ), 0 < r → r ≤ r₀ →
+          ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+            UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+              ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ lam * δ) →
+        ∀ {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {x₀ : EuclideanSpace ℝ (Fin (n + 1))}
+          {R : ℝ}, UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
+          4 * R ≤ r₀ → ball x₀ (2 * R) ⊆ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) →
+        ∀ (u : W1p volume Ω 2)
+          (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+          (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ),
+          MemLp G 2 (volume.restrict (ball x₀ (2 * R))) →
+          MemLp f 2 (volume.restrict (ball x₀ (2 * R))) →
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume +
+              ∫ x in Ω, f x * φ x ∂volume) →
+          MemLp (W1p.gradient u) p (volume.restrict (ball x₀ R)) →
+          eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (R / 2))) ≤
+            C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p (volume.restrict (ball x₀ (2 * R))) +
+              ENNReal.ofReal (R / lam) * eLpNorm f p (volume.restrict (ball x₀ (2 * R))) +
+              ENNReal.ofReal R⁻¹ *
+                eLpNorm (W1p.value u) p (volume.restrict (ball x₀ (2 * R)))) := by
+  obtain ⟨C, δ, hδ, H⟩ :=
+    exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, hδ, fun {a r₀ lam Lam} ham hbd hosc Ω x₀ R hell hratio hRr₀ hball u G f hG hf hu
+    hgrad => ?_⟩
+  have hlam := hell.pos
+  have key := H (ham.const_smul lam⁻¹) (norm_matrixBilinearForm_inv_smul_le hlam hratio hbd)
+    (forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le hratio hosc)
+    (hell.inv_smul_of_le_mul hratio) hRr₀ hball u (lam⁻¹ • G) (lam⁻¹ • f)
+    (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (fun φ => by
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ))
+    hgrad
+  rwa [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
+    ← mul_assoc (ENNReal.ofReal R), ← ENNReal.ofReal_mul' (inv_pos.2 hlam).le,
+    ← div_eq_mul_inv] at key
+
+/-- Multiplying the whole-space shifted weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` by `t`
+gives the weak equation for the coefficients `t a`, the shift `t κ` and the data `t f`, `t G`.
+This is how the shifted estimates are divided by the ellipticity constant. -/
+private theorem energyFormH1_top_smul_shift_eq_of_eq
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {κ : ℝ}
+    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (t : ℝ)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume)
+    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ)) :
+    energyFormH1 (t • a) 0 (fun _ => t * κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+      ∫ x, (t • f) x * φ x ∂volume +
+        ∫ x, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume := by
+  have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
+    (G := G) (f := f) t (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
+  simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
+  rw [show (t • fun _ => κ) = fun _ : EuclideanSpace ℝ (Fin (n + 1)) => t * κ from
+      funext fun _ => smul_eq_mul _ _] at h
+  exact h.trans (add_comm _ _)
+
+/-- **Krylov's whole-space `W^{1,p}` estimate with a zero-order shift, for coefficients of small
+mean oscillation, normalized by the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`.
+There are constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following
+property. Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with
+constants `λ ≤ Λ ≤ ratio · λ`, such that on every ball `B` of radius at most `r₀` some constant
+matrix `A`, uniformly elliptic with the same constants, has mean deviation `⨍_B ‖a - A‖ ≤ δ λ`
+from `a`. Let `κ ≥ 16 λ / r₀²` and let `u ∈ H¹(ℝ^{n+1})` solve
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`
+
+weakly, with `f, G ∈ L²` and `∇u ∈ Lᵖ`. Then
+
+`‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`.
+
+Compare `TauCeti.PDE.exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le`,
+whose constant and threshold depend on `λ` and `Λ` separately. -/
+theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_of_le_mul
+    {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {r₀ κ lam Lam : ℝ}, 0 < r₀ → 16 * lam / r₀ ^ 2 ≤ κ → AEStronglyMeasurable a volume →
+        UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+        (∀ (c : EuclideanSpace ℝ (Fin (n + 1))) (r : ℝ), 0 < r → r ≤ r₀ →
+          ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+            UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+              ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ lam * δ) →
+        ∀ (u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2)
+          (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+          (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ), MemLp G 2 volume → MemLp f 2 volume →
+          (∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+            energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+              ∫ x, f x * φ x ∂volume +
+                ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume) →
+          MemLp (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+            p volume →
+          eLpNorm (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) →
+              EuclideanSpace ℝ (Fin (n + 1))) p volume +
+            ENNReal.ofReal √(κ / lam) *
+              eLpNorm (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p volume ≤
+            C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p volume +
+              ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p volume) := by
+  obtain ⟨C, δ, hδ, H⟩ :=
+    exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le (n := n) hp hp_top 1
+      ratio
+  refine ⟨C, δ, hδ, fun {a r₀ κ lam Lam} hr₀ hκ ham hell hratio hosc u G f hG hf hu hgrad => ?_⟩
+  have hlam := hell.pos
+  -- The equation divided by `λ`, with shift `κ / λ ≥ 16 / r₀²`.
+  have hκ' : 16 / r₀ ^ 2 ≤ lam⁻¹ * κ := by
+    rwa [inv_mul_eq_div, le_div_iff₀ hlam, div_mul_eq_mul_div]
+  have key := H hr₀ hκ' (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
+    (forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le hratio hosc) u (lam⁻¹ • G)
+    (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (energyFormH1_top_smul_shift_eq_of_eq lam⁻¹ hu) hgrad
+  rwa [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
+
+/-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of small
+VMO modulus, normalized by the ellipticity constant.** Let `1 < p < ∞` and fix `ratio`. There are
+constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property.
+Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
+`λ ≤ Λ ≤ ratio · λ`, not necessarily symmetric, whose VMO modulus at a scale `r₀ > 0` is at most
+`δ λ`, and let `κ ≥ 16 λ / r₀²`. If `u ∈ H¹(ℝ^{n+1})` solves
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`
+
+weakly, with `f, G ∈ L² ∩ Lᵖ`, then `u ∈ W^{1,p}(ℝ^{n+1})` and
+
+`‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`.
+
+Compare
+`TauCeti.PDE.exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le`,
+whose constant and threshold depend on `λ` and `Λ` separately. The factor `λ` cannot be dropped
+from the data: for `a = λ I` the solution with data `(f, G)` is that of
+`-Δu + (κ / λ) u = (f - div G) / λ`. -/
+theorem
+    exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le_of_le_mul
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {r₀ κ lam Lam : ℝ}, 0 < r₀ → 16 * lam / r₀ ^ 2 ≤ κ → AEStronglyMeasurable a volume →
+        UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤
+          ENNReal.ofReal (lam * δ) →
+        ∀ (u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2)
+          (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+          (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ), MemLp G 2 volume → MemLp f 2 volume →
+          MemLp G p volume → MemLp f p volume →
+          (∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+            energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+              ∫ x, f x * φ x ∂volume +
+                ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume) →
+          MemLp (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+              p volume ∧
+            MemLp (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p volume ∧
+            eLpNorm (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) →
+                EuclideanSpace ℝ (Fin (n + 1))) p volume +
+              ENNReal.ofReal √(κ / lam) *
+                eLpNorm (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p volume ≤
+              C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p volume +
+                ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p volume) := by
+  obtain ⟨C, δ, hδ, H⟩ :=
+    exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le (n := n) hp
+      hp_top 1 ratio
+  refine ⟨C, δ, hδ, fun {a r₀ κ lam Lam} hr₀ hκ ham hell hratio hη u G f hG hf hGp hfp hu => ?_⟩
+  have hlam := hell.pos
+  -- The equation divided by `λ`, with shift `κ / λ ≥ 16 / r₀²`.
+  have hκ' : 16 / r₀ ^ 2 ≤ lam⁻¹ * κ := by
+    rwa [inv_mul_eq_div, le_div_iff₀ hlam, div_mul_eq_mul_div]
+  obtain ⟨hgrad, hval, key⟩ := H hr₀ hκ' (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
+    (by
+      simp only [Pi.smul_apply, map_smul]
+      exact vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le)))
+    u (lam⁻¹ • G) (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (hGp.const_smul lam⁻¹) (hfp.const_smul lam⁻¹)
+    (energyFormH1_top_smul_shift_eq_of_eq lam⁻¹ hu)
+  rw [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
+  exact ⟨hgrad, hval, key⟩
+
+/-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of vanishing
+mean oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞` and fix `ratio`. There
+is a constant `C`, depending only on `n`, `p` and `ratio`, with the following property. Let `a` be
+a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ`, not
+necessarily symmetric, whose operators `a(x)` have vanishing mean oscillation. Then there is a
+threshold `κ₀ > 0` such that for every `κ ≥ κ₀`, every `u ∈ H¹(ℝ^{n+1})` solving
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` weakly, with `f, G ∈ L² ∩ Lᵖ`, lies in `W^{1,p}(ℝ^{n+1})` and
+satisfies
+
+`‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`.
+
+The threshold `κ₀` depends on `a` only through `λ` and its VMO modulus; see the form for
+coefficients of small VMO modulus,
+`exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le_of_le_mul`. -/
+theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_memVMO_of_le_mul
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {lam Lam : ℝ}, MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      ∃ κ₀ : ℝ, 0 < κ₀ ∧ ∀ {κ : ℝ}, κ₀ ≤ κ →
+        ∀ (u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2)
+          (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+          (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ), MemLp G 2 volume → MemLp f 2 volume →
+          MemLp G p volume → MemLp f p volume →
+          (∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+            energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+              ∫ x, f x * φ x ∂volume +
+                ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume) →
+          MemLp (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+              p volume ∧
+            MemLp (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p volume ∧
+            eLpNorm (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) →
+                EuclideanSpace ℝ (Fin (n + 1))) p volume +
+              ENNReal.ofReal √(κ / lam) *
+                eLpNorm (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p volume ≤
+              C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p volume +
+                ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p volume) := by
+  obtain ⟨C, δ, hδ, hmain⟩ :=
+    exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le_of_le_mul
+      (n := n) hp hp_top ratio
+  refine ⟨C, fun {a lam Lam} hvmo hell hratio => ?_⟩
+  have hlam := hell.pos
+  obtain ⟨hbmo, hη⟩ := memVMO_iff.1 hvmo
+  obtain ⟨r, hr, hηr⟩ := hη _ (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))
+  refine ⟨16 * lam / r ^ 2, by positivity, fun {κ} hκ => ?_⟩
+  exact hmain hr hκ (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
+    hbmo.locallyIntegrable.aestronglyMeasurable) hell hratio hηr
+
+end Normalized
 
 end PDE
 

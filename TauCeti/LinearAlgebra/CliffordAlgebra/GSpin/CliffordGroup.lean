@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Star
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VectorNormalizer.Action
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
 
@@ -171,7 +170,8 @@ def locallyHomogeneousUnits : Subgroup (CliffordAlgebra Q)ˣ where
         f • (x : CliffordAlgebra Q) ∈ evenOdd Q i →
         f • ((x⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ evenOdd Q i := by
       intro f i hf hxf
-      refine mem_evenOdd_of_mul_eq_algebraMap hxf (f := f) ?_ ?_ ?_
+      refine TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap (evenOdd Q)
+        ((by decide : ∀ j : ZMod 2, j + j = 0) i) hxf (f := f) ?_ ?_ ?_
       · rw [smul_smul, hf.eq]
       · rw [smul_mul_smul, hf.eq, Units.mul_inv, Algebra.algebraMap_eq_smul_one]
       · rw [smul_mul_smul, hf.eq, Units.inv_mul, Algebra.algebraMap_eq_smul_one]

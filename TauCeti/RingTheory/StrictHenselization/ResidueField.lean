@@ -44,13 +44,13 @@ public section
 
 open _root_.IsLocalRing
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
 section ResidueField
 
-variable (R Ω : Type u) [CommRing R] [_root_.IsLocalRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [_root_.IsLocalRing R] [Field Ω] [Algebra R Ω]
   [Algebra (ResidueField R) Ω] [IsScalarTower R (ResidueField R) Ω]
   [Algebra.IsSeparable (ResidueField R) Ω]
 
@@ -91,7 +91,7 @@ end ResidueField
 
 section SepClosure
 
-variable (R Ω : Type u) [CommRing R] [_root_.IsLocalRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [_root_.IsLocalRing R] [Field Ω] [Algebra R Ω]
   [Algebra (ResidueField R) Ω] [IsScalarTower R (ResidueField R) Ω]
   [IsSepClosure (ResidueField R) Ω]
 

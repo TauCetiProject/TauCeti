@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.PhragmenLindelof
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The Phragmén–Lindelöf principle on half-planes
@@ -19,12 +21,44 @@ axis. This is the rotation by `I` of Mathlib's right half-plane principle
 It is the form of the maximum principle used for correlation functions that continue
 analytically into the upper half-plane, such as those of ground states of C⋆-dynamics.
 
+For functions of exponential type at most `a` the principle gives horizontal bounds. If `f` is
+holomorphic on the upper half-plane, continuous up to the real axis, of exponential type at most
+`a`, and `‖f x‖ ≤ C (1 + |x|) ^ N` on the real axis for a real number `N`, then
+
+`‖f z‖ ≤ 2 ^ |N| C (1 + ‖z‖) ^ N exp (a Im z)`
+
+on the closed upper half-plane. The exponent `N` is preserved, and may be negative. An entire
+function satisfies this bound on the whole plane, with `|Im z|` in place of `Im z`. For `N = 0` this
+is the bound `‖f z‖ ≤ C exp (a |Im z|)` for an entire function that is bounded on the real axis.
+
 The file also proves the uniqueness statement behind Watson's lemma: a function holomorphic on a
 half-plane `a < Re z` with `‖f z‖ ≤ K exp (-A ‖z‖)` there for some `A > 0` vanishes
 (`TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_neg_mul_norm`). Multiplication by
 `exp (-(2 A / π) z log (1 + z))`, of norm at most `exp (A ‖z‖)` on the right half-plane, leaves a
 bounded function that decays faster than every exponential on the positive real axis, to which
 Mathlib's `PhragmenLindelof.eq_zero_on_right_half_plane_of_superexponential_decay` applies.
+
+## Main results
+
+* `TauCeti.PhragmenLindelof.upper_half_plane_of_isBounded`: the principle for bounded functions on
+  the upper half-plane.
+* `TauCeti.PhragmenLindelof.norm_le_mul_exp_im_of_norm_le_exp`: the horizontal bound on the upper
+  half-plane for a function bounded on the real axis.
+* `TauCeti.PhragmenLindelof.norm_le_mul_rpow_mul_exp_im_of_forall_pos_norm_le_exp`,
+  `TauCeti.PhragmenLindelof.norm_le_mul_rpow_mul_exp_abs_im_of_forall_pos_norm_le_exp`: the
+  horizontal bound for a function of exponential type with polynomial growth on the real axis, on
+  the upper half-plane and for entire functions.
+* `TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_norm_le_exp`,
+  `TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp`: the horizontal bound
+  for entire functions bounded on the real axis.
+* `TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_neg_mul_norm`: uniqueness for
+  exponentially small functions on a half-plane.
+
+## References
+
+* A. I. Zayed, *Handbook of Function and Generalized Function Transformations*, CRC Press, 1996,
+  Theorem 12.28, p. 253, for entire functions of exponential type with polynomial growth on the
+  real axis.
 -/
 
 public section
@@ -62,7 +96,7 @@ private theorem norm_exp_smul_rotated (a : ℝ) (w : ℂ) :
   rw [norm_smul, Complex.norm_exp, ← ofReal_neg, re_ofReal_mul]
 
 private theorem norm_twist_le_exp {a B : ℝ}
-    (hB : ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp (a * ‖w‖)) (w : ℂ) :
+    (hB : ∀ w : ℂ, 0 < w.im → ‖f w‖ ≤ B * Real.exp (a * ‖w‖)) {w : ℂ} (hw : 0 < w.re) :
     ‖Complex.exp (-(a : ℂ) * w) • f (I * w)‖ ≤ B * Real.exp ((|a| + a) * ‖w‖) := by
   have hle : -a * w.re ≤ |a| * ‖w‖ := calc
     _ ≤ |(-a) * w.re| := le_abs_self _
@@ -71,7 +105,7 @@ private theorem norm_twist_le_exp {a B : ℝ}
   rw [norm_exp_smul_rotated]
   calc
     _ ≤ Real.exp (|a| * ‖w‖) * (B * Real.exp (a * ‖w‖)) := by
-      have hb := hB (I * w)
+      have hb := hB (I * w) (by simpa using hw)
       rw [norm_mul, Complex.norm_I, one_mul] at hb
       exact mul_le_mul (Real.exp_le_exp.mpr hle) hb (norm_nonneg _) (Real.exp_pos _).le
     _ = _ := by
@@ -79,32 +113,34 @@ private theorem norm_twist_le_exp {a B : ℝ}
       congr 2
       ring
 
-private theorem norm_twist_le_on_real {a B : ℝ} (hB : ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp (a * ‖w‖))
-    {x : ℝ} (hx : 0 ≤ x) : ‖Complex.exp (-(a : ℂ) * x) • f (I * x)‖ ≤ B := by
-  have hb := hB (I * (x : ℂ))
-  rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_of_nonneg hx] at hb
+private theorem norm_twist_le_on_real {a B : ℝ}
+    (hB : ∀ w : ℂ, 0 < w.im → ‖f w‖ ≤ B * Real.exp (a * ‖w‖)) {x : ℝ} (hx : 0 < x) :
+    ‖Complex.exp (-(a : ℂ) * x) • f (I * x)‖ ≤ B := by
+  have hb := hB (I * (x : ℂ)) (by simpa using hx)
+  rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_of_nonneg hx.le] at hb
   rw [norm_exp_smul_rotated, ofReal_re]
   calc
     _ ≤ Real.exp (-a * x) * (B * Real.exp (a * x)) :=
       mul_le_mul_of_nonneg_left hb (Real.exp_pos _).le
     _ = B := by rw [mul_left_comm, ← Real.exp_add, neg_mul, neg_add_cancel, Real.exp_zero, mul_one]
 
-/-- An entire function of exponential type bounded by `C` on the real axis is bounded by
-`C exp(a Im z)` in the closed upper half-plane, provided it has radial growth at most
-`B exp(a ‖z‖)`. -/
-theorem norm_le_mul_exp_im_of_norm_le_exp {a B : ℝ} (hf : Differentiable ℂ f)
-    (hB : ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp (a * ‖w‖)) (hre : ∀ x : ℝ, ‖f x‖ ≤ C)
+/-- If `f` is holomorphic on the open upper half-plane with `‖f w‖ ≤ B exp(a ‖w‖)` there,
+continuous on its closure, and bounded by `C` on the real axis, then `‖f z‖ ≤ C exp(a Im z)` in the
+closed upper half-plane. -/
+theorem norm_le_mul_exp_im_of_norm_le_exp {a B : ℝ} (hf : DiffContOnCl ℂ f {z | 0 < z.im})
+    (hB : ∀ w : ℂ, 0 < w.im → ‖f w‖ ≤ B * Real.exp (a * ‖w‖)) (hre : ∀ x : ℝ, ‖f x‖ ≤ C)
     (hz : 0 ≤ z.im) : ‖f z‖ ≤ C * Real.exp (a * z.im) := by
   let g : ℂ → E := fun w ↦ Complex.exp (-(a : ℂ) * w) • f (I * w)
-  have hg : Differentiable ℂ g :=
-    (differentiable_id.const_mul _).cexp.smul (hf.comp (differentiable_id.const_mul I))
+  have hg : DiffContOnCl ℂ g {w | 0 < w.re} :=
+    (differentiable_id.const_mul _).cexp.diffContOnCl.smul
+      (hf.comp (differentiable_id.const_mul I).diffContOnCl fun w hw ↦ by simpa using hw)
   have hright := PhragmenLindelof.right_half_plane_of_bounded_on_real (f := g)
-    (C := C) (z := -I * z) hg.diffContOnCl
+    (C := C) (z := -I * z) hg
     ⟨1, by norm_num, |a| + a, Asymptotics.IsBigO.of_bound B
-      (Filter.Eventually.of_forall fun w ↦ by
+      (eventually_inf_principal.mpr <| .of_forall fun w hw ↦ by
         simpa only [g, Real.rpow_one, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] using
-          norm_twist_le_exp hB w)⟩
-    ⟨B, eventually_map.mpr <| (eventually_ge_atTop (0 : ℝ)).mono fun x hx ↦
+          norm_twist_le_exp hB hw)⟩
+    ⟨B, eventually_map.mpr <| (eventually_gt_atTop (0 : ℝ)).mono fun x hx ↦
       norm_twist_le_on_real hB hx⟩
     (fun x ↦ by
       dsimp only [g]
@@ -119,19 +155,130 @@ theorem norm_le_mul_exp_im_of_norm_le_exp {a B : ℝ} (hf : Differentiable ℂ f
   rw [neg_mul, Real.exp_neg, mul_comm, ← div_eq_mul_inv] at hright
   exact (div_le_iff₀ (Real.exp_pos _)).mp hright
 
-/-- An entire function with radial exponential growth at most `B exp(a ‖z‖)` and real-axis
-bound `C` satisfies the uniform horizontal bound `C exp(a |Im z|)`. -/
-theorem norm_le_mul_exp_abs_im_of_norm_le_exp {a B : ℝ} (hf : Differentiable ℂ f)
-    (hB : ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp (a * ‖w‖)) (hre : ∀ x : ℝ, ‖f x‖ ≤ C)
-    (z : ℂ) : ‖f z‖ ≤ C * Real.exp (a * |z.im|) := by
-  rcases le_total 0 z.im with h | h
-  · rw [abs_of_nonneg h]
-    exact norm_le_mul_exp_im_of_norm_le_exp hf hB hre h
-  · have hneg : Differentiable ℂ (fun w ↦ f (-w)) := hf.comp differentiable_neg
-    have hgrowth (w : ℂ) : ‖f (-w)‖ ≤ B * Real.exp (a * ‖w‖) := by simpa using hB (-w)
-    have hreal (x : ℝ) : ‖f (-(x : ℂ))‖ ≤ C := by exact_mod_cast hre (-x)
-    simpa only [neg_neg, neg_im, abs_of_nonpos h] using
-      norm_le_mul_exp_im_of_norm_le_exp hneg hgrowth hreal (z := -z) (by simpa using h)
+/-- The horizontal bound in the closed upper half-plane for a function of exponential type at most
+`a` that is bounded by `C` on the real axis. -/
+private theorem norm_le_mul_exp_im_of_forall_pos_norm_le_exp {a : ℝ}
+    (hf : DiffContOnCl ℂ f {z | 0 < z.im})
+    (h : ∀ ε > 0, ∃ B : ℝ, ∀ w : ℂ, 0 < w.im → ‖f w‖ ≤ B * Real.exp ((a + ε) * ‖w‖))
+    (hre : ∀ x : ℝ, ‖f x‖ ≤ C) (hz : 0 ≤ z.im) : ‖f z‖ ≤ C * Real.exp (a * z.im) := by
+  have hc : Continuous (fun ε : ℝ ↦ C * Real.exp ((a + ε) * z.im)) := by fun_prop
+  have ht : Tendsto (fun ε : ℝ ↦ C * Real.exp ((a + ε) * z.im)) (𝓝[>] 0)
+      (𝓝 (C * Real.exp (a * z.im))) := by
+    simpa only [add_zero] using (hc.tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto ht ?_
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  obtain ⟨B, hB⟩ := h ε hε
+  exact norm_le_mul_exp_im_of_norm_le_exp hf hB hre hz
+
+/-! ### Polynomial growth on the real axis
+
+Division by the power `(1 - I z) ^ N`, holomorphic on the upper half-plane and of size comparable
+to `(1 + ‖z‖) ^ N`, reduces polynomial growth on the real axis to boundedness. -/
+
+/-- On the closed upper half-plane `1 - I z` has positive real part. -/
+private theorem re_one_sub_I_mul_pos (hz : 0 ≤ z.im) : 0 < (1 - I * z).re := by
+  simpa using add_pos_of_pos_of_nonneg one_pos hz
+
+/-- On the closed upper half-plane the real powers of `‖1 - I z‖` and of `1 + ‖z‖` are comparable,
+up to the factor `√2 ^ |p|`. -/
+private theorem rpow_norm_one_sub_I_mul_bounds (hz : 0 ≤ z.im) (p : ℝ) :
+    ‖1 - I * z‖ ^ p ≤ √2 ^ |p| * (1 + ‖z‖) ^ p ∧
+      (1 + ‖z‖) ^ p ≤ √2 ^ |p| * ‖1 - I * z‖ ^ p := by
+  have hpos : 0 < ‖1 - I * z‖ := (re_one_sub_I_mul_pos hz).trans_le (re_le_norm _)
+  have hle : ‖1 - I * z‖ ≤ √2 * (1 + ‖z‖) := by
+    have h : ‖1 - I * z‖ ≤ 1 + ‖z‖ := (norm_sub_le _ _).trans (by simp)
+    exact h.trans (le_mul_of_one_le_left (by positivity) (Real.one_le_sqrt.2 one_le_two))
+  have hge : 1 + ‖z‖ ≤ √2 * ‖1 - I * z‖ := by
+    refine le_of_sq_le_sq ?_ (by positivity)
+    rw [mul_pow, Real.sq_sqrt zero_le_two, Complex.sq_norm, normSq_apply]
+    have hzz : ‖z‖ ^ 2 = z.re * z.re + z.im * z.im := by rw [Complex.sq_norm, normSq_apply]
+    simp only [sub_re, one_re, I_mul_re, sub_im, one_im, I_mul_im]
+    nlinarith [sq_nonneg (1 - ‖z‖)]
+  exact ⟨Real.rpow_le_rpow_abs_mul_rpow hpos (by positivity) hle hge p,
+    Real.rpow_le_rpow_abs_mul_rpow (by positivity) hpos hge hle p⟩
+
+/-- On the closed upper half-plane a real power of `‖1 - I z‖` grows more slowly than every
+exponential. -/
+private theorem exists_rpow_norm_one_sub_I_mul_le (p : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ M, 0 ≤ M ∧ ∀ w : ℂ, 0 ≤ w.im → ‖1 - I * w‖ ^ p ≤ M * Real.exp (δ * ‖w‖) := by
+  obtain ⟨M, hM₀, hM⟩ := exists_rpow_mul_exp_neg_mul_le (abs_nonneg p) hδ
+  refine ⟨√2 ^ |p| * (M * Real.exp δ), by positivity, fun w hw ↦ ?_⟩
+  have hMw := hM (1 + ‖w‖) (by positivity)
+  rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _), mul_add, mul_one,
+    Real.exp_add, ← mul_assoc] at hMw
+  calc ‖1 - I * w‖ ^ p ≤ √2 ^ |p| * (1 + ‖w‖) ^ p := (rpow_norm_one_sub_I_mul_bounds hw p).1
+    _ ≤ √2 ^ |p| * (1 + ‖w‖) ^ |p| := by
+        gcongr
+        exacts [by simp, le_abs_self p]
+    _ ≤ √2 ^ |p| * (M * Real.exp δ * Real.exp (δ * ‖w‖)) := by gcongr
+    _ = √2 ^ |p| * (M * Real.exp δ) * Real.exp (δ * ‖w‖) := (mul_assoc _ _ _).symm
+
+/-- **The Phragmén–Lindelöf principle with polynomial growth on the real axis.** Let `f` be
+holomorphic on the open upper half-plane, of exponential type at most `a` there, and continuous on
+its closure. If `‖f x‖ ≤ C (1 + |x|) ^ N` for real `x`, where `N` is any real number, then
+`‖f z‖ ≤ 2 ^ |N| C (1 + ‖z‖) ^ N exp(a Im z)` in the closed upper half-plane. -/
+theorem norm_le_mul_rpow_mul_exp_im_of_forall_pos_norm_le_exp {a N : ℝ}
+    (hf : DiffContOnCl ℂ f {z | 0 < z.im})
+    (h : ∀ ε > 0, ∃ B : ℝ, ∀ w : ℂ, 0 < w.im → ‖f w‖ ≤ B * Real.exp ((a + ε) * ‖w‖))
+    (hre : ∀ x : ℝ, ‖f x‖ ≤ C * (1 + |x|) ^ N) (hz : 0 ≤ z.im) :
+    ‖f z‖ ≤ 2 ^ |N| * C * (1 + ‖z‖) ^ N * Real.exp (a * z.im) := by
+  set g : ℂ → E := fun w ↦ (1 - I * w) ^ ((-N : ℝ) : ℂ) • f w
+  have hgnorm (w : ℂ) : ‖g w‖ = ‖1 - I * w‖ ^ (-N) * ‖f w‖ := by
+    rw [norm_smul, norm_cpow_real]
+  have hg : DiffContOnCl ℂ g {z | 0 < z.im} := by
+    refine DiffContOnCl.smul (DifferentiableOn.diffContOnCl fun w hw ↦ ?_) hf
+    rw [closure_setOfPred_lt_im] at hw
+    exact (((differentiable_id.const_mul I).const_sub 1).differentiableAt.cpow_const
+      (.inl (re_one_sub_I_mul_pos hw))).differentiableWithinAt
+  have hgre (x : ℝ) : ‖g x‖ ≤ √2 ^ |N| * C := by
+    have hx := (rpow_norm_one_sub_I_mul_bounds (z := x) (by simp) (-N)).1
+    rw [abs_neg, norm_real, Real.norm_eq_abs] at hx
+    calc ‖g x‖ ≤ √2 ^ |N| * (1 + |x|) ^ (-N) * (C * (1 + |x|) ^ N) := by
+          rw [hgnorm]; gcongr; exact hre x
+      _ = √2 ^ |N| * C * ((1 + |x|) ^ (-N) * (1 + |x|) ^ N) := by ring
+      _ = √2 ^ |N| * C := by
+          rw [← Real.rpow_add (by positivity), neg_add_cancel, Real.rpow_zero, mul_one]
+  -- The factor grows more slowly than every exponential, so `g` has exponential type at most `a`.
+  have hgz : ‖g z‖ ≤ √2 ^ |N| * C * Real.exp (a * z.im) := by
+    refine norm_le_mul_exp_im_of_forall_pos_norm_le_exp hg (fun ε hε ↦ ?_) hgre hz
+    obtain ⟨B, hB⟩ := h (ε / 2) (half_pos hε)
+    obtain ⟨M, hM₀, hM⟩ := exists_rpow_norm_one_sub_I_mul_le (-N) (half_pos hε)
+    refine ⟨M * B, fun w hw ↦ ?_⟩
+    calc ‖g w‖ ≤ M * Real.exp (ε / 2 * ‖w‖) * (B * Real.exp ((a + ε / 2) * ‖w‖)) := by
+          rw [hgnorm]
+          gcongr
+          exacts [hM w hw.le, hB w hw]
+      _ = M * B * Real.exp ((a + ε) * ‖w‖) := by
+          rw [show (a + ε) * ‖w‖ = ε / 2 * ‖w‖ + (a + ε / 2) * ‖w‖ by ring, Real.exp_add]
+          ring
+  have hpos : 0 < ‖1 - I * z‖ := (re_one_sub_I_mul_pos hz).trans_le (re_le_norm _)
+  calc ‖f z‖ = ‖1 - I * z‖ ^ N * ‖g z‖ := by
+        rw [hgnorm, ← mul_assoc, ← Real.rpow_add hpos, add_neg_cancel, Real.rpow_zero, one_mul]
+    _ ≤ √2 ^ |N| * (1 + ‖z‖) ^ N * (√2 ^ |N| * C * Real.exp (a * z.im)) := by
+        gcongr
+        exact (rpow_norm_one_sub_I_mul_bounds hz N).1
+    _ = (√2 ^ |N| * √2 ^ |N|) * C * (1 + ‖z‖) ^ N * Real.exp (a * z.im) := by ring
+    _ = 2 ^ |N| * C * (1 + ‖z‖) ^ N * Real.exp (a * z.im) := by
+        rw [← Real.mul_rpow (by positivity) (by positivity), Real.mul_self_sqrt zero_le_two]
+
+/-- **Entire functions of exponential type with polynomial growth on the real axis.** Let `f` be
+entire of exponential type at most `a`. If `‖f x‖ ≤ C (1 + |x|) ^ N` for real `x`, where `N` is any
+real number, then `‖f z‖ ≤ 2 ^ |N| C (1 + ‖z‖) ^ N exp(a |Im z|)` for every `z`. -/
+theorem norm_le_mul_rpow_mul_exp_abs_im_of_forall_pos_norm_le_exp {a N : ℝ}
+    (hf : Differentiable ℂ f)
+    (h : ∀ ε > 0, ∃ B : ℝ, ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp ((a + ε) * ‖w‖))
+    (hre : ∀ x : ℝ, ‖f x‖ ≤ C * (1 + |x|) ^ N) (z : ℂ) :
+    ‖f z‖ ≤ 2 ^ |N| * C * (1 + ‖z‖) ^ N * Real.exp (a * |z.im|) := by
+  rcases le_total 0 z.im with hz | hz
+  · rw [abs_of_nonneg hz]
+    exact norm_le_mul_rpow_mul_exp_im_of_forall_pos_norm_le_exp hf.diffContOnCl
+      (fun ε hε ↦ (h ε hε).imp fun B hB w _ ↦ hB w) hre hz
+  · -- Reflect the lower half-plane onto the upper one.
+    simpa only [neg_neg, neg_im, norm_neg, abs_of_nonpos hz] using
+      norm_le_mul_rpow_mul_exp_im_of_forall_pos_norm_le_exp (f := fun w ↦ f (-w)) (z := -z)
+        (hf.comp differentiable_neg).diffContOnCl
+        (fun ε hε ↦ (h ε hε).imp fun B hB w _ ↦ by simpa only [norm_neg] using hB (-w))
+        (fun x ↦ by simpa only [ofReal_neg, abs_neg] using hre (-x)) (by simpa using hz)
 
 /-- The sharp horizontal bound for an entire function bounded on the real axis whose radial
 exponential growth has type at most `a`. -/
@@ -139,14 +286,19 @@ theorem norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp {a : ℝ} (hf : Differe
     (h : ∀ ε > 0, ∃ B : ℝ, ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp ((a + ε) * ‖w‖))
     (hre : ∀ x : ℝ, ‖f x‖ ≤ C) (z : ℂ) :
     ‖f z‖ ≤ C * Real.exp (a * |z.im|) := by
-  have hc : Continuous (fun ε : ℝ ↦ C * Real.exp ((a + ε) * |z.im|)) := by fun_prop
-  have ht : Tendsto (fun ε : ℝ ↦ C * Real.exp ((a + ε) * |z.im|)) (𝓝[>] 0)
-      (𝓝 (C * Real.exp (a * |z.im|))) := by
-    simpa only [add_zero] using (hc.tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
-  refine ge_of_tendsto ht ?_
-  filter_upwards [self_mem_nhdsWithin] with ε hε
-  obtain ⟨B, hB⟩ := h ε hε
-  exact norm_le_mul_exp_abs_im_of_norm_le_exp hf hB hre z
+  simpa using norm_le_mul_rpow_mul_exp_abs_im_of_forall_pos_norm_le_exp (N := 0) hf h
+    (by simpa using hre) z
+
+/-- An entire function with radial exponential growth at most `B exp(a ‖z‖)` and real-axis
+bound `C` satisfies the uniform horizontal bound `C exp(a |Im z|)`. -/
+theorem norm_le_mul_exp_abs_im_of_norm_le_exp {a B : ℝ} (hf : Differentiable ℂ f)
+    (hB : ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp (a * ‖w‖)) (hre : ∀ x : ℝ, ‖f x‖ ≤ C)
+    (z : ℂ) : ‖f z‖ ≤ C * Real.exp (a * |z.im|) := by
+  have hB₀ : 0 ≤ B := by simpa using (norm_nonneg _).trans (hB 0)
+  refine norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp hf (fun ε hε ↦ ⟨B, fun w ↦ ?_⟩) hre z
+  refine (hB w).trans ?_
+  gcongr
+  exact le_add_of_nonneg_right hε.le
 
 /-- On the closed right half-plane `z log (1 + z)` has real part at least `-(π / 2) ‖z‖`, since
 `log ‖1 + z‖ ≥ 0` and `|arg (1 + z)| ≤ π / 2` there. -/

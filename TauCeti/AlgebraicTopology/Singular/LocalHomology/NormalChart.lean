@@ -17,7 +17,10 @@ A chart flattening a support onto the zero-normal plane identifies its chart bal
 relative to the complement of the support, with the product Thom pair when the
 coordinate ball has positive radius, lies in the chart target, and is centred on the
 zero-normal plane. The identification uses radial compression into the coordinate ball
-and the inverse chart.
+and the inverse chart. Relative singular homology of the chart ball is then identified
+with that of the normal fibre by contracting the tangential vector-space factor. The two
+comparison maps are characterized by the radial chart and the fibre projection/inclusion;
+this does not yet compare orientation generators or prove ambient purity.
 
 ## References
 
@@ -68,5 +71,50 @@ inverse chart. -/
   -- The domain and codomain are bundled topological spaces; `erw` sees through these wrappers.
   erw [TopPair.ofSubsetMap_fst_apply]
   exact coe_chartBallRadialHomeomorph_apply e hr hball v
+
+section Homology
+
+universe v w
+
+variable {C : Type v} [CategoryTheory.Category.{w} C]
+  [CategoryTheory.Limits.HasCoproducts.{u} C] [Preadditive C]
+  [CategoryWithHomology C]
+  (R : C)
+
+/-- The relative homology of a flattened chart ball is the local homology of its normal
+fibre. This contracts the tangential vector space after applying the inverse radial chart;
+it does not identify a chosen generator with the complex orientation. -/
+def chartBallNormalSingularHomologyIso {S : Set M} (hzero : (e b).2 = 0)
+    (hS : ∀ x ∈ e.chartBall b r, x ∈ S ↔ (e x).2 = 0) (n : ℕ) :
+    (TopPair.interPair (X := TopCat.of M) (e.chartBall b r) Sᶜ).singularHomology R n ≅
+      (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomology R n :=
+  TopPair.singularHomologyMapIso R (chartBallProdThomPairIso e hr hball hzero hS).symm n ≪≫
+    TauCeti.prodThomPairSndSingularHomologyIso F R (0 : E) n
+
+/-- The forward comparison is induced by inverse radial chart coordinates followed by
+normal projection. -/
+@[simp] lemma chartBallNormalSingularHomologyIso_hom {S : Set M} (hzero : (e b).2 = 0)
+    (hS : ∀ x ∈ e.chartBall b r, x ∈ S ↔ (e x).2 = 0) (n : ℕ) :
+    (chartBallNormalSingularHomologyIso e hr hball R hzero hS n).hom =
+      TopPair.singularHomologyMap
+        ((chartBallProdThomPairIso e hr hball hzero hS).inv ≫
+          TauCeti.prodThomPairSnd E F) R n := by
+  simp only [chartBallNormalSingularHomologyIso, Iso.trans_hom,
+    TopPair.singularHomologyMapIso_hom, Iso.symm_hom,
+    TauCeti.prodThomPairSndSingularHomologyIso_hom, TopPair.singularHomologyMap_comp]
+
+/-- The inverse comparison is induced by inclusion of the normal fibre over zero followed
+by the radial chart. -/
+@[simp] lemma chartBallNormalSingularHomologyIso_inv {S : Set M} (hzero : (e b).2 = 0)
+    (hS : ∀ x ∈ e.chartBall b r, x ∈ S ↔ (e x).2 = 0) (n : ℕ) :
+    (chartBallNormalSingularHomologyIso e hr hball R hzero hS n).inv =
+      TopPair.singularHomologyMap
+        (TauCeti.prodThomPairFiberMap F (0 : E) ≫
+          (chartBallProdThomPairIso e hr hball hzero hS).hom) R n := by
+  simp only [chartBallNormalSingularHomologyIso, Iso.trans_inv,
+    TopPair.singularHomologyMapIso_inv, Iso.symm_inv,
+    TauCeti.prodThomPairSndSingularHomologyIso_inv, TopPair.singularHomologyMap_comp]
+
+end Homology
 
 end OpenPartialHomeomorph

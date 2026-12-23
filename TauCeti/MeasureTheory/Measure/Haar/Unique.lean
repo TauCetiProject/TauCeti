@@ -45,6 +45,10 @@ a single set of positive finite measure are equal.
 * `MeasureTheory.Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure` and
   `MeasureTheory.Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure`: a finite Haar
   measure is right-invariant and inversion-invariant.
+* `MeasureTheory.Measure.isHaarMeasure_of_isMulRightInvariant_of_compactSpace`: a nonzero finite
+  right-invariant measure on a compact group is a Haar measure.
+* `MeasureTheory.Measure.isMulRightInvariant_of_isHaarMeasure_of_isMulRightInvariant`: on a
+  second-countable locally compact group, if one Haar measure is right-invariant, all of them are.
 * `MonoidHom.map_haar_eq_self`: a continuous surjective endomorphism of a locally compact group
   preserves every finite Haar measure. The additive version is `AddMonoidHom.map_addHaar_eq_self`.
 * `MeasureTheory.Measure.coe_haarScalarFactor_ne_zero`: the scalar factor between two Haar
@@ -119,6 +123,21 @@ theorem isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure (μ : Measure G)
   have : μ.IsMulRightInvariant := isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
   exact ⟨isMulLeftInvariant_eq_of_measure_univ_eq _ _ <| by simp [inv_apply]⟩
 
+omit [LocallyCompactSpace G] in
+/-- On a compact group, every nonzero finite right-invariant measure is a Haar measure. -/
+@[to_additive /-- On a compact additive group, every nonzero finite right-invariant measure is an
+additive Haar measure. -/]
+theorem isHaarMeasure_of_isMulRightInvariant_of_compactSpace [CompactSpace G] (μ : Measure G)
+    [NeZero μ] [IsFiniteMeasure μ] [μ.IsMulRightInvariant] : μ.IsHaarMeasure := by
+  -- The image of `μ` under inversion is left invariant, so it is a finite Haar measure. Such a
+  -- measure is invariant under inversion, so it is `μ` itself.
+  have : IsFiniteMeasure μ.inv := ⟨by simp⟩
+  have h_haar : μ.inv.IsHaarMeasure := isHaarMeasure_of_isCompact_nonempty_interior μ.inv univ
+    isCompact_univ (by simp) (by simp [NeZero.ne μ]) (by simp)
+  have : μ.inv.IsInvInvariant := isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure μ.inv
+  have h_eq : μ = μ.inv := μ.inv_inv.symm.trans (inv_eq_self μ.inv)
+  rwa [h_eq]
+
 /-- A continuous surjective endomorphism of a locally compact group preserves every finite Haar
 measure. -/
 @[to_additive /-- A continuous surjective additive endomorphism of a locally compact additive
@@ -188,6 +207,18 @@ theorem haar_apply_le_haar_apply_iff {G : Type*} [Group G] [TopologicalSpace G]
     {s t : Set G} : μ s ≤ μ t ↔ ν s ≤ ν t := by
   rw [isMulLeftInvariant_eq_smul μ ν]
   simp [ENNReal.mul_le_mul_iff_right, (haarScalarFactor_pos_of_isHaarMeasure μ ν).ne']
+
+/-- **One right invariant Haar measure makes all of them right invariant**: on a second countable
+locally compact group any two left Haar measures are proportional. -/
+@[to_additive /-- **One right invariant additive Haar measure makes all of them right invariant**:
+on a second countable locally compact additive group any two left Haar measures are
+proportional. -/]
+theorem isMulRightInvariant_of_isHaarMeasure_of_isMulRightInvariant {G : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+    [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] (μ ν : Measure G)
+    [μ.IsHaarMeasure] [ν.IsHaarMeasure] [ν.IsMulRightInvariant] : μ.IsMulRightInvariant := by
+  rw [isMulLeftInvariant_eq_smul μ ν]
+  infer_instance
 
 /-- The scalar factor between two Haar measures is nonzero, as a real number. -/
 @[to_additive /-- The scalar factor between two additive Haar measures is nonzero, as a real

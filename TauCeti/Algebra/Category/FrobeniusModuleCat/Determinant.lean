@@ -19,6 +19,8 @@ again finite projective and invertible over `R`.
 
 This file establishes the standard API for `det`:
 
+* naturality of `extendScalarsDetIso` and compatibility with iterated scalar extension and
+  commuting squares of ring maps;
 * compatibility with the inclusion `projectiveDeterminantOfExteriorPower` and projection
   `projectiveDeterminantComponent` on each rank piece, identifying `M.det` with `⋀ʳ M` in constant
   rank `r` (`detConstantRankIso`) and with `⋀^{finrank} M` for finite free carriers (`detFreeIso`);
@@ -354,6 +356,27 @@ theorem detIso_inv_hom_f (e : M ≅ N) : (detIso e).inv.hom.f =
     ModuleCat.ofHom (e.inv.hom.f.hom.projectiveDeterminantMap
       (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e.symm).toLinearEquiv)) := homMk_hom_f _ _
 
+/-- `detIso` sends the identity isomorphism to the identity on the determinant. -/
+@[simp] theorem detIso_refl (M : FrobeniusModuleCat σ)
+    [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
+    detIso (Iso.refl M) = Iso.refl M.det :=
+  Iso.ext (detMap_id M)
+
+/-- `detIso` preserves composition of isomorphisms. -/
+@[simp] theorem detIso_trans {M N P : FrobeniusModuleCat σ}
+    [Module.Finite R M.carrier] [Module.Projective R M.carrier]
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier]
+    [Module.Finite R P.carrier] [Module.Projective R P.carrier]
+    (e₁ : M ≅ N) (e₂ : N ≅ P) :
+    detIso (e₁ ≪≫ e₂) = detIso e₁ ≪≫ detIso e₂ :=
+  Iso.ext <| detMap_comp e₁.hom e₂.hom
+    (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e₁).toLinearEquiv)
+    (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e₂).toLinearEquiv)
+
+/-- `detIso` sends the inverse isomorphism to the inverse on determinant lines. -/
+@[simp] theorem detIso_symm (e : M ≅ N) : detIso e.symm = (detIso e).symm :=
+  Iso.ext rfl
+
 end Functoriality
 
 section Comparisons
@@ -439,6 +462,36 @@ theorem extendScalarsDetIso_inv_hom_f {S : Type u} [CommRing S] {σ' : S →+* S
       (TauCeti.extendScalarsProjectiveDeterminantIso f M.carrier).inv :=
   isoMkOfFrobenius_inv_hom_f _ _
 
+section Naturality
+
+variable {S : Type u} [CommRing S] {τ : S →+* S}
+  (f : R →+* S) (hf : f.comp σ = τ.comp f)
+  {M N : FrobeniusModuleCat σ}
+  [Module.Finite R M.carrier] [Module.Projective R M.carrier]
+  [Module.Finite R N.carrier] [Module.Projective R N.carrier]
+
+/-- Determinant base change is natural for morphisms between modules of equal local ranks. -/
+@[reassoc] theorem extendScalarsDetIso_hom_naturality (g : M ⟶ N)
+    (h : Module.rankAtStalk (R := R) M.carrier = Module.rankAtStalk N.carrier) :
+    (extendScalars f hf).map (detMap g h) ≫ (extendScalarsDetIso f hf N).hom =
+      (extendScalarsDetIso f hf M).hom ≫ detMap ((extendScalars f hf).map g)
+        (Module.rankAtStalk_extendScalars_obj_eq f M.carrier N.carrier h) := by
+  apply hom_ext
+  simp only [comp_hom_f, extendScalars_map_hom_f, detMap_hom_f, extendScalarsDetIso_hom_hom_f]
+  -- The target rank equality is transported through the extended module carrier.
+  rw [detMap_hom_f (h := Module.rankAtStalk_extendScalars_obj_eq f M.carrier N.carrier h),
+    extendScalars_map_hom_f]
+  exact TauCeti.extendScalarsProjectiveDeterminantIso_hom_naturality f g.hom.f h
+
+/-- Determinant base change is natural in isomorphisms. -/
+@[reassoc] theorem extendScalarsDetIso_hom_naturality_iso (e : M ≅ N) :
+    (extendScalars f hf).map (detIso e).hom ≫ (extendScalarsDetIso f hf N).hom =
+      (extendScalarsDetIso f hf M).hom ≫ (detIso ((extendScalars f hf).mapIso e)).hom :=
+  extendScalarsDetIso_hom_naturality f hf e.hom
+    (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e).toLinearEquiv)
+
+end Naturality
+
 /-- The determinant of the dual is canonically isomorphic to the dual of the determinant. -/
 noncomputable def detDualIso (M : FrobeniusModuleCat σ)
     [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
@@ -475,5 +528,84 @@ theorem detDualIso_inv_hom_f (M : FrobeniusModuleCat σ)
   isoMkOfFrobenius_inv_hom_f _ _
 
 end Comparisons
+
+section DeterminantSquare
+
+variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+  {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
+  (f : R →+* S) (hf : f.comp σ = τ.comp f)
+  (g : S →+* T) (hg : g.comp τ = υ.comp g)
+
+/-- Determinants of Frobenius modules commute with iterated scalar extension. -/
+@[reassoc] theorem extendScalarsDetIso_comp
+    (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
+    (extendScalarsComp f hf g hg (RingHom.comp_intertwines hf hg)).hom.app M.det ≫
+      (extendScalars g hg).map (extendScalarsDetIso f hf M).hom ≫
+      (extendScalarsDetIso g hg ((extendScalars f hf).obj M)).hom =
+    (extendScalarsDetIso (g.comp f) (RingHom.comp_intertwines hf hg) M).hom ≫
+      (detIso (N := (extendScalars g hg).obj ((extendScalars f hf).obj M))
+        ((extendScalarsComp f hf g hg (RingHom.comp_intertwines hf hg)).app M)).hom := by
+  apply hom_ext
+  simp only [comp_hom_f, extendScalarsComp_hom_app_hom_f, extendScalars_map_hom_f,
+    extendScalarsDetIso_hom_hom_f, detIso_hom_hom_f, Iso.app_hom]
+  exact extendScalarsProjectiveDeterminantIso_comp f g M.carrier
+
+@[reassoc] private theorem det_congr {f' : R →+* S} (hf' : f'.comp σ = τ.comp f') (e : f = f')
+    (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
+    let E := eqToIso (extendScalars_congr (hf := hf) (hg := hf') e)
+    E.hom.app M.det ≫ (extendScalarsDetIso f' hf' M).hom =
+      (extendScalarsDetIso f hf M).hom ≫ (detIso (E.app M)).hom := by
+  subst f'
+  -- With equal scalar maps the equality proof is reflexive by proof irrelevance.
+  -- Its transport is the identity natural transformation, also on the determinant.
+  change 𝟙 _ ≫ _ = _ ≫ (detIso (Iso.refl ((extendScalars f hf).obj M))).hom
+  rw [detIso_refl, Iso.refl_hom, Category.id_comp, Category.comp_id]
+
+variable {R' S' : Type u} [CommRing R'] [CommRing S']
+  {σ' : R' →+* R'} {τ' : S' →+* S'}
+  {f' : R' →+* S'} {hf' : f'.comp σ' = τ'.comp f'}
+  {i : R →+* R'} {hi : i.comp σ = σ'.comp i}
+  {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
+
+/-- The two iterated determinant comparisons agree around a commuting square. -/
+@[reassoc] theorem extendScalarsDetIso_square (hsq : f'.comp i = j.comp f)
+    (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
+    (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M.det ≫
+      (extendScalars j hj).map (extendScalarsDetIso f hf M).hom ≫
+      (extendScalarsDetIso j hj ((extendScalars f hf).obj M)).hom =
+    (extendScalars f' hf').map (extendScalarsDetIso i hi M).hom ≫
+      (extendScalarsDetIso f' hf' ((extendScalars i hi).obj M)).hom ≫
+        (detIso (M := (extendScalars f' hf').obj ((extendScalars i hi).obj M))
+          (N := (extendScalars j hj).obj ((extendScalars f hf).obj M))
+          ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj)
+            hsq).app M)).hom := by
+  -- Precompose with the comparison for the first route. Compatibility with composition
+  -- reduces both sides to determinants of the same transported scalar-extension isomorphism.
+  let A := extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')
+  let B := extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)
+  let C := eqToIso (extendScalars_congr (hf := RingHom.comp_intertwines hi hf')
+    (hg := RingHom.comp_intertwines hf hj) hsq)
+  let E := extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
+  have he (X : FrobeniusModuleCat σ) :
+      A.app X ≪≫ E.app X = C.app X ≪≫ B.app X := by
+    apply Iso.ext
+    simp only [E, Iso.trans_hom, Iso.app_hom, extendScalarsSquareIso_hom, NatTrans.comp_app,
+      A, B, C, eqToIso.hom, Iso.hom_inv_id_app_assoc]
+  apply (cancel_epi (A.app M.det).hom).mp
+  have heh := congrArg Iso.hom (he M.det)
+  simp only [Iso.trans_hom, Iso.app_hom] at heh
+  rw [Iso.app_hom, ← Category.assoc, heh, Category.assoc]
+  dsimp only [B, C, A]
+  rw [extendScalarsDetIso_comp, det_congr_assoc _ _ _ hsq]
+  rw [extendScalarsDetIso_comp_assoc]
+  have hd := congrArg (fun e ↦ (detIso
+    (M := (extendScalars (f'.comp i) (RingHom.comp_intertwines hi hf')).obj M)
+    (N := (extendScalars j hj).obj ((extendScalars f hf).obj M)) e).hom) (he M)
+  simp only [Functor.comp_obj] at hd
+  simp only [detIso_trans, Iso.trans_hom] at hd
+  exact congrArg ((extendScalarsDetIso (f'.comp i) (RingHom.comp_intertwines hi hf') M).hom ≫ ·)
+    hd.symm
+
+end DeterminantSquare
 
 end TauCeti.FrobeniusModuleCat

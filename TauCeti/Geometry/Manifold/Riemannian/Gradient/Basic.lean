@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
@@ -50,6 +51,9 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
 * `TauCeti.Manifold.mgradient_eq_zero_iff`: the gradient vanishes exactly where the
   differential does, and `TauCeti.Manifold.norm_mgradient_eq_norm_mvfderiv`: it has the same
   length as the differential.
+* `TauCeti.Manifold.mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient`: whenever a
+  nonnegative multiple of the negative gradient is nonzero, `f` is differentiable and has
+  strictly negative derivative in that direction.
 * `TauCeti.Manifold.contMDiffAt_mgradient`: the gradient of a function that is `C^{n+1}` at a
   point for a `C^n` metric is `C^n` at that point.
 * `TauCeti.Manifold.contMDiff_mgradient`: the gradient of a `C^{n+1}` function for a `C^n`
@@ -64,8 +68,9 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
   Riemannian gradient section.
 * `TauCeti.Manifold.mgradient_add_eventuallyEq`: the gradient is additive near a point near which
   both functions are differentiable.
-* `TauCeti.Manifold.contMDiff_neg_mgradient`: so is the negative gradient, and
-  `TauCeti.Manifold.contMDiff_neg_mgradient_one` states its `C¹` case for a `C²` function.
+* `TauCeti.Manifold.contMDiff_neg_mgradient`: the negative gradient of a `C^{n+1}` function
+  for a `C^n` metric is `C^n`. For `C²` functions, `ContMDiffAt.neg_mgradient_one`
+  and `TauCeti.Manifold.contMDiff_neg_mgradient_one` give the pointwise and global `C¹` results.
 * `TauCeti.Manifold.eventually_norm_fderiv_comp_extChartAt_symm_le_mul_norm_mgradient`: for a
   continuous metric, the differential of `f` read in a chart is locally bounded by a multiple of
   the length of the gradient. This is how coordinate estimates for `df` become metric estimates.
@@ -156,6 +161,19 @@ differential does not vanish. -/
 theorem mvfderiv_apply_mgradient_pos_iff :
     0 < mvfderiv I f x (mgradient I f x) ↔ mvfderiv I f x ≠ 0 := by
   rw [mvfderiv_apply_mgradient, real_inner_self_pos, Ne, mgradient_eq_zero_iff]
+
+/-- A nonzero, nonnegative multiple `v` of the negative gradient gives strict descent.
+In particular `f` is differentiable at the point, since otherwise its differential would
+vanish there. -/
+theorem mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient {v : TangentSpace I x}
+    (h : ∃ c : ℝ, 0 ≤ c ∧ v = c • -mgradient I f x) (hv : v ≠ 0) :
+    MDifferentiableAt I 𝓘(ℝ) f x ∧ mvfderiv I f x v < 0 := by
+  obtain ⟨c, hc, rfl⟩ := h
+  rw [smul_ne_zero_iff, neg_ne_zero] at hv
+  have hpos := mvfderiv_apply_mgradient_pos_iff.2 (mgradient_eq_zero_iff.not.mp hv.2)
+  refine ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero hpos.ne', ?_⟩
+  rw [map_smul, map_neg, smul_eq_mul, mul_neg, neg_lt_zero]
+  exact mul_pos (lt_of_le_of_ne hc hv.1.symm) hpos
 
 section Comp
 
@@ -496,14 +514,21 @@ theorem contMDiff_neg_mgradient {n : ℕ∞ω} [IsManifold I (n + 1) M]
     ContMDiff I I.tangent n (fun x ↦ (⟨x, -mgradient I f x⟩ : TangentBundle I M)) := by
   simpa only [mgradient_neg] using contMDiff_mgradient (f := -f) hf.neg
 
+/-- At a point where `f` is `C²`, its negative gradient for a `C¹` metric is `C¹`. -/
+theorem _root_.ContMDiffAt.neg_mgradient_one [IsManifold I 2 M]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
+    ContMDiffAt I I.tangent 1 (fun y ↦ (⟨y, (-mgradient I f) y⟩ : TangentBundle I M)) x := by
+  have : IsManifold I (1 + 1) M := by rwa [one_add_one_eq_two]
+  exact ContMDiffAt.neg_section (contMDiffAt_mgradient (n := 1) (by rwa [one_add_one_eq_two]))
+
 /-- `TauCeti.Manifold.contMDiff_neg_mgradient` at `n = 1`, with the smoothness order `1 + 1`
 written as `2`, in the form taken by the integral-curve API. -/
 theorem contMDiff_neg_mgradient_one [IsManifold I 2 M]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
     (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     ContMDiff I I.tangent 1 (fun y ↦ (⟨y, (-mgradient I f) y⟩ : TangentBundle I M)) :=
-  have : IsManifold I (1 + 1) M := by rwa [one_add_one_eq_two]
-  contMDiff_neg_mgradient (n := 1) (by rwa [one_add_one_eq_two])
+  fun x ↦ (hf x).neg_mgradient_one
 
 /-- For a `C^n` Riemannian metric, the inner product of the gradients of two `C^{n+1}`
 functions is `C^n`. -/

@@ -686,6 +686,19 @@ theorem im_coe_addEquiv_of_orbitTorusCover {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} 
   simp [h, mul_assoc]
 
 omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- The cover with periods `e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i` of the orbit torus has the
+real period `q ℓ` and the imaginary period `q n d i = q (a ℓ + n d i) - a (q ℓ)`. -/
+theorem mem_of_orbitTorusCover {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
+    (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) :
+    ((q * ℓ : ℝ) : ℂ) ∈ Λ ∧ ((q * n * d : ℝ) * I : ℂ) ∈ Λ := by
+  refine ⟨by simpa [he₁] using (e (1, 0)).property, ?_⟩
+  have h := Λ.sub_mem (Λ.nsmul_mem (e (0, 1)).property q) (Λ.zsmul_mem (e (1, 0)).property a)
+  rw [nsmul_eq_mul, zsmul_eq_mul, he₁, he₂] at h
+  convert h using 1
+  push_cast
+  ring
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- **The lift of a rotated twist.** On the cover with periods `e (1, 0) = q ℓ` and
 `e (0, 1) = a ℓ + n d i` of the orbit torus, if the real linear form `c` lifts the sign character
 `χ`, then `c - k Im / (2 d)` lifts `χ + k n ι`, where `ι` is the sign character nontrivial on

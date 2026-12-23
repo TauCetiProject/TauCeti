@@ -48,6 +48,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isMorseSmale_of_finrank_eq_one`: on a one-dimensional manifold every adapted pseudo-gradient is
   Morse–Smale.
+* `exists_flow_eq_of_mfderiv_ne_zero_of_finrank_eq_one`: every point where `df` does not vanish
+  lies on a trajectory from a critical point of index `1` to one of index `0`.
 * `eq_or_eq_of_mem_unstableSet_inter_stableSet`: if two different trajectories leaving a critical
   point `p` of index `1` both end at `q`, then `p` and `q` are the only critical points.
 * `exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one`: otherwise there is exactly one
@@ -91,6 +93,36 @@ theorem isMorseSmale_of_finrank_eq_one (hf : IsMorse 𝓘(ℝ, E) f) (hE : finra
     hX.IsMorseSmale :=
   IsMorseSmale.of_manifoldMorseIndex_eq_zero_or_eq_finrank hf fun x _ ↦
     manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f x
+
+/-- **Trajectories through the regular points.** In dimension `1`, every point where `df` does not
+vanish lies on a trajectory from a critical point of index `1` to a critical point of index `0`,
+through a point of its middle-level slice. -/
+theorem exists_flow_eq_of_mfderiv_ne_zero_of_finrank_eq_one (hf : IsMorse 𝓘(ℝ, E) f)
+    (hE : finrank ℝ E = 1) {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x ≠ 0) :
+    ∃ (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
+      (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}),
+      ∃ y ∈ hX.morseTrajectorySlice p.val.val q.val.val, ∃ s, hX.flow s y = x := by
+  obtain ⟨a, ha, hta⟩ := hX.exists_tendsto_atBot x
+  obtain ⟨b, hb, htb⟩ := hX.exists_tendsto_atTop x
+  have hxu : x ∈ hX.flow.unstableSet a := Flow.mem_unstableSet.2 hta
+  have hxs : x ∈ hX.flow.stableSet b := Flow.mem_stableSet.2 htb
+  have hb0 : manifoldMorseIndex 𝓘(ℝ, E) f b = 0 := by
+    by_contra h
+    exact hx (hX.eq_of_mem_stableSet_of_finrank_eq_one hE hb h hxs ▸ hb)
+  have ha1 : manifoldMorseIndex 𝓘(ℝ, E) f a = 1 := by
+    rcases manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one (I := 𝓘(ℝ, E)) (M := M) hE
+      f a with h | h
+    · rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf ha h,
+        mem_singleton_iff] at hxu
+      exact absurd (hxu ▸ ha) hx
+    · rw [h, hE]
+  obtain ⟨s, hs, -⟩ := hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet
+    (ne_of_manifoldMorseIndex_eq_add_one (by rw [ha1, hb0])) ⟨hxu, hxs⟩
+  refine ⟨⟨⟨a, mem_criticalPoints_iff_mfderiv_eq_zero.2 ha⟩, ha1⟩,
+    ⟨⟨b, mem_criticalPoints_iff_mfderiv_eq_zero.2 hb⟩, hb0⟩, hX.flow s x,
+    hX.mem_morseTrajectorySlice.2 ⟨(Flow.apply_mem_unstableSet_iff _ s).2 hxu,
+      (Flow.apply_mem_stableSet_iff _ s).2 hxs, hs⟩, -s, ?_⟩
+  rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
 
 /-- The **other basins** of a pair of critical points `p` and `q`: the union of the unstable
 manifolds of the critical points of index `1` other than `p` and the stable manifolds of the

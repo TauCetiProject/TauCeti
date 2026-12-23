@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Complex.Annulus.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
@@ -31,6 +33,14 @@ Cauchy–Goursat theorem for this rectangle
 (`Complex.integral_boundary_rect_eq_zero_of_continuousOn_of_differentiableOn`): its vertical sides
 give the two circle integrals and its horizontal sides the two edges of the cut.
 
+If `F` is continuous on the closed disc `|z| ≤ r` and holomorphic on the punctured open disc, and
+`Re s > -1`, then both terms at radius `ε` are `O(ε ^ (1 + Re s))`, and letting `ε → 0` collapses
+the circle integral onto the cut:
+
+`∮_{|z| = r} z ^ s F(z) dz = -2 i sin (π s) ∫_0^r t ^ s F(-t) dt`
+
+(`TauCeti.Complex.circleIntegral_cpow_smul_eq_smul_intervalIntegral`).
+
 This is the identity behind Seeley's contour integral `(i / 2π) ∫_Γ λ ^ s (A - λ)⁻¹ dλ` for the
 complex powers of a positive operator `A`: the contour `Γ` runs in along the upper edge of the cut,
 around a circle of radius `r` and out along the lower edge, and the identity shows that the
@@ -44,7 +54,7 @@ integral does not depend on `r` and collapses onto the cut as `r → 0`.
 
 public section
 
-open Complex Set Metric MeasureTheory intervalIntegral
+open Complex Set Metric MeasureTheory intervalIntegral Filter Topology
 open scoped Real Interval
 
 namespace TauCeti.Complex
@@ -146,5 +156,93 @@ theorem circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul {F : ℂ → E}
     linear_combination I * two_sin (π * s) + (exp (-(π * s) * I) - exp (π * s * I)) * I_sq
   rw [← hsin, sub_smul]
   linear_combination (norm := module) hrect
+
+/-- If `‖F‖ ≤ C` on the closed disc `|z| ≤ ε` and `-1 < Re s`, then the circle integral of
+`z ^ s F(z)` over `|z| = ε` and the integral of `t ^ s F(-t)` over `[0, ε]` are both
+`O(ε ^ (1 + Re s))`, since `‖z ^ s‖ ≤ ε ^ Re s e^{π |Im s|}` on the circle. -/
+private theorem norm_circleIntegral_cpow_smul_sub_smul_intervalIntegral_le {F : ℂ → E} {C ε : ℝ}
+    (hε : 0 < ε) (hC : ∀ z ∈ closedBall (0 : ℂ) ε, ‖F z‖ ≤ C) {s : ℂ} (hs : -1 < s.re) (k : ℂ) :
+    ‖(∮ z in C(0, ε), z ^ s • F z) - k • ∫ t in 0..ε, (t : ℂ) ^ s • F (-t)‖ ≤
+      (2 * π * Real.exp (π * |s.im|) * C + ‖k‖ * C / (1 + s.re)) * ε ^ (1 + s.re) := by
+  have hcirc : ‖∮ z in C(0, ε), z ^ s • F z‖ ≤
+      2 * π * ε * (ε ^ s.re * Real.exp (π * |s.im|) * C) := by
+    refine circleIntegral.norm_integral_le_of_norm_le_const hε.le fun z hz ↦ ?_
+    have hz' : ‖z‖ = ε := mem_sphere_zero_iff_norm.1 hz
+    have hpow : ‖z ^ s‖ ≤ ε ^ s.re * Real.exp (π * |s.im|) := hz' ▸ norm_cpow_le_mul_exp z s
+    rw [norm_smul]
+    exact mul_le_mul hpow (hC z (mem_closedBall_zero_iff.2 hz'.le)) (norm_nonneg _)
+      (mul_nonneg (Real.rpow_nonneg hε.le _) (Real.exp_pos _).le)
+  have hray : ‖∫ t in 0..ε, (t : ℂ) ^ s • F (-t)‖ ≤ C * (ε ^ (1 + s.re) / (1 + s.re)) := by
+    refine (intervalIntegral.norm_integral_le_of_norm_le (g := fun t ↦ C * t ^ s.re) hε.le
+      (Eventually.of_forall fun t ht ↦ ?_)
+      ((intervalIntegral.intervalIntegrable_rpow' hs).const_mul C)).trans_eq ?_
+    · rw [norm_smul, norm_cpow_eq_rpow_re_of_pos ht.1, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hC _ (by simpa [abs_of_pos ht.1] using ht.2))
+        (Real.rpow_nonneg ht.1.le _)
+    · rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inl hs),
+        Real.zero_rpow (by linarith), sub_zero, add_comm]
+  have hε1 : ε * ε ^ s.re = ε ^ (1 + s.re) := by
+    rw [Real.rpow_add hε, Real.rpow_one]
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_smul]
+  calc _ ≤ 2 * π * ε * (ε ^ s.re * Real.exp (π * |s.im|) * C) +
+        ‖k‖ * (C * (ε ^ (1 + s.re) / (1 + s.re))) := by gcongr
+    _ = _ := by
+      rw [← hε1]
+      field_simp
+
+/-- **The circle integral collapsed onto the cut.** Let `0 ≤ r`, let `F` be continuous on the
+closed disc `|z| ≤ r` and holomorphic on the punctured open disc, and let `-1 < Re s`. Then, with
+the principal branch of `z ^ s`,
+
+`∮_{|z| = r} z ^ s F(z) dz = -2 i sin (π s) ∫_0^r t ^ s F(-t) dt`.
+
+This is the limit `ε → 0` of
+`TauCeti.Complex.circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul`: the circle integral over
+`|z| = ε` is `O(ε ^ (1 + Re s))`, and so is the part of the cut integral over `[0, ε]`. -/
+theorem circleIntegral_cpow_smul_eq_smul_intervalIntegral {F : ℂ → E} {r : ℝ} (hr : 0 ≤ r)
+    (hFc : ContinuousOn F (closedBall 0 r)) (hFd : DifferentiableOn ℂ F (ball 0 r \ {0}))
+    {s : ℂ} (hs : -1 < s.re) :
+    (∮ z in C(0, r), z ^ s • F z) = (-2 * I * sin (π * s)) • ∫ t in 0..r, (t : ℂ) ^ s • F (-t) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp
+  set k : ℂ := -2 * I * sin (π * s)
+  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : ℂ) r).exists_bound_of_continuousOn hFc
+  have hint {a b : ℝ} (hab : [[a, b]] ⊆ [[0, r]]) :
+      IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ s • F (-t)) volume a b := by
+    refine (intervalIntegrable_cpow' hs).smul_continuousOn
+      (hFc.comp continuous_ofReal.neg.continuousOn fun t ht ↦ ?_)
+    have ht := hab ht
+    rw [uIcc_of_le hr.le] at ht
+    simpa [abs_of_nonneg ht.1] using ht.2
+  -- For `0 < ε ≤ r` the difference of the two sides is the same expression at radius `ε`.
+  have hdiff {ε : ℝ} (hε : ε ∈ Ioc 0 r) :
+      (∮ z in C(0, r), z ^ s • F z) - k • ∫ t in 0..r, (t : ℂ) ^ s • F (-t) =
+        (∮ z in C(0, ε), z ^ s • F z) - k • ∫ t in 0..ε, (t : ℂ) ^ s • F (-t) := by
+    have hcut := circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul hε.1 hε.2
+      (hFc.mono sdiff_subset) (hFd.mono (sdiff_subset_sdiff_right fun z hz ↦ by
+        simp only [mem_singleton_iff] at hz
+        simp [hz, hε.1.le])) s
+    have hεr : ε ∈ [[0, r]] := by
+      rw [uIcc_of_le hr.le]
+      exact ⟨hε.1.le, hε.2⟩
+    rw [← intervalIntegral.integral_add_adjacent_intervals
+      (hint (uIcc_subset_uIcc left_mem_uIcc hεr)) (hint (uIcc_subset_uIcc hεr right_mem_uIcc)),
+      smul_add]
+    linear_combination (norm := module) hcut
+  -- That expression is `O(ε ^ (1 + Re s))`, so the difference, which does not depend on `ε`,
+  -- vanishes.
+  have hlim : Tendsto (fun ε : ℝ ↦
+      (2 * π * Real.exp (π * |s.im|) * C + ‖k‖ * C / (1 + s.re)) * ε ^ (1 + s.re))
+      (𝓝[>] 0) (𝓝 0) := by
+    have := ((Real.continuousAt_rpow_const 0 (1 + s.re) (Or.inr (by linarith))).const_mul
+      (2 * π * Real.exp (π * |s.im|) * C + ‖k‖ * C / (1 + s.re))).tendsto
+    rw [Real.zero_rpow (by linarith), mul_zero] at this
+    exact tendsto_nhdsWithin_of_tendsto_nhds this
+  refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto hlim
+    (eventually_of_mem (Ioc_mem_nhdsGT hr) fun ε hε ↦ ?_)))
+  rw [hdiff hε]
+  exact norm_circleIntegral_cpow_smul_sub_smul_intervalIntegral_le hε.1
+    (fun z hz ↦ hC z (closedBall_subset_closedBall hε.2 hz)) hs k
 
 end TauCeti.Complex

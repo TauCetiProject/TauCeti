@@ -33,7 +33,8 @@ self-intersection `±1` for every orientation of `CP²`
 positivity of intersections, the intersection numbers of a line `L` with the embedded curves other
 than `L` have one sign, and bound the number of points they share with `L`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.`
-`exists_forall_ncard_range_inter_range_le_mul_intersectionForm_homologyClass`). For a
+`exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homologyClass_self_eq_mul`).
+For a
 configuration in the line class whose components all differ from `L`, these intersection numbers
 add up to the self-intersection of the line class, so the components meet `L` in at most one point
 altogether. Hence, if the components of a configuration in the line class pass through two
@@ -206,8 +207,8 @@ private theorem sum_mul_ncard_inter_le_one (hA : Injective A) (hB : Injective B)
     ∑ T ∈ l.support, (l T : ℤ) * (range (line B hB) ∩ T).ncard ≤ 1 := by
   obtain ⟨o⟩ := nonempty_homologicalOrientation 2
   have hE : finrank ℝ (Fin 2 → ℂ) = 4 := by rw [finrank_real_of_complex, Module.finrank_fin_fun]
-  obtain ⟨ε, hε, hD⟩ :=
-    (lineCurve B hB).exists_forall_ncard_range_inter_range_le_mul_intersectionForm_homologyClass
+  obtain ⟨ε, hε, hD, -⟩ := (lineCurve B hB)
+    |>.exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homologyClass_self_eq_mul
       o hE
   obtain ⟨hsupp, -, -⟩ := mem_embeddedCurveConfigurations.1 hl
   set Q := o.intersectionForm hE rfl (lineCurve B hB).homologyClass
