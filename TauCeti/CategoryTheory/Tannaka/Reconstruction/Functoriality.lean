@@ -26,16 +26,16 @@ The map is `TauCeti.Tannaka.bialgHomOfFunctor` of the functor `E⁻¹ ⋙ U ⋙ 
 comodules, where `E` and `E'` are the reconstruction equivalences. It is determined by its values
 on matrix coefficients: the coefficient of `ω X` at `x` and `φ` goes to the coefficient of
 `ω' (U X)` at the vector and the functional that correspond to them under `α`. This gives its
-independence of the choice of `E⁻¹`, its invariance under natural isomorphisms of `U`, and its
-identity and composition laws. It also gives the criterion of Deligne and Milne for
-`Spec B' → Spec B` to be a closed immersion: every object of `D` is a subquotient of an object
-`U X`.
+independence of the choice of `E⁻¹`, its invariance under natural isomorphisms of `U` that are
+compatible with the comparisons of fibre functors, and its identity and composition laws. It also
+gives the criterion of Deligne and Milne for `Spec B' → Spec B` to be a closed immersion: every
+object of `D` is a subquotient of an object `U X`.
 
 ## Main definitions
 
 * `CategoryTheory.Functor.reconstructionBialgHom`: the map of Hopf algebras induced by `U` and `α`.
 * `CategoryTheory.Functor.compToReconstructionComoduleIso`: `U` corresponds to corestriction along
-  this map, by an isomorphism whose components are those of `α`.
+  this map, by an isomorphism whose components are those of `α`. It is monoidal, by an instance.
 
 ## Main results
 
@@ -44,12 +44,13 @@ identity and composition laws. It also gives the criterion of Deligne and Milne 
   characterizes the map.
 * `CategoryTheory.Functor.reconstructionBialgHom_eq_bialgHomOfFunctor`: the map is
   `TauCeti.Tannaka.bialgHomOfFunctor` of any functor between finite comodules that corresponds
-  to `U`, so it does not depend on the inverse of the reconstruction equivalence.
+  to `U` compatibly with the comparisons of fibre functors, so it does not depend on the inverse of
+  the reconstruction equivalence.
 * `CategoryTheory.Functor.reconstructionBialgHom_congr`: invariance under natural transformations
   of `U` that are compatible with the comparisons of fibre functors.
 * `CategoryTheory.Functor.reconstructionBialgHom_id` and
   `CategoryTheory.Functor.reconstructionBialgHom_comp`: the identity and composition laws.
-* `CategoryTheory.Functor.surjective_reconstructionBialgHom_iff` and
+* `CategoryTheory.Functor.reconstructionBialgHom_surjective_iff` and
   `CategoryTheory.Functor.isClosedImmersion_hopfSpec_map_reconstructionBialgHom_iff`: the
   criterion for a closed immersion.
 
@@ -171,6 +172,21 @@ noncomputable def compToReconstructionComoduleIso :
       FGComoduleCat.corestrict (ω.reconstructionBialgHom U α).toCoalgHom :=
   Iso.isoInverseComp (G := ω.reconstructionEquivalence.symm) (Tannaka.fiberIsoCorestrict _ _)
 
+/-- `U` corresponds to corestriction along `ω.reconstructionBialgHom U α` as a monoidal functor. -/
+instance isMonoidal_compToReconstructionComoduleIso_hom :
+    NatTrans.IsMonoidal (ω.compToReconstructionComoduleIso U α).hom := by
+  -- The functor of `ω.reconstructionEquivalence.symm` is `ω.reconstructionEquivalence.inverse`, and
+  -- its inverse is `ω.toReconstructionComodule`.
+  let i : ω.reconstructionEquivalence.symm.functor ⋙ U ⋙ ω'.toReconstructionComodule ≅
+      FGComoduleCat.corestrict (ω.reconstructionBialgHom U α).toCoalgHom :=
+    Tannaka.fiberIsoCorestrict _ (ω.comoduleFiberIso U α)
+  have : NatTrans.IsMonoidal i.hom :=
+    Tannaka.isMonoidal_fiberIsoCorestrict_hom _ (ω.comoduleFiberIso U α)
+  have h : NatTrans.IsMonoidal (Iso.isoInverseComp i).hom := by
+    unfold Iso.isoInverseComp
+    infer_instance
+  exact h
+
 /-- On underlying vector spaces, the components of `compToReconstructionComoduleIso` are those of
 `α`. -/
 @[simp]
@@ -287,7 +303,8 @@ theorem reconstructionBialgHom_congr {U' : C ⥤ D} [U'.LaxMonoidal] {α' : U' �
   exact (Comodule.matrixCoefficient_map (ω'.toReconstructionComodule.map (i.app X)).hom
     (φ ∘ₗ (α'.hom.app X).hom) ((α.inv.app X).hom x)).symm
 
-/-- The identity functor induces the identity map. -/
+/-- The identity functor, with the canonical comparison `ω.leftUnitor` of fibre functors, induces
+the identity map. -/
 @[simp]
 theorem reconstructionBialgHom_id :
     ω.reconstructionBialgHom (𝟭 C) ω.leftUnitor = BialgHom.id K ω.ReconstructionCoalgebra :=
@@ -322,7 +339,7 @@ end Comp
 
 /-- **The criterion for surjectivity.** The map of Hopf algebras induced by `U` is surjective
 exactly when every object of `D` is a subquotient of `U X` for some object `X` of `C`. -/
-theorem surjective_reconstructionBialgHom_iff :
+theorem reconstructionBialgHom_surjective_iff :
     Function.Surjective (ω.reconstructionBialgHom U α) ↔
       ∀ Y : D, ∃ (X : C) (Z : D) (i : Z ⟶ U.obj X) (p : Z ⟶ Y), Mono i ∧ Epi p := by
   refine (CoalgHom.surjective_iff_forall_exists_mono_epi.{u, u, u, u}
@@ -356,6 +373,6 @@ theorem isClosedImmersion_hopfSpec_map_reconstructionBialgHom_iff :
       (CommHopfAlgCat.ofHom (ω.reconstructionBialgHom U α)).op).hom.hom.left ↔
       ∀ Y : D, ∃ (X : C) (Z : D) (i : Z ⟶ U.obj X) (p : Z ⟶ Y), Mono i ∧ Epi p :=
   (TauCeti.CommHopfAlgCat.isClosedImmersion_hopfSpec_map_iff _).trans
-    (ω.surjective_reconstructionBialgHom_iff U α)
+    (ω.reconstructionBialgHom_surjective_iff U α)
 
 end CategoryTheory.Functor

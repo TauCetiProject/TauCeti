@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Evaluation
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.CategoryTheory.Monoidal.Whiskering
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -43,9 +43,9 @@ along `U` therefore becomes a natural map of group-valued points functors `G₂ 
 (`tensorAutRestrict_fgPointTensorIso`). Equivalently, `bialgHomOfFunctor U e` is the unique
 bialgebra morphism `φ` for which every comparison `e_M` is a comodule map from `U M` to `M` with
 coaction pushed forward along `φ` (`eq_bialgHomOfFunctor_iff`); bundled, the comparisons form a
-natural isomorphism from `U` to corestriction along `φ` (`fiberIsoCorestrict`). The identity
-functor gives the identity, and composing functors composes the coordinate maps in the same order
-(`bialgHomOfFunctor_comp`), while the maps of points compose in the opposite order
+monoidal natural isomorphism from `U` to corestriction along `φ` (`fiberIsoCorestrict`). The
+identity functor gives the identity, and composing functors composes the coordinate maps in the
+same order (`bialgHomOfFunctor_comp`), while the maps of points compose in the opposite order
 (`tensorAutRestrict_comp`, `pointsMapOfFunctor_comp`).
 
 ## Main declarations
@@ -63,10 +63,10 @@ functor gives the identity, and composing functors composes the coordinate maps 
   `TauCeti.Tannaka.mapDomain_bialgHomOfFunctor`: on points it is restriction along `U`.
 * `TauCeti.Tannaka.eq_bialgHomOfFunctor_iff`: its characterization by the coactions.
 * `TauCeti.Tannaka.bialgHomOfFunctor_matrixCoefficient`: its value on matrix coefficients.
-* `TauCeti.Tannaka.bialgHomOfFunctor_congr`: it only depends on `U` and `e` up to natural
-  isomorphism.
+* `TauCeti.Tannaka.bialgHomOfFunctor_congr`: it does not change under natural transformations of
+  `U` that are compatible with the fibre comparisons.
 * `TauCeti.Tannaka.fiberIsoCorestrict`: the fibre comparisons as a natural isomorphism from `U`
-  to corestriction along `bialgHomOfFunctor U e`.
+  to corestriction along `bialgHomOfFunctor U e`, which is monoidal by an instance.
 * `TauCeti.Tannaka.bialgHomOfFunctor_id` and `TauCeti.Tannaka.bialgHomOfFunctor_comp`: its
   identity and composition laws.
 
@@ -546,6 +546,15 @@ theorem fiberIsoCorestrict_hom_app_toLinearMap (M : FGComoduleCat.{u, u, u} k H�
     ((fiberIsoCorestrict U e).hom.app M).hom.toLinearMap = (fiberLinearEquiv U e M).toLinearMap :=
   (rfl)
 
+/-- The fibre comparisons are compatible with tensor products: `fiberIsoCorestrict U e` is an
+isomorphism of monoidal functors. -/
+instance isMonoidal_fiberIsoCorestrict_hom : NatTrans.IsMonoidal (fiberIsoCorestrict U e).hom :=
+  .of_tensor _ fun M N => FGComoduleCat.hom_ext_toLinearMap <| by
+    simp only [FGComoduleCat.toLinearMap_comp, FGComoduleCat.corestrict_μ_toLinearMap,
+      FGComoduleCat.tensorHom_toLinearMap, fiberIsoCorestrict_hom_app_toLinearMap]
+    -- The tensorator of corestriction is the identity on the underlying tensor product.
+    exact fiberLinearEquiv_comp_μ U e M N
+
 /-- **The value on coefficients.** `bialgHomOfFunctor U e` sends the coefficient of `M` at `m` and
 `φ` to the coefficient of `U M` at the corresponding vector and functional under the fibre
 comparison `e_M : U M ≃ M`. -/
@@ -557,8 +566,9 @@ theorem bialgHomOfFunctor_matrixCoefficient (M : FGComoduleCat.{u, u, u} k H₁)
         ((fiberLinearEquiv U e M).symm m) := by
   obtain ⟨x, rfl⟩ := (fiberLinearEquiv U e M).surjective m
   rw [LinearEquiv.symm_apply_apply]
-  exact ((bialgHomOfFunctor U e).toCoalgHom.matrixCoefficient_corestrict φ _).symm.trans
-    (Comodule.matrixCoefficient_map ((fiberIsoCorestrict U e).hom.app M).hom φ x)
+  have h := Comodule.matrixCoefficient_map ((fiberIsoCorestrict U e).hom.app M).hom φ x
+  rw [fiberIsoCorestrict_hom_app_toLinearMap] at h
+  exact ((bialgHomOfFunctor U e).toCoalgHom.matrixCoefficient_corestrict φ _).symm.trans h
 
 variable {U e} in
 /-- `bialgHomOfFunctor` has the same value on two functors related by a natural transformation
@@ -571,13 +581,11 @@ theorem bialgHomOfFunctor_congr {U' : FGComoduleCat.{u, u, u} k H₁ ⥤ FGComod
     bialgHomOfFunctor U e = bialgHomOfFunctor U' e' := by
   refine ((eq_bialgHomOfFunctor_iff U e _).2 fun M x => ?_).symm
   have hM : (fiberLinearEquiv U' e' M).toLinearMap ∘ₗ (i.app M).hom.toLinearMap =
-      (fiberLinearEquiv U e M).toLinearMap :=
-    congrArg SemimoduleCat.Hom.hom (NatTrans.congr_app h M)
-  have hx := LinearMap.congr_fun hM x
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap] at hx
-  rw [← hM, LinearMap.rTensor_comp, LinearMap.comp_apply, ← hx,
-    ← rTensor_coact_fiberLinearEquiv U' e' M]
-  exact congrArg _ (LinearMap.congr_fun (i.app M).hom.map_coact x)
+      (fiberLinearEquiv U e M).toLinearMap := by
+    simpa [fiberLinearEquiv_toLinearMap] using
+      congrArg SemimoduleCat.Hom.hom (NatTrans.congr_app h M)
+  rw [← LinearEquiv.coe_toLinearMap, ← hM]
+  exact (i.app M ≫ (fiberIsoCorestrict U' e').hom.app M).hom.map_coact_apply x
 
 /-- Restriction along the identity functor is the identity map of points. -/
 @[simp]
