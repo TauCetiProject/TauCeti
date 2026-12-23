@@ -22,7 +22,10 @@ import TauCeti.Data.Nat.Sqrt
 For a natural number `n`, the family `TauCeti.arithProg n` of arithmetic progressions in
 `{0, ..., n - 1}` is indexed by triples `(a, d, ℓ)` with `a < n`, `d < n` and `ℓ ≤ n`: the set of
 the triple is the set of points `x < n` of the form `a + k * d` with `k < ℓ`. With `d = 0` the set
-of a triple is a single point or empty. For `n = 0` the index type is empty.
+of a triple is a single point or empty. For `n = 0` the index type is empty. For `n ≠ 0` the
+sets of the family are exactly the arithmetic progressions contained in `{0, ..., n - 1}`: a
+progression there with positive difference and at least two terms has difference below `n` and at
+most `n` terms, and one with difference `0` and at least one term is a single point.
 
 Roth's theorem gives a lower bound of order `n ^ (1 / 4)` for the discrepancy of this family; this
 file proves it with the constant `1 / 8`. Fix a
@@ -48,6 +51,14 @@ terms is at most `2 n (4 L - 1)`, so for `0 < n` some set has imbalance at least
 * `TauCeti.image_val_arithProg_of_pos` gives the exact cutoff for a positive step.
 * `TauCeti.mem_range_arithProg_iff` characterizes the sets in the family as progressions
   of positive step and length equal to the cardinality of the set when `0 < n`.
+* `TauCeti.map_valEmbedding_arithProg`: when all its terms are below `n`, a triple `(a, d, ℓ)`
+  gives the progression `a + k * d`, `k < ℓ`.
+* `TauCeti.exists_le_map_valEmbedding_arithProg_eq_image`: every set of the family is an
+  arithmetic progression with the start and difference of its triple.
+* `TauCeti.exists_map_valEmbedding_arithProg_eq_image`: for `n ≠ 0`, every arithmetic progression
+  contained in `{0, ..., n - 1}` is a set of the family.
+* `TauCeti.mem_range_arithProg_iff_exists_map_valEmbedding`: for `n ≠ 0`, the sets of the
+  family are exactly the arithmetic progressions contained in `{0, ..., n - 1}`.
 * `TauCeti.sum_arithProg_eq_sum_range`: for a positive difference, the sum over the progression
   of `(a, d, ℓ)` is a sum over `k < ℓ`.
 * `TauCeti.one_le_setSystemDisc_arithProg`: for `0 < n` the discrepancy of the family is at
@@ -172,6 +183,84 @@ theorem mem_range_arithProg_iff {n : ℕ} {s : Finset (Fin n)} :
     ext x
     rw [mem_arithProg, ← Fin.val_injective.mem_finset_image, hs]
     simp [eq_comm]
+/-- If all the terms `a + k * d` with `k < ℓ` of the triple `p = (a, d, ℓ)` are below `n`, then
+the values of the points of the progression of `p` are exactly these terms. -/
+theorem map_valEmbedding_arithProg {n : ℕ} (p : Fin n × Fin n × Fin (n + 1))
+    (h : ∀ k < (p.2.2 : ℕ), (p.1 : ℕ) + k * p.2.1 < n) :
+    (arithProg n p).map Fin.valEmbedding =
+      (range p.2.2).image fun k ↦ (p.1 : ℕ) + k * p.2.1 := by
+  ext y
+  simp only [mem_map, mem_arithProg, Fin.valEmbedding_apply, mem_image, mem_range]
+  constructor
+  · rintro ⟨x, ⟨k, hk, hx⟩, rfl⟩
+    exact ⟨k, hk, hx.symm⟩
+  · rintro ⟨k, hk, rfl⟩
+    exact ⟨⟨_, h k hk⟩, ⟨k, hk, rfl⟩, rfl⟩
+
+/-- Every set of `arithProg n` is an arithmetic progression: for the triple `p = (a, d, ℓ)`, the
+values of its points are the terms `a + k * d` with `k < m`, for some `m ≤ ℓ`. -/
+theorem exists_le_map_valEmbedding_arithProg_eq_image {n : ℕ} (p : Fin n × Fin n × Fin (n + 1)) :
+    ∃ m ≤ (p.2.2 : ℕ), (arithProg n p).map Fin.valEmbedding =
+      (range m).image fun k ↦ (p.1 : ℕ) + k * p.2.1 := by
+  classical
+  -- The terms below `n` with index below `ℓ` form an initial segment, of length `m`.
+  let P : ℕ → Prop := fun k ↦ k < p.2.2 ∧ (p.1 : ℕ) + k * p.2.1 < n
+  have hP : ∀ {j k}, j ≤ k → P k → P j := fun hjk hk ↦
+    ⟨hjk.trans_lt hk.1, lt_of_le_of_lt (by gcongr) hk.2⟩
+  have hex : ∃ k, ¬P k := ⟨p.2.2, fun h ↦ lt_irrefl _ h.1⟩
+  have hlt : ∀ k, k < Nat.find hex ↔ P k := fun k ↦ by
+    rw [Nat.lt_find_iff]
+    exact ⟨fun h ↦ not_not.1 (h k le_rfl), fun h j hj ↦ not_not.2 (hP hj h)⟩
+  refine ⟨Nat.find hex, Nat.find_min' hex fun h ↦ lt_irrefl _ h.1, ?_⟩
+  ext y
+  simp only [mem_map, mem_arithProg, Fin.valEmbedding_apply, mem_image, mem_range, hlt]
+  constructor
+  · rintro ⟨x, ⟨k, hk, hx⟩, rfl⟩
+    exact ⟨k, ⟨hk, hx ▸ x.isLt⟩, hx.symm⟩
+  · rintro ⟨k, hk, rfl⟩
+    exact ⟨⟨_, hk.2⟩, ⟨k, hk.1, rfl⟩, rfl⟩
+
+/-- Every arithmetic progression contained in `{0, ..., n - 1}` is a set of `arithProg n`: if all
+the terms `a + k * d` with `k < m` are below `n`, they are the values of the points of a set of
+the family. For `n = 0` the family is empty, so `n ≠ 0` is assumed. -/
+theorem exists_map_valEmbedding_arithProg_eq_image {n : ℕ} [NeZero n] {a d m : ℕ}
+    (h : ∀ k < m, a + k * d < n) :
+    ∃ p, (arithProg n p).map Fin.valEmbedding = (range m).image fun k ↦ a + k * d := by
+  rcases m with _ | _ | m
+  · exact ⟨(0, 0, 0), by simp⟩
+  · -- One term: the progression of difference `0` with one term.
+    refine ⟨(⟨a, by simpa using h 0 one_pos⟩, 0, 1), ?_⟩
+    rw [arithProg_length_one]
+    simp
+  · -- At least two terms: the start, the difference and the length are all at most `n`.
+    have h1 := h 1 (by omega)
+    have hm := h (m + 1) (by omega)
+    rcases Nat.eq_zero_or_pos d with rfl | hd
+    · refine ⟨(⟨a, by simpa using h1⟩, 0, 1), ?_⟩
+      simp only [mul_zero, add_zero]
+      rw [arithProg_length_one, image_const nonempty_range_add_one]
+      simp
+    have hmn : m + 2 < n + 1 := by nlinarith
+    exact ⟨(⟨a, by omega⟩, ⟨d, by omega⟩, ⟨m + 2, hmn⟩),
+      map_valEmbedding_arithProg _ fun k hk ↦ h k hk⟩
+
+/-- The sets of `arithProg n`, for `n ≠ 0`, are exactly the arithmetic progressions contained in
+`{0, ..., n - 1}`: the sets whose points have as values the terms `a + k * d` with `k < m`, for
+some natural numbers `a`, `d` and `m`. -/
+theorem mem_range_arithProg_iff_exists_map_valEmbedding {n : ℕ} [NeZero n]
+    {s : Finset (Fin n)} :
+    s ∈ Set.range (arithProg n) ↔
+      ∃ a d m : ℕ, s.map Fin.valEmbedding = (range m).image fun k ↦ a + k * d := by
+  constructor
+  · rintro ⟨p, rfl⟩
+    obtain ⟨m, -, hm⟩ := exists_le_map_valEmbedding_arithProg_eq_image p
+    exact ⟨_, _, m, hm⟩
+  · rintro ⟨a, d, m, hs⟩
+    have h : ∀ k < m, a + k * d < n := fun k hk ↦ by
+      obtain ⟨x, -, hx⟩ := mem_map.1 (hs ▸ mem_image_of_mem (fun k ↦ a + k * d) (mem_range.2 hk))
+      exact hx ▸ x.isLt
+    obtain ⟨p, hp⟩ := exists_map_valEmbedding_arithProg_eq_image h
+    exact ⟨p, map_injective Fin.valEmbedding (hp.trans hs.symm)⟩
 
 /-- For `0 < n`, the discrepancy of the arithmetic progressions in `{0, ..., n - 1}` is at least
 `1`: every colouring has imbalance `1` on a single point. -/

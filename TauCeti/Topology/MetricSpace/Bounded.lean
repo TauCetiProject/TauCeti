@@ -30,6 +30,9 @@ A nonempty compact set attains its diameter at some pair of its points
 In a proper space the frontier of a bounded set is compact
 (`Bornology.IsBounded.isCompact_frontier`), as a closed subset of its compact closure.
 
+Two functions with bounded ranges are at finite uniform distance
+(`Bornology.IsBounded.iSup_edist_ne_top`).
+
 The distances from a point to the points of a bounded set `S` are bounded above
 (`Bornology.IsBounded.bddAbove_range_dist`), and when `S` is also nonempty its *circumradius*
 `x ↦ ⨆ a : S, dist x a` is `1`-Lipschitz (`Bornology.IsBounded.lipschitzWith_iSup_dist`).
@@ -118,6 +121,13 @@ theorem IsCompact.exists_mem_diam_eq_dist {X : Type*} [PseudoMetricSpace X] {s :
 theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
     {s : Set X} (hs : Bornology.IsBounded s) : IsCompact (frontier s) :=
   hs.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
+
+/-- Two functions with bounded ranges are at finite uniform distance. -/
+theorem Bornology.IsBounded.iSup_edist_ne_top {X : Type*} [PseudoMetricSpace X] {ι : Sort*}
+    {f g : ι → X} (hf : Bornology.IsBounded (Set.range f))
+    (hg : Bornology.IsBounded (Set.range g)) : ⨆ i, edist (f i) (g i) ≠ ⊤ :=
+  ne_top_of_le_ne_top (hf.union hg).ediam_ne_top (iSup_le fun i ↦
+    Metric.edist_le_ediam_of_mem (Or.inl (Set.mem_range_self i)) (Or.inr (Set.mem_range_self i)))
 
 /-- The distances from a point to the points of a bounded set are bounded above. -/
 theorem Bornology.IsBounded.bddAbove_range_dist {X : Type*} [PseudoMetricSpace X] {S : Set X}
