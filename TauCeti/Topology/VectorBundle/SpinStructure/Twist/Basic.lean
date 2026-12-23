@@ -56,6 +56,8 @@ and each half-spinor bundle is that of `s` tensored with `E`
 ## Main definitions
 
 * `TauCeti.SpinCStructure.twist`: the twist of a `Spinᶜ` structure by a principal `U(1)`-bundle.
+* `TauCeti.SpinCStructure.twistEquiv`: twists of equivalent `Spinᶜ` structures by equivalent bundles
+  are equivalent.
 * `TauCeti.SpinCStructure.twistTrivialEquiv`: the twist by the trivial bundle is equivalent to
   the `Spinᶜ` structure.
 * `TauCeti.SpinCStructure.twistTwistTensorEquiv`: `(s.twist L).twist L' ≃ s.twist (L ⊗ L')`.
@@ -111,6 +113,15 @@ variable {L} (s : SpinCStructure F V n)
 theorem fiberOrientation_twist (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
     (s.twist L).fiberOrientation o x = s.fiberOrientation o x :=
   OrthonormalFrameLift.fiberOrientation_twist s _ _ _ _ _ det_toSpecialOrthogonal_pos o x
+
+/-- **Twisting is functorial**: equivalences `s ≃ t` of `Spinᶜ` structures and `L ≃ L'` of principal
+`U(1)`-bundles induce an equivalence of twists, by `[(p, l), a] ↦ [(φ p, ψ l), a]`
+(`TauCeti.OrthonormalFrameLift.twistEquiv`). -/
+noncomputable abbrev twistEquiv {s t : SpinCStructure F V n} (φ : s.Equiv t) {L' : X → Type}
+    [TopologicalSpace (TotalSpace Circle L')] [∀ x, TopologicalSpace (L' x)] [FiberBundle Circle L']
+    [∀ x, MulAction Circleᵐᵒᵖ (L' x)] [PrincipalBundle Circle L']
+    (ψ : PrincipalBundle.Equiv Circle L L') : (s.twist L).Equiv (t.twist L') :=
+  OrthonormalFrameLift.twistEquiv _ _ _ _ _ φ ψ
 
 /-- **Twisting by the trivial bundle changes nothing**: the twist of a `Spinᶜ` structure `s` by
 the trivial principal `U(1)`-bundle is equivalent to `s`, by `[(p, w), a] ↦ p • [1, w] a`

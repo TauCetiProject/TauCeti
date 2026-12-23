@@ -96,7 +96,7 @@ theorem adjointWeightSpace_baseChange (π : H →ₐc[R] MonoidAlgebra R M)
   have hcomap := DiagonalizableGroup.weightSpace_eq_comap_of_injective πS.toCoalgHom e
     (cotangentDualBaseChangeEquiv R S H).injective α
   rw [DiagonalizableGroup.weightSpace_baseChange (Module.Dual R (Bialgebra.CotangentSpace R H))
-    π.toCoalgHom πS.toCoalgHom hπ α] at hcomap
+    π.toCoalgHom πS.toCoalgHom (by simp [hπ, Algebra.ofId_apply]) α] at hcomap
   rw [adjointWeightSpace_eq_weightSpace, adjointWeightSpace_eq_weightSpace, hcomap]
   exact (Submodule.map_comap_eq_of_surjective (cotangentDualBaseChangeEquiv R S H).surjective
     _).symm

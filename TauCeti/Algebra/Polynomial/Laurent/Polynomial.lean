@@ -36,6 +36,8 @@ of `T⁻¹`.
   `Polynomial.toLaurent` iff its negative coefficients vanish.
 * `TauCeti.exists_algHom_toLaurent_comp_eq_iff`: the same criterion for a Laurent-valued
   algebra homomorphism to factor through `Polynomial.toLaurentAlg`.
+* `AlgHom.polynomialSubalgebra`: the subalgebra on which a Laurent-valued algebra homomorphism
+  takes polynomial values, with `AlgHom.mem_polynomialSubalgebra`.
 * `LaurentPolynomial.isScalarTower_polynomial`: the scalar tower `R → R[X] → R[T;T⁻¹]` along
   `Polynomial.toLaurent`.
 * `LaurentPolynomial.faithfulSMul_polynomial`: polynomials act faithfully on Laurent
@@ -44,6 +46,10 @@ of `T⁻¹`.
   multiplication.
 * `LaurentPolynomial.invert_toLaurent_expand`: inverting the variable in `p(T ^ k)` gives
   `T ^ (-k N)` times the reflection of `p` at `T ^ k`.
+* `LaurentPolynomial.toLaurent_reflect`: the reflection of `p` at a bound `N` on its degree is
+  `T ^ N p(T⁻¹)`.
+* `Polynomial.toLaurent_expand_X_pow_mul`: under `X ↦ T ^ k`, multiplication by `X ^ n`
+  becomes multiplication by `T (k n)`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
@@ -97,6 +103,20 @@ theorem exists_algHom_toLaurent_comp_eq_iff {f : H →ₐ[R] LaurentPolynomial A
       exists_toLaurent_eq_iff.mpr (hf h))
     exact ⟨F, AlgHom.ext fun h ↦ congrArg Subtype.val (e.apply_symm_apply _)⟩
 
+/-- The subalgebra of elements at which a Laurent-valued algebra homomorphism takes polynomial
+values. -/
+noncomputable def _root_.AlgHom.polynomialSubalgebra (f : H →ₐ[R] LaurentPolynomial A) :
+    Subalgebra R H :=
+  (Polynomial.toLaurentAlg.restrictScalars R).range.comap f
+
+/-- A Laurent-valued algebra homomorphism takes a polynomial value at `h` exactly when the negative
+coefficients of its value at `h` vanish. -/
+@[simp]
+theorem _root_.AlgHom.mem_polynomialSubalgebra {f : H →ₐ[R] LaurentPolynomial A} {h : H} :
+    h ∈ f.polynomialSubalgebra ↔ ∀ n : ℤ, n < 0 → (f h).coeff n = 0 := by
+  rw [← exists_toLaurent_eq_iff]
+  simp [AlgHom.polynomialSubalgebra]
+
 end TauCeti
 
 namespace LaurentPolynomial
@@ -141,6 +161,21 @@ theorem invert_toLaurent_expand {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) (k
     simpa using eval_unique
       ((invert (R := R)).toAlgHom.comp ((toLaurentAlg (R := R)).comp (expand R k))) p
   rw [h₂, h₁, ← eval₂_reflect_mul_pow _ _ N p hp, invOf_T, neg_neg]
+
+/-- The reflection of `p` at a bound `N` on its degree is `T ^ N p(T⁻¹)`. This is the
+fixed-bound form of `LaurentPolynomial.toLaurent_reverse`. -/
+theorem toLaurent_reflect {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) :
+    toLaurent (reflect N p) = T N * invert (toLaurent p) := by
+  rw [← expand_one p, invert_toLaurent_expand hp 1, expand_one, T_pow, mul_left_comm, ← T_add]
+  simp
+
+/-- Under the substitution `X ↦ T ^ k`, multiplication by `X ^ n` becomes multiplication by
+`T (k n)`. -/
+theorem _root_.Polynomial.toLaurent_expand_X_pow_mul (k n : ℕ) (p : R[X]) :
+    toLaurent (expand R k (X ^ n * p)) = T (k * n) * toLaurent (expand R k p) := by
+  rw [map_mul, map_mul, map_pow, expand_X, ← pow_mul, toLaurent_X_pow]
+  push_cast
+  rfl
 
 end CommSemiring
 

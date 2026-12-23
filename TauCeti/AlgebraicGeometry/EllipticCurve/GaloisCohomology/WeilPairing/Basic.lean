@@ -225,7 +225,7 @@ theorem torsionCoeffWeilPairing_sum_ite (h2 : IsUnit ((2 : ℕ) : K))
     · simp [h]
     · simp only [h, mu2NegOne_ne_zero, ↓reduceIte]
       exact WeierstrassCurve.torsionCoeffWeilPairing_two_eq_mu2NegOne h2 hT0 hS hTS
-  simp only [map_sum, AddMonoidHom.finsetSum_apply, hterm, Finset.sum_sub_distrib,
+  simp only [map_sum, sum_apply, hterm, Finset.sum_sub_distrib,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
 include hm in
