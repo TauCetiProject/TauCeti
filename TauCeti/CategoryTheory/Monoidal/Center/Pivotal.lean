@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Center.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Balanced
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
-import TauCeti.CategoryTheory.Monoidal.Center.Preadditive
 
 /-!
 # The Drinfeld centre of a pivotal category is pivotal
