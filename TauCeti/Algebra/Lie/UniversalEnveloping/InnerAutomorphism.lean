@@ -93,27 +93,20 @@ central element. -/
 theorem map_eq_self_of_mem_intLieAlgebra {g : LinearMap.GeneralLinearGroup K L}
     (hg : g ∈ intLieAlgebra K L) {f : L →ₗ⁅K⁆ L} (hf : ∀ x, f x = g • x) {u : U}
     (hu : u ∈ Subalgebra.center K U) : map K f u = u := by
-  -- The elements of `GL(L)` that act on `L` by such endomorphisms and fix the centre form a group.
-  have key : ∀ g (hg : g ∈ intLieAlgebra K L),
-      map K (intLieAlgebraLieEquiv ⟨g, hg⟩).toLieHom u = u := fun g hg ↦ by
-    induction hg using intLieAlgebra_induction with
-    | expAd x hx =>
-      rw [intLieAlgebraLieEquiv_expAd x hx]
-      exact map_expAd_eq_self_of_mem_center _ hu
-    | one =>
-      have h : (intLieAlgebraLieEquiv ⟨1, one_mem _⟩ : L ≃ₗ⁅K⁆ L).toLieHom = LieHom.id :=
-        LieHom.ext fun x ↦ by simp
-      rw [h, map_id, AlgHom.id_apply]
-    | mul g h hg hh ihg ihh =>
-      have h : (intLieAlgebraLieEquiv ⟨g * h, mul_mem hg hh⟩).toLieHom =
-          (intLieAlgebraLieEquiv ⟨g, hg⟩).toLieHom.comp (intLieAlgebraLieEquiv ⟨h, hh⟩).toLieHom :=
-        LieHom.ext fun x ↦ by simp [mul_smul]
-      rw [h, map_comp, AlgHom.comp_apply, ihh, ihg]
-    | inv g hg ih =>
-      have h : (intLieAlgebraLieEquiv ⟨g⁻¹, inv_mem hg⟩).toLieHom.comp
-          (intLieAlgebraLieEquiv ⟨g, hg⟩).toLieHom = LieHom.id := LieHom.ext fun x ↦ by simp
-      conv_lhs => rw [← ih, ← AlgHom.comp_apply, ← map_comp, h, map_id, AlgHom.id_apply]
-  rw [show f = (intLieAlgebraLieEquiv ⟨g, hg⟩).toLieHom from LieHom.ext fun x ↦ by simp [hf]]
-  exact key g hg
+  rw [show f = (intLieAlgebraLieEquiv ⟨g, hg⟩).toLieHom from LieHom.ext fun x ↦ by simp [hf],
+    ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+  clear hf
+  induction hg using intLieAlgebra_induction with
+  | expAd x hx =>
+    rw [intLieAlgebraLieEquiv_expAd x hx, ← AlgEquiv.toAlgHom_apply, mapEquiv_toAlgHom]
+    exact map_expAd_eq_self_of_mem_center _ hu
+  | one =>
+    rw [← OneMemClass.one_def, intLieAlgebraLieEquiv_one, mapEquiv_refl, AlgEquiv.coe_refl, id]
+  | mul g h hg hh ihg ihh =>
+    rw [← MulMemClass.mk_mul_mk _ g h hg hh, intLieAlgebraLieEquiv_mul, ← mapEquiv_trans,
+      AlgEquiv.trans_apply, ihh, ihg]
+  | inv g hg ih =>
+    rw [show (⟨g⁻¹, inv_mem hg⟩ : intLieAlgebra K L) = ⟨g, hg⟩⁻¹ from rfl,
+      intLieAlgebraLieEquiv_inv, ← mapEquiv_symm, AlgEquiv.symm_apply_eq, ih]
 
 end TauCeti.UniversalEnvelopingAlgebra
