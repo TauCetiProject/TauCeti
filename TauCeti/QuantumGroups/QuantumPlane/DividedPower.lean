@@ -30,12 +30,12 @@ At `v = 1` the quantum plane is the polynomial ring `R[x, y]`, and the operators
 The case `v = 1` is not visible for the quantized enveloping algebra over a field, whose relations
 divide by `v - v⁻¹`.
 
-Over `ℂ`, for a parameter `q ≠ 0` with `q - q⁻¹ ≠ 0`, the operators `E^(1)` and `F^(1)` agree with
-the operators of `E` and `F` in `TauCeti/QuantumGroups/QuantumPlane/ModuleAlgebra.lean`. At
-`q = ±1` they differ. The coefficients there are the quantum integers
-`(q^j - q^(-j)) / (q - q⁻¹)` of the field, which are `0` at `q = ±1` by the convention for division
-by `0`, so the operators there are zero. The coefficients here are values of Laurent polynomials,
-and `[j]_v = v^(j - 1) j` at `v = ±1`.
+Over a field, if `v - v⁻¹ ≠ 0`, the operators `E^(1)` and `F^(1)` agree with the operators
+`TauCeti.QuantumPlane.raise` and `TauCeti.QuantumPlane.lower` of
+`TauCeti/QuantumGroups/QuantumPlane/Operators.lean`. At `v = ±1` they differ. The coefficients there
+are the quantum integers `(v^j - v^(-j)) / (v - v⁻¹)` of the field, which are `0` at `v = ±1` by the
+convention for division by `0`, so the operators there are zero. The coefficients here are values of
+Laurent polynomials, and `[j]_v = v^(j - 1) j` at `v = ±1`.
 
 ## Main definitions
 
