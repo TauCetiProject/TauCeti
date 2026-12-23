@@ -112,7 +112,8 @@ instance : Module C(𝕋, 𝕜) (antiperiodicSections 𝕜) :=
     (fun f g v ↦ by ext t; simp [mul_assoc])
     (fun v ↦ by ext t; simp)
 
-/-- The pointwise Hermitian product descends because the two signs cancel. -/
+/-- The Hermitian pairing of `v` and `w` is the continuous function on the circle with value
+`star (v.val t) * w.val t` at the class of `t`. It conjugates the first argument. -/
 def pairing [StarRing 𝕜] [ContinuousStar 𝕜] (v w : antiperiodicSections 𝕜) : C(𝕋, 𝕜) :=
   let f := fun t ↦ star (v.val t) * w.val t
   have hp : Function.Periodic f 1 := fun t ↦ by simp [f]
@@ -313,7 +314,9 @@ theorem complexifyEquiv_tmul (g : S) (v : antiperiodicSections ℝ) (t : ℝ) :
       ring
     _ = _ := by rw [star_mobiusComplexFrame_dotProduct_self, one_apply, mul_one]
 
-/-- The inverse returns to the real projection coordinates after removing the phase. -/
+/-- The inverse pairs `v` with the phase and undoes the trivialization of the complexified
+projection module. It then applies `mobiusEquiv.symm` under scalar extension to obtain an
+element of `BalancedExtension ι (antiperiodicSections ℝ)`. -/
 theorem complexifyEquiv_symm_apply (v : antiperiodicSections ℂ) :
     complexifyEquiv.symm v = BalancedExtension.congr ι mobiusEquiv.symm
       (mobiusSectionsComplexTrivializationEquiv.symm (pairing phase v)) := by
