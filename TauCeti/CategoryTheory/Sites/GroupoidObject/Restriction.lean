@@ -85,21 +85,17 @@ lemma isRestriction_iff :
     exact ⟨r, hr.1, Prod.ext hr.2.1 hr.2.2⟩
 
 /-- The identity is a restriction. -/
-lemma isRestriction_id (G : GroupoidObject.{w} C) : (Hom.id G).IsRestriction :=
-  (isRestriction_iff _).2 fun _ _ _ r' hs ht ↦ ⟨r', ⟨rfl, hs, ht⟩, fun _ h ↦ h.1⟩
+lemma isRestriction_id (G : GroupoidObject.{w} C) : (Hom.id G).IsRestriction := by
+  rw [isRestriction_iff_isPullback, id_homR, id_homX, id_tensorHom_id]
+  exact IsPullback.id_horiz _
 
 variable {F} in
 /-- The composite of two restrictions is a restriction. -/
 lemma IsRestriction.comp (hF : F.IsRestriction) {F' : Hom G' G''} (hF' : F'.IsRestriction) :
     (F.comp F').IsRestriction := by
-  rw [isRestriction_iff] at hF hF' ⊢
-  intro U x y r'' hs ht
-  obtain ⟨r', ⟨h₀, h₁, h₂⟩, hu'⟩ := hF' (F.homX.app U x) (F.homX.app U y) r'' hs ht
-  obtain ⟨r, ⟨k₀, k₁, k₂⟩, hu⟩ := hF _ _ r' h₁ h₂
-  refine ⟨r, ⟨(congrArg (F'.homR.app U) k₀).trans h₀, k₁, k₂⟩, fun q ⟨q₀, q₁, q₂⟩ ↦
-    hu q ⟨hu' _ ⟨q₀, ?_, ?_⟩, q₁, q₂⟩⟩
-  · rw [F.s_homR, q₁]
-  · rw [F.t_homR, q₂]
+  rw [isRestriction_iff_isPullback] at hF hF' ⊢
+  rw [comp_homR, comp_homX, ← tensorHom_comp_tensorHom]
+  exact hF.paste_horiz hF'
 
 variable (J : GrothendieckTopology C)
 

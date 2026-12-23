@@ -105,7 +105,7 @@ theorem IsEtaleLocalDescription.of_isFiniteEtale {f : Y ⟶ X} (hf : IsFiniteEta
 /-- **Every open immersion into an analytic adic space is étale.** -/
 theorem IsEtaleLocalDescription.of_isOpenImmersion (f : Y ⟶ X)
     [PreAdicSpace.IsOpenImmersion f.hom] (hX : X.IsAnalytic) : IsEtaleLocalDescription f :=
-  ⟨hX, hX.of_isOpenImmersion f, fun y ↦ ⟨Y, X, X, 𝟙 Y, 𝟙 X, f, 𝟙 X, inferInstance, ⟨y, rfl⟩,
+  ⟨hX, hX.of_hom f, fun y ↦ ⟨Y, X, X, 𝟙 Y, 𝟙 X, f, 𝟙 X, inferInstance, ⟨y, rfl⟩,
     inferInstance, inferInstance, isFiniteEtale_id hX, by simp⟩⟩
 
 /-- **An open immersion in `AdicSpace` is étale if and only if its target is analytic.** -/
@@ -146,7 +146,7 @@ theorem isEtaleLocalDescription_iff_of_isEmpty (f : Y ⟶ X) [IsEmpty Y.obj] :
 theorem IsEtaleLocalDescription.isOpenImmersion_comp {f : Y ⟶ X}
     (hf : IsEtaleLocalDescription f) (v : Z ⟶ Y) [PreAdicSpace.IsOpenImmersion v.hom] :
     IsEtaleLocalDescription (v ≫ f) := by
-  refine ⟨hf.isAnalytic_target, hf.isAnalytic_source.of_isOpenImmersion v, fun z ↦ ?_⟩
+  refine ⟨hf.isAnalytic_target, hf.isAnalytic_source.of_hom v, fun z ↦ ?_⟩
   obtain ⟨U, V, W, u, i, j, g, hu, ⟨u₀, hu₀⟩, hi, hj, hg, hfac⟩ := hf.2.2 (v.hom.base z)
   let U' : AdicSpace.{u} :=
     ⟨pullback u.hom v.hom, isAdic_of_isOpenImmersion Z.property (pullback.snd u.hom v.hom)⟩
@@ -175,7 +175,7 @@ instance IsEtaleLocalDescription.respectsIso :
     MorphismProperty.RespectsIso (@IsEtaleLocalDescription.{u}) :=
   MorphismProperty.RespectsIso.mk _
     (fun e _ hf ↦ hf.isOpenImmersion_comp e.hom)
-    (fun e _ hf ↦ hf.comp_isOpenImmersion e.hom (hf.isAnalytic_target.of_iso e.symm))
+    (fun e _ hf ↦ hf.comp_isOpenImmersion e.hom (hf.isAnalytic_target.of_hom e.inv))
 
 /-- **Source locality of étale morphisms.** Let `f : Y ⟶ X` be a morphism into an analytic adic
 space `X`. If open immersions `u k : U k ⟶ Y` jointly cover `Y` and every composite `u k ≫ f`
