@@ -52,7 +52,8 @@ The kernel of the `n`-th power map on a commutative group `G` is the `n`-torsion
 Torsion also commutes with products and additive equivalences. When `a ∣ b`, the `a`-torsion
 inside the `b`-torsion subgroup is the ambient `a`-torsion subgroup, and for a scalar `a` of a
 commutative semiring the `a`-torsion submodule is the kernel of left scalar multiplication
-`LinearMap.lsmul R M a`. Linear maps send torsion elements to torsion elements, so submodules and
+`LinearMap.lsmul R M a`. Linear maps send `S`-torsion elements to `S`-torsion elements, in
+particular torsion elements to torsion elements, so submodules and
 linear images of torsion modules are torsion, and the torsion submodule of `M × N` is the product
 of the torsion submodules. A linear map into a torsion-free module vanishes on the torsion. A
 semilinear equivalence along a ring isomorphism maps the torsion submodule onto the torsion
@@ -89,7 +90,8 @@ submodule.
   group is the `n`-torsion of its additive form.
 * `TauCeti.Submodule.comap_torsion_of_comp_eq_smul`: a linear map with a left inverse up to a
   nonzerodivisor reflects torsion.
-* `LinearMap.le_comap_torsion`: a linear map sends torsion elements to torsion elements.
+* `LinearMap.le_comap_torsion'`, `LinearMap.le_comap_torsion`: a linear map sends `S`-torsion
+  elements to `S`-torsion elements, and torsion elements to torsion elements.
 * `LinearMap.comap_torsion_of_ker_le`: a linear map with torsion kernel reflects torsion.
 * `LinearMap.comap_torsion_of_injective`: an injective linear map reflects torsion.
 * `LinearMap.map_torsion_of_injective`: an injective linear map maps the torsion of `M` onto the
@@ -345,12 +347,17 @@ namespace Submodule
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N]
 
+/-- A linear map sends `S`-torsion elements to `S`-torsion elements. -/
+theorem _root_.LinearMap.le_comap_torsion' (S : Submonoid R) (f : M →ₗ[R] N) :
+    _root_.Submodule.torsion' R M S ≤ (_root_.Submodule.torsion' R N S).comap f := fun x hx ↦ by
+  obtain ⟨a, ha⟩ := (_root_.Submodule.mem_torsion'_iff (R := R) S x).mp hx
+  exact (_root_.Submodule.mem_torsion'_iff (R := R) S (f x)).mpr
+    ⟨a, by rw [Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, ha, map_zero]⟩
+
 /-- A linear map sends torsion elements to torsion elements. -/
 theorem _root_.LinearMap.le_comap_torsion (f : M →ₗ[R] N) :
-    _root_.Submodule.torsion R M ≤ (_root_.Submodule.torsion R N).comap f := fun x hx ↦ by
-  obtain ⟨a, ha⟩ := (_root_.Submodule.mem_torsion_iff x).mp hx
-  exact (_root_.Submodule.mem_torsion_iff _).mpr
-    ⟨a, by rw [← LinearMap.map_smul_of_tower, ha, map_zero]⟩
+    _root_.Submodule.torsion R M ≤ (_root_.Submodule.torsion R N).comap f :=
+  f.le_comap_torsion' R⁰
 
 omit [Module R N] in
 /-- A semilinear equivalence along a ring isomorphism maps torsion elements to torsion elements:
