@@ -84,6 +84,14 @@ theorem convexIndicator_single (i : I) (A : I → Set Ω) :
   ext ω
   simp [convexIndicator]
 
+/-- For a constant family of sets, the convex combination of indicators is the indicator of the
+common set. -/
+@[simp]
+theorem convexIndicator_const (w : StdSimplex ℝ I) (S : Set Ω) :
+    w.convexIndicator (fun _ ↦ S) = S.indicator 1 := by
+  ext ω
+  rw [convexIndicator, ← Finsupp.sum_mul, w.total, one_mul]
+
 /-- A convex combination of indicators is nonnegative. -/
 theorem convexIndicator_nonneg (w : StdSimplex ℝ I) (A : I → Set Ω) (ω : Ω) :
     0 ≤ w.convexIndicator A ω :=
@@ -119,8 +127,8 @@ theorem measurable_convexIndicator (w : StdSimplex ℝ I) (hA : ∀ i, Measurabl
 variable {P : Measure Ω} {ε : ℝ≥0∞} {c : ℝ}
 
 /-- **Markov's inequality for a convex combination of indicators**: if the sets `A i` have measure
-at most `ε`, then `c ≤ ∑ i, w i 1_{A i}` on a set of measure at most `ε / c`. The sets need not be
-measurable. -/
+at most `ε` and `0 < c`, then `c ≤ ∑ i, w i 1_{A i}` on a set of measure at most `ε / c`. The sets
+need not be measurable. -/
 theorem measure_le_convexIndicator_le (w : StdSimplex ℝ I) (hA : ∀ i, P (A i) ≤ ε) (hc : 0 < c) :
     P {ω | c ≤ w.convexIndicator A ω} ≤ ε / ENNReal.ofReal c := by
   let N i := toMeasurable P (A i)
@@ -144,8 +152,8 @@ theorem measure_le_convexIndicator_le (w : StdSimplex ℝ I) (hA : ∀ i, P (A i
         gcongr
 
 /-- **Markov's inequality for a convex combination of indicators of large sets**: if the
-complements of the sets `A i` have measure at most `ε`, then `∑ i, w i 1_{A i} ≤ c` on a set of
-measure at most `ε / (1 - c)`. The sets need not be measurable. -/
+complements of the sets `A i` have measure at most `ε` and `c < 1`, then `∑ i, w i 1_{A i} ≤ c` on a
+set of measure at most `ε / (1 - c)`. The sets need not be measurable. -/
 theorem measure_convexIndicator_le (w : StdSimplex ℝ I) (hA : ∀ i, P (A i)ᶜ ≤ ε) (hc : c < 1) :
     P {ω | w.convexIndicator A ω ≤ c} ≤ ε / ENNReal.ofReal (1 - c) := by
   refine (measure_mono fun ω hω ↦ ?_).trans
@@ -203,6 +211,10 @@ private theorem exists_convexWeights_forall_lt_half (hε : ε ≠ 0) (hε' : ε 
     simp only [E, mem_union, mem_iUnion, mem_ofPred_eq, not_or, not_exists, not_le,
       edist_lt_ofReal, Real.dist_eq, abs_lt] at hω
     linarith [(hω.2 0).1, (hω.2 j).2]
+  have hsum : ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ (j + 1) = 1 := by
+    simp [ENNReal.tsum_geometric_add_one, ENNReal.inv_mul_cancel]
+  have hquarter : ε / ENNReal.ofReal (1 / 4) = 4 * ε := by
+    simp [ENNReal.ofReal_inv_of_pos, ENNReal.div_eq_inv_mul]
   calc P {ω | ∃ j, 1 / 2 ≤ (η (N j)).convexIndicator A ω}
     _ ≤ P {ω | 1 / 4 ≤ (η (N 0)).convexIndicator A ω} + ∑' j, P (E j) :=
         (measure_mono hsub).trans
@@ -212,10 +224,7 @@ private theorem exists_convexWeights_forall_lt_half (hε : ε ≠ 0) (hε' : ε 
         · exact (η (N 0)).measure_le_convexIndicator_le hAε (by norm_num)
         · exact hN j
     _ = 5 * ε := by
-        rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric_add_one, ENNReal.one_sub_inv_two,
-          inv_inv, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_div,
-          ENNReal.ofReal_inv_of_pos (by norm_num), ENNReal.div_eq_inv_mul, inv_inv,
-          ENNReal.ofReal_ofNat]
+        rw [ENNReal.tsum_mul_right, hsum, hquarter]
         ring
 
 /-- **Common large set for forward convex combinations of indicators** (Beiglböck–Siorpaes,

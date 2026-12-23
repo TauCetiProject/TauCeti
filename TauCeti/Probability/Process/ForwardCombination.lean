@@ -19,9 +19,10 @@ be a stopping time exceeding `T` with high probability and below infinitely many
 small probability. So estimates known up to each `ρ n` do not directly give one up to a common time.
 Lemma 4.2 of Beiglböck and Siorpaes replaces the lower bound by an average: there are a stopping
 time `ρ`, exceeding `T` with high probability, and forward convex weights `μ n` such that
-`1_{s < ρ} ≤ 2 ∑ k, μ n k 1_{s < ρ k}` at the times `s` of prescribed countable sets. A quantity
-which is linear in `1_{s < ρ k}` and bounded for each `k` is then bounded for `ρ`. In the proof of
-the Bichteler–Dellacherie theorem, this quantity is the mean variation of a process along a grid.
+`1_{s < ρ} ≤ 2 ∑ k, μ n k 1_{s < ρ k}` at the times `s` of prescribed countable sets. If a positive
+linear functional of the indicators `1_{s < ρ k}` is at most `C` for every `k`, then it is at most
+`2 C` for `1_{s < ρ}`. In the proof of the Bichteler–Dellacherie theorem, this functional gives the
+mean variation of a process along a grid.
 
 ## Main statement
 
