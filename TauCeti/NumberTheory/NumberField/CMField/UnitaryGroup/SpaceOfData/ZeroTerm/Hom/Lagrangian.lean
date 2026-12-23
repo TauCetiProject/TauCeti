@@ -48,14 +48,18 @@ probability measure.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
   of every complete splitting whose Lagrangian is `L`.
 * `TauCeti.IsotropicSplitting.zeroTerm_lagrangianEquiv`: for a splitting `D` of `V` over a space
-  `V₀`, the zero term along the Lagrangian through the frame `k` of `D` that corresponds to a
-  Lagrangian `L₀` of `V₀` (`TauCeti.IsotropicSplitting.lagrangianEquiv`) is the zero term along
-  `L₀` taken after the zero term `𝒮(Hom(V, T)) → 𝒮(Hom(V₀, T))` of `D`.
-* `Matrix.CompleteSplitting.mixedValue_zero_smul_pairWeilRep`: for a rational isometry `γ` of `V`,
-  the value at `0` in the model of `γ • P` at `ω_{a,b}(γ, 1) f` is the value at `0` in the model
-  of `P` at `f`.
-* `Matrix.IsLagrangian.zeroTerm_smul_pairWeilRep`: the zero term along `γ L` at `ω_{a,b}(γ, 1) f`
-  is the zero term along `L` at `f`.
+  `V₀`, a form `θ` invariant under the rational vectors of `Hom(V, T)`, a theta functional `θ₀`
+  for the rational vectors of `Hom(V₀, T)` and right-invariant probability measures, the zero term
+  of `θ` along the Lagrangian through the frame `k` of `D` that corresponds to a Lagrangian `L₀` of
+  `V₀` (`TauCeti.IsotropicSplitting.lagrangianEquiv`) is the zero term of `θ₀` along `L₀` taken
+  after the zero term `𝒮(Hom(V, T)) → 𝒮(Hom(V₀, T))` of `D`.
+* `Matrix.CompleteSplitting.mixedValue_zero_smul_pairWeilRep`: for a form `θ` invariant under the
+  rational vectors of `Hom(V, T)`, a finite measure `μ'` and a rational isometry `γ` of `V`, the
+  value at `0` in the model of `γ • P` at `ω_{a,b}(γ, 1) f` is the value at `0` in the model of
+  `P` at `f`.
+* `Matrix.IsLagrangian.zeroTerm_smul_pairWeilRep`: for a form `θ` invariant under the rational
+  vectors of `Hom(V, T)`, the zero term along `γ L` at `ω_{a,b}(γ, 1) f` is the zero term along
+  `L` at `f`.
 
 ## Provenance
 
@@ -223,9 +227,11 @@ variable {n₀ r : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype r] [Decidab
 namespace TauCeti.IsotropicSplitting
 
 include h₄ h₇ hθ hθ₀ in
-/-- **Zero terms along the Lagrangians through `k`.** The zero term along the Lagrangian of `V`
-that corresponds to a Lagrangian `L₀` of the core is the zero term along `L₀` taken after the zero
-term `𝒮(Hom(V, T)) → 𝒮(Hom(V₀, T))` of the splitting induced by `D`. -/
+/-- **Zero terms along the Lagrangians through `k`.** For a form `θ` invariant under the rational
+vectors of `Hom(V, T)`, a theta functional `θ₀` for the rational vectors of `Hom(V₀, T)`, and
+right-invariant probability measures `μ` and `ν₀`, the zero term of `θ` along the Lagrangian of
+`V` that corresponds to a Lagrangian `L₀` of the core is the zero term of `θ₀` along `L₀` taken
+after the zero term `𝒮(Hom(V, T)) → 𝒮(Hom(V₀, T))` of the splitting induced by `D`. -/
 theorem zeroTerm_lagrangianEquiv (L₀ : {L₀ : Submodule E (n₀ → E) // V₀.gram.IsLagrangian L₀})
     (f : W.spaceOfData (pairSigns s' s)) :
     (D.lagrangianEquiv L₀).property.1.zeroTerm T W θ f =
@@ -264,9 +270,10 @@ variable (P : CompleteSplitting V.gram p) (γ : unitaryGroupOf V.gram)
   [IsFiniteMeasure μ']
 
 include hθ in
-/-- **Values at `0` under rational isometries.** The value at `0` in the model of the complete
-splitting moved by a rational isometry `γ` of `V`, at `ω_{a,b}(γ, 1) f`, is the value at `0` in the
-model of `P` at `f`. -/
+/-- **Values at `0` under rational isometries.** For a form `θ` invariant under the rational vectors
+of `Hom(V, T)` and a finite measure `μ'`, the value at `0` in the model of the complete splitting
+moved by a rational isometry `γ` of `V`, at `ω_{a,b}(γ, 1) f`, is the value at `0` in the model of
+`P` at `f`. -/
 theorem mixedValue_zero_smul_pairWeilRep (f : W.spaceOfData (pairSigns s' s)) :
     (γ • P).mixedValue T W μ' θ 0 (W.pairWeilRep s s' a b h₄ h₇ (V.rationalEmbedding γ, 1) f) =
       P.mixedValue T W μ' θ 0 f := by
@@ -287,8 +294,9 @@ variable {L : Submodule E (n → E)} (hL : V.gram.IsLagrangian L) (γ : unitaryG
   (a b : TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicCharacters E)
 
 include hθ in
-/-- **Zero terms under rational isometries.** The zero term along the Lagrangian `γ L`, at
-`ω_{a,b}(γ, 1) f`, is the zero term along `L` at `f`, for a rational isometry `γ` of `V`. -/
+/-- **Zero terms under rational isometries.** For a form `θ` invariant under the rational vectors
+of `Hom(V, T)`, the zero term along the Lagrangian `γ L`, at `ω_{a,b}(γ, 1) f`, is the zero term
+along `L` at `f`, for a rational isometry `γ` of `V`. -/
 theorem zeroTerm_smul_pairWeilRep (f : W.spaceOfData (pairSigns s' s)) :
     (hL.smul γ).zeroTerm T W θ (W.pairWeilRep s s' a b h₄ h₇ (V.rationalEmbedding γ, 1) f) =
       hL.zeroTerm T W θ f := by

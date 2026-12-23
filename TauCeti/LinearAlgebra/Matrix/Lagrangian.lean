@@ -104,8 +104,7 @@ section UnitaryGroup
 
 open Pointwise
 
-variable {R : Type*} [CommRing R] [StarRing R] {n : Type*} [Fintype n] [DecidableEq n]
-  {A : Matrix n n R} {L : Submodule R (n → R)}
+variable [DecidableEq n]
 
 /-- **Isometries carry Lagrangians to Lagrangians**: for `g` in the unitary group of `A`, the image
 `g • L` of a Lagrangian `L` of `A` is a Lagrangian of `A`. -/
