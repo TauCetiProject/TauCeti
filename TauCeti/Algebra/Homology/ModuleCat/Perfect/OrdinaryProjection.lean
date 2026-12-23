@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.Algebra.Homology.ModuleCat.LocallyFiniteOrdinaryProjection
 public import TauCeti.RingTheory.AdicCompletion.FactorialPower
-import Mathlib.Data.Int.Interval
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.ModuleCat.FiniteHom
-import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.Algebra.Homology.ModuleCat.LocallyFiniteOrdinaryProjection.FactorialIdempotent
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Finiteness.Cardinality
 
@@ -25,13 +25,9 @@ Its endomorphism algebra in the homotopy category is then a finite `R`-algebra, 
 endomorphism `t` of `C` in the homotopy category has a factorial idempotent
 `e_t = lim_n t ^ n !` (`Ideal.factorialIdempotent`), lying in `R[t]`.
 
-This file computes `e_t` from any chain representative `T` of `t`. The degreewise ordinary
-projector `e_T` of `T` (`HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection`), whose
-component in degree `i` is the pointwise limit of the factorial powers of `T_i`, is already the
-factorial idempotent of `T` in the finite algebra of chain endomorphisms
-(`HomologicalComplex.Hom.IsLocallyFinite.factorialIdempotent_eq_ordinaryProjection`); its class
-in the homotopy category is `e_t`
-(`HomologicalComplex.Hom.IsLocallyFinite.quotient_map_ordinaryProjection`). So `e_t` splits in
+For any chain representative `T` of `t`, the class in the homotopy category of the degreewise
+ordinary projector `e_T` of `T` (`HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection`) is
+`e_t` (`HomologicalComplex.Hom.IsLocallyFinite.quotient_map_ordinaryProjection`). So `e_t` splits in
 the homotopy category: the ordinary summand `C_ord = ker (𝟙 - e_T)` is a retract of `C` cut out by
 `e_t`, a summand of `C` in each degree. When the terms of `C` are moreover projective, the summand
 is again a complex of finite projective modules in the same range of degrees.
@@ -46,11 +42,6 @@ category.
 
 ## Main results
 
-* `HomologicalComplex.Hom.IsLocallyFinite.factorialIdempotent_eq_ordinaryProjection`: the
-  degreewise ordinary projector of a chain endomorphism is its factorial idempotent among chain
-  endomorphisms.
-* `HomologicalComplex.Hom.IsLocallyFinite.quotient_map_ordinaryProjection`: its class in the
-  homotopy category is the factorial idempotent of the class of `T`.
 * `HomotopyCategory.existsUnique_ordinaryIdempotent`: Khare and Thorne's ordinary idempotent of
   an endomorphism of a bounded complex of finite projective modules, and its splitting.
 
@@ -68,58 +59,6 @@ open scoped Nat
 universe v u
 
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] {I : Ideal R} [IsAdicComplete I R]
-  {ι : Type*} {c : ComplexShape ι}
-
-namespace HomologicalComplex.Hom.IsLocallyFinite
-
-variable [∀ n, Finite (R ⧸ I ^ n)] {C : HomologicalComplex (ModuleCat.{v} R) c}
-  [∀ i, Module.Finite R (C.X i)] [∀ i, IsAdicComplete I (C.X i)] {T : C ⟶ C}
-  (hT : T.IsLocallyFinite I)
-
-/-- On a complex of finite modules over an `I`-adically complete noetherian ring, with finitely
-many nonzero terms, the degreewise ordinary projector of a chain endomorphism `T` is the factorial
-idempotent of `T` in the finite algebra of chain endomorphisms: the factorial powers `T ^ m !`
-converge to it `I`-adically in `End C`, not only pointwise in each degree. -/
-theorem factorialIdempotent_eq_ordinaryProjection (hC : {i | ¬IsZero (C.X i)}.Finite) :
-    I.factorialIdempotent (End.of T) = End.of hT.ordinaryProjection := by
-  have := isNoetherian_hom (D := C) hC
-  have : Module.Finite R (End C) := .equiv End.linearEquiv.symm
-  have : IsAdicComplete I (End C) := .of_finite I _
-  refine End.ext (hom_ext _ _ fun i ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
-  dsimp only
-  rw [ordinaryProjection_f]
-  -- In degree `i`, both sides are the `I`-adic limit of `T_i ^ m ! x`.
-  refine ((hT.isLocallyFinite_f i).ordinaryProjection_apply_eq_of_eventually_sub_mem
-    fun n ↦ ?_).symm
-  filter_upwards
-    [Ideal.eventually_pow_factorial_sub_factorialIdempotent_mem (I := I) (End.of T) n] with m hm
-  -- Evaluation at `x` in degree `i` is `R`-linear on chain endomorphisms.
-  let ev : End C →ₗ[R] C.X i :=
-    { toFun e := (e.asHom.f i).hom x
-      map_add' _ _ := by simp
-      map_smul' _ _ := by simp }
-  simpa [ev, moduleCat_pow_f] using Submodule.smul_top_le_comap_smul_top (I ^ n) ev hm
-
-/-- On a complex of finite modules over an `I`-adically complete noetherian ring, with finitely
-many nonzero terms, the class in the homotopy category of the degreewise ordinary projector of a
-chain endomorphism `T` is the factorial idempotent `lim_m t ^ m !` of the class `t` of `T`. -/
-theorem quotient_map_ordinaryProjection (hC : {i | ¬IsZero (C.X i)}.Finite) :
-    (HomotopyCategory.quotient (ModuleCat.{v} R) c).map hT.ordinaryProjection =
-      (I.factorialIdempotent
-        (End.of ((HomotopyCategory.quotient (ModuleCat.{v} R) c).map T))).asHom := by
-  let K := HomotopyCategory.quotient (ModuleCat.{v} R) c
-  have := isNoetherian_hom (D := C) hC
-  have : Module.Finite R (End C) := .equiv End.linearEquiv.symm
-  have : IsAdicComplete I (End C) := .of_finite I _
-  have := HomotopyCategory.isNoetherian_hom (D := C) hC
-  have : Module.Finite R (End (K.obj C)) := .equiv End.linearEquiv.symm
-  have : IsAdicComplete I (End (K.obj C)) := .of_finite I _
-  have hK : K.mapEndAlgHom R C (End.of T) = End.of (K.map T) :=
-    End.ext (K.mapEndAlgHom_asHom R C _)
-  rw [← hK, ← (K.mapEndAlgHom R C).map_factorialIdempotent,
-    hT.factorialIdempotent_eq_ordinaryProjection hC, Functor.mapEndAlgHom_asHom]
-
-end HomologicalComplex.Hom.IsLocallyFinite
 
 namespace HomotopyCategory
 
@@ -151,9 +90,7 @@ theorem existsUnique_ordinaryIdempotent (C : CochainComplex (ModuleCat.{v} R) �
         ∃ h : Retract ((quotient (ModuleCat.{v} R) (.up ℤ)).obj D)
           ((quotient (ModuleCat.{v} R) (.up ℤ)).obj C), h.r ≫ h.i = e.asHom := by
   let K := quotient (ModuleCat.{v} R) (.up ℤ)
-  have hC : {i | ¬IsZero (C.X i)}.Finite := (Set.finite_Icc a b).subset fun i hi ↦
-    ⟨not_lt.1 fun h ↦ hi (C.isZero_of_isStrictlyGE a i h),
-      not_lt.1 fun h ↦ hi (C.isZero_of_isStrictlyLE b i h)⟩
+  have hC := C.finite_setOf_not_isZero_X a b
   have (n : ℕ) : Finite (R ⧸ I ^ n) := Ideal.finite_quotient_pow (IsNoetherian.noetherian I) n
   have (i : ℤ) : IsAdicComplete I (C.X i) := .of_finite I _
   have := isNoetherian_hom (D := C) hC
@@ -170,12 +107,10 @@ theorem existsUnique_ordinaryIdempotent (C : CochainComplex (ModuleCat.{v} R) �
   -- summand of `C` in each degree.
   let hR := TauCeti.kernelIdSubRetract hTI.ordinaryProjection_comp_ordinaryProjection
   let D := kernel (𝟙 C - hTI.ordinaryProjection)
-  let h (i : ℤ) : Retract (D.X i) (C.X i) :=
-    ⟨hR.i.f i, hR.r.f i, by rw [← HomologicalComplex.comp_f, hR.retract, HomologicalComplex.id_f]⟩
+  let h (i : ℤ) : Retract (D.X i) (C.X i) := hR.map (HomologicalComplex.eval _ _ i)
   have hri (i : ℤ) : (h i).r.hom ∘ₗ (h i).i.hom = LinearMap.id := by
     rw [← ModuleCat.hom_comp, (h i).retract, ModuleCat.hom_id]
-  have hzero (i : ℤ) (hi : IsZero (C.X i)) : IsZero (D.X i) := by
-    rw [IsZero.iff_id_eq_zero, ← (h i).retract, hi.eq_zero_of_src (h i).r, comp_zero]
+  have hzero (i : ℤ) (hi : IsZero (C.X i)) : IsZero (D.X i) := hi.of_epi (h i).r
   refine ⟨D, (CochainComplex.isStrictlyGE_iff _ a).2
       fun i hi ↦ hzero i (C.isZero_of_isStrictlyGE a i hi),
     (CochainComplex.isStrictlyLE_iff _ b).2 fun i hi ↦ hzero i (C.isZero_of_isStrictlyLE b i hi),
