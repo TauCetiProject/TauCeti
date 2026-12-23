@@ -562,44 +562,42 @@ theorem isBlockIdempotent_smul_two_sub_r_sub_r_sq (hu : 3 * u = 1) :
     centerMapRingHom_toZMod_smul_two_sub_r_sub_r_sq hu]
   exact isBlockIdempotent_r_add_r_sq
 
-/-- The central element `u (1 + ρ + ρ²)` of `ℤ₂[S₃]`, the multiple by `u` of the sum of the
-rotations. For `u = 1/3` it is the block lifting the block `1 + ρ + ρ²` of `𝔽₂[S₃]`. -/
-noncomputable def smulRotationSumS₃ (u : ℤ_[2]) :
-    Subalgebra.center ℤ_[2] (MonoidAlgebra ℤ_[2] S₃) :=
+/-- The central element `u (1 + ρ + ρ²)` of `R[S₃]`, the multiple by `u` of the sum of the
+rotations. For `R = ℤ₂` and `u = 1/3` it is the block lifting the block `1 + ρ + ρ²` of
+`𝔽₂[S₃]`. -/
+noncomputable def smulRotationSumS₃ {R : Type*} [CommRing R] (u : R) :
+    Subalgebra.center R (MonoidAlgebra R S₃) :=
   u • ⟨_, one_add_of_ρ_add_of_ρ_sq_mem_center⟩
 
 /-- `smulRotationSumS₃ u` is `u (1 + ρ + ρ²)`. -/
-theorem coe_smulRotationSumS₃ (u : ℤ_[2]) : (smulRotationSumS₃ u : MonoidAlgebra ℤ_[2] S₃) =
-    u • (1 + of ℤ_[2] S₃ ρ + of ℤ_[2] S₃ (ρ ^ 2)) := by
+theorem coe_smulRotationSumS₃ {R : Type*} [CommRing R] (u : R) :
+    (smulRotationSumS₃ u : MonoidAlgebra R S₃) =
+      u • (1 + of R S₃ ρ + of R S₃ (ρ ^ 2)) := by
   rw [smulRotationSumS₃, Subalgebra.coe_smul]
 
-/-- A ring homomorphism `f` out of `ℤ₂` maps `u (1 + ρ + ρ²)` to `f(u) (1 + ρ + ρ²)`. -/
-theorem mapRingHom_smulRotationSumS₃ {R : Type*} [CommRing R] (f : ℤ_[2] →+* R) (u : ℤ_[2]) :
-    mapRingHom S₃ f (smulRotationSumS₃ u) = f u • (1 + of R S₃ ρ + of R S₃ (ρ ^ 2)) := by
+/-- A ring homomorphism `f` maps `u (1 + ρ + ρ²)` to `f(u) (1 + ρ + ρ²)`. -/
+theorem mapRingHom_smulRotationSumS₃ {A R : Type*} [CommRing A] [CommRing R] (f : A →+* R)
+    (u : A) : mapRingHom S₃ f (smulRotationSumS₃ u) =
+      f u • (1 + of R S₃ ρ + of R S₃ (ρ ^ 2)) := by
   rw [coe_smulRotationSumS₃, mapRingHom_smul]
   simp [of_apply]
 
-/-- `(1 + ρ + ρ²)/3` is idempotent. -/
-theorem isIdempotentElem_smulRotationSumS₃ (hu : 3 * u = 1) :
+/-- `(1 + ρ + ρ²)/3` is idempotent, over every commutative ring in which `3` is invertible. -/
+theorem isIdempotentElem_smulRotationSumS₃ {R : Type*} [CommRing R] {u : R} (hu : 3 * u = 1) :
     IsIdempotentElem (smulRotationSumS₃ u) := by
-  have h3 : (ρ : S₃) ^ 3 = 1 := by decide
-  have h4 : (ρ : S₃) ^ 4 = ρ := by decide
+  have h3 : of R S₃ ρ ^ 3 = 1 := by
+    rw [← map_pow, show (ρ : S₃) ^ 3 = 1 by decide, map_one]
   refine Subtype.ext ?_
   rw [Subalgebra.coe_mul, coe_smulRotationSumS₃, smul_mul_smul_comm, map_pow]
-  have hx : (1 + of ℤ_[2] S₃ ρ + of ℤ_[2] S₃ ρ ^ 2) * (1 + of ℤ_[2] S₃ ρ + of ℤ_[2] S₃ ρ ^ 2) =
-      (3 : ℤ_[2]) • (1 + of ℤ_[2] S₃ ρ + of ℤ_[2] S₃ ρ ^ 2) := by
-    have h3' : of ℤ_[2] S₃ ρ ^ 3 = 1 := by rw [← map_pow, h3, map_one]
-    have h4' : of ℤ_[2] S₃ ρ ^ 4 = of ℤ_[2] S₃ ρ := by rw [← map_pow, h4]
-    generalize of ℤ_[2] S₃ ρ = x at h3' h4'
-    have : (1 + x + x ^ 2) * (1 + x + x ^ 2) = 1 + 2 * x + 3 * x ^ 2 + 2 * x ^ 3 + x ^ 4 := by
-      noncomm_ring
-    rw [this, h3', h4', Algebra.smul_def, map_ofNat]
-    noncomm_ring
+  have hx : (1 + of R S₃ ρ + of R S₃ ρ ^ 2) * (1 + of R S₃ ρ + of R S₃ ρ ^ 2) =
+      (3 : R) • (1 + of R S₃ ρ + of R S₃ ρ ^ 2) := by
+    rw [ofNat_smul_eq_nsmul R 3]
+    linear_combination (norm := noncomm_ring) (1 + 1 + of R S₃ ρ) * h3
   rw [hx, smul_smul]
   congr 1
   linear_combination u * hu
 
-/-- The reduction of `(1 + ρ + ρ²)/3` in `𝔽₂[S₃]` is the block `1 + ρ + ρ²`. -/
+/-- The reduction of `(1 + ρ + ρ²)/3 ∈ ℤ₂[S₃]` in `𝔽₂[S₃]` is the block `1 + ρ + ρ²`. -/
 theorem centerMapRingHom_toZMod_smulRotationSumS₃ (hu : 3 * u = 1) :
     centerMapRingHom S₃ PadicInt.toZMod (smulRotationSumS₃ u) = blockOneS₃ := by
   refine Subtype.ext ?_

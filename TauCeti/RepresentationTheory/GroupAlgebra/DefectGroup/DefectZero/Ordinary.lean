@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorization.Defs
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.SimpleModules
 public import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.Reduction
 public import TauCeti.RepresentationTheory.GroupAlgebra.Split
@@ -21,6 +22,7 @@ import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.DefectZero.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Orthogonality
+import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
 import TauCeti.RepresentationTheory.Lattice
 
 /-!
@@ -94,6 +96,10 @@ which assume `K ⊗_O L` absolutely irreducible, name this hypothesis
   `nonempty_equiv_of_isAbsolutelyIrreducible_of_ordProj_dvd_finrank` and
   `blockSimpleClasses_eq_singleton_of_isAbsolutelyIrreducible_of_ordProj_dvd_finrank`, do not need
   `O` Henselian.
+* For the set `TauCeti.blockCharacters K b` of characters, `Irr(B) = {χ}` is
+  `blockCharacters_eq_singleton_of_isAbsolutelyIrreducible_of_isDefectGroup_centerMapRingHom_bot`,
+  and `blockCharacters_eq_singleton_of_isAbsolutelyIrreducible_of_ordProj_dvd_finrank` when
+  `|G|_p ∣ χ(1)`, for `O` not necessarily Henselian.
 * `isDefectGroup_centerMapRingHom_bot_iff_exists_ordProj_dvd_of_scalarSchur`: if `K` splits `G`, a
   block has defect group `1` exactly when it contains an ordinary character `χ` with `|G|_p ∣ χ(1)`.
 
@@ -249,7 +255,7 @@ theorem
   obtain ⟨a, ha⟩ := (hb.isDefectGroup_centerMapRingHom_bot_iff (maximalIdeal O) residue_surjective
     ker_residue).1 hD
   have hone : ρ.asAlgebraHom b = 1 :=
-    (Representation.asAlgebraHom_eq_zero_or_one_of_isAbsolutelyIrreducible_baseChange K hρ
+    (Representation.asAlgebraHom_eq_zero_or_eq_one_of_isAbsolutelyIrreducible_baseChange K hρ
       hb.isIdempotentElem_val b.property).resolve_left hbρ
   have hsum : ∑ g, ρ g * ρ.asAlgebraHom a * ρ g⁻¹ = 1 := by
     rw [← hone, ← ha, map_sum]
@@ -485,6 +491,47 @@ theorem
   hb.blockSimpleClasses_eq_singleton_of_isAbsolutelyIrreducible_of_ordProj_dvd_finrank hX hbX
     ((hb.isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
       hX (asAlgebraHom_ne_zero_of_mk_mem_blockSimpleClasses hbX)).1 hD)
+
+/-- **A character of degree divisible by `|G|_p` is alone in its block**, for the set
+`TauCeti.blockCharacters K b` of the characters of the block. Let `O` be a local principal ideal
+domain with residue field of characteristic `p` and fraction field `K` of characteristic `0`. If the
+block idempotent `b` of `O[G]` acts nontrivially on the absolutely irreducible representation `χ`
+over `K`, and `|G|_p ∣ χ(1)`, then the character of `χ` is the only element of the set (Webb,
+Theorem 9.6.1, p. 161). -/
+theorem blockCharacters_eq_singleton_of_isAbsolutelyIrreducible_of_ordProj_dvd_finrank
+    (hb : IsBlockIdempotent b) (hχ : χ.IsAbsolutelyIrreducible)
+    (hbχ : χ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0)
+    (h : ordProj[p] (Nat.card G) ∣ finrank K V) :
+    blockCharacters K (b : MonoidAlgebra O G) = {χ.character} := by
+  have := hχ.finiteDimensional
+  have := hχ.isIrreducible
+  refine Set.Subset.antisymm ?_ (Set.singleton_subset_iff.2 ?_)
+  · intro θ hθ
+    obtain ⟨n, ψ, hψ, rfl, hbψ⟩ := mem_blockCharacters_iff.1 hθ
+    have := hψ.nontrivial
+    rw [← coe_centerMapRingHom] at hbψ
+    obtain ⟨E⟩ := hb.nonempty_equiv_of_isAbsolutelyIrreducible_of_ordProj_dvd_finrank hχ hbχ h hψ
+      (hbψ.trans_ne one_ne_zero)
+    exact Representation.char_iso E
+  · rw [character_mem_blockCharacters_iff, ← coe_centerMapRingHom]
+    exact (hχ.isIrreducible.asAlgebraHom_eq_zero_or_eq_one (centerMapRingHom G _ b).property
+      ((hb.isIdempotentElem.map _).map (Subalgebra.val _))).resolve_left hbχ
+
+/-- **`Irr(B) = {χ}` for a block of defect zero**, for the set `TauCeti.blockCharacters K b` of the
+characters of the block. Let `O` be a Henselian local principal ideal domain. If the reduction of
+the block idempotent `b` of `O[G]` has defect group `1` and `b` acts nontrivially on the absolutely
+irreducible representation `χ` over `K`, then the character of `χ` is the only element of the set
+(Webb, Theorem 9.6.1, p. 161; Martínez, Corollary 2.9, p. 15). -/
+theorem
+    blockCharacters_eq_singleton_of_isAbsolutelyIrreducible_of_isDefectGroup_centerMapRingHom_bot
+    [HenselianRing O (maximalIdeal O)] (hb : IsBlockIdempotent b) (hχ : χ.IsAbsolutelyIrreducible)
+    (hbχ : χ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0)
+    (hD : IsDefectGroup (ResidueField O) p
+      (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥) :
+    blockCharacters K (b : MonoidAlgebra O G) = {χ.character} :=
+  hb.blockCharacters_eq_singleton_of_isAbsolutelyIrreducible_of_ordProj_dvd_finrank hχ hbχ
+    ((hb.isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
+      hχ hbχ).1 hD)
 
 /-- **Blocks of defect zero contain a character of degree divisible by `|G|_p`.** Let `O` be a
 Henselian local principal ideal domain with residue field `k` of characteristic `p`, whose fraction

@@ -39,7 +39,7 @@ so it suffices to know it for representations on the coordinate spaces `Fin n �
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
 commuting with a representation whose image spans `Module.End k V` is scalar. Over a domain, central
 idempotents of the monoid algebra then act as `0` or `1`
-(`Representation.asAlgebraHom_eq_zero_or_one_of_span_range_eq_top`).
+(`Representation.asAlgebraHom_eq_zero_or_eq_one_of_span_range_eq_top`).
 
 ## References
 
@@ -192,8 +192,10 @@ theorem exists_smul_eq_of_commute_of_span_range_eq_top
   exact ⟨c, (Algebra.algebraMap_eq_smul_one c).symm⟩
 
 /-- Over a domain, if the image of a representation `ρ` on a free module spans all endomorphisms,
-then every central idempotent of the monoid algebra acts as `0` or as `1`. -/
-theorem asAlgebraHom_eq_zero_or_one_of_span_range_eq_top
+then every central idempotent of the monoid algebra acts as `0` or as `1`. Over a field,
+`Representation.IsIrreducible.asAlgebraHom_eq_zero_or_eq_one` has the same conclusion for every
+irreducible representation. -/
+theorem asAlgebraHom_eq_zero_or_eq_one_of_span_range_eq_top
     {k G V : Type*} [CommRing k] [IsDomain k] [Monoid G] [AddCommGroup V] [Module k V]
     [Module.Free k V] {ρ : Representation k G V} (hρ : Submodule.span k (Set.range ρ) = ⊤)
     {f : MonoidAlgebra k G} (hf : IsIdempotentElem f)

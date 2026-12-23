@@ -49,6 +49,13 @@ theorem centerDefiningIdeal_le_comap (f : H ⟶ K) (hf : Function.Injective f.ho
   (centerDefiningIdeal_le_iff H _).mpr
     ((isCentral_centerDefiningIdeal K).comap_of_injective f.hom hf)
 
+/-- The inverse image of the target center under a dominant affine-group homomorphism contains
+the source center. This is `centerDefiningIdeal_le_comap` stated with the extended ideal. -/
+theorem map_centerDefiningIdeal_le (f : H ⟶ K) (hf : Function.Injective f.hom) :
+    (centerDefiningIdeal H).map f.hom ≤ centerDefiningIdeal K :=
+  HopfIdeal.map_le_iff.mpr fun _ hx ↦
+    HopfIdeal.mem_comap.mp (centerDefiningIdeal_le_comap f hf hx)
+
 /-- The coordinate morphism of the restriction of a dominant homomorphism to the represented
 centers. As usual, the coordinate arrow points opposite to the group homomorphism. -/
 noncomputable def mapCenter (f : H ⟶ K) (hf : Function.Injective f.hom) :

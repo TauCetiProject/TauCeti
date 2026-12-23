@@ -98,6 +98,17 @@ theorem nonempty_equiv_standardRepresentation (hu : 3 * u = 1) {W : Type*} [AddC
     (asAlgebraHom_one_sub_smulRotationSumS₃_ne_zero u)
     (isDefectGroup_one_sub_smulRotationSumS₃_bot hu) hψ h
 
+/-- **Check.** The standard character is the only character over `ℚ₂` of the block
+`(2 - ρ - ρ²)/3`. -/
+theorem blockCharacters_one_sub_smulRotationSumS₃ (hu : 3 * u = 1) :
+    blockCharacters ℚ_[2] ((1 - smulRotationSumS₃ u : Subalgebra.center ℤ_[2] _) :
+      MonoidAlgebra ℤ_[2] S₃) = {(standardRepresentation ℚ_[2] (Fin 3)).character} :=
+  IsBlockIdempotent.blockCharacters_eq_singleton_of_isAbsolutelyIrreducible_of_ordProj_dvd_finrank
+    (p := 2) (isBlockIdempotent_one_sub_smulRotationSumS₃ hu)
+    isAbsolutelyIrreducible_standardRepresentation_fin_three
+    (asAlgebraHom_one_sub_smulRotationSumS₃_ne_zero u)
+    (by rw [ordProj_card_S₃, finrank_augmentationSubrepresentation, Fintype.card_fin])
+
 /-- **Check.** The trivial subgroup is not a defect group of the block `(1 + ρ + ρ²)/3` of
 `ℤ₂[S₃]`, since it contains the trivial representation, whose degree `1` is not divisible by
 `|S₃|₂ = 2`. -/

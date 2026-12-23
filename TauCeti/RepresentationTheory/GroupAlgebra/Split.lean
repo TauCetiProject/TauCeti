@@ -29,17 +29,17 @@ and the field. Maschke supplies semisimplicity independently of scalar Schur.
 
 These results do not require algebraic closure or characteristic zero. They separate
 the splitting condition from the invertibility of the group order.
-The converse recovers scalar Schur from any split presentation, so the two conditions are equivalent
-when the group order is invertible. Without that hypothesis, scalar Schur still gives a
-one-dimensional endomorphism space for every simple module of the group algebra
-(`TauCeti.finrank_end_eq_one_of_scalarSchur`, with converse
-`TauCeti.scalarSchur_of_finrank_end_eq_one`) and of any quotient algebra of it
-(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`); so every irreducible
-finite-dimensional representation is absolutely irreducible
-(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur`), and the centre of `k[G]`
-acts on an irreducible representation through a `k`-algebra homomorphism `Z(k[G]) → k`
-(`Representation.IsIrreducible.exists_algHom_asAlgebraHom_eq_algebraMap`). In particular it still
-presents `k[G] / rad k[G]` as a product of full matrix algebras over `k`
+The converse recovers scalar Schur from any split presentation, so the two
+conditions are equivalent when the group order is invertible. Without that hypothesis,
+scalar Schur still gives a one-dimensional endomorphism space for every simple module of the group
+algebra (`TauCeti.finrank_end_eq_one_of_scalarSchur`, with converse
+`TauCeti.scalarSchur_of_finrank_end_eq_one`), and of any quotient algebra of it
+(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`); so the centre of `k[G]` acts on an
+irreducible representation through a `k`-algebra homomorphism `Z(k[G]) → k`
+(`Representation.IsIrreducible.exists_algHom_asAlgebraHom_eq_algebraMap`), and every irreducible
+representation is absolutely irreducible
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur`). In particular scalar Schur
+still presents `k[G] / rad k[G]` as a product of full matrix algebras over `k`
 (`TauCeti.nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur`).
 
 ## References
@@ -96,18 +96,17 @@ theorem scalarSchur_of_finrank_end_eq_one
   exact h _
 
 variable {k G} in
-/-- **Irreducible representations over a splitting field are absolutely irreducible**: if every
+/-- **Irreducible representations over a splitting field are absolutely irreducible.** If every
 simple finite-dimensional representation of `G` over `k` has a one-dimensional endomorphism space,
-then every irreducible representation of `G` over `k` is absolutely irreducible. -/
+then every irreducible representation of `G` over `k` is absolutely irreducible. No
+finite-dimensionality hypothesis is needed. -/
 theorem _root_.Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur
     (hk : ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1) {V : Type*} [AddCommGroup V]
     [Module k V] {ρ : _root_.Representation k G V} (hρ : ρ.IsIrreducible) :
     ρ.IsAbsolutelyIrreducible := by
   have : IsSimpleModule k[G] ρ.asModule :=
-    (_root_.Representation.irreducible_iff_isSimpleModule_asModule ρ).1 hρ
-  have : Module.Finite k ρ.asModule := Module.Finite.trans k[G] _
-  have : FiniteDimensional k V := .of_surjective ρ.asModuleEquiv.toLinearMap
-    ρ.asModuleEquiv.surjective
+    (Representation.irreducible_iff_isSimpleModule_asModule ρ).mp hρ
+  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
   exact hρ.isAbsolutelyIrreducible_of_finrank_end_eq_one
     (finrank_end_eq_one_of_scalarSchur hk ρ.asModule)
 

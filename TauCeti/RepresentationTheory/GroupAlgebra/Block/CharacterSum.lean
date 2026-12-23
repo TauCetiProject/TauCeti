@@ -85,7 +85,7 @@ theorem isBlockIdempotent_smul_characterSumCenter (h : ρ.IsMatrixCoefficientOrt
   · rw [h0, ZeroMemClass.coe_zero, map_zero] at hact
     exact one_ne_zero hact.symm
   · rw [← hfe]
-    rcases asAlgebraHom_eq_zero_or_one_of_span_range_eq_top h.span_range_eq_top
+    rcases asAlgebraHom_eq_zero_or_eq_one_of_span_range_eq_top h.span_range_eq_top
       (hf.map (Subalgebra.val _)) f.property with h0 | h1
     · exact .inl ((hmul f (h0.trans (zero_smul k _).symm)).trans (zero_smul k _))
     · exact .inr ((hmul f (h1.trans (one_smul k _).symm)).trans (one_smul k _))

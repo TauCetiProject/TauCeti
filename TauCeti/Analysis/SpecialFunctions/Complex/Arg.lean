@@ -18,6 +18,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Basic.Complex.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -55,6 +56,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
+* `Complex.exists_arg_div_pi_eq_ratCast_iff`: `arg z / π` is rational exactly when a positive even
+  power of `z` is a nonnegative real number.
 * `Complex.exists_arg_pow_div_pi_eq`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even integer.
 * `Complex.arg_pow_div_pi_eq_toIocMod`: `arg (z ^ n) / π` is the representative of
   `n * (arg z / π)` modulo `2` in `(-1, 1]`.
@@ -106,6 +109,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_exp_of_div_pi_ne`: if `φ / π` is not an integer, then
   `arg (-e^{2iφ}) = 2φ - π - 2π⌊φ / π⌋`.
 * `Complex.arg_one_sub_exp_mul_I`: `arg (1 - exp (θ i)) = (θ - π) / 2` for `0 < θ < 2π`.
+* `Complex.toIcoMod_arg_exp_mul_I`: `arg (exp (θ i))` and `θ` have the same representative modulo
+  `2π` in `[a, a + 2π)`.
 * `Complex.inv_exp_arg_mul_le_exp_abs_arg_mul_abs`,
   `Complex.inv_exp_arg_mul_le_exp_pi_mul_abs`:
   `(exp (arg u * r))⁻¹ ≤ exp (|arg u| * |r|) ≤ exp (π * |r|)`.
@@ -210,6 +215,26 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
   rw [← Real.Angle.coe_sub, Real.Angle.angle_eq_iff_two_pi_dvd_sub] at h
   obtain ⟨m, hm⟩ := h
   exact ⟨m, by linarith⟩
+
+/-- `arg z / π` is rational exactly when some positive even power `z ^ (2 * m)` equals
+`‖z‖ ^ (2 * m)`, that is, is a nonnegative real number. -/
+theorem exists_arg_div_pi_eq_ratCast_iff (z : ℂ) :
+    (∃ r : ℚ, arg z / Real.pi = r) ↔
+      ∃ m : ℕ, 0 < m ∧ z ^ (2 * m) = (‖z‖ : ℂ) ^ (2 * m) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · exact iff_of_true ⟨0, by simp⟩ ⟨1, one_pos, by simp⟩
+  have key (m : ℕ) : z ^ (2 * m) = (‖z‖ : ℂ) ^ (2 * m) ↔
+      Circle.exp (2 * Real.pi * (arg z / Real.pi)) ^ m = 1 := by
+    have hn : (‖z‖ : ℂ) ^ (2 * m) ≠ 0 := pow_ne_zero _ (by simpa using hz)
+    have h2 : 2 * Real.pi * (arg z / Real.pi) = 2 * arg z := by field_simp
+    conv_lhs => lhs; rw [← norm_mul_exp_arg_mul_I z]
+    rw [mul_pow, mul_eq_left₀ hn, h2, pow_mul, ← exp_natCast_mul 2, ← Circle.coe_inj,
+      Circle.coe_pow, Circle.coe_exp]
+    simp [mul_assoc]
+  simp only [key]
+  rw [← isOfFinOrder_iff_pow_eq_one, Circle.isOfFinOrder_exp_two_pi_mul_iff, Irrational, not_not,
+    Set.mem_range]
+  exact exists_congr fun r => eq_comm
 
 /-- The argument of a power, in units of `π`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even
 integer. -/
@@ -439,6 +464,15 @@ theorem arg_neg_exp_of_div_pi_ne {φ : ℝ} (hφ : ∀ k : ℤ, φ / π ≠ k) :
   have hfr : 0 < Int.fract (φ / π) := Int.fract_pos.2 fun h ↦ hφ _ h
   rw [hψ]
   constructor <;> nlinarith [pi_pos, Int.fract_lt_one (φ / π)]
+
+/-- **The argument inverts `θ ↦ exp (θ i)` modulo `2π`**: `arg (exp (θ i))` and `θ` have the same
+representative modulo `2π` in every half-open period `[a, a + 2π)`. For `θ` in this period the
+representative is `θ` itself (`toIcoMod_eq_self`), so at `a = 0` this recovers an angle
+`θ ∈ [0, 2π)` from the point `exp (θ i)` of the unit circle. -/
+@[simp]
+theorem toIcoMod_arg_exp_mul_I (a θ : ℝ) :
+    toIcoMod Real.two_pi_pos a (arg (exp (θ * I))) = toIcoMod Real.two_pi_pos a θ := by
+  rw [arg_exp_mul_I, toIcoMod_toIocMod]
 
 /-- The argument of `1 - exp (θ i)` for `0 < θ < 2π`: since
 `1 - exp (θ i) = 2 sin (θ / 2) exp ((θ - π) i / 2)` with `sin (θ / 2) > 0`, it is `(θ - π) / 2`. -/
