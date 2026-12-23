@@ -27,11 +27,11 @@ which it is operator convex, on the positive half-line.
 
 ## The argument
 
-An operator monotone function on a half-line is concave, which excludes `r > 1`. For `r ∈ [1, 2]`,
-operator convexity is `TauCeti.isOperatorConvexOn_rpow`. The transpose of `t ^ r` is `t ^ (1 - r)`,
-so the convex range is symmetric under `r ↦ 1 - r`. If `t ^ r` were operator convex for some
-`r < -1`, then `-t ^ r`, which is bounded below on `[1, ∞)`, would be operator monotone there, and
-so would `t ^ (-r) = -(-t ^ r)⁻¹`, although `-r > 1`.
+An operator monotone function on a right half-line, such as `[1, ∞)`, is concave, which excludes
+`r > 1`. For `r ∈ [1, 2]`, operator convexity is `TauCeti.isOperatorConvexOn_rpow`. The transpose
+of `t ^ r` is `t ^ (1 - r)`, so the convex range is symmetric under `r ↦ 1 - r`. If `t ^ r` were
+operator convex for some `r < -1`, then `-t ^ r`, which is bounded below on `[1, ∞)`, would be
+operator monotone there, and so would `t ^ (-r) = -(-t ^ r)⁻¹`, although `-r > 1`.
 
 ## References
 
