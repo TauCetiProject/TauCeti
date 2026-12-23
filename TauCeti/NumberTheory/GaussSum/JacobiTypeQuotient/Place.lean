@@ -21,7 +21,7 @@ import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
-import TauCeti.NumberTheory.NumberField.Cyclotomic.PrimeFieldCharacter
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Character
 import TauCeti.RingTheory.RootsOfUnity.Coprime
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 import TauCeti.RingTheory.Valuation.Basic
@@ -89,8 +89,9 @@ private theorem exists_addCircle_hom_map_jacobiTypeQuotient_eq_of_lt_one [CharZe
     (hψ1.mul_of_coprime hζ (hp.coprime_iff_not_dvd.mpr hpk))).exists
   let σ : F →+* L := τ.toRingHom
   let e : MulChar (ZMod p) F ≃* MulChar (ZMod p) L :=
-    MulEquiv.ofBijective _
-      (σ.bijective_ringHomCompHom_of_isCyclotomicExtension (dvd_mul_left (p - 1) p))
+    MulEquiv.ofBijective _ <| σ.bijective_ringHomCompHom_of_isCyclotomicExtension <|
+      (Monoid.exponent_dvd_of_forall_pow_eq_one (ZMod.units_pow_card_sub_one_eq_one p)).trans
+        (dvd_mul_left (p - 1) p)
   obtain ⟨ψ₀, hψ₀, rfl⟩ :=
     σ.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (dvd_mul_right p (p - 1)) hψ
   -- The restriction of `v` to `F` is equivalent to the adic valuation of a prime `w` of `𝓞 F`.

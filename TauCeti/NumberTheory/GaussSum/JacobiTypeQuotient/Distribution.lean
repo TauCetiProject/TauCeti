@@ -11,7 +11,7 @@ import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Cyclotomic
 import TauCeti.NumberTheory.MulChar.Basic
-import TauCeti.NumberTheory.NumberField.Cyclotomic.PrimeFieldCharacter
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Character
 
 /-!
 # The distribution relation of Jacobi-type quotients
@@ -135,7 +135,9 @@ private theorem isOfFinOrder_prod_jacobiTypeQuotient_div_of_isAlgClosed {Ω : Ty
     CyclotomicField.isCyclotomicExtension _ _
   let σ : CyclotomicField (p * (p - 1)) ℚ →+* Ω := (IsAlgClosed.lift (R := ℚ)).toRingHom
   -- All the characters involved come from characters with values in `ℚ(ζ_{p (p - 1)})`.
-  have hdesc := σ.bijective_ringHomCompHom_of_isCyclotomicExtension (dvd_mul_left (p - 1) p)
+  have hdesc := σ.bijective_ringHomCompHom_of_isCyclotomicExtension (M := ZMod p) <|
+    (Monoid.exponent_dvd_of_forall_pow_eq_one (ZMod.units_pow_card_sub_one_eq_one p)).trans
+      (dvd_mul_left (p - 1) p)
   obtain ⟨χ₀, rfl⟩ := hdesc.surjective χ
   obtain ⟨η₀, rfl⟩ := hdesc.surjective η
   obtain ⟨ψ₀, hψ₀, rfl⟩ :=
