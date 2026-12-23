@@ -146,9 +146,10 @@ theorem mem_linearLieAlgebra_dynamicUnipotent_iff :
       expUnit_mem_dynamicUnipotent (smul_mem_linearLieAlgebra s hZ) ?_
     simpa using h.const_smul s
 
-/-- **Positive eigenvalues of `ad X` span the Lie algebra of the dynamic unipotent subgroup**: a
-nonzero `Z` in the Lie algebra of `G` with `X * Z - Z * X = c • Z` lies in the Lie algebra of
-`G.dynamicUnipotent X` if and only if `c > 0`. -/
+/-- **Eigenvectors of `ad X` in the Lie algebra of the dynamic unipotent subgroup**: a nonzero `Z`
+in the Lie algebra of `G` with `X * Z - Z * X = c • Z` lies in the Lie algebra of
+`G.dynamicUnipotent X` if and only if `c > 0`. Such eigenvectors span that Lie algebra when `X` is
+symmetric and lies in the Lie algebra of `G`, but need not in general. -/
 theorem mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul
     (hZ : Z ∈ G.linearLieAlgebra) (hZ0 : Z ≠ 0) {c : ℝ} (h : X * Z - Z * X = c • Z) :
     Z ∈ (G.dynamicUnipotent X).linearLieAlgebra ↔ 0 < c := by
