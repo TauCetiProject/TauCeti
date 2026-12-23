@@ -28,11 +28,14 @@ of initial terms. This supplies ordered bounds for determinants with arbitrarily
 bounds the sum of a family by the sum of its rearrangement.
 
 For a family bounded above, every strict superlevel set at a nonnegative threshold has as many
-rearranged terms as original entries (`TauCeti.encard_setOf_lt_decreasingRearrangement`), whether
-this number is finite or not. Consequently a difference of two such superlevel sets can only shrink
-under rearrangement (`TauCeti.encard_sdiff_setOf_lt_decreasingRearrangement_le`): the rearranged
-superlevel sets are nested initial segments. These threshold counts are what layer-cake arguments
-use to compare sums over the rearrangement with sums over the original family.
+rearranged terms as original entries (`BddAbove.encard_setOf_lt_decreasingRearrangement`), whether
+this number is finite or not. Consequently, for a nonnegative first threshold and a subtracted
+family bounded above, a difference of two strict superlevel sets can only shrink under
+rearrangement (`BddAbove.encard_sdiff_setOf_lt_decreasingRearrangement_le`): when both original
+superlevel sets are finite and both thresholds are nonnegative, the rearranged ones are nested
+initial segments of the same sizes, and otherwise the inequality holds for simpler reasons. These
+threshold counts are what layer-cake arguments use to compare sums over the rearrangement with
+sums over the original family.
 
 A nonnegative family whose positive superlevel sets are finite attains its maximum off every
 finite set with nonempty complement (`TauCeti.exists_notMem_forall_le_of_finite_superlevel`), so a
@@ -201,34 +204,36 @@ theorem setOf_lt_decreasingRearrangement {a : ℝ}
 
 /-- For a family bounded above, an infinite strict superlevel set makes every rearranged term
 exceed the threshold. -/
-theorem setOf_lt_decreasingRearrangement_of_infinite (hr : BddAbove (Set.range r)) {a : ℝ}
-    (hinf : {i | a < r i}.Infinite) : {n | a < decreasingRearrangement r n} = Set.univ := by
-  refine Set.eq_univ_of_forall fun n ↦ ?_
-  rcases lt_or_ge a 0 with ha | ha
-  · exact ha.trans_le (decreasingRearrangement_nonneg n)
-  obtain ⟨s, hs, hcard⟩ := hinf.exists_subset_card_eq (n + 1)
-  exact (lt_decreasingRearrangement_iff hr ha n).mpr ⟨s, hcard, fun i hi ↦ hs hi⟩
+theorem _root_.BddAbove.setOf_lt_decreasingRearrangement_of_infinite
+    (hr : BddAbove (Set.range r)) {a : ℝ} (hinf : {i | a < r i}.Infinite) :
+    {n | a < decreasingRearrangement r n} = Set.univ :=
+  Set.eq_univ_of_forall fun n ↦ Set.mem_ofPred.2 <| lt_of_not_ge fun h ↦
+    hinf <| (finite_setOf_decreasingRearrangement_lt hr n).subset fun _ hi ↦
+      Set.mem_ofPred.2 <| h.trans_lt hi
 
 /-- **Threshold counts.** For a family bounded above, a strict superlevel set at a nonnegative
 threshold has as many rearranged terms as original entries, counted in `ℕ∞`. -/
-theorem encard_setOf_lt_decreasingRearrangement (hr : BddAbove (Set.range r)) {a : ℝ}
-    (ha : 0 ≤ a) : {n | a < decreasingRearrangement r n}.encard = {i | a < r i}.encard := by
+theorem _root_.BddAbove.encard_setOf_lt_decreasingRearrangement (hr : BddAbove (Set.range r))
+    {a : ℝ} (ha : 0 ≤ a) :
+    {n | a < decreasingRearrangement r n}.encard = {i | a < r i}.encard := by
   rcases Set.finite_or_infinite {i | a < r i} with hfin | hinf
   · rw [setOf_lt_decreasingRearrangement ha hfin, hfin.encard_eq_coe_toFinset_card,
       ← Finset.coe_range, Set.encard_coe_eq_coe_finsetCard, card_range]
-  · rw [setOf_lt_decreasingRearrangement_of_infinite hr hinf, hinf.encard_eq,
+  · rw [hr.setOf_lt_decreasingRearrangement_of_infinite hinf, hinf.encard_eq,
       Set.encard_univ, ENat.card_eq_top_of_infinite]
 
 /-- Rearranging can only shrink the difference of two strict superlevel sets, counted in `ℕ∞`,
-when the first threshold is nonnegative and the subtracted family is bounded above: the rearranged
-superlevel sets are initial segments of the same sizes as the original ones. -/
-theorem encard_sdiff_setOf_lt_decreasingRearrangement_le {f g : ι → ℝ}
+when the first threshold `a` is nonnegative and the subtracted family `g` is bounded above.
+If both original superlevel sets are finite and `0 ≤ b`, the rearranged superlevel sets are the
+initial segments of `ℕ` of the same sizes as the original ones. Otherwise either the rearranged
+superlevel set of `g` is all of `ℕ`, or the original difference is infinite. -/
+theorem _root_.BddAbove.encard_sdiff_setOf_lt_decreasingRearrangement_le {f g : ι → ℝ}
     (hg : BddAbove (Set.range g)) {a : ℝ} (ha : 0 ≤ a) (b : ℝ) :
     ({n | a < decreasingRearrangement f n} \ {n | b < decreasingRearrangement g n}).encard ≤
       ({i | a < f i} \ {i | b < g i}).encard := by
   rcases Set.finite_or_infinite {i | b < g i} with hgfin | hginf
   swap
-  · simp [setOf_lt_decreasingRearrangement_of_infinite hg hginf]
+  · simp [hg.setOf_lt_decreasingRearrangement_of_infinite hginf]
   rcases lt_or_ge b 0 with hb | hb
   · -- Below zero every rearranged term of `g` exceeds the threshold.
     have huniv : {n | b < decreasingRearrangement g n} = Set.univ :=
@@ -238,14 +243,10 @@ theorem encard_sdiff_setOf_lt_decreasingRearrangement_le {f g : ι → ℝ}
   swap
   · simp [(hfinf.sdiff hgfin).encard_eq]
   -- Both superlevel sets are finite, so the rearranged ones are `Iio` of their cardinalities.
-  have hIco (m k : ℕ) : Set.Iio m \ Set.Iio k = Set.Ico k m := by
-    ext n
-    simp only [Set.mem_sdiff, Set.mem_Iio, Set.mem_Ico, not_lt]
-    exact and_comm
   rw [setOf_lt_decreasingRearrangement ha hffin, setOf_lt_decreasingRearrangement hb hgfin,
-    hIco, Set.encard_Ico, Nat.card_Ico, ENat.natCast_sub,
-    ← hffin.encard_eq_coe_toFinset_card, ← hgfin.encard_eq_coe_toFinset_card, tsub_le_iff_right]
-  exact Set.encard_le_encard_sdiff_add_encard _ _
+    Set.Iio_sdiff_Iio, Set.encard_Ico, Nat.card_Ico, ENat.natCast_sub]
+  simpa only [hffin.encard_eq_coe_toFinset_card, hgfin.encard_eq_coe_toFinset_card] using
+    Set.tsub_encard_le_encard_sdiff {i | a < f i} {i | b < g i}
 
 /-- Discarding entries that are not positive does not change the rearrangement: restricting `r`
 to a set of indices containing every positive entry has the same rearrangement. -/

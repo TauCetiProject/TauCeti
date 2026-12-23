@@ -20,8 +20,8 @@ import TauCeti.MeasureTheory.Measure.Count.Enumeration
 For real families, this file writes two kinds of sums in `ℝ≥0∞` as integrals over levels of the
 numbers of entries in superlevel sets, counted by `Set.encard`:
 
-* the hinge sum `∑ₖ (u k - v k - r)⁺` of two families on a countable index type, through the
-  numbers of indices with `v k ≤ a < a + r < u k`
+* the hinge sum `∑ₖ (u k - v k - r)⁺` of two families on a countable index type and a real
+  threshold `r`, through the numbers of indices with `v k ≤ a` and `a + r < u k`
   (`TauCeti.tsum_ofReal_sub_sub_eq_lintegral_encard`);
 * the power sum `∑ₖ ((u k)⁺) ^ p` of one family on any index type, `0 < p`, through the numbers
   of entries above each positive level (`TauCeti.tsum_ofReal_rpow_eq_lintegral_encard`).
@@ -73,7 +73,6 @@ theorem tsum_ofReal_rpow_eq_lintegral_encard {κ : Type*} (u : κ → ℝ) {p : 
   rw [sum_dirac_apply _ (measurableSet_lt measurable_const ENNReal.measurable_ofReal)]
   congr 3
   ext k
-  rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq, ENNReal.ofReal_lt_ofReal_iff']
-  exact ⟨And.left, fun h ↦ ⟨h, ht.trans h⟩⟩
+  rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq, ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht.le]
 
 end TauCeti

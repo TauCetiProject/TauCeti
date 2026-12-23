@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.Logic.Equiv.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Matching countable enumerations of a counting measure
@@ -30,22 +31,16 @@ namespace TauCeti
 preimage. The index type need not be countable. -/
 theorem sum_dirac_apply {ι X : Type*} [MeasurableSpace X] (x : ι → X) {s : Set X}
     (hs : MeasurableSet s) : (Measure.sum fun i => Measure.dirac (x i)) s = (x ⁻¹' s).encard := by
-  rw [Measure.sum_apply _ hs, ← ENNReal.tsum_set_one, tsum_subtype (x ⁻¹' s) fun _ => 1]
-  refine tsum_congr fun i => ?_
-  rw [Measure.dirac_apply' _ hs]
-  by_cases hi : x i ∈ s <;> simp [hi]
+  rw [Measure.sum_apply _ hs, ← ENNReal.tsum_indicator_one]
+  exact tsum_congr fun i => by
+    rw [Measure.dirac_apply' _ hs, ← Set.indicator_comp_right, Pi.one_comp, Pi.one_def]
 
 /-- The mass of a sum of Dirac measures at a singleton is the extended cardinality of
 its fiber. The index type need not be countable. -/
 theorem sum_dirac_apply_singleton {ι X : Type*}
     [MeasurableSpace X] [MeasurableSingletonClass X] (x : ι → X) (a : X) :
-    (Measure.sum fun i => Measure.dirac (x i)) {a} = ENat.card {i // x i = a} := by
-  classical
-  rw [← Set.coe_ofPred (fun i => x i = a), ← ENNReal.tsum_one,
-    tsum_subtype {i | x i = a} (fun _ => (1 : ℝ≥0∞))]
-  simp only [Measure.sum_apply _ (measurableSet_singleton a),
-    Measure.dirac_apply' _ (measurableSet_singleton a), Set.indicator_apply,
-    Set.mem_singleton_iff, Pi.one_apply, mem_ofPred_eq]
+    (Measure.sum fun i => Measure.dirac (x i)) {a} = ENat.card {i // x i = a} :=
+  sum_dirac_apply x (measurableSet_singleton a)
 
 /-- Two countable occurrence enumerations give the same counting measure exactly when their
 indices can be matched bijectively without changing locations. Infinite multiplicities are
