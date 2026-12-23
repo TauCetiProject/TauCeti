@@ -80,8 +80,8 @@ private theorem tsum_jumpNorm_le_kahaneConst_mul_eLpNorm {Ω α : Type*}
     ((tsum_comp_le_tsum_of_injective (Subtype.val_injective (p := (· ∈ C))) _).trans
       (tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm
         fun i : Fin n ↦ (f ((i : ℕ) + 1) - f i) ω))
-  rw [jumpNorm_two_eq_ofReal_sqrt _ n ω (by simp [hf0])]
-  simp
+  rw [jumpNorm_two_eq_ofReal_sqrt]
+  simp [hf0]
 
 /-- **Garling's lower randomized estimate for `ℓ¹`.** Real `ℓ¹(α)` over an arbitrary index type
 satisfies the lower randomized martingale bound at every exponent `1 ≤ p < ∞`, with constant

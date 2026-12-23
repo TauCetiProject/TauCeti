@@ -196,8 +196,7 @@ private theorem lintegral_sum_condLExp_rpow_le (s : Finset ι) (hg : ∀ i ∈ s
   -- Truncate at finite heights, then test on the sets of finite measure of the first
   -- conditioning σ-algebra.
   rw [← lintegral_const_mul' _ _ hc]
-  exact lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le (ℱ.le (s.min' hs))
-    (Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)) hr0
+  exact lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le (ℱ.le (s.min' hs)) hr0
     fun k S hS hSμ ↦ (setLIntegral_min_sum_condLExp_rpow_le hg
       (fun i hi ↦ ℱ.mono (s.min'_le i hi) _ hS) hSμ (ENNReal.natCast_ne_top k) hr).trans_eq
       (lintegral_const_mul' _ _ hc).symm
@@ -445,7 +444,7 @@ theorem eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le [SigmaFinite (μ.t
     have hc : ENNReal.ofReal r ^ r ≠ ∞ :=
       ENNReal.rpow_ne_top_of_nonneg (by linarith) ENNReal.ofReal_ne_top
     rw [← lintegral_const_mul' _ _ hc]
-    exact lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le (𝒢.le 0) hAn (by linarith)
+    exact lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le (𝒢.le 0) (by linarith)
       fun k S hS hSμ ↦ (setLIntegral_min_rpow_le_of_forall_setLIntegral_tsub_le hA0 hA hpred hξ h
         hS hSμ (ENNReal.natCast_ne_top k) hr).trans_eq (lintegral_const_mul' _ _ hc).symm
   · -- If `ξ` vanishes, the first tail inequality forces `A n` to vanish.

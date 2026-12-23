@@ -191,18 +191,23 @@ theorem lintegral_rpow_le_of_forall_le [SigmaFinite μ] {G : α → ℝ≥0∞} 
 /-- **Removal of truncations.** Let `ν` be σ-finite on a sub-σ-algebra `m`, and `0 < r`. If for
 every natural height `k` and every `m`-measurable set `S` of finite measure the truncation of `F`
 satisfies `∫⁻_S min (F, k) ^ r ≤ ∫⁻_S H`, then `∫⁻ F ^ r ≤ ∫⁻ H`. Inequalities proved for bounded
-functions on sets of finite measure, where finite factors may be cancelled, thus pass to `F`. -/
+functions on sets of finite measure, where finite factors may be cancelled, thus pass to `F`, which
+need not be measurable. -/
 theorem lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le {Ω : Type*}
     {m m₀ : MeasurableSpace Ω} {ν : Measure Ω} (hm : m ≤ m₀) [SigmaFinite (ν.trim hm)]
-    {F H : Ω → ℝ≥0∞} (hF : Measurable F) {r : ℝ} (hr : 0 < r)
+    {F H : Ω → ℝ≥0∞} {r : ℝ} (hr : 0 < r)
     (h : ∀ k : ℕ, ∀ S, MeasurableSet[m] S → ν S ≠ ∞ →
       ∫⁻ x in S, min (F x) k ^ r ∂ν ≤ ∫⁻ x in S, H x ∂ν) :
     ∫⁻ x, F x ^ r ∂ν ≤ ∫⁻ x, H x ∂ν := by
-  rw [lintegral_congr fun x ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (F x) hr,
-    lintegral_iSup (fun k ↦ (hF.min measurable_const).pow_const r)
+  -- `F` has a measurable minorant `g` with the same integral of the `r`-th power.
+  obtain ⟨g, hgm, hgF, hint⟩ := exists_measurable_le_lintegral_rpow_eq (μ := ν) F hr.le
+  rw [hint, lintegral_congr fun x ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (g x) hr,
+    lintegral_iSup (fun k ↦ (hgm.min measurable_const).pow_const r)
       fun k l hkl x ↦ by dsimp only; gcongr]
-  exact iSup_le fun k ↦ lintegral_le_of_forall_fin_meas_trim_le hm _ fun S hS hSμ ↦
-    (h k S hS hSμ).trans (setLIntegral_le_lintegral _ _)
+  refine iSup_le fun k ↦ lintegral_le_of_forall_fin_meas_trim_le hm _ fun S hS hSμ ↦
+    le_trans ?_ ((h k S hS hSμ).trans (setLIntegral_le_lintegral _ _))
+  gcongr with x
+  exact hgF x
 
 /-- The weighted upper truncated integral of `f ^ q` is measurable in the height: it is the product
 of a measurable function and a monotone or antitone one. -/

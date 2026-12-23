@@ -82,6 +82,8 @@ We prove the elementary facts about these notions:
   of the jump norm with exponent `p` is the sum of the `p`-th moments of the initial value and of
   the differences.
 * `TauCeti.jumpNorm_add_le`: Minkowski's inequality for the jump norm with exponent `s ≥ 1`.
+* `TauCeti.jumpNorm_restart_le`: restarting a path at a later time from its previous value can
+  only decrease its jump norm with any exponent `s ≥ 0`.
 * `TauCeti.eLpNorm_jumpNorm_le_add`: processes within `δ` of each other in `Lᵖ` up to time `N`
   have jump norms within `(2N + 1) δ` of each other in `Lᵖ`.
 * `TauCeti.martingaleTypeBound_iff`, `TauCeti.martingaleCotypeBound_iff`,
@@ -241,6 +243,26 @@ theorem jumpNorm_congr {f g : ℕ → Ω → E} {N : ℕ} {ω : Ω} (h : ∀ j �
 theorem jumpNorm_comp {Ω' : Type*} (f : ℕ → Ω → E) (π : Ω' → Ω) (N : ℕ) (s : ℝ) :
     jumpNorm (fun j ↦ f j ∘ π) N s = jumpNorm f N s ∘ π :=
   (rfl)
+
+/-- For every exponent `s ≥ 0`, the jump norm of the path restarted at time `m + 1` from its value
+at time `m` is at most the jump norm of the whole path. -/
+theorem jumpNorm_restart_le (f : ℕ → Ω → E) {s : ℝ} (hs : 0 ≤ s) {m n : ℕ} (hmn : m + 1 ≤ n)
+    (ω : Ω) :
+    jumpNorm (fun t ω ↦ f (m + 1 + t) ω - f m ω) (n - (m + 1)) s ω ≤ jumpNorm f n s ω := by
+  rw [jumpNorm_eq_sum_jumpTerm, jumpNorm_eq_sum_jumpTerm]
+  refine ENNReal.rpow_le_rpow ?_ (one_div_nonneg.2 hs)
+  have hterm (t : ℕ) : jumpTerm (fun t ω ↦ f (m + 1 + t) ω - f m ω) ω t =
+      jumpTerm f ω (m + 1 + t) := by
+    cases t with
+    | zero => simp only [jumpTerm_zero, add_zero, jumpTerm_succ]
+    | succ t =>
+      rw [jumpTerm_succ, sub_sub_sub_cancel_right, show m + 1 + (t + 1) = m + 1 + t + 1 by omega,
+        jumpTerm_succ]
+  simp_rw [hterm]
+  have hIco := Finset.sum_Ico_eq_sum_range (fun i ↦ jumpTerm f ω i ^ s) (m + 1) (n + 1)
+  rw [show n + 1 - (m + 1) = n - (m + 1) + 1 by omega] at hIco
+  rw [← hIco]
+  exact Finset.sum_le_sum_of_subset (fun i hi ↦ by simp at hi ⊢; omega)
 
 /-- Composing a sequence with a linear isometry does not change its jump norm. -/
 @[simp]
