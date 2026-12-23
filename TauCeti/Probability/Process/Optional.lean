@@ -14,15 +14,16 @@ import TauCeti.Probability.Process.StoppedValue
 
 A process `X : ι → Ω → E` is optional for a filtration `F`, written
 `MeasureTheory.IsStronglyOptional F X`, if `(t, ω) ↦ X t ω` is strongly measurable for the optional
-σ-algebra `F.optional`. Through `MeasureTheory.isStronglyOptional_iff`, sums, products,
-compositions with continuous maps and pointwise limits of optional processes are optional by the
-corresponding facts on strongly measurable functions.
+σ-algebra `F.optional`. Optional processes are stable under the pointwise algebraic operations,
+under continuous maps, under restriction to an optional set
+(`MeasureTheory.IsStronglyOptional.indicator`) and under pointwise limits
+(`MeasureTheory.isStronglyOptional_of_tendsto`).
 
 Predictable processes are optional
 (`MeasureTheory.IsStronglyPredictable.isStronglyOptional`), and so are strongly adapted càdlàg
-processes (`MeasureTheory.StronglyAdapted.stronglyMeasurable_optional_of_isCadlag`, again through
-`MeasureTheory.isStronglyOptional_iff`). Optional processes are strongly progressive
-(`MeasureTheory.IsStronglyOptional.isStronglyProgressive`) and strongly adapted
+processes with values in a pseudometrizable space
+(`MeasureTheory.StronglyAdapted.isStronglyOptional_of_isCadlag`). Optional processes are strongly
+progressive (`MeasureTheory.IsStronglyOptional.isStronglyProgressive`) and strongly adapted
 (`MeasureTheory.IsStronglyOptional.stronglyAdapted`). When time is countable, the optional
 processes are exactly the strongly adapted ones, for values in any topological space
 (`MeasureTheory.isStronglyOptional_iff_stronglyAdapted`).
@@ -58,7 +59,8 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 
 public section
 
-open Set TopologicalSpace
+open Filter Set TopologicalSpace
+open scoped Topology
 
 variable {ι Ω E : Type*} {m : MeasurableSpace Ω}
 
@@ -75,6 +77,74 @@ theorem isStronglyOptional_iff [Preorder ι] [TopologicalSpace ι] [TopologicalS
     {F : Filtration ι m} {X : ι → Ω → E} :
     IsStronglyOptional F X ↔ StronglyMeasurable[F.optional] (Function.uncurry X) :=
   Iff.rfl
+
+section Operations
+
+variable [Preorder ι] [TopologicalSpace ι] [TopologicalSpace E] {F : Filtration ι m}
+  {X Y : ι → Ω → E}
+
+/-- A process constant in time and in the sample point is optional. -/
+theorem isStronglyOptional_const (F : Filtration ι m) (c : E) :
+    IsStronglyOptional F (fun _ _ ↦ c : ι → Ω → E) :=
+  stronglyMeasurable_const
+
+/-- A pointwise limit of optional processes, along a countably generated filter, is optional. -/
+theorem isStronglyOptional_of_tendsto [PseudoMetrizableSpace E] {κ : Type*} (l : Filter κ)
+    [l.NeBot] [l.IsCountablyGenerated] {U : κ → ι → Ω → E} (hU : ∀ k, IsStronglyOptional F (U k))
+    (h : Tendsto U l (𝓝 X)) : IsStronglyOptional F X :=
+  stronglyMeasurable_of_tendsto l hU <| tendsto_pi_nhds.mpr fun p ↦
+    tendsto_pi_nhds.mp (tendsto_pi_nhds.mp h p.1) p.2
+
+namespace IsStronglyOptional
+
+/-- The pointwise product of two optional processes is optional. -/
+@[to_additive /-- The pointwise sum of two optional processes is optional. -/]
+protected theorem mul [Mul E] [ContinuousMul E] (hX : IsStronglyOptional F X)
+    (hY : IsStronglyOptional F Y) : IsStronglyOptional F (fun t ω ↦ X t ω * Y t ω) :=
+  StronglyMeasurable.mul hX hY
+
+/-- The pointwise inverse of an optional process is optional. -/
+@[to_additive /-- The pointwise negation of an optional process is optional. -/]
+protected theorem inv [Inv E] [ContinuousInv E] (hX : IsStronglyOptional F X) :
+    IsStronglyOptional F (fun t ω ↦ (X t ω)⁻¹) :=
+  StronglyMeasurable.inv hX
+
+/-- The pointwise quotient of two optional processes is optional. -/
+@[to_additive sub /-- The pointwise difference of two optional processes is optional. -/]
+protected theorem div' [Div E] [ContinuousDiv E] (hX : IsStronglyOptional F X)
+    (hY : IsStronglyOptional F Y) : IsStronglyOptional F (fun t ω ↦ X t ω / Y t ω) :=
+  StronglyMeasurable.div' hX hY
+
+/-- Scalar multiplication by a constant preserves optionality. -/
+protected theorem const_smul {𝕜 : Type*} [SMul 𝕜 E] [ContinuousConstSMul 𝕜 E]
+    (hX : IsStronglyOptional F X) (c : 𝕜) : IsStronglyOptional F (fun t ω ↦ c • X t ω) :=
+  StronglyMeasurable.const_smul hX c
+
+/-- The pointwise product of an optional scalar process and an optional process is optional. -/
+protected theorem smul {𝕜 : Type*} [TopologicalSpace 𝕜] [SMul 𝕜 E] [ContinuousSMul 𝕜 E]
+    {c : ι → Ω → 𝕜} (hc : IsStronglyOptional F c) (hX : IsStronglyOptional F X) :
+    IsStronglyOptional F (fun t ω ↦ c t ω • X t ω) :=
+  StronglyMeasurable.smul hc hX
+
+/-- The image of an optional process by a continuous map is optional. -/
+theorem continuous_comp {G : Type*} [TopologicalSpace G] (hX : IsStronglyOptional F X)
+    {g : E → G} (hg : Continuous g) : IsStronglyOptional F (fun t ω ↦ g (X t ω)) :=
+  hg.comp_stronglyMeasurable hX
+
+/-- The norm of an optional process is optional. -/
+protected theorem norm {E : Type*} [SeminormedAddGroup E] {X : ι → Ω → E}
+    (hX : IsStronglyOptional F X) : IsStronglyOptional F (fun t ω ↦ ‖X t ω‖) :=
+  hX.continuous_comp continuous_norm
+
+/-- An optional process, set to `0` outside an optional set, is optional. -/
+protected theorem indicator [Zero E] (hX : IsStronglyOptional F X) {B : Set (ι × Ω)}
+    (hB : MeasurableSet[F.optional] B) :
+    IsStronglyOptional F (fun t ω ↦ B.indicator (Function.uncurry X) (t, ω)) :=
+  StronglyMeasurable.indicator hX hB
+
+end IsStronglyOptional
+
+end Operations
 
 namespace IsStronglyOptional
 
@@ -97,6 +167,25 @@ theorem isStronglyProgressive [LinearOrder ι] [TopologicalSpace ι] [OrderTopol
   fun t ↦ hX.comp_measurable (F.measurable_inclusion_optional t)
 
 end IsStronglyOptional
+
+/-- Every strongly adapted càdlàg process into a pseudometrizable space is optional, with no
+completeness or right continuity of the filtration, and no second countability or measurable space
+assumption on `E`. -/
+theorem StronglyAdapted.isStronglyOptional_of_isCadlag [ConditionallyCompleteLinearOrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [TopologicalSpace E] [PseudoMetrizableSpace E] {F : Filtration ι m} {X : ι → Ω → E}
+    (hX : StronglyAdapted F X) (hc : ∀ ω, IsCadlag (X · ω)) : IsStronglyOptional F X := by
+  borelize ι E
+  have hprog : IsStronglyProgressive F X :=
+    hX.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hc ω).isRightContinuous
+  obtain ⟨seq : ℕ → ι, hseq⟩ := (atTop : Filter ι).exists_seq_tendsto
+  have hsep : IsSeparable (⋃ n : ℕ, range fun p : Iic (seq n) × Ω ↦ X p.1 p.2) :=
+    .iUnion fun n ↦ (hprog (seq n)).isSeparable_range
+  refine stronglyMeasurable_iff_measurable_separable.mpr
+    ⟨hX.measurable_optional_of_isCadlag hc, hsep.mono ?_⟩
+  rintro _ ⟨⟨t, ω⟩, rfl⟩
+  obtain ⟨n, hn⟩ := (tendsto_atTop.mp hseq t).exists
+  exact mem_iUnion.mpr ⟨n, ⟨⟨t, hn⟩, ω⟩, rfl⟩
 
 /-- When time is countable, a process is optional if and only if it is strongly adapted. The values
 may lie in any topological space. -/
