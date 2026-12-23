@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Optimization.StochasticGradientDescent.AlmostSure
 import Mathlib.Analysis.PSeries
-import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.PSeries
 
 /-!
 # Step sizes for the almost sure convergence of stochastic gradient descent
@@ -24,7 +24,7 @@ The almost sure convergence theorems for stochastic gradient descent
   with it. On an isotropic quadratic, `∇ f y = μ • y`, for instance `f y = μ / 2 * ‖y‖ ^ 2`, with
   `|1 - η * μ| < 1` and noise bounded by `M`, the iterates stay bounded
   (`TauCeti.Examples.StochasticGradientDescent.norm_iterate_le`), and with conditional variance at
-  least `σ ^ 2 > 0` they do not converge almost surely
+  least `τ ^ 2 > 0` they do not converge almost surely
   (`TauCeti.Examples.StochasticGradientDescent.not_ae_tendsto_of_abs_one_sub_mul_lt_one`). With
   exact conditional variance `σ ^ 2`, their second moments tend to the positive noise floor
   `η * σ ^ 2 / (μ * (2 - η * μ))`
@@ -54,20 +54,19 @@ the sum of their squares is `π ^ 2 / 6`. -/
 example : ¬ Summable (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) ∧
     HasSum (fun n : ℕ ↦ (1 / ((n : ℝ) + 1)) ^ 2) (π ^ 2 / 6) := by
   refine ⟨by exact_mod_cast mt (summable_nat_add_iff 1).1 Real.not_summable_one_div_natCast, ?_⟩
-  simpa [div_pow] using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
+  simpa [div_pow] using hasSum_one_div_add_one_sq
 
-/-- With the harmonic steps `1 / (n + 1)`, stochastic gradient descent started in `L²` converges
-almost surely to the minimizer of a strongly convex smooth function. -/
+/-- With the harmonic steps `1 / (n + 1)`, stochastic gradient descent converges almost surely to
+the minimizer of a strongly convex smooth function. -/
 example [IsFiniteMeasure P] {K : ℝ≥0} {xstar : E}
     (h : IsSGD ℱ P f (fun n ↦ 1 / ((n : ℝ) + 1)) σ x g) (hμ : 0 < μ)
-    (hs : StrongConvexOn univ μ f) (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y)
-    (hx : MemLp (x 0) 2 P) :
+    (hs : StrongConvexOn univ μ f) (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ x n ω) atTop (𝓝 xstar) := by
   have hdiv : ¬ Summable (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) := by
     exact_mod_cast mt (summable_nat_add_iff 1).1 Real.not_summable_one_div_natCast
   have hsq : Summable (fun n : ℕ ↦ (1 / ((n : ℝ) + 1)) ^ 2) := by
-    simpa [div_pow] using ((hasSum_nat_add_iff' 1).2 hasSum_zeta_two).summable
-  exact sgd_strongConvex_ae_tendsto h hμ hs hf hmin hx (fun n ↦ by positivity) hdiv hsq
+    simpa [div_pow] using hasSum_one_div_add_one_sq.summable
+  exact sgd_strongConvex_ae_tendsto h hμ hs hf hmin (fun n ↦ by positivity) hdiv hsq
 
 /-! ### Constant steps -/
 
@@ -105,14 +104,14 @@ theorem norm_iterate_le {η M B : ℝ} (h : IsSGD ℱ P f (fun _ ↦ η) σ x g)
 
 /-- **A constant step does not converge on an isotropic quadratic.** Let `∇ f y = μ • y`, let
 the step `η` be constant with `|1 - η * μ| < 1`, the start bounded, and the noise
-`g n - ∇ f (x n)` bounded with conditional variance at least `σ ^ 2`, `σ ≠ 0`. Then it is not true
+`g n - ∇ f (x n)` bounded with conditional variance at least `τ ^ 2`, `τ ≠ 0`. Then it is not true
 that the iterates of stochastic gradient descent converge almost surely. When `f` is
 differentiable and `0 < μ`, `f` is strongly convex with minimizer `0`, to which stochastic gradient
 descent with Robbins–Monro steps converges almost surely. -/
-theorem not_ae_tendsto_of_abs_one_sub_mul_lt_one [IsFiniteMeasure P] [NeZero P] {η M B : ℝ}
+theorem not_ae_tendsto_of_abs_one_sub_mul_lt_one [IsFiniteMeasure P] [NeZero P] {η M B τ : ℝ}
     (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hgrad : ∀ y, ∇ f y = μ • y) (hq : |1 - η * μ| < 1)
-    (hσ : σ ≠ 0)
-    (hvar : ∀ n, (fun _ ↦ σ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
+    (hτ : τ ≠ 0)
+    (hvar : ∀ n, (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
     (hM : ∀ n ω, ‖g n ω - ∇ f (x n ω)‖ ≤ M) (hB : ∀ ω, ‖x 0 ω‖ ≤ B) :
     ¬ ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ x n ω) atTop (𝓝 l) := by
   have hη : η ≠ 0 := by
@@ -120,7 +119,7 @@ theorem not_ae_tendsto_of_abs_one_sub_mul_lt_one [IsFiniteMeasure P] [NeZero P] 
     simp at hq
   set R := max B (|η| * M / (1 - |1 - η * μ|))
   -- The oracles are bounded by `|μ| * R + M`, since the iterates are bounded by `R`.
-  refine h.not_ae_tendsto_of_constant_step hη hσ hvar (G := |μ| * R + M) fun n ↦ .of_forall ?_
+  refine h.not_ae_tendsto_of_constant_step hη hτ hvar (G := |μ| * R + M) fun n ↦ .of_forall ?_
   intro ω
   calc ‖g n ω‖ ≤ ‖∇ f (x n ω)‖ + ‖g n ω - ∇ f (x n ω)‖ := norm_le_insert' _ _
     _ ≤ |μ| * R + M := by

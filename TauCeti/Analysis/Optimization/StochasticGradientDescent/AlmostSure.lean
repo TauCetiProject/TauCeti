@@ -47,9 +47,9 @@ theorem turns them into statements about almost every path.
   almost surely to the minimizer, in any real Hilbert space: quadratic growth
   `μ / 2 * ‖y - xstar‖ ^ 2 ≤ f y - f xstar` forces the limit of `‖x n ω - xstar‖` to be `0`.
 * Decreasing steps are needed: with a constant step `η ≠ 0`, bounded oracles and conditional
-  variance at least `σ ^ 2` with `σ ≠ 0`, the iterates do not converge almost surely, for any `f`.
+  variance at least `τ ^ 2` with `τ ≠ 0`, the iterates do not converge almost surely, for any `f`.
   Along a convergent path the oracles `g n = η⁻¹ • (x n - x (n + 1))` would tend to `0`, and by
-  dominated convergence so would `E[‖g n‖ ^ 2] ≥ σ ^ 2`.
+  dominated convergence so would `E[‖g n‖ ^ 2] ≥ τ ^ 2`.
 
 ## Main statements
 
@@ -258,21 +258,22 @@ theorem ae_tendsto_norm_sub (h : IsSGD ℱ P f η σ x g) (hc : ConvexOn ℝ uni
 
 /-- **A constant step does not give almost sure convergence.** Let the oracles of stochastic
 gradient descent with a constant step `η ≠ 0` be bounded, `‖g n‖ ≤ G`, and have conditional
-variance at least `σ ^ 2` with `σ ≠ 0`. Then it is not true that the iterates `x n ω` converge for
-almost every `ω`, whatever `f`. So the condition `∑ n, η n ^ 2 < ∞` of the almost sure
-convergence theorems cannot be dropped in favour of a constant step, however small. -/
-theorem not_ae_tendsto_of_constant_step [NeZero P] {η G : ℝ}
-    (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hη : η ≠ 0) (hσ : σ ≠ 0)
-    (hvar : ∀ n, (fun _ ↦ σ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
+variance at least `τ ^ 2` with `τ ≠ 0`. Then it is not true that the iterates `x n ω` converge for
+almost every `ω`, whatever `f`. The conditional variance need not be constant: it may vary between
+`τ ^ 2` and the upper bound `σ ^ 2` of `IsSGD`. So the condition `∑ n, η n ^ 2 < ∞` of the almost
+sure convergence theorems cannot be dropped in favour of a constant step, however small. -/
+theorem not_ae_tendsto_of_constant_step [NeZero P] {η G τ : ℝ}
+    (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hη : η ≠ 0) (hτ : τ ≠ 0)
+    (hvar : ∀ n, (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
     (hG : ∀ n, ∀ᵐ ω ∂P, ‖g n ω‖ ≤ G) :
     ¬ ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ x n ω) atTop (𝓝 l) := by
   intro hconv
-  -- The second moment of every oracle is at least `σ ^ 2`, by the bias-variance split.
-  have hlow (n : ℕ) : P.real univ * σ ^ 2 ≤ ∫ ω, ‖g n ω‖ ^ 2 ∂P := by
+  -- The second moment of every oracle is at least `τ ^ 2`, by the bias-variance split.
+  have hlow (n : ℕ) : P.real univ * τ ^ 2 ≤ ∫ ω, ‖g n ω‖ ^ 2 ∂P := by
     have hsplit := h.condExp_norm_sub_smul_oracle_sq n aestronglyMeasurable_const
       (memLp_const (0 : E)) 1
     simp only [zero_sub, norm_neg, one_smul, one_pow, one_mul] at hsplit
-    have hle : (fun _ ↦ σ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω‖ ^ 2 | ℱ n] := by
+    have hle : (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω‖ ^ 2 | ℱ n] := by
       filter_upwards [hsplit, hvar n] with ω h₁ h₂
       rw [h₁]
       exact h₂.trans (le_add_of_nonneg_left (sq_nonneg _))
@@ -297,7 +298,7 @@ theorem not_ae_tendsto_of_constant_step [NeZero P] {η G : ℝ}
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       exact pow_le_pow_left₀ (norm_nonneg _) hω 2) hlim
   rw [integral_zero] at hdom
-  have hpos : 0 < P.real univ * σ ^ 2 := mul_pos measureReal_univ_pos (by positivity)
+  have hpos : 0 < P.real univ * τ ^ 2 := mul_pos measureReal_univ_pos (by positivity)
   exact (ge_of_tendsto' hdom hlow).not_gt hpos
 
 end IsSGD
