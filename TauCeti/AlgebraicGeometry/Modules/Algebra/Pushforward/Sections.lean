@@ -111,10 +111,34 @@ theorem pullbackFromSpecMap_snd :
 
 end Restriction
 
+section RestrictionAffineOpens
+
+variable {U V : X.affineOpens} (h : V.val ≤ U.val)
+
+/-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap_fst` for affine opens given as elements of
+`X.affineOpens`. The general lemma does not fire there under `simp`: the proof `U.property` has
+type `U.val ∈ X.affineOpens`, which is not reducibly `IsAffineOpen U.val`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFromSpecMap_fst_affineOpens :
+    f.pullbackFromSpecMap U.property V.property h ≫ pullback.fst f U.property.fromSpec =
+      pullback.fst f V.property.fromSpec :=
+  f.pullbackFromSpecMap_fst U.property V.property h
+
+/-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap_snd` for affine opens given as elements of
+`X.affineOpens`, where the general lemma does not fire under `simp`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFromSpecMap_snd_affineOpens :
+    f.pullbackFromSpecMap U.property V.property h ≫ pullback.snd f U.property.fromSpec =
+      pullback.snd f V.property.fromSpec ≫ Spec.map (X.presheaf.map (homOfLE h).op) :=
+  f.pullbackFromSpecMap_snd U.property V.property h
+
+end RestrictionAffineOpens
+
 variable [IsAffineHom f]
 
 /-- The affine scheme `Y ×_X Spec Γ(X, U)` lies over `Spec Γ(X, U)` through its global
 functions. -/
+@[reassoc]
 theorem isoSpec_hom_SpecMap_algebraMap :
     (pullback f hU.fromSpec).isoSpec.hom ≫ Spec.map (CommRingCat.ofHom
       (algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤))) = pullback.snd f hU.fromSpec :=

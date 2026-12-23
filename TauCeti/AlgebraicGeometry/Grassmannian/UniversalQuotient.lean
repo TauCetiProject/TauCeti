@@ -379,7 +379,7 @@ It exhibits the source as the base change of the target along `Spec R' ⟶ Spec 
 noncomputable def _root_.IsBaseChange.grassmannianPullbackHom :
     pullback (toSpec R' H' k) (Spec.map (CommRingCat.ofHom (algebraMap R' H'))) ⟶
       pullback (toSpec R H k) (Spec.map (CommRingCat.ofHom (algebraMap R H))) :=
-  pullback.map _ _ _ _ (hφ.grassmannianSchemeHom k) (Spec.map (CommRingCat.ofHom φ.toRingHom))
+  pullback.map _ _ _ _ (hφ.grassmannianSchemeHom k) (Spec.map (CommRingCat.ofHom (φ : H →+* H')))
     (Spec.map (CommRingCat.ofHom (algebraMap R R'))) (hφ.grassmannianSchemeHom_toSpec k).symm
     ((Spec.algebraMap_comp_algebraMap R R' H').trans (Spec.map_algHom_comp_map_algebraMap φ).symm)
 
@@ -395,7 +395,7 @@ theorem _root_.IsBaseChange.grassmannianPullbackHom_fst :
 @[reassoc (attr := simp)]
 theorem _root_.IsBaseChange.grassmannianPullbackHom_snd :
     hφ.grassmannianPullbackHom k ≫ pullback.snd _ _ =
-      pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) :=
+      pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom (φ : H →+* H')) :=
   pullback.lift_snd _ _ _
 
 variable (k) in

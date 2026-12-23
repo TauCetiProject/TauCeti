@@ -34,7 +34,9 @@ subgroup schemes the points classify
 The construction is local on `X`. Over an affine open `U` of `X`, the base change
 `Y_U = Y ×_X Spec Γ(X, U)` is affine, its global functions are the sections of `f_* 𝒪_Y` over `U`
 (`AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`), and the part of
-`G(k, f_* 𝒪_Y) ×_X Y` over `U` is isomorphic to `G(k, Γ(Y_U, ⊤)) ×_{Spec Γ(X, U)} Y_U`
+`G(k, f_* 𝒪_Y) ×_X Y` over `U` is isomorphic to
+`G(k, Γ(Y_U, ⊤)) ×_{Spec Γ(X, U)} Spec Γ(Y_U, ⊤)`, where `Spec Γ(Y_U, ⊤)` is identified with `Y_U`
+through `AlgebraicGeometry.Scheme.isoSpec`
 (`AlgebraicGeometry.Scheme.Hom.isIso_grassmannianPullbackChartHom`). There the closed subscheme
 is the universal quotient closed subscheme of the construction over the affine base
 `Spec Γ(X, U)` (`Module.Grassmannian.schemeUniversalIdeal`). For affine opens `V ≤ U`,
@@ -52,7 +54,8 @@ subschemes agree on overlaps and glue
 * `AlgebraicGeometry.Scheme.Hom.grassmannianPullbackToPullbackFromSpec f k U`: the projection
   from the part of `G(k, f_* 𝒪_Y) ×_X Y` over an affine open `U` to `Y_U`.
 * `AlgebraicGeometry.Scheme.Hom.grassmannianPullbackChartHom f k U`: the chart map from the part of
-  `G(k, f_* 𝒪_Y) ×_X Y` over an affine open `U` to `G(k, Γ(Y_U, ⊤)) ×_{Spec Γ(X, U)} Y_U`.
+  `G(k, f_* 𝒪_Y) ×_X Y` over an affine open `U` to
+  `G(k, Γ(Y_U, ⊤)) ×_{Spec Γ(X, U)} Spec Γ(Y_U, ⊤)`.
 
 ## Main results
 
@@ -132,15 +135,8 @@ private theorem mapSnd_grassmannianPullbackToPullbackFromSpec {U V : X.affineOpe
         (grassmannianChartMap_grassmannianι _ k h) ≫
         grassmannianPullbackToPullbackFromSpec f k U =
       grassmannianPullbackToPullbackFromSpec f k V ≫
-        f.pullbackFromSpecMap U.property V.property h := by
-  refine pullback.hom_ext ?_ ?_
-  -- the projections of `f.pullbackFromSpecMap` are not found by `simp` through `U.property`
-  · refine Eq.trans ?_ ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-      (pullbackFromSpecMap_fst f U.property V.property h))).symm
-    simp
-  · refine Eq.trans ?_ ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-      (pullbackFromSpecMap_snd f U.property V.property h))).symm
-    simp
+        f.pullbackFromSpecMap U.property V.property h :=
+  pullback.hom_ext (by simp) (by simp)
 
 /-- The part of `G(k, f_* 𝒪_Y) ×_X Y` over an affine open `U` is the fibre product of
 `G(k, Γ(f_* 𝒪_Y, U))` and `Y ×_X Spec Γ(X, U)` over `Spec Γ(X, U)`. -/
@@ -166,9 +162,11 @@ variable {X Y : Scheme.{u}} (f : Y ⟶ X) [IsAffineHom f] (k : ℕ)
 
 /-- **The chart map over an affine open.** For an affine open `U` of `X`, the morphism from the
 part of `G(k, f_* 𝒪_Y) ×_X Y` over `U` to the fibre product of the Grassmannian
-`G(k, Γ(Y ×_X Spec Γ(X, U), ⊤))` and `Y ×_X Spec Γ(X, U)` over `Spec Γ(X, U)`. On the
+`G(k, Γ(Y ×_X Spec Γ(X, U), ⊤))` and `Spec Γ(Y ×_X Spec Γ(X, U), ⊤)` over `Spec Γ(X, U)`. On the
 Grassmannian factors it is the isomorphism induced by the identification of `Γ(f_* 𝒪_Y, U)` with
-`Γ(Y ×_X Spec Γ(X, U), ⊤)` (`AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`); it is
+`Γ(Y ×_X Spec Γ(X, U), ⊤)` (`AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`), and on
+the second factors it is the projection to the affine scheme `Y ×_X Spec Γ(X, U)` followed by its
+identification with `Spec Γ(Y ×_X Spec Γ(X, U), ⊤)` (`AlgebraicGeometry.Scheme.isoSpec`); it is
 an isomorphism (`AlgebraicGeometry.Scheme.Hom.isIso_grassmannianPullbackChartHom`). -/
 noncomputable def grassmannianPullbackChartHom (U : X.affineOpens) :
     pullback (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
@@ -260,7 +258,7 @@ private theorem mapSnd_grassmannianPullbackChartHom :
   · rw [Category.assoc, Category.assoc, grassmannianPullbackChartHom_snd,
       IsBaseChange.grassmannianPullbackHom_snd, grassmannianPullbackChartHom_snd_assoc,
       reassoc_of% mapSnd_grassmannianPullbackToPullbackFromSpec (f := f) k h,
-      AlgHom.toRingHom_eq_coe, ofHom_pullbackFromSpecMapAlgHom f U.property V.property h]
+      ofHom_pullbackFromSpecMapAlgHom f U.property V.property h]
     exact congrArg (_ ≫ ·) (Scheme.isoSpec_hom_naturality _).symm
 
 end Restrict
@@ -308,7 +306,7 @@ private theorem comap_pullbackMap_comap_grassmannianPullbackChartHom {U V : X.af
 /-- **The universal quotient closed subscheme of the relative Grassmannian of an affine
 morphism.** For an affine morphism `f : Y ⟶ X`, the ideal sheaf on `G(k, f_* 𝒪_Y) ×_X Y` of the
 closed subscheme whose part over each affine open `U` of `X` is the universal quotient closed
-subscheme of `G(k, Γ(Y ×_X Spec Γ(X, U), ⊤)) ×_{Spec Γ(X, U)} (Y ×_X Spec Γ(X, U))`
+subscheme of `G(k, Γ(Y ×_X Spec Γ(X, U), ⊤)) ×_{Spec Γ(X, U)} Spec Γ(Y ×_X Spec Γ(X, U), ⊤)`
 (`Module.Grassmannian.schemeUniversalIdeal`), transported along the chart map
 `AlgebraicGeometry.Scheme.Hom.grassmannianPullbackChartHom`. -/
 noncomputable def grassmannianUniversalIdeal :
