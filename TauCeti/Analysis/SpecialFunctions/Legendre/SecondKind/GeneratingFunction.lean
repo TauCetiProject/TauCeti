@@ -118,7 +118,8 @@ theorem hasSum_legendreQ_natCast_mul_ofReal_pow {h : ℝ}
     ring
   convert hasSum_legendreQ_natCast_mul_pow (t := t) (h := h)
     (by rw [norm_real, Real.norm_eq_abs, abs_lt]; constructor <;> linarith) using 1
-  rw [← hR, ← TauCeti.integral_Ioi_inv_add_mul_cosh hs (by linarith), ← integral_complex_ofReal]
+  rw [← hR, ← TauCeti.integral_Ioi_inv_add_mul_cosh hs.le (by linarith),
+    ← integral_complex_ofReal]
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
   push_cast
   ring

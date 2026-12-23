@@ -305,7 +305,7 @@ theorem legendreQ_zero (ht : 1 < t) :
     field_simp
   rw [legendreQ, zero_add]
   simp_rw [cpow_neg_one, ← ofReal_inv]
-  rw [integral_complex_ofReal, TauCeti.integral_Ioi_inv_add_mul_cosh hb hbt, hb2,
+  rw [integral_complex_ofReal, TauCeti.integral_Ioi_inv_add_mul_cosh hb.le hbt, hb2,
     sub_sub_cancel, Real.sqrt_one, div_one, hsq, Real.log_pow]
   push_cast
   ring

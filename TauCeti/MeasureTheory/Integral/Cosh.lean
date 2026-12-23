@@ -27,7 +27,7 @@ solution of `v' = -tanh(s) v`. This scalar equation describes both the kernel of
 the cokernel (the kernel of the formal adjoint) of `d/ds - tanh`.
 
 For `b > 0` and `a > -b`, `(a + b * cosh u)⁻¹` is integrable on `(0, ∞)`
-(`TauCeti.integrableOn_Ioi_inv_add_mul_cosh`). Its integral is evaluated for `a > b` by
+(`TauCeti.integrableOn_Ioi_inv_add_mul_cosh`). Its integral is evaluated for `0 ≤ b < a` by
 `TauCeti.integral_Ioi_inv_add_mul_cosh`.
 -/
 
@@ -98,9 +98,7 @@ theorem integrableOn_Ioi_inv_add_mul_cosh (hb : 0 < b) (hab : -b < a) :
   -- The denominator is at least `min b (a + b) * cosh u`, as `cosh u ≥ 1`.
   have hle : min b (a + b) * (Real.exp u / 2) ≤ a + b * Real.cosh u := by
     have h₁ := Real.one_le_cosh u
-    have h₂ : Real.exp u / 2 ≤ Real.cosh u := by
-      rw [Real.cosh_eq]
-      linarith [Real.exp_pos (-u)]
+    have h₂ : Real.exp u / 2 ≤ Real.cosh u := by linarith [Real.exp_le_two_mul_cosh u]
     refine (mul_le_mul_of_nonneg_left h₂ hm.le).trans ?_
     rcases le_total 0 a with ha | ha
     · exact (mul_le_mul_of_nonneg_right (min_le_left _ _) (by linarith)).trans (by linarith)
@@ -148,10 +146,13 @@ private theorem tendsto_log_sub_log_div (hb : 0 < b) (c d r : ℝ) :
   congr 2
   field [hd.ne']
 
-/-- For `0 < b < a`, `∫₀^∞ du / (a + b cosh u) = log ((a + R) / b) / R` with `R = √(a² - b²)`. -/
-theorem integral_Ioi_inv_add_mul_cosh (hb : 0 < b) (hab : b < a) :
+/-- For `0 ≤ b < a`, `∫₀^∞ du / (a + b cosh u) = log ((a + R) / b) / R` with `R = √(a² - b²)`.
+For `b = 0` both sides are `0`: the integral of a nonzero constant over `(0, ∞)` diverges. -/
+theorem integral_Ioi_inv_add_mul_cosh (hb : 0 ≤ b) (hab : b < a) :
     ∫ u in Ioi 0, (a + b * Real.cosh u)⁻¹ =
       Real.log ((a + √(a ^ 2 - b ^ 2)) / b) / √(a ^ 2 - b ^ 2) := by
+  rcases hb.eq_or_lt with rfl | hb
+  · simp [measureReal_def]
   rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun u _ ↦ hasDerivAt_log_sub_log_div_sqrt hb hab u)
     (integrableOn_Ioi_inv_add_mul_cosh hb (by linarith)) (tendsto_log_sub_log_div hb _ _ _)]
   have hR₀ : 0 < a ^ 2 - b ^ 2 := by nlinarith
