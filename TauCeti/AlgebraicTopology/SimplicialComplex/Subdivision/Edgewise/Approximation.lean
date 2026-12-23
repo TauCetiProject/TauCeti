@@ -46,6 +46,9 @@ the closed simplices of all sufficiently fine edgewise subdivisions lie in membe
 * `AbstractSimplicialComplex.eventually_forall_exists_range_subset_edgewiseSubdivision`: the closed
   simplices of all fine edgewise subdivisions of a finite complex refine any open cover of its
   realization.
+* `AbstractSimplicialComplex.eventually_forall_range_subset_of_mem_edgewiseSubdivision`: the
+  closed simplices of all fine edgewise subdivisions which meet a closed set lie in any given open
+  neighbourhood of it.
 
 ## References
 
@@ -212,3 +215,25 @@ theorem AbstractSimplicialComplex.eventually_forall_exists_range_subset_edgewise
   refine ⟨i, ?_⟩
   rintro _ ⟨y, rfl⟩
   exact hi _ (by simpa only [Function.comp_apply, dist_eq_norm] using hk ρ y y₀)
+
+open TauCeti.SetLike in
+/-- **Fine edgewise subdivisions separate a closed set from the complement of a neighbourhood.**
+Let `K` be a complex with finitely many faces, `A` a closed set in its realization and `B` an open
+neighbourhood of `A`. For all sufficiently large `k`, the image in `|K|` of every closed simplex
+of the `k`-th edgewise subdivision of `K` which meets `A` lies in `B`. -/
+theorem AbstractSimplicialComplex.eventually_forall_range_subset_of_mem_edgewiseSubdivision
+    {ι : Type*} [LinearOrder ι] {K : AbstractSimplicialComplex ι} (hK : K.faces.Finite)
+    {A B : Set (Realization K)} (hA : IsClosed A) (hB : IsOpen B) (hAB : A ⊆ B) :
+    ∀ᶠ k in atTop, ∀ (ρ : Face (K.edgewiseSubdivision k)) (z : StandardSimplex ρ.val),
+      edgewiseSubdivisionRealizationMap K k (faceInclusion _ ρ z) ∈ A →
+      Set.range (edgewiseSubdivisionRealizationMap K k ∘ faceInclusion _ ρ) ⊆ B := by
+  -- Refine the open cover of `|K|` by `B` and the complement of `A`.
+  filter_upwards [eventually_forall_exists_range_subset_edgewiseSubdivision hK
+    (U := fun b : Bool => bif b then B else Aᶜ) (fun b => by cases b <;> simp [hA.isOpen_compl, hB])
+    (Set.eq_univ_of_forall fun x => Set.mem_iUnion.mpr <| by
+      by_cases hx : x ∈ A
+      exacts [⟨true, hAB hx⟩, ⟨false, hx⟩])] with k hk ρ z hz
+  obtain ⟨b, hb⟩ := hk ρ
+  cases b
+  · exact absurd hz (hb (Set.mem_range_self z))
+  · exact hb
