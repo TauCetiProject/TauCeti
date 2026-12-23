@@ -31,8 +31,8 @@ may be given in any form and need be neither compact nor separated.
 
 ## Main results
 
-* `TauCeti.exists_probabilityMeasure_ghpEDist_le`: approximation by a probability measure on a
-  finite net.
+* `MeasureTheory.Measure.exists_probabilityMeasure_ghpEDist_le`: approximation by a probability
+  measure on a finite net.
 * `TauCeti.exists_finite_forall_exists_ghpEDist_le`: a uniform bound on the covering numbers at
   one radius `r` gives finitely many members of the family within `3 * r + δ` of all others.
 * `TauCeti.exists_finite_forall_exists_ghpEDist_lt`: uniform bounds at every radius give total
@@ -61,9 +61,9 @@ namespace TauCeti
 /-- **Finite nets.** If every point of `X` is within `ε` of the finite set `s`, some probability
 measure on `s` is at distance at most `2 * ε` from the probability measure `μ`. The set `s` need not
 be assumed nonempty, and some of its points may receive mass `0`. -/
-theorem exists_probabilityMeasure_ghpEDist_le {X : Type*} [PseudoEMetricSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
-    {s : Finset X} {ε : ℝ≥0∞} (hε : ∀ x, ∃ y ∈ s, edist x y ≤ ε) :
+theorem _root_.MeasureTheory.Measure.exists_probabilityMeasure_ghpEDist_le {X : Type*}
+    [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X)
+    [IsProbabilityMeasure μ] {s : Finset X} {ε : ℝ≥0∞} (hε : ∀ x, ∃ y ∈ s, edist x y ≤ ε) :
     ∃ ν : ProbabilityMeasure s, ghpEDist (ν : Measure s) μ ≤ 2 * ε := by
   obtain ⟨ν, hν⟩ := μ.exists_probabilityMeasure_levyProkhorovEDist_map_le hε
   refine ⟨ν, (ghpEDist_le_of_isometry isometry_subtypeVal isometry_id
@@ -77,7 +77,7 @@ theorem exists_probabilityMeasure_ghpEDist_le {X : Type*} [PseudoEMetricSpace X]
 /-- Two spaces with labelled nets of `n` points: if every point is within `r` of the net point with
 its label, and both the distances between net points and the masses of the labels differ by at most
 `c`, then the spaces are at distance at most `3 * r + c * (2 + n)`. -/
-private theorem ghpEDist_le_of_forall_abs_le {X Y : Type*} [PseudoMetricSpace X]
+private theorem _root_.Measurable.ghpEDist_le_of_forall_abs_le {X Y : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [PseudoMetricSpace Y] [MeasurableSpace Y]
     [OpensMeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] {n : ℕ} {a : X → Fin n} {b : Y → Fin n} {p : Fin n → X} {q : Fin n → Y}
@@ -90,10 +90,10 @@ private theorem ghpEDist_le_of_forall_abs_le {X Y : Type*} [PseudoMetricSpace X]
     rw [← ofReal_tvDist]
     simpa [ENNReal.ofReal_mul] using
       ENNReal.ofReal_le_ofReal (tvDist_le_card_mul_of_forall_abs_sub_le hw)
-  refine (ghpEDist_le_of_forall_edist_le ha hb (measurable_of_finite p) (measurable_of_finite q)
+  refine (ha.ghpEDist_le_of_forall_edist_le hb (measurable_of_finite p) (measurable_of_finite q)
     (η := c) (ε := n * c) hpa hqb (fun k l ↦ ?_)
-    (fun A _ ↦ (measure_le_add_etvDist A).trans (by gcongr))
-    fun A _ ↦ (measure_le_add_etvDist A).trans (by rw [etvDist_comm]; gcongr)).trans ?_
+    (fun A _ ↦ A.measure_le_add_etvDist.trans (by gcongr))
+    fun A _ ↦ A.measure_le_add_etvDist.trans (by rw [etvDist_comm]; gcongr)).trans ?_
   · refine (ENNReal.ofReal_le_ofReal (hd k l)).trans ?_
     rw [ENNReal.ofReal_coe_nnreal]
     exact le_mul_of_one_le_left' one_le_two
@@ -141,7 +141,7 @@ private theorem exists_finite_forall_exists_ghpEDist_le_of_fin {M : ℝ≥0} (hM
   obtain ⟨_, ⟨j, hj, rfl⟩, hij⟩ := mem_iUnion₂.1 (hcov (mem_image_of_mem F (mem_univ i)))
   rw [mem_ball, Prod.dist_eq] at hij
   obtain ⟨hd, hw⟩ := max_lt_iff.1 hij
-  refine ⟨j, hj, (ghpEDist_le_of_forall_abs_le (c := c) (ha i) (ha j)
+  refine ⟨j, hj, ((ha i).ghpEDist_le_of_forall_abs_le (c := c) (ha j)
     (fun x ↦ mem_closedEBall.1 (hpa i x)) (fun x ↦ mem_closedEBall.1 (hpa j x))
     (fun k l ↦ ?_) fun k ↦ ?_).trans ?_⟩
   · simpa only [F, Real.dist_eq] using (dist_le_pi_dist (F i).1 (F j).1 (k, l)).trans hd.le

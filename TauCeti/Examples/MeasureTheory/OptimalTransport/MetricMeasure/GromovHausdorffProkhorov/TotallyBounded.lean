@@ -30,8 +30,9 @@ section Parametrization
 /-- The unit interval and its reflection, parametrized by the unit interval, are at distance `0`. -/
 example :
     ghpDist ((volume : Measure I).map id) ((volume : Measure I).map unitInterval.symm) ≤ 0 := by
-  have h := ghpDist_le_of_denseRange (m := (volume : Measure I)) (p := id) (q := unitInterval.symm)
-    (η := 0) aemeasurable_id unitInterval.continuous_symm.measurable.aemeasurable denseRange_id
+  have h := AEMeasurable.ghpDist_le_of_denseRange (m := (volume : Measure I)) (p := id)
+    (q := unitInterval.symm) (η := 0) aemeasurable_id
+    unitInterval.continuous_symm.measurable.aemeasurable denseRange_id
     unitInterval.symm_involutive.surjective.denseRange fun s t ↦ by
       rw [Subtype.dist_eq (unitInterval.symm s), unitInterval.coe_symm_eq,
         unitInterval.coe_symm_eq, dist_sub_left]
@@ -41,8 +42,9 @@ example :
 /-- Lifting the unit interval to a higher universe does not move it. -/
 example : ghpEDist ((volume : Measure I).map id)
     ((volume : Measure I).map (ULift.up.{1} : I → ULift I)) ≤ 0 := by
-  simpa using ghpEDist_map_le_of_denseRange (m := (volume : Measure I)) (η := 0) aemeasurable_id
-    measurable_up.aemeasurable denseRange_id ULift.up_surjective.denseRange fun s t ↦ by
+  simpa using AEMeasurable.ghpEDist_map_le_of_denseRange (m := (volume : Measure I)) (η := 0)
+    aemeasurable_id measurable_up.aemeasurable denseRange_id
+    ULift.up_surjective.denseRange fun s t ↦ by
       simp [ULift.dist_eq]
 
 /-- The density hypothesis is needed: the constant maps of a point to a point and to `0 : I` have
@@ -55,7 +57,7 @@ example : ghpEDist (Measure.dirac ()) (Measure.dirac (0 : I)) ≠ 0 := by
 /-- The inclusion of the point `0` in the unit interval preserves distances and has a `1`-dense
 range, so the point and `([0, 1], δ₀)` are at distance at most `1`. -/
 example : ghpEDist (Measure.dirac ()) (Measure.dirac (0 : I)) ≤ 1 := by
-  have h := ghpEDist_le_of_approx (μ := Measure.dirac ()) (ν := Measure.dirac (0 : I))
+  have h := AEMeasurable.ghpEDist_le_of_approx (μ := Measure.dirac ()) (ν := Measure.dirac (0 : I))
     (f := fun _ ↦ 0) measurable_const.aemeasurable (δ := 0) (r := 1) (ρ := 0) (by simp)
     (fun y ↦ (infEDist_le_edist_of_mem (mem_range_self ())).trans ?_)
     (by simp)
@@ -66,14 +68,15 @@ example : ghpEDist (Measure.dirac ()) (Measure.dirac (0 : I)) ≤ 1 := by
 /-- Approximate isometries include the identity, for which the bound is the Lévy–Prokhorov one. -/
 example {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     (μ ν : Measure X) : ghpEDist μ ν ≤ levyProkhorovEDist μ ν := by
-  simpa using ghpEDist_le_of_approx (μ := μ) (ν := ν) (f := id) aemeasurable_id (δ := 0) (r := 0)
-    (by simp) (fun y ↦ (infEDist_zero_of_mem (mem_range_self y)).le) (by rw [Measure.map_id])
+  simpa using AEMeasurable.ghpEDist_le_of_approx (μ := μ) (ν := ν) (f := id) aemeasurable_id
+    (δ := 0) (r := 0) (by simp) (fun y ↦ (infEDist_zero_of_mem (mem_range_self y)).le)
+    (by rw [Measure.map_id])
 
 /-- Two labels may have the same image: two labels at distance `0` in one space and `a` in the other
 give spaces, a point and a pair of points, at distance at most `a`. -/
 example (m : Measure Bool) {a : ℝ} (ha : 0 ≤ a) :
     ghpDist (m.map fun _ ↦ ()) (m.map (rangeFactorization fun b : Bool ↦ cond b a 0)) ≤ a := by
-  have h := ghpDist_le_of_denseRange (m := m) (p := fun _ ↦ ())
+  have h := AEMeasurable.ghpDist_le_of_denseRange (m := m) (p := fun _ ↦ ())
     (q := rangeFactorization fun b : Bool ↦ cond b a 0) (η := a / 2)
     (measurable_of_finite _).aemeasurable (measurable_of_finite _).aemeasurable
     (Function.surjective_to_subsingleton _).denseRange rangeFactorization_surjective.denseRange
@@ -96,7 +99,7 @@ example {n : ℕ} (hn : 0 < n) {s : Finset I}
     congr 1
     field_simp
   rw [h]
-  refine exists_probabilityMeasure_ghpEDist_le _ fun x ↦ ?_
+  refine Measure.exists_probabilityMeasure_ghpEDist_le _ fun x ↦ ?_
   obtain ⟨y, hy, hyk⟩ := hs _ (unitInterval.cellIdx_lt hn x)
   refine ⟨y, hy, ?_⟩
   rw [edist_dist, Subtype.dist_eq, Real.dist_eq, hyk]
@@ -134,7 +137,7 @@ distances are all `1`. -/
 abbrev Vertices (n : ℕ) : Type := range fun i : Fin n ↦ (Pi.single i 1 : Fin n → ℝ)
 
 /-- Distinct vertices are at distance `1`. -/
-theorem pairwise_dist_vertices (n : ℕ) :
+theorem pairwise_dist_vertices {n : ℕ} :
     Pairwise fun x y : Vertices n ↦ dist x y = 1 := by
   rintro ⟨_, i, rfl⟩ ⟨_, j, rfl⟩ hne
   have hij : i ≠ j := fun h ↦ hne (by simp [h])
@@ -145,7 +148,7 @@ theorem pairwise_dist_vertices (n : ℕ) :
       dist_le_pi_dist (Pi.single i 1 : Fin n → ℝ) (Pi.single j 1) i
 
 /-- There are `n` vertices. -/
-theorem natCard_vertices (n : ℕ) : Nat.card (Vertices n) = n := by
+theorem natCard_vertices {n : ℕ} : Nat.card (Vertices n) = n := by
   rw [Nat.card_range_of_injective fun i j h ↦ (Pi.single_left_injective one_ne_zero h : i = j)]
   simp
 
@@ -158,7 +161,7 @@ example (μ : ∀ n, Measure (Vertices n)) :
   obtain ⟨N, hN⟩ := ht.bddAbove
   obtain ⟨m, hm, hlt⟩ := h (N + 1)
   have hX : Pairwise fun x y : Vertices (N + 1) ↦ 1 ≤ edist x y := fun x y hne ↦ by
-    simp [edist_dist, pairwise_dist_vertices _ hne]
+    simp [edist_dist, pairwise_dist_vertices hne]
   have hle := (hX.finite_and_natCard_le_of_ghpEDist_lt hlt).2
   rw [natCard_vertices, natCard_vertices] at hle
   exact absurd (hN hm) (by omega)

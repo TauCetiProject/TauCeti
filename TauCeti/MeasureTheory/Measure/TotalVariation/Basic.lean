@@ -50,8 +50,8 @@ estimates into total-variation estimates.
   every set;
 * `MeasureTheory.etvDist_eq_iSup_sub_add_iSup_sub`: `etvDist μ ν` is the largest excess of `μ`
   over `ν` on an event plus the largest excess of `ν` over `μ`;
-* `MeasureTheory.measure_le_add_etvDist`: the mass of any set under `μ` is at most its mass under
-  `ν` plus `etvDist μ ν`;
+* `Set.measure_le_add_etvDist`: the mass of any set under `μ` is at most its mass under `ν`
+  plus `etvDist μ ν`;
 * `MeasureTheory.iSup_measure_sub_comm`, `MeasureTheory.etvDist_eq_two_mul_iSup_sub`: for finite
   measures of equal total mass, the two one-sided excesses agree and `etvDist μ ν` is twice either
   of them;
@@ -157,7 +157,7 @@ omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- The mass of any set, measurable or not, under one measure exceeds its mass under another by at
 most their total variation distance, which is `∞` if one of the measures is infinite. For finite
 measures of equal total mass, half the distance suffices: see `etvDist_le_two_mul_iff`. -/
-theorem measure_le_add_etvDist (A : Set α) : μ A ≤ ν A + etvDist μ ν := by
+theorem _root_.Set.measure_le_add_etvDist (A : Set α) : μ A ≤ ν A + etvDist μ ν := by
   by_cases h : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
   · obtain ⟨_, _⟩ := h
     refine measure_le_add_of_iSup_sub_le ?_ A
