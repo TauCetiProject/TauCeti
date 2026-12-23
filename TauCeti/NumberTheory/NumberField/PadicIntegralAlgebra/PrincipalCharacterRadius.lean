@@ -125,16 +125,18 @@ private theorem continuous_norm_sub_one (κ : (PadicIntegralAlgebra K p)ˣ →�
 
 variable [NumberField K]
 
-private theorem exists_isMaxOn_norm_sub_one (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
-    ∃ u ∈ principalUnits K p (principalCharacterDepth p), IsMaxOn (fun u ↦ ‖((κ u : Rˣ) : R) - 1‖)
-      (principalUnits K p (principalCharacterDepth p)) u :=
+/-- On the compact principal unit group `H_s` the distance `‖κ(u) - 1‖` of the values of a
+continuous character from `1` attains its maximum. -/
+theorem exists_isMaxOn_norm_sub_one (s : ℕ) (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    ∃ u ∈ principalUnits K p s, IsMaxOn (fun u ↦ ‖((κ u : Rˣ) : R) - 1‖)
+      (principalUnits K p s) u :=
   (isCompact_principalUnits K p _).exists_isMaxOn ⟨1, one_mem _⟩
     (continuous_norm_sub_one κ).continuousOn
 
 private theorem bddAbove_range_norm_sub_one (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
     BddAbove (Set.range fun v : principalUnits K p (principalCharacterDepth p) ↦
       ‖((κ v : Rˣ) : R) - 1‖) := by
-  obtain ⟨u, -, hmax⟩ := exists_isMaxOn_norm_sub_one κ
+  obtain ⟨u, -, hmax⟩ := exists_isMaxOn_norm_sub_one (principalCharacterDepth p) κ
   exact ⟨_, Set.forall_mem_range.2 fun v ↦ hmax v.property⟩
 
 /-- Every value `‖κ(u) - 1‖` with `u ∈ H_depth` is at most the principal character radius. -/
@@ -156,7 +158,7 @@ theorem exists_norm_sub_one_eq_principalCharacterRadius
     (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
     ∃ u ∈ principalUnits K p (principalCharacterDepth p),
       ‖((κ u : Rˣ) : R) - 1‖ = principalCharacterRadius κ := by
-  obtain ⟨u, hu, hmax⟩ := exists_isMaxOn_norm_sub_one κ
+  obtain ⟨u, hu, hmax⟩ := exists_isMaxOn_norm_sub_one (principalCharacterDepth p) κ
   exact ⟨u, hu, le_antisymm (norm_sub_one_le_principalCharacterRadius κ hu)
     (principalCharacterRadius_le_iff.mpr fun v hv ↦ hmax hv)⟩
 

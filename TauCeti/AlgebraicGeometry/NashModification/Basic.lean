@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Properties
+public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
@@ -37,10 +38,10 @@ closure of `σ_U(U)`, by the general `AlgebraicGeometry.Scheme.Hom.isReduced_ima
 `AlgebraicGeometry.Scheme.Hom.range_imageι_of_isReduced`; moreover the part over `U` is dense in
 it, and it does not change when `U` is replaced by a smaller open that is still dense in `U`
 (`AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`, which needs only that the
-smaller open is scheme-theoretically dense). When `F` is of finite type,
-`π_N` is proper. If `F` is finite locally free of rank `r` on all of `X`, then `π_N` is an
-isomorphism for `U = X`, more generally for every scheme-theoretically dense `U`, and so for every
-dense `U` when `X` is reduced.
+smaller open is scheme-theoretically dense). When `F` is of finite type, `π_N` is proper, so for
+dense reduced `U` it is a modification of `X`. If `F` is finite locally free of rank `r` on all of
+`X`, then `π_N` is an isomorphism for `U = X`, more generally for every scheme-theoretically dense
+`U`, and so for every dense `U` when `X` is reduced.
 
 ## Main definitions
 
@@ -64,6 +65,9 @@ dense `U` when `X` is reduced.
   of finite type.
 * `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: for reduced `U`, the
   part of `N(X, F, r, U)` over `U` is dense.
+* `AlgebraicGeometry.Scheme.Modules.witness_nashModificationToBase` and
+  `AlgebraicGeometry.Scheme.Modules.isModification_nashModificationToBase`: for a dense reduced
+  `U`, the projection `π_N` is a modification with witness `U`.
 * `AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`: independence of the open.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_eq_top`: if `F` is finite
   locally free of rank `r` on `X`, the Nash modification along `U = X` is `X`.
@@ -166,6 +170,16 @@ theorem toNashModification_nashModificationToBase :
   rw [← nashModificationι_grassmannianToBase, Scheme.Hom.toImage_imageι_assoc,
     nashModificationSection_toBase]
 
+/-- The Nash modification of a sheaf on a scheme `X` over `S` is a scheme over `S` through the
+projection `π_N`. -/
+instance overNashModification {S : Scheme.{u}} [X.Over S] : (nashModification F r U hF hr).Over S :=
+  ⟨nashModificationToBase F r U hF hr ≫ X ↘ S⟩
+
+/-- The projection of the Nash modification to `X` is a morphism over `S`. -/
+instance isOver_nashModificationToBase {S : Scheme.{u}} [X.Over S] :
+    (nashModificationToBase F r U hF hr).IsOver S :=
+  ⟨rfl⟩
+
 /-- The projection of the Nash modification to `X` is separated. -/
 instance isSeparated_nashModificationToBase :
     IsSeparated (nashModificationToBase F r U hF hr) := by
@@ -239,6 +253,28 @@ theorem dense_preimage_nashModificationToBase [IsReduced U] :
   rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
     toNashModification_nashModificationToBase]
   exact x.property
+
+/-- If the open `U` is dense and reduced, it is a modification witness for the projection of the
+Nash modification: `U` and its preimage are dense, and the projection is an isomorphism over
+`U`. -/
+theorem witness_nashModificationToBase [IsReduced U] (hU : Dense (U : Set X)) :
+    IsModification.Witness (nashModificationToBase F r U hF hr) U :=
+  ⟨hU, dense_preimage_nashModificationToBase F r U hF hr, inferInstance⟩
+
+/-- **The Nash modification is a modification.** For a quasi-coherent sheaf of finite type and a
+dense reduced open `U`, the projection of the Nash modification along `U` is a modification. -/
+theorem isModification_nashModificationToBase [F.IsFiniteType] [IsReduced U]
+    (hU : Dense (U : Set X)) : IsModification (nashModificationToBase F r U hF hr) :=
+  .of_witness _ (witness_nashModificationToBase F r U hF hr hU)
+
+/-- The Nash modification along the empty open is empty. -/
+instance isEmpty_nashModification [IsEmpty U] : IsEmpty (nashModification F r U hF hr) := by
+  have : IsEmpty U.toScheme := ‹IsEmpty U›
+  have (x : U.toScheme) : _root_.IsReduced (U.toScheme.presheaf.stalk x) := isEmptyElim x
+  have := isReduced_of_isReduced_stalk U
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨u⟩ := (toNashModification F r U hF hr).denseRange.nonempty_iff.mpr ⟨x⟩
+  exact isEmptyElim u
 
 /-- **Independence of the open.** If `U' ≤ U` is an open that is scheme-theoretically dense in `U`
 (for instance, `U` is reduced and contained in the closure of `U'`), the Nash modifications along

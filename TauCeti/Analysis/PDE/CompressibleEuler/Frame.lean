@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalFunction
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.SoundCone
 import TauCeti.Analysis.InnerProductSpace.Dual
@@ -41,34 +42,42 @@ namespace Acoustical
 
 variable (F : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E)
 
-/-- The spacing factor `κ = 1 / |∇u|` between sound fronts on a time slice. -/
-def kappa : ℝ := ‖(fderivWithin ℝ u W p).comp (.inr ℝ ℝ E)‖⁻¹
-
-theorem kappa_def : kappa W u p = ‖(fderivWithin ℝ u W p).comp (.inr ℝ ℝ E)‖⁻¹ := (rfl)
-
 /-- The inverse foliation density `μ = c κ` for the sound-cone field `F = (c, v)`. -/
-def mu : ℝ := (F p).1 * kappa W u p
+def mu : ℝ := (F p).1 * frontSpacing W u p
 
-theorem mu_def : mu F W u p = (F p).1 * kappa W u p := (rfl)
+theorem mu_def : mu F W u p = (F p).1 * frontSpacing W u p := (rfl)
 
 section Complete
 
 variable [CompleteSpace E]
 
-/-- The spatial transversal `T = κ T̂`, viewed as a spacetime vector. -/
-def transversal : ℝ × E := (0, kappa W u p • normal W u p)
+/-- The spatial unit normal pointing toward increasing `u` at regular points. -/
+def normal : E :=
+  NormedSpace.normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E)))
 
-theorem transversal_def : transversal W u p = (0, kappa W u p • normal W u p) := (rfl)
+theorem normal_def : normal W u p =
+    NormedSpace.normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E))) := (rfl)
+
+/-- The spatial velocity of the generator is the fluid velocity minus the sound speed
+times the unit normal. -/
+@[simp] theorem nullGenerator_snd :
+    (nullGenerator F W u p).2 = (F p).2 - (F p).1 • normal W u p := by
+  rw [nullGenerator_def, normal_def, NormedSpace.normalize, smul_smul]
+
+/-- The spatial transversal `T = κ T̂`, viewed as a spacetime vector. -/
+def transversal : ℝ × E := (0, frontSpacing W u p • normal W u p)
+
+theorem transversal_def : transversal W u p = (0, frontSpacing W u p • normal W u p) := (rfl)
 
 @[simp] theorem transversal_fst : (transversal W u p).1 = 0 := (rfl)
 
-@[simp] theorem transversal_snd : (transversal W u p).2 = kappa W u p • normal W u p := (rfl)
+@[simp] theorem transversal_snd : (transversal W u p).2 = frontSpacing W u p • normal W u p := (rfl)
 
 /-- The normal represents the spatial differential scaled by `κ`. -/
 theorem inner_normal (x : E) :
-    ⟪normal W u p, x⟫ = kappa W u p * fderivWithin ℝ u W p (0, x) := by
+    ⟪normal W u p, x⟫ = frontSpacing W u p * fderivWithin ℝ u W p (0, x) := by
   rw [normal_def, NormedSpace.normalize, real_inner_smul_left, LinearIsometryEquiv.norm_map,
-    inner_toDual_symm_comp_inr, kappa_def]
+    inner_toDual_symm_comp_inr, frontSpacing_def]
 
 end Complete
 
@@ -80,13 +89,13 @@ variable (hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0)
 
 include hd
 
-theorem kappa_pos : 0 < kappa W u p := by
-  rw [kappa_def]
+theorem frontSpacing_pos : 0 < frontSpacing W u p := by
+  rw [frontSpacing_def]
   exact inv_pos.mpr (norm_pos_iff.mpr hd)
 
 theorem mu_pos (hc : 0 < (F p).1) : 0 < mu F W u p := by
   rw [mu_def]
-  exact mul_pos hc (kappa_pos hd)
+  exact mul_pos hc (frontSpacing_pos hd)
 
 section Complete
 
@@ -104,8 +113,8 @@ theorem norm_normal : ‖normal W u p‖ = 1 := by
   rw [transversal_def, h, ← smul_eq_mul, ← map_smul, Prod.smul_mk, smul_zero]
 
 /-- The generator is null, including at a point of zero sound speed. -/
-theorem isNull_generator :
-    (acousticalForm (innerₗ E) (F p).1 (F p).2).IsNull (generator F W u p) := by
+theorem isNull_nullGenerator :
+    (acousticalForm (innerₗ E) (F p).1 (F p).2).IsNull (nullGenerator F W u p) := by
   refine isNull_iff.mpr ⟨?_,
     fun h ↦ (one_ne_zero : (1 : ℝ) ≠ 0) (by simpa using congrArg Prod.fst h)⟩
   simp [real_inner_smul_right, norm_normal hd, sq]
@@ -116,18 +125,18 @@ end Regular
 
 variable [CompleteSpace E]
 
-theorem acousticalForm_generator_transversal :
-    acousticalForm (innerₗ E) (F p).1 (F p).2 (generator F W u p) (transversal W u p) =
+theorem acousticalForm_nullGenerator_transversal :
+    acousticalForm (innerₗ E) (F p).1 (F p).2 (nullGenerator F W u p) (transversal W u p) =
       -mu F W u p := by
   by_cases hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) = 0
-  · simp [mu_def, kappa_def, hd]
+  · simp [mu_def, frontSpacing_def, hd]
   · simp [norm_normal hd, mu_def, mul_comm]
 
 theorem acousticalForm_transversal_self :
     acousticalForm (innerₗ E) (F p).1 (F p).2 (transversal W u p) (transversal W u p) =
-      kappa W u p ^ 2 := by
+      frontSpacing W u p ^ 2 := by
   by_cases hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) = 0
-  · simp [kappa_def, hd]
+  · simp [frontSpacing_def, hd]
   · simp [norm_normal hd, sq]
 
 end Acoustical
@@ -152,16 +161,16 @@ theorem fderivWithin_transversal : fderivWithin ℝ u W p (transversal W u p) = 
 /-- The normal component of spatial velocity relative to the fluid. -/
 theorem inner_normal_sub_smul (X : ℝ × E) :
     ⟪normal W u p, X.2 - X.1 • (F p).2⟫ =
-      kappa W u p * fderivWithin ℝ u W p X - (F p).1 * X.1 := by
+      frontSpacing W u p * fderivWithin ℝ u W p X - (F p).1 * X.1 := by
   rw [inner_normal, LinearMap.map_eq_fst_smul_add (fderivWithin ℝ u W p) (F p).2 X,
-    hu.fderivWithin_apply_eq p hp, smul_eq_mul, kappa_def]
+    hu.fderivWithin_apply_eq p hp, smul_eq_mul, frontSpacing_def]
   have h := norm_ne_zero_iff.mpr (hu.fderivWithin_comp_inr_ne_zero p hp)
   field_simp
   ring
 
 /-- The metric covector of `L` is `−μ du`. -/
-theorem acousticalForm_generator (X : ℝ × E) :
-    acousticalForm (innerₗ E) (F p).1 (F p).2 (generator F W u p) X =
+theorem acousticalForm_nullGenerator (X : ℝ × E) :
+    acousticalForm (innerₗ E) (F p).1 (F p).2 (nullGenerator F W u p) X =
       -mu F W u p * fderivWithin ℝ u W p X := by
   simp [hu.inner_normal_sub_smul hp, mu_def]
   ring
@@ -169,14 +178,14 @@ theorem acousticalForm_generator (X : ℝ × E) :
 /-- The metric covector of `T` is `κ² du − μ dt`, so `T` is orthogonal to the sections. -/
 theorem acousticalForm_transversal (X : ℝ × E) :
     acousticalForm (innerₗ E) (F p).1 (F p).2 (transversal W u p) X =
-      kappa W u p ^ 2 * fderivWithin ℝ u W p X - mu F W u p * X.1 := by
+      frontSpacing W u p ^ 2 * fderivWithin ℝ u W p X - mu F W u p * X.1 := by
   simp [hu.inner_normal_sub_smul hp, mu_def]
   ring
 
 /-- Removing the `L` and `T` components leaves a vector tangent to the section
 `{t = const, u = const}`. -/
-theorem sub_smul_generator_sub_smul_transversal (X : ℝ × E) :
-    let Y := X - X.1 • generator F W u p - fderivWithin ℝ u W p X • transversal W u p
+theorem sub_smul_nullGenerator_sub_smul_transversal (X : ℝ × E) :
+    let Y := X - X.1 • nullGenerator F W u p - fderivWithin ℝ u W p X • transversal W u p
     Y.1 = 0 ∧ fderivWithin ℝ u W p Y = 0 := by
   simp [hu, hp, hu.fderivWithin_transversal hp]
 
@@ -185,21 +194,21 @@ The last term is the induced spatial metric on the section. In transported angul
 coordinates the section component has coefficients `dϑᴬ + Ξᴬ du` when `T = ∂ᵤ − Ξᴬ ∂ϑᴬ`. -/
 theorem acousticalForm_eq_frame (X Y : ℝ × E) :
     let du := fderivWithin ℝ u W p
-    let S := fun Z : ℝ × E ↦ Z - Z.1 • generator F W u p - du Z • transversal W u p
+    let S := fun Z : ℝ × E ↦ Z - Z.1 • nullGenerator F W u p - du Z • transversal W u p
     acousticalForm (innerₗ E) (F p).1 (F p).2 X Y =
       -mu F W u p * (X.1 * du Y + du X * Y.1) +
-        kappa W u p ^ 2 * du X * du Y + ⟪(S X).2, (S Y).2⟫ := by
+        frontSpacing W u p ^ 2 * du X * du Y + ⟪(S X).2, (S Y).2⟫ := by
   intro du S
   let g := acousticalForm (innerₗ E) (F p).1 (F p).2
   have hs : g.IsSymm := isSymm_acousticalForm_iff.mpr TauCeti.isSymm_innerₗ
   have hsplit (A B : ℝ × E) :
       g (S A) B = g A B - A.1 * (-mu F W u p * du B) -
-        du A * (kappa W u p ^ 2 * du B - mu F W u p * B.1) := by
+        du A * (frontSpacing W u p ^ 2 * du B - mu F W u p * B.1) := by
     simp only [S, g, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-      smul_eq_mul, hu.acousticalForm_generator hp, hu.acousticalForm_transversal hp, du]
+      smul_eq_mul, hu.acousticalForm_nullGenerator hp, hu.acousticalForm_transversal hp, du]
   obtain ⟨hx, hux⟩ : (S X).1 = 0 ∧ du (S X) = 0 :=
-    hu.sub_smul_generator_sub_smul_transversal hp X
-  have hy : (S Y).1 = 0 := (hu.sub_smul_generator_sub_smul_transversal hp Y).1
+    hu.sub_smul_nullGenerator_sub_smul_transversal hp X
+  have hy : (S Y).1 = 0 := (hu.sub_smul_nullGenerator_sub_smul_transversal hp Y).1
   have hind : g (S X) (S Y) = ⟪(S X).2, (S Y).2⟫ := by
     simp [g, hx, hy]
   rw [← hind, hs.eq (S X) (S Y), hsplit, hx, hux, hs.eq Y (S X), hsplit]
@@ -210,7 +219,7 @@ generator. In particular `L` is the unique null tangent with time component one.
 theorem acousticalForm_self_eq_zero_iff_of_fderivWithin_eq_zero {X : ℝ × E}
     (hX : fderivWithin ℝ u W p X = 0) :
     acousticalForm (innerₗ E) (F p).1 (F p).2 X X = 0 ↔
-      X = X.1 • generator F W u p := by
+      X = X.1 • nullGenerator F W u p := by
   rw [hu.acousticalForm_eq_frame hp]
   simp only [hX, zero_smul, sub_zero, mul_zero, zero_mul, add_zero, zero_add,
     inner_self_eq_zero, Prod.snd_sub, Prod.smul_snd, sub_eq_zero]
@@ -227,15 +236,15 @@ theorem neg_toDual_symm_fderivWithin (hc : (F p).1 ≠ 0) :
     -((acousticalForm (innerₗ E) (F p).1 (F p).2).toDual
       (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc)).symm
         (fderivWithin ℝ u W p).toLinearMap =
-      (mu F W u p)⁻¹ • generator F W u p := by
+      (mu F W u p)⁻¹ • nullGenerator F W u p := by
   have hm : mu F W u p ≠ 0 := by
     rw [mu_def]
-    exact mul_ne_zero hc (kappa_pos (hu.fderivWithin_comp_inr_ne_zero p hp)).ne'
+    exact mul_ne_zero hc (frontSpacing_pos (hu.fderivWithin_comp_inr_ne_zero p hp)).ne'
   apply ((acousticalForm (innerₗ E) (F p).1 (F p).2).toDual
     (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc)).injective
   rw [map_neg, LinearEquiv.apply_symm_apply, map_smul]
   refine LinearMap.ext fun X ↦ ?_
-  rw [LinearMap.neg_apply, LinearMap.smul_apply, toDual_def, hu.acousticalForm_generator hp,
+  rw [LinearMap.neg_apply, LinearMap.smul_apply, toDual_def, hu.acousticalForm_nullGenerator hp,
     ContinuousLinearMap.coe_coe, smul_eq_mul]
   field_simp
 
