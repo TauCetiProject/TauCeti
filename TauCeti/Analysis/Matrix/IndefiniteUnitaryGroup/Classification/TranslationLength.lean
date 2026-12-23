@@ -56,7 +56,7 @@ geodesic line, the axis, for a loxodromic element.
 
 public section
 
-open Filter LieAlgebra.Orthogonal Matrix Metric MulAction Real Topology TauCeti
+open Filter LieAlgebra.Orthogonal Matrix Metric MulAction Real Topology TauCeti TauCeti.Matrix
 open scoped ComplexConjugate
 
 /-! ### Displacement and fixed points on the sphere -/
@@ -89,6 +89,61 @@ private theorem norm_add_inv_conj_div_two {d : 𝕜} (hd : d ≠ 0) :
   rw [h, norm_mul, RCLike.norm_ofReal, abs_of_pos (by positivity), cosh_abs, cosh_log hd']
   field_simp
 
+/-- The displacement at the point `r • b` of the radius ending at a fixed point `b` of the unit
+sphere, as an explicit function of `r`, where `e = (1, 0)`. -/
+private theorem ballDist_ballMap_smul (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hb : ‖b‖ = 1)
+    (h : ballMap g b = b) {e : Fin 1 ⊕ q → 𝕜}
+    (he : e = (Sum.elim 1 (0 : EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜)) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
+    ballDist ((r : 𝕜) • b) (ballMap g ((r : 𝕜) • b)) =
+      √2 * arcosh (‖((1 - r : ℝ) : 𝕜) * (star e ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ
+          ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ e)) +
+        (r : 𝕜) * (ballMapDenom g b + (conj (ballMapDenom g b))⁻¹)‖ / (1 + r)) := by
+  set d := ballMapDenom g b
+  have hd : d ≠ 0 := ballMapDenom_ne_zero hg hb.le
+  set v : Fin 1 ⊕ q → 𝕜 := Sum.elim 1 b.ofLp with hv
+  have hgv : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ v = d • v :=
+    (ballMap_eq_self_iff_mulVec_eq hd).1 h
+  -- The values of the form on `e`, `v` and their images.
+  have hev : star e ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ v = 1 := by
+    rw [he, hv, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
+      inner_zero_left, sub_zero]
+  have hve : star v ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ e = 1 := by
+    rw [he, hv, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
+      inner_zero_right, sub_zero]
+  have hvv : star v ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ v = 0 := by
+    rw [hv, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
+      inner_self_eq_one_of_norm_eq_one hb, sub_self]
+  have hvge : star v ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ
+      ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ e) = (conj d)⁻¹ := by
+    have h1 := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg v e
+    rw [hgv, star_smul, smul_dotProduct, hve, smul_eq_mul, RCLike.star_def] at h1
+    exact eq_inv_of_mul_eq_one_right h1
+  have hrn : ‖(r : 𝕜) • b‖ = r := by
+    rw [norm_smul, hb, mul_one, RCLike.norm_ofReal, abs_of_pos hr0]
+  have hdr := ballMapDenom_ne_zero hg (hrn.trans_le hr1.le)
+  have hx : (Sum.elim 1 ((r : 𝕜) • b).ofLp : Fin 1 ⊕ q → 𝕜) =
+      ((1 - r : ℝ) : 𝕜) • e + (r : 𝕜) • v := by
+    ext i
+    rcases i with i | i <;> simp [he, hv, Algebra.smul_def]
+  have hself := re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self ((r : 𝕜) • b)
+  rw [hrn, show 1 - r ^ 2 = (1 - r) * (1 + r) by ring] at hself
+  have hpos : 0 < (1 - r) * (1 + r) := mul_pos (by linarith) (by linarith)
+  rw [ballDist_eq_of_eq_smul_sumElim_one one_ne_zero hdr (one_smul 𝕜 _).symm
+    (by rw [sumElim_one_ballMap hdr, smul_inv_smul₀ hdr]),
+    mem_unitaryGroupOf_iff_forall_dotProduct.1 hg, hself, sqrt_mul_self hpos.le, hx, mulVec_add,
+    mulVec_smul, mulVec_smul, star_add_dotProduct_mulVec_add, hgv, hvge, mulVec_smul,
+    dotProduct_smul, dotProduct_smul, hev, hvv]
+  congr 2
+  have hn : ‖((1 - r : ℝ) : 𝕜)‖ = 1 - r := by
+    rw [RCLike.norm_ofReal, abs_of_pos (sub_pos.2 hr1)]
+  rw [div_eq_div_iff hpos.ne' (by linarith), ← mul_assoc, mul_comm _ (1 - r)]
+  congr 1
+  refine Eq.trans ?_ (congrArg (· * _) hn)
+  rw [← norm_mul]
+  congr 1
+  simp only [RCLike.conj_ofReal, smul_eq_mul]
+  ring
+
 /-- **The displacement along a ray ending at a boundary fixed point**: if `ballMap g` fixes `b` on
 the unit sphere, the distance between `r • b` and its image tends to `√2 * |log ‖ballMapDenom g b‖|`
 as `r` tends to `1` from below. -/
@@ -96,61 +151,14 @@ theorem tendsto_ballDist_ballMap_smul (hg : g ∈ indefiniteUnitaryGroup (Fin 1)
     (h : ballMap g b = b) :
     Tendsto (fun r : ℝ ↦ ballDist ((r : 𝕜) • b) (ballMap g ((r : 𝕜) • b))) (𝓝[<] 1)
       (𝓝 (√2 * |log ‖ballMapDenom g b‖|)) := by
-  set M : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜 := (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) with hM
-  set J := indefiniteDiagonal (Fin 1) q 𝕜
-  set d := ballMapDenom g b
-  have hd : d ≠ 0 := ballMapDenom_ne_zero hg hb.le
-  have hcd : conj d ≠ 0 := (map_ne_zero _).2 hd
-  let e : Fin 1 ⊕ q → 𝕜 := Sum.elim 1 (0 : EuclideanSpace 𝕜 q).ofLp
-  let v : Fin 1 ⊕ q → 𝕜 := Sum.elim 1 b.ofLp
-  have hv : M *ᵥ v = d • v := (ballMap_eq_self_iff_mulVec_eq hd).1 h
-  have hev : star e ⬝ᵥ J *ᵥ v = 1 := by
-    simp only [e, v, J, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
-      inner_zero_left, sub_zero]
-  have hve : star v ⬝ᵥ J *ᵥ e = 1 := by
-    simp only [e, v, J, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
-      inner_zero_right, sub_zero]
-  have hvv : star v ⬝ᵥ J *ᵥ v = 0 := by
-    simp only [v, J, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
-      inner_self_eq_one_of_norm_eq_one hb, sub_self]
-  have hvge : star v ⬝ᵥ J *ᵥ (M *ᵥ e) = (conj d)⁻¹ := by
-    have h1 := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg v e
-    rw [← hM, hv, star_smul, smul_dotProduct, hve, smul_eq_mul, RCLike.star_def] at h1
-    exact eq_inv_of_mul_eq_one_right h1
-  -- With `K = ⟨e, g e⟩`, the displacement at `r • b` is an explicit function of `r`.
-  set K := star e ⬝ᵥ J *ᵥ (M *ᵥ e)
-  have key : ∀ᶠ r : ℝ in 𝓝[<] 1, √2 * arcosh
-      (‖((1 - r : ℝ) : 𝕜) * K + (r : 𝕜) * (d + (conj d)⁻¹)‖ / (1 + r)) =
-        ballDist ((r : 𝕜) • b) (ballMap g ((r : 𝕜) • b)) := by
-    filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with r ⟨hr0, hr1⟩
-    have hrn : ‖(r : 𝕜) • b‖ = r := by
-      rw [norm_smul, hb, mul_one, RCLike.norm_ofReal, abs_of_pos hr0]
-    have hdr := ballMapDenom_ne_zero hg (hrn.trans_le hr1.le)
-    have hx : (Sum.elim 1 ((r : 𝕜) • b).ofLp : Fin 1 ⊕ q → 𝕜) =
-        ((1 - r : ℝ) : 𝕜) • e + (r : 𝕜) • v := by
-      ext i
-      rcases i with i | i <;> simp [e, v]
-    have hself : RCLike.re (star (Sum.elim 1 ((r : 𝕜) • b).ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
-        J *ᵥ Sum.elim 1 ((r : 𝕜) • b).ofLp) = (1 - r) * (1 + r) := by
-      rw [re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self, hrn]
-      ring
-    have hgself := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg
-      (Sum.elim 1 ((r : 𝕜) • b).ofLp) (Sum.elim 1 ((r : 𝕜) • b).ofLp)
-    have hpos : 0 < (1 - r) * (1 + r) := mul_pos (by linarith) (by linarith)
-    rw [ballDist_eq_of_eq_smul_sumElim_one one_ne_zero hdr (one_smul 𝕜 _).symm
-      (by rw [sumElim_one_ballMap hdr, smul_inv_smul₀ hdr]), hgself, hself,
-      sqrt_mul_self hpos.le, hx, mulVec_add, mulVec_smul, mulVec_smul, ← hM,
-      star_add_dotProduct_mulVec_add, hv, hvge, mulVec_smul, dotProduct_smul, dotProduct_smul, hev,
-      hvv]
-    have hfac : conj ((1 - r : ℝ) : 𝕜) * ((1 - r : ℝ) : 𝕜) * K +
-        conj ((1 - r : ℝ) : 𝕜) * (r : 𝕜) * (d • (1 : 𝕜)) +
-        conj (r : 𝕜) * ((1 - r : ℝ) : 𝕜) * (conj d)⁻¹ + conj (r : 𝕜) * (r : 𝕜) * (d • (0 : 𝕜)) =
-        ((1 - r : ℝ) : 𝕜) * (((1 - r : ℝ) : 𝕜) * K + (r : 𝕜) * (d + (conj d)⁻¹)) := by
-      simp only [RCLike.conj_ofReal, smul_eq_mul]
-      ring
-    rw [hfac, norm_mul, RCLike.norm_ofReal, abs_of_pos (by linarith : 0 < 1 - r),
-      mul_div_mul_left _ _ (by linarith : 1 - r ≠ 0)]
+  have hd : ballMapDenom g b ≠ 0 := ballMapDenom_ne_zero hg hb.le
+  have key := eventually_of_mem (Ioo_mem_nhdsLT (zero_lt_one' ℝ)) fun r hr ↦
+    (ballDist_ballMap_smul hg hb h rfl hr.1 hr.2).symm
   refine Tendsto.congr' key (Tendsto.mono_left ?_ nhdsWithin_le_nhds)
+  set d := ballMapDenom g b
+  set K := star (Sum.elim 1 (0 : EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
+    indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ
+      (Sum.elim 1 (0 : EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜))
   have hlim : ‖((1 - 1 : ℝ) : 𝕜) * K + ((1 : ℝ) : 𝕜) * (d + (conj d)⁻¹)‖ / (1 + 1) =
       cosh |log ‖d‖| := by
     rw [← norm_add_inv_conj_div_two hd]
@@ -175,135 +183,166 @@ theorem sqrt_two_mul_abs_log_le_ballDist (hg : g ∈ indefiniteUnitaryGroup (Fin
   have hgw := (norm_ballMap_lt_one_iff hg (ballMapDenom_ne_zero hg hw.le)).2 hw
   have hd := norm_ne_zero_iff.2 (ballMapDenom_ne_zero hg hb.le)
   have hL := abs_log_horosphericalHeight_sub_le hb hw hgw
-  have hht := horosphericalHeight_ballMap hg hb.le hw.le
+  have hht := indefiniteUnitaryGroup.horosphericalHeight_ballMap hg hb.le hw.le
   rw [h] at hht
   rw [hht, log_mul (pow_ne_zero 2 hd) (horosphericalHeight_pos hb.le hw).ne', add_sub_cancel_right,
     log_pow, Nat.cast_ofNat, abs_mul, abs_two] at hL
   have h2 : √2 * √2 = 2 := mul_self_sqrt zero_le_two
-  exact le_of_mul_le_mul_left (by linarith) (sqrt_pos.2 zero_lt_two)
+  refine le_of_mul_le_mul_left ?_ (sqrt_pos.2 zero_lt_two)
+  rwa [← mul_assoc, h2]
 
-/-- **The geodesic line joining two boundary points, and its translations.** For distinct points
-`b`, `b'` of the unit sphere there is a geodesic line `σ` in the open ball such that every
-`g ∈ U(1, q)` fixing `b` and `b'` translates it by `-√2 * log ‖ballMapDenom g b‖`. -/
-private theorem exists_geodesic_translated (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 1) (hne : b ≠ b') :
-    ∃ σ : ℝ → EuclideanSpace 𝕜 q, (∀ s, ‖σ s‖ < 1) ∧ (∀ s t, ballDist (σ s) (σ t) = |s - t|) ∧
-      ∀ g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜, ballMap g b = b → ballMap g b' = b' →
-        ∀ s, ballMap g (σ s) = σ (s - √2 * log ‖ballMapDenom g b‖) := by
-  let v : Fin 1 ⊕ q → 𝕜 := Sum.elim 1 b.ofLp
-  let v' : Fin 1 ⊕ q → 𝕜 := Sum.elim 1 b'.ofLp
-  set J := indefiniteDiagonal (Fin 1) q 𝕜
-  set p : 𝕜 := 1 - inner 𝕜 b b' with hp
-  have hp0 : 0 < ‖p‖ := norm_pos_iff.2 (one_sub_inner_ne_zero_of_ne 𝕜 hb.le hb'.le hne)
-  have hp0' : (‖p‖ : 𝕜) ≠ 0 := by exact_mod_cast hp0.ne'
-  -- The phase `c` makes `⟨v, c • v'⟩` the positive number `‖p‖`.
-  set c : 𝕜 := conj p / ‖p‖
-  have hcp : c * p = ‖p‖ := by
-    rw [div_mul_eq_mul_div, RCLike.conj_mul, sq, mul_div_assoc, div_self hp0', mul_one]
-  have hcp' : conj c * conj p = ‖p‖ := by rw [← map_mul, hcp, RCLike.conj_ofReal]
-  let x (s : ℝ) : Fin 1 ⊕ q → 𝕜 := (1 : 𝕜) • v + ((exp (√2 * s) : ℝ) * c : 𝕜) • v'
-  have hform (s t : ℝ) : star (x s) ⬝ᵥ J *ᵥ x t =
-      (((exp (√2 * s) + exp (√2 * t)) * ‖p‖ : ℝ) : 𝕜) := by
-    have hvv : star v ⬝ᵥ J *ᵥ v = 0 := by
-      simp only [v, J, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
-        inner_self_eq_one_of_norm_eq_one hb, sub_self]
-    have hvv' : star v ⬝ᵥ J *ᵥ v' = p :=
-      star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one b b'
-    have hv'v : star v' ⬝ᵥ J *ᵥ v = conj p := by
-      simp only [v, v', J, hp, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
-        map_sub, map_one, inner_conj_symm]
-    have hv'v' : star v' ⬝ᵥ J *ᵥ v' = 0 := by
-      simp only [v', J, star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
-        inner_self_eq_one_of_norm_eq_one hb', sub_self]
-    rw [star_add_dotProduct_mulVec_add, hvv, hvv', hv'v, hv'v']
+/-! ### The geodesic line joining two boundary points
+
+For distinct points `b`, `b'` of the unit sphere let `p = 1 - ⟪b, b'⟫`, which is not `0`. The null
+vectors `(1, b)` and `(conj p / ‖p‖) • (1, b')` have product `‖p‖ > 0`, and the vectors
+`(1, b) + exp (√2 s) • (conj p / ‖p‖) • (1, b')` span the points of the geodesic line from `b` to
+`b'`, of parameter `s`. -/
+
+/-- A vector spanning the point of parameter `s` of the geodesic line from `b` to `b'`. -/
+private noncomputable def lineVector (b b' : EuclideanSpace 𝕜 q) (s : ℝ) : Fin 1 ⊕ q → 𝕜 :=
+  (1 : 𝕜) • (Sum.elim 1 b.ofLp : Fin 1 ⊕ q → 𝕜) +
+    ((exp (√2 * s) : ℝ) * (conj (1 - inner 𝕜 b b') / ‖1 - inner 𝕜 b b'‖) : 𝕜) •
+      (Sum.elim 1 b'.ofLp : Fin 1 ⊕ q → 𝕜)
+
+private theorem star_lineVector_dotProduct (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 1) (hne : b ≠ b')
+    (s t : ℝ) :
+    star (lineVector b b' s) ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ lineVector b b' t =
+      (((exp (√2 * s) + exp (√2 * t)) * ‖1 - inner 𝕜 b b'‖ : ℝ) : 𝕜) := by
+  have hself {a : EuclideanSpace 𝕜 q} (ha : ‖a‖ = 1) :
+      star (Sum.elim 1 a.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
+        indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 a.ofLp = 0 := by
+    rw [star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
+      inner_self_eq_one_of_norm_eq_one ha, sub_self]
+  rw [lineVector, lineVector, star_add_dotProduct_mulVec_add, hself hb, hself hb',
+    star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
+    star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, ← inner_conj_symm b' b,
+    ← map_one conj, ← map_sub, map_one]
+  set p : 𝕜 := 1 - inner 𝕜 b b'
+  have hp0 : (‖p‖ : 𝕜) ≠ 0 :=
+    RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 (one_sub_inner_ne_zero_of_ne 𝕜 hb.le hb'.le hne))
+  have hcp : conj p / (‖p‖ : 𝕜) * p = ‖p‖ := by
+    rw [div_mul_eq_mul_div, RCLike.conj_mul, sq, mul_div_assoc, div_self hp0, mul_one]
+  have hcp' : p / (‖p‖ : 𝕜) * conj p = ‖p‖ := by
+    rw [div_mul_eq_mul_div, mul_comm p, ← div_mul_eq_mul_div, hcp]
+  push_cast
+  simp only [map_one, map_mul, map_div₀, RCLike.conj_ofReal, RCLike.conj_conj]
+  linear_combination (exp (√2 * t) : 𝕜) * hcp + (exp (√2 * s) : 𝕜) * hcp'
+
+private theorem re_star_lineVector_dotProduct_self (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 1) (hne : b ≠ b')
+    (s : ℝ) :
+    RCLike.re (star (lineVector b b' s) ⬝ᵥ
+      indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ lineVector b b' s) =
+        2 * exp (√2 * s) * ‖1 - inner 𝕜 b b'‖ := by
+  rw [star_lineVector_dotProduct hb hb' hne, RCLike.ofReal_re]
+  ring
+
+omit [DecidableEq q] in
+private theorem lineVector_inl_ne_zero (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 1) (hne : b ≠ b') (s : ℝ) :
+    lineVector b b' s (Sum.inl 0) ≠ 0 := by
+  classical
+  intro h0
+  have h1 := re_star_lineVector_dotProduct_self hb hb' hne s
+  have hp := norm_pos_iff.2 (one_sub_inner_ne_zero_of_ne 𝕜 hb.le hb'.le hne)
+  have h2 : 0 < 2 * exp (√2 * s) * ‖1 - inner 𝕜 b b'‖ := by positivity
+  have hz : lineVector b b' s = 0 :=
+    eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero (h1 ▸ h2.le)
+      fun i ↦ by rwa [Fin.fin_one_eq_zero i]
+  rw [hz] at h1
+  simp only [mulVec_zero, dotProduct_zero, map_zero] at h1
+  exact h2.ne h1
+
+/-- The point of parameter `s` of the geodesic line from `b` to `b'`. -/
+private noncomputable def linePoint (b b' : EuclideanSpace 𝕜 q) (s : ℝ) : EuclideanSpace 𝕜 q :=
+  WithLp.toLp 2 fun i ↦ lineVector b b' s (Sum.inr i) / lineVector b b' s (Sum.inl 0)
+
+omit [DecidableEq q] in
+private theorem lineVector_eq_smul (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 1) (hne : b ≠ b') (s : ℝ) :
+    lineVector b b' s =
+      lineVector b b' s (Sum.inl 0) • (Sum.elim 1 (linePoint b b' s).ofLp : Fin 1 ⊕ q → 𝕜) := by
+  have h0 := lineVector_inl_ne_zero hb hb' hne s
+  rw [linePoint, EuclideanSpace.sumElim_one_toLp_div h0, smul_inv_smul₀ h0]
+
+omit [DecidableEq q] in
+private theorem norm_linePoint_lt_one (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 1) (hne : b ≠ b') (s : ℝ) :
+    ‖linePoint b b' s‖ < 1 := by
+  classical
+  have hp := norm_pos_iff.2 (one_sub_inner_ne_zero_of_ne 𝕜 hb.le hb'.le hne)
+  have h1 := re_star_lineVector_dotProduct_self hb hb' hne s
+  rw [lineVector_eq_smul hb hb' hne s, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul,
+    smul_smul, smul_eq_mul, RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow,
+    RCLike.re_ofReal_mul, re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self] at h1
+  have h3 : 0 < 2 * exp (√2 * s) * ‖1 - inner 𝕜 b b'‖ := by positivity
+  have h2 : 0 < 1 - ‖linePoint b b' s‖ ^ 2 := pos_of_mul_pos_right (h1 ▸ h3) (sq_nonneg _)
+  nlinarith [norm_nonneg (linePoint b b' s)]
+
+omit [DecidableEq q] in
+/-- The points `linePoint b b' s` form a geodesic line of unit speed. -/
+private theorem ballDist_linePoint (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 1) (hne : b ≠ b') (s t : ℝ) :
+    ballDist (linePoint b b' s) (linePoint b b' t) = |s - t| := by
+  classical
+  have hp := norm_pos_iff.2 (one_sub_inner_ne_zero_of_ne 𝕜 hb.le hb'.le hne)
+  rw [ballDist_eq_of_eq_smul_sumElim_one (lineVector_inl_ne_zero hb hb' hne s)
+    (lineVector_inl_ne_zero hb hb' hne t) (lineVector_eq_smul hb hb' hne s)
+    (lineVector_eq_smul hb hb' hne t), re_star_lineVector_dotProduct_self hb hb' hne,
+    re_star_lineVector_dotProduct_self hb hb' hne, star_lineVector_dotProduct hb hb' hne,
+    RCLike.norm_ofReal, abs_of_pos (by positivity)]
+  set P := ‖1 - inner 𝕜 b b'‖
+  have hsq (u : ℝ) : exp (√2 * u) = exp (√2 / 2 * u) ^ 2 := by
+    rw [← exp_natCast_mul]
+    congr 1
     push_cast
-    simp only [map_one, map_mul, RCLike.conj_ofReal]
-    linear_combination (exp (√2 * t) : 𝕜) * hcp + (exp (√2 * s) : 𝕜) * hcp'
-  have hre (s : ℝ) : RCLike.re (star (x s) ⬝ᵥ J *ᵥ x s) = 2 * exp (√2 * s) * ‖p‖ := by
-    rw [hform, RCLike.ofReal_re]
     ring
-  have hx0 (s : ℝ) : x s (Sum.inl 0) ≠ 0 := by
-    intro h0
-    have h1 := hre s
-    rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re, Fin.sum_univ_one, h0,
-      norm_zero] at h1
-    have h2 : 0 ≤ ∑ j, ‖x s (Sum.inr j)‖ ^ 2 := by positivity
-    have h3 : 0 < 2 * exp (√2 * s) * ‖p‖ := by positivity
-    linarith
-  let σ (s : ℝ) : EuclideanSpace 𝕜 q :=
-    WithLp.toLp 2 fun i ↦ (x s (Sum.inl 0))⁻¹ * x s (Sum.inr i)
-  have hσ (s : ℝ) : x s = x s (Sum.inl 0) • (Sum.elim 1 (σ s).ofLp : Fin 1 ⊕ q → 𝕜) := by
-    ext i
-    rcases i with i | i
-    · simp [Fin.fin_one_eq_zero i]
-    · simp [σ, hx0 s]
-  refine ⟨σ, fun s ↦ ?_, fun s t ↦ ?_, fun g hg h h' s ↦ ?_⟩
-  · have h1 := hre s
-    rw [hσ s, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, smul_smul, smul_eq_mul,
-      RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.re_ofReal_mul,
-      re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self] at h1
-    have h2 : 0 < 1 - ‖σ s‖ ^ 2 :=
-      pos_of_mul_pos_right (h1 ▸ (by positivity : 0 < 2 * exp (√2 * s) * ‖p‖)) (sq_nonneg _)
-    nlinarith [norm_nonneg (σ s)]
-  · rw [ballDist_eq_of_eq_smul_sumElim_one (hx0 s) (hx0 t) (hσ s) (hσ t), hre, hre, hform,
-      RCLike.norm_ofReal, abs_of_pos (by positivity)]
-    have hE : (exp (√2 * s) + exp (√2 * t)) * ‖p‖ /
-        √(2 * exp (√2 * s) * ‖p‖ * (2 * exp (√2 * t) * ‖p‖)) = cosh |√2 / 2 * (s - t)| := by
-      have h1 : exp (√2 * s) = exp (√2 / 2 * s) ^ 2 := by
-        rw [← exp_nat_mul]; congr 1; push_cast; ring
-      have h2 : exp (√2 * t) = exp (√2 / 2 * t) ^ 2 := by
-        rw [← exp_nat_mul]; congr 1; push_cast; ring
-      have h3 : 2 * exp (√2 * s) * ‖p‖ * (2 * exp (√2 * t) * ‖p‖) =
-          (2 * (exp (√2 / 2 * s) * exp (√2 / 2 * t) * ‖p‖)) ^ 2 := by rw [h1, h2]; ring
-      rw [h3, sqrt_sq (by positivity), h1, h2, cosh_abs, cosh_eq, mul_sub, exp_sub, neg_sub,
-        exp_sub]
-      field_simp
-    rw [hE, arcosh_cosh (abs_nonneg _), abs_mul, abs_of_pos (by positivity : 0 < √2 / 2),
-      ← mul_assoc, mul_div_assoc', mul_self_sqrt zero_le_two, div_self two_ne_zero, one_mul]
-  · set d := ballMapDenom g b
-    have hd : d ≠ 0 := ballMapDenom_ne_zero hg hb.le
-    have hd1 : ballMapDenom g b' = (conj d)⁻¹ := eq_inv_of_mul_eq_one_right
-      (conj_ballMapDenom_mul_ballMapDenom_eq_one hg hb.le hb'.le hne h h')
-    have hexp : exp (√2 * (s - √2 * log ‖d‖)) = exp (√2 * s) * (‖d‖ ^ 2)⁻¹ := by
-      rw [mul_sub, ← mul_assoc, mul_self_sqrt zero_le_two, exp_sub, ← div_eq_mul_inv]
-      congr 1
-      rw [← Nat.cast_ofNat, exp_nat_mul, exp_log (norm_pos_iff.2 hd)]
-    have hgx : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ x s =
-        d • x (s - √2 * log ‖d‖) := by
-      have hcd : conj d ≠ 0 := (map_ne_zero _).2 hd
-      simp only [x]
-      rw [mulVec_add, mulVec_smul, mulVec_smul, (ballMap_eq_self_iff_mulVec_eq hd).1 h,
-        (ballMap_eq_self_iff_mulVec_eq (hd1 ▸ inv_ne_zero hcd)).1 h', hd1, hexp, smul_add,
-        smul_comm d, smul_smul, smul_smul]
-      congr 2
-      push_cast
-      rw [← RCLike.mul_conj]
-      field_simp
-    rw [hσ s, hσ (s - _), mulVec_smul, smul_smul] at hgx
-    refine (ballMap_eq_of_mulVec_eq
-      (mul_ne_zero (inv_ne_zero (hx0 s)) (mul_ne_zero hd (hx0 (s - √2 * log ‖d‖)))) ?_).1
-    rw [mul_smul, ← hgx, inv_smul_smul₀ (hx0 s)]
+  have hE : (exp (√2 * s) + exp (√2 * t)) * P /
+      √(2 * exp (√2 * s) * P * (2 * exp (√2 * t) * P)) = cosh |√2 / 2 * (s - t)| := by
+    have h3 : 2 * exp (√2 * s) * P * (2 * exp (√2 * t) * P) =
+        (2 * (exp (√2 / 2 * s) * exp (√2 / 2 * t) * P)) ^ 2 := by
+      rw [hsq s, hsq t]
+      ring
+    rw [h3, sqrt_sq (by positivity), hsq s, hsq t, cosh_abs, cosh_eq, mul_sub, exp_sub, neg_sub,
+      exp_sub]
+    field_simp
+  rw [hE, arcosh_cosh (abs_nonneg _), abs_mul, abs_of_pos (by positivity : 0 < √2 / 2),
+    ← mul_assoc, mul_div_assoc', mul_self_sqrt zero_le_two, div_self two_ne_zero, one_mul]
+
+/-- An element of `U(1, q)` fixing `b` and `b'` translates the geodesic line from `b` to `b'` by
+`-√2 * log ‖ballMapDenom g b‖`. -/
+private theorem ballMap_linePoint (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hb : ‖b‖ = 1)
+    (hb' : ‖b'‖ = 1) (hne : b ≠ b') (h : ballMap g b = b) (h' : ballMap g b' = b') (s : ℝ) :
+    ballMap g (linePoint b b' s) = linePoint b b' (s - √2 * log ‖ballMapDenom g b‖) := by
+  set d := ballMapDenom g b
+  have hd : d ≠ 0 := ballMapDenom_ne_zero hg hb.le
+  have hcd : conj d ≠ 0 := (map_ne_zero _).2 hd
+  have hd1 : ballMapDenom g b' = (conj d)⁻¹ := eq_inv_of_mul_eq_one_right
+    (conj_ballMapDenom_mul_ballMapDenom_eq_one hg hb.le hb'.le hne h h')
+  have hexp : exp (√2 * (s - √2 * log ‖d‖)) = exp (√2 * s) * (‖d‖ ^ 2)⁻¹ := by
+    rw [mul_sub, ← mul_assoc, mul_self_sqrt zero_le_two, exp_sub, ← div_eq_mul_inv]
+    congr 1
+    rw [← Nat.cast_ofNat, exp_natCast_mul, exp_log (norm_pos_iff.2 hd)]
+  have hgx : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ lineVector b b' s =
+      d • lineVector b b' (s - √2 * log ‖d‖) := by
+    rw [lineVector, lineVector, mulVec_add, mulVec_smul, mulVec_smul,
+      (ballMap_eq_self_iff_mulVec_eq hd).1 h,
+      (ballMap_eq_self_iff_mulVec_eq (hd1 ▸ inv_ne_zero hcd)).1 h', hd1, hexp, smul_add]
+    simp only [smul_smul, one_mul, mul_one]
+    congr 2
+    push_cast
+    rw [← RCLike.mul_conj]
+    field_simp
+  rw [lineVector_eq_smul hb hb' hne s, lineVector_eq_smul hb hb' hne (s - _), mulVec_smul,
+    smul_smul] at hgx
+  have h0 := lineVector_inl_ne_zero hb hb' hne s
+  refine (ballMap_eq_of_mulVec_eq (mul_ne_zero (inv_ne_zero h0)
+    (mul_ne_zero hd (lineVector_inl_ne_zero hb hb' hne (s - √2 * log ‖d‖)))) ?_).1
+  rw [mul_smul, ← hgx, inv_smul_smul₀ h0]
 
 end Matrix.GeneralLinearGroup
 
 namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
-open Matrix.GeneralLinearGroup
+open Matrix.GeneralLinearGroup indefiniteUnitaryGroup
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
   {γ σ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} {g : indefiniteUnitaryGroup (Fin 1) q 𝕜}
-
-/-- **`PU(1, q)` preserves the distance on the open unit ball.** -/
-@[simp]
-theorem ballDist_smul_smul (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
-    (w w' : ball (0 : EuclideanSpace 𝕜 q) 1) :
-    ballDist (γ • w : ball (0 : EuclideanSpace 𝕜 q) 1).val (γ • w').val =
-      ballDist w.val w'.val := by
-  induction γ using QuotientGroup.induction_on with
-  | H g =>
-  rw [coe_mk_smul_ball, coe_mk_smul_ball]
-  exact ballDist_ballMap g.property
-    (ballMapDenom_ne_zero g.property (mem_ball_zero_iff.1 w.property).le)
-    (ballMapDenom_ne_zero g.property (mem_ball_zero_iff.1 w'.property).le)
 
 /-! ### The translation length -/
 
@@ -384,14 +423,14 @@ private theorem ballDist_smul_eq_zero_iff {w : ball (0 : EuclideanSpace 𝕜 q) 
 /-- An elliptic element has translation length `0`. The infimum is attained at its fixed points:
 see `IsElliptic.exists_ballDist_smul_eq_zero`. -/
 theorem IsElliptic.translationLength_eq_zero (h : IsElliptic γ) : translationLength γ = 0 := by
-  obtain ⟨w, hw⟩ := h.2
+  obtain ⟨w, hw⟩ := h.nonempty_fixedBy_ball
   exact le_antisymm (ballDist_smul_eq_zero_iff.2 hw ▸ translationLength_le_ballDist γ w)
     (translationLength_nonneg γ)
 
 /-- The translation length `0` of an elliptic element is attained. -/
 theorem IsElliptic.exists_ballDist_smul_eq_zero (h : IsElliptic γ) :
     ∃ w : ball (0 : EuclideanSpace 𝕜 q) 1, ballDist w.val (γ • w).val = 0 :=
-  h.2.imp fun _ ↦ ballDist_smul_eq_zero_iff.2
+  h.nonempty_fixedBy_ball.imp fun _ ↦ ballDist_smul_eq_zero_iff.2
 
 /-- **The loxodromic elements are the elements of positive translation length.** -/
 theorem translationLength_pos_iff : 0 < translationLength γ ↔ IsLoxodromic γ := by
@@ -402,12 +441,14 @@ theorem translationLength_pos_iff : 0 < translationLength γ ↔ IsLoxodromic γ
     rw [mem_fixedBy_sphere_mk] at hb
     have hb1 : ‖(b : EuclideanSpace 𝕜 q)‖ = 1 := by simp
     have hd := norm_pos_iff.2 (ballMapDenom_ne_zero g.property hb1.le)
+    have hlog : log ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖ = 0 ↔
+        ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖ = 1 :=
+      ⟨eq_one_of_pos_of_log_eq_zero hd, fun h1 ↦ by rw [h1, log_one]⟩
     rw [translationLength_mk_of_ballMap_eq_self hb1 hb,
       isLoxodromic_mk_iff_norm_ballMapDenom_ne_one hb1 hb,
-      mul_pos_iff_of_pos_left (sqrt_pos.2 zero_lt_two), abs_pos, ne_eq, ne_eq,
-      log_eq_zero_iff_of_pos hd]
-  · refine iff_of_false (fun hpos ↦ ?_) fun hlox ↦ h hlox.1
-    obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.2 h
+      mul_pos_iff_of_pos_left (sqrt_pos.2 zero_lt_two), abs_pos, ne_eq, ne_eq, hlog]
+  · refine iff_of_false (fun hpos ↦ ?_) fun hlox ↦ h hlox.fixedBy_ball_eq_empty
+    obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.1 h
     exact hpos.not_ge (ballDist_smul_eq_zero_iff.2 hw ▸ translationLength_le_ballDist γ w)
 
 theorem IsLoxodromic.translationLength_pos (h : IsLoxodromic γ) : 0 < translationLength γ :=
@@ -426,7 +467,7 @@ theorem IsParabolic.translationLength_lt_ballDist (h : IsParabolic γ)
     translationLength γ < ballDist w.val (γ • w).val := by
   rw [h.translationLength_eq_zero]
   refine (ballDist_smul_nonneg γ w).lt_of_ne' fun h0 ↦ ?_
-  exact Set.notMem_empty w (h.1 ▸ ballDist_smul_eq_zero_iff.1 h0)
+  exact Set.notMem_empty w (h.fixedBy_ball_eq_empty ▸ ballDist_smul_eq_zero_iff.1 h0)
 
 /-- **The axis of a loxodromic element**: a loxodromic element translates a geodesic line of the
 open ball by its translation length. In particular the translation length is attained at every point
@@ -435,7 +476,7 @@ theorem IsLoxodromic.exists_axis (h : IsLoxodromic γ) :
     ∃ σ : ℝ → ball (0 : EuclideanSpace 𝕜 q) 1,
       (∀ s t, ballDist (σ s).val (σ t).val = |s - t|) ∧
         ∀ s, γ • σ s = σ (s + translationLength γ) := by
-  obtain ⟨b₁, b₂, hne, hb⟩ := Set.ncard_eq_two.1 h.2
+  obtain ⟨b₁, b₂, hne, hb⟩ := Set.ncard_eq_two.1 h.ncard_fixedBy_sphere
   have h₁ : b₁ ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ := hb ▸ .inl rfl
   have h₂ : b₂ ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ := hb ▸ .inr rfl
   clear h hb
@@ -448,10 +489,12 @@ theorem IsLoxodromic.exists_axis (h : IsLoxodromic γ) :
     have hmul := norm_ballMapDenom_mul_norm_ballMapDenom_eq_one g.property (by simp) (by simp)
       (Subtype.coe_ne_coe.2 hne) h₁ h₂
     nlinarith [norm_nonneg (ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) (b₂ : EuclideanSpace 𝕜 q))]
-  obtain ⟨σ, hσ, hdist, htrans⟩ := exists_geodesic_translated (𝕜 := 𝕜)
-    (b := (b₁ : EuclideanSpace 𝕜 q)) (b' := b₂) (by simp) (by simp) (Subtype.coe_ne_coe.2 hne)
-  refine ⟨fun s ↦ ⟨σ s, mem_ball_zero_iff.2 (hσ s)⟩, hdist, fun s ↦ Subtype.ext ?_⟩
-  rw [coe_mk_smul_ball, htrans g g.property h₁ h₂,
+  have hb₁ : ‖(b₁ : EuclideanSpace 𝕜 q)‖ = 1 := by simp
+  have hb₂ : ‖(b₂ : EuclideanSpace 𝕜 q)‖ = 1 := by simp
+  have hne' := Subtype.coe_ne_coe.2 hne
+  refine ⟨fun s ↦ ⟨linePoint b₁ b₂ s, mem_ball_zero_iff.2 (norm_linePoint_lt_one hb₁ hb₂ hne' s)⟩,
+    ballDist_linePoint hb₁ hb₂ hne', fun s ↦ Subtype.ext ?_⟩
+  rw [coe_mk_smul_ball, ballMap_linePoint g.property hb₁ hb₂ hne' h₁ h₂,
     translationLength_mk_of_ballMap_eq_self (by simp) h₁,
     abs_of_nonpos (log_nonpos (norm_nonneg _) hle), mul_neg, ← sub_eq_add_neg]
 

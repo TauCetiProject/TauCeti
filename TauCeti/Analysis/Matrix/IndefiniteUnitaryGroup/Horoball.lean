@@ -285,7 +285,7 @@ theorem abs_log_horosphericalHeight_sub_le {𝕜 : Type*} [RCLike 𝕜] {q : Typ
   have key {w w' : EuclideanSpace 𝕜 q} (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) :
       Real.log (horosphericalHeight 𝕜 b w') - Real.log (horosphericalHeight 𝕜 b w) ≤
         √2 * ballDist w w' := by
-    obtain ⟨g, rfl⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq hw
+    obtain ⟨g, rfl⟩ := exists_ballMap_zero_eq hw
     obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
     obtain ⟨a, ha, rfl⟩ : ∃ a, ‖a‖ = 1 ∧ ballMap (g : GL (Fin 1 ⊕ q) 𝕜) a = b := by
       refine ⟨ballMap (g : GL (Fin 1 ⊕ q) 𝕜)⁻¹ b, ?_, ballMap_ballMap_inv_of_mem g.property hb.le⟩

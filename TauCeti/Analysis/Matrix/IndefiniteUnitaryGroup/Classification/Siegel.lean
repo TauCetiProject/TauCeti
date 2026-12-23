@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BoundaryStabilizer
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.TranslationLength
+import Mathlib.Analysis.Normed.Module.Ball.Action
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.FixedPoints
 
 /-!
@@ -21,9 +22,9 @@ The translation length of `p` is `√2 * |log s|`. So `p` is loxodromic exactly 
 `s = 1`, it is elliptic or trivial when it fixes a point of the Siegel domain, and parabolic
 otherwise.
 
-As examples, a nontrivial Heisenberg translation is parabolic, and so is a vertical translation
-followed or preceded by a rotation of the horizontal coordinate: a parabolic element need not be
-conjugate to an element of `N`. A dilation `a_s` with `s ≠ 1` is loxodromic with translation length
+As examples, a nontrivial Heisenberg translation is parabolic, and so is a rotation of the
+horizontal coordinate followed by a nontrivial vertical translation. If the rotation is not trivial,
+this second element is not conjugate to an element of `N`. A dilation `a_s` with `s ≠ 1` is loxodromic with translation length
 `√2 * |log s|`, and its fixed points on the sphere are the pole and its antipode, which the Cayley
 transform sends to infinity and to the origin.
 
@@ -34,6 +35,8 @@ transform sends to infinity and to the origin.
   `TauCeti.SiegelParabolic.isParabolic_toProjective_iff`: the type.
 * `TauCeti.SiegelHeisenberg.isParabolic_toProjective_iff`: Heisenberg translations.
 * `TauCeti.SiegelParabolic.isParabolic_toProjective_inl_mul_inr`: screw parabolic elements.
+* `TauCeti.SiegelParabolic.conj_toProjective_ne_toProjective_inl`: a parabolic element with
+  nontrivial linear part is not conjugate to a Heisenberg translation.
 * `TauCeti.SiegelParabolic.fixedBy_sphere_toProjective_inr`: the boundary fixed points of a
   dilation composed with a rotation.
 
@@ -46,7 +49,8 @@ transform sends to infinity and to the origin.
 public section
 
 open LieAlgebra.Orthogonal Matrix Metric MulAction WithLp
-open Matrix.GeneralLinearGroup TauCeti.Matrix TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
+open Matrix.GeneralLinearGroup TauCeti.Matrix TauCeti.Matrix.indefiniteUnitaryGroup
+open TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
 namespace TauCeti
 
@@ -74,7 +78,7 @@ theorem norm_ballMapDenom_siegelPole {g : indefiniteUnitaryGroup (Fin 1) q ℂ}
     (mk_eq_toProjective_iff e g p).1 hg 0 h0, siegelHeight_smul, map_zero, siegelCayley_zero] at h1
   simp only [siegelHeight_mk, Complex.I_im, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, sub_zero, mul_one] at h1
-  exact (pow_left_injective₀ h1.symm).trans rfl
+  exact (pow_left_inj₀ (norm_nonneg _) p.scale_pos.le two_ne_zero).1 h1.symm
 
 /-- **The translation length of an element of the stabilizer of a boundary point** with dilation
 factor `s` is `√2 * |log s|`. In particular this is the translation length of the dilation `a_s`. -/
@@ -117,7 +121,8 @@ theorem fixedBy_ball_toProjective_eq_empty_iff {p : SiegelParabolic E} :
     refine h ⟨e.symm w, by simpa using hw⟩ ((mem_fixedBy_ball_toProjective e).2 ?_)
     simpa using hpx
   · intro h w hw
-    exact h _ (siegelCayley_image_ball.le ⟨e w, by simpa using w.property, rfl⟩)
+    exact h _ (siegelCayley_image_ball.le ⟨e w, mem_ball_zero_iff.2
+      ((e.norm_map w).trans_lt (mem_ball_zero_iff.1 w.property)), rfl⟩)
       ((mem_fixedBy_ball_toProjective e).1 hw)
 
 /-- **An element of the stabilizer of a boundary point is parabolic** exactly when its dilation
@@ -125,13 +130,10 @@ factor is `1` and it has no fixed point in the Siegel domain. -/
 theorem isParabolic_toProjective_iff {p : SiegelParabolic E} :
     IsParabolic (toProjective e p) ↔ p.scale = 1 ∧ ∀ x ∈ siegelDomain E, p • x ≠ x := by
   rw [← fixedBy_ball_toProjective_eq_empty_iff e, ← not_ne_iff, ← isLoxodromic_toProjective_iff e]
-  refine ⟨fun h ↦ ⟨h.not_isLoxodromic, h.1⟩, fun ⟨h, h'⟩ ↦ ?_⟩
-  have hne : toProjective e p ≠ 1 := by
-    intro h1
-    rw [h1, fixedBy_one_eq_univ] at h'
-    exact Set.notMem_empty (origin : ball (0 : EuclideanSpace ℂ q) 1) (h' ▸ Set.mem_univ _)
-  exact ((isElliptic_or_isParabolic_or_isLoxodromic hne).resolve_left
-    fun hell ↦ hell.2.ne_empty h').resolve_right h
+  refine ⟨fun h ↦ ⟨h.not_isLoxodromic, h.fixedBy_ball_eq_empty⟩, fun ⟨h, h'⟩ ↦ ?_⟩
+  exact ((isElliptic_or_isParabolic_or_isLoxodromic
+    (ne_one_of_fixedBy_ball_eq_empty h')).resolve_left
+      fun hell ↦ hell.nonempty_fixedBy_ball.ne_empty h').resolve_right h
 
 /-- **Screw parabolic elements**: a rotation of the horizontal coordinate followed by a nontrivial
 vertical translation is parabolic. -/
@@ -141,6 +143,33 @@ theorem isParabolic_toProjective_inl_mul_inr (U : E ≃ₗᵢ[ℂ] E) {t : ℝ} 
   -- The translation adds `t` to the last coordinate, which the rotation fixes.
   simpa [mul_smul] using congrArg Prod.snd hx
 
+/-- **A parabolic element need not be conjugate to a Heisenberg translation**: if the linear part of
+a parabolic element of the stabilizer of a boundary point is nontrivial, as for a screw parabolic
+element with nontrivial rotation, no conjugate of it in `PU(1, q)` is a Heisenberg translation. -/
+theorem conj_toProjective_ne_toProjective_inl {p : SiegelParabolic E}
+    (hp : IsParabolic (toProjective e p)) (hr : p.right ≠ 1)
+    (σ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) (n : SiegelHeisenberg E) :
+    σ * toProjective e p * σ⁻¹ ≠ toProjective e (.inl n) := by
+  intro h
+  have hpole (p : SiegelParabolic E) :
+      siegelPole e ∈ fixedBy (sphere (0 : EuclideanSpace ℂ q) 1) (toProjective e p) :=
+    (range_toProjective e).le ⟨p, rfl⟩
+  -- Both `σ • b` and `b` are fixed by the conjugate, which is parabolic, so `σ` fixes the pole `b`.
+  have hσ : σ • siegelPole e = siegelPole e := by
+    have hn : IsParabolic (toProjective e (.inl n)) := h ▸ isParabolic_conj_iff.2 hp
+    obtain ⟨b, hb⟩ := Set.ncard_eq_one.1 hn.ncard_fixedBy_sphere
+    have h1 : σ • siegelPole e ∈ fixedBy (sphere (0 : EuclideanSpace ℂ q) 1)
+        (toProjective e (.inl n)) := by
+      rw [← h, ← smul_fixedBy]
+      exact Set.smul_mem_smul_set (hpole p)
+    have h2 := hpole (.inl n)
+    rw [hb, Set.mem_singleton_iff] at h1 h2
+    rw [h1, h2]
+  obtain ⟨s, rfl⟩ := (range_toProjective e).ge hσ
+  rw [← map_mul, ← map_inv, ← map_mul] at h
+  have h3 := congrArg SemidirectProduct.right (toProjective_injective e h)
+  exact hr (by simpa using h3)
+
 /-- **The boundary fixed points of a dilation**: for `s ≠ 1`, the dilation `a_s`, composed with any
 rotation, fixes exactly the pole and its antipode on the unit sphere. -/
 theorem fixedBy_sphere_toProjective_inr (U : E ≃ₗᵢ[ℂ] E) {s : {s : ℝ // 0 < s}} (hs : s ≠ 1) :
@@ -148,9 +177,10 @@ theorem fixedBy_sphere_toProjective_inr (U : E ≃ₗᵢ[ℂ] E) {s : {s : ℝ /
       {siegelPole e, -siegelPole e} := by
   have hlox : IsLoxodromic (toProjective e (.inr (U, s))) :=
     (isLoxodromic_toProjective_iff e).2 (by simpa using fun h ↦ hs (Subtype.ext h))
-  have hne : siegelPole e ≠ -siegelPole e := ne_neg_of_mem_unit_sphere ℝ _
+  have hne : siegelPole e ≠ -siegelPole e := ne_neg_of_mem_unit_sphere ℂ _
   obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (toProjective e (.inr (U, s)))
-  have hant : e (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1) = toLp 2 ((0 : E), (-1 : ℂ)) := by
+  have hant : e (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1) =
+      toLp 2 ((0 : E), (-1 : ℂ)) := by
     rw [coe_neg_sphere, map_neg, apply_siegelPole, ← toLp_neg, Prod.neg_mk, neg_zero]
   have hant' : siegelCayleyOnePoint (toLp 2 ((0 : E), (-1 : ℂ))) =
       (((0 : E), (0 : ℂ)) : OnePoint (E × ℂ)) := by
@@ -160,7 +190,7 @@ theorem fixedBy_sphere_toProjective_inr (U : E ≃ₗᵢ[ℂ] E) {s : {s : ℝ /
   -- The antipode corresponds to the origin of the Siegel model, which the dilation fixes.
   have hfix : ballMap (g : GL (Fin 1 ⊕ q) ℂ) (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1) =
       (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1) := by
-    have hmem := sphere_subset_closedBall (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1).2
+    have hmem := sphere_subset_closedBall (-siegelPole e : sphere (0 : EuclideanSpace ℂ q) 1).property
     have hmap : Set.MapsTo e (closedBall 0 1) (closedBall 0 1) := by simp [Set.MapsTo]
     refine e.injective (injOn_siegelCayleyOnePoint
       (hmap (mapsTo_ballMap_closedBall g.property hmem)) (hmap hmem) ?_)
@@ -168,7 +198,7 @@ theorem fixedBy_sphere_toProjective_inr (U : E ≃ₗᵢ[ℂ] E) {s : {s : ℝ /
       ((mk_eq_toProjective_iff e g _).1 hg) hmem, hant, hant', OnePoint.map_some]
     simp
   refine (Set.eq_of_subset_of_ncard_le (Set.insert_subset ?_ (Set.singleton_subset_iff.2 ?_))
-    (by rw [Set.ncard_pair hne, hlox.2]) (Set.finite_of_ncard_ne_zero (by simp [hlox.2]))).symm
+    (by rw [Set.ncard_pair hne, hlox.ncard_fixedBy_sphere]) (Set.finite_of_ncard_ne_zero (by simp [hlox.ncard_fixedBy_sphere]))).symm
   · rw [← hg]
     exact mem_fixedBy_sphere_mk.2 (ballMap_siegelPole e hg)
   · rw [← hg]

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousSpace
+import Mathlib.Algebra.Group.Pointwise.Set.Card
+import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.FixedPoints
 
 /-!
@@ -59,6 +61,8 @@ open Matrix Metric MulAction Matrix.GeneralLinearGroup
 
 namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
+open indefiniteUnitaryGroup
+
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
   {γ σ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} {g : indefiniteUnitaryGroup (Fin 1) q 𝕜}
 
@@ -94,6 +98,28 @@ theorem isLoxodromic_iff : IsLoxodromic γ ↔
     fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ = ∅ ∧
       (fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ).ncard = 2 :=
   Iff.rfl
+
+theorem IsElliptic.ne_one (h : IsElliptic γ) : γ ≠ 1 := h.1
+
+/-- An elliptic element fixes a point of the open unit ball. -/
+theorem IsElliptic.nonempty_fixedBy_ball (h : IsElliptic γ) :
+    (fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ).Nonempty := h.2
+
+/-- A parabolic element fixes no point of the open unit ball. -/
+theorem IsParabolic.fixedBy_ball_eq_empty (h : IsParabolic γ) :
+    fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ = ∅ := h.1
+
+/-- A parabolic element fixes exactly one point of the unit sphere. -/
+theorem IsParabolic.ncard_fixedBy_sphere (h : IsParabolic γ) :
+    (fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ).ncard = 1 := h.2
+
+/-- A loxodromic element fixes no point of the open unit ball. -/
+theorem IsLoxodromic.fixedBy_ball_eq_empty (h : IsLoxodromic γ) :
+    fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ = ∅ := h.1
+
+/-- A loxodromic element fixes exactly two points of the unit sphere. -/
+theorem IsLoxodromic.ncard_fixedBy_sphere (h : IsLoxodromic γ) :
+    (fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ).ncard = 2 := h.2
 
 /-! ### The types on lifts -/
 
@@ -156,8 +182,8 @@ theorem isParabolic_mk_iff :
       (∀ w ∈ ball (0 : EuclideanSpace 𝕜 q) 1, ballMap (g : GL (Fin 1 ⊕ q) 𝕜) w ≠ w) ∧
         ∃! b, b ∈ sphere (0 : EuclideanSpace 𝕜 q) 1 ∧ ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b = b := by
   rw [isParabolic_iff, fixedBy_ball_mk_eq_empty_iff, ncard_fixedBy_sphere_mk, Set.ncard_eq_one,
-    ← Set.singleton_iff_unique_mem]
-  rfl
+    Set.singleton_iff_unique_mem]
+  simp only [Set.mem_ofPred_eq]
 
 /-- The class of `g ∈ U(1, q)` is loxodromic exactly when `ballMap g` has no fixed point in the open
 unit ball and exactly two on the unit sphere. -/
@@ -170,9 +196,8 @@ theorem isLoxodromic_mk_iff :
 
 /-! ### The trichotomy -/
 
-theorem IsElliptic.ne_one (h : IsElliptic γ) : γ ≠ 1 := h.1
-
-private theorem ne_one_of_fixedBy_ball_eq_empty
+/-- An element without fixed points in the open unit ball is nontrivial. -/
+theorem ne_one_of_fixedBy_ball_eq_empty
     (h : fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ = ∅) : γ ≠ 1 := by
   rintro rfl
   rw [fixedBy_one_eq_univ] at h
@@ -208,7 +233,9 @@ theorem encard_fixedBy_sphere_le_two (h : fixedBy (ball (0 : EuclideanSpace 𝕜
   induction γ using QuotientGroup.induction_on with
   | H g =>
   by_contra! hlt
-  obtain ⟨b₁, b₂, b₃, h₁, h₂, h₃, h₁₂, h₁₃, h₂₃⟩ := Set.two_lt_encard.1 hlt
+  obtain ⟨t, ht, ht3⟩ := Set.exists_subset_encard_eq (show 3 ≤ _ from Order.add_one_le_of_lt hlt)
+  obtain ⟨b₁, b₂, b₃, h₁₂, h₁₃, h₂₃, rfl⟩ := Set.encard_eq_three.1 ht3
+  obtain ⟨h₁, h₂, h₃⟩ : b₁ ∈ _ ∧ b₂ ∈ _ ∧ b₃ ∈ _ := ⟨ht (by simp), ht (by simp), ht (by simp)⟩
   rw [mem_fixedBy_sphere_mk] at h₁ h₂ h₃
   obtain ⟨x, hx, hgx⟩ := exists_norm_lt_one_ballMap_eq_self_of_three g.property (by simp) (by simp)
     (by simp) (Subtype.coe_ne_coe.2 h₁₂) (Subtype.coe_ne_coe.2 h₁₃) (Subtype.coe_ne_coe.2 h₂₃)
@@ -318,15 +345,6 @@ theorem isLoxodromic_mk_iff_norm_ballMapDenom_ne_one {b : EuclideanSpace 𝕜 q}
 
 /-! ### Elliptic elements of discrete subgroups -/
 
-/-- **The stabilizers of the points of the open unit ball are compact.** -/
-theorem isCompact_stabilizer_ball (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
-    IsCompact (stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) w :
-      Set (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) := by
-  obtain ⟨σ, rfl⟩ := exists_smul_eq (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) origin w
-  rw [stabilizer_smul_eq_stabilizer_map_conj, Subgroup.coe_map]
-  refine (isCompact_originStabilizer (𝕜 := 𝕜) (q := q)).image ?_
-  simpa using (continuous_const_mul σ).mul_const σ⁻¹
-
 /-- **An elliptic element of a discrete subgroup of `PU(1, q)` has finite order.** -/
 theorem IsElliptic.isOfFinOrder {Δ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)}
     [DiscreteTopology Δ] (h : IsElliptic γ) (hγ : γ ∈ Δ) : IsOfFinOrder γ := by
@@ -336,7 +354,7 @@ theorem IsElliptic.isOfFinOrder {Δ : Subgroup (ProjectiveIndefiniteUnitaryGroup
       stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) w).Finite :=
     ((isCompact_stabilizer_ball w).inter_left (Subgroup.isClosed_of_discreteTopology)).finite
       ((SetLike.isDiscrete_iff_discreteTopology.2 ‹_›).mono Set.inter_subset_left)
-  refine isOfFinOrder_iff_zpowers_finite.2 (hfin.subset ?_)
+  refine finite_zpowers.1 (hfin.subset ?_)
   exact Set.subset_inter (SetLike.coe_subset_coe.2 ((Subgroup.zpowers_le).2 hγ))
     (SetLike.coe_subset_coe.2 ((Subgroup.zpowers_le).2 hw))
 

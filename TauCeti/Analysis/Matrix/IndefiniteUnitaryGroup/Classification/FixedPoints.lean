@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
+import TauCeti.Algebra.Group.Pi.Sum
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Isometry
 
@@ -46,7 +47,7 @@ ball with an eigenvalue of modulus `1`, or three points of the sphere.
 
 public section
 
-open LieAlgebra.Orthogonal Matrix Metric TauCeti
+open LieAlgebra.Orthogonal Matrix Metric TauCeti TauCeti.Matrix
 open scoped ComplexConjugate
 
 namespace Matrix.GeneralLinearGroup
@@ -62,7 +63,7 @@ theorem ballMap_eq_self_iff_mulVec_eq (hd : ballMapDenom g w ≠ 0) :
   constructor <;> intro h
   · have h' := sumElim_one_ballMap hd
     rw [h] at h'
-    rw [h', smul_smul, mul_inv_cancel₀ hd, one_smul]
+    exact ((eq_inv_smul_iff₀ hd).1 h').symm
   · ext i
     rw [ballMap_apply, h]
     simp [hd]
@@ -126,10 +127,12 @@ theorem exists_norm_lt_one_ballMap_eq_self (hg : g ∈ indefiniteUnitaryGroup (F
     rw [norm_smul, norm_inv, RCLike.norm_ofNat]
     linarith
   · have he : (Sum.elim 1 ((2⁻¹ : 𝕜) • (w + w')).ofLp : Fin 1 ⊕ q → 𝕜) =
-        (2⁻¹ : 𝕜) • (Sum.elim 1 w.ofLp + Sum.elim 1 w'.ofLp) := by
+        (2⁻¹ : 𝕜) • ((Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) +
+          (Sum.elim 1 w'.ofLp : Fin 1 ⊕ q → 𝕜)) := by
       ext i
-      rcases i with i | i <;> simp
-      norm_num
+      rcases i with i | i
+      · norm_num
+      · simp [mul_add]
     rw [he, mulVec_smul, mulVec_add, (ballMap_eq_self_iff_mulVec_eq hd0).1 h,
       (ballMap_eq_self_iff_mulVec_eq (hdd ▸ hd0)).1 h', hdd, ← smul_add, smul_comm]
 
@@ -170,14 +173,32 @@ private theorem exists_eq_conj_smul_mulVec (hg : g ∈ indefiniteUnitaryGroup (F
   rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hu'
   refine ⟨J *ᵥ u, fun h0 ↦ hu ?_, ?_⟩
   · rw [← one_mulVec u, ← hJ, ← mulVec_mulVec, h0, mulVec_zero]
-  · have hinv := val_inv_of_mem_indefiniteUnitaryGroup hg
+  · have hinv : ((g⁻¹ : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) = J * Mᴴ * J :=
+      val_inv_of_mem_indefiniteUnitaryGroup hg
     have hMi : M * ((g⁻¹ : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     -- `J u = M (M⁻¹ J u) = M (J Mᴴ u)`.
     have hx : M *ᵥ (J *ᵥ (Mᴴ *ᵥ u)) = J *ᵥ u := by
       rw [mulVec_mulVec, mulVec_mulVec, ← one_mulVec (J *ᵥ u), ← hMi, hinv, mulVec_mulVec]
-      simp only [Matrix.mul_assoc, star_eq_conjTranspose, hJ, Matrix.mul_one, M]
+      simp only [Matrix.mul_assoc, hJ, Matrix.mul_one]
     rw [← mulVec_smul, ← mulVec_smul, ← hu', hx]
+
+/-- A vector `x = c • g x` with `‖c‖ ≠ 1` is null for the form preserved by `g`. -/
+private theorem star_dotProduct_mulVec_self_eq_zero (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜)
+    {c : 𝕜} (hc : ‖c‖ ≠ 1) {x : Fin 1 ⊕ q → 𝕜}
+    (hx : x = c • ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ x)) :
+    star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x = 0 := by
+  have hform := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg x x
+  have h : star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x =
+      (‖c‖ ^ 2 : 𝕜) * (star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x) := by
+    conv_lhs => rw [hx]
+    rw [star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, hform, smul_smul, smul_eq_mul,
+      RCLike.star_def, RCLike.conj_mul]
+  have h0 : (1 - (‖c‖ ^ 2 : 𝕜)) * (star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x) = 0 := by
+    linear_combination h
+  refine (mul_eq_zero.1 h0).resolve_left fun h1 ↦ hc ?_
+  have h2 : ‖c‖ ^ 2 = 1 := by exact_mod_cast (sub_eq_zero.1 h1).symm
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
 
 /-- **A boundary fixed point whose eigenvalue has modulus different from `1` is not the only one**:
 if `ballMap g` fixes `b` on the unit sphere and `‖ballMapDenom g b‖ ≠ 1`, it fixes a second point
@@ -190,45 +211,25 @@ theorem exists_ne_ballMap_eq_self_of_norm_ballMapDenom_ne_one
   set c := conj (ballMapDenom g b) with hc
   have hc0 : c ≠ 0 := (map_ne_zero _).2 hd0
   have hc1 : ‖c‖ ≠ 1 := by rwa [hc, RCLike.norm_conj]
-  obtain ⟨x, hx, hgx⟩ := exists_eq_conj_smul_mulVec hg
-    (fun h0 ↦ by simpa using congrFun h0 (Sum.inl 0)) ((ballMap_eq_self_iff_mulVec_eq hd0).1 h)
+  obtain ⟨x, hx, hgx⟩ := exists_eq_conj_smul_mulVec hg (Sum.elim_one_ne_zero b.ofLp)
+    ((ballMap_eq_self_iff_mulVec_eq hd0).1 h)
   rw [← hc] at hgx
   -- The eigenvector `x` is null, so its coordinate `x₀` does not vanish.
-  have hnull : ∑ i, ‖x (Sum.inl i)‖ ^ 2 - ∑ j, ‖x (Sum.inr j)‖ ^ 2 = 0 := by
-    have hform := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg x x
-    have hform' := star_dotProduct_indefiniteDiagonal_mulVec_self
-      ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ x)
-    set y := (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ x
-    rw [hform, star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_inj] at hform'
-    have hsc : ∑ i, ‖x (Sum.inl i)‖ ^ 2 - ∑ j, ‖x (Sum.inr j)‖ ^ 2 =
-        ‖c‖ ^ 2 * (∑ i, ‖y (Sum.inl i)‖ ^ 2 - ∑ j, ‖y (Sum.inr j)‖ ^ 2) := by
-      conv_lhs => rw [hgx]
-      simp only [Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← Finset.mul_sum, mul_sub]
-    rw [← hform'] at hsc
-    refine (mul_eq_zero.1 (a := 1 - ‖c‖ ^ 2) (by linear_combination hsc)).resolve_left
-      fun h1 ↦ hc1 ?_
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (sub_eq_zero.1 h1).symm
+  have hnull := star_dotProduct_mulVec_self_eq_zero hg hc1 hgx
   have hx0 : x (Sum.inl 0) ≠ 0 := fun h0 ↦ hx <|
-    eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero
-      (by rw [star_dotProduct_indefiniteDiagonal_mulVec_self, hnull]; simp)
+    eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero (by rw [hnull, map_zero])
       fun i ↦ by rwa [Fin.fin_one_eq_zero i]
-  let b' : EuclideanSpace 𝕜 q := WithLp.toLp 2 fun i ↦ (x (Sum.inl 0))⁻¹ * x (Sum.inr i)
-  have hb' : (Sum.elim 1 b'.ofLp : Fin 1 ⊕ q → 𝕜) = (x (Sum.inl 0))⁻¹ • x := by
-    ext i
-    rcases i with i | i
-    · simp [Fin.fin_one_eq_zero i, hx0]
-    · simp [b']
+  have hb' := EuclideanSpace.sumElim_one_toLp_div hx0
+  set b' : EuclideanSpace 𝕜 q := WithLp.toLp 2 fun i ↦ x (Sum.inr i) / x (Sum.inl 0)
   obtain ⟨hfix, hdb'⟩ := ballMap_eq_of_mulVec_eq (w := b') (w' := b') (inv_ne_zero hc0) (by
     rw [hb', mulVec_smul, smul_comm]
     congr 1
     rw [eq_inv_smul_iff₀ hc0, ← hgx])
   refine ⟨b', ?_, fun hbb ↦ hc1 ?_, hfix⟩
-  · refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
-    have hsum : ∑ j, ‖x (Sum.inr j)‖ ^ 2 = ‖x (Sum.inl 0)‖ ^ 2 := by
-      simpa [sub_eq_zero, eq_comm] using hnull
-    rw [EuclideanSpace.norm_sq_eq]
-    simp only [b', norm_mul, mul_pow, ← Finset.mul_sum, hsum]
-    rw [← mul_pow, ← norm_mul, inv_mul_cancel₀ hx0, norm_one, one_pow]
+  · have h1 := re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self b'
+    rw [hb', star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, hnull, smul_zero, smul_zero,
+      map_zero] at h1
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by linarith)
   · -- The eigenvalue at `b'` is `c⁻¹`, which has modulus `‖c‖` only if `‖c‖ = 1`.
     have h1 : ‖c‖⁻¹ = ‖c‖ := by rw [← norm_inv, ← hdb', hbb, hc, RCLike.norm_conj]
     have h2 : ‖c‖ * ‖c‖ = 1 := by
@@ -249,15 +250,15 @@ private theorem exists_smul_ballMap_eq_self (hg : g ∈ indefiniteUnitaryGroup (
     have := mem_ball_zero_iff.1 (mapsTo_ballMap_ball hg (hsub hx))
     rw [mem_closedBall_zero_iff, norm_smul, hrn]
     exact mul_le_of_le_one_right hr this.le
-  have hcont : ContinuousOn (fun x ↦ (r : 𝕜) • ballMap g x) (closedBall 0 r) :=
-    ((continuousOn_ballMap_closedBall hg).mono
-      (hsub.trans ball_subset_closedBall)).const_smul _
+  have hcont : ContinuousOn (fun x ↦ (r : 𝕜) • ballMap g x) (closedBall 0 r) := by
+    have h := (continuousOn_ballMap_closedBall hg).mono (hsub.trans ball_subset_closedBall)
+    fun_prop
   obtain ⟨x, hx, hmin⟩ := (isCompact_closedBall (0 : EuclideanSpace 𝕜 q) r).exists_isMinOn
     (nonempty_closedBall.2 hr) (continuousOn_ballDist.comp (continuousOn_id.prodMk hcont)
       fun x hx ↦ ⟨hsub hx, hsub (hmaps hx)⟩)
   have hx1 := mem_ball_zero_iff.1 (hsub hx)
   refine ⟨x, hx1, by_contra fun hne ↦ ?_⟩
-  set y := (r : 𝕜) • ballMap g x with hy
+  set y := (r : 𝕜) • ballMap g x
   have hyr : y ∈ closedBall 0 r := hmaps hx
   have hy1 := mem_ball_zero_iff.1 (hsub hyr)
   have hgne : ballMap g x ≠ ballMap g y := fun h ↦ hne <| by

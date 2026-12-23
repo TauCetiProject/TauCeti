@@ -258,7 +258,7 @@ private theorem mul_lt_mul_of_scaling {α β s p t : ℝ} (hα : 0 ≤ α) (hα1
     (ht : 0 ≤ t) (ht1 : t < 1) :
     (1 - 2 * t * p + t ^ 2 * s ^ 2) * ((1 - α ^ 2) * (1 - β ^ 2)) <
       (1 - 2 * p + s ^ 2) * ((1 - t * α ^ 2) * (1 - t * β ^ 2)) := by
-  have hm : α * β < 1 := mul_lt_one_of_nonneg_of_lt_one_left hα hα1 hβ1.le
+  have hm : α * β < 1 := (mul_le_of_le_one_right hα hβ1.le).trans_lt hα1
   -- The difference is `(1 - t) * ((1 - t) * X + t * Y)` with `X > 0` and `Y ≥ 0`.
   have hX : 0 < α ^ 2 + β ^ 2 - 2 * p + s ^ 2 - (α * β) ^ 2 := by
     have h1 : 0 < (1 - α * β) * (α ^ 2 + β ^ 2 - 2 * p) := mul_pos (by linarith) hne
@@ -285,7 +285,7 @@ theorem ballDist_smul_smul_lt {r : 𝕜} (hr : ‖r‖ < 1) (hw : ‖w‖ < 1) (
     (hne : w ≠ w') : ballDist (r • w) (r • w') < ballDist w w' := by
   have hsmul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ < 1) : ‖r • v‖ < 1 := by
     rw [norm_smul]
-    exact mul_lt_one_of_nonneg_of_lt_one_left (norm_nonneg r) hr hv.le
+    exact (mul_le_of_le_one_right (norm_nonneg r) hv.le).trans_lt hr
   have hpos {v v' : EuclideanSpace 𝕜 q} (hv : ‖v‖ < 1) (hv' : ‖v'‖ < 1) :
       0 < (1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2) :=
     mul_pos (by nlinarith [norm_nonneg v]) (by nlinarith [norm_nonneg v'])

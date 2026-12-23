@@ -131,6 +131,18 @@ theorem ballMap_apply (g : GL (Fin 1 ⊕ q) 𝕜) (w : EuclideanSpace 𝕜 q) (i
         ballMapDenom g w :=
   (rfl)
 
+omit [Fintype q] [DecidableEq q] in
+/-- **The affine representative of a line**: if `x₀ ≠ 0`, the vector `(1, w)` with `wᵢ = xᵢ / x₀` is
+the multiple `x₀⁻¹ • x` of `x`. -/
+theorem _root_.EuclideanSpace.sumElim_one_toLp_div {x : Fin 1 ⊕ q → 𝕜} (hx : x (Sum.inl 0) ≠ 0) :
+    (Sum.elim 1 (WithLp.toLp 2 fun i ↦ x (Sum.inr i) / x (Sum.inl 0) :
+      EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜) = (x (Sum.inl 0))⁻¹ • x := by
+  funext i
+  rcases i with i | i
+  · rw [Fin.fin_one_eq_zero i]
+    simp [hx]
+  · simp [div_eq_inv_mul]
+
 /-- Where the denominator does not vanish, `(1, ballMap g w)` is the multiple
 `(ballMapDenom g w)⁻¹ • g (1, w)` of `g (1, w)`. -/
 theorem sumElim_one_ballMap (hw : ballMapDenom g w ≠ 0) :
