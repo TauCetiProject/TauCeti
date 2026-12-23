@@ -193,6 +193,36 @@ theorem scalarsToRelativelyDiscrete_app (S : CompHaus.{u})
       fgContinuousCompLeft R S (Algebra.ofId R A) (relativelyDiscreteSectionsEquiv _ S x) :=
   relativelyDiscreteSectionsEquiv_map_app _ x
 
+variable {A} {B : CommAlgCat.{u + 1} R} (φ : A ⟶ B)
+
+/-- The inclusion of the discrete condensed algebra on `A` is natural in `A`. -/
+@[reassoc]
+theorem discreteToRelativelyDiscrete_naturality :
+    (Condensed.discrete (CommAlgCat.{u + 1} R)).map φ ≫ discreteToRelativelyDiscrete B =
+      discreteToRelativelyDiscrete A ≫ (relativelyDiscrete R).map φ := by
+  refine Sheaf.hom_ext (sheafify_hom_ext _ _ _ ((relativelyDiscrete R).obj B).property ?_)
+  -- Before sheafification, this is the naturality in `A` of the constant functions.
+  have h : (Functor.const CompHaus.{u}ᵒᵖ).map φ ≫ constPresheafHom B =
+      constPresheafHom A ≫ ((relativelyDiscrete R).map φ).hom := by
+    ext S : 2
+    exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_const φ.hom).symm
+  -- The morphism `(Condensed.discrete _).map φ` is by definition the sheafification of the constant
+  -- morphism of presheaves `φ`.
+  change toSheafify _ _ ≫ sheafifyMap _ ((Functor.const CompHaus.{u}ᵒᵖ).map φ) ≫
+    sheafifyLift _ (constPresheafHom B) _ = toSheafify _ _ ≫
+      sheafifyLift _ (constPresheafHom A) _ ≫ ((relativelyDiscrete R).map φ).hom
+  rw [← toSheafify_naturality_assoc, toSheafify_sheafifyLift, h, toSheafify_sheafifyLift_assoc]
+
+/-- The morphism from the condensed algebra of `R` to the relatively discrete algebra of `A` is
+natural in `A`. -/
+@[reassoc (attr := simp)]
+theorem scalarsToRelativelyDiscrete_comp_map :
+    scalarsToRelativelyDiscrete A ≫ (relativelyDiscrete R).map φ =
+      scalarsToRelativelyDiscrete B := by
+  rw [scalarsToRelativelyDiscrete, ← Functor.map_comp]
+  exact congrArg _ (CommAlgCat.hom_ext (Subsingleton.elim _ _))
+
+variable (A)
 variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
 
 /-- Over each compact Hausdorff space `S`, the FG-continuous functions to `A` are the coproduct of

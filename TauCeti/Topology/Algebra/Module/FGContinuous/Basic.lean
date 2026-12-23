@@ -34,6 +34,10 @@ This is the continuity condition of Fargues and Scholze for `ℓ`-adic coefficie
 discrete topology alone: on a compact space, it gives the locally constant functions if `A` is
 killed by `ℓ`, and all continuous functions if `A = ℚ_ℓ`.
 
+The closure properties of FG-continuous functions are `fun_prop` lemmas. The tactic does not compose
+FG-continuous functions with a linear or bilinear map that is a local variable; use
+`TauCeti.FGContinuous.map` and `TauCeti.FGContinuous.map₂` for this.
+
 ## Main definitions
 
 * `TauCeti.FGContinuous R f`: the function `f` is FG-continuous over `R`.
@@ -79,6 +83,7 @@ variable (R : Type*) {S M : Type*} [Semiring R] [TopologicalSpace R] [Topologica
 /-- A function `f : S → M` from a topological space to a module over a topological ring `R` is
 *FG-continuous* if it takes values in a finitely generated `R`-submodule `N` of `M` and is
 continuous for the `R`-module topology of `N`. -/
+@[fun_prop]
 def FGContinuous (f : S → M) : Prop :=
   ∃ (N : Submodule R M) (h : ∀ s, f s ∈ N), N.FG ∧
     @Continuous S N _ (moduleTopology R N) fun s ↦ ⟨f s, h s⟩
@@ -103,6 +108,7 @@ variable {R S T M M' : Type*} [Semiring R] [TopologicalSpace R]
 /-- A linear map applied to a continuous function into a finitely generated module with its module
 topology is FG-continuous. Every FG-continuous function has this form, for the inclusion of a
 finitely generated submodule. -/
+@[fun_prop]
 theorem of_continuous {P : Type*} [AddCommMonoid P] [Module R P] [Module.Finite R P]
     [TopologicalSpace P] [IsModuleTopology R P] {g : S → P} (hg : Continuous g)
     (φ : P →ₗ[R] M) : FGContinuous R fun s ↦ φ (g s) := by
@@ -114,6 +120,7 @@ theorem of_continuous {P : Type*} [AddCommMonoid P] [Module R P] [Module.Finite 
     (IsModuleTopology.continuous_of_linearMap φ.rangeRestrict).comp hg⟩
 
 /-- FG-continuity is preserved by linear maps. -/
+@[fun_prop]
 theorem map (hf : FGContinuous R f) (φ : M →ₗ[R] M') :
     FGContinuous R fun s ↦ φ (f s) := by
   obtain ⟨N, _, hN, hf⟩ := hf
@@ -122,6 +129,7 @@ theorem map (hf : FGContinuous R f) (φ : M →ₗ[R] M') :
   exact of_continuous hf (φ ∘ₗ N.subtype)
 
 /-- FG-continuity is preserved by continuous changes of the source. -/
+@[fun_prop]
 theorem comp (hf : FGContinuous R f) {π : T → S} (hπ : Continuous π) :
     FGContinuous R fun t ↦ f (π t) := by
   obtain ⟨N, h, hN, hf⟩ := hf
@@ -137,6 +145,7 @@ theorem _root_.Topology.IsQuotientMap.fgContinuous_iff {π : T → S}
   exact ⟨N, hπ.surjective.forall.2 h, hN, hπ.continuous_iff.2 hf⟩
 
 /-- Constant functions are FG-continuous. -/
+@[fun_prop]
 theorem const (m : M) : FGContinuous R fun _ : S ↦ m :=
   ⟨R ∙ m, fun _ ↦ Submodule.mem_span_singleton_self m, Submodule.fg_span_singleton m,
     @continuous_const _ _ _ (moduleTopology R _) _⟩
@@ -145,16 +154,19 @@ theorem const (m : M) : FGContinuous R fun _ : S ↦ m :=
 theorem zero : FGContinuous R fun _ : S ↦ (0 : M) := .const 0
 
 /-- FG-continuity is preserved by multiplication with a scalar. -/
+@[fun_prop]
 theorem const_smul {R : Type*} [CommSemiring R] [TopologicalSpace R] [Module R M]
     (hf : FGContinuous R f) (r : R) : FGContinuous R fun s ↦ r • f s :=
   hf.map (LinearMap.lsmul R M r)
 
 /-- The negative of an FG-continuous function is FG-continuous. -/
+@[fun_prop]
 theorem neg {M : Type*} [AddCommGroup M] [Module R M] {f : S → M} (hf : FGContinuous R f) :
     FGContinuous R fun s ↦ -f s :=
   hf.map (LinearEquiv.neg R).toLinearMap
 
 /-- The sum of two FG-continuous functions is FG-continuous. -/
+@[fun_prop]
 theorem add {f' : S → M} (hf : FGContinuous R f) (hf' : FGContinuous R f') :
     FGContinuous R fun s ↦ f s + f' s := by
   obtain ⟨N, h, hN, hf⟩ := hf
@@ -169,11 +181,13 @@ theorem add {f' : S → M} (hf : FGContinuous R f) (hf' : FGContinuous R f') :
       ((IsModuleTopology.continuous_of_linearMap (Submodule.inclusion le_sup_right)).comp hf')⟩
 
 /-- The difference of two FG-continuous functions is FG-continuous. -/
+@[fun_prop]
 theorem sub {M : Type*} [AddCommGroup M] [Module R M] {f f' : S → M} (hf : FGContinuous R f)
     (hf' : FGContinuous R f') : FGContinuous R fun s ↦ f s - f' s := by
   simpa only [sub_eq_add_neg] using hf.add hf'.neg
 
 /-- A finite sum of FG-continuous functions is FG-continuous. -/
+@[fun_prop]
 theorem sum {ι : Type*} {t : Finset ι} {f : ι → S → M} (hf : ∀ i ∈ t, FGContinuous R (f i)) :
     FGContinuous R fun s ↦ ∑ i ∈ t, f i s := by
   simpa only [Finset.sum_fn] using Finset.sum_induction f (FGContinuous R) (fun _ _ ↦ .add) .zero hf
@@ -291,6 +305,7 @@ variable {R S : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   [TopologicalSpace S]
 
 /-- A bilinear map applied to two FG-continuous functions is FG-continuous. -/
+@[fun_prop]
 theorem map₂ {M M' P : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
     [AddCommMonoid P] [Module R P] {f : S → M} {f' : S → M'} (hf : FGContinuous R f)
     (hf' : FGContinuous R f') (B : M →ₗ[R] M' →ₗ[R] P) :
@@ -309,17 +324,20 @@ theorem map₂ {M M' P : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] 
 
 /-- The scalar product of an FG-continuous function to an `R`-algebra `A` with an FG-continuous
 function to an `A`-module is FG-continuous. -/
+@[fun_prop]
 theorem smul {A M : Type*} [Ring A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M]
     [IsScalarTower R A M] {c : S → A} {f : S → M} (hc : FGContinuous R c)
     (hf : FGContinuous R f) : FGContinuous R fun s ↦ c s • f s :=
   hc.map₂ hf (Algebra.lsmul R R M).toLinearMap
 
 /-- The product of two FG-continuous functions is FG-continuous. -/
+@[fun_prop]
 theorem mul {A : Type*} [Ring A] [Algebra R A] {f f' : S → A} (hf : FGContinuous R f)
     (hf' : FGContinuous R f') : FGContinuous R fun s ↦ f s * f' s := by
   simpa only [smul_eq_mul] using hf.smul hf'
 
 /-- A power of an FG-continuous function is FG-continuous. -/
+@[fun_prop]
 theorem pow {A : Type*} [Ring A] [Algebra R A] {f : S → A} (hf : FGContinuous R f) (n : ℕ) :
     FGContinuous R fun s ↦ f s ^ n := by
   induction n with
@@ -327,6 +345,7 @@ theorem pow {A : Type*} [Ring A] [Algebra R A] {f : S → A} (hf : FGContinuous 
   | succ n ih => simpa only [pow_succ] using ih.mul hf
 
 /-- A finite product of FG-continuous functions to a commutative algebra is FG-continuous. -/
+@[fun_prop]
 theorem prod {A ι : Type*} [CommRing A] [Algebra R A] {t : Finset ι} {f : ι → S → A}
     (hf : ∀ i ∈ t, FGContinuous R (f i)) : FGContinuous R fun s ↦ ∏ i ∈ t, f i s := by
   simpa only [Finset.prod_fn] using

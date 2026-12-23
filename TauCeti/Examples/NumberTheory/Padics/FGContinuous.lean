@@ -17,7 +17,8 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 The inclusion `ℤ_p → ℚ_p` is FG-continuous over `ℤ_p`, but it is not locally constant. So
 FG-continuity allows more functions to `ℚ_p` than the discrete topology of `ℚ_p` does. The ring
 `ℤ_p` satisfies the hypotheses under which the FG-continuous functions to an algebra `A` are the
-elements of `A ⊗[ℤ_p] C(S, ℤ_p)`.
+elements of `A ⊗[ℤ_p] C(S, ℤ_p)`. The tactic `fun_prop` proves that a polynomial expression in an
+FG-continuous function is FG-continuous.
 -/
 
 public section
@@ -34,6 +35,11 @@ example : FGContinuous ℤ_[p] fun x : ℤ_[p] ↦ (x : ℚ_[p]) :=
 example : ¬ IsLocallyConstant fun x : ℤ_[p] ↦ (x : ℚ_[p]) := fun h ↦
   PadicInt.not_isOpen_singleton_zero (p := p) <| by
     simpa [Set.ofPred_eq_eq_singleton] using h.isOpen_fiber 0
+
+example {S A : Type*} [TopologicalSpace S] [Ring A] [Algebra ℤ_[p] A] {f : S → A}
+    (hf : FGContinuous ℤ_[p] f) (n : ℕ) (a : ℕ → A) :
+    FGContinuous ℤ_[p] fun s ↦ ∑ i ∈ Finset.range n, a i * f s ^ i := by
+  fun_prop
 
 noncomputable example (S A : Type*) [TopologicalSpace S] [Ring A] [Algebra ℤ_[p] A] :
     A ⊗[ℤ_[p]] C(S, ℤ_[p]) ≃ₐ[ℤ_[p]] fgContinuousSubalgebra ℤ_[p] S A :=

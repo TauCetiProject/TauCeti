@@ -189,6 +189,20 @@ theorem fgContinuousComap_comp_const {T : Type*} [TopologicalSpace T] (π : C(T,
       constFGContinuous R T A := by
   ext; simp
 
+/-- Composition of constant functions with an algebra homomorphism. -/
+@[simp]
+theorem fgContinuousCompLeft_comp_const {B : Type*} [Ring B] [Algebra R B] (φ : A →ₐ[R] B) :
+    (fgContinuousCompLeft R S φ).comp (constFGContinuous R S A) =
+      (constFGContinuous R S B).comp φ := by
+  ext; simp
+
+/-- Restriction of the continuous functions to `R` along a continuous map. -/
+@[simp]
+theorem fgContinuousComap_comp_ofContinuousMap {T : Type*} [TopologicalSpace T] (π : C(T, S)) :
+    (fgContinuousComap R A π).comp (ofContinuousMapFGContinuous R S A) =
+      (ofContinuousMapFGContinuous R T A).comp (π.compRightAlgHom R R) := by
+  ext; simp
+
 /-- Composition of the continuous functions to `R` with an algebra homomorphism. -/
 @[simp]
 theorem fgContinuousCompLeft_comp_ofContinuousMap {B : Type*} [Ring B] [Algebra R B]
