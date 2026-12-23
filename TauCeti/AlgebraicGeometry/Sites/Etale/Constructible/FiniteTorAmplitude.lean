@@ -92,7 +92,7 @@ lemma boundedConstructibleFiniteTor_iff :
 
 /-- An object of finite Tor amplitude is bounded, so it is in `Dᵇ_ctf(X, Λ)` as soon as its
 cohomology sheaves are constructible. -/
-lemma boundedConstructibleFiniteTor_iff_forall_constructibleSheaf :
+lemma boundedConstructibleFiniteTor_iff_finiteTorAmplitude_and_forall_constructibleSheaf :
     X.boundedConstructibleFiniteTor Λ K ↔ finiteTorAmplitude _ K ∧
       ∀ n : ℤ, X.constructibleSheaf Λ ((homologyFunctor _ n).obj K) := by
   rw [boundedConstructibleFiniteTor_iff, boundedConstructible_iff]

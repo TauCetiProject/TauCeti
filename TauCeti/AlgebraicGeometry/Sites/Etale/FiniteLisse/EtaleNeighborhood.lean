@@ -17,8 +17,9 @@ A finite lisse étale sheaf of `Λ`-modules on a scheme `X` is constant on the m
 covering of `X`. A geometric point `s` of `X` lifts to one of them, so the sheaf is constant on an
 étale neighbourhood of `s`. For finitely many finite lisse sheaves, a common refinement of the
 coverings gives one étale neighbourhood of `s` on which all of them are constant. In the same way,
-morphisms out of constant sheaves on finite free modules, which lift étale locally along
-epimorphisms, lift on an étale neighbourhood of `s`.
+if `F ⟶ G` is an epimorphism and `G` is a quotient of the constant sheaf on a finite free module,
+then on an étale neighbourhood of `s` there is a morphism from this constant sheaf to `F` whose
+composite with `F ⟶ G` is an epimorphism.
 
 ## Main results
 
@@ -62,8 +63,9 @@ theorem exists_smallEtalePullback_iso_constantSheaf {ι : Type*} (S : Finset ι)
   exact ⟨M, M.isFG_iff.1 hM, e⟩
 
 /-- Let `p : F ⟶ G` be an epimorphism of étale sheaves, and `σ` an epimorphism to `G` from the
-constant sheaf on a finite free module `P`. On an étale neighbourhood of a given geometric point, a
-morphism from the constant sheaf on `P` to `F` has an epimorphic composite with `p`. -/
+constant sheaf on a finite free module `P`. On an étale neighbourhood of a given geometric point,
+there is a morphism from the constant sheaf on `P` to `F` whose composite with `p` is an
+epimorphism. -/
 theorem exists_epi_comp_smallEtalePullback_map
     {F G : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)} (p : F ⟶ G) [Epi p]
     {P : ModuleCat.{u} Λ} [Module.Free Λ P] [Module.Finite Λ P]

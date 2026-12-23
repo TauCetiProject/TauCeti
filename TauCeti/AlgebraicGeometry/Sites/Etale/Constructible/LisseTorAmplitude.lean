@@ -41,8 +41,8 @@ Quasi-compactness of `X` then bounds the Tor amplitude of all stalks at once.
 
 * `AlgebraicGeometry.Scheme.finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse`: for bounded lisse
   complexes on a quasi-compact scheme, finite Tor amplitude is tested on geometric stalks.
-  `AlgebraicGeometry.Scheme.finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ`
-  is the version for a covering family of geometric points.
+  `finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_range_eq_univ` is the version for
+  a covering family of geometric points.
 * `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse` and
   `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_of_isLisse_of_isPerfect`: membership of
   bounded lisse complexes in `Dᵇ_ctf(X, Λ)`.
@@ -284,7 +284,7 @@ include hs
 family**: on a quasi-compact scheme and over a Noetherian ring, a bounded lisse complex has finite
 Tor amplitude if and only if its stalks at a family of geometric points whose images cover `X` do.
 The intervals for the stalks need not be uniform. -/
-theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ
+theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_range_eq_univ
     [CompactSpace X] [IsNoetherianRing Λ] (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K) :
     finiteTorAmplitude _ K ↔ ∀ i,
       finiteTorAmplitude (ModuleCat.{u} Λ) ((etaleStalk Λ (s i)).mapDerivedCategory.obj K) := by
@@ -307,13 +307,13 @@ theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ
 /-- On a quasi-compact scheme and over a Noetherian ring, a bounded lisse complex is in
 `Dᵇ_ctf(X, Λ)` if and only if its stalks at a family of geometric points whose images cover `X` have
 finite Tor amplitude. -/
-theorem boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ
+theorem boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse_of_iUnion_range_eq_univ
     [CompactSpace X] [IsNoetherianRing Λ] (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K) :
     X.boundedConstructibleFiniteTor Λ K ↔ ∀ i,
       finiteTorAmplitude (ModuleCat.{u} Λ) ((etaleStalk Λ (s i)).mapDerivedCategory.obj K) :=
   (boundedConstructibleFiniteTor_iff.trans
     (and_iff_right (boundedConstructible_of_isLisse hK hb))).trans
-      (finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ s hs hK hb)
+      (finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_range_eq_univ s hs hK hb)
 
 /-- **Lisse complexes with perfect stalks.** On a quasi-compact scheme and over a Noetherian ring, a
 bounded lisse complex whose stalks at a family of geometric points whose images cover `X` are
@@ -322,7 +322,7 @@ theorem boundedConstructibleFiniteTor_of_isLisse_of_isPerfect
     [CompactSpace X] [IsNoetherianRing Λ] (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K)
     (h : ∀ i, TauCeti.DerivedDeRham.IsPerfect Λ ((etaleStalk Λ (s i)).mapDerivedCategory.obj K)) :
     X.boundedConstructibleFiniteTor Λ K :=
-  (boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ s hs hK
+  (boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse_of_iUnion_range_eq_univ s hs hK
     hb).2 fun i ↦ (h i).finiteTorAmplitude
 
 end Family
@@ -335,7 +335,7 @@ theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse [CompactSpace X] [Is
     finiteTorAmplitude _ K ↔ ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X),
       finiteTorAmplitude (ModuleCat.{u} Λ) ((etaleStalk Λ s).mapDerivedCategory.obj K) :=
   ⟨fun h _ _ _ s ↦ finiteTorAmplitude_etaleStalk h s, fun h ↦
-    (finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ
+    (finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_range_eq_univ
       (fun x ↦ (GeometricPoint.ofPoint x).hom)
       (Set.eq_univ_of_forall fun x ↦
         Set.mem_iUnion.2 ⟨x, default, GeometricPoint.ofPoint_hom_apply x _⟩) hK hb).2
