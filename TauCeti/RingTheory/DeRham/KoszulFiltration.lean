@@ -115,17 +115,13 @@ private theorem d_wedge_pullback_sub_mem {r j : ℕ} (α : Forms R A r) (η : Fo
       (-1 : ℤ) ^ r • exteriorPower.wedge S Ω[S⁄R] r (j + 1)
         (pullback (IsScalarTower.toAlgHom R A S) r α) (d R S j η) ∈
       koszulFiltration R A S (r + j + 1) (r + 1) := by
-  have := mem_exteriorPowerFiltration_of_coe_eq_mul
+  rw [← add_zero (r + 1)]
+  refine mem_exteriorPowerFiltration_of_coe_eq_mul
     (pullback_mem_koszulFiltration R A S (d R A r α))
-    (by simp : η ∈ koszulFiltration R A S j 0) (z := d R S (r + j)
-      (exteriorPower.wedge S Ω[S⁄R] r j (pullback (IsScalarTower.toAlgHom R A S) r α) η) -
-        (-1 : ℤ) ^ r • exteriorPower.wedge S Ω[S⁄R] r (j + 1)
-          (pullback (IsScalarTower.toAlgHom R A S) r α) (d R S j η))
-    (by
-      rw [Submodule.coe_sub, d_leibniz, Submodule.coe_smul_of_tower, exteriorPower.coe_wedge,
-        pullback_d]
-      abel)
-  rwa [add_zero] at this
+    (by simp : η ∈ koszulFiltration R A S j 0) ?_
+  rw [Submodule.coe_sub, d_leibniz, Submodule.coe_smul_of_tower, exteriorPower.coe_wedge,
+    pullback_d]
+  abel
 
 /-- For `a ∈ ⋀ʳ (S ⊗[A] Ω[A⁄R])` and `b ∈ Ωʲ_(S/R)`, the de Rham differential of the wedge of
 the image of `a` in `Ωʳ_(S/R)` with `b` lies in `Kʳ Ωʳ⁺ʲ⁺¹_(S/R)`. -/
@@ -138,7 +134,7 @@ private theorem d_exteriorPowerWedge_tmul_mem {r j : ℕ} (a : ⋀[S]^r (S ⊗[A
   | add x y hx hy => rw [map_add, add_tmul, map_add, map_add]; exact add_mem hx hy
   | tmul s α =>
     set x := exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α)
-    rw [← mul_one s, ← smul_eq_mul, ← smul_tmul', map_smul, ← smul_tmul', map_smul, d_smul]
+    rw [tmul_eq_smul_one_tmul s α, map_smul, ← smul_tmul', map_smul, d_smul]
     refine add_mem ?_ (smul_mem _ s ?_)
     · have hω : (mapBaseChange R A S).exteriorPowerWedge r j (x ⊗ₜ b) ∈
           koszulFiltration R A S (r + j) r := by

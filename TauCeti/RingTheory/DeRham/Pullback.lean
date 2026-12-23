@@ -324,6 +324,7 @@ theorem exteriorPower_map_mapBaseChange_baseChangeEquiv {r : ℕ} (α : Forms R 
 
 /-- For a tower `R → A → S`, the map `Ωⁿ_(S/R) → Ωⁿ_(S/A)` induced by `Ω[S⁄R] → Ω[S⁄A]` commutes
 with the de Rham differentials: it is a morphism of de Rham complexes. -/
+@[simp]
 theorem exteriorPower_map_map_d {n : ℕ} (ω : Forms R S n) :
     exteriorPower.map (n + 1) (KaehlerDifferential.map R A S S) (d R S n ω) =
       d A S n (exteriorPower.map n (KaehlerDifferential.map R A S S) ω) := by
