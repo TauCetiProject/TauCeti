@@ -68,6 +68,8 @@ the socle of the quadratic forms misses only `xy`, although `xy` generates all q
   into the left regular comodule of `O(SLₙ)`; `TauCeti.SpecialLinear.counit_columnOrbitHom` is its
   value at the identity.
 * `TauCeti.SpecialLinear.binaryForms`: the binary forms of degree `d`, as a subcomodule.
+* `TauCeti.SpecialLinear.coe_binaryForms_one_eq`: a binary form of degree one is a combination of
+  `x` and `y`.
 * `TauCeti.SpecialLinear.binaryFormsMonomial`: the monomial `xᵈ⁻ⁱ yⁱ` as a binary form of degree
   `d`.
 * `TauCeti.SpecialLinear.algebraTensorAlgEquiv_endOfPoint_binaryForm`: the explicit action of
@@ -255,6 +257,17 @@ theorem X_one_pow_mem_binaryForms {d : ℕ} :
     (MvPolynomial.X 1 ^ d : MvPolynomial (Fin 2) R) ∈ binaryForms R d :=
   mem_binaryForms.mpr (MvPolynomial.isHomogeneous_X_pow 1 d)
 
+/-- A binary form of degree one is the combination of the two coordinate functions with its
+coefficients. -/
+theorem coe_binaryForms_one_eq (f : binaryForms R 1) :
+    (f : MvPolynomial (Fin 2) R) =
+      (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1) • MvPolynomial.X 0 +
+        (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1) • MvPolynomial.X 1 := by
+  have h := sum_coeff_smul_polynomialMonomial (mem_binaryForms.mp f.property)
+  rw [Finset.sum_range_succ, Finset.sum_range_one, polynomialMonomial_zero_right,
+    polynomialMonomial_self] at h
+  simpa using h.symm
+
 section Monomial
 
 attribute [local instance] polynomialComodule
@@ -299,6 +312,15 @@ theorem finrank_binaryForms (R : Type u) [CommRing R] [Nontrivial R] (d : ℕ) :
   let _ := polynomialComodule R 2
   rw [(binaryForms R d).toSubmoduleEquiv.finrank_eq, binaryForms_toSubmodule,
     finrank_homogeneousSubmodule_fin_two]
+
+attribute [local instance] polynomialComodule in
+/-- The binary forms of degree `d` are a finitely generated module, over every commutative ring. -/
+instance instFiniteBinaryForms (R : Type u) [CommRing R] (d : ℕ) :
+    Module.Finite R (binaryForms R d) := by
+  have : Module.Finite R (binaryForms R d).toSubmodule := by
+    rw [binaryForms_toSubmodule]
+    infer_instance
+  exact .equiv (binaryForms R d).toSubmoduleEquiv.symm
 
 /-- **The rational action of `SL₂` on binary forms.** A point with matrix `[[a, b], [c, d]]` acts
 by `(g • f)(x, y) = f(d x - b y, a y - c x)`. -/
@@ -599,15 +621,6 @@ theorem binaryForms_le_of_X_zero_mul_X_one_mem
 section Field
 
 variable {k : Type u} [Field k] {d : ℕ}
-
-/-- The binary forms of degree `d` are finite-dimensional. -/
-instance instFiniteDimensionalBinaryForms : FiniteDimensional k (binaryForms k d) := by
-  have : FiniteDimensional k (MvPolynomial.homogeneousSubmodule (Fin 2) k d) :=
-    Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (Fin 2) k d)
-  exact Module.Finite.of_injective
-    ((SMulMemClass.subtype (binaryForms k d)).codRestrict
-      (MvPolynomial.homogeneousSubmodule (Fin 2) k d) fun f ↦ mem_binaryForms.mp f.property)
-    ((LinearMap.injective_codRestrict_iff _).mpr Subtype.val_injective)
 
 /-- **Every nonzero subrepresentation of the binary forms of degree `d` contains `yᵈ`**, over every
 field and in every characteristic. Hence every nonzero subrepresentation contains the
