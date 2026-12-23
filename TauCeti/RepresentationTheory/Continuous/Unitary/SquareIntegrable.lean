@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
+import TauCeti.Analysis.Normed.Group.NormSqProduct
 import TauCeti.MeasureTheory.Function.Lp.RightTranslation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.SquareIntegral

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
+import TauCeti.Analysis.Normed.Group.NormSqProduct
 import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.SquareIntegral
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic

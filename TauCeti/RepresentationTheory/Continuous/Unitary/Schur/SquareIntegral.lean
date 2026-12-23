@@ -35,9 +35,6 @@ This is the case for the orbit `g ↦ π(g) v` on the quotient of `G` by a centr
 `TauCeti/RepresentationTheory/Continuous/Unitary/SquareIntegrable/ModCenter/Irreducible.lean`
 applies the statement there. The orbit on `G` itself is treated in
 `TauCeti/RepresentationTheory/Continuous/Unitary/SquareIntegrable.lean`.
-
-For `F(v, w) = ∫ |⟪π(g) v, w⟫|² dμ`, which is symmetric when `μ` is invariant under inversion, the
-constants for different `v` are compared in `TauCeti.eq_ofReal_mul_norm_sq_mul_norm_sq`.
 -/
 
 public section
@@ -327,21 +324,3 @@ theorem exists_lintegral_enorm_inner_sq_eq_of_lt_top [CompleteSpace V]
 end SquareIntegral
 
 end ContRepresentation.IsTopologicallyIrreducible
-
-namespace TauCeti
-
-/-- **Comparison of constants through symmetry.** Let `F v₀ w = C₀ ‖w‖²` and `F v w = C ‖w‖²` for
-all `w`, where `‖v₀‖ ≠ 0` and `F v v₀ = F v₀ v`. Then `C = C₀ ‖v‖² / ‖v₀‖²`, so
-`F v w = (C₀ / ‖v₀‖²) ‖v‖² ‖w‖²`. -/
-theorem eq_ofReal_mul_norm_sq_mul_norm_sq {V : Type*} [Norm V] {F : V → V → ℝ≥0∞} {v₀ v : V}
-    (hv₀ : ‖v₀‖ ≠ 0) (hF : F v v₀ = F v₀ v) {C₀ C : ℝ}
-    (h₀ : ∀ w, F v₀ w = ENNReal.ofReal (C₀ * ‖w‖ ^ 2))
-    (h : ∀ w, F v w = ENNReal.ofReal (C * ‖w‖ ^ 2)) (w : V) :
-    F v w = ENNReal.ofReal (C₀ / ‖v₀‖ ^ 2 * ‖v‖ ^ 2 * ‖w‖ ^ 2) := by
-  have hpos : 0 < ‖v₀‖ ^ 2 := by positivity
-  have hC : ENNReal.ofReal C = ENNReal.ofReal (C₀ / ‖v₀‖ ^ 2 * ‖v‖ ^ 2) := by
-    rw [div_mul_eq_mul_div, ENNReal.ofReal_div_of_pos hpos, ← h₀, ← hF, h,
-      ← ENNReal.ofReal_div_of_pos hpos, mul_div_cancel_right₀ _ hpos.ne']
-  rw [h, ENNReal.ofReal_mul' (sq_nonneg _), hC, ← ENNReal.ofReal_mul' (sq_nonneg _)]
-
-end TauCeti
