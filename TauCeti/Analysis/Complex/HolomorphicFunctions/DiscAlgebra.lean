@@ -642,14 +642,13 @@ theorem denseRange_aeval_coord (c : ℂ) (R : ℝ) :
 
 /-- Two continuous `ℂ`-algebra homomorphisms out of the disc algebra into a Hausdorff topological
 `ℂ`-algebra are equal if they agree on the coordinate function `coord c R`, since polynomials in
-`coord c R` are dense (`denseRange_aeval_coord`). -/
+`coord c R` are dense (`denseRange_aeval_coord`, via Mathlib's `DenseRange.equalizer`). -/
 @[ext (iff := false)]
 theorem algHom_ext {A : Type*} [Semiring A] [Algebra ℂ A] [TopologicalSpace A] [T2Space A]
     {φ ψ : discAlgebra c R →ₐ[ℂ] A} (hφ : Continuous φ) (hψ : Continuous ψ)
     (h : φ (coord c R) = ψ (coord c R)) : φ = ψ := by
-  refine AlgHom.ext fun f => (denseRange_aeval_coord c R).induction ?_ (isClosed_eq hφ hψ) f
-  rintro _ ⟨p, rfl⟩
-  rw [← Polynomial.aeval_algHom_apply, ← Polynomial.aeval_algHom_apply, h]
+  refine AlgHom.coe_fn_injective ((denseRange_aeval_coord c R).equalizer hφ hψ ?_)
+  rw [← AlgHom.coe_comp, ← AlgHom.coe_comp, ← Polynomial.aeval_algHom, ← Polynomial.aeval_algHom, h]
 
 end Polynomial
 
