@@ -80,6 +80,8 @@ derivative of the transition across the box with a dilation of the transverse di
 * `TauCeti.exists_contDiff_hasFDerivAt_flowOf_add_smul`: a smooth step `Ψ` and a smooth field `Z`
   supported in a slab such that the fields `u + a • Z`, the dilation fields of `s ↦ a * Ψ s`,
   realize every transverse dilation `exp a`.
+* `TauCeti.hasFDerivAt_flowOf_add_smul_cutoff`: a cutoff equal to one near the part of the
+  axis in the slab preserves the axis trajectory and the time-map derivative at the origin.
 
 ## References
 
@@ -390,6 +392,55 @@ theorem exists_contDiff_hasFDerivAt_flowOf_add_smul (hu : ℓ u = 1) {s₀ s₁ 
   · simp [hu, haΨ]
   · simpa [hΨ₀ s₀ le_rfl, hΨ₁ s₁ le_rfl] using
       hasFDerivAt_flowOf_transverseDilationField hu haΨ s₀ (s₁ - s₀)
+
+/-- **The cut-off dilation along the axis.** Suppose `u + a • Z` is the transverse dilation
+field of the profile `s ↦ a * Ψ s` with `Ψ` differentiable and `Ψ σ - Ψ 0 = 1`. Suppose `Z` is `C¹`
+and vanishes outside the slab `s₀ < ℓ z < s₁`, and let `χ` be a `C¹` cutoff equal to `1`
+near `[s₀, s₁] • u`. Then `u + a • (χ • Z)` is `C¹`, keeps the axis as a trajectory for all
+time, and its time-`σ` map has derivative `1 + (exp a - 1) • (1 - ℓ.smulRight u)` at `0`. -/
+theorem hasFDerivAt_flowOf_add_smul_cutoff (hℓ : ℓ u = 1)
+    (hΨ : Differentiable ℝ Ψ) {s₀ s₁ σ : ℝ}
+    (a : ℝ) (hstep : Ψ σ - Ψ 0 = 1) {Z : E → E}
+    (hZ : ContDiff ℝ 1 Z) (hZout : ∀ z, ℓ z ∉ Ioo s₀ s₁ → Z z = 0)
+    (hTDF : ∀ z : E, transverseDilationField u ℓ (fun s ↦ a * Ψ s) z = u + a • Z z)
+    {χ : E → ℝ} (hχ : ContDiff ℝ 1 χ) (hχ1 : ∀ s ∈ Icc s₀ s₁, s • u ∈ interior (χ ⁻¹' {1})) :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
+        (fun z : E ↦ (⟨z, u + a • (χ z • Z z)⟩ : TangentBundle 𝓘(ℝ, E) E)) ∧
+      (∀ t : ℝ, (t, (0 : E)) ∈ flowDomain (I := 𝓘(ℝ, E)) (fun z ↦ u + a • (χ z • Z z)) ∧
+        flowOf (I := 𝓘(ℝ, E)) (fun z ↦ u + a • (χ z • Z z)) t 0 = t • u) ∧
+      HasFDerivAt (flowOf (I := 𝓘(ℝ, E)) (fun z ↦ u + a • (χ z • Z z)) σ)
+        (1 + (Real.exp a - 1) • (1 - ℓ.smulRight u)) 0 := by
+  have hw : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
+      (fun z : E ↦ (⟨z, u + a • (χ z • Z z)⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
+    contMDiff_vectorSpace_iff_contDiff.2 (contDiff_const.add ((hχ.smul hZ).const_smul a))
+  have haΨ : Differentiable ℝ fun s ↦ a * Ψ s :=
+    hΨ.const_mul a
+  -- The perturbed field is the dilation field of `s ↦ a * Ψ s` near the axis segment.
+  set U₁ : Set E := interior (χ ⁻¹' {1}) ∪ ℓ ⁻¹' (Icc s₀ s₁)ᶜ
+  have hwU : EqOn (fun z ↦ u + a • (χ z • Z z))
+      (transverseDilationField u ℓ fun s ↦ a * Ψ s) U₁ := by
+    intro z hz
+    simp only [hTDF]
+    rcases hz with hz | hz
+    · rw [show χ z = 1 from interior_subset hz, one_smul]
+    · simp only [hZout z fun h ↦ hz (Ioo_subset_Icc_self h), smul_zero]
+  have hU₁ : IsOpen U₁ :=
+    isOpen_interior.union (isClosed_Icc.preimage ℓ.continuous).isOpen_compl
+  have hseg (τ : ℝ) : (0 + τ) • u ∈ U₁ := by
+    rw [zero_add]
+    by_cases h : τ ∈ Icc s₀ s₁
+    · exact Or.inl (hχ1 τ h)
+    · exact Or.inr (by simpa [hℓ] using h)
+  refine ⟨hw, fun t ↦ ?_, ?_⟩
+  · have h := flowOf_eq_transverseDilation_of_eqOn hℓ (fun _ _ ↦ haΨ _) hU₁ hwU
+      (t := t) (z := (0 : ℝ) • u) fun τ _ ↦ by
+        rw [transverseDilation_smul hℓ]
+        exact hseg τ
+    rw [transverseDilation_smul hℓ, zero_add, zero_smul] at h
+    exact h
+  · have h := hasFDerivAt_flowOf_of_eqOn_transverseDilationField hℓ (fun _ _ ↦ haΨ _) hU₁ hwU
+      (t := σ) (fun τ _ ↦ hseg τ)
+    rwa [zero_add, zero_smul, ← mul_sub, hstep, mul_one] at h
 
 end Realization
 

@@ -15,7 +15,8 @@ import TauCeti.Geometry.Manifold.Boundary.Basic
 # The closed-orbit equation on a transverse section
 
 Let `V` be a family of vector fields on a boundaryless manifold `M` modelled on a
-finite-dimensional space `E`, indexed by a finite-dimensional space `Λ`, and let `p` lie on a
+finite-dimensional space `E`, indexed by a finite-dimensional space `Λ`. Assume `V` is jointly
+`C¹` in the parameter and the point of `M`. Let `p` lie on a
 closed orbit of `V 0` of period `T₀` with `V 0 p ≠ 0`. The closed-orbit equation
 `Φ^{V w}_t(x) = x` in the unknowns `(t, x)` has one more unknown than equations. Restricting
 the unknown to a transverse section removes time translation. The resulting equation is the

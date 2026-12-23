@@ -9,12 +9,12 @@ public import TauCeti.Geometry.Manifold.Flow.Return.FixedPoint
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.FixedPoint
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.RegularValue.Partial
-import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Flows of families of vector fields
@@ -567,22 +567,15 @@ theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_iff [CompleteSpace Λ] 
       (fun q ↦ flowOf (V q.1) q.2 p) (a, t)) ↔
     LinearMap.range (D : Λ →ₗ[ℝ] TangentSpace I (flowOf (V a) t p)) ⊔
       (ℝ ∙ V a (flowOf (V a) t p)) = ⊤ := by
-  have hf := hV.mdifferentiableAt_flowOf_param_time hP
-  have hderiv (u : TangentSpace (𝓘(ℝ, Λ).prod 𝓘(ℝ)) (a, t)) :
-      mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) u =
-        D u.1 + u.2 • V a (flowOf (V a) t p) := by
-    rw [mfderiv_prod_eq_add_apply hf, hD.mfderiv]
-    exact congrArg (D u.1 + ·) (mfderiv_flowOf_trajectory_apply (hV.apply_param a) hP u.2)
-  let L := LinearMap.toSpanSingleton ℝ _ (V a (flowOf (V a) t p))
-  -- The tangent space of the parameter and time variables is the product model space.
-  have key : ⇑(D.toLinearMap.coprod L) =
-      mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) := by
-    funext u
-    rw [LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply, ContinuousLinearMap.coe_coe]
-    exact (hderiv u).symm
-  have h := LinearMap.surjective_coprod_iff D.toLinearMap L
-  rw [LinearMap.range_toSpanSingleton, key] at h
-  exact h
+  have hf := (hV.mdifferentiableAt_flowOf_param_time hP).hasMFDerivAt
+  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at hf ⊢
+  have h := hasFDerivAt_extChartAt_flowOf_param hV hP rfl hD
+  have heq := h.unique (hf.hasFDerivAt_extChartAt_comp_of_eq rfl)
+  -- In the extended chart the endpoint tangent space is the model space `E`.
+  have hs := ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff (F := E)
+    D (V a (flowOf (V a) t p))
+  rw [heq] at hs
+  exact hs
 
 /-- Restricting the parameters along a linear map restricts the derivative. Thus spanning
 in the restricted family implies spanning in the original one. -/
@@ -619,8 +612,7 @@ theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
     ∀ᶠ z in 𝓝 (a, t, p), z.2 ∈ flowDomain (V z.1) ∧
       Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
         (fun q ↦ flowOf (V q.1) q.2 z.2.2) (z.1, z.2.1)) := by
-  have : FiniteDimensional ℝ E := FiniteDimensional.of_surjective
-    (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t)).toLinearMap hs
+  have : FiniteDimensional ℝ E := (isRegularPoint_iff.2 hs).finiteDimensional
   let F : (Λ × ℝ) × M → M := fun q ↦ flowOf (V q.1.1) q.1.2 q.2
   have hf {z : Λ × ℝ × M} (hz : z.2 ∈ flowDomain (V z.1)) :
       ContMDiffAt ((𝓘(ℝ, Λ).prod 𝓘(ℝ)).prod I) I 1 F ((z.1, z.2.1), z.2.2) :=

@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Return.Derivative
 public import Mathlib.MeasureTheory.Group.Measure
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.SectionFixedPoint
 import TauCeti.Geometry.Manifold.Flow.ShiftPerturbation
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
+import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
 # Generic perturbations make closed orbits nondegenerate
@@ -181,12 +182,9 @@ private theorem exists_ae_not_hasEigenvalue_returnDerivative_of_ne_zero
       (contMDiffAt_id.prodMk contMDiffAt_const)).mdifferentiableAt one_ne_zero
   let D : Λ →L[ℝ] E := mfderiv 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) t p) a
   have hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (W w) t p) 0 D := by
-    have ha : HasMFDerivAt 𝓘(ℝ, Λ) 𝓘(ℝ, Λ) (fun w ↦ w + a) 0 (ContinuousLinearMap.id ℝ Λ) :=
-      ((hasFDerivAt_id (𝕜 := ℝ) (0 : Λ)).add_const a).hasMFDerivAt
-    have hd' (b : Λ) (hb : b = a) : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) t p) b D := by
-      subst b
-      exact hd.hasMFDerivAt
-    exact (hd' _ (zero_add a)).comp (f := fun w ↦ w + a) 0 ha
+    apply HasMFDerivAt.comp_add_right (u := fun w ↦ flowOf (V w) t p) (z := 0) (c := a)
+    rw [zero_add]
+    exact hd.hasMFDerivAt
   obtain ⟨U, hU, hae⟩ :=
     exists_ae_not_hasEigenvalue_returnDerivative_of_transverse_section
       μ hW (by rwa [hW0]) (by rwa [hW0]) (by rwa [hW0]) hD (by
@@ -214,8 +212,7 @@ theorem _root_.ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_
       ∀ᵐ w ∂μ, ∀ s x, (w, s, x) ∈ U → flowOf (V w) s x = x →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (V w x) ≠ 0 →
         ¬(returnDerivative (V w) g s x).HasEigenvalue 1 := by
-  have : FiniteDimensional ℝ E := FiniteDimensional.of_surjective
-    (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t)).toLinearMap hs
+  have : FiniteDimensional ℝ E := (isRegularPoint_iff.2 hs).finiteDimensional
   let φ := chartAt (ModelProd Λ (ModelProd ℝ H)) (a, t, p)
   obtain ⟨U, hU, hreg⟩ := eventually_iff_exists_mem.1
     (hV.eventually_surjective_mfderiv_flowOf_param hP hs)
@@ -245,30 +242,6 @@ end Families
 variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   {v : (x : M) → TangentSpace I x} {T₀ : ℝ}
 
-/-- A local flow-box shift spans in parameter and time throughout a neighbourhood of the
-chosen time and base point, at parameter zero. -/
-private theorem exists_eventually_surjective_mfderiv_flowOf_add
-    (hv : CMDiff 1 (T% v)) {B : Set M} (hvB : ContMDiffOn I I.tangent ∞ (T% v) B)
-    (hB : B ∈ 𝓝 p) (hT₀ : 0 < T₀) (hP : (T₀, p) ∈ flowDomain v)
-    (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p) {N : Set M} (hN : N ∈ 𝓝 p) :
-    ∃ W : (x : M) → E →L[ℝ] TangentSpace I x,
-      (∀ w : E, ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
-      (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
-      ∀ᶠ z in 𝓝 (T₀, p), Surjective (mfderiv (𝓘(ℝ, E).prod 𝓘(ℝ)) I
-        (fun q ↦ flowOf (fun x ↦ v x + W x q.1) q.2 z.2) (0, z.1)) := by
-  obtain ⟨W, hW, hK, -, D, hD, hDrange⟩ :=
-    exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top hv hvB hB hT₀ hP hmin hN
-  let V : E → (x : M) → TangentSpace I x := fun w x ↦ v x + W x w
-  have hV0 : V 0 = v := by ext x; simp [V]
-  have hVs := hv.add_clm_apply_param (W := W) (fun w ↦ (hW w).of_le (by simp))
-  have hP' : (T₀, p) ∈ flowDomain (V 0) := by rwa [hV0]
-  have hs := (hVs.surjective_mfderiv_flowOf_param_iff hP' hD).2 (by rwa [hV0])
-  refine ⟨W, hW, hK, ?_⟩
-  have hc : ContinuousAt (fun z : ℝ × M ↦ ((0 : E), z)) (T₀, p) :=
-    continuousAt_const.prodMk continuousAt_id
-  exact (hc.eventually (hVs.eventually_surjective_mfderiv_flowOf_param hP' hs)).mono
-    fun _ h ↦ h.2
-
 /-- **Generic flow-box shifts at one point.** Assume `v` is `C¹` and smooth near `p`.
 If the trajectory of `p` is defined through `T₀ > 0` without an earlier positive return, there
 is a linear family of smooth shifts supported in a compact subset of any prescribed neighbourhood
@@ -287,7 +260,7 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add [MeasurableSpace
         ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (v x + W x w) ≠ 0 →
           ¬(returnDerivative (fun y ↦ v y + W y w) g t x).HasEigenvalue 1 := by
   obtain ⟨W, hW, hK, hs⟩ :=
-    exists_eventually_surjective_mfderiv_flowOf_add hv hvB hB hT₀ hP hmin hN
+    hv.exists_eventually_surjective_mfderiv_flowOf_add hvB hB hT₀ hP hmin hN
   refine ⟨W, hW, hK, ?_⟩
   exact ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv
     (V := fun w x ↦ v x + W x w) (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp)))
@@ -311,66 +284,6 @@ theorem exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add
       hT₀ hP hmin hN
   exact ⟨W, hW, hK, U, hU, hdom, Measure.dense_of_ae hae⟩
 
-/-- A compact family of trajectories admits a single finite sum of flow-box shifts spanning
-at each trajectory. Each block of parameters controls a neighbourhood of one centre. -/
-private theorem exists_forall_surjective_mfderiv_flowOf_add
-    (hv : CMDiff 1 (T% v)) {B : Set M} (hvB : ContMDiffOn I I.tangent ∞ (T% v) B)
-    {S : Set (ℝ × M)} (hS : IsCompact S)
-    (hSv : ∀ z ∈ S, 0 < z.1 ∧ z ∈ flowDomain v ∧ ∀ t ∈ Ioo 0 z.1, flowOf v t z.2 ≠ z.2)
-    (hB : B ∈ 𝓝ˢ (Prod.snd '' S)) {N : Set M} (hN : N ∈ 𝓝ˢ (Prod.snd '' S)) :
-    ∃ (n : ℕ) (W : (x : M) → (Fin n → E) →L[ℝ] TangentSpace I x),
-      (∀ w, ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
-      (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
-      ∀ z ∈ S, Surjective (mfderiv (𝓘(ℝ, Fin n → E).prod 𝓘(ℝ)) I
-        (fun q ↦ flowOf (fun x ↦ v x + W x q.1) q.2 z.2) (0, z.1)) := by
-  choose! W₀ hW₀ hK₀ hO₀ using fun z (hz : z ∈ S) ↦
-    exists_eventually_surjective_mfderiv_flowOf_add hv hvB
-      (mem_nhdsSet_iff_forall.1 hB _ (mem_image_of_mem Prod.snd hz))
-      (hSv z hz).1 (hSv z hz).2.1 (hSv z hz).2.2
-      (mem_nhdsSet_iff_forall.1 hN _ (mem_image_of_mem Prod.snd hz))
-  -- Finitely many of these neighbourhoods cover `S`; enumerate their centres as `σ i`.
-  obtain ⟨t, htS, hcover⟩ := hS.elim_nhds_subcover _ hO₀
-  set n := t.card
-  set σ : Fin n → ℝ × M := fun i ↦ t.equivFin.symm i
-  have hσS (i : Fin n) : σ i ∈ S := htS _ (t.equivFin.symm i).property
-  -- The sum of these families, indexed by `Fin n → E`.
-  set W : (x : M) → (Fin n → E) →L[ℝ] TangentSpace I x :=
-    fun x ↦ ∑ i, (W₀ (σ i) x).comp (ContinuousLinearMap.proj i)
-  have hWapply (x : M) (w : Fin n → E) : W x w = ∑ i, W₀ (σ i) x (w i) := by
-    simp [W]
-  have hW (w : Fin n → E) : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M)) := by
-    simp_rw [hWapply]
-    exact ContMDiff.sum_section fun i _ ↦ hW₀ _ (hσS i) (w i)
-  refine ⟨n, W, hW, ?_, fun z hz ↦ ?_⟩
-  · choose K hKN hKc hK using fun i ↦ hK₀ _ (hσS i)
-    refine ⟨⋃ i, K i, iUnion_subset hKN, isCompact_iUnion hKc, fun x hx ↦ ?_⟩
-    simp only [mem_iUnion, not_exists] at hx
-    simp [W, hK _ x (hx _)]
-  set V : (Fin n → E) → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
-  have hV0 : V 0 = v := by ext y; simp [V]
-  obtain ⟨z', hz't, hzz'⟩ := mem_iUnion₂.1 (hcover hz)
-  set i := t.equivFin ⟨z', hz't⟩
-  have hs : Surjective (mfderiv (𝓘(ℝ, E).prod 𝓘(ℝ)) I
-      (fun q ↦ flowOf (fun x ↦ v x + W₀ (σ i) x q.1) q.2 z.2) (0, z.1)) := by
-    rw [show σ i = z' by simp [σ, i]]
-    exact hzz'
-  -- Restricted to the `i`-th block of parameters, the sum is the `i`-th family.
-  let L := ContinuousLinearMap.single ℝ (fun _ : Fin n ↦ E) i
-  have hVi (u : E) : V (L u) = fun y ↦ v y + W₀ (σ i) y u := by
-    funext y
-    dsimp only [L]
-    simp only [V, hWapply]
-    rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
-    simp
-  refine ContMDiff.surjective_mfderiv_flowOf_param_of_comp (V := V)
-    (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp)))
-    L (by rw [hV0]; exact (hSv z hz).2.1) ?_
-  have heq : (fun q : E × ℝ ↦ flowOf (V (L q.1)) q.2 z.2) =
-      fun q ↦ flowOf (fun x ↦ v x + W₀ (σ i) x q.1) q.2 z.2 := by
-    funext q
-    rw [hVi]
-  rwa [heq]
-
 /-- **Generic flow-box shifts for a compact family.** Let `S` be a compact set of pairs
 `(T, x)` with `T > 0`, where each trajectory is defined through `T` without an earlier positive
 return. Assume `v` is `C¹` and smooth near the initial points. A finite sum of smooth shifts
@@ -391,7 +304,7 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact
           flowOf (fun y ↦ v y + W y w) t x = x →
           ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (v x + W x w) ≠ 0 →
             ¬(returnDerivative (fun y ↦ v y + W y w) g t x).HasEigenvalue 1 := by
-  obtain ⟨n, W, hW, hWK, hs⟩ := exists_forall_surjective_mfderiv_flowOf_add hv hvB hS hSv hB hN
+  obtain ⟨n, W, hW, hWK, hs⟩ := hv.exists_forall_surjective_mfderiv_flowOf_add hvB hS hSv hB hN
   let V : (Fin n → E) → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
   have hV0 : V 0 = v := by ext y; simp [V]
   let μ₀ : Measure (Fin n → E) := Measure.addHaar

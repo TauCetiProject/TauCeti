@@ -56,9 +56,10 @@ not, while the rescalings `exp a • DP` with `a ≠ 0` have no power with the e
   perturbation with compact support and computes the new linearized return maps.
 * `TauCeti.exists_contMDiff_countable_setOf_hasEigenvalue_one_pow` gives the countable exceptional
   set for the covers of the closed orbit.
-* `TauCeti.exists_contDiff_returnDerivative_add_smul_eq_exp_smul` and
-  `TauCeti.exists_contDiff_countable_setOf_hasEigenvalue_one_pow` express the same results
-  on a normed space using `ContDiff`, `HasCompactSupport` and `tsupport`.
+* `ContDiff.exists_contDiff_returnDerivative_add_smul_eq_exp_smul` and
+  `ContDiff.exists_contDiff_countable_setOf_hasEigenvalue_one_pow` express the same results
+  on a finite-dimensional real normed space using `ContDiff`, `HasCompactSupport` and
+  `tsupport`.
 
 ## References
 
@@ -78,55 +79,6 @@ open scoped Manifold Topology ContDiff
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T₀ : ℝ} {u : E}
-
-/-- **The cut-off dilation along the axis.** Suppose `u + a • Z` is the transverse dilation
-field of the profile `s ↦ a * Ψ s` with `Ψ` differentiable and `Ψ σ - Ψ 0 = 1`. Suppose `Z` is `C¹`
-and vanishes outside the slab `s₀ < ℓ z < s₁`, and let `χ` be a `C¹` cutoff equal to `1`
-near `[s₀, s₁] • u`. Then `u + a • (χ • Z)` is `C¹`, keeps the axis as a trajectory for all
-time, and its time-`σ` map has derivative `1 + (exp a - 1) • (1 - ℓ.smulRight u)` at `0`. -/
-private theorem axis_add_smul_cutoff {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
-    {Ψ : ℝ → ℝ} (hΨ : Differentiable ℝ Ψ) {s₀ s₁ σ : ℝ}
-    (a : ℝ) (hstep : Ψ σ - Ψ 0 = 1) {Z : E → E}
-    (hZ : ContDiff ℝ 1 Z) (hZout : ∀ z, ℓ z ∉ Ioo s₀ s₁ → Z z = 0)
-    (hTDF : ∀ z : E, transverseDilationField u ℓ (fun s ↦ a * Ψ s) z = u + a • Z z)
-    {χ : E → ℝ} (hχ : ContDiff ℝ 1 χ) (hχ1 : ∀ s ∈ Icc s₀ s₁, s • u ∈ interior (χ ⁻¹' {1})) :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-        (fun z : E ↦ (⟨z, u + a • (χ z • Z z)⟩ : TangentBundle 𝓘(ℝ, E) E)) ∧
-      (∀ t : ℝ, (t, (0 : E)) ∈ flowDomain (I := 𝓘(ℝ, E)) (fun z ↦ u + a • (χ z • Z z)) ∧
-        flowOf (I := 𝓘(ℝ, E)) (fun z ↦ u + a • (χ z • Z z)) t 0 = t • u) ∧
-      HasFDerivAt (flowOf (I := 𝓘(ℝ, E)) (fun z ↦ u + a • (χ z • Z z)) σ)
-        (1 + (Real.exp a - 1) • (1 - ℓ.smulRight u)) 0 := by
-  have hw : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun z : E ↦ (⟨z, u + a • (χ z • Z z)⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
-    contMDiff_vectorSpace_iff_contDiff.2 (contDiff_const.add ((hχ.smul hZ).const_smul a))
-  have haΨ : Differentiable ℝ fun s ↦ a * Ψ s :=
-    hΨ.const_mul a
-  -- The perturbed field is the dilation field of `s ↦ a * Ψ s` near the axis segment.
-  set U₁ : Set E := interior (χ ⁻¹' {1}) ∪ ℓ ⁻¹' (Icc s₀ s₁)ᶜ
-  have hwU : EqOn (fun z ↦ u + a • (χ z • Z z))
-      (transverseDilationField u ℓ fun s ↦ a * Ψ s) U₁ := by
-    intro z hz
-    simp only [hTDF]
-    rcases hz with hz | hz
-    · rw [show χ z = 1 from interior_subset hz, one_smul]
-    · simp only [hZout z fun h ↦ hz (Ioo_subset_Icc_self h), smul_zero]
-  have hU₁ : IsOpen U₁ :=
-    isOpen_interior.union (isClosed_Icc.preimage ℓ.continuous).isOpen_compl
-  have hseg (τ : ℝ) : (0 + τ) • u ∈ U₁ := by
-    rw [zero_add]
-    by_cases h : τ ∈ Icc s₀ s₁
-    · exact Or.inl (hχ1 τ h)
-    · exact Or.inr (by simpa [hℓ] using h)
-  refine ⟨hw, fun t ↦ ?_, ?_⟩
-  · have h := flowOf_eq_transverseDilation_of_eqOn hℓ (fun _ _ ↦ haΨ _) hU₁ hwU
-      (t := t) (z := (0 : ℝ) • u) fun τ _ ↦ by
-        rw [transverseDilation_smul hℓ]
-        exact hseg τ
-    rw [transverseDilation_smul hℓ, zero_add, zero_smul] at h
-    exact h
-  · have h := hasFDerivAt_flowOf_of_eqOn_transverseDilationField hℓ (fun _ _ ↦ haΨ _) hU₁ hwU
-      (t := σ) (fun τ _ ↦ hseg τ)
-    rwa [zero_add, zero_smul, ← mul_sub, hstep, mul_one] at h
 
 /-- If `R a = exp a • R₀` for every `a`, only countably many `a` give a positive power of `R a` the
 eigenvalue `1`. -/
@@ -246,9 +198,10 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
     · exact hWK _ fun hK' ↦ hKR _ hK' ⟨t, ⟨h.le, ht.2⟩, rfl⟩
   refine ⟨W, hW, ⟨K, hKN.trans interior_subset, hK, hWK⟩, hW_orbit, fun a ↦ ?_⟩
   -- In `φ` the perturbed field follows the axis and dilates transverse directions by `exp a`.
-  obtain ⟨hF, hF_axis, hF_deriv⟩ := axis_add_smul_cutoff hℓ (hΨ.differentiable (by simp))
-    a (by rw [hΨ₁ σ (by linarith), hΨ₀ 0 (by positivity), sub_zero]) (hZ.of_le (by simp))
-    hZout (fun z ↦ (congrFun (hZa a).1 z).symm) (hχ.of_le (by simp)) hχ1
+  obtain ⟨hF, hF_axis, hF_deriv⟩ :=
+    hasFDerivAt_flowOf_add_smul_cutoff hℓ (hΨ.differentiable (by simp)) a
+      (by rw [hΨ₁ σ (by linarith), hΨ₀ 0 (by positivity), sub_zero]) (hZ.of_le (by simp))
+      hZout (fun z ↦ (congrFun (hZa a).1 z).symm) (hχ.of_le (by simp)) hχ1
   have hw : CMDiff 1 (T% (v + a • W)) := hv.add_section (hW.const_smul_section.of_le (by simp))
   obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis hn φ hpφ hφp (w := v + a • W)
     hF.contMDiffOn (fun y hy ↦ by
@@ -294,13 +247,13 @@ theorem exists_contMDiff_countable_setOf_hasEigenvalue_one_pow {v : (x : M) → 
 
 end Manifold
 
-
 variable [FiniteDimensional ℝ E] {v : E → E} {p : E} {U : Set E}
 
-/-- **Flow-box dilation in a normed space.** A `C¹` field smooth near a point `p` of a closed
-orbit of least period `T₀` admits a smooth perturbation supported in any prescribed neighbourhood
-of `p`. It vanishes on the orbit and multiplies every linearized return map by `exp a`. -/
-theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
+/-- **Flow-box dilation in a finite-dimensional real normed space.** A `C¹` field smooth near a
+point `p` of a closed orbit of least period `T₀` admits a smooth perturbation supported in any
+prescribed neighbourhood of `p`. It vanishes on the orbit and multiplies every linearized
+return map by `exp a`. -/
+theorem _root_.ContDiff.exists_contDiff_returnDerivative_add_smul_eq_exp_smul
     (hv : ContDiff ℝ 1 v) (hvU : ContDiffOn ℝ ∞ v U) (hU : U ∈ 𝓝 p)
     (hT₀ : 0 < T₀) (hP : (T₀, p) ∈ flowDomain (I := 𝓘(ℝ, E)) v)
     (hp : flowOf (I := 𝓘(ℝ, E)) v T₀ p = p)
@@ -321,11 +274,11 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
   exact ⟨W, contMDiff_vectorSpace_iff_contDiff.1 hW,
     hK.of_isClosed_subset (isClosed_tsupport _) hsub, hsub.trans hKN, hWorb, hWa⟩
 
-/-- **Nondegeneracy of all covers in a normed space.** A `C¹` field smooth near `p` with
-a closed orbit of least period `T₀` admits a smooth compactly supported perturbation near `p`
-that preserves the orbit. For each transverse section only countably many parameters give a
-positive power of the return derivative with eigenvalue one. -/
-theorem exists_contDiff_countable_setOf_hasEigenvalue_one_pow
+/-- **Nondegeneracy of all covers in a finite-dimensional real normed space.** A `C¹` field
+smooth near `p` with a closed orbit of least period `T₀` admits a smooth compactly supported
+perturbation near `p` that preserves the orbit. For each transverse section only countably many
+parameters give a positive power of the return derivative with eigenvalue one. -/
+theorem _root_.ContDiff.exists_contDiff_countable_setOf_hasEigenvalue_one_pow
     (hv : ContDiff ℝ 1 v) (hvU : ContDiffOn ℝ ∞ v U) (hU : U ∈ 𝓝 p)
     (hT₀ : 0 < T₀) (hP : (T₀, p) ∈ flowDomain (I := 𝓘(ℝ, E)) v)
     (hp : flowOf (I := 𝓘(ℝ, E)) v T₀ p = p)
@@ -338,7 +291,7 @@ theorem exists_contDiff_countable_setOf_hasEigenvalue_one_pow
         {a : ℝ | ∃ m ≠ 0,
           (returnDerivative (I := 𝓘(ℝ, E)) (v + a • W) g T₀ p ^ m).HasEigenvalue 1}.Countable := by
   obtain ⟨W, hW, hWc, hWN, hWorb, hWa⟩ :=
-    exists_contDiff_returnDerivative_add_smul_eq_exp_smul hv hvU hU hT₀ hP hp hmin hN
+    hv.exists_contDiff_returnDerivative_add_smul_eq_exp_smul hvU hU hT₀ hP hp hmin hN
   refine ⟨W, hW, hWc, hWN, hWorb, fun a ↦ ⟨(hWa a).1, (hWa a).2.1⟩, fun g hg hgv ↦ ?_⟩
   exact countable_setOf_hasEigenvalue_one_pow_of_eq_exp_smul _ fun a ↦ (hWa a).2.2 g hg hgv
 
