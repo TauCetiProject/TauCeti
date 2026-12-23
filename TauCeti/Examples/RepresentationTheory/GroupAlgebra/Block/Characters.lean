@@ -35,7 +35,7 @@ section
 variable (O : Type*) [CommRing O] [Invertible (3 : O)]
 
 /-- The central idempotent `b₀ = (1 + ρ + ρ²)/3` of `O[S₃]`. -/
-noncomputable def b₀ : Subalgebra.center O (MonoidAlgebra O S₃) := smulRotationSumS₃ ⅟3
+noncomputable abbrev b₀ : Subalgebra.center O (MonoidAlgebra O S₃) := smulRotationSumS₃ ⅟3
 
 theorem coe_b₀ : (b₀ O : MonoidAlgebra O S₃) = ⅟(3 : O) • (1 + of O S₃ ρ + of O S₃ (ρ ^ 2)) :=
   coe_smulRotationSumS₃ _
@@ -45,7 +45,7 @@ theorem isIdempotentElem_b₀ : IsIdempotentElem (b₀ O) :=
   isIdempotentElem_smulRotationSumS₃ (mul_invOf_self 3)
 
 /-- The central idempotent `b₁ = 1 - b₀ = (2 - ρ - ρ²)/3` of `O[S₃]`. -/
-noncomputable def b₁ : Subalgebra.center O (MonoidAlgebra O S₃) := 1 - b₀ O
+noncomputable abbrev b₁ : Subalgebra.center O (MonoidAlgebra O S₃) := 1 - b₀ O
 
 /-- `b₁` is idempotent. -/
 theorem isIdempotentElem_b₁ : IsIdempotentElem (b₁ O) :=
@@ -112,12 +112,14 @@ theorem character_standard_notMem_blockCharacters_b₀ :
   simp +decide only [char_standardRepresentation_fin_three]
   norm_num
 
--- So `b₁` has the standard character, and neither the trivial nor the sign character.
-example : (standardRepresentation K (Fin 3)).character ∈
-    blockCharacters K (b₁ O : MonoidAlgebra O S₃) :=
+/-- The standard character belongs to `b₁`. -/
+theorem character_standard_mem_blockCharacters_b₁ :
+    (standardRepresentation K (Fin 3)).character ∈
+      blockCharacters K (b₁ O : MonoidAlgebra O S₃) :=
   blockCharacters_b₁ O K ▸ ⟨character_standard_mem_irreducibleCharacters,
     character_standard_notMem_blockCharacters_b₀⟩
 
+-- The trivial and the sign character do not belong to `b₁`.
 example : (fun _ ↦ 1 : S₃ → K) ∉ blockCharacters K (b₁ O : MonoidAlgebra O S₃) :=
   blockCharacters_b₁ O K ▸ fun h ↦ h.2 one_mem_blockCharacters_b₀
 
