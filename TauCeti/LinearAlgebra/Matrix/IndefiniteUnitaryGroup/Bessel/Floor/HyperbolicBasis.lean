@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Hermitian.HyperbolicBasis
 
 /-!
@@ -57,7 +58,8 @@ here.
   vector `z` is the coefficient at the second vector of the first pair, this pairing reads the
   coordinate at `z`.
 * `TauCeti.HyperbolicBasis.floorBasis_mem`: if `F` is integral, so is `F.floorBasis ϱ b`.
-* `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a hyperbolic basis is hermitian.
+* `TauCeti.HyperbolicBasis.isUnit`, `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a
+  hyperbolic basis is invertible and hermitian.
 * `Fin.floorPairIncl_injective`, `Fin.mem_range_floorPairIncl`: `a.floorPairIncl` enumerates the
   indices of `V_a` without repetition.
 * `Fin.extend_floorPairIncl`: extension by zero along `a.floorPairIncl`, coordinate by coordinate.
@@ -393,25 +395,35 @@ theorem gram_floorBasis :
   ext (a | ((c | a) | i | c | a) | a) (a' | ((c' | a') | i' | c' | a') | a') <;>
     simp [Matrix.one_apply, Subtype.ext_iff]
 
+/-- With `G` the Gram matrix of the basis and `B` the basis matrix, `B G Bᴴ T = 1`, since
+`Bᴴ T B = G` and `G² = 1`. -/
+theorem basisMatrix_mul_splitGram_mul_conjTranspose_mul (F : HyperbolicBasis T ι m) :
+    F.basisMatrix * (splitGram 1 (splitGram m (1 : Matrix ι ι A)) * F.basisMatrixᴴ * T) = 1 := by
+  have hG : splitGram 1 (splitGram m (1 : Matrix ι ι A)) *
+      splitGram 1 (splitGram m (1 : Matrix ι ι A)) = 1 := by
+    simp [splitGram_mul_splitGram, fromBlocks_one]
+  refine (mul_eq_one_comm_of_card_eq _ _ _ F.card_eq.symm).1 ?_
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc _ T, F.gram_eq, hG]
+
+/-- A matrix that has a hyperbolic basis is invertible. -/
+theorem isUnit (F : HyperbolicBasis T ι m) : IsUnit T := by
+  have h := F.basisMatrix_mul_splitGram_mul_conjTranspose_mul
+  rw [← Matrix.mul_assoc] at h
+  exact IsUnit.of_mul_eq_one_right _ h
+
 omit [DecidableEq μ] in
 /-- A matrix that has a hyperbolic basis is hermitian: the Gram matrix `G` of the basis squares to
 `1`, which exhibits `T⁻¹` as `B G Bᴴ` for the basis matrix `B`. -/
 theorem isHermitian (F : HyperbolicBasis T ι m) : T.IsHermitian := by
   classical
-  let G₀ : Matrix (SplitIndex m ι) (SplitIndex m ι) A := splitGram m (1 : Matrix ι ι A)
-  have hG : (splitGram 1 G₀).IsHermitian :=
+  have hG : (splitGram 1 (splitGram m (1 : Matrix ι ι A))).IsHermitian :=
     isHermitian_hyperbolicGram (isHermitian_hyperbolicGram isHermitian_one)
-  have hsq : splitGram 1 G₀ * splitGram 1 G₀ = 1 := by
-    simp [G₀, splitGram_mul_splitGram, fromBlocks_one]
-  set B := F.basisMatrix
-  have h1 : Bᴴ * (T * (B * splitGram 1 G₀)) = 1 := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, F.gram_eq, hsq]
-  have h2 : T * (B * splitGram 1 G₀ * Bᴴ) = 1 := by
-    have := (mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq F.card_eq.symm)).mp h1
-    simpa only [Matrix.mul_assoc] using this
-  have hH : (B * splitGram 1 G₀ * Bᴴ).IsHermitian := by
-    simpa using isHermitian_conjTranspose_mul_mul Bᴴ hG
-  rw [← Matrix.inv_eq_left_inv h2]
+  have h : F.basisMatrix * splitGram 1 (splitGram m (1 : Matrix ι ι A)) * F.basisMatrixᴴ * T = 1 :=
+    by simpa only [Matrix.mul_assoc] using F.basisMatrix_mul_splitGram_mul_conjTranspose_mul
+  have hH : (F.basisMatrix * splitGram 1 (splitGram m (1 : Matrix ι ι A)) *
+      F.basisMatrixᴴ).IsHermitian := by
+    simpa using isHermitian_conjTranspose_mul_mul F.basisMatrixᴴ hG
+  rw [← Matrix.inv_eq_right_inv h]
   exact hH.inv
 
 /-! ### Pairing with the first basis vector, and integrality -/
@@ -426,29 +438,19 @@ of `B`, then pairing with the first vector of this pair reads the coordinate at 
 theorem star_col_vecMul_eq_single
     (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) :
     star (B.basisMatrix.col (.inl 0)) ᵥ* T = Pi.single (.inr ()) 1 := by
-  let G : Matrix (SplitIndex 1 (SplitIndex m ι)) (SplitIndex 1 (SplitIndex m ι)) A :=
-    splitGram 1 (splitGram m (1 : Matrix ι ι A))
   -- the claim holds for the vectors `B x`, by the first row of the Gram matrix
   have h_basis (x : SplitIndex 1 (SplitIndex m ι) → A) :
       star (B.basisMatrix.col (.inl 0)) ⬝ᵥ T *ᵥ (B.basisMatrix *ᵥ x) =
         (B.basisMatrix *ᵥ x) (.inr ()) := by
-    calc star (B.basisMatrix.col (.inl 0)) ⬝ᵥ T *ᵥ (B.basisMatrix *ᵥ x)
-        = (B.basisMatrixᴴ *ᵥ (T *ᵥ (B.basisMatrix *ᵥ x))) (.inl 0) := rfl
-      _ = x (.inr (.inr 0)) := by
-        rw [mulVec_mulVec, mulVec_mulVec, B.gram_eq]
-        simp [splitGram, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
-      _ = (B.basisMatrix *ᵥ x) (.inr ()) := by simp [mulVec, hz]
+    rw [← mulVec_single_one, ← star_dotProduct_conjTranspose_mul_mul_mulVec, B.gram_eq,
+      star_single_inl_dotProduct_splitGram_mulVec]
+    simp [mulVec, hz]
   -- every vector has this form, since the basis matrix has a right inverse
-  have hG : G * G = 1 := by simp [G, splitGram_mul_splitGram, fromBlocks_one]
-  have h_left : (G * B.basisMatrixᴴ * T) * B.basisMatrix = 1 := by
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc _ T, B.gram_eq, hG]
-  have h_right : B.basisMatrix * (G * B.basisMatrixᴴ * T) = 1 :=
-    (mul_eq_one_comm_of_card_eq _ _ _ B.card_eq.symm).1 h_left
   ext i
-  have h := h_basis ((G * B.basisMatrixᴴ * T) *ᵥ Pi.single i 1)
-  have h_inv : B.basisMatrix *ᵥ ((G * B.basisMatrixᴴ * T) *ᵥ Pi.single i 1) = Pi.single i 1 := by
-    rw [mulVec_mulVec, h_right, one_mulVec]
-  rw [h_inv, dotProduct_mulVec, dotProduct_single_one] at h
+  have h := h_basis ((splitGram 1 (splitGram m (1 : Matrix ι ι A)) * B.basisMatrixᴴ * T) *ᵥ
+    Pi.single i 1)
+  rw [mulVec_mulVec _ B.basisMatrix, B.basisMatrix_mul_splitGram_mul_conjTranspose_mul, one_mulVec,
+    dotProduct_mulVec, dotProduct_single_one] at h
   rw [h, Pi.single_comm]
 
 /-- If the coordinate at the last frame vector `z` of a vector of the middle block is its
@@ -460,11 +462,13 @@ theorem star_middleVector_vecMul_splitGram
       Pi.single (besselFrame (Fin.last ϱ)) 1 := by
   have h := B.star_col_vecMul_eq_single hz
   ext (a | i | a)
-  · simp [vecMul, dotProduct, splitGram, Fintype.sum_sum_type, BesselIndex.z]
+  · rw [vecMul_splitGram_apply_inl]
+    simp [BesselIndex.z]
   · have hi := congrFun h i
     simpa [vecMul, dotProduct, splitGram, Fintype.sum_sum_type, BesselIndex.z, Pi.single_apply]
       using hi
-  · simp [vecMul, dotProduct, splitGram, Fintype.sum_sum_type, BesselIndex.z]
+  · rw [vecMul_splitGram_apply_eStar]
+    simp [BesselIndex.z]
 
 omit [DecidableEq κ] in
 /-- If the coordinate at `z` is the coefficient at the second vector of the first pair of `B`, the
@@ -506,12 +510,10 @@ theorem star_middleVector_dotProduct_floorBasis_mulVec (b : ℕ)
     (x : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) → A) :
     star (B.middleVector (ϱ := ϱ) (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ (B.floorBasis ϱ b *ᵥ x) =
       x (.inr (.inr 0)) := by
-  rw [← B.col_floorBasis_first (ϱ := ϱ) b 0]
-  calc star ((B.floorBasis ϱ b).col (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ (B.floorBasis ϱ b *ᵥ x)
-      = ((B.floorBasis ϱ b)ᴴ *ᵥ (splitGram ϱ T *ᵥ (B.floorBasis ϱ b *ᵥ x))) (.inl 0) := rfl
-    _ = x (.inr (.inr 0)) := by
-      rw [mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis]
-      simp [splitGram, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+  classical
+  rw [← B.col_floorBasis_first (ϱ := ϱ) b 0, ← mulVec_single_one,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, B.gram_floorBasis,
+    Pi.star_single, star_one, single_one_dotProduct, splitGram_mulVec_apply_inl]
 
 end Pairing
 

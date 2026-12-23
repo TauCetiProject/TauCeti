@@ -59,9 +59,10 @@ theorem exists_measure_map_mul_right_eq_of_isCompact {H K : Subgroup G} (hH : Is
     rw [h_emb.map_apply, Measure.inv_apply, h_inv]
     exact haarMeasure_self
   · exact h_emb.ae_map_iff.2 (.of_forall fun x ↦ x.property)
-  · rw [Measure.map_map (measurable_mul_const s) h_emb.measurable]
+  · have h_comp : (· * s) ∘ Subtype.val = (Subtype.val ∘ (· * ⟨s, hs⟩) : H → G) :=
+      funext fun x ↦ (Subgroup.coe_mul H x ⟨s, hs⟩).symm
+    rw [Measure.map_map (measurable_mul_const s) h_emb.measurable, h_comp]
     conv_rhs => rw [← map_mul_right_eq_self ν ⟨s, hs⟩]
     rw [Measure.map_map h_emb.measurable (measurable_mul_const _)]
-    rfl
 
 end TauCeti

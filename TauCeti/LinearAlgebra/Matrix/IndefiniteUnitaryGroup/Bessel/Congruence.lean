@@ -27,8 +27,8 @@ The theorem `TauCeti.setOf_exists_mul_mem_besselCongruenceSubgroup_eq` describes
 with the Bessel subgroups `U` and `H`: if some `h₀ ∈ H` satisfies `h₀ y ∈ U K_𝒪(g)`, the set of
 all such `h` is the right coset `(H ∩ K_𝒪(g)) h₀`.
 
-Over a star-stable subring over which the Gram matrix is invertible, an isometry with entries in the
-subring lies in `K_𝒪(1)` (`TauCeti.mem_besselCongruenceSubgroup_one_of_mem_matrix`).
+For a star-stable subring and an invertible Gram matrix, an isometry with entries in the subring
+lies in `K_𝒪(1)` (`TauCeti.mem_besselCongruenceSubgroup_one_of_mem_matrix`).
 
 ## References
 
@@ -186,19 +186,23 @@ theorem mem_besselCongruenceSubgroup_of_besselU_mul {𝒪 : Subring R} {g : Rˣ}
     · simp
 
 /-- An isometry with entries in `𝒪` lies in `K_𝒪(1)` when `𝒪` is stable under the involution and the
-Gram matrix is invertible over `𝒪`. -/
+Gram matrix is invertible: the determinant `d` of the isometry satisfies `star d * d = 1`, so the
+inverse is `star d` times the adjugate matrix. -/
 theorem mem_besselCongruenceSubgroup_one_of_mem_matrix {𝒪 : Subring R}
-    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪)
-    (hJ : splitGram ϱ T ∈ 𝒪.matrix) (hJ' : ∃ V ∈ 𝒪.matrix, splitGram ϱ T * V = 1)
-    {γ : unitaryGroupOf (splitGram ϱ T)}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T)) {γ : unitaryGroupOf (splitGram ϱ T)}
     (hγ : ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈
       𝒪.matrix) : γ ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
-  obtain ⟨V, hV, hJV⟩ := hJ'
   refine mem_besselCongruenceSubgroup_one.2 ⟨hγ, ?_⟩
-  rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf (IsUnit.of_mul_eq_one V hJV) γ.property,
-    inv_eq_right_inv hJV]
-  refine mul_mem (mul_mem hV (Subring.mem_matrix.2 fun i j ↦ ?_)) hJ
-  exact h𝒪 _ (Subring.mem_matrix.1 hγ j i)
+  obtain ⟨M, hM⟩ : ∃ M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝒪, 𝒪.subtype.mapMatrix M =
+      ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :=
+    ⟨of fun i j ↦ ⟨_, Subring.mem_matrix.1 hγ i j⟩, by ext; simp⟩
+  have h_inv : ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
+      (star (𝒪.subtype M.det) • 𝒪.subtype.mapMatrix M.adjugate) = 1 := by
+    rw [RingHom.map_det, RingHom.map_adjugate, hM, mul_smul_comm, mul_adjugate, smul_smul,
+      Unitary.star_mul_self_of_mem (det_mem_unitary_of_mem_unitaryGroupOf hJ γ.property), one_smul]
+  rw [Subgroup.coe_inv, Units.inv_eq_of_mul_eq_one_right h_inv]
+  exact Subring.mem_matrix.2 fun i j ↦
+    𝒪.mul_mem (h𝒪 _ M.det.property) (M.adjugate i j).property
 
 omit [StarRing R] [Fintype κ] [DecidableEq κ] in
 /-- The matrix of hyperbolic planes and an integral middle block is integral. -/

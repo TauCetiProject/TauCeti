@@ -39,6 +39,8 @@ If `c` is not a unit, the scaled Eichler map is the identity.
 * `Matrix.scaledEichlerMatrix_mulVec_self`, `Matrix.unitaryGroupOf.inv_scaledEichler_mulVec`: it
   carries `e` to `z`, and its inverse carries `z` to `e`, when `h(e, e) = h(z, z)` and `h(u, e)` is
   a unit.
+* `Matrix.scaledEichlerMatrix_of_not_isUnit`, `Matrix.unitaryGroupOf.scaledEichler_of_not_isUnit`:
+  it is the identity when `h(u, e)` is not a unit.
 * `Matrix.scaledEichlerMatrix_mem_matrix`: over a star-stable subring that contains the data and
   the inverse of `h(u, e)`, its entries lie in the subring.
 
@@ -80,9 +82,14 @@ theorem scaledEichlerMatrix_mulVec (x : n → R) : scaledEichlerMatrix J τ u z 
     x + Ring.inverse (star u ⬝ᵥ J *ᵥ e) • (((star u ⬝ᵥ J *ᵥ e) * (star (e - z) ⬝ᵥ J *ᵥ x)) • u -
       (star u ⬝ᵥ J *ᵥ x) • (e - z + (star (e - z) ⬝ᵥ J *ᵥ e -
         τ * (star e ⬝ᵥ J *ᵥ e - star z ⬝ᵥ J *ᵥ z)) • u)) := by
-  rw [scaledEichlerMatrix_def, add_mulVec, one_mulVec, smul_mulVec, sub_mulVec, vecMulVec_mulVec,
-    vecMulVec_mulVec, ← dotProduct_mulVec, ← dotProduct_mulVec, op_smul_eq_smul, op_smul_eq_smul,
-    smul_smul, mul_comm (star (e - z) ⬝ᵥ J *ᵥ x)]
+  simp only [scaledEichlerMatrix_def, add_mulVec, one_mulVec, smul_mulVec, sub_mulVec,
+    vecMulVec_mulVec, ← dotProduct_mulVec, op_smul_eq_smul]
+  module
+
+/-- If `h(u, e)` is not a unit, the scaled Eichler map is the identity. -/
+theorem scaledEichlerMatrix_of_not_isUnit (hc : ¬IsUnit (star u ⬝ᵥ J *ᵥ e)) :
+    scaledEichlerMatrix J τ u z e = 1 := by
+  simp [scaledEichlerMatrix_def, Ring.inverse_non_unit _ hc]
 
 /-- If `u` is isotropic with `h(u, z) = 1` and `τ + star τ = 1`, the scaled Eichler map preserves
 the hermitian form `h`. -/
@@ -91,7 +98,7 @@ theorem conjTranspose_scaledEichlerMatrix_mul_mul (hJ : J.IsHermitian)
     (scaledEichlerMatrix J τ u z e)ᴴ * J * scaledEichlerMatrix J τ u z e = J := by
   by_cases hc : IsUnit (star u ⬝ᵥ J *ᵥ e)
   swap
-  · simp [scaledEichlerMatrix_def, Ring.inverse_non_unit _ hc]
+  · simp [scaledEichlerMatrix_of_not_isUnit hc]
   have h_isometry (x y : n → R) : star (scaledEichlerMatrix J τ u z e *ᵥ x) ⬝ᵥ
       J *ᵥ (scaledEichlerMatrix J τ u z e *ᵥ y) = star x ⬝ᵥ J *ᵥ y := by
     have hs (v w : n → R) : star v ⬝ᵥ J *ᵥ w = star (star w ⬝ᵥ J *ᵥ v) :=
@@ -109,10 +116,8 @@ theorem conjTranspose_scaledEichlerMatrix_mul_mul (hJ : J.IsHermitian)
     simp only [star_star, huz, star_one] at *
     grind
   ext i j
-  have h_row : (scaledEichlerMatrix J τ u z e)ᴴ i = star ((scaledEichlerMatrix J τ u z e).col i) :=
-    rfl
-  rw [mul_mul_apply, h_row]
-  simpa [col] using h_isometry (Pi.single i 1) (Pi.single j 1)
+  rw [conjTranspose_mul_mul_apply, ← mulVec_single_one, ← mulVec_single_one, h_isometry]
+  simp
 
 /-- The scaled Eichler map carries `e` to `z` when `e` and `z` have the same norm and `h(u, e)` is a
 unit. -/
@@ -142,6 +147,12 @@ variable (hJ : J.IsHermitian) (hJu : IsUnit J) (hu : star u ⬝ᵥ J *ᵥ u = 0)
 theorem val_scaledEichler : ((scaledEichler hJ hJu hu huz hτ e : GL n R) : Matrix n n R) =
     scaledEichlerMatrix J τ u z e :=
   val_ofMatrix ..
+
+/-- If `h(u, e)` is not a unit, the scaled Eichler map is the identity. -/
+theorem scaledEichler_of_not_isUnit (hc : ¬IsUnit (star u ⬝ᵥ J *ᵥ e)) :
+    scaledEichler hJ hJu hu huz hτ e = 1 := by
+  refine Subtype.ext (Units.ext ?_)
+  rw [val_scaledEichler, scaledEichlerMatrix_of_not_isUnit hc, Subgroup.coe_one, Units.val_one]
 
 /-- The inverse of the scaled Eichler map carries `z` to `e` when `h(e, e) = h(z, z)` and `h(u, e)`
 is a unit. -/

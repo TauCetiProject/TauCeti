@@ -25,6 +25,8 @@ image of the quadric measure `TauCeti.HermitianPlace.quadricMeasure` under the m
 
 ## Main results
 
+* `TauCeti.HyperbolicBasis.star_floorBasis_mulVec_quadricChart_dotProduct_splitGram_mulVec`: the
+  points of the quadric of floor `b` whose first parameter is a unit have `h(y, y) = δ⁻¹β`.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure`: the quadric measure of floor `b` is carried
   by its quadric.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure_apply_eq_zero`: for `b ≤ ϱ` it is carried by
@@ -66,6 +68,19 @@ theorem floorQuadricMeasure_def (β : skewAdjoint A) :
     F.floorQuadricMeasure P ϱ b β =
       (P.quadricMeasure (hyperbolicGram (FloorPairs ϱ b m) (1 : Matrix ι ι A)) β).map
         (F.floorBasis ϱ b *ᵥ ·) := (rfl)
+
+/-- The point `v` of the quadric of floor `b` with parameters `p` has `h(v, v) = δ⁻¹ β`, when the
+first coordinate of `p` is a unit. -/
+theorem star_floorBasis_mulVec_quadricChart_dotProduct_splitGram_mulVec
+    (β : skewAdjoint A) {p : A × (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m → A) × skewAdjoint A}
+    (hp : IsUnit p.1) :
+    star (F.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) ⬝ᵥ
+      splitGram ϱ T *ᵥ
+        (F.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) =
+      ↑P.δ⁻¹ * β := by
+  rw [← P.star_quadricChart_dotProduct_splitGram_mulVec β
+    (isHermitian_hyperbolicGram isHermitian_one) hp, ← F.gram_floorBasis b]
+  simp only [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, Matrix.mul_assoc]
 
 /-- The quadric measure of floor `b` with parameter `β` is carried by the quadric
 `h(y, y) = δ⁻¹β` of the split form. -/

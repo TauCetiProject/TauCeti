@@ -58,8 +58,7 @@ locally compact, and `G_N` is σ-compact when the field is.
 * `Matrix.continuous_floorSectionPoint`, `Matrix.isClosed_floorSection`: the points of a section of
   the isotropic cone of a floor depend continuously on the group element, and the section is closed.
 * `Matrix.isOpen_besselCongruenceSubgroup`, `Matrix.isCompact_besselCongruenceSubgroup`: the
-  congruence subgroups over an open subring are open, and over an open and compact subring they are
-  compact.
+  congruence subgroups over an open subring are open, and over a compact subring they are compact.
 * `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
 * `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
   `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
@@ -279,13 +278,13 @@ theorem isOpen_besselCongruenceSubgroup (hO : IsOpen (O : Set A)) :
   rw [coe_besselCongruenceSubgroup]
   exact (isOpen_subringCongruenceSubgroup hO _).preimage continuous_subtypeVal
 
-/-- The congruence subgroups over an open and compact subring are compact. -/
+/-- The congruence subgroups over a compact subring are compact. -/
 theorem isCompact_besselCongruenceSubgroup [T2Space A] [ContinuousStar A]
-    (hO : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A)) :
+    (hO : IsCompact (O : Set A)) :
     IsCompact (besselCongruenceSubgroup ϱ T O g : Set (unitaryGroupOf (splitGram ϱ T))) := by
   rw [coe_besselCongruenceSubgroup]
   exact (isClosed_unitaryGroupOf _).isClosedEmbedding_subtypeVal.isCompact_preimage
-    (isCompact_subringCongruenceSubgroup hO hOc _)
+    (isCompact_subringCongruenceSubgroup hO _)
 
 end Congruence
 
