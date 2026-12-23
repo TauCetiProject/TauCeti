@@ -113,11 +113,6 @@ variable {F F' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCom
 
 namespace BilinFormSpace₂
 
-/-- A bilinear form is bounded by its norm in `BilinFormSpace₂ F F'`. -/
-theorem norm_of_symm_apply_apply_le (β : BilinFormSpace₂ F F') (u : F) (v : F') :
-    ‖(of F F').symm β u v‖ ≤ ‖β‖ * ‖u‖ * ‖v‖ :=
-  (((of F F').symm β).le_opNorm₂ u v).trans_eq (by rw [(of F F').symm.norm_map β])
-
 /-- The evaluation `β ↦ β u v` of continuous bilinear forms at a pair of vectors, as a continuous
 bilinear map in `(u, v)`. -/
 def evalL : F →L[ℝ] F' →L[ℝ] BilinFormSpace₂ F F' →L[ℝ] ℝ :=

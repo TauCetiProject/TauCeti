@@ -33,9 +33,9 @@ to the Wiener chaoses.
   at `v` and `v i → v`, then the projections of `v i` converge to `v`.
 * `Submodule.tendsto_starProjection_self_of_tendsto_infDist`: if the distance of `v` to `U i`
   tends to `0`, the projections of `v` onto `U i` converge to `v`.
-* `TopologicalSpace.IsSeparable.exists_monotone_tendsto_starProjection`: for a separable set `S`,
-  the projections onto the members of some increasing sequence of finite-dimensional subspaces
-  converge to the identity at every point of `S`.
+* `TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection`:
+  for a separable set `S`, the projections onto the members of some increasing sequence of
+  finite-dimensional subspaces converge to the identity at every point of `S`.
 * `OrthogonalFamily.hasSum_starProjection`: for an orthogonal family of subspaces `V i`, every
   vector in the closure of their span is the sum of its projections onto the `V i`.
 * `OrthogonalFamily.sum_norm_sq_starProjection_le` and
@@ -48,8 +48,9 @@ The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 `tendsto_starProjection_of_tendsto` are adapted from local steps of
 `tendsto_inner_galerkinCovariance` in
 `MSSS/Lattice/SPDE.lean` of https://github.com/bjbraams/lean-MSSS.
-The statement of `TopologicalSpace.IsSeparable.exists_monotone_tendsto_starProjection` is adapted
-from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+The statement of
+`TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection` is
+adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
 file `BrownianMotion/Ito/TraceQuadVariation.lean` by Rémy Degenne.
 -/
@@ -89,8 +90,8 @@ theorem tendsto_starProjection_self_of_tendsto_infDist {v : E}
 /-- **Finite-dimensional approximation of a separable set.** For a separable subset `S` of an inner
 product space, there is an increasing sequence of finite-dimensional subspaces such that the
 orthogonal projections of every `x ∈ S` onto them converge to `x`. -/
-theorem _root_.TopologicalSpace.IsSeparable.exists_monotone_tendsto_starProjection {S : Set E}
-    (hS : TopologicalSpace.IsSeparable S) :
+theorem _root_.TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection
+    {S : Set E} (hS : TopologicalSpace.IsSeparable S) :
     ∃ (V : ℕ → Submodule 𝕜 E) (_ : ∀ n, FiniteDimensional 𝕜 (V n)), Monotone V ∧
       ∀ x ∈ S, Tendsto (fun n ↦ (V n).starProjection x) atTop (𝓝 x) := by
   obtain ⟨V, hV, hfin, hlim⟩ := hS.exists_monotone_finiteDimensional_tendsto_infDist 𝕜
