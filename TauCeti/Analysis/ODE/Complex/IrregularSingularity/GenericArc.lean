@@ -73,6 +73,17 @@ which `exp (-(ev i - ev j) / (r z^r))` decays fastest as `z → 0`. -/
 def IsAntiStokes (r : ℕ) (ev : ι → ℂ) (α : ℝ) : Prop :=
   ∃ i j, ev i ≠ ev j ∧ ∃ k : ℤ, (r : ℝ) * α = arg (ev i - ev j) + 2 * π * k
 
+/-- The integer witness counts full turns from the principal argument to `r α`. -/
+theorem isAntiStokes_def {α : ℝ} : IsAntiStokes r ev α ↔
+    ∃ i j, ev i ≠ ev j ∧ ∃ k : ℤ, (r : ℝ) * α = arg (ev i - ev j) + 2 * π * k :=
+  Iff.rfl
+
+/-- For nonzero rank, dividing the argument of a nonzero eigenvalue difference by the rank
+gives an anti-Stokes direction. -/
+theorem isAntiStokes_arg_div (hr : r ≠ 0) {i j : ι} (hij : ev i ≠ ev j) :
+    IsAntiStokes r ev (arg (ev i - ev j) / r) :=
+  isAntiStokes_def.2 ⟨i, j, hij, 0, by simp [mul_div_cancel₀, hr]⟩
+
 /-- `α` is an anti-Stokes direction exactly when, for some `ev i ≠ ev j`, the angle `r α` is the
 argument of `ev i - ev j` modulo `2π`. -/
 theorem isAntiStokes_iff {α : ℝ} : IsAntiStokes r ev α ↔
@@ -90,11 +101,15 @@ theorem isAntiStokes_iff_im_eq_zero {α : ℝ} : IsAntiStokes r ev α ↔
       rw [mul_assoc, ← Complex.exp_add]
       push_cast
       ring_nf
-    rw [h, im_ofReal_mul, exp_ofReal_mul_I_im, mul_eq_zero, norm_eq_zero, or_iff_right hw,
-      ← Real.Angle.sin_coe, Real.Angle.sin_eq_zero_iff, arg_neg_coe_angle hw,
-      Real.Angle.coe_sub, sub_eq_zero, sub_eq_iff_eq_add', ← sub_eq_iff_eq_add,
-      Real.Angle.sub_coe_pi_eq_add_coe_pi]
-    exact or_congr eq_comm eq_comm
+    calc
+      _ ↔ Real.Angle.sin ((arg w - r * α : ℝ) : Real.Angle) = 0 := by
+        simp only [h, im_ofReal_mul, exp_ofReal_mul_I_im, mul_eq_zero, norm_eq_zero,
+          or_iff_right hw, Real.Angle.sin_coe]
+      _ ↔ _ := by
+        rw [Real.Angle.sin_eq_zero_iff, Real.Angle.coe_sub, sub_eq_zero, arg_neg_coe_angle hw]
+        refine or_congr eq_comm ?_
+        rw [sub_eq_iff_eq_add', ← sub_eq_iff_eq_add, Real.Angle.sub_coe_pi_eq_add_coe_pi]
+        exact eq_comm
   rw [isAntiStokes_iff]
   constructor
   · rintro ⟨i, j, hij, h⟩
@@ -122,14 +137,13 @@ theorem not_isAntiStokes_of_forall_eq (h : ∀ i j, ev i = ev j) (α : ℝ) :
     ¬ IsAntiStokes r ev α :=
   fun ⟨i, j, hij, _⟩ ↦ hij (h i j)
 
-/-- If `ev` takes two different values, then every half-open interval of length `π / r` contains an
-anti-Stokes direction. -/
+/-- If `r ≠ 0` and `ev` takes two different values, then every half-open interval of length `π / r`
+contains an anti-Stokes direction. -/
 theorem exists_isAntiStokes_mem_Ioc (hr : r ≠ 0) {i j : ι} (hij : ev i ≠ ev j) (a : ℝ) :
     ∃ α ∈ Ioc a (a + π / r), IsAntiStokes r ev α := by
-  have h₀ : IsAntiStokes r ev (arg (ev i - ev j) / r) := ⟨i, j, hij, 0, by simp; field_simp⟩
   obtain ⟨α, hα, h⟩ := (periodic_isAntiStokes r ev).exists_mem_Ioc (by positivity)
     (arg (ev i - ev j) / r) a
-  exact ⟨α, hα, h ▸ h₀⟩
+  exact ⟨α, hα, h ▸ isAntiStokes_arg_div hr hij⟩
 
 /-! ### Generic arcs -/
 
@@ -300,7 +314,7 @@ uniformly generic on the unit disc of parameters: at `u = -i / 2` it contains th
 theorem not_isUniformlyGenericArc_collision :
     ¬ IsUniformlyGenericArc 1 (fun u : ℂ ↦ ![0, u]) (Metric.ball 0 1) (-(π / 6)) (7 * π / 6) := by
   intro h
-  have hu : (-I / 2 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by simp; norm_num
+  have hu : (-I / 2 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by norm_num
   refine isGenericArc_iff_forall_not_isAntiStokes.1 (h.isGenericArc hu) (π / 2) ?_
     (isAntiStokes_iff_im_eq_zero.2 ⟨1, 0, ?_, ?_⟩)
   · constructor <;> push_cast <;> linarith [Real.pi_pos]
