@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Double
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Double.Basic
+import TauCeti.Algebra.FreeAlgebra
 
 /-!
 # The quantized enveloping algebra as a quotient of the double of its Borel subalgebras
@@ -89,15 +90,22 @@ local notation "mkQ" => RingQuot.mkAlgHom K (BorelDoubleRel hq β hβl hβr)
 local notation "incA" => Double.includeA (φ := φ₀)
 local notation "incB" => Double.includeB (φ := φ₀)
 
-/-- The two copies `K_y ⊗ 1` and `1 ⊗ K_y` of the torus agree in the torus-amalgamated double. -/
-theorem borelDoubleQuotient_mk_includeA_k (y : Y) :
-    mkQ (incA ⟨k D q y, k_mem_positiveBorel D q y⟩) =
-      mkQ (incB ⟨k D q y, k_mem_negativeBorel D q y⟩) :=
-  RingQuot.mkAlgHom_rel K (.k y)
+/-- The two copies `1 ⊗ K_y` and `K_y ⊗ 1` of the torus agree in the torus-amalgamated double. -/
+@[simp]
+theorem borelDoubleQuotient_mk_includeB_k (y : Y) :
+    mkQ (incB ⟨k D q y, k_mem_negativeBorel D q y⟩) =
+      mkQ (incA ⟨k D q y, k_mem_positiveBorel D q y⟩) :=
+  (RingQuot.mkAlgHom_rel K (.k y)).symm
 
-private theorem inv_sub_smul_sub_comm {M : Type*} [AddCommGroup M] [Module K M] (a b : K)
-    (x y : M) : (a - b)⁻¹ • (x - y) = (b - a)⁻¹ • (y - x) := by
-  rw [← neg_sub b a, ← neg_sub y x, inv_neg, neg_smul_neg]
+/-- If the `u i` in a subalgebra `S` satisfy a relation, so do their images under an algebra map
+out of `S`. -/
+private theorem lift_map_eq_zero {α A B : Type*} [Semiring A] [Algebra K A] [Semiring B]
+    [Algebra K B] {S : Subalgebra K A} (u : α → S) (g : S →ₐ[K] B) {x : FreeAlgebra K α}
+    (h : FreeAlgebra.lift K (fun i ↦ (u i : A)) x = 0) :
+    FreeAlgebra.lift K (fun i ↦ g (u i)) x = 0 := by
+  have hu : FreeAlgebra.lift K u x = 0 :=
+    Subtype.ext ((FreeAlgebra.hom_map_lift S.val u x).trans h)
+  exact (FreeAlgebra.hom_map_lift g u x).symm.trans (by rw [hu, map_zero])
 
 /-- The commutator of `Eᵢ` and `Fⱼ` in the torus-amalgamated double is the one in `U`. -/
 private theorem mk_e_mul_f_sub_f_mul_e (i j : ι) :
@@ -113,8 +121,9 @@ private theorem mk_e_mul_f_sub_f_mul_e (i j : ι) :
   rw [map_sub, map_mul, map_mul] at h
   rw [h]
   split_ifs
-  · rw [map_smul, map_sub, ← borelDoubleQuotient_mk_includeA_k]
-    exact inv_sub_smul_sub_comm _ _ _ _
+  · rw [map_smul, map_sub, borelDoubleQuotient_mk_includeB_k]
+    exact (congrArg₂ (· • ·) (by rw [← inv_neg, neg_sub]) (neg_sub _ _).symm).trans
+      (neg_smul_neg _ _)
   · rw [map_zero]
 
 /-- The generators `Eᵢ ⊗ 1`, `1 ⊗ Fᵢ` and `K_y ⊗ 1` of the torus-amalgamated double satisfy the
@@ -132,32 +141,16 @@ private def borelDoubleTuple : GeneratorTuple D q (BorelDoubleQuotient hq β hβ
     simp only [← map_mul, ← map_smul, MulMemClass.mk_mul_mk, k_mul_e_mul_k_neg,
       SetLike.mk_smul_mk]
   conjugate_f y i := by
-    simp only [borelDoubleQuotient_mk_includeA_k, ← map_mul, ← map_smul, MulMemClass.mk_mul_mk,
+    simp only [← borelDoubleQuotient_mk_includeB_k, ← map_mul, ← map_smul, MulMemClass.mk_mul_mk,
       k_mul_f_mul_k_neg, SetLike.mk_smul_mk]
   commutator_self i := by simpa using mk_e_mul_f_sub_f_mul_e hq β hβl hβr i i
   commutator_ne := fun {i j} hij ↦ by simpa [hij] using mk_e_mul_f_sub_f_mul_e hq β hβl hβr i j
-  radical_e x hx := by
-    let u (i : ι) : positiveBorel D q := ⟨e D q i, e_mem_positiveBorel D q i⟩
-    have h : FreeAlgebra.lift K (fun i ↦ mkQ (incA (u i))) =
-        ((mkQ).comp incA).comp (FreeAlgebra.lift K u) :=
-      FreeAlgebra.hom_ext (funext fun i ↦ by simp)
-    have hv : (positiveBorel D q).val.comp (FreeAlgebra.lift K u) = FreeAlgebra.lift K (e D q) :=
-      FreeAlgebra.hom_ext (funext fun i ↦ by simp [u])
-    have h0 : FreeAlgebra.lift K u x = 0 :=
-      Subtype.ext ((DFunLike.congr_fun hv x).trans
-        (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx))
-    exact (DFunLike.congr_fun h x).trans (by rw [AlgHom.comp_apply, h0, map_zero])
-  radical_f x hx := by
-    let u (i : ι) : negativeBorel D q := ⟨f D q i, f_mem_negativeBorel D q i⟩
-    have h : FreeAlgebra.lift K (fun i ↦ mkQ (incB (u i))) =
-        ((mkQ).comp incB).comp (FreeAlgebra.lift K u) :=
-      FreeAlgebra.hom_ext (funext fun i ↦ by simp)
-    have hv : (negativeBorel D q).val.comp (FreeAlgebra.lift K u) = FreeAlgebra.lift K (f D q) :=
-      FreeAlgebra.hom_ext (funext fun i ↦ by simp [u])
-    have h0 : FreeAlgebra.lift K u x = 0 :=
-      Subtype.ext ((DFunLike.congr_fun hv x).trans
-        (freeAlgebraLift_f_eq_zero_of_mem_halfRadical hx))
-    exact (DFunLike.congr_fun h x).trans (by rw [AlgHom.comp_apply, h0, map_zero])
+  radical_e _ hx :=
+    lift_map_eq_zero (fun i ↦ (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q))
+      ((mkQ).comp incA) (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)
+  radical_f _ hx :=
+    lift_map_eq_zero (fun i ↦ (⟨f D q i, f_mem_negativeBorel D q i⟩ : negativeBorel D q))
+      ((mkQ).comp incB) (freeAlgebraLift_f_eq_zero_of_mem_halfRadical hx)
 
 /-- The generator map `borelDoubleHom` on the quotient of the double: the map underlying
 `borelDoubleQuotientEquiv`. -/
@@ -181,8 +174,7 @@ def borelDoubleQuotientEquiv : BorelDoubleQuotient hq β hβl hβr ≃ₐ[K] U :
         (fun y ↦ by simp [borelDoubleTuple, borelDoubleQuotientHom_mk]))
       (negativeBorel_algHom_ext D q
         (fun i ↦ by simp [borelDoubleTuple, borelDoubleQuotientHom_mk])
-        (fun y ↦ by simp [borelDoubleTuple, borelDoubleQuotientHom_mk,
-          borelDoubleQuotient_mk_includeA_k]))))
+        (fun y ↦ by simp [borelDoubleTuple, borelDoubleQuotientHom_mk]))))
 
 /-- Composed with the quotient map, the isomorphism is the generator map `borelDoubleHom`. -/
 @[simp]
@@ -193,8 +185,7 @@ theorem borelDoubleQuotientEquiv_mk (x : Double φ₀) :
 /-- The isomorphism sends the class of `a ⊗ b` to `a b`. -/
 theorem borelDoubleQuotientEquiv_mk_pure (a : positiveBorel D q) (b : negativeBorel D q) :
     borelDoubleQuotientEquiv hq β hβl hβr (mkQ (Double.pure a b)) = a * b := by
-  rw [borelDoubleQuotientEquiv_mk, ← Double.includeA_mul_includeB, map_mul,
-    borelDoubleHom_includeA, borelDoubleHom_includeB]
+  rw [borelDoubleQuotientEquiv_mk, borelDoubleHom_pure]
 
 /-- The inverse isomorphism sends `Eᵢ` to the class of `Eᵢ ⊗ 1`. -/
 @[simp]
@@ -211,7 +202,7 @@ theorem borelDoubleQuotientEquiv_symm_f (i : ι) :
   rw [AlgEquiv.symm_apply_eq, borelDoubleQuotientEquiv_mk, borelDoubleHom_includeB]
 
 /-- The inverse isomorphism sends `K_y` to the class of `K_y ⊗ 1`, which is also that of
-`1 ⊗ K_y` (`borelDoubleQuotient_mk_includeA_k`). -/
+`1 ⊗ K_y` (`borelDoubleQuotient_mk_includeB_k`). -/
 @[simp]
 theorem borelDoubleQuotientEquiv_symm_k (y : Y) :
     (borelDoubleQuotientEquiv hq β hβl hβr).symm (k D q y) =
