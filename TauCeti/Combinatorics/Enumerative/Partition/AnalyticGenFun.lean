@@ -86,7 +86,7 @@ private theorem hasSum_inv_eulerFunction {q : ℂ} (hq : ‖q‖ < 1) :
     rw [taylorSeries_eulerFunction, taylorSeries_const, map_one]
     exact Nat.Partition.partCountGenFun_one_mul_pentagonalSeries ℂ
   simpa [Nat.Partition.coeff_partCountGenFun] using
-    hasSum_coeff_mul_pow_of_mul_taylorSeries_eq differentiableOn_eulerFunction
+    differentiableOn_eulerFunction.hasSum_coeff_mul_pow_of_mul_taylorSeries_eq
       (differentiableOn_const 1) (fun w hw ↦ eulerFunction_ne_zero (mem_ball_zero_iff.1 hw)) hF
       (mem_ball_zero_iff.2 hq)
 

@@ -14,7 +14,7 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 Let `g` and `h` be complex differentiable on the open disc `Metric.ball c r`, with `g` nowhere
 zero there. If a formal power series `F` satisfies `F * T(g) = T(h)`, where `T` is
 `TauCeti.taylorSeries` at `c`, then `∑ Fₙ (z - c)ⁿ` converges to `h z / g z` at every point `z` of
-the disc (`TauCeti.hasSum_coeff_mul_pow_of_mul_taylorSeries_eq`). No convergence of `F` is
+the disc (`DifferentiableOn.hasSum_coeff_mul_pow_of_mul_taylorSeries_eq`). No convergence of `F` is
 assumed: it is part of the conclusion.
 
 The proof identifies `F` with the Taylor series of `h / g` (Taylor series are multiplicative,
@@ -40,7 +40,8 @@ namespace TauCeti
 differentiable on `ball c r`, with `g` nonzero there. If a formal power series `F` satisfies
 `F * T(g) = T(h)`, where `T` is the Taylor series at `c`, then for every `z ∈ ball c r` the series
 `∑ Fₙ (z - c)ⁿ` converges to `h z / g z`. -/
-theorem hasSum_coeff_mul_pow_of_mul_taylorSeries_eq {g h : ℂ → ℂ} {c : ℂ} {r : ℝ}
+theorem _root_.DifferentiableOn.hasSum_coeff_mul_pow_of_mul_taylorSeries_eq
+    {g h : ℂ → ℂ} {c : ℂ} {r : ℝ}
     (hg : DifferentiableOn ℂ g (ball c r)) (hh : DifferentiableOn ℂ h (ball c r))
     (hg0 : ∀ w ∈ ball c r, g w ≠ 0) {F : PowerSeries ℂ}
     (hF : F * taylorSeries g c = taylorSeries h c) {z : ℂ} (hz : z ∈ ball c r) :
