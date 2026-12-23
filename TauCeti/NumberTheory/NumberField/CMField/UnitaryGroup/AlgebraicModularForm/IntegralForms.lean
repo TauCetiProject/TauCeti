@@ -39,6 +39,13 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
 
 * `TauCeti.CMType.coords_coefficientRep_schurWeightRep_standard`: rational points act on coordinates
   through the conjugates of the embeddings of the CM type.
+* `TauCeti.CMType.mem_integralFormsAt_of_apply_eq_nsmul`: integrality at `d` is kept by
+  pointwise multiplication by natural numbers.
+* `TauCeti.CMType.coind_apply_mem_integralFormsAt`,
+  `TauCeti.CMType.integralFormsAt_mul_of_mem_integralOn`,
+  `TauCeti.CMType.coind_apply_mem_integralFormsAt_one`: right translation by `k` carries
+  integrality at `d` to integrality at `k * d`, and integrality at `d * k` is integrality at `d`
+  for `k` integral at the induced primes.
 * `TauCeti.CMType.mem_integralFormsOfLevel_iff_forall_rep`: integrality is tested on the coordinates
   of the values at integral representatives.
 
@@ -115,6 +122,49 @@ theorem mem_integralFormsAt {d : finiteAdelicUnitaryGroup E (Fin n)}
       ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d) (φ.val g).coords ≤ 1 :=
   Iff.rfl
 
+/-- Multiplying the values of a coinduced function integral at `d` by natural numbers, pointwise,
+gives a function integral at `d`. -/
+theorem mem_integralFormsAt_of_apply_eq_nsmul {d : finiteAdelicUnitaryGroup E (Fin n)}
+    {φ ψ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)}
+    (u : finiteAdelicUnitaryGroup E (Fin n) → ℕ) (hψ : ∀ g, ψ.val g = u g • φ.val g)
+    (hφ : φ ∈ Φ.integralFormsAt μ e p j d) : ψ ∈ Φ.integralFormsAt μ e p j d := by
+  refine (mem_integralFormsAt ..).2 fun g ↦ ?_
+  have hφ := (mem_integralFormsAt ..).1 hφ
+  rw [hψ g, ← Nat.cast_smul_eq_nsmul ℂ, WeylCoord.coords_smul, weylGauge_smul, map_natCast]
+  exact (mul_le_of_le_one_left (apply_nonneg _ _) (IsUltrametricDist.norm_natCast_le_one F _)).trans
+    (hφ g)
+
+/-- Right translation by `k` carries the coinduced functions integral at `d` to the functions
+integral at `k * d`. -/
+theorem coind_apply_mem_integralFormsAt {k d : finiteAdelicUnitaryGroup E (Fin n)}
+    {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)}
+    (hφ : φ ∈ Φ.integralFormsAt μ e p j d) :
+    coind (X).finiteRationalEmbedding ((X).coefficientRep ρ) k φ ∈
+      Φ.integralFormsAt μ e p j (k * d) :=
+  (mem_integralFormsAt ..).2 fun g ↦ by
+    rw [coe_coind_apply, ← mul_assoc]
+    exact (mem_integralFormsAt ..).1 hφ (g * k)
+
+/-- Integrality at a base point `d` is integrality at `d * k`, for `k` integral at the primes
+induced by the embeddings. -/
+theorem integralFormsAt_mul_of_mem_integralOn {d k : finiteAdelicUnitaryGroup E (Fin n)}
+    (hk : k ∈ integralOn E (Fin n) 𝔓) :
+    Φ.integralFormsAt μ e p j (d * k) = Φ.integralFormsAt μ e p j d := by
+  ext φ
+  rw [mem_integralFormsAt, mem_integralFormsAt]
+  simp_rw [← mul_assoc, weylGauge_padicComponents_mul p σ _ hk]
+
+/-- Right translation by an element integral at the primes induced by the embeddings keeps the
+coinduced functions integral at `1`. -/
+theorem coind_apply_mem_integralFormsAt_one {k : finiteAdelicUnitaryGroup E (Fin n)}
+    (hk : k ∈ integralOn E (Fin n) 𝔓)
+    {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)}
+    (hφ : φ ∈ Φ.integralFormsAt μ e p j 1) :
+    coind (X).finiteRationalEmbedding ((X).coefficientRep ρ) k φ ∈ Φ.integralFormsAt μ e p j 1 := by
+  have h := Φ.coind_apply_mem_integralFormsAt μ e p j (k := k) hφ
+  rw [mul_one] at h
+  rwa [← Φ.integralFormsAt_mul_of_mem_integralOn μ e p j (d := 1) hk, one_mul]
+
 variable (K : Subgroup (finiteAdelicUnitaryGroup E (Fin n)))
 
 /-- The `𝒪`-module of the **integral forms** of weight `(μ, e)`, level `K` and trivial character:
@@ -152,7 +202,7 @@ theorem mem_integralFormsOfLevel_iff_forall_rep {c : Classes → finiteAdelicUni
   refine ⟨fun h q ↦ (hrep q).1 (h (c q)), fun h g ↦ ?_⟩
   -- The gauge of the value is constant on the class `Γ c(q) K` of `g`.
   rw [← (X).finiteRationalEmbedding_classRationalPart_mul_rep_mul K hc g,
-    (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 φ.property).2, MonoidHom.one_apply, one_smul,
+    (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 φ.property).2, one_apply, one_smul,
     mem_coindV.1 φ.val.property, coords_coefficientRep_schurWeightRep_standard,
     weylGauge_padicComponents_mul p σ _ (hKp (Subtype.property _)),
     weylGauge_padicComponents_finiteRationalEmbedding_mul]

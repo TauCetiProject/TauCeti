@@ -74,6 +74,9 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 
 ## Main declarations
 
+* `HasFDerivAt.snd_apply_inl_eq_zero_of_eventuallyEq_const`: if the normal component is locally
+  constant on `E × {0}` near `(a, 0)`, the tangent-to-normal block `v ↦ (A (v, 0)).2` vanishes.
+
 * `HasFDerivAt.comp_fst_add_comp_snd`: the derivative of a separated sum is the coproduct of the
   derivatives of its summands.
 * `TauCeti.hasDerivAt_prodMk_left`, `TauCeti.hasDerivAt_prodMk_right`: the coordinate lines
@@ -81,6 +84,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.hasDerivAt_fderiv_apply_fst`, `TauCeti.hasDerivAt_fderiv_apply_snd`: the partial
   derivatives of a first partial derivative.
 * `TauCeti.hasDerivAt_fderiv_apply_line`: the derivative of a first derivative along a line.
+* `DifferentiableAt.hasDerivAt_fderiv_fderiv_apply_line`: the derivative of a second derivative
+  along a line.
 * `TauCeti.apply_eq_apply_zero_of_fderiv_fst_eq_zero`: a differentiable function with vanishing
   partial derivative in its first variable, in `ℝ` or `ℂ`, is constant along horizontal lines.
 * `TauCeti.eq_zero_of_fderiv_fst_eq_zero_of_tendsto`: such a function which tends to `0` along a
@@ -905,6 +910,16 @@ theorem hasDerivAt_fderiv_apply_line {u : E → G} {p q : E} {s : 𝕜}
   simpa [Function.comp_def] using
     (hu.hasFDerivAt.clm_apply (hasFDerivAt_const v _)).comp_hasDerivAt s hline
 
+/-- The derivative along the line `r ↦ p + r • q` of a second derivative
+`fderiv 𝕜 (fderiv 𝕜 u) · v w` is the third derivative
+`fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q)` applied to `q`, `v` and `w`. -/
+theorem _root_.DifferentiableAt.hasDerivAt_fderiv_fderiv_apply_line {u : E → G} {p q : E} {s : 𝕜}
+    (hu : DifferentiableAt 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q)) (v w : E) :
+    HasDerivAt (fun r ↦ fderiv 𝕜 (fderiv 𝕜 u) (p + r • q) v w)
+      (fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q) q v w) s := by
+  simpa only [map_zero, add_zero] using
+    (hasDerivAt_fderiv_apply_line hu v).clm_apply (hasDerivAt_const s w)
+
 section ConstantAlongLines
 
 variable [IsRCLikeNormedField 𝕜]
@@ -1244,3 +1259,29 @@ theorem isLittleO_sub_apply_inr {f : E × N → G}
 end HasStrictFDerivAt
 
 end
+
+public section
+
+section NormalBlock
+
+open Filter Topology
+
+variable {𝕜 E N E' N' : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup N] [NormedSpace 𝕜 N]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup N'] [NormedSpace 𝕜 N']
+
+/-- If the normal component of a differentiable map is locally constant on the zero-normal plane,
+the tangent-to-normal block of its derivative vanishes.
+
+Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean). -/
+theorem HasFDerivAt.snd_apply_inl_eq_zero_of_eventuallyEq_const {f : E × N → E' × N'}
+    {A : (E × N) →L[𝕜] (E' × N')} {a : E}
+    (hf : HasFDerivAt f A (a, 0))
+    {c : N'} (hplane : ∀ᶠ v in 𝓝 a, (f (v, 0)).2 = c) (v : E) : (A (v, 0)).2 = 0 := by
+  have hc := (ContinuousLinearMap.snd 𝕜 E' N').hasFDerivAt.comp a
+    (hf.comp a (ContinuousLinearMap.inl 𝕜 E N).hasFDerivAt)
+  have hp : (fun v : E ↦ (f (v, 0)).2) =ᶠ[𝓝 a] fun _ ↦ c := hplane
+  have heq := (hc.congr_of_eventuallyEq hp.symm).unique (hasFDerivAt_const c a)
+  exact DFunLike.congr_fun heq v
+
+end NormalBlock

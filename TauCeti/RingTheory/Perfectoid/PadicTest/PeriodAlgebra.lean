@@ -15,20 +15,24 @@ import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.CommAlgCat.AdicCompletionModule
 
 /-!
-# Period algebras of tilts of `p`-adic tests and their partitions
+# Period algebras and their partitions
 
-Let `R` be a commutative ring with `p` not a unit, `A_inf = W(R♭)` the Witt vectors of its tilt,
-and `Λ` an `A_inf`-algebra. For a `p`-adic test `S` over `R`, the period algebra of its tilt is
-`P_Λ(S♭) = (Λ ⊗_{A_inf} W(S♭))^`, the `p`-adic completion of the base change to `Λ` of the Witt
-vectors of the tilt. It is a functor `TauCeti.PadicTest.periodAlg Λ` from `p`-adic tests to
-`Λ`-algebras. For a `Λ`-algebra `K`, the period coefficients `S ↦ K ⊗_Λ P_Λ(S♭)` form a functor
-`TauCeti.PadicTest.periodCoeff Λ K` to `K`-modules.
+Let `k` be a commutative ring, `W(k)` its `p`-typical Witt vectors and `Λ` a `W(k)`-algebra. For a
+`k`-algebra `b`, the period algebra is `P_Λ(b) = (Λ ⊗_{W(k)} W(b))^`, the `p`-adic completion of the
+base change to `Λ` of the Witt vectors of `b`. It is a functor `CommAlgCat.periodAlg p k Λ` from
+`k`-algebras to `Λ`-algebras. For a `Λ`-algebra `K`, the period coefficients `b ↦ K ⊗_Λ P_Λ(b)` form
+a functor `CommAlgCat.periodCoeff p k Λ K` to `K`-modules.
+
+Let `R` be a commutative ring with `p` not a unit and `A_inf = W(R♭)`. On `p`-adic tests `S` over
+`R`, the period algebra and the period coefficients of the tilt are
+`TauCeti.PadicTest.periodAlg Λ = tilt ⋙ CommAlgCat.periodAlg p R♭ Λ` and
+`TauCeti.PadicTest.periodCoeff Λ K = tilt ⋙ CommAlgCat.periodCoeff p R♭ Λ K`.
 
 Tilting, Witt vectors, base change and `p`-adic completion commute with finite products, so every
 functor isomorphic to `periodCoeff Λ K` turns a decomposition of a test as a product of two tests
 into a product decomposition (`TauCeti.PadicTest.hasPartitions_of_periodCoeff_iso`). The proof
-writes the underlying `Λ`-module of `P_Λ(S♭)` as the module-level `p`-adic completion of
-`Λ ⊗_{A_inf} W(S♭)` (`CommAlgCat.completedExtendScalarsModuleIso`), so that `periodCoeff Λ K` is the
+writes the underlying `Λ`-module of `P_Λ(b)` as the module-level `p`-adic completion of
+`Λ ⊗_{W(k)} W(b)` (`CommAlgCat.completedExtendScalarsModuleIso`), so that `periodCoeff Λ K` is the
 Witt vectors of the tilt followed by additive functors of modules, which preserve binary
 products.
 
@@ -38,9 +42,11 @@ is a unit in `K`.
 
 ## Main definitions and results
 
+* `CommAlgCat.periodAlg`: the functor `b ↦ P_Λ(b) = (Λ ⊗_{W(k)} W(b))^` on `k`-algebras.
+* `CommAlgCat.periodCoeff`: the functor `b ↦ K ⊗_Λ P_Λ(b)` from `k`-algebras to `K`-modules.
 * `TauCeti.PadicTest.wittTilt`: the functor `S ↦ W(S♭)` to `A_inf`-algebras.
-* `TauCeti.PadicTest.periodAlg`: the functor `S ↦ P_Λ(S♭) = (Λ ⊗_{A_inf} W(S♭))^`.
-* `TauCeti.PadicTest.periodCoeff`: the functor `S ↦ K ⊗_Λ P_Λ(S♭)` to `K`-modules.
+* `TauCeti.PadicTest.periodAlg`, `TauCeti.PadicTest.periodCoeff`: the period algebra and the period
+  coefficients of the tilt of a `p`-adic test.
 * `TauCeti.PadicTest.hasPartitions_of_periodCoeff_iso`: functors isomorphic to
   `periodCoeff Λ K` have partitions along the ring functor of `p`-adic tests.
 
@@ -58,7 +64,44 @@ public section
 open CategoryTheory Limits
 open scoped TensorProduct
 
-universe u
+universe u v
+
+namespace CommAlgCat
+
+variable (p : ℕ) [Fact p.Prime] (k : Type u) [CommRing k]
+variable (Λ : Type v) [CommRing Λ] [Algebra (WittVector p k) Λ]
+
+/-- The period algebra `P_Λ(b) = (Λ ⊗_{W(k)} W(b))^` of a `k`-algebra `b`, the `p`-adic completion
+of the base change to `Λ` of the Witt vectors of `b`, as a functor from `k`-algebras to
+`Λ`-algebras. -/
+noncomputable abbrev periodAlg : CommAlgCat.{v} k ⥤ CommAlgCat.{v} Λ :=
+  wittVector p k ⋙
+    completedExtendScalars.{u, v, v} (WittVector p k) Λ (Ideal.span {(p : WittVector p k)})
+      (Submodule.fg_span_singleton _) ⋙
+    ObjectProperty.ι _
+
+variable (K : Type v) [CommRing K] [Algebra Λ K]
+
+/-- The period coefficients `b ↦ K ⊗_Λ P_Λ(b)` of a `Λ`-algebra `K`, as a functor from `k`-algebras
+to `K`-modules. -/
+noncomputable abbrev periodCoeff : CommAlgCat.{v} k ⥤ ModuleCat.{v} K :=
+  periodAlg p k Λ ⋙ forget₂ (CommAlgCat.{v} Λ) (AlgCat.{v} Λ) ⋙
+    forget₂ (AlgCat.{v} Λ) (ModuleCat.{v} Λ) ⋙ ModuleCat.extendScalars (algebraMap Λ K)
+
+/-- The underlying `Λ`-module of `P_Λ(b)` is the module-level `p`-adic completion of
+`Λ ⊗_{W(k)} W(b)`, naturally in `b`: `CommAlgCat.completedExtendScalarsModuleIso` at `W(b)`. -/
+private noncomputable def periodAlgModuleIso :
+    wittVector p k ⋙ forget₂ (CommAlgCat.{v} (WittVector p k)) (AlgCat.{v} (WittVector p k)) ⋙
+        forget₂ (AlgCat.{v} (WittVector p k)) (ModuleCat.{v} (WittVector p k)) ⋙
+        ModuleCat.extendScalars (algebraMap (WittVector p k) Λ) ⋙
+        ModuleCat.adicCompletion
+          ((Ideal.span {(p : WittVector p k)}).map (algebraMap (WittVector p k) Λ)) ≅
+      periodAlg p k Λ ⋙ forget₂ (CommAlgCat.{v} Λ) (AlgCat.{v} Λ) ⋙
+        forget₂ (AlgCat.{v} Λ) (ModuleCat.{v} Λ) :=
+  Functor.isoWhiskerLeft (wittVector p k)
+    (completedExtendScalarsModuleIso.{u, v, v} _ Λ _ (Submodule.fg_span_singleton _))
+
+end CommAlgCat
 
 namespace TauCeti.PadicTest
 
@@ -79,36 +122,17 @@ private noncomputable abbrev wittTiltModule :
 
 variable (Λ : Type u) [CommRing Λ] [Algebra (WittVector p (PreTilt R p)) Λ]
 
-/-- The period algebra `P_Λ(S♭) = (Λ ⊗_{A_inf} W(S♭))^` of the tilt of a `p`-adic test, the
-`p`-adic completion of the base change to `Λ` of the Witt vectors of the tilt, as a functor from
-`p`-adic tests to `Λ`-algebras. -/
+/-- The period algebra `P_Λ(S♭) = (Λ ⊗_{A_inf} W(S♭))^` of the tilt of a `p`-adic test, as a
+functor from `p`-adic tests to `Λ`-algebras: `CommAlgCat.periodAlg` after tilting. -/
 noncomputable abbrev periodAlg : PadicTest p R ⥤ CommAlgCat.{u} Λ :=
-  wittTilt p R ⋙
-    CommAlgCat.completedExtendScalars.{u, u, u} (WittVector p (PreTilt R p)) Λ
-      (Ideal.span {(p : WittVector p (PreTilt R p))}) (Submodule.fg_span_singleton _) ⋙
-    ObjectProperty.ι _
+  tilt ⋙ CommAlgCat.periodAlg p (PreTilt R p) Λ
 
 variable (K : Type u) [CommRing K] [Algebra Λ K]
 
 /-- The period coefficients `S ↦ K ⊗_Λ P_Λ(S♭)` of a `Λ`-algebra `K`, as a functor from `p`-adic
-tests to `K`-modules. -/
+tests to `K`-modules: `CommAlgCat.periodCoeff` after tilting. -/
 noncomputable abbrev periodCoeff : PadicTest p R ⥤ ModuleCat.{u} K :=
-  periodAlg Λ ⋙ forget₂ (CommAlgCat.{u} Λ) (AlgCat.{u} Λ) ⋙
-    forget₂ (AlgCat.{u} Λ) (ModuleCat.{u} Λ) ⋙ ModuleCat.extendScalars (algebraMap Λ K)
-
-/-- The underlying `Λ`-module of `P_Λ(S♭)` is the module-level `p`-adic completion of
-`Λ ⊗_{A_inf} W(S♭)`, naturally in the test: `CommAlgCat.completedExtendScalarsModuleIso` at
-`W(S♭)`. -/
-private noncomputable def periodAlgModuleIso :
-    wittTiltModule p R ⋙
-        ModuleCat.extendScalars (algebraMap (WittVector p (PreTilt R p)) Λ) ⋙
-        ModuleCat.adicCompletion
-          ((Ideal.span {(p : WittVector p (PreTilt R p))}).map
-            (algebraMap (WittVector p (PreTilt R p)) Λ)) ≅
-      periodAlg Λ ⋙ forget₂ (CommAlgCat.{u} Λ) (AlgCat.{u} Λ) ⋙
-        forget₂ (AlgCat.{u} Λ) (ModuleCat.{u} Λ) :=
-  Functor.isoWhiskerLeft (wittTilt p R)
-    (CommAlgCat.completedExtendScalarsModuleIso _ Λ _ (Submodule.fg_span_singleton _))
+  tilt ⋙ CommAlgCat.periodCoeff p (PreTilt R p) Λ K
 
 /-- **Partitions of period coefficients.** Every functor `Ψ` from `p`-adic tests to `K`-modules
 that is isomorphic to `S ↦ K ⊗_Λ P_Λ(S♭)` turns two maps of tests exhibiting a test as a product
@@ -124,12 +148,12 @@ theorem hasPartitions_of_periodCoeff_iso {Ψ : PadicTest p R ⥤ ModuleCat.{u} K
       bijective_prod := fun {A _ _} π₁ π₂ hπ ↦ by
         -- `W(π)` acts by `WittVector.map (tiltAlgHom π)`, and the forgetful functors keep it.
         have e (x : WittVector p A.TiltRing) :
-            ((CommAlgCat.wittVectorMap p (PreTilt R p) (tilt.map π₁)).hom x,
-              (CommAlgCat.wittVectorMap p (PreTilt R p) (tilt.map π₂)).hom x) =
+            (((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map π₁)).hom x,
+              ((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map π₂)).hom x) =
             (WittVector.map (tiltAlgHom (c := A) π₁).toRingHom x,
               WittVector.map (tiltAlgHom (c := A) π₂).toRingHom x) :=
-          Prod.ext (CommAlgCat.wittVectorMap_hom_apply p (PreTilt R p) (tilt.map π₁) x)
-            (CommAlgCat.wittVectorMap_hom_apply p (PreTilt R p) (tilt.map π₂) x)
+          Prod.ext (CommAlgCat.wittVector_map_hom_apply p (tilt.map π₁) x)
+            (CommAlgCat.wittVector_map_hom_apply p (tilt.map π₂) x)
         have h := bijective_prod_wittVector_tilt π₁ π₂ hπ
         rw [← funext e] at h
         exact h }
@@ -143,7 +167,9 @@ theorem hasPartitions_of_periodCoeff_iso {Ψ : PadicTest p R ⥤ ModuleCat.{u} K
     preservesBinaryProducts_of_preservesBinaryBiproducts U
   exact hW.of_moduleCat_comp_iso U <|
     (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (periodAlgModuleIso Λ) (ModuleCat.extendScalars (algebraMap Λ K)) ≪≫
+      Functor.isoWhiskerRight (Functor.isoWhiskerLeft tilt
+        (CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ))
+        (ModuleCat.extendScalars (algebraMap Λ K)) ≪≫
       e
 
 end TauCeti.PadicTest

@@ -22,7 +22,8 @@ intersections of the fibres.
 
 Let `R` be a reduced commutative ring and `f : M → N` a linear map from a finite module to a finite
 projective module. If the fibre dimension `p ↦ dim κ(p) ⊗ (N ⧸ range f)` of its cokernel is
-locally constant on `Spec R`, then the cokernel is projective. Consequently the range of `f` is a
+locally constant on `Spec R`, then the cokernel is projective
+(`Module.projective_of_isLocallyConstant_finrank_fiber`). Consequently the range of `f` is a
 direct summand of `N`, the kernel of `f` is a direct summand of `M`
 (`LinearMap.isComplemented_ker_of_projective_quotient`), and formation of the kernel
 commutes with every extension of scalars (`LinearMap.ker_baseChange_of_flat_quotient_range`).
@@ -46,9 +47,6 @@ summand.
   `dim κ(p) ⊗ (N ⧸ range f) + dim κ(p) ⊗ M = dim κ(p) ⊗ N + dim ker (κ(p) ⊗ f)`.
 * `LinearMap.finrank_fiber_ker_add_finrank_fiber`: the fibre dimension of the kernel of a map with
   projective cokernel into a projective module.
-* `LinearMap.projective_quotient_range_of_isLocallyConstant`: over a reduced ring, a map from a
-  finite module to a finite projective module whose cokernel has locally constant fibre dimension
-  has projective cokernel.
 * `Submodule.isComplemented_inf_of_isLocallyConstant`,
   `Submodule.baseChange_inf_of_isLocallyConstant`, `Submodule.rankAtStalk_inf_of_isLocallyConstant`:
   the intersection of two direct summands whose fibres meet in locally constant dimension is a
@@ -116,25 +114,6 @@ theorem finrank_fiber_ker_add_finrank_fiber [Module.Projective R N]
 
 end Rank
 
-section Reduced
-
-variable {R M N : Type*} [CommRing R] [IsReduced R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] [Module.Finite R M] [Module.Finite R N] [Module.Projective R N]
-  (f : M →ₗ[R] N)
-
-/-- Over a reduced ring, a map from a finite module to a finite projective module whose cokernel
-has locally constant fibre dimension on `Spec R` has projective cokernel. -/
-theorem projective_quotient_range_of_isLocallyConstant
-    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦
-      finrank p.asIdeal.ResidueField (p.asIdeal.Fiber (N ⧸ range f))) :
-    Module.Projective R (N ⧸ range f) := by
-  have := Module.finitePresentation_of_projective R N
-  have : Module.FinitePresentation R (N ⧸ range f) :=
-    Module.finitePresentation_of_surjective _ (range f).mkQ_surjective (by simp)
-  exact Module.projective_of_isLocallyConstant_finrank_fiber _ h
-
-end Reduced
-
 end LinearMap
 
 namespace Submodule
@@ -173,7 +152,7 @@ private theorem projective_quotient_range_mkQ_prod_mkQ (h₁ : IsComplemented E�
   have := Module.Projective.quotient_of_isCompl h₂.choose_spec
   have := Module.finitePresentation_of_projective R E
   have := Module.finitePresentation_of_projective R ((E ⧸ E₁) × (E ⧸ E₂))
-  refine (E₁.mkQ.prod E₂.mkQ).projective_quotient_range_of_isLocallyConstant ?_
+  refine projective_of_isLocallyConstant_finrank_fiber _ ?_
   -- The fibre dimension of the cokernel is `rk (E ⧸ E₁ × E ⧸ E₂) + dim (fibre meet) - rk E`.
   have hc := ((isLocallyConstant_rankAtStalk (R := R) (M := (E ⧸ E₁) × (E ⧸ E₂))).comp₂ h
     (· + ·)).comp₂ (isLocallyConstant_rankAtStalk (R := R) (M := E)) (· - ·)
