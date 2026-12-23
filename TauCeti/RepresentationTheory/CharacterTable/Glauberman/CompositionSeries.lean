@@ -103,6 +103,13 @@ theorem glaubermanStep_congr {U T : Subgroup S} [(U.subgroupOf T).Normal] {μ ν
     exact h (FixedPoints.mem_subgroup_quotient_iff.1 t.property)
   · rw [glaubermanStep_apply_of_notMem U T μ hx, glaubermanStep_apply_of_notMem U T ν hx]
 
+/-- A step depends only on the two subgroups, not on the proof of normality. -/
+theorem glaubermanStep_congr_subgroup {U T U' T' : Subgroup S}
+    {_ : (U.subgroupOf T).Normal} [(U'.subgroupOf T').Normal] (hU : U = U') (hT : T = T')
+    (μ : Γ → k) : glaubermanStep U T μ = glaubermanStep U' T' μ := by
+  subst hU hT
+  rfl
+
 /-- For `U ≤ T`, on `C_Γ(U)` the step is the inverse cyclic correspondent of the restriction
 of `μ`. -/
 theorem glaubermanStep_apply_of_mem_fixedPoints {U T : Subgroup S} [(U.subgroupOf T).Normal]
