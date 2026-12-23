@@ -21,8 +21,8 @@ renaming the indices along `Equiv.sumComm p q` carries `𝔰𝔬(p, q)` onto `�
 
 ## Main results
 
-* `LieAlgebra.Orthogonal.indefiniteDiagonal_submatrix_swap`: exchanging the blocks turns
-  `diag(1_p, -1_q)` into `-diag(1_q, -1_p)`.
+* `LieAlgebra.Orthogonal.indefiniteDiagonal_submatrix_sum_swap_sum_swap`: exchanging the
+  blocks turns `diag(1_p, -1_q)` into `-diag(1_q, -1_p)`.
 -/
 
 public section
@@ -38,7 +38,7 @@ variable (p q R : Type*) [CommRing R] [DecidableEq p] [DecidableEq q]
 /-- Exchanging the two blocks of indices turns the Gram matrix `diag(1_p, -1_q)` into the negative
 of `diag(1_q, -1_p)`. -/
 @[simp]
-theorem indefiniteDiagonal_submatrix_swap :
+theorem indefiniteDiagonal_submatrix_sum_swap_sum_swap :
     (indefiniteDiagonal p q R).submatrix Sum.swap Sum.swap = -indefiniteDiagonal q p R := by
   simp [indefiniteDiagonal_eq_fromBlocks, fromBlocks_neg]
 
