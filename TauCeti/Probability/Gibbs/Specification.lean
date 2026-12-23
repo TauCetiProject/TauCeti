@@ -77,9 +77,15 @@ space the two notions agree (`TauCeti.Specification.isUniformlyQuasilocal_iff_is
 compactness of the configuration space. This is Georgii's quasilocality of a specification,
 Definition (2.23), read on cylinder events.
 Uniformly quasilocal kernels preserve bounded measurable quasilocal functions
-(`Specification.IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel`), adapting
-`isUniformlyLocal_siteMean` from B. Braams, `lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>),
-`MSSS/Lattice/Gibbs/Dobrushin.lean`.
+(`Specification.IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel`). On the full shift the
+single-site kernel `γ_{{i}} (· | ω)` only resamples the spin at `i`
+(`Specification.map_update_kernel_singleton`), so its integrals are integrals over the law of
+that spin (`Specification.integral_kernel_singleton_eq_integral_update`). Over a finite discrete
+spin space it is the finite sum of point masses `Specification.kernel_singleton_eq_sum`, whose
+masses add up to `1` (`Specification.sum_kernel_singleton_apply_eq_one`); integrals against it
+are the corresponding weighted sums (`Specification.integral_kernel_singleton`). The first two
+results adapt `isUniformlyLocal_siteMean` and `map_singleSiteLaw_update` from B. Braams,
+`lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`.
 Reweighting a Gibbs measure by a density measurable for every exterior σ-algebra, such as a
 tail-measurable density, gives a Gibbs measure (`TauCeti.Specification.IsGibbs.withDensity`);
 this is the step of the face property of invariant Gibbs measures that involves the
@@ -492,6 +498,39 @@ theorem kernel_singleton_eq_sum [Fintype S] [DecidableEq I] (i : I) (ω : (⊤ :
   rw [γ.kernel_singleton_apply_singleton, indicator_of_mem hω,
     ← γ.kernel_eq_of_forall_notMem_eq {i} hω]
   simp
+
+/-- The masses of the events `σ_i = s` under the single-site kernel at `i` add up to `1`. -/
+theorem sum_kernel_singleton_apply_eq_one [Fintype S] (i : I) (ω : (⊤ : Subshift Γ I S)) :
+    ∑ s : S, γ.kernel {i} ω {η | η.val i = s} = 1 := by
+  classical
+  have h := congrArg (· univ) (γ.kernel_singleton_eq_sum i ω)
+  simpa [sum_apply, smul_apply] using h.symm
+
+/-- The mass of the event `σ_i ∈ A`, for a finite set `A` of spins, is the sum of the masses of
+the events `σ_i = s`, `s ∈ A`. -/
+theorem kernel_singleton_apply_setOf_mem [Finite S] (i : I) (ω : (⊤ : Subshift Γ I S))
+    (A : Finset S) :
+    γ.kernel {i} ω {η | η.val i ∈ A} = ∑ s ∈ A, γ.kernel {i} ω {η | η.val i = s} := by
+  classical
+  have := Fintype.ofFinite S
+  have h := congrArg (· {η : (⊤ : Subshift Γ I S) | η.val i ∈ A}) (γ.kernel_singleton_eq_sum i ω)
+  have hm : MeasurableSet {η : (⊤ : Subshift Γ I S) | η.val i ∈ A} :=
+    (A.finite_toSet.measurableSet).preimage (Subshift.measurable_val_apply i)
+  simp only [sum_apply, smul_apply, Measure.dirac_apply' _ hm, smul_eq_mul] at h
+  rw [h, ← Finset.univ_inter A, ← Finset.sum_ite_mem]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  simp [Set.indicator_apply]
+
+/-- **Integrals against the single-site kernel**: `∫ h dγ_{{i}} (· | ω)` is the average of the
+values of `h` at the configurations obtained from `ω` by setting the spin at `i` to `s`, with
+weights `γ_{{i}} (σ_i = s | ω)`. -/
+theorem integral_kernel_singleton [Fintype S] [DecidableEq I] (i : I) (ω : (⊤ : Subshift Γ I S))
+    (h : (⊤ : Subshift Γ I S) → ℝ) :
+    ∫ η, h η ∂(γ.kernel {i} ω) = ∑ s : S, (γ.kernel {i} ω {η | η.val i = s}).toReal *
+      h ⟨Function.update ω.val i s, Subshift.mem_top _⟩ := by
+  conv_lhs => rw [γ.kernel_singleton_eq_sum i ω, integral_finsetSum_measure fun s _ ↦
+    (integrable_dirac eNorm_lt_top).smul_measure (measure_ne_top _ _)]
+  simp [integral_smul_measure, integral_dirac]
 
 end SingleSite
 

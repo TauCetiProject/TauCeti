@@ -18,24 +18,26 @@ probability measure. No countability, finiteness or topology of `S` and no count
 needed.
 
 The finite-spin theorem `Specification.existsUnique_isGibbs_of_dobrushin` follows by combining
-uniqueness with existence for quasilocal specifications. Integrating a bounded measurable quasilocal
-function `h` against the single-site kernel `γ_{{i}}` keeps it bounded, measurable and quasilocal
-(`Specification.IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel`), and moves its
-oscillation from `i` to the other sites with weights `c_{ij}`
-(`Specification.siteOscillation_integral_kernel_singleton_le`). The single-site
-kernel only resamples the spin at `i` (`Specification.map_update_kernel_singleton`), so the
-second estimate compares the laws of the spin at `i` under two boundary conditions, which are at
-total variation distance at most `c_{ij}`. For a quasilocal `h` the total oscillation bounds
-`|h ω - h ω'|`, and hence `|∫ h dμ - ∫ h dν|` for any two probability measures. Sweeping finite
-sets of sites gives `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for Gibbs
-measures `μ, ν`, so that they agree on cylinder events.
+uniqueness with existence for quasilocal specifications.
+
+The proof integrates a bounded measurable quasilocal function `h` against single-site kernels.
+This keeps `h` bounded, measurable and quasilocal, and moves its oscillation from the resampled
+site `i` to the other sites with weights `c_{ij}` (the estimates of `Specification.lean` and
+`TauCeti.Probability.Gibbs.Dobrushin.Basic`). Resampling the sites of a finite set `F` in turn
+gives a function with the same integral against every Gibbs probability measure and total
+oscillation at most `α ∑_j δ_j(h) + ∑_{j ∉ F} δ_j(h)`, where `α` bounds the row sums `∑_j c_{ij}`
+(`Specification.IsUniformlyQuasilocal.exists_sweep_finset`). For a quasilocal `h` the total
+oscillation bounds `|∫ h dμ - ∫ h dν|` for any two probability measures, so repeated sweeps give
+`|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for Gibbs measures `μ, ν`, and they agree on cylinder events.
 
 ## Main results
 
-* `Specification.siteOscillation_integral_kernel_singleton_le`: integrating a
-  bounded measurable `h` against `γ_{{i}}` gives oscillations `δ_j ≤ δ_j(h) + c_{ij} δ_i(h)`, and
-  `0` at `i`.
+* `Specification.IsUniformlyQuasilocal.exists_sweep_finset`: sweeping a finite set of sites
+  preserves Gibbs integrals and contracts the total oscillation.
 * `Specification.gibbsSet_subsingleton_of_dobrushin`: Dobrushin's uniqueness theorem.
+* `Specification.existsUnique_isGibbs_of_dobrushin`: for countably many sites and a finite
+  alphabet, a quasilocal specification satisfying Dobrushin's condition has exactly one Gibbs
+  probability measure.
 
 ## References
 
@@ -46,11 +48,10 @@ measures `μ, ν`, so that they agree on cylinder events.
 
 ## Related work
 
-The resampling of a single site and the preservation of
-quasilocality under the single-site kernels are adapted from B. Braams, `lean-MSSS`
-(<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`
-(`map_singleSiteLaw_update`, `isUniformlyLocal_siteMean`), rewritten for the specifications and
-total variation API of Tau Ceti.
+B. Braams, `lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>),
+`MSSS/Lattice/Gibbs/Dobrushin.lean`, has Dobrushin's uniqueness theorem for countably many sites
+(`gibbsSet_subsingleton_of_dobrushin`); the lemmas adapted from that file are credited in
+`Specification.lean` and `Dobrushin/Basic.lean`.
 -/
 
 public section
@@ -133,8 +134,11 @@ private theorem IsUniformlyQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsU
             funext j
             split_ifs <;> simp_all [b]
 
-/-- Sweeping a finite set preserves Gibbs integrals and bounds the new total oscillation
-by `α` times the original total oscillation plus the tail outside the set. -/
+/-- **Sweeping a finite set of sites.** Let `γ` be uniformly quasilocal and let `α` bound every
+row sum `∑_j c_{ij}` of Dobrushin coefficients. For a measurable quasilocal `h` bounded by `C` and
+a finite set `F` of sites, there is a measurable quasilocal `h'` bounded by `C` with the same
+integral as `h` against every Gibbs probability measure and
+`∑_j δ_j(h') ≤ α ∑_j δ_j(h) + ∑_{j ∉ F} δ_j(h)`. -/
 theorem IsUniformlyQuasilocal.exists_sweep_finset (hγ : γ.IsUniformlyQuasilocal)
     {α : ℝ≥0∞} (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α) (F : Finset I)
     {C : ℝ}
