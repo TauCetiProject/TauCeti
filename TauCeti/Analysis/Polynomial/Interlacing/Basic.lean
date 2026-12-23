@@ -10,6 +10,7 @@ public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Order.Fin.Interlacing
 import Mathlib.Analysis.Polynomial.Order
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Polynomial.Splits
@@ -54,6 +55,7 @@ Only the comparison of second largest roots with largest roots enters the proof.
 
 ## Main results
 
+* `Polynomial.lt_countP_roots_iff_le_sortedRoots_getD`: the sorted roots through root counts.
 * `Polynomial.interlaces_sortedRoots_iff`: interlacing of sorted roots through root counts.
 * `Polynomial.interlaces_sortedRoots_mul_right_iff`: interlacing of sorted roots is unchanged by
   a common factor `r` when `p * r` and `q * r` are nonzero.
@@ -160,6 +162,17 @@ private theorem card_filter_le_get_sortedRoots (p : ℝ[X]) (a : ℝ) :
   rw [← coe_sortedRoots, Multiset.coe_countP, ← List.ofFn_get p.sortedRoots, List.countP_ofFn,
     List.ofFn_get]
   simp
+
+/-- **Sorted roots through counts.** For an index `j` below the number of roots of `p`, more than
+`j` roots of `p` are at least `a`, counted with multiplicity, exactly when the `(j + 1)`-st largest
+root `p.sortedRoots.getD j 0` is at least `a`. -/
+theorem lt_countP_roots_iff_le_sortedRoots_getD {j : ℕ} (hj : j < p.roots.card) (a : ℝ) :
+    j < p.roots.countP (a ≤ ·) ↔ a ≤ p.sortedRoots.getD j 0 := by
+  have hj' : j < p.sortedRoots.length := by rwa [length_sortedRoots]
+  rw [← card_filter_le_get_sortedRoots, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem hj', Option.getD_some]
+  exact Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨j, hj'⟩)
+    (pairwise_sortedRoots p).sortedGE.antitone_get
 
 /-- **Interlacing of roots through counts.** The sorted roots of `q` interlace those of `p` exactly
 when `q` has at most as many roots as `p` and, for every `a`, the number of roots of `p` at least
