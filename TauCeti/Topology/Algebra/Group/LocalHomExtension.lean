@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.Topology.Algebra.Group.Neighborhood
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Topology.Algebra.Order.Field
+import TauCeti.Analysis.Convex.Star
 
 /-!
 # Extension of local homomorphisms on real vector groups
@@ -68,12 +69,8 @@ private theorem map_natCast_smul (hB : StarConvex ℝ 0 B)
     (hn : (n : ℝ) • y ∈ B) : f ((n : ℝ) • y) = f y ^ n := by
   -- The multiples `k • y` with `k ≤ n` lie on the segment from `0` to `n • y`.
   have hmem (k : ℕ) (hk : k ≤ n) : (k : ℝ) • y ∈ B := by
-    rcases eq_or_ne n 0 with rfl | hn0
-    · simpa [Nat.le_zero.mp hk] using hn
-    · have hn0' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn0
-      have h := hB.smul_mem hn (t := k / n) (by positivity)
-        (div_le_one_of_le₀ (Nat.cast_le.mpr hk) (Nat.cast_nonneg n))
-      rwa [smul_smul, div_mul_cancel₀ _ hn0'] at h
+    simpa using hB.add_smul_mem_of_le (w := y) (η := (n : ℝ)) (by simpa using hn)
+      (Nat.cast_nonneg k) (Nat.cast_le.mpr hk)
   have hpow (k : ℕ) (hk : k ≤ n) : f ((k : ℝ) • y) = f y ^ k := by
     induction k with
     | zero =>
@@ -122,8 +119,8 @@ theorem existsUnique_monoidHom_extension (hB : StarConvex ℝ 0 B) (habs : Absor
     pow_map_inv_smul_eq hB hf (hN0 x) hn (hNB x) hx
   have hfB (x : E) (hx : x ∈ B) : f ((N x : ℝ)⁻¹ • x) ^ N x = f x := by
     simpa using hval x one_ne_zero (by simpa using hx)
-  have h0 : (0 : E) ∈ B := by simpa using hNB 0
-  have hf0 : f 0 = 1 := by simpa [left_eq_mul] using hf 0 h0 0 h0 (by simpa using h0)
+  have hf0 : f 0 = 1 := by
+    simpa using map_natCast_smul hB hf (y := (0 : E)) (n := 0) (by simpa using habs.zero_mem)
   refine ⟨⟨⟨fun x ↦ f ((N x.toAdd : ℝ)⁻¹ • x.toAdd) ^ N x.toAdd, ?_⟩, fun x y ↦ ?_⟩, hfB,
     fun ψ hψ ↦ ?_⟩
   · simp [hf0]
