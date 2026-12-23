@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Trivialized
 
+import TauCeti.RepresentationTheory.NormSplit.Higman
 import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
@@ -52,10 +53,8 @@ theorem smul_eq_self_of_mem_of_mk_smul_eq (hW : ∀ (g : G) (a : M), (g : G ⧸ 
 it is fixed by `G ⧸ U`. -/
 theorem mem_ker_d0_iff_of_mk_smul_eq (hW : ∀ (g : G) (a : M), (g : G ⧸ U) • a = g • a)
     {c : M} : c ∈ (d0 G M).ker ↔ ∀ δ : G ⧸ U, δ • c = c := by
-  refine ⟨fun hc δ ↦ ?_, fun hc ↦ funext fun g ↦ ?_⟩
-  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective δ
-    rw [hW, ← sub_eq_zero, ← d0_apply, AddMonoidHom.mem_ker.1 hc, Pi.zero_apply]
-  · rw [d0_apply, ← hW, hc, sub_self, Pi.zero_apply]
+  rw [ker_d0, FixedPoints.mem_addSubgroup, QuotientGroup.mk_surjective.forall]
+  simp only [hW]
 
 omit [U.Normal] [DistribMulAction (G ⧸ U) M] in
 /-- A coboundary is continuous when an open subgroup acts trivially. -/
@@ -107,20 +106,12 @@ theorem snd_eq_d0 [Fintype (G ⧸ U)] (hW : ∀ (g : G) (a : M), (g : G ⧸ U) �
     have := fst_smul_smul_eq hUM P hP (((g : G ⧸ U) * δ).out) hmem x₀
     rwa [← mul_smul, mul_inv_cancel_left] at this
   funext g
-  rw [d0_apply, eq_sub_iff_add_eq, ← hW, Finset.smul_sum]
-  have h_shift (δ : G ⧸ U) : (g : G ⧸ U) • δ • τ (δ⁻¹ • P.val.1 (δ.out • x₀)) =
-      ((g : G ⧸ U) * δ) • τ (((g : G ⧸ U) * δ)⁻¹ • P.val.1 (((g : G ⧸ U) * δ).out • x₀)) +
-        ((g : G ⧸ U) * δ) • τ (((g : G ⧸ U) * δ)⁻¹ • P.val.2 g) := by
-    rw [← smul_add, ← map_add, ← smul_add, ← hf, mul_smul g δ.out x₀, ← smul_fst P g, ← hW g,
-      mul_inv_rev, mul_smul δ⁻¹ (g : G ⧸ U)⁻¹, inv_smul_smul, mul_smul (g : G ⧸ U) δ]
-  -- translating by `g` permutes the cosets
-  have e1 : ∑ δ : G ⧸ U, ((g : G ⧸ U) * δ) • τ (((g : G ⧸ U) * δ)⁻¹ •
-      P.val.1 (((g : G ⧸ U) * δ).out • x₀)) = ∑ δ : G ⧸ U, δ • τ (δ⁻¹ • P.val.1 (δ.out • x₀)) :=
-    Fintype.sum_equiv (Equiv.mulLeft (g : G ⧸ U)) _ _ fun _ ↦ rfl
-  have e2 : ∑ δ : G ⧸ U, ((g : G ⧸ U) * δ) • τ (((g : G ⧸ U) * δ)⁻¹ • P.val.2 g) =
-      ∑ δ : G ⧸ U, δ • τ (δ⁻¹ • P.val.2 g) :=
-    Fintype.sum_equiv (Equiv.mulLeft (g : G ⧸ U)) _ _ fun _ ↦ rfl
-  rw [Finset.sum_congr rfl fun δ _ ↦ h_shift δ, Finset.sum_add_distrib, e1, e2, hτ, add_comm]
+  -- average `δ ↦ f (δ.out • x₀)` over the cosets, translation by `g` moving it by `z g`
+  have h := smul_sum_smul_trace_eq_add τ hτ (fun δ : G ⧸ U ↦ P.val.1 (δ.out • x₀)) 1 (g : G ⧸ U)
+    (P.val.2 g) fun δ ↦ by
+      rw [smul_eq_mul, hW, smul_fst P g, ← mul_smul, hf]
+  simp only [smul_eq_mul, mul_one] at h
+  rw [d0_apply, ← hW, h, add_sub_cancel_left]
 
 /-- **Projection onto the coboundaries**: let `U` be an open normal subgroup of finite index
 containing `I`, whose quotient acts on `M` compatibly and has a Higman trace

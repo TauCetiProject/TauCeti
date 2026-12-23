@@ -273,8 +273,7 @@ theorem natCard_le_pow_of_isHigmanProjective [IsTopologicalGroup G] [Nonempty X]
           ∃ P : trivializedCocycles X I V,
             ∀ i, P.val.2 (γ i) = ∑ δ : G ⧸ U, δ • f (i, δ) • a) →
       Nat.card (trivializedCocycles X I V) = Nat.card V ^ (Fintype.card ι + 1)) := by
-  have hℓ (a : V) : ℓ • a = 0 := by
-    rw [← Nat.cast_smul_eq_nsmul (ZMod ℓ), ZMod.natCast_self, zero_smul]
+  have hℓ (a : V) : ℓ • a = 0 := ZModModule.char_nsmul_eq_zero ℓ a
   obtain ⟨τ, hτ₀⟩ := (isHigmanProjective_iff R (G ⧸ U) V).1 hV
   have hτ (a : V) : ∑ δ : G ⧸ U, δ • τ (δ⁻¹ • a) = a := by simpa only [hR] using hτ₀ a
   have hkill : ∀ x ∈ equivariantHoms (G ⧸ U) E V, ∀ y : E,

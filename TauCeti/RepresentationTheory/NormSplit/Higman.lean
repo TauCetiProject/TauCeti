@@ -45,8 +45,9 @@ acts through a quotient `R → k`, satisfies Higman's criterion exactly when it 
 * `TauCeti.isHigmanProjective_iff`, `TauCeti.isHigmanProjective_iff'`: the criterion in terms of
   its witness `τ`, as `∑ g, g • τ (g⁻¹ • x) = x` and as `∑ g, g⁻¹ • τ (g • x) = x`.
 * `TauCeti.isHigmanProjective_iff_of_smul_eq`: the criterion depends only on the action of `Δ`.
-* `TauCeti.of_smul_sum_smul_trace_eq_add`: averaging along an orbit with a Higman trace turns a
-  function moved by `g` up to a constant `c` into an element moved by `g` exactly by `c`.
+* `TauCeti.smul_sum_smul_trace_eq_add`, `TauCeti.of_smul_sum_smul_trace_eq_add`: averaging along
+  an orbit with a Higman trace turns a function moved by `g` up to a constant `c` into an element
+  moved by `g` exactly by `c`, for an action of `Δ` and for an action of `R[Δ]`.
 * `TauCeti.isHigmanProjective_iff_id_mem_range_norm_linHom`: for a module killed by `n`, the
   criterion says that the identity is a norm for the conjugation action on `End_{ZMod n}(P)`.
 * `TauCeti.isHigmanProjective_of_moduleProjective`: a projective `k[Δ]`-module is
@@ -60,12 +61,13 @@ acts through a quotient `R → k`, satisfies Higman's criterion exactly when it 
 
 ## Provenance
 
-`TauCeti.of_smul_sum_smul_trace_eq_add` is adapted from `Representation.apply_sum_trace_eq_add`
+`TauCeti.smul_sum_smul_trace_eq_add` is adapted from `Representation.apply_sum_trace_eq_add`
 (file `src/Lib/ClassField/GreenbergWiles/CocycleCounts.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). There it is stated for a `Representation ℤ Δ V`; here
-`R[Δ]` acts distributively on `P`, for instance through an `R[Δ]`-module structure, and for a
-module the trace condition is the witness of `TauCeti.IsHigmanProjective`.
+`Δ` acts distributively on `P`. In `TauCeti.of_smul_sum_smul_trace_eq_add`, `R[Δ]` acts on `P`,
+for instance through an `R[Δ]`-module structure, and for a module the trace condition is the
+witness of `TauCeti.IsHigmanProjective`.
 
 ## References
 
@@ -112,13 +114,31 @@ theorem isHigmanProjective_iff_of_smul_eq {S : Type*} [Semiring S] [Module S[Δ]
     IsHigmanProjective R Δ P ↔ IsHigmanProjective S Δ P := by
   simp only [isHigmanProjective_iff, h]
 
+omit [Module R[Δ] P] in
+variable {Δ P} in
+/-- **Averaging with a Higman trace.** Let `Δ` act distributively on `P`, and let `τ` satisfy
+`∑ g, g • τ (g⁻¹ • x) = x`. Let `X` be a `Δ`-set, and let `F : X → P` satisfy
+`g • F x = F (g • x) + c` for all `x`, for some `g : Δ` and `c : P`. Then `g` moves the average
+`∑ δ, δ • τ (δ⁻¹ • F (δ • x₀))` of `F` along the orbit of `x₀` by `c`. -/
+theorem smul_sum_smul_trace_eq_add [DistribMulAction Δ P] {X : Type*} [MulAction Δ X]
+    (τ : P →+ P) (hτ : ∀ x : P, ∑ g : Δ, g • τ (g⁻¹ • x) = x) (F : X → P) (x₀ : X) (g : Δ)
+    (c : P) (hF : ∀ x : X, g • F x = F (g • x) + c) :
+    g • ∑ δ : Δ, δ • τ (δ⁻¹ • F (δ • x₀)) = ∑ δ : Δ, δ • τ (δ⁻¹ • F (δ • x₀)) + c := by
+  -- each term is moved to the term at `g * δ`, plus the term of the average of `c` at `g * δ`
+  have h_shift (δ : Δ) : g • δ • τ (δ⁻¹ • F (δ • x₀)) =
+      (g * δ) • τ ((g * δ)⁻¹ • F ((g * δ) • x₀)) + (g * δ) • τ ((g * δ)⁻¹ • c) := by
+    rw [← smul_add, ← map_add, ← smul_add, mul_smul g δ x₀, ← hF, mul_inv_rev, mul_smul g δ,
+      mul_smul δ⁻¹ g⁻¹, inv_smul_smul]
+  rw [Finset.smul_sum, Fintype.sum_equiv (Equiv.mulLeft g) _
+    (fun δ ↦ δ • τ (δ⁻¹ • F (δ • x₀)) + δ • τ (δ⁻¹ • c)) h_shift, Finset.sum_add_distrib, hτ c]
+
 variable {R Δ P} in
 omit [Module R[Δ] P] in
-/-- **Averaging with a Higman trace.** Let `R[Δ]` act distributively on `P`, for instance through
-an `R[Δ]`-module structure, and let `τ` satisfy the trace condition `∑ g, g • τ (g⁻¹ • x) = x` of
-Higman's criterion. Let `X` be a `Δ`-set, and let `F : X → P` satisfy `g • F x = F (g • x) + c`
-for all `x`, for some `g : Δ` and `c : P`. Then `g` moves the average
-`∑ δ, δ • τ (δ⁻¹ • F (δ • x₀))` of `F` along the orbit of `x₀` by `c`. -/
+/-- **Averaging with a Higman trace**, for an action of `R[Δ]`. Let `R[Δ]` act distributively on
+`P`, for instance through an `R[Δ]`-module structure, and let `τ` satisfy the trace condition
+`∑ g, g • τ (g⁻¹ • x) = x` of Higman's criterion. Let `X` be a `Δ`-set, and let `F : X → P`
+satisfy `g • F x = F (g • x) + c` for all `x`, for some `g : Δ` and `c : P`. Then `g` moves the
+average `∑ δ, δ • τ (δ⁻¹ • F (δ • x₀))` of `F` along the orbit of `x₀` by `c`. -/
 theorem of_smul_sum_smul_trace_eq_add [DistribMulAction R[Δ] P] {X : Type*} [MulAction Δ X]
     (τ : P →+ P)
     (hτ : ∀ x : P, ∑ g : Δ, MonoidAlgebra.of R Δ g • τ (MonoidAlgebra.of R Δ g⁻¹ • x) = x)
@@ -126,21 +146,10 @@ theorem of_smul_sum_smul_trace_eq_add [DistribMulAction R[Δ] P] {X : Type*} [Mu
     (hF : ∀ x : X, MonoidAlgebra.of R Δ g • F x = F (g • x) + c) :
     MonoidAlgebra.of R Δ g •
         ∑ δ : Δ, MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) =
-      ∑ δ : Δ, MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) + c := by
-  -- each term is moved to the term at `g * δ`, plus the term of the average of `c` at `g * δ`
-  have h_shift (δ : Δ) :
-      MonoidAlgebra.of R Δ g •
-          MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) =
-        MonoidAlgebra.of R Δ (g * δ) •
-            τ (MonoidAlgebra.of R Δ (g * δ)⁻¹ • F ((g * δ) • x₀)) +
-          MonoidAlgebra.of R Δ (g * δ) • τ (MonoidAlgebra.of R Δ (g * δ)⁻¹ • c) := by
-    rw [← smul_add, ← map_add, ← smul_add, mul_smul g δ x₀, ← hF, mul_inv_rev, map_mul,
-      map_mul, mul_smul, mul_smul, ← mul_smul (MonoidAlgebra.of R Δ g⁻¹), ← map_mul,
-      inv_mul_cancel, map_one, one_smul]
-  rw [Finset.smul_sum, Fintype.sum_equiv (Equiv.mulLeft g) _
-    (fun δ ↦ MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) +
-      MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • c)) h_shift,
-    Finset.sum_add_distrib, hτ c]
+      ∑ δ : Δ, MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) + c :=
+  -- `Δ` acts through `MonoidAlgebra.of R Δ`
+  letI : DistribMulAction Δ P := .compHom P (MonoidAlgebra.of R Δ)
+  smul_sum_smul_trace_eq_add τ hτ F x₀ g c hF
 
 end Semiring
 

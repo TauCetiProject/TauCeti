@@ -66,12 +66,6 @@ variable {Δ : Type*} [Group Δ] {E : Type*} [AddCommGroup E] [DistribMulAction 
   {V : Type*} [AddCommGroup V] [DistribMulAction Δ V] {ℓ : ℕ} [Module (ZMod ℓ) V]
   {ι : Type*}
 
-omit [Group Δ] [DistribMulAction Δ E] in
-/-- The action of `Δ` on an `𝔽_ℓ`-vector space commutes with the scalars. -/
-theorem smul_zmod_smul_comm {Δ : Type*} [Monoid Δ] [DistribMulAction Δ V] (δ : Δ) (r : ZMod ℓ)
-    (a : V) : δ • r • a = r • δ • a :=
-  ZMod.map_smul (DistribSMul.toAddMonoidHom V δ) r a
-
 variable (Δ) in
 /-- The symbols of the translates: `y ↦ ((i, δ) ↦ b (δ • y) i)`. -/
 def shiftedSymbols (b : E →+ ι → ZMod ℓ) : E →+ ι × Δ → ZMod ℓ where
@@ -122,7 +116,8 @@ theorem mem_equivariantHoms_iff {x : E × ℤ →+ V} :
 theorem symbolHom_mem_equivariantHoms (b : E →+ ι → ZMod ℓ) (a : ι → V) {c : V}
     (hc : ∀ δ : Δ, δ • c = c) : symbolHom Δ b a c ∈ equivariantHoms Δ E V := by
   intro δ y k
-  simp only [symbolHom_apply, smul_add, Finset.smul_sum, smul_zmod_smul_comm, ← mul_smul,
+  simp only [symbolHom_apply, smul_add, Finset.smul_sum,
+    fun (r : ZMod ℓ) (a : V) ↦ smul_comm δ r a, ← mul_smul,
     smul_comm δ k c, hc]
   congr 1
   -- reindex the sum by `(i, ε) ↦ (i, ε * δ)`
@@ -181,7 +176,7 @@ theorem symbolsToEquivariantHoms_surjective [Fact ℓ.Prime] (b : E →+ ι → 
     refine Finset.sum_congr rfl fun δ _ ↦ ?_
     rw [← hx, hexp, map_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun θ _ ↦ ?_
-    rw [ZMod.map_smul, smul_zmod_smul_comm, mul_smul]
+    rw [ZMod.map_smul, smul_comm δ (_ : ZMod ℓ) _, mul_smul]
   rw [coe_symbolsToEquivariantHoms_apply, symbolHom_apply, hsplit, hx0]
   congr 1
   simp only [Finset.smul_sum, ← mul_smul]
@@ -206,8 +201,7 @@ theorem apply_eq_zero_of_shiftedSymbols_eq_zero (b : E →+ ι → ZMod ℓ) {z 
   obtain ⟨c, hc⟩ := hzy y hy
   refine hinj _ ?_
   have h : x (z • y - n • y, 0) = x (ℓ • c, 0) := by rw [hc]
-  have hℓ : ℓ • x (c, 0) = 0 := by
-    rw [← Nat.cast_smul_eq_nsmul (ZMod ℓ), ZMod.natCast_self, zero_smul]
+  have hℓ : ℓ • x (c, 0) = 0 := ZModModule.char_nsmul_eq_zero ℓ _
   -- move the scalars out of the pairs
   rw [show ((z • y - n • y, 0) : E × ℤ) = (z • y, 0) - n • (y, 0) by ext <;> simp,
     show ((ℓ • c, 0) : E × ℤ) = ℓ • (c, 0) by ext <;> simp, map_sub, map_nsmul, map_nsmul,
@@ -224,14 +218,9 @@ theorem apply_eq_zero_of_isOfFinAddOrder {z : Δ} {n : ℕ}
     {x : E × ℤ →+ V} (hx : x ∈ equivariantHoms Δ E V) {p : E × ℤ} (hp : IsOfFinAddOrder p) :
     x p = 0 := by
   obtain ⟨y, k⟩ := p
-  have hk : k = 0 := by
-    obtain ⟨m, hm, hmp⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 hp
-    have : m • k = 0 := congrArg Prod.snd hmp
-    simpa [hm.ne'] using this
+  have hk : k = 0 := hp.snd.eq_zero'
   subst hk
-  have hy : IsOfFinAddOrder y := by
-    obtain ⟨m, hm, hmp⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 hp
-    exact isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨m, hm, congrArg Prod.fst hmp⟩
+  have hy : IsOfFinAddOrder y := hp.fst
   obtain ⟨m, hm, hzy⟩ := htors y hy
   refine hinj _ ?_
   -- move the scalar out of the pair
