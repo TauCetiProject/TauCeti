@@ -114,7 +114,7 @@ private theorem genAt_middle_mem (n : ℕ) (x : TemperleyLieb R δ (n + 1)) :
     genAt q n (streamRep q hδ (n + 1) x (nestedCup q (n + 1))) ∈ cupOrbit q hδ (n + 1) := by
   cases n with
   | zero =>
-    rw [streamRep_genAt q hδ (fun i ↦ i.elim0), genAt_nestedCup_self, map_smul]
+    rw [genAt_streamRep q hδ (fun i ↦ i.elim0), genAt_nestedCup_self, map_smul]
     exact Submodule.smul_mem _ _ (streamRep_nestedCup_mem q hδ x)
   | succ m =>
     have hm (i : Fin (m + 1 - 1)) : (i : ℕ) + 2 ≤ m + 1 := by omega
@@ -123,7 +123,7 @@ private theorem genAt_middle_mem (n : ℕ) (x : TemperleyLieb R δ (n + 1)) :
         genAt q (m + 1) (streamRep q hδ (m + 1) a (genAt q m
           (streamRep q hδ (m + 1) b (nestedCup q (m + 2))))) =
           streamRep q hδ (m + 1) a (streamRep q hδ (m + 1) b (nestedCup q (m + 2))) := by
-      rw [nestedCup_succ, ← streamRep_cupAt q hδ hm, genAt_cupAt_succ, streamRep_genAt q hδ hm,
+      rw [nestedCup_succ, ← cupAt_streamRep q hδ hm, genAt_cupAt_succ, genAt_streamRep q hδ hm,
         genAt_succ_cupAt]
     let L : TemperleyLieb R δ (m + 2) →ₗ[R] SpinFun R :=
       (genAt q (m + 1)).comp ((LinearMap.applyₗ (nestedCup q (m + 2))).comp
@@ -136,7 +136,7 @@ private theorem genAt_middle_mem (n : ℕ) (x : TemperleyLieb R δ (n + 1)) :
       exact Submodule.mem_comap.1 (h trivial)
     rw [← span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top, Submodule.span_le]
     rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩) <;> rw [SetLike.mem_coe, Submodule.mem_comap, hL]
-    · rw [streamRep_strandIncl, streamRep_genAt q hδ hm, genAt_nestedCup_self, map_smul,
+    · rw [streamRep_strandIncl, genAt_streamRep q hδ hm, genAt_nestedCup_self, map_smul,
         ← streamRep_strandIncl]
       exact Submodule.smul_mem _ _ (streamRep_nestedCup_mem q hδ _)
     · simp only [map_mul, mul_apply_eq_comp, streamRep_e, streamRep_strandIncl, Fin.val_last]
@@ -156,7 +156,7 @@ theorem genAt_mem_cupOrbit {n i : ℕ} (hi : i + 1 < 2 * n) {v : SpinFun R}
   · exact hleft h x
   · exact genAt_middle_mem q hδ i x
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt h
-    rw [streamRep_genAt q hδ (fun j ↦ by omega), add_assoc, genAt_nestedCup q n (k + 1) (by omega),
+    rw [genAt_streamRep q hδ (fun j ↦ by omega), add_assoc, genAt_nestedCup q n (k + 1) (by omega),
       ← streamRep_e q hδ (n := n + 1) ⟨n - (k + 1), by simp; omega⟩, ← mul_apply_eq_comp,
       ← map_mul]
     exact streamRep_nestedCup_mem q hδ _

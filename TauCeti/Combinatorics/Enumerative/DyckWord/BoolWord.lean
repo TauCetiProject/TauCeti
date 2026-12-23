@@ -77,7 +77,8 @@ private theorem count_map_eq_U (l : List DyckStep) :
     by simpa using List.count_map_of_injective l _ decide_eq_U_injective .D⟩
 
 /-- A Dyck word has as many letters `true` as letters `false`. -/
-theorem count_true_boolWord (p : DyckWord) : p.boolWord.count true = p.boolWord.count false := by
+theorem count_true_boolWord_eq_count_false (p : DyckWord) :
+    p.boolWord.count true = p.boolWord.count false := by
   rw [boolWord_def, (count_map_eq_U _).1, (count_map_eq_U _).2, p.count_U_eq_count_D]
 
 /-- Each prefix of a Dyck word has at least as many letters `true` as letters `false`. -/
@@ -111,7 +112,7 @@ theorem exists_boolWord_eq_append_true_false {p : DyckWord} (hp : p ≠ 0) :
       List.cons_append]
     simp only [decide_true]
     exact List.exists_cons_eq_append_cons_cons_of_mem (fun x _ ↦ by cases x <;> simp) (by simp)
-  have hc := p.count_true_boolWord
+  have hc := p.count_true_boolWord_eq_count_false
   have hpre {l : List Bool} := p.count_false_le_count_true_of_prefix (l := l)
   rw [h] at hc hpre
   obtain ⟨q, hq⟩ := exists_boolWord_eq (l := a ++ c) (by simp at hc ⊢; omega) fun r hr ↦ by

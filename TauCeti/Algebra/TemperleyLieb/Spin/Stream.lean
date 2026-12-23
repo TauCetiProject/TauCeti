@@ -331,14 +331,14 @@ theorem streamRep_mul_iterate_shift {j : ℕ} (hj : ∀ i : Fin (n - 1), (i : �
   | mul x y hx hy => rw [map_mul, mul_assoc, hy, ← mul_assoc, hx, mul_assoc]
 
 /-- The action on the first `n` strands commutes with a generator to the right of them. -/
-theorem streamRep_genAt {n j : ℕ} (hj : ∀ i : Fin (n - 1), (i : ℕ) + 2 ≤ j)
+theorem genAt_streamRep {n j : ℕ} (hj : ∀ i : Fin (n - 1), (i : ℕ) + 2 ≤ j)
     (x : TemperleyLieb R δ n) (v : SpinFun R) :
     genAt q j (streamRep q hδ n x v) = streamRep q hδ n x (genAt q j v) :=
   (DFunLike.congr_fun (streamRep_mul_iterate_shift q hδ hj x (cupZero q * capZero q)) v).symm
 
 /-- The action on the first `n` strands commutes with the insertion of a cup to the right of
 them. -/
-theorem streamRep_cupAt {n j : ℕ} (hj : ∀ i : Fin (n - 1), (i : ℕ) + 2 ≤ j)
+theorem cupAt_streamRep {n j : ℕ} (hj : ∀ i : Fin (n - 1), (i : ℕ) + 2 ≤ j)
     (x : TemperleyLieb R δ n) (v : SpinFun R) :
     cupAt q j (streamRep q hδ n x v) = streamRep q hδ n x (cupAt q j v) :=
   (DFunLike.congr_fun (streamRep_mul_iterate_shift q hδ hj x (cupZero q)) v).symm
