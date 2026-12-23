@@ -229,19 +229,18 @@ variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B]
 
 -- Not `@[simp]`: `Hom.toRingHom_tilt` rewrites the left-hand side first.
 /-- **`untiltTiltEquiv` is natural**: let `f : (B, B⁺) → (C, C⁺)` be a morphism of Huber pairs,
-with Frobenius surjective on `B⁺ ⧸ p` and on `C⁺ ⧸ p`, such that `W(f♭)` carries the kernel of
-`θ_B` into the kernel of `θ_C`. Then the map of untilts induced by the tilt `f♭` becomes `f`
-under the isomorphisms `untiltTiltEquiv`. -/
+with Frobenius surjective on `B⁺ ⧸ p` and on `C⁺ ⧸ p`. Then the map of untilts induced by the
+tilt `f♭` becomes `f` under the isomorphisms `untiltTiltEquiv`. -/
 theorem untiltTiltEquiv_map (f : Hom P Q) (hF : ∀ x : P.plus, ∃ y, (p : P.plus) ∣ x - y ^ p)
     (hG : ∀ x : Q.plus, ∃ y, (p : Q.plus) ∣ x - y ^ p)
-    (hJ : RingHom.ker (P.tiltTheta p) ≤ (RingHom.ker (Q.tiltTheta p)).comap
-      (WittVector.map ((f.tilt (p := p)).toRingHom.restrict _ _ (f.tilt (p := p)).map_mem_plus)))
     (x : untilt p (P.tilt (p := p)) (RingHom.ker (P.tiltTheta p))) :
     Q.untiltTiltEquiv hG
-        (untilt.map (f.tilt (p := p)).toRingHom (f.tilt (p := p)).map_mem_plus hJ x) =
+        (untilt.map (f.tilt (p := p)).toRingHom (f.tilt (p := p)).map_mem_plus
+          f.ker_tiltTheta_le_comap x) =
       f.toRingHom (P.untiltTiltEquiv hF x) := by
   have heq : (Q.untiltTiltEquiv hG : _ →+* C).comp
-      (untilt.map (f.tilt (p := p)).toRingHom (f.tilt (p := p)).map_mem_plus hJ) =
+      (untilt.map (f.tilt (p := p)).toRingHom (f.tilt (p := p)).map_mem_plus
+        f.ker_tiltTheta_le_comap) =
         f.toRingHom.comp (P.untiltTiltEquiv hF : _ →+* B) := by
     apply IsLocalization.ringHom_ext ((untiltDenominators p (P.tilt (p := p))).map
       (Ideal.Quotient.mk (RingHom.ker (P.tiltTheta p))))
