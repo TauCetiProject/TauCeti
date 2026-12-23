@@ -57,7 +57,11 @@ projection onto `σ^{≤ n} K` form the short complex `CochainComplex.stupidTrun
 
 which is split in each degree (`CochainComplex.stupidTruncShortComplexSplitting`). For a complex of
 complexes, a double complex, it splits off the columns `> n`, which is how the total complex of a
-double complex is filtered by its columns.
+double complex is filtered by its columns. The inclusion `σ^{≥ n} K ⟶ K` is an
+isomorphism in every degree `≥ n` (`CochainComplex.isIso_ιStupidTrunc_embeddingUpIntGE_f`), so
+over any category with homology the inclusion `σ^{≥ n + 1} K ⟶ K` is an epimorphism on cohomology
+in degrees `> n` (`CochainComplex.epi_homologyMap_ιStupidTruncGE`) and an isomorphism in degrees
+`> n + 1` (`CochainComplex.isIso_homologyMap_ιStupidTruncGE`).
 For a diagram `G` of cochain complexes, these short complexes form a short complex of diagrams
 `CategoryTheory.Functor.stupidTruncShortComplex G n`, whose maps are Mathlib's natural
 transformations `ComplexShape.Embedding.ιStupidTruncNatTrans` and
@@ -504,6 +508,42 @@ noncomputable def topShortComplexSplitting (i : ℤ) :
         (K.isZero_stupidTrunc_embeddingUpIntLE_X n (by omega)).isoZero
 
 end Preadditive
+
+section Homology
+
+variable [HasZeroMorphisms C] [HasZeroObject C] (K : CochainComplex C ℤ) (n : ℤ)
+
+/-- The inclusion `σ^{≥ n} K ⟶ K` of the brutal truncation in degrees `≥ n` is an isomorphism in
+every degree `≥ n`. -/
+lemma isIso_ιStupidTrunc_embeddingUpIntGE_f (i : ℤ) (hi : n ≤ i) :
+    IsIso ((K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)).f i) := by
+  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ i - n by omega)
+  exact K.isIso_ιStupidTrunc_f _ (i := k) (by dsimp; omega)
+
+variable [CategoryWithHomology C]
+
+/-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
+epimorphism on cohomology in every degree `> n`: it is an isomorphism on cycles there. -/
+lemma epi_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n < i) :
+    Epi (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) := by
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) i (by omega)
+  have := ShortComplex.isIso_cyclesMap_of_isIso_of_mono'
+    ((shortComplexFunctor C _ i).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))))
+    (by dsimp; infer_instance) (by dsimp; infer_instance)
+  exact ShortComplex.epi_homologyMap_of_epi_cyclesMap' _ inferInstance
+
+/-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
+isomorphism on cohomology in every degree `> n + 1`. -/
+lemma isIso_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n + 1 < i) :
+    IsIso (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) := by
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) (i - 1) (by omega)
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) i (by omega)
+  exact ShortComplex.isIso_homologyMap_of_epi_of_isIso_of_mono'
+    ((shortComplexFunctor C _ i).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))))
+    (by dsimp; rw [CochainComplex.prev]; infer_instance) (by dsimp; infer_instance)
+    (by dsimp; infer_instance)
+
+end Homology
 
 end CochainComplex
 

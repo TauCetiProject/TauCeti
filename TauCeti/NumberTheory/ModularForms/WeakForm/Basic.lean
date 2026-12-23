@@ -51,7 +51,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 
 * `TauCeti.IsWeakForm`: the predicate.
 * `TauCeti.IsWeakForm.mono`, `TauCeti.IsWeakForm.add`, `TauCeti.IsWeakForm.smul`,
-  `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`: closure properties.
+  `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`, `TauCeti.IsWeakForm.aeval`: closure
+  properties.
 * `TauCeti.IsWeakForm.of_slash_eq`: a weak form on one subgroup that is invariant under another is
   a weak form on the other; `TauCeti.IsWeakForm.adjoinNegOne`: in even weight, a weak form on `Γ` is
   one on `±Γ`.
@@ -61,7 +62,9 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   weak forms bounded at every cusp.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash`,
   `TauCeti.isWeakForm_iff_meromorphicAt_cuspFunction`: weak forms are the holomorphic invariant
-  functions with meromorphic cusp germs.
+  functions with meromorphic cusp germs;
+  `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_nat_mul_level`: on `Γ(N)`, the cusp function at
+  every period `d N` is meromorphic at `0`.
 * `TauCeti.IsWeakForm.eq_of_laurentQExpansion_eq`: a weak form on `Γ(N)`, `N ≠ 0`, is determined by
   its Laurent expansion at `i∞`.
 * `TauCeti.IsWeakForm.inv`, `TauCeti.IsWeakForm.div`: inverses of and quotients by weak forms
@@ -207,6 +210,18 @@ theorem pow (hf : IsWeakForm Γ k f) (n : ℕ) : IsWeakForm Γ (n * k) (f ^ n) :
     push_cast
     ring
 
+open Polynomial in
+/-- A polynomial in a weak form of weight `0` is a weak form of weight `0`. -/
+theorem aeval {R : Type*} [CommSemiring R] [Algebra R ℂ] (hf : IsWeakForm Γ 0 f) (P : R[X]) :
+    IsWeakForm Γ 0 (Polynomial.aeval f P) := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [map_add]
+    exact hp.add hq
+  | monomial n a =>
+    rw [aeval_monomial]
+    simpa [Pi.algebraMap_def] using (isWeakForm_const (algebraMap R ℂ a)).mul (hf.pow n)
+
 end IsWeakForm
 
 /-! ### Translates by `SL₂(ℤ)` and periodicity -/
@@ -292,6 +307,20 @@ theorem eq_of_laurentQExpansion_eq {N : ℕ} [NeZero N]
     (UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff (Nat.cast_pos.mpr (NeZero.pos N))
       hf.periodic_level hf'.periodic_level hf.meromorphicAt_cuspFunction_level
       hf'.meromorphicAt_cuspFunction_level).mp h
+
+/-- The cusp function of a weak form on `Γ(N)` at any multiple `d N` of the period `N` is
+meromorphic at `0`. -/
+theorem meromorphicAt_cuspFunction_nat_mul_level {N : ℕ}
+    (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) (d : ℕ) :
+    _root_.MeromorphicAt (cuspFunction (d * N) f) 0 := by
+  rcases Nat.eq_zero_or_pos (d * N) with h | h
+  · -- at period `0` the cusp function is constant near `0`
+    have hc := UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos (h := (d * N : ℝ))
+      (by exact_mod_cast h.le) f
+    exact (analyticAt_const.congr hc.symm).meromorphicAt
+  · have : NeZero N := ⟨(Nat.pos_of_mul_pos_left h).ne'⟩
+    exact UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul (Nat.cast_pos.mpr (NeZero.pos N))
+      hf.periodic_level hf.meromorphicAt_cuspFunction_level ⟨d, Nat.pos_of_mul_pos_right h⟩
 
 /-- On a finite-index subgroup, a translate `f ∣[k] g` of a weak form whose Laurent expansion at
 `∞` in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has no negative powers of `q` tends

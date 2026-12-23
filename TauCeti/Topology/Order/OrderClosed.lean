@@ -40,6 +40,8 @@ The upper closure of a compact set is closed when the order relation is closed.
   `a ≤ u`, when scalar multiplication is continuous and `0` is approached from the right.
 * `ContinuousWithinAt.le_of_forall_gt_le`: a lower bound `X ≤ g ζ` holding for every `ζ > a`
   passes to `ζ = a` when `g` is continuous from the right at `a`.
+* `Filter.Tendsto.finite_setOf_le`: a family converging along `cofinite` reaches any level above
+  its limit at only finitely many indices.
 * `Filter.Tendsto.exists_forall_le_of_le`: a function tending to `b` along `cofinite` that is at
   least `b` somewhere attains its supremum.
 * `Filter.Tendsto.atBot_max` and `Filter.Tendsto.max_atBot`: if one branch tends to `atBot` and the
@@ -94,6 +96,13 @@ theorem ContinuousWithinAt.le_of_forall_gt_le {α β : Type*} [TopologicalSpace 
     X ≤ g a :=
   ge_of_tendsto hg (eventually_nhdsWithin_of_forall h)
 
+/-- A family converging along the cofinite filter, for instance a summable one, reaches any level
+above its limit at only finitely many indices. -/
+theorem Filter.Tendsto.finite_setOf_le {ι α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIciTopology α] {r : ι → α} {l a : α} (hr : Tendsto r cofinite (𝓝 l)) (ha : l < a) :
+    {i | a ≤ r i}.Finite := by
+  simpa only [eventually_cofinite, not_lt] using hr.eventually_lt_const ha
+
 /-- A function to a linearly ordered topological space that tends to `b` along `cofinite` and
 is at least `b` somewhere attains its supremum. -/
 theorem Filter.Tendsto.exists_forall_le_of_le {α β : Type*} [LinearOrder β] [TopologicalSpace β]
@@ -102,9 +111,7 @@ theorem Filter.Tendsto.exists_forall_le_of_le {α β : Type*} [LinearOrder β] [
   by_cases h : ∀ s, v s ≤ v a
   · exact ⟨a, h⟩
   obtain ⟨s₁, hs₁⟩ := not_forall.mp h
-  have hfin : {s | v s₁ ≤ v s}.Finite := by
-    simpa [eventually_cofinite] using
-      hv.eventually (eventually_lt_nhds (ha.trans_lt (not_le.mp hs₁)))
+  have hfin := hv.finite_setOf_le (ha.trans_lt (not_le.mp hs₁))
   obtain ⟨t, ht, htmax⟩ := hfin.toFinset.exists_max_image v ⟨s₁, by simp⟩
   refine ⟨t, fun s ↦ ?_⟩
   by_cases hs : v s₁ ≤ v s
