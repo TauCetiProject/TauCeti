@@ -9,7 +9,6 @@ public import TauCeti.Probability.GaltonWatson.KestenTree
 import TauCeti.Analysis.SpecificLimits.OneSubPow
 import TauCeti.Combinatorics.Tree.Plane.WeakConvergence
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.SubtreeIndependence
 import TauCeti.Probability.GaltonWatson.Survival.Ratio
@@ -41,8 +40,6 @@ conditioning has no effect, while Kesten's tree has another law.
   subcritical offspring laws.
 * `MeasureTheory.Measure.tendsto_cond_generationSize_ne_zero_bgwLaw_truncate`: the convergence of
   the law of each truncation, which is the form in which Kesten states it for critical laws.
-* `MeasureTheory.Measure.cond_generationSize_ne_zero_bgwLaw_eq_self`: conditioning on survival has
-  no effect when every individual has a child.
 
 ## References
 
@@ -60,17 +57,6 @@ open scoped BoundedContinuousFunction ENNReal Topology
 namespace MeasureTheory.Measure
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
-
-/-- If every individual has at least one child, the BGW tree survives almost surely, and
-conditioning on survival has no effect. -/
-theorem cond_generationSize_ne_zero_bgwLaw_eq_self (h0 : ν {0} = 0) (n : ℕ) :
-    (bgwLaw ν)[|{T : LocallyFiniteTree | T.generationSize n ≠ 0}] = bgwLaw ν := by
-  have hpgf : pgf id ν 0 = 0 := by simp [pgf_zero, measureReal_def, h0]
-  have h : (bgwLaw ν).real {T : LocallyFiniteTree | T.generationSize n = 0} = 0 := by
-    rw [(isGaltonWatson_generationSize ν).measureReal_eq_zero, Function.iterate_fixed hpgf]
-  have hae : {T : LocallyFiniteTree | T.generationSize n ≠ 0} =ᵐ[bgwLaw ν] Set.univ :=
-    eventuallyEqSet_univ.2 (measure_eq_zero_iff_ae_notMem.1 ((measureReal_eq_zero_iff).1 h))
-  rw [cond_congr_ae hae, cond_univ]
 
 /-- With offspring mean zero, the BGW tree conditioned to survive has the zero measure as its law
 from generation `1` on, like Kesten's tree. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.IdenticallyDistributed
 
 /-!
@@ -33,6 +34,8 @@ process: the least fixed point in `[0, 1]` of the generating function of `ν`.
   are a BGW process with offspring law `ν`.
 * `MeasureTheory.Measure.bgwLaw_generationSize_ne_zero_eq_zero_iff`: generation `n` is almost
   surely empty exactly when `n ≠ 0` and the offspring mean is `0`.
+* `MeasureTheory.Measure.cond_generationSize_ne_zero_bgwLaw_eq_self`: conditioning on survival up to
+  generation `n` has no effect when every individual has a child.
 * `MeasureTheory.Measure.bgwLaw_isFinite`: the BGW tree is finite with probability
   `ν.extinctionProb`.
 * `MeasureTheory.Measure.ae_isFinite_bgwLaw_iff`: the BGW tree is almost surely finite exactly
@@ -155,6 +158,18 @@ theorem bgwLaw_generationSize_ne_zero_eq_zero_iff {n : ℕ} :
       n ≠ 0 ∧ ν.offspringMean = 0 := by
   simpa only [Nat.pos_iff_ne_zero] using
     (isGaltonWatson_generationSize ν).measure_pos_eq_zero_iff (n := n)
+
+variable {ν} in
+/-- If every individual has at least one child, the BGW tree survives almost surely, and
+conditioning on survival has no effect. -/
+theorem cond_generationSize_ne_zero_bgwLaw_eq_self (h0 : ν {0} = 0) (n : ℕ) :
+    (bgwLaw ν)[|{T : LocallyFiniteTree | T.generationSize n ≠ 0}] = bgwLaw ν := by
+  have hpgf : pgf id ν 0 = 0 := by simp [pgf_zero, measureReal_def, h0]
+  have h : (bgwLaw ν).real {T : LocallyFiniteTree | T.generationSize n = 0} = 0 := by
+    rw [(isGaltonWatson_generationSize ν).measureReal_eq_zero, Function.iterate_fixed hpgf]
+  have hae : {T : LocallyFiniteTree | T.generationSize n ≠ 0} =ᵐ[bgwLaw ν] Set.univ :=
+    Filter.eventuallyEqSet_univ.2 (measure_eq_zero_iff_ae_notMem.1 ((measureReal_eq_zero_iff).1 h))
+  rw [cond_congr_ae hae, cond_univ]
 
 /-- The BGW tree with offspring law `ν` is finite with the extinction probability of `ν`, the least
 fixed point in `[0, 1]` of the generating function of `ν`
