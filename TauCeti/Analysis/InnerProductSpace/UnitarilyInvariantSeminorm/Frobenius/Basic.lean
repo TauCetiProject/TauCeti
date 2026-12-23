@@ -53,6 +53,7 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius`: the Frobenius seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply`: `‖A‖_F = √(∑ᵢ ‖A bᵢ‖²)` for every
   orthonormal basis `(bᵢ)`.
+* `LinearIsometry.sq_frobenius_toLinearMap`: `‖V‖_F² = dim E` for a linear isometry `V`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_le_frobenius_of_norm_le`: pointwise domination
   `‖A x‖ ≤ ‖B x‖` gives `‖A‖_F ≤ ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq`:
@@ -169,6 +170,12 @@ source. -/
 theorem sq_frobenius_apply (b : OrthonormalBasis ι 𝕜 E) (A : E →ₗ[𝕜] F) :
     frobenius 𝕜 E F A ^ 2 = ∑ i, ‖A (b i)‖ ^ 2 := by
   rw [frobenius_apply b, Real.sq_sqrt (by positivity)]
+
+/-- The squared Frobenius seminorm of a linear isometry is the dimension of its source. -/
+theorem _root_.LinearIsometry.sq_frobenius_toLinearMap (V : E →ₗᵢ[𝕜] F) :
+    frobenius 𝕜 E F V.toLinearMap ^ 2 = finrank 𝕜 E := by
+  rw [sq_frobenius_apply (stdOrthonormalBasis 𝕜 E)]
+  simp
 
 /-- **Domination of Frobenius seminorms.** If `‖A x‖ ≤ ‖B x‖` for every `x`, then
 `‖A‖_F ≤ ‖B‖_F`. -/

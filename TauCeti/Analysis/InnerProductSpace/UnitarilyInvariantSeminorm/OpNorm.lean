@@ -28,6 +28,7 @@ assumes a finite-dimensional codomain.
 * `TauCeti.UnitarilyInvariantSeminorm.norm_apply_le_opNorm_mul`,
   `TauCeti.UnitarilyInvariantSeminorm.opNorm_le_bound`: `‖A x‖ ≤ ‖A‖ ‖x‖`, and a pointwise
   bound `‖A x‖ ≤ C ‖x‖` gives `‖A‖ ≤ C`.
+* `LinearIsometry.opNorm_toLinearMap_le_one`: a linear isometry has operator norm at most one.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_apply_adjoint_comp_self`: the C⋆-identity
   `‖A† A‖ = ‖A‖²`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_add_eq_max_of_twoSidedOrthogonal`: for
@@ -76,6 +77,11 @@ theorem norm_apply_le_opNorm_mul (A : E →ₗ[𝕜] F) (x : E) : ‖A x‖ ≤ 
 theorem opNorm_le_bound (A : E →ₗ[𝕜] F) {C : ℝ} (hC : 0 ≤ C) (h : ∀ x, ‖A x‖ ≤ C * ‖x‖) :
     opNorm 𝕜 E F A ≤ C :=
   (LinearMap.toContinuousLinearMap A).opNorm_le_bound hC h
+
+/-- A linear isometry has operator norm at most one. -/
+theorem _root_.LinearIsometry.opNorm_toLinearMap_le_one (V : E →ₗᵢ[𝕜] F) :
+    opNorm 𝕜 E F V.toLinearMap ≤ 1 :=
+  opNorm_le_bound _ zero_le_one fun x ↦ by simp
 
 /-- The operator norm of the Gram operator `A† A` is the square of the operator norm of `A`. -/
 theorem opNorm_apply_adjoint_comp_self [FiniteDimensional 𝕜 F] (A : E →ₗ[𝕜] F) :

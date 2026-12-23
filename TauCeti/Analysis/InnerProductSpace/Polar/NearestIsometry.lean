@@ -35,7 +35,6 @@ approximations.
 
 ## Main results
 
-* `LinearIsometry.sq_frobenius_toLinearMap`: `‖V‖_F² = dim E` for a linear isometry `V`.
 * `LinearMap.sq_frobenius_sub_linearIsometry`: `‖A - V‖_F² = ‖A‖_F² + dim E - 2 ⟪V, A⟫`.
 * `LinearMap.sq_frobenius_sub_polarFactor`: `‖A - U_A‖_F² = ‖A‖_F² + rank A - 2 N₁(A)`.
 * `LinearMap.frobenius_sub_polarFactor_le`: `‖A - U_A‖_F ≤ ‖A - V‖_F` for every linear isometry
@@ -63,20 +62,6 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
 namespace TauCeti.UnitarilyInvariantSeminorm
-
-omit [FiniteDimensional 𝕜 F] in
-/-- The squared Frobenius seminorm of a linear isometry is the dimension of its source. -/
-theorem _root_.LinearIsometry.sq_frobenius_toLinearMap (V : E →ₗᵢ[𝕜] F) :
-    frobenius 𝕜 E F V.toLinearMap ^ 2 = finrank 𝕜 E := by
-  rw [sq_frobenius_apply (stdOrthonormalBasis 𝕜 E)]
-  simp
-
-omit [FiniteDimensional 𝕜 F] in
-/-- A linear isometry has operator norm at most one. -/
-theorem _root_.LinearIsometry.opNorm_toLinearMap_le_one (V : E →ₗᵢ[𝕜] F) :
-    opNorm 𝕜 E F V.toLinearMap ≤ 1 := by
-  rw [opNorm_apply]
-  exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp
 
 /-- **The Frobenius distance to a linear isometry**:
 `‖A - V‖_F² = ‖A‖_F² + dim E - 2 ⟪V, A⟫`. -/
@@ -108,6 +93,23 @@ private theorem sq_frobenius_sub_linearIsometry_sub_sq_frobenius_sub_polarFactor
   rw [A.sq_frobenius_sub_linearIsometry V, A.sq_frobenius_sub_polarFactor]
   ring
 
+/-- Both terms of the excess are nonnegative: `rank A ≤ dim E`, and `⟪V, A⟫ ≤ N₁(A)` by trace
+duality. -/
+private theorem finrank_range_le_and_traceInner_linearIsometry_le_nuclear
+    (A : E →ₗ[𝕜] F) (V : E →ₗᵢ[𝕜] F) :
+    (finrank 𝕜 (range A) : ℝ) ≤ finrank 𝕜 E ∧ traceInner V.toLinearMap A ≤ nuclear 𝕜 E F A :=
+  ⟨by exact_mod_cast A.finrank_range_le,
+    A.isGreatest_re_trace_adjoint_comp.2
+      ⟨_, V.opNorm_toLinearMap_le_one, (traceInner_def _ _).symm⟩⟩
+
+/-- The adjoint of a co-isometry is a linear isometry. -/
+private theorem exists_linearIsometry_toLinearMap_eq_adjoint {V : E →ₗ[𝕜] F}
+    (hV : V ∘ₗ V.adjoint = LinearMap.id) :
+    ∃ W : F →ₗᵢ[𝕜] E, W.toLinearMap = V.adjoint :=
+  ⟨V.adjoint.isometryOfInner fun x y ↦ by
+    rw [adjoint_inner_left, ← comp_apply V V.adjoint, hV, id_apply],
+    isometryOfInner_toLinearMap _ _⟩
+
 /-- **The polar factor is a nearest isometric embedding** in Frobenius norm:
 `‖A - U_A‖_F ≤ ‖A - V‖_F` for every linear isometry `V`. No hypothesis on `A` is needed; when
 `A` is not injective, `U_A` is not itself an isometry and is strictly closer to `A` than every
@@ -116,9 +118,7 @@ theorem _root_.LinearMap.frobenius_sub_polarFactor_le (A : E →ₗ[𝕜] F) (V 
     frobenius 𝕜 E F (A - A.polarFactor) ≤ frobenius 𝕜 E F (A - V.toLinearMap) := by
   refine (sq_le_sq₀ (apply_nonneg _ _) (apply_nonneg _ _)).mp (sub_nonneg.mp ?_)
   rw [sq_frobenius_sub_linearIsometry_sub_sq_frobenius_sub_polarFactor A V]
-  have hr : (finrank 𝕜 (range A) : ℝ) ≤ finrank 𝕜 E := by exact_mod_cast A.finrank_range_le
-  have ht : traceInner V.toLinearMap A ≤ nuclear 𝕜 E F A :=
-    A.isGreatest_re_trace_adjoint_comp.2 ⟨_, V.opNorm_toLinearMap_le_one, (traceInner_def _ _).symm⟩
+  obtain ⟨hr, ht⟩ := finrank_range_le_and_traceInner_linearIsometry_le_nuclear A V
   linarith
 
 /-- **Uniqueness of the nearest isometric embedding.** A linear isometry `V` is at least as close
@@ -132,9 +132,7 @@ theorem _root_.LinearMap.frobenius_sub_le_frobenius_sub_polarFactor_iff (A : E �
   have hsq := sq_frobenius_sub_linearIsometry_sub_sq_frobenius_sub_polarFactor A V
   have hle : frobenius 𝕜 E F (A - V.toLinearMap) ^ 2 ≤
       frobenius 𝕜 E F (A - A.polarFactor) ^ 2 := pow_le_pow_left₀ (apply_nonneg _ _) h 2
-  have hr : (finrank 𝕜 (range A) : ℝ) ≤ finrank 𝕜 E := by exact_mod_cast A.finrank_range_le
-  have ht : traceInner V.toLinearMap A ≤ nuclear 𝕜 E F A :=
-    A.isGreatest_re_trace_adjoint_comp.2 ⟨_, V.opNorm_toLinearMap_le_one, (traceInner_def _ _).symm⟩
+  obtain ⟨hr, ht⟩ := finrank_range_le_and_traceInner_linearIsometry_le_nuclear A V
   -- Both nonnegative terms of the excess vanish: `rank A = dim E` and `⟪V, A⟫ = N₁(A)`.
   have hrank : finrank 𝕜 (range A) = finrank 𝕜 E := by
     exact_mod_cast le_antisymm hr (by linarith)
@@ -157,10 +155,7 @@ theorem _root_.LinearMap.frobenius_sub_polarFactor_le_of_comp_adjoint_eq_id (A :
     {V : E →ₗ[𝕜] F} (hV : V ∘ₗ V.adjoint = LinearMap.id) :
     frobenius 𝕜 E F (A - A.polarFactor) ≤ frobenius 𝕜 E F (A - V) := by
   -- `V†` is an isometry, and the Frobenius seminorm is invariant under adjoints.
-  obtain ⟨W, hW⟩ : ∃ W : F →ₗᵢ[𝕜] E, W.toLinearMap = V.adjoint :=
-    ⟨V.adjoint.isometryOfInner fun x y ↦ by
-      rw [adjoint_inner_left, ← comp_apply V V.adjoint, hV, id_apply],
-      isometryOfInner_toLinearMap _ _⟩
+  obtain ⟨W, hW⟩ := exists_linearIsometry_toLinearMap_eq_adjoint hV
   rw [← frobenius_adjoint (A - A.polarFactor), ← frobenius_adjoint (A - V),
     map_sub adjoint, map_sub adjoint, ← polarFactor_adjoint, ← hW]
   exact A.adjoint.frobenius_sub_polarFactor_le W
@@ -172,10 +167,7 @@ theorem _root_.LinearMap.frobenius_sub_le_frobenius_sub_polarFactor_iff_of_comp_
     (A : E →ₗ[𝕜] F) {V : E →ₗ[𝕜] F} (hV : V ∘ₗ V.adjoint = LinearMap.id) :
     frobenius 𝕜 E F (A - V) ≤ frobenius 𝕜 E F (A - A.polarFactor) ↔ V = A.polarFactor := by
   -- `V†` is an isometry, and the Frobenius seminorm is invariant under adjoints.
-  obtain ⟨W, hW⟩ : ∃ W : F →ₗᵢ[𝕜] E, W.toLinearMap = V.adjoint :=
-    ⟨V.adjoint.isometryOfInner fun x y ↦ by
-      rw [adjoint_inner_left, ← comp_apply V V.adjoint, hV, id_apply],
-      isometryOfInner_toLinearMap _ _⟩
+  obtain ⟨W, hW⟩ := exists_linearIsometry_toLinearMap_eq_adjoint hV
   rw [← frobenius_adjoint (A - V), ← frobenius_adjoint (A - A.polarFactor), map_sub adjoint,
     map_sub adjoint, ← adjoint.injective.eq_iff, ← polarFactor_adjoint, ← hW]
   exact A.adjoint.frobenius_sub_le_frobenius_sub_polarFactor_iff W
