@@ -52,7 +52,7 @@ theorem inner_countHilbertBasis_schurMultiplierOperator_symbol
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure (Fin 2)))
       (Lp 𝕜 2 (Measure.count : Measure (Fin 2)))) (i j : Fin 2) :
     ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
-        (schurMultiplierOperator (symbol 𝕜).schurSymbol A).toContinuousLinearMap
+        (schurMultiplierOperator (Matrix.schurSymbol (symbol 𝕜)) A).toContinuousLinearMap
           (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 =
       ((2 * (i : ℕ) + (j : ℕ) + 1 : ℕ) : 𝕜) * ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
         A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 := by
@@ -60,12 +60,12 @@ theorem inner_countHilbertBasis_schurMultiplierOperator_symbol
     symbol, Matrix.of_apply]
 
 /-- `‖M‖_∞ = 4` for `M = [[1, 2], [3, 4]]`. -/
-theorem norm_schurSymbol_symbol : ‖(symbol 𝕜).schurSymbol‖ = 4 := by
+theorem norm_schurSymbol_symbol : ‖Matrix.schurSymbol (symbol 𝕜)‖ = 4 := by
   rw [← toReal_eNorm, Matrix.eNorm_schurSymbol, iSup_eNorm_symbol, ENNReal.toReal_ofNat]
 
 /-- **Check: the norm of `S_M` on `S₂` is `4`** for `M = [[1, 2], [3, 4]]`. -/
 theorem norm_schurMultiplierOperator_symbol :
-    ‖schurMultiplierOperator (symbol 𝕜).schurSymbol‖ = 4 := by
+    ‖schurMultiplierOperator (Matrix.schurSymbol (symbol 𝕜))‖ = 4 := by
   rw [norm_schurMultiplierOperator, norm_schurSymbol_symbol]
 
 variable (𝕜) in
@@ -84,7 +84,7 @@ theorem kernel_matrixUnit (a b : Fin 2) :
 
 /-- **Check: the norm `4` is attained at `E₁₁`**: `S_M(E₁₁) = 4 E₁₁`. -/
 theorem schurMultiplierOperator_symbol_matrixUnit :
-    schurMultiplierOperator (symbol 𝕜).schurSymbol (matrixUnit 𝕜 1 1) =
+    schurMultiplierOperator (Matrix.schurSymbol (symbol 𝕜)) (matrixUnit 𝕜 1 1) =
       (4 : 𝕜) • matrixUnit 𝕜 1 1 := by
   refine SchattenClass.kernel_injective (Lp.ext ?_)
   rw [SchattenClass.kernel_smul]

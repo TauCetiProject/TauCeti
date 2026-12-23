@@ -136,7 +136,7 @@ theorem le_schatten_top_triangle_hadamard_extremal :
 /-- **Check: the triangular truncation of `2 × 2` matrices has norm `2 / √3` for the operator
 norm.** -/
 theorem schurMultiplierNorm_top_triangle :
-    schurMultiplierNorm ∞ ((triangle 𝕜).schurSymbol) = ENNReal.ofReal (2 / √3) := by
+    schurMultiplierNorm ∞ (schurSymbol (triangle 𝕜)) = ENNReal.ofReal (2 / √3) := by
   rw [schurMultiplierNorm_schurSymbol_eq_iSup]
   exact le_antisymm
     (iSup₂_le fun A hA ↦ ENNReal.ofReal_le_ofReal (schatten_top_triangle_hadamard_le hA))
@@ -144,7 +144,7 @@ theorem schurMultiplierNorm_top_triangle :
       (ENNReal.ofReal_le_ofReal le_schatten_top_triangle_hadamard_extremal))
 
 /-- **Check: the symbol of the triangular truncation has essential supremum `1`.** -/
-theorem eNorm_schurSymbol_triangle : ‖(triangle 𝕜).schurSymbol‖ₑ = 1 := by
+theorem eNorm_schurSymbol_triangle : ‖schurSymbol (triangle 𝕜)‖ₑ = 1 := by
   rw [eNorm_schurSymbol]
   refine le_antisymm (iSup₂_le fun i j ↦ ?_) (le_iSup₂_of_le 0 0 (by simp [triangle]))
   fin_cases i <;> fin_cases j <;> simp [triangle]
@@ -152,8 +152,8 @@ theorem eNorm_schurSymbol_triangle : ‖(triangle 𝕜).schurSymbol‖ₑ = 1 :=
 /-- **Check: the norm on `S_∞` is larger than the essential supremum of the symbol**, which is the
 norm on `S₂`. -/
 theorem schurMultiplierNorm_two_lt_top_triangle :
-    schurMultiplierNorm 2 ((triangle 𝕜).schurSymbol) <
-      schurMultiplierNorm ∞ ((triangle 𝕜).schurSymbol) := by
+    schurMultiplierNorm 2 (schurSymbol (triangle 𝕜)) <
+      schurMultiplierNorm ∞ (schurSymbol (triangle 𝕜)) := by
   rw [schurMultiplierNorm_two, eNorm_schurSymbol_triangle, schurMultiplierNorm_top_triangle,
     ← ENNReal.ofReal_one, ENNReal.ofReal_lt_ofReal_iff (by positivity),
     lt_div_iff₀ (by positivity), one_mul, Real.sqrt_lt' two_pos]

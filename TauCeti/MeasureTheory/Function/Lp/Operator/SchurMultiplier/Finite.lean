@@ -14,8 +14,9 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Norm
 
 Let `ι` and `κ` be finite types with counting measure. Hilbert–Schmidt operators `L²(κ) → L²(ι)`
 are the `ι × κ` matrices (`TauCeti.SchattenClass.toMatrix`), and a symbol `M` is a matrix as well,
-with class `Matrix.schurSymbol M` in `L^∞`, whose norm is the largest absolute value of an entry
-(`Matrix.eNorm_schurSymbol`, `Matrix.norm_schurSymbol`). This file identifies the Schur
+with class `Matrix.schurSymbol M` in `L^∞`; `Matrix.schurSymbol` is a linear equivalence, and the
+norm of the class is the largest absolute value of an entry (`Matrix.eNorm_schurSymbol`,
+`Matrix.norm_schurSymbol`). This file identifies the Schur
 multiplier `S_M` of `TauCeti.schurMultiplierOperator` with the Hadamard product `A ↦ M ⊙ A`
 (`TauCeti.SchattenClass.toMatrix_schurMultiplierOperator`), and its `S_p` norm
 `TauCeti.schurMultiplierNorm` with the norm of `A ↦ M ⊙ A` for the Schatten norms
@@ -47,61 +48,34 @@ namespace TauCeti
 variable {ι κ 𝕜 : Type*} [RCLike 𝕜] [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
   [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
 
-/-- The **symbol** of a matrix `M`: its class in `L^∞(ι × κ)`, the function `(i, j) ↦ M i j`. -/
-def _root_.Matrix.schurSymbol (M : Matrix ι κ 𝕜) :
-    Lp 𝕜 ∞ ((Measure.count : Measure ι).prod (Measure.count : Measure κ)) :=
-  (MemLp.of_discrete (f := fun z : ι × κ ↦ M z.1 z.2)).toLp _
+/-- The **symbol** of a matrix `M`: its class in `L^∞(ι × κ)`, the function `(i, j) ↦ M i j`.
+Every class in `L^∞(ι × κ)` is the symbol of exactly one matrix, the matrix of its values, so this
+is a linear equivalence. -/
+def _root_.Matrix.schurSymbol :
+    Matrix ι κ 𝕜 ≃ₗ[𝕜] Lp 𝕜 ∞ ((Measure.count : Measure ι).prod (Measure.count : Measure κ)) where
+  toFun M := (MemLp.of_discrete (f := fun z : ι × κ ↦ M z.1 z.2)).toLp _
+  invFun f := .of fun i j ↦ f (i, j)
+  map_add' _ _ := MemLp.toLp_add .of_discrete .of_discrete
+  map_smul' c _ := MemLp.toLp_const_smul c .of_discrete
+  left_inv M := by
+    ext i j
+    exact ae_iff_of_countable.1 (MemLp.coeFn_toLp _) (i, j) (by simp)
+  right_inv f := Lp.ext (MemLp.coeFn_toLp _)
+
+/-- The matrix with a given symbol is the matrix of values of the symbol. -/
+@[simp]
+theorem _root_.Matrix.schurSymbol_symm_apply (f : Lp 𝕜 ∞ ((Measure.count : Measure ι).prod
+    (Measure.count : Measure κ))) (i : ι) (j : κ) : schurSymbol.symm f i j = f (i, j) :=
+  (rfl)
 
 @[simp]
 theorem _root_.Matrix.schurSymbol_apply (M : Matrix ι κ 𝕜) (z : ι × κ) :
-    M.schurSymbol z = M z.1 z.2 :=
-  ae_iff_of_countable.1 (MemLp.coeFn_toLp _) z (by simp)
-
-theorem _root_.Matrix.schurSymbol_injective :
-    Function.Injective (schurSymbol : Matrix ι κ 𝕜 → Lp 𝕜 ∞ _) := fun M N h ↦ by
-  ext i j
-  simpa using congr($h (i, j))
-
-@[simp]
-theorem _root_.Matrix.schurSymbol_inj {M N : Matrix ι κ 𝕜} :
-    M.schurSymbol = N.schurSymbol ↔ M = N :=
-  schurSymbol_injective.eq_iff
-
-@[simp]
-theorem _root_.Matrix.schurSymbol_zero :
-    (0 : Matrix ι κ 𝕜).schurSymbol = 0 :=
-  MemLp.toLp_zero .of_discrete
-
-@[simp]
-theorem _root_.Matrix.schurSymbol_add (M N : Matrix ι κ 𝕜) :
-    (M + N).schurSymbol = M.schurSymbol + N.schurSymbol :=
-  MemLp.toLp_add (f := fun z : ι × κ ↦ M z.1 z.2) (g := fun z : ι × κ ↦ N z.1 z.2) .of_discrete
-    .of_discrete
-
-@[simp]
-theorem _root_.Matrix.schurSymbol_smul (c : 𝕜) (M : Matrix ι κ 𝕜) :
-    (c • M).schurSymbol = c • M.schurSymbol :=
-  MemLp.toLp_const_smul (f := fun z : ι × κ ↦ M z.1 z.2) c .of_discrete
-
-@[simp]
-theorem _root_.Matrix.schurSymbol_neg (M : Matrix ι κ 𝕜) :
-    (-M).schurSymbol = -M.schurSymbol :=
-  MemLp.toLp_neg (f := fun z : ι × κ ↦ M z.1 z.2) .of_discrete
-
-@[simp]
-theorem _root_.Matrix.schurSymbol_sub (M N : Matrix ι κ 𝕜) :
-    (M - N).schurSymbol = M.schurSymbol - N.schurSymbol :=
-  MemLp.toLp_sub (f := fun z : ι × κ ↦ M z.1 z.2) (g := fun z : ι × κ ↦ N z.1 z.2) .of_discrete
-    .of_discrete
-
-/-- Every class in `L^∞(ι × κ)` is the symbol of the matrix of its values. -/
-theorem _root_.Matrix.schurSymbol_of (M : Lp 𝕜 ∞ ((Measure.count : Measure ι).prod
-    (Measure.count : Measure κ))) : schurSymbol (.of fun i j ↦ M (i, j)) = M :=
-  Lp.ext (.of_forall fun z ↦ by simp)
+    schurSymbol M z = M z.1 z.2 := by
+  rw [← schurSymbol_symm_apply, LinearEquiv.symm_apply_apply]
 
 /-- The `L^∞` norm of the symbol of a matrix is the largest absolute value of its entries. -/
 theorem _root_.Matrix.eNorm_schurSymbol (M : Matrix ι κ 𝕜) :
-    ‖M.schurSymbol‖ₑ = ⨆ i, ⨆ j, ‖M i j‖ₑ := by
+    ‖schurSymbol M‖ₑ = ⨆ i, ⨆ j, ‖M i j‖ₑ := by
   rw [Lp.eNorm_def, eLpNorm_exponent_top (Lp.aestronglyMeasurable _),
     eLpNormEssSup_eq_iSup fun z ↦ ?_, iSup_prod]
   · simp only [schurSymbol_apply]
@@ -110,7 +84,7 @@ theorem _root_.Matrix.eNorm_schurSymbol (M : Matrix ι κ 𝕜) :
 
 /-- The `L^∞` norm of the symbol of a matrix is the largest absolute value of its entries. -/
 theorem _root_.Matrix.norm_schurSymbol (M : Matrix ι κ 𝕜) :
-    ‖M.schurSymbol‖ = ⨆ i, ⨆ j, ‖M i j‖ := by
+    ‖schurSymbol M‖ = ⨆ i, ⨆ j, ‖M i j‖ := by
   rw [← toReal_eNorm, eNorm_schurSymbol, ENNReal.toReal_iSup (f := fun i ↦ ⨆ j, ‖M i j‖ₑ)
     fun i ↦ iSup_ne_top fun j ↦ eNorm_ne_top]
   refine iSup_congr fun i ↦ ?_

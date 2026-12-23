@@ -15,9 +15,7 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 Between finite-dimensional inner product spaces the approximation numbers of an operator are its
 singular values, so the extended Schatten gauge `TauCeti.schattenGauge` of the scale of operator
 ideals is the Schatten seminorm `TauCeti.UnitarilyInvariantSeminorm.schatten` of the singular
-values (`TauCeti.schattenGauge_eq_ofReal_schatten`), for every exponent `1 ≤ p ≤ ∞`. In particular
-it is finite; more generally every operator into a finite-dimensional space belongs to every
-Schatten class (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional`).
+values (`TauCeti.schattenGauge_eq_ofReal_schatten`), for every exponent `1 ≤ p ≤ ∞`.
 
 ## References
 
@@ -26,7 +24,6 @@ Schatten class (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDime
 
 public section
 
-open Module
 open scoped ENNReal
 
 namespace TauCeti
@@ -34,13 +31,6 @@ namespace TauCeti
 variable {𝕜 E F : Type*} [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
-
-/-- Every operator into a finite-dimensional space belongs to every Schatten class. -/
-theorem mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional [FiniteDimensional 𝕜 F]
-    (X : E →L[𝕜] F) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
-  mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p (k := finrank 𝕜 F) <| by
-    rw [finrank_eq_rank]
-    exact LinearMap.rank_le_range _
 
 /-- **The extended Schatten gauge in finite dimension** is the Schatten seminorm, the `ℓᵖ` norm of
 the singular values. -/
