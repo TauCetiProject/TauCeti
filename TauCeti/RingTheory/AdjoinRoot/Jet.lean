@@ -87,18 +87,11 @@ noncomputable def jetEquivOfKer (h : RingHom.ker ε.toRingHom = Ideal.span {t})
     ⇑(ε.jetEquivOfKer h ht n) = ⇑(evalJet (R := R) t n) := by
   exact AlgEquiv.coe_ofBijective _ _
 
-/-- The jet equivalence evaluates polynomial representatives at the parameter. -/
-@[simp]
-theorem jetEquivOfKer_mk (ht : IsLeftRegular t) (n : ℕ) (p : R[X]) :
-    jetEquivOfKer ε h ht n (AdjoinRoot.mk _ p) =
-      Ideal.Quotient.mk _ (Polynomial.aeval t p) :=
-  evalJet_mk n p
-
 /-- The inverse jet equivalence recovers the polynomial class by congruence. -/
 theorem jetEquivOfKer_symm_mk_eq_mk_iff (ht : IsLeftRegular t) (n : ℕ) (x : A) (p : R[X]) :
     (ε.jetEquivOfKer h ht n).symm (Ideal.Quotient.mk _ x) = AdjoinRoot.mk _ p ↔
       t ^ n ∣ x - Polynomial.aeval t p := by
-  rw [AlgEquiv.symm_apply_eq, jetEquivOfKer_mk,
+  rw [AlgEquiv.symm_apply_eq, coe_jetEquivOfKer, AdjoinRoot.evalJet_mk,
     Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton]
 
 end AlgHom

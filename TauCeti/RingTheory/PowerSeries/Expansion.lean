@@ -43,11 +43,6 @@ private theorem principalJet_apply (n : ℕ) (x : A) :
     principalJet ε h ht n x = (ε.jetEquivOfKer h ht n).symm (Ideal.Quotient.mk _ x) := by
   simp only [principalJet, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Ideal.Quotient.mkₐ_eq_mk]
 
-/-- A polynomial represents the jet exactly when its value is congruent to the given element. -/
-private theorem principalJet_eq_mk_iff (n : ℕ) (x : A) (p : R[X]) :
-    principalJet ε h ht n x = AdjoinRoot.mk _ p ↔ t ^ n ∣ x - Polynomial.aeval t p := by
-  rw [principalJet_apply, jetEquivOfKer_symm_mk_eq_mk_iff]
-
 private theorem exists_expansion :
     ∃ f : A →ₐ[R] R⟦X⟧, ∀ n, (jet R n).comp f = principalJet ε h ht n := by
   apply exists_algHom_forall_jet_comp_eq
@@ -55,8 +50,9 @@ private theorem exists_expansion :
   ext x
   obtain ⟨p, hp⟩ := exists_pow_dvd_sub_aeval_of_ker_eq_span ε h x (n + 1)
   rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    (principalJet_eq_mk_iff ε h ht _ _ _).mpr hp, AdjoinRoot.algHomOfDvd_mk]
-  exact ((principalJet_eq_mk_iff ε h ht _ _ _).mpr
+    principalJet_apply, principalJet_apply,
+    (jetEquivOfKer_symm_mk_eq_mk_iff ε h ht _ _ _).mpr hp, AdjoinRoot.algHomOfDvd_mk]
+  exact ((jetEquivOfKer_symm_mk_eq_mk_iff ε h ht _ _ _).mpr
     ((pow_dvd_pow t n.le_succ).trans hp)).symm
 
 /-- The expansion in a regular generator of the kernel of an algebra retraction. -/
@@ -113,16 +109,9 @@ theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
     f = expansionOfKer ε h ht := by
   apply AlgHom.toRingHom_injective
   apply hom_ext_of_ker_eq_span ε h
-  · ext x : 1
-    exact (f.commutes x).trans ((expansionOfKer ε h ht).commutes x).symm
+  · exact f.comp_algebraMap.trans (ε.expansionOfKer h ht).comp_algebraMap.symm
   · exact hf.trans (expansionOfKer_parameter ε h ht).symm
   · exact dvd_of_eq (expansionOfKer_parameter ε h ht).symm
-
-private theorem expansionOfKer_comp_algebraMap :
-    (ε.expansionOfKer h ht).toRingHom.comp (algebraMap R A) =
-      (MvPowerSeries.C : R →+* MvPowerSeries Unit R) := by
-  ext x : 1
-  simp [PowerSeries.C_apply]
 
 include h in
 private theorem surjective_mk_comp_algebraMap :
@@ -138,7 +127,7 @@ private noncomputable def completionRingEquiv (h : RingHom.ker ε.toRingHom = Id
     (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃+* R⟦X⟧ :=
   TauCeti.adicCompletionEquivMvPowerSeries (ι := Unit) (z := fun _ ↦ t)
     (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
-    (ε.expansionOfKer_comp_algebraMap h ht) (fun _ ↦ ε.expansionOfKer_parameter h ht)
+    (ε.expansionOfKer h ht).comp_algebraMap (fun _ ↦ ε.expansionOfKer_parameter h ht)
     (by rw [Set.range_const]) (ε.surjective_mk_comp_algebraMap h)
 
 private theorem completionRingEquiv_of (x : A) :

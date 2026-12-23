@@ -13,6 +13,9 @@ public import Mathlib.RingTheory.Flat.Basic
 
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.Divisibility.Hom
 
 /-!
 # The kernel of an augmentation `A →ₐ[R] R`
@@ -385,34 +388,42 @@ include h in
 /-- Every element has polynomial approximations in a generator of the kernel to all orders. -/
 theorem exists_pow_dvd_sub_aeval_of_ker_eq_span (x : A) (n : ℕ) :
     ∃ p : R[X], t ^ n ∣ x - Polynomial.aeval t p := by
-  induction n generalizing x with
-  | zero => exact ⟨0, by simp⟩
-  | succ n ih =>
-    obtain ⟨y, hy⟩ : t ∣ x - algebraMap R A (ε x) := by
-      rw [ε.dvd_iff_of_ker_eq_span h]
-      simp
-    obtain ⟨p, hp⟩ := ih y
-    refine ⟨Polynomial.C (ε x) + Polynomial.X * p, ?_⟩
-    rw [map_add, Polynomial.aeval_C, map_mul, Polynomial.aeval_X, ← sub_sub, hy,
-      ← mul_sub, pow_succ']
-    exact mul_dvd_mul_left t hp
+  have hs : Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp
+      (Polynomial.aeval (R := R) t).toRingHom) := by
+    intro z
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
+    refine ⟨Polynomial.C (ε y), ?_⟩
+    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      Polynomial.aeval_C, eq_comm,
+      Ideal.Quotient.eq, ← h]
+    exact ε.sub_algebraMap_apply_mem_ker y
+  have hn := Ideal.mk_map_pow_comp_surjective (f := (Polynomial.aeval (R := R) t).toRingHom)
+    (J := Ideal.span {Polynomial.X}) (by
+      rw [Ideal.map_span, Set.image_singleton, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+        Polynomial.aeval_X]
+      exact hs) n
+  rw [Ideal.map_span, Set.image_singleton, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    Polynomial.aeval_X,
+    Ideal.span_singleton_pow] at hn
+  obtain ⟨p, hp⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
+    (J := Ideal.span {t ^ n}) (f := Polynomial.aeval t) hn x
+  exact ⟨p, Ideal.mem_span_singleton.mp hp⟩
 
 /-- Evaluation at a regular element in the kernel reflects divisibility by powers of `X`. -/
 theorem pow_dvd_aeval_iff (he : ε t = 0) (ht : IsLeftRegular t) (p : R[X]) (n : ℕ) :
     t ^ n ∣ Polynomial.aeval t p ↔ Polynomial.X ^ n ∣ p := by
   refine ⟨?_, fun hd ↦ by simpa using map_dvd (Polynomial.aeval t) hd⟩
-  induction n generalizing p with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', pow_succ']
-    intro hd
-    have hz : ε (Polynomial.aeval t p) = 0 := by
-      obtain ⟨y, hy⟩ := dvd_of_mul_right_dvd hd
-      rw [hy, map_mul, he, zero_mul]
-    rw [← Polynomial.aeval_algHom_apply ε, he, Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hz
-    obtain ⟨q, rfl⟩ := Polynomial.X_dvd_iff.mpr hz
-    rw [map_mul, Polynomial.aeval_X] at hd
-    exact mul_dvd_mul_left _ (ih _ (ht.dvd_cancel_left.mp hd))
+  have hreg : IsRegular (Polynomial.aeval (R := R) t Polynomial.X) := by
+    rw [Polynomial.aeval_X]
+    exact ⟨ht, fun x y hxy ↦ ht (by simpa only [mul_comm t] using hxy)⟩
+  intro hd
+  refine TauCeti.pow_dvd_of_map_pow_dvd (Polynomial.aeval t) hreg ?_ (by simpa using hd)
+  intro q hq
+  rw [Polynomial.aeval_X] at hq
+  obtain ⟨y, hy⟩ := hq
+  have hz : ε (Polynomial.aeval t q) = 0 := by rw [hy, map_mul, he, zero_mul]
+  rw [← Polynomial.aeval_algHom_apply ε, he, Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hz
+  exact Polynomial.X_dvd_iff.mpr hz
 
 end CommRing
 
