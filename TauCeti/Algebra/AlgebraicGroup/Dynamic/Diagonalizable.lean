@@ -78,6 +78,8 @@ theorem leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective (hπ : Function.Sur
 
 /-- The image in `G` of every point of the diagonalizable group `D(X)` lies in the dynamic Levi
 subgroup of each cocharacter through `D(X)`. No surjectivity of `π` is needed. -/
+-- Match `mapDomain π t` before `BialgHom.mapDomain_apply` unfolds it to a composition.
+@[simp↓]
 theorem mapDomain_mem_levi_cocharacter {A : Type*} [CommRing A] [Algebra R A]
     (ψ : X →* Multiplicative ℤ) (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
     BialgHom.mapDomain π t ∈ Cocharacter.levi A (π.cocharacter ψ) := by

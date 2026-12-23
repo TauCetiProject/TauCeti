@@ -74,15 +74,27 @@ noncomputable def operGaugeGroup : Subgroup (WithConv (H →ₐ[R] B)) :=
       (BialgHom.mapDomain (A := B) π) ⊔
     Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b))
 
+variable (π b B) in
+/-- The gauge group is the supremum of the image of the points of `T` and the group of points of
+`N`. -/
+theorem operGaugeGroup_def :
+    π.operGaugeGroup b B =
+      MonoidHom.range (G := WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B))
+          (BialgHom.mapDomain (A := B) π) ⊔
+        Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)) :=
+  (rfl)
+
 /-- The elements of the gauge group are the products of a point of `T` and a point of `N`. -/
 theorem mem_operGaugeGroup_iff {g : WithConv (H →ₐ[R] B)} :
     g ∈ π.operGaugeGroup b B ↔
       ∃ t, ∃ u ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)),
-        BialgHom.mapDomain π t * u = g :=
-  π.mem_range_mapDomain_sup_unipotent_cocharacter_iff
+        BialgHom.mapDomain π t * u = g := by
+  rw [operGaugeGroup_def, mem_range_mapDomain_sup_unipotent_cocharacter_iff]
 
 variable (b) in
 /-- The gauge group contains the points of the torus. -/
+-- Match `mapDomain π t` before `BialgHom.mapDomain_apply` unfolds it to a composition.
+@[simp↓]
 theorem mapDomain_mem_operGaugeGroup
     (t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B)) :
     BialgHom.mapDomain π t ∈ π.operGaugeGroup b B :=
