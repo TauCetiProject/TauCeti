@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.NumberTheory.Divisors
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Data.Nat.Cast.Field
 import Mathlib.Tactic.FieldSimp
@@ -27,6 +28,10 @@ its constant coefficient is `0`, whatever the constant coefficient of `f`. Póly
 ## Main statements
 
 * `PowerSeries.coeff_dilationSum`, `PowerSeries.constantCoeff_dilationSum`: the coefficients.
+* `PowerSeries.coeff_dilationSum_eq_sum_expand`: the `n`-th coefficient is
+  `∑_{k = 1}^{n} w(k) [xⁿ] f(xᵏ)`, with `f(xᵏ)` the expansion `PowerSeries.expand k _ f`.
+* `PowerSeries.dilationSum_add`, `PowerSeries.dilationSum_neg`, `PowerSeries.polyaExponent_add`,
+  `PowerSeries.polyaExponent_neg`: additivity in the power series.
 * `PowerSeries.coeff_polyaExponent`: the `n`-th coefficient of `∑_{k ≥ 1} f(xᵏ)/k` is
   `n⁻¹ ∑_{d ∣ n} d [x^d] f`.
 * `PowerSeries.constantCoeff_polyaExponent`, `PowerSeries.hasSubst_polyaExponent`: the constant
@@ -67,6 +72,18 @@ theorem coeff_dilationSum (w : ℕ → R) (f : R⟦X⟧) (n : ℕ) :
 theorem constantCoeff_dilationSum (w : ℕ → R) (f : R⟦X⟧) : constantCoeff (dilationSum w f) = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_dilationSum, Nat.divisors_zero, sum_empty]
 
+/-- The dilation sum of `0` is `0`. -/
+@[simp]
+theorem dilationSum_zero (w : ℕ → R) : dilationSum w 0 = 0 := by
+  ext n
+  simp
+
+/-- The dilation sum is additive in the power series. -/
+theorem dilationSum_add (w : ℕ → R) (f g : R⟦X⟧) :
+    dilationSum w (f + g) = dilationSum w f + dilationSum w g := by
+  ext n
+  simp [mul_add, sum_add_distrib]
+
 /-- A ring homomorphism maps a dilation sum to the dilation sum of the images. -/
 @[simp]
 theorem map_dilationSum {S : Type*} [Semiring S] (h : R →+* S) (w : ℕ → R) (f : R⟦X⟧) :
@@ -75,6 +92,40 @@ theorem map_dilationSum {S : Type*} [Semiring S] (h : R →+* S) (w : ℕ → R)
   simp [coeff_map]
 
 end Semiring
+
+section Ring
+
+variable {R : Type*} [Ring R]
+
+/-- The dilation sum commutes with negation of the power series. -/
+theorem dilationSum_neg (w : ℕ → R) (f : R⟦X⟧) : dilationSum w (-f) = -dilationSum w f := by
+  ext n
+  simp
+
+end Ring
+
+/-- **The dilation sum as a sum of expansions**: the `n`-th coefficient of
+`∑_{k ≥ 1} w(k) f(xᵏ)` is `∑_{k = 1}^{n} w(k) [xⁿ] f(xᵏ)`, where `f(xᵏ)` is
+`PowerSeries.expand k _ f`. The terms with `k > n` contribute nothing for `n ≥ 1`, and for `n = 0`
+both sides are `0`. -/
+theorem coeff_dilationSum_eq_sum_expand {R : Type*} [CommRing R] (w : ℕ → R) (f : R⟦X⟧)
+    (n : ℕ) : coeff n (dilationSum w f) =
+      ∑ k ∈ range n, w (k + 1) * coeff n (expand (k + 1) k.succ_ne_zero f) := by
+  rw [coeff_dilationSum]
+  simp only [coeff_expand, mul_ite, mul_zero]
+  rw [← sum_filter]
+  -- Reindex the divisors `k` of `n` by `k - 1`.
+  refine sum_nbij' (· - 1) (· + 1) (fun k hk => ?_) (fun k hk => ?_) (fun k hk => ?_)
+    (fun k _ => rfl) (fun k hk => ?_)
+  · obtain ⟨hkn, hn⟩ := Nat.mem_divisors.1 hk
+    have hk1 := Nat.pos_of_mem_divisors hk
+    have hle := Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hkn
+    simp only [mem_filter, mem_range, Nat.sub_add_cancel hk1]
+    exact ⟨by omega, hkn⟩
+  · simp only [mem_filter, mem_range] at hk
+    exact Nat.mem_divisors.2 ⟨hk.2, by omega⟩
+  · exact Nat.sub_add_cancel (Nat.pos_of_mem_divisors hk)
+  · simp only [Nat.sub_add_cancel (Nat.pos_of_mem_divisors hk)]
 
 section Rat
 
@@ -98,6 +149,21 @@ theorem constantCoeff_polyaExponent (f : R⟦X⟧) : constantCoeff (polyaExponen
 theorem hasSubst_polyaExponent {R : Type*} [CommRing R] [Algebra ℚ R] (f : R⟦X⟧) :
     HasSubst (polyaExponent f) :=
   HasSubst.of_constantCoeff_zero' (constantCoeff_polyaExponent f)
+
+/-- Pólya's exponent of `0` is `0`. -/
+@[simp]
+theorem polyaExponent_zero : polyaExponent (0 : R⟦X⟧) = 0 :=
+  dilationSum_zero _
+
+/-- Pólya's exponent is additive. -/
+theorem polyaExponent_add (f g : R⟦X⟧) :
+    polyaExponent (f + g) = polyaExponent f + polyaExponent g :=
+  dilationSum_add _ f g
+
+/-- Pólya's exponent commutes with negation. -/
+theorem polyaExponent_neg {R : Type*} [Ring R] [Algebra ℚ R] (f : R⟦X⟧) :
+    polyaExponent (-f) = -polyaExponent f :=
+  dilationSum_neg _ f
 
 /-- A ring homomorphism between `ℚ`-algebras maps Pólya's exponent to Pólya's exponent of the
 image. -/

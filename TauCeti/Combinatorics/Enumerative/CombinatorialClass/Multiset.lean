@@ -41,6 +41,8 @@ transform `PowerSeries.subst_exp_eq_map_of_hasProd`, mapped from `ℚ` to every 
 
 ## Main statements
 
+* `TauCeti.CombinatorialClass.count_mset`: the number of multisets of size `d` as a coefficient of
+  a finite product.
 * `TauCeti.CombinatorialClass.hasProd_ogf_mset`: the product form.
 * `TauCeti.CombinatorialClass.ogf_mset`: the exponential form.
 
@@ -160,6 +162,22 @@ private theorem natCast_coeff_prod_mk_multichoose (R : Type*) [CommSemiring R] (
   simp only [← map_mk_ite_dvd_multichoose (Nat.castRingHom R), ← map_prod, coeff_map,
     eq_natCast, Nat.cast_id]
 
+/-- **The number of multisets of a given size** (Flajolet–Sedgewick, Theorem I.1): if `A` has
+finite sizes and no object of size `0`, the number of multisets of total size `d` is the
+coefficient of `x^d` in `∏_{n ∈ s} (1 - x^(n + 1))^{-A (n + 1)}`, for every finite set `s`
+containing all `n < d`. The factor `(1 - x^(n + 1))^{-c}` is written as
+`∑_j multichoose(c, j) x^((n + 1) j)`, so that this holds over every commutative semiring. -/
+theorem count_mset (R : Type*) [CommSemiring R] (hA : A.FiniteSizes) (h0 : A.count 0 = 0)
+    {d : ℕ} {s : Finset ℕ} (hs : range d ⊆ s) :
+    (A.mset.count d : R) = coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
+      if (n + 1) ∣ m then (Nat.multichoose (A.count (n + 1)) (m / (n + 1)) : R) else 0) := by
+  rw [← natCast_coeff_prod_mk_multichoose]
+  -- The count over `ℕ` is the count over `ℤ`, where the factors are `(1 - x^(n + 1))^{-A (n + 1)}`.
+  congr 1
+  refine Nat.cast_injective (R := ℤ) ?_
+  rw [natCast_coeff_prod_mk_multichoose, ← coeff_prod_expand_eq_count_mset hA h0 hs]
+  simp only [expand_invOneSubPow_eq_mk]
+
 /-- **The multiset construction, product form** (Flajolet–Sedgewick, Theorem I.1): if `A` has
 finite sizes and no object of size `0`, then `MSET(A)` has finite sizes and
 `MSET(A)(x) = ∏_{n ≥ 1} (1 - xⁿ)^{-Aₙ}`, the product converging coefficientwise, with the factor
@@ -174,12 +192,7 @@ theorem hasProd_ogf_mset (R : Type*) [CommSemiring R] [TopologicalSpace R] (hA :
   refine ⟨hA.mset h0, ?_⟩
   rw [HasProd, WithPiTopology.tendsto_iff_coeff_tendsto]
   refine fun d => tendsto_atTop_of_eventually_const (i₀ := range d) fun s hs => ?_
-  rw [← natCast_coeff_prod_mk_multichoose, coeff_ogf]
-  -- The count over `ℕ` is the count over `ℤ`, where the factors are `(1 - x^(n + 1))^{-A (n + 1)}`.
-  congr 1
-  refine Nat.cast_injective (R := ℤ) ?_
-  rw [natCast_coeff_prod_mk_multichoose, ← coeff_prod_expand_eq_count_mset hA h0 hs]
-  simp only [expand_invOneSubPow_eq_mk]
+  rw [coeff_ogf, count_mset R hA h0 hs]
 
 /-- **The multiset construction, exponential form** (Flajolet–Sedgewick, Theorem I.1): if `A` has
 finite sizes and no object of size `0`, then `MSET(A)(x) = exp (∑_{k ≥ 1} A(xᵏ)/k)` over every
@@ -193,7 +206,8 @@ theorem ogf_mset (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     refine (Equiv.pnatEquivNat.hasProd_iff.2 (hasProd_ogf_mset ℤ hA h0).2).congr_fun
       fun r => ?_
     obtain ⟨n, rfl⟩ : ∃ n, r = n.succPNat := ⟨r.natPred, r.succPNat_natPred.symm⟩
-    simp only [Function.comp_apply, Equiv.pnatEquivNat_apply, Nat.natPred_succPNat]
+    simp only [Function.comp_apply, Equiv.pnatEquivNat_apply, Nat.natPred_succPNat,
+      Nat.succPNat_coe, Nat.succ_eq_add_one]
     rw [zpow_natCast, invOneSubPow_one_pow]
     exact expand_invOneSubPow_eq_mk ℤ (n + 1) n.succ_ne_zero (A.count (n + 1))
   -- The Euler transform identifies the exponential over `ℚ`.
