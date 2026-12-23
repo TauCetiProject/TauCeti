@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 
 /-!
 # Martingales with vanishing quadratic variation
@@ -142,7 +143,7 @@ private theorem integrable_exit_and_integral_le {Y : ℕ → Ω → ℝ} {𝒢 :
     have hd : Measurable[𝒢 (i + 1)] fun ω ↦ |Y (i + 1) ω - Y i ω| := ((hY.stronglyMeasurable
       (i + 1)).sub ((hY.stronglyMeasurable i).mono (𝒢.mono (Nat.le_succ i)))).norm.measurable
     exact (𝒢.mono (Nat.le_succ i) _ (hAm i)).inter ((hAm (i + 1)).compl.inter
-      (@measurableSet_lt _ _ _ _ _ (_) _ _ _ _ _ measurable_const hd))
+      (measurableSet_lt (mδ := 𝒢 (i + 1)) measurable_const hd))
   have hsub : Submartingale (fun i ω ↦ |Y i ω| + c) 𝒢 P :=
     hY.norm.add (martingale_const 𝒢 P c).submartingale
   have hint (i j : ℕ) : Integrable ((B i).indicator fun ω ↦ |Y j ω| + c) P :=
@@ -217,7 +218,7 @@ private theorem setIntegral_sq_le_of_eq_zero {Y : ℕ → Ω → ℝ} {𝒢 : Fi
       exact ((hYm hl).sub (hYm hl.le)).pow_const 2
   have hAm (i : ℕ) : MeasurableSet[𝒢 i] (A i) := by
     simp only [A, Set.ofPred_forall]
-    exact .iInter fun j ↦ .iInter fun hj ↦ @measurableSet_le _ _ _ _ _ (_) _ _ _ _ _
+    exact .iInter fun j ↦ .iInter fun hj ↦ measurableSet_le (mδ := 𝒢 i)
       (((hYm hj).pow_const 2).add (hQm hj)) measurable_const
   have hYb (i : ℕ) (ω : Ω) (hω : ω ∈ A i) : |Y i ω| ≤ c := abs_le_of_sq_le_sq
     ((le_add_of_nonneg_right (sum_nonneg fun _ _ ↦ sq_nonneg _)).trans (hω i le_rfl)) hc
@@ -282,31 +283,6 @@ private theorem tendsto_truncated_bound {Q : ℕ → Ω → ℝ} (hQm : ∀ k, A
     exact (Set.indicator_of_notMem (by simpa using hk.le) _).symm
   simpa using h₁.add (h₂.const_mul a)
 
-/-- If the integrals of a nonnegative function `f` over events `A k`, on which `f` is bounded, are
-bounded by a sequence tending to zero, then `f` vanishes almost everywhere on the lower limit of the
-events. -/
-private theorem ae_liminf_indicator_eq_zero {A : ℕ → Set Ω} (hA : ∀ k, NullMeasurableSet (A k) P)
-    {f : Ω → ℝ} (hf : AEStronglyMeasurable f P) (hf₀ : ∀ ω, 0 ≤ f ω) {C : ℝ}
-    (hC : ∀ k, ∀ ω ∈ A k, f ω ≤ C) {R : ℕ → ℝ} (hle : ∀ k, ∫ ω in A k, f ω ∂P ≤ R k)
-    (hR : Tendsto R atTop (𝓝 0)) :
-    ∀ᵐ ω ∂P, liminf (fun k ↦ (A k).indicator (fun ω ↦ ENNReal.ofReal (f ω)) ω) atTop = 0 := by
-  have hm (k : ℕ) : AEMeasurable ((A k).indicator fun ω ↦ ENNReal.ofReal (f ω)) P :=
-    hf.aemeasurable.ennreal_ofReal.indicator₀ (hA k)
-  have hbound (k : ℕ) :
-      ∫⁻ ω, (A k).indicator (fun ω ↦ ENNReal.ofReal (f ω)) ω ∂P ≤ ENNReal.ofReal (R k) := by
-    have hint : IntegrableOn f (A k) P := by
-      refine Integrable.of_bound hf.restrict C
-        ((ae_restrict_iff'₀ (hA k)).2 (ae_of_all _ fun ω hω ↦ ?_))
-      rw [Real.norm_of_nonneg (hf₀ ω)]
-      exact hC k ω hω
-    rw [lintegral_indicator₀ (hA k), ← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ hf₀)]
-    exact ENNReal.ofReal_le_ofReal (hle k)
-  have hlim : Tendsto (fun k ↦ ENNReal.ofReal (R k)) atTop (𝓝 0) := by
-    simpa using ENNReal.tendsto_ofReal hR
-  refine (lintegral_eq_zero_iff' (.liminf hm)).1 (le_antisymm ?_ zero_le)
-  exact (lintegral_liminf_le' hm).trans
-    ((liminf_le_liminf (Eventually.of_forall hbound)).trans_eq hlim.liminf_eq)
-
 variable {ι E : Type*} [Preorder ι] {ℱ : Filtration ι mΩ} {S T : ι} {n : ℕ → ℕ} {u : ℕ → ℕ → ι}
 
 /-- The real case of `MeasureTheory.Martingale.ae_eq_of_tendstoInMeasure_sum_norm_sq`, for sums of
@@ -322,25 +298,33 @@ private theorem ae_eq_of_ae_tendsto_sum_sq {M : ι → Ω → ℝ} (hM : Marting
     ∑ j ∈ range i, (M (u k (j + 1)) ω - M (u k j) ω) ^ 2
   let A (c k : ℕ) : Set Ω := {ω | ∀ i ≤ n k, W k i ω ≤ (c : ℝ) ^ 2}
   have hzero (c : ℕ) : ∀ᵐ ω ∂P, liminf (fun k ↦
-      (A c k).indicator (fun ω ↦ ENNReal.ofReal ((M T ω - M S ω) ^ 2)) ω) atTop = 0 := by
+      ENNReal.ofReal ((A c k).indicator (fun ω ↦ (M T ω - M S ω) ^ 2) ω)) atTop = 0 := by
     have hAm (k : ℕ) : NullMeasurableSet (A c k) P := by
       simp only [A, Set.ofPred_forall]
       exact .iInter fun i ↦ .iInter fun _ ↦ nullMeasurableSet_le
         ((((hMm _).sub (hMm S)).pow 2).add (Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
           ((hMm _).sub (hMm _)).pow 2)).aemeasurable aemeasurable_const
-    refine ae_liminf_indicator_eq_zero hAm (((hMm T).sub (hMm S)).pow 2)
-      (fun ω ↦ sq_nonneg _) (C := (c : ℝ) ^ 2) (fun k ω hω ↦ ?_) (fun k ↦ ?_)
-      (tendsto_truncated_bound (fun k ↦ Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
-        ((hMm (u k (j + 1))).sub (hMm (u k j))).pow 2)
-        (fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _) hQ
-        (((hM.integrable T).sub (hM.integrable S)).norm.add (integrable_const (c : ℝ)))
-        (K := (c : ℝ) ^ 2 + 2 * c) (by positivity) (2 * c))
-    · have := hω _ le_rfl
+    have hsq (k : ℕ) (ω : Ω) (hω : ω ∈ A c k) : (M T ω - M S ω) ^ 2 ≤ (c : ℝ) ^ 2 := by
+      have := hω _ le_rfl
       simp only [W, hun] at this
       exact (le_add_of_nonneg_right (sum_nonneg fun _ _ ↦ sq_nonneg _)).trans this
-    · have h := (hM.comp (hu k)).setIntegral_sq_sub_le (Nat.cast_nonneg c) (n k)
+    have hnn (k : ℕ) (ω : Ω) : 0 ≤ (A c k).indicator (fun ω ↦ (M T ω - M S ω) ^ 2) ω :=
+      Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) ω
+    refine TauCeti.ae_liminf_ofReal_eq_zero_of_frequently_integral_lt
+      (.of_forall fun k ↦ .of_bound ((((hMm T).sub (hMm S)).pow 2).indicator₀ (hAm k))
+        ((c : ℝ) ^ 2) (ae_of_all _ fun ω ↦ ?_))
+      (.of_forall fun k ↦ ae_of_all _ (hnn k)) fun ε hε ↦ Eventually.frequently ?_
+    · rw [Real.norm_of_nonneg (hnn k ω)]
+      exact Set.indicator_le' (hsq k) (fun _ _ ↦ sq_nonneg _) ω
+    · filter_upwards [(tendsto_truncated_bound (fun k ↦ Finset.aestronglyMeasurable_fun_sum _
+        fun j _ ↦ ((hMm (u k (j + 1))).sub (hMm (u k j))).pow 2)
+        (fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _) hQ
+        (((hM.integrable T).sub (hM.integrable S)).norm.add (integrable_const (c : ℝ)))
+        (K := (c : ℝ) ^ 2 + 2 * c) (by positivity) (2 * c)).eventually_lt_const hε] with k hk
+      have h := (hM.comp (hu k)).setIntegral_sq_sub_le (Nat.cast_nonneg c) (n k)
       simp only [hu₀, hun] at h
-      exact h
+      rw [integral_indicator₀ (hAm k)]
+      exact h.trans_lt hk
   filter_upwards [hQ, hb, ae_all_iff.2 hzero] with ω hQω hbω hω
   obtain ⟨C, hC⟩ := hbω
   obtain ⟨c, hc⟩ := exists_nat_ge (|C| + 1)
@@ -354,7 +338,7 @@ private theorem ae_eq_of_ae_tendsto_sum_sq {M : ι → Ω → ℝ} (hM : Marting
     simp only [W]
     nlinarith [abs_nonneg C]
   have h := hω c
-  rw [liminf_congr (hmem.mono fun k hk ↦ Set.indicator_of_mem hk _), liminf_const,
+  rw [liminf_congr (hmem.mono fun k hk ↦ by rw [Set.indicator_of_mem hk]), liminf_const,
     ENNReal.ofReal_eq_zero] at h
   exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (h.antisymm (sq_nonneg _)))
 

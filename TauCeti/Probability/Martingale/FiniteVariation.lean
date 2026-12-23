@@ -13,6 +13,7 @@ import TauCeti.Analysis.QuadraticSums.DenseGrid
 import TauCeti.Probability.Martingale.ZeroQuadraticVariation
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Topology.Order.DenseGrid
 
 /-!
 # Local martingales of finite variation without jumps are constant
@@ -34,8 +35,9 @@ variation.
 The jump of a càdlàg path at a time `b` is the difference between its value at `b` and its left
 limit there, or its value at `a` if `b` covers `a` (`a ⋖ b`). Hence a path has no jumps if and only
 if it is continuous and `f a = f b` whenever `a ⋖ b`, and these are the two hypotheses of the
-theorems. The second one holds trivially on a densely ordered index such as `ℝ≥0`, by `not_covBy`.
-It cannot be omitted: on `ℕ` every path is continuous and of finite variation on bounded intervals.
+theorems. The second one holds trivially on a densely ordered index such as `ℝ≥0`, by
+`not_covBy_of_denselyOrdered`. It cannot be omitted: on `ℕ` every path is continuous and of finite
+variation on bounded intervals.
 
 ## Proof
 
@@ -87,51 +89,6 @@ theorem ae_eq_of_boundedVariationOn {M : ι → Ω → E} (hM : Martingale M ℱ
 
 end MeasureTheory.Martingale
 
-section StopIndicator
-
-variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [Zero E] {X : ι → Ω → E} {ω : Ω}
-
-/-- A path of `stopIndicator τ X` is zero, or the path of `X`, or the path of `X` stopped at a
-time. -/
-private theorem stopIndicator_path_cases (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω) :
-    (stopIndicator τ X · ω) = (fun _ ↦ 0) ∨ (stopIndicator τ X · ω) = (X · ω) ∨
-      ∃ s, (stopIndicator τ X · ω) = fun t ↦ X (min t s) ω := by
-  by_cases h : ⊥ < τ ω
-  · right
-    cases hτ : τ ω with
-    | top => exact .inl <| funext fun t ↦ stopIndicator_apply_of_lt (hτ ▸ WithTop.coe_lt_top t)
-    | coe s =>
-      refine .inr ⟨s, funext fun t ↦ ?_⟩
-      simp only [stopIndicator_apply, ite_eq_left h]
-      rw [hτ, ← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
-  · exact .inl <| funext fun t ↦ stopIndicator_apply_of_eq_bot (not_bot_lt_iff.1 h)
-
-/-- If the path of `X` has equal values at the ends of every gap, then so does the path of
-`stopIndicator τ X`. -/
-private theorem stopIndicator_eq_of_covBy (h : ∀ a b, a ⋖ b → X a ω = X b ω) (τ : Ω → WithTop ι)
-    {a b : ι} (hab : a ⋖ b) : stopIndicator τ X a ω = stopIndicator τ X b ω := by
-  rcases stopIndicator_path_cases τ X ω with hs | hs | ⟨s, hs⟩
-  · exact (congrFun hs a).trans (congrFun hs b).symm
-  · exact (congrFun hs a).trans ((h a b hab).trans (congrFun hs b).symm)
-  · refine (congrFun hs a).trans (Eq.trans ?_ (congrFun hs b).symm)
-    rcases lt_or_ge a s with has | hsa
-    · simp only [min_eq_left has.le, min_eq_left (hab.ge_of_gt has), h a b hab]
-    · simp only [min_eq_right hsa, min_eq_right (hsa.trans hab.le)]
-
-/-- If the path of `X` has bounded variation on `[⊥, t]`, then so does the path of
-`stopIndicator τ X`. -/
-private theorem boundedVariationOn_stopIndicator [PseudoEMetricSpace E] {t : ι}
-    (h : BoundedVariationOn (X · ω) (Icc ⊥ t)) (τ : Ω → WithTop ι) :
-    BoundedVariationOn (stopIndicator τ X · ω) (Icc ⊥ t) := by
-  rcases stopIndicator_path_cases τ X ω with hs | hs | ⟨s, hs⟩ <;> rw [hs]
-  · exact (eVariationOn.constant_on (subsingleton_singleton.anti
-      (image_subset_iff.2 fun _ _ ↦ rfl))).trans_ne ENNReal.zero_ne_top
-  · exact h
-  · exact ne_top_of_le_ne_top h (eVariationOn.comp_le_of_monotoneOn (X · ω) (min · s)
-      (fun _ _ _ _ hab ↦ min_le_min_right s hab) fun _ ha ↦ ⟨bot_le, (min_le_left _ _).trans ha.2⟩)
-
-end StopIndicator
-
 variable [OrderBot ι] {X : ι → Ω → E}
 
 /-- **A local martingale of finite variation without jumps is constant in time**: it is
@@ -152,8 +109,8 @@ theorem ProbabilityTheory.Locally.indist_initial_of_boundedVariationOn
     (hX.stopIndicator_localSeq n).ae_eq_of_boundedVariationOn bot_le
       ((isStable_iff_stopIndicator.1 (ℱ.isStable_ae_continuous P) X hc _
         (hX.isLocalizingSequence_localSeq.isStoppingTime n)).mono fun _ h ↦ h.continuousOn)
-      (hgap.mono fun ω h a _ b _ hab ↦ stopIndicator_eq_of_covBy h _ hab)
-      ((hv t).mono fun ω h ↦ boundedVariationOn_stopIndicator h _)
+      (hgap.mono fun ω h a _ b _ hab ↦ stopIndicator_eq_of_covBy hab (h a b hab) _)
+      ((hv t).mono fun ω h ↦ h.stopIndicator (Icc_bot (a := t) ▸ IsLowerSet.Iic t) _)
   filter_upwards [ae_all_iff.2 hstage, hX.ae_tendsto_stopIndicator_localSeq t,
     hX.ae_tendsto_stopIndicator_localSeq ⊥] with ω h ht h₀
   exact tendsto_nhds_unique ht (h₀.congr fun n ↦ (h n).symm)
