@@ -16,61 +16,28 @@ import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
 
 Iskovskikh's surface is the smooth proper model of the affine surface
 `y² + z² = (3 - x²)(x² - 2)` over `ℚ`. Its points have local points everywhere but no rational
-point. This file computes the local values of the Hilbert symbol `(-1, 3 - x²)` at the points of
-the affine equation: the value is `1` over `ℝ` and over `ℚ_p` for odd `p`, and `-1` over `ℚ_2`.
-Hilbert's product formula then shows that the equation has no solution in `ℚ`.
+point. This file computes the local values of the Hilbert symbol `(-1, 3 - x²)` at the solutions
+of the affine equation with `3 - x² ≠ 0`: the value is `1` over `ℝ` and over `ℚ_p` for odd `p`,
+and `-1` over `ℚ_2`. Hilbert's product formula then shows that the equation has no solution in
+`ℚ`.
 
 ## Main results
 
-* `TauCeti.hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one`: if `(a, b c) = 1`, then
-  `(a, b) = (a, c)`, over every field.
+The local results take a unit `c` with value `3 - x²`, so they apply to the solutions with
+`3 - x² ≠ 0`.
+
 * `TauCeti.hilbertSymbol_neg_one_three_sub_sq_real`: `(-1, 3 - x²) = 1` over `ℝ`.
 * `TauCeti.hilbertSymbol_neg_one_three_sub_sq_of_ne_two`: `(-1, 3 - x²) = 1` over `ℚ_p` for an
   odd prime `p`.
 * `TauCeti.hilbertSymbol_neg_one_three_sub_sq_padicTwo`: `(-1, 3 - x²) = -1` over `ℚ_2`.
-* `TauCeti.sq_add_sq_ne_three_sub_sq_mul_sq_sub_two`: `y² + z² = (3 - x²)(x² - 2)` has no
-  solution in `ℚ`.
+* `Rat.sq_add_sq_ne_three_sub_sq_mul_sq_sub_two`: `y² + z² = (3 - x²)(x² - 2)` has no solution
+  in `ℚ`.
 -/
 
 public section
 
 namespace TauCeti
 
-section Field
-
-variable {K : Type*} [Field K]
-
-/-- If the Hilbert symbol `(a, b c)` is `1`, then the Hilbert symbols `(a, b)` and `(a, c)` are
-equal. -/
-theorem hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one {a b c : Kˣ}
-    (h : hilbertSymbol a (b * c) = 1) : hilbertSymbol a b = hilbertSymbol a c := by
-  have key : ∀ {b c : Kˣ}, hilbertSymbol a (b * c) = 1 → hilbertSymbol a b = 1 →
-      hilbertSymbol a c = 1 := by
-    intro b c hbc hb
-    rw [hilbertSymbol_eq_one_iff_exists_unit_norm_eq] at hbc hb ⊢
-    obtain ⟨u, hu⟩ := hbc
-    obtain ⟨v, hv⟩ := hb
-    refine ⟨v⁻¹ * u, ?_⟩
-    have hvb : ((v⁻¹ : (QuadraticAlgebra K (a : K) 0)ˣ) : QuadraticAlgebra K (a : K) 0).norm *
-        b = 1 := by
-      rw [← hv, ← map_mul, Units.inv_mul, map_one]
-    rw [Units.val_mul, map_mul, hu, Units.val_mul]
-    linear_combination (c : K) * hvb
-  rcases Int.units_eq_one_or (hilbertSymbol a b) with hb | hb
-  · rw [hb, key h hb]
-  rcases Int.units_eq_one_or (hilbertSymbol a c) with hc | hc
-  · rw [mul_comm] at h
-    exact absurd (key h hc) (by simp [hb])
-  · rw [hb, hc]
-
-/-- If the product `a b` of two units is a sum of two squares `y² + z²`, then the Hilbert symbols
-`(-1, a)` and `(-1, b)` are equal. -/
-theorem hilbertSymbol_neg_one_eq_of_sq_add_sq_eq_mul {a b : Kˣ} {y z : K}
-    (h : y ^ 2 + z ^ 2 = a * b) : hilbertSymbol (-1) a = hilbertSymbol (-1) b :=
-  hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one <| (hilbertSymbol_eq_one_iff _ _).2
-    ⟨y, z, by rw [Units.val_mul, ← h, Units.val_neg, Units.val_one]; ring⟩
-
-end Field
 
 /-- **The real value.** If `x, y, z ∈ ℝ` satisfy `y² + z² = (3 - x²)(x² - 2)` and `c` is a unit
 with value `3 - x²`, then the Hilbert symbol `(-1, c)` over `ℝ` is `1`. -/
@@ -85,18 +52,11 @@ theorem hilbertSymbol_neg_one_three_sub_sq_real {x y z : ℝ} {c : ℝˣ} (hc : 
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- For an odd prime `p`, the Hilbert symbol over `ℚ_p` of `-1` and a unit `d` whose value is a
-unit `v` of `ℤ_p` is `1`. -/
-theorem Padic.hilbertSymbol_neg_one_eq_one_of_isUnit (hp : p ≠ 2) {v : ℤ_[p]} (hv : IsUnit v)
-    {d : ℚ_[p]ˣ} (hd : (d : ℚ_[p]) = v) : hilbertSymbol (-1) d = 1 := by
-  rw [Padic.hilbertSymbol_formula_of_ne_two hp (α := 0) (β := 0) (u := -1) (v := hv.unit)
-    (by simp) (by simp [hd])]
-  simp
 
 /-- If `‖x‖ > 1` in `ℚ_p` and `c` is a unit with value `3 - x²`, then there is `t ∈ ℤ_p`
 divisible by `p` such that `3 t² - 1` is a unit of `ℤ_p`, and a unit `d` with value `3 t² - 1`
 such that the Hilbert symbols `(-1, c)` and `(-1, d)` are equal. -/
-theorem exists_dvd_and_hilbertSymbol_neg_one_eq_of_one_lt_norm {x : ℚ_[p]} {c : ℚ_[p]ˣ}
+private theorem exists_dvd_and_hilbertSymbol_neg_one_eq_of_one_lt_norm {x : ℚ_[p]} {c : ℚ_[p]ˣ}
     (hx : 1 < ‖x‖) (hc : (c : ℚ_[p]) = 3 - x ^ 2) :
     ∃ t : ℤ_[p], (p : ℤ_[p]) ∣ t ∧ IsUnit (3 * t ^ 2 - 1) ∧
       ∃ d : ℚ_[p]ˣ, (d : ℚ_[p]) = 3 * t ^ 2 - 1 ∧ hilbertSymbol (-1) c = hilbertSymbol (-1) d := by
@@ -142,28 +102,6 @@ theorem hilbertSymbol_neg_one_three_sub_sq_of_ne_two (hp : p ≠ 2) {x y z : ℚ
     rw [hcd]
     exact Padic.hilbertSymbol_neg_one_eq_one_of_isUnit hp hu (by rw [hd]; norm_cast)
 
-/-- In `ℤ_2`, every element `-1 + 4 w` is a unit. -/
-theorem PadicInt.isUnit_neg_one_add_four_mul (w : ℤ_[2]) : IsUnit (-1 + 4 * w) := by
-  rw [(by push_cast; ring : (-1 + 4 * w : ℤ_[2]) = -(1 + (2 : ℕ) * (2 * -w)))]
-  exact (PadicInt.isUnit_one_add_of_dvd (dvd_mul_right _ _)).neg
-
-/-- Over `ℚ_2`, the Hilbert symbol of `-1` and a unit `d` with value `-1 + 4 w` for some
-`w ∈ ℤ_2` is `-1`. -/
-theorem hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul {w : ℤ_[2]} {d : ℚ_[2]ˣ}
-    (hd : (d : ℚ_[2]) = ((-1 + 4 * w : ℤ_[2]) : ℚ_[2])) : hilbertSymbol (-1) d = -1 := by
-  have hu := PadicInt.isUnit_neg_one_add_four_mul w
-  have he : serreEps (-1) = 1 := by
-    rw [serreEps_eq_one_iff, Units.val_neg, Units.val_one, map_neg, map_one]
-    decide
-  have hev : serreEps hu.unit = 1 := by
-    rw [serreEps_eq_one_iff, IsUnit.unit_spec]
-    simp only [map_add, map_neg, map_one, map_mul, map_ofNat]
-    generalize PadicInt.toZModPow 3 w = r
-    revert r
-    decide
-  rw [hilbertSymbol_padicTwo (α := 0) (β := 0) (u := -1) (v := hu.unit) (by simp)
-    (by simp [hd]), he, hev]
-  simp
 
 /-- **The value at `2`.** If `x, y, z ∈ ℚ_2` satisfy `y² + z² = (3 - x²)(x² - 2)` and `c` is a
 unit with value `3 - x²`, then the Hilbert symbol `(-1, c)` over `ℚ_2` is `-1`. -/
@@ -197,23 +135,21 @@ theorem hilbertSymbol_neg_one_three_sub_sq_padicTwo {x y z : ℚ_[2]} {c : ℚ_[
 
 /-- **No rational point.** The equation `y² + z² = (3 - x²)(x² - 2)` has no solution
 `x, y, z ∈ ℚ`. -/
-theorem sq_add_sq_ne_three_sub_sq_mul_sq_sub_two (x y z : ℚ) :
+theorem _root_.Rat.sq_add_sq_ne_three_sub_sq_mul_sq_sub_two (x y z : ℚ) :
     y ^ 2 + z ^ 2 ≠ (3 - x ^ 2) * (x ^ 2 - 2) := by
   intro h
   have hx : (3 : ℚ) - x ^ 2 ≠ 0 := fun h0 ↦ by
     have h3 : IsSquare (3 : ℚ) := ⟨x, by linear_combination h0⟩
     norm_num at h3
   have hf := finprod_hilbertSymbol_padic_mul_hilbertSymbol_real_eq_one (-1) (Units.mk0 _ hx)
+  simp only [RingHom.toMonoidHom_eq_coe, Units.map_neg_one] at hf
   rw [finprod_eq_single _ ⟨2, Nat.prime_two⟩ fun ℓ hℓ ↦ ?_] at hf
-  · rw [(Units.ext (by simp) : Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom (-1) = -1),
-      hilbertSymbol_neg_one_three_sub_sq_padicTwo (x := x) (y := y) (z := z) (by simp)
+  · rw [hilbertSymbol_neg_one_three_sub_sq_padicTwo (x := x) (y := y) (z := z) (by simp)
         (by exact_mod_cast congrArg (Rat.cast : ℚ → ℚ_[2]) h),
-      (Units.ext (by simp) : Units.map (algebraMap ℚ ℝ).toMonoidHom (-1) = -1),
       hilbertSymbol_neg_one_three_sub_sq_real (x := x) (y := y) (z := z) (by simp)
         (by exact_mod_cast congrArg (Rat.cast : ℚ → ℝ) h)] at hf
     simp at hf
   · have hℓ2 : (ℓ : ℕ) ≠ 2 := fun h2 ↦ hℓ (Subtype.ext h2)
-    rw [(Units.ext (by simp) : Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom (-1) = -1)]
     exact hilbertSymbol_neg_one_three_sub_sq_of_ne_two hℓ2 (x := x) (y := y) (z := z) (by simp)
       (by exact_mod_cast congrArg (Rat.cast : ℚ → ℚ_[ℓ]) h)
 
