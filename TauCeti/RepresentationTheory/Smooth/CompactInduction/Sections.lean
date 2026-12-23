@@ -134,6 +134,7 @@ def coindSections (σ : Representation A H V) (Z : Set (G ⧸ H)) :
 
 variable {σ : Representation A H V} {Z : Set (G ⧸ H)} {s : H.invCosetPreimage Z → V}
 
+@[simp]
 theorem mem_coindSections_iff : s ∈ σ.coindSections Z ↔ IsLocallyConstant s ∧
     ∀ (h : H) (x y : H.invCosetPreimage Z), (y : G) = h * x → s y = σ h (s x) :=
   .rfl
@@ -189,6 +190,7 @@ def compactCoindSections (σ : Representation A H V) (Z : Set (G ⧸ H)) :
     exact ⟨hcs, hs.2.of_isClosed_subset (isClosed_sectionSupport hcs)
       (image_mono (support_const_smul_subset c s))⟩
 
+@[simp]
 theorem mem_compactCoindSections_iff :
     s ∈ σ.compactCoindSections Z ↔ s ∈ σ.coindSections Z ∧ IsCompact (sectionSupport s) :=
   .rfl
@@ -401,6 +403,7 @@ theorem mem_compactInductionIn_iff {f : σ.compactInduction.toSubmodule} :
     f ∈ σ.compactInductionIn W ↔ ∀ x : G, x ∉ H.invCosetPreimage W → f.val.val x = 0 :=
   .rfl
 
+@[simp]
 theorem mem_compactInductionIn_iff_coindSupport_subset {f : σ.compactInduction.toSubmodule} :
     f ∈ σ.compactInductionIn W ↔ coindSupport f.val ⊆ W := by
   rw [mem_compactInductionIn_iff, coindSupport_def, image_subset_iff]
@@ -631,6 +634,20 @@ theorem compactCoindSectionsRep_apply (σ : Representation A H V) (Z : SubMulAct
       s.val ⟨x * q, (Subgroup.mul_mem_invCosetPreimage_right_iff Z).2 x.property⟩ :=
   (rfl)
 
+/-- For any topological group `G`, the compactly supported sections over any `Q`-stable subset of
+`G ⧸ H` form a smooth representation of `Q`. -/
+instance isSmooth_compactCoindSectionsRep {σ : Representation A H V}
+    (Z : SubMulAction Q (G ⧸ H)) : IsSmooth (σ.compactCoindSectionsRep Z) where
+  isOpen_stabilizer s := by
+    obtain ⟨K, hK1, hK⟩ := exists_mem_nhds_one_forall_eq_of_isCompact s.property.1.1
+      s.property.1.2 (by
+        simpa only [Subtype.isCompact_iff, sectionSupport_def, image_image] using s.property.2)
+    refine Subgroup.isOpen_of_mem_nhds _ (g := 1) <| Filter.mem_of_superset
+      (continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using hK1)) fun q hq ↦
+        mem_stabilizer.2 <| Subtype.ext <| funext fun x ↦ ?_
+    rw [compactCoindSectionsRep_apply]
+    exact hK _ _ (by simpa using hq)
+
 /-- **Restriction to the closed complement of a `Q`-stable open subset `Y`**, as a map of
 representations of `Q` from `c-Ind_H^G σ` to the compactly supported sections over `Yᶜ`. -/
 def compactInductionRestrictCompl (σ : Representation A H V) (Y : SubMulAction Q (G ⧸ H))
@@ -761,22 +778,6 @@ theorem compactInductionRestrictCompl_surjective :
   obtain ⟨f, hf⟩ := compactInductionRestrict_surjective hY isOpen_univ
     ((SubMulAction.coe_compl Y).trans (compl_eq_univ_sdiff _)) s
   exact ⟨f.val, hf⟩
-
-/-- The compactly supported sections over any `Q`-stable subset of `G ⧸ H` form a smooth
-representation of `Q`: such a section is the restriction of a vector of compact induction, and an
-element of `Q` that fixes the vector fixes the section. -/
-instance isSmooth_compactCoindSectionsRep (Z : SubMulAction Q (G ⧸ H)) :
-    IsSmooth (σ.compactCoindSectionsRep Z) where
-  isOpen_stabilizer s := by
-    obtain ⟨f, hf, -, hfs⟩ := exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections
-      isOpen_univ (subset_univ _) s.property
-    refine Subgroup.isOpen_mono (H₁ := ((σ.coind H.subtype).stabilizer f).subgroupOf Q)
-      (fun q hq ↦ mem_stabilizer.2 <| Subtype.ext <| funext fun x ↦ ?_)
-      ((mem_smoothVectors_iff.1 (mem_compactInduction_iff.1 hf).1).preimage continuous_subtypeVal)
-    rw [compactCoindSectionsRep_apply, ← hfs, ← hfs]
-    have h := congrArg (fun v : σ.coindV H.subtype ↦ v.val x)
-      (mem_stabilizer.1 (Subgroup.mem_subgroupOf.1 hq))
-    simpa only [coe_coind_apply] using h
 
 variable (σ Q) in
 /-- **Compact induction is the space of compactly supported sections over `G ⧸ H`**, as a

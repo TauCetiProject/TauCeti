@@ -19,7 +19,8 @@ consisting of smooth vectors with compact support modulo the inducing subgroup. 
 coset space `G ⧸ H` via `g ↦ g⁻¹H`. Functions satisfy left covariance and `G` acts by translation.
 For a topological group `G`, a covariant function with compact support modulo `H` lies in compact
 induction as soon as it is locally constant
-(`Representation.mem_compactInduction_iff_isLocallyConstant`).
+(`Representation.mem_compactInduction_iff_isLocallyConstant`), because such a function is uniformly
+locally constant (`Representation.exists_mem_nhds_one_forall_eq_of_isCompact`).
 `Representation.compactInduction_eq_smoothVectors` gives equality with smooth coinduction when
 the coset space is compact. `Representation.IntertwiningMap.compactInductionLift` uses
 `Representation.IntertwiningMap.coindSummand` to extend intertwiners from an open subgroup.
@@ -119,47 +120,70 @@ section LocallyConstant
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {H : Subgroup G}
   {σ : Representation A H V}
 
+/-- **Uniform local constancy.** Let `s` be a locally constant function on the preimage of a subset
+`Z` of `G ⧸ H` under `g ↦ g⁻¹ H`, with `s (h g) = σ(h) s(g)` and with compact support modulo `H`.
+Then `s x = s y` whenever `x⁻¹ y` lies in some neighbourhood of `1` that does not depend on `x`
+and `y`. -/
+theorem exists_mem_nhds_one_forall_eq_of_isCompact {Z : Set (G ⧸ H)}
+    {s : H.invCosetPreimage Z → V} (hs : IsLocallyConstant s)
+    (hσ : ∀ (h : H) (x y : H.invCosetPreimage Z), (y : G) = h * x → s y = σ h (s x))
+    (hc : IsCompact ((fun x : H.invCosetPreimage Z ↦ (((x : G)⁻¹ : G) : G ⧸ H)) '' support s)) :
+    ∃ K ∈ 𝓝 (1 : G), ∀ x y : H.invCosetPreimage Z, (x : G)⁻¹ * y ∈ K → s y = s x := by
+  -- Near each point of the support, hence near the whole support, one neighbourhood suffices.
+  obtain ⟨K, hK1, hK⟩ : ∃ K ∈ 𝓝 (1 : G), ∀ x y : H.invCosetPreimage Z,
+      (((x : G)⁻¹ : G) : G ⧸ H) ∈
+        (fun x : H.invCosetPreimage Z ↦ (((x : G)⁻¹ : G) : G ⧸ H)) '' support s →
+      (x : G)⁻¹ * y ∈ K → s y = s x := by
+    refine hc.induction_on (p := fun S ↦ ∃ K ∈ 𝓝 (1 : G), ∀ x y : H.invCosetPreimage Z,
+      (((x : G)⁻¹ : G) : G ⧸ H) ∈ S → (x : G)⁻¹ * y ∈ K → s y = s x)
+      ⟨univ, Filter.univ_mem, by simp⟩
+      (fun S T hST ⟨K, hK1, hK⟩ ↦ ⟨K, hK1, fun x y hx ↦ hK x y (hST hx)⟩)
+      (fun S T ⟨K, hK1, hK⟩ ⟨L, hL1, hL⟩ ↦ ⟨K ∩ L, Filter.inter_mem hK1 hL1,
+        fun x y hx hxy ↦ hx.elim (hK x y · hxy.1) (hL x y · hxy.2)⟩) ?_
+    rintro _ ⟨x, -, rfl⟩
+    obtain ⟨N, hN, hNs⟩ := isOpen_induced_iff.1 (hs.isOpen_fiber (s x))
+    have hNs' (y : H.invCosetPreimage Z) : (y : G) ∈ N ↔ s y = s x := Set.ext_iff.1 hNs y
+    obtain ⟨K, hKo, hK1, hK⟩ := exists_open_nhds_one_mul_subset
+      ((hN.preimage (continuous_const_mul (x : G))).mem_nhds
+        (by simpa using (hNs' x).2 rfl : (1 : G) ∈ ((x : G) * ·) ⁻¹' N))
+    refine ⟨_, mem_nhdsWithin_of_mem_nhds
+      ((QuotientGroup.isOpenQuotientMap_mk_inv.isOpenMap _
+        (isOpenMap_mul_left (x : G) _ hKo)).mem_nhds ⟨x, ⟨1, hK1, mul_one _⟩, rfl⟩), K,
+      hKo.mem_nhds hK1, ?_⟩
+    rintro y z ⟨_, ⟨k, hk, rfl⟩, hy⟩ hyz
+    -- `y` lies in `H x k` with `k ∈ K`, so `s` is `σ(h) s(x)` at every point of `y K`.
+    have hh : (y : G) * (x * k)⁻¹ ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hy.symm
+    have key (w : H.invCosetPreimage Z) (hw : (y : G)⁻¹ * w ∈ K) : s w = σ ⟨_, hh⟩ (s x) := by
+      have hw' : (w : G) = (⟨_, hh⟩ : H) * (x * (k * ((y : G)⁻¹ * w))) := by simp [mul_assoc]
+      have hwZ : (x : G) * (k * ((y : G)⁻¹ * w)) ∈ H.invCosetPreimage Z :=
+        (H.mul_mem_invCosetPreimage_left_iff ⟨_, hh⟩).1 (hw' ▸ w.property)
+      rw [hσ _ ⟨_, hwZ⟩ w hw', (hNs' ⟨_, hwZ⟩).1 (hK (mul_mem_mul hk hw))]
+    rw [key z hyz, key y (by simpa using hK1)]
+  refine ⟨K ∩ (·⁻¹) ⁻¹' K, Filter.inter_mem hK1
+    (continuous_inv.continuousAt.preimage_mem_nhds (by simpa using hK1)), fun x y hxy ↦ ?_⟩
+  by_cases hx : s x = 0
+  · by_cases hy : s y = 0
+    · rw [hx, hy]
+    · exact (hK y x ⟨y, hy, rfl⟩ (by simpa using hxy.2)).symm
+  · exact hK x y ⟨x, hx, rfl⟩ hxy.1
+
 /-- A locally constant covariant function with compact support modulo `H` is smooth. -/
 private theorem mem_smoothVectors_of_isLocallyConstant {f : σ.coindV H.subtype}
     (hf : IsLocallyConstant f.val) (hc : IsCompact (coindSupport f)) :
     f ∈ (σ.coind H.subtype).smoothVectors := by
-  -- Near each point of the support, hence near the whole support, `f` is invariant under right
-  -- translation by one neighbourhood of `1`.
-  obtain ⟨K, hK1, hK⟩ : ∃ K ∈ 𝓝 (1 : G), ∀ x : G, ((x⁻¹ : G) : G ⧸ H) ∈ coindSupport f →
-      ∀ k ∈ K, f.val (x * k) = f.val x := by
-    refine hc.induction_on (p := fun S ↦ ∃ K ∈ 𝓝 (1 : G), ∀ x : G,
-      ((x⁻¹ : G) : G ⧸ H) ∈ S → ∀ k ∈ K, f.val (x * k) = f.val x) ⟨univ, Filter.univ_mem, by simp⟩
-      (fun S T hST ⟨K, hK1, hK⟩ ↦ ⟨K, hK1, fun x hx ↦ hK x (hST hx)⟩)
-      (fun S T ⟨K, hK1, hK⟩ ⟨L, hL1, hL⟩ ↦ ⟨K ∩ L, Filter.inter_mem hK1 hL1,
-        fun x hx k hk ↦ hx.elim (hK x · k hk.1) (hL x · k hk.2)⟩)
-      fun q _ ↦ ?_
-    obtain ⟨x, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective q
-    obtain ⟨K, hKo, hK1, hK⟩ := exists_open_nhds_one_mul_subset
-      (((hf.isOpen_fiber (f.val x)).preimage (continuous_const_mul x)).mem_nhds
-        (by simp : (1 : G) ∈ (x * ·) ⁻¹' {y | f.val y = f.val x}))
-    refine ⟨_, mem_nhdsWithin_of_mem_nhds
-      ((QuotientGroup.isOpenQuotientMap_mk_inv.isOpenMap _
-        (isOpenMap_mul_left x _ hKo)).mem_nhds ⟨x, ⟨1, hK1, mul_one x⟩, rfl⟩), K,
-      hKo.mem_nhds hK1, ?_⟩
-    rintro y ⟨_, ⟨k', hk', rfl⟩, hy⟩ k hk
-    -- `y` lies in `H x k'` with `k' ∈ K`.
-    have hh : y * (x * k')⁻¹ ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hy.symm
-    have hy' (z : G) : f.val (y * z) = σ ⟨_, hh⟩ (f.val (x * (k' * z))) := by
-      rw [← f.property ⟨_, hh⟩]
-      simp [mul_assoc]
-    have h₁ : f.val (x * (k' * k)) = f.val x := hK (mul_mem_mul hk' hk)
-    have h₂ : f.val (x * (k' * 1)) = f.val x := hK (mul_mem_mul hk' hK1)
-    rw [hy', h₁, ← h₂, ← hy', mul_one]
+  have hZ (x : G) : x ∈ H.invCosetPreimage univ := by simp
+  obtain ⟨K, hK1, hK⟩ := exists_mem_nhds_one_forall_eq_of_isCompact (σ := σ) (Z := univ)
+    (s := fun x ↦ f.val x) (hf.comp_continuous continuous_subtypeVal)
+    (fun h x y hxy ↦ (congrArg f.val hxy).trans (f.property h x)) <| by
+      convert hc using 1
+      rw [coindSupport_def]
+      ext q
+      exact ⟨fun ⟨x, hx, hq⟩ ↦ ⟨x, hx, hq⟩, fun ⟨x, hx, hq⟩ ↦ ⟨⟨x, hZ x⟩, hx, hq⟩⟩
   refine mem_smoothVectors_iff.2 (Subgroup.isOpen_of_mem_nhds _ (g := 1) <|
-    Filter.mem_of_superset (Filter.inter_mem hK1 (inv_mem_nhds_one G hK1)) fun k hk ↦
+    Filter.mem_of_superset hK1 fun k hk ↦
       mem_stabilizer.2 <| Subtype.ext <| funext fun x ↦ ?_)
   rw [coe_coind_apply]
-  by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ coindSupport f
-  · exact hK x hx k hk.1
-  by_cases hxk : (((x * k)⁻¹ : G) : G ⧸ H) ∈ coindSupport f
-  · simpa using (hK (x * k) hxk k⁻¹ hk.2).symm
-  · rw [coindSupport_mk_inv_mem_iff, not_not] at hx hxk
-    rw [hx, hxk]
+  exact hK ⟨x, hZ x⟩ ⟨x * k, hZ _⟩ (by simpa using hk)
 
 /-- **Compact induction consists of the locally constant covariant functions with compact support
 modulo `H`**: such a function is automatically fixed by an open subgroup of the topological
