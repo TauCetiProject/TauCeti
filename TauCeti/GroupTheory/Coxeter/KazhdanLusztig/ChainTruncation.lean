@@ -129,7 +129,9 @@ theorem pPolynomial_sub_reflect_eq_sum_strictChains (u v : W) :
     by_cases huv : cs.BruhatLE u v
     swap
     · rw [cs.pPolynomial_eq_zero_of_not_bruhatLE huv, reflect_zero, sub_zero,
-        TauCeti.sum_range_strictChains_succ_eq_zero (by rwa [cs.bruhatPartialOrder_le])]
+        TauCeti.sum_range_strictChains_succ_eq_zero (by
+          intro h
+          exact huv (by simpa only [cs.bruhatPartialOrder_le] using h.le))]
     obtain rfl | hne := eq_or_ne u v
     · subst hd
       simp
@@ -187,6 +189,8 @@ theorem pPolynomial_eq_sum_strictChains_modByMonic {u v : W} (hne : u ≠ v) :
   · rw [← sum_sum_neg_one_pow_mul_modByMonic, ← cs.pPolynomial_sub_reflect_eq_sum_strictChains,
       sub_reflect_modByMonic_X_pow_half (cs.two_mul_natDegree_pPolynomial_lt huv hne)]
   · rw [cs.pPolynomial_eq_zero_of_not_bruhatLE huv,
-      TauCeti.sum_range_strictChains_succ_eq_zero (by rwa [cs.bruhatPartialOrder_le])]
+      TauCeti.sum_range_strictChains_succ_eq_zero (by
+        intro h
+        exact huv (by simpa only [cs.bruhatPartialOrder_le] using h.le))]
 
 end CoxeterSystem

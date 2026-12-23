@@ -203,11 +203,12 @@ theorem sum_range_strictChains_succ_eq {M : Type*} [AddCommMonoid M] {ρ : α �
   rw [mem_range]
   omega
 
-/-- A sum over the strict chains between incomparable endpoints vanishes. -/
+/-- A sum over positive-length strict chains vanishes when the lower endpoint is not strictly
+less than the upper endpoint. -/
 theorem sum_range_strictChains_succ_eq_zero {M : Type*} [AddCommMonoid M] {a b : α}
-    (hab : ¬a ≤ b) (N : ℕ) (f : ℕ → List α → M) :
-    ∑ m ∈ range N, ∑ l ∈ strictChains a b (m + 1), f m l = 0 :=
-  sum_eq_zero fun _ _ => sum_eq_zero fun _ hl => absurd (le_of_mem_strictChains hl) hab
+    (hab : ¬a < b) (N : ℕ) (f : ℕ → List α → M) :
+    ∑ m ∈ range N, ∑ l ∈ strictChains a b (m + 1), f m l = 0 := by
+  simp [strictChains_succ, Finset.Ioc_eq_empty hab]
 
 /-- Prepending a first step multiplies the product along a strict chain by that step. -/
 theorem prod_zipWith_cons_of_mem_strictChains {R : Type*} [Monoid R] (f : α → α → R)
