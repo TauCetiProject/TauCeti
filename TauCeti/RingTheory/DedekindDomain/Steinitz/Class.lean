@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Prod.FiberProduct
 import TauCeti.RingTheory.DedekindDomain.Steinitz.Basic
 import TauCeti.RingTheory.Ideal.Norm.FittingIdeal
+import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
 # The Steinitz class of a finite projective module over a Dedekind domain
@@ -323,12 +324,9 @@ private theorem steinitzClass_ideal_of_isPrime (P : (Ideal S)⁰) [hP : (P : Ide
   obtain ⟨P, hP0⟩ := P
   have hP0' : P ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp hP0
   have : P.IsMaximal := hP.isMaximal hP0'
-  let := Ideal.Quotient.field (P.under R)
-  have : Module.Finite (R ⧸ P.under R) (S ⧸ P) := .of_restrictScalars_finite R _ _
   let n := P.inertiaDeg R
-  let e : (S ⧸ P) ≃ₗ[R] (Fin n → R ⧸ P.under R) :=
-    (finBasisOfFinrankEq _ _
-      (Ideal.inertiaDeg_eq_of_isMaximal (P.under R) P).symm).equivFun.restrictScalars R
+  obtain ⟨e⟩ : Nonempty ((S ⧸ P) ≃ₗ[R] (Fin n → R ⧸ P.under R)) :=
+    Ideal.nonempty_quotient_linearEquiv_pi_inertiaDeg (P.under R) P
   let p : (Ideal R)⁰ :=
     ⟨P.under R, mem_nonZeroDivisors_of_ne_zero (mt Ideal.eq_bot_of_under_eq_bot hP0')⟩
   have hN : Ideal.relNorm0 R ⟨P, hP0⟩ = p ^ n :=

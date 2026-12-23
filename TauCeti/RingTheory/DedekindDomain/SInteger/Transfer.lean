@@ -23,7 +23,9 @@ it is
 ```
 
 and it commutes with enlarging `S`, because the square of the four rings of integers is a pushout
-(`IsDedekindDomain.isPushout_integer_primesAbove`).
+(`IsDedekindDomain.isPushout_integer_primesAbove`). As for any finite torsion-free extension of
+Dedekind domains, the hypotheses `hfin` and `hproj` that define the transfer follow from finiteness,
+by `RingHom.finite_toModule_algebraMap` and `RingHom.projective_toModule_algebraMap`.
 
 ## Main results
 

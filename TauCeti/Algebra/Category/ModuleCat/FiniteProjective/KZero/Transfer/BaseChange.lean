@@ -72,27 +72,23 @@ theorem map_extendScalars_finiteProjectiveModulesK0Restrict
   let : Module R M.obj := Module.compHom M.obj (algebraMap R S)
   have : IsScalarTower R S M.obj := .of_algebraMap_smul fun _ _ ↦ rfl
   let P := ((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M
-  -- `P` is `M` with scalars restricted to `R`
-  let eP : P.obj ≅ ModuleCat.of R M.obj :=
-    (finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M).toModuleIso
   -- `R' ⊗[R] M`, and `S' ⊗[S] M` with scalars restricted to `R'`
-  let e₁ : ((algebraMap R R').finiteProjectiveModulesExtendScalars.obj P).obj ≅
-      ModuleCat.of R' (R' ⊗[R] M.obj) :=
-    (algebraMap R R').finiteProjectiveModulesExtendScalarsCompιIso.app P ≪≫
-      (BalancedExtension.extendScalarsIso (algebraMap R R')).app P.obj ≪≫
-      (ModuleCat.extendScalars (algebraMap R R')).mapIso eP ≪≫
-      ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of R M.obj)
-  let e₂ : ((algebraMap S S').finiteProjectiveModulesExtendScalars.obj M).obj ≅
-      ModuleCat.of S' (S' ⊗[S] M.obj) :=
-    (algebraMap S S').finiteProjectiveModulesExtendScalarsCompιIso.app M ≪≫
-      (BalancedExtension.extendScalarsIso (algebraMap S S')).app M.obj ≪≫
-      ModuleCat.extendScalarsAlgebraMapIso M.obj
+  let e₁ : ((algebraMap R R').finiteProjectiveModulesExtendScalars.obj P).obj ≃ₗ[R']
+      R' ⊗[R] M.obj :=
+    (eqToIso ((algebraMap R R').finiteProjectiveModulesExtendScalars_obj_obj P)).toLinearEquiv ≪≫ₗ
+      BalancedExtension.congr (algebraMap R R')
+        (finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M) ≪≫ₗ
+      BalancedExtension.tensorProductEquiv R R' M.obj
+  let e₂ : ((algebraMap S S').finiteProjectiveModulesExtendScalars.obj M).obj ≃ₗ[S']
+      S' ⊗[S] M.obj :=
+    (eqToIso ((algebraMap S S').finiteProjectiveModulesExtendScalars_obj_obj M)).toLinearEquiv ≪≫ₗ
+      BalancedExtension.tensorProductEquiv S S' M.obj
   simp only [AddMonoidHom.comp_apply, SplitK0.map_of,
     (algebraMap R S).finiteProjectiveModulesK0Restrict_of hfin hproj]
   exact ((algebraMap R' S').finiteProjectiveModulesK0Restrict_of_linearEquiv hfin' hproj' _ _
-    ((ModuleCat.restrictScalars (algebraMap R' S')).mapIso e₂ ≪≫
+    ((ModuleCat.restrictScalars (algebraMap R' S')).mapIso e₂.toModuleIso ≪≫
       ModuleCat.restrictScalarsAlgebraMapIso (R := R') (S := S') (S' ⊗[S] M.obj) ≪≫
       (Algebra.IsPushout.cancelBaseChange R R' S S' M.obj).toModuleIso ≪≫
-      e₁.symm).toLinearEquiv).symm
+      e₁.symm.toModuleIso).toLinearEquiv).symm
 
 end RingHom

@@ -27,6 +27,10 @@ the failure of `B` to be free over `A`. In particular the composite `K₀(A) →
 extension and restriction of scalars is `(n, c) ↦ (d n, cᵈ · st_A(B)ⁿ)`, which is multiplication by
 the class `[B]` but in general not multiplication by `d`.
 
+The hypotheses `hfin` and `hproj` that define the transfer always hold here, since `B` is finite and
+flat, hence projective, over `A`: they are `RingHom.finite_toModule_algebraMap A B` and
+`RingHom.projective_toModule_algebraMap A B`.
+
 ## Main results
 
 * `TauCeti.FiniteProjectiveModules.rankSteinitz_finiteProjectiveModulesK0Restrict`: the transfer in
