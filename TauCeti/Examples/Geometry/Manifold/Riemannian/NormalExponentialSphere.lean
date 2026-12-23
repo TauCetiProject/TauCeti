@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Along
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Euclidean
 
 /-!
 # The normal exponential of the unit sphere
@@ -39,16 +38,6 @@ open scoped Manifold
 namespace TauCeti.Manifold
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-
-/-- Along any map `g` into `F`, the exponential map along the unit gradient of `‖x‖²` moves
-radially: `E (q, r) = (1 + r / ‖g q‖) g q`. -/
-theorem riemannianExpAlong_normalize_mgradient_norm_sq {ι : Type*} (g : ι → F) (q : ι) (r : ℝ) :
-    riemannianExpAlong 𝓘(ℝ, F) g
-      (fun q ↦ NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ‖x‖ ^ (2 : ℕ)) (g q))) (q, r) =
-      (1 + r / ‖g q‖) • g q := by
-  rw [riemannianExpAlong_def, riemannianExp_model_space, map_smul,
-    fromTangentSpace_normalize_mgradient_norm_sq_model_space, NormedSpace.normalize]
-  module
 
 /-- The normal exponential of the unit sphere for `f = 1 - ‖x‖²` is `(q, r) ↦ (1 - r) q`. -/
 theorem riemannianExpAlong_one_sub_norm_sq (q : {x : F // 1 - ‖x‖ ^ 2 = 0}) (r : ℝ) :

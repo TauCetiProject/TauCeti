@@ -80,7 +80,8 @@ theorem contMDiff_neg_normalize_mgradient_boundary_scalarRegularSublevel :
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have h := contMDiff_normalize_mgradient_of_forall_eq
     (contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf)
-    (by simpa using hf) hreg (apply_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf)
+    (by simpa using hf) hreg
+    (apply_eq_of_mem_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf)
   simpa only [neg_one_smul] using (contMDiff_const (c := (-1 : ℝ))).smul_totalSpace h
 
 omit [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
@@ -91,7 +92,7 @@ theorem norm_neg_normalize_mgradient_boundary_scalarRegularSublevel
     ‖-NormedSpace.normalize (mgradient J f ((q : {x | f x ≤ a}) : N))‖ = 1 := by
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   rw [norm_neg, hreg.norm_normalize_mgradient
-    (apply_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf q)]
+    (apply_eq_of_mem_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf q)]
 
 omit [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
 /-- The inward unit normal `-grad f / |grad f|` of a regular sublevel `D = {f ≤ a}` is orthogonal to
@@ -106,7 +107,7 @@ theorem neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary_scalarRegular
         (fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦ ((q : {x | f x ≤ a}) : N)) q := by
   let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
   have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-  have hq := apply_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+  have hq := apply_eq_of_mem_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
   exact neg_mem (eventually_normalize_mgradient_mem_orthogonalNormalSpace
     (.of_forall fun p ↦ (hq p).trans (hq q).symm)).self_of_nhds
 

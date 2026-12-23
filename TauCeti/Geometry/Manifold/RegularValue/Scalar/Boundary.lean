@@ -117,7 +117,7 @@ noncomputable def scalarRegularSublevelBoundaryHomeomorph :
     ↥((𝓡∂ (n + 1)).boundary {x | f x ≤ a}) ≃ₜ {x : M // f x = a} := by
   letI := scalarRegularSublevelChartedSpace hf hreg hn
   have hB := boundary_scalarRegularSublevel hreg hn le_rfl hf
-  have h₁ := apply_boundary_scalarRegularSublevel hreg hn le_rfl hf
+  have h₁ := apply_eq_of_mem_boundary_scalarRegularSublevel hreg hn le_rfl hf
   have h₂ (y : {x : M // f x = a}) :
       (⟨y.val, le_of_eq y.property⟩ : {x | f x ≤ a}) ∈ (𝓡∂ (n + 1)).boundary {x | f x ≤ a} := by
     rw [hB]

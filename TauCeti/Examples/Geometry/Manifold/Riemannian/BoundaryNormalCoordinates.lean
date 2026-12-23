@@ -9,10 +9,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.NormalCoordinat
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Ball
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Exterior
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.HalfSpace
-import TauCeti.Examples.Geometry.Manifold.Riemannian.NormalExponentialSphere
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Boundary
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Euclidean
 
 /-!
 # Boundary normal coordinates of a ball, its exterior and a half-space
@@ -32,8 +30,8 @@ the boundary, for three regular domains.
   `TauCeti.boundarySecondFundamentalForm_normSqGe`. The sphere is the same; the sign comes from the
   choice of the side.
 * The half-space `{⟪e, x⟫ ≤ a}` for `e ≠ 0`: `E (q, r) = q - r e / |e|` and `h_r = h`
-  (`TauCeti.fermiCoordinateForm_halfSpace`), so `II = 0`
-  (`TauCeti.boundarySecondFundamentalForm_halfSpace`).
+  (`TauCeti.fermiCoordinateForm_innerSublevel`), so `II = 0`
+  (`TauCeti.boundarySecondFundamentalForm_innerSublevel`).
 -/
 
 public section
@@ -177,37 +175,23 @@ end Sphere
 
 section HalfSpace
 
-variable (e : F)
-
-/-- Along any map `g` into `F`, the exponential map along the field `-e / |e|`, the reversed unit
-gradient of `x ↦ ⟪e, x⟫`, is `E (q, r) = g q - r e / |e|`. For the inclusion of the boundary of the
-half-space `{⟪e, x⟫ ≤ a}` these are its boundary normal coordinates. -/
-theorem riemannianExpAlong_neg_normalize_mgradient_inner_const_left {ι : Type*} (g : ι → F) (q : ι)
-    (r : ℝ) :
-    riemannianExpAlong 𝓘(ℝ, F) g
-      (fun q ↦ -NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ⟪e, x⟫_ℝ) (g q))) (q, r) =
-      g q - r • NormedSpace.normalize e := by
-  rw [riemannianExpAlong_def, riemannianExp_model_space, map_smul, map_neg,
-    fromTangentSpace_normalize, fromTangentSpace_mgradient_inner_const_left_model_space]
-  module
-
-variable {e} (he : e ≠ 0) (a : ℝ) (hn : finrank ℝ F = n + 1)
+variable {e : F} (he : e ≠ 0) (a : ℝ) (hn : finrank ℝ F = n + 1)
 
 /-- **The metric in Fermi coordinates of a half-space** `{⟪e, x⟫ ≤ a}`, for `e ≠ 0`, is
 the induced metric of the boundary hyperplane: `h_r = h` for every `r`. -/
-theorem fermiCoordinateForm_halfSpace
-    (q : letI := halfSpaceChartedSpace he a hn
+theorem fermiCoordinateForm_innerSublevel
+    (q : letI := innerSublevelChartedSpace he a hn
       (𝓡∂ (n + 1)).boundary {x : F | ⟪e, x⟫_ℝ ≤ a}) (r : ℝ)
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := halfSpaceChartedSpace he a hn
-    haveI := isManifold_halfSpace he a hn
-    letI := halfSpaceRiemannianBundle he a hn
+    letI := innerSublevelChartedSpace he a hn
+    haveI := isManifold_innerSublevel he a hn
+    letI := innerSublevelRiemannianBundle he a hn
     fermiCoordinateForm 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, F)
       (fun q : (𝓡∂ (n + 1)).boundary {x : F | ⟪e, x⟫_ℝ ≤ a} ↦
         ((q : {x : F | ⟪e, x⟫_ℝ ≤ a}) : F))
       (fun q ↦ -NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ⟪e, x⟫_ℝ)
         (q : {x : F | ⟪e, x⟫_ℝ ≤ a}))) (q, r) u w = boundaryInducedForm q u w := by
-  let := halfSpaceChartedSpace he a hn
+  let := innerSublevelChartedSpace he a hn
   have h := fermiCoordinateForm_boundary_scalarRegularSublevel_of_eq_smul_add (r := r) (k := 1)
     (b := -(r • NormedSpace.normalize e))
     (contMDiff_inner_const_left e)
@@ -219,18 +203,18 @@ theorem fermiCoordinateForm_halfSpace
 
 /-- The boundary hyperplane of a half-space `{⟪e, x⟫ ≤ a}`, for `e ≠ 0`, has `II = 0`,
 since the metric in boundary normal coordinates does not depend on `r`. -/
-theorem boundarySecondFundamentalForm_halfSpace
-    (q : letI := halfSpaceChartedSpace he a hn
+theorem boundarySecondFundamentalForm_innerSublevel
+    (q : letI := innerSublevelChartedSpace he a hn
       (𝓡∂ (n + 1)).boundary {x : F | ⟪e, x⟫_ℝ ≤ a}) :
-    letI := halfSpaceChartedSpace he a hn
-    haveI := isManifold_halfSpace he a hn
-    letI := halfSpaceRiemannianBundle he a hn
-    haveI := isContMDiffRiemannianBundle_halfSpace he a hn
+    letI := innerSublevelChartedSpace he a hn
+    haveI := isManifold_innerSublevel he a hn
+    letI := innerSublevelRiemannianBundle he a hn
+    haveI := isContMDiffRiemannianBundle_innerSublevel he a hn
     boundarySecondFundamentalForm q = 0 := by
   ext u w
   rw [boundarySecondFundamentalForm_scalarRegularSublevel_eq_neg_half_deriv
       (contMDiff_inner_const_left e) (isRegularValue_inner_const_left he a) hn q u w,
-    funext fun r ↦ fermiCoordinateForm_halfSpace he a hn q r u w, deriv_const, mul_zero]
+    funext fun r ↦ fermiCoordinateForm_innerSublevel he a hn q r u w, deriv_const, mul_zero]
   simp
 
 end HalfSpace

@@ -186,11 +186,11 @@ theorem mfderiv_riemannianExpAlong_inl {p : M × ℝ}
 
 /-- The differential of `E` on `∂_r` is the velocity of the geodesic `r ↦ E (x, r)`. -/
 theorem mfderiv_riemannianExpAlong_inr {x : M} {r : ℝ}
-    (hν : ContMDiff I J.tangent 1 fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N))
+    (hν : ContMDiffAt I J.tangent 1 (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) x)
     (hp : (x, r) ∈ riemannianExpAlongDomain J f ν) :
     mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) (x, r) (0, (1 : ℝ)) =
       curveVelocity J (fun s ↦ riemannianExpAlong J f ν (x, s)) r := by
-  have hE := (contMDiffAt_riemannianExpAlong (m := 1) (hν x) hp).mdifferentiableAt one_ne_zero
+  have hE := (contMDiffAt_riemannianExpAlong (m := 1) hν hp).mdifferentiableAt one_ne_zero
   have hl : HasMFDerivAt 𝓘(ℝ) (I.prod 𝓘(ℝ)) (fun s : ℝ ↦ (x, s)) r
       (ContinuousLinearMap.inr ℝ E ℝ) :=
     (hasMFDerivAt_const x r).prodMk (hasMFDerivAt_id r)
@@ -199,7 +199,7 @@ theorem mfderiv_riemannianExpAlong_inr {x : M} {r : ℝ}
 
 /-- `|dE(∂_r)| = |ν x|`: the geodesic `r ↦ E (x, r)` has constant speed. -/
 theorem norm_mfderiv_riemannianExpAlong_inr {x : M} {r : ℝ}
-    (hν : ContMDiff I J.tangent 1 fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N))
+    (hν : ContMDiffAt I J.tangent 1 (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) x)
     (hp : (x, r) ∈ riemannianExpAlongDomain J f ν) :
     ‖mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) (x, r) (0, (1 : ℝ))‖ = ‖ν x‖ := by
   have h (γ : ℝ → N) (hγ : γ = maximalGeodesic J N (f x) (ν x)) :
@@ -236,7 +236,8 @@ private theorem hasDerivAt_inner_variationField {σ : ℝ → M} (hσ : ContMDif
       (hσ.continuousAt.prodMk continuousAt_const).eventually
         ((isOpen_riemannianExpAlongDomain hν.continuous).mem_nhds hD)
     filter_upwards [hmem, hσ.continuousAt.eventually hnorm] with s hs hs'
-    rw [← hs', ← norm_mfderiv_riemannianExpAlong_inr hν1 hs, mfderiv_riemannianExpAlong_inr hν1 hs]
+    rw [← hs', ← norm_mfderiv_riemannianExpAlong_inr (hν1 (σ s)) hs,
+      mfderiv_riemannianExpAlong_inr (hν1 (σ s)) hs]
   have h1 := (hasDerivAt_norm_sq_curveVelocity hFC).unique
     ((hasDerivAt_const (0 : ℝ) (‖ν (σ 0)‖ ^ 2)).congr_of_eventuallyEq hspeed)
   have hacc : acceleration (leviCivitaConnection J N) (F 0) t = 0 := by
@@ -282,7 +283,7 @@ theorem inner_mfderiv_riemannianExpAlong {x : M} {r : ℝ} (hx : I.IsInteriorPoi
     ordConnected_geodesicInterval.isPreconnected
     (fun t ht ↦ (hconst t ht).differentiableAt.differentiableWithinAt)
     (fun t ht ↦ (hconst t ht).deriv) hr zero_mem_geodesicInterval
-  rw [mfderiv_riemannianExpAlong_inr hν1 hp, ← hV r hr, real_inner_comm]
+  rw [mfderiv_riemannianExpAlong_inr (hν1 (σ 0)) hp, ← hV r hr, real_inner_comm]
   refine h.trans ((real_inner_comm _ _).trans ?_)
   -- At `r = 0` the velocity is `ν x` and the variation field is `df u`.
   have hf : MDifferentiableAt I J f (σ 0) :=

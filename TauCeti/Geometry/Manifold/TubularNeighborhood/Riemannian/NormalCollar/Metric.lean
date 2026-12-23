@@ -146,7 +146,7 @@ theorem inner_mfderiv_riemannianExpAlong_eq_mul_add {p : M × ℝ} (hx : I.IsInt
   have hν' := hν.of_le one_le_two
   have hgauss := inner_mfderiv_riemannianExpAlong_eq_zero (r := p.2) hx hν
     (hν1.mono fun y hy ↦ hy.trans hν1.self_of_nhds.symm) hperp hp
-  have hnorm := (norm_mfderiv_riemannianExpAlong_inr (r := p.2) hν' hp).trans hν1.self_of_nhds
+  have hnorm := (norm_mfderiv_riemannianExpAlong_inr (r := p.2) (hν' p.1) hp).trans hν1.self_of_nhds
   rw [fermiCoordinateForm_apply_eq_inner_mfderiv
     ((contMDiffAt_riemannianExpAlong (m := 1) (hν' p.1) hp).mdifferentiableAt one_ne_zero)]
   have hsplit (L : E × ℝ →L[ℝ] TangentSpace J (riemannianExpAlong J f ν p)) (v : E) (t : ℝ) :
@@ -159,9 +159,9 @@ theorem inner_mfderiv_riemannianExpAlong_eq_mul_add {p : M × ℝ} (hx : I.IsInt
     hsplit L v t
   have hgauss' (v : TangentSpace I p.1) : ⟪L (v, (0 : ℝ)), L (0, (1 : ℝ))⟫_ℝ = 0 :=
     (real_inner_comm _ _).trans (hgauss v)
-  rw [hL u a, hL w b, inner_add_left, inner_add_right, inner_add_right, real_inner_smul_right,
-    real_inner_smul_left, real_inner_smul_left, real_inner_smul_right, hgauss w,
-    hgauss' u, real_inner_self_eq_norm_sq, hnorm]
+  rw [hL u a, hL w b]
+  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, hgauss,
+    hgauss', real_inner_self_eq_norm_sq, hnorm]
   ring
 
 /-! ### Smoothness -/

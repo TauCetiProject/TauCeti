@@ -141,7 +141,7 @@ theorem sphereHeight_eq_of_mem_boundary_sphericalCap
     sphereHeight (-p)
         ((q : {x : sphere (0 : E) 1 | sphereHeight (-p) x ≤ -Real.cos R}) : sphere (0 : E) 1) =
       -Real.cos R :=
-  apply_boundary_scalarRegularSublevel (isRegularValue_sphereHeight_neg_cos hR₀ hRπ (-p))
+  apply_eq_of_mem_boundary_scalarRegularSublevel (isRegularValue_sphereHeight_neg_cos hR₀ hRπ (-p))
     finrank_euclideanSpace_fin le_rfl (contMDiff_sphereHeight (-p)) q
 
 /-- **The second fundamental form of a spherical cap, pointwise.** For a point `p` of the unit

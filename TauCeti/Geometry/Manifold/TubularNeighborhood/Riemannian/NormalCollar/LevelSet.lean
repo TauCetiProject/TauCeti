@@ -148,7 +148,7 @@ theorem norm_mfderiv_riemannianExpAlong_inr_regularLevel {n : ℕ} (hf : ContMDi
           fun q ↦ NormedSpace.normalize (mgradient J f q)) (q, r) (0, (1 : ℝ))‖ = 1 := by
   let := regularLevelChartedSpace (fun x _ ↦ (hf x).of_le (by simp)) hreg hn
   exact (norm_mfderiv_riemannianExpAlong_inr
-    ((contMDiff_normalize_mgradient_regularLevel hf hreg hn).of_le (by simp)) hqr).trans
+    ((contMDiff_normalize_mgradient_regularLevel hf hreg hn q).of_le (by simp)) hqr).trans
       (hreg.norm_normalize_mgradient q.property)
 
 /-- **The Gauss lemma for a regular level set.** For the normal exponential
