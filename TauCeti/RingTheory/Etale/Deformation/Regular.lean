@@ -82,8 +82,9 @@ variable {C : Type*} [CommRing C] [Algebra B C]
 /-- The completed étale lift is derived `(f)`-complete. -/
 theorem isDerivedComplete_completion : IsDerivedComplete (Ideal.span {f}) L.completion :=
   have := L.isAdicComplete_completion (Submodule.fg_span_singleton f)
-  (IsDerivedComplete.of_isAdicComplete (I := (Ideal.span {f}).map (algebraMap B L.completion))
-    (M := L.completion)).of_map
+  isDerivedComplete_map_iff.1
+    (IsDerivedComplete.of_isAdicComplete (I := (Ideal.span {f}).map (algebraMap B L.completion))
+      (M := L.completion))
 
 variable (hC : IsDerivedComplete (Ideal.span {f}) C) (hfC : IsSMulRegular C f)
   (ε : (B ⧸ Ideal.span {f}) ⊗[B] C ≃ₐ[B ⧸ Ideal.span {f}] D)
