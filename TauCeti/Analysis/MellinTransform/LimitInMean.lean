@@ -113,7 +113,7 @@ theorem exists_tendsto_eLpNorm_mellin_truncate {f : ℝ → E} (hf₂ : MemLp f 
       fun _ ↦ by simp [mellin, integral_of_not_completeSpace hE, EventuallyEq]⟩
   obtain ⟨F, hF, -, hlim, hae⟩ :=
     (fourierBound_two_two (V := ℝ) (H := E)).exists_tendsto_eLpNorm_mellin_indicator_Icc
-      (memLp_mellinL2Measure_iff_multHaar.1 hf₂)
+      ENNReal.ofNat_ne_top (memLp_mellinL2Measure_iff_multHaar.1 hf₂)
   exact ⟨F, hF, hlim, hae⟩
 
 /-- The truncated inverse Mellin integral in logarithmic coordinates: for `x > 0` it is

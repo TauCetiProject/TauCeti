@@ -19,9 +19,7 @@ Under a Fourier bound from `Lᵖ` to `Lᵠ`, compact truncations of a function w
 power-weighted `Lᵖ(dt / t)` norm have Mellin transforms converging in `Lᵠ` on the corresponding
 vertical line. The limit need not be given by an absolutely convergent Mellin integral; where the
 Mellin integral does converge absolutely, it is the limit.
-The target exponent may be infinity. A Fourier bound with source exponent `∞` exists only for
-`X = 0` (`TauCeti.FourierBound.ne_top`), or for incomplete `X`, where every integral is `0` by
-convention.
+The source exponent is finite; the target exponent may be infinity.
 
 `TauCeti.FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc` constructs the limit,
 bounds its norm by `(2π)^(1/q) A` times the weighted source norm, and identifies it with the Mellin
@@ -76,30 +74,13 @@ private theorem tendsto_log_truncations {w : ℝ → X} (hf : MemLp w p multHaar
         Set.indicator_compl, eLpNorm_sub_comm]
 
 private theorem exists_fourier_log_truncation_limit (h : FourierBound X ℝ p q A)
-    {w : ℝ → X} (hf : MemLp w p multHaar) :
+    (hp : p ≠ ⊤) {w : ℝ → X} (hf : MemLp w p multHaar) :
     ∃ v : Lp X q volume, eLpNorm v q volume ≤ A * eLpNorm w p multHaar ∧
       Tendsto (fun ρ : ℝ ↦ eLpNorm
         (𝓕 (fun t : ℝ ↦ (Icc ρ⁻¹ ρ).indicator w (Real.exp (-t))) - (v : ℝ → X)) q volume)
         atTop (𝓝 0) ∧
       (Integrable (fun t : ℝ ↦ w (Real.exp (-t))) →
         v =ᵐ[volume] 𝓕 fun t : ℝ ↦ w (Real.exp (-t))) := by
-  by_cases hX : CompleteSpace X ∧ Nontrivial X
-  swap
-  · -- The Fourier integral vanishes: by convention if `X` is incomplete, and trivially if `X = 0`.
-    have h0 (u : ℝ → X) : 𝓕 u = 0 := by
-      ext ξ
-      rcases not_and_or.1 hX with hc | hn
-      · simp [Real.fourier_eq, integral_of_not_completeSpace hc]
-      · have := not_nontrivial_iff_subsingleton.1 hn
-        exact Subsingleton.elim _ _
-    have hv : ((0 : Lp X q volume) : ℝ → X) =ᵐ[volume] 0 := Lp.coeFn_zero _ _ _
-    refine ⟨0, by rw [eLpNorm_congr_ae hv, eLpNorm_zero]; exact zero_le, ?_,
-      fun _ ↦ by rw [h0]; exact hv⟩
-    refine tendsto_const_nhds.congr fun ρ ↦ ?_
-    rw [h0, zero_sub, eLpNorm_neg, eLpNorm_congr_ae hv, eLpNorm_zero]
-  obtain ⟨_, _⟩ := hX
-  -- A Fourier bound on a nonzero Banach space has a finite source exponent.
-  have hp := h.ne_top
   let G : ℝ → X := fun t ↦ w (Real.exp (-t))
   let Gρ : ℝ → ℝ → X := fun ρ t ↦ (Icc ρ⁻¹ ρ).indicator w (Real.exp (-t))
   have hG : MemLp G p volume := hf.comp_measurePreserving measurePreserving_exp_neg
@@ -133,7 +114,7 @@ private theorem exists_fourier_log_truncation_limit (h : FourierBound X ℝ p q 
 `Lᵖ(dt / t)`. The limit has the same bound as the absolutely convergent Mellin transform, and is
 almost everywhere equal to it when the Mellin integral converges absolutely on the line. -/
 theorem FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc
-    (h : FourierBound X ℝ p q A) {f : ℝ → X} {σ : ℝ}
+    (h : FourierBound X ℝ p q A) (hp : p ≠ ⊤) {f : ℝ → X} {σ : ℝ}
     (hf : MemLp (fun t ↦ t ^ σ • f t) p multHaar) :
     ∃ g : ℝ → X, MemLp g q volume ∧
       eLpNorm g q volume ≤ ENNReal.ofReal ((2 * π) ^ (1 / q.toReal)) * A *
@@ -142,7 +123,7 @@ theorem FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc
         ((fun s : ℝ ↦ mellin ((Icc ρ⁻¹ ρ).indicator f) ((σ : ℂ) + s * I)) - g) q volume)
         atTop (𝓝 0) ∧
       (MellinConvergent f σ → g =ᵐ[volume] fun s : ℝ ↦ mellin f ((σ : ℂ) + s * I)) := by
-  obtain ⟨v, hv, hlim, hae⟩ := exists_fourier_log_truncation_limit h hf
+  obtain ⟨v, hv, hlim, hae⟩ := exists_fourier_log_truncation_limit h hp hf
   let g : ℝ → X := fun s ↦ v ((2 * π)⁻¹ • s)
   have hscale (v : ℝ → X) :
       eLpNorm (fun s : ℝ ↦ v ((2 * π)⁻¹ • s)) q volume =
