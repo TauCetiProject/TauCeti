@@ -59,8 +59,8 @@ being `Γ A - 1/2` shifted by `1/2`. -/
 private theorem isUnit_of_isPositivelyStable_mul_sub_half
     (hB : (Γ * A - (1 / 2 : ℝ) • 1).IsPositivelyStable) : IsUnit A := by
   have h := (hB.add_smul_one (c := 1 / 2) (by norm_num)).isUnit
-  rw [sub_add_cancel, isUnit_iff_isUnit_det, det_mul] at h
-  exact (isUnit_iff_isUnit_det A).mpr (isUnit_of_mul_isUnit_right h)
+  rw [sub_add_cancel] at h
+  exact isUnit_of_mul_isUnit_right h
 
 /-- For invertible `A`, if `V` solves the Lyapunov equation of `B = Γ A - 1/2` with right side
 `Γ S Γᵀ`, then `V - A⁻¹ S A⁻ᵀ` solves it with right side `(Γ - A⁻¹) S (Γ - A⁻¹)ᵀ`. -/
@@ -97,8 +97,8 @@ theorem posSemidef_sub_of_lyapunov (hS : S.PosSemidef)
     (V - A⁻¹ * S * A⁻¹ᵀ).PosSemidef := by
   have hH : (-(Γ * A - (1 / 2 : ℝ) • 1))ᵀ.IsHurwitz :=
     (isHurwitz_transpose _).mpr (isHurwitz_neg_iff.mpr hB)
-  refine hH.posSemidef_of_lyapunov_eq_neg (hS.mul_mul_conjTranspose_same (Γ - A⁻¹)) ?_
-  rw [transpose_transpose, conjTranspose_eq_transpose_of_trivial, transpose_neg, neg_mul,
+  refine hH.posSemidef_of_lyapunov_eq_neg (hS.mul_mul_transpose_same (Γ - A⁻¹)) ?_
+  rw [transpose_transpose, transpose_neg, neg_mul,
     mul_neg, ← neg_add, lyapunov_sub_inv_mul_mul_transpose_inv
       (isUnit_of_isPositivelyStable_mul_sub_half hB) hV]
 
