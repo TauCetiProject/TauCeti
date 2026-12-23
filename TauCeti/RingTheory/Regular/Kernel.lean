@@ -11,14 +11,15 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 # Weakly regular pairs on kernels
 
 Let `h : B → C` be a linear map over a commutative ring. If `x, y` is a weakly regular sequence
-on `B` and `x` is regular on `C`, then `x, y` is weakly regular on `ker h`. This is the depth
-lemma `depth (ker h) ≥ min (depth B, depth C + 1)` for sequences of length two, without any
-finiteness or locality assumption.
+on `B` and `x` is regular on `C`, then `x, y` is weakly regular on `ker h`. This is the analogue
+for a given pair `x, y` of the depth statement that `depth B ≥ 2` and `depth C ≥ 1` imply
+`depth (ker h) ≥ 2`, without any finiteness or locality assumption.
 
 Over a two-dimensional regular local ring, where a pair generating the maximal ideal is weakly
 regular on every free module, it says that the kernel of a map between finite free modules is
 again free (by `TauCeti.IsRegularLocalRing.free_of_isWeaklyRegular`): every finitely generated
-module has a free resolution of length at most two, built from any free presentation.
+module has a free resolution of length at most two, built from any free presentation
+(`TauCeti.IsRegularLocalRing.exists_minimal_resolution` is the minimal one).
 -/
 
 public section
