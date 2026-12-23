@@ -17,7 +17,8 @@ import Mathlib.RingTheory.Localization.Submodule
 
 Basic facts about tuples `y : ι → 𝓞 K` of algebraic integers and their images in `K`, about
 the integers inside the ring of integers of a number field: an algebraic integer that is rational
-is an integer, and about descent of integral elements along field extensions.
+is an integer, about the units of `𝓞 K` inside `Kˣ`, and about descent of integral elements along
+field extensions.
 
 ## Main results
 
@@ -29,6 +30,8 @@ is an integer, and about descent of integral elements along field extensions.
   extension descends to a base integer precisely when its field value descends.
 * `NumberField.RingOfIntegers.charZero_of_heightOneSpectrum`: a field whose ring of integers has a
   height-one prime has characteristic zero.
+* `NumberField.RingOfIntegers.mem_range_unitsMap_algebraMap_iff`: a unit of `K` comes from a unit
+  of `𝓞 K` exactly when it and its inverse are integral over `ℤ`.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
 * `IntermediateField.toSubalgebra_le_of_forall_isIntegral_mem`: an embedded number field lies
@@ -76,6 +79,18 @@ theorem mem_range_algebraMap_iff_coe_mem_range {L : Type*} [Field L] [Algebra K 
     exact ⟨t, IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L t⟩
   · rintro ⟨t, ht⟩
     exact ⟨t, ext ((IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L t).symm.trans ht)⟩
+
+/-- **The units of `𝓞 K` inside `Kˣ`.** A unit `x` of the field `K` is the image of a unit of the
+ring of integers `𝓞 K` if and only if both `x` and `x⁻¹` are integral over `ℤ`. -/
+theorem mem_range_unitsMap_algebraMap_iff {x : Kˣ} :
+    x ∈ (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K)).range ↔
+      IsIntegral ℤ (x : K) ∧ IsIntegral ℤ (x : K)⁻¹ := by
+  refine ⟨?_, fun ⟨hx, hx'⟩ ↦ ⟨⟨⟨x, hx⟩, ⟨_, hx'⟩,
+    (mk_mul_mk _ _ _ _).trans ((mk_eq_mk _ _ _ _).2 (by simp)),
+    (mk_mul_mk _ _ _ _).trans ((mk_eq_mk _ _ _ _).2 (by simp))⟩, Units.ext rfl⟩⟩
+  rintro ⟨u, rfl⟩
+  refine ⟨isIntegral_coe _, ?_⟩
+  simpa [← Units.val_inv_eq_inv_val, ← map_units_inv] using isIntegral_coe (u⁻¹ : (𝓞 K)ˣ).val
 
 /-- If a subfield `F` of `K` is all of `K`, the map `𝓞 F → 𝓞 K` is surjective. -/
 theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
