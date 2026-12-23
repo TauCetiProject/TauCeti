@@ -48,7 +48,7 @@ Nondegeneracy, which for generic `q` follows from the simplicity of `V(λ)`, is 
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_highestVector_negativeHalf_smul`:
   `(u_λ, x⁻ u_λ) = ε(x)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.eq_contravariantForm`: uniqueness.
-* `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_isSymm`: symmetry.
+* `TauCeti.QuantizedEnvelopingAlgebra.isSymm_contravariantForm`: symmetry.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.apply_eq_zero_of_mem_weightSpace`: distinct
   weight spaces of any module are orthogonal for a contravariant form, for generic `q`.
 
@@ -400,7 +400,7 @@ theorem IsContravariant.eq_contravariantForm {B : LinearMap.BilinForm K V}
   hB.ext_highestVector (isContravariant_contravariantForm hq hlam) (by simpa using h)
 
 /-- The contravariant form is symmetric. -/
-theorem contravariantForm_isSymm : (contravariantForm hq hlam).IsSymm :=
+theorem isSymm_contravariantForm : (contravariantForm hq hlam).IsSymm :=
   (isContravariant_contravariantForm hq hlam).isSymm hq e_smul_highestVector
     span_highestVector
 
