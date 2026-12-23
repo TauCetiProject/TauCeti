@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.GroupTheory.PositiveDefinite.Basic
 
 /-!
 # Gram sums over a finite group
@@ -42,9 +44,9 @@ representation.
 `src/New/Spanning/Unfolding/SquareExpansion.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean. There the
-inner product space is complex and the function is real; here the bound is first proved for the norm
-of a function with values in any `RCLike` field, in
-`TauCeti.norm_apply_le_re_apply_one_of_inner_eq`.
+inner product space is complex and the function is real; here it is derived from the bound
+`TauCeti.norm_apply_le_re_apply_one_of_inner_eq` for the norm of a function with values in any
+`RCLike` field, itself a case of `Matrix.PosSemidef.norm_apply_le_re_apply_one`.
 -/
 
 public section
@@ -94,11 +96,12 @@ for vectors `u a` of an inner product space, then `‖φ s‖ ≤ re (φ 1)` for
 theorem norm_apply_le_re_apply_one_of_inner_eq {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V]
     [InnerProductSpace 𝕜 V] {φ : G → 𝕜} {u : G → V}
     (h : ∀ a b, ⟪u a, u b⟫_𝕜 = φ (a⁻¹ * b)) (s : G) : ‖φ s‖ ≤ RCLike.re (φ 1) := by
-  have h_norm (a : G) : ‖u a‖ ^ 2 = RCLike.re (φ 1) := by
-    rw [norm_sq_eq_re_inner (𝕜 := 𝕜), h, inv_mul_cancel]
-  calc ‖φ s‖ = ‖⟪u 1, u s⟫_𝕜‖ := by rw [h, inv_one, one_mul]
-    _ ≤ ‖u 1‖ * ‖u s‖ := norm_inner_le_norm (u 1) (u s)
-    _ ≤ RCLike.re (φ 1) := by nlinarith [sq_nonneg (‖u 1‖ - ‖u s‖), h_norm 1, h_norm s]
+  -- The kernel `φ (a⁻¹ * b)` is the Gram matrix of `u`.
+  open scoped ComplexOrder in
+  exact (show (Matrix.of fun a b : G ↦ φ (a⁻¹ * b)).PosSemidef by
+    convert Matrix.posSemidef_gram 𝕜 u using 1
+    ext a b
+    simp [Matrix.gram, h]).norm_apply_le_re_apply_one s
 
 omit [Fintype G] in
 /-- **Real functions of positive type are largest at `1`.** If `β (a⁻¹ * b) = ⟪u a, u b⟫` for

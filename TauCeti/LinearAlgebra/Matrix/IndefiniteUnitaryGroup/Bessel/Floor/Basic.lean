@@ -95,8 +95,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
   `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`: `Q_l` (in particular `S`) and `σ` are compatible
   with entrywise ring maps.
-* `Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero`: if `γ` maps `e_0` into its own line,
-  then `δ_j(γ) = 0` for `j > 0`.
+* `Matrix.frameMinor_eq_zero_of_apply_inr_besselFrame`: if `γ f_a` vanishes at the rows `.inr i`,
+  then `δ_j(γ) = 0` for `j > a`; `Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero`: if `γ`
+  maps `e_0` into its own line, then `δ_j(γ) = 0` for `j > 0`.
 
 ## References
 
@@ -571,20 +572,27 @@ theorem frameMinor_zero : frameMinor T γ 0 = 1 := by
   exact det_isEmpty
 
 variable {γ} in
+/-- **Frames with a null column.** If the image under `γ` of the frame vector `f_a` has zero
+coordinates at every row `.inr i`, then the leading minors `δ_j(γ)` with `j > a` vanish: column
+`a` of the frame Gram matrix is zero. -/
+theorem frameMinor_eq_zero_of_apply_inr_besselFrame {a : Fin (ϱ + 1)}
+    (hγ : ∀ i, γ (.inr i) (besselFrame a) = 0) {j : Fin (ϱ + 2)} (hj : a.val < j.val) :
+    frameMinor T γ j = 0 := by
+  have h_col (b : Fin (ϱ + 1)) : frameGram T γ b a = 0 := by
+    rw [frameGram_col_congr T γ (δ := 0) a (fun i ↦ by rw [hγ, Matrix.zero_apply]) b,
+      frameGram_apply, Matrix.mul_zero, Matrix.zero_apply]
+  rw [frameMinor_def]
+  exact det_eq_zero_of_column_eq_zero ⟨a, hj⟩ fun b ↦ h_col _
+
+variable {γ} in
 /-- **Frames whose first vector spans a fixed line.** Let `ϱ > 0`. If `γ` maps the first frame
 vector `f_0 = e_0` to a multiple of itself, then the leading minors `δ_j(γ)` of positive order
-vanish: every frame vector, including `e_0` itself, is orthogonal to `e_0`, so the first column of
-the frame Gram matrix is zero. -/
+vanish. -/
 theorem frameMinor_eq_zero_of_apply_besselFrame_zero (hϱ : 0 < ϱ)
     (hγ : ∀ i, i ≠ besselFrame 0 → γ i (besselFrame 0) = 0) {j : Fin (ϱ + 2)} (hj : 0 < j.val) :
-    frameMinor T γ j = 0 := by
-  -- The first column of the frame Gram matrix vanishes.
-  have h_col (a : Fin (ϱ + 1)) : frameGram T γ a 0 = 0 := by
-    rw [frameGram_col_congr T γ (δ := 0) 0
-      (fun i ↦ hγ _ (by simp [besselFrame_eq_inl (b := 0) hϱ])) a, frameGram_apply,
-      Matrix.mul_zero, Matrix.zero_apply]
-  rw [frameMinor_def]
-  exact det_eq_zero_of_column_eq_zero ⟨0, hj⟩ fun a ↦ h_col _
+    frameMinor T γ j = 0 :=
+  frameMinor_eq_zero_of_apply_inr_besselFrame T
+    (fun i ↦ hγ _ (by simp [besselFrame_eq_inl (b := 0) hϱ])) hj
 
 end FrameMinor
 
