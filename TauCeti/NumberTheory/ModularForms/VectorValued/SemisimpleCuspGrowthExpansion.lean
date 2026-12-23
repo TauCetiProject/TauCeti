@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.LaurentUniqueness
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
@@ -42,15 +43,15 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
 * `TauCeti.SemisimpleCuspData.gauge_periodic`: the actual monodromy cancellation.
 * `TauCeti.SemisimpleCuspData.meromorphicAt_cuspFunction_gauge`: meromorphy at zero from
   the translation law, eventual component holomorphy, and exponential gauge growth.
-* `TauCeti.SemisimpleCuspData.coeff`: canonical scalar Laurent coefficients of the gauge.
+* `TauCeti.SemisimpleCuspData.coeff`: the native Laurent coefficients of the gauge.
+* `TauCeti.SemisimpleCuspData.coeff_unique_of_eventually_hasSum_component`: a lower-supported
+  shifted series representing the component eventually has these coefficients.
 * `TauCeti.SemisimpleCuspData.eventually_hasSum_coeff`: Laurent convergence under the same
   translation, holomorphy, and growth hypotheses.
 * `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isExpBoundedOnStrip_component`:
   the shifted expansion under the translation law, eventual component holomorphy,
   and exponential growth of the component on one standard period strip.
-* `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isExpBoundedOnStrip_gauge`:
-  the shifted expansion when the bound on the standard strip is on the gauge.
-* `TauCeti.SemisimpleCuspData.exists_common_lowerBound`: a common finite lower support bound for
+* `TauCeti.SemisimpleCuspData.exists_coeff_eq_zero_of_lt`: a common finite lower support bound for
   all components, including repeated eigenvalues and the zero-dimensional case.
 -/
 
@@ -63,14 +64,14 @@ namespace TauCeti
 
 /-- Semisimple translation data at a cusp of positive width.  The linear equivalence is
 the chosen eigenbasis `P`; `eigenbasis_monodromy` is the diagonalization identity. -/
-structure SemisimpleCuspData (ι : Type*) where
+structure SemisimpleCuspData (ι V : Type*) [AddCommGroup V] [Module ℂ V] where
   /-- The positive translation width of the cusp. -/
   width : ℝ
   width_pos : 0 < width
   /-- The translation monodromy acting on vector-valued functions. -/
-  monodromy : (ι → ℂ) ≃ₗ[ℂ] (ι → ℂ)
+  monodromy : V ≃ₗ[ℂ] V
   /-- A chosen linear eigenbasis for the monodromy. -/
-  eigenbasis : (ι → ℂ) ≃ₗ[ℂ] (ι → ℂ)
+  eigenbasis : V ≃ₗ[ℂ] (ι → ℂ)
   /-- The normalized complex logarithmic shift of each eigenvalue. -/
   shift : ι → ℂ
   shift_re_nonneg : ∀ j, 0 ≤ (shift j).re
@@ -80,53 +81,30 @@ structure SemisimpleCuspData (ι : Type*) where
 
 namespace SemisimpleCuspData
 
-variable {ι : Type*} (D : SemisimpleCuspData ι)
+variable {ι V : Type*} [AddCommGroup V] [Module ℂ V] (D : SemisimpleCuspData ι V)
 
 /-- The `j`-th component after applying the chosen eigenbasis. -/
-def component (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) : ℂ := D.eigenbasis (F τ) j
-
-/-- The `j`-th eigenbasis component of `F` multiplied by the inverse exponential
-factor `exp (-2π i r_j τ / w)`. It is periodic of period `D.width` when `D.HasMonodromy F`. -/
-def gauge (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) : ℂ :=
-  Complex.exp (-(2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width)) * D.component F j τ
+def component (F : ℍ → V) (j : ι) (τ : ℍ) : ℂ := D.eigenbasis (F τ) j
 
 /-- The actual vector-valued translation law at the cusp. -/
-def HasMonodromy (F : ℍ → (ι → ℂ)) : Prop :=
+def HasMonodromy (F : ℍ → V) : Prop :=
   ∀ τ : ℍ, F (D.width +ᵥ τ) = D.monodromy (F τ)
 
-/-- A uniform exponential bound for every transformed component on one standard period strip. -/
-def AreComponentsExpBoundedOnStrip (F : ℍ → (ι → ℂ)) (C : ℝ) : Prop :=
-  ∃ A Y : ℝ, 0 ≤ A ∧ ∀ (j : ι) (τ : ℍ), Y ≤ τ.im → τ.re ∈ Ico 0 D.width →
-    ‖D.component F j τ‖ ≤ A * Real.exp (C * τ.im)
-
 /-- Evaluation of an eigenbasis component. -/
-@[simp] theorem component_apply (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) :
+@[simp] theorem component_apply (F : ℍ → V) (j : ι) (τ : ℍ) :
     D.component F j τ = D.eigenbasis (F τ) j := by rfl
 
-/-- The gauge at `τ` equals the `j`-th eigenbasis component at `τ` times
-`exp (-2π i r_j τ / w)`. -/
-theorem gauge_apply (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) :
-    D.gauge F j τ =
-      Complex.exp (-(2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width)) *
-        D.component F j τ := by rfl
-
 /-- The monodromy predicate is precisely the vector-valued translation law. -/
-theorem hasMonodromy_iff {F : ℍ → (ι → ℂ)} :
+theorem hasMonodromy_iff {F : ℍ → V} :
     D.HasMonodromy F ↔ ∀ τ : ℍ, F (D.width +ᵥ τ) = D.monodromy (F τ) := Iff.rfl
-
-/-- A uniform component strip bound consists of one common constant and starting height. -/
-theorem areComponentsExpBoundedOnStrip_iff {F : ℍ → (ι → ℂ)} {C : ℝ} :
-    D.AreComponentsExpBoundedOnStrip F C ↔
-      ∃ A Y : ℝ, 0 ≤ A ∧ ∀ (j : ι) (τ : ℍ), Y ≤ τ.im → τ.re ∈ Ico 0 D.width →
-        ‖D.component F j τ‖ ≤ A * Real.exp (C * τ.im) := Iff.rfl
 
 /-- A component bound on the standard strip gives the required gauge bound there.  Complex shifts
 are retained: their real parts alter the height rate and their imaginary parts contribute only a
 bounded factor because `0 ≤ Re τ < width`. -/
-theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → (ι → ℂ)} {C : ℝ}
+theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → V} {C : ℝ}
     (j : ι)
     (hbound : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.component F j) C) :
-    UpperHalfPlane.IsExpBoundedOnStrip D.width (D.gauge F j)
+    UpperHalfPlane.IsExpBoundedOnStrip D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))
       (C + 2 * Real.pi * (D.shift j).re / D.width) := by
   obtain ⟨A, Y, hbound⟩ := UpperHalfPlane.isExpBoundedOnStrip_iff.mp hbound
   refine UpperHalfPlane.isExpBoundedOnStrip_iff.mpr
@@ -148,7 +126,7 @@ theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → (ι → ℂ)} {C : �
       mul_zero, sub_zero, add_zero, zero_add, mul_one]
     norm_num
     ring
-  rw [gauge, norm_mul, Complex.norm_exp, hre]
+  rw [UpperHalfPlane.exponentGauge_apply, norm_mul, Complex.norm_exp, hre]
   calc
     Real.exp (2 * Real.pi * ((D.shift j).re * τ.im / D.width +
         (D.shift j).im * (τ.re / D.width))) * ‖D.component F j τ‖ ≤
@@ -172,94 +150,111 @@ theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → (ι → ℂ)} {C : �
 
 /-- The gauge of a component of a function satisfying the cusp translation law
 is periodic of period `D.width`. -/
-theorem gauge_periodic {F : ℍ → (ι → ℂ)} (hF : D.HasMonodromy F) (j : ι) :
-    Periodic (D.gauge F j ∘ ofComplex) D.width := by
-  rw [UpperHalfPlane.periodic_comp_ofComplex_iff]
+theorem gauge_periodic {F : ℍ → V} (hF : D.HasMonodromy F) (j : ι) :
+    Periodic (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) ∘ ofComplex) D.width := by
+  apply (UpperHalfPlane.periodic_exponentGauge_comp_ofComplex_iff D.width_pos.ne').2
   intro τ
-  simp only [gauge, component, coe_vadd]
-  rw [hF τ, D.eigenbasis_monodromy]
-  rw [← mul_assoc, ← Complex.exp_add]
-  have hw : (D.width : ℂ) ≠ 0 := by exact_mod_cast D.width_pos.ne'
-  congr 2
-  field_simp [hw]
-  ring
+  simp only [component_apply]
+  rw [(D.hasMonodromy_iff.mp hF) τ, D.eigenbasis_monodromy]
 
 /-- Holomorphy at a point of a transformed component gives holomorphy of its gauge there. -/
-theorem mdifferentiableAt_gauge {F : ℍ → (ι → ℂ)} {j : ι} {τ : ℍ}
+theorem mdifferentiableAt_gauge {F : ℍ → V} {j : ι} {τ : ℍ}
     (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.gauge F j) τ := by
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) τ := by
   have hinner : MDiff fun τ : ℍ ↦
       -(2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) := by
     exact ((mdifferentiable_const.mul UpperHalfPlane.mdifferentiable_coe).div
       mdifferentiable_const (fun _ ↦ by exact_mod_cast D.width_pos.ne')).neg
+  have hg : UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =
+      (Complex.exp ∘ fun z : ℍ ↦ -(2 * Real.pi * Complex.I * D.shift j * (z : ℂ) / D.width)) *
+        D.component F j := by
+    funext z
+    exact UpperHalfPlane.exponentGauge_apply D.width (D.shift j) (D.component F j) z
+  rw [hg]
   exact ((Complex.differentiable_exp.comp_mdifferentiable hinner) τ).mul hF
 
 /-- Under the cusp translation law, eventual holomorphy of the component and
 exponential growth of its gauge give meromorphy at zero of the descended cusp function. -/
-theorem meromorphicAt_cuspFunction_gauge {F : ℍ → (ι → ℂ)} (hmon : D.HasMonodromy F)
+theorem meromorphicAt_cuspFunction_gauge {F : ℍ → V} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
-    (hgrowth : D.gauge F j =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    MeromorphicAt (cuspFunction D.width (D.gauge F j)) 0 :=
+    (hgrowth : UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    MeromorphicAt (cuspFunction D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))) 0 :=
   UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp D.width_pos
     (D.gauge_periodic hmon j) (hhol.mono fun _ hτ ↦ D.mdifferentiableAt_gauge hτ) hgrowth
 
 /-- Under the cusp translation law, eventual holomorphy of the component and an exponential
 bound on its gauge on the standard strip give meromorphy at zero after cusp descent. -/
-theorem meromorphicAt_cuspFunction_gauge_of_isExpBoundedOnStrip {F : ℍ → (ι → ℂ)}
+theorem meromorphicAt_cuspFunction_gauge_of_isExpBoundedOnStrip {F : ℍ → V}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
-    (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.gauge F j) C) :
-    MeromorphicAt (cuspFunction D.width (D.gauge F j)) 0 :=
+    (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) C) :
+    MeromorphicAt (cuspFunction D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))) 0 :=
   D.meromorphicAt_cuspFunction_gauge hmon j hhol
     (UpperHalfPlane.isBigO_exp_of_isExpBoundedOnStrip D.width_pos
       (D.gauge_periodic hmon j) hgrowth)
 
 /-- The coefficient at integer index `n` of the canonical scalar Laurent series of the gauge.
 The definition takes no monodromy, holomorphy, or growth hypotheses. -/
-def coeff (F : ℍ → (ι → ℂ)) (j : ι) (n : ℤ) : ℂ :=
-  (UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).coeff n
+def coeff (F : ℍ → V) (j : ι) (n : ℤ) : ℂ :=
+  (UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).coeff n
 
 /-- The coefficient API agrees with the canonical scalar Laurent expansion. -/
-@[simp] theorem coeff_eq (F : ℍ → (ι → ℂ)) (j : ι) (n : ℤ) :
-    D.coeff F j n = (UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).coeff n := by rfl
+@[simp] theorem coeff_eq (F : ℍ → V) (j : ι) (n : ℤ) :
+    D.coeff F j n = (UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).coeff n := by rfl
 
 /-- Under the cusp translation law, eventual component holomorphy and exponential
 gauge growth give convergence of the Laurent series to the gauge sufficiently high. -/
-theorem eventually_hasSum_coeff {F : ℍ → (ι → ℂ)} (hmon : D.HasMonodromy F)
+theorem eventually_hasSum_coeff {F : ℍ → V} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
-    (hgrowth : ∃ C : ℝ, D.gauge F j =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    (hgrowth : ∃ C : ℝ, UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
     ∀ᶠ τ : ℍ in atImInfty,
       HasSum (fun n : ℤ ↦ D.coeff F j n * Function.Periodic.qParam D.width τ ^ n)
-        (D.gauge F j τ) := by
+        (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) τ) := by
   obtain ⟨C, hC⟩ := hgrowth
   exact UpperHalfPlane.hasSum_laurentQExpansion D.width_pos (D.gauge_periodic hmon j)
     (D.meromorphicAt_cuspFunction_gauge hmon j hhol hC)
 
 /-- Under the cusp translation law, eventual component holomorphy and exponential
 gauge growth give convergence of the shifted Laurent series to the component sufficiently high. -/
-theorem eventually_hasSum_component {F : ℍ → (ι → ℂ)} (hmon : D.HasMonodromy F)
+theorem eventually_hasSum_component {F : ℍ → V} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
-    (hgrowth : ∃ C : ℝ, D.gauge F j =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    (hgrowth : ∃ C : ℝ, UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
       (D.component F j τ) := by
   filter_upwards [D.eventually_hasSum_coeff hmon j hhol hgrowth] with τ hτ
-  convert hτ.mul_left
-    (Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width)) using 1
-  simp only [gauge]
-  rw [← mul_assoc, ← Complex.exp_add]
-  simp
+  simpa only [UpperHalfPlane.exp_mul_exponentGauge] using
+    hτ.mul_left (Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width))
+
+/-- A lower-supported shifted series representing the transformed component sufficiently high
+in the upper half-plane has the native Laurent coefficients of its periodic gauge. -/
+theorem coeff_unique_of_eventually_hasSum_component {F : ℍ → V} (j : ι)
+    {k : ℕ} {c : ℤ → ℂ} (hc : ∀ n < -(k : ℤ), c n = 0)
+    (hsum : ∀ᶠ τ : ℍ in atImInfty, HasSum
+      (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
+        (c n * Function.Periodic.qParam D.width τ ^ n))
+      (D.component F j τ)) (n : ℤ) : c n = D.coeff F j n := by
+  rw [coeff_eq]
+  apply UpperHalfPlane.laurentQExpansion_coeff_unique_of_eventually D.width_pos hc _ n
+  filter_upwards [hsum] with τ hτ
+  let z : ℂ := 2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width
+  have h := hτ.mul_left (Complex.exp (-z))
+  change HasSum (fun m : ℤ ↦ Complex.exp (-z) *
+    (Complex.exp z * (c m * Function.Periodic.qParam D.width τ ^ m)))
+    (Complex.exp (-z) * D.component F j τ) at h
+  rw [UpperHalfPlane.exponentGauge_apply]
+  simpa only [← mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, one_mul] using h
 
 /-- Under the cusp translation law, eventual holomorphy of the component and an exponential
 bound on its gauge on the standard strip give the shifted expansion sufficiently high. -/
-theorem eventually_hasSum_component_of_isExpBoundedOnStrip_gauge {F : ℍ → (ι → ℂ)}
+theorem eventually_hasSum_component_of_isExpBoundedOnStrip_gauge {F : ℍ → V}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
-    (hgrowth : ∃ C : ℝ, UpperHalfPlane.IsExpBoundedOnStrip D.width (D.gauge F j) C) :
+    (hgrowth : ∃ C : ℝ, UpperHalfPlane.IsExpBoundedOnStrip D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) C) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
@@ -271,7 +266,7 @@ theorem eventually_hasSum_component_of_isExpBoundedOnStrip_gauge {F : ℍ → (�
 
 /-- Under the cusp translation law, eventual holomorphy and an exponential bound on the
 component on the standard strip give its shifted expansion sufficiently high. -/
-theorem eventually_hasSum_component_of_isExpBoundedOnStrip_component {F : ℍ → (ι → ℂ)}
+theorem eventually_hasSum_component_of_isExpBoundedOnStrip_component {F : ℍ → V}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
     (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.component F j) C) :
@@ -285,31 +280,31 @@ theorem eventually_hasSum_component_of_isExpBoundedOnStrip_component {F : ℍ �
 
 /-- A uniform explicit lower support bound for all components.  The sum-of-absolute-orders choice
 is deliberately canonical and also works when the index type is empty. -/
-def commonLowerBound [Fintype ι] (F : ℍ → (ι → ℂ)) : ℤ :=
-  -∑ j, |(UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).order|
+def commonLowerBound [Fintype ι] (F : ℍ → V) : ℤ :=
+  -∑ j, |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order|
 
 /-- The canonical common lower support bound is the negative sum of absolute orders. -/
-theorem commonLowerBound_eq [Fintype ι] (F : ℍ → (ι → ℂ)) :
+theorem commonLowerBound_eq [Fintype ι] (F : ℍ → V) :
     D.commonLowerBound F =
-      -∑ j, |(UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).order| := by rfl
+      -∑ j, |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| := by rfl
 
 /-- Every coefficient below `commonLowerBound` vanishes. -/
-theorem coeff_eq_zero_of_lt_commonLowerBound [Fintype ι] (F : ℍ → (ι → ℂ)) (j : ι) {n : ℤ}
+theorem coeff_eq_zero_of_lt_commonLowerBound [Fintype ι] (F : ℍ → V) (j : ι) {n : ℤ}
     (hn : n < D.commonLowerBound F) : D.coeff F j n = 0 := by
   apply HahnSeries.coeff_eq_zero_of_lt_order
   apply lt_of_lt_of_le hn
   simp only [commonLowerBound]
-  have hj : |(UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).order| ≤
-      ∑ k, |(UpperHalfPlane.laurentQExpansion D.width (D.gauge F k)).order| :=
+  have hj : |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| ≤
+      ∑ k, |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order| :=
     Finset.single_le_sum (fun k _ ↦ abs_nonneg
-      (UpperHalfPlane.laurentQExpansion D.width (D.gauge F k)).order) (Finset.mem_univ j)
+      (UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order) (Finset.mem_univ j)
   calc
-    -∑ k, |(UpperHalfPlane.laurentQExpansion D.width (D.gauge F k)).order| ≤
-        -|(UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).order| := neg_le_neg hj
-    _ ≤ (UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).order := neg_abs_le _
+    -∑ k, |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order| ≤
+        -|(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| := neg_le_neg hj
+    _ ≤ (UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order := neg_abs_le _
 
 /-- The finite family has a common lower Laurent support bound. -/
-theorem exists_common_lowerBound [Finite ι] (F : ℍ → (ι → ℂ)) :
+theorem exists_coeff_eq_zero_of_lt [Finite ι] (F : ℍ → V) :
     ∃ N : ℤ, ∀ j n, n < N → D.coeff F j n = 0 := by
   let : Fintype ι := Fintype.ofFinite ι
   exact ⟨D.commonLowerBound F, fun j _ hn ↦ D.coeff_eq_zero_of_lt_commonLowerBound F j hn⟩
@@ -321,7 +316,7 @@ def HasRealShifts : Prop := ∀ j, (D.shift j).im = 0
 invariant under monodromy, and satisfies `H (c • v) = ‖c‖² * H v`. The real diagonal
 of a monodromy-invariant positive-definite Hermitian form is one example. -/
 def HasInvariantDefiniteNormSq : Prop :=
-  ∃ H : (ι → ℂ) → ℝ,
+  ∃ H : V → ℝ,
     (∀ v, 0 ≤ H v) ∧
     (∀ v, H v = 0 ↔ v = 0) ∧
     (∀ c : ℂ, ∀ v, H (c • v) = ‖c‖ ^ 2 * H v) ∧
@@ -333,7 +328,7 @@ theorem hasRealShifts_iff : D.HasRealShifts ↔ ∀ j, (D.shift j).im = 0 := Iff
 /-- Characterization by the existence of a nonnegative definite real-valued function
 with norm-square scaling and monodromy invariance. -/
 theorem hasInvariantDefiniteNormSq_iff :
-    D.HasInvariantDefiniteNormSq ↔ ∃ H : (ι → ℂ) → ℝ,
+    D.HasInvariantDefiniteNormSq ↔ ∃ H : V → ℝ,
       (∀ v, 0 ≤ H v) ∧ (∀ v, H v = 0 ↔ v = 0) ∧
       (∀ c : ℂ, ∀ v, H (c • v) = ‖c‖ ^ 2 * H v) ∧
       (∀ v, H (D.monodromy v) = H v) := Iff.rfl
@@ -352,7 +347,7 @@ theorem hasRealShifts_of_hasInvariantDefiniteNormSq
   apply D.hasRealShifts_of_norm_exp_eq_one
   intro j
   let e : ι → ℂ := Pi.single j 1
-  let v : ι → ℂ := D.eigenbasis.symm e
+  let v : V := D.eigenbasis.symm e
   have he_ne : e ≠ 0 := by simp [e]
   have hv_ne : v ≠ 0 := D.eigenbasis.symm.map_ne_zero_iff.mpr he_ne
   have heigen : D.monodromy v =

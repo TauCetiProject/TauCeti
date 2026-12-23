@@ -20,7 +20,11 @@ open Filter Function Set UpperHalfPlane
 open scoped Topology
 namespace TauCeti.UpperHalfPlane
 /-- If `f` eventually near `i∞` equals the Laurent sum with coefficients `c`, and `c` vanishes
-below `-k`, then `c n` is the `n`-th coefficient of `laurentQExpansion h f`. -/
+below `-k`, then `c n` is the `n`-th coefficient of `laurentQExpansion h f`.
+
+The coefficient comparison adapts Mathlib's `UpperHalfPlane.qExpansion_coeff_unique`
+(`Mathlib/NumberTheory/ModularForms/QExpansion.lean`), using eventual convergence and a
+finite shift to account for the negative exponents. -/
 theorem laurentQExpansion_coeff_unique_of_eventually {f : ℍ → ℂ} {h : ℝ} (hh : 0 < h)
     {k : ℕ} {c : ℤ → ℂ} (hc : ∀ n < -(k : ℤ), c n = 0)
     (hsum : ∀ᶠ τ : ℍ in atImInfty,
