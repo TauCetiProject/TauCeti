@@ -61,6 +61,11 @@ resulting blocks to the front of its block. -/
 def rotateBlocks (p : α → Bool) (l : List α) : List α :=
   (l.splitBy fun x _ ↦ !p x).flatMap fun c ↦ c.rotate (c.length - 1)
 
+/-- The defining equation of `rotateBlocks`. -/
+theorem rotateBlocks_def (p : α → Bool) (l : List α) :
+    rotateBlocks p l = (l.splitBy fun x _ ↦ !p x).flatMap fun c ↦ c.rotate (c.length - 1) :=
+  (rfl)
+
 @[simp]
 theorem rotateBlocks_nil (p : α → Bool) : rotateBlocks p [] = [] := by
   simp [rotateBlocks]
@@ -74,6 +79,10 @@ theorem rotateBlocks_append_singleton {u : List α} (hu : ∀ x ∈ u, p x = fal
     simp [getElem_append_left hi, hu _ (getElem_mem _)]
   rw [rotateBlocks, splitBy_of_isChain (by simp) hchain]
   simp [rotate_append_length_eq]
+
+@[simp]
+theorem rotateBlocks_singleton (p : α → Bool) (x : α) : rotateBlocks p [x] = [x] :=
+  rotateBlocks_append_singleton (u := []) (by simp) x
 
 /-- If the last entry of `l` satisfies `p`, then no block of `l ++ m` meets both `l` and `m`, so the
 blocks of `l` and those of `m` are rotated separately. -/
@@ -109,29 +118,28 @@ theorem rotateBlocks_cons_of_pos {x : α} (hx : p x = true) (l : List α) :
     rotateBlocks p (x :: l) = x :: rotateBlocks p l := by
   simpa using rotateBlocks_append_cons (u := []) (by simp) hx l
 
-/-- An entry `x` not satisfying `p` joins the block after it: if the last entry of `x :: l`
-satisfies `p`, then the rotated blocks of `l` start with an entry `z` satisfying `p`, and those of
-`x :: l` start with `z` followed by `x`. -/
+/-- An entry `x` not satisfying `p` joins the block after it: if some entry of `l` satisfies `p`,
+then the rotated blocks of `l` start with an entry `z` satisfying `p`, and those of `x :: l` start
+with `z` followed by `x`. -/
 theorem exists_rotateBlocks_cons_of_neg {x : α} (hx : p x = false) {l : List α}
-    (hl : ∀ z ∈ (x :: l).getLast?, p z = true) :
+    (hpos : 0 < l.countP p) :
     ∃ z t, p z = true ∧ rotateBlocks p l = z :: t ∧ rotateBlocks p (x :: l) = z :: x :: t := by
-  have hlast := hl _ (getLast_mem_getLast? (cons_ne_nil x l))
-  have hpos : 0 < l.countP p := by
-    simpa [countP_cons, hx] using countP_pos_iff.2 ⟨_, getLast_mem (cons_ne_nil x l), hlast⟩
   obtain ⟨u, z, v, rfl, hz, hu⟩ := exists_split_of_countP_pos hpos
   have hu : ∀ y ∈ u, p y = false := by simpa using countP_eq_zero.1 hu
   refine ⟨z, u ++ rotateBlocks p v, hz, rotateBlocks_append_cons hu hz v, ?_⟩
   exact rotateBlocks_append_cons (u := x :: u) (by simpa [hx] using hu) hz v
 
-/-- If the last entry of `l` satisfies `p`, then so does the first entry of `rotateBlocks p l`. -/
-theorem forall_mem_head?_rotateBlocks {l : List α} (hl : ∀ z ∈ l.getLast?, p z = true) :
+/-- If `l` is empty or has an entry satisfying `p`, then the first entry of `rotateBlocks p l`, if
+any, satisfies `p`. -/
+theorem forall_mem_head?_rotateBlocks {l : List α} (hl : l ≠ [] → 0 < l.countP p) :
     ∀ z ∈ (rotateBlocks p l).head?, p z = true := by
   cases l with
   | nil => simp
   | cons x l =>
     cases hx : p x with
     | false =>
-      obtain ⟨z, t, hz, -, h⟩ := exists_rotateBlocks_cons_of_neg hx hl
+      obtain ⟨z, t, hz, -, h⟩ := exists_rotateBlocks_cons_of_neg hx
+        (by simpa [countP_cons, hx] using hl (cons_ne_nil x l))
       simp [h, hz]
     | true => simp [hx]
 
@@ -146,12 +154,13 @@ theorem reverse_rotateBlocks_reverse_rotateBlocks {l : List α}
     · simp
     -- Split off the first block `u ++ [z]` of `l`.
     obtain ⟨u, z, v, rfl, hz, hu⟩ := exists_split_of_countP_pos
-      (countP_pos_iff.2 ⟨_, getLast_mem hne, hl _ (getLast_mem_getLast? hne)⟩)
+      (countP_pos_of_forall_mem_getLast? hl hne)
     have hu : ∀ y ∈ u, p y = false := by simpa using countP_eq_zero.1 hu
     have hv : ∀ y ∈ v.getLast?, p y = true := fun y hy ↦
       hl y (by simp [getLast?_cons, Option.mem_def.1 hy])
     have hv' : ∀ y ∈ (rotateBlocks p v).reverse.getLast?, p y = true := by
-      simpa only [getLast?_reverse] using forall_mem_head?_rotateBlocks hv
+      simpa only [getLast?_reverse] using
+        forall_mem_head?_rotateBlocks (countP_pos_of_forall_mem_getLast? hv)
     rw [rotateBlocks_append_cons hu hz, reverse_append, reverse_cons, rotateBlocks_append hv',
       rotateBlocks_append_singleton (by simpa using hu), reverse_append,
       ih v.length (by simp [← hn]; omega) hv rfl]

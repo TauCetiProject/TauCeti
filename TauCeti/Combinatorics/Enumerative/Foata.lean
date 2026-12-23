@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.ListStatistics
-public import TauCeti.Data.List.BlockRotation
 import Mathlib.Data.List.Permutation
 import Mathlib.Data.Set.Finite.Basic
+import TauCeti.Data.List.Count
 
 /-!
 # Foata's map on words
@@ -45,10 +45,9 @@ allowed.
   236–240.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.4, pp. 41–44.
 * The definitions and the plan of the proofs follow `foataStep` and `foataList`
-  (`EnumerativeCombinatorics/Definitions.lean`) and `foataList_perm`, `numInversions_foataShift_gt`,
-  `numInversions_foataShift_lt`, `numInversions_foataStep`, `exists_foataShift_foataPred_eq_cons`,
-  `foataStep_injective`, `foataList_injective` and `maj_get_eq_numInversions_foataList`
-  (`EnumerativeCombinatorics/Permutation/MajorIndex.lean`) of
+  (`EnumerativeCombinatorics/Definitions.lean`) and `foataList_perm`, `numInversions_foataStep`,
+  `exists_foataShift_foataPred_eq_cons`, `foataStep_injective`, `foataList_injective` and
+  `maj_get_eq_numInversions_foataList` (`EnumerativeCombinatorics/Permutation/MajorIndex.lean`) of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There the second kind of cut is after the letters
   smaller than `a`, and the results on inversions and injectivity are for distinct letters. With the
@@ -74,6 +73,16 @@ def foataStep (γ : List α) (a : α) : List α :=
 right by Foata steps. -/
 def foata (l : List α) : List α :=
   l.foldl foataStep []
+
+/-- The defining equation of `foataStep`. -/
+theorem foataStep_def (γ : List α) (a : α) :
+    γ.foataStep a =
+      (if a < γ.getLastD a then rotateBlocks (a < ·) γ else rotateBlocks (· ≤ a) γ) ++ [a] :=
+  (rfl)
+
+/-- The defining equation of `foata`. -/
+theorem foata_def (l : List α) : foata l = l.foldl foataStep [] :=
+  (rfl)
 
 /-- The Foata step when the last letter of `γ` is greater than `a`. -/
 theorem foataStep_of_lt {γ : List α} {a : α} (h : a < γ.getLastD a) :
@@ -120,8 +129,8 @@ theorem foataStep_left_injective (a : α) : Function.Injective fun γ : List α 
   simp only [hstep, append_left_inj] at h
   -- The first letter of the result is on that side of `a` too, so the side is the same for both.
   have hside : a < γ.getLastD a ↔ a < γ'.getLastD a := by
-    have hhead := forall_mem_head?_rotateBlocks (hlast γ)
-    have hhead' := forall_mem_head?_rotateBlocks (hlast γ')
+    have hhead := forall_mem_head?_rotateBlocks (countP_pos_of_forall_mem_getLast? (hlast γ))
+    have hhead' := forall_mem_head?_rotateBlocks (countP_pos_of_forall_mem_getLast? (hlast γ'))
     rw [← h] at hhead'
     cases hr : rotateBlocks (fun x ↦ decide (a < x ↔ a < γ.getLastD a)) γ with
     | nil =>
@@ -134,38 +143,6 @@ theorem foataStep_left_injective (a : α) : Function.Injective fun γ : List α 
   have hγ := hlast γ
   simp only [hside] at h hγ
   exact injOn_rotateBlocks _ hγ (hlast γ') h
-
-/-- If the last letter of `l`, if any, satisfies `p`, then rotating the blocks of `l` cut after the
-letters satisfying `p` changes the number of inversions by `c` for each letter not satisfying `p`,
-provided that interchanging adjacent letters `x` and `z`, with `x` before `z`, `p x` false and `p z`
-true, always changes that number by `c`. -/
-private theorem card_univ_inversions_get_rotateBlocks {p : α → Bool} {c : ℤ}
-    (hc : ∀ x z, p x = false → p z = true →
-      (if x < z then 1 else 0) - (if z < x then 1 else 0) = c)
-    {l : List α} (hl : ∀ z ∈ l.getLast?, p z = true) :
-    (#(univ.inversions (rotateBlocks p l).get) : ℤ) =
-      #(univ.inversions l.get) + c * l.countP (!p ·) := by
-  induction l with
-  | nil => simp
-  | cons x l ih =>
-    have ih := ih (fun _ hz ↦ hl _ (mem_getLast?_cons hz))
-    have hperm := (rotateBlocks_perm p l).countP_eq (· < x)
-    cases hx : p x with
-    | true =>
-      rw [rotateBlocks_cons_of_pos hx, card_univ_inversions_get_cons,
-        card_univ_inversions_get_cons, hperm]
-      simp only [hx, Bool.not_true, countP_cons, Bool.false_eq_true, ite_false, add_zero]
-      push_cast
-      omega
-    | false =>
-      obtain ⟨z, t, hz, ht, ht'⟩ := exists_rotateBlocks_cons_of_neg hx hl
-      rw [ht] at ih hperm
-      have := hc x z hx hz
-      rw [ht']
-      simp only [card_univ_inversions_get_cons, countP_cons, hx, decide_eq_true_eq, Bool.not_false,
-        ite_true] at ih hperm ⊢
-      push_cast [← hperm] at ih ⊢
-      grind
 
 /-- **The Foata step and inversions**: if the last letter of `γ` is greater than `a`, the Foata step
 by `a` adds one inversion for each letter of `γ`; otherwise it adds none. -/

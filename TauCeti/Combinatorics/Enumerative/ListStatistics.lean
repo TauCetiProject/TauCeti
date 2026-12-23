@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.Data.Finset.Inversions
+public import TauCeti.Data.List.BlockRotation
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Fintype.Fin
+import TauCeti.Data.List.Count
 
 /-!
 # Inversions and the major index of words given as lists
@@ -16,7 +18,8 @@ import Mathlib.Data.Fintype.Fin
 A list `l` over an ordered type is read as the word `l.get : Fin l.length → α`. Its
 inversions are `Finset.univ.inversions l.get`, and its major index is
 `TauCeti.maj (TauCeti.descentSet l.get)`. This file records how these two statistics change when a
-letter is added at an end of the list, which is what an induction on the list needs.
+letter is added at an end of the list, which is what an induction on the list needs, and how the
+number of inversions changes when the blocks of the list are rotated (`List.rotateBlocks`).
 
 ## Main results
 
@@ -24,6 +27,9 @@ letter is added at an end of the list, which is what an induction on the list ne
   than `a`.
 * `List.card_univ_inversions_get_append_singleton`: appending `a` adds one inversion for each letter
   greater than `a`.
+* `List.card_univ_inversions_get_rotateBlocks`: if the last letter satisfies `p`, and interchanging
+  adjacent letters `x` and `z` with `p x` false and `p z` true always changes the number of
+  inversions by `c`, then rotating the blocks changes it by `c` for each letter not satisfying `p`.
 * `List.maj_descentSet_get_append_singleton`: appending `a` adds the length of the list to the major
   index if the last letter is greater than `a`, and nothing otherwise.
 
@@ -33,7 +39,9 @@ letter is added at an end of the list, which is what an induction on the list ne
 * The statements, and the proof for the inversions of `l ++ [a]`, follow `numInversions_get_cons`,
   `numInversions_append_singleton` and `maj_append_singleton` in
   `EnumerativeCombinatorics/Permutation/MajorIndex.lean` of AxiomMath/EnumerativeCombinatorics by
-  Colin Defant (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa.
+  Colin Defant (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. The inversions of
+  `rotateBlocks p l` generalise `numInversions_foataShift_gt` and `numInversions_foataShift_lt` of
+  the same file.
 -/
 
 public section
@@ -69,6 +77,39 @@ theorem card_univ_inversions_get_append_singleton (l : List α) (a : α) :
       countP_append, countP_singleton, countP_cons]
     simp only [decide_eq_true_eq]
     omega
+
+/-- If the last letter of `l`, if any, satisfies `p`, then rotating the blocks of `l` cut after the
+letters satisfying `p` changes the number of inversions by `c` for each letter not satisfying `p`,
+provided that interchanging adjacent letters `x` and `z`, with `x` before `z`, `p x` false and `p z`
+true, always changes that number by `c`. -/
+theorem card_univ_inversions_get_rotateBlocks {p : α → Bool} {c : ℤ}
+    (hc : ∀ x z, p x = false → p z = true →
+      (if x < z then 1 else 0) - (if z < x then 1 else 0) = c)
+    {l : List α} (hl : ∀ z ∈ l.getLast?, p z = true) :
+    (#(univ.inversions (rotateBlocks p l).get) : ℤ) =
+      #(univ.inversions l.get) + c * l.countP (!p ·) := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    have ih := ih (fun _ hz ↦ hl _ (mem_getLast?_cons hz))
+    have hperm := (rotateBlocks_perm p l).countP_eq (· < x)
+    cases hx : p x with
+    | true =>
+      rw [rotateBlocks_cons_of_pos hx, card_univ_inversions_get_cons,
+        card_univ_inversions_get_cons, hperm]
+      simp only [hx, Bool.not_true, countP_cons, Bool.false_eq_true, ite_false, add_zero]
+      push_cast
+      omega
+    | false =>
+      obtain ⟨z, t, hz, ht, ht'⟩ := exists_rotateBlocks_cons_of_neg hx
+        (by simpa [countP_cons, hx] using countP_pos_of_forall_mem_getLast? hl (cons_ne_nil x l))
+      rw [ht] at ih hperm
+      have := hc x z hx hz
+      rw [ht']
+      simp only [card_univ_inversions_get_cons, countP_cons, hx, decide_eq_true_eq, Bool.not_false,
+        ite_true] at ih hperm ⊢
+      push_cast [← hperm] at ih ⊢
+      grind
 
 end Inversions
 
