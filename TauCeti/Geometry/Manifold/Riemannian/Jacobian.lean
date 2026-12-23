@@ -151,6 +151,7 @@ theorem orientedJacobianAlong_neg_right :
 theorem orientedJacobianAlong_id (x : M) :
     orientedJacobianAlong oM oM id (fun x ↦ ContinuousLinearMap.id ℝ (TangentSpace I x)) x = 1 := by
   let := oM.fact_finrank_tangentSpace x
+  rw [orientedJacobianAlong_apply, ContinuousLinearMap.coe_id]
   exact (oM.orientationAt x).orientedJacobian_id
 
 /-- **Hadamard's inequality**: the Jacobian is at most the `n`-th power of the operator norm. -/
@@ -158,6 +159,7 @@ theorem abs_orientedJacobianAlong_le (x : M) :
     |orientedJacobianAlong oM oN f Df x| ≤ ‖Df x‖ ^ n := by
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
+  rw [orientedJacobianAlong_apply]
   exact (oM.orientationAt x).abs_orientedJacobian_toLinearMap_le (oN.orientationAt (f x)) (Df x)
 
 /-- **Multiplicativity.** The Jacobian of the composition `x ↦ Dg (f x) ∘ Df x` along `g ∘ f` is
@@ -172,6 +174,8 @@ theorem orientedJacobianAlong_comp {E'' H'' P : Type*} [NormedAddCommGroup E''] 
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   let := oP.fact_finrank_tangentSpace (g (f x))
+  rw [orientedJacobianAlong_apply, orientedJacobianAlong_apply, orientedJacobianAlong_apply,
+    ContinuousLinearMap.toLinearMap_comp]
   exact (oM.orientationAt x).orientedJacobian_comp (oN.orientationAt (f x))
     (oP.orientationAt (g (f x))) (Df x).toLinearMap (Dg (f x)).toLinearMap
 
@@ -256,11 +260,14 @@ private theorem orientedJacobianAlong_eq_det_inCoordinates_mul (σ : Fin (finran
   set eW := (trivializationAt E' (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy'
   set b := (finBasis ℝ E).reindex σ
   set b' := (finBasis ℝ E').reindex σ'
+  -- `Trivialization.basisAt` is by definition the image of the basis under `linearEquivAt.symm`.
   have hV : ⇑(b.map eV.symm) = fun i ↦ chartLocalFrame (I := I) x₀ (σ.symm i) x :=
-    coe_map_linearEquivAt_symm_eq_chartLocalFrame σ x₀ hx'
+    coe_basisAt_reindex_eq_chartLocalFrame σ x₀ hx'
+  have hW₀ : ⇑(b'.map eW.symm) = fun i ↦ chartLocalFrame (I := J) y₀ (σ'.symm i) (f x) :=
+    coe_basisAt_reindex_eq_chartLocalFrame σ' y₀ hy'
   have hW : ⇑(b.map (eW.trans (modelEquiv σ σ').toLinearEquiv).symm) =
       fun i ↦ chartLocalFrame (I := J) y₀ (σ'.symm i) (f x) := by
-    rw [← coe_map_linearEquivAt_symm_eq_chartLocalFrame σ' y₀ hy']
+    rw [← hW₀]
     funext i
     have hC : (modelEquiv σ σ').toLinearEquiv (b' i) = b i :=
       b'.equiv_apply i b (Equiv.refl _)
@@ -299,6 +306,15 @@ theorem orientedJacobianAlong_eq_det_chartTangentHom_mul {G N : Type*} [Topologi
   have hx' : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hx
   have hy' : f x ∈ (trivializationAt E (TangentSpace J) y₀).baseSet := by simpa using hy
   let σ : Fin (finrank ℝ E) ≃ Fin n := (finCongr (by simpa using hn)).symm
+  -- `Trivialization.basisAt` is by definition the image of the basis under `linearEquivAt.symm`.
+  have hV : ⇑(((finBasis ℝ E).reindex σ).map
+      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx').symm) =
+        fun i ↦ chartLocalFrame (I := I) x₀ (σ.symm i) x :=
+    coe_basisAt_reindex_eq_chartLocalFrame σ x₀ hx'
+  have hW : ⇑(((finBasis ℝ E).reindex σ).map
+      ((trivializationAt E (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy').symm) =
+        fun i ↦ chartLocalFrame (I := J) y₀ (σ.symm i) (f x) :=
+    coe_basisAt_reindex_eq_chartLocalFrame σ y₀ hy'
   rw [← abs_chartFrameVolume oM σ hx, ← abs_chartFrameVolume oN σ hy,
     chartTangentHom_chartAt_eq_inCoordinates Df hx hy, orientedJacobianAlong_apply,
     (oM.orientationAt x).orientedJacobian_eq_det_comp_mul_div_abs_volumeForm_of_map_eq
@@ -308,10 +324,8 @@ theorem orientedJacobianAlong_eq_det_chartTangentHom_mul {G N : Type*} [Topologi
       ((hφ.map_linearEquivAt_trivializationAt_eq hx').trans
         (hψ.map_linearEquivAt_trivializationAt_eq hy').symm),
     chartFrameVolume_def, chartFrameVolume_def, riemannianVolumeForm_apply,
-    riemannianVolumeForm_apply,
-    ← coe_map_linearEquivAt_symm_eq_chartLocalFrame σ x₀ hx',
-    ← coe_map_linearEquivAt_symm_eq_chartLocalFrame σ y₀ hy',
-    ContinuousLinearMap.det, ContinuousLinearMap.coe_inCoordinates_eq hx' hy']
+    riemannianVolumeForm_apply, ← hV, ← hW, ContinuousLinearMap.det,
+    ContinuousLinearMap.coe_inCoordinates_eq hx' hy']
 
 /-- **Continuity at a point.** For continuous metrics and a map `f` that is `C¹` at `x₀`, possibly
 between manifolds with boundary, the Jacobian of `mfderiv f` is continuous at `x₀`. -/

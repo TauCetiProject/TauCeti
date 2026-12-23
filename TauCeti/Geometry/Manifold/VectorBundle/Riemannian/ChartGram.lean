@@ -43,8 +43,6 @@ API replace them.
   identification with that trivialization's local frame.
 * `Riemannian.Tensor.coe_basisAt_reindex_eq_chartLocalFrame`: on the base set, the frame is the
   basis of the tangent space given by the trivialization.
-* `Riemannian.Tensor.coe_map_linearEquivAt_symm_eq_chartLocalFrame`: on the base set, the frame
-  is the basis of the model space carried to the tangent space by the inverse trivialization.
 * `Riemannian.Tensor.chartLocalFrame_eq_symmL`: the frame is the inverse trivialization applied to
   the basis of the model space.
 * `Riemannian.Tensor.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame`: the
@@ -145,20 +143,6 @@ theorem coe_basisAt_reindex_eq_chartLocalFrame {ι : Type*} (σ : Fin (Module.fi
   funext i
   rw [Module.Basis.reindex_apply, chartLocalFrame_apply_of_mem_chart_source α
     (by simpa only [TangentBundle.trivializationAt_baseSet] using hx)]
-
-/-- On the trivialization base set, the reindexed `Module.finBasis` basis of the model space,
-carried to the tangent space by the inverse of the trivialization at `α`, is the reindexed
-chart-local frame. -/
-theorem coe_map_linearEquivAt_symm_eq_chartLocalFrame {ι : Type*}
-    (σ : Fin (Module.finrank ℝ E) ≃ ι) (α : M) {x : M}
-    (hx : x ∈ (trivializationAt E (TangentSpace I) α).baseSet) :
-    ⇑(((Module.finBasis ℝ E).reindex σ).map
-        ((trivializationAt E (TangentSpace I) α).linearEquivAt (R := ℝ) x hx).symm) =
-      fun i ↦ chartLocalFrame (I := I) α (σ.symm i) x := by
-  rw [← coe_basisAt_reindex_eq_chartLocalFrame σ α hx, Trivialization.basisAt]
-  funext i
-  rw [Module.Basis.map_apply, Module.Basis.reindex_apply, Module.Basis.reindex_apply,
-    Module.Basis.map_apply]
 
 /-- The chart-local frame is the inverse tangent trivialization at `α` applied to the
 `Module.finBasis` basis of the model space. Both sides vanish off the trivialization base set, so
