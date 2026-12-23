@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
@@ -40,6 +41,9 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   bialgebra morphism between monoid algebras over a connected base.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_surjective`: every bialgebra morphism between monoid
   algebras over a connected base is induced by a monoid homomorphism.
+* `TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv`: over a connected base, monoid homomorphisms into
+  a commutative monoid are the bialgebra morphisms of monoid algebras, compatibly with the
+  convolution product.
 -/
 
 public section
@@ -191,6 +195,13 @@ theorem groupLikeEquiv_mk_single [CommRing R]
     groupLikeEquiv (R := R) ⟨single h 1, hx⟩ = h :=
   (groupLikeEquiv_apply_eq_iff R ⟨single h 1, hx⟩ h).mpr rfl
 
+/-- The index of the group-like element `groupLikeOf R H h` is `h`. -/
+@[simp]
+theorem groupLikeEquiv_groupLikeOf [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {H : Type w} [Monoid H] (h : H) :
+    groupLikeEquiv R (groupLikeOf R H h) = h :=
+  (groupLikeEquiv_apply_eq_iff R _ h).mpr (val_groupLikeOf R h)
+
 /-- Scaling the standard basis element at `groupLikeEquiv x` gives the scalar multiple of `x`. -/
 @[simp]
 theorem single_groupLikeEquiv [CommRing R]
@@ -309,6 +320,43 @@ theorem mapDomainBialgHom_surjective [CommRing R]
       (G →* H) → (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H)) := by
   intro F
   exact ⟨mapDomainBialgHomPreimage R F, mapDomainBialgHom_mapDomainBialgHomPreimage R F⟩
+
+/-- **Monoid homomorphisms are the bialgebra morphisms of monoid algebras**, over a base with
+connected prime spectrum. For homomorphisms into a commutative monoid, pointwise multiplication
+corresponds to convolution of bialgebra morphisms. -/
+noncomputable def mapDomainBialgHomMulEquiv [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] (G : Type v) (H : Type w)
+    [Monoid G] [CommMonoid H] :
+    (G →* H) ≃* WithConv (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H) where
+  toFun φ := .toConv (mapDomainBialgHom R φ)
+  invFun F := mapDomainBialgHomPreimage R F.ofConv
+  left_inv := mapDomainBialgHomPreimage_mapDomainBialgHom R
+  right_inv F := WithConv.ofConv_injective (mapDomainBialgHom_mapDomainBialgHomPreimage R F.ofConv)
+  -- Mathlib's `mapDomainBialgHom_mul` assumes that `G` is commutative.
+  map_mul' φ ψ := WithConv.ofConv_injective <| bialgHom_ext (fun g ↦ by
+    have h := congr(($(BialgHom.toAlgHom_convMul (.toConv (mapDomainBialgHom R φ))
+      (.toConv (mapDomainBialgHom R ψ)))).ofConv (single g 1))
+    simp only [AlgHom.convMul_apply] at h
+    simpa using h.symm) (Subsingleton.elim _ _)
+
+/-- The equivalence `mapDomainBialgHomMulEquiv` sends `φ` to the bialgebra morphism induced by
+`φ`. -/
+@[simp]
+theorem mapDomainBialgHomMulEquiv_apply [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {G : Type v} {H : Type w}
+    [Monoid G] [CommMonoid H] (φ : G →* H) :
+    mapDomainBialgHomMulEquiv R G H φ = .toConv (mapDomainBialgHom R φ) :=
+  (rfl)
+
+/-- The inverse of `mapDomainBialgHomMulEquiv` recovers the monoid homomorphism inducing a
+bialgebra morphism. -/
+@[simp]
+theorem mapDomainBialgHomMulEquiv_symm_apply [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {G : Type v} {H : Type w}
+    [Monoid G] [CommMonoid H]
+    (F : WithConv (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H)) :
+    (mapDomainBialgHomMulEquiv R G H).symm F = mapDomainBialgHomPreimage R F.ofConv :=
+  (rfl)
 
 end MonoidAlgebra
 

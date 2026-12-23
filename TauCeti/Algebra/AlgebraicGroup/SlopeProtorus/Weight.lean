@@ -28,7 +28,7 @@ with weights multiplied by `n`.
 
 ## Main results
 
-* `TauCeti.SlopeProtorus.exists_pos_forall_weightSpace_ne_bot`: clearing the denominators of the
+* `TauCeti.SlopeProtorus.exists_pos_forall_intCast_eq_mul_of_weightSpace_ne_bot`: clearing the denominators of the
   weights of a finitely generated representation.
 * `TauCeti.SlopeProtorus.exists_pos_existsUnique_character_one_comp_eq`: **a positive multiple of a
   homomorphism from the slope protorus to an affine group of finite type is a cocharacter.**
@@ -36,7 +36,7 @@ with weights multiplied by `n`.
   `TauCeti.SlopeProtorus.weightSpace_character_comp`: the weights of `r ν`, and of a cocharacter
   regarded as a homomorphism from the slope protorus.
 * `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_of_character_one_comp_eq`: the weight spaces of
-  the cocharacter `n ν`.
+  the cocharacter `r ν`.
 
 ## References
 
@@ -62,7 +62,7 @@ variable (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V]
 /-- **The weights of a finitely generated representation have a common denominator**: there is a
 positive integer `n` such that `n q` is an integer for every rational number `q` whose weight
 submodule is nonzero. -/
-theorem exists_pos_forall_weightSpace_ne_bot [Module.Finite R V]
+theorem exists_pos_forall_intCast_eq_mul_of_weightSpace_ne_bot [Module.Finite R V]
     (π : C →ₗc[R] CoordinateRing R) :
     ∃ n : ℕ, 0 < n ∧ ∀ q : ℚ, DiagonalizableGroup.weightSpace V π (ofAdd q) ≠ ⊥ →
       ∃ m : ℤ, (m : ℚ) = n * q := by
@@ -88,7 +88,7 @@ theorem weightSpace_scale_comp (ν : H →ₐc[R] CoordinateRing R) {r : ℚ} (h
       DiagonalizableGroup.weightSpace V ν.toCoalgHom (ofAdd q) := by
   have hq : AddMonoidHom.toMultiplicative (AddMonoidHom.mulRight r) ⁻¹' {ofAdd (q * r)} =
       {ofAdd q} := Set.ext fun x ↦ by simp [hr, ← toAdd.injective.eq_iff]
-  rw [scale_def, BialgHom.comp_toCoalgHom, DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp,
+  rw [scale_def, toDiagonalizable_def, BialgHom.comp_toCoalgHom, DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp,
     hq, iSup_singleton]
 
 /-- For `q ≠ 0`, regard a cocharacter `l` as a homomorphism from the slope protorus through the
@@ -99,20 +99,19 @@ theorem weightSpace_character_comp (l : H →ₐc[R] LaurentPolynomial R) {q : �
       l.cocharacterWeightSpace V m := by
   have hm : AddMonoidHom.toMultiplicative (zmultiplesHom ℚ q) ⁻¹' {ofAdd (m * q)} =
       {ofAdd m} := Set.ext fun x ↦ by simp [hq, ← toAdd.injective.eq_iff]
-  rw [character_def, BialgHom.comp_assoc, BialgHom.comp_toCoalgHom,
+  rw [character_def, toDiagonalizable_def, BialgHom.comp_assoc, BialgHom.comp_toCoalgHom,
     DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp, hm, iSup_singleton,
     BialgHom.cocharacterWeightSpace_def]
 
-/-- If the multiple `n ν` with `n ≠ 0` is the cocharacter `l`, then the vectors of weight `m` for
-`l` are the vectors of weight `m / n` for `ν`. -/
+/-- If the multiple `r ν` with `r ≠ 0` is the cocharacter `l`, then the vectors of weight `m` for
+`l` are the vectors of weight `m / r` for `ν`. -/
 theorem cocharacterWeightSpace_eq_of_character_one_comp_eq {ν : H →ₐc[R] CoordinateRing R}
-    {l : H →ₐc[R] LaurentPolynomial R} {n : ℕ} (hn : n ≠ 0)
-    (h : (character R 1).comp l = (scale R n).comp ν) (m : ℤ) :
+    {l : H →ₐc[R] LaurentPolynomial R} {r : ℚ} (hr : r ≠ 0)
+    (h : (character R 1).comp l = (scale R r).comp ν) (m : ℤ) :
     l.cocharacterWeightSpace V m =
-      DiagonalizableGroup.weightSpace V ν.toCoalgHom (ofAdd ((m : ℚ) / n)) := by
-  have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  rw [← weightSpace_character_comp V l one_ne_zero, h, ← weightSpace_scale_comp V ν hn',
-    div_mul_cancel₀ _ hn', mul_one]
+      DiagonalizableGroup.weightSpace V ν.toCoalgHom (ofAdd (m / r)) := by
+  rw [← weightSpace_character_comp V l one_ne_zero, h, ← weightSpace_scale_comp V ν hr,
+    div_mul_cancel₀ _ hr, mul_one]
 
 /-! ### A multiple of a homomorphism from the slope protorus is a cocharacter -/
 
@@ -154,24 +153,21 @@ theorem exists_pos_existsUnique_character_one_comp_eq [Algebra.FiniteType R H]
   -- algebra generators.
   let E : Finset (Multiplicative ℚ) := S.biUnion fun s ↦ (ν s).coeff.support
   obtain ⟨n, hn, hE⟩ := Rat.exists_forall_mem_zmultiples_inv_natCast fun x : E ↦ x.val.toAdd
+  have hgen : (S : Set H) ⊆ (character R 1 : LaurentPolynomial R →ₐ[R] CoordinateRing R).range.comap
+      ((scale R n).comp ν : H →ₐ[R] CoordinateRing R) := fun s hs ↦ by
+    rw [SetLike.mem_coe, Subalgebra.mem_comap, BialgHom.coe_toAlgHom, BialgHom.comp_apply,
+      ← MonoidAlgebra.sum_coeff_single (ν s), Finsupp.sum, map_sum]
+    refine sum_mem fun q hq ↦ ?_
+    obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp
+      (hE ⟨q, Finset.mem_biUnion.mpr ⟨s, hs, hq⟩⟩)
+    refine ⟨AddMonoidAlgebra.single m ((ν s).coeff q), ?_⟩
+    have hmq : (m : ℚ) * 1 = q.toAdd * n := by
+      rw [← hm, zsmul_eq_mul]
+      field_simp
+    exact (character_single R 1 m _).trans (by rw [hmq, scale_single])
   have hrange (x : H) : (scale R n).comp ν x ∈
-      (character R 1 : LaurentPolynomial R →ₐ[R] CoordinateRing R).range := by
-    have hx : x ∈ Algebra.adjoin R (S : Set H) := hS ▸ Algebra.mem_top
-    induction hx using Algebra.adjoin_induction with
-    | algebraMap r =>
-      exact (AlgHomClass.commutes ((scale R n).comp ν) r).symm ▸ algebraMap_mem _ r
-    | add x y _ _ hx hy => exact map_add ((scale R n).comp ν) x y ▸ add_mem hx hy
-    | mul x y _ _ hx hy => exact map_mul ((scale R n).comp ν) x y ▸ mul_mem hx hy
-    | mem s hs =>
-      rw [BialgHom.comp_apply, ← MonoidAlgebra.sum_coeff_single (ν s), Finsupp.sum, map_sum]
-      refine sum_mem fun q hq ↦ ?_
-      obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp
-        (hE ⟨q, Finset.mem_biUnion.mpr ⟨s, hs, hq⟩⟩)
-      refine ⟨AddMonoidAlgebra.single m ((ν s).coeff q), ?_⟩
-      have hmq : (m : ℚ) * 1 = q.toAdd * n := by
-        rw [← hm, zsmul_eq_mul]
-        field_simp
-      exact (character_single R 1 m _).trans (by rw [hmq, scale_single])
+      (character R 1 : LaurentPolynomial R →ₐ[R] CoordinateRing R).range :=
+    Algebra.adjoin_le hgen (by rw [hS]; trivial)
   refine ⟨n, hn, ((scale R n).comp ν).codRestrictOfInjective _ hinj hrange,
     BialgHom.codRestrictOfInjective_comp _ _ _ _, fun l hl ↦
       BialgHom.eq_codRestrictOfInjective hinj hrange hl⟩

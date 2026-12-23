@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import TauCeti.Algebra.Group.Hom.CompatibleRoots
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
@@ -23,11 +24,14 @@ a unit together with a compatible system of roots of it.
 A homomorphism `D → G` to an affine group with coordinate ring `H` is a morphism of bialgebras
 `H →ₐc[R] R[ℚ]`. It is a rational analogue of a cocharacter `𝔾ₘ → G`, and it is the form taken by
 the Newton (or slope) homomorphism of an isocrystal with additional structure. This file treats the
-protorus itself and the homomorphisms `D → 𝔾ₘ`, which are the slopes.
+protorus itself, the homomorphism `D → D(M)` attached to an additive map `M → ℚ`, and the
+homomorphisms `D → 𝔾ₘ`, which are the slopes.
 
 ## Main definitions
 
 * `TauCeti.SlopeProtorus.CoordinateRing R`: the coordinate ring `R[ℚ]` of `D`.
+* `TauCeti.SlopeProtorus.toDiagonalizable R ν`: the coordinate map of the homomorphism `D → D(M)`
+  attached to `ν : M →+ ℚ`.
 * `TauCeti.SlopeProtorus.scale R r`: multiplication by `r : ℚ` on `D`, given by `[q] ↦ [q r]`. A
   homomorphism `ν : D → G` precomposed with it is `r ν`.
 * `TauCeti.SlopeProtorus.character R q`: the character `D → 𝔾ₘ` of slope `q`, given by
@@ -39,6 +43,7 @@ protorus itself and the homomorphisms `D → 𝔾ₘ`, which are the slopes.
 
 ## Main results
 
+* `TauCeti.SlopeProtorus.toDiagonalizable_comp`: functoriality in the diagonalizable group.
 * `TauCeti.SlopeProtorus.scale_bijective`: `D` is uniquely divisible, that is, multiplication by
   `r ≠ 0` is an automorphism.
 * `TauCeti.SlopeProtorus.character_injective`: characters of different slopes are different.
@@ -67,28 +72,61 @@ section CommSemiring
 
 variable (R : Type*) [CommSemiring R]
 
+/-! ### Homomorphisms to diagonalizable groups -/
+
+section ToDiagonalizable
+
+variable {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
+
+/-- The coordinate map `R[M] → R[ℚ]` of the homomorphism `D → D(M)` from the slope protorus
+attached to an additive map `ν : M → ℚ` on characters. -/
+noncomputable def toDiagonalizable (ν : M →+ ℚ) :
+    MonoidAlgebra R (Multiplicative M) →ₐc[R] CoordinateRing R :=
+  MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative ν)
+
+/-- The coordinate map attached to `ν` is the map of group algebras induced by `ν`. -/
+theorem toDiagonalizable_def (ν : M →+ ℚ) : toDiagonalizable R ν =
+    MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative ν) :=
+  (rfl)
+
+/-- The coordinate map attached to `ν` sends the character `[m]` to `[ν m]`. -/
+@[simp]
+theorem toDiagonalizable_single (ν : M →+ ℚ) (m : Multiplicative M) (a : R) :
+    toDiagonalizable R ν (MonoidAlgebra.single m a) =
+      MonoidAlgebra.single (ofAdd (ν m.toAdd)) a :=
+  MonoidAlgebra.mapDomainBialgHom_single _ m a
+
+/-- Functoriality in the diagonalizable group: the composite of the homomorphism attached to `ν : N → ℚ` with the
+homomorphism `D(N) → D(M)` induced by `f : M → N` is the one attached to `ν ∘ f`. -/
+theorem toDiagonalizable_comp (ν : N →+ ℚ) (f : M →+ N) :
+    toDiagonalizable R (ν.comp f) = (toDiagonalizable R ν).comp
+      (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative f)) :=
+  MonoidAlgebra.mapDomainBialgHom_comp (AddMonoidHom.toMultiplicative ν)
+    (AddMonoidHom.toMultiplicative f)
+
+end ToDiagonalizable
+
 /-! ### Multiplication by a rational number -/
 
 /-- Multiplication by the rational number `r` on the slope protorus, on coordinate rings. It sends
 the character `[q]` to `[q * r]`. -/
 noncomputable def scale (r : ℚ) : CoordinateRing R →ₐc[R] CoordinateRing R :=
-  MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative (AddMonoidHom.mulRight r))
+  toDiagonalizable R (AddMonoidHom.mulRight r)
 
-/-- Multiplication by `r` is the map of group algebras induced by multiplication by `r` on `ℚ`. -/
-theorem scale_def (r : ℚ) : scale R r =
-    MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative (AddMonoidHom.mulRight r)) :=
+/-- Multiplication by `r` is the endomorphism attached to multiplication by `r` on `ℚ`. -/
+theorem scale_def (r : ℚ) : scale R r = toDiagonalizable R (AddMonoidHom.mulRight r) :=
   (rfl)
 
 /-- Multiplication by `r` sends the character `[q]` to `[q * r]`. -/
 @[simp]
 theorem scale_single (r : ℚ) (q : Multiplicative ℚ) (a : R) :
     scale R r (MonoidAlgebra.single q a) = MonoidAlgebra.single (ofAdd (q.toAdd * r)) a :=
-  MonoidAlgebra.mapDomainBialgHom_single _ q a
+  toDiagonalizable_single R _ q a
 
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem scale_one : scale R 1 = BialgHom.id R (CoordinateRing R) := by
-  rw [scale_def, ← MonoidAlgebra.mapDomainBialgHom_id]
+  rw [scale_def, toDiagonalizable_def, ← MonoidAlgebra.mapDomainBialgHom_id]
   exact congrArg _ (MonoidHom.ext fun q ↦ toAdd.injective (mul_one q.toAdd))
 
 /-- Multiplication by `0` is the trivial endomorphism. -/
@@ -116,13 +154,13 @@ theorem scale_bijective {r : ℚ} (hr : r ≠ 0) : Function.Bijective (scale R r
 /-- The character `D → 𝔾ₘ` of slope `q` of the slope protorus, on coordinate rings. It sends `Tⁿ`
 to `[n * q]`. -/
 noncomputable def character (q : ℚ) : R[T;T⁻¹] →ₐc[R] CoordinateRing R :=
-  (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative (zmultiplesHom ℚ q))).comp
+  (toDiagonalizable R (zmultiplesHom ℚ q)).comp
     (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom
 
-/-- The character of slope `q` is the map of group algebras induced by `n ↦ n q`, after the
-identification of Laurent polynomials with the group algebra of `Multiplicative ℤ`. -/
+/-- The character of slope `q` is the homomorphism attached to `n ↦ n q`, after the identification
+of Laurent polynomials with the group algebra of `Multiplicative ℤ`. -/
 theorem character_def (q : ℚ) : character R q =
-    (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative (zmultiplesHom ℚ q))).comp
+    (toDiagonalizable R (zmultiplesHom ℚ q)).comp
       (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom :=
   (rfl)
 
@@ -131,7 +169,7 @@ theorem character_def (q : ℚ) : character R q =
 theorem character_single (q : ℚ) (n : ℤ) (a : R) :
     character R q (AddMonoidAlgebra.single n a) = MonoidAlgebra.single (ofAdd (n * q)) a := by
   rw [character_def, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
-    AddMonoidAlgebra.toMultiplicativeBialgEquiv_single, MonoidAlgebra.mapDomainBialgHom_single]
+    AddMonoidAlgebra.toMultiplicativeBialgEquiv_single, toDiagonalizable_single]
   simp
 
 /-- The character of slope `q` sends `Tⁿ` to `[n q]`. -/
@@ -174,12 +212,17 @@ theorem character_injective [Nontrivial R] : Function.Injective (character R) :=
 theorem character_inj [Nontrivial R] {q r : ℚ} : character R q = character R r ↔ q = r :=
   (character_injective R).eq_iff
 
+/-- The character of slope `q` is the one attached to the group-like element `[q]` of `R[ℚ]`. -/
+theorem toConv_character (q : ℚ) : toConv (character R q) =
+    MultiplicativeGroup.groupLikeMulEquivBialgHom
+      (TauCeti.MonoidAlgebra.groupLikeOf R (Multiplicative ℚ) (ofAdd q)) := by
+  rw [← MulEquiv.symm_apply_eq, MultiplicativeGroup.groupLikeMulEquivBialgHom_symm_apply]
+  exact GroupLike.val_injective (by simp)
+
 /-- Characters multiply by adding their slopes. -/
 theorem toConv_character_add (q r : ℚ) :
     toConv (character R (q + r)) = toConv (character R q) * toConv (character R r) := by
-  refine ofConv_injective (AddMonoidAlgebra.bialgHom_ext (fun n ↦ ?_) (Subsingleton.elim _ _))
-  simp only [AddMonoidAlgebra.convMul_bialgHom_single_one, character_single,
-    MonoidAlgebra.single_mul_single, one_mul, mul_add, ofAdd_add]
+  simp only [toConv_character, ofAdd_add, map_mul]
 
 end CommSemiring
 
@@ -187,34 +230,27 @@ section Connected
 
 variable (R : Type*) [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
 
-/-- Over a base with connected spectrum, every homomorphism `D → 𝔾ₘ` is a character of rational
-slope. -/
-theorem character_surjective : Function.Surjective (character R) := fun f ↦ by
-  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
-  obtain ⟨φ, hφ⟩ := MonoidAlgebra.mapDomainBialgHom_surjective R (f.comp e.symm.toBialgHom)
-  refine ⟨(φ (ofAdd 1)).toAdd,
-    AddMonoidAlgebra.bialgHom_ext (fun n ↦ ?_) (Subsingleton.elim _ _)⟩
-  have hn := DFunLike.congr_fun hφ (MonoidAlgebra.single (ofAdd n) 1)
-  rw [MonoidAlgebra.mapDomainBialgHom_single, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
-    AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single, toAdd_ofAdd] at hn
-  rw [← hn, character_single, MonoidHom.apply_mint _ φ (ofAdd n), toAdd_ofAdd, ← zsmul_eq_mul,
-    ofAdd_zsmul, ofAdd_toAdd]
-
 /-- **The characters of the slope protorus are the rational numbers**: over a base with connected
 spectrum, `q ↦ character R q` identifies the additive group `ℚ` with the group of homomorphisms
 `D → 𝔾ₘ`. -/
 noncomputable def characterAddEquiv :
     ℚ ≃+ Additive (WithConv (R[T;T⁻¹] →ₐc[R] CoordinateRing R)) :=
-  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  { (Equiv.ofBijective (character R) ⟨character_injective R, character_surjective R⟩).trans
-      ((WithConv.equiv _).symm.trans Additive.ofMul) with
-    map_add' := fun q r ↦ congrArg Additive.ofMul (toConv_character_add R q r) }
+  (MulEquiv.toAdditiveLeft
+    ((MultiplicativeGroup.groupLikeMulEquivBialgHom (R := R) (H := CoordinateRing R)).symm.trans
+      (TauCeti.MonoidAlgebra.groupLikeEquiv R))).symm
 
 /-- The rational number `q` corresponds to the character of slope `q`. -/
 @[simp]
 theorem characterAddEquiv_apply (q : ℚ) :
-    characterAddEquiv R q = Additive.ofMul (toConv (character R q)) :=
-  (rfl)
+    characterAddEquiv R q = Additive.ofMul (toConv (character R q)) := by
+  rw [characterAddEquiv, AddEquiv.symm_apply_eq, toConv_character]
+  simp
+
+/-- Over a base with connected spectrum, every homomorphism `D → 𝔾ₘ` is a character of rational
+slope. -/
+theorem character_surjective : Function.Surjective (character R) := fun f ↦
+  ((characterAddEquiv R).surjective (.ofMul (toConv f))).imp fun q hq ↦
+    toConv_injective (Additive.ofMul.injective ((characterAddEquiv_apply R q).symm.trans hq))
 
 end Connected
 

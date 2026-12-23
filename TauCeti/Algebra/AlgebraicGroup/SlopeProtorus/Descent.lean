@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.GaloisDescent
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
+import TauCeti.LinearAlgebra.Contraction.FractionRing
 
 /-!
 # Homomorphisms from the slope protorus to a nonsplit torus
@@ -31,6 +32,8 @@ of the action on `X_*(T)` alone.
 
 * `TauCeti.SlopeProtorus.rationalCocharacterRepresentation k L H`: the action of `Γ` on
   `X_*(T) ⊗ ℚ`.
+* `TauCeti.SlopeProtorus.dualTensorHom_rationalCocharacterRepresentation_apply`: this action is
+  adjoint to the action on characters.
 * `TauCeti.SlopeProtorus.mem_invariants_rationalCocharacterRepresentation_iff`: a rational
   cocharacter is invariant exactly when pairing with it is a `Γ`-invariant function on `X(T)`.
 * `TauCeti.SlopeProtorus.invariantRationalCocharacterAddEquiv`: **`Hom(D, T) = (X_*(T) ⊗ ℚ)^Γ`**.
@@ -57,13 +60,34 @@ variable (k L H : Type*) [CommRing k] [CommRing L] [Algebra k L] [CommRing H] [H
 /-- The Galois action on the rational cocharacters `X_*(T) ⊗ ℚ` of a group `T` of multiplicative
 type with coordinate Hopf algebra `H`: contragredient to the action on the characters of `T` over
 `L`, and trivial on `ℚ`. -/
-noncomputable abbrev rationalCocharacterRepresentation :
+noncomputable def rationalCocharacterRepresentation :
     Representation ℤ (L ≃ₐ[k] L)
       (Module.Dual ℤ (Additive (GroupLike L (L ⊗[k] H))) ⊗[ℤ] ℚ) :=
   (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (GroupLike L (L ⊗[k] H))).dual.tprod
     (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ)
 
+/-- The Galois action on rational cocharacters is the tensor product of the contragredient of the
+action on characters with the trivial representation on `ℚ`. -/
+theorem rationalCocharacterRepresentation_def : rationalCocharacterRepresentation k L H =
+    (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (GroupLike L (L ⊗[k] H))).dual.tprod
+      (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ) :=
+  (rfl)
+
 variable {k L H}
+
+/-- **The Galois action is adjoint to the action on characters**: pairing `σ x` with the character
+`χ` is pairing `x` with `σ⁻¹ χ`. -/
+@[simp]
+theorem dualTensorHom_rationalCocharacterRepresentation_apply (σ : L ≃ₐ[k] L)
+    (x : Module.Dual ℤ (Additive (GroupLike L (L ⊗[k] H))) ⊗[ℤ] ℚ) (χ : GroupLike L (L ⊗[k] H)) :
+    dualTensorHom ℤ _ ℚ (rationalCocharacterRepresentation k L H σ x) (.ofMul χ) =
+      dualTensorHom ℤ _ ℚ x (.ofMul (σ⁻¹ • χ)) := by
+  have h := LinearMap.congr_fun (LinearMap.congr_fun (Representation.dualTensorHom_comm
+    (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (GroupLike L (L ⊗[k] H)))
+    (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ) σ) x) (.ofMul χ)
+  simpa only [rationalCocharacterRepresentation_def, LinearMap.comp_apply, Representation.linHom_apply, Representation.trivial_apply,
+    Representation.tprod_apply, Representation.ofMulDistribMulAction_apply_apply,
+    toMul_ofMul] using h
 
 /-- A rational cocharacter is Galois invariant exactly when pairing with it is a Galois-invariant
 function on characters. -/
@@ -72,22 +96,13 @@ theorem mem_invariants_rationalCocharacterRepresentation_iff
     x ∈ (rationalCocharacterRepresentation k L H).invariants ↔
       ∀ (σ : L ≃ₐ[k] L) (χ : GroupLike L (L ⊗[k] H)),
         dualTensorHom ℤ _ ℚ x (.ofMul (σ • χ)) = dualTensorHom ℤ _ ℚ x (.ofMul χ) := by
-  have hcomm (σ : L ≃ₐ[k] L) (χ : GroupLike L (L ⊗[k] H)) :
-      dualTensorHom ℤ _ ℚ (rationalCocharacterRepresentation k L H σ x) (.ofMul χ) =
-        dualTensorHom ℤ _ ℚ x (.ofMul (σ⁻¹ • χ)) := by
-    have h := LinearMap.congr_fun (LinearMap.congr_fun (Representation.dualTensorHom_comm
-      (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (GroupLike L (L ⊗[k] H)))
-      (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ) σ) x) (.ofMul χ)
-    simpa only [LinearMap.comp_apply, Representation.linHom_apply, Representation.trivial_apply,
-      Representation.tprod_apply, Representation.ofMulDistribMulAction_apply_apply,
-      toMul_ofMul] using h
   rw [Representation.mem_invariants]
   constructor
   · intro h σ χ
-    rw [← h σ, hcomm, inv_smul_smul, h σ]
+    rw [← h σ, dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul, h σ]
   · intro h σ
     refine dualTensorHom_injective_of_isFractionRing _ _ _ (LinearMap.ext fun χ ↦ ?_)
-    exact (hcomm σ χ.toMul).trans (h σ⁻¹ χ.toMul)
+    exact (dualTensorHom_rationalCocharacterRepresentation_apply σ x χ.toMul).trans (h σ⁻¹ χ.toMul)
 
 end Representation
 
@@ -98,14 +113,23 @@ variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlg
 private noncomputable def rationalCocharacterEquivMonoidHom :
     Module.Dual ℤ (Additive (GroupLike L (L ⊗[k] H))) ⊗[ℤ] ℚ ≃
       (GroupLike L (L ⊗[k] H) →* Multiplicative ℚ) :=
-  ((LinearEquiv.ofBijective (dualTensorHom ℤ _ ℚ)
-    dualTensorHom_bijective_of_isTorsionFree).toEquiv.trans
-      (addMonoidHomLequivInt ℤ).symm.toEquiv).trans AddMonoidHom.toMultiplicativeRight
+  ((dualTensorHomEquivOfIsTorsionFree ℤ _ ℚ).trans
+    (addMonoidHomLequivInt ℤ).symm).toEquiv.trans AddMonoidHom.toMultiplicativeRight
 
 private theorem toAdd_rationalCocharacterEquivMonoidHom_apply
     (x : Module.Dual ℤ (Additive (GroupLike L (L ⊗[k] H))) ⊗[ℤ] ℚ) (χ : GroupLike L (L ⊗[k] H)) :
-    (rationalCocharacterEquivMonoidHom x χ).toAdd = dualTensorHom ℤ _ ℚ x (.ofMul χ) :=
-  rfl
+    (rationalCocharacterEquivMonoidHom x χ).toAdd = dualTensorHom ℤ _ ℚ x (.ofMul χ) := by
+  simp [rationalCocharacterEquivMonoidHom]
+
+/-- A rational cocharacter is Galois invariant exactly when the corresponding homomorphism from
+characters to `ℚ` is. -/
+private theorem mem_invariants_iff_rationalCocharacterEquivMonoidHom
+    (x : Module.Dual ℤ (Additive (GroupLike L (L ⊗[k] H))) ⊗[ℤ] ℚ) :
+    x ∈ (rationalCocharacterRepresentation k L H).invariants ↔
+      ∀ (σ : L ≃ₐ[k] L) (χ : GroupLike L (L ⊗[k] H)),
+        rationalCocharacterEquivMonoidHom x (σ • χ) = rationalCocharacterEquivMonoidHom x χ := by
+  simp only [mem_invariants_rationalCocharacterRepresentation_iff,
+    ← toAdd_rationalCocharacterEquivMonoidHom_apply, toAdd.injective.eq_iff]
 
 variable [IsGalois k L]
 
@@ -117,22 +141,25 @@ private noncomputable def bialgHomEquivInvariants
       (rationalCocharacterRepresentation k L H).invariants :=
   ((Additive.toMul.trans (WithConv.equiv _)).trans
     (DiagonalizableGroup.homEquivGaloisInvariant (Multiplicative ℚ) hspan)).trans
-    (rationalCocharacterEquivMonoidHom.subtypeEquiv fun _ ↦
-      mem_invariants_rationalCocharacterRepresentation_iff).symm
+    (rationalCocharacterEquivMonoidHom.subtypeEquiv
+      mem_invariants_iff_rationalCocharacterEquivMonoidHom).symm
+
+/-- The invariant rational cocharacter of `F`, regarded as a homomorphism from characters to `ℚ`,
+is the map of characters induced by `F`. -/
+private theorem rationalCocharacterEquivMonoidHom_bialgHomEquivInvariants
+    (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤)
+    (F : Additive (WithConv (H →ₐc[k] CoordinateRing k))) :
+    rationalCocharacterEquivMonoidHom (bialgHomEquivInvariants hspan F).val =
+      F.toMul.ofConv.splitCharacterMap L := by
+  simp [bialgHomEquivInvariants, Equiv.subtypeEquiv_symm]
 
 private theorem dualTensorHom_bialgHomEquivInvariants_apply
     (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤)
     (F : Additive (WithConv (H →ₐc[k] CoordinateRing k))) (χ : GroupLike L (L ⊗[k] H)) :
     dualTensorHom ℤ _ ℚ (bialgHomEquivInvariants hspan F).val (.ofMul χ) =
       (F.toMul.ofConv.splitCharacterMap L χ).toAdd := by
-  have h : rationalCocharacterEquivMonoidHom (bialgHomEquivInvariants hspan F).val =
-      F.toMul.ofConv.splitCharacterMap L :=
-    (congrArg Subtype.val ((rationalCocharacterEquivMonoidHom.subtypeEquiv fun _ ↦
-      mem_invariants_rationalCocharacterRepresentation_iff).apply_symm_apply
-        (DiagonalizableGroup.homEquivGaloisInvariant (Multiplicative ℚ) hspan
-          F.toMul.ofConv))).trans
-      (DiagonalizableGroup.coe_homEquivGaloisInvariant_apply hspan F.toMul.ofConv)
-  rw [← toAdd_rationalCocharacterEquivMonoidHom_apply, h]
+  rw [← toAdd_rationalCocharacterEquivMonoidHom_apply,
+    rationalCocharacterEquivMonoidHom_bialgHomEquivInvariants]
 
 /-- **`Hom(D, T) = (X_*(T) ⊗ ℚ)^Γ`.** Let `L / k` be Galois with group `Γ`, and let `T` be the group
 with coordinate Hopf algebra `H`. Suppose that `L ⊗[k] H` is spanned by its group-like elements,
@@ -143,15 +170,21 @@ noncomputable def invariantRationalCocharacterAddEquiv [Coalgebra.IsCocomm k H]
     (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤) :
     (rationalCocharacterRepresentation k L H).invariants ≃+
       Additive (WithConv (H →ₐc[k] CoordinateRing k)) :=
-  AddEquiv.symm
-    { bialgHomEquivInvariants hspan with
-      map_add' := fun F G ↦ by
-        refine Subtype.ext (dualTensorHom_bijective_of_isTorsionFree.injective
-          (LinearMap.ext fun χ ↦ ?_))
-        have h := dualTensorHom_bialgHomEquivInvariants_apply hspan (χ := χ.toMul)
-        rw [ofMul_toMul] at h
-        simp only [Equiv.toFun_as_coe, Submodule.coe_add, map_add, LinearMap.add_apply, h,
-          toMul_add, BialgHom.splitCharacterMap_convMul, mul_apply, toAdd_mul] }
+  .symm <| .mk' (bialgHomEquivInvariants hspan) fun F G ↦ by
+    refine Subtype.ext (dualTensorHom_bijective_of_isTorsionFree.injective
+      (LinearMap.ext fun χ ↦ ?_))
+    have h := dualTensorHom_bialgHomEquivInvariants_apply hspan (χ := χ.toMul)
+    rw [ofMul_toMul] at h
+    simp only [Submodule.coe_add, map_add, LinearMap.add_apply, h, toMul_add,
+      BialgHom.splitCharacterMap_convMul, mul_apply, toAdd_mul]
+
+/-- As a function, `invariantRationalCocharacterAddEquiv` is the inverse of
+`bialgHomEquivInvariants`, by construction. -/
+private theorem invariantRationalCocharacterAddEquiv_eq_symm [Coalgebra.IsCocomm k H]
+    (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤)
+    (x : (rationalCocharacterRepresentation k L H).invariants) :
+    invariantRationalCocharacterAddEquiv hspan x = (bialgHomEquivInvariants hspan).symm x :=
+  rfl
 
 /-- The homomorphism `D → T` attached to the invariant rational cocharacter `x` restricts the
 character `χ` of `T` to the character of `D` of slope `⟨x, χ⟩`. -/
@@ -161,8 +194,7 @@ theorem toAdd_splitCharacterMap_invariantRationalCocharacterAddEquiv [Coalgebra.
     (x : (rationalCocharacterRepresentation k L H).invariants) (χ : GroupLike L (L ⊗[k] H)) :
     ((invariantRationalCocharacterAddEquiv hspan x).toMul.ofConv.splitCharacterMap L χ).toAdd =
       dualTensorHom ℤ _ ℚ x.val (.ofMul χ) := by
-  rw [← dualTensorHom_bialgHomEquivInvariants_apply hspan]
-  exact congrArg (fun y ↦ dualTensorHom ℤ _ ℚ y.val (.ofMul χ))
-    ((bialgHomEquivInvariants hspan).apply_symm_apply x)
+  rw [← dualTensorHom_bialgHomEquivInvariants_apply hspan,
+    invariantRationalCocharacterAddEquiv_eq_symm, Equiv.apply_symm_apply]
 
 end TauCeti.SlopeProtorus

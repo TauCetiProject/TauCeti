@@ -46,8 +46,8 @@ surjection.
   domain, a linear map killing the torsion of `M` lifts along every surjection.
 * `TauCeti.dualTensorHom_bijective_of_isTorsionFree`: for finitely generated `M` over a principal
   ideal domain and torsion-free `N`, `dualTensorHom : Dual R M ⊗ N → (M →ₗ[R] N)` is bijective.
-* `TauCeti.dualTensorHom_injective_of_isFractionRing`: for arbitrary `M` over a commutative ring
-  `R` with total fraction ring `K`, `dualTensorHom : Dual R M ⊗ K → (M →ₗ[R] K)` is injective.
+* `TauCeti.dualTensorHomEquivOfIsTorsionFree`: the resulting linear equivalence
+  `Dual R M ⊗ N ≃ₗ[R] (M →ₗ[R] N)`.
 -/
 
 public section
@@ -55,6 +55,7 @@ public section
 namespace TauCeti
 
 open _root_.Submodule
+open scoped TensorProduct
 
 variable {R M ι : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [AddCommGroup M]
   [Module R M] [Finite ι]
@@ -143,29 +144,20 @@ theorem dualTensorHom_bijective_of_isTorsionFree : Function.Bijective (dualTenso
   rw [← LinearMap.coe_comp, dualTensorHom_comp_rTensor_dualMap, LinearMap.coe_comp]
   exact bijective_lcomp_mkQ_torsion.comp dualTensorHom_bijective
 
-end TorsionFreeQuotient
+variable (R M N) in
+/-- For a finitely generated module `M` over a principal ideal domain and a torsion-free module
+`N`, `dualTensorHom` as a linear equivalence `Dual R M ⊗[R] N ≃ₗ[R] (M →ₗ[R] N)`. For a finite
+projective module `M` over any commutative semiring, use Mathlib's `dualTensorHomEquiv`. -/
+noncomputable def dualTensorHomEquivOfIsTorsionFree :
+    Module.Dual R M ⊗[R] N ≃ₗ[R] (M →ₗ[R] N) :=
+  .ofBijective (dualTensorHom R M N) dualTensorHom_bijective_of_isTorsionFree
 
-/-- **`dualTensorHom` into a total fraction ring is injective**: for an arbitrary module `M` over
-`R` and the total fraction ring `K` of `R`, the map `Dual R M ⊗[R] K → (M →ₗ[R] K)` is injective.
-For instance `Hom(A, ℤ) ⊗ ℚ` embeds in `Hom(A, ℚ)` for every abelian group `A`. When `R` is a
-principal ideal domain and `M` is finitely generated the map is bijective
-(`TauCeti.dualTensorHom_bijective_of_isTorsionFree`). -/
-theorem dualTensorHom_injective_of_isFractionRing (R M K : Type*) [CommRing R] [AddCommMonoid M]
-    [Module R M] [CommRing K] [Algebra R K] [IsFractionRing R K] :
-    Function.Injective (dualTensorHom R M K) := by
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  let e := TensorProduct.comm R (Module.Dual R M) K
-  -- Clear denominators: `s • x = f ⊗ 1` with `s` a nonzero divisor of `R`.
-  obtain ⟨⟨f, s⟩, hs⟩ := IsLocalizedModule.surj (nonZeroDivisors R)
-    (TensorProduct.mk R K (Module.Dual R M) 1) (e x)
-  have hs' : s.val • x = f ⊗ₜ[R] (1 : K) := e.injective ((map_smul e s.val x).trans hs)
-  have hf : f = 0 := LinearMap.ext fun m ↦ IsFractionRing.injective R K <| by
-    have h := LinearMap.congr_fun (congrArg (dualTensorHom R M K) hs') m
-    rw [map_smul, hx, dualTensorHom_apply, Algebra.smul_def, mul_one] at h
-    simpa using h.symm
-  rw [hf, TensorProduct.zero_tmul] at hs'
-  exact e.injective (IsLocalizedModule.smul_injective
-    (TensorProduct.mk R K (Module.Dual R M) 1) s
-      ((map_smul e s.val x).symm.trans (by rw [hs']; simp)))
+/-- The equivalence `dualTensorHomEquivOfIsTorsionFree` is given by `dualTensorHom`. -/
+@[simp]
+theorem dualTensorHomEquivOfIsTorsionFree_apply (x : Module.Dual R M ⊗[R] N) :
+    dualTensorHomEquivOfIsTorsionFree R M N x = dualTensorHom R M N x :=
+  (rfl)
+
+end TorsionFreeQuotient
 
 end TauCeti

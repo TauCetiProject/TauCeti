@@ -17,13 +17,12 @@ import TauCeti.Algebra.Module.Torsion.Free.Quotient
 Let `T = D(M)` be the diagonalizable group with character group `M`, for instance a split torus
 with character lattice `M`. Over a base with connected spectrum, a homomorphism `D → T` from the
 slope protorus is the same as an additive map `ν : M → ℚ`: its coordinate map
-`R[M] →ₐc[R] R[ℚ]` sends `[m]` to `[ν m]`. When `M` is finitely generated these are the rational
+`R[M] →ₐc[R] R[ℚ]` is `TauCeti.SlopeProtorus.toDiagonalizable R ν`, which sends `[m]` to `[ν m]`.
+When `M` is finitely generated these are the rational
 cocharacters of `T`, the elements of `X_*(T) ⊗ ℚ` with `X_*(T) = Hom(M, ℤ)`.
 
 ## Main definitions
 
-* `TauCeti.SlopeProtorus.toDiagonalizable R ν`: the coordinate map of the homomorphism `D → D(M)`
-  attached to `ν : M →+ ℚ`.
 * `TauCeti.SlopeProtorus.toDiagonalizableAddEquiv R M`: additive maps `M → ℚ` are the
   homomorphisms `D → D(M)`.
 * `TauCeti.SlopeProtorus.rationalCocharacterAddEquiv R M`: **`Hom(D, T) = X_*(T) ⊗ ℚ`** for a
@@ -31,7 +30,6 @@ cocharacters of `T`, the elements of `X_*(T) ⊗ ℚ` with `X_*(T) = Hom(M, ℤ)
 
 ## Main results
 
-* `TauCeti.SlopeProtorus.toDiagonalizable_comp`: functoriality in the torus.
 * `TauCeti.SlopeProtorus.toDiagonalizable_comp_character`: the composite of `ν` with the character
   `m` of `D(M)` is the character of `D` of slope `ν m`.
 * `TauCeti.SlopeProtorus.rationalCocharacterAddEquiv_tmul`: `f ⊗ q` corresponds to the composite
@@ -52,41 +50,14 @@ namespace TauCeti.SlopeProtorus
 
 section CommSemiring
 
-variable (R : Type*) [CommSemiring R] {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
-
-/-- The coordinate map `R[M] → R[ℚ]` of the homomorphism `D → D(M)` from the slope protorus
-attached to an additive map `ν : M → ℚ` on characters. -/
-noncomputable def toDiagonalizable (ν : M →+ ℚ) :
-    MonoidAlgebra R (Multiplicative M) →ₐc[R] CoordinateRing R :=
-  MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative ν)
-
-/-- The coordinate map attached to `ν` is the map of group algebras induced by `ν`. -/
-theorem toDiagonalizable_def (ν : M →+ ℚ) : toDiagonalizable R ν =
-    MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative ν) :=
-  (rfl)
-
-/-- The coordinate map attached to `ν` sends the character `[m]` to `[ν m]`. -/
-@[simp]
-theorem toDiagonalizable_single (ν : M →+ ℚ) (m : Multiplicative M) (a : R) :
-    toDiagonalizable R ν (MonoidAlgebra.single m a) =
-      MonoidAlgebra.single (ofAdd (ν m.toAdd)) a :=
-  MonoidAlgebra.mapDomainBialgHom_single _ m a
-
-/-- Functoriality in the torus: the composite of the homomorphism attached to `ν : N → ℚ` with the
-homomorphism `D(N) → D(M)` induced by `f : M → N` is the one attached to `ν ∘ f`. -/
-theorem toDiagonalizable_comp (ν : N →+ ℚ) (f : M →+ N) :
-    toDiagonalizable R (ν.comp f) = (toDiagonalizable R ν).comp
-      (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative f)) :=
-  MonoidAlgebra.mapDomainBialgHom_comp (AddMonoidHom.toMultiplicative ν)
-    (AddMonoidHom.toMultiplicative f)
+variable (R : Type*) [CommSemiring R] {M : Type*} [AddCommMonoid M]
 
 /-- The multiple by `r` of the homomorphism attached to `ν` is the one attached to `m ↦ ν m * r`. -/
 @[simp]
 theorem scale_comp_toDiagonalizable (r : ℚ) (ν : M →+ ℚ) :
     (scale R r).comp (toDiagonalizable R ν) =
       toDiagonalizable R ((AddMonoidHom.mulRight r).comp ν) := by
-  refine MonoidAlgebra.bialgHom_ext (fun m ↦ ?_) (Subsingleton.elim _ _)
-  simp
+  rw [scale_def, toDiagonalizable_comp, toDiagonalizable_def R ν]
 
 /-- **The pairing with characters.** The composite of the homomorphism `D → D(M)` attached to `ν`
 with the character `m` of `D(M)` is the character of `D` of slope `ν m`. -/
@@ -103,14 +74,16 @@ theorem toDiagonalizable_comp_character {M : Type*} [AddCommGroup M] (ν : M →
 /-- Homomorphisms attached to additive maps multiply by adding the maps. -/
 theorem toConv_toDiagonalizable_add (ν ν' : M →+ ℚ) :
     toConv (toDiagonalizable R (ν + ν')) =
-      toConv (toDiagonalizable R ν) * toConv (toDiagonalizable R ν') :=
-  ofConv_injective <| MonoidAlgebra.mapDomainBialgHom_mul (AddMonoidHom.toMultiplicative ν)
-    (AddMonoidHom.toMultiplicative ν')
+      toConv (toDiagonalizable R ν) * toConv (toDiagonalizable R ν') := by
+  simp only [toDiagonalizable_def]
+  exact ofConv_injective (MonoidAlgebra.mapDomainBialgHom_mul (AddMonoidHom.toMultiplicative ν)
+    (AddMonoidHom.toMultiplicative ν'))
 
 /-- Different additive maps give different homomorphisms. -/
 theorem toDiagonalizable_injective [Nontrivial R] :
-    Function.Injective (toDiagonalizable R : (M →+ ℚ) → _) :=
-  (MonoidAlgebra.mapDomainBialgHom_injective R).comp AddMonoidHom.toMultiplicative.injective
+    Function.Injective (toDiagonalizable R : (M →+ ℚ) → _) := fun ν ν' h ↦ by
+  rw [toDiagonalizable_def, toDiagonalizable_def] at h
+  exact AddMonoidHom.toMultiplicative.injective (MonoidAlgebra.mapDomainBialgHom_injective R h)
 
 end CommSemiring
 
@@ -118,30 +91,32 @@ section Connected
 
 variable (R M : Type*) [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
 
-/-- Over a base with connected spectrum, every homomorphism `D → D(M)` is attached to an additive
-map `M → ℚ`. -/
-theorem toDiagonalizable_surjective [AddCommMonoid M] :
-    Function.Surjective (toDiagonalizable R : (M →+ ℚ) → _) :=
-  (MonoidAlgebra.mapDomainBialgHom_surjective R).comp AddMonoidHom.toMultiplicative.surjective
-
 /-- **Homomorphisms from the slope protorus to `D(M)` are additive maps `M → ℚ`**, over a base with
 connected spectrum. -/
 noncomputable def toDiagonalizableAddEquiv [AddCommMonoid M] :
     (M →+ ℚ) ≃+
       Additive (WithConv (MonoidAlgebra R (Multiplicative M) →ₐc[R] CoordinateRing R)) :=
-  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  { (Equiv.ofBijective (toDiagonalizable R)
-      ⟨toDiagonalizable_injective R, toDiagonalizable_surjective R M⟩).trans
-      ((WithConv.equiv _).symm.trans Additive.ofMul) with
-    map_add' := fun ν ν' ↦ congrArg Additive.ofMul (toConv_toDiagonalizable_add R ν ν') }
+  let e := TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv R (Multiplicative M) (Multiplicative ℚ)
+  .mk' (AddMonoidHom.toMultiplicative.trans (e.toEquiv.trans Additive.ofMul)) fun ν ν' ↦
+    congrArg Additive.ofMul
+      (map_mul e (AddMonoidHom.toMultiplicative ν) (AddMonoidHom.toMultiplicative ν'))
 
 variable {M}
 
 /-- The additive map `ν` corresponds to the homomorphism attached to it. -/
 @[simp]
 theorem toDiagonalizableAddEquiv_apply [AddCommMonoid M] (ν : M →+ ℚ) :
-    toDiagonalizableAddEquiv R M ν = Additive.ofMul (toConv (toDiagonalizable R ν)) :=
-  (rfl)
+    toDiagonalizableAddEquiv R M ν = Additive.ofMul (toConv (toDiagonalizable R ν)) := by
+  rw [toDiagonalizable_def]
+  exact congrArg Additive.ofMul (TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv_apply R _)
+
+variable (M) in
+/-- Over a base with connected spectrum, every homomorphism `D → D(M)` is attached to an additive
+map `M → ℚ`. -/
+theorem toDiagonalizable_surjective [AddCommMonoid M] :
+    Function.Surjective (toDiagonalizable R : (M →+ ℚ) → _) := fun F ↦
+  ((toDiagonalizableAddEquiv R M).surjective (.ofMul (toConv F))).imp fun ν hν ↦
+    toConv_injective (Additive.ofMul.injective ((toDiagonalizableAddEquiv_apply R ν).symm.trans hν))
 
 variable (M) [AddCommGroup M] [Module.Finite ℤ M]
 
@@ -151,9 +126,8 @@ are the rational cocharacters of `T`. This applies to split tori, where `M` is f
 noncomputable def rationalCocharacterAddEquiv :
     Module.Dual ℤ M ⊗[ℤ] ℚ ≃+
       Additive (WithConv (MonoidAlgebra R (Multiplicative M) →ₐc[R] CoordinateRing R)) :=
-  ((LinearEquiv.ofBijective (dualTensorHom ℤ M ℚ)
-    dualTensorHom_bijective_of_isTorsionFree).toAddEquiv.trans
-      (addMonoidHomLequivInt ℤ).symm.toAddEquiv).trans (toDiagonalizableAddEquiv R M)
+  ((dualTensorHomEquivOfIsTorsionFree ℤ M ℚ).toAddEquiv.trans
+    (addMonoidHomLequivInt ℤ).symm.toAddEquiv).trans (toDiagonalizableAddEquiv R M)
 
 variable {M}
 
@@ -161,8 +135,8 @@ variable {M}
 map `M → ℚ` given by pairing with `x`. -/
 theorem rationalCocharacterAddEquiv_apply (x : Module.Dual ℤ M ⊗[ℤ] ℚ) :
     rationalCocharacterAddEquiv R M x =
-      Additive.ofMul (toConv (toDiagonalizable R (dualTensorHom ℤ M ℚ x).toAddMonoidHom)) :=
-  (rfl)
+      Additive.ofMul (toConv (toDiagonalizable R (dualTensorHom ℤ M ℚ x).toAddMonoidHom)) := by
+  simp [rationalCocharacterAddEquiv]
 
 /-- The rational cocharacter `f ⊗ q` is the composite of the character `D → 𝔾ₘ` of slope `q` with
 the cocharacter `𝔾ₘ → T` attached to `f`. -/
