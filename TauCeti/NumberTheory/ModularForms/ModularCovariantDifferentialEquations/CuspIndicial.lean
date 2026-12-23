@@ -277,6 +277,7 @@ private theorem shifted_serre_next_on_slit
     hnear'.self_of_nhds] at hstep
   rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, hstep]
   rw [← hraw]
+  push_cast
   field_simp [hq₀]
   ring
 

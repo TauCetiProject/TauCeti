@@ -6,6 +6,7 @@ Authors: Jincheng Guu
 module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
+public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
@@ -13,6 +14,7 @@ public import TauCeti.Algebra.BigOperators.Finset.Range
 public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Analysis.Complex.Periodic.Basic
 public import TauCeti.Analysis.Contour.Argument.Principle
+public import TauCeti.Analysis.Contour.Residue.SimplePole
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
 /-!
@@ -36,150 +38,31 @@ public noncomputable section
 
 open Derivative
 
-/-- One Serre-derivative transition, retaining the current weight as part of the state. Iteration
-is provided by the native `Function.iterate`; this file does not introduce another
-changing-weight iteration constructor. -/
-def serreDerivativeState : ℂ × (ℍ → ℂ) → ℂ × (ℍ → ℂ) :=
-  fun p => (p.1 + 2, serreDerivative p.1 p.2)
-theorem serreDerivativeState_iterate_fst (k : ℂ) (f : ℍ → ℂ) : ∀ n,
-    ((serreDerivativeState^[n]) (k, f)).1 = k + 2 * n
-  | 0 => by simp
-  | n + 1 => by
-      rw [Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst k f n]
-      push_cast; ring_nf
-
-/-- A successor state's function component is one Serre derivative at the shifted weight. -/
-theorem serreDerivativeState_iterate_succ_snd (k : ℂ) (f : ℍ → ℂ) (n : ℕ) :
-    ((serreDerivativeState^[n + 1]) (k, f)).2 =
-      serreDerivative (k + 2 * n) (((serreDerivativeState^[n]) (k, f)).2) := by
-  rw [Function.iterate_succ_apply', serreDerivativeState,
-    serreDerivativeState_iterate_fst]
-
-/-- The native state iteration preserves holomorphy of its function component. -/
-theorem serreDerivativeState_iterate_mdifferentiable (k : ℂ) {f : ℍ → ℂ} (hf : MDiff f) :
-    ∀ n, MDiff (((serreDerivativeState^[n]) (k, f)).2)
-  | 0 => by simpa using hf
-  | n + 1 => by
-      rw [Function.iterate_succ_apply', serreDerivativeState]
-      exact serreDerivative_mdifferentiable _
-        (serreDerivativeState_iterate_mdifferentiable k hf n)
-
-/-- Iterated Serre differentiation intertwines the corresponding integral slash actions. -/
-theorem iteratedSerreDerivative_slash_equivariant {k : ℤ} {f : ℍ → ℂ} (hf : MDiff f)
-    (n : ℕ) {γ : SL(2, ℤ)} :
-    ((serreDerivativeState^[n]) ((k : ℂ), f)).2 ∣[k + 2 * (n : ℤ)] γ =
-      ((serreDerivativeState^[n]) ((k : ℂ), (f ∣[k] γ))).2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-      rw [Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst, Function.iterate_succ_apply',
-        serreDerivativeState, serreDerivativeState_iterate_fst]
-      have hd := serreDerivative_slash_equivariant
-        (k := k + 2 * (n : ℤ))
-        (serreDerivativeState_iterate_mdifferentiable (k : ℂ) hf n) (γ := γ)
-      have hd' :
-          serreDerivative ((k : ℂ) + 2 * (n : ℂ))
-              (((serreDerivativeState^[n]) ((k : ℂ), f)).2) ∣[k + 2 * (n : ℤ) + 2] γ =
-            serreDerivative ((k : ℂ) + 2 * (n : ℂ))
-              (((serreDerivativeState^[n]) ((k : ℂ), f)).2 ∣[k + 2 * (n : ℤ)] γ) := by
-        simpa [Int.cast_add, Int.cast_mul] using hd
-      have hweight : k + 2 * ((n + 1 : ℕ) : ℤ) = k + 2 * (n : ℤ) + 2 := by
-        push_cast
-        ring
-      simpa only [hweight] using
-        hd'.trans (congrArg (serreDerivative ((k : ℂ) + 2 * (n : ℂ))) ih)
-
-/-- Iterated Serre differentiation is additive on holomorphic functions. -/
-theorem iteratedSerreDerivative_add (k : ℂ) {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
-    ∀ n, ((serreDerivativeState^[n]) (k, (f + g))).2 =
-      ((serreDerivativeState^[n]) (k, f)).2 + ((serreDerivativeState^[n]) (k, g)).2
-  | 0 => rfl
-  | n + 1 => by
-      rw [Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst, Function.iterate_succ_apply',
-        serreDerivativeState, serreDerivativeState_iterate_fst,
-        Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst, iteratedSerreDerivative_add k hf hg n]
-      exact serreDerivative_add _
-        (serreDerivativeState_iterate_mdifferentiable k hf n)
-        (serreDerivativeState_iterate_mdifferentiable k hg n)
-
-/-- Iterated Serre differentiation commutes with subtraction on holomorphic functions. -/
-theorem iteratedSerreDerivative_sub (k : ℂ) {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
-    ∀ n, ((serreDerivativeState^[n]) (k, (f - g))).2 =
-      ((serreDerivativeState^[n]) (k, f)).2 - ((serreDerivativeState^[n]) (k, g)).2
-  | 0 => rfl
-  | n + 1 => by
-      rw [Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst, Function.iterate_succ_apply',
-        serreDerivativeState, serreDerivativeState_iterate_fst,
-        Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst, iteratedSerreDerivative_sub k hf hg n]
-      exact serreDerivative_sub _
-        (serreDerivativeState_iterate_mdifferentiable k hf n)
-        (serreDerivativeState_iterate_mdifferentiable k hg n)
-
-/-- Iterated Serre differentiation commutes with scalar multiplication. -/
-theorem iteratedSerreDerivative_smul (k c : ℂ) (f : ℍ → ℂ) :
-    ∀ n, ((serreDerivativeState^[n]) (k, (c • f))).2 = c • ((serreDerivativeState^[n]) (k, f)).2
-  | 0 => rfl
-  | n + 1 => by
-      rw [Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst, Function.iterate_succ_apply',
-        serreDerivativeState, serreDerivativeState_iterate_fst,
-        iteratedSerreDerivative_smul k c f n]
-      exact serreDerivative_smul' _ _ _
-
-/-- Iterated Serre differentiation commutes with a finite sum of holomorphic functions. -/
-theorem iteratedSerreDerivative_sum {ι : Type*} (k : ℂ) (s : Finset ι)
-    (f : ι → ℍ → ℂ) (hf : ∀ i ∈ s, MDiff (f i)) (n : ℕ) :
-    ((serreDerivativeState^[n]) (k, (∑ i ∈ s, f i))).2 =
-      ∑ i ∈ s, ((serreDerivativeState^[n]) (k, (f i))).2 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      induction n with
-      | zero => rfl
-      | succ n ih =>
-          rw [Function.iterate_succ_apply', serreDerivativeState,
-            serreDerivativeState_iterate_fst, ih]
-          exact serreDerivative_zero_fun _
-  | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha,
-        iteratedSerreDerivative_add k
-          (hf a (Finset.mem_insert_self a s))
-          (MDifferentiable.sum fun i hi => hf i (Finset.mem_insert_of_mem hi)) n]
-      rw [ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))]
-
 /-- One Leibniz step for two iterated Serre jets, with their actual shifted weights. -/
 theorem serreDerivative_iteratedSerreDerivative_mul (k₁ k₂ : ℂ) (n m : ℕ)
     {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
     serreDerivative ((k₁ + 2 * n) + (k₂ + 2 * m))
-        (((serreDerivativeState^[n]) (k₁, f)).2 * ((serreDerivativeState^[m]) (k₂, g)).2) =
-      ((serreDerivativeState^[(n + 1)]) (k₁, f)).2 * ((serreDerivativeState^[m]) (k₂, g)).2 +
-        ((serreDerivativeState^[n]) (k₁, f)).2 * ((serreDerivativeState^[(m + 1)]) (k₂, g)).2 := by
+        ((serreIter k₁ n f) * (serreIter k₂ m g)) =
+      (serreIter k₁ (n + 1) f) * (serreIter k₂ m g) +
+        (serreIter k₁ n f) * (serreIter k₂ (m + 1) g) := by
   rw [serreDerivative_mul]
-  · rw [Function.iterate_succ_apply', serreDerivativeState,
-      serreDerivativeState_iterate_fst, Function.iterate_succ_apply',
-      serreDerivativeState, serreDerivativeState_iterate_fst]
-  · exact serreDerivativeState_iterate_mdifferentiable k₁ hf n
-  · exact serreDerivativeState_iterate_mdifferentiable k₂ hg m
+  · rw [serreIter_succ, serreIter_succ]
+  · exact mdifferentiable_serreIter hf k₁ n
+  · exact mdifferentiable_serreIter hg k₂ m
 
 private theorem serreDerivative_binomial_term (k₁ k₂ : ℂ) {f g : ℍ → ℂ}
     (hf : MDiff f) (hg : MDiff g) (n : ℕ) (ij : ℕ × ℕ)
     (hij : ij ∈ Finset.HasAntidiagonal.antidiagonal n) :
     serreDerivative ((k₁ + k₂) + 2 * n)
         (n.choose ij.1 •
-          (((serreDerivativeState^[ij.1]) (k₁, f)).2 *
-            ((serreDerivativeState^[ij.2]) (k₂, g)).2)) =
+          ((serreIter k₁ (ij.1) f) *
+            (serreIter k₂ (ij.2) g))) =
       n.choose ij.1 •
-          (((serreDerivativeState^[ij.1]) (k₁, f)).2 *
-            ((serreDerivativeState^[(ij.2 + 1)]) (k₂, g)).2) +
+          ((serreIter k₁ (ij.1) f) *
+            (serreIter k₂ (ij.2 + 1) g)) +
         n.choose ij.2 •
-          (((serreDerivativeState^[(ij.1 + 1)]) (k₁, f)).2 *
-            ((serreDerivativeState^[ij.2]) (k₂, g)).2) := by
+          ((serreIter k₁ (ij.1 + 1) f) *
+            (serreIter k₂ (ij.2) g)) := by
   have hn : ij.1 + ij.2 = n :=
     Finset.HasAntidiagonal.mem_antidiagonal.mp hij
   have hw : (k₁ + k₂) + 2 * n =
@@ -192,80 +75,62 @@ private theorem serreDerivative_binomial_term (k₁ k₂ : ℂ) {f g : ℍ → �
     nsmul_add, add_comm]
   congr 1
   exact congrArg (· •
-    (((serreDerivativeState^[(ij.1 + 1)]) (k₁, f)).2 *
-      ((serreDerivativeState^[ij.2]) (k₂, g)).2))
+    ((serreIter k₁ (ij.1 + 1) f) *
+      (serreIter k₂ (ij.2) g)))
     (Nat.choose_symm_of_eq_add hn.symm)
 
 /-- The full binomial Leibniz formula for iterated Serre derivatives.  The antidiagonal indexing
 records that the two derivative orders add to `n`. -/
 theorem iteratedSerreDerivative_mul (k₁ k₂ : ℂ) {f g : ℍ → ℂ}
     (hf : MDiff f) (hg : MDiff g) : ∀ n,
-    ((serreDerivativeState^[n]) ((k₁ + k₂), (f * g))).2 =
+    (serreIter (k₁ + k₂) n (f * g)) =
       ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n, n.choose ij.1 •
-        (((serreDerivativeState^[ij.1]) (k₁, f)).2 * ((serreDerivativeState^[ij.2]) (k₂, g)).2)
+        ((serreIter k₁ (ij.1) f) * (serreIter k₂ (ij.2) g))
   | 0 => by
       simp
   | n + 1 => by
-      rw [Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst, iteratedSerreDerivative_mul k₁ k₂ hf hg n,
+      rw [serreIter_succ, iteratedSerreDerivative_mul k₁ k₂ hf hg n,
         serreDerivative_sum]
-      · simp only
-        calc
+      · calc
           _ = ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n, (
               n.choose ij.1 •
-                  (((serreDerivativeState^[ij.1]) (k₁, f)).2 *
-                    ((serreDerivativeState^[(ij.2 + 1)]) (k₂, g)).2) +
+                  ((serreIter k₁ (ij.1) f) *
+                    (serreIter k₂ (ij.2 + 1) g)) +
                 n.choose ij.2 •
-                  (((serreDerivativeState^[(ij.1 + 1)]) (k₁, f)).2 *
-                    ((serreDerivativeState^[ij.2]) (k₂, g)).2)) := by
+                  ((serreIter k₁ (ij.1 + 1) f) *
+                    (serreIter k₂ (ij.2) g))) := by
             apply Finset.sum_congr rfl
             intro ij hij
             exact serreDerivative_binomial_term k₁ k₂ hf hg n ij hij
           _ = (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n,
                 n.choose ij.1 •
-                  (((serreDerivativeState^[ij.1]) (k₁, f)).2 *
-                    ((serreDerivativeState^[(ij.2 + 1)]) (k₂, g)).2)) +
+                  ((serreIter k₁ (ij.1) f) *
+                    (serreIter k₂ (ij.2 + 1) g))) +
               ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n,
                 n.choose ij.2 •
-                  (((serreDerivativeState^[(ij.1 + 1)]) (k₁, f)).2 *
-                    ((serreDerivativeState^[ij.2]) (k₂, g)).2) := by
+                  ((serreIter k₁ (ij.1 + 1) f) *
+                    (serreIter k₂ (ij.2) g)) := by
             rw [Finset.sum_add_distrib]
           _ = _ := (Finset.sum_antidiagonal_choose_succ_nsmul
             (M := ℍ → ℂ)
-            (fun i j ↦ ((serreDerivativeState^[i]) (k₁, f)).2 *
-              ((serreDerivativeState^[j]) (k₂, g)).2) n).symm
+            (fun i j ↦ (serreIter k₁ i f) *
+              (serreIter k₂ j g)) n).symm
       · intro ij _
         rw [← Nat.cast_smul_eq_nsmul ℂ]
-        exact ((serreDerivativeState_iterate_mdifferentiable k₁ hf ij.1).mul
-          (serreDerivativeState_iterate_mdifferentiable k₂ hg ij.2)).const_smul _
+        exact ((mdifferentiable_serreIter hf k₁ ij.1).mul
+          (mdifferentiable_serreIter hg k₂ ij.2)).const_smul _
 
 /-- Range-indexed form of the full binomial Leibniz formula. -/
 theorem iteratedSerreDerivative_mul_eq_sum_range (k₁ k₂ : ℂ) {f g : ℍ → ℂ}
     (hf : MDiff f) (hg : MDiff g) (n : ℕ) :
-    ((serreDerivativeState^[n]) ((k₁ + k₂), (f * g))).2 =
+    (serreIter (k₁ + k₂) n (f * g)) =
       ∑ i ∈ Finset.range (n + 1), n.choose i •
-        (((serreDerivativeState^[i]) (k₁, f)).2 *
-          ((serreDerivativeState^[(n - i)]) (k₂, g)).2) := by
+        ((serreIter k₁ i f) *
+          (serreIter k₂ (n - i) g)) := by
   rw [iteratedSerreDerivative_mul k₁ k₂ hf hg n]
   exact Finset.Nat.sum_antidiagonal_eq_sum_range_succ
     (fun i j ↦ n.choose i •
-      (((serreDerivativeState^[i]) (k₁, f)).2 * ((serreDerivativeState^[j]) (k₂, g)).2)) n
-
-/-- Removing the first Serre derivative shifts the initial weight by two. -/
-theorem iteratedSerreDerivative_serreDerivative (k : ℂ) (f : ℍ → ℂ) : ∀ n,
-    ((serreDerivativeState^[n]) ((k + 2), (serreDerivative k f))).2 =
-      ((serreDerivativeState^[(n + 1)]) (k, f)).2
-  | 0 => by
-      rw [Function.iterate_zero_apply, Function.iterate_succ_apply',
-        serreDerivativeState, serreDerivativeState_iterate_fst, Function.iterate_zero_apply]
-      simp only [Nat.cast_zero, mul_zero, add_zero]
-  | n + 1 => by
-      rw [Function.iterate_succ_apply', serreDerivativeState,
-        serreDerivativeState_iterate_fst, Function.iterate_succ_apply',
-        serreDerivativeState, serreDerivativeState_iterate_fst,
-        iteratedSerreDerivative_serreDerivative k f n]
-      congr 1
-      push_cast; ring_nf
+      ((serreIter k₁ i f) * (serreIter k₂ j g))) n
 
 /-- A scalar Serre differential operator of order `s`, normalized to have leading coefficient
 one.  Coefficient `j` multiplies the `j`-fold Serre derivative. -/
@@ -291,28 +156,39 @@ def identity (k : ℂ) : MonicSerreOperator k 0 where
 
 /-- Evaluate a monic Serre operator on an actual function. -/
 def eval {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s) (f : ℍ → ℂ) : ℍ → ℂ :=
-  ∑ j : Fin (s + 1), L.coeff j * ((serreDerivativeState^[j]) (k, f)).2
+  ModularCovariantDifferentialEquations.monicSerreOperator s
+    (fun j ↦ L.coeff j.castSucc) (fun j ↦ serreIter k j f)
+
+/-- The canonical monic expression is the full coefficient sum, including its unit leading term. -/
+theorem eval_eq_sum {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s) (f : ℍ → ℂ) :
+    L.eval f = ∑ j : Fin (s + 1), L.coeff j * serreIter k j f := by
+  ext τ
+  rw [eval, ModularCovariantDifferentialEquations.monicSerreOperator_apply,
+    Finset.sum_apply, Fin.sum_univ_castSucc]
+  simp only [Pi.mul_apply, Fin.val_castSucc, Fin.val_last, L.monic, Pi.one_apply, one_mul]
+  exact add_comm _ _
 
 /-- An operator with holomorphic coefficients evaluates holomorphic functions holomorphically. -/
 theorem eval_mdifferentiable {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s)
     (hL : ∀ j, MDiff (L.coeff j)) {f : ℍ → ℂ} (hf : MDiff f) : MDiff (L.eval f) := by
+  rw [eval_eq_sum]
   exact MDifferentiable.sum fun j _ =>
-    (hL j).mul (serreDerivativeState_iterate_mdifferentiable k hf j)
+    (hL j).mul (mdifferentiable_serreIter hf k j)
 
 /-- Evaluation is additive on holomorphic functions. -/
 theorem eval_add {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s) {f g : ℍ → ℂ}
     (hf : MDiff f) (hg : MDiff g) : L.eval (f + g) = L.eval f + L.eval g := by
-  rw [eval, eval, eval, ← Finset.sum_add_distrib]
+  rw [eval_eq_sum, eval_eq_sum, eval_eq_sum, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro j _
-  rw [iteratedSerreDerivative_add k hf hg j]
+  rw [serreIter_add hf hg k j]
   exact mul_add _ _ _
 
 /-- Evaluation commutes with complex scalar multiplication on all functions. -/
 theorem eval_smul {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s) (c : ℂ) (f : ℍ → ℂ) :
     L.eval (c • f) = c • L.eval f := by
-  rw [eval, eval]
-  simp_rw [iteratedSerreDerivative_smul k c f]
+  rw [eval_eq_sum, eval_eq_sum]
+  simp_rw [serreIter_smul]
   ext z
   simp only [Pi.smul_apply, Finset.sum_apply, Pi.mul_apply]
   rw [Finset.smul_sum]
@@ -341,7 +217,7 @@ theorem eval_slash_equivariant {κ : ℂ} {k : ℤ} (hκ : κ = (k : ℂ)) {s : 
       L.coeff j ∣[(2 * ((s - (j : ℕ) : ℕ) : ℤ))] γ = L.coeff j) :
     L.eval f ∣[k + 2 * (s : ℤ)] γ = L.eval (f ∣[k] γ) := by
   subst κ
-  rw [eval, eval, SlashAction.sum_slash]
+  rw [eval_eq_sum, eval_eq_sum, SlashAction.sum_slash]
   apply Finset.sum_congr rfl
   intro j _
   have hj : (j : ℕ) ≤ s := Nat.le_of_lt_succ j.isLt
@@ -349,7 +225,7 @@ theorem eval_slash_equivariant {κ : ℂ} {k : ℤ} (hκ : κ = (k : ℂ)) {s : 
       2 * ((s - (j : ℕ) : ℕ) : ℤ) + (k + 2 * (j : ℤ)) := by
     omega
   rw [hw, ModularForm.mul_slash_SL2, hL j,
-    iteratedSerreDerivative_slash_equivariant hf]
+    serreIter_slash hf k _ γ]
 
 /-- Coefficient covariance makes the actual holomorphic solution space stable under slash. -/
 theorem IsSolution.slash {κ : ℂ} {k : ℤ} (hκ : κ = (k : ℂ)) {s : ℕ}
@@ -369,15 +245,15 @@ theorem isSolution_of {k : ℂ} {s : ℕ} {L : MonicSerreOperator k s} {f : ℍ 
 
 /-- Pointwise expansion of an operator evaluation. -/
 theorem eval_apply {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s) (f : ℍ → ℂ) (τ : ℍ) :
-    L.eval f τ = ∑ j : Fin (s + 1), L.coeff j τ * ((serreDerivativeState^[j]) (k, f)).2 τ := by
-  rw [eval, Finset.sum_apply]
+    L.eval f τ = ∑ j : Fin (s + 1), L.coeff j τ * (serreIter k j f) τ := by
+  rw [eval_eq_sum, Finset.sum_apply]
   rfl
 
 /-- The order-zero monic operator is the identity operator. -/
 theorem eval_orderZero {k : ℂ} (L : MonicSerreOperator k 0) (f : ℍ → ℂ) : L.eval f = f := by
-  rw [eval]
+  rw [eval_eq_sum]
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change L.coeff 0 * f = f
+  rw [show (0 : Fin 1).val = 0 from rfl, serreIter_zero]
   have h := L.monic
   change L.coeff 0 = 1 at h
   rw [h, one_mul]
@@ -385,16 +261,10 @@ theorem eval_orderZero {k : ℂ} (L : MonicSerreOperator k 0) (f : ℍ → ℂ) 
 /-- Explicit evaluation of an order-one monic operator. -/
 theorem eval_orderOne {k : ℂ} (L : MonicSerreOperator k 1) (f : ℍ → ℂ) :
     L.eval f = L.coeff 0 * f + serreDerivative k f := by
-  rw [eval, Fin.sum_univ_two]
-  have hi0 : ((serreDerivativeState^[(↑(0 : Fin 2))]) (k, f)).2 = f := rfl
-  have hi1 : ((serreDerivativeState^[(↑(1 : Fin 2))]) (k, f)).2 = serreDerivative k f := by
-    change ((serreDerivativeState^[1]) (k, f)).2 = serreDerivative k f
-    rw [Function.iterate_succ_apply', serreDerivativeState,
-      serreDerivativeState_iterate_fst, Function.iterate_zero_apply]
-    simp only [Nat.cast_zero, mul_zero, add_zero]
   have hm : L.coeff 1 = 1 := by simpa using L.monic
-  rw [hi0, hi1, hm]
-  simp only [one_mul]
+  rw [eval_eq_sum, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_zero]
+  simp only [Fin.val_zero, serreIter_zero, serreIter_one, add_zero,
+    Fin.val_one, show (Fin.succ (0 : Fin 1) : Fin 2) = 1 from rfl, hm, one_mul]
 
 end MonicSerreOperator
 
@@ -430,14 +300,14 @@ theorem serreFirstOrderFactor_sub (k : ℂ) {q f g : ℍ → ℂ}
 binomial correction by the coefficient `q`. -/
 theorem iteratedSerreDerivative_firstOrderFactor (k : ℂ) {q f : ℍ → ℂ}
     (hq : MDiff q) (hf : MDiff f) (n : ℕ) :
-    ((serreDerivativeState^[n]) ((k + 2), (serreFirstOrderFactor k q f))).2 =
-      ((serreDerivativeState^[(n + 1)]) (k, f)).2 -
+    (serreIter (k + 2) n (serreFirstOrderFactor k q f)) =
+      (serreIter k (n + 1) f) -
         ∑ i ∈ Finset.range (n + 1), n.choose i •
-          (((serreDerivativeState^[i]) (2, q)).2 *
-            ((serreDerivativeState^[(n - i)]) (k, f)).2) := by
-  rw [serreFirstOrderFactor, iteratedSerreDerivative_sub (k + 2)
-    (serreDerivative_mdifferentiable k hf) (hq.mul hf) n,
-    iteratedSerreDerivative_serreDerivative]
+          ((serreIter 2 i q) *
+            (serreIter k (n - i) f)) := by
+  rw [serreFirstOrderFactor,
+    serreIter_sub (serreDerivative_mdifferentiable k hf) (hq.mul hf) (k + 2) n,
+    ← serreIter_succ']
   rw [show k + 2 = 2 + k by ring,
     iteratedSerreDerivative_mul_eq_sum_range 2 k hq hf]
 
@@ -502,37 +372,15 @@ theorem serreLogDerivative_slash_character {k : ℤ} {F : ℍ → ℂ} (hF : MDi
       simp only [Pi.div_apply, Pi.smul_apply, smul_eq_mul]
       field_simp [hχ]
 
-/-- The leading Laurent exponent controls the normalized logarithmic derivative: if a periodic
-holomorphic function is meromorphic at the cusp and has no zeros, then `D F / F` tends to that
-exponent divided by the cusp width, and in particular is bounded. -/
+/-- For a periodic function meromorphic at the cusp, the finite residue limit of its logarithmic
+derivative makes the normalized logarithmic derivative bounded at infinity. -/
 theorem isBoundedAtImInfty_normalizedLogDerivative_of_meromorphic {h : ℝ} (hh : 0 < h)
     {F : ℍ → ℂ} (hper : Function.Periodic (F ∘ UpperHalfPlane.ofComplex) h)
-    (hmero : MeromorphicAt (UpperHalfPlane.cuspFunction h F) 0) (hF0 : ∀ z, F z ≠ 0) :
+    (hmero : MeromorphicAt (UpperHalfPlane.cuspFunction h F) 0) :
     IsBoundedAtImInfty (D F / F) := by
-  have hcusp0 : ∀ᶠ q in 𝓝[≠] (0 : ℂ), UpperHalfPlane.cuspFunction h F q ≠ 0 := by
-    filter_upwards [self_mem_nhdsWithin] with q hq
-    rw [UpperHalfPlane.cuspFunction_of_ne_zero hq]
-    exact hF0 _
-  have hord_ne : meromorphicOrderAt (UpperHalfPlane.cuspFunction h F) 0 ≠ ⊤ :=
-    (meromorphicOrderAt_ne_top_iff_eventually_ne_zero hmero).2 hcusp0
-  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hord_ne
-  obtain ⟨u, hu, hu0, hsplit⟩ :=
-    Contour.logDeriv_eventuallyEq_principalPart hmero hn.symm
-  have hlogu := hu.logDeriv hu0
-  have ht : Tendsto (fun q : ℂ ↦ q * logDeriv (UpperHalfPlane.cuspFunction h F) q)
-      (𝓝[≠] 0) (𝓝 (n : ℂ)) := by
-    have hq0 : Tendsto (fun q : ℂ ↦ q) (𝓝[≠] 0) (𝓝 0) :=
-      tendsto_id.mono_left inf_le_left
-    have hu' : Tendsto (logDeriv u) (𝓝[≠] (0 : ℂ)) (𝓝 (logDeriv u 0)) :=
-      hlogu.continuousAt.tendsto.mono_left inf_le_left
-    have heq : (fun q : ℂ ↦ (n : ℂ) + q * logDeriv u q) =ᶠ[𝓝[≠] 0]
-        fun q ↦ q * logDeriv (UpperHalfPlane.cuspFunction h F) q := by
-      filter_upwards [hsplit, self_mem_nhdsWithin] with q hq hq0
-      rw [hq]
-      have hq0' : q ≠ 0 := by simpa using hq0
-      simp only [sub_zero]
-      field_simp [hq0']
-    simpa using (tendsto_const_nhds.add (hq0.mul hu')).congr' heq
+  have ht := Contour.tendsto_sub_mul_nhds_residue hmero.logDeriv
+    (Contour.neg_one_le_meromorphicOrderAt_logDeriv hmero)
+  simp only [sub_zero] at ht
   have hqparam : Tendsto (fun z : ℍ ↦ Function.Periodic.qParam h z) atImInfty
       (𝓝[≠] (0 : ℂ)) := tendsto_nhdsWithin_iff.mpr
     ⟨UpperHalfPlane.qParam_tendsto_atImInfty hh,
@@ -566,7 +414,7 @@ theorem IsWeakForm.exists_modularForm_serreLogDerivative_of_nonvanishing
       exact mul_ne_zero (hF0 _) (zpow_ne_zero _ (denom_ne_zero g z))
     have hD := isBoundedAtImInfty_normalizedLogDerivative_of_meromorphic
       (by exact_mod_cast Γ.strictLevel_pos) (periodic_slash_comp_ofComplex hF.slash_eq g)
-      (hF.meromorphicAt_cuspFunction_slash g) hG0
+      (hF.meromorphicAt_cuspFunction_slash g)
     have hEq : TauCeti.serreLogDerivative (k : ℂ) G =
         D G / G - ((k : ℂ) * 12⁻¹) • EisensteinSeries.E2 := by
       funext z
@@ -599,19 +447,10 @@ def serreFirstOrderOperator (k : ℂ) (q : ℍ → ℂ) : MonicSerreOperator k 1
 /-- Evaluating the first-order monic operator gives the corresponding first-order factor. -/
 theorem serreFirstOrderOperator_eval (k : ℂ) (q f : ℍ → ℂ) :
     (serreFirstOrderOperator k q).eval f = serreFirstOrderFactor k q f := by
-  rw [MonicSerreOperator.eval, Fin.sum_univ_two]
-  have h0 : (serreFirstOrderOperator k q).coeff 0 = -q := rfl
-  have h1 : (serreFirstOrderOperator k q).coeff 1 = 1 := rfl
-  have hi0 : ((serreDerivativeState^[(↑(0 : Fin 2))]) (k, f)).2 = f := rfl
-  have hi1 : ((serreDerivativeState^[(↑(1 : Fin 2))]) (k, f)).2 = serreDerivative k f := by
-    change ((serreDerivativeState^[1]) (k, f)).2 = serreDerivative k f
-    rw [Function.iterate_succ_apply', serreDerivativeState,
-      serreDerivativeState_iterate_fst, Function.iterate_zero_apply]
-    simp only [Nat.cast_zero, mul_zero, add_zero]
-  rw [h0, h1]
-  rw [hi0, hi1]
-  simp only [one_mul, serreFirstOrderFactor, neg_mul, sub_eq_add_neg]
-  exact add_comm (-(q * f)) (serreDerivative k f)
+  rw [MonicSerreOperator.eval_orderOne]
+  have hcoeff : (serreFirstOrderOperator k q).coeff 0 = -q := rfl
+  rw [hcoeff, neg_mul, serreFirstOrderFactor, sub_eq_add_neg]
+  exact add_comm _ _
 
 /-- The Darboux first-order arrow intertwines the weight-`k` and weight-`k+2` slash actions when
 its coefficient has weight two. -/
@@ -680,7 +519,7 @@ def darbouxDescendingCoeff (s : ℕ) (b : ℕ → ℍ → ℂ) (q : ℍ → ℂ)
   | 0 => 1
   | t + 1 => b (s - t) + ∑ u : Fin (t + 1),
       darbouxDescendingCoeff s b q u *
-        (((s - u).choose (s - t) : ℂ) • ((serreDerivativeState^[(t - u)]) (2, q)).2)
+        (((s - u).choose (s - t) : ℂ) • (serreIter 2 (t - u) q))
 termination_by t => t
 decreasing_by omega
 
@@ -693,7 +532,7 @@ theorem darbouxDescendingCoeff_zero (s : ℕ) (b : ℕ → ℍ → ℂ) (q : ℍ
 theorem darbouxDescendingCoeff_succ (s t : ℕ) (b : ℕ → ℍ → ℂ) (q : ℍ → ℂ) :
     darbouxDescendingCoeff s b q (t + 1) = b (s - t) + ∑ u : Fin (t + 1),
       darbouxDescendingCoeff s b q u *
-        (((s - u).choose (s - t) : ℂ) • ((serreDerivativeState^[(t - u)]) (2, q)).2) := by
+        (((s - u).choose (s - t) : ℂ) • (serreIter 2 (t - u) q)) := by
   rw [darbouxDescendingCoeff]
 
 /-- The same triangular recursion indexed by the derivative order of `q`, rather than by the
@@ -701,14 +540,14 @@ already-constructed coefficient. -/
 theorem darbouxDescendingCoeff_succ_rev (s t : ℕ) (b : ℕ → ℍ → ℂ) (q : ℍ → ℂ) :
     darbouxDescendingCoeff s b q (t + 1) = b (s - t) + ∑ a : Fin (t + 1),
       darbouxDescendingCoeff s b q (t - a) *
-        (((s - (t - a)).choose (s - t) : ℂ) • ((serreDerivativeState^[a]) (2, q)).2) := by
+        (((s - (t - a)).choose (s - t) : ℂ) • (serreIter 2 a q)) := by
   rw [darbouxDescendingCoeff_succ]
   apply congrArg (b (s - t) + ·)
   rw [Fintype.sum_bijective Fin.rev Fin.rev_bijective
     (fun u : Fin (t + 1) ↦ darbouxDescendingCoeff s b q u *
-      (((s - u).choose (s - t) : ℂ) • ((serreDerivativeState^[(t - u)]) (2, q)).2))
+      (((s - u).choose (s - t) : ℂ) • (serreIter 2 (t - u) q)))
     (fun a : Fin (t + 1) ↦ darbouxDescendingCoeff s b q (t - a) *
-      (((s - (t - a)).choose (s - t) : ℂ) • ((serreDerivativeState^[a]) (2, q)).2))]
+      (((s - (t - a)).choose (s - t) : ℂ) • (serreIter 2 a q)))]
   intro a
   simp only [Fin.val_rev]
   have ha : (a : ℕ) ≤ t := Nat.le_of_lt_succ a.isLt
@@ -721,13 +560,13 @@ private theorem darbouxCorrection_choose_sum_mul (k : ℂ) (s t : ℕ)
     (∑ u ∈ Finset.range (t + 1),
       darbouxDescendingCoeff s b q u z *
         ((s - u).choose (t - u) : ℂ) *
-          (((serreDerivativeState^[(t - u)]) (2, q)).2 z *
-            ((serreDerivativeState^[(s - t)]) (k, f)).2 z)) =
+          ((serreIter 2 (t - u) q) z *
+            (serreIter k (s - t) f) z)) =
       (∑ u ∈ Finset.range (t + 1),
         darbouxDescendingCoeff s b q u z *
           ((s - u).choose (s - t) : ℂ) *
-            ((serreDerivativeState^[(t - u)]) (2, q)).2 z) *
-        ((serreDerivativeState^[(s - t)]) (k, f)).2 z := by
+            (serreIter 2 (t - u) q) z) *
+        (serreIter k (s - t) f) z := by
   rw [Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro u hu
@@ -740,29 +579,29 @@ private theorem darbouxCorrection_diagonal_sum (k : ℂ) (s t : ℕ)
     (b : ℕ → ℍ → ℂ) (q f : ℍ → ℂ) (ht' : t ≤ s) :
     (∑ u ∈ Finset.range (t + 1), darbouxDescendingCoeff s b q u *
       (s - u).choose (t - u) •
-        (((serreDerivativeState^[(t - u)]) (2, q)).2 *
-          ((serreDerivativeState^[(s - u - (t - u))]) (k, f)).2)) =
+        ((serreIter 2 (t - u) q) *
+          (serreIter k (s - u - (t - u)) f))) =
       (darbouxDescendingCoeff s b q (t + 1) - b (s - t)) *
-        ((serreDerivativeState^[(s - t)]) (k, f)).2 := by
+        (serreIter k (s - t) f) := by
   funext z
   have hrec := congrFun (darbouxDescendingCoeff_succ s t b q) z
   simp only [Finset.sum_apply, Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.smul_apply,
     Pi.natCast_apply, nsmul_eq_mul, smul_eq_mul] at hrec ⊢
   rw [Fin.sum_univ_eq_sum_range
     (fun u : ℕ ↦ darbouxDescendingCoeff s b q u z *
-      (((s - u).choose (s - t) : ℂ) * ((serreDerivativeState^[(t - u)]) (2, q)).2 z))
+      (((s - u).choose (s - t) : ℂ) * (serreIter 2 (t - u) q) z))
     (t + 1)] at hrec
   have hindex :
       (∑ u ∈ Finset.range (t + 1),
         darbouxDescendingCoeff s b q u z *
           ((s - u).choose (t - u) : ℂ) *
-            (((serreDerivativeState^[(t - u)]) (2, q)).2 z *
-              ((serreDerivativeState^[(s - u - (t - u))]) (k, f)).2 z)) =
+            ((serreIter 2 (t - u) q) z *
+              (serreIter k (s - u - (t - u)) f) z)) =
         ∑ u ∈ Finset.range (t + 1),
           darbouxDescendingCoeff s b q u z *
             ((s - u).choose (t - u) : ℂ) *
-              (((serreDerivativeState^[(t - u)]) (2, q)).2 z *
-                ((serreDerivativeState^[(s - t)]) (k, f)).2 z) := by
+              ((serreIter 2 (t - u) q) z *
+                (serreIter k (s - t) f) z) := by
     apply Finset.sum_congr rfl
     intro u hu
     have hu' : u ≤ t := Finset.mem_range_succ_iff.mp hu
@@ -781,22 +620,22 @@ private theorem darbouxCorrection_diagonal_sum (k : ℂ) (s t : ℕ)
 theorem darbouxCorrection_sum_eq (k : ℂ) (s : ℕ) (b : ℕ → ℍ → ℂ) (q f : ℍ → ℂ) :
     (∑ u ∈ Finset.range (s + 1), darbouxDescendingCoeff s b q u *
       ∑ a ∈ Finset.range (s - u + 1), (s - u).choose a •
-        (((serreDerivativeState^[a]) (2, q)).2 * ((serreDerivativeState^[(s - u - a)]) (k, f)).2)) =
+        ((serreIter 2 a q) * (serreIter k (s - u - a) f))) =
       ∑ t ∈ Finset.range (s + 1),
         (darbouxDescendingCoeff s b q (t + 1) - b (s - t)) *
-          ((serreDerivativeState^[(s - t)]) (k, f)).2 := by
+          (serreIter k (s - t) f) := by
   simp_rw [Finset.mul_sum]
   have hshape :
       (∑ u ∈ Finset.range (s + 1), ∑ a ∈ Finset.range (s - u + 1),
         darbouxDescendingCoeff s b q u *
           (s - u).choose a •
-            (((serreDerivativeState^[a]) (2, q)).2 *
-              ((serreDerivativeState^[(s - u - a)]) (k, f)).2)) =
+            ((serreIter 2 a q) *
+              (serreIter k (s - u - a) f))) =
         ∑ u ∈ Finset.range (s + 1), ∑ a ∈ Finset.range (s + 1 - u),
           darbouxDescendingCoeff s b q u *
             (s - u).choose a •
-              (((serreDerivativeState^[a]) (2, q)).2 *
-                ((serreDerivativeState^[(s - u - a)]) (k, f)).2) := by
+              ((serreIter 2 a q) *
+                (serreIter k (s - u - a) f)) := by
     apply Finset.sum_congr rfl
     intro u hu
     have hu' : u ≤ s := Finset.mem_range_succ_iff.mp hu
@@ -856,7 +695,7 @@ theorem eq_darbouxDescendingCoeff_iff {s : ℕ} {b : ℕ → ℍ → ℂ} {q : �
     {c : ℕ → ℍ → ℂ} :
     c = darbouxDescendingCoeff s b q ↔
       c 0 = 1 ∧ ∀ t, c (t + 1) = b (s - t) + ∑ u : Fin (t + 1),
-        c u * (((s - u).choose (s - t) : ℂ) • ((serreDerivativeState^[(t - u)]) (2, q)).2) := by
+        c u * (((s - u).choose (s - t) : ℂ) • (serreIter 2 (t - u) q)) := by
   constructor
   · rintro rfl
     exact ⟨darbouxDescendingCoeff_zero s b q, fun t =>
@@ -887,7 +726,7 @@ theorem darbouxDescendingCoeff_mdifferentiable {s : ℕ} {b : ℕ → ℍ → �
       apply (hb (s - t)).add
       exact MDifferentiable.sum fun u _ =>
         (ih u u.isLt).mul
-          ((serreDerivativeState_iterate_mdifferentiable 2 hq (t - u)).const_smul
+          ((mdifferentiable_serreIter hq 2 (t - u)).const_smul
             ((s - u).choose (s - t) : ℂ))
 
 /-- Closure data shared by modular, weakly modular, and cusp-holomorphic coefficient classes.
@@ -905,13 +744,7 @@ namespace DarbouxCoefficientClass
 theorem sum {P : ℕ → (ℍ → ℂ) → Prop} (hP : DarbouxCoefficientClass P)
     {ι : Type*} (n : ℕ) (S : Finset ι) (f : ι → ℍ → ℂ)
     (hf : ∀ i ∈ S, P n (f i)) : P n (∑ i ∈ S, f i) := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty] using hP.zero n
-  | @insert a S ha ih =>
-      rw [Finset.sum_insert ha]
-      exact hP.add (hf a (Finset.mem_insert_self a S))
-        (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+  exact Finset.sum_induction f (P n) (fun _ _ ↦ hP.add) (hP.zero n) hf
 
 end DarbouxCoefficientClass
 
@@ -921,7 +754,7 @@ coefficients; the hypotheses supply precisely the relevant class membership of t
 theorem darbouxDescendingCoeff_mem_class {P : ℕ → (ℍ → ℂ) → Prop}
     (hP : DarbouxCoefficientClass P) {s : ℕ} {b : ℕ → ℍ → ℂ} {q : ℍ → ℂ}
     {n : ℕ} (hb : ∀ t < n, P (t + 1) (b (s - t)))
-    (hq : ∀ r < n, P (r + 1) (((serreDerivativeState^[r]) (2, q)).2)) :
+    (hq : ∀ r < n, P (r + 1) ((serreIter 2 r q))) :
     P n (darbouxDescendingCoeff s b q n) := by
   have aux : ∀ m ≤ n, P m (darbouxDescendingCoeff s b q m) := by
     intro m hm
@@ -997,10 +830,10 @@ theorem isWeakCoefficient_class (Γ : Subgroup SL(2, ℤ)) :
 /-- Starting from weight two, the iterated Serre jets have weights `2(r+1)`. -/
 theorem iteratedSerreDerivative_two_isModularCoefficient
     {Γ : Subgroup SL(2, ℤ)} {q : ℍ → ℂ} (hq : IsModularCoefficient Γ 1 q) :
-    ∀ r, IsModularCoefficient Γ (r + 1) (((serreDerivativeState^[r]) (2, q)).2)
-  | 0 => by simpa only [Function.iterate_zero_apply, zero_add] using hq
+    ∀ r, IsModularCoefficient Γ (r + 1) ((serreIter 2 r q))
+  | 0 => by simpa only [serreIter_zero, zero_add] using hq
   | r + 1 => by
-      rw [Function.iterate_succ_apply', serreDerivativeState, serreDerivativeState_iterate_fst]
+      rw [serreIter_succ]
       have hr := iteratedSerreDerivative_two_isModularCoefficient hq r
       refine ⟨serreDerivative_mdifferentiable _ hr.1, ?_⟩
       intro γ hγ
@@ -1026,8 +859,8 @@ theorem MonicSerreOperator.coeffNat_eq_of_lt {k : ℂ} {s n : ℕ}
 theorem MonicSerreOperator.eval_eq_sum_descending {k : ℂ} {s : ℕ}
     (L : MonicSerreOperator k (s + 1)) (f : ℍ → ℂ) :
     L.eval f = ∑ t ∈ Finset.range (s + 2), L.coeffNat (s + 1 - t) *
-      ((serreDerivativeState^[(s + 1 - t)]) (k, f)).2 := by
-  rw [MonicSerreOperator.eval, Fin.sum_univ_eq_sum_range_sub]
+      (serreIter k (s + 1 - t) f) := by
+  rw [MonicSerreOperator.eval_eq_sum, Fin.sum_univ_eq_sum_range_sub]
   apply Finset.sum_congr rfl
   intro t ht
   have ht' : t ≤ s + 1 := Finset.mem_range_succ_iff.mp ht
@@ -1079,7 +912,7 @@ theorem darbouxQuotient_coeff_mem_class {P : ℕ → (ℍ → ℂ) → Prop}
     (L : MonicSerreOperator k (s + 1)) {q : ℍ → ℂ}
     (i : Fin (s + 1))
     (hL : ∀ t < s - i, P (t + 1) (L.coeffNat (s - t)))
-    (hq : ∀ r < s - i, P (r + 1) (((serreDerivativeState^[r]) (2, q)).2)) :
+    (hq : ∀ r < s - i, P (r + 1) ((serreIter 2 r q))) :
     P (s - i) ((darbouxQuotient L q).coeff i) := by
   change P (s - i) (darbouxDescendingCoeff s L.coeffNat q (s - i))
   exact darbouxDescendingCoeff_mem_class hP hL hq
@@ -1091,7 +924,7 @@ theorem darbouxQuotient_coeff_isWeak {Γ : Subgroup SL(2, ℤ)}
     {k : ℂ} {s : ℕ} (L : MonicSerreOperator k (s + 1)) {q : ℍ → ℂ}
     (i : Fin (s + 1))
     (hL : ∀ t < s - i, IsWeakCoefficient Γ (t + 1) (L.coeffNat (s - t)))
-    (hq : ∀ r < s - i, IsWeakCoefficient Γ (r + 1) (((serreDerivativeState^[r]) (2, q)).2)) :
+    (hq : ∀ r < s - i, IsWeakCoefficient Γ (r + 1) ((serreIter 2 r q))) :
     IsWeakCoefficient Γ (s - i) ((darbouxQuotient L q).coeff i) :=
   darbouxQuotient_coeff_mem_class (isWeakCoefficient_class Γ) L i hL hq
 
@@ -1101,8 +934,8 @@ theorem darbouxQuotient_eval_eq_sum_descending {k : ℂ} {s : ℕ}
     (L : MonicSerreOperator k (s + 1)) (q f : ℍ → ℂ) :
     (darbouxQuotient L q).eval f = ∑ u ∈ Finset.range (s + 1),
       darbouxDescendingCoeff s L.coeffNat q u *
-        ((serreDerivativeState^[(s - u)]) ((k + 2), f)).2 := by
-  rw [MonicSerreOperator.eval, Fin.sum_univ_eq_sum_range_sub]
+        (serreIter (k + 2) (s - u) f) := by
+  rw [MonicSerreOperator.eval_eq_sum, Fin.sum_univ_eq_sum_range_sub]
   apply Finset.sum_congr rfl
   intro u hu
   simp only [darbouxQuotient]
@@ -1115,10 +948,10 @@ theorem darbouxQuotient_eval_firstOrderFactor {k : ℂ} {s : ℕ}
     (hq : MDiff q) (hf : MDiff f) :
     (darbouxQuotient L q).eval (serreFirstOrderFactor k q f) =
       ∑ u ∈ Finset.range (s + 1), darbouxDescendingCoeff s L.coeffNat q u *
-        (((serreDerivativeState^[(s - u + 1)]) (k, f)).2 -
+        ((serreIter k (s - u + 1) f) -
           ∑ a ∈ Finset.range (s - u + 1), (s - u).choose a •
-            (((serreDerivativeState^[a]) (2, q)).2 *
-              ((serreDerivativeState^[(s - u - a)]) (k, f)).2)) := by
+            ((serreIter 2 a q) *
+              (serreIter k (s - u - a) f))) := by
   rw [darbouxQuotient_eval_eq_sum_descending]
   apply Finset.sum_congr rfl
   intro u _
@@ -1138,9 +971,9 @@ theorem eval_eq_darbouxQuotient_add_remainder {k : ℂ} {s : ℕ}
   have hmonic : L.coeffNat (s + 1) = 1 := by
     rw [MonicSerreOperator.coeffNat, dite_eq_left (by omega)]
     simpa only [Fin.last] using L.monic
-  simpa only [darbouxRemainder, Function.iterate_zero_apply] using
+  simpa only [darbouxRemainder, serreIter_zero] using
     sum_darboux_telescoping s L.coeffNat (darbouxDescendingCoeff s L.coeffNat q)
-      (fun j => ((serreDerivativeState^[j]) (k, f)).2) hmonic
+      (fun j => (serreIter k j f)) hmonic
       (darbouxDescendingCoeff_zero s L.coeffNat q)
 
 /-- A quotient operator factors `L` through `q` when the equality holds on every holomorphic test
@@ -1208,26 +1041,6 @@ theorem IsSerreRightFactor.map_solution {k : ℂ} {s : ℕ}
     Q.eval (serreFirstOrderFactor k q f) = L.eval f := (hfactor f hf.1).symm
     _ = 0 := hf.2
 
-/-- In order one the triangular quotient is the identity.  The zero remainder is forced by the
-actual nowhere-zero solution, rather than assumed as an operator factorization. -/
-theorem orderOne_darbouxFactorization {k : ℂ} (L : MonicSerreOperator k 1) {F : ℍ → ℂ}
-    (hF : L.IsSolution F) (hF0 : ∀ z, F z ≠ 0) :
-    IsSerreRightFactor L (MonicSerreOperator.identity (k + 2)) (serreLogDerivative k F) := by
-  intro f _
-  rw [MonicSerreOperator.eval_orderOne, MonicSerreOperator.eval_orderZero]
-  funext z
-  have hLF := congrFun hF.2 z
-  rw [MonicSerreOperator.eval_orderOne] at hLF
-  change L.coeff 0 z * F z + serreDerivative k F z = 0 at hLF
-  change L.coeff 0 z * f z + serreDerivative k f z =
-    serreDerivative k f z - (serreDerivative k F z / F z) * f z
-  have ha_mul : L.coeff 0 z * F z = -serreDerivative k F z := by
-    linear_combination hLF
-  have ha : L.coeff 0 z = -serreDerivative k F z / F z :=
-    (eq_div_iff (hF0 z)).2 ha_mul
-  rw [ha]
-  ring
-
 /-- In order one, the canonical triangular quotient is definitionally the monic identity after
 extensionality of its sole coefficient. -/
 theorem darbouxQuotient_orderOne_eq_identity {k : ℂ}
@@ -1240,6 +1053,13 @@ theorem darbouxQuotient_orderOne_eq_identity {k : ℂ}
       fin_cases i
       simp only [darbouxQuotient, Nat.zero_sub, darbouxDescendingCoeff_zero,
         MonicSerreOperator.identity, Pi.one_apply]
+
+
+/-- The order-one Darboux factorization is the general factorization with its identity quotient. -/
+theorem orderOne_darbouxFactorization {k : ℂ} (L : MonicSerreOperator k 1) {F : ℍ → ℂ}
+    (hF : L.IsSolution F) (hF0 : ∀ z, F z ≠ 0) :
+    IsSerreRightFactor L (MonicSerreOperator.identity (k + 2)) (serreLogDerivative k F) := by
+  simpa only [darbouxQuotient_orderOne_eq_identity] using darbouxFactorization L hF hF0
 
 end
 

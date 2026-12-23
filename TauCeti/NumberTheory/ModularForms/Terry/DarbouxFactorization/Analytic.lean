@@ -5,7 +5,7 @@ Authors: Jincheng Guu
 -/
 module
 
-public import Mathlib.Analysis.Complex.HasPrimitives
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Primitive
 public import Mathlib.Analysis.Complex.Convex
 public import TauCeti.NumberTheory.ModularForms.Terry.DarbouxFactorization.Basic
 
@@ -25,72 +25,6 @@ public noncomputable section
 
 open Derivative
 
-private theorem wedgeIntegral_sub_eq {G : ℂ → ℂ}
-    (hG : DifferentiableOn ℂ G UpperHalfPlane.upperHalfPlaneSet) {z : ℂ}
-    (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) {w : ℂ}
-    (hw : w ∈ UpperHalfPlane.upperHalfPlaneSet) :
-    Complex.wedgeIntegral Complex.I w G - Complex.wedgeIntegral Complex.I z G =
-      Complex.wedgeIntegral z w G := by
-  have hh (a b y : ℝ) (hy : 0 < y) :
-      IntervalIntegrable (fun x : ℝ ↦ G (x + y * Complex.I)) volume a b :=
-    (hG.continuousOn.comp
-      ((continuous_add_const _).comp Complex.continuous_ofReal).continuousOn
-      (fun _ _ ↦ by simpa [UpperHalfPlane.upperHalfPlaneSet] using hy)).intervalIntegrable
-  have hv (x a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
-      IntervalIntegrable (fun y : ℝ ↦ G (x + y * Complex.I)) volume a b := by
-    apply (hG.continuousOn.comp
-      (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).continuousOn
-      ?_).intervalIntegrable
-    intro y hy
-    have hy' : 0 < y := (show Set.uIcc a b ⊆ Set.Ioi 0 by
-      simpa [Set.uIcc, Set.Icc_subset_Ioi_iff] using And.intro ha hb) hy
-    simpa [UpperHalfPlane.upperHalfPlaneSet] using hy'
-  have hcons := hG.isConservativeOn
-  have hconv : Convex ℝ UpperHalfPlane.upperHalfPlaneSet := convex_halfSpace_im_gt 0
-  have hrect : Complex.Rectangle (z.re + Complex.I) (w.re + z.im * Complex.I) ⊆
-      UpperHalfPlane.upperHalfPlaneSet :=
-    Complex.Convex.rectangle_subset hconv
-      (by simp [UpperHalfPlane.upperHalfPlaneSet])
-      (by simpa [UpperHalfPlane.upperHalfPlaneSet] using hz)
-      (by simpa [UpperHalfPlane.upperHalfPlaneSet] using hz)
-      (by simp [UpperHalfPlane.upperHalfPlaneSet])
-  rw [Complex.wedgeIntegral, Complex.wedgeIntegral, Complex.wedgeIntegral,
-    ← intervalIntegral.integral_add_adjacent_intervals
-      (hh Complex.I.re z.re Complex.I.im (by norm_num))
-      (hh z.re w.re Complex.I.im (by norm_num)),
-    ← intervalIntegral.integral_add_adjacent_intervals
-      (hv w.re Complex.I.im z.im (by norm_num)
-        (by simpa [UpperHalfPlane.upperHalfPlaneSet] using hz))
-      (hv w.re z.im w.im (by simpa [UpperHalfPlane.upperHalfPlaneSet] using hz)
-        (by simpa [UpperHalfPlane.upperHalfPlaneSet] using hw)), smul_add]
-  have := hcons _ _ hrect
-  rw [← add_eq_zero_iff_eq_neg, Complex.wedgeIntegral_add_wedgeIntegral_eq] at this
-  have hrecteq :
-      (∫ x : ℝ in z.re..w.re, G (x + Complex.I.im * Complex.I)) -
-        (∫ x : ℝ in z.re..w.re, G (x + z.im * Complex.I)) +
-        Complex.I • (∫ y : ℝ in Complex.I.im..z.im, G (w.re + y * Complex.I)) -
-        Complex.I • (∫ y : ℝ in Complex.I.im..z.im, G (z.re + y * Complex.I)) = 0 := by
-    simpa using this
-  linear_combination hrecteq
-
-private theorem hasDerivAt_wedgeIntegral_I {G : ℂ → ℂ}
-    (hG : DifferentiableOn ℂ G UpperHalfPlane.upperHalfPlaneSet) {z : ℂ}
-    (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
-    HasDerivAt (fun w ↦ Complex.wedgeIntegral Complex.I w G) (G z) z := by
-  let P := fun w : ℂ ↦ Complex.wedgeIntegral Complex.I w G
-  have hball : Metric.ball z z.im ⊆ UpperHalfPlane.upperHalfPlaneSet := by
-    intro w hw
-    have h := (Complex.abs_im_le_norm (w - z)).trans_lt
-      (by simpa only [Metric.mem_ball, dist_eq_norm] using hw)
-    rw [Complex.sub_im, abs_lt] at h
-    simpa [UpperHalfPlane.upperHalfPlaneSet] using (show 0 < w.im by linarith [h.1])
-  have hlocal := (hG.isConservativeOn.mono hball).hasDerivAt_wedgeIntegral
-    (hG.continuousOn.mono hball) (Metric.mem_ball_self hz)
-  apply (hlocal.const_add (P z)).congr_of_eventuallyEq
-  filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
-  rw [add_comm, ← sub_eq_iff_eq_add]
-  exact wedgeIntegral_sub_eq hG hz hw
-
 /-- Every holomorphic function on the upper half-plane has a primitive for the normalized
 derivative. -/
 theorem exists_normalizedPrimitive (g : ℍ → ℂ) (hg : MDiff g) :
@@ -102,7 +36,7 @@ theorem exists_normalizedPrimitive (g : ℍ → ℂ) (hg : MDiff g) :
   let z := fun τ : ℍ ↦ Complex.wedgeIntegral Complex.I (τ : ℂ) G
   have hz (w : ℂ) (hw : w ∈ UpperHalfPlane.upperHalfPlaneSet) :
       HasDerivAt (z ∘ UpperHalfPlane.ofComplex) (G w) w :=
-    (hasDerivAt_wedgeIntegral_I hG hw).congr_of_eventuallyEq (by
+    (hG.hasDerivAt_wedgeIntegral_upperHalfPlane UpperHalfPlane.I hw).congr_of_eventuallyEq (by
       filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hw] with u hu
       simp [z, UpperHalfPlane.ofComplex_apply_of_im_pos hu])
   refine ⟨z, UpperHalfPlane.mdifferentiable_iff.mpr fun w hw ↦
@@ -145,18 +79,6 @@ private theorem normalizedDerivOfComplex_cexp {f : ℍ → ℂ} (hf : MDiff f) :
       ((2 * (Real.pi : ℂ) * Complex.I)⁻¹ * deriv (f ∘ UpperHalfPlane.ofComplex) (τ : ℂ))
   ring
 
-private theorem EisensteinSeries.E2_mdifferentiable : MDiff EisensteinSeries.E2 := by
-  have h := serreDerivative_mdifferentiable (12 : ℂ)
-    (F := (1 : ℍ → ℂ)) mdifferentiable_const
-  have heq : serreDerivative (12 : ℂ) (1 : ℍ → ℂ) = -EisensteinSeries.E2 := by
-    funext τ
-    change D (fun _ : ℍ ↦ (1 : ℂ)) τ -
-      (12 : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ * 1 = -EisensteinSeries.E2 τ
-    rw [normalizedDerivOfComplex_const]
-    norm_num
-  rw [heq] at h
-  simpa using h.neg
-
 /-- Every Serre derivative on the upper half-plane is onto on holomorphic functions, and a
 preimage can be prescribed at one point.  The integrating factor is constructed from an actual
 primitive of `E₂`; no surjectivity or exactness hypothesis is used. -/
@@ -164,7 +86,7 @@ theorem exists_serreDerivative_eq_and_apply (k : ℂ) (g : ℍ → ℂ) (hg : MD
     (τ : ℍ) (a : ℂ) :
     ∃ f : ℍ → ℂ, MDiff f ∧ serreDerivative k f = g ∧ f τ = a := by
   obtain ⟨e, he, hDe⟩ :=
-    exists_normalizedPrimitive EisensteinSeries.E2 EisensteinSeries.E2_mdifferentiable
+    exists_normalizedPrimitive EisensteinSeries.E2 _root_.E2_mdifferentiable
   let c : ℂ := k * 12⁻¹
   let u : ℍ → ℂ := c • e
   let H : ℍ → ℂ := fun z ↦ Complex.exp (u z)
@@ -208,14 +130,14 @@ theorem exists_serreDerivative_eq_and_apply (k : ℂ) (g : ℍ → ℂ) (hg : MD
 
 /-- At a point, every finite Serre jet is realized by a global holomorphic test function. -/
 theorem exists_iteratedSerreDerivative_apply_eq (k : ℂ) (τ : ℍ) (a : ℕ → ℂ) (n : ℕ) :
-    ∃ f : ℍ → ℂ, MDiff f ∧ ∀ j, j ≤ n → ((serreDerivativeState^[j]) (k, f)).2 τ = a j := by
+    ∃ f : ℍ → ℂ, MDiff f ∧ ∀ j, j ≤ n → (serreIter k j f) τ = a j := by
   induction n generalizing k a with
   | zero =>
       refine ⟨fun _ ↦ a 0, mdifferentiable_const, ?_⟩
       intro j hj
       have : j = 0 := Nat.eq_zero_of_le_zero hj
       subst j
-      rfl
+      rw [serreIter_zero]
   | succ n ih =>
       obtain ⟨g, hg, hgj⟩ := ih (k := k + 2) (a := fun j ↦ a (j + 1))
       obtain ⟨f, hf, hdf, hfτ⟩ := exists_serreDerivative_eq_and_apply k g hg τ (a 0)
@@ -224,7 +146,7 @@ theorem exists_iteratedSerreDerivative_apply_eq (k : ℂ) (τ : ℍ) (a : ℕ �
       cases j with
       | zero => simpa using hfτ
       | succ j =>
-          rw [← iteratedSerreDerivative_serreDerivative k f j, hdf]
+          rw [serreIter_succ' k j f, hdf]
           exact hgj j (Nat.le_of_succ_le_succ hj)
 
 /-- Equality on all holomorphic test functions determines a monic Serre operator.  The proof
@@ -240,7 +162,7 @@ theorem MonicSerreOperator.eq_of_eval_eq {k : ℂ} {s : ℕ}
     (fun n ↦ if n = (j : ℕ) then 1 else 0) s
   have heval := congrFun (h f hf) τ
   rw [P.eval_apply, Q.eval_apply] at heval
-  have hj' (i : Fin (s + 1)) : ((serreDerivativeState^[i]) (k, f)).2 τ =
+  have hj' (i : Fin (s + 1)) : (serreIter k i f) τ =
       (if (i : ℕ) = (j : ℕ) then 1 else 0) :=
     hj i (Nat.le_of_lt_succ i.isLt)
   simp_rw [hj'] at heval
@@ -281,16 +203,11 @@ theorem exists_solution_lift_of_normalizedPrimitives {k : ℂ} {s : ℕ}
     {g : ℍ → ℂ} (hg : (darbouxQuotient L (serreLogDerivative k F)).IsSolution g) :
     ∃ f : ℍ → ℂ, L.IsSolution f ∧
       serreFirstOrderFactor k (serreLogDerivative k F) f = g := by
-  have hdiv : MDiff (g / F) := hg.mdifferentiable.div hF.mdifferentiable hF0
-  obtain ⟨z, hz, hDz⟩ := exists_normalizedPrimitive (g / F) hdiv
-  have hA := serreFirstOrderFactor_lift_of_primitive k hF.mdifferentiable hF0 hz hDz
-  refine ⟨F * z, MonicSerreOperator.isSolution_of (hF.mdifferentiable.mul hz) ?_, hA⟩
-  calc
-    L.eval (F * z) = (darbouxQuotient L (serreLogDerivative k F)).eval
-        (serreFirstOrderFactor k (serreLogDerivative k F) (F * z)) :=
-      (darbouxFactorization L hF hF0).eval_eq (hF.mdifferentiable.mul hz)
-    _ = (darbouxQuotient L (serreLogDerivative k F)).eval g := by rw [hA]
-    _ = 0 := hg.eval_eq_zero
+  obtain ⟨f, hf, hAf⟩ :=
+    serreFirstOrderFactor_surjective hF.mdifferentiable hF0 hg.mdifferentiable
+  refine ⟨f, MonicSerreOperator.isSolution_of hf ?_, hAf⟩
+  rw [(darbouxFactorization L hF hF0).eval_eq hf, hAf]
+  exact hg.eval_eq_zero
 
 /-- The kernel of the first-order arrow is exactly the scalar solution line. -/
 theorem serreFirstOrderFactor_eq_zero_iff_mem_solutionLine {k : ℂ} {F f : ℍ → ℂ}
@@ -381,18 +298,9 @@ theorem darbouxSolutionSequence_exact {k : ℂ} {s : ℕ}
     DarbouxSolutionSequenceExact L F where
   isSolution := hF
   ne_zero h := hF0 UpperHalfPlane.I (congrFun h _)
-  map_isSolution f hf := by
-    have hq : MDiff (serreLogDerivative k F) := by
-      rw [serreLogDerivative]
-      exact (serreDerivative_mdifferentiable k hF.mdifferentiable).div hF.mdifferentiable hF0
-    apply MonicSerreOperator.isSolution_of
-      (serreFirstOrderFactor_mdifferentiable k hq hf.mdifferentiable)
-    calc
-      (darbouxQuotient L (serreLogDerivative k F)).eval
-          (serreFirstOrderFactor k (serreLogDerivative k F) f) = L.eval f :=
-        ((darbouxFactorization L hF hF0).eval_eq hf.mdifferentiable).symm
-      _ = 0 := hf.eval_eq_zero
-  eq_zero_iff f hf :=
+  map_isSolution _ hf := (darbouxFactorization L hF hF0).map_solution
+    ((serreDerivative_mdifferentiable k hF.mdifferentiable).div hF.mdifferentiable hF0) hf
+  eq_zero_iff _ hf :=
     serreFirstOrderFactor_eq_zero_iff_mem_solutionLine hF.mdifferentiable hF0 hf.mdifferentiable
   exists_lift _ hg := exists_solution_lift_of_normalizedPrimitives L hF hF0 hg
 
@@ -460,25 +368,16 @@ fibers are exactly the cosets of that line. Together with the surjectivity field
 induced identification `Sol(L) ⧸ ℂ F ≃ Sol(Q)`, which intertwines slash; see
 `DarbouxContinuationQuotientExact.exists_linearEquiv`. -/
 structure DarbouxContinuationQuotientExact (Γ : Subgroup SL(2, ℤ)) (χ : SL(2, ℤ) → ℂ)
-    (k : ℤ) {s : ℕ} (L : MonicSerreOperator (k : ℂ) (s + 1)) (F : ℍ → ℂ) : Prop where
-  isSolution : L.IsSolution F
-  ne_zero : F ≠ 0
+    (k : ℤ) {s : ℕ} (L : MonicSerreOperator (k : ℂ) (s + 1)) (F : ℍ → ℂ) : Prop
+    extends DarbouxSolutionSequenceExact L F where
   slash_isSolution : ∀ γ ∈ Γ, ∀ f, L.IsSolution f → L.IsSolution (f ∣[k] γ)
   slash_isSolution_quotient : ∀ γ ∈ Γ, ∀ g,
     (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).IsSolution g →
       (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).IsSolution (g ∣[k + 2] γ)
   map_slash : ∀ γ ∈ Γ, ∀ f, L.IsSolution f →
-    (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).IsSolution
-        (serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f) ∧
-      serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) (f ∣[k] γ) =
+    serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) (f ∣[k] γ) =
         serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f ∣[k + 2] γ
   smul_slash : ∀ γ ∈ Γ, ∀ c : ℂ, (c • F) ∣[k] γ = (c * χ γ) • F
-  eq_iff : ∀ f₁ f₂, L.IsSolution f₁ → L.IsSolution f₂ →
-    (serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f₁ =
-        serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f₂ ↔
-      ∃ c : ℂ, f₁ - f₂ = c • F)
-  exists_lift : ∀ g, (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).IsSolution g →
-    ∃ f, L.IsSolution f ∧ serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f = g
 
 /-- Actual coefficient covariance and a scalar-character continuation of the chosen solution
 realize the quotient of the `L` continuation representation by `ℂ F` as the `Q` continuation
@@ -520,20 +419,17 @@ theorem darbouxContinuationQuotient_exact {Γ : Subgroup SL(2, ℤ)} {χ : SL(2,
     have hi := hQ i
     rw [isModularCoefficient_iff] at hi
     exact hi.2 γ hγ
-  obtain ⟨_, hne, hmap, _, hsurj⟩ := darbouxSolutionSequence_exact L hF hF0
-  refine ⟨hF, hne, ?_, ?_, ?_, ?_, ?_, hsurj⟩
+  have hexact := darbouxSolutionSequence_exact L hF hF0
+  refine ⟨hexact, ?_, ?_, ?_, ?_⟩
   · intro γ hγ f hf
     exact hf.slash rfl (hLslash γ hγ)
   · intro γ hγ g hg
     exact hg.slash (by push_cast; ring) (hQslash γ hγ)
   · intro γ hγ f hf
-    exact ⟨hmap f hf, darbouxSolutionMap_slash_intertwines hF.mdifferentiable
-      (hFslash γ hγ) hf.mdifferentiable⟩
+    exact darbouxSolutionMap_slash_intertwines hF.mdifferentiable
+      (hFslash γ hγ) hf.mdifferentiable
   · intro γ hγ c
     rw [ModularForm.SL_smul_slash, hFslash γ hγ, smul_smul]
-  · intro f₁ f₂ hf₁ hf₂
-    exact serreFirstOrderFactor_eq_iff_sub_mem_solutionLine hF.mdifferentiable hF0
-      hf₁.mdifferentiable hf₂.mdifferentiable
 
 /-- The continuation quotient in use: the first-order arrow induces a linear isomorphism
 `Sol(L) ⧸ ℂ F ≃ Sol(Q)` which intertwines the weight-`k` slash action of `Γ` on `Sol(L)` with
@@ -549,24 +445,10 @@ theorem DarbouxContinuationQuotientExact.exists_linearEquiv {Γ : Subgroup SL(2,
       ∀ γ ∈ Γ, ∀ f f' : L.solutionSpace, (f' : ℍ → ℂ) = (f : ℍ → ℂ) ∣[k] γ →
         (e (Submodule.Quotient.mk f') : ℍ → ℂ) =
           (e (Submodule.Quotient.mk f) : ℍ → ℂ) ∣[k + 2] γ := by
-  have hmap (f : ℍ → ℂ) (hf : L.IsSolution f) := (h.map_slash 1 Γ.one_mem f hf).1
-  have h0 : serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) 0 = 0 := by
-    simpa only [zero_smul] using
-      serreFirstOrderFactor_smul (k : ℂ) 0 (serreLogDerivative (k : ℂ) F) 0
-  obtain ⟨e, he⟩ := exists_linearEquiv_of_ker h.isSolution
-    (darbouxSolutionLinearMap L F hmap)
-    (fun f ↦ by
-      rw [Subtype.ext_iff, darbouxSolutionLinearMap_apply, ZeroMemClass.coe_zero, ← h0,
-        h.eq_iff f 0 f.property L.solutionSpace.zero_mem, sub_zero])
-    (fun g ↦ by
-      obtain ⟨f, hf, hfg⟩ := h.exists_lift g g.property
-      exact ⟨⟨f, hf⟩, Subtype.ext hfg⟩)
-  have he' (f : L.solutionSpace) : (e (Submodule.Quotient.mk f) : ℍ → ℂ) =
-      serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f := by
-    rw [he]; rfl
-  refine ⟨e, he', fun γ hγ f f' hf' ↦ ?_⟩
-  rw [he', he', hf']
-  exact (h.map_slash γ hγ f f.property).2
+  obtain ⟨e, he⟩ := h.toDarbouxSolutionSequenceExact.exists_linearEquiv
+  refine ⟨e, he, fun γ hγ f f' hf' ↦ ?_⟩
+  rw [he, he, hf']
+  exact h.map_slash γ hγ f f.property
 
 end
 

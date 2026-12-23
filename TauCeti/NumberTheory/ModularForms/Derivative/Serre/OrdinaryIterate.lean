@@ -175,6 +175,7 @@ theorem serreIter_eq_sum_ordinary (k : ℤ) (j : ℕ) (f : ℍ → ℂ) (τ : �
     rw [serreOrdinaryCoeff_sum_step]
     simp only [Derivative.normalizedDerivOfComplex, ← iteratedDeriv_succ,
       Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib, sub_mul, mul_add]
+    push_cast
     simp_rw [mul_assoc]
     ring
 
