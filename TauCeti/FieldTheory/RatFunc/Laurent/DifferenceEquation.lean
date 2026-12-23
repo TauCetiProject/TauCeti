@@ -25,12 +25,6 @@ namespace RatFunc
 
 variable {K : Type*} [Field K]
 
-/-- Every additive rational coboundary has vanishing constant Laurent coefficient at zero. -/
-theorem coeff_zero_rescale_sub_self (q : Kˣ) (f : RatFunc K) :
-    (algebraMap (RatFunc K) K⸨X⸩ (rescale q f - f)).coeff 0 = 0 := by
-  rw [map_sub, ← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc,
-    TauCeti.LaurentSeries.coeff_zero_rescale_sub_self]
-
 /-- Rational gauge equivalence of first-order deformations preserves the constant
 Laurent coefficient of the infinitesimal part. -/
 theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Kˣ) (a b : RatFunc K)
@@ -40,7 +34,9 @@ theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Kˣ) (a b : RatFu
   obtain ⟨f, hf⟩ := (AlgHom.exists_dualNumberMap_mul_eq_mul_iff (rescale q).toAlgHom a b).mp
     ⟨g, hu, h⟩
   rw [AlgEquiv.toAlgHom_apply] at hf
-  have he := coeff_zero_rescale_sub_self q f
+  have he : (algebraMap (RatFunc K) K⸨X⸩ (rescale q f - f)).coeff 0 = 0 := by
+    rw [map_sub, ← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc,
+      TauCeti.LaurentSeries.coeff_zero_rescale_sub_self]
   rw [hf, map_sub, coeff_sub, sub_eq_zero] at he
   exact he.symm
 
