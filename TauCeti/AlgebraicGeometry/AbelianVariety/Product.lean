@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.Cardinal.NatCard
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
@@ -24,6 +25,14 @@ relative dimensions `m` and `n` is smooth of relative dimension `m + n`. Accordi
 space of a product at the identity has the sum of the dimensions of the tangent spaces of the
 factors (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_tangentSpace_prod`), and the trivial
 abelian variety has zero tangent space.
+
+Homomorphisms act componentwise on products (`TauCeti.AlgebraicGeometry.AbelianVariety.prod.map`),
+and on underlying group schemes this is the induced map of fibre products
+(`TauCeti.AlgebraicGeometry.AbelianVariety.prod.toOverHom_map`). Products are associative up to the
+isomorphism `prod.assoc`, a factor of dimension zero (more generally, a terminal one) can be
+dropped (`prod.isIso_fst_of_isTerminal`, `prod.isIso_snd_of_isTerminal`), and the base change of a
+product along a field extension is the product of the base changes (`prod.baseChangeIso`), since
+the pullback functor preserves binary products.
 
 The automorphism `prod.shearMulRight` of the self-product sends `(x, y)` to `(x, x + y)`,
 with inverse `(x, z) ↦ (x, z - x)`. It uses `prod.lift` and the pointwise group law on
@@ -290,6 +299,138 @@ lemma comp_lift {A B C D : AbelianVariety K} (h : D ⟶ C) (f : C ⟶ A) (g : C 
 lemma lift_comp_fst_snd {A B C : AbelianVariety K} (f : C ⟶ prod A B) :
     lift (f ≫ fst A B) (f ≫ snd A B) = f := by
   apply hom_ext <;> simp
+
+/-- The product of two homomorphisms, acting componentwise. -/
+def map {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') : prod A B ⟶ prod A' B' :=
+  lift (fst A B ≫ f) (snd A B ≫ g)
+
+/-- The first component of a product of homomorphisms. -/
+@[reassoc (attr := simp)]
+lemma map_fst {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
+    map f g ≫ fst A' B' = fst A B ≫ f :=
+  lift_fst _ _
+
+/-- The second component of a product of homomorphisms. -/
+@[reassoc (attr := simp)]
+lemma map_snd {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
+    map f g ≫ snd A' B' = snd A B ≫ g :=
+  lift_snd _ _
+
+/-- The morphism over `Spec K` underlying a product of homomorphisms is the tensor product of the
+underlying morphisms of group schemes, that is, the induced map of fibre products. -/
+lemma toOverHom_map {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
+    Hom.toOverHom (map f g) = eqToHom (prod_toOver A B) ≫
+      (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫ eqToHom (prod_toOver A' B').symm := by
+  rw [map, toOverHom_lift, ← Category.assoc]
+  congr 1
+  apply CartesianMonoidalCategory.hom_ext
+  · simp only [CartesianMonoidalCategory.lift_fst, Hom.toOverHom_comp, toOverHom_fst,
+      Category.assoc, tensorHom_fst]
+  · simp only [CartesianMonoidalCategory.lift_snd, Hom.toOverHom_comp, toOverHom_snd,
+      Category.assoc, tensorHom_snd]
+
+/-- The associativity isomorphism `(A × B) × C ≅ A × (B × C)` of products of abelian
+varieties. -/
+def assoc (A B C : AbelianVariety K) : prod (prod A B) C ≅ prod A (prod B C) where
+  hom := lift (fst _ _ ≫ fst A B) (lift (fst _ _ ≫ snd A B) (snd _ _))
+  inv := lift (lift (fst _ _) (snd _ _ ≫ fst B C)) (snd _ _ ≫ snd B C)
+  hom_inv_id := by
+    refine hom_ext (hom_ext ?_ ?_) ?_ <;> simp [← Category.assoc]
+  inv_hom_id := by
+    refine hom_ext ?_ (hom_ext ?_ ?_) <;> simp [← Category.assoc]
+
+/-- The first component of the associativity isomorphism. -/
+@[reassoc (attr := simp)]
+lemma assoc_hom_fst (A B C : AbelianVariety K) :
+    (assoc A B C).hom ≫ fst A (prod B C) = fst (prod A B) C ≫ fst A B :=
+  lift_fst _ _
+
+/-- The second component of the associativity isomorphism. -/
+@[reassoc (attr := simp)]
+lemma assoc_hom_snd (A B C : AbelianVariety K) :
+    (assoc A B C).hom ≫ snd A (prod B C) = lift (fst (prod A B) C ≫ snd A B) (snd (prod A B) C) :=
+  lift_snd _ _
+
+/-- The first component of the inverse of the associativity isomorphism. -/
+@[reassoc (attr := simp)]
+lemma assoc_inv_fst (A B C : AbelianVariety K) :
+    (assoc A B C).inv ≫ fst (prod A B) C = lift (fst A (prod B C)) (snd A (prod B C) ≫ fst B C) :=
+  lift_fst _ _
+
+/-- The second component of the inverse of the associativity isomorphism. -/
+@[reassoc (attr := simp)]
+lemma assoc_inv_snd (A B C : AbelianVariety K) :
+    (assoc A B C).inv ≫ snd (prod A B) C = snd A (prod B C) ≫ snd B C :=
+  lift_snd _ _
+
+/-- The first projection from a product with a terminal second factor, such as a
+zero-dimensional abelian variety, is an isomorphism. -/
+lemma isIso_fst_of_isTerminal (A : AbelianVariety K) {B : AbelianVariety K} (hB : IsTerminal B) :
+    IsIso (fst A B) :=
+  ⟨lift (𝟙 A) (hB.from A), hom_ext (by simp) (hB.hom_ext _ _), lift_fst _ _⟩
+
+/-- The second projection from a product with a terminal first factor, such as a
+zero-dimensional abelian variety, is an isomorphism. -/
+lemma isIso_snd_of_isTerminal {A : AbelianVariety K} (hA : IsTerminal A) (B : AbelianVariety K) :
+    IsIso (snd A B) :=
+  ⟨lift (hA.from B) (𝟙 B), hom_ext (hA.hom_ext _ _) (by simp), lift_snd _ _⟩
+
+/-- The comparison homomorphism from the base change of a product of abelian varieties along a
+field extension `L / K` to the product of the base changes, whose components are the base changes
+of the two projections, is an isomorphism. -/
+instance isIso_lift_baseChange_fst_baseChange_snd (A B : AbelianVariety K) (L : Type u) [Field L]
+    [Algebra K L] : IsIso (lift (Hom.baseChange (fst A B) L) (Hom.baseChange (snd A B) L)) := by
+  -- On underlying group schemes the comparison is `prodComparison` for the pullback functor
+  -- along `Spec L → Spec K`, which preserves limits.
+  let F := Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))
+  have h : Hom.toOverHom (lift (Hom.baseChange (fst A B) L) (Hom.baseChange (snd A B) L)) =
+      eqToHom (show ((prod A B).baseChange L).toOver = F.obj (A.toOver ⊗ B.toOver) by
+          rw [baseChange_toOver, prod_toOver]) ≫
+        CartesianMonoidalCategory.prodComparison F A.toOver B.toOver ≫
+          eqToHom (show F.obj A.toOver ⊗ F.obj B.toOver =
+            (prod (A.baseChange L) (B.baseChange L)).toOver by
+              rw [prod_toOver, baseChange_toOver, baseChange_toOver]) := by
+    -- Transport the projections along the identifications of the factors.
+    have key (X Y : Over (Spec (.of L))) (hX : F.obj A.toOver = X) (hY : F.obj B.toOver = Y)
+        (h : F.obj A.toOver ⊗ F.obj B.toOver = X ⊗ Y) :
+        eqToHom h ≫ CartesianMonoidalCategory.fst X Y =
+          CartesianMonoidalCategory.fst _ _ ≫ eqToHom hX ∧
+        eqToHom h ≫ CartesianMonoidalCategory.snd X Y =
+          CartesianMonoidalCategory.snd _ _ ≫ eqToHom hY := by
+      subst hX hY
+      simp
+    have hf := fun h ↦ (key _ _ (baseChange_toOver A L).symm (baseChange_toOver B L).symm h).1
+    have hs := fun h ↦ (key _ _ (baseChange_toOver A L).symm (baseChange_toOver B L).symm h).2
+    rw [← cancel_mono (eqToHom (prod_toOver _ _))]
+    apply CartesianMonoidalCategory.hom_ext <;>
+      simp [-baseChange_toOver, F, Hom.toOverHom_baseChange, eqToHom_map, hf, hs]
+  have : IsIso (Hom.toOverHom (lift (Hom.baseChange (fst A B) L) (Hom.baseChange (snd A B) L))) :=
+    by rw [h]; infer_instance
+  have : IsIso (Hom.toSchemeHom (lift (Hom.baseChange (fst A B) L)
+      (Hom.baseChange (snd A B) L))) := (Over.forget _).map_isIso _
+  exact isIso_of_isIso_toSchemeHom _
+
+/-- The base change of a product of abelian varieties along a field extension `L / K` is the
+product of the base changes. -/
+def baseChangeIso (A B : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (prod A B).baseChange L ≅ prod (A.baseChange L) (B.baseChange L) :=
+  asIso (lift (Hom.baseChange (fst A B) L) (Hom.baseChange (snd A B) L))
+
+/-- The first component of the base-change isomorphism of a product is the base change of the
+first projection. -/
+@[reassoc (attr := simp)]
+lemma baseChangeIso_hom_fst (A B : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (baseChangeIso A B L).hom ≫ fst (A.baseChange L) (B.baseChange L) =
+      Hom.baseChange (fst A B) L := by
+  rw [baseChangeIso, asIso_hom, lift_fst]
+
+/-- The second component of the base-change isomorphism of a product is the base change of the
+second projection. -/
+@[reassoc (attr := simp)]
+lemma baseChangeIso_hom_snd (A B : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (baseChangeIso A B L).hom ≫ snd (A.baseChange L) (B.baseChange L) =
+      Hom.baseChange (snd A B) L := by
+  rw [baseChangeIso, asIso_hom, lift_snd]
 
 section
 
