@@ -30,13 +30,13 @@ Nothing else is needed about the spaces of `K i`-fixed vectors. That they are on
 almost all `i` is used, for open `K i`, to show that the restricted tensor product is admissible
 (`Representation.isAdmissible_restrictedTensor`).
 
-The restricted tensor product determines its irreducible factors up to equivalence
+A nonzero restricted tensor product determines its irreducible factors up to equivalence
 (`Representation.Equiv.nonempty_equiv_of_restrictedTensor`), over any field. If the `K i`-fixed
 vectors of the factors are the lines spanned by the references for almost all `i`, then the
 references are determined up to scalars at almost all places
 (`Representation.eventually_exists_smul_ref_eq`), and two restricted tensor products of irreducible
 representations are equivalent exactly when their factors are
-(`Representation.nonempty_restrictedTensor_equiv_iff`).
+(`Representation.nonempty_equiv_restrictedTensor_iff`).
 
 ## The argument
 
@@ -70,8 +70,9 @@ variable {ι : Type*} [DecidableEq ι] {k : Type*} [Field k]
   (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i)
 
 variable (ρ w) in
-/-- The inclusion of a stage `S` containing `j`, as an intertwining map for the actions of the factor
-`G j` on the external tensor product of the factors in `S` and on the restricted tensor product. -/
+/-- The inclusion of a stage `S` containing `j`, as an intertwining map for the actions of the
+factor `G j` on the external tensor product of the factors in `S` and on the restricted tensor
+product. -/
 private def stageInclusion {S : Finset ι} (j : S) :
     IntertwiningMap
       ((piExternalTensor fun i : S ↦ ρ i).comp (MonoidHom.mulSingle (fun i : S ↦ G i) j))
@@ -95,11 +96,17 @@ private def stageSubrepresentation (N : Subrepresentation (restrictedTensor ρ w
   apply_mem_toSubmodule g y hy := by
     -- It suffices to act in one slot at a time.
     rw [piExternalTensor_apply]
-    refine PiTensorProduct.mapsTo_map_of_mapsTo_map_update
+    refine TauCeti.PiTensorProduct.mapsTo_map_of_mapsTo_map_update
       (P := (N.toSubmodule.comap (ofFinite k W w S) : Set (⨂[k] i : S, W i)))
       (fun j y hy ↦ ?_) hy
-    have := N.apply_mem_toSubmodule (RestrictedProduct.mulSingle K (j : ι) (g j)) hy
+    have := N.apply_mem_toSubmodule (RestrictedProduct.mulSingle K (j : ι) (g j))
+      (Submodule.mem_comap.1 hy)
     rwa [restrictedTensor_mulSingle_ofFinite] at this
+
+private theorem mem_stageSubrepresentation {N : Subrepresentation (restrictedTensor ρ w hw)}
+    {S : Finset ι} {y : ⨂[k] i : S, W i} :
+    y ∈ (stageSubrepresentation hw N S).toSubmodule ↔ ofFinite k W w S y ∈ N.toSubmodule :=
+  Submodule.mem_comap
 
 /-- **Restricted tensor products of irreducible representations are irreducible.** Let the `ρ i` be
 irreducible representations over a field, of any dimension, whose intertwining endomorphisms are
@@ -128,12 +135,12 @@ theorem isIrreducible_restrictedTensor (hρ : ∀ i, (ρ i).IsIrreducible)
   have htop : stageSubrepresentation hw N (S ∪ T) = ⊤ :=
     (eq_bot_or_eq_top _).resolve_left fun h ↦ hz <| by
       have : stageMap k w Finset.subset_union_left x ∈
-        (stageSubrepresentation hw N (S ∪ T)).toSubmodule := hzN
+        (stageSubrepresentation hw N (S ∪ T)).toSubmodule :=
+        (mem_stageSubrepresentation hw).2 hzN
       rw [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at this
       rw [this, map_zero]
-  have : stageMap k w Finset.subset_union_right y ∈
-      (stageSubrepresentation hw N (S ∪ T)).toSubmodule := by simp [htop]
-  exact this
+  rw [← mem_stageSubrepresentation hw, htop, Subrepresentation.toSubmodule_top]
+  exact Submodule.mem_top
 
 /-- **Restricted tensor products of irreducible admissible representations are irreducible**, over
 an algebraically closed field, if almost all references are nonzero. Each group is assumed to have
@@ -179,18 +186,17 @@ theorem IsIrreducible.nonempty_equiv_of_restrictedTensor_comp_mulSingle {U : Typ
   let N : Subrepresentation τ :=
     { toSubmodule := F.range.toSubmodule.comap T.toLinearMap
       apply_mem_toSubmodule g v hv := by
-        have := F.range.apply_mem_toSubmodule g hv
+        have := F.range.apply_mem_toSubmodule g (Submodule.mem_comap.1 hv)
         rwa [IntertwiningMap.toLinearMap_apply, ← T.isIntertwining] at this }
+  have hmem {v : U} : v ∈ N.toSubmodule ↔ T v ∈ F.range.toSubmodule := Submodule.mem_comap
   have hN : N = ⊤ := (eq_bot_or_eq_top N).resolve_left fun h ↦ hu <| by
-    have : u ∈ N.toSubmodule :=
+    have : u ∈ N.toSubmodule := hmem.2
       ⟨stageMap k w' Finset.subset_union_left y₀, by
-        rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply, hF,
-          ofFinite_stageMap, hy₀]⟩
+        rw [IntertwiningMap.toLinearMap_apply, hF, ofFinite_stageMap, hy₀]⟩
     rw [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at this
     rw [this, map_zero]
-  have hrange (v : U) : T v ∈ F.range.toSubmodule := by
-    have : v ∈ N.toSubmodule := by simp [hN]
-    exact this
+  have hrange (v : U) : T v ∈ F.range.toSubmodule :=
+    hmem.1 (by simp [hN])
   let T' := (F.equivOfRange hinj (P := F.range) rfl).symm.toIntertwiningMap.comp
     (T.codRestrict F.range hrange)
   have hT' (v : U) : F (T' v) = T v := by
@@ -250,7 +256,7 @@ theorem eventually_exists_smul_ref_eq (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i,
 /-- **Restricted tensor products of irreducible representations are equivalent exactly when their
 factors are**, if almost all references are nonzero and, for almost all `i`, the reference `w' i`
 spans the space of `K i`-fixed vectors of `σ i`. -/
-theorem nonempty_restrictedTensor_equiv_iff [∀ i, (ρ i).IsIrreducible]
+theorem nonempty_equiv_restrictedTensor_iff [∀ i, (ρ i).IsIrreducible]
     [∀ i, (σ i).IsIrreducible] (hw0 : ∀ᶠ i in cofinite, w i ≠ 0)
     (hline : ∀ᶠ i in cofinite, invariants ((σ i).comp (K i).subtype) = k ∙ w' i) :
     Nonempty ((restrictedTensor ρ w hw).Equiv (restrictedTensor σ w' hw')) ↔

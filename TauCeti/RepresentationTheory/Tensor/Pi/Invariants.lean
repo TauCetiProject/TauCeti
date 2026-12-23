@@ -38,7 +38,9 @@ open scoped TensorProduct
 variable {ι : Type*} [Finite ι] {k : Type*} [Field k] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
   [∀ i, Module k (V i)]
 
-namespace PiTensorProduct
+namespace TauCeti.PiTensorProduct
+
+open _root_.PiTensorProduct
 
 /-- A tensor fixed by a group acting in the slot `i` is fixed by every endomorphism of `V i` that is
 the identity on the invariants. -/
@@ -54,11 +56,11 @@ private theorem map_update_eq_self [DecidableEq ι] {x : ⨂[k] i, V i} {i : ι}
   rw [← Function.update_eq_self i φ, ← apply_contractExcept, ← apply_contractExcept,
     contractExcept_map_update, hp _ hv]
 
-end PiTensorProduct
+end TauCeti.PiTensorProduct
 
 namespace Representation
 
-open PiTensorProduct
+open PiTensorProduct TauCeti.PiTensorProduct
 
 variable {G : ι → Type*} [∀ i, Group (G i)] (ρ : ∀ i, Representation k (G i) (V i))
 

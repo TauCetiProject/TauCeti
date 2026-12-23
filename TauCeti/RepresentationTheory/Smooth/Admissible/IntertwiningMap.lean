@@ -131,7 +131,8 @@ admissible representation is multiplication by a unique scalar. -/
 theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible [IsAlgClosed k]
     [ρ.IsIrreducible] [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) :=
-  (IsAdmissible.hasFiniteMultiplicities hG).algebraMap_intertwiningMap_bijective
+  have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
+  algebraMap_intertwiningMap_bijective_of_finiteDimensional
 
 /-- Over a finite field, for a group with a compact open subgroup, there are only finitely many
 intertwining maps from an irreducible representation to an admissible one. -/

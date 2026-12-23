@@ -131,6 +131,9 @@ an algebra are those of the whole algebra.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt`: Schur's
   lemma for an irreducible representation of dimension less than the cardinality of an
   algebraically closed field, with no finite-dimensionality hypothesis.
+* `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional`:
+  Schur's lemma over an algebraically closed field for an irreducible representation, of any
+  dimension, with finite-dimensional endomorphism algebra.
 -/
 
 public section
@@ -689,5 +692,21 @@ theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt [IsAl
   exact (Function.Bijective.of_comp_iff' (IntertwiningMap.equivAlgEnd (ρ := ρ)).bijective _).1 this
 
 end Rank
+
+open scoped MonoidAlgebra in
+/-- **Schur's lemma for finite-dimensional endomorphism algebras.** Over an algebraically closed
+field, if the endomorphism algebra of an irreducible representation is finite-dimensional, then
+every intertwining endomorphism is multiplication by a unique scalar. The representation itself may
+be infinite-dimensional. -/
+theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional
+    {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+    [IsAlgClosed k] {ρ : Representation k G V} [ρ.IsIrreducible]
+    [FiniteDimensional k (IntertwiningMap ρ ρ)] :
+    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
+  have : FiniteDimensional k (Module.End k[G] ρ.asModule) :=
+    (IntertwiningMap.equivAlgEnd (ρ := ρ)).toLinearEquiv.finiteDimensional
+  have : Function.Bijective (algebraMap k (Module.End k[G] ρ.asModule)) := by
+    classical exact IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)
+  exact (Function.Bijective.of_comp_iff' (IntertwiningMap.equivAlgEnd (ρ := ρ)).bijective _).1 this
 
 end Representation

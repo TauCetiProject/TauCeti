@@ -43,9 +43,6 @@ for finitely generated invariants under compact open subgroups.
   `Representation.HasFiniteMultiplicities.isField_intertwiningMap_self`: over a finite field,
   `Hom_G(σ, ρ)` is finite for irreducible `σ` when `ρ` has finite multiplicities, and the
   endomorphism ring of an irreducible representation with finite multiplicities is a field.
-* `Representation.HasFiniteMultiplicities.algebraMap_intertwiningMap_bijective`: over an
-  algebraically closed field, the endomorphisms of an irreducible representation with finite
-  multiplicities are the scalars.
 
 ## Implementation notes
 
@@ -193,19 +190,6 @@ theorem isField_intertwiningMap_self [Finite k] [ρ.IsIrreducible]
   let e := IntertwiningMap.equivAlgEnd ρ
   have : Finite (Module.End k[G] ρ.asModule) := Finite.of_equiv _ e.toEquiv
   exact MulEquiv.isField (Field.toIsField (Module.End k[G] ρ.asModule)) e.toMulEquiv
-
-/-- **Schur's lemma for finite multiplicities.** Over an algebraically closed field, every
-intertwining endomorphism of an irreducible representation with finite multiplicities is
-multiplication by a unique scalar. The representation may be infinite-dimensional. -/
-theorem algebraMap_intertwiningMap_bijective [IsAlgClosed k] [ρ.IsIrreducible]
-    (hρ : ρ.HasFiniteMultiplicities) :
-    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
-  have := hρ.finiteDimensional ρ
-  have : FiniteDimensional k (Module.End k[G] ρ.asModule) :=
-    (IntertwiningMap.equivAlgEnd (ρ := ρ)).toLinearEquiv.finiteDimensional
-  have : Function.Bijective (algebraMap k (Module.End k[G] ρ.asModule)) := by
-    classical exact IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)
-  exact (Function.Bijective.of_comp_iff' (IntertwiningMap.equivAlgEnd (ρ := ρ)).bijective _).1 this
 
 end HasFiniteMultiplicities
 

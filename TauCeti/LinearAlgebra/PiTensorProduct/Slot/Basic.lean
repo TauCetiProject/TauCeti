@@ -17,26 +17,27 @@ import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 Let `V i` be modules over a commutative semiring `R`. An endomorphism `f` of `V j` acts on the
 tensor product `⨂ i, V i` in the slot `j`, as
 `PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) j f)`. This file collects facts about
-this action when the index type is finite.
+this action. The stability result and the contractions need a finite index type.
 
 * A set of tensors which is stable under `f i` acting in the slot `i`, for every `i`, is stable
-  under the tensor map of the family `f` (`PiTensorProduct.mapsTo_map_of_mapsTo_map_update`).
+  under the tensor map of the family `f`
+  (`TauCeti.PiTensorProduct.mapsTo_map_of_mapsTo_map_update`).
 * The action of `f` in the slot `j` on a given tensor depends only on the values of `f` at finitely
-  many vectors (`PiTensorProduct.exists_finset_map_update_eq`).
-* Contracting every slot but `j` against linear forms `φ i` is a linear map
-  `⨂ i, V i → V j` (`PiTensorProduct.contractExcept`). It intertwines the action of `f` in the
-  slot `j` with `f` (`PiTensorProduct.contractExcept_map_update`), and for projective modules these
+  many vectors (`TauCeti.PiTensorProduct.exists_finset_map_update_eq`).
+* Contracting every slot but `j` against linear forms `φ i` is a linear map `⨂ i, V i → V j`
+  (`TauCeti.PiTensorProduct.contractExcept`). It intertwines the action of `f` in the slot `j` with
+  `f` (`TauCeti.PiTensorProduct.contractExcept_map_update`), and for projective modules these
   contractions detect whether a tensor is zero
-  (`PiTensorProduct.exists_contractExcept_ne_zero`).
+  (`TauCeti.PiTensorProduct.exists_contractExcept_ne_zero`).
 -/
 
 public section
 
 open scoped TensorProduct
 
-namespace PiTensorProduct
+namespace TauCeti.PiTensorProduct
 
-open Function Module
+open Function Module _root_.PiTensorProduct
 
 variable {ι R : Type*} [DecidableEq ι] [CommSemiring R] {V : ι → Type*}
   [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
@@ -153,4 +154,4 @@ theorem exists_contractExcept_ne_zero [∀ i, Projective R (V i)] {x : ⨂[R] i,
 
 end Contract
 
-end PiTensorProduct
+end TauCeti.PiTensorProduct
