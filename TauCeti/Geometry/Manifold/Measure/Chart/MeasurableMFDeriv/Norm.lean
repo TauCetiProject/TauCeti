@@ -62,39 +62,29 @@ theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm
     [SecondCountableTopology E] (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f)
     (hν : IsContinuousTangentNorm I M ν) (hν' : IsContinuousTangentNorm J N ν') :
     IsChartAEMeasurableMap I (mfderivNorm ν ν' f Df) := by
-  refine isChartAEMeasurableMap_iff.2 fun x₀ ↦ AEStronglyMeasurable.aemeasurable ?_
   -- On the part of the chart target that `f` maps into the chart source at `y₀`, `‖Df‖` is a
   -- continuous function of the point and of the chart expression of `Df`.
-  have hpart (y₀ : N) : AEStronglyMeasurable (mfderivNorm ν ν' f Df ∘ (extChartAt I x₀).symm)
-      (volume.restrict (chartPreimageDomain I J x₀ y₀ f)) := by
-    have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
-    have hcont : ContinuousOn (fun q : E × (E →L[ℝ] E') ↦
-        (chartNorm ν x₀ ((extChartAt I x₀).symm q.1)).opNorm
-          (chartNorm ν' y₀ (f ((extChartAt I x₀).symm q.1))) q.2.toLinearMap)
-        (chartPreimageDomain I J x₀ y₀ f ×ˢ univ) := by
-      rintro ⟨y, T⟩ ⟨hy, -⟩
-      have hy' := symm_mem_chartAt_source_of_mem_chartPreimageDomain hy
-      have hg : Tendsto (fun q : E × (E →L[ℝ] E') ↦ (extChartAt I x₀).symm q.1)
-          (𝓝[chartPreimageDomain I J x₀ y₀ f ×ˢ univ] (y, T)) (𝓝 ((extChartAt I x₀).symm y)) :=
-        ((continuousAt_extChartAt_symm'' (mem_chartPreimageDomain.1 hy).1).comp
-          (f := (Prod.fst : E × (E →L[ℝ] E') → E)) (x := (y, T)) continuousAt_fst).mono_left
-          nhdsWithin_le_nhds
-      exact tendsto_opNorm_chartNorm hν hν' hy'.1 hy'.2 hg ((hf.tendsto _).comp hg)
-        (continuousAt_snd.mono_left nhdsWithin_le_nhds)
-    refine (hcont.comp_aestronglyMeasurable
-      (aestronglyMeasurable_id.prodMk (isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀))
-      (ae_restrict_of_forall_mem hΩ fun y hy ↦ ⟨hy, mem_univ _⟩)).congr
-      (ae_restrict_of_forall_mem hΩ fun y hy ↦ ?_)
-    exact (mfderivNorm_extChartAt_symm hy).symm
-  -- Countably many such parts cover the chart target.
-  obtain ⟨t, -, ht, hcover⟩ := countable_cover_nhdsWithin
-    (f := fun y ↦ chartPreimageDomain I J x₀ (f ((extChartAt I x₀).symm y)) f)
-    (s := (extChartAt I x₀).target) fun y hy ↦ mem_nhdsWithin_of_mem_nhds <|
-      (isOpen_chartPreimageDomain hf x₀ _).mem_nhds
-        (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)
-  have := ht.to_subtype
-  rw [biUnion_eq_iUnion] at hcover
-  exact (AEStronglyMeasurable.iUnion fun y : t ↦ hpart _).mono_set hcover
+  refine (isChartAEMeasurableMap_iff_forall_chartPreimageDomain (J := J) hf).2 fun x₀ y₀ ↦
+    AEStronglyMeasurable.aemeasurable ?_
+  have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
+  have hcont : ContinuousOn (fun q : E × (E →L[ℝ] E') ↦
+      (chartNorm ν x₀ ((extChartAt I x₀).symm q.1)).opNorm
+        (chartNorm ν' y₀ (f ((extChartAt I x₀).symm q.1))) q.2.toLinearMap)
+      (chartPreimageDomain I J x₀ y₀ f ×ˢ univ) := by
+    rintro ⟨y, T⟩ ⟨hy, -⟩
+    have hy' := symm_mem_chartAt_source_of_mem_chartPreimageDomain hy
+    have hg : Tendsto (fun q : E × (E →L[ℝ] E') ↦ (extChartAt I x₀).symm q.1)
+        (𝓝[chartPreimageDomain I J x₀ y₀ f ×ˢ univ] (y, T)) (𝓝 ((extChartAt I x₀).symm y)) :=
+      ((continuousAt_extChartAt_symm'' (mem_chartPreimageDomain.1 hy).1).comp
+        (f := (Prod.fst : E × (E →L[ℝ] E') → E)) (x := (y, T)) continuousAt_fst).mono_left
+        nhdsWithin_le_nhds
+    exact tendsto_opNorm_chartNorm hν hν' hy'.1 hy'.2 hg ((hf.tendsto _).comp hg)
+      (continuousAt_snd.mono_left nhdsWithin_le_nhds)
+  refine (hcont.comp_aestronglyMeasurable
+    (aestronglyMeasurable_id.prodMk (isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀))
+    (ae_restrict_of_forall_mem hΩ fun y hy ↦ ⟨hy, mem_univ _⟩)).congr
+    (ae_restrict_of_forall_mem hΩ fun y hy ↦ ?_)
+  exact (mfderivNorm_extChartAt_symm hy).symm
 
 /-- **Measurability for density measures.** For a continuous map `f` and a chart measurable family
 `Df` along `f`, the function `‖Df‖` is almost everywhere strongly measurable for every positive

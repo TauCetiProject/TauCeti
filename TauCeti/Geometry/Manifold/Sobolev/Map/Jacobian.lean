@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
-import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
+import TauCeti.Geometry.Manifold.Sobolev.Map.Norm
 
 /-!
 # The Jacobian of a Sobolev map between oriented Riemannian manifolds
@@ -72,25 +72,14 @@ measurable. -/
 theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_orientedJacobianAlong
     (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f) :
     IsChartAEMeasurableMap I (orientedJacobianAlong oM oN f Df) := by
-  refine isChartAEMeasurableMap_iff.2 fun x₀ ↦ ?_
-  have hpart (y₀ : N) : AEMeasurable (orientedJacobianAlong oM oN f Df ∘ (extChartAt I x₀).symm)
-      (volume.restrict (chartPreimageDomain I J x₀ y₀ f)) := by
-    have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
-    obtain ⟨C, r, hr, h⟩ := exists_orientedJacobianAlong_extChartAt_symm_eq oM oN hf x₀ y₀
-    have hT := isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀
-    exact ((hr.aestronglyMeasurable hΩ).mul
-      ((ContinuousLinearMap.continuous_det.comp
-        (continuous_const.clm_comp continuous_id)).comp_aestronglyMeasurable hT)).aemeasurable.congr
-        (ae_restrict_of_forall_mem hΩ fun y hy ↦ (h Df hy).symm)
-  -- Countably many such parts cover the chart target.
-  obtain ⟨t, -, ht, hcover⟩ := countable_cover_nhdsWithin
-    (f := fun y ↦ chartPreimageDomain I J x₀ (f ((extChartAt I x₀).symm y)) f)
-    (s := (extChartAt I x₀).target) fun y hy ↦ mem_nhdsWithin_of_mem_nhds <|
-      (isOpen_chartPreimageDomain hf x₀ _).mem_nhds
-        (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)
-  have := ht.to_subtype
-  rw [biUnion_eq_iUnion] at hcover
-  exact (AEMeasurable.iUnion fun y : t ↦ hpart _).mono_set hcover
+  refine (isChartAEMeasurableMap_iff_forall_chartPreimageDomain (J := J) hf).2 fun x₀ y₀ ↦ ?_
+  have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
+  obtain ⟨C, r, hr, h⟩ := exists_orientedJacobianAlong_extChartAt_symm_eq oM oN hf x₀ y₀
+  have hT := isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀
+  exact ((hr.aestronglyMeasurable hΩ).mul
+    ((ContinuousLinearMap.continuous_det.comp
+      (continuous_const.clm_comp continuous_id)).comp_aestronglyMeasurable hT)).aemeasurable.congr
+      (ae_restrict_of_forall_mem hΩ fun y hy ↦ (h Df hy).symm)
 
 end Chart
 
@@ -141,35 +130,17 @@ differential is locally `L^q` whenever `q * n ≤ p`. -/
 theorem IsSobolevMap.memLpLocM_orientedJacobianAlong (hf : IsSobolevMap I J p f)
     (hDf : HasWeakMFDerivMap I J f Df) (hq : q * n ≤ p) :
     MemLpLocM I q (orientedJacobianAlong oM oN f Df) := by
-  have := FiniteDimensional.completeSpace ℝ E'
   have hmeas :=
     (hDf.isChartMeasurableMFDeriv hf.continuous).isChartAEMeasurableMap_orientedJacobianAlong
       (oM := oM) (oN := oN) hf.continuous
-  refine memLpLocM_iff.2 fun x₀ ↦ memLpLoc_iff_locally.2 fun y hy ↦ ?_
-  set y₀ := f ((extChartAt I x₀).symm y)
-  have hΩ := isOpen_chartPreimageDomain (I := I) (J := J) hf.continuous x₀ y₀
-  refine ⟨_, mem_nhdsWithin_of_mem_nhds (hΩ.mem_nhds
-    (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)), ?_⟩
-  obtain ⟨C, r, hr, h⟩ := exists_orientedJacobianAlong_extChartAt_symm_eq oM oN hf.continuous x₀ y₀
-  have hT : MemLpLoc (q * n) (chartPreimageDomain I J x₀ y₀ f)
-      (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) f Df) :=
-    ((hf.memLpLoc_chartTangentHom hDf (IsManifold.chart_mem_maximalAtlas x₀)
-      (IsManifold.chart_mem_maximalAtlas y₀)).mono_set (interior_maximal (fun z hz ↦ by
-        have h := mem_chartPreimageDomain.1 hz
-        rw [extChartAt_source] at h
-        exact h) hΩ)).mono_exponent hq
-  refine ((hT.norm_pow.const_smul (‖C‖ ^ n)).continuousOn_smul hr).of_le
-    ((isChartAEMeasurableMap_iff.1 hmeas x₀).aestronglyMeasurable.mono_set
-      fun z hz ↦ (mem_chartPreimageDomain.1 hz).1)
-    (ae_restrict_of_forall_mem hΩ.measurableSet fun z hz ↦ ?_)
-  have hdim : finrank ℝ E = n := by simpa using oM.card_eq.symm
-  have hdet := (C ∘L chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) f Df
-    z).norm_det_le_opNorm_pow.trans
-      (pow_le_pow_left₀ (norm_nonneg _) (C.opNorm_comp_le _) _)
-  rw [hdim, mul_pow] at hdet
-  rw [h Df hz]
-  simp only [Pi.smul_apply, smul_eq_mul, norm_mul, norm_pow, norm_norm]
-  gcongr
+  have hnorm := (hf.memLpLocM_mfderivNorm hDf (isContinuousTangentNorm_norm I M)
+    (isContinuousTangentNorm_norm J N)).mono_exponent hq
+  refine memLpLocM_iff.2 fun x₀ ↦ (memLpLocM_iff.1 hnorm x₀).norm_pow.of_le
+    (isChartAEMeasurableMap_iff.1 hmeas x₀).aestronglyMeasurable (Eventually.of_forall fun y ↦ ?_)
+  -- Hadamard's inequality at the point `φ⁻¹ y`.
+  rw [norm_pow, norm_norm, Function.comp_apply, Function.comp_apply, Real.norm_eq_abs,
+    Real.norm_of_nonneg (mfderivNorm_nonneg _), mfderivNorm_normSeminorm]
+  exact abs_orientedJacobianAlong_le _
 
 /-- **Integrability of the Jacobian on compact sets.** For `f` in `W^{1,p}_loc(M, N)` with `n ≤ p`,
 the Jacobian of a weak differential is integrable on compact sets for the Riemannian volume. -/

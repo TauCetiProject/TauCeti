@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
@@ -33,6 +34,9 @@ measure, the notion is independent of the choices made in its definition, in the
   (`ContDiffOn.quasiMeasurePreserving_restrict_of_surjective_fderiv`); a chart target is covered
   by countably many of the open sets on which a given chart change is defined, since the model is
   second countable.
+
+Along a continuous map `f` into another manifold, it suffices to test the parts of the chart targets
+that `f` maps into a chart (`TauCeti.isChartAEMeasurableMap_iff_forall_chartPreimageDomain`).
 
 On a normed space seen as a manifold over itself, the notion is almost everywhere measurability
 for `volume` (`TauCeti.isChartAEMeasurableMap_modelWithCornersSelf_iff`). Constant maps
@@ -106,6 +110,29 @@ theorem isChartAEMeasurableMap_modelWithCornersSelf_iff {u : E → N} :
   simp only [isChartAEMeasurableMap_iff, extChartAt_model_space_eq_id, PartialEquiv.refl_target,
     PartialEquiv.refl_symm, PartialEquiv.refl_coe, Function.comp_id, Measure.restrict_univ,
     forall_const]
+
+/-- **Locality along a continuous map.** Let `f` be a continuous map into a manifold `P`. A map on
+`M` is chart almost-everywhere measurable exactly when each of its preferred chart representatives
+is almost everywhere measurable on every part of the chart target that `f` maps into the source of
+a preferred chart of `P`. -/
+theorem isChartAEMeasurableMap_iff_forall_chartPreimageDomain [SecondCountableTopology E]
+    [I.Boundaryless] {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P]
+    {f : M → P} (hf : Continuous f) :
+    IsChartAEMeasurableMap I u ↔ ∀ (x₀ : M) (y₀ : P),
+      AEMeasurable (u ∘ (extChartAt I x₀).symm)
+        (volume.restrict (chartPreimageDomain I J x₀ y₀ f)) := by
+  refine ⟨fun h x₀ y₀ ↦ (h x₀).mono_set fun y hy ↦ (mem_chartPreimageDomain.1 hy).1,
+    fun h x₀ ↦ ?_⟩
+  -- Countably many of these open parts cover the chart target.
+  obtain ⟨t, -, ht, hcover⟩ := countable_cover_nhdsWithin
+    (f := fun y ↦ chartPreimageDomain I J x₀ (f ((extChartAt I x₀).symm y)) f)
+    (s := (extChartAt I x₀).target) fun y hy ↦ mem_nhdsWithin_of_mem_nhds <|
+      (isOpen_chartPreimageDomain hf x₀ _).mem_nhds
+        (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)
+  have := ht.to_subtype
+  rw [biUnion_eq_iUnion] at hcover
+  exact (AEMeasurable.iUnion fun y : t ↦ h x₀ _).mono_set hcover
 
 /-- **Independence of the Haar measure.** Chart almost-everywhere measurability can be tested in
 the preferred charts with any additive Haar measure on the finite-dimensional model. -/
