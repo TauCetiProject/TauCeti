@@ -77,7 +77,7 @@ theorem norm_cauchyCurveKernel_sub_le {z : ℝ → ℂ} {δ M : ℝ} (hδ : 0 < 
 
 /-- **Two-variable smoothness estimate for the Cauchy kernel** under pointwise bilipschitz
 bounds at `(x, y)`, `(x, y')`, and `(y, y')`, matching
-`HasStandardKernel.norm_sub_add_norm_sub_le`. -/
+`TauCeti.IsStandardKernel.norm_sub_add_norm_sub_le`. -/
 theorem norm_cauchyCurveKernel_sub_add_le {z : ℝ → ℂ} {δ M : ℝ} (hδ : 0 < δ) {x y y' : ℝ}
     (hxy : δ * dist x y ≤ ‖z x - z y‖) (hxy' : δ * dist x y' ≤ ‖z x - z y'‖)
     (hyy' : ‖z y - z y'‖ ≤ M * dist y y') (hy : 2 * dist y y' < dist x y) :
@@ -104,7 +104,7 @@ theorem hasStandardKernel_cauchyCurveKernel {F : Type*} [NormedAddCommGroup F]
         (by linarith [show δ ≤ M by simpa using (hlow 1 0).trans (hup 1 0)]) (sq_nonneg δ)⟩ 1 where
   exponent_pos := zero_lt_one
   norm_le x y _ := by
-    simp only [Module.finrank_self, pow_one]
+    simp only [Module.finrank_self, Nat.cast_one, Real.rpow_one]
     refine (norm_cauchyCurveKernel_le hδ (hlow x y)).trans
       (div_le_div_of_nonneg_right (?_ : δ⁻¹ ≤ 4 * M / δ ^ 2) dist_nonneg)
     rw [inv_eq_one_div, div_le_div_iff₀ hδ (by positivity)]
