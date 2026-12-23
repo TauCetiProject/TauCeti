@@ -118,7 +118,7 @@ theorem fixedStalkAlgHom_apply (t : X ⟶ X) (f : X ⟶ Spec (.of R)) (x : X) (h
     t.fixedStalkAlgHom f x ht hbase y = t.fixedStalkMap x ht y := by
   let : X.Over (Spec (.of R)) := ⟨f⟩
   have : t.IsOver (Spec (.of R)) := ⟨hbase⟩
-  rw [fixedStalkAlgHom, fixedStalkMap, ← AlgHom.coe_toRingHom, toRingHom_stalkAlgHom]
+  rw [fixedStalkAlgHom, fixedStalkMap, stalkAlgHom_apply, CommRingCat.comp_apply]
 
 /-- A power of a scheme endomorphism that is the identity induces the identity on the fixed
 stalk, viewed as a linear endomorphism over the affine base. -/

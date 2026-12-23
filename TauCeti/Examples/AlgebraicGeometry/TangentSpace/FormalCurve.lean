@@ -72,7 +72,6 @@ theorem formalCurveSpan_fatPoint :
 theorem kernelPointDifferential_eps_ne_zero :
     (fatPoint k).kernelPointDifferential DualNumber.eps ≠ 0 :=
   AlgHom.kernelPointDifferential_ne_zero_of_dualNumber (AlgHom.id k _) (by simp) (by simp)
-    fun h ↦ by simpa using congrArg TrivSqZeroExt.snd h
 
 end FatPoint
 
@@ -99,8 +98,9 @@ noncomputable def solution {B : Type u} [CommRing B] [Algebra k B] (b : σ → B
 
 @[simp]
 theorem solution_coord {B : Type u} [CommRing B] [Algebra k B] (b : σ → B)
-    (hb : MvPolynomial.aeval b f = 0) (i : σ) : solution b hb (coord f i) = b i :=
-  (Ideal.Quotient.lift_mk _ _ _).trans (MvPolynomial.aeval_X b i)
+    (hb : MvPolynomial.aeval b f = 0) (i : σ) : solution b hb (coord f i) = b i := by
+  rw [solution, coord, ← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply,
+    Ideal.Quotient.liftₐ_comp, MvPolynomial.aeval_X]
 
 /-- The origin, as a rational point of a hypersurface through it. -/
 noncomputable abbrev origin (h0 : MvPolynomial.aeval (0 : σ → k) f = 0) :
@@ -250,8 +250,10 @@ theorem mem_formalCurveSpan_surface_iff
         (surfaceOrigin k).kernelPoint ≤ LinearMap.ker (Module.Dual.eval k _
           ((surfaceOrigin k).kernelPointDifferential (coord _ 0))) := by
       rw [formalCurveSpan_def, Submodule.span_le]
-      exact fun w hw ↦ apply_eq_zero_of_mem_formalCurveDerivatives_surface k hw
-    exact hle hv
+      intro w hw
+      rw [SetLike.mem_coe, LinearMap.mem_ker, Module.Dual.eval_apply]
+      exact apply_eq_zero_of_mem_formalCurveDerivatives_surface k hw
+    simpa only [LinearMap.mem_ker, Module.Dual.eval_apply] using hle hv
   · obtain ⟨e₁, he₁, h₁⟩ := exists_mem_formalCurveDerivatives_axis (f := surface k)
       (by simp) 1 (by simp)
     obtain ⟨e₂, he₂, h₂⟩ := exists_mem_formalCurveDerivatives_axis (f := surface k)
@@ -276,7 +278,7 @@ theorem formalCurveSpan_surface_ne_top :
   have hx : (surfaceOrigin k).kernelPointDifferential (coord _ 0) ≠ 0 :=
     AlgHom.kernelPointDifferential_ne_zero_of_dualNumber (solution _ hε)
       (fun a ↦ by rw [← hg, AlgHom.comp_apply, TrivSqZeroExt.fstHom_apply])
-      (by simp) fun h ↦ by simpa using congrArg TrivSqZeroExt.snd h
+      (by simp)
   refine hx ((Module.forall_dual_apply_eq_zero_iff k _).mp fun v ↦ ?_)
   exact (mem_formalCurveSpan_surface_iff k).mp (h ▸ Submodule.mem_top)
 

@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.AlgebraicGeometry.TangentSpace.Affine
 public import TauCeti.AlgebraicGeometry.TangentSpace.Map
+public import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
-import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -70,13 +70,26 @@ def kernelPointDifferential :
     A →ₗ[k] ZariskiCotangentSpace (Spec (.of A)) ρ.kernelPoint :=
   ρ.kernelCotangentLinearEquivZariski.toLinearMap ∘ₗ ρ.kerCotangentMap
 
+/-- The differential of `a` is the class of `a - ρ a` in `ker ρ ⧸ (ker ρ) ^ 2`, carried to the
+Zariski cotangent space. -/
+theorem kernelPointDifferential_eq_kernelCotangentLinearEquivZariski (a : A) :
+    ρ.kernelPointDifferential a = ρ.kernelCotangentLinearEquivZariski (ρ.kerCotangentMap a) := by
+  rw [kernelPointDifferential, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+/-- The differential of a function vanishing at `ρ` is its class in `ker ρ ⧸ (ker ρ) ^ 2`, carried
+to the Zariski cotangent space. -/
+@[simp]
+theorem kernelPointDifferential_coe (a : RingHom.ker (ρ : A →+* k)) :
+    ρ.kernelPointDifferential a = ρ.kernelCotangentLinearEquivZariski (Ideal.toCotangent _ a) := by
+  rw [kernelPointDifferential_eq_kernelCotangentLinearEquivZariski, kerCotangentMap_coe]
+
 /-- The differential of `a` is the class of the germ of `a - ρ a`. -/
 theorem kernelPointDifferential_apply (a : A) :
     ρ.kernelPointDifferential a = Ideal.toCotangent _
       ⟨StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint (a - algebraMap k A (ρ a)),
         (ρ.toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff _).mpr (by simp)⟩ := by
-  rw [kernelPointDifferential, LinearMap.comp_apply, kerCotangentMap_apply,
-    LinearEquiv.coe_toLinearMap, kernelCotangentLinearEquivZariski_toCotangent]
+  rw [kernelPointDifferential_eq_kernelCotangentLinearEquivZariski, kerCotangentMap_apply,
+    kernelCotangentLinearEquivZariski_toCotangent]
   refine congrArg _ (Subtype.ext ?_)
   simp only [ρ.coe_augmentationProjection]
   exact (StructureSheaf.algebraMap_stalk_Spec_apply (.of A) _ _).trans
@@ -86,18 +99,20 @@ theorem kernelPointDifferential_apply (a : A) :
 @[simp]
 theorem kernelPointDifferential_algebraMap (c : k) :
     ρ.kernelPointDifferential (algebraMap k A c) = 0 := by
-  rw [kernelPointDifferential, LinearMap.comp_apply, kerCotangentMap_algebraMap, map_zero]
+  rw [kernelPointDifferential_eq_kernelCotangentLinearEquivZariski, kerCotangentMap_algebraMap,
+    map_zero]
 
 /-- The differential of the function `1` is zero. -/
 @[simp]
 theorem kernelPointDifferential_one : ρ.kernelPointDifferential 1 = 0 := by
-  rw [kernelPointDifferential, LinearMap.comp_apply, kerCotangentMap_one, map_zero]
+  rw [kernelPointDifferential_eq_kernelCotangentLinearEquivZariski, kerCotangentMap_one, map_zero]
 
 /-- The Leibniz rule for the differential at `ρ`. -/
 theorem kernelPointDifferential_mul (a b : A) :
     ρ.kernelPointDifferential (a * b) =
       ρ a • ρ.kernelPointDifferential b + ρ b • ρ.kernelPointDifferential a := by
-  simp only [kernelPointDifferential, LinearMap.comp_apply, kerCotangentMap_mul, map_add, map_smul]
+  simp only [kernelPointDifferential_eq_kernelCotangentLinearEquivZariski, kerCotangentMap_mul,
+    map_add, map_smul]
 
 /-- **Tangent maps in coordinates.** For `g : A →ₐ[k] B` and a rational point `ρ` of `Spec B`, the
 tangent map of `Spec g : Spec B ⟶ Spec A` at `ρ` takes a tangent vector `v` to the vector whose
@@ -131,22 +146,23 @@ theorem tangentMap_specMap_kernelPointDifferential {B : Type u} [CommRing B] [Al
 theorem kernelPointDifferential_eq_zero_iff (a : A) :
     ρ.kernelPointDifferential a = 0 ↔
       a - algebraMap k A (ρ a) ∈ RingHom.ker (ρ : A →+* k) ^ 2 := by
-  rw [kernelPointDifferential, LinearMap.comp_apply, ← ρ.kerCotangentMap_eq_zero_iff,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff]
+  rw [kernelPointDifferential_eq_kernelCotangentLinearEquivZariski, LinearEquiv.map_eq_zero_iff,
+    kerCotangentMap_eq_zero_iff]
 
-/-- The differential at `ρ` of a function vanishing at `ρ` is nonzero if the function does not
-vanish on some first-order curve `ψ : A → k[ε]` through `ρ`. -/
+/-- The differential of `a` at `ρ` is nonzero if `a` has nonzero `ε`-part on some first-order curve
+`ψ : A → k[ε]` through `ρ`. -/
 theorem kernelPointDifferential_ne_zero_of_dualNumber {ρ : A →ₐ[k] k} (ψ : A →ₐ[k] DualNumber k)
-    (hψ : ∀ a, (ψ a).fst = ρ a) {a : A} (ha : ρ a = 0) (hψa : ψ a ≠ 0) :
+    (hψ : ∀ a, (ψ a).fst = ρ a) {a : A} (hψa : (ψ a).snd ≠ 0) :
     ρ.kernelPointDifferential a ≠ 0 := by
-  rw [Ne, kernelPointDifferential_eq_zero_iff, ha, map_zero, sub_zero]
   have hle : RingHom.ker (ρ : A →+* k) ≤
-      (TrivSqZeroExt.kerIdeal k k).comap (ψ : A →+* DualNumber k) := fun b hb ↦
-    RingHom.mem_ker.mpr ((hψ b).trans (RingHom.mem_ker.mp hb))
+      (TrivSqZeroExt.kerIdeal k k).comap (ψ : A →+* DualNumber k) := fun b hb ↦ by
+    rw [Ideal.mem_comap, TrivSqZeroExt.kerIdeal, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+      TrivSqZeroExt.fstHom_apply, hψ]
+    exact RingHom.mem_ker.mp hb
   intro h
-  have h2 := Ideal.map_mem_pow_of_le_comap _ hle h
+  have h2 := Ideal.map_mem_pow_of_le_comap _ hle ((ρ.kernelPointDifferential_eq_zero_iff a).mp h)
   rw [TrivSqZeroExt.kerIdeal_sq, Ideal.mem_bot] at h2
-  exact hψa h2
+  exact hψa (by simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h2)
 
 /-- Every cotangent vector of `Spec A` at the rational point `ρ` is the differential of a
 function. -/

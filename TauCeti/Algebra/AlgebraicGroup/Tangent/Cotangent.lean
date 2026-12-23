@@ -88,12 +88,17 @@ abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
   (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap
 
+/-- The cotangent map is the first-order displacement along the counit, as an augmentation. -/
+lemma cotangentMap_eq_kerCotangentMap :
+    cotangentMap R A = (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap :=
+  (rfl)
+
 /-- The cotangent map is the class of the displacement from the counit. -/
 lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  rw [cotangentMap, AlgHom.kerCotangentMap_apply]
+  rw [cotangentMap_eq_kerCotangentMap, AlgHom.kerCotangentMap_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
   ext
   simp
@@ -101,18 +106,18 @@ lemma cotangentMap_apply (a : A) :
 /-- The cotangent map vanishes on the unit of the coordinate algebra. -/
 @[simp]
 lemma cotangentMap_one : cotangentMap R A 1 = 0 := by
-  rw [cotangentMap, AlgHom.kerCotangentMap_one]
+  rw [cotangentMap_eq_kerCotangentMap, AlgHom.kerCotangentMap_one]
 
 /-- On the augmentation ideal, the cotangent map is the quotient map. -/
 @[simp]
 lemma cotangentMap_augmentation (x : AugmentationIdeal R A) :
     cotangentMap R A (x : A) = (AugmentationIdeal R A).toCotangent x := by
-  rw [cotangentMap]
+  rw [cotangentMap_eq_kerCotangentMap]
   exact (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_coe x
 
 /-- Every element of the cotangent space is the cotangent class of some element. -/
 lemma cotangentMap_surjective : Function.Surjective (cotangentMap R A) := by
-  rw [cotangentMap]
+  rw [cotangentMap_eq_kerCotangentMap]
   exact (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_surjective
 
 /-- The cotangent displacement of a product satisfies the Leibniz rule for the
@@ -121,7 +126,7 @@ lemma cotangentMap_mul (a b : A) :
     cotangentMap R A (a * b) =
       counit (R := R) a • cotangentMap R A b +
         counit (R := R) b • cotangentMap R A a := by
-  simpa only [cotangentMap, _root_.Bialgebra.counitAlgHom_apply] using
+  simpa only [cotangentMap_eq_kerCotangentMap, _root_.Bialgebra.counitAlgHom_apply] using
     (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_mul a b
 
 /-- The cotangent class of a group-like element `g` is the class of `g - 1`. -/

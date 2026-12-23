@@ -66,47 +66,21 @@ namespace TauCeti.AlgebraicGeometry
 variable (k : Type u) [Field k]
 
 /-- The closed point `X = 0` of the formal disc `Spec k⟦X⟧`, as a point of the scheme. -/
-def formalDiscOrigin : Spec (.of k⟦X⟧) :=
-  closedPoint k⟦X⟧
-
-/-- The origin of the formal disc is the closed point of the spectrum of the local ring `k⟦X⟧`. -/
-theorem formalDiscOrigin_eq_closedPoint : formalDiscOrigin k = closedPoint k⟦X⟧ :=
-  (rfl)
-
-/-- The local ring of the formal disc `Spec k⟦X⟧` at its origin is `k⟦X⟧`, as a `k`-algebra. -/
-def formalDiscStalkEquiv : (Spec (.of k⟦X⟧)).presheaf.stalk (formalDiscOrigin k) ≃ₐ[k] k⟦X⟧ :=
-  (AlgEquiv.ofBijective (StructureSheaf.toStalkAlgHom k (.of k⟦X⟧) (formalDiscOrigin k))
-    (by
-      rw [formalDiscOrigin_eq_closedPoint]
-      exact StructureSheaf.toStalkAlgHom_closedPoint_bijective k (.of k⟦X⟧))).symm
-
-/-- `formalDiscStalkEquiv` is inverse to taking the germ of a power series at the origin. -/
-@[simp]
-theorem formalDiscStalkEquiv_symm_apply (f : k⟦X⟧) :
-    (formalDiscStalkEquiv k).symm f =
-      _root_.AlgebraicGeometry.StructureSheaf.toStalk (CommRingCat.of k⟦X⟧)
-        (formalDiscOrigin k) f := by
-  rw [formalDiscStalkEquiv, AlgEquiv.symm_symm, AlgEquiv.ofBijective_apply,
-    StructureSheaf.coe_toStalkAlgHom]
-
-/-- `formalDiscStalkEquiv` takes the germ of a power series at the origin to the power series. -/
-@[simp]
-theorem formalDiscStalkEquiv_toStalk (f : k⟦X⟧) :
-    formalDiscStalkEquiv k (_root_.AlgebraicGeometry.StructureSheaf.toStalk
-      (CommRingCat.of k⟦X⟧) (formalDiscOrigin k) f) = f := by
-  rw [← formalDiscStalkEquiv_symm_apply, AlgEquiv.apply_symm_apply]
+abbrev formalDiscOrigin : Spec (.of k⟦X⟧) :=
+  specClosedPoint (.of k⟦X⟧)
 
 /-- The tangent vector `∂/∂X` of the formal disc `Spec k⟦X⟧` at its origin. -/
 def formalDiscTangentVector :
     Module.Dual k (ZariskiCotangentSpace (Spec (.of k⟦X⟧)) (formalDiscOrigin k)) :=
-  (formalDiscStalkEquiv k).toAlgHom.curveDerivative
+  (StructureSheaf.closedPointStalkAlgEquiv k (.of k⟦X⟧)).toAlgHom.curveDerivative
 
 /-- The tangent vector `∂/∂X` takes the class of a germ to the linear coefficient of the
 corresponding power series. -/
 @[simp]
 theorem formalDiscTangentVector_toCotangent
     (a : maximalIdeal ((Spec (.of k⟦X⟧)).presheaf.stalk (formalDiscOrigin k))) :
-    formalDiscTangentVector k (Ideal.toCotangent _ a) = coeff 1 (formalDiscStalkEquiv k a) := by
+    formalDiscTangentVector k (Ideal.toCotangent _ a) =
+      coeff 1 (StructureSheaf.closedPointStalkAlgEquiv k (.of k⟦X⟧) a) := by
   rw [formalDiscTangentVector, AlgHom.curveDerivative_toCotangent, AlgEquiv.coe_toAlgHom]
 
 variable (X : Scheme.{u}) [X.Over (Spec (.of k))] (x : X)
@@ -162,49 +136,9 @@ theorem mem_formalCurveSpan_iff {v : Module.Dual k (ZariskiCotangentSpace X x)} 
 theorem tangentMap_formalDiscTangentVector (γ : Spec (.of k⟦X⟧) ⟶ X)
     [γ.IsOver (Spec (.of k))] (h : γ (formalDiscOrigin k) = x) :
     γ.tangentMap k h (formalDiscTangentVector k) =
-      ((formalDiscStalkEquiv k).toAlgHom.comp (γ.stalkAlgHom k h)).curveDerivative := by
+      ((StructureSheaf.closedPointStalkAlgEquiv k (.of k⟦X⟧)).toAlgHom.comp
+        (γ.stalkAlgHom k h)).curveDerivative := by
   rw [AlgHom.curveDerivative_comp, Scheme.Hom.tangentMap_eq_dualMap, formalDiscTangentVector]
-
-/-- Every `k`-algebra homomorphism `𝒪_{X,x} → k⟦X⟧` is the pullback of germs along a formal curve
-through `x`. -/
-theorem exists_formalCurve_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] k⟦X⟧) :
-    ∃ (γ : Spec (.of k⟦X⟧) ⟶ X) (_ : γ.IsOver (Spec (.of k)))
-      (h : γ (formalDiscOrigin k) = x),
-      (formalDiscStalkEquiv k).toAlgHom.comp (γ.stalkAlgHom k h) = φ := by
-  let f : X.presheaf.stalk x ⟶ .of k⟦X⟧ := CommRingCat.ofHom φ.toRingHom
-  have hf : IsLocalHom f.hom := by
-    rw [show f.hom = φ.toRingHom from CommRingCat.hom_ofHom _]
-    exact ⟨fun a ha ↦ isUnit_of_map_unit φ a ha⟩
-  let e := SpecToEquivOfLocalRing X (.of k⟦X⟧)
-  let γ : Spec (.of k⟦X⟧) ⟶ X := e.symm ⟨x, f, hf⟩
-  -- Pulling germs back along `γ` recovers `x` and `f`, by the inverse law of the correspondence.
-  obtain ⟨h₁, h₂⟩ := SpecToEquivOfLocalRing_eq_iff.mp (e.apply_symm_apply ⟨x, f, hf⟩)
-  have hγ : γ.IsOver (Spec (.of k)) := ⟨by
-    rw [show γ = Spec.map f ≫ X.fromSpecStalk x from SpecToEquivOfLocalRing_symm_apply ..,
-      Category.assoc, Scheme.fromSpecStalk_comp_over, ← Spec.map_comp, specOverSpec_over]
-    -- The composite of `CommRingCat.ofHom (algebraMap k _)` with `f` is, by definition, `ofHom` of
-    -- the composite ring homomorphism. `CommRingCat.ofHom_comp` does not rewrite here, because the
-    -- stalk is the carrier of a colimit in `CommRingCat` and not syntactically of the form `.of _`.
-    exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) φ.comp_algebraMap⟩
-  have key (o : Spec (.of k⟦X⟧)) (ho : o = closedPoint k⟦X⟧) (h : γ o = x) :
-      X.presheaf.stalkSpecializes (specializes_of_eq h) ≫ γ.stalkMap o =
-        f ≫ _root_.AlgebraicGeometry.StructureSheaf.toStalk (CommRingCat.of k⟦X⟧) o := by
-    subst ho
-    rw [← stalkClosedPointIso_inv]
-    -- `h₂` is this equation by definition: `Scheme.stalkClosedPointTo γ` is the stalk map of `γ`
-    -- followed by `stalkClosedPointIso`, and `stalkCongr` consists of the two specialization maps.
-    exact (Iso.inv_comp_eq (X.presheaf.stalkCongr (.of_eq h))).mpr
-      (((Iso.eq_comp_inv _).mpr h₂).trans (Category.assoc ..))
-  have h : γ (formalDiscOrigin k) = x := by
-    rw [formalDiscOrigin_eq_closedPoint]
-    exact h₁
-  refine ⟨γ, hγ, h, AlgHom.ext fun a ↦ (formalDiscStalkEquiv k).symm.injective ?_⟩
-  have key' := congr($(key _ (formalDiscOrigin_eq_closedPoint k) h) a)
-  rw [CommRingCat.comp_apply f] at key'
-  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply,
-    formalDiscStalkEquiv_symm_apply, ← AlgHom.coe_toRingHom, γ.toRingHom_stalkAlgHom k h]
-  -- `f a` is `φ a`, by definition of the local abbreviation `f`.
-  exact key'
 
 /-- A tangent vector is the derivative of a formal curve through `x` exactly when it is the
 derivative of a `k`-algebra homomorphism `𝒪_{X,x} → k⟦X⟧`. -/
@@ -216,7 +150,7 @@ theorem mem_formalCurveDerivatives_iff {v : Module.Dual k (ZariskiCotangentSpace
   · rintro ⟨γ, _, h, rfl⟩
     exact ⟨_, (tangentMap_formalDiscTangentVector γ h).symm⟩
   · rintro ⟨φ, rfl⟩
-    obtain ⟨γ, hγ, h, rfl⟩ := exists_formalCurve_stalkAlgHom_eq φ
+    obtain ⟨γ, hγ, h, rfl⟩ := Scheme.exists_stalkAlgHom_eq φ
     exact ⟨γ, hγ, h, tangentMap_formalDiscTangentVector γ h⟩
 
 /-! ### Functoriality -/

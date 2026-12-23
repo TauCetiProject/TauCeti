@@ -17,7 +17,8 @@ For a `k`-algebra `R`, the scheme `Spec R` lies over `Spec k` (Mathlib's
 (`Scheme.stalkBaseAlgebra`). This file shows that the localization map
 `StructureSheaf.toStalk R x` is a `k`-algebra map for that structure, and that at the closed
 point of a local ring it is bijective. At the generic point of a domain, the function field, the
-`k`-algebra structure factors through `R`.
+`k`-algebra structure factors through `R`. For a local `R`, local homomorphisms of `k`-algebras
+`𝒪_{X,x} → R` come from morphisms `Spec R ⟶ X` over `Spec k`.
 
 This lives apart from `TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra` because importing
 `specOverSpec` there makes it a second `Over` instance on `Spec k` over itself, which breaks
@@ -31,6 +32,10 @@ instance search for `Scheme.Hom.IsOver` in importers of that file.
   `Spec R` at `x` is the localization of `R` at the prime ideal of `x`.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.toStalkAlgHom_closedPoint_bijective`: for a local
   `k`-algebra `R`, the map to the stalk at the closed point is bijective.
+* `TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv`: for a local `k`-algebra `R`,
+  the stalk of `Spec R` at the closed point is `R`, as a `k`-algebra.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_stalkAlgHom_eq`: local homomorphisms of `k`-algebras
+  from a stalk of `X` to `R` come from morphisms `Spec R ⟶ X` over `Spec k`.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.isScalarTower_functionField_Spec`: for a `k`-algebra
   `A` that is a domain, the `k`-algebra structure of the function field of `Spec A` factors
   through `A`.
@@ -50,7 +55,15 @@ universe u
 
 noncomputable section
 
-namespace TauCeti.AlgebraicGeometry.StructureSheaf
+namespace TauCeti.AlgebraicGeometry
+
+/-- The closed point of the spectrum of a local ring, as a point of the scheme `Spec R`. Mathlib's
+`IsLocalRing.closedPoint R` has type `PrimeSpectrum R`, and for a point of that type the
+`k`-algebra structure `Scheme.stalkBaseAlgebra` of the stalk is not found. -/
+abbrev specClosedPoint (R : CommRingCat.{u}) [IsLocalRing R] : Spec R :=
+  IsLocalRing.closedPoint R
+
+namespace StructureSheaf
 
 variable (k : Type u) [CommRing k] (R : CommRingCat.{u}) [Algebra k R]
 
@@ -95,6 +108,8 @@ instance isLocalization_atPrime_stalk_Spec (x : Spec R) :
   have h : Scheme.stalkBaseAlgebra R (Spec R) x = StructureSheaf.stalkAlgebra R x :=
     Algebra.algebra_ext _ _ (algebraMap_stalk_Spec_apply R x)
   rw [h]
+  -- `(Spec R).presheaf` is the structure presheaf for which `stalkAlgebra` and `to_stalk` are
+  -- stated, by definition; no lemma rewrites the stalks of one into those of the other.
   exact StructureSheaf.IsLocalization.to_stalk R x
 
 /-- For a local `k`-algebra `R`, the map from `R` to the stalk of `Spec R` at its closed point is
@@ -104,6 +119,29 @@ lemma toStalkAlgHom_closedPoint_bijective [IsLocalRing R] :
   have h := ConcreteCategory.bijective_of_isIso (stalkClosedPointIso R).inv
   rw [stalkClosedPointIso_inv] at h
   exact coe_toStalkAlgHom k R _ ▸ h
+
+/-- For a local `k`-algebra `R`, the stalk of `Spec R` at its closed point is `R`, as a
+`k`-algebra. This is Mathlib's `stalkClosedPointIso`, with its linearity over `k`. -/
+def closedPointStalkAlgEquiv [IsLocalRing R] :
+    (Spec R).presheaf.stalk (specClosedPoint R) ≃ₐ[k] R :=
+  (AlgEquiv.ofBijective (toStalkAlgHom k R (specClosedPoint R))
+    (toStalkAlgHom_closedPoint_bijective k R)).symm
+
+/-- `closedPointStalkAlgEquiv` is inverse to taking the germ of an element of `R` at the closed
+point. -/
+@[simp]
+lemma closedPointStalkAlgEquiv_symm_apply [IsLocalRing R] (r : R) :
+    (closedPointStalkAlgEquiv k R).symm r =
+      StructureSheaf.toStalk R (specClosedPoint R) r := by
+  rw [closedPointStalkAlgEquiv, AlgEquiv.symm_symm, AlgEquiv.ofBijective_apply, coe_toStalkAlgHom]
+
+/-- `closedPointStalkAlgEquiv` takes the germ of an element of `R` at the closed point to the
+element. -/
+@[simp]
+lemma closedPointStalkAlgEquiv_toStalk [IsLocalRing R] (r : R) :
+    closedPointStalkAlgEquiv k R
+      (StructureSheaf.toStalk R (specClosedPoint R) r) = r := by
+  rw [← closedPointStalkAlgEquiv_symm_apply k R r, AlgEquiv.apply_symm_apply]
 
 /-- For a domain `A` that is a `k`-algebra, the function field of `Spec A`, the stalk at the
 generic point, is a `k`-algebra through `A`: the base-ring map is `k → A → K(Spec A)`. -/
@@ -115,6 +153,58 @@ instance isScalarTower_functionField_Spec (A : Type u) [CommRing A] [IsDomain A]
   exact StructureSheaf.algebraMap_germ_apply ⊤ (genericPoint (Spec (.of A))) trivial
     (algebraMap k A c)
 
-end TauCeti.AlgebraicGeometry.StructureSheaf
+end StructureSheaf
+
+namespace Scheme
+
+open IsLocalRing
+
+variable {k R : Type u} [CommRing k] [CommRing R] [IsLocalRing R] [Algebra k R]
+  {X : Scheme.{u}} [X.Over (Spec (.of k))] {x : X}
+
+/-- Let `X` be a scheme over `Spec k` and `R` a local `k`-algebra. Every local homomorphism of
+`k`-algebras `𝒪_{X,x} → R` is the pullback of germs along a morphism `Spec R ⟶ X` over `Spec k`
+taking the closed point to `x`. This is the `k`-linear form of Mathlib's
+`SpecToEquivOfLocalRing`. -/
+theorem exists_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] R) [IsLocalHom φ] :
+    ∃ (γ : Spec (.of R) ⟶ X) (_ : γ.IsOver (Spec (.of k))) (h : γ (specClosedPoint (.of R)) = x),
+      (StructureSheaf.closedPointStalkAlgEquiv k (.of R)).toAlgHom.comp (γ.stalkAlgHom k h) =
+        φ := by
+  let f : X.presheaf.stalk x ⟶ .of R := CommRingCat.ofHom φ.toRingHom
+  have hf : IsLocalHom f.hom := by
+    rw [show f.hom = φ.toRingHom from CommRingCat.hom_ofHom _]
+    exact ⟨fun a ha ↦ isUnit_of_map_unit φ a ha⟩
+  let e := SpecToEquivOfLocalRing X (.of R)
+  let γ : Spec (.of R) ⟶ X := e.symm ⟨x, f, hf⟩
+  -- Pulling germs back along `γ` recovers `x` and `f`, by the inverse law of the correspondence.
+  obtain ⟨hx, hγf⟩ := SpecToEquivOfLocalRing_eq_iff.mp (e.apply_symm_apply ⟨x, f, hf⟩)
+  have hγ : γ.IsOver (Spec (.of k)) := ⟨by
+    rw [show γ = Spec.map f ≫ X.fromSpecStalk x from SpecToEquivOfLocalRing_symm_apply ..,
+      Category.assoc, Scheme.fromSpecStalk_comp_over, ← Spec.map_comp, specOverSpec_over]
+    -- The composite of `CommRingCat.ofHom (algebraMap k _)` with `f` is, by definition, `ofHom` of
+    -- the composite ring homomorphism. `CommRingCat.ofHom_comp` does not rewrite here, because the
+    -- stalk is the carrier of a colimit in `CommRingCat` and not syntactically of the form `.of _`.
+    exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) φ.comp_algebraMap⟩
+  have h : γ (specClosedPoint (.of R)) = x := hx
+  have key : X.presheaf.stalkSpecializes (specializes_of_eq h) ≫
+      γ.stalkMap (specClosedPoint (.of R)) =
+        f ≫ StructureSheaf.toStalk (CommRingCat.of R) (specClosedPoint (.of R)) := by
+    rw [← stalkClosedPointIso_inv]
+    -- `hγf` is this equation by definition: `Scheme.stalkClosedPointTo γ` is the stalk map of `γ`
+    -- followed by `stalkClosedPointIso`, and `stalkCongr` consists of the two specialization maps.
+    exact (Iso.inv_comp_eq (X.presheaf.stalkCongr (.of_eq h))).mpr
+      (((Iso.eq_comp_inv _).mpr hγf).trans (Category.assoc ..))
+  refine ⟨γ, hγ, h, AlgHom.ext fun a ↦
+    (StructureSheaf.closedPointStalkAlgEquiv k (.of R)).symm.injective ?_⟩
+  have key' := congr($key a)
+  rw [CommRingCat.comp_apply, CommRingCat.comp_apply f] at key'
+  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply,
+    StructureSheaf.closedPointStalkAlgEquiv_symm_apply, γ.stalkAlgHom_apply k h]
+  -- `f a` is `φ a`, by definition of the local abbreviation `f`.
+  exact key'
+
+end Scheme
+
+end TauCeti.AlgebraicGeometry
 
 end

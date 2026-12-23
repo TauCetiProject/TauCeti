@@ -67,6 +67,7 @@ private theorem apply_toStalkAlgHom_sub_algebraMap
 
 /-- The derivative of a formal curve `ψ : 𝒪_{Spec A, ρ} → k⟦X⟧` takes the differential of `a` to
 the linear coefficient of the image of `a`. -/
+@[simp]
 theorem _root_.AlgHom.curveDerivative_kernelPointDifferential
     (ψ : (Spec (.of A)).presheaf.stalk ρ.kernelPoint →ₐ[k] k⟦X⟧) (a : A) :
     ψ.curveDerivative (ρ.kernelPointDifferential a) =
@@ -117,7 +118,10 @@ theorem formalCurveSpan_kernelPoint_eq_top [Algebra.FormallySmooth k A] :
     .of_isLocalization (RingHom.ker (ρ : A →+* k)).primeCompl
   have : Algebra.FormallySmooth k ((Spec (.of A)).presheaf.stalk ρ.kernelPoint) := .comp k A _
   let e := ρ.kernelResidueFieldAlgEquiv
-  exact formalCurveSpan_eq_top fun a ↦
-    ⟨e.symm a, (e.commutes _).symm.trans (e.apply_symm_apply a)⟩
+  have hx : Function.Surjective
+      (algebraMap k (ResidueField ((Spec (.of A)).presheaf.stalk ρ.kernelPoint))) := fun a ↦
+    ⟨e.symm a, by rw [← e.commutes, Algebra.algebraMap_self_apply, e.apply_symm_apply]⟩
+  -- `Scheme.residueField` is the residue field of the stalk, by definition.
+  exact formalCurveSpan_eq_top hx
 
 end TauCeti.AlgebraicGeometry

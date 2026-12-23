@@ -704,6 +704,13 @@ theorem toRingHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y
       (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom := by
   rw [stalkAlgHom, IsScalarTower.coe_toAlgHom, f.algebraMap_stalkAlgebraOfApplyEq h]
 
+/-- `stalkAlgHom` applies the specialization map along `f x = y` and then the stalk map. -/
+theorem stalkAlgHom_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y} (h : f x = y)
+    (a : Y.presheaf.stalk y) :
+    f.stalkAlgHom k h a =
+      f.stalkMap x (Y.presheaf.stalkSpecializes (specializes_of_eq h) a) := by
+  rw [← AlgHom.coe_toRingHom, toRingHom_stalkAlgHom, ← CommRingCat.comp_apply]
+
 /-- At the image point itself, `stalkAlgHom` is the stalk map, as functions. -/
 theorem coe_stalkAlgHom_rfl (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
     ⇑(f.stalkAlgHom k (rfl : f x = f x)) = f.stalkMap x := by
@@ -714,6 +721,15 @@ theorem coe_stalkAlgHom_rfl (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
 theorem stalkAlgHom_rfl_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
     (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a :=
   congrFun (f.coe_stalkAlgHom_rfl k x) a
+
+/-- `stalkAlgHom` takes the germ at `y` of a section to the germ at `x` of its pullback. -/
+@[simp]
+theorem stalkAlgHom_germ (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y} (h : f x = y)
+    (U : Y.Opens) (hy : y ∈ U) (s : Γ(Y, U)) :
+    f.stalkAlgHom k h (Y.presheaf.germ U y hy s) =
+      X.presheaf.germ (f ⁻¹ᵁ U) x (f.mem_preimage.mpr (h ▸ hy)) (f.app U s) := by
+  subst h
+  rw [stalkAlgHom_rfl_apply, germ_stalkMap_apply]
 
 /-- The pullback of germs is a local homomorphism. -/
 instance isLocalHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
