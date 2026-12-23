@@ -36,7 +36,8 @@ of `G(B)` on tangent vectors `A`, which read as the connections `D + A` on the t
 `G`-torsor over `B` (`Derivation.pointGauge`). It is a left action,
 `gauge (g h) A = gauge g (gauge h A)`, and `g` carries `A` to `A'` exactly when `g` solves the
 linear differential equation `D ∘ g = g ⋆ A - A' ⋆ g`. Both constructions are natural in `B`
-along algebra maps intertwining the derivations.
+along algebra maps intertwining the derivations, and the logarithmic derivative is natural in `G`
+along homomorphisms of affine groups.
 
 For `B = R⸨t⸩` and `D = d/dt`, this is the gauge action of the formal loop group `G(R⸨t⸩)` on
 connections `d + A dt` on the punctured formal disc, over every coefficient algebra `R`,
@@ -59,6 +60,8 @@ nonreduced ones included.
   connection forms with values in its Lie algebra.
 * `Derivation.mapValue_pointRightLogDeriv`, `Derivation.mapValue_pointGauge`: naturality in
   the coefficient algebra.
+* `Derivation.derivationComp_pointRightLogDeriv`: naturality of the logarithmic derivative in the
+  group.
 * `Derivation.pointGauge_one`, `Derivation.pointGauge_mul`: the gauge action is a left action.
 * `Derivation.pointGauge_eq_iff`: gauge transformations are the solutions of a linear
   differential equation.
@@ -253,6 +256,28 @@ theorem mapValue_pointRightLogDeriv (φ : B →ₐ[R] C) (D' : Derivation R C C)
   rw [algEquivSelf_pointRightLogDeriv_apply, mapValue_apply,
     Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_pointRightLogDeriv_apply, h]
 
+variable {H' : Type*} [CommSemiring H'] [HopfAlgebra R H']
+
+/-- **Naturality of the logarithmic derivative** in the group: the differential of the group
+homomorphism `Spec H → Spec H'` given by `φ : H' →ₐc[R] H` sends `dlog g` to the logarithmic
+derivative of the image of `g`. -/
+@[simp]
+theorem derivationComp_pointRightLogDeriv (φ : H' →ₐc[R] H) (g : WithConv (H →ₐ[R] B)) :
+    derivationComp φ (D.pointRightLogDeriv g) =
+      D.pointRightLogDeriv (BialgHom.mapDomain φ g) := by
+  have hφ (f : WithConv (H →ₐ[R] B)) : f.ofConv.toLinearMap ∘ₗ φ.toCoalgHom.toLinearMap =
+      (BialgHom.mapDomain φ f).ofConv.toLinearMap :=
+    LinearMap.ext fun x => (BialgHom.mapDomain_apply_apply φ f x).symm
+  ext x
+  have h := LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
+    (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap)) (toConv (g⁻¹).ofConv.toLinearMap)
+    φ.toCoalgHom) x
+  rw [ofConv_toConv, ofConv_toConv, LinearMap.comp_assoc, hφ, hφ, map_inv] at h
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
+  rw [algEquivSelf_derivationComp_apply, algEquivSelf_pointRightLogDeriv_apply,
+    algEquivSelf_pointRightLogDeriv_apply, ← h]
+  simp
+
 end Naturality
 
 end CommSemiring
@@ -271,30 +296,6 @@ theorem pointRightLogDeriv_inv (g : WithConv (H →ₐ[R] B)) :
   rw [inv_mul_cancel, pointRightLogDeriv_one] at h
   exact eq_neg_of_add_eq_zero_left h.symm
 
-/-- The logarithmic derivative commutes with the homomorphism of groups given by a morphism of
-Hopf algebras `φ : H' → H`. -/
-private lemma derivationComp_pointRightLogDeriv_aux {H' : Type*} [CommRing H'] [HopfAlgebra R H']
-    (φ : H' →ₐc[R] H) (g : WithConv (H →ₐ[R] B)) :
-    derivationComp φ (D.pointRightLogDeriv g) =
-      D.pointRightLogDeriv (BialgHom.mapDomain φ g) := by
-  ext x
-  have h := LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
-    (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap)) (toConv (g⁻¹).ofConv.toLinearMap)
-    φ.toCoalgHom) x
-  have hk : ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) ∘ₗ φ.toCoalgHom.toLinearMap =
-      (D : B →ₗ[R] B) ∘ₗ (BialgHom.mapDomain φ g).ofConv.toLinearMap := by
-    ext y
-    simp
-  have hk' : (g⁻¹).ofConv.toLinearMap ∘ₗ φ.toCoalgHom.toLinearMap =
-      ((BialgHom.mapDomain φ g)⁻¹).ofConv.toLinearMap := by
-    rw [← map_inv]
-    ext y
-    simp
-  rw [ofConv_toConv, ofConv_toConv, hk, hk'] at h
-  apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
-  rw [algEquivSelf_pointRightLogDeriv_apply, ← h, algEquivSelf_derivationComp_apply]
-  exact algEquivSelf_pointRightLogDeriv_apply D g (φ x)
-
 /-- **The logarithmic derivative of a point of a closed subgroup is tangent to the subgroup.** If
 `g ∈ G(B)` lies in the closed subgroup defined by the Hopf ideal `I`, that is, `g` kills `I`, then
 `dlog g` lies in the Lie algebra of that subgroup. -/
@@ -309,7 +310,7 @@ theorem pointRightLogDeriv_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (
     exact ⟨_, CommHopfAlgCat.quotientPointsHom_liftQuotientPoint (.of R H) I (.of R B) g hg⟩
   rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range]
   exact ⟨D.pointRightLogDeriv g', (HopfIdeal.quotientLieHom_apply I _).trans
-    (derivationComp_pointRightLogDeriv_aux D q g')⟩
+    (D.derivationComp_pointRightLogDeriv q g')⟩
 
 /-- **The gauge action** of a point `g ∈ G(B)` on a tangent vector `A`, read as the connection
 `D + A` on the trivial `G`-torsor over `B`: `gauge g A = Ad g A - dlog g`. -/
