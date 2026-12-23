@@ -22,7 +22,14 @@ subspace of the positive middle block.
 The frame is also given as the matrix `TauCeti.besselFrameMatrix`, whose columns are orthonormal
 (`TauCeti.besselFrameMatrix_conjTranspose_mul_self`). Multiplying by it on the right selects the
 frame columns (`TauCeti.mul_besselFrameMatrix`), and multiplying by its conjugate transpose on the
-left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`).
+left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`). The complement matrix
+`F = TauCeti.besselComplementMatrix` has the coordinate columns `e_a` and `x_i`. For the split form
+`J` of `middleGram 1` and `E = TauCeti.besselFrameMatrix`, the columns of `J E` and of `F` are each
+orthonormal and mutually orthogonal
+(`TauCeti.conjTranspose_mul_self_splitGram_mul_besselFrameMatrix`,
+`TauCeti.conjTranspose_mul_self_besselComplementMatrix`,
+`TauCeti.conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix`), so the tuples
+`y` with `Eᴴ J y = Z` are the `J E Z + F p`.
 
 The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 (`New.Filling.disjoint_colSpan_frameImage`, `New.Filling.finrank_linkedX₀_add_one`) in
@@ -131,7 +138,7 @@ local notation "F" => (besselComplementMatrix : Matrix (BesselIndex ϱ κ) (Fin 
 
 /-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
 orthonormal for the standard hermitian form. -/
-theorem conjTranspose_mul_self_besselComplementMatrix : Fᴴ * F = 1 := by
+@[simp] theorem conjTranspose_mul_self_besselComplementMatrix : Fᴴ * F = 1 := by
   rw [besselComplementMatrix_eq_submatrix, conjTranspose_submatrix, conjTranspose_one]
   exact submatrix_one_mul_submatrix_one ⟨_, by rintro (a | a) (b | b) h <;> simp_all⟩
 
