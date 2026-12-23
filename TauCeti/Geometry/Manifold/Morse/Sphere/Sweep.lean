@@ -177,8 +177,7 @@ theorem sphereHeightSweep_injOn :
   have hw : (w : _ → _) ∈ hX.morseTrajectoryRecords v (-v)
       ((c ⁻¹' Ioo (sphereHeight v (-v)) (sphereHeight v v)).domRestrict c) :=
     notMem_morseBrokenTrajectorySpaceBoundary.1 <| by simp
-  have hm := hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords (isMorse_sphereHeight v) hd
-    (by simp) (by simp) (ne_neg_of_mem_unit_sphere ℝ v) hw ha
+  have hm := hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords (isMorse_sphereHeight v) hd hw ha
   -- So the two trajectories agree on every level, and their records agree.
   refine Prod.ext rfl (Subtype.ext (funext fun i ↦ ?_))
   have hi := (hX.level_mem_Ioo_of_mem_morseBrokenTrajectoryRecords
@@ -190,7 +189,7 @@ theorem sphereHeightSweep_injOn :
   exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq (isMorse_sphereHeight v) hd
     (morseBrokenTrajectorySpace_subset _ _ w.property)
     (morseBrokenTrajectorySpace_subset _ _ w'.property)
-    (Ioo_subset_Icc_self ha) h (ne_neg_of_mem_unit_sphere ℝ v) hm hi
+    (Ioo_subset_Icc_self ha) h hm hi
 
 /-- **Every point off the poles lies on the sweep**, at a time strictly between `0` and `1`: it
 lies on a trajectory from the north to the south pole. -/

@@ -376,7 +376,7 @@ theorem exists_isOpenEmbedding_orbitQuotient [Countable ι] {x y : criticalPoint
   have hlt := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxy' hu
   obtain ⟨i, hi⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range (hlt.1.trans hlt.2) (hdense x y)
   have : Nonempty (c ⁻¹' Ioo (f y) (f x)) := ⟨⟨i, hi⟩⟩
-  obtain ⟨Φ⟩ := hX.exists_homeomorph_morseTrajectoryRecords_orbitQuotient hxy'
+  obtain ⟨Φ⟩ := hX.exists_homeomorph_morseTrajectoryRecords_orbitQuotient
     (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) fun i ↦ i.property
   have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
   have hy := mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property

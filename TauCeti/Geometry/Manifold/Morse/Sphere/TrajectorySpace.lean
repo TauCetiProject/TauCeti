@@ -124,7 +124,7 @@ theorem exists_homeomorph_morseBrokenTrajectorySpace_sphereHeight
     exact ⟨by linarith [h.1, sphereHeight_neg_self v], by linarith [h.2, sphereHeight_self v]⟩
   obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseBrokenTrajectorySpace_of_forall_notMem
     ((mfderiv_sphereHeight_eq_zero_iff v v).2 (Or.inl rfl))
-    ((mfderiv_sphereHeight_eq_zero_iff v (-v)).2 (Or.inr rfl)) (ne_neg_of_mem_unit_sphere ℝ v)
+    ((mfderiv_sphereHeight_eq_zero_iff v (-v)).2 (Or.inr rfl))
     (fun _ ↦ sphereHeight_notMem_Ioo_of_mfderiv_eq_zero) i₀
   -- The level slice is the parallel `{⟪x, v⟫ = c i₀}`, a copy of the unit sphere of `(ℝ ∙ v)ᗮ`.
   have hslice : hX.flow.unstableSet v ∩ hX.flow.stableSet (-v) ∩ {x | sphereHeight v x = c i₀} =

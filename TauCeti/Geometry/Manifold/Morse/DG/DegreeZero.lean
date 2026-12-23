@@ -189,7 +189,7 @@ private theorem natCard_morseBrokenTrajectorySpace_of_eq_add_one (h : hX.IsMorse
     obtain ⟨-, hmc, i, rfl⟩ := mem_closure_iff.1 (hdense x y hm) _ isOpen_Ioo hm
     exact h.natCard_morseBrokenTrajectorySpace hf
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hxy hind.le ⟨i, hmc⟩
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hind.le ⟨i, hmc⟩
   · -- Without a drop in value there are no trajectories at all.
     have hL : IsEmpty (hX.morseBrokenTrajectorySpace c x y) :=
       ⟨fun w ↦ hlt (value_lt_of_mem_morseBrokenTrajectorySpace w.property)⟩

@@ -401,11 +401,11 @@ private theorem eq_and_eq_of_morseStopRecord_eq
     rwa [hlev ρ i, hlev ρ' i] at hi'
   · -- Below the stop, both run along a trajectory into `r` through the common end.
     have hτr : f r < τ := i.property.1.trans hi
-    obtain ⟨q, hτq, hqr, hm⟩ := exists_morseLevelPoint_mem hf hc hdense ρ
+    obtain ⟨q, hτq, -, hm⟩ := exists_morseLevelPoint_mem hf hc hdense ρ
       ⟨hτr, hτ.2.trans_lt hτ₀⟩ fun y hy ↦ hτ.2.trans_lt (hgap y hy)
     have hi' := hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hρR hρR'
       ⟨hτr.le, (hτ.2.trans hτ₀.le)⟩ (by simpa only [morseStopRecord_fst] using congrArg Prod.fst he)
-      hqr hm (b := c i) ⟨i.property.1, hi.trans hτq⟩
+      hm (b := c i) ⟨i.property.1, hi.trans hτq⟩
     rwa [hlev ρ i, hlev ρ' i] at hi'
 
 namespace IsMorseSmale

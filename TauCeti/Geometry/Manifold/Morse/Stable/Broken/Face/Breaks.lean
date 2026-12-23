@@ -243,8 +243,7 @@ theorem eq_of_forall_morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E) f)
   have hqx := value_le_of_eq_or_mem_range hc hq
   have hyq' := le_value_of_eq_or_mem_range hc hq'
   exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr₁ hwr₂
-    ⟨(hyq'.trans ha.1.le), ha.2.le.trans hqx⟩ (heq a haA)
-    (fun h ↦ (hr'q'.trans_lt (ha.1.trans (ha.2.trans_le hrq))).ne' (congrArg f h)) hm
+    ⟨(hyq'.trans ha.1.le), ha.2.le.trans hqx⟩ (heq a haA) hm
     ⟨hr'q'.trans_lt hq't, hqt.trans_le hrq⟩
 
 namespace IsMorseSmale

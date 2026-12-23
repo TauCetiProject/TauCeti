@@ -398,11 +398,11 @@ theorem exists_homeomorph_morseTrajectoryRecords {p r : M} (hpr : p ≠ r) {c : 
 nonempty family of levels strictly between `f r` and `f p`, the records of trajectories from `p` to
 `r` are homeomorphic to the quotient of `W^u(p) ∩ W^s(r)` by the orbits of the flow. -/
 theorem exists_homeomorph_morseTrajectoryRecords_orbitQuotient [Nonempty ι]
-    {p r : M} (hpr : p ≠ r) {c : ι → ℝ}
-    (hc : ∀ i, c i ∈ Ioo (f r) (f p)) :
+    {p r : M} {c : ι → ℝ} (hc : ∀ i, c i ∈ Ioo (f r) (f p)) :
     Nonempty
       (hX.morseTrajectoryRecords p r c ≃ₜ Quotient (Flow.connectingOrbitSetoid hX.flow p r)) := by
   obtain ⟨i₀⟩ := ‹Nonempty ι›
+  have hpr : p ≠ r := ne_of_apply_ne f ((hc i₀).1.trans (hc i₀).2).ne'
   obtain ⟨Φ, -⟩ := hX.exists_homeomorph_morseTrajectoryRecords hpr hc i₀
   obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice hpr (hc i₀)
   exact ⟨Φ.trans e.symm⟩

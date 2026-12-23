@@ -657,11 +657,11 @@ theorem morseLevelPoint_eq_of_morseLevelPoint_eq {w' : ι → M} (hf : IsMorse �
     (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
     (hw' : w' ∈ hX.morseBrokenTrajectoryRecords p r c) (ha : a ∈ Icc (f r) (f p))
     (heq : hX.morseLevelPoint p r c w a = hX.morseLevelPoint p r c w' a) {q₁ q₂ : M}
-    (hq : q₁ ≠ q₂)
     (hm : hX.morseLevelPoint p r c w a ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂) {b : ℝ}
     (hb : b ∈ Ioo (f q₂) (f q₁)) :
     hX.morseLevelPoint p r c w b = hX.morseLevelPoint p r c w' b := by
-  have hreg := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hq hm
+  have hreg := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet
+    (ne_of_apply_ne f (hb.1.trans hb.2).ne') hm
   obtain ⟨t, rfl⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm hb.1
     hb.2).exists
   rw [hX.morseLevelPoint_apply_flow hf hdense hw ha hreg, heq,
@@ -670,14 +670,15 @@ theorem morseLevelPoint_eq_of_morseLevelPoint_eq {w' : ι → M} (hf : IsMorse �
 /-- On the record of an unbroken trajectory from `p` to `r`, the point on each level strictly
 between `f r` and `f p` lies on a trajectory from `p` to `r`. -/
 theorem morseLevelPoint_mem_of_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ, E) f)
-    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r) (hw : w ∈ hX.morseTrajectoryRecords p r c)
+    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hw : w ∈ hX.morseTrajectoryRecords p r c)
     (ha : a ∈ Ioo (f r) (f p)) :
     hX.morseLevelPoint p r c w a ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r := by
   obtain ⟨y, hy, hwy⟩ := hX.mem_morseTrajectoryRecords.1 hw
   obtain ⟨t, rfl⟩ :=
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy ha.1 ha.2).exists
-  rw [hX.morseLevelPoint_eq_of_orbit hf hdense hp hr hpr hy hwy (Or.inr (Or.inr ⟨t, rfl⟩))]
+  rw [hX.morseLevelPoint_eq_of_orbit hf hdense (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)
+    (hX.mfderiv_eq_zero_of_mem_stableSet hy.2) (ne_of_apply_ne f (ha.1.trans ha.2).ne') hy hwy
+    (Or.inr (Or.inr ⟨t, rfl⟩))]
   exact hX.flow.isInvariant_unstableSet_inter_stableSet p r t hy
 
 /-- The point on the level `a`, between the levels of the ends, of a recorded broken trajectory
