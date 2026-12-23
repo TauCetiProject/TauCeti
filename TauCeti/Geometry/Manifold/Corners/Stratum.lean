@@ -387,7 +387,7 @@ private theorem depth_eq_iff (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) {x y 
       rw [Finset.mem_filter] at hi
       exact by_contra fun h ↦ (hy.2 i hi.2.1 h).ne' hi.2.2
   refine ⟨fun h i hi ↦ ?_, fun h ↦ congrArg _ <| hsub.antisymm fun i hi ↦ ?_⟩
-  · rw [← Finset.eq_of_subset_of_card_le hsub (by convert h.ge), Finset.mem_filter] at hi
+  · rw [← Finset.eq_of_subset_of_card_le hsub h.ge, Finset.mem_filter] at hi
     exact hi.2.2
   · exact Finset.mem_filter.2 ⟨Finset.mem_univ _, (mem_zeroCoords.1 hi).1, h i hi⟩
 
