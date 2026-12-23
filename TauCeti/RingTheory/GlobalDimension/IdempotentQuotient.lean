@@ -10,10 +10,12 @@ public import TauCeti.CategoryTheory.Abelian.GlobalDimension
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
-import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
+public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.Algebra.Homology.Ext.Coproduct
+import TauCeti.Algebra.Homology.Ext.Presentation
+import TauCeti.RingTheory.Ideal.Idempotent.Torsion
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Reflection
 
 /-!
@@ -38,41 +40,25 @@ namespace TwoSidedIdeal
 
 variable {A : Type u} [Ring A] (J : TwoSidedIdeal A)
 
-private theorem hom_eq_zero_of_idempotent (hJ : J.asIdeal * J.asIdeal = J.asIdeal)
-    (Y : ModuleCat.{u} (A ⧸ J))
-    (f : ModuleCat.of A J.asIdeal ⟶ (ModuleCat.restrictScalars
-      (Quotient.mkRingHom J)).obj Y) : f = 0 := by
-  have h : J.asIdeal * J.asIdeal ≤ LinearMap.range
-      (J.asIdeal.subtype.comp f.hom.ker.subtype) := by
-    refine Ideal.mul_le.mpr fun a ha b hb ↦ ?_
-    have hz : a • (⟨b, hb⟩ : J.asIdeal) ∈ f.hom.ker := by
-      rw [LinearMap.mem_ker, map_smul]
-      exact ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero
-        (f := Quotient.mkRingHom J) (M := Y) (r := a) (by
-          rw [Quotient.coe_mkRingHom]
-          exact Quotient.eq_zero_iff_mem.mpr ha) _
-    exact ⟨⟨_, hz⟩, rfl⟩
-  rw [hJ] at h
-  ext x
-  obtain ⟨y, hy⟩ := h x.property
-  have he : y.val = x := Subtype.ext hy
-  exact he ▸ y.property
-
-private theorem ext_quotient_eq_zero (hJ : J.asIdeal * J.asIdeal = J.asIdeal)
-    (hp : Module.Projective A J) (Y : ModuleCat.{u} (A ⧸ J)) (n : ℕ)
+/-- All positive Ext groups from the regular quotient module to any quotient module
+vanish over the original ring if the ideal is idempotent and projective on the left. -/
+theorem ext_restrictScalars_quotient_eq_zero (hJ : IsIdempotentElem J.asIdeal)
+    (hp : Module.Projective A J.asIdeal) (Y : ModuleCat.{u} (A ⧸ J)) (n : ℕ)
     (e : Ext.{u} ((ModuleCat.restrictScalars (Quotient.mkRingHom J)).obj
       (ModuleCat.of (A ⧸ J) (A ⧸ J)))
       ((ModuleCat.restrictScalars (Quotient.mkRingHom J)).obj Y) (n + 1)) : e = 0 := by
   let B := (ModuleCat.restrictScalars (Quotient.mkRingHom J)).obj
     (ModuleCat.of (A ⧸ J) (A ⧸ J))
-  let q : A →ₗ[A] B := LinearMap.toSpanSingleton A B (1 : A ⧸ J)
+  let b : B := (1 : A ⧸ J)
+  let q : A →ₗ[A] B := LinearMap.toSpanSingleton A B b
   have hq (a : A) : q a = Quotient.mk J a := by
-    change a • (show B from (1 : A ⧸ J)) = _
+    simp only [q, LinearMap.toSpanSingleton_apply]
     rw [ModuleCat.restrictScalars.smul_def, Quotient.coe_mkRingHom]
     exact mul_one (Quotient.mk J a)
   have hex : Function.Exact J.asIdeal.subtype q := by
     intro a
     rw [hq]
+    -- Restriction preserves the carrier and zero, so we can use the quotient kernel criterion.
     change Quotient.mk J a = (0 : A ⧸ J) ↔ _
     rw [Quotient.eq_zero_iff_mem]
     exact ⟨fun ha ↦ ⟨⟨a, ha⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.property⟩
@@ -83,23 +69,26 @@ private theorem ext_quotient_eq_zero (hJ : J.asIdeal * J.asIdeal = J.asIdeal)
       exact Quotient.mk_surjective J)
   let N := (ModuleCat.restrictScalars (Quotient.mkRingHom J)).obj Y
   have : Projective S.X₂ := inferInstanceAs (Projective (ModuleCat.of A A))
-  obtain ⟨x, hx⟩ := Ext.contravariant_sequence_exact₃ hs N e
-    (Ext.eq_zero_of_projective _) (add_comm 1 n)
-  have hz : x = 0 := by
-    cases n with
-    | zero =>
-      obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
-      rw [J.hom_eq_zero_of_idempotent hJ Y f, Ext.mk₀_zero]
-    | succ n =>
-      have : Module.Projective A J.asIdeal := hp
-      have : Projective S.X₁ := inferInstanceAs (Projective (ModuleCat.of A J.asIdeal))
-      exact Ext.eq_zero_of_projective _
-  rw [← hx, hz, Ext.comp_zero]
+  cases n with
+  | zero =>
+    obtain ⟨f, rfl⟩ := TauCeti.homBoundary_surjective ℤ hs N e
+    have hN : Module.IsTorsionBySet A N (J.asIdeal : Set A) := by
+      intro x a
+      exact ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero
+        (f := Quotient.mkRingHom J) (M := Y) (r := a.val) (by
+          rw [Quotient.coe_mkRingHom]
+          exact Quotient.eq_zero_iff_mem.mpr a.property) x
+    have hf : f = 0 := ModuleCat.hom_ext
+      (J.asIdeal.linearMap_eq_zero_of_isIdempotentElem hJ hN f.hom)
+    rw [hf, map_zero]
+  | succ n =>
+    have : Projective S.X₁ := inferInstanceAs (Projective (ModuleCat.of A J.asIdeal))
+    exact hs.ext_X₃_eq_zero_of_ext_X₁_eq_zero (fun _ ↦ Ext.eq_zero_of_projective _) e
 
 /-- Passing to the quotient by an idempotent left projective ideal cannot increase the
 projective dimension of a module annihilated by that ideal. -/
-theorem projectiveDimension_quotient_le (hJ : J.asIdeal * J.asIdeal = J.asIdeal)
-    (hp : Module.Projective A J) (M : ModuleCat.{u} (A ⧸ J)) :
+theorem projectiveDimension_le_restrictScalars (hJ : IsIdempotentElem J.asIdeal)
+    (hp : Module.Projective A J.asIdeal) (M : ModuleCat.{u} (A ⧸ J)) :
     projectiveDimension M ≤
       projectiveDimension ((ModuleCat.restrictScalars (Quotient.mkRingHom J)).obj M) := by
   let F := ModuleCat.restrictScalars.{u} (Quotient.mkRingHom J)
@@ -114,14 +103,15 @@ theorem projectiveDimension_quotient_le (hJ : J.asIdeal * J.asIdeal = J.asIdeal)
   have hc := isColimitCofanMkObjOfIsColimit F (fun _ : G ⟶ X ↦ G) _
     (coproductIsCoproduct _)
   apply (Ext.coproductAddEquiv hc (F.obj Y) (n + 1)).map_eq_zero_iff.mp
-  exact funext fun _ ↦ J.ext_quotient_eq_zero hJ hp Y n _
+  exact funext fun _ ↦ J.ext_restrictScalars_quotient_eq_zero hJ hp Y n _
 
 /-- The left global dimension of the quotient by a left projective idempotent ideal
 is at most that of the original ring. In particular this applies at each heredity step. -/
-theorem globalDimension_quotient_le (hJ : J.asIdeal * J.asIdeal = J.asIdeal)
-    (hp : Module.Projective A J) :
+theorem globalDimension_quotient_le (hJ : IsIdempotentElem J.asIdeal)
+    (hp : Module.Projective A J.asIdeal) :
     globalDimension (ModuleCat.{u} (A ⧸ J)) ≤ globalDimension (ModuleCat.{u} A) :=
   (globalDimension_le_iff _ _).mpr fun M ↦
-    (J.projectiveDimension_quotient_le hJ hp M).trans (projectiveDimension_le_globalDimension _)
+    (J.projectiveDimension_le_restrictScalars hJ hp M).trans
+      (projectiveDimension_le_globalDimension _)
 
 end TwoSidedIdeal

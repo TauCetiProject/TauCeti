@@ -29,14 +29,15 @@ variable {C D : Type*} [Category* C] [Abelian C] [Category* D] [Abelian D]
   [HasExt.{w} D] (F : C ⥤ D) [F.Full] [F.Faithful]
   [PreservesFiniteLimits F] [PreservesFiniteColimits F]
 
-/-- To lift maps from `X` across epimorphisms, it suffices to annihilate first extensions
-from its image to the images of their kernels. -/
+/-- For a fully faithful exact functor `F`, if `Ext¹(F X, F Y)` vanishes for every object
+`Y` in the source category, then `X` is projective. -/
 theorem projective_of_ext_one_obj {X : C}
     (h : ∀ Y : C, ∀ e : Ext.{w} (F.obj X) (F.obj Y) 1, e = 0) : Projective X where
   factors {E Z} f p _ := by
     have hs := (TauCeti.kernelSequence_shortExact p).map_of_exact F
     obtain ⟨s, he⟩ := (hs.mk₀_comp_extClass_eq_zero_iff (F.map f)).mp
       (h (Limits.kernel p) _)
+    -- Expose the middle object of the mapped kernel sequence so preimage can infer E.
     change F.obj X ⟶ F.obj E at s
     refine ⟨F.preimage s, F.map_injective ?_⟩
     rw [F.map_comp, F.map_preimage]
