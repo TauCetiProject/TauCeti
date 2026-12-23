@@ -23,6 +23,7 @@ the differential of `χ` has to vanish.
 ## Main statements
 
 * `TauCeti.GKModule.IsCompatible.of_span_eq_top`: compatibility may be checked on a spanning set.
+* `TauCeti.GKModule.IsCompatible.of_separating`: one may test on separating functionals.
 * `TauCeti.GKModule.IsCompatible.of_injective`, `TauCeti.GKModule.IsCompatible.of_surjective`:
   compatibility passes to the source of an injective morphism and to the target of a surjective
   one.
@@ -114,6 +115,54 @@ theorem IsCompatible.of_span_eq_top {S : Set V} (hS : Submodule.span k S = ⊤)
   | zero => simpa only [map_zero, lie_zero] using HasDifferential.const 0
   | add v w _ _ hv hw => simpa only [map_add, lie_add] using hv.add hw
   | smul c v _ hv => simpa only [map_smul, lie_smul, smul_eq_mul] using hv.const_mul c
+
+/-- If a set of functionals separates points, linear combinations of them realize
+any prescribed functional on a finite-dimensional subspace. -/
+private theorem exists_mem_span_agree {k V : Type*} [Field k] [AddCommGroup V]
+    [Module k V] {S : Set (Module.Dual k V)}
+    (hS : ∀ v ≠ 0, ∃ f ∈ S, f v ≠ 0)
+    (P : Submodule k V) [FiniteDimensional k P] (f : Module.Dual k V) :
+    ∃ g ∈ Submodule.span k S, ∀ v ∈ P, g v = f v := by
+  have htop : Submodule.span k (P.dualRestrict '' S) = ⊤ := by
+    apply Submodule.span_eq_top_of_ne_zero
+    intro v hv
+    obtain ⟨g, hg, hgv⟩ := hS v (fun h ↦ hv (Subtype.ext h))
+    exact ⟨_, ⟨g, hg, rfl⟩, hgv⟩
+  rw [← Submodule.map_span] at htop
+  have hf : P.dualRestrict f ∈ (Submodule.span k S).map P.dualRestrict := by
+    rw [htop]
+    exact Submodule.mem_top
+  obtain ⟨g, hg, he⟩ := Submodule.mem_map.mp hf
+  exact ⟨g, hg, fun v hv ↦ LinearMap.congr_fun he ⟨v, hv⟩⟩
+
+/-- **Compatibility can be tested on a separating family of functionals.**
+For each `v` the compact orbit spans a finite-dimensional space. For a single
+derivative we adjoin just the vector `⁅ι X, v⁆` to this space. -/
+theorem IsCompatible.of_separating {S : Set (Module.Dual k V)}
+    (hS : ∀ v ≠ 0, ∃ f ∈ S, f v ≠ 0)
+    (hsmooth : ∀ f ∈ S, ∀ v : V, ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ f (M.ρ g v))
+    (hderiv : ∀ f ∈ S, ∀ (v : V) (X : GroupLieAlgebra I K),
+      mfderiv I 𝓘(ℝ, k) (fun g ↦ f (M.ρ g v)) 1 X = f ⁅ι X, v⁆) :
+    M.IsCompatible ι := by
+  have hspan (v : V) (f : Module.Dual k V) (hf : f ∈ Submodule.span k S) :
+      HasDifferential (I := I) (fun g ↦ f (M.ρ g v)) fun X ↦ f ⁅ι X, v⁆ := by
+    induction hf using Submodule.span_induction with
+    | mem f hf => exact ⟨hsmooth f hf v, hderiv f hf v⟩
+    | zero => simpa using (HasDifferential.const (I := I) (K := K) (0 : k))
+    | add f g _ _ hf hg => exact hf.add hg
+    | smul c f _ hf => exact hf.const_mul c
+  have aux (f : Module.Dual k V) (v : V) (X : GroupLieAlgebra I K) :
+      (ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ f (M.ρ g v)) ∧
+        mfderiv I 𝓘(ℝ, k) (fun g ↦ f (M.ρ g v)) 1 X = f ⁅ι X, v⁆ := by
+    let P := Submodule.span k (Set.range fun g ↦ M.ρ g v)
+    have : FiniteDimensional k P := (M.ρ.isGFinite_iff v).mp (M.isGFinite v)
+    obtain ⟨g, hg, agree⟩ := exists_mem_span_agree hS (P ⊔ k ∙ ⁅ι X, v⁆) f
+    have he : (fun a ↦ f (M.ρ a v)) = fun a ↦ g (M.ρ a v) :=
+      funext fun a ↦ (agree _ (Submodule.mem_sup_left
+        (Submodule.subset_span (Set.mem_range_self a)))).symm
+    rw [he, ← agree _ (Submodule.mem_sup_right (Submodule.mem_span_singleton_self _))]
+    exact ⟨(hspan v g hg).1, (hspan v g hg).2 X⟩
+  exact ⟨fun f v ↦ (aux f v 0).1, fun f v X ↦ (aux f v X).2⟩
 
 /-- A `(𝔤, K)`-module with an injective morphism to a compatible one is compatible. -/
 theorem IsCompatible.of_injective (hN : N.IsCompatible ι) (φ : Hom M N)
