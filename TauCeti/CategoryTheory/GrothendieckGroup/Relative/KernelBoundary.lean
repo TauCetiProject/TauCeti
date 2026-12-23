@@ -248,7 +248,7 @@ theorem exact_bassK1Map_boundary : Function.Exact (BassK1.map T) (boundary.{w} T
   · -- Without objects the Bass group is zero.
     refine ⟨0, ?_⟩
     have h : AddMonoidHom.id (BassK1 D) = 0 := BassK1.hom_ext fun {X} _ ↦ (IsEmpty.false X).elim
-    rw [map_zero, ← AddMonoidHom.id_apply (BassK1 D) z, h, AddMonoidHom.zero_apply]
+    rw [map_zero, ← AddMonoidHom.id_apply (BassK1 D) z, h, zero_apply]
   obtain ⟨X, α, rfl⟩ := BassK1.exists_eq_of z
   obtain ⟨Y, P, ⟨e⟩⟩ := Functor.IsSummandDense.exists_biprod_iso T X
   rw [boundary_of e, of_eq_zero_iff_exists_bassK1_mem_range] at hz

@@ -11,6 +11,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.Convex.TriangleEquality
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
@@ -35,10 +36,18 @@ this is equivalent to equality of the root multiplicities at opposite eigenvalue
 For a connected graph, bipartiteness is also detected by the Perron root: if `r` is the Perron
 root of the adjacency matrix, with a strictly positive eigenvector, then the graph is bipartite
 if and only if `-r` is an eigenvalue (`SimpleGraph.isBipartite_iff_neg_mem_spectrum`).
+Equivalently, a connected graph is bipartite exactly when its smallest adjacency eigenvalue
+`θₙ` is `-θ₁`
+(`SimpleGraph.Connected.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue`); for a
+connected `k`-regular graph, exactly when `θₙ = -k`
+(`SimpleGraph.Connected.isBipartite_iff_smallestEigenvalue_eq`).
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Proposition 3.4.1.
+* D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
+  London Mathematical Society Student Texts 75, Cambridge University Press, 2010, Theorem 3.2.4,
+  p. 56.
 * Axiom Math, [`CFSG-applications`, `nonempty_coloring`](https://github.com/AxiomMath/CFSG-applications/blob/3e9c51c6670343c4a740818fa1027f5fe3252b7b/conditional/CFSGOutside/VanDamHaemers/Facts.lean#L85-L111).
   The converse uses the odd closed-walk argument from this special case, with traces deduced
   from equality of characteristic polynomials.
@@ -263,4 +272,23 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
       · have hw : z w < 0 := (sign_opposite_of_adj hz hAy hvw).1 hv
         rw [ite_eq_left hv, ite_eq_right (not_lt.2 hw.le)]
         decide
+
+/-- **Connected bipartite graphs and the smallest eigenvalue.** A connected graph is bipartite
+exactly when its smallest adjacency eigenvalue `θₙ` is the negative of its largest one `θ₁`. -/
+theorem Connected.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue [Nonempty V]
+    (hG : G.Connected) :
+    G.IsBipartite ↔ G.smallestEigenvalue = -G.largestEigenvalue := by
+  obtain ⟨-, v, hv, hAv⟩ := hG.perronFrobenius
+  rw [isBipartite_iff_neg_mem_spectrum hG hv hAv, ← mem_adjSpectrum_iff, adjSpectrum_def,
+    Multiset.mem_map]
+  exact ⟨fun ⟨i, _, hi⟩ ↦ le_antisymm (hi ▸ G.smallestEigenvalue_le_adjEigenvalues i)
+      G.neg_largestEigenvalue_le_smallestEigenvalue,
+    fun h ↦ ⟨_, mem_univ_val _, G.smallestEigenvalue_def.symm.trans h⟩⟩
+
+/-- **Connected regular bipartite graphs.** A connected `k`-regular graph is bipartite exactly
+when its smallest adjacency eigenvalue `θₙ` is `-k`. -/
+theorem Connected.isBipartite_iff_smallestEigenvalue_eq [Nonempty V] (hG : G.Connected) {k : ℕ}
+    (hk : G.IsRegularOfDegree k) : G.IsBipartite ↔ G.smallestEigenvalue = -k := by
+  rw [hG.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue, hk.largestEigenvalue_eq]
+
 end SimpleGraph

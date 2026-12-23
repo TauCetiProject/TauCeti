@@ -97,9 +97,7 @@ private lemma relativePicardPresheaf_map_abelJacobiClassOfDegree (d : ℕ) {T T'
   have hD (E : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T) :
       (relativePicardPresheaf f).map φ ((abelMap f).app T (ULift.up E)) =
         (abelMap f).app T' (ULift.up ((relativeEffectiveCartierSubfunctor f).toFunctor.map φ E)) :=
-    (NatTrans.naturality_apply (abelMap f) φ
-      (ULift.up E : ((relativeEffectiveCartierSubfunctor f).toFunctor ⋙
-        uliftFunctor.{u + 1}).obj T)).symm
+    relativePicardPresheaf_map_abelMap_app f φ.unop E
   rw [abelJacobiClassOfDegree, abelJacobiClassOfDegree, map_div, map_pow, hD, hD,
     ← graphDivisor_app_comp, comp_basePoint hx₀ φ.unop]
   -- The divisor underlying the pullback of `D` in `Div^d_{X/S}` is the pullback of the divisor

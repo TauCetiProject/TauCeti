@@ -151,9 +151,8 @@ theorem inv_mul_basisModification_mem_pLowerCentralSeries
     g⁻¹ * basisModification w g ∈ pLowerCentralSeries p (freeProP p X) m := by
   -- The quotient by the closed subgroup `λ_m(F)` is Hausdorff, so two continuous homomorphisms
   -- into it agreeing on the generators are equal.
-  have h : (⟨QuotientGroup.mk' (pLowerCentralSeries p (freeProP p X) m),
-        QuotientGroup.continuous_mk⟩ : freeProP p X →ₜ* _).comp (basisModification w) =
-      ⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩ :=
+  have h : (QuotientTopGroup.mk (pLowerCentralSeries p (freeProP p X) m)).comp
+      (basisModification w) = QuotientTopGroup.mk _ :=
     hom_ext fun i ↦ by
       rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, basisModification_of]
       exact QuotientGroup.mk_mul_of_mem _ (w i).property

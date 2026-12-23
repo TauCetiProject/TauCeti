@@ -28,6 +28,9 @@ In the general form, `a : ℕ → Ω → ℝ` is a nonnegative adapted process. 
   (`MeasureTheory.StronglyAdapted.ae_tendsto_of_robbinsSiegmund`);
 * `∑ₙ ζ n ω < ∞` (`MeasureTheory.StronglyAdapted.ae_summable_of_robbinsSiegmund`).
 
+When `a` and `β` are deterministic nonnegative summable sequences, both conclusions hold for almost
+every `ω` (`MeasureTheory.StronglyAdapted.ae_summable_and_tendsto_of_robbinsSiegmund_of_summable`).
+
 In the integrable form, `a : ℕ → ℝ` is a deterministic nonnegative summable sequence, each `β n` is
 integrable and the expectations of the `β n` are summable. Then
 
@@ -537,5 +540,22 @@ theorem ae_tendsto_of_robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : Stron
   exact h ha hβω
 
 end Integrable
+
+/-! ### Deterministic summable coefficients -/
+
+/-- **The Robbins–Siegmund theorem with deterministic coefficients.** Let `V`, `ζ` be nonnegative
+adapted processes with `V n` integrable, and `a`, `β` nonnegative summable sequences, such that
+`E[V (n + 1) | ℱ n] ≤ (1 + a n) V n + β n - ζ n` almost everywhere, for every `n`. Then for almost
+every `ω`, `∑ₙ ζ n ω < ∞` and `V n ω` converges to a real limit. -/
+theorem ae_summable_and_tendsto_of_robbinsSiegmund_of_summable [IsFiniteMeasure P]
+    {a β : ℕ → ℝ} (hV : StronglyAdapted ℱ V) (hζ : StronglyAdapted ℱ ζ)
+    (hV0 : ∀ n ω, 0 ≤ V n ω) (hζ0 : ∀ n ω, 0 ≤ ζ n ω) (hVi : ∀ n, Integrable (V n) P)
+    (ha0 : ∀ n, 0 ≤ a n) (ha : Summable a) (hβ0 : ∀ n, 0 ≤ β n) (hβ : Summable β)
+    (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n - ζ n ω) :
+    ∀ᵐ ω ∂P, Summable (ζ · ω) ∧ ∃ l, Tendsto (V · ω) atTop (𝓝 l) := by
+  filter_upwards [TauCeti.ae_summable_and_tendsto_of_robbinsSiegmund (a := fun n _ ↦ a n)
+    (β := fun n _ ↦ β n) hV (fun _ ↦ stronglyMeasurable_const) (fun _ ↦ stronglyMeasurable_const)
+    hζ hV0 (fun n _ ↦ ha0 n) (fun n _ ↦ hβ0 n) hζ0 hVi hrec] with ω h
+  exact h ha hβ
 
 end MeasureTheory.StronglyAdapted

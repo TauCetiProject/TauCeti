@@ -87,7 +87,8 @@ positive definite over `ℤ` if and only if the original symmetrized matrix is p
 @[simp]
 theorem posDef_symmetrizedMatrix_modifiedDatum_iff {L : ℕ} (hL : 0 < L) :
     (A.modifiedDatum L hL).symmetrizedMatrix.PosDef ↔ A.symmetrizedMatrix.PosDef := by
-  rw [← TauCeti.Matrix.posDef_map_intCast_iff, ← TauCeti.Matrix.posDef_map_intCast_iff]
+  rw [← _root_.Matrix.posDef_map_intCast_iff (K := ℚ),
+    ← _root_.Matrix.posDef_map_intCast_iff (K := ℚ)]
   convert A.posDef_mul_modifiedDatum_cartan_iff hL (fun i ↦ (A.symmetrizer i : ℚ)) using 2 <;>
     ext i j <;> simp
 
@@ -124,7 +125,7 @@ theorem isFiniteCartan_modifiedDatum [Fintype I] [DecidableEq I]
   obtain ⟨d, hd, hpd⟩ := hM.exists_posDef
   refine ⟨fun i ↦ (A.frobeniusOrder L i : ℤ) ^ 2 * d i,
     fun i ↦ mul_pos (pow_pos (Int.natCast_pos.mpr (A.frobeniusOrder_pos hL i)) 2) (hd i), ?_⟩
-  rw [← TauCeti.Matrix.posDef_map_intCast_iff] at hpd ⊢
+  rw [← _root_.Matrix.posDef_map_intCast_iff (K := ℚ)] at hpd ⊢
   have hpd' : (_root_.Matrix.of fun i j ↦ (d i : ℚ) * (A.cartan i j : ℚ)).PosDef := by
     convert hpd using 1; ext i j; simp
   convert (A.posDef_mul_modifiedDatum_cartan_iff hL fun i ↦ (d i : ℚ)).mpr hpd' using 1

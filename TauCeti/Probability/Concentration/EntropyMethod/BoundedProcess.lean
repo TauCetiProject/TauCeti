@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Algebra.Order.Group.PosPart
 public import TauCeti.Order.MinCoord
-public import TauCeti.Probability.Concentration.EntropyMethod.SelfBounding
 public import TauCeti.Probability.Moments.SubGamma
 import TauCeti.Algebra.Order.Ring.PosPart.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.MinCoord
 import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
+import TauCeti.Probability.Concentration.EntropyMethod.SelfBounding
 import TauCeti.Topology.Order.MinCoord
 
 /-!
@@ -28,11 +28,11 @@ the component sums.
 
 ## Main results
 
-* `TauCeti.isSelfBounding_maxCoord_sum`: the maximum over `T` of sums of functions of the single
-  coordinates with values in `[0, 1]` is self-bounding.
-* `TauCeti.hasSubgammaMGF_sup_sum_posPart`: the inequality with the squares of the positive parts
-  in `Σ²` and of the negative parts in `σ²`.
-* `TauCeti.hasSubgammaMGF_sup_sum`: the inequality with the full squares.
+* `TauCeti.sum_lintegral_maxCoord_sum_sub_update_sq_le`: the resampling bound for centred
+  square-integrable components.
+* `TauCeti.hasSubgammaMGF_maxCoord_sum_posPart`: squared positive parts
+  in `Σ²` and squared negative parts in `σ²`.
+* `TauCeti.hasSubgammaMGF_maxCoord_sum`: the inequality with the full squares.
 
 ## Implementation notes
 
@@ -53,29 +53,53 @@ open MeasureTheory ProbabilityTheory Real Finset
 
 namespace TauCeti
 
-variable {ι T : Type*} [Fintype ι] [Fintype T] [Nonempty T]
+variable {ι T : Type*} [Fintype ι] [Fintype T] [Nonempty T] {Q : ι → Measure (T → ℝ)}
 
-/-- The maximum over a finite nonempty type of sums of functions of the single coordinates with
-values in `[0, 1]` is self-bounding. The witnesses are the maxima of the sums with one summand
-omitted. -/
-theorem isSelfBounding_maxCoord_sum [DecidableEq ι] {α : ι → Type*} {h : ∀ i, α i → T → ℝ}
-    (h₀ : ∀ i y s, 0 ≤ h i y s) (h₁ : ∀ i y s, h i y s ≤ 1) :
-    IsSelfBounding (fun x ↦ maxCoord (∑ i, h i (x i)))
-      (fun i x ↦ maxCoord (∑ j ∈ univ.erase i, h j (x j))) := by
-  refine isSelfBounding_def.2 ⟨fun i x y ↦ ?_, fun i x ↦ ?_, fun x ↦
-    univ.sum_maxCoord_sub_maxCoord_sum_erase_le fun i ↦ h i (x i)⟩
-  · congr 1
-    exact sum_congr rfl fun j hj ↦ by rw [Function.update_of_ne (ne_of_mem_erase hj)]
-  · rw [← add_sum_erase _ _ (mem_univ i)]
-    obtain ⟨s, hs⟩ := exists_eq_maxCoord (∑ j ∈ univ.erase i, h j (x j))
-    refine ⟨(h₀ i (x i) s).trans (le_maxCoord_add_sub_of_eq_maxCoord hs _), ?_⟩
-    rw [sub_le_iff_le_add]
-    exact (maxCoord_add_le _ _).trans
-      (add_le_add_left (maxCoord_le_iff.2 fun s ↦ h₁ i (x i) s) _)
+/-- **The resampling proxy of a supremum of sums.** Let the vectors `y ∼ Q i` have centred,
+square-integrable components. For every `x`, resampling `x i` from `Q i` decreases the largest
+coordinate of `∑ j, x j` by an amount whose squared positive part has mean, summed over `i`, at
+most `maxₛ ∑ᵢ xᵢ(s)² + maxₛ ∑ᵢ E yᵢ(s)²`. -/
+theorem sum_lintegral_maxCoord_sum_sub_update_sq_le [DecidableEq ι]
+    [∀ i, IsProbabilityMeasure (Q i)] (hmean : ∀ i s, ∫ y, y s ∂(Q i) = 0)
+    (hL : ∀ i s, MemLp (fun y ↦ y s) 2 (Q i)) (x : ι → T → ℝ) :
+    ∑ i, ∫⁻ y, ENNReal.ofReal
+        (max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ^ 2) ∂(Q i) ≤
+      ENNReal.ofReal (maxCoord (fun s ↦ ∑ i, x i s ^ 2) +
+        maxCoord (fun s ↦ ∑ i, ∫ y, y s ^ 2 ∂(Q i))) := by
+  -- Fix a coordinate `s` at which the sum is largest; resampling `x i` lowers `Z` by at most
+  -- `x i s - y s`.
+  obtain ⟨s, hs⟩ := exists_eq_maxCoord (∑ j, x j)
+  have hstep (i : ι) : ∫⁻ y, ENNReal.ofReal
+      (max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ^ 2) ∂(Q i) ≤
+      ENNReal.ofReal (x i s ^ 2 + ∫ y, y s ^ 2 ∂(Q i)) := by
+    have hint : Integrable (fun y : T → ℝ ↦ (x i s - y s) ^ 2) (Q i) :=
+      ((memLp_const (x i s)).sub (hL i s)).integrable_sq
+    have hval : ∫ y, (x i s - y s) ^ 2 ∂(Q i) = x i s ^ 2 + ∫ y, y s ^ 2 ∂(Q i) := by
+      have h₂ : Integrable (fun y : T → ℝ ↦ 2 * x i s * y s) (Q i) :=
+        ((hL i s).integrable one_le_two).const_mul _
+      simp_rw [sub_sq]
+      rw [integral_add ((integrable_const _).sub' h₂) (hL i s).integrable_sq,
+        integral_sub (integrable_const _) h₂]
+      simp [integral_const_mul, hmean]
+    rw [← hval, ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _)]
+    refine lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_
+    have hle : maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j) ≤ x i s - y s := by
+      have h := le_maxCoord (∑ j, Function.update x i y j) s
+      rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase] at h ⊢
+      rw [Pi.add_apply, Finset.sum_apply] at h
+      rw [← hs, Finset.sum_apply, ← Finset.add_sum_erase _ _ (mem_univ i)]
+      linarith
+    rw [sq_le_sq, abs_of_nonneg (le_max_right _ _)]
+    exact max_le (hle.trans (le_abs_self _)) (abs_nonneg _)
+  refine (Finset.sum_le_sum fun i _ ↦ hstep i).trans ?_
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦
+    add_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _), Finset.sum_add_distrib]
+  exact ENNReal.ofReal_le_ofReal (add_le_add (le_maxCoord (fun s ↦ ∑ i, x i s ^ 2) s)
+    (le_maxCoord (fun s ↦ ∑ i, ∫ y, y s ^ 2 ∂(Q i)) s))
 
 namespace BoundedProcess
 
-variable {Q : ι → Measure (T → ℝ)} [∀ i, IsProbabilityMeasure (Q i)]
+variable [∀ i, IsProbabilityMeasure (Q i)]
 
 /-- The random part of the variance proxy: the largest sum of the squared positive parts. -/
 private noncomputable def posProxy (x : ι → T → ℝ) : ℝ :=
@@ -103,7 +127,7 @@ private theorem posProxy_exp (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s ≤ 1) (t
     refine .of_eval fun s ↦ ?_
     simp only [h, posPart_def]
     fun_prop
-  have hself := isSelfBounding_maxCoord_sum (h := h) (fun _ _ _ ↦ sq_nonneg _) fun _ _ _ ↦
+  have hself := isSelfBounding_maxCoord_sum (a := h) (fun _ _ _ ↦ sq_nonneg _) fun _ _ _ ↦
     pow_le_one₀ (le_min (posPart_nonneg _) zero_le_one) (min_le_right _ _)
   have hmeas (u : Finset ι) : Measurable fun x : ι → T → ℝ ↦ maxCoord (∑ i ∈ u, h i (x i)) := by
     have hsum : Measurable fun x : ι → T → ℝ ↦ ∑ i ∈ u, h i (x i) := by fun_prop
@@ -189,14 +213,15 @@ end BoundedProcess
 
 open BoundedProcess
 
-variable {Q : ι → Measure (T → ℝ)} [∀ i, IsProbabilityMeasure (Q i)]
+variable [∀ i, IsProbabilityMeasure (Q i)]
 
-/-- **Bernstein-type inequality for the maximum of an empirical process**, one-sided form. Let
-`x i` be independent vectors with square-integrable components that are almost surely at most `1`,
+/-- **Bernstein-type inequality for the maximum of an empirical process**
+**using positive and negative parts.**
+Let `x i` be independent vectors with square-integrable components almost surely at most `1`,
 and let `Z` be the maximum of the component sums. Then `Z - E Z` is sub-gamma on the right with
 scale parameter `2` and variance factor
 `2 (E maxₛ ∑ᵢ ((x i s)⁺)² + maxₛ ∑ᵢ E ((x i s)⁻)²)`. -/
-theorem hasSubgammaMGF_sup_sum_posPart (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s ≤ 1)
+theorem hasSubgammaMGF_maxCoord_sum_posPart (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s ≤ 1)
     (hL : ∀ i s, MemLp (fun y ↦ y s) 2 (Q i)) :
     HasSubgammaMGF
       (fun x ↦ maxCoord (∑ i, x i) - ∫ z, maxCoord (∑ i, z i) ∂(Measure.pi Q))
@@ -244,13 +269,13 @@ independent vectors with square-integrable components that are almost surely at 
 `Z` be the maximum of the component sums. Then `Z - E Z` is sub-gamma on the right with scale
 parameter `2` and variance factor `2 (Σ² + σ²)`, where `Σ² = E maxₛ ∑ᵢ (x i s)²` and
 `σ² = maxₛ ∑ᵢ E (x i s)²`. The components need not be centred. -/
-theorem hasSubgammaMGF_sup_sum (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s ≤ 1)
+theorem hasSubgammaMGF_maxCoord_sum (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s ≤ 1)
     (hL : ∀ i s, MemLp (fun y ↦ y s) 2 (Q i)) :
     HasSubgammaMGF
       (fun x ↦ maxCoord (∑ i, x i) - ∫ z, maxCoord (∑ i, z i) ∂(Measure.pi Q))
       (2 * ((∫ x, maxCoord (∑ i, fun s ↦ x i s ^ 2) ∂(Measure.pi Q)) +
         maxCoord (∑ i, fun s ↦ ∫ y, y s ^ 2 ∂Q i))).toNNReal 2 (Measure.pi Q) := by
-  refine (hasSubgammaMGF_sup_sum_posPart hle hL).mono (toNNReal_le_toNNReal ?_) le_rfl
+  refine (hasSubgammaMGF_maxCoord_sum_posPart hle hL).mono (toNNReal_le_toNNReal ?_) le_rfl
   have hmono {z w : ι → T → ℝ} (h : ∀ i s, z i s ≤ w i s) :
       maxCoord (∑ i, z i) ≤ maxCoord (∑ i, w i) :=
     maxCoord_le_iff.2 fun s ↦ ((sum_le_sum fun i _ ↦ h i : ∑ i, z i ≤ ∑ i, w i) s).trans
