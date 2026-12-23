@@ -56,6 +56,9 @@ endomorphisms of algebras over finite fields, including the zero ring.
 * `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map`: when the elements of `S` fixed by `σ : G` are
   exactly those of a subring `R`, the fixed subgroup of `glMapMulAut n S G σ` is the image of
   `GL n R`.
+* `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when the elements of `S` fixed by `σ : G` are exactly
+  those of a subring `R`, the identification of `GL n R` with the fixed subgroup of
+  `glMapMulAut n S G σ`.
 -/
 
 public section
@@ -269,5 +272,23 @@ theorem fixedSubgroup_glMapMulAut_eq_range_map {R S : Type*} [CommRing R] [CommR
   rw [MulEquiv.toMonoidHom_eq_coe, toMonoidHom_glMapMulAut]
   exact GeneralLinearGroup.fixedSubgroup_map_eq_range_map _
     (FaithfulSMul.algebraMap_injective R S) _ hσ
+
+/-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the map
+`GL n R → GL n S` identifies `GL n R` with the fixed subgroup of `glMapMulAut n S G σ`. -/
+noncomputable def fixedSubgroupGlMapMulAutEquiv {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) :
+    GL n R ≃* fixedSubgroup (glMapMulAut n S G σ : GL n S →* GL n S) :=
+  (MonoidHom.ofInjective
+      (GeneralLinearGroup.map_injective (FaithfulSMul.algebraMap_injective R S))).trans
+    (MulEquiv.subgroupCongr (fixedSubgroup_glMapMulAut_eq_range_map hσ).symm)
+
+/-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n R`. -/
+@[simp]
+theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) (g : GL n R) :
+    ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n S)) = g.map (algebraMap R S) := by
+  rfl
 
 end TauCeti

@@ -47,9 +47,6 @@ evaluation at `γ`, which is defined since `γ ^ N = 1`.
 
 * `TauCeti.exists_isTwistedRoot_glMapMulAut`: a twisted root function exists for `σ`, and it can
   be chosen with `ρ γ ∈ Algebra.adjoin L {γ}` for every `γ`.
-* `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when the elements of `S` fixed by `σ : G` are exactly
-  those of a subring `R`, the identification of `GL n R` with the fixed subgroup of
-  `glMapMulAut n S G σ`.
 * `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map_of_prime_finrank`: for a field extension `k'/k`
   of prime degree, every non-identity `k`-automorphism of `k'` fixes precisely the image of
   `GL_n(k)`.
@@ -200,24 +197,6 @@ theorem fixedSubgroup_glMapMulAut_eq_range_map_of_prime_finrank {k k' n : Type*}
   refine fixedSubgroup_glMapMulAut_eq_range_map (Set.ext fun x ↦ ?_)
   rw [← IntermediateField.mem_bot, ← hfix]
   exact IntermediateField.mem_fixedField_zpowers_iff σ x
-
-/-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the map
-`GL n R → GL n S` identifies `GL n R` with the fixed subgroup of `glMapMulAut n S G σ`. -/
-noncomputable def fixedSubgroupGlMapMulAutEquiv {R S : Type*} [CommRing R] [CommRing S]
-    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
-    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) :
-    GL n R ≃* fixedSubgroup (glMapMulAut n S G σ : GL n S →* GL n S) :=
-  (MonoidHom.ofInjective
-      (GeneralLinearGroup.map_injective (FaithfulSMul.algebraMap_injective R S))).trans
-    (MulEquiv.subgroupCongr (fixedSubgroup_glMapMulAut_eq_range_map hσ).symm)
-
-/-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n R`. -/
-@[simp]
-theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {R S : Type*} [CommRing R] [CommRing S]
-    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
-    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) (g : GL n R) :
-    ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n S)) = g.map (algebraMap R S) := by
-  rfl
 
 end TauCeti
 
