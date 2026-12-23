@@ -49,6 +49,8 @@ right of `i` — exactly once.
   either `Im z` or at most `(Im z)⁻¹`.
 * `ModularGroup.im_smul_I`: the imaginary part of the translate of `i` by `(a, b; c, d)` is
   `1 / (c ^ 2 + d ^ 2)`.
+* `Matrix.SpecialLinearGroup.normSq_smul_I` expresses the squared modulus of the image of
+  `i` as the ratio of the squared row lengths after mapping the entries to ℝ.
 * `TauCeti.ModularGroup.im_smul_vadd_I_le_one`: every `PSL(2, ℤ)`-translate of a point `x + i`
   has height at most `1`.
 
@@ -319,6 +321,20 @@ theorem im_smul_I (g : SL(2, ℤ)) :
   rw [im_smul_eq_div_normSq, normSq_denom_I, UpperHalfPlane.I_im]
 
 end ModularGroup
+
+namespace Matrix.SpecialLinearGroup
+
+/-- The squared modulus of the image of i is the ratio of the squared row lengths
+after mapping the entries to ℝ. -/
+theorem normSq_smul_I {R : Type*} [CommRing R] [Algebra R ℝ] (g : SL(2, R)) :
+    Complex.normSq ↑(g • UpperHalfPlane.I) =
+      (algebraMap R ℝ (g 0 0) ^ 2 + algebraMap R ℝ (g 0 1) ^ 2) /
+        (algebraMap R ℝ (g 1 0) ^ 2 + algebraMap R ℝ (g 1 1) ^ 2) := by
+  rw [coe_specialLinearGroup_apply, coe_I, Complex.normSq_div]
+  simp only [add_comm (_ * Complex.I) _, Complex.normSq_add_mul_I]
+  rw [add_comm, add_comm (algebraMap R ℝ (g 1 1) ^ 2)]
+
+end Matrix.SpecialLinearGroup
 
 namespace TauCeti.ModularGroup
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Modular.Orbits
-import Mathlib.Algebra.Order.Round
 
 /-!
 # Small representatives modulo translations
@@ -48,15 +47,6 @@ end UpperHalfPlane
 
 namespace Matrix.SpecialLinearGroup
 
-/-- The squared modulus of the image of i is the ratio of the squared row lengths. -/
-theorem normSq_smul_I (g : SL(2, ℤ)) :
-    Complex.normSq ↑(g • UpperHalfPlane.I) =
-      ((g 0 0 : ℝ) ^ 2 + (g 0 1 : ℝ) ^ 2) / ((g 1 0 : ℝ) ^ 2 + (g 1 1 : ℝ) ^ 2) := by
-  rw [coe_specialLinearGroup_apply, coe_I, Complex.normSq_div]
-  simp only [algebraMap_int_eq, Int.coe_castRingHom]
-  simp only [add_comm (_ * Complex.I) _, Complex.normSq_add_mul_I]
-  rw [add_comm, add_comm ((g 1 1 : ℝ) ^ 2)]
-
 /-- Every translation coset has a representative whose sum of entry squares is at most
 nine quarters of the squared bottom row length. The translating power is explicit so
 that the factorization can be used under a representation. -/
@@ -67,23 +57,22 @@ theorem exists_T_zpow_mul_sum_sq_le (g : SL(2, ℤ)) :
   let n := round (g • UpperHalfPlane.I).re
   let M := T ^ (-n) * g
   refine ⟨n, M, by simp [M], ?_, ?_⟩
-  · funext j
-    simp [M, Matrix.mul_apply, Fin.sum_univ_two, coe_T_zpow, -map_zpow]
+  · exact ModularGroup.T_pow_mul_apply_one (-n) g
   have hre : |(M • UpperHalfPlane.I).re| ≤ 1 / 2 := by
     unfold M
     rw [mul_smul, re_T_zpow_smul, Int.cast_neg, ← sub_eq_add_neg]
     exact abs_sub_round _
   have him : (M • UpperHalfPlane.I).im ≤ 1 := by
-    rcases im_smul_eq_or_le_inv M UpperHalfPlane.I with h | h
-    · simpa using h.le
-    · simpa using h
+    simpa only [zero_vadd, UpperHalfPlane.pslMk_smul] using
+      TauCeti.ModularGroup.im_smul_vadd_I_le_one (↑M : PSL(2, ℤ)) 0
   have hnorm : Complex.normSq ↑(M • UpperHalfPlane.I) ≤ 5 / 4 := by
     rw [Complex.normSq_apply, coe_re, coe_im]
     nlinarith [abs_le.mp hre, (M • UpperHalfPlane.I).im_pos]
   have hpos := normSq_denom_pos M UpperHalfPlane.I.im_ne_zero
   rw [normSq_denom_I] at hpos
   push_cast at hpos
-  rw [normSq_smul_I, div_le_iff₀ hpos] at hnorm
+  simp only [normSq_smul_I, algebraMap_int_eq, Int.coe_castRingHom] at hnorm
+  rw [div_le_iff₀ hpos] at hnorm
   linarith
 
 end Matrix.SpecialLinearGroup
