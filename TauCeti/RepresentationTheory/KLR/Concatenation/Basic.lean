@@ -394,14 +394,12 @@ theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
     rw [hleft, hright]
   simp only [e_mul_e, hl, ite_and]
 
-/-- Concatenating the two blocks of a colour sequence read through a permutation `u` gives the
-sequence idempotent of `𝐤 ∘ u`. -/
-theorem concat_e_comp_castAdd_tmul_e_comp_natAdd {n m : ℕ} (j : Fin (n + m) → I)
-    (u : Equiv.Perm (Fin (n + m))) :
-    concat P n m (e (j ∘ u ∘ Fin.castAdd m) ⊗ₜ[k] e (j ∘ u ∘ Fin.natAdd n)) = e (j ∘ u) := by
+/-- Concatenating the two blocks of a colour sequence gives its sequence idempotent. -/
+theorem concat_e_comp_castAdd_tmul_e_comp_natAdd {n m : ℕ} (f : Fin (n + m) → I) :
+    concat P n m (e (f ∘ Fin.castAdd m) ⊗ₜ[k] e (f ∘ Fin.natAdd n)) = e f := by
   rw [concat_e_tmul_e]
   congr 1
-  exact Fin.append_castAdd_natAdd (f := j ∘ ⇑u)
+  exact Fin.append_castAdd_natAdd (f := f)
 
 open _root_.MvPolynomial in
 /-- **Concatenation of normal forms.** Concatenation sends `ψ_ω y^a e(i) ⊗ ψ_ω′ y^b e(j)` to the
