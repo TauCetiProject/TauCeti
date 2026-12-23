@@ -49,8 +49,9 @@ decomposition of `G_T` rests on.
 * `TauCeti.det_submatrix_mul_splitWeylElement`: for `s ∈ Q_j` and `a < j`, the minor of `s w_p`
   on the rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a` is `p₀ ⋯ p_a s_{i, e*_a}`.
 * `TauCeti.frameGram_splitWeylElement_mul`, `TauCeti.besselFrameDiscriminant_splitWeylElement_mul`:
-  for `σ ∈ H_ϱ`, the frame Gram matrix of `w_p σ` is diagonal with entries `p_a` and `Z(σ)_{zz}`,
-  and its frame discriminant is `d (star d) (t (star t) - N²)` for `d = ∏ p_a`, `t = Z(σ)_{zz}`.
+  for `σ ∈ H_ϱ`, the frame Gram matrix of `w_p σ` is diagonal with entries `p_a` and the entry
+  `t = h(z, σ z)` of the frame Gram matrix of `σ` at `(Fin.last ϱ, Fin.last ϱ)`, and its frame
+  discriminant is `d (star d) (t (star t) - N²)` for `d = ∏ p_a`.
 
 ## References
 
@@ -598,7 +599,7 @@ variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype 
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {σ : unitaryGroupOf (splitGram ϱ T)}
 
 /-- **The frame Gram matrix of `w_p σ`.** For `σ ∈ H_ϱ` it is diagonal, with the entries `p_a`
-followed by the entry of `Z(σ)` at `(z, z)`. -/
+followed by the entry `h(z, σ z)` of the frame Gram matrix of `σ` at `(Fin.last ϱ, Fin.last ϱ)`. -/
 theorem frameGram_splitWeylElement_mul (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ) (p : Fin ϱ → Rˣ) :
     frameGram T (((splitWeylElement ϱ p T * σ : unitaryGroupOf (splitGram ϱ T)) :
         GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
@@ -628,18 +629,16 @@ theorem frameGram_splitWeylElement_mul (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ
   | cast a =>
     cases j using Fin.lastCases with
     | last =>
-      rw [hcoe, besselFrame_castSucc, splitGram_mul_apply_inl, splitWeylMatrix_mul_apply_eStar,
-        ite_eq_left_of_eq_true _ _ (eq_true a.isLt),
-        apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt,
-        diagonal_apply_ne _ (Fin.castSucc_lt_last a).ne, besselFrame_last]
-      simp
+      simp [besselFrame_castSucc, besselFrame_last, splitGram_mul_apply_inl,
+        splitWeylMatrix_mul_apply_eStar, apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt]
     | cast b =>
       rw [besselFrame_castSucc, besselFrame_castSucc,
         splitGram_mul_splitWeylElement_mul_apply_inl_inl p hσ a.isLt.le b.isLt.le]
       simp [diagonal_apply]
 
-/-- **The frame discriminant of `w_p σ`.** For `σ ∈ H_ϱ`, with `t = Z(σ)_{zz}` and
-`d = p_0 ⋯ p_{ϱ-1}`, the frame discriminant of `w_p σ` is `d (star d) (t (star t) - N²)`. -/
+/-- **The frame discriminant of `w_p σ`.** For `σ ∈ H_ϱ`, let `t = h(z, σ z)` be the entry of the
+frame Gram matrix of `σ` at `(Fin.last ϱ, Fin.last ϱ)` and `d = p_0 ⋯ p_{ϱ-1}`. The frame
+discriminant of `w_p σ` is `d (star d) (t (star t) - N²)`. -/
 theorem besselFrameDiscriminant_splitWeylElement_mul {N : R}
     {σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
     (hσ : σ ∈ floorFixingSubgroup ϱ (middleGram N) ϱ) (p : Fin ϱ → Rˣ) :

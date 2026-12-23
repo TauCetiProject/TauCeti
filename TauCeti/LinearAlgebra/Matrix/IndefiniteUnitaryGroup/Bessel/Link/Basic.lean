@@ -5,7 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # The link of an isometry of a split form
@@ -23,6 +28,17 @@ For an isometry `γ`, `t` is orthogonal to `A` and `γ A` if and only if the coo
 of `γ⁻¹ t` at the `e*_a` vanish (`TauCeti.mem_splitIsotropicPerp_iff`). Hence a pair `(y, y')`
 is in the link if and only if `γ` maps some vector with blocks `(x, y', 0)` to a vector with last
 two blocks `(y, 0)` (`TauCeti.mem_splitLink_iff`).
+
+For the sesquilinear form `Matrix.toLinearMapₛₗ₂'` of `splitGram ϱ T`:
+
+* `TauCeti.splitIsotropicFrameSpan R ϱ μ`: the span `A`, as a submodule.
+* `TauCeti.mem_orthogonalBilin_splitIsotropicFrameSpan_iff`: a vector is orthogonal to `A` exactly
+  when its last block vanishes.
+* `TauCeti.splitClass T`: the class in `A^⊥ / A` of a vector orthogonal to `A`, its block of middle
+  coordinates; it is onto with kernel `A` (`TauCeti.splitClass_surjective`,
+  `TauCeti.ker_splitClass`).
+* `TauCeti.separatingLeft_toLinearMapₛₗ₂'_splitGram`: the split form of an invertible `T` is
+  separating.
 
 ## References
 
@@ -43,7 +59,7 @@ namespace TauCeti
 variable {R : Type*} [CommRing R] {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ]
 
 /-- The matrix with columns `e_0, …, e_{ϱ-1}`, the first vectors of the hyperbolic pairs. -/
-def splitIsotropicFrameMatrix : Matrix (SplitIndex ϱ μ) (Fin ϱ) R :=
+private def splitIsotropicFrameMatrix : Matrix (SplitIndex ϱ μ) (Fin ϱ) R :=
   (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R).submatrix id Sum.inl
 
 /-- The matrix of `t ↦ ([t], [γ' t])`, for `γ'` standing for `γ⁻¹`, where `[·]` takes the middle
@@ -151,5 +167,77 @@ theorem mem_splitLink_iff {T : Matrix μ μ R} {γ : GL (SplitIndex ϱ μ) R}
       ext (i | i)
       · simpa using congrFun hx (Sum.inl i)
       · rfl
+
+section Reduction
+
+variable (R ϱ μ) in
+/-- The span `A` of `e_0, …, e_{ϱ-1}`: the vectors whose middle and last blocks vanish. -/
+def splitIsotropicFrameSpan : Submodule R (SplitIndex ϱ μ → R) :=
+  LinearMap.ker (LinearMap.funLeft R R Sum.inr)
+
+omit [Fintype μ] [DecidableEq μ] [StarRing R] in
+theorem mem_splitIsotropicFrameSpan_iff {t : SplitIndex ϱ μ → R} :
+    t ∈ splitIsotropicFrameSpan R ϱ μ ↔ ∀ i, t (.inr i) = 0 := by
+  simp [splitIsotropicFrameSpan, funext_iff, LinearMap.funLeft_apply]
+
+/-- A vector is orthogonal to `A` for the split form if and only if its last block vanishes. -/
+theorem mem_orthogonalBilin_splitIsotropicFrameSpan_iff {T : Matrix μ μ R}
+    {t : SplitIndex ϱ μ → R} :
+    t ∈ (splitIsotropicFrameSpan R ϱ μ).orthogonalBilin
+        (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)) ↔
+      ∀ a, t (.inr (.inr a)) = 0 := by
+  simp only [Submodule.mem_orthogonalBilin, toLinearMapₛₗ₂'_apply', starRingEnd_comp_eq_star,
+    mem_splitIsotropicFrameSpan_iff]
+  constructor
+  · intro h a
+    have := h (Pi.single (.inl a) 1) (fun i ↦ by simp)
+    simpa [Pi.star_single, single_dotProduct] using this
+  · intro h s hs
+    simp [dotProduct, Fintype.sum_sum_type, hs, h]
+
+theorem splitIsotropicFrameSpan_le_orthogonalBilin (T : Matrix μ μ R) :
+    splitIsotropicFrameSpan R ϱ μ ≤
+      (splitIsotropicFrameSpan R ϱ μ).orthogonalBilin
+        (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)) :=
+  fun _ ht ↦ mem_orthogonalBilin_splitIsotropicFrameSpan_iff.2 fun a ↦
+    mem_splitIsotropicFrameSpan_iff.1 ht (.inr a)
+
+/-- The class in `A^⊥ / A` of a vector orthogonal to `A`: its block of middle coordinates. -/
+def splitClass (T : Matrix μ μ R) :
+    (splitIsotropicFrameSpan R ϱ μ).orthogonalBilin
+        (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)) →ₗ[R] μ → R :=
+  (LinearMap.funLeft R R fun i ↦ (.inr (.inl i) : SplitIndex ϱ μ)).comp (Submodule.subtype _)
+
+@[simp]
+theorem splitClass_apply (T : Matrix μ μ R)
+    (t : (splitIsotropicFrameSpan R ϱ μ).orthogonalBilin
+      (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T))) :
+    splitClass T t = fun i ↦ (t : SplitIndex ϱ μ → R) (.inr (.inl i)) :=
+  (rfl)
+
+theorem splitClass_surjective (T : Matrix μ μ R) :
+    Function.Surjective (splitClass (ϱ := ϱ) T) := fun y ↦
+  ⟨⟨Sum.elim 0 (Sum.elim y 0), mem_orthogonalBilin_splitIsotropicFrameSpan_iff.2 fun _ ↦ rfl⟩,
+    rfl⟩
+
+theorem ker_splitClass (T : Matrix μ μ R) :
+    LinearMap.ker (splitClass (ϱ := ϱ) T) =
+      (splitIsotropicFrameSpan R ϱ μ).comap (Submodule.subtype _) := by
+  ext ⟨t, ht⟩
+  have ht' := mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 ht
+  simp only [LinearMap.mem_ker, splitClass_apply, Submodule.mem_comap, Submodule.coe_subtype,
+    mem_splitIsotropicFrameSpan_iff, funext_iff, Pi.zero_apply]
+  constructor
+  · rintro h (i | a)
+    exacts [h i, ht' a]
+  · exact fun h i ↦ h _
+
+/-- For an invertible middle block `T`, the split form of `T` is separating on the left. -/
+theorem separatingLeft_toLinearMapₛₗ₂'_splitGram {T : Matrix μ μ R} (hT : IsUnit T) :
+    (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)).SeparatingLeft :=
+  LinearMap.separatingLeft_of_isUnit_toMatrix₂ star_injective (Pi.basisFun R _)
+    (by simpa using isUnit_splitGram ϱ hT)
+
+end Reduction
 
 end TauCeti
