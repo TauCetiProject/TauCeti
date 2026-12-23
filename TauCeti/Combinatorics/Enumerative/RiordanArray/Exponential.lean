@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Basic
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 public import TauCeti.Combinatorics.Enumerative.Lah
 public import Mathlib.Combinatorics.Enumerative.Stirling
+public import TauCeti.Combinatorics.Enumerative.RiordanArray.Basic
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Lah
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
@@ -32,6 +33,10 @@ The standard examples are Pascal's triangle `[eᵗ, t]`, the Stirling array of t
 
 ## Main results
 
+* `TauCeti.factorial_mul_expRiordanArray`: conjugation by factorials,
+  `k! [g, f]_{n,k} = n! (g, f)_{n,k}` with the ordinary Riordan array `TauCeti.riordanArray g f`.
+* `TauCeti.expRiordanArray_zero_right`, `TauCeti.expRiordanArray_self`: column `0` and, for
+  `f(0) = 0`, the diagonal.
 * `TauCeti.factorial_smul_egf_expRiordanArray`: column `k` has exponential generating function
   `g fᵏ / k!`.
 * `TauCeti.sum_expRiordanArray_mul`: the fundamental theorem
@@ -49,7 +54,7 @@ The standard examples are Pascal's triangle `[eᵗ, t]`, the Stirling array of t
   (commit `33abc96`).
 * L. Shapiro, R. Sprugnoli, P. Barry, G.-S. Cheon, T.-X. He, D. Merlini and W. Wang, *The Riordan
   Group and Applications*, Springer, 2022: (6.1.1), p. 124; (6.1.2), the product law and
-  Example 6.1, p. 125; §6.4, pp. 153–154; p. 170.
+  Example 6.1, p. 125; Theorem 6.6, p. 134; §6.4, pp. 153–154; p. 170.
 -/
 
 public section
@@ -84,12 +89,30 @@ theorem expRiordanArray_apply (g f : A⟦X⟧) (n k : ℕ) :
     rw [div_self (by positivity), map_one, one_mul]
   · exact mul_zero _
 
+/-- **Conjugation by factorials** (Shapiro et al., Theorem 6.6, p. 134): the exponential Riordan
+array `[g, f]` and the ordinary Riordan array `(g, f)` satisfy `k! [g, f]_{n,k} = n! (g, f)_{n,k}`.
+-/
+theorem factorial_mul_expRiordanArray (g f : A⟦X⟧) (n k : ℕ) :
+    (k ! : A) * expRiordanArray g f n k = n ! * riordanArray g f n k := by
+  rw [expRiordanArray_apply, riordanArray_apply, ← mul_assoc, ← map_natCast (algebraMap ℚ A),
+    ← map_mul, mul_div_cancel₀ _ (by positivity : (k ! : ℚ) ≠ 0), map_natCast]
+
+/-- Column `0` of `[g, f]` has entries `n! [tⁿ] g`. -/
+@[simp] theorem expRiordanArray_zero_right (g f : A⟦X⟧) (n : ℕ) :
+    expRiordanArray g f n 0 = n ! * coeff n g := by
+  rw [expRiordanArray_apply, pow_zero, mul_one, Nat.factorial_zero, Nat.cast_one, div_one,
+    map_natCast]
+
+/-- If `f(0) = 0`, the diagonal entries of `[g, f]` are `g(0) f'(0)ⁿ`. -/
+theorem expRiordanArray_self (g : A⟦X⟧) {f : A⟦X⟧} (hf : constantCoeff f = 0) (n : ℕ) :
+    expRiordanArray g f n n = constantCoeff g * coeff 1 f ^ n := by
+  rw [expRiordanArray_apply, div_self (by positivity), map_one, one_mul, ← riordanArray_apply,
+    riordanArray_self g hf]
+
 /-- If `f(0) = 0`, the array `[g, f]` is lower triangular. -/
 theorem expRiordanArray_eq_zero_of_lt (g : A⟦X⟧) {f : A⟦X⟧} (hf : constantCoeff f = 0)
     {n k : ℕ} (hnk : n < k) : expRiordanArray g f n k = 0 := by
-  rw [expRiordanArray_apply, coeff_of_lt_order n, mul_zero]
-  exact (Nat.cast_lt.2 hnk).trans_le ((le_order_pow_of_constantCoeff_eq_zero k hf).trans
-    (order_mul_ge g (f ^ k) |>.trans' (le_add_self)))
+  rw [expRiordanArray_apply, ← riordanArray_apply, riordanArray_eq_zero_of_lt g hf hnk, mul_zero]
 
 /-- Column `k` of `[g, f]` has exponential generating function `g fᵏ / k!` (Shapiro et al.,
 (6.1.1), p. 124). -/
