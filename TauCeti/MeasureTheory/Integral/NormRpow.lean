@@ -131,12 +131,23 @@ at most `|x - Re e| ^ s`.
 * `Complex.setLIntegral_closedBall_enorm_ofReal_sub_rpow_lt_top`: for `e ∈ ℂ` and `s > -1`,
   `∫⁻ x in closedBall c R, ‖(x : ℂ) - e‖ₑ ^ s < ∞` over the real line.
 
+## Scale-`r` kernel bounds
+
+The kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)` is split at the sphere `‖x - y‖ = r`:
+inside it is at most `r ^ (-dim E)`, outside at most `r ^ δ * ‖x - y‖ ^ (-(dim E + δ))`, and
+the exterior-ball formula gives the bound `mu.real (ball 0 1) * (1 + dim E / δ)`, uniform in
+`r` and `x`; this is the Schur-test row/column bound of the `T(1)` theorem.
+
 ## References
 
 The statements and radial proof are adapted from Scott Armstrong and Julia Kempe's Apache-2.0
 `scottnarmstrong/DeGiorgi/DeGiorgi/Poincare.lean`, commit
 `4c1b3077d3782b24065184df4ba59501b2e56fc7`, lines 750--870.  The formulation here uses an
 arbitrary additive Haar measure and Mathlib's `MeasureTheory.integral_fun_norm_addHaar`.
+
+* G. David and J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund
+  operators*, Ann. of Math. 120 (1984), 371–397.
+* E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. VII, §3.
 -/
 
 public section
@@ -520,16 +531,10 @@ theorem integral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr :
   obtain ⟨hg₁, hg₂⟩ := integrable_rpow_div_add_norm_sub_rpow_majorants (mu := mu) hδ hr x
   -- The integral over the ball: `r ^ (-n)` times `μ (ball x r) = r ^ n * μ (ball 0 1)`.
   have hI₁ : ∫ y, g₁ y ∂mu = mu.real (ball (0 : E) 1) := by
-    -- Reduce to the constant times the real measure of the ball.
-    rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul]
-    -- Rescale the ball to radius `1` and turn the natural power into `rpow`.
-    rw [Measure.real_def, Measure.addHaar_ball_of_pos mu x hr, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (pow_nonneg hr.le _), ← Real.rpow_natCast r (Module.finrank ℝ E),
-      ← Measure.real_def]
-    calc r ^ n * mu.real (ball (0 : E) 1) * r ^ (-n)
-        = mu.real (ball (0 : E) 1) * (r ^ n * r ^ (-n)) := by ring
-      _ = mu.real (ball (0 : E) 1) := by
-          rw [← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, mul_one]
+    rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul,
+      mu.addHaar_real_ball_of_pos x hr, ← Real.rpow_natCast, Real.rpow_neg hr.le]
+    field_simp
+    exact mul_comm _ _
   -- The integral outside the ball, via the exterior-ball formula.
   have hI₂ : ∫ y, g₂ y ∂mu = mu.real (ball (0 : E) 1) * (n / δ) := by
     rw [integral_indicator isClosed_closedBall.measurableSet.compl, integral_const_mul,
