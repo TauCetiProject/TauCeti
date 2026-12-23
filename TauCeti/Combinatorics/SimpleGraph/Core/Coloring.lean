@@ -26,8 +26,7 @@ at least `4` folds onto an edge.
 ## Main results
 
 * `SimpleGraph.chromaticNumber_eq_of_hom_of_hom`, `SimpleGraph.cliqueNum_eq_of_hom_of_hom`:
-  homomorphically equivalent graphs have the same chromatic number and, when their cliques are
-  bounded, the same clique number;
+  homomorphically equivalent graphs have the same chromatic number and the same clique number;
 * `SimpleGraph.IsCoreRetract.chromaticNumber_induce`, `SimpleGraph.IsCoreRetract.cliqueNum_induce`:
   a core retract has the chromatic number and the clique number of the graph;
 * `SimpleGraph.IsClique.isCoreRetract`: a clique `s` of a graph colourable with `#s` colours is a
@@ -67,11 +66,19 @@ theorem chromaticNumber_eq_of_hom_of_hom {H : SimpleGraph W} (f : G →g H) (g :
     G.chromaticNumber = H.chromaticNumber :=
   le_antisymm (chromaticNumber_mono_of_hom f) (chromaticNumber_mono_of_hom g)
 
-/-- Homomorphically equivalent graphs with bounded cliques have the same clique number. -/
-theorem cliqueNum_eq_of_hom_of_hom {H : SimpleGraph W} (f : G →g H) (g : H →g G)
-    (h : ∃ n, H.CliqueFree n) : G.cliqueNum = H.cliqueNum :=
-  let ⟨n, hn⟩ := h
-  le_antisymm (f.cliqueNum_le ⟨n, hn⟩) (g.cliqueNum_le ⟨n, hn.of_hom f⟩)
+/-- Homomorphically equivalent graphs have the same clique number. When their clique sizes are
+unbounded, both clique numbers are `0`. -/
+theorem cliqueNum_eq_of_hom_of_hom {H : SimpleGraph W} (f : G →g H) (g : H →g G) :
+    G.cliqueNum = H.cliqueNum := by
+  by_cases h : ∃ n, H.CliqueFree n
+  · obtain ⟨n, hn⟩ := h
+    exact le_antisymm (f.cliqueNum_le ⟨n, hn⟩) (g.cliqueNum_le ⟨n, hn.of_hom f⟩)
+  -- otherwise neither graph has bounded clique sizes, as `g` pulls back a bound from `G` to `H`
+  have hG : ¬BddAbove {n | ∃ s, G.IsNClique n s} := fun ⟨b, hb⟩ =>
+    h ⟨b + 1, CliqueFree.of_hom g fun t ht => absurd (hb ⟨t, ht⟩) (by omega)⟩
+  have hH : ¬BddAbove {n | ∃ s, H.IsNClique n s} := fun ⟨b, hb⟩ =>
+    h ⟨b + 1, fun t ht => absurd (hb ⟨t, ht⟩) (by omega)⟩
+  rw [cliqueNum, cliqueNum, Nat.sSup_of_not_bddAbove hG, Nat.sSup_of_not_bddAbove hH]
 
 /-- A core retract of `G` has the chromatic number of `G`. -/
 theorem IsCoreRetract.chromaticNumber_induce {s : Finset V} (hs : G.IsCoreRetract s) :
@@ -83,8 +90,7 @@ theorem IsCoreRetract.chromaticNumber_induce {s : Finset V} (hs : G.IsCoreRetrac
 theorem IsCoreRetract.cliqueNum_induce {s : Finset V} (hs : G.IsCoreRetract s) :
     (G.induce (s : Set V)).cliqueNum = G.cliqueNum :=
   let ⟨r⟩ := hs.nonempty_hom
-  (cliqueNum_eq_of_hom_of_hom r (Embedding.induce (s : Set V)).toHom
-    ⟨_, cliqueFree_of_card_lt (n := #s + 1) (by simp)⟩).symm
+  (cliqueNum_eq_of_hom_of_hom r (Embedding.induce (s : Set V)).toHom).symm
 
 /-! ### Cliques as core retracts -/
 
