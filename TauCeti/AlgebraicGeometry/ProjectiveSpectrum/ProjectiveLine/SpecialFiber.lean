@@ -230,11 +230,9 @@ def specialFiberComponent :
     ((projectiveLine R ↘ Spec (.of R)).finite_setOf_base_eq_closedPoint
       ((projectiveLine R ↘ Spec (.of R)).maximalIdeal_ne_bot_of_base_ne_closedPoint
         (base_genericPoint_ne_closedPoint R)) (base_genericPoint_ne_closedPoint R)).toFinset :=
-  ⟨((projectiveLine R ↘ Spec (.of R)).nonempty_setOf_base_eq_closedPoint
-      (base_genericPoint_ne_closedPoint R)).some,
-    (Set.Finite.mem_toFinset _).mpr
-      ((projectiveLine R ↘ Spec (.of R)).nonempty_setOf_base_eq_closedPoint
-        (base_genericPoint_ne_closedPoint R)).some_mem⟩
+  Classical.choice <| Finset.Nonempty.to_subtype <| (Set.Finite.toFinset_nonempty _).mpr <|
+    (projectiveLine R ↘ Spec (.of R)).nonempty_setOf_base_eq_closedPoint
+      (base_genericPoint_ne_closedPoint R)
 
 /-- The component of the special fibre of `ℙ¹_R` has order one at the point at infinity. -/
 theorem stalkOrder_specialFiberComponent_infinitySection_closedPoint :

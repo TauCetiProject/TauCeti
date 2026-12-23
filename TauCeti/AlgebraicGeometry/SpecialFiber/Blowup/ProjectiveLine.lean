@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Specia
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Blowup.RationalPoint
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.Regular
-import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Data.Fin.VecNotation
 
 /-!
@@ -104,8 +103,7 @@ instance isIntegral_infinityBlowup [IsDomain R] : IsIntegral (infinityBlowup R) 
     -- `∞` is a closed point, but the generic point of the nontrivial scheme `ℙ¹_R` is not.
     have hc := isClosed_singleton_infinitySection_closedPoint R
     rw [h, ← closure_eq_iff_isClosed, (genericPoint_spec (projectiveLine R)).def] at hc
-    exact not_subsingleton (projectiveLine R)
-      (Set.subsingleton_of_univ_subsingleton (hc ▸ Set.subsingleton_singleton))
+    exact Set.singleton_ne_univ _ hc.symm
 
 /-- The blowup `Bl_∞ ℙ¹_R` over a Noetherian local ring is Noetherian. -/
 instance isNoetherian_infinityBlowup [IsNoetherianRing R] : IsNoetherian (infinityBlowup R) :=
