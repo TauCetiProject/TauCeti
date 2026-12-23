@@ -56,8 +56,8 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.classes_hnType_eq_append_of_shortExact`: the
   type of an extension of `F₃` by `F₁` is the concatenation of their types when all the slopes of
   `F₁` are larger than those of `F₃`.
-* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.isSemistable_toFinitelyPresented_obj`: line
-  bundles are semistable.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isSemistable_toFinitelyPresented_obj`: line bundles
+  are semistable.
 
 ## References
 
@@ -321,7 +321,7 @@ theorem hnType_congr (e : F ≅ G) : hnType k F = hnType k G := by
 
 /-- A coherent sheaf of rank one on a curve whose nonzero coherent subsheaves have nonzero rank is
 semistable. -/
-theorem isSemistable_of_rank_eq_one (hF : (curveSheafClass k F).rank = 1)
+theorem isSemistable_of_rank_eq_one_of_forall_rank_ne_zero (hF : (curveSheafClass k F).rank = 1)
     (h : ∀ ⦃G : FinitelyPresentedSheaf X⦄ (i : G ⟶ F) [Mono i], ¬ IsZero G →
       (curveSheafClass k G).rank ≠ 0) : IsSemistable k F := by
   have hF0 : ¬ IsZero F :=
@@ -330,24 +330,31 @@ theorem isSemistable_of_rank_eq_one (hF : (curveSheafClass k F).rank = 1)
   have hadd : curveSheafClass k F = curveSheafClass k G + curveSheafClass k (cokernel i) :=
     curveSheafClass_eq_add_of_shortExact k (cokernelSequence_shortExact i)
   have hr := congrArg CurveSheafClass.rank hadd
-  have hd := congrArg CurveSheafClass.degree hadd
   have hrG := h i hG
-  simp only [CurveSheafClass.rank_add, CurveSheafClass.degree_add] at hr hd
-  -- the quotient `F / G` has rank zero, so its degree is nonnegative
-  have hC : 0 ≤ (curveSheafClass k (cokernel i)).degree := by
-    by_cases h0 : IsZero (cokernel i)
-    · rw [(curveSheafClass_eq_zero_iff k).2 h0, CurveSheafClass.degree_zero]
-    · exact (((isNonzeroEffective_curveSheafClass_iff k).2 h0).degree_pos_of_rank_eq_zero
-        (by omega)).le
-  rw [slope_def, slope_def, CurveSheafClass.slope_le_slope_iff (.of_rank_ne_zero hrG)
-    (.of_rank_ne_zero (by omega)), hF, show (curveSheafClass k G).rank = 1 by omega]
-  rw [hd, Nat.cast_one, one_mul, one_mul]
-  exact le_add_of_nonneg_right hC
+  rw [CurveSheafClass.rank_add] at hr
+  rw [slope_def, slope_def, hadd]
+  by_cases h0 : IsZero (cokernel i)
+  · rw [(curveSheafClass_eq_zero_iff k).2 h0, add_zero]
+  · -- the quotient `F / G` has rank zero, so its slope is `⊤`
+    rw [CurveSheafClass.slope_le_slope_add_iff ((isNonzeroEffective_curveSheafClass_iff k).2 h0),
+      CurveSheafClass.slope_of_rank_eq_zero (c := curveSheafClass k (cokernel i)) (by omega)]
+    exact le_top
+
+end Curve
+
+end TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
+
+namespace TauCeti.AlgebraicGeometry
+
+open FinitelyPresentedSheaf
+
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
+  [IsLocallyNoetherian X]
 
 /-- **Line bundles are semistable.** -/
-theorem isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
+theorem InvertibleSheaf.isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
     IsSemistable k ((InvertibleSheaf.toFinitelyPresented X).obj L) := by
-  refine isSemistable_of_rank_eq_one k (by simp) fun G i _ hG h0 ↦ hG ?_
+  refine isSemistable_of_rank_eq_one_of_forall_rank_ne_zero k (by simp) fun G i _ hG h0 ↦ hG ?_
   -- a coherent subsheaf of rank zero has zero generic stalk
   rw [rank_curveSheafClass, Scheme.Modules.genericRank_eq_zero_iff] at h0
   have hL : Scheme.Modules.isFiniteLocallyFree X
@@ -362,16 +369,15 @@ theorem isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
 /-- **The Harder–Narasimhan type of a direct sum of two line bundles** `L ⊕ M` with
 `deg M < deg L` is `(1, deg L), (1, deg M)`. For instance `𝒪(2) ⊕ 𝒪(-1)` on the projective line has
 slopes `2 > -1`. -/
-theorem classes_hnType_biprod_toFinitelyPresented (L M : InvertibleSheaf X)
-    (h : M.eulerDegree k < L.eulerDegree k) :
+theorem InvertibleSheaf.classes_hnType_biprod_toFinitelyPresented_obj
+    (L M : InvertibleSheaf X) (h : M.eulerDegree k < L.eulerDegree k) :
     (hnType k ((InvertibleSheaf.toFinitelyPresented X).obj L ⊞
       (InvertibleSheaf.toFinitelyPresented X).obj M)).classes =
         [⟨1, L.eulerDegree k⟩, ⟨1, M.eulerDegree k⟩] := by
-  rw [classes_hnType_biprod_of_isSemistable k (isSemistable_toFinitelyPresented_obj k L)
-    (isSemistable_toFinitelyPresented_obj k M)
+  rw [classes_hnType_biprod_of_isSemistable k (L.isSemistable_toFinitelyPresented_obj k)
+    (M.isSemistable_toFinitelyPresented_obj k)
     (by simpa [slope_def, CurveSheafClass.slope_def] using h),
-    curveSheafClass_toFinitelyPresented_obj, curveSheafClass_toFinitelyPresented_obj]
+    InvertibleSheaf.curveSheafClass_toFinitelyPresented_obj,
+    InvertibleSheaf.curveSheafClass_toFinitelyPresented_obj]
 
-end Curve
-
-end TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
+end TauCeti.AlgebraicGeometry

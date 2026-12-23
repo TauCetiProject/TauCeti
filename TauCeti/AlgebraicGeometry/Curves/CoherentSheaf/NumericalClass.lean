@@ -37,9 +37,10 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
   class of a coherent sheaf on a curve is nonzero effective exactly when the sheaf is nonzero.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_eq_add_of_shortExact`: the
   class is additive in short exact sequences.
-* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_toFinitelyPresented_obj`: the
-  class of a line bundle `L` is `(1, deg L)`.
-* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_toFinitelyPresented_obj_obj`:
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.curveSheafClass_toFinitelyPresented_obj`: the class of
+  a line bundle `L` is `(1, deg L)`.
+* `FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_toFinitelyPresented_obj`, in the namespace
+  `TauCeti.AlgebraicGeometry`:
   the class of a vector bundle `E` of constant rank `r` is `(r, deg E)`.
 
 ## References
@@ -87,22 +88,6 @@ lemma degree_curveSheafClass (F : FinitelyPresentedSheaf X) :
 theorem curveSheafClass_congr (e : F ≅ G) : curveSheafClass k F = curveSheafClass k G := by
   rw [curveSheafClass_def, curveSheafClass_def]
   exact Scheme.Modules.curveSheafClass_congr k ((toModules X).mapIso e)
-
-/-- The class of a line bundle `L`, as a coherent sheaf, is `(1, deg L)`. -/
-@[simp]
-theorem curveSheafClass_toFinitelyPresented_obj (L : InvertibleSheaf X) :
-    curveSheafClass k ((InvertibleSheaf.toFinitelyPresented X).obj L) = ⟨1, L.eulerDegree k⟩ := by
-  rw [curveSheafClass_def, InvertibleSheaf.toModules_obj_toFinitelyPresented_obj,
-    L.curveSheafClass_obj k]
-
-/-- The class of a vector bundle `E` of constant rank `r`, as a coherent sheaf, is `(r, deg E)`. -/
-@[simp]
-theorem curveSheafClass_toFinitelyPresented_obj_obj {r : ℕ}
-    (E : FiniteLocallyFreeSheaf.FixedRank X r) :
-    curveSheafClass k ((FiniteLocallyFreeSheaf.toFinitelyPresented X).obj E.obj) =
-      ⟨r, E.vectorBundleDegree k⟩ := by
-  rw [curveSheafClass_def, FiniteLocallyFreeSheaf.toModules_obj_toFinitelyPresented_obj,
-    E.curveSheafClass_obj_obj k]
 
 end Integral
 
@@ -173,3 +158,27 @@ end GrothendieckGroup
 end Curve
 
 end TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
+
+namespace TauCeti.AlgebraicGeometry
+
+open FinitelyPresentedSheaf
+
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
+
+/-- The class of a line bundle `L`, as a coherent sheaf, is `(1, deg L)`. -/
+@[simp]
+theorem InvertibleSheaf.curveSheafClass_toFinitelyPresented_obj (L : InvertibleSheaf X) :
+    curveSheafClass k ((InvertibleSheaf.toFinitelyPresented X).obj L) = ⟨1, L.eulerDegree k⟩ := by
+  rw [curveSheafClass_def, InvertibleSheaf.toModules_obj_toFinitelyPresented_obj,
+    L.curveSheafClass_obj k]
+
+/-- The class of a vector bundle `E` of constant rank `r`, as a coherent sheaf, is `(r, deg E)`. -/
+@[simp]
+theorem FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_toFinitelyPresented_obj {r : ℕ}
+    (E : FixedRank X r) :
+    curveSheafClass k ((FiniteLocallyFreeSheaf.toFinitelyPresented X).obj E.obj) =
+      ⟨r, E.vectorBundleDegree k⟩ := by
+  rw [curveSheafClass_def, FiniteLocallyFreeSheaf.toModules_obj_toFinitelyPresented_obj,
+    E.curveSheafClass_obj_obj k]
+
+end TauCeti.AlgebraicGeometry

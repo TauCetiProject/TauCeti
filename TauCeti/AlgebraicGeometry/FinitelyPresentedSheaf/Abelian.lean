@@ -9,8 +9,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import Mathlib.Data.DFinsupp.WellFounded
-import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
-import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 
 /-!
 # The abelian category of coherent sheaves
@@ -22,13 +21,11 @@ shows that every coherent sheaf is a Noetherian object of this category: every a
 coherent subsheaves of a coherent sheaf `F` is eventually constant
 (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.isNoetherianObject`).
 
-A coherent subsheaf `A` of `F` is determined, among the coherent subsheaves containing it, by the
-submodules of sections `Γ(A, Uᵢ) ⊆ Γ(F, Uᵢ)`
+Coherent subsheaves `A` of `F` compare by their submodules of sections `Γ(A, Uᵢ) ⊆ Γ(F, Uᵢ)`
 (`CategoryTheory.Subobject.sectionsSubmodule`) over the members of an affine open cover
-(`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.eq_of_le_of_forall_sectionsSubmodule_le`). For
-a finite cover, this embeds the coherent subsheaves of `F` strictly monotonically in a finite
-product of lattices of submodules of the finitely generated modules `Γ(F, Uᵢ)` over the Noetherian
-rings `Γ(X, Uᵢ)`.
+(`CategoryTheory.Subobject.le_iff_forall_sectionsSubmodule_le`). For a finite cover, this embeds the
+ordered set of coherent subsheaves of `F` in a finite product of lattices of submodules of the
+finitely generated modules `Γ(F, Uᵢ)` over the Noetherian rings `Γ(X, Uᵢ)`.
 
 The objects are not Artinian in general: on an integral curve, `𝒪_X` contains the infinite
 descending chain of the powers of the ideal sheaf of a closed point.
@@ -89,22 +86,18 @@ category of all sheaves of modules. -/
 instance : PreservesFiniteColimits (toModules X) :=
   inferInstanceAs (PreservesFiniteColimits (SheafOfModules.isFinitePresentation X.ringCatSheaf).ι)
 
-/-- A coherent subsheaf `A` of `F` is equal to a larger one `B` when the sections of `B` over the
-members of an affine open cover are sections of `A`. -/
-theorem eq_of_le_of_forall_sectionsSubmodule_le {ι : Type*} {U : ι → X.Opens}
-    (hU : ∀ i, IsAffineOpen (U i)) (hcover : ⨆ i, U i = ⊤) {A B : Subobject F} (hAB : A ≤ B)
-    (h : ∀ i, B.sectionsSubmodule (U i) ≤ A.sectionsSubmodule (U i)) : A = B := by
-  let j := Subobject.ofLE A B hAB
-  have : IsIso ((toModules X).map j) :=
-    Scheme.Modules.Hom.isIso_of_bijective_app _ hU hcover fun i ↦ by
-      refine ⟨Scheme.Modules.Hom.app_injective_of_mono _ _, fun s ↦ ?_⟩
-      obtain ⟨a, ha⟩ := Subobject.mem_sectionsSubmodule_iff.1
+/-- **Coherent subsheaves compare by their sections over an affine open cover**: `A ≤ B` exactly
+when the sections of `A` over each member of the cover are sections of `B`. -/
+theorem _root_.CategoryTheory.Subobject.le_iff_forall_sectionsSubmodule_le {ι : Type*}
+    {U : ι → X.Opens} (hU : ∀ i, IsAffineOpen (U i)) (hcover : ⨆ i, U i = ⊤) {A B : Subobject F} :
+    A ≤ B ↔ ∀ i, A.sectionsSubmodule (U i) ≤ B.sectionsSubmodule (U i) := by
+  refine ⟨fun h i ↦ Subobject.sectionsSubmodule_mono h (U i), fun h ↦ ?_⟩
+  obtain ⟨l, hl⟩ := Scheme.Modules.exists_comp_eq_of_forall_range_app_subset
+    ((toModules X).map B.arrow) ((toModules X).map A.arrow) hU hcover fun i ↦ by
+      rintro _ ⟨s, rfl⟩
+      exact Subobject.mem_sectionsSubmodule_iff.1
         (h i (Subobject.mem_sectionsSubmodule_iff.2 ⟨s, rfl⟩))
-      refine ⟨a, ((toModules X).map B.arrow).app_injective_of_mono _ ?_⟩
-      rw [← ha, ← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, ← Functor.map_comp,
-        Subobject.ofLE_arrow]
-  have : IsIso j := isIso_of_reflects_iso j (toModules X)
-  exact le_antisymm hAB (Subobject.le_of_comm (inv j) (by simp [j]))
+  exact Subobject.le_of_comm ((toModules X).preimage l) ((toModules X).map_injective (by simp [hl]))
 
 /-- **Coherent sheaves on a Noetherian scheme are Noetherian objects**: every ascending chain of
 coherent subsheaves of a coherent sheaf is eventually constant. -/
@@ -119,13 +112,10 @@ instance isNoetherianObject [CompactSpace X] (F : FinitelyPresentedSheaf X) :
     infer_instance
   let f (A : Subobject F) (U : s) : (Submodule Γ(X, U.val) Γ((toModules X).obj F, U.val))ᵒᵈ :=
     OrderDual.toDual (A.sectionsSubmodule U.val)
-  have hf : StrictAnti f := fun A B hAB ↦ by
-    refine lt_of_le_not_ge
-      (fun U ↦ OrderDual.toDual_le_toDual.2 (Subobject.sectionsSubmodule_mono hAB.le _))
-      fun h ↦ hAB.ne ?_
-    exact eq_of_le_of_forall_sectionsSubmodule_le (U := fun U : s ↦ U.val.val)
-      (fun U ↦ U.val.property) (by rw [hcover, iSup_subtype]) hAB.le
-      fun U ↦ OrderDual.toDual_le_toDual.1 (h U)
+  have hle {A B : Subobject F} : A ≤ B ↔ f B ≤ f A :=
+    Subobject.le_iff_forall_sectionsSubmodule_le (U := fun U : s ↦ U.val.val)
+      (fun U ↦ U.val.property) (by rw [hcover, iSup_subtype])
+  have hf : StrictAnti f := fun _ _ hAB ↦ lt_of_le_not_ge (hle.1 hAB.le) (hAB.not_ge ∘ hle.2)
   exact ⟨hf.wellFoundedGT⟩
 
 end TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
