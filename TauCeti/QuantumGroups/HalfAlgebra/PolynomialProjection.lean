@@ -32,7 +32,7 @@ integral domain the condition is that the norms are not zero.
   the `χᵢᵢ`-derivative of polynomials, `Polynomial.qDerivative`.
 * `TauCeti.freePairing_ι_pow_left`: the pairing with `θᵢ^n` in terms of `freeToPolynomial`, without
   a condition on the norms.
-* `TauCeti.halfPairing_generator_pow`: the pairing with `θᵢ^n` in terms of `halfToPolynomial`.
+* `TauCeti.halfPairing_generator_pow_left`: the pairing with `θᵢ^n` in terms of `halfToPolynomial`.
 * `TauCeti.halfToPolynomial_aeval`: `halfToPolynomial` is a left inverse of the evaluation of
   polynomials at `θᵢ`.
 
@@ -126,7 +126,7 @@ theorem halfToPolynomial_generator_of_ne {j : I} (hj : j ≠ i) :
 
 /-- The pairing with `θᵢ^n` is the norm of `θᵢ^n` times the coefficient of `X^n` in the image under
 `halfToPolynomial`. -/
-theorem halfPairing_generator_pow (n : ℕ) (x : Half χ hχ) :
+theorem halfPairing_generator_pow_left (n : ℕ) (x : Half χ hχ) :
     halfPairing χ hχ (halfGenerator χ hχ i ^ n) x =
       freePairing χ (ι R i ^ n) (ι R i ^ n) * (halfToPolynomial χ hχ i h x).coeff n := by
   obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
