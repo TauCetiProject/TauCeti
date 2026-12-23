@@ -9,7 +9,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.Convergence
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.ImagePlane
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Map
-import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Topology.VectorBundle.GrassmannBundle.LinearEquiv
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -20,7 +20,7 @@ Let `E → B` and `E' → B'` be real vector bundles whose fibres are real inner
 `f : B → B'` be covered by continuous linear maps `A_x : E_x →L[ℝ] E'_{f x}`. For a `C¹` map between
 Riemannian manifolds, `A_x` is the differential `df_x`; that case is
 `TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Pushforward.Manifold`. The **push-forward** of a
-`k`-varifold `V` on `G_k(E)` is the `k`-varifold on `G_k(E')` with
+measure `V` on `G_k(E)`, for instance a `k`-varifold, is the measure on `G_k(E')` with
 
 `f_# V (s) = ∫ 1_s(f x, A_x S) J_S A_x dV(x, S)`,
 
@@ -29,11 +29,13 @@ Where `J_S A_x = 0` the image `A_x S` is not a `k`-plane and the integrand is ta
 is not the image of the measure `V` under a map of planes: the Jacobian accounts for the change of
 `k`-dimensional volume.
 
-The definition makes sense for all `f` and `A`, and most identities hold when `f` is continuous and
-`A` is continuous in the coordinates of the bundles. That `f` is proper on the support of `V` is
-needed for `f_# V` to be finite on compact sets. It is stated as: for every compact `K ⊆ B'`, the
-set `f⁻¹ K ∩ spt ‖V‖` is compact. The ranks of the bundles are arbitrary; if the rank of `E'` is
-less than `k`, then `G_k(E')` is empty and `f_# V = 0`.
+The definition makes sense for all `f` and `A`. Most identities hold when both bundles have
+continuous fibre norms (`TauCeti.ContinuousFiberNorm`), `f` is continuous and `A` is continuous in
+the coordinates of the bundles. Even then the push-forward of a varifold need not be a varifold,
+since it need not be finite on compact sets. It is one when `f` is proper on the support of `V`,
+which is stated as: for every compact `K ⊆ B'`, the set `f⁻¹ K ∩ spt ‖V‖` is compact.
+The ranks of the bundles are arbitrary; if the rank of `E'` is less than `k`, then `G_k(E')` is
+empty and `f_# V = 0`.
 
 ## Main declarations
 
@@ -92,10 +94,10 @@ variable {B B' B'' F F' F'' : Type*} {E : B → Type*} {E' : B' → Type*} {E'' 
 /-! ### The push-forward -/
 
 variable (F' f A) in
-/-- The **push-forward** `f_# V` of a `k`-varifold `V` on `G_k(E)` along a map `f : B → B'` covered
-by continuous linear maps `A_x : E_x →L[ℝ] E'_{f x}`: the image of `J_S A_x dV(x, S)` under
-`(x, S) ↦ (f x, A_x S)`, where `J_S A_x` is the Jacobian of `A_x` along `S`. The planes with
-`J_S A_x = 0`, for which `A_x S` is not a `k`-plane, do not contribute. -/
+/-- The **push-forward** `f_# V` of a measure `V` on `G_k(E)`, for instance a `k`-varifold, along a
+map `f : B → B'` covered by continuous linear maps `A_x : E_x →L[ℝ] E'_{f x}`: the image of
+`J_S A_x dV(x, S)` under `(x, S) ↦ (f x, A_x S)`, where `J_S A_x` is the Jacobian of `A_x`
+along `S`. The planes with `J_S A_x = 0`, for which `A_x S` is not a `k`-plane, do not contribute. -/
 def pushforward (V : Measure (grassmannBundle F E k)) : Measure (grassmannBundle F' E' k) :=
   ((V.withDensity fun p ↦ ENNReal.ofReal (jacobian f A p)).comap
     (Subtype.val : {p : grassmannBundle F E k // jacobian f A p ≠ 0} → grassmannBundle F E k)).map
@@ -320,6 +322,7 @@ theorem weight_pushforward_apply_le [HereditarilyLindelofSpace B] {s : Set B'}
   exact ENNReal.ofReal_le_ofReal ((jacobian_le_norm_pow _ _ _).trans
     (pow_le_pow_left₀ (norm_nonneg _) (hC _ hp hps) k))
 
+omit [MeasurableSpace B] [BorelSpace B] in
 /-- **Restriction**: `(f_# V)⌞s = f_# (V⌞f⁻¹ s)`. -/
 theorem pushforward_restrict {s : Set B'} (hs : MeasurableSet s) :
     pushforward F' f A (V.restrict (proj ⁻¹' (f ⁻¹' s))) =
@@ -327,7 +330,7 @@ theorem pushforward_restrict {s : Set B'} (hs : MeasurableSet s) :
   refine Measure.ext fun t ht ↦ ?_
   have hs' := measurable_proj (F := F') (E := E') (k := k) hs
   rw [Measure.restrict_apply ht, pushforward_apply hf hA ht, pushforward_apply hf hA (ht.inter hs'),
-    Measure.restrict_restrict' (measurable_proj (hf.measurable hs))]
+    Measure.restrict_restrict' ((hf.comp continuous_proj).measurable hs)]
   congr 2
   ext p
   simp
@@ -337,48 +340,39 @@ theorem pushforward_restrict {s : Set B'} (hs : MeasurableSet s) :
 /-- If `f` is proper on the support of `V`, the support of `f_# V` is contained in the image of the
 support of `V`. -/
 theorem support_weight_pushforward_subset [HereditarilyLindelofSpace B] [T2Space B']
-    [LocallyCompactSpace B']
+    [CompactlyCoherentSpace B']
     (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support)) :
     (weight (pushforward F' f A V)).support ⊆ f '' (weight V).support := by
-  intro y hy
-  by_contra hne
-  obtain ⟨K, hK, hyK⟩ := exists_compact_mem_nhds y
-  have hC : IsCompact (f '' (f ⁻¹' K ∩ (weight V).support)) := (hprop K hK).image hf
-  have hU : IsOpen (interior K \ f '' (f ⁻¹' K ∩ (weight V).support)) :=
-    isOpen_interior.sdiff hC.isClosed
-  have hyU : y ∈ interior K \ f '' (f ⁻¹' K ∩ (weight V).support) :=
-    ⟨mem_interior_iff_mem_nhds.2 hyK, fun ⟨x, hx, hxy⟩ ↦ hne ⟨x, hx.2, hxy⟩⟩
-  refine (Measure.notMem_support_iff_exists.2 ⟨_, hU.mem_nhds hyU, ?_⟩) hy
-  rw [weight_pushforward_apply hf hA hU.measurableSet]
-  refine setLIntegral_measure_zero _ _ (measure_eq_zero_iff_ae_notMem.2 ?_)
-  filter_upwards [ae_mem_support_weight (V := V)] with p hp hpU
-  exact hpU.2 ⟨proj p, ⟨mem_preimage.2 (interior_subset hpU.1), hp⟩, rfl⟩
+  have hcl : IsClosed (f '' (weight V).support) :=
+    (CompactlyGeneratedSpace.isClosed_iff_of_t2 _).2 fun K hK ↦ by
+      rw [← image_inter_preimage, inter_comm]
+      exact ((hprop K hK).image hf).isClosed
+  have hac : weight (pushforward F' f A V) ≪ (weight V).map f := by
+    rw [weight_pushforward hf hA, weight_def, Measure.map_map hf.measurable measurable_proj]
+    exact (withDensity_absolutelyContinuous _ _).map (hf.comp continuous_proj).measurable
+  refine hac.support_mono.trans ?_
+  rw [Measure.support_map_eq_closure_image _ Measure.support_mem_ae hf, hcl.closure_eq]
 
 /-- If `A_x` is injective on `S` for almost every plane `(x, S)`, as it is for an immersion, then
 the image of the support of `V` lies in the support of `f_# V`. -/
 theorem image_support_subset_support_weight_pushforward
     (hinj : ∀ᵐ p ∂V, InjOn (A p.val.proj) (p.val.snd.range : Set (E p.val.proj))) :
     f '' (weight V).support ⊆ (weight (pushforward F' f A V)).support := by
+  have hac : weight V ≪ (V.withDensity fun p ↦ ENNReal.ofReal (jacobian f A p)).map proj := by
+    refine (withDensity_absolutelyContinuous'
+      (measurable_ofReal_jacobian hf hA).aemeasurable ?_).map measurable_proj
+    filter_upwards [hinj] with p hp
+    exact (ENNReal.ofReal_pos.2 ((jacobian_nonneg f A p).lt_of_ne' (jacobian_ne_zero_iff.2 hp))).ne'
+  rw [weight_pushforward hf hA, ← Measure.map_map hf.measurable measurable_proj]
   rintro _ ⟨x, hx, rfl⟩
-  by_contra hne
-  obtain ⟨U, hU, hU0⟩ := Measure.notMem_support_iff_exists.1 hne
-  obtain ⟨O, hOU, hO, hxO⟩ := mem_nhds_iff.1 hU
-  have hO0 := measure_mono_null hOU hU0
-  rw [weight_pushforward_apply hf hA hO.measurableSet] at hO0
-  replace hO0 := (setLIntegral_eq_zero_iff (measurable_proj (hf.measurable hO.measurableSet))
-    (measurable_ofReal_jacobian hf hA)).1 hO0
-  refine (Measure.notMem_support_iff_exists.2 ⟨_, (hO.preimage hf).mem_nhds hxO, ?_⟩) hx
-  rw [weight_apply (hO.preimage hf).measurableSet]
-  refine measure_eq_zero_iff_ae_notMem.2 ?_
-  filter_upwards [hO0, hinj] with p hp hpinj hpO
-  exact (ENNReal.ofReal_pos.2 ((jacobian_nonneg f A p).lt_of_ne'
-    (jacobian_ne_zero_iff.2 hpinj))).ne' (hp hpO)
+  exact Measure.mem_support_map_of_continuousAt hf.measurable.aemeasurable hf.continuousAt
+    (hac.support_mono hx)
 
 /-- If `f` is proper on the support of `V` and `A_x` is injective on `S` for almost every plane
 `(x, S)`, as it is for an immersion, then the support of `f_# V` is the image of the support of
 `V`. -/
 theorem support_weight_pushforward_eq [HereditarilyLindelofSpace B] [T2Space B']
-    [LocallyCompactSpace B']
+    [CompactlyCoherentSpace B']
     (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support))
     (hinj : ∀ᵐ p ∂V, InjOn (A p.val.proj) (p.val.snd.range : Set (E p.val.proj))) :
     (weight (pushforward F' f A V)).support = f '' (weight V).support :=
@@ -435,13 +429,13 @@ private theorem continuous_jacobian_mul_comp_imagePlane {φ : grassmannBundle F'
   · refine ContinuousOn.continuousAt (s := {p | jacobian f A p ≠ 0}) ?_ (hU.mem_nhds hp)
     refine continuousOn_iff_continuous_domRestrict.2 (((hJ.comp continuous_subtypeVal).smul
       (hφ.comp (continuous_imagePlane hf hA))).congr fun p ↦ ?_)
-    simpa using fun h ↦ absurd h p.property
+    rw [Set.domRestrict_apply, dite_eq_left p.property, Function.comp_apply, Function.comp_apply]
 
 /-- **Continuity of the push-forward under varifold convergence.** Let `V_n → V` be varifolds whose
 supports all lie in a set `C` on which `f` is proper: the points of `C` that `f` sends into a
 compact set form a compact set. Then `f_# V_n → f_# V`. -/
 theorem varifoldTendsto_pushforward [FiniteDimensional ℝ F] [T2Space B]
-    [SecondCountableTopology B] [LocallyCompactSpace B] [MeasurableSpace B] [BorelSpace B]
+    [HereditarilyLindelofSpace B] [LocallyCompactSpace B] [MeasurableSpace B] [BorelSpace B]
     {V : ℕ → Measure (grassmannBundle F E k)} {V₀ : Measure (grassmannBundle F E k)}
     (h : VarifoldTendsto V V₀) {C : Set B}
     (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ C))
@@ -467,7 +461,7 @@ theorem varifoldTendsto_pushforward [FiniteDimensional ℝ F] [T2Space B]
     refine (integral_pushforward hf hA (φ := φ) φ.continuous.aestronglyMeasurable).trans
       (integral_congr_ae ?_)
     filter_upwards [ae_mem_support_weight (V := U)] with p hp
-    change _ = χ p * _
+    simp only [T, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk]
     by_cases hpK : f (proj p) ∈ K
     · rw [hχ ⟨hpK, hU hp⟩, Pi.one_apply, one_mul]
     · split_ifs with hJ

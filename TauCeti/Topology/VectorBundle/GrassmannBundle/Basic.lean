@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Hom
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Topology.FiberBundle.Proper
 
 /-!
@@ -271,6 +272,17 @@ theorem coe_grassmannBundle_apply_snd (p : TauCeti.grassmannBundle F E k) :
     ((e.grassmannBundle c b k p).2 : V →L[ℝ] V) =
       (e.orthonormalFrameAt c b p.val.proj).symm.conjStarAlgEquiv p.val.snd :=
   (rfl)
+
+/-- The frame `e.orthonormalFrameAt c b` carries the plane read in the Grassmann bundle chart back
+to the plane. -/
+theorem range_orthonormalFrameAt_comp_grassmannBundle (p : TauCeti.grassmannBundle F E k) :
+    (((e.orthonormalFrameAt c b p.val.proj).toContinuousLinearEquiv : V →L[ℝ] E p.val.proj) ∘L
+      ((e.grassmannBundle c b k p).2 : V →L[ℝ] V)).range = p.val.snd.range := by
+  rw [coe_grassmannBundle_apply_snd, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
+    LinearIsometryEquiv.range_conjStarAlgEquiv, ← Submodule.map_comp]
+  convert Submodule.map_id _
+  ext v
+  simp
 
 /-- The inverse Grassmann bundle chart conjugates a model projection by the frame
 `e.orthonormalFrameAt c b`. -/

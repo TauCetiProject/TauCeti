@@ -12,9 +12,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 /-!
 # Push-forward of varifolds between Riemannian manifolds
 
-Let `f : M → M'` be a `C¹` map between Riemannian manifolds. A `k`-varifold on `M` is a measure on
-the Grassmann bundle `G_k(M) = grassmannBundle E (TangentSpace I) k` of `k`-planes of the tangent
-spaces. Its **push-forward** is the `k`-varifold on `M'` with
+Let `f : M → M'` be a `C¹` map between Riemannian manifolds. A `k`-varifold on `M` is a measure,
+finite on compact sets, on the Grassmann bundle `G_k(M) = grassmannBundle E (TangentSpace I) k` of
+`k`-planes of the tangent spaces. The **push-forward** of a measure `V` on `G_k(M)` is the
+measure on `G_k(M')` with
 
 `f_# V (s) = ∫ 1_s(f x, df_x S) J_S f(x) dV(x, S)`,
 
@@ -27,8 +28,9 @@ coordinates of the tangent bundles, and the chain rule for `mfderiv` gives funct
 The metrics need only be continuous, the manifolds may have boundary or corners, and their
 dimensions are arbitrary. A varifold on an open subset `U` of `M` is a varifold on the manifold `U`.
 That `f` is proper on the support of `V` is stated as: for every compact `K ⊆ M'`, the set
-`f⁻¹ K ∩ spt ‖V‖` is compact. It is needed for `f_# V` to be finite on compact sets and for its
-support, but not for the integral formulas or functoriality.
+`f⁻¹ K ∩ spt ‖V‖` is compact. Under this hypothesis the push-forward of a varifold is a varifold;
+without it `f_# V` need not be finite on compact sets. It is also used for the support of `f_# V`,
+but not for the integral formulas or functoriality.
 
 ## Main declarations
 
@@ -86,7 +88,8 @@ variable {E E' E'' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
 /-! ### The push-forward -/
 
 variable (I I' f) in
-/-- The **push-forward** `f_# V` of a `k`-varifold `V` on a Riemannian manifold `M` along a map
+/-- The **push-forward** `f_# V` of a measure `V` on the Grassmann bundle `G_k(M)` of a Riemannian
+manifold `M`, for instance a `k`-varifold, along a map
 `f : M → M'` of Riemannian manifolds: the image of `J_S f(x) dV(x, S)` under
 `(x, S) ↦ (f x, df_x S)`. It is the push-forward of varifolds on Grassmann bundles for the bundle
 map given by the differentials of `f`, and is intended for `C¹` maps. -/
@@ -95,6 +98,7 @@ abbrev mpushforward (V : Measure (grassmannBundle E (TangentSpace I : M → Type
   pushforward E' f (mfderiv I I' f) V
 
 /-- **The identity**: `id_# V = V`. -/
+@[simp]
 theorem mpushforward_id (V : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)) :
     mpushforward I I id V = V := by
   have h : mfderiv I I (id : M → M) = fun x ↦ ContinuousLinearMap.id ℝ (TangentSpace I x) :=
@@ -160,13 +164,14 @@ theorem mpushforward_of_isometry (h : ∀ x, Isometry (mfderiv I I' f x)) :
 /-- **Continuity of the push-forward under varifold convergence.** Let `V_n → V` be varifolds on `M`
 whose supports all lie in a set `C` on which `f` is proper: the points of `C` that `f` sends into a
 compact set form a compact set. Then `f_# V_n → f_# V`. -/
-theorem varifoldTendsto_mpushforward [T2Space M] [SecondCountableTopology M] [LocallyCompactSpace M]
+theorem varifoldTendsto_mpushforward [T2Space M] [HereditarilyLindelofSpace M]
     [MeasurableSpace M] [BorelSpace M]
     {V : ℕ → Measure (grassmannBundle E (TangentSpace I : M → Type _) k)}
     {V₀ : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)} (h : VarifoldTendsto V V₀)
     {C : Set M} (hprop : ∀ K : Set M', IsCompact K → IsCompact (f ⁻¹' K ∩ C))
     (hV : ∀ n, (weight (V n)).support ⊆ C) (hV₀ : (weight V₀).support ⊆ C) :
     VarifoldTendsto (fun n ↦ mpushforward I I' f (V n)) (mpushforward I I' f V₀) :=
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
   varifoldTendsto_pushforward (A := mfderiv I I' f) hf.continuous
     (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) h hprop hV hV₀
 
@@ -203,20 +208,23 @@ theorem weight_mpushforward_apply_le [HereditarilyLindelofSpace M] {s : Set M'}
 /-- If `f` is proper on the support of `V`, the support of `f_# V` is contained in the image of the
 support of `V`. -/
 theorem support_weight_mpushforward_subset [HereditarilyLindelofSpace M] [T2Space M']
-    [LocallyCompactSpace M']
     (hprop : ∀ K : Set M', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support)) :
     (weight (mpushforward I I' f V)).support ⊆ f '' (weight V).support :=
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M') I'
   support_weight_pushforward_subset (A := mfderiv I I' f) hf.continuous
     (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) hprop
 
-/-- If `f` is an immersion that is proper on the support of `V`, the support of `f_# V` is the image
-of the support of `V`. -/
+/-- If `f` is proper on the support of `V` and `df_x` is injective on `S` for almost every plane
+`(x, S)`, as it is for an immersion, then the support of `f_# V` is the image of the support of
+`V`. -/
 theorem support_weight_mpushforward_eq [HereditarilyLindelofSpace M] [T2Space M']
-    [LocallyCompactSpace M'] (himm : ∀ x, Injective (mfderiv I I' f x))
-    (hprop : ∀ K : Set M', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support)) :
+    (hprop : ∀ K : Set M', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support))
+    (hinj : ∀ᵐ p ∂V, InjOn (mfderiv I I' f p.val.proj)
+      (p.val.snd.range : Set (TangentSpace I p.val.proj))) :
     (weight (mpushforward I I' f V)).support = f '' (weight V).support :=
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M') I'
   support_weight_pushforward_eq (A := mfderiv I I' f) hf.continuous
-    (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) hprop (.of_forall fun _ ↦ (himm _).injOn)
+    (fun x ↦ (hf x).continuousAt_inCoordinates_mfderiv) hprop hinj
 
 omit [MeasurableSpace M'] [BorelSpace M'] in
 /-- **The push-forward is a varifold**: if `f` is proper on the support of `V`, that is, the points

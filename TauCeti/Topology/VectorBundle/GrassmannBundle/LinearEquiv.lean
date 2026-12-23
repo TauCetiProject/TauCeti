@@ -29,7 +29,8 @@ and for fibrewise linear isometries it is the conjugation map `TauCeti.grassmann
 
 It is the image plane of `TauCeti.grassmannBundle.imagePlane`, which is defined at every plane
 because the `L_x` are injective (`TauCeti.grassmannBundle.mapLinearEquiv_eq_imagePlane`). So when
-`f` is continuous and `L` is continuous in the coordinates of the bundles, the map is continuous
+both bundles have continuous fibre norms (`TauCeti.ContinuousFiberNorm`), `f` is continuous and `L`
+is continuous in the coordinates of the bundles, the map is continuous
 (`TauCeti.grassmannBundle.continuous_mapLinearEquiv`). Over a fixed base, `L` and the fibrewise
 inverses `L_x⁻¹` therefore give a homeomorphism `G_k(E) ≃ₜ G_k(E')`
 (`TauCeti.grassmannBundle.mapLinearEquivHomeomorph`). For two fibre metrics on one bundle, with

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Pushforward
 
-import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Examples of push-forwards of varifolds
@@ -80,13 +80,11 @@ def intervalVarifold : Measure ((⊤ : Opens ℝ) × grassmannian ℝ ℝ 1) :=
 
 /-- The line is the only `1`-plane of the line. -/
 theorem eq_line (P : grassmannian ℝ ℝ 1) : P = line := by
-  have h (Q : grassmannian ℝ ℝ 1) : (Q : ℝ →L[ℝ] ℝ) = ContinuousLinearMap.id ℝ ℝ := by
-    obtain ⟨_, hQ⟩ := grassmannian.eq_starProjection_range Q.property
-    have hr : (Q : ℝ →L[ℝ] ℝ).range = ⊤ := Submodule.eq_top_of_finrank_eq
-      ((grassmannian.finrank_range Q.property).trans (Module.finrank_self ℝ).symm)
-    rw [hQ]
-    exact ContinuousLinearMap.ext fun x ↦ Submodule.starProjection_eq_self_iff.2 (hr ▸ trivial)
-  exact Subtype.ext ((h P).trans (h line).symm)
+  have h := grassmannian_finrank (𝕜 := ℝ) (E := ℝ)
+  rw [Module.finrank_self] at h
+  have : Subsingleton (grassmannian ℝ ℝ 1) :=
+    Set.subsingleton_coe _ |>.2 (h ▸ Set.subsingleton_singleton)
+  exact Subsingleton.elim _ _
 
 /-- The section `t ↦ (t, line)` is measurable. -/
 theorem measurable_mk_line : Measurable fun t : ℝ ↦ ((⟨t, Opens.mem_top t⟩, line) :
@@ -100,20 +98,6 @@ theorem map_weight_eq (V : Measure ((⊤ : Opens ℝ) × grassmannian ℝ ℝ 1)
   rw [weight_def, Measure.map_map measurable_mk_line hw]
   refine (congrArg (V.map ·) (funext fun p ↦ ?_)).trans Measure.map_id
   exact Prod.ext rfl (eq_line p.2).symm
-
-/-- On a set `s` where `t ↦ t ^ 2` is injective, the integral of `|2 t|` over the points of `s` that
-the map sends into `A` is the length of the part of `A` in the image of `s`. -/
-private theorem setLIntegral_abs_two_mul {s A : Set ℝ} (hs : MeasurableSet s) (hA : MeasurableSet A)
-    (hinj : InjOn (fun t : ℝ ↦ t ^ 2) s) :
-    ∫⁻ t in s, ((fun t : ℝ ↦ t ^ 2) ⁻¹' A).indicator (fun t ↦ ENNReal.ofReal |2 * t|) t =
-      volume.restrict ((fun t : ℝ ↦ t ^ 2) '' s) A := by
-  have h := lintegral_image_eq_lintegral_abs_deriv_mul hs (f := fun t : ℝ ↦ t ^ 2)
-    (f' := fun t ↦ 2 * t) (fun t _ ↦ by simpa using (hasDerivAt_pow 2 t).hasDerivWithinAt) hinj
-    (A.indicator 1)
-  rw [lintegral_indicator_one hA] at h
-  rw [h]
-  refine lintegral_congr fun t ↦ ?_
-  by_cases ht : t ^ 2 ∈ A <;> simp [ht]
 
 /-- The weight of the push-forward of `[-1, 1]` under `t ↦ t ^ 2` is twice the length on
 `[0, 1]`. -/
@@ -141,22 +125,23 @@ theorem weight_pushforward_sq :
     exact ⟨sq_pos_of_neg ht.2, by nlinarith [ht.1, ht.2]⟩
   have hd : Disjoint (Ico (-1 : ℝ) 0) (Icc 0 1) :=
     Set.disjoint_left.2 fun t h h' ↦ h.2.not_ge h'.1
-  refine Measure.ext fun A hA ↦ ?_
-  have hA' : MeasurableSet ((fun t : ℝ ↦ t ^ 2) ⁻¹' A) := hf.continuous.measurable hA
-  have hS : MeasurableSet {p : (⊤ : Opens ℝ) × grassmannian ℝ ℝ 1 | (p.1 : ℝ) ^ 2 ∈ A} :=
-    (by fun_prop : Measurable fun p : (⊤ : Opens ℝ) × grassmannian ℝ ℝ 1 ↦ (p.1 : ℝ) ^ 2) hA
-  rw [weight_pushforward_apply hf.contDiffOn (fun _ _ ↦ Opens.mem_top _) hA, intervalVarifold,
-    setLIntegral_map hS hc.measurable.ennreal_ofReal measurable_mk_line, preimage_ofPred_eq]
-  simp only [hJ]
-  rw [← preimage_ofPred_eq (p := (· ∈ A)) (f := fun t : ℝ ↦ t ^ 2), ofPred_mem_eq,
-    ← lintegral_indicator hA', ← Ico_union_Icc_eq_Icc (b := (0 : ℝ)) (by norm_num) zero_le_one,
-    lintegral_union measurableSet_Icc hd]
-  refine (congrArg₂ (· + ·)
-    (setLIntegral_abs_two_mul measurableSet_Ico hA fun a ha b hb h ↦ ?_)
-    (setLIntegral_abs_two_mul measurableSet_Icc hA fun a ha b hb h ↦ ?_)).trans ?_
-  · nlinarith [ha.2, hb.2, sq_nonneg (a - b), show a ^ 2 = b ^ 2 from h]
-  · exact (sq_eq_sq₀ ha.1 hb.1).1 h
-  · rw [hneg, hpos, restrict_Ioc_eq_restrict_Icc, ← two_mul, smul_apply, smul_eq_mul]
+  -- On each part, the change of variables on the line computes the image of `|2 t| dt`.
+  have hsq {s : Set ℝ} (hs : MeasurableSet s) (hinj : InjOn (fun t : ℝ ↦ t ^ 2) s) :
+      ((volume.restrict s).withDensity fun t ↦ ENNReal.ofReal |2 * t|).map (fun t ↦ t ^ 2) =
+        volume.restrict ((fun t : ℝ ↦ t ^ 2) '' s) := by
+    simpa using TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul (f := 1) hs
+      (fun t _ ↦ (hasDerivAt_pow 2 t).hasDerivWithinAt) hinj
+  have hm : Measurable fun p : (⊤ : Opens ℝ) × grassmannian ℝ ℝ 1 ↦ (p.1 : ℝ) ^ 2 := by fun_prop
+  rw [weight_pushforward hf.contDiffOn (fun _ _ ↦ Opens.mem_top _), intervalVarifold,
+    ← Measure.map_withDensity_comp measurable_mk_line.aemeasurable
+      hc.measurable.ennreal_ofReal.aemeasurable, Measure.map_map hm measurable_mk_line]
+  simp only [Function.comp_def, hJ]
+  rw [← Ico_union_Icc_eq_Icc (b := (0 : ℝ)) (by norm_num) zero_le_one,
+    Measure.restrict_union hd measurableSet_Icc, withDensity_add_measure,
+    Measure.map_add _ _ (by fun_prop), hsq measurableSet_Ico fun a ha b hb h ↦ ?_,
+    hsq measurableSet_Icc fun a ha b hb h ↦ (sq_eq_sq₀ ha.1 hb.1).1 h, hneg, hpos,
+    restrict_Ioc_eq_restrict_Icc, two_smul]
+  nlinarith [ha.2, hb.2, sq_nonneg (a - b), show a ^ 2 = b ^ 2 from h]
 
 /-- **Multiplicity**: the push-forward of `[-1, 1]` under `t ↦ t ^ 2` is `[0, 1]` counted twice. -/
 theorem pushforward_sq :

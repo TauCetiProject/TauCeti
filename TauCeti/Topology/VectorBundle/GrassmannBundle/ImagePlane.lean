@@ -24,8 +24,9 @@ plane `S = range P`:
   plane** `(f x, P_{A_x S})` in `G_k(E')` (`TauCeti.grassmannBundle.imagePlane`).
 
 Both are functorial: `J_S (A' ∘ A) = J_{A S} A' · J_S A`, and the image plane under a composite is
-the image plane of the image plane. When `f` is continuous and `A` is continuous in the coordinates
-of the bundles, the Jacobian is a continuous function on `G_k(E)`, and the image plane is continuous
+the image plane of the image plane. When both bundles have continuous fibre norms
+(`TauCeti.ContinuousFiberNorm`), `f` is continuous and `A` is continuous in the coordinates of the
+bundles, the Jacobian is a continuous function on `G_k(E)`, and the image plane is continuous
 on the open set where the Jacobian does not vanish. Read in the Gram–Schmidt charts of `G_k(E)` and
 `G_k(E')` (`Bundle.Trivialization.grassmannBundle`), given by local orthonormal frames
 `σ_x : V ≃ₗᵢ[ℝ] E_x` and `σ'_y : V' ≃ₗᵢ[ℝ] E'_y`, they are the Jacobian and the image plane of the
@@ -36,6 +37,8 @@ operators `σ'_{f x}⁻¹ A_x σ_x : V → V'`, which depend continuously on `x`
 * `TauCeti.grassmannBundle.jacobian`: the Jacobian of the fibre maps along a plane.
 * `TauCeti.grassmannBundle.imagePlane`: the image plane of a plane on which the fibre map is
   injective.
+* `TauCeti.grassmannBundle.jacobian_fiberIncl`, `TauCeti.grassmannBundle.imagePlane_fiberIncl`: both
+  on the Grassmannian of one fibre.
 * `TauCeti.grassmannBundle.jacobian_comp`, `TauCeti.grassmannBundle.imagePlane_comp`: functoriality.
 * `TauCeti.grassmannBundle.continuous_jacobian`, `TauCeti.grassmannBundle.continuous_imagePlane`:
   continuity.
@@ -222,6 +225,34 @@ theorem imagePlane_comp (p : {p : grassmannBundle F E k // jacobian f A p ≠ 0}
 
 end Comp
 
+/-! ### Values on a fibre -/
+
+section Fiber
+
+variable [TopologicalSpace B] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+  [VectorBundle ℝ F E]
+
+omit [∀ b, FiniteDimensional ℝ (E' b)] in
+/-- On the fibre over `x`, the Jacobian along a plane is that of `A_x`. -/
+@[simp]
+theorem jacobian_fiberIncl (x : B) (P : Euclidean.grassmannian ℝ (E x) k) :
+    jacobian f A (fiberIncl F E k x P) = Euclidean.grassmannian.jacobian (A x) P :=
+  (rfl)
+
+/-- On the fibre over `x`, the image plane is the image plane under `A_x` in the fibre over
+`f x`. -/
+@[simp]
+theorem imagePlane_fiberIncl [TopologicalSpace B'] [TopologicalSpace (TotalSpace F' E')]
+    [FiberBundle F' E'] [VectorBundle ℝ F' E'] (x : B) (P : Euclidean.grassmannian ℝ (E x) k)
+    (h : jacobian f A (fiberIncl F E k x P) ≠ 0) :
+    imagePlane F' f A ⟨fiberIncl F E k x P, h⟩ =
+      fiberIncl F' E' k (f x) (Euclidean.grassmannian.imagePlane (E x) (E' (f x)) k
+        ⟨(A x, P), Euclidean.grassmannian.jacobian_ne_zero_iff.1
+          (jacobian_fiberIncl f A x P ▸ h)⟩) :=
+  (rfl)
+
+end Fiber
+
 end Map
 
 /-! ### Continuity -/
@@ -252,36 +283,17 @@ variable [FiniteDimensional ℝ F] [FiniteDimensional ℝ F'] {V V' : Type*}
   (c : Module.Basis ι ℝ F) (b : OrthonormalBasis ι ℝ V)
   (c' : Module.Basis ι' ℝ F') (b' : OrthonormalBasis ι' ℝ V')
 
-/-- The fibre maps `A_x`, read in the local orthonormal frames of `φ` and `φ'`: the operators
-`σ'_{f x}⁻¹ A_x σ_x : V → V'`. -/
-private def frameRead (A : ∀ x, E x →L[ℝ] E' (f x)) (x : B) : V →L[ℝ] V' :=
-  ((φ'.orthonormalFrameAt c' b' (f x)).symm.toContinuousLinearEquiv : E' (f x) →L[ℝ] V') ∘L
-    A x ∘L ((φ.orthonormalFrameAt c b x).toContinuousLinearEquiv : V →L[ℝ] E x)
-
-/-- The frame `σ_x` carries the plane read in the chart of `φ` back to the plane. -/
-private theorem range_orthonormalFrameAt_comp (p : grassmannBundle F E k) :
-    (((φ.orthonormalFrameAt c b p.val.proj).toContinuousLinearEquiv : V →L[ℝ] E p.val.proj) ∘L
-      ((φ.grassmannBundle c b k p).2 : V →L[ℝ] V)).range = p.val.snd.range := by
-  rw [Trivialization.coe_grassmannBundle_apply_snd]
-  ext y
-  simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
-  constructor
-  · rintro ⟨v, rfl⟩
-    exact ⟨φ.orthonormalFrameAt c b p.val.proj v, by simp⟩
-  · rintro ⟨v, rfl⟩
-    exact ⟨(φ.orthonormalFrameAt c b p.val.proj).symm v, by simp⟩
-
 omit [FiniteDimensional ℝ F'] [∀ b, FiniteDimensional ℝ (E' b)] [ContinuousFiberNorm F' E']
   [FiniteDimensional ℝ V'] in
 /-- **The Jacobian in the Gram–Schmidt charts** is that of the operators `σ'_{f x}⁻¹ A_x σ_x`. -/
-private theorem jacobian_eq_jacobian_frameRead (p : grassmannBundle F E k) :
-    jacobian f A p = Euclidean.grassmannian.jacobian (frameRead φ φ' c b c' b' A p.val.proj)
-      (φ.grassmannBundle c b k p).2 := by
-  rw [frameRead, Euclidean.grassmannian.jacobian_isometry_comp
+private theorem jacobian_eq_jacobian_inOrthonormalFrames (p : grassmannBundle F E k) :
+    jacobian f A p = Euclidean.grassmannian.jacobian
+      (φ.inOrthonormalFrames φ' c b c' b' (A p.val.proj)) (φ.grassmannBundle c b k p).2 := by
+  rw [Trivialization.inOrthonormalFrames_def, Euclidean.grassmannian.jacobian_isometry_comp
       (φ'.orthonormalFrameAt c' b' (f p.val.proj)).symm.isometry,
     Euclidean.grassmannian.jacobian_comp (A p.val.proj) _
       (Q := ⟨p.val.snd, mem_grassmannBundle.1 p.property⟩)
-      (range_orthonormalFrameAt_comp φ c b p).symm,
+      (φ.range_orthonormalFrameAt_comp_grassmannBundle c b p).symm,
     Euclidean.grassmannian.jacobian_eq_one_of_isometry (L := ((φ.orthonormalFrameAt c b
       p.val.proj).toContinuousLinearEquiv : V →L[ℝ] E p.val.proj))
       (φ.orthonormalFrameAt c b p.val.proj).isometry, mul_one, jacobian_def]
@@ -292,9 +304,9 @@ private theorem grassmannBundle_imagePlane
     (p : {p : grassmannBundle F E k // jacobian f A p ≠ 0}) (hp : f (proj p.val) ∈ φ'.baseSet) :
     φ'.grassmannBundle c' b' k (imagePlane F' f A p) =
       (f p.val.val.proj, Euclidean.grassmannian.imagePlane V V' k
-        ⟨(frameRead φ φ' c b c' b' A p.val.val.proj, (φ.grassmannBundle c b k p.val).2),
+        ⟨(φ.inOrthonormalFrames φ' c b c' b' (A p.val.val.proj), (φ.grassmannBundle c b k p.val).2),
           Euclidean.grassmannian.jacobian_ne_zero_iff.1
-            (jacobian_eq_jacobian_frameRead φ φ' c b c' b' p.val ▸ p.property)⟩) := by
+            (jacobian_eq_jacobian_inOrthonormalFrames φ φ' c b c' b' p.val ▸ p.property)⟩) := by
   refine Prod.ext ?_ (Euclidean.grassmannian.ext_range ?_)
   · rw [Trivialization.coe_fst' _
       (by rwa [Trivialization.grassmannBundle_baseSet, proj_imagePlane]),
@@ -305,11 +317,12 @@ private theorem grassmannBundle_imagePlane
       (σ'.toLinearEquiv : V' →ₗ[ℝ] E' (f p.val.val.proj)) =
         (A p.val.val.proj ∘L p.val.val.snd).range :=
     (LinearMap.range_comp _ _).symm.trans
-      ((range_orthonormalFrameAt_comp φ' c' b' (imagePlane F' f A p)).trans
+      ((φ'.range_orthonormalFrameAt_comp_grassmannBundle c' b' (imagePlane F' f A p)).trans
         (range_snd_imagePlane f A p))
   have h₂ : ((φ.grassmannBundle c b k p.val).2 : V →L[ℝ] V).range.map
       (σ.toLinearEquiv : V →ₗ[ℝ] E p.val.val.proj) = p.val.val.snd.range :=
-    (LinearMap.range_comp _ _).symm.trans (range_orthonormalFrameAt_comp φ c b p.val)
+    (LinearMap.range_comp _ _).symm.trans
+      (φ.range_orthonormalFrameAt_comp_grassmannBundle c b p.val)
   -- Apply the isometry `σ'_{f x}` to both planes: each becomes `A_x (range P)`.
   refine Submodule.map_injective_of_injective
     (f := (σ'.toLinearEquiv : V' →ₗ[ℝ] E' (f p.val.val.proj))) σ'.toLinearEquiv.injective
@@ -318,49 +331,25 @@ private theorem grassmannBundle_imagePlane
     LinearMap.range_comp, ← h₂, ← Submodule.map_comp, ← Submodule.map_comp]
   congr 1
   ext v
-  simp [frameRead, σ, σ']
-
-
-omit [FiniteDimensional ℝ F] [∀ b, FiniteDimensional ℝ (E b)] [∀ b, FiniteDimensional ℝ (E' b)]
-  [FiniteDimensional ℝ V'] in
-/-- The operators `σ'_{f x}⁻¹ A_x σ_x` depend continuously on `x` at `x₀` when `f` is continuous,
-`A` is continuous in coordinates at `x₀`, and `φ`, `φ'` are the preferred charts of `E`, `E'` at
-`x₀`, `f x₀`. -/
-private theorem continuousAt_frameRead (hf : Continuous f) {x₀ : B}
-    (hA : ContinuousAt (fun x ↦ inCoordinates F E F' E' x₀ x (f x₀) (f x) (A x)) x₀) :
-    ContinuousAt (frameRead (trivializationAt F E x₀) (trivializationAt F' E' (f x₀))
-      c b c' b' A) x₀ := by
-  let φ := trivializationAt F E x₀
-  let φ' := trivializationAt F' E' (f x₀)
-  have hx₀ : x₀ ∈ φ.baseSet := mem_baseSet_trivializationAt F E x₀
-  have hfx₀ : f x₀ ∈ φ'.baseSet := mem_baseSet_trivializationAt F' E' (f x₀)
-  have h₁ := (φ.continuousOn_continuousLinearMapAt_comp_orthonormalFrameAt c b φ).continuousAt
-    ((φ.open_baseSet.inter φ.open_baseSet).mem_nhds ⟨hx₀, hx₀⟩)
-  have h₂ := ((φ'.continuousOn_orthonormalFrameAt_symm_comp_symmL c' b' φ').continuousAt
-    ((φ'.open_baseSet.inter φ'.open_baseSet).mem_nhds ⟨hfx₀, hfx₀⟩)).comp (f := f)
-      hf.continuousAt
-  refine (h₂.clm_comp (hA.clm_comp h₁)).congr ?_
-  filter_upwards [φ.open_baseSet.mem_nhds hx₀,
-    hf.continuousAt.preimage_mem_nhds (φ'.open_baseSet.mem_nhds hfx₀)] with x hx hfx
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [frameRead, inCoordinates, coe_comp, Function.comp_apply]
-  rw [Trivialization.symmL_continuousLinearMapAt _ hx,
-    Trivialization.symmL_continuousLinearMapAt _ hfx]
+  simp [σ, σ']
 
 omit [∀ b, FiniteDimensional ℝ (E' b)] [FiniteDimensional ℝ V'] in
 /-- In the Gram–Schmidt charts at `p₀`, the operator `σ'_{f x}⁻¹ A_x σ_x` and the plane depend
 continuously on the point `(x, P)` of the Grassmann bundle. -/
-private theorem continuousAt_frameRead_prodMk (hf : Continuous f) (p₀ : grassmannBundle F E k)
+private theorem continuousAt_inOrthonormalFrames_prodMk (hf : Continuous f)
+    (p₀ : grassmannBundle F E k)
     (hA : ContinuousAt (fun x ↦ inCoordinates F E F' E' (proj p₀) x (f (proj p₀)) (f x) (A x))
       (proj p₀)) :
     ContinuousAt (fun p : grassmannBundle F E k ↦
-      (frameRead (trivializationAt F E (proj p₀)) (trivializationAt F' E' (f (proj p₀)))
-        c b c' b' A p.val.proj,
+      ((trivializationAt F E (proj p₀)).inOrthonormalFrames (trivializationAt F' E' (f (proj p₀)))
+        c b c' b' (A p.val.proj),
       ((trivializationAt F E (proj p₀)).grassmannBundle c b k p).2)) p₀ := by
   have hπ : Continuous fun p : grassmannBundle F E k ↦ p.val.proj :=
     continuous_proj.congr proj_apply
   let t := (trivializationAt F E (proj p₀)).grassmannBundle c b k
-  refine ((continuousAt_frameRead c b c' b' hf hA).comp_of_eq hπ.continuousAt
+  refine ((Trivialization.continuousAt_inOrthonormalFrames _ _ c b c' b' hf.continuousAt hA
+    (mem_baseSet_trivializationAt F E (proj p₀))
+    (mem_baseSet_trivializationAt F' E' (f (proj p₀)))).comp_of_eq hπ.continuousAt
     (proj_apply p₀).symm).prodMk (continuous_snd.continuousAt.comp (t.continuousAt
       (t.mem_source.2 ?_)))
   rw [Trivialization.grassmannBundle_baseSet]
@@ -368,8 +357,9 @@ private theorem continuousAt_frameRead_prodMk (hf : Continuous f) (p₀ : grassm
 
 end Charts
 
-/-- **The Jacobian along a plane is continuous** on the Grassmann bundle when `f` is continuous and
-the fibre maps `A_x` are continuous in the coordinates of the bundles near each point. -/
+/-- **The Jacobian along a plane is continuous** on the Grassmann bundle when both bundles have
+continuous fibre norms, `f` is continuous and the fibre maps `A_x` are continuous in the coordinates
+of the bundles near each point. -/
 theorem continuous_jacobian (hf : Continuous f)
     (hA : ∀ x₀, ContinuousAt (fun x ↦ inCoordinates F E F' E' x₀ x (f x₀) (f x) (A x)) x₀) :
     Continuous (jacobian f A : grassmannBundle F E k → ℝ) := by
@@ -380,19 +370,21 @@ theorem continuous_jacobian (hf : Continuous f)
   have : FiniteDimensional ℝ F' :=
     (VectorBundle.continuousLinearEquivAt ℝ F' E' (f (proj p₀))).finiteDimensional
   refine (Euclidean.grassmannian.continuous_jacobian.continuousAt.comp
-    (continuousAt_frameRead_prodMk (Module.finBasis ℝ F) (EuclideanSpace.basisFun _ ℝ)
+    (continuousAt_inOrthonormalFrames_prodMk (Module.finBasis ℝ F) (EuclideanSpace.basisFun _ ℝ)
       (Module.finBasis ℝ F') (EuclideanSpace.basisFun _ ℝ) hf p₀ (hA _))).congr
-    (.of_forall fun p ↦ (jacobian_eq_jacobian_frameRead _ _ _ _ _ _ p).symm)
+    (.of_forall fun p ↦ (jacobian_eq_jacobian_inOrthonormalFrames _ _ _ _ _ _ p).symm)
 
-/-- The points of the Grassmann bundle at which the Jacobian does not vanish form an open set. -/
+/-- The points of the Grassmann bundle at which the Jacobian does not vanish form an open set, when
+both bundles have continuous fibre norms, `f` is continuous and the fibre maps `A_x` are continuous
+in the coordinates of the bundles near each point. -/
 theorem isOpen_setOf_jacobian_ne_zero (hf : Continuous f)
     (hA : ∀ x₀, ContinuousAt (fun x ↦ inCoordinates F E F' E' x₀ x (f x₀) (f x) (A x)) x₀) :
     IsOpen {p : grassmannBundle F E k | jacobian f A p ≠ 0} :=
   isOpen_ne_fun (continuous_jacobian hf hA) continuous_const
 
 /-- **The image plane is continuous** on the part of the Grassmann bundle where the Jacobian does
-not vanish, when `f` is continuous and the fibre maps `A_x` are continuous in the coordinates of the
-bundles near each point. -/
+not vanish, when both bundles have continuous fibre norms, `f` is continuous and the fibre maps
+`A_x` are continuous in the coordinates of the bundles near each point. -/
 theorem continuous_imagePlane (hf : Continuous f)
     (hA : ∀ x₀, ContinuousAt (fun x ↦ inCoordinates F E F' E' x₀ x (f x₀) (f x) (A x)) x₀) :
     Continuous (imagePlane F' f A :
@@ -422,13 +414,13 @@ theorem continuous_imagePlane (hf : Continuous f)
   let D (p : {p : grassmannBundle F E k // jacobian f A p ≠ 0}) :
       (EuclideanSpace ℝ (Fin (finrank ℝ F)) →L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ F'))) ×
         Euclidean.grassmannian ℝ (EuclideanSpace ℝ (Fin (finrank ℝ F))) k :=
-    (frameRead φ φ' c b c' b' A p.val.val.proj, (φ.grassmannBundle c b k p.val).2)
+    (φ.inOrthonormalFrames φ' c b c' b' (A p.val.val.proj), (φ.grassmannBundle c b k p.val).2)
   have hD : ContinuousAt D p₀ :=
-    (continuousAt_frameRead_prodMk c b c' b' hf p₀.val (hA x₀)).comp
+    (continuousAt_inOrthonormalFrames_prodMk c b c' b' hf p₀.val (hA x₀)).comp
       continuous_subtypeVal.continuousAt
   have hinj p : InjOn (D p).1 ((D p).2.val.range : Set (EuclideanSpace ℝ (Fin (finrank ℝ F)))) :=
     Euclidean.grassmannian.jacobian_ne_zero_iff.1
-      (jacobian_eq_jacobian_frameRead φ φ' c b c' b' p.val ▸ p.property)
+      (jacobian_eq_jacobian_inOrthonormalFrames φ φ' c b c' b' p.val ▸ p.property)
   have himage : ContinuousAt (fun p ↦ Euclidean.grassmannian.imagePlane _ _ k ⟨D p, hinj p⟩) p₀ :=
     (Euclidean.grassmannian.imagePlane _ _ k).continuous.continuousAt.comp
       (hD.codRestrict (t := {x | InjOn x.1 (x.2.val.range : Set _)}) hinj)
