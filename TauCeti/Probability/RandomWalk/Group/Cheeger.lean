@@ -271,7 +271,7 @@ theorem abs_tsum_ringConvolution_mul_le_sqrt_sq_sub_expansionConst_sq_mul (h0 : 
   set Φ := expansionConst μ
   set N := l2Norm ⇑f ^ 2
   set Q := ∑' x, (μ ⋆ᵣ ⇑f) x * f x
-  have hf : Summable fun x ↦ f x ^ 2 := summable_sq_finsupp f
+  have hf : Summable fun x ↦ f x ^ 2 := f.summable_sq
   have hN0 : 0 ≤ N := sq_nonneg _
   -- the two quadratic forms `∑ₛ μ(s) ∑ₓ (f(sx) ∓ f(x))² = 2 (m ‖f‖₂² ∓ ⟨μ ⋆ᵣ f, f⟩)`
   obtain ⟨hu, hU⟩ := summable_mul_tsum_sq hμ.summable hf (w := fun s x ↦ f (s * x) - f x)
@@ -319,7 +319,7 @@ theorem walkSpectralRadius_le_sqrt_sq_sub_expansionConst_sq (h0 : ∀ g, 0 ≤ �
   walkSpectralRadius_le_of_forall_finsupp hμ.summable fun f ↦
     l2Norm_ringConvolution_le_of_forall_abs_tsum_mul_le hμ.summable hs
       (abs_tsum_ringConvolution_mul_le_sqrt_sq_sub_expansionConst_sq_mul h0 hμ)
-      (summable_sq_finsupp f)
+      f.summable_sq
 
 /-- **The spectral radius bounds expansion** (Lyons–Peres, proof of Theorem 6.7). For nonnegative
 symmetric `μ` with sum `m` on a group, `m - ρ(μ) ≤ Φ(μ)`. -/

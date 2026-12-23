@@ -570,8 +570,8 @@ private theorem two_mul_tsum_ringConvolution_mul_le (hμ : Summable μ) (hs : �
     {c : ℝ} (hc : ∀ φ : G →₀ ℝ, |∑' x, (μ ⋆ᵣ ⇑φ) x * φ x| ≤ c * l2Norm ⇑φ ^ 2)
     (a b : G →₀ ℝ) :
     2 * ∑' x, (μ ⋆ᵣ ⇑a) x * b x ≤ c * (l2Norm ⇑a ^ 2 + l2Norm ⇑b ^ 2) := by
-  have hpol := polarization_ringConvolution hμ hs (summable_sq_finsupp a) (summable_sq_finsupp b)
-  have hpar := parallelogram_law_with_l2Norm (summable_sq_finsupp a) (summable_sq_finsupp b)
+  have hpol := polarization_ringConvolution hμ hs a.summable_sq b.summable_sq
+  have hpar := parallelogram_law_with_l2Norm a.summable_sq b.summable_sq
   have h1 := (le_abs_self _).trans (hc (a + b))
   have h2 := (neg_le_abs _).trans (hc (a - b))
   rw [FunLike.coe_add] at h1

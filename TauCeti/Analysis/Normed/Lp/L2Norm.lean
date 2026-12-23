@@ -26,7 +26,7 @@ norm properties and the Cauchy–Schwarz inequality for the pairing `∑' x, f x
 * `TauCeti.l2Norm_neg`, `TauCeti.l2Norm_smul`: `‖-f‖₂ = ‖f‖₂` and `‖c • f‖₂ = |c| ‖f‖₂`.
 * `TauCeti.l2Norm_eq_zero_iff`, `TauCeti.l2Norm_pos_iff`: for square-summable `f`, `‖f‖₂ = 0`
   exactly when `f = 0`.
-* `TauCeti.summable_sq_finsupp`: a finitely supported `f` is square summable.
+* `Finsupp.summable_sq`: a finitely supported `f` is square summable.
 * `TauCeti.l2Norm_finsupp_pos`: a nonzero finitely supported `f` has `0 < ‖f‖₂`.
 * `TauCeti.summable_mul_of_summable_sq`: the pairing `∑' x, f x * h x` of square-summable
   functions is over a summable family.
@@ -107,13 +107,13 @@ theorem l2Norm_pos_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
   rw [(l2Norm_nonneg f).lt_iff_ne', Ne, l2Norm_eq_zero_iff hf]
 
 /-- A finitely supported real function is square summable. -/
-theorem summable_sq_finsupp (f : α →₀ ℝ) : Summable fun x ↦ f x ^ 2 :=
+theorem _root_.Finsupp.summable_sq (f : α →₀ ℝ) : Summable fun x ↦ f x ^ 2 :=
   summable_of_ne_finset_zero (s := f.support) fun _ hx ↦ by
     simp [Finsupp.notMem_support_iff.1 hx]
 
 /-- A nonzero finitely supported real function has positive `ℓ²` norm. -/
 theorem l2Norm_finsupp_pos {f : α →₀ ℝ} (hf : f ≠ 0) : 0 < l2Norm ⇑f :=
-  (l2Norm_pos_iff (summable_sq_finsupp f)).2 (FunLike.coe_zero_iff.not.2 hf)
+  (l2Norm_pos_iff f.summable_sq).2 (FunLike.coe_zero_iff.not.2 hf)
 
 /-- The pointwise product of two square-summable real functions is summable, since
 `|f x * h x| ≤ f x ^ 2 + h x ^ 2`. -/
