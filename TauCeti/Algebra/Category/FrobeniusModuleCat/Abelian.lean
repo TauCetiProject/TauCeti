@@ -132,12 +132,20 @@ theorem TauCeti.FrobeniusModuleCat.surjective_hom_f_of_epi
     {M N : FrobeniusModuleCat σ} (g : M ⟶ N) [Epi g] : Function.Surjective g.hom.f :=
   (ModuleCat.epi_iff_surjective _).mp ((FrobeniusModuleCat.forget σ).map_epi g)
 
+/-- A monomorphism is injective on the underlying module when scalar extension is left exact. -/
+theorem TauCeti.FrobeniusModuleCat.injective_hom_f_of_mono
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    {M N : FrobeniusModuleCat σ} (f : M ⟶ N) [Mono f] : Function.Injective f.hom.f :=
+  (ModuleCat.mono_iff_injective _).mp ((FrobeniusModuleCat.forget σ).map_mono f)
+
 /-- The first arrow is injective on the underlying modules. -/
 theorem CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_injective_f
     [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
     {S : ShortComplex (FrobeniusModuleCat σ)} (hS : S.ShortExact) :
     Function.Injective S.f.hom.f :=
-  (hS.map_of_exact (FrobeniusModuleCat.forget σ)).moduleCat_injective_f
+  by
+    have := hS.mono_f
+    exact FrobeniusModuleCat.injective_hom_f_of_mono S.f
 
 /-- The second arrow is surjective on the underlying modules. -/
 theorem CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_surjective_g

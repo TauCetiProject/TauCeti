@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Extension
-import TauCeti.LinearAlgebra.LinearMap.Ker
-import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.Algebra.Module.SnakeLemma
+public import TauCeti.Algebra.Module.SnakeLemma
 
 /-!
 # The six-term exact sequence of difference cohomology
@@ -47,18 +45,9 @@ namespace TauCeti.FrobeniusModuleCat
 
 variable {σ : R →+* R} {M N P : FrobeniusModuleCat σ}
 
-private theorem injective_restrictScalarsHom_iff (f : M ⟶ N) :
-    Function.Injective (restrictScalarsHom f).hom ↔ Function.Injective f.hom.f := by
-  rw [coe_restrictScalarsHom]
-
-private theorem surjective_restrictScalarsHom_iff (f : M ⟶ N) :
-    Function.Surjective (restrictScalarsHom f).hom ↔ Function.Surjective f.hom.f := by
-  rw [coe_restrictScalarsHom]
-
 /-- Injective maps induce injections on fixed vectors. -/
 theorem kerMap_injective (f : M ⟶ N) (hf : Function.Injective f.hom.f) :
     Function.Injective (kerMap f) := by
-  have hf := (injective_restrictScalarsHom_iff f).mpr hf
   rw [kerMap_def]
   exact LinearMap.injective_restrict (f := (restrictScalarsHom f).hom)
     (q := LinearMap.ker N.frobeniusSubOne) hf
@@ -67,7 +56,6 @@ theorem kerMap_injective (f : M ⟶ N) (hf : Function.Injective f.hom.f) :
 /-- Surjective maps induce surjections on coinvariants. -/
 theorem cokerMap_surjective (f : M ⟶ N) (hf : Function.Surjective f.hom.f) :
     Function.Surjective (cokerMap f) := by
-  have hf := (surjective_restrictScalarsHom_iff f).mpr hf
   rw [cokerMap_def]
   exact Submodule.mapQ_surjective _ _ (restrictScalarsHom f).hom
     (range_frobeniusSubOne_le_comap f) hf
@@ -79,7 +67,6 @@ include h in
 /-- Left exactness on fixed vectors needs only underlying left exactness. -/
 theorem exact_kerMap (hf : Function.Injective f.hom.f) :
     Function.Exact (kerMap f) (kerMap g) := by
-  have hf := (injective_restrictScalarsHom_iff f).mpr hf
   rw [kerMap_def, kerMap_def]
   exact h.restrict_ker hf (restrictScalarsHom_comp_frobeniusSubOne f)
     (restrictScalarsHom_comp_frobeniusSubOne g)
@@ -88,46 +75,62 @@ include h in
 /-- Right exactness on coinvariants needs only underlying right exactness. -/
 theorem exact_cokerMap (hg : Function.Surjective g.hom.f) :
     Function.Exact (cokerMap f) (cokerMap g) := by
-  have hg := (surjective_restrictScalarsHom_iff g).mpr hg
   rw [cokerMap_def, cokerMap_def]
   exact h.mapQ_range hg (restrictScalarsHom_comp_frobeniusSubOne f)
     (restrictScalarsHom_comp_frobeniusSubOne g)
+
+end TauCeti.FrobeniusModuleCat
+
+namespace CategoryTheory.ShortComplex.ShortExact
 
 noncomputable section
 
 section Endomorphism
 
 variable {σ : R →+* R} [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
-  {S : ShortComplex (FrobeniusModuleCat σ)} (hS : S.ShortExact)
+  {S : ShortComplex (FrobeniusModuleCat σ)}
 
-include hS in
 /-- The underlying sequence stays exact over the fixed ring. -/
-theorem _root_.CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_exact_restrictScalarsHom :
+theorem _root_.CategoryTheory.ShortComplex.Exact.frobeniusModuleCat_exact_restrictScalarsHom
+    (hS : S.Exact) :
     Function.Exact (restrictScalarsHom S.f).hom (restrictScalarsHom S.g).hom := by
   rw [coe_restrictScalarsHom, coe_restrictScalarsHom]
   have h := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-    (hS.map_of_exact (TauCeti.FrobeniusModuleCat.forget σ)).exact
+    (hS.map (TauCeti.FrobeniusModuleCat.forget σ))
   simp only [ShortComplex.map_f, ShortComplex.map_g, forget_map] at h
   exact h
+
+variable (hS : S.ShortExact)
 
 /-- The connecting map from fixed vectors of the quotient to coinvariants of the submodule. -/
 def frobeniusConnecting :
     LinearMap.ker S.X₃.frobeniusSubOne →ₗ[σ.eqLocus (RingHom.id R)]
       S.X₁.carrier ⧸ LinearMap.range S.X₁.frobeniusSubOne :=
-  hS.frobeniusModuleCat_exact_restrictScalarsHom.snakeδ
-    hS.frobeniusModuleCat_exact_restrictScalarsHom
-    ((surjective_restrictScalarsHom_iff S.g).mpr hS.frobeniusModuleCat_surjective_g)
-    ((injective_restrictScalarsHom_iff S.f).mpr hS.frobeniusModuleCat_injective_f)
+  hS.exact.frobeniusModuleCat_exact_restrictScalarsHom.snakeδ
+    hS.exact.frobeniusModuleCat_exact_restrictScalarsHom
+    hS.frobeniusModuleCat_surjective_g
+    hS.frobeniusModuleCat_injective_f
     (restrictScalarsHom_comp_frobeniusSubOne S.f) (restrictScalarsHom_comp_frobeniusSubOne S.g)
+
+/-- The connecting map is the snake map for the two underlying exact rows. -/
+theorem frobeniusConnecting_def :
+    frobeniusConnecting hS =
+      hS.exact.frobeniusModuleCat_exact_restrictScalarsHom.snakeδ
+        hS.exact.frobeniusModuleCat_exact_restrictScalarsHom
+        hS.frobeniusModuleCat_surjective_g
+        hS.frobeniusModuleCat_injective_f
+        (restrictScalarsHom_comp_frobeniusSubOne S.f)
+        (restrictScalarsHom_comp_frobeniusSubOne S.g) :=
+  (rfl)
 
 /-- Exactness at the fixed vectors of the quotient. -/
 theorem exact_kerMap_frobeniusConnecting :
     Function.Exact (kerMap S.g) (frobeniusConnecting hS) := by
   rw [kerMap_def]
-  exact hS.frobeniusModuleCat_exact_restrictScalarsHom.restrict_ker_snakeδ
-    hS.frobeniusModuleCat_exact_restrictScalarsHom
-    ((surjective_restrictScalarsHom_iff S.g).mpr hS.frobeniusModuleCat_surjective_g)
-    ((injective_restrictScalarsHom_iff S.f).mpr hS.frobeniusModuleCat_injective_f)
+  exact hS.exact.frobeniusModuleCat_exact_restrictScalarsHom.restrict_ker_snakeδ
+    hS.exact.frobeniusModuleCat_exact_restrictScalarsHom
+    hS.frobeniusModuleCat_surjective_g
+    hS.frobeniusModuleCat_injective_f
     (restrictScalarsHom_comp_frobeniusSubOne S.f)
     (restrictScalarsHom_comp_frobeniusSubOne S.g)
 
@@ -135,10 +138,10 @@ theorem exact_kerMap_frobeniusConnecting :
 theorem exact_frobeniusConnecting_cokerMap :
     Function.Exact (frobeniusConnecting hS) (cokerMap S.f) := by
   rw [cokerMap_def]
-  exact hS.frobeniusModuleCat_exact_restrictScalarsHom.snakeδ_mapQ_range
-    hS.frobeniusModuleCat_exact_restrictScalarsHom
-    ((surjective_restrictScalarsHom_iff S.g).mpr hS.frobeniusModuleCat_surjective_g)
-    ((injective_restrictScalarsHom_iff S.f).mpr hS.frobeniusModuleCat_injective_f)
+  exact hS.exact.frobeniusModuleCat_exact_restrictScalarsHom.snakeδ_mapQ_range
+    hS.exact.frobeniusModuleCat_exact_restrictScalarsHom
+    hS.frobeniusModuleCat_surjective_g
+    hS.frobeniusModuleCat_injective_f
     (restrictScalarsHom_comp_frobeniusSubOne S.f)
     (restrictScalarsHom_comp_frobeniusSubOne S.g)
 
@@ -146,10 +149,10 @@ theorem exact_frobeniusConnecting_cokerMap :
 theorem frobeniusConnecting_apply (x : LinearMap.ker S.X₃.frobeniusSubOne) (y : S.X₂.carrier)
     (hy : S.g.hom.f y = x) (z : S.X₁.carrier) (hz : S.f.hom.f z = S.X₂.frobenius y - y) :
     frobeniusConnecting hS x = Submodule.Quotient.mk z :=
-  hS.frobeniusModuleCat_exact_restrictScalarsHom.snakeδ_apply
-    hS.frobeniusModuleCat_exact_restrictScalarsHom
-    ((surjective_restrictScalarsHom_iff S.g).mpr hS.frobeniusModuleCat_surjective_g)
-    ((injective_restrictScalarsHom_iff S.f).mpr hS.frobeniusModuleCat_injective_f)
+  hS.exact.frobeniusModuleCat_exact_restrictScalarsHom.snakeδ_apply
+    hS.exact.frobeniusModuleCat_exact_restrictScalarsHom
+    hS.frobeniusModuleCat_surjective_g
+    hS.frobeniusModuleCat_injective_f
     (restrictScalarsHom_comp_frobeniusSubOne S.f)
     (restrictScalarsHom_comp_frobeniusSubOne S.g) x y
       ((restrictScalarsHom_apply _ _).trans hy) z
@@ -161,7 +164,7 @@ theorem frobeniusConnecting_naturality {S' : ShortComplex (FrobeniusModuleCat σ
     cokerMap φ.τ₁ (frobeniusConnecting hS x) = frobeniusConnecting hS' (kerMap φ.τ₃ x) := by
   obtain ⟨y, hy⟩ := hS.frobeniusModuleCat_surjective_g x.val
   obtain ⟨z, hz⟩ :=
-    (hS.frobeniusModuleCat_exact_restrictScalarsHom (S.X₂.frobeniusSubOne y)).mp (by
+    (hS.exact.frobeniusModuleCat_exact_restrictScalarsHom (S.X₂.frobeniusSubOne y)).mp (by
     rw [← LinearMap.comp_apply, restrictScalarsHom_comp_frobeniusSubOne,
       LinearMap.comp_apply, restrictScalarsHom_apply, hy]
     exact x.prop)
@@ -249,6 +252,12 @@ theorem exists_fixed_lift_iff_of_splitting (s : S.X₃.carrier →ₗ[R] S.X₂.
   simp only [LinearMap.mem_range, frobeniusSubOne_apply]
 
 end
+
+end CategoryTheory.ShortComplex.ShortExact
+
+namespace TauCeti.FrobeniusModuleCat
+
+open CategoryTheory.ShortComplex.ShortExact
 
 variable {σ : R ≃+* R}
 
