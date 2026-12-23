@@ -60,16 +60,19 @@ theorem exists_algHom_uqSl2_iff {i : ι} (hq : q ≠ 0) (hi : (q ^ D.symmetrizer
       t = q ^ D.symmetrizer i := by
   constructor
   · rintro ⟨φ, he, hf, hk⟩
+    -- The relations of `U_t(sl₂)` for the images of the generators.
+    let x := UqSl2.liftEquiv φ
+    have hxe : x.e = e D q i := (UqSl2.liftEquiv_apply_e φ).trans he
+    have hxf : x.f = f D q i := (UqSl2.liftEquiv_apply_f φ).trans hf
+    have hxk : x.k = simpleK D q i := (UqSl2.liftEquiv_apply_k φ).trans hk
     have hs : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
     have hw := simpleK_sub_simpleKInv_ne_zero D q i
-    have hkInv : φ (UqSl2.kInv t) = simpleKInv D q i :=
-      left_inv_eq_right_inv (a := simpleK D q i)
-        (by rw [← hk, ← map_mul, UqSl2.kInv_mul_k, map_one]) (simpleK_mul_simpleKInv D q i)
+    have hxkInv : x.kInv = simpleKInv D q i :=
+      left_inv_eq_right_inv (hxk ▸ x.kInv_mul_k) (simpleK_mul_simpleKInv D q i)
     -- The two commutator relations.
     have hsub : t - t⁻¹ = q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ := by
-      have h := congrArg φ (UqSl2.e_mul_f_sub_f_mul_e (q := t))
-      rw [map_sub, map_mul, map_mul, map_smul, map_sub, he, hf, hk, hkInv,
-        e_mul_f_sub_f_mul_e_self] at h
+      have h := x.e_mul_f_sub_f_mul_e
+      rw [hxe, hxf, hxk, hxkInv, e_mul_f_sub_f_mul_e_self] at h
       exact (inv_injective (smul_left_injective ℂ hw h)).symm
     have hsub0 : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0 :=
       mt (sub_inv_eq_zero_iff hs).1 hi
@@ -83,8 +86,8 @@ theorem exists_algHom_uqSl2_iff {i : ι} (hq : q ≠ 0) (hi : (q ^ D.symmetrizer
       exact fun h => he0 ((isUnit_k D q _).mul_left_eq_zero.1 h)
     -- The two relations between `K` and `E`.
     have hsq : t ^ 2 = (q ^ D.symmetrizer i) ^ 2 := by
-      have h := congrArg φ (UqSl2.k_mul_e (q := t))
-      rw [map_mul, map_smul, map_mul, he, hk, simpleK_mul_e, D.cartan_apply_self] at h
+      have h := x.k_mul_e
+      rw [hxe, hxk, simpleK_mul_e, D.cartan_apply_self] at h
       exact (smul_left_injective ℂ hek (by exact_mod_cast h)).symm
     rcases sq_eq_sq_iff_eq_or_eq_neg.1 hsq with h | h
     · exact h
