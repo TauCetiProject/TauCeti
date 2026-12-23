@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.Integral.ModularAutomorphism
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 import Mathlib.Algebra.Star.LinearMap
 import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
@@ -120,8 +120,9 @@ private theorem iSupIndep_weightSpace : iSupIndep h.weightSpace :=
 section CoefficientMatrix
 
 variable {M ι : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ A M]
-  [IsSimpleOrder (Subcomodule ℂ A M)] [Fintype ι] [DecidableEq ι]
+  [Fintype ι] [DecidableEq ι]
 
+omit [StarCoalgebra ℂ A] in
 /-- The transpose of the normalized unitarizing matrix is `U * D * Uᴴ` with `U` unitary and `D`
 diagonal with positive real entries. This is `Matrix.PosDef.exists_unitary_diagonal` with the
 coercion `ℝ → ℂ` written as `Complex.ofReal`. -/
@@ -131,6 +132,7 @@ private theorem exists_transpose_unitarizingMatrix_eq (b : Basis ι ℂ M) :
   simpa only [RCLike.ofReal_eq_complex_ofReal] using
     (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
 
+omit [StarCoalgebra ℂ A] in
 /-- If the transpose of the normalized unitarizing matrix is `U * D * Uᴴ` with `D` real diagonal,
 then the entries of `D` are positive. This is
 `Matrix.PosDef.pos_of_eq_mul_diagonal_mul_conjTranspose` with the coercion `ℝ → ℂ` written as
@@ -141,6 +143,8 @@ private theorem pos_of_transpose_unitarizingMatrix_eq (b : Basis ι ℂ M) {U : 
     0 < d i :=
   (h.posDef_unitarizingMatrix b).transpose.pos_of_eq_mul_diagonal_mul_conjTranspose (U := U)
     (d := d) (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hF) i
+
+variable [IsSimpleOrder (Subcomodule ℂ A M)]
 
 /-- On a unitary coefficient matrix `u` of a simple comodule, `θ ∘ S²` is left multiplication by
 `F * F`, where `F` is the transpose of the normalized unitarizing matrix. -/
