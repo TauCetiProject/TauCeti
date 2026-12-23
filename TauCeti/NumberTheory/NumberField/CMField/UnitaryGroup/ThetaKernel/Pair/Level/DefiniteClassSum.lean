@@ -15,10 +15,11 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 Let `E` be a CM field with Weil data `W`, `S` a hermitian space with an adelic frame of signs `s`,
 `V` one with an adelic frame of signs `(1, …, 1)` on `n′`, `θ` a bounded form on the space of data
 invariant under the rational vectors of `Hom(S, V)`, and `θ^{a,b}[Ψ, P]` the kernel modulo a
-conjugation-free modulus `𝔪` (`TauCeti.WeilData.modKernel`) for characters `a`, `b` of weights
-`e`, `e′`. Suppose that
+conjugation-free modulus `𝔪` (`TauCeti.WeilData.modKernel`) for characters `a`, `b`, with `a` of
+weight `e`. Suppose that
 
-* the real points `y` of `G(V)` fix the Fock vector of `P`: `ω_∞(1, y) v_P = v_P`;
+* the real points `y` of `G(V)` fix the Fock vector of `P`: `ω_∞(1, y) v_P = v_P` for the real
+  Weil action of weights `e`, `0` (only `(1, y)` acts, and on it `b` is trivial);
 * `Ψ` is fixed by the integral points `k ∈ K₀(n′)`: `a(det k) Ψ([k]⁻¹ ·) = Ψ`.
 
 Then the integral over `Γ_V \ G(V)` of `h ↦ θ^{a,b}[Ψ, P](g, h)`, for the cutoff measure of a Haar
@@ -55,28 +56,26 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ}
   {a b : normOneAutomorphicCharacters E} {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) [DecidableEq (InfinitePlace E)] {𝔪 : Modulus E}
-  (h𝔪 : 𝔪.IsConjFree) {e e' : InfinitePlace E → ℤ} {S : FramedHermitianSpace E s}
+  (h𝔪 : 𝔪.IsConjFree) {e : InfinitePlace E → ℤ} {S : FramedHermitianSpace E s}
   {V : FramedHermitianSpace E (1 : n' → ℤˣ)} {θ : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s) →L[ℂ] ℂ}
 
 /-- **The integral over a definite quotient of a kernel modulo `𝔪` is a class sum.** Let `θ` be
-invariant under the rational vectors of `Hom(S, V)`, let `a`, `b` have weights `e`, `e′`, let the
-real points of `G(V)` fix the Fock vector of `P`, and let `Ψ` be fixed by the integral points:
-`a(det k) Ψ([k]⁻¹ ·) = Ψ` for `k ∈ K₀(n′)`. Then for a Haar measure `ν` on `G_∞(V)` and
+invariant under the rational vectors of `Hom(S, V)`, let `a` have weight `e`, let the real points
+of `G(V)` fix the Fock vector of `P` for the weights `e`, `0`, and let `Ψ` be fixed by the integral
+points: `a(det k) Ψ([k]⁻¹ ·) = Ψ` for `k ∈ K₀(n′)`. Then for a Haar measure `ν` on `G_∞(V)` and
 `g ∈ G(S)`,
 `∫_{Γ_V \ G(V)} θ^{a,b}[Ψ, P](g, h) dh = ν(G_∞(V)) · S_{Γ_{V,f}, K₀}(k ↦ θ^{a,b}[Ψ, P](g, k))`. -/
 theorem integral_cutoffMeasure_modKernel_eq_doubleCosetClassSum
     (hθ : IsLatticeInvariant (S.hom V).rationalVectors θ)
     (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (a.val u : ℂ) = Φ.normOneWeightCharacter e u)
-    (hb : ∀ u : normOneIdeles (maximalRealSubfield E) E,
-      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (b.val u : ℂ) = Φ.normOneWeightCharacter e' u)
     {Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ}
     (hΨ : ∀ (k : finiteAdelicUnitaryGroup E n') (hk : k ∈ integralAdelicUnitaryGroup E n'),
       ((a.val (det E 1 (ofFinite E (1 : n' → ℤˣ) k)) : ℂ) • fun r ↦ Ψ
         ((((integralAdelicUnitaryReduction E n' 𝔪.finitePart ⟨k, hk⟩)⁻¹ : GL n' _) :
           Matrix n' n' _) ⊗ₖ (1 : Matrix n n _) *ᵥ r)) = Ψ)
     {P : MvPolynomial (InfinitePlace E × n' × n) ℂ}
-    (hP : ∀ y, realPairWeil Φ s 1 e e' (1, y) (Fock.polyVector _ P) = Fock.polyVector _ P)
+    (hP : ∀ y, realPairWeil Φ s 1 e 0 (1, y) (Fock.polyVector _ P) = Fock.polyVector _ P)
     (ν : Measure (infiniteAdelicUnitaryGroup E (1 : n' → ℤˣ))) [ν.IsHaarMeasure]
     (g : adelicUnitaryGroup E s) :
     ∫ h, W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) ∂V.rationalPoints.cutoffMeasure (prodHaar E 1 ν) =
@@ -87,14 +86,21 @@ theorem integral_cutoffMeasure_modKernel_eq_doubleCosetClassSum
   have h_inf (z : infiniteAdelicUnitaryGroup E (1 : n' → ℤˣ)) (k : finiteAdelicUnitaryGroup E n') :
       W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, (prodEquiv E 1).symm (z, k)) =
         W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, ofFinite E 1 k) := by
+    -- Only `(1, z)` acts, on which `b` is trivial: twisting `(a, 1)` by `(1, b)` multiplies both
+    -- sides by `b(det g)⁻¹`, so it suffices to take `b = 1`, of weight `0`.
+    have h_tw := W.modKernel_twist (a := a) (b := 1) h₄ h₇ θ h𝔪 Ψ P 1 b
+    simp only [mul_one, one_mul] at h_tw
+    rw [h_tw, h_tw]
+    congr 1
+    · simp [pairCharacter_apply]
     have h_pt : ((g, (prodEquiv E (1 : n' → ℤˣ)).symm (z, k)) :
           adelicUnitaryGroup E s × adelicUnitaryGroup E (1 : n' → ℤˣ)) =
         (g, ofFinite E 1 k) * (ofInfinite E s 1, ofInfinite E 1 z) := by
-      refine Prod.ext (by simp) ?_
-      change (prodEquiv E 1).symm (z, k) = ofFinite E 1 k * ofInfinite E 1 z
-      rw [← prodEquiv_symm_one_mk (s := 1) k, ← prodEquiv_symm_mk_one z, ← map_mul,
-        Prod.mk_mul_mk, one_mul, mul_one]
-    rw [h_pt, modKernel_mul, W.pairWeilRep_ofInfinite_modDatum h𝔪 ha hb, hP, ← modKernel_apply]
+      rw [Prod.mk_mul_mk, map_one, mul_one,
+        ← ofFinite_finitePart_mul_ofInfinite_infinitePart ((prodEquiv E 1).symm (z, k)),
+        finitePart_prodEquiv_symm, infinitePart_prodEquiv_symm]
+    rw [h_pt, modKernel_mul, W.pairWeilRep_ofInfinite_modDatum (e' := 0) h𝔪 ha (fun _ _ ↦ by simp),
+      hP, ← modKernel_apply]
   -- Rational points of `V` fix the kernel on the left.
   have h_left (γ) (hγ : γ ∈ V.rationalPoints) (h : adelicUnitaryGroup E (1 : n' → ℤˣ)) :
       W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, γ * h) = W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) := by
