@@ -97,9 +97,9 @@ def toDescentDataCompPrecompIso :
       -- Both sides are the composites of the comparisons of `F`, respectively its restriction,
       -- which agree by `comp_mapComp'_eq_mapComp'`.
       have h₁ := comp_mapComp'_eq_mapComp' P.op.toPseudofunctor F (f i₁).op.toLoc f₁.op.toLoc
-        q.op.toLoc (by rw [← hf₁]; rfl)
+        q.op.toLoc (by rw [← hf₁, op_comp, Quiver.Hom.comp_toLoc])
       have h₂ := comp_mapComp'_eq_mapComp' P.op.toPseudofunctor F (f i₂).op.toLoc f₂.op.toLoc
-        q.op.toLoc (by rw [← hf₂]; rfl)
+        q.op.toLoc (by rw [← hf₂, op_comp, Quiver.Hom.comp_toLoc])
       exact congr($(h₁).inv.toNatTrans.app M ≫ $(h₂).hom.toNatTrans.app M)))
     (fun _ ↦ by
       ext
@@ -137,6 +137,12 @@ private abbrev mapHom {Z : D} (z : Z ⟶ S) {i₁ i₂ : ι} (v₁ : Z ⟶ X i�
       (F.map (P.map v₂).op.toLoc).toFunctor.obj (extendObj E i₂) :=
   E.hom z v₁ v₂ h₁ h₂
 
+private lemma mapHom_self {Z : D} (z : Z ⟶ S) {i : ι} (v : Z ⟶ X i) (h : v ≫ f i = z) :
+    mapHom E z v v h h = 𝟙 _ :=
+  -- `mapHom E` is `E.hom`, read in the fibres of `F`, which are those of its restriction by
+  -- definition.
+  E.hom_self z v h
+
 private lemma pullHom_mapHom {Z Z' : D} (w : Z ⟶ Z') {z : Z ⟶ S} {z' : Z' ⟶ S} (hw : w ≫ z' = z)
     {i₁ i₂ : ι} (v₁' : Z' ⟶ X i₁) (v₂' : Z' ⟶ X i₂) (h₁' : v₁' ≫ f i₁ = z')
     (h₂' : v₂' ≫ f i₂ = z') (v₁ : Z ⟶ X i₁) (v₂ : Z ⟶ X i₂) (h₁ : w ≫ v₁' = v₁)
@@ -160,21 +166,21 @@ private lemma exists_pullHom_mapHom_eq {Y : C} (q : Y ⟶ P.obj S) {i₁ i₂ : 
       ∀ ⦃Z : D⦄ (z : Z ⟶ S) (v₁ : Z ⟶ X i₁) (v₂ : Z ⟶ X i₂) (h₁ : v₁ ≫ f i₁ = z)
         (h₂ : v₂ ≫ f i₂ = z) (g : Y ⟶ P.obj Z) (hg₁ : g ≫ P.map v₁ = f₁)
         (hg₂ : g ≫ P.map v₂ = f₂), h = pullHom (mapHom E z v₁ v₂ h₁ h₂) g f₁ f₂ hg₁ hg₂ := by
-  obtain ⟨Z₀, z₀, e, hz₀⟩ := Over.exists_iso_hom_comp_eq_map q
-  obtain ⟨w₁, hw₁, hw₁'⟩ := Over.exists_comp_eq_and_map_eq z₀ (f i₁) (e.hom ≫ f₁) (by
+  obtain ⟨Z₀, z₀, e, hz₀⟩ := Over.exists_iso_hom_comp_eq_map_of_essSurj_post q
+  obtain ⟨w₁, hw₁, hw₁'⟩ := Over.exists_comp_eq_and_map_eq_of_full_post z₀ (f i₁) (e.hom ≫ f₁) (by
     rw [Category.assoc, hf₁, hz₀])
-  obtain ⟨w₂, hw₂, hw₂'⟩ := Over.exists_comp_eq_and_map_eq z₀ (f i₂) (e.hom ≫ f₂) (by
+  obtain ⟨w₂, hw₂, hw₂'⟩ := Over.exists_comp_eq_and_map_eq_of_full_post z₀ (f i₂) (e.hom ≫ f₂) (by
     rw [Category.assoc, hf₂, hz₀])
   refine ⟨pullHom (mapHom E z₀ w₁ w₂ hw₁ hw₂) e.inv f₁ f₂ (by rw [hw₁', e.inv_hom_id_assoc])
     (by rw [hw₂', e.inv_hom_id_assoc]), fun Z z v₁ v₂ h₁ h₂ g hg₁ hg₂ ↦ ?_⟩
   -- `e.hom ≫ g` is the image of a morphism `w : Z₀ ⟶ Z` over `S`.
-  obtain ⟨w, hw, hw'⟩ := Over.exists_comp_eq_and_map_eq z₀ z (e.hom ≫ g) (by
+  obtain ⟨w, hw, hw'⟩ := Over.exists_comp_eq_and_map_eq_of_full_post z₀ z (e.hom ≫ g) (by
     rw [← h₁, P.map_comp, Category.assoc, reassoc_of% hg₁, hf₁, hz₀])
   obtain rfl : g = e.inv ≫ P.map w := by rw [hw', e.inv_hom_id_assoc]
   rw [← pullHom_mapHom E w hw v₁ v₂ h₁ h₂ w₁ w₂
-    (Over.eq_of_map_eq (f i₁) (by rw [Category.assoc, h₁, hw, hw₁]) (by
+    (Over.eq_of_map_eq_of_faithful_post (f i₁) (by rw [Category.assoc, h₁, hw, hw₁]) (by
       rw [P.map_comp, hw₁', ← hg₁, Category.assoc, e.hom_inv_id_assoc]))
-    (Over.eq_of_map_eq (f i₂) (by rw [Category.assoc, h₂, hw, hw₂]) (by
+    (Over.eq_of_map_eq_of_faithful_post (f i₂) (by rw [Category.assoc, h₂, hw, hw₂]) (by
       rw [P.map_comp, hw₂', ← hg₂, Category.assoc, e.hom_inv_id_assoc])), pullHom_pullHom]
 
 /-- The compatibility morphisms of the extension of `E` to a descent datum for `F`. -/
@@ -215,7 +221,7 @@ private noncomputable def extend : F.DescentData (fun i ↦ P.map (f i)) where
     obtain ⟨Z, z, u, -, hu⟩ := Over.exists_lift_factorizations q
     obtain ⟨v, h, hv⟩ := hu g hg
     rw [extendHom_eq E q g g hg hg z v v h h u hv hv,
-      show mapHom E z v v h h = 𝟙 _ from E.hom_self z v h, pullHom_id_self]
+      mapHom_self, pullHom_id_self]
   hom_comp Y q i₁ i₂ i₃ f₁ f₂ f₃ hf₁ hf₂ hf₃ := by
     obtain ⟨Z, z, u, -, hu⟩ := Over.exists_lift_factorizations q
     obtain ⟨v₁, h₁, hv₁⟩ := hu f₁ hf₁
