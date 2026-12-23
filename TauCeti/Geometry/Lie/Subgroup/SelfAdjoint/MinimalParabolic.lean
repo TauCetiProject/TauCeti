@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Dynamic
 public import TauCeti.Geometry.Lie.Subgroup.DynamicUnipotent
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
@@ -67,16 +66,18 @@ All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
 * `exists_mul_expUnit_eq_of_mem_dynamicParabolic_neg`: the elements of `P` in the dynamic parabolic
   subgroup of `-H₀` lie in `M * exp 𝔞`.
 * `mem_minimalParabolic_inf_map_inverseTranspose`: `P ∩ θ P = M * exp 𝔞`.
+* `eq_of_forall_expUnit_mem_minimalParabolic`: if `P` contains `exp 𝔞'`, for a maximal abelian
+  subspace `𝔞'`, then `𝔞' = 𝔞`.
 * `unitarySubgroup_inf_minimalParabolic`: `K ∩ P = M`.
 * `linearLieSubalgebra_le_sup_minimalParabolic`, `exists_mul_eq`: `𝔤 ≤ 𝔨 + Lie P` and `G = K * P`.
 * `exists_mul_expUnit_eq_iff_forall_commute`: the centralizer of `𝔞` in `G` is `M * exp 𝔞`.
 * `mem_minimalParabolic_of_forall_commute`, `mem_minimalParabolic_of_mem_centralizer`: `P`
   contains the centralizer of `𝔞` in `G`, and the centre of `G`.
 
-Outside that namespace, `Subgroup.map_inverseTranspose_minimalParabolic` says that `θ` carries the
-group `P` of `H₀` to that of `-H₀`, and `Subgroup.minimalParabolic_bot` computes
-`P` for `𝔞 = 0` and `H₀ = 0`: it is `K`, which shows that the maximality of `𝔞` is needed for `P` to
-contain the centre.
+Outside that namespace, `Subgroup.map_inverseTranspose_minimalParabolic` says that, for `G` stable
+under transposition, `θ` carries the group `P` of `H₀` to that of `-H₀`, and
+`Subgroup.minimalParabolic_bot` computes `P` for `𝔞 = 0` and `H₀ = 0`: it is `K`, which shows that
+the maximality of `𝔞` is needed for `P` to contain the centre.
 
 ## References
 
@@ -157,8 +158,10 @@ theorem minimalParabolic_bot : G.minimalParabolic ⊥ 0 = G ⊓ unitarySubgroup 
   rw [minimalParabolic_def, hN, sup_bot_eq]
   simp
 
-/-- `θ (exp H) = exp (-H)` for symmetric `H` and `θ g = (g⁻¹)ᵀ`. -/
-private theorem inverseTranspose_expUnit {H : Matrix m m ℝ} (hH : H.IsSymm) :
+/-- `θ (exp H) = exp (-H)` for symmetric `H` and `θ g = (g⁻¹)ᵀ`. The general formula
+`Matrix.inverseTranspose_expUnit` is about the exponential for the `ℓ^∞` operator norm, and this
+file uses the `ℓ²` operator norm. -/
+private theorem inverseTranspose_expUnit_of_isSymm {H : Matrix m m ℝ} (hH : H.IsSymm) :
     inverseTranspose (TauCeti.expUnit H) = TauCeti.expUnit (-H) := by
   ext1
   rw [coe_inverseTranspose, ← TauCeti.expUnit_neg, TauCeti.expUnit_coe, ← exp_transpose,
@@ -183,9 +186,10 @@ theorem map_inverseTranspose_minimalParabolic (hstar : ∀ g ∈ G, star g ∈ G
     ext g
     constructor
     · rintro ⟨H, hH, rfl⟩
-      exact ⟨-H, neg_mem hH, (inverseTranspose_expUnit (h𝔞 H hH)).symm⟩
+      exact ⟨-H, neg_mem hH, (inverseTranspose_expUnit_of_isSymm (h𝔞 H hH)).symm⟩
     · rintro ⟨H, hH, rfl⟩
-      exact ⟨-H, neg_mem hH, (inverseTranspose_expUnit (h𝔞 H hH).neg).trans (by rw [neg_neg])⟩
+      exact ⟨-H, neg_mem hH,
+        (inverseTranspose_expUnit_of_isSymm (h𝔞 H hH).neg).trans (by rw [neg_neg])⟩
   rw [minimalParabolic_def, minimalParabolic_def, map_sup, map_sup, MonoidHom.map_closure, hM, hA,
     map_inverseTranspose_dynamicUnipotent_of_isSymm
       (fun _ ↦ inverseTranspose_mem_of_star_mem hstar) hH₀]
@@ -470,10 +474,30 @@ theorem mem_minimalParabolic_inf_map_inverseTranspose (hH₀ : H₀ ∈ 𝔞) {g
       mul_mem (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ hk)
         (expUnit_mem_minimalParabolic hH)
     refine mem_inf.2 ⟨hP hH, ?_⟩
-    rw [mem_map_equiv, inverseTranspose_symm, map_mul, inverseTranspose_expUnit (h𝔞.isSymm H hH),
+    rw [mem_map_equiv, inverseTranspose_symm, map_mul,
+      inverseTranspose_expUnit_of_isSymm (h𝔞.isSymm H hH),
       (TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq_self k).1
         (mem_orthogonalCentralizer.1 hk).2.1]
     exact hP (neg_mem hH)
+
+/-- If the group `P = M * exp 𝔞' * N` contains `exp 𝔞`, for maximal abelian subspaces `𝔞` and `𝔞'`
+of the symmetric part of the Lie algebra of `G`, then `𝔞 = 𝔞'`. -/
+theorem eq_of_forall_expUnit_mem_minimalParabolic {𝔞' : Submodule ℝ (Matrix m m ℝ)}
+    {H₀' : Matrix m m ℝ} (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞') (hH₀' : H₀' ∈ 𝔞')
+    (h : ∀ H ∈ 𝔞, TauCeti.expUnit H ∈ G.minimalParabolic 𝔞' H₀') : 𝔞 = 𝔞' := by
+  have hle : 𝔞 ≤ 𝔞' := fun H hH ↦ by
+    -- `exp H = θ (exp (-H))` lies in `P ∩ θ P = M * exp 𝔞'`, so it commutes with `𝔞'`.
+    have hθ : inverseTranspose (TauCeti.expUnit (-H)) = TauCeti.expUnit H :=
+      (inverseTranspose_expUnit_of_isSymm (h𝔞.isSymm H hH).neg).trans (by rw [neg_neg])
+    obtain ⟨k, hk, A, hA, hkA⟩ := (h𝔞'.mem_minimalParabolic_inf_map_inverseTranspose hH₀').1
+      (mem_inf.2 ⟨h H hH, mem_map.2 ⟨_, h (-H) (neg_mem hH), hθ⟩⟩)
+    refine h𝔞'.mem_of_forall_commute H (h𝔞.mem_linearLieAlgebra H hH) (h𝔞.isSymm H hH)
+      fun B hB ↦ ?_
+    have hc := (mem_dynamicLevi.1 (h𝔞'.mul_expUnit_mem_dynamicLevi hB hk hA)).2
+    rw [hkA, TauCeti.expUnit_coe] at hc
+    exact (h𝔞.isSelfAdjoint hH).isHermitian.commute_exp_iff.1 hc.symm |>.symm
+  exact le_antisymm hle fun H hH ↦ h𝔞.mem_of_forall_commute H (h𝔞'.mem_linearLieAlgebra H hH)
+    (h𝔞'.isSymm H hH) fun H' hH' ↦ h𝔞'.commute H hH H' (hle hH')
 
 /-- **`K ∩ P = M`**: the orthogonal elements of `P` are those of
 `M = G.orthogonalCentralizer 𝔞`. -/
@@ -503,16 +527,6 @@ theorem unitarySubgroup_inf_minimalParabolic (hH₀ : H₀ ∈ 𝔞) :
 end IsMaximalAbelianSymmetric
 
 /-! ### The decomposition `G = K * P` -/
-
-/-- For `c > 0`, an element `Z` of the Lie algebra of `G` with `H₀ * Z - Z * H₀ = c • Z`
-exponentiates into the dynamic unipotent subgroup of `H₀`. -/
-theorem expUnit_smul_mem_dynamicUnipotent {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieAlgebra)
-    {c : ℝ} (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) (t : ℝ) :
-    TauCeti.expUnit (t • Z) ∈ G.dynamicUnipotent H₀ := by
-  rcases eq_or_ne Z 0 with rfl | hZ0
-  · simp only [smul_zero, TauCeti.expUnit_zero, one_mem]
-  · exact mem_linearLieAlgebra_iff.1
-      ((mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZ hZ0 h).2 hc) t
 
 namespace IsMaximalAbelianSymmetric
 

@@ -8,11 +8,13 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
 public import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
 /-!
@@ -39,8 +41,10 @@ maximality: the line through a trace-zero symmetric matrix is abelian, but misse
 
 ## Main results
 
-* `Subgroup.exists_mem_commute_smul`: the maximizer `k`, with its first and second order conditions.
-* `Subgroup.IsMaximalAbelianSymmetric.smul`, `Subgroup.IsRegularElement.smul`: transport by `K`.
+* `Subgroup.exists_mem_commute_smul`: some `k ∈ K⁰` satisfies the first and second order conditions
+  above.
+* `Subgroup.IsMaximalAbelianSymmetric.smul`, `Subgroup.IsRegularElement.smul`: transport by the
+  normalizer of `G`, for the first by its orthogonal elements.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_mem`: `𝔭` is the union of the `K⁰`-conjugates
   of `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_eq`: two maximal abelian subspaces are
@@ -49,8 +53,9 @@ maximality: the line through a trace-zero symmetric matrix is abelian, but misse
   transpose-stable `G`, the conjugating element can be chosen to match the chambers of two regular
   elements.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_mul_eq_of_mem_inf`,
-  `Subgroup.IsMaximalAbelianSymmetric.exists_orthogonalNormalizer_mul_eq`: `K = N_K(𝔞) * K⁰` and
-  `G = N_K(𝔞) * G⁰`.
+  `Subgroup.IsMaximalAbelianSymmetric.exists_orthogonalNormalizer_mul_eq`: `K = N_K(𝔞) * K⁰`; and
+  `G = N_K(𝔞) * G⁰` if `G` is moreover stable under transposition and contains `exp (t x)` for every
+  real `t` whenever it contains `exp x` with `x` symmetric.
 
 ## References
 
@@ -91,12 +96,6 @@ private theorem hasDerivAt_traceMul (Z A H : Matrix m m ℝ) (s : ℝ) :
       (traceMul H (NormedSpace.exp (s • Z) * (Z * A - A * Z) * NormedSpace.exp (-(s • Z)))) s :=
   (traceMul H).hasFDerivAt.comp_hasDerivAt s (TauCeti.hasDerivAt_exp_smul_conj Z A s)
 
-omit [DecidableEq m] in
-/-- Invariance of the trace form: `tr ([Z, A] * B) = tr (Z * [A, B])`. -/
-private theorem trace_commutator_mul (Z A B : Matrix m m ℝ) :
-    ((Z * A - A * Z) * B).trace = (Z * (A * B - B * A)).trace := by
-  rw [sub_mul, mul_sub, trace_sub, trace_sub, mul_assoc, mul_assoc, trace_mul_comm A, mul_assoc]
-
 /-- The first order condition: if, for symmetric `A` and `H` in the Lie algebra, every curve
 `s ↦ tr (exp (s Z) * A * exp (-s Z) * H)` with `Z` skew in the Lie algebra has a local maximum at
 `0`, then `A` commutes with `H`. -/
@@ -113,7 +112,8 @@ private theorem commute_of_forall_isLocalMax {A H : Matrix m m ℝ} (hA : A ∈ 
   simp only [zero_smul, neg_zero, NormedSpace.exp_zero, one_mul, mul_one, traceMul_apply] at h0
   rw [trace_commutator_mul Z A H] at h0
   by_contra hne
-  exact (trace_mul_self_neg_of_transpose_eq_neg hZs fun h ↦ hne (sub_eq_zero.1 h)).ne h0
+  exact (trace_mul_self_neg_of_transpose_eq_neg hZs fun h ↦
+    hne ((commute_iff_eq _ _).2 (sub_eq_zero.1 h))).ne h0
 
 /-- The second order condition: if `s ↦ tr (exp (s Z) * A * exp (-s Z) * H)` has a local maximum at
 `0`, then `tr ([Z, A] * [Z, H]) ≥ 0`. -/
@@ -152,10 +152,10 @@ theorem exists_mem_commute_smul (hG : IsClosed (G : Set (GL m ℝ))) {Y H : Matr
   have hYk : ConjAct.toConjAct k • Y = (k : Matrix m m ℝ) * Y * (k⁻¹ : GL m ℝ) :=
     ConjAct.units_smul_def _ _
   set Y' := ConjAct.toConjAct k • Y
-  have hY'G : Y' ∈ G.linearLieAlgebra := (toConjAct_smul_mem_linearLieAlgebra_iff hkK.1).2 hY
-  have hY's : Y'.IsSymm := by
-    rw [IsSymm, hYk, TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hkK.2,
-      transpose_mul, transpose_mul, transpose_transpose, hYs, mul_assoc]
+  have hY'G : Y' ∈ G.linearLieAlgebra := 
+    (toConjAct_smul_mem_linearLieAlgebra_iff (le_normalizer hkK.1)).2 hY
+  have hY's : Y'.IsSymm :=
+    (TauCeti.isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup hkK.2).2 hYs
   -- `s ↦ tr (exp (s Z) * Y' * exp (-s Z) * H)` has a maximum at `s = 0`.
   have hloc (Z) (hZ : Z ∈ G.linearLieAlgebra) (hZs : Zᵀ = -Z) : IsLocalMax (fun s : ℝ ↦
       traceMul H (NormedSpace.exp (s • Z) * Y' * NormedSpace.exp (-(s • Z)))) 0 := by
@@ -183,60 +183,36 @@ end Maximizer
 
 variable {𝔞 𝔞' : Submodule ℝ (Matrix m m ℝ)} {H₀ H₀' : Matrix m m ℝ} {k : GL m ℝ}
 
-/-- Conjugation by a unit preserves commuting pairs. -/
-private theorem commute_smul_iff {A B : Matrix m m ℝ} :
-    Commute (ConjAct.toConjAct k • A) (ConjAct.toConjAct k • B) ↔ Commute A B := by
-  simpa using commute_map_iff (f := MulDistribMulAction.toMonoidHom (Matrix m m ℝ)
-    (ConjAct.toConjAct k)) (MulAction.injective _) (x := A) (y := B)
-
-/-- Conjugation by an orthogonal matrix preserves symmetry. -/
-private theorem isSymm_smul_iff (hk : k ∈ unitarySubgroup (GL m ℝ)) {A : Matrix m m ℝ} :
-    (ConjAct.toConjAct k • A).IsSymm ↔ A.IsSymm := by
-  have key {g : GL m ℝ} (hg : g ∈ unitarySubgroup (GL m ℝ)) {B : Matrix m m ℝ} (hB : B.IsSymm) :
-      (ConjAct.toConjAct g • B).IsSymm := by
-    rw [TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup hg, IsSymm,
-      transpose_mul, transpose_mul, transpose_transpose, hB, mul_assoc]
-  exact ⟨fun h ↦ by simpa [ConjAct.toConjAct_inv] using key (inv_mem hk) h, key hk⟩
-
 /-- The conjugate of a maximal abelian subspace of the symmetric part by an orthogonal element of
-`G` is one. -/
+the normalizer of `G` is one. -/
 theorem IsMaximalAbelianSymmetric.smul (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
-    (hk : k ∈ G ⊓ unitarySubgroup (GL m ℝ)) :
+    (hk : k ∈ normalizer (G : Set (GL m ℝ))) (hkU : k ∈ unitarySubgroup (GL m ℝ)) :
     G.IsMaximalAbelianSymmetric (ConjAct.toConjAct k • 𝔞) := by
-  obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
-  refine .mk ?_ ?_ ?_ fun Z hZ hZs hc ↦ ?_
-  · rintro _ ⟨H, hH, rfl⟩
-    exact (isSymm_smul_iff hkU).2 (h𝔞.isSymm H hH)
-  · rintro _ ⟨H, hH, rfl⟩
-    exact (toConjAct_smul_mem_linearLieAlgebra_iff hkG).2 (h𝔞.mem_linearLieAlgebra H hH)
-  · rintro _ ⟨H, hH, rfl⟩ _ ⟨H', hH', rfl⟩
-    exact commute_smul_iff.2 (h𝔞.commute H hH H' hH')
+  have hsymm {A : Matrix m m ℝ} : (ConjAct.toConjAct k • A).IsSymm ↔ A.IsSymm :=
+    TauCeti.isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup hkU
+  refine .mk (fun Z hZ ↦ ?_) (fun Z hZ ↦ ?_) (fun Z hZ Z' hZ' ↦ ?_) fun Z hZ hZs hc ↦ ?_
+  · obtain ⟨H, hH, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hZ
+    exact hsymm.2 (h𝔞.isSymm H hH)
+  · obtain ⟨H, hH, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hZ
+    exact (toConjAct_smul_mem_linearLieAlgebra_iff hk).2 (h𝔞.mem_linearLieAlgebra H hH)
+  · obtain ⟨H, hH, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hZ
+    obtain ⟨H', hH', rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hZ'
+    exact TauCeti.commute_smul_smul_iff.2 (h𝔞.commute H hH H' hH')
   · obtain ⟨A, rfl⟩ := MulAction.surjective (ConjAct.toConjAct k) Z
     refine Submodule.smul_mem_pointwise_smul _ _ _ (h𝔞.mem_of_forall_commute A
-      ((toConjAct_smul_mem_linearLieAlgebra_iff hkG).1 hZ) ((isSymm_smul_iff hkU).1 hZs)
-        fun H hH ↦ ?_)
-    exact commute_smul_iff.1 (hc _ (Submodule.smul_mem_pointwise_smul _ _ _ hH))
+      ((toConjAct_smul_mem_linearLieAlgebra_iff hk).1 hZ) (hsymm.1 hZs) fun H hH ↦ ?_)
+    exact TauCeti.commute_smul_smul_iff.1 (hc _ (Submodule.smul_mem_pointwise_smul _ _ _ hH))
 
-/-- The conjugate of a regular element by an element of `G` is regular in the conjugate subspace. -/
-theorem IsRegularElement.smul (hH₀ : G.IsRegularElement 𝔞 H₀) (hk : k ∈ G) :
+/-- The conjugate of a regular element by an element of the normalizer of `G` is regular in the
+conjugate subspace. -/
+theorem IsRegularElement.smul (hH₀ : G.IsRegularElement 𝔞 H₀)
+    (hk : k ∈ normalizer (G : Set (GL m ℝ))) :
     G.IsRegularElement (ConjAct.toConjAct k • 𝔞) (ConjAct.toConjAct k • H₀) := by
-  refine ⟨Submodule.smul_mem_pointwise_smul _ _ _ hH₀.mem, ?_⟩
-  rintro Z hZ hc _ ⟨H, hH, rfl⟩
+  refine ⟨Submodule.smul_mem_pointwise_smul _ _ _ hH₀.mem, fun Z hZ hc H' hH' ↦ ?_⟩
+  obtain ⟨H, hH, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hH'
   obtain ⟨A, rfl⟩ := MulAction.surjective (ConjAct.toConjAct k) Z
-  exact commute_smul_iff.2 (hH₀.commute_of_commute A
-    ((toConjAct_smul_mem_linearLieAlgebra_iff hk).1 hZ) (commute_smul_iff.1 hc) H hH)
-
-/-- Two maximal abelian subspaces with commuting regular elements are equal. -/
-theorem IsRegularElement.eq_of_commute (hH₀ : G.IsRegularElement 𝔞 H₀)
-    (hH₀' : G.IsRegularElement 𝔞' H₀') (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
-    (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞') (hc : Commute H₀ H₀') : 𝔞 = 𝔞' := by
-  -- Each regular element lies in the other subspace.
-  have hmem : H₀ ∈ 𝔞' := (hH₀'.mem_iff_commute h𝔞').2
-    ⟨h𝔞.mem_linearLieAlgebra _ hH₀.mem, h𝔞.isSymm _ hH₀.mem, hc⟩
-  have hle : 𝔞' ≤ 𝔞 := fun H hH ↦ (hH₀.mem_iff_commute h𝔞).2
-    ⟨h𝔞'.mem_linearLieAlgebra H hH, h𝔞'.isSymm H hH, h𝔞'.commute H hH H₀ hmem⟩
-  exact le_antisymm (fun H hH ↦ h𝔞'.mem_of_forall_commute H (h𝔞.mem_linearLieAlgebra H hH)
-    (h𝔞.isSymm H hH) fun H' hH' ↦ h𝔞.commute H hH H' (hle hH')) hle
+  exact TauCeti.commute_smul_smul_iff.2 (hH₀.commute_of_commute A
+    ((toConjAct_smul_mem_linearLieAlgebra_iff hk).1 hZ) (TauCeti.commute_smul_smul_iff.1 hc) H hH)
 
 namespace IsMaximalAbelianSymmetric
 
@@ -255,7 +231,8 @@ theorem exists_smul_mem (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (hG : IsClose
     (h𝔞.mem_linearLieAlgebra H hH.mem) (h𝔞.isSymm H hH.mem)
   obtain ⟨hkG, hkU⟩ := mem_inf.1 (ambientConnectedComponentOfOne_le _ hk)
   exact ⟨k, hk, (hH.mem_iff_commute h𝔞).2
-    ⟨(toConjAct_smul_mem_linearLieAlgebra_iff hkG).2 hY, (isSymm_smul_iff hkU).2 hYs, hc⟩⟩
+    ⟨(toConjAct_smul_mem_linearLieAlgebra_iff (le_normalizer hkG)).2 hY,
+      (TauCeti.isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup hkU).2 hYs, hc⟩⟩
 
 /-- **Conjugacy of maximal abelian subspaces under `K⁰`**: for a closed subgroup `G` of `GL m ℝ`,
 any two maximal abelian subspaces of the symmetric part of its Lie algebra are carried onto each
@@ -268,8 +245,9 @@ theorem exists_smul_eq (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (h𝔞' : G.Is
   obtain ⟨H', hH'⟩ := h𝔞'.exists_isRegularElement
   obtain ⟨k, hk, hkH⟩ := h𝔞'.exists_smul_mem hG (h𝔞.mem_linearLieAlgebra H hH.mem)
     (h𝔞.isSymm H hH.mem)
-  have hkK := ambientConnectedComponentOfOne_le _ hk
-  exact ⟨k, hk, (hH.smul (mem_inf.1 hkK).1).eq_of_commute hH' (h𝔞.smul hkK) h𝔞'
+  obtain ⟨hkG, hkU⟩ := mem_inf.1 (ambientConnectedComponentOfOne_le _ hk)
+  have hkN := le_normalizer hkG
+  exact ⟨k, hk, (hH.smul hkN).eq_of_commute hH' (h𝔞.smul hkN hkU) h𝔞'
     (h𝔞'.commute _ hkH _ hH'.mem)⟩
 
 /-- For a closed subgroup of `GL m ℝ`, any two maximal abelian subspaces of the symmetric part of
@@ -277,6 +255,7 @@ its Lie algebra have the same dimension. -/
 theorem finrank_eq (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞')
     (hG : IsClosed (G : Set (GL m ℝ))) : finrank ℝ 𝔞 = finrank ℝ 𝔞' := by
   obtain ⟨k, -, rfl⟩ := h𝔞.exists_smul_eq h𝔞' hG
+  rw [Submodule.pointwise_smul_def]
   exact (LinearEquiv.finrank_map_eq (DistribMulAction.toLinearEquiv ℝ (Matrix m m ℝ)
     (ConjAct.toConjAct k)) 𝔞).symm
 
@@ -294,18 +273,27 @@ theorem exists_smul_eq_and_forall_restrictedRoots (h𝔞 : G.IsMaximalAbelianSym
         ∀ μ ∈ G.restrictedRoots 𝔞', (0 < μ ⟨_, h⟩ ↔ 0 < μ ⟨H₀', hH₀'.mem⟩) := by
   obtain ⟨k, hk, hc, h2⟩ := exists_mem_commute_smul hG (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)
     (h𝔞.isSymm H₀ hH₀.mem) (h𝔞'.mem_linearLieAlgebra H₀' hH₀'.mem) (h𝔞'.isSymm H₀' hH₀'.mem)
-  have hkK := ambientConnectedComponentOfOne_le _ hk
-  have hreg := hH₀.smul (mem_inf.1 hkK).1
-  have heq := hreg.eq_of_commute hH₀' (h𝔞.smul hkK) h𝔞' hc
+  obtain ⟨hkG, hkU⟩ := mem_inf.1 (ambientConnectedComponentOfOne_le _ hk)
+  have hreg := hH₀.smul (le_normalizer hkG)
+  have heq := hreg.eq_of_commute hH₀' (h𝔞.smul (le_normalizer hkG) hkU) h𝔞' hc
   rw [heq] at hreg
   refine ⟨k, hk, heq, hreg.mem, fun μ hμ ↦ ?_⟩
   set Y : 𝔞' := ⟨_, hreg.mem⟩
   set H : 𝔞' := ⟨H₀', hH₀'.mem⟩
-  have hY0 : μ Y ≠ 0 := (h𝔞'.isRegularElement_iff_forall_restrictedRoots Y).1 hreg μ hμ
-  have hH0 : μ H ≠ 0 := (h𝔞'.isRegularElement_iff_forall_restrictedRoots H).1 hH₀' μ hμ
+  have hiff := isRegularElement_iff_forall_restrictedRoots h𝔞'.isSymm h𝔞'.commute
+    h𝔞'.mem_linearLieAlgebra
+  have hY0 : μ Y ≠ 0 := (hiff Y).1 hreg μ hμ
+  have hH0 : μ H ≠ 0 := (hiff H).1 hH₀' μ hμ
   -- The second order condition for `Z = X - Xᵀ`, with `X` a root vector of `μ`.
   obtain ⟨-, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hμ
   have hXT := transpose_mem_restrictedRootSpace_neg hstar h𝔞'.isSymm hX
+  -- The root spaces of `μ` and `-μ` are independent, so `X + Xᵀ ≠ 0`.
+  have hS : X + Xᵀ ≠ 0 := fun h ↦ by
+    have hne : μ ≠ -μ := fun h ↦ hH0 (self_eq_neg.1 (by simpa using DFunLike.congr_fun h H))
+    rw [restrictedRootSpace_def] at hX hXT
+    exact hX0 (Submodule.disjoint_iff_add_eq_zero.1
+      (Submodule.iSupIndep_restrictedRootSpace.pairwiseDisjoint hne) (Submodule.mem_inf.1 hX).2
+        (Submodule.mem_inf.1 hXT).2 h).1
   rw [mem_restrictedRootSpace] at hX hXT
   have hbr (A : 𝔞') : (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ) = (-μ A) • (X + Xᵀ) := by
     have h1 := hX.2 A
@@ -319,25 +307,8 @@ theorem exists_smul_eq_and_forall_restrictedRoots (h𝔞 : G.IsMaximalAbelianSym
       add_mem_linearLieAlgebra hX.1 (neg_mem_linearLieAlgebra hXT.1)
   have h3 := h2 _ hZ (by rw [transpose_sub, transpose_transpose, neg_sub])
   rw [hbr Y, hbr H, smul_mul_smul_comm, neg_mul_neg, trace_smul, smul_eq_mul] at h3
-  have hS : X + Xᵀ ≠ 0 := fun h ↦ by
-    -- `X` and `Xᵀ` are eigenvectors of `ad H` for the opposite nonzero eigenvalues `±μ H`.
-    have h4 : X = Xᵀ := by
-      have h5 := hbr H
-      rw [h, smul_zero, sub_eq_zero] at h5
-      have h6 := hX.2 H
-      have h7 := hXT.2 H
-      rw [LinearMap.neg_apply] at h7
-      have h8 : μ H • (X + Xᵀ) = 0 := by rw [h, smul_zero]
-      have h9 : μ H • (X - Xᵀ) = 0 := by
-        rw [h, smul_zero] at h8
-        calc μ H • (X - Xᵀ) = μ H • X + (-μ H) • Xᵀ := by module
-          _ = (H : Matrix m m ℝ) * (X + Xᵀ) - (X + Xᵀ) * H := by rw [← h6, ← h7]; noncomm_ring
-          _ = 0 := by rw [h, mul_zero, zero_mul, sub_zero]
-      exact sub_eq_zero.1 ((smul_eq_zero.1 h9).resolve_left hH0)
-    rw [← h4, ← two_smul ℝ] at h
-    exact hX0 ((smul_eq_zero.1 h).resolve_left two_ne_zero)
   have hpos : 0 < ((X + Xᵀ) * (X + Xᵀ)).trace :=
-    IsSymm.trace_mul_self_pos (by rw [IsSymm, transpose_add, transpose_transpose, add_comm]) hS
+    IsSymm.trace_mul_self_pos (isSymm_add_transpose_self X) hS
   have h4 : 0 < μ Y * μ H :=
     (nonneg_of_mul_nonneg_left h3 hpos).lt_of_ne (mul_ne_zero hY0 hH0).symm
   exact pos_iff_pos_of_mul_pos h4
@@ -351,7 +322,8 @@ theorem exists_mul_eq_of_mem_inf (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
     ∃ n ∈ G.orthogonalNormalizer 𝔞,
       ∃ k₁ ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne, n * k₁ = k := by
   -- `k⁻¹` carries `𝔞` to a maximal abelian subspace, which some `k₁ ∈ K⁰` carries back.
-  obtain ⟨k₁, hk₁, h⟩ := h𝔞.exists_smul_eq (h𝔞.smul (inv_mem hk)) hG
+  obtain ⟨k₁, hk₁, h⟩ := h𝔞.exists_smul_eq
+    (h𝔞.smul (inv_mem (le_normalizer (mem_inf.1 hk).1)) (inv_mem (mem_inf.1 hk).2)) hG
   have hk₁K := ambientConnectedComponentOfOne_le _ hk₁
   have hnK := mem_inf.1 (mul_mem hk hk₁K)
   refine ⟨k * k₁, mem_orthogonalNormalizer.2 ⟨hnK.1, hnK.2, fun H hH ↦ ?_⟩, k₁⁻¹, inv_mem hk₁,

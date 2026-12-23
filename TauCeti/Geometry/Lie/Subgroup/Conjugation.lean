@@ -85,6 +85,17 @@ theorem mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul
       _ = _ := by rw [he, ← TauCeti.expUnit_add_smul, ha]
   exact heq ▸ hm
 
+/-- For `g` in the normalizer of `H`, the conjugate of `x` by `g` lies in the linear Lie algebra of
+`H` if and only if `x` does. -/
+theorem toConjAct_smul_mem_linearLieAlgebra_iff
+    {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A] {H : Subgroup Aˣ} {g : Aˣ}
+    {x : A} (hg : g ∈ normalizer (H : Set Aˣ)) :
+    ConjAct.toConjAct g • x ∈ H.linearLieAlgebra ↔ x ∈ H.linearLieAlgebra := by
+  rw [mem_linearLieAlgebra_iff, mem_linearLieAlgebra_iff]
+  refine forall_congr' fun t ↦ ?_
+  rw [mem_normalizer_iff.1 hg (TauCeti.expUnit (t • x)), ← TauCeti.expUnit_units_conj,
+    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, mul_smul_comm, smul_mul_assoc]
+
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N : Subgroup Aˣ} {x y : A} {g : Aˣ} {V W : Submodule ℝ A}
 
@@ -121,17 +132,6 @@ noncomputable def linearLieSubalgebraAd (hg : g ∈ Subgroup.normalizer (H : Set
     (z : H.linearLieSubalgebra) : (linearLieSubalgebraAd hg z).val = g.val * z.val * ↑(g⁻¹) := by
   simp only [linearLieSubalgebraAd, LieEquiv.ofSubalgebras_apply, AlgEquiv.toLieEquiv_apply,
     MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
-
-/-- For `g ∈ H`, the conjugate of `x` by `g` lies in the linear Lie algebra of `H` if and only if
-`x` does. -/
-theorem toConjAct_smul_mem_linearLieAlgebra_iff (hg : g ∈ H) :
-    ConjAct.toConjAct g • x ∈ H.linearLieAlgebra ↔ x ∈ H.linearLieAlgebra := by
-  have key {k : Aˣ} (hk : k ∈ H) {z : A} (hz : z ∈ H.linearLieAlgebra) :
-      ConjAct.toConjAct k • z ∈ H.linearLieAlgebra := by
-    rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← mem_linearLieSubalgebra_iff]
-    exact conj_mem_linearLieSubalgebra hk (mem_linearLieSubalgebra_iff.2 hz)
-  refine ⟨fun h ↦ ?_, key hg⟩
-  simpa only [ConjAct.toConjAct_inv, inv_smul_smul] using key (H.inv_mem hg) h
 
 /-- Invariance of a closed subspace under a subgroup extends to its closure. -/
 theorem conj_mem_of_mem_topologicalClosure

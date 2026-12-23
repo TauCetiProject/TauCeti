@@ -16,6 +16,7 @@ import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix
@@ -79,6 +80,9 @@ is not made here.
   `Subgroup.map_inverseTranspose_dynamicParabolic_of_isSymm`,
   `Subgroup.map_inverseTranspose_dynamicUnipotent_of_isSymm` and
   `Subgroup.map_inverseTranspose_dynamicLevi_of_isSymm` for `θ`-stable `G` and symmetric `X`.
+* `Subgroup.conj_mem_dynamicUnipotent_iff`: conjugation by an element `g` of the normalizer of `G`
+  carries the dynamic unipotent subgroup of `X` to that of `g * X * g⁻¹`;
+  `Subgroup.dynamicUnipotent_smul` is the same as an equality of subgroups.
 * `Subgroup.mem_dynamicParabolic_diagonal_iff`, `Subgroup.mem_dynamicUnipotent_diagonal_iff`,
   `Subgroup.mem_dynamicLevi_diagonal_iff`,
   `Subgroup.mem_dynamicParabolic_units_conj_diagonal_iff`,
@@ -104,7 +108,7 @@ public section
 
 noncomputable section
 
-open Filter Topology NormedSpace Matrix
+open Filter Topology NormedSpace Matrix Pointwise
 
 namespace Subgroup
 
@@ -136,6 +140,17 @@ private lemma flow_inv (X : Matrix m m ℝ) (g : GL m ℝ) (t : ℝ) :
     flow X ((g⁻¹ : GL m ℝ) : Matrix m m ℝ) t = (flow X g t)⁻¹ := by
   refine (Matrix.inv_eq_left_inv ?_).symm
   rw [← flow_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, flow_one]
+
+/-- Conjugating both `X` and `A` by `g` conjugates the family by `g`. -/
+private lemma flow_units_conj (g : GL m ℝ) (X A : Matrix m m ℝ) (t : ℝ) :
+    flow ((g : Matrix m m ℝ) * X * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ))
+        ((g : Matrix m m ℝ) * A * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ)) t =
+      (g : Matrix m m ℝ) * flow X A t * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ) := by
+  have hexp (s : ℝ) : exp (s • ((g : Matrix m m ℝ) * X * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ))) =
+      (g : Matrix m m ℝ) * exp (s • X) * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ) := by
+    rw [← Matrix.smul_mul, ← Matrix.mul_smul, Matrix.exp_units_conj]
+  rw [flow, hexp, hexp, flow]
+  simp only [Matrix.mul_assoc, Units.inv_mul_cancel_left]
 
 private lemma continuous_flow (X A : Matrix m m ℝ) : Continuous (flow X A) := by
   open scoped Matrix.Norms.Operator in
@@ -400,6 +415,40 @@ theorem isClosed_dynamicLevi (hG : IsClosed (G : Set (GL m ℝ))) (X : Matrix m 
   hG.inter (isClosed_eq (Units.continuous_val.mul continuous_const)
     (continuous_const.mul Units.continuous_val))
 
+/-! ### Transport by conjugation -/
+
+/-- **Conjugation of dynamic unipotent subgroups**: for `g` in the normalizer of `G`, `g * u * g⁻¹`
+lies in the dynamic unipotent subgroup of `g * X * g⁻¹` in `G` if and only if `u` lies in that of
+`X`. -/
+theorem conj_mem_dynamicUnipotent_iff {u : GL m ℝ}
+    (hg : g ∈ normalizer (G : Set (GL m ℝ))) :
+    g * u * g⁻¹ ∈ G.dynamicUnipotent ((g : Matrix m m ℝ) * X * (g⁻¹ : GL m ℝ)) ↔
+      u ∈ G.dynamicUnipotent X := by
+  rw [mem_dynamicUnipotent_iff_tendsto_flow, mem_dynamicUnipotent_iff_tendsto_flow,
+    ← mem_normalizer_iff.1 hg u]
+  refine and_congr_right fun _ ↦ ?_
+  have hflow : flow ((g : Matrix m m ℝ) * X * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ))
+      ((g * u * g⁻¹ : GL m ℝ) : Matrix m m ℝ) =
+        fun t ↦ (g : Matrix m m ℝ) * flow X u t * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ) :=
+    funext fun t ↦ by rw [Units.val_mul, Units.val_mul, flow_units_conj]
+  rw [hflow]
+  -- Conjugation by `g` is a homeomorphism fixing `1`.
+  constructor <;> intro h
+  · have h' := (h.const_mul ((g⁻¹ : GL m ℝ) : Matrix m m ℝ)).mul_const (g : Matrix m m ℝ)
+    simpa [Matrix.mul_assoc] using h'
+  · have h' := (h.const_mul (g : Matrix m m ℝ)).mul_const ((g⁻¹ : GL m ℝ) : Matrix m m ℝ)
+    simpa [Matrix.mul_assoc] using h'
+
+/-- **Transport of dynamic unipotent subgroups**: for `g` in the normalizer of `G`, the dynamic
+unipotent subgroup of `g * X * g⁻¹` is the conjugate by `g` of that of `X`. -/
+theorem dynamicUnipotent_smul (hg : g ∈ normalizer (G : Set (GL m ℝ))) :
+    G.dynamicUnipotent (ConjAct.toConjAct g • X) =
+      ConjAct.toConjAct g • G.dynamicUnipotent X := by
+  ext u
+  rw [mem_conjAct_smul_iff, ← conj_mem_dynamicUnipotent_iff (u := g⁻¹ * u * g) hg,
+    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
+  simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
+
 /-! ### Transport by the inverse transpose -/
 
 section InverseTranspose
@@ -506,10 +555,7 @@ private lemma flow_eq_conj (hX : X = O * diagonal d * ((O⁻¹ : GL m ℝ) : Mat
     (A : Matrix m m ℝ) (t : ℝ) :
     flow X A t = O * flow (diagonal d) (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * A * O) t *
       ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) := by
-  have hexp (s : ℝ) :
-      exp (s • X) = O * exp (s • diagonal d) * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) := by
-    rw [hX, ← Matrix.smul_mul, ← Matrix.mul_smul, Matrix.exp_units_conj]
-  simp only [flow, hexp, Matrix.mul_assoc]
+  rw [← flow_units_conj, conj_inv_conj, ← hX]
 
 /-- The conjugates of `A` under `X` are those of `O⁻¹ * A * O` under `diagonal d`, read back. -/
 private lemma flow_diagonal_eq (hX : X = O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))

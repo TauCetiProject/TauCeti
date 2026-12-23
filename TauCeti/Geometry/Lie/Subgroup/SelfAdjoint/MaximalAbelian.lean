@@ -31,7 +31,7 @@ for every subgroup `G`: `𝔤` is always a Lie subalgebra (`Subgroup.mem_linearL
 For symmetric `H`, the operator `X ↦ H X - X H` is symmetric for the trace form, so `𝔤` is the sum
 of the joint eigenspaces of these commuting operators, `H ∈ 𝔞`. An element `H₀ ∈ 𝔞` is regular
 exactly when no restricted root, that is, no nonzero joint eigenvalue `μ : 𝔞 → ℝ` on `𝔤`, vanishes
-at `H₀` (`Subgroup.IsMaximalAbelianSymmetric.isRegularElement_iff_forall_ne_zero`). There are
+at `H₀` (`Subgroup.isRegularElement_iff_forall_ne_zero`, which does not use maximality). There are
 finitely many restricted roots, so regular elements exist
 (`Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`).
 
@@ -44,11 +44,12 @@ and `1` is not. The line through `diag(1, -1)` is abelian but not maximal, as it
   `Subgroup.IsMaximalAbelianSymmetric.mem_of_forall_commute`: the description by commuting
   symmetric elements.
 * `Subgroup.exists_isMaximalAbelianSymmetric_mem`, `Subgroup.exists_isMaximalAbelianSymmetric`.
-* `Subgroup.IsMaximalAbelianSymmetric.isRegularElement_iff_forall_ne_zero`,
+* `Subgroup.isRegularElement_iff_forall_ne_zero`,
   `Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`.
 * `Subgroup.isRegularElement_bot`: `0` is a regular element of `𝔞 = 0`.
 * `Subgroup.IsRegularElement.mem_iff_commute`: a regular `H₀` determines `𝔞`, as the symmetric
-  elements of `𝔤` commuting with `H₀`.
+  elements of `𝔤` commuting with `H₀`; `Subgroup.IsRegularElement.eq_of_commute`: maximal abelian
+  subspaces with commuting regular elements are equal.
 
 ## References
 
@@ -181,6 +182,19 @@ theorem IsRegularElement.mem_iff_commute (hH₀ : G.IsRegularElement 𝔞 H₀)
 theorem IsRegularElement.neg (hH₀ : G.IsRegularElement 𝔞 H₀) : G.IsRegularElement 𝔞 (-H₀) :=
   ⟨neg_mem hH₀.mem, fun Z hZ hc ↦ hH₀.commute_of_commute Z hZ (Commute.neg_right_iff.1 hc)⟩
 
+/-- Two maximal abelian subspaces with commuting regular elements are equal. -/
+theorem IsRegularElement.eq_of_commute {𝔞' : Submodule ℝ (Matrix m m ℝ)} {H₀' : Matrix m m ℝ}
+    (hH₀ : G.IsRegularElement 𝔞 H₀) (hH₀' : G.IsRegularElement 𝔞' H₀')
+    (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞')
+    (hc : Commute H₀ H₀') : 𝔞 = 𝔞' := by
+  -- Each regular element lies in the other subspace.
+  have hmem : H₀ ∈ 𝔞' := (hH₀'.mem_iff_commute h𝔞').2
+    ⟨h𝔞.mem_linearLieAlgebra _ hH₀.mem, h𝔞.isSymm _ hH₀.mem, hc⟩
+  have hle : 𝔞' ≤ 𝔞 := fun H hH ↦ (hH₀.mem_iff_commute h𝔞).2
+    ⟨h𝔞'.mem_linearLieAlgebra H hH, h𝔞'.isSymm H hH, h𝔞'.commute H hH H₀ hmem⟩
+  exact le_antisymm (fun H hH ↦ h𝔞'.mem_of_forall_commute H (h𝔞.mem_linearLieAlgebra H hH)
+    (h𝔞.isSymm H hH) fun H' hH' ↦ h𝔞.commute H hH H' (hle hH')) hle
+
 /-- `𝔞`, read inside the Lie algebra of `G`. -/
 private abbrev inner (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     Submodule ℝ G.linearLieSubalgebra :=
@@ -222,28 +236,29 @@ theorem IsMaximalAbelianSymmetric.exists_isRegularElement
   exact ⟨_, isRegularElement_of_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra H hH⟩
 
-/-- **Regular elements lie off the kernels of the restricted roots.** An element `H₀` of a maximal
-abelian subspace `𝔞` is regular exactly when `μ H₀ ≠ 0` for every
-restricted root `μ`: every nonzero linear functional `μ` on `𝔞` such that some nonzero `Z` in the
-Lie algebra of `G` satisfies `H * Z - Z * H = μ H • Z` for all `H ∈ 𝔞`. -/
-theorem IsMaximalAbelianSymmetric.isRegularElement_iff_forall_ne_zero
-    (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (H₀ : 𝔞) :
+/-- **Regular elements lie off the kernels of the restricted roots.** An element `H₀` of a space
+`𝔞` of commuting symmetric matrices in the Lie algebra of `G` is regular exactly when `μ H₀ ≠ 0` for
+every restricted root `μ`: every nonzero linear functional `μ` on `𝔞` such that some nonzero `Z` in
+the Lie algebra of `G` satisfies `H * Z - Z * H = μ H • Z` for all `H ∈ 𝔞`. -/
+theorem isRegularElement_iff_forall_ne_zero (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
+    (H₀ : 𝔞) :
     G.IsRegularElement 𝔞 H₀ ↔ ∀ μ : Dual ℝ 𝔞, μ ≠ 0 →
       (∃ Z ∈ G.linearLieAlgebra, Z ≠ 0 ∧ ∀ H : 𝔞, (H : Matrix m m ℝ) * Z - Z * H = μ H • Z) →
         μ H₀ ≠ 0 := by
   constructor
   · rintro h μ hμ ⟨Z, hZ, hZ0, hZμ⟩ h0
     refine hμ (LinearMap.ext fun H ↦ ?_)
-    have hc : Commute Z H₀ := by
+    have hZc : Commute Z H₀ := by
       have := hZμ H₀
       rw [h0, zero_smul, sub_eq_zero] at this
       exact this.symm
     have := hZμ H
-    rw [(h.commute_of_commute Z hZ hc H H.property).eq, sub_self, eq_comm, smul_eq_zero] at this
+    rw [(h.commute_of_commute Z hZ hZc H H.property).eq, sub_self, eq_comm, smul_eq_zero] at this
     exact this.resolve_right hZ0
   · intro h
     have hmem (H : 𝔞) : (H : Matrix m m ℝ) ∈ G.linearLieSubalgebra :=
-      mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H H.property)
+      mem_linearLieSubalgebra_iff.2 (hle H H.property)
     let e : 𝔞 →ₗ[ℝ] inner G 𝔞 :=
       LinearMap.codRestrict (inner G 𝔞)
         (LinearMap.codRestrict G.linearLieSubalgebra.toSubmodule 𝔞.subtype hmem) fun H ↦ H.property
@@ -252,8 +267,7 @@ theorem IsMaximalAbelianSymmetric.isRegularElement_iff_forall_ne_zero
       (congrArg Subtype.val (LinearMap.codRestrict_apply (inner G 𝔞) _ H)).trans
         (LinearMap.codRestrict_apply _ 𝔞.subtype H)
     have he' (H : inner G 𝔞) : e ⟨_, H.property⟩ = H := Subtype.ext (Subtype.ext (he _))
-    refine isRegularElement_of_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
-      h𝔞.mem_linearLieAlgebra (e H₀) fun μ hμ ↦ ?_
+    refine isRegularElement_of_forall_restrictedRoots hs hc hle (e H₀) fun μ hμ ↦ ?_
     obtain ⟨hμ0, hμs⟩ := Submodule.mem_restrictedRoots.1 hμ
     obtain ⟨Z, hZ, hZ0⟩ := (Submodule.ne_bot_iff _).1 hμs
     refine h (μ.comp e) (fun h0 ↦ hμ0 (LinearMap.ext fun H ↦ ?_))
