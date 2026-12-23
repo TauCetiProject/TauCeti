@@ -108,7 +108,7 @@ theorem length_mul_le_re_exp_mul_Z
   refine hr.length_nsmul_le h₀ (fun Y hY hY' ↦ ?_) (prop_of_mem_strictSubobjects p.head.property)
     (fun A B h hA hB ↦ σ.slicing.interval_cokernel_ofLE h (P.mem_strictSubobjects_iff.1 hB).1
       (P.mem_strictSubobjects_iff.1 hA).2) p
-  rw [← FullSubcategory.isZero_obj_iff] at hY'
+  replace hY' := mt (H.ι.isZero_obj_iff (X := Y)).1 hY'
   exact (mul_le_mul_of_nonneg_left (σ.le_mass_of_forall_le_norm_Z hc hY') (hcos Y hY hY')).trans
     (hmass Y hY)
 

@@ -12,6 +12,7 @@ public import Mathlib.Order.RelSeries
 public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
+import TauCeti.CategoryTheory.ObjectProperty.ArrowIso
 import TauCeti.Order.LTSeries
 
 /-!
@@ -99,10 +100,11 @@ lemma strictSubobjects_mono (X : C) : Monotone fun P : ObjectProperty C ↦ P.st
 /-- For `P` closed under isomorphisms, the subobject of `X` given by a monomorphism `f : Y ⟶ X` is
 strict exactly when `Y` and the cokernel of `f` have the property `P`. -/
 lemma mk_mem_strictSubobjects_iff [P.IsClosedUnderIsomorphisms] (f : Y ⟶ X) [Mono f] :
-    Subobject.mk f ∈ P.strictSubobjects X ↔ P Y ∧ P (cokernel f) :=
-  and_congr (P.prop_iff_of_iso (Subobject.underlyingIso f)) <| P.prop_iff_of_iso <|
-    (cokernelEpiComp (Subobject.mk f).arrow (Subobject.underlyingIso f).inv).symm ≪≫
-      cokernelIsoOfEq (Subobject.underlyingIso_arrow f)
+    Subobject.mk f ∈ P.strictSubobjects X ↔ P Y ∧ P (cokernel f) := by
+  have e : Arrow.mk (Subobject.mk f).arrow ≅ Arrow.mk f :=
+    Arrow.isoMk (Subobject.underlyingIso f) (Iso.refl X)
+  exact P.mem_strictSubobjects_iff.trans <| and_congr (P.prop_iff_of_iso (Subobject.underlyingIso f))
+    ⟨P.prop_cokernel_of_arrowIso e, P.prop_cokernel_of_arrowIso e.symm⟩
 
 /-- For `P` closed under isomorphisms, the strict subobjects of `Y` are the images of those of `X`
 under an isomorphism `X ≅ Y`. -/

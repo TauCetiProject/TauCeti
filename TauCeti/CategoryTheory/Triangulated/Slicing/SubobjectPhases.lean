@@ -52,23 +52,23 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
 at least that of `X` (Bridgeland, Lemma 3.4). -/
 theorem phiMinus_le_phiMinus_of_epi (f : X ⟶ Y) [Epi f] (hY : ¬ IsZero Y) :
     s.phiMinus X.obj ≤ s.phiMinus Y.obj := by
-  obtain ⟨δ, hT⟩ := (s.tStructure a).exists_distTriang_hom_of_shortExact
-    (kernelSequence_shortExact f)
+  let := (s.tStructure a).hasHeartFullSubcategory
+  obtain ⟨δ, hT⟩ := (s.tStructure a).exists_distTriang_of_shortExact (kernelSequence_shortExact f)
+  have hz := (s.tStructure a).heart.ι.isZero_obj_iff
   exact s.phiMinus_le_phiMinus_of_distTriang (I := Ioc a (a + 1)) _ hT
     (fun x hx y hy ↦ hx.2.trans (add_le_add_left hy.1.le 1)) (s.interval_Ioc_obj _)
-    (s.interval_Ioc_obj _) (fun h ↦ hY ((X.isZero_obj_iff.1 h).of_epi f))
-    (mt Y.isZero_obj_iff.1 hY)
+    (s.interval_Ioc_obj _) (fun h ↦ hY (((hz X).1 h).of_epi f)) (mt (hz Y).1 hY)
 
 /-- In the heart `P((a, a + 1])` of `s.tStructure a`, a nonzero subobject `X` of `Y` has greatest
 phase at most that of `Y` (Bridgeland, Lemma 3.4). -/
 theorem phiPlus_le_phiPlus_of_mono (f : X ⟶ Y) [Mono f] (hX : ¬ IsZero X) :
     s.phiPlus X.obj ≤ s.phiPlus Y.obj := by
-  obtain ⟨δ, hT⟩ := (s.tStructure a).exists_distTriang_hom_of_shortExact
-    (cokernelSequence_shortExact f)
+  let := (s.tStructure a).hasHeartFullSubcategory
+  obtain ⟨δ, hT⟩ := (s.tStructure a).exists_distTriang_of_shortExact (cokernelSequence_shortExact f)
+  have hz := (s.tStructure a).heart.ι.isZero_obj_iff
   exact s.phiPlus_le_phiPlus_of_distTriang (I := Ioc a (a + 1)) _ hT
     (fun x hx y hy ↦ hx.2.trans (add_le_add_left hy.1.le 1)) (s.interval_Ioc_obj _)
-    (s.interval_Ioc_obj _) (mt X.isZero_obj_iff.1 hX)
-    (fun h ↦ hX ((Y.isZero_obj_iff.1 h).of_mono f))
+    (s.interval_Ioc_obj _) (mt (hz X).1 hX) (fun h ↦ hX (((hz Y).1 h).of_mono f))
 
 /-- Let `A ≤ B` be subobjects of an object `X` of the heart `P((a, a + 1])` of `s.tStructure a`, and
 let `I` be an interval. If the phases of `B` and of `X / A` lie in `I`, so do those of `B / A`. -/
@@ -76,8 +76,9 @@ theorem interval_cokernel_ofLE {I : Set ℝ} [OrdConnected I] {A B : Subobject X
     (hB : s.interval I (B : (s.tStructure a).heart.FullSubcategory).obj)
     (hA : s.interval I (cokernel A.arrow).obj) :
     s.interval I (cokernel (Subobject.ofLE A B h)).obj := by
+  have hz := (s.tStructure a).heart.ι.isZero_obj_iff
   by_cases hQ : IsZero (cokernel (Subobject.ofLE A B h))
-  · exact (s.interval I).prop_of_isZero ((FullSubcategory.isZero_obj_iff _).2 hQ)
+  · exact (s.interval I).prop_of_isZero ((hz _).2 hQ)
   -- The quotient `B / A` is a subobject of `X / A`.
   let j := cokernel.map (Subobject.ofLE A B h) A.arrow (𝟙 _) B.arrow (by simp)
   have : Mono j :=
@@ -85,13 +86,12 @@ theorem interval_cokernel_ofLE {I : Set ℝ} [OrdConnected I] {A B : Subobject X
   have h₁ := s.phiMinus_le_phiMinus_of_epi (cokernel.π (Subobject.ofLE A B h)) hQ
   have h₂ := s.phiPlus_le_phiPlus_of_mono j hQ
   have h₃ := s.phiMinus_le_phiPlus (cokernel (Subobject.ofLE A B h)).obj
-  have hB₀ : ¬ IsZero (B : (s.tStructure a).heart.FullSubcategory).obj := fun hz ↦
-    hQ (((FullSubcategory.isZero_obj_iff _).1 hz).of_epi (cokernel.π _))
-  have hA₀ : ¬ IsZero (cokernel A.arrow).obj := fun hz ↦
-    hQ (((FullSubcategory.isZero_obj_iff _).1 hz).of_mono j)
+  have hB₀ : ¬ IsZero (B : (s.tStructure a).heart.FullSubcategory).obj := fun hB₀ ↦
+    hQ (((hz _).1 hB₀).of_epi (cokernel.π _))
+  have hA₀ : ¬ IsZero (cokernel A.arrow).obj := fun hA₀ ↦ hQ (((hz _).1 hA₀).of_mono j)
   have hB' := (s.phiMinus_mem_and_phiPlus_mem hB₀ hB).1
   have hA' := (s.phiMinus_mem_and_phiPlus_mem hA₀ hA).2
-  exact (s.interval_iff_of_ordConnected (mt (FullSubcategory.isZero_obj_iff _).1 hQ)).2
+  exact (s.interval_iff_of_ordConnected (mt (hz _).1 hQ)).2
     ⟨Set.Icc_subset I hB' hA' ⟨h₁, h₃.trans h₂⟩, Set.Icc_subset I hB' hA' ⟨h₁.trans h₃, h₂⟩⟩
 
 end TauCeti.Slicing

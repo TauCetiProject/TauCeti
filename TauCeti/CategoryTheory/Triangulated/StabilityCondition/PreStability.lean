@@ -166,18 +166,7 @@ part `|Z(v[E])| · sin (π (θ - φ))`. -/
 theorem im_Z_mul_exp_of_mem {θ : ℝ} (hE : σ.slicing.P θ E) (φ : ℝ) :
     (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im =
       ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.sin (Real.pi * (θ - φ)) := by
-  by_cases hE' : IsZero E
-  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
-  obtain ⟨m, hm, h⟩ := σ.mem_ray θ E hE hE'
-  -- rotating `m · exp (iπθ)` by `exp (-iπφ)` gives `m · exp (iπ(θ - φ))`
-  have hrot : σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I) =
-      m * Complex.exp ((Real.pi * (θ - φ) : ℝ) * Complex.I) := by
-    rw [h, mul_assoc, ← Complex.exp_add]
-    push_cast
-    ring_nf
-  rw [hrot, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im, h, norm_mul,
-    Complex.norm_exp_ofReal_mul_I]
-  simp [abs_of_pos hm]
+  rw [mul_comm, σ.im_exp_mul_Z_of_mem hE]
 
 /-- The central charge of an object of the slice `P φ`, rotated by `exp (-iπφ)`, is real. -/
 theorem im_Z_mul_exp_eq_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
