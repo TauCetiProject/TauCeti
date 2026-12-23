@@ -43,10 +43,10 @@ constant as well.
 * `TauCeti.WeilData.exists_norm_eq_one_pairTheta_pairFlip_map_of_smul_eq`:
   `θ′_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(D f; h, l g⁻) = z (b⁻¹ υ₁^{|n′|})(det l) θ_{a,b}(f; g, h)`, with
   `‖z‖ = 1`, for a space `V′` with `V′ · l = V^♭`.
-* `TauCeti.WeilData.exists_thetaIntegral_pairFlip_map_eq_mul`: the theta integral over `[U(U^♭)]`
-  of `D f` for the characters `a₂⁻¹ υ₁^{|n|}`, `a₁⁻¹ υ₁^{|b|}` is `d` times the theta integral over
-  `[U(U)]` of `f` for the characters `a₁`, `a₂`, with `d ≠ 0` independent of the characters and
-  of `f`.
+* `TauCeti.WeilData.exists_thetaIntegral_pairFlip_map_eq_mul`: the theta integral over `[V^♭]` of
+  `D f` for the characters `b⁻¹ υ₁^{|n′|}`, `a⁻¹ υ₁^{|n|}` is `d` times the theta integral over
+  `[V]` of `f` for the characters `a`, `b`, with `d ≠ 0` independent of the characters and of `f`
+  (in the statement, `V` and `T` are `U` and `X`, on `b` and `n`).
 
 ## Attribution
 
