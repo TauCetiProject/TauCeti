@@ -72,11 +72,16 @@ theorem ofArrows_specMap_mem_fpqcPrecoverage_iff {ι : Type*} {A : CommRingCat.{
     obtain ⟨i, hx⟩ := Set.mem_iUnion.mp (hV.ge (Set.mem_univ x))
     obtain ⟨hi, y, -, hy⟩ := Set.mem_iUnion.mp hx
     exact ⟨⟨i, hs.mem_toFinset.mpr hi⟩, y, hy⟩
-  · have hs' := ((faithfullyFlat_pi_iff _).mp hs).2
-    let E' : PreZeroHypercover (Spec A) := ⟨s, fun i ↦ Spec (B i), fun i ↦ Spec.map (f i)⟩
-    have : QuasiCompactCover E' := ⟨fun {U} hU ↦ .of_finite_of_isSpectralMap
-      (fun i ↦ (E'.f i).isSpectralMap) (fun x _ ↦ hs' x) U.is_open' hU.isCompact⟩
-    let φ : E'.Hom E := { s₀ i := i, h₀ i := 𝟙 _ }
-    exact ⟨.of_hom φ, fun x ↦ (hs' x).imp' Subtype.val fun _ ↦ id, fun i ↦ (hflat i).mpr (h i)⟩
+  · let 𝒰 : (Spec A).Cover (Scheme.precoverage @Flat.{u}) :=
+      { I₀ := s
+        X i := Spec (B i)
+        f i := Spec.map (f i)
+        mem₀ := (faithfullyFlat_pi_iff_mem_flat_precoverage fun i : s ↦ f i).mp hs }
+    have (i : s) : QuasiCompact (𝒰.f i) := inferInstanceAs (QuasiCompact (Spec.map (f i)))
+    have : Scheme.JointlySurjective (Scheme.precoverage @Flat.{u}) :=
+      Scheme.instJointlySurjectivePrecoverage (P := @Flat.{u})
+    have : QuasiCompactCover 𝒰.toPreZeroHypercover := .of_finite (𝒰 := 𝒰)
+    let φ : 𝒰.toPreZeroHypercover.Hom E := { s₀ i := i, h₀ i := 𝟙 _ }
+    exact ⟨.of_hom φ, fun x ↦ ⟨𝒰.idx x, 𝒰.covers x⟩, fun i ↦ (hflat i).mpr (h i)⟩
 
 end TauCeti

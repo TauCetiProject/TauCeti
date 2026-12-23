@@ -65,9 +65,10 @@ faithfully flat over `W(R)` modulo `p` if `A` is faithfully flat over `R`.
   `S ⊗[W(R)] W(R ⊗[k] B)` is `p`-torsion-free, `tensorBaseChange` induces a bijection on
   `(p)`-adic completions.
 * `WittVector.faithfullyFlat_quotient_span_natCast`: for a faithfully flat algebra `A` over `R`,
-  `W(A) ⧸ p W(A)` is faithfully flat over `W(R) ⧸ (p)`.
-* `WittVector.bijective_quotSMulTop_map_productMap`: the map `W(A) ⊗[W(R)] W(B) → W(A ⊗[R] B)` is
-  bijective modulo `p`.
+  both of characteristic `p` with surjective Frobenius, `W(A) ⧸ p W(A)` is faithfully flat over
+  `W(R) ⧸ (p)`.
+* `WittVector.bijective_quotSMulTop_map_productMap`: for `R`-algebras `A` and `B` of characteristic
+  `p` with surjective Frobenius, the map `W(A) ⊗[W(R)] W(B) → W(A ⊗[R] B)` is bijective modulo `p`.
 
 ## Provenance
 

@@ -12,7 +12,8 @@ import TauCeti.Algebra.Module.Projective.Pi
 # Lattices over a finite product of rings
 
 Let `n` be a natural number and `f k : A →+* B k` finitely many ring maps which identify `A` with
-the product `∏ B k`. Then a finite projective `A`-lattice in `A[1/n]^ι` is the same as a family of
+the product `∏ B k`, such that `n` is a nonzerodivisor on each `B k`, that is, `B k` embeds in
+`(B k)[1/n]`. Then a finite projective `A`-lattice in `A[1/n]^ι` is the same as a family of
 finite projective `B k`-lattices in the `(B k)[1/n]^ι`, by base change along the `f k`.
 
 ## Main results
@@ -32,8 +33,9 @@ variable {n : ℕ} {ι κ : Type*} {A : Type*} [CommRing A] {B : κ → Type*}
 
 variable [Finite ι] [Finite κ] [∀ k, FaithfulSMul (B k) (Localization.Away (n : B k))]
 
-/-- If `f k : A →+* B k` identify `A` with a finite product, a vector lies in a lattice `Λ` over `A`
-exactly when each of its components lies in the base change of `Λ` to `B k`. -/
+/-- If `f k : A →+* B k` identify `A` with a finite product and `n` is a nonzerodivisor on each
+`B k`, a vector lies in a lattice `Λ` over `A` exactly when each of its components lies in the base
+change of `Λ` to `B k`. -/
 theorem mem_iff_forall_compLeft_mem_awayNatCastBaseChange (hf : Function.Bijective (RingHom.pi f))
     {Λ : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))}
     {v : ι → Localization.Away (n : A)} :
@@ -110,8 +112,8 @@ private theorem exists_forall_mem_iff (hf : Function.Bijective (RingHom.pi f))
       ← algebraMap_smul (B k), map_pow, map_natCast]
   exact this ▸ SMulMemClass.smul_mem _ (h k)
 
-/-- **Lattices over a finite product.** If `f k : A →+* B k` identify `A` with a finite product,
-every family of lattices over the `B k` is the family of base changes of a unique lattice over
+/-- **Lattices over a finite product.** If `f k : A →+* B k` identify `A` with a finite product and
+`n` is a nonzerodivisor on each `B k`, every family of lattices over the `B k` is the family of base changes of a unique lattice over
 `A`. -/
 theorem existsUnique_forall_awayNatCastBaseChange_eq (hf : Function.Bijective (RingHom.pi f))
     (Λ : ∀ k, ProjectiveLattice (B k) (Localization.Away (n : B k))

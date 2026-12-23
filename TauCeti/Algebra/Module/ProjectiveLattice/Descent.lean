@@ -23,10 +23,9 @@ Base change of lattices is injective as soon as `A ⧸ (n) → B ⧸ (n)` is inj
 assume that `A` is `(n)`-adically complete and that `B ⧸ n B` is faithfully flat over `A ⧸ (n)`; it
 is not assumed that `B` is flat over `A`. Let `i₁, i₂ : B → C` be maps of `A`-algebras such that `n`
 is also a nonzerodivisor on `C` and `b ⊗ b' ↦ i₁ b * i₂ b'` is an isomorphism `B ⊗[A] B → C` modulo
-`n`. Then a lattice over `B` whose
-base changes along `i₁` and `i₂` agree is the base change of a unique lattice over `A`. The proof
-multiplies the lattice into `B^ι` by a power of `n`, where it contains a power of `n`, and applies
-descent of submodules along algebras flat modulo `n`.
+`n`. Then a lattice over `B` whose base changes along `i₁` and `i₂` agree is the base change of a
+unique lattice over `A`. The proof multiplies the lattice into `B^ι` by a power of `n`, so that it
+contains `nᵏ B^ι` for some `k`, and applies descent of submodules along algebras flat modulo `n`.
 
 This applies to the Witt vectors `A = W(R)`, `B = W(S)`, `C = W(S ⊗[R] S)` of a faithfully flat map
 `R → S` of perfect rings of characteristic `p`, with `n = p`.
@@ -89,8 +88,8 @@ private theorem exists_smul_eq_of_compLeft_eq_smul
   obtain ⟨v', -, hv'⟩ := key
   exact ⟨v', v'.property, congrArg Subtype.val hv'⟩
 
-/-- If `A ⧸ (n) → B ⧸ (n)` is injective, a vector lies in a lattice `Λ` over `A` exactly when its
-image lies in the base change of `Λ` to `B`. -/
+/-- If `n` is a nonzerodivisor on `B` and `A ⧸ (n) → B ⧸ (n)` is injective, a vector lies in a
+lattice `Λ` over `A` exactly when its image lies in the base change of `Λ` to `B`. -/
 theorem compLeft_mem_awayNatCastBaseChange_iff_mem
     (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a)
     {Λ : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))}
@@ -117,8 +116,8 @@ theorem compLeft_mem_awayNatCastBaseChange_iff_mem
       exact hu.mul_left_cancel this
     exact this ▸ hv'
 
-/-- If `A ⧸ (n) → B ⧸ (n)` is injective, a lattice over `A` is determined by its base change to
-`B`. -/
+/-- If `n` is a nonzerodivisor on `B` and `A ⧸ (n) → B ⧸ (n)` is injective, a lattice over `A` is
+determined by its base change to `B`. -/
 theorem awayNatCastBaseChange_injective (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a) :
     Function.Injective (awayNatCastBaseChange (n := n) (ι := ι) f) := fun Λ Λ' h ↦ ext fun v ↦ by
   rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf, h,

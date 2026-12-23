@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Finiteness.Descent
@@ -53,14 +54,18 @@ descends as well.
   `TauCeti.algebraMap_injective_of_faithfullyFlat_quotient_of_isHausdorff`: along algebras
   `A → B` which are faithfully flat modulo `r`, divisibility by `r` descends, and `A → B` is
   injective if `A` is separated and `B` has no `r`-torsion.
-* `Module.finite_and_projective_of_tensorProduct_of_isAdicComplete`: finite projectivity descends
-  along algebras which are faithfully flat modulo `r`, for separated modules without `r`-torsion.
-* `LinearMap.lTensor_injective_of_pow_smul_mem_range`: tensoring with an algebra which is flat
-  modulo `r` preserves injections whose cokernel is killed by a power of `r`.
+* `Module.finite_and_projective_of_tensorProduct_of_isAdicComplete`: over an `(r)`-adically complete
+  ring, finite projectivity descends along algebras which are faithfully flat modulo `r`, for
+  separated modules without `r`-torsion.
+* `LinearMap.lTensor_injective_of_pow_smul_mem_range`: tensoring with a module which has no
+  `r`-torsion and is flat modulo `r` preserves injections whose cokernel is killed by a power of
+  `r`.
 * `Submodule.span_image_comap_compLeft_eq`: descent of submodules of `Bⁿ` containing `r ^ m Bⁿ`
-  along algebras which are flat modulo `r`.
-* `Submodule.finite_and_projective_comap_compLeft`: the descended submodule is finite projective
-  when the given one is.
+  along algebras `A → B` which are flat modulo `r`, where `r` is a nonzerodivisor on `B` and on the
+  ring `C` that replaces `B ⊗[A] B`.
+* `Submodule.finite_and_projective_comap_compLeft`: if moreover `A` is `(r)`-adically complete and
+  `A → B` is faithfully flat modulo `r`, the descended submodule is finite projective when the given
+  one is.
 
 ## References
 
@@ -206,16 +211,17 @@ theorem Module.finite_and_projective_of_tensorProduct_of_isAdicComplete
   have : Module.Projective k (M ⧸ Ideal.span {r} • (⊤ : Submodule A M)) := .of_equiv q
   exact Module.finite_and_projective_of_quotient_smul_top hr
 
-/-- If `r` is a nonzerodivisor on `B` and `B ⧸ r B` is flat over `A ⧸ (r)`, then tensoring with `B`
-preserves injectivity of linear maps whose cokernel is killed by a power of `r`. -/
-theorem LinearMap.lTensor_injective_of_pow_smul_mem_range (hB : IsSMulRegular B r)
-    [Module.Flat (A ⧸ Ideal.span {r}) (B ⧸ Ideal.span {r} • (⊤ : Submodule A B))]
+/-- If `P` is an `A`-module without `r`-torsion and `P ⧸ r P` is flat over `A ⧸ (r)`, then tensoring
+with `P` preserves injectivity of linear maps whose cokernel is killed by a power of `r`. -/
+theorem LinearMap.lTensor_injective_of_pow_smul_mem_range {P : Type*} [AddCommGroup P] [Module A P]
+    (hP : IsSMulRegular P r)
+    [Module.Flat (A ⧸ Ideal.span {r}) (P ⧸ Ideal.span {r} • (⊤ : Submodule A P))]
     {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N] {f : M →ₗ[A] N}
     (hf : Function.Injective f) {m : ℕ} (hm : ∀ y, r ^ m • y ∈ LinearMap.range f) :
-    Function.Injective (f.lTensor B) := by
-  have h : Function.Injective ((LinearMap.range f).subtype.rTensor B) :=
+    Function.Injective (f.lTensor P) := by
+  have h : Function.Injective ((LinearMap.range f).subtype.rTensor P) :=
     (Ideal.span {r}).subtype_rTensor_injective_of_pow_smul_top_le
-      hB.span_singleton_subtype_rTensor_injective m <| by
+      hP.span_singleton_subtype_rTensor_injective m <| by
       rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
       rintro _ ⟨y, -, rfl⟩
       exact hm y
@@ -223,21 +229,21 @@ theorem LinearMap.lTensor_injective_of_pow_smul_mem_range (hB : IsSMulRegular B 
   have hfac : f = (LinearMap.range f).subtype ∘ₗ (LinearEquiv.ofInjective f hf).toLinearMap :=
     LinearMap.ext fun x ↦ (LinearEquiv.ofInjective_apply (h := hf) f x).symm
   rw [LinearMap.lTensor_inj_iff_rTensor_inj, hfac, LinearMap.rTensor_comp]
-  exact h.comp ((LinearEquiv.ofInjective f hf).rTensor B).injective
+  exact h.comp ((LinearEquiv.ofInjective f hf).rTensor P).injective
 
 variable {C : Type*} [CommRing C] [Algebra A C] {κ : Type*}
 
 /-- The `A`-linear map `B ⊗[A] Bⁿ → Cⁿ` with `b ⊗ v ↦ i₁ b • i₂ v`. -/
 private noncomputable def coordMap (i₁ i₂ : B →ₐ[A] C) (κ : Type*) :
     B ⊗[A] (κ → B) →ₗ[A] κ → C :=
-  LinearMap.pi fun k ↦
-    (Algebra.TensorProduct.productMap i₁ i₂).toLinearMap ∘ₗ (LinearMap.proj k).lTensor B
+  (Algebra.TensorProduct.productMap i₁ i₂).toLinearMap.compLeft κ ∘ₗ
+    TensorProduct.piRightHom A A B fun _ ↦ B
 
 variable {i₁ i₂ : B →ₐ[A] C}
 
 private theorem coordMap_apply (x : B ⊗[A] (κ → B)) (k : κ) :
     coordMap i₁ i₂ κ x k =
-      Algebra.TensorProduct.productMap i₁ i₂ ((LinearMap.proj k).lTensor B x) :=
+      Algebra.TensorProduct.productMap i₁ i₂ (TensorProduct.piRightHom A A B (fun _ ↦ B) x k) :=
   rfl
 
 private theorem coordMap_smul (b : B) (x : B ⊗[A] (κ → B)) :
@@ -254,21 +260,15 @@ private theorem comap_coordMap_smul_top_le [Finite κ]
   classical
   have := Fintype.ofFinite κ
   intro x hx
-  have hid : ∑ k, (LinearMap.single A (fun _ : κ ↦ B) k).lTensor B ∘ₗ
-      (LinearMap.proj k).lTensor B = LinearMap.id :=
-    TensorProduct.ext' fun b v ↦ by
-      simp [LinearMap.sum_apply, ← tmul_sum, Finset.univ_sum_single]
-  have hx' : x = ∑ k, (LinearMap.single A (fun _ ↦ B) k).lTensor B
-      ((LinearMap.proj k).lTensor B x) := by
-    simpa [LinearMap.sum_apply] using (LinearMap.congr_fun hid x).symm
-  rw [hx']
-  refine sum_mem fun k _ ↦ ?_
+  let e := TensorProduct.piRight A A B fun _ : κ ↦ B
   obtain ⟨w, -, hw⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp <|
-    hinj (x := (LinearMap.proj k).lTensor B x)
+  -- Each component of `x` in `B ⊗[A] B` is divisible by `r`.
+  choose y _ hy using fun k ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp <|
+    hinj (x := e x k)
       ((Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨w k, trivial, congrFun hw k⟩)
-  exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
-    ⟨(LinearMap.single A (fun _ ↦ B) k).lTensor B y, trivial, by rw [← map_smul, hy]⟩
+  refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨e.symm y, trivial, e.injective ?_⟩
+  rw [map_smul, LinearEquiv.apply_symm_apply]
+  exact funext hy
 
 /-- If `B ⊗[A] B → C` is surjective modulo `r`, then the `C`-span of `i₂ N` comes from
 `B ⊗[A] N` modulo `r`. -/
