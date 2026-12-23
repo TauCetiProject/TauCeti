@@ -150,13 +150,6 @@ theorem IsMIntegralCurveOn.Ioi_subset_maximalIntegralCurveInterval
   exact hcurve.subset_maximalIntegralCurveInterval
     ⟨ha, by linarith [le_max_right t 0]⟩ hx ⟨ht, by linarith [le_max_left t 0]⟩
 
-/-- Translating time by `b` moves the endpoint of an open forward ray from `a` to `a - b`. -/
-theorem IsMIntegralCurveOn.comp_add_Ioi_sub
-    (hγ : IsMIntegralCurveOn γ v (Ioi a)) (b : ℝ) :
-    IsMIntegralCurveOn (γ ∘ (· + b)) v (Ioi (a - b)) := by
-  rw [← preimage_add_const_Ioi]
-  exact hγ.comp_add b
-
 /-- Restarting a solution on an open ray at time `b` supplies existence on the translated ray. -/
 theorem IsMIntegralCurveOn.Ioi_sub_subset_maximalIntegralCurveInterval
     (hγ : IsMIntegralCurveOn γ v (Ioi a)) (hb : a < b) :
@@ -267,11 +260,12 @@ end TauCeti
 v x` it is the value there of one integral curve of `v` through `x` defined at that time, chosen
 arbitrarily, and outside that set it is junk-valued at `x`.
 
-No hypothesis on `M` or `v` is imposed here, so at this generality the definition only selects the
-value of some witness. Under the hypotheses of `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` — `M`
-separated, boundaryless and `C^1`, and `v` a `C^1` field — uniqueness of integral curves makes the
-value independent of the witness, and that theorem, rather than this definition, is what all the
-results below use. -/
+This definition alone does not guarantee independence of the witness.
+`IsMIntegralCurveOn.eqOn_maximalIntegralCurve` gives agreement on open intervals for a C¹
+field on a Hausdorff boundaryless C¹ manifold. For comparison on a preconnected set through
+zero, `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt` also allows manifolds
+with boundary and only requires C¹ regularity of the field along the prescribed solution
+on the overlap with the maximal interval. -/
 noncomputable def maximalIntegralCurve (v : (x : M) → TangentSpace I x) (x : M) (t : ℝ) : M :=
   letI := Classical.dec (t ∈ maximalIntegralCurveInterval v x)
   if h : t ∈ maximalIntegralCurveInterval v x then
