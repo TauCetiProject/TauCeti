@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
+import TauCeti.AlgebraicGeometry.GroupAction.Orbit.StabilizerPoints
+
+/-!
+# Extremal points and the one-entry extension
+
+Let a group scheme `G` of finite type over an algebraically closed field act on a family of schemes
+`Z i` of finite type, with a rational point `z i` on each. This file finds a member `i` such that
+each compatible member `j` extends `z i` in exactly one way: if `p : Z j ⟶ Z i` is equivariant and
+`z i` lies in the closure of the orbit of the image of `z j`, then exactly one point of the orbit
+of `z j` lies above `z i`.
+
+In the reconstruction of a homomorphism `Γ → H(k)` from a pseudocharacter, `G` acts on the powers of
+`H` by simultaneous conjugation, `z δ` is a tuple with closed orbit for each finite tuple `δ` in
+`Γ`, and `p` forgets the last entry. The unique extension of an extremal tuple by one entry is then
+the value of the homomorphism.
+
+The extremal member has an orbit of the largest dimension and, among these, a minimal stabilizer.
+The classical argument uses the dimension and the number of components of the stabilizer. Here the
+stabilizers are closed subsets of a Noetherian space, so a minimal one exists for the inclusion,
+and components are not necessary.
+
+## Main results
+
+* `TauCeti.SchemeAction.exists_forall_existsUnique_comp_eq`: the unique extension of an extremal
+  member.
+* `TauCeti.SchemeAction.isClosed_orbit_of_forall_smul_eq`: a point `y` has a closed orbit if its
+  image `x` under an equivariant morphism has a closed orbit and the stabilizer of `x` fixes `y`.
+* `TauCeti.SchemeAction.exists_smul_eq_comp_of_forall_smul_eq`: equivariant morphisms between the
+  members send extensions of `z i` to extensions of `z i`.
+
+## References
+
+* V. Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
+  J. Amer. Math. Soc. **31** (2018), Proposition 11.7.
+* J. Quast, *Deformations of G-valued pseudocharacters*, Theorem 3.7, Claim A.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
+  Topology
+
+namespace TauCeti.SchemeAction
+
+universe u v
+
+variable {k : Type u} [Field k] [IsAlgClosed k] (G : Over (Spec (.of k))) [GrpObj G]
+  [LocallyOfFiniteType G.hom] [CompactSpace G.left]
+
+section Equivariant
+
+variable {X Y : Over (Spec (.of k))} [ModObj G X] [ModObj G Y] [LocallyOfFiniteType X.hom]
+  [CompactSpace X.left] [LocallyOfFiniteType Y.hom] [CompactSpace Y.left] (p : Y ⟶ X) [IsModHom G p]
+
+/-- An equivariant morphism does not increase the dimension of an orbit. -/
+theorem topologicalKrullDim_orbit_comp_le (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) :
+    topologicalKrullDim (orbit G (y ≫ p)) ≤ topologicalKrullDim (orbit G y) :=
+  topologicalKrullDim_orbit_le_of_forall_smul_eq G y (y ≫ p) fun g hg ↦ by
+    rw [← IsModHom.map_smul, hg]
+
+/-- Let the image of `y` under an equivariant morphism have a closed orbit. If each rational point
+of `G` that fixes the image also fixes `y`, then the orbit of `y` is closed. -/
+theorem isClosed_orbit_of_forall_smul_eq (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
+    (hc : IsClosed (orbit G (y ≫ p)))
+    (h : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • (y ≫ p) = y ≫ p → g • y = y) :
+    IsClosed (orbit G y) := by
+  by_contra hne
+  obtain ⟨w, a, hw⟩ := exists_rationalPoint_mem_orbitBoundary_of_not_isClosed G y hne
+  -- The image of the boundary point `w` stays in the closed orbit of the image of `y`.
+  have hwp : (w ≫ p).left a ∈ orbit G (y ≫ p) := by
+    have hwy := orbitBoundary_subset_orbitClosure G y hw
+    rw [orbitClosure_def] at hwy
+    rw [← hc.closure_eq, ← image_orbit]
+    exact image_closure_subset_closure_image p.left.continuous ⟨_, hwy, rfl⟩
+  obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G (y ≫ p) (w ≫ p) a).mp hwp
+  have h₂ := topologicalKrullDim_orbit_comp_le G p w
+  rw [← hg, orbit_smul] at h₂
+  exact ((topologicalKrullDim_orbit_le_of_forall_smul_eq G (y ≫ p) y h).trans h₂).not_gt
+    (topologicalKrullDim_orbit_lt_of_mem_orbitBoundary G hw)
+
+/-- **Compatibility of extensions.** Let `q : W ⟶ Y` be equivariant, let the image of `w` in
+`X` have a closed orbit, and let the stabilizer of this image fix `w`. If `y` lies in the closure of
+the orbit of the image of `w` in `Y`, then this image is a translate of `y`. -/
+theorem exists_smul_eq_comp_of_forall_smul_eq {W : Over (Spec (.of k))} [ModObj G W]
+    (q : W ⟶ Y) [IsModHom G q]
+    (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) (w : 𝟙_ (Over (Spec (.of k))) ⟶ W)
+    {a : (𝟙_ (Over (Spec (.of k)))).left}
+    (hc : IsClosed (orbit G ((w ≫ q) ≫ p)))
+    (hstab : ∀ f : 𝟙_ (Over (Spec (.of k))) ⟶ G, f • ((w ≫ q) ≫ p) = (w ≫ q) ≫ p → f • w = w)
+    (hy : y.left a ∈ orbitClosure G (w ≫ q)) :
+    ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • y = w ≫ q := by
+  have h : IsClosed (orbit G (w ≫ q)) := isClosed_orbit_of_forall_smul_eq G p (w ≫ q) hc
+    fun f hf ↦ by rw [← IsModHom.map_smul, hstab f hf]
+  rw [orbitClosure_def, h.closure_eq] at hy
+  obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G (w ≫ q) y a).mp hy
+  exact ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩
+
+/-- Let `x` lie in the closure of the orbit of the image of `y`, and let the orbit of `x` have at
+least the dimension of the orbit of `y`. Then a translate of `y` lies above `x`. -/
+theorem exists_smul_comp_eq_of_mem_orbitClosure (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+    (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) {a : (𝟙_ (Over (Spec (.of k)))).left}
+    (hx : x.left a ∈ orbitClosure G (y ≫ p))
+    (hdim : topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x)) :
+    ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, (g • y) ≫ p = x := by
+  by_cases h : x.left a ∈ orbit G (y ≫ p)
+  · obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G (y ≫ p) x a).mp h
+    exact ⟨g, by rw [IsModHom.map_smul, hg]⟩
+  exact absurd (topologicalKrullDim_orbit_lt_of_mem_orbitBoundary G
+    ((mem_orbitBoundary G _ _).mpr ⟨hx, h⟩))
+    ((topologicalKrullDim_orbit_comp_le G p y).trans hdim).not_gt
+
+/-- In the situation of `exists_smul_comp_eq_of_mem_orbitClosure`, let the stabilizer of `x` fix
+each translate of `y` above `x`. Then exactly one translate of `y` lies above `x`. -/
+theorem existsUnique_comp_eq_and_smul_eq (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+    (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) {a : (𝟙_ (Over (Spec (.of k)))).left}
+    (hx : x.left a ∈ orbitClosure G (y ≫ p))
+    (hdim : topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x))
+    (hstab : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, (g • y) ≫ p = x →
+      ∀ h : 𝟙_ (Over (Spec (.of k))) ⟶ G, h • x = x → h • g • y = g • y) :
+    ∃! w : 𝟙_ (Over (Spec (.of k))) ⟶ Y, w ≫ p = x ∧
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • y = w := by
+  obtain ⟨g, hg⟩ := exists_smul_comp_eq_of_mem_orbitClosure G p x y hx hdim
+  refine ⟨g • y, ⟨hg, g, rfl⟩, ?_⟩
+  rintro _ ⟨hw, g', rfl⟩
+  have := hstab g hg (g' * g⁻¹) (by
+    rw [← hg, ← IsModHom.map_smul, smul_smul, inv_mul_cancel_right, hw, hg])
+  rwa [smul_smul, inv_mul_cancel_right] at this
+
+end Equivariant
+
+section Family
+
+variable {I : Type v} [Nonempty I] (Z : I → Over (Spec (.of k))) [∀ i, ModObj G (Z i)]
+  [∀ i, LocallyOfFiniteType (Z i).hom] [∀ i, CompactSpace (Z i).left]
+  (z : ∀ i, 𝟙_ (Over (Spec (.of k))) ⟶ Z i)
+
+/-- A family of rational points on schemes with an action of `G` has a member whose orbit has the
+largest dimension and whose stabilizer contains no smaller stabilizer of a member. -/
+theorem exists_topologicalKrullDim_orbit_le_and_forall_smul_eq :
+    ∃ i, (∀ j, topologicalKrullDim (orbit G (z j)) ≤ topologicalKrullDim (orbit G (z i))) ∧
+      ∀ j, (∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z j = z j → g • z i = z i) →
+        ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z i = z i → g • z j = z j := by
+  let s (i : I) : TopologicalSpace.Closeds G.left := ⟨_, isClosed_range_stabilizer_incl G (z i)⟩
+  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
+  have : IsNoetherian G.left := {}
+  obtain ⟨i, hi⟩ := exists_minimalFor_of_wellFoundedLT (fun _ : I ↦ True)
+    (fun i ↦ toLex (topologicalKrullDim (s i), s i)) ⟨Classical.arbitrary I, trivial⟩
+  have hdim (j : I) : topologicalKrullDim (s i) ≤ topologicalKrullDim (s j) := by
+    by_contra! h
+    exact hi.not_lt trivial (Prod.Lex.toLex_lt_toLex.mpr (.inl h))
+  refine ⟨i, fun j ↦ topologicalKrullDim_orbit_le_of_stabilizer_le G _ _ (hdim j), fun j hj ↦ ?_⟩
+  rw [← range_stabilizer_incl_subset_iff] at hj ⊢
+  have heq : topologicalKrullDim (s j) = topologicalKrullDim (s i) :=
+    ((IsEmbedding.inclusion hj).isInducing.topologicalKrullDim_le).antisymm (hdim j)
+  rcases Prod.Lex.toLex_le_toLex.mp (hi.2 trivial (Prod.Lex.toLex_le_toLex.mpr (.inr ⟨heq, hj⟩)))
+    with h | h
+  · exact absurd heq h.ne'
+  · exact h.2
+
+/-- **One-entry extension.** A family of rational points on schemes with an action of `G` has a
+member `i` with this property: for each member `j` and each equivariant `p : Z j ⟶ Z i` such that
+`z i` lies in the closure of the orbit of the image of `z j`, exactly one translate of `z j` lies
+above `z i`, and the stabilizer of `z i` fixes it. -/
+theorem exists_forall_existsUnique_comp_eq :
+    ∃ i, ∀ (j : I) (p : Z j ⟶ Z i) [IsModHom G p] (a : (𝟙_ (Over (Spec (.of k)))).left),
+      (z i).left a ∈ orbitClosure G (z j ≫ p) →
+        (∃! w : 𝟙_ (Over (Spec (.of k))) ⟶ Z j, w ≫ p = z i ∧
+            ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z j = w) ∧
+          ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, (g • z j) ≫ p = z i →
+            ∀ f : 𝟙_ (Over (Spec (.of k))) ⟶ G, f • z i = z i → f • g • z j = g • z j := by
+  -- The extremal member is taken in the family of all translates.
+  obtain ⟨⟨i, h⟩, hdim, hmin⟩ := exists_topologicalKrullDim_orbit_le_and_forall_smul_eq G
+    (fun c : I × (𝟙_ (Over (Spec (.of k))) ⟶ G) ↦ Z c.1) (fun c ↦ c.2 • z c.1)
+  refine ⟨i, fun j p _ a ha ↦ ?_⟩
+  have hstab (g : 𝟙_ (Over (Spec (.of k))) ⟶ G) (hg : (g • z j) ≫ p = z i)
+      (f : 𝟙_ (Over (Spec (.of k))) ⟶ G) (hf : f • z i = z i) :
+      f • g • z j = g • z j := by
+    have h₁ : (h * f * h⁻¹) • (h * g) • z j = (h * g) • z j :=
+      hmin (j, h * g) (fun f' (hf' : f' • (h * g) • z j = (h * g) • z j) ↦ by
+        have := congrArg (· ≫ p) hf'
+        simpa only [IsModHom.map_smul, mul_smul, hg] using this) (h * f * h⁻¹)
+        (by rw [smul_smul, inv_mul_cancel_right, mul_smul, hf])
+    refine smul_left_cancel h ?_
+    simpa only [mul_smul, inv_smul_smul] using h₁
+  have h₁ : topologicalKrullDim (orbit G ((1 : 𝟙_ (Over (Spec (.of k))) ⟶ G) • z j)) ≤
+      topologicalKrullDim (orbit G (h • z i)) := hdim (j, 1)
+  rw [orbit_smul, orbit_smul] at h₁
+  exact ⟨existsUnique_comp_eq_and_smul_eq G p (z i) (z j) ha h₁ hstab, hstab⟩
+
+end Family
+
+end TauCeti.SchemeAction
