@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel.ConeIntegral
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar.Gamma
+import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 
 /-!
 # Cone integrals with a Gaussian line term
@@ -15,7 +16,8 @@ Let `v` be a Fock vector fixed by the operators `χ k • ω(u k)` whose slice a
 `exp (-∑_w |a_w|²) conj (∏_w a_w ^ (2 m_w))` times a fixed vector `v₀`. In the cone integrand of
 weight `m` the angular factor cancels the argument of this scalar, so the integrand is the gamma
 weight `exp (-∑_w |a_w|²) ∏_w |a_w| ^ (2 m_w)` times `|a| ^ z` and `v₀`. So the cone integral of `v`
-is a positive multiple of `v₀`, with the gamma integral `∏_w 2π Γ(m_w + z)` as the main factor.
+is `ν.real univ * complexUnitsGammaIntegral m z` times `v₀`. For `0 < m_w + z` the gamma integral
+is `∏_w 2π Γ(m_w + z)`, so the multiple is positive if `ν` is also finite and nonzero.
 
 ## Main results
 
@@ -44,17 +46,6 @@ variable {ι ι' q Φ K : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι'] [De
   (h : MixedModel q ε' ε) (emb : (Φ → ℂ) → (q → ℂ)) {χ : K → ℂ} {u : K → unitaryGroup ε'}
   {m : Φ → ℕ} {v : FockSpace ε'} {v₀ : FockSpace ε}
 
-/-- The angular factor of weight `2 m` cancels the argument of `conj (a ^ (2 m))`. -/
-private theorem div_norm_zpow_mul_conj_pow (a : ℂˣ) (m : ℕ) :
-    ((a : ℂ) / (‖(a : ℂ)‖ : ℂ)) ^ (2 * (m : ℤ)) * conj ((a : ℂ) ^ (2 * m)) =
-      ((‖(a : ℂ)‖ : ℂ) ^ 2) ^ m := by
-  have h_norm : (‖(a : ℂ)‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 a.ne_zero)
-  have h_sq : ((a : ℂ) / (‖(a : ℂ)‖ : ℂ)) ^ 2 * conj (a : ℂ) ^ 2 = (‖(a : ℂ)‖ : ℂ) ^ 2 := by
-    rw [← mul_pow, div_mul_eq_mul_div, mul_conj']
-    field_simp
-  rw [← h_sq, mul_pow, ← pow_mul, ← pow_mul, map_pow]
-  norm_cast
-
 /-- **The cone integrand of a vector with a Gaussian line term.** Let `χ k • ω(u k)` fix `v`, and
 let the slice of `v` at `emb a` be `exp (-∑_w |a_w|²) conj (∏_w a_w ^ (2 m_w))` times `v₀`. For the
 weight `m` and any real `z`, the cone integrand of `v` at `(k, a)` is the gamma weight of `a` times
@@ -69,7 +60,11 @@ theorem coneIntegrand_eq_complexUnitsGammaWeight_smul {k : K} {a : Φ → ℂˣ}
     complexUnitsGammaWeight_def]
   congr 1
   push_cast
-  simp only [← div_norm_zpow_mul_conj_pow, Finset.prod_mul_distrib, map_prod]
+  have h_w (w : Φ) : ((a w : ℂ) / (‖(a w : ℂ)‖ : ℂ)) ^ (2 * (m w : ℤ)) *
+      conj ((a w : ℂ) ^ (2 * m w)) = ((‖(a w : ℂ)‖ : ℂ) ^ 2) ^ m w := by
+    rw [← pow_mul, ← div_norm_pow_mul_conj_pow]
+    norm_cast
+  simp only [← h_w, Finset.prod_mul_distrib, map_prod]
   ring
 
 /-- **The cone integral of a vector with a Gaussian line term.** Let every `χ k • ω(u k)` fix `v`,

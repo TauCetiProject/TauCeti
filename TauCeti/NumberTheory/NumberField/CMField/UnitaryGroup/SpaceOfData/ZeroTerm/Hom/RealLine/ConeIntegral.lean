@@ -19,20 +19,22 @@ cone integrals along the line integrate the real terms `λ^ℝ₊(a)` and `λ^�
 and over a family `κ` in the maximal compact subgroup of `G_∞(t′)`, acting with the weights `γ`.
 If the exponents satisfy `γ_w + e_{w,σ} = #{i : s′_i = -σ}`, the determinant vector of the lift of
 `F` is fixed by the compact group, and both real terms send it to the same Gaussian multiple of the
-determinant vector of `F`. For the character of weight `m_w = #n′ / 2 - γ_w` both cone integrals of
-the lift are the same positive multiple of the determinant vector of `F`. So every such determinant
-vector is a value of both cone integrals.
+determinant vector of `F`. For the character of weight `k₀_w = #n′ / 2 - γ_w` both cone integrals
+of the lift are the same multiple `ν.real univ * complexUnitsGammaIntegral k₀ z` of the determinant
+vector of `F`. If `ν` is finite and nonzero and `0 < k₀_w + z` for every `w`, this multiple is
+positive, so every multiple of the determinant vector of `F` is a value of both cone integrals.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.coneIntegrand_detVector_liftFrame`,
-  `TauCeti.IsotropicSplitting.coneIntegrand_dual_detVector_liftFrame`: the cone integrands of the
-  lift.
-* `TauCeti.IsotropicSplitting.coneIntegral_detVector_liftFrame`,
-  `TauCeti.IsotropicSplitting.coneIntegral_dual_detVector_liftFrame`: the cone integrals of the
-  lift.
-* `TauCeti.IsotropicSplitting.exists_coneIntegral_smul_detVector_liftFrame_eq_smul`: every multiple
-  of the determinant vector of `F` is both cone integrals of one multiple of that of the lift.
+* `TauCeti.IsotropicSplitting.realLineModel_coneIntegrand_detVector_liftFrame`,
+  `TauCeti.IsotropicSplitting.realDualLineModel_coneIntegrand_detVector_liftFrame`: the cone
+  integrands of the lift.
+* `TauCeti.IsotropicSplitting.realLineModel_coneIntegral_detVector_liftFrame`,
+  `TauCeti.IsotropicSplitting.realDualLineModel_coneIntegral_detVector_liftFrame`: the cone
+  integrals of the lift.
+* `TauCeti.IsotropicSplitting.exists_coneIntegral_smul_detVector_liftFrame_eq_smul`: for finite
+  nonzero `ν` and `0 < k₀_w + z`, every multiple of the determinant vector of `F` is both cone
+  integrals of one multiple of that of the lift.
 
 ## References
 
@@ -153,11 +155,12 @@ private theorem realLineModel_slice_detVector (a : InfinitePlace E → ℂ) :
 
 include hκ he hk₀ in
 /-- **The cone integrand of `λ^ℝ₊` on the determinant vector of a lift.** Let `κ` take values in the
-maximal compact subgroup, `γ_w + e_{w,σ} = #{i : s′_i = -σ}` and `2 (γ_w + k_w) = #n′`. For the
-character of weight `k`, the cone integrand at `a` is the gamma weight
-`exp (-∑_w |a_w|²) ∏_w |a_w| ^ (2 k_w)` times `(∏_w |a_w|²) ^ z` and the determinant vector of
+maximal compact subgroup, `γ_w + e_{w,σ} = #{i : s′_i = -σ}` and `2 (γ_w + k₀_w) = #n′`. For the
+character of weight `k₀`, the cone integrand at `(k, a)` is the gamma weight
+`exp (-∑_w |a_w|²) ∏_w |a_w| ^ (2 k₀_w)` times `(∏_w |a_w|²) ^ z` and the determinant vector of
 `F`. -/
-theorem coneIntegrand_detVector_liftFrame (k : K) (a : InfinitePlace E → ℂˣ) (z : ℝ) :
+theorem realLineModel_coneIntegrand_detVector_liftFrame (k : K) (a : InfinitePlace E → ℂˣ)
+    (z : ℝ) :
     (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).coneIntegrand (X.realLineEmbedding W)
         (fun k ↦ (Fock.piPairCharacter t' s' (InfinitePlace E) γ γ'
           (fun w ↦ fockUnitaryAt Φ w t' (κ k), 1) : ℂ))
@@ -171,9 +174,10 @@ theorem coneIntegrand_detVector_liftFrame (k : K) (a : InfinitePlace E → ℂˣ
 
 include hκ he hk₀ in
 /-- **The cone integral of `λ^ℝ₊` on the determinant vector of a lift** is the total mass of `ν`
-times the gamma integral of `k` at `z` times the determinant vector of `F`. The hypotheses are those
-of `TauCeti.IsotropicSplitting.coneIntegrand_detVector_liftFrame`. -/
-theorem coneIntegral_detVector_liftFrame [MeasurableSpace K] (ν : Measure K) [SFinite ν] (z : ℝ) :
+times the gamma integral of `k₀` at `z` times the determinant vector of `F`. The hypotheses are
+those of `TauCeti.IsotropicSplitting.realLineModel_coneIntegrand_detVector_liftFrame`. -/
+theorem realLineModel_coneIntegral_detVector_liftFrame [MeasurableSpace K] (ν : Measure K)
+    [SFinite ν] (z : ℝ) :
     (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).coneIntegral (X.realLineEmbedding W) ν
         (fun k ↦ (Fock.piPairCharacter t' s' (InfinitePlace E) γ γ'
           (fun w ↦ fockUnitaryAt Φ w t' (κ k), 1) : ℂ))
@@ -208,10 +212,12 @@ private theorem realDualLineModel_slice_detVector (a : InfinitePlace E → ℂ) 
       (sum_eq_two_mul_of_card he hk₀) a, lineScalar]
 
 include hκ he hk₀ in
-/-- **The cone integrand of `λ^ℝ₋` on the determinant vector of a lift** has the same value as that
-of `λ^ℝ₊` in `TauCeti.IsotropicSplitting.coneIntegrand_detVector_liftFrame`, under the same
+/-- **The cone integrand of `λ^ℝ₋` on the determinant vector of a lift** at `(k, a)` has the same
+value as that of `λ^ℝ₊` in
+`TauCeti.IsotropicSplitting.realLineModel_coneIntegrand_detVector_liftFrame`, under the same
 hypotheses. -/
-theorem coneIntegrand_dual_detVector_liftFrame (k : K) (a : InfinitePlace E → ℂˣ) (z : ℝ) :
+theorem realDualLineModel_coneIntegrand_detVector_liftFrame (k : K) (a : InfinitePlace E → ℂˣ)
+    (z : ℝ) :
     (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).coneIntegrand
         (A.realDualLineEmbedding W)
         (fun k ↦ (Fock.piPairCharacter t' s' (InfinitePlace E) γ γ'
@@ -226,9 +232,9 @@ theorem coneIntegrand_dual_detVector_liftFrame (k : K) (a : InfinitePlace E → 
 
 include hκ he hk₀ in
 /-- **The cone integral of `λ^ℝ₋` on the determinant vector of a lift** has the same value as that
-of `λ^ℝ₊` in `TauCeti.IsotropicSplitting.coneIntegral_detVector_liftFrame`. -/
-theorem coneIntegral_dual_detVector_liftFrame [MeasurableSpace K] (ν : Measure K) [SFinite ν]
-    (z : ℝ) :
+of `λ^ℝ₊` in `TauCeti.IsotropicSplitting.realLineModel_coneIntegral_detVector_liftFrame`. -/
+theorem realDualLineModel_coneIntegral_detVector_liftFrame [MeasurableSpace K] (ν : Measure K)
+    [SFinite ν] (z : ℝ) :
     (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).coneIntegral
         (A.realDualLineEmbedding W) ν
         (fun k ↦ (Fock.piPairCharacter t' s' (InfinitePlace E) γ γ'
@@ -244,10 +250,10 @@ end Negative
 
 include hκ he hk₀ in
 /-- **Multiples of determinant vectors are cone integrals of multiples of determinant vectors.** Let
-`ν` be finite and nonzero and let `0 < k_w + z` for every `w`. Under the hypotheses of
-`TauCeti.IsotropicSplitting.coneIntegrand_detVector_liftFrame`, for every `c` there is a `c'` such
-that the cone integrals of `λ^ℝ₊` and of `λ^ℝ₋` both send `c'` times the determinant vector of the
-lift of `F` to `c` times the determinant vector of `F`. -/
+`ν` be finite and nonzero and let `0 < k₀_w + z` for every `w`. Under the hypotheses of
+`TauCeti.IsotropicSplitting.realLineModel_coneIntegrand_detVector_liftFrame`, for every `c` there is
+a `c'` such that the cone integrals of `λ^ℝ₊` and of `λ^ℝ₋` both send `c'` times the determinant
+vector of the lift of `F` to `c` times the determinant vector of `F`. -/
 theorem exists_coneIntegral_smul_detVector_liftFrame_eq_smul [Unique p]
     {T₁ : ((m' × p → InfiniteAdeleRing E) × (m' × p → 𝔸ᶠ[E])) →
       W.spaceOfData (pairSigns t' s') →L[ℂ] W.spaceOfData (pairSigns t' s)}
@@ -280,11 +286,11 @@ theorem exists_coneIntegral_smul_detVector_liftFrame_eq_smul [Unique p]
     ofReal_ne_zero.2 (mul_pos measureReal_univ_pos (complexUnitsGammaIntegral_pos hz)).ne'
   refine ⟨c * ((ν.real Set.univ * complexUnitsGammaIntegral k₀ z : ℝ) : ℂ)⁻¹, ?_, ?_⟩
   · rw [Fock.MixedModel.coneIntegral_smul,
-      coneIntegral_detVector_liftFrame A X W h₄ h₇ hA hX hκ γ' F he hk₀, smul_smul,
-      inv_mul_cancel_right₀ h_ne]
+      realLineModel_coneIntegral_detVector_liftFrame A X W h₄ h₇ hA hX hκ γ' F he hk₀,
+      smul_smul, inv_mul_cancel_right₀ h_ne]
   · rw [Fock.MixedModel.coneIntegral_smul,
-      coneIntegral_dual_detVector_liftFrame A X W h₄ h₇ hA hX hκ γ' F he hk₀, smul_smul,
-      inv_mul_cancel_right₀ h_ne]
+      realDualLineModel_coneIntegral_detVector_liftFrame A X W h₄ h₇ hA hX hκ γ' F he hk₀,
+      smul_smul, inv_mul_cancel_right₀ h_ne]
 
 end IsotropicSplitting
 
