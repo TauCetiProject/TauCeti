@@ -26,12 +26,16 @@ of `N`. The relations inside `N`, `T` and `P` need not be known.
 ## Main definitions
 
 * `AlgHom.triangularMap`: the multiplication map `N ⊗ (T ⊗ P) → W`.
+* `Function.Bijective.triangularLift`: the homomorphism `W → C` that restricts to `ρN`, `ρT`, `ρP`.
 
 ## Main results
 
 * `Function.Surjective.linearMap_ext_of_triangularMap`: if the multiplication map is surjective,
   linear maps from `W` are determined by their values on the products `iN n * (iT t * iP p)`.
-* `Function.Bijective.existsUnique_algHom_of_triangularMap`: the extension theorem.
+* `Function.Surjective.algHom_ext_of_triangularMap`: if the multiplication map is surjective,
+  homomorphisms from `W` are determined by their composites with `iN`, `iT` and `iP`.
+* `Function.Bijective.existsUnique_algHom_of_triangularMap`: existence and uniqueness of the
+  extension.
 -/
 
 public section
@@ -52,8 +56,7 @@ theorem AlgHom.triangularMap_tmul (iN : N →ₐ[R] W) (iT : T →ₐ[R] W) (iP 
     (t : T) (p : P) : iN.triangularMap iT iP (n ⊗ₜ (t ⊗ₜ p)) = iN n * (iT t * iP p) := by
   simp [triangularMap]
 
-variable {iN : N →ₐ[R] W} {iT : T →ₐ[R] W} {iP : P →ₐ[R] W} {ρN : N →ₐ[R] C} {ρT : T →ₐ[R] C}
-  {ρP : P →ₐ[R] C}
+variable {iN : N →ₐ[R] W} {iT : T →ₐ[R] W} {iP : P →ₐ[R] W}
 
 /-- If the multiplication map `N ⊗ (T ⊗ P) → W` is surjective, then two linear maps from `W` that
 agree on the products `iN n * (iT t * iP p)` are equal. -/
@@ -64,11 +67,24 @@ theorem Function.Surjective.linearMap_ext_of_triangularMap {M : Type*} [AddCommM
   ext n t p
   simpa using h n t p
 
+/-- If the multiplication map `N ⊗ (T ⊗ P) → W` is surjective, then two homomorphisms from `W` that
+have the same composites with `iN`, `iT` and `iP` are equal. -/
+theorem Function.Surjective.algHom_ext_of_triangularMap
+    (hsurj : Function.Surjective (iN.triangularMap iT iP)) {Φ Ψ : W →ₐ[R] C}
+    (hN : Φ.comp iN = Ψ.comp iN) (hT : Φ.comp iT = Ψ.comp iT) (hP : Φ.comp iP = Ψ.comp iP) :
+    Φ = Ψ := by
+  refine AlgHom.toLinearMap_injective (hsurj.linearMap_ext_of_triangularMap fun n t p => ?_)
+  have hn : Φ (iN n) = Ψ (iN n) := DFunLike.congr_fun hN n
+  have ht : Φ (iT t) = Ψ (iT t) := DFunLike.congr_fun hT t
+  have hp : Φ (iP p) = Ψ (iP p) := DFunLike.congr_fun hP p
+  simp only [AlgHom.toLinearMap_apply, map_mul, hn, ht, hp]
+
 namespace TauCeti
 
 section Linear
 
-variable {Φ : W →ₗ[R] C} (hΦ : ∀ n t p, Φ (iN n * (iT t * iP p)) = ρN n * (ρT t * ρP p))
+variable {ρN : N →ₐ[R] C} {ρT : T →ₐ[R] C} {ρP : P →ₐ[R] C}
+  {Φ : W →ₗ[R] C} (hΦ : ∀ n t p, Φ (iN n * (iT t * iP p)) = ρN n * (ρT t * ρP p))
   {sN : Set N} (hsN : Algebra.adjoin R sN = ⊤) {sP : Set P}
   (hsurj : Function.Surjective (iN.triangularMap iT iP))
 
@@ -152,28 +168,34 @@ private theorem map_iP_mul
 
 end Linear
 
-end TauCeti
+section Lift
 
-open TauCeti in
-/-- **Homomorphisms from an algebra with a triangular decomposition.** Suppose that multiplication
-`N ⊗ (T ⊗ P) → W` is bijective, that `sN`, `sT`, `sP` generate `N`, `T`, `P`, and that homomorphisms
-`ρN`, `ρT`, `ρP` from `N`, `T`, `P` to `C` respect
+variable (hbij : Function.Bijective (iN.triangularMap iT iP)) (ρN : N →ₐ[R] C) (ρT : T →ₐ[R] C)
+  (ρP : P →ₐ[R] C)
 
-* a rule `t f = f t'` with `t' ∈ T` for each `t ∈ sT`, `f ∈ sN`;
-* a rule `g t = t' g` with `t' ∈ T` for each `g ∈ sP`, `t ∈ sT`;
-* a rule `g f = ∑ n t g'` with `g' ∈ sP` for each `g ∈ sP`, `f ∈ sN`.
+/-- The linear map `iN n * (iT t * iP p) ↦ ρN n * (ρT t * ρP p)`. -/
+private noncomputable def triangularLiftLinear : W →ₗ[R] C :=
+  ρN.triangularMap ρT ρP ∘ₗ (LinearEquiv.ofBijective _ hbij).symm.toLinearMap
 
-Then there is a unique homomorphism `W → C` that restricts to `ρN`, `ρT` and `ρP`. -/
-theorem Function.Bijective.existsUnique_algHom_of_triangularMap
-    (hbij : Function.Bijective (iN.triangularMap iT iP)) {sN : Set N}
-    (hsN : Algebra.adjoin R sN = ⊤) {sT : Set T} (hsT : Algebra.adjoin R sT = ⊤) {sP : Set P}
-    (hsP : Algebra.adjoin R sP = ⊤)
-    (hTN : ∀ t ∈ sT, ∀ f ∈ sN, ∃ t', iT t * iN f = iN f * iT t' ∧ ρT t * ρN f = ρN f * ρT t')
-    (hPT : ∀ g ∈ sP, ∀ t ∈ sT, ∃ t', iP g * iT t = iT t' * iP g ∧ ρP g * ρT t = ρT t' * ρP g)
-    (hPN : ∀ g ∈ sP, ∀ f ∈ sN, ∃ l : List (N × T × P), (∀ x ∈ l, x.2.2 ∈ sP) ∧
-      iP g * iN f = (l.map fun x => iN x.1 * (iT x.2.1 * iP x.2.2)).sum ∧
-      ρP g * ρN f = (l.map fun x => ρN x.1 * (ρT x.2.1 * ρP x.2.2)).sum) :
-    ∃! Φ : W →ₐ[R] C, Φ.comp iN = ρN ∧ Φ.comp iT = ρT ∧ Φ.comp iP = ρP := by
+private theorem triangularLiftLinear_apply (n : N) (t : T) (p : P) :
+    triangularLiftLinear hbij ρN ρT ρP (iN n * (iT t * iP p)) = ρN n * (ρT t * ρP p) := by
+  have h : (LinearEquiv.ofBijective _ hbij).symm (iN n * (iT t * iP p)) = n ⊗ₜ (t ⊗ₜ p) :=
+    (LinearEquiv.symm_apply_eq _).2 (AlgHom.triangularMap_tmul iN iT iP n t p).symm
+  rw [triangularLiftLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
+    AlgHom.triangularMap_tmul]
+
+variable {sN : Set N} (hsN : Algebra.adjoin R sN = ⊤) {sT : Set T}
+  (hsT : Algebra.adjoin R sT = ⊤) {sP : Set P} (hsP : Algebra.adjoin R sP = ⊤)
+  (hTN : ∀ t ∈ sT, ∀ f ∈ sN, ∃ t', iT t * iN f = iN f * iT t' ∧ ρT t * ρN f = ρN f * ρT t')
+  (hPT : ∀ g ∈ sP, ∀ t ∈ sT, ∃ t', iP g * iT t = iT t' * iP g ∧ ρP g * ρT t = ρT t' * ρP g)
+  (hPN : ∀ g ∈ sP, ∀ f ∈ sN, ∃ l : List (N × T × P), (∀ x ∈ l, x.2.2 ∈ sP) ∧
+    iP g * iN f = (l.map fun x => iN x.1 * (iT x.2.1 * iP x.2.2)).sum ∧
+    ρP g * ρN f = (l.map fun x => ρN x.1 * (ρT x.2.1 * ρP x.2.2)).sum)
+
+include hsN hsT hsP hTN hPT hPN in
+private theorem triangularLiftLinear_mul (w u : W) :
+    triangularLiftLinear hbij ρN ρT ρP (w * u) =
+      triangularLiftLinear hbij ρN ρT ρP w * triangularLiftLinear hbij ρN ρT ρP u := by
   replace hTN (t) (f) (hf : f ∈ sN) :
       ∃ t', iT t * iN f = iN f * iT t' ∧ ρT t * ρN f = ρN f * ρT t' := by
     simpa [eq_comm] using Subalgebra.exists_prodMk_mem_of_adjoin_eq_top hsT
@@ -186,16 +208,9 @@ theorem Function.Bijective.existsUnique_algHom_of_triangularMap
       (S := intertwiningSubalgebra (iP g) (iT.comp (.snd R T T)) (iT.comp (.fst R T T)) ⊓
         intertwiningSubalgebra (ρP g) (ρT.comp (.snd R T T)) (ρT.comp (.fst R T T)))
       (fun t ht => by simpa using hPT g hg t ht) t
-  let μ := LinearEquiv.ofBijective _ hbij
-  let Φ : W →ₗ[R] C := ρN.triangularMap ρT ρP ∘ₗ μ.symm.toLinearMap
-  have hΦ (n t p) : Φ (iN n * (iT t * iP p)) = ρN n * (ρT t * ρP p) := by
-    have h : μ.symm (iN n * (iT t * iP p)) = n ⊗ₜ (t ⊗ₜ p) :=
-      μ.symm_apply_eq.2 (AlgHom.triangularMap_tmul iN iT iP n t p).symm
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, AlgHom.triangularMap_tmul]
-  have hN (n) : Φ (iN n) = ρN n := by simpa using hΦ n 1 1
-  have hT (t) : Φ (iT t) = ρT t := by simpa using hΦ 1 t 1
-  have hP (p) : Φ (iP p) = ρP p := by simpa using hΦ 1 1 p
-  have h1 : Φ 1 = 1 := by simpa using hN 1
+  let Φ := triangularLiftLinear hbij ρN ρT ρP
+  have hΦ (n t p) : Φ (iN n * (iT t * iP p)) = ρN n * (ρT t * ρP p) :=
+    triangularLiftLinear_apply hbij ρN ρT ρP n t p
   -- The graph of `Φ` is stable under multiplication by `(iP g, ρP g)` for `g ∈ sP`, hence for every
   -- `g ∈ P`.
   have hp (p) (u : W) : Φ (iP p * u) = ρP p * Φ u := by
@@ -206,14 +221,56 @@ theorem Function.Bijective.existsUnique_algHom_of_triangularMap
         simpa [hx] using (map_iP_mul hΦ hsN hbij.2 hTN hPT hPN hg x.1).symm)
         (Algebra.adjoin_image_eq_range (iP.prod ρP) hsP ▸ ⟨p, rfl⟩) ((Φ.mem_graph_iff _).2 rfl)
     simpa [eq_comm] using h
-  have hmul (w u : W) : Φ (w * u) = Φ w * Φ u := by
-    refine LinearMap.congr_fun (hbij.2.linearMap_ext_of_triangularMap
-      (f := Φ ∘ₗ LinearMap.mulRight R u) (g := LinearMap.mulRight R (Φ u) ∘ₗ Φ)
-      fun n t p => ?_) w
-    simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, mul_assoc, hΦ,
-      map_iN_mul hΦ hbij.2, map_iT_mul hΦ hsN hbij.2 hTN, hp]
-  refine ⟨AlgHom.ofLinearMap Φ h1 hmul,
-    ⟨AlgHom.ext hN, AlgHom.ext hT, AlgHom.ext hP⟩, ?_⟩
-  rintro Ψ ⟨rfl, rfl, rfl⟩
-  exact AlgHom.toLinearMap_injective (hbij.2.linearMap_ext_of_triangularMap fun n t p => by
-    simp [hΦ])
+  refine LinearMap.congr_fun (hbij.2.linearMap_ext_of_triangularMap
+    (f := Φ ∘ₗ LinearMap.mulRight R u) (g := LinearMap.mulRight R (Φ u) ∘ₗ Φ) fun n t p => ?_) w
+  simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, mul_assoc, hΦ,
+    map_iN_mul hΦ hbij.2, map_iT_mul hΦ hsN hbij.2 hTN, hp]
+
+/-- **Homomorphisms from an algebra with a triangular decomposition.** Suppose that multiplication
+`N ⊗ (T ⊗ P) → W` is bijective, that `sN`, `sT`, `sP` generate `N`, `T`, `P`, and that homomorphisms
+`ρN`, `ρT`, `ρP` from `N`, `T`, `P` to `C` respect
+
+* a rule `t f = f t'` with `t' ∈ T` for each `t ∈ sT`, `f ∈ sN`;
+* a rule `g t = t' g` with `t' ∈ T` for each `g ∈ sP`, `t ∈ sT`;
+* a rule `g f = ∑ n t g'` with `g' ∈ sP` for each `g ∈ sP`, `f ∈ sN`.
+
+This is the homomorphism `W → C` that restricts to `ρN`, `ρT` and `ρP`. By
+`Function.Surjective.algHom_ext_of_triangularMap` it is the only one. -/
+noncomputable def _root_.Function.Bijective.triangularLift : W →ₐ[R] C :=
+  AlgHom.ofLinearMap (triangularLiftLinear hbij ρN ρT ρP)
+    (by simpa using triangularLiftLinear_apply hbij ρN ρT ρP 1 1 1)
+    (triangularLiftLinear_mul hbij ρN ρT ρP hsN hsT hsP hTN hPT hPN)
+
+@[simp]
+theorem _root_.Function.Bijective.triangularLift_comp_iN :
+    (hbij.triangularLift ρN ρT ρP hsN hsT hsP hTN hPT hPN).comp iN = ρN := by
+  ext n
+  simpa [Function.Bijective.triangularLift] using
+    triangularLiftLinear_apply hbij ρN ρT ρP n 1 1
+
+@[simp]
+theorem _root_.Function.Bijective.triangularLift_comp_iT :
+    (hbij.triangularLift ρN ρT ρP hsN hsT hsP hTN hPT hPN).comp iT = ρT := by
+  ext t
+  simpa [Function.Bijective.triangularLift] using
+    triangularLiftLinear_apply hbij ρN ρT ρP 1 t 1
+
+@[simp]
+theorem _root_.Function.Bijective.triangularLift_comp_iP :
+    (hbij.triangularLift ρN ρT ρP hsN hsT hsP hTN hPT hPN).comp iP = ρP := by
+  ext p
+  simpa [Function.Bijective.triangularLift] using
+    triangularLiftLinear_apply hbij ρN ρT ρP 1 1 p
+
+variable {ρN ρT ρP} in
+include hbij hsN hsT hsP hTN hPT hPN in
+/-- Under the hypotheses of `Function.Bijective.triangularLift` there is a unique homomorphism
+`W → C` that restricts to `ρN`, `ρT` and `ρP`. -/
+theorem _root_.Function.Bijective.existsUnique_algHom_of_triangularMap :
+    ∃! Φ : W →ₐ[R] C, Φ.comp iN = ρN ∧ Φ.comp iT = ρT ∧ Φ.comp iP = ρP :=
+  ⟨hbij.triangularLift ρN ρT ρP hsN hsT hsP hTN hPT hPN, by simp, fun _ ⟨hN, hT, hP⟩ =>
+    hbij.2.algHom_ext_of_triangularMap (by simp [hN]) (by simp [hT]) (by simp [hP])⟩
+
+end Lift
+
+end TauCeti
