@@ -295,6 +295,6 @@ multiplicity, are the indexed zeros `zeros μ n i` of `monic μ n`. -/
 theorem IsOrthogonal.roots_eq_map_zeros {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
     (hμ : IsOrthogonalityMeasure μ) (n : ℕ) : (p n).roots = Finset.univ.val.map (zeros μ n) := by
   obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
-  rw [hpc, roots_C_mul _ hc, hμ.monic_eq_prod_zeros, roots_prod_X_sub_C_map]
+  rw [hpc, hμ.monic_eq_prod_zeros, roots_C_mul_prod_X_sub_C _ _ hc]
 
 end TauCeti.OrthogonalPolynomials
