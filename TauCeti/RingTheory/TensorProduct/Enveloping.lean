@@ -21,6 +21,8 @@ When `S` is commutative, the multiplication map is a homomorphism of `R`-algebra
 `Algebra.TensorProduct.lmul'` under the identification of `S` with `Sᵐᵒᵖ`, and restricts to the
 identity on the left factor and to `unop` on the right factor
 (`Algebra.TensorProduct.lmulOp_comp_includeLeft`, `Algebra.TensorProduct.lmulOp_comp_includeRight`).
+Through it, `S` is an algebra over its enveloping algebra
+(`Algebra.TensorProduct.algebraEnveloping`).
 -/
 
 public section
@@ -75,5 +77,29 @@ theorem lmulOp_apply_eq_mulLeftRight (x : S ⊗[R] Sᵐᵒᵖ) :
 /-- The multiplication map of the enveloping algebra is surjective. -/
 theorem lmulOp_surjective : Function.Surjective (lmulOp R S) :=
   fun a ↦ ⟨a ⊗ₜ 1, by simp⟩
+
+variable (R S) in
+/-- For a commutative `R`-algebra `S`, the enveloping algebra acts on `S` through the multiplication
+map: `S` is the algebra over `S ⊗[R] Sᵐᵒᵖ` with structure map `lmulOp R S`. The underlying module is
+Mathlib's `instModuleTensorProductMop`, the action `(a ⊗ₜ op b) • s = a * s * b`. Like that module
+structure, this is not a global instance. -/
+noncomputable abbrev algebraEnveloping : Algebra (S ⊗[R] Sᵐᵒᵖ) S where
+  toSMul := (instModuleTensorProductMop (R := R) (A := S)).toSMul
+  algebraMap := (lmulOp R S : S ⊗[R] Sᵐᵒᵖ →+* S)
+  commutes' _ _ := mul_comm _ _
+  smul_def' x s := by
+    let _ := instModuleTensorProductMop (R := R) (A := S)
+    change x • s = lmulOp R S x * s
+    induction x with
+    | tmul a b =>
+      rw [_root_.TensorProduct.Algebra.smul_def, lmulOp_apply_tmul]
+      simp [mul_right_comm, mul_assoc]
+    | add x y hx hy => rw [add_smul, hx, hy, map_add, add_mul]
+
+/-- The module structure underlying `algebraEnveloping` is Mathlib's action of the enveloping
+algebra, `(a ⊗ₜ op b) • s = a * s * b`. -/
+theorem algebraEnveloping_toModule :
+    (algebraEnveloping R S).toModule = instModuleTensorProductMop (R := R) (A := S) :=
+  rfl
 
 end Algebra.TensorProduct
