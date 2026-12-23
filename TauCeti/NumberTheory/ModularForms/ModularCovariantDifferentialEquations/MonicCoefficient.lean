@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.NumberTheory.ModularForms.Basic
+public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.Meromorphic.Order
 
@@ -23,7 +25,7 @@ The quotient `h / W` of two functions on `ℍ` is defined as the meromorphic nor
 quotient of their extensions to `ℂ`. For holomorphic `W` and `h`, it equals `h / W` off the zeros
 of `W` and takes the limiting value at a removable zero. If moreover `W` divides `h` locally at each
 zero of `W`, the quotient is holomorphic on `ℍ` and `W * (h / W) = h` everywhere; when `W` is not
-identically zero, it is the only holomorphic function with this property. If `W` and `h` transform
+identically zero, it is the only holomorphic function with this property. If, in addition, `W` and `h` transform
 under a subgroup `Γ` of `SL₂(ℤ)` in weights `k` and `k + w` with a common multiplier `c γ` (for
 instance the determinant of a representation of `Γ`), and the quotient is bounded at every cusp, it
 is a modular form of weight `w` on `Γ`. For the monic equation of order `s` the coefficient `bₗ`
@@ -36,8 +38,8 @@ holomorphic function.
 ## Main definitions
 
 * `TauCeti.monicCoefficient W h`: the quotient `h / W` of two functions on `ℍ`.
-* `TauCeti.monicOperatorValue b jet z`: the value at `z` of the monic operator with coefficients
-  `b` on the jet `jet`.
+* The existing `TauCeti.ModularCovariantDifferentialEquations.monicSerreOperator` evaluates
+  the monic operator on a jet indexed by `ℕ`.
 
 ## Main results
 
@@ -47,10 +49,13 @@ holomorphic function.
   every point where `h` vanishes if `W` does.
 * `TauCeti.eq_monicCoefficient_of_mul_eq`: a holomorphic `b` with `W * b = h`, for a holomorphic
   `W` that is not identically zero, is the quotient.
-* `TauCeti.exists_modularForm_coe_eq_monicCoefficient`: a numerator and a denominator that
-  transform with a common multiplier, with a quotient bounded at the cusps, give a modular form.
-* `TauCeti.monicOperatorValue_eq_zero_of_ne_zero`, `TauCeti.monicOperatorValue_eq_zero`: the
-  cofactor identity gives monic annihilation off the zeros of `W`, and then on all of `ℍ`.
+* `TauCeti.exists_modularForm_coe_eq_monicCoefficient`: for holomorphic `W` and `h` with `W`
+  dividing `h` locally at each zero of `W`, a common multiplier and a quotient bounded at
+  the cusps give a modular form.
+* `TauCeti.ModularCovariantDifferentialEquations.monicSerreOperator_eq_zero_of_ne_zero` and
+  `TauCeti.ModularCovariantDifferentialEquations.monicSerreOperator_eq_zero`: the cofactor identity
+  gives annihilation off the zeros of `W`, and on all of `ℍ` when the monic operator is continuous
+  on the jet and `W` is holomorphic and not identically zero.
 
 ## References
 
@@ -61,6 +66,7 @@ holomorphic function.
 public section
 
 open Filter Function Topology UpperHalfPlane ModularForm OnePoint
+open TauCeti.ModularCovariantDifferentialEquations
 open scoped MatrixGroups Manifold
 
 namespace TauCeti
@@ -85,9 +91,12 @@ theorem monicCoefficient_apply (W h : ℍ → ℂ) (τ : ℍ) :
 /-- For holomorphic `W` and `h`, the quotient `(h ∘ ofComplex) / (W ∘ ofComplex)` that defines
 `TauCeti.monicCoefficient W h` is meromorphic on the upper half-plane. -/
 private lemma meromorphicOn_div (hW : MDiff W) (hh : MDiff h) :
-    MeromorphicOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet :=
-  (TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex hh).meromorphicOn.div
-    (TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex hW).meromorphicOn
+    MeromorphicOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet := by
+  have hh' : AnalyticOnNhd ℂ (h ∘ ofComplex) upperHalfPlaneSet :=
+    fun _ hz ↦ TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hh hz
+  have hW' : AnalyticOnNhd ℂ (W ∘ ofComplex) upperHalfPlaneSet :=
+    fun _ hz ↦ TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hW hz
+  exact hh'.meromorphicOn.div hW'.meromorphicOn
 
 /-- For holomorphic `W` and `h`, off the zeros of `W` the quotient `TauCeti.monicCoefficient W h`
 is the ordinary quotient. -/
@@ -125,7 +134,8 @@ theorem mdifferentiable_monicCoefficient (hW : MDiff W) (hh : MDiff h)
     by_cases h0 : W (ofComplex z) = 0
     · obtain ⟨q, hq, hWq⟩ := hdiv _ h0
       rw [ofComplex_apply_of_im_pos hz, coe_mk] at hq hWq
-      exact hWz.meromorphicOrderAt_div_nonneg hq hWq
+      exact meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq hq.meromorphicOrderAt_nonneg
+        (hWq.filter_mono nhdsWithin_le_nhds)
     · exact ((TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hh hz).div hWz
         h0).meromorphicOrderAt_nonneg
   rw [UpperHalfPlane.mdifferentiable_iff]
@@ -138,14 +148,16 @@ theorem eq_monicCoefficient_of_mul_eq {b : ℍ → ℂ} (hW : MDiff W) (hb : MDi
     (hτ₀ : W τ₀ ≠ 0) (hWb : W * b = h) : b = monicCoefficient W h := by
   subst hWb
   have hh : MDiff (W * b) := hW.mul hb
-  refine TauCeti.UpperHalfPlane.eq_of_mul_eq
-    (TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex hb)
-    (TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex
-      (mdifferentiable_monicCoefficient hW hh fun τ _ ↦
-        ⟨b ∘ ofComplex, TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hb τ.im_pos,
-          .of_forall fun _ ↦ rfl⟩))
-    hW.continuous.continuousAt hτ₀ (funext fun τ ↦ ?_)
-  exact (mul_monicCoefficient hW hh fun hτ ↦ by simp [hτ]).symm
+  have hb' : MDiff (monicCoefficient W (W * b)) :=
+    mdifferentiable_monicCoefficient hW hh fun τ _ ↦
+      ⟨b ∘ ofComplex, TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hb τ.im_pos,
+        .of_forall fun _ ↦ rfl⟩
+  have hmul : W * (b - monicCoefficient W (W * b)) = 0 := by
+    rw [mul_sub, sub_eq_zero]
+    exact (funext fun τ ↦ mul_monicCoefficient hW hh fun hτ ↦ by simp [hτ]).symm
+  rcases (UpperHalfPlane.mul_eq_zero_iff hW (hb.sub hb')).mp hmul with hzero | hzero
+  · exact (hτ₀ (congrFun hzero τ₀)).elim
+  · exact sub_eq_zero.mp hzero
 
 /-- **Holomorphic monic coefficients are modular forms.** Let `W` and `h` be holomorphic on `ℍ`,
 with `h = W * q` near each zero `τ` of `W` for a germ `q` analytic at `τ`. Suppose that `W` and `h`
@@ -168,76 +180,69 @@ theorem exists_modularForm_coe_eq_monicCoefficient {Γ : Subgroup SL(2, ℤ)} {k
     simpa [hτ] using hWq.self_of_nhds.symm
   have hslash : ∀ γ ∈ Γ, b ∣[w] γ = b := by
     intro γ hγ
-    by_cases hne : ∃ τ, (W ∣[k] γ) τ ≠ 0
-    · obtain ⟨τ₀, hτ₀⟩ := hne
-      refine TauCeti.UpperHalfPlane.eq_of_mul_eq
-        (TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex (hb.slash w _))
-        (TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex hb)
-        (hW.slash k _).continuous.continuousAt hτ₀ ?_
-      calc (W ∣[k] γ) * (b ∣[w] γ) = (W * b) ∣[k + w] γ := (mul_slash_SL2 k w γ W b).symm
-        _ = (W ∣[k] γ) * b := by rw [hWb, hhΓ γ hγ, hWΓ γ hγ, smul_mul_assoc, hWb]
-    · push Not at hne
-      have hW0 : W = 0 := calc
-        W = W ∣[k] (γ * γ⁻¹) := by rw [mul_inv_cancel, SlashAction.slash_one]
-        _ = (W ∣[k] γ) ∣[k] γ⁻¹ := SlashAction.slash_mul k γ γ⁻¹ W
-        _ = 0 := by rw [show W ∣[k] γ = 0 from funext hne, SlashAction.zero_slash]
+    have hbγ : MDiff (b ∣[w] γ) := by
+      rw [ModularForm.SL_slash]
+      exact hb.slash w _
+    have hWγ : MDiff (W ∣[k] γ) := by
+      rw [ModularForm.SL_slash]
+      exact hW.slash k _
+    have hprod : (W ∣[k] γ) * (b ∣[w] γ) = (W ∣[k] γ) * b := by
+      calc (W ∣[k] γ) * (b ∣[w] γ) = (W * b) ∣[k + w] γ :=
+          (mul_slash_SL2 k w γ W b).symm
+        _ = (W ∣[k] γ) * b := by
+          rw [hWb, hhΓ γ hγ, hWΓ γ hγ, smul_mul_assoc, hWb]
+    have hmul : (W ∣[k] γ) * ((b ∣[w] γ) - b) = 0 := by
+      rw [mul_sub, hprod, sub_self]
+    rcases (UpperHalfPlane.mul_eq_zero_iff hWγ (hbγ.sub hb)).mp hmul with hzero | hzero
+    · have hW0 : W = 0 := (SlashAction.slash_eq_zero_iff k γ W).mp hzero
       have hf : (h ∘ ofComplex) / (W ∘ ofComplex) = fun _ ↦ 0 := funext fun z ↦ by simp [hW0]
       have hb0 : b = 0 := funext fun τ ↦ by
         simp only [hb_def, monicCoefficient_apply, hf,
           toMeromorphicNFOn_eq_self.2 analyticOnNhd_const.meromorphicNFOn, Pi.zero_apply]
       rw [hb0, SlashAction.zero_slash]
+    · exact sub_eq_zero.mp hzero
   refine ⟨{ toFun := b
             slash_action_eq' := ?_
             holo' := hb
             bdd_at_cusps' := fun hc ↦ ?_ }, rfl⟩
   · rintro _ ⟨γ, hγ, rfl⟩
+    rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash]
     exact hslash γ hγ
   · exact (OnePoint.isBoundedAt_iff_forall_SL2Z (hc.mono (Subgroup.map_le_range _ _))).mpr
       fun g _ ↦ hcusp g
 
-/-- The value `jet s z + ∑ₗ b l z * jet l z` at `z` of the monic operator of order `s` with
-coefficients `b` on the jet `jet`, whose entry `jet l` stands for the `l`-th derivative. -/
-def monicOperatorValue {X : Type*} {s : ℕ} (b : Fin s → X → ℂ) (jet : Fin (s + 1) → X → ℂ)
-    (z : X) : ℂ :=
-  jet (Fin.last s) z + ∑ l : Fin s, b l z * jet l.castSucc z
-
-/-- Unfolding lemma for `TauCeti.monicOperatorValue`. -/
-@[simp]
-theorem monicOperatorValue_apply {X : Type*} {s : ℕ} (b : Fin s → X → ℂ)
-    (jet : Fin (s + 1) → X → ℂ) (z : X) :
-    monicOperatorValue b jet z = jet (Fin.last s) z + ∑ l : Fin s, b l z * jet l.castSucc z :=
-  (rfl)
-
 /-- If the cofactor identity `W z * jet s z + ∑ₗ h l z * jet l z = 0` holds at `z`, with
 `W z * b l z = h l z` for all `l` and `W z ≠ 0`, then the monic operator with coefficients `b`
 annihilates the jet `jet` at `z`. -/
-theorem monicOperatorValue_eq_zero_of_ne_zero {X : Type*} {s : ℕ} {W : X → ℂ}
-    {h b : Fin s → X → ℂ} {jet : Fin (s + 1) → X → ℂ} {z : X}
-    (hcof : W z * jet (Fin.last s) z + ∑ l : Fin s, h l z * jet l.castSucc z = 0)
-    (hb : ∀ l, W z * b l z = h l z) (hWz : W z ≠ 0) : monicOperatorValue b jet z = 0 := by
+theorem ModularCovariantDifferentialEquations.monicSerreOperator_eq_zero_of_ne_zero
+    {s : ℕ} {W : ℍ → ℂ}
+    {h b : Fin s → ℍ → ℂ} {jet : ℕ → ℍ → ℂ} {z : ℍ}
+    (hcof : W z * jet s z + ∑ l : Fin s, h l z * jet l z = 0)
+    (hb : ∀ l, W z * b l z = h l z) (hWz : W z ≠ 0) : monicSerreOperator s b jet z = 0 := by
   refine (mul_eq_zero.mp ?_).resolve_left hWz
-  rw [monicOperatorValue_apply, mul_add, Finset.mul_sum]
+  rw [monicSerreOperator_apply, mul_add, Finset.mul_sum]
   simpa only [← hb, mul_assoc] using hcof
 
 /-- Let `W` be holomorphic on `ℍ` and not identically zero. If the cofactor identity
 `W τ * jet s τ + ∑ₗ h l τ * jet l τ = 0` holds on `ℍ`, `W * b l = h l` for all `l`, and the
 monic operator with coefficients `b` is continuous on the jet `jet`, then it annihilates `jet` on
 all of `ℍ`. -/
-theorem monicOperatorValue_eq_zero {s : ℕ} {W : ℍ → ℂ} {h b : Fin s → ℍ → ℂ}
-    {jet : Fin (s + 1) → ℍ → ℂ} (hW : MDiff W) {τ₀ : ℍ} (hτ₀ : W τ₀ ≠ 0)
-    (hcof : ∀ τ, W τ * jet (Fin.last s) τ + ∑ l : Fin s, h l τ * jet l.castSucc τ = 0)
-    (hb : ∀ l τ, W τ * b l τ = h l τ) (hL : Continuous (monicOperatorValue b jet)) (τ : ℍ) :
-    monicOperatorValue b jet τ = 0 := by
+theorem ModularCovariantDifferentialEquations.monicSerreOperator_eq_zero
+    {s : ℕ} {W : ℍ → ℂ} {h b : Fin s → ℍ → ℂ}
+    {jet : ℕ → ℍ → ℂ} (hW : MDiff W) {τ₀ : ℍ} (hτ₀ : W τ₀ ≠ 0)
+    (hcof : ∀ τ, W τ * jet s τ + ∑ l : Fin s, h l τ * jet l τ = 0)
+    (hb : ∀ l τ, W τ * b l τ = h l τ) (hL : Continuous (monicSerreOperator s b jet)) (τ : ℍ) :
+    monicSerreOperator s b jet τ = 0 := by
   have hfreq : ∃ᶠ σ in 𝓝 τ, W σ ≠ 0 := by
     by_contra hnf
     rw [not_frequently] at hnf
     have hW0 : W = fun _ ↦ 0 :=
       TauCeti.UpperHalfPlane.eq_of_eventuallyEq
-        (TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex hW)
-        (TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex mdifferentiable_const)
+        (fun _ hz ↦ TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hW hz)
+        (fun _ hz ↦ TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex mdifferentiable_const hz)
         (hnf.mono fun σ hσ ↦ not_not.1 hσ)
     exact hτ₀ (congrFun hW0 τ₀)
   exact tendsto_nhds_unique_of_frequently_eq (hL.tendsto τ) tendsto_const_nhds
-    (hfreq.mono fun σ hσ ↦ monicOperatorValue_eq_zero_of_ne_zero (hcof σ) (hb · σ) hσ)
+    (hfreq.mono fun σ hσ ↦ monicSerreOperator_eq_zero_of_ne_zero (hcof σ) (hb · σ) hσ)
 
 end TauCeti

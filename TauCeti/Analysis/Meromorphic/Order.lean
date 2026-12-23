@@ -79,8 +79,8 @@ meromorphic order to every point of `closedBall c R`.
 * `MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq`: `f` has no zero at `x` when,
   for some `g` analytic at `x`, the product `f * g` agrees near `x` with a function analytic and
   nonzero at `x`.
-* `AnalyticAt.meromorphicOrderAt_div_nonneg`: `f / g` has nonnegative order at `x` when the
-  analytic `g` divides `f` near `x` by a function analytic at `x`.
+* `meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq`: if `g * q = f` on a punctured
+  neighbourhood and `q` has nonnegative order, then `f / g` has nonnegative order.
 * `le_meromorphicOrderAt_sum`: a common lower bound on the orders of finitely many meromorphic
   summands bounds the order of their sum.
 * `MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul`: subtracting a suitable multiple of a
@@ -418,20 +418,27 @@ theorem MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq {f g h : �
   rw [meromorphicOrderAt_mul hf hg.meromorphicAt] at h0
   exact (le_add_of_nonneg_right hg.meromorphicOrderAt_nonneg).trans h0
 
-/-- If `g` is analytic at `x` and divides `f` near `x` by a function `q` analytic at `x`, that is,
-`g * q = f` on a neighbourhood of `x`, then `f / g` has nonnegative order at `x`. -/
-theorem AnalyticAt.meromorphicOrderAt_div_nonneg {f g q : 𝕜 → 𝕜} (hg : AnalyticAt 𝕜 g x)
-    (hq : AnalyticAt 𝕜 q x) (hgq : ∀ᶠ y in 𝓝 x, g y * q y = f y) :
+/-- If `g * q = f` on a punctured neighbourhood of `x` and `q` has nonnegative order there,
+then `f / g` has nonnegative order. No meromorphic hypothesis on `f`, `g`, or `q` is needed:
+negative order would make `f / g` meromorphic and eventually nonzero, forcing equality with `q`.
+The statement includes the order `0` assigned to non-meromorphic functions. -/
+theorem meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq {f g q : 𝕜 → 𝕜}
+    (hq : 0 ≤ meromorphicOrderAt q x) (hgq : g * q =ᶠ[𝓝[≠] x] f) :
     0 ≤ meromorphicOrderAt (f / g) x := by
-  rcases hg.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
-  · rw [meromorphicOrderAt_eq_top_iff.2]
-    · exact le_top
-    · filter_upwards [nhdsWithin_le_nhds h0] with y hy
-      simp [hy]
-  · rw [meromorphicOrderAt_congr (f₂ := q)]
-    · exact hq.meromorphicOrderAt_nonneg
-    · filter_upwards [hne, nhdsWithin_le_nhds hgq] with y hy hy'
-      rw [Pi.div_apply, ← hy', mul_div_cancel_left₀ _ hy]
+  by_contra hnot
+  have hneg := not_le.mp hnot
+  have hf := meromorphicAt_of_meromorphicOrderAt_ne_zero hneg.ne
+  have hne := (meromorphicOrderAt_ne_top_iff_eventually_ne_zero hf).mp hneg.ne_top
+  have heq : f / g =ᶠ[𝓝[≠] x] q := by
+    filter_upwards [hne, hgq] with y hy hyq
+    have hgy : g y ≠ 0 := by
+      intro hzero
+      simp [Pi.div_apply, hzero] at hy
+    change g y * q y = f y at hyq
+    change f y / g y = q y
+    rw [← hyq, mul_div_cancel_left₀ _ hgy]
+  rw [meromorphicOrderAt_congr heq] at hneg
+  exact (not_lt_of_ge hq) hneg
 
 end Mul
 
