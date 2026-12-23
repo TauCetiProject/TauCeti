@@ -54,10 +54,8 @@ Since `Φ` is complex linear, both isomorphisms commute with multiplication by `
 
 ## Main results
 
-* `TauCeti.SobolevSection.coe_bundleEquivL_eq_bundleMapL`,
-  `TauCeti.SobolevSection.coe_tangentHomEquivL_eq_tangentHomMapL` and
-  `TauCeti.coe_zeroOneTransportEquivL`: the isomorphisms induced by `Φ` are the maps of Sobolev
-  spaces induced by `Φ` as a complex linear bundle map.
+* `TauCeti.coe_zeroOneTransportEquivL`: the isomorphism of `(0,1)`-forms induced by `Φ` is the map
+  induced by `Φ` as a complex linear bundle map.
 * `TauCeti.SobolevSection.bundleEquivL_almostComplexStructure`,
   `TauCeti.zeroOneTransportEquivL_almostComplexStructure`: the isomorphisms induced by `Φ` commute
   with multiplication by `i`.
@@ -127,36 +125,6 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle �
   (A : FiniteBundleAtlas ℂ M F V)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
 
-/-- The isomorphism `TauCeti.SobolevSection.bundleEquivL` induced by the real isomorphisms
-`(Φ x).restrictScalars' ℝ` is the map `TauCeti.SobolevSection.bundleMapL` induced by the complex
-linear maps `Φ x`. -/
-theorem SobolevSection.coe_bundleEquivL_eq_bundleMapL :
-    (SobolevSection.bundleEquivL A h μ p k hΦ :
-      SobolevSection A μ p k →L[ℝ] SobolevSection (A.ofBaseSet h) μ p k) =
-      SobolevSection.bundleMapL A h hΦ.clm_bundle_coe_restrictScalars μ p k := by
-  simp only [SobolevSection.coe_bundleEquivL,
-    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
-
-/-- The isomorphism `TauCeti.SobolevSection.tangentHomEquivL` induced by the real isomorphisms
-`(Φ x).restrictScalars' ℝ` is the map `TauCeti.SobolevSection.tangentHomMapL` induced by the
-complex linear maps `Φ x`. -/
-theorem SobolevSection.coe_tangentHomEquivL_eq_tangentHomMapL :
-    (SobolevSection.tangentHomEquivL A h μ p k hΦ :
-      SobolevSection A.tangentHom μ p k →L[ℝ] SobolevSection (A.ofBaseSet h).tangentHom μ p k) =
-      SobolevSection.tangentHomMapL A h hΦ.clm_bundle_coe_restrictScalars μ p k := by
-  simp only [SobolevSection.coe_tangentHomEquivL,
-    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
-
-/-- The inverse of `TauCeti.SobolevSection.tangentHomEquivL` is the map of one-forms induced by
-the complex linear maps `(Φ x).symm`. -/
-theorem SobolevSection.coe_tangentHomEquivL_symm_eq_mapL :
-    ((SobolevSection.tangentHomEquivL A h μ p k hΦ).symm :
-      SobolevSection (A.ofBaseSet h).tangentHom μ p k →L[ℝ] SobolevSection A.tangentHom μ p k) =
-      (A.isCoeffMap_ofBaseSet_tangentHomMap h hΦ.clm_bundle_coe_symm_restrictScalars).mapL
-        μ p k := by
-  simp only [SobolevSection.coe_tangentHomEquivL_symm, ContinuousLinearEquiv.restrictScalars'_symm,
-    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
-
 /-- **Bundle isomorphisms act on Sobolev `(0,1)`-forms.** The isomorphism of Banach spaces
 `W^{k,p}(Λ^{0,1} ⊗ V) ≃ W^{k,p}(Λ^{0,1} ⊗ W)` induced by a smooth complex bundle isomorphism `Φ`,
 sending a `(0,1)`-form `θ` to `Φ ∘ θ`. It is the restriction of
@@ -201,6 +169,7 @@ theorem coe_zeroOneTransportEquivL_symm_apply
 
 /-- The isomorphism `TauCeti.zeroOneTransportEquivL` induced by the complex linear isomorphisms
 `Φ x` is the map `TauCeti.zeroOneBundleMapL` induced by the underlying complex linear maps. -/
+@[simp]
 theorem coe_zeroOneTransportEquivL :
     (zeroOneTransportEquivL μ p k hΦ A h :
       zeroOneSobolevSections A μ p k →L[ℝ] zeroOneSobolevSections (A.ofBaseSet h) μ p k) =
@@ -238,14 +207,9 @@ theorem chartValueL_zeroOneTransportEquivL_symm_ae_coord
 theorem SobolevSection.bundleEquivL_almostComplexStructure (w : SobolevSection A μ p k) :
     bundleEquivL A h μ p k hΦ (almostComplexStructure A μ p k w) =
       almostComplexStructure (A.ofBaseSet h) μ p k (bundleEquivL A h μ p k hΦ w) := by
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  refine eq_of_ae_eq_coord (s := fun x ↦ Complex.I • Φ x (s x)) (fun i ↦ ?_) fun i ↦ ?_
-  · rw [bundleEquivL_apply]
-    simpa using chartValueL_bundleMapL_ae_coord (h := h) (hΦ := hΦ)
-      (fun j ↦ chartValueL_complexStructureL_ae_coord (hs j)) i
-  · rw [almostComplexStructure_apply, bundleEquivL_apply]
-    simpa using chartValueL_complexStructureL_ae_coord
-      (chartValueL_bundleMapL_ae_coord (h := h) (hΦ := hΦ) hs i)
+  have h' (v) := DFunLike.congr_fun (coe_bundleEquivL_eq_bundleMapL A h μ p k hΦ) v
+  simp only [ContinuousLinearEquiv.coe_coe] at h'
+  rw [h', h', bundleMapL_almostComplexStructure]
 
 variable [∀ x, ContinuousSMul ℂ (V x)] [∀ x, ContinuousSMul ℂ (W x)] in
 /-- **Complex bundle isomorphisms are complex linear on Sobolev `(0,1)`-forms.** The isomorphism
@@ -256,21 +220,9 @@ theorem zeroOneTransportEquivL_almostComplexStructure (w : zeroOneSobolevSection
         (zeroOneSobolevSections.almostComplexStructure A μ p k w) =
       zeroOneSobolevSections.almostComplexStructure (A.ofBaseSet h) μ p k
         (zeroOneTransportEquivL μ p k hΦ A h w) := by
-  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (w : SobolevSection A.tangentHom μ p k)
-  refine Subtype.ext (SobolevSection.eq_of_ae_eq_coord
-    (s := Complex.I • fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x).comp (θ x))
-    (fun i ↦ ?_) fun i ↦ ?_)
-  · rw [coe_zeroOneTransportEquivL_apply, SobolevSection.tangentHomEquivL_apply,
-      zeroOneSobolevSections.almostComplexStructure_apply]
-    refine (SobolevSection.chartValueL_tangentHomMapL_ae_coord (h := h) (hΦ := hΦ)
-      (fun j ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ j)) i).trans
-      (Filter.EventuallyEq.of_eq (congrArg _ (funext fun x ↦ ?_)))
-    ext v
-    simp
-  · rw [zeroOneSobolevSections.almostComplexStructure_apply]
-    refine zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord ?_
-    rw [coe_zeroOneTransportEquivL_apply, SobolevSection.tangentHomEquivL_apply]
-    exact SobolevSection.chartValueL_tangentHomMapL_ae_coord (h := h) (hΦ := hΦ) hθ i
+  have h' (v) := DFunLike.congr_fun (coe_zeroOneTransportEquivL μ p k hΦ A h) v
+  simp only [ContinuousLinearEquiv.coe_coe] at h'
+  rw [h', h', zeroOneBundleMapL_almostComplexStructure]
 
 /-! ### Invariance of the index -/
 

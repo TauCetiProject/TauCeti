@@ -189,7 +189,7 @@ theorem generalizedTangentInclusion_comp_generalizedTangentCauchyRiemannOperator
         (generalizedTangentCauchyRiemannOperator hJu hne ξ x) =
       linearizedCauchyRiemannOperator u J (fun y ↦ generalizedTangentInclusion hJu hne y (ξ y)) x :=
   comp_operatorCompression
-    (fun x ↦ (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse_leftInverse)
+    (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse_leftInverse
     (linearizedCauchyRiemannOperator_mem_range_generalizedTangentInclusion hJu hne hξ)
 
 /-- **The values of the tangential operator.** For a section `ξ` of `(T_u, J)` that is `C¹` near
@@ -309,7 +309,7 @@ theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator :
     (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)
       hJu)
     ((contMDiff_generalizedTangentInclusion hJu hne G (Fin (finrank ℝ E / 2) → ℂ)).of_le (by simp))
-    (fun x ↦ (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse_leftInverse)
+    (fun x _ ↦ (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse_leftInverse)
     fun σ hσ x _ ↦ linearizedCauchyRiemannOperator_mem_range_generalizedTangentInclusion hJu hne
       (G := G) (.of_forall fun y ↦ (contMDiffOn_univ.1 hσ y).of_le le_add_self)
 

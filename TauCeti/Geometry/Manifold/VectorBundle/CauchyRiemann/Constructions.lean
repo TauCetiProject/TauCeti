@@ -401,9 +401,10 @@ theorem operatorCompression_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace
   (rfl)
 
 variable {i r D} in
-/-- Where `D (i σ)` takes values in the image of `i`, the compression of `D` along a left inverse
-`r` of `i` is the restriction of `D`: it is the one-form whose image under `i` is `D (i σ)`. -/
-theorem comp_operatorCompression (hr : ∀ x v, r x (i x v) = v) {σ : Π x : M, V x} {x : M}
+/-- Where `D (i σ)` takes values in the image of `i` and `r` is a left inverse of `i`, the
+compression of `D` is the restriction of `D`: it is the one-form whose image under `i` is
+`D (i σ)`. -/
+theorem comp_operatorCompression {σ : Π x : M, V x} {x : M} (hr : ∀ v, r x (i x v) = v)
     (h : ∀ v, D (fun y ↦ i y (σ y)) x v ∈ Set.range (i x)) :
     ((i x).restrictScalars ℝ).comp (operatorCompression i r D σ x) =
       D (fun y ↦ i y (σ y)) x := by

@@ -101,7 +101,7 @@ open Function FiniteBundleAtlas
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
   {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, AddCommGroup (V₁ x)]
   [∀ x, Module ℝ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
@@ -133,6 +133,7 @@ include hS
 theorem bundleMapL_injective :
     Injective (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p k) := by
   have := A.compactSpace
+  have := A.t2Space
   obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_splitting
   rw [SobolevSection.bundleMapL_eq_mapL]
   exact ((A.isCoeffMap_bundleMap h₂ hS.contMDiff_left).leftInverse_mapL μ p k
@@ -144,6 +145,7 @@ theorem exact_bundleMapL :
     Exact (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p k)
       (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
+  have := A.t2Space
   obtain ⟨r, s, hr, hs, _, _, hrs⟩ := hS.exists_splitting
   rw [SobolevSection.bundleMapL_eq_mapL, SobolevSection.bundleMapL_eq_mapL]
   exact (A.isCoeffMap_bundleMap h₂ hS.contMDiff_left).exact_mapL
@@ -157,6 +159,7 @@ theorem exact_bundleMapL :
 theorem bundleMapL_surjective :
     Surjective (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
+  have := A.t2Space
   obtain ⟨_, s, _, hs, _, hqs, _⟩ := hS.exists_splitting
   rw [SobolevSection.bundleMapL_eq_mapL]
   exact (((A.ofBaseSet h₂).isCoeffMap_ofBaseSet_bundleMap h₃ hs).leftInverse_mapL μ p k

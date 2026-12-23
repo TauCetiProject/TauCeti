@@ -18,9 +18,10 @@ smooth family of left inverses. The continuous precursors are
 `ContinuousOn.exists_continuousOn_clm_bundle_rightInverse`,
 `Continuous.exists_continuous_clm_bundle_rightInverse` and their versions for left inverses.
 
-Local inverses are corrected in the target (for left inverses, the source) endomorphism bundle; for
-left inverses this step is `ContMDiffOn.exists_mem_nhds_clm_bundle_leftInverse`, which holds over
-manifolds of any dimension and without a partition of unity.
+Local inverses are corrected in the target (for left inverses, the source) endomorphism bundle. This
+step is `ContMDiffOn.exists_mem_nhds_clm_bundle_rightInverse`, respectively
+`ContMDiffOn.exists_mem_nhds_clm_bundle_leftInverse`; it holds over manifolds of any dimension and
+without a partition of unity.
 `exists_contMDiffSection_forall_mem_convex_of_local` then glues them in the affine space of
 right (left) inverses. A right inverse identifies a smooth quotient with a smooth complement
 of its kernel, and composing a left inverse with the map gives a smooth projection onto its image, a
@@ -52,6 +53,39 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul 𝕜 (W x)]
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle 𝕜 G W]
   [ContMDiffVectorBundle n G W I]
+
+/-- **Local right inverses.** Let `p x : E x → W x` be a family of fibre maps that is `C^n` on a
+neighbourhood `s` of `x₀`, and let `p x₀` have a continuous linear right inverse. Then on a smaller
+neighbourhood of `x₀` the maps `p x` have right inverses that depend `C^n` on `x`. -/
+theorem ContMDiffOn.exists_mem_nhds_clm_bundle_rightInverse [CompleteSpace G]
+    {p : ∀ x, E x →L[𝕜] W x} {s : Set B} {x₀ : B}
+    (hp : ContMDiffOn I (I.prod 𝓘(𝕜, F →L[𝕜] G)) n
+      (fun x ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun x ↦ E x →L[𝕜] W x) x (p x)) s)
+    (hs : s ∈ 𝓝 x₀) (h : (p x₀).HasRightInverse) :
+    ∃ t ∈ 𝓝 x₀, t ⊆ s ∧ ∃ r : ∀ x, W x →L[𝕜] E x,
+      ContMDiffOn I (I.prod 𝓘(𝕜, G →L[𝕜] F)) n
+        (fun x ↦ TotalSpace.mk' (G →L[𝕜] F) (E := fun x ↦ W x →L[𝕜] E x) x (r x)) t ∧
+      ∀ x ∈ t, (p x).comp (r x) = ContinuousLinearMap.id 𝕜 (W x) := by
+  let l := FiberBundle.extend (G →L[𝕜] F) (E := fun x ↦ W x →L[𝕜] E x) h.rightInverse
+  obtain ⟨U, hU, hl⟩ := FiberBundle.exists_contMDiffOn_extend (I := I) (k := n)
+    (G →L[𝕜] F) (V := fun x ↦ W x →L[𝕜] E x) h.rightInverse
+  have hpl : ContMDiffOn I (I.prod 𝓘(𝕜, G →L[𝕜] G)) n
+      (fun x ↦ TotalSpace.mk' (G →L[𝕜] G) (E := fun x ↦ W x →L[𝕜] W x) x ((p x).comp (l x)))
+      (U ∩ s) :=
+    fun x hx ↦ ((hp x hx.2).mono inter_subset_right).clm_bundle_comp
+      ((hl x hx.1).mono inter_subset_left)
+  have hid : (p x₀).comp (l x₀) = ContinuousLinearEquiv.refl 𝕜 (W x₀) := by
+    apply ContinuousLinearMap.ext
+    intro v
+    simp [l, FiberBundle.extend_apply_self, h.rightInverse_rightInverse v]
+  -- Near `x₀` the endomorphism `p x ∘ l x` is invertible, and its inverse corrects `l x`.
+  obtain ⟨A, hA, hAU, hAi, hAs⟩ := hpl.exists_mem_nhds_clm_bundle_inverse (inter_mem hU hs)
+    (hid ▸ ContinuousLinearMap.isInvertible_equiv)
+  refine ⟨A, hA, hAU.trans inter_subset_right, fun x ↦ (l x).comp ((p x).comp (l x)).inverse,
+    fun x hx ↦ ((hl x (hAU hx).1).mono (hAU.trans inter_subset_left)).clm_bundle_comp (hAs x hx),
+    fun x hx ↦ ?_⟩
+  rw [← ContinuousLinearMap.comp_assoc]
+  exact (hAi x hx).self_comp_inverse
 
 /-- **Local left inverses.** Let `i x : E x → W x` be a family of fibre maps that is `C^n` on a
 neighbourhood `s` of `x₀`, and let `i x₀` have a continuous linear left inverse. Then on a smaller
@@ -122,24 +156,9 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_rightInverse [CompleteSpace G]
     obtain ⟨s, hs⟩ := this
     exact ⟨s, s.contMDiff, hs⟩
   refine exists_contMDiffSection_forall_mem_convex_of_local I V t ht fun x₀ ↦ ?_
-  let r := FiberBundle.extend (G →L[ℝ] F) (E := V) (h x₀).rightInverse
-  obtain ⟨U, hU, hr⟩ := FiberBundle.exists_contMDiffOn_extend (I := I) (k := n)
-    (G →L[ℝ] F) (V := fun x ↦ W x →L[ℝ] E x) (h x₀).rightInverse
-  have hpr : ContMDiffOn I (I.prod 𝓘(ℝ, G →L[ℝ] G)) n
-      (fun x ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun x ↦ W x →L[ℝ] W x) x ((p x).comp (r x))) U :=
-    fun x hx ↦ (hp.contMDiffOn x hx).clm_bundle_comp (hr x hx)
-  have hid : (p x₀).comp (r x₀) = ContinuousLinearEquiv.refl ℝ (W x₀) := by
-    apply ContinuousLinearMap.ext
-    intro v
-    simp [r, FiberBundle.extend_apply_self, (h x₀).rightInverse_rightInverse v]
-  obtain ⟨A, hA, hAU, hAi, hAs⟩ := hpr.exists_mem_nhds_clm_bundle_inverse hU
-    (hid ▸ ContinuousLinearMap.isInvertible_equiv)
-  refine ⟨A, hA, fun x ↦ (r x).comp ((p x).comp (r x)).inverse,
-    fun x hx ↦ ((hr x (hAU hx)).mono hAU).clm_bundle_comp (hAs x hx), fun x hx ↦ ?_⟩
-  -- Read membership in the affine fibre as the right-inverse equation.
-  change (p x).comp ((r x).comp ((p x).comp (r x)).inverse) = _
-  rw [← ContinuousLinearMap.comp_assoc]
-  exact (hAi x hx).self_comp_inverse
+  obtain ⟨A, hA, -, s, hs, hps⟩ :=
+    hp.contMDiffOn.exists_mem_nhds_clm_bundle_rightInverse univ_mem (h x₀)
+  exact ⟨A, hA, s, hs, hps⟩
 
 /-- A smooth family of fibrewise split injections admits a smooth family of left inverses. -/
 theorem ContMDiff.exists_contMDiff_clm_bundle_leftInverse [CompleteSpace F]

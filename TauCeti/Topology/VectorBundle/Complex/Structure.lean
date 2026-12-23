@@ -84,6 +84,9 @@ nowhere opposite.
 * `TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines` and
   `TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`: real linear maps,
   respectively isomorphisms, of fibres intertwining two complex structures, as complex linear ones.
+  They are continuous on total spaces when the real linear maps are
+  (`TauCeti.Bundle.ContinuousComplexStructure.continuous_fiberMapOfIntertwines`,
+  `TauCeti.Bundle.ContinuousComplexStructure.continuous_fiberEquivOfIntertwines`).
 
 ## References
 
@@ -838,22 +841,34 @@ variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F']
   [FiniteDimensional ℝ F'] {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
   [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-  (K : ContinuousComplexStructure F' W) {f : B → B'} (e : ∀ b, V b ≃L[ℝ] W (f b))
-  (he : ∀ b v, e b (J b v) = K (f b) (e b v))
-  (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
-  [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
+  (K : ContinuousComplexStructure F' W) {f : B → B'}
+
+/-- The complex linear maps `J.fiberMapOfIntertwines K L hL` are continuous on total spaces whenever
+the real linear maps `L` are, for any complex model fibres `G` of `J.Fiber` and `G'` of
+`K.Fiber`. -/
+theorem continuous_fiberMapOfIntertwines (L : ∀ b, V b →L[ℝ] W (f b))
+    (hL : ∀ b v, L b (J b v) = K (f b) (L b v))
+    (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
+    (hc : Continuous fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (L p.proj p.snd)) :
+    Continuous fun p : TotalSpace G J.Fiber ↦
+      TotalSpace.mk' G' (f p.proj) (J.fiberMapOfIntertwines K L hL p.proj p.snd) :=
+  (((K.totalSpaceHomeomorph G').symm.continuous.comp hc).comp
+    (J.totalSpaceHomeomorph G).continuous).congr fun p ↦ by
+      rw [Function.comp_apply, Function.comp_apply, totalSpaceHomeomorph_apply,
+        totalSpaceHomeomorph_symm_apply, fiberMapOfIntertwines_apply]
 
 /-- The complex linear isomorphisms `J.fiberEquivOfIntertwines K e he` are continuous on total
 spaces whenever the real linear isomorphisms `e` are, for any complex model fibres `G` of `J.Fiber`
 and `G'` of `K.Fiber`. -/
-theorem continuous_fiberEquivOfIntertwines
+theorem continuous_fiberEquivOfIntertwines (e : ∀ b, V b ≃L[ℝ] W (f b))
+    (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+    (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
     (hc : Continuous fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
     Continuous fun p : TotalSpace G J.Fiber ↦
       TotalSpace.mk' G' (f p.proj) (J.fiberEquivOfIntertwines K e he p.proj p.snd) :=
-  (((K.totalSpaceHomeomorph G').symm.continuous.comp hc).comp
-    (J.totalSpaceHomeomorph G).continuous).congr fun p ↦ by
-      rw [Function.comp_apply, Function.comp_apply, totalSpaceHomeomorph_apply,
-        totalSpaceHomeomorph_symm_apply, fiberEquivOfIntertwines_apply]
+  J.continuous_fiberMapOfIntertwines G K (fun b ↦ (e b : V b →L[ℝ] W (f b))) he G' hc
 
 end Intertwines
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions
 
 /-!
@@ -15,7 +16,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions
 Let `V` and `W` be smooth complex vector bundles over a complex curve and let
 `Φ x : V x →L[ℂ] W x` be a smooth bundle map, not necessarily invertible. Composition with `Φ`
 sends Sobolev `(0,1)`-forms with values in `V` to Sobolev `(0,1)`-forms with values in `W`
-(`TauCeti.zeroOneBundleMapL`), because `Φ` is complex linear.
+(`TauCeti.zeroOneBundleMapL`), because `Φ` is complex linear, and this map commutes with
+multiplication by `i`.
 
 As in `TauCeti.SobolevSection.bundleMapL`, the Sobolev spaces of `W` use the charts of the finite
 bundle atlas `A` of `V`, through `A.ofBaseSet h`.
@@ -29,8 +31,9 @@ bundle atlas `A` of `V`, through `A.ofBaseSet h`.
 * `TauCeti.mem_zeroOneSobolevSections_of_comp`: complex linear maps preserve Sobolev
   `(0,1)`-forms.
 * `TauCeti.SectionChartData.IsCoeffMap.mapL_mem_zeroOneSobolevSections`: so do the maps they
-  induce between Sobolev one-forms in two atlases with the same charts.
+  induce between Sobolev one-forms in two atlases.
 * `TauCeti.chartValueL_zeroOneBundleMapL_ae_coord`: the one-form of the image is `Φ ∘ θ`.
+* `TauCeti.zeroOneBundleMapL_almostComplexStructure`: the map commutes with multiplication by `i`.
 -/
 
 public section
@@ -87,25 +90,24 @@ theorem mem_zeroOneSobolevSections_of_comp {B : FiniteBundleAtlas ℂ M G W}
 
 /-- **Complex linear maps read in charts preserve Sobolev `(0,1)`-forms.** Let `hf` read the map
 `θ ↦ L ∘ θ` of one-forms, for fibrewise complex linear maps `L`, in the charts of an atlas `B` of
-`V` and of an atlas `B'` of `W`, each chart of `B'` being a chart of `B` on a smaller image. Then
-`hf.mapL` sends Sobolev `(0,1)`-forms to Sobolev `(0,1)`-forms. -/
+`V` and of an atlas `B'` of `W`. Then `hf.mapL` sends Sobolev `(0,1)`-forms to Sobolev
+`(0,1)`-forms. -/
 theorem SectionChartData.IsCoeffMap.mapL_mem_zeroOneSobolevSections
     {B : FiniteBundleAtlas ℂ M F V} {B' : FiniteBundleAtlas ℂ M G W} {L : ∀ x, V x →L[ℂ] W x}
     (hf : B.tangentHom.sectionChartData.IsCoeffMap B'.tangentHom.sectionChartData
       fun θ x ↦ ((L x).restrictScalars ℝ).comp (θ x))
-    (hB : ∀ i : Fin B'.n, ∃ j : Fin B.n, B'.chart i = B.chart j ∧ B'.image i ≤ B.image j)
     {w : SobolevSection B.tangentHom μ p k} (hw : w ∈ zeroOneSobolevSections B μ p k) :
     hf.mapL μ p k w ∈ zeroOneSobolevSections B' μ p k := by
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
   obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord w
-  have h01 := (mem_zeroOneSobolevSections_iff_isZeroOneForm hθ).1 hw
-  refine mem_zeroOneSobolevSections_of_comp μ p k L (θ := θ) (fun i ↦ ?_) fun i ↦ ?_
-  · exact (B'.tangentHom.ae_eq_sectionChartData_coord_iff μ).1 <|
+  -- The `(0,1)`-part of `θ` also represents `w`, and it is a `(0,1)`-form at every point.
+  have hθ' := fun i ↦ chartValueL_zeroOnePartSobolevL_ae_coord (hθ i)
+  rw [coe_zeroOnePartSobolevL_eq_self_iff.2 hw] at hθ'
+  exact mem_zeroOneSobolevSections_of_comp μ p k L
+    (fun i ↦ (B'.tangentHom.ae_eq_sectionChartData_coord_iff μ).1 <|
       hf.chartValueL_mapL_ae_coord
-        (fun i ↦ (B.tangentHom.ae_eq_sectionChartData_coord_iff μ).2 (hθ i)) i
-  · obtain ⟨j, hchart, himage⟩ := hB i
-    rw [hchart]
-    exact ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 himage)
-      ((ae_image_tangentHom_iff B μ j).1 (h01 j))
+        (fun i ↦ (B.tangentHom.ae_eq_sectionChartData_coord_iff μ).2 (hθ' i)) i)
+    fun _ ↦ .of_forall fun _ ↦ isZeroOneForm_zeroOnePart _
 
 end
 
@@ -123,8 +125,7 @@ theorem tangentHomMapL_mem_zeroOneSobolevSections {w : SobolevSection A.tangentH
     SobolevSection.tangentHomMapL A h hΦ μ p k w ∈
       zeroOneSobolevSections (A.ofBaseSet h) μ p k := by
   rw [SobolevSection.tangentHomMapL_eq_mapL]
-  exact (A.isCoeffMap_tangentHomMap h hΦ).mapL_mem_zeroOneSobolevSections μ p k
-    (fun i ↦ ⟨i, chart_ofBaseSet (h := h) i, (image_ofBaseSet (h := h) i).le⟩) hw
+  exact (A.isCoeffMap_tangentHomMap h hΦ).mapL_mem_zeroOneSobolevSections μ p k hw
 
 /-- **Complex bundle maps act on Sobolev `(0,1)`-forms.** The continuous linear map
 `W^{k,p}(Λ^{0,1} ⊗ V) → W^{k,p}(Λ^{0,1} ⊗ W)` induced by a smooth complex bundle map `Φ`, sending a
@@ -156,6 +157,27 @@ theorem chartValueL_zeroOneBundleMapL_ae_coord {w : zeroOneSobolevSections A μ 
           (A.ofBaseSet h).tangentHom.coord i fun x ↦ ((Φ x).restrictScalars ℝ).comp (θ x) :=
   SobolevSection.chartValueL_tangentHomMapL_ae_coord hθ i
 
+variable [∀ x, ContinuousSMul ℂ (V x)] [∀ x, ContinuousSMul ℂ (W x)] in
+/-- **Complex bundle maps are complex linear on Sobolev `(0,1)`-forms.** The map
+`W^{k,p}(Λ^{0,1} ⊗ V) → W^{k,p}(Λ^{0,1} ⊗ W)` induced by a smooth complex bundle map `Φ`
+(`TauCeti.zeroOneBundleMapL`) commutes with multiplication by `i`. -/
+theorem zeroOneBundleMapL_almostComplexStructure (w : zeroOneSobolevSections A μ p k) :
+    zeroOneBundleMapL A h hΦ μ p k (zeroOneSobolevSections.almostComplexStructure A μ p k w) =
+      zeroOneSobolevSections.almostComplexStructure (A.ofBaseSet h) μ p k
+        (zeroOneBundleMapL A h hΦ μ p k w) := by
+  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (w : SobolevSection A.tangentHom μ p k)
+  rw [zeroOneSobolevSections.almostComplexStructure_apply,
+    zeroOneSobolevSections.almostComplexStructure_apply]
+  refine Subtype.ext (SobolevSection.eq_of_ae_eq_coord
+    (s := Complex.I • fun x ↦ ((Φ x).restrictScalars ℝ).comp (θ x)) (fun i ↦ ?_) fun i ↦
+      zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord
+        (chartValueL_zeroOneBundleMapL_ae_coord hθ i))
+  refine (chartValueL_zeroOneBundleMapL_ae_coord
+    (fun j ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ j)) i).trans
+    (.of_eq (congrArg _ (funext fun x ↦ ?_)))
+  ext v
+  simp
+
 /-- A smooth complex linear bundle map `Ψ` from `W` back to `V` sends Sobolev `(0,1)`-forms, taken
 in the charts `A.ofBaseSet h` of `W`, to Sobolev `(0,1)`-forms in the charts `A` of `V`. -/
 theorem ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections {Ψ : ∀ x, W x →L[ℂ] V x}
@@ -164,7 +186,6 @@ theorem ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections {Ψ : ∀ x, W x →
     {w : SobolevSection (A.ofBaseSet h).tangentHom μ p k}
     (hw : w ∈ zeroOneSobolevSections (A.ofBaseSet h) μ p k) :
     (A.isCoeffMap_ofBaseSet_tangentHomMap h hΨ).mapL μ p k w ∈ zeroOneSobolevSections A μ p k :=
-  (A.isCoeffMap_ofBaseSet_tangentHomMap h hΨ).mapL_mem_zeroOneSobolevSections μ p k
-    (fun i ↦ ⟨i, (chart_ofBaseSet (h := h) i).symm, (image_ofBaseSet (h := h) i).ge⟩) hw
+  (A.isCoeffMap_ofBaseSet_tangentHomMap h hΨ).mapL_mem_zeroOneSobolevSections μ p k hw
 
 end TauCeti

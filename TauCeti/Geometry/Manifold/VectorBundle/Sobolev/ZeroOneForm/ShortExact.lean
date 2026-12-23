@@ -69,7 +69,7 @@ local instance instVectorBundleRealZeroOneShortExact₃ : VectorBundle ℝ F₃ 
 
 namespace ComplexBundleShortExact
 
-variable [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, ℂ)]
+variable [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, ℂ)]
   [ContMDiffVectorBundle ∞ F₃ V₃ 𝓘(ℝ, ℂ)]
   {j : ∀ x, V₁ x →L[ℂ] V₂ x} {q : ∀ x, V₂ x →L[ℂ] V₃ x}
   (hS : ComplexBundleShortExact 𝓘(ℝ, ℂ) F₁ F₂ F₃ ∞ j q)
@@ -85,6 +85,7 @@ include hS
 theorem zeroOneBundleMapL_injective :
     Injective (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k) := by
   have := A.compactSpace
+  have := A.t2Space
   obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_complexSplitting
   have := ((A.isCoeffMap_tangentHomMap h₂ hS.contMDiff_left).leftInverse_mapL μ p k
     (A.isCoeffMap_ofBaseSet_tangentHomMap h₂ hr)
@@ -97,6 +98,7 @@ theorem exact_zeroOneBundleMapL :
     Exact (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k)
       (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
+  have := A.t2Space
   obtain ⟨r, s, hr, hs, _, _, hrs⟩ := hS.exists_complexSplitting
   have hr' := A.isCoeffMap_ofBaseSet_tangentHomMap h₂ hr
   have hs' := (A.ofBaseSet h₂).isCoeffMap_ofBaseSet_tangentHomMap h₃ hs
@@ -123,6 +125,7 @@ theorem exact_zeroOneBundleMapL :
 theorem zeroOneBundleMapL_surjective :
     Surjective (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
+  have := A.t2Space
   obtain ⟨_, s, _, hs, _, hqs, _⟩ := hS.exists_complexSplitting
   have hs' := (A.ofBaseSet h₂).isCoeffMap_ofBaseSet_tangentHomMap h₃ hs
   have := hs'.leftInverse_mapL μ p k
