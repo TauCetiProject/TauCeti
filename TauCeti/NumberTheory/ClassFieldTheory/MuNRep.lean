@@ -86,6 +86,9 @@ corresponding cardinality equality.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.subsingleton_muNRep_of_charP` and
+  `TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_muNRep_of_charP` give the vanishing
+  of `μₙ` and its cohomology in every degree when `F` has prime characteristic `n`.
 * `TauCeti.ClassFieldTheory.muNRep_ρ_apply_eq_self`: `G_F` acts trivially on `muNRep n F` when `F`
   contains a primitive `n`th root of unity.
 * `TauCeti.ClassFieldTheory.baer_muNRep`: `muNRep n F` is an injective `ZMod n`-module when `n` is
@@ -125,6 +128,26 @@ the separable closure, `TauCeti.absoluteGaloisGroupRestrictEquiv`; `galRepOfModu
 identifies the underlying module with `TauCeti.KummerCoeff F n`. -/
 abbrev muNRep : GalRep n F :=
   galRepOfModule (ZMod n) F (KummerCoeff F n)
+
+/-- In prime characteristic `n`, the representation on `μₙ` is zero. -/
+theorem subsingleton_muNRep_of_charP [NeZero n] [CharP F n] : Subsingleton (muNRep n F) :=
+  have := CharP.char_is_prime_of_pos F n
+  have := subsingleton_kummerCoeff_of_charP (n := n) (K := F)
+  (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toEquiv.symm.subsingleton
+
+/-- In prime characteristic `n`, the continuous cohomology of `μₙ` vanishes in every degree. -/
+theorem subsingleton_continuousCohomology_muNRep_of_charP [NeZero n] [CharP F n] (i : ℕ) :
+    Subsingleton (continuousCohomology i (muNRep n F)) :=
+  have := subsingleton_muNRep_of_charP n F
+  ContinuousCohomology.subsingleton_continuousCohomology_of_subsingleton _ i
+
+/-- For nonzero `p`, nontrivial continuous Galois cohomology of `μₚ` in any degree
+excludes characteristic `p`. -/
+theorem ringChar_ne_of_nontrivial_continuousCohomology_muNRep {K : Type*} [Field K]
+    (p : ℕ) [NeZero p] {i : ℕ} [Nontrivial (continuousCohomology i (muNRep p K))] :
+    ringChar K ≠ p := fun h ↦
+  have : CharP K p := ringChar.of_eq h
+  not_subsingleton _ (subsingleton_continuousCohomology_muNRep_of_charP p K i)
 
 attribute [local instance] TopRep.distribMulAction
 

@@ -29,12 +29,13 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
 * Material for a quadratic extension `L / K`: it has at most two automorphisms, so the identity and
   any one nontrivial automorphism exhaust `Gal(L/K)` and every automorphism is an involution
   (registered as the instance `Algebra.IsQuadraticExtension.ringHomInvPair`). A
-  nontrivial automorphism makes `L/K` Galois, so an element it fixes lies in the base field. Only
-  the existence of a nontrivial automorphism (equivalently, `Gal(L/K)` having exactly two elements)
-  assumes separability. `Algebra.IsQuadraticExtension.quadraticCharacter` records the resulting
-  `Gal(L/K) →* ℤˣ` — the identity to `1`, a nontrivial automorphism to `-1`. It is there so that
-  a quantity alternating with the Galois action can be described uniformly in `σ` rather than by
-  cases; `WeierstrassCurve.quadraticTwistPointEquiv_map_eq_quadraticCharacter_smul_map` is the
+  nontrivial automorphism makes `L/K` Galois, so an element it fixes lies in the base field.
+  `Algebra.IsQuadraticExtension.quadraticCharacter` sends the identity to `1` and every other
+  automorphism to `-1`. It is always injective. Separability gives exactly two automorphisms,
+  hence a nonidentity one and bijectivity of the character. Then `quadraticSign` identifies
+  the abelianization with `ℤˣ`, sending the class of `σ` to its character value and that value
+  back to the class of `σ` under the inverse.
+  `WeierstrassCurve.quadraticTwistPointEquiv_map_eq_quadraticCharacter_smul_map` is the
   intended consumer. Mathlib's `quadraticChar` is a different object — the Legendre symbol of a
   finite field, not a character of a Galois group.
 
@@ -254,6 +255,36 @@ theorem quadraticCharacter_eq_neg_one_iff {σ : L ≃ₐ[K] L} :
     quadraticCharacter K L σ = -1 ↔ σ ≠ 1 := by
   classical
   simp [quadraticCharacter]
+
+/-- The quadratic character distinguishes automorphisms even in the inseparable case. -/
+theorem quadraticCharacter_injective : Function.Injective (quadraticCharacter K L) :=
+  (injective_iff_map_eq_one _).2 fun _ ↦ (quadraticCharacter_eq_one_iff K L).mp
+
+/-- In the separable case both signs occur. -/
+theorem quadraticCharacter_bijective [Algebra.IsSeparable K L] :
+    Function.Bijective (quadraticCharacter K L) := by
+  rw [Fintype.bijective_iff_injective_and_card, Fintype.card_units_int,
+    ← Nat.card_eq_fintype_card, card_algEquiv_eq_two]
+  exact ⟨quadraticCharacter_injective K L, rfl⟩
+
+variable [Algebra.IsSeparable K L]
+
+/-- The quadratic character exhibits the signs as the abelianization of the Galois group. -/
+theorem isAbelianization_quadraticCharacter : Group.IsAbelianization (quadraticCharacter K L) :=
+  .of_ker_le (quadraticCharacter_bijective K L).surjective
+    (by rw [MonoidHom.ker_eq_bot _ (quadraticCharacter_injective K L)]; exact bot_le)
+
+/-- The sign isomorphism on the abelianized Galois group of a separable quadratic extension. -/
+noncomputable def quadraticSign : Group.Abelianization Gal(L/K) ≃* ℤˣ :=
+  (isAbelianization_quadraticCharacter K L).mulEquiv
+
+@[simp] theorem quadraticSign_of (σ : Gal(L/K)) :
+    quadraticSign K L (Group.Abelianization.of σ) = quadraticCharacter K L σ := by
+  rw [quadraticSign, Group.IsAbelianization.mulEquiv_of]
+
+@[simp] theorem quadraticSign_symm_quadraticCharacter (σ : Gal(L/K)) :
+    (quadraticSign K L).symm (quadraticCharacter K L σ) = Group.Abelianization.of σ := by
+  rw [quadraticSign, Group.IsAbelianization.mulEquiv_symm_apply]
 
 end Algebra.IsQuadraticExtension
 

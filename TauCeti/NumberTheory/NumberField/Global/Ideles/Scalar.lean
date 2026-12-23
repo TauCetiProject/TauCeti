@@ -36,6 +36,8 @@ elements take their arguments.
   matrix of an idele.
 * `TauCeti.GlobalNumberFields.continuous_ideleScalar`: the scalar matrix of an idele depends
   continuously on it.
+* `Matrix.GeneralLinearGroup.det_map_algebraMap_adeleRing`: determinants commute with the
+  diagonal embedding into the adeles.
 -/
 
 public section
@@ -47,6 +49,15 @@ namespace TauCeti.GlobalNumberFields
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- The determinant of a diagonally embedded matrix is the principal idele of its determinant. -/
+theorem _root_.Matrix.GeneralLinearGroup.det_map_algebraMap_adeleRing
+    {n : Type*} [Fintype n] [DecidableEq n] (g : GL n K) :
+    GeneralLinearGroup.det (GeneralLinearGroup.map (algebraMap K (AdeleRing R K)) g) =
+      IdeleGroup.unitEmbedding R K (GeneralLinearGroup.det g) := by
+  rw [GeneralLinearGroup.map_det]
+  apply Units.ext
+  rw [IdeleGroup.val_unitEmbedding_apply, Units.coe_map, MonoidHom.coe_ofClass]
 
 variable (R K) in
 /-- The scalar matrix of an idele `x` in `GL_p(𝔸)`, given by its archimedean and its finite

@@ -40,7 +40,7 @@ namespace TauCeti.Multiquadratic
   norm_num
 
 /-- The prime-discriminant compositum of `ℚ(√3)` is `ℚ(i, √3)`. -/
-@[simp] theorem candidateGenusField_three_eq (hd : Squarefree (3 : ℤ)) :
+theorem candidateGenusField_three_eq (hd : Squarefree (3 : ℤ)) :
     candidateGenusField hd = adjoin ℚ ({Complex.I, (Real.sqrt 3 : ℂ)} : Set ℂ) := by
   simpa using candidateGenusField_eq_of_eq_neg_oddPrimeDiscriminant Nat.prime_three (by decide) hd
     (by norm_num)

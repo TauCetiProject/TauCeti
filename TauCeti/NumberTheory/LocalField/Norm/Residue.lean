@@ -32,13 +32,12 @@ open ValuativeRel IsLocalRing TauCeti
 variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
-  [FiniteDimensional K L]
 
 namespace TauCeti
 
 /-- An integral norm congruent to a unit modulo `𝓂[K]^n` lifts to an exact field norm
-if every principal unit of depth `n > 0` is a norm. Unlike trace-based Hensel lifting,
-this applies to ramified extensions as well. -/
+if every principal unit of depth `n > 0` is a norm. This criterion also applies when
+there is no unit of unit trace. -/
 theorem exists_norm_eq_of_norm_sub_mem_of_unitFiltration_le {n : ℕ} (hn : 0 < n)
     (hU : unitFiltration K n ≤ normGroup K L) (b : 𝒪[K]ˣ) {w : 𝒪[L]}
     (hw : Algebra.norm 𝒪[K] w - (b : 𝒪[K]) ∈ 𝓂[K] ^ n) :

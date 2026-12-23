@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Reciprocity
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Range
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Norm.LocalNorm
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
+import TauCeti.RingTheory.Norm.Subgroup
 
 /-!
 # Idele norms from a Galois extension of exponent `n`
@@ -81,23 +82,17 @@ theorem pow_mem_range_normUnits_adicCompletion {n : ℕ} (hn : Monoid.exponent G
     (v : HeightOneSpectrum (𝓞 K)) (a : (v.adicCompletion K)ˣ) :
     a ^ n ∈ (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range := by
   classical
-  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  obtain ⟨P, hP, hPv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 L) v.asIdeal
-  let w : HeightOneSpectrum (𝓞 L) :=
-    ⟨P, hP.isPrime, Ideal.ne_bot_of_mem_primesOver v.ne_bot ⟨hP.isPrime, hPv⟩⟩
-  have hw : w.asIdeal.LiesOver v.asIdeal := hPv
+  obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L) v
+  have hw := HeightOneSpectrum.under_eq_iff_liesOver.mp hw
   have hloc :
       Monoid.exponent (w.adicCompletion L ≃ₐ[v.adicCompletion K] w.adicCompletion L) ∣ n :=
     (Monoid.exponent_dvd_of_monoidHom
       ((Subgroup.subtype _).comp (decompositionEquiv v w).symm.toMonoidHom)
       (Subtype.val_injective.comp (decompositionEquiv v w).symm.injective)).trans hn
-  obtain ⟨b, hb⟩ := mem_normGroup_iff.1 <| powerSubgroup_le_normGroup_of_exponent_dvd
+  rw [← normGroup_def]
+  refine (v.adicCompletionSemilocalEquiv K (𝓞 L) L).normGroup_le_normGroup_of_pi ⟨w, hw⟩ ?_
+  exact powerSubgroup_le_normGroup_of_exponent_dvd
     (v.adicCompletion K) (w.adicCompletion L) hloc ((mem_powerSubgroup_iff n).2 ⟨a, rfl⟩)
-  rw [mem_range_normUnits_adicCompletion_iff]
-  refine ⟨Pi.mulSingle ⟨w, hw⟩ b, ?_⟩
-  rw [finprod_eq_single _ ⟨w, hw⟩ fun w' hw' ↦ by simp [Pi.mulSingle_eq_of_ne hw']]
-  ext
-  simp [hb]
 
 /-- **Idele norms from a Galois extension of exponent `n`.** Let `L/K` be a finite Galois
 extension of number fields such that `n` kills `Gal(L/K)`. Let `S` and `T` be sets of finite

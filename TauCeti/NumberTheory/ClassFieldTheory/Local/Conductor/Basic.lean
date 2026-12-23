@@ -52,6 +52,8 @@ subextension, which may be unramified while the extension itself is not.
 
 * `TauCeti.ClassFieldTheory.conductorExponent_le_iff`: `c(L/K) ≤ n` exactly when
   `U(K,n) ⊆ N_{L/K}(Lˣ)`.
+* `TauCeti.ClassFieldTheory.conductorExponent_eq_succ_of_unitFiltration`: the exponent is
+  `n + 1` when `U(K,n+1)` is contained in the norm group and `U(K,n)` is not.
 * `TauCeti.ClassFieldTheory.conductorExponent_eq_zero_of_isUnramified`: an unramified extension
   has conductor exponent `0`.
 * `TauCeti.ClassFieldTheory.conductorExponent_eq_zero_iff`: a finite abelian extension has
@@ -116,6 +118,14 @@ theorem conductorExponent_le_iff {n : ℕ} :
     conductorExponent K L ≤ n ↔ unitFiltration K n ≤ normGroup K L :=
   ⟨fun h ↦ (unitFiltration_antitone h).trans (unitFiltration_conductorExponent_le_normGroup K L),
     fun h ↦ open Classical in Nat.find_min' _ h⟩
+
+/-- The conductor exponent is `n + 1` if every unit at that depth is a norm
+but some unit at depth `n` is not. -/
+theorem conductorExponent_eq_succ_of_unitFiltration {n : ℕ}
+    (hs : unitFiltration K (n + 1) ≤ normGroup K L)
+    (hn : ¬ unitFiltration K n ≤ normGroup K L) : conductorExponent K L = n + 1 := by
+  rw [← conductorExponent_le_iff] at hs hn
+  omega
 
 /-! ### Ramification and the conductor -/
 
@@ -198,6 +208,16 @@ theorem characterConductorExp_le_iff (χ : Kˣ →ₜ* ℂˣ) {n : ℕ} :
     characterConductorExp K χ ≤ n ↔ unitFiltration K n ≤ χ.ker :=
   ⟨fun h ↦ (unitFiltration_antitone h).trans (unitFiltration_characterConductorExp_le_ker K χ),
     fun h ↦ Nat.sInf_le h⟩
+
+/-- For a finite separable extension of a nonarchimedean local field, a continuous complex
+character with the norm group as kernel has the conductor exponent of the extension. -/
+theorem characterConductorExp_eq_conductorExponent_of_ker_eq_normGroup
+    (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L]
+    (χ : Kˣ →ₜ* ℂˣ) (hχ : (χ : Kˣ →* ℂˣ).ker = normGroup K L) :
+    characterConductorExp K χ = conductorExponent K L := by
+  refine eq_of_forall_ge_iff fun n ↦ ?_
+  rw [characterConductorExp_le_iff, ContinuousMonoidHom.coe_toMonoidHom, hχ,
+    conductorExponent_le_iff]
 
 /-- A continuous character has conductor exponent `0` exactly when it is **unramified**, that is,
 trivial on the units `U(K,0)` of `𝒪[K]`. -/

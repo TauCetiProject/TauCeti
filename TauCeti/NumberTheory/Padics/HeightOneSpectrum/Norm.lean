@@ -157,6 +157,23 @@ theorem multiplicity_asIdeal_eq_padicValNat_absNorm (v : HeightOneSpectrum R)
   rw [Ideal.span_singleton_pow, Ideal.span_singleton_dvd_span_singleton_iff_dvd, ← Nat.cast_pow,
     ← map_dvd_iff e, map_natCast, map_natCast, Int.natCast_dvd_natCast]
 
+/-- In a completion of `ℚ`, a prime has valuation `exp (-1)` at its own place and `1` elsewhere. -/
+theorem valued_adicCompletion_natCast_of_prime (v : HeightOneSpectrum R)
+    {p : ℕ} (hp : p.Prime) :
+    letI := IsIntegralClosure.isFractionRing_of_finite_extension ℤ ℚ ℚ R
+    Valued.v (p : v.adicCompletion ℚ) =
+      if Ideal.absNorm v.asIdeal = p then WithZero.exp (-1) else 1 := by
+  have := IsIntegralClosure.isFractionRing_of_finite_extension ℤ ℚ ℚ R
+  rw [← map_natCast (algebraMap R (v.adicCompletion ℚ))]
+  refine (v.valuedAdicCompletion_eq_valuation (K := ℚ) (p : R)).trans ?_
+  simp only [map_natCast]
+  obtain ⟨w, rfl⟩ := exists_absNorm_eq R hp
+  by_cases h : v = w
+  · subst w
+    simp [absNorm_asIdeal]
+  · rw [ite_eq_right (absNorm_asIdeal_injective.ne h), absNorm_asIdeal,
+      valuation_natGenerator_of_ne h]
+
 end Rat.HeightOneSpectrum
 
 namespace TauCeti

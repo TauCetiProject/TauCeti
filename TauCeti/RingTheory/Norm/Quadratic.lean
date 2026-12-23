@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Norm.Transitivity
+public import Mathlib.RingTheory.QuadraticAlgebra
 public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.Algebra.Ring.Involution
 public import TauCeti.FieldTheory.Galois.Basic
@@ -112,6 +113,15 @@ public section
 namespace TauCeti
 
 variable {F : Type*} [Field F]
+
+/-- In characteristic two, for `y² + y = 1/t`, the norm of `1 + t b y` is `1 + t (b² + b)`. -/
+theorem _root_.QuadraticAlgebra.norm_one_add_mul_omega_of_charP_two [CharP F 2] (t : Fˣ) (b : F) :
+    Algebra.norm F (⟨1, (t : F) * b⟩ : QuadraticAlgebra F (t : F)⁻¹ 1) =
+      1 + (t : F) * (b ^ 2 + b) := by
+  rw [Algebra.norm_quadraticAlgebra_apply, QuadraticAlgebra.norm_def, CharTwo.sub_eq_add]
+  dsimp only
+  rw [inv_mul_cancel_left₀ t.ne_zero]
+  ring
 
 /-! ### The basis `(1, x)` -/
 

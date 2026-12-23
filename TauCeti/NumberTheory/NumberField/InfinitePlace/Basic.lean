@@ -119,6 +119,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   on `ℚ`.
 * `NumberField.InfinitePlace.not_isEquiv_of_isNonarchimedean`: an infinite place is never
   equivalent to a nonarchimedean absolute value.
+* `NumberField.IsTotallyReal.card_infinitePlace`: a totally real number field has as many
+  infinite places as its absolute degree.
 * `NumberField.IsTotallyReal.instIsEmptyIsComplex`: a totally real field has no complex infinite
   places.
 -/
@@ -279,6 +281,12 @@ theorem isTotallyComplex_iff_neg_of_sq_ratCast [Algebra ℚ K] {x : K} {r : ℚ}
 section NumberField
 
 variable [NumberField K]
+
+/-- The number of infinite places of a totally real number field is its absolute degree. -/
+theorem IsTotallyReal.card_infinitePlace [IsTotallyReal K] :
+    Fintype.card (InfinitePlace K) = Module.finrank ℚ K := by
+  rw [card_eq_nrRealPlaces_add_nrComplexPlaces, IsTotallyReal.nrComplexPlaces_eq_zero,
+    add_zero, IsTotallyReal.finrank]
 
 /-- **A totally complex field of degree `2` has exactly one complex place.** Such a field
 satisfies `Module.finrank ℚ K = 2 * nrComplexPlaces K`, so degree `2` leaves exactly one

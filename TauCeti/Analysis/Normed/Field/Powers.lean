@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.Subgroup.Even
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.Constructions
 public import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Topology.Algebra.OpenSubgroup
@@ -27,7 +29,7 @@ values in it, such as the spinor norm, have open kernels. This is the `NormedFie
 * `TauCeti.isOpen_range_powMonoidHom_units`: the `n`-th powers are open in the units of a complete
   normed field in which `n ≠ 0`.
 * `TauCeti.isOpen_square_units`: the squares are open in the units of a complete normed field in
-  which `2 ≠ 0`.
+  which `2 ≠ 0`. Thus every sign character on these units is continuous.
 -/
 
 public section
@@ -65,3 +67,11 @@ theorem isOpen_square_units {K : Type*} [NormedField K] [CompleteSpace K]
   exact isOpen_range_powMonoidHom_units (n := 2) (by exact_mod_cast h2)
 
 end TauCeti
+
+/-- A sign character on the units of a complete normed field of characteristic different
+from two is continuous. -/
+theorem MonoidHom.continuous_intUnits_of_two_ne_zero {K : Type*} [NormedField K] [CompleteSpace K]
+    (χ : Kˣ →* ℤˣ) (h2 : (2 : K) ≠ 0) : Continuous χ :=
+  χ.continuous_of_isOpen_ker (Subgroup.isOpen_mono (fun _ hx ↦ MonoidHom.mem_ker.mpr
+    (MonoidHom.intUnits_map_eq_one_of_isSquare χ (Subgroup.mem_square.mp hx)))
+      (TauCeti.isOpen_square_units h2))

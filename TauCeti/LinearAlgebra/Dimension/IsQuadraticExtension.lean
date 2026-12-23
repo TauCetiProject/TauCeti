@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
 # Generators of a quadratic extension
@@ -15,6 +16,10 @@ about the elements realising that degree. This file first builds a quadratic ext
 two-element basis and supplies a non-scalar element, then shows how to *choose* and *change* a
 generator when the base is a field:
 
+`Algebra.IsQuadraticExtension.prodSelf` gives the split example `K × K`.
+`Algebra.IsQuadraticExtension.baseChange`: for commutative semirings `K` and `F` satisfying
+the strong rank condition and a `K`-algebra structure on `F`, a free rank-two `K`-algebra `L`
+gives a free rank-two `F`-algebra `F ⊗[K] L`.
 `Algebra.IsQuadraticExtension.of_basis`: an algebra with a basis of two elements is a quadratic
 extension.
 `Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap`: an element outside the image of
@@ -35,8 +40,8 @@ degree-two algebra over a field, with evaluation lemmas for its two basis vector
 `Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank`: a vector space over a quadratic field
 extension `L/K` has twice its `L`-dimension over `K`.
 
-None asks for a field on `L`: each theorem needs only a semiring, with the ring structure required
-by linear independence obtained locally through `Algebra.semiringToRing`. Non-scalar existence is
+The dimension formula requires a field extension. The basis, base-change and generator results
+only require a semiring structure on `L`. Non-scalar existence is
 stated over the commutative semirings admitted by Mathlib's `IsQuadraticExtension`; the strong rank
 condition also forces the base to be nontrivial. The coordinate results require a field base:
 over `ℤ`, the element `(0, 2)` lies outside the diagonal copy of `ℤ` in `ℤ × ℤ` but does not span
@@ -55,10 +60,10 @@ Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 `FLT/Mathlib/LinearAlgebra/Dimension/IsQuadraticExtension.lean` at commit
 `bc2fe8ff7396`, FLT PR #1088, Apache 2.0). That file's own header reads
 `Authors: Kevin Buzzard, Claude`; following this repository's convention for adapted material,
-the upstream authorship is credited here rather than in the copyright header. Apart from
-`Algebra.IsQuadraticExtension.of_basis`, which is not from FLT, only the results the twist
-consumes are ported; the rest of the source file — which restates
-`Algebra.IsQuadraticExtension` itself, already in Mathlib — is not needed.
+the upstream authorship is credited here rather than in the copyright header.
+The basis constructor and base-change instance are independent additions. Only the results
+the twist consumes are ported from FLT. Mathlib already supplies
+`Algebra.IsQuadraticExtension` itself.
 -/
 
 public section
@@ -69,6 +74,24 @@ theorem Algebra.IsQuadraticExtension.of_basis {K L : Type*} [CommSemiring K]
     Algebra.IsQuadraticExtension K L where
   toFree := .of_basis b
   finrank_eq_two' := by rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
+
+/-- The split quadratic algebra has rank two. -/
+instance Algebra.IsQuadraticExtension.prodSelf (K : Type*) [CommSemiring K]
+    [StrongRankCondition K] : Algebra.IsQuadraticExtension K (K × K) where
+  finrank_eq_two' := by rw [Module.finrank_prod, Module.finrank_self, one_add_one_eq_two]
+
+open scoped TensorProduct
+
+/-- For commutative semirings `K` and `F` satisfying the strong rank condition, base change
+along a `K`-algebra structure on `F` takes a free rank-two `K`-algebra `L` to a free rank-two
+`F`-algebra `F ⊗[K] L`. -/
+instance Algebra.IsQuadraticExtension.baseChange (K F L : Type*)
+    [CommSemiring K] [StrongRankCondition K]
+    [CommSemiring F] [StrongRankCondition F] [Algebra K F]
+    [Semiring L] [Algebra K L]
+    [Algebra.IsQuadraticExtension K L] : Algebra.IsQuadraticExtension F (F ⊗[K] L) where
+  finrank_eq_two' := Module.finrank_baseChange.trans
+    (Algebra.IsQuadraticExtension.finrank_eq_two K L)
 
 section GeneratorExistence
 

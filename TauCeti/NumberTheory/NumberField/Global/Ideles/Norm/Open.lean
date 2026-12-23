@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Range
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
-import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
+public import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -39,6 +40,8 @@ correspondence is stated on the open subgroups of finite index of `C_K`.
 * `TauCeti.GlobalNumberFields.exists_ideleCongruenceSubgroup_le_range_ideleNormMap`: the idele
   norm group contains an idele congruence subgroup.
 * `TauCeti.GlobalNumberFields.isOpen_range_ideleNormMap`: the idele norm group is open.
+* `TauCeti.GlobalNumberFields.mem_ideleNormUnitsSubgroup_iff` characterizes the idele norms
+  that are units at every unramified finite place.
 * `TauCeti.GlobalNumberFields.exists_raySubgroup_le_range_ideleClassNormMap`: the idele-class norm
   group contains a ray subgroup.
 * `TauCeti.GlobalNumberFields.isOpen_range_ideleClassNormMap` and
@@ -142,5 +145,36 @@ theorem finiteIndex_range_ideleClassNormMap :
     (ideleClassNormMap K L).toMonoidHom.range.FiniteIndex := by
   obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_range_ideleClassNormMap K L
   exact Subgroup.finiteIndex_of_le h𝔪
+
+/-- The product of the unit groups off the ramified primes and the norm groups elsewhere. -/
+def ideleNormUnitsSubgroup : OpenSubgroup (IdeleGroup (𝓞 K) K) where
+  toSubgroup := (ideleNormMap K L).toMonoidHom.range ⊓
+    sIdeles (K := K) K (Chebotarev.ramifiedPrimes K L : Set _)
+  isOpen' := by
+    obtain ⟨m, hm⟩ := exists_ideleCongruenceSubgroup_le_range_ideleNormMap K L
+    refine (isOpen_iff_exists_ideleCongruenceSubgroup_le _).mpr
+      ⟨m, le_inf hm fun _ hx ↦ mem_sIdeles_iff.mpr fun v _ ↦ ?_⟩
+    exact ideleCongruenceSubgroup.valued_ideleFiniteCoord_eq_one hx v
+
+/-- The underlying subgroup is the intersection of the norm group with the `S`-ideles
+for the set `S` of ramified finite places. -/
+@[simp] theorem ideleNormUnitsSubgroup_toSubgroup :
+    (ideleNormUnitsSubgroup K L).toSubgroup = (ideleNormMap K L).toMonoidHom.range ⊓
+      sIdeles (K := K) K (Chebotarev.ramifiedPrimes K L : Set _) := (rfl)
+
+/-- An idele belongs to the subgroup exactly when it is a norm and is a unit at
+every unramified finite place. -/
+@[simp]
+theorem mem_ideleNormUnitsSubgroup_iff (x : IdeleGroup (𝓞 K) K) :
+    x ∈ ideleNormUnitsSubgroup K L ↔ x ∈ (ideleNormMap K L).toMonoidHom.range ∧
+      ∀ v : HeightOneSpectrum (𝓞 K), Algebra.IsUnramifiedIn (𝓞 L) v.asIdeal →
+        v.ideleFiniteCoord x ∈ unitFiltration (v.adicCompletion K) 0 := by
+  rw [← OpenSubgroup.mem_toSubgroup, ideleNormUnitsSubgroup_toSubgroup]
+  -- Match the algebra instance in `mem_sIdeles_iff` specialized to the extension K/K.
+  have h (w : HeightOneSpectrum (𝓞 K)) :
+      letI := NumberField.inst_ringOfIntegersAlgebra K K
+      w.under (𝓞 K) = w := w.under_self
+  simp only [Subgroup.mem_inf, mem_sIdeles_iff, h, Finset.mem_coe,
+    Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn, mem_unitFiltration_zero_adicCompletion_iff]
 
 end TauCeti.GlobalNumberFields

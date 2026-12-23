@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.GenusField
-public import TauCeti.NumberTheory.Multiquadratic.Three.GenusField
+public import TauCeti.NumberTheory.Multiquadratic.Three.GenusField.Basic
 import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.Relative.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.Three.TwoRank
 

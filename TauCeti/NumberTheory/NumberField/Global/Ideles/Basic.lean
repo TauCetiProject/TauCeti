@@ -289,6 +289,11 @@ theorem coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map (x : Kˣ) :
     QuotientGroup.eq_one_iff]
   exact MonoidHom.mem_range.2 ⟨x, rfl⟩
 
+/-- A diagonal unit represents the trivial idele class. -/
+@[simp] theorem mk_unitEmbedding (x : Kˣ) :
+    (QuotientGroup.mk (IdeleGroup.unitEmbedding R K x) : IdeleClassGroup R K) = 1 :=
+  (QuotientGroup.eq_one_iff _).mpr (MonoidHom.mem_range.mpr ⟨x, rfl⟩)
+
 /-- Every principal idele has trivial image in the idele class group. -/
 @[simp]
 theorem mk_principal {R : Type*} [CommRing R] [IsDedekindDomain R]

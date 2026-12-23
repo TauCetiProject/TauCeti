@@ -5,8 +5,10 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.NormTrace.Pi
+public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.RingTheory.Etale.Field
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.RingTheory.Norm.Subgroup
 
 /-!
 # Norms from finite reduced algebras with a rational point
@@ -19,8 +21,8 @@ In particular, a finite separable field extension embedded in a field `F` has a 
 extension to `F` whose norm on units is surjective. This supplies local norms when a radical
 extension splits at a place, in the Kummer proof of the fundamental inequalities.
 
-The decomposition and norm calculation use Mathlib's `IsArtinianRing.equivPi` and
-`TauCeti.Algebra.mem_range_normUnits_iff_of_algEquiv`.
+The decomposition and norm calculation use `IsArtinianRing.equivPi` and
+`AlgEquiv.normGroup_le_normGroup_of_pi`.
 
 ## References
 
@@ -41,18 +43,12 @@ theorem normUnits_surjective [Module.Finite K A] [IsReduced A] (f : A →ₐ[K] 
     Function.Surjective (TauCeti.Algebra.normUnits K (S := A)) := by
   classical
   have : IsArtinianRing A := .of_finite K A
-  have hf : Function.Surjective f := fun x ↦ ⟨algebraMap K A x, f.commutes x⟩
-  let m : MaximalSpectrum A :=
-    ⟨RingHom.ker (f : A →+* K), RingHom.ker_isMaximal_of_surjective (f : A →+* K) hf⟩
+  let m : MaximalSpectrum A := ⟨RingHom.ker (f : A →+* K), f.ker_isMaximal⟩
   let e := (IsArtinianRing.equivPi A).restrictScalars K
-  let q : (A ⧸ m.asIdeal) ≃ₐ[K] K := Ideal.quotientKerAlgEquivOfSurjective hf
-  intro a
-  rw [← MonoidHom.mem_range, TauCeti.Algebra.mem_range_normUnits_iff_of_algEquiv e]
-  refine ⟨Pi.mulSingle m (Units.map q.symm.toMonoidHom a), ?_⟩
-  rw [finprod_eq_single _ m fun i hi ↦ by simp [Pi.mulSingle_eq_of_ne hi]]
-  apply Units.ext
-  rw [TauCeti.Algebra.coe_normUnits, ← Algebra.norm_eq_of_algEquiv q, Algebra.norm_self]
-  simp
+  let q : (A ⧸ m.asIdeal) ≃ₐ[K] K := Ideal.quotientKerAlgEquivOfSurjective f.augmentation_surjective
+  have h := e.normGroup_le_normGroup_of_pi m
+  rw [q.normGroup_eq, TauCeti.normGroup_self] at h
+  exact fun a ↦ TauCeti.mem_normGroup_iff_exists_normUnits.mp (h (Subgroup.mem_top a))
 
 /-- If a finite separable field extension admits an embedding into `F`, its scalar extension
 has a surjective norm on units over `F`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 import Mathlib.Data.Finite.Perm
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Indices of kernels
@@ -19,6 +20,8 @@ permutation representation on a finite type `α`, the index of the kernel theref
 ## Main results
 
 * `MonoidHom.index_ker_dvd_card`: the kernel of `f : G →* H` has index dividing `Nat.card H`.
+* `MonoidHom.index_ker_dvd_card_of_injective`: the index divides the order of any group into
+  which the target embeds, in particular two for a copy of `ℤˣ`.
 * `MonoidHom.index_ker_dvd_factorial`: the kernel of `f : G →* Equiv.Perm α` has index dividing
   `(Nat.card α)!`.
 -/
@@ -33,6 +36,13 @@ theorem index_ker_dvd_card {G H : Type*} [Group G] [Group H] (f : G →* H) :
     f.ker.index ∣ Nat.card H := by
   rw [Subgroup.index_ker]
   exact Subgroup.card_subgroup_dvd_card _
+
+/-- The kernel index divides the order of any group into which the target embeds. -/
+theorem index_ker_dvd_card_of_injective {G H J : Type*} [Group G] [MulOneClass H] [Group J]
+    (f : G →* H) (g : H →* J) (hg : Function.Injective g) : f.ker.index ∣ Nat.card J := by
+  let : Monoid H := { ‹MulOneClass H›, hg.semigroup g (map_mul g) with }
+  rw [← f.ker_comp_of_injective_of_monoid g hg]
+  exact (g.comp f).index_ker_dvd_card
 
 /-- The kernel of a permutation representation on a finite type `α` has index dividing
 `(Nat.card α)!`. -/

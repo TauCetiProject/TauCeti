@@ -17,7 +17,8 @@ is a square. With finite residue field, any nonsquare unit represents the only n
 square class, so a product of two units is a square exactly when both or neither of them is,
 and a finite product of units is a square exactly when an even number of its factors are not.
 These are the square tests used to select the two unimodular bilinear forms of each positive
-rank.
+rank. Under the same hypotheses, a nontrivial character killing squares sends a unit to
+one exactly when its residue is a square.
 
 The root lifting uses `TauCeti.HenselianLocalRing.exists_pow_eq_of_residue_pow_eq`; the finite
 field calculation uses Mathlib's `FiniteField.isSquare_iff` and `FiniteField.pow_dichotomy`.
@@ -80,6 +81,23 @@ theorem isSquare_mul_iff [Finite (ResidueField R)] (h2 : IsUnit (2 : R)) {a b : 
   · simp [hb.isSquare_mul_iff_right hbsq, hbsq]
   · rw [isSquare_mul_iff_of_not_isSquare h2 ha hb hbsq]
     tauto
+
+/-- In a Henselian local ring with finite residue field and invertible two, a nontrivial
+character killing squares sends a unit to one exactly when its residue is a square. -/
+theorem _root_.MonoidHom.eq_one_iff_isSquare_residue_of_map_ne_one [Finite (ResidueField R)]
+    {G : Type*} [MulOneClass G] (χ : Rˣ →* G) (hχ : ∀ {x}, IsSquare x → χ x = 1)
+    (h2 : IsUnit (2 : R)) {u : Rˣ} (hu : χ u ≠ 1) (a : Rˣ) :
+    χ a = 1 ↔ IsSquare (residue R a) := by
+  rw [← isSquare_iff_residue_isSquare h2 a.isUnit]
+  refine ⟨fun ha ↦ ?_, fun h ↦ hχ (Units.isSquare_coe_iff.mp h)⟩
+  by_contra h
+  have hu' : ¬ IsSquare (u : R) := fun h ↦ hu (hχ (Units.isSquare_coe_iff.mp h))
+  have hau : IsSquare (↑(a * u) : R) := by
+    rw [Units.val_mul]
+    exact (isSquare_mul_iff_of_not_isSquare h2 a.isUnit u.isUnit hu').mpr h
+  have he := hχ (Units.isSquare_coe_iff.mp hau)
+  rw [map_mul, ha, one_mul] at he
+  exact hu he
 
 open Finset in
 /-- With finite residue field of odd characteristic, a finite product of units is a square exactly

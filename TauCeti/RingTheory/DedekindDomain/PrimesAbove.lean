@@ -35,6 +35,7 @@ The Selmer group of the fraction field of `B` relative to these primes is
   to its contraction, which the `under`-indexed results downstream need.
 * `IsDedekindDomain.HeightOneSpectrum.under_eq_iff_liesOver`: a prime contracts to `v` exactly
   when it lies over `v`.
+* `IsDedekindDomain.HeightOneSpectrum.under_self`: contraction along the identity fixes each prime.
 * `IsDedekindDomain.HeightOneSpectrum.under_surjective`: every height one prime of `R` lies
   under one of `B`.
 * `IsDedekindDomain.HeightOneSpectrum.under_under`: contraction through a tower agrees with
@@ -91,6 +92,13 @@ over `v`. -/
 theorem under_eq_iff_liesOver {v : HeightOneSpectrum R} {w : HeightOneSpectrum B} :
     under R w = v ↔ w.asIdeal.LiesOver v.asIdeal := by
   rw [HeightOneSpectrum.ext_iff, under_asIdeal, Ideal.liesOver_iff, eq_comm]
+
+variable {R} in
+/-- Contracting a height one prime along the identity map fixes it. -/
+@[simp]
+theorem under_self (w : HeightOneSpectrum R) : w.under R = w := by
+  apply HeightOneSpectrum.ext
+  rw [under_asIdeal, Ideal.under_def, Algebra.algebraMap_self, Ideal.comap_id]
 
 /-- **Every height one prime of `R` lies under one of `B`**, for an integral extension of domains
 with injective algebra map: contraction `HeightOneSpectrum B → HeightOneSpectrum R` is

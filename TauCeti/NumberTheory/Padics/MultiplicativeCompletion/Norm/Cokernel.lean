@@ -79,7 +79,7 @@ variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [Field L] [Algebra K L
 /-- **A bound on the cokernel of the completed norm.** If `(Kˣ)^p` has finite index in `Kˣ` and
 every `n`-th power in `Kˣ` is a norm from `L`, then `n • x` lies in the image of the completed norm
 `A(L) → A(K)` for every `x ∈ A(K)`. For instance `n = [L : K]` always works
-(`TauCeti.pow_finrank_mem_normGroup`). -/
+(`TauCeti.Algebra.pow_finrank_mem_range_normUnits`). -/
 theorem nsmul_mem_range_padicCompletionUnitsNorm
     [(powMonoidHom p : Kˣ →* Kˣ).range.FiniteIndex] {n : ℕ}
     (hn : ∀ u : Kˣ, u ^ n ∈ normGroup K L) (x : Additive ↑(padicCompletionUnits p K)) :

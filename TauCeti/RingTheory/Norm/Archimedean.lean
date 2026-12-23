@@ -42,6 +42,13 @@ theorem normGroup_real_eq (L : Type*) [Field L] [Algebra ℝ L] [FiniteDimension
     rw [e.normGroup_eq, e.toLinearEquiv.finrank_eq, Complex.finrank_real_complex,
       ite_eq_right (by decide), normGroup_real_complex]
 
+/-- Norms from a quadratic field over the reals are exactly the positive units. -/
+theorem normGroup_real_of_isQuadraticExtension (L : Type*) [Field L] [Algebra ℝ L]
+    [Algebra.IsQuadraticExtension ℝ L] :
+    normGroup ℝ L = Units.posSubgroup ℝ := by
+  rw [normGroup_real_eq,
+    Algebra.IsQuadraticExtension.finrank_eq_two, ite_eq_right (by decide)]
+
 /-- The norm index of every finite extension of the reals equals its degree. -/
 @[simp]
 theorem index_normGroup_real (L : Type*) [Field L] [Algebra ℝ L] [FiniteDimensional ℝ L] :
@@ -77,5 +84,11 @@ theorem continuous_normCharacter_real_complex : Continuous (normCharacter ℝ �
   exact isOpen_Ioi.preimage Units.continuous_val
 
 end Real
+
+/-- The norm index of every finite field extension of the reals divides two. -/
+theorem index_normGroup_real_dvd_two (L : Type*) [Field L] [Algebra ℝ L] [FiniteDimensional ℝ L] :
+    (normGroup ℝ L).index ∣ 2 := by
+  rw [normGroup_real_eq]
+  split <;> simp [Units.index_posSubgroup]
 
 end TauCeti

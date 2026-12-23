@@ -161,6 +161,23 @@ theorem eq_of_mem_artinSchreierReduced_of_sub_eq_pow_sub_self (hp : p ≠ 0) {u 
 
 end Uniqueness
 
+private theorem pow_sub_self_ne_inv_unitX {k : Type*} [Field k] {p : ℕ} (hp : 1 < p)
+    (x : k⸨X⸩) : x ^ p - x ≠ ((unitX : k⸨X⸩ˣ) : k⸨X⸩)⁻¹ := by
+  intro he
+  apply inv_ne_zero (unitX : k⸨X⸩ˣ).ne_zero
+  rw [← he]
+  apply pow_sub_self_eq_zero_of_mem_artinSchreierReduced (by omega)
+  rw [he, ← Units.val_inv_eq_inv_val, val_inv_unitX]
+  refine single_mem_artinSchreierReduced (by decide) ?_ _
+  rw [dvd_neg, ← Int.natCast_one, Int.natCast_dvd_natCast, Nat.dvd_one]
+  omega
+
+/-- For `p > 1`, the simple pole `X⁻¹` is never `x ^ p - x` over a Laurent series field.
+The form with `1 * x` supplies the field instance for the quadratic algebra when `p = 2`. -/
+instance fact_pow_ne_inv_unitX_add_one_mul {k : Type*} [Field k] {p : ℕ} [hp : Fact (1 < p)] :
+    Fact (∀ x : k⸨X⸩, x ^ p ≠ ((unitX : k⸨X⸩ˣ) : k⸨X⸩)⁻¹ + 1 * x) :=
+  ⟨fun x h ↦ pow_sub_self_ne_inv_unitX hp.out x (by rw [h, one_mul, add_sub_cancel_right])⟩
+
 /-! ### Existence of reduced representatives -/
 
 section Existence

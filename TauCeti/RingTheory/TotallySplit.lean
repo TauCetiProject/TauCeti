@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -40,6 +41,9 @@ After base change to a field `Ω` splitting its minimal polynomials, a finite se
 Geometrically: a finite scheme over a field with as many rational points as its degree is a
 disjoint union of copies of the base. This is the criterion used to show that the `n`-torsion of an
 elliptic curve over a separably closed field in which `n` is invertible is étale.
+
+A finite split algebra of rank two over a nontrivial commutative ring is a product of
+two copies of the base. This includes quadratic étale algebras over separably closed fields.
 
 ## Main results
 
@@ -75,6 +79,16 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
 -/
 
 public section
+
+/-- A finite split algebra of rank two is the product of two copies of its base ring. -/
+theorem Algebra.IsFiniteSplit.nonempty_algEquiv_prod_of_finrank_eq_two (K A : Type*)
+    [CommRing K] [Nontrivial K] [CommRing A] [Algebra K A] [Algebra.IsFiniteSplit K A]
+    (hr : Module.finrank K A = 2) : Nonempty (A ≃ₐ[K] K × K) := by
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K A
+  have hn := e.toLinearEquiv.finrank_eq.symm.trans hr
+  rw [Module.finrank_fun_eq_nat_card, Nat.card_fin] at hn
+  subst n
+  exact e.nonempty_algEquiv_prod_of_pi_of_finrank_eq_two hr
 
 /-- **A finite algebra over a field with as many characters as its dimension is totally split.**
 If a finite-dimensional commutative algebra `A` over a field `K` has at least `finrank K A`

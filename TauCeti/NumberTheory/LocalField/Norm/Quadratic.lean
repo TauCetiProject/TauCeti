@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Norm.Basic
 public import TauCeti.RingTheory.Norm.Quadratic
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.NumberTheory.LocalField.Henselian
 
 /-!
 # Unit norms of a quadratic extension in an integral basis
@@ -166,3 +167,21 @@ theorem exists_norm_eq_iff_of_integerRing (B : Module.Basis (Fin 2) 𝒪[K] 𝒪
       ⟨B.equivFun.symm ![u * t, (u : 𝒪[K])], by rw [hnorm]; push_cast; ring⟩]
 
 end Module.Basis
+
+/-- In characteristic two, for a uniformizer `t`, every unit of depth two is a norm
+from the quadratic algebra defined by `y² + y = 1/t`. -/
+theorem TauCeti.IsUniformizer.unitFiltration_two_le_normGroup_quadraticAlgebra_inv_one
+    {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [CharP K 2] {t : Kˣ} (ht : IsUniformizer K t) :
+    unitFiltration K 2 ≤ normGroup K (QuadraticAlgebra K (t : K)⁻¹ 1) := by
+  obtain ⟨π, hπ, he⟩ := (isUniformizer_iff_exists_irreducible K t).mp ht
+  intro a ha
+  obtain ⟨u, hu, hua⟩ := mem_unitFiltration_iff_exists.mp ha
+  rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hu
+  obtain ⟨c, hc⟩ := hu
+  obtain ⟨b, -, hb⟩ := HenselianRing.exists_sq_add_eq_of_mem
+    (Ideal.mul_mem_right c _ ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit))
+  have hu' : (u : 𝒪[K]) = 1 + π * (b ^ 2 + b) := by rw [hb]; linear_combination hc
+  refine mem_normGroup_of_norm_eq (x := ⟨1, (t : K) * (b : K)⟩) ?_
+  rw [QuadraticAlgebra.norm_one_add_mul_omega_of_charP_two, ← hua, hu']
+  simp [he]

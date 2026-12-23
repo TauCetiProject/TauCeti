@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.DecompositionGr
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.Norm.Subgroup
 public import TauCeti.RingTheory.NormTrace.BaseChange
 public import TauCeti.RingTheory.NormTrace.Pi
 
@@ -31,8 +32,10 @@ above the place, including split algebras and real and complex places.
 * `TauCeti.mem_range_normUnits_adicCompletion_of_finrank_eq_one`: every element is a local norm
   if one completion above the place has degree one, and
   `TauCeti.mem_range_normUnits_completion_of_finrank_eq_one` is its infinite counterpart.
-* `TauCeti.pow_mem_range_normUnits_completion`: at an infinite place every `n`-th power is a local
-  norm once `n` kills `Gal(L/K)`.
+* `TauCeti.pow_mem_range_normUnits_completion`: for finite Galois `L/K`, every `n`-th power is
+  a norm at every infinite place if `Monoid.exponent Gal(L/K) ∣ n`.
+* `TauCeti.ClassFieldTheory.index_normGroup_completion_baseChange_dvd_two` bounds the norm index
+  at infinity for every nonzero finite algebra.
 * `TauCeti.mem_range_normUnits_completion_of_pos`: at an infinite place every unit that is positive
   when the place is real is a local norm, for every finite extension `L/K`.
 * `TauCeti.mem_range_normUnits_completion_of_isComplex`: at a complex place every unit is a local
@@ -117,14 +120,10 @@ theorem mem_range_normUnits_adicCompletion_of_finrank_eq_one (v : HeightOneSpect
       Module.finrank (v.adicCompletion K) (w.val.adicCompletion L) = 1)
     (a : (v.adicCompletion K)ˣ) :
     a ∈ (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range := by
-  classical
   obtain ⟨w, hw⟩ := hv
-  obtain ⟨b, hb⟩ := mem_normGroup_iff.1 (pow_finrank_mem_normGroup (w.val.adicCompletion L) a)
-  rw [mem_range_normUnits_adicCompletion_iff]
-  refine ⟨Pi.mulSingle w b, ?_⟩
-  rw [finprod_eq_single _ w fun w' hw' ↦ by simp [Pi.mulSingle_eq_of_ne hw']]
-  ext
-  simp [hb, hw]
+  rw [← normGroup_def]
+  exact ((v.adicCompletionSemilocalEquiv K (𝓞 L) L).normGroup_eq_top_of_pi_of_finrank_eq_one
+    w hw).ge (Subgroup.mem_top _)
 
 /-- **Local norms at an infinite place of degree one.** If some completion `L_w` of `L` above the
 infinite place `v` has degree one over `K_v`, then every element of `K_vˣ` is a norm from the local
@@ -134,40 +133,48 @@ theorem mem_range_normUnits_completion_of_finrank_eq_one (v : InfinitePlace K)
       Module.finrank v.Completion w.val.Completion = 1)
     (a : v.Completionˣ) :
     a ∈ (Algebra.normUnits v.Completion (S := v.Completion ⊗[K] L)).range := by
-  classical
   obtain ⟨w, hw⟩ := hv
-  obtain ⟨b, hb⟩ := Algebra.pow_finrank_mem_range_normUnits v.Completion (S := w.val.Completion) a
-  rw [mem_range_normUnits_completion_iff]
-  refine ⟨Pi.mulSingle w b, ?_⟩
-  rw [finprod_eq_single _ w fun w' hw' ↦ by simp [Pi.mulSingle_eq_of_ne hw']]
-  simp [hb, hw]
+  rw [← normGroup_def]
+  exact ((GlobalNumberFields.infiniteSemilocalEquiv L v).normGroup_eq_top_of_pi_of_finrank_eq_one
+    w hw).ge (Subgroup.mem_top _)
 
-/-- **`n`-th powers are local norms at an infinite place.** If `n` kills `Gal(L/K)`, then every
-`n`-th power of `K_vˣ` is a norm from the local étale algebra `K_v ⊗[K] L`: the local degree
-`[L_w : K_v]` is the order of the decomposition group of `w`, a cyclic group of order `1` or `2`,
-so it divides `n`, and `a ^ [L_w : K_v]` is the norm of `a`. -/
+/-- For finite Galois `L/K`, if `Monoid.exponent Gal(L/K) ∣ n`, every `n`-th power is a norm
+at every infinite place. -/
 theorem pow_mem_range_normUnits_completion [IsGalois K L] {n : ℕ}
     (hn : Monoid.exponent Gal(L/K) ∣ n) (v : InfinitePlace K) (a : v.Completionˣ) :
     a ^ n ∈ (Algebra.normUnits v.Completion (S := v.Completion ⊗[K] L)).range := by
   classical
   obtain ⟨w, hw⟩ := InfinitePlace.comap_surjective (k := K) (K := L) v
   have : w.LiesOver v := hw ▸ inferInstance
-  have hcyc : IsCyclic (MulAction.stabilizer Gal(L/K) w) := by
-    by_cases h : w.IsUnramified K
-    · have : Subsingleton (MulAction.stabilizer Gal(L/K) w) := by
-        rw [h.stabilizer_eq_bot]
-        infer_instance
-      infer_instance
-    · exact isCyclic_of_prime_card (not_isUnramified_iff_card_stabilizer_eq_two.1 h)
-  obtain ⟨k, hk⟩ : Module.finrank v.Completion w.Completion ∣ n := by
+  have hcyc : IsCyclic (MulAction.stabilizer Gal(L/K) w) :=
+    isCyclic_of_card_dvd_prime (p := 2) ((Nat.dvd_prime Nat.prime_two).mpr
+      (InfinitePlace.nat_card_stabilizer_eq_one_or_two K w))
+  have hd : Module.finrank v.Completion w.Completion ∣ n := by
     rw [← card_stabilizer_eq_finrank_completion v w, ← IsCyclic.exponent_eq_card]
     exact (Monoid.exponent_dvd_of_monoidHom (Subgroup.subtype _) Subtype.val_injective).trans hn
-  obtain ⟨b, hb⟩ := mem_normGroup_iff.1 (pow_finrank_mem_normGroup w.Completion (a ^ k))
-  rw [mem_range_normUnits_completion_iff]
-  refine ⟨Pi.mulSingle ⟨w, this⟩ b, ?_⟩
-  rw [finprod_eq_single _ ⟨w, this⟩ fun w' hw' ↦ by simp [Pi.mulSingle_eq_of_ne hw']]
-  ext
-  simp [hb, hk, ← pow_mul, mul_comm]
+  rw [← normGroup_def]
+  apply (GlobalNumberFields.infiniteSemilocalEquiv L v).normGroup_le_normGroup_of_pi ⟨w, this⟩
+  rw [normGroup_def]
+  exact Algebra.range_powMonoidHom_le_range_normUnits v.Completion hd
+    (MonoidHom.mem_range.mpr ⟨a, powMonoidHom_apply n a⟩)
+
+/-- At infinity a nonzero finite algebra has norm index dividing two after base change.
+At a real place one of a unit and its negative is positive, hence a power of the rank. -/
+theorem ClassFieldTheory.index_normGroup_completion_baseChange_dvd_two
+    (K L : Type*) [Field K] [Ring L] [Algebra K L] [Module.Finite K L] [Nontrivial L]
+    (v : InfinitePlace K) : (normGroup v.Completion (v.Completion ⊗[K] L)).index ∣ 2 := by
+  rw [normGroup_def]
+  refine (Subgroup.index_dvd_of_le
+    (Algebra.range_powMonoidHom_le_range_normUnits_baseChange K L v.Completion)).trans ?_
+  rw [Subgroup.index_dvd_two_iff]
+  refine ⟨-1, fun a ↦ ?_⟩
+  have hn : Module.finrank K L ≠ 0 := Module.finrank_pos.ne'
+  by_cases h : ∀ hv : v.IsReal, 0 < Completion.extensionEmbeddingOfIsReal hv a
+  · exact .inr (Completion.mem_range_powMonoidHom hn a h)
+  push Not at h
+  obtain ⟨hv, ha⟩ := h
+  refine .inl (Completion.mem_range_powMonoidHom hn _ fun _ ↦ ?_)
+  simpa using lt_of_le_of_ne ha ((map_ne_zero _).mpr a.ne_zero)
 
 end TauCeti
 

@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
-# The dimension of a finite product
+# Dimensions of products
 
 Over a ring `R` with the strong rank condition (for instance a division ring), let
 `M : J → Type*` be a finite family of free `R`-modules, each of which is either a line
@@ -23,6 +23,12 @@ Over a ring `R` with the strong rank condition (for instance a division ring), l
 (`TauCeti.finite_pi_of_finrank_eq_one`) and has dimension the number of lines
 (`TauCeti.finrank_pi_eq_card_of_finrank_eq_one`). This is the form in which Krull–Schmidt
 multiplicities show up as dimensions over residue division rings.
+
+Infinitely many nonzero free factors force infinite rank and hence zero finrank
+(`Module.finrank_pi_eq_zero_of_infinite`). Over a semiring with the strong rank condition,
+a product of at least `n` nonzero free modules of positive total rank `n` consists of `n` lines.
+Thus over a commutative base any product of at least two nonzero free algebras of rank two
+in total is split (`AlgEquiv.nonempty_algEquiv_prod_of_pi_of_finrank_eq_two`).
 
 Over a domain `R`, a finite product of nonzero ideals has rank the number of factors
 (`Module.rank_pi_ideal`): it sits between `Rⁿ` and a copy of `Rⁿ` scaled into it. Hence so does
@@ -83,6 +89,66 @@ theorem finrank_pi_eq_card_of_finrank_eq_one (h₁ : ∀ j, p j → finrank R (M
 
 end TauCeti
 
+/-- Infinitely many nonzero free factors force infinite rank, hence zero finrank. -/
+theorem Module.finrank_pi_eq_zero_of_infinite (R : Type*) [Semiring R]
+    {ι : Type*} (M : ι → Type*) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    [∀ i, Module.Free R (M i)] [Infinite {i // Nontrivial (M i)}] : finrank R (∀ i, M i) = 0 := by
+  classical
+  obtain ⟨i, hi⟩ := Classical.arbitrary {i // Nontrivial (M i)}
+  have : Nontrivial R := Module.nontrivial R (M i)
+  let f (j : {i // Nontrivial (M i)}) : Σ i, Module.Free.ChooseBasisIndex R (M i) :=
+    have := j.property
+    ⟨j.val, Classical.arbitrary _⟩
+  have := Infinite.of_injective f fun _ _ h ↦ Subtype.ext (congrArg Sigma.fst h)
+  exact (Pi.linearIndependent_single (fun i ↦ Module.Free.chooseBasis R (M i))
+    fun i ↦ (Module.Free.chooseBasis R (M i)).linearIndependent).finrank_eq_zero_of_infinite
+
+/-- A product of at least `n` nonzero free modules of positive total rank `n` is a product
+of exactly `n` lines. -/
+theorem Module.card_eq_and_finrank_eq_one_of_finrank_pi
+    {K I : Type*} [Semiring K] [StrongRankCondition K]
+    {B : I → Type*} [∀ i, AddCommMonoid (B i)] [∀ i, Module K (B i)]
+    [∀ i, Nontrivial (B i)] [∀ i, Module.Free K (B i)]
+    {n : ℕ} (hn : 0 < n) (h : finrank K (∀ i, B i) = n) (hi : (n : ℕ∞) ≤ ENat.card I) :
+    Nat.card I = n ∧ ∀ i, finrank K (B i) = 1 := by
+  classical
+  have : Finite I := by
+    by_contra! hinf
+    have : Infinite {i // Nontrivial (B i)} :=
+      Infinite.of_surjective Subtype.val fun i ↦ ⟨⟨i, inferInstance⟩, rfl⟩
+    exact hn.ne' (h.symm.trans (finrank_pi_eq_zero_of_infinite K B))
+  let := Fintype.ofFinite I
+  have := Module.finite_of_finrank_pos (h.symm ▸ hn : 0 < finrank K (∀ i, B i))
+  have : ∀ i, Module.Finite K (B i) := Module.Finite.of_pi B
+  rw [Module.finrank_pi_fintype] at h
+  rw [ENat.card_eq_coe_fintype_card, Nat.cast_le] at hi
+  have hp (i : I) (_ : i ∈ Finset.univ) : 1 ≤ finrank K (B i) :=
+    (Module.finrank_pos_iff_of_free K (B i)).mpr inferInstance
+  have hc : Fintype.card I = n := le_antisymm (by simpa [h] using Finset.sum_le_sum hp) hi
+  have hr := (Finset.sum_eq_sum_iff_of_le hp).mp (by simp [h, hc])
+  exact ⟨Nat.card_eq_fintype_card.trans hc, fun i ↦ (hr i (Finset.mem_univ i)).symm⟩
+
+/-- A product of at least two nonzero free algebras of total rank two is split. -/
+theorem AlgEquiv.nonempty_algEquiv_prod_of_pi_of_finrank_eq_two
+    {K A I : Type*} [CommSemiring K] [StrongRankCondition K] [Semiring A] [Algebra K A]
+    [Nontrivial I] {B : I → Type*} [∀ i, Semiring (B i)] [∀ i, Nontrivial (B i)]
+    [∀ i, Algebra K (B i)] [∀ i, Module.Free K (B i)]
+    (e : A ≃ₐ[K] ∀ i, B i) (h : finrank K A = 2) :
+    Nonempty (A ≃ₐ[K] K × K) := by
+  classical
+  rw [e.toLinearEquiv.finrank_eq] at h
+  obtain ⟨hc, hr⟩ := Module.card_eq_and_finrank_eq_one_of_finrank_pi (by decide) h
+    (by simpa only [Nat.cast_ofNat, one_add_one_eq_two] using
+      Order.add_one_le_of_lt (ENat.one_lt_card (α := I)))
+  have := Nat.finite_of_card_ne_zero (hc.trans_ne two_ne_zero)
+  let f : ∀ i, B i ≃ₐ[K] K := fun i ↦
+    (Module.nonempty_algEquiv_iff_finrank_eq_one.mpr (hr i)).some.symm
+  let g : (Fin 2 → K) ≃ₐ[K] K × K :=
+    AlgEquiv.ofCommutes (RingEquiv.piFinTwo fun _ ↦ K)
+      (fun r ↦ by simp [RingEquiv.piFinTwo_apply])
+  exact ⟨((e.trans (AlgEquiv.piCongrRight f)).trans
+    (AlgEquiv.piCongrLeft' K (fun _ ↦ K) (Finite.equivFinOfCardEq hc))).trans g⟩
+
 /-- Over a semiring with the strong rank condition, the functions from `ι` to a free module `M` have
 `finrank` equal to `Nat.card ι` times that of `M`, for any index type `ι`: for infinite `ι` both
 sides are `0`. -/
@@ -97,8 +163,9 @@ theorem Module.finrank_fun_eq_nat_card_mul (R ι M : Type*) [Semiring R] [Strong
   rw [Nat.card_eq_zero_of_infinite, zero_mul]
   cases subsingleton_or_nontrivial M
   · exact Module.finrank_zero_of_subsingleton
-  · exact (Pi.linearIndependent_single (fun _ : ι ↦ Module.Free.chooseBasis R M)
-      fun _ ↦ (Module.Free.chooseBasis R M).linearIndependent).finrank_eq_zero_of_infinite
+  · have : Infinite {_i : ι // Nontrivial M} :=
+      Infinite.of_surjective Subtype.val fun i ↦ ⟨⟨i, inferInstance⟩, rfl⟩
+    exact Module.finrank_pi_eq_zero_of_infinite R fun _ : ι ↦ M
 
 /-- Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι`,
 for any index type `ι`: for infinite `ι` both sides take the value `0` of their conventions. This

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Monoid
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Continuous homomorphisms of unit groups
@@ -21,6 +23,7 @@ bundles the induced map only for continuous multiplicative equivalences
 * `ContinuousMonoidHom.unitsVal`: a units-valued homomorphism viewed in the ambient monoid.
 * `ContinuousMonoidHom.unitsMap`: the continuous homomorphism of unit groups induced by a
   continuous monoid homomorphism.
+* `Int.unitsCast` sends signs continuously to the units of a ring with a topology.
 -/
 
 public section
@@ -65,3 +68,35 @@ theorem coe_unitsMap_apply (f : M →ₜ* N) (u : Mˣ) : (f.unitsMap u : N) = f 
   (rfl)
 
 end ContinuousMonoidHom
+
+namespace Int
+variable (R : Type*) [Ring R] [TopologicalSpace R]
+
+/-- The continuous cast of integer units into the units of a ring. -/
+def unitsCast : ℤˣ →ₜ* Rˣ :=
+  (⟨(castRingHom R).toMonoidHom, continuous_of_discreteTopology⟩ : ℤ →ₜ* R).unitsMap
+
+@[simp] theorem coe_unitsCast (u : ℤˣ) : (unitsCast R u : R) = (u : ℤ) := by
+  simp [unitsCast]
+
+@[simp] theorem unitsCast_neg_one : unitsCast R (-1) = -1 := Units.ext (by simp)
+
+variable [NeZero (2 : R)]
+@[simp] theorem unitsCast_eq_one_iff {u : ℤˣ} : unitsCast R u = 1 ↔ u = 1 := by
+  simpa only [Units.ext_iff, coe_unitsCast, Units.coe_map, RingHom.coe_toMonoidHom,
+    coe_castRingHom, NeZero.ne (2 : R), or_false] using unitsMap_castRingHom_eq_one_iff (R := R) u
+
+/-- The images of the two signs are distinct when two is nonzero. -/
+theorem unitsCast_injective : Function.Injective (unitsCast R) :=
+  (injective_iff_map_eq_one' _).mpr fun _ ↦ unitsCast_eq_one_iff R
+
+@[simp] theorem unitsCast_eq_neg_one_iff {u : ℤˣ} : unitsCast R u = -1 ↔ u = -1 := by
+  rw [← unitsCast_neg_one, (unitsCast_injective R).eq_iff]
+
+/-- Casting a continuous sign character into a ring where two is nonzero preserves its kernel. -/
+theorem ker_unitsCast_comp {G : Type*} [Group G] [TopologicalSpace G]
+    (f : G →ₜ* ℤˣ) : ((unitsCast R).comp f : G →* Rˣ).ker = f.toMonoidHom.ker := by
+  rw [ContinuousMonoidHom.toMonoidHom_comp, ContinuousMonoidHom.coe_toMonoidHom]
+  exact MonoidHom.ker_comp_of_injective _ _ (unitsCast_injective R)
+
+end Int

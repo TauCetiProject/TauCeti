@@ -10,8 +10,10 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.Algebra.Group.Pi.Units
+import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import Mathlib.RingTheory.SimpleModule.Basic
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
@@ -54,6 +56,8 @@ field component above it.
 Over a field `k`, a finite reduced `k`-algebra `Q` has dimension the sum of the dimensions of its
 residue fields (`IsArtinianRing.sum_finrank_quotient_maximalSpectrum`), and the norm of `x ∈ Q` is
 the product of the norms of its components (`IsArtinianRing.norm_eq_prod_norm_quotient`).
+In dimension two, a reduced commutative algebra over a field is a field or a product of
+two copies of the base field.
 -/
 
 public section
@@ -296,3 +300,17 @@ theorem norm_eq_prod_norm_quotient (x : Q) :
 end Field
 
 end IsArtinianRing
+
+open Module in
+/-- A reduced quadratic algebra over a field is a field or the split algebra. -/
+theorem Algebra.isField_or_nonempty_algEquiv_prod_of_isReduced_of_finrank_eq_two
+    (K A : Type*) [Field K] [CommRing A] [Algebra K A]
+    [IsReduced A] (h : finrank K A = 2) : IsField A ∨ Nonempty (A ≃ₐ[K] K × K) := by
+  have := finite_of_finrank_eq_succ h
+  have := nontrivial_of_finrank_eq_succ h
+  have : IsArtinianRing A := isArtinian_of_tower K inferInstance
+  rcases subsingleton_or_nontrivial (MaximalSpectrum A) with hs | hn
+  · have : IsLocalRing A := IsLocalRing.of_singleton_maximalSpectrum
+    exact Or.inl (IsArtinianRing.isField_of_isReduced_of_isLocalRing A)
+  let e := (IsArtinianRing.equivPi A).restrictScalars K
+  exact Or.inr (e.nonempty_algEquiv_prod_of_pi_of_finrank_eq_two h)

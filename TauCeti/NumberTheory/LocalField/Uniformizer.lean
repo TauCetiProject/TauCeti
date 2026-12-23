@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 
 /-!
 # Uniformizers of a nonarchimedean local field
@@ -144,6 +145,11 @@ theorem IsUniformizer.valuation_eq {π : Kˣ} (hπ : IsUniformizer K π) :
   obtain ⟨ϖ, hϖ, h⟩ := (isUniformizer_iff_exists_irreducible K π).1 hπ
   rw [← h]
   exact valuation_eq_uniformizer_of_irreducible hϖ
+
+/-- Adding one to a uniformizer gives a nonzero element. -/
+theorem IsUniformizer.one_add_ne_zero {t : Kˣ} (ht : IsUniformizer K t) : 1 + (t : K) ≠ 0 := by
+  simpa only [pow_one] using one_add_pow_ne_zero_of_valuation_lt_one
+    (ht.valuation_eq.trans_lt uniformizer_lt_one) one_ne_zero
 
 /-- The valuation of a unit `x` is `uniformizer K ^ v_K(x)`, for the normalized valuation `v_K`. -/
 theorem valuation_eq_uniformizer_zpow (x : Kˣ) :

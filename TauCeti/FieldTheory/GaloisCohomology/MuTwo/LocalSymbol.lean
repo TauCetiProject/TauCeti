@@ -9,6 +9,7 @@ public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.CupNorm
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Symbol
+public import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 
 /-!
 # Comparing the two mod-two Kummer cups
@@ -216,3 +217,20 @@ theorem hilbertSymbol_eq_neg_one_uzpow_kummerBrauerClass
       (map_eq_zero_iff f hf).symm)
 
 end TauCeti
+
+namespace Units
+open TauCeti TauCeti.ClassFieldTheory
+/-- An additive identification of `H²(G_K, μ₂)` with `ZMod 2` bounds the norm index of `K[√d]`. -/
+theorem index_normGroup_quadraticAlgebra_dvd_two_of_continuousCohomology_muNRep_addEquiv_zmod_two
+    {F : Type*} [Field F] (d : Fˣ) (tr : continuousCohomology 2 (muNRep 2 F) ≃+ ZMod 2) :
+    (normGroup F (QuadraticAlgebra F (d : F) 0)).index ∣ 2 := by
+  have := tr.toEquiv.nontrivial
+  have hζ : IsPrimitiveRoot (-1 : F) 2 := IsPrimitiveRoot.neg_one _
+    (ringChar_ne_of_nontrivial_continuousCohomology_muNRep (K := F) (i := 2) 2)
+  let : Invertible (2 : F) := invertibleOfNonzero (by simpa using hζ.neZero'.out)
+  rw [normGroup_def, range_normUnits_quadraticAlgebra,
+    ← hilbertSymbol_mul_iff_quadraticNormSubgroup_index_dvd_two]
+  intro b c
+  simp only [hilbertSymbol_eq_cohomological hζ tr, localSymbol_kummerClass_mul_right, uzpow_add]
+
+end Units

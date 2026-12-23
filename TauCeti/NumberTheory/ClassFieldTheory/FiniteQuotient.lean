@@ -334,9 +334,7 @@ theorem exists_openNormalSubgroup_le_muNRep_ρ_eq_self_of_coprime [Fact n.Prime]
   · -- In characteristic `n` the group `μₙ` is trivial, so `V` itself acts trivially on it.
     have hn0 : (n : F) = 0 := by simpa [isUnit_iff_ne_zero] using hn
     have : CharP F n := (CharP.charP_iff_prime_eq_zero Fact.out).2 hn0
-    have := subsingleton_kummerCoeff_of_charP (n := n) (K := F)
-    have hsub : Subsingleton (muNRep n F).V :=
-      (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toEquiv.symm.subsingleton
+    have := subsingleton_muNRep_of_charP n F
     exact ⟨V, le_rfl, fun g _ x ↦ Subsingleton.elim _ _, hV, id⟩
 
 /-- **`μₙ` is inflated from the quotient** by an open normal subgroup `V` acting trivially on it:

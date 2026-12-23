@@ -25,6 +25,10 @@ an isomorphism, so unramifiedness over `ℤ` and over `𝓞 ℚ` coincide
 
 * `NumberField.Chebotarev.mem_ramifiedPrimes_rat_iff`: a place `v` of `ℚ` ramifies in `L` exactly
   when its rational prime `N(v)` does.
+* `NumberField.Chebotarev.mem_ramifiedPrimes_rat_iff_dvd_discr`: this happens exactly when
+  `N(v)` divides the discriminant of `L`.
+* `NumberField.Chebotarev.isUnramifiedAt_of_absNorm_not_dvd_discr`: away from the discriminant
+  every prime above the place is unramified.
 -/
 
 public section
@@ -47,5 +51,22 @@ theorem mem_ramifiedPrimes_rat_iff (v : HeightOneSpectrum (𝓞 ℚ)) :
     exact (Ideal.isUnramifiedAt_ringOfIntegers_rat_iff P).1 (h P hP this)
   · have := Rat.HeightOneSpectrum.liesOver_span_absNorm v P
     exact (Ideal.isUnramifiedAt_ringOfIntegers_rat_iff P).2 (h P hP this)
+
+variable (L : Type*) [Field L] [NumberField L] (v : HeightOneSpectrum (𝓞 ℚ))
+
+/-- A rational finite place ramifies precisely at the prime divisors of the discriminant. -/
+theorem mem_ramifiedPrimes_rat_iff_dvd_discr :
+    v ∈ ramifiedPrimes ℚ L ↔ (Ideal.absNorm v.asIdeal : ℤ) ∣ discr L := by
+  rw [mem_ramifiedPrimes_rat_iff,
+    NumberField.mem_ramifiedPrimes_iff_dvd_discr (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v)]
+
+/-- Every prime above a rational place away from the discriminant is unramified. -/
+theorem isUnramifiedAt_of_absNorm_not_dvd_discr
+    (hv : ¬ (Ideal.absNorm v.asIdeal : ℤ) ∣ discr L)
+    (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal] :
+    Algebra.IsUnramifiedAt (𝓞 ℚ) Q := by
+  have h := mt (mem_ramifiedPrimes_rat_iff_dvd_discr L v).mp hv
+  rw [mem_ramifiedPrimes_iff, not_not] at h
+  exact h Q
 
 end NumberField.Chebotarev

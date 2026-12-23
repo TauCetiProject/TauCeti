@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Normal.Defs
-import Mathlib.LinearAlgebra.Trace
+public import TauCeti.FieldTheory.IsAlgClosed.Units
 import Mathlib.RingTheory.Norm.Basic
 
 /-!
@@ -21,8 +21,9 @@ used for any isomorphic extension. The proof uses Mathlib's `Algebra.norm_eq_of_
 generally, ring isomorphisms of the ground fields and of the extensions that intertwine the
 algebra maps identify the two norm groups (`RingEquiv.normGroup_eq_comap_of_equiv_equiv`), by
 `Algebra.norm_eq_of_equiv_equiv`.
-The identity extension has the full norm group, as do every extension of degree one and every
-finite extension of an algebraically closed field, since their algebra maps are isomorphisms.
+The base ring and every free algebra of rank one have the full norm group.
+Over a field with divisible unit group, including an algebraically closed field, the same holds
+for every nonzero finite-dimensional algebra.
 
 For a tower `L/F/K` with `F/K` normal, the norm `N_{L/F}` is equivariant for `Aut(L/K)`: the
 norm of `σ x` is the restriction of `σ` to `F` applied to the norm of `x`, on elements and on
@@ -35,7 +36,7 @@ namespace TauCeti
 
 /-- The identity extension has the whole unit group as its norm group. -/
 @[simp]
-theorem normGroup_self (K : Type*) [Field K] : normGroup K K = ⊤ := by
+theorem normGroup_self (K : Type*) [CommRing K] : normGroup K K = ⊤ := by
   ext a
   simp only [mem_normGroup_iff, Subgroup.mem_top, iff_true]
   exact ⟨a, by rw [Algebra.norm_self]; rfl⟩
@@ -52,9 +53,9 @@ theorem _root_.AlgEquiv.range_normUnits_eq {R S S' : Type*} [CommRing R] [Ring S
     ext
     simp [Algebra.norm_eq_of_algEquiv]
 
-/-- Isomorphic finite field extensions have the same norm group in the ground field. -/
-theorem _root_.AlgEquiv.normGroup_eq {K L M : Type*} [Field K] [Field L] [Field M]
-    [Algebra K L] [Algebra K M] [Module.Finite K L] [Module.Finite K M]
+/-- Isomorphic algebras have the same norm group. -/
+theorem _root_.AlgEquiv.normGroup_eq {K L M : Type*} [CommRing K] [Ring L] [Ring M]
+    [Algebra K L] [Algebra K M]
     (e : L ≃ₐ[K] M) : normGroup K L = normGroup K M := by
   rw [normGroup_def, normGroup_def, e.range_normUnits_eq]
 
@@ -63,9 +64,9 @@ theorem _root_.AlgEquiv.normGroup_eq {K L M : Type*} [Field K] [Field L] [Field 
 `e₁ a` is a norm from `L₂`. This transports a norm-group computation in a model extension, such
 as `ℂ/ℝ`, to an extension of a field that is only isomorphic to the model's ground field. -/
 theorem _root_.RingEquiv.normGroup_eq_comap_of_equiv_equiv {K₁ L₁ K₂ L₂ : Type*}
-    [Field K₁] [Field L₁]
-    [Field K₂] [Field L₂] [Algebra K₁ L₁] [Algebra K₂ L₂] [Module.Finite K₁ L₁]
-    [Module.Finite K₂ L₂] (e₁ : K₁ ≃+* K₂) (e₂ : L₁ ≃+* L₂)
+    [CommRing K₁] [Ring L₁]
+    [CommRing K₂] [Ring L₂] [Algebra K₁ L₁] [Algebra K₂ L₂]
+    (e₁ : K₁ ≃+* K₂) (e₂ : L₁ ≃+* L₂)
     (he : (algebraMap K₂ L₂).comp (e₁ : K₁ →+* K₂) = (e₂ : L₁ →+* L₂).comp (algebraMap K₁ L₁)) :
     normGroup K₁ L₁ = (normGroup K₂ L₂).comap (Units.map (e₁ : K₁ →* K₂)) := by
   ext a
@@ -78,20 +79,18 @@ theorem _root_.RingEquiv.normGroup_eq_comap_of_equiv_equiv {K₁ L₁ K₂ L₂ 
     refine ⟨Units.map (e₂.symm : L₂ →* L₁) y, ?_⟩
     simp [Algebra.norm_eq_of_equiv_equiv e₁ e₂ he, hy]
 
-/-- Every unit is a norm in a finite extension of an algebraically closed field. -/
+/-- The norm on units of a nonzero finite-dimensional algebra over an algebraically
+closed field is surjective. -/
 @[simp]
-theorem normGroup_eq_top_of_isAlgClosed (K L : Type*) [Field K] [Field L] [Algebra K L]
-    [IsAlgClosed K] [FiniteDimensional K L] : normGroup K L = ⊤ := by
-  let e := AlgEquiv.ofBijective (Algebra.ofId K L)
-    (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := K))
-  rw [e.symm.normGroup_eq, normGroup_self]
+theorem normGroup_eq_top_of_isAlgClosed (K L : Type*) [Field K] [Ring L] [Algebra K L]
+    [IsAlgClosed K] [Nontrivial L] [Module.Finite K L] : normGroup K L = ⊤ :=
+  normGroup_eq_top_of_isRootableBy K L
 
-/-- Every unit is a norm in an extension of degree one, whose algebra map is an isomorphism. -/
-theorem normGroup_eq_top_of_finrank_eq_one {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [Module.Finite K L] (h : Module.finrank K L = 1) : normGroup K L = ⊤ := by
-  let e := AlgEquiv.ofBijective (Algebra.ofId K L)
-    (Module.Free.bijective_algebraMap_of_finrank_eq_one h)
-  rw [e.symm.normGroup_eq, normGroup_self]
+/-- Every unit is a norm in a free algebra of rank one. -/
+theorem normGroup_eq_top_of_finrank_eq_one {K L : Type*} [CommRing K] [Ring L]
+    [Algebra K L] [Module.Free K L]
+    (h : Module.finrank K L = 1) : normGroup K L = ⊤ :=
+  normGroup_eq_top_of_surjective_pow_finrank K L (by simp [h, Function.Surjective])
 
 /-- **The norm is Galois-equivariant.** For a tower `L/F/K` with `F/K` normal and an automorphism
 `σ` of `L/K`, the restriction of `σ` to `F` carries the norm `N_{L/F}(x)` to `N_{L/F}(σ x)`. -/
