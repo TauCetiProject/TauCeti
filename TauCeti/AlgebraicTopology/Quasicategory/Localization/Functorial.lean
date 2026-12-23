@@ -76,9 +76,6 @@ coherent isomorphism along every edge of `W` to the localization of `C` at `W`. 
 private noncomputable def attachmentι : C.equivalenceAttachment W ⟶ C.localization W :=
   innerFibrantReplacementι.app _
 
-private lemma innerAnodyneExtensions_attachmentι : innerAnodyneExtensions (attachmentι W) :=
-  innerAnodyneExtensions_innerFibrantReplacementι_app _
-
 private instance : Mono (attachmentι W) :=
   inferInstanceAs (Mono (innerFibrantReplacementι.app _))
 
@@ -94,8 +91,8 @@ instance : Mono (ι W) := by
 
 /-- **The map `C ⟶ C.localization W` is a localization at `W`.** -/
 theorem isLocalization_ι : IsLocalization (ι W) W :=
-  (equivalenceAttachment.isLocalization_ι W).comp_innerAnodyneExtensions
-    (innerAnodyneExtensions_attachmentι W)
+  (equivalenceAttachment.isLocalization_ι W).comp_innerAnodyneExtensions (i := attachmentι W)
+    (innerAnodyneExtensions_innerFibrantReplacementι_app _)
 
 section Map
 
