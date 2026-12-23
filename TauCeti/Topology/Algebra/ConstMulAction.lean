@@ -58,6 +58,8 @@ group, with any topology for which the orbit maps are continuous, to be discrete
 * `Continuous.properlyDiscontinuousSMul`: proper discontinuity pulls back along a continuous
   equivariant map; in particular (`SMulMemClass.properlyDiscontinuousSMul`) it is inherited by
   every invariant subset.
+* `SMulMemClass.properlyDiscontinuousSMul_iff`: proper discontinuity on an invariant subset, in
+  terms of the compact sets of the ambient space contained in it.
 * `Function.Injective.properlyDiscontinuousSMul`: proper discontinuity pulls back along an
   injective map of acting types that is compatible with the actions.
 * `MulActionHom.properlyDiscontinuousSMul`: both at once, proper discontinuity pulls back along a
@@ -441,6 +443,30 @@ instance SMulMemClass.properlyDiscontinuousSMul {G X S : Type*} [TopologicalSpac
     [ProperlyDiscontinuousSMul G X] [SetLike S X] [SMulMemClass S G X] (s : S) :
     ProperlyDiscontinuousSMul G s :=
   continuous_subtypeVal.properlyDiscontinuousSMul fun _ _ ↦ rfl
+
+/-- An action is properly discontinuous on an invariant subset `s` exactly when, for all compact
+sets `K` and `L` of the ambient space contained in `s`, only finitely many scalars move `K` to
+meet `L`. -/
+@[to_additive
+/-- An additive action is properly discontinuous on an invariant subset `s` exactly when, for all
+compact sets `K` and `L` of the ambient space contained in `s`, only finitely many elements of the
+acting type move `K` to meet `L`. -/]
+theorem SMulMemClass.properlyDiscontinuousSMul_iff {G X S : Type*} [TopologicalSpace X] [SMul G X]
+    [SetLike S X] [SMulMemClass S G X] (s : S) :
+    ProperlyDiscontinuousSMul G s ↔ ∀ K L : Set X, IsCompact K → IsCompact L →
+      K ⊆ s → L ⊆ s → {g : G | ((g • ·) '' K ∩ L).Nonempty}.Finite := by
+  constructor
+  · intro h K L hK hL hKs hLs
+    have key {A : Set X} (hA : IsCompact A) (hAs : A ⊆ s) : IsCompact ((↑) ⁻¹' A : Set s) :=
+      Topology.IsInducing.subtypeVal.isCompact_preimage' hA fun x hx ↦ ⟨⟨x, hAs hx⟩, rfl⟩
+    refine (h.finite_disjoint_inter_image (key hK hKs) (key hL hLs)).subset ?_
+    rintro g ⟨_, ⟨x, hx, rfl⟩, hgx⟩
+    exact ⟨g • ⟨x, hKs hx⟩, ⟨⟨x, hKs hx⟩, hx, rfl⟩, by rwa [Set.mem_preimage, SetLike.val_smul]⟩
+  · refine fun h ↦ ⟨fun {K L} hK hL ↦ ?_⟩
+    refine (h _ _ (hK.image continuous_subtypeVal) (hL.image continuous_subtypeVal)
+      (Subtype.coe_image_subset _ K) (Subtype.coe_image_subset _ L)).subset ?_
+    rintro g ⟨_, ⟨x, hx, rfl⟩, hgx⟩
+    exact ⟨g • (x : X), ⟨x, ⟨x, hx, rfl⟩, rfl⟩, ⟨g • x, hgx, SetLike.val_smul s g x⟩⟩
 
 namespace TauCeti
 

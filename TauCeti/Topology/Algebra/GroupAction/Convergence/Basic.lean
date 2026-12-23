@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Monoid.Defs
 import Mathlib.Data.Set.Card
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.GroupAction.SubMulAction
 
 /-!
 # Convergence actions
@@ -102,7 +101,7 @@ theorem isConvergenceAction_iff :
     IsConvergenceAction G Y ↔ ∀ K L : Set (Fin 3 → Y), IsCompact K → IsCompact L →
       (∀ t ∈ K, Injective t) → (∀ t ∈ L, Injective t) →
         {g : G | ((g • ·) '' K ∩ L).Nonempty}.Finite := by
-  simp only [isConvergenceAction_def, SubMulAction.properlyDiscontinuousSMul_iff, subset_def,
+  simp only [isConvergenceAction_def, SMulMemClass.properlyDiscontinuousSMul_iff, subset_def,
     SetLike.mem_coe, mem_distinctTriples_iff]
 
 /-- Every action of a finite group is a convergence action. -/

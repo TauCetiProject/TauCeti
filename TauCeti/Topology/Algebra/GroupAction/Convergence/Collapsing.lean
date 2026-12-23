@@ -9,7 +9,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Convergence.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import Mathlib.Topology.Separation.Hausdorff
 import Mathlib.Algebra.Group.Pointwise.Set.Finite
-import TauCeti.Topology.Algebra.GroupAction.SubMulAction
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -192,7 +192,7 @@ theorem isCollapsing_stabilizer_iff {p : Y} :
         Subtype.val '' {g : MulAction.stabilizer G p | ((g • ·) '' K ∩ L).Nonempty} := by
     ext g
     simp [Subgroup.smul_def, and_comm]
-  simp only [isCollapsing_def, SubMulAction.properlyDiscontinuousSMul_iff, hsub, himage,
+  simp only [isCollapsing_def, SMulMemClass.properlyDiscontinuousSMul_iff, hsub, himage,
     finite_image_iff Subtype.val_injective.injOn]
 
 /-- If a set containing every element of the group is collapsing, the group has the convergence
