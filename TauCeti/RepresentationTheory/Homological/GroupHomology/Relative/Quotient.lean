@@ -174,7 +174,7 @@ negative of the connecting map `TauCeti.relativeGroupHomology.δ` of the mapping
 theorem quotientHomologyIso_hom_comp_quotientδ (hf : Function.Injective f) [Mono φ] (n : ℕ) :
     (quotientHomologyIso φ hf (n + 1)).hom ≫ quotientδ φ hf n = -δ f φ n := by
   rw [δ_eq, quotientHomologyIso_hom]
-  exact homotopyCofiber.homologyMap_desc_comp_δ (quotientShortComplex_shortExact φ hf)
+  exact (quotientShortComplex_shortExact φ hf).homologyMap_homotopyCofiberDesc_comp_δ
     ComplexShape.down_nat_exists_rel (n + 1) n rfl
 
 /-! ### Vanishing -/
