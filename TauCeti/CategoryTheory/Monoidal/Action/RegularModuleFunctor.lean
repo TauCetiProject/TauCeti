@@ -95,16 +95,17 @@ theorem isLeftLinear_curriedAction_flip_map {m m' : M} (f : m ⟶ m') :
     NatTrans.IsLeftLinear (F₁ := (actionRightModuleFunctor R C m).toFunctor)
       (F₂ := (actionRightModuleFunctor R C m').toFunctor) ((curriedAction C M).flip.map f) C :=
   ⟨fun c d ↦ by
-    have h : (αₗ c d m).inv ≫ (c ⊗ d) ⊴ₗ f = c ⊴ₗ d ⊴ₗ f ≫ (αₗ c d m').inv := by simp
     rw [actionRightModuleFunctor_μₗ, actionRightModuleFunctor_μₗ]
-    exact h⟩
+    -- By definition, `(curriedAction C M).flip.map f` has the component `c ⊴ₗ f` at `c`.
+    change (αₗ c d m).inv ≫ (c ⊗ d) ⊴ₗ f = c ⊴ₗ d ⊴ₗ f ≫ (αₗ c d m').inv
+    simp⟩
 
-private theorem actionHomRight_inv_comp_μₗUnitIso_hom (m : M) (c : C) :
-    c ⊴ₗ (λₗ m).inv ≫ (μₗUnitIso (actionRightModuleFunctor R C m).toFunctor c).hom =
-      𝟙 (c ⊙ₗ m) := by
-  have h : c ⊴ₗ (λₗ m).inv ≫ (αₗ c (𝟙_ C) m).inv ≫ (ρ_ c).hom ⊵ₗ m = 𝟙 (c ⊙ₗ m) := by simp
-  rw [μₗUnitIso_hom, actionRightModuleFunctor_μₗ]
-  exact h
+/-- For the module functor `c ↦ c ⊙ₗ m`, the isomorphism `μₗUnitIso` is the action of `c` on the
+unitor `𝟙 ⊙ₗ m ≅ m`. -/
+@[simp]
+theorem μₗUnitIso_actionRightModuleFunctor_hom (m : M) (c : C) :
+    (μₗUnitIso (actionRightModuleFunctor R C m).toFunctor c).hom = c ⊴ₗ (λₗ m).hom :=
+  μₗUnitIso_actionRight_hom m c
 
 namespace ModuleFunctor
 
@@ -127,8 +128,14 @@ variable (M) in
     fun τ ↦ hom_ext (μₗUnitNatIso_hom_naturality τ.val)
   functor_unitIso_comp m := by
     ext c
-    exact (congrArg (c ⊴ₗ (λₗ m).inv ≫ ·) (μₗUnitNatIso_hom_app _ c)).trans
-      (actionHomRight_inv_comp_μₗUnitIso_hom R C m c)
+    have h : (μₗUnitNatIso (actionRightModuleFunctor R C m).toFunctor).hom.app c =
+        c ⊴ₗ (λₗ m).hom := by
+      rw [μₗUnitNatIso_hom_app, μₗUnitIso_actionRightModuleFunctor_hom]
+    -- The component at `c` of the composite is, by definition, the composite of the components.
+    change c ⊴ₗ (λₗ m).inv ≫
+      (μₗUnitNatIso (actionRightModuleFunctor R C m).toFunctor).hom.app c = 𝟙 (c ⊙ₗ m)
+    rw [h]
+    exact actionHomRight_inv_hom c (λₗ m)
 
 /-- The equivalence sends `m` to the module functor `c ↦ c ⊙ₗ m`. -/
 @[simp]
@@ -209,7 +216,12 @@ unitor. -/
 private def tensorUnitIso : 𝟙_ (ModuleFunctor R C C C) ≅ actionRightModuleFunctor R C (𝟙_ C) :=
   isoMk (rightUnitorNatIso C).symm ⟨fun c d ↦ by
     rw [tensorUnit_μₗ, actionRightModuleFunctor_μₗ]
-    exact (Category.id_comp _).trans (rightUnitor_tensor_inv c d)⟩
+    -- For the regular module category, `⊙ₗ` is `⊗` and `⊴ₗ` is `◁` by definition.
+    change 𝟙 (c ⊗ d) ≫ (ρ_ (c ⊗ d)).inv = c ◁ (ρ_ d).inv ≫ (α_ c d (𝟙_ C)).inv
+    simp⟩
+
+private theorem tensorUnitIso_hom_val_app (Z : C) :
+    (tensorUnitIso R C).hom.val.app Z = (ρ_ Z).inv := (rfl)
 
 /-- The composite of `- ⊗ Y` and `- ⊗ X` is `- ⊗ (Y ⊗ X)`, by the associator. -/
 private def tensorObjIso (X Y : C) :
@@ -217,11 +229,16 @@ private def tensorObjIso (X Y : C) :
       actionRightModuleFunctor R C (Y ⊗ X) :=
   isoMk (NatIso.ofComponents (fun Z ↦ α_ Z Y X) fun f ↦ associator_naturality_left f Y X)
     ⟨fun c d ↦ by
-      have h : ((α_ c (d ⊗ Y) X).inv ≫ (α_ c d Y).inv ▷ X) ≫ (α_ (c ⊗ d) Y X).hom =
-          c ◁ (α_ d Y X).hom ≫ (α_ c d (Y ⊗ X)).inv := by monoidal
       rw [tensorObj_μₗ, actionRightModuleFunctor_μₗ, actionRightModuleFunctor_μₗ,
         actionRightModuleFunctor_μₗ]
-      exact h⟩
+      -- For the regular module category, `⊙ₗ` is `⊗` and `- ⊙ₗ X` maps `f` to `f ▷ X` by
+      -- definition.
+      change ((α_ c (d ⊗ Y) X).inv ≫ (α_ c d Y).inv ▷ X) ≫ (α_ (c ⊗ d) Y X).hom =
+        c ◁ (α_ d Y X).hom ≫ (α_ c d (Y ⊗ X)).inv
+      monoidal⟩
+
+private theorem tensorObjIso_hom_val_app (X Y Z : C) :
+    (tensorObjIso R C X Y).hom.val.app Z = (α_ Z Y X).hom := (rfl)
 
 /-- The dual category of the regular module category is `C` with the reversed tensor product:
 `X` corresponds to the module endofunctor `- ⊗ X`, and a module endofunctor `F` to `F 𝟙`. The
@@ -284,27 +301,48 @@ private def regularEquivalenceCoreMonoidal :
     (regularEquivalence R C).functor.CoreMonoidal where
   εIso := tensorUnitIso R C
   μIso X Y := tensorObjIso R C X.unmop Y.unmop
+  -- In each field, the component lemmas first reduce the goal to the components at one object.
+  -- `change` then only replaces the values of the functors `- ⊗ X` by tensor products.
   μIso_hom_natural_left f X := by
     ext Z
+    simp only [comp_val, NatTrans.comp_app, whiskerRight_val, Functor.whiskerLeft_app,
+      tensorObjIso_hom_val_app, regularEquivalence_functor_map_val_app]
+    change (Z ⊗ X.unmop) ◁ f.unmop ≫ (α_ Z X.unmop _).hom =
+      (α_ Z X.unmop _).hom ≫ Z ◁ X.unmop ◁ f.unmop
     exact associator_naturality_right Z X.unmop f.unmop
   μIso_hom_natural_right X f := by
     ext Z
+    simp only [comp_val, NatTrans.comp_app, whiskerLeft_val, Functor.whiskerRight_app,
+      tensorObjIso_hom_val_app, regularEquivalence_functor_map_val_app]
+    change (Z ◁ f.unmop) ▷ X.unmop ≫ (α_ Z _ X.unmop).hom =
+      (α_ Z _ X.unmop).hom ≫ Z ◁ f.unmop ▷ X.unmop
     exact associator_naturality_middle Z f.unmop X.unmop
   associativity X Y Z := by
     ext W
-    have h (x y z w : C) : (α_ (w ⊗ z) y x).hom ≫ (α_ w z (y ⊗ x)).hom ≫ w ◁ (α_ z y x).inv =
-        𝟙 _ ≫ (α_ w z y).hom ▷ x ≫ (α_ w (z ⊗ y) x).hom := by monoidal
-    exact h X.unmop Y.unmop Z.unmop W
+    simp only [comp_val, NatTrans.comp_app, whiskerRight_val, whiskerLeft_val,
+      Functor.whiskerLeft_app, Functor.whiskerRight_app, associator_hom_val,
+      Functor.associator_inv_app, tensorObjIso_hom_val_app,
+      regularEquivalence_functor_map_val_app]
+    change (α_ (W ⊗ Z.unmop) Y.unmop X.unmop).hom ≫ (α_ W Z.unmop (Y.unmop ⊗ X.unmop)).hom ≫
+        W ◁ (α_ Z.unmop Y.unmop X.unmop).inv =
+      𝟙 _ ≫ (α_ W Z.unmop Y.unmop).hom ▷ X.unmop ≫ (α_ W (Z.unmop ⊗ Y.unmop) X.unmop).hom
+    monoidal
   left_unitality X := by
     ext W
-    have h (x w : C) : 𝟙 (w ⊗ x) =
-        (ρ_ (w ⊗ x)).inv ≫ (α_ w x (𝟙_ C)).hom ≫ w ◁ (ρ_ x).hom := by monoidal
-    exact h X.unmop W
+    simp only [comp_val, NatTrans.comp_app, whiskerRight_val, Functor.whiskerLeft_app,
+      leftUnitor_hom_val, Functor.rightUnitor_hom_app, tensorObjIso_hom_val_app,
+      tensorUnitIso_hom_val_app, regularEquivalence_functor_map_val_app]
+    change 𝟙 (W ⊗ X.unmop) = (ρ_ (W ⊗ X.unmop)).inv ≫ (α_ W X.unmop (𝟙_ C)).hom ≫
+      W ◁ (ρ_ X.unmop).hom
+    monoidal
   right_unitality X := by
     ext W
-    have h (x w : C) : 𝟙 (w ⊗ x) =
-        (ρ_ w).inv ▷ x ≫ (α_ w (𝟙_ C) x).hom ≫ w ◁ (λ_ x).hom := by monoidal
-    exact h X.unmop W
+    simp only [comp_val, NatTrans.comp_app, whiskerLeft_val, Functor.whiskerRight_app,
+      rightUnitor_hom_val, Functor.leftUnitor_hom_app, tensorObjIso_hom_val_app,
+      tensorUnitIso_hom_val_app, regularEquivalence_functor_map_val_app]
+    change 𝟙 (W ⊗ X.unmop) = (ρ_ W).inv ▷ X.unmop ≫ (α_ W (𝟙_ C) X.unmop).hom ≫
+      W ◁ (λ_ X.unmop).hom
+    monoidal
 
 /-- The functor `X ↦ - ⊗ X` is monoidal, with the associator as tensorator. -/
 -- Its body is hidden: `regularEquivalenceCoreMonoidal` is private.
@@ -353,16 +391,28 @@ theorem regularEquivalence_functor_δ_val_app (X Y : Cᴹᵒᵖ) (Z : C) :
 theorem regularEquivalence_inverse_ε_unmop :
     (ε (regularEquivalence R C).inverse).unmop = 𝟙 (𝟙_ C) := by
   have h := congrArg (fun τ ↦ τ.val.app (𝟙_ C))
-    ((regularEquivalence R C).functor_map_ε_inverse_comp_counitIso_hom_app)
+    (regularEquivalence R C).functor_map_ε_inverse_comp_counitIso_hom_app
+  simp only [comp_val, NatTrans.comp_app, regularEquivalence_functor_map_val_app,
+    regularEquivalence_counitIso_hom_app_val_app, μₗUnitIso_unit_hom,
+    regularEquivalence_functor_η_val_app] at h
+  -- The value of the tensor unit, the identity functor, at `𝟙_ C` is `𝟙_ C` by definition.
   have h' : 𝟙_ C ◁ (ε (regularEquivalence R C).inverse).unmop ≫ (λ_ (𝟙_ C)).hom =
-      (ρ_ (𝟙_ C)).hom := by
-    refine Eq.trans (congrArg (𝟙_ C ◁ (ε (regularEquivalence R C).inverse).unmop ≫ ·) ?_) h
-    exact ((regularEquivalence_counitIso_hom_app_val_app R C (𝟙_ _) (𝟙_ C)).trans
-      (μₗUnitIso_unit_hom _)).symm
-  have key (t : 𝟙_ C ⟶ 𝟙_ C) (ht : 𝟙_ C ◁ t ≫ (λ_ (𝟙_ C)).hom = (ρ_ (𝟙_ C)).hom) : t = 𝟙 _ := by
+      (ρ_ (𝟙_ C)).hom := h
+  have key (t : 𝟙_ C ⟶ 𝟙_ C) (ht : 𝟙_ C ◁ t ≫ (λ_ (𝟙_ C)).hom = (ρ_ (𝟙_ C)).hom) :
+      t = 𝟙 _ := by
     rw [leftUnitor_naturality, ← unitors_equal] at ht
     exact (cancel_epi (λ_ (𝟙_ C)).hom).1 (ht.trans (Category.comp_id _).symm)
   exact key _ h'
+
+/-- The inverse unit of `F ↦ F 𝟙` is the identity of `𝟙`. -/
+@[simp]
+theorem regularEquivalence_inverse_η_unmop :
+    (η (regularEquivalence R C).inverse).unmop = 𝟙 (𝟙_ C) := by
+  have h := congrArg Quiver.Hom.unmop (Functor.Monoidal.ε_η (regularEquivalence R C).inverse)
+  rw [unmop_comp, regularEquivalence_inverse_ε_unmop] at h
+  -- The unit object of `Cᴹᵒᵖ` is `mop (𝟙_ C)` by definition.
+  have h' : 𝟙 (𝟙_ C) ≫ (η (regularEquivalence R C).inverse).unmop = 𝟙 (𝟙_ C) := h
+  exact (Category.id_comp _).symm.trans h'
 
 /-- The tensorator of `F ↦ F 𝟙` is the isomorphism `G 𝟙 ⊗ F 𝟙 ≅ F (G 𝟙)` given by the lineator
 of `F` at the unit. -/
@@ -370,35 +420,38 @@ of `F` at the unit. -/
 theorem regularEquivalence_inverse_μ_unmop (F G : ModuleFunctor R C C C) :
     (μ (regularEquivalence R C).inverse F G).unmop =
       (μₗUnitIso F.toFunctor (G.toFunctor.obj (𝟙_ C))).hom := by
-  let X := F.toFunctor.obj (𝟙_ C)
-  let Y := G.toFunctor.obj (𝟙_ C)
   have h := congrArg (fun τ ↦ τ.val.app (𝟙_ C))
     ((regularEquivalence R C).functor_map_μ_inverse_comp_counitIso_hom_app_tensor F G)
+  simp only [comp_val, NatTrans.comp_app, regularEquivalence_functor_map_val_app,
+    regularEquivalence_counitIso_hom_app_val_app, μₗUnitIso_unit_hom, tensorHom_val,
+    NatTrans.hcomp_app, regularEquivalence_functor_δ_val_app] at h
+  -- The values of `F ⊗ G = G ⋙ F` and of the inverse functor are those below by definition.
   have h' : 𝟙_ C ◁ (μ (regularEquivalence R C).inverse F G).unmop ≫
-        (λ_ (F.toFunctor.obj Y)).hom =
-      (α_ (𝟙_ C) Y X).inv ≫ (μₗUnitIso F.toFunctor (𝟙_ C ⊗ Y)).hom ≫
-        F.toFunctor.map (λ_ Y).hom := by
-    refine Eq.trans (congrArg (𝟙_ C ◁ (μ (regularEquivalence R C).inverse F G).unmop ≫ ·) ?_)
-      (h.trans (congrArg ((α_ (𝟙_ C) Y X).inv ≫ ·) ((NatTrans.hcomp_app
-        ((regularEquivalence R C).counitIso.hom.app G).val
-        ((regularEquivalence R C).counitIso.hom.app F).val (𝟙_ C)).trans
-          (congrArg₂ (· ≫ ·) ?_ ?_))))
-    · exact ((regularEquivalence_counitIso_hom_app_val_app R C (F ⊗ G) (𝟙_ C)).trans
-        (μₗUnitIso_unit_hom _)).symm
-    · exact regularEquivalence_counitIso_hom_app_val_app R C F (𝟙_ C ⊗ Y)
-    · exact congrArg F.toFunctor.map
-        ((regularEquivalence_counitIso_hom_app_val_app R C G (𝟙_ C)).trans
-          (μₗUnitIso_unit_hom _))
-  have h'' : (λ_ Y).hom ▷ X ≫ (μₗUnitIso F.toFunctor Y).hom =
-      (μₗUnitIso F.toFunctor (𝟙_ C ⊗ Y)).hom ≫ F.toFunctor.map (λ_ Y).hom :=
-    μₗUnitIso_hom_naturality F.toFunctor (λ_ Y).hom
-  have key (t : Y ⊗ X ⟶ F.toFunctor.obj Y)
+        (λ_ (F.toFunctor.obj (G.toFunctor.obj (𝟙_ C)))).hom =
+      (α_ (𝟙_ C) (G.toFunctor.obj (𝟙_ C)) (F.toFunctor.obj (𝟙_ C))).inv ≫
+        (μₗUnitIso F.toFunctor (𝟙_ C ⊗ G.toFunctor.obj (𝟙_ C))).hom ≫
+          F.toFunctor.map (λ_ (G.toFunctor.obj (𝟙_ C))).hom := h
+  have key (Y : C) (t : Y ⊗ F.toFunctor.obj (𝟙_ C) ⟶ F.toFunctor.obj Y)
       (ht : 𝟙_ C ◁ t ≫ (λ_ (F.toFunctor.obj Y)).hom =
-        (α_ (𝟙_ C) Y X).inv ≫ (μₗUnitIso F.toFunctor (𝟙_ C ⊗ Y)).hom ≫
-          F.toFunctor.map (λ_ Y).hom) : t = (μₗUnitIso F.toFunctor Y).hom := by
-    rw [leftUnitor_naturality, ← h'', ← leftUnitor_tensor_hom_assoc] at ht
-    exact (cancel_epi (λ_ (Y ⊗ X)).hom).1 ht
-  exact key _ h'
+        (α_ (𝟙_ C) Y (F.toFunctor.obj (𝟙_ C))).inv ≫
+          (μₗUnitIso F.toFunctor (𝟙_ C ⊗ Y)).hom ≫ F.toFunctor.map (λ_ Y).hom) :
+      t = (μₗUnitIso F.toFunctor Y).hom := by
+    have hn : (λ_ Y).hom ▷ F.toFunctor.obj (𝟙_ C) ≫ (μₗUnitIso F.toFunctor Y).hom =
+        (μₗUnitIso F.toFunctor (𝟙_ C ⊗ Y)).hom ≫ F.toFunctor.map (λ_ Y).hom :=
+      μₗUnitIso_hom_naturality F.toFunctor (λ_ Y).hom
+    rw [leftUnitor_naturality, ← hn, ← leftUnitor_tensor_hom_assoc] at ht
+    exact (cancel_epi (λ_ (Y ⊗ F.toFunctor.obj (𝟙_ C))).hom).1 ht
+  exact key _ _ h'
+
+/-- The inverse tensorator of `F ↦ F 𝟙` is the isomorphism `F (G 𝟙) ≅ G 𝟙 ⊗ F 𝟙` given by the
+lineator of `F` at the unit. -/
+@[simp]
+theorem regularEquivalence_inverse_δ_unmop (F G : ModuleFunctor R C C C) :
+    (δ (regularEquivalence R C).inverse F G).unmop =
+      (μₗUnitIso F.toFunctor (G.toFunctor.obj (𝟙_ C))).inv := by
+  have h := congrArg Quiver.Hom.unmop (Functor.Monoidal.μ_δ (regularEquivalence R C).inverse F G)
+  rw [unmop_comp, regularEquivalence_inverse_μ_unmop] at h
+  exact (Iso.hom_comp_eq_id _).1 h
 
 end ModuleFunctor
 

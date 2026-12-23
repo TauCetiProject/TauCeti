@@ -76,6 +76,12 @@ theorem μₗUnitIso_hom_naturality {c c' : C} (f : c ⟶ c') :
       ((congrArg F.map (rightUnitor_naturality f)).trans (F.map_comp _ _))
   rw [μₗUnitIso_hom, μₗUnitIso_hom, μₗ_naturality_left_assoc, h, Category.assoc]
 
+/-- The inverses of the isomorphisms `μₗUnitIso` are natural in the acting object. -/
+@[reassoc (attr := simp)]
+theorem μₗUnitIso_inv_naturality {c c' : C} (f : c ⟶ c') :
+    F.map f ≫ (μₗUnitIso F c').inv = (μₗUnitIso F c).inv ≫ f ⊵ₗ F.obj (𝟙_ C) := by
+  rw [Iso.comp_inv_eq, Category.assoc, μₗUnitIso_hom_naturality, Iso.inv_hom_id_assoc]
+
 /-- `μₗUnitIso` at a tensor product is computed by the lineators. -/
 @[reassoc]
 theorem μₗUnitIso_tensor_hom (c c' : C) :
@@ -99,6 +105,15 @@ theorem actionHomRight_app_comp_μₗUnitIso_hom {G : C ⥤ D} [G.LeftLinear C] 
   rw [μₗUnitIso_hom, μₗUnitIso_hom, ← NatTrans.IsLeftLinear.μₗ_comp_app_assoc τ c (𝟙_ C),
     Category.assoc]
   exact congrArg (μₗ F c (𝟙_ C) ≫ ·) (τ.naturality (ρ_ c).hom).symm
+
+variable {F} in
+/-- The inverses of the isomorphisms `μₗUnitIso` are natural in the left-linear functor. -/
+@[reassoc (attr := simp)]
+theorem app_comp_μₗUnitIso_inv {G : C ⥤ D} [G.LeftLinear C] (τ : F ⟶ G)
+    [NatTrans.IsLeftLinear τ C] (c : C) :
+    τ.app c ≫ (μₗUnitIso G c).inv = (μₗUnitIso F c).inv ≫ c ⊴ₗ τ.app (𝟙_ C) := by
+  rw [Iso.comp_inv_eq, Category.assoc, actionHomRight_app_comp_μₗUnitIso_hom,
+    Iso.inv_hom_id_assoc]
 
 /-- A left-linear functor out of the regular module category is the action on its value at the
 unit, `c ↦ c ⊙ₗ F 𝟙`, through the lineators at the unit. -/
@@ -126,6 +141,17 @@ theorem isLeftLinear_μₗUnitNatIso_hom :
   exact (Iso.inv_comp_eq _).2 (μₗUnitIso_tensor_hom F c c')
 
 end
+
+/-- For the functor `c ↦ c ⊙ₗ m` with the lineators `MonoidalLeftAction.actionRightLeftLinear`,
+`μₗUnitIso` is the action of `c` on the unitor `𝟙 ⊙ₗ m ≅ m`. -/
+@[simp]
+theorem μₗUnitIso_actionRight_hom (m : D) (c : C) :
+    letI := actionRightLeftLinear (C := C) m
+    (μₗUnitIso (actionRight C m) c).hom = c ⊴ₗ (λₗ m).hom := by
+  rw [μₗUnitIso_hom, actionRightLeftLinear_μₗ]
+  -- By definition, the functor `actionRight C m` sends a morphism `f` to `f ⊵ₗ m`.
+  change (αₗ c (𝟙_ C) m).inv ≫ (ρ_ c).hom ⊵ₗ m = c ⊴ₗ (λₗ m).hom
+  simp
 
 /-- The identification of `F` with the action on `F 𝟙` is natural in `F`. -/
 @[reassoc]
