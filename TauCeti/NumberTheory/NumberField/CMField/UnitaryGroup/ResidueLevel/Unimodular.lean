@@ -7,13 +7,13 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Idempotent
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 
 /-!
 # Reduction at split places for a unimodular hermitian form
 
 Let `E` be a CM field, `Ô` its integral finite adeles and `w` a family of finite places of `E`,
-pairwise distinct and pairwise non-conjugate, so that every `wᵢ` is split. For the identity form,
+pairwise distinct and none conjugate to another or to itself (so all split). For the identity form,
 reduction `K₀ → ∏ᵢ GL_n(k_{wᵢ})` of the integral adelic unitary group is onto
 (`TauCeti.integralAdelicUnitaryGroup.residuePi_surjective`). This file proves the same for the
 unitary group of any hermitian matrix `H` that is invertible over `Ô`: every family
@@ -21,16 +21,15 @@ unitary group of any hermitian matrix `H` that is invertible over `Ô`: every fa
 
 The proof transports the lift for the identity form along a congruence. With `e ∈ Ô` the indicator
 of the places `wᵢ`, the cut `C = e • H⁻¹ + (1 - e) • 1` lies in `GL_n(Ô)`, and since no `wᵢ` is
-conjugate to a `wⱼ`, `e * star e = 0` and `C` carries `H` to the form equal to `1` at the `wᵢ` and
-their conjugates and to `H` elsewhere (`IsIdempotentElem.star_cutGL_inv_mul_mul_cutGL_inv`). A
-unitary element `g` for the identity form supported at those places preserves that form
-(`IsIdempotentElem.mem_unitaryGroupOf_smul_one_add_of_cutGL_eq`), so `C g C⁻¹` preserves `H`, and
-at `wᵢ`, where `C` is `H⁻¹`, it reduces to the conjugate of the reduction of `g` by that of `H⁻¹`.
+conjugate to another or to itself, `e * star e = 0` and `C` carries `H` to the form equal to `1` at
+the `wᵢ` and their conjugates and to `H` elsewhere
+(`IsIdempotentElem.star_cutGL_inv_mul_mul_cutGL_inv`). A unitary element `g` for the identity form
+supported at those places is its own cut there, so it preserves that form
+(`IsIdempotentElem.cutGL_mem_unitaryGroupOf_smul_add_smul`). Hence `C g C⁻¹` preserves `H`, and at
+`wᵢ`, where `C` is `H⁻¹`, it reduces to the conjugate of the reduction of `g` by that of `H⁻¹`.
 
 ## Main results
 
-* `TauCeti.indicatorOne_iUnion_pair_eq_add_star`: for places `wᵢ` none conjugate to another, the
-  indicator of the `wᵢ` and their conjugates is `e + star e`, for `e` the indicator of the `wᵢ`.
 * `TauCeti.exists_integralGL_mem_unitaryGroupOf_integralGLResiduePi_eq`: for `H ∈ GL_n(Ô)`
   hermitian in `𝔸_f`, every family `xᵢ ∈ GL_n(k_{wᵢ})` is the reduction at the places `wᵢ` of a
   matrix of `GL_n(Ô)` preserving `H`.
@@ -57,40 +56,11 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 open FiniteAdeleRing integralAdelicUnitaryGroup finiteAdelicUnitaryGroup
 
-/-- For a family of places none conjugate to another, the places of the family and their
-conjugates are disjoint. -/
-theorem disjoint_range_preimage_conjPlace {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
-    (hconj : ∀ i j, (w i).conjPlace ≠ w j) :
-    Disjoint (Set.range w) (conjPlace ⁻¹' Set.range w) := by
-  rw [Set.disjoint_left]
-  rintro _ ⟨i, rfl⟩ ⟨j, hj⟩
-  exact hconj i j hj.symm
-
-/-- For a family `w` of places none conjugate to another, the indicator of the places `wᵢ` and
-their conjugates is `e + star e`, for `e` the indicator of the places `wᵢ`. -/
-theorem indicatorOne_iUnion_pair_eq_add_star {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
-    (hconj : ∀ i j, (w i).conjPlace ≠ w j) :
-    indicatorOne (K := E) (⋃ i, ({w i, (w i).conjPlace} : Set (HeightOneSpectrum (𝓞 E)))) =
-      indicatorOne (Set.range w) + star (indicatorOne (K := E) (Set.range w)) := by
-  have hT : (⋃ i, ({w i, (w i).conjPlace} : Set (HeightOneSpectrum (𝓞 E)))) =
-      Set.range w ∪ conjPlace ⁻¹' Set.range w := by
-    ext v
-    simp only [Set.mem_iUnion, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_union,
-      Set.mem_range, Set.mem_preimage]
-    constructor
-    · rintro ⟨i, rfl | rfl⟩
-      · exact Or.inl ⟨i, rfl⟩
-      · exact Or.inr ⟨i, (conjPlace_conjPlace _).symm⟩
-    · rintro (⟨i, rfl⟩ | ⟨i, hi⟩)
-      · exact ⟨i, Or.inl rfl⟩
-      · exact ⟨i, Or.inr (by rw [hi, conjPlace_conjPlace])⟩
-  rw [hT, indicatorOne_union_of_disjoint (disjoint_range_preimage_conjPlace hconj),
-    star_indicatorOne]
-
 /-- **Reduction at split places is onto for a unimodular hermitian form.** Let `w` be a family of
-finite places, pairwise distinct and pairwise non-conjugate, and `H` an invertible matrix over `Ô`
-whose image in `𝔸_f` is hermitian. Every family `xᵢ ∈ GL_n(k_{wᵢ})` is the reduction at the
-places `wᵢ` of a matrix of `GL_n(Ô)` whose image in `GL_n(𝔸_f)` preserves `H`. -/
+finite places, pairwise distinct and none conjugate to another or to itself (so all split), and `H`
+an invertible matrix over `Ô` whose image in `𝔸_f` is hermitian. Every family
+`xᵢ ∈ GL_n(k_{wᵢ})` is the reduction at the places `wᵢ` of a matrix of `GL_n(Ô)` whose image in
+`GL_n(𝔸_f)` preserves `H`. -/
 theorem exists_integralGL_mem_unitaryGroupOf_integralGLResiduePi_eq {σ : Type*}
     {w : σ → HeightOneSpectrum (𝓞 E)} (hw : Function.Injective w)
     (hconj : ∀ i j, (w i).conjPlace ≠ w j) (H : GL ι (integralAdeles (𝓞 E) E))
@@ -101,12 +71,9 @@ theorem exists_integralGL_mem_unitaryGroupOf_integralGLResiduePi_eq {σ : Type*}
         integralGLResiduePi E ι w a = x := by
   set W : Set (HeightOneSpectrum (𝓞 E)) := Set.range w
   have he : IsIdempotentElem (indicatorOne (K := E) W) := isIdempotentElem_indicatorOne W
-  have h0 : indicatorOne (K := E) W * star (indicatorOne (K := E) W) = 0 := by
-    rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint
-      (disjoint_range_preimage_conjPlace hconj)]
-  have hf_eq : indicatorOne (K := E) (⋃ i, ({w i, (w i).conjPlace} :
-      Set (HeightOneSpectrum (𝓞 E)))) = indicatorOne W + star (indicatorOne (K := E) W) :=
-    indicatorOne_iUnion_pair_eq_add_star hconj
+  have h0 : indicatorOne (K := E) W * star (indicatorOne (K := E) W) = 0 :=
+    indicatorOne_mul_star_eq_zero_iff.2 (by rintro _ ⟨i, rfl⟩ ⟨j, hj⟩; exact hconj i j hj.symm)
+  have hf_eq := indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero h0
   -- the indicator of the places `wᵢ`, as an integral adele
   set e₀ : integralAdeles (𝓞 E) E := ⟨indicatorOne W, indicatorOne_mem_integralAdeles W⟩
   have he₀ : IsIdempotentElem e₀ := Subtype.ext he
@@ -126,16 +93,21 @@ theorem exists_integralGL_mem_unitaryGroupOf_integralGLResiduePi_eq {σ : Type*}
   refine ⟨he₀.cutGL H⁻¹ * a * (he₀.cutGL H⁻¹)⁻¹, ?_, ?_⟩
   · have hC : integralGL E ι (he₀.cutGL H⁻¹) = he.cutGL (integralGL E ι H)⁻¹ := by
       rw [integralGL_def, GeneralLinearGroup.map_cutGL, map_inv]
-      rfl
+      ext : 1
+      simp [e₀]
     have hcong := he.star_cutGL_inv_mul_mul_cutGL_inv h0 (integralGL E ι H) hH
     have hf : IsIdempotentElem (indicatorOne (K := E) W + star (indicatorOne (K := E) W)) :=
       hf_eq ▸ isIdempotentElem_indicatorOne _
     have hga := (integralAdelicUnitaryGroupEquiv E ι a : finiteAdelicUnitaryGroup E ι).property
-    have hcut := cutGL_indicatorOne_eq_self_of_mem_supportedOn hgS
-    simp only [coe_integralAdelicUnitaryGroupEquiv] at hga hcut
-    have hmem := IsIdempotentElem.mem_unitaryGroupOf_smul_one_add_of_cutGL_eq hf
-      (by rw [star_add, star_star, add_comm]) hga (by simpa only [hf_eq] using hcut)
-      ((integralGL E ι H : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])
+    -- `a` is supported at the places `wᵢ` and their conjugates, so it is its own cut there
+    have hsub : (⋃ i, {w i, (w i).conjPlace}) ⊆ W ∪ conjPlace ⁻¹' W :=
+      Set.iUnion_subset fun i ↦ Set.pair_subset (.inl (Set.mem_range_self i))
+        (.inr ⟨i, (conjPlace_conjPlace (w i)).symm⟩)
+    have hcut := cutGL_indicatorOne_eq_self_of_mem_supportedOn (supportedOn_mono hsub hgS)
+    simp only [coe_integralAdelicUnitaryGroupEquiv, hf_eq] at hga hcut
+    have hmem := hf.cutGL_mem_unitaryGroupOf_smul_add_smul (by rw [star_add, star_star, add_comm])
+      (unitaryGroupOf_one.ge hga) ((integralGL E ι H : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])
+    rw [hcut] at hmem
     -- conjugating by the congruence `C` moves `a` to the unitary group of `H`
     have := ((unitaryGroupOf.frameEquiv hcong).symm ⟨_, hmem⟩).property
     rw [unitaryGroupOf.coe_frameEquiv_symm] at this
