@@ -71,13 +71,9 @@ private theorem geodesicPerpendicularAt_iff_normSq_eq {n g : PSL(2, ℝ)}
     Complex.ofReal_zero, sub_zero, real_inner_smul_left, real_inner_smul_right,
     Complex.inner_mul_mul_of_norm_eq_one Complex.norm_I]
   simp only [mul_eq_zero, or_iff_right hμ, or_iff_right hν]
-  have hinner : inner ℝ (q : ℂ) ((q : ℂ) - ((a + b) / 2 : ℝ)) =
-      Complex.normSq (q : ℂ) - (a + b) / 2 * q.re := by
-    simp only [Complex.inner, Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.sub_re,
-      Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im, sub_zero, Complex.normSq_apply,
-      UpperHalfPlane.coe_re, UpperHalfPlane.coe_im]
-    ring
-  rw [hinner, sub_eq_zero]
+  rw [← inner_eq_norm_sq_left_iff, Complex.sq_norm, ← real_inner_comm (q : ℂ),
+    ← mul_one (↑((a + b) / 2 : ℝ) : ℂ), ← Complex.real_smul, real_inner_smul_left,
+    Complex.real_inner_one_left, UpperHalfPlane.coe_re, eq_comm]
 
 /-- The real coordinate `x` of the second foot is nonzero and gives positive height on the
 radius-`r` semicircle. Its product with the center `c` of the given semicircle is `r ^ 2`. -/
