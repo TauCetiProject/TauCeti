@@ -391,10 +391,8 @@ theorem simple_of_forall_mapsTo_frobenius {K : Type*} [Field K] {σ : K →+* K}
     (M : FrobeniusModuleCat σ) (hM : ¬ Limits.IsZero M)
     (h : ∀ W : Submodule K M.carrier, Set.MapsTo M.frobenius W W → W = ⊥ ∨ W = ⊤) :
     Simple M := by
-  have hflat : σ.Flat := by
-    let : Algebra K K := σ.toAlgebra
-    exact RingHom.flat_algebraMap_iff.mpr inferInstance
-  have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat hflat
+  have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat
+    (RingHom.Flat.of_isField (Field.toIsField K) σ)
   constructor
   intro N f hf
   let F := FrobeniusModuleCat.forget (σ : K →+* K)
