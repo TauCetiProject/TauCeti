@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Dual
+import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
 # Dual tests on a hyperplane section
@@ -26,8 +27,8 @@ namespace ZLattice
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {L : Submodule ℤ E} {w z x : E}
 
-/-- If the normal pairs to one with a subgroup element, every vector dual to the section
-has two ambient dual lifts bracketing it, separated by the normal. -/
+/-- If a normal in the ambient dual pairs to one with a subgroup element, every vector dual to
+the section has two ambient dual lifts bracketing it, separated by the normal. -/
 theorem exists_add_smul_mem_dual_of_mem_dual_orthogonal
     (hw : w ∈ dual L) (hz : z ∈ L) (hwz : ⟪w, z⟫ = 1)
     {y : (ℝ ∙ w)ᗮ} (hy : y ∈ dual (ZLattice.comap ℝ L (ℝ ∙ w)ᗮ.subtype)) :
@@ -80,11 +81,9 @@ theorem exists_int_abs_inner_orthogonalProjectionOnto_sub_le_of_mem_dual
   obtain ⟨n, hn'⟩ := test (t - 1) (by rw [abs_le]; constructor <;> linarith) hn
   rw [abs_le] at hm hn'
   have heq : m = n := by
-    have h₁ : (m : ℝ) < n + 1 := by linarith [le_abs_self ⟪w, x⟫, neg_le_abs ⟪w, x⟫]
-    have h₂ : (n : ℝ) < m + 1 := by linarith [le_abs_self ⟪w, x⟫, neg_le_abs ⟪w, x⟫]
-    have : m < n + 1 := by exact_mod_cast h₁
-    have : n < m + 1 := by exact_mod_cast h₂
-    omega
+    apply TauCeti.eq_of_abs_intCast_sub_lt_one (R := ℝ)
+    rw [abs_lt]
+    constructor <;> linarith [le_abs_self ⟪w, x⟫, neg_le_abs ⟪w, x⟫]
   subst n
   refine ⟨m, ?_⟩
   rw [inner_orthogonalProjectionOnto_eq_of_mem_left, abs_le]
