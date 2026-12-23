@@ -26,6 +26,10 @@ identification with the Tate module of a curve is asserted here.
 The choice `e` is kept explicit; it exists by
 `TauCeti.PadicTateTwist.nonempty_continuousAddEquiv`.
 
+The additive character `σ ↦ c * e(t_ℓ(σ))` of inertia is `TauCeti.tameMonodromyCharacter`.
+Conjugation by an arithmetic Frobenius lift multiplies it by the order of the residue field
+(`TauCeti.toAdd_tameMonodromyCharacter_conj`).
+
 ## References
 
 * [J.-P. Serre, *Corps Locaux*][serre1968], IV §2.
@@ -45,10 +49,40 @@ variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   (hℓ : ℓ.Coprime (ringChar 𝓀[K]))
   (e : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₜ+ ℤ_[ℓ]) (c : ℚ_[ℓ])
 
-private def tameMonodromyCharacter : inertiaSubgroup K →* Multiplicative ℚ_[ℓ] where
+/-- The additive character `σ ↦ c * e(t_ℓ(σ))` of inertia, with values in `ℚ_ℓ` and written
+multiplicatively, after the choice `e` of a coordinate on the Tate twist. -/
+def tameMonodromyCharacter : inertiaSubgroup K →* Multiplicative ℚ_[ℓ] where
   toFun σ := Multiplicative.ofAdd (c * (e (inertiaPadicTameCharacter K hℓ σ).toAdd : ℚ_[ℓ]))
   map_one' := by simp
   map_mul' σ τ := by simp [mul_add]
+
+/-- The formula for the tame monodromy character. -/
+@[simp]
+theorem toAdd_tameMonodromyCharacter (σ : inertiaSubgroup K) :
+    (tameMonodromyCharacter K hℓ e c σ).toAdd =
+      c * (e (inertiaPadicTameCharacter K hℓ σ).toAdd : ℚ_[ℓ]) :=
+  (rfl)
+
+/-- The tame monodromy character is continuous. -/
+@[fun_prop]
+theorem continuous_tameMonodromyCharacter : Continuous (tameMonodromyCharacter K hℓ e c) := by
+  have ht := continuous_toAdd (X := PadicTateTwist ℓ (AlgebraicClosure K))
+  have h : Continuous fun σ ↦ (tameMonodromyCharacter K hℓ e c σ).toAdd := by
+    simp only [toAdd_tameMonodromyCharacter]
+    fun_prop
+  exact continuous_ofAdd.comp h
+
+variable {K} in
+/-- Conjugation by an arithmetic Frobenius lift multiplies the tame monodromy character by the
+order `q` of the residue field. -/
+theorem toAdd_tameMonodromyCharacter_conj {φ : Gal(AlgebraicClosure K/K)}
+    (hφ : IsArithFrobeniusLift K φ) {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K) :
+    (tameMonodromyCharacter K hℓ e c
+        ⟨φ * σ * φ⁻¹, (inertiaSubgroup_normal K).conj_mem σ hσ φ⟩).toAdd =
+      Nat.card 𝓀[K] * (tameMonodromyCharacter K hℓ e c ⟨σ, hσ⟩).toAdd := by
+  rw [toAdd_tameMonodromyCharacter, toAdd_tameMonodromyCharacter,
+    hφ.inertiaPadicTameCharacter_conj hσ, toAdd_pow, map_nsmul, nsmul_eq_mul, PadicInt.coe_mul,
+    PadicInt.coe_natCast, mul_left_comm]
 
 private theorem tameMonodromyCharacter_eq_one_iff :
     tameMonodromyCharacter K hℓ e c = 1 ↔ c = 0 := by
