@@ -32,24 +32,24 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- Normalized logarithmic probability on the positive dilation interval `[1, 2)`. -/
-def dyadicDilationLaw : Measure (Ioi (0 : ℝ)) :=
+def logarithmicDilationLaw : Measure (Ioi (0 : ℝ)) :=
   Measure.comap Subtype.val
     (ENNReal.ofReal (Real.log 2)⁻¹ •
       (volume.restrict (Ico (1 : ℝ) 2)).withDensity (fun r ↦ ENNReal.ofReal r⁻¹))
 
 /-- The real-valued dilation has density `(log 2)⁻¹ / r` on `[1, 2)`. -/
 @[simp]
-theorem map_subtypeVal_dyadicDilationLaw :
-    dyadicDilationLaw.map Subtype.val = ENNReal.ofReal (Real.log 2)⁻¹ •
+theorem map_subtypeVal_logarithmicDilationLaw :
+    logarithmicDilationLaw.map Subtype.val = ENNReal.ofReal (Real.log 2)⁻¹ •
       (volume.restrict (Ico (1 : ℝ) 2)).withDensity (fun r ↦ ENNReal.ofReal r⁻¹) := by
   have hs : Ico (1 : ℝ) 2 ⊆ Ioi 0 := fun _ hr ↦ zero_lt_one.trans_le hr.1
-  rw [dyadicDilationLaw, map_comap_subtypeVal measurableSet_Ioi,
+  rw [logarithmicDilationLaw, map_comap_subtypeVal measurableSet_Ioi,
     Measure.restrict_smul, restrict_withDensity measurableSet_Ioi,
     Measure.restrict_restrict measurableSet_Ioi,
     inter_eq_right.mpr hs]
 
 /-- The logarithmic dilation law has total mass one. -/
-instance : IsProbabilityMeasure dyadicDilationLaw := by
+instance : IsProbabilityMeasure logarithmicDilationLaw := by
   have hi : IntervalIntegrable (fun r : ℝ ↦ r⁻¹) volume 1 2 := by
     apply ContinuousOn.intervalIntegrable
     apply continuousOn_inv₀.mono
@@ -65,7 +65,7 @@ instance : IsProbabilityMeasure dyadicDilationLaw := by
     · filter_upwards [ae_restrict_mem measurableSet_Ico] with r hr
       exact inv_nonneg.mpr (zero_le_one.trans hr.1)
   constructor
-  have h := congrArg (fun μ : Measure ℝ ↦ μ univ) map_subtypeVal_dyadicDilationLaw
+  have h := congrArg (fun μ : Measure ℝ ↦ μ univ) map_subtypeVal_logarithmicDilationLaw
   rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ,
     smul_apply, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ, smul_eq_mul, hmass] at h
@@ -74,15 +74,15 @@ instance : IsProbabilityMeasure dyadicDilationLaw := by
 
 /-- Integrability for the dilation law is exactly integrability with logarithmic weight
 on one doubling interval. -/
-theorem integrable_dyadicDilationLaw_iff {E : Type*} [NormedAddCommGroup E]
+theorem integrable_logarithmicDilationLaw_iff {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (f : ℝ → E) :
-    Integrable (fun r : Ioi (0 : ℝ) ↦ f r) dyadicDilationLaw ↔
+    Integrable (fun r : Ioi (0 : ℝ) ↦ f r) logarithmicDilationLaw ↔
       IntervalIntegrable (fun r : ℝ ↦ r⁻¹ • f r) volume 1 2 := by
   have he : MeasurableEmbedding (Subtype.val : Ioi (0 : ℝ) → ℝ) :=
     MeasurableEmbedding.subtypeVal measurableSet_Ioi
-  have hmap := he.integrable_map_iff (μ := dyadicDilationLaw) (g := f)
+  have hmap := he.integrable_map_iff (μ := logarithmicDilationLaw) (g := f)
   simp only [Function.comp_def] at hmap
-  rw [← hmap, map_subtypeVal_dyadicDilationLaw,
+  rw [← hmap, map_subtypeVal_logarithmicDilationLaw,
     integrable_smul_measure (by positivity) ENNReal.ofReal_ne_top,
     integrable_withDensity_iff_integrable_smul' (by fun_prop)
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
@@ -93,12 +93,12 @@ theorem integrable_dyadicDilationLaw_iff {E : Type*} [NormedAddCommGroup E]
 
 /-- Integrating in the dilation law is normalized logarithmic integration on `[1, 2]`.
 The identity holds even when the Bochner integral takes its default value. -/
-theorem integral_dyadicDilationLaw {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem integral_logarithmicDilationLaw {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : ℝ → E) :
-    (∫ r, f r ∂dyadicDilationLaw) =
+    (∫ r, f r ∂logarithmicDilationLaw) =
       (Real.log 2)⁻¹ • ∫ r in (1 : ℝ)..2, r⁻¹ • f r := by
   rw [← (MeasurableEmbedding.subtypeVal measurableSet_Ioi).integral_map,
-    map_subtypeVal_dyadicDilationLaw, integral_smul_measure,
+    map_subtypeVal_logarithmicDilationLaw, integral_smul_measure,
     ENNReal.toReal_ofReal (inv_nonneg.mpr (Real.log_pos (by norm_num)).le),
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -110,11 +110,11 @@ theorem integral_dyadicDilationLaw {E : Type*} [NormedAddCommGroup E] [NormedSpa
 
 /-- Independent logarithmic dilation and fair binary grid digits. -/
 def logarithmicDyadicGridLaw : Measure (Ioi (0 : ℝ) × (ℤ → Fin 2)) :=
-  dyadicDilationLaw.prod randomDyadicGridLaw
+  logarithmicDilationLaw.prod randomDyadicGridLaw
 
 /-- The dilation-grid law is the product of its two probability marginals. -/
 theorem logarithmicDyadicGridLaw_def :
-    logarithmicDyadicGridLaw = dyadicDilationLaw.prod randomDyadicGridLaw := (rfl)
+    logarithmicDyadicGridLaw = logarithmicDilationLaw.prod randomDyadicGridLaw := (rfl)
 
 /-- Logarithmic random grids form a probability space. -/
 instance : IsProbabilityMeasure logarithmicDyadicGridLaw := by
@@ -131,14 +131,14 @@ theorem integral_logarithmicDyadicGridLaw {E : Type*} [NormedAddCommGroup E]
       (Real.log 2)⁻¹ • ∫ r in (1 : ℝ)..2, r⁻¹ •
         ∫ ω, f r ω ∂randomDyadicGridLaw := by
   rw [logarithmicDyadicGridLaw_def, integral_prod _ hf]
-  exact integral_dyadicDilationLaw (fun r ↦ ∫ ω, f r ω ∂randomDyadicGridLaw)
+  exact integral_logarithmicDilationLaw (fun r ↦ ∫ ω, f r ω ∂randomDyadicGridLaw)
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   {d : ℕ} {c : ℕ → ℝ} {k : ℝ → ℝ} {f : ℝ → X}
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {A B : ℝ≥0}
 
-/-- Logarithmic averaging of finite random-grid shifts costs exactly the mass `log 2`
-of a doubling interval, times the product of the one-sided real-sign martingale bounds.
+/-- Logarithmic averaging of finite random-grid shifts is bounded by the mass `log 2`
+of a doubling interval times the product of the one-sided real-sign martingale bounds.
 The bound is uniform in both integer scale cutoffs. -/
 theorem eLpNorm_integral_inv_smul_integral_sum_randomHaarShiftGeneration_le
     (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i))
