@@ -39,8 +39,8 @@ form a submodule, so `T` is a sheaf of modules, and these families trivialize it
 * `TauCeti.FiniteEtaleScheme.finiteLocallyConstantMonodromyEquivalence`: the equivalence between
   locally constant sheaves of finite `Λ`-modules and finite continuous representations of the étale
   fundamental group.
-* `TauCeti.FiniteEtaleScheme.finiteLisseMonodromyEquivalence`: for a finite ring `Λ`, the
-  equivalence between finite lisse sheaves and finite continuous representations.
+* `TauCeti.VanishingCycles.lisseMonodromyEquiv`: for a finite ring `Λ`, the equivalence between
+  finite lisse sheaves and finite continuous representations.
 
 ## References
 
@@ -490,40 +490,49 @@ public theorem finiteLocallyConstantMonodromyEquivalence_functor :
       finiteLocallyConstantMonodromy Λ x :=
   (rfl)
 
+end TauCeti.FiniteEtaleScheme
+
+namespace TauCeti.VanishingCycles
+
+open FiniteEtaleScheme
+
+variable {S : Scheme.{u}} [ConnectedSpace S] {Λ : Type u} [Ring Λ] [Finite Λ]
+  {Ω : Type u} [Field Ω] [IsSepClosed Ω] {x : Spec (.of Ω) ⟶ S}
+
 variable (Λ x) in
 /-- **Finite lisse sheaves are finite continuous representations.** For a finite ring `Λ` and a
 connected scheme `S` with a geometric point `x`, the stalk at `x` with its monodromy action is an
 equivalence from finite lisse étale sheaves of `Λ`-modules on `S` to finite `Λ`-modules with a
 continuous linear action of the étale fundamental group at `x`. -/
-public noncomputable def finiteLisseMonodromyEquivalence [Finite Λ] :
+public noncomputable def lisseMonodromyEquiv :
     ObjectProperty.FullSubcategory (fun F : Sheaf (Scheme.smallEtaleTopology S) (ModuleCat.{u} Λ) ↦
       F.IsFiniteLisse) ≌ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) :=
   (ObjectProperty.fullSubcategoryCongr (funext fun _ ↦
     propext Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.symm)).trans
       (finiteLocallyConstantMonodromyEquivalence Λ x)
 
-/-- `finiteLisseMonodromyEquivalence` sends a finite lisse sheaf to its stalk with the monodromy
+/-- `lisseMonodromyEquiv` sends a finite lisse sheaf to its stalk with the monodromy
 representation. -/
 @[simp]
-public theorem finiteLisseMonodromyEquivalence_functor_obj [Finite Λ]
+public theorem lisseMonodromyEquiv_functor_obj
     (F : ObjectProperty.FullSubcategory (fun F : Sheaf (Scheme.smallEtaleTopology S)
       (ModuleCat.{u} Λ) ↦ F.IsFiniteLisse)) :
-    (finiteLisseMonodromyEquivalence Λ x).functor.obj F = (finiteLocallyConstantMonodromy Λ x).obj
+    (lisseMonodromyEquiv Λ x).functor.obj F = (finiteLocallyConstantMonodromy Λ x).obj
       ⟨F.obj, Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.2 F.property⟩ :=
   (rfl)
 
-/-- `finiteLisseMonodromyEquivalence` sends a morphism of finite lisse sheaves to the induced map of
-stalks with their monodromy representations. -/
-public theorem finiteLisseMonodromyEquivalence_functor_map [Finite Λ]
+/-- `lisseMonodromyEquiv` sends a morphism of finite lisse sheaves to the induced map of stalks with
+their monodromy representations. -/
+public theorem lisseMonodromyEquiv_functor_map
     {F G : ObjectProperty.FullSubcategory (fun F : Sheaf (Scheme.smallEtaleTopology S)
       (ModuleCat.{u} Λ) ↦ F.IsFiniteLisse)} (f : F ⟶ G) :
-    (finiteLisseMonodromyEquivalence Λ x).functor.map f =
-      eqToHom (finiteLisseMonodromyEquivalence_functor_obj F) ≫
+    (lisseMonodromyEquiv Λ x).functor.map f =
+      eqToHom (lisseMonodromyEquiv_functor_obj F) ≫
         (finiteLocallyConstantMonodromy Λ x).map (ObjectProperty.homMk f.hom) ≫
-          eqToHom (finiteLisseMonodromyEquivalence_functor_obj G).symm := by
-  simp only [finiteLisseMonodromyEquivalence, finiteLocallyConstantMonodromyEquivalence,
+          eqToHom (lisseMonodromyEquiv_functor_obj G).symm := by
+  simp only [lisseMonodromyEquiv, finiteLocallyConstantMonodromyEquivalence,
     Equivalence.trans_functor, Functor.comp_map, Functor.asEquivalence_functor]
   -- Both functors send `F` to the same object, so the remaining `eqToHom` is the identity.
   exact (Category.id_comp _).symm
 
-end TauCeti.FiniteEtaleScheme
+end TauCeti.VanishingCycles
