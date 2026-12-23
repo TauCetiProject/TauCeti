@@ -30,6 +30,8 @@ Drinfeld centre both use this isomorphism.
 * `CategoryTheory.Functor.LeftLinear.isLeftLinear_μₗUnitNatIso_hom`: the natural isomorphism is
   left-linear.
 * `CategoryTheory.Functor.LeftLinear.μₗUnitNatIso_hom_naturality`: it is natural in `F`.
+* `CategoryTheory.Functor.LeftLinear.isLeftLinear_curriedAction_flip_map`: a morphism `m ⟶ m'`
+  induces a left-linear transformation from `c ↦ c ⊙ₗ m` to `c ↦ c ⊙ₗ m'`.
 
 ## References
 
@@ -66,6 +68,11 @@ theorem μₗUnitIso_inv (c : C) :
 theorem μₗUnitIso_unit_hom : (μₗUnitIso F (𝟙_ C)).hom = (λₗ (F.obj (𝟙_ C))).hom := by
   rw [μₗUnitIso_hom, ← unitors_equal]
   exact (μₗ_unitality F (𝟙_ C)).symm
+
+/-- At the unit, the inverse of `μₗUnitIso` is the inverse unitor of the action. -/
+@[simp]
+theorem μₗUnitIso_unit_inv : (μₗUnitIso F (𝟙_ C)).inv = (λₗ (F.obj (𝟙_ C))).inv :=
+  Iso.inv_eq_inv _ _ |>.2 (μₗUnitIso_unit_hom F)
 
 /-- The isomorphisms `μₗUnitIso` are natural in the acting object. -/
 @[reassoc (attr := simp)]
@@ -153,6 +160,20 @@ theorem μₗUnitIso_actionRight_hom (m : D) (c : C) :
   change (αₗ c (𝟙_ C) m).inv ≫ (ρ_ c).hom ⊵ₗ m = c ⊴ₗ (λₗ m).hom
   simp
 
+/-- For a morphism `f : m ⟶ m'`, the natural transformation `c ⊴ₗ f` from `c ↦ c ⊙ₗ m` to
+`c ↦ c ⊙ₗ m'` is left-linear, for the lineators `MonoidalLeftAction.actionRightLeftLinear`. -/
+theorem isLeftLinear_curriedAction_flip_map {m m' : D} (f : m ⟶ m') :
+    letI := actionRightLeftLinear (C := C) m
+    letI := actionRightLeftLinear (C := C) m'
+    NatTrans.IsLeftLinear ((curriedAction C D).flip.map f) C := by
+  let := actionRightLeftLinear (C := C) m
+  let := actionRightLeftLinear (C := C) m'
+  refine ⟨fun c d ↦ ?_⟩
+  rw [actionRightLeftLinear_μₗ, actionRightLeftLinear_μₗ]
+  -- By definition, `(curriedAction C D).flip.map f` has the component `c ⊴ₗ f` at `c`.
+  change (αₗ c d m).inv ≫ (c ⊗ d) ⊴ₗ f = c ⊴ₗ d ⊴ₗ f ≫ (αₗ c d m').inv
+  simp
+
 /-- The identification of `F` with the action on `F 𝟙` is natural in `F`. -/
 @[reassoc]
 theorem μₗUnitNatIso_hom_naturality {F G : C ⥤ D} [F.LeftLinear C] [G.LeftLinear C] (τ : F ⟶ G)
@@ -162,5 +183,30 @@ theorem μₗUnitNatIso_hom_naturality {F G : C ⥤ D} [F.LeftLinear C] [G.LeftL
   ext c
   rw [NatTrans.comp_app, NatTrans.comp_app, μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app]
   exact actionHomRight_app_comp_μₗUnitIso_hom τ c
+
+/-! ### The action of `C` on itself
+
+For the tensor product action of `C` on itself, `simp` rewrites `f ⊵ₗ X` to `f ▷ X` and `X ⊴ₗ f`
+to `X ◁ f`. The two naturality lemmas whose left sides contain these morphisms are restated in this
+form. -/
+
+section SelfAction
+
+variable {F G : C ⥤ C} [F.LeftLinear C] [G.LeftLinear C]
+
+variable (F) in
+/-- `μₗUnitIso_hom_naturality` for the action of `C` on itself, restated with `▷`. -/
+@[reassoc (attr := simp)]
+theorem whiskerRight_comp_μₗUnitIso_hom {c c' : C} (f : c ⟶ c') :
+    f ▷ F.obj (𝟙_ C) ≫ (μₗUnitIso F c').hom = (μₗUnitIso F c).hom ≫ F.map f :=
+  μₗUnitIso_hom_naturality F f
+
+/-- `actionHomRight_app_comp_μₗUnitIso_hom` for the action of `C` on itself, restated with `◁`. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_app_comp_μₗUnitIso_hom (τ : F ⟶ G) [NatTrans.IsLeftLinear τ C] (c : C) :
+    c ◁ τ.app (𝟙_ C) ≫ (μₗUnitIso G c).hom = (μₗUnitIso F c).hom ≫ τ.app c :=
+  actionHomRight_app_comp_μₗUnitIso_hom τ c
+
+end SelfAction
 
 end CategoryTheory.Functor.LeftLinear

@@ -274,16 +274,6 @@ theorem μₗUnitIso_hom_whiskerRight_μᵣ (U U' : C) :
     MonoidalCategory.whiskerLeft_comp, Category.assoc, selfLeftAction_μₗ_naturality_right]
 
 variable {F} in
-/-- `CategoryTheory.Functor.LeftLinear.actionHomRight_app_comp_μₗUnitIso_hom` for the action of `C`
-on itself, where the simp normal form of `U ⊴ₗ f` is `U ◁ f`. -/
-@[reassoc (attr := simp)]
-theorem whiskerLeft_app_comp_μₗUnitIso_hom {G : RegularBimoduleFunctor C} (τ : F ⟶ G)
-    (U : C) :
-    U ◁ τ.hom.app (𝟙_ C) ≫ (μₗUnitIso G.toFunctor U).hom =
-      (μₗUnitIso F.toFunctor U).hom ≫ τ.hom.app U :=
-  actionHomRight_app_comp_μₗUnitIso_hom τ.hom U
-
-variable {F} in
 @[reassoc (attr := simp)]
 theorem app_whiskerRight_comp_μᵣUnitIso_hom {G : RegularBimoduleFunctor C} (τ : F ⟶ G)
     (U : C) :
@@ -433,7 +423,7 @@ noncomputable def centerCounitIso : toCenter C ⋙ ofCenter C ≅ 𝟭 (RegularB
       change m ◁ τ.hom.app (𝟙_ C) ≫ (μₗUnitNatIso G.toFunctor).hom.app m =
         (μₗUnitNatIso F.toFunctor).hom.app m ≫ τ.hom.app m
       rw [μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app]
-      exact whiskerLeft_app_comp_μₗUnitIso_hom τ m
+      exact whiskerLeft_app_comp_μₗUnitIso_hom τ.hom m
 
 @[simp]
 theorem centerUnitIso_hom_app_f (Z : Center C) :

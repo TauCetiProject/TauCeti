@@ -89,17 +89,6 @@ theorem actionRightModuleFunctor_δₗ (m : M) (c d : C) :
       (αₗ c d m).hom :=
   actionRightLeftLinear_δₗ m c d
 
-/-- For a morphism `f : m ⟶ m'`, the natural transformation `c ⊴ₗ f` between the module functors
-`c ↦ c ⊙ₗ m` and `c ↦ c ⊙ₗ m'` is left-linear. -/
-theorem isLeftLinear_curriedAction_flip_map {m m' : M} (f : m ⟶ m') :
-    NatTrans.IsLeftLinear (F₁ := (actionRightModuleFunctor R C m).toFunctor)
-      (F₂ := (actionRightModuleFunctor R C m').toFunctor) ((curriedAction C M).flip.map f) C :=
-  ⟨fun c d ↦ by
-    rw [actionRightModuleFunctor_μₗ, actionRightModuleFunctor_μₗ]
-    -- By definition, `(curriedAction C M).flip.map f` has the component `c ⊴ₗ f` at `c`.
-    change (αₗ c d m).inv ≫ (c ⊗ d) ⊴ₗ f = c ⊴ₗ d ⊴ₗ f ≫ (αₗ c d m').inv
-    simp⟩
-
 /-- For the module functor `c ↦ c ⊙ₗ m`, the isomorphism `μₗUnitIso` is the action of `c` on the
 unitor `𝟙 ⊙ₗ m ≅ m`. -/
 @[simp]
@@ -116,7 +105,7 @@ variable (M) in
 @[expose] def unitValueEquivalence : M ≌ ModuleFunctor R C C M where
   functor :=
     { obj m := actionRightModuleFunctor R C m
-      map f := ⟨(curriedAction C M).flip.map f, isLeftLinear_curriedAction_flip_map R C f⟩
+      map f := ⟨(curriedAction C M).flip.map f, isLeftLinear_curriedAction_flip_map f⟩
       map_id m := hom_ext ((curriedAction C M).flip.map_id m)
       map_comp f g := hom_ext ((curriedAction C M).flip.map_comp f g) }
   inverse := forget ⋙ (evaluation C M).obj (𝟙_ C)
@@ -390,19 +379,13 @@ theorem regularEquivalence_functor_δ_val_app (X Y : Cᴹᵒᵖ) (Z : C) :
 @[simp]
 theorem regularEquivalence_inverse_ε_unmop :
     (ε (regularEquivalence R C).inverse).unmop = 𝟙 (𝟙_ C) := by
-  have h := congrArg (fun τ ↦ τ.val.app (𝟙_ C))
-    (regularEquivalence R C).functor_map_ε_inverse_comp_counitIso_hom_app
-  simp only [comp_val, NatTrans.comp_app, regularEquivalence_functor_map_val_app,
-    regularEquivalence_counitIso_hom_app_val_app, μₗUnitIso_unit_hom,
+  have h := congrArg Quiver.Hom.unmop
+    (regularEquivalence R C).unitIso_hom_app_comp_inverse_map_η_functor
+  rw [unmop_comp, regularEquivalence_unitIso_hom_app_unmop, regularEquivalence_inverse_map,
     regularEquivalence_functor_η_val_app] at h
-  -- The value of the tensor unit, the identity functor, at `𝟙_ C` is `𝟙_ C` by definition.
-  have h' : 𝟙_ C ◁ (ε (regularEquivalence R C).inverse).unmop ≫ (λ_ (𝟙_ C)).hom =
-      (ρ_ (𝟙_ C)).hom := h
-  have key (t : 𝟙_ C ⟶ 𝟙_ C) (ht : 𝟙_ C ◁ t ≫ (λ_ (𝟙_ C)).hom = (ρ_ (𝟙_ C)).hom) :
-      t = 𝟙 _ := by
-    rw [leftUnitor_naturality, ← unitors_equal] at ht
-    exact (cancel_epi (λ_ (𝟙_ C)).hom).1 (ht.trans (Category.comp_id _).symm)
-  exact key _ h'
+  -- The unit object of `Cᴹᵒᵖ` is `mop (𝟙_ C)` by definition.
+  have h' : (λ_ (𝟙_ C)).inv ≫ (ρ_ (𝟙_ C)).hom = (ε (regularEquivalence R C).inverse).unmop := h
+  rw [← h', unitors_inv_equal, Iso.inv_hom_id]
 
 /-- The inverse unit of `F ↦ F 𝟙` is the identity of `𝟙`. -/
 @[simp]
@@ -436,10 +419,8 @@ theorem regularEquivalence_inverse_μ_unmop (F G : ModuleFunctor R C C C) :
         (α_ (𝟙_ C) Y (F.toFunctor.obj (𝟙_ C))).inv ≫
           (μₗUnitIso F.toFunctor (𝟙_ C ⊗ Y)).hom ≫ F.toFunctor.map (λ_ Y).hom) :
       t = (μₗUnitIso F.toFunctor Y).hom := by
-    have hn : (λ_ Y).hom ▷ F.toFunctor.obj (𝟙_ C) ≫ (μₗUnitIso F.toFunctor Y).hom =
-        (μₗUnitIso F.toFunctor (𝟙_ C ⊗ Y)).hom ≫ F.toFunctor.map (λ_ Y).hom :=
-      μₗUnitIso_hom_naturality F.toFunctor (λ_ Y).hom
-    rw [leftUnitor_naturality, ← hn, ← leftUnitor_tensor_hom_assoc] at ht
+    rw [leftUnitor_naturality, ← whiskerRight_comp_μₗUnitIso_hom,
+      ← leftUnitor_tensor_hom_assoc] at ht
     exact (cancel_epi (λ_ (Y ⊗ F.toFunctor.obj (𝟙_ C))).hom).1 ht
   exact key _ _ h'
 
