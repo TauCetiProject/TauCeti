@@ -16,11 +16,6 @@ If quantities `Iᵢ` satisfy `‖Iᵢ‖ₑ ≤ C ‖uᵢ‖_{Lʳ}` with a finit
 (`TauCeti.enorm_le_of_tendsto_of_tendsto_eLpNorm_sub`), for every exponent `r`. This is the
 closing step of norming arguments, where a bound known on a dense class of test functions is
 extended to their `Lʳ` limits.
-
-The lemma lives in its own file rather than beside
-`TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub` in
-`TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality`, which has over fifteen thousand
-transitive importers in Tau Ceti.
 -/
 
 public section

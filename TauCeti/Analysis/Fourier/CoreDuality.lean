@@ -96,7 +96,7 @@ theorem eLpNorm_le_of_forall_enorm_integral_fourierInv_apply_le
     exact ⟨y, Submodule.mem_top, hy, by simpa [hyx] using hr⟩
   have hgq : MemLp g q volume := (SimpleFunc.memLp_iff_integrable hq).2 hg
   obtain ⟨v, hv, -, hqv⟩ := hg.exists_integrable_fourierInv_approximation hgq hq
-  let L : X →L[ℂ] StrongDual ℂ X →L[ℂ] ℂ := ContinuousLinearMap.apply ℂ ℂ
+  let L := NormedSpace.inclusionInDoubleDual ℂ X
   -- `L.comp_memLp' hf` does not elaborate here: unifying the operator topology on
   -- `StrongDual ℂ X →L[ℂ] ℂ` with its norm topology exhausts the heartbeat budget.
   have hω : MemLp (fun x ↦ L (f x)) p volume :=
@@ -105,7 +105,7 @@ theorem eLpNorm_le_of_forall_enorm_integral_fourierInv_apply_le
       (.of_forall fun x ↦ NormedSpace.double_dual_bound ℂ X (f x))
   have hint : Tendsto (fun n ↦ ∫ x, 𝓕⁻ (v n) x (f x)) atTop
       (𝓝 (∫ x, g x (f x))) := by
-    simpa [L] using tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub hω
+    simpa [L, NormedSpace.dual_def] using tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub hω
       (.of_forall fun n ↦ (hv n).2.2) hgq hqv
   exact TauCeti.enorm_le_of_tendsto_of_tendsto_eLpNorm_sub hint hqv hC
     fun n ↦ htest (v n) (hv n).1 (hv n).2.1 (hv n).2.2
