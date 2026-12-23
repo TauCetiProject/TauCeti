@@ -8,11 +8,10 @@ module
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Probability.CentralLimitTheorem.McLeish
 public import TauCeti.Probability.Process.PathLaw.Basic
-import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.FiniteMean
 import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.Ergodic.PointwiseErgodic
 import TauCeti.Probability.Process.PathLaw.Shift
-import TauCeti.Topology.Order.PartialSups
 
 /-!
 # The Billingsley–Ibragimov central limit theorem
@@ -76,9 +75,7 @@ private lemma sup_nnnorm_inv_sqrt_mul_le {x : ℕ → ℝ} {n : ℕ} {B : ℝ}
     Finset.sup_le fun j hj ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (Real.sqrt_nonneg _),
         Real.norm_eq_abs]
-      refine Real.abs_le_sqrt ?_
-      rw [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg n), inv_mul_eq_div]
-      exact div_le_div_of_nonneg_right (hB j (mem_range.1 hj)) (Nat.cast_nonneg n)
+      exact abs_inv_sqrt_mul_le_sqrt_div (hB j (mem_range.1 hj))
   exact (NNReal.coe_le_coe.2 hsup).trans_eq (Real.coe_toNNReal _ (Real.sqrt_nonneg _))
 
 /-- The square of the maximum of `|x j| / √n` over `j < n` is at most the average
@@ -97,13 +94,11 @@ tends to `0`: the terms of a Cesàro convergent sequence, and hence their runnin
 private lemma tendsto_sup_nnnorm_inv_sqrt_mul {x : ℕ → ℝ} {c : ℝ}
     (hx : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ j ∈ range n, x j ^ 2) atTop (𝓝 c)) :
     Tendsto (fun n : ℕ ↦ (((range n).sup fun j ↦ ‖(√n)⁻¹ * x j‖₊ : ℝ≥0) : ℝ)) atTop (𝓝 0) := by
-  have hterm : Tendsto (fun n : ℕ ↦ x n ^ 2 / n) atTop (𝓝 0) := by
-    simpa only [smul_eq_mul, inv_mul_eq_div] using
-      tendsto_inv_smul_of_cesaro (u := fun j ↦ x j ^ 2) (by simpa only [smul_eq_mul] using hx)
-  have hbound := hterm.partialSups_div.sqrt
-  rw [Real.sqrt_zero] at hbound
+  have hx' : Tendsto (fun n : ℕ ↦ finiteMean ℝ fun j : Fin n ↦ x j ^ 2) atTop (𝓝 c) := by
+    simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul,
+      Fin.sum_univ_eq_sum_range fun j ↦ x j ^ 2] using hx
   exact squeeze_zero (fun n ↦ NNReal.coe_nonneg _) (fun n ↦ sup_nnnorm_inv_sqrt_mul_le
-    fun j hj ↦ le_partialSups_of_le (fun j ↦ x j ^ 2) hj.le) hbound
+    fun j hj ↦ le_partialSups_of_le (fun j ↦ x j ^ 2) hj.le) (tendsto_sqrt_partialSups_sq_div hx')
 
 /-! ### The averages of the squares -/
 

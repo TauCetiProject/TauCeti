@@ -15,6 +15,16 @@ import TauCeti.Topology.Order.PartialSups
 
 Convergence of the running second moments controls all deviations from the running mean
 on the square root scale. If the means also converge, the limiting variance is nonnegative.
+
+## Main results
+
+* `TauCeti.tendsto_sqrt_partialSups_sq_div`: if the averages of the squares converge, the running
+  maxima of the squares are `o(n)`.
+* `TauCeti.abs_inv_sqrt_mul_le_sqrt_div`: the pointwise bound `|t| / √s ≤ √(B / s)` for `t² ≤ B`
+  that turns this into a bound on the normalized terms.
+* `TauCeti.eventually_abs_inv_sqrt_mul_sub_finiteMean_lt`: the normalized deviations from the
+  running mean tend to `0` uniformly.
+* `TauCeti.sub_sq_nonneg_of_tendsto_finiteMean`: the limiting variance is nonnegative.
 -/
 
 public section
@@ -26,6 +36,29 @@ namespace TauCeti
 
 variable {x : ℕ → ℝ} {a b : ℝ}
 
+/-- A real number whose square is at most `B` is at most `√(B / s)` in absolute value after
+division by `√s`. For `s ≤ 0` the left side is `0`. -/
+theorem abs_inv_sqrt_mul_le_sqrt_div {s t B : ℝ} (h : t ^ 2 ≤ B) :
+    |(√s)⁻¹ * t| ≤ √(B / s) := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [Real.sqrt_eq_zero'.2 hs]
+  replace hs := hs.le
+  refine Real.abs_le_sqrt ?_
+  rw [mul_pow, inv_pow, Real.sq_sqrt hs, inv_mul_eq_div]
+  exact div_le_div_of_nonneg_right h hs
+
+/-- If the averages of the squares of a real sequence converge, then the running maxima of the
+squares are `o(n)`: `√(max_{i ≤ n} x i ^ 2 / n) → 0`. -/
+theorem tendsto_sqrt_partialSups_sq_div
+    (hb : Tendsto (fun n : ℕ ↦ finiteMean ℝ fun i : Fin n ↦ x i ^ 2) atTop (𝓝 b)) :
+    Tendsto (fun n : ℕ ↦ √(partialSups (fun i ↦ x i ^ 2) n / n)) atTop (𝓝 0) := by
+  have hterm : Tendsto (fun n : ℕ ↦ x n ^ 2 / n) atTop (𝓝 0) := by
+    have hb' : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, x i ^ 2) atTop (𝓝 b) := by
+      simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
+        Fin.sum_univ_eq_sum_range fun i ↦ x i ^ 2] using hb
+    simpa only [smul_eq_mul, inv_mul_eq_div] using tendsto_inv_smul_of_cesaro hb'
+  simpa only [Real.sqrt_zero] using hterm.partialSups_div.sqrt
+
 /-- If the averages of the squares of a real sequence converge, then the normalized deviations
 `(√n)⁻¹ (x i - mₙ)`, `i < n`, from the running mean `mₙ` tend to `0` uniformly in `i`. -/
 theorem eventually_abs_inv_sqrt_mul_sub_finiteMean_lt
@@ -33,23 +66,14 @@ theorem eventually_abs_inv_sqrt_mul_sub_finiteMean_lt
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ i : Fin n,
       |(√n)⁻¹ * (x i - finiteMean ℝ fun j : Fin n ↦ x j)| < ε := by
-  have hterm : Tendsto (fun n : ℕ ↦ x n ^ 2 / n) atTop (𝓝 0) := by
-    have hb' : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, x i ^ 2) atTop (𝓝 b) := by
-      simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
-        Fin.sum_univ_eq_sum_range fun i ↦ x i ^ 2] using hb
-    simpa only [smul_eq_mul, inv_mul_eq_div] using tendsto_inv_smul_of_cesaro hb'
-  have hlim := hterm.partialSups_div.sqrt.add (hb.div_atTop tendsto_natCast_atTop_atTop).sqrt
+  have hlim := (tendsto_sqrt_partialSups_sq_div hb).add
+    (hb.div_atTop tendsto_natCast_atTop_atTop).sqrt
   rw [Real.sqrt_zero, add_zero] at hlim
-  -- A term whose square is at most `B` is at most `√(B / n)` after normalization.
-  have hbound {t B : ℝ} (n : ℕ) (h : t ^ 2 ≤ B) : |(√n)⁻¹ * t| ≤ √(B / n) := by
-    refine Real.abs_le_sqrt ?_
-    rw [mul_pow, inv_pow, Real.sq_sqrt n.cast_nonneg, inv_mul_eq_div]
-    gcongr
   filter_upwards [hlim.eventually_lt_const hε] with n hn i
   rw [mul_sub]
   refine ((abs_sub _ _).trans (add_le_add ?_ ?_)).trans_lt hn
-  · exact hbound n (le_partialSups_of_le (fun j ↦ x j ^ 2) i.is_lt.le)
-  · exact hbound n (sq_finiteMean_le _)
+  · exact abs_inv_sqrt_mul_le_sqrt_div (le_partialSups_of_le (fun j ↦ x j ^ 2) i.is_lt.le)
+  · exact abs_inv_sqrt_mul_le_sqrt_div (sq_finiteMean_le _)
 
 /-- The limit of the averages of the squares is at least the square of the limit of the
 averages. -/

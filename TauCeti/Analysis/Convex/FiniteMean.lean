@@ -37,6 +37,10 @@ field of characteristic zero it equals `r / (r - 1)` times the mean of the squar
 of the mean. Its unbiasedness and strong consistency are proved in
 `TauCeti.Probability.Moments.Sample.Variance`.
 
+For real families, the square of the mean is at most the mean of the squares (Jensen's
+inequality), and `√n` times the deviation of the mean of `n` vectors from a point `c` is the sum
+of the deviations `(√n)⁻¹ (yᵢ - c)`, the form in which central limit theorems for means are stated.
+
 ## Main declarations
 
 * `TauCeti.finiteMean`: the mean of a finite family.
@@ -52,6 +56,8 @@ of the mean. Its unbiasedness and strong consistency are proved in
 * `TauCeti.sampleVariance_nonneg`: nonnegativity over an ordered field.
 * `TauCeti.card_sub_one_mul_sampleVariance`: the sum of the squared deviations from the mean.
 * `TauCeti.sampleVariance_eq_mul_finiteMean_sub`: `s² = r / (r - 1) (mean of x² - m²)`.
+* `TauCeti.sq_finiteMean_le`: `m² ≤` the mean of the squares, for a real family.
+* `TauCeti.sqrt_smul_finiteMean_sub_eq_sum`: `√n (m - c) = ∑ i, (√n)⁻¹ (yᵢ - c)` over `ℝ`.
 
 ## References
 

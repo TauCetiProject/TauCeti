@@ -46,8 +46,9 @@ conditional laws given the data.
   `TauCeti.bootstrapKernel_eq_empiricalMeasureOfFintype`: the index form, the image of the
   uniform law on `Fin m → Fin n` under `k ↦ x ∘ k`, which is the empirical measure of the `nᵐ`
   resamples `x ∘ k`.
-* `TauCeti.aemeasurable_bootstrapKernel`: every map of the resample is almost everywhere
-  measurable when `E` has measurable singletons.
+* `TauCeti.aemeasurable_bootstrapKernel`, `TauCeti.memLp_bootstrapKernel`: every map of the
+  resample is almost everywhere measurable, and every function of it is in every `Lᵖ` space, when
+  `E` has measurable singletons.
 * `TauCeti.isIndependentIdenticallyDistributed_eval_bootstrapKernel` and
   `TauCeti.integral_eval_bootstrapKernel`: the draws of the resample are i.i.d. with law the
   empirical measure of the sample, and the mean of a function of one draw is its sample average.
@@ -140,6 +141,19 @@ theorem aemeasurable_bootstrapKernel [MeasurableSingletonClass E] [MeasurableSpa
   · have : NeZero n := ⟨hn.ne'⟩
     rw [bootstrapKernel_eq_empiricalMeasureOfFintype]
     exact aemeasurable_empiricalMeasureOfFintype _ F
+
+/-- When `E` has measurable singletons, every function of the resample is in every `Lᵖ` space for
+the resampling law, which is carried by finitely many points. -/
+theorem memLp_bootstrapKernel [MeasurableSingletonClass E] {G : Type*} [NormedAddCommGroup G]
+    {n m : ℕ} (x : Fin n → E) (F : (Fin m → E) → G) (p : ℝ≥0∞) :
+    MemLp F p (bootstrapKernel n m x) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have : NeZero n := ⟨hn.ne'⟩
+  rw [bootstrapKernel_eq_empiricalMeasureOfFintype, empiricalMeasureOfFintype_toMeasure]
+  exact Finset.sum_induction _ (fun ν : Measure (Fin m → E) ↦ MemLp F p ν)
+    (fun _ _ ↦ MemLp.add_measure) memLp_measure_zero
+    fun k _ ↦ (memLp_dirac eNorm_lt_top).smul_measure (by simp [NeZero.ne n])
 
 /-- For a sample `x` of size `n ≠ 0`, the `m` draws of the resample are independent and identically
 distributed, with the empirical measure of `x` as their common law. -/

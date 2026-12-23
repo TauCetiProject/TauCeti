@@ -76,17 +76,6 @@ section Deterministic
 
 variable {x : ℕ → ℝ} {a b : ℝ}
 
-/-- Conditionally on the sample, the normalized centred draws are square integrable. -/
-private theorem memLp_inv_sqrt_mul_sub {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
-    MemLp (fun y : Fin n → ℝ ↦ (√n)⁻¹ * (y i - finiteMean ℝ x)) 2 (bootstrapKernel n n x) := by
-  have : NeZero n := ⟨i.pos.ne'⟩
-  have hf : MemLp (fun t : ℝ ↦ (√n)⁻¹ * (t - finiteMean ℝ x)) 2
-      (empiricalMeasureOfFintype x : Measure ℝ) := by
-    rw [memLp_two_iff_integrable_sq (by fun_prop),
-      empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]
-    exact integrable_empiricalFiniteMeasure _
-  exact ((isIndependentIdenticallyDistributed_eval_bootstrapKernel n x).hasLaw i).memLp_comp hf
-
 /-- Conditionally on the sample, the normalized draws centred at the sample mean have mean `0`. -/
 private theorem integral_inv_sqrt_mul_sub {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
     ∫ y, (√n)⁻¹ * (y i - finiteMean ℝ x) ∂(bootstrapKernel n n x) = 0 := by
@@ -130,7 +119,7 @@ theorem tendstoInDistribution_bootstrap_mean
   simp only [← smul_eq_mul, sqrt_smul_finiteMean_sub_eq_sum]
   simp only [smul_eq_mul]
   refine hZ.tendstoInDistribution_sum_of_lindeberg (fun n ↦ ?_)
-    (fun n i ↦ memLp_inv_sqrt_mul_sub _ i) (fun n i ↦ integral_inv_sqrt_mul_sub _ i) ?_ ?_
+    (fun n _ ↦ memLp_bootstrapKernel _ _ 2) (fun n i ↦ integral_inv_sqrt_mul_sub _ i) ?_ ?_
   · exact (isIndependentIdenticallyDistributed_eval_bootstrapKernel (n + 1) _).iIndepFun.comp
       (fun _ t ↦ (√(n + 1 : ℕ))⁻¹ * (t - finiteMean ℝ fun i : Fin (n + 1) ↦ x i))
       fun _ ↦ by fun_prop
