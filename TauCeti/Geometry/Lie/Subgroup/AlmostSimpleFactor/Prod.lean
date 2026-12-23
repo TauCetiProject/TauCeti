@@ -14,10 +14,10 @@ import TauCeti.Geometry.Lie.Subgroup.Immersed.Prod
 /-!
 # Almost-simple factors of a product of Lie groups
 
-Let `G` and `G'` be real Lie groups with semisimple Lie algebras. The simple ideals of the Lie
-algebra of `G × G'` are the ideals `𝔞 × 0` and `0 × 𝔟`, for simple ideals `𝔞` and `𝔟` of the two
-Lie algebras (`LieIdeal.isAtom_prod_iff`). So the almost-simple factors of `G × G'` are the
-subgroups `G_𝔞 × 1` and `1 × G'_𝔟`.
+Let `G` and `G'` be real Lie groups, at least one of whose Lie algebras has trivial centre, for
+instance is semisimple. The simple ideals of the Lie algebra of `G × G'` are the ideals `𝔞 × 0` and
+`0 × 𝔟`, for simple ideals `𝔞` and `𝔟` of the two Lie algebras (`LieIdeal.isAtom_prod_iff`). So the
+almost-simple factors of `G × G'` are the subgroups `G_𝔞 × 1` and `1 × G'_𝔟`.
 
 ## Main results
 
@@ -47,11 +47,12 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   [SecondCountableTopology G']
 
 variable (I G I' G') in
-/-- **The almost-simple factors of a product** of Lie groups with semisimple Lie algebras are the
-subgroups `G_𝔞 × 1` and `1 × G'_𝔟`, for the almost-simple factors `G_𝔞` of `G` and `G'_𝔟` of
-`G'`. -/
-theorem range_almostSimpleFactor_prod [IsSemisimple ℝ (LeftInvariantDerivation I G)]
-    [IsSemisimple ℝ (LeftInvariantDerivation I' G')] :
+/-- **The almost-simple factors of a product** of Lie groups, one of whose Lie algebras has trivial
+centre, for instance is semisimple, are the subgroups `G_𝔞 × 1` and `1 × G'_𝔟`, for the
+almost-simple factors `G_𝔞` of `G` and `G'_𝔟` of `G'`. -/
+theorem range_almostSimpleFactor_prod
+    (hcenter : center ℝ (LeftInvariantDerivation I G) = ⊥ ∨
+      center ℝ (LeftInvariantDerivation I' G') = ⊥) :
     Set.range (almostSimpleFactor (I := I.prod I') (G := G × G')) =
       Set.range (fun 𝔞 : {𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom 𝔞} ↦
         (almostSimpleFactor 𝔞).prod (⊥ : Subgroup G')) ∪
@@ -68,8 +69,8 @@ theorem range_almostSimpleFactor_prod [IsSemisimple ℝ (LeftInvariantDerivation
     obtain ⟨𝔡, rfl⟩ : ∃ 𝔡, LieIdeal.comap e.toLieHom 𝔡 = 𝔠 :=
       ⟨_, (LieIdeal.orderIsoMapComap_symm_apply e _).symm.trans
         ((LieIdeal.orderIsoMapComap e).symm_apply_apply 𝔠)⟩
-    rcases (LieIdeal.isAtom_prod_iff (center_eq_bot ℝ _) (center_eq_bot ℝ _)).mp
-      ((hatom 𝔡).mp h𝔠) with ⟨𝔞, h𝔞, rfl⟩ | ⟨𝔟, h𝔟, rfl⟩
+    rcases (LieIdeal.isAtom_prod_iff hcenter).mp ((hatom 𝔡).mp h𝔠) with
+      ⟨𝔞, h𝔞, rfl⟩ | ⟨𝔟, h𝔟, rfl⟩
     · refine .inl ⟨⟨𝔞, h𝔞⟩, ?_⟩
       simp only [almostSimpleFactor_def]
       rw [LieSubalgebra.integralLeafSubgroup_prod_bot I' G', map_lieMap_inl_eq_comap_prodLieEquiv]

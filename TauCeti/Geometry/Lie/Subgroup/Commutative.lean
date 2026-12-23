@@ -125,28 +125,14 @@ theorem mem_centralizer_iff_forall_Ad_apply_eq_self {K : Subgroup G}
       ∀ X ∈ lieSubalgebraOfSubgroup (I := I) K, Ad (I := I) g X = X := by
   refine ⟨fun hg _ hX => Ad_apply_eq_self_of_mem_centralizer hg hX, ?_⟩
   intro h
-  obtain ⟨d⟩ := nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed (I := I) hK
-  let _ : ChartedSpace (lieSubalgebraOfSubgroup (I := I) K).toSubmodule K := d.chartedSpace
-  let _ : LieGroup 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) ∞ K := d.lieGroup
-  let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation
-      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  let _ : PreconnectedSpace K := isPreconnected_iff_preconnectedSpace.mp hconn
-  have hle : MonoidHom.range d.subtypeVal.toMonoidHom ≤ Subgroup.centralizer ({g} : Set G) := by
-    apply (d.subtypeVal.range_le_iff_forall_lieExp_mem _).mpr
-    intro X
+  have hle : K ≤ Subgroup.centralizer ({g} : Set G) := by
+    refine (le_iff_forall_lieExp_mem (I := I) hK hconn).mpr fun X hX ↦ ?_
     rw [Subgroup.mem_centralizer_singleton_iff]
-    have hX : lieMap d.subtypeVal X ∈ lieSubalgebraOfSubgroup (I := I) K := by
-      simpa only [d.lieMapSubtypeVal_apply] using
-        d.lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup X
-    have hconj := conj_lieExp (I := I) g (lieMap d.subtypeVal X)
-    rw [h _ hX] at hconj
+    have hconj := conj_lieExp (I := I) g X
+    rw [h X hX] at hconj
     exact (mul_inv_eq_iff_eq_mul.mp hconj).symm
   rw [Subgroup.mem_centralizer_iff]
-  intro k hk
-  have hk' := hle ⟨(⟨k, hk⟩ : K), d.subtypeVal_apply _⟩
-  exact Subgroup.mem_centralizer_singleton_iff.mp hk'
+  exact fun k hk ↦ Subgroup.mem_centralizer_singleton_iff.mp (hle hk)
 
 /-- **Conjugation by an element whose adjoint action preserves `Lie(K)` preserves `K`**: for a
 closed preconnected subgroup `K`, if `Ad a` maps `Lie(K)` into itself then `a * k * a⁻¹ ∈ K`
@@ -156,17 +142,11 @@ theorem mul_mul_inv_mem_of_forall_Ad_mem {K : Subgroup G}
     (ha : ∀ X ∈ lieSubalgebraOfSubgroup (I := I) K,
       Ad (I := I) a X ∈ lieSubalgebraOfSubgroup (I := I) K) {k : G} (hk : k ∈ K) :
     a * k * a⁻¹ ∈ K := by
-  obtain ⟨d⟩ := nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed (I := I) hK
-  let _ : ChartedSpace (lieSubalgebraOfSubgroup (I := I) K).toSubmodule K := d.chartedSpace
-  let _ : LieGroup 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) ∞ K := d.lieGroup
-  let _ : PreconnectedSpace K := isPreconnected_iff_preconnectedSpace.mp hconn
-  have hle : MonoidHom.range d.subtypeVal.toMonoidHom ≤ K.comap (MulAut.conj a).toMonoidHom := by
-    refine (d.subtypeVal.range_le_iff_forall_lieExp_mem _).mpr fun X ↦ ?_
+  have hle : K ≤ K.comap (MulAut.conj a).toMonoidHom := by
+    refine (le_iff_forall_lieExp_mem (I := I) hK hconn).mpr fun X hX ↦ ?_
     rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, conj_lieExp]
-    refine lieExp_mem_of_mem_lieSubalgebraOfSubgroup hK (ha _ ?_)
-    simpa only [d.lieMapSubtypeVal_apply] using
-      d.lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup X
-  exact hle ⟨(⟨k, hk⟩ : K), d.subtypeVal_apply _⟩
+    exact lieExp_mem_of_mem_lieSubalgebraOfSubgroup hK (ha X hX)
+  exact hle hk
 
 /-- If `Ad g` maps `Lie(K)` into itself, then so does `Ad g⁻¹`: `Ad g` restricts to an
 injective, hence surjective, endomorphism of the finite-dimensional space `Lie(K)`. -/

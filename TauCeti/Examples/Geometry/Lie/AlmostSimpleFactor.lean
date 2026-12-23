@@ -56,9 +56,10 @@ theorem range_almostSimpleFactor_specialLinearGroup_two_prod_self :
     Set.range (almostSimpleFactor (I := (I2).prod I2) (G := SL2 × SL2)) =
       {(Subgroup.connectedComponentOfOne SL2).prod ⊥,
         (⊥ : Subgroup SL2).prod (Subgroup.connectedComponentOfOne SL2)} := by
-  rw [range_almostSimpleFactor_prod, Set.range_comp' (Subgroup.prod · ⊥),
-    Set.range_comp' (Subgroup.prod ⊥), range_almostSimpleFactor_specialLinearGroup_two,
-    Set.image_singleton, Set.image_singleton, Set.singleton_union]
+  rw [range_almostSimpleFactor_prod _ _ _ _ (.inl (center_eq_bot ℝ _)),
+    Set.range_comp' (Subgroup.prod · ⊥), Set.range_comp' (Subgroup.prod ⊥),
+    range_almostSimpleFactor_specialLinearGroup_two, Set.image_singleton, Set.image_singleton,
+    Set.singleton_union]
 
 /-- `SL₂(ℝ) × SL₂(ℝ)` has exactly two almost-simple factors. -/
 theorem ncard_range_almostSimpleFactor_specialLinearGroup_two_prod_self :

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Existence
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.LieAlgebra
+public import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Geometry.Lie.Subgroup.Image
 
 /-!
 # The subalgebra–immersed-subgroup correspondence as an order isomorphism
@@ -61,6 +63,8 @@ leaf subgroup of the Lie algebra of `Q` is the largest connected immersed subgro
   `LieSubalgebra.isGreatest_integralLeafSubgroup_inf`: the largest connected immersed subgroup
   inside a subgroup, the fixed points of the coinsertion, and the meet of two connected immersed
   subgroups.
+* `TauCeti.Lie.ambientConnectedComponentOfOne_eq_integralLeafSubgroup`: for a closed subgroup, the
+  largest connected immersed subgroup inside it is its identity component.
 
 ## References
 
@@ -276,6 +280,23 @@ theorem integralLeafSubgroup_lieSubalgebraOfSubgroup_eq_iff {Q : Subgroup G} :
       IsImmersedLieSubgroup (I := I) Q :=
   ⟨fun h ↦ h ▸ LieSubalgebra.isImmersedLieSubgroup_integralLeafSubgroup _,
     IsImmersedLieSubgroup.integralLeafSubgroup_lieSubalgebraOfSubgroup⟩
+
+/-- **The identity component of a closed subgroup** is the connected immersed subgroup with the same
+Lie algebra. -/
+theorem ambientConnectedComponentOfOne_eq_integralLeafSubgroup [IsTopologicalGroup G]
+    {Q : Subgroup G} (hQ : IsClosed (Q : Set G)) :
+    Q.ambientConnectedComponentOfOne =
+      (lieSubalgebraOfSubgroup (I := I) Q).integralLeafSubgroup (I := I) := by
+  refine le_antisymm ?_ ?_
+  · refine (le_iff_forall_lieExp_mem (I := I) (Q.isClosed_ambientConnectedComponentOfOne hQ)
+      Q.isPreconnected_ambientConnectedComponentOfOne).mpr fun X hX ↦ ?_
+    exact LieSubalgebra.lieExp_mem_integralLeafSubgroup
+      (lieSubalgebraOfSubgroup_mono Q.ambientConnectedComponentOfOne_le hX)
+  · have : ConnectedSpace ((lieSubalgebraOfSubgroup (I := I) Q).integralLeafSubgroup (I := I)) :=
+      isConnected_iff_connectedSpace.mp
+        (LieSubalgebra.isPathConnected_integralLeafSubgroup _).isConnected
+    exact Subgroup.le_ambientConnectedComponentOfOne
+      (gc_integralLeafSubgroup_lieSubalgebraOfSubgroup.l_u_le Q)
 
 end TauCeti.Lie
 

@@ -22,7 +22,7 @@ For Lie algebras `L` and `L'`, this file records some facts about the ideals of 
   then a simple ideal `I` of `L` gives the simple ideal `f⁻¹(I) ⊓ ker g` of `M`.
 * `LieIdeal.isAtom_comap_fst_inf_ker_snd`, `LieIdeal.isAtom_comap_snd_inf_ker_fst`: a simple
   ideal `I` of `L` gives the simple ideal `I × 0` of `L × L'`, and likewise `0 × I'`.
-* `LieIdeal.isAtom_prod_iff`: if `L` and `L'` have trivial centre, for instance if they are
+* `LieIdeal.isAtom_prod_iff`: if `L` or `L'` has trivial centre, for instance if one of them is
   semisimple, these are all the simple ideals of `L × L'`.
 * `LieAlgebra.IsSemisimple.instProd`: a product of two semisimple Lie algebras is semisimple.
 * `LieIdeal.comap_fst_inf_comap_snd_le_iff`: the product ideal `I × I'` lies in an ideal `X` of
@@ -125,10 +125,10 @@ private theorem exists_isAtom_comap_inf_ker_eq {f : M →ₗ⁅R⁆ L} {g : M �
     rw [hK.2 _ hlt, LieSubmodule.mem_bot] at hsx
     rw [← hfs x, hsx, map_zero]
 
-/-- The simple ideals of a product of two Lie algebras with trivial centre, for instance of two
-semisimple Lie algebras, are the ideals `I × 0` and `0 × I'`, for simple ideals `I` of `L` and `I'`
+/-- The simple ideals of a product of two Lie algebras, one of which has trivial centre, for
+instance is semisimple, are the ideals `I × 0` and `0 × I'`, for simple ideals `I` of `L` and `I'`
 of `L'`. -/
-theorem isAtom_prod_iff (hL : LieAlgebra.center R L = ⊥) (hL' : LieAlgebra.center R L' = ⊥)
+theorem isAtom_prod_iff (hcenter : LieAlgebra.center R L = ⊥ ∨ LieAlgebra.center R L' = ⊥)
     {K : LieIdeal R (L × L')} :
     IsAtom K ↔
       (∃ I : LieIdeal R L, IsAtom I ∧ I.comap (LieHom.fst R L L') ⊓ (LieHom.snd R L L').ker = K) ∨
@@ -141,23 +141,23 @@ theorem isAtom_prod_iff (hL : LieAlgebra.center R L = ⊥) (hL' : LieAlgebra.cen
     by_cases h' : K ≤ (LieHom.fst R L L').ker
     · exact .inr <| exists_isAtom_comap_inf_ker_eq (s := LieHom.inr R L L') (fun _ ↦ rfl)
         (fun _ ↦ rfl) (fun _ h₁ h₂ ↦ Prod.ext h₂ h₁) hK h'
-    -- Otherwise `K` meets both factors in zero, so it brackets to zero with them and is central.
-    refine absurd ((LieSubmodule.eq_bot_iff K).mpr fun p hp ↦ ?_) hK.1
+    -- Otherwise `K` meets both factors in zero, so it brackets to zero with them. Then its
+    -- components are central, so one of them vanishes and `K` lies in a factor after all.
     have hd := (hK.not_le_iff_disjoint.mp h).le_bot
     have hd' := (hK.not_le_iff_disjoint.mp h').le_bot
-    have h₁ : p.1 ∈ LieAlgebra.center R L := by
+    have h₁ {p : L × L'} (hp : p ∈ K) : p.1 ∈ LieAlgebra.center R L := by
       refine (LieModule.mem_maxTrivSubmodule _ _ _ _).mpr fun x ↦ ?_
       have := hd ((LieSubmodule.mem_inf ..).mpr
         ⟨lie_mem_right R _ K (x, 0) p hp, LieHom.mem_ker.mpr (by simp)⟩)
       simpa using congrArg Prod.fst ((LieSubmodule.mem_bot _).mp this)
-    have h₂ : p.2 ∈ LieAlgebra.center R L' := by
+    have h₂ {p : L × L'} (hp : p ∈ K) : p.2 ∈ LieAlgebra.center R L' := by
       refine (LieModule.mem_maxTrivSubmodule _ _ _ _).mpr fun x ↦ ?_
       have := hd' ((LieSubmodule.mem_inf ..).mpr
         ⟨lie_mem_right R _ K (0, x) p hp, LieHom.mem_ker.mpr (by simp)⟩)
       simpa using congrArg Prod.snd ((LieSubmodule.mem_bot _).mp this)
-    rw [hL, LieSubmodule.mem_bot] at h₁
-    rw [hL', LieSubmodule.mem_bot] at h₂
-    exact Prod.ext h₁ h₂
+    rcases hcenter with hL | hL'
+    · exact absurd (fun p hp ↦ LieHom.mem_ker.mpr ((LieSubmodule.mem_bot _).mp (hL ▸ h₁ hp))) h'
+    · exact absurd (fun p hp ↦ LieHom.mem_ker.mpr ((LieSubmodule.mem_bot _).mp (hL' ▸ h₂ hp))) h
   · rintro (⟨I, hI, rfl⟩ | ⟨I', hI', rfl⟩)
     · exact isAtom_comap_fst_inf_ker_snd hI
     · exact isAtom_comap_snd_inf_ker_fst hI'
@@ -261,7 +261,7 @@ instance IsSemisimple.instProd [IsSemisimple R L] [IsSemisimple R L'] :
     exact top_le_iff.mp (le_trans (fun p _ ↦ by simp [LieSubmodule.mem_inf]) h)
   sSupIndep_isAtom := by
     have hatom {K : LieIdeal R (L × L')} (hK : IsAtom K) :=
-      (isAtom_prod_iff (center_eq_bot R L) (center_eq_bot R L')).mp hK
+      (isAtom_prod_iff (.inl (center_eq_bot R L))).mp hK
     intro K hK
     rcases hatom hK with ⟨I, hI, rfl⟩ | ⟨I, hI, rfl⟩
     · exact disjoint_comap_inf_ker_sSup (fun _ h₁ h₂ ↦ Prod.ext h₁ h₂)
@@ -269,7 +269,7 @@ instance IsSemisimple.instProd [IsSemisimple R L] [IsSemisimple R L'] :
     · exact disjoint_comap_inf_ker_sSup (fun _ h₁ h₂ ↦ Prod.ext h₂ h₁)
         (fun J hJ ↦ (hatom hJ).symm.imp_right fun ⟨_, _, h⟩ ↦ h ▸ inf_le_right) hI
   non_abelian_of_isAtom K hK := by
-    rcases (isAtom_prod_iff (center_eq_bot R L) (center_eq_bot R L')).mp hK with
+    rcases (isAtom_prod_iff (.inl (center_eq_bot R L))).mp hK with
       ⟨I, hI, rfl⟩ | ⟨I, hI, rfl⟩
     · exact not_isLieAbelian_comap_inf_ker (s := LieHom.inl R L L') (fun _ ↦ rfl) (fun _ ↦ rfl)
         (non_abelian_of_isAtom I hI)

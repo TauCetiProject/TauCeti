@@ -30,8 +30,10 @@ Distinct factors commute, and together they generate the identity component of `
 `G` each factor is normal, and multiplication is a surjective homomorphism `∏ G_𝔞 → G`. Its kernel
 is discrete and central, so it is a covering map. The kernel is finite if `G` has finite centre.
 
-The connected Lie subgroup of a Lie subalgebra is `LieSubalgebra.integralLeafSubgroup`, which is
-available for second-countable groups; a connected Lie group is second countable.
+The connected Lie subgroup of a Lie subalgebra is `LieSubalgebra.integralLeafSubgroup`. It is
+defined for every `G`; second countability of `G` is used to show that it is an immersed Lie
+subgroup with the given Lie algebra. A connected Lie group is second countable, so normality of the
+factors, generation of a connected `G` and the characterization of its factors do not assume it.
 
 ## Main definitions
 
@@ -146,8 +148,8 @@ variable (I G) in
 theorem almostSimpleFactor_injective :
     Function.Injective (almostSimpleFactor (I := I) (G := G)) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  exact fun 𝔞 𝔟 h ↦ Subtype.ext <| LieSubmodule.toSubmodule_injective <|
-    congrArg LieSubalgebra.toSubmodule (LieSubalgebra.integralLeafSubgroup_injective h)
+  exact fun 𝔞 𝔟 h ↦ Subtype.ext <|
+    LieIdeal.toLieSubalgebra_inj.mp (LieSubalgebra.integralLeafSubgroup_injective h)
 
 /-- Two simple ideals have the same almost-simple factor exactly when they are equal. -/
 @[simp]
@@ -163,9 +165,8 @@ theorem almostSimpleFactor_ne_bot
     almostSimpleFactor 𝔞 ≠ ⊥ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   rw [almostSimpleFactor_def, ← LieSubalgebra.integralLeafSubgroup_bot I G, Ne,
-    LieSubalgebra.integralLeafSubgroup_inj]
-  exact fun h ↦ 𝔞.property.1 <| LieSubmodule.toSubmodule_injective <|
-    congrArg LieSubalgebra.toSubmodule h
+    LieSubalgebra.integralLeafSubgroup_inj, LieIdeal.toLieSubalgebra_eq_bot_iff]
+  exact 𝔞.property.1
 
 /-! ### Commuting factors -/
 
@@ -331,8 +332,9 @@ theorem ker_almostSimpleFactorProdHom_le_center :
 variable [PreconnectedSpace G] [IsSemisimple ℝ (LeftInvariantDerivation I G)]
 
 variable (I G) in
-/-- **A connected Lie group with semisimple Lie algebra is the product of its almost-simple
-factors.** -/
+/-- For a connected Lie group with semisimple Lie algebra, the multiplication homomorphism from the
+product of the almost-simple factors is surjective: every element is a product of elements of the
+factors. -/
 theorem surjective_almostSimpleFactorProdHom :
     Function.Surjective (almostSimpleFactorProdHom I G) := by
   rw [← MonoidHom.range_eq_top, range_almostSimpleFactorProdHom, iSup_almostSimpleFactor_eq_top]
@@ -344,7 +346,7 @@ theorem mem_center_of_mem_ker_almostSimpleFactorProdHom
     (hx : x ∈ (almostSimpleFactorProdHom I G).ker)
     (𝔞 : {𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom 𝔞}) :
     (x 𝔞 : G) ∈ Subgroup.center G :=
-  MonoidHom.apply_mem_center_of_mem_ker_noncommPiCoprod (fun _ ↦ Subtype.val_injective)
+  MonoidHom.apply_mem_center_of_mem_ker_noncommPiCoprod
     (by simpa only [Subgroup.range_subtype] using iSup_almostSimpleFactor_eq_top I G) hx 𝔞
 
 variable (I G) in
