@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Lifetime
 
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
@@ -393,10 +393,10 @@ theorem age_lt_age_of_daughter_eq (hi : 0 < i) (hij : i < j) (hj : age w j < ⊤
     exact_mod_cast hlt
 
 /-- When every time of positive loss has finitely many predecessors, a sum over the used labels of
-a test of the age and the initial size of each daughter is the corresponding sum over the times of
-positive loss. -/
-theorem tsum_daughter_eq_tsum_loss (hw : ∀ s, 0 < loss w s → (precede w s).Finite)
-    (f : ℝ≥0 → ℝ≥0 → ℝ≥0∞) :
+a test of the age and the initial size of each daughter, with values in any topological additive
+commutative monoid, is the corresponding sum over the times of positive loss. -/
+theorem tsum_daughter_eq_tsum_loss {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    (hw : ∀ s, 0 < loss w s → (precede w s).Finite) (f : ℝ≥0 → ℝ≥0 → M) :
     ∑' j, (if age w j < ⊤ then f (age w j).toNNReal (daughter w j) else 0) =
       ∑' s, if 0 < loss w s then f s (loss w s) else 0 := by
   calc ∑' j, (if age w j < ⊤ then f (age w j).toNNReal (daughter w j) else 0)
