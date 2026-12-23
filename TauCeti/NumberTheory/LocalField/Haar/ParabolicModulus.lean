@@ -165,8 +165,8 @@ variable [Monoid A]
 variable (F b) in
 /-- **The modulus character of a standard parabolic subgroup `P` of `GL m F` with coefficients**,
 for `F` a nonarchimedean local field with residue field of order `q`: for a unit `u` of `A`, it
-sends `p` to `u ^ k` if conjugation by `p` scales Haar measure on the unipotent radical by `q ^ k`. For
-`u = q` it is `δ_P`, and for a square root `u` of `q` it is `δ_P^{1/2}`. -/
+sends `p` to `u ^ k` if conjugation by `p` scales Haar measure on the unipotent radical by `q ^ k`.
+For `u = q` it is `δ_P`, and for a square root `u` of `q` it is `δ_P^{1/2}`. -/
 noncomputable def blockModulusChar (u : Aˣ) : blockTriangularGroup F b →* Aˣ :=
   Subgroup.modulusChar (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
     (one_lt_natCard_residueField (K := F) (R := ℕ))
