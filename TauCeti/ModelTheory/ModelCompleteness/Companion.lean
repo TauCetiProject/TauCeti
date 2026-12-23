@@ -37,10 +37,10 @@ structure IsModelCompanion (S T : L.Theory) : Prop where
   /-- Embeddings between models of the companion are elementary. -/
   isModelComplete : S.IsModelComplete
   /-- Every model of the original theory embeds into a model of the companion. -/
-  intoCompanion (M : ModelType.{u, v, max u v} T) :
+  exists_embedding_companion (M : ModelType.{u, v, max u v} T) :
     ∃ N : ModelType.{u, v, max u v} S, Nonempty (M ↪[L] N)
   /-- Every model of the companion embeds into a model of the original theory. -/
-  intoOriginal (M : ModelType.{u, v, max u v} S) :
+  exists_embedding_original (M : ModelType.{u, v, max u v} S) :
     ∃ N : ModelType.{u, v, max u v} T, Nonempty (M ↪[L] N)
 
 namespace IsModelCompanion
@@ -51,8 +51,8 @@ variable {S T U : L.Theory}
 private theorem exists_embedding (hS : S.IsModelCompanion T) (hU : U.IsModelCompanion T)
     (M : ModelType.{u, v, max u v} S) :
     ∃ N : ModelType.{u, v, max u v} U, Nonempty (M ↪[L] N) := by
-  obtain ⟨A, ⟨f⟩⟩ := hS.intoOriginal M
-  obtain ⟨N, ⟨g⟩⟩ := hU.intoCompanion A
+  obtain ⟨A, ⟨f⟩⟩ := hS.exists_embedding_original M
+  obtain ⟨N, ⟨g⟩⟩ := hU.exists_embedding_companion A
   exact ⟨N, ⟨g.comp f⟩⟩
 
 /-- Each axiom of a model companion holds in every model of any other companion. -/
