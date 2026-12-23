@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Riccardo Brasca
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 public import TauCeti.Topology.MetricSpace.Curve
 public import TauCeti.Topology.MetricSpace.Length
 import Mathlib.Analysis.Normed.Module.Ray

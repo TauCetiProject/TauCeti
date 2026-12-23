@@ -61,6 +61,8 @@ products of the frame with its image under `γ`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
   block is invertible, and `middleGram N` is invertible for a unit `N`.
 * `TauCeti.det_middleGram`: the determinant of `middleGram N` is `-N`.
+* `TauCeti.isHermitian_splitGram_middleGram_one`: the split form with middle Gram matrix
+  `diag(1_κ, -1)` is hermitian.
 * `TauCeti.splitGram_middleGram_one_mul_self`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is an involution.
 * `TauCeti.conjTranspose_splitGram_middleGram_one`,
@@ -305,12 +307,17 @@ theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : 
   ext (a | (k | u) | a) (b | (l | v) | b) <;>
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- The split form with middle Gram matrix `diag(1_κ, -1)` is hermitian. -/
+theorem isHermitian_splitGram_middleGram_one {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
+    {κ : Type*} [DecidableEq κ] : (splitGram ϱ (middleGram (κ := κ) (1 : R))).IsHermitian :=
+  isHermitian_hyperbolicGram (isHermitian_middleGram (star_one R))
+
 /-- The split form with middle Gram matrix `diag(1_κ, -1)` is its own conjugate transpose. -/
 @[simp]
 theorem conjTranspose_splitGram_middleGram_one {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
     {κ : Type*} [DecidableEq κ] :
     (splitGram ϱ (middleGram (κ := κ) (1 : R)))ᴴ = splitGram ϱ (middleGram (κ := κ) (1 : R)) :=
-  (isHermitian_hyperbolicGram (isHermitian_middleGram (star_one R))).eq
+  isHermitian_splitGram_middleGram_one.eq
 
 /-- For the split form `J` with middle Gram matrix `diag(1_κ, -1)`, `J (1 - J) = -(1 - J)`: the
 columns of `1 - J` lie in the `-1` eigenspace of `J`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Killing
 public import TauCeti.Algebra.Lie.Subalgebra.Fixed.Basic
+import Mathlib.Algebra.Lie.AdjointAction.Derivation
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Eigenspace.Separation
@@ -44,6 +45,8 @@ self-adjoint.
   transport along intertwining Lie equivalences.
 * `LieEquiv.eq_refl_of_cartanP_eq_bot`: an involutive automorphism with zero `-1`-eigenspace
   is the identity.
+* `LieEquiv.mem_cartanP_of_lie_apply_eq_neg`: when the centre of `L` is trivial, `Z ∈ 𝔭`
+  as soon as `ad Z` anticommutes with an involution `θ`.
 * `LieEquiv.isCompl_fixedSubalgebra_cartanP`: `L = 𝔨 ⊕ 𝔭` for an involution when `2` is a unit.
 * `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`: the bracket
   relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
@@ -146,6 +149,17 @@ theorem eq_refl_of_cartanP_eq_bot (hθ : Function.Involutive θ) (h : θ.cartanP
   have hx : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ x
   rw [h, Submodule.mem_bot, sub_eq_zero] at hx
   exact hx.symm
+
+/-- If `ad Z` anticommutes with an involution `θ` of a Lie algebra with trivial centre, then
+`Z ∈ 𝔭`, that is `θ Z = -Z`. -/
+theorem mem_cartanP_of_lie_apply_eq_neg (hL : center R L = ⊥) (hθ : Function.Involutive θ) {Z : L}
+    (h : ∀ x, ⁅Z, θ x⁆ = -θ ⁅Z, x⁆) : Z ∈ θ.cartanP := by
+  rw [mem_cartanP, ← sub_eq_zero, sub_neg_eq_add]
+  -- `ad (θ Z) = θ (ad Z) θ = -ad Z`, and `ad` is injective.
+  refine LieDerivation.injective_ad_of_center_eq_bot hL (LieDerivation.ext fun x ↦ ?_)
+  have hx : ⁅θ Z, x⁆ = θ ⁅Z, θ x⁆ := by rw [map_lie, hθ]
+  have h0 : ⁅θ Z + Z, x⁆ = 0 := by rw [add_lie, hx, h, map_neg, hθ, neg_add_cancel]
+  simpa using h0
 
 variable (θ) in
 /-- For an involution of a Lie algebra over a ring in which `2` is a unit, the fixed subalgebra
