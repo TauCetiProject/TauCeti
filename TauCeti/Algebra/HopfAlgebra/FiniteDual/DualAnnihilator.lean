@@ -126,6 +126,15 @@ theorem dualAnnihilatorSubalgebraEquivOfSurjective_symm_apply_ofConv (f : C →�
   rw [← dualAnnihilatorSubalgebraEquivOfSurjective_apply_ofConv f hf hI,
     AlgEquiv.apply_symm_apply]
 
+/-- The annihilator of the kernel `I` of a surjective coalgebra homomorphism `f : C → D` onto a
+finite free module has the rank of `D`. -/
+theorem finrank_dualAnnihilatorSubalgebra_of_surjective [Module.Free R D] [Module.Finite R D]
+    (f : C →ₗc[R] D) (hf : Function.Surjective f) (hI : LinearMap.ker (f : C →ₗ[R] D) = I) :
+    Module.finrank R I.dualAnnihilatorSubalgebra = Module.finrank R D := by
+  nontriviality R
+  rw [← (dualAnnihilatorSubalgebraEquivOfSurjective f hf hI).toLinearEquiv.finrank_eq,
+    (WithConv.linearEquiv R _).finrank_eq, Module.finrank_linearMap_self]
+
 end Submodule
 
 namespace Ideal
@@ -140,7 +149,7 @@ noncomputable def dualQuotEquivDualAnnihilatorSubalgebra :
   Submodule.dualAnnihilatorSubalgebraEquivOfSurjective
     (Bialgebra.Quotient.mkBialgHom (R := R) I).toCoalgHom
     (Bialgebra.Quotient.mkBialgHom_surjective (R := R) I)
-    (by ext x; simp [Ideal.Quotient.eq_zero_iff_mem])
+    (Bialgebra.Quotient.ker_mkBialgHom_toLinearMap I)
 
 /-- `dualQuotEquivDualAnnihilatorSubalgebra` is composition with the projection `H → H ⧸ I`. -/
 @[simp]
@@ -163,10 +172,11 @@ theorem dualQuotEquivDualAnnihilatorSubalgebra_symm_apply_ofConv_mk
 quotient. -/
 theorem finrank_dualAnnihilatorSubalgebra [Module.Free R (H ⧸ I)] [Module.Finite R (H ⧸ I)] :
     Module.finrank R (I.restrictScalars R).dualAnnihilatorSubalgebra =
-      Module.finrank R (H ⧸ I) := by
-  nontriviality R
-  rw [← (I.dualQuotEquivDualAnnihilatorSubalgebra R).toLinearEquiv.finrank_eq,
-    (WithConv.linearEquiv R _).finrank_eq, Module.finrank_linearMap_self]
+      Module.finrank R (H ⧸ I) :=
+  Submodule.finrank_dualAnnihilatorSubalgebra_of_surjective
+    (Bialgebra.Quotient.mkBialgHom (R := R) I).toCoalgHom
+    (Bialgebra.Quotient.mkBialgHom_surjective (R := R) I)
+    (Bialgebra.Quotient.ker_mkBialgHom_toLinearMap I)
 
 variable {I}
 

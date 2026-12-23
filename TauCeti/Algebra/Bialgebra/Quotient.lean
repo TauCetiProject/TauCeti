@@ -67,6 +67,12 @@ theorem mkBialgHom_surjective : Function.Surjective (mkBialgHom (R := R) J) := b
   obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective q
   exact ⟨h, mkBialgHom_apply (R := R) J h⟩
 
+/-- The kernel of the linear map underlying the quotient bialgebra morphism by `J` is `J`. -/
+theorem ker_mkBialgHom_toLinearMap :
+    LinearMap.ker ((mkBialgHom (R := R) J).toCoalgHom : H →ₗ[R] H ⧸ J) = J.restrictScalars R := by
+  ext x
+  simp [Ideal.Quotient.eq_zero_iff_mem]
+
 /-- The ring homomorphism underlying the quotient bialgebra morphism is surjective. -/
 instance instRingHomSurjectiveMkBialgHom :
     RingHomSurjective (mkBialgHom (R := R) J : H →+* H ⧸ J) :=
