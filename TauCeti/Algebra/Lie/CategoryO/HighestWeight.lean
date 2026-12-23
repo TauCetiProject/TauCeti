@@ -146,8 +146,8 @@ private theorem exists_isHighestWeightVector_mem_of_ncard_eq {V : Submodule K M}
   intro χ w hwV hwN hw0 hw hn
   by_cases hpos : ∀ i ∈ posRoots (IsKilling.rootSystem H) b,
       ∀ x ∈ rootSpace H ((i : Weight K H L) : H → K), ⁅x, w⁆ = 0
-  · obtain ⟨lam, hlam⟩ := exists_dual_forall_lie_eq_smul hw0 hw
-    exact ⟨lam, w, hwN, isHighestWeightVector_of_forall_rootSpace hw0 hlam hpos⟩
+  · obtain ⟨lam, rfl⟩ := exists_dual_eq_of_forall_lie_eq_smul (𝔞 := H.toSubmodule) hw0 hw
+    exact ⟨lam, w, hwN, isHighestWeightVector_of_forall_rootSpace hw0 hw hpos⟩
   push Not at hpos
   obtain ⟨i, hi, x, hx, hxw⟩ := hpos
   set α := (IsKilling.rootSystem H).root i

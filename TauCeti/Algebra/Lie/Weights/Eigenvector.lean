@@ -71,8 +71,8 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
   family by a coreflection carries simultaneous eigenspaces to those of the reflected eigenvalues.
 * `TauCeti.mem_genWeightSpace_of_forall_lie_eq_smul`: a simultaneous eigenvector of `H` lies in the
   generalized weight space of its eigenvalue, at nilpotency index one.
-* `TauCeti.exists_dual_forall_lie_eq_smul`: the eigenvalue of a nonzero simultaneous eigenvector,
-  over a domain acting on a torsion-free module, is linear.
+* `TauCeti.exists_dual_eq_of_forall_lie_eq_smul`: the eigenvalue of a nonzero simultaneous
+  eigenvector of a submodule of `L`, over a domain acting on a torsion-free module, is linear.
 * `TauCeti.finite_setOf_exists_mem_lie_eq_smul`: over a field, only finitely many eigenvalues occur
   among the simultaneous eigenvectors in a finite-dimensional subspace.
 * `TauCeti.lie_mem_weightSpace_of_mem_weightSpace`: if `H` acts on `f` by `psi` under the adjoint
@@ -261,21 +261,22 @@ end CommRing
 
 section Eigenvalue
 
-/-- **The eigenvalue of a simultaneous eigenvector is linear.** If `H` acts on a nonzero vector `w`
-through a function `χ : H → R`, then `χ` is a linear functional, provided `R` is a domain and `M`
-is torsion-free: both sides of additivity and homogeneity act on `w` in the same way. -/
-theorem exists_dual_forall_lie_eq_smul {R : Type u} {L : Type v} [CommRing R] [IsDomain R]
-    [LieRing L] [LieAlgebra R L] {H : LieSubalgebra R L} {M : Type w} [AddCommGroup M]
-    [Module R M] [Module.IsTorsionFree R M] [LieRingModule L M] [LieModule R L M] {χ : H → R}
-    {w : M} (hw0 : w ≠ 0) (hw : ∀ x : H, ⁅(x : L), w⁆ = χ x • w) :
-    ∃ lam : Dual R H, ∀ x : H, ⁅(x : L), w⁆ = lam x • w :=
+/-- **The eigenvalue of a simultaneous eigenvector is linear.** If the elements of a submodule `𝔞`
+of `L` act on a nonzero vector `w` through a function `χ : 𝔞 → R`, then `χ` is a linear
+functional, provided `R` is a domain and `M` is torsion-free: both sides of additivity and
+homogeneity act on `w` in the same way. For a subalgebra `H`, apply it to `H.toSubmodule`. -/
+theorem exists_dual_eq_of_forall_lie_eq_smul {R : Type u} {L : Type v} [CommRing R] [IsDomain R]
+    [LieRing L] [LieAlgebra R L] {𝔞 : Submodule R L} {M : Type w} [AddCommGroup M]
+    [Module R M] [Module.IsTorsionFree R M] [LieRingModule L M] [LieModule R L M] {χ : 𝔞 → R}
+    {w : M} (hw0 : w ≠ 0) (hw : ∀ x : 𝔞, ⁅(x : L), w⁆ = χ x • w) :
+    ∃ lam : Dual R 𝔞, ⇑lam = χ :=
   ⟨{ toFun := χ
      map_add' := fun x y ↦ smul_left_injective R hw0 <| by
        simp only [add_smul, ← hw]
        exact add_lie (x : L) (y : L) w
      map_smul' := fun c x ↦ smul_left_injective R hw0 <| by
        simp only [smul_eq_mul, RingHom.id_apply, mul_smul, ← hw]
-       exact smul_lie c (x : L) w }, hw⟩
+       exact smul_lie c (x : L) w }, rfl⟩
 
 /-- **Finitely many eigenvalues in a finite-dimensional subspace.** Only finitely many eigenvalues
 occur among the nonzero simultaneous eigenvectors of a subalgebra `H` lying in a finite-dimensional

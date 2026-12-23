@@ -391,7 +391,7 @@ theorem IsHighestWeightVector.finiteDimensional_weightSpace {M : Type*} [AddComm
   have : FiniteDimensional K
       ((weightSpace (VermaModule b lam) (mu : H → K)).map (φ.restrictLie H)).toSubmodule := by
     have : FiniteDimensional K (weightSpace (VermaModule b lam) (mu : H → K)).toSubmodule :=
-      finiteDimensional_weightSpace_vermaModule b lam mu
+      LieSubmodule.finite_toSubmodule.mpr (finiteDimensional_weightSpace_vermaModule b lam mu)
     rw [LieSubmodule.toSubmodule_map]
     infer_instance
   rw [← h]

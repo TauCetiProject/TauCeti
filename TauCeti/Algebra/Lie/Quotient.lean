@@ -525,6 +525,7 @@ theorem coe_mk' : (mk' N : M →ₗ[R] M ⧸ N) = N.toSubmodule.mkQ := (rfl)
 
 /-- The preimage in `M` of the image of a Lie submodule `N'` in `M ⧸ N` is `N ⊔ N'`; in
 particular, a Lie submodule containing `N` is the preimage of its image. -/
+@[simp]
 theorem comap_map_mk' (N' : LieSubmodule R L M) : (N'.map (mk' N)).comap (mk' N) = N ⊔ N' :=
   LieSubmodule.toSubmodule_injective <| by
     rw [LieSubmodule.toSubmodule_comap, LieSubmodule.toSubmodule_map, coe_mk',
