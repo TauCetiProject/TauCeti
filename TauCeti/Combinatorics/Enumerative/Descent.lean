@@ -26,8 +26,8 @@ For a set `D` of positions, the **major index** is `maj(D) = ∑_(i ∈ D) (i + 
 and for positions in a word of length `n` the **comajor index** is
 `comaj(D) = ∑_(i ∈ D) (n - 1 - i)` (`TauCeti.comaj`); the major and comajor indices of a word are
 those of its descent set. With positions counted from `1`, they are the sums of `s` and of `n - s`
-over the positions `s`; for the major index this is `TauCeti.sum_descentSubset`. Reading a word
-backwards, with the order of the letters reversed, exchanges the two
+over the positions `s` (`TauCeti.sum_descentSubset` and `TauCeti.sum_sub_descentSubset`). Reading a
+word backwards, with the order of the letters reversed, exchanges the two
 (`TauCeti.comaj_descentSet_toDual_comp_rev`).
 
 ## Main definitions
@@ -50,7 +50,7 @@ backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.descentSet_standardize`: standardization preserves the descent set.
 * `TauCeti.maj_le_choose_two`, `TauCeti.maj_descentSet_le_choose_two`: the major index of a
   set of positions in `{0, …, n - 2}`, such as the descent set of a word of length `n`, is at most
-  `C(n, 2)`.
+  `C(n, 2)`. The comajor index of any set of positions is too (`Finset.comaj_le_choose_two`).
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
 * `TauCeti.maj_add_maj_sdiff`, `Finset.comaj_add_comaj_sdiff`: the major indices, and the comajor
   indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`. The statement for
@@ -62,7 +62,8 @@ backwards, with the order of the letters reversed, exchanges the two
   the order of the letters reversed, is the major index of the word.
 * `TauCeti.descentSet_toDual_comp`: reversing the order of the letters of an injective word
   replaces its descent set by the complementary set of positions, and its major index `m` by
-  `C(n, 2) - m` (`TauCeti.maj_descentSet_toDual_comp`).
+  `C(n, 2) - m` (`TauCeti.maj_descentSet_toDual_comp`), and likewise its comajor index
+  (`TauCeti.comaj_descentSet_toDual_comp`).
 * `TauCeti.descentSet_comp_rev`: the descents of an injective word read backwards are the
   `n - 2 - j`, for the positions `j` that are not descents of the word. With positions counted from
   `1` this is `TauCeti.descentSubset_comp_rev`.
@@ -216,6 +217,13 @@ def comaj (D : Finset ℕ) (n : ℕ) : ℕ :=
 theorem comaj_def (D : Finset ℕ) (n : ℕ) : comaj D n = ∑ i ∈ D, (n - 1 - i) := by
   rfl
 
+/-- The comajor index of a word of length `n` is the sum of `n - s` over its descent positions `s`
+counted from `1`. -/
+theorem sum_sub_descentSubset {n : ℕ} (u : Fin n → L) :
+    ∑ s ∈ descentSubset u, (n - s) = comaj (descentSet u) n := by
+  rw [descentSubset_def, comaj_def, Finset.sum_image (add_left_injective 1).injOn]
+  exact Finset.sum_congr rfl fun i _ => by omega
+
 /-- The major and comajor indices of a set `D` of positions in a word of length `n` add up to
 `n |D|`. -/
 theorem maj_add_comaj {D : Finset ℕ} {n : ℕ} (hD : ∀ i ∈ D, i < n) :
@@ -253,6 +261,11 @@ theorem _root_.Finset.comaj_add_comaj_sdiff (D : Finset ℕ) (n : ℕ) :
     ← Finset.sum_range_reflect (fun i => i)]
   -- The two sets of positions differ only where the summand `n - 1 - i` vanishes.
   exact Finset.sum_congr_of_eq_on_inter (by grind) (by grind) fun _ _ _ => rfl
+
+/-- The comajor index of a set of positions in a word of length `n` is at most `C(n, 2)`. -/
+theorem _root_.Finset.comaj_le_choose_two (D : Finset ℕ) (n : ℕ) : comaj D n ≤ n.choose 2 := by
+  rw [Nat.choose_two_right, ← D.comaj_add_comaj_sdiff n]
+  exact Nat.le_add_right _ _
 
 /-- **Reading a word backwards, with the order of the letters reversed, mirrors its descents**:
 for `i + j + 2 = n`, the position `i` is a descent of the word `u (n - 1), …, u 0`, compared in the
@@ -332,6 +345,14 @@ theorem maj_descentSet_toDual_comp {L' : Type*} [LinearOrder L'] {n : ℕ} {u : 
     maj (descentSet (OrderDual.toDual ∘ u)) = n.choose 2 - maj (descentSet u) := by
   rw [descentSet_toDual_comp hu, Nat.choose_two_right,
     ← maj_add_maj_sdiff (descentSet_subset_range u), Nat.add_sub_cancel_left]
+
+/-- Reversing the order of the letters of an injective word of length `n` replaces its comajor
+index `m` by `C(n, 2) - m`. -/
+theorem comaj_descentSet_toDual_comp {L' : Type*} [LinearOrder L'] {n : ℕ} {u : Fin n → L'}
+    (hu : Function.Injective u) :
+    comaj (descentSet (OrderDual.toDual ∘ u)) n = n.choose 2 - comaj (descentSet u) n := by
+  rw [descentSet_toDual_comp hu, Nat.choose_two_right,
+    ← (descentSet u).comaj_add_comaj_sdiff n, Nat.add_sub_cancel_left]
 
 /-- **Reading an injective word backwards** sends the positions that are not descents to the
 descents: the descents of `u (n - 1), …, u 0` are the `n - 2 - j`, for the positions
