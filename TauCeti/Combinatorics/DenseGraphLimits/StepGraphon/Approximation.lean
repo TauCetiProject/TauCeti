@@ -52,7 +52,7 @@ variable {Ω : Type*} [m : MeasurableSpace Ω] [MeasurableSpace.CountablyGenerat
 generated measurable space. -/
 noncomputable def countableStepGraphonAvg (W : Graphon Ω μ) (n : ℕ) : Graphon Ω μ :=
   stepGraphonAvg (Finpartition.countablePartition Ω n)
-    (fun _ hp => Finpartition.measurableSet_of_mem_countablePartition Ω n hp) W
+    (fun _ => Finpartition.measurableSet_of_mem_countablePartition) W
 
 /-- The canonical block-average step graphon is the block average on the canonical finite
 partition.
@@ -62,7 +62,7 @@ the only way a downstream file can rewrite it into the bundled `stepGraphonAvg` 
 theorem countableStepGraphonAvg_def (W : Graphon Ω μ) (n : ℕ) :
     countableStepGraphonAvg W n =
       stepGraphonAvg (Finpartition.countablePartition Ω n)
-        (fun _ hp => Finpartition.measurableSet_of_mem_countablePartition Ω n hp) W := by
+        (fun _ => Finpartition.measurableSet_of_mem_countablePartition) W := by
   rw [countableStepGraphonAvg]
 
 /-- The canonical block-average step graphon takes the same values as the block average on the
@@ -71,7 +71,7 @@ canonical finite partition. -/
 theorem countableStepGraphonAvg_apply (W : Graphon Ω μ) (n : ℕ) (x y : Ω) :
     countableStepGraphonAvg W n x y =
       stepGraphonAvg (Finpartition.countablePartition Ω n)
-        (fun _ hp => Finpartition.measurableSet_of_mem_countablePartition Ω n hp) W x y := by
+        (fun _ => Finpartition.measurableSet_of_mem_countablePartition) W x y := by
   rw [countableStepGraphonAvg_def]
 
 /-- The block-average step graphons along the canonical refining finite partitions converge to the
@@ -97,7 +97,7 @@ theorem tendsto_eLpNorm_countableStepGraphonAvg (W : Graphon Ω μ) :
     TauCeti.MeasureTheory.countableSquareFiltration_eq_comap,
     countableStepGraphonAvg_apply] using
     (stepGraphonAvg_ae_eq_condExp (Finpartition.countablePartition Ω n)
-      (fun _ hp => Finpartition.measurableSet_of_mem_countablePartition Ω n hp) W).symm
+      (fun _ => Finpartition.measurableSet_of_mem_countablePartition) W).symm
 
 /-- The canonical block-average step graphons converge to the original graphon in cut norm. -/
 theorem tendsto_cutNorm_sub_countableStepGraphonAvg (W : Graphon Ω μ) :

@@ -30,7 +30,7 @@ vanishing, transports along homeomorphisms.
 Specializing to the inclusion of an open subspace gives restriction on Čech cohomology.
 These constructions require no separation, compactness, or sheaf condition.
 
-The fixed-cover maps are `TopCat.Hom.cechComplexPullback`, and the passage to the
+The fixed-cover maps are `Functor.cechComplexPullbackAlong`, and the passage to the
 colimit follows the Stacks Project, Cohomology of Sheaves, §20.15 (tag 09UY).
 -/
 
@@ -55,7 +55,8 @@ variable (f : X ⟶ Y) (n : ℕ) {P : Y.Presheaf A} {Q : X.Presheaf A}
 private def cechPullbackLeg {ι : Type u} (U : ι → Opens Y) (hU : IsOpenCover U) :
     ((cechComplexFunctor U).obj P).homology n ⟶
       (TauCeti.Topology.cechCohomology X A n).obj Q :=
-  HomologicalComplex.homologyMap (cechComplexPullback f U α) n ≫
+  HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+    (fun _ _ ↦ inferInstance) α) n ≫
     (TauCeti.Topology.toCechCohomology A n (fun i ↦ (Opens.map f).obj (U i))
       (hU.comap f.hom)).app Q
 
@@ -68,13 +69,16 @@ private lemma cechPullbackLeg_refinement {ι κ : Type u} {U : ι → Opens Y}
   -- The cover proof uses `Opens.comap`, whereas the complex uses `Opens.map`.
   -- Their agreement requires semireducible unfolding during rewriting.
   erw [cechPullbackLeg, ← HomologicalComplex.homologyMap_comp_assoc,
-    cechComplexMap_comp_cechComplexPullback, HomologicalComplex.homologyMap_comp_assoc]
+    Functor.cechComplexMap_comp_cechComplexPullbackAlong (Opens.map f) V Q
+      (fun _ _ ↦ inferInstance) φ (fun _ _ ↦ inferInstance) α,
+    HomologicalComplex.homologyMap_comp_assoc]
   have h := congrArg (fun t ↦ t.app Q)
     (TauCeti.Topology.cechComplexHomologyMap_comp_toCechCohomology A n
       (comapRefinement f φ)
       (hU.comap f.hom) (hV.comap f.hom))
-  simp only [NatTrans.comp_app, cechComplexHomologyMap_app] at h
-  exact congrArg (HomologicalComplex.homologyMap (cechComplexPullback f U α) n ≫ ·) h
+  simp only [NatTrans.comp_app, cechComplexHomologyMap_app, TopCat.Hom.comapRefinement_def] at h
+  exact congrArg (HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f)
+    U Q (fun _ _ ↦ inferInstance) α) n ≫ ·) h
 
 /-- Pull back Čech cohomology along a continuous map and a coefficient morphism `P ⟶ f_* Q`.
 On any small cover this is the fixed-cover pullback followed by the structure map on `X`. -/
@@ -105,7 +109,8 @@ which are not point-neighborhood covers. This characterizes the pullback uniquel
 theorem toCechCohomology_app_comp_cechCohomologyPullback {ι : Type u}
     (U : ι → Opens Y) (hU : IsOpenCover U) :
     (TauCeti.Topology.toCechCohomology A n U hU).app P ≫ cechCohomologyPullback f n α =
-      HomologicalComplex.homologyMap (cechComplexPullback f U α) n ≫
+      HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+        (fun _ _ ↦ inferInstance) α) n ≫
         (TauCeti.Topology.toCechCohomology A n (fun i ↦ (Opens.map f).obj (U i))
           (hU.comap f.hom)).app Q := by
   obtain ⟨V, ⟨φ⟩⟩ := PointOpenCover.exists_refinement U hU
@@ -130,9 +135,12 @@ theorem cechCohomologyPullback_naturality {P' : Y.Presheaf A} {Q' : X.Presheaf A
   erw [← (TauCeti.Topology.toCechCohomology A n U.opens U.isOpenCover).naturality_assoc,
     toCechCohomology_app_comp_cechCohomologyPullback,
     toCechCohomology_app_comp_cechCohomologyPullback_assoc,
-    ← HomologicalComplex.homologyMap_comp_assoc, cechComplexPullback_naturality f _ α α' β γ h,
+    ← HomologicalComplex.homologyMap_comp_assoc, Functor.cechComplexPullbackAlong_naturality
+      (Opens.map f) _ Q
+      (fun _ _ ↦ inferInstance) α α' β γ h,
     HomologicalComplex.homologyMap_comp_assoc]
-  exact (congrArg (HomologicalComplex.homologyMap (cechComplexPullback f U.opens α) n ≫ ·)
+  exact (congrArg (HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map
+    f) U.opens Q (fun _ _ ↦ inferInstance) α) n ≫ ·)
     ((TauCeti.Topology.toCechCohomology A n (fun i ↦ (Opens.map f).obj (U.opens i))
       (U.isOpenCover.comap f.hom)).naturality γ))
 
@@ -166,7 +174,8 @@ theorem epi_cechCohomologyPullback [IsIso α] (hf : Topology.IsInducing f)
     ⟨id, fun i ↦ homOfLE (Opens.ext (hU i).2).le⟩
   -- the cover proof produced by `IsOpenCover.comap` is stated for `Opens.comap`
   have hV' : IsOpenCover fun i ↦ (Opens.map f).obj (U' i) := hU'.comap f.hom
-  have e₁ : HomologicalComplex.homologyMap (cechComplexPullback f U' α) n ≫
+  have e₁ : HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U' Q
+    (fun _ _ ↦ inferInstance) α) n ≫
       (TauCeti.Topology.toCechCohomology A n _ hV').app Q =
       (TauCeti.Topology.toCechCohomology A n U' hU').app P ≫ cechCohomologyPullback f n α :=
     (toCechCohomology_app_comp_cechCohomologyPullback f n α U' hU').symm
@@ -177,7 +186,8 @@ theorem epi_cechCohomologyPullback [IsIso α] (hf : Topology.IsInducing f)
   have key : (TauCeti.Topology.toCechCohomology A n _ hV').app Q ≫ g₁ =
       (TauCeti.Topology.toCechCohomology A n _ hV').app Q ≫ g₂ := by
     -- the source of `toCechCohomology` is a wrapped homology object, so the steps are terms
-    refine (cancel_epi (HomologicalComplex.homologyMap (cechComplexPullback f U' α) n)).1 ?_
+    refine (cancel_epi (HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong
+      (Opens.map f) U' Q (fun _ _ ↦ inferInstance) α) n)).1 ?_
     exact (Category.assoc _ _ _).symm.trans <| (e₁ =≫ g₁).trans <| (Category.assoc _ _ _).trans <|
       (_ ≫= hg).trans <| (Category.assoc _ _ _).symm.trans <| (e₁ =≫ g₂).symm.trans <|
         Category.assoc _ _ _
@@ -193,7 +203,7 @@ theorem cechCohomologyPullback_id (P : X.Presheaf A) :
   rw [← toCechCohomology_opens A n U]
   refine (toCechCohomology_app_comp_cechCohomologyPullback (𝟙 X) n _ U.opens
     U.isOpenCover).trans ?_
-  rw [cechComplexPullback_id]
+  rw [TopCat.Hom.cechComplexPullbackAlong_opens_map_id]
   -- the inverse-image cover of `U` under `𝟙 X` is `U` only up to unfolding
   exact ((HomologicalComplex.homologyMap_id _ n) =≫ _).trans
     ((Category.id_comp _).trans (Category.comp_id _).symm)
@@ -214,9 +224,10 @@ theorem cechCohomologyPullback_comp {Z : TopCat.{u}} [HasColimitsOfShape (PointO
     U.isOpenCover).trans ?_
   refine Eq.trans ?_ ((toCechCohomology_app_comp_cechCohomologyPullback_assoc g n β U.opens
     U.isOpenCover _).symm)
-  refine Eq.trans ?_ (HomologicalComplex.homologyMap (cechComplexPullback g U.opens β) n ≫=
+  refine Eq.trans ?_ (HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong
+    (Opens.map g) U.opens P (fun _ _ ↦ inferInstance) β) n ≫=
     (toCechCohomology_app_comp_cechCohomologyPullback f n α _ (U.isOpenCover.comap g.hom)).symm)
-  rw [cechComplexPullback_comp]
+  rw [TopCat.Hom.cechComplexPullbackAlong_opens_map_comp]
   -- the inverse-image covers of `U` under `f ≫ g` and under `g`, then `f`, agree up to unfolding
   exact (HomologicalComplex.homologyMap_comp _ _ n =≫ _).trans (Category.assoc _ _ _)
 
@@ -247,7 +258,8 @@ theorem cechCohomologyPullback_cechCohomologyι_app_apply (V : PointOpenCover Y)
         (((cechCohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n V).app P).hom a) =
       ((TauCeti.Topology.toCechCohomology (ModuleCat.{u} R) n
           (fun i ↦ (Opens.map f).obj (V.opens i)) (V.isOpenCover.comap f.hom)).app Q).hom
-        ((HomologicalComplex.homologyMap (cechComplexPullback f V.opens α) n).hom a) :=
+        ((HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) V.opens
+          Q (fun _ _ ↦ inferInstance) α) n).hom a) :=
   (ConcreteCategory.comp_apply _ _ a).symm.trans
     ((ConcreteCategory.congr_hom (cechCohomologyι_app_comp_cechCohomologyPullback f n α V) a).trans
       (ConcreteCategory.comp_apply _ _ a))
