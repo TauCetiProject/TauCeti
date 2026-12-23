@@ -33,9 +33,10 @@ this shape whose graded pieces are finite projective over `B ⧸ I` of ranks `#{
 module `V`, whereas the filtrations of `Λ₀ ⧸ Λ` for different `Λ` live on different modules, so
 equalities are best checked on the chain.
 
-For lattices in `B[1/n]^ι` and `I = (n)`, a ring map `f : B → B'` induces a base change
+For lattices in `B[1/n]^ι` and `I = (n)`, a ring map `f : B → B'` such that `n` is a nonzerodivisor
+of `B'` induces a base change
 (`TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange`), which replaces each `L i` by
-the `B'`-span of its image, and is functorial in `f`. Flatness of `f` is not needed.
+the `B'`-span of its image, and is functorial in such `f`. Flatness of `f` is not needed.
 
 ## Main definitions
 
