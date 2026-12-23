@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import TauCeti.Algebra.Category.ModuleCat.ZModCoefficientSequence
-import TauCeti.Algebra.Regular.NatCast
 
 /-!
 # Cyclic coefficients in derived categories
@@ -21,8 +20,7 @@ has zero first map. The rotated image triangle therefore splits, giving
 The splitting holds in any module universe, using universe lifts of ℤ and ℤ/n.
 For small modules, `CategoryTheory.Functor.nonempty_iso_map_single_zmod_of_small`
 gives the same splitting directly for ℤ and ℤ/n.
-Multiplication by `n` kills the cyclic stalk, and all maps from it to a stalk in the
-same degree vanish when multiplication by `n` is injective on the target module.
+Multiplication by `n` kills the cyclic stalk in every degree.
 -/
 
 public section
@@ -88,15 +86,3 @@ lemma nsmul_single_zmod (R : Type*) [Ring R] [HasDerivedCategory.{w} (ModuleCat.
   simp
 
 end TauCeti
-
-/-- Maps from the cyclic stalk vanish if `n` acts injectively on the target in the same degree. -/
-theorem Nat.subsingleton_hom_single_zmod_of_isSMulRegular (n : ℕ) (i : ℤ)
-    [HasDerivedCategory.{w} (ModuleCat.{0} ℤ)] (M : ModuleCat.{0} ℤ)
-    (hn : IsSMulRegular M (n : ℤ)) :
-    Subsingleton ((singleFunctor _ i).obj (ModuleCat.of ℤ (ZMod n)) ⟶
-      (singleFunctor _ i).obj M) :=
-  -- Compare the additive group action in hn with the bundled module action.
-  IsSMulRegular.subsingleton_hom_single_of_mem_annihilator (r := (n : ℤ))
-    (TauCeti.isSMulRegular_natCast_iff.mpr (by
-      simpa only [IsSMulRegular, natCast_zsmul] using hn))
-    (Module.mem_annihilator.mpr fun x ↦ by simp) i
