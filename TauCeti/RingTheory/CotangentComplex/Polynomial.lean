@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.CotangentComplex.Basic
 import TauCeti.CategoryTheory.Monad.SimplicialResolution.SplitCounit
-import Mathlib.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.MvPolynomial.PolynomialPresentation
 import TauCeti.RingTheory.CotangentComplex.ExtraDegeneracy
 
 /-!
@@ -57,24 +57,12 @@ variable {A} {B : Type u} [CommRing B] [Algebra A B] {σ : Type v}
   (i : B →ₐ[A] MvPolynomial σ A) (r : MvPolynomial σ A →ₐ[A] B) (h : r.comp i = .id A B)
 
 include h in
-/-- If `B` is a retract of a polynomial algebra over `A`, then the evaluation `A[B] → B` has a
-section: it lifts each variable `X_j` to the variable indexed by its image in `B`. -/
-private lemma exists_section_aeval :
-    ∃ s : B →ₐ[A] MvPolynomial B A, (MvPolynomial.aeval (_root_.id : B → B)).comp s = .id A B := by
-  refine ⟨(MvPolynomial.aeval fun j ↦ MvPolynomial.X (r (.X j))).comp i, ?_⟩
-  have hr : (MvPolynomial.aeval (_root_.id : B → B)).comp
-      (MvPolynomial.aeval fun j ↦ (MvPolynomial.X (r (.X j)) : MvPolynomial B A)) = r := by
-    ext j
-    simp
-  rw [← AlgHom.comp_assoc, hr, h]
-
-include h in
 /-- If `B` is a retract of a polynomial algebra over `A`, then the differential model of `L_(B/A)`
 is a resolution of `Ω_(B/A)`. -/
 theorem quasiIso_modelToKaehler_of_retract : QuasiIso (modelToKaehler A B) := by
-  obtain ⟨s, hs⟩ := exists_section_aeval i r h
+  obtain ⟨s, hs⟩ := MvPolynomial.exists_section_aeval_of_retract i r h
   rw [modelToKaehler_def]
-  exact SimplicialObject.Augmented.quasiIso_toKaehler_of_extraDegeneracy
+  exact SimplicialObject.Augmented.ExtraDegeneracy.quasiIso_toKaehler
     (Comonad.opResolutionExtraDegeneracy (G := CommAlgCat.polynomialComonad.{u, u} A)
       (X := .of A B) ⟨CommAlgCat.ofHom s, CommAlgCat.hom_ext <|
         (congrArg (AlgHom.comp · s) (CommAlgCat.polynomialComonad_ε_app_hom A (.of A B))).trans
@@ -150,14 +138,11 @@ section Bijective
 theorem isZero_of_bijective {B : Type u} [CommRing B] [Algebra A B]
     [HasDerivedCategory.{w} (ModuleCat.{u} B)] (h : Function.Bijective (algebraMap A B)) :
     Limits.IsZero (CotangentComplex A B) := by
-  let e := AlgEquiv.ofBijective (Algebra.ofId A B) h
-  -- `B` is a retract of the polynomial algebra on the empty set of variables.
-  have : IsIso (toKaehler A B) := isIso_toKaehler_of_retract
-    ((Algebra.ofId A (MvPolynomial PEmpty.{1} A)).comp e.symm.toAlgHom)
-    (MvPolynomial.aeval PEmpty.elim) (by
-      ext b
-      obtain ⟨a, rfl⟩ := h.2 b
-      simp)
+  -- `B` is isomorphic to the polynomial algebra on the empty set of variables.
+  let e := (MvPolynomial.isEmptyAlgEquiv A PEmpty.{1}).trans
+    (AlgEquiv.ofBijective (Algebra.ofId A B) h)
+  have : IsIso (toKaehler A B) :=
+    isIso_toKaehler_of_retract e.symm.toAlgHom e.toAlgHom (AlgEquiv.comp_symm e)
   have : Subsingleton Ω[B⁄A] := KaehlerDifferential.subsingleton_of_surjective A B h.2
   exact ((DerivedCategory.singleFunctor _ 0).map_isZero
     (ModuleCat.isZero_of_subsingleton _)).of_iso (asIso (toKaehler A B))

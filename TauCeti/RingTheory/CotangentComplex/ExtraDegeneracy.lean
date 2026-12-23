@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import TauCeti.AlgebraicTopology.SimplicialObject.Op
 public import TauCeti.RingTheory.CotangentComplex.Model
-import Mathlib.Algebra.Homology.SingleHomology
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 
 /-!
@@ -18,7 +17,7 @@ Let `P` be a simplicial commutative algebra over `A`, augmented to an `A`-algebr
 an extra degeneracy consisting of homomorphisms of `A`-algebras, then the complex of differentials
 of `P` is a resolution of `Ω_(B/A)`: the morphism
 `CategoryTheory.SimplicialObject.Augmented.toKaehler` is a quasi-isomorphism
-(`CategoryTheory.SimplicialObject.Augmented.quasiIso_toKaehler_of_extraDegeneracy`).
+(`CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy.quasiIso_toKaehler`).
 
 The extra degeneracy is one which splits the last face, as an extra degeneracy of the reversed
 object `SimplicialObject.Augmented.opFunctor.obj P`. This is the form in which a section of the
@@ -31,7 +30,7 @@ of `B`.
 
 public section
 
-open CategoryTheory Opposite AlgebraicTopology ComplexShape Simplicial
+open CategoryTheory Opposite AlgebraicTopology Simplicial
 
 universe u
 
@@ -41,27 +40,7 @@ open TauCeti
 
 variable {A : Type u} [CommRing A] {P : SimplicialObject.Augmented (CommAlgCat.{u} A)}
 
-/-- The complex of differentials resolves `Ω_(B/A)` if its cohomology vanishes in negative degrees
-and `P_1 ⇉ P_0 → B` satisfies the hypotheses of `quasiIsoAt_toKaehler`. -/
-theorem quasiIso_toKaehler (hε : Function.Surjective (P.augmentation (op (.mk 0))))
-    (hP : ∀ t, P.augmentation (op (.mk 0)) t = 0 →
-      ∃ q, (P.left.δ (n := 0) 0).hom q = t ∧ (P.left.δ (n := 0) 1).hom q = 0)
-    (h : ∀ n : ℕ, ((alternatingFaceMapComplex _).obj P.differentials).ExactAt (n + 1)) :
-    QuasiIso P.toKaehler where
-  quasiIsoAt i := by
-    by_cases hi : i = 0
-    · subst hi
-      exact P.quasiIsoAt_toKaehler hε hP
-    · refine (quasiIsoAt_iff_exactAt' _ _ (HomologicalComplex.exactAt_single_obj _ _ _ _ hi)).2 ?_
-      refine HomologicalComplex.ExactAt.of_iso ?_ P.differentialsComplexIso.symm
-      by_cases hi' : ∃ n : ℕ, embeddingDownNat.f n = i
-      · obtain ⟨n, rfl⟩ := hi'
-        obtain _ | n := n
-        · simp at hi
-        · exact (HomologicalComplex.extend_exactAt_iff _ _ rfl).2 (h n)
-      · exact HomologicalComplex.extend_exactAt _ _ _ fun n hn ↦ hi' ⟨n, hn⟩
-
-section ExtraDegeneracy
+namespace ExtraDegeneracy
 
 variable (ed : ExtraDegeneracy (opFunctor.obj P))
 
@@ -132,8 +111,8 @@ include ed in
 /-- **Differentials of a contractible simplicial algebra.** Let `P` be a simplicial `A`-algebra
 augmented to `B`, with an extra degeneracy by homomorphisms of `A`-algebras which splits the last
 face. Then the complex with terms `B ⊗_(P_n) Ω_(P_n/A)` is a resolution of `Ω_(B/A)`. -/
-theorem quasiIso_toKaehler_of_extraDegeneracy : QuasiIso P.toKaehler := by
-  refine quasiIso_toKaehler (fun b ↦ ⟨ed.s'.hom b, ?_⟩) (fun t ht ↦ ?_) fun n ↦ ?_
+theorem quasiIso_toKaehler : QuasiIso P.toKaehler := by
+  refine P.quasiIso_toKaehler (fun b ↦ ⟨ed.s'.hom b, ?_⟩) (fun t ht ↦ ?_) fun n ↦ ?_
   · have h := ed.s'_comp_ε
     rw [opFunctor_obj_hom_app] at h
     -- `SimplicialObject.opObjIso` is the identity.
@@ -147,7 +126,8 @@ theorem quasiIso_toKaehler_of_extraDegeneracy : QuasiIso P.toKaehler := by
     · rw [map_sub, h₀, extraDegeneracyHom_zero_δ_zero ed t ht, sub_zero]
     · rw [map_sub, h₁]
       exact sub_eq_zero.2 (extraDegeneracyHom_δ_last ed 0 t).symm
-  · refine P.differentials.alternatingFaceMapComplex_exactAt_succ_iff.2 fun z hz ↦
+  · -- In positive degrees, the map on differentials induced by `s` contracts the complex, up to sign.
+    refine P.differentials.alternatingFaceMapComplex_exactAt_succ_iff.2 fun z hz ↦
       ⟨(-1 : ℤ) ^ (n + 2) • (differentialsExtraDegeneracy ed (n + 1)).hom z, ?_⟩
     have hs : ((alternatingFaceMapComplex _).obj P.differentials).d (n + 2) (n + 1)
         ((differentialsExtraDegeneracy ed (n + 1)).hom z) = (-1 : ℤ) ^ (n + 2) • z := by
