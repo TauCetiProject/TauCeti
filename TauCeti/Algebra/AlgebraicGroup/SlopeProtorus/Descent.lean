@@ -197,4 +197,15 @@ theorem toAdd_splitCharacterMap_invariantRationalCocharacterAddEquiv [Coalgebra.
   rw [← dualTensorHom_bialgHomEquivInvariants_apply hspan,
     invariantRationalCocharacterAddEquiv_eq_symm, Equiv.apply_symm_apply]
 
+/-- The invariant rational cocharacter corresponding to a homomorphism `F : D → T` pairs with the
+character `χ` of `T` to the slope of the restriction of `χ` along `F`. -/
+@[simp]
+theorem dualTensorHom_invariantRationalCocharacterAddEquiv_symm [Coalgebra.IsCocomm k H]
+    (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤)
+    (F : Additive (WithConv (H →ₐc[k] CoordinateRing k))) (χ : GroupLike L (L ⊗[k] H)) :
+    dualTensorHom ℤ _ ℚ ((invariantRationalCocharacterAddEquiv hspan).symm F).val (.ofMul χ) =
+      (F.toMul.ofConv.splitCharacterMap L χ).toAdd := by
+  rw [← toAdd_splitCharacterMap_invariantRationalCocharacterAddEquiv hspan,
+    AddEquiv.apply_symm_apply]
+
 end TauCeti.SlopeProtorus

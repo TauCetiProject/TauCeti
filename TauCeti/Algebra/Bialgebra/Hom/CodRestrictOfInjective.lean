@@ -62,9 +62,14 @@ noncomputable def codRestrictOfInjective (f : A →ₐc[R] C) (i : B →ₐc[R] 
 @[simp]
 theorem codRestrictOfInjective_comp_apply (f : A →ₐc[R] C) (i : B →ₐc[R] C)
     (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) (a : A) :
-    i (f.codRestrictOfInjective i hi hf a) = f a :=
-  congrArg Subtype.val
-    ((AlgEquiv.ofInjective (i : B →ₐ[R] C) hi).apply_symm_apply ⟨f a, hf a⟩)
+    i (f.codRestrictOfInjective i hi hf a) = f a := by
+  have h : f.codRestrictOfInjective i hi hf a =
+      (AlgEquiv.ofInjective (i : B →ₐ[R] C) hi).symm ⟨f a, hf a⟩ := by
+    simp only [codRestrictOfInjective, ofAlgHom_apply, AlgHom.comp_apply]
+    -- `AlgHom.codRestrict` sends `a` to `⟨f a, hf a⟩` by definition.
+    rfl
+  rw [h, ← coe_toAlgHom i, ← AlgEquiv.ofInjective_apply (i : B →ₐ[R] C) hi,
+    AlgEquiv.apply_symm_apply]
 
 /-- Composing `i` with the factorization of `f` through `i` recovers `f`. -/
 @[simp]

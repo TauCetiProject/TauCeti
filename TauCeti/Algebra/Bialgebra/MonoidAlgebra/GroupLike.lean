@@ -323,7 +323,8 @@ theorem mapDomainBialgHom_surjective [CommRing R]
 
 /-- **Monoid homomorphisms are the bialgebra morphisms of monoid algebras**, over a base with
 connected prime spectrum. For homomorphisms into a commutative monoid, pointwise multiplication
-corresponds to convolution of bialgebra morphisms. -/
+corresponds to convolution of bialgebra morphisms. Mathlib's
+`MonoidAlgebra.mapDomainBialgHomMulEquiv` is the case of commutative groups over a domain. -/
 noncomputable def mapDomainBialgHomMulEquiv [CommRing R]
     [ConnectedSpace (PrimeSpectrum R)] (G : Type v) (H : Type w)
     [Monoid G] [CommMonoid H] :

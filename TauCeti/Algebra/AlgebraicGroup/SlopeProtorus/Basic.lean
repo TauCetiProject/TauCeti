@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import TauCeti.Algebra.Group.Hom.CompatibleRoots
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.Group.TypeTags.Hom
 
 /-!
 # The slope protorus
@@ -195,10 +197,10 @@ theorem scale_comp_character (r q : ℚ) :
 
 /-- The coordinate map of a character of nonzero slope is injective. -/
 theorem character_apply_injective {q : ℚ} (hq : q ≠ 0) : Function.Injective (character R q) := by
-  have hinj : Function.Injective (AddMonoidHom.toMultiplicative (zmultiplesHom ℚ q)) :=
-    fun m n h ↦ toAdd.injective (by simpa [hq] using h)
-  exact (MonoidAlgebra.mapDomain_injective hinj).comp
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective
+  rw [character_def, toDiagonalizable_def, BialgHom.coe_comp, BialgEquiv.coe_toBialgHom]
+  exact (TauCeti.MonoidAlgebra.mapDomainBialgHom_injective_of_injective R
+    ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (smul_left_injective ℤ hq))).comp
+      (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective
 
 /-- Characters of different slopes are different. In particular a character whose slope is not an
 integer differs from every character of integral slope. -/
@@ -246,11 +248,25 @@ theorem characterAddEquiv_apply (q : ℚ) :
   rw [characterAddEquiv, AddEquiv.symm_apply_eq, toConv_character]
   simp
 
+/-- The rational number corresponding to the character of slope `q` is `q`. -/
+@[simp]
+theorem characterAddEquiv_symm_character (q : ℚ) :
+    (characterAddEquiv R).symm (.ofMul (toConv (character R q))) = q := by
+  rw [AddEquiv.symm_apply_eq, characterAddEquiv_apply]
+
+/-- A homomorphism `D → 𝔾ₘ` is the character whose slope is the rational number corresponding to
+it. -/
+@[simp]
+theorem character_characterAddEquiv_symm
+    (F : Additive (WithConv (R[T;T⁻¹] →ₐc[R] CoordinateRing R))) :
+    character R ((characterAddEquiv R).symm F) = F.toMul.ofConv := by
+  rw [← ofConv_toConv (character R _), ← toMul_ofMul (toConv (character R _)),
+    ← characterAddEquiv_apply, AddEquiv.apply_symm_apply]
+
 /-- Over a base with connected spectrum, every homomorphism `D → 𝔾ₘ` is a character of rational
 slope. -/
 theorem character_surjective : Function.Surjective (character R) := fun f ↦
-  ((characterAddEquiv R).surjective (.ofMul (toConv f))).imp fun q hq ↦
-    toConv_injective (Additive.ofMul.injective ((characterAddEquiv_apply R q).symm.trans hq))
+  ⟨_, character_characterAddEquiv_symm R (.ofMul (toConv f))⟩
 
 end Connected
 

@@ -158,6 +158,18 @@ theorem dualTensorHomEquivOfIsTorsionFree_apply (x : Module.Dual R M ⊗[R] N) :
     dualTensorHomEquivOfIsTorsionFree R M N x = dualTensorHom R M N x :=
   (rfl)
 
+/-- The inverse of `dualTensorHomEquivOfIsTorsionFree` is a left inverse of `dualTensorHom`. -/
+@[simp]
+theorem dualTensorHomEquivOfIsTorsionFree_symm_dualTensorHom (x : Module.Dual R M ⊗[R] N) :
+    (dualTensorHomEquivOfIsTorsionFree R M N).symm (dualTensorHom R M N x) = x := by
+  rw [← dualTensorHomEquivOfIsTorsionFree_apply, LinearEquiv.symm_apply_apply]
+
+/-- The inverse of `dualTensorHomEquivOfIsTorsionFree` is a right inverse of `dualTensorHom`. -/
+@[simp]
+theorem dualTensorHom_dualTensorHomEquivOfIsTorsionFree_symm (f : M →ₗ[R] N) :
+    dualTensorHom R M N ((dualTensorHomEquivOfIsTorsionFree R M N).symm f) = f := by
+  rw [← dualTensorHomEquivOfIsTorsionFree_apply, LinearEquiv.apply_symm_apply]
+
 end TorsionFreeQuotient
 
 end TauCeti

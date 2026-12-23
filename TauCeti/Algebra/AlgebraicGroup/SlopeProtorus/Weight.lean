@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
+import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Data.Rat.ZMultiples
 
 /-!
@@ -86,10 +87,11 @@ variable (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V]
 theorem weightSpace_scale_comp (ν : H →ₐc[R] CoordinateRing R) {r : ℚ} (hr : r ≠ 0) (q : ℚ) :
     DiagonalizableGroup.weightSpace V ((scale R r).comp ν).toCoalgHom (ofAdd (q * r)) =
       DiagonalizableGroup.weightSpace V ν.toCoalgHom (ofAdd q) := by
-  have hq : AddMonoidHom.toMultiplicative (AddMonoidHom.mulRight r) ⁻¹' {ofAdd (q * r)} =
-      {ofAdd q} := Set.ext fun x ↦ by simp [hr, ← toAdd.injective.eq_iff]
-  rw [scale_def, toDiagonalizable_def, BialgHom.comp_toCoalgHom, DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp,
-    hq, iSup_singleton]
+  have hq : ofAdd (q * r) = AddMonoidHom.toMultiplicative (AddMonoidHom.mulRight r) (ofAdd q) := by
+    simp
+  rw [scale_def, toDiagonalizable_def, BialgHom.comp_toCoalgHom, hq,
+    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _
+      ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (mul_left_injective₀ hr))]
 
 /-- For `q ≠ 0`, regard a cocharacter `l` as a homomorphism from the slope protorus through the
 character of slope `q`. Its vectors of weight `m q` are the vectors of weight `m` for `l`. -/
@@ -97,10 +99,11 @@ theorem weightSpace_character_comp (l : H →ₐc[R] LaurentPolynomial R) {q : �
     (m : ℤ) :
     DiagonalizableGroup.weightSpace V ((character R q).comp l).toCoalgHom (ofAdd (m * q)) =
       l.cocharacterWeightSpace V m := by
-  have hm : AddMonoidHom.toMultiplicative (zmultiplesHom ℚ q) ⁻¹' {ofAdd (m * q)} =
-      {ofAdd m} := Set.ext fun x ↦ by simp [hq, ← toAdd.injective.eq_iff]
-  rw [character_def, toDiagonalizable_def, BialgHom.comp_assoc, BialgHom.comp_toCoalgHom,
-    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp, hm, iSup_singleton,
+  have hm : ofAdd (m * q) = AddMonoidHom.toMultiplicative (zmultiplesHom ℚ q) (ofAdd m) := by
+    simp
+  rw [character_def, toDiagonalizable_def, BialgHom.comp_assoc, BialgHom.comp_toCoalgHom, hm,
+    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _
+      ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (smul_left_injective ℤ hq)),
     BialgHom.cocharacterWeightSpace_def]
 
 /-- If the multiple `r ν` with `r ≠ 0` is the cocharacter `l`, then the vectors of weight `m` for
