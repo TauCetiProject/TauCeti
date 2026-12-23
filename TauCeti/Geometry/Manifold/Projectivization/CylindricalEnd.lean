@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.BallExterior
 public import TauCeti.Geometry.Manifold.Instances.Sphere.CylindricalEnd
 public import TauCeti.Geometry.Manifold.Projectivization.SphereLineQuotient
-public import TauCeti.Geometry.Manifold.Instances.OpenBall.Diffeomorph
+public import TauCeti.Geometry.Manifold.Projectivization.StereographicBall
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Cutting the cylindrical end of punctured real projective space
@@ -36,86 +34,9 @@ open scoped ContDiff Manifold InnerProductSpace
 
 noncomputable section
 
-namespace TauCeti
+namespace TauCeti.SphereLineQuotient
 
 attribute [local instance] TauCeti.finrank_euclideanSpace_fin_succ_fact
-
-namespace RealProjectiveSpace
-
-variable (n : ℕ)
-
-local notation "E" => EuclideanSpace ℝ (Fin n)
-local notation "F" => EuclideanSpace ℝ (Fin (n + 1))
-local notation "S" => sphere (0 : F) 1
-
-/-- Full Euclidean coordinates about the projective point `[v]`, using the hemisphere
-opposite `v`. The minus sign compensates for switching cylinder representatives. -/
-def stereographicBallMap (v : S) (y : E) : RealProjectiveSpace n :=
-  mk n ((stereographic' n v).symm ((-2 : ℝ) • ((unitBallDiffeomorph E).symm y : E)))
-
-theorem stereographicBallMap_apply (v : S) (y : E) :
-    stereographicBallMap n v y =
-      mk n ((stereographic' n v).symm ((-2 : ℝ) • ((unitBallDiffeomorph E).symm y : E))) :=
-  (rfl)
-
-@[simp]
-theorem stereographicBallMap_zero (v : S) : stereographicBallMap n v 0 = mk n v := by
-  have hv : -v ∈ (stereographic' n v).source := by
-    simpa using (ne_neg_of_mem_unit_sphere ℝ v).symm
-  rw [stereographicBallMap_apply, coe_unitBallDiffeomorph_symm_apply,
-    OpenPartialHomeomorph.univUnitBall_apply_zero, smul_zero, ← stereographic'_apply_neg (n := n) v,
-    (stereographic' n v).left_inv hv, mk_neg]
-
-/-- The ball parametrization is a local diffeomorphism everywhere. -/
-theorem isLocalDiffeomorph_stereographicBallMap (v : S) :
-    IsLocalDiffeomorph (𝓡 n) (𝓡 n) ∞ (stereographicBallMap n v) := by
-  let d := Diffeomorph.smulAdd ∞ (-2 : ℝ) (0 : E) (by norm_num)
-  have he : stereographicBallMap n v =
-      mk n ∘ Subtype.val ∘ (stereographicDiffeomorph v).symm ∘ d ∘
-        Subtype.val ∘ (unitBallDiffeomorph E).symm := by
-    funext y
-    simp only [comp_apply, coe_stereographicDiffeomorph_symm_apply, d,
-      Diffeomorph.smulAdd_apply, add_zero, stereographicBallMap_apply]
-  have hball : IsLocalDiffeomorph (𝓡 n) (𝓡 n) ∞
-      (Subtype.val ∘ (unitBallDiffeomorph E).symm) := fun y ↦
-    ((unitBallDiffeomorph E).symm.isLocalDiffeomorph y).comp
-      (hg := isLocalDiffeomorph_subtype_val _)
-  have hstereo : IsLocalDiffeomorph (𝓡 n) (𝓡 n) ∞
-      (Subtype.val ∘ (stereographicDiffeomorph v).symm) := fun y ↦
-    ((stereographicDiffeomorph v).symm.isLocalDiffeomorph y).comp
-      (hg := isLocalDiffeomorph_subtype_val _)
-  rw [he]
-  intro y
-  exact (hball y).comp (hg := (d.isLocalDiffeomorph _).comp
-    (hg := (hstereo _).comp (hg := isLocalDiffeomorph_mk n ∞ _)))
-
-private theorem inner_stereographicBallMap_lift_neg (v : S) (y : E) :
-    ⟪((stereographic' n v).symm ((-2 : ℝ) • ((unitBallDiffeomorph E).symm y : E)) : F),
-      (v : F)⟫_ℝ < 0 := by
-  have hy : ‖((unitBallDiffeomorph E).symm y : E)‖ < 1 :=
-    mem_unitBallOpens.mp ((unitBallDiffeomorph E).symm y).property
-  rw [inner_coe_stereographic'_symm_apply]
-  apply div_neg_of_neg_of_pos _ (by positivity)
-  rw [norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-  nlinarith [norm_nonneg ((unitBallDiffeomorph E).symm y : E)]
-
-/-- The full coordinate map is an open embedding into projective space. -/
-theorem isOpenEmbedding_stereographicBallMap (v : S) :
-    IsOpenEmbedding (stereographicBallMap n v) := by
-  apply (isLocalDiffeomorph_stereographicBallMap n v).isLocalHomeomorph.isOpenEmbedding_of_injective
-  intro y z h
-  rw [stereographicBallMap_apply, stereographicBallMap_apply, mk_eq_mk_iff] at h
-  rcases h with he | he
-  · have hcoord := (stereographic' n v).symm.injOn (by simp) (by simp) he
-    exact (unitBallDiffeomorph E).symm.injective
-      (Subtype.ext (smul_right_injective E (by norm_num : (-2 : ℝ) ≠ 0) hcoord))
-  · have hy := inner_stereographicBallMap_lift_neg n v y
-    rw [he, coe_neg_sphere, inner_neg_left] at hy
-    exact False.elim ((neg_pos.mpr (inner_stereographicBallMap_lift_neg n v z)).not_ge hy.le)
-
-end RealProjectiveSpace
-
-namespace SphereLineQuotient
 
 /-- The radius deleted in full Euclidean coordinates by a cut at positive height `a`. -/
 def cutRadius (a : ℝ) : ℝ :=
@@ -134,11 +55,10 @@ theorem cutRadius_pos {a : ℝ} (ha : 0 < a) : 0 < cutRadius a :=
 
 /-- Moving a cut towards the puncture strictly shrinks the deleted ball. -/
 theorem strictAntiOn_cutRadius : StrictAntiOn cutRadius (Ioi 0) := by
-  intro a ha b hb hab
-  have h := Real.exp_lt_exp.mpr (neg_lt_neg hab)
-  exact (div_lt_div_of_pos_right h (cutRadius_denom_pos hb)).trans_le
-    (div_le_div_of_nonneg_left (Real.exp_pos _).le (cutRadius_denom_pos ha)
-      (Real.sqrt_le_sqrt (sub_le_sub_left (pow_le_pow_left₀ (Real.exp_pos _).le h.le 2) _)))
+  intro a ha b _ hab
+  rw [cutRadius_def, cutRadius_def]
+  gcongr
+  exact cutRadius_denom_pos ha
 
 variable (n : ℕ)
 
@@ -217,10 +137,10 @@ theorem image_diffeomorphProjectivePuncture_height_le (v : S') {a : ℝ} (ha : 0
       exact (mem_ballExterior.mp hy) ⟨0, mem_ball_self (cutRadius_pos ha),
         RealProjectiveSpace.stereographicBallMap_zero _ _⟩
     obtain ⟨q, hq⟩ := (diffeomorphProjectivePuncture n v).surjective ⟨y, hmem⟩
+    rw [Diffeomorph.coe_toEquiv] at hq
     refine ⟨q, (coe_diffeomorphProjectivePuncture_mem_ballExterior_iff n v ha q).mp ?_,
       congrArg Subtype.val hq⟩
-    have he : diffeomorphProjectivePuncture n v q = ⟨y, hmem⟩ := hq
-    rw [he]
+    rw [hq]
     exact hy
 
 /-- The cutting level maps onto the frontier of the projective cap. -/
@@ -252,6 +172,4 @@ theorem coe_diffeomorphProjectivePuncture_homeomorphBallExterior_symm (v : S') {
     (diffeomorphProjectivePuncture n v ((homeomorphBallExterior n v ha).symm y) : RP) = y := by
   rw [← coe_homeomorphBallExterior_apply n v ha, Homeomorph.apply_symm_apply]
 
-end SphereLineQuotient
-
-end TauCeti
+end TauCeti.SphereLineQuotient
