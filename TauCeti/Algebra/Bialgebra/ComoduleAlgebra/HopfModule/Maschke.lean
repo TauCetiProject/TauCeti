@@ -119,7 +119,13 @@ noncomputable def _root_.LinearMap.hopfAverage [IsRelativeHopfModule R H A N]
   map_add' x y := by simp only [map_add]
   map_smul' a n := by
     rw [RingHom.id_apply, ← integralRetraction_tensorSMul, coact_smul_eq_tensorSMul]
-    exact congrArg _ (IsRelativeHopfModule.rTensor_tensorSMul f _ _)
+    congr 1
+    induction coact (R := R) (C := H) a with
+    | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+    | tmul a h =>
+      induction coact (R := R) (C := H) n with
+      | add x y hx hy => simp only [map_add, hx, hy]
+      | tmul n h' => simp
 
 section Average
 
