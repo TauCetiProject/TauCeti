@@ -127,51 +127,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothTwoForm
 
-/-! ### Torus clutching numbers along the complex-linear part of a bundle map -/
-
-section LinearPart
-
-variable {B C F F' : Type*} [TopologicalSpace B] [TopologicalSpace C]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  {V : B → Type*} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)]
-  [∀ b, IsTopologicalAddGroup (V b)] [∀ b, ContinuousSMul ℝ (V b)] [∀ b, T2Space (V b)]
-  [∀ b, FiniteDimensional ℝ (V b)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V]
-  [VectorBundle ℝ F V]
-  {W : C → Type*} [∀ c, AddCommGroup (W c)] [∀ c, Module ℝ (W c)] [∀ c, TopologicalSpace (W c)]
-  [∀ c, IsTopologicalAddGroup (W c)] [∀ c, ContinuousSMul ℝ (W c)] [∀ c, T2Space (W c)]
-  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-
-/-- **Torus clutching numbers along the complex-linear part of a bundle map.** Let
-`L b : V b → W (g b)` be real linear maps covering a continuous map `g`, continuous on total spaces,
-whose complex-linear parts `v ↦ (L v - K (L (J v))) / 2` from `J` to `K` are bijective. These
-complex-linear parts are then an isomorphism of complex vector bundles from `J.Fiber` to the
-pullback of `K.Fiber`, so on every map `u` of the square which agrees on opposite edges whenever
-`g ∘ u` does, the torus clutching number of `K.Fiber` on `g ∘ u` is that of `J.Fiber` on `u`. -/
-private theorem torusClutchingNumber_comp_of_bijective_complexLinearPart
-    (J : Bundle.ContinuousComplexStructure F V) (K : Bundle.ContinuousComplexStructure F' W)
-    (g : C(B, C)) (L : ∀ b, V b →ₗ[ℝ] W (g b))
-    (hL : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (g q.proj) (L q.proj q.snd))
-    (hbij : ∀ b, Function.Bijective
-      (complexLinearPart (J b : V b →ₗ[ℝ] V b) (K (g b) : W (g b) →ₗ[ℝ] W (g b)) (L b)))
-    (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-    [Fact (finrank ℝ F = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
-    [FiniteDimensional ℂ G'] [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
-    (u : C(Fin 2 → unitInterval, B))
-    (hu : ((∀ t, g (u ![1, t]) = g (u ![0, t])) ∧ ∀ s, g (u ![s, 1]) = g (u ![s, 0])) →
-      (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]) :
-    torusClutchingNumber G' K.Fiber (g.comp u) = torusClutchingNumber G J.Fiber u := by
-  let e (b : B) : V b ≃L[ℝ] W (g b) :=
-    (LinearEquiv.ofBijective _ (hbij b)).toContinuousLinearEquiv
-  have he (b : B) (v : V b) : e b (J b v) = K (g b) (e b v) :=
-    (isComplexLinear_complexLinearPart (LinearMap.ext fun w ↦ by simp)
-      (LinearMap.ext fun w ↦ by simp) _).apply v
-  exact torusClutchingNumber_map_of_continuousLinearEquiv g (J.fiberEquivOfIntertwines K e he)
-    (J.continuous_fiberEquivOfIntertwines G K e he G'
-      (J.continuous_complexLinearPart_totalSpace K L hL)) u hu
-
-end LinearPart
-
 /-! ### The differential along a symplectic identification -/
 
 section Comparison
@@ -567,7 +522,7 @@ theorem torusClutchingNumber_eq_restrictTorusChernNumber_comp {f : N → M}
   set J := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose
   -- The complex-linear part `v ↦ (df v - J (df (K v))) / 2` of the differential is an isomorphism
   -- of complex vector bundles from `(TN, K)` to the pullback of `(D, J)`.
-  exact (torusClutchingNumber_comp_of_bijective_complexLinearPart K J ⟨f, hf.continuous⟩
+  exact (K.torusClutchingNumber_comp_of_bijective_complexLinearPart J ⟨f, hf.continuous⟩
     (diffInto hrange) (continuous_diffInto hrange hf)
     (bijective_complexLinearPart_diffInto hrange J K hσf hK hJ) G' G u hu).symm
 
@@ -599,7 +554,7 @@ theorem torusClutchingNumber_comp_eq_restrictTorusChernNumber {g : M → N}
   set J := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose
   -- The complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential on `D` is an
   -- isomorphism of complex vector bundles from `(D, J)` to the pullback of `(TN, K)`.
-  exact torusClutchingNumber_comp_of_bijective_complexLinearPart J K ⟨g, hg.continuous⟩
+  exact J.torusClutchingNumber_comp_of_bijective_complexLinearPart K ⟨g, hg.continuous⟩
     (diffFrom I') (continuous_diffFrom hg)
     (bijective_complexLinearPart_diffFrom J K hσg hJ hK hsurj) G G' u hu
 
@@ -636,7 +591,7 @@ theorem restrictTorusChernNumber_comp [T2Space N] [SigmaCompactSpace N] {g : M �
       (injective_diffBetween hmaps hσg (h x))
   -- The complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential from `D` to `D'`
   -- is an isomorphism of complex vector bundles from `(D, J)` to the pullback of `(D', K)`.
-  exact torusClutchingNumber_comp_of_bijective_complexLinearPart J K ⟨g, hg.continuous⟩
+  exact J.torusClutchingNumber_comp_of_bijective_complexLinearPart K ⟨g, hg.continuous⟩
     (diffBetween hmaps) (continuous_diffBetween hmaps hg)
     (bijective_complexLinearPart_diffBetween hmaps hσg J K hJ hK hsurj) G G u hu
 
