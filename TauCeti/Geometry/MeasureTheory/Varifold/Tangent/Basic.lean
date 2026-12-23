@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.BlowUp
 import TauCeti.Geometry.MeasureTheory.Varifold.Cone
+import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Identity
 
 /-!
 # Varifold tangents in a Euclidean space
@@ -81,13 +82,12 @@ theorem IsVarifoldTangent.exists_strictAnti (h : IsVarifoldTangent V x C) :
     ∃ r : ℕ → ℝ, StrictAnti r ∧ (∀ n, 0 < r n) ∧ Tendsto r atTop (𝓝 0) ∧
       VarifoldTendsto (fun n ↦ blowUp V x (r n)) C := by
   obtain ⟨-, r, hr, hC⟩ := h
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hr.eventually self_mem_nhdsWithin)
-  have hs : Tendsto (fun n ↦ r (n + N)) atTop (𝓝[>] 0) := (tendsto_add_atTop_iff_nat N).2 hr
-  have hpos (n : ℕ) : 0 < r (n + N) := hN _ (Nat.le_add_left _ _)
+  obtain ⟨ψ, hψ, hpos⟩ := extraction_of_eventually_atTop (hr.eventually self_mem_nhdsWithin)
+  have hs := hr.comp hψ.tendsto_atTop
   obtain ⟨φ, hφ, hmono⟩ := strictMono_subseq_of_tendsto_atTop (tendsto_inv_nhdsGT_zero.comp hs)
-  refine ⟨fun n ↦ r (φ n + N), fun m n hmn ↦ ?_, fun n ↦ hpos _,
+  refine ⟨r ∘ ψ ∘ φ, fun m n hmn ↦ ?_, fun n ↦ hpos _,
     (hs.mono_right nhdsWithin_le_nhds).comp hφ.tendsto_atTop,
-    hC.comp ((tendsto_add_atTop_nat N).comp hφ.tendsto_atTop)⟩
+    hC.comp (hψ.tendsto_atTop.comp hφ.tendsto_atTop)⟩
   exact (inv_lt_inv₀ (hpos _) (hpos _)).1 (hmono hmn)
 
 /-- If all sufficiently small dilations of `V` at `x` agree with one varifold `V'`, then `V'` is
@@ -132,26 +132,6 @@ theorem IsVarifoldTangent.blowUp (h : IsVarifoldTangent V x C) {s : ℝ} (hs : 0
 
 /-! ### Varifold tangents are local -/
 
-/-- **Dilations at a point are local.** Restricting `V` to the pairs over a neighbourhood of `x`
-does not change the limit of its dilations at `x`. -/
-theorem varifoldTendsto_blowUp_restrict_iff {U : Set E} (hU : U ∈ 𝓝 x)
-    (hr : Tendsto r atTop (𝓝[>] 0)) :
-    VarifoldTendsto (fun n ↦ blowUp (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' U))) x (r n)) C ↔
-      VarifoldTendsto (fun n ↦ blowUp V x (r n)) C := by
-  simp only [varifoldTendsto_iff]
-  refine forall_congr' fun f ↦ tendsto_congr' ?_
-  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
-  obtain ⟨R, hR, hfR⟩ := exists_forall_norm_fst_lt f.hasCompactSupport.isCompact
-  have hrR : Tendsto (fun n ↦ r n * R) atTop (𝓝[>] 0) := by
-    simpa using Filter.TendstoNhdsWithinIoi.mul_const hR hr
-  filter_upwards [hr.eventually self_mem_nhdsWithin,
-    hrR.eventually (Ioo_mem_nhdsGT hε)] with n hn hnε
-  rw [blowUp_restrict V x (ne_of_gt hn)]
-  refine setIntegral_eq_integral_of_forall_compl_eq_zero fun q hq ↦ ?_
-  refine image_eq_zero_of_notMem_tsupport fun hqf ↦ hq (hεU ?_)
-  rw [mem_ball_iff_norm, add_sub_cancel_right, norm_smul, Real.norm_of_nonneg (le_of_lt hn)]
-  exact (mul_lt_mul_of_pos_left (hfR q hqf) hn).trans hnε.2
-
 /-- **Varifold tangents at a point are local**: they are not changed by restricting the varifold to
 the pairs over a neighbourhood of `x`. -/
 theorem isVarifoldTangent_restrict_iff {U : Set E} (hU : U ∈ 𝓝 x) :
@@ -175,14 +155,6 @@ theorem isVarifoldTangent_restrictOpens_iff {W' : Opens E} (h : W' ≤ W) (hx : 
 
 /-! ### Masses of balls -/
 
-/-- The mass of a ball about `0` for a dilation, through the density ratio of the varifold. -/
-private theorem blowUp_preimage_ball (V : Measure (W × grassmannian ℝ E k)) (x : E) {s ρ : ℝ}
-    (hs : 0 < s) :
-    Euclidean.blowUp V x s (Prod.fst ⁻¹' (Subtype.val ⁻¹' ball (0 : E) ρ)) =
-      (weight V).densityRatio k x (s * ρ) * (unitBallVolume k * ENNReal.ofReal ρ ^ k) := by
-  rw [← weight_apply measurableSet_ball, weight_blowUp, ← Measure.densityRatio_blowUp hs,
-    Measure.densityRatio_mul_unitBallVolume_mul_pow]
-
 /-- **The masses of a varifold tangent are bounded by the upper density**: `‖C‖(B_ρ(0))` is at most
 `Θ^{*k}(‖V‖, x) ω_k ρᵏ`. -/
 theorem IsVarifoldTangent.weight_ball_le (h : IsVarifoldTangent V x C) (ρ : ℝ) :
@@ -203,7 +175,7 @@ theorem IsVarifoldTangent.weight_ball_le (h : IsVarifoldTangent V x C) (ρ : ℝ
           (weight V).densityRatio k x (r n * ρ)) atTop := by
         refine liminf_congr ?_
         filter_upwards [hr.eventually self_mem_nhdsWithin] with n hn
-        rw [blowUp_preimage_ball V x hn, mul_comm]
+        rw [← weight_apply measurableSet_ball, weight_blowUp_ball V x hn, mul_comm]
     _ ≤ limsup (fun n ↦ (unitBallVolume k * ENNReal.ofReal ρ ^ k) *
           (weight V).densityRatio k x (r n * ρ)) atTop := liminf_le_limsup
     _ = (unitBallVolume k * ENNReal.ofReal ρ ^ k) *
@@ -213,22 +185,6 @@ theorem IsVarifoldTangent.weight_ball_le (h : IsVarifoldTangent V x C) (ρ : ℝ
         rw [mul_comm, Measure.upperDensity_def]
         gcongr
         exact limsup_le_limsup_of_le hr'
-
-/-- When the density ratios of `V` at `x` are bounded over all radii, so are the masses of its
-dilations over each compact set. -/
-private theorem exists_forall_blowUp_le_of_densityRatio_le {c : ℝ≥0∞} (hc : c ≠ ∞)
-    (h : ∀ ρ, (weight V).densityRatio k x ρ ≤ c) {K : Set ((⊤ : Opens E) × grassmannian ℝ E k)}
-    (hK : IsCompact K) : ∃ a ≠ ∞, ∀ s > 0, Euclidean.blowUp V x s K ≤ a := by
-  obtain ⟨R, -, hKR⟩ := exists_forall_norm_fst_lt hK
-  refine ⟨c * (unitBallVolume k * ENNReal.ofReal R ^ k),
-    ENNReal.mul_ne_top hc (unitBallVolume_mul_ofReal_pow_ne_top k R), fun s hs ↦ ?_⟩
-  calc Euclidean.blowUp V x s K
-      ≤ Euclidean.blowUp V x s (Prod.fst ⁻¹' (Subtype.val ⁻¹' ball (0 : E) R)) :=
-        measure_mono fun q hq ↦ mem_ball_zero_iff.2 (hKR q hq)
-    _ ≤ _ := by
-        rw [blowUp_preimage_ball V x hs]
-        gcongr
-        exact h _
 
 /-- **Existence of varifold tangents.** If the upper density `Θ^{*k}(‖V‖, x)` is finite, then every
 sequence of radii `r_n > 0` tending to `0` has a subsequence along which the dilations `V_{x,r_n}`
@@ -244,45 +200,36 @@ theorem exists_isVarifoldTangent (hfin : (weight V).upperDensity k x ≠ ∞)
   set V' := V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' ball x δ))
   obtain ⟨C, φ, hC, hφ, -, hlim⟩ := exists_subseq_varifoldTendsto
     (fun n ↦ Euclidean.blowUp V' x (r n)) (S := Euclidean.blowUp V' x '' Ioi 0)
-    (fun K hK ↦ by
-      obtain ⟨a, ha, hKa⟩ := exists_forall_blowUp_le_of_densityRatio_le hc hle hK
-      exact ne_top_of_le_ne_top ha (iSup₂_le (forall_mem_image.2 hKa)))
+    (fun K hK ↦ iSup_measure_ne_top_of_weight_ball_le
+      (c := fun R ↦ c * (unitBallVolume k * ENNReal.ofReal R ^ k))
+      (fun R ↦ ENNReal.mul_ne_top hc (unitBallVolume_mul_ofReal_pow_ne_top k R))
+      (forall_mem_image.2 fun s hs R ↦ by
+        rw [weight_blowUp_ball V' x hs]
+        gcongr
+        exact hle _) hK)
     (Eventually.frequently <| by
       filter_upwards [hr.eventually self_mem_nhdsWithin] with n hn using mem_image_of_mem _ hn)
   have hrφ := hr.comp hφ.tendsto_atTop
   have := (varifoldTendsto_blowUp_restrict_iff (ball_mem_nhds x hδ) hrφ).1 hlim
   exact ⟨C, φ, hφ, this, hC, _, hrφ, this⟩
 
-/-- The dilations at a point of `W` of a varifold on `W` can be replaced by those of its restriction
-to a small ball, which are finite measures. -/
-private theorem exists_ball_forall_isFiniteMeasure_blowUp_restrict [IsFiniteMeasureOnCompacts V]
-    (hx : x ∈ W) : ∃ δ > 0, ∀ s > 0, IsFiniteMeasure
-      (Euclidean.blowUp (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' ball x δ))) x s) := by
-  obtain ⟨δ, hδ, hδW⟩ := nhds_basis_closedBall.mem_iff.1 (W.isOpen.mem_nhds hx)
-  refine ⟨δ, hδ, fun s hs ↦ ⟨?_⟩⟩
-  rw [blowUp_apply_univ, Measure.restrict_apply_univ, ← weight_apply measurableSet_ball]
-  exact ENNReal.mul_lt_top (by simp [hs]) (weight_ball_ne_top hδW).lt_top
-
 /-- Half of the formula for the ball masses of a varifold tangent. The density `θ` may be `∞`. -/
 private theorem IsVarifoldTangent.le_weight_ball [IsFiniteMeasureOnCompacts V]
     (h : IsVarifoldTangent V x C) (hx : x ∈ W) {θ : ℝ≥0∞} (hθ : (weight V).HasDensity k x θ)
     {σ ρ : ℝ} (hσ : 0 < σ) (hσρ : σ < ρ) :
     θ * (unitBallVolume k * ENNReal.ofReal σ ^ k) ≤ weight C (ball 0 ρ) := by
-  obtain ⟨_, r, hr, hC⟩ := h
+  have := h.isFiniteMeasureOnCompacts
+  obtain ⟨s, -, hpos, hs₀, hC⟩ := h.exists_strictAnti
+  have hs : Tendsto s atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.2 ⟨hs₀, .of_forall hpos⟩
   -- Restrict `V` to a small ball, so that its dilations are finite.
   obtain ⟨δ, hδ, hfinite⟩ := exists_ball_forall_isFiniteMeasure_blowUp_restrict (V := V) hx
   set V' := V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' ball x δ)) with hV'
   have hθ' : (weight V').HasDensity k x θ := by
     rwa [hV', weight_restrict measurableSet_ball,
       Measure.hasDensity_restrict_iff (ball_mem_nhds x hδ)]
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hr.eventually self_mem_nhdsWithin)
-  set s : ℕ → ℝ := fun n ↦ r (n + N)
-  have hs : Tendsto s atTop (𝓝[>] 0) := (tendsto_add_atTop_iff_nat N).2 hr
-  have hpos (n : ℕ) : 0 < s n := hN _ (Nat.le_add_left _ _)
   have (n : ℕ) : IsFiniteMeasure (Euclidean.blowUp V' x (s n)) := hfinite _ (hpos n)
   have hC' : VarifoldTendsto (fun n ↦ Euclidean.blowUp V' x (s n)) C :=
-    (varifoldTendsto_blowUp_restrict_iff (ball_mem_nhds x hδ) hs).2
-      (hC.comp (tendsto_add_atTop_nat N))
+    (varifoldTendsto_blowUp_restrict_iff (ball_mem_nhds x hδ) hs).2 hC
   -- The mass of the closed ball of radius `σ` is at least the limit of the masses of the dilations.
   have hK : IsCompact {q : (⊤ : Opens E) × grassmannian ℝ E k | (q.1 : E) ∈ closedBall 0 σ} :=
     isCompact_setOf_coe_fst_mem (isCompact_closedBall 0 σ) (by simp)
@@ -291,7 +238,7 @@ private theorem IsVarifoldTangent.le_weight_ball [IsFiniteMeasureOnCompacts V]
       (𝓝 (θ * (unitBallVolume k * ENNReal.ofReal σ ^ k))) := by
     have hsσ : Tendsto (fun n ↦ s n * σ) atTop (𝓝[>] 0) := by
       simpa using Filter.TendstoNhdsWithinIoi.mul_const hσ hs
-    simp_rw [blowUp_preimage_ball V' x (hpos _)]
+    simp_rw [← weight_apply measurableSet_ball, weight_blowUp_ball V' x (hpos _)]
     exact ENNReal.Tendsto.mul_const ((Measure.hasDensity_iff.1 hθ').comp hsσ)
       (.inr (unitBallVolume_mul_ofReal_pow_ne_top k σ))
   calc θ * (unitBallVolume k * ENNReal.ofReal σ ^ k)
@@ -334,10 +281,8 @@ theorem IsVarifoldTangent.weight_ball_eq (h : IsVarifoldTangent V x C) (hx : x �
 `x`. -/
 theorem IsVarifoldTangent.densityRatio_weight_zero (h : IsVarifoldTangent V x C) (hx : x ∈ W)
     (hθ : (weight V).HasDensity k x θ) {ρ : ℝ} (hρ : 0 < ρ) :
-    (weight C).densityRatio k 0 ρ = θ := by
-  rw [Measure.densityRatio_eq_measure_ball_div, h.weight_ball_eq hx hθ hρ,
-    ENNReal.mul_div_cancel_right (unitBallVolume_mul_ofReal_pow_ne_zero k hρ)
-      (unitBallVolume_mul_ofReal_pow_ne_top k ρ)]
+    (weight C).densityRatio k 0 ρ = θ :=
+  Measure.densityRatio_eq_of_measure_ball_eq hρ (h.weight_ball_eq hx hθ hρ)
 
 /-- **A varifold tangent has the density of the varifold**: `Θ^k(‖C‖, 0) = Θ^k(‖V‖, x)`. -/
 theorem IsVarifoldTangent.hasDensity_weight_zero (h : IsVarifoldTangent V x C) (hx : x ∈ W)
@@ -395,7 +340,7 @@ theorem IsVarifoldTangent.isStationary [IsFiniteMeasureOnCompacts V] (h : IsVari
   have hne : firstVariationMass V (ball x (r n * R)) ≠ ∞ := fun htop ↦ by
     simp [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hpos).ne'] at hfin
   refine (abs_integral_tangentialDivergence_blowUp_le hn ((ball_subset_ball hnε.2.le).trans hεW)
-    hne Y.contDiff Y.hasCompactSupport hYR hc).trans_eq ?_
+    hne Y.contDiff hYR hc).trans_eq ?_
   have hRR : R ^ (k - 1 : ℤ) * R ^ (1 - k : ℤ) = 1 := by
     rw [← zpow_add₀ hR.ne']
     simp
@@ -445,8 +390,9 @@ theorem IsVarifoldTangent.blowUp_weight_zero (h : IsVarifoldTangent V x C) (hx :
   simpa using (h.isStationary hx hδ).blowUp_weight_eq_map_sub (x := 0)
     (by simpa using h.ae_apply_fst_eq hx hθ hδ) hs
 
-/-- **The weight of a varifold tangent is dilation invariant**, on sets:
-`‖C‖(s A) = sᵏ ‖C‖(A)` for `s > 0` and every set `A`. -/
+/-- **The weight of a varifold tangent is dilation invariant**, on sets: if the density
+`Θ^k(‖V‖, x)` exists and `ρ^{1-k} ‖δV‖(B_ρ(x)) → 0`, then `‖C‖(s A) = sᵏ ‖C‖(A)` for `s > 0` and
+every set `A`. -/
 theorem IsVarifoldTangent.weight_smul_set (h : IsVarifoldTangent V x C) (hx : x ∈ W)
     (hθ : (weight V).HasDensity k x θ)
     (hδ : Tendsto (fun ρ : ℝ ↦ ENNReal.ofReal (ρ ^ (1 - k : ℤ)) * firstVariationMass V (ball x ρ))

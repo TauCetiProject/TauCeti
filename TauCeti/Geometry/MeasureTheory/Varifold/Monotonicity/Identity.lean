@@ -44,6 +44,9 @@ cut-offs increase to the indicator of the ball.
 * `Euclidean.tendsto_setIntegral_zpow_mul_norm_sub_apply_sq`: when it is integrable there, the
   normal term over the ball is the limit of the normal terms over the annuli `{σ ≤ r < ρ}` as `σ`
   decreases to `0`.
+* `Euclidean.IsStationary.ae_apply_sub_eq_sub_of_forall_zpow_mul_weight_real_ball_eq`: the case of
+  equality. If `V` is stationary, `closedBall x ρ ⊆ W` and the mass ratio is constant on `(0, ρ]`,
+  then `y - x ∈ P` for `V`-almost every `(y, P)` with `|y - x| < ρ`.
 * `Euclidean.exp_mul_add_integral_le_of_firstVariationMass_le`: if `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))`
   for `σ < t < ρ`, then `e^{Λσ} σ⁻ᵏ ‖V‖(B_σ(x)) + ∫_{σ ≤ r < ρ} r⁻ᵏ⁻² |P^⊥(y - x)|² dV` is at most
   `e^{Λρ} ρ⁻ᵏ ‖V‖(B_ρ(x))`. The hypothesis holds when `|H_V| ≤ Λ` and `σ_V = 0` on the ball
@@ -470,6 +473,35 @@ theorem tendsto_setIntegral_zpow_mul_norm_sub_apply_sq
     (h.mono_set fun p hp ↦ hp.2)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s hs
   rw [id, restrict_restrict_annulus hs]
+
+/-- **Equality in the monotonicity formula.** If `V` is stationary, the closed ball of radius `ρ`
+about `x` lies in `W` and the mass ratio `σ⁻ᵏ ‖V‖(B_σ(x))` is the same for all `0 < σ ≤ ρ`, then
+`y - x` lies in the plane `P` for `V`-almost every `(y, P)` with `|y - x| < ρ`. -/
+theorem IsStationary.ae_apply_sub_eq_sub_of_forall_zpow_mul_weight_real_ball_eq
+    [IsFiniteMeasureOnCompacts V] (hV : IsStationary V) (hρW : closedBall x ρ ⊆ W)
+    (h : ∀ σ ∈ Ioo 0 ρ, σ ^ (-(k : ℤ)) * (weight V).real (ball x σ) =
+      ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ)) :
+    ∀ᵐ p ∂V, ‖(p.1 : E) - x‖ < ρ → (p.2 : E →L[ℝ] E) (p.1 - x) = p.1 - x := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · exact ae_of_all _ fun p hp ↦ absurd ((norm_nonneg _).trans_lt hp) hρ.not_gt
+  have hint := hV.integrableOn_zpow_mul_norm_sub_apply_sq hρW
+  -- The normal terms over the annuli `{σ ≤ r < ρ}` vanish, hence so does the one over the ball.
+  have hzero : ∫ p in {p : W × grassmannian ℝ E k | ‖(p.1 : E) - x‖ < ρ},
+      ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) *
+        ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 ∂V = 0 := by
+    refine tendsto_nhds_unique (tendsto_setIntegral_zpow_mul_norm_sub_apply_sq hint)
+      (tendsto_const_nhds.congr' ?_)
+    filter_upwards [Ioo_mem_nhdsGT hρ] with σ hσ
+    rw [← hV.monotonicity_identity hσ.1 hσ.2.le hρW, h σ hσ, sub_self]
+  have hmeas : MeasurableSet {p : W × grassmannian ℝ E k | ‖(p.1 : E) - x‖ < ρ} :=
+    measurableSet_lt (by fun_prop) measurable_const
+  rw [setIntegral_eq_zero_iff_of_nonneg_ae (ae_of_all _ fun p ↦ by positivity) hint,
+    EventuallyEq, ae_restrict_iff' hmeas] at hzero
+  filter_upwards [hzero] with p hp hpρ
+  by_cases hx : (p.1 : E) - x = 0
+  · simp [hx]
+  · have := (mul_eq_zero.1 (hp hpρ)).resolve_left (zpow_ne_zero _ (norm_ne_zero_iff.2 hx))
+    exact (sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this))).symm
 
 /-! ### The monotonicity inequality with the normal term -/
 

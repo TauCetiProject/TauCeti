@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
 public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Basic
 import TauCeti.Geometry.MeasureTheory.Varifold.StationaryExamples
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
@@ -22,8 +21,9 @@ with a constant plane `P`, are the varifolds `Euclidean.lineVarifold x u P` and
   itself, and its density there is `2` (`isVarifoldTangent_crossing_iff`, `hasDensity_crossing`).
 * *Triple junctions.* The only varifold tangent at `0` of the sum of three half-lines from `0` is
   the sum itself, and its density there is `3/2` (`isVarifoldTangent_tripleJunction_iff`,
-  `hasDensity_tripleJunction`). The angles between the half-lines play no role here; they decide
-  whether the junction is stationary.
+  `hasDensity_tripleJunction`). The planes and the angles between the half-lines play no role
+  here. When each half-line carries its own direction, the angles decide whether the junction is
+  stationary.
 * *A constant line field.* Lebesgue measure on a space of dimension at least two, with a constant
   line, has density `0` at every point, so its only varifold tangent there is `0`
   (`isVarifoldTangent_volume_iff`).
@@ -66,40 +66,45 @@ theorem isVarifoldTangent_lineVarifold_iff (hu : u ≠ 0) (P : grassmannian ℝ 
   filter_upwards [self_mem_nhdsWithin] with r hr
   simp [blowUp_lineVarifold_one_dim x u P x hr]
 
-/-- A line through `0` has mass `2ρ` in the ball of radius `ρ`, so its density at `0` is `1`,
-whatever its plane. -/
+/-- A line through `0` has mass `2ρ` in the ball of radius `ρ`. -/
+private theorem weight_lineVarifold_ball (hu : ‖u‖ = 1) (P : grassmannian ℝ E 1) (ρ : ℝ) :
+    weight (lineVarifold 0 u P) (ball 0 ρ) = ENNReal.ofReal (2 * ρ) := by
+  have hpre : (fun t : ℝ ↦ (0 : E) + t • u) ⁻¹' ball 0 ρ = ball 0 ρ := by
+    ext t
+    simp [norm_smul, hu]
+  rw [weight_lineVarifold, Measure.map_apply (by fun_prop) measurableSet_ball, hpre,
+    Real.volume_ball]
+
+/-- A line through `0` has density `1` at `0`, whatever its plane. -/
 theorem hasDensity_weight_lineVarifold (hu : ‖u‖ = 1) (P : grassmannian ℝ E 1) :
     (weight (lineVarifold 0 u P)).HasDensity 1 0 1 := by
   refine Measure.hasDensity_iff.2 (tendsto_const_nhds.congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with ρ (hρ : 0 < ρ)
-  have hpre : (fun t : ℝ ↦ (0 : E) + t • u) ⁻¹' ball 0 ρ = ball 0 ρ := by
-    ext t
-    simp [norm_smul, hu]
-  rw [Measure.densityRatio_eq_measure_ball_div, weight_lineVarifold,
-    Measure.map_apply (by fun_prop) measurableSet_ball, hpre, Real.volume_ball, unitBallVolume_one,
-    pow_one, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.div_self]
-  · simpa using hρ
-  · exact ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top
+  refine (Measure.densityRatio_eq_of_measure_ball_eq hρ ?_).symm
+  rw [weight_lineVarifold_ball hu]
+  simp [ENNReal.ofReal_mul]
 
-/-- A half-line from `0` has mass `ρ` in the ball of radius `ρ`, so its density at `0` is `1/2`,
-whatever its plane. -/
-theorem hasDensity_weight_halfLineVarifold (hu : ‖u‖ = 1) (P : grassmannian ℝ E 1) :
-    (weight (halfLineVarifold 0 u P)).HasDensity 1 0 (1 / 2) := by
-  refine Measure.hasDensity_iff.2 (tendsto_const_nhds.congr' ?_)
-  filter_upwards [self_mem_nhdsWithin] with ρ (hρ : 0 < ρ)
+/-- A half-line from `0` has mass `ρ` in the ball of radius `ρ`. -/
+private theorem weight_halfLineVarifold_ball (hu : ‖u‖ = 1) (P : grassmannian ℝ E 1) (ρ : ℝ) :
+    weight (halfLineVarifold 0 u P) (ball 0 ρ) = ENNReal.ofReal ρ := by
   have hpre : (fun t : ℝ ↦ (0 : E) + t • u) ⁻¹' ball 0 ρ ∩ Ioi 0 = Ioo 0 ρ := by
     ext t
     simp only [zero_add, mem_inter_iff, mem_preimage, mem_ball_zero_iff, norm_smul, hu, mul_one,
       mem_Ioi, mem_Ioo, Real.norm_eq_abs]
     exact ⟨fun h ↦ ⟨h.2, (le_abs_self t).trans_lt h.1⟩, fun h ↦ ⟨by rw [abs_of_pos h.1]; exact h.2,
       h.1⟩⟩
-  have hρ₀ : ENNReal.ofReal ρ ≠ 0 := (ENNReal.ofReal_pos.2 hρ).ne'
   have hm : Measurable fun t : ℝ ↦ (0 : E) + t • u := by fun_prop
-  rw [Measure.densityRatio_eq_measure_ball_div, weight_halfLineVarifold,
-    Measure.map_apply hm measurableSet_ball, Measure.restrict_apply (hm measurableSet_ball), hpre,
-    Real.volume_Ioo, sub_zero, unitBallVolume_one, pow_one]
-  nth_rw 1 [← one_mul (ENNReal.ofReal ρ)]
-  rw [ENNReal.mul_div_mul_right _ _ hρ₀ ENNReal.ofReal_ne_top]
+  rw [weight_halfLineVarifold, Measure.map_apply hm measurableSet_ball,
+    Measure.restrict_apply (hm measurableSet_ball), hpre, Real.volume_Ioo, sub_zero]
+
+/-- A half-line from `0` has density `1/2` at `0`, whatever its plane. -/
+theorem hasDensity_weight_halfLineVarifold (hu : ‖u‖ = 1) (P : grassmannian ℝ E 1) :
+    (weight (halfLineVarifold 0 u P)).HasDensity 1 0 (1 / 2) := by
+  refine Measure.hasDensity_iff.2 (tendsto_const_nhds.congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with ρ (hρ : 0 < ρ)
+  refine (Measure.densityRatio_eq_of_measure_ball_eq hρ ?_).symm
+  rw [weight_halfLineVarifold_ball hu]
+  simp [ENNReal.inv_mul_cancel_left]
 
 /-! ### Crossing lines -/
 
@@ -171,11 +176,17 @@ theorem isVarifoldTangent_volume_iff (hE : 1 < finrank ℝ E) (P : grassmannian 
     simpa [Function.comp_def] using this
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ρ (hρ : 0 < ρ)
-  have hρ₀ : ENNReal.ofReal ρ ≠ 0 := (ENNReal.ofReal_pos.2 hρ).ne'
-  rw [Measure.densityRatio_eq_measure_ball_div, volume_ball_eq_unitBallVolume_mul x hρ,
-    unitBallVolume_one, pow_one, show finrank ℝ E = m + 1 + 1 by omega, pow_succ (n := m + 1),
-    ← mul_assoc, ENNReal.mul_div_mul_right _ _ hρ₀ ENNReal.ofReal_ne_top,
-    ENNReal.mul_div_right_comm]
+  refine (Measure.densityRatio_eq_of_measure_ball_eq hρ ?_).symm
+  have hfin : finrank ℝ E = m + 1 + 1 := by omega
+  calc volume (ball x ρ)
+      = unitBallVolume (finrank ℝ E) * ENNReal.ofReal ρ ^ (m + 1 + 1) := by
+        rw [volume_ball_eq_unitBallVolume_mul x hρ, hfin]
+    _ = unitBallVolume (finrank ℝ E) / 2 * 2 * ENNReal.ofReal ρ ^ (m + 1 + 1) := by
+        rw [ENNReal.div_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
+    _ = unitBallVolume (finrank ℝ E) / 2 * ENNReal.ofReal ρ ^ (m + 1) *
+          (unitBallVolume 1 * ENNReal.ofReal ρ ^ 1) := by
+        rw [unitBallVolume_one]
+        ring
 
 /-! ### The vertical lift of a line -/
 

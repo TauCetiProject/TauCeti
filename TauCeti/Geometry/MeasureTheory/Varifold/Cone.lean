@@ -5,25 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.BlowUp
+public import TauCeti.Geometry.MeasureTheory.ApproximateTangentSpace
+public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import TauCeti.Geometry.MeasureTheory.DilationInvariant
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Radial
-import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Identity
 
 /-!
-# Stationary varifolds with constant mass ratio
+# The weight of a stationary cone
 
-Let `V` be a stationary `k`-varifold on an open set `W` of a finite-dimensional real inner product
-space `E`, and `x ∈ E`. By the monotonicity identity the mass ratio `ρ⁻ᵏ ‖V‖(B_ρ(x))` is
-non-decreasing in `ρ`. This file treats the case of equality.
+Let `V` be a stationary `k`-varifold on a finite-dimensional real inner product space `E`, and
+`x ∈ E`. If the position vector `y - x` lies in the plane `P` for `V`-almost every `(y, P)`, then
+the weight of `V` is invariant under the dilations about `x`: all the blow-ups `‖V‖_{x,r}`, `r > 0`,
+agree with the translate of `‖V‖` that takes `x` to `0`
+(`Euclidean.IsStationary.blowUp_weight_eq_map_sub`).
 
-* If the mass ratio is constant on `(0, ρ]`, then the position vector `y - x` lies in the plane
-  `P` for `V`-almost every `(y, P)` over the ball `B_ρ(x)`
-  (`Euclidean.IsStationary.ae_apply_sub_eq_sub_of_forall_zpow_mul_weight_real_ball_eq`). The
-  converse is `Euclidean.IsStationary.zpow_mul_weight_real_ball_eq`.
-* If `W = E` and `y - x ∈ P` for `V`-almost every `(y, P)`, then the weight of `V` is invariant
-  under the dilations about `x`: all the blow-ups `‖V‖_{x,r}` agree with the translate of `‖V‖`
-  that takes `x` to `0` (`Euclidean.IsStationary.blowUp_weight_eq_map_sub`).
+The hypothesis holds over a ball `B_ρ(x)` when the mass ratio `σ⁻ᵏ ‖V‖(B_σ(x))` is constant for
+`0 < σ ≤ ρ`, the case of equality in the monotonicity formula
+(`Euclidean.IsStationary.ae_apply_sub_eq_sub_of_forall_zpow_mul_weight_real_ball_eq`). Conversely,
+if it holds for `V`-almost every `(y, P)`, then the mass ratio is constant over all radii
+(`Euclidean.IsStationary.zpow_mul_weight_real_ball_eq`).
 
 Only the weight is shown to be invariant, not the varifold with its planes.
 
@@ -40,37 +40,7 @@ open scoped Topology
 namespace Euclidean
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {k : ℕ} {x : E} {r ρ : ℝ}
-
-/-- **Equality in the monotonicity formula.** If `V` is stationary, the closed ball of radius `ρ`
-about `x` lies in `W` and the mass ratio `σ⁻ᵏ ‖V‖(B_σ(x))` is the same for all `0 < σ ≤ ρ`, then
-`y - x` lies in the plane `P` for `V`-almost every `(y, P)` with `|y - x| < ρ`. -/
-theorem IsStationary.ae_apply_sub_eq_sub_of_forall_zpow_mul_weight_real_ball_eq {W : Opens E}
-    {V : Measure (W × grassmannian ℝ E k)} [IsFiniteMeasureOnCompacts V] (hV : IsStationary V)
-    (hρW : closedBall x ρ ⊆ W)
-    (h : ∀ σ ∈ Ioo 0 ρ, σ ^ (-(k : ℤ)) * (weight V).real (ball x σ) =
-      ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ)) :
-    ∀ᵐ p ∂V, ‖(p.1 : E) - x‖ < ρ → (p.2 : E →L[ℝ] E) (p.1 - x) = p.1 - x := by
-  rcases le_or_gt ρ 0 with hρ | hρ
-  · exact ae_of_all _ fun p hp ↦ absurd ((norm_nonneg _).trans_lt hp) hρ.not_gt
-  have hint := hV.integrableOn_zpow_mul_norm_sub_apply_sq hρW
-  -- The normal terms over the annuli `{σ ≤ r < ρ}` vanish, hence so does the one over the ball.
-  have hzero : ∫ p in {p : W × grassmannian ℝ E k | ‖(p.1 : E) - x‖ < ρ},
-      ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) *
-        ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 ∂V = 0 := by
-    refine tendsto_nhds_unique (tendsto_setIntegral_zpow_mul_norm_sub_apply_sq hint)
-      (tendsto_const_nhds.congr' ?_)
-    filter_upwards [Ioo_mem_nhdsGT hρ] with σ hσ
-    rw [← hV.monotonicity_identity hσ.1 hσ.2.le hρW, h σ hσ, sub_self]
-  have hmeas : MeasurableSet {p : W × grassmannian ℝ E k | ‖(p.1 : E) - x‖ < ρ} :=
-    measurableSet_lt (by fun_prop) measurable_const
-  rw [setIntegral_eq_zero_iff_of_nonneg_ae (ae_of_all _ fun p ↦ by positivity) hint,
-    EventuallyEq, ae_restrict_iff' hmeas] at hzero
-  filter_upwards [hzero] with p hp hpρ
-  by_cases hx : (p.1 : E) - x = 0
-  · simp [hx]
-  · have := (mul_eq_zero.1 (hp hpρ)).resolve_left (zpow_ne_zero _ (norm_ne_zero_iff.2 hx))
-    exact (sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this))).symm
+  [MeasurableSpace E] [BorelSpace E] {k : ℕ} {x : E} {r : ℝ}
 
 /-- **The weight of a stationary cone is dilation invariant.** Let `V` be a stationary varifold on
 `E` such that `y - x` lies in the plane `P` for `V`-almost every `(y, P)`. Then every blow-up

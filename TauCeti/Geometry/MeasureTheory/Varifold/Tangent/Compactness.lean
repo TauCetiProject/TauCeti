@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Basic
 public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure.Topology
+import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure.Compactness
 
 /-!
@@ -51,31 +52,25 @@ theorem isVarifoldTangent_of_varifoldTendsto (hfin : (weight V).upperDensity k x
     [IsFiniteMeasureOnCompacts C₀] : IsVarifoldTangent V x C₀ := by
   obtain ⟨g, hg⟩ := exists_seq_compactlySupported_forall_integral_eq_imp_eq
     ((⊤ : Opens E) × grassmannian ℝ E k)
-  -- Choose a dilation close to `C j` on the first `j + 1` test functions of the sequence `g`.
-  have hex (j : ℕ) : ∃ s ∈ Ioo (0 : ℝ) (1 / (j + 1)), ∀ i ∈ Finset.range (j + 1),
-      dist (∫ q, g i q ∂blowUp V x s) (∫ q, g i q ∂C j) < 1 / (j + 1) := by
+  -- Read varifolds through their integrals of the test functions `g`. A tangent is a cluster point
+  -- of the dilations as the radius tends to `0`, and the set of cluster points is closed.
+  let I (B : Measure ((⊤ : Opens E) × grassmannian ℝ E k)) (i : ℕ) : ℝ := ∫ q, g i q ∂B
+  have hI {B : ℕ → Measure ((⊤ : Opens E) × grassmannian ℝ E k)}
+      {B₀ : Measure ((⊤ : Opens E) × grassmannian ℝ E k)} (hB : VarifoldTendsto B B₀) :
+      Tendsto (I ∘ B) atTop (𝓝 (I B₀)) :=
+    tendsto_pi_nhds.2 fun i ↦ hB.tendsto_integral (g i)
+  have hcluster (j : ℕ) : MapClusterPt (I (C j)) (𝓝[>] 0) fun s ↦ I (blowUp V x s) := by
     obtain ⟨-, r, hr, hlim⟩ := isVarifoldTangent_iff.1 (hC j)
-    have hj : (0 : ℝ) < 1 / (j + 1) := by positivity
-    obtain ⟨n, hn, hn'⟩ := ((hr.eventually (Ioo_mem_nhdsGT hj)).and
-      ((Finset.eventually_all _).2 fun i _ ↦
-        Metric.tendsto_nhds.1 (hlim.tendsto_integral (g i)) _ hj)).exists
-    exact ⟨r n, hn, hn'⟩
-  choose s hs hsC using hex
-  have h₀ := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-  have hs₀ : Tendsto s atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
-    ⟨squeeze_zero (fun j ↦ (hs j).1.le) (fun j ↦ (hs j).2.le) h₀, .of_forall fun j ↦ (hs j).1⟩
-  -- These dilations converge along a subsequence, to a varifold tangent that agrees with `C₀`.
-  obtain ⟨C', φ, hφ, hlim, hC'⟩ := exists_isVarifoldTangent hfin hs₀
+    exact .of_comp hr (hI hlim).mapClusterPt
+  have hcluster₀ : MapClusterPt (I C₀) (𝓝[>] 0) fun s ↦ I (blowUp V x s) :=
+    isClosed_setOfPred_clusterPt.mem_of_tendsto (hI h) (.of_forall hcluster)
+  -- Some dilations therefore converge to `C₀` on the test functions `g`. Along a subsequence they
+  -- converge to a varifold tangent, which must be `C₀`.
+  obtain ⟨s, hsC, hs⟩ := hcluster₀.exists_seq_tendsto
+  obtain ⟨C', φ, hφ, hlim, hC'⟩ := exists_isVarifoldTangent hfin hs
   have := hC'.isFiniteMeasureOnCompacts
-  suffices C' = C₀ from this ▸ hC'
-  refine hg fun i ↦ tendsto_nhds_unique (hlim.tendsto_integral (g i)) ?_
-  have hclose : Tendsto (fun j ↦ ∫ q, g i q ∂blowUp V x (s j)) atTop (𝓝 (∫ q, g i q ∂C₀)) :=
-    (h.tendsto_integral (g i)).congr_dist ?_
-  · exact hclose.comp hφ.tendsto_atTop
-  refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ h₀
-  filter_upwards [eventually_ge_atTop i] with j hj
-  rw [dist_comm]
-  exact (hsC j i (Finset.mem_range.2 (Nat.lt_succ_of_le hj))).le
+  have hC'₀ : I C' = I C₀ := tendsto_nhds_unique (hI hlim) (hsC.comp hφ.tendsto_atTop)
+  exact hg (congrFun hC'₀) ▸ hC'
 
 /-- **Compactness of varifold tangents along sequences.** At a point of finite upper density, every
 sequence of varifold tangents of `V` has a subsequence that converges to a varifold tangent of
@@ -85,14 +80,11 @@ theorem exists_subseq_varifoldTendsto_isVarifoldTangent
     ∃ (C₀ : Measure ((⊤ : Opens E) × grassmannian ℝ E k)) (φ : ℕ → ℕ), StrictMono φ ∧
       VarifoldTendsto (C ∘ φ) C₀ ∧ IsVarifoldTangent V x C₀ := by
   obtain ⟨C₀, φ, hC₀, hφ, hφC, hlim⟩ := exists_subseq_varifoldTendsto C
-    (S := {C | IsVarifoldTangent V x C}) (fun K hK ↦ by
-      -- The masses over a ball are bounded by the upper density of `V`.
-      obtain ⟨R, -, hKR⟩ := exists_forall_norm_fst_lt hK
-      refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hfin
-        (unitBallVolume_mul_ofReal_pow_ne_top k R)) (iSup₂_le fun C hC ↦ ?_)
-      refine le_trans ?_ (hC.weight_ball_le R)
-      rw [weight_apply measurableSet_ball]
-      exact measure_mono fun q hq ↦ mem_ball_zero_iff.2 (hKR q hq))
+    (S := {C | IsVarifoldTangent V x C})
+    -- The masses of balls are bounded by the upper density of `V`.
+    (fun K hK ↦ iSup_measure_ne_top_of_weight_ball_le
+      (fun R ↦ ENNReal.mul_ne_top hfin (unitBallVolume_mul_ofReal_pow_ne_top k R))
+      (fun C (hC : IsVarifoldTangent V x C) ↦ hC.weight_ball_le) hK)
     (Eventually.of_forall hC).frequently
   exact ⟨C₀, φ, hφ, hlim, isVarifoldTangent_of_varifoldTendsto hfin hφC hlim⟩
 
