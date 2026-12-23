@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import Mathlib.Analysis.Meromorphic.RCLike
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 
 /-!
@@ -243,7 +244,9 @@ theorem two_le_ellipticOrder (hf : L.IsEllipticFunction f)
   obtain ⟨z₀, hz₀t, hz₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h1.trans_ne one_ne_zero)
   have hz₀s := ((Finite.mem_toFinset hfin).1 hz₀t).2
   have hord : meromorphicOrderAt f z₀ = -1 := by
-    refine (hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z₀) one_ne_zero).1 ?_
+    have hiff := hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z₀) one_ne_zero
+    push_cast at hiff
+    refine hiff.1 ?_
     have := L.toNat_neg_divisor_le_ellipticOrder f hz₀s
     omega
   -- So the residue at `z₀` is nonzero, against Liouville's second theorem.
@@ -253,9 +256,9 @@ theorem two_le_ellipticOrder (hf : L.IsEllipticFunction f)
         (by simpa [insert_subset_iff] using ⟨hz₀s, hz⟩)
       rw [Finset.sum_pair (by simpa [eq_comm] using hne)] at this
       omega)
-  rw [Finset.sum_singleton,
-    TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one hord] at hsum
-  exact (hf.meromorphic z₀).meromorphicTrailingCoeffAt_ne_zero (by simp [hord]) hsum
+  rw [Finset.sum_singleton] at hsum
+  exact (TauCeti.Contour.meromorphicOrderAt_lt_zero_iff_residue_ne_zero (hf.meromorphic z₀)
+    hord.ge).1 (by rw [hord]; decide) hsum
 
 /-- An elliptic function has order `2` exactly when its poles in a given period parallelogram are
 either one double pole or two distinct simple poles. -/
@@ -271,10 +274,10 @@ theorem ellipticOrder_eq_two_iff (hf : L.IsEllipticFunction f) (a : ℂ) :
   let n (z : ℂ) : ℕ := (-divisor f univ z).toNat
   have h0 (z : ℂ) : 0 ≤ meromorphicOrderAt f z ↔ n z = 0 :=
     (hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).symm
-  have h1 (z : ℂ) : meromorphicOrderAt f z = -1 ↔ n z = 1 :=
-    (hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z) one_ne_zero).symm
-  have h2 (z : ℂ) : meromorphicOrderAt f z = -2 ↔ n z = 2 :=
-    (hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z) two_ne_zero).symm
+  have h1 (z : ℂ) : meromorphicOrderAt f z = -1 ↔ n z = 1 := by
+    simpa using (hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z) one_ne_zero).symm
+  have h2 (z : ℂ) : meromorphicOrderAt f z = -2 ↔ n z = 2 := by
+    simpa using (hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z) two_ne_zero).symm
   have hsum : L.ellipticOrder f = ∑ᶠ z ∈ L.periodParallelogram a, n z :=
     L.ellipticOrder_eq_finsum_mem_periodParallelogram hf.periodic a
   simp only [h0, h1, h2, hsum]
@@ -336,8 +339,8 @@ theorem residue_eq_zero_or_eq_neg_of_ellipticOrder_eq_two (hf : L.IsEllipticFunc
       (by simpa [insert_subset_iff] using ⟨hu, hv⟩) (by simpa using hpole)
     rw [Finset.sum_pair huv] at hsum
     refine ⟨u, hu, v, hv, huv, hu1, hv1, ?_, (neg_eq_of_add_eq_zero_right hsum).symm, hpole⟩
-    rw [TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one hu1]
-    exact (hf.meromorphic u).meromorphicTrailingCoeffAt_ne_zero (by simp [hu1])
+    exact (TauCeti.Contour.meromorphicOrderAt_lt_zero_iff_residue_ne_zero (hf.meromorphic u)
+      hu1.ge).1 (by rw [hu1]; decide)
 
 end IsEllipticFunction
 
