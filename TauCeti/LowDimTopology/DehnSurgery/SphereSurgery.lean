@@ -205,7 +205,6 @@ theorem toDehnFilling_value_fillingSlope
         (h.fillingSlope (S.toDehnFilling h).gluing) =
       ((h.framingNumber h₁ h₂ : ℚ) : OnePoint ℚ) := by
   rw [toDehnFilling_gluing, IsSolidTorusNeighborhood.fillingSlope_prodComm,
-    IsSolidTorusNeighborhood.preferredFramedBoundaryTorus,
     FramedBoundaryTorus.value_shiftLongitude, FramedBoundaryTorus.value_longitude]
   simp
 
