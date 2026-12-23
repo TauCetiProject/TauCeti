@@ -18,6 +18,7 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.RingTheory.Huber.ValuedField
 import TauCeti.RingTheory.Perfectoid.Chart.AdicBasis
 import TauCeti.RingTheory.Perfectoid.Chart.ShiftedTheta
+import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Pair
 
 /-!
@@ -225,10 +226,8 @@ theorem eventually_exists_coeff_eq_of_fixed (hj : Function.Injective j)
   have hθ : Function.Surjective (_root_.WittVector.fontaineTheta A p) := by
     have := (TauCeti.Huber.isRingOfIntegralElements_integer ℂ_[p]).isIntegralPerfectoid (p := p)
     let e' : A ≃+* 𝒪[ℂ_[p]] := e.trans (PadicComplexInt.integerEquiv p)
-    intro a
-    obtain ⟨w, hw⟩ := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := 𝒪[ℂ_[p]]) (e' a)
-    refine ⟨_root_.WittVector.map (PreTilt.map p (e'.symm : 𝒪[ℂ_[p]] →+* A)) w, ?_⟩
-    rw [_root_.WittVector.theta_natural, hw, RingHom.coe_coe, RingEquiv.symm_apply_apply]
+    have := IsIntegralPerfectoid.of_ringEquiv (p := p) e'.symm
+    exact IsIntegralPerfectoid.surjective_fontaineTheta
   exact c.eventually_exists_coeff_eq_of_fixed_aux j hj0 hj hθ hjn hjs τ hτ hy N
 
 end Approximation
@@ -252,19 +251,11 @@ theorem eventually_exists_coeff_eq_of_fixed_padicComplex {f : ℕ} (c : Chart p 
     (N : ℕ) :
     ∀ᶠ n in atTop, ∃ s : c.S, PreTilt.coeff N y = PreTilt.coeff n
       (_root_.WittVector.constantCoeff (s : _root_.WittVector p (PreTilt 𝒪[ℂ_[p]] p))) := by
-  set e := PadicComplexInt.integerEquiv p
   refine c.eventually_exists_coeff_eq_of_fixed (𝒪[ℂ_[p]]).subtype Subtype.val_injective
-    (fun a ↦ ?_) (fun z hz ↦ ?_) (fun g ↦ MulSemiringAction.toRingHom _ 𝒪[ℂ_[p]] g)
-    (fun g a ↦ ?_) hy N
-  · obtain ⟨b, rfl⟩ := e.surjective a
-    rw [Subring.subtype_apply, PadicComplexInt.coe_integerEquiv]
-    exact PadicComplexInt.mem_iff_norm_le_one.mp b.property
-  · exact ⟨e ⟨z, PadicComplexInt.mem_iff_norm_le_one.mpr hz⟩, PadicComplexInt.coe_integerEquiv _ _⟩
-  · obtain ⟨b, rfl⟩ := e.surjective a
-    simp only [Subring.subtype_apply, MulSemiringAction.toRingHom_apply]
-    rw [← PadicComplexInt.integerEquiv_smul, PadicComplexInt.coe_integerEquiv,
-      PadicComplexInt.coe_integerEquiv, TauCeti.PadicComplexInt.smul_eq_galoisEquiv,
-      TauCeti.PadicComplexInt.galoisEquiv_apply_coe]
+    Valued.integer.norm_le_one (fun z hz ↦ ⟨⟨z, Valued.integer.mem_iff.mpr hz⟩, rfl⟩)
+    (fun g ↦ MulSemiringAction.toRingHom _ 𝒪[ℂ_[p]] g)
+    (fun g a ↦ map_smul (IsInvariantSubring.subtypeHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
+      𝒪[ℂ_[p]]) g a) hy N
 
 end PadicComplex
 
