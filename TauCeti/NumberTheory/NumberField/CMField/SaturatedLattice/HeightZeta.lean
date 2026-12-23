@@ -82,10 +82,12 @@ theorem one_le_sum_sum_sq_of_mulVec_mem_integralAdeles [DecidableEq κ] {ι : Ty
   set y := replicateCol Unit x
   have hy : ∀ k, (H * y.map (algebraMap E 𝔸ᶠ[E])) k () ∈ integralAdeles (𝓞 E) E := fun k ↦ by
     simpa [y, Matrix.mul_apply, mulVec, dotProduct] using hxH k
-  -- Apply the short-column criterion.
+  -- Apply the short-column criterion; the only column of `y` is `x`.
+  have hcol : y.col () = x := by ext; simp [y]
   by_contra hlt
-  refine hx (funext fun k ↦ congrFun (col_eq_zero_of_isIntegral_of_forall_lt_one (y := y)
-    (i := ()) (isIntegral_conjTranspose_mul_apply_of_adelic H hH () () hy hy) fun w ↦ ?_) k)
+  refine hx (hcol ▸ col_eq_zero_of_isIntegral_of_forall_lt_one (y := y)
+    (i := ()) (isIntegral_conjTranspose_mul_apply_of_adelic H hH () () hy hy) fun w ↦ ?_)
+  simp only [y, replicateCol_apply]
   refine lt_of_le_of_lt (Finset.sum_le_sum fun k _ ↦ ?_) (not_le.1 hlt)
   exact Finset.single_le_sum (f := fun w : InfinitePlace E ↦ w (x k) ^ 2)
     (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ w)
