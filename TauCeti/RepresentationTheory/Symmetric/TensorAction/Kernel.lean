@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Faithful
 
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RepresentationTheory.Symmetric.MurphyPairing
 
@@ -37,11 +38,11 @@ column word of `s` in `y_ce` applied to that of `t` is Murphy's pairing `⟨x_{s
 (`TauCeti.repr_permTensorActionAlgHom_tensorPowerBasis`). By Murphy's pairing lemma
 (`Nat.Partition.rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero`,
 `Nat.Partition.sum_coeff_signedMurphyElement_filter_colIndex_eq_one`) it is `1` for
-`(c, e) = (s, t)`, and vanishes unless `s′ ⊴ c′` and `t′ ⊴ e′`. Choosing `(s, t)` with
-`b_st ≠ 0` maximal for this order, the coefficient of that basis tensor in `b` applied to the
-column word of `t` is `b_st`, which therefore vanishes. So the operators of the `y_st` with
-`μ₁ ≤ d` form a basis of the image of the place action, whose rank over a nontrivial ring is
-`∑_{μ₁ ≤ d} (f^μ)²`, with `f^μ` the number of standard `μ`-tableaux.
+`(c, e) = (s, t)`, and vanishes unless `s′ ⊴ c′` and `t′ ⊴ e′`. So these coefficients form a
+unitriangular matrix, and the operators of the `y_st` with `μ₁ ≤ d` are linearly independent
+(`Module.Basis.linearIndependent_of_sub_smul_mem_span_image_apply_lt`). Hence they form a basis of
+the image of the place action, whose rank over a nontrivial ring is `∑_{μ₁ ≤ d} (f^μ)²`, with
+`f^μ` the number of standard `μ`-tableaux.
 
 ## Main results
 
@@ -180,27 +181,35 @@ theorem linearIndependent_permTensorActionAlgHom_signedMurphyElement :
         StandardYoungTableau (ofPartition μ) // (ofPartition x.1).rowLen 0 ≤ d} =>
       permTensorActionAlgHom R d n (signedMurphyElement R x.val.1 x.val.2.1 x.val.2.2) := by
   classical
-  -- It suffices that the matrices of these operators in the monomial basis are independent.
-  refine .of_comp (LinearMap.toMatrix (tensorPowerBasis R d n) (tensorPowerBasis R d n)).toLinearMap
-    (Fintype.linearIndependent_iff.mpr fun f hf i => by_contra fun hi => ?_)
-  -- Choose `(s, t)` with nonzero coefficient and maximal row counts of the transposes.
-  obtain ⟨⟨⟨μ, s, t⟩, hy⟩, hyS, hmax⟩ := Finset.exists_maximalFor
-    (fun y => transposeRowCounts y.val) ({y | f y ≠ 0} : Finset _) ⟨i, by simpa using hi⟩
-  -- Read off the matrix entry at the column words of `s` and `t`: only the pair `(s, t)`
-  -- contributes, with pairing `1`.
-  have h0 := congrFun₂ hf (colWord s hy) (colWord t hy)
-  simp only [Matrix.sum_apply, Matrix.smul_apply, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.toMatrix_apply, repr_permTensorActionAlgHom_tensorPowerBasis, smul_eq_mul,
-    Matrix.zero_apply] at h0
-  rw [Finset.sum_eq_single_of_mem ⟨⟨μ, s, t⟩, hy⟩ (Finset.mem_univ _) fun z _ hzy => ?_,
-    sum_coeff_signedMurphyElement_colWord, mul_one] at h0
-  · exact (Finset.mem_filter.mp hyS).2 h0
-  -- Another contributing pair would have larger row counts, against maximality.
-  by_contra hz
-  have hle : transposeRowCounts ⟨μ, s, t⟩ ≤ transposeRowCounts z.val :=
-    rowCount_transpose_le_of_sum_coeff_colWord_ne_zero s t hy _ _ (right_ne_zero_of_mul hz)
-  exact hzy (Subtype.ext (transposeRowCounts_injective
-    ((hmax (Finset.mem_filter.mpr ⟨Finset.mem_univ _, left_ne_zero_of_mul hz⟩) hle).antisymm hle)))
+  let I := {x : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ) ×
+    StandardYoungTableau (ofPartition μ) // (ofPartition x.1).rowLen 0 ≤ d}
+  -- Read off the matrix entries of an operator at the column words of the pairs `(s, t)`.
+  let entries : Module.End R (⨂[R] _ : Fin n, Fin d → R) →ₗ[R] I → R := LinearMap.pi fun y =>
+    Matrix.entryLinearMap R R (colWord y.val.2.1 y.prop) (colWord y.val.2.2 y.prop) ∘ₗ
+      (LinearMap.toMatrix (tensorPowerBasis R d n) (tensorPowerBasis R d n)).toLinearMap
+  have hentries (x y : I) :
+      entries (permTensorActionAlgHom R d n (signedMurphyElement R x.val.1 x.val.2.1 x.val.2.2)) y =
+        ∑ σ : Equiv.Perm (Fin n) with
+          (∀ k, colWord y.val.2.1 y.prop (σ k) = colWord y.val.2.2 y.prop k),
+          (signedMurphyElement R x.val.1 x.val.2.1 x.val.2.2).coeff σ := by
+    simp only [entries, LinearMap.pi_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Matrix.entryLinearMap_apply, LinearMap.toMatrix_apply,
+      repr_permTensorActionAlgHom_tensorPowerBasis]
+  -- These entries are unitriangular for the row counts of the transposes.
+  refine .of_comp entries <| (Pi.basisFun R I).linearIndependent_of_sub_smul_mem_span_image_apply_lt
+    (fun y => transposeRowCounts y.val) (u := 1) (fun _ => isRegular_one.right) fun x =>
+      (Pi.basisFun R I).mem_span_image.mpr fun y hy => ?_
+  have hy' : entries (permTensorActionAlgHom R d n
+      (signedMurphyElement R x.val.1 x.val.2.1 x.val.2.2)) y - (Pi.single x 1 : I → R) y ≠ 0 := by
+    simpa using hy
+  -- The diagonal entries are `1`, so only pairs other than `x` remain.
+  have hyx : y ≠ x := by
+    rintro rfl
+    exact hy' (by rw [hentries, sum_coeff_signedMurphyElement_colWord, Pi.single_eq_same, sub_self])
+  rw [Pi.single_eq_of_ne hyx, sub_zero, hentries] at hy'
+  have hle : transposeRowCounts y.val ≤ transposeRowCounts x.val :=
+    rowCount_transpose_le_of_sum_coeff_colWord_ne_zero _ _ y.prop _ _ hy'
+  exact hle.lt_of_ne fun h => hyx (Subtype.ext (transposeRowCounts_injective h))
 
 variable (R d n) in
 /-- **Härterich's lemma.** Over every commutative ring `R`, the kernel of the place action of
