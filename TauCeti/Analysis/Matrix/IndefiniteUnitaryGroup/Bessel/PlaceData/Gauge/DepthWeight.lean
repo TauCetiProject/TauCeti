@@ -215,8 +215,7 @@ private theorem inv_depth_le {φ : (FreeIndex ι m → A) → ℝ≥0∞}
         star ω ⬝ᵥ splitGram ϱ T *ᵥ o := by
       rw [Matrix.star_mulVec_dotProduct, conjTranspose_conjTranspose, Matrix.star_mulVec_dotProduct,
         (isHermitian_hyperbolicGram hT).eq]
-    rw [mulVec_smul, mulVec_smul, smul_smul, star_smul, smul_dotProduct, h_adj, star_mul',
-      h_level, smul_eq_mul]
+    simp only [mulVec_smul, star_smul, smul_dotProduct, h_adj, h_level, smul_eq_mul]
     ring
   have h_dual : star (GramSize.splitFrameVec A ϱ κ a) ⬝ᵥ splitGram ϱ T *ᵥ ζ =
       ζ (.inr (.inr a)) := GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec a.is_lt ζ
@@ -361,19 +360,14 @@ theorem lintegral_depthWeight_le (hj : j ≤ ϱ) (hg : IsFloorNear F.box j g)
   have h_weight : F.depthWeight j (γ * n * g) = F.depthWeight j g :=
     funext fun z ↦ F.depthWeight_mul_left hξ g z
   calc ∫⁻ ν, f (g⁻¹ * (ν * y)) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j
-    _ = ∫⁻ ν, f (g⁻¹ * (n⁻¹ * ν * y)) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
-      conv_lhs => rw [← P.dirac_mconv_ascConv_floorHeisenbergMeasureAt hT j (inv_mem hn)]
-      exact lintegral_dirac_mconv (f := fun ν ↦ f (g⁻¹ * (ν * y))) n⁻¹
-        (hf.comp (by fun_prop)).aemeasurable
-    _ = ∫⁻ ν, f (g⁻¹ * (n⁻¹ * (γ⁻¹ * ν * γ) * y))
+    _ = ∫⁻ ν, f (g⁻¹ * (n⁻¹ * (γ⁻¹ * ν * γ) * 1 * y))
           ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j :=
-      -- conjugation by `γ` preserves the measure
-      lintegral_eq_of_dirac_mconv_eq (f := fun ν ↦ f (g⁻¹ * (n⁻¹ * ν * y)))
-        (P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT F.isUnit_gram j hγ)
+      (P.lintegral_ascConv_floorHeisenbergMeasureAt_mul_conj_mul hT F.isUnit_gram j hγ
+        (inv_mem hn) (one_mem _) (f := fun ν ↦ f (g⁻¹ * (ν * y))) (hf.comp (by fun_prop))).symm
     _ = ∫⁻ ν, Γ.closePositions.indicator (F.depthWeight j (γ * n * g))
           ((γ * n * g)⁻¹ * (ν * (γ * y))) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
       rw [h_weight]
-      simp only [_root_.mul_inv_rev, mul_assoc, f]
+      simp only [_root_.mul_inv_rev, mul_assoc, mul_one, f]
     _ ≤ _ := Γ.lintegral_depthWeight_le_of_mem_box h_box hj _
 
 end Gauge

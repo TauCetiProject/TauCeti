@@ -116,7 +116,7 @@ private theorem mem_of_sub_mem_span (u : Aˣ)
     by_cases hi : (a : ℕ) + 1 ≤ splitFloor i
     · have h_ne (c : Fin ϱ) (hc : (c : ℕ) ≤ a) : i ≠ .inl c := by
         rintro rfl
-        simp at hi
+        rw [splitFloor_inl] at hi
         omega
       have h_star : i ≠ .inr (.inr a) := by
         rintro rfl
@@ -132,7 +132,11 @@ private theorem mem_of_sub_mem_span (u : Aˣ)
     rw [Pi.smul_apply, h_coord _ fun c hc h ↦ by simp [Fin.ext_iff] at h; omega] at this
     rw [← Γ.neg_mem_iff]
     convert this using 1
-    simp
+    simp only [Subtype.val_injective, mulVec_extend_zero, star_mul', Pi.sub_apply, ne_eq,
+      reduceCtorEq, not_false_eq_true, Pi.single_eq_of_ne, Subtype.exists, Order.add_one_le_iff,
+      exists_prop, exists_eq_right, splitFloor_inl, lt_self_iff_false, Function.extend_apply',
+      Pi.zero_apply, sub_self, Pi.smul_apply, Pi.single_eq_same, smul_eq_mul, mul_one, zero_sub,
+      neg_add_rev, sub_zero]
     ring
 
 include Γ in
