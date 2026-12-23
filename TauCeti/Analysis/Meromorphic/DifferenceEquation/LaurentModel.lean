@@ -37,6 +37,9 @@ In both cases the basis gives a Laurent-polynomial basis of the model
 (`isIso_laurentModelComparison_of_orbitOp_matrix` and
 `isIso_laurentModelComparison_of_orbitOp_basis`).
 
+When the comparison is an isomorphism on the source, restriction to the model identifies
+all horizontal maps into any target with maps of models (`laurentModelHomEquiv`).
+
 ## References
 
 * M. van der Put and M. Reversat, *Galois theory of q-difference equations*, Ann. Fac. Sci.
@@ -704,6 +707,67 @@ theorem isIso_laurentModelComparison_of_orbitOp_matrix
     (laurentModelSubmodule_eq_span_of_orbitOp_matrix M r a b A hc hq)
 
 end Eigenbasis
+
+section Maps
+
+variable (r : ℕ) (a : ℤ)
+    (M N : FrobeniusModuleCat ((rescale q).toRingEquiv :
+      meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0))
+
+/-- An epimorphic comparison on the source makes restriction to the model faithful. -/
+theorem laurentModelHom_ext [Epi (laurentModelComparison M r a)] {f g : M ⟶ N}
+    (h : (laurentModelFunctor q r a).map f = (laurentModelFunctor q r a).map g) :
+    f = g := by
+  apply (cancel_epi (laurentModelComparison M r a)).mp
+  rw [← laurentModelComparison_naturality,← laurentModelComparison_naturality,h]
+
+/-- A map on models is the restriction of a given horizontal map exactly when the
+comparison square commutes. -/
+theorem laurentModelFunctor_map_eq_iff (g : M ⟶ N)
+    (f : laurentModelModule M r a ⟶ laurentModelModule N r a) :
+    (laurentModelFunctor q r a).map g = f ↔
+      (FrobeniusModuleCat.extendScalars laurentScalarMap
+        (ofLaurentPolynomial_comp_rescale q)).map f ≫
+        laurentModelComparison N r a = laurentModelComparison M r a ≫ g := by
+  constructor
+  · rintro rfl
+    exact laurentModelComparison_naturality r a g
+  intro hg
+  apply FrobeniusModuleCat.injective_extendScalars_map_comp_restrictToSubmoduleComparison
+    laurentScalarMap
+    (ofLaurentPolynomial_comp_rescale q) (laurentModelSubmodule N r a)
+    (fun _ hv ↦ frobenius_mem_laurentModelSubmodule N r a hv)
+    (fun _ hv ↦ frobeniusEquiv_symm_mem_laurentModelSubmodule N r a hv)
+  exact (laurentModelComparison_naturality r a g).trans hg.symm
+
+/-- When the source is recovered by scalar extension, restriction identifies all
+horizontal maps into an arbitrary target with maps of the Laurent models. -/
+def laurentModelHomEquiv [IsIso (laurentModelComparison M r a)] :
+    (M ⟶ N) ≃+ (laurentModelModule M r a ⟶ laurentModelModule N r a) where
+  toFun := (laurentModelFunctor q r a).map
+  map_add' _ _ := (laurentModelFunctor q r a).map_add
+  invFun f := inv (laurentModelComparison M r a) ≫
+    (FrobeniusModuleCat.extendScalars laurentScalarMap (ofLaurentPolynomial_comp_rescale q)).map f ≫
+      laurentModelComparison N r a
+  left_inv f := (IsIso.inv_comp_eq (laurentModelComparison M r a)).mpr
+    (laurentModelComparison_naturality r a f)
+  right_inv f := (laurentModelFunctor_map_eq_iff r a M N _ f).mpr
+    (IsIso.hom_inv_id_assoc (laurentModelComparison M r a) _).symm
+
+@[simp] theorem laurentModelHomEquiv_apply [IsIso (laurentModelComparison M r a)] (f : M ⟶ N) :
+    laurentModelHomEquiv r a M N f = (laurentModelFunctor q r a).map f := by rfl
+
+@[simp] theorem laurentModelHomEquiv_symm_val [IsIso (laurentModelComparison M r a)]
+    (f : laurentModelModule M r a ⟶ laurentModelModule N r a)
+    (v : (laurentModelModule M r a).carrier) :
+    ((laurentModelHomEquiv r a M N).symm f).hom.f v.val = (f.hom.f v).val := by
+  have he : (laurentModelFunctor q r a).map ((laurentModelHomEquiv r a M N).symm f) = f :=
+    (laurentModelHomEquiv r a M N).apply_symm_apply f
+  exact (laurentModelFunctor_map_val r a _ v).symm.trans
+    (congrArg (fun g : laurentModelModule M r a ⟶ laurentModelModule N r a ↦
+      (g.hom.f v).val) he)
+
+end Maps
 
 end Orbit
 

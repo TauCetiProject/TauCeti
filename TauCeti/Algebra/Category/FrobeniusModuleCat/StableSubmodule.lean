@@ -341,6 +341,32 @@ omit [Algebra R K] in
     restrictToSubmoduleComparison_tmul, restrictToSubmoduleComparison_tmul, one_smul, one_smul,
     restrictToSubmoduleMap_val]
 
+omit [Algebra R K] in
+/-- Extending scalars and composing with the comparison into the ambient module
+distinguishes maps into a stable submodule. Evaluate on `1 ⊗ v` to recover each map. -/
+theorem injective_extendScalars_map_comp_restrictToSubmoduleComparison
+    {N : FrobeniusModuleCat (τ : K →+* K)}
+    (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
+    (L : Submodule R ((ModuleCat.restrictScalars f).obj N.carrier))
+    (hF : ∀ ⦃v : N.carrier⦄, v ∈ L → N.frobenius v ∈ L)
+    (hFinv : ∀ ⦃v : N.carrier⦄, v ∈ L → N.frobeniusEquiv.symm v ∈ L)
+    {P : FrobeniusModuleCat (ρ : R →+* R)} :
+    Function.Injective (fun g : P ⟶ N.restrictToSubmodule f hf L hF hFinv ↦
+      (extendScalars f hf).map g ≫ N.restrictToSubmoduleComparison f hf L hF hFinv) := by
+  let c := N.restrictToSubmoduleComparison f hf L hF hFinv
+  have eval (g : P ⟶ N.restrictToSubmodule f hf L hF hFinv) (v : P.carrier) :
+      ((extendScalars f hf).map g ≫ c).hom.f ((1 : K) ⊗ₜ[R,f] v) = (g.hom.f v).val := by
+    rw [comp_hom_f]
+    erw [ModuleCat.comp_apply, extendScalars_map_hom_f, ModuleCat.ExtendScalars.map_tmul]
+    exact (restrictToSubmoduleComparison_tmul N f hf L hF hFinv 1 _).trans (one_smul _ _)
+  intro g h e
+  apply hom_ext
+  apply ConcreteCategory.ext_apply
+  intro v
+  apply Subtype.ext
+  exact (eval g v).symm.trans ((congrArg (fun φ : (extendScalars f hf).obj P ⟶ N ↦
+    φ.hom.f ((1 : K) ⊗ₜ[R,f] v)) e).trans (eval h v))
+
 end StableSubmodule
 
 end TauCeti.FrobeniusModuleCat
