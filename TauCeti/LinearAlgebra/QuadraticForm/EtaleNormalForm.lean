@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.FlatLocallySplit
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
-public import TauCeti.LinearAlgebra.QuadraticForm.Split
 import Mathlib.RingTheory.Etale.Pi
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.Tactic.LinearCombination
@@ -51,8 +51,12 @@ The proof has three steps.
 
 * `QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_splitForm`: a
   nondegenerate form of even rank is split over a faithfully flat étale algebra.
-* `QuadraticForm.isDiscrNondegenerate_iff_exists_equivalent_splitForm`: a form of even rank is
-  nondegenerate exactly when it is split over some faithfully flat algebra.
+* `QuadraticForm.isFlatLocallySplit_iff_isDiscrNondegenerate`: a form of even rank is split over
+  some faithfully flat algebra exactly when it is nondegenerate. So the Dickson invariant
+  `TauCeti.QuadraticOrthogonal.dicksonMap` and the group scheme
+  `TauCeti.QuadraticOrthogonal.dicksonKernelGroupScheme` of `SO(q)` are defined for every
+  nondegenerate form of rank `2n ≥ 2`.
+* `QuadraticForm.isFlatLocallySplit_iff_isUnit_discrim`: the case of binary forms.
 
 ## References
 
@@ -312,15 +316,33 @@ theorem IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_splitForm
   · exact ⟨⟨.refl T _, fun _ ↦ Subsingleton.elim _ _⟩⟩
   · exact (h'.equivalent_splitEvenForm (n := n) (by simp)).trans ⟨(splitFormIsometryEquiv T n).symm⟩
 
-/-- **A quadratic form of even rank is nondegenerate exactly when it is split over some faithfully
-flat algebra.** The algebra can then be taken étale, by
-`QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_splitForm`. -/
-theorem isDiscrNondegenerate_iff_exists_equivalent_splitForm :
-    q.IsDiscrNondegenerate ↔ ∃ (T : Type u) (_ : CommRing T) (_ : Algebra R T),
-      Module.FaithfullyFlat R T ∧ (baseChangeForm q T).Equivalent (splitForm T (2 * n)) := by
-  refine ⟨fun hq ↦ ?_, fun ⟨T, _, _, _, h⟩ ↦ ?_⟩
-  · obtain ⟨T, _, _, hT, _, h⟩ := hq.exists_faithfullyFlat_etale_equivalent_splitForm
-    exact ⟨T, _, _, hT, h⟩
-  · exact .of_baseChangeForm T ((isDiscrNondegenerate_splitForm_two_mul T n).of_equivalent h.symm)
+/-- **A nondegenerate quadratic form on `R^{2n}` is flat-locally split.** By
+`QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_splitForm`, the
+faithfully flat algebra which splits it can be taken étale. -/
+theorem IsDiscrNondegenerate.isFlatLocallySplit (hq : q.IsDiscrNondegenerate) :
+    IsFlatLocallySplit q := by
+  obtain ⟨T, _, _, _, _, h⟩ := hq.exists_faithfullyFlat_etale_equivalent_splitForm
+  obtain ⟨P, hP⟩ := exists_isSplitting_iff_equivalent.mpr h
+  exact hP.isFlatLocallySplit
+
+/-- **The flat-locally split forms on `R^{2n}` are the nondegenerate ones.** -/
+theorem isFlatLocallySplit_iff_isDiscrNondegenerate :
+    IsFlatLocallySplit q ↔ q.IsDiscrNondegenerate := by
+  refine ⟨fun h ↦ ?_, fun hq ↦ hq.isFlatLocallySplit⟩
+  obtain ⟨T, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp h
+  exact .of_baseChangeForm T <| (isDiscrNondegenerate_splitForm_two_mul T n).of_equivalent
+    (exists_isSplitting_iff_equivalent.mp ⟨P, hP⟩).symm
+
+/-- **A binary form is flat-locally split exactly when its discriminant is a unit**: the form
+`a x² + b x y + c y²` splits over a faithfully flat algebra if and only if `b² - 4 a c` is a unit.
+No coefficient need be a unit. -/
+theorem isFlatLocallySplit_iff_isUnit_discrim {q : QuadraticForm R (Fin (2 * 1) → R)} :
+    IsFlatLocallySplit q ↔ IsUnit (discrim (q (Pi.single 0 1))
+      (polar q (Pi.single 0 1) (Pi.single 1 1)) (q (Pi.single 1 1))) := by
+  rw [isFlatLocallySplit_iff_isDiscrNondegenerate,
+    isDiscrNondegenerate_iff_of_even (Pi.basisFun R (Fin (2 * 1))) (by simp), ← IsUnit.neg_iff]
+  -- `Fin (2 * 1)` reduces to `Fin 2`.
+  exact iff_of_eq (congrArg IsUnit (by
+    rw [neg_eq_iff_eq_neg]; simpa using polarDiscr_fin_two q (Pi.basisFun R (Fin 2))))
 
 end QuadraticForm

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
@@ -45,6 +46,7 @@ nondegenerate although its polar form is zero.
 
 ## Main results
 
+* `QuadraticForm.polarDiscr_fin_two`: in rank two, `disc(q) = 4 a c - b²`.
 * `QuadraticForm.halfDiscr_eq_halfDet`: `disc'(q)` computed from any bilinear form `B`
   with `B(x, x) = q(x)`.
 * `QuadraticForm.two_mul_halfDiscr`: `2 disc'(q) = disc(q)` in odd rank.
@@ -95,6 +97,15 @@ noncomputable def polarDiscr (q : QuadraticForm R M) (b : Basis ι R M) : R :=
 theorem polarDiscr_def (q : QuadraticForm R M) (b : Basis ι R M) :
     polarDiscr q b = (BilinForm.toMatrix b (polarBilin q)).det :=
   (rfl)
+
+/-- In rank two, `disc(q) = 4 a c - b²` for `q = a x² + b x y + c y²`; it is the negative of the
+classical discriminant `discrim a b c = b² - 4 a c`. -/
+theorem polarDiscr_fin_two (q : QuadraticForm R M) (b : Basis (Fin 2) R M) :
+    polarDiscr q b = -discrim (q (b 0)) (QuadraticMap.polar q (b 0) (b 1)) (q (b 1)) := by
+  simp only [polarDiscr_def, det_fin_two, BilinForm.toMatrix_apply,
+    QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self,
+    QuadraticMap.polar_comm q (b 1) (b 0), discrim]
+  ring
 
 /-- The half-discriminant `disc'(q)` of a quadratic form in the basis `b`: `Matrix.halfDet A` for
 the Gram matrix `A` of any bilinear form `B` with `B(x, x) = q(x)`
