@@ -26,16 +26,17 @@ Consequently every derived morphism out of a strictly perfect complex has a chai
 near each point, and two representatives of the same morphism are locally homotopic. For both
 statements we split the denominator of a right fraction locally up to homotopy.
 
-The same statements hold in the derived category. A derived morphism from such a complex,
-concentrated in degrees `≥ a`, to an object without cohomology in degrees `≥ a` vanishes near each
-point (`exists_restrict_derivedRestrict_map_eq_zero`). Hence a derived morphism from it lifts
-locally through any morphism that is an isomorphism on cohomology above `a` and an epimorphism at
-`a` (`exists_restrict_derivedRestrict_lift`).
-
 The proof shortens the support of the *map*, leaving the source intact. At each step a local
 lift of its highest component determines a single cochain of degree `-1`. Subtracting its
 boundary lowers the upper bound by one. The lower bound on the source makes this a finite
 process, so the final neighbourhood is still open.
+
+Derived versions of the vanishing and lifting statements of the first paragraph also hold. A
+derived morphism from such a complex, concentrated in degrees `≥ a`, to an object without
+cohomology in degrees `≥ a` vanishes near each point
+(`exists_restrict_derivedRestrict_map_eq_zero`). Hence a derived morphism from it lifts locally
+through any morphism that is an isomorphism on cohomology above `a` and an epimorphism at `a`
+(`exists_restrict_derivedRestrict_lift`).
 
 ## References
 
