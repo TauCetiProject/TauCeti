@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.Topology.Defs.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Fixed
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.Flat.FaithfullyFlat.LiftBaseChange
@@ -40,8 +38,6 @@ is faithfully flat over `B`. The assumption here is that `B` is a subalgebra wit
   the value of `π ⊗ q` at an invariant.
 * `TauCeti.Comodule.rTensor_coact_mem_range_of_forall_endOfPoint`: if the stabilizer of `q` fixes
   `π`, then all `∑ π m₍₀₎ ⊗ m₍₁₎` lie in `N ⊗ B`.
-* `TauCeti.Comodule.baseChange_endOfPoint_tmul`: a linear form after the action of a point is the
-  value of a matrix coefficient.
 * `TauCeti.Comodule.surjective_liftBaseChange_coact`: for a surjective `π`, the elements
   `∑ m₍₁₎ ⊗ π m₍₀₎` generate `H ⊗ N` over `H`.
 
@@ -66,13 +62,6 @@ section Span
 variable {R H M N : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommGroup M] [Module R M]
   [Comodule R H M] [AddCommGroup N] [Module R N]
 
-omit [Comodule R H M] in
-private theorem comm_rTensor_eq_baseChange_comm (π : M →ₗ[R] N) (t : M ⊗[R] H) :
-    TensorProduct.comm R N H (π.rTensor H t) = π.baseChange H (TensorProduct.comm R M H t) := by
-  induction t with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul m h => simp
-
 /-- For a surjective linear map `π : M → N` on a comodule over a Hopf algebra, the elements
 `∑ m₍₁₎ ⊗ π m₍₀₎` span `H ⊗ N` over `H`. -/
 theorem surjective_liftBaseChange_coact {π : M →ₗ[R] N} (hπ : Function.Surjective π) :
@@ -80,47 +69,11 @@ theorem surjective_liftBaseChange_coact {π : M →ₗ[R] N} (hπ : Function.Sur
       π.rTensor H ∘ₗ coact (R := R) (C := H))) := by
   have h : LinearMap.liftBaseChange H ((TensorProduct.comm R N H).toLinearMap ∘ₗ
       π.rTensor H ∘ₗ coact (R := R) (C := H)) = π.baseChange H ∘ₗ endOfPoint M (.id R H) := by
-    refine TensorProduct.AlgebraTensorModule.ext fun c m ↦ ?_
-    simp [comm_rTensor_eq_baseChange_comm]
+    refine LinearMap.ext_one_tmul fun m ↦ ?_
+    simp [endOfPoint_tmul, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_comm]
   rw [h]
-  refine (LinearMap.lTensor_surjective H hπ).comp fun y ↦
-    ⟨endOfPoint M (toConv (.id R H))⁻¹.ofConv y, ?_⟩
-  have := LinearMap.congr_fun
-    (endOfPoint_convMul (V := M) (toConv (.id R H)) (toConv (.id R H))⁻¹) y
-  rw [mul_inv_cancel, endOfPoint_convOne] at this
-  exact this.symm
-
-/-- A linear form `q` on the image of `x ⊗ a` under a point `g` is `x` times the value at `g` of the
-matrix coefficient of `q` and `a`. -/
-theorem baseChange_endOfPoint_tmul {T : Type*} [CommRing T] [Algebra R T] (q : M →ₗ[R] R)
-    (g : H →ₐ[R] T) (x : T) (a : M) :
-    q.baseChange T (endOfPoint M g (x ⊗ₜ[R] a)) =
-      (x * g (matrixCoefficient (R := R) (C := H) q a)) ⊗ₜ[R] 1 := by
-  rw [endOfPoint_tmul, map_smul, matrixCoefficient_def]
-  induction coact (R := R) (C := H) a with
-  | add x y hx hy => simp only [map_add, smul_add, hx, hy, mul_add, add_tmul]
-  | tmul a d =>
-    simp only [LinearMap.lTensor_tmul, comm_tmul, smul_tmul', smul_eq_mul, map_tmul,
-      LinearMap.baseChange_tmul, LinearMap.id_apply, lid_tmul, AlgHom.toLinearMap_apply,
-      map_smul, mul_smul_comm]
-    rw [smul_tmul (q a), smul_eq_mul, mul_one]
-
-private theorem comm_lTensor_rTensor_coact {T : Type*} [CommRing T] [Algebra R T] (π : M →ₗ[R] N)
-    (g : H →ₐ[R] T) (m : M) :
-    TensorProduct.comm R N T
-        (g.toLinearMap.lTensor N (π.rTensor H (coact (R := R) (C := H) m))) =
-      π.baseChange T (endOfPoint M g (1 ⊗ₜ m)) := by
-  rw [endOfPoint_tmul, one_smul]
-  induction coact (R := R) (C := H) m with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul m x => simp
-
-omit [Comodule R H M] in
-private theorem rTensor_val_smul (B : Subalgebra R H) (b : B) (y : B ⊗[R] N) :
-    B.val.toLinearMap.rTensor N (b • y) = (b : H) • B.val.toLinearMap.rTensor N y := by
-  induction y with
-  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-  | tmul c n => simp [smul_tmul']
+  exact (LinearMap.lTensor_surjective H hπ).comp fun y ↦
+    ⟨_, LinearMap.congr_fun (endOfPoint_comp_inv M (toConv (.id R H))) y⟩
 
 /-- The points `g` and `g'` have the same effect after a linear map `ℓ` on a comodule if and only if
 `ℓ` is fixed by `g g'⁻¹`. -/
@@ -131,8 +84,8 @@ theorem baseChange_comp_endOfPoint_mul_inv_eq_iff {T : Type*} [CommRing T] [Alge
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · conv_rhs => rw [← h]
     rw [LinearMap.comp_assoc, ← endOfPoint_convMul, inv_mul_cancel_right]
-  · rw [endOfPoint_convMul, ← LinearMap.comp_assoc, h, LinearMap.comp_assoc, ← endOfPoint_convMul,
-      mul_inv_cancel, endOfPoint_convOne, LinearMap.comp_id]
+  · rw [endOfPoint_convMul, ← LinearMap.comp_assoc, h, LinearMap.comp_assoc, endOfPoint_comp_inv,
+      LinearMap.comp_id]
 
 end Span
 
@@ -226,7 +179,7 @@ theorem exists_mem_fixedSubcomodule_map_eq (hH : Coalgebra.IsLinearlyReductive.{
       obtain ⟨a, ha⟩ := hB.le b.property
       rw [matrixCoefficientLinear_apply] at ha
       exact ⟨m ⊗ₜ a, by rw [comm_rTensor_tensorCoact, ha, LinearMap.liftBaseChange_tmul,
-        rTensor_val_smul, hs']⟩
+        AlgHom.rTensor_toLinearMap_apply_smul B.val, hs', Subalgebra.coe_val]⟩
   obtain ⟨t, ht⟩ := hz u
   refine ⟨t, (TensorProduct.comm k N H).injective ?_⟩
   rw [tensor_coact, ht, hu]
@@ -249,14 +202,17 @@ theorem rTensor_coact_mem_range_of_forall_endOfPoint {H : Type v} [CommRing H] [
   let g₂ : H →ₐ[k] T := (Algebra.TensorProduct.includeRight : H →ₐ[B] T).restrictScalars k
   -- The points `g₁` and `g₂` agree on `B`, so `g₁ g₂⁻¹` fixes `q`.
   have hq : q.baseChange T ∘ₗ endOfPoint A g₁ = q.baseChange T ∘ₗ endOfPoint A g₂ := by
-    refine TensorProduct.AlgebraTensorModule.ext fun x a ↦ ?_
+    refine LinearMap.ext_one_tmul fun a ↦ (AlgebraTensorModule.rid k T T).injective ?_
     have hb : matrixCoefficient (R := k) (C := H) q a ∈ B := by
       rw [← Subalgebra.mem_toSubmodule, hB]
       exact ⟨a, by simp⟩
     have h₂ : g₁ (matrixCoefficient (R := k) (C := H) q a) =
         g₂ (matrixCoefficient (R := k) (C := H) q a) :=
       Algebra.TensorProduct.tmul_one_eq_one_tmul (⟨_, hb⟩ : B)
-    simp only [LinearMap.comp_apply, baseChange_endOfPoint_tmul, h₂]
+    -- `Module.Dual.baseChange` is by definition the base change followed by this unitor.
+    change Module.Dual.baseChange T q (endOfPoint A g₁ (1 ⊗ₜ a)) =
+      Module.Dual.baseChange T q (endOfPoint A g₂ (1 ⊗ₜ a))
+    rw [baseChange_endOfPoint_one_tmul, baseChange_endOfPoint_one_tmul, h₂]
   have hπ : π.baseChange T ∘ₗ endOfPoint M g₁ = π.baseChange T ∘ₗ endOfPoint M g₂ :=
     (baseChange_comp_endOfPoint_mul_inv_eq_iff π (toConv g₁) (toConv g₂)).mp
       (h T _ ((baseChange_comp_endOfPoint_mul_inv_eq_iff q (toConv g₁) (toConv g₂)).mpr hq))
@@ -265,16 +221,15 @@ theorem rTensor_coact_mem_range_of_forall_endOfPoint {H : Type v} [CommRing H] [
       (((Algebra.TensorProduct.includeLeftSubRight B H).restrictScalars k).lTensor N) :=
     Module.Flat.lTensor_exact N fun x ↦ Algebra.IsEffective.of_faithfullyFlat B H x
   refine (hex _).mp ?_
-  have h₃ (t : N ⊗[k] H) :
-      ((Algebra.TensorProduct.includeLeftSubRight B H).restrictScalars k).lTensor N t =
-        g₁.toLinearMap.lTensor N t - g₂.toLinearMap.lTensor N t := by
-    induction t with
-    | add x y hx hy => simp only [map_add, hx, hy]; abel
-    | tmul n x => exact tmul_sub n (x ⊗ₜ[B] (1 : H)) ((1 : H) ⊗ₜ[B] x)
-  rw [h₃, sub_eq_zero]
-  exact (TensorProduct.comm k N T).injective (by
-    rw [comm_lTensor_rTensor_coact, comm_lTensor_rTensor_coact]
-    exact LinearMap.congr_fun hπ (1 ⊗ₜ m))
+  have hd : (Algebra.TensorProduct.includeLeftSubRight B H).restrictScalars k =
+      g₁.toLinearMap - g₂.toLinearMap := by
+    ext x
+    simp [T, g₁, g₂]
+  rw [hd, LinearMap.lTensor_sub, LinearMap.sub_apply, sub_eq_zero]
+  apply (TensorProduct.comm k N T).injective
+  rw [← pointCochain_apply, ← pointCochain_apply, pointCochain_rTensor, pointCochain_rTensor,
+    ← endOfPoint_one_tmul, ← endOfPoint_one_tmul]
+  exact LinearMap.congr_fun hπ (1 ⊗ₜ m)
 
 /-- **Invariants of a tensor product, evaluated at a point with a closed orbit.** Let the
 commutative Hopf algebra `H` be linearly reductive, and let `q : A → k` be a linear form on a
@@ -337,9 +292,7 @@ theorem exists_mem_fixedSubcomodule_forall_apply_eq
   refine ⟨t, ht, fun ℓ hℓ ↦ ?_⟩
   have h₁ (t : M ⊗[k] A) : TensorProduct.rid k k (TensorProduct.map ℓ q t) =
       e ⟨ℓ, hℓ⟩ (TensorProduct.rid k _ (TensorProduct.map K.mkQ q t)) := by
-    induction t with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul m a => simp [e]
+    rw [← LinearMap.rid_rTensor_apply, LinearMap.rTensor_map, he]
   rw [h₁, h]
   exact LinearMap.congr_fun (he ⟨ℓ, hℓ⟩) m
 

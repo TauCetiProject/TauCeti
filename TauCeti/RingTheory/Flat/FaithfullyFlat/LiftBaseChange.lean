@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-public import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Generation of a base change, tested over a faithfully flat algebra
@@ -38,8 +38,8 @@ theorem surjective_liftBaseChange_of_faithfullyFlat [Module.FaithfullyFlat B S]
       ((IsScalarTower.toAlgHom R B S).toLinearMap.rTensor N ∘ₗ s))) :
     Function.Surjective (LinearMap.liftBaseChange B s) := by
   rw [← Module.FaithfullyFlat.lTensor_surjective_iff_surjective B S]
-  let eM := AlgebraTensorModule.cancelBaseChange R B B S M
-  let eN := AlgebraTensorModule.cancelBaseChange R B B S N
+  let eM := AlgebraTensorModule.cancelBaseChange R B S S M
+  let eN := AlgebraTensorModule.cancelBaseChange R B S S N
   have key (z : S ⊗[B] (B ⊗[R] M)) : eN ((LinearMap.liftBaseChange B s).lTensor S z) =
       LinearMap.liftBaseChange S ((IsScalarTower.toAlgHom R B S).toLinearMap.rTensor N ∘ₗ s)
         (eM z) := by
@@ -49,13 +49,10 @@ theorem surjective_liftBaseChange_of_faithfullyFlat [Module.FaithfullyFlat B S]
       induction y with
       | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
       | tmul b m =>
-        have h' (t : B ⊗[R] N) : eN (c ⊗ₜ[B] (b • t)) =
-            (b • c) • (IsScalarTower.toAlgHom R B S).toLinearMap.rTensor N t := by
-          induction t with
-          | add x y hx hy => simp only [smul_add, tmul_add, map_add, hx, hy]
-          | tmul b' n =>
-            simp [eN, smul_tmul', Algebra.smul_def, mul_comm, mul_left_comm]
-        simpa [eM] using h' (s m)
+        rw [LinearMap.lTensor_tmul, LinearMap.liftBaseChange_tmul, ← smul_tmul,
+          AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor (b • c) (s m),
+          AlgebraTensorModule.cancelBaseChange_tmul, LinearMap.liftBaseChange_tmul,
+          LinearMap.comp_apply]
   intro y
   obtain ⟨z, hz⟩ := h (eN y)
   exact ⟨eM.symm z, eN.injective (by rw [key, eM.apply_symm_apply, hz])⟩
