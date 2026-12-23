@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Ext.FlatTensor
-import TauCeti.Algebra.Homology.Ext.Map.Adjunction
 
 /-!
 # `Ext` and flat extension of scalars
@@ -123,9 +122,8 @@ theorem extendScalarsExtLinearEquiv_mapExactFunctor_comp {X M : ModuleCat.{u} R}
         (Ext.mk₀ (extendScalarsAlgebraMapIso M).hom) (add_zero n)) =
       (tensorExt S X M n (1 ⊗ₜ e)).comp
         (Ext.mk₀ (restrictScalarsAlgebraMapIso (S := S) (S ⊗[R] M)).inv) (add_zero n) := by
-  rw [extendScalarsExtLinearEquiv_apply, Adjunction.extEquiv_naturality_right₀,
-    Adjunction.extEquiv_mapExactFunctor, tensorExt_tmul, Ext.comp_assoc_of_third_deg_zero,
-    Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
+  rw [extendScalarsExtLinearEquiv_apply, Adjunction.extEquiv_naturality_left,
+    Adjunction.extEquiv_mk₀, tensorExt_tmul, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
   -- both maps `M ⟶ S ⊗[R] M` send `m` to `1 ⊗ m`
   congr 2
   ext m
