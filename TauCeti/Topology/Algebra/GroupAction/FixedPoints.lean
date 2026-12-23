@@ -186,9 +186,13 @@ variable (M : Type*) [AddMonoid M] [DistribMulAction G M]
 variable [TopologicalSpace M] [ContinuousSMul G M]
 
 /-- For an arbitrary normal subgroup `H`, the action of `G ⧸ H` on the discrete fixed points
-`α ^ H` of a `G`-action is continuous when the ambient `G`-action is continuous. Only the
-`MulAction` is used; the instances for the fixed-point additive submonoid, additive subgroup and
-subgroup are transferred from this one. -/
+`α ^ H` of a `G`-action is continuous when the ambient `G`-action is continuous. Unlike
+`TauCeti.continuousSMulQuotientFixedPoints`, which reads the continuity off the discreteness of
+`G ⧸ H` for open `H` and needs no continuity of the `G`-action, this deduces it from continuity of
+the `G`-action: the fixed points are discrete, so continuity is continuity in the group variable
+alone, and there it is the continuity of the `G`-action read through the quotient map. No
+compatibility of the topology of `G` with its group structure is needed, since `G ⧸ H` carries the
+quotient topology. -/
 instance continuousSMulQuotientMulActionFixedPointsOfContinuousSMul (α : Type*) [MulAction G α]
     [TopologicalSpace α] [ContinuousSMul G α] (H : Subgroup G) [H.Normal]
     [DiscreteTopology (MulAction.fixedPoints H α)] :
@@ -202,14 +206,8 @@ instance continuousSMulQuotientMulActionFixedPointsOfContinuousSMul (α : Type*)
       coe_smul_fixedPoints_of_normal]
     exact continuous_id.smul continuous_const
 
-/-- For an arbitrary normal subgroup `H`, the action of `G ⧸ H` on discrete invariants `M ^ H` is
-continuous when the ambient `G`-action is continuous. Unlike
-`TauCeti.continuousSMulQuotientFixedPoints`, which reads the continuity off the discreteness of
-`G ⧸ H` for open `H` and needs no continuity of the `G`-action, this deduces it from continuity of
-the `G`-action: the invariants are discrete, so continuity is continuity in the group variable
-alone, and there it is the continuity of the `G`-action read through the quotient map. No
-compatibility of the topology of `G` with its group structure is needed, since `G ⧸ H` carries the
-quotient topology. -/
+/-- For an arbitrary normal subgroup `H`, the quotient acts continuously on a discrete fixed-point
+additive submonoid when the ambient `G`-action is continuous. -/
 instance continuousSMulQuotientFixedPointsAddSubmonoidOfContinuousSMul (H : Subgroup G) [H.Normal]
     [DiscreteTopology (FixedPoints.addSubmonoid H M)] :
     ContinuousSMul (G ⧸ H) (FixedPoints.addSubmonoid H M) :=

@@ -33,7 +33,7 @@ They are compatible with the exact sequence
 where the maps on the nonabelian terms are the inflation `TauCeti.NonabelianH1.infl` and the
 restriction `TauCeti.NonabelianH1.res`. On the fixed points, inflation is the identification
 `(Tᴺ)^(G ⧸ N) = Tᴳ` of `FixedPoints.subgroupQuotientEquiv`, and restriction is the inclusion
-`Tᴳ ≤ Tˢ` (and likewise for `H`); these are stated through elements with equal coercions. For each
+`Tᴳ ≤ Tˢ` of `FixedPoints.subgroupRes` (and likewise for `H`). For each
 of the two maps, a commuting square is proved for every map of the sequence except `Tᴳ → Hᴳ`: that
 map is the restriction of the boundary `∂`, so its square holds by definition of the maps on fixed
 points and is not stated separately. Inflation in degree `-1` is a
@@ -98,10 +98,13 @@ theorem coe_hNegOneRes_apply (t : hNegOne G M) : (hNegOneRes S t : T) = t := by
   simp [hNegOneRes]
 
 /-- Restriction in degree `-1` commutes with the maps `H⁻¹(G, T → H) →* Tᴳ` and
-`H⁻¹(S, T → H) →* Tˢ`, restriction on fixed points being the inclusion `Tᴳ ≤ Tˢ`. -/
-theorem hNegOneToFixedPoints_hNegOneRes (t : hNegOne G M) (t' : FixedPoints.subgroup S T)
-    (ht : (t' : T) = t) : hNegOneToFixedPoints S M (hNegOneRes S t) = t' :=
-  Subtype.ext (by simp [ht])
+`H⁻¹(S, T → H) →* Tˢ`, restriction on fixed points being the inclusion `Tᴳ ≤ Tˢ`
+(`FixedPoints.subgroupRes`). -/
+@[simp]
+theorem hNegOneToFixedPoints_hNegOneRes (t : hNegOne G M) :
+    hNegOneToFixedPoints S M (hNegOneRes S t) =
+      FixedPoints.subgroupRes S (hNegOneToFixedPoints G M t) :=
+  Subtype.ext (by simp)
 
 variable [MulDistribMulAction G H] [M.IsEquivariant G]
 
@@ -158,10 +161,12 @@ theorem res_mk (z : ZeroCocycle G M) :
         (fun _ _ ↦ by simp [Subgroup.smul_def]) (fun _ _ ↦ by simp [Subgroup.smul_def]) z) :=
   map_mk _ _ _ _ z
 
-/-- Restriction commutes with the maps `Hᴳ →* H⁰(G, T → H)` and `Hˢ →* H⁰(S, T → H)`. -/
-theorem res_ofFixedPoints (h : FixedPoints.subgroup G H) (h' : FixedPoints.subgroup S H)
-    (hh : (h' : H) = h) : res S (ofFixedPoints G M h) = ofFixedPoints S M h' :=
-  map_ofFixedPoints _ _ _ _ h h' (by simpa using hh)
+/-- Restriction commutes with the maps `Hᴳ →* H⁰(G, T → H)` and `Hˢ →* H⁰(S, T → H)`,
+restriction on fixed points being the inclusion `Hᴳ ≤ Hˢ` (`FixedPoints.subgroupRes`). -/
+@[simp]
+theorem res_ofFixedPoints (h : FixedPoints.subgroup G H) :
+    res S (ofFixedPoints G M h) = ofFixedPoints S M (FixedPoints.subgroupRes S h) :=
+  map_ofFixedPoints _ _ _ _ h _ (by simp)
 
 /-- Restriction commutes with the maps `H⁰(G, T → H) → H¹(G, T)` and `H⁰(S, T → H) → H¹(S, T)`. -/
 @[simp]
