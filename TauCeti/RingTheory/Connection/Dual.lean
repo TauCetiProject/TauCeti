@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Flat
+import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # Dual connection on finite projective modules
@@ -127,10 +128,8 @@ theorem IsHorizontal.dualMap {N : Type*} [AddCommMonoid N] [Module A N]
     c'.dual.IsHorizontal c.dual f.dualMap := by
   have hcompat (u : Module.Dual A N ⊗[A] Ω) (m : M) :
       dualTensorHomEquiv A M Ω (f.dualMap.rTensor Ω u) m =
-        dualTensorHomEquiv A N Ω u (f m) := by
-    induction u using TensorProduct.inductionOn with
-    | tmul g ω => simp
-    | add u₁ u₂ ih₁ ih₂ => simp [map_add, ih₁, ih₂]
+        dualTensorHomEquiv A N Ω u (f m) :=
+    LinearMap.congr_fun (LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap f) u) m
   rw [isHorizontal_iff] at hf ⊢
   intro g
   apply (dualTensorHomEquiv A M Ω).injective
@@ -157,7 +156,7 @@ theorem contract_dual_apply [Module.Projective A M] [Module.Finite A M]
   have hright : ∀ u : M ⊗[A] Ω,
       φ (TensorProduct.lid A Ω (LinearMap.rTensor Ω f u)) = f (LinearMap.tensorComponent φ u) :=
     fun u ↦ (LinearMap.congr_fun (LinearMap.comp_tensorComponent f φ) u).symm
-  rw [contract_apply, contract_apply, LinearMap.tensorComponent_dual_apply,
+  rw [contract_apply, contract_apply, LinearMap.tensorComponent_apply_eq_dualTensorHom,
     show dualTensorHom A M Ω (c.dual f) = dualTensorHomEquiv A M Ω (c.dual f) from rfl,
     dualTensorHomEquiv_dual, map_sub, hright]
 

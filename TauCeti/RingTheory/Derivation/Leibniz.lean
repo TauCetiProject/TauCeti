@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Nat.Prime.Defs
-import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # The general Leibniz rule for Leibniz endomorphisms
@@ -65,18 +65,10 @@ theorem pow_leibniz_of_nsmul_eq_zero {f : Module.End R A}
     (hf : ∀ x y : A, f (x * y) = f x * y + x * f y) {p : ℕ} [hp : Fact p.Prime]
     (hA : ∀ x : A, p • x = 0) (x y : A) :
     (f ^ p) (x * y) = (f ^ p) x * y + x * (f ^ p) y := by
-  rw [pow_apply_mul_of_leibniz hf, Finset.sum_eq_add (0, p) (p, 0) (by simp [hp.out.ne_zero])]
-  · simp [add_comm]
-  · rintro ⟨i, j⟩ hij ⟨h0, hp'⟩
-    rw [Finset.mem_antidiagonal] at hij
-    have hi : i ≠ 0 := by rintro rfl; simp_all
-    have hi' : i < p := by
-      refine lt_of_le_of_ne (by omega) ?_
-      rintro rfl
-      exact hp' (by simp_all)
-    obtain ⟨c, hc⟩ := Nat.Prime.dvd_choose_self hp.out hi hi'
-    rw [hc, mul_comm, mul_nsmul, hA]
-  · simp
-  · simp
+  rw [pow_apply_mul_of_leibniz hf, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ p.choose i • ((f ^ i) x * (f ^ j) y)),
+    Nat.sum_range_choose_nsmul_eq_add p hp.out (f := fun i ↦ (f ^ i) x * (f ^ (p - i)) y)
+      fun _ ↦ hA _]
+  simp [add_comm]
 
 end Module.End
