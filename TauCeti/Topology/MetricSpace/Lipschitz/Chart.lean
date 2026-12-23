@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 
 import Mathlib.Topology.MetricSpace.Antilipschitz
-import Mathlib.Tactic.Linarith
 
 /-!
 # Bi-Lipschitz charts on balls are open embeddings
@@ -30,9 +29,10 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V]
 
-/-- A map `σ` from a normed group to a metric space is a bi-Lipschitz chart of radius `ρ` and
-constant `C` if it is bi-Lipschitz with constant `C` on `B_ρ(0)` and the image of `B_ρ(0)` under
-`σ` contains the ball of radius `δ` about `σ y` whenever `‖y‖ + C δ ≤ ρ`. -/
+/-- A map `σ` from a normed additive commutative group to a pseudometric space is a
+bi-Lipschitz chart of radius `ρ` and constant `C` if it is bi-Lipschitz with constant `C` on
+`B_ρ(0)` and the image of `B_ρ(0)` under `σ` contains the ball of radius `δ` about `σ y`
+whenever `‖y‖ + C δ ≤ ρ`. -/
 structure IsBiLipschitzChartOnBall {M : Type*} [PseudoMetricSpace M] (σ : V → M)
     (ρ C : ℝ) : Prop where
   /-- The parameters are controlled by the distance of the image points. -/
@@ -85,8 +85,18 @@ theorem isOpenEmbedding_ball (hσ : IsBiLipschitzChartOnBall σ ρ C) :
 /-- The restriction of a bi-Lipschitz chart to any open subset of its parameter ball is an
 open embedding. -/
 theorem isOpenEmbedding_domRestrict (hσ : IsBiLipschitzChartOnBall σ ρ C) {U : Set V}
-    (hU : IsOpen U) (hsub : U ⊆ ball 0 ρ) : IsOpenEmbedding (U.domRestrict σ) :=
-  hσ.isOpenEmbedding_ball.comp (IsOpenEmbedding.inclusion hsub (hU.preimage continuous_subtypeVal))
+    (hU : IsOpen U) (hsub : U ⊆ ball 0 ρ) : IsOpenEmbedding (U.domRestrict σ) := by
+  have hrestrict : (ball 0 ρ).domRestrict σ ∘ Set.inclusion hsub = U.domRestrict σ := by
+    funext x
+    calc
+      ((ball 0 ρ).domRestrict σ ∘ Set.inclusion hsub) x =
+          σ ↑(Set.inclusion hsub x) := by
+        rw [Function.comp_apply, Set.domRestrict_apply]
+      _ = σ (x : V) := congrArg σ (Set.coe_inclusion hsub x)
+      _ = U.domRestrict σ x := (Set.domRestrict_apply σ U x).symm
+  rw [← hrestrict]
+  exact hσ.isOpenEmbedding_ball.comp
+    (IsOpenEmbedding.inclusion hsub (hU.preimage continuous_subtypeVal))
 
 end IsBiLipschitzChartOnBall
 
