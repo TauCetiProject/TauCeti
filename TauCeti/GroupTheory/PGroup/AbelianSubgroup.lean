@@ -40,8 +40,8 @@ not cyclic.
   `p`-th power. Then `p = 2`, and `r` and `s` satisfy the relations of a generalized quaternion
   group.
 * `IsPGroup.isCyclic_or_nonempty_mulEquiv_quaternionGroup`: the classification.
-* `IsPGroup.forall_isCyclic_subgroup_iff_isCyclic`: the criterion for odd `p`.
-* `IsPGroup.forall_isCyclic_subgroup_iff`: the criterion for `p = 2`.
+* `IsPGroup.forall_isCyclic_of_isMulCommutative_iff_isCyclic`: the criterion for odd `p`.
+* `IsPGroup.forall_isCyclic_of_isMulCommutative_iff`: the criterion for `p = 2`.
 
 ## Implementation notes
 
@@ -273,7 +273,7 @@ theorem _root_.IsPGroup.isCyclic_or_nonempty_mulEquiv_quaternionGroup [Fact p.Pr
 
 /-- **For an odd prime `p`, every abelian subgroup of a finite `p`-group is cyclic if and only if
 the group is cyclic.** -/
-theorem _root_.IsPGroup.forall_isCyclic_subgroup_iff_isCyclic [Fact p.Prime] [Finite P]
+theorem _root_.IsPGroup.forall_isCyclic_of_isMulCommutative_iff_isCyclic [Fact p.Prime] [Finite P]
     (hP : IsPGroup p P) (hp : p ≠ 2) :
     (∀ A : Subgroup P, IsMulCommutative A → IsCyclic A) ↔ IsCyclic P :=
   ⟨fun h ↦ (hP.isCyclic_or_nonempty_mulEquiv_quaternionGroup h).resolve_right fun h2 ↦ hp h2.1,
@@ -282,12 +282,12 @@ theorem _root_.IsPGroup.forall_isCyclic_subgroup_iff_isCyclic [Fact p.Prime] [Fi
 /-- **Every abelian subgroup of a finite `2`-group is cyclic if and only if the group is cyclic or
 generalized quaternion**, that is, isomorphic to `QuaternionGroup (2 ^ k)`, of order `2 ^ (k + 2)`,
 for some `k ≥ 1`. -/
-theorem _root_.IsPGroup.forall_isCyclic_subgroup_iff [Finite P] (hP : IsPGroup 2 P) :
+theorem _root_.IsPGroup.forall_isCyclic_of_isMulCommutative_iff [Finite P] (hP : IsPGroup 2 P) :
     (∀ A : Subgroup P, IsMulCommutative A → IsCyclic A) ↔
       IsCyclic P ∨ ∃ k, 1 ≤ k ∧ Nonempty (P ≃* QuaternionGroup (2 ^ k)) := by
   refine ⟨fun h ↦ (hP.isCyclic_or_nonempty_mulEquiv_quaternionGroup h).imp_right And.right, ?_⟩
   rintro (_ | ⟨k, -, ⟨e⟩⟩) A _
   · infer_instance
-  · exact (e.subgroupMap A).isCyclic.mpr (Subgroup.isCyclic_quaternionGroup _)
+  · exact (e.subgroupMap A).isCyclic.mpr (Subgroup.isCyclic_of_isMulCommutative_quaternionGroup _)
 
 end TauCeti
