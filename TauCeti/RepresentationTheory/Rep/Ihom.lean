@@ -182,20 +182,20 @@ theorem ihomShortComplex_shortExact_of_leftInverse {S : ShortComplex (Rep.{u} k 
     (hS : S.Exact) [Epi S.g] (N : Rep.{u} k G) {r : S.X₂.V →ₗ[k] S.X₁.V}
     (hr : Function.LeftInverse r S.f.hom) : (ihomShortComplex S N).ShortExact := by
   have hfg := (exact_iff_function_exact S).1 hS
-  obtain ⟨s, hs⟩ := exists_rightInverse_of_leftInverse hS hr
+  obtain ⟨s, hs, hrs⟩ := exists_rightInverse_add_eq_of_leftInverse hS hr
   refine
     { exact := (exact_iff_function_exact _).2 fun (ℓ : S.X₂ →ₗ[k] N) ↦
         ⟨fun h ↦ ⟨ℓ ∘ₗ s, LinearMap.ext fun b ↦ ?_⟩, ?_⟩
       mono_f := (mono_iff_injective _).2 (leftInverse_pre S.g N hs).injective
       epi_g := (epi_iff_surjective _).2 fun (ℓ : S.X₁ →ₗ[k] N) ↦ ⟨ℓ ∘ₗ r, LinearMap.ext fun a ↦
         (pre_app_hom_apply S.f N (ℓ ∘ₗ r) a).trans (congrArg ℓ (hr a))⟩ }
-  · -- A map killed by precomposition with `S.f` agrees with `ℓ ∘ s ∘ S.g`, as `b - s (S.g b)` lies
-    -- in the range of `S.f`.
-    obtain ⟨a, ha⟩ := (hfg (b - s (S.g.hom b))).1 (by rw [map_sub, hs (S.g.hom b), sub_self])
-    have h₁ : ℓ (S.f.hom a) = 0 :=
-      (pre_app_hom_apply S.f N ℓ a).symm.trans (LinearMap.congr_fun h a)
-    rw [ha, map_sub, sub_eq_zero] at h₁
-    exact (pre_app_hom_apply S.g N (ℓ ∘ₗ s) b).trans h₁.symm
+  · -- A map killed by precomposition with `S.f` agrees with `ℓ ∘ s ∘ S.g`, because
+    -- `b = S.f (r b) + s (S.g b)`.
+    have h₁ : ℓ (S.f.hom (r b)) = 0 :=
+      (pre_app_hom_apply S.f N ℓ (r b)).symm.trans (LinearMap.congr_fun h (r b))
+    have h₂ := congrArg ℓ (hrs b)
+    rw [map_add, h₁, zero_add] at h₂
+    exact (pre_app_hom_apply S.g N (ℓ ∘ₗ s) b).trans h₂
   · rintro ⟨(m : S.X₃ →ₗ[k] N), rfl⟩
     exact LinearMap.ext fun a ↦ (pre_app_hom_apply S.f N _ a).trans
       ((pre_app_hom_apply S.g N m _).trans

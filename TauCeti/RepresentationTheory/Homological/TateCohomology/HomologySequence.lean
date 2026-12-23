@@ -42,6 +42,8 @@ the Tate cohomology groups form a long exact sequence
 * `TauCeti.TateCohomology.isIso_map_τ₁_of_isIso_δ` transports isomorphisms along connecting maps.
 * `TauCeti.TateCohomology.δ_comp_δ_eq_neg` gives the sign rule for a `3 × 3` diagram with short
   exact rows and short exact outer columns. This sign appears in the cup product rule.
+* `TauCeti.TateCohomology.map_δ_add_map_δ_eq_zero` compares the connecting maps of two sequences
+  that receive a morphism from a common sequence.
 -/
 
 public section
@@ -181,5 +183,27 @@ theorem δ_comp_δ_eq_neg (D : ShortComplex (ShortComplex (Rep k G)))
     (map_tateComplexFunctor_shortExact h₁) (map_tateComplexFunctor_shortExact h₂)
     (map_tateComplexFunctor_shortExact h₃) (map_tateComplexFunctor_shortExact h₁')
     (map_tateComplexFunctor_shortExact h₃') n (n + 1) (n + 1 + 1) rfl rfl
+
+/-- Let `a : R ⟶ T₁` and `b : R ⟶ T₂` be morphisms of short exact sequences, and let `u : T₁.X₁ ⟶ N`
+and `v : T₂.X₁ ⟶ N` be morphisms. If `a.τ₁ ≫ u + b.τ₁ ≫ v` factors as `R.f ≫ w`, then
+`u (δ (a.τ₃ z)) + v (δ (b.τ₃ z)) = 0` for every class `z` of `R.X₃`. -/
+theorem map_δ_add_map_δ_eq_zero {R T₁ T₂ : ShortComplex (Rep k G)} (hR : R.ShortExact)
+    (h₁ : T₁.ShortExact) (h₂ : T₂.ShortExact) (a : R ⟶ T₁) (b : R ⟶ T₂) {N : Rep k G}
+    (u : T₁.X₁ ⟶ N) (v : T₂.X₁ ⟶ N) (w : R.X₂ ⟶ N) (h : a.τ₁ ≫ u + b.τ₁ ≫ v = R.f ≫ w) (n : ℤ)
+    {z : tateCohomology R.X₃ n} {z₁ : tateCohomology T₁.X₃ n} {z₂ : tateCohomology T₂.X₃ n}
+    (hz₁ : (tateCohomologyFunctor n).map a.τ₃ z = z₁)
+    (hz₂ : (tateCohomologyFunctor n).map b.τ₃ z = z₂) :
+    (tateCohomologyFunctor (n + 1)).map u (δ h₁ n z₁) +
+      (tateCohomologyFunctor (n + 1)).map v (δ h₂ n z₂) = 0 := by
+  subst hz₁ hz₂
+  have e : (tateCohomologyFunctor n).map a.τ₃ ≫ δ h₁ n ≫
+        (tateCohomologyFunctor (n + 1)).map u +
+      (tateCohomologyFunctor n).map b.τ₃ ≫ δ h₂ n ≫
+        (tateCohomologyFunctor (n + 1)).map v = 0 := by
+    rw [← Category.assoc, ← Category.assoc, ← δ_naturality hR h₁ a n,
+      ← δ_naturality hR h₂ b n, Category.assoc, Category.assoc,
+      ← Functor.map_comp, ← Functor.map_comp, ← Preadditive.comp_add, ← Functor.map_add, h,
+      Functor.map_comp, ← Category.assoc, δ_map, Limits.zero_comp]
+  exact ConcreteCategory.congr_hom e z
 
 end TauCeti.TateCohomology
