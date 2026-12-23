@@ -35,7 +35,7 @@ finite-dimensional and separable over `K'`.
 * `TauCeti.Algebra.FormallyUnramified.perfectRing_of_finite_field`: a formally unramified algebra
   of essentially finite type over a finite field is a perfect ring.
 * `TauCeti.Algebra.FormallyUnramified.perfectRing_quotient_span_natCast`: for a formally unramified
-  `ℤ`-algebra `R` of essentially finite type, `R ⧸ p` is a perfect ring.
+  `ℤ`-algebra `R` of essentially finite type, `R ⧸ p` is a perfect ring (registered as an instance).
 * `AlgHom.isSeparable_of_surjective`: every field receiving a surjective `K`-algebra map from a
   formally unramified `K`-algebra of essentially finite type is separable over `K`.
 * `AlgHom.finiteDimensional_and_isSeparable_of_surjective_tensorProduct`: every field quotient `L'`
@@ -104,7 +104,7 @@ theorem perfectRing_of_finite_field (K S : Type*) (p : ℕ) [Field K] [Finite K]
 
 /-- For a prime `p` and a formally unramified `ℤ`-algebra `R` of essentially finite type, the `p`-th
 power map of `R ⧸ p` is bijective: `R ⧸ p` is a finite reduced `𝔽_p`-algebra. -/
-theorem perfectRing_quotient_span_natCast (p : ℕ) [hp : Fact p.Prime] (R : Type*) [CommRing R]
+instance perfectRing_quotient_span_natCast (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R]
     [Algebra.FormallyUnramified ℤ R] [Algebra.EssFiniteType ℤ R] :
     PerfectRing (R ⧸ Ideal.span {(p : R)}) p := by
   rcases subsingleton_or_nontrivial (R ⧸ Ideal.span {(p : R)}) with _ | _

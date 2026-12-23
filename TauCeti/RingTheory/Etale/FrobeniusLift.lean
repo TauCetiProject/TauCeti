@@ -272,7 +272,6 @@ variable (p R) in
 /-- For an étale `ℤ`-algebra `R` the Frobenius of its `p`-adic completion is bijective. -/
 theorem completedEtaleFrobenius_bijective_of_etale_int [Algebra.Etale ℤ R] :
     Bijective (isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R) := by
-  have := Algebra.FormallyUnramified.perfectRing_quotient_span_natCast p R
   have := Module.isTorsionFree_int_iff_hasUniqueDiv.mp (inferInstance : Module.IsTorsionFree ℤ R)
   exact isFrobeniusLift_id_int.completedEtaleFrobenius_bijective
     (isRegular_natCast_of_ne_zero hp.out.ne_zero)
