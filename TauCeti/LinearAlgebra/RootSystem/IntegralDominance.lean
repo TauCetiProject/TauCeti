@@ -29,6 +29,9 @@ element of the class lies below one of them. Applied to `P.flip` and `b.flip`, t
 dominant coweights in one class modulo the coroot lattice, which index the Schubert varieties in one
 component of an affine Grassmannian.
 
+The first shift and the existence of a dominant weight above a given one hold over every Archimedean
+ordered coefficient ring, and are stated there. The other results concern `ℤ`.
+
 No root-spanning hypothesis is needed: central character directions are retained, and the
 result also applies to a root-free datum. In particular the weight module
 is not replaced by the root lattice or the abstract full weight lattice.
@@ -42,7 +45,7 @@ is not replaced by the root lattice or the abstract full weight lattice.
 * `RootPairing.span_dominantChamber_eq_top`: dominant weights generate the integral module.
 * `RootPairing.exists_finset_dominantChamber_span_eq_top`: finitely many dominant weights
   generate a finitely generated weight module.
-* `RootPairing.exists_mem_dominantChamber_rootLE`: every integral weight lies below a dominant one.
+* `RootPairing.exists_mem_dominantChamber_rootLE`: every weight lies below a dominant one.
 * `RootPairing.exists_mem_dominantChamber_rootLE_and_rootLE_iff`: two integral weights have a common
   dominant upper bound exactly when they differ by an element of the root lattice.
 * `RootPairing.directedOn_rootLE_setOf_mem_dominantChamber_mk_eq`: the dominant weights in one class
@@ -62,24 +65,38 @@ namespace RootPairing
 
 open TauCeti
 
+section Archimedean
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Archimedean R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
+  [Finite ι] [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+
+/-- Adding a sufficiently large nonnegative multiple of the sum of positive roots makes
+a weight dominant, over an Archimedean ordered ring such as `ℤ` or `ℝ`. The shift stays in the
+given weight module. -/
+theorem exists_add_nsmul_twoWeylVector_mem_dominantChamber (x : M) :
+    ∃ n : ℕ, x + n • twoWeylVector P b ∈ dominantChamber P b := by
+  choose n hn using fun i ↦ Archimedean.arch (-P.coroot' i x) (two_pos : (0 : R) < 2)
+  refine ⟨∑ i ∈ b.support, n i, (mem_dominantChamber P b _).mpr fun i hi ↦ ?_⟩
+  have hle : n i • (2 : R) ≤ (∑ j ∈ b.support, n j) • (2 : R) :=
+    nsmul_le_nsmul_left two_pos.le (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi)
+  rw [map_add, map_nsmul, coroot'_twoWeylVector P b hi, ← neg_le_iff_add_nonneg']
+  exact (hn i).trans hle
+
+/-- **Every weight lies below a dominant one** in integral root dominance, over an Archimedean
+ordered ring. -/
+theorem exists_mem_dominantChamber_rootLE (x : M) :
+    ∃ y ∈ dominantChamber P b, P.rootLE b x y := by
+  obtain ⟨n, hn⟩ := P.exists_add_nsmul_twoWeylVector_mem_dominantChamber b x
+  refine ⟨_, hn, ?_⟩
+  rw [rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left, twoWeylVector_def]
+  exact nsmul_mem (sum_root_mem_posRootCone_of_subset P b subset_rfl) n
+
+end Archimedean
+
 variable {ι M N : Type*} [AddCommGroup M] [Module ℤ M]
   [AddCommGroup N] [Module ℤ N] (P : RootPairing ι ℤ M N)
   [Finite ι] [P.IsReduced] (b : P.Base)
-
-/-- Adding a sufficiently large nonnegative multiple of the sum of positive roots makes
-an integral weight dominant. The shift stays in the given weight module. -/
-theorem exists_add_nsmul_twoWeylVector_mem_dominantChamber (x : M) :
-    ∃ n : ℕ, x + n • twoWeylVector P b ∈ dominantChamber P b := by
-  classical
-  let n := ∑ i ∈ b.support, (-P.coroot' i x).toNat
-  refine ⟨n, ?_⟩
-  rw [mem_dominantChamber]
-  intro i hi
-  have hle : (-P.coroot' i x).toNat ≤ n :=
-    Finset.single_le_sum (f := fun j ↦ (-P.coroot' j x).toNat) (fun _ _ ↦ Nat.zero_le _) hi
-  have hbound : -P.coroot' i x ≤ ((-P.coroot' i x).toNat : ℤ) := Int.self_le_toNat _
-  simp only [map_add, map_nsmul, coroot'_twoWeylVector P b hi, nsmul_eq_mul]
-  omega
 
 /-- Every weight in the integral module is a difference of two dominant weights in that
 same module, even when roots do not span the module. -/
@@ -110,14 +127,6 @@ theorem exists_finset_dominantChamber_span_eq_top [Module.Finite ℤ M] :
     exact Module.Finite.fg_top
   obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp hfg
   exact ⟨s, hs, hspan.symm.trans (P.span_dominantChamber_eq_top b)⟩
-
-/-- **Every integral weight lies below a dominant one** in integral root dominance. -/
-theorem exists_mem_dominantChamber_rootLE (x : M) :
-    ∃ y ∈ dominantChamber P b, P.rootLE b x y := by
-  obtain ⟨n, hn⟩ := P.exists_add_nsmul_twoWeylVector_mem_dominantChamber b x
-  refine ⟨_, hn, ?_⟩
-  rw [rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left, twoWeylVector_def]
-  exact nsmul_mem (sum_root_mem_posRootCone_of_subset P b subset_rfl) n
 
 /-- **Two integral weights have a common dominant upper bound exactly when they differ by an element
 of the root lattice.** The two weights need not be dominant. -/

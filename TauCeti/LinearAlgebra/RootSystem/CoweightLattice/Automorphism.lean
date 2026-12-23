@@ -62,6 +62,12 @@ lemma root'_coweightEquiv_symm_apply (g : P.Aut) (j : ι) (x : N) :
     P.root' j (g.coweightEquiv.symm x) = P.root' (g.indexEquiv.symm j) x := by
   rw [← g.root'_coweightEquiv (g.indexEquiv.symm j) x, _root_.Equiv.apply_symm_apply]
 
+/-- The root functional `αⱼ` evaluated after the inverse action of `g` on the coweight space is
+`α_{g j}`: `⟨αⱼ, g⁻¹ x⟩ = ⟨α_{g j}, x⟩`. -/
+lemma root'_coweightEquiv_apply (g : P.Aut) (j : ι) (x : N) :
+    P.root' j (g.coweightEquiv x) = P.root' (g.indexEquiv j) x := by
+  rw [← g.root'_coweightEquiv j (g.coweightEquiv x), LinearEquiv.symm_apply_apply]
+
 /-- An automorphism `g` carries the coroot `αᵢ^∨` to `α_{g i}^∨`. -/
 @[simp]
 lemma coweightEquiv_symm_coroot (g : P.Aut) (i : ι) :
@@ -75,6 +81,21 @@ lemma coweightEquiv_symm_apply_mem_coweightLattice (g : P.Aut) {x : N}
   P.mem_coweightLattice.2 fun j ↦ by
     rw [root'_coweightEquiv_symm_apply]
     exact P.mem_coweightLattice.1 hx _
+
+/-- The inverse action of an automorphism of a root pairing preserves the coweight lattice. -/
+lemma coweightEquiv_apply_mem_coweightLattice (g : P.Aut) {x : N}
+    (hx : x ∈ P.coweightLattice) : g.coweightEquiv x ∈ P.coweightLattice :=
+  P.mem_coweightLattice.2 fun j ↦ by
+    rw [root'_coweightEquiv_apply]
+    exact P.mem_coweightLattice.1 hx _
+
+/-- The automorphisms of a root pairing preserve the weight lattice, the lattice of the weights on
+which every coroot takes an integer value. -/
+lemma smul_mem_coweightLattice_flip (g : P.Aut) {x : M} (hx : x ∈ P.flip.coweightLattice) :
+    g • x ∈ P.flip.coweightLattice :=
+  P.flip.mem_coweightLattice.2 fun j ↦ by
+    rw [flip_root', coroot'_smul, ← flip_root']
+    exact P.flip.mem_coweightLattice.1 hx _
 
 /-- The automorphisms of a root pairing preserve the coroot lattice. -/
 lemma coweightEquiv_symm_apply_mem_corootSpan (g : P.Aut) {x : N} (hx : x ∈ P.corootSpan ℤ) :

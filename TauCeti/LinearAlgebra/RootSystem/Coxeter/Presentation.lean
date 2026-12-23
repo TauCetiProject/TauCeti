@@ -40,6 +40,8 @@ in it deletes a letter.
   group.
 * `TauCeti.weylCoxeterSystem`: the Weyl group as a Coxeter system for the Coxeter matrix of a
   base.
+* `RootPairing.Base.leftDescents`: the set of the simple roots whose reflections shorten a
+  Weyl-group element on the left.
 
 ## Main results
 
@@ -280,5 +282,44 @@ theorem _root_.RootPairing.bruhatLE_iff_exists_isPos_of_length_eq_add_one {u w :
   rw [CoxeterSystem.bruhatLE_iff_bruhatStep_of_length_eq_add_one _ h,
     P.bruhatStep_iff_exists_isPos b]
   exact exists_congr fun β ↦ and_congr_right fun _ ↦ and_iff_left (by omega)
+
+/-! ### Left descent sets -/
+
+section LeftDescents
+
+variable {P}
+
+open scoped Classical in
+/-- **The left descent set** of an element `y` of the Weyl group: the simple roots `αᵢ` with
+`ℓ(sᵢ y) < ℓ(y)`. -/
+noncomputable def _root_.RootPairing.Base.leftDescents (y : P.weylGroup) : Finset b.support :=
+  {i | (weylCoxeterSystem P b).IsLeftDescent y i}
+
+variable {b} in
+/-- A simple root lies in the left descent set of `y` exactly when it is a left descent of `y`. -/
+@[simp]
+theorem _root_.RootPairing.Base.mem_leftDescents {y : P.weylGroup} {i : b.support} :
+    i ∈ b.leftDescents y ↔ (weylCoxeterSystem P b).IsLeftDescent y i := by
+  simp [RootPairing.Base.leftDescents]
+
+/-- The identity has no left descents. -/
+@[simp]
+theorem _root_.RootPairing.Base.leftDescents_one : b.leftDescents 1 = ∅ :=
+  Finset.eq_empty_of_forall_notMem fun i hi ↦
+    (weylCoxeterSystem P b).not_isLeftDescent_one i (RootPairing.Base.mem_leftDescents.mp hi)
+
+/-- The only left descent of a simple reflection is its own simple root. -/
+@[simp]
+theorem _root_.RootPairing.Base.leftDescents_ofIdx (i : b.support) :
+    b.leftDescents (RootPairing.weylGroup.ofIdx P (i : ι)) = {i} := by
+  ext j
+  rw [RootPairing.Base.mem_leftDescents, Finset.mem_singleton, CoxeterSystem.IsLeftDescent,
+    length_weylCoxeterSystem_ofIdx P b i.property, Nat.lt_one_iff,
+    CoxeterSystem.length_eq_zero_iff, weylCoxeterSystem_simple, mul_eq_one_iff_eq_inv,
+    inv_eq_of_mul_eq_one_left (RootPairing.weylGroup.ofIdx_mul_self P _),
+    RootPairing.ofIdx_eq_ofIdx_iff_of_mem_posRoots P b (support_subset_posRoots P b j.property)
+      (support_subset_posRoots P b i.property), Subtype.ext_iff]
+
+end LeftDescents
 
 end TauCeti

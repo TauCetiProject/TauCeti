@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import Mathlib.GroupTheory.GroupAction.Blocks
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # The dominant representative of a Weyl orbit
@@ -18,7 +21,8 @@ base. The closed dominant chamber of `b` is a strict fundamental domain for the 
 dominant weight in its Weyl orbit. This file names it `RootPairing.dominantRepresentative P b x`
 and proves its calculus: it depends only on the Weyl orbit of `x`, it is idempotent, it is
 equivariant for automorphisms of the root pairing once the base is transported, and it carries
-negation to the opposition automorphism `-w₀`.
+negation to the opposition automorphism `-w₀`. An integral weight, one on which every coroot takes
+an integer value, lies below its dominant representative in integral root dominance.
 
 Applied to the flipped pairing `P.flip` this gives the dominant representative of a Weyl orbit of
 coweights, for instance of the geometric conjugacy class of a cocharacter of a reductive group.
@@ -38,6 +42,8 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   `RootPairing.dominantRepresentative_smul_of_mem_basedAut` for those preserving the base.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
   `x`.
+* `RootPairing.rootLE_dominantRepresentative`: an integral weight lies below its dominant
+  representative.
 
 ## References
 
@@ -169,5 +175,47 @@ theorem dominantRepresentative_neg [CharZero R] (x : M) :
     P.dominantRepresentative b (-x) = oppositionAut P b • P.dominantRepresentative b x := by
   rw [← dominantRepresentative_smul_of_mem_basedAut P b (oppositionAut_mem_basedAut P b),
     oppositionAut_smul, ← smul_neg, dominantRepresentative_weylGroup_smul]
+
+end RootPairing
+
+/-! ### Integral weights -/
+
+namespace RootPairing
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] [Finite ι] {P : RootPairing ι R M N}
+  [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+
+/-- **A dominant integral weight dominates its Weyl orbit**: if `x` is dominant and every coroot
+takes an integer value on it, then `w • x ≤ x` for every `w` in the Weyl group. -/
+theorem rootLE_weylGroup_smul_of_mem_dominantChamber {x : M} (hx : x ∈ dominantChamber P b)
+    (hint : x ∈ P.flip.coweightLattice) (w : P.weylGroup) : P.rootLE b (w • x) x := by
+  rw [rootLE_iff_sub_mem_posRootCone]
+  refine sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral (fun i hi ↦ ?_) w
+  obtain ⟨z, hz⟩ := P.flip.mem_coweightLattice.mp hint i
+  rw [flip_root'] at hz
+  have h0 := (mem_dominantChamber P b x).mp hx i hi
+  rw [hz, Int.cast_nonneg_iff] at h0
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h0
+  exact ⟨n, by simpa using hz⟩
+
+/-- **An integral weight lies below its dominant representative** in integral root dominance: the
+difference is a natural combination of simple roots. -/
+theorem rootLE_dominantRepresentative {x : M} (hint : x ∈ P.flip.coweightLattice) :
+    P.rootLE b x (P.dominantRepresentative b x) := by
+  obtain ⟨w, hw : w • x = P.dominantRepresentative b x⟩ := P.dominantRepresentative_mem_orbit b x
+  have hwx : w • x ∈ P.flip.coweightLattice := by
+    rw [Subgroup.smul_def]
+    exact Equiv.smul_mem_coweightLattice_flip _ hint
+  have hdom := P.dominantRepresentative_mem_dominantChamber b x
+  rw [← hw] at hdom ⊢
+  simpa only [inv_smul_smul] using rootLE_weylGroup_smul_of_mem_dominantChamber b hdom hwx w⁻¹
+
+/-- An integral weight differs from its dominant representative by an element of the root
+lattice. -/
+theorem dominantRepresentative_sub_self_mem_rootSpan {x : M} (hint : x ∈ P.flip.coweightLattice) :
+    P.dominantRepresentative b x - x ∈ P.rootSpan ℤ :=
+  (P.exists_rootLE_and_rootLE_iff b).mp
+    ⟨_, P.rootLE_refl b _, rootLE_dominantRepresentative b hint⟩
 
 end RootPairing
