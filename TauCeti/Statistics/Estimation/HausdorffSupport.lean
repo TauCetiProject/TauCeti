@@ -12,6 +12,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.MissedSet
 import TauCeti.MeasureTheory.Covering.PackingNumber
@@ -389,10 +390,7 @@ private theorem max_mul_exp_sampling_bound_le (ha : 0 < a) (hb : b ≠ 0) (n : �
       rcases eq_or_ne n 0 with rfl | hn
       · simp [hu]
       have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
-      have hL2 : 1 / 2 ≤ Real.log (n + 1) := by
-        have h2 : 1 / 2 ≤ Real.log 2 := by
-          simpa [← one_div, sub_half] using Real.one_sub_inv_le_log_of_pos (two_pos (α := ℝ))
-        exact h2.trans (Real.log_le_log two_pos (by linarith))
+      have hL2 := Real.one_half_le_log_of_two_le (by linarith : (2 : ℝ) ≤ n + 1)
       rw [inv_le_comm₀ (by positivity) (by positivity), ← one_div, hu, ← mul_div_assoc]
       exact div_le_div₀ (by positivity) (by linarith) (by positivity) (by linarith)
     rw [min_eq_right hu1, hexp, pow_two, ← mul_assoc]
