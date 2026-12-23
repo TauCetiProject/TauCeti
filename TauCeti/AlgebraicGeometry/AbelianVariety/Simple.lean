@@ -39,8 +39,8 @@ In characteristic zero a simple abelian variety has no power `Bⁿ` with at leas
 positive-dimensional `B` as a retract with rational coefficients, as happens when it is isogenous
 to such a power: the rational endomorphism algebra of `Bⁿ` is an algebra of `n × n` matrices over
 `End0 B`, which has nonzero nilpotent elements, and these would embed into the division algebra
-`End0 A`. In every characteristic, a power with at least two factors is not simple, since the
-inclusion of a factor is a closed immersion that is not an isomorphism.
+`End0 A`. In every characteristic, a power with at least two factors is not simple: either it is
+zero-dimensional, or the inclusion of a factor is a closed immersion that is not an isomorphism.
 
 ## Main results
 
@@ -331,10 +331,11 @@ theorem not_isSimple_of_comp_eq_id_piObj_const [CharZero K] {n : Type*} [Finite 
   have := Matrix.subsingleton_of_isReduced (m := n) (A := End0 B)
   exact false_of_nontrivial_of_subsingleton n
 
-/-- A power of an abelian variety with at least two factors is not simple: the inclusion of a
-factor is a closed immersion, which is neither an isomorphism nor from a zero-dimensional source. -/
+/-- A power `∏ᶜ fun _ : n ↦ B` of an abelian variety with at least two factors is not simple. -/
 theorem not_isSimple_piObj_const {n : Type*} [Finite n] (hn : 1 < Nat.card n) :
     ¬ IsSimple (∏ᶜ fun _ : n ↦ B) := by
+  -- The inclusion of a factor is a closed immersion. If `B` is zero-dimensional, so is the power,
+  -- which is then not simple; otherwise the inclusion is not an isomorphism, by dimension count.
   classical
   intro h
   obtain ⟨j⟩ := (Nat.card_pos_iff.mp (zero_lt_one.trans hn)).1
