@@ -1,0 +1,152 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Dynamics.HittingTime
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import Mathlib.Topology.Order.LeftRightLim
+
+/-!
+# The left value of a process at a random time
+
+For a real process `A` and a random time `τ : Ω → WithTop ι`, the *left value*
+`A_{τ-}(ω) = sup {max (A_t(ω), 0) : t < τ(ω)}` is a supremum in `[0, ∞]`, equal to `0` when
+there is no time before `τ(ω)`. It only sees the positive part of `A` strictly before `τ`: for a
+nondecreasing path at a time `t` approached from the left it is the positive part `max (A_{t-}, 0)`
+of the left limit (`Monotone.leftValue_eq_ofReal_leftLim`), and at a time `t` with an immediate
+predecessor `s`, as `n + 1` on `ℕ`, it is `max (A_s, 0)` (`Monotone.leftValue_eq_ofReal_of_covBy`).
+For a nonnegative path these are `A_{t-}` and `A_s` themselves.
+
+Left values enter the definition of control processes in Métivier's construction of the stochastic
+integral. For a control process `A` of `X`, the expectation of the supremum over `t < τ` of the
+squared norm of the elementary integral of `V` against `X` is at most the expectation of `A_{τ-}`
+times the `dA`-integral of `‖V‖²` over `(⊥, τ)`, for every simple process `V` and stopping time `τ`.
+Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, ∞]` by `A` satisfy
+`A_{τ-} ≤ k`, even when `A` jumps above `k` at `τ` (`TauCeti.leftValue_hittingAfter_Ici_le`).
+
+## Main definitions
+
+* `TauCeti.leftValue A τ ω`: the left value `A_{τ-}(ω) ∈ [0, ∞]`.
+
+## Main statements
+
+* `TauCeti.le_leftValue`, `TauCeti.leftValue_le_iff`: `A_{τ-}` is the least upper bound of the
+  `A_t ∨ 0`, `t < τ`.
+* `TauCeti.leftValue_mono`, `TauCeti.leftValue_mono_right`, `TauCeti.leftValue_const_mul`: `A_{τ-}`
+  is monotone in `A` and in `τ`, and positively homogeneous in `A`.
+* `Monotone.leftValue_eq_ofReal_leftLim`, `Monotone.leftValue_eq_ofReal_of_covBy`: for a
+  nondecreasing path, the left value is the positive part of the left limit, or of the value at the
+  predecessor.
+* `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
+  a process dominating `A ∨ 0` is at most `c`.
+
+## References
+
+* M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, §§23–24.
+
+## Provenance
+
+The definition of `leftValue` and the statements of `le_leftValue`, `leftValue_le_iff`,
+`leftValue_mono`, `leftValue_mono_right` and `leftValue_const_mul` are adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion, commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`,
+Apache 2.0, Copyright (c) 2026 Rémy Degenne): file `BrownianMotion/Integral/ControlProcess.lean`
+by Rémy Degenne. Here `leftValue_mono` only compares the processes before `τ`.
+-/
+
+public section
+
+open Filter Set Topology
+open scoped ENNReal
+
+namespace TauCeti
+
+section Preorder
+
+variable {ι Ω : Type*} [Preorder ι] {A A' : ι → Ω → ℝ} {τ σ : Ω → WithTop ι} {ω : Ω}
+
+/-- The **left value** `A_{τ-}(ω) = sup_{t < τ(ω)} (A_t(ω) ∨ 0)` of a real process `A` at a random
+time `τ`, as an extended nonnegative real: the supremum of `ENNReal.ofReal (A t ω)` over the times
+`t < τ ω`. It is `0` when there is no such time, for instance when `τ ω = ⊥`. -/
+noncomputable def leftValue (A : ι → Ω → ℝ) (τ : Ω → WithTop ι) (ω : Ω) : ℝ≥0∞ :=
+  ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ENNReal.ofReal (A t ω)
+
+/-- The left value as a supremum over the times strictly before `τ`. -/
+theorem leftValue_def :
+    leftValue A τ ω = ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ENNReal.ofReal (A t ω) := (rfl)
+
+/-- The left value at `τ` bounds the values `A_t ∨ 0` at all times `t < τ`. -/
+theorem le_leftValue {t : ι} (ht : (t : WithTop ι) < τ ω) :
+    ENNReal.ofReal (A t ω) ≤ leftValue A τ ω := by
+  rw [leftValue_def]
+  exact le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < τ ω) ↦ ENNReal.ofReal (A t ω)) t ht
+
+/-- The left value at `τ` is the least upper bound of the values `A_t ∨ 0` at times `t < τ`. -/
+theorem leftValue_le_iff {c : ℝ≥0∞} :
+    leftValue A τ ω ≤ c ↔ ∀ t : ι, (t : WithTop ι) < τ ω → ENNReal.ofReal (A t ω) ≤ c := by
+  rw [leftValue_def, iSup₂_le_iff]
+
+/-- The left value is monotone in the process: it only depends on the values before `τ`. -/
+theorem leftValue_mono (h : ∀ t : ι, (t : WithTop ι) < τ ω → A t ω ≤ A' t ω) :
+    leftValue A τ ω ≤ leftValue A' τ ω :=
+  leftValue_le_iff.2 fun t ht ↦ (ENNReal.ofReal_le_ofReal (h t ht)).trans (le_leftValue ht)
+
+/-- The left value is monotone in the random time. -/
+theorem leftValue_mono_right (h : τ ω ≤ σ ω) : leftValue A τ ω ≤ leftValue A σ ω :=
+  leftValue_le_iff.2 fun _ ht ↦ le_leftValue (ht.trans_le h)
+
+/-- The left value is positively homogeneous: `(cA)_{τ-} = c A_{τ-}` for `c ≥ 0`. -/
+theorem leftValue_const_mul {c : ℝ} (hc : 0 ≤ c) :
+    leftValue (fun t ω ↦ c * A t ω) τ ω = ENNReal.ofReal c * leftValue A τ ω := by
+  simp only [leftValue_def, ENNReal.ofReal_mul hc, ENNReal.mul_iSup]
+
+/-- There is no time strictly before `⊥`, so the left value at `⊥` is `0`. -/
+@[simp]
+theorem leftValue_of_eq_bot [OrderBot ι] (h : τ ω = ⊥) : leftValue A τ ω = 0 := by
+  simp [leftValue_def, h]
+
+end Preorder
+
+section LinearOrder
+
+variable {ι Ω : Type*} [LinearOrder ι] {A : ι → Ω → ℝ} {τ : Ω → WithTop ι} {ω : Ω} {s t : ι}
+
+/-- At a time `t` with an immediate predecessor `s`, the left value of a nondecreasing path is the
+positive part of its value at `s`. On `ℕ`, the left value at `n + 1` is the positive part of the
+value at `n`. -/
+theorem _root_.Monotone.leftValue_eq_ofReal_of_covBy (hA : Monotone (A · ω)) (hτ : τ ω = t)
+    (hst : s ⋖ t) : leftValue A τ ω = ENNReal.ofReal (A s ω) := by
+  simp only [leftValue_def, hτ, WithTop.coe_lt_coe, hst.lt_iff_le_left]
+  exact biSup_le_eq_of_monotone (ENNReal.ofReal_mono.comp hA) s
+
+variable [TopologicalSpace ι] [OrderTopology ι]
+
+/-- At a time `t` approached from the left, the left value of a nondecreasing path is the positive
+part of its left limit. -/
+theorem _root_.Monotone.leftValue_eq_ofReal_leftLim (hA : Monotone (A · ω)) (hτ : τ ω = t)
+    [(𝓝[<] t).NeBot] : leftValue A τ ω = ENNReal.ofReal (Function.leftLim (A · ω) t) := by
+  have h_lim := (ENNReal.continuous_ofReal.tendsto _).comp (hA.tendsto_leftLim t)
+  rw [tendsto_nhds_unique h_lim ((ENNReal.ofReal_mono.comp hA).tendsto_nhdsLT t), sSup_image,
+    leftValue_def, hτ]
+  simp only [WithTop.coe_lt_coe, mem_Iio, Function.comp_apply]
+
+end LinearOrder
+
+section HittingTime
+
+variable {ι Ω : Type*} [ConditionallyCompleteLattice ι] [OrderBot ι] {A : ι → Ω → ℝ} {ω : Ω}
+
+/-- Let `τ` be the infimum of the times at which a process `Y` dominating `A ∨ 0` is in `[c, ∞]`,
+with `τ = ⊤` if there are none. Then the left value of `A` at `τ` is at most `c`, even if `Y` jumps
+above `c` at `τ`. The infimum need not be attained. -/
+theorem leftValue_hittingAfter_Ici_le {Y : ι → Ω → ℝ≥0∞}
+    (hAY : ∀ t, ENNReal.ofReal (A t ω) ≤ Y t ω) (c : ℝ≥0∞) :
+    leftValue A (fun ω ↦ Function.hittingAfter (Y · ω) (Ici c) ⊥) ω ≤ c :=
+  leftValue_le_iff.2 fun t ht ↦
+    (hAY t).trans (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le ht)).le
+
+end HittingTime
+
+end TauCeti

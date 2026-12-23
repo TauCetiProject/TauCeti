@@ -457,7 +457,7 @@ theorem _root_.TauCeti.Huber.IsAdicHom.mapsTo_analyticPoints_presentationLimitPr
 morphism `Spa(φ)` it induces sends analytic points to analytic points exactly when `φ` is adic. -/
 theorem mapsTo_analyticPoints_presentationLimitPreAdicSpaceComap_iff {B : Type u} [CommRing B]
     [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [CompleteSpace B] [T2Space B]
-    [IsHuberRing B] [IsHuberRing A] (P' : PairOfDefinition B) {Bplus : Subring B}
+    (P' : PairOfDefinition B) {Bplus : Subring B}
     (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b) (hP' : P'.ringOfDefinition ≤ Bplus)
     (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Bplus))
       (presentationLimitPresheaf P' Bplus))
@@ -465,6 +465,8 @@ theorem mapsTo_analyticPoints_presentationLimitPreAdicSpaceComap_iff {B : Type u
     Set.MapsTo (presentationLimitPreAdicSpaceComap φ hφ hplus hAplus hBplus hP hP' hsheaf).base
         (presentationLimitPreAdicSpace P' Bplus hBplus hP').analyticPoints
         (presentationLimitPreAdicSpace P Aplus hAplus hP).analyticPoints ↔ IsAdicHom φ := by
+  have : IsHuberRing A := ⟨⟨P⟩⟩
+  have : IsHuberRing B := ⟨⟨P'⟩⟩
   refine ⟨fun h ↦ isAdicHom_of_mapsTo_spaAnalytic hφ (Aplus := Aplus)
     (fun _ hb ↦ mem_powerBoundedSubring.mpr (hBplus hb)) fun v hv ↦ ?_,
     fun h ↦ h.mapsTo_analyticPoints_presentationLimitPreAdicSpaceComap P P' hAplus hBplus hP hP'

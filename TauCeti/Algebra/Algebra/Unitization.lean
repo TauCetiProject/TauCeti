@@ -52,8 +52,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `a • x = x.fst • a + a * x.snd` (`Unitization.inr_op_smul`).
 * `Unitization.conjStar`: the element `u * x * star u` of `A`, for `u` in the unitization and
   `x : A`, with `Unitization.inr_conjStar`, `Unitization.conjStar_mul`,
-  `Unitization.conjStar_smul`, `Unitization.star_conjStar`, `IsSelfAdjoint.conjStar` and
-  `Unitization.conjStar_nonneg`.
+  `Unitization.conjStar_smul`, `Unitization.star_conjStar`, `Unitization.map_conjStar`,
+  `IsSelfAdjoint.conjStar` and `Unitization.conjStar_nonneg`.
 * `Unitization.map`: the unital algebra homomorphism induced on forced unitizations.
 * `Unitization.map_id`, `Unitization.map_comp`: functoriality.
 * `Unitization.fstHom_comp_map`: the induced map preserves the augmentation.
@@ -187,6 +187,11 @@ theorem inr_conjStar (u : Unitization R A) (x : A) :
 theorem conjStar_one [StarModule R A] (x : A) : (1 : Unitization R A).conjStar x = x :=
   inr_injective (R := R) (by simp)
 
+/-- Conjugation by `0` is zero. -/
+@[simp]
+theorem zero_conjStar (x : A) : (0 : Unitization R A).conjStar x = 0 :=
+  inr_injective (R := R) (by simp)
+
 variable [IsScalarTower R A A] [SMulCommClass R A A]
 
 /-- Conjugation sends `0` to `0`. -/
@@ -205,6 +210,17 @@ theorem conjStar_add (u : Unitization R A) (x y : A) :
 theorem conjStar_smul (u : Unitization R A) (r : R) (x : A) :
     u.conjStar (r • x) = r • u.conjStar x :=
   inr_injective (R := R) (by simp [inr_smul])
+
+/-- A `⋆`-homomorphism `q`, extended to the unitizations, carries conjugation by `u` to conjugation
+by the image of `u`. -/
+theorem map_conjStar {B F : Type*} [NonUnitalSemiring B] [StarRing B] [Module R B]
+    [IsScalarTower R B B] [SMulCommClass R B B] [StarModule R B] [FunLike F A B]
+    [NonUnitalAlgHomClass F R A B] [StarHomClass F A B] (q : F) (u : Unitization R A) (x : A) :
+    q (u.conjStar x) =
+      (starMap (NonUnitalStarAlgHom.ofClass q : A →⋆ₙₐ[R] B) u).conjStar (q x) := by
+  have h := starMap_inr (NonUnitalStarAlgHom.ofClass q : A →⋆ₙₐ[R] B) (u.conjStar x)
+  rw [inr_conjStar, map_mul, map_mul, map_star, starMap_inr] at h
+  exact inr_injective (R := R) (h.symm.trans (inr_conjStar _ _).symm)
 
 variable [StarModule R A]
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import Mathlib.RingTheory.Jacobson.Ring
+import Mathlib.RingTheory.Spectrum.Prime.Jacobson
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
@@ -46,6 +48,12 @@ pullback square of an immersion `i` along `f`, with base change `i'`, the preima
 `i.coborderRange` lies in `i'.coborderRange` (`Scheme.Hom.preimage_coborderRange_le`), and `i'`
 factors through the closed immersion `Scheme.Hom.liftPreimageCoborder` into that preimage, the base
 change of `i.liftCoborder` (`Scheme.Hom.isPullback_liftPreimageCoborder`).
+
+For a Jacobson ring `R` which is not a field and a field `K` containing `R`, the morphism
+`Spec K ⟶ Spec R` onto the generic point is not an immersion
+(`TauCeti.AlgebraicGeometry.not_isImmersion_SpecMap_algebraMap`): the range of an immersion is
+locally closed, and a locally closed point of a Jacobson space is closed. An example is the generic
+point of `Spec R` for `R` a polynomial ring over a field.
 -/
 
 public section
@@ -278,3 +286,35 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion
     (hsV (Set.mem_image_of_mem f hx))
   obtain ⟨r, hsr, hrW⟩ := hpre.exists_basicOpen_superset_le hs hsPre hsW
   exact ⟨X.basicOpen r, hpre.basicOpen r, hsr, hrW⟩
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+/-- If a Jacobson ring `R` which is not a field embeds in a field `K`, the morphism
+`Spec K ⟶ Spec R`, whose range is the generic point, is not an immersion. This applies to the
+fraction field `K` of a Jacobson domain `R`. -/
+theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K] [Algebra R K]
+    [FaithfulSMul R K] [IsJacobsonRing R] (hR : ¬ IsField R) :
+    ¬ IsImmersion (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
+  intro h
+  have : IsDomain R := (FaithfulSMul.algebraMap_injective R K).isDomain
+  let η : PrimeSpectrum R := ⊥
+  -- The range of the morphism is the generic point.
+  have hrange : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R K))) = ({η} : Set _) := by
+    have hη (p : PrimeSpectrum K) : PrimeSpectrum.comap (algebraMap R K) p = η := by
+      refine PrimeSpectrum.ext ?_
+      rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime p.asIdeal, PrimeSpectrum.asIdeal_bot]
+      exact Ideal.comap_bot_of_injective _ (FaithfulSMul.algebraMap_injective R K)
+    ext q
+    exact ⟨fun ⟨p, hp⟩ ↦ hp.symm.trans (hη p), fun hq ↦
+      ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
+  have hloc : IsLocallyClosed ({η} : Set (PrimeSpectrum R)) :=
+    hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+  exact Ring.ne_bot_of_isMaximal_of_not_isField
+    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
+      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR PrimeSpectrum.asIdeal_bot
+
+end TauCeti.AlgebraicGeometry
