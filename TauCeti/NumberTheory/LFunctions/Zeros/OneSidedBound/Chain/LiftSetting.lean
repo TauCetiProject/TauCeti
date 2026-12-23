@@ -24,11 +24,11 @@ places of `D` and its twist places are `Q`, its tame part is `ω ^ j ψ_ξ` for 
 (`ω` the auxiliary residue characters of `D`), the rank `r_O` of `W` and the difference
 `t_O = n - r_O` are odd with `r_O ≤ r` and `t_O ≤ t`, each `c_w` is a label of degree `r_O`, over
 each auxiliary prime some chosen place carries a primitive label of degree `r` or the label `X - 1`
-of degree one, each `T_w` is injective on the `(|k_w| - 1)`-th roots of unity (`k_w` the residue
-field at `w`), and no `c_w` vanishes at the unit `a_w` of `k_w` that names the tame part of `O` at
-`w` through `T_w` (`TauCeti.ThetaLift.DescentPair.namingUnit`). The last condition says that no
-scaled label, `c_w` with its roots multiplied by `a_w⁻¹`
-(`TauCeti.ThetaLift.DescentPair.scaledLabel`), has the root `1`.
+of degree one, each `T_w` is `1` at no unit of the residue field `k_w` at `w` other than `1`, and
+no `c_w` vanishes at the unit `a_w` of `k_w` that names the tame part of `O` at `w` through `T_w`
+(`TauCeti.ThetaLift.DescentPair.namingUnit`). The last condition says that no scaled label, `c_w`
+with its roots multiplied by `a_w⁻¹` (`TauCeti.ThetaLift.DescentPair.scaledLabel`), has the root
+`1`.
 
 ## Main definitions
 
@@ -82,9 +82,8 @@ extensions `K_w` of the residue fields, if:
 * each `c_w` is a label of degree `r_O`;
 * over each of the two auxiliary primes `p₀`, `p₁` some chosen place `w` has `r_O = r` and `c_w`
   primitive, or `r_O = 1` and `c_w = X - 1`;
-* each `T_w` is injective on the `(|k_w| - 1)`-th roots of unity of `K_w`, `k_w` the residue
-  field at `w`, so that `T_w` names each character of `k_wˣ` by a unit
-  (`MulChar.thetaCharMulEquiv`);
+* each `T_w` is `1` at no unit of the residue field `k_w` at `w` other than `1`, so that `T_w`
+  names each character of `k_wˣ` by a unit (`MulChar.thetaCharMulEquiv`);
 * no `c_w` vanishes at the unit of `k_w` that names, through `T_w`, the tame part of `O` at `w`.
   With the labels scaled by the inverse of these units, this says that no scaled label has the
   root `1`. -/
@@ -118,15 +117,17 @@ structure IsLiftSetting (T : ∀ w, MulChar (K w) ℂ)
     w.val.asIdeal.LiesOver (Ideal.span {(D.auxiliaryPrime i : ℤ)}) ∧
       (Fintype.card r = 3 ^ D.e' ∧ (c w).IsPrimitivePolynomial ∨
         Fintype.card r = 1 ∧ c w = (X - 1 : Polynomial _))
-  /-- Each `T_w` is injective on the `(|k_w| - 1)`-th roots of unity, so that `T_w` names the
-  characters of `k_wˣ` by units (`MulChar.thetaCharMulEquiv`). -/
-  injOn_rootsOfUnity (w : O.chosen) : Set.InjOn (T w.val)
-    {x | x ^ (Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) - 1) = 1}
+  /-- Each `T_w` is `1` at no unit of `k_w` other than `1`, so that `T_w` names the characters
+  of `k_wˣ` by units (`MulChar.thetaCharMulEquiv`). -/
+  eq_one_of_apply_eq_one (w : O.chosen) :
+    ∀ x : (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ,
+      T w.val (algebraMap (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) (K w.val) x) =
+        1 → x = 1
   /-- No `c_w` vanishes at the unit `a_w` naming, through `T_w`, the tame part at `w`
   (`DescentPair.namingUnit`); equivalently, the scaled label does not have the root `1`
   (`IsLiftSetting.not_isRoot_one_scaledLabel`). -/
   not_isRoot (w : O.chosen) :
-    ¬ (c w).IsRoot (O.namingUnit w (T w.val) (injOn_rootsOfUnity w))
+    ¬ (c w).IsRoot (O.namingUnit w (T w.val) (eq_one_of_apply_eq_one w))
 
 namespace IsLiftSetting
 
@@ -154,7 +155,7 @@ theorem rank_le_two_mul (h : D.IsLiftSetting T O c ξ) :
 
 /-- In a lift setting, no scaled label (`DescentPair.scaledLabel`) has the root `1`. -/
 theorem not_isRoot_one_scaledLabel (h : D.IsLiftSetting T O c ξ) (w : O.chosen) :
-    ¬ (O.scaledLabel w (T w.val) (h.injOn_rootsOfUnity w) (c w)).IsRoot 1 := by
+    ¬ (O.scaledLabel w (T w.val) (h.eq_one_of_apply_eq_one w) (c w)).IsRoot 1 := by
   rw [DescentPair.isRoot_one_scaledLabel_iff]
   exact h.not_isRoot w
 

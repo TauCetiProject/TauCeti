@@ -14,8 +14,8 @@ public import TauCeti.NumberTheory.SecondMoment.LabelStructure
 # Scaled labels of a descent pair
 
 Let `O` be a descent pair over a CM field `E`, `w` one of its chosen places with residue field
-`k_w`, and `T` a character of a `k_w`-algebra `K` that is injective on the `(|k_w| - 1)`-th roots
-of unity. Through `T`, each character of `k_wˣ` is named by a unit of `k_w`
+`k_w`, and `T` a character of a `k_w`-algebra `K` that is `1` at no unit of `k_w` other than `1`.
+Through `T`, each character of `k_wˣ` is named by a unit of `k_w`
 (`MulChar.thetaCharMulEquiv`); the *naming unit* `a_w` of `O` at `w`
 (`TauCeti.ThetaLift.DescentPair.namingUnit`) names the tame part of `O` at `w`. The *scaled label*
 of a label `c` at `w` (`TauCeti.ThetaLift.DescentPair.scaledLabel`) is `c` with its roots
@@ -60,13 +60,13 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {r :
   [CommRing K] [Nontrivial K]
   [Algebra (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) K]
   (T : MulChar K ℂ)
-  (hT : Set.InjOn T
-    {x | x ^ (Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) - 1) = 1})
+  (hT : ∀ x : (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ,
+    T (algebraMap (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) K x) = 1 → x = 1)
 
 /-- The unit `a_w` of the residue field at the chosen place `w` that names, through `T`, the tame
 part of `O` at `w`. -/
 noncomputable def namingUnit : (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ :=
-  T.thetaCharMulEquiv (T.eq_one_of_injOn_rootsOfUnity hT)
+  T.thetaCharMulEquiv hT
     (MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w)))
 
 /-- The naming unit names the tame part of `O` at `w`. -/
