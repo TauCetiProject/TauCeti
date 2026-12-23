@@ -275,8 +275,9 @@ theorem logLaurentDerivation_mem_range_C_iff [IsAddTorsionFree R] {p : R⸨X⸩[
   have hp {k : ℕ} (hk : 1 ≤ k) : p.coeff (k + 1) = 0 :=
     Derivation.coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero
       eq_zero_of_derivation_add_mul_single_neg_one
-      (fun n hn ↦ (by simp [← hw, coeff_C, show n ≠ 0 by omega] :
-        (logLaurentDerivation R p).coeff n = 0)) hk
+      (fun n hn ↦ by
+        rw [← logLaurentDerivation_eq_implicitDeriv]
+        simp [← hw, coeff_C, show n ≠ 0 by omega]) hk
   refine mem_range_logLaurentToPolynomial_iff.mpr ⟨?_, (p.coeff 1).coeff 0, ?_⟩
   · refine natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hN
@@ -290,6 +291,7 @@ characteristic zero, the polynomials in the logarithm with zero differential are
 constants. -/
 theorem logLaurentDerivation_eq_zero_iff [IsAddTorsionFree R] {p : R⸨X⸩[X]} :
     logLaurentDerivation R p = 0 ↔ ∃ c : R, p = C (single 0 c) := by
+  rw [logLaurentDerivation_eq_implicitDeriv]
   refine (Derivation.implicitDeriv_eq_zero_iff (D := laurentSeriesAlgebraDerivation R)
     eq_zero_of_derivation_add_mul_single_neg_one).trans ⟨?_, ?_⟩
   · rintro ⟨c, hc, rfl⟩
@@ -311,8 +313,9 @@ the logarithm is surjective: every `w dX` with `w ∈ R⸨X⸩[L]` is `dF` for s
 integration by parts in the logarithm, this reduces to writing each Laurent series `f` as
 `F' + a X⁻¹`, with `a` the residue of `f` and `F` the termwise integral of `f - a X⁻¹`. -/
 theorem logLaurentDerivation_surjective [Module ℚ R] :
-    Function.Surjective (logLaurentDerivation R) :=
-  Derivation.implicitDeriv_surjective (D := laurentSeriesAlgebraDerivation R)
+    Function.Surjective (logLaurentDerivation R) := by
+  rw [show ⇑(logLaurentDerivation R) = _ from funext logLaurentDerivation_eq_implicitDeriv]
+  exact Derivation.implicitDeriv_surjective (D := laurentSeriesAlgebraDerivation R)
     fun f ↦ ⟨laurentSeriesPrimitive R f, single 0 (f.coeff (-1)), by simp,
       by simp [single_mul_single]⟩
 
