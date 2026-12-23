@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Remainder
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Determinant
-import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Adjugate
 
 /-!
 # The determinant of the Taylor matrix: reference values
@@ -89,15 +88,5 @@ theorem taylorAbsDet_one_to_six :
     (List.range 6).map (fun N ↦ taylorAbsDet (N + 1)) = [1, 1, 4, 216, 1327104, 99532800000] := by
   simp only [taylorAbsDet_eq_prod_cycloAdjIndex, cycloAdjIndex_def, leadingTaylorFactor_def]
   decide +kernel
-
-/-- **`δ_4 = 216`**: the product `D_1(1) D_2(1) ⋅ D_1(2) D_2(2) ⋅ D_1(3) D_2(3) = 1 ⋅ 4 ⋅ 54` stops
-below the precision `4`. -/
-example : taylorAbsDet 4 = 216 := by
-  simp only [taylorAbsDet_eq_prod_cycloAdjIndex, cycloAdjIndex_def, leadingTaylorFactor_def]
-  decide +kernel
-
-/-- The product formula agrees at precision three with the direct computation of the Taylor
-matrix. -/
-example : taylorAbsDet 3 = 4 := taylorAbsDet_three
 
 end TauCeti.Examples

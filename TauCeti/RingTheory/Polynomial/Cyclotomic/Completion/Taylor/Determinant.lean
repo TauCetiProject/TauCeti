@@ -246,7 +246,13 @@ private theorem submatrix_toSquareBlock_eq {N : ℕ} (n : Fin (N - 1)) :
     (((taylorMatrix ℤ N).submatrix (digitJetEquiv N) id)ᵀ.toSquareBlock Sigma.fst n).submatrix
       (Equiv.sigmaSubtype n).symm (Equiv.sigmaSubtype n).symm =
       (gradedComparisonMatrix ℤ (n + 1))ᵀ := by
+  have he (j : Fin (n + 1)) :
+      ((Equiv.sigmaSubtype (β := fun n : Fin (N - 1) ↦ Fin (n + 1)) n).symm j).val = ⟨n, j⟩ :=
+    rfl
   ext i i'
+  rw [Matrix.submatrix_apply, Matrix.toSquareBlock_def, Matrix.toBlock_apply,
+    Matrix.transpose_apply, Matrix.submatrix_apply, he, he, digitJetEquiv_apply, id,
+    Matrix.transpose_apply]
   exact (taylorMatrix_apply_of_weight_eq (R := ℤ) (c := ⟨n, i⟩)
     (weight_jetOfDigit ⟨n, i'⟩)).trans
       (gradedComparisonMatrix_apply (getElem?_labels_eq ⟨n, i'⟩) i).symm
@@ -263,12 +269,19 @@ theorem taylorAbsDet_eq_prod_natAbs_det_gradedComparisonMatrix (N : ℕ) :
     fun c c' h ↦ taylorMatrix_eq_zero_of_weight_le <| by
       rw [digitJetEquiv_apply, weight_jetOfDigit]
       exact h
-  rw [taylorAbsDet_eq (digitJetEquiv N), ← Matrix.det_submatrix_equiv_self (digitJetEquiv N),
-    Matrix.submatrix_submatrix, Function.id_comp, Equiv.symm_comp_self, ← Matrix.det_transpose,
-    hA.det_fintype, Int.natAbs_prod, Finset.prod_Ico_eq_prod_range, Finset.prod_range]
-  refine Finset.prod_congr rfl fun n _ ↦ ?_
-  rw [← Matrix.det_submatrix_equiv_self (Equiv.sigmaSubtype n).symm, submatrix_toSquareBlock_eq,
-    Matrix.det_transpose, add_comm]
+  calc taylorAbsDet N
+      = (((taylorMatrix ℤ N).submatrix (digitJetEquiv N) id)ᵀ).det.natAbs := by
+        rw [taylorAbsDet_eq (digitJetEquiv N), Matrix.det_transpose,
+          ← Matrix.det_submatrix_equiv_self (digitJetEquiv N), Matrix.submatrix_submatrix,
+          Function.id_comp, Equiv.symm_comp_self]
+    _ = ∏ n : Fin (N - 1), (gradedComparisonMatrix ℤ (n + 1)).det.natAbs := by
+        rw [hA.det_fintype, Int.natAbs_prod]
+        refine Finset.prod_congr rfl fun n _ ↦ ?_
+        rw [← Matrix.det_submatrix_equiv_self (Equiv.sigmaSubtype n).symm,
+          submatrix_toSquareBlock_eq, Matrix.det_transpose]
+    _ = ∏ n ∈ Finset.Ico 1 N, (gradedComparisonMatrix ℤ n).det.natAbs := by
+        rw [Finset.prod_Ico_eq_prod_range, Finset.prod_range]
+        exact Fintype.prod_congr _ _ fun n ↦ by rw [add_comm]
 
 /-- **The product formula `δ_N = ∏_{1 ≤ n < N} D_1(n) D_2(n)`.** The absolute determinant of the
 Taylor matrix at precision `N` is the product over `1 ≤ n < N` of

@@ -131,10 +131,8 @@ function of `a` alone is the product over the indices `a` of `L` of its `d a`th 
 theorem prod_map_listRemainderLabels {M : Type*} [Monoid M] (f : ι → M) (d : ι → ℕ)
     (L : List ι) :
     ((listRemainderLabels d L).map fun p ↦ f p.1).prod = (L.map fun a ↦ f a ^ d a).prod := by
-  induction L with
-  | nil => simp
-  | cons a L ih =>
-    simp [ih, Function.comp_def, List.map_const', List.prod_replicate]
+  simp [listRemainderLabels, List.flatMap_def, List.map_flatten, List.prod_flatten,
+    Function.comp_def, List.map_const', List.prod_replicate]
 
 /-- The coefficient matrix of the simultaneous remainders modulo the polynomials `F a`, for the
 indices `a` of a list `L`, at the degree bounds `d a`, over any ring. Its rows and columns are
