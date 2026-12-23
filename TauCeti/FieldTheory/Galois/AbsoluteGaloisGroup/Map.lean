@@ -44,6 +44,8 @@ which statements about absolute Galois groups transport between isomorphic field
 ## Main definitions
 
 * `TauCeti.absoluteGaloisGroupMap τ`: the continuous homomorphism `G_L →ₜ* G_K` along `τ`.
+* `AlgHom.restrictSeparableClosure φ`: the restriction `Kˢ → Lˢ` of an embedding
+  `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K`.
 * `TauCeti.compSeparableClosure τ τ'`: the composite `Kˢ → Lˢ → Mˢ` of embeddings of separable
   closures in a tower `K → L → M`.
 * `TauCeti.algebraicClosureAlgEquiv K L`: for `L/K` algebraic, the embedding `Kᵃˡᵍ → Lᵃˡᵍ` as an
@@ -58,6 +60,9 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
 * `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
   automorphisms fixing `F` pull back to automorphisms fixing `E`.
+* `TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff`:
+  for `τ` the restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ`, the map along `τ` sends `σ` to the
+  automorphism of `Kᵃˡᵍ` that is intertwined with `σ` by `φ`.
 * `TauCeti.absoluteGaloisGroupMap_comp`: changing `τ` by an automorphism `h` of `Kˢ` conjugates
   the map by `h`, so a character of `G_K` takes the same values along every `τ`
   (`AddMonoidHom.map_ofMul_absoluteGaloisGroupMap_eq`).
@@ -148,6 +153,41 @@ theorem _root_.IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap
 theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteGaloisGroup K} :
     absoluteGaloisGroupMap τ g = h ↔ ∀ x, g (τ x) = τ (h x) :=
   τ.restrictNormalHom_eq_iff
+
+/-- The restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K` to the separable closures: an element
+of `Kᵃˡᵍ` separable over `K` has image separable over `K`, hence over `L`. -/
+def _root_.AlgHom.restrictSeparableClosure (φ : AlgebraicClosure K →ₐ[K] AlgebraicClosure L) :
+    SeparableClosure K →ₐ[K] SeparableClosure L :=
+  let ι := φ.comp (separableClosure K (AlgebraicClosure K)).val
+  ι.codRestrict ((separableClosure L (AlgebraicClosure L)).toSubalgebra.restrictScalars K)
+    fun x ↦ ((Algebra.IsSeparable.isSeparable K x).map (f := ι) ι.injective).tower_top L
+
+/-- `φ.restrictSeparableClosure` agrees with `φ` on `Kˢ`. -/
+@[simp]
+theorem _root_.AlgHom.coe_restrictSeparableClosure_apply
+    (φ : AlgebraicClosure K →ₐ[K] AlgebraicClosure L) (x : SeparableClosure K) :
+    (φ.restrictSeparableClosure x : AlgebraicClosure L) = φ x :=
+  AlgHom.coe_codRestrict _ _ _ x
+
+/-- **The map along the restriction of an embedding of algebraic closures.** Read on the
+automorphisms of the algebraic closures, the map `G_L → G_K` along `φ.restrictSeparableClosure`
+sends `σ` to the unique `g` that is intertwined with `σ` by `φ` on all of `Kᵃˡᵍ`. -/
+theorem absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff
+    (φ : AlgebraicClosure K →ₐ[K] AlgebraicClosure L) {σ : Gal(AlgebraicClosure L/L)}
+    {g : Gal(AlgebraicClosure K/K)} :
+    absoluteGaloisGroupMap φ.restrictSeparableClosure (absoluteGaloisGroupRestrictEquiv L σ) =
+      absoluteGaloisGroupRestrictEquiv K g ↔ ∀ x, σ (φ x) = φ (g x) := by
+  have key {h : Gal(AlgebraicClosure K/K)} (hh : ∀ x, σ (φ x) = φ (h x)) :
+      absoluteGaloisGroupMap φ.restrictSeparableClosure (absoluteGaloisGroupRestrictEquiv L σ) =
+        absoluteGaloisGroupRestrictEquiv K h :=
+    (absoluteGaloisGroupMap_eq_iff _).mpr fun x ↦ Subtype.ext <| by
+      simpa only [coe_absoluteGaloisGroupRestrictEquiv_apply,
+        AlgHom.coe_restrictSeparableClosure_apply] using hh x
+  refine ⟨fun hg ↦ ?_, key⟩
+  -- The restriction of `σ` along `φ` is intertwined with `σ`, so by `key` it is `g`.
+  have h (y) : σ (φ y) = φ (φ.restrictNormalHom (AlgEquiv.restrictScalarsHom K σ) y) :=
+    (φ.restrictNormalHom_commutes (AlgEquiv.restrictScalarsHom K σ) y).symm
+  rwa [(absoluteGaloisGroupRestrictEquiv K).injective ((key h).symm.trans hg)] at h
 
 /-- **Changing the embedding conjugates the map**: precomposing `τ` with an automorphism `h` of
 `Kˢ` over `K` replaces `absoluteGaloisGroupMap τ g` by its conjugate `h⁻¹ * _ * h`. -/
