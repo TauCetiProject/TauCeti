@@ -29,12 +29,16 @@ Jacobi's identity for complementary minors makes them partners.
 * `Subring.areMatrixPartners_blockData`: the block functions of `f` are partners.
 * `Subring.areMatrixPartners_top_blockData`: the case of `χ` and `f` over `A` itself, matched
   over `⊤`.
+* `Subring.areMatrixPartners_top_blockRowFunction_of_mul_right`: if `f` is right invariant
+  under `GL b A`, the row block function of `f` is matched with `y ↦ χ (det y₁) * f y₂`.
 
 The block functions and their matching follow `New.Rows.blockRowDatum`,
 `New.Rows.blockColDatum` and `New.Rows.areMatched_block` in
 [lsernau/grh-lean, `New/Determinant/Exchange/MatchingPartners.lean` at `72fead1`][short-proof].
 
-`TauCeti.blockRowFunction` follows `New.Rows.fullDatum` in
+`TauCeti.blockRowFunction` follows `New.Rows.fullDatum`, and
+`Subring.areMatrixPartners_top_blockRowFunction_of_mul_right` follows
+`New.Rows.areMatched_det_mul`, in
 `src/New/OneLift/ComparisonOperator/OneExchange.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
@@ -201,5 +205,22 @@ theorem areMatrixPartners_top_blockData (χ : MulChar A C) (f : Matrix a b A →
     simp only [← Subring.coe_subtype ⊤, ← Subring.subtype_apply, toCols₁_map, toCols₂_map,
       toRows₁_map, toRows₂_map, Matrix.map_mul, Matrix.map_neg _ (map_neg (⊤ : Subring A).subtype),
       map_top_subtype_inv, RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- **Block functions of right invariant functions are matched with products.** If `f` is
+invariant under right multiplication by `GL b A`, the row block function
+`x ↦ χ (det x₂) * f (x₂⁻¹ * x₁)` and the column function `y ↦ χ (det y₁) * f y₂` are partners
+for `χ⁻¹` over `⊤`. -/
+theorem areMatrixPartners_top_blockRowFunction_of_mul_right (χ : MulChar A C)
+    {f : Matrix a b A → C} (hf : ∀ (y : Matrix a b A) (γ : GL b A), f (y * γ.val) = f y) :
+    (⊤ : Subring A).AreMatrixPartners (χ⁻¹.domRestrict ⊤) (TauCeti.blockRowFunction χ f)
+      (fun y ↦ χ y.toRows₁.det * f y.toRows₂) := by
+  convert areMatrixPartners_top_blockData χ⁻¹ f using 2 with y
+  · rw [inv_inv]
+  · rw [inv_inv]
+    by_cases hy : IsUnit y.toRows₁.det
+    · -- `-(y₂ * y₁⁻¹)` is `y₂` times the invertible matrix `-y₁⁻¹`.
+      rw [← hf _ (-(GeneralLinearGroup.mk'' _ hy)⁻¹)]
+      simp
+    · simp [χ.map_nonunit hy]
 
 end Subring
