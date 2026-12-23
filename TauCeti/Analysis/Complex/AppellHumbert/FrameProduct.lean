@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.RiemannRelation
 public import TauCeti.Analysis.Complex.AppellHumbert.StarDotProduct
-public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -24,7 +23,8 @@ common scalar endomorphism, the semicharacters match automatically.
 ## Main results
 
 * `TauCeti.IsRiemannTuple.of_smul_conjTranspose_mul_diagonal_mul_eq_one`: the rows of a scaled
-  tight frame are a Riemann tuple from the forms of degree `m i` to the standard form `u* z`.
+  tight frame are a Riemann tuple from the forms `m i • B` to the standard form `u* z`, for the
+  one-variable form `B (x, y) = c * (conj x * y)`.
 * `TauCeti.AppellHumbertData.prod_mulVec_mem_thetaSpace_of_tightFrame`: theta products along a
   scaled tight frame, through
   `TauCeti.IsRiemannTuple.prod_mem_thetaSpace_of_semichar_eq_circleExp`.
@@ -51,20 +51,22 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddComm
   [NormedSpace ℂ W] {K : Type*} [Fintype K]
 
 /-- **The rows of a scaled tight frame are a Riemann tuple.** If `c • (Aᴴ * diagonal m * A) = 1`
-and the one-variable form is `c * (conj x * y)`, then the rows of `A` are a Riemann tuple, with zero
-vectors, from the forms of the degree-`m i` data `m i • E` to the standard form `u* z`. -/
+and the one-variable form is `B (x, y) = c * (conj x * y)`, then the rows of `A` are a Riemann
+tuple, with zero vectors, from the forms `m i • B` to the standard form `u* z`. -/
 theorem IsRiemannTuple.of_smul_conjTranspose_mul_diagonal_mul_eq_one {ι n : Type*} [Fintype ι]
-    [Fintype n] [DecidableEq ι] [DecidableEq n] {M : Submodule ℤ ℂ} (E : AppellHumbertData M)
+    [Fintype n] [DecidableEq ι] [DecidableEq n] {B : ℂ →L[ℝ] ℂ →L[ℂ] ℂ}
     {A : Matrix ι n ℂ} {m : ι → ℕ} {c : ℂ} (hA : c • (Aᴴ * diagonal (fun i ↦ (m i : ℂ)) * A) = 1)
-    (hE : ∀ x y, E.form x y = c * (conj x * y)) :
-    IsRiemannTuple (fun i ↦ (m i • E).form) (Fock.starDotProductForm n)
+    (hB : ∀ x y, B x y = c * (conj x * y)) :
+    IsRiemannTuple (fun i ↦ m i • B) (Fock.starDotProductForm n)
       (fun i ↦ (ContinuousLinearMap.proj i).comp (Matrix.mulVecCLM A)) 0 := by
   refine ⟨fun x y ↦ ?_, fun _ ↦ by simp⟩
-  simp only [AppellHumbertData.form_nsmul, _root_.smul_apply, hE, Fock.starDotProductForm_apply,
+  simp only [Fock.starDotProductForm_apply,
     ContinuousLinearMap.coe_comp, Function.comp_apply, Matrix.mulVecCLM_apply,
     ContinuousLinearMap.proj_apply,
     star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one hA x y]
-  exact sum_congr rfl fun i _ ↦ by rw [nsmul_eq_mul, Complex.star_def]; ring
+  exact sum_congr rfl fun i _ ↦ by
+    rw [_root_.smul_apply, _root_.smul_apply, hB, nsmul_eq_mul, Complex.star_def]
+    ring
 
 namespace AppellHumbertData
 
@@ -87,8 +89,7 @@ theorem prod_mulVec_mem_thetaSpace_of_tightFrame {ι n : Type*} [Fintype ι] [Fi
   -- The rows of `A` as continuous linear functionals.
   let r (i : ι) : (n → ℂ) →L[ℂ] ℂ := (ContinuousLinearMap.proj i).comp A.mulVecCLM
   have htuple : IsRiemannTuple (fun i ↦ (m i • E).form) D.form r 0 := by
-    rw [hD]
-    exact .of_smul_conjTranspose_mul_diagonal_mul_eq_one E hA hE
+    simpa only [hD, form_nsmul] using .of_smul_conjTranspose_mul_diagonal_mul_eq_one hA hE
   have h := htuple.prod_mem_thetaSpace_of_semichar_eq_circleExp
     (fun i l hl ↦ by simpa [r] using hL i l hl)
     (a • ContinuousLinearMap.id ℂ _) (fun _ ↦ a • ContinuousLinearMap.id ℂ _)

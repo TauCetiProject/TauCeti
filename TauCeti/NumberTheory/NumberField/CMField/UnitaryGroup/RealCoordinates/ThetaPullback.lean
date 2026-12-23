@@ -68,11 +68,13 @@ theorem isRiemannTuple_frameMatrix [DecidableEq (InfinitePlace E)] [Fintype n] [
       (Fock.starDotProductForm (InfinitePlace E × n))
       (fun i ↦ (ContinuousLinearMap.proj i).comp (Matrix.mulVecCLM (W.frameMatrix n b w))) 0 := by
   classical
-  exact .of_smul_conjTranspose_mul_diagonal_mul_eq_one (ZLattice.sigmaSignData L.lattice)
-    (W.smul_conjTranspose_mul_diagonal_mul_frameMatrix_eq_one (n := n)
-      (ZLattice.covolume_pos L.lattice) hw harea)
-    (c := ((π / ZLattice.covolume L.lattice : ℝ) : ℂ)) fun u v ↦ by
-      simp [ZLattice.form_sigmaSignData_apply, div_eq_mul_inv, mul_assoc]
+  simpa only [AppellHumbertData.form_nsmul] using
+    IsRiemannTuple.of_smul_conjTranspose_mul_diagonal_mul_eq_one
+      (W.smul_conjTranspose_mul_diagonal_mul_frameMatrix_eq_one (n := n)
+        (ZLattice.covolume_pos L.lattice) hw harea)
+      (B := (ZLattice.sigmaSignData L.lattice).form)
+      (c := ((π / ZLattice.covolume L.lattice : ℝ) : ℂ)) fun u v ↦ by
+        simp [ZLattice.form_sigmaSignData_apply, div_eq_mul_inv, mul_assoc]
 
 /-- **Pullback of CM theta sections along a tight frame.** Let `(L, t)` be a CM point with
 `d ≡ 7 mod 8` and let `w : I → E` be a tight frame of real frame bound `M` with multiplicities `m`

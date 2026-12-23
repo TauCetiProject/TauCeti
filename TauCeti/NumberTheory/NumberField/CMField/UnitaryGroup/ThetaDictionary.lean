@@ -157,9 +157,9 @@ theorem semichar_finImage_eq_circleExp {ω : ℂ} (hω : ∀ τ, Φ.embedding τ
       IsCMField.complexEmbedding_complexConj, hω]
   rw [← h_real, ← W.selfDualAddChar_half_star_finImage_dotProduct, semichar_apply]
   congr 1
-  simp only [finImage_smul, dotProduct, Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_mul',
-    ← algebraMap_star_comm, star_star, Finset.mul_sum, div_eq_mul_inv, map_mul]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
+  rw [finImage_smul, star_smul, smul_dotProduct, ← algebraMap_star_comm, star_star, smul_eq_mul]
+  simp only [div_eq_mul_inv, map_mul, dotProduct, Pi.star_apply]
+  ring
 
 /-- **The inverse semicharacter at a rational vector.** If every embedding of the CM type sends
 the trace-one element to `ω`, then `semi(α⁻¹ γ)⁻¹ = exp (π i E (u_γ, conj ω u_γ))`. Combined with
