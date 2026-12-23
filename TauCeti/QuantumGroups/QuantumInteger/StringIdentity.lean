@@ -45,6 +45,13 @@ open Finset LaurentPolynomial
 
 variable {K : Type*} [Field K] {q : K}
 
+/-- `(q²; q²)_n ≠ 0` for generic `q`. -/
+private theorem qPochhammer_sq_self_ne_zero (hq : IsGenericQuantumParameter q) (n : ℕ) :
+    qPochhammer (q ^ 2) (q ^ 2) n ≠ 0 := by
+  rw [Ne, qPochhammer_eq_zero_iff]
+  rintro ⟨i, -, hi⟩
+  exact hq.pow_ne_one (n := 2 * (i + 1)) (by omega) (by rw [pow_mul, pow_succ', hi])
+
 /-- The summand of the identity. -/
 private noncomputable def identityTerm (q : K) (c m j : ℕ) : K :=
   (-1) ^ j * quantumBinomial q (c + j) j * quantumBinomial q (m + c + 1 + j) (c + 1 + j) *
@@ -62,10 +69,7 @@ private theorem identityTerm_mul (hq : IsGenericQuantumParameter q) (c j s : ℕ
         qPochhammer ((q ^ 2) ^ (j + s + c + 1))⁻¹ (q ^ 2) s *
         qPochhammer ((q ^ 2) ^ (c + j + 2)) (q ^ 2) s := by
   have h0 := hq.ne_zero
-  have hP (n : ℕ) : qPochhammer (q ^ 2) (q ^ 2) n ≠ 0 := by
-    rw [Ne, qPochhammer_eq_zero_iff]
-    rintro ⟨i, -, hi⟩
-    exact hq.pow_ne_one (n := 2 * (i + 1)) (by omega) (by rw [pow_mul, pow_succ', hi])
+  have hP := qPochhammer_sq_self_ne_zero hq
   have hadd (r n : ℕ) : qPochhammer ((q ^ 2) ^ (r + 1)) (q ^ 2) n =
       qPochhammer (q ^ 2) (q ^ 2) (r + n) / qPochhammer (q ^ 2) (q ^ 2) r := by
     rw [eq_div_iff (hP r), qPochhammer_add, pow_succ', mul_comm]
@@ -120,12 +124,13 @@ private theorem sum_identityTerm (hq : IsGenericQuantumParameter q) (c m : ℕ) 
     rw [← pow_mul]
     exact hq.pow_ne_one (by omega)
   have hR : qPochhammer ((q ^ 2) ^ m)⁻¹ (q ^ 2) m * qPochhammer (q ^ 2) (q ^ 2) m ≠ 0 := by
-    refine mul_ne_zero ?_ ?_ <;> rw [Ne, qPochhammer_eq_zero_iff] <;> rintro ⟨i, hi, h⟩
-    · refine hne (m - i) (by omega) ?_
-      rw [inv_mul_eq_one₀ (pow_ne_zero _ (pow_ne_zero _ h0))] at h
-      rw [pow_sub₀ _ (pow_ne_zero _ h0) hi.le, h,
-        mul_inv_cancel₀ (pow_ne_zero _ (pow_ne_zero _ h0))]
-    · exact hne (i + 1) (by omega) (by rw [pow_succ', h])
+    refine mul_ne_zero ?_ (qPochhammer_sq_self_ne_zero hq m)
+    rw [Ne, qPochhammer_eq_zero_iff]
+    rintro ⟨i, hi, h⟩
+    refine hne (m - i) (by omega) ?_
+    rw [inv_mul_eq_one₀ (pow_ne_zero _ (pow_ne_zero _ h0))] at h
+    rw [pow_sub₀ _ (pow_ne_zero _ h0) hi.le, h,
+      mul_inv_cancel₀ (pow_ne_zero _ (pow_ne_zero _ h0))]
   have h := sum_gaussianBinomial_mul_qPochhammer_saalschutz ((q ^ 2) ^ (c + 1))
     ((q ^ 2) ^ (m + c + 2)) ((q ^ 2) ^ (m + c + 1))⁻¹ (q ^ 2) m
   have ha : (q ^ 2) ^ (c + 1) * ((q ^ 2) ^ (m + c + 1))⁻¹ = ((q ^ 2) ^ m)⁻¹ := by
