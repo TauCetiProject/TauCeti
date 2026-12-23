@@ -155,12 +155,15 @@ theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
       Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_smul, neg_smul]
     abel
   have hyinj : Injective fun i ↦ mk K (w i) (hw i) := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;>
-      simp only [w, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at hij ⊢
-    exacts [(hne h01 hij).elim, (hne h02 hij).elim, (hne h01 hij.symm).elim, (hne h12 hij).elim,
-      (hne h02 hij.symm).elim, (hne h12 hij.symm).elim]
+    -- The three points `[f 0]`, `[f 1]`, `[f 0 + f 1]` are pairwise distinct.
+    have hy3 : (fun i ↦ mk K (w i) (hw i)) =
+        ![mk K (f 0) (h01.ne_zero 0), mk K (f 1) (h01.ne_zero 1), mk K (f 0 + f 1) h2] := by
+      ext i
+      fin_cases i <;> rfl
+    rw [hy3]
+    refine Fin.cons_injective_iff.2 ⟨?_, Matrix.injective_pair_iff_ne.2 (hne h12)⟩
+    rw [Matrix.range_cons_cons_empty, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+    exact ⟨hne h01, hne h02⟩
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G (⟨_, hyinj⟩ : Fin 3 ↪ ℙ K V) ⟨_, hx.injective⟩
   apply hy
   rw [← independent_smul_iff g]
