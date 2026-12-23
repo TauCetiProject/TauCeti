@@ -56,8 +56,13 @@ Hom connection of integrable connections is integrable
   pairing are horizontal.
 * `TauCeti.ModuleConnection.IsHorizontal.hom_llcomp`,
   `TauCeti.ModuleConnection.IsHorizontal.hom_lcomp`: functoriality of the Hom connection.
-* `TauCeti.ModuleConnection.rTensorHomToHomRTensor_curvature_hom`: the curvature of the Hom
-  connection.
+* `TauCeti.ModuleConnection.eq_dual_iff_isHorizontal_contractLeft`: the dual connection is the
+  unique connection for which the dual pairing is horizontal.
+* `TauCeti.ModuleConnection.IsHorizontal.dualMap`: the transpose of a horizontal map is horizontal
+  for the dual connections.
+* `TauCeti.ModuleConnection.rTensorHomToHomRTensor_curvature_hom`,
+  `TauCeti.ModuleConnection.rTensorHomToHomRTensor_curvature_dual`: the curvatures of the Hom
+  and dual connections.
 * `TauCeti.ModuleConnection.IsIntegrable.hom`, `TauCeti.ModuleConnection.IsIntegrable.dual`: Hom
   and dual connections of integrable connections are integrable.
 
@@ -240,14 +245,31 @@ theorem dual_eq_zero_iff (c : ModuleConnection d M) (f : Module.Dual A M) :
     c.dual f = 0 ↔ c.IsHorizontal d.moduleConnection f :=
   hom_eq_zero_iff c d.moduleConnection f
 
+/-- **The universal property of the dual connection**: it is the unique connection on
+`Module.Dual A M` for which the pairing `Module.Dual A M ⊗ M → A` is horizontal. -/
+theorem eq_dual_iff_isHorizontal_contractLeft (c : ModuleConnection d M)
+    (c'' : ModuleConnection d (Module.Dual A M)) :
+    c'' = c.dual ↔ (c''.tensor c).IsHorizontal d.moduleConnection (contractLeft A M) := by
+  have h : contractLeft A M = TensorProduct.lift LinearMap.id := by
+    ext; simp
+  rw [h, dual_def]
+  exact eq_hom_iff_isHorizontal_lift_id c d.moduleConnection c''
+
 /-- The pairing `Module.Dual A M ⊗ M → A` is horizontal for the tensor product of the dual
 connection with `∇` and for the connection `d` on `A`. -/
 theorem isHorizontal_contractLeft (c : ModuleConnection d M) :
-    (c.dual.tensor c).IsHorizontal d.moduleConnection (contractLeft A M) := by
-  have h : contractLeft A M = TensorProduct.lift LinearMap.id := by
-    ext; simp
-  rw [h]
-  exact isHorizontal_lift_id c d.moduleConnection
+    (c.dual.tensor c).IsHorizontal d.moduleConnection (contractLeft A M) :=
+  (eq_dual_iff_isHorizontal_contractLeft c c.dual).1 rfl
+
+/-- The transpose `f^* : M₂^* → M₁^*` of a horizontal map `f : M₁ → M₂` is horizontal for the
+dual connections. -/
+theorem IsHorizontal.dualMap {M₁ M₂ : Type*} [AddCommMonoid M₁] [Module A M₁]
+    [Module.Projective A M₁] [Module.Finite A M₁] [AddCommMonoid M₂] [Module A M₂]
+    [Module.Projective A M₂] [Module.Finite A M₂] {c₁ : ModuleConnection d M₁}
+    {c₂ : ModuleConnection d M₂} {f : M₁ →ₗ[A] M₂} (hf : c₁.IsHorizontal c₂ f) :
+    c₂.dual.IsHorizontal c₁.dual f.dualMap := by
+  rw [dual_def, dual_def, LinearMap.dualMap_eq_lcomp]
+  exact hf.hom_lcomp d.moduleConnection
 
 end Dual
 
@@ -281,6 +303,15 @@ theorem IsIntegrable.hom {c : ModuleConnection d M} {c' : ModuleConnection d N}
   refine (rTensorHomEquivHomRTensor A M N (ExteriorAlgebra A Ω)).injective
     (LinearMap.ext fun m ↦ ?_)
   simp [hc, hc']
+
+/-- **The curvature of the dual connection**: `K(f) = -(f ⊗ 1) ∘ K`, evaluated at `m`. -/
+@[simp]
+theorem rTensorHomToHomRTensor_curvature_dual (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
+    (f : Module.Dual A M) (m : M) :
+    rTensorHomToHomRTensor (.id A) M A (ExteriorAlgebra A Ω) (c.dual.curvature hD f) m =
+      -f.rTensor (ExteriorAlgebra A Ω) (c.curvature hD m) := by
+  rw [dual_def, rTensorHomToHomRTensor_curvature_hom,
+    (isIntegrable_iff _ hD).1 (isIntegrable_moduleConnection hD), zero_sub]
 
 /-- The dual of an integrable connection is integrable. -/
 theorem IsIntegrable.dual {c : ModuleConnection d M} {hD : d.IsExtDeriv D}
