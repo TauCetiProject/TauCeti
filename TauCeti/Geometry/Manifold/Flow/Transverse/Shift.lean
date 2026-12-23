@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Transverse shifts in a flow box
@@ -213,7 +214,7 @@ of the transverse shift field. -/
 theorem isMIntegralCurve_transverseShift (hu : ℓ u = 1) (hΨ : Differentiable ℝ Ψ) (w z : E) :
     IsMIntegralCurve (I := 𝓘(ℝ, E)) (fun t ↦ transverseShift u ℓ Ψ w t z)
       (transverseShiftField u ℓ Ψ w) :=
-  fun _ ↦ (hasDerivAt_transverseShift hu w z (hΨ _)).hasFDerivAt.hasMFDerivAt
+  isMIntegralCurve_iff_isIntegralCurve.mpr fun _ ↦ hasDerivAt_transverseShift hu w z (hΨ _)
 
 /-- **The derivative in the point.** The time-`t` map of a profile differentiable at `ℓ z` and
 `ℓ z + t` has derivative `ζ ↦ ζ + (Ψ'(ℓ z + t) - Ψ'(ℓ z)) ℓ ζ • (w - ℓ w • u)` at `z`. -/
@@ -327,10 +328,10 @@ theorem flowOf_eventuallyEq_transverseShift_of_eqOn (hu : ℓ u = 1)
       (fun r _ ↦ apply_transverseShift hu w r z) (fun y hy ↦ (hΨ y hy).continuousAt) hs
     unfold transverseShift
     fun_prop
-  exact (hU.eventually_flowOf_eq_of_mapsTo (φ := transverseShift u ℓ Ψ w)
-    (Eventually.of_forall fun _ hy ↦
-      flowOf_eq_transverseShift_of_eqOn hu hΨ hU hWU (fun _ hs ↦ hy hs))
-    hc hseg).mono fun _ hy ↦ hy.2
+  exact (isCompact_uIcc.eventually_forall_mem_of_continuousWithinAt
+    (F := fun y s ↦ transverseShift u ℓ Ψ w s y) subset_rfl hU
+    (fun s hs ↦ (hc s hs).continuousWithinAt) hzU).mono fun _ hy ↦
+      (flowOf_eq_transverseShift_of_eqOn hu hΨ hU hWU hy).2
 
 end Flow
 

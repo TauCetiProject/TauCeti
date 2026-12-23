@@ -41,9 +41,6 @@ transitions whose last leg runs where the fields agree
 * `TauCeti.flowOf_eq_of_eqOn_of_straightening`: a locally injective differentiable map
   that turns model curves into translations near time zero identifies the flow of any field
   agreeing with the model on the open set.
-* `IsOpen.eventually_flowOf_eq_of_mapsTo`: if the reference curve stays in an open set
-  from time zero to time `t`, a formula valid for nearby curves while they stay there
-  holds at time `t` for all nearby initial points, given joint continuity along the segment.
 * `TauCeti.flowOf_eq_of_forall_mem_Ioo`: a trajectory of `v` along which `w = v` is a trajectory
   of `w`.
 * `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: fields agreeing along a closed orbit have the same
@@ -165,21 +162,6 @@ theorem TauCeti.flowOf_eq_of_eqOn_of_straightening {v w : E → E} {φ : ℝ →
   have ha : HasDerivAt (fun s : ℝ ↦ f y + s • u) u 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add (f y)
   exact hD.unique (ha.congr_of_eventuallyEq (he y hy))
-
-/-- Suppose the reference curve `φ · x` stays in the open set `U` throughout `uIcc 0 t`,
-and the family is jointly continuous along this segment. If the time-`t` flow formula holds
-for nearby initial points whenever their curves stay in `U`, it holds for all nearby points. -/
-theorem IsOpen.eventually_flowOf_eq_of_mapsTo {U : Set M} {w : (x : M) → TangentSpace I x}
-    {φ : ℝ → M → M} (hU : IsOpen U)
-    (h : ∀ᶠ y in 𝓝 x, MapsTo (fun s ↦ φ s y) (uIcc 0 t) U →
-      (t, y) ∈ flowDomain w ∧ flowOf w t y = φ t y)
-    (hc : ∀ s ∈ uIcc 0 t, ContinuousAt (fun q : M × ℝ ↦ φ q.2 q.1) (x, s))
-    (htU : MapsTo (fun s ↦ φ s x) (uIcc 0 t) U) :
-    ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain w ∧ flowOf w t y = φ t y := by
-  have hev : ∀ᶠ y in 𝓝 x, ∀ s ∈ uIcc 0 t, φ s y ∈ U :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
-      (hc s hs).eventually (hU.mem_nhds (htU hs))
-  filter_upwards [h, hev] with y hy hyU using hy (fun s hs ↦ hyU s hs)
 
 /-- Suppose a curve stays in `U` from time zero to time `t` and its time coordinate
 advances from `ℓ x` at unit speed. If `ℓ` is continuous at `x` and the profile `Ψ` is continuous

@@ -93,15 +93,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M] [I.Boundaryless] [IsManifold I ∞ M]
 
-/-- **Flow-box shifts on a manifold.** Let a smooth partial diffeomorphism `φ` onto an open subset
-of the model space carry a `C¹` vector field `v` to the constant field `u`, let `ℓ u = 1` and
-`σ > 0`, let `U ⊆ φ.target` be an open set containing the axis segment `[0, σ] • u`, and `V` an
-open set containing the open segment `(0, σ) • u`. There is a family `W x : E →L[ℝ] T_x M` such that
+omit [I.Boundaryless] in
+/-- **Flow-box shifts on a boundaryless manifold.** Let a smooth partial diffeomorphism `φ` onto an
+open subset of the model space carry a `C¹` vector field `v` to the constant field `u`. Suppose
+`ℓ u = 1`, `σ > 0`, and the open sets `U ⊆ φ.target` and `V` contain the axis segments `[0, σ] • u`
+and `(0, σ) • u`, respectively. There is a family `W x : E →L[ℝ] T_x M` such that
 every `x ↦ W x w` is a smooth vector field, `W` vanishes outside a compact subset of
 `φ⁻¹ (U ∩ V)`, and for all small `w` and `z` the time-`σ` map of `v + W · w` carries `φ⁻¹ z` to
 `φ⁻¹ (z + σ • u + (w - ℓ w • u))`. -/
-theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpace I x}
-    (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+theorem exists_linearMap_flowOf_add_symm_eq_symm_add [BoundarylessManifold I M]
+    {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (T% v))
     (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) {u : E}
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
     {σ : ℝ} (hσ : 0 < σ) {U V : Set E} (hU : IsOpen U) (hUφ : U ⊆ φ.target)

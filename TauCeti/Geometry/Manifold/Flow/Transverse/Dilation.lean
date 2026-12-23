@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Locality
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Transverse dilations in a flow box
@@ -221,7 +222,7 @@ of the transverse dilation field. -/
 theorem isMIntegralCurve_transverseDilation (hu : ℓ u = 1) (hΨ : Differentiable ℝ Ψ) (z : E) :
     IsMIntegralCurve (I := 𝓘(ℝ, E)) (fun t ↦ transverseDilation u ℓ Ψ t z)
       (transverseDilationField u ℓ Ψ) :=
-  fun _ ↦ (hasDerivAt_transverseDilation hu z (hΨ _)).hasFDerivAt.hasMFDerivAt
+  isMIntegralCurve_iff_isIntegralCurve.mpr fun _ ↦ hasDerivAt_transverseDilation hu z (hΨ _)
 
 end Map
 
@@ -328,10 +329,10 @@ theorem flowOf_eventuallyEq_transverseDilation_of_eqOn (hu : ℓ u = 1)
       (fun r _ ↦ apply_transverseDilation hu r z) (fun y hy ↦ (hΨ y hy).continuousAt) hs
     unfold transverseDilation
     fun_prop
-  exact (hU.eventually_flowOf_eq_of_mapsTo (φ := transverseDilation u ℓ Ψ)
-    (Eventually.of_forall fun _ hy ↦
-      flowOf_eq_transverseDilation_of_eqOn hu hΨ hU hWU (fun _ hs ↦ hy hs))
-    hc hseg).mono fun _ hy ↦ hy.2
+  exact (isCompact_uIcc.eventually_forall_mem_of_continuousWithinAt
+    (F := fun y s ↦ transverseDilation u ℓ Ψ s y) subset_rfl hU
+    (fun s hs ↦ (hc s hs).continuousWithinAt) hzU).mono fun _ hy ↦
+      (flowOf_eq_transverseDilation_of_eqOn hu hΨ hU hWU hy).2
 
 /-- **The derivative under locality.** Suppose `Ψ` is differentiable at `ℓ y` for each `y ∈ U`.
 A field agreeing with the dilation field on the open neighbourhood `U` of the axis segment
