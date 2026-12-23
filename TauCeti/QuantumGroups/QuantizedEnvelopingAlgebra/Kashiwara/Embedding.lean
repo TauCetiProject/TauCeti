@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Antipode
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
@@ -76,15 +77,14 @@ lemma kashiwaraExponent_zero : D.kashiwaraExponent 0 = 0 := by
 /-- The exponent of a sum: `c(μ + ν) = c(μ) + c(ν) - (μ, ν)`. -/
 lemma kashiwaraExponent_add (μ ν : ι →₀ ℕ) :
     D.kashiwaraExponent (μ + ν) = D.kashiwaraExponent μ + D.kashiwaraExponent ν -
-      D.pairing (Finsupp.linearCombination ℤ D.root
-        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)) (D.degreeTorus ν) := by
+      D.pairing (D.degreeWeight μ) (D.degreeTorus ν) := by
   have hμ := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)
   have hν := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
   rw [kashiwaraExponent_def, kashiwaraExponent_def, kashiwaraExponent_def, map_add,
     D.toSymmetrizableDatum.braidedAntipodeSquareExponent_add,
-    D.pairing_linearCombination_root_degreeTorus]
+    ← D.linearCombination_root_mapRange_natCast, D.pairing_linearCombination_root_degreeTorus]
   omega
 
 /-- Adding a simple root changes the exponent by `c(αᵢ + ν) = c(ν) - (αᵢ, ν)`. -/
@@ -99,13 +99,13 @@ lemma kashiwaraExponent_single_add (i : ι) (ν : ι →₀ ℕ) :
 lemma two_mul_kashiwaraExponent (ν : ι →₀ ℕ) :
     2 * D.kashiwaraExponent ν =
       2 * Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν -
-        D.pairing (Finsupp.linearCombination ℤ D.root
-          (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.degreeTorus ν) := by
+        D.pairing (D.degreeWeight ν) (D.degreeTorus ν) := by
   have hdvd := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
   rw [kashiwaraExponent_def, mul_neg, Int.mul_ediv_cancel' hdvd,
     SymmetrizableDatum.braidedAntipodeSquareExponent_def,
-    D.pairing_linearCombination_root_degreeTorus, toSymmetrizableDatum_symmetrizer]
+    ← D.linearCombination_root_mapRange_natCast, D.pairing_linearCombination_root_degreeTorus,
+    toSymmetrizableDatum_symmetrizer]
   have hmap : Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν =
       ν.mapRange (algebraMap ℕ ℤ) (map_zero _) := by
     ext
@@ -162,7 +162,7 @@ theorem kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece {ν : ι →₀ ℕ}
       exact GradedAlgebra.prod_mem_wordSpan _ _ l
     have hk := k_mul_of_mem_gradedPiece (D.simpleTorus i) (negativeHalf_mem_gradedPiece hx)
     rw [map_neg, map_neg, LinearMap.neg_apply,
-      D.pairing_linearCombination_root_simpleTorus] at hk
+      D.linearCombination_root_mapRange_natCast, D.pairing_degreeWeight_simpleTorus] at hk
     simp only [map_mul, ih, negativeHalf_generator, kashiwaraEquiv_f, normalizedF_def,
       D.kashiwaraExponent_single_add, D.degreeTorus_add, D.degreeTorus_single, one_smul,
       k_add, simpleK_def, sub_eq_add_neg, zpow_add₀ hq]

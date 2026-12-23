@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
@@ -43,27 +43,25 @@ namespace TauCeti.CartanDatum
 
 variable {ι X Y S : Type*} [AddCommGroup X] [AddCommGroup Y] [Ring S] {D : CartanDatum ι X Y}
 
-local notation "Σα" => Finsupp.linearCombination ℕ D.root
-
 /-- The only multiple `-n αᵢ`, `n ∈ ℕ`, in `Q⁺` is `0`. -/
-private theorem eq_zero_of_linearCombination_eq_neg_nsmul {i : ι} {γ : ι →₀ ℕ} {n : ℕ}
-    (h : Σα γ = -(n • D.root i)) : n = 0 := by
+private theorem eq_zero_of_degreeWeight_eq_neg_nsmul {i : ι} {γ : ι →₀ ℕ} {n : ℕ}
+    (h : D.degreeWeight γ = -(n • D.root i)) : n = 0 := by
   have h0 : γ + Finsupp.single i n = 0 :=
-    (D.linearIndependent_root.restrict_scalars' ℕ).eq_zero_of_finsuppLinearCombination <| by
-      rw [map_add, Finsupp.linearCombination_single, h, neg_add_cancel]
+    D.degreeWeight_injective <| by
+      rw [map_add, degreeWeight_single, h, neg_add_cancel, map_zero]
   have h1 : γ i = 0 ∧ n = 0 := by simpa using DFunLike.congr_fun h0 i
   exact h1.2
 
 section Difference
 
 variable {i : ι} {P : X → S}
-  (hP : ∀ ξ, P ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ)
+  (hP : ∀ ξ, P ξ ≠ 0 → ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ)
 
 include hP
 
 /-- If `P` is supported on `Q⁺`, then so is `ξ ↦ P ξ - P (ξ - αᵢ)`. -/
 private theorem exists_of_sub_ne_zero {ξ : X} (h : P ξ - P (ξ - D.root i) ≠ 0) :
-    ∃ γ : ι →₀ ℕ, Σα γ = ξ := by
+    ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ := by
   by_cases h0 : P ξ = 0
   · obtain ⟨γ, hγ⟩ := hP (ξ - D.root i) fun h1 => h (by rw [h0, h1, sub_zero])
     exact ⟨γ + Finsupp.single i 1, by simp [hγ]⟩
@@ -77,14 +75,14 @@ private theorem sub_eq_zero_of_nsmul
   by_contra h
   rw [← hsym, map_nsmul, reflection_root_self] at h
   obtain ⟨γ, hγ⟩ := D.exists_of_sub_ne_zero hP h
-  exact hn (D.eq_zero_of_linearCombination_eq_neg_nsmul (by rw [hγ, smul_neg]))
+  exact hn (D.eq_zero_of_degreeWeight_eq_neg_nsmul (by rw [hγ, smul_neg]))
 
 /-- If `P` is supported on `Q⁺` and `P 0 = 1`, then `P 0 - P (0 - αᵢ) = 1`. -/
 private theorem sub_zero_eq_one (hP0 : P 0 = 1) : P 0 - P (0 - D.root i) = 1 := by
   suffices h : P (0 - D.root i) = 0 by rw [hP0, h, sub_zero]
   by_contra h
   obtain ⟨γ, hγ⟩ := hP _ h
-  exact one_ne_zero (D.eq_zero_of_linearCombination_eq_neg_nsmul (i := i) (γ := γ) (n := 1)
+  exact one_ne_zero (D.eq_zero_of_degreeWeight_eq_neg_nsmul (i := i) (γ := γ) (n := 1)
     (by rw [hγ, one_smul, zero_sub]))
 
 end Difference
@@ -93,13 +91,15 @@ end Difference
 supported on `Q⁺` with `g 0 = 1` and `g (n αᵢ) = 0` for `n > 0`, and `d` is supported on weights
 `λ - ∑ⱼ aⱼ αⱼ` with `aⱼ ≥ 0` for `j ≠ i`. -/
 private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → S} {lam : X}
-    (hg : ∀ ξ, g ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ) (hg0 : g 0 = 1)
+    (hg : ∀ ξ, g ξ ≠ 0 → ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ) (hg0 : g 0 = 1)
     (hgi : ∀ n : ℕ, n ≠ 0 → g (n • D.root i) = 0)
-    (hd : ∀ μ, d μ ≠ 0 → ∃ (γ : ι →₀ ℕ) (n : ℤ), γ i = 0 ∧ μ + Σα γ = lam + n • D.root i)
+    (hd : ∀ μ, d μ ≠ 0 →
+      ∃ (γ : ι →₀ ℕ) (n : ℤ), γ i = 0 ∧ μ + D.degreeWeight γ = lam + n • D.root i)
     (h : ∀ ν, ∑ᶠ μ, d μ * g (μ - ν) = 0) : d = 0 := by
   classical
   by_contra hne
-  let T : Set (ι →₀ ℕ) := {γ | γ i = 0 ∧ ∃ μ, d μ ≠ 0 ∧ ∃ n : ℤ, μ + Σα γ = lam + n • D.root i}
+  let T : Set (ι →₀ ℕ) :=
+    {γ | γ i = 0 ∧ ∃ μ, d μ ≠ 0 ∧ ∃ n : ℤ, μ + D.degreeWeight γ = lam + n • D.root i}
   have hT : T.Nonempty := by
     obtain ⟨μ, hμ⟩ := Function.ne_iff.mp hne
     obtain ⟨γ, n, hγ, hn⟩ := hd μ hμ
@@ -119,7 +119,8 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → S} {lam : X}
     refine D.linearIndependent_root ?_
     rw [map_add, map_add, Finsupp.linearCombination_mapRange_algebraMap,
       Finsupp.linearCombination_mapRange_algebraMap, Finsupp.linearCombination_mapRange_algebraMap,
-      Finsupp.linearCombination_single, hδ]
+      Finsupp.linearCombination_single, ← D.degreeWeight_def, ← D.degreeWeight_def,
+      ← D.degreeWeight_def, hδ]
     linear_combination (norm := module) hm - hn
   have hj (j : ι) (hji : j ≠ i) : δ j + γ' j = γ j := by
     have := DFunLike.congr_fun hrel j
@@ -137,18 +138,19 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → S} {lam : X}
   have hδi : δ = Finsupp.single i (δ i) := by
     rw [← Finsupp.single_add_erase i δ, he, add_zero]
     simp
-  rw [hδi, Finsupp.linearCombination_single] at hδ
+  rw [hδi, degreeWeight_single] at hδ
   refine right_ne_zero_of_mul h0 (hδ ▸ hgi (δ i) fun hz => hκ ?_)
   rw [hz, zero_smul] at hδ
   exact (sub_eq_zero.mp hδ.symm)
 
 /-- If `f` is supported on `Q⁺` and `c` on `λ - Q⁺`, then `κ ↦ c(κ) f(κ - ν)` has finite support. -/
 private theorem finite_support_mul {c f : X → S} {lam : X}
-    (hf : ∀ ξ, f ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ)
-    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam) (ν : X) :
+    (hf : ∀ ξ, f ξ ≠ 0 → ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ)
+    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + D.degreeWeight γ = lam) (ν : X) :
     Function.HasFiniteSupport fun κ => c κ * f (κ - ν) := by
-  have hmem (γ : ι →₀ ℕ) : Σα γ ∈ Submodule.span ℕ (Set.range D.root) :=
-    Finsupp.range_linearCombination ℕ (v := D.root) ▸ LinearMap.mem_range_self _ γ
+  have hmem (γ : ι →₀ ℕ) : D.degreeWeight γ ∈ Submodule.span ℕ (Set.range D.root) := by
+    rw [D.degreeWeight_def, ← Finsupp.range_linearCombination]
+    exact LinearMap.mem_range_self _ γ
   have hv : LinearIndependent ℕ D.root := D.linearIndependent_root.restrict_scalars' ℕ
   refine ((hv.finite_pairs_sub_mem_natSpan lam 0 ν).image Prod.fst).subset fun κ hκ => ?_
   obtain ⟨γ, hγ⟩ := hc κ (left_ne_zero_of_mul hκ)
@@ -163,8 +165,8 @@ private theorem finite_support_mul {c f : X → S} {lam : X}
 `ch ν - ch (ν + αᵢ) = ∑_κ c(κ) g(κ - ν)` for every `ν`, with `g` and `ch` invariant under `sᵢ`, then
 the sums `∑_κ d(κ) g(κ - ν)` vanish for `d κ = c (sᵢ κ) + c (κ - αᵢ)`. -/
 private theorem finsum_add_mul_eq_zero {i : ι} {g c ch : X → S} {lam : X}
-    (hg : ∀ ξ, g ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ) (hgs : ∀ ξ, g (D.reflection i ξ) = g ξ)
-    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam)
+    (hg : ∀ ξ, g ξ ≠ 0 → ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ) (hgs : ∀ ξ, g (D.reflection i ξ) = g ξ)
+    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + D.degreeWeight γ = lam)
     (hF : ∀ ν, ∑ᶠ κ, c κ * g (κ - ν) = ch ν - ch (ν + D.root i))
     (hinv : ∀ ν, ch (D.reflection i ν) = ch ν) (ν : X) :
     ∑ᶠ κ, (c (D.reflection i κ) + c (κ - D.root i)) * g (κ - ν) = 0 := by
@@ -195,12 +197,12 @@ private theorem finsum_add_mul_eq_zero {i : ι} {g c ch : X → S} {lam : X}
 /-- The weights `sᵢ (λ - γ)` and `λ - γ + αᵢ`, `γ ∈ Q⁺`, are of the form `λ + n αᵢ - γ'` with
 `γ' ∈ Q⁺` not involving `αᵢ`. -/
 private theorem exists_of_add_ne_zero {i : ι} {c : X → S} {lam κ : X}
-    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam)
+    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + D.degreeWeight γ = lam)
     (hκ : c (D.reflection i κ) + c (κ - D.root i) ≠ 0) :
-    ∃ (γ : ι →₀ ℕ) (n : ℤ), γ i = 0 ∧ κ + Σα γ = lam + n • D.root i := by
+    ∃ (γ : ι →₀ ℕ) (n : ℤ), γ i = 0 ∧ κ + D.degreeWeight γ = lam + n • D.root i := by
   classical
-  have he (γ : ι →₀ ℕ) : Σα γ = γ i • D.root i + Σα (γ.erase i) := by
-    conv_lhs => rw [← Finsupp.single_add_erase i γ, map_add, Finsupp.linearCombination_single]
+  have he (γ : ι →₀ ℕ) : D.degreeWeight γ = γ i • D.root i + D.degreeWeight (γ.erase i) := by
+    conv_lhs => rw [← Finsupp.single_add_erase i γ, map_add, degreeWeight_single]
   by_cases h1 : c (D.reflection i κ) = 0
   · obtain ⟨γ, hγ⟩ := hc (κ - D.root i) fun h2 => hκ (by rw [h1, h2, add_zero])
     refine ⟨γ.erase i, 1 - γ i, Finsupp.erase_same, ?_⟩
@@ -216,13 +218,13 @@ private theorem exists_of_add_ne_zero {i : ι} {c : X → S} {lam κ : X}
 invariant under `sᵢ`. If `ch ν = ∑_μ c(μ) P(μ - ν)` is invariant under `sᵢ` and `c` is supported on
 `λ - Q⁺`, then `c (sᵢ μ - αᵢ) = -c μ`. -/
 theorem apply_reflection_sub_root_eq_neg {i : ι} {P c ch : X → S} {lam : X}
-    (hP : ∀ ξ, P ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ) (hP0 : P 0 = 1)
+    (hP : ∀ ξ, P ξ ≠ 0 → ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ) (hP0 : P 0 = 1)
     (hsym : ∀ ξ, P (D.reflection i ξ) - P (D.reflection i ξ - D.root i) = P ξ - P (ξ - D.root i))
-    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Finsupp.linearCombination ℕ D.root γ = lam)
+    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + D.degreeWeight γ = lam)
     (hch : ∀ ν, ch ν = ∑ᶠ μ, c μ * P (μ - ν)) (hinv : ∀ ν, ch (D.reflection i ν) = ch ν) (μ : X) :
     c (D.reflection i μ - D.root i) = -c μ := by
   let g ξ := P ξ - P (ξ - D.root i)
-  have hg (ξ : X) (h : g ξ ≠ 0) : ∃ γ : ι →₀ ℕ, Σα γ = ξ := D.exists_of_sub_ne_zero hP h
+  have hg (ξ : X) (h : g ξ ≠ 0) : ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ := D.exists_of_sub_ne_zero hP h
   have hF (ν : X) : ∑ᶠ κ, c κ * g (κ - ν) = ch ν - ch (ν + D.root i) := by
     rw [hch, hch, ← finsum_sub_distrib (D.finite_support_mul hP hc ν)
       (D.finite_support_mul hP hc (ν + D.root i))]

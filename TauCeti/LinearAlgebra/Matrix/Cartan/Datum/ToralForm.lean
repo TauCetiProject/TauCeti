@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 
+import TauCeti.Algebra.Group.AddChar.Finsupp
 import TauCeti.LinearAlgebra.BilinearForm.OfPartial
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
 
@@ -93,13 +94,7 @@ variable {D} {M : Type*} [CommMonoid M] {u : Mˣ}
 theorem addChar_degreeTorus {χ : AddChar Y M} {y : Y}
     (hχ : ∀ i, χ (D.simpleTorus i) = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
     χ (D.degreeTorus ν) = ↑(u ^ D.pairing (D.degreeWeight ν) y) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp [D.degreeTorus_zero]
-  | add μ ν hμ hν =>
-    simp [D.degreeTorus_add, AddChar.map_add_eq_mul, hμ, hν, zpow_add]
-  | single i n =>
-    rw [D.degreeTorus_single, AddChar.map_nsmul_eq_pow, hχ, ← Units.val_pow_eq_pow_val]
-    simp [← zpow_natCast, ← zpow_mul, mul_comm]
+  rw [D.degreeTorus_def, AddChar.map_linearCombination_eq_zpow hχ, D.pairing_degreeWeight]
 
 variable {β : AddChar Y (AddChar Y M)}
 
@@ -107,9 +102,8 @@ variable {β : AddChar Y (AddChar Y M)}
 theorem bichar_degreeTorus_left {y : Y}
     (hβ : ∀ i, β (D.simpleTorus i) y = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
     β (D.degreeTorus ν) y = ↑(u ^ D.pairing (D.degreeWeight ν) y) := by
-  -- `ev χ = χ y`, so `ev ∘ β` is the character `x ↦ β(x, y)`.
-  let ev : AddChar Y M →* M := ⟨⟨fun χ => χ y, one_apply y⟩, fun χ χ' =>
-    mul_apply χ χ' y⟩
+  -- The character `x ↦ β(x, y)`.
+  let ev := FunLike.evalMonoidHom (AddChar Y M) y
   have hev (x : Y) : ev.compAddChar β x = β x y := congrFun (MonoidHom.coe_compAddChar ev β) x
   rw [← hev]
   exact addChar_degreeTorus (fun i => (hev _).trans (hβ i)) ν

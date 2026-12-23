@@ -139,7 +139,7 @@ theorem isTypeOneWeightModule_of_span_singleton_eq_top
 theorem weightSpace_eq_map_negativeHalfSmul (hq : IsGenericQuantumParameter q)
     (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) {γ : ι →₀ ℕ}
-    (h : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    (h : mu + D.degreeWeight γ = lam) :
     weightSpace D q M mu = (𝒢 γ).map (negativeHalfSmul v) := by
   have hle : (𝒢 γ).map (negativeHalfSmul v) ≤ weightSpace D q M mu :=
     Submodule.map_le_iff_le_comap.mpr fun x hx => by
@@ -153,8 +153,7 @@ theorem weightSpace_eq_map_negativeHalfSmul (hq : IsGenericQuantumParameter q)
     · refine Submodule.mem_sup_right (Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem ?_
         (negativeHalf_smul_mem_weightSpace hv hx (sub_add_cancel lam _))))
       rintro rfl
-      refine hδ ((D.linearIndependent_root.restrict_scalars' ℕ) ?_)
-      exact (add_left_cancel ((sub_add_cancel lam _).trans h.symm)).symm ▸ rfl
+      exact hδ (D.degreeWeight_injective (add_left_cancel ((sub_add_cancel lam _).trans h.symm)))
   have hd := (iSupIndep_weightSpace (D := D) (M := M) hq).disjoint_biSup
     (x := mu) (y := {nu | nu ≠ mu}) (by simp)
   exact ((le_iff_eq_of_codisjoint_of_disjoint (codisjoint_iff.mpr htop) hd.symm).mp hle).symm
@@ -164,8 +163,8 @@ theorem exists_add_eq_of_weightSpace_ne_bot (hq : IsGenericQuantumParameter q)
     (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤)
     (h : weightSpace D q M mu ≠ ⊥) :
-    ∃ γ : ι →₀ ℕ, mu + Finsupp.linearCombination ℕ D.root γ = lam := by
-  have htop : ⨆ nu ∈ {nu : X | ∃ γ : ι →₀ ℕ, nu + Finsupp.linearCombination ℕ D.root γ = lam},
+    ∃ γ : ι →₀ ℕ, mu + D.degreeWeight γ = lam := by
+  have htop : ⨆ nu ∈ {nu : X | ∃ γ : ι →₀ ℕ, nu + D.degreeWeight γ = lam},
       weightSpace D q M nu = ⊤ :=
     eq_top_of_forall_mem hv he hspan fun γ x hx =>
       Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem ⟨γ, sub_add_cancel lam _⟩

@@ -92,9 +92,7 @@ theorem map_degreeWeight_left (ν : ι →₀ ℕ) (μ : X) :
     β (D.degreeWeight ν) μ = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) :=
   -- The character `x ↦ β(x, μ)`.
   D.addChar_degreeWeight_eq_zpow
-    { toFun := fun x => β x μ
-      map_zero_eq_one' := by simp
-      map_add_eq_mul' := fun x y => by rw [AddChar.map_add_eq_mul, mul_apply] }
+    ((FunLike.evalMonoidHom (AddChar X kˣ) μ).compAddChar β.toBichar)
     (fun i => β.map_root_left i μ) ν
 
 /-- The values of `β` on `X × Q⁺` are forced. -/

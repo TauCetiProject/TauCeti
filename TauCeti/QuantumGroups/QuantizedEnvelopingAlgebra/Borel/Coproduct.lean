@@ -49,7 +49,6 @@ local notation "χ" => cartanBraiding D q
 local notation "hχ" => cartanBraiding_symm D q
 local notation "ℋ" => halfGradedPiece χ hχ
 local notation "U" => QuantizedEnvelopingAlgebra D q
-local notation "castDegree" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 
 /-- The algebra map `f → U ⊗ U`, `θᵢ ↦ Kᵢ ⊗ Eᵢ`. On degree `ν` it is `b ↦ K_(κ(ν)) ⊗ E(b)`. -/
 def positiveTwist : Half χ hχ →ₐ[K] U ⊗[K] U :=
@@ -104,7 +103,7 @@ private theorem twist_commute (hq : q ≠ 0) ⦃μ ν : ι →₀ ℕ⦄ {a : Ha
   rw [positiveTwist_apply_of_mem D q hb, Algebra.TensorProduct.tmul_mul_tmul,
     Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
     k_mul_of_mem_gradedPiece _ (positiveHalf_mem_gradedPiece ha),
-    bicharacter_eq_zpow_pairing D q hq ψ hψ, D.degreeWeight_apply]
+    bicharacter_eq_zpow_pairing D q hq ψ hψ, D.linearCombination_root_mapRange_natCast]
   exact (TensorProduct.smul_tmul' _ _ _).symm
 
 include hψ in

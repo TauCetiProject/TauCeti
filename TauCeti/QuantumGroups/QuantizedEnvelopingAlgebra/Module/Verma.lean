@@ -291,7 +291,7 @@ theorem negativeHalfEquiv_apply (hq : q ≠ 0) (x : H) :
 
 /-- **The weight multiplicities of `M(λ)`**: `dim M(λ)_(λ - γ) = dim f_γ` for generic `q`. -/
 theorem finrank_weightSpace (hq : IsGenericQuantumParameter q) {γ : ι →₀ ℕ}
-    (h : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    (h : mu + D.degreeWeight γ = lam) :
     finrank K (weightSpace D q (VermaModule D q lam) mu) = finrank K (𝒢 γ) := by
   rw [weightSpace_eq_map_negativeHalfSmul hq vermaVector_mem_weightSpace e_smul_vermaVector
     span_vermaVector h]

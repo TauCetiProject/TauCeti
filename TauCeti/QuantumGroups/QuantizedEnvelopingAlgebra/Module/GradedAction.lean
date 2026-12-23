@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
@@ -54,13 +55,13 @@ theorem negativeHalfSmul_apply (m : M) (x : H) :
 /-- The component of degree `γ` of the negative half maps `M_μ` into `M_(μ - γ)`. -/
 theorem negativeHalf_smul_mem_weightSpace {mu nu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
     {γ : ι →₀ ℕ} {x : H} (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) γ)
-    (h : nu + Finsupp.linearCombination ℕ D.root γ = mu) :
+    (h : nu + D.degreeWeight γ = mu) :
     negativeHalf D q x • m ∈ weightSpace D q M nu := by
   rw [halfGradedPiece_eq_wordSpan, GradedAlgebra.wordSpan_def] at hx
   induction hx using Submodule.span_induction with
   | mem _ hw =>
     obtain ⟨w, rfl, rfl⟩ := hw
-    have hsum : Finsupp.linearCombination ℕ D.root (w.map fun i => Finsupp.single i 1).sum =
+    have hsum : D.degreeWeight (w.map fun i => Finsupp.single i 1).sum =
         (w.map D.root).sum := by
       simp [map_list_sum, Function.comp_def]
     have hprod : negativeHalf D q (w.map (halfGenerator (cartanBraiding D q)

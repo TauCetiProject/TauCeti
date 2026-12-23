@@ -299,7 +299,7 @@ theorem sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot
     lam - μ ∈ AddSubmonoid.closure (Set.range D.root) := by
   obtain ⟨γ, hγ⟩ := exists_add_eq_of_weightSpace_ne_bot hq highestVector_mem_weightSpace
     e_smul_highestVector span_highestVector h
-  rw [← hγ, add_sub_cancel_left, Finsupp.linearCombination_apply, Finsupp.sum]
+  rw [← hγ, add_sub_cancel_left, D.degreeWeight_def, Finsupp.linearCombination_apply, Finsupp.sum]
   exact sum_mem fun i _ =>
     nsmul_mem (AddSubmonoid.subset_closure (Set.mem_range_self i)) (γ i)
 
