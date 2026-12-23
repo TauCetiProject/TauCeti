@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.RingTheory.Valuation.ExtendToLocalization
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.MvPolynomial.TotalDegreeValuation
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 import TauCeti.RingTheory.Valuation.Integral.Basic
@@ -36,8 +37,6 @@ ring embeds in the product of the fraction fields of its quotients by the minima
 
 ## Main results
 
-* `MvPolynomial.exists_forall_totalDegree_coeff_le`: the coefficients of a polynomial over a
-  multivariate polynomial ring have bounded total degree.
 * `MvPolynomial.exists_totalDegree_le_algebraMap_eq_trace_mul`: the trace of a product of two
   integral elements of bounded degree is a polynomial of bounded total degree.
 * `MvPolynomial.fg_span_of_forall_exists_monic_of_isFractionRing`: finiteness in a finite extension
@@ -54,13 +53,6 @@ open scoped Polynomial
 namespace MvPolynomial
 
 variable {ι k F L B : Type*} [Field k]
-
-/-- The coefficients of a polynomial over a multivariate polynomial ring have bounded total
-degree. -/
-theorem exists_forall_totalDegree_coeff_le {σ R : Type*} [CommSemiring R]
-    (Q : (MvPolynomial σ R)[X]) : ∃ m, ∀ i, (Q.coeff i).totalDegree ≤ m := by
-  obtain ⟨m, hm⟩ := ((Finsupp.finite_range Q.coeff).image totalDegree).exists_le
-  exact ⟨m, fun i ↦ hm _ (Set.mem_image_of_mem _ (Set.mem_range_self i))⟩
 
 /-- If an element `x` of a finite extension of the fraction field `F` of `k[X]` is a root of a monic
 polynomial with coefficients of total degree at most `m`, then `x` divided by the `m`-th power of an
