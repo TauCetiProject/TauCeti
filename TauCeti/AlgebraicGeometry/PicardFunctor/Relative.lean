@@ -76,6 +76,15 @@ noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S)
 
+/-- Pullback of line-bundle classes along the morphism `X_{T''} ⟶ X_T` induced by a composite
+`T'' ⟶ T' ⟶ T` over `S` is the composite of the pullbacks along the two induced morphisms. -/
+theorem LineBundleClass.pullback_overPullback_map_comp {T T' T'' : Over S} (i : T'' ⟶ T')
+    (i' : T' ⟶ T) (c : LineBundleClass (Limits.pullback T.hom f)) :
+    LineBundleClass.pullback ((Over.pullback f).map (i ≫ i')).left c =
+      LineBundleClass.pullback ((Over.pullback f).map i).left
+        (LineBundleClass.pullback ((Over.pullback f).map i').left c) := by
+  rw [Functor.map_comp, Over.comp_left, LineBundleClass.pullback_comp]
+
 /-- Pullback along the morphism `X_{T'} ⟶ X_T` induced by `φ : T' ⟶ T` over `S` carries the
 line-bundle classes pulled back from `T` to line-bundle classes pulled back from `T'`. -/
 lemma range_pullbackHom_fst_le_comap {T' T : Over S} (φ : T' ⟶ T) :

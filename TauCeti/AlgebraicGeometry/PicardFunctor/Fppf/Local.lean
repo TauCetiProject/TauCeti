@@ -79,8 +79,8 @@ private theorem exists_ofArrows_mem_fppfTopology_pullback_eq
     · rw [Over.comp_left]
       exact ⟨inferInstanceAs (Flat (V.ι ≫ 𝒰.f i)),
         inferInstanceAs (LocallyOfFinitePresentation (V.ι ≫ 𝒰.f i))⟩
-    · rw [Functor.map_comp, Over.comp_left, ← LineBundleClass.pullback_comp,
-        ← LineBundleClass.pullback_comp]
+    · rw [LineBundleClass.pullback_overPullback_map_comp,
+        LineBundleClass.pullback_overPullback_map_comp]
       exact hV
   choose V g hg ht hab using key
   exact ⟨T.left, V, g, Precoverage.generate_mem_toGrothendieck

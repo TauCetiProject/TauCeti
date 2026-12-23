@@ -167,9 +167,7 @@ theorem exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus
   · rw [Over.comp_left]
     infer_instance
   · rw [Over.comp_left, Scheme.Hom.comp_apply]
-  · have hcomp : (Over.pullback f).map (c₂ ≫ c₁) =
-      (Over.pullback f).map c₂ ≫ (Over.pullback f).map c₁ := Functor.map_comp _ _ _
-    rw [hcomp, Over.comp_left, ← LineBundleClass.pullback_comp, LineBundleClass.pullback_mk,
+  · rw [LineBundleClass.pullback_overPullback_map_comp, LineBundleClass.pullback_mk,
       LineBundleClass.pullback_mk]
 
 end Chart

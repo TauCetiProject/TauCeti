@@ -62,13 +62,6 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {S X : Scheme.{u}} (f : X ⟶ S)
 
-private theorem pullback_overPullback_map_comp {T T' T'' : Over S} (i : T'' ⟶ T') (i' : T' ⟶ T)
-    (c : LineBundleClass (pullback T.hom f)) :
-    LineBundleClass.pullback ((Over.pullback f).map (i ≫ i')).left c =
-      LineBundleClass.pullback ((Over.pullback f).map i).left
-        (LineBundleClass.pullback ((Over.pullback f).map i').left c) := by
-  rw [Functor.map_comp, Over.comp_left, LineBundleClass.pullback_comp]
-
 variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] {d : ℕ}
   {D P W : Over S} (rD : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D)
   (rP : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) (j : W ⟶ D)
@@ -186,10 +179,10 @@ private theorem divisorBundleClass_comp_eq_of_pullback_eq {T U V Y : Over S} (a 
         rw [rD.homEquiv_comp]
         exact (pullback_divisorBundleClass f (a ≫ v).op _).symm
     _ = pb a (pb v (divisorBundleClass f (rD.homEquiv q).val)) :=
-        pullback_overPullback_map_comp f a v _
+        LineBundleClass.pullback_overPullback_map_comp f a v _
     _ = pb a (pb v (pb p c)) := congrArg (pb a) h
-    _ = pb (a ≫ v) (pb p c) := (pullback_overPullback_map_comp f a v _).symm
-    _ = pb ((a ≫ v) ≫ p) c := (pullback_overPullback_map_comp f (a ≫ v) p c).symm
+    _ = pb (a ≫ v) (pb p c) := (LineBundleClass.pullback_overPullback_map_comp f a v _).symm
+    _ = pb ((a ≫ v) ≫ p) c := (LineBundleClass.pullback_overPullback_map_comp f (a ≫ v) p c).symm
 
 variable {f rD j} in
 /-- The base change of the Abel map on the nonspecial open `W` to a locally Noetherian test scheme
@@ -238,7 +231,7 @@ private theorem IsAbelNonspecial.smooth_pullback_snd [IsOpenImmersion j.left]
   obtain ⟨l, hl, hlL⟩ := hj.exists_lift φ hφ hφ' (h ≫ U.hom)
     ((InvertibleSheaf.pullback ((Over.pullback f).map t).left).obj L) ((a' ≫ v) ≫ p₁) (by
       rw [Category.assoc, divisorBundleClass_comp_eq_of_pullback_eq f rD a' v (p₁ ≫ j) p₂ hV, hat,
-        pullback_overPullback_map_comp, LineBundleClass.pullback_mk])
+        LineBundleClass.pullback_overPullback_map_comp, LineBundleClass.pullback_mk])
   have hlt : l ≫ q = t ≫ u := rP.homEquiv.injective <| Subtype.ext <| by
     rw [homEquiv_comp_val_of_eq f rP u hL, ← Category.assoc,
       homEquiv_comp_abelMorphismOfDegree_val, LineBundleClass.pullback_mk]
