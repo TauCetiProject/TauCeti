@@ -12,6 +12,8 @@ public import Mathlib.Probability.Kernel.Basic
 -- Non-public: `map_infinitePi_infinitePi_of_inj` is used inside the prefix-marginal and
 -- block-selection proofs.
 import Mathlib.Probability.Independence.InfinitePi
+-- Non-public: `preimage_prefixProj_singleton` rewrites the prefix event in the word-mass proof.
+import TauCeti.Probability.Process.PathLaw.Basic
 
 /-!
 # Product probability-measure kernels
@@ -273,14 +275,12 @@ theorem infinitePi_setOf_forall_fin_eq {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] (P : ℕ → Measure α) [∀ j, IsProbabilityMeasure (P j)] {n : ℕ}
     (w : Fin n → α) :
     Measure.infinitePi P {x | ∀ i : Fin n, x i = w i} = ∏ i : Fin n, P i {w i} := by
-  have hset : {x : ℕ → α | ∀ i : Fin n, x i = w i} =
-      (fun x : ℕ → α ↦ fun i : Fin n ↦ x i) ⁻¹' {w} := by
-    ext x
-    simp [funext_iff]
   have h := map_prefixProj_infinitePi (fun j ↦ (⟨P j, inferInstance⟩ : ProbabilityMeasure α)) n
   simp only [ProbabilityMeasure.coe_mk] at h
-  rw [hset, ← Measure.map_apply (Measurable.of_eval fun i ↦ measurable_pi_apply _)
-    (measurableSet_singleton w), h, Measure.pi_singleton]
+  rw [← TauCeti.Probability.preimage_prefixProj_singleton,
+    ← Measure.map_apply (TauCeti.Probability.measurable_prefixProj n) (measurableSet_singleton w),
+    ← Measure.pi_singleton]
+  exact congrArg (· {w}) h
 
 /-- Constant-coordinate specialization of `map_prefixProj_infinitePi`: the first `n` coordinates of
 `p^{⊗ℕ}` are distributed as `p^{⊗ Fin n}`. -/
