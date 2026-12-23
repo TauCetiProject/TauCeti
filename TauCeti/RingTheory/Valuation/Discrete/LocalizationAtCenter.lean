@@ -33,6 +33,8 @@ discrete valuation ring `A_P` it comes from.
 
 ## Main results
 
+* `ValuationSubring.IsCenteredAt.ord_algebraMap_eq_zero`: a valuation `L → ℤᵐ⁰` centred at `P` has
+  order zero at the elements outside `P`.
 * `IsDiscreteValuationRing.isCenteredAt_valuationSubring_valuation_maximalIdeal`: the valuation of a
   discrete valuation ring `B = A_P` is centred at `P`.
 * `Valuation.eq_valuation_of_isCenteredAt`: a surjective valuation centred at `P` is that of `A_P`.
@@ -48,6 +50,12 @@ discrete valuation ring `A_P` it comes from.
 public section
 
 open scoped WithZero
+
+/-- A valuation centred at `P` has order zero at the elements outside `P`. -/
+theorem ValuationSubring.IsCenteredAt.ord_algebraMap_eq_zero {B L : Type*} [CommRing B] [Field L]
+    [Algebra B L] {P : Ideal B} {v : Valuation L ℤᵐ⁰} (h : v.valuationSubring.IsCenteredAt P)
+    {b : B} (hb : b ∉ P) : v.ord (algebraMap B L b) = 0 := by
+  rw [Valuation.ord_def, h.apply_algebraMap_eq_one_iff.2 hb, WithZero.log_one, neg_zero]
 
 variable {A K : Type*} [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
   {P : Ideal A} [P.IsPrime]
@@ -114,9 +122,9 @@ theorem TauCeti.finite_setOf_ord_ne_zero_of_isCenteredAt [IsDomain A] [IsNoether
   by_contra h
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or] at h
   refine hq ?_
-  rw [Valuation.ord_def, ← hx, map_div₀, (hv q).apply_algebraMap_eq_one_iff.2 h.1,
-    (hv q).apply_algebraMap_eq_one_iff.2 h.2]
-  simp
+  rw [← hx, (v q).ord_div (Ideal.algebraMap_ne_zero_of_notMem h.1)
+    (Ideal.algebraMap_ne_zero_of_notMem h.2), (hv q).ord_algebraMap_eq_zero h.1,
+    (hv q).ord_algebraMap_eq_zero h.2, sub_zero]
 
 /-- Let `A` be a domain with fraction field `K`, and `v q` a valuation of `K` centred at `q` for
 every prime `q` of height one, where the localizations `A_q` are valuation rings. An element
@@ -201,5 +209,4 @@ theorem TauCeti.exists_ord_eq_one_of_isCenteredAt [IsDomain A]
     rw [← WithZero.exp_log ha₂, WithZero.exp_lt_exp] at haI
     rw [← WithZero.exp_log ha₂, ← WithZero.exp_zero, WithZero.exp_lt_exp] at ha₁
     omega
-  · rw [Units.val_mk0, Valuation.ord_def, (hv p).apply_algebraMap_eq_one_iff.2 (haT p ⟨hp, hpq⟩),
-      WithZero.log_one, neg_zero]
+  · exact (hv p).ord_algebraMap_eq_zero (haT p ⟨hp, hpq⟩)

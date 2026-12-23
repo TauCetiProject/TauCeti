@@ -269,8 +269,7 @@ theorem residueFieldMap_bijective [P.IsPrime] [PreValuationRing (Localization.At
   obtain ⟨⟨x, hx⟩, rfl⟩ := IsLocalRing.residue_surjective y
   obtain ⟨a, s, hs, rfl⟩ := h.exists_eq_mul_inv hx
   have hs' : algebraMap B P.ResidueField s ≠ 0 := by simpa using hs
-  have hsK : algebraMap B L s ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective B L)).2
-    fun h ↦ hs (h ▸ P.zero_mem)
+  have hsK : algebraMap B L s ≠ 0 := Ideal.algebraMap_ne_zero_of_notMem hs
   refine ⟨algebraMap B P.ResidueField a / algebraMap B P.ResidueField s, ?_⟩
   rw [map_div₀, div_eq_iff ((map_ne_zero _).2 hs'), residueFieldMap_algebraMap,
     residueFieldMap_algebraMap, ← map_mul]

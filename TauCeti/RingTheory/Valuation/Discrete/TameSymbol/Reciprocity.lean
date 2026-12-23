@@ -209,15 +209,6 @@ private lemma coe_fracUnit {a : A} (ha : a ≠ 0) : (fracUnit K ha : K) = algebr
 omit [IsDomain A] [Ring.KrullDimLE 2 A] [IsNoetherianRing A]
   [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
     IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] in
-include hv in
-private lemma ord_fracUnit_eq_zero {q} {a : A} (ha : a ≠ 0) (haq : a ∉ q.val.asIdeal) :
-    (v q).ord (fracUnit K ha : K) = 0 := by
-  rw [Valuation.ord_def, coe_fracUnit, (hv q).apply_algebraMap_eq_one_iff.2 haq,
-    WithZero.log_one, neg_zero]
-
-omit [IsDomain A] [Ring.KrullDimLE 2 A] [IsNoetherianRing A]
-  [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
-    IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] in
 private lemma eq_fracUnit_div {x : Kˣ} {a b : A} (ha : a ≠ 0) (hb : b ≠ 0)
     (h : (x : K) = algebraMap A K a / algebraMap A K b) : x = fracUnit K ha / fracUnit K hb :=
   Units.ext (by rw [Units.val_div_eq_div_val, coe_fracUnit, coe_fracUnit, h])
@@ -228,7 +219,8 @@ private lemma residueOrd_tameSymbol_of_notMem (hsurj : ∀ q, Function.Surjectiv
     residueOrd hv q ((v q).tameSymbol (fracUnit K ha) (fracUnit K hb)) =
       -((divisorTerm a b q.val).toNat : ℤ) := by
   have hmem : fracUnit K hb ∈ (v q).valuationSubring.unitGroup :=
-    ((v q).mem_unitGroup_iff_ord_eq_zero _).2 (ord_fracUnit_eq_zero hv hb hbq)
+    ((v q).mem_unitGroup_iff_ord_eq_zero _).2 <| by
+      rw [coe_fracUnit, (hv q).ord_algebraMap_eq_zero hbq]
   have ho := (v q).ord_algebraMap_eq_toNat_ringOrd (hsurj q) (hv q) ha
   rw [← coe_fracUnit (K := K) ha] at ho
   rw [(v q).tameSymbol_coe_right _ ⟨_, hmem⟩, residueOrd_zpow,
