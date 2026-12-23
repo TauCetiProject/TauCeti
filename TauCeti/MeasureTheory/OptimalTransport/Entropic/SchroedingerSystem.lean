@@ -69,9 +69,10 @@ a different argument and is not proved here.
   kernel with values in `[a, b]`, the iterates started at `0` converge uniformly to a fixed point,
   with explicit bounds of order `tanh ((b - a) / 2) ^ (2 * n)`.
 * `TauCeti.measurable_logIntegralExp_of_mem_Icc`, `TauCeti.exists_abs_logIntegralExp_le_of_mem_Icc`,
-  `TauCeti.measurable_sinkhornSweep_of_mem_Icc` and `TauCeti.exists_abs_sinkhornSweep_le`: for a
-  bounded kernel, a half-step and a sweep give bounded measurable potentials, whatever they are
-  applied to.
+  `TauCeti.measurable_sinkhornSweep_of_mem_Icc`, `TauCeti.exists_abs_sinkhornSweep_le` and
+  `TauCeti.lintegral_ofReal_exp_neg_logIntegralExp_add_eq`: for a bounded kernel, a half-step and a
+  sweep give bounded measurable potentials, and integrating `exp (-logIntegralExp g ν ψ + ψ + g)`
+  along the first coordinate gives `exp (ψ - sinkhornSweep g μ ν ψ)`, whatever `ν` and `ψ` are.
 * `TauCeti.sinkhornSweep_sub_le`, `TauCeti.abs_sinkhornSweep_sub_sub_le` and
   `TauCeti.sinkhornSweep_iterate_sub_sub_sub_le`: for a kernel with values in `[a, b]`, a sweep has
   oscillation at most `b - a`, is `1`-Lipschitz modulo constants, and its iterates contract
@@ -500,6 +501,19 @@ private theorem abs_neg_logIntegralExp_sub_add_le (hν : ν ≠ 0) (hg : Measura
 
 end Bounded
 
+/-- Integrating `exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))` over `x` against a finite
+nonzero measure `μ` gives `exp (ψ y - sinkhornSweep g μ ν ψ y)`, for a bounded measurable kernel
+`g` and arbitrary `ν` and `ψ`. -/
+theorem lintegral_ofReal_exp_neg_logIntegralExp_add_eq [IsFiniteMeasure μ] (hμ : μ ≠ 0)
+    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (ν : Measure Y) (ψ : Y → ℝ) (y : Y) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))) ∂μ =
+      ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)) := by
+  have := lintegral_ofReal_exp_add_eq hμ (integrable_exp_add_of_integrable_exp
+    (h := g ∘ Prod.swap) (a := y) ((hg.comp measurable_swap).comp measurable_prodMk_left)
+    (fun x ↦ (hgab (x, y)).2) (integrable_exp_neg_logIntegralExp hg hgab ν ψ)) (ψ y)
+  rw [sinkhornSweep, Pi.neg_apply, sub_neg_eq_add, ← this]
+  exact lintegral_congr fun x ↦ by simp only [Function.comp_apply, Prod.swap_prod_mk]; ring_nf
+
 /-- The mass identity behind the normalisation of the Sinkhorn sweep: the density
 `exp (φ(x) + ψ(y) + g(x, y))` with the row potential `φ` of `ψ` has rows of integral `1`, and its
 column over `y` has integral `exp (ψ y - ψ' y)`, where `ψ'` is the sweep of `ψ`. -/
@@ -509,17 +523,12 @@ private theorem lintegral_rows_and_columns [IsFiniteMeasure μ] (hμ : μ ≠ 0)
     (∀ x, ∫⁻ y, ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))) ∂ν = 1) ∧
       ∀ y, ∫⁻ x, ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))) ∂μ =
         ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)) := by
-  refine ⟨fun x ↦ ?_, fun y ↦ ?_⟩
-  · have := lintegral_ofReal_exp_add_eq hν (integrable_exp_add_of_integrable_exp (h := g) (a := x)
-      (by fun_prop) (fun y ↦ (hgab (x, y)).2) hψ) ((-logIntegralExp g ν ψ) x)
-    rw [Pi.neg_apply, neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one] at this
-    rw [← this]
-    exact lintegral_congr fun y ↦ by rw [Pi.neg_apply]; ring_nf
-  · have := lintegral_ofReal_exp_add_eq hμ (integrable_exp_add_of_integrable_exp
-      (h := g ∘ Prod.swap) (a := y) ((hg.comp measurable_swap).comp measurable_prodMk_left)
-      (fun x ↦ (hgab (x, y)).2) (integrable_exp_neg_logIntegralExp hg hgab ν ψ)) (ψ y)
-    rw [sinkhornSweep, Pi.neg_apply, sub_neg_eq_add, ← this]
-    exact lintegral_congr fun x ↦ by simp only [Function.comp_apply, Prod.swap_prod_mk]; ring_nf
+  refine ⟨fun x ↦ ?_, lintegral_ofReal_exp_neg_logIntegralExp_add_eq hμ hg hgab ν ψ⟩
+  have := lintegral_ofReal_exp_add_eq hν (integrable_exp_add_of_integrable_exp (h := g) (a := x)
+    (by fun_prop) (fun y ↦ (hgab (x, y)).2) hψ) ((-logIntegralExp g ν ψ) x)
+  rw [Pi.neg_apply, neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one] at this
+  rw [← this]
+  exact lintegral_congr fun y ↦ by rw [Pi.neg_apply]; ring_nf
 
 /-- When `μ` and `ν` have the same mass, the change `u` of a potential under a sweep is bounded by
 its oscillation: by the mass identity `exp (-u)` has mean `1`, so `u` takes values of both signs. -/

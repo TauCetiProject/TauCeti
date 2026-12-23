@@ -134,11 +134,7 @@ theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [SigmaF
       rw [← Measure.snd, snd_withDensity_prod (by fun_prop)]
       congr 1
       funext y
-      rw [sinkhornSweep_def, Pi.neg_apply, sub_neg_eq_add, ← lintegral_ofReal_exp_add_eq hμ
-        (integrable_exp_add_of_integrable_exp (M := b)
-          ((hg.comp measurable_swap).comp measurable_prodMk_left) (fun x ↦ (hgab (x, y)).2)
-          (integrable_exp_neg_logIntegralExp hg hgab ν ψ))]
-      exact lintegral_congr fun x ↦ by simp only [Function.comp_apply, Prod.swap_prod_mk]; ring_nf)
+      exact lintegral_ofReal_exp_neg_logIntegralExp_add_eq hμ hg hgab ν ψ y)
   rw [proportionalFittingStep_def, hrow, hrow', hcol]
   exact congrArg _ (funext fun z ↦ by ring_nf)
 
