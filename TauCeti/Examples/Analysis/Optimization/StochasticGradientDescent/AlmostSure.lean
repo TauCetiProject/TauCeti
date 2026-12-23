@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Optimization.StochasticGradientDescent.AlmostSure
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.PSeries
+import TauCeti.MeasureTheory.Function.UniformIntegrable
 
 /-!
 # Step sizes for the almost sure convergence of stochastic gradient descent
@@ -120,10 +121,13 @@ theorem not_ae_tendsto_of_abs_one_sub_mul_lt_one [IsFiniteMeasure P] [NeZero P] 
     rintro rfl
     simp at hq
   set R := max B (|η| * M / (1 - |1 - η * μ|))
-  -- Almost surely the oracles are bounded by `|μ| * R + M`, since the iterates are bounded by `R`.
+  -- Almost surely the oracles are bounded by `|μ| * R + M`, since the iterates are bounded by `R`,
+  -- so they are uniformly integrable in `L²`.
   refine h.not_ae_tendsto_of_not_tendsto_step (mt tendsto_const_nhds_iff.1 hη) hτ hvar
-    (G := |μ| * R + M) fun n ↦ ?_
+    ((memLp_const (|μ| * R + M)).uniformIntegrable_of_eNorm_le one_le_two ENNReal.ofNat_ne_top
+      (fun n ↦ (h.memLp_oracle n).aestronglyMeasurable) fun n ↦ ?_).unifIntegrable
   filter_upwards [ae_all_iff.2 hM, hB] with ω hMω hBω
+  rw [eNorm_le_iff_norm_le, Real.norm_eq_abs]
   calc ‖g n ω‖ ≤ ‖∇ f (x n ω)‖ + ‖g n ω - ∇ f (x n ω)‖ := norm_le_insert' _ _
     _ ≤ |μ| * R + M := by
       have h₁ : ‖∇ f (x n ω)‖ ≤ |μ| * R := by
@@ -131,5 +135,6 @@ theorem not_ae_tendsto_of_abs_one_sub_mul_lt_one [IsFiniteMeasure P] [NeZero P] 
         gcongr
         exact norm_iterate_le h hgrad hq hMω hBω n
       linarith [hMω n]
+    _ ≤ |(|μ| * R + M)| := le_abs_self _
 
 end TauCeti.Examples.StochasticGradientDescent
