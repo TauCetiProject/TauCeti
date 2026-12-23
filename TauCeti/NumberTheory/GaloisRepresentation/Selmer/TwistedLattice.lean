@@ -24,8 +24,6 @@ the twisted lattice modulo any power of `ℓ`, which is what normalises the Selm
 
 * `TauCeti.GaloisRep.IsTwistedLattice ψ R γ u ψ' ζ`: `(u, ψ')` is a twisted lattice for
   `(ψ, R, γ)` on which `γ` acts by `ζ`.
-* `TauCeti.GaloisRep.HasTwistedLattice ψ R γ`: over all large coefficient rings `O`, there is a
-  twisted lattice for `(ψ, R, γ)`.
 
 ## Main results
 
@@ -35,8 +33,8 @@ the twisted lattice modulo any power of `ℓ`, which is what normalises the Selm
 
 ## Provenance
 
-Adapted from `New.Selmer.IsTwistedLattice`, `New.Selmer.IsTwistedLattice.cyclotomicChar_eq_one`
-and `New.Selmer.HasTwistedLattice` in
+Adapted from `New.Selmer.IsTwistedLattice` and `New.Selmer.IsTwistedLattice.cyclotomicChar_eq_one`
+in
 `src/New/Congruences/GaloisRepresentations/SelmerHypotheses.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`), stated here for
 matrix representations of `Gal(Ω/E)` for any field extension `Ω / E`, with the twist written as the
@@ -86,13 +84,5 @@ theorem IsTwistedLattice.apply_smul_sub_one_isUnit (h : IsTwistedLattice ψ R γ
   rw [h.apply_eq_smul, ← Algebra.algebraMap_eq_smul_one, ← map_one (algebraMap O.val _),
     ← map_sub]
   exact h.isUnit_sub_one.map _
-
-variable (ψ R γ) in
-/-- `R` *has a twisted lattice* for `(ψ, γ)`: over all large coefficient rings `O` there is a
-twisted lattice for `(ψ, R, γ)` (`IsTwistedLattice`). -/
-def HasTwistedLattice : Prop :=
-  ∀ᶠ O : PadicAlgCl.CoeffRing ℓ in Filter.atTop,
-    ∃ (u : (Ω ≃ₐ[E] Ω) →* Matrix n n O.val) (ψ' : (Ω ≃ₐ[E] Ω) →* O.val) (ζ : O.val),
-      IsTwistedLattice ψ R γ u ψ' ζ
 
 end TauCeti.GaloisRep
