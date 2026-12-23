@@ -37,12 +37,6 @@ namespace PreTilt
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {t : PreTilt A p} {ϖ : A}
 
-/-- An element lies in the `a`-power torsion of a ring exactly when a power of `a` kills it. -/
-private theorem mem_torsion'_powers_iff {R : Type*} [CommSemiring R] {a x : R} :
-    x ∈ Submodule.torsion' R R (Submonoid.powers a) ↔ ∃ n : ℕ, a ^ n * x = 0 := by
-  rw [Submodule.mem_torsion'_iff]
-  exact ⟨fun ⟨⟨_, n, rfl⟩, h⟩ ↦ ⟨n, h⟩, fun ⟨n, h⟩ ↦ ⟨⟨_, n, rfl⟩, h⟩⟩
-
 /-- **The kernel of the tilted projection to the torsion-free quotient.** Let `A` be a reduced
 `p`-adically complete ring, and let `t : A♭` have sharp `t♯` associated to `ϖ`. If `p` is not a
 unit in `A ⧸ A[ϖ^∞]`, the kernel of the map of tilts `A♭ → (A ⧸ A[ϖ^∞])♭` is the ideal `A♭[t^∞]`
@@ -95,17 +89,19 @@ theorem torsion'_powers_le_comap_map {A' : Type*} [CommRing A'] [Fact ¬IsUnit (
       Ideal.comap (map p f)
         (Submodule.torsion' (PreTilt A' p) (PreTilt A' p) (Submonoid.powers t')) := by
   intro x hx'
-  obtain ⟨n, hn⟩ := mem_torsion'_powers_iff.mp hx'
+  obtain ⟨n, hn⟩ := Submodule.mem_torsion'_powers_iff.mp hx'
+  rw [smul_eq_mul] at hn
   -- The sharp map is multiplicative, so it carries the power torsion of `A♭` into that of `A`.
   have hx : ϖ ^ n * x.untilt = 0 := by
     rw [← ((ht.pow_pow (n := n)).mul_right x.untilt).eq_zero_iff, ← map_pow, ← map_mul, hn,
       untilt_zero]
-  obtain ⟨m, hm⟩ := mem_torsion'_powers_iff.mp
-    (Ideal.mem_comap.mp (hf (mem_torsion'_powers_iff.mpr ⟨n, hx⟩)))
+  obtain ⟨m, hm⟩ := Submodule.mem_torsion'_powers_iff.mp
+    (Ideal.mem_comap.mp (hf (Submodule.mem_torsion'_powers_iff.mpr ⟨n, hx⟩)))
+  rw [smul_eq_mul] at hm
   -- The sharp map of `A'` detects zero, because `A'` is reduced.
   have hy : t' ^ m * map p f x = 0 := by
     rw [← untilt_eq_zero_iff, map_mul, map_pow, untilt_natural]
     exact ((ht'.pow_pow (n := m)).mul_right _).eq_zero_iff.mpr hm
-  exact Ideal.mem_comap.mpr (mem_torsion'_powers_iff.mpr ⟨m, hy⟩)
+  exact Ideal.mem_comap.mpr (Submodule.mem_torsion'_powers_iff.mpr ⟨m, hy⟩)
 
 end PreTilt
