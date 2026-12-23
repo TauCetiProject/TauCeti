@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.Basic
 import TauCeti.Analysis.AbsoluteValue.Discrete
+import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Extension.Tower
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Normed.Ring.WithAbs

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.AbsoluteValue.Extension.GeometricallyReduced
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 import TauCeti.RingTheory.Artinian.EquivPi
