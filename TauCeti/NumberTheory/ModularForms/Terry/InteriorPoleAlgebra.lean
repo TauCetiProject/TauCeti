@@ -22,13 +22,22 @@ import Mathlib.LinearAlgebra.Pi
 import TauCeti.Algebra.Polynomial.BigOperators
 
 /-!
-# Meromorphic level-one functions with prescribed interior poles
+# Algebraic coordinate packets for prescribed interior-pole data
 
-This module develops algebraic packets for finite prescribed interior poles,
-polynomial numerator reconstruction, and partial-fraction uniqueness.
-The first layer below separates the polynomial part at the cusp from intrinsic principal
-coefficients in the local coordinates `X - a`.  Later sections apply this algebraic packet to
-the actual modular invariant `j` and its native Laurent expansion.
+This module develops finite algebraic packets for possible interior poles of rational functions
+in the level-one modular invariant `j`.  It proves polynomial numerator reconstruction,
+partial-fraction uniqueness, local cancellation and factorization statements, and meromorphicity
+after substituting `j`.  It also records a finite product of interior coefficients with a selected
+block of coefficients from a supplied Laurent series.
+
+The data here do not by themselves construct a meromorphic level-one function from arbitrary
+interior and cusp coordinates, nor identify this finite product with a function space.  Those
+analytic reconstruction and cusp-transport statements belong to downstream modules.
+
+The motivating boundary in `TauCetiRoadmap/ModularFormsPartII/README.md` is that §1.1 excludes
+interior poles from weak forms, while §6.5 studies algebraic functions over the `j`-line.  This
+file supplies algebraic decomposition infrastructure at that boundary; it does not prove either
+roadmap target by itself.
 -/
 
 public section
@@ -43,7 +52,8 @@ noncomputable section
 open Finset Polynomial
 open _root_.UpperHalfPlane (I ofComplex)
 
-/-- A finite collection of distinct `j`-values together with positive allowed pole orders. -/
+/-- A finite collection of distinct candidate `j`-values together with positive allowed pole
+orders.  A particular numerator may cancel some or all of these candidate poles. -/
 structure InteriorPoleData where
   /-- The allowed `j`-values. -/
   support : Finset ℂ
@@ -460,9 +470,10 @@ theorem principalPartAt_eq_localUnit_div
 @[expose] def principalPartAtJ (u : InteriorPolePacket A) (a : ↑A.support) (z : ℍ) : ℂ :=
   u.principalPartAt a (j z - a)
 
-/-- The rational function represented by the polynomial part and intrinsic principal parts.
-It is totalized at the allowed poles in the usual field-valued way; all analytic statements
-below are made away from these points or through meromorphic germs. -/
+/-- The rational expression represented by the polynomial part and intrinsic principal parts.
+It is totalized at the allowed pole locations in the usual field-valued way.  Some locations may
+be removable because their coefficients vanish; analytic statements below are therefore made
+away from the prescribed support or through meromorphic germs. -/
 @[expose] def eval (u : InteriorPolePacket A) (z : ℂ) : ℂ :=
   u.polynomialPart.eval z +
     ∑ i : A.PrincipalIndex, u.principalCoeff i / (z - i.fst.val) ^ (i.snd.val + 1)
@@ -820,7 +831,7 @@ private theorem numerator_eq_partialFraction_sum (u : InteriorPolePacket A) :
       apply Fintype.sum_congr
       intro j
       simp only [Fin.revPerm_apply, InteriorPoleData.principalNumerator,
-        partialFractionCoefficients, dif_pos a.property]
+        partialFractionCoefficients, dite_eq_left a.property]
       have hindex : A.multiplicity a - (j.rev.val + 1) = j.val := by
         rw [Fin.val_rev]
         omega
@@ -846,7 +857,7 @@ theorem eq_zero_of_numerator_eq_zero (u : InteriorPolePacket A)
   have hr : ∀ a ∈ A.support, ∀ j : Fin (A.multiplicity a),
       (partialFractionCoefficients u a j).degree < (X - C a).degree := by
     intro a ha j
-    rw [partialFractionCoefficients, dif_pos ha, degree_X_sub_C]
+    rw [partialFractionCoefficients, dite_eq_left ha, degree_X_sub_C]
     exact degree_C_lt
   have hf : u.polynomialPart * (∏ a ∈ A.support, (X - C a) ^ A.multiplicity a) +
       ∑ a ∈ A.support, ∑ j : Fin (A.multiplicity a),
@@ -859,13 +870,13 @@ theorem eq_zero_of_numerator_eq_zero (u : InteriorPolePacket A)
     simpa only [zero_mul, Finset.sum_const_zero, add_zero] using
       (numerator_eq_partialFraction_sum u).symm.trans hnum
   obtain ⟨hpoly, hprincipal⟩ := quo_mul_prod_pow_add_sum_rem_mul_prod_pow_unique
-    hg hgg hr (by intro a _ j; simp) hf
+    hg hgg hr (by intro a _ _; simp) hf
   apply Prod.ext
   · exact hpoly
   · funext i
     change u.principalCoeff i = 0
     have hzero : C (u.principalCoeff i) = 0 := by
-      simpa only [partialFractionCoefficients, dif_pos i.fst.property, Fin.rev_rev,
+      simpa only [partialFractionCoefficients, dite_eq_left i.fst.property, Fin.rev_rev,
         Pi.zero_apply] using congrFun (hprincipal i.fst.val i.fst.property) i.snd.rev
     simpa using congrArg (fun p : ℂ[X] ↦ p.coeff 0) hzero
 
@@ -968,7 +979,7 @@ theorem numerator_injective : Function.Injective
     rw [map_sub, huv, sub_self]
   exact sub_eq_zero.mp ((u - v).eq_zero_of_numerator_eq_zero hzero)
 
-/-- Evaluation after substituting the actual modular invariant. -/
+/-- Evaluation after substituting the level-one modular invariant `j`. -/
 @[expose] def evalJ (u : InteriorPolePacket A) (z : ℍ) : ℂ := u.eval (j z)
 
 @[simp]
@@ -1025,8 +1036,8 @@ theorem analyticAt_evalJ_of_j_not_mem (u : InteriorPolePacket A) (z : ℍ)
 end InteriorPolePacket
 
 /-- A partial-fraction decomposition of `P / A.denominator`, with the polynomial part bounded by
-the cusp order.  The equality is stated at every ordinary value rather than by totalized inverse
-values at the genuine poles. -/
+the chosen degree bound.  The equality is stated away from the prescribed support, since a value
+in that support may be either a cancelled location or an actual pole. -/
 structure PartialFractionDecomposition (A : InteriorPoleData) (N : ℕ) (P : ℂ[X]) where
   /-- The packet whose numerator is decomposed. -/
   packet : InteriorPolePacket A
@@ -1059,8 +1070,8 @@ theorem evalJ_eq (d : PartialFractionDecomposition A N P) {z : ℍ}
     P.eval (j z) / A.denominator.eval (j z) = d.packet.evalJ z :=
   d.eval_eq hz
 
-/-- Combining numerator reconstruction and partial fractions gives equality with the original
-actual function away from the allowed fibres. -/
+/-- If a function satisfies the displayed numerator identity away from the prescribed fibres,
+partial fractions identify it there with the packet evaluation. -/
 theorem function_eq_evalJ (d : PartialFractionDecomposition A N P) {f : ℍ → ℂ}
     (hP : ∀ z, j z ∉ A.support →
       P.eval (j z) = A.denominator.eval (j z) * f z)
@@ -1074,14 +1085,14 @@ theorem function_eq_evalJ (d : PartialFractionDecomposition A N P) {f : ℍ → 
 
 end PartialFractionDecomposition
 
-/-! ### The complete independent finite packet -/
+/-! ### A finite product of interior and cusp coefficient data -/
 
-/-- Indices for all interior principal coefficients and the cusp coefficients
-`q⁻ⁿ, …, q⁰`. -/
+/-- Indices for all interior principal coefficients and `N + 1` selected Laurent-coefficient
+slots, corresponding to exponents `-N, …, 0`. -/
 abbrev CompletePacketIndex (A : InteriorPoleData) (N : ℕ) :=
   A.PrincipalIndex ⊕ Fin (N + 1)
 
-/-- The combined finite packet of interior principal data and cusp data. -/
+/-- The product of interior principal data with `N + 1` cusp-coordinate values. -/
 abbrev CompletePacket (A : InteriorPoleData) (N : ℕ) :=
   CompletePacketIndex A N → ℂ
 
@@ -1089,13 +1100,13 @@ namespace CompletePacket
 
 variable {A : InteriorPoleData} {N : ℕ}
 
-/-- The complete packet has exactly `M + N + 1` scalar coordinates. -/
+/-- The combined coordinate index has exactly `M + N + 1` elements. -/
 theorem card_index : Fintype.card (CompletePacketIndex A N) = A.totalMultiplicity + N + 1 := by
   rw [Fintype.card_sum, InteriorPoleData.card_principalIndex]
   simp only [Fintype.card_fin]
   omega
 
-/-- The complete coefficient space has dimension `M + N + 1`. -/
+/-- The resulting coefficient space has dimension `M + N + 1`. -/
 theorem finrank : Module.finrank ℂ (CompletePacket A N) = A.totalMultiplicity + N + 1 := by
   rw [show Module.finrank ℂ (CompletePacket A N) =
     Fintype.card (CompletePacketIndex A N) by simp]
@@ -1123,8 +1134,8 @@ theorem cuspExponent_last : cuspExponent N ⟨N, Nat.lt_succ_self N⟩ = 0 := by
 @[expose] def mk (b : A.PrincipalIndex → ℂ) (c : Fin (N + 1) → ℂ) : CompletePacket A N :=
   Sum.elim b c
 
-/-- Form the complete packet from intrinsic interior data and the actual Laurent coefficients
-at the exponents `-N, …, 0`. -/
+/-- Combine intrinsic interior data with the coefficients of a supplied Laurent series at the
+exponents `-N, …, 0`. -/
 @[expose] def ofLaurent (b : A.PrincipalIndex → ℂ) (L : LaurentSeries ℂ) : CompletePacket A N :=
   mk b fun i ↦ L.coeff (cuspExponent N i)
 
