@@ -149,14 +149,9 @@ stacks in setoids it induces are equivalences: both say that the components of t
 sheaves are bijections. -/
 theorem isIso_iff_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)}
     (β : F ⟶ G) : IsIso β ↔ ∀ S, ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
-  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition, so the components below are those
-  -- of `β.hom`.
-  rw [← isIso_iff_of_reflects_iso β (sheafToPresheaf _ _), NatTrans.isIso_iff_isIso_app,
-    ofSheafMap_def]
-  exact ⟨fun h S ↦ (Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom S).2
-      ((isIso_iff_bijective _).1 (h S.as)),
-    fun h T ↦ (isIso_iff_bijective _).2
-      ((Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom (.mk T)).1 (h _))⟩
+  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition.
+  rw [← isIso_iff_of_reflects_iso β (sheafToPresheaf _ _), ofSheafMap_def]
+  exact Pseudofunctor.isIso_iff_isEquivalence_ofPresheafMap_app β.hom
 
 /-- The morphism of stacks in setoids induced by an isomorphism of fppf sheaves has equivalence
 components. -/
