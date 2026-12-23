@@ -46,15 +46,14 @@ open Matrix
 
 namespace TauCeti
 
-variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] {R : Type*} [CommRing R]
-  {b : m → α}
+section ModuleTopology
 
-variable [TopologicalSpace R] [IsTopologicalRing R]
+variable {m α : Type*} [Finite m] [LinearOrder α] {R : Type*} [Semiring R] [TopologicalSpace R]
+  [IsTopologicalSemiring R] {b : m → α}
 
-omit [Fintype m] [DecidableEq m] in
 /-- The subspace topology on the strictly block upper triangular matrices is the module
 topology. -/
-instance isModuleTopology_strictBlockTriangularSubmodule [Finite m] :
+instance isModuleTopology_strictBlockTriangularSubmodule :
     IsModuleTopology R (strictBlockTriangularSubmodule R b) :=
   .iso (A := {p : m × m // b p.1 < b p.2} → R)
     { (strictBlockTriangularEquiv R b).symm with
@@ -66,6 +65,11 @@ instance isModuleTopology_strictBlockTriangularSubmodule [Finite m] :
         have h : Continuous fun X : strictBlockTriangularSubmodule R b ↦
             (X : Matrix m m R) p.val.1 p.val.2 := continuous_subtypeVal.matrix_elem _ _
         simpa using h }
+
+end ModuleTopology
+
+variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] {R : Type*} [CommRing R]
+  [TopologicalSpace R] [IsTopologicalRing R] {b : m → α}
 
 variable (R b) in
 /-- **The block upper unitriangular group is homeomorphic to its Lie algebra**, the module of

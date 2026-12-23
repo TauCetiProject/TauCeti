@@ -92,6 +92,16 @@ theorem coe_strictBlockTriangularEquiv_symm_apply (f : {p : m × m // b p.1 < b 
       if h : b i < b j then f ⟨(i, j), h⟩ else 0 :=
   (rfl)
 
+/-- The strictly block upper triangular matrices form a free module. -/
+instance free_strictBlockTriangularSubmodule [Finite m] :
+    Module.Free R (strictBlockTriangularSubmodule R b) :=
+  .of_basis (.ofEquivFun (strictBlockTriangularEquiv R b))
+
+/-- The strictly block upper triangular matrices form a finitely generated module. -/
+instance finite_strictBlockTriangularSubmodule [Finite m] :
+    Module.Finite R (strictBlockTriangularSubmodule R b) :=
+  .of_basis (.ofEquivFun (strictBlockTriangularEquiv R b))
+
 end Submodule
 
 section MulLeftRight

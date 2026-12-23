@@ -66,24 +66,21 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
   (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
 
-include hq in
-private theorem zpow_injective : Function.Injective fun k : ℤ ↦ (q : ℚ≥0) ^ k :=
-  zpow_right_injective₀ (Nat.cast_pos.2 (by omega)) (by exact_mod_cast hq.ne')
-
 variable (N) in
 /-- The exponent `k` of the conjugation modulus `mod_N(p) = q ^ k`, as a homomorphism on a subgroup
 `P` of the normalizer of `N` on which the modulus takes values in the powers of `q`. -/
 noncomputable def modulusExponent : P →* Multiplicative ℤ where
   toFun p := .ofAdd (h p).choose
   map_one' := by
-    refine congrArg Multiplicative.ofAdd (zpow_injective hq ?_)
+    refine congrArg Multiplicative.ofAdd
+      ((zpow_right_strictMono₀ (a := (q : ℚ≥0)) (Nat.one_lt_cast.2 hq)).injective ?_)
     simpa using (h 1).choose_spec.symm
   map_mul' p p' := by
     rw [← ofAdd_add]
-    refine congrArg Multiplicative.ofAdd (zpow_injective hq ?_)
+    refine congrArg Multiplicative.ofAdd
+      ((zpow_right_strictMono₀ (a := (q : ℚ≥0)) (Nat.one_lt_cast.2 hq)).injective ?_)
     have hq₀ : (q : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
     refine (h (p * p')).choose_spec.symm.trans ?_
-    beta_reduce
     rw [map_mul, map_mul, zpow_add₀ hq₀, ← (h p).choose_spec, ← (h p').choose_spec]
 
 /-- The defining property of the exponent: `mod_N(p) = q ^ k`. -/
@@ -95,7 +92,8 @@ theorem conjModulus_eq_zpow_modulusExponent (p : P) :
 theorem modulusExponent_eq_of_conjModulus_eq {p : P} {k : ℤ}
     (hk : N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k) :
     N.modulusExponent hP hq h p = .ofAdd k :=
-  Multiplicative.toAdd.injective <| zpow_injective hq <|
+  Multiplicative.toAdd.injective <|
+    (zpow_right_strictMono₀ (a := (q : ℚ≥0)) (Nat.one_lt_cast.2 hq)).injective <|
     (conjModulus_eq_zpow_modulusExponent hP hq h p).symm.trans hk
 
 section Monoid
@@ -149,15 +147,18 @@ section CommMonoid
 variable {A : Type*} [CommMonoid A]
 
 /-- The modulus character is multiplicative in the unit `u`. -/
+@[simp]
 theorem modulusChar_mul (u v : Aˣ) :
     N.modulusChar hP hq h (u * v) = N.modulusChar hP hq h u * N.modulusChar hP hq h v :=
   MonoidHom.ext fun p ↦ by simp [modulusChar_apply, mul_zpow]
 
 /-- The character for `u⁻¹` is the inverse of the character for `u`. -/
+@[simp]
 theorem modulusChar_inv (u : Aˣ) : N.modulusChar hP hq h u⁻¹ = (N.modulusChar hP hq h u)⁻¹ :=
   MonoidHom.ext fun p ↦ by simp [modulusChar_apply]
 
 /-- The character for `u ^ n` is the `n`-th power of the character for `u`. -/
+@[simp]
 theorem modulusChar_pow (u : Aˣ) (n : ℕ) :
     N.modulusChar hP hq h (u ^ n) = N.modulusChar hP hq h u ^ n :=
   map_pow (MonoidHom.mk' (N.modulusChar hP hq h : Aˣ → P →* Aˣ) (modulusChar_mul hP hq h)) u n
