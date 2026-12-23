@@ -13,12 +13,12 @@ import TauCeti.LinearAlgebra.Matrix.Valuation.Dominant
 /-!
 # Families that are close to a basis for a valuation
 
-Let `V` be a vector space over a field with a valuation, let `b` be a basis of `V`, and let `C` be a
-finite set of indices. Let `x c`, `c ∈ C`, be vectors such that the coordinates in `C` of
+Let `V` be a module over a commutative ring with a valuation, let `b` be a basis of `V`, and let `C`
+be a finite set of indices. Let `x c`, `c ∈ C`, be vectors such that the coordinates in `C` of
 `x c - b c` have valuation less than `1`. The matrix of the coordinates in `C` of the `x c` is then
 the identity plus a matrix with entries of valuation less than `1`, so it is strictly diagonally
-dominant. This file gives the consequences for the family `x`. Only the last
-result has a condition on the coordinates outside `C`.
+dominant. This file gives the consequences for the family `x`. All results but the first are for
+vector spaces over a field. Only the last result has a condition on the coordinates outside `C`.
 
 ## Main results
 
@@ -38,9 +38,12 @@ open Module Submodule
 
 namespace Module.Basis
 
-variable {K V I Γ₀ : Type*} [Field K] [AddCommGroup V] [Module K V]
-  [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} {b : Basis I K V} {C : Finset I}
+variable {K V I Γ₀ : Type*} [AddCommGroup V] [LinearOrderedCommGroupWithZero Γ₀] {C : Finset I}
   {x : I → V}
+
+section CommRing
+
+variable [CommRing K] [Module K V] {v : Valuation K Γ₀} {b : Basis I K V}
 
 /-- If the coordinates in `C` of `x k - b k` have valuation less than `1` for `k ∈ C`, then a bound
 for the valuations of the coordinates in `C` of `∑ k ∈ C, a k • x k` is a bound for the valuations
@@ -65,6 +68,12 @@ theorem valuation_le_of_valuation_repr_sum_le (hx : ∀ c ∈ C, ∀ j ∈ C, v 
   have h3 := hB i i.property
   rw [h2, ← Finset.sum_coe_sort] at h3
   simpa only [one_mul, Matrix.mulVec, dotProduct, Matrix.of_apply] using h3
+
+end CommRing
+
+section Field
+
+variable [Field K] [Module K V] {v : Valuation K Γ₀} {b : Basis I K V}
 
 /-- Vectors `x c`, `c ∈ C`, are linearly independent if the coordinates in `C` of the `x c - b c`
 have valuation less than `1`. -/
@@ -114,5 +123,7 @@ theorem valuation_repr_lt_one_of_mem (hM : Module.rank K M ≤ C.card) (hxM : �
   rw [map_mul]
   exact (mul_le_of_le_one_left zero_le
     (valuation_le_of_valuation_repr_sum_le hxC hyC hk)).trans_lt (hx k hk j)
+
+end Field
 
 end Module.Basis

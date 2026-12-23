@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.RingTheory.Valuation.Basic
-import TauCeti.LinearAlgebra.Basis.Valuation
+import TauCeti.LinearAlgebra.Basis.Valuation.Basic
 
 /-!
 # Subspaces spanned by part of a basis: a criterion with a valuation
@@ -33,7 +33,7 @@ coordinate `q / (1 + q²)` is fixed by `q ↦ q⁻¹` and vanishes at `q = 0`, a
 `b₀ + q / (1 + q²) b₁` does not contain `b₀`.
 
 The consequences of the first condition alone, which do not involve the vectors `t c`, are in
-`TauCeti.LinearAlgebra.Basis.Valuation`.
+`TauCeti.LinearAlgebra.Basis.Valuation.Basic`.
 
 ## Main results
 
