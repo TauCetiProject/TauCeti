@@ -364,14 +364,17 @@ variable (hI : ∀ v ∉ S, v ∉ P → ∀ B : ValuationSubring Ω, B.LiesOver 
   (hL : ∀ v : S, B1 _ M ≤ L v)
   (hℒ : ∀ v : S, ((L v).addSubgroupOf (Z1 _ M)).map (H1pi _ M) = ℒ v)
 
+omit [ContinuousSMul (Ω ≃ₐ[K] Ω) M] in
 include hI hc hL in
-/-- **The Selmer cocycles contain the coboundaries.** Let the inertia groups above the finite places
-outside `S ∪ P` and the complex conjugations act trivially on `M`, and for `v ∈ S` let `L v` contain
-the coboundaries of `D_{A_v}`. Then every coboundary of `Gal(Ω/K)` is a Selmer cocycle. -/
-theorem B1_le_selmerCocycles : B1 _ M ≤ selmerCocycles M A L P := by
+/-- **The Selmer cocycles contain the coboundaries.** Let the coboundaries be continuous, let the
+inertia groups above the finite places outside `S ∪ P` and the complex conjugations act trivially
+on `M`, and for `v ∈ S` let `L v` contain the coboundaries of `D_{A_v}`. Then every coboundary of
+`Gal(Ω/K)` is a Selmer cocycle. -/
+theorem B1_le_selmerCocycles (hB : B1 (Ω ≃ₐ[K] Ω) M ≤ Z1 _ M) :
+    B1 _ M ≤ selmerCocycles M A L P := by
   intro b hb
   obtain ⟨a, ha⟩ := mem_B1_iff.1 hb
-  refine mem_selmerCocycles_iff.2 ⟨B1_le_Z1 _ _ hb, fun v ↦ hL v (mem_B1_iff.2 ⟨a, fun g ↦ ha g⟩),
+  refine mem_selmerCocycles_iff.2 ⟨hB hb, fun v ↦ hL v (mem_B1_iff.2 ⟨a, fun g ↦ ha g⟩),
     fun v hv hvP B hB σ hσ ↦ ?_, fun c hc' ↦ ?_⟩
   · rw [← ha, hI v hv hvP B hB σ hσ a, sub_self]
   · rw [← ha, hc c hc' a, sub_self]
@@ -417,7 +420,7 @@ theorem natCard_selmerCocycles_mul_natCard_H0 :
     ext z
     rw [AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_comap]
     exact mem_selmerCocycles_iff_mem_selmerGroup hI hc hL hℒ z
-  rw [natCard_mul_natCard_H0_of_B1_le_of_le_Z1 (B1_le_selmerCocycles hI hc hL)
+  rw [natCard_mul_natCard_H0_of_B1_le_of_le_Z1 (B1_le_selmerCocycles hI hc hL (B1_le_Z1 _ _))
     selmerCocycles_le_Z1, hcomap,
     AddSubgroup.map_comap_eq_self_of_surjective (QuotientAddGroup.mk'_surjective _)]
 

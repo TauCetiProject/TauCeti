@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Group
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.Algebra.Module.CharacterModule
 
 /-!
 # Relation settings and relations
@@ -167,27 +168,28 @@ namespace RelationSetting
 variable {m : ℕ} (D : RelationSetting (K := K) (Ω := Ω) M m)
 
 omit [NumberField K] in
-/-- **Coboundaries are Selmer cocycles**: `B¹ ≤ Z(P)` for every `P`. They are continuous as the open
-subgroup `U` fixes `M`, whether or not the action of `Gal(Ω/K)` on `M` is continuous. -/
-theorem B1_le_selmerCocycles (P : Set (HeightOneSpectrum (𝓞 K))) :
-    B1 _ M ≤ selmerCocycles M D.place D.allowed P := by
+include D in
+/-- **Coboundaries are continuous cocycles**: `B¹ ≤ Z¹`. They are continuous as the open subgroup
+`U` fixes `M`, whether or not the action of `Gal(Ω/K)` on `M` is continuous. -/
+theorem B1_le_Z1 : B1 Gal(Ω/K) M ≤ Z1 Gal(Ω/K) M := by
   intro b hb
-  obtain ⟨a, ha⟩ := mem_B1_iff.1 hb
-  -- `b` is constant on the cosets of the open subgroup `U`
-  have hcont : Continuous b := by
-    refine ((IsLocallyConstant.iff_eventually_eq b).2 fun g ↦ ?_).continuous
-    have hU : ∀ᶠ h in nhds g, g⁻¹ * h ∈ D.subgroup :=
-      (continuous_const_mul g⁻¹).continuousAt.eventually_mem
-        (D.subgroup.isOpen.mem_nhds (by simp [one_mem]))
-    filter_upwards [hU] with h hh
-    rw [← ha, ← ha, ← mul_inv_cancel_left g h, mul_smul, D.smul_eq_of_mem _ hh]
-  refine mem_selmerCocycles_iff.2 ⟨mem_Z1_iff.2 ⟨hcont, fun g h ↦ ?_⟩,
-    fun v ↦ D.B1_le_allowed v (mem_B1_iff.2 ⟨a, fun g ↦ ha g⟩),
-    fun v hv _ B hB σ hσ ↦ ?_, fun c ⟨ι, hι⟩ ↦ ?_⟩
-  · simp only [← ha, mul_smul, smul_sub]
-    abel
-  · rw [← ha, D.smul_eq_of_mem_inertiaSubgroup v hv B hB σ hσ a, sub_self]
-  · rw [← ha, D.smul_eq_of_isConj ι hι a, sub_self]
+  obtain ⟨a, rfl⟩ := AddMonoidHom.mem_range.1 ((range_d0 _ _).ge hb)
+  refine mem_Z1_iff.2 ⟨?_, d1_apply_eq_zero_iff.1 (d1_comp_d0_apply a)⟩
+  -- `d0 a` is constant on the cosets of the open subgroup `U`
+  refine ((IsLocallyConstant.iff_eventually_eq _).2 fun g ↦ ?_).continuous
+  have hU : ∀ᶠ h in nhds g, g⁻¹ * h ∈ D.subgroup :=
+    (continuous_const_mul g⁻¹).continuousAt.eventually_mem
+      (D.subgroup.isOpen.mem_nhds (by simp [one_mem]))
+  filter_upwards [hU] with h hh
+  rw [d0_apply, d0_apply, ← mul_inv_cancel_left g h, mul_smul, D.smul_eq_of_mem _ hh]
+
+omit [NumberField K] in
+/-- **Coboundaries are Selmer cocycles**: `B¹ ≤ Z(P)` for every `P`. -/
+theorem B1_le_selmerCocycles (P : Set (HeightOneSpectrum (𝓞 K))) :
+    B1 _ M ≤ selmerCocycles M D.place D.allowed P :=
+  _root_.TauCeti.GaloisRep.B1_le_selmerCocycles
+    (fun v hv _ ↦ D.smul_eq_of_mem_inertiaSubgroup v hv) (fun _ ⟨ι, hι⟩ ↦ D.smul_eq_of_isConj ι hι)
+    D.B1_le_allowed D.B1_le_Z1
 
 /-- A **relation off a finite set `T`**: a locally constant function `y` on `Gal(Ω/K)` with values
 in the character group of `M`, zero outside `U`, a homomorphism on `U` with
@@ -233,30 +235,25 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
       map_mul := fun a ha b hb ↦ by
         simp [hy.map_mul a ha b hb, hy'.map_mul a ha b hb, add_add_add_comm]
       map_conj := fun g k hk u hu a ↦ by
-        -- characters are added pointwise
-        change y (g * u * g⁻¹) a + y' (g * u * g⁻¹) a = k • (y u (g⁻¹ • a) + y' u (g⁻¹ • a))
+        simp only [Pi.add_apply, add_apply]
         rw [hy.map_conj g k hk u hu, hy'.map_conj g k hk u hu, nsmul_add]
       eq_zero_of_mem_inertiaAbove := fun g hg ↦ by
         simp [hy.eq_zero_of_mem_inertiaAbove g hg, hy'.eq_zero_of_mem_inertiaAbove g hg]
       sum_eq_zero_fin := fun p hp hT z hz ↦ by
-        -- characters are added pointwise
-        change ∑ j, (y (p j).frob (z (p j).tameGenerator) + y' (p j).frob (z (p j).tameGenerator)) =
-          0
-        rw [Finset.sum_add_distrib, hy.sum_eq_zero_fin p hp hT z hz,
+        simp only [Pi.add_apply, add_apply, Finset.sum_add_distrib]
+        rw [hy.sum_eq_zero_fin p hp hT z hz,
           hy'.sum_eq_zero_fin p hp hT z hz, add_zero] }
   neg_mem' {y} hy :=
     { isLocallyConstant := hy.isLocallyConstant.neg
       eq_zero_of_notMem := fun g hg ↦ by simp [hy.eq_zero_of_notMem g hg]
       map_mul := fun a ha b hb ↦ by simp [hy.map_mul a ha b hb, add_comm]
       map_conj := fun g k hk u hu a ↦ by
-        -- characters are negated pointwise
-        change -y (g * u * g⁻¹) a = k • -y u (g⁻¹ • a)
+        simp only [Pi.neg_apply, neg_apply]
         rw [hy.map_conj g k hk u hu, smul_neg]
       eq_zero_of_mem_inertiaAbove := fun g hg ↦ by simp [hy.eq_zero_of_mem_inertiaAbove g hg]
       sum_eq_zero_fin := fun p hp hT z hz ↦ by
-        -- characters are negated pointwise
-        change ∑ j, -y (p j).frob (z (p j).tameGenerator) = 0
-        rw [Finset.sum_neg_distrib, hy.sum_eq_zero_fin p hp hT z hz, neg_zero] }
+        simp only [Pi.neg_apply, neg_apply, Finset.sum_neg_distrib]
+        rw [hy.sum_eq_zero_fin p hp hT z hz, neg_zero] }
 
 variable {D} {T : Finset (HeightOneSpectrum (𝓞 K))} {y : Gal(Ω/K) → CharacterModule M}
 
