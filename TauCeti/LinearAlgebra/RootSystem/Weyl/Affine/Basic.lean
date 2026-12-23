@@ -245,6 +245,25 @@ theorem affineWeylGroup_induction {p : P.affineWeylGroup → Prop}
     (by rintro _ ⟨⟨i, k⟩, rfl⟩; simpa only [inv_affineCoreflection] using mem i k)
     one (fun f g hf hg ↦ mul ⟨f, hf⟩ ⟨g, hg⟩) f.property
 
+/-- A homomorphism to a finite product of affine Weyl groups is surjective if its range contains the
+affine reflections of every factor. -/
+theorem surjective_of_mulSingle_affineCoreflection_mem_range {κ S G : Type*} [Finite κ]
+    [DecidableEq κ] [CommRing S] [Group G] {ι' M' N' : κ → Type*} [∀ k, AddCommGroup (M' k)]
+    [∀ k, Module S (M' k)] [∀ k, AddCommGroup (N' k)] [∀ k, Module S (N' k)]
+    {Q : ∀ k, RootPairing (ι' k) S (M' k) (N' k)} {f : G →* ∀ k, (Q k).affineWeylGroup}
+    (hf : ∀ k i (c : ℤ), Pi.mulSingle k ⟨(Q k).affineCoreflection i c,
+      (Q k).affineCoreflection_mem_affineWeylGroup i c⟩ ∈ f.range) :
+    Function.Surjective f := by
+  have := Fintype.ofFinite κ
+  refine MonoidHom.range_eq_top.mp (eq_top_iff.mpr fun g _ ↦ ?_)
+  rw [← Finset.noncommProd_mulSingle g]
+  refine Subgroup.noncommProd_mem _ _ fun k _ ↦ ?_
+  generalize g k = gk
+  induction gk using (Q k).affineWeylGroup_induction with
+  | mem i c => exact hf k i c
+  | one => simpa only [Pi.mulSingle_one] using one_mem _
+  | mul f g hf hg => simpa only [Pi.mulSingle_mul] using mul_mem hf hg
+
 /-- The translation by a coroot lies in the affine Weyl group: it is `s_{αᵢ,1} s_{αᵢ,0}`. -/
 lemma constVAdd_coroot_mem_affineWeylGroup (i : ι) :
     AffineEquiv.constVAdd R N (P.coroot i) ∈ P.affineWeylGroup := by

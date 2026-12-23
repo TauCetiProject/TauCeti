@@ -149,18 +149,32 @@ theorem isGerbe_iff_of_isEquivalence (η : StrongTrans F G)
     F.IsGerbe J ↔ G.IsGerbe J :=
   ⟨fun _ ↦ isGerbe_target_of_isEquivalence η hη, fun _ ↦ isGerbe_source_of_isEquivalence η hη⟩
 
-/-- The restriction `F.over U` of a gerbe for `J` to the slice site `(Over U, J.over U)` is a gerbe
-for `J.over U`. Its fibre over `X : Over U` is the fibre of `F` over `X.left`. -/
-instance isGerbe_over [F.IsGerbe J] (U : C) : (F.over U).IsGerbe (J.over U) where
-  isGroupoid X := IsGerbe.isGroupoid (F := F) (J := J) X.left
+/-- If the fibres of `F` are groupoids with objects and isomorphisms locally on the base,
+its restriction to any slice on which it is a stack is a gerbe. -/
+theorem isGerbe_over_of_isStack (U : C) [(F.over U).IsStack (J.over U)]
+    (hgrp : ∀ X : C, IsGroupoid (F.obj (.mk (op X))))
+    (hne : ∀ X : C, ∃ R ∈ J X, ∀ ⦃Y : C⦄ (f : Y ⟶ X), R f →
+      Nonempty (F.obj (.mk (op Y))))
+    (hiso : ∀ {X : C} (x y : F.obj (.mk (op X))), ∃ R ∈ J X,
+      ∀ ⦃Y : C⦄ (f : Y ⟶ X), R f →
+        Nonempty ((F.map f.op.toLoc).toFunctor.obj x ≅ (F.map f.op.toLoc).toFunctor.obj y)) :
+    (F.over U).IsGerbe (J.over U) where
+  isGroupoid X := hgrp X.left
   exists_covering_nonempty X := by
-    obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) X.left
+    obtain ⟨R, hR, h⟩ := hne X.left
     exact ⟨(Sieve.overEquiv X).symm R, J.overEquiv_symm_mem_over X R hR,
       fun _ g hg ↦ h g.left ((Sieve.overEquiv_symm_iff R g).1 hg)⟩
   exists_covering_iso {X} x y := by
-    obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_iso (F := F) (J := J) (U := X.left) x y
+    obtain ⟨R, hR, h⟩ := hiso (X := X.left) x y
     exact ⟨(Sieve.overEquiv X).symm R, J.overEquiv_symm_mem_over X R hR,
       fun _ g hg ↦ h g.left ((Sieve.overEquiv_symm_iff R g).1 hg)⟩
+
+/-- The restriction `F.over U` of a gerbe for `J` to the slice site `(Over U, J.over U)` is a gerbe
+for `J.over U`. Its fibre over `X : Over U` is the fibre of `F` over `X.left`. -/
+instance isGerbe_over [F.IsGerbe J] (U : C) : (F.over U).IsGerbe (J.over U) :=
+  isGerbe_over_of_isStack U (IsGerbe.isGroupoid (F := F) (J := J))
+    (IsGerbe.exists_covering_nonempty (F := F) (J := J))
+    (IsGerbe.exists_covering_iso (F := F) (J := J))
 
 section constant
 

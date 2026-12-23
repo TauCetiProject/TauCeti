@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
+public import TauCeti.LinearAlgebra.LinearPMap.Shift
 public import TauCeti.LinearAlgebra.LinearPMap.SmulSub
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.SmulSub
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
@@ -62,6 +63,8 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`: the variational inequality of a
   symmetric map bounded below by `t`, with the quadratic form of the real shift `A - t` computed
   by `LinearPMap.re_inner_apply_sub_smul_self`.
+* `LinearPMap.re_inner_subScalar_nonneg_of_lowerBound`: if `γ` is a lower bound of `A`, then
+  `A - γ` has nonnegative quadratic form.
 * `LinearPMap.sub_mul_norm_le_norm_smul_sub` and `LinearPMap.norm_apply_le_max_mul_norm_smul_sub`:
   for a map bounded below by `γ` and real `t`, the shift `t - A` dominates `(γ - t) ‖x‖`, and
   for `t < γ` also `‖A x‖ / max 1 (|γ| / (γ - t))`.
@@ -509,6 +512,15 @@ theorem re_inner_apply_sub_smul_self (A : E →ₗ.[𝕜] E) (t : ℝ) (x : A.do
     RCLike.re (inner 𝕜 (A x - (t : 𝕜) • (x : E)) (x : E)) =
       RCLike.re (inner 𝕜 (A x) (x : E)) - t * ‖(x : E)‖ ^ 2 := by
   simp [inner_sub_left, inner_smul_left]
+
+/-- If `γ` is a lower bound of the quadratic form of `A`, then `A - γ` has nonnegative quadratic
+form. -/
+theorem re_inner_subScalar_nonneg_of_lowerBound {A : E →ₗ.[𝕜] E} {γ : ℝ}
+    (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E)))
+    (x : (A.subScalar (γ : 𝕜)).domain) :
+    0 ≤ RCLike.re (inner 𝕜 (A.subScalar (γ : 𝕜) x) (x : E)) := by
+  rw [subScalar_apply, re_inner_apply_sub_smul_self A γ ⟨x, _⟩, sub_nonneg]
+  exact hγ _
 
 /-- **A real shift of a semibounded map is bounded below.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on the
 domain of `A`, then `(γ - t) ‖x‖ ≤ ‖t • x - A x‖` for every real `t`. -/

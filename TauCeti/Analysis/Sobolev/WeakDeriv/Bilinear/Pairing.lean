@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
-import TauCeti.Analysis.Convolution.LocallyIntegrable
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
@@ -212,18 +211,12 @@ private theorem convolution_indicator_mem_topologicalClosure [CompleteSpace V] [
     · simpa [hsΩ] using C.le_topologicalClosure (hs hsΩ)
     · simp only [indicator_of_notMem hsΩ]
       exact zero_mem _
-  have hWYl : LocallyIntegrable fun s ↦ ((Ω : Set ℝ).indicator w s, (Ω : Set ℝ).indicator x s) :=
-    fun s ↦
-      have ⟨U, hU, hWU⟩ := hWl s
-      have ⟨U', hU', hYU'⟩ := hYl s
-      ⟨U ∩ U', inter_mem hU hU',
-        (hWU.mono_set inter_subset_left).prodMk (hYU'.mono_set inter_subset_right)⟩
   have hρ := φ.hasCompactSupport_normed (μ := volume)
   rw [convolution_def, convolution_def,
     ← integral_pair (hρ.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hWl t).integrable
       (hρ.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hYl t).integrable]
   simpa only [convolution_def, lsmul_apply, Prod.smul_mk] using
-    hρ.convolution_mem_of_ae_mem φ.continuous_normed C.isClosed_topologicalClosure hWYl hWY t
+    convolution_mem_of_ae_mem (φ.normed volume) C.isClosed_topologicalClosure hWY t
 
 /-- The convergence of the derivatives in the proof of
 `TauCeti.HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul`. For an open `O ⊆ Ω` of finite measure
