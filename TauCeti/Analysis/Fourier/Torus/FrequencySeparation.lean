@@ -27,8 +27,9 @@ preserves its finite-exponent `Lᵖ` norm in the limit. The weights may have eit
 
 This norm limit permits transfer of inequalities for adapted trigonometric polynomials
 from one circle to products of circles. Different coordinate frequencies can be separated
-without changing the limiting norms of either side of the inequality. The finite Fourier
-synthesis version allows repeated frequencies and arbitrary coefficient index sets.
+without changing the limiting norms of either side of the inequality. For finite Fourier
+sums, the circle norm is identified with the norm of the restricted torus polynomial,
+allowing repeated frequencies and arbitrary coefficient index sets.
 
 ## References
 
@@ -44,6 +45,20 @@ open scoped Topology ENNReal NNReal
 namespace TauCeti.UnitAddTorus
 
 open _root_.UnitAddTorus
+
+/-- The norm of a finite sum of circle Fourier modes at paired integer frequencies equals
+the `Lᵖ` norm of the torus polynomial restricted to the circle `t ↦ (m i • t)ᵢ`.
+The coefficient index may contain repeated frequencies. -/
+theorem _root_.Finset.norm_sum_fourierModeLp_eq_lpNorm_comp_zsmul {δ ι E : Type*} [Fintype δ]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (s : Finset ι) (k : ι → δ → ℤ) (c : ι → E) (m : δ → ℤ) :
+    ‖∑ b ∈ s, fourierModeLp (T := 1) p (∑ i, k b i * m i) (c b)‖ =
+      lpNorm (fun t : UnitAddCircle ↦ ∑ b ∈ s,
+        mFourier (k b) (fun i ↦ m i • t) • c b) p volume := by
+  rw [TauCeti.UnitAddCircle.volume_eq_haarAddCircle]
+  simpa only [mFourier_apply_zsmul] using
+    Lp.norm_eq_lpNorm_of_ae_eq (coeFn_sum_fourierModeLp (T := 1) (p := p) s
+      (fun b ↦ ∑ i, k b i * m i) c)
 
 variable {d : ℕ} (r : Fin d → ℤ)
 
@@ -146,31 +161,6 @@ theorem tendsto_lpNorm_comp_mul_pow_zsmul {E : Type*} [NormedAddCommGroup E]
   simpa only [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hf,
     lpNorm_eq_integral_norm_rpow_toReal hp0 hp (hm _)] using
       h.rpow_const (p := p.toReal⁻¹) (Or.inr (by positivity))
-
-/-- The `Lᵖ` norms of finite Fourier synthesis on the separated circle curves converge to
-the `Lᵖ` norm of the corresponding synthesis on the product torus. The coefficient index
-need not enumerate distinct frequencies. -/
-theorem tendsto_norm_sum_fourierModeLp_comp_mul_pow_zsmul {ι E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hr : ∀ i, r i ≠ 0) (s : Finset ι) (k : ι → Fin d → ℤ) (c : ι → E)
-    (hp : p ≠ ∞) :
-    Tendsto (fun N : ℕ ↦
-      ‖∑ b ∈ s, fourierModeLp (T := 1) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b)‖)
-      atTop (𝓝 (lpNorm (fun x : UnitAddTorus (Fin d) ↦ ∑ b ∈ s, mFourier (k b) x • c b)
-        p volume)) := by
-  let f : C(UnitAddTorus (Fin d), E) :=
-    ⟨fun x ↦ ∑ b ∈ s, mFourier (k b) x • c b, by fun_prop⟩
-  have heq (N : ℕ) :
-      ‖∑ b ∈ s, fourierModeLp (T := 1) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b)‖ =
-        lpNorm (fun t : UnitAddCircle ↦ f (fun i ↦ (r i * (N : ℤ) ^ (i : ℕ)) • t))
-          p volume := by
-    rw [TauCeti.UnitAddCircle.volume_eq_haarAddCircle]
-    simpa only [f, ContinuousMap.coe_mk, mFourier_apply_zsmul] using
-      Lp.norm_eq_lpNorm_of_ae_eq (coeFn_sum_fourierModeLp (T := 1) (p := p) s
-        (fun b ↦ ∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) c)
-  simpa only [f, ContinuousMap.coe_mk] using
-    (tendsto_lpNorm_comp_mul_pow_zsmul r hr f hp).congr'
-      (Filter.Eventually.of_forall fun N ↦ (heq N).symm)
 
 /-- A bound between the `Lᵖ` norms of the restrictions of two continuous functions to the
 separated circles `t ↦ (rᵢ Nⁱ • t)ᵢ`, holding for all large `N`, passes to their `Lᵖ` norms on
