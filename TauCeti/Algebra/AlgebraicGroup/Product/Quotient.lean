@@ -8,19 +8,19 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.AlgebraicGroup.Center.Commutative
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
+import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 
 /-!
-# Homomorphisms out of a product and quotients of a product
+# Quotients of a product of affine groups
 
-A homomorphism out of a product `G₁ × G₂` of affine groups is determined by its restrictions to
-the two factors, whose images commute. In coordinates the restrictions are the composites with the
-counit projections `H₁ ⊗ H₂ → H₁` and `H₁ ⊗ H₂ → H₂`. If one restriction is trivial, the
-homomorphism factors through the projection to the other factor. If one restriction is surjective,
-the image of the other factor is central.
+Let `G₁ × G₂` be a product of affine groups. The kernel of the projection to one factor is the other
+factor. If the restriction to `G₁` of a homomorphism out of `G₁ × G₂` is surjective, the image of
+`G₂` is central.
 
 Both factors can map onto the same nontrivial quotient of `G₁ × G₂`: for a nontrivial commutative
 group `G`, the multiplication map `G × G → G` is a quotient map that is the identity on each factor.
@@ -29,8 +29,6 @@ instance when it is semisimple in characteristic zero.
 
 ## Main results
 
-* `TauCeti.AffineGroup.Product.mapDomain_projectLeft_mul_projectRight`: a homomorphism out of a
-  product is the product of its restrictions to the factors.
 * `TauCeti.AffineGroup.Product.isCentralPoint_projectRight_of_injective`: if the left factor maps
   onto the target, the right factor maps into the center.
 * `TauCeti.CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff` and
@@ -54,85 +52,6 @@ namespace TauCeti
 open _root_.TauCeti.Bialgebra.TensorProduct
 
 namespace AffineGroup.Product
-
-section Restriction
-
-variable {R H₁ H₂ A Q : Type*} [CommSemiring R]
-variable [Semiring H₁] [Semiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
-variable [Semiring Q] [_root_.Bialgebra R Q]
-variable [CommSemiring A] [Algebra R A]
-
-/-- A homomorphism `φ` out of a product group is the product of its restrictions to the two
-factors: `φ (y₁, y₂) = φ (y₁, 1) * φ (1, y₂)`. -/
-theorem mapDomain_projectLeft_mul_projectRight (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
-    (y : WithConv ((H₁ ⊗[R] H₂) →ₐ[R] A)) :
-    BialgHom.mapDomain (projectLeft.comp φ) (BialgHom.mapDomain includeLeft y) *
-      BialgHom.mapDomain (projectRight.comp φ) (BialgHom.mapDomain includeRight y) =
-      BialgHom.mapDomain φ y := by
-  let e := pointsMulEquiv (R := R) (H₁ := H₁) (H₂ := H₂) (A := A)
-  have hy : e.symm (BialgHom.mapDomain includeLeft y, 1) *
-      e.symm (1, BialgHom.mapDomain includeRight y) = y := by
-    rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul, ← pointsMulEquiv_apply]
-    exact e.symm_apply_apply y
-  have h := congrArg (BialgHom.mapDomain φ) hy
-  rw [map_mul, ← mapDomain_projectLeft, ← mapDomain_projectRight, ← BialgHom.mapDomain_apply,
-    ← BialgHom.mapDomain_apply] at h
-  simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply] using h
-
-/-- The images of the two factors under a homomorphism out of a product group commute. -/
-theorem commute_mapDomain_projectLeft_projectRight (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
-    (y : WithConv (H₁ →ₐ[R] A)) (z : WithConv (H₂ →ₐ[R] A)) :
-    Commute (BialgHom.mapDomain (projectLeft.comp φ) y)
-      (BialgHom.mapDomain (projectRight.comp φ) z) := by
-  have hl := mapDomain_projectLeft (H₂ := H₂) y
-  have hr := mapDomain_projectRight (H₁ := H₁) z
-  rw [← BialgHom.mapDomain_apply] at hl hr
-  rw [BialgHom.mapDomain_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, hl, hr]
-  exact ((Prod.commute_iff.mpr ⟨Commute.one_right _, Commute.one_left _⟩).map
-    (pointsMulEquiv (R := R) (H₁ := H₁) (H₂ := H₂) (A := A)).symm).map _
-
-end Restriction
-
-section Factorization
-
-variable {R H₁ H₂ Q : Type*} [CommSemiring R]
-variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
-variable [Semiring Q] [_root_.Bialgebra R Q]
-
-/-- A homomorphism out of a product that is trivial on the left factor factors through the
-projection to the right factor. -/
-theorem includeRight_comp_projectRight_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
-    (hφ : projectLeft.comp φ = (_root_.Bialgebra.unitBialgHom R H₁).comp
-      (_root_.Bialgebra.counitBialgHom R Q)) :
-    includeRight.comp (projectRight.comp φ) = φ := by
-  have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
-  have hone (y : WithConv (H₁ →ₐ[R] H₁ ⊗[R] H₂)) :
-      BialgHom.mapDomain (projectLeft.comp φ) y = 1 := by
-    rw [hφ]
-    ext x
-    simp [BialgHom.mapDomain_apply, AlgHom.convOne_apply]
-  rw [hone, one_mul, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp] at h
-  ext x
-  simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h
-
-/-- A homomorphism out of a product that is trivial on the right factor factors through the
-projection to the left factor. -/
-theorem includeLeft_comp_projectLeft_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
-    (hφ : projectRight.comp φ = (_root_.Bialgebra.unitBialgHom R H₂).comp
-      (_root_.Bialgebra.counitBialgHom R Q)) :
-    includeLeft.comp (projectLeft.comp φ) = φ := by
-  have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
-  have hone (y : WithConv (H₂ →ₐ[R] H₁ ⊗[R] H₂)) :
-      BialgHom.mapDomain (projectRight.comp φ) y = 1 := by
-    rw [hφ]
-    ext x
-    simp [BialgHom.mapDomain_apply, AlgHom.convOne_apply]
-  rw [hone, mul_one, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp] at h
-  ext x
-  simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h
-
-end Factorization
 
 /-- If the restriction of a homomorphism out of a product to the left factor is injective on
 coordinate algebras, then the homomorphism maps the right factor into the center. Over a field the
@@ -169,7 +88,7 @@ namespace CommHopfAlgCat
 
 universe u v
 
-open _root_.CommHopfAlgCat (includeLeft includeRight tensorProduct_hom_ext)
+open _root_.CommHopfAlgCat (includeLeft includeRight)
 
 section Kernel
 
@@ -179,51 +98,25 @@ variable {R : Type u} [CommRing R] (H K : _root_.CommHopfAlgCat.{v} R)
 coordinate map is `projectLeft`. -/
 theorem mem_kernelHopfIdeal_includeRight_iff {x : H ⊗[R] K} :
     x ∈ kernelHopfIdeal (includeRight H K) ↔ projectLeft x = 0 := by
-  have hker : (kernelHopfIdeal (includeRight H K)).toIdeal ≤
-      RingHom.ker ((projectLeft : H ⊗[R] K →ₐc[R] H) : H ⊗[R] K →ₐ[R] H).toRingHom := by
-    rw [kernelHopfIdeal_toIdeal_le_ker_iff]
-    ext y
-    simp [Algebra.algebraMap_eq_smul_one]
-  refine ⟨fun hx ↦ hker hx, fun hx ↦ ?_⟩
-  -- The quotient map by the kernel factors through `projectLeft`, by comparison on both factors.
-  let q := _root_.CommHopfAlgCat.mkQuotient _ (kernelHopfIdeal (includeRight H K))
-  have hq : q = _root_.CommHopfAlgCat.ofHom projectLeft ≫ includeLeft H K ≫ q := by
-    apply tensorProduct_hom_ext
-    · apply _root_.CommHopfAlgCat.hom_ext
-      ext y
-      simp
-    · refine (comp_mkQuotient_kernelHopfIdeal _).trans (_root_.CommHopfAlgCat.hom_ext ?_)
-      ext y
-      simp [Algebra.algebraMap_eq_smul_one, ← Algebra.TensorProduct.one_def]
-  have hqx : q.hom x = 0 := by
-    rw [hq]
-    simp [hx]
-  exact Ideal.Quotient.eq_zero_iff_mem.mp hqx
+  have hi : ((includeRight H K).hom : K →+* H ⊗[R] K) =
+      Algebra.TensorProduct.includeRightRingHom := RingHom.ext fun y ↦ by simp
+  rw [← HopfIdeal.mem_toIdeal, kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hi,
+    ← Algebra.TensorProduct.lTensor_ker (A := H) (Bialgebra.counitAlgHom R K)
+      Bialgebra.counit_surjective,
+    RingHom.mem_ker, ← (TensorProduct.rid R H).map_eq_zero_iff]
+  exact Eq.congr_left (LinearMap.congr_fun projectLeft_toLinearMap x).symm
 
 /-- The kernel of the projection from a product to its left factor is the right factor, whose
 coordinate map is `projectRight`. -/
 theorem mem_kernelHopfIdeal_includeLeft_iff {x : H ⊗[R] K} :
     x ∈ kernelHopfIdeal (includeLeft H K) ↔ projectRight x = 0 := by
-  have hker : (kernelHopfIdeal (includeLeft H K)).toIdeal ≤
-      RingHom.ker ((projectRight : H ⊗[R] K →ₐc[R] K) : H ⊗[R] K →ₐ[R] K).toRingHom := by
-    rw [kernelHopfIdeal_toIdeal_le_ker_iff]
-    ext y
-    simp [Algebra.algebraMap_eq_smul_one]
-  refine ⟨fun hx ↦ hker hx, fun hx ↦ ?_⟩
-  -- The quotient map by the kernel factors through `projectRight`, by comparison on both factors.
-  let q := _root_.CommHopfAlgCat.mkQuotient _ (kernelHopfIdeal (includeLeft H K))
-  have hq : q = _root_.CommHopfAlgCat.ofHom projectRight ≫ includeRight H K ≫ q := by
-    apply tensorProduct_hom_ext
-    · refine (comp_mkQuotient_kernelHopfIdeal _).trans (_root_.CommHopfAlgCat.hom_ext ?_)
-      ext y
-      simp [Algebra.algebraMap_eq_smul_one, ← Algebra.TensorProduct.one_def]
-    · apply _root_.CommHopfAlgCat.hom_ext
-      ext y
-      simp
-  have hqx : q.hom x = 0 := by
-    rw [hq]
-    simp [hx]
-  exact Ideal.Quotient.eq_zero_iff_mem.mp hqx
+  have hi : ((includeLeft H K).hom : H →+* H ⊗[R] K) =
+      Algebra.TensorProduct.includeLeftRingHom := RingHom.ext fun y ↦ by simp
+  rw [← HopfIdeal.mem_toIdeal, kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hi,
+    ← Algebra.TensorProduct.rTensor_ker (S := R) (C := K) (Bialgebra.counitAlgHom R H)
+      Bialgebra.counit_surjective,
+    RingHom.mem_ker, ← (TensorProduct.lid R K).map_eq_zero_iff]
+  exact Eq.congr_left (LinearMap.congr_fun projectRight_toLinearMap x).symm
 
 end Kernel
 

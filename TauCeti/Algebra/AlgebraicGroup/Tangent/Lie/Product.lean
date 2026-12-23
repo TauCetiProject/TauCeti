@@ -38,8 +38,9 @@ arbitrary commutative coefficient algebra; it needs no antipode, finiteness, or 
   cotangent space, with components the differentials of the two projections.
 * `Derivation.bijective_dualCotangentMap_includeLeft_prod_includeRight`: the differentials of the
   two projections are jointly bijective.
-* `Derivation.finite_cotangentSpace_tensorProduct`: over a field, finite-dimensionality of the
-  cotangent space passes to products.
+* `Derivation.surjective_cotangentSpaceMap_includeLeft_coprod_includeRight` and
+  `Derivation.finite_cotangentSpace_tensorProduct`: the cotangent spaces of the factors span that of
+  the product, so finiteness of the cotangent space passes to products.
 * `TauCeti.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff`: surjectivity of the
   differential of the pair map is equivalent to joint surjectivity of the two differentials.
 * `Derivation.finrank_tangent_tensorProduct`: for finite-dimensional tangent spaces over a field,
@@ -338,15 +339,32 @@ theorem dualCotangentTensorProductEquiv_symm_apply
     LieEquiv.coe_toLinearEquiv, ← h, LieEquiv.apply_symm_apply, LinearEquiv.prodCongr_apply,
     LinearEquiv.symm_apply_apply]
 
-/-- The cotangent space of a product of two groups with finite-dimensional cotangent spaces is
-finite-dimensional. -/
-instance finite_cotangentSpace_tensorProduct {k A₁ A₂ : Type*} [Field k] [CommRing A₁]
-    [CommRing A₂] [_root_.Bialgebra k A₁] [_root_.Bialgebra k A₂]
-    [Module.Finite k (Bialgebra.CotangentSpace k A₁)]
-    [Module.Finite k (Bialgebra.CotangentSpace k A₂)] :
-    Module.Finite k (Bialgebra.CotangentSpace k (A₁ ⊗[k] A₂)) :=
-  (Module.finite_dual_iff k).mp <| .equiv
-    (dualCotangentTensorProductEquiv (R := k) (H₁ := A₁) (H₂ := A₂)).symm
+/-- The cotangent space of a product is spanned by the images of the cotangent spaces of the two
+factors. -/
+theorem surjective_cotangentSpaceMap_includeLeft_coprod_includeRight :
+    Function.Surjective
+      ((Bialgebra.cotangentSpaceMap
+          (Bialgebra.TensorProduct.includeLeft (R := R) (H₁ := H₁) (H₂ := H₂))).coprod
+        (Bialgebra.cotangentSpaceMap
+          (Bialgebra.TensorProduct.includeRight (R := R) (H₁ := H₁) (H₂ := H₂)))) := by
+  intro z
+  obtain ⟨a, rfl⟩ := Bialgebra.cotangentMap_surjective R (H₁ ⊗[R] H₂) z
+  induction a with
+  | add a b ha hb =>
+    obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := And.intro ha hb
+    exact ⟨u + v, by rw [map_add, map_add, hu, hv]⟩
+  | tmul x y =>
+    refine ⟨(Coalgebra.counit (R := R) y • Bialgebra.cotangentMap R H₁ x,
+      Coalgebra.counit (R := R) x • Bialgebra.cotangentMap R H₂ y), ?_⟩
+    have h := Bialgebra.cotangentMap_mul R (H₁ ⊗[R] H₂) (x ⊗ₜ 1) (1 ⊗ₜ y)
+    simpa [add_comm] using h.symm
+
+/-- The cotangent space of a product of two groups with finite cotangent spaces is finite. -/
+instance finite_cotangentSpace_tensorProduct
+    [Module.Finite R (Bialgebra.CotangentSpace R H₁)]
+    [Module.Finite R (Bialgebra.CotangentSpace R H₂)] :
+    Module.Finite R (Bialgebra.CotangentSpace R (H₁ ⊗[R] H₂)) :=
+  .of_surjective _ surjective_cotangentSpaceMap_includeLeft_coprod_includeRight
 
 end Cotangent
 

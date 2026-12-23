@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.Translation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Descent
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 import TauCeti.RingTheory.FiniteType.PointSeparation
-import TauCeti.RingTheory.FiniteType.TensorProduct
+import TauCeti.RingTheory.FiniteType.Tensor.Basic
 
 /-!
 # Normality of the identity component

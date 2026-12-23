@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.RingTheory.Idempotents.Connected.Components
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import Mathlib.Algebra.BigOperators.Pi
-import TauCeti.RingTheory.FiniteType.TensorProduct
+import TauCeti.RingTheory.FiniteType.Tensor.Basic
 import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.Idempotents.LinearIndependent
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent

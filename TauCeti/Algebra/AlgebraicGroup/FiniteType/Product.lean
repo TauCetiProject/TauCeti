@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
-public import TauCeti.RingTheory.FiniteType.TensorProduct
+public import TauCeti.RingTheory.FiniteType.Tensor.Basic
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 
 /-!

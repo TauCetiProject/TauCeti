@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Product
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.SpecialPair
 import TauCeti.Algebra.AlgebraicGroup.Center.Product
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Product.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.ReductiveQuotient
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.CommutativeImage
 import TauCeti.Algebra.AlgebraicGroup.Torus.Product
@@ -31,8 +31,8 @@ trivial.
 
 ## Main declarations
 
-* `TauCeti.Shimura.IsNontrivialOnRationalQuotients.of_tensorProduct`: SV3 for a product with a
-  semisimple factor follows from SV3 for the components.
+* `TauCeti.Shimura.IsNontrivialOnRationalQuotients.tensorProduct`: SV3 for a product follows from
+  SV3 for the components if one factor has no nontrivial homomorphism to a commutative group.
 * `TauCeti.Shimura.PureDatum.prod`: the product of two pure Shimura data.
 * `TauCeti.Shimura.PureDatum.prodFst`, `TauCeti.Shimura.PureDatum.prodSnd`,
   `TauCeti.Shimura.PureDatum.prodLift`: the projections and the universal morphism.
@@ -70,11 +70,14 @@ section Axioms
 
 variable {A B : FiniteTypeCommHopfAlgCat.{0, 0} ℚ}
 
-/-- Let `h` be a homomorphism from the Deligne torus to the real extension of `G₁ × G₂`, with `G₂`
-semisimple. If both components of `h` are nontrivial on every nontrivial rational quotient, then so
+/-- Let `h` be a homomorphism from the Deligne torus to the real extension of `G₁ × G₂`. Assume that
+every homomorphism from `G₂` to a commutative group is trivial, as for `G₂` semisimple. If both components of `h` are nontrivial on every nontrivial rational quotient, then so
 is `h`. Some condition on the factors is necessary: for commutative groups the product of the two
 components can be trivial. -/
-theorem IsNontrivialOnRationalQuotients.of_tensorProduct (hB : semisimpleCommHopfAlgProperty ℚ B)
+theorem IsNontrivialOnRationalQuotients.tensorProduct
+    (hB : ∀ (C : CommHopfAlgCat.{0} ℚ) [Coalgebra.IsCocomm ℚ C] (r : C ⟶ B.obj),
+      r = CommHopfAlgCat.ofHom
+        ((Bialgebra.unitBialgHom ℚ B.obj).comp (Bialgebra.counitBialgHom ℚ C)))
     {h : CommHopfAlgCat.baseChange (K := ℝ) (FiniteTypeCommHopfAlgCat.tensorProduct A B).obj ⟶ S₀}
     (h₁ : IsNontrivialOnRationalQuotients
       (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h))
@@ -83,8 +86,8 @@ theorem IsNontrivialOnRationalQuotients.of_tensorProduct (hB : semisimpleCommHop
     IsNontrivialOnRationalQuotients h := by
   refine ⟨fun Q f hf hQ ht ↦ ?_⟩
   obtain ⟨g, hg, hgf⟩ | ⟨P, i, g, hP, hg, hgf⟩ :=
-    FiniteTypeCommHopfAlgCat.exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
-      (fun _ _ r ↦ hB.hom_eq_unit_comp_counit r) f hf.injective
+    FiniteTypeCommHopfAlgCat.exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq hB f
+      hf.injective
   · refine h₁.comp_ne g (g.faithfullyFlat_of_injective hg) hQ ?_
     rwa [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
       ← Functor.map_comp_assoc, hgf]
@@ -209,7 +212,8 @@ def prod : PureDatum where
     obtain ⟨h₁, h₂⟩ := (mem_orbit_prodX_iff D E).mp h.property
     refine (IsNontrivialOnRationalQuotients.baseChangeMap_iso_hom_comp_iff
       (D.G.obj.centerQuotientTensorProductIso E.G.obj)).mp ?_
-    refine .of_tensorProduct E.G.property.semisimple_centerQuotient ?_ ?_
+    refine .tensorProduct
+      (fun _ _ r ↦ E.G.property.semisimple_centerQuotient.hom_eq_unit_comp_counit r) ?_ ?_
     · rw [includeLeft_comp_centerQuotient]
       exact D.sv3 ⟨_, h₁⟩
     · rw [includeRight_comp_centerQuotient]
@@ -323,7 +327,11 @@ theorem prod_point_ext {x y : (prod D E).Point}
     (h₂ : (prodSnd D E).mapPoint x = (prodSnd D E).mapPoint y) : x = y := by
   have h₁' := congrArg Subtype.val h₁
   have h₂' := congrArg Subtype.val h₂
-  rw [Hom.coe_mapPoint, Hom.coe_mapPoint] at h₁' h₂'
+  rw [Hom.coe_mapPoint, Hom.coe_mapPoint, prodFst_comap, CommHopfAlgCat.baseChangeFunctor_map]
+    at h₁'
+  rw [Hom.coe_mapPoint, Hom.coe_mapPoint, prodSnd_comap, CommHopfAlgCat.baseChangeFunctor_map]
+    at h₂'
+  -- The coordinate algebra of `prod D E` reduces to the tensor product.
   exact Subtype.ext (CommHopfAlgCat.baseChange_tensorProduct_hom_ext h₁' h₂')
 
 /-- The point of a product of pure Shimura data with given components. -/
@@ -333,18 +341,22 @@ private def pairPoint (x : D.Point) (y : E.Point) : (prod D E).Point :=
   ⟨CommHopfAlgCat.baseChangeTensorProductDesc x.val y.val, by
     refine (mem_orbit_prod_X_iff D E).mpr
       ⟨Set.mem_of_eq_of_mem ?_ x.property, Set.mem_of_eq_of_mem ?_ y.property⟩
-    · exact CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _
-    · exact CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _⟩
+    · rw [CommHopfAlgCat.baseChangeFunctor_map]
+      exact CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _
+    · rw [CommHopfAlgCat.baseChangeFunctor_map]
+      exact CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _⟩
 
 private theorem prodFst_mapPoint_pairPoint (x : D.Point) (y : E.Point) :
-    (prodFst D E).mapPoint (pairPoint x y) = x :=
-  Subtype.ext ((Hom.coe_mapPoint _ _).trans
-    (CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _))
+    (prodFst D E).mapPoint (pairPoint x y) = x := by
+  apply Subtype.ext
+  rw [Hom.coe_mapPoint, prodFst_comap, CommHopfAlgCat.baseChangeFunctor_map]
+  exact CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _
 
 private theorem prodSnd_mapPoint_pairPoint (x : D.Point) (y : E.Point) :
-    (prodSnd D E).mapPoint (pairPoint x y) = y :=
-  Subtype.ext ((Hom.coe_mapPoint _ _).trans
-    (CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _))
+    (prodSnd D E).mapPoint (pairPoint x y) = y := by
+  apply Subtype.ext
+  rw [Hom.coe_mapPoint, prodSnd_comap, CommHopfAlgCat.baseChangeFunctor_map]
+  exact CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _
 
 /-- Points of a product of pure Shimura data are pairs of points. -/
 def prodPointEquiv : (prod D E).Point ≃ D.Point × E.Point where
@@ -378,6 +390,20 @@ theorem prodLift_mapPoint (f : F ⟶ D) (g : F ⟶ E) (x : F.Point) :
   rw [Equiv.eq_symm_apply, prodPointEquiv_apply, ← comp_mapPoint, ← comp_mapPoint, prodLift_prodFst,
     prodLift_prodSnd]
 
+/-- A homomorphism of rational tori that carries `h` to `h'`, as a morphism of torus data. -/
+private def ofTorusHom {T T' : TorusCommHopfAlgCat ℚ}
+    {h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ S₀}
+    {h' : CommHopfAlgCat.baseChange (K := ℝ) T'.obj.obj ⟶ S₀} (f : T'.obj.obj ⟶ T.obj.obj)
+    (hf : CommHopfAlgCat.baseChangeMap f ≫ h = h') : ofTorus T h ⟶ ofTorus T' h' where
+  comap := f
+  map_X := by
+    rw [← CommHopfAlgCat.baseChangeFunctor_map] at hf
+    rw [ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h), coe_point_ofTorus]
+    refine Set.mem_of_eq_of_mem ?_ (ofTorus.point T' h').property
+    rw [coe_point_ofTorus]
+    -- The coordinate algebra of `ofTorus T h` reduces to that of `T`.
+    exact hf
+
 /-- A point of a product of pure Shimura data is special exactly when both of its components are. -/
 theorem isSpecial_prod_iff {x : (prod D E).Point} :
     IsSpecial x ↔ IsSpecial ((prodFst D E).mapPoint x) ∧ IsSpecial ((prodSnd D E).mapPoint x) := by
@@ -391,22 +417,10 @@ theorem isSpecial_prod_iff {x : (prod D E).Point} :
       torusCommHopfAlgProperty.tensorProduct _ _ _ P.torus.property Q.torus.property⟩
   -- The coordinate algebra of `T` reduces to the tensor product of those of `P` and `Q`.
   let h : (Fℝ).obj T.obj.obj ⟶ S₀ := CommHopfAlgCat.baseChangeTensorProductDesc P.lift Q.lift
-  let p : ofTorus T h ⟶ P.datum :=
-    { comap := CommHopfAlgCat.includeLeft P.torus.obj.obj Q.torus.obj.obj
-      map_X := by
-        rw [ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h),
-          coe_point_ofTorus]
-        refine Set.mem_of_eq_of_mem ?_ (ofTorus.point P.torus P.lift).property
-        rw [coe_point_ofTorus]
-        exact CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _ }
-  let q : ofTorus T h ⟶ Q.datum :=
-    { comap := CommHopfAlgCat.includeRight P.torus.obj.obj Q.torus.obj.obj
-      map_X := by
-        rw [ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h),
-          coe_point_ofTorus]
-        refine Set.mem_of_eq_of_mem ?_ (ofTorus.point Q.torus Q.lift).property
-        rw [coe_point_ofTorus]
-        exact CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _ }
+  let p : ofTorus T h ⟶ P.datum := ofTorusHom _
+    (CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc P.lift Q.lift)
+  let q : ofTorus T h ⟶ Q.datum := ofTorusHom _
+    (CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc P.lift Q.lift)
   have hx : (prodLift (p ≫ P.inclusion) (q ≫ Q.inclusion)).mapPoint (ofTorus.point T h) = x := by
     apply prodPointEquiv.injective
     rw [prodLift_mapPoint, Equiv.apply_symm_apply, comp_mapPoint, comp_mapPoint,

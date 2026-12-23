@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.FiniteType.AlgHom
-import TauCeti.RingTheory.FiniteType.TensorProduct
+import TauCeti.RingTheory.FiniteType.Tensor.Basic
 import TauCeti.RingTheory.TensorProduct.IsDomain
 
 /-!

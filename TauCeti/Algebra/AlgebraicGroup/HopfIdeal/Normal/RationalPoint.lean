@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.FiniteType.Tensor.Basic
 import TauCeti.RingTheory.FiniteType.Tensor.Product
-import TauCeti.RingTheory.FiniteType.TensorProduct
 
 /-!
 # Normality of reduced closed subgroups from rational points

@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 import TauCeti.RingTheory.FiniteType.PointSeparation
-import TauCeti.RingTheory.FiniteType.TensorProduct
+import TauCeti.RingTheory.FiniteType.Tensor.Basic
 
 /-!
 # Detecting invariant idempotents on algebraically closed points

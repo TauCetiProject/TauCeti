@@ -18,8 +18,8 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.FiniteType.Tensor.Basic
 import TauCeti.RingTheory.FiniteType.Tensor.Product
-import TauCeti.RingTheory.FiniteType.TensorProduct
 
 /-!
 # The semisimple-part endomorphism of a commutative affine group
