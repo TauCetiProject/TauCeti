@@ -163,6 +163,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.rpow_neg_div_pow`: `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p` for `b ≥ 0` and `q ≠ 0`.
 * `Real.rpow_neg_div_lt_iff` and `Real.lt_rpow_neg_div_iff`: `b ^ (-p / q) < u ↔ 1 < u ^ q * b ^ p`
   and `u < b ^ (-p / q) ↔ u ^ q * b ^ p < 1` for `b > 0`, `u ≥ 0`, and `q ≠ 0`.
+* `Real.rpow_neg_inv_natCast_mem_ball`: `x ^ (-1 / n)` lies in the ball of radius `r > 0` about `0`
+  for `x > (r ^ n)⁻¹` and `n ≠ 0`.
 * `Real.sum_Icc_floor_rpow_one_div_le`:
   `∑ k ∈ Finset.Icc a ⌊y⌋₊, x ^ ((1 : ℝ) / k) ≤ max (y + 1 - a) 0 * x ^ ((1 : ℝ) / a)` for
   `x ≥ 0`, `a > 0`, and either `1 ≤ x` or `⌊y⌋₊ < a`.
@@ -290,6 +292,16 @@ theorem lt_rpow_neg_div_iff {b u : ℝ} {p q : ℕ} (hb : 0 < b) (hu : 0 ≤ u) 
     u < b ^ (-(p : ℝ) / q) ↔ u ^ q * b ^ p < 1 := by
   rw [← pow_lt_pow_iff_left₀ hu (by positivity) hq, rpow_neg_div_pow hb.le hq,
     lt_div_iff₀ (pow_pos hb p)]
+
+/-- For `r > 0`, `n ≠ 0` and `x > (r ^ n)⁻¹`, the point `x ^ (-1 / n)` lies in the ball of
+radius `r` about `0`. -/
+theorem rpow_neg_inv_natCast_mem_ball {r x : ℝ} {n : ℕ} (hr : 0 < r) (hn : n ≠ 0)
+    (hx : (r ^ n)⁻¹ < x) : x ^ (-(n : ℝ)⁻¹) ∈ Metric.ball (0 : ℝ) r := by
+  have hx0 : 0 < x := (inv_pos.mpr (pow_pos hr n)).trans hx
+  rw [mem_ball_zero_iff, norm_of_nonneg (rpow_nonneg hx0.le _),
+    ← pow_lt_pow_iff_left₀ (rpow_nonneg hx0.le _) hr.le hn, rpow_neg hx0.le, inv_pow,
+    rpow_inv_natCast_pow hx0.le hn]
+  exact inv_lt_of_inv_lt₀ (pow_pos hr n) hx
 
 /-- If `2 ≤ y` and `1 ≤ s`, then `y ^ (-s) ≤ 1 / 2`. -/
 theorem rpow_neg_le_half {y s : ℝ} (hy : 2 ≤ y) (hs : 1 ≤ s) : y ^ (-s) ≤ 1 / 2 :=
