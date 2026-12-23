@@ -42,22 +42,6 @@ theorem isHalfSpaceDomain_const_cone {E : Type*} [NormedAddCommGroup E] [NormedS
       {q : ℝ × E | t₀ ≤ q.1 ∧ ‖q.2 - x₀ - (q.1 - t₀) • v₀‖ < R - c₀ * (q.1 - t₀)} :=
   isHalfSpaceDomain_setOf_lt (by fun_prop) (by fun_prop) t₀
 
-/-- For a cone field of constant speed `c₀` about the velocity `v₀`, the past causal curves ending
-at `p` stay in the closed cone about the axis `x₀ + (t - t₀) v₀` whose radius at the time `t` is
-`‖p.2 - x₀ - (p.1 - t₀) v₀‖ + c₀ (p.1 - t)`. -/
-theorem norm_sub_sub_smul_le_of_isPastCausalCurve_const {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {c₀ t₀ t : ℝ} {v₀ x₀ : E} {D : Set (ℝ × E)} {p : ℝ × E} {J : Set ℝ}
-    {x : ℝ → E} (hx : IsPastCausalCurve (fun _ ↦ (c₀, v₀)) D p J x) (ht : t ∈ J) :
-    ‖x t - x₀ - (t - t₀) • v₀‖ ≤ ‖p.2 - x₀ - (p.1 - t₀) • v₀‖ + c₀ * (p.1 - t) := by
-  have h := hx.norm_sub_sub_smul_le (v₀ := v₀) (M := c₀) (by simp) ht hx.isGreatest.1
-    (hx.isGreatest.2 ht)
-  rw [hx.apply_fst] at h
-  calc ‖x t - x₀ - (t - t₀) • v₀‖
-      = ‖(p.2 - x₀ - (p.1 - t₀) • v₀) - (p.2 - x t - (p.1 - t) • v₀)‖ := by
-        congr 1
-        module
-    _ ≤ _ := (norm_sub_le _ _).trans (by gcongr)
-
 variable {n : ℕ} {e : EquationOfState} {ρ s : ℝ}
 
 /-- **Constant data on a ball.** For constant data `(ρ₀, v₀, s₀)` of sound speed `c₀` on the ball
@@ -97,7 +81,7 @@ theorem isDevelopment_const_ball (hz : (ρ, s) ∈ e.domain) (v₀ x₀ : Euclid
     (fun _ _ ↦ hc₀) hp hclosed.isComplete (fun q hq ↦ ⟨hq.1, ?_⟩)
     (M := ‖v₀‖ + c₀) (fun _ _ ↦ le_rfl) (fun J x hx t ht ↦ ⟨(hx.mem t ht).1, ?_⟩) hslice.subset
   · linarith [hq.2, hp.2]
-  · exact norm_sub_sub_smul_le_of_isPastCausalCurve_const hx ht
+  · exact hx.norm_sub_sub_smul_le_add (by simp) ht x₀ t₀
 
 /-- **Domains entered by sound.** In space dimension `n ≥ 1`, a constant state at rest, of sound
 speed `c₀`, on `{t ≥ 0, |x| < 1 + β t}` is not a development of any data when `β > -c₀`: a sound ray

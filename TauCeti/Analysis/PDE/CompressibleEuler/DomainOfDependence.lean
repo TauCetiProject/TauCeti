@@ -210,6 +210,22 @@ theorem IsCausalCurve.norm_sub_sub_smul_le (hx : IsCausalCurve κ D J x) {M : �
   simp only [Function.comp_apply] at hle
   linarith
 
+/-- **Past causal curves stay in a cone about an axis.** If `‖v - v₀‖ + c ≤ M` along a past causal
+curve ending at `p`, then its distance at the time `t` from the axis `x₀ + (t - t₀) v₀` is at most
+the distance of `p` from this axis plus `M (p.1 - t)`. For a field of constant speed `c₀` and
+constant velocity `v₀` one can take `M = c₀`. -/
+theorem IsPastCausalCurve.norm_sub_sub_smul_le_add {p : ℝ × E} (hx : IsPastCausalCurve κ D p J x)
+    {M : ℝ} {v₀ : E} (hM : ∀ t ∈ J, ‖(κ (t, x t)).2 - v₀‖ + (κ (t, x t)).1 ≤ M) {t : ℝ}
+    (ht : t ∈ J) (x₀ : E) (t₀ : ℝ) :
+    ‖x t - x₀ - (t - t₀) • v₀‖ ≤ ‖p.2 - x₀ - (p.1 - t₀) • v₀‖ + M * (p.1 - t) := by
+  have h := hx.norm_sub_sub_smul_le hM ht hx.isGreatest.1 (hx.isGreatest.2 ht)
+  rw [hx.apply_fst] at h
+  calc ‖x t - x₀ - (t - t₀) • v₀‖
+      = ‖(p.2 - x₀ - (p.1 - t₀) • v₀) - (p.2 - x t - (p.1 - t) • v₀)‖ := by
+        congr 1
+        module
+    _ ≤ _ := (norm_sub_le _ _).trans (by gcongr)
+
 /-- **Causal curves are Lipschitz.** If `‖v‖ + c ≤ M` along a causal curve, then the curve is
 `M`-Lipschitz. -/
 theorem IsCausalCurve.norm_sub_le (hx : IsCausalCurve κ D J x) {M : ℝ}
