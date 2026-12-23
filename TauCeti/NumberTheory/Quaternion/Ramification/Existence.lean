@@ -62,11 +62,9 @@ theorem exists_ramifiedPlaces_eq_iff (S : Finset (HeightOneSpectrum (𝓞 F)))
       TauCeti.NumberField.QuadraticForm.exists_pair_hilbertSymbol_eq_ite S T h
     refine ⟨a, b, Finset.ext fun v ↦ ?_, Finset.ext fun w ↦ ?_⟩
     · rw [mem_ramifiedFinitePlaces, isRamifiedAt_def, hS v]
-      split_ifs with hv
-      exacts [iff_of_true rfl hv, iff_of_false (by decide) hv]
+      exact Ne.ite_eq_left_iff (by decide : (-1 : ℤˣ) ≠ 1)
     · rw [mem_ramifiedRealPlaces, isRamifiedAtReal_def, hT w]
-      split_ifs with hw
-      exacts [iff_of_true rfl hw, iff_of_false (by decide) hw]
+      exact Ne.ite_eq_left_iff (by decide : (-1 : ℤˣ) ≠ 1)
 
 /-- **Quaternion algebras with prescribed nonsplit places.** Let `S` be a finite set of finite
 places and `T` a finite set of infinite places of a number field `F`. There is a quaternion algebra
@@ -121,7 +119,8 @@ example (v : HeightOneSpectrum (𝓞 F)) (w : {w : InfinitePlace F // w.IsReal})
     ∃ a b : Fˣ, ramifiedFinitePlaces a b = {v} ∧ ramifiedRealPlaces a b = {w} :=
   (exists_ramifiedPlaces_eq_iff {v} {w}).2 (by simp)
 
-/-- **Worked example.** No quaternion algebra is ramified at exactly one place. -/
+/-- **Worked example.** No quaternion algebra is ramified at a single finite place and
+nowhere else. -/
 example (v : HeightOneSpectrum (𝓞 F)) :
     ¬∃ a b : Fˣ, ramifiedFinitePlaces a b = {v} ∧ ramifiedRealPlaces a b = ∅ := by
   rw [exists_ramifiedPlaces_eq_iff]

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Quaternion.BaseChange
 public import TauCeti.NumberTheory.HilbertSymbol.Archimedean
 public import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.ArchimedeanSymbol
 
 /-!
@@ -148,7 +149,6 @@ theorem nonempty_algEquiv_matrix_completion_iff {w : InfinitePlace F} :
     Nonempty (ℍ[w.Completion,algebraMap F w.Completion (a : F),algebraMap F w.Completion (b : F)]
         ≃ₐ[w.Completion] Matrix (Fin 2) (Fin 2) w.Completion) ↔
       ∀ hw : w.IsReal, ¬IsRamifiedAtReal a b ⟨w, hw⟩ := by
-  have : CharZero w.Completion := (Completion.extensionEmbedding w).charZero
   let : Invertible (2 : w.Completion) := invertibleOfNonzero two_ne_zero
   have hcoe (c : Fˣ) : algebraMap F w.Completion (c : F) =
       (Units.map (algebraMap F w.Completion).toMonoidHom c : w.Completionˣ) := by simp
