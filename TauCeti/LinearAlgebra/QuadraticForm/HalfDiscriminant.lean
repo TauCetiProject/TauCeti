@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basis
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Half
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -43,6 +46,7 @@ nondegenerate although its polar form is zero.
 
 ## Main results
 
+* `QuadraticForm.polarDiscr_fin_two`: in rank two, `disc(q) = 4 a c - b²`.
 * `QuadraticForm.halfDiscr_eq_halfDet`: `disc'(q)` computed from any bilinear form `B`
   with `B(x, x) = q(x)`.
 * `QuadraticForm.two_mul_halfDiscr`: `2 disc'(q) = disc(q)` in odd rank.
@@ -51,11 +55,16 @@ nondegenerate although its polar form is zero.
 * `QuadraticForm.polarDiscr_comp`, `QuadraticForm.halfDiscr_comp`,
   `QuadraticForm.normalizedDiscr_comp`: pulling `q` back along a linear map `f` multiplies the
   discriminants by the square of the determinant of the matrix of `f`.
+* `QuadraticForm.bijective_of_isUnit_normalizedDiscr_comp`: so a linear map between free modules
+  of the same finite rank along which `q` pulls back to a nondegenerate form is bijective.
 * `QuadraticForm.polarDiscr_baseChange`, `QuadraticForm.halfDiscr_baseChange`,
   `QuadraticForm.IsDiscrNondegenerate.baseChange`: compatibility with base change.
 * `QuadraticForm.isDiscrNondegenerate_iff`: nondegeneracy can be read in any basis;
   `QuadraticForm.isDiscrNondegenerate_iff_of_even` and
   `QuadraticForm.isDiscrNondegenerate_iff_of_odd` read it on `disc(q)` and `disc'(q)`.
+* `QuadraticForm.IsDiscrNondegenerate.free`, `QuadraticForm.IsDiscrNondegenerate.finite`: a module
+  carrying a nondegenerate form is free and finite.
+* `QuadraticMap.Equivalent.isDiscrNondegenerate_iff`: nondegeneracy is invariant under isometry.
 * `QuadraticForm.IsDiscrNondegenerate.det_sq_eq_one`: an isometry of a nondegenerate form has
   determinant squaring to one, with no assumption on `2`.
 * `QuadraticForm.halfDiscr_sq`, `QuadraticForm.halfDiscr_proj_add_proj`: `x²` has `disc' = 1` and
@@ -88,6 +97,15 @@ noncomputable def polarDiscr (q : QuadraticForm R M) (b : Basis ι R M) : R :=
 theorem polarDiscr_def (q : QuadraticForm R M) (b : Basis ι R M) :
     polarDiscr q b = (BilinForm.toMatrix b (polarBilin q)).det :=
   (rfl)
+
+/-- In rank two, `disc(q) = 4 a c - b²` for `q = a x² + b x y + c y²`; it is the negative of the
+classical discriminant `discrim a b c = b² - 4 a c`. -/
+theorem polarDiscr_fin_two (q : QuadraticForm R M) (b : Basis (Fin 2) R M) :
+    polarDiscr q b = -discrim (q (b 0)) (QuadraticMap.polar q (b 0) (b 1)) (q (b 1)) := by
+  simp only [polarDiscr_def, det_fin_two, BilinForm.toMatrix_apply,
+    QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self,
+    QuadraticMap.polar_comm q (b 1) (b 0), discrim]
+  ring
 
 /-- The half-discriminant `disc'(q)` of a quadratic form in the basis `b`: `Matrix.halfDet A` for
 the Gram matrix `A` of any bilinear form `B` with `B(x, x) = q(x)`
@@ -233,6 +251,16 @@ theorem normalizedDiscr_comp {N : Type*} [AddCommGroup N] [Module R N] (q : Quad
   · rw [normalizedDiscr_of_even hι, normalizedDiscr_of_even hι, polarDiscr_comp q b b']
   · rw [normalizedDiscr_of_odd hι, normalizedDiscr_of_odd hι, halfDiscr_comp q b b']
 
+/-- **A linear map pulling `q` back to a nondegenerate form is bijective.** If `N` and `M` have
+bases indexed by the same finite type and the normalized discriminant of `q ∘ f` is a unit, then
+`f : N → M` is bijective. Nothing is assumed of `2`. -/
+theorem bijective_of_isUnit_normalizedDiscr_comp {N : Type*} [AddCommGroup N] [Module R N]
+    (q : QuadraticForm R M) (b : Basis ι R N) (b' : Basis ι R M) (f : N →ₗ[R] M)
+    (h : IsUnit (normalizedDiscr (q.comp f) b)) : Function.Bijective f := by
+  rw [normalizedDiscr_comp q b b' f] at h
+  exact (LinearMap.isUnit_det_toMatrix_iff_bijective b b' f).mp
+    ((isUnit_pow_iff two_ne_zero).mp (isUnit_of_mul_isUnit_left h))
+
 /-- Changing the basis multiplies `normalizedDiscr` by the square of a unit. -/
 theorem normalizedDiscr_basis_change (q : QuadraticForm R M) (b b' : Basis ι R M) :
     normalizedDiscr q b' = b.det b' ^ 2 * normalizedDiscr q b := by
@@ -263,6 +291,20 @@ rank `0` every form is nondegenerate. -/
 def IsDiscrNondegenerate (q : QuadraticForm R M) : Prop :=
   ∃ (n : ℕ) (b : Basis (Fin n) R M), IsUnit (normalizedDiscr q b)
 
+/-- A module carrying a nondegenerate quadratic form is free, as nondegeneracy is read in a
+basis. -/
+theorem IsDiscrNondegenerate.free {q : QuadraticForm R M} (hq : IsDiscrNondegenerate q) :
+    Module.Free R M :=
+  let ⟨_, b, _⟩ := hq
+  .of_basis b
+
+/-- A module carrying a nondegenerate quadratic form is finite, as nondegeneracy is read in a
+finite basis. -/
+theorem IsDiscrNondegenerate.finite {q : QuadraticForm R M} (hq : IsDiscrNondegenerate q) :
+    Module.Finite R M :=
+  let ⟨_, b, _⟩ := hq
+  .of_basis b
+
 /-- Nondegeneracy can be read in any basis. -/
 theorem isDiscrNondegenerate_iff {q : QuadraticForm R M} (b : Basis ι R M) :
     IsDiscrNondegenerate q ↔ IsUnit (normalizedDiscr q b) := by
@@ -283,6 +325,26 @@ theorem isDiscrNondegenerate_iff_of_even {q : QuadraticForm R M} (b : Basis ι R
 theorem isDiscrNondegenerate_iff_of_odd {q : QuadraticForm R M} (b : Basis ι R M)
     (hι : Odd (Fintype.card ι)) : IsDiscrNondegenerate q ↔ IsUnit (halfDiscr q b) := by
   rw [isDiscrNondegenerate_iff b, normalizedDiscr_of_odd hι]
+
+/-- Nondegeneracy is transported along an isometry. -/
+theorem IsDiscrNondegenerate.of_equivalent {N : Type*} [AddCommGroup N] [Module R N]
+    {q : QuadraticForm R M} {q' : QuadraticForm R N} (hq : IsDiscrNondegenerate q)
+    (h : q.Equivalent q') : IsDiscrNondegenerate q' := by
+  obtain ⟨n, b, hb⟩ := hq
+  obtain ⟨e⟩ := h
+  refine ⟨n, b.map e.toLinearEquiv, ?_⟩
+  have hc : q'.comp (e.toLinearEquiv : M →ₗ[R] N) = q := QuadraticMap.ext e.map_app
+  have hm : LinearMap.toMatrix b (b.map e.toLinearEquiv) (e.toLinearEquiv : M →ₗ[R] N) = 1 := by
+    ext i j
+    simp [LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
+  rwa [← hc, normalizedDiscr_comp q' b (b.map e.toLinearEquiv), hm, det_one, one_pow,
+    one_mul] at hb
+
+/-- Isometric forms are nondegenerate together. -/
+theorem _root_.QuadraticMap.Equivalent.isDiscrNondegenerate_iff {N : Type*} [AddCommGroup N]
+    [Module R N] {q : QuadraticForm R M} {q' : QuadraticForm R N} (h : q.Equivalent q') :
+    IsDiscrNondegenerate q ↔ IsDiscrNondegenerate q' :=
+  ⟨fun hq ↦ hq.of_equivalent h, fun hq ↦ hq.of_equivalent h.symm⟩
 
 /-- Nondegeneracy is preserved by base change: if `q` is nondegenerate and `B` is a bilinear form
 with `B(x, x) = q(x)`, the form `x ↦ B_A(x, x)` on `A ⊗ M` is nondegenerate. -/

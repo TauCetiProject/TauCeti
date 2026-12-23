@@ -114,8 +114,7 @@ noncomputable def standardTameCoverIntegralClosureAlgEquiv (hf : f ∈ maximalId
     exact hf_nu <| isUnit_iff_exists_inv.mpr ⟨c,
       mul_left_cancel₀ (nonZeroDivisors.ne_zero hf₀) (by rw [mul_one, ← mul_assoc, ← sq, ← hc])⟩
   have heis : (X ^ n - Polynomial.C f).IsEisensteinAt (Ideal.span {f}) :=
-    isEisensteinAt_X_pow_sub_C (Ideal.mem_span_singleton_self f) hf_notMem_sq
-      (Nat.pos_of_ne_zero hn)
+    isEisensteinAt_X_pow_sub_C (Ideal.mem_span_singleton_self f) hf_notMem_sq n
   have hmin : X ^ n - Polynomial.C f = minpoly A γ :=
     (eq_of_monic_of_associated (minpoly.monic hγ_int) (monic_X_pow_sub_C f hn)
       (heis.associated_minpoly (by rw [(monic_X_pow_sub_C f hn).leadingCoeff]; exact isUnit_one)
