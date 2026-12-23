@@ -14,9 +14,10 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 # Skew-Hamiltonian matrices have square characteristic polynomial
 
 Let `Ω` be a skew-symmetric matrix with zero diagonal and unit determinant over a commutative ring
-`R` without zero divisors (for instance a field, or `ℤ_ℓ`), and let `A` be a matrix such that `Aᵀ * Ω` is again skew-symmetric with zero diagonal (a *skew-Hamiltonian*
-matrix, in the language of numerical linear algebra). Then the characteristic polynomial of `A`
-is the square of a monic polynomial.
+`R` without zero divisors (for instance a field, or `ℤ_ℓ`), and let `A` be a matrix such that
+`Aᵀ * Ω` is again skew-symmetric with zero diagonal (a *skew-Hamiltonian* matrix, in the language
+of numerical linear algebra). Then the characteristic polynomial of `A` is the square of a monic
+polynomial.
 
 The matrix `(X - A)ᵀ Ω = X Ω - Aᵀ Ω` over `R[X]` is skew-symmetric with zero diagonal, and its
 determinant is `charpoly A · det Ω`. The determinant of a skew-symmetric matrix with zero diagonal
