@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -19,14 +20,12 @@ Let `m ≤ m0` be a sub-σ-algebra. If `μ` is σ-finite on `m`, there is an eve
 (`MeasureTheory.Measure.sigmaFinite_trim_withDensity`). A function with finite Lebesgue integral has
 arbitrarily small integral off some `m`-measurable set of finite measure
 (`MeasureTheory.exists_setLIntegral_compl_lt_of_sigmaFinite_trim`), the `m`-measurable form of
-Mathlib's `exists_setLIntegral_compl_lt`. Comparing two measures on the sets of `m` compares their
-integrals of every `m`-measurable function
-(`MeasureTheory.lintegral_le_lintegral_of_forall_measure_le`), and comparing two densities on the
-sets of `m` compares their integrals against every `m`-measurable multiplier
+Mathlib's `exists_setLIntegral_compl_lt`. Comparing two densities with values in `[0, ∞]` on the
+sets of `m` compares their integrals against every `m`-measurable multiplier with values in `[0, ∞]`
 (`MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le`), with no σ-finiteness of
 `μ` on `m`. Likewise, if a measure `ν` on a product `T × α` is compared with the masses `∫_A g dμ`
 on the rectangles `S ×ˢ A` with `A` in `m`, for a fixed `S`, then the comparison holds with an
-`m`-measurable weight
+`m`-measurable weight with values in `[0, ∞]`
 (`MeasureTheory.setLIntegral_mul_le_setLIntegral_prod_of_forall_setLIntegral_le`,
 `MeasureTheory.setLIntegral_mul_eq_setLIntegral_prod_of_forall_setLIntegral_eq`). If `X` is an
 `m`-measurable density of `μ` with respect to `ν` on `m`, lower integrals of `m`-measurable
@@ -79,16 +78,6 @@ theorem exists_setLIntegral_compl_lt_of_sigmaFinite_trim (hm : m ≤ m0) {μ : M
   refine ⟨S n, hS n, ?_, by rwa [withDensity_apply _ (hm _ (hS n)).compl] at hn⟩
   rw [← trim_measurableSet_eq hm (hS n)]
   exact measure_spanningSets_lt_top _ n
-
-/-- If `μ s ≤ ν s` for every set `s` of a sub-σ-algebra `m`, then the integral against `μ` of an
-`m`-measurable function is at most its integral against `ν`. -/
-theorem lintegral_le_lintegral_of_forall_measure_le (hm : m ≤ m0) {μ ν : Measure α}
-    (hμν : ∀ s, MeasurableSet[m] s → μ s ≤ ν s) {f : α → ℝ≥0∞} (hf : Measurable[m] f) :
-    ∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν := by
-  rw [← lintegral_trim hm hf, ← lintegral_trim hm hf]
-  refine lintegral_mono' (Measure.le_iff.2 fun s hs ↦ ?_) le_rfl
-  rw [trim_measurableSet_eq hm hs, trim_measurableSet_eq hm hs]
-  exact hμν s hs
 
 /-- If the integral of `f` is at most that of `g` over every `m`-measurable set, the same
 holds after multiplying both by an `m`-measurable weight. Neither σ-finiteness of `μ` on `m`

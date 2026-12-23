@@ -21,9 +21,9 @@ import TauCeti.Probability.Process.SimpleProcess.NormalForm
 # The Itô isometry for simple processes
 
 Let `M` be a martingale, let `t` be a time such that the increment `M t - M ⊥` is square integrable,
-and let `ν` be a measure on `ι × Ω` which gives every predictable rectangle `(u, v] × A`, `v ≤ t`,
-`A ∈ 𝓕 u`, the mass `E[1_A ‖M v - M u‖²]`. If `M` is Hilbert-valued and square integrable at time
-`t`, this mass is `E[1_A (‖M v‖² - ‖M u‖²)]`, by
+and let `ν` be a measure on `ι × Ω` which gives every predictable rectangle `(u, v] × A`,
+`u ≤ v ≤ t`, `A ∈ 𝓕 u`, the mass `E[1_A ‖M v - M u‖²]`. If `M` is Hilbert-valued and square
+integrable at time `t`, this mass is `E[1_A (‖M v‖² - ‖M u‖²)]`, by
 `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq`. So `ν` can be the Doléans measure
 `ν ((u, v] × A) = E[1_A (Q v - Q u)]` of any increasing process `Q` such that `‖M‖² - Q` is a
 martingale, in particular of the predictable quadratic variation `Q = ⟨M⟩`. For a simple process `V`
@@ -32,10 +32,12 @@ and a continuous bilinear map `B` with values in a Hilbert space,
 `E‖(V ●[B] M) t‖² ≤ ‖B‖² ∫_{(⊥, t] × Ω} ‖V‖² dν`,
 
 with equality if `‖B e x‖ = ‖e‖ ‖x‖` for all `e` and `x`. So the elementary integral at time `t` is
-bounded for the `L²(ν)` norm of the integrand, which is what extends it to all square-integrable
-predictable integrands. In the case of equality it is isometric for the `L²` norm of the restriction
-of `ν` to `(⊥, t] × Ω`, but not for the full `L²(ν)` norm: the integral at time `t` ignores the
-integrand after `t` and at time `⊥`.
+bounded for the `L²(ν)` norm of the integrand. To extend it by continuity to all square-integrable
+predictable integrands one also needs the simple processes to be dense among them, which
+`TauCeti.SimpleProcess.denseRange_toL2Predictable` proves if `ν` is finite and `ι` has a countable
+cofinal sequence and an order-closed topology. In the case of equality the elementary integral is
+isometric for the `L²` norm of the restriction of `ν` to `(⊥, t] × Ω`, but not for the full `L²(ν)`
+norm: the integral at time `t` ignores the integrand after `t` and at time `⊥`.
 
 Both statements hold over each interval `(s, t]` such that `M t - M s` is square integrable, and
 each event known at time `s`. In the case of equality this says that `‖V‖² dν` plays for the
@@ -60,7 +62,7 @@ intervals, as a sum over the intervals of `V`.
 * `TauCeti.SimpleProcess.eLpNorm_integral_apply_le`: `‖(V ●[B] M) t‖_2 ≤ ‖B‖ ‖V‖_{L²(ν)}`, for the
   full `L²(ν)` norm.
 * `TauCeti.SimpleProcess.integral_apply_ae_eq_of_ae_eq`: simple processes that are equal `ν`-almost
-  everywhere have almost surely equal elementary integrals.
+  everywhere on `(⊥, t] × Ω` have almost surely equal elementary integrals at time `t`.
 
 ## References
 
@@ -77,7 +79,7 @@ namespace TauCeti.SimpleProcess
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   {P : Measure Ω} {𝓕 : Filtration ι mΩ}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [TopologicalSpace ι] [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+  [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
   {ν : Measure (ι × Ω)} {M : ι → Ω → F}
   [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace F] [CompleteSpace G]
   [SigmaFiniteFiltration P 𝓕] {B : E →L[ℝ] F →L[ℝ] G} {s t : ι} {A : Set Ω}
@@ -114,7 +116,7 @@ private theorem setLIntegral_eNorm_integral_sub_sq_rel (V : SimpleProcess E 𝓕
       V.memLp_integral_apply_sub (ham.trans hmb) fun u hau hub ↦
         hM.memLp_sub_of_le ha hau (hub.trans hb) one_le_two ht
     have hA' := 𝓕.mono ham A hA
-    rw [(V.martingale_integral hM).setLIntegral_eNorm_sub_sq_eq_add ham hmb hNb hA,
+    rw [(V.martingale_integral hM).setLIntegral_eNorm_sub_sq_eq_add ham hmb hNb hA',
       ← Ioc_union_Ioc_eq_Ioc ham hmb, union_prod, lintegral_union
         (measurableSet_Ioc.prod (𝓕.le a A hA))
         ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _), mul_add]
@@ -201,9 +203,9 @@ theorem lintegral_eNorm_integral_sq_eq (V : SimpleProcess E 𝓕) (hM : Martinga
     bot_le ht .univ
 
 /-- Let `M` be a martingale such that `M t - M ⊥` is square integrable, and let `ν` dominate the
-masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A` with `v ≤ t`. Then the
-elementary integral at time `t` is bounded from the `L²(ν)` seminorm to the `L²` seminorm, with
-constant `‖B‖`. -/
+masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A` with
+`u ≤ v ≤ t` and `A ∈ 𝓕 u`. Then the elementary integral at time `t` is bounded from the `L²(ν)`
+seminorm to the `L²` seminorm, with constant `‖B‖`. -/
 theorem eLpNorm_integral_apply_le (V : SimpleProcess E 𝓕) (hM : Martingale M 𝓕 P)
     (hν : ∀ u v, u ≤ v → v ≤ t → ∀ A, MeasurableSet[𝓕 u] A →
       ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A)) (ht : MemLp (M t - M ⊥) 2 P) :
@@ -218,21 +220,24 @@ theorem eLpNorm_integral_apply_le (V : SimpleProcess E 𝓕) (hM : Martingale M 
     (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
 
 /-- Let `M` be a martingale such that `M t - M ⊥` is square integrable, and let `ν` dominate the
-masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A` with `v ≤ t`. Then two
-simple processes that are equal `ν`-almost everywhere have almost surely equal elementary integrals
-at time `t`. -/
+masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A` with
+`u ≤ v ≤ t` and `A ∈ 𝓕 u`. Then two simple processes that are equal `ν`-almost everywhere on
+`(⊥, t] × Ω` have almost surely equal elementary integrals at time `t`. -/
 theorem integral_apply_ae_eq_of_ae_eq (V : SimpleProcess E 𝓕) {W : SimpleProcess E 𝓕}
     (hM : Martingale M 𝓕 P)
     (hν : ∀ u v, u ≤ v → v ≤ t → ∀ A, MeasurableSet[𝓕 u] A →
       ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A)) (ht : MemLp (M t - M ⊥) 2 P)
-    (hVW : uncurry ⇑V =ᵐ[ν] uncurry ⇑W) : (V ●[B] M) t =ᵐ[P] (W ●[B] M) t := by
-  have h0 : uncurry ⇑(V - W) =ᵐ[ν] 0 := by
-    filter_upwards [hVW] with q hq
-    simpa [uncurry, sub_eq_zero] using hq
-  have h := (V - W).eLpNorm_integral_apply_le (B := B) hM hν ht
+    (hVW : uncurry ⇑V =ᵐ[ν.restrict (Ioc ⊥ t ×ˢ univ)] uncurry ⇑W) :
+    (V ●[B] M) t =ᵐ[P] (W ●[B] M) t := by
+  have h0 : uncurry ⇑(V - W) =ᵐ[ν.restrict (Ioc ⊥ t ×ˢ univ)] 0 := by
+    rw [coe_sub]
+    exact hVW.sub_eq
+  -- The restriction of `ν` to `(⊥, t] × Ω` still dominates the masses of the rectangles.
+  have h := (V - W).eLpNorm_integral_apply_le (B := B) (ν := ν.restrict (Ioc ⊥ t ×ˢ univ)) hM
+    (fun u v huv hvt A hA ↦ (hν u v huv hvt A hA).trans_eq (Measure.restrict_eq_self ν
+      (prod_mono (Ioc_subset_Ioc bot_le hvt) (subset_univ A))).symm) ht
   rw [eLpNorm_congr_ae h0, eLpNorm_zero, mul_zero, nonpos_iff_eq_zero,
     eLpNorm_eq_zero_iff two_ne_zero, integral_sub_left] at h
-  filter_upwards [h] with ω hω
-  simpa [sub_eq_zero] using hω
+  exact Filter.eventuallyEq_iff_sub.2 h
 
 end TauCeti.SimpleProcess
