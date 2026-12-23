@@ -92,8 +92,8 @@ theorem tendsto_iff_tendstoLocallyUniformly (hy : Continuous y) :
 
 /-- At a continuous path, J1 continuity of a map amounts to sequential continuity for locally
 uniform convergence. -/
-theorem continuousAt_iff_forall_tendstoLocallyUniformly {F : Type*} [TopologicalSpace F]
-    {f : Cadlag E → F} (hy : Continuous y) :
+theorem _root_.Continuous.cadlag_continuousAt_iff_forall_tendstoLocallyUniformly
+    {F : Type*} [TopologicalSpace F] {f : Cadlag E → F} (hy : Continuous y) :
     ContinuousAt f y ↔ ∀ u : ℕ → Cadlag E, TendstoLocallyUniformly (fun n ↦ ⇑(u n)) y atTop →
       Tendsto (fun n ↦ f (u n)) atTop (𝓝 (f y)) := by
   simp only [← tendsto_iff_tendstoLocallyUniformly hy]

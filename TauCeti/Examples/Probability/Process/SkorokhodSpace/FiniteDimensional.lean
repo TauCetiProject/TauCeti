@@ -15,6 +15,7 @@ import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Checks: fixed jump times and finite-dimensional laws of càdlàg paths
@@ -58,7 +59,7 @@ theorem continuousAt_unitStep {a t : ℝ≥0} (h : t ≠ a) : ContinuousAt (unit
 /-- For `a > 0`, the jump of `1_{[a, ∞)}` at `a` has size `1`. -/
 theorem jumpSize_unitStep_self {a : ℝ≥0} (ha : 0 < a) : (unitStep a).jumpSize a = 1 := by
   have : (𝓝[<] a).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ha⟩
-  simp [jumpSize_eq_dist, funext (unitStep_apply a), leftLim_ite_le]
+  simp [jumpSize_eq_dist, funext (unitStep_apply a)]
 
 /-- For `a > 0`, the path `1_{[a, ∞)}` is discontinuous at `a`. -/
 theorem not_continuousAt_unitStep {a : ℝ≥0} (ha : 0 < a) : ¬ContinuousAt (unitStep a) a :=

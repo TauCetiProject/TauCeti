@@ -53,7 +53,7 @@ example : (unitStep 1).jumpFunctional = Real.exp (-1) := by
 -- These do not tend to `0` in law, because the limit `1_{[1, ∞)}` is not continuous.
 example : ¬TendstoInDistribution (fun (_ : ℕ) (_ : Unit) ↦ (unitStep 1).jumpFunctional) atTop
     (fun _ ↦ (0 : ℝ)) (fun _ ↦ Measure.dirac ()) (Measure.dirac ()) := by
-  rw [← ae_continuous_iff_tendstoInDistribution_jumpFunctional
+  rw [← TendstoInDistribution.ae_continuous_iff_tendstoInDistribution_jumpFunctional
     (Z := fun _ : Unit ↦ unitStep 1) .const_const]
   simpa using fun h : Continuous (unitStep 1) ↦ not_continuousAt_unitStep one_pos h.continuousAt
 

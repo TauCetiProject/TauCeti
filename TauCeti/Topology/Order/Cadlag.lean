@@ -13,8 +13,7 @@ import TauCeti.Topology.Order.LeftRightLim
 # Path properties of càdlàg and monotone functions
 
 A step function taking its right-hand value at its jump time is càdlàg
-(`TauCeti.isCadlag_ite_le`), with left limit there the value before the jump
-(`TauCeti.leftLim_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
+(`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
 càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with any continuous monotone
 map (`IsCadlag.comp_monotone`) and, for preorders, with a continuous strictly increasing one
 (`IsCadlag.comp_strictMono`). Two càdlàg functions on a canonically ordered
@@ -102,14 +101,6 @@ theorem isCadlag_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
     · refine ⟨y, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [self_mem_nhdsWithin] with s hs
       simp [not_le.mpr (hs.trans_le (le_of_not_gt hat))]
-
-/-- The left limit of a single step at its jump time is the value before the step. -/
-theorem leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-    [TopologicalSpace E] [T2Space E] (a : ι) [(𝓝[<] a).NeBot] (x y : E) :
-    leftLim (fun t ↦ if a ≤ t then x else y) a = y := by
-  refine leftLim_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
-  filter_upwards [self_mem_nhdsWithin] with s hs
-  exact (ite_eq_right (not_le.2 hs)).symm
 
 /-- A function into a discrete space is right-continuous exactly when, at each point, it
 eventually takes its value there on the right. -/

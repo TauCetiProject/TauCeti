@@ -35,8 +35,9 @@ evaluation, even if it is not J1-continuous elsewhere.
   interval.
 * `TauCeti.Cadlag.jumpFunctional_eq_zero_iff`: it vanishes exactly at the continuous paths.
 * `TauCeti.Cadlag.continuous_jumpFunctional`: it is J1-continuous.
-* `TauCeti.Cadlag.ae_continuous_iff_tendstoInDistribution_jumpFunctional`: a limit in law has
-  almost surely continuous paths exactly when the jump functionals tend to `0` in law.
+* `MeasureTheory.TendstoInDistribution.ae_continuous_iff_tendstoInDistribution_jumpFunctional`: a
+  limit in law has almost surely continuous paths exactly when the jump functionals tend to `0` in
+  law.
 * `MeasureTheory.TendstoInDistribution.cadlag_comp_of_ae_continuous`: the mapping theorem for
   functionals continuous for locally uniform convergence at the continuous paths.
 
@@ -176,7 +177,11 @@ theorem continuous_jumpFunctional : Continuous (jumpFunctional : Cadlag E → �
 
 end JumpFunctional
 
-section ContinuousLimits
+end TauCeti.Cadlag
+
+namespace MeasureTheory.TendstoInDistribution
+
+open TauCeti TauCeti.Cadlag
 
 variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)}
   {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*}
@@ -185,8 +190,8 @@ variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} {m : ∀ i, Measurable
 /-- **Continuous limits in law** (Ethier–Kurtz, Theorem 10.2(a)). If random càdlàg paths `X i`
 converge in distribution to `Z` along a nontrivial filter, then `Z` has almost surely continuous
 paths exactly when the jump functionals of the `X i` tend to `0` in distribution. -/
-theorem ae_continuous_iff_tendstoInDistribution_jumpFunctional {E : Type*} [PseudoMetricSpace E]
-    [l.NeBot] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
+theorem ae_continuous_iff_tendstoInDistribution_jumpFunctional
+    {E : Type*} [PseudoMetricSpace E] [l.NeBot] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
     (h : TendstoInDistribution X l Z μ μ') :
     (∀ᵐ ω ∂μ', Continuous (Z ω)) ↔
       TendstoInDistribution (fun i ω ↦ (X i ω).jumpFunctional) l (fun _ ↦ (0 : ℝ)) μ μ' := by
@@ -206,7 +211,7 @@ almost surely continuous paths, and let `f` be a map, almost everywhere measurab
 every `X i`, such that `f (u n) → f x` whenever the paths `u n` converge locally uniformly to a
 continuous path `x`. Then `f ∘ X i` converges in distribution to `f ∘ Z`. The map need not be
 J1-continuous at paths with jumps. -/
-theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_comp_of_ae_continuous
+theorem cadlag_comp_of_ae_continuous
     [l.IsCountablyGenerated] {E F : Type*} [PseudoEMetricSpace E] [TopologicalSpace F]
     [MeasurableSpace F] [BorelSpace F] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
     {f : Cadlag E → F} (h : TendstoInDistribution X l Z μ μ') (hZ : ∀ᵐ ω ∂μ', Continuous (Z ω))
@@ -219,8 +224,6 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_comp_of_ae_continuous
   have hae : ∀ᵐ x : Cadlag E ∂μ'.map Z, Continuous x :=
     (ae_map_iff h.aemeasurable_limit isClosed_setOf_continuous.measurableSet).2 hZ
   filter_upwards [hae] with x hx
-  exact (continuousAt_iff_forall_tendstoLocallyUniformly hx).2 fun u ↦ hf u x hx
+  exact hx.cadlag_continuousAt_iff_forall_tendstoLocallyUniformly.2 fun u ↦ hf u x hx
 
-end ContinuousLimits
-
-end TauCeti.Cadlag
+end MeasureTheory.TendstoInDistribution
