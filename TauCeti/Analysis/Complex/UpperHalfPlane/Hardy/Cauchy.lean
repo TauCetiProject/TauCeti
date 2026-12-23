@@ -35,6 +35,8 @@ with boundary function `F*`, and hence the point bound `|F(z)|² ≤ ‖F‖² /
 
 ## Main results
 
+* `TauCeti.memUpperHalfPlaneHardy_two_inv_sub`: the Cauchy kernel `z ↦ 1 / (z - w)` is in `H²(ℂ₊)`
+  for `w` in the lower half-plane.
 * `TauCeti.norm_integral_div_ofReal_sub_le`: `|∫ f(x) / (x - w) dx| ≤ √(π / |Im w|) ‖f‖₂`.
 * `TauCeti.differentiableOn_integral_div_ofReal_sub`: the Cauchy integral of `f ∈ L²` is
   holomorphic off the real axis.
@@ -60,6 +62,28 @@ namespace TauCeti
 open _root_.UpperHalfPlane (upperHalfPlaneSet)
 
 variable {f : ℝ → ℂ} {F : ℂ → ℂ} {w z : ℂ}
+
+/-! ### The Cauchy kernel -/
+
+/-- **The Cauchy kernel is in `H²(ℂ₊)`**: for `w` in the lower half-plane, `z ↦ 1 / (z - w)` is
+square integrable on horizontal lines, uniformly in the height. -/
+theorem memUpperHalfPlaneHardy_two_inv_sub (hw : w.im < 0) :
+    MemUpperHalfPlaneHardy 2 fun z ↦ (z - w)⁻¹ := by
+  refine .of_eLpNorm_le (C := ENNReal.ofReal √(π / |w.im|)) (fun z (hz : 0 < z.im) ↦ ?_)
+    ENNReal.ofReal_lt_top fun y hy ↦ ?_
+  · have hzw : z - w ≠ 0 := sub_ne_zero.2 fun h ↦ (hw.trans hz).ne (congrArg im h).symm
+    exact ((differentiableAt_id.sub_const w).inv hzw).differentiableWithinAt
+  · have him : (w - y * I).im = w.im - y := by simp
+    have h := eLpNorm_inv_ofReal_sub (w := w - y * I) (by rw [him]; linarith)
+    simp_rw [sub_sub_eq_add_sub] at h
+    rw [h, him, abs_of_neg hw, abs_of_neg (by linarith)]
+    gcongr
+    · exact neg_pos.2 hw
+    · exact sub_le_self _ hy.le
+
+/-- The function `z ↦ 1 / (z + i)` is in `H²(ℂ₊)`. -/
+theorem memUpperHalfPlaneHardy_two_inv_add_I : MemUpperHalfPlaneHardy 2 fun z ↦ (z + I)⁻¹ := by
+  simpa using memUpperHalfPlaneHardy_two_inv_sub (w := -I) (by simp)
 
 /-! ### Cauchy integrals of square-integrable functions -/
 
