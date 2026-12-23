@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.PrimeDens
 A finite place `w` of a CM field `E` with `conj w ≠ w` is a split place. There are infinitely many
 (`TauCeti.NumberField.IsCMField.infinite_setOf_conjPlace_ne`), so some lie outside any given finite
 set. In fact the split places of prime norm outside a finite set have Dirichlet density one
-(`TauCeti.NumberField.IsCMField.hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem`).
+(`Set.Finite.hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem`).
 
 When `K ⊆ E` is an extension of CM fields with `K` imaginary quadratic (`[K : ℚ] = 2`), every prime
 of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`
@@ -59,7 +59,7 @@ theorem infinite_setOf_conjPlace_ne :
 variable {E} in
 /-- **The split places of prime norm outside a finite set have Dirichlet density one** in a CM
 field. -/
-theorem hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem
+theorem _root_.Set.Finite.hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem
     {F : Set (HeightOneSpectrum (𝓞 E))} (hF : F.Finite) :
     NumberField.Set.HasDirichletDensity {w : HeightOneSpectrum (𝓞 E) |
       (Ideal.absNorm w.asIdeal).Prime ∧ w.conjPlace ≠ w ∧ w ∉ F} 1 := by

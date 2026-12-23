@@ -47,9 +47,9 @@ representations by their Frobenius characteristic polynomials.
   lifts at some maximal ideal above `v` restrict to `g|_E`.
 * `TauCeti.GaloisRep.hasDirichletDensity_setOf_forall_isArithFrobAtIntegralPrime`: those places
   of a set `Pl` of density one have Dirichlet density `#C / #Gal(E/F)`.
-* `NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIntegralPrime_mem`: every open
-  set containing some `g` contains all Frobenius lifts at some maximal ideal above a place of such
-  a set.
+* `NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIntegralPrime_mem`: every
+  neighbourhood of any `g ∈ G_F` contains all Frobenius lifts at some maximal ideal above a place of
+  such a set.
 * `TauCeti.GaloisRep.dense_frobeniusSet`: the Frobenius set of a set of places of Dirichlet
   density one is dense in `G_F`.
 
@@ -65,7 +65,7 @@ public section
 
 noncomputable section
 
-open NumberField IsDedekindDomain Pointwise
+open NumberField IsDedekindDomain Pointwise Topology
 
 namespace TauCeti.GaloisRep
 
@@ -171,23 +171,22 @@ theorem hasDirichletDensity_setOf_forall_isArithFrobAtIntegralPrime
     hPl
 
 /-- **Chebotarev for one fibre.** For a set `Pl` of finite places of `F` of Dirichlet density one
-and an open set `W ⊆ G_F` containing `g`, some place `v ∈ Pl` has a maximal ideal `Q` of `O` above
-it at which every arithmetic Frobenius lift lies in `W`. The set `W` contains a coset `g G_E` of the
+and a neighbourhood `W` of `g ∈ G_F`, some place `v ∈ Pl` has a maximal ideal `Q` of `O` above it at
+which every arithmetic Frobenius lift lies in `W`. The set `W` contains a coset `g G_E` of the
 fixing subgroup of a finite Galois subextension `E`, and by Chebotarev the places of `Pl` with a
 maximal ideal above them whose Frobenius lifts all restrict to `g|_E` have positive density. -/
 theorem _root_.NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIntegralPrime_mem
     (hPl : NumberField.Set.HasDirichletDensity Pl 1) {W : Set (Field.absoluteGaloisGroup F)}
-    (hW : IsOpen W) {g : Field.absoluteGaloisGroup F} (hgW : g ∈ W) :
+    {g : Field.absoluteGaloisGroup F} (hW : W ∈ 𝓝 g) :
     ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
       Q.under (𝓞 F) = v.asIdeal ∧
       ∀ σ : Field.absoluteGaloisGroup F, IsArithFrobAtIntegralPrime σ Q → σ ∈ W := by
   -- `g G_E ⊆ W` for a finite normal subextension `E`
-  have h1 : (1 : Field.absoluteGaloisGroup F) ∈
-      (fun x : Field.absoluteGaloisGroup F ↦ g * x) ⁻¹' W := by
-    rwa [Set.mem_preimage, mul_one]
+  have h1 : (fun x : Field.absoluteGaloisGroup F ↦ g * x) ⁻¹' W ∈
+      𝓝 (1 : Field.absoluteGaloisGroup F) :=
+    (continuous_const_mul g).continuousAt.preimage_mem_nhds (by rwa [mul_one])
   obtain ⟨E, _, _, hEW⟩ := (krullTopology_mem_nhds_one_iff_of_normal F (AlgebraicClosure F)
-    ((fun x : Field.absoluteGaloisGroup F ↦ g * x) ⁻¹' W)).1
-      ((hW.preimage (continuous_const_mul g)).mem_nhds h1)
+    ((fun x : Field.absoluteGaloisGroup F ↦ g * x) ⁻¹' W)).1 h1
   have : NumberField E := NumberField.of_module_finite F E
   -- some place of `Pl` has a maximal ideal above it whose Frobenius lifts lie in `g G_E`
   have hpos : (Nat.card (ConjClasses.mk (AlgEquiv.restrictNormalHom E g)).carrier : ℝ) /
@@ -212,7 +211,8 @@ there is such a lift. -/
 theorem dense_frobeniusSet (hPl : NumberField.Set.HasDirichletDensity Pl 1) :
     Dense (frobeniusSet Pl) := by
   refine dense_iff_inter_open.2 fun W hW ⟨g, hgW⟩ ↦ ?_
-  obtain ⟨v, hv, Q, hQ, hQv, h⟩ := hPl.exists_forall_isArithFrobAtIntegralPrime_mem hW hgW
+  obtain ⟨v, hv, Q, hQ, hQv, h⟩ :=
+    hPl.exists_forall_isArithFrobAtIntegralPrime_mem (hW.mem_nhds hgW)
   have := hQ.isPrime
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
   obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q

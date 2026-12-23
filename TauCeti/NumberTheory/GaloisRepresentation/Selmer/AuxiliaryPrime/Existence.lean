@@ -259,11 +259,11 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
         (fun w (hw : w ∈ R \ _) hwT ↦ hw.2 (hTR ⟨hwT, hw.1⟩))
         (fun w (hw : w ∈ R \ _) h ↦ hw.2 (Or.inr h)) hz hx ht
   -- Chebotarev: a split place `w` of prime norm off `T ∪ R ∪ conj R`
+  have hF := hTfin.union hR.union_preimage_conjPlace
   obtain ⟨w, ⟨habs, hwc, hwF⟩, Q, hQ, hQw, hO_frob⟩ :=
-    (NumberField.IsCMField.hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem
-      (hTfin.union hR.union_preimage_conjPlace)).exists_forall_isArithFrobAtIntegralPrime_mem
-      (L.fixingSubgroup_isOpen.inter isOpen_interior)
-      ⟨(L.mem_fixingSubgroup_iff _).2 fun _ ht ↦ hzL ht, mem_interior_iff_mem_nhds.2 hW⟩
+    hF.hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem
+      |>.exists_forall_isArithFrobAtIntegralPrime_mem <| Filter.inter_mem
+        (L.fixingSubgroup_isOpen.mem_nhds ((L.mem_fixingSubgroup_iff _).2 fun _ ht ↦ hzL ht)) hW
   simp only [Set.mem_union, Set.mem_preimage, not_or] at hwF
   obtain ⟨hwT, hwR, hwcR⟩ := hwF
   have := hQ.isPrime
@@ -283,7 +283,7 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
   obtain ⟨φ, γ, χ, hφW, hχφ, hdata⟩ := exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime hT hwT
     hwc hk hσ (fun x hx ↦
       (IsAlgClosed.exists_pow_nat_eq _ (NeZero.pos q)).imp fun t ht ↦ ⟨ht, hσL hx ht⟩)
-    (W := W) fun τ hτ ↦ interior_subset (hO_frob τ hτ).2
+    (W := W) fun τ hτ ↦ (hO_frob τ hτ).2
   refine ⟨w, hwR, hwcR, by rwa [← Ideal.absNorm_eq_natCard], Q,
     inferInstance, φ, γ, χ, hφW, hχφ, fun T' hT' ↦ hdata T' (Set.union_subset
       (fun v hv ↦ hS₀T ((hT' hv).imp_left Or.inl))
