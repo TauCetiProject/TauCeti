@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Restrict
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Modularity.SwitchParameter.Open
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.MarkedSection
+import TauCeti.RingTheory.Localization.Away.Polynomial
 
 /-!
 # The marked twist family over the switch parameter open
@@ -103,38 +104,24 @@ theorem switchParameterOpenIsoSpec_hom_SpecMap :
     basicOpenIsoSpecAway_hom_SpecMap (R := .of R[X])]
   exact Scheme.isoOfEq_hom_ι _ (E.switchParameterOpen_def n)
 
-/-- Over a field `F` of characteristic other than `2`, the image of the coordinate under an
-`R`-algebra map is a switch parameter of `E⁄F`. -/
-theorem algHom_switchParameterCoord_mem {F : Type*} [Field F] [DecidableEq F] [NeZero (2 : F)]
-    [Algebra R F] (φ : E.switchParameterRing n →ₐ[R] F) :
-    φ (E.switchParameterCoord n) ∈ (E.baseChange F).switchParameterSet n := by
-  rw [mem_switchParameterSet_iff_eval_ne_zero, eval_baseChange_switchParameterPolynomial,
-    aeval_algHom_apply, aeval_switchParameterCoord]
-  exact ((IsLocalization.Away.algebraMap_isUnit _).map φ).ne_zero
-
 /-- **The points of the switch parameter open with values in a field are the switch
 parameters**: over a field `F` of characteristic other than `2`, an `R`-algebra map from the
 coordinate ring to `F` is determined by the image `t` of the coordinate, and `t` can be any switch
 parameter of `E⁄F`. -/
 noncomputable def switchParameterRingAlgHomEquiv (F : Type*) [Field F] [DecidableEq F]
     [NeZero (2 : F)] [Algebra R F] :
-    (E.switchParameterRing n →ₐ[R] F) ≃ (E.baseChange F).switchParameterSet n where
-  toFun φ := ⟨φ (E.switchParameterCoord n), E.algHom_switchParameterCoord_mem n φ⟩
-  invFun t := IsLocalization.Away.liftAlgHom (E.switchParameterPolynomial n)
-    (f := aeval (t : F)) <| by
-      have ht := mem_switchParameterSet_iff_eval_ne_zero.mp t.property
-      rwa [eval_baseChange_switchParameterPolynomial, ← isUnit_iff_ne_zero] at ht
-  left_inv φ := AlgHom.toRingHom_injective <|
-    IsLocalization.ringHom_ext (.powers (E.switchParameterPolynomial n)) <| RingHom.ext fun p ↦ by
-      simp [aeval_algHom_apply]
-  right_inv t := Subtype.ext <| by simp [switchParameterCoord]
+    (E.switchParameterRing n →ₐ[R] F) ≃ (E.baseChange F).switchParameterSet n :=
+  (IsLocalization.Away.polynomialAlgHomEquiv (E.switchParameterPolynomial n) _ F).trans <|
+    Equiv.subtypeEquivRight fun t ↦ by
+      rw [mem_switchParameterSet_iff_eval_ne_zero, eval_baseChange_switchParameterPolynomial,
+        isUnit_iff_ne_zero]
 
 /-- `switchParameterRingAlgHomEquiv` sends an `R`-algebra map to the image of the coordinate. -/
 @[simp]
 theorem coe_switchParameterRingAlgHomEquiv_apply (F : Type*) [Field F] [DecidableEq F]
     [NeZero (2 : F)] [Algebra R F] (φ : E.switchParameterRing n →ₐ[R] F) :
     (E.switchParameterRingAlgHomEquiv n F φ : F) = φ (E.switchParameterCoord n) :=
-  (rfl)
+  IsLocalization.Away.coe_polynomialAlgHomEquiv_apply φ
 
 /-- The `R`-algebra map that `switchParameterRingAlgHomEquiv` attaches to a switch parameter `t`
 sends the coordinate to `t`. -/

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 
 /-!
 # The marked section of a relative quadratic twist
@@ -148,24 +149,6 @@ private theorem twistVariableChange_smul (h : E.toAffine.Equation t y) :
   rw [twistVariableChange, quadraticTwistAt_def, ← E.evalEval_ψ₂_sq h, ← neg_sq,
     quadraticTwistOfVariableChange_smul_quadraticTwistOf_zero_neg_sq _ (by simp)]
 
-/-- The isomorphism `quadraticTwistAtIso` on projective models. -/
-private noncomputable def twistProjIso (h : E.toAffine.Equation t y) :
-    E.projModel ≅ (E.quadraticTwistAt t).projModel :=
-  eqToIso (congrArg projModel (twistVariableChange_smul h).symm) ≪≫
-    (E.quadraticTwistAt t).projModelVariableChangeIso (twistVariableChange h)
-
-private theorem twistProjIso_hom_projModelOver (h : E.toAffine.Equation t y) :
-    (twistProjIso h).hom ≫ (E.quadraticTwistAt t).projModelOver = E.projModelOver := by
-  rw [twistProjIso, Iso.trans_hom, eqToIso.hom, Category.assoc,
-    projModelVariableChangeIso_hom_projModelOver,
-    eqToHom_projModelOver (twistVariableChange_smul h).symm]
-
-private theorem projModelZero_twistProjIso_hom (h : E.toAffine.Equation t y) :
-    E.projModelZero ≫ (twistProjIso h).hom = (E.quadraticTwistAt t).projModelZero := by
-  rw [twistProjIso, Iso.trans_hom, eqToIso.hom, ← Category.assoc,
-    projModelZero_eqToHom (twistVariableChange_smul h).symm,
-    projModelZero_projModelVariableChangeIso_hom]
-
 variable [E.IsElliptic]
 
 /-- **The twist at `t` is isomorphic to `E` over a point of `E` of abscissa `t`**: a point `(t, y)`
@@ -175,33 +158,28 @@ sections (`zero_quadraticTwistAtIso_hom`) and carries `(t, y)` to the marked sec
 (`affineSection_left_quadraticTwistAtIso_hom`). -/
 noncomputable def quadraticTwistAtIso (h : E.toAffine.Equation t y) :
     E.toEllipticCurveGeom.carrier ≅ (E.quadraticTwistAt t).toEllipticCurveGeom.carrier :=
-  toEllipticCurveGeomIso E ≪≫ twistProjIso h ≪≫ (toEllipticCurveGeomIso _).symm
+  toEllipticCurveGeomVariableChangeIso (twistVariableChange_smul h)
 
 /-- `quadraticTwistAtIso` lies over `Spec A`. -/
 @[reassoc (attr := simp)]
 theorem quadraticTwistAtIso_hom_structureMap (h : E.toAffine.Equation t y) :
     (quadraticTwistAtIso h).hom ≫ (E.quadraticTwistAt t).toEllipticCurveGeom.structureMap =
-      E.toEllipticCurveGeom.structureMap := by
-  simp [quadraticTwistAtIso, twistProjIso_hom_projModelOver,
-    ← toEllipticCurveGeomIso_hom_projModelOver]
+      E.toEllipticCurveGeom.structureMap :=
+  toEllipticCurveGeomVariableChangeIso_hom_structureMap _
 
 /-- `quadraticTwistAtIso` preserves the zero sections. -/
 @[reassoc (attr := simp)]
 theorem zero_quadraticTwistAtIso_hom (h : E.toAffine.Equation t y) :
     E.toEllipticCurveGeom.zero ≫ (quadraticTwistAtIso h).hom =
-      (E.quadraticTwistAt t).toEllipticCurveGeom.zero := by
-  rw [quadraticTwistAtIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    reassoc_of% (zero_toEllipticCurveGeomIso_hom E),
-    reassoc_of% (projModelZero_twistProjIso_hom h), Iso.comp_inv_eq,
-    zero_toEllipticCurveGeomIso_hom]
+      (E.quadraticTwistAt t).toEllipticCurveGeom.zero :=
+  zero_toEllipticCurveGeomVariableChangeIso_hom _
 
 /-- `quadraticTwistAtIso` commutes with multiplication by every integer. -/
 @[reassoc]
 theorem mulBy_left_quadraticTwistAtIso_hom (h : E.toAffine.Equation t y) (m : ℤ) :
     (E.toEllipticCurveGeom.mulBy m).left ≫ (quadraticTwistAtIso h).hom =
       (quadraticTwistAtIso h).hom ≫ ((E.quadraticTwistAt t).toEllipticCurveGeom.mulBy m).left :=
-  EllipticCurveGeom.mulBy_left_comp_of_isPullback (f := 𝟙 _)
-    (IsPullback.of_horiz_isIso ⟨by simp⟩) (by simp) m
+  mulBy_left_toEllipticCurveGeomVariableChangeIso_hom _ m
 
 -- Not `@[simp]`: `simp` rewrites its left side with `affineSection_left` first.
 /-- `quadraticTwistAtIso` carries the point `(t, y)` of `E` to the marked section. -/
@@ -211,13 +189,9 @@ theorem affineSection_left_quadraticTwistAtIso_hom (h : E.toAffine.Equation t y)
       (E.quadraticTwistAtSection t).left := by
   have hψ : E.ψ₂.evalEval t y = 2 * y + E.a₁ * t + E.a₃ := by
     rw [ψ₂, Affine.evalEval_polynomialY]
-  have hC := twistVariableChange_smul h
-  rw [quadraticTwistAtSection_def, affineSection_left, affineSection_left, quadraticTwistAtIso,
-    twistProjIso]
-  simp only [Iso.trans_hom, Iso.symm_hom, eqToIso.hom, Category.assoc, Iso.inv_hom_id_assoc]
-  rw [projModelAffinePoint_eqToHom_assoc _ hC.symm,
-    projModelAffinePoint_projModelVariableChangeIso_hom_assoc, cancel_mono,
-    projModelAffinePoint_inj]
+  rw [quadraticTwistAtIso, affineSection_left_toEllipticCurveGeomVariableChangeIso_hom,
+    quadraticTwistAtSection_def]
+  refine congrArg Over.Hom.left (affineSection_inj _ |>.mpr ?_)
   simp only [twistVariableChange, quadraticTwistOfVariableChange_u,
     quadraticTwistOfVariableChange_r, quadraticTwistOfVariableChange_s,
     quadraticTwistOfVariableChange_t, IsUnit.unit_spec, ← E.evalEval_ψ₂_sq h, hψ]
