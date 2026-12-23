@@ -121,20 +121,6 @@ section Sequence
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
 
-/-- For independent identically distributed `X 0, X 1, …`, the normalized sum
-`(X 0 + ⋯ + X (n - 1) - b) / a` has the law of the normalized sum of `n` independent draws from the
-law of `X 0`, the coordinates of the product space `Fin n → ℝ`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.map_sum_range_sub_div_eq_map_pi (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) (a b : ℝ) :
-    P.map (fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b) / a) =
-      (Measure.pi fun _ : Fin n ↦ P.map (X 0)).map fun x ↦ (∑ i, x i - b) / a := by
-  have hpi : HasLaw (fun ω (i : Fin n) ↦ X i ω) (Measure.pi fun _ ↦ P.map (X 0)) P :=
-    (hindep.precomp Fin.val_injective).hasLaw_pi fun i ↦
-      ⟨(hident i).aemeasurable_fst, (hident i).map_eq⟩
-  simp_rw [Finset.sum_range]
-  rw [← hpi.map_eq, AEMeasurable.map_map_of_aemeasurable (by fun_prop) hpi.aemeasurable,
-    Function.comp_def]
-
 /-- **Convergence of normalized sums through characteristic functions.** For independent
 identically distributed `X 0, X 1, …` with sums `S n = X 0 + ⋯ + X (n - 1)`, the normalized sums
 `(S n - b n) / a n` converge in distribution to `ν` exactly when
@@ -150,7 +136,14 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_d
   have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
   rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
     Measure.map_id]
-  simp_rw [hindep.map_sum_range_sub_div_eq_map_pi hident, charFun_map_pi_sum_sub_div]
+  -- The normalized sum has the law of the normalized sum of `n` independent draws.
+  have hlaw (n : ℕ) : P.map (fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) =
+      (Measure.pi fun _ : Fin n ↦ P.map (X 0)).map fun x ↦ (∑ i, x i - b n) / a n := by
+    have h := congrArg (Measure.map fun s ↦ (s - b n) / a n)
+      (hindep.map_sum_range_eq_iidSumLaw hident n)
+    rwa [iidSumLaw_def, AEMeasurable.map_map_of_aemeasurable (by fun_prop) (by fun_prop),
+      Measure.map_map (by fun_prop) (by fun_prop)] at h
+  simp_rw [hlaw, charFun_map_pi_sum_sub_div]
 
 end Sequence
 

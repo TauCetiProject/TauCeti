@@ -130,8 +130,8 @@ probability measure. -/
 theorem _root_.MeasureTheory.Measure.norm_charFun_zero_eq_one_iff {E : Type*}
     [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] (μ : Measure E) :
     ‖charFun μ 0‖ = 1 ↔ IsProbabilityMeasure μ := by
-  rw [charFun_zero, norm_real, Real.norm_of_nonneg measureReal_nonneg, isProbabilityMeasure_iff,
-    measureReal_def, ENNReal.toReal_eq_one_iff]
+  rw [charFun_zero, norm_real, Real.norm_of_nonneg measureReal_nonneg,
+    isProbabilityMeasure_iff_real]
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}

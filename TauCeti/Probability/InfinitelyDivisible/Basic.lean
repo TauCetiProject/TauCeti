@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Analysis.Bochner.CharFun.Basic
@@ -59,6 +61,8 @@ from convolution-power algebra.
 * `TauCeti.iidSumLaw_eq_convolutionPower`, `TauCeti.charFun_iidSumLaw`: for a finite measure,
   `iidSumLaw μ n` is the `n`-th convolution power of `μ`; for a σ-finite measure its
   characteristic function is `(charFun μ)ⁿ`.
+* `ProbabilityTheory.iIndepFun.map_sum_range_eq_iidSumLaw`: the sum `X 0 + ⋯ + X (n - 1)` of
+  independent identically distributed random variables has law `iidSumLaw (P.map (X 0)) n`.
 * `TauCeti.IsInfinitelyDivisible.charFun_ne_zero`: the characteristic function of an infinitely
   divisible law on a finite-dimensional real inner product space has no zeros.
 * `TauCeti.iidSumLaw_map_smul_add`: for a finite measure, `iidSumLaw` of the image under
@@ -129,6 +133,17 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
     (n : ℕ) : iidSumLaw μ n = μ.convolutionPower n := by
   simpa only [iidSumLaw_def, Fintype.card_fin] using
     Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) μ
+
+/-- For independent identically distributed `X 0, X 1, …`, the sum `X 0 + ⋯ + X (n - 1)` has the
+law of the sum of `n` independent draws from the law of `X 0`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.map_sum_range_eq_iidSumLaw [MeasurableAdd₂ α]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → α} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) :
+    P.map (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) = iidSumLaw (P.map (X 0)) n := by
+  have := hindep.isProbabilityMeasure
+  simpa [iidSumLaw_eq_convolutionPower, Finset.sum_fn] using
+    (hindep.hasLaw_finset_sum_convolutionPower
+      (fun i ↦ ⟨(hident i).aemeasurable_fst, (hident i).map_eq⟩) (Finset.range n)).map_eq
 
 /-- The sum law of finitely many draws from a finite measure is finite. -/
 instance isFiniteMeasure_iidSumLaw (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :
@@ -255,12 +270,11 @@ theorem IsInfinitelyDivisible.exists_charFun_eq_norm_rpow [SecondCountableTopolo
   have hn : ((n + 1 : ℕ) : ℝ) * (2 / (n + 1 : ℝ)) = 2 := by
     push_cast
     field_simp
-  rw [ProbabilityMeasure.coe_mk, charFun_map_sub_prod, charFun_iidSumLaw]
+  rw [ProbabilityMeasure.coe_mk, charFun_map_sub_prod_self, charFun_iidSumLaw]
   have hpow : ‖charFun ν t ^ (n + 1)‖ ^ (2 / (n + 1 : ℝ)) = ‖charFun ν t‖ ^ 2 := by
     rw [norm_pow, ← Real.rpow_natCast _ (n + 1), ← Real.rpow_mul (norm_nonneg _), hn,
       Real.rpow_two]
-  rw [hpow]
-  simp [mul_conj, normSq_eq_norm_sq]
+  rw [hpow, ofReal_pow]
 
 variable [FiniteDimensional ℝ E]
 
