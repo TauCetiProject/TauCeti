@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
-import TauCeti.Algebra.Module.Submodule.Quotient.Subquotient
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
 
@@ -267,7 +267,7 @@ theorem lattice_ofSteps : (ofSteps L Λ h₀ hL hI hΛ hfin hproj hrank).lattice
 /-- The chain of the point defined by a chain is the given one. -/
 @[simp]
 theorem step_ofSteps (i : ℕ) : (ofSteps L Λ h₀ hL hI hΛ hfin hproj hrank).step i = L i :=
-  -- By definition, the `i`-th step of the filtration in `ofSteps` is the image of `L i` in `Λ₀ ⧸ Λ`.
+  -- By definition, the `i`-th step of the filtration in `ofSteps` is the image of `L i`.
   Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype (toSubmodule_le_of_steps hL hΛ i)
     (steps_le h₀ hL i)
 
