@@ -19,10 +19,13 @@ import TauCeti.Topology.LocallyConstant.ConnectedComponents
 /-!
 # The Hodge theorem for de Rham cohomology
 
-Let `M` be a compact oriented Riemannian manifold without boundary, modelled on `ℝⁿ`, with a
-smooth metric, of dimension `m`. This file proves the **Hodge theorem**: every de Rham class of
-`M`, in every degree `k ≤ m`, has exactly one harmonic representative, and the de Rham cohomology
-of `M` is finite-dimensional in every degree `k ≤ m`.
+Let `M` be a compact oriented Riemannian manifold without boundary, with a smooth metric, of
+dimension `m`. This file proves the **Hodge theorem**: every de Rham class of `M`, in every degree
+`k ≤ m`, has exactly one harmonic representative, and the de Rham cohomology of `M` is
+finite-dimensional in every degree `k ≤ m`. The intermediate results below (the Poisson equation,
+the Hodge decomposition, `TauCeti.harmonicFormsEquivDeRhamCohomology` and finiteness) are proved
+for `M` modelled on `ℝⁿ`; the final statement `TauCeti.hodge_theorem_deRham` is then deduced for
+`M` modelled on an arbitrary finite-dimensional real normed space, through any model with corners.
 
 The analytic input is the **Poisson equation** in the intermediate degrees `0 < k + 1 < m`: for
 a smooth `(k + 1)`-form `φ` with harmonic projection `H φ` (`TauCeti.harmonicProjection`), there
@@ -58,11 +61,13 @@ each class of positive degree by a closed form annihilated by the codifferential
 manifold `M` without boundary modelled on any finite-dimensional real normed space `E`, through any
 model with corners `I`. Composing the charts of `M` with `I` and a linear isomorphism `E ≃ ℝᵐ`
 (`TauCeti.BoundarylessModel.interiorChartedSpace`) gives a copy of `M` modelled on `ℝᵐ`, and the
-identity map from the copy to `M` is a diffeomorphism. Pulling the metric and the orientation back
-along it makes it an orientation-preserving local Riemannian isometry, so pullback commutes with the
-codifferential (`TauCeti.IsLocalRiemannianIsometry.codifferential_mpullback`) and is a linear
-equivalence on de Rham cohomology (`TauCeti.deRhamCohomology.equivOfDiffeomorph`). The statement
-on `M` then follows from the one on the copy.
+identity map from the copy to `M` is a diffeomorphism
+(`TauCeti.BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv`). Pulling the metric and
+the orientation back along it makes it an orientation-preserving local Riemannian isometry, so
+pullback commutes with the codifferential
+(`TauCeti.IsLocalRiemannianIsometry.codifferential_mpullback`) and is a linear equivalence on de
+Rham cohomology (`TauCeti.deRhamCohomology.equivOfDiffeomorph`). The statement on `M` then follows
+from the one on the copy.
 
 ## Main results
 
@@ -418,11 +423,9 @@ theorem hodge_theorem_deRham {E H M : Type*} [NormedAddCommGroup E] [NormedSpace
   -- `E ≃ ℝᵐ`, and pull the metric and the orientation back along the identity `Φ`.
   let e : E ≃L[ℝ] CoordinateSpace m :=
     ContinuousLinearEquiv.ofFinrankEq (by simpa using o.card_eq.symm)
-  let L := e.toTransContinuousLinearEquiv (n := ∞) I M
-  have : BoundarylessManifold (I.transContinuousLinearEquiv e) M := L.boundarylessManifold (by simp)
   let _ := BoundarylessModel.interiorChartedSpace (I.transContinuousLinearEquiv e) (M := M)
   let Φ : BoundarylessModel (I.transContinuousLinearEquiv e) M ≃ₘ⟮𝓘(ℝ, CoordinateSpace m), I⟯ M :=
-    (BoundarylessModel.interiorDiffeomorph (I.transContinuousLinearEquiv e) ∞).symm.trans L.symm
+    (BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv I e ∞).symm
   have hdΦ (y) : (mfderiv 𝓘(ℝ, CoordinateSpace m) I Φ y).IsInvertible :=
     Φ.isInvertible_mfderiv (by simp)
   let g := (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E)
@@ -433,8 +436,7 @@ theorem hodge_theorem_deRham {E H M : Type*} [NormedAddCommGroup E] [NormedSpace
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace m) ∞ (CoordinateSpace m)
       fun y : BoundarylessModel (I.transContinuousLinearEquiv e) M ↦
         TangentSpace 𝓘(ℝ, CoordinateSpace m) y :=
-    -- The inner product of the copy is `g` by construction of the bundle metric just installed.
-    ⟨g.inner, g.contMDiff, fun _ _ _ ↦ rfl⟩
+    Bundle.instIsContMDiffRiemannianBundle g
   have hΦ : IsLocalRiemannianIsometry 𝓘(ℝ, CoordinateSpace m) I Φ :=
     ⟨Φ.contMDiff, hdΦ, fun y v w ↦
       (ContMDiffRiemannianMetric.pullback_ofIsContMDiffRiemannianBundle_inner (n := ∞) (F := E)

@@ -39,6 +39,11 @@ copy; the original manifold retains its atlas.
 * `TauCeti.BoundarylessModel.interiorExtChartAt_eq`: the preferred extended-chart comparison.
 * `TauCeti.BoundarylessModel.interiorDiffeomorph`, `coe_interiorDiffeomorph`, and
   `coe_interiorDiffeomorph_symm`: the identity diffeomorphism and its coercion laws.
+* `TauCeti.BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv`,
+  `coe_interiorDiffeomorphOfContinuousLinearEquiv`, and
+  `coe_interiorDiffeomorphOfContinuousLinearEquiv_symm`: the identity diffeomorphism to the copy
+  with charts in another vector space, through a linear isomorphism of models, and its coercion
+  laws; `instBoundarylessManifoldTransContinuousLinearEquiv` keeps such a model boundaryless.
 * `TauCeti.BoundarylessModel.interiorLieGroup` and `interiorLieAddGroup`: transport of
   smooth group operations at every regularity.
 * `TauCeti.BoundarylessModel.toInteriorModelHom`, `fromInteriorModelHom`,
@@ -66,6 +71,17 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
   {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
 
 namespace TauCeti.BoundarylessModel
+
+/-- Composing the model with a linear isomorphism keeps a manifold boundaryless. -/
+instance instBoundarylessManifoldTransContinuousLinearEquiv {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [BoundarylessManifold I M] (e : E ≃L[𝕜] F) :
+    BoundarylessManifold (I.transContinuousLinearEquiv e) M where
+  isInteriorPoint' x := by
+    have h := BoundarylessManifold.isInteriorPoint (I := I) (x := x)
+    rw [ModelWithCorners.IsInteriorPoint, I.coe_extChartAt_transContinuousLinearEquiv e,
+      I.transContinuousLinearEquiv_range e, ← e.coe_toHomeomorph,
+      ← e.toHomeomorph.image_interior]
+    exact ⟨_, h, rfl⟩
 
 variable (I) [IsManifold I 1 M] [BoundarylessManifold I M]
 
@@ -209,6 +225,35 @@ theorem coe_interiorDiffeomorph (n : ℕ∞ω) :
 theorem coe_interiorDiffeomorph_symm (n : ℕ∞ω) :
     ⇑(interiorDiffeomorph I (M := M) n).symm = (homeomorph I M).symm :=
   coe_diffeomorphOfExtChartAtEq_symm I _ n
+
+section ContinuousLinearEquiv
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The identity diffeomorphism from a boundaryless manifold modelled through `I` to its copy
+with charts in `F`, obtained by composing the model with a linear isomorphism `e : E ≃L[𝕜] F`. -/
+def interiorDiffeomorphOfContinuousLinearEquiv (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    Diffeomorph I 𝓘(𝕜, F) M (BoundarylessModel (I.transContinuousLinearEquiv e) M) n :=
+  (e.toTransContinuousLinearEquiv I M).trans (interiorDiffeomorph _ n)
+
+/-- The model-change diffeomorphism has the identity homeomorphism as its underlying map. -/
+@[simp]
+theorem coe_interiorDiffeomorphOfContinuousLinearEquiv (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    ⇑(interiorDiffeomorphOfContinuousLinearEquiv I (M := M) e n) =
+      homeomorph (I.transContinuousLinearEquiv e) M := by
+  rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.coe_trans, coe_interiorDiffeomorph]
+  rfl
+
+/-- The inverse model-change diffeomorphism has the inverse identity homeomorphism as its map. -/
+@[simp]
+theorem coe_interiorDiffeomorphOfContinuousLinearEquiv_symm (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    ⇑(interiorDiffeomorphOfContinuousLinearEquiv I (M := M) e n).symm =
+      (homeomorph (I.transContinuousLinearEquiv e) M).symm := by
+  rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.symm_trans',
+    Diffeomorph.coe_trans, coe_interiorDiffeomorph_symm]
+  rfl
+
+end ContinuousLinearEquiv
 
 section Monoids
 
