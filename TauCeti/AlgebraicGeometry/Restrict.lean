@@ -197,6 +197,42 @@ theorem IsZariskiLocalAtSource.coprodDesc {P : MorphismProperty Scheme.{u}}
   of_openCover (coprodOpenCover.{u, u} A B) fun i ↦ by
     rcases i with ⟨⟩ | ⟨⟩ <;> simpa [coprodOpenCover]
 
+section
+
+open CategoryTheory.Limits
+
+universe v
+
+variable {R U V : Scheme.{u}} (t : R ⟶ V) (s : R ⟶ U) {σ : Type v} [Small.{u} σ]
+  (W : σ → Scheme.{u})
+  (g : ∀ i, W i ⟶ U)
+
+/-- A source-local property of slices passes to the slice of the coproduct.
+
+Adapted from Claude’s `EtaleSliceScheme.lean` (Apache-2.0) in Paul-Lez/GromovWitten at
+`f27f369076556f42df6f09bb02cdd802fc0bfa2f`. -/
+theorem IsZariskiLocalAtSource.slice_sigmaDesc (P : MorphismProperty Scheme.{u})
+    [IsZariskiLocalAtSource P] (h : ∀ i, P (pullback.snd (g i) s ≫ t)) :
+    P (pullback.snd (Sigma.desc g) s ≫ t) := by
+  refine IsZariskiLocalAtSource.of_openCover
+    ((sigmaOpenCover W).pullback₁ (pullback.fst (Sigma.desc g) s)) fun (i : σ) ↦ ?_
+  -- The pulled-back cover retains the index type σ by definition. Its component map
+  -- is the first projection over Sigma.ι. Rewriting the dependent cover projections
+  -- separately fails because their index types agree only after unfolding the cover.
+  change P (pullback.fst (pullback.fst (Sigma.desc g) s) (Sigma.ι W i) ≫
+    pullback.snd (Sigma.desc g) s ≫ t)
+  have hi : IsPullback (pullback.snd (pullback.fst (Sigma.desc g) s) (Sigma.ι W i))
+      (pullback.fst (pullback.fst (Sigma.desc g) s) (Sigma.ι W i) ≫
+        pullback.snd (Sigma.desc g) s) (g i) s := by
+    have h := (IsPullback.of_hasPullback (pullback.fst (Sigma.desc g) s)
+      (Sigma.ι W i)).flip.paste_vert (IsPullback.of_hasPullback (Sigma.desc g) s)
+    rwa [Sigma.ι_comp_desc] at h
+  have key := hi.isoPullback_hom_snd
+  rw [← Category.assoc, ← key, Category.assoc]
+  exact (P.cancel_left_of_respectsIso _ _).2 (h i)
+
+end
+
 /-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
 range. -/
 theorem Scheme.Hom.isIso_morphismRestrict_of_le_opensRange [IsOpenImmersion f] {V : Y.Opens}
