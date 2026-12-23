@@ -31,6 +31,8 @@ distinct), there exists a unique such pair `(B, D)`
 
 * `Matrix.exists_mul_charmatrix_conj_diagonal_iff`: `A` has right factor
   `charmatrix (V * diagonal a * V⁻¹)` if and only if column `j` of `V` lies in `ker A(a j)`.
+* `Matrix.exists_charmatrix_conj_diagonal_mul_iff` gives the left-factor criterion in
+  terms of the rows of the conjugating matrix.
 * `Matrix.eq_and_eq_of_mul_charmatrix_eq_of_finrank_ker_eq_one`,
   `Matrix.existsUnique_eq_mul_charmatrix_of_mulVec_eq_zero`: uniqueness (and existence given an
   invertible matrix of kernel generators) of the kernel-line right factor `charmatrix B` and its
@@ -63,6 +65,26 @@ theorem exists_mul_charmatrix_conj_diagonal_iff (A : Matrix n n R[X]) (V : GL n 
       ∀ j, A.map (eval (a j)) *ᵥ (fun r => V.val r j) = 0 :=
   (exists_mul_charmatrix_iff_evalRight_eq_zero A _).trans
     (evalRight_conj_diagonal_eq_zero_iff A V a)
+
+/-- A left linear factor is detected by left kernel vectors at its prescribed roots. -/
+theorem exists_charmatrix_conj_diagonal_mul_iff
+    (A : Matrix n n R[X]) (V : GL n R) (z : n → R) :
+    (∃ M, A = charmatrix (V⁻¹.val * diagonal z * V.val) * M) ↔
+      ∀ i, V.val i ᵥ* A.map (eval (z i)) = 0 := by
+  let W := (GeneralLinearGroup.transposeMulEquiv n V).unop
+  have he := exists_mul_charmatrix_conj_diagonal_iff Aᵀ W z
+  have hb : W.val * diagonal z * W⁻¹.val = (V⁻¹.val * diagonal z * V.val)ᵀ := by
+    rw [transpose_mul, transpose_mul, diagonal_transpose, ← mul_assoc]
+    simp only [W, ← MulOpposite.unop_inv, ← map_inv,
+      GeneralLinearGroup.coe_unop_transposeMulEquiv]
+  rw [hb, charmatrix_transpose] at he
+  simp only [transpose_map, mulVec_transpose] at he
+  refine Iff.trans ?_ he
+  constructor
+  · rintro ⟨M, rfl⟩
+    exact ⟨Mᵀ, transpose_mul _ _⟩
+  · rintro ⟨M, hM⟩
+    exact ⟨Mᵀ, by simpa using congrArg transpose hM⟩
 
 end CommRing
 

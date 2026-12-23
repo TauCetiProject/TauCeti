@@ -10,12 +10,16 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
+import TauCeti.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Columns in a one-dimensional matrix kernel
 
 When two columns of invertible matrices belong to the same one-dimensional matrix kernel, they
 are nonzero generators of that kernel and differ by multiplication by a unit scalar.
+A family of hyperplanes is given by the row kernels of a matrix. In the square case the
+matrix is invertible precisely when the intersection is trivial.
 -/
 
 public section
@@ -42,5 +46,28 @@ theorem exists_units_smul_col_eq_of_finrank_ker_eq_one {M : Matrix m n K}
   obtain ⟨c, hc⟩ := TauCeti.exists_units_smul_eq_of_finrank_eq_one hker hx₂ hx₁
   refine ⟨c, ?_⟩
   simpa [x₁, x₂, Submodule.coe_smul, Units.smul_def] using (congrArg Subtype.val hc).symm
+
+/-- A family of hyperplanes is given by the row kernels of a single rectangular matrix. -/
+theorem exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one
+    {K m n : Type*} [Field K] [Fintype n] (H : m → Submodule K (n → K))
+    (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1) :
+    ∃ C : Matrix m n K, ∀ i x, x ∈ H i ↔ (C *ᵥ x) i = 0 := by
+  classical
+  choose ℓ _ hℓ using fun i ↦ (H i).exists_dual_ker_eq_of_finrank_quotient_eq_one (hH i)
+  refine ⟨LinearMap.toMatrix' (LinearMap.pi ℓ), fun i x ↦ ?_⟩
+  rw [← mulVecLin_apply, LinearMap.mulVecLin_toMatrix', LinearMap.pi_apply, ← hℓ i,
+    LinearMap.mem_ker]
+
+/-- A square matrix is invertible exactly when its row kernels intersect trivially. -/
+theorem isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero
+    (C : Matrix n n K) (H : n → Submodule K (n → K))
+    (hH : ∀ i x, x ∈ H i ↔ (C *ᵥ x) i = 0) : IsUnit C ↔ ⨅ i, H i = ⊥ := by
+  rw [← mulVec_injective_iff_isUnit]
+  rw [← coe_mulVecLin, ← LinearMap.ker_eq_bot]
+  have he : LinearMap.ker C.mulVecLin = ⨅ i, H i := by
+    ext x
+    rw [LinearMap.mem_ker, Submodule.mem_iInf, funext_iff]
+    simp only [hH, Pi.zero_apply, mulVecLin_apply]
+  rw [he]
 
 end Matrix
