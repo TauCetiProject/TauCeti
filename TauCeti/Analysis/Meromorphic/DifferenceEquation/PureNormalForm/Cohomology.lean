@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Bas
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PositiveSlope
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.NegativeSlope
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.ZeroSlope
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
+public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Cohomology
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
@@ -38,7 +38,7 @@ Thus the integral-slope recurrences apply at the chosen root `p` of `q`.
 
 public noncomputable section
 
-open TauCeti.FrobeniusModuleCat
+open scoped ModuleCat.Algebra
 
 namespace TauCeti.meromorphicGerms
 
@@ -48,43 +48,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] (q : 𝕜ˣ) (r : ℕ+) (
 local notation "K" => meromorphicGerms 𝕜 0
 local notation "E" => pureNormalForm q r p hp a c
 
-local notation "Frob" => FrobeniusModuleCat (AlgEquiv.toRingEquiv (rescale q) : K →+* K)
-
-/-- Restrict scalars of a dilation module to the field of constants. -/
-scoped instance moduleOfGerms (M : Frob) : Module 𝕜 M.carrier :=
-  Module.compHom M.carrier (algebraMap 𝕜 K)
-
-/-- The cohomology differential over the ground field of constants. -/
-def difference (M : Frob) : Module.End 𝕜 M.carrier where
-  toFun := M.frobeniusSubOne
-  map_add' := map_add _
-  map_smul' t x := by
-    rw [frobeniusSubOne_apply, frobeniusSubOne_apply]
-    change M.frobenius (algebraMap 𝕜 K t • x) - algebraMap 𝕜 K t • x =
-      algebraMap 𝕜 K t • (M.frobenius x - x)
-    rw [map_smulₛₗ, smul_sub]
-    simp
-
-/-- Identify the underlying vector space with scalar germs in the ramified coordinate. -/
-def pureNormalFormGermEquiv : (E).carrier ≃ₗ[𝕜] K where
-  toAddEquiv := (pureNormalFormCarrierEquiv q r p hp a c).toAddEquiv.trans
-    (Ramified.ringEquivGerm 𝕜 r).toAddEquiv
-  map_smul' t x := by
-    change Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c
-      (algebraMap 𝕜 K t • x)) = t • Ramified.ringEquivGerm 𝕜 r
-        (pureNormalFormCarrierEquiv q r p hp a c x)
-    rw [map_smul, Algebra.smul_def, Algebra.smul_def]
-    simp
-
-@[simp]
-theorem difference_apply (M : Frob) (x : M.carrier) :
-    difference q M x = M.frobenius x - x := frobeniusSubOne_apply _ _
-
-@[simp]
-theorem pureNormalFormGermEquiv_apply (x : (E).carrier) :
-    pureNormalFormGermEquiv q r p hp a c x =
-      Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c x) := by rfl
-
 /-- In the ramified coordinate, the differential is the scalar monomial operator. -/
 theorem pureNormalFormGermEquiv_difference (x : (E).carrier) :
     pureNormalFormGermEquiv q r p hp a c (difference q (E) x) =
@@ -93,10 +56,9 @@ theorem pureNormalFormGermEquiv_difference (x : (E).carrier) :
           pureNormalFormGermEquiv q r p hp a c x := by
   rw [difference_apply, map_sub]
   congr 1
-  change Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c
-    ((E).frobenius x)) = _
-  rw [pureNormalFormCarrierEquiv_frobenius q r p hp a c x, ramifiedRankOne_frobenius]
-  simp [map_zpow₀, pureNormalFormGermEquiv]
+  rw [pureNormalFormGermEquiv_apply, pureNormalFormCarrierEquiv_frobenius q r p hp a c x,
+    ramifiedRankOne_frobenius]
+  simp [map_zpow₀]
 
 private def vec : (E).carrier ≃ₗ[𝕜] (Unit → K) :=
   (pureNormalFormGermEquiv q r p hp a c).trans (LinearEquiv.funUnique Unit 𝕜 K).symm
@@ -121,6 +83,13 @@ private def out (d : ℕ) : (pureNormalForm q r p hp (-(d : ℤ)) c).carrier ≃
     ((LinearEquiv.smulOfNeZero K (Unit → K) (coordinate (0 : 𝕜) ^ d * algebraMap 𝕜 K c.val)
       (by simp [coordinate_ne_zero])).restrictScalars 𝕜)
 
+private theorem out_apply (d : ℕ) (x : (pureNormalForm q r p hp (-(d : ℤ)) c).carrier) :
+    out q r p hp c d x = fun _ ↦ coordinate (0 : 𝕜) ^ d * algebraMap 𝕜 K c.val *
+      pureNormalFormGermEquiv q r p hp (-(d : ℤ)) c x := by
+  funext i
+  rw [out, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.smulOfNeZero_apply, Pi.smul_apply, smul_eq_mul, vec_apply]
+
 private theorem negative_comp (d : ℕ) :
     (out q r p hp c d).toLinearMap ∘ₗ difference q (pureNormalForm q r p hp (-(d : ℤ)) c) =
       rescaleSubMonomial p d (Matrix.GeneralLinearGroup.scalar Unit c).val ∘ₗ
@@ -128,9 +97,8 @@ private theorem negative_comp (d : ℕ) :
   apply LinearMap.ext
   intro x
   funext i
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, rescaleSubMonomial_apply, out,
-    LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, LinearEquiv.smulOfNeZero_apply,
-    Pi.smul_apply, smul_eq_mul, vec_apply, pureNormalFormGermEquiv_difference,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, rescaleSubMonomial_apply,
+    out_apply, vec_apply, pureNormalFormGermEquiv_difference,
     Fintype.sum_unique, Algebra.smul_def]
   simp [mul_sub, mul_assoc, coordinate_ne_zero]
 
@@ -138,28 +106,25 @@ private theorem negative_comp (d : ℕ) :
 theorem difference_pureNormalForm_bijective [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) :
     Function.Bijective (difference q (pureNormalForm q r p hp d c)) := by
-  apply (Function.Bijective.of_comp_iff' (vec q r p hp d c).bijective _).mp
-  change Function.Bijective ((vec q r p hp d c).toLinearMap ∘ₗ
-    difference q (pureNormalForm q r p hp d c))
-  rw [positive_comp]
-  exact (monomialMulRescaleSub_bijective p h hd _).comp (vec q r p hp d c).bijective
+  exact (LinearEquiv.bijective_iff_of_comp_eq _ _ (positive_comp q r p hp c d)).mp
+    (monomialMulRescaleSub_bijective p h hd _)
+
+private theorem injective_of_square {V W : Type*} [AddCommGroup V] [AddCommGroup W]
+    [Module 𝕜 V] [Module 𝕜 W] {D : Module.End 𝕜 V} {T : Module.End 𝕜 W}
+    {i j : V ≃ₗ[𝕜] W} (he : j.toLinearMap ∘ₗ D = T ∘ₗ i.toLinearMap)
+    (ht : Function.Injective T) : Function.Injective D := by
+  apply Function.Injective.of_comp (f := j.toLinearMap)
+  rw [← LinearMap.coe_comp, he, LinearMap.coe_comp]
+  exact ht.comp i.injective
 
 /-- Nonzero slopes have no horizontal vectors, for arbitrary dilation. -/
 theorem difference_pureNormalForm_injective (ha : a ≠ 0) :
     Function.Injective (difference q (E)) := by
   rcases lt_or_gt_of_ne ha with h | h
   · obtain ⟨d, hd, rfl⟩ : ∃ d : ℕ, 0 < d ∧ a = -(d : ℤ) := ⟨a.natAbs, by omega, by omega⟩
-    intro x y he
-    apply (vec q r p hp (-(d : ℤ)) c).injective
-    apply rescaleSubMonomial_injective p hd (Matrix.GeneralLinearGroup.scalar Unit c).val
-    exact (LinearMap.congr_fun (negative_comp q r p hp c d) x).symm.trans
-      ((congrArg (out q r p hp c d) he).trans (LinearMap.congr_fun (negative_comp q r p hp c d) y))
+    exact injective_of_square (negative_comp q r p hp c d) (rescaleSubMonomial_injective p hd _)
   · obtain ⟨d, hd, rfl⟩ : ∃ d : ℕ, 0 < d ∧ a = (d : ℤ) := ⟨a.natAbs, by omega, by omega⟩
-    intro x y he
-    apply (vec q r p hp d c).injective
-    apply monomialMulRescaleSub_injective p hd (Matrix.GeneralLinearGroup.scalar Unit c⁻¹).val
-    exact (LinearMap.congr_fun (positive_comp q r p hp c d) x).symm.trans
-      ((congrArg (vec q r p hp d c) he).trans (LinearMap.congr_fun (positive_comp q r p hp c d) y))
+    exact injective_of_square (positive_comp q r p hp c d) (monomialMulRescaleSub_injective p hd _)
 
 /-- The cokernel in slope `-d/r` has one free scalar for each exponent below `d`. -/
 def pureNormalFormCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) :
@@ -182,8 +147,8 @@ theorem pureNormalFormCokerEquiv_mk [CompleteSpace 𝕜]
         (fun _ ↦ coordinate (0 : 𝕜) ^ d * algebraMap 𝕜 K c.val *
           pureNormalFormGermEquiv q r p hp (-(d : ℤ)) c x)).2 i () := by
   rw [pureNormalFormCokerEquiv, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
-    LinearEquiv.trans_apply, polynomialDegreeLTEquivQuotientRange_symm_apply_mk]
-  rfl
+    LinearEquiv.trans_apply, polynomialDegreeLTEquivQuotientRange_symm_apply_mk,
+    out_apply, LinearEquiv.piCongrRight_apply, LinearEquiv.funUnique_apply]
 
 /-- The cokernel dimension for slope `-d/r` and rank `r` is `d`. -/
 theorem finrank_coker_difference_pureNormalForm [CompleteSpace 𝕜]
@@ -193,20 +158,61 @@ theorem finrank_coker_difference_pureNormalForm [CompleteSpace 𝕜]
   rw [(pureNormalFormCokerEquiv q r p hp c h hd).finrank_eq, Module.finrank_fintype_fun_eq_card,
     Fintype.card_fin]
 
-/-- The kernel in slope zero consists of finitely many resonant terms. -/
+/-- In slope zero the kernel is the product of the resonant coefficient kernels. -/
+def pureNormalFormZeroKerEquiv (h : ¬ IsOfFinOrder p) :
+    LinearMap.ker (difference q (pureNormalForm q r p hp 0 c)) ≃ₗ[𝕜]
+      (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) →
+        LinearMap.ker (((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
+          (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin) :=
+  (LinearMap.kerEquivOfComp _ _ (negative_comp q r p hp c 0)).trans
+    (zeroSlopeKerEquiv p h _)
+
+/-- The kernel coordinates are the resonant Laurent coefficients in the ramified variable. -/
+theorem pureNormalFormZeroKerEquiv_apply (h : ¬ IsOfFinOrder p)
+    (x : LinearMap.ker (difference q (pureNormalForm q r p hp 0 c)))
+    (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) :
+    (pureNormalFormZeroKerEquiv q r p hp c h x m).val =
+      vectorLaurentCoeff m (fun _ : Unit ↦ pureNormalFormGermEquiv q r p hp 0 c x.val) := by
+  rw [pureNormalFormZeroKerEquiv, LinearEquiv.trans_apply, zeroSlopeKerEquiv_apply,
+    LinearMap.coe_kerEquivOfComp_apply]
+  exact congrArg (vectorLaurentCoeff m) (funext (vec_apply q r p hp 0 c x.val))
+
+/-- The cokernel in slope zero is the product of the resonant coefficient cokernels. -/
+def pureNormalFormZeroCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) :
+    ((pureNormalForm q r p hp 0 c).carrier ⧸
+      LinearMap.range (difference q (pureNormalForm q r p hp 0 c))) ≃ₗ[𝕜]
+      (m : zeroSlopeResonantFinset p (Units.not_isOfFinOrder_of_norm_ne_one h.ne)
+        (Matrix.GeneralLinearGroup.scalar Unit c).val) →
+          ((Unit → 𝕜) ⧸ LinearMap.range (((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
+            (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin)) :=
+  (LinearMap.cokerEquivOfComp _ _ (negative_comp q r p hp c 0)).trans
+    (zeroSlopeCokerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c))
+
+/-- The obstruction at a resonant degree is the class of the coefficient after
+multiplying the right hand side by `c`. -/
+theorem pureNormalFormZeroCokerEquiv_mk [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1)
+    (x : (pureNormalForm q r p hp 0 c).carrier)
+    (m : zeroSlopeResonantFinset p (Units.not_isOfFinOrder_of_norm_ne_one h.ne)
+      (Matrix.GeneralLinearGroup.scalar Unit c).val) :
+    pureNormalFormZeroCokerEquiv q r p hp c h (Submodule.Quotient.mk x) m =
+      Submodule.Quotient.mk (vectorLaurentCoeff m (fun _ : Unit ↦
+        algebraMap 𝕜 K c.val * pureNormalFormGermEquiv q r p hp 0 c x)) := by
+  rw [pureNormalFormZeroCokerEquiv, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
+    zeroSlopeCokerEquiv_mk, out_apply]
+  simp
+
+/-- The slope-zero kernel is finite-dimensional for an infinite-order dilation. -/
 theorem finiteDimensional_ker_difference_pureNormalForm_zero (h : ¬ IsOfFinOrder p) :
     FiniteDimensional 𝕜 (LinearMap.ker (difference q (pureNormalForm q r p hp 0 c))) := by
-  let e := (LinearMap.kerEquivOfComp _ _ (negative_comp q r p hp c 0)).trans
-    (zeroSlopeKerEquiv p h _)
+  let e := pureNormalFormZeroKerEquiv q r p hp c h
   exact FiniteDimensional.of_injective e.toLinearMap e.injective
 
-/-- The cokernel in slope zero consists of finitely many resonance obstructions. -/
+/-- The slope-zero cokernel is finite-dimensional for a contracting dilation. -/
 theorem finiteDimensional_coker_difference_pureNormalForm_zero [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) :
     FiniteDimensional 𝕜 ((pureNormalForm q r p hp 0 c).carrier ⧸
       LinearMap.range (difference q (pureNormalForm q r p hp 0 c))) := by
-  let e := (LinearMap.cokerEquivOfComp _ _ (negative_comp q r p hp c 0)).trans
-    (zeroSlopeCokerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c))
+  let e := pureNormalFormZeroCokerEquiv q r p hp c h
   exact FiniteDimensional.of_injective e.toLinearMap e.injective
 
 /-- The Euler characteristic vanishes in slope zero. -/
