@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Matrix
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # The Lie algebra of `O(n)` in the complex matrices
@@ -88,26 +89,21 @@ theorem trace_orthogonalLieInclusion
     Complex.ofReal_zero]
 
 variable (n) in
-/-- Regarding a real matrix as a complex one, as a continuous real-linear map. -/
-private def ofRealMatrixCLM : Matrix n n ℝ →L[ℝ] Matrix n n ℂ :=
-  (Complex.ofRealAm.mapMatrix (m := n)).toLinearMap.toContinuousLinearMap
-
-private theorem ofRealMatrixCLM_apply (A : Matrix n n ℝ) : ofRealMatrixCLM n A = A.map (↑) := by
-  simp only [ofRealMatrixCLM, LinearMap.coe_toContinuousLinearMap', AlgHom.toLinearMap_apply,
-    AlgHom.mapMatrix_apply, Complex.ofRealAm_coe]
-
-variable (n) in
-private theorem coe_orthogonalComplexMatrix_eq_ofRealMatrixCLM :
+private theorem coe_orthogonalComplexMatrix_eq_mapMatrix :
     (fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ)) =
-      fun g : orthogonalGroup n ℝ ↦ ofRealMatrixCLM n (g : Matrix n n ℝ) :=
-  funext fun g ↦ by rw [coe_orthogonalComplexMatrix, ofRealMatrixCLM_apply]
+      fun g : orthogonalGroup n ℝ ↦
+        (Complex.ofRealCLM.mapMatrix : Matrix n n ℝ →L[ℝ] Matrix n n ℂ) (g : Matrix n n ℝ) :=
+  funext fun g ↦ by
+    rw [coe_orthogonalComplexMatrix, ContinuousLinearMap.mapMatrix_apply]
+    exact Matrix.ext fun _ _ ↦ (Complex.ofRealCLM_apply _).symm
 
 /-- The inclusion of `O(n)` in the complex matrices, taking `g` to its complex matrix, is smooth. -/
 theorem contMDiff_orthogonalComplexMatrix :
     ContMDiff (Unitary.model (Matrix n n ℝ)) 𝓘(ℝ, Matrix n n ℂ) ∞
       (fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ)) := by
-  rw [coe_orthogonalComplexMatrix_eq_ofRealMatrixCLM]
-  exact (ofRealMatrixCLM n).contMDiff.comp Unitary.contMDiff_val
+  rw [coe_orthogonalComplexMatrix_eq_mapMatrix]
+  exact (Complex.ofRealCLM.mapMatrix : Matrix n n ℝ →L[ℝ] Matrix n n ℂ).contMDiff.comp
+    Unitary.contMDiff_val
 
 /-- **`TauCeti.orthogonalLieInclusion` is the differentiated inclusion**: it is the differential at
 `1` of the map `O(n) → 𝔤𝔩ₙ(ℂ)` taking `g` to its complex matrix. -/
@@ -116,10 +112,13 @@ theorem mfderiv_orthogonalComplexMatrix_one_apply
     mfderiv (Unitary.model (Matrix n n ℝ)) 𝓘(ℝ, Matrix n n ℂ)
       (fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ)) 1 ξ =
         orthogonalLieInclusion n ξ := by
+  let L : Matrix n n ℝ →L[ℝ] Matrix n n ℂ := Complex.ofRealCLM.mapMatrix
   have h := mfderiv_congr (I := Unitary.model (Matrix n n ℝ)) (I' := 𝓘(ℝ, Matrix n n ℂ)) (x := 1)
-    (coe_orthogonalComplexMatrix_eq_ofRealMatrixCLM n)
+    (coe_orthogonalComplexMatrix_eq_mapMatrix n)
   refine ((DFunLike.congr_fun h ξ).trans
-    (Unitary.mfderiv_comp_val_one_apply (ofRealMatrixCLM n).differentiableAt ξ)).trans ?_
-  rw [(ofRealMatrixCLM n).fderiv, ofRealMatrixCLM_apply, orthogonalLieInclusion_apply]
+    (Unitary.mfderiv_comp_val_one_apply L.differentiableAt ξ)).trans ?_
+  rw [L.fderiv, orthogonalLieInclusion_apply]
+  exact (ContinuousLinearMap.mapMatrix_apply _ _).trans
+    (Matrix.ext fun _ _ ↦ Complex.ofRealCLM_apply _)
 
 end TauCeti

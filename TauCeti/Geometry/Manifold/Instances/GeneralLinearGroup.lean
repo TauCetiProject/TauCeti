@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Normed
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Smooth scalar extension for matrix general linear groups
@@ -45,8 +46,8 @@ theorem contMDiff_map_real {k : ℕ∞ω} :
     ContMDiff 𝓘(ℝ, Matrix n n ℝ) 𝓘(ℝ, Matrix n n 𝕜) k
       (map (n := n) (algebraMap ℝ 𝕜)) := by
   apply ContMDiff.of_comp_isOpenEmbedding Units.isOpenEmbedding_val
-  let c : Matrix n n ℝ →L[ℝ] Matrix n n 𝕜 :=
-    RCLike.ofRealCLM.toLinearMap.mapMatrix.toContinuousLinearMap
-  exact c.contDiff.contMDiff.comp Units.contMDiff_val
+  let c : Matrix n n ℝ →L[ℝ] Matrix n n 𝕜 := RCLike.ofRealCLM.mapMatrix
+  refine (c.contDiff.contMDiff.comp Units.contMDiff_val).congr fun g ↦ ?_
+  exact (ContinuousLinearMap.mapMatrix_apply (RCLike.ofRealCLM (K := 𝕜)) (g : Matrix n n ℝ)).symm
 
 end Matrix.GeneralLinearGroup
