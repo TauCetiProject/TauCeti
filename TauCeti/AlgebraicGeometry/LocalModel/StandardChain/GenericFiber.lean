@@ -59,6 +59,19 @@ theorem standardChainCoordinates_tmul (u : Aˣ) (i : Fin (r + 1)) (b : A)
   by_cases hk : k < a i <;> simp [standardChainCoordinates, hk, TensorProduct.piScalarRight_apply,
     TensorProduct.piScalarRightHom_tmul, Algebra.smul_def, LinearEquiv.smulOfUnit_apply]
 
+/-- The common generic coordinates of a lattice of the chain are its inclusion in `Λ_0`, read in
+the standard basis. -/
+theorem standardChainCoordinates_toLinearMap (u : Aˣ) (hu : algebraMap R A π = u)
+    (i : Fin (r + 1)) :
+    (standardChainCoordinates a u i).toLinearMap =
+      (TensorProduct.piScalarRight R A A (Fin h)).toLinearMap ∘ₗ
+        (standardLatticeInclusion R π (a i)).baseChange A := by
+  refine AlgebraTensorModule.ext fun b x ↦ funext fun k ↦ ?_
+  simp only [LinearEquiv.coe_toLinearMap, standardChainCoordinates_tmul, LinearMap.comp_apply,
+    LinearMap.baseChange_tmul, standardLatticeInclusion_apply, TensorProduct.piScalarRight_apply,
+    TensorProduct.piScalarRightHom_tmul, Pi.mul_apply, Algebra.smul_def, map_mul,
+    apply_ite (algebraMap R A), hu, map_one, mul_assoc]
+
 /-- In common coordinates, a transition is the identity if it decreases the lattice index, and
 multiplication by the period parameter otherwise. For a strictly increasing `a` only the
 periodicity transition is of the second kind. -/
@@ -68,16 +81,13 @@ theorem standardChainCoordinates_transition (u : Aˣ) (hu : algebraMap R A π = 
         (standardChainTransition R π a i).baseChange A =
       (if a i < a (finRotate _ i) then 1 else (u : A)) •
         (standardChainCoordinates a u (finRotate _ i)).toLinearMap := by
-  refine AlgebraTensorModule.ext fun b x ↦ funext fun k ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul,
-    standardChainCoordinates_tmul, standardChainTransition_apply, map_mul,
-    LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, Pi.smul_apply, smul_eq_mul]
-  have hk := mem_standardChainStep_iff (a := a) (i := i) (k := k)
-  by_cases hm : k ∈ standardChainStep a i
-  · rw [standardChainDiag_of_mem π hm, hu]
-    grind
-  · rw [standardChainDiag_of_notMem π hm, map_one]
-    grind
+  rw [standardChainCoordinates_toLinearMap π a u hu, standardChainCoordinates_toLinearMap π a u hu,
+    LinearMap.comp_assoc, ← LinearMap.baseChange_comp,
+    standardLatticeInclusion_comp_standardChainTransition, LinearMap.baseChange_smul,
+    ← LinearMap.comp_smul]
+  split_ifs
+  · rw [one_smul, one_smul]
+  · rw [← hu, algebraMap_smul]
 
 /-- A transition inclusion becomes inclusion of the submodules in common generic coordinates.
 This uses invertibility of the period parameter at the transitions that do not decrease the lattice
@@ -124,22 +134,9 @@ theorem standardChain_compatible_iff (u : Aˣ)
       ((hN (finRotate _ i)).trans (hN i).symm)
     simpa only [P, LinearEquiv.toSubmodule_grassmannianCongr_apply] using hEq.le
 
-/-- The common generic coordinates of a lattice of the chain are its inclusion in `Λ_0`, read in
-the standard basis. -/
-theorem standardChainCoordinates_toLinearMap (u : Aˣ) (hu : algebraMap R A π = u)
-    (i : Fin (r + 1)) :
-    (standardChainCoordinates a u i).toLinearMap =
-      (TensorProduct.piScalarRight R A A (Fin h)).toLinearMap ∘ₗ
-        (standardLatticeInclusion R π (a i)).baseChange A := by
-  refine AlgebraTensorModule.ext fun b x ↦ funext fun k ↦ ?_
-  simp only [LinearEquiv.coe_toLinearMap, standardChainCoordinates_tmul, LinearMap.comp_apply,
-    LinearMap.baseChange_tmul, standardLatticeInclusion_apply, TensorProduct.piScalarRight_apply,
-    TensorProduct.piScalarRightHom_tmul, Pi.mul_apply, Algebra.smul_def, map_mul,
-    apply_ite (algebraMap R A), hu, map_one, mul_assoc]
-
 /-- Where the period parameter is invertible, the inclusion of a standard lattice in `Λ_0` becomes
 bijective. -/
-theorem bijective_baseChange_standardLatticeInclusion (hπ : IsUnit (algebraMap R A π))
+theorem baseChange_standardLatticeInclusion_bijective (hπ : IsUnit (algebraMap R A π))
     (j : Fin h) : Function.Bijective ((standardLatticeInclusion R π j).baseChange A) := by
   obtain ⟨u, hu⟩ := hπ
   have hc := congrArg DFunLike.coe

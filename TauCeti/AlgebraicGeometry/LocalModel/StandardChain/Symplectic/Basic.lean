@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Pairing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Antidiagonal.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Dual
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # The incidence scheme of a standard self-dual symplectic lattice chain
@@ -111,11 +112,8 @@ theorem standardSymplecticChain_toSubmodule_eq_orthogonal {A : Type u} [CommRing
         ((pairingSchemeHomEquiv g).val i).toSubmodule := by
   -- the base change of `R^(2m)` is free of rank `m + m`
   have hrank (p : PrimeSpectrum A) :
-      Module.rankAtStalk (R := A) (A ⊗[R] (Fin (m + m) → R)) p = m + m := by
-    have := p.nontrivial
-    have := (algebraMap R A).domain_nontrivial
-    rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Module.finrank_baseChange,
-      Module.finrank_fin_fun, Nat.cast_id]
+      Module.rankAtStalk (R := A) (A ⊗[R] (Fin (m + m) → R)) p = m + m :=
+    (Module.rankAtStalk_baseChange p).trans (Module.rankAtStalk_fin_fun _ _)
   rw [← toSubmodule_orthogonal hrank,
     (eq_orthogonal_iff hrank _ _ _).mpr ((pairingSchemeHomEquiv g).property.2 ⟨(i, j), hij⟩)]
 
