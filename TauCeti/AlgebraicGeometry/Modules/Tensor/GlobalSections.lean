@@ -14,7 +14,8 @@ public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 The tensor product of multiplication by two global functions is multiplication by their
 product. In particular, multiplying one factor of a tensor product by a global function multiplies
 the tensor product by it, and the `n`-th tensor power of multiplication by `r` is multiplication by
-`r ^ n`.
+`r ^ n`. Multiplication by `r` on `M` is the tensor product of `M` with multiplication by `r` on
+the structure sheaf (`AlgebraicGeometry.Scheme.Modules.globalSectionsSmul_eq_rightUnitor_conj`).
 -/
 
 public section
@@ -64,6 +65,13 @@ tensor product. -/
 lemma whiskerLeft_globalSectionsSmul (M N : X.Modules) (r : Γ(X, ⊤)) :
     M ◁ N.globalSectionsSmul r = (M ⊗ N).globalSectionsSmul r := by
   rw [← id_tensorHom, ← globalSectionsSmul_one, tensorHom_globalSectionsSmul, one_mul]
+
+/-- Multiplication by a global function `r` on `M` is, through the right unitor
+`M ⊗ 𝒪_X ≅ M`, the tensor product of `M` with multiplication by `r` on `𝒪_X`. -/
+lemma globalSectionsSmul_eq_rightUnitor_conj (M : X.Modules) (r : Γ(X, ⊤)) :
+    M.globalSectionsSmul r =
+      (ρ_ M).inv ≫ M ◁ (𝟙_ X.Modules).globalSectionsSmul r ≫ (ρ_ M).hom := by
+  rw [whiskerLeft_globalSectionsSmul, globalSectionsSmul_naturality, Iso.inv_hom_id_assoc]
 
 /-- The `n`-th tensor power of multiplication by a global function `r` is multiplication by
 `r ^ n`. -/
