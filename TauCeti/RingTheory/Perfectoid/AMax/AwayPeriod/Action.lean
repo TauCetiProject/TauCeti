@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.Action
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
 
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.RingTheory.Localization.Action
 
 /-!
@@ -28,6 +29,8 @@ cyclotomic character, so the condition holds
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom`: the action on `B_max`, as a monoid homomorphism
   to its ring endomorphisms.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mulSemiringAction`: the same action as a `MulSemiringAction`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.mulSemiringActionComp`: the action of a monoid `Γ` through a
+  homomorphism `j : Γ →* G`.
 
 ## Main results
 
@@ -37,6 +40,13 @@ cyclotomic character, so the condition holds
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_unique`: an action on `B_max` by ring
   endomorphisms extending the action on `B⁺_max` is `mapMonoidHom`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_mapMonoidHom`: the action commutes with Frobenius.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_pow_comp_mapMonoidHom_comp`: composing a group action
+  followed by a Frobenius power with another such map multiplies the group elements and adds the
+  Frobenius exponents. This supplies the scalar composition law on potential periods.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_periodUnit_zpow`: if `g` multiplies `t` by
+  `a ∈ ℤ_pˣ`, then it multiplies `t ^ c` by `a ^ c`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.zpow_smul_mapMonoidHom_periodUnit_zpow_neg`: in that case
+  `a ^ c • g (t ^ (-c)) = t ^ (-c)`.
 
 ## Provenance
 
@@ -44,6 +54,9 @@ The action corresponds to `New.Period.actBmax` in
 `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean.
+
+The composition formula adapts the scalar part of `New.Period.linearFrob_mul` in
+`src/Lib/PadicHodge/Crystalline/Regularity.lean` of the same repository.
 
 ## References
 
@@ -110,6 +123,21 @@ theorem frobenius_mapMonoidHom (g : G) (x : BMaxAwayPeriod p ε) :
   exact IsLocalization.ringHom_ext (Submonoid.powers (toBMaxPlus p ε (bCrisPlusPeriod p ε)))
     (RingHom.ext fun y ↦ by simp)
 
+/-- On the localized period ring, maps given by a group action followed by a Frobenius power
+compose by multiplying the group elements and adding the Frobenius exponents. -/
+theorem frobenius_pow_comp_mapMonoidHom_comp (s t : G) (m n : ℕ) :
+    ((frobenius p ε ^ m).comp (mapMonoidHom hG ht s)).comp
+        ((frobenius p ε ^ n).comp (mapMonoidHom hG ht t)) =
+      (frobenius p ε ^ (m + n)).comp (mapMonoidHom hG ht (s * t)) := by
+  let F := frobenius p ε
+  let a := mapMonoidHom hG ht
+  have h : Commute F (a s) := RingHom.ext (frobenius_mapMonoidHom hG ht s)
+  simp only [← RingHom.mul_def]
+  -- Refold the scalar Frobenius and the group action through the local names F and a.
+  change (F ^ m * a s) * (F ^ n * a t) = F ^ (m + n) * a (s * t)
+  rw [map_mul, pow_add]
+  exact (h.symm.pow_right n).mul_mul_mul_comm _ _
+
 /-- The action on `B_max` fixes the image of `ℤ_p`. -/
 @[simp]
 theorem mapMonoidHom_algebraMap_padicInt (g : G) (c : ℤ_[p]) :
@@ -150,5 +178,59 @@ theorem smulCommClass_padicInt :
   ⟨fun g c x ↦ by
     have h (y : BMaxAwayPeriod p ε) : c • y = algebraMap _ _ c * y := Algebra.smul_def c y
     rw [smul_def, smul_def, h, h, map_mul, mapMonoidHom_algebraMap_padicInt]⟩
+
+/-- If `g` multiplies `t` by `a ∈ ℤ_pˣ`, then it multiplies `t ^ c` by `a ^ c` for `c : ℤ`. -/
+theorem mapMonoidHom_periodUnit_zpow {g : G} {a : ℤ_[p]ˣ}
+    (ha : BMaxPlus.mapMonoidHom hG g (toBMaxPlus p ε (bCrisPlusPeriod p ε)) =
+      algebraMap ℤ_[p] (BMaxPlus p ε) a * toBMaxPlus p ε (bCrisPlusPeriod p ε)) (c : ℤ) :
+    mapMonoidHom hG ht g ((periodUnit p ε ^ c : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) =
+      algebraMap ℤ_[p] (BMaxAwayPeriod p ε) ((a ^ c : ℤ_[p]ˣ) : ℤ_[p]) *
+        ((periodUnit p ε ^ c : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) := by
+  let := mulSemiringAction hG ht
+  have h : g • (periodUnit p ε : BMaxAwayPeriod p ε) =
+      (algebraMap ℤ_[p] (BMaxAwayPeriod p ε)).toMonoidHom a * periodUnit p ε := by
+    rw [smul_def, coe_periodUnit, mapMonoidHom_algebraMap, ha, map_mul,
+      ← IsScalarTower.algebraMap_apply]
+    rfl
+  exact TauCeti.smul_val_zpow_eq_map_zpow_mul (G := G) (u := a) (t := periodUnit p ε)
+    (algebraMap ℤ_[p] (BMaxAwayPeriod p ε)).toMonoidHom h c
+
+/-- If `g` multiplies `t` by `a ∈ ℤ_pˣ`, then `a ^ c • g (t ^ (-c)) = t ^ (-c)`. -/
+theorem zpow_smul_mapMonoidHom_periodUnit_zpow_neg {g : G} {a : ℤ_[p]ˣ}
+    (ha : BMaxPlus.mapMonoidHom hG g (toBMaxPlus p ε (bCrisPlusPeriod p ε)) =
+      algebraMap ℤ_[p] (BMaxPlus p ε) a * toBMaxPlus p ε (bCrisPlusPeriod p ε)) (c : ℤ) :
+    ((a ^ c : ℤ_[p]ˣ) : ℤ_[p]) • mapMonoidHom hG ht g
+        ((periodUnit p ε ^ (-c) : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) =
+      ((periodUnit p ε ^ (-c) : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) := by
+  have h (b : ℤ_[p]) (y : BMaxAwayPeriod p ε) : b • y = algebraMap _ _ b * y :=
+    Algebra.smul_def b y
+  rw [mapMonoidHom_periodUnit_zpow hG ht ha, h, ← mul_assoc, ← map_mul, ← Units.val_mul,
+    ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one, map_one, one_mul]
+
+section Comp
+
+variable {Γ : Type*} [Monoid Γ] (j : Γ →* G)
+
+/-- The action of `Γ` on `B_max` through a homomorphism `j : Γ →* G`. -/
+@[instance_reducible]
+noncomputable def mulSemiringActionComp : MulSemiringAction Γ (BMaxAwayPeriod p ε) :=
+  MulSemiringAction.compHom (BMaxAwayPeriod p ε) ((mapMonoidHom hG ht).comp j)
+
+/-- `γ` acts on `B_max` as `j γ`. -/
+theorem mulSemiringActionComp_smul_def (γ : Γ) (x : BMaxAwayPeriod p ε) :
+    letI := mulSemiringActionComp hG ht j
+    γ • x = mapMonoidHom hG ht (j γ) x :=
+  (rfl)
+
+/-- The action on `B_max` through `j` is `ℤ_p`-linear. -/
+theorem smulCommClass_mulSemiringActionComp :
+    letI := mulSemiringActionComp hG ht j
+    SMulCommClass Γ ℤ_[p] (BMaxAwayPeriod p ε) :=
+  letI := mulSemiringAction hG ht
+  haveI := smulCommClass_padicInt hG ht
+  letI := mulSemiringActionComp hG ht j
+  ⟨fun γ ↦ smul_comm (j γ)⟩
+
+end Comp
 
 end TauCeti.Perfectoid.BMaxAwayPeriod
