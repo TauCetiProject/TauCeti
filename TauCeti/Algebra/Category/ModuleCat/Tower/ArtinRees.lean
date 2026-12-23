@@ -20,16 +20,17 @@ They are nevertheless uniformly pro-zero: there is `c` such that every element o
 maps to zero in `Mₙ` (`IsAdicSystem.exists_transitionOfLE_eq_zero_of_injective_limMap`).
 
 This is the Artin–Rees lemma for the finite module `lim Nₙ` and its submodule `lim u (lim Mₙ)`,
-transported through the identifications `Mₙ = lim Mₙ ⧸ I^{n+1} lim Mₙ` of an adic system over a
-precomplete ring (`IsAdicSystem.ker_limπ`). It is the algebraic input to the description of
+transported through the identification `Nₙ ≃ lim Nₙ ⧸ I^{n+1} lim Nₙ` and the fact that
+`I^{n+1} lim Mₙ` maps to zero in `Mₙ`. The identification follows from `IsAdicSystem.ker_limπ`
+because the finite module `lim Nₙ` is precomplete. This is the algebraic input to the description of
 monomorphisms of coherent modules on the formal completion of a noetherian scheme (Stacks,
 Lemmas 30.23.2 and 30.23.4).
 
 ## Main results
 
 * `TauCeti.ModuleTower.IsAdicSystem.exists_transitionOfLE_eq_zero_of_injective_limMap`: the
-  levelwise kernels of a morphism of finite adic systems with injective limit are uniformly
-  pro-zero.
+  levelwise kernels of a morphism of adic systems with finite `N₀` and injective limit are
+  uniformly pro-zero.
 
 ## References
 

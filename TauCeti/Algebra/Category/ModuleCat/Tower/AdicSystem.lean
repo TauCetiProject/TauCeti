@@ -436,10 +436,10 @@ theorem limMap_ofLimHom : limMap (hF.ofLimHom hG φ) = φ := by
 theorem ofLimHom_limMap (f : F ⟶ G) : hF.ofLimHom hG (limMap f) = f :=
   (limMap_inj hF.transition_surjective).1 (hF.limMap_ofLimHom hG _)
 
-/-- **Morphisms of `I`-adic systems are the linear maps of their limits** (EGA I, Ch. 0, 7.2.10):
-if the source limit is precomplete, then `f ↦ lim f` is a bijection from
-morphisms of towers `(Mₙ) ⟶ (Nₙ)` to linear maps `lim Mₙ → lim Nₙ`, for every `I`-adic system
-`(Nₙ)`. It is additive. -/
+/-- **Morphisms of `I`-adic systems are the linear maps of their limits**.
+If the source limit is precomplete, then `f ↦ lim f` is an additive bijection from morphisms
+of towers `(Mₙ) ⟶ (Nₙ)` to linear maps `lim Mₙ → lim Nₙ` for every `I`-adic system `(Nₙ)`
+(compare EGA I, Ch. 0, 7.2.10, for `A` precomplete and `M₀` finite). -/
 noncomputable def limMapEquiv : (F ⟶ G) ≃+ (F.lim →ₗ[A] G.lim) where
   toFun := limMap
   invFun := hF.ofLimHom hG
