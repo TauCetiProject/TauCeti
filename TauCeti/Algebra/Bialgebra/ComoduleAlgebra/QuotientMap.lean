@@ -68,8 +68,10 @@ theorem isQuotientMap_comap_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u,
   have h : (coactAlgHom k H A : A →+* A ⊗[k] H).comp (algebraMap (coinvariants k H A) A) =
       (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] H).comp
         (algebraMap (coinvariants k H A) A) :=
-    RingHom.ext fun a ↦ (coactAlgHom_apply _).trans <|
-      (mem_coinvariants.1 a.property).trans (Algebra.TensorProduct.includeLeftRingHom_apply _).symm
+    RingHom.ext fun a ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, Subalgebra.algebraMap_apply,
+        coactAlgHom_apply, Algebra.TensorProduct.includeLeftRingHom_apply]
+      exact mem_coinvariants.1 a.property
   -- The preimage of `s` is closed and stable, so it is the zero locus of a stable ideal.
   have hZ := zeroLocus_stableCore_vanishingIdeal (R := k) (H := H) hs (by
     rw [← Set.preimage_comp, ← Set.preimage_comp, ← comap_comp, ← comap_comp, h])
@@ -86,6 +88,7 @@ theorem isQuotientMap_comap_algebraMap_baseChange (B : Type*) [CommRing B]
   let := Algebra.compHom B (algebraMap k (coinvariants k H A))
   have : IsScalarTower k (coinvariants k H A) B := .of_algebraMap_eq'
     (Algebra.compHom_algebraMap_eq ..)
+  -- `algebraMap A₀ A a` is `(a : A)` by definition, so `a.property` proves its invariance.
   let := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
   let e := coinvariantsBaseChangeEquiv (A := A) B hH
   have h : algebraMap B (B ⊗[coinvariants k H A] A) =
@@ -124,13 +127,15 @@ theorem exists_subset_basicOpen_subset (hH : Coalgebra.IsLinearlyReductive.{u, v
   -- Write `1 = g + f` with invariants `g` and `f` that vanish on `Z` and on the complement of `U`.
   obtain ⟨g, hg, f, hf, hgf⟩ := Submodule.mem_sup.1
     (h1.le (Submodule.mem_top : (1 : coinvariants k H A) ∈ _))
-  refine ⟨f, fun p hp ↦ (mem_basicOpen _ _).2 fun hfp ↦ p.isPrime.one_notMem ?_, fun p hp ↦ ?_⟩
+  refine ⟨f, fun p hp ↦ SetLike.mem_coe.2 <| (mem_basicOpen _ _).2 fun hfp ↦
+    p.isPrime.one_notMem ?_, fun p hp ↦ ?_⟩
   · have h := p.asIdeal.add_mem
-      ((mem_zeroLocus _ _).1 (hI.symm.subset hp) (Ideal.mem_comap.1 hg)) hfp
-    rwa [Subalgebra.algebraMap_apply, ← Subalgebra.coe_add, hgf] at h
+      (SetLike.mem_coe.1 ((mem_zeroLocus _ _).1 (hI.symm.subset hp) (Ideal.mem_comap.1 hg))) hfp
+    rwa [Subalgebra.algebraMap_apply, ← Subalgebra.coe_add, hgf, OneMemClass.coe_one] at h
   · by_contra hpU
-    exact (mem_basicOpen _ _).1 hp
-      ((mem_zeroLocus _ _).1 (hJ.symm.subset hpU) (Ideal.mem_comap.1 hf))
+    refine (mem_basicOpen _ _).1 (SetLike.mem_coe.1 hp) ?_
+    rw [← Subalgebra.algebraMap_apply]
+    exact SetLike.mem_coe.1 ((mem_zeroLocus _ _).1 (hJ.symm.subset hpU) (Ideal.mem_comap.1 hf))
 
 /-- **Invariant neighbourhoods of a closed orbit.** Let `x` be a point of `Spec A` whose orbit, the
 image of `{x} × G` under the action, is closed. For every invariant open subset `U` that contains
@@ -149,6 +154,8 @@ theorem exists_notMem_asIdeal_basicOpen_subset
     hU hUG.subset (by
       rw [zeroLocus_stableCore_asIdeal, hx.closure_eq, Set.image_subset_iff, hUG]
       exact Set.preimage_mono (Set.singleton_subset_iff.2 hxU))
-  exact ⟨f, hf ((mem_zeroLocus _ _).2 (stableCore_le x.asIdeal)), hfU⟩
+  have hx : x ∈ zeroLocus (stableCore k H x.asIdeal : Set A) :=
+    (mem_zeroLocus _ _).2 (SetLike.coe_subset_coe.2 (stableCore_le x.asIdeal))
+  exact ⟨f, (mem_basicOpen _ _).1 (SetLike.mem_coe.1 (hf hx)), hfU⟩
 
 end TauCeti.ComoduleAlgebra

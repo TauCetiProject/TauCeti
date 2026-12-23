@@ -100,7 +100,9 @@ theorem mem_stableCore {I : Ideal A} {a : A} :
 /-- The stable core is monotone in the ideal. -/
 @[gcongr]
 theorem stableCore_mono {I J : Ideal A} (h : I ≤ J) : stableCore R H I ≤ stableCore R H J :=
-  Ideal.comap_mono (Ideal.map_mono h)
+  by
+  rw [stableCore, stableCore]
+  exact Ideal.comap_mono (Ideal.map_mono h)
 
 /-- The stable core of an ideal is contained in the ideal. -/
 theorem stableCore_le (I : Ideal A) : stableCore R H I ≤ I := by
@@ -198,8 +200,8 @@ section ZeroLocus
 
 open PrimeSpectrum
 
-variable {R H A : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A]
-  [ComoduleAlgebra R H A]
+variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H] [CommRing A]
+  [Algebra R A] [ComoduleAlgebra R H A]
 
 /-- **The zero locus of the stable core** of `I` is the closure of the image of `V(I) × G` under the
 action. -/
@@ -236,7 +238,7 @@ section OrbitClosure
 
 open PrimeSpectrum
 
-variable {R H A : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A]
+variable {R H A : Type*} [CommRing R] [CommSemiring H] [Bialgebra R H] [CommRing A] [Algebra R A]
   [ComoduleAlgebra R H A]
 
 /-- **Orbit closures.** For flat `H`, the zero locus of the stable core of the prime ideal of a

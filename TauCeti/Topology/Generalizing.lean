@@ -33,6 +33,7 @@ theorem GeneralizingMap.preimage_closure_singleton {X Y : Type*} [TopologicalSpa
     f ⁻¹' closure {y} = closure (f ⁻¹' {y}) := by
   refine Set.Subset.antisymm (fun z hz ↦ ?_)
     (closure_minimal (Set.preimage_mono subset_closure) (isClosed_closure.preimage hc))
-  obtain ⟨z', hz', rfl⟩ := hf (specializes_iff_mem_closure.2 hz)
+  -- `GeneralizingMap f` says by definition that generalizations of `f z` lift along `f`.
+  obtain ⟨z', hz', rfl⟩ := hf (specializes_iff_mem_closure.2 (Set.mem_preimage.1 hz))
   exact hz'.mem_closed isClosed_closure
     (subset_closure (Set.mem_preimage.2 (Set.mem_singleton _)))

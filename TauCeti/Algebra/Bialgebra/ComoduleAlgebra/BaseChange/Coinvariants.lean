@@ -59,6 +59,19 @@ theorem _root_.TauCeti.Coalgebra.IsLinearlyReductive.reynolds_baseChange_tmul
 variable (B : Type*) [CommSemiring B] [Algebra k B] [Algebra (coinvariants k H A) B]
   [IsScalarTower k (coinvariants k H A) B]
 
+/-- The value of the map `b ↦ b ⊗ 1` from `B` to the coinvariants of `B ⊗[A₀] A`. -/
+private theorem coe_codRestrict_toAlgHom (b : B) :
+    -- `algebraMap A₀ A a` is `(a : A)` by definition, so `a.property` proves its invariance.
+    letI := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+    ((IsScalarTower.toAlgHom k B (B ⊗[coinvariants k H A] A)).codRestrict
+      (coinvariants k H (B ⊗[coinvariants k H A] A))
+      (algebraMap_mem_coinvariants_baseChange fun a ↦ a.property) b :
+        B ⊗[coinvariants k H A] A) = b ⊗ₜ 1 := by
+  let := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+  refine (AlgHom.coe_codRestrict _ _ _ b).trans ?_
+  rw [IsScalarTower.toAlgHom_apply, Algebra.TensorProduct.algebraMap_apply,
+    Algebra.algebraMap_self_apply]
+
 /-- The map `b ↦ b ⊗ 1` from `B` to the coinvariants of `B ⊗[A₀] A` is bijective. -/
 private theorem bijective_codRestrict_algebraMap
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
@@ -72,15 +85,17 @@ private theorem bijective_codRestrict_algebraMap
   -- The Reynolds operator is a retraction `r : A → A₀` over `A₀`; `ρ` is its base change to `B`.
   let r : A →ₗ[coinvariants k H A] coinvariants k H A :=
     { toFun a := ⟨hH.reynolds A a, hH.reynolds_mem_coinvariants a⟩
-      map_add' a b := Subtype.ext (map_add _ a b)
-      map_smul' a b := Subtype.ext (hH.reynolds_mul_of_mem_coinvariants a.property b) }
+      map_add' a b := Subtype.ext <| by simp only [AddMemClass.coe_add, map_add]
+      map_smul' a b := Subtype.ext <| by
+        simpa only [RingHom.id_apply, Subalgebra.smul_def, smul_eq_mul, MulMemClass.coe_mul] using
+          hH.reynolds_mul_of_mem_coinvariants a.property (b : A) }
   have hrA (a : A) : (r a : A) = hH.reynolds A a := by
     simp only [r, LinearMap.coe_mk, AddHom.coe_mk]
   let ρ : B ⊗[coinvariants k H A] A →ₗ[coinvariants k H A] B :=
     (TensorProduct.rid _ B).toLinearMap ∘ₗ r.lTensor B
   have hρ (b : B) (a : A) : ρ (b ⊗ₜ a) = r a • b := by
     simp [ρ]
-  have hr : r 1 = 1 := Subtype.ext ((hrA 1).trans hH.reynolds_one)
+  have hr : r 1 = 1 := Subtype.ext <| by rw [hrA, hH.reynolds_one, OneMemClass.coe_one]
   have hal (b : B) : algebraMap B (B ⊗[coinvariants k H A] A) b = b ⊗ₜ 1 := by
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
   -- The Reynolds operator of `B ⊗ A` is `ρ`.
@@ -94,15 +109,11 @@ private theorem bijective_codRestrict_algebraMap
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
   refine ⟨fun b c hbc ↦ ?_, fun z ↦ ⟨ρ z, Subtype.ext ?_⟩⟩
   swap
-  · exact (AlgHom.coe_codRestrict _ _ _ _).trans <| (IsScalarTower.toAlgHom_apply ..).trans <|
-      (hR z).symm.trans (hH.reynolds_apply_of_mem_coinvariants z.property)
+  · rw [coe_codRestrict_toAlgHom, ← hal, ← hR, hH.reynolds_apply_of_mem_coinvariants z.property]
   have h (b : B) : ρ (algebraMap B _ b) = b := by
     rw [hal, hρ, hr, one_smul]
-  have hv : algebraMap B (B ⊗[coinvariants k H A] A) b = algebraMap B _ c :=
-    (IsScalarTower.toAlgHom_apply k _ _ b).symm.trans <|
-      (AlgHom.coe_codRestrict _ _ _ b).symm.trans <|
-      (congrArg Subtype.val hbc).trans <| (AlgHom.coe_codRestrict _ _ _ c).trans
-        (IsScalarTower.toAlgHom_apply ..)
+  have hv := congrArg Subtype.val hbc
+  rw [coe_codRestrict_toAlgHom, coe_codRestrict_toAlgHom, ← hal, ← hal] at hv
   rw [← h b, ← h c, hv]
 
 /-- **Invariants of a linearly reductive group commute with base change.** For a comodule algebra
@@ -124,9 +135,7 @@ theorem coe_coinvariantsBaseChangeEquiv (hH : Coalgebra.IsLinearlyReductive.{u, 
     letI := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
     (coinvariantsBaseChangeEquiv (A := A) B hH b : B ⊗[coinvariants k H A] A) = b ⊗ₜ 1 := by
   rw [coinvariantsBaseChangeEquiv, AlgEquiv.ofBijective_apply]
-  refine (AlgHom.coe_codRestrict _ _ _ b).trans ?_
-  rw [IsScalarTower.toAlgHom_apply, Algebra.TensorProduct.algebraMap_apply,
-    Algebra.algebraMap_self_apply]
+  exact coe_codRestrict_toAlgHom B b
 
 /-- The inverse of `B ≃ (B ⊗[A₀] A)^{co H}` sends an invariant `z` to the element `b` with
 `b ⊗ 1 = z`. -/

@@ -63,12 +63,16 @@ theorem universally_specAlgebraMap (P : MorphismProperty Scheme.{u}) [IsZariskiL
       (sq : IsPullback p q g (Spec.algebraMap R S)) : P p := by
     obtain ⟨φ, rfl⟩ := Spec.map_surjective g
     let := φ.hom.toAlgebra
-    replace sq : IsPullback p q (Spec.algebraMap R B) (Spec.algebraMap R S) := sq
+    have hφ : Spec.map φ = Spec.algebraMap R B := by
+      rw [Spec.algebraMap, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    rw [hφ] at sq
     rw [← sq.isoPullback_hom_fst, ← pullbackSpecIso_hom_fst',
       MorphismProperty.cancel_left_of_respectsIso P, MorphismProperty.cancel_left_of_respectsIso P]
     exact h B
+  -- By definition, `P.universally` asks for `P` on every morphism in a pullback square over the map.
   intro X' Y' i₁ i₂ f' sq
   refine IsZariskiLocalAtTarget.of_openCover (P := P) Y'.affineCover fun i ↦ ?_
+  -- The members of `Y'.affineCover` are spectra by definition, so `key` applies.
   exact key ((IsPullback.of_hasPullback f' (Y'.affineCover.f i)).flip.paste_vert sq)
 
 /-- **Universal submersiveness of a morphism of affine schemes** can be tested on affine base
@@ -79,7 +83,11 @@ theorem universally_isQuotientMap_specAlgebraMap {R S : Type u} [CommRing R] [Co
       Topology.IsQuotientMap (PrimeSpectrum.comap (algebraMap B (B ⊗[R] S)))) :
     (topologically @Topology.IsQuotientMap).universally (Spec.algebraMap R S) :=
   universally_specAlgebraMap _ fun B _ _ ↦ by
-    -- The underlying map of `Spec.map φ` is `PrimeSpectrum.comap φ` (`Spec.map_apply`).
+    have hmap : ⇑(Spec.algebraMap B (B ⊗[R] S)) =
+        PrimeSpectrum.comap (algebraMap B (B ⊗[R] S)) :=
+      funext fun x ↦ by rw [Spec.algebraMap, Spec.map_apply, CommRingCat.hom_ofHom]
+    simp only [topologically]
+    rw [hmap]
     exact h B
 
 end AlgebraicGeometry

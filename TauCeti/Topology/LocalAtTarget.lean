@@ -36,11 +36,19 @@ cover of the target is a quotient map. -/
 theorem isQuotientMap_iff_restrictPreimage {ι X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] {f : X → Y} {U : ι → Opens Y} (hU : IsOpenCover U) (hf : Continuous f) :
     IsQuotientMap f ↔ ∀ i, IsQuotientMap ((U i).carrier.restrictPreimage f) := by
+  simp only [Opens.carrier_eq_coe]
   refine ⟨fun h i ↦ h.restrictPreimage_isOpen (U i).isOpen, fun h ↦
     isQuotientMap_iff_isClosed.2 ⟨?_, fun s ↦ ⟨fun hs ↦ hs.preimage hf, fun hs ↦ ?_⟩⟩⟩
   · exact (Set.surjective_iff_surjective_of_iUnion_eq_univ hU.iSup_set_eq_univ).2 fun i ↦
       (h i).surjective
-  · exact hU.isClosed_iff_coe_preimage.2 fun i ↦
-      (h i).isClosed_preimage.1 (hs.preimage continuous_subtypeVal)
+  · refine hU.isClosed_iff_coe_preimage.2 fun i ↦ (h i).isClosed_preimage.1 ?_
+    have hsq : (U i : Set Y).restrictPreimage f ⁻¹' (Subtype.val ⁻¹' s) =
+        Subtype.val ⁻¹' (f ⁻¹' s) := by
+      ext x
+      simp only [Set.mem_preimage, Set.restrictPreimage, Set.MapsTo.val_restrict_apply]
+    have hc : IsClosed ((U i : Set Y).restrictPreimage f ⁻¹' (Subtype.val ⁻¹' s)) := by
+      rw [hsq]
+      exact hs.preimage continuous_subtypeVal
+    exact hc
 
 end TopologicalSpace.IsOpenCover
