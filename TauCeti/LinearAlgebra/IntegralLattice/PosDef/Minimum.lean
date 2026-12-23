@@ -27,13 +27,14 @@ number that is the norm of a nonzero lattice vector, and it is `0` when there is
 positive definite lattice happens exactly in rank zero; the kissing number is the cardinality of
 the set of nonzero vectors of norm `min L`, so that it is `0` in rank zero. For a positive definite
 lattice that set is finite and the kissing number is a genuine count; for a lattice whose minimal
-shell is infinite it is `0`, as for `representationNumber`. The attainment and order properties of
-the minimum need only that norms are nonnegative, and are stated for positive semidefinite lattices:
-the minimum of a nontrivial positive semidefinite lattice is attained and bounds every nonzero norm
-from below, so it is the least element of the set of norms of nonzero vectors, which is the form in
-which a stored minimum is certified. Positive definiteness enters where it is needed: the minimum
-of a nontrivial positive definite lattice is positive, and its kissing number is a positive count
-of a finite shell.
+shell is infinite it is `0`, as for `representationNumber`. The shell of the minimum, zero vector
+included, is nonempty for every integral lattice. The attainment by a nonzero vector and the order
+properties of the minimum need only that norms are nonnegative, and are stated for positive
+semidefinite lattices: the minimum of a nontrivial positive semidefinite lattice is attained and
+bounds every nonzero norm from below, so it is the least element of the set of norms of nonzero
+vectors, which is the form in which a stored minimum is certified. Positive definiteness enters
+where it is needed: the minimum of a nontrivial positive definite lattice is positive, and its
+kissing number is a positive count of a finite shell.
 
 An even positive definite lattice has minimum at least `2`, and its minimum is exactly `2` as soon
 as it has a root, a vector of norm `2`. Minimum and kissing number are isometry invariants.
@@ -41,6 +42,9 @@ as it has a root, a vector of norm `2`. Minimum and kissing number are isometry 
 ## Main declarations
 
 * `TauCeti.IntegralLattice.minimum`: the minimum `min L`.
+* `TauCeti.IntegralLattice.nonempty_vectorsOfNorm_minimum` and
+  `TauCeti.IntegralLattice.minimum_ne_of_vectorsOfNorm_eq_empty`: the shell of the minimum is
+  nonempty, so the minimum is not a number whose shell is empty.
 * `TauCeti.IntegralLattice.IsPosSemidef.isLeast_minimum`: for a nontrivial positive semidefinite
   lattice the minimum is the least norm of a nonzero vector.
 * `TauCeti.IntegralLattice.IsPosDef.minimum_pos` and
@@ -48,8 +52,6 @@ as it has a root, a vector of norm `2`. Minimum and kissing number are isometry 
   lattice vanishes exactly in rank zero.
 * `TauCeti.IntegralLattice.IsPosSemidef.vectorsOfNorm_eq_empty_of_lt_minimum`: no nonzero norm
   below the minimum is represented.
-* `TauCeti.IntegralLattice.IsPosSemidef.minimum_ne_of_vectorsOfNorm_eq_empty`: the minimum of a
-  nontrivial lattice is not a number whose shell is empty.
 * `TauCeti.IntegralLattice.IsPosSemidef.two_mul_form_le_minimum`: two distinct minimal vectors
   have inner product at most half the minimum.
 * `TauCeti.IntegralLattice.IsPosDef.two_le_minimum`,
@@ -94,7 +96,23 @@ theorem minimum_def (L : IntegralLattice V) :
     L.minimum = sInf {k : ℕ | ∃ x : L, x ≠ 0 ∧ L.integralNorm x = k} :=
   (rfl)
 
+/-- The shell of the minimum is nonempty. If no nonzero vector has a natural number as its norm, as
+in rank zero, the minimum is `0`, and its shell contains the zero vector. -/
+theorem nonempty_vectorsOfNorm_minimum (L : IntegralLattice V) :
+    (L.vectorsOfNorm L.minimum).Nonempty := by
+  rcases Set.eq_empty_or_nonempty {k : ℕ | ∃ x : L, x ≠ 0 ∧ L.integralNorm x = k} with h | h
+  · have h0 : L.minimum = 0 := by rw [minimum_def, h, Nat.sInf_empty]
+    exact ⟨0, by simp [h0]⟩
+  · obtain ⟨x, -, hx⟩ := Nat.sInf_mem h
+    exact ⟨x, L.mem_vectorsOfNorm_natCast.mpr (by rw [hx, minimum_def])⟩
+
 variable {L : IntegralLattice V}
+
+/-- The minimum is different from every natural number whose shell is empty. -/
+theorem minimum_ne_of_vectorsOfNorm_eq_empty {n : ℕ} (h : L.vectorsOfNorm n = ∅) :
+    L.minimum ≠ n := by
+  rintro rfl
+  exact L.nonempty_vectorsOfNorm_minimum.ne_empty h
 
 /-- In rank zero there is no nonzero vector, so the minimum is `0`. -/
 @[simp]
@@ -132,19 +150,6 @@ theorem IsPosSemidef.isLeast_minimum (hL : L.IsPosSemidef) [Nontrivial L] :
   refine ⟨?_, fun k ⟨x, hx, hk⟩ ↦ hk ▸ hL.minimum_le_integralNorm hx⟩
   obtain ⟨x, hx, hmin⟩ := hL.exists_ne_zero_integralNorm_eq_minimum
   exact ⟨x, hx, hmin⟩
-
-/-- In a nontrivial positive semidefinite lattice the shell of the minimum is nonempty. -/
-theorem IsPosSemidef.nonempty_vectorsOfNorm_minimum (hL : L.IsPosSemidef) [Nontrivial L] :
-    (L.vectorsOfNorm L.minimum).Nonempty := by
-  obtain ⟨x, -, hmin⟩ := hL.exists_ne_zero_integralNorm_eq_minimum
-  exact ⟨x, (L.mem_vectorsOfNorm_natCast).mpr hmin⟩
-
-/-- A nontrivial positive semidefinite lattice has minimum different from every natural number
-whose shell is empty. -/
-theorem IsPosSemidef.minimum_ne_of_vectorsOfNorm_eq_empty (hL : L.IsPosSemidef) [Nontrivial L]
-    {n : ℕ} (h : L.vectorsOfNorm n = ∅) : L.minimum ≠ n := by
-  rintro rfl
-  exact Set.not_nonempty_empty (h ▸ hL.nonempty_vectorsOfNorm_minimum)
 
 /-- A positive semidefinite lattice represents no nonzero number below its minimum. -/
 theorem IsPosSemidef.vectorsOfNorm_eq_empty_of_lt_minimum (hL : L.IsPosSemidef) {n : ℚ}

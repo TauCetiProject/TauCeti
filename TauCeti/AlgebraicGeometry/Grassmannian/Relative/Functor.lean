@@ -233,26 +233,6 @@ end Modules.Hom
 
 namespace Hom
 
-section Congr
-
-variable {f₁ f₂ : T ⟶ grassmannian E k} (hf₁ : f₁ ≫ grassmannianToBase E k = g)
-  (hf₂ : f₂ ≫ grassmannianToBase E k = g) (e : f₁ = f₂)
-
-/-- Equal morphisms to `G(k, E)` classify the same quotient. -/
-private def grassmannianClassifiedQuotientCongr :
-    (g.grassmannianClassifiedQuotient f₁ hf₁).obj ≅ (g.grassmannianClassifiedQuotient f₂ hf₂).obj :=
-  eqToIso (by subst e; rfl)
-
-@[reassoc]
-private theorem grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientCongr_hom :
-    g.grassmannianClassifiedQuotientπ f₁ hf₁ ≫
-        (grassmannianClassifiedQuotientCongr hf₁ hf₂ e).hom =
-      g.grassmannianClassifiedQuotientπ f₂ hf₂ := by
-  subst e
-  simp [grassmannianClassifiedQuotientCongr]
-
-end Congr
-
 variable (h : T' ⟶ T) {g' : T' ⟶ X} (hg : h ≫ g = g') (f : T ⟶ grassmannian E k)
   (hf : f ≫ grassmannianToBase E k = g)
 
@@ -294,11 +274,10 @@ quotient classified by `f`, compatibly with the projections from `g'^* E ≅ h^*
 def grassmannianClassifiedQuotientPullbackIso (hff : h ≫ f = f') :
     (g'.grassmannianClassifiedQuotient f' hf').obj ≅
       (Modules.pullback h).obj (g.grassmannianClassifiedQuotient f hf).obj :=
-  grassmannianClassifiedQuotientCongr hf' (Modules.Hom.grassmannianClassifyingHom_toBase _ _)
+  (pullbackGrassmannianClassifiedQuotientπ h hg f hf).grassmannianClassifiedQuotientIsoOfEq
+      (rank_pullback_grassmannianClassifiedQuotient h f hf) f' hf'
       ((grassmannianClassifyingHom_pullbackGrassmannianClassifiedQuotientπ h hg f hf).trans
         hff).symm ≪≫
-    (pullbackGrassmannianClassifiedQuotientπ h hg f hf).grassmannianClassifiedQuotientIso
-      (rank_pullback_grassmannianClassifiedQuotient h f hf) ≪≫
     (FiniteLocallyFreeSheaf.pullbackCompιIso h).app _
 
 /-- Under the base change isomorphism, the projection onto the quotient classified by `h ≫ f` is
@@ -310,9 +289,8 @@ theorem grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackI
         (grassmannianClassifiedQuotientPullbackIso h hg f hf hf' hff).hom =
       (Modules.pullbackCongr hg.symm).hom.app E ≫ (Modules.pullbackComp h g).inv.app E ≫
         (Modules.pullback h).map (g.grassmannianClassifiedQuotientπ f hf) := by
-  rw [grassmannianClassifiedQuotientPullbackIso, Iso.trans_hom, Iso.trans_hom,
-    grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientCongr_hom_assoc,
-    Modules.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom_assoc,
+  rw [grassmannianClassifiedQuotientPullbackIso, Iso.trans_hom,
+    Modules.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom_assoc,
     pullbackGrassmannianClassifiedQuotientπ]
   simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
 

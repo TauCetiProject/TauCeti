@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.MetricSpace.Polish
+public import TauCeti.Algebra.Group.Submonoid.Units
 
 /-!
 # Separation, neighbourhoods, σ-compactness, countability and connectedness in a group of units
@@ -51,6 +52,8 @@ file records consequences of that definition.
 * `Units.instSecondCountableTopology`: the units of a second-countable monoid are second
   countable.
 * `Units.instPolishSpace`: the units of a Polish monoid with continuous multiplication are Polish.
+* `Submonoid.isClosed_units_centralizer`: the units of the centralizer of a set in a Hausdorff
+  monoid form a closed subgroup.
 * `IsPreconnected.preimage_units_val`: preconnected sets of nonzero elements pull back to
   preconnected sets of units.
 * `Topology.IsEmbedding.isPathConnected_isUnit_iff`: when `Units.val : Mˣ → M` is an embedding,
@@ -181,6 +184,21 @@ theorem IsEmbedding.isPathConnected_isUnit_iff {M : Type*} [Monoid M] [Topologic
   rw [← hrange, ← h.isInducing.isPathConnected_iff, pathConnectedSpace_iff_univ]
 
 end Topology
+
+namespace Submonoid
+
+/-- In a Hausdorff monoid with separately continuous multiplication, the units of the centralizer
+of a set `S`, that is the units commuting with every element of `S`, form a closed subgroup of the
+group of units. -/
+theorem isClosed_units_centralizer {M : Type*} [Monoid M] [TopologicalSpace M]
+    [SeparatelyContinuousMul M] [T2Space M] (S : Set M) :
+    IsClosed ((centralizer S).units : Set Mˣ) := by
+  convert (Set.isClosed_centralizer S).preimage Units.continuous_val using 1
+  ext g
+  rw [SetLike.mem_coe, mem_units_centralizer_iff, Set.mem_preimage, ← coe_centralizer,
+    SetLike.mem_coe]
+
+end Submonoid
 
 namespace ContinuousMulEquiv
 

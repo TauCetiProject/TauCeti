@@ -89,8 +89,8 @@ theorem complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear_of_basis
       (g := DistribSMul.toLinearMap ℂ V g) (w := fun j ↦ (χ j g : ℂ)) (hb g) v j
   have hpi : finrank ℂ ((j : Fin (r + 1)) → CharacterLine (χ j)) = r + 1 := by
     simp [Module.finrank_pi_fintype, CharacterLine.finrank_eq_one]
-  rw [complexEulerClass_associatedBundle_congr P L hL hV hpi,
-    complexEulerClass_associatedBundle_pi_characterLine]
+  exact (complexEulerClass_associatedBundle_congr P L hL hV hpi).trans
+    (complexEulerClass_associatedBundle_pi_characterLine P χ hpi)
 
 end Basis
 

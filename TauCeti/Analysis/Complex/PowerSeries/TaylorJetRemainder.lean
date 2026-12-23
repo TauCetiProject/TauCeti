@@ -15,8 +15,8 @@ public import TauCeti.Analysis.SpecificLimits.DescFactorialGeometric
 
 The Taylor series for every iterated derivative of a holomorphic function converges on its
 disc, about any centre `c`. Differentiating the finite Taylor polynomial gives an exact tail
-for the `j`-th Taylor error. For a function continuous on the closed disc about zero and bounded
-by `M` on its boundary, a Cauchy coefficient estimate bounds this error at every `‖q‖ ≤ r < ρ`
+for the `j`-th Taylor error. For a function continuous on the closed disc about `c` and bounded
+by `M` on its boundary, a Cauchy coefficient estimate bounds this error at `‖q - c‖ ≤ r < ρ`
 by a finite binomial/descending-factorial sum. These results include all `j` and `N`, including
 `j > N`, and retain the convention `0 ^ 0 = 1`. Absolute summability is asserted pointwise.
 
@@ -39,12 +39,8 @@ theorem hasSum_iteratedDeriv_taylorSeries {H : ℂ → ℂ} {c : ℂ} {ρ : ℝ}
     (hq : q ∈ Metric.ball c ρ) :
     HasSum (fun n : ℕ ↦ iteratedDeriv (n + j) H c / n.factorial * (q - c) ^ n)
       (iteratedDeriv j H q) := by
-  have hd : DifferentiableOn ℂ (iteratedDeriv j H) (Metric.ball c ρ) := by
-    induction j with
-    | zero => simpa using hH
-    | succ j ih =>
-      rw [iteratedDeriv_succ]
-      exact ih.deriv Metric.isOpen_ball
+  have hd := (hH.contDiffOn (n := ⊤) Metric.isOpen_ball).differentiableOn_iteratedDeriv
+    (m := j) (by simp) Metric.isOpen_ball
   convert Complex.hasSum_taylorSeries_on_ball hd hq using 1
   funext n
   rw [TauCeti.iteratedDeriv_iteratedDeriv]
@@ -78,11 +74,12 @@ theorem hasSum_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {c : ℂ} {ρ : �
       (fun n : ℕ ↦ (n.descFactorial j : ℂ) *
         (iteratedDeriv n H c / n.factorial) * (q - c) ^ (n - j))
       (iteratedDeriv j H q) := by
-    rw [← TauCeti.hasSum_nat_add_iff_of_eq_zero j (fun n hn ↦ by
-      simp [Nat.descFactorial_eq_zero_iff_lt.mpr hn])]
+    rw [← (add_left_injective j).hasSum_iff (fun n hn ↦ by
+      have hnj : n < j := lt_of_not_ge fun h ↦ hn ⟨n - j, Nat.sub_add_cancel h⟩
+      simp [Nat.descFactorial_eq_zero_iff_lt.mpr hnj])]
     convert hasSum_iteratedDeriv_taylorSeries hH j hq using 1
     · funext n
-      rw [Nat.add_sub_cancel]
+      simp only [Function.comp_apply, Nat.add_sub_cancel]
       have hfac : (n + j).factorial = n.factorial * (n + j).descFactorial j := by
         simpa [Nat.add_sub_cancel] using
           (Nat.factorial_mul_descFactorial (Nat.le_add_left j n)).symm
@@ -92,22 +89,19 @@ theorem hasSum_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {c : ℂ} {ρ : �
   rw [iteratedDeriv_taylorPolynomial]
   exact (hasSum_nat_add_iff' N).mpr hs
 
-private lemma norm_taylorJetTerm_le {H : ℂ → ℂ} {ρ M r : ℝ}
-    (hH : DiffContOnCl ℂ H (Metric.ball 0 ρ))
-    (hM : ∀ z ∈ Metric.sphere (0 : ℂ) ρ, ‖H z‖ ≤ M)
-    (hrρ : r < ρ) {q : ℂ} (hq : ‖q‖ ≤ r)
+private lemma norm_taylorJetTerm_le {H : ℂ → ℂ} {c : ℂ} {ρ M r : ℝ}
+    (hH : DiffContOnCl ℂ H (Metric.ball c ρ))
+    (hM : ∀ z ∈ Metric.sphere c ρ, ‖H z‖ ≤ M)
+    (hρ : 0 < ρ) {q : ℂ} (hq : ‖q - c‖ ≤ r)
     (j N : ℕ) (n : ℕ) :
     ‖(((n + N).descFactorial j : ℕ) : ℂ) *
-        (iteratedDeriv (n + N) H 0 / (n + N).factorial) * q ^ (n + N - j)‖ ≤
+        (iteratedDeriv (n + N) H c / (n + N).factorial) * (q - c) ^ (n + N - j)‖ ≤
       (M / ρ ^ j) * (((n + N).descFactorial j : ℝ) *
         (r / ρ) ^ (n + N - j)) := by
   by_cases hn : j ≤ n + N
-  · have hr0 : 0 ≤ r := (norm_nonneg q).trans hq
-    have hρ : 0 < ρ := hr0.trans_lt hrρ
-    have hM0 : 0 ≤ M := by
-      have hsphere : (ρ : ℂ) ∈ Metric.sphere (0 : ℂ) ρ := by
-        rw [Metric.mem_sphere, dist_zero_right, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hρ]
-      exact (norm_nonneg (H ρ)).trans (hM ρ hsphere)
+  · have hM0 : 0 ≤ M := by
+      obtain ⟨z, hz⟩ := (NormedSpace.sphere_nonempty (x := c)).mpr hρ.le
+      exact (norm_nonneg (H z)).trans (hM z hz)
     have hc := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le
       (n + N) hρ hH hM
     have hfac : (0 : ℝ) < (n + N).factorial := Nat.cast_pos.mpr (n + N).factorial_pos
@@ -117,8 +111,8 @@ private lemma norm_taylorJetTerm_le {H : ℂ → ℂ} {ρ M r : ℝ}
       omega
     calc
       _ = ((n + N).descFactorial j : ℝ) *
-            (‖iteratedDeriv (n + N) H 0‖ / (n + N).factorial) *
-              ‖q‖ ^ (n + N - j) := by simp [norm_pow]
+            (‖iteratedDeriv (n + N) H c‖ / (n + N).factorial) *
+              ‖q - c‖ ^ (n + N - j) := by simp [norm_pow]
       _ ≤ ((n + N).descFactorial j : ℝ) *
             (((n + N).factorial * M / ρ ^ (n + N)) / (n + N).factorial) *
               r ^ (n + N - j) := by gcongr
@@ -129,60 +123,53 @@ private lemma norm_taylorJetTerm_le {H : ℂ → ℂ} {ρ M r : ℝ}
       _ = _ := by ring
   · simp [Nat.descFactorial_eq_zero_iff_lt.mpr (Nat.lt_of_not_ge hn)]
 
-/-- For a function holomorphic on the disc, each `q` with
-`‖q‖ ≤ r < ρ` has a summable series of norms for the differentiated Taylor tail. -/
-theorem summable_norm_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {ρ r : ℝ}
-    (hH : DifferentiableOn ℂ H (Metric.ball 0 ρ))
-    (hrρ : r < ρ) {q : ℂ} (hq : ‖q‖ ≤ r)
+/-- At each point of the disc, the differentiated Taylor tail is absolutely summable. -/
+theorem summable_norm_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {c : ℂ} {ρ : ℝ}
+    (hH : DifferentiableOn ℂ H (Metric.ball c ρ)) {q : ℂ} (hq : q ∈ Metric.ball c ρ)
     (j N : ℕ) :
     Summable (fun n : ℕ ↦ ‖(((n + N).descFactorial j : ℕ) : ℂ) *
-      (iteratedDeriv (n + N) H 0 / (n + N).factorial) * q ^ (n + N - j)‖) := by
-  have hr0 : 0 ≤ r := (norm_nonneg q).trans hq
-  obtain ⟨R, hrR, hRρ⟩ := exists_between hrρ
-  have hR : 0 < R := hr0.trans_lt hrR
-  have hH' : DiffContOnCl ℂ H (Metric.ball 0 R) :=
+      (iteratedDeriv (n + N) H c / (n + N).factorial) * (q - c) ^ (n + N - j)‖) := by
+  obtain ⟨R, hqR, hRρ⟩ := exists_between (mem_ball_iff_norm.mp hq)
+  have hR : 0 < R := (norm_nonneg (q - c)).trans_lt hqR
+  have hH' : DiffContOnCl ℂ H (Metric.ball c R) :=
     (hH.mono (by
-      rw [closure_ball (0 : ℂ) hR.ne']
+      rw [closure_ball c hR.ne']
       exact Metric.closedBall_subset_ball hRρ)).diffContOnCl
-  obtain ⟨M, hM⟩ := isCompact_sphere (0 : ℂ) R |>.exists_bound_of_continuousOn
+  obtain ⟨M, hM⟩ := isCompact_sphere c R |>.exists_bound_of_continuousOn
     (hH'.continuousOn_ball.mono Metric.sphere_subset_closedBall)
-  have ht0 : 0 ≤ r / R := div_nonneg hr0 hR.le
-  have ht1 : r / R < 1 := (div_lt_one hR).mpr hrR
+  have ht0 : 0 ≤ ‖q - c‖ / R := div_nonneg (norm_nonneg _) hR.le
+  have ht1 : ‖q - c‖ / R < 1 := (div_lt_one hR).mpr hqR
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦
-    norm_taylorJetTerm_le hH' hM hrR hq j N n) ?_
-  exact ((TauCeti.hasSum_descFactorial_geometric_tail N j (t := r / R)
+    norm_taylorJetTerm_le hH' hM hR le_rfl j N n) ?_
+  exact ((TauCeti.hasSum_descFactorial_geometric_tail N j (t := ‖q - c‖ / R)
     (by simpa [Real.norm_of_nonneg ht0] using ht1)).mul_left
     (M / R ^ j)).summable
 
-/-- If `H` is continuous on the closed disc of radius `ρ`, holomorphic inside, and bounded by `M`
-on its boundary sphere, then for `0 ≤ r < ρ`, `‖q‖ ≤ r`, the norm of the difference between its
-`j`-th derivative and the `j`-th derivative of its Taylor polynomial with terms of degree `< N`
-is bounded by the displayed binomial/descending-factorial sum. -/
-theorem norm_iteratedDeriv_sub_taylorPolynomial_le {H : ℂ → ℂ} {ρ M r : ℝ}
-    (hH : DiffContOnCl ℂ H (Metric.ball 0 ρ))
-    (hM : ∀ z ∈ Metric.sphere (0 : ℂ) ρ, ‖H z‖ ≤ M)
-    (hrρ : r < ρ) {q : ℂ} (hq : ‖q‖ ≤ r)
+/-- If `H` is continuous on the closed disc about `c` of radius `ρ`, holomorphic inside, and bounded
+by `M` on the boundary, then at `‖q - c‖ ≤ r < ρ` the norm of the differentiated Taylor error
+for the first `N` terms is bounded by the displayed binomial/descending-factorial sum. -/
+theorem norm_iteratedDeriv_sub_taylorPolynomial_le {H : ℂ → ℂ} {c : ℂ} {ρ M r : ℝ}
+    (hH : DiffContOnCl ℂ H (Metric.ball c ρ))
+    (hM : ∀ z ∈ Metric.sphere c ρ, ‖H z‖ ≤ M)
+    (hrρ : r < ρ) {q : ℂ} (hq : ‖q - c‖ ≤ r)
     (j N : ℕ) :
     ‖iteratedDeriv j H q - iteratedDeriv j
         (fun z : ℂ ↦ ∑ n ∈ Finset.range N,
-          iteratedDeriv n H 0 / n.factorial * z ^ n) q‖ ≤
+          iteratedDeriv n H c / n.factorial * (z - c) ^ n) q‖ ≤
       (M / ρ ^ j) * ∑ ℓ ∈ Finset.range (j + 1),
         j.choose ℓ * N.descFactorial ℓ * (j - ℓ).factorial *
           (r / ρ) ^ (N - ℓ) / (1 - r / ρ) ^ (j - ℓ + 1) := by
-  have hr0 : 0 ≤ r := (norm_nonneg q).trans hq
+  have hr0 : 0 ≤ r := (norm_nonneg (q - c)).trans hq
   have hρ : 0 < ρ := hr0.trans_lt hrρ
   have ht0 : 0 ≤ r / ρ := div_nonneg hr0 hρ.le
   have ht1 : r / ρ < 1 := (div_lt_one hρ).mpr hrρ
-  have hqball : q ∈ Metric.ball (0 : ℂ) ρ := by
-    rw [Metric.mem_ball, dist_zero_right]
-    exact hq.trans_lt hrρ
+  have hqball : q ∈ Metric.ball c ρ := mem_ball_iff_norm.mpr (hq.trans_lt hrρ)
   have htail := hasSum_iteratedDeriv_taylorRemainder hH.differentiableOn hqball j N
-  simp only [sub_zero] at htail
   have hmajor := (TauCeti.hasSum_descFactorial_geometric_tail N j (t := r / ρ)
     (by simpa [Real.norm_of_nonneg ht0] using ht1)).mul_left
     (M / ρ ^ j)
   exact htail.norm_le_of_bounded hmajor fun n ↦
-    norm_taylorJetTerm_le hH hM hrρ hq j N n
+    norm_taylorJetTerm_le hH hM hρ hq j N n
 
 end
 

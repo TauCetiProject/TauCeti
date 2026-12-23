@@ -95,6 +95,27 @@ theorem baseChange_r : (D.baseChange E').r = Representation.baseChange E' D.r :=
 theorem baseChange_N : (D.baseChange E').N = D.N.baseChange E' :=
   (rfl)
 
+/-- The Weil action on a scalar extension, through the algebra homomorphism
+`Module.End.baseChangeHom`. -/
+theorem baseChange_r_eq_baseChangeHom (w : W) :
+    (D.baseChange E').r w = Module.End.baseChangeHom E E' V (D.r w) := by
+  rw [baseChange_r, Representation.baseChange_apply]
+  -- `Module.End.baseChangeHom` is by definition `LinearMap.baseChangeHom` as an algebra map.
+  exact (LinearMap.baseChangeHom_apply E E' V V (D.r w)).symm
+
+/-- The Weil action on a scalar extension, with values in the general linear group. -/
+theorem toHomUnits_baseChange_r (w : W) :
+    (D.baseChange E').r.toHomUnits w =
+      Units.map (Module.End.baseChangeHom E E' V : Module.End E V →* _) (D.r.toHomUnits w) :=
+  Units.ext (D.baseChange_r_eq_baseChangeHom E' w)
+
+/-- Extending the coefficient field keeps the inertia image finite. -/
+theorem finite_image_baseChange_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite) :
+    ((D.baseChange E').r '' (deg.ker : Set W)).Finite := by
+  refine (hD.image (Module.End.baseChangeHom E E' V)).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, (D.baseChange_r_eq_baseChangeHom E' w).symm⟩
+
 theorem baseChange_r_tmul (w : W) (a : E') (v : V) :
     (D.baseChange E').r w (a ⊗ₜ v) = a ⊗ₜ D.r w v := by
   simp

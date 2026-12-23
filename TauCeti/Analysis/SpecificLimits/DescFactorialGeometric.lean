@@ -23,27 +23,20 @@ namespace TauCeti
 
 open scoped BigOperators
 
-/-- Removing a finite zero prefix preserves the sum of a series. -/
-theorem hasSum_nat_add_iff_of_eq_zero {G : Type*} [AddCommGroup G] [TopologicalSpace G]
-    [IsTopologicalAddGroup G] {f : ℕ → G} {a : G} (j : ℕ)
-    (hf : ∀ n < j, f n = 0) : HasSum (fun n ↦ f (n + j)) a ↔ HasSum f a := by
-  have hz : ∑ n ∈ Finset.range j, f n = 0 :=
-    Finset.sum_eq_zero fun n hn ↦ hf n (Finset.mem_range.mp hn)
-  simpa [hz] using (hasSum_nat_add_iff' j (f := f) (g := a))
-
 /-- A descending-factorial geometric series with its exponent shifted to start at zero. -/
 theorem hasSum_descFactorial_mul_geometric_sub (j : ℕ) {𝕜 : Type*} [NormedField 𝕜]
     {t : 𝕜} (ht : ‖t‖ < 1) :
     HasSum (fun n : ℕ ↦ (n.descFactorial j : 𝕜) * t ^ (n - j))
       ((j.factorial : 𝕜) / (1 - t) ^ (j + 1)) := by
-  rw [← hasSum_nat_add_iff_of_eq_zero j (fun n hn ↦ by
-    simp [Nat.descFactorial_eq_zero_iff_lt.mpr hn])]
+  rw [← (add_left_injective j).hasSum_iff (fun n hn ↦ by
+    have hnj : n < j := lt_of_not_ge fun h ↦ hn ⟨n - j, Nat.sub_add_cancel h⟩
+    simp [Nat.descFactorial_eq_zero_iff_lt.mpr hnj])]
   convert
     (hasSum_choose_mul_geometric_of_norm_lt_one j ht)
       |>.mul_left (j.factorial : 𝕜) using 1
   · funext n
+    simp only [Function.comp_apply, Nat.add_sub_cancel]
     push_cast [Nat.descFactorial_eq_factorial_mul_choose]
-    simp only [Nat.add_sub_cancel_right]
     ring
   · simp [div_eq_mul_inv]
 
