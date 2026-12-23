@@ -55,6 +55,8 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
 * `TauCeti.uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top` — domination of `p`-th powers
   of norms by an integrable extended-real majorant gives uniform integrability and a uniform
   `Lᵖ` bound;
+* `TauCeti.uniformIntegrable_of_eNorm_le_of_integrable` — a family dominated almost everywhere in
+  norm by one integrable extended-real majorant is uniformly integrable, with a uniform `L¹` bound;
 * `TauCeti.uniformIntegrable_of_lintegral_iSup_eNorm_rpow_lt_top` — a countable family with
   integrable supremum of its `p`-th powers of norms is uniformly integrable with a uniform
   `Lᵖ` bound;
@@ -299,6 +301,18 @@ theorem uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top {α β ι : Type*
     filter_upwards [hfinite, hle i] with x hx hi
     rw [Real.eNorm_toReal hx]
     exact (ENNReal.le_rpow_inv_iff hp_pos).2 hi
+
+/-- A family dominated almost everywhere in norm by one integrable function with values in `[0, ∞]`
+is uniformly integrable, with a uniform `L¹` bound. The measure need not be finite, and the index
+type may be arbitrary. -/
+theorem uniformIntegrable_of_eNorm_le_of_integrable {α β ι : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup β] {μ : Measure α} {V : ι → α → β} {G : α → ℝ≥0∞} (hG : Integrable G μ)
+    (hV : ∀ i, AEStronglyMeasurable (V i) μ) (hle : ∀ i, ∀ᵐ x ∂μ, ‖V i x‖ₑ ≤ G x) :
+    UniformIntegrable V 1 μ :=
+  uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top le_rfl ENNReal.one_ne_top hV
+    hG.aestronglyMeasurable.aemeasurable
+    (by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using hG.hasFiniteIntegral)
+    (by simpa only [ENNReal.toReal_one, ENNReal.rpow_one] using hle)
 
 /-- A countable family is uniformly integrable in `Lᵖ`, with a uniform `Lᵖ` bound, if the
 supremum of the `p`-th powers of its norms has finite integral, for `1 ≤ p < ∞`.

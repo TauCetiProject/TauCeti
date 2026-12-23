@@ -182,8 +182,7 @@ theorem of_monotone_norm (hX : StronglyMeasurable (Function.uncurry X))
     (hX_mono : ∀ ω, Monotone fun t ↦ ‖X t ω‖) (hX_int : ∀ t, Integrable (X t) P) :
     HasIntegrableSup X P := by
   have h (t : ι) (ω : Ω) : ⨆ s ≤ t, ‖X s ω‖ₑ = ‖X t ω‖ₑ :=
-    le_antisymm (iSup₂_le fun s hs ↦ eNorm_le_iff_norm_le.2 (hX_mono ω hs))
-      (le_iSup₂ (f := fun s (_ : s ≤ t) ↦ ‖X s ω‖ₑ) t le_rfl)
+    biSup_le_eq_of_monotone (fun _ _ hst ↦ eNorm_le_iff_norm_le.2 (hX_mono ω hst)) t
   refine ⟨?_, fun t ↦ ?_⟩
   · simp only [hasStronglyMeasurableSupProcess_iff, h]
     exact hX.eNorm.stronglyMeasurable
