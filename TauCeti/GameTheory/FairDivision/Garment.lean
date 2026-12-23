@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.GameTheory.FairDivision.Garment.Basic
+public import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Uniqueness of the garment-consistent division
@@ -58,7 +59,7 @@ theorem exists_isTalmudAllocation_isDivision (hd : ∀ i, 0 ≤ d i) (hE : 0 ≤
   obtain ⟨l, hl0, hl⟩ := exists_sum_min_eq (f := fun i ↦ d i / 2) (c := min E ((∑ i, d i) - E))
     (le_min hE (sub_nonneg.2 hED))
     (by simp_rw [div_eq_inv_mul]
-        rw [← Finset.smul_sum, smul_eq_mul, ← div_eq_inv_mul, le_div_iff₀ two_pos]
+        rw [← Finset.mul_sum, ← div_eq_inv_mul, le_div_iff₀ two_pos]
         linarith [min_le_left E ((∑ i, d i) - E), min_le_right E ((∑ i, d i) - E)])
   have hml : ∀ i, 0 ≤ min (d i / 2) l ∧ min (d i / 2) l ≤ d i / 2 :=
     fun i ↦ ⟨le_min (by linarith [hd i]) hl0, min_le_left _ _⟩
