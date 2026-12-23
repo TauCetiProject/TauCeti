@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Lp.Infty
 public import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Ring.IsBounded
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Uniform limits of Banach algebras
@@ -21,10 +22,15 @@ consists of all compatible families and carries no norm in general. The *uniform
 it is complete when each `A i` is, and its norm is power-multiplicative when the norm of each `A i`
 is: the uniform limit of uniform Banach algebras with their spectral norms is again one.
 
-The uniform limit represents the compatible families of homomorphisms `B → A i` with a common
-bound. For power-multiplicative norms over a nontrivially normed field every continuous
-homomorphism is contractive, so the common bound is automatic, and the uniform limit is the limit
-for continuous homomorphisms.
+Over a nontrivially normed field `𝕜`, the uniform limit represents the compatible families of
+continuous homomorphisms `B → A i` with a common bound. If in addition the norms of the `A i` are
+power-multiplicative, every continuous homomorphism `B → A i` is contractive, so the common bound is
+automatic, and the uniform limit is the limit for continuous homomorphisms.
+
+The transition maps need not map closed balls to closed balls. They do when they are contractive,
+and this is automatic for power-multiplicative norms over a nontrivially normed field
+(`ContinuousAlgHom.norm_apply_le_of_isPowMul`). The statements about limits of the unit balls modulo
+`ϖ` therefore assume contractive transition maps.
 
 The statements hold for any relation `≤` on the index type: neither transitivity of the order nor
 functoriality of `φ` is used.
@@ -34,20 +40,27 @@ functoriality of `φ` is used.
 * `TauCeti.uniformLimit`: the algebra of bounded compatible families.
 * `TauCeti.uniformLimit.proj`: the projections.
 * `TauCeti.uniformLimit.lift`, `TauCeti.uniformLimit.homEquiv`,
-  `TauCeti.uniformLimit.homEquivOfIsPowMul`: the universal property.
+  `TauCeti.uniformLimit.homEquivOfIsPowMul`: the universal property over a nontrivially normed
+  field.
 * `TauCeti.uniformLimit.map`: the map induced by a morphism of systems.
-* `TauCeti.uniformLimit.unitClosedBallQuotientMap`: the comparison of the unit balls modulo `ϖ`.
+* `TauCeti.uniformLimit.unitClosedBallQuotientMap`: the comparison of the unit ball modulo
+  `ϖ` with the product of the unit balls of the `A i` modulo `ϖ`.
+* `TauCeti.uniformLimit.unitClosedBallQuotientLimit`: for contractive transition maps, the limit of
+  the unit balls of the `A i` modulo `ϖ`.
+* `TauCeti.uniformLimit.unitClosedBallQuotientToLimit`: the comparison with this limit.
 
 ## Main results
 
 * `TauCeti.uniformLimit.instCompleteSpace`, `TauCeti.uniformLimit.isPowMul_norm`: the uniform
   limit is complete with power-multiplicative norm if each `A i` is.
-* `TauCeti.uniformLimit.exists_norm_le_and_proj_eq_iff`: the closed balls of the uniform limit are
-  the limits of the closed balls.
+* `TauCeti.uniformLimit.exists_norm_le_and_proj_eq_iff`: the elements of norm at most `C` are
+  the compatible families whose components have norm at most `C`.
 * `TauCeti.uniformLimit.exists_isPowerBounded_and_proj_eq_iff`: for power-multiplicative norms the
   power-bounded elements of the uniform limit are the compatible families of power-bounded elements.
 * `TauCeti.uniformLimit.unitClosedBallQuotientMap_injective`: the unit ball of the uniform limit
   modulo `ϖ` embeds into the product of the unit balls modulo `ϖ`.
+* `TauCeti.uniformLimit.unitClosedBallQuotientToLimit_injective`: for contractive transition maps it
+  embeds into the limit of the unit balls modulo `ϖ`.
 
 ## References
 
@@ -88,13 +101,10 @@ variable (φ) in
 /-- The uniform limit is closed in the algebra of bounded families. -/
 theorem isClosed_uniformLimit : IsClosed (uniformLimit φ : Set (lp A ∞)) := by
   have hc (i : ι) : Continuous fun a : lp A ∞ ↦ a i := (lp.lipschitzWith_one_eval ∞ i).continuous
-  have : (uniformLimit φ : Set (lp A ∞)) =
-      ⋂ (i) (j) (h : i ≤ j), {a | φ h (a j) = a i} := by
-    ext a
-    simp
-  rw [this]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦
-    isClosed_eq ((φ h).continuous.comp (hc j)) (hc i)
+  change IsClosed {a : lp A ∞ | ∀ i j (h : i ≤ j), φ h (a j) = a i}
+  rw [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦
+    isClosed_forall₂_eq (fun j h ↦ (φ h).continuous.comp (hc j)) fun _ _ ↦ hc i
 
 namespace uniformLimit
 
@@ -105,16 +115,15 @@ instance instCompleteSpace [∀ i, CompleteSpace (A i)] : CompleteSpace (uniform
 variable (φ) in
 /-- The projection of the uniform limit to the algebra with index `i`. -/
 def proj (i : ι) : uniformLimit φ →A[𝕜] A i where
-  toFun a := (a : lp A ∞) i
-  map_one' := by simp
-  map_mul' := by simp
-  map_zero' := by simp
-  map_add' := by simp
+  toRingHom := (FunLike.evalRingHom (lp A ∞) i).comp (uniformLimit φ).val.toRingHom
   commutes' r := by simp
   cont := (lp.lipschitzWith_one_eval ∞ i).continuous.comp continuous_subtypeVal
 
 @[simp]
 theorem coe_apply (a : uniformLimit φ) (i : ι) : (a : lp A ∞) i = proj φ i a := (rfl)
+
+@[simp]
+theorem proj_mk (x : lp A ∞) (hx : x ∈ uniformLimit φ) (i : ι) : proj φ i ⟨x, hx⟩ = x i := (rfl)
 
 @[ext]
 theorem ext {a b : uniformLimit φ} (h : ∀ i, proj φ i a = proj φ i b) : a = b :=
@@ -150,9 +159,10 @@ theorem isPowMul_norm (hA : ∀ i, IsPowMul (norm : A i → ℝ)) :
     IsPowMul (norm : uniformLimit φ → ℝ) :=
   fun a _ hn ↦ lp.isPowMul_norm_infty hA (a : lp A ∞) hn
 
-/-- The closed balls of the uniform limit are the limits of the closed balls: a family `x` is an
-element of the uniform limit of norm at most `C ≥ 0` exactly when it is compatible and each
-component has norm at most `C`. For `C = 1` this describes the closed unit ball. -/
+/-- A family `x` is an element of the uniform limit of norm at most `C ≥ 0` exactly when it is
+compatible and each component has norm at most `C`. If the transition maps are contractive, they
+restrict to the closed balls of radius `C`, and the closed ball of the uniform limit is the limit of
+these closed balls. -/
 theorem exists_norm_le_and_proj_eq_iff {C : ℝ} (hC : 0 ≤ C) {x : ∀ i, A i} :
     (∃ a : uniformLimit φ, ‖a‖ ≤ C ∧ ∀ i, proj φ i a = x i) ↔
       (∀ ⦃i j : ι⦄ (h : i ≤ j), φ h (x j) = x i) ∧ ∀ i, ‖x i‖ ≤ C := by
@@ -161,14 +171,13 @@ theorem exists_norm_le_and_proj_eq_iff {C : ℝ} (hC : 0 ≤ C) {x : ∀ i, A i}
     simp only [← hx]
     exact ⟨fun _ _ h ↦ apply_proj h a, (norm_le_iff hC).mp ha⟩
   · rintro ⟨hx, hxC⟩
-    let a : uniformLimit φ := ⟨⟨x, memℓp_infty ⟨C, Set.forall_mem_range.mpr hxC⟩⟩, hx⟩
-    -- The components of `a` are those of `x` by the definition of `a`.
-    have ha (i : ι) : proj φ i a = x i := rfl
-    exact ⟨a, (norm_le_iff hC).mpr fun i ↦ (ha i).symm ▸ hxC i, ha⟩
+    let b : lp A ∞ := ⟨x, memℓp_infty ⟨C, Set.forall_mem_range.mpr hxC⟩⟩
+    have hb : b ∈ uniformLimit φ := hx
+    exact ⟨⟨b, hb⟩, (norm_le_iff hC).mpr fun i ↦ (proj_mk b hb i).symm ▸ hxC i, proj_mk b hb⟩
 
 section Lift
 
-variable {B : Type*} [SeminormedRing B] [NormedAlgebra 𝕜 B]
+variable {B : Type*} [SeminormedRing B] [Algebra 𝕜 B]
 
 /-- The homomorphism into the uniform limit given by a compatible family of homomorphisms
 `f i : B → A i` with a common bound. -/
@@ -199,16 +208,17 @@ theorem proj_comp_lift (i : ι) : (proj φ i).comp (lift f hf hb) = f i :=
 
 /-- A common bound `C ≥ 0` of the family `f` is a bound of `lift f`. -/
 theorem norm_lift_le {C : ℝ} (hC : 0 ≤ C) (h : ∀ i b, ‖f i b‖ ≤ C * ‖b‖) (b : B) :
-    ‖lift f hf hb b‖ ≤ C * ‖b‖ :=
+    ‖lift f hf ⟨C, h⟩ b‖ ≤ C * ‖b‖ :=
   (norm_le_iff (by positivity)).mpr fun i ↦ by simpa using h i b
+
+end Lift
 
 /-- Two homomorphisms into the uniform limit are equal if their composites with all projections
 are. -/
-theorem hom_ext {g g' : B →A[𝕜] uniformLimit φ}
+theorem hom_ext {B : Type*} [Semiring B] [TopologicalSpace B] [Algebra 𝕜 B]
+    {g g' : B →A[𝕜] uniformLimit φ}
     (h : ∀ i, (proj φ i).comp g = (proj φ i).comp g') : g = g' :=
   ContinuousAlgHom.ext fun b ↦ ext fun i ↦ DFunLike.congr_fun (h i) b
-
-end Lift
 
 section Map
 
@@ -237,10 +247,10 @@ theorem proj_map (ψ : ∀ i, A i →A[𝕜] A' i)
   proj_lift _ _ _ i a
 
 @[simp]
-theorem map_id : map (φ := φ) (φ' := φ) (fun i ↦ .id 𝕜 (A i)) (fun _ _ _ ↦ rfl)
+theorem map_id : map (φ := φ) (φ' := φ) (fun i ↦ .id 𝕜 (A i)) (fun _ _ _ ↦ by simp)
     ⟨1, fun i a ↦ by simp⟩ = .id 𝕜 (uniformLimit φ) := by
   ext a i
-  exact proj_map _ _ _ i a
+  simp
 
 /-- The map induced by a composite of morphisms of systems is the composite of the induced maps. -/
 theorem map_comp_map {A'' : ι → Type*} [∀ i, NormedRing (A'' i)] [∀ i, NormOneClass (A'' i)]
@@ -248,11 +258,18 @@ theorem map_comp_map {A'' : ι → Type*} [∀ i, NormedRing (A'' i)] [∀ i, No
     {ψ : ∀ i, A i →A[𝕜] A' i} {ψ' : ∀ i, A' i →A[𝕜] A'' i}
     (hψ : ∀ ⦃i j : ι⦄ (h : i ≤ j), (φ' h).comp (ψ j) = (ψ i).comp (φ h))
     (hψ' : ∀ ⦃i j : ι⦄ (h : i ≤ j), (φ'' h).comp (ψ' j) = (ψ' i).comp (φ' h))
-    (hb : ∃ C : ℝ, ∀ i a, ‖ψ i a‖ ≤ C * ‖a‖) (hb' : ∃ C : ℝ, ∀ i a, ‖ψ' i a‖ ≤ C * ‖a‖)
-    (hψ'' : ∀ ⦃i j : ι⦄ (h : i ≤ j),
-      (φ'' h).comp ((ψ' j).comp (ψ j)) = ((ψ' i).comp (ψ i)).comp (φ h))
-    (hb'' : ∃ C : ℝ, ∀ i a, ‖(ψ' i).comp (ψ i) a‖ ≤ C * ‖a‖) :
-    (map ψ' hψ' hb').comp (map ψ hψ hb) = map (fun i ↦ (ψ' i).comp (ψ i)) hψ'' hb'' := by
+    (hb : ∃ C : ℝ, ∀ i a, ‖ψ i a‖ ≤ C * ‖a‖) (hb' : ∃ C : ℝ, ∀ i a, ‖ψ' i a‖ ≤ C * ‖a‖) :
+    (map ψ' hψ' hb').comp (map ψ hψ hb) = map (φ := φ) (φ' := φ'') (fun i ↦ (ψ' i).comp (ψ i))
+      (fun i j h ↦ by
+        rw [← ContinuousAlgHom.comp_assoc, hψ' h, ContinuousAlgHom.comp_assoc, hψ h,
+          ContinuousAlgHom.comp_assoc])
+      (by
+        obtain ⟨C, hC⟩ := hb
+        obtain ⟨C', hC'⟩ := hb'
+        refine ⟨max C' 0 * C, fun i a ↦ (hC' i _).trans ?_⟩
+        rw [mul_assoc]
+        gcongr
+        exacts [le_max_left _ _, hC i a]) := by
   ext a i
   simp
 
@@ -271,9 +288,9 @@ variable [NontriviallyNormedField 𝕜] {A : ι → Type*} [∀ i, NormedRing (A
   {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i} {B : Type*} [SeminormedRing B] [NormedAlgebra 𝕜 B]
 
 variable (φ B) in
-/-- **The universal property of the uniform limit**: the continuous homomorphisms
-`B → uniformLimit φ` are the compatible families of continuous homomorphisms `B → A i` with a
-common bound. -/
+/-- **The universal property of the uniform limit**: over a nontrivially normed field, the
+continuous homomorphisms `B → uniformLimit φ` are the compatible families of continuous
+homomorphisms `B → A i` with a common bound. -/
 def homEquiv : {f : ∀ i, B →A[𝕜] A i // (∀ ⦃i j : ι⦄ (h : i ≤ j), (φ h).comp (f j) = f i) ∧
     ∃ C : ℝ, ∀ i b, ‖f i b‖ ≤ C * ‖b‖} ≃ (B →A[𝕜] uniformLimit φ) where
   toFun f := lift f.val f.property.1 f.property.2
@@ -295,9 +312,9 @@ theorem homEquiv_symm_apply_coe (g : B →A[𝕜] uniformLimit φ) (i : ι) :
     ((homEquiv φ B).symm g).val i = (proj φ i).comp g := (rfl)
 
 variable (φ B) in
-/-- **The uniform limit is the limit for continuous homomorphisms**: if the norm of each `A i` is
-power-multiplicative, the continuous homomorphisms `B → uniformLimit φ` are the compatible families
-of continuous homomorphisms `B → A i`. -/
+/-- **The uniform limit is the limit for continuous homomorphisms**: over a nontrivially normed
+field, if the norm of each `A i` is power-multiplicative, the continuous homomorphisms
+`B → uniformLimit φ` are the compatible families of continuous homomorphisms `B → A i`. -/
 def homEquivOfIsPowMul (hA : ∀ i, IsPowMul (norm : A i → ℝ)) :
     {f : ∀ i, B →A[𝕜] A i // ∀ ⦃i j : ι⦄ (h : i ≤ j), (φ h).comp (f j) = f i} ≃
       (B →A[𝕜] uniformLimit φ) :=
@@ -326,10 +343,12 @@ variable [NontriviallyNormedField 𝕜] {A : ι → Type*} [∀ i, NormedRing (A
 
 /-- If the norm of each `A i` is power-multiplicative, the power-bounded elements of the uniform
 limit are the compatible families of power-bounded elements. -/
-theorem exists_isPowerBounded_and_proj_eq_iff [Nonempty ι]
+theorem exists_isPowerBounded_and_proj_eq_iff
     (hA : ∀ i, IsPowMul (norm : A i → ℝ)) {x : ∀ i, A i} :
     (∃ a : uniformLimit φ, Huber.IsPowerBounded a ∧ ∀ i, proj φ i a = x i) ↔
       (∀ ⦃i j : ι⦄ (h : i ≤ j), φ h (x j) = x i) ∧ ∀ i, Huber.IsPowerBounded (x i) := by
+  cases isEmpty_or_nonempty ι
+  · exact iff_of_true ⟨0, Huber.isPowerBounded_zero, isEmptyElim⟩ ⟨isEmptyElim, isEmptyElim⟩
   obtain ⟨c, hc, hc1⟩ := NormedField.exists_norm_lt_one 𝕜
   have hc0 : c ≠ 0 := norm_pos_iff.mp hc
   have h (a : uniformLimit φ) : Huber.IsPowerBounded a ↔ ‖a‖ ≤ 1 :=
@@ -345,12 +364,27 @@ end PowerBounded
 
 section UnitClosedBall
 
-variable [NormedField 𝕜] [Nonempty ι]
+variable [NormedField 𝕜]
 
 section Ring
 
 variable {A : ι → Type*} [∀ i, NormedRing (A i)] [∀ i, NormOneClass (A i)]
   [∀ i, NormedAlgebra 𝕜 (A i)] [∀ i, IsUltrametricDist (A i)]
+
+/-- The restriction of a contractive transition map `φ h : A j → A i` to the closed unit balls. -/
+def unitClosedBallTransition (φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i)
+    (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖) {i j : ι} (h : i ≤ j) :
+    Subring.unitClosedBall (A j) →+* Subring.unitClosedBall (A i) :=
+  (φ h : A j →+* A i).restrict _ _ fun a ha ↦
+    Subring.mem_unitClosedBall.mpr ((hφ h a).trans (Subring.mem_unitClosedBall.mp ha))
+
+@[simp]
+theorem coe_unitClosedBallTransition {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i}
+    (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖) {i j : ι} (h : i ≤ j)
+    (a : Subring.unitClosedBall (A j)) :
+    (unitClosedBallTransition φ hφ h a : A i) = φ h a := (rfl)
+
+variable [Nonempty ι]
 
 /-- The projection of the closed unit ball of the uniform limit to the closed unit ball of
 `A i`. -/
@@ -364,11 +398,72 @@ theorem coe_unitClosedBallProj {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[�
     (a : Subring.unitClosedBall (uniformLimit φ)) :
     (unitClosedBallProj φ i a : A i) = proj φ i a := (rfl)
 
+/-- The projections of the closed unit balls are compatible with the transition maps. -/
+@[simp]
+theorem unitClosedBallTransition_unitClosedBallProj {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i}
+    (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖) {i j : ι} (h : i ≤ j)
+    (a : Subring.unitClosedBall (uniformLimit φ)) :
+    unitClosedBallTransition φ hφ h (unitClosedBallProj φ j a) = unitClosedBallProj φ i a :=
+  Subtype.ext (by simp)
+
 end Ring
 
 variable {A : ι → Type*} [∀ i, NormedCommRing (A i)] [∀ i, NormOneClass (A i)]
   [∀ i, NormedAlgebra 𝕜 (A i)] [∀ i, IsUltrametricDist (A i)]
   {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i} {ϖ : 𝕜} (hϖ : ϖ ≠ 0) (hϖ1 : ‖ϖ‖ < 1)
+
+/-- Divisibility by a scalar `ϖ` in the closed unit ball is a bound of the norm. -/
+private theorem mem_span_toUnitClosedBall_iff_norm_le {R : Type*} [NormedCommRing R]
+    [NormOneClass R] [NormedAlgebra 𝕜 R] [IsUltrametricDist R] {a : Subring.unitClosedBall R} :
+    a ∈ Ideal.span {(PseudoUniformizer.ofAlgebraMap (A := R) hϖ hϖ1).toUnitClosedBall} ↔
+      ‖(a : R)‖ ≤ ‖ϖ‖ := by
+  simpa using
+    (PseudoUniformizer.ofAlgebraMap (A := R) hϖ hϖ1).mem_span_toUnitClosedBall_pow_iff 1 (x := a)
+
+section Limit
+
+variable (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖)
+
+variable (φ) in
+/-- The map of the closed unit balls modulo `ϖ` induced by a contractive transition map. -/
+def unitClosedBallQuotientTransition {i j : ι} (h : i ≤ j) :
+    Subring.unitClosedBall (A j) ⧸ Ideal.span
+        {(PseudoUniformizer.ofAlgebraMap (A := A j) hϖ hϖ1).toUnitClosedBall} →+*
+      Subring.unitClosedBall (A i) ⧸ Ideal.span
+        {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall} :=
+  Ideal.quotientMap _ (unitClosedBallTransition φ hφ h) fun a ha ↦ by
+    rw [Ideal.mem_comap, mem_span_toUnitClosedBall_iff_norm_le, coe_unitClosedBallTransition]
+    exact (hφ h a).trans ((mem_span_toUnitClosedBall_iff_norm_le hϖ hϖ1).mp ha)
+
+@[simp]
+theorem unitClosedBallQuotientTransition_mk {i j : ι} (h : i ≤ j)
+    (a : Subring.unitClosedBall (A j)) :
+    unitClosedBallQuotientTransition φ hϖ hϖ1 hφ h (Ideal.Quotient.mk _ a) =
+      Ideal.Quotient.mk _ (unitClosedBallTransition φ hφ h a) := by
+  simp only [unitClosedBallQuotientTransition, Ideal.quotientMap_mk]
+
+variable (φ) in
+/-- The limit of the closed unit balls of the `A i` modulo `ϖ` along contractive transition maps:
+the subring of the compatible families in the product. -/
+def unitClosedBallQuotientLimit :
+    Subring (∀ i, Subring.unitClosedBall (A i) ⧸ Ideal.span
+      {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall}) :=
+  ⨅ (i) (j) (h : i ≤ j), RingHom.eqLocus
+    ((unitClosedBallQuotientTransition φ hϖ hϖ1 hφ h).comp (Pi.evalRingHom _ j))
+    (Pi.evalRingHom _ i)
+
+/-- A family of classes modulo `ϖ` lies in the limit exactly when it is compatible. -/
+@[simp]
+theorem mem_unitClosedBallQuotientLimit {x : ∀ i, Subring.unitClosedBall (A i) ⧸ Ideal.span
+      {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall}} :
+    x ∈ unitClosedBallQuotientLimit φ hϖ hϖ1 hφ ↔
+      ∀ ⦃i j : ι⦄ (h : i ≤ j), unitClosedBallQuotientTransition φ hϖ hϖ1 hφ h (x j) = x i := by
+  simp only [unitClosedBallQuotientLimit, Subring.mem_iInf]
+  rfl
+
+end Limit
+
+variable [Nonempty ι]
 
 /-- An element of the closed unit ball of the uniform limit is divisible by `ϖ` there exactly when
 each component is divisible by `ϖ` in the closed unit ball of `A i`. -/
@@ -377,13 +472,7 @@ theorem mem_span_toUnitClosedBall_iff {a : Subring.unitClosedBall (uniformLimit 
         {(PseudoUniformizer.ofAlgebraMap (A := uniformLimit φ) hϖ hϖ1).toUnitClosedBall} ↔
       ∀ i, unitClosedBallProj φ i a ∈
         Ideal.span {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall} := by
-  have h := (PseudoUniformizer.ofAlgebraMap (A := uniformLimit φ) hϖ
-    hϖ1).mem_span_toUnitClosedBall_pow_iff 1 (x := a)
-  have h' (i : ι) := (PseudoUniformizer.ofAlgebraMap (A := A i) hϖ
-    hϖ1).mem_span_toUnitClosedBall_pow_iff 1 (x := unitClosedBallProj φ i a)
-  simp only [pow_one, PseudoUniformizer.coe_unit_ofAlgebraMap, norm_algebraMap',
-    coe_unitClosedBallProj] at h h'
-  simp only [h, h']
+  simp only [mem_span_toUnitClosedBall_iff_norm_le, coe_unitClosedBallProj]
   exact norm_le_iff (norm_nonneg ϖ)
 
 variable (φ) in
@@ -400,11 +489,13 @@ def unitClosedBallQuotientMap :
 @[simp]
 theorem unitClosedBallQuotientMap_mk (a : Subring.unitClosedBall (uniformLimit φ)) (i : ι) :
     unitClosedBallQuotientMap φ hϖ hϖ1 (Ideal.Quotient.mk _ a) i =
-      Ideal.Quotient.mk _ (unitClosedBallProj φ i a) := (rfl)
+      Ideal.Quotient.mk _ (unitClosedBallProj φ i a) := by
+  rw [unitClosedBallQuotientMap, RingHom.pi_apply]
+  exact Ideal.quotientMap_mk
 
 variable (φ) in
-/-- The closed unit ball of the uniform limit modulo `ϖ` embeds into the product, hence into the
-limit, of the closed unit balls of the `A i` modulo `ϖ`. -/
+/-- The closed unit ball of the uniform limit modulo `ϖ` embeds into the product of the closed
+unit balls of the `A i` modulo `ϖ`. -/
 theorem unitClosedBallQuotientMap_injective :
     Function.Injective (unitClosedBallQuotientMap φ hϖ hϖ1) := by
   refine (injective_iff_map_eq_zero (unitClosedBallQuotientMap φ hϖ hϖ1)).mpr fun x hx ↦ ?_
@@ -412,6 +503,47 @@ theorem unitClosedBallQuotientMap_injective :
   rw [Ideal.Quotient.eq_zero_iff_mem, mem_span_toUnitClosedBall_iff]
   intro i
   simpa [Ideal.Quotient.eq_zero_iff_mem] using congrFun hx i
+
+variable (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖)
+
+/-- The components of the comparison map are compatible with the transition maps modulo `ϖ`. -/
+@[simp]
+theorem unitClosedBallQuotientTransition_unitClosedBallQuotientMap {i j : ι} (h : i ≤ j)
+    (x : Subring.unitClosedBall (uniformLimit φ) ⧸ Ideal.span
+      {(PseudoUniformizer.ofAlgebraMap (A := uniformLimit φ) hϖ hϖ1).toUnitClosedBall}) :
+    unitClosedBallQuotientTransition φ hϖ hϖ1 hφ h (unitClosedBallQuotientMap φ hϖ hϖ1 x j) =
+      unitClosedBallQuotientMap φ hϖ hϖ1 x i := by
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp
+
+variable (φ) in
+/-- The comparison of the closed unit ball of the uniform limit modulo `ϖ` with the limit of the
+closed unit balls of the `A i` modulo `ϖ`, for contractive transition maps. -/
+def unitClosedBallQuotientToLimit :
+    Subring.unitClosedBall (uniformLimit φ) ⧸ Ideal.span
+        {(PseudoUniformizer.ofAlgebraMap (A := uniformLimit φ) hϖ hϖ1).toUnitClosedBall} →+*
+      unitClosedBallQuotientLimit φ hϖ hϖ1 hφ :=
+  (unitClosedBallQuotientMap φ hϖ hϖ1).codRestrict _ fun x ↦
+    (mem_unitClosedBallQuotientLimit hϖ hϖ1 hφ).mpr fun _ _ h ↦
+      unitClosedBallQuotientTransition_unitClosedBallQuotientMap hϖ hϖ1 hφ h x
+
+@[simp]
+theorem coe_unitClosedBallQuotientToLimit
+    (x : Subring.unitClosedBall (uniformLimit φ) ⧸ Ideal.span
+      {(PseudoUniformizer.ofAlgebraMap (A := uniformLimit φ) hϖ hϖ1).toUnitClosedBall}) :
+    (unitClosedBallQuotientToLimit φ hϖ hϖ1 hφ x : ∀ i, Subring.unitClosedBall (A i) ⧸ Ideal.span
+      {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall}) =
+      unitClosedBallQuotientMap φ hϖ hϖ1 x := (rfl)
+
+variable (φ) in
+/-- For contractive transition maps, the closed unit ball of the uniform limit modulo `ϖ` embeds
+into the limit of the closed unit balls of the `A i` modulo `ϖ`. The transition maps are contractive
+when the norms are power-multiplicative and `𝕜` is nontrivially normed, by
+`ContinuousAlgHom.norm_apply_le_of_isPowMul`. -/
+theorem unitClosedBallQuotientToLimit_injective :
+    Function.Injective (unitClosedBallQuotientToLimit φ hϖ hϖ1 hφ) := fun x y hxy ↦
+  unitClosedBallQuotientMap_injective φ hϖ hϖ1 <| by
+    simpa only [coe_unitClosedBallQuotientToLimit] using congrArg Subtype.val hxy
 
 end UnitClosedBall
 

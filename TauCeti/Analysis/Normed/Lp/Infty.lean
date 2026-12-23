@@ -85,14 +85,9 @@ power-multiplicative. -/
 theorem isPowMul_norm_infty (hB : ∀ i, IsPowMul (norm : B i → ℝ)) :
     IsPowMul (norm : lp B ∞ → ℝ) := by
   intro x n hn
-  have hn0 : n ≠ 0 := Nat.one_le_iff_ne_zero.mp hn
-  refine (norm_pow_le' x hn).antisymm ?_
-  have hx : ‖x‖ ≤ ‖x ^ n‖ ^ (n⁻¹ : ℝ) := norm_le_of_forall_le (by positivity) fun i ↦ by
-    rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) hn0,
-      Real.rpow_inv_natCast_pow (norm_nonneg _) hn0, ← hB i (x i) hn]
-    simpa using norm_apply_le_norm ENNReal.top_ne_zero (x ^ n) i
-  simpa [Real.rpow_inv_natCast_pow (norm_nonneg _) hn0] using
-    pow_le_pow_left₀ (norm_nonneg x) hx n
+  rw [norm_eq_ciSup, norm_eq_ciSup,
+    Real.iSup_pow_of_ne_zero (fun i ↦ norm_nonneg (x i)) (Nat.one_le_iff_ne_zero.mp hn)]
+  exact iSup_congr fun i ↦ by simpa using hB i (x i) hn
 
 variable {𝕜 C : Type*} [NormedField 𝕜] [∀ i, NormedAlgebra 𝕜 (B i)] [Semiring C] [Algebra 𝕜 C]
 
