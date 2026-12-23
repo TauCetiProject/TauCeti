@@ -64,6 +64,8 @@ the coordinate `u` makes the form negative.
 * `Matrix.dotProduct_smul_transpose_mul_self_mulVec`: the quadratic form of `a • (Xᵀ * X)`
   is `a` times the sum of squares of the entries of `X *ᵥ v`.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
+* `Matrix.star_smul_add_smul_dotProduct_mulVec_smul_add_smul`: the four-term expansion of the
+  sesquilinear form `⟨u, v⟩ = star u ⬝ᵥ K *ᵥ v` at `u = a • x + b • y`, `v = a' • x' + b' • y'`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
 * `Matrix.conjTranspose_mul_mul_eq_iff_of_unique`: for a single column `X`, the Gram equation
@@ -175,6 +177,20 @@ theorem Matrix.star_smul_dotProduct_smul {n R : Type*} [Fintype n] [NonUnitalCom
     star (c • x) ⬝ᵥ (c • y) = c * star c * (star x ⬝ᵥ y) := by
   simp only [dotProduct, Finset.mul_sum, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul']
   exact Finset.sum_congr rfl fun i _ ↦ by ac_rfl
+
+/-- **Expansion of a sesquilinear form at linear combinations of two vectors**: for
+`⟨u, v⟩ = star u ⬝ᵥ K *ᵥ v`, the value `⟨a • x + b • y, a' • x' + b' • y'⟩` is the sum of
+`star a * a' * ⟨x, x'⟩`, `star a * b' * ⟨x, y'⟩`, `star b * a' * ⟨y, x'⟩` and
+`star b * b' * ⟨y, y'⟩`. -/
+theorem Matrix.star_smul_add_smul_dotProduct_mulVec_smul_add_smul {m n R : Type*} [Fintype m]
+    [Fintype n] [CommSemiring R] [StarRing R] (K : Matrix m n R) (a b a' b' : R) (x y : m → R)
+    (x' y' : n → R) :
+    star (a • x + b • y) ⬝ᵥ K *ᵥ (a' • x' + b' • y') =
+      star a * a' * (star x ⬝ᵥ K *ᵥ x') + star a * b' * (star x ⬝ᵥ K *ᵥ y') +
+      star b * a' * (star y ⬝ᵥ K *ᵥ x') + star b * b' * (star y ⬝ᵥ K *ᵥ y') := by
+  simp only [star_add, star_smul, add_dotProduct, smul_dotProduct, mulVec_add, mulVec_smul,
+    dotProduct_add, dotProduct_smul, smul_eq_mul]
+  ring
 
 /-- An entry of `Aᴴ * M * B` pairs the corresponding columns of `A` and `B` through `M`. -/
 theorem Matrix.conjTranspose_mul_mul_apply {k l m n R : Type*} [Fintype k] [Fintype l]

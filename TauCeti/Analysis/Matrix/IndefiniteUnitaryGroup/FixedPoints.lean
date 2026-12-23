@@ -128,54 +128,6 @@ theorem exists_norm_lt_one_ballMap_eq_self_of_three
       (‖ballMapDenom g b₁‖ * ‖ballMapDenom g b₃‖) * e₁₂ + e₁₃
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 hsq
 
-/-- If `c` is an eigenvalue of `g ∈ U(1, q)`, so is `(conj c)⁻¹`: a vector `x ≠ 0` satisfies
-`x = conj c • g x`. -/
-private theorem exists_eq_conj_smul_mulVec (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) {c : 𝕜}
-    {v : Fin 1 ⊕ q → 𝕜} (hv : v ≠ 0)
-    (h : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ v = c • v) :
-    ∃ x : Fin 1 ⊕ q → 𝕜, x ≠ 0 ∧
-      x = conj c • ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ x) := by
-  set M : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜 := (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜)
-  set J := indefiniteDiagonal (Fin 1) q 𝕜
-  have hJ : J * J = 1 := indefiniteDiagonal_mul_indefiniteDiagonal
-  -- `conj c` is an eigenvalue of `Mᴴ`, with eigenvector `u` say; take `x = J u`.
-  have hdet : (M - c • 1).det = 0 :=
-    exists_mulVec_eq_zero_iff.1 ⟨v, hv, by rw [sub_mulVec, h, smul_mulVec, one_mulVec, sub_self]⟩
-  have hdet' : (Mᴴ - conj c • 1).det = 0 := by
-    have := congrArg star hdet
-    rwa [star_zero, ← det_conjTranspose, conjTranspose_sub, conjTranspose_smul,
-      conjTranspose_one] at this
-  obtain ⟨u, hu, hu'⟩ := exists_mulVec_eq_zero_iff.2 hdet'
-  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hu'
-  refine ⟨J *ᵥ u, fun h0 ↦ hu ?_, ?_⟩
-  · rw [← one_mulVec u, ← hJ, ← mulVec_mulVec, h0, mulVec_zero]
-  · have hinv : ((g⁻¹ : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) = J * Mᴴ * J :=
-      val_inv_of_mem_indefiniteUnitaryGroup hg
-    have hMi : M * ((g⁻¹ : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) = 1 := by
-      rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-    -- `J u = M (M⁻¹ J u) = M (J Mᴴ u)`.
-    have hx : M *ᵥ (J *ᵥ (Mᴴ *ᵥ u)) = J *ᵥ u := by
-      rw [mulVec_mulVec, mulVec_mulVec, ← one_mulVec (J *ᵥ u), ← hMi, hinv, mulVec_mulVec]
-      simp only [Matrix.mul_assoc, hJ, Matrix.mul_one]
-    rw [← mulVec_smul, ← mulVec_smul, ← hu', hx]
-
-/-- A vector `x = c • g x` with `‖c‖ ≠ 1` is null for the form preserved by `g`. -/
-private theorem star_dotProduct_mulVec_self_eq_zero (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜)
-    {c : 𝕜} (hc : ‖c‖ ≠ 1) {x : Fin 1 ⊕ q → 𝕜}
-    (hx : x = c • ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ x)) :
-    star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x = 0 := by
-  have hform := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg x x
-  have h : star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x =
-      (‖c‖ ^ 2 : 𝕜) * (star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x) := by
-    conv_lhs => rw [hx]
-    rw [star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, hform, smul_smul, smul_eq_mul,
-      RCLike.star_def, RCLike.conj_mul]
-  have h0 : (1 - (‖c‖ ^ 2 : 𝕜)) * (star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x) = 0 := by
-    linear_combination h
-  refine (mul_eq_zero.1 h0).resolve_left fun h1 ↦ hc ?_
-  have h2 : ‖c‖ ^ 2 = 1 := by exact_mod_cast (sub_eq_zero.1 h1).symm
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
-
 /-- **A fixed point whose eigenvalue has modulus different from `1` is not the only one**: if
 `ballMap g` fixes `b` in the closed unit ball and `‖ballMapDenom g b‖ ≠ 1`, which forces `b` onto
 the unit sphere, it fixes a second point of the unit sphere. -/
@@ -187,20 +139,22 @@ theorem exists_ne_ballMap_eq_self_of_norm_ballMapDenom_ne_one
   set c := conj (ballMapDenom g b) with hc
   have hc0 : c ≠ 0 := (map_ne_zero _).2 hd0
   have hc1 : ‖c‖ ≠ 1 := by rwa [hc, RCLike.norm_conj]
-  obtain ⟨x, hx, hgx⟩ := exists_eq_conj_smul_mulVec hg (Sum.elim_one_ne_zero b.ofLp)
+  obtain ⟨x, hx, hgx⟩ := exists_mulVec_eq_inv_star_smul_of_mem_unitaryGroupOf
+    isUnit_indefiniteDiagonal hg (Sum.elim_one_ne_zero b.ofLp)
     ((ballMap_eq_self_iff_mulVec_eq hd0).1 h)
-  rw [← hc] at hgx
+  rw [RCLike.star_def, ← hc] at hgx
   -- The eigenvector `x` is null, so its coordinate `x₀` does not vanish.
-  have hnull := star_dotProduct_mulVec_self_eq_zero hg hc1 hgx
+  have hc2 : star c⁻¹ * c⁻¹ ≠ 1 := fun h1 ↦ hc1 <| inv_eq_one.1 <| by
+    rw [← norm_inv]
+    exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_star_mul_self.2 h1)
+  have hnull := star_dotProduct_mulVec_self_eq_zero_of_mem_unitaryGroupOf hg hc2 hgx
   have hx0 : x (Sum.inl 0) ≠ 0 := fun h0 ↦ hx <|
     eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero (by rw [hnull, map_zero])
       fun i ↦ by rwa [Fin.fin_one_eq_zero i]
   have hb' := EuclideanSpace.sumElim_one_toLp_div hx0
   set b' : EuclideanSpace 𝕜 q := WithLp.toLp 2 fun i ↦ x (Sum.inr i) / x (Sum.inl 0)
   obtain ⟨hfix, hdb'⟩ := ballMap_eq_of_mulVec_eq (w := b') (w' := b') (inv_ne_zero hc0) (by
-    rw [hb', mulVec_smul, smul_comm]
-    congr 1
-    rw [eq_inv_smul_iff₀ hc0, ← hgx])
+    rw [hb', mulVec_smul, hgx, smul_comm])
   refine ⟨b', ?_, fun hbb ↦ hc1 ?_, hfix⟩
   · have h1 := re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self b'
     rw [hb', star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, hnull, smul_zero, smul_zero,

@@ -11,6 +11,7 @@ public import TauCeti.Topology.MetricSpace.TranslationLength
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BoundaryGeodesic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.FixedPoints
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Horoball
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The translation length of an element of `PU(1, q)`
@@ -41,7 +42,8 @@ geodesic line, the axis, for a loxodromic element.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.IsParabolic.translationLength_lt_dist_smul`: the
   translation length of a parabolic element is not attained.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.IsLoxodromic.exists_axis`: a loxodromic element
-  translates a geodesic line by its translation length.
+  translates a geodesic line, whose ends are its two fixed points on the sphere, by its translation
+  length.
 
 ## References
 
@@ -118,9 +120,9 @@ private theorem ballDist_ballMap_smul (hg : g ∈ indefiniteUnitaryGroup (Fin 1)
         Sum.elim 1 ((r : 𝕜) • b).ofLp) =
       ((1 - r : ℝ) : 𝕜) * (((1 - r : ℝ) : 𝕜) * (star e ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ
           ((g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ e)) + (r : 𝕜) * (d + (conj d)⁻¹)) := by
-    simp only [hx, mulVec_add, mulVec_smul, hgv, star_add, star_smul, add_dotProduct,
-      smul_dotProduct, dotProduct_add, dotProduct_smul, hvge, hev, hvv, smul_eq_mul,
-      RCLike.star_def, RCLike.conj_ofReal]
+    rw [hx, mulVec_add, mulVec_smul, mulVec_smul, hgv, smul_smul,
+      star_smul_add_smul_dotProduct_mulVec_smul_add_smul, hvge, hev, hvv]
+    simp only [RCLike.star_def, RCLike.conj_ofReal]
     ring
   have hself := re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self ((r : 𝕜) • b)
   rw [hrn, show 1 - r ^ 2 = (1 - r) * (1 + r) by ring] at hself
@@ -275,36 +277,40 @@ theorem IsParabolic.translationLength_lt_dist_smul (h : IsParabolic γ) (x : Hyp
   exact Set.notMem_empty x.toBall
     (h.fixedBy_ball_eq_empty ▸ HyperbolicBall.mem_fixedBy_iff.1 (mem_fixedBy.2 hx))
 
-/-- **The axis of a loxodromic element**: a loxodromic element translates a geodesic line of the
-open ball by its translation length. In particular the translation length is attained at every point
-of this line. -/
+/-- **The axis of a loxodromic element**: a loxodromic element translates a geodesic line `σ` of
+the open ball by its translation length. The ends `b₁` of `σ` at `-∞` and `b₂` at `+∞` are the two
+fixed points of the element on the unit sphere. In particular the translation length is attained at
+every point of this line. -/
 theorem IsLoxodromic.exists_axis (h : IsLoxodromic γ) :
-    ∃ σ : ℝ → HyperbolicBall 𝕜 q, Isometry σ ∧
+    ∃ (b₁ b₂ : sphere (0 : EuclideanSpace 𝕜 q) 1) (σ : ℝ → HyperbolicBall 𝕜 q), b₁ ≠ b₂ ∧
+      fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ = {b₁, b₂} ∧ Isometry σ ∧
+      Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atBot (𝓝 b₁) ∧
+      Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atTop (𝓝 b₂) ∧
       ∀ s, γ • σ s = σ (s + translationLength (HyperbolicBall 𝕜 q) γ) := by
   obtain ⟨b₁, b₂, hne, hb⟩ := Set.ncard_eq_two.1 h.ncard_fixedBy_sphere
   have h₁ : b₁ ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ := hb ▸ .inl rfl
   have h₂ : b₂ ∈ fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) γ := hb ▸ .inr rfl
-  clear h hb
+  clear h
   induction γ using QuotientGroup.induction_on with
   | H g =>
   rw [mem_fixedBy_sphere_mk] at h₁ h₂
   -- Order the two fixed points so that the eigenvalue at the first has modulus at most `1`.
   wlog hle : ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b₁‖ ≤ 1 generalizing b₁ b₂
-  · refine this b₂ b₁ hne.symm h₂ h₁ ?_
+  · refine this b₂ b₁ hne.symm (hb.trans (Set.pair_comm b₁ b₂)) h₂ h₁ ?_
     have hmul := norm_ballMapDenom_mul_norm_ballMapDenom_eq_one g.property (by simp) (by simp)
       (Subtype.coe_ne_coe.2 hne) h₁ h₂
     nlinarith [norm_nonneg (ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) (b₂ : EuclideanSpace 𝕜 q))]
-  obtain ⟨σ, hσ, -, -, htrans⟩ := HyperbolicBall.exists_isometry_tendsto_of_ne (𝕜 := 𝕜)
+  obtain ⟨σ, hσ, hbot, htop, htrans⟩ := HyperbolicBall.exists_isometry_tendsto_of_ne (𝕜 := 𝕜)
     (mem_sphere_zero_iff_norm.1 b₁.property) (mem_sphere_zero_iff_norm.1 b₂.property)
     (Subtype.coe_ne_coe.2 hne)
-  refine ⟨σ, hσ, fun s ↦ ?_⟩
+  refine ⟨b₁, b₂, σ, hne, hb, hσ, hbot, htop, fun s ↦ ?_⟩
   rw [htrans g h₁ h₂, translationLength_mk_of_ballMap_eq_self (by simp) h₁,
     abs_of_nonpos (log_nonpos (norm_nonneg _) hle), mul_neg, ← sub_eq_add_neg]
 
 /-- The translation length of a loxodromic element is attained. -/
 theorem IsLoxodromic.exists_dist_smul_eq_translationLength (h : IsLoxodromic γ) :
     ∃ x : HyperbolicBall 𝕜 q, dist (γ • x) x = translationLength (HyperbolicBall 𝕜 q) γ := by
-  obtain ⟨σ, hσ, htrans⟩ := h.exists_axis
+  obtain ⟨-, -, σ, -, -, hσ, -, -, htrans⟩ := h.exists_axis
   refine ⟨σ 0, ?_⟩
   rw [htrans, hσ.dist_eq, Real.dist_eq, zero_add, sub_zero,
     abs_of_nonneg (translationLength_nonneg _ γ)]

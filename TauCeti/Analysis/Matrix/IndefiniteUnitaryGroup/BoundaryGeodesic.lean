@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HyperbolicBall
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.FixedPoints
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Geodesic lines of the unit ball joining two boundary points
@@ -42,17 +43,6 @@ namespace Matrix.GeneralLinearGroup
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
   {g : GL (Fin 1 ⊕ q) 𝕜} {b b' : EuclideanSpace 𝕜 q}
 
-/-- The value `⟨a x + b y, a' x' + b' y'⟩` of the form of signature `(1, q)`. -/
-private theorem star_add_dotProduct_mulVec_add (a b a' b' : 𝕜) (x y x' y' : Fin 1 ⊕ q → 𝕜) :
-    star (a • x + b • y) ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ (a' • x' + b' • y') =
-      conj a * a' * (star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x') +
-      conj a * b' * (star x ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ y') +
-      conj b * a' * (star y ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x') +
-      conj b * b' * (star y ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ y') := by
-  simp only [star_add, star_smul, add_dotProduct, smul_dotProduct, mulVec_add, mulVec_smul,
-    dotProduct_add, dotProduct_smul, smul_eq_mul, RCLike.star_def]
-  ring
-
 /-- A vector spanning the point of parameter `s` of the geodesic line from `b` to `b'`. -/
 private noncomputable def lineVector (b b' : EuclideanSpace 𝕜 q) (s : ℝ) : Fin 1 ⊕ q → 𝕜 :=
   (1 : 𝕜) • (Sum.elim 1 b.ofLp : Fin 1 ⊕ q → 𝕜) +
@@ -68,8 +58,8 @@ private theorem star_lineVector_dotProduct (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 
         indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 a.ofLp = 0 := by
     rw [star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
       inner_self_eq_one_of_norm_eq_one ha, sub_self]
-  rw [lineVector, lineVector, star_add_dotProduct_mulVec_add, hself hb, hself hb',
-    star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
+  rw [lineVector, lineVector, star_smul_add_smul_dotProduct_mulVec_smul_add_smul, hself hb,
+    hself hb', star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one,
     star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, ← inner_conj_symm b' b,
     ← map_one conj, ← map_sub, map_one]
   set p : 𝕜 := 1 - inner 𝕜 b b'
@@ -80,7 +70,7 @@ private theorem star_lineVector_dotProduct (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 
   have hcp' : p / (‖p‖ : 𝕜) * conj p = ‖p‖ := by
     rw [div_mul_eq_mul_div, mul_comm p, ← div_mul_eq_mul_div, hcp]
   push_cast
-  simp only [map_one, map_mul, map_div₀, RCLike.conj_ofReal, RCLike.conj_conj]
+  simp only [RCLike.star_def, map_one, map_mul, map_div₀, RCLike.conj_ofReal, RCLike.conj_conj]
   linear_combination (exp (√2 * t) : 𝕜) * hcp + (exp (√2 * s) : 𝕜) * hcp'
 
 private theorem re_star_lineVector_dotProduct_self (hb : ‖b‖ = 1) (hb' : ‖b'‖ = 1) (hne : b ≠ b')

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -77,6 +78,11 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.val_inv_of_mem_unitaryGroupOf`: the inverse of `g` is `A⁻¹ * star g * A`.
 * `Matrix.star_inv_mem_unitaryGroupOf`: for `S * K = 1` over a commutative star semiring,
   `g ∈ unitaryGroupOf S` implies `star g⁻¹ ∈ unitaryGroupOf K`.
+* `Matrix.star_dotProduct_mulVec_self_eq_zero_of_mem_unitaryGroupOf`: an eigenvector of
+  `g ∈ unitaryGroupOf A` for an eigenvalue `c` with `star c * c ≠ 1` is null for the form.
+* `Matrix.exists_mulVec_eq_inv_star_smul_of_mem_unitaryGroupOf`: over a field and for invertible
+  `A`, if `c` is an eigenvalue of `g ∈ unitaryGroupOf A`, so is `(star c)⁻¹`.
+
 Base change along a star-preserving ring map is bundled as `Matrix.unitaryGroupOf.map`.
 A change of frame is bundled as `Matrix.unitaryGroupOf.frameEquiv`, over any star semiring;
 it does not require an algebra over a scalar field. Their coercion lemmas expose the underlying
@@ -445,6 +451,48 @@ theorem orbit_subset_gramFiber {m : Type*} (X : Matrix n m R) :
 end unitaryGroupOf
 
 end CommRing
+
+section Eigenvector
+
+/-- **An eigenvector is null unless its eigenvalue is unitary**: if `g ∈ unitaryGroupOf A` and
+`g x = c • x` with `star c * c ≠ 1`, then `star x ⬝ᵥ A *ᵥ x = 0`. -/
+theorem star_dotProduct_mulVec_self_eq_zero_of_mem_unitaryGroupOf {R : Type*} [CommRing R]
+    [NoZeroDivisors R] [StarRing R] {A : Matrix n n R} {g : GL n R} (hg : g ∈ unitaryGroupOf A)
+    {c : R} (hc : star c * c ≠ 1) {x : n → R} (hx : (g : Matrix n n R) *ᵥ x = c • x) :
+    star x ⬝ᵥ A *ᵥ x = 0 := by
+  have h := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg x x
+  rw [hx, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul] at h
+  have h0 : (star c * c - 1) * (star x ⬝ᵥ A *ᵥ x) = 0 := by
+    rw [sub_mul, one_mul, mul_assoc, h, sub_self]
+  exact (mul_eq_zero.1 h0).resolve_left (sub_ne_zero.2 hc)
+
+/-- **The eigenvalues of an isometry are stable under `c ↦ (star c)⁻¹`**: if `A` is invertible and
+`g ∈ unitaryGroupOf A` has an eigenvector for `c`, it has one for `(star c)⁻¹`. -/
+theorem exists_mulVec_eq_inv_star_smul_of_mem_unitaryGroupOf {K : Type*} [Field K] [StarRing K]
+    {A : Matrix n n K} (hA : IsUnit A) {g : GL n K} (hg : g ∈ unitaryGroupOf A) {c : K}
+    {v : n → K} (hv : v ≠ 0) (h : (g : Matrix n n K) *ᵥ v = c • v) :
+    ∃ x : n → K, x ≠ 0 ∧ (g : Matrix n n K) *ᵥ x = (star c)⁻¹ • x := by
+  have hc : star c ≠ 0 := star_ne_zero.2 fun hc ↦ hv <| by
+    rw [← one_mulVec v, ← Units.inv_mul g, ← mulVec_mulVec, h, hc, zero_smul, mulVec_zero]
+  -- `star c` is an eigenvalue of `star g`, with eigenvector `u` say; take `x = A⁻¹ u`.
+  have hdet : ((g : Matrix n n K) - c • 1).det = 0 :=
+    exists_mulVec_eq_zero_iff.1 ⟨v, hv, by rw [sub_mulVec, h, smul_mulVec, one_mulVec, sub_self]⟩
+  have hdet' : (star (g : Matrix n n K) - star c • 1).det = 0 := by
+    rw [← star_one (Matrix n n K), ← star_smul, ← star_sub, star_eq_conjTranspose,
+      det_conjTranspose, hdet, star_zero]
+  obtain ⟨u, hu, hu'⟩ := exists_mulVec_eq_zero_iff.2 hdet'
+  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hu'
+  have hAu : A *ᵥ (A⁻¹ *ᵥ u) = u := by
+    rw [mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det A).1 hA), one_mulVec]
+  refine ⟨A⁻¹ *ᵥ u, fun h0 ↦ hu (by rw [← hAu, h0, mulVec_zero]), ?_⟩
+  -- `A (g⁻¹ x) = star g (A x) = star c • A x`, and `A` is injective.
+  have hinv : ((g⁻¹ : GL n K) : Matrix n n K) *ᵥ (A⁻¹ *ᵥ u) = star c • (A⁻¹ *ᵥ u) := by
+    refine mulVec_injective_of_isUnit hA ?_
+    rw [mulVec_mulVec, mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf hg, ← mulVec_mulVec, hAu, hu',
+      mulVec_smul, hAu]
+  rw [eq_inv_smul_iff₀ hc, ← mulVec_smul, ← hinv, mulVec_mulVec, Units.mul_inv, one_mulVec]
+
+end Eigenvector
 
 section Skew
 
