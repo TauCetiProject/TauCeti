@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Filtration.Demazure.ExactType
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.TensorProduct
 import TauCeti.RingTheory.WittVector.Units
 
@@ -42,12 +43,14 @@ A module of constant type `μ` has exactly one Demazure filtration of type `μ`,
 change to any reduced ring `S`
 (`TauCeti.WittVector.nonempty_unique_demazureFiltration_baseChange`). For `Q = W(R)ⁿ ⧸ Λ`, this is
 the statement on points that the Demazure resolution of the locus of type `≤ μ` in the Witt vector
-affine Grassmannian is an isomorphism over the locus of exact type `μ`; the resolution itself is not
-constructed here.
+affine Grassmannian is an isomorphism over the locus of exact type `μ`; the resolution is
+constructed in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution`. Over any
+ring `R`, perfect or not, a Demazure filtration of type `μ` of a module of type `μ` at every point
+is the `p`-adic one (`TauCeti.WittVector.N_eq_pow_smul_top_of_forall_baseChange`).
 
-Perfectness of `R` cannot be dropped. Let `R` be a field of characteristic `p` that is not perfect,
-`K` its perfect closure, and `Q = R` as a `W(R)`-module. Then `W(K) ⊗ Q ≃ W(K) ⧸ p`, but `Q` is not
-projective over `W(R) ⧸ p`, which is larger than `R`.
+Perfectness of `R` cannot be dropped in the first result. Let `R` be a field of characteristic `p`
+that is not perfect, `K` its perfect closure, and `Q = R` as a `W(R)`-module. Then
+`W(K) ⊗ Q ≃ W(K) ⧸ p`, but `Q` is not projective over `W(R) ⧸ p`, which is larger than `R`.
 
 ## Main results
 
@@ -60,6 +63,8 @@ projective over `W(R) ⧸ p`, which is larger than `R`.
   change.
 * `TauCeti.WittVector.nonempty_unique_demazureFiltration_baseChange`: a module of exact type `μ` has
   a unique Demazure filtration of type `μ` after any such base change.
+* `TauCeti.WittVector.N_eq_pow_smul_top_of_forall_baseChange`: a Demazure filtration of type `μ` is
+  the `p`-adic one if `Q` has exact type `μ` over a jointly surjective family of `R`-algebras.
 
 ## References
 
@@ -85,6 +90,30 @@ local notation "𝕎" => WittVector p
 private theorem map_span_p {S : Type*} [CommRing S] [Algebra (𝕎 R) (𝕎 S)] :
     (Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R) (𝕎 S)) = Ideal.span {(p : 𝕎 S)} := by
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
+
+/-- A prime of `W(R)` containing `p` contains `V x` for every `x`, since `(V x) ^ 2 = p V (x ^ 2)`.
+So it is the preimage of a prime of `R`, and if the family `φ x : R → S x` is jointly surjective on
+spectra, then it is the preimage of a prime of some `W(S x)`. -/
+private theorem zeroLocus_p_subset_iUnion_range_comap {X : Type*} {S : X → Type*}
+    [∀ x, CommRing (S x)] [∀ x, Algebra (𝕎 R) (𝕎 (S x))]
+    (φ : ∀ x, R →+* S x) (halg : ∀ x, algebraMap (𝕎 R) (𝕎 (S x)) = map (φ x))
+    (hφ : ⋃ x, Set.range (PrimeSpectrum.comap (φ x)) = Set.univ) :
+    PrimeSpectrum.zeroLocus (Ideal.span {(p : 𝕎 R)} : Set (𝕎 R)) ⊆
+      ⋃ x, Set.range (PrimeSpectrum.comap (algebraMap (𝕎 R) (𝕎 (S x)))) := by
+  intro P hP
+  obtain ⟨q, rfl⟩ : P ∈ Set.range (PrimeSpectrum.comap (constantCoeff (p := p) (R := R))) := by
+    rw [range_comap_of_surjective _ _ (constantCoeff_surjective p)]
+    intro x hx
+    have hx' : x = verschiebung (x.shift 1) := eq_iterate_verschiebung (n := 1) (by simpa using hx)
+    refine P.isPrime.mem_of_pow_mem 2 ?_
+    rw [hx', pow_two, ← verschiebung_mul_frobenius, frobenius_verschiebung, ← mul_assoc,
+      ← nsmul_eq_mul', map_nsmul, nsmul_eq_mul]
+    exact P.asIdeal.mul_mem_right _ (hP (Ideal.mem_span_singleton_self _))
+  obtain ⟨x, q', rfl⟩ := Set.mem_iUnion.1 (hφ.symm ▸ Set.mem_univ q)
+  refine Set.mem_iUnion.2 ⟨x, q'.comap constantCoeff, ?_⟩
+  have hcomp : (constantCoeff (p := p)).comp (map (φ x)) = (φ x).comp constantCoeff :=
+    RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, constantCoeff_apply, map_coeff]
+  rw [halg, ← PrimeSpectrum.comap_comp_apply, ← PrimeSpectrum.comap_comp_apply, hcomp]
 
 variable {Q : Type*} [AddCommGroup Q] [Module (WittVector p R) Q] {ι : Type*} [Fintype ι]
   {μ : ι → ℕ}
@@ -116,6 +145,47 @@ theorem nonempty_unique_demazureFiltration_baseChange :
 
 end BaseChange
 
+/-- **The filtration of a module of constant type.** Let `F` be a Demazure filtration of type `μ` of
+the `W(R)`-module `Q` and `φ x : R → S x` a family of ring maps that is jointly surjective on
+spectra. If the `p`-adic filtration of `W(S x) ⊗ Q` is a Demazure filtration of type `μ` for every
+`x`, then `F` is the `p`-adic filtration. In contrast to
+`TauCeti.WittVector.exists_forall_N_eq_pow_smul_top_iff_forall_baseChange`, the ring `R` need not be
+perfect, but the existence of `F` is an assumption. -/
+theorem N_eq_pow_smul_top_of_forall_baseChange
+    (F : (Ideal.span {(p : 𝕎 R)}).DemazureFiltration μ Q) {X : Type*} {S : X → Type*}
+    [∀ x, CommRing (S x)] [∀ x, Algebra (𝕎 R) (𝕎 (S x))] (φ : ∀ x, R →+* S x)
+    (halg : ∀ x, algebraMap (𝕎 R) (𝕎 (S x)) = map (φ x))
+    (hφ : ⋃ x, Set.range (PrimeSpectrum.comap (φ x)) = Set.univ)
+    (h : ∀ x, ∃ F' : (Ideal.span {(p : 𝕎 (S x))}).DemazureFiltration μ (𝕎 (S x) ⊗[𝕎 R] Q),
+      ∀ i, F'.N i = Ideal.span {(p : 𝕎 (S x))} ^ i • ⊤) (i : ℕ) :
+    F.N i = Ideal.span {(p : 𝕎 R)} ^ i • ⊤ := by
+  -- Replace `S x` by its reduction `T x`, which has the same spectrum.
+  let T (x : X) := S x ⧸ nilradical (S x)
+  have (x : X) : IsReduced (T x) :=
+    (Ideal.isRadical_iff_quotient_reduced _).1 (Ideal.radical_isRadical _)
+  let π (x : X) : S x →+* T x := Ideal.Quotient.mk _
+  let (x : X) : Algebra (𝕎 (S x)) (𝕎 (T x)) := (map (π x)).toAlgebra
+  let (x : X) : Algebra (𝕎 R) (𝕎 (T x)) := (map ((π x).comp (φ x))).toAlgebra
+  have (x : X) : IsScalarTower (𝕎 R) (𝕎 (S x)) (𝕎 (T x)) := .of_algebraMap_eq' <| by
+    rw [halg, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, map_comp]
+  have hT : ⋃ x, Set.range (PrimeSpectrum.comap ((π x).comp (φ x))) = Set.univ := by
+    have hπ (x : X) : Set.range (PrimeSpectrum.comap (π x)) = Set.univ := by
+      rw [range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
+        PrimeSpectrum.zeroLocus_nilradical]
+    simpa only [PrimeSpectrum.comap_comp, Set.range_comp, hπ, Set.image_univ] using hφ
+  refine F.N_eq_pow_smul_top_of_forall_baseChange (fun x ↦ 𝕎 (T x))
+    (fun _ ↦ lTensor_subtype_span_p_injective_of_isReduced)
+    (zeroLocus_p_subset_iUnion_range_comap _ (fun _ ↦ rfl) hT) fun x ↦ ?_
+  -- Over `T x` the base change of `F` and the `p`-adic filtration have the same type.
+  obtain ⟨G, hG⟩ := exists_forall_N_eq_pow_smul_top_baseChange (h x) (T x)
+  let e := TensorProduct.AlgebraTensorModule.cancelBaseChange (𝕎 R) (𝕎 (S x)) (𝕎 (T x)) (𝕎 (T x)) Q
+  have hG' (i : ℕ) : (Ideal.DemazureFiltration.congr (map_span_p (R := R)).symm e G).N i =
+      (Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R) (𝕎 (T x))) ^ i • ⊤ := by
+    rw [Ideal.DemazureFiltration.congr_N, hG, Submodule.map_smul'', Submodule.map_top,
+      LinearEquiv.range, map_span_p]
+  rw [← F.baseChange_N lTensor_subtype_span_p_injective_of_isReduced,
+    (F.baseChange _ _).eq_of_forall_N_eq_pow_smul_top _ hG', hG']
+
 variable [CharP R p] [PerfectRing R p] [Module.Finite (WittVector p R) Q]
 
 /-- **Exact type is local on `Spec R`.** Let `R` be a perfect ring of characteristic `p`, `Q` a
@@ -137,16 +207,7 @@ theorem exists_forall_N_eq_pow_smul_top_iff_forall_baseChange {X : Type*} {S : X
     ⟨{(p : 𝕎 R)}, by simp⟩ ((Ideal.span_singleton_le_iff_mem _).2 p_mem_jacobson)
     (fun x ↦ 𝕎 (S x)) (fun _ ↦ lTensor_subtype_span_p_injective_of_isReduced) ?_]
   · exact forall_congr' fun x ↦ by rw [map_span_p]
-  · intro P hP
-    -- A prime of `W(R)` containing `p` is the preimage of a prime `q` of `R`, and a prime of `S x`
-    -- above `q` gives one of `W(S x)` above `P`.
-    obtain ⟨q, rfl⟩ : P ∈ Set.range (PrimeSpectrum.comap (constantCoeff (p := p) (R := R))) := by
-      rwa [range_comap_of_surjective _ _ (constantCoeff_surjective p), ker_constantCoeff]
-    obtain ⟨x, q', rfl⟩ := Set.mem_iUnion.1 (hφ.symm ▸ Set.mem_univ q)
-    refine Set.mem_iUnion.2 ⟨x, q'.comap constantCoeff, ?_⟩
-    have hcomp : (constantCoeff (p := p)).comp (map (φ x)) = (φ x).comp constantCoeff :=
-      RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, constantCoeff_apply, map_coeff]
-    rw [halg, ← PrimeSpectrum.comap_comp_apply, ← PrimeSpectrum.comap_comp_apply, hcomp]
+  · exact zeroLocus_p_subset_iUnion_range_comap φ halg hφ
 
 /-- **Modules of constant type.** Let `R` be a perfect ring of characteristic `p`, `Q` a finite
 `W(R)`-module, and `φ x : R → K x` ring maps to perfect fields such that every prime of `R` is the

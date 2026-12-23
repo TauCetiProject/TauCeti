@@ -209,6 +209,25 @@ variable (F : I.DemazureFiltration μ M)
 theorem pow_smul_top_le (i : ℕ) : I ^ i • (⊤ : Submodule A M) ≤ F.N i := by
   simpa [F.N_zero] using F.pow_smul_le i 0
 
+/-- The steps of a Demazure filtration are finite modules, since their graded pieces are finite. -/
+theorem finite_N (F : I.DemazureFiltration μ M) (i : ℕ) : Module.Finite A (F.N i) := by
+  obtain ⟨m, hm⟩ : ∃ m, F.N (i + m) = ⊥ :=
+    ⟨univ.sup μ, F.N_eq_bot_of_forall_le _ fun j ↦
+      (le_sup (mem_univ j)).trans (Nat.le_add_left _ _)⟩
+  induction m generalizing i with
+  | zero => exact (congrArg (fun N : Submodule A M ↦ Module.Finite A N) hm).mpr inferInstance
+  | succ m ih =>
+    have : Module.Finite A (F.N (i + 1)) := ih (i + 1) (by rwa [Nat.add_right_comm])
+    have : Module.Finite A ((F.N (i + 1)).comap (F.N i).subtype) :=
+      .equiv (Submodule.comapSubtypeEquivOfLe (F.mono i)).symm
+    -- The graded piece is its own reduction modulo `I`.
+    have : Module.Finite A (F.GradedPiece i) :=
+      have := F.finite_gr i
+      have : Module.Finite A ((A ⧸ I) ⊗[A] F.GradedPiece i) := .trans (A ⧸ I) _
+      .equiv (quotTensorEquivQuotSMul _ I ≪≫ₗ
+        Submodule.quotEquivOfEqBot _ (F.smul_top_gr_eq_bot i))
+    exact .of_submodule_quotient ((F.N (i + 1)).comap (F.N i).subtype)
+
 /-- **The graded pieces over an algebra killed by `I`.** For every commutative `A`-algebra `S` in
 which `I` becomes zero, the base change to `S` of the `i`-th graded piece of a Demazure filtration
 of type `μ` is a finite projective `S`-module of rank `#{j | i < μ j}`. For instance, `A = W(R)`

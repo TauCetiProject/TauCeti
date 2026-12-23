@@ -14,6 +14,7 @@ import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.WittVector.ExactType
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -43,6 +44,13 @@ Over a perfect field `k`, the points of `Gr_{≤μ}` are the lattices `Λ ⊆ W(
 any coefficient ring, a lattice `Λ ⊆ W(A)ⁿ` whose quotient carries such a filtration lies in
 `Gr_{≤μ}`.
 
+The locus `Gr_μ` of lattices whose quotient has type exactly `μ` at every point
+(`TauCeti.AffineGrassmannian.schubertCellWittLatticeSubfunctor`) is open in `Gr_{≤μ}`. At perfect
+fields, its complement is the union of the closed subfunctors `Gr_{≤ν}` for the finitely many `ν`
+strictly below `μ` in the dominance order. If `Λ` lies in `Gr_μ`, then a Demazure filtration of type
+`μ` of `W(A)ⁿ ⧸ Λ` is the `p`-adic one. Over a perfect ring, the `p`-adic filtration is such a
+filtration for every `Λ` in `Gr_μ`.
+
 The definition is pointwise, so it is meant for perfect rings, where perfect fields detect
 inclusions of lattices (`TauCeti.AffineGrassmannian.le_iff_forall_perfectField`). Over other reduced
 rings they do not. For example, over the field `A = 𝔽_p(t)` the lattices `p W(A)` and `V[t] W(A)`,
@@ -52,6 +60,8 @@ field, since `V[t] = p [t ^ (1 / p)]` there.
 ## Main definitions
 
 * `TauCeti.AffineGrassmannian.schubertWittLatticeSubfunctor p n μ`: the bounded piece `Gr_{≤μ}`.
+* `TauCeti.AffineGrassmannian.schubertCellWittLatticeSubfunctor p n μ`: the locus `Gr_μ` of exact
+  type `μ`.
 
 ## Main results
 
@@ -68,6 +78,13 @@ field, since `V[t] = p [t ^ (1 / p)]` there.
   the dominance order.
 * `TauCeti.AffineGrassmannian.schubertWittLatticeSubfunctor_obj_subset_bounded`: on perfect rings,
   the lattices in `Gr_{≤μ}` contain `p ^ m W(A)ⁿ` when no part of `μ` exceeds `m`.
+* `TauCeti.AffineGrassmannian.exists_ideal_map_mem_schubertCellWittLatticeSubfunctor_iff`: `Gr_μ` is
+  open in `Gr_{≤μ}`.
+* `TauCeti.AffineGrassmannian.mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration`:
+  over a perfect ring, `Λ` lies in `Gr_μ` exactly when the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` is a
+  Demazure filtration of type `μ`.
+* `TauCeti.AffineGrassmannian.N_eq_pow_smul_top_of_mem_schubertCell`: over `Gr_μ`, every Demazure
+  filtration of type `μ` is the `p`-adic one.
 
 ## References
 
@@ -426,5 +443,182 @@ theorem schubertWittLatticeSubfunctor_obj_subset_bounded [PerfectRing A.obj p] {
     diagonal_const_natCast_le_iff]
   refine (isBoundedBy_iff.mp ((hΛ.2 φ).isBoundedBy hm (Ideal.pow_mem_pow ?_ m))).1
   exact (mem_maximalIdeal _).mpr (WittVector.irreducible p).not_isUnit
+
+section Cell
+
+/-- **Exact type is preserved by base change.** If `Λ ⊆ W(A)^ι` is a lattice for which the `p`-adic
+filtration of `W(A)^ι ⧸ Λ` is a Demazure filtration of type `μ`, then the base change of `Λ` along
+`W(ψ)` has quotient type `μ` for every ring map `ψ` from `A` to a perfect field of characteristic
+`p`. -/
+theorem hasQuotientType_awayNatCastBaseChange_of_demazureFiltration {ι : Type*} [Fintype ι]
+    {A : Type*} [CommRing A] [FaithfulSMul (𝕎 A) (Localization.Away (p : 𝕎 A))]
+    {K : Type*} [Field K] [CharP K p] [PerfectRing K p] {μ : ι → ℕ}
+    {Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (ι → Localization.Away (p : 𝕎 A))}
+    (hΛ : Λ ≤ standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι)
+    (hF : ∃ F : (Ideal.span {(p : 𝕎 A)}).DemazureFiltration μ
+      (RelQuotient (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι) Λ),
+        ∀ i, F.N i = Ideal.span {(p : 𝕎 A)} ^ i • ⊤) (ψ : A →+* K) :
+    (Λ.awayNatCastBaseChange (WittVector.map ψ)).HasQuotientType μ := by
+  let := (WittVector.map (p := p) ψ).toAlgebra
+  have hΛK := awayNatCastBaseChange_mono (WittVector.map ψ) hΛ
+  have e := relQuotientAwayNatCastBaseChangeEquiv (WittVector.map ψ) hΛ
+  rw [awayNatCastBaseChange_standard] at hΛK e
+  have hF' := WittVector.exists_forall_N_eq_pow_smul_top_baseChange hF K
+  rw [← (WittVector.irreducible p).maximalIdeal_eq,
+    Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff] at hF'
+  exact hasQuotientType_iff.mpr ⟨hΛK, hF'.map e.symm.trans⟩
+
+variable (p n) in
+/-- **The locus `Gr_μ` of exact type in the Witt vector lattice functor.** For `μ : Fin n → ℕ`, the
+subfunctor of lattices `Λ ⊆ W(A)ⁿ` such that, for every ring map `φ` from `A` to a perfect field `K`
+of characteristic `p`, the quotient of `W(K)ⁿ` by the base change of `Λ` is
+`∏ i, W(K) ⧸ p ^ μ i` (`TauCeti.ProjectiveLattice.HasQuotientType`). -/
+noncomputable def schubertCellWittLatticeSubfunctor (μ : Fin n → ℕ) :
+    Subfunctor (wittLatticeFunctor.{u} p n) where
+  obj A := {Λ | Λ ≤ standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n) ∧
+    ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
+      (Λ.awayNatCastBaseChange (WittVector.map φ)).HasQuotientType μ}
+  map f Λ hΛ := by
+    refine ⟨?_, fun K _ _ _ φ ↦ ?_⟩
+    · rw [← awayNatCastBaseChange_standard (WittVector.map f.hom.hom)]
+      exact awayNatCastBaseChange_mono _ hΛ.1
+    · rw [wittLatticeFunctor_map_apply, ← awayNatCastBaseChange_comp, ← WittVector.map_comp]
+      exact hΛ.2 (φ.comp f.hom.hom)
+
+/-- A lattice lies in `Gr_μ` exactly when it is contained in the standard lattice and has quotient
+type `μ` at every map to a perfect field. -/
+theorem mem_schubertCellWittLatticeSubfunctor {Λ : (wittLatticeFunctor p n).obj A} :
+    Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A ↔
+      Λ ≤ standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n) ∧
+        ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
+          (Λ.awayNatCastBaseChange (WittVector.map φ)).HasQuotientType μ :=
+  Iff.rfl
+
+/-- The locus `Gr_μ` is contained in the bounded piece `Gr_{≤μ}`. -/
+theorem schubertCellWittLatticeSubfunctor_le (μ : Fin n → ℕ) :
+    schubertCellWittLatticeSubfunctor.{u} p n μ ≤ schubertWittLatticeSubfunctor p n μ :=
+  fun _ _ hΛ ↦ ⟨hΛ.1, fun _ _ _ _ φ ↦ (hΛ.2 φ).hasQuotientTypeLE⟩
+
+/-- For `Λ` in `Gr_μ` and a map `φ` from `A` to a perfect field `K`, the base change of `W(A)ⁿ ⧸ Λ`
+along `W(φ)` is `∏ i, W(K) ⧸ p ^ μ i`. -/
+private theorem nonempty_linearEquiv_of_mem_schubertCell {Λ : (wittLatticeFunctor p n).obj A}
+    (h : Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A) {K : Type u} [Field K] [CharP K p]
+    [PerfectRing K p] (φ : A.obj →+* K) :
+    letI := (WittVector.map (p := p) φ).toAlgebra
+    Nonempty (𝕎 K ⊗[𝕎 A.obj]
+      RelQuotient (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ ≃ₗ[𝕎 K]
+        ∀ i, 𝕎 K ⧸ maximalIdeal (𝕎 K) ^ μ i) := by
+  let := (WittVector.map (p := p) φ).toAlgebra
+  have e := relQuotientAwayNatCastBaseChangeEquiv (WittVector.map φ) h.1
+  rw [awayNatCastBaseChange_standard] at e
+  exact (hasQuotientType_iff.mp (h.2 φ)).2.map e.trans
+
+/-- **The filtration over `Gr_μ` is the `p`-adic one.** If `Λ` lies in `Gr_μ`, then every Demazure
+filtration of type `μ` of `W(A)ⁿ ⧸ Λ` is its `p`-adic filtration. -/
+theorem N_eq_pow_smul_top_of_mem_schubertCell {Λ : (wittLatticeFunctor p n).obj A}
+    (h : Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A)
+    (F : (Ideal.span {(p : 𝕎 A.obj)}).DemazureFiltration μ
+      (RelQuotient (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ)) (i : ℕ) :
+    F.N i = Ideal.span {(p : 𝕎 A.obj)} ^ i • ⊤ := by
+  -- Test at a perfect field over each point of `Spec A`.
+  choose K _ _ _ φ hφ using fun q : PrimeSpectrum A.obj ↦
+    q.asIdeal.exists_ringHom_perfectField_ker_eq (isReducedFpAlgebra_iff.mp A.property).2
+  let (q : PrimeSpectrum A.obj) := (WittVector.map (p := p) (φ q)).toAlgebra
+  refine WittVector.N_eq_pow_smul_top_of_forall_baseChange F φ (fun _ ↦ rfl)
+    (Set.eq_univ_of_forall fun q ↦ Set.mem_iUnion.mpr ⟨q, ⊥, PrimeSpectrum.ext ?_⟩) (fun q ↦ ?_) i
+  · rw [PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot, ← RingHom.ker_eq_comap_bot, hφ]
+  · rw [← (WittVector.irreducible p).maximalIdeal_eq,
+      Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff]
+    exact nonempty_linearEquiv_of_mem_schubertCell h (φ q)
+
+/-- **Exact type over a perfect ring.** Over a perfect ring `A`, a lattice `Λ ⊆ W(A)ⁿ` lies in
+`Gr_μ` exactly when the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` is a Demazure filtration of type `μ`. In
+that case the modules `p ^ i Q ⧸ p ^ (i + 1) Q`, for `Q = W(A)ⁿ ⧸ Λ`, are finite projective over
+`W(A) ⧸ p` of rank `#{j | i < μ j}`. -/
+theorem mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration [PerfectRing A.obj p]
+    {Λ : (wittLatticeFunctor p n).obj A} :
+    Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A ↔
+      Λ ≤ standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n) ∧
+        ∃ F : (Ideal.span {(p : 𝕎 A.obj)}).DemazureFiltration μ
+          (RelQuotient (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ),
+            ∀ i, F.N i = Ideal.span {(p : 𝕎 A.obj)} ^ i • ⊤ := by
+  refine ⟨fun h ↦ ⟨h.1, ?_⟩, fun h ↦ ⟨h.1, fun K _ _ _ φ ↦
+    hasQuotientType_awayNatCastBaseChange_of_demazureFiltration h.1 h.2 φ⟩⟩
+  have hA := (isReducedFpAlgebra_iff.mp A.property).2
+  rcases subsingleton_or_nontrivial A.obj with hs | hs
+  · -- Over the zero ring every module is zero.
+    have : Subsingleton (𝕎 A.obj) := ⟨fun _ _ ↦ WittVector.ext fun _ ↦ Subsingleton.elim _ _⟩
+    have := Module.subsingleton (𝕎 A.obj)
+      (RelQuotient (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ)
+    exact ⟨.ofStableFiltration (fun _ _ ↦ Subsingleton.elim _ _) (fun _ ↦ inferInstance)
+      (fun _ ↦ inferInstance) (fun _ 𝔭 ↦ isEmptyElim 𝔭), fun _ ↦ Subsingleton.elim _ _⟩
+  have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA
+  -- Test at a perfect field over each point of `Spec A`.
+  choose K _ _ _ φ hφ using fun q : PrimeSpectrum A.obj ↦
+    q.asIdeal.exists_ringHom_perfectField_ker_eq hA
+  let (q : PrimeSpectrum A.obj) := (WittVector.map (p := p) (φ q)).toAlgebra
+  exact (WittVector.exists_forall_N_eq_pow_smul_top_iff_forall_nonempty_linearEquiv φ
+    (fun _ ↦ rfl) fun q ↦ ⟨q, hφ q⟩).mpr fun q ↦ nonempty_linearEquiv_of_mem_schubertCell h (φ q)
+
+/-- The points of `Gr_μ` over a perfect field `k` are the lattices `Λ ⊆ W(k)ⁿ` whose quotient has
+type `μ`. -/
+theorem mem_schubertCellWittLatticeSubfunctor_iff_hasQuotientType {k : Type u} [Field k]
+    [CharP k p] [PerfectRing k p] (hk : isReducedFpAlgebra p (CommRingCat.of k))
+    {Λ : (wittLatticeFunctor p n).obj ⟨CommRingCat.of k, hk⟩} :
+    Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj ⟨CommRingCat.of k, hk⟩ ↔
+      ProjectiveLattice.HasQuotientType (R := 𝕎 k) μ Λ := by
+  have : PerfectRing (CommRingCat.of k) p := inferInstanceAs (PerfectRing k p)
+  rw [mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration,
+    hasQuotientType_iff_exists_demazureFiltration, (WittVector.irreducible p).maximalIdeal_eq]
+
+/-- The lattice `diag(p^μ) W(A)ⁿ` lies in `Gr_μ`. -/
+theorem diagonal_mem_schubertCellWittLatticeSubfunctor (μ : Fin n → ℕ)
+    (A : (isReducedFpAlgebra.{u} p).FullSubcategory) :
+    diagonal (fun i ↦ (μ i : ℤ)) (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A.obj)) ∈
+      (schubertCellWittLatticeSubfunctor p n μ).obj A := by
+  refine ⟨diagonal_natCast_le_standard μ _, fun K _ _ _ φ ↦ ?_⟩
+  rw [awayNatCastBaseChange_diagonal _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))]
+  exact hasQuotientType_diagonal (WittVector.irreducible p) _ μ
+
+/-- **`Gr_μ` is open in `Gr_{≤μ}`.** For a lattice `Λ` in `Gr_{≤μ}` over a coefficient ring `A`
+there is an ideal `J` of `A` such that a map `f : A → A'` of coefficient rings carries `Λ` into
+`Gr_μ` exactly when the image of `J` generates the unit ideal of `A'`, that is, when
+`Spec A' → Spec A` avoids the closed subset `V(J)`. The complement `V(J)` is the locus where the
+type is at most some `ν` strictly below `μ`. -/
+theorem exists_ideal_map_mem_schubertCellWittLatticeSubfunctor_iff
+    {Λ : (wittLatticeFunctor p n).obj A}
+    (hΛ : Λ ∈ (schubertWittLatticeSubfunctor p n μ).obj A) :
+    ∃ J : Ideal A.obj, ∀ {A' : (isReducedFpAlgebra.{u} p).FullSubcategory} (f : A ⟶ A'),
+      (wittLatticeFunctor p n).map f Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A' ↔
+        J.map f.hom.hom = ⊤ := by
+  classical
+  -- The ideals of the loci of type at most `ν`, for the finitely many `ν` strictly below `μ`.
+  choose I hI using fun ν : Fin n → ℕ ↦
+    exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff_of_le_standard ν hΛ.1
+  let S := (Finset.piAntidiag Finset.univ (∑ i, μ i)).filter fun ν : Fin n → ℕ ↦
+    (∀ k, ∑ i, min k (μ i) ≤ ∑ i, min k (ν i)) ∧ ∃ k, ∑ i, min k (μ i) < ∑ i, min k (ν i)
+  have key ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (ψ : A.obj →+* K) :
+      (Λ.awayNatCastBaseChange (WittVector.map ψ)).HasQuotientType μ ↔
+        ¬ ∏ ν ∈ S, I ν ≤ RingHom.ker ψ := by
+    rw [iff_not_comm, (hΛ.2 ψ).not_hasQuotientType_iff, (RingHom.ker_isPrime ψ).prod_le]
+    refine exists_congr fun ν ↦ and_congr (by simp [S]) ?_
+    exact (mem_schubertWittLatticeSubfunctor_iff_hasQuotientTypeLE isReducedFpAlgebra_of_charP
+      |>.symm.trans (hI ν (ObjectProperty.homMk (CommRingCat.ofHom ψ)))).symm
+  refine ⟨∏ ν ∈ S, I ν, fun {A'} f ↦ ⟨fun h ↦ ?_, fun h ↦ ⟨?_, fun K _ _ _ φ ↦ ?_⟩⟩⟩
+  · by_contra hne
+    obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
+    obtain ⟨K, _, _, _, φ, rfl⟩ :=
+      𝔪.exists_ringHom_perfectField_ker_eq (isReducedFpAlgebra_iff.mp A'.property).2
+    have h' := h.2 φ
+    rw [wittLatticeFunctor_map_apply, ← awayNatCastBaseChange_comp, ← WittVector.map_comp,
+      key] at h'
+    rw [Ideal.map_le_iff_le_comap, RingHom.comap_ker] at hle
+    exact h' hle
+  · exact ((schubertWittLatticeSubfunctor p n μ).map f hΛ).1
+  · rw [wittLatticeFunctor_map_apply, ← awayNatCastBaseChange_comp, ← WittVector.map_comp, key]
+    refine fun hle ↦ RingHom.ker_ne_top φ (top_le_iff.mp (h.ge.trans ?_))
+    rwa [Ideal.map_le_iff_le_comap, RingHom.comap_ker]
+
+end Cell
 
 end TauCeti.AffineGrassmannian
