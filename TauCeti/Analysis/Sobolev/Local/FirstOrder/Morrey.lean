@@ -17,9 +17,9 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
-import TauCeti.MeasureTheory.Function.PreciseRepresentative.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 
 /-!
 # Morrey estimates for the local Sobolev class with Banach values
@@ -631,16 +631,11 @@ theorem tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm
       UniformCauchySeqOn (fun m => preciseRepresentative μ (f m)) atTop K := fun K hK hKΩ =>
     uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNorm_sub hp hf hD hDbdd
       (fun K hK hKΩ => tendsto_eLpNorm_sub_prod_of_tendsto_eLpNorm_sub (hfg K hK hKΩ)) hK hKΩ
-  -- The pointwise limit `h`, which is continuous on `Ω`.
-  set h : E → F := fun y => limUnder atTop fun m => preciseRepresentative μ (f m) y
-  have hpt : ∀ y ∈ (Ω : Set E),
-      Tendsto (fun m => preciseRepresentative μ (f m) y) atTop (𝓝 (h y)) :=
-    fun y hy => tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete
-      ((hcauchy {y} isCompact_singleton (singleton_subset_iff.2 hy)).cauchySeq
-        (mem_singleton y)))
+  -- The common limit `h`, which is continuous on `Ω`.
+  obtain ⟨h, hh⟩ := exists_forall_tendstoUniformlyOn_of_uniformCauchySeqOn
+    (𝔖 := {K | IsCompact K ∧ K ⊆ (Ω : Set E)}) fun K hK => hcauchy K hK.1 hK.2
   have hloc : TendstoLocallyUniformlyOn (fun m => preciseRepresentative μ (f m)) h atTop Ω :=
-    (tendstoLocallyUniformlyOn_iff_forall_isCompact Ω.isOpen).2 fun K hKΩ hK =>
-      (hcauchy K hK hKΩ).tendstoUniformlyOn_of_tendsto fun y hy => hpt y (hKΩ hy)
+    (tendstoLocallyUniformlyOn_iff_forall_isCompact Ω.isOpen).2 fun K hKΩ hK => hh K ⟨hK, hKΩ⟩
   have hcont : ContinuousOn h Ω :=
     hloc.continuousOn (Eventually.of_forall fun m =>
       (memW1pLoc_of_forall_eLpNorm_le hp0 hf hD hDbdd m).continuousOn_preciseRepresentative
@@ -660,7 +655,7 @@ theorem tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm
     filter_upwards [hψae, hfae, self_mem_ae_restrict measurableSet_closedBall]
       with y hy hy' hyK
     refine tendsto_nhds_unique hy ?_
-    simpa only [hy', Function.comp_def] using (hpt y (hKΩ hyK)).comp hψ.tendsto_atTop
+    simpa only [hy', Function.comp_def] using (hloc.tendsto_at (hKΩ hyK)).comp hψ.tendsto_atTop
   have hcont' : ContinuousOn h (ball x (ρ / 2)) := hcont.mono (ball_subset_closedBall.trans hKΩ)
   exact (eqOn_preciseRepresentative_of_continuousOn isOpen_ball
     ((hcont'.locallyIntegrableOn measurableSet_ball).congr hgh.symm) hgh hcont'

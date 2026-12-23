@@ -37,10 +37,6 @@ domains of any finite dimension and Banach targets in
 * `TauCeti.MemWkpLoc.continuousOn_preciseRepresentative`: the precise representative is continuous
   on `Ω`.
 * `TauCeti.MemWkpLoc.exists_dist_preciseRepresentative_le`: the local Morrey inequality.
-* `TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le`: the local Morrey sup bound
-  `‖u*(x)‖ ≤ C (r^{-2/p} ‖u‖_{Lᵖ(B(x, r))} + r^α ‖Du‖_{Lᵖ(B(x, r))})`.
-* `TauCeti.MemWkpLoc.eqOn_preciseRepresentative_sub`: precise representatives of members of
-  `MemWkpLoc p Ω 1` subtract on `Ω`.
 * `TauCeti.MemWkpLoc.exists_holderOnWith_preciseRepresentative_of_isCompact`: Hölder continuity
   with exponent `1 - 2 / p` on compact subsets of `Ω`.
 * `TauCeti.MemWkpLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact`: the endpoint
@@ -83,16 +79,6 @@ theorem MemWkpLoc.continuousOn_preciseRepresentative (hp : 2 < p) (hu : MemWkpLo
   (memWkpLoc_one_iff_memW1pLoc.1 hu).continuousOn_preciseRepresentative
     (finrank_real_complex_lt hp)
 
-/-- For `p > 2`, on `Ω` the precise representative of a difference of members of
-`MemWkpLoc p Ω 1` is the difference of their precise representatives, both being continuous
-there. -/
-theorem MemWkpLoc.eqOn_preciseRepresentative_sub (hp : 2 < p) {f g : ℂ → F}
-    (hf : MemWkpLoc p Ω 1 f) (hg : MemWkpLoc p Ω 1 g) :
-    EqOn (preciseRepresentative volume (f - g))
-      (preciseRepresentative volume f - preciseRepresentative volume g) Ω :=
-  (memWkpLoc_one_iff_memW1pLoc.1 hf).eqOn_preciseRepresentative_sub (finrank_real_complex_lt hp)
-    (memWkpLoc_one_iff_memW1pLoc.1 hg)
-
 /-- **The local Morrey inequality for `W^{1,p}_loc` maps.** Let `2 < p ≤ ∞` and `α = 1 - 2 / p`.
 There is a constant `C > 0`, depending only on `p` and `F`, such that the following holds. Let
 `u ∈ MemWkpLoc p Ω 1` with weak derivative `D` on `Ω`, and let `x, y` be points with
@@ -110,35 +96,6 @@ theorem MemWkpLoc.exists_dist_preciseRepresentative_le (hp : 2 < p) :
   refine ⟨C, hC, fun {Ω u D} hu hD x y hxy => ?_⟩
   simpa only [Complex.finrank_real_complex, Nat.cast_ofNat] using
     hdist hD (hu.memLpLoc_of_hasWeakFDerivOn hD) hxy
-
-/-- **The local Morrey sup bound.** Let `2 < p ≤ ∞` and `α = 1 - 2 / p`. There is a constant
-`C > 0`, depending only on `p` and `F`, such that the following holds. Let `u ∈ MemWkpLoc p Ω 1`
-with weak derivative `D` on `Ω`, let `r > 0` and let `x` be a point with `closedBall x r ⊆ Ω`. Then
-the precise representative `u*` of `u` satisfies
-
-`‖u*(x)‖ ≤ C (r^{-2/p} ‖u‖_{Lᵖ(B(x, r))} + r^α ‖D‖_{Lᵖ(B(x, r))})`.
-
-This is the planar case of `TauCeti.HasWeakFDerivOn.exists_enorm_preciseRepresentative_le`. -/
-theorem MemWkpLoc.exists_norm_preciseRepresentative_le (hp : 2 < p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ {Ω : Opens ℂ} {u : ℂ → F} {D : ℂ → ℂ →L[ℝ] F}, MemWkpLoc p Ω 1 u →
-      HasWeakFDerivOn volume Ω u D → ∀ {x : ℂ} {r : ℝ}, 0 < r → closedBall x r ⊆ Ω →
-        ‖preciseRepresentative volume u x‖ ≤
-          C * (r ^ (-(2 / p.toReal)) * (eLpNorm u p (volume.restrict (ball x r))).toReal +
-            r ^ (((1 : ℝ≥0∞) - 2 / p).toNNReal : ℝ) *
-              (eLpNorm D p (volume.restrict (ball x r))).toReal) := by
-  obtain ⟨C, hC, hsup⟩ := HasWeakFDerivOn.exists_enorm_preciseRepresentative_le
-    (μ := (volume : Measure ℂ)) (finrank_real_complex_lt hp)
-  refine ⟨C, hC, fun {Ω u D} hu hD x r hr hxr => ?_⟩
-  have hfin : ∀ {G : Type _} [NormedAddCommGroup G] {g : ℂ → G}, MemLpLoc p Ω g →
-      eLpNorm g p (volume.restrict (ball x r)) ≠ ∞ := fun hg =>
-    ((memLpLoc_iff.1 hg _ hxr (isCompact_closedBall _ _)).mono_measure
-      (Measure.restrict_mono ball_subset_closedBall le_rfl)).eLpNorm_ne_top
-  have hU := hfin hu.memLpLoc
-  have hD' := hfin (hu.memLpLoc_of_hasWeakFDerivOn hD)
-  have h := ENNReal.toReal_mono (by finiteness) (hsup hD hr (ball_subset_closedBall.trans hxr))
-  simpa (disch := first | positivity | finiteness) only [toReal_eNorm, ENNReal.toReal_mul,
-    ENNReal.toReal_add, ENNReal.toReal_ofReal, ENNReal.coe_toReal, Complex.finrank_real_complex,
-    Nat.cast_ofNat] using h
 
 /-- **Morrey's embedding for `W^{1,p}_loc` maps on compact sets.** If `2 < p ≤ ∞`, the precise
 representative of `u ∈ MemWkpLoc p Ω 1` is Hölder continuous with exponent `1 - 2 / p` on every

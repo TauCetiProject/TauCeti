@@ -50,8 +50,6 @@ derivative `innerSL ℝ ∘ ∇u`, which has the same norm as `∇u`.
   constant `C ‖u‖_{W^{1,p}(Ω)}`, for a constant `C` depending on `K` but not on `u`.
 * `TauCeti.W1p.exists_holderOnWith_preciseRepresentative_of_isCompact`: it is `α`-Hölder
   continuous on every compact subset of `Ω`.
-* `TauCeti.W1p.exists_lipschitzOnWith_preciseRepresentative_of_isCompact`: a function of
-  `W^{1,∞}(Ω)` is Lipschitz on every compact subset of `Ω`.
 * `TauCeti.W1p.preciseRepresentative_eq_morreyRepresentative`: on the whole space, for finite
   `p > n`, the precise representative is the canonical representative
   `TauCeti.W1p.morreyRepresentative` of the whole-space embedding.
@@ -227,14 +225,6 @@ theorem W1p.exists_holderOnWith_preciseRepresentative_of_isCompact
   let ⟨C, hC⟩ := W1p.exists_forall_holderOnWith_preciseRepresentative_of_isCompact
     (mu := mu) hp hK hKΩ
   ⟨C * ‖u‖₊, hC u⟩
-
-/-- **`W^{1,∞}` functions are locally Lipschitz.** The precise representative of any
-`u ∈ W^{1,∞}(Ω)` is Lipschitz on every compact subset of `Ω`. This is the scalar case of
-`TauCeti.MemW1pLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact`. -/
-theorem W1p.exists_lipschitzOnWith_preciseRepresentative_of_isCompact {Omega : Opens E}
-    (u : W1p mu Omega ∞) {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ (Omega : Set E)) :
-    ∃ C : ℝ≥0, LipschitzOnWith C (preciseRepresentative mu (W1p.value u)) K :=
-  (W1p.memW1pLoc_value u).exists_lipschitzOnWith_preciseRepresentative_of_isCompact hK hKΩ
 
 /-- On the whole space, for finite `p` above the dimension, the precise representative of
 `u ∈ W^{1,p}(ℝⁿ)` is the canonical Morrey representative `TauCeti.W1p.morreyRepresentative`: both
