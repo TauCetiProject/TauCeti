@@ -34,9 +34,8 @@ The proof for algebraically closed fields combines lying over
 * `AlgHom.exists_algHom_comp_eq_of_isIntegral`: the `k`-algebra version of
   `RingHom.exists_ringHom_comp_eq_of_isIntegral`.
 * `RingHom.existsUnique_ringHom_comp_eq_of_isIntegral_of_bijective_awayMap`: extends
-  `ψ : A →+* V`, for an
-  integrally closed ring `V`, uniquely along an integral `φ : A →+* C` which is bijective after
-  inverting an element `a` such that `ψ a` is not a zero divisor.
+  `ψ : A →+* V`, for an integrally closed ring `V`, uniquely along an integral `φ : A →+* C` which
+  is bijective after inverting an element `a` such that `ψ a` is not a zero divisor.
 * `AlgHom.existsUnique_algHom_comp_eq_of_isIntegral_of_bijective_awayMap`: its `k`-algebra version.
 
 ## References
@@ -46,7 +45,8 @@ The proof for algebraically closed fields combines lying over
 
 ## Provenance
 
-The general `RingHom` and `AlgHom` statements are adapted from `grh-lean`
+`RingHom.exists_ringHom_comp_eq_of_isIntegral` and
+`AlgHom.exists_algHom_comp_eq_of_isIntegral` are adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Cohomology/PointClass/NoetherNormalization.lean`
 (`New.Variety.CutsOutLocus.exists_algHom_comp_eq_of_integral`).
