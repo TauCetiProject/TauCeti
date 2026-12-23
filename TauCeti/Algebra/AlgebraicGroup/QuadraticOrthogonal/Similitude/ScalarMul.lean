@@ -77,8 +77,9 @@ noncomputable def scalarMulPoints :
 theorem coe_scalarMulPoints (p : Aˣ × QuadraticOrthogonal.pointsSubgroup R n q A) :
     (scalarMulPoints R n q A p : GL (Fin n) A × Aˣ) =
       (GeneralLinearGroup.scalar (Fin n) p.1 * p.2, p.1 ^ 2) := by
-  unfold scalarMulPoints
-  rfl
+  rw [scalarMulPoints, MonoidHom.codRestrict_apply, Subtype.coe_mk, MonoidHom.prod_apply,
+    MonoidHom.noncommCoprod_apply, Subgroup.subtype_apply, MonoidHom.comp_apply,
+    MonoidHom.coe_fst, powMonoidHom_apply]
 
 variable {R n q A}
 

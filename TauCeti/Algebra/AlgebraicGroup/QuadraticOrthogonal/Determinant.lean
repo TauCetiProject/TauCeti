@@ -161,8 +161,10 @@ noncomputable def scalarMulPoints :
     (detKernelPointsSubgroup R n q A).subtype
     fun ζ g ↦ (commute_iff_eq _ _).mpr
       (Matrix.GeneralLinearGroup.scalar_commute ζ.val g.val)).codRestrict
-    (pointsSubgroup R n q A) fun p ↦
-      mul_mem (scalar_mem_pointsSubgroup ((mem_rootsOfUnity 2 _).mp p.1.property))
+    (pointsSubgroup R n q A) fun p ↦ by
+      rw [MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+        Subgroup.subtype_apply]
+      exact mul_mem (scalar_mem_pointsSubgroup ((mem_rootsOfUnity 2 _).mp p.1.property))
         ((mem_detKernelPointsSubgroup_iff _).mp p.2.property).1
 
 variable {R n q A}
@@ -172,8 +174,9 @@ variable {R n q A}
 theorem coe_scalarMulPoints (p : rootsOfUnity 2 A × detKernelPointsSubgroup R n q A) :
     (scalarMulPoints R n q A p : GL (Fin n) A) =
       Matrix.GeneralLinearGroup.scalar (Fin n) (p.1 : Aˣ) * (p.2 : GL (Fin n) A) := by
-  unfold scalarMulPoints
-  rfl
+  rw [scalarMulPoints, MonoidHom.codRestrict_apply, Subtype.coe_mk,
+    MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    Subgroup.subtype_apply]
 
 /-- **Multiplication by the sign `ζ` multiplies the determinant by `ζ ^ n`**: the determinant of
 `scalarMulPoints (ζ, g)` is `ζ ^ n`. -/

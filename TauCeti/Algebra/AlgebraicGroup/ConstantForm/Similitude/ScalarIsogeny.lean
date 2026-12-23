@@ -143,15 +143,15 @@ variable {A}
 theorem coe_scalarMulPoints_fst (p : Aˣ × ConstantForm.pointsSubgroup (C.map (algebraMap R A))) :
     (scalarMulPoints R n C A p : GL (Fin n) A × Aˣ).1 =
       Matrix.GeneralLinearGroup.scalar (Fin n) p.1 * p.2 := by
-  unfold scalarMulPoints
-  rfl
+  rw [scalarMulPoints, MonoidHom.codRestrict_apply, Subtype.coe_mk, MonoidHom.prod_apply,
+    MonoidHom.noncommCoprod_apply, Subgroup.subtype_apply]
 
 /-- The unit of `scalarMulPoints (c, h)` is `c²`. -/
 @[simp]
 theorem coe_scalarMulPoints_snd (p : Aˣ × ConstantForm.pointsSubgroup (C.map (algebraMap R A))) :
     (scalarMulPoints R n C A p : GL (Fin n) A × Aˣ).2 = p.1 ^ 2 := by
-  unfold scalarMulPoints
-  rfl
+  rw [scalarMulPoints, MonoidHom.codRestrict_apply, Subtype.coe_mk, MonoidHom.prod_apply,
+    MonoidHom.comp_apply, MonoidHom.coe_fst, powMonoidHom_apply]
 
 /-- **Multiplication by scalars squares the multiplier**: the multiplier of
 `scalarMulPoints (c, h)` is `c²`. -/
