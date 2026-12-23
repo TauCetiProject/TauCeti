@@ -70,6 +70,8 @@ sends each signed simple root subgroup into the image, hence preserves the image
   `TauCeti.F4ShortRoot.isogenyExponent`, with no hypothesis on a node permutation.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_torusPoints`: `τ` acts on the torus through the
   weight map of `TauCeti.DynkinType.f4SpecialIsogeny`.
+* `TauCeti.DynkinType.isCharacterMap_f4ChevalleySpecialIsogeny`: the same equation as a character
+  map, on the torus `TauCeti.DynkinType.scElementaryTorusPoints` of `E(K)`.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_apply_apply`: `τ ∘ τ` is the Frobenius.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_bijective`: `τ` is bijective over a perfect
   field.
@@ -415,6 +417,23 @@ theorem f4ChevalleySpecialIsogeny_torusPoints (s : Fin F4.rank → Kˣ) :
         scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K _⟩ := by
   let := ZMod.algebra K 2
   rw [f4ChevalleySpecialIsogeny, f4SpecialIsogenyAux_torusPoints]
+
+/-- **The character map of the exceptional isogeny of type `F₄`.** On the torus of `G_sc(F₄)` in
+its elementary subgroup, `τ` pulls characters back by the weight map of the special isogeny
+`TauCeti.DynkinType.f4SpecialIsogeny` of the root datum, which sends a character `χ` to the
+character with coordinates `(χ₃, χ₂, 2 χ₁, 2 χ₀)` in fundamental-weight coordinates. -/
+theorem isCharacterMap_f4ChevalleySpecialIsogeny :
+    IsCharacterMap (F4.scElementaryTorusPoints ht K) (f4ChevalleySpecialIsogeny ht K)
+      f4SpecialIsogeny.weightMap :=
+  isCharacterMap_iff.mpr fun s => by
+    have h (s' : Fin F4.rank → Kˣ) : F4.scElementaryTorusPoints ht K s' =
+        ⟨(F4.scChevalleyDatum ht).torusPoints K s',
+          scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K s'⟩ :=
+      Subtype.ext (F4.coe_scElementaryTorusPoints ht K s')
+    rw [h, h, f4ChevalleySpecialIsogeny_torusPoints]
+    -- The two sides differ only in the index type of the weight map, `Fin 4` in
+    -- `f4SpecialIsogeny` and `Fin F4.rank` in `IsCharacterMap`, which agree by `rank_F4`.
+    rfl
 
 /-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
 the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
