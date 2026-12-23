@@ -19,6 +19,8 @@ submodules that need not be Lie submodules also pass to the base change.
 
 * `RestrictScalars.addEquiv_lie`: the additive identification for scalar restriction preserves the
   Lie bracket.
+* `LieAlgebra.ExtendScalars.tensorProduct_map_id_lie`: changing the scalars along an algebra
+  homomorphism preserves the Lie bracket.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
@@ -48,6 +50,16 @@ theorem map_apply {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
     [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
     (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (z : A ⊗[R] L) :
     map f g z = TensorProduct.map f.toLinearMap g.toLinearMap z := rfl
+
+/-- Changing the scalars along an algebra homomorphism preserves the Lie bracket of an extension of
+scalars. -/
+theorem tensorProduct_map_id_lie {R A B L : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] (φ : A →ₐ[R] B) (x y : A ⊗[R] L) :
+    TensorProduct.map φ.toLinearMap LinearMap.id ⁅x, y⁆ =
+      ⁅TensorProduct.map φ.toLinearMap LinearMap.id x,
+        TensorProduct.map φ.toLinearMap LinearMap.id y⁆ := by
+  have hid : (LieHom.id : L →ₗ⁅R⁆ L).toLinearMap = LinearMap.id := LinearMap.ext LieHom.id_apply
+  simpa only [map_apply, hid] using (map φ (LieHom.id : L →ₗ⁅R⁆ L)).map_lie x y
 
 /-- Iterating the `S`-linear action of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v` in the extended
 Lie module `A ⊗[R] M` raises `a` to the `m`-th power and iterates the action of `u` on `v`.

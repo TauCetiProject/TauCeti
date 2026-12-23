@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
+import TauCeti.Algebra.Lie.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The complex structure on the tangent space of a Shimura conjugacy class
@@ -81,19 +83,24 @@ theorem coe_realPointsMulEquiv_eighthRootPoint :
     (realPointsMulEquiv eighthRootPoint : ℂ) = Complex.exp (Real.pi / 4 * Complex.I) := by
   rw [eighthRootPoint, MulEquiv.apply_symm_apply, Units.val_mk0]
 
+/-- The square of `e^{πi/4}` is the point `i`. -/
+@[simp]
+theorem eighthRootPoint_mul_self : eighthRootPoint * eighthRootPoint = imaginaryUnitPoint := by
+  refine realPointsMulEquiv.injective (Units.ext ?_)
+  rw [map_mul, Units.val_mul, coe_realPointsMulEquiv_eighthRootPoint, ← Complex.exp_add,
+    ← add_mul, realPointsMulEquiv_imaginaryUnitPoint, Units.val_mk0,
+    show (Real.pi / 4 + Real.pi / 4 : ℂ) = Real.pi / 2 by ring, Complex.exp_pi_div_two_mul_I]
+
 /-- The character of type `(p, q)` takes the value `e^{πi/4}^(q - p)` at `eighthRootPoint`. -/
 private theorem eighthRootPoint_character (p q : ℤ) :
     ((realPointsMulEquiv eighthRootPoint ^ (-p) *
       star (realPointsMulEquiv eighthRootPoint) ^ (-q) : ℂˣ) : ℂ) =
       Complex.exp (Real.pi / 4 * Complex.I) ^ (q - p) := by
-  have hstar : star (Complex.exp (Real.pi / 4 * Complex.I)) =
-      (Complex.exp (Real.pi / 4 * Complex.I))⁻¹ := by
-    simp [← Complex.exp_conj, ← Complex.exp_neg, Complex.conj_ofNat]
+  have hz : Complex.exp (Real.pi / 4 * Complex.I) ∈ Metric.sphere (0 : ℂ) 1 :=
+    mem_sphere_zero_iff_norm.2 (by exact_mod_cast Complex.norm_exp_ofReal_mul_I (Real.pi / 4))
+  rw [← neg_sub_neg, ← Complex.zpow_mul_conj_zpow_of_mem_sphere hz, map_zpow₀, starRingEnd_apply]
   simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, Units.coe_star,
-    coe_realPointsMulEquiv_eighthRootPoint, hstar, inv_zpow']
-  rw [← zpow_add₀ (Complex.exp_ne_zero _)]
-  congr 1
-  omega
+    coe_realPointsMulEquiv_eighthRootPoint]
 
 /-- The point `e^{πi/4}` acts on the adjoint Hodge component of type `(p, -p)` by `i^(-p)`. -/
 theorem baseChange_adjointRealAction_eighthRootPoint_of_mem
@@ -179,8 +186,11 @@ noncomputable def orbitTangentSpaceEquiv (hh : HasShimuraAdjointHodgeTypes h) :
 /-- `orbitTangentSpaceEquiv` sends the class of `X` to the class of `1 ⊗ X`. -/
 @[simp]
 theorem orbitTangentSpaceEquiv_mk (hh : HasShimuraAdjointHodgeTypes h) (X : 𝔤) :
-    hh.orbitTangentSpaceEquiv (Submodule.Quotient.mk X) = Submodule.Quotient.mk (1 ⊗ₜ[ℝ] X) :=
-  (rfl)
+    hh.orbitTangentSpaceEquiv (Submodule.Quotient.mk X) = Submodule.Quotient.mk (1 ⊗ₜ[ℝ] X) := by
+  rw [orbitTangentSpaceEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  refine (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ X).trans ?_
+  rw [LinearMap.comp_apply, TensorProduct.mk_apply, LinearMap.restrictScalars_apply,
+    Submodule.mkQ_apply]
 
 /-- `orbitTangentSpaceEquiv` carries the complex structure of `𝔤 ⧸ 𝔨` to multiplication by `i`. -/
 @[simp]
@@ -279,14 +289,17 @@ induced by `Ad g`. -/
 noncomputable def orbitTangentConjEquiv :
     OrbitTangentSpace h ≃ₗ[ℝ] OrbitTangentSpace ((H.innerConjugationIso g).hom ≫ h) :=
   Submodule.Quotient.equiv _ _ (Derivation.basePointsAdjointLieEquiv g).toLinearEquiv
-    (congrArg LieSubalgebra.toSubmodule (map_centralizerLieSubalgebra_innerConjugationIso g h))
+    (by
+      rw [← map_centralizerLieSubalgebra_innerConjugationIso g h, LieSubalgebra.map_toSubmodule]
+      exact congrArg (Submodule.map · _) (LinearMap.ext fun _ ↦ by simp))
 
 /-- `orbitTangentConjEquiv` sends the class of `X` to the class of `Ad g X`. -/
 @[simp]
 theorem orbitTangentConjEquiv_mk (X : 𝔤) :
     orbitTangentConjEquiv g h (Submodule.Quotient.mk X) =
-      Submodule.Quotient.mk (Derivation.basePointsAdjointLieEquiv g X) :=
-  (rfl)
+      Submodule.Quotient.mk (Derivation.basePointsAdjointLieEquiv g X) := by
+  rw [orbitTangentConjEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
 
 /-- `orbitTangentConjEquiv` is the map of tangent spaces induced by conjugation by `g`. -/
 theorem orbitTangentConjEquiv_toLinearMap :

@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 import TauCeti.Algebra.TensorProduct.Galois
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.FieldTheory.Galois.Complex
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
@@ -74,12 +75,12 @@ private theorem realCharacter_injective :
     omega
   -- The unit circle determines `q - p`.
   have hdiff : q - p = q' - p' := injective_exp_intCast_mul_mul_I <| funext fun θ ↦ by
+    have hz : Complex.exp (θ * Complex.I) ∈ Metric.sphere (0 : ℂ) 1 :=
+      mem_sphere_zero_iff_norm.2 (Complex.norm_exp_ofReal_mul_I θ)
     have hθ := key (Units.mk0 (Complex.exp (θ * Complex.I)) (Complex.exp_ne_zero _))
-    have hstar : star (Complex.exp (θ * Complex.I)) = (Complex.exp (θ * Complex.I))⁻¹ := by
-      simp [← Complex.exp_conj, ← Complex.exp_neg]
-    rw [Units.val_mk0, hstar, inv_zpow', inv_zpow', neg_neg, neg_neg,
-      ← zpow_add₀ (Complex.exp_ne_zero _), ← zpow_add₀ (Complex.exp_ne_zero _), neg_add_eq_sub,
-      neg_add_eq_sub] at hθ
+    rw [Units.val_mk0, ← starRingEnd_apply, ← map_zpow₀, ← map_zpow₀,
+      Complex.zpow_mul_conj_zpow_of_mem_sphere hz, Complex.zpow_mul_conj_zpow_of_mem_sphere hz,
+      neg_sub_neg, neg_sub_neg] at hθ
     simpa only [mul_assoc, Complex.exp_intCast_mul] using hθ
   exact Prod.ext (by dsimp; omega) (by dsimp; omega)
 
