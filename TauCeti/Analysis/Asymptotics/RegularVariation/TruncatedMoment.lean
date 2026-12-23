@@ -6,21 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
+public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 public import TauCeti.MeasureTheory.Measure.Dirac
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # Truncated second moments of slow variation
 
-The *truncated second moment* of a measure `μ` on `ℝ` is `L₀ x = ∫_{[-x, x]} y² dμ`. By the
-classical criterion, a nondegenerate law lies in the domain of attraction of the Gaussian law
-exactly when `L₀` is slowly varying, that is, regularly varying with index `0`; this includes laws
-with infinite variance, such as the symmetric Pareto law with `P(|ξ| > x) = x⁻²`, for which
-`L₀ x = 2 log x` for `x ≥ 1`.
+The *truncated second moment* of a measure `μ` on `ℝ` is `L₀ x = ∫_{[-x, x]} y² dμ`
+(`TauCeti.truncSecondMoment`). By the classical criterion, a nondegenerate law lies in the domain
+of attraction of the Gaussian law exactly when `L₀` is slowly varying, that is, regularly varying
+with index `0`; this includes laws with infinite variance, such as the symmetric Pareto law with
+`P(|ξ| > x) = x⁻²`, for which `L₀ x = 2 log x` for `x ≥ 1`.
 
 This file proves the two facts about such laws that the analysis of the Gaussian domain of
 attraction uses (Kallenberg, Lemma 6.19).
@@ -32,18 +30,8 @@ attraction uses (Kallenberg, Lemma 6.19).
 * Slow variation of `L₀` does not depend on the centring: every translate of a nondegenerate law
   with slowly varying truncated second moment has slowly varying truncated second moment.
 
-## Main definitions
-
-* `TauCeti.truncSecondMoment μ x`: the truncated second moment `∫_{[-x, x]} y² dμ`.
-
 ## Main results
 
-* `TauCeti.monotone_truncSecondMoment`, `TauCeti.tendsto_ofReal_truncSecondMoment`: the
-  truncated second moment is nondecreasing and increases to the second moment `∫⁻ y² dμ`, which
-  may be infinite.
-* `TauCeti.tendsto_truncSecondMoment_of_lintegral_ne_top`,
-  `TauCeti.tendsto_truncSecondMoment_atTop`: the truncated second moment tends to the second
-  moment when that is finite, and to `∞` otherwise.
 * `TauCeti.tendsto_tail_div_truncSecondMoment`: if `L₀` is slowly varying, then
   `x^{2-p} ∫_{|y| > x} |y|^p dμ / L₀ x → 0` for every `p < 2`.
 * `TauCeti.isRegularlyVarying_truncSecondMoment_map_sub`: if `μ` is a nondegenerate law with
@@ -83,99 +71,6 @@ open Filter Set MeasureTheory Topology
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- The **truncated second moment** `x ↦ ∫_{[-x, x]} y² dμ` of a measure `μ` on `ℝ`; it is `0`
-for `x < 0`. -/
-def truncSecondMoment (μ : Measure ℝ) (x : ℝ) : ℝ :=
-  ∫ y in Icc (-x) x, y ^ 2 ∂μ
-
-variable {μ : Measure ℝ}
-
-/-- Unfolding `TauCeti.truncSecondMoment`. -/
-theorem truncSecondMoment_def (μ : Measure ℝ) (x : ℝ) :
-    truncSecondMoment μ x = ∫ y in Icc (-x) x, y ^ 2 ∂μ :=
-  (rfl)
-
-/-- The truncated second moment vanishes at negative levels, where the window is empty. -/
-@[simp]
-theorem truncSecondMoment_of_neg (μ : Measure ℝ) {x : ℝ} (hx : x < 0) :
-    truncSecondMoment μ x = 0 := by
-  rw [truncSecondMoment_def, Icc_eq_empty_of_lt (by linarith), Measure.restrict_empty,
-    integral_zero_measure]
-
-/-- The truncated second moment is nonnegative. -/
-theorem truncSecondMoment_nonneg (μ : Measure ℝ) (x : ℝ) : 0 ≤ truncSecondMoment μ x :=
-  integral_nonneg fun y ↦ sq_nonneg y
-
-private theorem integrableOn_sq_Icc [IsFiniteMeasureOnCompacts μ] (a b : ℝ) :
-    IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc a b) μ :=
-  (continuous_pow 2).continuousOn.integrableOn_compact isCompact_Icc
-
-/-- A positive truncated second moment at `b` is the integral of an integrable function. -/
-private theorem integrableOn_sq_Icc_of_pos {b : ℝ} (hb : 0 < truncSecondMoment μ b) :
-    IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-b) b) μ := by
-  by_contra h
-  rw [truncSecondMoment_def, integral_undef h] at hb
-  exact hb.false
-
-/-- The truncated second moment is nondecreasing up to any `b` at which `y²` is integrable on
-`[-b, b]`. -/
-private theorem truncSecondMoment_le_of_integrableOn {a b : ℝ} (hab : a ≤ b)
-    (hb : IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-b) b) μ) :
-    truncSecondMoment μ a ≤ truncSecondMoment μ b :=
-  setIntegral_mono_set hb (Eventually.of_forall fun y ↦ sq_nonneg y)
-    (Eventually.of_forall fun _ hy ↦ Icc_subset_Icc (neg_le_neg hab) hab hy)
-
-/-- The truncated second moment is nondecreasing. -/
-theorem monotone_truncSecondMoment [IsFiniteMeasureOnCompacts μ] :
-    Monotone (truncSecondMoment μ) := fun _ _ hab ↦
-  truncSecondMoment_le_of_integrableOn hab (integrableOn_sq_Icc _ _)
-
-/-- The truncated second moment as a lower Lebesgue integral. -/
-theorem ofReal_truncSecondMoment [IsFiniteMeasureOnCompacts μ] (x : ℝ) :
-    ENNReal.ofReal (truncSecondMoment μ x) = ∫⁻ y in Icc (-x) x, ENNReal.ofReal (y ^ 2) ∂μ :=
-  ofReal_integral_eq_lintegral_ofReal (integrableOn_sq_Icc _ _)
-    (Eventually.of_forall fun y ↦ sq_nonneg y)
-
-/-- The truncated second moment increases to the second moment `∫⁻ y² dμ`, which may be
-infinite. -/
-theorem tendsto_ofReal_truncSecondMoment [IsFiniteMeasureOnCompacts μ] :
-    Tendsto (fun x ↦ ENNReal.ofReal (truncSecondMoment μ x)) atTop
-      (𝓝 (∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ)) := by
-  have hmono : Monotone fun x : ℝ ↦ Icc (-x) x := fun _ _ hab ↦ Icc_subset_Icc (neg_le_neg hab) hab
-  have hU : ⋃ x : ℝ, Icc (-x) x = univ :=
-    eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨|y|, abs_le.1 le_rfl⟩
-  have := tendsto_measure_iUnion_atTop (μ := μ.withDensity fun y ↦ ENNReal.ofReal (y ^ 2)) hmono
-  rw [hU, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at this
-  refine this.congr fun x ↦ ?_
-  rw [Function.comp_apply, withDensity_apply _ measurableSet_Icc, ofReal_truncSecondMoment]
-
-/-- With finite second moment, the truncated second moment converges to the second moment. -/
-theorem tendsto_truncSecondMoment_of_lintegral_ne_top
-    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ ≠ ∞) :
-    Tendsto (truncSecondMoment μ) atTop (𝓝 (∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ).toReal) := by
-  have h0 : 0 ≤ᵐ[μ] fun y : ℝ ↦ y ^ 2 := Eventually.of_forall fun y ↦ sq_nonneg y
-  have hi : Integrable (fun y : ℝ ↦ y ^ 2) μ :=
-    ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal h0).2 h2.lt_top⟩
-  have hU : ⋃ x : ℝ, Icc (-x) x = univ :=
-    eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨|y|, abs_le.1 le_rfl⟩
-  have := tendsto_setIntegral_of_monotone (fun _ ↦ measurableSet_Icc)
-    (fun _ _ hab ↦ Icc_subset_Icc (neg_le_neg hab) hab)
-    (hi.integrableOn (s := ⋃ x : ℝ, Icc (-x) x))
-  rwa [hU, Measure.restrict_univ, integral_eq_lintegral_of_nonneg_ae h0 (by fun_prop)] at this
-
-/-- With infinite second moment, the truncated second moment tends to `∞`. -/
-theorem tendsto_truncSecondMoment_atTop [IsFiniteMeasureOnCompacts μ]
-    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ = ∞) : Tendsto (truncSecondMoment μ) atTop atTop :=
-  ENNReal.tendsto_ofReal_nhds_top.1 (h2 ▸ tendsto_ofReal_truncSecondMoment)
-
-/-- The truncated second moment of a translate: the image of `μ` under `y ↦ y - c` has truncated
-second moment `∫_{[c - x, c + x]} (y - c)² dμ`. -/
-theorem truncSecondMoment_map_sub (μ : Measure ℝ) (c x : ℝ) :
-    truncSecondMoment (μ.map (· - c)) x = ∫ y in Icc (c - x) (c + x), (y - c) ^ 2 ∂μ := by
-  have he : MeasurableEmbedding (· - c : ℝ → ℝ) := (MeasurableEquiv.subRight c).measurableEmbedding
-  rw [truncSecondMoment_def, he.setIntegral_map, preimage_sub_const_Icc, neg_add_eq_sub,
-    add_comm x c]
 
 /-! ### Tails under slow variation -/
 
@@ -233,7 +128,8 @@ private theorem ofReal_rpow_mul_lintegral_tail_le {p x : ℝ} (hp : p ≤ 2) (hx
         Icc (-(x * 2 ^ k)) (x * 2 ^ k), ENNReal.ofReal (|y| ^ p) ∂μ ≤
       ENNReal.ofReal (q ^ k * x ^ (p - 2)) *
         ENNReal.ofReal (L (x * 2 ^ (k + 1)) - L (x * 2 ^ k)) := by
-    rw [← lintegral_shell_eq (hmono k) (integrableOn_sq_Icc_of_pos (hpos (k + 1))),
+    rw [← lintegral_shell_eq (hmono k)
+        (integrableOn_sq_Icc_of_truncSecondMoment_pos (hpos (k + 1))),
       ← lintegral_const_mul _ (by fun_prop)]
     refine setLIntegral_mono (by fun_prop) fun y hy ↦ ?_
     rw [← ENNReal.ofReal_mul (by positivity)]
@@ -274,7 +170,7 @@ private theorem tendsto_tsum_ofReal_increment_div
     refine ⟨hLx, fun k ↦ ⟨?_, ?_⟩⟩
     · have := truncSecondMoment_le_of_integrableOn
         (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ one_le_two k.le_succ) hx)
-        (integrableOn_sq_Icc_of_pos (hposk (k + 1)))
+        (integrableOn_sq_Icc_of_truncSecondMoment_pos (hposk (k + 1)))
       exact mul_nonneg (pow_nonneg hq0 k) (div_nonneg (sub_nonneg.2 this) hLx.le)
     calc f x k ≤ q ^ k * (L (x * 2 ^ (k + 1)) / L x) := by
           simp only [f]
@@ -366,7 +262,8 @@ private theorem tendsto_setIntegral_sq_Icc_sub_add_div [IsFiniteMeasureOnCompact
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h1 h2 ?_ ?_ <;>
   filter_upwards [hL.eventually_pos, eventually_ge_atTop (2 * |c|)] with x hx hxc <;>
   refine div_le_div_of_nonneg_right ?_ hx.le <;>
-  refine setIntegral_mono_set (integrableOn_sq_Icc _ _)
+  rw [truncSecondMoment_def] <;>
+  refine setIntegral_mono_set ((by fun_prop : Continuous fun y : ℝ ↦ y ^ 2).integrableOn_Icc)
     (Eventually.of_forall fun y ↦ sq_nonneg y) (Eventually.of_forall fun y hy ↦ ?_) <;>
   obtain ⟨hy1, hy2⟩ := hy <;>
   constructor <;> linarith [neg_abs_le c, le_abs_self c]
@@ -380,7 +277,7 @@ private theorem norm_truncSecondMoment_map_sub_sub_le [IsFiniteMeasure μ] {M : 
       (2 * |c| * M + c ^ 2) * μ.real univ +
         2 * |c| / M * ∫ y in Icc (c - x) (c + x), y ^ 2 ∂μ := by
   rw [truncSecondMoment_map_sub, ← integral_sub ((by fun_prop : Continuous fun y : ℝ ↦
-    (y - c) ^ 2).integrableOn_Icc) (integrableOn_sq_Icc _ _)]
+    (y - c) ^ 2).integrableOn_Icc) ((by fun_prop : Continuous fun y : ℝ ↦ y ^ 2).integrableOn_Icc)]
   refine (norm_integral_le_of_norm_le ((by fun_prop : Continuous fun y : ℝ ↦
     2 * |c| * M + c ^ 2 + 2 * |c| / M * y ^ 2).integrableOn_Icc)
     (Eventually.of_forall fun y ↦ ?_)).trans ?_
@@ -397,7 +294,8 @@ private theorem norm_truncSecondMoment_map_sub_sub_le [IsFiniteMeasure μ] {M : 
           rw [abs_of_nonneg (sq_nonneg c), abs_mul, abs_mul, abs_two]
       _ ≤ c ^ 2 + 2 * |c| * (M + y ^ 2 / M) := by gcongr
       _ = 2 * |c| * M + c ^ 2 + 2 * |c| / M * y ^ 2 := by ring
-  · rw [integral_add (integrable_const _) ((integrableOn_sq_Icc _ _).const_mul _),
+  · rw [integral_add (integrable_const _)
+        (((by fun_prop : Continuous fun y : ℝ ↦ y ^ 2).integrableOn_Icc).const_mul _),
       setIntegral_const, integral_const_mul, smul_eq_mul, mul_comm (μ.real _)]
     gcongr
     exacts [measure_ne_top μ univ, subset_univ _]
