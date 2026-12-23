@@ -157,6 +157,7 @@ theorem scalarMulMul_submatrix {m' n' p' q' : Type*} [Fintype m'] [Fintype n']
   exact Fintype.sum_equiv g _ _ fun k ↦ Fintype.sum_equiv h _ _ fun l ↦ rfl
 
 /-- A linear map applied entrywise commutes with two-sided products by scalar matrices. -/
+@[simp]
 theorem map_scalarMulMul (u : E →ₗ[R] F) (α : Matrix p m R) (x : Matrix m n E)
     (β : Matrix n q R) : (scalarMulMul α x β).map u = scalarMulMul α (x.map u) β := by
   ext i j

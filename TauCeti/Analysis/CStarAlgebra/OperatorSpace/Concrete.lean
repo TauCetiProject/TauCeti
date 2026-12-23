@@ -28,6 +28,8 @@ quotient map.
 
 * `TauCeti.OperatorSpace.instCStarAlgebra`, `TauCeti.OperatorSpace.matrixNorm_eq_norm_ofMatrix`:
   the operator space structure of a C⋆-algebra.
+* `CStarMatrix.norm_ofMatrix_of_unique`, `CStarMatrix.norm_ofMatrix_single`: the `CStarMatrix` norms
+  of `1 × 1` matrices and of matrices with a single nonzero entry.
 * `TauCeti.OperatorSpace.induced`: the operator space structure pulled back along a linear
   isometry.
 * `TauCeti.OperatorSpace.instSubmodule`, `TauCeti.OperatorSpace.matrixNorm_submodule`: subspaces
@@ -86,6 +88,19 @@ noncomputable instance instCStarAlgebra : OperatorSpace A where
 @[simp]
 theorem matrixNorm_eq_norm_ofMatrix (x : Matrix m n A) : matrixNorm x = ‖ofMatrix x‖ :=
   (matrixNorm_def x).trans (norm_ofMatrix_submatrix_equiv x _ _)
+
+/-- The norm of a `1 × 1` matrix over a C⋆-algebra is the norm of its entry. -/
+@[simp]
+theorem _root_.CStarMatrix.norm_ofMatrix_of_unique [Unique m] [Unique n] (x : Matrix m n A) :
+    ‖ofMatrix x‖ = ‖x default default‖ := by
+  rw [← matrixNorm_eq_norm_ofMatrix, matrixNorm_of_unique]
+
+/-- The norm of a matrix over a C⋆-algebra with a single nonzero entry is the norm of that
+entry. -/
+@[simp]
+theorem _root_.CStarMatrix.norm_ofMatrix_single [DecidableEq m] [DecidableEq n] (i : m) (j : n)
+    (a : A) : ‖ofMatrix (single i j a)‖ = ‖a‖ := by
+  rw [← matrixNorm_eq_norm_ofMatrix, matrixNorm_single]
 
 end CStarAlgebra
 

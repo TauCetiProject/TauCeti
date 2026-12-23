@@ -29,6 +29,8 @@ of a block-diagonal matrix.
 * `CStarMatrix.norm_mul_le_rectangular`: `‖M N‖ ≤ ‖M‖ ‖N‖`.
 * `CStarMatrix.norm_conjTranspose`, `CStarMatrix.norm_conjTranspose_mul_self`: `‖Mᴴ‖ = ‖M‖` and
   `‖Mᴴ M‖ = ‖M‖ ‖M‖`.
+* `CStarMatrix.norm_ofMatrix_smul`, `CStarMatrix.norm_ofMatrix_neg`: `‖c x‖ = ‖c‖ ‖x‖` and
+  `‖-x‖ = ‖x‖`, in the simp normal form of `ofMatrix`.
 * `CStarMatrix.norm_map_le`, `CStarMatrix.norm_map_of_injective`: a star homomorphism
   applied entrywise does not increase norms, and preserves them when it is injective.
 * `CStarMatrix.norm_ofMatrix_fromBlocks_zero_zero`: `‖x ⊕ y‖ = max ‖x‖ ‖y‖`.
@@ -119,6 +121,19 @@ theorem norm_conjTranspose_mul_self (M : CStarMatrix m n A) :
       exact (toCLM (M.conjTranspose * M)).le_opNorm v
     _ = _ := by ring
 
+/-- The norm of a scalar multiple, with the scalar inside `ofMatrix` as in the simp normal form
+`CStarMatrix.smul_of`. -/
+@[simp]
+theorem norm_ofMatrix_smul (c : ℂ) (x : Matrix m n A) :
+    ‖ofMatrix (c • x)‖ = ‖c‖ * ‖ofMatrix x‖ := by
+  rw [← smul_of, norm_smul]
+
+/-- The norm of a negative, with the sign inside `ofMatrix` as in the simp normal form
+`CStarMatrix.neg_of`. -/
+@[simp]
+theorem norm_ofMatrix_neg (x : Matrix m n A) : ‖ofMatrix (-x)‖ = ‖ofMatrix x‖ := by
+  rw [← neg_of, norm_neg]
+
 section StarHom
 
 variable {F B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
@@ -153,6 +168,7 @@ section Blocks
 
 /-- The norm of a block-diagonal matrix over a C⋆-algebra, with rectangular blocks, is the
 maximum of the norms of the blocks: `‖x ⊕ y‖ = max ‖x‖ ‖y‖`. -/
+@[simp]
 theorem norm_ofMatrix_fromBlocks_zero_zero (x : Matrix m n A) (y : Matrix p l A) :
     ‖ofMatrix (fromBlocks x 0 0 y)‖ = max ‖ofMatrix x‖ ‖ofMatrix y‖ := by
   -- `φ` is the block-diagonal embedding of pairs of square matrices, read on `CStarMatrix`.
