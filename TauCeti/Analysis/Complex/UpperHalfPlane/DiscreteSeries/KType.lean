@@ -28,7 +28,7 @@ of `-(n + 2 j)` is spanned by the function
 
 The proof is the comparison of Taylor coefficients on the unit disc. In the Cayley coordinate
 `ζ = (z - i) / (z + i)` the inverse rotation `k_θ⁻¹` is multiplication by `e^{-2iθ}`
-(`UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul`), so for a vector `u` of weight `m` the
+(`TauCeti.UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul`), so for a vector `u` of weight `m` the
 function `u(z) (z + i) ^ n`, read in the coordinate `ζ`, is homogeneous of degree `-(m + n) / 2`
 under rotations of the disc. By `DifferentiableOn.eq_pow_smul_of_forall_exp_mul` it is a multiple of
 `ζ ^ j` with `m = -(n + 2 j)`, or zero.
@@ -50,9 +50,9 @@ under rotations of the disc. By `DifferentiableOn.eq_pow_smul_of_forall_exp_mul`
 public noncomputable section
 
 open Complex Metric MeasureTheory Matrix.SpecialLinearGroup
-open UpperHalfPlane (denom upperHalfPlaneSet coe_rotation_inv_smul_add_I
+open UpperHalfPlane (denom upperHalfPlaneSet)
+open TauCeti.UpperHalfPlane (sin_mul_add_cos_ne_zero denom_rotation_inv coe_rotation_inv_smul_add_I
   coe_rotation_inv_smul_sub_I sub_I_div_add_I_rotation_inv_smul)
-open TauCeti.UpperHalfPlane (sin_mul_add_cos_ne_zero denom_rotation_inv)
 open ContRepresentation (mem_rotationWeightSpace)
 open scoped MatrixGroups
 

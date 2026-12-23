@@ -26,8 +26,8 @@ the first component by `π k` (`ContRepresentation.inducedEval_one_induced`) and
 * `ContRepresentation.inducedEval_one_inducedEquivProd_symm`,
   `ContRepresentation.inducedEval_inducedEquivProd_symm`: the two values of the vector
   corresponding to a pair.
-* `ContRepresentation.norm_sq_eq_of_index_two`: for unitary `π`, the equivalence is isometric for
-  the `L²` norm on `V × V`.
+* `ContRepresentation.norm_sq_eq_norm_sq_inducedEval_one_add_norm_sq_inducedEval`:
+  for unitary `π`, the equivalence is isometric for the `L²` norm on `V × V`.
 -/
 
 public section
@@ -92,8 +92,8 @@ end Ring
 
 /-- For a unitary representation of a subgroup of index two, the square of the norm of a vector
 of the induced representation is the sum of the squares of the norms of its two components. -/
-theorem norm_sq_eq_of_index_two {𝕜 G V : Type*} [RCLike 𝕜] [Group G] {K : Subgroup G}
-    [Fintype (G ⧸ K)] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+theorem norm_sq_eq_norm_sq_inducedEval_one_add_norm_sq_inducedEval {𝕜 G V : Type*} [RCLike 𝕜]
+    [Group G] {K : Subgroup G} [Fintype (G ⧸ K)] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
     {π : ContRepresentation 𝕜 K V} (hπ : π.IsUnitary) (hK : K.index = 2) {s : G} (hs : s ∉ K)
     (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
     ‖f‖ ^ 2 = ‖inducedEval π 1 f‖ ^ 2 + ‖inducedEval π s f‖ ^ 2 := by
