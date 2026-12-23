@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Restrict
 public import TauCeti.QuantumGroups.HalfAlgebra.Rename
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.FreeAlgebra
@@ -39,6 +40,7 @@ morphism from `D` to a restriction and of the inclusion of this file.
   the `F_(f j)` and the `K_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ofRestrict_negativeHalf`, `ofRestrict_positiveHalf`,
   `ofRestrict_torusAlgHom`: it is compatible with the three parts.
+* `TauCeti.QuantizedEnvelopingAlgebra.ofRestrict_antipodeLinearEquiv`: it intertwines the antipodes.
 
 ## References
 
@@ -148,6 +150,23 @@ def ofRestrict : QuantizedEnvelopingAlgebra (D.restrict f) q →ₐ[K] Quantized
     ofRestrict D f q (simpleKInv (D.restrict f) q j) = simpleKInv D q (f j) := by
   simp [simpleKInv_def]
 
+@[simp] theorem ofRestrict_normalizedE (j : κ) :
+    ofRestrict D f q (normalizedE (D.restrict f) q j) = normalizedE D q (f j) := by
+  simp [normalizedE_def]
+
+@[simp] theorem ofRestrict_normalizedF (j : κ) :
+    ofRestrict D f q (normalizedF (D.restrict f) q j) = normalizedF D q (f j) := by
+  simp [normalizedF_def]
+
+@[simp] theorem ofRestrict_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
+    ofRestrict D f q (toralBinomial (D.restrict f) q u y c m) = toralBinomial D q u y c m :=
+  map_toralBinomial_of_map_k _ (ofRestrict_k D f q y) u c m
+
+@[simp] theorem ofRestrict_simpleToralBinomial (j : κ) (m : ℕ) :
+    ofRestrict D f q (simpleToralBinomial (D.restrict f) q j m) =
+      simpleToralBinomial D q (f j) m := by
+  simp [simpleToralBinomial_def]
+
 /-- The map `U_J → U` is compatible with `f_J → f` along the maps `negativeHalf` of the two
 algebras. For `q ≠ 0`, where these maps are injective, it restricts to `f_J → f` on the negative
 parts. -/
@@ -215,11 +234,9 @@ theorem ofRestrict_injective : Function.Injective (ofRestrict D f q) := by
       | e j => rw [e_zero]; exact zero_mem _
       | f j => rw [f_zero]; exact zero_mem _
       | k y => exact ⟨.single y 1, by simp⟩
-    intro u v huv
-    obtain ⟨a, rfl⟩ := hsurj u
-    obtain ⟨b, rfl⟩ := hsurj v
-    refine congrArg _ (torusAlgHom_injective D (0 : K) ?_)
-    simpa using huv
+    refine Function.Injective.of_comp_right (g := torusAlgHom (D.restrict f) (0 : K)) ?_
+      fun u => (AlgHom.mem_range _).1 (hsurj u)
+    simpa only [Function.comp_def, ofRestrict_torusAlgHom] using torusAlgHom_injective D (0 : K)
   · let g := (restrictHalf D f q).toLinearMap
     have hg : Function.Injective g := restrictHalf_injective D f q
     have h : (ofRestrict D f q).toLinearMap ∘ₗ triangularMap (D.restrict f) q =
@@ -251,6 +268,15 @@ theorem map_ofRestrict_comp_comulAlgHom :
         (comulAlgHom (D.restrict f) q) =
       (comulAlgHom D q).comp (ofRestrict D f q) := by
   apply hom_ext <;> intro x <;> simp
+
+/-- `U_J → U` intertwines the antipodes. -/
+@[simp]
+theorem ofRestrict_antipodeLinearEquiv (u : QuantizedEnvelopingAlgebra (D.restrict f) q) :
+    ofRestrict D f q (antipodeLinearEquiv (D.restrict f) q u) =
+      antipodeLinearEquiv D q (ofRestrict D f q u) := by
+  have h : (AlgHom.op (ofRestrict D f q)).comp (antipodeOp (D.restrict f) q) =
+      (antipodeOp D q).comp (ofRestrict D f q) := by apply hom_ext <;> intro x <;> simp
+  simpa [antipodeLinearEquiv_apply] using congrArg MulOpposite.unop (AlgHom.congr_fun h u)
 
 /-- `U_J → U` as a map of bialgebras. -/
 def ofRestrictBialgHom :
