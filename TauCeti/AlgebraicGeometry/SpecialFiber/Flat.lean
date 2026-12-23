@@ -12,8 +12,8 @@ public import TauCeti.AlgebraicGeometry.Fibers
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.Components
+import TauCeti.Topology.Sober
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -34,8 +34,8 @@ fibre is the basic open set `D(ϖ)`. So the criterion is the affine statement
 `PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`: in a Noetherian ring `A` with `A / (a)`
 reduced, `a` is a nonzerodivisor exactly when `D(a)` is dense. That the generic fibre of a flat
 scheme is dense holds over every domain, because flat morphisms are generalizing
-(`AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`, for any flat morphism to an
-irreducible scheme). Over a local domain that is not a field, the larger set of points not lying
+(`GeneralizingMap.dense_preimage_genericPoint`, for any generalizing map to an irreducible
+quasi-sober space). Over a local domain that is not a field, the larger set of points not lying
 over the closed point is therefore dense too
 (`AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`); over a discrete valuation
 ring the two sets coincide.
@@ -79,11 +79,11 @@ variable {R : Type u} [CommRing R] [IsDomain R] {X : Scheme.{u}}
 
 /-- Over a local domain `R` that is not a field, the points of a flat scheme over `R` that do not
 lie over the closed point form a dense set, as they contain the generic fibre
-(`AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`). -/
+(`GeneralizingMap.dense_preimage_genericPoint`, as flat morphisms are generalizing). -/
 theorem dense_setOf_ne_closedPoint_of_flat [IsLocalRing R] (hR : maximalIdeal R ≠ ⊥)
     (toBase : X ⟶ Spec (.of R)) [Flat toBase] :
     Dense {x : X | toBase x ≠ closedPoint R} := by
-  refine (dense_preimage_genericPoint_of_flat toBase).mono fun x hx h ↦ hR ?_
+  refine (Flat.generalizingMap toBase).dense_preimage_genericPoint.mono fun x hx h ↦ hR ?_
   rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, h] at hx
   exact congrArg PrimeSpectrum.asIdeal hx
 
