@@ -12,13 +12,14 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 /-!
 # Independent initial segments of an orbit
 
-For any map `F : V → V` on a finite-dimensional vector space and a nonzero vector `v`, the orbit
-`v, F v, F² v, …` cannot stay linearly independent forever. Its longest independent initial
-segment `v, F v, …, Fⁿ v` therefore spans the next iterate `Fⁿ⁺¹ v`. No linearity of `F` is
-assumed, so this applies to semilinear maps, such as Frobenius-semilinear ones.
+A linearly dependent orbit of a nonzero vector under a map `F : V → V` has a longest
+independent initial segment. This segment spans the next iterate. Finite dimensionality
+of `V` guarantees the required dependence. No linearity of `F` is assumed.
 
 ## Main results
 
+* `Function.exists_linearIndependent_iterate_mem_span_of_not_linearIndependent`: extract
+  the independent initial segment from a dependent orbit.
 * `Function.exists_linearIndependent_iterate_mem_span`: some initial segment `v, …, Fⁿ v` of the
   orbit is linearly independent and spans `Fⁿ⁺¹ v`.
 -/

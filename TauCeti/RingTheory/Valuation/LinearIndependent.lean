@@ -42,7 +42,13 @@ behave like an orthonormal family: a combination `∑ cᵢ yᵢ` has the value o
 coefficient, so the `y i` are linearly independent. This is how the residue degree of an extension
 is bounded by its degree.
 
+If the orders of nonzero base scalars are multiples of `r`, an order shift coprime to
+`r` separates the first `r` iterates of a vector of finite order modulo `r`.
+
 ## Main results
+
+* `AddValuation.linearIndependent_iterate_of_coprime`: independence of the first `r`
+  iterates from a coprime shift of additive valuation.
 
 * `Valuation.linearIndependent_of_map_smul_ne`: a family whose nonzero scalar multiples have
   nonzero valuations, distinct for different members, is linearly independent.

@@ -14,10 +14,7 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
 import TauCeti.Algebra.Group.Pow
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.CyclicVector
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
-import TauCeti.RingTheory.Valuation.LinearIndependent
-import TauCeti.Analysis.Meromorphic.Ramification.Valuation
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 
 /-!
@@ -41,13 +38,10 @@ rational-slope normal forms `E(r, a, c)` constructed in `PureNormalForm.Basic`.
   `TauCeti.meromorphicGerms.nonempty_iso_pureNormalForm_iff`,
   `TauCeti.meromorphicGerms.nonempty_iso_pureNormalForm_iff_quotientGroup`,
   `TauCeti.meromorphicGerms.pureNormalFormHomAddEquiv`,
-  `TauCeti.meromorphicGerms.endPureNormalFormRingEquiv`,
-  `TauCeti.meromorphicGerms.simple_pureNormalForm`, and
+  `TauCeti.meromorphicGerms.endPureNormalFormRingEquiv`, and
   `exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso`: classification of
   `E(r, a, c)` by `c^r mod q^ℤ`, `End ≃+* 𝕜` for `gcd(a, r) = 1` and
-  infinite-order `q`, and Krull–Schmidt uniqueness for finite direct sums. Over a complete field,
-  reduced slopes give simple modules with every nonzero vector cyclic, including for
-  finite-order dilation.
+  infinite-order `q`, and Krull–Schmidt uniqueness for finite direct sums.
 
 ## References
 
@@ -428,16 +422,6 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
           (mem_rootsOfUnity _ _).mp (zpow_mem η.property a), mul_one] at this
         exact this⟩).elim (f η) (g η)⟩
 
-@[simp] theorem not_isZero_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
-    (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) :
-    ¬ IsZero (pureNormalForm q r p hp a c) := by
-  let G := restrictScalars (algebraMap K (Ramified 𝕜 r))
-    (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
-  intro h
-  apply id_ne_zero (ramifiedRankOne r p a c)
-  rw [← G.map_eq_zero_iff, CategoryTheory.Functor.map_id]
-  exact h.eq_of_src _ _
-
 /-- For coprime `(a, r)`, two pure normal forms `E(r, a, c₁)` and `E(r, a, c₂)` are isomorphic if
 and only if `c₂^r * (c₁^r)⁻¹ ∈ ⟨q⟩`. -/
 theorem nonempty_iso_pureNormalForm_iff (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
@@ -680,55 +664,6 @@ theorem endPureNormalFormRingEquiv_symm_hom_f
     (by simp : c = c * p ^ (0 : ℤ) * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a)).symm.injective
   rw [← endPureNormalFormRingEquiv_symm_apply_asHom, RingEquiv.symm_apply_apply,
     AddEquiv.symm_apply_apply]
-
-section Cyclic
-
-variable (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ)
-local notation "E" => pureNormalForm q r p hp a c
-local notation "e" => pureNormalFormCarrierEquiv q r p hp a c
-
-private theorem ramOrd_step (x : (E).carrier) :
-    Ramified.addVal 𝕜 r (e ((E).frobenius x)) = a + Ramified.addVal 𝕜 r (e x) := by
-  rw [pureNormalFormCarrierEquiv_frobenius q r p hp a c, ramifiedRankOne_frobenius,
-    Ramified.addVal_apply]
-  have hc : order (algebraMap 𝕜 K (c : 𝕜)) = 0 := by
-    rw [Algebra.algebraMap_eq_smul_one, order_smul_of_ne_zero c.ne_zero, order_one]
-  simp [hc, map_zpow₀, order_mul, order_coordinate_zpow, order_rescale]
-
-/-- Orders of the first `r` Frobenius iterates occupy distinct classes modulo `r`.
-Their linear independence needs no completeness hypothesis. -/
-theorem linearIndependent_iterate_frobenius_pureNormalForm
-    (hcop : Nat.Coprime a.natAbs r.val) (x : (E).carrier) (hx : x ≠ 0) :
-    LinearIndependent K (fun i : Fin r => (E).frobenius^[i.val] x) := by
-  refine (Ramified.addVal 𝕜 r).linearIndependent_iterate_of_coprime (e).toLinearMap
-    (E).frobenius r.val a hcop ?_ (ramOrd_step q r p hp a c) x
-    ((Ramified.addVal 𝕜 r).ne_top_iff.mpr (by simpa))
-  intro t ht
-  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (show order t ≠ ⊤ by simp [order_eq_top_iff, ht])
-  refine ⟨s, ?_⟩
-  rw [Ramified.addVal_eq_addVal_toLaurentLevel, Ramified.toLaurentLevel_algebraMap,
-    LaurentSeries.Level.addVal_algebraMap, orderTop_laurentSeries,
-    ← hs, ← WithTop.coe_nsmul, nsmul_eq_mul]
-
-/-- Over a complete field every nonzero vector generates a Frobenius basis of a
-reduced pure normal form. -/
-theorem isCyclicVector_pureNormalForm [CompleteSpace 𝕜] (hcop : Nat.Coprime a.natAbs r.val)
-    (x : (E).carrier) (hx : x ≠ 0) : IsCyclicVector K (E).frobenius.toAddMonoidHom r.val x := by
-  have hr := finrank_pureNormalForm q r p hp a c
-  rw [← hr]
-  apply IsCyclicVector.of_linearIndependent_iterate
-  rw [hr]
-  exact linearIndependent_iterate_frobenius_pureNormalForm q r p hp a c hcop x hx
-
-end Cyclic
-
-/-- Over a complete field the pure normal form with coprime `(a, r)` is simple, even
-for finite-order dilation and without enough roots of unity. -/
-theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
-    [CompleteSpace 𝕜] {a : ℤ} (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) :
-    Simple (pureNormalForm q r p hp a c) :=
-  simple_of_forall_isCyclicVector _ (not_isZero_pureNormalForm q r p hp a c)
-    (fun x hx ↦ ⟨_, isCyclicVector_pureNormalForm q r p hp a c hcop x hx⟩)
 
 /-- **Krull–Schmidt uniqueness for pure normal forms.** For infinite-order `q` and reduced
 slopes, an isomorphism of finite direct sums matches the denominators, numerators and classes

@@ -19,6 +19,10 @@ import Mathlib.Algebra.Category.ModuleCat.Descent
 On a stable submodule the Frobenius restricts to a semilinear equivalence over the coefficient
 ring. Horizontal maps restrict to these submodules, and the inclusion induces a comparison
 from the scalar extension of the restricted module to the original module.
+
+For a nonzero finite-dimensional difference module, simplicity is equivalent to
+having only zero and the whole space as forward-invariant subspaces. The implication
+from this subspace criterion to simplicity holds in any dimension.
 -/
 
 public noncomputable section

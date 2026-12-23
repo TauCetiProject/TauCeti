@@ -16,6 +16,11 @@ import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 A vector is cyclic of rank `n` if its first `n` iterates under an additive endomorphism
 form a basis. In a finite free module this is equivalent to the determinant of those
 iterates, taken in any basis indexed by `Fin n`, being a unit.
+
+A forward-invariant submodule containing a cyclic vector is the entire module.
+Thus if every nonzero vector is cyclic, the only forward-invariant submodules are
+zero and the whole module. Over a finite-dimensional vector space the converse
+holds for semilinear maps.
 -/
 
 public noncomputable section

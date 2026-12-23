@@ -132,6 +132,14 @@ theorem pureNormalFormCarrierEquiv_symm_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : �
     (congrArg (ramifiedRankOne r p a c).frobenius (e.apply_symm_apply y).symm).trans
       (pureNormalFormCarrierEquiv_frobenius q r p hp a c (e.symm y)).symm
 
+@[simp] theorem not_isZero_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+    (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) :
+    ¬ IsZero (pureNormalForm q r p hp a c) := by
+  intro h
+  have : Subsingleton (pureNormalForm q r p hp a c).carrier :=
+    ModuleCat.isZero_iff_subsingleton.mp ((FrobeniusModuleCat.forget _).map_isZero h)
+  exact zero_ne_one ((pureNormalFormCarrierEquiv q r p hp a c).surjective.subsingleton.elim 0 1)
+
 section CompleteBase
 variable [CompleteSpace 𝕜]
 
