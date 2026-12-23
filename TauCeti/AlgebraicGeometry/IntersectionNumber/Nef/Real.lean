@@ -74,7 +74,7 @@ theorem mem_formalNefCone_iff {ω : LineBundleClass X →₀ ℝ} :
 
 /-- Nefness depends only on the real Picard class, even on a nonproper scheme. -/
 theorem mem_formalNefCone_iff_of_formalToRealPicard_eq {ω η : LineBundleClass X →₀ ℝ}
-    (h : formalToRealPicard X ω = formalToRealPicard X η) :
+    (h : X.formalToRealPicard ω = X.formalToRealPicard η) :
     ω ∈ formalNefCone k x ↔ η ∈ formalNefCone k x := by
   rw [mem_formalNefCone_iff, mem_formalNefCone_iff]
   constructor <;> intro hv C _ _ _ i _ hi hC

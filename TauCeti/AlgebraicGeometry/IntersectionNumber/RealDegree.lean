@@ -77,11 +77,11 @@ theorem formalIntersectionNumber_eq_finrank_mul_of_not_subsingleton_image [C.IsC
 depends only on the real Picard class of the combination. -/
 theorem formalIntersectionNumber_eq_of_formalToRealPicard_eq [IsIntegral C]
     [IsProper (C ↘ Spec (.of k))] [RelativeDimensionLE 1 (C ↘ Spec (.of k))]
-    {ω η : LineBundleClass X →₀ ℝ} (h : formalToRealPicard X ω = formalToRealPicard X η) :
+    {ω η : LineBundleClass X →₀ ℝ} (h : X.formalToRealPicard ω = X.formalToRealPicard η) :
     formalIntersectionNumber k i ω = formalIntersectionNumber k i η := by
   let d := Module.Dual.baseChange ℝ (intersectionNumberHom k i).toIntLinearMap
   have hd (v : LineBundleClass X →₀ ℝ) :
-      formalIntersectionNumber k i v = d (formalToRealPicard X v) := by
+      formalIntersectionNumber k i v = d (X.formalToRealPicard v) := by
     induction v using Finsupp.induction_linear with
     | zero => simp
     | add _ _ h₁ h₂ => simp [h₁, h₂]

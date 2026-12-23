@@ -54,7 +54,7 @@ Since these pairings are nondegenerate, `N¹(X/S)_ℚ` is also `Pic(X) ⊗ ℚ` 
 ## Main results
 
 * `LineBundleClass.picToNumericalClassesBaseChange`,
-  `LineBundleClass.picToRelNumericalClassesBaseChange` and
+  `Scheme.Hom.picToRelNumericalClassesBaseChange` and
   `LineBundleClass.formalToRealNumericalClasses`: surjective numerical class maps.
 * `LineBundleClass.toRatNumericalClasses_injective`,
   `LineBundleClass.ratToRealNumericalClasses_injective` and their relative versions.
@@ -62,7 +62,7 @@ Since these pairings are nondegenerate, `N¹(X/S)_ℚ` is also `Pic(X) ⊗ ℚ` 
   pairing of `N¹(X/S)_ℚ` with curves in fibres is nondegenerate, and
   `LineBundleClass.eq_zero_of_forall_numericalIntersectionNumberBaseChange_eq_zero` over a field.
 * `LineBundleClass.ker_picToNumericalClassesBaseChange_rat`,
-  `LineBundleClass.ker_picToRelNumericalClassesBaseChange_rat`:
+  `Scheme.Hom.ker_picToRelNumericalClassesBaseChange_rat`:
   the kernel of `Pic(X) ⊗ ℚ ⟶ N¹_ℚ` is the kernel of the degree pairing.
 
 ## References
@@ -215,12 +215,12 @@ theorem picToNumericalClassesBaseChange_surjective (A : Type*) [CommRing A] :
 
 /-- The numerical class of a formal real combination, via the real Picard group. -/
 def formalToRealNumericalClasses : (LineBundleClass X →₀ ℝ) →ₗ[ℝ] RealNumericalClasses k x :=
-  picToNumericalClassesBaseChange k x ℝ ∘ₗ formalToRealPicard X
+  picToNumericalClassesBaseChange k x ℝ ∘ₗ X.formalToRealPicard
 
 /-- The numerical class depends only on the real Picard class. -/
 theorem formalToRealNumericalClasses_apply (ω : LineBundleClass X →₀ ℝ) :
     formalToRealNumericalClasses k x ω =
-      picToNumericalClassesBaseChange k x ℝ (formalToRealPicard X ω) :=
+      picToNumericalClassesBaseChange k x ℝ (X.formalToRealPicard ω) :=
   (rfl)
 
 @[simp]
@@ -232,7 +232,7 @@ theorem formalToRealNumericalClasses_single (a : LineBundleClass X) (t : ℝ) :
 /-- Every real numerical class has a formal representative. -/
 theorem formalToRealNumericalClasses_surjective :
     Function.Surjective (formalToRealNumericalClasses k x) :=
-  (picToNumericalClassesBaseChange_surjective k x ℝ).comp (formalToRealPicard_surjective X)
+  (picToNumericalClassesBaseChange_surjective k x ℝ).comp X.formalToRealPicard_surjective
 
 end ClassMap
 
@@ -421,7 +421,8 @@ theorem eq_zero_of_forall_relNumericalIntersectionNumberBaseChange_eq_zero
 
 variable (f) in
 /-- The relative Picard quotient map after extension of scalars to a commutative ring. -/
-def picToRelNumericalClassesBaseChange (A : Type*) [CommRing A] :
+def _root_.AlgebraicGeometry.Scheme.Hom.picToRelNumericalClassesBaseChange
+    (A : Type*) [CommRing A] :
     A ⊗[ℤ] Additive (LineBundleClass X) →ₗ[A]
       A ⊗[ℤ] Additive (LineBundleClass X ⧸ relNumericallyTrivialClasses f) :=
   LinearMap.baseChange A
@@ -431,27 +432,28 @@ def picToRelNumericalClassesBaseChange (A : Type*) [CommRing A] :
 @[simp]
 theorem picToRelNumericalClassesBaseChange_tmul {A : Type*} [CommRing A] (q : A)
     (a : Additive (LineBundleClass X)) :
-    picToRelNumericalClassesBaseChange f A (q ⊗ₜ a) =
+    f.picToRelNumericalClassesBaseChange A (q ⊗ₜ a) =
       q ⊗ₜ Additive.ofMul (a.toMul : LineBundleClass X ⧸ relNumericallyTrivialClasses f) :=
   (rfl)
 
 variable (f) in
 /-- Extension of scalars preserves surjectivity of the relative Picard quotient map. -/
-theorem picToRelNumericalClassesBaseChange_surjective (A : Type*) [CommRing A] :
-    Function.Surjective (picToRelNumericalClassesBaseChange f A) :=
+theorem _root_.AlgebraicGeometry.Scheme.Hom.picToRelNumericalClassesBaseChange_surjective
+    (A : Type*) [CommRing A] :
+    Function.Surjective (f.picToRelNumericalClassesBaseChange A) :=
   LinearMap.baseChange_surjective A <|
     MonoidHom.toAdditive_surjective_iff.2 (QuotientGroup.mk'_surjective _)
 
 /-- The relative intersection number `Pic(X) ⊗ ℚ ⟶ ℚ` with an integral curve `C` in a fibre of
 `f`: the `ℚ`-linear degree pairing of `Pic(X) ⊗ ℚ` with `C`. -/
 def picRatRelIntersectionNumber : ℚ ⊗[ℤ] Additive (LineBundleClass X) →ₗ[ℚ] ℚ :=
-  relNumericalIntersectionNumberBaseChange hi hC ℚ ∘ₗ picToRelNumericalClassesBaseChange f ℚ
+  relNumericalIntersectionNumberBaseChange hi hC ℚ ∘ₗ f.picToRelNumericalClassesBaseChange ℚ
 
 /-- The rational relative intersection number of a class of `Pic(X) ⊗ ℚ` with `C` is the
 relative intersection number of its image in `N¹(X/S)_ℚ`. -/
 theorem picRatRelIntersectionNumber_apply (v : ℚ ⊗[ℤ] Additive (LineBundleClass X)) :
     picRatRelIntersectionNumber hi hC v =
-      relNumericalIntersectionNumberBaseChange hi hC ℚ (picToRelNumericalClassesBaseChange f ℚ v) :=
+      relNumericalIntersectionNumberBaseChange hi hC ℚ (f.picToRelNumericalClassesBaseChange ℚ v) :=
   (rfl)
 
 /-- The rational relative intersection number of `q ⊗ a` with `C` is `q` times the degree on `C`
@@ -490,8 +492,8 @@ variable (f) in
 /-- **The kernel of `Pic(X) ⊗ ℚ ⟶ N¹(X/S)_ℚ` is the kernel of the degree pairing**: a class of
 `Pic(X) ⊗ ℚ` vanishes in `N¹(X/S)_ℚ` iff it has zero degree on every integral curve in every
 fibre of `f`. -/
-theorem ker_picToRelNumericalClassesBaseChange_rat :
-    LinearMap.ker (picToRelNumericalClassesBaseChange f ℚ) = relRatNumericallyTrivialClasses f := by
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_picToRelNumericalClassesBaseChange_rat :
+    LinearMap.ker (f.picToRelNumericalClassesBaseChange ℚ) = relRatNumericallyTrivialClasses f := by
   ext v
   rw [mem_relRatNumericallyTrivialClasses]
   refine ⟨fun hv s C _ _ i _ hi hC ↦ ?_, fun hv ↦
@@ -506,15 +508,15 @@ fibres onto `N¹(X/S)_ℚ = Num(X/S) ⊗ ℚ`. -/
 def picQuotientRelRatNumericallyTrivialEquiv :
     ((ℚ ⊗[ℤ] Additive (LineBundleClass X)) ⧸ relRatNumericallyTrivialClasses f) ≃ₗ[ℚ]
       RelRatNumericalClasses f :=
-  (Submodule.quotEquivOfEq _ _ (ker_picToRelNumericalClassesBaseChange_rat f).symm).trans
-    (LinearMap.quotKerEquivOfSurjective _ (picToRelNumericalClassesBaseChange_surjective f ℚ))
+  (Submodule.quotEquivOfEq _ _ f.ker_picToRelNumericalClassesBaseChange_rat.symm).trans
+    (LinearMap.quotKerEquivOfSurjective _ (f.picToRelNumericalClassesBaseChange_surjective ℚ))
 
 /-- The isomorphism `(Pic(X) ⊗ ℚ)/≡_f ≃ N¹(X/S)_ℚ` sends the class of `v` to its image under the
 class map. -/
 @[simp]
 theorem picQuotientRelRatNumericallyTrivialEquiv_mk (v : ℚ ⊗[ℤ] Additive (LineBundleClass X)) :
     picQuotientRelRatNumericallyTrivialEquiv f (Submodule.Quotient.mk v) =
-      picToRelNumericalClassesBaseChange f ℚ v := by
+      f.picToRelNumericalClassesBaseChange ℚ v := by
   simp [picQuotientRelRatNumericallyTrivialEquiv, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
 
