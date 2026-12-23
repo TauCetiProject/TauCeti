@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
-public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
 import Mathlib.MeasureTheory.Measure.Real
 
 /-!
@@ -192,15 +192,7 @@ theorem map_eq_of_capacity_eq {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure �
     {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P'] {Z : Ω → Closeds E}
     {Z' : Ω' → Closeds E} (hZ : Measurable Z) (hZ' : Measurable Z')
     (h : ∀ C, IsCompact C → capacity P Z C = capacity P' Z' C) : P.map Z = P'.map Z' := by
-  let G : Set (Set (Closeds E)) :=
-    (fun C ↦ {F : Closeds E | Disjoint (F : Set E) C}) '' {C | IsCompact C}
-  -- The miss events form a π-system: missing `C` and `D` is missing `C ∪ D`.
-  have hG : IsPiSystem G := by
-    rintro _ ⟨C, hC, rfl⟩ _ ⟨D, hD, rfl⟩ _
-    exact ⟨C ∪ D, hC.union hD, by ext F; simp⟩
-  refine Measure.ext_of_generateFrom_of_iUnion G (fun _ : ℕ ↦ univ) fellMeasurableSpace_def hG
-    (iUnion_const _) (fun _ ↦ ⟨∅, isCompact_empty, by simp⟩) (fun _ ↦ measure_ne_top _ _) ?_
-  rintro _ ⟨C, hC, rfl⟩
+  refine Measure.ext_of_fell_disjoint fun C hC ↦ ?_
   have hmeas := measurableSet_fell_setOf_disjoint (X := E) hC
   rw [Measure.map_apply hZ hmeas, Measure.map_apply hZ' hmeas]
   refine (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1 ?_

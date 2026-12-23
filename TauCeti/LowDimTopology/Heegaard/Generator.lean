@@ -228,6 +228,11 @@ theorem generatorChain_eq_zero_or_eq_one (g : D.Generator) (q : Point) :
     D.generatorChain g q = 0 ∨ D.generatorChain g q = 1 :=
   Set.indicator_eq_zero_or_self _ _ _
 
+/-- The `0`-chain of a generator is `1` at each of its intersection points. -/
+theorem generatorChain_point (g : D.Generator) (i : Fin n) :
+    D.generatorChain g (D.point g i) = 1 :=
+  Set.indicator_of_mem (Set.mem_range_self i) _
+
 /-- The `0`-chain of a generator is the sum of the unit chains at its intersection points. -/
 theorem generatorChain_eq_sum_single [DecidableEq Point] (g : D.Generator) :
     D.generatorChain g = ∑ i, Pi.single (D.point g i) 1 := by
@@ -293,6 +298,20 @@ theorem beta_betaPoint (g : D.Generator) (j : Fin n) : D.beta (D.betaPoint g j) 
 @[simp]
 theorem alpha_betaPoint (g : D.Generator) (j : Fin n) : D.alpha (D.betaPoint g j) = g.1.symm j := by
   simp [betaPoint]
+
+/-- A point lies in a generator, as its point on its own `α`-curve, exactly when it is the
+generator's point on its own `β`-curve. -/
+theorem point_alpha_eq_iff_betaPoint_beta_eq (g : D.Generator) (q : Point) :
+    D.point g (D.alpha q) = q ↔ D.betaPoint g (D.beta q) = q := by
+  constructor
+  · intro h
+    have hb : g.1.symm (D.beta q) = D.alpha q := by
+      rw [Equiv.symm_apply_eq, ← D.beta_coe g, ← point_apply, h]
+    simpa [betaPoint, ← point_apply, hb] using h
+  · intro h
+    have ha : D.alpha q = g.1.symm (D.beta q) := by
+      rw [← h, alpha_betaPoint, beta_betaPoint]
+    simpa [betaPoint, ← point_apply, ha] using h
 
 /-- The `α`-curves of the points of a generator on the `β`-curves are all different and exhaust
 the `α`-curves. -/

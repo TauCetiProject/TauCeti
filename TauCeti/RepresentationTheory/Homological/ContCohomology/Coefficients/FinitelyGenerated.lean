@@ -167,8 +167,9 @@ compact group `G` and a smooth discrete representation `X`, in every degree `n` 
 maps of the inclusions exhibit `Hⁿ(G, X)` as the colimit of the `Hⁿ(G, W)` over the finitely
 generated subrepresentations `W` of `X`. -/
 noncomputable def isColimitContinuousCohomologyFGSubrepresentationCocone (n : ℕ) :
-    IsColimit ((smoothDiscreteι R G ⋙ continuousCohomologyFunctor R G n).mapCocone
-      (fgSubrepresentationCocone X)) :=
+    IsColimit ((smoothDiscreteι R G ⋙
+      continuousCohomologyFunctor R G n).mapCocone
+        (fgSubrepresentationCocone X)) :=
   isColimitMapCoconeOfIsColimitForget (isColimitForgetFGSubrepresentationCocone X) n
 
 /-- **Every class comes from a finitely generated subrepresentation.** For a compact group `G`
@@ -178,7 +179,8 @@ theorem exists_coeffMap_fgSubrepresentationCocone_eq {n : ℕ}
     (x : continuousCohomology n X.obj) :
     ∃ (σ : {σ : Subrepresentation X.obj.ρ.toRepresentation // σ.toSubmodule.FG})
       (y : continuousCohomology n ((fgSubrepresentationDiagram X).obj σ).obj),
-      (coeffMap ((fgSubrepresentationCocone X).ι.app σ).hom n).hom y = x :=
+      ((continuousCohomologyFunctor _ _ n).map
+        ((fgSubrepresentationCocone X).ι.app σ).hom).hom y = x :=
   exists_coeffMap_eq_of_isColimit (isColimitForgetFGSubrepresentationCocone X) x
 
 /-- **Vanishing descends to a larger finitely generated subrepresentation.** For a compact group
@@ -188,9 +190,11 @@ finitely generated subrepresentation `W' ⊇ W`. -/
 theorem exists_coeffMap_fgSubrepresentationDiagram_map_eq_zero {n : ℕ}
     {σ : {σ : Subrepresentation X.obj.ρ.toRepresentation // σ.toSubmodule.FG}}
     (y : continuousCohomology n ((fgSubrepresentationDiagram X).obj σ).obj)
-    (hy : (coeffMap ((fgSubrepresentationCocone X).ι.app σ).hom n).hom y = 0) :
+    (hy : ((continuousCohomologyFunctor _ _ n).map
+      ((fgSubrepresentationCocone X).ι.app σ).hom).hom y = 0) :
     ∃ (τ : {σ : Subrepresentation X.obj.ρ.toRepresentation // σ.toSubmodule.FG}) (f : σ ⟶ τ),
-      (coeffMap ((fgSubrepresentationDiagram X).map f).hom n).hom y = 0 :=
+      ((continuousCohomologyFunctor _ _ n).map
+        ((fgSubrepresentationDiagram X).map f).hom).hom y = 0 :=
   exists_coeffMap_eq_zero_of_isColimit (isColimitForgetFGSubrepresentationCocone X) y hy
 
 end Cohomology

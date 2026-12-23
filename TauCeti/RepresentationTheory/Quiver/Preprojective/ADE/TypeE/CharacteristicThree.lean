@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Quiver.Preprojective.CyclicQuotient
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.InducedSubgraph
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Isomorphism
 import TauCeti.RepresentationTheory.Quiver.Preprojective.Signless.GraphGrading
+import TauCeti.RepresentationTheory.Quiver.Preprojective.Signless.Necklace
 import all TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeE.Basic
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Data.List.Rotate
@@ -31,8 +32,11 @@ obstruction to any finite simple graph containing an induced copy of `E₆` (par
 particular to `CartanMatrix.E n` for every `n ≥ 6` (covering `E₆`, `E₇`, and `E₈`) and to the
 additive preprojective algebra of every orientation thereof.
 
-The quotient-functional construction follows the kernel descent used for the `D₄` Frobenius
-functional in `TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.D4.SelfInjective`.
+The functional is the signless necklace functional `TauCeti.signlessNecklaceFunctional` of this
+weight, which descends to the cyclic quotient once the weight satisfies the signless necklace
+relations (`TauCeti.IsSignlessNecklaceWeight`). The cycle-weight construction and the
+noncommutator proof follow the characteristic-five `E₈` formalization in
+`TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeE.CharacteristicFive`.
 
 ## References
 
@@ -154,14 +158,11 @@ private theorem e6Weight_backtrack (v a b c : Fin 6)
   · exact e6Weight_backtrack_4 a b c ha hb hc hd
   · exact e6Weight_backtrack_5 a b c ha hb hc hd
 
-/-- The necklace weights of the closed walks `v, a, b, c, v, w` over the neighbours `w` of `v`
+/-- The necklace weights of the closed walks `v, w, v, a, b, c` over the neighbours `w` of `v`
 sum to zero. -/
 private theorem e6Weight_sum_neighborSet (v a b c : Fin 6) [Fintype ((G).neighborSet v)]
     (ha : (G).Adj v a) (hb : (G).Adj a b) (hc : (G).Adj b c) (hd : (G).Adj c v) :
-    ∑ w : (G).neighborSet v, e6Weight [v, a, b, c, v, (w : Fin 6)] = 0 := by
-  have hrot (w : Fin 6) : e6Weight [v, a, b, c, v, w] = e6Weight [v, w, v, a, b, c] :=
-    e6Weight_rotated (List.isRotated_append (l := [v, a, b, c]) (l' := [v, w]))
-  simp_rw [hrot]
+    ∑ w : (G).neighborSet v, e6Weight [v, (w : Fin 6), v, a, b, c] = 0 := by
   have h := e6Weight_backtrack v a b c ha hb hc hd
   rw [← Finset.sum_filter, Finset.sum_subtype _
     (p := (· ∈ (G).neighborSet v)) (fun w => by simp)] at h
@@ -175,162 +176,34 @@ local notation "Q" => DoubledQuiver G
 local notation "Π" => signlessPreprojectiveAlgebra k Q
 local notation "π" => signlessPreprojectiveMk k Q
 
-open Classical in
-private noncomputable def e6TraceAux : pathAlgebra k Q →ₗ[k] k :=
-  liftLinear k fun x => if x.1 = x.2.1 then
-    ZMod.castHom (dvd_refl 3) k (e6Weight
-      (x.2.2.vertices.dropLast.map (vertexEquiv G).symm)) else 0
+/-- The degree-six necklace weight of `E₆`, with values in `k`. -/
+private def e6W : Cycle (Fin 6) → k :=
+  Quotient.lift (fun l => ZMod.castHom (dvd_refl 3) k (e6Weight l)) fun _ _ h =>
+    congrArg _ (e6Weight_rotated h)
 
-open Classical in
-private theorem e6TraceAux_ofPath (x : Quiver.TotalPath Q) :
-    e6TraceAux k (ofPath x) = if x.1 = x.2.1 then
-      ZMod.castHom (dvd_refl 3) k (e6Weight
-        (x.2.2.vertices.dropLast.map (vertexEquiv G).symm)) else 0 := by
-  rw [e6TraceAux, liftLinear_ofPath]
-
-private theorem e6TraceAux_mul_ofPath (x y : Quiver.TotalPath Q) :
-    e6TraceAux k (ofPath x * ofPath y) = e6TraceAux k (ofPath y * ofPath x) := by
-  classical
-  obtain ⟨a, b, p⟩ := x
-  obtain ⟨c, d, q⟩ := y
-  by_cases hda : d = a
-  · subst d
-    by_cases hbc : b = c
-    · subst c
-      simp only [ofPath_mul_ofPath_of_comp, e6TraceAux_ofPath, ite_true,
-        Path.vertices_comp, List.dropLast_append_of_ne_nil q.vertices_ne_nil,
-        List.dropLast_append_of_ne_nil p.vertices_ne_nil, List.map_append]
-      exact congrArg (ZMod.castHom (dvd_refl 3) k)
-        (e6Weight_rotated List.isRotated_append)
-    · rw [ofPath_mul_ofPath_of_comp, ofPath_mul_ofPath_of_not_composable hbc,
-        e6TraceAux_ofPath, map_zero]
-      simp only [Ne.symm hbc, ite_false]
-  · rw [ofPath_mul_ofPath_of_not_composable hda, map_zero]
-    by_cases hbc : b = c
-    · subst c
-      rw [ofPath_mul_ofPath_of_comp, e6TraceAux_ofPath]
-      simp only [Ne.symm hda, ite_false]
-    · rw [ofPath_mul_ofPath_of_not_composable hbc, map_zero]
-
-private theorem e6TraceAux_mul_comm (x y : pathAlgebra k Q) :
-    e6TraceAux k (x * y) = e6TraceAux k (y * x) := by
-  induction x using induction_linear with
-  | zero => simp
-  | add x x' hx hx' => simp only [add_mul, mul_add, map_add, hx, hx']
-  | single p a =>
-    induction y using induction_linear with
-    | zero => simp
-    | add y y' hy hy' => simp only [add_mul, mul_add, map_add, hy, hy']
-    | single q b =>
-      simp only [single_eq_smul_ofPath, smul_mul_assoc, mul_smul_comm, map_smul,
-        e6TraceAux_mul_ofPath, smul_smul, mul_comm]
-
-private theorem e6TraceAux_ofPath_eq_zero (x : Quiver.TotalPath Q)
-    (hx : x.2.2.length ≠ 6) : e6TraceAux k (ofPath x) = 0 := by
-  rw [e6TraceAux_ofPath]
-  split_ifs
-  · rw [e6Weight_eq_zero_of_length, map_zero]
-    simpa only [List.length_map, List.length_dropLast, Path.vertices_length,
-      Nat.add_sub_cancel] using hx
-  · rfl
-
-private theorem e6TraceAux_relator_mul_ofPath (v : Fin 6)
-    [Fintype (Quiver.Star (vertex G v))]
-    (x : Quiver.TotalPath Q) :
-    e6TraceAux k (signlessPreprojectiveRelator k (vertex G v) * ofPath x) = 0 := by
-  classical
-  let := Fintype.ofFinite ((G).neighborSet v)
-  rw [signlessPreprojectiveRelator_congr k _ _ (instFintypeStarVertex G v),
-    signlessPreprojectiveRelator_vertex, Finset.sum_mul, map_sum]
-  obtain ⟨a, b, p⟩ := x
-  by_cases hb : b = vertex G v
-  swap
-  · exact Finset.sum_eq_zero fun w _ => by
-      rw [backtrackElem_eq_ofPath, ofPath_mul_ofPath_of_not_composable hb, map_zero]
-  subst b
-  by_cases ha : a = vertex G v
-  swap
-  · refine Finset.sum_eq_zero fun w _ => ?_
-    rw [backtrackElem_eq_ofPath, ofPath_mul_ofPath_of_comp, e6TraceAux_ofPath]
-    simp only [ha, ite_false]
-  subst a
-  -- A supported product must be closed and have a context of length four.
-  by_cases hp : p.length = 4
-  swap
-  · refine Finset.sum_eq_zero fun w _ => ?_
-    rw [backtrackElem_eq_ofPath, ofPath_mul_ofPath_of_comp]
-    apply e6TraceAux_ofPath_eq_zero
-    simpa only [Path.length_comp, backtrackPath_eq_comp, arrowPath_eq_toPath,
-      Path.length_toPath] using (by omega : p.length + (1 + 1) ≠ 6)
-  -- Decompose the four edges and apply the finite necklace identity.
-  obtain ⟨a, e, q, hq, rfl⟩ := Path.eq_toPath_comp_of_length_eq_succ p hp
-  obtain ⟨b, f, r, hr, rfl⟩ := Path.eq_toPath_comp_of_length_eq_succ q hq
-  obtain ⟨c, g, s, hs, rfl⟩ := Path.eq_toPath_comp_of_length_eq_succ r hr
-  obtain ⟨d, h, t, ht, rfl⟩ := Path.eq_toPath_comp_of_length_eq_succ s hs
-  cases t with
-  | cons t l => simp at ht
-  | nil =>
-    obtain ⟨a, rfl⟩ := exists_eq_vertex G a
-    obtain ⟨b, rfl⟩ := exists_eq_vertex G b
-    obtain ⟨c, rfl⟩ := exists_eq_vertex G c
-    have he := (nonempty_hom_iff G).1 ⟨e⟩
-    have hf := (nonempty_hom_iff G).1 ⟨f⟩
-    have hg := (nonempty_hom_iff G).1 ⟨g⟩
-    have hh := (nonempty_hom_iff G).1 ⟨h⟩
-    simp only [backtrackElem_eq_ofPath, ofPath_mul_ofPath_of_comp, e6TraceAux_ofPath,
-      ite_true, Path.vertices_comp, backtrackPath_eq_comp, arrowPath_eq_toPath,
-      Path.vertices_toPath, Path.vertices_nil, List.dropLast_cons_cons,
-      List.dropLast_singleton, List.nil_append, List.cons_append,
-      List.map_cons, List.map_nil, vertexEquiv_symm_vertex]
-    rw [← map_sum]
-    rw [e6Weight_sum_neighborSet v a b c he hf hg hh, map_zero]
-
-private theorem e6TraceAux_relator_mul (v : Fin 6)
-    [Fintype (Quiver.Star (vertex G v))]
-    (x : pathAlgebra k Q) :
-    e6TraceAux k (signlessPreprojectiveRelator k (vertex G v) * x) = 0 := by
-  induction x using induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [mul_add, map_add, hx, hy, add_zero]
-  | single p a =>
-    rw [single_eq_smul_ofPath, mul_smul_comm, map_smul,
-      e6TraceAux_relator_mul_ofPath, smul_zero]
+private theorem e6W_coe (l : List (Fin 6)) :
+    e6W k (l : Cycle (Fin 6)) = ZMod.castHom (dvd_refl 3) k (e6Weight l) :=
+  -- by definition: a list coerces to the cycle `Quotient.mk _ l`, where `Quotient.lift` computes
+  rfl
 
 variable (neighborFintype : ∀ v : Fin 6, Fintype ((G).neighborSet v))
 
-private theorem e6TraceAux_signlessPreprojectiveRelator_mul (u : Q) (x : pathAlgebra k Q) :
-    letI := neighborFintype; e6TraceAux k (signlessPreprojectiveRelator k u * x) = 0 := by
+/-- In characteristic three the degree-six weight satisfies the signless necklace relations. -/
+private theorem isSignlessNecklaceWeight_e6W :
+    letI := neighborFintype; IsSignlessNecklaceWeight G (e6W k) := by
   let := neighborFintype
-  obtain ⟨i, rfl⟩ := exists_eq_vertex G u
-  rw [signlessPreprojectiveRelator_congr k _ _ (instFintypeStarVertex G i)]
-  exact e6TraceAux_relator_mul k i x
-
-private noncomputable def e6Trace : letI := neighborFintype; Π →ₗ[k] k :=
-  letI := neighborFintype
-  signlessPreprojectiveTraceLift (e6TraceAux k) (e6TraceAux_mul_comm k)
-    (e6TraceAux_signlessPreprojectiveRelator_mul k neighborFintype)
-
-private theorem e6Trace_mk (x : pathAlgebra k Q) : letI := neighborFintype;
-    e6Trace k neighborFintype (π x) = e6TraceAux k x := by
-  let := neighborFintype
-  exact signlessPreprojectiveTraceLift_signlessPreprojectiveMk _ _ _ x
-
-private theorem e6Trace_cyclicWord : letI := neighborFintype;
-    e6Trace k neighborFintype (signlessWord k G [3, 2, 3, 2, 3, 1, 3]) = 1 := by
-  let := neighborFintype
-  obtain ⟨a, p, hp, hv⟩ := exists_ofPath_eq_signlessWord k («G» := G) 3 [2, 3, 2, 3, 1, 3]
-    (by decide)
-  have ha : a = 3 := by
-    have hh := p.vertices_head?
-    rw [hv] at hh
-    simpa using congrArg (Option.map (vertexEquiv G).symm) hh.symm
-  subst a
-  rw [← hp, e6Trace_mk, e6TraceAux_ofPath]
-  simp only [ite_true, hv]
-  have hw : e6Weight [3, 1, 3, 2, 3, 2] = 1 := by decide
-  simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
-    List.map_cons, List.map_nil, List.dropLast_cons_cons,
-    List.dropLast_singleton, vertexEquiv_symm_vertex, hw, map_one]
+  refine (isSignlessNecklaceWeight_iff _ _).mpr fun v L hL hv => ?_
+  by_cases hlen : L.length = 4
+  · match L, hlen, hL, hv with
+    | [v', a, b, c], _, hL, hv =>
+      obtain rfl : v' = v := hv v' rfl
+      simp only [List.cons_append, List.nil_append, List.isChain_cons_cons,
+        List.isChain_singleton, and_true] at hL
+      obtain ⟨ha, hb, hc, hd⟩ := hL
+      simp only [e6W_coe, ← map_sum, e6Weight_sum_neighborSet v' a b c ha hb hc hd, map_zero]
+  · have hzero (w : Fin 6) : e6Weight (v :: w :: L) = 0 :=
+      e6Weight_eq_zero_of_length (by simp only [List.length_cons]; omega)
+    simp [e6W_coe, hzero]
 
 /-- In characteristic three the degree-six branch-node word `y²x` is not a sum of
 commutators. The neighbourhood enumeration is retained as data in the quotient carrier. -/
@@ -341,10 +214,12 @@ theorem signlessWord_E6_cyclicWord_not_mem_commutatorSubmodule :
   let : Nontrivial k := CharP.nontrivial_of_char_ne_one (R := k) (by decide : 3 ≠ 1)
   dsimp only
   intro hw
-  have hker : commutatorSubmodule k Π ≤ LinearMap.ker (e6Trace k neighborFintype) :=
-    commutatorSubmodule_le_ker_signlessPreprojectiveTraceLift _ _ _
-  have hz := LinearMap.mem_ker.mp (hker hw)
-  rw [e6Trace_cyclicWord] at hz
+  have hz := LinearMap.mem_ker.mp (commutatorSubmodule_le_ker_signlessNecklaceFunctional
+    (isSignlessNecklaceWeight_e6W k neighborFintype) hw)
+  have hw' : e6Weight [3, 1, 3, 2, 3, 2] = 1 := by decide
+  rw [signlessNecklaceFunctional_signlessWord _ _ _ (by decide) (by decide)] at hz
+  simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, e6W_coe,
+    hw', map_one] at hz
   exact one_ne_zero hz
 
 /-- The explicit degree-six closed walk gives a nonzero cyclic class in characteristic three. -/

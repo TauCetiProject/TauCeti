@@ -48,8 +48,11 @@ Consequently the Cartan matrix is block diagonal for the partition of the index 
 
 * `TauCeti.isIrrZ_iff_bijective_smulLeft_sub_one`: on a simple module, membership in `Irr_z`
   is bijectivity of `a - 1`.
-* `TauCeti.bijective_smulLeft_sub_one_of_isIrrZ`: the action of `a - 1` on a cover
-  of a simple module in `Irr_z` is bijective.
+* `TauCeti.eq_zero_of_smul_eq_self_of_injective_smulLeft_sub_one`: if `a - 1` acts injectively on
+  a module, then `a` fixes no nonzero vector.
+* `TauCeti.bijective_smulLeft_sub_one_of_isIrrZ` and `TauCeti.eq_zero_of_smul_eq_self_of_isIrrZ`:
+  the action of `a - 1` on a cover of a simple module in `Irr_z` is bijective, so `a` fixes no
+  nonzero vector there.
 * `TauCeti.isNilpotent_smulLeft_sub_one_of_not_isIrrZ`: the action of `a - 1` on a cover
   of a simple module outside `Irr_z` is nilpotent.
 * `TauCeti.jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ` and
@@ -130,6 +133,13 @@ theorem isIrrZ_iff_bijective_smulLeft_sub_one (ha : a ∈ Set.center R) [IsSimpl
       refine ⟨x, fun hax ↦ hx ?_⟩
       apply h.injective
       rw [Module.End.smulLeft_apply, map_zero, sub_smul, one_smul, hax, sub_self]
+
+/-- If left multiplication by `a - 1` is injective on an `R`-module `T`, then `a` fixes no nonzero
+vector in `T`. -/
+theorem eq_zero_of_smul_eq_self_of_injective_smulLeft_sub_one {ha1 : a - 1 ∈ Set.center R}
+    (hinj : Function.Injective (Module.End.smulLeft (a - 1) ha1 : Module.End R T))
+    (x : T) (hx : a • x = x) : x = 0 :=
+  hinj <| by rw [map_zero, Module.End.smulLeft_apply, sub_smul, one_smul, hx, sub_self]
 
 /-- Outside `Irr_z`, `a` acts as the identity, so the scalar endomorphism `a - 1` is
 zero. -/
@@ -285,6 +295,14 @@ theorem bijective_smulLeft_sub_one_of_isIrrZ (j : I) (hj : IsIrrZ a (S j).obj) :
     Function.Bijective (Module.End.smulLeft (a - 1) (Set.sub_mem_center ha Set.one_mem_center) :
       Module.End R (P j).obj) :=
   bijective_smulLeft_sub_one_of_isIrrZ_of_surjective a ha (hind j) (π j) (hπ j) hj
+
+include hind hπ ha in
+/-- On a projective cover `P j ↠ S j` with `S j ∈ Irr_z`, the central element `a` fixes no
+nonzero vector. -/
+theorem eq_zero_of_smul_eq_self_of_isIrrZ (j : I) (hj : IsIrrZ a (S j).obj) (m : (P j).obj)
+    (hm : a • m = m) : m = 0 :=
+  eq_zero_of_smul_eq_self_of_injective_smulLeft_sub_one
+    (bijective_smulLeft_sub_one_of_isIrrZ_of_surjective a ha (hind j) (π j) (hπ j) hj).1 m hm
 
 include hind hπ in
 /-- **The action of `a - 1` on a cover of a simple module outside `Irr_z` is nilpotent.** -/

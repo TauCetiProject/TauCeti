@@ -60,7 +60,13 @@ for smooth sections one of which has compact support
 (`CovariantDerivative.IsMetricCompatible.integral_inner_diracOperator_left_eq_right` and its
 variant `integral_inner_diracOperator_left_eq_right_of_isCompact_left`):
 the Dirac operator is its own formal adjoint
-(`CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothDiracOperator`). Consequently
+(`CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothDiracOperator`). The integration by
+parts is proved more generally between two bundles: if `c(v) : V → V'` and `c'(v) : V' → V` satisfy
+`⟪c(v) s, t⟫ = -⟪s, c'(v) t⟫` and the connections are compatible as above, then
+`∫ ⟪D σ, τ⟫ dV = ∫ ⟪σ, D' τ⟫ dV` for the Dirac operators `D` of `(∇, c)` and `D'` of `(∇', c')`.
+For a graded Clifford module this says that the chiral piece `D⁻ : V⁻ → V⁺` is a formal adjoint of
+`D⁺ : V⁺ → V⁻` (`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Prod`).
+Consequently
 `∫ ⟪D² σ, σ⟫ dV = ∫ ‖D σ‖² dV` for every compactly supported smooth section `σ`
 (`CovariantDerivative.IsMetricCompatible.integral_inner_diracOperator_diracOperator_self`), the
 identity through which the Weitzenböck formula for `D²` becomes an integral energy identity.
@@ -83,7 +89,8 @@ identity through which the Weitzenböck formula for `D²` becomes an integral en
   skew-adjointness, `D` is of Dirac type.
 * `CovariantDerivative.formalAdjoint_flip_eq_neg_diracOperator`: `∇*(c(·) τ) = -D τ`.
 * `CovariantDerivative.IsMetricCompatible.integral_inner_diracOperator_left_eq_right`: integration
-  by parts, `∫ ⟪D σ, τ⟫ dV = ∫ ⟪σ, D τ⟫ dV`.
+  by parts, `∫ ⟪D σ, τ⟫ dV = ∫ ⟪σ, D' τ⟫ dV`, for the Dirac operators of two multiplications
+  `c(v) : V → V'` and `c'(v) : V' → V` with `c'(v)` minus the adjoint of `c(v)`.
 * `CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothDiracOperator`: `D` is formally
   self-adjoint.
 * `CovariantDerivative.IsMetricCompatible.integral_inner_diracOperator_diracOperator_self`: the
@@ -127,13 +134,19 @@ variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M �
   (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
   {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}
 
-/-- **The Dirac operator is smooth.** For a smooth connection `∇` and a Clifford multiplication `c`
-which is a smooth section of `Hom(TM, End V)`, the Dirac operator `D σ` of a smooth section `σ` is
-smooth. -/
-theorem contMDiff_diracOperator
-    (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
-        (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V y) x (c x)))
+/-- **The Dirac operator is smooth.** For a smooth connection `∇` and a Clifford multiplication
+`c(v) : V → V'` which is a smooth section of `Hom(TM, Hom(V, V'))`, such as `Hom(TM, End V)` or the
+multiplication between the two halves of a graded Clifford module, the Dirac operator `D σ` of a
+smooth section `σ` is smooth. -/
+theorem contMDiff_diracOperator {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [∀ x, IsTopologicalAddGroup (V' x)]
+    [∀ x, ContinuousSMul ℝ (V' x)] [FiberBundle F' V'] [VectorBundle ℝ F' V']
+    {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x}
+    (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F')) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F')
+        (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V' y) x (c x)))
     {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) :
     CMDiff ∞ (T% (cov.diracOperator c σ)) := by
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
@@ -249,15 +262,20 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V]
   (cov : _root_.CovariantDerivative I F V)
-  {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+  [∀ x, NormedAddCommGroup (V' x)] [∀ x, InnerProductSpace ℝ (V' x)] [FiberBundle F' V']
+  {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x}
+  {c' : Π x : M, TangentSpace I x →L[ℝ] V' x →L[ℝ] V x}
 
-/-- Pointwise, `⟪D σ, τ⟫ = -⟪∇σ, c(·) τ⟫` when each `c(v)` is skew-adjoint, where `c(·) τ` is the
-`V`-valued one-form `w ↦ c(w) τ` and the pairing of one-forms is the Hilbert–Schmidt inner
-product `ContinuousLinearMap.hilbertSchmidtInner`. -/
+/-- Pointwise, `⟪D σ, τ⟫ = -⟪∇σ, c'(·) τ⟫` when `c'(v)` is minus the adjoint of `c(v)`, where
+`c'(·) τ` is the `V`-valued one-form `w ↦ c'(w) τ` and the pairing of one-forms is the
+Hilbert–Schmidt inner product `ContinuousLinearMap.hilbertSchmidtInner`. For `V' = V` and
+`c' = c` the condition is that each `c(v)` is skew-adjoint. -/
 theorem inner_diracOperator_eq_neg_hilbertSchmidtInner
-    (hskew : ∀ x (v : TangentSpace I x) (s t : V x), ⟪c x v s, t⟫ = -⟪s, c x v t⟫)
-    (σ τ : Π y : M, V y) (x : M) :
-    ⟪cov.diracOperator c σ x, τ x⟫ = -((c x).flip (τ x)).hilbertSchmidtInner (cov σ x) := by
+    (hskew : ∀ x (v : TangentSpace I x) (s : V x) (t : V' x), ⟪c x v s, t⟫ = -⟪s, c' x v t⟫)
+    (σ : Π y : M, V y) (τ : Π y : M, V' y) (x : M) :
+    ⟪cov.diracOperator c σ x, τ x⟫ = -((c' x).flip (τ x)).hilbertSchmidtInner (cov σ x) := by
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   rw [diracOperator_eq_sum cov c σ x b, ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ b,
     sum_inner, ← Finset.sum_neg_distrib]
@@ -266,23 +284,25 @@ theorem inner_diracOperator_eq_neg_hilbertSchmidtInner
 
 variable [T2Space M] [IsManifold I ∞ M] [VectorBundle ℝ F V]
 
-/-- **The formal adjoint of Clifford multiplication.** If `∇` is compatible at `x` with `c` and a
-connection `∇ᵀ` on the tangent bundle, `∇_u (c(Y) τ) = c(∇ᵀ_u Y) τ + c(Y) ∇_u τ` for smooth vector
-fields `Y`, then for a section `τ` the `V`-valued one-form `c(·) τ : w ↦ c(w) τ`, if it is
-differentiable at `x`, has formal adjoint `∇*(c(·) τ) = -D τ` at `x`. -/
+/-- **The formal adjoint of Clifford multiplication.** Let `c'(v) : V' → V` be a multiplication by
+tangent vectors and `∇'` a connection on `V'`. If `∇` is compatible at `x` with `c'`, `∇'` and a
+connection `∇ᵀ` on the tangent bundle, `∇_u (c'(Y) τ) = c'(∇ᵀ_u Y) τ + c'(Y) ∇'_u τ` for smooth
+vector fields `Y`, then for a section `τ` of `V'` the `V`-valued one-form `c'(·) τ : w ↦ c'(w) τ`,
+if it is differentiable at `x`, has formal adjoint `∇*(c'(·) τ) = -D' τ` at `x`, where `D'` is the
+Dirac operator of `(∇', c')`. For `V' = V`, `∇' = ∇` and `c' = c` this is `∇*(c(·) τ) = -D τ`. -/
 theorem formalAdjoint_flip_eq_neg_diracOperator
     (covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _))
-    {τ : Π y : M, V y} {x : M}
+    (cov' : _root_.CovariantDerivative I F' V') {τ : Π y : M, V' y} {x : M}
     (hcomp : ∀ Y : Π y : M, TangentSpace I y, CMDiff ∞ (T% Y) →
-      ∀ u, cov (fun y ↦ c y (Y y) (τ y)) x u = c x (covT Y x u) (τ x) + c x (Y x) (cov τ x u))
+      ∀ u, cov (fun y ↦ c' y (Y y) (τ y)) x u = c' x (covT Y x u) (τ x) + c' x (Y x) (cov' τ x u))
     (hα : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
-      (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y ((c y).flip (τ y))) x) :
-    cov.formalAdjoint covT (fun y ↦ (c y).flip (τ y)) x = -cov.diracOperator c τ x := by
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y ((c' y).flip (τ y))) x) :
+    cov.formalAdjoint covT (fun y ↦ (c' y).flip (τ y)) x = -cov'.diracOperator c' τ x := by
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [formalAdjoint_eq_sum cov covT _ x b, diracOperator_eq_sum cov c τ x b]
+  rw [formalAdjoint_eq_sum cov covT _ x b, diracOperator_eq_sum cov' c' τ x b]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- Evaluate `∇(c(·) τ)` on a smooth extension `W` of the basis vector.
+  -- Evaluate `∇(c'(·) τ)` on a smooth extension `W` of the basis vector.
   obtain ⟨W, hW, hWx⟩ := exists_contMDiff_section_eq I E ∞ (b i)
   have h := hom_apply covT cov hα (hW.mdifferentiable (by simp) x) (b i)
   simp only [ContinuousLinearMap.flip_apply, hWx] at h
@@ -301,7 +321,112 @@ variable [T2Space M] [IsManifold I ∞ M]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
-  {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}
+
+local instance instIsContinuousRiemannianBundleTangentSpaceDirac :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+section Hom
+
+variable [IsContMDiffRiemannianBundle I ∞ F V]
+  [I.Boundaryless] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+  [∀ x, NormedAddCommGroup (V' x)] [∀ x, InnerProductSpace ℝ (V' x)]
+  [FiberBundle F' V'] [VectorBundle ℝ F' V']
+  {cov' : _root_.CovariantDerivative I F' V'}
+  {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x}
+  {c' : Π x : M, TangentSpace I x →L[ℝ] V' x →L[ℝ] V x}
+
+namespace IsMetricCompatible
+
+/-- **Integration by parts between two Dirac operators**, when the first section has compact
+support. Let `∇` be a metric connection on a Riemannian vector bundle `V` over a manifold without
+boundary, `∇'` a connection on a second Riemannian vector bundle `V'`, and `c(v) : V → V'` and
+`c'(v) : V' → V` multiplications by tangent vectors with `c'(v)` minus the adjoint of `c(v)`,
+`⟪c(v) s, t⟫ = -⟪s, c'(v) t⟫`. Assume that `c'` is smooth and that `∇` is compatible with `c'`,
+`∇'` and the Levi-Civita connection `∇ᵀ`: `∇_u (c'(Y) τ) = c'(∇ᵀ_u Y) τ + c'(Y) ∇'_u τ` for smooth
+vector fields `Y` and sections `τ`. Then for smooth sections `σ` of `V` and `τ` of `V'`, with `σ`
+compactly supported, `∫ ⟪D σ, τ⟫ dV = ∫ ⟪σ, D' τ⟫ dV` for the Riemannian volume, where `D` is the
+Dirac operator of `(∇, c)` and `D'` that of `(∇', c')`.
+
+For a graded Clifford module `V ⊕ V'`, on which Clifford multiplication exchanges the summands
+(`CovariantDerivative.diracOperator_prod_apply`), this says that the chiral piece `D⁻` is a formal
+adjoint of `D⁺`. For `V' = V`, `∇' = ∇` and `c' = c` it says that the Dirac operator is formally
+self-adjoint. -/
+theorem integral_inner_diracOperator_left_eq_right_of_isCompact_left
+    (hcov : cov.IsMetricCompatible)
+    (hc' : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F' →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F' →L[ℝ] F)
+        (E := fun y ↦ TangentSpace I y →L[ℝ] V' y →L[ℝ] V y) x (c' x)))
+    (hskew : ∀ x (v : TangentSpace I x) (s : V x) (t : V' x), ⟪c x v s, t⟫ = -⟪s, c' x v t⟫)
+    (hcomp : ∀ (Y : Π y : M, TangentSpace I y) (τ : Π y : M, V' y), CMDiff ∞ (T% Y) →
+      CMDiff ∞ (T% τ) → ∀ x u, cov (fun y ↦ c' y (Y y) (τ y)) x u =
+        c' x (leviCivitaConnection I M Y x u) (τ x) + c' x (Y x) (cov' τ x u))
+    {σ : Π y : M, V y} {τ : Π y : M, V' y} (hσ : CMDiff ∞ (T% σ))
+    (hτ : CMDiff ∞ (T% τ)) (hσc : IsCompact (closure {x | σ x ≠ 0})) :
+    ∫ x, ⟪cov.diracOperator c σ x, τ x⟫ ∂riemannianVolume I M =
+      ∫ x, ⟪σ x, cov'.diracOperator c' τ x⟫ ∂riemannianVolume I M := by
+  have hα := hc'.clm_bundle_flip.clm_bundle_apply hτ
+  have hadj (x : M) : cov.formalAdjoint (leviCivitaConnection I M)
+      (fun y ↦ (c' y).flip (τ y)) x = -cov'.diracOperator c' τ x :=
+    formalAdjoint_flip_eq_neg_diracOperator cov (leviCivitaConnection I M) cov'
+      (fun Y hY u ↦ hcomp Y τ hY hτ x u) (hα.mdifferentiableAt (by simp))
+  -- `⟪D σ, τ⟫ = -⟪∇σ, c'(·) τ⟫` pointwise, and `∇*(c'(·) τ) = -D' τ`.
+  calc ∫ x, ⟪cov.diracOperator c σ x, τ x⟫ ∂riemannianVolume I M
+      = -∫ x, ((c' x).flip (τ x)).hilbertSchmidtInner (cov σ x) ∂riemannianVolume I M := by
+        rw [← integral_neg]
+        exact integral_congr_ae (.of_forall fun x ↦
+          inner_diracOperator_eq_neg_hilbertSchmidtInner cov hskew σ τ x)
+    _ = ∫ x, ⟪cov'.diracOperator c' τ x, σ x⟫ ∂riemannianVolume I M := by
+        rw [← hcov.integral_inner_formalAdjoint hα hσ hσc]
+        simp only [hadj, inner_neg_left, integral_neg, neg_neg]
+    _ = ∫ x, ⟪σ x, cov'.diracOperator c' τ x⟫ ∂riemannianVolume I M :=
+        integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
+
+end IsMetricCompatible
+
+end Hom
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
+  [ContMDiffCovariantDerivative cov ∞] in
+/-- **Integration by parts between two Dirac operators**, when the second section has compact
+support. With `V`, `V'`, `c` and `c'` as in the version for a compactly supported `σ`,
+assume instead that `∇'` is metric, `c` is smooth and `∇'` is compatible with `c`, `∇` and the
+Levi-Civita connection. Then for smooth sections `σ` of `V` and `τ` of `V'`, with `τ` compactly
+supported, `∫ ⟪D σ, τ⟫ dV = ∫ ⟪σ, D' τ⟫ dV`. -/
+theorem IsMetricCompatible.integral_inner_diracOperator_left_eq_right
+    [I.Boundaryless] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+    {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, NormedAddCommGroup (V' x)] [∀ x, InnerProductSpace ℝ (V' x)]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' I]
+    [IsContMDiffRiemannianBundle I ∞ F' V']
+    {cov' : _root_.CovariantDerivative I F' V'} [ContMDiffCovariantDerivative cov' ∞]
+    {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x}
+    {c' : Π x : M, TangentSpace I x →L[ℝ] V' x →L[ℝ] V x}
+    (hcov' : cov'.IsMetricCompatible)
+    (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F')) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F')
+        (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V' y) x (c x)))
+    (hskew : ∀ x (v : TangentSpace I x) (s : V x) (t : V' x), ⟪c x v s, t⟫ = -⟪s, c' x v t⟫)
+    (hcomp : ∀ (Y : Π y : M, TangentSpace I y) (σ : Π y : M, V y), CMDiff ∞ (T% Y) →
+      CMDiff ∞ (T% σ) → ∀ x u, cov' (fun y ↦ c y (Y y) (σ y)) x u =
+        c x (leviCivitaConnection I M Y x u) (σ x) + c x (Y x) (cov σ x u))
+    {σ : Π y : M, V y} {τ : Π y : M, V' y} (hσ : CMDiff ∞ (T% σ))
+    (hτ : CMDiff ∞ (T% τ)) (hτc : IsCompact (closure {x | τ x ≠ 0})) :
+    ∫ x, ⟪cov.diracOperator c σ x, τ x⟫ ∂riemannianVolume I M =
+      ∫ x, ⟪σ x, cov'.diracOperator c' τ x⟫ ∂riemannianVolume I M := by
+  -- Exchange the roles of `(V, ∇, c)` and `(V', ∇', c')`.
+  have hskew' (x : M) (v : TangentSpace I x) (t : V' x) (s : V x) :
+      ⟪c' x v t, s⟫ = -⟪t, c x v s⟫ := by
+    rw [real_inner_comm, ← neg_eq_iff_eq_neg, ← hskew, real_inner_comm]
+  rw [integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _),
+    ← hcov'.integral_inner_diracOperator_left_eq_right_of_isCompact_left hc hskew' hcomp hτ hσ hτc]
+  exact integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
+
+variable {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}
   (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F)) ∞
     (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
       (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V y) x (c x)))
@@ -324,53 +449,9 @@ variable [IsContMDiffRiemannianBundle I ∞ F V]
     CMDiff ∞ (T% τ) → ∀ x u, cov (fun y ↦ c y (Y y) (τ y)) x u =
       c x (leviCivitaConnection I M Y x u) (τ x) + c x (Y x) (cov τ x u))
 
-local instance instIsContinuousRiemannianBundleTangentSpaceDirac :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-
 namespace IsMetricCompatible
 
 include hc hskew hcomp
-
-/-- **Integration by parts for the Dirac operator**, when the first section has compact support.
-Let `∇` be a metric connection on a Riemannian vector bundle over a manifold without boundary, and
-`c` a smooth Clifford multiplication by skew-adjoint endomorphisms with which `∇` is compatible
-together with the Levi-Civita connection `∇ᵀ`: `∇_u (c(Y) τ) = c(∇ᵀ_u Y) τ + c(Y) ∇_u τ` for smooth
-vector fields `Y` and sections `τ`. Then for smooth sections `σ` and `τ`, with `σ` compactly
-supported, `∫ ⟪D σ, τ⟫ dV = ∫ ⟪σ, D τ⟫ dV` for the Riemannian volume. -/
-theorem integral_inner_diracOperator_left_eq_right_of_isCompact_left
-    (hcov : cov.IsMetricCompatible) {σ τ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ))
-    (hτ : CMDiff ∞ (T% τ)) (hσc : IsCompact (closure {x | σ x ≠ 0})) :
-    ∫ x, ⟪cov.diracOperator c σ x, τ x⟫ ∂riemannianVolume I M =
-      ∫ x, ⟪σ x, cov.diracOperator c τ x⟫ ∂riemannianVolume I M := by
-  have hα := hc.clm_bundle_flip.clm_bundle_apply hτ
-  have hadj (x : M) : cov.formalAdjoint (leviCivitaConnection I M)
-      (fun y ↦ (c y).flip (τ y)) x = -cov.diracOperator c τ x :=
-    formalAdjoint_flip_eq_neg_diracOperator cov (leviCivitaConnection I M)
-      (fun Y hY u ↦ hcomp Y τ hY hτ x u) (hα.mdifferentiableAt (by simp))
-  -- `⟪D σ, τ⟫ = -⟪∇σ, c(·) τ⟫` pointwise, and `∇*(c(·) τ) = -D τ`.
-  calc ∫ x, ⟪cov.diracOperator c σ x, τ x⟫ ∂riemannianVolume I M
-      = -∫ x, ((c x).flip (τ x)).hilbertSchmidtInner (cov σ x) ∂riemannianVolume I M := by
-        rw [← integral_neg]
-        exact integral_congr_ae (.of_forall fun x ↦
-          inner_diracOperator_eq_neg_hilbertSchmidtInner cov hskew σ τ x)
-    _ = ∫ x, ⟪cov.diracOperator c τ x, σ x⟫ ∂riemannianVolume I M := by
-        rw [← hcov.integral_inner_formalAdjoint hα hσ hσc]
-        simp only [hadj, inner_neg_left, integral_neg, neg_neg]
-    _ = ∫ x, ⟪σ x, cov.diracOperator c τ x⟫ ∂riemannianVolume I M :=
-        integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
-
-/-- **Integration by parts for the Dirac operator.** Under the same hypotheses on `∇` and `c`, for
-smooth sections `σ` and `τ` with `τ` compactly supported, `∫ ⟪D σ, τ⟫ dV = ∫ ⟪σ, D τ⟫ dV`. -/
-theorem integral_inner_diracOperator_left_eq_right (hcov : cov.IsMetricCompatible)
-    {σ τ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (hτ : CMDiff ∞ (T% τ))
-    (hτc : IsCompact (closure {x | τ x ≠ 0})) :
-    ∫ x, ⟪cov.diracOperator c σ x, τ x⟫ ∂riemannianVolume I M =
-      ∫ x, ⟪σ x, cov.diracOperator c τ x⟫ ∂riemannianVolume I M := by
-  rw [integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _),
-    ← hcov.integral_inner_diracOperator_left_eq_right_of_isCompact_left hc hskew hcomp hτ hσ hτc]
-  exact integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
 
 /-- **The Dirac operator is formally self-adjoint.** If `∇` is a metric connection compatible with a
 smooth Clifford multiplication `c` by skew-adjoint endomorphisms and with the Levi-Civita

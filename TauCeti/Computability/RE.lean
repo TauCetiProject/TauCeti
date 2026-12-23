@@ -31,8 +31,11 @@ computable pieces:
 * `Partrec.rePred_mem_graph`, `Partrec.rePred_mem_ran`, `Partrec.rePred_mem_image`,
   `Partrec.rePred_mem_preimage`, `Computable.rePred_mem_range`, `Computable.rePred_mem_image`:
   graphs, ranges, partial images, and partial preimages of c.e. sets are c.e.;
+* `Computable.partrec_res_iff`: the restriction of a computable function to a set is partial
+  computable exactly when the set is c.e.;
 * `Set.Finite.computablePred`, `Set.Infinite.of_not_computablePred`: membership in a finite set is
   computable, so every noncomputable set is infinite;
+* `Set.computablePred_mem_setOf_even`: the set of even numbers is computable;
 * `Nat.computablePred_mem_pairColumn`: membership in a fixed column `e.pairColumn` is computable.
 
 ## References
@@ -217,6 +220,17 @@ theorem rePred_mem_image {β : Type*} [Primcodable β] {f : α → β} {S : Set 
   (hf.partrec.rePred_mem_image hS).of_eq fun y => by
     simp [PFun.mem_image, Set.mem_image, PFun.coe_val, eq_comm]
 
+/-- The restriction `PFun.res f S` of a computable function to a set `S` is partial computable
+exactly when `S` is c.e.: its domain is `S`, and on `S` it can wait for `a ∈ S` to be confirmed
+before returning `f a`. -/
+theorem partrec_res_iff {β : Type*} [Primcodable β] {f : α → β} (hf : Computable f)
+    {S : Set α} : Partrec (PFun.res f S) ↔ REPred (· ∈ S) := by
+  refine ⟨fun h => h.dom_re.of_eq fun a => ?_, fun h => (Partrec.map h (hf.comp
+    Computable.fst).to₂).of_eq fun a => ?_⟩
+  · simp [Part.dom_iff_mem, PFun.mem_res]
+  · ext b
+    simp [PFun.mem_res, Part.mem_assert_iff]
+
 end Computable
 
 namespace Set
@@ -228,6 +242,11 @@ theorem Finite.computablePred {A : Set α} (hA : A.Finite) : ComputablePred (· 
 /-- Every set whose membership predicate is not computable is infinite. -/
 theorem Infinite.of_not_computablePred {A : Set α} (h : ¬ComputablePred (· ∈ A)) : A.Infinite :=
   fun hfin => h hfin.computablePred
+
+/-- The set of even numbers is computable. -/
+theorem computablePred_mem_setOf_even : ComputablePred (· ∈ {n : ℕ | Even n}) :=
+  (Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
+    (Primrec.const 0)).computablePred.of_eq fun _ => Nat.even_iff.symm
 
 end Set
 

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The Abel morphism into the Picard scheme
@@ -61,12 +62,6 @@ noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsSeparated f] [SmoothOfRelativeDimension 1 f]
 
-variable {f} in
-/-- The class of the line bundle `𝒪(Γₓ)` on `T ×_S X` of the graph of a `T`-point `x`. -/
-private def graphClass {T : Over S} (x : T ⟶ Over.mk f) : LineBundleClass (pullback T.hom f) :=
-  (LineBundleClass.mk (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
-    (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)⁻¹
-
 /-- **The Abel map on points**: the natural transformation from the functor of points of `X`
 over `S` to the relative Picard fppf sheaf sending a `T`-point `x` to the class of the line
 bundle `𝒪(Γₓ)` of its graph (`abelMapToPicFppf_app_apply`). It is the graph divisor followed by
@@ -93,14 +88,6 @@ theorem abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul {T : Over S}
         ((abelMap f).app (op T) (ULift.up ((graphDivisor f).app (op T) x))) :=
   (rfl)
 
-variable {f} in
-private lemma abelMapToPicFppf_app_graphClass {T : Over S} (x : T ⟶ Over.mk f) :
-    (abelMapToPicFppf f).app (op T) (ULift.up x) =
-      (relativePicardToFppfSheaf f).app (op T)
-        (relativePicardAddPresheafMk f (op T) (graphClass x)) := by
-  rw [abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul, abelMap_app_graphDivisor,
-    relativePicardToFppfSheafOfMul_app_mk, graphClass]
-
 -- The source and target of `(abelMapToPicFppf f).app (op T)` are spelled out in their
 -- simp-normal form, so that the left-hand side passes the `simpNF` linter.
 /-- The Abel map on points sends a `T`-point `x` to the class of `𝒪(Γₓ)`, the dual of the ideal
@@ -111,10 +98,11 @@ lemma abelMapToPicFppf_app_apply {T : Over S} (x : T ⟶ Over.mk f) :
       (Y := ToType ((relativePicardFppfSheaf f).obj.obj (op T)))
       ((abelMapToPicFppf f).app (op T)) (ULift.up x) =
       (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T)
-        (LineBundleClass.mk
-          (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
-            (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)⁻¹) :=
-  abelMapToPicFppf_app_graphClass x
+        (graphDivisorIdealClass f x)⁻¹) := by
+  -- Use functor application in the proof to match the graph and sheafification formulas.
+  change (abelMapToPicFppf f).app (op T) (ULift.up x) = _
+  rw [abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul, abelMap_app_graphDivisor,
+    relativePicardToFppfSheafOfMul_app_mk]
 
 variable [HasPicardScheme f]
 
@@ -123,14 +111,16 @@ relative dimension one and has a Picard scheme: the morphism of schemes over `S`
 the Abel map on points `x ↦ [𝒪(Γₓ)]` (`picardSchemeRepresentableBy_homEquiv_comp_abelMorphism`).
 No section of `f` is needed. -/
 def abelMorphism : Over.mk f ⟶ picardScheme f :=
-  (picardSchemeRepresentableBy f).homEquiv.symm ((abelMapToPicFppf f).app (op (Over.mk f)) ⟨𝟙 _⟩)
+  (Functor.RepresentableBy.uliftYoneda (Over.mk f)).homOfNatTrans
+    (picardSchemeRepresentableBy f) (abelMapToPicFppf f)
 
 /-- The Abel morphism corresponds to the class of the diagonal, the graph of the identity point
 of `X`. -/
 lemma picardSchemeRepresentableBy_homEquiv_abelMorphism :
     (picardSchemeRepresentableBy f).homEquiv (abelMorphism f) =
       (abelMapToPicFppf f).app (op (Over.mk f)) ⟨𝟙 _⟩ := by
-  rw [abelMorphism, Equiv.apply_symm_apply]
+  rw [abelMorphism, Functor.RepresentableBy.homEquiv_homOfNatTrans,
+    Functor.RepresentableBy.uliftYoneda_homEquiv_apply]
 
 /-- **The Abel morphism on `T`-points**: for every scheme `T` over `S` and every `T`-point `x` of
 `X`, the composite `x ≫ abelMorphism f` is the class of `𝒪(Γₓ)` in the relative Picard fppf
@@ -139,9 +129,8 @@ lemma picardSchemeRepresentableBy_homEquiv_comp_abelMorphism {T : Over S}
     (x : T ⟶ Over.mk f) :
     (picardSchemeRepresentableBy f).homEquiv (x ≫ abelMorphism f) =
       (abelMapToPicFppf f).app (op T) ⟨x⟩ := by
-  rw [Functor.RepresentableBy.homEquiv_comp, picardSchemeRepresentableBy_homEquiv_abelMorphism]
-  refine (ConcreteCategory.congr_hom ((abelMapToPicFppf f).naturality x.op) ⟨𝟙 _⟩).symm.trans ?_
-  simp
+  rw [abelMorphism, Functor.RepresentableBy.homEquiv_comp_homOfNatTrans,
+    Functor.RepresentableBy.uliftYoneda_homEquiv_apply]
 
 /-- The Abel morphism represents the Abel map on points: under the representing isomorphism of
 the Picard scheme, composition with `abelMorphism f` is `abelMapToPicFppf f`. -/

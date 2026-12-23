@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.MetricSpace.Polish
+public import TauCeti.Algebra.Group.Submonoid.Units
 
 /-!
 # Separation, neighbourhoods, σ-compactness, countability and connectedness in a group of units
@@ -17,6 +18,11 @@ The units `Mˣ` of a topological monoid `M` carry the topology induced by `u ↦
 file records consequences of that definition.
 
 * The units of a `T₁` monoid form a `T₁` space, without a continuity assumption on multiplication.
+* Inversion on `Mˣ` is continuous for any topology on `M`: its coordinates in `M × Mᵐᵒᵖ` are
+  `u ↦ u⁻¹` and `u ↦ u`. Mathlib obtains this only through `Units.instIsTopologicalGroup`, which
+  needs continuous multiplication on `M`.
+* `Units.continuous_conj_apply` gives continuity of conjugation of a fixed element by a
+  variable unit when multiplication is continuous.
 * The neighbourhood filter of a unit `u` is the meet of the pullbacks of the neighbourhood filters
   of `u` and of `u⁻¹` along the coercion and the inverse coercion.  Concretely, a set is a
   neighbourhood of `u` in `Mˣ` exactly when it contains every unit `v` with `v` in a prescribed
@@ -31,18 +37,23 @@ file records consequences of that definition.
 * Whenever `Units.val : Mˣ → M` is a topological embedding onto `{m : M | IsUnit m}`, the set of
   units is path-connected if and only if the topological group `Mˣ` is.
 * A homomorphism from a group with continuous inversion into `Mˣ` is continuous exactly when its
-  values in `M` are, since its inverses are its values at inverses.
+  values in `M` are, since its inverses are its values at inverses. With `Units.instContinuousInv`
+  this applies to homomorphisms out of `Mˣ` for any topological monoid `M`, for instance out of
+  `GL n R` for a commutative semiring `R` with an arbitrary topology.
 * The isomorphism `ContinuousMulEquiv.piUnits : (Π i, M i)ˣ ≃ₜ* Π i, (M i)ˣ` acts on values.
 
 ## Main results
 
 * `Units.instT1Space`: the `T₁` separation property for units.
+* `Units.instContinuousInv`: inversion on `Mˣ` is continuous.
 * `Units.nhds_eq_comap_inf`: the neighbourhood filter of a unit.
 * `Units.mem_nhds_iff`: the resulting membership criterion for neighbourhoods of a unit.
 * `Units.instSigmaCompactSpace`: the units of a σ-compact monoid are σ-compact.
 * `Units.instSecondCountableTopology`: the units of a second-countable monoid are second
   countable.
 * `Units.instPolishSpace`: the units of a Polish monoid with continuous multiplication are Polish.
+* `Submonoid.isClosed_units_centralizer`: the units of the centralizer of a set in a Hausdorff
+  monoid form a closed subgroup.
 * `IsPreconnected.preimage_units_val`: preconnected sets of nonzero elements pull back to
   preconnected sets of units.
 * `Topology.IsEmbedding.isPathConnected_isUnit_iff`: when `Units.val : Mˣ → M` is an embedding,
@@ -65,6 +76,13 @@ variable {M : Type*} [Monoid M] [TopologicalSpace M]
 @[to_additive /-- The additive units of a `T₁` additive monoid form a `T₁` space. -/]
 instance instT1Space [T1Space M] : T1Space Mˣ :=
   t1Space_of_injective_of_continuous val_injective continuous_val
+
+/-- **Inversion on the units is continuous**, for any topology on the monoid: the coordinates of
+`u ↦ u⁻¹` in `M × Mᵐᵒᵖ` are `u ↦ u⁻¹` and `u ↦ u`. -/
+@[to_additive /-- **Negation on the additive units is continuous**, for any topology on the
+additive monoid: the coordinates of `u ↦ -u` are `u ↦ -u` and `u ↦ u`. -/]
+instance instContinuousInv : ContinuousInv Mˣ where
+  continuous_inv := Units.continuous_iff.2 ⟨continuous_coe_inv, continuous_val⟩
 
 /-- **The neighbourhood filter of a unit** is the meet of the pullbacks of the neighbourhood
 filters of the unit and of its inverse along the two coercions to `M`. -/
@@ -116,6 +134,11 @@ instance instPolishSpace [ContinuousMul M] [PolishSpace M] : PolishSpace Mˣ :=
   ((Homeomorph.refl M).prodCongr MulOpposite.opHomeomorph.symm).isClosedEmbedding.comp
     isClosedEmbedding_embedProduct |>.polishSpace
 
+/-- Conjugation of a fixed element depends continuously on the unit. -/
+theorem continuous_conj_apply [ContinuousMul M] (y : M) :
+    Continuous fun a : Mˣ ↦ a.val * y * ↑(a⁻¹) :=
+  (continuous_val.mul continuous_const).mul continuous_coe_inv
+
 end Units
 
 /-- **Continuity into the units of a topological monoid**: a homomorphism from a group with
@@ -161,6 +184,21 @@ theorem IsEmbedding.isPathConnected_isUnit_iff {M : Type*} [Monoid M] [Topologic
   rw [← hrange, ← h.isInducing.isPathConnected_iff, pathConnectedSpace_iff_univ]
 
 end Topology
+
+namespace Submonoid
+
+/-- In a Hausdorff monoid with separately continuous multiplication, the units of the centralizer
+of a set `S`, that is the units commuting with every element of `S`, form a closed subgroup of the
+group of units. -/
+theorem isClosed_units_centralizer {M : Type*} [Monoid M] [TopologicalSpace M]
+    [SeparatelyContinuousMul M] [T2Space M] (S : Set M) :
+    IsClosed ((centralizer S).units : Set Mˣ) := by
+  convert (Set.isClosed_centralizer S).preimage Units.continuous_val using 1
+  ext g
+  rw [SetLike.mem_coe, mem_units_centralizer_iff, Set.mem_preimage, ← coe_centralizer,
+    SetLike.mem_coe]
+
+end Submonoid
 
 namespace ContinuousMulEquiv
 

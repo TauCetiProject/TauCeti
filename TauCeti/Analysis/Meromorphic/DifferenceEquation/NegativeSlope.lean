@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Basic
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.BackwardRecurrence
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 
@@ -194,18 +194,19 @@ theorem rescaleSubMonomial_injective (q : 𝕜ˣ) {d : ℕ} (hd : 0 < d) (C : Ma
   · rw [← Int.toNat_of_nonneg (le_of_not_gt hm)]
     exact hnat _
 
-variable [DecidableEq ι] [CompleteSpace 𝕜]
+variable [DecidableEq ι]
 
 private theorem vectorLaurentCoeff_rescaleSubMonomial_natAdd (q : 𝕜ˣ) (d : ℕ)
     (C : Matrix.GeneralLinearGroup ι 𝕜) (x : ι → K) (n : ℕ) :
     vectorLaurentCoeff (↑(n + d)) (rescaleSubMonomial q d (C : Matrix ι ι 𝕜) x) =
       (q : 𝕜) ^ (n + d) • vectorLaurentCoeff (↑(n + d)) x -
-        C.toLin.toLinearEquiv.toContinuousLinearEquiv (vectorLaurentCoeff n x) := by
+        C.toContinuousLinearEquiv (vectorLaurentCoeff n x) := by
   have hshift : ((n + d : ℕ) : ℤ) - d = (n : ℤ) := by omega
   rw [vectorLaurentCoeff_rescaleSubMonomial, hshift, zpow_natCast]
   simp
 
-private theorem exists_rescaleSubMonomial_taylor_tail (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+private theorem exists_rescaleSubMonomial_taylor_tail [CompleteSpace 𝕜]
+    (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) (y : ι → K) :
     ∃ x, (∀ m < 0, vectorLaurentCoeff m x = 0) ∧
       ∀ m : ℤ, d ≤ m →
@@ -213,7 +214,7 @@ private theorem exists_rescaleSubMonomial_taylor_tail (q : 𝕜ˣ) (hq : ‖(q :
           vectorLaurentCoeff m y := by
   obtain ⟨r, M, hr, hy⟩ := exists_weighted_vectorLaurentCoeff_bound y
   obtain ⟨c, A, ha, hc⟩ := exists_weighted_backwardRecurrence hq
-    (norm_pos_iff.mp hr) hd C.toLin.toLinearEquiv.toContinuousLinearEquiv
+    (norm_pos_iff.mp hr) hd C.toContinuousLinearEquiv
     (fun n ↦ vectorLaurentCoeff n y) hy
   obtain ⟨x, hx, hx'⟩ := exists_vector_of_weighted_laurentCoeff hr ha
   refine ⟨x, hx, fun m hm ↦ ?_⟩
@@ -230,11 +231,11 @@ private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : 𝕜ˣ) (hq : ‖(
   obtain ⟨r, M, hr, hb⟩ := exists_weighted_vectorLaurentCoeff_bound x
   have he (n : ℕ) :
       (q : 𝕜) ^ (n + d) • vectorLaurentCoeff (↑(n + d)) x -
-        C.toLin.toLinearEquiv.toContinuousLinearEquiv (vectorLaurentCoeff n x) = 0 := by
+        C.toContinuousLinearEquiv (vectorLaurentCoeff n x) = 0 := by
     rw [← vectorLaurentCoeff_rescaleSubMonomial_natAdd]
     exact hx (↑(n + d)) (.inr (by omega))
   have hz := eq_zero_of_weighted_backwardRecurrence hq
-    (norm_pos_iff.mp hr) hd C.toLin.toLinearEquiv.toContinuousLinearEquiv hb he
+    (norm_pos_iff.mp hr) hd C.toContinuousLinearEquiv hb he
   apply vectorLaurentCoeff_injective
   funext m
   have h : vectorLaurentCoeff m x = 0 := by
@@ -244,6 +245,21 @@ private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : 𝕜ˣ) (hq : ‖(
       rw [← hm']
       exact congrFun hz m.toNat
   exact h.trans (map_zero _).symm
+
+/-- For a contracting dilation, a positive degree bound `d` and an invertible constant matrix
+`C`, any vector germ `x` for which `rescaleSubMonomial q d C.val x` is a vector polynomial of
+degree less than `d` must be zero. -/
+theorem eq_zero_of_rescaleSubMonomial_mem_range (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : GL ι 𝕜) {x : ι → K}
+    (hx : rescaleSubMonomial q d C.val x ∈ LinearMap.range (polynomialDegreeLTToGerm d)) :
+    x = 0 := by
+  apply eq_zero_of_rescaleSubMonomial_coeff_zero q hq hd C x
+  intro m hm
+  funext i
+  simpa only [vectorLaurentCoeff_apply, Pi.zero_apply] using
+    (mem_range_polynomialDegreeLTToGerm_iff d _).mp hx m hm i
+
+variable [CompleteSpace 𝕜]
 
 /-- Each meromorphic vector germ is the sum of an image under the normalized negative-slope
 difference map and a polynomial of degree less than `d`. -/
@@ -279,12 +295,8 @@ private theorem rescaleSubMonomial_coprod_bijective (q : 𝕜ˣ) (hq : ‖(q : �
   rintro ⟨x, a⟩ h
   have e := LinearMap.mem_ker.mp h
   rw [LinearMap.coprod_apply] at e
-  have hx : x = 0 := eq_zero_of_rescaleSubMonomial_coeff_zero q hq hd C x fun m hm ↦ by
-    funext i
-    have hh := congrArg (vectorLaurentCoeff m) e
-    rw [map_add, map_zero] at hh
-    simpa only [Pi.add_apply, Pi.zero_apply, vectorLaurentCoeff_apply,
-      coeff_laurentSeries_polynomialDegreeLTToGerm_eq_zero a i hm, add_zero] using congrFun hh i
+  have hx : x = 0 := eq_zero_of_rescaleSubMonomial_mem_range q hq hd C
+    ⟨-a, by rw [map_neg]; exact (eq_neg_of_add_eq_zero_left e).symm⟩
   subst x
   have ea : polynomialDegreeLTToGerm d a = 0 := by simpa using e
   suffices a = 0 by simp [this]

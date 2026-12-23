@@ -7,14 +7,21 @@ module
 
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
+public import Mathlib.Data.Nat.PadicValNat
+public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Defs
+public import TauCeti.RingTheory.Valuation.Discrete.AddVal
+public import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 public import TauCeti.RingTheory.Valuation.Continuous.Basic
 public import TauCeti.RingTheory.Valuation.NormNormalization
 
-import Mathlib.RingTheory.Polynomial.Subring
-import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.FieldTheory.Minpoly.Lifts
+import TauCeti.RingTheory.Valuation.Discrete.RealPower
+import TauCeti.Topology.Algebra.Valued.Integer
+import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -62,6 +69,14 @@ support.
 * `TauCeti.coe_spectralValuation`: the spectral valuation is the spectral norm.
 * `TauCeti.spectralValuation_algebraMap`, `TauCeti.comap_spectralValuation`, and
   `TauCeti.hasExtension_spectralValuation`: it extends the norm of `K`.
+* `IsIntegral.of_spectralNorm_le_one` and
+  `TauCeti.isIntegralClosure_valuationSubring_spectralValuation`: integral elements are
+  precisely the closed unit ball.
+* `TauCeti.moduleFinite_valuationSubring_spectralValuation`: the integral closure in a finite
+  separable extension of a discretely normed field is a finite module.
+* `TauCeti.spectralNorm_eq_rpow_ord_div_ord` and
+  `TauCeti.ord_discreteNormalization_algebraMap_natCast_eq_padicValNat_mul`: spectral norms
+  and the normalized discrete order of elements and natural numbers.
 * `Valuation.isEquiv_spectralValuation_iff`: a valuation on `L` is equivalent to the spectral
   valuation exactly when it compares elements of `K` by their norms.
 * `TauCeti.isContinuous_spectralValuation`: on a finite extension it is continuous for every
@@ -85,6 +100,26 @@ open scoped NNReal
 
 namespace TauCeti
 
+section Integral
+
+variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [Field L] [Algebra K L]
+
+open scoped NormedField in
+/-- An algebraic element of spectral norm at most one is integral over the valuation subring
+of the base. -/
+theorem _root_.IsIntegral.of_spectralNorm_le_one {a : L} (haInt : IsIntegral K a)
+    (ha : spectralNorm K L a ≤ 1) :
+    IsIntegral (NormedField.valuation (K := K)).valuationSubring a := by
+  rw [spectralNorm] at ha
+  have hcoeff := (spectralValue_le_one_iff (minpoly.monic haInt)).mp ha
+  apply haInt.of_minpoly_mem_lifts
+  -- The norm valuation's subring and the integers of the norm-induced valued field
+  -- have the same underlying carrier.
+  exact (Polynomial.lifts_iff_coeff_lifts _).mpr fun n ↦
+    ⟨⟨_, Valued.integer.mem_iff_norm_le_one.mpr (hcoeff n)⟩, rfl⟩
+
+end Integral
+
 variable (K L : Type*) [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [Field L] [Algebra K L]
 
@@ -103,6 +138,14 @@ def spectralValuation : Valuation L ℝ≥0 :=
 
 variable {K L}
 
+/-- The norm valuation for the spectral normed field structure is the spectral valuation. -/
+theorem valuation_spectralNorm_normedField :
+    letI : NormedField L := spectralNorm.normedField K L
+    letI : IsUltrametricDist L :=
+      IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm isNonarchimedean_spectralNorm
+    NormedField.valuation (K := L) = spectralValuation K L :=
+  (rfl)
+
 /-- The spectral valuation is the spectral norm. -/
 @[simp]
 theorem coe_spectralValuation (x : L) : (spectralValuation K L x : ℝ) = spectralNorm K L x :=
@@ -120,26 +163,26 @@ theorem comap_spectralValuation :
     (spectralValuation K L).comap (algebraMap K L) = NormedField.valuation :=
   Valuation.ext fun c ↦ by simp [NormedField.valuation_apply]
 
+open scoped NormedField in
 /-- An element of spectral norm at most one has value at most one for every valuation that is at
-most one on the image of the closed unit ball of `K`: the coefficients of its minimal polynomial
-have norm at most one, so it is integral over the ring of integers of the valuation. -/
+most one on the image of the closed unit ball of `K`. -/
 private theorem le_one_of_spectralValuation_le_one {Γ₀ : Type*}
     [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation L Γ₀}
     (hw : ∀ c : K, ‖c‖ ≤ 1 → w (algebraMap K L c) ≤ 1) {a : L}
     (ha : spectralValuation K L a ≤ 1) : w a ≤ 1 := by
-  have hP : (minpoly K a).Monic := minpoly.monic (Algebra.IsIntegral.isIntegral a)
-  have hcoeff := (spectralValue_le_one_iff hP).mp (by
-    rwa [← NNReal.coe_le_coe, coe_spectralValuation, NNReal.coe_one] at ha)
-  -- the minimal polynomial of `a` has coefficients in the ring of integers of `w`
-  have hsub : (((minpoly K a).map (algebraMap K L)).coeffs : Set L) ⊆ w.integer := by
-    intro x hx
-    obtain ⟨n, -, rfl⟩ := Polynomial.mem_coeffs_iff.mp hx
-    rw [Polynomial.coeff_map]
-    exact hw _ (hcoeff n)
-  refine (Valuation.integer.integers w).mem_of_integral
-    ⟨_, (Polynomial.monic_toSubring _ _ hsub).mpr (hP.map _), ?_⟩
-  have := congrArg (Polynomial.eval a) (Polynomial.map_toSubring _ _ hsub)
-  rwa [Polynomial.eval_map, Polynomial.eval_map_algebraMap, minpoly.aeval] at this
+  have ha' : spectralNorm K L a ≤ 1 := by
+    rwa [← coe_spectralValuation, ← NNReal.coe_one, NNReal.coe_le_coe]
+  have hi := (Algebra.IsIntegral.isIntegral (R := K) a).of_spectralNorm_le_one ha'
+  have hc : (NormedField.valuation (K := K)).valuationSubring ≤
+      w.valuationSubring.comap (algebraMap K L) := by
+    intro c hc
+    rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff]
+    -- The norm valuation subring and `Valued.integer K` have the same carrier.
+    change c ∈ Valued.integer K at hc
+    exact hw c (Valued.integer.mem_iff_norm_le_one.mp hc)
+  rw [← Valuation.mem_valuationSubring_iff]
+  exact ((NormedField.valuation (K := K)).valuationSubring.isIntegral_iff_forall_comap_le.mp hi)
+    w.valuationSubring hc
 
 /-- **Uniqueness of the extension of the norm.** A valuation on an algebraic extension `L` of a
 complete ultrametric field `K` is equivalent to the spectral valuation exactly when it compares
@@ -206,6 +249,86 @@ instance isRankOneDiscrete_spectralValuation [FiniteDimensional K L]
     [(NormedField.valuation (K := K)).IsRankOneDiscrete] :
     (spectralValuation K L).IsRankOneDiscrete :=
   .of_finite (NormedField.valuation (K := K)) (spectralValuation K L)
+
+variable (K L)
+
+local notation "v" => (NormedField.valuation (K := K))
+local notation "w" => spectralValuation K L
+
+section IsAlgebraic
+
+variable [Algebra.IsAlgebraic K L]
+
+/-- The valuation subring of the spectral valuation consists of the elements integral
+over the valuation subring of the complete base. -/
+theorem isIntegralClosure_valuationSubring_spectralValuation :
+    IsIntegralClosure (w).valuationSubring (v).valuationSubring L := by
+  refine ⟨Subtype.val_injective, fun {x} ↦ ?_⟩
+  have hc : (w).valuationSubring.comap (algebraMap K L) = (v).valuationSubring := by
+    rw [← Valuation.valuationSubring_comap, comap_spectralValuation]
+  constructor
+  · intro hx
+    have hm : x ∈ (w).valuationSubring :=
+      ((v).valuationSubring.isIntegral_iff_forall_comap_le.mp hx) (w).valuationSubring hc.ge
+    exact ⟨⟨x, hm⟩, rfl⟩
+  · rintro ⟨a, rfl⟩
+    apply (Algebra.IsIntegral.isIntegral (R := K) (a : L)).of_spectralNorm_le_one
+    have ha := a.property
+    rw [Valuation.mem_valuationSubring_iff] at ha
+    rwa [← coe_spectralValuation, ← NNReal.coe_one, NNReal.coe_le_coe]
+
+end IsAlgebraic
+
+/-- In a finite separable extension of a complete discretely normed ultrametric field,
+the spectral valuation subring is finite over the base valuation subring. -/
+instance moduleFinite_valuationSubring_spectralValuation
+    [FiniteDimensional K L] [Algebra.IsSeparable K L]
+    [(NormedField.valuation (K := K)).IsRankOneDiscrete] :
+    Module.Finite (v).valuationSubring (w).valuationSubring := by
+  have := isIntegralClosure_valuationSubring_spectralValuation K L
+  exact IsIntegralClosure.finite (v).valuationSubring K L (w).valuationSubring
+
+section DiscreteOrder
+
+variable [Algebra.IsAlgebraic K L] [(spectralValuation K L).IsRankOneDiscrete]
+
+/-- A nonzero element of spectral norm less than one has positive discrete order. -/
+theorem ord_discreteNormalization_pos_of_spectralNorm_lt_one {b : L}
+    (hb : b ≠ 0) (hb1 : spectralNorm K L b < 1) :
+    0 < Valuation.ord (w).discreteNormalization b := by
+  have hbv : w b < 1 := by
+    rwa [← NNReal.coe_lt_coe, coe_spectralValuation, NNReal.coe_one]
+  exact ((w).ord_discreteNormalization_pos_iff ((w).ne_zero_iff.mpr hb)).mpr hbv
+
+/-- The spectral norm of a nonzero element can be recovered from its discrete order relative
+to any element of norm strictly between zero and one. -/
+theorem spectralNorm_eq_rpow_ord_div_ord {b x : L}
+    (hb : b ≠ 0) (hb1 : spectralNorm K L b < 1) (hx : x ≠ 0) :
+    spectralNorm K L x = spectralNorm K L b ^
+      ((Valuation.ord (w).discreteNormalization x : ℝ) /
+        (Valuation.ord (w).discreteNormalization b : ℝ)) := by
+  have hbv : w b < 1 := by
+    rwa [← NNReal.coe_lt_coe, coe_spectralValuation, NNReal.coe_one]
+  simpa only [coe_spectralValuation] using
+    (w).coe_eq_rpow_ord_div_ord ((w).ne_zero_iff.mpr hb) hbv ((w).ne_zero_iff.mpr hx)
+
+/-- The order of a nonzero natural number in the spectral valuation is the order of p
+times its p-adic divisibility exponent. -/
+theorem ord_discreteNormalization_algebraMap_natCast_eq_padicValNat_mul (p : ℕ) [Fact p.Prime]
+    (hpK : ‖(p : K)‖ < 1) {n : ℕ} (hn : n ≠ 0) :
+    Valuation.ord (w).discreteNormalization (algebraMap K L (n : K)) =
+      (padicValNat p n : ℤ) *
+        Valuation.ord (w).discreteNormalization (algebraMap K L (p : K)) := by
+  have he : w (algebraMap K L (n : K)) =
+      w (algebraMap K L ((p : K) ^ padicValNat p n)) := by
+    apply NNReal.eq
+    rw [coe_spectralValuation, coe_spectralValuation, spectralNorm_extends, spectralNorm_extends,
+      norm_pow, norm_natCast_eq_pow_multiplicity (Fact.out : p.Prime) hpK hn, Nat.padicValNat_def]
+  rw [map_pow] at he
+  have ho := (w).ord_discreteNormalization_eq_of_valuation_eq he
+  rwa [Valuation.ord_pow] at ho
+
+end DiscreteOrder
 
 end Extension
 

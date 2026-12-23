@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.CyclicCohomology.Bicomplex
 public import TauCeti.RingTheory.CyclicCohomology.Hochschild
-public import TauCeti.Algebra.Homology.Embedding.UpAdd
+public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.ModuleCat.Extend
 
 /-!
@@ -329,9 +329,9 @@ def cyclicTotalComplexPeriodicity :
     rintro i _ rfl
     match i with
     | 0 =>
-      exact (HomologicalComplex.isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
+      exact (HomologicalComplex.isZero_extend_embeddingUpAdd_X _ (by omega)).eq_of_src _ _
     | 1 =>
-      exact (HomologicalComplex.isZero_extend_X _ _ 1 fun _ ↦ by simp).eq_of_src _ _
+      exact (HomologicalComplex.isZero_extend_embeddingUpAdd_X _ (by omega)).eq_of_src _ _
     | m + 2 =>
       rw [Nat.add_right_comm m 2 1, HomologicalComplex.extend_d_eq _ _
         (ComplexShape.embeddingUpAdd_f 2 m) (ComplexShape.embeddingUpAdd_f 2 (m + 1))]
@@ -406,10 +406,8 @@ theorem cyclicTotalComplexPeriodicity_comp_cyclicTotalComplexToHochschild :
     cyclicTotalComplexPeriodicity R A M ≫ cyclicTotalComplexToHochschild R A M = 0 := by
   refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
   match i with
-  | 0 => exact (HomologicalComplex.isZero_extend_X _ (ComplexShape.embeddingUpAdd 2) 0
-      fun _ ↦ by simp).eq_of_src _ _
-  | 1 => exact (HomologicalComplex.isZero_extend_X _ (ComplexShape.embeddingUpAdd 2) 1
-      fun _ ↦ by simp).eq_of_src _ _
+  | 0 => exact (HomologicalComplex.isZero_extend_embeddingUpAdd_X _ (by omega)).eq_of_src _ _
+  | 1 => exact (HomologicalComplex.isZero_extend_embeddingUpAdd_X _ (by omega)).eq_of_src _ _
   | m + 2 =>
     refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
     apply (ModuleCat.mono_iff_injective (hochschildCochainComplexXIso R A M (m + 2)).hom).1

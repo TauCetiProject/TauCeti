@@ -9,7 +9,7 @@ public import Mathlib.Order.PiLex
 public import Mathlib.Topology.MetricSpace.PiNat
 
 /-!
-# Lexicographically least points of closed subsets of Baire space
+# The lexicographic order on sequence spaces
 
 Every nonempty closed subset `F` of the Baire space `ℕ → ℕ`, and more generally of a product
 `∀ n, E n` of well-ordered spaces, has a least element for the lexicographic order. Its
@@ -23,8 +23,18 @@ parametrised continuously by Baire space has a section selecting, over each poin
 projection, the image of the lexicographically least parameter. The coordinatewise
 characterisation `TauCeti.isLeast_image_toLex_iff` is the form in which that proof consumes it.
 
+The lexicographic order is also related to the topology of products of discrete spaces: its open
+rays are open, since whether `x < y` is decided by the coordinates up to the first one where they
+differ, and cylinders are order-convex. Together these let the lexicographic order on a subspace
+of Cantor space recover its topology, as in the proof of Sierpiński's characterization of the
+rationals.
+
 The file also records that distinct points of a sequence space eventually have distinct initial
-segments, uniformly over an injective finite family (`PiNat.eventually_injective_res`).
+segments, uniformly over an injective finite family (`PiNat.eventually_injective_res`), that an
+initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_reverse_range`),
+and that the cylinders around a point shrink to that point (`PiNat.iInter_cylinder`).
+For the metric `dist x y = (1/2)^n`, `n` the first coordinate at which `x` and `y` differ, it
+records that small open balls are cylinders (`PiNat.dist_lt_iff_mem_cylinder`).
 
 ## Main results
 
@@ -33,8 +43,17 @@ segments, uniformly over an injective finite family (`PiNat.eventually_injective
   `F` in the cylinder of its first `n` coordinates.
 * `IsClosed.exists_isLeast_image_toLex`: a nonempty closed subset of `∀ n, E n`, with each
   `E n` well-ordered, has a lexicographically least element.
+* `PiNat.isOpen_setOf_toLex_lt`, `PiNat.isOpen_setOf_lt_toLex`: in a product of discrete
+  spaces, the open rays of the lexicographic order are open.
+* `PiNat.mem_cylinder_of_toLex_lt_of_toLex_lt`: a point lexicographically between two points of a
+  cylinder lies in that cylinder.
 * `PiNat.eventually_injective_res`: the initial segments of an injective finite family of
   sequences are pairwise distinct from some length on.
+* `PiNat.dist_lt_iff_mem_cylinder`: the ball of radius `ε` around `x` for the metric of
+  `PiNat.metricSpace` is a cylinder of length `m + 1`, if `(1/2)^(m+1) < ε ≤ (1/2)^m`.
+* `PiNat.res_eq_map_reverse_range`: `PiNat.res f m` is the reversed range below `m` mapped by `f`.
+* `PiNat.iInter_cylinder`: the cylinders around a point of a sequence space intersect to that
+  point.
 
 ## References
 
@@ -124,6 +143,65 @@ end TauCeti
 
 namespace PiNat
 
+section Lex
+
+variable {E : ℕ → Type*}
+
+/-- A point lexicographically between two points of a cylinder lies in that cylinder. -/
+theorem mem_cylinder_of_toLex_lt_of_toLex_lt [∀ n, Preorder (E n)] {x y z : ∀ n, E n} {n : ℕ}
+    (hxy : toLex x < toLex y) (hyz : toLex y < toLex z) (hz : z ∈ cylinder x n) :
+    y ∈ cylinder x n := by
+  obtain ⟨i, hi, hxyi⟩ := hxy
+  obtain ⟨k, hk, hyzk⟩ := hyz
+  simp only [Pi.toLex_apply] at hi hxyi hk hyzk
+  rw [mem_cylinder_iff] at hz ⊢
+  -- The points `x` and `y` first differ at `i`; it suffices to show that `n ≤ i`.
+  suffices n ≤ i from fun j hj => (hi j (by omega)).symm
+  by_contra! hin
+  rcases lt_trichotomy i k with hik | rfl | hki
+  · exact lt_irrefl (x i) (by rwa [hk i hik, hz i hin] at hxyi)
+  · exact lt_irrefl (x i) (hxyi.trans (by rwa [hz i hin] at hyzk))
+  · exact lt_irrefl (x k) (by rwa [← hi k hki, hz k (hki.trans hin)] at hyzk)
+
+variable [∀ n, TopologicalSpace (E n)] [∀ n, DiscreteTopology (E n)] [∀ n, LT (E n)]
+
+/-- In a product of discrete spaces indexed by `ℕ`, the points lexicographically above a given
+point form an open set. -/
+theorem isOpen_setOf_toLex_lt (x : ∀ n, E n) : IsOpen {y : ∀ n, E n | toLex x < toLex y} := by
+  refine isOpen_iff_forall_mem_open.2 fun y ⟨i, hi, hxy⟩ => ⟨cylinder y (i + 1),
+    fun z hz => ⟨i, fun j hj => ?_, ?_⟩, isOpen_cylinder (E := E) y _, self_mem_cylinder y _⟩
+  · rw [mem_cylinder_iff] at hz
+    simpa [hz j (by omega)] using hi j hj
+  · rw [mem_cylinder_iff] at hz
+    simpa [hz i (by omega)] using hxy
+
+/-- In a product of discrete spaces indexed by `ℕ`, the points lexicographically below a given
+point form an open set. -/
+theorem isOpen_setOf_lt_toLex (x : ∀ n, E n) : IsOpen {y : ∀ n, E n | toLex y < toLex x} := by
+  refine isOpen_iff_forall_mem_open.2 fun y ⟨i, hi, hyx⟩ => ⟨cylinder y (i + 1),
+    fun z hz => ⟨i, fun j hj => ?_, ?_⟩, isOpen_cylinder (E := E) y _, self_mem_cylinder y _⟩
+  · rw [mem_cylinder_iff] at hz
+    simpa [hz j (by omega)] using hi j hj
+  · rw [mem_cylinder_iff] at hz
+    simpa [hz i (by omega)] using hyx
+
+end Lex
+
+section Dist
+
+attribute [local instance] PiNat.dist
+
+/-- For the metric `dist x y = (1/2)^n`, where `n` is the first coordinate at which `x` and `y`
+differ, the points at distance less than `ε` from `x` are those that agree with `x` on the first
+`m + 1` coordinates, if `(1/2)^(m+1) < ε ≤ (1/2)^m`. -/
+theorem dist_lt_iff_mem_cylinder {E : ℕ → Type*} {ε : ℝ} {m : ℕ} (h₁ : (1 / 2 : ℝ) ^ (m + 1) < ε)
+    (h₂ : ε ≤ (1 / 2 : ℝ) ^ m) {x y : ∀ n, E n} : dist y x < ε ↔ y ∈ cylinder x (m + 1) :=
+  ⟨fun h ↦ mem_cylinder_iff.2 fun _ hi ↦
+      apply_eq_of_dist_lt (h.trans_le h₂) (Nat.lt_succ_iff.1 hi),
+    fun h ↦ (mem_cylinder_iff_dist_le.1 h).trans_lt h₁⟩
+
+end Dist
+
 /-- Distinct branches of a tree eventually separate: for an injective finite family `a` of
 sequences, the initial segments `PiNat.res (a i) j` of length `j` are pairwise distinct for all
 large `j`. -/
@@ -138,5 +216,20 @@ theorem eventually_injective_res {ι β : Type*} [Finite ι] {a : ι → ℕ →
     exact absurd (PiNat.res_eq_res.1 hres hj) hq
   filter_upwards [eventually_all.2 this] with j hj i i' hii'
   exact hj (i, i') hii'
+
+/-- The initial segment `PiNat.res f m`, newest first, is the reversed range below `m` mapped by
+`f`. -/
+theorem res_eq_map_reverse_range {α : Type*} (f : ℕ → α) :
+    ∀ m, PiNat.res f m = (List.range m).reverse.map f
+  | 0 => rfl
+  | m + 1 => by
+    rw [PiNat.res_succ, res_eq_map_reverse_range f m, List.range_succ, List.reverse_append]
+    simp
+
+/-- The cylinders around a point of a sequence space shrink to that point. -/
+theorem iInter_cylinder {E : ℕ → Type*} (x : ∀ n, E n) : ⋂ n, cylinder x n = {x} := by
+  ext y
+  simp only [mem_iInter, mem_cylinder_iff, mem_singleton_iff]
+  exact ⟨fun h ↦ funext fun i ↦ h (i + 1) i i.lt_succ_self, fun h _ _ _ ↦ h ▸ rfl⟩
 
 end PiNat

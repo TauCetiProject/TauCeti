@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import TauCeti.Analysis.Normed.Group.NullFamily
 import TauCeti.RingTheory.PowerSeries.Convergence
 import TauCeti.RingTheory.PowerSeries.Restricted
 
@@ -82,22 +83,12 @@ private theorem norm_coeff_pow_smul_le (G : ℤ_[p]⟦X⟧) (c : ℕ → E) (n k
 private theorem tendsto_coeff_pow_smul {G : ℤ_[p]⟦X⟧} (hG : G.IsRestricted 1) {c : ℕ → E}
     (hc : Tendsto c cofinite (𝓝 0)) :
     Tendsto (fun kn : ℕ × ℕ ↦ coeff kn.2 (G ^ kn.1) • c kn.1) cofinite (𝓝 0) := by
-  rw [NormedAddGroup.tendsto_nhds_zero]
-  intro ε hε
-  have hbig : {k | ¬‖c k‖ < ε}.Finite :=
-    eventually_cofinite.mp (NormedAddGroup.tendsto_nhds_zero.mp hc ε hε)
-  -- For each of the finitely many `k` with `‖cₖ‖ ≥ ε`, only finitely many `n` give a large term.
-  have hfin : ∀ k, {n | ¬‖coeff n (G ^ k) • c k‖ < ε}.Finite := fun k ↦ by
-    have ht : Tendsto (fun n ↦ coeff n (G ^ k) • c k) cofinite (𝓝 0) := by
-      -- The coefficients of `Gᵏ` are its terms at `x = 1`.
-      have h1 := (tendsto_smul_pow_cofinite_iff_isRestricted (x := (1 : ℤ_[p]))).mpr
-        (by simpa using hG.pow k)
-      simpa only [one_pow, smul_eq_mul, mul_one, zero_smul] using h1.smul_const (c k)
-    exact eventually_cofinite.mp (NormedAddGroup.tendsto_nhds_zero.mp ht ε hε)
-  refine eventually_cofinite.mpr <| (hbig.biUnion fun k _ ↦
-    (hfin k).image (Prod.mk k)).subset fun kn hkn ↦ ?_
-  have hk : ¬‖c kn.1‖ < ε := fun hk ↦ hkn ((norm_coeff_pow_smul_le G c _ _).trans_lt hk)
-  exact Set.mem_biUnion hk ⟨kn.2, hkn, rfl⟩
+  refine TauCeti.tendsto_cofinite_zero_of_rows (tendsto_zero_iff_norm_tendsto_zero.mp hc)
+    (.of_forall fun k n ↦ norm_coeff_pow_smul_le G c n k) fun k ↦ ?_
+  -- The coefficients of `Gᵏ` are its terms at `x = 1`.
+  have h1 := (tendsto_smul_pow_cofinite_iff_isRestricted (x := (1 : ℤ_[p]))).mpr
+    (by simpa using hG.pow k)
+  simpa only [one_pow, smul_eq_mul, mul_one, zero_smul] using h1.smul_const (c k)
 
 variable [IsUltrametricDist E]
 

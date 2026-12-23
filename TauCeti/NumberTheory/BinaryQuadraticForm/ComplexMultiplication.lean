@@ -34,7 +34,9 @@ with algebraic elliptic-curve endomorphisms is asserted here):
    (`WeierstrassCurve.leftOrder_periodLattice_eq_complexOrder_iff_isRoot_hilbertClassPolynomial`).
 2. **Discriminant uniqueness**: a singular modulus uniquely determines the discriminant of its CM
    order (`eq_of_singularModulus_eq`), so Hilbert class polynomials of distinct discriminants are
-   coprime in `ℂ[X]` (`isCoprime_hilbertClassPolynomial_of_ne`).
+   coprime in `ℂ[X]` (`isCoprime_hilbertClassPolynomial_of_ne`). In particular, since
+   `τ_(-3) = ρ + 2` and `τ_(-4) = i`, `j(τ_D) = 0` exactly for `D = -3` and `j(τ_D) = 1728` exactly
+   for `D = -4` (`j_cmPoint_eq_zero_iff`, `j_cmPoint_eq_1728_iff`).
 3. **Canonical CM points `τ_D` and `f · τ_D`**: for `D < 0`, `cmPoint D` (`i √(-D) / 2` if
    `D ≡ 0 mod 4`, `(3 + i √(-D)) / 2` if `D ≢ 0 mod 4`, following D. H. Shin) and its positive
    multiples `cmPointOfIndex D hD0 f = f · τ_D` have real `j`-invariants (`im_j_cmPoint`,
@@ -73,6 +75,10 @@ with algebraic elliptic-curve endomorphisms is asserted here):
 * `TauCeti.BinaryQuadraticForm.eq_of_singularModulus_eq`,
   `TauCeti.BinaryQuadraticForm.isCoprime_hilbertClassPolynomial_of_ne`: discriminant uniqueness and
   coprimality of Hilbert class polynomials.
+* `TauCeti.BinaryQuadraticForm.j_cmPoint_eq_zero_iff`,
+  `TauCeti.BinaryQuadraticForm.j_cmPoint_eq_1728_iff`: `j(τ_D) = 0` only for `D = -3` and
+  `j(τ_D) = 1728` only for `D = -4`, with the values `j_cmPoint_neg_three` and
+  `j_cmPoint_neg_four`.
 * `TauCeti.BinaryQuadraticForm.cmPoint_quadratic`,
   `TauCeti.BinaryQuadraticForm.lattice_periodPair_cmPoint`,
   `TauCeti.BinaryQuadraticForm.j_cmPoint_neg_natCast`, `TauCeti.BinaryQuadraticForm.im_j_cmPoint`,
@@ -611,7 +617,7 @@ theorem toSubmodule_map_toSubalgebra_intAddMulOrder_eq_lattice_periodPair_cmPoin
         (((GlobalNumberFields.intAddMulOrder K f).toSubalgebra).map φ.toIntAlgHom) =
       (cmPointOfIndex (NumberField.discr K) hD0 f).periodPair.lattice := by
   rw [QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder hK hD0.le f φ,
-    lattice_periodPair_cmPointOfIndex hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)]
+    lattice_periodPair_cmPointOfIndex hD0 (NumberField.discr_emod_four_eq_zero_or_one K)]
 
 /-- An element `α` of an imaginary quadratic field `K` of discriminant `D` multiplies the period
 lattice `ℤ · (f τ_D) + ℤ` into itself, under either complex embedding `φ`, exactly when `α`
@@ -623,7 +629,7 @@ theorem mul_mem_lattice_periodPair_cmPointOfIndex_iff
       φ α * z ∈ (cmPointOfIndex (NumberField.discr K) hD0 f).periodPair.lattice) ↔
       α ∈ (GlobalNumberFields.intAddMulOrder K f).toSubalgebra := by
   rw [← Submodule.mem_leftOrder_iff, leftOrder_lattice_periodPair_cmPointOfIndex hD0
-      (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K),
+      (NumberField.discr_emod_four_eq_zero_or_one K),
     ← QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder hK hD0.le f φ,
     Subalgebra.mem_map]
   exact ⟨fun ⟨x, hx, h⟩ ↦ φ.injective h ▸ hx, fun h ↦ ⟨α, h, rfl⟩⟩
@@ -753,7 +759,7 @@ private theorem cmPointPreimage_mul_self (hK : Module.finrank ℚ K = 2)
       (-cmNormCoeff (NumberField.discr K)) • 1 +
         (-cmTraceCoeff (NumberField.discr K)) • (exists_map_eq_cmPoint hK hD0 φ).choose := by
   apply map_coe_injective φ
-  have hq := cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)
+  have hq := cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K)
   simp only [zsmul_eq_mul, mul_one]
   push_cast
   simp only [map_mul, map_add, map_neg, map_intCast, (exists_map_eq_cmPoint hK hD0 φ).choose_spec]
@@ -833,7 +839,7 @@ theorem map_coe_cmPointRingEquiv_symm_mul (hK : Module.finrank ℚ K = 2)
       (m * z.periodMulMatrix 0 0 + n * z.periodMulMatrix 1 0) *
           cmPoint (NumberField.discr K) hD0 +
         (m * z.periodMulMatrix 0 1 + n * z.periodMulMatrix 1 1) := by
-  have hq := cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)
+  have hq := cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K)
   simp only [map_coe_cmPointRingEquiv_symm, QuadraticAlgebra.periodMulMatrix_eq, Matrix.of_apply,
     Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val',
     Matrix.cons_val_fin_one]
@@ -853,6 +859,10 @@ theorem coe_cmPoint_neg_four : (cmPoint (-4) (by decide) : ℂ) = I := by
   rw [h4, Real.sqrt_sq (by norm_num)]
   push_cast; ring
 
+/-- At discriminant `-4`, the canonical CM point is the upper half-plane point `i`. -/
+theorem cmPoint_neg_four : cmPoint (-4) (by decide) = UpperHalfPlane.I :=
+  UpperHalfPlane.ext (coe_cmPoint_neg_four.trans UpperHalfPlane.coe_I.symm)
+
 /-- At discriminant `-3`, `cmPoint (-3)` is `(3 + i √3) / 2`. -/
 theorem coe_cmPoint_neg_three :
     (cmPoint (-3) (by decide) : ℂ) = (3 + (√(3 : ℝ) : ℂ) * I) / 2 := by
@@ -862,6 +872,43 @@ theorem coe_cmPoint_neg_three :
 theorem coe_cmPointOfIndex_neg_four (f : ℕ) [NeZero f] :
     (cmPointOfIndex (-4) (by decide) f : ℂ) = (f : ℂ) * I := by
   rw [coe_cmPointOfIndex, coe_cmPoint_neg_four]
+
+/-- **`j(τ_(-4)) = 1728`**, since `τ_(-4) = i`. -/
+@[simp]
+theorem j_cmPoint_neg_four : ModularForm.j (cmPoint (-4) (by decide)) = 1728 := by
+  rw [cmPoint_neg_four, ModularForm.j_I]
+
+/-- **`j(τ_(-3)) = 0`**, since `τ_(-3) = (3 + i √3) / 2 = ρ + 2` with `ρ = (-1 + i √3) / 2`. -/
+@[simp]
+theorem j_cmPoint_neg_three : ModularForm.j (cmPoint (-3) (by decide)) = 0 := by
+  have h : cmPoint (-3) (by decide) = ModularGroup.T ^ (2 : ℤ) • UpperHalfPlane.ρ := by
+    apply UpperHalfPlane.ext
+    rw [UpperHalfPlane.modular_T_zpow_smul, UpperHalfPlane.coe_vadd, coe_cmPoint_neg_three]
+    apply Complex.ext <;> simp [UpperHalfPlane.ρ]
+    norm_num
+  rw [h, ModularForm.j_smul_SL2Z, ModularForm.j_ρ]
+
+/-- **`j(τ_D)` vanishes only at `D = -3`.** For a negative discriminant `D ≡ 0, 1 mod 4`,
+`j(τ_D) = 0` exactly when `D = -3`: a singular modulus determines its discriminant. -/
+theorem j_cmPoint_eq_zero_iff {D : ℤ} (hD0 : D < 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+    ModularForm.j (cmPoint D hD0) = 0 ↔ D = -3 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; exact j_cmPoint_neg_three⟩
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, D = -n := ⟨D.natAbs, by omega⟩
+  have : NeZero n := ⟨by omega⟩
+  have h3 := j_cmPoint_neg_three.symm.trans (j_cmPoint_neg_natCast 3 (by decide))
+  have := eq_of_singularModulus_eq ((j_cmPoint_neg_natCast n hD).symm.trans (h.trans h3))
+  omega
+
+/-- **`j(τ_D) = 1728` only at `D = -4`.** For a negative discriminant `D ≡ 0, 1 mod 4`,
+`j(τ_D) = 1728` exactly when `D = -4`: a singular modulus determines its discriminant. -/
+theorem j_cmPoint_eq_1728_iff {D : ℤ} (hD0 : D < 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+    ModularForm.j (cmPoint D hD0) = 1728 ↔ D = -4 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; exact j_cmPoint_neg_four⟩
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, D = -n := ⟨D.natAbs, by omega⟩
+  have : NeZero n := ⟨by omega⟩
+  have h4 := j_cmPoint_neg_four.symm.trans (j_cmPoint_neg_natCast 4 (by decide))
+  have := eq_of_singularModulus_eq ((j_cmPoint_neg_natCast n hD).symm.trans (h.trans h4))
+  omega
 
 end Examples
 

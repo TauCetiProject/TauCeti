@@ -75,7 +75,7 @@ private theorem exists_smul_of_algEquiv
   have hmem := skewZigzagMk_vertexIdempotent_mul_mul_vertexIdempotent_mem_span k G c' (arrow G h)
     (φ (skewZigzagMk k G c (ofArrow (arrow G h))))
   rw [← hφ i, ← hφ j, ← map_mul, ← map_mul, ← map_mul, ← map_mul,
-    vertexIdempotent_mul_ofArrow, ofArrow_mul_vertexIdempotent] at hmem
+    vertexIdempotent_mul_ofArrow_self, ofArrow_mul_vertexIdempotent_self] at hmem
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hmem
   exact ⟨r, hr.symm⟩
 

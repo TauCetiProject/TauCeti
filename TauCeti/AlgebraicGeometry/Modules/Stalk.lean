@@ -9,7 +9,8 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import Mathlib.Topology.Sheaves.CommRingCat
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import Mathlib.Topology.Sheaves.LocallySurjective
+public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 
 /-!
 # Module structures on scheme-module stalks
@@ -24,8 +25,12 @@ For a point `x` of an open `U`, the stalk `M_x` is also a `Γ(X, U)`-module thro
 
 A morphism `φ : M ⟶ N` of `𝒪_X`-modules induces, at every point `x`, an `𝒪_{X,x}`-linear map of
 stalks `M_x → N_x` sending the germ of a section `m` to the germ of `φ m`
-(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ`). An epimorphism of `𝒪_X`-modules is surjective on
-every stalk (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`).
+(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ`); it agrees with the generic stalk map of
+presheaves of modules (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing`). An
+epimorphism of `𝒪_X`-modules is surjective on every stalk
+(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`). Forgetting the
+module structures, the stalk at `x` of the underlying abelian sheaf is the functor
+`AlgebraicGeometry.Scheme.Modules.stalkFunctor x`.
 
 A morphism of `𝒪_X`-modules which is surjective on sections over every open contained in `U` has
 a cokernel with zero stalks at the points of `U`
@@ -168,6 +173,23 @@ theorem Hom.subsingleton_stalk_cokernel_of_surjective_app {X : Scheme.{u}} {M N 
     rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← hm', ← hnat]
   rw [← (cokernel φ).presheaf.germ_res_apply (k ≫ j) x ⟨hxV, hx⟩, hzero, map_zero]
 
+/-- The stalk at `x` of the underlying sheaf of abelian groups, as a functor on `𝒪_X`-modules. -/
+abbrev stalkFunctor : X.Modules ⥤ AddCommGrpCat.{u} :=
+  TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X ⋙
+    TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
+      TopCat.Presheaf.stalkFunctor (X := X.toTopCat) AddCommGrpCat.{u} x
+
+/-- The value of `stalkFunctor x` at `M` is the stalk at `x` of the underlying abelian presheaf. -/
+lemma stalkFunctor_obj : (stalkFunctor x).obj M = M.presheaf.stalk x :=
+  rfl
+
+variable {M} in
+/-- The image of a morphism under `stalkFunctor x` is the stalk map of the underlying morphism of
+abelian presheaves. -/
+lemma stalkFunctor_map {N : X.Modules} (φ : M ⟶ N) :
+    (stalkFunctor x).map φ = (TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x).map φ.mapPresheaf :=
+  rfl
+
 section Hom
 
 variable {M} {N P : X.Modules}
@@ -192,6 +214,13 @@ of underlying presheaves. -/
 theorem Hom.coe_stalkₗ (φ : M ⟶ N) (x : X) :
     ⇑(φ.stalkₗ x) = (TopCat.Presheaf.stalkFunctor _ x).map φ.mapPresheaf :=
   (rfl)
+
+/-- The linear stalk map of a morphism of `𝒪_X`-modules is the stalk map of the underlying
+morphism of presheaves of modules, linear over the commutative-ring stalk. -/
+theorem Hom.stalkₗ_eq_stalkMapCommRing (φ : M ⟶ N) (x : X) :
+    φ.stalkₗ x = PresheafOfModules.stalkMapCommRing (S := X.presheaf) x φ.val :=
+  LinearMap.coe_injective <|
+    (Hom.coe_stalkₗ φ x).trans (PresheafOfModules.coe_stalkMapCommRing x φ.val).symm
 
 /-- The stalk map sends the germ of a section `m` to the germ of `φ m`. -/
 @[simp]
@@ -232,11 +261,10 @@ theorem Hom.stalkₗ_comp (φ : M ⟶ N) (ψ : N ⟶ P) (x : X) :
 /-- An epimorphism of `𝒪_X`-modules is surjective on every stalk. -/
 theorem Hom.stalkₗ_surjective_of_epi (φ : M ⟶ N) [Epi φ] (x : X) :
     Function.Surjective (φ.stalkₗ x) := by
-  have h := (TopCat.Sheaf.isLocallySurjective_iff_epi
-    ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map φ)).mpr inferInstance
-  rw [TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom] at h
-  rw [Hom.coe_stalkₗ]
-  exact (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).mp h x
+  rw [Hom.stalkₗ_eq_stalkMapCommRing]
+  -- By definition, `X.Modules` is the category of sheaves of modules over `X.ringCatSheaf`.
+  have : Epi (C := SheafOfModules X.ringCatSheaf) φ := ‹Epi φ›
+  exact SheafOfModules.stalkMapCommRing_surjective_of_epi φ x
 
 end Hom
 

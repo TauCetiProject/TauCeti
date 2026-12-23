@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
 import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 
 /-!
 # Bubbles of Floer solutions on the plane in a closed manifold
@@ -36,9 +35,8 @@ closed discs of an open domain
 (`exists_forall_closedBall_subset_forall_exists_rescale_of_concentration`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`), applied to the whole domain `ℝ × ℝ`: on every compact
 set of the domain the structures `J(z, ·)` are uniformly tame with respect to `e` (in the same
-namespace, `exists_pos_forall_mul_norm_mvfderiv_sq_le`) and the pushforwards through `e` of the
-Hamiltonian vector fields `X_{K_s}` and `X_{K_t}` are bounded (in the same namespace,
-`exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact`). The quantum `κ z₀` comes
+namespace, `exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le`) and the pushforwards through
+`e` of the Hamiltonian vector fields `X_{K_s}` and `X_{K_t}` are bounded. The quantum `κ z₀` comes
 from energy quantization for the frozen structure `J(z₀, ·)` on the compact manifold `M`. The
 Hausdorff property of `M`, which the rescaling theorem uses, follows from the injectivity of `e`.
 
@@ -116,20 +114,15 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂
     hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1) (fun _ _ _ ↦ hK.contMDiffAt) α
   -- On every compact set `D` of the domain the structures are uniformly tame and the pushforwards
   -- of the Hamiltonian vector fields are bounded.
+  have hcB {D : Set (ℝ × ℝ)} (hD : IsCompact D) :=
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
+      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
+      (fun _ _ _ ↦ hKs.contMDiffAt.of_le one_le_two)
+      (fun _ _ _ ↦ hKt.contMDiffAt.of_le one_le_two) he
   obtain ⟨r, κ, hrκ⟩ := hω.exists_forall_closedBall_subset_forall_exists_rescale_of_concentration
     (U := univ) isOpen_univ hJ (hX hKs) (hX hKt) (fun z _ ↦ hJt z) (fun z _ ↦ hJ₀ z)
-    (fun D hD _ ↦ (hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
-      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-      (fun z _ x _ ↦ hJt z x) he).imp
-      fun _ ⟨hc, hJc⟩ ↦ ⟨hc, fun z hz x ↦ hJc z hz x (mem_univ x)⟩)
-    (fun D hD _ ↦
-      have ⟨Bs, hBs⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-        he fun _ _ _ ↦ hKs.contMDiffAt.of_le one_le_two
-      have ⟨Bt, hBt⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-        he fun _ _ _ ↦ hKt.contMDiffAt.of_le one_le_two
-      ⟨max Bs Bt, fun z hz x ↦
-        ⟨(hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩)
-    he he_inj
+    (fun D hD _ ↦ (hcB hD).imp fun _ ⟨hc, _, hJc, _⟩ ↦ ⟨hc, hJc⟩)
+    (fun D hD _ ↦ have ⟨_, _, B, _, hB⟩ := hcB hD; ⟨B, hB⟩) he he_inj
   refine ⟨κ, fun z ↦ (hrκ z (mem_univ z)).2.2.1, fun z₀ u δ hδ hu hfl hconc ↦ ?_⟩
   obtain ⟨hr, -, -, hbub⟩ := hrκ z₀ (mem_univ z₀)
   -- Energy concentrating at `z₀` concentrates on the discs about `z₀` inside the disc of radius

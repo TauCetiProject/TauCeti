@@ -69,7 +69,7 @@ theorem eLpNorm_top_le_of_forall_mem_span_fourier {p : ℝ≥0∞} [Fact (1 ≤ 
   -- abbreviation for `ContinuousMap.toLp` applied to `fourier`, which closes the goal by `rfl`.
   have hspan : span ℂ (range (AddCircle.fourierLp (T := T) p)) =
       (span ℂ (range (AddCircle.fourier (T := T)))).map
-        (ContinuousMap.toLp (E := ℂ) (α := AddCircle T) p haarAddCircle ℂ).toLinearMap := by
+        (ContinuousMap.toLp (E := ℂ) (X := AddCircle T) p haarAddCircle ℂ).toLinearMap := by
     rw [map_span, ← range_comp]
     rfl
   rw [hspan] at hf

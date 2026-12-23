@@ -73,6 +73,14 @@ theorem QuasiCompact.of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y) (𝒰 : X.Ope
     have := H i
     exact (QuasiCompact.isCompact_preimage (f := 𝒰.f i ≫ f) V hV hVc).image (𝒰.f i).continuous
 
+/-- A quasi-compact open immersion remains quasi-compact over any larger open. -/
+instance Scheme.quasiCompact_homOfLE {X : Scheme} {U V : X.Opens} (h : U ≤ V)
+    [QuasiCompact U.ι] : QuasiCompact (X.homOfLE h) := by
+  have : QuasiCompact (X.homOfLE h ≫ V.ι) := by
+    rw [X.homOfLE_ι]
+    infer_instance
+  exact QuasiCompact.of_comp _ V.ι
+
 end AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom

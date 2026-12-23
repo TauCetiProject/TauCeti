@@ -600,7 +600,7 @@ inflated cocycle. -/
 private theorem cocyclesMap2_finiteLevelZ2_apply (c : TwoCocycle K L)
     (g h : AbsoluteGaloisGroup K) :
     (cocyclesMap2 _ _ _ _
-      (Subgroup.quotientMkContinuousMonoidHom
+      (QuotientTopGroup.mk
         (galoisOpenNormalSubgroup K L L.val).toSubgroup)
       (FixedPoints.addSubgroup
         (galoisOpenNormalSubgroup K L L.val).toSubgroup (UnitsCoeff K)).subtype
@@ -610,8 +610,8 @@ private theorem cocyclesMap2_finiteLevelZ2_apply (c : TwoCocycle K L)
         AbsoluteGaloisGroup K × AbsoluteGaloisGroup K → UnitsCoeff K) (g, h) =
       (c.inflateZ2 L : AbsoluteGaloisGroup K × AbsoluteGaloisGroup K → UnitsCoeff K)
         (g, h) := by
-  rw [cocyclesMap2_apply, AddSubgroup.subtype_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
-    Subgroup.quotientMkContinuousMonoidHom_apply, finiteLevelZ2_apply, ← galoisQuotientHom_apply,
+  rw [cocyclesMap2_apply, AddSubgroup.subtype_apply, QuotientTopGroup.mk_apply,
+    QuotientTopGroup.mk_apply, finiteLevelZ2_apply, ← galoisQuotientHom_apply,
     ← galoisQuotientHom_apply, galoisQuotientHom_mk, galoisQuotientHom_mk, coe_inflateZ2]
   simp only [inflate_toFun]
 
@@ -784,7 +784,7 @@ theorem exists_galoisCocycle_inflateZ2
   have hinfl := TwoCocycle.cocyclesMap2_finiteLevelZ2_apply L c.cocycle g h
   rw [TwoCocycle.finiteLevelZ2_ofFiniteLevelZ2] at hinfl
   rw [← hinfl, cocyclesMap2_apply]
-  simpa only [Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.coe_subtype]
+  simpa only [QuotientTopGroup.mk_apply, AddSubgroup.coe_subtype]
     using hy g h
 
 /-- **Every explicit degree-two class of the absolute Galois group is inflated from a finite

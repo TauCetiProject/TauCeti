@@ -17,7 +17,8 @@ import Mathlib.Topology.Instances.NNReal.Lemmas
 
 Unit-speed rays form a closed subset of a product of compact metric
 balls. This pointwise compactness supplies compactness of the unit link.
-The real-time extension truncates negative parameters at zero.
+The real-time extension truncates negative parameters at zero. The source ray range
+consists of points reached by these extensions at rescaled nonnegative radii.
 
 Reference: Kleiner--Lott, Theorem 41.2, Case 2, p. 2677, and Appendix G,
 p. 2852 (corrected 2013).
@@ -108,12 +109,18 @@ theorem dist_rayExtension_base (γ : basedMinimizingRays p) {t : ℝ} (ht : 0 �
   rw [dist_comm, rayExtension_def, dist_apply_of_mem_basedMinimizingRays γ.property,
     Real.coe_toNNReal t ht]
 
+/-- At radius `r` on a ray rescaled by `L`, the distance from the basepoint divided by `L`
+equals `r`. -/
+theorem dist_rayExtension_base_mul_div (γ : basedMinimizingRays p)
+    (r : ℝ≥0) {L : ℝ} (hL : 0 < L) :
+    dist p (rayExtension γ (r * L)) / L = r := by
+  rw [dist_rayExtension_base γ (mul_nonneg r.coe_nonneg hL.le), mul_div_cancel_right₀ _ hL.ne']
+
 /-- The normalized distance from the basepoint to a point on a rescaled ray is its radius. -/
 theorem dist_rayExtension_zero_mul_div (γ η : basedMinimizingRays p)
     (s : ℝ≥0) {L : ℝ} (hL : 0 < L) :
     dist (rayExtension γ ((0 : ℝ≥0) * L)) (rayExtension η (s * L)) / L = s := by
-  rw [NNReal.coe_zero, zero_mul, rayExtension_zero,
-    dist_rayExtension_base η (mul_nonneg s.coe_nonneg hL.le), mul_div_cancel_right₀ _ hL.ne']
+  rw [NNReal.coe_zero, zero_mul, rayExtension_zero, dist_rayExtension_base_mul_div η s hL]
 
 /-- The normalized distance from a point on a rescaled ray to the basepoint is its radius. -/
 theorem dist_rayExtension_mul_zero_div (γ η : basedMinimizingRays p)
@@ -121,5 +128,22 @@ theorem dist_rayExtension_mul_zero_div (γ η : basedMinimizingRays p)
     dist (rayExtension γ (r * L)) (rayExtension η ((0 : ℝ≥0) * L)) / L = r := by
   rw [dist_comm]
   exact dist_rayExtension_zero_mul_div η γ r hL
+
+/-- Source points reached at nonnegative radii on based rays at scale `L`. -/
+def asymptoticConeSourceRayRange (p : X) (L : ℝ) : Set X :=
+  range (fun a : ℝ≥0 × basedMinimizingRays p ↦ rayExtension a.2 (a.1 * L))
+
+/-- A source point lies in the ray range exactly when a radius and a based ray represent it. -/
+@[simp]
+theorem mem_asymptoticConeSourceRayRange_iff {p : X} {L : ℝ} {x : X} :
+    x ∈ asymptoticConeSourceRayRange p L ↔
+      ∃ a : ℝ≥0 × basedMinimizingRays p, rayExtension a.2 (a.1 * L) = x :=
+  Iff.rfl
+
+/-- Evaluating a based ray at a rescaled nonnegative radius gives a source ray point. -/
+theorem rayExtension_mem_asymptoticConeSourceRayRange {p : X} (γ : basedMinimizingRays p)
+    (L : ℝ) (s : ℝ≥0) :
+    rayExtension γ (s * L) ∈ asymptoticConeSourceRayRange p L :=
+  mem_asymptoticConeSourceRayRange_iff.mpr ⟨(s, γ), rfl⟩
 
 end TauCeti

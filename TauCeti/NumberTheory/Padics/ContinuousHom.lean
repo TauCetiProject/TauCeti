@@ -25,7 +25,7 @@ to the continuous additive characters of `ℤ_[p]` modulo `p ^ k`: the character
 
 The multiplicative encoding identifies the continuous `ZMod (p ^ k)`-dual with the
 coefficient ring as a module. This is the coefficient calculation for first continuous cohomology
-with trivial action, developed in `TauCeti.NumberTheory.Padics.Cohomology`.
+with trivial action, developed in `TauCeti.NumberTheory.Padics.Cohomology.Basic`.
 -/
 
 public section

@@ -29,7 +29,7 @@ multiples use `Continuous.smul_totalSpace`), and a function with
 closed support inside an open set multiplies a section continuous on that set into a globally
 continuous section (`ContinuousOn.smul_section_of_tsupport`). For global continuity of
 fibrewise sums and differences along a varying base map from another space, use
-`Continuous.add_totalSpace` and `Continuous.sub_totalSpace`.
+`Continuous.add_totalSpace`, `Continuous.sub_totalSpace` and `Continuous.sum_totalSpace`.
 The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
 A linear trivialization reconstructs a section from arbitrary model coordinates by
@@ -131,6 +131,28 @@ theorem Continuous.add_totalSpace
     (ht : Continuous (fun y ↦ TotalSpace.mk' F (b y) (t y))) :
     Continuous (fun y ↦ TotalSpace.mk' F (b y) (s y + t y)) :=
   continuous_iff_continuousAt.2 fun _ ↦ hs.continuousAt.add_totalSpace 𝕜 ht.continuousAt
+
+variable (𝕜) in
+include 𝕜 in
+/-- The fibrewise sum of a finite family of maps into a vector bundle over a common, possibly
+varying base map is continuous. -/
+theorem Continuous.sum_totalSpace {ι : Type*} (S : Finset ι) (s : ι → ∀ y, E (b y))
+    (hb : Continuous b)
+    (hs : ∀ i ∈ S, Continuous (fun y ↦ TotalSpace.mk' F (b y) (s i y))) :
+    Continuous (fun y ↦ TotalSpace.mk' F (b y) (∑ i ∈ S, s i y)) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+      have hzero : Continuous fun y ↦ TotalSpace.mk' F (b y) (0 : E (b y)) :=
+        (Trivialization.continuous_zeroSection 𝕜 (F := F) (E := E)).comp hb
+      simpa only [Finset.sum_empty] using hzero
+  | insert i S hi ih =>
+      have hterm : Continuous fun y ↦ TotalSpace.mk' F (b y) (s i y) :=
+        hs i (Finset.mem_insert_self i S)
+      have hrest : Continuous fun y ↦ TotalSpace.mk' F (b y) (∑ j ∈ S, s j y) :=
+        ih (fun j hj ↦ hs j (Finset.mem_insert_of_mem hj))
+      refine (hterm.add_totalSpace 𝕜 hrest).congr fun y ↦ ?_
+      rw [Finset.sum_insert hi]
 
 end MovingBase
 

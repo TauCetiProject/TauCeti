@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.GrpLimits
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -24,8 +28,10 @@ over category, lifted to group objects. This file identifies the points of the b
 points of `G` over the same test scheme viewed over the old base, through the pullback
 adjunction, and shows that this identification is multiplicative. On underlying morphisms, the
 identity, product and inverse of points of the base change project to those of `G`. Base change
-of group schemes preserves finite limits. Homomorphisms of group schemes over `S` that agree after
-base change to the members of an open cover of `S` are equal.
+of group schemes preserves finite limits, and affineness, flatness, local finite presentation,
+local finiteness of type and smoothness over the base, and base change of a homomorphism preserves
+being an open immersion. Homomorphisms of group schemes over `S` that agree after base change to
+the members of an open cover of `S` are equal.
 
 ## Main declarations
 
@@ -33,12 +39,23 @@ base change to the members of an open cover of `S` are equal.
   furnished by the pullback adjunction.
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_apply_left`: the identification is
   postcomposition with the first pullback projection.
+* `TauCeti.GroupScheme.baseChangePointMulEquivOfIso`: combining `baseChangePointMulEquiv` with an
+  over-category isomorphism `Z ≅ (Over.map s).obj T` to identify `T`-points of the base change
+  with `Z`-points of `G`, together with `baseChangePointMulEquivOfIso_apply_left`.
 * `TauCeti.GroupScheme.baseChangeSectionMulEquiv`: the identification on sections over
   the new base, expressed as points over the base-change morphism.
 * `TauCeti.GroupScheme.pullback_mapGrp_mul_left_fst` (and its `one`/`inv` analogues): the group
   law of a base change projects to the group law of the original group scheme.
 * `TauCeti.GroupScheme.pullbackMapGrp_preservesFiniteLimits`: base change of group schemes
   preserves finite limits.
+* `TauCeti.GroupScheme.isAffineHom_pullback_mapGrp_obj_X_hom`,
+  `TauCeti.GroupScheme.locallyOfFiniteType_pullback_mapGrp_obj_X_hom`: base change of group
+  schemes preserves affineness and local finiteness of type over the base. The instances
+  `flat_pullback_mapGrp_obj_X_hom`, `locallyOfFinitePresentation_pullback_mapGrp_obj_X_hom` and
+  `smooth_pullback_mapGrp_obj_X_hom` do the same for flatness, local finite presentation and
+  smoothness.
+* `TauCeti.GroupScheme.isOpenImmersion_pullback_mapGrp_map`: the base change of a homomorphism
+  of group schemes that is an open immersion is an open immersion.
 * `AlgebraicGeometry.Scheme.OpenCover.grp_hom_ext`: homomorphisms of group schemes are determined
   by their base changes to the members of an open cover of the base.
 
@@ -102,34 +119,46 @@ theorem baseChangePointMulEquiv_apply_left
     (baseChangePointMulEquiv s G T p).left = p.left ≫ Limits.pullback.fst G.X.hom s :=
   Over.mapPullbackAdj_homEquiv_symm_left s G.X T p
 
+/-- Combining `baseChangePointMulEquiv` with an isomorphism `e : Z ≅ (Over.map s).obj T` in
+`Over X` identifies `T`-points of the base change of `G` with `Z`-points of `G`. -/
+noncomputable def baseChangePointMulEquivOfIso (s : Y ⟶ X) (G : Grp (Over X))
+    {T : Over Y} {Z : Over X} (e : Z ≅ (Over.map s).obj T) :
+    (T ⟶ ((Over.pullback s).mapGrp.obj G).X) ≃* (Z ⟶ G.X) :=
+  (baseChangePointMulEquiv s G T).trans (((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv)
+
+/-- The isomorphism-adjusted point equivalence precomposes with `e.hom` and postcomposes with
+the first pullback projection. -/
+@[simp]
+theorem baseChangePointMulEquivOfIso_apply_left (s : Y ⟶ X) (G : Grp (Over X))
+    {T : Over Y} {Z : Over X} (e : Z ≅ (Over.map s).obj T)
+    (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
+    (baseChangePointMulEquivOfIso s G e p).left =
+      e.hom.left ≫ p.left ≫ Limits.pullback.fst G.X.hom s := by
+  let q := baseChangePointMulEquiv s G T p
+  have h : baseChangePointMulEquivOfIso s G e p = e.hom ≫ q := by
+    have happly : ((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv q =
+        ((yonedaGrpObj G.X).mapIso e.op).hom q := by
+      simp only [Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_apply]
+    refine (MulEquiv.trans_apply (baseChangePointMulEquiv s G T) _ p).trans
+      (happly.trans ?_)
+    rw [Functor.mapIso_hom]
+    -- The Yoneda group functor acts by precomposition.
+    rfl
+  rw [h, Over.comp_left, baseChangePointMulEquiv_apply_left]
+
 /-- Sections of the base change over its new base are the points of the original group scheme
 with values in the new base. -/
 noncomputable def baseChangeSectionMulEquiv (s : Y ⟶ X) (G : Grp (Over X)) :
     (𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) ≃* (Over.mk s ⟶ G.X) :=
-  let e : Over.mk s ≅ (Over.map s).obj (𝟙_ (Over Y)) :=
-    Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom])
-  (baseChangePointMulEquiv s G _).trans (((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv)
+  baseChangePointMulEquivOfIso s G
+    (Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom]))
 
 /-- The section equivalence projects the point along the first pullback projection. -/
 @[simp]
 theorem baseChangeSectionMulEquiv_apply_left (s : Y ⟶ X) (G : Grp (Over X))
     (P : 𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) :
     (baseChangeSectionMulEquiv s G P).left = P.left ≫ Limits.pullback.fst G.X.hom s := by
-  rw [← baseChangePointMulEquiv_apply_left s G (𝟙_ (Over Y)) P]
-  let e : Over.mk s ≅ (Over.map s).obj (𝟙_ (Over Y)) :=
-    Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom])
-  let p := baseChangePointMulEquiv s G (𝟙_ (Over Y)) P
-  have h : baseChangeSectionMulEquiv s G P = e.hom ≫ p := by
-    have happly : ((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv p =
-        ((yonedaGrpObj G.X).mapIso e.op).hom p := by
-      simp only [Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_apply]
-    refine (MulEquiv.trans_apply (baseChangePointMulEquiv s G _) _ P).trans
-      (happly.trans ?_)
-    rw [Functor.mapIso_hom]
-    -- The Yoneda group functor acts by precomposition.
-    rfl
-  rw [h, Over.comp_left]
-  simp [e, p]
+  simp [baseChangeSectionMulEquiv]
 
 /-- The identity point of a base change projects to the identity point of the original group
 scheme. -/
@@ -185,6 +214,41 @@ noncomputable instance pullbackMapGrp_preservesFiniteLimits (s : Y ⟶ X) :
       (Limits.PreservesLimitsOfShape J (Grp.forget (Over X) ⋙ Over.pullback s))⟩
   have : Limits.ReflectsFiniteLimits (Grp.forget (Over Y)) := ⟨fun _ _ _ ↦ inferInstance⟩
   Limits.preservesFiniteLimits_of_reflects_of_preserves _ (Grp.forget (Over Y))
+
+/-- The base change of a group scheme affine over `X` is affine over the new base `Y`. -/
+instance isAffineHom_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X))
+    [IsAffineHom G.X.hom] : IsAffineHom ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (IsAffineHom ((Over.pullback s).obj G.X).hom)
+
+/-- The base change of a group scheme locally of finite type over `X` is locally of finite type
+over the new base `Y`. -/
+instance locallyOfFiniteType_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X))
+    [LocallyOfFiniteType G.X.hom] : LocallyOfFiniteType ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of a homomorphism of group schemes whose underlying morphism is an open
+immersion is again an open immersion. -/
+instance isOpenImmersion_pullback_mapGrp_map (s : Y ⟶ X) {G K : Grp (Over X)} (i : K ⟶ G)
+    [IsOpenImmersion i.hom.hom.left] :
+    IsOpenImmersion ((Over.pullback s).mapGrp.map i).hom.hom.left :=
+  MorphismProperty.overPullbackMap (P := @IsOpenImmersion) s i.hom.hom inferInstance
+
+/-- The base change of a flat group scheme over `X` is flat over the new base `Y`. -/
+instance flat_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X)) [Flat G.X.hom] :
+    Flat ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (Flat (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of a group scheme locally of finite presentation over `X` is locally of finite
+presentation over the new base `Y`. -/
+instance locallyOfFinitePresentation_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X))
+    [LocallyOfFinitePresentation G.X.hom] :
+    LocallyOfFinitePresentation ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (LocallyOfFinitePresentation (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of a smooth group scheme over `X` is smooth over the new base `Y`. -/
+instance smooth_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X)) [Smooth G.X.hom] :
+    Smooth ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (Smooth (Limits.pullback.snd G.X.hom s))
 
 end TauCeti.GroupScheme
 

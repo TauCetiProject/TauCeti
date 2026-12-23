@@ -102,6 +102,28 @@ protected theorem _root_.Matrix.IsSkewSymmetrizer.matrixMutationWord {B : Matrix
   | nil => exact h
   | cons k _w ih => exact ih (h.matrixMutation k)
 
+/-- A word of mutations preserves skew-symmetrizability. -/
+protected theorem _root_.Matrix.IsSkewSymmetrizable.matrixMutationWord
+    {B : Matrix K K ℤ} (h : B.IsSkewSymmetrizable) (w : List K) :
+    (matrixMutationWord (Function.Embedding.refl K) B w).IsSkewSymmetrizable :=
+  ((Matrix.isSkewSymmetrizable_iff.mp h).choose_spec.matrixMutationWord w).isSkewSymmetrizable
+
+section ClassEquiv
+
+variable {K₁ K₂ : Type*} [DecidableEq K₁] [DecidableEq K₂]
+
+/-- Mutating the relabelled matrix `B.submatrix e e` along the relabelled word `w.map e.symm` is
+relabelling the mutation of `B` along `w`. -/
+theorem matrixMutationWord_refl_submatrix_equiv_map_symm (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ ℤ)
+    (w : List K₂) :
+    matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) (w.map e.symm) =
+      (matrixMutationWord (Function.Embedding.refl K₂) B w).submatrix e e := by
+  rw [matrixMutationWord_submatrix (row := Function.Embedding.refl K₂) (g := e) e.injective
+    (fun _ ↦ rfl) B (w.map e.symm)]
+  simp [List.map_map, Function.comp_def]
+
+end ClassEquiv
+
 section fromBlocks
 
 variable {I₁ I₂ K₁ K₂ : Type*} [DecidableEq I₁] [DecidableEq I₂]

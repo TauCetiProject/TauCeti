@@ -37,6 +37,10 @@ restriction, and conjugation transport properties.
   `AlgEquiv.restrictNormalHom`.
 * `IntermediateField.restrictNormalHom_val`: for the inclusion of an intermediate field this is
   `AlgEquiv.restrictNormalHom`.
+* `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
+  intermediate field exactly when its restriction does.
+* `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
+  `Gal(L/K) →* Gal(H/F)` is `AlgEquiv.restrictNormal` applied after restricting scalars to `F`.
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
   intermediate field intertwines restriction with the action on units.
 * `AlgHom.restrictNormalHom_comp`: precomposing the embedding with an automorphism conjugates
@@ -181,6 +185,16 @@ theorem IntermediateField.restrictNormalHom_val (L : IntermediateField F K) [Nor
   MonoidHom.ext fun σ ↦ L.val.restrictNormalHom_eq_iff.2 fun x ↦
     (AlgEquiv.restrictNormal_commutes σ L x).symm
 
+/-- An automorphism of `K` fixes an intermediate field `L'` of a normal intermediate field `L`
+exactly when its restriction to `L` does. -/
+theorem IntermediateField.fixingSubgroup_lift {L : IntermediateField F K} [Normal F L]
+    (L' : IntermediateField F L) :
+    (IntermediateField.lift L').fixingSubgroup =
+      L'.fixingSubgroup.comap (AlgEquiv.restrictNormalHom (K₁ := K) L) := by
+  -- `lift` maps along the inclusion; `map_fixingSubgroup` names it via the scalar tower.
+  have hval : L.val = IsScalarTower.toAlgHom F L K := (rfl)
+  rw [IntermediateField.lift, hval, IntermediateField.map_fixingSubgroup]
+
 /-- Including the units of a normal intermediate field `L` into `Kˣ` intertwines the action of
 `Gal(L/F)` on `Lˣ`, through restriction, with the action of `Gal(K/F)` on `Kˣ`. -/
 theorem IntermediateField.units_map_val_restrictNormalHom (L : IntermediateField F K)
@@ -296,6 +310,24 @@ theorem AlgEquiv.restrictNormalHom_apply_eq_restrictNormal (σ : M ≃ₐ[K] M) 
   rfl
 
 end RestrictNormalApply
+
+section RestrictRestrict
+
+variable {F K H L : Type*} [Field F] [Field K] [Field H] [Field L]
+  [Algebra F K] [Algebra F H] [Algebra F L] [Algebra K L] [Algebra H L]
+  [IsScalarTower F K L] [IsScalarTower F H L] [Normal F H]
+
+/-- **Restriction to `H` is restriction to a normal subextension.** For `σ ∈ Gal(L/K)`, the
+restriction `σ|_H ∈ Gal(H/F)` is the restriction to `H` of `σ` viewed in `Gal(L/F)`, so the
+`AlgEquiv.restrictNormal` API applies to it. -/
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal (σ : L ≃ₐ[K] L) :
+    IntermediateField.restrictRestrictAlgEquivMapHom F H K L σ =
+      (σ.restrictScalars F).restrictNormal H :=
+  AlgEquiv.ext fun x ↦ (algebraMap H L).injective <| by
+    simp [IntermediateField.restrictRestrictAlgEquivMapHom, AlgEquiv.restrictNormal_commutes,
+      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.smul_def]
+
+end RestrictRestrict
 
 /-! ### The fixing subgroup of an intermediate extension -/
 

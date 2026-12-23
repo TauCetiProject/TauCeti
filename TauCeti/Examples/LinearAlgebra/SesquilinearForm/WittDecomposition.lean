@@ -41,7 +41,7 @@ example :
       Matrix.cons_val_one, mul_one, Complex.add_re, Complex.zero_re] at h
     rw [Complex.conj_mul', Complex.conj_mul'] at h
     norm_cast at h
-    obtain ⟨h₀, h₁⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h
+    obtain ⟨h₀, h₁⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 h
     rw [sq_eq_zero_iff, norm_eq_zero] at h₀ h₁
     exact one_ne_zero (hx 1 (by ext i; fin_cases i <;> simp [h₀, h₁]))
   exact ⟨hani, (wittIndex_eq_zero_iff hσ).2 hani⟩

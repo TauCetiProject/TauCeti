@@ -62,8 +62,8 @@ noncomputable def toWeakSpaceMeasurableEquiv : X ≃ᵐ WeakSpace 𝕜 X where
   toEquiv := (toWeakSpace 𝕜 X).toEquiv
   measurable_toFun := (toWeakSpaceCLM 𝕜 X).continuous.measurable
   measurable_invFun := by
-    rw [measurable_iff_comap_le, BorelSpace.measurable_eq (α := X),
-      BorelSpace.measurable_eq (α := WeakSpace 𝕜 X),
+    rw [measurable_iff_comap_le, BorelSpace.measurable_eq (X := X),
+      BorelSpace.measurable_eq (X := WeakSpace 𝕜 X),
       ← comap_borel_toWeakSpace (𝕜 := 𝕜) (X := X), MeasurableSpace.comap_comp]
     simp only [← LinearEquiv.coe_toEquiv, Function.comp_def, Equiv.apply_symm_apply]
     exact measurable_id.comap_le

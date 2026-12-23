@@ -19,7 +19,7 @@ let `b` be measurable with `‖b‖ ≤ β` and let `c` be measurable with `0 �
 Harnack inequalities for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`
 (`TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value_lowerOrder`,
 `TauCeti.PDE.exists_ae_ae_value_le_mul_value_lowerOrder`) extend to the equation with a right-hand
-side `f + ∂ᵢFⁱ`, with a scalar datum `f ∈ Lʳ`, `r > 1` and `r > n/2`, and a vector datum
+side `f + ∂ᵢFⁱ`, with a scalar datum `f ∈ Lʳ`, `r ≥ 1` and `r > n/2`, and a vector datum
 `F ∈ L^q`, `q > 2` and `q > n`. The data enter through the quantity
 
 `k(R) = (R^(2 - n/r) ‖f‖_{Lʳ} + R^(1 - n/q) ‖F‖_{L^q})/λ`,
@@ -207,7 +207,7 @@ is small on the ball `B' = B(x₀, 8√n R)` where the datum is split off, `2β 
 `(⨍_{B(x₀, R)} u^s)^{1/s} ≤ C (u(x) + (R^(2 - n/r) ‖f‖_{Lʳ(B')} + R^(1 - n/q) ‖F‖_{L^q(B')}) / λ)`.
 -/
 private theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_two_mul_mul_le
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) {s : ℝ} (hs : 0 < s)
     (hsn : ((Fintype.card ι : ℝ) - 2) * s < Fintype.card ι) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -298,7 +298,7 @@ small on the ball `B' = B(x₀, 4R)` where the datum is split off, `2β · 4R �
 `γR² ≤ σλ`: for almost every `x, y ∈ B(x₀, R)`,
 `u(y) ≤ C (u(x) + (R^(2 - n/r) ‖f‖_{Lʳ(B')} + R^(1 - n/q) ‖F‖_{L^q(B')}) / λ)`. -/
 private theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_two_mul_mul_le [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -430,7 +430,7 @@ private lemma ball_mul_sqrt_card_two_mul_subset {x₀ z : EuclideanSpace ℝ ι}
   ball_subset_ball' (by linarith [mem_closedBall.1 hz])
 
 /-- **Moser's weak Harnack inequality with lower-order terms and a right-hand side.** Let `n ≥ 1`
-be the dimension, let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, let `s > 0` with
+be the dimension, let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, let `s > 0` with
 `(n - 2) s < n`, and let `σ` be real. There is `C > 0`, depending only on `λ`, `Λ`, `σ`, `n`, `r`,
 `q`, `s` and the normalization of the additive Haar measure `mu`, with the following property. Let
 `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be
@@ -445,7 +445,7 @@ and `u^s` is integrable on `B(x₀, R)`. For `f = 0` and `F = 0` it strengthens 
 of `TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value_lowerOrder`, which assumes
 `B(x₀, 8√n R) ⊆ Ω`, to balls with `B(x₀, 2R) ⊆ Ω`. -/
 theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_add_divergence
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) {s : ℝ} (hs : 0 < s)
     (hsn : ((Fintype.card ι : ℝ) - 2) * s < Fintype.card ι) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -501,7 +501,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_
   have h8 := one_le_mul_sqrt_card (ι := ι) (c := 8) (by norm_num)
   have hγ0 : 0 ≤ gamma :=
     (norm_nonneg _).trans (hc_bound x₀ (hball (mem_ball_self (by positivity))))
-  have hr' : (1 : ℝ) < r := by exact_mod_cast hr
+  have hr' : (1 : ℝ) ≤ r := by exact_mod_cast hr
   have he₁ : 0 ≤ 2 - (Fintype.card ι : ℝ) / r := by
     rw [sub_nonneg, div_le_iff₀ (by linarith)]
     linarith
@@ -526,7 +526,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_
   exact rpow_mul_add_rpow_mul_div_le hf hF (hsub w hw) (by positivity) (by linarith) he₁ he₂ h.pos
 
 /-- **Moser's weak Harnack inequality with a right-hand side.** Let `n ≥ 1` be the dimension, let
-`r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `s > 0` with `(n - 2) s < n`. There is
+`r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `s > 0` with `(n - 2) s < n`. There is
 `C > 0`, depending only on `λ`, `Λ`, `n`, `r`, `q`, `s` and the normalization of the additive
 Haar measure `mu`, with the following property. Let `a` be measurable and uniformly elliptic on
 `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak supersolution of
@@ -541,7 +541,7 @@ and `u^s` is integrable on `B(x₀, R)`. This is the case `b = 0`, `c = 0` of
 `f = 0` and `F = 0` it strengthens `TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value`,
 which assumes `B(x₀, 8√n R) ⊆ Ω`, to balls with `B(x₀, 2R) ⊆ Ω`. -/
 theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_of_memLp_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) {s : ℝ} (hs : 0 < s)
     (hsn : ((Fintype.card ι : ℝ) - 2) * s < Fintype.card ι) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -575,7 +575,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_of_memLp_add_diverge
       hf hF hu hu0 hball (by simp) (by simp)⟩
 
 /-- **Moser's Harnack inequality with lower-order terms and a right-hand side.** Let `n ≥ 1` be the
-dimension, let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `σ` be real. There is
+dimension, let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `σ` be real. There is
 `C > 0`, depending only on `λ`, `Λ`, `σ`, `n`, `r`, `q` and the normalization of the additive Haar
 measure `mu`, with the following property. Let `a` be measurable and uniformly elliptic on `Ω`
 with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `0 ≤ c ≤ γ` on `Ω`, and
@@ -590,7 +590,7 @@ for almost every `x, y ∈ B(x₀, R)`, that is,
 For `f = 0` and `F = 0` it is the case `c ≥ 0` of
 `TauCeti.PDE.exists_ae_ae_value_le_mul_value_lowerOrder`. -/
 theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -648,7 +648,7 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [
       ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hρ.le hρR 2) hγ0).trans hγ)
     have hkz := rpow_mul_add_rpow_mul_div_le (γ₁ := 2 - (Fintype.card ι : ℝ) / r)
       (γ₂ := 1 - (Fintype.card ι : ℝ) / q) hf hF hsub hρ.le hρR
-      (sub_nonneg.2 ((div_le_iff₀ (by exact_mod_cast zero_lt_one.trans hr)).2 (by linarith)))
+      (sub_nonneg.2 ((div_le_iff₀ (by exact_mod_cast zero_lt_one.trans_le hr)).2 (by linarith)))
       (sub_nonneg.2 ((div_le_one (by linarith)).2 hqn.le)) h.pos
     have hu0z := ae_restrict_of_ae_restrict_of_subset
       ((ball_subset_ball (le_mul_of_one_le_left hρ.le (by norm_num))).trans hsub) hu0
@@ -663,7 +663,7 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [
   exact (le_add_of_nonneg_right hk).trans hy
 
 /-- **Moser's Harnack inequality with a right-hand side.** Let `n ≥ 1` be the dimension, let
-`r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `C > 0`, depending only on `λ`,
+`r ≥ 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `C > 0`, depending only on `λ`,
 `Λ`, `n`, `r`, `q` and the normalization of the additive Haar measure `mu`, with the following
 property. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let
 `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is
@@ -678,7 +678,7 @@ is the case `b = 0`, `c = 0` of
 `TauCeti.PDE.exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence`; for `f = 0`
 and `F = 0` it is `TauCeti.PDE.exists_ae_ae_value_le_mul_value`. -/
 theorem exists_ae_ae_value_le_mul_value_add_of_memLp_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}

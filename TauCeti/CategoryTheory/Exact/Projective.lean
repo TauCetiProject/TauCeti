@@ -467,7 +467,7 @@ theorem of_equivalence {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroO
   let P := h.projectivePresentation (e.inverse.obj Y)
   have hp : E'.IsDeflation (e.functor.map P.p ≫ e.counit.app Y) :=
     E'.isDeflation_comp _ _ (hF.map_isDeflation (E.isDeflation_g P.conflation))
-      (E'.deflations.of_isIso _)
+      (E'.isDeflation_of_isIso _)
   obtain ⟨K, i, zero, hS⟩ := (ConflationClass.isDeflation_iff _ _).1 hp
   exact ⟨⟨K, _, i, _, zero, hS,
     (E.isProjective_map_equivalence_iff E' e hF hG P.P).2 P.isProjective⟩⟩

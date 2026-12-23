@@ -62,6 +62,11 @@ theorem locallyOfFinitePresentation_iff :
     (fun U : Y.affineOpens ↦ U.val) (iSup_affineOpens_eq_top Y)]
   exact forall_congr' fun _ ↦ locallyOfFinitePresentation_morphismRestrict_iff
 
+/-- A closed immersion that is locally of finite presentation, for instance one that is also an
+open immersion, has finitely generated kernel ideal on every affine open of the target. -/
+theorem fg_ideal_ker [LocallyOfFinitePresentation f] (U : Y.affineOpens) : (f.ker.ideal U).FG :=
+  locallyOfFinitePresentation_iff.mp ‹_› U
+
 /-- Finite presentation of a closed immersion can be checked on one affine open with finitely
 generated kernel ideal near each point of the target. -/
 theorem locallyOfFinitePresentation_iff_exists_fg :
@@ -102,6 +107,15 @@ instance locallyOfFinitePresentation_comap_subschemeι {Y : Scheme.{u}} (I : Y.I
     LocallyOfFinitePresentation (I.comap f).subschemeι := by
   rw [← I.comapIso_hom_fst f]
   infer_instance
+
+/-- Finite presentation of the closed inclusions of two ideal sheaves gives finite presentation of
+the closed inclusion of their product. -/
+instance locallyOfFinitePresentation_mul_subschemeι (I J : X.IdealSheafData)
+    [LocallyOfFinitePresentation I.subschemeι] [LocallyOfFinitePresentation J.subschemeι] :
+    LocallyOfFinitePresentation (I * J).subschemeι :=
+  (locallyOfFinitePresentation_subschemeι_iff _).mpr fun U ↦ by
+    rw [ideal_mul, Pi.mul_apply]
+    exact (I.fg_ideal U).mul (J.fg_ideal U)
 
 /-- Finite generation of section ideals on affine neighborhoods implies finite generation
 on every affine open. -/

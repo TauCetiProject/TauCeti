@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.Abel
 
@@ -32,11 +33,21 @@ products of the coefficients `(f i).coeff (l i)` (`Polynomial.coeff_prod`), as f
 A product of monomials over a list is the monomial of the summed degrees and the ordered product
 of the coefficients.
 
+The coefficient of `Xⁿ` in a sum `∑ e ∈ u, X ^ e` of pairwise distinct monomials is `1` if
+`n ∈ u` and `0` otherwise (`Polynomial.coeff_sum_X_pow`).
+
 This file also groups products of linear factors according to their constant terms, records
-that a sum `∑ j ∈ range N, C (c j) * X ^ (N - j)` has no constant term, bounds by `n` the degree
+that a sum `∑ j ∈ range N, C (c j) * X ^ (N - j)` has no constant term, reindexes
+`∑ i ∈ Icc 1 n, C (c i) * X ^ (n - i)` by the exponent (`Polynomial.sum_Icc_C_mul_X_pow_sub`),
+shows that `∑ j ∈ range n, C (d j) * X ^ j` has degree below `n`
+(`Polynomial.degree_sum_C_mul_X_pow_lt`), so that `Xⁿ` minus it is monic of degree `n`
+(`Polynomial.monic_X_pow_sub_sum`, `Polynomial.natDegree_X_pow_sub_sum`), bounds by `n` the degree
 of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R`
 (`Polynomial.natDegree_sum_fin_monomial_le`), and computes the degree
 of geometric sums of mixed powers of equal-degree monic polynomials.
+
+The product of a list of monic polynomials is monic, of degree the sum of the degrees
+(`Polynomial.monic_prod_map`, `Polynomial.natDegree_prod_map`).
 
 A finite product of powers `(X - a i) ^ m i` of linear factors is monic of degree `∑ i, m i`, and
 a power of a linear factor splits off a product of linear factors over a multiset in which its
@@ -44,7 +55,11 @@ root occurs often enough, and `∏_{a ∈ D} (X - a)` evaluates to `∏_{a ∈ D
 points of `D` by `-a` or multiplying them by `u` translates or scales this product
 (`Polynomial.multiset_prod_X_sub_C_map_sub`, `Polynomial.multiset_prod_X_sub_C_map_mul_comp`).
 Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the
-roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`).
+roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`). Over any commutative ring,
+every `a ∈ s` is a root of `∏_{a ∈ s} (X - a)`, and a ring homomorphism maps this product to the
+product over the images (`Polynomial.map_multiset_prod_X_sub_C`). Along a homomorphism `f` into a
+domain, every root has the image of some `a ∈ s`
+(`Polynomial.exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C`).
 
 It also records that the image of a finite product of polynomials under a ring homomorphism into a
 ring without zero divisors has degree the sum of the factors' degrees when each factor's image is
@@ -91,6 +106,28 @@ theorem natDegree_sum_fin_monomial_le {n : ℕ} (f : Fin (n + 1) → R) :
     (∑ i : Fin (n + 1), monomial i (f i)).natDegree ≤ n :=
   natDegree_sum_le_of_forall_le _ _ fun i _ =>
     (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
+
+/-- The polynomial `d₀ + d₁X + ⋯ + dₙ₋₁Xⁿ⁻¹` has degree less than `n`. -/
+theorem degree_sum_C_mul_X_pow_lt (d : ℕ → R) (n : ℕ) :
+    (∑ j ∈ range n, C (d j) * X ^ j).degree < (n : WithBot ℕ) := by
+  simp_rw [← Fin.sum_univ_eq_sum_range (fun j ↦ C (d j) * X ^ j), degree_sum_fin_lt]
+
+/-- Reindexing `c₁Xⁿ⁻¹ + c₂Xⁿ⁻² + ⋯ + cₙ` by the exponent. -/
+theorem sum_Icc_C_mul_X_pow_sub (c : ℕ → R) (n : ℕ) :
+    ∑ i ∈ Icc 1 n, C (c i) * X ^ (n - i) = ∑ j ∈ range n, C (c (n - j)) * X ^ j := by
+  refine sum_nbij' (n - ·) (n - ·) (fun i hi ↦ ?_) (fun j hj ↦ ?_) (fun i hi ↦ ?_)
+    (fun j hj ↦ ?_) fun i hi ↦ ?_ <;>
+    simp only [mem_Icc, mem_range] at *
+  · omega
+  · omega
+  · omega
+  · omega
+  · rw [Nat.sub_sub_self hi.2]
+
+/-- The coefficient of `X ^ n` in `∑ e ∈ u, X ^ e` is `1` if `n ∈ u` and `0` otherwise. -/
+theorem coeff_sum_X_pow (u : Finset ℕ) (n : ℕ) :
+    (∑ e ∈ u, (X : R[X]) ^ e).coeff n = if n ∈ u then 1 else 0 := by
+  simp only [finsetSum_coeff, coeff_X_pow, sum_ite_eq]
 
 end Semiring
 
@@ -139,6 +176,34 @@ theorem eval_multiset_prod_X_sub_C (D : Multiset R) (z : R) :
     (D.map fun a ↦ X - C a).prod.eval z = (D.map fun a ↦ z - a).prod := by
   simp [eval_multiset_prod, Multiset.map_map]
 
+/-- The image of a product of linear factors under a ring homomorphism is the product of the linear
+factors at the images. -/
+theorem map_multiset_prod_X_sub_C {S : Type*} [CommRing S] (f : R →+* S) (s : Multiset R) :
+    ((s.map fun a ↦ X - C a).prod).map f = ((s.map f).map fun a ↦ X - C a).prod := by
+  rw [Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
+  exact congrArg Multiset.prod (Multiset.map_congr rfl fun a _ ↦ by simp)
+
+/-- Every element of `s` is a root of `∏_{a ∈ s} (X - a)`, over any commutative ring. -/
+theorem isRoot_multiset_prod_X_sub_C_of_mem {s : Multiset R} {b : R} (hb : b ∈ s) :
+    ((s.map fun a ↦ X - C a).prod).IsRoot b :=
+  dvd_iff_isRoot.1 (Multiset.dvd_prod (Multiset.mem_map_of_mem _ hb))
+
+section Map
+
+variable {K : Type*} [CommRing K] [IsDomain K] (f : R →+* K)
+
+/-- **Images of roots.** If `f` maps into a domain, then a root of
+`∏_{a ∈ s} (X - a)` has the same image under `f` as some element of `s`. -/
+theorem exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C {s : Multiset R}
+    {b : R} (hb : ((s.map fun a ↦ X - C a).prod).IsRoot b) : ∃ a ∈ s, f b = f a := by
+  have h := congrArg f hb.eq_zero
+  rw [eval_multiset_prod_X_sub_C, map_zero, map_multiset_prod, Multiset.prod_eq_zero_iff,
+    Multiset.map_map] at h
+  obtain ⟨a, ha, h0⟩ := Multiset.mem_map.1 h
+  exact ⟨a, ha, sub_eq_zero.1 (by simpa using h0)⟩
+
+end Map
+
 /-- Moving the points of `s` by `-a` translates the product `∏_{b ∈ s} (X - b)`: the product over
 the moved points is the Taylor shift `P(X + a)` of the original product `P`. -/
 theorem multiset_prod_X_sub_C_map_sub (s : Multiset R) (a : R) :
@@ -161,6 +226,51 @@ theorem multiset_prod_X_sub_C_map_mul_comp (s : Multiset R) (u : R) :
     ring
 
 end ProdXSubCPow
+
+section XPowSubSum
+
+variable {R : Type*} [Ring R]
+
+/-- The polynomial `Xⁿ - d₀ - d₁X - ⋯ - dₙ₋₁Xⁿ⁻¹` is monic. -/
+theorem monic_X_pow_sub_sum (d : ℕ → R) (n : ℕ) :
+    (X ^ n - ∑ j ∈ range n, C (d j) * X ^ j).Monic :=
+  monic_X_pow_sub (degree_sum_C_mul_X_pow_lt d n)
+
+/-- The polynomial `Xⁿ - d₀ - d₁X - ⋯ - dₙ₋₁Xⁿ⁻¹` has degree `n`. -/
+theorem natDegree_X_pow_sub_sum [Nontrivial R] (d : ℕ → R) (n : ℕ) :
+    (X ^ n - ∑ j ∈ range n, C (d j) * X ^ j).natDegree = n := by
+  refine natDegree_eq_of_degree_eq_some ?_
+  rw [degree_sub_eq_left_of_degree_lt, degree_X_pow]
+  rw [degree_X_pow]
+  exact degree_sum_C_mul_X_pow_lt d n
+
+end XPowSubSum
+
+section MonicListProd
+
+variable {ι R : Type*} [Semiring R] {F : ι → R[X]} {d : ι → ℕ}
+
+/-- The product of the image of a list under `F` is monic when every `F b`, `b ∈ L`, is. -/
+theorem monic_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic) : (L.map F).prod.Monic := by
+  induction L with
+  | nil => simp
+  | cons b L ih =>
+    rw [List.map_cons, List.prod_cons]
+    exact (hF b (by simp)).mul (ih fun c hc ↦ hF c (by simp [hc]))
+
+/-- The product of the image of a list under `F` has degree the sum of the degrees `d b` when every
+`F b`, `b ∈ L`, is monic of degree `d b`. -/
+theorem natDegree_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic)
+    (hd : ∀ b ∈ L, (F b).natDegree = d b) : (L.map F).prod.natDegree = (L.map d).sum := by
+  induction L with
+  | nil => simp
+  | cons b L ih =>
+    have hL : ∀ c ∈ L, (F c).Monic := fun c hc ↦ hF c (by simp [hc])
+    rw [List.map_cons, List.prod_cons, List.map_cons, List.sum_cons,
+      (hF b (by simp)).natDegree_mul (monic_prod_map hL), hd b (by simp),
+      ih hL fun c hc ↦ hd c (by simp [hc])]
+
+end MonicListProd
 
 variable {ι R : Type*} [CommSemiring R]
 

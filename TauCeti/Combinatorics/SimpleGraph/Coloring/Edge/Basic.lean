@@ -18,6 +18,21 @@ edge-colourings.
 The `EdgeColoring`, `EdgeColorableWith`, `EdgeColorable`, and `chromaticIndex` interface is adapted
 from [Mathlib pull request #33313](https://github.com/leanprover-community/mathlib4/pull/33313) by
 Snir Broshi.
+
+It also records the colours present and missing at a vertex in an edge-colouring
+(`EdgeColoring.incidentColors`, `EdgeColoring.missingColors`): with more colours than the degree
+of `v`, some colour is missing at `v` (`EdgeColoring.missingColors_nonempty_of_degree_lt`), and at
+most one edge at `v` has a given colour
+(`EdgeColoring.subsingleton_neighborSet_colorClassSubgraph`). This part is
+adapted from the Vizing's-theorem stack of Mathlib pull requests
+[#43128](https://github.com/leanprover-community/mathlib4/pull/43128) and
+[#43130](https://github.com/leanprover-community/mathlib4/pull/43130) by Yiyang He and
+Daniel Raggi.
+
+An edge-colouring by `Option C` records a partial edge-colouring by `C`, with `none` marking the
+uncoloured edges: if it never uses `none` it gives an edge-colouring by `C`
+(`EdgeColoring.edgeColorableWith_of_forall_ne_none`), and a vertex with fewer neighbours than
+colours misses some colour of `C` (`EdgeColoring.exists_some_mem_missingColors`).
 -/
 
 public section
@@ -32,6 +47,15 @@ variable {V : Type u} {W : Type v} {G H : SimpleGraph V} {G' : SimpleGraph W}
 /-- A proper edge-colouring of a simple graph is a colouring of its line graph. -/
 abbrev EdgeColoring (G : SimpleGraph V) (C : Type w) : Type (max u w) :=
   G.lineGraph.Coloring C
+
+variable (G) in
+/-- The edges at a vertex `v` are pairwise adjacent in the line graph. -/
+theorem pairwise_lineGraph_adj_neighborSet (v : V) :
+    Pairwise fun w₁ w₂ : G.neighborSet v ↦
+      G.lineGraph.Adj ⟨s(v, w₁), w₁.property⟩ ⟨s(v, w₂), w₂.property⟩ := fun _ _ hne ↦
+  lineGraph_adj_iff_exists.2
+    ⟨fun h ↦ hne (Subtype.ext (Sym2.congr_right.1 (congrArg Subtype.val h))), v,
+      Sym2.mem_mk_left _ _, Sym2.mem_mk_left _ _⟩
 
 namespace EdgeColoring
 
@@ -60,11 +84,8 @@ theorem ne_of_mem (c : G.EdgeColoring C) {e f : G.edgeSet} (hef : e ≠ f) {x : 
 
 /-- In a proper edge-colouring, the edges at a vertex `v` receive pairwise distinct colours. -/
 theorem injective_neighborSet (c : G.EdgeColoring C) (v : V) :
-    Function.Injective fun w : G.neighborSet v ↦ c ⟨s(v, w), w.property⟩ := by
-  intro w₁ w₂ h
-  by_contra hne
-  exact c.ne_of_mem (fun heq ↦ hne (Subtype.ext (Sym2.congr_right.1 (congrArg Subtype.val heq))))
-    (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _) h
+    Function.Injective fun w : G.neighborSet v ↦ c ⟨s(v, w), w.property⟩ :=
+  c.injective_comp_of_pairwise_adj _ (G.pairwise_lineGraph_adj_neighborSet v)
 
 /-- The spanning subgraph of the edges of colour `i` in an edge-colouring `c`. -/
 def colorClassSubgraph (c : G.EdgeColoring C) (i : C) : G.Subgraph where
@@ -114,6 +135,90 @@ def ofLE (h : G ≤ H) (c : H.EdgeColoring C) : G.EdgeColoring C :=
 theorem ofLE_apply (h : G ≤ H) (c : H.EdgeColoring C) (e : G.edgeSet) :
     c.ofLE h e = c ⟨e, edgeSet_mono h e.property⟩ := by
   simp [ofLE, Copy.lineGraph, Copy.toLineGraphEmbedding]
+
+/-! ### Colours at a vertex -/
+
+/-- The colours of the edges at `v`. -/
+def incidentColors (c : G.EdgeColoring C) (v : V) : Set C :=
+  {a | ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a}
+
+/-- A colour occurs at `v` when some edge at `v` has it. -/
+theorem mem_incidentColors {c : G.EdgeColoring C} {v : V} {a : C} :
+    a ∈ incidentColors c v ↔ ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a :=
+  Iff.rfl
+
+/-- The colours missing at `v`: the colours of no edge at `v`. -/
+def missingColors (c : G.EdgeColoring C) (v : V) : Set C :=
+  (incidentColors c v)ᶜ
+
+/-- A colour is missing at `v` when no edge at `v` has it. -/
+theorem mem_missingColors {c : G.EdgeColoring C} {v : V} {a : C} :
+    a ∈ missingColors c v ↔ ∀ e : G.edgeSet, v ∈ (e : Sym2 V) → c e ≠ a := by
+  simp only [missingColors, incidentColors, Set.mem_compl_iff, Set.mem_ofPred_eq, not_exists,
+    not_and, ne_eq]
+
+/-- The colours at `v` are the colours of the edges `s(v, w)` for the neighbours `w` of `v`. -/
+theorem incidentColors_eq_range (c : G.EdgeColoring C) (v : V) :
+    incidentColors c v = Set.range fun w : G.neighborSet v ↦ c ⟨s(v, w), w.property⟩ := by
+  ext a
+  constructor
+  · rintro ⟨⟨e, he⟩, hv, rfl⟩
+    obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hv
+    exact ⟨⟨w, he⟩, rfl⟩
+  · rintro ⟨⟨w, hw⟩, rfl⟩
+    exact ⟨⟨s(v, w), hw⟩, Sym2.mem_mk_left v w, rfl⟩
+
+/-- Exactly `G.degree v` colours occur at `v`. -/
+theorem ncard_incidentColors_eq_degree (c : G.EdgeColoring C) (v : V)
+    [Fintype (G.neighborSet v)] : (incidentColors c v).ncard = G.degree v := by
+  rw [incidentColors_eq_range, Set.ncard_range_of_injective (c.injective_neighborSet v),
+    Nat.card_eq_fintype_card, card_neighborSet_eq_degree]
+
+/-- With more colours than the degree of `v`, some colour is missing at `v`. -/
+theorem missingColors_nonempty_of_degree_lt [Fintype C] (c : G.EdgeColoring C) (v : V)
+    [Fintype (G.neighborSet v)] (h : G.degree v < Fintype.card C) :
+    (missingColors c v).Nonempty := by
+  rw [missingColors, Set.nonempty_compl]
+  intro huniv
+  have heq := ncard_incidentColors_eq_degree c v
+  rw [huniv, Set.ncard_univ, Nat.card_eq_fintype_card] at heq
+  omega
+
+/-- At most one edge at `v` has a given colour: `v` has at most one neighbour in each colour
+class. -/
+theorem subsingleton_neighborSet_colorClassSubgraph (c : G.EdgeColoring C) (v : V) (a : C) :
+    ((c.colorClassSubgraph a).neighborSet v).Subsingleton :=
+  fun w₁ ⟨h₁, hc₁⟩ w₂ ⟨h₂, hc₂⟩ ↦ congrArg Subtype.val
+    (c.injective_neighborSet v (a₁ := ⟨w₁, h₁⟩) (a₂ := ⟨w₂, h₂⟩) (hc₁.trans hc₂.symm))
+
+/-- Equal ends give equal colours, whatever the proofs of adjacency. -/
+theorem apply_mk_congr (c : G.EdgeColoring C) {x z z' : V} (h : z = z')
+    (hz : G.Adj x z) (hz' : G.Adj x z') : c ⟨s(x, z), hz⟩ = c ⟨s(x, z'), hz'⟩ := by
+  subst h
+  rfl
+
+/-- Two edges at `x` of the same colour are equal. -/
+theorem eq_of_apply_mk_eq (c : G.EdgeColoring C) {x z z' : V} (hz : G.Adj x z)
+    (hz' : G.Adj x z') (h : c ⟨s(x, z), hz⟩ = c ⟨s(x, z'), hz'⟩) : z = z' :=
+  congrArg Subtype.val (c.injective_neighborSet x (a₁ := ⟨z, hz⟩) (a₂ := ⟨z', hz'⟩) h)
+
+/-! ### Missing colours on another colouring -/
+
+/-- A colour missing at `x` for `c` is missing at `x` for `c'` when every edge at `x` that `c'`
+gives this colour is matched by an edge at `x` that `c` gives this colour. -/
+theorem mem_missingColors_of_forall {c : G.EdgeColoring C} {c' : H.EdgeColoring C} {x : V}
+    {d : C} (h : ∀ e : H.edgeSet, x ∈ (e : Sym2 V) → c' e = d →
+      ∃ f : G.edgeSet, x ∈ (f : Sym2 V) ∧ c f = d)
+    (hd : d ∈ missingColors c x) : d ∈ missingColors c' x :=
+  mem_missingColors.2 fun e hx he ↦
+    let ⟨f, hf, hfd⟩ := h e hx he
+    mem_missingColors.1 hd f hf hfd
+
+/-- A colour missing at a vertex stays missing on a subgraph. -/
+theorem mem_missingColors_ofLE (hGH : G ≤ H) {c : H.EdgeColoring C} {x : V} {d : C}
+    (hd : d ∈ missingColors c x) : d ∈ missingColors (c.ofLE hGH) x :=
+  mem_missingColors_of_forall (c := c) (c' := c.ofLE hGH)
+    (fun e hx he ↦ ⟨_, hx, (ofLE_apply hGH c e).symm.trans he⟩) hd
 
 end EdgeColoring
 
@@ -181,6 +286,38 @@ theorem EdgeColorableWith.of_embedding (f : C ↪ D) (h : G.EdgeColorableWith C)
     G.EdgeColorableWith D :=
   ⟨G.lineGraph.recolorOfEmbedding f h.some⟩
 
+namespace EdgeColoring
+
+/-! ### Edge-colourings by `Option C`
+
+An edge-colouring by `Option C` is an edge-colouring by `C` in which some edges may be left
+uncoloured, marked by `none`. -/
+
+/-- An edge-colouring by `Option C` that never uses `none` gives an edge-colouring by `C`. -/
+theorem edgeColorableWith_of_forall_ne_none (c : G.EdgeColoring (Option C))
+    (h : ∀ e, c e ≠ none) : G.EdgeColorableWith C :=
+  ⟨mk (fun e ↦ (c e).get (Option.isSome_iff_ne_none.2 (h e))) fun _ _ _ hef he hf heq ↦
+    ne_of_mem c hef he hf (by simpa using congrArg some heq)⟩
+
+/-- A vertex with fewer neighbours than there are colours in `C` misses some colour of `C` in an
+edge-colouring by `Option C`. -/
+theorem exists_some_mem_missingColors [Finite C] (c : G.EdgeColoring (Option C)) {v : V}
+    (h : (G.neighborSet v).ncard < Nat.card C) : ∃ a, some a ∈ missingColors c v := by
+  by_contra hcon
+  push Not at hcon
+  have hsub : Set.range (some : C → Option C) ⊆ incidentColors c v := by
+    rintro _ ⟨a, rfl⟩
+    have ha := hcon a
+    rw [mem_missingColors] at ha
+    push Not at ha
+    exact mem_incidentColors.2 ha
+  have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
+  rw [Set.ncard_range_of_injective (Option.some_injective C), incidentColors_eq_range,
+    Set.ncard_range_of_injective (c.injective_neighborSet v), Nat.card_coe_set_eq] at hle
+  omega
+
+end EdgeColoring
+
 /-- Graph and colour isomorphisms induce an equivalence of edge-colourings. -/
 def edgeColoringCongr (f : G ≃g G') (g : C ≃ D) : G.EdgeColoring C ≃ G'.EdgeColoring D :=
   coloringCongr f.lineGraph g
@@ -226,5 +363,22 @@ colours. -/
 theorem chromaticIndex_le_iff_edgeColorable (G : SimpleGraph V) :
     G.chromaticIndex ≤ k ↔ G.EdgeColorable k :=
   chromaticNumber_le_iff_colorable
+
+/-- The chromatic index is at least the degree of every vertex. -/
+theorem degree_le_chromaticIndex (v : V) [Fintype (G.neighborSet v)] :
+    (G.degree v : ℕ∞) ≤ G.chromaticIndex :=
+  le_chromaticNumber_of_pairwise_adj (by rw [Nat.card_eq_fintype_card, card_neighborSet_eq_degree])
+    _ (G.pairwise_lineGraph_adj_neighborSet v)
+
+/-- The chromatic index is at least the maximum degree. This is the lower bound in Vizing's
+theorem. -/
+theorem maxDegree_le_chromaticIndex [Fintype V] [DecidableRel G.Adj] :
+    (G.maxDegree : ℕ∞) ≤ G.chromaticIndex := by
+  cases isEmpty_or_nonempty V with
+  | inl => simp [maxDegree_of_subsingleton]
+  | inr =>
+    obtain ⟨v, hv⟩ := G.exists_maximal_degree_vertex
+    rw [hv]
+    exact G.degree_le_chromaticIndex v
 
 end SimpleGraph

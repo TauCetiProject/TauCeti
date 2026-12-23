@@ -87,7 +87,7 @@ theorem koszulGrading_apply (p : ℤ) :
   · rw [Pi.neg_apply, AddMonoidHom.id_apply] at hi
     rw [← hi, neg_neg]
   · have h := le_coarsenGrading (ExteriorAlgebra.integerGrading R M) (-AddMonoidHom.id ℤ) (-p)
-    rwa [AddMonoidHom.neg_apply, AddMonoidHom.id_apply, neg_neg] at h
+    rwa [neg_apply, AddMonoidHom.id_apply, neg_neg] at h
 
 /-- In degree `-n`, `koszulGrading` is the `n`-th exterior power. -/
 @[simp]

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.LinearAlgebra.Prod
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Bijectivity and surjectivity of a coproduct of linear maps
@@ -23,6 +25,13 @@ The coproduct is onto when it can be solved slow first through a splitting `y = 
 of `M`: if `g` reaches every part `P y`, and `f` read modulo `P` reaches every part `y - P y`,
 then first `f` solves the second part and then `g` the remaining first part
 (`LinearMap.surjective_coprod_of_forall_exists_eq`).
+
+Coproducts also produce slices adapted to a surjection. If `D : E → V` is onto, `O ≤ ker D` and
+`dim E = dim V + dim O + k`, then a right inverse `R` of `D` and a linear isomorphism `j` from
+`K^k` onto a complement of `O` in `ker D` give an injective `L = R.coprod j : V × K^k → E` with
+`D (L (a, b)) = a` whose range is a complement of `O`
+(`LinearMap.exists_prod_isCompl_of_surjective`). This is the linear algebra of a slice through a
+point of a manifold that is transverse to an orbit inside a level set of a submersion.
 -/
 
 public section
@@ -88,5 +97,57 @@ theorem injective_fst_smulRight_sub_snd_smulRight_iff {R M : Type*} [Ring R] [Ad
   · refine (injective_iff_map_eq_zero _).2 fun p hp ↦ ?_
     have h := LinearIndependent.pair_iff.1 hab p.1 (-p.2) (by simpa [sub_eq_add_neg] using hp)
     exact Prod.ext h.1 (neg_eq_zero.1 h.2)
+
+section DivisionRing
+
+variable {K V E : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup E]
+  [Module K E] [FiniteDimensional K E]
+
+/-- **The linear algebra of a slice adapted to a surjection.** Let `D : E → V` be onto, and
+`O ≤ ker D` with `dim E = dim V + dim O + k`. Then some injective `L : V × K^k → E` has
+`D (L (a, b)) = a` and range a complement of `O`. -/
+theorem exists_prod_isCompl_of_surjective (D : E →ₗ[K] V) (hD : Function.Surjective D)
+    {O : Submodule K E} (hO : O ≤ ker D) {k : ℕ}
+    (hdim : Module.finrank K E = Module.finrank K V + Module.finrank K O + k) :
+    ∃ L : V × (Fin k → K) →ₗ[K] E, (∀ p, D (L p) = p.1) ∧ Function.Injective L ∧
+      IsCompl O (range L) := by
+  have : FiniteDimensional K V := Module.Finite.of_surjective D hD
+  obtain ⟨R, hR⟩ := D.exists_rightInverse_of_surjective (range_eq_top.2 hD)
+  have hDR (a : V) : D (R a) = a := LinearMap.congr_fun hR a
+  -- A complement `C` of `O` inside `ker D`, identified with `K^k` by dimension.
+  obtain ⟨C, hC⟩ := Submodule.exists_isCompl (O.comap (ker D).subtype)
+  have hK : Module.finrank K (ker D) = Module.finrank K O + k := by
+    have := D.finrank_range_add_finrank_ker
+    rw [range_eq_top.2 hD, finrank_top] at this
+    omega
+  have hCk : Module.finrank K C = k := by
+    have := Submodule.finrank_add_eq_of_isCompl hC
+    rw [(Submodule.comapSubtypeEquivOfLe hO).finrank_eq] at this
+    omega
+  let e : (Fin k → K) ≃ₗ[K] C := LinearEquiv.ofFinrankEq _ _ (by simpa using hCk.symm)
+  let j : (Fin k → K) →ₗ[K] E := (ker D).subtype ∘ₗ C.subtype ∘ₗ e.toLinearMap
+  have hDj (b : Fin k → K) : D (j b) = 0 := (e b : ker D).property
+  -- `D` recovers the first coordinate, and `j` is injective.
+  have hinj : Function.Injective (R.coprod j) := by
+    rw [← ker_eq_bot, ker_eq_bot']
+    rintro ⟨a, b⟩ hab
+    have ha : a = 0 := by simpa [hDR, hDj] using congrArg D hab
+    subst ha
+    have hb : e b = 0 := by simpa [j, Subtype.ext_iff] using hab
+    simp [e.map_eq_zero_iff.1 hb]
+  refine ⟨R.coprod j, fun p ↦ by simp [hDR, hDj], hinj, ?_⟩
+  refine (Submodule.isCompl_iff_disjoint _ _ ?_).2 ?_
+  · rw [finrank_range_of_inj hinj, Module.finrank_prod, Module.finrank_fin_fun, hdim]
+    omega
+  rw [Submodule.disjoint_def]
+  rintro v hvO ⟨⟨a, b⟩, rfl⟩
+  have ha : a = 0 := by simpa [hDR, hDj] using mem_ker.1 (hO hvO)
+  subst ha
+  have hbC : ((e b : ker D) : E) ∈ O := by simpa [j] using hvO
+  have : (e b : ker D) = 0 :=
+    Submodule.disjoint_def.1 hC.disjoint _ hbC (e b).property
+  simp [j, this]
+
+end DivisionRing
 
 end LinearMap

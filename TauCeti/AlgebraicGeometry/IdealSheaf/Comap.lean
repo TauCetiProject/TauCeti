@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 
 /-!
 # Inverse images of ideal sheaves
@@ -24,8 +25,9 @@ divisor sums with pullback.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_mul`: `(I * J).comap f = I.comap f * J.comap f`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isOpenImmersion`: inverse image along an
-  open immersion preserves meets.
+* `AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isOpenImmersion`,
+  `AlgebraicGeometry.Scheme.IdealSheafData.comap_iInf_of_isOpenImmersion`: inverse image along an
+  open immersion preserves finite meets.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_pow`: `(I ^ n).comap f = I.comap f ^ n`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.pow_le_map_pow`: if `J.comap f ≤ I`, then
   `J ^ n ≤ (I ^ n).map f`.
@@ -33,8 +35,13 @@ divisor sums with pullback.
   the product of the inverse images.
 * `AlgebraicGeometry.Scheme.IdealSheafData.compl_support_comap`: the complement of the support of
   `I.comap f` is the inverse image of the complement of the support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.coe_support_comap_inv`: the support of `I.comap e.inv`
+  along a scheme isomorphism `e : X ≅ Y` is the image of the support of `I` under `e.hom`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_eq_top_iff`: `I.comap f` is the unit ideal sheaf
   exactly when `f` maps into the complement of the support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.compl_support_mul_comap_le_preimage_right` bounds the
+  complement of the support of a product by the inverse image of the complement of one factor's
+  support.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_injective_of_isIso`,
   `AlgebraicGeometry.Scheme.IdealSheafData.comap_inj_of_isIso`: pulling back along an
   isomorphism of schemes is injective on ideal sheaves.
@@ -56,6 +63,15 @@ theorem comap_inf_of_isOpenImmersion (I J : Y.IdealSheafData) (f : X ⟶ Y)
     [IsOpenImmersion f] : (I ⊓ J).comap f = I.comap f ⊓ J.comap f := by
   ext U : 2
   simp only [ideal_comap_of_isOpenImmersion, ideal_inf, Pi.inf_apply, Ideal.comap_inf]
+
+/-- Pullback along an open immersion preserves finite indexed intersections of ideal sheaves. -/
+@[simp]
+theorem comap_iInf_of_isOpenImmersion {ι : Sort*} [Finite ι] (I : ι → Y.IdealSheafData)
+    (f : X ⟶ Y) [IsOpenImmersion f] : (⨅ i, I i).comap f = ⨅ i, (I i).comap f := by
+  have : Finite (PLift ι) := Finite.of_equiv ι Equiv.plift.symm
+  rw [← iInf_plift_down I, ← iInf_plift_down (fun i ↦ (I i).comap f)]
+  ext U : 2
+  simp only [ideal_comap_of_isOpenImmersion, ideal_iInf, iInf_apply, Ideal.comap_iInf]
 
 /-- Along an open immersion, the inverse image of a product of ideal sheaves is the product of the
 inverse images: on each affine open, both are pulled back along the same ring isomorphism. -/
@@ -158,6 +174,40 @@ theorem compl_support_comap (I : Y.IdealSheafData) (f : X ⟶ Y) :
   ext x
   simp [support_comap]
 
+/-- For a scheme isomorphism `e : X ≅ Y`, the support of `I.comap e.inv` is the image of the
+support of `I` under `e.hom`. -/
+theorem coe_support_comap_inv (I : X.IdealSheafData) (e : X ≅ Y) :
+    ((I.comap e.inv).support : Set Y) = e.hom.base '' (I.support : Set X) := by
+  rw [support_comap, TopologicalSpace.Closeds.coe_preimage]
+  exact ((Scheme.homeoOfIso e).toEquiv.image_eq_preimage_symm _).symm
+
+@[simp] theorem comap_inv_comap_hom (I : X.IdealSheafData) (σ : X ≅ Y) :
+    (I.comap σ.inv).comap σ.hom = I := by
+  rw [← comap_comp, σ.hom_inv_id, comap_id]
+
+section
+
+variable (σ : X ≅ Y) (I : X.IdealSheafData)
+
+/-- The isomorphism `σ.inv` restricts to an isomorphism between the complements of
+`V(I.comap σ.inv)` and `V(I)`. -/
+noncomputable def complSupportComapIso :
+    Scheme.Opens.toScheme (I.comap σ.inv).support.compl ≅ Scheme.Opens.toScheme I.support.compl :=
+    Y.isoOfEq (I.compl_support_comap σ.inv) ≪≫ σ.inv.preimageIso I.support.compl
+
+@[reassoc (attr := simp)] lemma complSupportComapIso_hom_comp_ι :
+    (complSupportComapIso σ I).hom ≫ Scheme.Opens.ι I.support.compl =
+      Scheme.Opens.ι (I.comap σ.inv).support.compl ≫ σ.inv := by
+  simp [complSupportComapIso]
+
+@[reassoc (attr := simp)] lemma complSupportComapIso_inv_comp_ι :
+    (complSupportComapIso σ I).inv ≫ Scheme.Opens.ι (I.comap σ.inv).support.compl =
+      Scheme.Opens.ι I.support.compl ≫ σ.hom := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, complSupportComapIso_hom_comp_ι, Category.assoc,
+    σ.inv_hom_id, Category.comp_id]
+
+end
+
 /-- The inverse image of an ideal sheaf `I` along `f` is the unit ideal sheaf exactly when `f`
 maps into the open complement of `V(I)`. -/
 theorem comap_eq_top_iff (I : Y.IdealSheafData) (f : X ⟶ Y) :
@@ -165,6 +215,20 @@ theorem comap_eq_top_iff (I : Y.IdealSheafData) (f : X ⟶ Y) :
   rw [← support_eq_bot_iff, ← compl_support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
     ← TopologicalSpace.Opens.coe_eq_univ]
   simp [TopologicalSpace.Closeds.compl]
+
+/-- Inverse image preserves inclusions between the open complements of supports. -/
+theorem compl_support_comap_mono {I J : Y.IdealSheafData}
+    (hle : I.support.compl ≤ J.support.compl) (f : X ⟶ Y) :
+    (I.comap f).support.compl ≤ (J.comap f).support.compl := by
+  rw [compl_support_comap, compl_support_comap]
+  exact f.preimage_mono hle
+
+/-- The nonvanishing locus of a product with a pullback maps into the nonvanishing locus
+of the second factor. -/
+theorem compl_support_mul_comap_le_preimage_right {X Y : Scheme} (σ₁ : X ⟶ Y)
+    (I₁ : X.IdealSheafData) (I₂ : Y.IdealSheafData) :
+    (I₁ * I₂.comap σ₁).support.compl ≤ σ₁ ⁻¹ᵁ I₂.support.compl := by
+  exact (compl_support_mul_le_right I₁ (I₂.comap σ₁)).trans_eq (compl_support_comap I₂ σ₁)
 
 /-- Pulling back along an isomorphism of schemes is injective on ideal sheaves. -/
 theorem comap_injective_of_isIso (f : X ⟶ Y) [IsIso f] :

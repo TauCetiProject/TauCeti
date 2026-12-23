@@ -18,8 +18,8 @@ Let a group `G` act distributively on an additive group `M`, and let `H` be a no
 * Mathlib's `Rep.quotientToInvariants` applied to `Rep.ofDistribMulAction ℤ G M`, whose carrier is
   the submodule of invariants of the restricted representation;
 * `Rep.ofDistribMulAction ℤ (G ⧸ H)` applied to the additive subgroup
-  `FixedPoints.addSubgroup H M`, with the quotient action of
-  `TauCeti.distribMulActionQuotientFixedPointsAddSubgroup`.
+  `FixedPoints.addSubgroup H M`, with Mathlib's distributive quotient action from
+  `Mathlib/GroupTheory/GroupAction/OfQuotient.lean`.
 
 The first is the coefficient module of Mathlib's group cohomology of `G ⧸ H`, for instance of
 inflation and of the finite-quotient system `TauCeti.finiteQuotientSystem`; the second is the one

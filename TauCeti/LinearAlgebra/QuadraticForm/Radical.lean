@@ -778,14 +778,10 @@ theorem nondegenerate_restrict_orthogonal (hQ : Q.Nondegenerate)
     (hW : (Q.restrict W).Nondegenerate) :
     (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W)).Nondegenerate := by
   have hB : Q.polarBilin.Nondegenerate := QuadraticMap.nondegenerate_polar_iff.mpr hQ
-  have hBsymm : Q.polarBilin.IsRefl := Q.isSymm_polarBilin.isRefl
-  have hcomp : IsCompl W (LinearMap.BilinForm.orthogonal Q.polarBilin W) :=
-    hW.isCompl_orthogonal
   apply QuadraticMap.nondegenerate_polar_iff.mp
   rw [QuadraticMap.polarBilin_restrict]
-  apply Q.polarBilin.nondegenerate_restrict_of_disjoint_orthogonal hBsymm
-  exact hcomp.symm.disjoint.mono_right
-    (LinearMap.BilinForm.orthogonal_orthogonal_of_isCompl Q.polarBilin hBsymm hB.2 W hcomp).le
+  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_sup_eq_top
+    Q.isSymm_polarBilin.isRefl hB.2 hW.isCompl_orthogonal.sup_eq_top
 
 end Orthogonal
 
@@ -1047,7 +1043,8 @@ theorem nonempty_linearEquiv_radical_of_equivalent_zero_prod (Q : QuadraticMap R
   obtain ⟨e⟩ := h
   have hrad :
       LinearMap.range (LinearMap.inl R T N) = Q.radical.map e.toLinearEquiv.toLinearMap := by
-    rw [← LinearMap.ker_snd, ← Submodule.comap_bot, Submodule.comap_snd, ← hQ', ← radical_zero_prod]
+    rw [LinearMap.range_inl, ← LinearMap.ker_snd, ← Submodule.comap_bot, Submodule.comap_snd, ← hQ',
+      ← radical_zero_prod]
     exact e.map_radical.symm
   exact ⟨((LinearEquiv.ofInjective _ LinearMap.inl_injective).trans
     (LinearEquiv.ofEq _ _ hrad)).trans (e.toLinearEquiv.submoduleMap Q.radical).symm⟩

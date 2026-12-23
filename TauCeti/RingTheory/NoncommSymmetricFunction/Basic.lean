@@ -21,12 +21,15 @@ so `NSym` is not commutative: `H₁ H₂ ≠ H₂ H₁`.
 The grading, with `H_n` in degree `n`, is in
 `TauCeti.RingTheory.NoncommSymmetricFunction.Grading`, and the cocommutative bialgebra structure,
 with `Δ(H_n) = ∑_{i + j = n} H_i ⊗ H_j`, is in
-`TauCeti.RingTheory.NoncommSymmetricFunction.Bialgebra`.
+`TauCeti.RingTheory.NoncommSymmetricFunction.Bialgebra`. Over a commutative ring, the elementary
+functions `E_n` are in `TauCeti.RingTheory.NoncommSymmetricFunction.Elementary`, the Hopf algebra
+structure in `TauCeti.RingTheory.NoncommSymmetricFunction.HopfAlgebra`, and the surjection
+`H_n ↦ h_n` onto the symmetric functions, which forgets the order of the factors, in
+`TauCeti.RingTheory.NoncommSymmetricFunction.SymmetricFunction`.
 
-As mathematical background, not formalized here: under the pairing of `NSym` with the
-quasisymmetric functions the basis `H_α` is dual to the monomial quasisymmetric functions `M_α`,
-and `H_n ↦ h_n` extends to a surjective homomorphism from `NSym` onto the symmetric functions,
-which forgets the order of the factors.
+The pairing of `NSym` with the quasisymmetric functions, for which the basis `H_α` is dual to the
+monomial quasisymmetric functions `M_α`, is in
+`TauCeti.RingTheory.NoncommSymmetricFunction.Pairing`.
 
 ## Main definitions
 
@@ -42,7 +45,14 @@ which forgets the order of the factors.
 
 ## Main results
 
+* `TauCeti.NoncommSymmetricFunction.lift_hsymm`: for `g` with `g 0 = 1`, the lift of
+  `r ↦ g (r + 1)` sends every `H_n` to `g n`.
+* `TauCeti.NoncommSymmetricFunction.adjoin_range_hsymm_succ`: `H₁, H₂, …` generate `NSym`.
+* `TauCeti.NoncommSymmetricFunction.prod_ofFn_hsymm`: the product `H_(a_0) ⋯ H_(a_(d-1))` over an
+  exponent vector `a` is `H_α`, for `α` the composition of the nonzero exponents.
 * `TauCeti.NoncommSymmetricFunction.basisHsymm_apply`: the basis vector at `α` is `H_α`.
+* `TauCeti.NoncommSymmetricFunction.linearMap_ext_prod_ofFn_hsymm`: these products determine the
+  linear maps out of `NSym`.
 * `TauCeti.NoncommSymmetricFunction.commute_hsymm_iff`: over a nontrivial semiring, `H_m` and
   `H_n` commute exactly when `m = 0`, `n = 0` or `m = n`.
 * `TauCeti.NoncommSymmetricFunction.not_commute_hsymm_one_hsymm_two`: over a nontrivial semiring,
@@ -114,6 +124,14 @@ def lift : (ℕ → A) ≃ (NoncommSymmetricFunction R →ₐ[R] A) :=
 theorem lift_hsymm_succ (f : ℕ → A) (r : ℕ) : lift f (hsymm R (r + 1)) = f r :=
   FreeAlgebra.lift_ι_apply f r
 
+/-- For a family `g` with `g 0 = 1`, the lift of `r ↦ g (r + 1)` sends every `H_n` to `g n`,
+including `H₀ = 1 ↦ g 0`. -/
+theorem lift_hsymm (g : ℕ → A) (h0 : g 0 = 1) (n : ℕ) :
+    lift (fun r => g (r + 1)) (hsymm R n) = g n := by
+  cases n with
+  | zero => rw [hsymm_zero, map_one, h0]
+  | succ r => exact lift_hsymm_succ _ r
+
 /-- The inverse of `TauCeti.NoncommSymmetricFunction.lift` recovers the images of the generators:
 its value at `r` is the image of `H_(r + 1)`. -/
 @[simp]
@@ -128,6 +146,11 @@ theorem algHom_ext {φ ψ : NoncommSymmetricFunction R →ₐ[R] A}
   FreeAlgebra.hom_ext (funext h)
 
 end Lift
+
+/-- **`NSym` is generated as an algebra by `H₁, H₂, …`.** -/
+theorem adjoin_range_hsymm_succ :
+    Algebra.adjoin R (Set.range fun r => hsymm R (r + 1)) = ⊤ :=
+  FreeAlgebra.adjoin_range_ι R ℕ
 
 /-! ### The basis `H_α` -/
 
@@ -158,6 +181,12 @@ theorem hsymmComposition_append {m n : ℕ} (α : Composition m) (β : Compositi
     hsymmComposition R (α.append β) = hsymmComposition R α * hsymmComposition R β := by
   simp [hsymmComposition_def]
 
+/-- **The product `H_(a_0) ⋯ H_(a_(d-1))` over an exponent vector `a`** on `Fin d` is `H_α`, for `α`
+the composition of the nonzero exponents of `a` in the order of the letters, since `H₀ = 1`. -/
+theorem prod_ofFn_hsymm {n d : ℕ} (a : Fin d →₀ ℕ) (ha : a.degree = n) :
+    (List.ofFn fun i => hsymm R (a i)).prod = hsymmComposition R (.ofFinsupp a ha) := by
+  rw [hsymmComposition_def, Composition.prod_map_blocks_ofFinsupp _ (hsymm_zero R)]
+
 /-- **The basis `H_α` of `NSym`**, indexed by the compositions of all sizes. -/
 noncomputable def basisHsymm : Module.Basis (Σ n, Composition n) R (NoncommSymmetricFunction R) :=
   (FreeAlgebra.basisFreeMonoid R ℕ).reindex
@@ -181,6 +210,23 @@ theorem basisHsymm_apply (α : Σ n, Composition n) : basisHsymm R α = hsymmCom
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (α.2.blocks_pos hb).ne'
   -- `hsymm R (r + 1)` is the generator `FreeAlgebra.ι R r` by definition
   rfl
+
+/-- **The coordinates of `H_α` in the basis `H_α`**: it is the basis vector of index `α`. -/
+@[simp]
+theorem basisHsymm_repr_hsymmComposition {n : ℕ} (α : Composition n) :
+    (basisHsymm R).repr (hsymmComposition R α) = Finsupp.single ⟨n, α⟩ 1 := by
+  rw [← basisHsymm_apply R ⟨n, α⟩, Module.Basis.repr_self]
+
+/-- **Linear maps out of `NSym` are determined by their values at the products
+`H_(a_0) ⋯ H_(a_(d-1))`** over the exponent vectors `a`, since these contain the basis `H_α`. -/
+theorem linearMap_ext_prod_ofFn_hsymm {M : Type*} [AddCommMonoid M] [Module R M]
+    {φ ψ : NoncommSymmetricFunction R →ₗ[R] M}
+    (h : ∀ (d : ℕ) (a : Fin d →₀ ℕ), φ (List.ofFn fun i => hsymm R (a i)).prod =
+      ψ (List.ofFn fun i => hsymm R (a i)).prod) : φ = ψ :=
+  (basisHsymm R).ext fun ⟨n, α⟩ => by
+    have hα := h _ (∑ i, Finsupp.single (id i) (α.blocksFun i))
+    rwa [prod_ofFn_hsymm R _ (α.degree_sum_single_blocksFun id),
+      α.ofFinsupp_sum_single strictMono_id, ← basisHsymm_apply R ⟨n, α⟩] at hα
 
 /-- **When two generators commute**: over a nontrivial semiring, `H_m` and `H_n` commute exactly
 when one of them is `H₀ = 1` or `m = n`. -/

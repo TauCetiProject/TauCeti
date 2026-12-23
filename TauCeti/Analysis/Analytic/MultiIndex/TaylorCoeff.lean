@@ -49,6 +49,9 @@ not.
   coefficients by such an expansion.
 * `AnalyticAt.mvTaylorCoeff_comp_update`: fixing a coordinate at any value retains exactly the
   coefficients with exponent zero in that coordinate, based at the updated center.
+* `AnalyticAt.mvTaylorCoeff_comp_mul_left` and `Equiv.mvTaylorCoeff_comp`: rescaling
+  the coordinates multiplies the coefficient of index `α` by `∏ i, s i ^ α i`, and reindexing the
+  coordinates along an equivalence reindexes the multi-indices.
 * `TauCeti.mvTaylorCoeff_prod_pow_smul`, `TauCeti.mvTaylorCoeff_prod_pow`,
   `TauCeti.mvTaylorCoeff_prod_sub_pow_smul`, `TauCeti.mvTaylorCoeff_prod_sub_pow`, and
   `TauCeti.mvTaylorCoeff_apply`: Taylor coefficients of monomials and coordinate projections.
@@ -428,6 +431,70 @@ theorem _root_.AnalyticAt.mvTaylorCoeff_comp_update [DecidableEq ι]
     rw [Finset.prod_update_of_mem (mem_univ i),
       Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (mem_univ i) (fun j ↦ y j ^ β j)]
     by_cases hβ : β i = 0 <;> simp [hβ]
+
+/-- **Rescaling the coordinates**: expanding `z ↦ f (s * z)` around `x` gives the Taylor
+coefficients of `f` around `s * x`, the coefficient of index `α` multiplied by `∏ i, s i ^ α i`.
+Analyticity is needed only at `s * x`; it cannot be dropped when some `s i` vanishes. -/
+theorem _root_.AnalyticAt.mvTaylorCoeff_comp_mul_left {f : (ι → 𝕜) → F} {s x : ι → 𝕜}
+    (hf : AnalyticAt 𝕜 f (s * x)) (α : ι → ℕ) :
+    TauCeti.mvTaylorCoeff (fun z ↦ f (s * z)) x α =
+      (∏ i, s i ^ α i) • TauCeti.mvTaylorCoeff f (s * x) α := by
+  obtain ⟨r, hr, hc, hsum⟩ := hf.exists_hasSum_mvTaylorCoeff
+  set ρ : ℝ≥0 := r / (‖s‖₊ + 1) with hρ_def
+  have hρ : 0 < ρ := div_pos hr (by positivity)
+  have hsρ : ‖s‖ * ρ < r := by
+    have hr' : (0 : ℝ) < r := hr
+    rw [hρ_def]
+    push_cast
+    rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+    nlinarith [norm_nonneg s]
+  refine mvTaylorCoeff_eq_of_hasSum (f := fun z ↦ f (s * z)) (x := x)
+    (c := fun β ↦ (∏ i, s i ^ β i) • mvTaylorCoeff f (s * x) β) hρ ?_ (fun y hy ↦ ?_) α
+  · refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun β ↦ ?_) hc
+    rw [norm_smul, norm_prod]
+    simp_rw [norm_pow]
+    calc (∏ i, ‖s i‖ ^ β i) * ‖mvTaylorCoeff f (s * x) β‖ * (ρ : ℝ) ^ (∑ i, β i)
+        ≤ (∏ i, ‖s‖ ^ β i) * ‖mvTaylorCoeff f (s * x) β‖ * (ρ : ℝ) ^ (∑ i, β i) := by
+          gcongr with i
+          exact norm_le_pi_norm s i
+      _ = ‖mvTaylorCoeff f (s * x) β‖ * (‖s‖ * ρ) ^ (∑ i, β i) := by
+          rw [Finset.prod_pow_eq_pow_sum, mul_pow]
+          ring
+      _ ≤ ‖mvTaylorCoeff f (s * x) β‖ * (r : ℝ) ^ (∑ i, β i) := by
+          gcongr
+  · have hsy : ‖s * y‖ < r :=
+      (norm_mul_le s y).trans_lt ((mul_le_mul_of_nonneg_left hy.le (norm_nonneg s)).trans_lt hsρ)
+    rw [mul_add]
+    refine (hsum _ hsy).congr_fun fun β ↦ ?_
+    simp [smul_smul, mul_pow, Finset.prod_mul_distrib, mul_comm]
+
+/-- **Reindexing the coordinates**: for an equivalence `e : ι ≃ κ`, expanding `y ↦ f (y ∘ e)`
+around `x` gives the Taylor coefficients of `f` around `x ∘ e`, with the multi-index reindexed
+along `e`, whether or not `f` is analytic at `x ∘ e`. -/
+@[simp]
+theorem _root_.Equiv.mvTaylorCoeff_comp {κ : Type*} [Fintype κ] (e : ι ≃ κ) (f : (ι → 𝕜) → F)
+    (x : κ → 𝕜) (α : κ → ℕ) :
+    TauCeti.mvTaylorCoeff (fun y : κ → 𝕜 ↦ f (y ∘ e)) x α =
+      TauCeti.mvTaylorCoeff f (x ∘ e) (α ∘ e) := by
+  by_cases hf : AnalyticAt 𝕜 f (x ∘ e)
+  · obtain ⟨r, hr, hc, hsum⟩ := hf.exists_hasSum_mvTaylorCoeff
+    let E : (κ → ℕ) ≃ (ι → ℕ) := (e.arrowCongr (Equiv.refl ℕ)).symm
+    have hE (β : κ → ℕ) : E β = β ∘ e := by
+      funext i
+      simp [E]
+    refine mvTaylorCoeff_eq_of_hasSum (f := fun y : κ → 𝕜 ↦ f (y ∘ e)) (x := x)
+      (c := fun β ↦ mvTaylorCoeff f (x ∘ e) (β ∘ e)) hr ((E.summable_iff.2 hc).congr fun β ↦ ?_)
+      (fun y hy ↦ ?_) α
+    · simp only [Function.comp_apply, hE, e.sum_comp β]
+    · have hy' : ‖y ∘ e‖ < r := (pi_norm_lt_iff hr).2 fun i ↦ (norm_le_pi_norm y (e i)).trans_lt hy
+      refine (E.hasSum_iff.2 (hsum _ hy')).congr_fun fun β ↦ ?_
+      simp only [Function.comp_apply, hE, e.prod_comp fun j ↦ y j ^ β j]
+  · let L : (ι → 𝕜) →L[𝕜] (κ → 𝕜) :=
+      ContinuousLinearMap.pi fun j ↦ ContinuousLinearMap.proj (e.symm j)
+    have hg : ¬ AnalyticAt 𝕜 (fun y : κ → 𝕜 ↦ f (y ∘ e)) x := fun hg ↦ hf <|
+      (hg.comp_of_eq (L.analyticAt _) (by funext j; simp [L])).congr
+        (Eventually.of_forall fun y ↦ by simp [L, Function.comp_def])
+    rw [mvTaylorCoeff_of_not_analyticAt hg, mvTaylorCoeff_of_not_analyticAt hf]
 
 /-- **Monomial with a vector coefficient**: at the origin, `z ↦ (∏ i, z i ^ τ i) • v` has Taylor
 coefficient `v` at `τ` and `0` at every other multi-index. -/

@@ -9,14 +9,17 @@ public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
 import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.MeasureTheory.PiSystem
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Truncation and the local topology
 
 This module characterizes convergence of locally finite plane trees by their finite truncations,
 proves that every truncation is locally constant and every truncation cylinder is clopen, and
-exhibits the range of the truncation cylinders as a countable topological basis. No topology
-instance is installed on finite plane trees.
+exhibits the range of the truncation cylinders as a countable topological basis. Consequently
+the truncation cylinders generate the σ-algebra, and finite measures on locally finite plane trees
+are determined by the masses of the truncation cylinders. No topology instance is installed
+on finite plane trees.
 
 ## Main statements
 
@@ -28,6 +31,10 @@ instance is installed on finite plane trees.
   including the discrete one.
 * `TauCeti.LocallyFiniteTree.isClopen_setOf_truncate_eq`: every truncation cylinder
   `{T | T.truncate h = t}` is clopen.
+* `TauCeti.LocallyFiniteTree.isLocallyConstant_generationSize`: the size of a fixed generation is
+  locally constant, hence measurable (`TauCeti.LocallyFiniteTree.measurable_generationSize`), and
+  the finite trees form a measurable set
+  (`TauCeti.LocallyFiniteTree.measurableSet_setOf_isFinite`).
 * `TauCeti.LocallyFiniteTree.isPiSystem_range_setOf_truncate_eq`: the full range of the
   truncation cylinders forms a π-system.
 * `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
@@ -35,6 +42,10 @@ instance is installed on finite plane trees.
 * `TauCeti.LocallyFiniteTree.countable_and_isTopologicalBasis_range_setOf_truncate_eq`: the range
   of the truncation cylinders `{T | T.truncate p.1 = p.2}` over `p : ℕ × PlaneTree Unit` is
   countable and forms a topological basis.
+* `TauCeti.LocallyFiniteTree.measurableSpace_eq_generateFrom_range_setOf_truncate_eq`: the
+  truncation cylinders generate the σ-algebra.
+* `MeasureTheory.Measure.ext_of_truncate`: two finite measures that agree on every truncation
+  cylinder are equal.
 
 ## References
 
@@ -87,6 +98,27 @@ theorem isLocallyConstant_truncate (h : ℕ) : IsLocallyConstant (truncate h) :=
 theorem isClopen_setOf_truncate_eq (h : ℕ) (t : PlaneTree Unit) :
     IsClopen {T : LocallyFiniteTree | T.truncate h = t} :=
   (isLocallyConstant_truncate h).isClopen_fiber t
+
+/-- The size of a fixed generation is locally constant for the local topology: it is that of the
+truncation at the same height. -/
+theorem isLocallyConstant_generationSize (n : ℕ) :
+    IsLocallyConstant fun T : LocallyFiniteTree ↦ T.generationSize n := by
+  have h : (fun T : LocallyFiniteTree ↦ T.generationSize n) =
+      (fun t : PlaneTree Unit ↦ t.generationSize n) ∘ truncate n :=
+    funext fun T ↦ by simp [generationSize_truncate]
+  rw [h]
+  exact (isLocallyConstant_truncate n).comp _
+
+/-- The size of a fixed generation is a measurable function of the tree. -/
+@[fun_prop]
+theorem measurable_generationSize (n : ℕ) :
+    Measurable fun T : LocallyFiniteTree ↦ T.generationSize n :=
+  (isLocallyConstant_generationSize n).continuous.measurable
+
+/-- The finite trees form a measurable set. -/
+theorem measurableSet_setOf_isFinite : MeasurableSet {T : LocallyFiniteTree | T.IsFinite} := by
+  simp only [isFinite_iff_exists_generationSize_eq_zero, Set.ofPred_exists]
+  exact .iUnion fun n ↦ measurable_generationSize n (measurableSet_singleton 0)
 
 /-- Nonempty intersections of truncation cylinders are truncation cylinders at the larger cutoff.
 A tree in the intersection supplies the label at that cutoff. -/
@@ -148,4 +180,40 @@ theorem countable_and_isTopologicalBasis_range_setOf_truncate_eq :
     exact ⟨{T : LocallyFiniteTree | T.truncate h = S.truncate h},
       ⟨⟨h, S.truncate h⟩, rfl⟩, rfl, hsub⟩
 
+/-- Every truncation cylinder `{T | T.truncate h = t}` is measurable. -/
+@[measurability]
+theorem measurableSet_setOf_truncate_eq (h : ℕ) (t : PlaneTree Unit) :
+    MeasurableSet {T : LocallyFiniteTree | T.truncate h = t} :=
+  (isClopen_setOf_truncate_eq h t).isOpen.measurableSet
+
+/-- The truncation cylinders `{T | T.truncate p.1 = p.2}` generate the σ-algebra of locally finite
+plane trees: they form a countable basis of the local topology, whose Borel σ-algebra is the
+product σ-algebra. -/
+theorem measurableSpace_eq_generateFrom_range_setOf_truncate_eq :
+    (inferInstance : MeasurableSpace LocallyFiniteTree) =
+      MeasurableSpace.generateFrom (Set.range fun p : ℕ × PlaneTree Unit ↦
+        {T : LocallyFiniteTree | T.truncate p.1 = p.2}) := by
+  rw [BorelSpace.measurable_eq (X := LocallyFiniteTree)]
+  exact countable_and_isTopologicalBasis_range_setOf_truncate_eq.2.borel_eq_generateFrom
+
 end TauCeti.LocallyFiniteTree
+
+namespace MeasureTheory.Measure
+
+open TauCeti TauCeti.LocallyFiniteTree
+
+/-- Two finite measures on locally finite plane trees that give the same mass to every truncation
+cylinder `{T | T.truncate h = t}` are equal. The cylinder at height `0` is the whole space, so the
+total masses agree as well. -/
+theorem ext_of_truncate {μ μ' : Measure LocallyFiniteTree} [IsFiniteMeasure μ]
+    (hμ : ∀ (h : ℕ) (t : PlaneTree Unit),
+      μ {T : LocallyFiniteTree | T.truncate h = t} =
+        μ' {T : LocallyFiniteTree | T.truncate h = t}) :
+    μ = μ' := by
+  refine ext_of_generate_finite _ measurableSpace_eq_generateFrom_range_setOf_truncate_eq
+    isPiSystem_range_setOf_truncate_eq ?_ ?_
+  · rintro _ ⟨⟨h, t⟩, rfl⟩
+    exact hμ h t
+  · simpa using hμ 0 (.leaf ())
+
+end MeasureTheory.Measure

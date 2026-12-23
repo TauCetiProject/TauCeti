@@ -28,6 +28,8 @@ For manifolds `X` and `M` modelled on `J : ModelWithCorners 𝕜 E H'` and
 * `TauCeti.chartTangentHom`: coordinate expression of `du` in charts `φ` and `ψ`, agreeing in
   preferred charts with `ContinuousLinearMap.inCoordinates`
   (`TauCeti.chartTangentHom_chartAt_eq_inCoordinates`).
+* `TauCeti.chartTangentHom_comp_chartTangentHom`: the coordinate expression of a composition of
+  tangent-space homomorphisms is the composition of the coordinate expressions.
 * `TauCeti.chartTangentHom_comp_fderiv_transition`, `TauCeti.fderiv_extend_comp_chartTangentHom`:
   source and target chart-transition laws for `chartTangentHom`.
 -/
@@ -237,6 +239,30 @@ theorem chartTangentHom_mfderivWithin_extend_symm_comp (hφ : φ ∈ IsManifold.
     (ψ.extend I (u x)) (G (φ.extend J x) (mvfderiv J (φ.extend J) x
       (mfderivWithin 𝓘(𝕜, E) J (φ.extend J).symm (range J) z v)))) = G z v
   rw [h1, h2, (φ.extend J).right_inv hz]
+
+/-- **Composition law.** For `u : X → M` and `f : M → N`, the coordinate expression of
+`x ↦ dg (u x) ∘ du x` along `f ∘ u` in charts `φ` and `ψ'` is the composition of those of `dg` in
+`ψ` and `ψ'` and of `du` in `φ` and `ψ`, at a point that `u` maps into the source of the
+intermediate chart `ψ`. No smoothness of `u` or `f` is needed. -/
+theorem chartTangentHom_comp_chartTangentHom (hψ : ψ ∈ IsManifold.maximalAtlas I 1 M)
+    (φ : OpenPartialHomeomorph X H') (ψ' : OpenPartialHomeomorph N H'') {f : M → N}
+    (dg : ∀ y : M, TangentSpace I y →L[𝕜] TangentSpace I' (f y))
+    (du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)) {z : E}
+    (hy : u ((φ.extend J).symm z) ∈ ψ.source) :
+    (chartTangentHom I I' ψ ψ' f dg (ψ.extend I (u ((φ.extend J).symm z)))).comp
+        (chartTangentHom J I φ ψ u du z) =
+      chartTangentHom J I' φ ψ' (f ∘ u) (fun x ↦ (dg (u x)).comp (du x)) z := by
+  set y := u ((φ.extend J).symm z)
+  -- The two derivatives of the intermediate chart cancel.
+  have hcancel (w : TangentSpace I y) :
+      mfderivWithin 𝓘(𝕜, F) I (ψ.extend I).symm (range I) (ψ.extend I y)
+        (mvfderiv I (ψ.extend I) y w) = w :=
+    DFunLike.congr_fun (mfderivWithin_extend_symm_comp_mfderiv_extend' hψ hy) w
+  ext v
+  rw [ContinuousLinearMap.comp_apply, chartTangentHom_apply, chartTangentHom_apply,
+    chartTangentHom_apply]
+  exact apply_eq_of_tangentSpaceCast (I := I) (fun p ξ ↦ mvfderiv I' (ψ'.extend I') (f p) (dg p ξ))
+    (ψ.extend_left_inv hy) (hcancel _)
 
 /-- In preferred charts, `chartTangentHom` agrees with `ContinuousLinearMap.inCoordinates`. -/
 theorem chartTangentHom_chartAt_eq_inCoordinates [IsManifold J 1 X] [IsManifold I 1 M]

@@ -97,22 +97,6 @@ private theorem coe_infiniteIdelesToSIdelesHom (x : (InfiniteAdeleRing L)ˣ) :
       ((x : InfiniteAdeleRing L), (1 : FiniteAdeleRing (𝓞 L) L)) :=
   IdeleGroup.coe_ofInfiniteIdele _ _ x
 
-private theorem fst_infiniteIdelesToSIdelesHom (x : (InfiniteAdeleRing L)ˣ) :
-    ((infiniteIdelesToSIdelesHom L S x : IdeleGroup (𝓞 L) L) : AdeleRing (𝓞 L) L).1 = x := by
-  rw [coe_infiniteIdelesToSIdelesHom]
-
-private theorem snd_infiniteIdelesToSIdelesHom (x : (InfiniteAdeleRing L)ˣ) :
-    ((infiniteIdelesToSIdelesHom L S x : IdeleGroup (𝓞 L) L) : AdeleRing (𝓞 L) L).2 = 1 := by
-  rw [coe_infiniteIdelesToSIdelesHom]
-
-private theorem infiniteIdelesToSIdelesHom_smul (σ : L ≃ₐ[K] L) (x : (InfiniteAdeleRing L)ˣ) :
-    infiniteIdelesToSIdelesHom L S (σ • x) = σ • infiniteIdelesToSIdelesHom L S x := by
-  refine Subtype.ext <| Units.ext <| Prod.ext ?_ ?_
-  · simp only [coe_smul_sIdeles, coe_idele_smul, adeleGaloisAction_fst,
-      fst_infiniteIdelesToSIdelesHom, coe_infiniteIdele_smul]
-  · simp only [coe_smul_sIdeles, coe_idele_smul, adeleGaloisAction_snd,
-      snd_infiniteIdelesToSIdelesHom, map_one]
-
 /-- The finite part of an `S`-idele, a finite `S`-idele. -/
 private def sIdelesToFiniteSIdelesHom : sIdeles (K := K) L S →* finiteSIdeles L S :=
   ((IdeleGroup.toFiniteIdele (𝓞 L) L).comp (sIdeles L _).subtype).codRestrict _ fun x ↦
@@ -158,7 +142,10 @@ morphism of representations of `Aut(L/K)`. -/
 def infiniteIdelesToSIdeles : infiniteIdelesRep K L ⟶ sIdelesRep (K := K) L S :=
   Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
     (infiniteIdelesToSIdelesHom L S).toAdditive.toIntLinearMap fun σ x ↦
-      congrArg Additive.ofMul (infiniteIdelesToSIdelesHom_smul L S σ x.toMul)
+      -- `σ • x` on infinite ideles is `Units.map (infiniteAdeleGaloisAction K L σ) x`, and the
+      -- action on `S`-ideles is that on the underlying ideles.
+      congrArg Additive.ofMul
+        (Subtype.ext (ofInfiniteIdele_map_infiniteAdeleGaloisAction σ x.toMul))
 
 /-- `infiniteIdelesToSIdeles` sends an infinite idele `x` to the idele `(x, 1)`. -/
 @[simp]

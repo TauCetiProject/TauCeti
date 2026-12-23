@@ -58,6 +58,8 @@ A polynomial has all its coefficients in an additive subgroup `A` exactly when i
   `r • p = 0 ↔ r = 0`.
 * `MvPolynomial.coeff_single_one_mul`: the coefficient of `Xᵢ` in `p * q` is
   `pᵢ q(0) + p(0) qᵢ`.
+* `MvPolynomial.coeff_single_mul_X_pow`: the coefficient of `Xᵢ ^ k` in `p * Xᵢ ^ n` is that of
+  `Xᵢ ^ (k - n)` in `p` when `n ≤ k`, and `0` otherwise.
 * `MvPolynomial.coeff_apply_eq_mul_of_apply_monomial`: an operator multiplying each monomial
   `X ^ m` by `w m` multiplies the coefficient of `X ^ m` by `w m`.
 * `MvPolynomial.coeff_sum_monomial_of_injOn`:
@@ -192,6 +194,13 @@ theorem coeff_single_one_mul (i : σ) (p q : MvPolynomial σ R) :
   rw [coeff_mul, Finsupp.antidiagonal_single, Finset.sum_map]
   simp [Finset.Nat.antidiagonal_succ, constantCoeff_eq, add_comm]
 
+/-- The coefficient of `Xᵢ ^ k` in `p * Xᵢ ^ n` is the coefficient of `Xᵢ ^ (k - n)` in `p` when
+`n ≤ k`, and `0` otherwise. -/
+theorem coeff_single_mul_X_pow (i : σ) (k n : ℕ) (p : MvPolynomial σ R) :
+    (p * X i ^ n).coeff (Finsupp.single i k) =
+      if n ≤ k then p.coeff (Finsupp.single i (k - n)) else 0 := by
+  simp [X_pow_eq_monomial, coeff_mul_monomial', Finsupp.single_tsub]
+
 /-- **Coefficients under an operator diagonal on monomials.** If a linear operator `f` multiplies
 each monomial `X ^ m` by a scalar `w m`, then it multiplies the coefficient of `X ^ m` of every
 polynomial by `w m`. -/
@@ -201,7 +210,7 @@ theorem coeff_apply_eq_mul_of_apply_monomial {f : Module.End R (MvPolynomial σ 
   classical
   conv_lhs => rw [p.as_sum, map_sum]
   simp only [hf, coeff_sum, smul_monomial, coeff_monomial, smul_eq_mul]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hm
   · rfl
   · rw [notMem_support_iff.1 hm, mul_zero]
@@ -215,7 +224,7 @@ theorem coeff_sum_monomial_of_injOn {s : Finset ι} {a : ι → σ →₀ ℕ} {
   rw [coeff_sum]
   simp_rw [coeff_monomial]
   rw [Finset.sum_eq_single_of_mem j hj
-    fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h)]
+    fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h.symm)]
   simp
 
 /-- Suppose that, for each `i ∈ s`, the only pair of exponents of `q i` adding up to `β + β` is

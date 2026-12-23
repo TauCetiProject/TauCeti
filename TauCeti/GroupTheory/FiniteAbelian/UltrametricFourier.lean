@@ -47,10 +47,8 @@ theorem RingHom.exists_norm_le_norm_fourierTransform {Q K : Type*} [Fintype Q] [
     simpa only [map_inv] using place.norm_apply_monoidHom_units_eq_one_of_finite χ q₀⁻¹
   have hC : s q₀ = (Fintype.card Q : ℂ)⁻¹ * ∑ χ : Q →* ℂˣ,
       ((((χ q₀)⁻¹ : ℂˣ) : ℂ) * ∑ q : Q, (χ q : ℂ) * s q) := by
-    have h := CommGroup.sum_inv_smul_sum_smul (M := ℂ) (V := ℂ) s q₀
-    simp only [smul_eq_mul, Nat.card_eq_fintype_card] at h
-    have hcard : (Fintype.card Q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-    rw [h, inv_mul_cancel_left₀ hcard]
+    simpa only [smul_eq_mul, Nat.card_eq_fintype_card] using
+      CommGroup.eq_inv_card_smul_sum_inv_smul_sum_smul (K := ℂ) s q₀
   let f (χ : Q →* ℂˣ) : K :=
     place ((((χ q₀)⁻¹ : ℂˣ) : ℂ)) * ∑ q : Q, place (χ q : ℂ) * place (s q)
   have hK : place (s q₀) = (Fintype.card Q : K)⁻¹ * ∑ χ : Q →* ℂˣ, f χ := by

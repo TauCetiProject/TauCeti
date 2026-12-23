@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Permutation actions of Weyl groups
@@ -49,6 +50,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   `RootPairing.reflectionPerm_reflectionPerm_self_right` say the action commutes with root
   negation, and `RootPairing.root_weylGroupToPerm_mul_ofIdx_self` says `w sⱼ` sends `αⱼ` to
   `-(w αⱼ)`.
+* `RootPairing.sub_mul_ofIdx_smul` says appending a simple reflection `sᵢ` to `w` changes
+  `x - w x` by `⟨x, αᵢ^∨⟩ · w αᵢ`.
 * `RootPairing.range_weylGroupToPerm_induction` is induction on the permutations of the roots
   induced by the Weyl group, and `RootPairing.two_nsmul_sum_range_weylGroupToPerm_eq_zero` says the
   sum over them of a family changing sign with the roots is annihilated by two.
@@ -63,6 +66,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   ring with no zero divisors in which `2 ≠ 0`.
 * `RootPairing.weylGroup.smul_sub_mem_rootSpan` says every Weyl-group element moves each weight by
   an element of the root span.
+* `RootPairing.weylGroup.toLinearMap_smul_apply_of_mem_corootKer_flip` says the Weyl group
+  preserves the pairing with a coweight killed by every root.
 * `RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo` says a set of weights mapped into itself
   by every reflection is stable under the Weyl group.
 * `RootPairing.weylGroup.eq_one_of_smul_eq_self` says a Weyl-group element acting trivially
@@ -301,6 +306,15 @@ lemma root_weylGroupToPerm_mul_ofIdx_self (w : P.weylGroup) (j : ι) :
   rw [weylGroupToPerm_mul_ofIdx_apply, weylGroupToPerm_reflectionPerm_self, root_reflectionPerm,
     reflection_apply_self]
 
+/-- **Appending a simple reflection moves a weight along a root**:
+`x - w sᵢ x = (x - w x) + ⟨x, αᵢ^∨⟩ · w αᵢ`. -/
+lemma sub_mul_ofIdx_smul (w : P.weylGroup) (i : ι) (x : M) :
+    x - (w * weylGroup.ofIdx P i) • x =
+      (x - w • x) + P.coroot' i x • P.root (P.weylGroupToPerm w i) := by
+  simp only [mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, smul_sub,
+    smul_comm, P.weylGroup_apply_root]
+  abel
+
 /-- The permutation of the roots by a reflection is induced by the Weyl group. -/
 lemma reflectionPerm_mem_range_weylGroupToPerm (i : ι) :
     P.reflectionPerm i ∈ P.weylGroupToPerm.range :=
@@ -432,6 +446,15 @@ theorem weylGroup.smul_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
       ← sub_add_sub_cancel ((⟨a, ha⟩ : P.weylGroup) • ((⟨b, hb⟩ : P.weylGroup) • x))
         ((⟨b, hb⟩ : P.weylGroup) • x) x]
     exact add_mem (iha _) (ihb x)
+
+variable {P} in
+/-- **The Weyl group preserves the pairing with a coweight killed by every root**: `x` and `w • x`
+pair to the same value with it. -/
+theorem weylGroup.toLinearMap_smul_apply_of_mem_corootKer_flip {z : N}
+    (hz : z ∈ P.flip.corootKer) (w : P.weylGroup) (x : M) :
+    P.toLinearMap (w • x) z = P.toLinearMap x z := by
+  rw [← sub_eq_zero, ← LinearMap.sub_apply, ← map_sub]
+  exact toLinearMap_apply_eq_zero_of_mem_rootSpan hz (weylGroup.smul_sub_mem_rootSpan w x)
 
 variable {P} in
 /-- **A set of weights stable under the reflections is stable under the Weyl group**: if every
