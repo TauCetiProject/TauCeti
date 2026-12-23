@@ -133,9 +133,7 @@ theorem forall_rankLocus_eq_bot_iff_exists_flagPivots
       (hrank i)
     rw [← Basis.flag_baseChange, Basis.finrank_flag, Fin.val_succ, inf_comm,
       Basis.finrank_inf_flag, hpiv, filter_image, card_image_of_injective _ p'.injective] at hdim
-    have hhi := (Fin.val_strictMono.comp hp).add_sub_le_nat
-      (Fin.le_def.mpr (Nat.zero_le i) : (⟨0, i.pos⟩ : Fin r) ≤ i)
-    simp only [Function.comp_apply] at hhi
+    have hhi := hp.val_le_val_apply i
     have hcard_lt : #{l : Fin r | (p' l).castSucc < (p i).succ} ≤ i :=
       (card_le_card fun l hl ↦ mem_Iio.mpr <| p'.strictMono.lt_iff_lt.mp <|
         (Fin.castSucc_lt_succ_iff.mp (mem_filter.mp hl).2).trans_lt hlt).trans_eq (Fin.card_Iio i)
