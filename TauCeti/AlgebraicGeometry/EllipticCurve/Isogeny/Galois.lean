@@ -46,11 +46,13 @@ isogeny constructed after extending the base field.
   base change of `W⁄K` along `σ` is identified with `W⁄K`.
 * `TauCeti.Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul`: if
   `φ^*ω₂ = c ω₁`, then the conjugate of `φ` by `σ` pulls `ω₂` back to `σ(c) ω₁`
-  (Silverman III.5; the Galois equivariance of the differential scalar of an endomorphism).
+  (the Galois equivariance of the differential scalar; compare Silverman, *Advanced Topics*,
+  II.2.2(a)).
 
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], II.2, III.5 and III.6.
+* J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, GTM 151, II.2.2(a).
 -/
 
 public section
@@ -345,9 +347,10 @@ private theorem pullbackDifferential_invariantDifferential_eq_smul_of_heq
   exact hc
 
 /-- **Galois conjugation acts on the differential constant through the automorphism**
-(the Galois equivariance of the differential scalar, Silverman III.5): if an isogeny `φ` between
-base changes of curves over `F` pulls the invariant differential back by `φ^*ω₂ = c ω₁`, then its
-conjugate by an `F`-automorphism `σ` of `K` pulls it back by `σ(c)`. -/
+(the Galois equivariance of the differential scalar; compare Silverman, *Advanced Topics*,
+II.2.2(a), `[α]^σ = [α^σ]`): if an isogeny `φ` between base changes of curves over `F` pulls the
+invariant differential back by `φ^*ω₂ = c ω₁`, then its conjugate by an `F`-automorphism `σ` of
+`K` pulls it back by `σ(c)`. -/
 theorem pullbackDifferential_galoisConj_invariantDifferential_eq_smul
     (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) {c : K}
     (hc : φ.pullbackDifferential (invariantDifferential (W₂⁄K).toAffine) =

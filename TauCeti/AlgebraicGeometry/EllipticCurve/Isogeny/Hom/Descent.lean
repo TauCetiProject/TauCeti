@@ -28,12 +28,17 @@ in characteristic zero a morphism is determined by its pullback of `ω₂`
 (`TauCeti.Isogeny.Hom.eq_of_pullbackDifferential_invariantDifferential_eq`); and the elements of
 `K` fixed by `Gal(K/F)` are those of `F`.
 
-Applied with an intermediate field `K'` of `K / F` in place of `F`, and the curves base-changed to
-`K'`, this says that a geometric endomorphism is defined over `K'` exactly when its differential
-constant lies in `K'`. For instance the automorphism `(x, y) ↦ (-x, iy)` of `y² = x³ - x`, with
-constant `i`, is defined over `ℚ(i)` and not over `ℚ`. In characteristic `p` the criterion fails:
-over `F = 𝔽₃` the composite of the Frobenius endomorphism of `y² = x³ - x` with that automorphism
-has constant `0 ∈ F`, yet it is not defined over `F`.
+The theorem can be applied with an intermediate field `K'` of `K / F` in place of `F`, and the
+curves base-changed to `K'`. It is then a statement about morphisms between the curves
+`(Wᵢ⁄K')⁄K`, which are only propositionally equal to `Wᵢ⁄K`
+(`WeierstrassCurve.Affine.map_baseChange`); reading it as a criterion for a morphism between the
+`Wᵢ⁄K` to be defined over `K'` needs a transport along these equalities, which is not carried out
+here.
+
+For instance the automorphism `(x, y) ↦ (-x, iy)` of `y² = x³ - x`, with constant `i`, is defined
+over `ℚ(i)` and not over `ℚ`. In characteristic `p` the criterion fails: over `F = 𝔽₃` the composite
+of the Frobenius endomorphism of `y² = x³ - x` with that automorphism has constant `0 ∈ F`, yet it
+is not defined over `F`.
 
 ## Main results
 
