@@ -64,8 +64,6 @@ open scoped ModularForm MatrixGroups Manifold LaurentSeries Real
 
 namespace TauCeti.ModularForm
 
-local notation "𝕢" => Function.Periodic.qParam
-
 /-! ### The function `h₀` -/
 
 /-- The function `h₀(τ) = λ(τ) / (16 η(τ / 2)²)`, of weight `-1` on `Γ(24)`. -/
@@ -318,8 +316,7 @@ theorem _root_.TauCeti.IsWeakForm.isBoundedDenominatorGenerator_mul_weightReduct
   have h₀ := hf.mul_weightReductionForm_zpow k
   rw [sub_self] at h₀
   set Δ := Γ ⊓ Gamma 24
-  have : Δ.adjoinNegOne.FiniteIndex := Subgroup.finiteIndex_of_le Δ.le_adjoinNegOne
-  refine isBoundedDenominatorGenerator_iff.mpr ⟨Δ.adjoinNegOne, this,
+  refine isBoundedDenominatorGenerator_iff.mpr ⟨Δ.adjoinNegOne, inferInstance,
     Subgroup.neg_one_mem_adjoinNegOne Δ, ?_, h₀.adjoinNegOne Even.zero, ?_⟩
   · rw [Subgroup.geometricLevel_adjoinNegOne]
     refine Δ.geometricLevel_dvd_strictLevel.trans ?_

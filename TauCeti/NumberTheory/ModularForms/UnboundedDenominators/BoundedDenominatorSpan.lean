@@ -153,8 +153,7 @@ theorem pow (hf : IsBoundedDenominatorGenerator N f) (m : ℕ) :
 
 /-- The substitution `t ↦ t ^ d`: the expansion of a generator of `R₂N` at period `2 d N` is its
 expansion at period `2 N` in the variable `t ^ d`. -/
-theorem laurentQExpansion_pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
-    (d : ℕ+) :
+theorem laurentQExpansion_pnat_mul (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
     TauCeti.UpperHalfPlane.laurentQExpansion (2 * ((d : ℕ) * N : ℕ)) f =
       LaurentSeries.expand ℂ d (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) f) := by
   rw [show (2 * (((d : ℕ) * N : ℕ) : ℝ)) = (d : ℕ) * (2 * (N : ℝ)) by push_cast; ring]
@@ -162,7 +161,7 @@ theorem laurentQExpansion_pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerato
     hf.meromorphicAt_cuspFunction d
 
 /-- A generator of `R₂N` is a generator of `R₂dN`. -/
-theorem pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
+theorem pnat_mul (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
     IsBoundedDenominatorGenerator ((d : ℕ) * N) f := by
   have hbd := TauCeti.UpperHalfPlane.hasBoundedDenominators_laurentQExpansion_pnat_mul_iff
     (R := ℤ) hf.periodic hf.meromorphicAt_cuspFunction d
@@ -199,7 +198,7 @@ theorem coe_mem_boundedDenominatorSpan (N : ℕ) (x : lambdaField N) :
   rwa [Subfield.smul_def, smul_eq_mul, mul_one] at this
 
 /-- **`R₂N` is closed under multiplication**, since products of generators are generators. -/
-theorem mul_mem_boundedDenominatorSpan {N : ℕ+} {x y : LaurentSeries ℂ}
+theorem mul_mem_boundedDenominatorSpan {N : ℕ} {x y : LaurentSeries ℂ}
     (hx : x ∈ boundedDenominatorSpan N) (hy : y ∈ boundedDenominatorSpan N) :
     x * y ∈ boundedDenominatorSpan N := by
   have hxy := Submodule.mul_mem_mul hx hy
