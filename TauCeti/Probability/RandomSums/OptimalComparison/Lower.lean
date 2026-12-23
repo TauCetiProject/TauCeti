@@ -11,19 +11,20 @@ public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.RandomSums.MeanProjection
-import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.Norm.Realification
 import TauCeti.Probability.RandomSums.Norm.Symmetric
+import TauCeti.Probability.RandomSums.Norm.Universe
 import TauCeti.Probability.RandomSums.SignCube
 
 /-!
 # Optimal lower comparison of circular coefficients with real signs
 
 At each finite exponent `p ≥ 1`, a nonnegative multiplier `c` satisfies
-`c Rₚ(x) ≤ ‖∑ Zᵢ xᵢ‖ₚ` for every finite tuple in every complex normed space if and only if
-`c ≤ (2 / π) E ‖Z‖`. Here the `Zᵢ` are independent copies of a rotation-invariant complex
-random variable with a finite `p`-th moment. Thus the best lower multiplier is independent
-of the exponent, and the bound includes equality, zero laws and incomplete vector spaces.
+`c ‖∑ εᵢ xᵢ‖ₚ ≤ ‖∑ Zᵢ xᵢ‖ₚ` for every finite tuple in every complex normed space if and only if
+`c ≤ (2 / π) E ‖Z‖`. Here the `εᵢ` are independent uniform real signs, and the `Zᵢ` are
+independent copies of a rotation-invariant complex random variable with a finite `p`-th moment.
+Thus the best lower multiplier is independent of the exponent, and the bound includes
+equality, zero laws and incomplete vector spaces.
 
 The sufficient comparison combines the first-absolute-moment bound for symmetric laws
 with the phase/sign comparison. The coordinate-sign families in complex supremum-norm
@@ -46,8 +47,9 @@ universe u
 namespace MeasureTheory.Measure
 
 /-- **Optimal lower comparison with real signs.** At any finite moment exponent at least
-one, a multiplier works for every finite tuple in every complex normed space exactly when
-it is at most `(2 / π)` times the mean modulus of the circular coefficient law. -/
+one, `c` times the `Lᵖ` norm of the real-sign sum is at most the `Lᵖ` norm of the sum with
+coefficient law `ν`, for every finite tuple in every complex normed space, exactly when
+`c` is at most `(2 / π)` times the mean modulus of the circular coefficient law. -/
 theorem forall_mul_lawNorm_rademacherMeasure_le_iff (ν : Measure ℂ) [IsProbabilityMeasure ν]
     (hs : TauCeti.SymmetricLaw ℂ id ν) {p : ℝ≥0∞} (hp : 1 ≤ p) (hpf : p ≠ ∞)
     (hν : MemLp id p ν) (c : ℝ≥0) :
@@ -60,13 +62,8 @@ theorem forall_mul_lawNorm_rademacherMeasure_le_iff (ν : Measure ℂ) [IsProbab
   constructor
   · intro h
     have htest (n : ℕ) (x : Fin n → (Fin n → ℤˣ) → ℂ) :
-        (c : ℝ≥0∞) * rademacherMeasure.lawNorm p x ≤ ν.lawNorm p x := by
-      -- Lift the finite sign-cube spaces to the universe quantified in the statement.
-      rw [← LinearIsometry.lawNorm_comp
-          (LinearIsometryEquiv.ulift.{_, _, u} ℝ ((Fin n → ℤˣ) → ℂ)).symm.toLinearIsometry,
-        ← LinearIsometry.lawNorm_comp
-          (LinearIsometryEquiv.ulift.{_, _, u} ℂ ((Fin n → ℤˣ) → ℂ)).symm.toLinearIsometry]
-      exact h _ n _
+        (c : ℝ≥0∞) * rademacherMeasure.lawNorm p x ≤ ν.lawNorm p x :=
+      rademacherMeasure.lawNorm_rel_of_forall ν (R := fun a b ↦ (c : ℝ≥0∞) * a ≤ b) h x
     have h := TauCeti.le_integral_abs_re_of_forall_rademacherMoment_le_lawNorm
       (q := p.toReal) (by exact_mod_cast ENNReal.toReal_mono hpf hp)
       (by simpa only [ENNReal.ofReal_toReal hpf] using hν) hs (C := c) fun n x ↦ by
