@@ -50,15 +50,16 @@ structure IsCardinalIn (C : ZFClass.{u}) (a : Ordinal.{u}) : Prop where
   not_isInjFunc : ∀ b < a, ∀ f ∈ C, ¬ ZFSet.IsInjFunc a.toZFSet b.toZFSet f
 
 /-- An ordinal is regular relative to a class when it is infinite, is a cardinal relative to
-the class, and the class contains no cofinal function into it from a smaller ordinal. -/
+the class, and every function in the class into it from a smaller ordinal has bounded range. -/
 @[mk_iff]
 structure IsRegularIn (C : ZFClass.{u}) (a : Ordinal.{u}) : Prop where
   /-- The ordinal is infinite. -/
   omega0_le : ω ≤ a
   /-- The ordinal is a cardinal relative to the class. -/
   isCardinalIn : IsCardinalIn C a
-  /-- No graph belonging to the class maps a smaller ordinal cofinally into the ordinal. -/
-  not_isCofinalFunc : ∀ b < a, ∀ f ∈ C, ¬ ZFSet.IsCofinalFunc b.toZFSet a.toZFSet f
+  /-- Every such graph has an upper bound strictly below the ordinal. -/
+  range_bounded : ∀ b < a, ∀ f ∈ C, ZFSet.IsFunc b.toZFSet a.toZFSet f →
+    ∃ c < a, ∀ x ∈ b.toZFSet, ∀ y ∈ a.toZFSet, ZFSet.pair x y ∈ f → y ⊆ c.toZFSet
 
 /-- An ordinal has the strong limit property relative to a class when the class contains no
 injection from it into the power set of a smaller ordinal. This predicate allows the ordinal
@@ -85,7 +86,7 @@ theorem IsCardinalIn.mono (h : IsCardinalIn D a) (hCD : C ⊆ D) : IsCardinalIn 
 
 /-- Relative regularity passes to every subclass. -/
 theorem IsRegularIn.mono (h : IsRegularIn D a) (hCD : C ⊆ D) : IsRegularIn C a :=
-  ⟨h.omega0_le, h.isCardinalIn.mono hCD, fun b hb f hf ↦ h.not_isCofinalFunc b hb f (hCD hf)⟩
+  ⟨h.omega0_le, h.isCardinalIn.mono hCD, fun b hb f hf ↦ h.range_bounded b hb f (hCD hf)⟩
 
 /-- The relative strong limit property passes to every subclass. -/
 theorem IsStrongLimitIn.mono (h : IsStrongLimitIn D a) (hCD : C ⊆ D) : IsStrongLimitIn C a :=
@@ -122,17 +123,30 @@ theorem isRegularIn_univ_iff : IsRegularIn Set.univ a ↔ a.card.IsRegular ∧ a
   constructor
   · intro h
     have he := isCardinalIn_univ_iff.1 h.isCardinalIn
-    refine ⟨⟨by rw [← ord_le, ord_aleph0]; exact h.omega0_le, ?_⟩, he⟩
+    have hω : ℵ₀ ≤ a.card := by rw [← ord_le, ord_aleph0]; exact h.omega0_le
+    refine ⟨⟨hω, ?_⟩, he⟩
     by_contra! hlt
     have hlt' : a.cof < a.card := by rwa [← he] at hlt
     have hb : a.cof.ord < a := (ord_lt_ord.2 hlt').trans_le (ord_card_le a)
     obtain ⟨f, hf⟩ := ZFSet.exists_isCofinalFunc_cof a
-    exact h.not_isCofinalFunc _ hb f (Set.mem_univ _) hf
+    obtain ⟨c, hc, hbound⟩ := h.range_bounded _ hb f (Set.mem_univ _) hf.isFunc
+    have ha : Order.IsSuccLimit a := by rw [he]; exact isSuccLimit_ord hω
+    obtain ⟨x, hx, y, hy, hcy, hxy⟩ :=
+      hf.cofinal (c + 1).toZFSet (toZFSet_mem_toZFSet_iff.2 (ha.add_one_lt hc))
+    exact (not_le_of_gt (lt_add_one c))
+      (toZFSet_subset_toZFSet_iff.1 (hcy.trans (hbound x hx y hy hxy)))
   · rintro ⟨hc, he⟩
     refine ⟨by rw [he, ← ord_aleph0]; exact ord_le_ord.2 hc.aleph0_le,
       isCardinalIn_univ_iff.2 he, fun b hb f _ hf ↦ ?_⟩
+    by_contra! hbound
+    have hcof : ZFSet.IsCofinalFunc b.toZFSet a.toZFSet f := by
+      refine ⟨hf, fun z hz ↦ ?_⟩
+      obtain ⟨d, hd, rfl⟩ := mem_toZFSet_iff.1 hz
+      obtain ⟨x, hx, y, hy, hxy, hnot⟩ := hbound d hd
+      exact ⟨x, hx, y, hy, ((ZFSet.isOrdinal_toZFSet a).mem hy).subset_total
+        (ZFSet.isOrdinal_toZFSet d) |>.resolve_left hnot, hxy⟩
     have hlt : b.card < a.card := lt_ord.1 (hb.trans_eq he)
-    have hle := hf.cof_le_card
+    have hle := hcof.cof_le_card
     rw [he, hc.cof_ord, card_toZFSet] at hle
     exact hlt.not_ge hle
 

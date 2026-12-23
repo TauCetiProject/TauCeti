@@ -15,8 +15,8 @@ public import TauCeti.SetTheory.ZFC.Ordinal
 A function with values in a von Neumann ordinal is cofinal when every member of that ordinal is
 included in some value of the function. More generally one can ask for cofinality in any set of
 sets ordered by inclusion. This file connects this condition on graphs of set functions to
-Mathlib's order-theoretic cofinality. In particular it lets one express regularity of an ordinal
-by the absence of a particular kind of graph in a class of sets.
+Mathlib's order-theoretic cofinality. In particular, for infinite initial ordinals it relates
+regularity relative to a class of sets to the absence of cofinal graphs in that class.
 -/
 
 public section
