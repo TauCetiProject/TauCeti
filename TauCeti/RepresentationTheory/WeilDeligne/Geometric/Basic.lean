@@ -191,15 +191,14 @@ theorem weightMultiset_apply_inv (w : W) :
 No geometricity is needed. -/
 theorem weightMultiset_dual_apply (w : W) :
     weightMultiset q (ρ.dual w) = (weightMultiset q (ρ w)).map Neg.neg := by
-  rw [weightMultiset_def, charpoly_dual_apply, ← weightMultiset_def, weightMultiset_apply_inv]
+  rw [weightMultiset_eq_of_charpoly_eq (ρ.charpoly_dual_apply w), weightMultiset_apply_inv]
 
 /-- The contragredient of a representation is geometric exactly when the representation is. -/
 @[simp]
 theorem isGeometric_dual_iff : ρ.dual.IsGeometric q ↔ ρ.IsGeometric q := by
   simp only [isGeometric_iff]
   refine forall_congr' fun w ↦ ?_
-  rw [isMixed_iff_forall_mem_aroots (AlgebraicClosure E), charpoly_dual_apply,
-    ← isMixed_iff_forall_mem_aroots (AlgebraicClosure E), isMixed_apply_inv_iff]
+  rw [isMixed_iff_of_charpoly_eq (ρ.charpoly_dual_apply w), isMixed_apply_inv_iff]
 
 end Group
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Set.Finite.Basic
+import Mathlib.GroupTheory.Congruence.Hom
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Ring.Powers
@@ -55,12 +56,9 @@ theorem exists_pow_eq_pow_of_finite_image_ker {G M N : Type*} [Group G] [Monoid 
     (h : d x = d y) : ∃ n : ℕ, n ≠ 0 ∧ f x ^ n = f y ^ n := by
   -- Every `x ^ k * (y ^ k)⁻¹` lies in the kernel of `d`, so two of them, for exponents `k₁` and
   -- `k₁ + n + 1`, have the same image under `f`.
-  have hpow (k : ℕ) : d (x ^ k) = d (y ^ k) := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, pow_succ, map_mul, map_mul, ih, h]
   have hk (k : ℕ) : x ^ k * (y ^ k)⁻¹ ∈ d.ker := by
-    rw [mem_ker, map_mul, hpow, ← map_mul, mul_inv_cancel, map_one]
+    rw [← div_eq_mul_inv, div_mem_ker_iff]
+    exact (Con.ker d).pow k h
   obtain ⟨k₁, k₂, hlt, heq⟩ := hf.exists_lt_map_eq_of_forall_mem
     (f := fun k : ℕ ↦ f (x ^ k * (y ^ k)⁻¹)) fun k ↦ Set.mem_image_of_mem f (hk k)
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hlt

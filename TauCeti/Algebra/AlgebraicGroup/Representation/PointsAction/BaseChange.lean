@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Point actions after base change
@@ -114,13 +115,8 @@ theorem charpoly_endOfPoint_liftEquiv [Module.Free k M] [Module.Finite k M]
     (f : H →ₐ[k] R) :
     letI := Comodule.baseChange (R := k) (H := H) (M := M) K
     (endOfPoint (K ⊗[k] M) (AlgHom.liftEquiv k K H R f)).charpoly = (endOfPoint M f).charpoly := by
-  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
-  let e := TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R M
-  have h : e.conj (endOfPoint (K ⊗[k] M) (AlgHom.liftEquiv k K H R f)) = endOfPoint M f :=
-    LinearMap.ext fun y ↦ by
-      rw [LinearEquiv.conj_apply_apply, cancelBaseChange_endOfPoint_liftEquiv,
-        LinearEquiv.apply_symm_apply]
-  rw [← h, LinearEquiv.charpoly_conj]
+  rw [← cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv (K := K) f,
+    LinearEquiv.conjRingEquiv_apply_eq_conj, LinearEquiv.charpoly_conj]
 
 /-- Under `AlgHom.liftEquiv` along `k → K → R`, subtracting the identity from the scalar-extended
 action on `K ⊗[k] M` is nilpotent if and only if subtracting the identity from the original action
