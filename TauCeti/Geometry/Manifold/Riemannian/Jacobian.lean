@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -30,6 +31,12 @@ and `f x`: the factor by which `Df x` multiplies the Riemannian volume forms
 * `TauCeti.orientedJacobianAlong_neg_left`, `TauCeti.orientedJacobianAlong_neg_right`: reversing
   one orientation negates `J_f`.
 * `TauCeti.orientedJacobianAlong_comp`: `J_{g ∘ f} = J_g(f) J_f`.
+* `TauCeti.abs_orientedJacobianAlong`: `|J_f|` is the unsigned volume factor `LinearMap.normDet` of
+  `Df`, and `TauCeti.orientedJacobianAlong_eq_zero_iff`: `J_f x = 0` exactly when `Df x` is not
+  bijective.
+* `TauCeti.orientedJacobianAlong_mfderiv_pos_iff`, `TauCeti.orientedJacobianAlong_mfderiv_neg_iff`:
+  for the differential of `f`, `J_f x` is positive exactly when `f` preserves orientations at `x`,
+  and negative exactly when `f` reverses them.
 * `TauCeti.orientedJacobianAlong_model`: for a self-map of a Euclidean space, `J_f` is the
   determinant.
 * `TauCeti.orientedJacobianAlong_eq_div_mul_of_riemannianVolumeForm_eq`: if at `x` the volume form
@@ -153,6 +160,39 @@ theorem orientedJacobianAlong_id (x : M) :
   let := oM.fact_finrank_tangentSpace x
   rw [orientedJacobianAlong_apply, ContinuousLinearMap.coe_id]
   exact (oM.orientationAt x).orientedJacobian_id
+
+/-- The absolute value of the Jacobian is the unsigned volume factor `LinearMap.normDet`. -/
+theorem abs_orientedJacobianAlong (x : M) :
+    |orientedJacobianAlong oM oN f Df x| = (Df x).toLinearMap.normDet := by
+  let := oM.fact_finrank_tangentSpace x
+  let := oN.fact_finrank_tangentSpace (f x)
+  rw [orientedJacobianAlong_apply]
+  exact (oM.orientationAt x).abs_orientedJacobian (oN.orientationAt (f x)) (Df x).toLinearMap
+
+/-- The Jacobian vanishes at `x` if and only if `Df x` is not bijective. -/
+theorem orientedJacobianAlong_eq_zero_iff {x : M} :
+    orientedJacobianAlong oM oN f Df x = 0 ↔ ¬Function.Bijective (Df x) := by
+  let := oM.fact_finrank_tangentSpace x
+  let := oN.fact_finrank_tangentSpace (f x)
+  rw [orientedJacobianAlong_apply]
+  exact (oM.orientationAt x).orientedJacobian_eq_zero_iff (oN.orientationAt (f x))
+
+/-- The Jacobian of `mfderiv f` is positive at `x` if and only if `f` preserves orientations
+at `x`. -/
+theorem orientedJacobianAlong_mfderiv_pos_iff {x : M} :
+    0 < orientedJacobianAlong oM oN f (fun x ↦ mfderiv I J f x) x ↔
+      oM.IsOrientationPreservingAt oN f x := by
+  rw [orientedJacobianAlong_apply,
+    Manifold.Orientation.isOrientationPreservingAt_iff_orientedJacobian_pos]
+
+/-- The Jacobian of `mfderiv f` is negative at `x` if and only if `f` reverses orientations
+at `x`. -/
+theorem orientedJacobianAlong_mfderiv_neg_iff {x : M} :
+    orientedJacobianAlong oM oN f (fun x ↦ mfderiv I J f x) x < 0 ↔
+      oM.IsOrientationReversingAt oN f x := by
+  rw [← Manifold.Orientation.isOrientationPreservingAt_neg_right,
+    ← orientedJacobianAlong_mfderiv_pos_iff, orientedJacobianAlong_neg_right, Pi.neg_apply,
+    neg_pos]
 
 /-- **Hadamard's inequality**: the Jacobian is at most the `n`-th power of the operator norm. -/
 theorem abs_orientedJacobianAlong_le (x : M) :
