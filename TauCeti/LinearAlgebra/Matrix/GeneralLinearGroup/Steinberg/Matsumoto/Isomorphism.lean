@@ -112,7 +112,7 @@ theorem toAlgebraicK2_injective : Function.Injective (toAlgebraicK2 F) := by
   have h : SteinbergGroup.ofFin F 5 (toCenterSteinberg F h3 x).toMul =
       SteinbergGroup.ofFin F 5 1 := by
     rw [ofFin_toCenterSteinberg, hx, map_one, toMul_zero, OneMemClass.coe_one]
-  obtain ⟨m, hm, h⟩ := SteinbergGroup.ofFin_eq_ofFin_iff.1 h
+  obtain ⟨m, hm, _, h⟩ := SteinbergGroup.ofFin_eq_ofFin_iff.1 h
   rw [stabilize_toCenterSteinberg, map_one] at h
   refine (injective_iff_map_eq_zero _).1 (toCenterSteinberg_injective_of_five_le F hm) x ?_
   exact congrArg Additive.ofMul (Subtype.ext h)
@@ -167,12 +167,14 @@ theorem coe_equivAlgebraicK2_symbol_eq_commutatorElement (a b : Fˣ) {x y : Stei
   exact coe_steinbergSymbol_eq_commutatorElement (mul_comm' a b) hx hy
 
 /-- The isomorphism of Matsumoto's theorem is natural in field homomorphisms. -/
+@[simp]
 theorem map_equivAlgebraicK2 {E : Type*} [Field E] (f : F →+* E) (x : SymbolGroup F) :
     Additive.ofMul (AlgebraicK2.map f (equivAlgebraicK2 F x).toMul) =
       equivAlgebraicK2 E (map f x) := by
   rw [equivAlgebraicK2_apply, equivAlgebraicK2_apply, map_toAlgebraicK2]
 
 /-- The inverse of the isomorphism of Matsumoto's theorem is natural in field homomorphisms. -/
+@[simp]
 theorem equivAlgebraicK2_symm_ofMul_map {E : Type*} [Field E] (f : F →+* E) (x : AlgebraicK2 F) :
     (equivAlgebraicK2 E).symm (Additive.ofMul (AlgebraicK2.map f x)) =
       map f ((equivAlgebraicK2 F).symm (Additive.ofMul x)) := by
@@ -234,11 +236,22 @@ theorem coe_degreeTwoEquivAlgebraicK2_symm_steinbergSymbol (a b : Fˣ) :
 
 /-- The isomorphism from the degree-two part of the Milnor `K`-ring to `K₂` is natural in field
 homomorphisms. -/
+@[simp]
 theorem map_degreeTwoEquivAlgebraicK2 {E : Type*} [Field E] (f : F →+* E) (x : degree F 2) :
     Additive.ofMul (AlgebraicK2.map f (degreeTwoEquivAlgebraicK2 F x).toMul) =
       degreeTwoEquivAlgebraicK2 E (degreeMap f 2 x) := by
   rw [degreeTwoEquivAlgebraicK2_apply, degreeTwoEquivAlgebraicK2_apply,
     SymbolGroup.map_equivAlgebraicK2, degreeTwoEquiv_map]
+
+/-- The isomorphism from `K₂` to the degree-two part of the Milnor `K`-ring is natural in field
+homomorphisms. -/
+@[simp]
+theorem degreeTwoEquivAlgebraicK2_symm_ofMul_map {E : Type*} [Field E] (f : F →+* E)
+    (x : AlgebraicK2 F) :
+    (degreeTwoEquivAlgebraicK2 E).symm (Additive.ofMul (AlgebraicK2.map f x)) =
+      degreeMap f 2 ((degreeTwoEquivAlgebraicK2 F).symm (Additive.ofMul x)) := by
+  rw [AddEquiv.symm_apply_eq, ← map_degreeTwoEquivAlgebraicK2, AddEquiv.apply_symm_apply,
+    toMul_ofMul]
 
 end MilnorK
 

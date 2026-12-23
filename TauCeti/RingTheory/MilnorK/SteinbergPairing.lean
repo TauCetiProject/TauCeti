@@ -401,6 +401,12 @@ theorem neg_symbol_neg_one {R : Type u} [CommRing R] (a : Rˣ) :
     -symbol a (-1) = symbol a (-1) := by
   rw [neg_eq_iff_add_eq_zero, ← two_nsmul, two_nsmul_symbol_neg_one]
 
+/-- Changing the sign of the second entry adds the symbol of the first entry with `-1`:
+`{a, -b} = {a, -1} + {a, b}`. -/
+theorem symbol_neg_right {R : Type u} [CommRing R] (a b : Rˣ) :
+    symbol a (-b) = symbol a (-1) + symbol a b := by
+  rw [← neg_one_mul, symbol_mul_right]
+
 section FieldSymbols
 
 variable {F : Type u} [Field F]

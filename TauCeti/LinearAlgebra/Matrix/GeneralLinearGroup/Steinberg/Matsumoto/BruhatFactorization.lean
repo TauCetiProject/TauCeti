@@ -69,11 +69,13 @@ theorem toGL_shift (c : SymbolGroup R) (y : MonomialLift ι R) : (shift c y).toG
   rw [toGL, entry_shift, shift_perm, toGL]
 
 /-- `leftDiag` lifts left multiplication by a diagonal matrix. -/
+@[simp]
 theorem toGL_leftDiag (e : ι → Rˣ) (y : MonomialLift ι R) :
     (leftDiag e y).toGL = GeneralLinearGroup.diagonal e * y.toGL := by
   rw [toGL, entry_leftDiag, leftDiag_perm, toGL, map_mul, mul_assoc]
 
 /-- `rightDiag` lifts right multiplication by a diagonal matrix. -/
+@[simp]
 theorem toGL_rightDiag (e : ι → Rˣ) (y : MonomialLift ι R) :
     (rightDiag e y).toGL = y.toGL * GeneralLinearGroup.diagonal e := by
   rw [toGL, entry_rightDiag, rightDiag_perm, toGL, mul_assoc, permutationGL_mul_diagGL, map_mul,

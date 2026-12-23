@@ -42,6 +42,8 @@ center of `Stₙ(R)`, which is compatible with stabilization.
 * `TauCeti.SymbolGroup.stabilize_toCenterSteinberg`,
   `TauCeti.SymbolGroup.ofFin_toCenterSteinberg`: the symbol homomorphisms in finite rank are
   compatible with stabilization and with the symbol homomorphism to `K₂(R)`.
+* `TauCeti.SymbolGroup.map_toCenterSteinberg`: the symbol homomorphism in finite rank is natural in
+  ring maps.
 
 ## References
 
@@ -175,7 +177,20 @@ theorem coe_toCenterSteinberg_symbol (hn : 3 ≤ n) (a b : Rˣ) :
   exact congrArg (fun x ↦ ((x : Additive (Subgroup.center _)).toMul :
     IndexedSteinbergGroup (Fin n) R)) this
 
+/-- The symbol homomorphism in finite rank is natural in homomorphisms of commutative rings. -/
+@[simp]
+theorem map_toCenterSteinberg {S : Type*} [CommRing S] (f : R →+* S) (hn : 3 ≤ n)
+    (x : SymbolGroup R) :
+    IndexedSteinbergGroup.map f (toCenterSteinberg R hn x).toMul =
+      ((toCenterSteinberg S hn (map f x)).toMul : IndexedSteinbergGroup (Fin n) S) := by
+  induction x using induction_on with
+  | symbol a b =>
+    rw [coe_toCenterSteinberg_symbol, map_symbol, coe_toCenterSteinberg_symbol]
+    exact IndexedSteinbergGroup.map_symbol f hn a b
+  | add x y hx hy => simp [hx, hy]
+
 /-- The symbol homomorphisms in finite rank are compatible with stabilization. -/
+@[simp]
 theorem stabilize_toCenterSteinberg {m : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (x : SymbolGroup R) :
     SteinbergGroup.stabilize hmn (toCenterSteinberg R hm x).toMul =
       ((toCenterSteinberg R (hm.trans hmn) x).toMul : IndexedSteinbergGroup (Fin n) R) := by
@@ -185,6 +200,7 @@ theorem stabilize_toCenterSteinberg {m : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (x 
 
 /-- The symbol homomorphism in finite rank becomes the symbol homomorphism to `K₂(R)` in the stable
 Steinberg group. -/
+@[simp]
 theorem ofFin_toCenterSteinberg (hn : 3 ≤ n) (x : SymbolGroup R) :
     SteinbergGroup.ofFin R n (toCenterSteinberg R hn x).toMul =
       ((toAlgebraicK2 R x).toMul : SteinbergGroup R) := by

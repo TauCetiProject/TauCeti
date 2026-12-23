@@ -20,8 +20,9 @@ Let `F` be a field. The central extension of the general linear group behind Mat
 a group of permutations of the set of pairs `(g, y)`, where `g` is an invertible matrix and `y`
 lifts the monomial matrix in the Bruhat cell of `g` by an element of the symbol group of `F`. This
 file constructs the lifts `y` (`TauCeti.Matsumoto.MonomialLift`) and the operations on them that
-lift left and right multiplication by diagonal matrices and by the matrices `[0, -1; 1, 0]` in two
-adjacent rows.
+lift left and right multiplication by diagonal matrices, left multiplication by the matrices
+`[0, -1; 1, 0]` in two adjacent rows, and right multiplication by their inverses `[0, 1; -1, 0]` in
+two adjacent columns.
 
 Multiplying `u y u'`, with `u` and `u'` upper unitriangular, by `[0, -1; 1, 0]` either permutes the
 rows of `y` or, when this would shorten the permutation and the relevant entry `a` of `u` is not
@@ -311,7 +312,7 @@ theorem leftReflection_rightDiag {k l : ι} (h : k ⋖ l) (e : ι → Fˣ) (y : 
   obtain ⟨d, p, z⟩ := y
   have hcomp : e ∘ (Equiv.swap k l * p).symm = (e ∘ p.symm) ∘ Equiv.swap k l := by
     funext i
-    simp [Equiv.Perm.mul_symm_apply]
+    simp
   have hE := cocycle_comp_swap h d (e ∘ p.symm)
   rcases lt_or_ge (p.symm k) (p.symm l) with hp | hp
   · simp only [leftReflection, rightDiag, hp, ite_true]
@@ -703,6 +704,7 @@ private theorem leftReflection_rightSwap (h : m ⋖ n) (y : MonomialLift ι R)
     (h₁ : ¬(y.perm m = k ∧ y.perm n = l)) (h₂ : ¬(y.perm m = l ∧ y.perm n = k)) :
     leftReflection k l (rightSwap m n y) = rightSwap m n (leftReflection k l y) := by
   have hlt := Equiv.Perm.mul_swap_symm_apply_lt_iff h y.perm h₁ h₂
+  simp only [Equiv.Perm.mul_symm_apply, Equiv.symm_swap] at hlt
   by_cases hy : y.perm.symm k < y.perm.symm l
   · simp [leftReflection, rightSwap, hlt, hy, mul_assoc]
   · simp [leftReflection, rightSwap, hlt, hy, mul_assoc]
@@ -783,7 +785,7 @@ private theorem leftStep_rightStep_of_pos (hkl : k ⋖ l) (h : m ⋖ n) (a b : F
       ring
     rw [h0', rightStep_coe _ (by simp [leftReflection_perm, hm, hn, hkl.lt.le]),
       ← leftDiag_rightReflection_eq_rightCoroot_leftReflection h hkl hm hn,
-      ← leftStep_coe _ (by simp [Equiv.Perm.mul_symm_apply, ← hm, ← hn, h.lt.le]),
+      ← leftStep_coe _ (by simp [← hm, ← hn, h.lt.le]),
       Units.val_mk0]
 
 private theorem leftCorrection_of_neg (hkl : k ⋖ l) (h : m ⋖ n) (a : F) (y : MonomialLift ι F)
@@ -846,7 +848,7 @@ private theorem leftStep_rightStep_of_neg (hkl : k ⋖ l) (h : m ⋖ n) (a b : F
   have hpm : ¬p m < p n := by simp [hm, hn, hkl.lt.le]
   have hpk' : (rightReflection m n ⟨d, p, z⟩).perm.symm k <
       (rightReflection m n ⟨d, p, z⟩).perm.symm l := by
-    simp [rightReflection_perm, Equiv.Perm.mul_symm_apply, ← hm, ← hn, h.lt]
+    simp [← hm, ← hn, h.lt]
   have hpm' : (leftReflection k l ⟨d, p, z⟩).perm m < (leftReflection k l ⟨d, p, z⟩).perm n := by
     simp [leftReflection_perm, hm, hn, hkl.lt]
   rcases eq_or_ne a 0 with rfl | ha <;> rcases eq_or_ne b 0 with rfl | hb
@@ -926,11 +928,13 @@ end Field
 section Entry
 
 /-- Left multiplication by a diagonal matrix multiplies the entries by row. -/
+@[simp]
 theorem entry_leftDiag (e : ι → Rˣ) (y : MonomialLift ι R) :
     (leftDiag e y).entry = e * y.entry := by
   funext i; simp [entry, leftDiag, mul_assoc]
 
 /-- Right multiplication by a diagonal matrix multiplies the entries by column. -/
+@[simp]
 theorem entry_rightDiag (e : ι → Rˣ) (y : MonomialLift ι R) :
     (rightDiag e y).entry = y.entry * (e ∘ y.perm.symm) := by
   funext i; simp [entry, rightDiag, mul_right_comm]
@@ -973,18 +977,19 @@ theorem entry_rightReflection (h : m ⋖ n) (y : MonomialLift ι R) :
   · have ht := titsSign_mul_swap (R := R) h y.perm (lt_of_le_of_ne (not_lt.1 hy) hne) i
     rcases eq_or_ne i (y.perm n) with rfl | hi
     · simp [entry, rightReflection, rightSwap, rightCoroot, rightDiag, shift, hy, ht, hne.symm,
-        Equiv.Perm.mul_symm_apply, coroot_apply_left h.lt.ne]
+        coroot_apply_left h.lt.ne]
     · rcases eq_or_ne i (y.perm m) with rfl | hi'
       · simp [entry, rightReflection, rightSwap, rightCoroot, rightDiag, shift, hy, ht, hne,
-          Equiv.Perm.mul_symm_apply, coroot_apply_right h.lt.ne]
-      · have h1 : (y.perm * Equiv.swap m n).symm i ≠ m := by
-          rwa [ne_eq, Equiv.symm_apply_eq, Equiv.Perm.mul_apply, Equiv.swap_apply_left]
-        have h2 : (y.perm * Equiv.swap m n).symm i ≠ n := by
-          rwa [ne_eq, Equiv.symm_apply_eq, Equiv.Perm.mul_apply, Equiv.swap_apply_right]
+          coroot_apply_right h.lt.ne]
+      · have h1 : Equiv.swap m n (y.perm.symm i) ≠ m := by
+          rwa [ne_eq, Equiv.swap_apply_eq_iff, Equiv.swap_apply_left, Equiv.symm_apply_eq]
+        have h2 : Equiv.swap m n (y.perm.symm i) ≠ n := by
+          rwa [ne_eq, Equiv.swap_apply_eq_iff, Equiv.swap_apply_right, Equiv.symm_apply_eq]
         simp [entry, rightReflection, rightSwap, rightCoroot, rightDiag, shift, hy, ht, hi, hi',
           coroot_apply_of_ne h1 h2]
 
-/-- Every pair of nonzero entries and a permutation comes from a lift. -/
+/-- Every family of units `e` and every permutation `p` are the entries and the permutation of some
+lift. -/
 theorem exists_entry_eq_and_perm_eq (e : ι → Rˣ) (p : Equiv.Perm ι) :
     ∃ y : MonomialLift ι R, y.entry = e ∧ y.perm = p :=
   ⟨⟨fun i ↦ e i * (titsSign p i)⁻¹, p, 0⟩, funext fun i ↦ by simp [entry], rfl⟩

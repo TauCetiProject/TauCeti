@@ -56,43 +56,11 @@ namespace TauCeti.Matsumoto
 
 open SymbolGroup
 
-variable {ι R : Type*} [Fintype ι] [LinearOrder ι] [CommRing R]
-
-/-- The *diagonal cocycle* `σ(u, v) = ∑_{i < j} {u i, v j}` on the diagonal torus, with values in
-the symbol group of a commutative ring. It is bimultiplicative. -/
-def cocycle (u v : ι → Rˣ) : SymbolGroup R :=
-  ∑ i, ∑ j, if i < j then symbol (u i) (v j) else 0
-
-/-- The diagonal cocycle as a sum over the pairs `i < j`. -/
-theorem cocycle_def (u v : ι → Rˣ) :
-    cocycle u v = ∑ i, ∑ j, if i < j then symbol (u i) (v j) else 0 := (rfl)
-
-/-- The diagonal cocycle is multiplicative in its first argument. -/
-theorem cocycle_mul_left (u u' v : ι → Rˣ) :
-    cocycle (u * u') v = cocycle u v + cocycle u' v := by
-  simp only [cocycle, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  split_ifs <;> simp
-
-/-- The diagonal cocycle is multiplicative in its second argument. -/
-theorem cocycle_mul_right (u v v' : ι → Rˣ) :
-    cocycle u (v * v') = cocycle u v + cocycle u v' := by
-  simp only [cocycle, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  split_ifs <;> simp
-
-/-- Exchanging two adjacent coordinates in both arguments changes only the term of the diagonal
-cocycle at those two coordinates. -/
-theorem cocycle_comp_swap {k l : ι} (h : k ⋖ l) (u v : ι → Rˣ) :
-    cocycle (u ∘ Equiv.swap k l) (v ∘ Equiv.swap k l) =
-      cocycle u v - symbol (u k) (v l) + symbol (u l) (v k) := by
-  simp only [cocycle, Function.comp_apply]
-  rw [Finset.sum_lt_comp_swap (fun i j ↦ symbol (u i) (v j)) h]
-  abel
+variable {ι R : Type*} [CommRing R]
 
 section Coroot
 
-omit [Fintype ι]
+variable [DecidableEq ι]
 
 /-- The coroot `k, l ↦ (u at k, u⁻¹ at l, 1 elsewhere)` of the diagonal torus. -/
 def coroot (k l : ι) (u : Rˣ) : ι → Rˣ := Pi.mulSingle k u * Pi.mulSingle l u⁻¹
@@ -129,6 +97,40 @@ theorem coroot_comp_symm (p : Equiv.Perm ι) (k l : ι) (u : Rˣ) :
   simp [coroot, Pi.mulSingle_apply, Equiv.symm_apply_eq]
 
 end Coroot
+
+variable [Fintype ι] [LinearOrder ι]
+
+/-- The *diagonal cocycle* `σ(u, v) = ∑_{i < j} {u i, v j}` on the diagonal torus, with values in
+the symbol group of a commutative ring. It is bimultiplicative. -/
+def cocycle (u v : ι → Rˣ) : SymbolGroup R :=
+  ∑ i, ∑ j, if i < j then symbol (u i) (v j) else 0
+
+/-- The diagonal cocycle as a sum over the pairs `i < j`. -/
+theorem cocycle_def (u v : ι → Rˣ) :
+    cocycle u v = ∑ i, ∑ j, if i < j then symbol (u i) (v j) else 0 := (rfl)
+
+/-- The diagonal cocycle is multiplicative in its first argument. -/
+theorem cocycle_mul_left (u u' v : ι → Rˣ) :
+    cocycle (u * u') v = cocycle u v + cocycle u' v := by
+  simp only [cocycle, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  split_ifs <;> simp
+
+/-- The diagonal cocycle is multiplicative in its second argument. -/
+theorem cocycle_mul_right (u v v' : ι → Rˣ) :
+    cocycle u (v * v') = cocycle u v + cocycle u v' := by
+  simp only [cocycle, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  split_ifs <;> simp
+
+/-- Exchanging two adjacent coordinates in both arguments changes only the term of the diagonal
+cocycle at those two coordinates. -/
+theorem cocycle_comp_swap {k l : ι} (h : k ⋖ l) (u v : ι → Rˣ) :
+    cocycle (u ∘ Equiv.swap k l) (v ∘ Equiv.swap k l) =
+      cocycle u v - symbol (u k) (v l) + symbol (u l) (v k) := by
+  simp only [cocycle, Function.comp_apply]
+  rw [Finset.sum_lt_comp_swap (fun i j ↦ symbol (u i) (v j)) h]
+  abel
 
 /-- A sum of symbols against a coroot has at most two nonzero terms. -/
 private theorem sum_coroot_right {k l : ι} (hkl : k ≠ l) (P : ι → Prop) [DecidablePred P]
