@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.HarmonicMajorant
 public import TauCeti.Analysis.Complex.VerticalStrip.CircleTransport
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Complex.Poisson.Approximation
 import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.CircleAverage
+import TauCeti.MeasureTheory.Integral.GeometricMean
 import TauCeti.Topology.Semicontinuity.Approximation
 
 /-!
-# Semicontinuous harmonic majorants and the logarithmic boundary bound
+# Semicontinuous harmonic majorants and the logarithmic and `Lᵖ` boundary bounds
 
 Let `(X₀, X₁)` be a compatible couple of complex normed spaces, `0 < θ < 1`, and let `F` be a
 bounded-boundary strip function with boundary traces `g = (g₀, g₁)` and `F θ = u`. The harmonic
@@ -38,14 +40,16 @@ points where the lines meet at infinity. This file allows *upper semicontinuous*
   `‖u‖_θ ≤ exp (∫ P(θ, t) log (‖g₀ t‖ + ε) dt + ∫ P(1 - θ, t) log (‖g₁ t‖ + ε) dt)`, with the
   Poisson kernel `P` of the strip
   (`TauCeti.Complex.HadamardThreeLines.stripPoissonKernel`).
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_stripPoisson_lp`: for traces `gⱼ` in
+  `L^{qⱼ}(ℝ)` and conjugate exponents `rⱼ`,
+  `‖u‖_θ ≤ ‖P(θ, ·)‖_{r₀} ‖g₀‖_{q₀} + ‖P(1 - θ, ·)‖_{r₁} ‖g₁‖_{q₁}`.
 
 Since the average over the circle is the harmonic measure of the strip seen from `θ`, the
 logarithmic bound is the estimate `‖u‖_θ ≤ exp ∫ log (‖gⱼ‖ + ε) dω_θ` against the harmonic
 measure `ω_θ` of the two boundary lines, which for `u ≠ 0` is the logarithmic estimate
 `log ‖u‖_θ ≤ ∫ log (‖gⱼ‖ + ε) dω_θ`. This is the input for comparing the complex
 interpolation space of a couple of finite `ℓ^q` sums with the `ℓ^q` sum of the interpolation
-spaces, and, through Hölder's inequality, for bounding the interpolation norm by `L^q` norms of
-the boundary traces.
+spaces, and for bounding the interpolation norm by `L^q` norms of the boundary traces.
 
 ## The argument
 
@@ -57,20 +61,24 @@ limit of the averages is the average of the limit
 (`TauCeti.tendsto_planarPoissonIntegral_of_le_of_tendsto`, at the centre of the disc). For
 `ε > 0` the transported logarithms are bounded, hence integrable on the circle, and the change of
 variables `TauCeti.Complex.HadamardThreeLines.circleAverage_eq_stripPoisson_integrals` turns
-their average into the two Poisson integrals along the boundary lines.
+their average into the two Poisson integrals along the boundary lines. The two Poisson kernels
+are probability densities on the line split into masses `1 - θ` and `θ`, so Jensen's inequality,
+the weighted arithmetic–geometric mean inequality and Hölder's inequality
+(`TauCeti.le_sum_lpNorm_mul_lpNorm_of_forall_le_exp`) turn the logarithmic bound into the
+boundary `L^q` bound.
 
 ## References
 
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
   Springer, 1976, Lemma 4.3.2.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, Springer,
-  2016, Lemma C.2.10.
+  2016, Lemma C.2.10 and Corollary C.2.11.
 -/
 
 public section
 
-open Complex Complex.HadamardThreeLines Filter Metric Set
-open scoped BoundedContinuousFunction Topology
+open Complex Complex.HadamardThreeLines Filter MeasureTheory Metric Set
+open scoped BoundedContinuousFunction ENNReal Topology
 
 namespace TauCeti.CompatibleCouple.ComplexMethodSpace
 
@@ -217,5 +225,42 @@ theorem norm_le_exp_stripPoisson (hθ : θ ∈ Ioo 0 1)
   simpa only [circleAverage_eq_stripPoisson_integrals hθ hint, smul_eq_mul,
     stripBoundaryToDisk_stripToDisk_mul_I hθ, stripBoundaryToDisk_stripToDisk_one_add_mul_I hθ]
     using norm_le_exp_circleAverage_log_add hθ hF hu hε.le
+
+/-- **Boundary `Lᵖ` bound for the complex method.** Let `0 < θ < 1` and let `F` be a
+bounded-boundary strip function with traces `g` and `F θ = u`. If the trace `gⱼ` lies in
+`L^{qⱼ}(ℝ)` and `rⱼ` is the conjugate exponent of `qⱼ` (`1 ≤ qⱼ ≤ ∞`), then
+`‖u‖_θ ≤ ‖P(θ, ·)‖_{r₀} ‖g₀‖_{q₀} + ‖P(1 - θ, ·)‖_{r₁} ‖g₁‖_{q₁}`,
+where `P` is the Poisson kernel `stripPoissonKernel` of the strip. -/
+theorem norm_le_stripPoisson_lp (hθ : θ ∈ Ioo 0 1)
+    {u : C.ComplexMethodSpace θ} {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)}
+    (hF : C.IsBoundedStripFunction F g) (hu : toSum u = F θ) {q₀ q₁ r₀ r₁ : ℝ≥0∞}
+    (h₀ : q₀.HolderConjugate r₀) (h₁ : q₁.HolderConjugate r₁)
+    (hg₀ : MemLp (fun t ↦ g.1 t) q₀) (hg₁ : MemLp (fun t ↦ g.2 t) q₁) :
+    ‖u‖ ≤ lpNorm (stripPoissonKernel θ) r₀ volume * lpNorm (fun t ↦ g.1 t) q₀ volume +
+      lpNorm (stripPoissonKernel (1 - θ)) r₁ volume * lpNorm (fun t ↦ g.2 t) q₁ volume := by
+  -- The two Poisson kernels are probability densities split into masses `1 - θ` and `θ`, and
+  -- the logarithmic bound `norm_le_exp_stripPoisson` holds for every `ε > 0`.
+  have hθ' : 1 - θ ∈ Ioo 0 1 := ⟨by linarith [hθ.2], by linarith [hθ.1]⟩
+  have hr₀ : r₀ ≠ 0 := (one_pos.trans_le (ENNReal.HolderConjugate.one_le r₀ q₀)).ne'
+  have hr₁ : r₁ ≠ 0 := (one_pos.trans_le (ENNReal.HolderConjugate.one_le r₁ q₁)).ne'
+  have h := le_sum_lpNorm_mul_lpNorm_of_forall_le_exp (s := Finset.univ) (a := ‖u‖)
+    (K := ![stripPoissonKernel θ, stripPoissonKernel (1 - θ)])
+    (b := ![fun t ↦ ‖g.1 t‖, fun t ↦ ‖g.2 t‖]) (q := ![q₀, q₁]) (r := ![r₀, r₁]) (μ := volume)
+    (fun i _ ↦ by fin_cases i <;> assumption)
+    (fun i _ ↦ by
+      fin_cases i
+      exacts [.of_forall fun t ↦ (stripPoissonKernel_pos hθ t).le,
+        .of_forall fun t ↦ (stripPoissonKernel_pos hθ' t).le])
+    (fun i _ ↦ by fin_cases i <;> exact integrable_stripPoissonKernel _)
+    (fun i _ ↦ by fin_cases i; exacts [memLp_stripPoissonKernel _ hr₀,
+      memLp_stripPoissonKernel _ hr₁])
+    (by
+      simp [Fin.sum_univ_two, integral_stripPoissonKernel ⟨hθ.1, by linarith [hθ.2]⟩,
+        integral_stripPoissonKernel ⟨hθ'.1, by linarith [hθ'.2]⟩])
+    (fun i _ ↦ by fin_cases i <;> exact .of_forall fun _ ↦ norm_nonneg _)
+    (fun i _ ↦ by fin_cases i; exacts [hg₀.norm, hg₁.norm])
+    (fun ε hε ↦ by simpa [Fin.sum_univ_two] using norm_le_exp_stripPoisson hθ hF hu hε)
+  simpa [Fin.sum_univ_two, lpNorm_norm g.1.continuous.aestronglyMeasurable,
+    lpNorm_norm g.2.continuous.aestronglyMeasurable] using h
 
 end TauCeti.CompatibleCouple.ComplexMethodSpace
