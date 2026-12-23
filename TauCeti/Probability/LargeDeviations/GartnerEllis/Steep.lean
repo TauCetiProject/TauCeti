@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Infimum
 import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
 import TauCeti.Probability.LargeDeviations.GartnerEllis.Basic
 
@@ -116,55 +117,59 @@ theorem isEssentiallySmoothSteep_of_differentiable (hfin : ∀ t, Λ t < ⊤)
 
 /-! ### Subgradients of steep functions -/
 
+omit [CompleteSpace E] in
 /-- Let `x` be a subgradient of a convex `Λ` at `η`, and let `Λ ≤ M` on the closed ball
-`B(η₀, r)`. At every point `p = η + s • (η₀ - η)` with `0 < s ≤ 1` where the real representative
-of `Λ` is differentiable, its gradient `G` satisfies `r ⟪e, G⟫ ≤ M - Λ η - ⟪η₀ - η, x⟫` for every
-`e` with `‖e‖ ≤ 1`. -/
-private theorem mul_inner_gradient_le_of_mem_subdifferential
+`B(η₀, r)`. For `0 < s ≤ 1`, every point `z` of the closed ball of radius `s r` about
+`η + s • (η₀ - η)` has `Λ z` finite, and the gap `Λ z - Λ η - ⟪z - η, x⟫` in the subgradient
+inequality is at most `s K` in absolute value, where `K = M - Λ η - ⟪η₀ - η, x⟫ + r ‖x‖`. -/
+private theorem abs_toReal_sub_sub_inner_le_of_mem_subdifferential
     (hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2}) {η x η₀ : E}
-    (hx : x ∈ subdifferential (innerₗ E) Λ η) {r M : ℝ} (hr : 0 < r)
-    (hball : ∀ q ∈ Metric.closedBall η₀ r, Λ q ≤ M) {s : ℝ} (hs : s ∈ Ioc 0 1)
-    (hd : DifferentiableAt ℝ (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))) {e : E} (he : ‖e‖ ≤ 1) :
-    r * ⟪e, gradient (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))⟫ ≤
-      M - (Λ η).toReal - ⟪η₀ - η, x⟫ := by
+    (hx : x ∈ subdifferential (innerₗ E) Λ η) {r M : ℝ}
+    (hball : ∀ q ∈ Metric.closedBall η₀ r, Λ q ≤ M) {s : ℝ} (hs : s ∈ Ioc 0 1) {z : E}
+    (hz : z ∈ Metric.closedBall (η + s • (η₀ - η)) (s * r)) :
+    Λ z ≠ ⊤ ∧ |(Λ z).toReal - (Λ η).toReal - ⟪z - η, x⟫| ≤
+      s * (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) := by
   set g : E → ℝ := fun t ↦ (Λ t).toReal
   have hbot : ∀ t, Λ t ≠ ⊥ := apply_ne_bot_of_mem_subdifferential _ hx
   have hgconv : ConvexOn ℝ {t | Λ t ≠ ⊤} g := convexOn_toReal hconv hbot
   have hηD : Λ η ≠ ⊤ := ne_top_of_mem_subdifferential _ hx
   set p := η + s • (η₀ - η)
-  -- The point `q = η₀ + r • e` of the ball, where `g q ≤ M`.
-  set q := η₀ + r • e
-  have hqM : Λ q ≤ M := hball q <| by
-    rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-      abs_of_pos hr]
-    exact mul_le_of_le_one_right hr.le he
-  have hqD : Λ q ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top M) hqM
+  -- `z = (1 - s) • η + s • q` for the point `q` of `B(η₀, r)` below, where `g q ≤ M`.
+  set q := η₀ + s⁻¹ • (z - p)
+  have hq : q ∈ Metric.closedBall η₀ r := by
+    rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, norm_inv,
+      Real.norm_eq_abs, abs_of_pos hs.1, inv_mul_le_iff₀ hs.1, ← dist_eq_norm]
+    exact hz
+  have hqD : Λ q ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top M) (hball q hq)
   have hgq : g q ≤ M := by
-    simpa [g] using EReal.toReal_le_toReal hqM (hbot q) (EReal.coe_ne_top M)
-  -- Convexity on the segment from `η` to `q`, which passes through `p + (s r) • e`.
-  have hpt : (1 - s) • η + s • q = p + (s * r) • e := by
-    simp only [p, q]
+    simpa [g] using EReal.toReal_le_toReal (hball q hq) (hbot q) (EReal.coe_ne_top M)
+  have hzq : (1 - s) • η + s • q = z := by
+    simp only [q, p, smul_add, smul_smul, mul_inv_cancel₀ hs.1.ne', one_smul]
     module
+  -- Convexity on the segment from `η` to `q` bounds `g z` above; the subgradient inequality at
+  -- `η` bounds it below.
   have hseg := hgconv.2 hηD hqD (sub_nonneg.2 hs.2) hs.1.le (by ring)
-  have hsegD := hgconv.1 hηD hqD (sub_nonneg.2 hs.2) hs.1.le (by ring)
-  rw [hpt, smul_eq_mul, smul_eq_mul] at hseg
-  rw [hpt] at hsegD
-  have hpD : Λ p ≠ ⊤ := by
-    have h := hgconv.1 hηD (ne_top_of_le_ne_top (EReal.coe_ne_top M)
-      (hball η₀ (Metric.mem_closedBall_self hr.le))) (sub_nonneg.2 hs.2) hs.1.le (by ring)
-    rwa [show (1 - s) • η + s • η₀ = p by simp only [p]; module] at h
-  -- The gradient inequality at `p` and the subgradient inequality at `η`.
-  have hGle := toReal_add_le_toReal_of_mem_subdifferential _
-    (gradient_toReal_mem_subdifferential hconv hbot hpD hd) (x' := p + (s * r) • e) hsegD
-  have hxle := toReal_add_le_toReal_of_mem_subdifferential _ hx (x' := p) hpD
-  simp only [innerₗ_apply_apply, add_sub_cancel_left, real_inner_smul_left, p] at hGle hxle
-  -- Hence `s r ⟪e, G⟫ ≤ s (M - g η - ⟪η₀ - η, x⟫)`; divide by `s > 0`.
-  refine le_of_mul_le_mul_left ?_ hs.1
-  nlinarith [hs.1]
+  have hzD : Λ z ≠ ⊤ := hzq ▸ hgconv.1 hηD hqD (sub_nonneg.2 hs.2) hs.1.le (by ring)
+  rw [hzq, smul_eq_mul, smul_eq_mul] at hseg
+  have hxle := toReal_add_le_toReal_of_mem_subdifferential _ hx hzD
+  rw [innerₗ_apply_apply] at hxle
+  change g η + _ ≤ g z at hxle
+  -- `⟪z - η, x⟫ = s ⟪η₀ - η, x⟫ + ⟪z - p, x⟫`, and `|⟪z - p, x⟫| ≤ s r ‖x‖`.
+  have hinner : ⟪z - η, x⟫ = s * ⟪η₀ - η, x⟫ + ⟪z - p, x⟫ := by
+    rw [← real_inner_smul_left, ← inner_add_left]
+    congr 1
+    simp only [p]
+    abel
+  have hzp : |⟪z - p, x⟫| ≤ s * r * ‖x‖ :=
+    (abs_real_inner_le_norm _ _).trans <| mul_le_mul_of_nonneg_right
+      (by rwa [← dist_eq_norm]) (norm_nonneg x)
+  have hup : g z - g η - ⟪z - η, x⟫ ≤ s * (M - g η - ⟪η₀ - η, x⟫ + r * ‖x‖) := by
+    linarith [mul_le_mul_of_nonneg_left hgq hs.1.le, neg_abs_le ⟪z - p, x⟫]
+  exact ⟨hzD, abs_le.2 ⟨by linarith, hup⟩⟩
 
 /-- Let `x` be a subgradient of a convex `Λ` at `η`, and let `Λ ≤ M` on the closed ball
 `B(η₀, r)`. At every point `η + s • (η₀ - η)` with `0 < s ≤ 1` where the real representative of
-`Λ` is differentiable, its gradient has norm at most `K / r + ‖x‖`, where
+`Λ` is differentiable, its gradient has norm at most `2 K / r + ‖x‖`, where
 `K = M - Λ η - ⟪η₀ - η, x⟫ + r ‖x‖` does not depend on `s`. -/
 private theorem norm_gradient_le_of_mem_subdifferential
     (hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2}) {η x η₀ : E}
@@ -172,30 +177,31 @@ private theorem norm_gradient_le_of_mem_subdifferential
     (hball : ∀ q ∈ Metric.closedBall η₀ r, Λ q ≤ M) {s : ℝ} (hs : s ∈ Ioc 0 1)
     (hd : DifferentiableAt ℝ (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))) :
     ‖gradient (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))‖ ≤
-      (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) / r + ‖x‖ := by
-  set G := gradient (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))
-  -- Test the bound with the unit vector `e` in the direction of `G - x`, or `0`.
-  set w := G - x
-  set e := ‖w‖⁻¹ • w
-  have hew : ⟪e, w⟫ = ‖w‖ := by
-    rcases eq_or_ne w 0 with hw | hw
-    · simp [e, hw]
-    · rw [real_inner_smul_left, real_inner_self_eq_norm_sq, pow_two, ← mul_assoc,
-        inv_mul_cancel₀ (norm_ne_zero_iff.2 hw), one_mul]
-  have he : ‖e‖ ≤ 1 := by
-    rw [norm_smul, norm_inv, norm_norm]
-    exact inv_mul_le_one_of_le₀ le_rfl (norm_nonneg _)
-  have hex : -‖x‖ ≤ ⟪e, x⟫ := by
-    have := (abs_real_inner_le_norm e x).trans (mul_le_of_le_one_left (norm_nonneg x) he)
-    linarith [neg_abs_le ⟪e, x⟫]
-  have hmain := mul_inner_gradient_le_of_mem_subdifferential hconv hx hr hball hs hd he
-  have hGw : ⟪e, G⟫ = ‖w‖ + ⟪e, x⟫ := by
-    rw [← hew, ← inner_add_right, sub_add_cancel]
-  have hw : ‖w‖ ≤ (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) / r := by
+      2 * (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) / r + ‖x‖ := by
+  have hbot : ∀ t, Λ t ≠ ⊥ := apply_ne_bot_of_mem_subdifferential _ hx
+  have hz (z : E) (hzB : z ∈ Metric.closedBall (η + s • (η₀ - η)) (s * r)) :=
+    abs_toReal_sub_sub_inner_le_of_mem_subdifferential hconv hx hball hs hzB
+  set p := η + s • (η₀ - η)
+  set K := M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖
+  have hpD : Λ p ≠ ⊤ := (hz p (Metric.mem_closedBall_self (by positivity [hs.1, hr]))).1
+  set G := gradient (fun t ↦ (Λ t).toReal) p
+  -- The gradient `G` is a subgradient at `p`, so `G - x` is a subgradient of
+  -- `z ↦ Λ z - Λ η - ⟪z - η, x⟫` relative to `B(p, s r)`, where that function is bounded by `s K`.
+  have hGx : s * r * ‖G - x‖ ≤ 2 * (s * K) := by
+    refine mul_norm_le_of_forall_add_inner_le
+      (u := fun z ↦ (Λ z).toReal - (Λ η).toReal - ⟪z - η, x⟫) (by positivity [hs.1, hr])
+      subset_rfl (fun z hz' ↦ (hz z hz').2) fun z hz' ↦ ?_
+    have hGle := toReal_add_le_toReal_of_mem_subdifferential _
+      (gradient_toReal_mem_subdifferential hconv hbot hpD hd) (hz z hz').1
+    rw [innerₗ_apply_apply] at hGle
+    have : ⟪z - η, x⟫ = ⟪z - p, x⟫ + ⟪p - η, x⟫ := by
+      rw [← inner_add_left, sub_add_sub_cancel]
+    rw [inner_sub_right, this]
+    linarith
+  have hGx' : ‖G - x‖ ≤ 2 * K / r := by
     rw [le_div_iff₀ hr]
-    nlinarith
-  calc ‖G‖ = ‖w + x‖ := by rw [sub_add_cancel]
-    _ ≤ ‖w‖ + ‖x‖ := norm_add_le _ _
+    nlinarith [hs.1]
+  calc ‖G‖ ≤ ‖G - x‖ + ‖x‖ := norm_le_norm_sub_add _ _
     _ ≤ _ := by linarith
 
 /-- **Steep convex functions have subgradients only at interior points.** If `Λ` has convex
@@ -222,7 +228,7 @@ theorem IsEssentiallySmoothSteep.mem_interior_of_mem_subdifferential
   -- gradient is bounded uniformly in `s`.
   have hpD (s : ℝ) (hs : s ∈ Ioc 0 1) : η + s • (η₀ - η) ∈ interior D :=
     hDconv.add_smul_sub_mem_interior' (subset_closure hηD) hη₀ hs
-  set C := (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) / r + ‖x‖
+  set C := 2 * (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) / r + ‖x‖
   have hbound (s : ℝ) (hs' : s ∈ Ioc 0 1) :
       ‖gradient (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))‖ ≤ C :=
     norm_gradient_le_of_mem_subdifferential hconv hx hr (fun q hq ↦ hball hq) hs'
