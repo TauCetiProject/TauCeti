@@ -115,11 +115,11 @@ protected def dagger (P : ExactPairing X Y) : ExactPairing Y X where
 @[simp] theorem dagger_evaluation (P : ExactPairing X Y) :
     @evaluation C _ _ Y X P.dagger = dagger (η_ X Y) := (rfl)
 
-/-- The dagger of a standard pairing is standard. No traciality of the closures is needed: an
-endomorphism of `Y` and its mate on `X` have the same closures on each side. -/
+/-- The dagger of a standard pairing is standard; no traciality of the closures is assumed. -/
 protected theorem IsStandard.dagger {P : ExactPairing X Y} (hP : P.IsStandard) :
     P.dagger.IsStandard := by
   intro g
+  -- An endomorphism of `Y` and its mate on `X` have the same closures on each side.
   simpa using hP.whiskerRight_eq_whiskerLeft g
 
 /-- An exact pairing is standard exactly when its dagger is. -/
@@ -133,12 +133,8 @@ section Tensor
 
 variable [DaggerMonoidalCategory C] {X₁ X₂ Y₁ Y₂ : C}
 
-/-- The tensor product of two standard pairings is standard.
-
-The closure of an endomorphism of `X₁ ⊗ X₂` is computed one factor at a time: standardness of
-the first pairing moves the closure of `X₁` from the right to the left, where it commutes with
-the closure of `X₂` on the right, and standardness of the second pairing then moves the latter
-to the left. No condition on the endomorphisms of the unit is needed. -/
+/-- The tensor product of two standard pairings is standard. No condition on the endomorphisms of
+the unit is needed. -/
 theorem IsStandard.tensor {P : ExactPairing X₁ Y₁} {Q : ExactPairing X₂ Y₂}
     (hP : P.IsStandard) (hQ : Q.IsStandard) :
     (ExactPairing.tensor : ExactPairing (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)).IsStandard := by
@@ -146,6 +142,9 @@ theorem IsStandard.tensor {P : ExactPairing X₁ Y₁} {Q : ExactPairing X₂ Y�
   rw [tensor_coevaluation_eq_comp, tensor_evaluation_eq_comp]
   simp only [dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_associator_hom,
     dagger_associator_inv, dagger_leftUnitor_hom, dagger_rightUnitor_inv, Category.assoc]
+  -- Close `f` one factor at a time. Standardness of `P` moves the closure of `X₁` from the right to
+  -- the left, where it commutes with the closure of `X₂` on the right; standardness of `Q` then
+  -- moves the latter to the left.
   calc
     _ = η_ X₁ Y₁ ≫ ((ρ_ X₁).inv ≫ X₁ ◁ η_ X₂ Y₂ ≫ (α_ X₁ X₂ Y₂).inv ≫ f ▷ Y₂ ≫
           (α_ X₁ X₂ Y₂).hom ≫ X₁ ◁ dagger (η_ X₂ Y₂) ≫ (ρ_ X₁).hom) ▷ Y₁ ≫

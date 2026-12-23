@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
@@ -26,6 +27,9 @@ of the multiplicity spaces of a fusion category.
 * `TauCeti.rightAdjointMate_zero`, `TauCeti.rightAdjointMate_add`,
   `TauCeti.rightAdjointMate_sum`, and `TauCeti.rightAdjointMate_smul`: the right adjoint mate is
   additive, and `R`-linear in an `R`-linear monoidal category;
+* `CategoryTheory.ExactPairing.rightMate_zero`, `CategoryTheory.ExactPairing.rightMate_add`,
+  `CategoryTheory.ExactPairing.rightMate_sub`, and `CategoryTheory.ExactPairing.rightMate_smul`: the
+  same for the right adjoint mate with respect to explicitly given exact pairings;
 * `TauCeti.rightAdjointMate_pow` and `IsNilpotent.rightAdjointMate`: the mate of a power is the
   power of the mate, so the mate of a nilpotent endomorphism is nilpotent;
 * `TauCeti.tensorLeftHomLinearEquiv` and `TauCeti.tensorRightHomLinearEquiv`: Frobenius
@@ -96,6 +100,39 @@ theorem rightAdjointMate_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLin
   simp [rightAdjointMate]
 
 end Mate
+
+section RightMate
+
+open ExactPairing
+
+variable {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y')
+
+/-- The right adjoint mate of the zero morphism with respect to given exact pairings is zero. -/
+@[simp]
+theorem _root_.CategoryTheory.ExactPairing.rightMate_zero : rightMate pX pY 0 = 0 :=
+  rightHom_ext (X := X) (by simp [rightMate_comp_evaluation])
+
+/-- The right adjoint mate with respect to given exact pairings is additive. -/
+@[simp]
+theorem _root_.CategoryTheory.ExactPairing.rightMate_add (f g : X ⟶ Y) :
+    rightMate pX pY (f + g) = rightMate pX pY f + rightMate pX pY g :=
+  rightHom_ext (X := X) (by simp [rightMate_comp_evaluation])
+
+/-- The right adjoint mate with respect to given exact pairings commutes with subtraction. -/
+@[simp]
+theorem _root_.CategoryTheory.ExactPairing.rightMate_sub (f g : X ⟶ Y) :
+    rightMate pX pY (f - g) = rightMate pX pY f - rightMate pX pY g :=
+  eq_sub_of_add_eq (by rw [← rightMate_add, sub_add_cancel])
+
+/-- The right adjoint mate with respect to given exact pairings is `R`-linear in an `R`-linear
+monoidal category. -/
+@[simp]
+theorem _root_.CategoryTheory.ExactPairing.rightMate_smul {R : Type*} [Semiring R] [Linear R C]
+    [MonoidalLinear R C] (r : R) (f : X ⟶ Y) :
+    rightMate pX pY (r • f) = r • rightMate pX pY f :=
+  rightHom_ext (X := X) (by simp [rightMate_comp_evaluation])
+
+end RightMate
 
 section Linear
 
