@@ -176,14 +176,16 @@ theorem eq_rationalExtension (g : Isometry L L) (u : Isometry M M)
     (hu : ∀ x, u (f x) = f (g x))
     (ho : ∀ y ∈ M.form.orthogonal (LinearMap.range f), u y = y) (y : W) :
     u y = (rationalExtension hf g : W ≃ₗ[ℚ] W) y := by
-  have h : y - f (L.adjointMap M f y) ∈ M.form.orthogonal (LinearMap.range f) := by
-    refine LinearMap.BilinForm.mem_orthogonal_iff.mpr ?_
-    rintro _ ⟨x, rfl⟩
-    rw [map_sub, hf, M.isSymm.eq (f x), L.isSymm.eq x, form_adjointMap, sub_self]
-  have he := ho _ h
-  rw [map_sub, hu] at he
-  rw [rationalExtension_apply, map_sub, sub_eq_iff_eq_add.mp he]
-  abel
+  have := L.finiteDimensional
+  have he := (LinearMap.BilinForm.eq_adjointExtension_iff L.form_nondegenerate hf
+    g.toLinearEquiv.toLinearMap u.toLinearEquiv.toLinearMap).mpr ⟨hu, fun v hv ↦ ho v (by
+      refine LinearMap.BilinForm.mem_orthogonal_iff.mpr ?_
+      rintro _ ⟨x, rfl⟩
+      rw [M.isSymm.eq]
+      exact (LinearMap.BilinForm.leftAdjoint_eq_zero_iff L.form_nondegenerate v).mp hv x)⟩
+  rw [rationalExtension_apply, adjointMap_eq_leftAdjoint]
+  exact (LinearMap.congr_fun he y).trans
+    (LinearMap.BilinForm.adjointExtension_apply L.form_nondegenerate _ y)
 
 /-- For a primitive embedding into a unimodular lattice, the adjoint maps onto the dual
 lattice. -/
