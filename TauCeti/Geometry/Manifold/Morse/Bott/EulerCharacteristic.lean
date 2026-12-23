@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
 import TauCeti.Algebra.BigOperators.AlternatingSum
+import TauCeti.Geometry.Manifold.Morse.BettiNumber
 import TauCeti.Geometry.Manifold.Morse.Bott.Family.NormalSubbundle
 
 /-!

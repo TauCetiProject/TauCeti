@@ -214,7 +214,7 @@ theorem Diffeotopy.exists_hasHamiltonian_of_forall_hasCompactSupport
   have hGL (t : unitInterval) (x : M) (hx : x ∉ L) : G t x = 0 :=
     eq_zero_of_isHamiltonianVectorField_of_hasCompactSupport ((hG t).mdifferentiable (by simp))
       (hGc t) (hGX t)
-      (fun y hy ↦ Φ.velocity_eq_zero_of_forall_apply_eq (by simp) (fun s ↦ hΦK s hy) t)
+      (fun y hy ↦ Φ.velocity_eq_zero_of_forall_apply_eq (fun s ↦ hΦK s hy) t)
       hL.isClosed hKL' hLc hx
   by_cases hLM : ∃ y, y ∉ L
   · -- Normalize `F` at a point `y ∉ L`. Outside `K`, `F_t` is a constant plus `G t`, so the

@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 -- Proof-only: supplies integral-closure constructions and integrality transitivity.
 -- The statements only need the public imports above.
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.RingTheory.Adjoin.Basic
+import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Tactic.ComputeDegree
@@ -48,10 +50,14 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsIntegral.star`: the conjugate of an integral element of a commutative star algebra is
   integral.
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
+* `IsIntegral.isOfFinOrder`: over a finite commutative ring, a nonzero integral element of a domain
+  has finite order.
 * `IsOfFinOrder.isAlgebraic`: a finite-order element of an algebra over a nontrivial commutative
   ring `R` is algebraic over `R`.
 * `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
   `n ≠ 1` is integral over `R`.
+* `TauCeti.isIntegral_int_map_iff`: an injective ring homomorphism preserves and reflects
+  integrality over `ℤ`.
 * `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
   of a ring, such as the values of a character of a finite group, are integral over `ℤ`.
 * `Set.Finite.fg_adjoin_of_pairwise_commute`: finitely many pairwise commuting integral
@@ -306,6 +312,24 @@ theorem IsOfFinOrder.isAlgebraic (R : Type*) {A : Type*} [CommRing R] [Nontrivia
     [Algebra R A] {x : A} (hx : IsOfFinOrder x) : IsAlgebraic R x :=
   hx.isIntegral.tower_top.isAlgebraic
 
+/-- Over a finite commutative ring `R`, a nonzero element of a domain that is integral over `R`
+has finite order: the subalgebra it generates is a finite `R`-module, hence a finite set, so two
+distinct powers of the element coincide. This is the converse of `IsOfFinOrder.isAlgebraic` over
+a finite field. -/
+theorem IsIntegral.isOfFinOrder {R A : Type*} [CommRing R] [Finite R] [Ring A] [IsDomain A]
+    [Algebra R A] {x : A} (hx : IsIntegral R x) (hx0 : x ≠ 0) : IsOfFinOrder x := by
+  have := Algebra.finite_adjoin_simple_of_isIntegral hx
+  have := Module.finite_of_finite R (M := Algebra.adjoin R {x})
+  obtain ⟨a, b, hab, he⟩ := Finite.exists_ne_map_eq_of_infinite fun n : ℕ ↦
+    (⟨x ^ n, pow_mem (Algebra.self_mem_adjoin_singleton R x) n⟩ : Algebra.adjoin R {x})
+  have he : x ^ a = x ^ b := congrArg Subtype.val he
+  -- From `x ^ m = x ^ n` with `m < n`, cancel `x ^ m` to get `x ^ (n - m) = 1`.
+  have key {m n : ℕ} (hmn : m < n) (h : x ^ m = x ^ n) : IsOfFinOrder x := by
+    refine isOfFinOrder_iff_pow_eq_one.2 ⟨n - m, Nat.sub_pos_of_lt hmn,
+      mul_left_cancel₀ (pow_ne_zero m hx0) ?_⟩
+    rw [← pow_add, Nat.add_sub_cancel' hmn.le, mul_one, h]
+  exact hab.lt_or_gt.elim (fun h ↦ key h he) fun h ↦ key h he.symm
+
 /-- An element `x` of an `R`-algebra with `x ^ n = x` for some `n ≠ 1` is integral over `R`: for
 `n > 1` it is a root of the monic polynomial `X ^ n - X`, and for `n = 0` it is `1`, a root of
 `X - 1`. -/
@@ -349,6 +373,12 @@ theorem Set.Finite.fg_adjoin_of_pairwise_commute {R A : Type*} [CommRing R] [Rin
     this.map S.val.toLinearMap
 
 namespace TauCeti
+
+/-- An injective ring homomorphism preserves and reflects integrality over `ℤ`. -/
+theorem isIntegral_int_map_iff {A B F : Type*} [Ring A] [Ring B] [FunLike F A B]
+    [RingHomClass F A B] (f : F) (hf : Function.Injective f) {x : A} :
+    IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
+  isIntegral_algHom_iff (f : A →+* B).toIntAlgHom hf
 
 /-- If every element of `P` maps to an element of `L` integral over `R`, then every element of `L`
 integral over `P` is integral over `R`. No algebra structure between `R` and `P` is needed. -/

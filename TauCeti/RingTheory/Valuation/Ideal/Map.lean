@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!
 # Extending a prime ideal along a map into a valuation ring
@@ -42,6 +43,8 @@ that this square remains a descent square after base change to a valuation ring.
 
 ## Main results
 
+* `Ideal.exists_mem_forall_dvd_map_of_fg`: a finitely generated ideal admits an element whose
+  image divides the image of every element of the ideal.
 * `Ideal.mem_map_iff_exists_dvd`: for a map into a valuation ring, an element lies in `I.map f`
   if and only if it is divisible by the image of an element of `I`.
 * `Ideal.isPrime_map_of_ne_top`: if `V` is absolutely integrally closed and `W` is a valuation
@@ -69,6 +72,25 @@ theorem mem_map_iff_exists_dvd {R S : Type*} [CommSemiring R] [CommSemiring S]
     [PreValuationRing S] (f : R →+* S) {I : Ideal R} {x : S} :
     x ∈ I.map f ↔ ∃ a ∈ I, f a ∣ x :=
   mem_map_iff_exists_dvd_of_dvd_total f fun _ _ _ _ ↦ ValuationRing.dvd_total _ _
+
+/-- **Minimal generator in a valuation ring.** A finitely generated ideal `I` mapped into a
+prevaluation ring admits an element `a ∈ I` whose image divides `φ x` for all `x ∈ I`. -/
+theorem exists_mem_forall_dvd_map_of_fg {A V : Type*} [Semiring A] [CommSemiring V]
+    [PreValuationRing V] (φ : A →+* V) {I : Ideal A} (hfg : I.FG) :
+    ∃ a ∈ I, ∀ x ∈ I, φ a ∣ φ x := by
+  obtain ⟨s, hs⟩ := hfg
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · refine ⟨0, I.zero_mem, fun x hx ↦ ?_⟩
+    rw [← hs, Finset.coe_empty, span_empty, mem_bot] at hx
+    simp [hx]
+  · obtain ⟨a, has, hadvd⟩ := TauCeti.PreValuationRing.exists_mem_forall_dvd hne φ
+    refine ⟨a, hs ▸ subset_span has, fun x hx ↦ ?_⟩
+    have hle : I ≤ (span {φ a}).comap φ := by
+      rw [← hs, span_le]
+      intro y hy
+      rw [SetLike.mem_coe, Ideal.mem_comap, mem_span_singleton]
+      exact hadvd y hy
+    exact mem_span_singleton.mp (hle hx)
 
 variable {V W : Type*} [CommRing V] [CommRing W]
 

@@ -19,7 +19,11 @@ public import TauCeti.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Flat.Noetherian
+import TauCeti.RingTheory.Localization.AtPrime.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.Unramified.Normal
+import TauCeti.RingTheory.QuasiFinite.ZariskisMainTheorem
 
 /-!
 # Unramified, étale and quasi-finite at a point, read off from the stalk map
@@ -78,6 +82,10 @@ domain, a formally unramified stalk map at `x` already makes `f` étale near `x`
 `dim 𝒪_{Y, f x} ≤ dim 𝒪_{X, x}`
 (`AlgebraicGeometry.Scheme.Hom.exists_etale_of_formallyUnramified_stalkMap_of_ringKrullDim_le`,
 the scheme form of `Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le`).
+
+A locally finite type morphism is quasi-finite at `x` if the maximal ideal at `f x` generates
+the maximal ideal at `x` and the residue field extension is finite
+(`AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_map_maximalIdeal_eq`).
 
 Mathlib defines quasi-finiteness at `x` in stalk form, `f.QuasiFiniteAt x`, and shows that it
 implies quasi-finiteness of `Γ(X, V)` over `Γ(Y, U)` at the prime of `x` for affine opens
@@ -440,6 +448,44 @@ theorem quasiFiniteAt_of_appLE {f : X ⟶ Y} {x : X} {V : X.Opens} (hV : IsAffin
     (IsAffineOpen.arrowStalkMapIso f U hU V hV hVU hxV)]
   exact (Localization.quasiFinite_localRingHom_iff _ _
     congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hxV).asIdeal).symm).mpr h
+
+/-- A morphism `f : X ⟶ Y` locally of finite type is quasi-finite at `x` if the maximal ideal of
+`𝒪_{Y, f x}` generates the maximal ideal of `𝒪_{X, x}` and the induced residue field extension is
+finite. -/
+theorem quasiFiniteAt_of_map_maximalIdeal_eq {f : X ⟶ Y} [LocallyOfFiniteType f] {x : X}
+    (hmax : (IsLocalRing.maximalIdeal (Y.presheaf.stalk (f x))).map (f.stalkMap x).hom =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk x))
+    (hfin : (IsLocalRing.ResidueField.map (f.stalkMap x).hom).Finite) :
+    f.QuasiFiniteAt x := by
+  obtain ⟨_, ⟨U : Y.Opens, hU, rfl⟩, hfxU, -⟩ :=
+    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
+  obtain ⟨_, ⟨V : X.Opens, hV, rfl⟩, hxV, hVU⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hfxU (U.is_open'.preimage f.continuous)
+  have hU' : IsAffineOpen U := hU
+  have hV' : IsAffineOpen V := hV
+  have hft' := f.finiteType_appLE hU' hV' hVU
+  algebraize [(f.appLE U V hVU).hom]
+  have hft : Algebra.FiniteType Γ(Y, U) Γ(X, V) := RingHom.finiteType_algebraMap.mp hft'
+  let q : Ideal Γ(X, V) := (hV'.primeIdealOf ⟨x, hxV⟩).asIdeal
+  let p : Ideal Γ(Y, U) := (hU'.primeIdealOf ⟨f x, hVU hxV⟩).asIdeal
+  have hqp : p = q.comap (algebraMap Γ(Y, U) Γ(X, V)) :=
+    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU' V hV' hVU hxV).asIdeal).symm
+  let e := (IsAffineOpen.arrowStalkMapIso f U hU' V hV' hVU hxV).symm
+  have hcomm : (Arrow.rightFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom.comp
+      (Localization.localRingHom p q _ hqp) =
+      (f.stalkMap x).hom.comp (Arrow.leftFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom :=
+    by
+      have hw := CommRingCat.hom_ext_iff.mp e.hom.w
+      simp only [Arrow.mk_hom, CommRingCat.hom_comp, CommRingCat.hom_ofHom] at hw
+      simp only [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom,
+        Functor.mapIso_hom, Arrow.leftFunc_map, Arrow.rightFunc_map]
+      exact hw.symm
+  have hmap := (p.map_algebraMap_atPrime_eq_map_maximalIdeal q hqp).trans
+    (RingHom.map_maximalIdeal_eq_of_comm _ (f.stalkMap x).hom _ _ hcomm hmax)
+  have hfin' := RingHom.finite_residueFieldMap_of_comm
+    (Localization.localRingHom p q _ hqp) (f.stalkMap x).hom _ _ hcomm hfin
+  exact quasiFiniteAt_of_appLE hV' hU' hVU hxV
+    (Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal p q hqp hmap hfin')
 
 /-- The morphism `Spec S ⟶ Spec R` is quasi-finite at `q` iff `S` is quasi-finite over `R` at
 `q` in Mathlib's sense `Algebra.QuasiFiniteAt`. -/

@@ -50,6 +50,8 @@ the differential inequality of Herbst's argument in the entropy method, Bouchero
   coefficient.
 * `TauCeti.le_mul_exp_integral_of_deriv_sq_le`: upper comparison for `Y ≥ 0` from
   `(Y²)' ≤ 2 K Y² + 2 c Y`.
+* `IntervalIntegrable.le_mul_exp_integral_of_forall_le_mul_exp_integral`: chaining bounds of the
+  form `f t ≤ f t₀ exp (∫_{t₀}^t k)` over steps of fixed length.
 * `TauCeti.mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg`: time-weighted bound.
 * `TauCeti.le_of_frequently_deriv_add_div_nonneg`: comparison from arbitrarily early origins.
 * `TauCeti.eq_zero_on_interval_of_deriv_le_mul`: uniqueness for a nonnegative scalar energy.
@@ -78,8 +80,8 @@ theorem nonneg_of_hasDerivWithinAt_mul {d c : ℝ → ℝ} {a b : ℝ}
     (hderiv : ∀ t ∈ Ico a b, HasDerivWithinAt d (c t * d t) (Ici t) t)
     (hinit : 0 ≤ d a) : 0 ≤ d b := by
   by_contra! hneg
-  obtain ⟨t, ht, hzero, _⟩ := hd.neg.exists_last_eq_of_le_of_lt hab
-    (neg_nonpos.mpr hinit) (neg_pos.mpr hneg)
+  obtain ⟨t, ht, hzero, _⟩ := hd.neg.exists_last_eq_of_le_of_le hab
+    (neg_nonpos.mpr hinit) (neg_pos.mpr hneg).le
   have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1
   obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
   have hbound (u : ℝ) (hu : u ∈ Ico t b) : ‖c u * d u‖ ≤ K * ‖d u‖ := by
@@ -266,6 +268,38 @@ theorem le_mul_exp_integral_of_deriv_sq_le {a t c : ℝ} (hat : a ≤ t) {Y y' K
       simp only [ε]
       field_simp
       ring
+
+/-- **Chaining exponential bounds over steps of fixed length.** Let `k` be interval integrable on
+`[a, b]` and `δ > 0`. If `f t ≤ f t₀ exp (∫_{t₀}^t k)` whenever `a ≤ t₀ ≤ t ≤ b` and
+`t ≤ t₀ + δ`, then `f t ≤ f a exp (∫ₐᵗ k)` for every `t ∈ [a, b]`. This turns a bound proved only
+on short intervals, from every starting time, into a bound on the whole interval. -/
+theorem _root_.IntervalIntegrable.le_mul_exp_integral_of_forall_le_mul_exp_integral
+    {a b δ : ℝ} {f k : ℝ → ℝ} (hk : IntervalIntegrable k volume a b) (hδ : 0 < δ)
+    (h : ∀ t₀ ∈ Icc a b, ∀ t ∈ Icc t₀ b, t ≤ t₀ + δ →
+      f t ≤ f t₀ * Real.exp (∫ τ in t₀..t, k τ))
+    {t : ℝ} (ht : t ∈ Icc a b) : f t ≤ f a * Real.exp (∫ τ in a..t, k τ) := by
+  have hint {c d : ℝ} (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) : IntervalIntegrable k volume c d :=
+    hk.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hc) (Icc_subset_uIcc hd))
+  -- By induction on `n`, the bound holds on `[a, min b (a + n δ)]`.
+  have hind (n : ℕ) : ∀ t ∈ Icc a b, t ≤ a + n * δ →
+      f t ≤ f a * Real.exp (∫ τ in a..t, k τ) := by
+    induction n with
+    | zero =>
+      intro t ht hta
+      obtain rfl : t = a := le_antisymm (by simpa using hta) ht.1
+      simp
+    | succ n ih =>
+      intro t ht hta
+      rcases le_or_gt t (a + n * δ) with h' | h'
+      · exact ih t ht h'
+      have ht₀ : a + n * δ ∈ Icc a b :=
+        ⟨le_add_of_nonneg_right (by positivity), h'.le.trans ht.2⟩
+      have h₁ := h _ ht₀ t ⟨h'.le, ht.2⟩ (by push_cast at hta; linarith)
+      rw [← intervalIntegral.integral_add_adjacent_intervals
+        (hint (left_mem_Icc.2 (ht.1.trans ht.2)) ht₀) (hint ht₀ ht), Real.exp_add, ← mul_assoc]
+      exact h₁.trans (mul_le_mul_of_nonneg_right (ih _ ht₀ le_rfl) (Real.exp_pos _).le)
+  obtain ⟨n, hn⟩ := exists_nat_ge ((t - a) / δ)
+  exact hind n t ht (by rw [div_le_iff₀ hδ] at hn; linarith)
 
 /-- The finite-start comparison retains the elapsed-time factors at both endpoints. -/
 theorem mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg

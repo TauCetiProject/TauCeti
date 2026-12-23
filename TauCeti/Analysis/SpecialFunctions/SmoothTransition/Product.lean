@@ -10,8 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
@@ -109,8 +109,8 @@ theorem exists_forall_norm_iteratedFDeriv_prod_smoothTransition_le {E : Type*}
     rw [hh', norm_iteratedFDeriv_comp_add_const_smul, norm_iteratedFDeriv_eq_norm_iteratedDeriv]
     gcongr
     exact hA _
-  obtain ⟨B, hB⟩ := exists_bound_iteratedFDeriv_of_forall_exists_bound (𝕜 := ℝ) (f := h) m
-    fun l _ ↦ hB l
+  obtain ⟨B, hB⟩ := exists_forall_norm_iteratedFDeriv_le_of_forall_exists (𝕜 := ℝ) (f := h)
+    (N := m) fun l _ ↦ hB l
   refine ⟨2 ^ (m * Fintype.card ι) * ∏ k, B * max 1 ‖ℓ k‖ ^ m, fun l hl x ↦ ?_⟩
   have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 (Nat.zero_le _) 0)
   refine norm_iteratedFDeriv_prod_le_of_forall_le (f := fun k ↦ h ∘ ℓ k) Finset.univ

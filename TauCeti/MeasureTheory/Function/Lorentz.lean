@@ -797,6 +797,26 @@ theorem eLorentzNorm_zero : eLorentzNorm (0 : α → ε) p q μ = 0 := by
 @[simp]
 theorem MemLorentz.zero : MemLorentz (0 : α → ε) p q μ := by simp [MemLorentz]
 
+/-- **Definiteness of Lorentz gauges.** For `p ≠ 0` and `q ≠ 0`, an a.e. strongly measurable
+function has vanishing Lorentz gauge exactly when it vanishes almost everywhere. -/
+theorem eLorentzNorm_eq_zero_iff {ε' : Type*} [TopologicalSpace ε'] [ENormedAddMonoid ε']
+    {f : α → ε'} (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0) (hq : q ≠ 0) :
+    eLorentzNorm f p q μ = 0 ↔ f =ᵐ[μ] 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [eLorentzNorm_congr_ae h, eLorentzNorm_zero]⟩
+  rw [eLorentzNorm_eq_eLpNorm hf hp, eLpNorm_eq_zero_iff hq] at h
+  -- The positive weight forces `f* = 0` a.e. on `(0, ∞)`, so `∫₀¹ f* = 0`.
+  have hzero : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)),
+      μ.decreasingRearrangement (‖f ·‖ₑ) t = 0 := by
+    rw [← ae_multHaar_eq_ae_volume_Ioi]
+    filter_upwards [h, ae_pos_multHaar] with t ht htpos
+    simpa [(Real.rpow_pos_of_pos htpos p.toReal⁻¹).not_ge] using ht
+  have hint : μ.integratedDecreasingRearrangement (‖f ·‖ₑ) 1 = 0 := by
+    rw [μ.integratedDecreasingRearrangement_apply,
+      lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hzero)]
+    simp
+  filter_upwards [(μ.integratedDecreasingRearrangement_eq_zero_iff one_pos).1 hint] with x hx
+  exact eNorm_eq_zero.1 hx
+
 /-- **Indicator formula for Lorentz gauges.** For `0 < p < ∞`, `0 < q ≤ ∞`, and a `μ`-null
 measurable set `A`, `‖c 1_A‖_{p, q} = ‖c‖ₑ * (p / q) ^ (1 / q) * (μ A) ^ (1 / p)` (where the
 middle factor is `1` at `q = ∞`). -/
