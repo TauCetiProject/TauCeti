@@ -183,8 +183,7 @@ theorem isBigO_exp_of_isExpBoundedOnStrip {f : ℍ → ℂ}
   let φ : ℝ → ℂ := fun x ↦ f (ofComplex ((x : ℂ) + τ.im * Complex.I))
   have hφ : Periodic φ D.width := by
     intro x
-    change f (ofComplex (((x + D.width : ℝ) : ℂ) + τ.im * Complex.I)) =
-      f (ofComplex ((x : ℂ) + τ.im * Complex.I))
+    simp only [φ]
     rw [show (((x + D.width : ℝ) : ℂ) + τ.im * Complex.I) =
       ((x : ℂ) + τ.im * Complex.I) + D.width by push_cast; ring]
     exact hper ((x : ℂ) + τ.im * Complex.I)
@@ -201,7 +200,7 @@ theorem isBigO_exp_of_isExpBoundedOnStrip {f : ℍ → ℂ}
     rw [ofComplex_apply_of_im_pos hzpos]
   have heq : f τ = f τ' := by
     simpa only [φ, hself, hrep] using hxval
-  change ‖f τ‖ ≤ A * ‖Real.exp (C * τ.im)‖
+  simp only [Set.mem_ofPred_eq]
   rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), heq]
   exact (hbound τ' (by simpa [him] using hτ) (by simpa [hre] using hx)).trans_eq (by rw [him])
 
