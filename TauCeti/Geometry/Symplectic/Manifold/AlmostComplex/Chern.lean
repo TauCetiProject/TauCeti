@@ -546,7 +546,7 @@ theorem Tames.torusClutchingNumber_eq_zero_of_mpullback_eq_neg (hJ : σ.Tames J)
   -- The differential of `h` reverses the clutching number, from `-h^* J` to `J`.
   have hneg := torusClutchingNumber_map_of_conjugateLinear (F := G) (F' := G) ⟨h, h.continuous⟩
     (IsNondegenerate.mfderivConjFiberEquiv h J)
-    (IsNondegenerate.continuous_mfderivFiberRealEquiv G G _ h J) u hR hT
+    (IsNondegenerate.continuous_mfderivFiberRealEquiv G G _ h J) u fun _ ↦ ⟨hR, hT⟩
   -- The homotopy from the identity to `h`, along `u`, is a homotopy through maps of the torus.
   let Hu : C(unitInterval × (Fin 2 → unitInterval), M) :=
     ⟨fun q ↦ H (q.1, u q.2), H.continuous.comp (continuous_fst.prodMk (u.continuous.comp

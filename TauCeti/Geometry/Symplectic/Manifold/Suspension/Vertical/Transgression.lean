@@ -161,7 +161,6 @@ theorem chernTransgression_ofMul_mk {γ : SeamedPath φ.toHomeomorph.symm}
       verticalTorusChernNumber hσ h G (freeLoopTorusCube
         (GenLoop.map (seamedPathLoop φ) rfl p :
           SingularCube C(Circle, SmoothMappingTorus φ) 1)) := by
-  set q := GenLoop.map (seamedPathLoop φ) rfl p
   rw [chernTransgression_ofMul_mk_eq_torusClutchingNumber hσ h G G p _
     (tames_chernTransgression_structure hσ h)]
   exact torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G _ _

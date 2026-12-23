@@ -131,22 +131,13 @@ theorem verticalTorusChernNumber_comp_symmMap
           SmoothMappingTorus φ.symm)).comp u) =
       verticalTorusChernNumber hσ h G u := by
   rw [verticalTorusChernNumber_def, verticalTorusChernNumber_def]
-  by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
-  swap
-  · -- The time reversal is injective, so its composite with `u` is not a map of the torus either.
-    have hinj : Function.Injective (symmMap φ) := fun z z' hz ↦
-      (homeomorphMappingTorus φ).injective
-        ((MappingTorus.symmHomeomorph φ.toHomeomorph.symm).injective (by
-          rw [← homeomorphMappingTorus_symmMap, ← homeomorphMappingTorus_symmMap, hz]))
-    rw [SmoothTwoForm.restrictTorusChernNumber_eq_zero_of_not_periodic _ _ _ _ hu]
-    exact SmoothTwoForm.restrictTorusChernNumber_eq_zero_of_not_periodic _ _ _ _ fun hu' ↦
-      hu ⟨fun t ↦ hinj (hu'.1 t), fun s ↦ hinj (hu'.2 s)⟩
   exact SmoothTwoForm.restrictTorusChernNumber_comp (fiberForm φ σ hσ)
     (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
     (nondegenerate_restrict_bilinFormAt_fiberForm h) G ((contMDiff_symmMap φ).of_le (by simp))
     (isContMDiffDistribution_ker_mfderiv_proj φ.symm (m := ∞) (by simp))
     (nondegenerate_restrict_bilinFormAt_fiberForm h) (mfderiv_symmMap_mem_ker_mfderiv_proj φ)
-    (fun z v hv w hw ↦ eval₂_fiberForm_mfderiv_symmMap hσ z v hv w hw) u hu.1 hu.2
+    (fun z v hv w hw ↦ eval₂_fiberForm_mfderiv_symmMap hσ z v hv w hw) u
+    fun hu ↦ ⟨fun t ↦ symmMap_injective φ (hu.1 t), fun s ↦ symmMap_injective φ (hu.2 s)⟩
 
 omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [FiniteDimensional ℝ E]
   [SigmaCompactSpace M] in

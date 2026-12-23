@@ -89,6 +89,8 @@ clutching number is minus the vertical Chern number
 * `TauCeti.SmoothMappingTorus.torusClutchingNumber_eq_verticalTorusChernNumber`: the first Chern
   number of `(V_Y, σ_v)` on tori is the torus clutching number of every complex structure on `V_Y`
   tamed by `σ_v`.
+* `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_eq_zero_of_not_periodic`: it is `0` on a map
+  of the square that does not agree on opposite edges.
 * `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_eq_of_model`: it does not depend on the
   complex model fibre.
 * `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_squareSwap`: it changes sign when the
@@ -312,6 +314,18 @@ theorem verticalTorusChernNumber_def (hσ : SmoothForm.mpullback φ φ.contMDiff
         (nondegenerate_restrict_bilinFormAt_fiberForm h) G u :=
   (rfl)
 
+/-- The vertical Chern number is `0` on a map of the square that does not agree on opposite
+edges. -/
+theorem verticalTorusChernNumber_eq_zero_of_not_periodic
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (h : σ.IsNondegenerate) (G : Type*)
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    {u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)}
+    (hu : ¬((∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0])) :
+    verticalTorusChernNumber hσ h G u = 0 := by
+  rw [verticalTorusChernNumber_def]
+  exact SmoothTwoForm.restrictTorusChernNumber_eq_zero_of_not_periodic _ _ _ _ hu
+
 /-- **The vertical Chern number is that of every tame structure.** On a map `u` of the square into
 the mapping torus, the vertical Chern number is the torus clutching number of `J.Fiber` for every
 continuous complex structure `J` on `V_Y = ker dp` tamed by the fiber form on every fibre, with
@@ -423,17 +437,12 @@ theorem verticalTorusChernNumber_comp_mk (hσ : SmoothForm.mpullback φ φ.contM
     verticalTorusChernNumber hσ h G ((⟨mk φ t, (contMDiff_mk φ t).continuous⟩ :
         C(M, SmoothMappingTorus φ)).comp u) =
       torusClutchingNumber G' (J.toContMDiff 0).toContinuousComplexStructure.Fiber u := by
-  by_cases hu : (∀ s, u ![1, s] = u ![0, s]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
-  swap
-  · -- The fibre inclusion is injective, so `[t, u]` does not agree on opposite edges either.
-    rw [torusClutchingNumber_eq_zero_of_not_periodic hu, verticalTorusChernNumber_def]
-    exact SmoothTwoForm.restrictTorusChernNumber_eq_zero_of_not_periodic _ _ _ _ fun hu' ↦
-      hu ⟨fun s ↦ mk_injective φ t (hu'.1 s), fun s ↦ mk_injective φ t (hu'.2 s)⟩
   -- The differential of the fibre inclusion `x ↦ [t, x]` identifies `(TM, σ)` with `(V_Y, σ_v)`.
   refine (SmoothTwoForm.torusClutchingNumber_eq_restrictTorusChernNumber_comp
     (fiberForm φ σ hσ) _ (nondegenerate_restrict_bilinFormAt_fiberForm h)
     ((contMDiff_mk φ t).of_le (by simp)) (range_mfderiv_mk φ t) (σ' := σ) (fun x v w ↦ ?_) _
-    (fun x v hv ↦ ?_) G G' u hu.1 hu.2).symm
+    (fun x v hv ↦ ?_) G G' u
+    fun hu ↦ ⟨fun s ↦ mk_injective φ t (hu.1 s), fun s ↦ mk_injective φ t (hu.2 s)⟩).symm
   · exact eval₂_fiberForm_mfderiv_mk t x v w
   · rw [ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply,
       SmoothAlmostComplexStructure.toContMDiff_apply]
