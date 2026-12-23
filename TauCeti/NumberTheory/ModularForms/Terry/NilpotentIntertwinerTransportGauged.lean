@@ -48,8 +48,8 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasSum
     (target.exponent l) (target.nilpotent l) w τ
   let g : κ l → ℂ := fun y ↦ ∑ j, ∑ z, P l j y z * (q ^ m l j * f j z)
   have hb (y : κ l) : HasSum (fun n : ℤ ↦ b.coeff n y * q ^ n) (g y) := by
-    exact (classifiedTransportBlockCoefficients_hasSum_zpow source target P hP a
-      (Function.Periodic.qParam_ne_zero (h := w) τ) f l hsum y).1
+    exact transportBlockCoefficients_hasSum_zpow P m a
+      (Function.Periodic.qParam_ne_zero (h := w) τ) f l hsum y
   have htarget : HasSum (fun n : ℤ ↦ (G *ᵥ b.coeff n) x * q ^ n) ((G *ᵥ g) x) := by
     have h := blockCoefficientContribution_hasSum G b 0 (fun n : ℤ ↦ q ^ n) g
       (fun y ↦ by simpa using hb y) x
@@ -114,7 +114,6 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasNormalMajorantOn
     (source : NilpotentBlockDecomposition J ι)
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
-    (hP : BlockMonodromyIntertwines source target P)
     (a : ∀ j, LowerTruncatedCoefficients (ι j))
     (w : PositiveCuspWidth) (s : Set ℂ) (hs : IsCompact s) (l : L)
     (h : ∀ j y, HasNormalMajorantOn
@@ -132,7 +131,7 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasNormalMajorantOn
   have hb (y : κ l) : HasNormalMajorantOn
       (fun n τ ↦ b.coeff n y * Function.Periodic.qParam w τ ^ n) s := by
     apply classifiedTransportBlockCoefficients_hasNormalMajorantOn_zpow
-      source target P hP a (Function.Periodic.qParam w) s hs
+      source target P a (Function.Periodic.qParam w) s hs
     · exact (Function.Periodic.continuous_qParam (h := w)).continuousOn
     · exact fun τ _ ↦ Function.Periodic.qParam_ne_zero (h := w) τ
     · exact h

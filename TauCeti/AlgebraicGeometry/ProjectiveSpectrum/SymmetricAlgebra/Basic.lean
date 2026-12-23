@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.KrullDimension
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
 
@@ -30,9 +31,10 @@ lines in a finite locally free representation `V`, use `M = V∨`.
 `Proj(Sym M)` a scheme over `Spec R`. Its properness and
 quasi-compactness instances require only `Module.Finite R M`; its Noetherianity instance
 also requires `IsNoetherianRing R`. The chart formula describes this morphism on the
-standard affine charts, and the standard opens of a spanning family of linear forms cover
-the projective spectrum; for `M` free of rank one the standard open of the coordinate is
-already everything. Its source is Jacobson whenever `Spec R` is Jacobson. The morphism
+standard affine charts. Nonempty finite intersections of the standard opens of linear forms
+are affine. The opens of a spanning family cover the projective spectrum; for `M` free of
+rank one the standard open of the coordinate is already everything. Its source is Jacobson
+whenever `Spec R` is Jacobson. The morphism
 `Proj(Sym M) ⟶ Proj(Sym N)` induced by a graded lift `Sym N → Sym M` lies over `Spec R`.
 
 For an arbitrary family of coordinate modules, projection onto a block `M i` induces the
@@ -107,6 +109,14 @@ theorem iSup_basicOpen_ι_eq_top {κ : Type*} (v : κ → M)
     (hv : Submodule.span R (Set.range v) = ⊤) :
     ⨆ j, Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M (v j)) = ⊤ :=
   Proj.iSup_basicOpen_eq_top _ _ (irrelevant_eq_span_ι v hv).le
+
+/-- A nonempty finite intersection of standard opens of linear forms is affine. -/
+theorem isAffineOpen_finset_inf_basicOpen_ι {κ : Type*} (v : κ → M)
+    (s : Finset κ) (hs : s.Nonempty) :
+    IsAffineOpen (s.inf fun i ↦
+      Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M (v i))) :=
+  IsAffineOpen.finset_inf s hs fun i _ ↦
+    Proj.isAffineOpen_basicOpen _ _ (ι_mem_homogeneousSubmodule R M (v i)) Nat.one_pos
 
 /-- If a single element `x` spans `M` (for instance the coordinate of projective space of
 dimension zero), the standard open `D₊(x)` is the whole of `Proj (Sym M)`. -/

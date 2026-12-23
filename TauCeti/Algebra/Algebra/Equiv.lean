@@ -16,7 +16,7 @@ import TauCeti.Logic.Function.Iterate
 The underlying ring automorphism of an algebra automorphism turns the identity and product of
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
 (`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
-`AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
+`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
 `AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply. An algebra with no nontrivial
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
@@ -86,6 +86,12 @@ theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
     ((σ ^ n : A ≃ₐ[R] A) : A ≃+* A) = (σ : A ≃+* A) ^ n := by
   simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
     map_pow (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A) σ n
+
+/-- The underlying ring automorphism of an algebra automorphism `σ` with `σ ^ n = 1` also has
+`n`-th power `1`. -/
+theorem toRingEquiv_pow_eq_one {σ : A ≃ₐ[R] A} {n : ℕ} (hσ : σ ^ n = 1) :
+    (σ : A ≃+* A) ^ n = 1 := by
+  rw [← toRingEquiv_pow, hσ, toRingEquiv_one, RingAut.one_eq_refl]
 
 /-- The multiplicative order of an algebra automorphism agrees with that of its underlying ring
 automorphism. -/

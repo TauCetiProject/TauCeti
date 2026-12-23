@@ -6,6 +6,10 @@ Authors: Guujincheng
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Exponential.Truncated
+import TauCeti.LinearAlgebra.Matrix.Intertwining
+import TauCeti.LinearAlgebra.End.Aeval
+import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
@@ -74,20 +78,6 @@ omit [DecidableEq ι] [DecidableEq κ] in
 theorem smul (c : ℂ) (hP : RectIntertwines P A B) : RectIntertwines (c • P) A B := by
   unfold RectIntertwines at hP ⊢
   rw [Matrix.smul_mul, Matrix.mul_smul, hP]
-/-- A rectangular intertwiner also intertwines every matching positive power. -/
-theorem pow (hP : RectIntertwines P A B) (n : ℕ) : RectIntertwines P (A ^ n) (B ^ n) := by
-  induction n with
-  | zero => simp [RectIntertwines]
-  | succ n ih =>
-      unfold RectIntertwines at ih hP ⊢
-      rw [pow_succ, pow_succ]
-      calc
-        P * (A ^ n * A) = (P * A ^ n) * A := (Matrix.mul_assoc _ _ _).symm
-        _ = (B ^ n * P) * A := by rw [ih]
-        _ = B ^ n * (P * A) := Matrix.mul_assoc _ _ _
-        _ = B ^ n * (B * P) := by rw [hP]
-        _ = (B ^ n * B) * P := (Matrix.mul_assoc _ _ _).symm
-
 omit [DecidableEq ι] [DecidableEq κ] [DecidableEq μ] in
 /-- Rectangular intertwiners compose without an invertibility assumption. -/
 theorem mul (hP : RectIntertwines P A B) (hR : RectIntertwines R B C) :
@@ -140,7 +130,7 @@ theorem RectIntertwines.nilpotentLog [Fintype ι] [DecidableEq ι]
   rw [IsNilpotent.log_eq_sum hU, IsNilpotent.log_eq_sum hV, Matrix.mul_sum, Matrix.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Matrix.mul_smul, Matrix.smul_mul]
-  exact congrArg _ (hsub.pow i)
+  exact congrArg _ ((Matrix.pow_mul_eq_mul_pow_of_mul_eq_mul hsub.symm i).symm)
 
 /-- Finite exponential intertwining forces nilpotent logarithm intertwining. -/
 theorem RectIntertwines.of_expSeries [Fintype ι] [DecidableEq ι]
@@ -171,7 +161,7 @@ theorem RectIntertwines.expSeries_intertwines [Fintype ι] [DecidableEq ι]
   apply Finset.sum_congr rfl
   intro k _hk
   rw [Matrix.mul_smul, Matrix.smul_mul]
-  exact congrArg (((k.factorial : ℂ)⁻¹) • ·) (hP.pow k)
+  exact congrArg (((k.factorial : ℂ)⁻¹) • ·) ((Matrix.pow_mul_eq_mul_pow_of_mul_eq_mul hP.symm k).symm)
 /-- Nilpotent exponential gauges intertwine at every complex parameter. -/
 theorem RectIntertwines.expSeries_smul [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
@@ -319,14 +309,10 @@ theorem normedSpace_exp_block_eq_nilpotentBlockMonodromy [Fintype ι] [Decidable
   have hscalar :
       NormedSpace.exp (((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ)) =
         Complex.exp ((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ) := by
-    rw [show ((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ) =
-      Matrix.diagonal (fun _ ↦ (2 * Real.pi * Complex.I) * r) by
-        ext x y
-        by_cases hxy : x = y <;> simp [hxy]]
-    rw [Matrix.exp_diagonal]
-    ext x y
-    by_cases hxy : x = y <;>
-      simp [hxy, ← Complex.exp_eq_exp_ℂ]
+    rw [Matrix.smul_one_eq_diagonal, Matrix.exp_diagonal, Matrix.smul_one_eq_diagonal]
+    congr 1
+    funext x
+    simp only [Pi.coe_exp, Complex.exp_eq_exp_ℂ]
   have hsplit :
       (2 * Real.pi * Complex.I) • (r • (1 : Matrix ι ι ℂ) + N) =
         ((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ) + (2 * Real.pi * Complex.I) • N := by
@@ -398,31 +384,34 @@ theorem RectIntertwines.eq_zero_of_nilpotentBlockMonodromy_scalar_ne
     rw [expSeries_one_eq_exp d _ (by rw [smul_pow, hK, smul_zero])]
     exact IsNilpotent.isNilpotent_exp_sub_one ⟨d, by rw [smul_pow, hK, smul_zero]⟩
   obtain ⟨e, he⟩ := hUN
-  have hsource : (a • U + (-a) • 1) ^ e = 0 := by
-    rw [show a • U + (-a) • 1 = a • (U - 1) by
-      simp [sub_eq_add_neg]]
-    rw [smul_pow, he, smul_zero]
-  have hshift : RectIntertwines P (a • U + (-a) • 1) (b • V + (-a) • 1) := by
-    simpa [a, b, U, V, nilpotentBlockMonodromy] using hP.add_scalar (-a)
-  have hpow := hshift.pow e
-  unfold RectIntertwines at hpow
-  rw [hsource, Matrix.mul_zero] at hpow
-  have hkill : (b • V + (-a) • 1) ^ e * P = 0 := hpow.symm
-  have hc : b - a ≠ 0 := sub_ne_zero.mpr (by simpa [a, b] using hscalar.symm)
-  have hX : IsNilpotent (b • (V - 1)) := hVN.smul b
-  have hu : IsUnit ((b - a) • (1 : Matrix κ κ ℂ)) := by
-    simpa only [Algebra.algebraMap_eq_smul_one] using
-      (isUnit_iff_ne_zero.mpr hc).map (algebraMap ℂ (Matrix κ κ ℂ))
-  have hcomm : Commute (b • (V - 1)) ((b - a) • (1 : Matrix κ κ ℂ)) :=
-    (Commute.one_right (b • (V - 1))).smul_right (b - a)
-  have hunit := hX.isUnit_add_left_of_commute hu hcomm
-  have htarget : b • V + (-a) • 1 = (b - a) • 1 + b • (V - 1) := by
-    ext x y
-    simp [Matrix.smul_apply]
-    ring
-  rw [htarget] at hkill
-  exact Matrix.mul_right_injective_of_inv _ _ (hunit.pow e).unit.inv_mul
-    (hkill.trans (Matrix.mul_zero _).symm)
+  obtain ⟨e', he'⟩ := hVN
+  have hsource : (a • U - a • 1) ^ e = 0 := by
+    rw [← smul_sub, smul_pow, he, smul_zero]
+  have htarget : (b • V - b • 1) ^ e' = 0 := by
+    rw [← smul_sub, smul_pow, he', smul_zero]
+  have hcomp : (b • V).mulVecLin.comp P.mulVecLin =
+      P.mulVecLin.comp (a • U).mulVecLin := by
+    rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul]
+    exact congrArg Matrix.mulVecLin hP.symm
+  have hUlin : Matrix.toLinAlgEquiv' U = U.mulVecLin :=
+    LinearMap.ext fun x ↦ Matrix.toLinAlgEquiv'_apply U x
+  have hVlin : Matrix.toLinAlgEquiv' V = V.mulVecLin :=
+    LinearMap.ext fun x ↦ Matrix.toLinAlgEquiv'_apply V x
+  have hp : Polynomial.aeval (a • U).mulVecLin
+      ((Polynomial.X - Polynomial.C a) ^ e) = 0 := by
+    simpa [Algebra.algebraMap_eq_smul_one, hUlin] using
+      congrArg (Matrix.toLinAlgEquiv' (R := ℂ)) hsource
+  have hq : Polynomial.aeval (b • V).mulVecLin
+      ((Polynomial.X - Polynomial.C b) ^ e') = 0 := by
+    simpa [Algebra.algebraMap_eq_smul_one, hVlin] using
+      congrArg (Matrix.toLinAlgEquiv' (R := ℂ)) htarget
+  have hc : IsCoprime ((Polynomial.X - Polynomial.C a) ^ e)
+      ((Polynomial.X - Polynomial.C b) ^ e') :=
+    (Polynomial.isCoprime_X_sub_C_of_isUnit_sub
+      (sub_ne_zero.mpr hscalar).isUnit).pow
+  apply Matrix.mulVecLin_injective
+  simpa only [Matrix.mulVecLin_zero] using
+    Module.End.eq_zero_of_comp_eq_of_isCoprime hcomp hp hq hc
 
 /-- A block vanishes or has an integral lift and intertwines nilpotent logarithms. -/
 theorem RectIntertwines.classify_nilpotentBlockMonodromy
@@ -721,27 +710,7 @@ theorem LowerTruncatedCoefficients.shift_shift (m n : ℤ)
 /-- The contribution of one rectangular block to a transported Laurent coefficient. -/
 @[expose] public def blockCoefficientContribution [Fintype ι]
     (P : Matrix κ ι ℂ) (a : LowerTruncatedCoefficients ι) (m n : ℤ) : κ → ℂ :=
-  fun x ↦ ∑ y, P x y * a.coeff (n - m) y
-
-@[simp]
-theorem blockCoefficientContribution_zero [Fintype ι]
-    (a : LowerTruncatedCoefficients ι) (m n : ℤ) :
-    blockCoefficientContribution (0 : Matrix κ ι ℂ) a m n = 0 := by classical
-  funext x
-  simp [blockCoefficientContribution]
-theorem blockCoefficientContribution_add [Fintype ι]
-    (P Q : Matrix κ ι ℂ) (a : LowerTruncatedCoefficients ι) (m n : ℤ) :
-    blockCoefficientContribution (P + Q) a m n =
-      blockCoefficientContribution P a m n + blockCoefficientContribution Q a m n := by classical
-  funext x
-  simp [blockCoefficientContribution, add_mul, Finset.sum_add_distrib]
-
-theorem blockCoefficientContribution_smul [Fintype ι]
-    (c : ℂ) (P : Matrix κ ι ℂ) (a : LowerTruncatedCoefficients ι) (m n : ℤ) :
-    blockCoefficientContribution (c • P) a m n =
-      c • blockCoefficientContribution P a m n := by classical
-  funext x
-  simp [blockCoefficientContribution, Finset.mul_sum, mul_assoc]
+  P *ᵥ a.coeff (n - m)
 
 /-- Composing rectangular blocks adds their integer exponent lifts. -/
 theorem blockCoefficientContribution_mul [Fintype ι]
@@ -749,23 +718,9 @@ theorem blockCoefficientContribution_mul [Fintype ι]
     (R : Matrix μ κ ℂ) (P : Matrix κ ι ℂ) (a : LowerTruncatedCoefficients ι)
     (m k n : ℤ) :
     blockCoefficientContribution (R * P) a (m + k) n =
-      fun x ↦ ∑ y, R x y * blockCoefficientContribution P a m (n - k) y := by classical
-  funext x
-  simp only [blockCoefficientContribution, Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y _hy
-  apply Finset.sum_congr rfl
-  intro z _hz
-  have hindex : n - (m + k) = n - k - m := by omega
-  rw [hindex]
-  ring
-/-- A block with an empty source dimension has no coefficient contribution. -/
-theorem blockCoefficientContribution_isEmpty [Fintype ι] [IsEmpty ι]
-    (P : Matrix κ ι ℂ) (a : LowerTruncatedCoefficients ι) (m n : ℤ) :
-    blockCoefficientContribution P a m n = 0 := by classical
-  funext x
-  simp [blockCoefficientContribution]
+      fun x ↦ ∑ y, R x y * blockCoefficientContribution P a m (n - k) y := by
+  change (R * P) *ᵥ a.coeff (n - (m + k)) = R *ᵥ (P *ᵥ a.coeff (n - k - m))
+  rw [show n - (m + k) = n - k - m by omega, Matrix.mulVec_mulVec]
 
 /-- Reindex an actual Laurent sum by an arbitrary integer exponent lift. -/
 theorem LowerTruncatedCoefficients.hasSum_shift (a : LowerTruncatedCoefficients ι)
@@ -787,7 +742,7 @@ theorem blockCoefficientContribution_hasSum [Fintype ι]
     (hsum : ∀ y, HasSum (fun n : ℤ ↦ a.coeff (n - m) y * qpow n) (f y)) (x : κ) :
     HasSum (fun n : ℤ ↦ blockCoefficientContribution P a m n x * qpow n)
       (∑ y, P x y * f y) := by
-  simpa [blockCoefficientContribution, Finset.sum_mul, mul_assoc] using
+  simpa [blockCoefficientContribution, Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc] using
     hasSum_sum (s := Finset.univ) fun y _ ↦ (hsum y).mul_left (P x y)
 /-- Transport dependent lower-truncated blocks with a cutoff valid for an empty source. -/
 @[expose] public def transportBlockCoefficients {J L : Type*} [Fintype J]
@@ -808,7 +763,7 @@ theorem blockCoefficientContribution_hasSum [Fintype ι]
     have hcut : -(∑ k, |(a k).cutoff + m l k|) ≤ (a j).cutoff + m l j :=
       (neg_le_neg habs).trans (neg_abs_le ((a j).cutoff + m l j))
     have hindex : n - m l j < (a j).cutoff := by omega
-    simp [blockCoefficientContribution, (a j).coeff_eq_zero_of_lt _ hindex]
+    simp [blockCoefficientContribution, Matrix.mulVec, dotProduct, (a j).coeff_eq_zero_of_lt _ hindex]
 
 /-- Coefficient transport using canonical integer lifts.  Its interpretation as an actual
 transported expansion is certified by the monodromy-compatibility hypotheses of the theorems
@@ -853,7 +808,7 @@ theorem classified_blockCoefficientContribution_eq_zero {J L : Type*}
     blockCoefficientContribution (P l j) (a j)
       (exponentLift (source.exponent j) (target.exponent l)) n = 0 := by
   rw [BlockMonodromyIntertwines.block_eq_zero_of_scalar_ne source target P hP hscalar]
-  exact blockCoefficientContribution_zero (a j) _ n
+  exact Matrix.zero_mulVec _
 
 @[simp]
 theorem transportBlockCoefficients_coeff {J L : Type*} [Fintype J]
@@ -878,7 +833,7 @@ theorem blockCoefficientContribution_transportBlockCoefficients
     blockCoefficientContribution R (transportBlockCoefficients P m a l) k n x =
         ∑ y, ∑ j, R x y *
           blockCoefficientContribution (P l j) (a j) (m l j) (n - k) y := by
-      simp only [blockCoefficientContribution, transportBlockCoefficients,
+      simp only [blockCoefficientContribution, Matrix.mulVec, dotProduct, transportBlockCoefficients,
         Finset.sum_apply, Finset.mul_sum]
     _ = ∑ j, ∑ y, R x y *
         blockCoefficientContribution (P l j) (a j) (m l j) (n - k) y :=
@@ -946,34 +901,5 @@ theorem transportBlockCoefficients_hasSum_zpow {J L : Type*}
     (fun j y ↦ q ^ (m l j) * f j y) l
   intro j y
   exact (a j).hasSum_shift (m l j) hq y (hsum j y)
-
-/-- Actual function preservation together with classification of every contributing block. -/
-theorem classifiedTransportBlockCoefficients_hasSum_zpow {J L : Type*}
-    [Fintype J] [Fintype L]
-    {ι : J → Type*} {κ : L → Type*}
-    [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
-    [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
-    (source : NilpotentBlockDecomposition J ι)
-    (target : NilpotentBlockDecomposition L κ)
-    (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
-    (hP : BlockMonodromyIntertwines source target P)
-    (a : ∀ j, LowerTruncatedCoefficients (ι j)) {q : ℂ} (hq : q ≠ 0)
-    (f : ∀ j, ι j → ℂ) (l : L)
-    (hsum : ∀ j y, HasSum (fun n : ℤ ↦ (a j).coeff n y * q ^ n) (f j y))
-    (x : κ l) :
-    HasSum
-        (fun n : ℤ ↦
-          (classifiedTransportBlockCoefficients source target P a l).coeff n x * q ^ n)
-        (∑ j, ∑ y, P l j x y *
-          (q ^ exponentLift (source.exponent j) (target.exponent l) * f j y)) ∧
-      ∀ j, P l j = 0 ∨
-        source.exponent j - target.exponent l =
-            (exponentLift (source.exponent j) (target.exponent l) : ℂ) ∧
-          RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l) := by
-  constructor
-  · exact transportBlockCoefficients_hasSum_zpow P
-      (fun l j ↦ exponentLift (source.exponent j) (target.exponent l)) a hq f l hsum x
-  · exact fun j ↦
-      BlockMonodromyIntertwines.classify_blocks_exponentLift source target P hP l j
 
 end TauCeti.NilpotentIntertwinerTransport
