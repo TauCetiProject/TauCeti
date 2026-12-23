@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.ForgetGrading.Basic
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.ForgetGrading.ExtZero
+public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.StandardResolution
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Yoneda.Basic
 public import TauCeti.RepresentationTheory.Quiver.Representation.VertexSimpleModule
 
@@ -27,7 +28,8 @@ is the space of graded maps `Sᵢ ⟶ Sⱼ`, of rank one if `i = j` and zero oth
 it is free on the Yoneda classes of the arrows `i ⟶ j`. These statements hold over any commutative
 coefficient ring.
 
-So the sum over all internal degrees `d` has a single nonzero term in each cohomological degree.
+So the sum over all internal degrees `d` has at most one nonzero term in each cohomological degree
+`n`, namely `d = n`.
 Over a field that sum is the ungraded `Extⁿ(Sᵢ, Sⱼ)`, whose dimension is therefore `δᵢⱼ` for
 `n = 0`, the number of arrows `i ⟶ j` for `n = 1`, and zero for `n ≥ 2`. This holds for every finite
 quiver: the general comparison `TauCeti.GradedModuleCat.isGradedExtComparison_toModuleCat` asks for
@@ -51,10 +53,10 @@ which replaces that hypothesis.
   `TauCeti.PathAlgebra.finrank_directSum_gradedExt_one_gradedVertexSimple`.
 * `TauCeti.PathAlgebra.isGradedExtComparison_gradedVertexSimple`: the pairs `(Sᵢ, Sⱼ)` are graded
   Ext comparison pairs with their underlying modules.
-* `TauCeti.PathAlgebra.finrank_ext_zero_toModuleCat_gradedVertexSimple`,
-  `TauCeti.PathAlgebra.finrank_ext_one_toModuleCat_gradedVertexSimple` and
-  `TauCeti.PathAlgebra.subsingleton_ext_toModuleCat_gradedVertexSimple_of_two_le`: the ungraded Ext
-  groups of the underlying modules.
+* `TauCeti.PathAlgebra.finrank_ext_zero_toModuleCat_gradedVertexSimple`
+  and `TauCeti.PathAlgebra.finrank_ext_one_toModuleCat_gradedVertexSimple`: the ungraded Ext groups
+  of the underlying modules in degrees zero and one. Those in degree `n ≥ 2` vanish by
+  `TauCeti.hasProjectiveDimensionLT_two_pathAlgebra`.
 * `TauCeti.PathAlgebra.nonempty_iso_toModuleCat_gradedVertexSimple`: the module underlying the
   graded vertex simple is the vertex simple `TauCeti.vertexSimpleModule`.
 * `TauCeti.PathAlgebra.finrank_ext_one_vertexSimpleModule`: the dimension of `Ext¹(Sᵢ, Sⱼ)` between
@@ -99,11 +101,12 @@ theorem subsingleton_gradedExt_gradedVertexSimple_of_ne (i j : Q) [Finite ((l : 
     (isLinear_gradedVertexSimpleProjectiveResolution k Q i).subsingleton_ext_shiftObj_of_ne
       (fun _ hp => gradedVertexSimple_piece_eq_bot k Q j hp) n d hnd
 
-/-- `Extⁿ(Sᵢ, Sⱼ{d})` vanishes for `n ≥ 2`, since `Sᵢ` has projective dimension at most one. -/
-theorem subsingleton_gradedExt_gradedVertexSimple_of_two_le (i j : Q)
-    [Finite ((l : Q) × (i ⟶ l))] {n : ℕ} (hn : 2 ≤ n) (d : ℤ) :
+/-- `Extⁿ(Sᵢ, M{d})` vanishes for `n ≥ 2` and every graded module `M`, since `Sᵢ` has projective dimension at most one. -/
+theorem subsingleton_gradedExt_gradedVertexSimple_of_two_le (i : Q)
+    [Finite ((l : Q) × (i ⟶ l))] (M : GradedModuleCat.{max u v w} (integerGrade k Q)) {n : ℕ}
+    (hn : 2 ≤ n) (d : ℤ) :
     Subsingleton (GradedExt.{t} (GradedModuleCat.shift (integerGrade k Q))
-      (gradedVertexSimple k Q i) (gradedVertexSimple k Q j) n d) :=
+      (gradedVertexSimple k Q i) M n d) :=
   have := hasProjectiveDimensionLT_two_gradedVertexSimple k Q i
   HasProjectiveDimensionLT.subsingleton _ 2 n hn _
 
@@ -164,6 +167,7 @@ def gradedExtVertexSimpleBasis (i j : Q) [Finite ((l : Q) × (i ⟶ l))] :
 
 /-- The basis vector of an arrow is its Yoneda class, transported along the identification of the
 first power of the shift with the shift by one. -/
+@[simp]
 theorem gradedExtVertexSimpleBasis_apply {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
     gradedExtVertexSimpleBasis k i j a = (gradedArrowExtClass k a).comp
       (Ext.mk₀ (((GradedModuleCat.shiftPowIso (integerGrade k Q) 1).app
@@ -217,6 +221,19 @@ end Graded
 
 /-! ### The underlying ungraded modules -/
 
+/-- `Ext⁰(Sᵢ, Sⱼ)` vanishes for `i ≠ j`, for the underlying modules of the graded vertex simples over
+any commutative ring. -/
+theorem subsingleton_ext_zero_toModuleCat_gradedVertexSimple_of_ne (k : Type w) [CommRing k]
+    {Q : Type u} [Quiver.{v} Q] [Finite Q]
+    [HasExt.{t'} (ModuleCat.{max u v w} (pathAlgebra k Q))] {i j : Q} (hij : i ≠ j) :
+    Subsingleton (Ext.{t'} (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i))
+      (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j)) 0) :=
+  -- The object `toModuleCat.obj M` has the same underlying module as `M`.
+  have : Subsingleton (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i)
+      →ₗ[pathAlgebra k Q] GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j)) :=
+    subsingleton_gradedVertexSimple_linearMap_of_ne k Q hij
+  (Ext.homEquiv₀.trans ModuleCat.homEquiv).injective.subsingleton
+
 section Ungraded
 
 variable (k : Type w) [Field k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
@@ -235,13 +252,6 @@ private theorem projective_toModuleCat_gradedVertexProjective (i : Q) :
     moduleProjective_gradedVertexProjective k Q i
   ModuleCat.projective_of_categoryTheory_projective _
 
-private theorem projective_toModuleCat_gradedArrowSum (i : Q) [Finite ((l : Q) × (i ⟶ l))] :
-    Projective (GradedModuleCat.toModuleCat.obj (gradedArrowSum k Q i)) :=
-  have : Module.Projective (pathAlgebra k Q)
-      (GradedModuleCat.toModuleCat.obj (gradedArrowSum k Q i)) :=
-    (gradedFiniteProjectiveModules_iff.1 (gradedFiniteProjectiveModules_gradedArrowSum k Q i)).2
-  ModuleCat.projective_of_categoryTheory_projective _
-
 /-- Every module map `kQ eᵢ ⟶ Sⱼ` restricts to zero on the left ideal of the arrows out of `i`,
 since the arrows kill `Sⱼ`. -/
 private theorem map_gradedArrowSumToVertexProjective_comp_eq_zero (i j : Q)
@@ -250,15 +260,18 @@ private theorem map_gradedArrowSumToVertexProjective_comp_eq_zero (i j : Q)
       GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j)) :
     GradedModuleCat.toModuleCat.map (gradedArrowSumToVertexProjective k Q i) ≫ g = 0 := by
   have := Fintype.ofFinite ((l : Q) × (i ⟶ l))
-  have h (g : gradedVertexProjective k Q i →ₗ[pathAlgebra k Q] gradedVertexSimple k Q j)
-      (x : gradedArrowSum k Q i) : g ((gradedArrowSumToVertexProjective k Q i).hom x) = 0 := by
-    rw [← gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator
+  have h (g : ModuleCat.of (pathAlgebra k Q) (gradedVertexProjective k Q i) ⟶
+      ModuleCat.of (pathAlgebra k Q) (gradedVertexSimple k Q j)) :
+      ModuleCat.ofHom (gradedArrowSumToVertexProjective k Q i).hom ≫ g = 0 := by
+    ext x
+    rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, ModuleCat.hom_zero,
+      LinearMap.zero_apply, ← gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator
         ((gradedArrowSumToVertexProjective k Q i).hom x), map_smul, smul_gradedVertexSimple,
       gradedVertexProjectiveSubtype_gradedArrowSumToVertexProjective_hom_apply]
     simp only [map_sum, map_mul, trivialCoeff_ofArrow, mul_zero, Finset.sum_const_zero,
       Pi.zero_apply, zero_smul]
-  rw [GradedModuleCat.toModuleCat_map]
-  exact ModuleCat.hom_ext <| (ModuleCat.hom_comp _ _).trans <| LinearMap.ext (h g.hom)
+  -- By definition `toModuleCat` sends `M` to `ModuleCat.of _ M` and `f` to `ModuleCat.ofHom f.hom`.
+  exact h g
 
 variable [HasExt.{t'} (ModuleCat.{max u v w} (pathAlgebra k Q))]
 
@@ -272,14 +285,6 @@ private def gradedExtZeroForgetEquiv
   have : Module.Finite (pathAlgebra k Q) (gradedVertexSimple k Q i) :=
     .of_restrictScalars_finite k (pathAlgebra k Q) _
   GradedModuleCat.gradedExtZeroForgetEquiv (integerGrade k Q) _ _
-
-/-- `Ext⁰(Sᵢ, Sⱼ)` vanishes for `i ≠ j`, for the underlying modules of the vertex simples. -/
-theorem subsingleton_ext_zero_toModuleCat_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) :
-    Subsingleton (Ext.{t'} (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i))
-      (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j)) 0) :=
-  have := HasExt.standard (GradedModuleCat.{max u v w} (integerGrade k Q))
-  have (d : ℤ) := subsingleton_gradedExt_zero_gradedVertexSimple_of_ne k hij d
-  (gradedExtZeroForgetEquiv k i j).symm.injective.subsingleton
 
 /-- `Ext⁰(Sᵢ, Sⱼ)`, the space of maps between the underlying modules of the vertex simples, has
 dimension `δᵢⱼ`. -/
@@ -331,23 +336,6 @@ theorem finiteDimensional_ext_one_toModuleCat_gradedVertexSimple (i j : Q)
     .of_injective (fun a => (⟨j, a⟩ : (l : Q) × (i ⟶ l))) sigma_mk_injective
   .of_basis (extVertexSimpleBasis k i j)
 
-/-- `Extⁿ(Sᵢ, M)` vanishes for `n ≥ 2` and every module `M`, for the underlying module of the vertex
-simple `Sᵢ`. -/
-theorem subsingleton_ext_toModuleCat_gradedVertexSimple_of_two_le (i : Q)
-    [Finite ((l : Q) × (i ⟶ l))] (M : ModuleCat.{max u v w} (pathAlgebra k Q)) {n : ℕ}
-    (hn : 2 ≤ n) :
-    Subsingleton (Ext.{t'} (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i)) M n) :=
-  have := projective_toModuleCat_gradedVertexProjective k i
-  have := projective_toModuleCat_gradedArrowSum k i
-  have : HasProjectiveDimensionLT
-      (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i)) 2 :=
-    (shortExact_map_toModuleCat k i).hasProjectiveDimensionLT_X₃ 1
-      (inferInstanceAs (HasProjectiveDimensionLT
-        (GradedModuleCat.toModuleCat.obj (gradedArrowSum k Q i)) 1))
-      (inferInstanceAs (HasProjectiveDimensionLT
-        (GradedModuleCat.toModuleCat.obj (gradedVertexProjective k Q i)) 2))
-  HasProjectiveDimensionLT.subsingleton _ 2 n hn _
-
 /-- **The vertex simples form graded Ext comparison pairs with their underlying modules**:
 `⨁_d Extⁿ(Sᵢ, Sⱼ{d})` is `Extⁿ(Sᵢ, Sⱼ)` for every `n`, whether or not the path algebra is left
 Noetherian. For general finitely generated graded modules the Noetherian hypothesis of
@@ -364,11 +352,13 @@ theorem isGradedExtComparison_gradedVertexSimple
     | 1 => ⟨(directSumGradedExtEquiv k i j 1).trans
         ((gradedExtVertexSimpleBasis k i j).equiv (extVertexSimpleBasis k i j) (.refl _))⟩
     | n + 2 =>
-      have := subsingleton_gradedExt_gradedVertexSimple_of_two_le.{t} k i j
+      have := subsingleton_gradedExt_gradedVertexSimple_of_two_le.{t} k i
+        (gradedVertexSimple k Q j)
         (Nat.le_add_left 2 n) ((n + 2 : ℕ) : ℤ)
       have := (directSumGradedExtEquiv.{t} k i j (n + 2)).injective.subsingleton
-      have := subsingleton_ext_toModuleCat_gradedVertexSimple_of_two_le.{t'} k i
-        (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j)) (Nat.le_add_left 2 n)
+      have := HasProjectiveDimensionLT.subsingleton.{t'}
+        (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i)) 2 (n + 2)
+        (Nat.le_add_left 2 n) (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j))
       ⟨0, 0, fun _ => Subsingleton.elim _ _, fun _ => Subsingleton.elim _ _⟩
 
 end Ungraded

@@ -362,14 +362,21 @@ theorem gradedVertexSimple_hom_ext {i : Q} {M : GradedModuleCat.{max u v w} (int
     rw [← gradedVertexSimpleEquiv_smul_gradedVertexSimpleGenerator k Q i y,
       LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, h]
 
+/-- There are no nonzero `kQ`-linear maps between distinct vertex simples, graded or not. -/
+theorem subsingleton_gradedVertexSimple_linearMap_of_ne {i j : Q} (hij : i ≠ j) :
+    Subsingleton (gradedVertexSimple k Q i →ₗ[pathAlgebra k Q] gradedVertexSimple k Q j) :=
+  subsingleton_of_forall_eq 0 fun f => LinearMap.ext fun y => by
+    -- `eᵢ` fixes the generator of `Sᵢ` and kills `Sⱼ`.
+    rw [← gradedVertexSimpleEquiv_smul_gradedVertexSimpleGenerator k Q i y,
+      LinearMap.map_smul_of_tower, ← vertexIdempotent_smul_gradedVertexSimpleGenerator_self,
+      map_smul, vertexIdempotent_smul_gradedVertexSimple_of_ne k Q hij, smul_zero,
+      LinearMap.zero_apply]
+
 /-- There are no nonzero graded maps between distinct graded vertex simples. -/
 theorem subsingleton_gradedVertexSimple_hom_of_ne {i j : Q} (hij : i ≠ j) :
     Subsingleton (gradedVertexSimple k Q i ⟶ gradedVertexSimple k Q j) :=
-  subsingleton_of_forall_eq 0 fun f => gradedVertexSimple_hom_ext <| by
-    -- `eᵢ` fixes the generator of `Sᵢ` and kills `Sⱼ`.
-    rw [← vertexIdempotent_smul_gradedVertexSimpleGenerator_self, map_smul,
-      vertexIdempotent_smul_gradedVertexSimple_of_ne k Q hij, GradedModuleCat.hom_zero,
-      LinearMap.zero_apply]
+  have := subsingleton_gradedVertexSimple_linearMap_of_ne k Q hij
+  ⟨fun _ _ => GradedModuleCat.hom_ext (Subsingleton.elim _ _)⟩
 
 private theorem bijective_toSpanSingleton_id_gradedVertexSimple (i : Q) :
     Function.Bijective (LinearMap.toSpanSingleton k _ (𝟙 (gradedVertexSimple k Q i))) := by
@@ -644,9 +651,7 @@ theorem shortExact_gradedVertexProjectiveArrowHom {j : Q} (a : i ⟶ j)
         (fun b => gradedArrowSummand k Q i b) ⟨j, a⟩) = e.symm :=
       funext fun x => (DirectSum.componentLinearEquiv_symm_apply ..).symm
     exact he ▸ e.symm.bijective
-  have : Mono ι := (GradedModuleCat.mono_iff_injective _).2 hbij.1
-  have : Epi ι := (GradedModuleCat.epi_iff_surjective _).2 hbij.2
-  have : IsIso ι := isIso_of_mono_of_epi ι
+  have : IsIso ι := (GradedModuleCat.isIso_iff_bijective ι).2 hbij
   have hι : ι ≫ gradedArrowSumToVertexProjective k Q i = gradedVertexProjectiveArrowHom k a := by
     refine GradedModuleCat.hom_ext <| LinearMap.ext fun x =>
       gradedVertexProjectiveSubtype_injective k Q i ?_

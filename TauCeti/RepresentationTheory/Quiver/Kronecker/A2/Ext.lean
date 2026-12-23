@@ -117,6 +117,15 @@ end Graded
 
 section Ungraded
 
+/-- `Ext⁰(S₁, S₂)` vanishes for `1 ⟶ 2`, for the modules underlying the graded vertex simples over
+any commutative ring. -/
+theorem subsingleton_ext_zero_src_tgt_A2 (k : Type u) [CommRing k]
+    [HasExt.{t'} (ModuleCat.{max u v} (pathAlgebra k (Kronecker A)))] :
+    Subsingleton (Ext.{t'}
+      (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k (Kronecker A) src))
+      (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k (Kronecker A) tgt)) 0) :=
+  subsingleton_ext_zero_toModuleCat_gradedVertexSimple_of_ne k src_ne_tgt
+
 variable (k : Type u) [Field k]
   [HasExt.{t'} (ModuleCat.{max u v} (pathAlgebra k (Kronecker A)))]
 
@@ -129,13 +138,6 @@ theorem finrank_ext_one_src_tgt_A2 :
   let _ : Fintype A := Unique.fintype
   rw [finrank_ext_one_toModuleCat_gradedVertexSimple, Nat.card_eq_fintype_card, card_hom_src_tgt,
     Fintype.card_unique]
-
-/-- `Ext⁰(S₁, S₂)` vanishes for `1 ⟶ 2`, for the modules underlying the graded vertex simples. -/
-theorem subsingleton_ext_zero_src_tgt_A2 :
-    Subsingleton (Ext.{t'}
-      (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k (Kronecker A) src))
-      (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k (Kronecker A) tgt)) 0) :=
-  subsingleton_ext_zero_toModuleCat_gradedVertexSimple_of_ne k src_ne_tgt
 
 end Ungraded
 
