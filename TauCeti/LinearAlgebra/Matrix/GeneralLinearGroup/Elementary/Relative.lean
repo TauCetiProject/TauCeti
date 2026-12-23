@@ -38,6 +38,8 @@ in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal`.
 * `TauCeti.conj_mem_relativeElementarySubgroupGL`: `Eₙ(R)` normalizes `Eₙ(R, I)`.
 * `TauCeti.relativeElementarySubgroupGL_eq_map_normalClosure`: `Eₙ(R, I)` is the normal closure in
   `Eₙ(R)` of the elementary matrices with parameter in `I`.
+* `TauCeti.commutator_elementarySubgroup_relativeElementarySubgroupGL`:
+  `⁅Eₙ(R), Eₙ(R, I)⁆ = Eₙ(R, I)` for `n` of size at least three.
 * `RingHom.map_relativeElementarySubgroupGL_le`: a morphism of pairs `(R, I) → (S, J)` carries
   `Eₙ(R, I)` into `Eₙ(S, J)`.
 * `Function.Embedding.map_extendGL_relativeElementarySubgroupGL_le`: extension by the identity
@@ -59,6 +61,8 @@ public section
 noncomputable section
 
 open Matrix TwoSidedIdeal
+
+open scoped commutatorElement
 
 namespace TauCeti
 
@@ -111,21 +115,27 @@ theorem relativeElementarySubgroupGL_le_iff {H : Subgroup (GL n R)} :
   · rintro h _ ⟨e, he, i, j, hij, x, hx, rfl⟩
     exact h e he i j hij x hx
 
-/-- The relative elementary subgroup is normalized by the elementary subgroup. -/
+/-- The elementary subgroup normalizes the relative elementary subgroup. -/
+theorem elementarySubgroup_le_normalizer_relativeElementarySubgroupGL :
+    elementarySubgroup n R ≤ Subgroup.normalizer (relativeElementarySubgroupGL n I) := by
+  rw [relativeElementarySubgroupGL_def]
+  refine Subgroup.le_normalizer_closure_iff.2 ?_
+  rintro f hf _ ⟨e, he, i, j, hij, x, hx, rfl⟩
+  exact Subgroup.subset_closure ⟨f * e, mul_mem hf he, i, j, hij, x, hx, by group⟩
+
+/-- A conjugate of a relatively elementary matrix by an elementary matrix is relatively
+elementary. -/
 theorem conj_mem_relativeElementarySubgroupGL {e g : GL n R} (he : e ∈ elementarySubgroup n R)
     (hg : g ∈ relativeElementarySubgroupGL n I) :
-    e * g * e⁻¹ ∈ relativeElementarySubgroupGL n I := by
-  have h : relativeElementarySubgroupGL n I ≤
-      (relativeElementarySubgroupGL n I).comap (MulAut.conj e).toMonoidHom := by
-    refine relativeElementarySubgroupGL_le_iff.2 fun f hf i j hij x hx ↦ ?_
-    simpa [mul_assoc] using
-      mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL (mul_mem he hf) hij hx
-  simpa using h hg
+    e * g * e⁻¹ ∈ relativeElementarySubgroupGL n I :=
+  (Subgroup.mem_normalizer_iff.1
+    (elementarySubgroup_le_normalizer_relativeElementarySubgroupGL he) g).1 hg
 
 /-- The relative elementary subgroup is normal in the elementary subgroup. -/
 instance relativeElementarySubgroupGL_subgroupOf_normal :
-    ((relativeElementarySubgroupGL n I).subgroupOf (elementarySubgroup n R)).Normal where
-  conj_mem _ hg e := conj_mem_relativeElementarySubgroupGL e.property hg
+    ((relativeElementarySubgroupGL n I).subgroupOf (elementarySubgroup n R)).Normal :=
+  Subgroup.normal_subgroupOf_of_le_normalizer
+    elementarySubgroup_le_normalizer_relativeElementarySubgroupGL
 
 variable (n I) in
 /-- The relative elementary subgroup is the normal closure, inside the elementary subgroup, of the
@@ -180,6 +190,25 @@ theorem relativeElementarySubgroupGL_top :
   le_antisymm relativeElementarySubgroupGL_le_elementarySubgroup <|
     elementarySubgroup_le_iff.2 fun _ _ hij _ ↦
       transvectionUnit_mem_relativeElementarySubgroupGL hij trivial
+
+/-- **Relative commutator formula.** In size at least three, the relative elementary subgroup is its
+own commutator with the elementary subgroup: `eᵢⱼ(x)` is the commutator `⁅eᵢₗ(x), eₗⱼ(1)⁆` for an
+index `l` distinct from `i` and `j`. For `I = R` this is
+`TauCeti.commutator_elementarySubgroup_self`. -/
+theorem commutator_elementarySubgroup_relativeElementarySubgroupGL (hn : 3 ≤ Fintype.card n) :
+    ⁅elementarySubgroup n R, relativeElementarySubgroupGL n I⁆ =
+      relativeElementarySubgroupGL n I := by
+  refine le_antisymm (Subgroup.commutator_le.2 fun e he g hg ↦ ?_)
+    (relativeElementarySubgroupGL_le_iff.2 fun e he i j hij x hx ↦ ?_)
+  · rw [commutatorElement_def]
+    exact mul_mem (conj_mem_relativeElementarySubgroupGL he hg) (inv_mem hg)
+  -- A third index `l`, distinct from `i` and `j`.
+  obtain ⟨l, hli, hlj⟩ := Cardinal.exists_ne_ne_of_three_le (by simpa using hn) i j
+  rw [Subgroup.commutator_comm, ← mul_one x,
+    ← commutatorElement_transvectionUnit hli.symm hlj hij, conjugate_commutatorElement]
+  exact Subgroup.commutator_mem_commutator
+    (mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL he _ hx)
+    (mul_mem (mul_mem he (transvectionUnit_mem_elementarySubgroup _ _)) (inv_mem he))
 
 /-- A homomorphism of general linear groups, possibly over different rings, that maps elementary
 matrices to elementary matrices, and elementary matrices with parameter in `I` to matrices which
@@ -379,12 +408,8 @@ of `e ⊕ 1` by the elementary matrix `g ⊕ g⁻¹`. -/
 theorem fromBlocksGL_conj_mem_relativeElementarySubgroupGL (g : GL m R) {e : GL m R}
     (he : e ∈ relativeElementarySubgroupGL m I) :
     fromBlocksGL (g * e * g⁻¹, 1) ∈ relativeElementarySubgroupGL (m ⊕ m) I := by
-  have h : fromBlocksGL (g * e * g⁻¹, 1) =
-      fromBlocksGL (g, g⁻¹) * fromBlocksGL (e, 1) * (fromBlocksGL (g, g⁻¹))⁻¹ := by
-    rw [← map_inv, ← map_mul, ← map_mul]
-    simp
-  rw [h]
-  exact conj_mem_relativeElementarySubgroupGL (fromBlocksGL_inv_mem_elementarySubgroup g)
-    (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL ⟨e, he, rfl⟩)
+  simpa [← map_inv, ← map_mul] using
+    conj_mem_relativeElementarySubgroupGL (fromBlocksGL_inv_mem_elementarySubgroup g)
+      (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL ⟨e, he, rfl⟩)
 
 end Matrix.GeneralLinearGroup

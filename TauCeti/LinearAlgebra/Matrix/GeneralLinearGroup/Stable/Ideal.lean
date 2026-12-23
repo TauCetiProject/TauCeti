@@ -24,8 +24,8 @@ The **relative Whitehead lemma** identifies `E_∞(R, I)` with the commutator su
 `⁅GL_∞(R, I), GL_∞(R)⁆`. If `u ≡ 1` modulo `I`, then `u ⊕ u⁻¹` is relative elementary already at
 finite size (`TauCeti.fromBlocksGL_inv_mem_relativeElementarySubgroupGL`); the commutator of
 `u` with `v` is then the commutator of `u ⊕ u⁻¹` with `v ⊕ 1`. Conversely
-`e_{ij}(a) = ⁅e_{ik}(a), e_{kj}(1)⁆` for a third index `k`, which also gives
-`E_∞(R, I) = ⁅E_∞(R), E_∞(R, I)⁆`.
+`E_∞(R, I) = ⁅E_∞(R), E_∞(R, I)⁆`, because `e_{ij}(a) = ⁅e_{ik}(a), e_{kj}(1)⁆` for a third index
+`k`.
 
 Both stable subgroups are the unions of their finite-size versions `GLₙ(R, I)` and `Eₙ(R, I)`,
 `TauCeti.congruenceSubgroupGL` and `TauCeti.relativeElementarySubgroupGL`.
@@ -187,34 +187,34 @@ theorem ker_map (f : R →+* S) : (map f).ker = congruenceSubgroup (ker f) := by
 theorem congruenceSubgroup_mono (h : I ≤ J) : congruenceSubgroup I ≤ congruenceSubgroup J := by
   intro x hx
   obtain ⟨n, u, rfl⟩ := exists_of x
-  rw [of_mem_congruenceSubgroup_iff] at hx ⊢
-  exact fun i j ↦ h (hx i j)
+  rw [of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL] at hx ⊢
+  exact congruenceSubgroupGL_mono h hx
 
 /-- Only the identity is congruent to the identity modulo the zero ideal. -/
 @[simp]
 theorem congruenceSubgroup_bot : congruenceSubgroup (⊥ : TwoSidedIdeal R) = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
   obtain ⟨n, u, rfl⟩ := exists_of x
-  simp only [of_mem_congruenceSubgroup_iff, mem_bot, sub_eq_zero] at hx
-  have hu : u = 1 := Units.ext (Matrix.ext hx)
-  simp [hu]
+  rw [of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL, congruenceSubgroupGL_bot,
+    Subgroup.mem_bot] at hx
+  rw [hx, map_one]
 
 /-- Every element is congruent to the identity modulo the unit ideal. -/
 @[simp]
 theorem congruenceSubgroup_top : congruenceSubgroup (⊤ : TwoSidedIdeal R) = ⊤ := by
   refine eq_top_iff.2 fun x _ ↦ ?_
   obtain ⟨n, u, rfl⟩ := exists_of x
-  exact of_mem_congruenceSubgroup_iff.2 fun _ _ ↦ trivial
+  rw [of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL, congruenceSubgroupGL_top]
+  exact Subgroup.mem_top u
 
 /-- A morphism of pairs `(R, I) → (S, J)` carries `GL_∞(R, I)` into `GL_∞(S, J)`. -/
 theorem map_congruenceSubgroup_le {J : TwoSidedIdeal S} (f : R →+* S) (h : I ≤ J.comap f) :
     (congruenceSubgroup I).map (map f) ≤ congruenceSubgroup J := by
   refine Subgroup.map_le_iff_le_comap.2 fun x hx ↦ ?_
   obtain ⟨n, u, rfl⟩ := exists_of x
-  rw [of_mem_congruenceSubgroup_iff] at hx
-  rw [Subgroup.mem_comap, map_of, of_mem_congruenceSubgroup_iff]
-  intro i j
-  simpa [Matrix.one_apply, apply_ite f] using (mem_comap f).1 (h (hx i j))
+  rw [of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL] at hx
+  rw [Subgroup.mem_comap, map_of, of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL]
+  exact f.map_congruenceSubgroupGL_le h ⟨u, hx, rfl⟩
 
 /-! ### The relative elementary subgroup -/
 
@@ -467,14 +467,16 @@ theorem commutatorElement_mem_relativeElementarySubgroup {g : StableGeneralLinea
 with `E_∞(R)`. -/
 theorem commutator_elementarySubgroup_relativeElementarySubgroup :
     ⁅elementarySubgroup R, relativeElementarySubgroup I⁆ = relativeElementarySubgroup I := by
-  refine le_antisymm (Subgroup.commutator_le_right _ _)
-    (relativeElementarySubgroup_le_iff.2 fun ⟨(i, j), hij⟩ a ha ↦ ?_)
-  -- `e_{ij}(a) = ⁅e_{ik}(a), e_{kj}(1)⁆` for the index `k = i + j + 1`.
-  have hik : i ≠ i + j + 1 := by omega
-  have hkj : i + j + 1 ≠ j := by omega
-  rw [Subgroup.commutator_comm, ← mul_one a, ← commutatorElement_stableTransvection hik hkj hij]
-  exact Subgroup.commutator_mem_commutator (stableTransvection_mem_relativeElementarySubgroup _ ha)
-    (stableTransvection_mem_elementarySubgroup _ 1)
+  refine le_antisymm (Subgroup.commutator_le_right _ _) fun x hx ↦ ?_
+  obtain ⟨n, u, hu, rfl⟩ := mem_relativeElementarySubgroup_iff.1 hx
+  -- Stabilize to size `n + 3`, where the finite formula applies.
+  have h := map_stabilizeGL_relativeElementarySubgroupGL_le (Nat.le_add_right n 3) ⟨u, hu, rfl⟩
+  rw [← commutator_elementarySubgroup_relativeElementarySubgroupGL (by simp)] at h
+  rw [← of_stabilizeGL (Nat.le_add_right n 3)]
+  exact Subgroup.map_le_iff_le_comap.1 ((Subgroup.map_commutator _ _ _).trans_le
+    (Subgroup.commutator_mono
+      (Subgroup.map_le_iff_le_comap.2 fun _ ↦ of_mem_elementarySubgroup)
+      (Subgroup.map_le_iff_le_comap.2 fun _ ↦ of_mem_relativeElementarySubgroup))) h
 
 /-- **Relative Whitehead lemma** (Weibel III.2.1). The relative elementary subgroup `E_∞(R, I)` is
 the commutator subgroup `⁅GL_∞(R, I), GL_∞(R)⁆`. -/
