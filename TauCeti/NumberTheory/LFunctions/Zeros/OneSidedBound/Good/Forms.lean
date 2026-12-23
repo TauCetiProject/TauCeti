@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Good forms of admissible data
@@ -19,11 +22,15 @@ below them (`p₀` or `p₁`), and the labels are those allowed for `q₂(22 e)`
 
 ## Main definitions
 
+* `TauCeti.OneSidedBound.AdmissibleData.chosenGroupOrder`: the order of the group
+  `G = ∏_w GL_n(𝔽_w)` over the chosen auxiliary places.
 * `TauCeti.OneSidedBound.AdmissibleData.goodIdempotent`: the good idempotent `e₀` of `D`.
 * `TauCeti.OneSidedBound.AdmissibleData.goodForms`: the good forms `e₀ · 𝒜(V)` of `D` on `V`.
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.chosenGroupOrder_eq`: `#G` is
+  `(|GL_n(𝔽_{p₀})| · |GL_n(𝔽_{p₁})|) ^ f`, with `f` the number of infinite places.
 * `TauCeti.OneSidedBound.AdmissibleData.residuePi_auxiliaryPrimePlaces_surjective`: reduction
   at the chosen auxiliary places is surjective onto `∏_w GL_n(𝔽_w)`.
 * `TauCeti.OneSidedBound.AdmissibleData.isIdempotentElem_goodIdempotent`: for characters
@@ -33,12 +40,15 @@ below them (`p₀` or `p₁`), and the labels are those allowed for `q₂(22 e)`
 
 ## Attribution
 
-Adapted from `New.Data.principalForms`, `New.Data.principalRep`, `New.Data.goodForms` and
-`New.Data.e₀` in `src/New/UpperBound/Objects/Rows.lean` and
+Adapted from `New.Data.chosenGroupOrder` and `New.Data.card_pi_GL_chosenPlace` in
+`src/New/UpperBound/Objects/LiftChains.lean`, and from `New.Data.principalForms`,
+`New.Data.principalRep`, `New.Data.goodForms` and `New.Data.e₀` in
+`src/New/UpperBound/Objects/Rows.lean` and
 `src/New/UpperBound/Objects/LabelsAndIndexTypes.lean` of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0),
 which descends from lsernau/grh-lean (Copyright 2026 Anthropic, PBC). There the index type is
-the row index of `Y₀` and the space is one of the spaces of the data; here both are arbitrary.
+the row index of `Y₀` (of the rank `r t` for the group order) and the space is one of the spaces
+of the data; here both are arbitrary.
 -/
 
 public section
@@ -51,6 +61,47 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
 local notation "E" => P.hostField (22 * D.e)
+
+/-- The order `#G` of the group `G = ∏_w GL_ι(𝔽_w)` over the chosen auxiliary places `w`
+of `D`. -/
+def chosenGroupOrder (ι : Type*) [Fintype ι] [DecidableEq ι] : ℕ :=
+  Nat.card (∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E)))
+
+/-- Unfolding lemma for `chosenGroupOrder`. -/
+theorem chosenGroupOrder_def (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    D.chosenGroupOrder ι =
+      Nat.card (∀ w : D.auxiliaryPrimePlaces,
+        GL ι (ResidueField (w.val.adicCompletionIntegers E))) :=
+  (rfl)
+
+/-- The order of `G` is `(|GL_ι(𝔽_{p₀})| · |GL_ι(𝔽_{p₁})|) ^ f`, where `f` is the number of
+infinite places of the host: there are `f` chosen places above each of `p₀` and `p₁`, and the
+residue field at each has that many elements. -/
+theorem chosenGroupOrder_eq (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    D.chosenGroupOrder ι = (Nat.card (GL ι (ZMod D.p₀)) * Nat.card (GL ι (ZMod D.p₁))) ^
+      Fintype.card (InfinitePlace E) := by
+  have : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+  have : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+  let g : ℕ → ℕ := fun q ↦
+    q ^ (Fintype.card ι).choose 2 * ∏ i ∈ Finset.range (Fintype.card ι), (q ^ (i + 1) - 1)
+  calc D.chosenGroupOrder ι
+      = ∏ w : D.auxiliaryPrimePlaces, g w.val.asIdeal.absNorm := by
+        rw [chosenGroupOrder_def, Nat.card_pi]
+        refine Finset.prod_congr rfl fun w _ ↦ ?_
+        rw [natCard_GL, w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm]
+    _ = ∏ w ∈ D.auxiliaryPrimePlaces, g w.asIdeal.absNorm :=
+        Finset.prod_coe_sort D.auxiliaryPrimePlaces fun w ↦ g w.asIdeal.absNorm
+    _ = (g D.p₀ * g D.p₁) ^ Fintype.card (InfinitePlace E) :=
+        D.prod_comp_absNorm_auxiliaryPrimePlaces g
+    _ = _ := by rw [natCard_GL (ZMod D.p₀), natCard_GL (ZMod D.p₁), Nat.card_zmod, Nat.card_zmod]
+
+/-- The order of `G` is positive. -/
+theorem chosenGroupOrder_pos (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    0 < D.chosenGroupOrder ι := by
+  have : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+  have : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+  rw [chosenGroupOrder_eq]
+  exact pow_pos (Nat.mul_pos Nat.card_pos Nat.card_pos) _
 
 /-- The **good idempotent** `e₀` of `D` in `ℂ[∏_w GL_n(𝔽_w)]`, over the chosen auxiliary places
 `w`: the sum of the tuple idempotents `⊗_w e_{c_w}` over the tuples `c` of degree `|ι|` such that,

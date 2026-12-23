@@ -17,8 +17,10 @@ import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 
 The conjugate quadratic level factor selects half the primes above each auxiliary prime.
 Complete splitting makes every residue degree one, so the two blocks have the same number
-of factors and their residue sizes have product `(p₀ * p₁) ^ f`. This counts the possible
-scalar tuples when bounding the scalar-coset contribution to a second moment.
+of factors and their residue sizes have product `(p₀ * p₁) ^ f`; more generally the product of
+any function of the residue sizes is that of the two primes, raised to the power `f`. This
+counts the possible scalar tuples when bounding the scalar-coset contribution to a second moment,
+and the order of the group `∏_w GL_n(𝔽_w)` over the chosen places.
 
 The counts are those of `New.Data.card_chosenPlace` and `New.Data.prod_q_chosenPlace` in
 `New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof].
@@ -78,11 +80,12 @@ theorem absNorm_eq_of_liesOver_auxiliary {p : ℕ} (hp : p = D.p₀ ∨ p = D.p�
   let : Fact p.Prime := ⟨D.prime_of_auxiliary hp⟩
   exact w.asIdeal.absNorm_eq_of_ncard_primesOver_eq_finrank (D.auxiliary_split hp)
 
-/-- The product of residue-field sizes at the chosen auxiliary places is `(p₀ * p₁) ^ f`,
-where `f` is the number of infinite places of the host. -/
-theorem prod_absNorm_auxiliaryPrimePlaces :
-    ∏ w ∈ D.auxiliaryPrimePlaces, w.asIdeal.absNorm =
-      (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := by
+/-- For any function `g` of the residue-field size, the product of `g (N w)` over the chosen
+auxiliary places `w` is `(g p₀ * g p₁) ^ f`, where `f` is the number of infinite places of the
+host: there are `f` chosen places above each auxiliary prime, each of norm that prime. -/
+theorem prod_comp_absNorm_auxiliaryPrimePlaces {M : Type*} [CommMonoid M] (g : ℕ → M) :
+    ∏ w ∈ D.auxiliaryPrimePlaces, g w.asIdeal.absNorm =
+      (g D.p₀ * g D.p₁) ^ Fintype.card (InfinitePlace E) := by
   classical
   let above (p : ℕ) (w : HeightOneSpectrum (𝓞 E)) := w.asIdeal.LiesOver (span {(p : ℤ)})
   have hpart (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ D.auxiliaryPrimePlaces) :
@@ -96,16 +99,23 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
       ((mem_primesOverFinset_iff (by simpa using D.prime_p₀.ne_zero) (𝓞 E)).2 ⟨w.isPrime, h₀⟩)
       ((mem_primesOverFinset_iff (by simpa using D.prime_p₁.ne_zero) (𝓞 E)).2 ⟨w.isPrime, h₁⟩)
   have hblock (p : ℕ) (hp : p = D.p₀ ∨ p = D.p₁) :
-      ∏ w ∈ D.auxiliaryPrimePlaces with above p w, w.asIdeal.absNorm =
-        p ^ Fintype.card (InfinitePlace E) := by
+      ∏ w ∈ D.auxiliaryPrimePlaces with above p w, g w.asIdeal.absNorm =
+        g p ^ Fintype.card (InfinitePlace E) := by
     calc
-      _ = ∏ _w ∈ D.auxiliaryPrimePlaces with above p _w, p := by
+      _ = ∏ _w ∈ D.auxiliaryPrimePlaces with above p _w, g p := by
         refine Finset.prod_congr rfl fun w hw ↦ ?_
         have : w.asIdeal.LiesOver (span {(p : ℤ)}) := (Finset.mem_filter.mp hw).2
-        exact D.absNorm_eq_of_liesOver_auxiliary hp w
+        rw [D.absNorm_eq_of_liesOver_auxiliary hp w]
       _ = _ := by
         rw [Finset.prod_const, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
   rw [← Finset.prod_filter_mul_prod_filter_not D.auxiliaryPrimePlaces (above D.p₀),
     Finset.filter_congr hpart, hblock D.p₀ (.inl rfl), hblock D.p₁ (.inr rfl), mul_pow]
+
+/-- The product of residue-field sizes at the chosen auxiliary places is `(p₀ * p₁) ^ f`,
+where `f` is the number of infinite places of the host. -/
+theorem prod_absNorm_auxiliaryPrimePlaces :
+    ∏ w ∈ D.auxiliaryPrimePlaces, w.asIdeal.absNorm =
+      (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) :=
+  D.prod_comp_absNorm_auxiliaryPrimePlaces id
 
 end TauCeti.OneSidedBound.AdmissibleData
