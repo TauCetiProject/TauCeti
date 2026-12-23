@@ -88,6 +88,8 @@ requiring the reference measure itself to be sigma-finite.
 * `MeasureTheory.Measure.support_withDensity_ofReal`: for a measure positive on nonempty open
   sets, a continuous nonnegative real density has the same topological support as the measure it
   defines.
+* `AEMeasurable.mul_of_withDensity`: a function almost everywhere measurable for a weighted
+  measure, multiplied by the weight, is almost everywhere measurable for the reference measure.
 * `MeasureTheory.withDensity_apply_eq_self_of_eqOn_one`: a weight equal to one on a measurable set
   does not change the mass of that set.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
@@ -498,6 +500,17 @@ theorem _root_.AEMeasurable.withDensity {α β : Type*} [MeasurableSpace α] [Me
     {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) (w : α → ℝ≥0∞) :
     AEMeasurable f (μ.withDensity w) :=
   hf.mono_ac (withDensity_absolutelyContinuous _ _)
+
+/-- A function almost everywhere measurable for a weighted measure becomes almost everywhere
+measurable for the reference measure once multiplied by the weight. -/
+theorem _root_.AEMeasurable.mul_of_withDensity {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g (μ.withDensity f)) :
+    AEMeasurable (fun x ↦ f x * g x) μ := by
+  refine (hf.mul hg.measurable_mk.aemeasurable).congr ?_
+  filter_upwards [(ae_withDensity_iff' hf).1 hg.ae_eq_mk] with x hx
+  by_cases h : f x = 0
+  · simp [h]
+  · simp [hx h]
 
 /-- Weighting by a fixed density preserves domination of measures. -/
 @[gcongr]

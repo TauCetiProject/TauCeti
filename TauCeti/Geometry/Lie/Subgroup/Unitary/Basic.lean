@@ -28,9 +28,8 @@ theorem, so it is a Lie group in its own right; that is recorded here too.
 
 Two inputs meet here: the characterization of the exponential lines that stay unitary,
 `TauCeti.forall_exp_smul_mem_unitary_iff_mem_skewAdjoint`, and the algebra-coordinate form of the
-Lie algebra of a closed subgroup of units,
-`TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`, whose closedness
-hypothesis is supplied by `TauCeti.isClosed_unitarySubgroup_units`.
+Lie algebra of a subgroup of units,
+`TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`.
 
 Specialized to `R = Matrix n n 𝕜` with `𝕜 = ℝ` or `ℂ` this is the classical statement that the
 Lie algebra of the unitary matrix group is the skew-Hermitian matrices, `Aᴴ = -A`: over `ℂ` the
@@ -123,8 +122,7 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_mem_skewAdj
         lieSubalgebraOfSubgroup (unitarySubgroup Rˣ) ↔ x ∈ skewAdjoint R :=
   -- Membership in the Lie algebra is the exponential line of `x` staying unitary, which is the
   -- previous theorem once the line is read in algebra coordinates.
-  (unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
-        (isClosed_unitarySubgroup_units R) x).trans
+  (unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff x).trans
     ((forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff _ x).symm.trans
       (forall_lieExp_mem_unitarySubgroup_iff_mem_skewAdjoint x))
 

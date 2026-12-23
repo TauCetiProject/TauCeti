@@ -253,8 +253,9 @@ theorem convolution_eq_cosetLift {F : compactlySupported A G A}
   -- indicator combination of some `w ∈ A[G ⧸ K]`, with `w(gK) = F(g⁻¹ y)`.
   obtain ⟨w, hw⟩ := (mem_range_cosetIndicator_iff (hU := hK)
     (f := compactlySupported.congrLeftₗ A A (Homeomorph.inv G)
-      (compactlySupportedRightRep A G A y F))).2 fun k hk g ↦ by
+      (compactlySupportedRightRep A G A y F))).2 fun k hk ↦ compactlySupported.ext fun g ↦ by
     simpa [mul_assoc] using hFK k⁻¹ (inv_mem hk) (g⁻¹ * y)
+  rw [IntertwiningMap.toLinearMap_apply] at hw
   have hw' (g : G) : w.coeff (g : G ⧸ (K : Subgroup G)) = (F : LocallyConstant G A) (g⁻¹ * y) := by
     simpa using congr(($hw : LocallyConstant G A) g)
   rw [convolution_apply, ← hw, apply_cosetIndicator hK hD]

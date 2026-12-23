@@ -74,6 +74,8 @@ representation where `z` acts by a scalar `z_π`, the operator of `z * f` is `z_
 * `TauCeti.SmoothCenter.convolution_injective`, `TauCeti.SmoothCenter.toDistribution_injective`:
   for a locally profinite group, `z` is determined by its central convolution, and by its
   distribution.
+* `TauCeti.SmoothCenter.eq_zero_of_convolution_apply_one_eq_zero`: vanishing of every
+  convolution at the identity forces the central element to be zero.
 * `TauCeti.SmoothCenter.integratedAction_convolution_eq_app`: `(z * f) · v = z_V (f · v)`.
 
 ## References
@@ -300,6 +302,14 @@ theorem toDistribution_injective : Function.Injective (toDistribution (A := A) (
     simp
   rw [convolution_apply_eq_toDistribution z f x hk, convolution_apply_eq_toDistribution z' f x hk,
     h]
+
+/-- A central element whose entire convolution image vanishes at the identity is zero. -/
+theorem eq_zero_of_convolution_apply_one_eq_zero {z : SmoothCenter.{max u v} A G}
+    (h : ∀ f, (convolution z f : LocallyConstant G A) 1 = 0) : z = 0 := by
+  apply toDistribution_injective
+  rw [map_zero]
+  exact LocallyConstantDistribution.ext fun f ↦ by
+    rw [toDistribution_apply, LocallyConstantDistribution.zero_apply, h]
 
 end Faithful
 
