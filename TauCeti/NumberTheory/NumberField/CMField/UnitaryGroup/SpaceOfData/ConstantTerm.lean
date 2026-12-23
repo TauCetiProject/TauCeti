@@ -36,6 +36,10 @@ adelic vector `w` is the continuous linear form `f ↦ ∫ θ (ϱ (x⁻¹ v) ϱ 
 * `TauCeti.FramedHermitianSpace.constantTerm_eq_integral`: the constant term as a mean.
 * `TauCeti.FramedHermitianSpace.constantTerm_algebraMap_comp_congr`,
   `TauCeti.FramedHermitianSpace.constantTerm_algebraMap_comp_out_mk`: rational shift invariance.
+* `TauCeti.FramedHermitianSpace.constantTerm_dataHeisenbergRep`,
+  `TauCeti.FramedHermitianSpace.constantTerm_algebraMap_comp_dataHeisenbergRep_rationalVectors`: the
+  constant terms of the translates of `f` by adelic points of positive degree and by rational
+  vectors.
 * `TauCeti.FramedHermitianSpace.constantTerm_eq_adelicHeisenbergDatum_mul`: the shift law.
 
 ## References
@@ -46,6 +50,8 @@ grh-lean (https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc
 Apache 2.0, Copyright 2026 Anthropic, PBC), and from `New.Grading.nonnegMaps` in
 `src/Lib/Weil/Periods/Grading.lean` of its descendant
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`.
+The translation laws are adapted from `New.Grading.constTerm_homHeisenbergOp_formAdjoint` in
+`src/Lib/Weil/Periods/ConstantTerm.lean` of the same commit of the descendant.
 There `θ` is evaluation at `0` on a space of graded homomorphisms; here the space, the degree and
 `θ` are arbitrary.
 -/
@@ -208,6 +214,32 @@ vectors of degree `≥ 0`, is the constant term at `γ`. -/
   V.constantTerm_algebraMap_comp_congr W hdeg hθ ν (fun r hr ↦ sub_eq_zero.1 <|
     mem_nonnegDegreeSubspace.1
       ((Submodule.Quotient.eq _).1 (Submodule.Quotient.mk_out (Submodule.Quotient.mk γ))) r hr) f
+
+/-- Translating `f` by a rational vector `T` shifts the constant terms at rational vectors by
+`T`. -/
+@[simp] theorem constantTerm_algebraMap_comp_dataHeisenbergRep_rationalVectors (γ T : ι → E)
+    (f : W.spaceOfData s) :
+    V.constantTerm W hdeg hθ ν (algebraMap E 𝔸[E] ∘ γ)
+        (W.dataHeisenbergRep s (V.rationalVectors T) f) =
+      V.constantTerm W hdeg hθ ν (algebraMap E 𝔸[E] ∘ (γ + T)) f := by
+  rw [constantTerm_eq_subspaceMean, constantTerm_eq_subspaceMean,
+    ← rationalVectors_eq_frameCoords_symm, ← rationalVectors_eq_frameCoords_symm, map_add,
+    HeisenbergDatum.Representation.apply_add_of_apply_eq_one _
+      ((W.isSelfDualLattice_rationalVectors V).apply_eq_one _ _)]
+
+/-- Translating `f` by an adelic point `a` of positive degree multiplies the constant term at `w` by
+`β_s(x⁻¹ w, x⁻¹ a)²`, for `ν` right-invariant. -/
+theorem constantTerm_dataHeisenbergRep
+    [MeasurableAdd ((posDegreeSubspace E deg).adelicPoints ⧸
+      (posDegreeSubspace E deg).rationalPoints)] [ν.IsAddRightInvariant]
+    {a : ι → 𝔸[E]} (ha : a ∈ (posDegreeSubspace E deg).adelicPoints) (w : ι → 𝔸[E])
+    (f : W.spaceOfData s) :
+    V.constantTerm W hdeg hθ ν w (W.dataHeisenbergRep s (V.frameCoords.symm a) f) =
+      adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s (V.frameCoords.symm w)
+        (V.frameCoords.symm a) ^ 2 * V.constantTerm W hdeg hθ ν w f := by
+  rw [constantTerm_eq_subspaceMean, constantTerm_eq_subspaceMean,
+    HeisenbergDatum.Representation.apply_apply_comm, map_smul, smul_eq_mul,
+    V.subspaceMean_apply_dataHeisenbergRep W _ _ ν ha]
 
 /-- **The constant term under a change of degree `≥ 1`**: if `w` and `w'` agree in degree `≤ 0`,
 the constant term at `w'` is `β_s (x⁻¹ w, x⁻¹ w')` times that at `w`, for `ν` right-invariant. -/
