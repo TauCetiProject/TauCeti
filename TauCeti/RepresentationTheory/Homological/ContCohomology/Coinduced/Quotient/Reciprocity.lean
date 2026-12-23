@@ -59,10 +59,10 @@ variable [ContinuousMul G] {U : Subgroup G} [U.FiniteIndex]
   {N : Type*} [AddCommGroup N] [DistribMulAction G N]
 
 /-- On the image of `M` the homomorphism `Coind_U^G M → N` attached to `φ` is the norm of `φ`. -/
-private theorem traceHom_unit_eq_norm (φ : H0 U (InternalHom G M N)) (m : M) :
-    DiscreteCoind.traceHom (InternalHom.fixedPointsSubgroupEquiv U φ) (DiscreteCoind.unit G U M m) =
+private theorem traceComp_unit_eq_norm (φ : H0 U (InternalHom G M N)) (m : M) :
+    DiscreteCoind.traceComp (InternalHom.fixedPointsSubgroupEquiv U φ) (DiscreteCoind.unit G U M m) =
       (explicitCor0 G (InternalHom G M N) U φ).val.toAddMonoidHom m := by
-  rw [DiscreteCoind.traceHom_apply, coe_explicitCor0,
+  rw [DiscreteCoind.traceComp_apply, coe_explicitCor0,
     ← InternalHom.evalPairing_apply (∑ x : G ⧸ U, x.out • (φ : InternalHom G M N)), map_sum,
     sum_apply]
   simp
@@ -80,9 +80,9 @@ private theorem restrict_apply (hU : IsOpen (U : Set G))
   rw [restrict, DiscreteCoind.homEquiv_symm_apply, DistribMulActionHom.comp_apply, mkHom_apply,
     InternalHom.fixedPointsEquiv_apply]
 
-private theorem traceHom_restrict (hU : IsOpen (U : Set G))
+private theorem traceComp_restrict (hU : IsOpen (U : Set G))
     (ψ : H0 G (InternalHom G (CoindQuotient G U M) N)) (f : DiscreteCoind G U M) :
-    DiscreteCoind.traceHom (restrict hU ψ) f = ψ.val.toAddMonoidHom (mk G U M f) := by
+    DiscreteCoind.traceComp (restrict hU ψ) f = ψ.val.toAddMonoidHom (mk G U M f) := by
   rw [← DiscreteCoind.homEquiv_apply hU, restrict, Equiv.apply_symm_apply,
     DistribMulActionHom.comp_apply, mkHom_apply, InternalHom.fixedPointsEquiv_apply]
 
@@ -91,14 +91,14 @@ zero. -/
 private noncomputable def extend (φ : (explicitCor0 G (InternalHom G M N) U).ker) :
     H0 G (InternalHom G (CoindQuotient G U M) N) :=
   InternalHom.fixedPointsEquiv.symm <|
-    liftHom (DiscreteCoind.traceHom (InternalHom.fixedPointsSubgroupEquiv U φ.val)) fun m => by
-      rw [traceHom_unit_eq_norm, AddMonoidHom.mem_ker.1 φ.property, ZeroMemClass.coe_zero,
+    liftHom (DiscreteCoind.traceComp (InternalHom.fixedPointsSubgroupEquiv U φ.val)) fun m => by
+      rw [traceComp_unit_eq_norm, AddMonoidHom.mem_ker.1 φ.property, ZeroMemClass.coe_zero,
         InternalHom.toAddMonoidHom_zero, zero_apply]
 
 private theorem extend_apply_mk (φ : (explicitCor0 G (InternalHom G M N) U).ker)
     (f : DiscreteCoind G U M) :
     (extend φ).val.toAddMonoidHom (mk G U M f) =
-      DiscreteCoind.traceHom (InternalHom.fixedPointsSubgroupEquiv U φ.val) f := by
+      DiscreteCoind.traceComp (InternalHom.fixedPointsSubgroupEquiv U φ.val) f := by
   rw [extend, InternalHom.coe_fixedPointsEquiv_symm]
   exact liftHom_mk _ _ f
 
@@ -112,15 +112,15 @@ noncomputable def invariantHomEquiv (hU : IsOpen (U : Set G)) :
       (explicitCor0 G (InternalHom G M N) U).ker where
   toFun ψ := ⟨(InternalHom.fixedPointsSubgroupEquiv U).symm (restrict hU ψ),
     AddMonoidHom.mem_ker.2 <| Subtype.ext <| InternalHom.ext <| AddMonoidHom.ext fun m => by
-      rw [← traceHom_unit_eq_norm, Equiv.apply_symm_apply, traceHom_restrict, mk_unit, map_zero,
+      rw [← traceComp_unit_eq_norm, Equiv.apply_symm_apply, traceComp_restrict, mk_unit, map_zero,
         ZeroMemClass.coe_zero, InternalHom.toAddMonoidHom_zero, zero_apply]⟩
   invFun := extend
   left_inv ψ := Subtype.ext <| InternalHom.ext <| addMonoidHom_ext <| AddMonoidHom.ext fun f => by
-    rw [AddMonoidHom.comp_apply, extend_apply_mk, Equiv.apply_symm_apply, traceHom_restrict,
+    rw [AddMonoidHom.comp_apply, extend_apply_mk, Equiv.apply_symm_apply, traceComp_restrict,
       AddMonoidHom.comp_apply]
   right_inv φ := Subtype.ext <| (InternalHom.fixedPointsSubgroupEquiv U).symm_apply_eq.2 <|
     DistribMulActionHom.ext fun m => by
-      rw [restrict_apply, extend_apply_mk, DiscreteCoind.traceHom_single, inv_one, one_smul]
+      rw [restrict_apply, extend_apply_mk, DiscreteCoind.traceComp_single, inv_one, one_smul]
   map_add' ψ ψ' := Subtype.ext <| (InternalHom.fixedPointsSubgroupEquiv U).symm_apply_eq.2 <|
     DistribMulActionHom.ext fun m => by
       simp only [InternalHom.fixedPointsSubgroupEquiv_apply, AddSubgroup.coe_add,
@@ -146,7 +146,7 @@ theorem invariantHomEquiv_symm_apply_mk (hU : IsOpen (U : Set G))
     ((invariantHomEquiv M N hU).symm φ).val.toAddMonoidHom (mk G U M f) =
       ∑ x : G ⧸ U, x.out • φ.val.val.toAddMonoidHom (f x.out⁻¹) := by
   refine (extend_apply_mk φ f).trans ?_
-  simp only [DiscreteCoind.traceHom_apply, InternalHom.fixedPointsSubgroupEquiv_apply]
+  simp only [DiscreteCoind.traceComp_apply, InternalHom.fixedPointsSubgroupEquiv_apply]
 
 end Equiv
 

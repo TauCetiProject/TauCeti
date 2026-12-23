@@ -81,7 +81,7 @@ theorem levelHomEquiv_apply (i : Index F)
     (ζ : KummerCoeff F i.exponent) :
     (levelHomEquiv N i ψ).val.val.toAddMonoidHom ζ =
       ψ.val.toAddMonoidHom (Level.single i 1 ζ) := by
-  rw [← Level.mk_single]
+  rw [← Level.mk_single, Level.mk_apply]
   exact CoindQuotient.invariantHomEquiv_apply _ ψ ζ
 
 /-- The homomorphism `u_{E/F,n} → Z` attached to a `Γ_E`-equivariant `φ : μ_n → Z` of norm zero
@@ -93,8 +93,9 @@ theorem levelHomEquiv_symm_apply_mk (i : Index F)
     (f : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent)) :
     ((levelHomEquiv N i).symm φ).val.toAddMonoidHom (Level.mk i f) =
       ∑ x : AbsoluteGaloisGroup F ⧸ i.subgroup,
-        x.out • φ.val.val.toAddMonoidHom (f x.out⁻¹) :=
-  CoindQuotient.invariantHomEquiv_symm_apply_mk _ φ f
+        x.out • φ.val.val.toAddMonoidHom (f x.out⁻¹) := by
+  rw [Level.mk_apply]
+  exact CoindQuotient.invariantHomEquiv_symm_apply_mk _ φ f
 
 /-- **Naturality of (3.3) in the level**: composition with the transition map
 `u_{E'/F,n'} → u_{E/F,n}` corresponds to composition with the power map `μ_{n'} → μ_n`. -/

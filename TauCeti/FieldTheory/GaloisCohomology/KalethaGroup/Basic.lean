@@ -152,11 +152,15 @@ instance : Finite (Level i) :=
     inferInstanceAs (Finite (Additive (rootsOfUnity i.exponent (SeparableClosure F))))
   inferInstanceAs (Finite (CoindQuotient _ i.subgroup (KummerCoeff F i.exponent)))
 
--- Exposed like `Level` itself, so that the results on `CoindQuotient` apply to `Level.mk`.
 /-- The class in `u_{E/F,n} = Res_{E/F} μ_n / μ_n` of an element of `Res_{E/F} μ_n`. -/
-@[expose] def mk : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent) →+
+def mk : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent) →+
     Level i :=
   CoindQuotient.mk _ _ _
+
+/-- `Level.mk` is the projection onto the quotient `CoindQuotient` that defines `Level`. -/
+theorem mk_apply
+    (f : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent)) :
+    mk i f = CoindQuotient.mk _ _ _ f := (rfl)
 
 /-- The class in `u_{E/F,n}` of the coinduced function supported on `Γ_E * g` with value `ζ`
 at `g`. -/
@@ -202,7 +206,7 @@ theorem single_mul (u : i.subgroup) (g : AbsoluteGaloisGroup F) (ζ : KummerCoef
 
 /-- Additive homomorphisms out of `u_{E/F,n}` are determined by their values on the classes
 `TauCeti.KalethaGroup.Level.single`. -/
-theorem addMonoidHom_ext {A : Type*} [AddCommMonoid A] {f f' : Level i →+ A}
+theorem addMonoidHom_ext_single {A : Type*} [AddCommMonoid A] {f f' : Level i →+ A}
     (h : ∀ g ζ, f (single i g ζ) = f' (single i g ζ)) : f = f' :=
   CoindQuotient.addMonoidHom_ext_single i.isOpen_subgroup h
 
@@ -233,7 +237,7 @@ theorem transition_self (i : Index F) (x : Level i) : transition (le_refl i) x =
   have h : kummerCoeffPow F (dvd_refl i.exponent) = DistribMulActionHom.id _ :=
     DistribMulActionHom.ext kummerCoeffPow_self
   exact (congrArg (fun φ => CoindQuotient.trace le_rfl φ x) h).trans
-    (CoindQuotient.trace_id i.isOpen_subgroup x)
+    (CoindQuotient.trace_id x)
 
 /-- The transition maps compose. -/
 @[simp]
@@ -242,7 +246,7 @@ theorem transition_transition {i j k : Index F} (hij : i ≤ j) (hjk : j ≤ k) 
   have h : (kummerCoeffPow F hij.2).comp (kummerCoeffPow F hjk.2) =
       kummerCoeffPow F (hij.trans hjk).2 :=
     DistribMulActionHom.ext (kummerCoeffPow_kummerCoeffPow hij.2 hjk.2)
-  exact (CoindQuotient.trace_trace k.isOpen_subgroup _ _ _ _ x).trans
+  exact (CoindQuotient.trace_trace _ _ _ _ x).trans
     (congrArg (fun φ => CoindQuotient.trace (Index.subgroup_le (hij.trans hjk)) φ x) h)
 
 /-- The levels and the transition maps are an inverse system. -/
@@ -331,10 +335,16 @@ theorem transition_proj {i j : Index F} (h : i ≤ j) (x : KalethaGroup F) :
 theorem continuous_proj (i : Index F) : Continuous (proj i) :=
   (continuous_apply i).comp continuous_subtypeVal
 
+variable (F) in
+/-- The projections embed `u`, as a topological space, into the product of the levels. -/
+theorem isEmbedding_pi_proj :
+    Topology.IsEmbedding fun (x : KalethaGroup F) (i : Index F) => proj i x :=
+  Topology.IsEmbedding.subtypeVal
+
 /-- A map into `u` is continuous as soon as its projections are. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → KalethaGroup F} :
     Continuous f ↔ ∀ i, Continuous fun x => proj i (f x) :=
-  continuous_induced_rng.trans continuous_pi_iff
+  (isEmbedding_pi_proj F).isInducing.continuous_iff.trans continuous_pi_iff
 
 section Lift
 
@@ -377,10 +387,9 @@ theorem proj_surjective (i : Index F) : Function.Surjective (proj i) := fun y =>
 /-- **The kernels of the projections to the finite levels are a basis of neighbourhoods of zero**
 in `u`. -/
 theorem hasBasis_nhds_zero :
-    (nhds (0 : KalethaGroup F)).HasBasis (fun _ : Index F => True) fun i => {x | proj i x = 0} :=
-  hasBasis_nhds_of_forall_map_eq (f := fun _ _ h => transition h)
-    (s := (compatibleFamilies F : Set (∀ i : Index F, Level i)))
-    (fun _ hx => mem_compatibleFamilies.1 hx) (0 : compatibleFamilies F)
+    (nhds (0 : KalethaGroup F)).HasBasis (fun _ : Index F => True) fun i => {x | proj i x = 0} := by
+  simpa only [map_zero] using (isEmbedding_pi_proj F).isInducing.hasBasis_nhds_of_forall_map_eq
+    (f := fun _ _ h => transition h) (fun _ _ h x => transition_proj h x) 0
 
 /-- The level `u_{F/F,n} = μ_n / μ_n` is trivial. -/
 theorem subsingleton_level_of_field_eq_bot {i : Index F} (hi : i.field = ⊥) :

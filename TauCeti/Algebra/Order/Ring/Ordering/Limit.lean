@@ -115,6 +115,8 @@ theorem mem_inverseLimit {p : ∀ i, OrderingSpace (S i)} :
 variable (S) in
 /-- The inverse limit of the spaces of orderings is closed in their product. -/
 theorem isClosed_inverseLimit : IsClosed (inverseLimit S) :=
+  -- For the order of `ι` by inclusion, `i ≤ j` is `S i ≤ S j` by definition, so that
+  -- `inverseLimit S` is by definition the set of compatible families.
   let _ : Preorder ι := Preorder.lift S
   isClosed_setOf_forall_map_eq fun _ _ h ↦ (comap (Subfield.inclusion h)).continuous
 

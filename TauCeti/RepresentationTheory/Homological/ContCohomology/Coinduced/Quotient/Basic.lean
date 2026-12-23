@@ -198,6 +198,14 @@ theorem liftHom_mk {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
     (f : DiscreteCoind G U M →+[G] N) (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0)
     (a : DiscreteCoind G U M) : liftHom f hf (mk G U M a) = f a := (rfl)
 
+/-- Equivariant homomorphisms out of `Coind_U^G M ⧸ M` agree when their composites with the
+projection from `Coind_U^G M` do. -/
+@[ext]
+theorem hom_ext {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
+    {f f' : CoindQuotient G U M →+[G] N} (h : f.comp mkHom = f'.comp mkHom) : f = f' :=
+  DistribMulActionHom.ext fun q => induction_on q fun a => by
+    simpa only [DistribMulActionHom.comp_apply, mkHom_apply] using DFunLike.congr_fun h a
+
 /-- **A normal subgroup acting trivially on `M` acts trivially on `Coind_U^G M ⧸ M`**, as it does on
 `Coind_U^G M` (`TauCeti.DiscreteCoind.smul_eq_self_of_forall_smul_eq_self`). -/
 theorem smul_eq_self_of_forall_smul_eq_self [U.Normal] (htriv : ∀ (u : U) (m : M), u • m = m)

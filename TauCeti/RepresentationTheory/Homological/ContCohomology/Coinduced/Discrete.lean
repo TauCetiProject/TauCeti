@@ -55,8 +55,9 @@ low-degree continuous cohomology, and the one Shapiro's lemma is stated against.
   trivially on `A` acts trivially on `Coind_U^G A`;
 * `TauCeti.DiscreteCoind.instContinuousSMulScalar`: for compact `G` and discrete coefficients,
   scalar multiplication is continuous;
-* `TauCeti.DiscreteCoind.unit_injective` and `TauCeti.DiscreteCoind.map_unit`: the unit is
-  injective (a section of the counit) and natural in the coefficients;
+* `TauCeti.DiscreteCoind.unit_injective`, `TauCeti.DiscreteCoind.map_unit` and
+  `TauCeti.DiscreteCoind.mapHom_unit`: the unit is injective (a section of the counit) and natural
+  in the coefficients;
 * `TauCeti.DiscreteCoind.trace_apply`, `TauCeti.DiscreteCoind.trace_eq_sum_transversal` and
   `TauCeti.DiscreteCoind.trace_map`: the trace formula, along any transversal, and its naturality
   in the coefficients;
@@ -357,6 +358,22 @@ theorem mapHom_apply [SeparatelyContinuousMul G] (φ : A →+ B)
     mapHom φ hφ a g = φ (a g) := (rfl)
 
 @[simp]
+theorem mapHom_id [SeparatelyContinuousMul G] :
+    mapHom (G := G) (U := U) (AddMonoidHom.id A) (fun _ _ => rfl) = DistribMulActionHom.id G :=
+  DistribMulActionHom.ext fun a => ext fun g => mapHom_apply _ _ a g
+
+/-- Composing the maps of coinduced functions induced by two equivariant homomorphisms gives the
+map induced by their composite. -/
+@[simp]
+theorem mapHom_comp_mapHom [SeparatelyContinuousMul G] (φ : A →+ B)
+    (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (ψ : B →+ C)
+    (hψ : ∀ (u : U) (b : B), ψ (u • b) = u • ψ b) :
+    (mapHom (G := G) ψ hψ).comp (mapHom φ hφ) =
+      mapHom (ψ.comp φ) fun u a => by simp only [AddMonoidHom.comp_apply, hφ, hψ] := by
+  ext a g
+  simp only [DistribMulActionHom.comp_apply, mapHom_apply, AddMonoidHom.comp_apply]
+
+@[simp]
 theorem map_id :
     map (G := G) (U := U) (LinearMap.id (R := R) (M := A)) (fun _ _ => rfl) =
       LinearMap.id := by
@@ -500,6 +517,14 @@ theorem map_unit (f : M →ₗ[R] N) (hf : ∀ (g : G) (m : M), f (g • m) = g 
     map f (fun u m => hf u m) (unit G U M m) = unit G U N (f m) := by
   ext x
   rw [map_apply, unit_apply, unit_apply, hf]
+
+/-- `TauCeti.DiscreteCoind.map_unit` for a `G`-equivariant additive homomorphism. -/
+@[simp]
+theorem mapHom_unit (φ : M →+[G] N) (m : M) :
+    mapHom (φ : M →+ N) (fun u => _root_.map_smul φ (u : G)) (unit G U M m) =
+      unit G U N (φ m) := by
+  ext x
+  rw [mapHom_apply, unit_apply, unit_apply, DistribMulActionHom.coe_fn_coe, _root_.map_smul]
 
 end Naturality
 

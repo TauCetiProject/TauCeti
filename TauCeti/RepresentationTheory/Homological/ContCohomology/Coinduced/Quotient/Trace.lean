@@ -65,13 +65,9 @@ noncomputable def trace (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (φ : M �
       (DiscreteCoind.relativeTrace U V hVU N (Subgroup.subgroupOf_smul_eq U V N)
         isClosed_closure.isCompact)).comp
       (DiscreteCoind.mapHom (φ : M →+ N) fun u => map_smul φ (u : G))) fun m => by
-    have h : DiscreteCoind.mapHom (φ : M →+ N) (fun u => map_smul φ (u : G))
-        (DiscreteCoind.unit G V M m) = DiscreteCoind.unit G V N (φ m) := by
-      ext g
-      rw [DiscreteCoind.mapHom_apply, DiscreteCoind.unit_apply, DiscreteCoind.unit_apply,
-        DistribMulActionHom.coe_fn_coe, map_smul]
-    rw [DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply, h,
-      DiscreteCoind.relativeTrace_unit, mkHom_apply, map_nsmul, mk_unit, smul_zero]
+    rw [DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply,
+      DiscreteCoind.mapHom_unit, DiscreteCoind.relativeTrace_unit, mkHom_apply, map_nsmul, mk_unit,
+      smul_zero]
 
 /-- The trace on the class of a coinduced function: apply `φ` to the values, then the relative
 trace. -/
@@ -95,25 +91,30 @@ theorem trace_mk_single (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (φ : M �
     DistribMulActionHom.coe_fn_coe]
 
 /-- The trace for `U ≤ U` and the identity of `M` is the identity. -/
-theorem trace_id [(U.subgroupOf U).FiniteIndex] (hU : IsOpen (U : Set G))
-    (q : CoindQuotient G U M) : trace le_rfl (DistribMulActionHom.id G) q = q := by
-  have : U.FiniteIndex := OpenSubgroup.finiteIndex_toSubgroup ⟨U, hU⟩
-  have h : (trace (le_refl U) (DistribMulActionHom.id G : M →+[G] M) :
-      CoindQuotient G U M →+ CoindQuotient G U M) = AddMonoidHom.id _ :=
-    addMonoidHom_ext_single hU fun g m => by simp
-  exact DFunLike.congr_fun h q
+@[simp]
+theorem trace_id [(U.subgroupOf U).FiniteIndex] (q : CoindQuotient G U M) :
+    trace le_rfl (DistribMulActionHom.id G) q = q := by
+  obtain ⟨f, rfl⟩ := mk_surjective q
+  rw [trace_mk, DiscreteCoind.relativeTrace_self]
+  exact congrArg (mk G U M) (DiscreteCoind.ext fun g => DiscreteCoind.mapHom_apply _ _ f g)
 
 /-- **Transitivity of the trace** along `W ≤ V ≤ U` and `M → N → P`. -/
-theorem trace_trace (hW : IsOpen (W : Set G)) (hWV : W ≤ V) (hVU : V ≤ U)
+@[simp]
+theorem trace_trace (hWV : W ≤ V) (hVU : V ≤ U)
     [(W.subgroupOf V).FiniteIndex] [(V.subgroupOf U).FiniteIndex] [(W.subgroupOf U).FiniteIndex]
     (φ : M →+[G] N) (ψ : N →+[G] P) (q : CoindQuotient G W M) :
     trace hVU ψ (trace hWV φ q) = trace (hWV.trans hVU) (ψ.comp φ) q := by
-  have : W.FiniteIndex := OpenSubgroup.finiteIndex_toSubgroup ⟨W, hW⟩
-  have h : (trace hVU ψ : CoindQuotient G V N →+ CoindQuotient G U P).comp
-      (trace hWV φ : CoindQuotient G W M →+ CoindQuotient G V N) =
-      (trace (hWV.trans hVU) (ψ.comp φ) : CoindQuotient G W M →+ CoindQuotient G U P) :=
-    addMonoidHom_ext_single hW fun g m => by simp
-  exact DFunLike.congr_fun h q
+  obtain ⟨f, rfl⟩ := mk_surjective q
+  rw [trace_mk, trace_mk, trace_mk, ← DiscreteCoind.relativeTrace_mapHom V W hWV N
+      (Subgroup.subgroupOf_smul_eq V W N) isClosed_closure.isCompact
+      (Subgroup.subgroupOf_smul_eq V W P) (ψ : N →+ P) (fun v => map_smul ψ (v : G))
+      (fun w => map_smul ψ (w : G)),
+    DiscreteCoind.relativeTrace_relativeTrace U V hVU P _ _ hWV _
+      (Subgroup.subgroupOf_smul_eq U W P)]
+  congr 2
+  ext g
+  simp only [DiscreteCoind.mapHom_apply, DistribMulActionHom.coe_fn_coe,
+    DistribMulActionHom.comp_apply]
 
 /-- The trace is surjective when `V` is open and `φ` is surjective. -/
 theorem trace_surjective (hV : IsOpen (V : Set G)) (hVU : V ≤ U)

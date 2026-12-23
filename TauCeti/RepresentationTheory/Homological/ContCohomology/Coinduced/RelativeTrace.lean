@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.FiniteIndex
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Transitivity
 public import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Relative trace between coinduced modules
@@ -19,7 +20,8 @@ the trace inside `U` is coinduced to `G` through transitivity of coinduction.
 Its value at `g` is `∑ t : U/V, t • f (t⁻¹ g)`. For open `V` it carries the coinduced function
 supported on one coset `V * g` to the one supported on `U * g` with the same value at `g`
 (`relativeTrace_single`). On the unit `M → Coind_V^G M` of a discrete `G`-module it is `[U : V]`
-times the unit (`relativeTrace_unit`).
+times the unit (`relativeTrace_unit`). It is natural in `A` (`relativeTrace_mapHom`) and transitive in
+`V ≤ U` (`relativeTrace_self`, `relativeTrace_relativeTrace`).
 
 The actions on `A` of `V` and its copy `V.subgroupOf U` are explicit parameters, with
 their compatibility stated by `hsmul`. This preserves the coefficient instances chosen
@@ -98,6 +100,62 @@ theorem relativeTrace_transEquiv (f : DiscreteCoind G U (DiscreteCoind U (V.subg
     (by intro u a; exact _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) A) u a)
     f g).symm
 
+/-- The relative trace is natural in the coefficients. -/
+theorem relativeTrace_mapHom {B : Type*} [AddCommGroup B] [DistribMulAction U B]
+    [DistribMulAction V B]
+    (hsmulB : ∀ (v : V.subgroupOf U) (w : V) (b : B), ((v : U) : G) = (w : G) → w • b = v • b)
+    (φ : A →+ B) (hφU : ∀ (u : U) (a : A), φ (u • a) = u • φ a)
+    (hφV : ∀ (v : V) (a : A), φ (v • a) = v • φ a) (f : DiscreteCoind G V A) :
+    relativeTrace U V hVU B hsmulB hU (mapHom φ hφV f) =
+      mapHom φ hφU (relativeTrace U V hVU A hsmul hU f) := by
+  ext g
+  simp only [relativeTrace_apply_eq_sum, mapHom_apply, _root_.map_sum, hφU]
+
+/-- The relative trace from `U` to itself is the identity. -/
+theorem relativeTrace_self [(U.subgroupOf U).FiniteIndex]
+    (hsmulU : ∀ (v : U.subgroupOf U) (w : U) (a : A), ((v : U) : G) = (w : G) → w • a = v • a)
+    (f : DiscreteCoind G U A) : relativeTrace U U le_rfl A hsmulU hU f = f := by
+  ext g
+  have : Subsingleton (U ⧸ U.subgroupOf U) := by
+    rw [Subgroup.subgroupOf_self]
+    exact QuotientGroup.subsingleton_quotient_top
+  rw [relativeTrace_apply_eq_sum, Fintype.sum_subsingleton _ (QuotientGroup.mk 1), apply_mul,
+    smul_inv_smul]
+
+/-- **Transitivity of the relative trace** along `W ≤ V ≤ U`. -/
+theorem relativeTrace_relativeTrace {W : Subgroup G} (hWV : W ≤ V) [DistribMulAction W A]
+    (hsmulWV : ∀ (w' : W.subgroupOf V) (w : W) (a : A), ((w' : V) : G) = (w : G) → w • a = w' • a)
+    (hsmulWU : ∀ (w' : W.subgroupOf U) (w : W) (a : A), ((w' : U) : G) = (w : G) → w • a = w' • a)
+    (hV : IsCompact (closure (V : Set G))) [(W.subgroupOf V).FiniteIndex]
+    [(W.subgroupOf U).FiniteIndex] (f : DiscreteCoind G W A) :
+    relativeTrace U V hVU A hsmul hU (relativeTrace V W hWV A hsmulWV hV f) =
+      relativeTrace U W (hWV.trans hVU) A hsmulWU hU f := by
+  ext g
+  -- `u ↦ u • f (u⁻¹ * g)` is constant on the cosets of `W` in `U`
+  have hF (u : U) (w : U) (hw : w ∈ W.subgroupOf U) :
+      (u * w) • f (((u * w)⁻¹ : U) * g) = u • f ((u⁻¹ : U) * g) := by
+    have h := f.apply_mul (⟨w, hw⟩ : W)⁻¹ ((u⁻¹ : U) * g)
+    rw [hsmulWU (⟨w, hw⟩ : W.subgroupOf U)⁻¹ _ _ rfl] at h
+    rw [mul_inv_rev, Subgroup.coe_mul, mul_assoc]
+    exact (congrArg ((u * w) • ·) h).trans (by simp [mul_smul, Subgroup.smul_def])
+  simp only [relativeTrace_apply_eq_sum, Finset.smul_sum]
+  rw [← Fintype.sum_prod_type']
+  -- the products of representatives of `U ⧸ V` and of `V ⧸ W` represent `U ⧸ W`
+  have hbij := Subgroup.mk_out_mul_map_out_bijective (H := W.subgroupOf V)
+    (Subgroup.inclusion_injective hVU)
+  have hmap : (W.subgroupOf V).map (Subgroup.inclusion hVU) = W.subgroupOf U := by
+    rw [← Subgroup.comap_inclusion_subgroupOf hVU W, Subgroup.map_comap_eq,
+      Subgroup.inclusion_range, inf_eq_right]
+    exact Subgroup.comap_mono hWV
+  rw [Subgroup.inclusion_range, hmap] at hbij
+  refine Fintype.sum_bijective _ hbij _ _ fun p => ?_
+  refine Eq.trans ?_ (QuotientGroup.apply_out_mk
+    (f := fun u : U => u • f ((u⁻¹ : U) * g)) hF _).symm
+  have h := hsmul ⟨Subgroup.inclusion hVU p.2.out, p.2.out.property⟩ p.2.out
+    (f ((p.2.out⁻¹ : V) * ((p.1.out⁻¹ : U) * g))) rfl
+  rw [h]
+  simp [mul_smul, mul_assoc, Subgroup.smul_def]
+
 section Single
 
 variable [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul U A] [ContinuousSMul V A]
@@ -133,6 +191,7 @@ variable (M : Type*) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
 
 /-- **The relative trace of the unit is multiplication by the relative index** `[U : V]`, for the
 restrictions to `U` and `V` of the action on a discrete `G`-module. -/
+@[simp]
 theorem relativeTrace_unit (m : M) :
     relativeTrace U V hVU M (Subgroup.subgroupOf_smul_eq U V M) hU (unit G V M m) =
       V.relIndex U • unit G U M m := by

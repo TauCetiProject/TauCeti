@@ -39,8 +39,9 @@ mathematics is Mathlib's Kőnig lemma for cofiltered systems and is not reproved
   transition maps, every element of a single `X i` extends to a compatible family.
 * `TauCeti.isClosed_setOf_forall_map_eq`: the compatible families form a closed subset of the
   product.
-* `TauCeti.hasBasis_nhds_of_forall_map_eq`: over a directed index, a compatible family in a system
-  of discrete spaces has a basis of neighbourhoods given by its single components.
+* `Topology.IsInducing.hasBasis_nhds_of_forall_map_eq`: in the inverse limit of a system of
+  discrete spaces over a directed index, a point has a basis of neighbourhoods given by its single
+  components.
 * `TauCeti.exists_forall_map_eq_of_codirected_of_finite`: the finite statement for a
   `DirectedSystem` over a codirected index, the form in which a system of finite quotients is
   usually written.
@@ -155,26 +156,27 @@ theorem isClosed_setOf_forall_map_eq [∀ i, T2Space (X i)]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦
     isClosed_eq ((hf h).comp (continuous_apply j)) (continuous_apply i)
 
-/-- In a set `s` of compatible families of a system of discrete spaces over a directed index, the
-families with the same `i`-th component as `x`, for varying `i`, are a basis of neighbourhoods of
-`x`. -/
-theorem hasBasis_nhds_of_forall_map_eq [IsDirectedOrder ι] [Nonempty ι]
-    [∀ i, DiscreteTopology (X i)] {s : Set (∀ i, X i)}
-    (hs : ∀ x ∈ s, ∀ ⦃i j⦄ (h : i ≤ j), f h (x j) = x i) (x : s) :
-    (𝓝 x).HasBasis (fun _ : ι ↦ True) fun i ↦ {y | y.val i = x.val i} := by
+/-- Let `X` be a system of discrete spaces over a directed index and let `Y` have the topology
+induced by a compatible family of maps `p i : Y → X i`, as for the inverse limit. Then the points
+with the same `i`-th projection as `x`, for varying `i`, are a basis of neighbourhoods of `x`. -/
+theorem _root_.Topology.IsInducing.hasBasis_nhds_of_forall_map_eq [IsDirectedOrder ι] [Nonempty ι]
+    [∀ i, DiscreteTopology (X i)] {Y : Type*} [TopologicalSpace Y] {p : ∀ i, Y → X i}
+    (hp : IsInducing fun y i ↦ p i y) (hf : ∀ ⦃i j⦄ (h : i ≤ j) (y : Y), f h (p j y) = p i y)
+    (x : Y) : (𝓝 x).HasBasis (fun _ : ι ↦ True) fun i ↦ {y | p i y = p i x} := by
   refine ⟨fun t ↦ ⟨fun ht ↦ ?_, fun ⟨i, _, hi⟩ ↦ Filter.mem_of_superset ?_ hi⟩⟩
-  -- A neighbourhood contains the families agreeing with `x` on a finite set `I` of indices, hence
+  -- A neighbourhood contains the points agreeing with `x` on a finite set `I` of indices, hence
   -- those agreeing with `x` at any upper bound of `I`.
-  · rw [nhds_subtype_eq_comap, Filter.mem_comap] at ht
+  · rw [hp.nhds_eq_comap, nhds_pi, Filter.mem_comap] at ht
     obtain ⟨u, hu, hut⟩ := ht
-    rw [nhds_pi, Filter.mem_pi] at hu
-    obtain ⟨I, hI, v, hv, hvu⟩ := hu
+    obtain ⟨I, hI, v, hv, hvu⟩ := Filter.mem_pi.1 hu
     obtain ⟨j, hj⟩ := hI.bddAbove
     refine ⟨j, trivial, fun y hy ↦ hut (hvu fun i hi ↦ ?_)⟩
-    rw [← hs y y.property (hj hi), show y.val j = x.val j from hy, hs x x.property (hj hi)]
+    rw [Set.mem_ofPred_eq] at hy
+    dsimp only
+    rw [← hf (hj hi) y, hy, hf (hj hi) x]
     exact mem_of_mem_nhds (hv i)
-  · exact ((isOpen_discrete {x.val i}).preimage
-      ((continuous_apply i).comp continuous_subtypeVal)).mem_nhds rfl
+  · exact ((isOpen_discrete {p i x}).preimage ((continuous_apply i).comp hp.continuous)).mem_nhds
+      (Set.mem_singleton _)
 
 end CompatibleFamilies
 

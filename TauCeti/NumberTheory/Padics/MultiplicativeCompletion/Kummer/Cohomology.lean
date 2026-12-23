@@ -247,7 +247,7 @@ private theorem continuous_compactTateH1LimitEquiv_symm (hp : IsUnit (p : K)) :
   apply continuous_of_tendsto_nhds_zero e.symm
   have ht : Tendsto (fun y ↦ h (e.symm y)) (𝓝 0) (𝓝 0) := by
     have hb := ContinuousCohomology.hasBasis_nhds_zero_coeffMap_ker (kummerCoeffTower p K)
-      (continuous_kummerCoeffTower_action p K) (kummerCoeffTower_map_surjective hp) 1
+      (continuous_kummerCoeffTower_action p K) kummerCoeffTower_map_surjective 1
     apply hb.tendsto_right_iff.2
     intro m _
     have hm : Continuous (fun y : kummerH1Limit p K ↦ y.val m) :=
