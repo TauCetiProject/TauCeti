@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The unitary group over the completions at finitely many places along fibres
@@ -37,8 +38,6 @@ over the fibres of `blk`, as a topological group.
   on `E_V` the unitary groups over `E_V` are Borel (`Units.borelSpace`).
 * `NumberField.IsCMField.CompletionsAt.measurableEmbedding_unitaryFibersEquiv`: for Borel
   measurable structures, the decomposition is a measurable embedding.
-* `NumberField.IsCMField.CompletionsAt.exists_map_eq_smul_pi`: it carries a Haar measure to a
-  multiple of the product of Haar measures over the fibres.
 
 ## Provenance
 
@@ -84,12 +83,6 @@ variable {W V : Finset (HeightOneSpectrum (𝓞 E))}
 theorem map_restrictTo_splitGram (h : W ⊆ V) :
     (TauCeti.splitGram ϱ (G.gram V)).map (restrictTo h) = TauCeti.splitGram ϱ (G.gram W) := by
   rw [TauCeti.map_splitGram, G.map_restrictTo h]
-
-/-- Restriction commutes with `star` on matrices. -/
-theorem map_restrictTo_star {m : Type*} (h : W ⊆ V) (M : Matrix m m (CompletionsAt E V)) :
-    (star M).map (restrictTo h) = star (M.map (restrictTo h)) := by
-  ext a b
-  simp [Matrix.star_apply, restrictTo_star]
 
 /-- Restriction of unitary groups from `E_V` to `E_W`. -/
 def unitaryRestrict (h : W ⊆ V) :
@@ -147,10 +140,8 @@ theorem map_restrictTo_ofFibersMatrix (hblk : ∀ w, blk w.conjPlace = blk w) {m
 theorem matrix_ext_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
     {M M' : Matrix m m (CompletionsAt E V)}
     (h : ∀ i, M.map (restrictTo (fiber_subset V blk i)) =
-      M'.map (restrictTo (fiber_subset V blk i))) : M = M' := by
-  refine Matrix.ext fun a b ↦ ?_
-  rw [← ofFibers_toFibers hblk (M a b), ← ofFibers_toFibers hblk (M' a b)]
-  exact congrArg (ofFibers hblk) (funext fun i ↦ congrFun (congrFun (h i) a) b)
+      M'.map (restrictTo (fiber_subset V blk i))) : M = M' :=
+  Matrix.ext fun a b ↦ (eq_iff_restrictTo hblk).2 fun i ↦ congrFun (congrFun (h i) a) b
 
 /-- Glue unitary matrices over the fibres to one over `E_V`. -/
 noncomputable def unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
@@ -158,8 +149,9 @@ noncomputable def unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
   unitaryGroupOf.ofMatrix (TauCeti.isUnit_splitGram ϱ (G.isUnit _))
     (ofFibersMatrix hblk fun i ↦ (u i).val.val) <| by
       refine matrix_ext_restrictTo hblk fun i ↦ ?_
-      rw [Matrix.map_mul, Matrix.map_mul, map_restrictTo_star, map_restrictTo_ofFibersMatrix,
-        map_restrictTo_splitGram]
+      rw [Matrix.map_mul, Matrix.map_mul, star_eq_conjTranspose,
+        conjTranspose_map _ (restrictTo_star (fiber_subset V blk i)), ← star_eq_conjTranspose,
+        map_restrictTo_ofFibersMatrix, map_restrictTo_splitGram]
       exact mem_unitaryGroupOf_iff.1 (u i).property
 
 /-- The components of a glued unitary matrix are the given ones. -/
@@ -217,11 +209,6 @@ theorem isClosedEmbedding_unitary_val (V : Finset (HeightOneSpectrum (𝓞 E))) 
   unitaryGroupOf.isClosedEmbedding_val
     (TauCeti.isUnit_splitGram ϱ (G.isUnit _))
 
-/-- The unitary group over `E_V` is second countable, being closed in the matrices. -/
-instance (V : Finset (HeightOneSpectrum (𝓞 E))) :
-    SecondCountableTopology (G.unitary ϱ V) :=
-  (isClosedEmbedding_unitary_val ϱ G V).isEmbedding.secondCountableTopology
-
 /-- The unitary group over `E_V` is locally compact, being closed in the matrices. -/
 instance (V : Finset (HeightOneSpectrum (𝓞 E))) :
     LocallyCompactSpace (G.unitary ϱ V) :=
@@ -274,16 +261,5 @@ variable [MeasureSpace (CompletionsAt E V)]
 theorem measurableEmbedding_unitaryFibersEquiv [Finite ι] (hblk : ∀ w, blk w.conjPlace = blk w) :
     MeasurableEmbedding (unitaryFibersEquiv (ϱ := ϱ) G V blk hblk) :=
   (unitaryFibersHomeomorph G V blk hblk).toHomeomorph.toMeasurableEquiv.measurableEmbedding
-
-/-- The image of a Haar measure under the decomposition along the fibres is a multiple of the
-product of Haar measures at the fibres. -/
-theorem exists_map_eq_smul_pi [Fintype ι] (hblk : ∀ w, blk w.conjPlace = blk w)
-    (μ : Measure (G.unitary ϱ V)) [μ.IsHaarMeasure]
-    (ν : ∀ i, Measure (G.unitary ϱ (fiber V blk i))) [∀ i, (ν i).IsHaarMeasure] :
-    ∃ t : ℝ≥0∞, μ.map (unitaryFibersEquiv G V blk hblk) = t • Measure.pi ν := by
-  have : (μ.map (unitaryFibersHomeomorph G V blk hblk)).IsHaarMeasure :=
-    ContinuousMulEquiv.isHaarMeasure_map μ _
-  exact ⟨_, Measure.isMulLeftInvariant_eq_smul
-    (μ.map (unitaryFibersHomeomorph G V blk hblk)) (Measure.pi ν)⟩
 
 end NumberField.IsCMField.CompletionsAt

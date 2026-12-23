@@ -7,19 +7,19 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Functions invariant under an open subgroup
 
-A function on a topological group that is invariant under right translation by an open subgroup
-is continuous; for a complex-valued one, the squared inner integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²`
-is then measurable.
+For a complex-valued function on a second countable Borel group that is invariant under right
+translation by an open subgroup, the squared inner integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²` is
+measurable: such a function is locally constant
+(`TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer`), hence continuous.
 
 ## Main results
 
-* `TauCeti.continuous_of_mul_right_eq`: continuity.
-* `TauCeti.aemeasurable_enorm_setIntegral_conj_sq`: measurability of the squared inner integral,
-  on a second countable Borel group.
+* `TauCeti.aemeasurable_enorm_setIntegral_conj_sq`: measurability of the squared inner integral.
 
 ## Provenance
 
@@ -33,25 +33,13 @@ goal; here it follows from invariance under an open subgroup, which the finite B
 
 @[expose] public section
 
-open MeasureTheory Filter Topology
+open MeasureTheory
 open scoped ENNReal
 
 namespace TauCeti
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- A function invariant under right translation by an open subgroup is continuous. -/
-theorem continuous_of_mul_right_eq {X : Type*} [TopologicalSpace X] {H : Subgroup G}
-    (hH : IsOpen (H : Set G)) {f : G → X} (hf : ∀ y, ∀ k ∈ H, f (y * k) = f y) :
-    Continuous f := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  have hU : IsOpen {y | x⁻¹ * y ∈ H} := hH.preimage (continuous_const.mul continuous_id)
-  have hx : x ∈ {y | x⁻¹ * y ∈ H} := by simp [H.one_mem]
-  refine (continuousAt_const (y := f x)).congr ?_
-  filter_upwards [hU.mem_nhds hx] with y hy
-  rw [← hf x _ hy, mul_inv_cancel_left]
-
-variable [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
+  [BorelSpace G] [SecondCountableTopology G]
 
 /-- The squared inner integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²` of a function invariant under right
 translation by an open subgroup is measurable. -/
@@ -60,7 +48,8 @@ theorem aemeasurable_enorm_setIntegral_conj_sq {H : Subgroup G} (hH : IsOpen (H 
     (ν : Measure G) :
     AEMeasurable (fun z ↦ ‖∫ y in Z, f (y * z * y⁻¹) ∂μ‖ₑ ^ 2) ν := by
   have hc : Continuous fun p : G × G ↦ f (p.2 * p.1 * p.2⁻¹) :=
-    (continuous_of_mul_right_eq hH hf).comp
+    (isLocallyConstant_of_isOpen_rightTranslationStabilizer (Subgroup.isOpen_mono
+      (fun k hk ↦ mem_rightTranslationStabilizer.2 fun y ↦ hf y k hk) hH)).continuous.comp
       ((continuous_snd.mul continuous_fst).mul continuous_snd.inv)
   have hm : StronglyMeasurable fun z ↦ ∫ y in Z, f (y * z * y⁻¹) ∂μ :=
     StronglyMeasurable.integral_prod_right (f := fun z y ↦ f (y * z * y⁻¹)) hc.stronglyMeasurable

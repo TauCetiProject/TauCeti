@@ -111,13 +111,6 @@ theorem mem_besselCongruenceSubgroup_iff_fibers (hblk : ∀ w, blk w.conjPlace =
   exact ⟨fun h i ↦ ⟨h.1 i, h.2.1 i, h.2.2 i⟩,
     fun h ↦ ⟨fun i ↦ (h i).1, fun i ↦ (h i).2.1, fun i ↦ (h i).2.2⟩⟩
 
-/-- Two elements of `E_V` agree when their restrictions to the fibres agree. -/
-theorem eq_iff_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {y z : CompletionsAt E V} :
-    y = z ↔ ∀ i, restrictTo (fiber_subset V blk i) y = restrictTo (fiber_subset V blk i) z := by
-  refine ⟨fun h i ↦ h ▸ rfl, fun h ↦ ?_⟩
-  rw [← ofFibers_toFibers hblk y, ← ofFibers_toFibers hblk z]
-  exact congrArg (ofFibers hblk) (funext h)
-
 /-- **The Bessel unipotent group over the fibres.** -/
 theorem mem_besselU_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (x : G.unitary ϱ V) :
@@ -142,9 +135,8 @@ theorem mem_besselU_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w)
 /-- The simple-root sum of a component is the restriction of the simple-root sum. -/
 theorem besselSimpleRootSum_unitaryToFibers (x : G.unitary ϱ V) (i : ι) :
     besselSimpleRootSum (unitaryToFibers G V blk x i) =
-      restrictTo (fiber_subset V blk i) (besselSimpleRootSum x) := by
-  simp only [besselSimpleRootSum_def, map_sum, coe_unitaryToFibers_apply]
-  rfl
+      restrictTo (fiber_subset V blk i) (besselSimpleRootSum x) :=
+  besselSimpleRootSum_eq_of_coe_eq_map (map_restrictTo_coe G x i).symm
 
 end NumberField.IsCMField.CompletionsAt
 

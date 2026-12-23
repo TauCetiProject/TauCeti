@@ -187,6 +187,13 @@ theorem toFibers_ofFibers (hblk : ∀ w, blk w.conjPlace = blk w)
   obtain ⟨-, rfl⟩ := (mem_conjClosure_fiber_iff hblk).1 hw
   rfl
 
+/-- Two elements of `E_V` agree when their restrictions to the fibres agree. -/
+theorem eq_iff_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {y z : CompletionsAt E V} :
+    y = z ↔ ∀ i, restrictTo (fiber_subset V blk i) y = restrictTo (fiber_subset V blk i) z := by
+  refine ⟨fun h i ↦ h ▸ rfl, fun h ↦ ?_⟩
+  rw [← ofFibers_toFibers hblk y, ← ofFibers_toFibers hblk z]
+  exact congrArg (ofFibers hblk) (funext h)
+
 variable (V blk) in
 /-- `E_V` is the product of the completions at the fibres of a conjugation-invariant `blk`. -/
 def fibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
