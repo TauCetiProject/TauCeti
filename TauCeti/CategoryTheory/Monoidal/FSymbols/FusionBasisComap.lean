@@ -143,15 +143,12 @@ variable [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [HasFinit
   [MonoidalPreadditive C] [MonoidalLinear R C]
 
 /-- **Extraction commutes with relabeling.** The F-symbols extracted from the fusion basis relabeled
-along `σ : N ≃ N'` are those extracted from the original one, relabeled along `σ⁻¹`. The hypothesis
-`hS'` follows from `hS` by `TauCeti.IsSplitSimpleFamily.comp_equiv`; it is an argument because the
-left side mentions it. -/
+along `σ : N ≃ N'` are those extracted from the original one, relabeled along `σ⁻¹`. -/
 @[simp]
-theorem comap_fSymbols (hS : IsSplitSimpleFamily R S)
-    (hS' : IsSplitSimpleFamily R fun a ↦ S (σ a)) :
-    (φ.comap σ).fSymbols hS' = (φ.fSymbols hS).reindex σ.symm := by
+theorem comap_fSymbols (hS : IsSplitSimpleFamily R S) :
+    (φ.comap σ).fSymbols (hS.comp_equiv σ.toEquiv) = (φ.fSymbols hS).reindex σ.symm := by
   symm
-  refine (φ.comap σ).eq_fSymbols_of_left_eq hS' fun a b c d x ↦ ?_
+  refine (φ.comap σ).eq_fSymbols_of_left_eq (hS.comp_equiv σ.toEquiv) fun a b c d x ↦ ?_
   rw [comap_left, φ.left_eq_fSymbols hS, ← (σ.rightCongr a b c d).sum_comp]
   refine congrArg _ (Finset.sum_congr rfl fun y _ ↦ ?_)
   rw [comap_right, ← FSymbols.reindex_F_leftCongr σ, FSymbols.reindex_reindex_symm]
