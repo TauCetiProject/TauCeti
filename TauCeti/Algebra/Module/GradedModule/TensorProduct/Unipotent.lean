@@ -14,20 +14,22 @@ import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 /-!
 # Unipotent operators on tensor products of graded modules
 
-Let `M` and `N` be modules graded by an abelian group `X`, let `a : S → X` be a map with finite
-fibres, and let `T ν`, for `ν : S`, be operators on `M ⊗ N` which map `M_p ⊗ N_q` to
-`M_(p - a ν) ⊗ N_(q + a ν)`. If `N` has only finitely many nonzero pieces, then only finitely many
-`T ν` are nonzero (`InternalGrading.finite_support_of_shift`). If moreover `S = ι →₀ ℕ`, the map `a`
-is additive and `T 0 = 1`, then the sum of the `T ν` is invertible
-(`InternalGrading.isUnit_finsum_of_shift`).
+Let `M` and `N` be modules over a commutative semiring, graded by an abelian group `X`, let
+`a : S → X` be a map with finite fibres, and let `T ν`, for `ν : S`, be operators on `M ⊗ N` which
+map `M_p ⊗ N_q` to `M_(p - a ν) ⊗ N_(q + a ν)`. If `N` has only finitely many nonzero pieces, then
+only finitely many `T ν` are nonzero (`InternalGrading.finite_support_of_shift`). If moreover `M` is
+an additive commutative group, `S = ι →₀ ℕ`, the map `a` is additive and `T 0 = 1`, then the sum of
+the `T ν` is invertible (`InternalGrading.isUnit_finsum_of_shift`).
 
 This applies to the action of the components of the quasi-R-matrix of a quantum group on a tensor
 product of weight modules.
 
 ## Main results
 
-* `TauCeti.InternalGrading.finite_support_of_shift`: only finitely many `T ν` are nonzero.
-* `TauCeti.InternalGrading.isUnit_finsum_of_shift`: the sum of the `T ν` is invertible if `T 0 = 1`.
+* `TauCeti.InternalGrading.finite_support_of_shift`: only finitely many `T ν` are nonzero, if `a`
+  has finite fibres and `N` has finitely many nonzero pieces.
+* `TauCeti.InternalGrading.isUnit_finsum_of_shift`: the sum of the `T ν` is invertible, if moreover
+  `M` is an additive commutative group, `S = ι →₀ ℕ`, `a` is additive and `T 0 = 1`.
 -/
 
 public section
@@ -42,8 +44,8 @@ variable {R M N X S : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Ad
   [Module R N] [AddCommGroup X] [DecidableEq X] (G : InternalGrading R M X)
   (H : InternalGrading R N X) {a : S → X}
 
-/-- If `a` has finite fibres, only finitely many `ν` have `N_q ≠ 0` and `N_(q + a ν) ≠ 0` for some
-`q`. -/
+/-- If `a` has finite fibres and `N` has finitely many nonzero pieces, then only finitely many `ν`
+have `N_q ≠ 0` and `N_(q + a ν) ≠ 0` for some `q`. -/
 private theorem finite_shift (ha : ∀ x, (a ⁻¹' {x}).Finite) (hH : {q | H.piece q ≠ ⊥}.Finite) :
     {ν | ∃ q, H.piece q ≠ ⊥ ∧ H.piece (q + a ν) ≠ ⊥}.Finite := by
   refine ((hH.image2 (· - ·) hH).preimage' fun x _ => ha x).subset ?_
@@ -77,8 +79,10 @@ variable {R M N X ι : Type*} [CommSemiring R] [AddCommGroup M] [Module R M] [Ad
     Submodule.map₂ (TensorProduct.mk R M N) (G.piece (p - a ν)) (H.piece (q + a ν)))
 include hT
 
-/-- The sum of the operators `T ν` is invertible when `T 0 = 1`, if `a` has finite fibres and `N`
-has finitely many nonzero pieces. Only `M` needs additive inverses, which gives them on `M ⊗ N`. -/
+/-- Let the operators `T ν`, for `ν : ι →₀ ℕ`, shift the degree by `(-a ν, a ν)`, where `a` is
+additive and has finite fibres, let `N` have finitely many nonzero pieces, and let `M` be an
+additive commutative group. If `T 0 = 1`, then the sum of the `T ν` is invertible. No additive
+inverses are needed on `N` or on the scalars: those on `M` give them on `M ⊗ N`. -/
 theorem isUnit_finsum_of_shift (ha : ∀ x, (a ⁻¹' {x}).Finite)
     (hH : {q | H.piece q ≠ ⊥}.Finite) (h0 : T 0 = 1) : IsUnit (∑ᶠ ν, T ν) := by
   classical
