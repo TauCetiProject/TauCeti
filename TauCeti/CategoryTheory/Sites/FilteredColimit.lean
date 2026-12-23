@@ -21,6 +21,7 @@ stage. The stage depends on the member of the covering.
 
 ## Main results
 
+* `CategoryTheory.Sheaf.comp_hom_app_apply`: composites of morphisms of sheaves, on sections.
 * `CategoryTheory.Sheaf.exists_sieve_exists_ι_app_eq`: sections of the colimit locally lift.
 * `CategoryTheory.Sheaf.exists_sieve_exists_map_app_eq`: sections which agree in the colimit agree
   locally at a later stage.
@@ -38,12 +39,16 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {I : Type v�
   {A : Type u'} [Category.{v'} A] {FA : A → A → Type*} {CA : A → Type w}
   [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] {K : I ⥤ Sheaf J A}
 
+/-- A composite of morphisms of sheaves acts on sections by applying the two morphisms in turn. -/
+lemma comp_hom_app_apply {F G H : Sheaf J A} (f : F ⟶ G) (g : G ⟶ H) {W : Cᵒᵖ}
+    (s : ToType (F.obj.obj W)) : (f ≫ g).hom.app W s = g.hom.app W (f.hom.app W s) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+
 /-- Moving a section along the diagram does not change its image in the cocone point. -/
 lemma ι_app_map_app (c : Cocone K) {i j : I} (φ : i ⟶ j) {W : Cᵒᵖ}
     (s : ToType ((K.obj i).obj.obj W)) :
     (c.ι.app j).hom.app W ((K.map φ).hom.app W s) = (c.ι.app i).hom.app W s := by
-  rw [← c.w φ, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    ConcreteCategory.comp_apply]
+  rw [← c.w φ, comp_hom_app_apply]
 
 variable [HasSheafify J A] [J.WEqualsLocallyBijective A] [HasColimitsOfShape I A] {c : Cocone K}
 

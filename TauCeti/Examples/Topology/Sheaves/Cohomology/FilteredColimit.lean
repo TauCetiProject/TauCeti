@@ -28,8 +28,8 @@ example (R : Type u) [CommRing R] (U : Opens (TopCat.of (PrimeSpectrum R)))
       (Sheaf.cohomologyPresheafFunctor.{u}
         (Opens.grothendieckTopology (TopCat.of (PrimeSpectrum R))) n ⋙
           (evaluation _ _).obj (op U)) :=
-  TauCeti.Topology.preservesColimitsOfShape_cohomologyPresheafFunctor
-    (X := TopCat.of (PrimeSpectrum R)) hU n I
+  TauCeti.Topology.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
+    (X := TopCat.of (PrimeSpectrum R)) hU (.of_quasiSeparatedSpace _) n I
 
 /-- The cohomology of a finite discrete space commutes with small filtered colimits of abelian
 sheaves. -/

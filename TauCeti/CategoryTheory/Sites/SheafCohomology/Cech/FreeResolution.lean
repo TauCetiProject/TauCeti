@@ -14,39 +14,44 @@ public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 /-!
 # The free resolution of a covering family
 
-Let `E` be a family of morphisms `E.X i ⟶ U` in a category `C`. For a topology on `C`, this file
-constructs the complex of abelian sheaves
-`⋯ ⟶ ⨁ ℤ[E.X i ×_U E.X j] ⟶ ⨁ ℤ[E.X i] ⟶ ℤ[U] ⟶ 0`, where `ℤ[V]` is the free abelian sheaf on
-`V`, and shows that it is a resolution of `ℤ[U]` when `E` is a covering.
+Let `E` be a family of morphisms `E.X i ⟶ U` in a category `C` with a topology, and write `ℤ[V]` for
+the free abelian sheaf on `V`. This file defines abelian sheaves `cechFreeSheaf E J n` for `n : ℕ`
+and a morphism `cechFreeSheafπ E J` from the one with `n = 1` to `ℤ[U]`. When `E` is a covering, it
+proves that this morphism is an epimorphism, and that its kernel has a resolution, in the sense of
+`CategoryTheory.ObjectProperty.IsResolved`, by the sheaves with `n ≥ 2`. The resolution is given
+only by its existence: the file defines no differentials between these sheaves.
 
-No fibre products need to exist for the construction. The term with `n` factors is the free abelian
-sheaf on the presheaf of sets `cechPresheaf E n`, whose sections over `W` are the morphisms `W ⟶ U`
-together with `n` lifts to members of `E`. This is the presheaf `CategoryTheory.Witnessed.functor`
-of the relation between a morphism to `U` and its lifts, and the differentials are the boundary maps
-`CategoryTheory.Witnessed.boundary` of that relation. Their exactness as maps of presheaves is
-`CategoryTheory.Witnessed.shortExact_boundaryFromCoker`. When the fibre products of
-`n` members of `E` over `U` exist, `cechPresheaf E n` is the coproduct of the presheaves which they
-represent, so for finite `E` the term with `n` factors is a finite biproduct of free abelian sheaves
-on objects of `C`.
+No fibre products need to exist. The sheaf `cechFreeSheaf E J n` is the free abelian sheaf on the
+presheaf of sets `cechPresheaf E n`, whose sections over `W` are the morphisms `W ⟶ U` together with
+`n` lifts to members of `E`. This is the presheaf `CategoryTheory.Witnessed.functor` of the relation
+between a morphism to `U` and its lifts. The free abelian presheaves on these form an exact complex
+with the boundary maps `CategoryTheory.Witnessed.boundary`, by
+`CategoryTheory.Witnessed.shortExact_boundaryFromCoker`, and sheafification is exact. When the fibre
+products of `n` members of `E` over `U` exist, `cechPresheaf E n` is the coproduct of the presheaves
+which they represent, so for finite `E` the sheaf `cechFreeSheaf E J n` is the finite biproduct of
+the free abelian sheaves on these fibre products.
 
 The files on Čech complexes in `TauCeti/CategoryTheory/Sites/SheafCohomology/Cech` take a family in
 a category with finite products. The construction here asks only for the fibre products of members
-of `E`, and only for the description of the terms as biproducts.
+of `E`, and only for the description of the sheaves as biproducts.
 
 ## Main definitions
 
 * `TauCeti.CategoryTheory.cechLifts`: the presheaf of morphisms to a member of the family, with its
   map `TauCeti.CategoryTheory.cechLiftsπ` to the presheaf represented by `U`.
 * `TauCeti.CategoryTheory.cechPresheaf`: the presheaf of morphisms to `U` with `n` lifts.
-* `TauCeti.CategoryTheory.cechFreeSheaf`, `TauCeti.CategoryTheory.cechFreeSheafπ`: the terms of the
-  complex of sheaves and its augmentation to the free abelian sheaf on `U`.
+* `TauCeti.CategoryTheory.cechFreeSheaf`: the free abelian sheaf on `cechPresheaf E n`.
+* `TauCeti.CategoryTheory.cechFreeSheafπ`: the augmentation, from the sheaf with one lift to the
+  free abelian sheaf on `U`.
 
 ## Main results
 
 * `TauCeti.CategoryTheory.isColimitCechCofan`: `cechPresheaf E n` as a coproduct of representable
   presheaves.
-* `TauCeti.CategoryTheory.isBilimitCechFreeSheafBicone`: the terms as finite biproducts.
-* `TauCeti.CategoryTheory.exists_shortExact_cechFreeSheafπ`: the resolution of a covering family.
+* `TauCeti.CategoryTheory.isBilimitCechFreeSheafBicone`: `cechFreeSheaf E J n` as a finite
+  biproduct.
+* `TauCeti.CategoryTheory.exists_shortExact_cechFreeSheafπ`: for a covering family, the augmentation
+  is an epimorphism whose kernel is resolved by the sheaves with more lifts.
 
 ## References
 
@@ -200,12 +205,13 @@ variable {C : Type u} [Category.{v} C] {U : C} (E : PreZeroHypercover.{v} U)
 private abbrev freeSheafFunctor : (Cᵒᵖ ⥤ Type v) ⥤ Sheaf J AddCommGrpCat.{v} :=
   (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙ presheafToSheaf J AddCommGrpCat.{v}
 
-/-- The terms of the free complex of sheaves of the family `E`. -/
+/-- The free abelian sheaf on the presheaf `cechPresheaf E n` of morphisms to `U` with `n` lifts to
+members of the family `E`. -/
 abbrev cechFreeSheaf (n : ℕ) : Sheaf J AddCommGrpCat.{v} :=
   (presheafToSheaf J AddCommGrpCat.{v}).obj (cechPresheaf E n ⋙ AddCommGrpCat.free)
 
-/-- The augmentation of the free complex of sheaves of the family `E`, onto the free abelian sheaf
-on `U`. It forgets the lift. -/
+/-- The augmentation from the free abelian sheaf on the morphisms to `U` with one lift to a member
+of `E` to the free abelian sheaf on `U`. It forgets the lift. -/
 def cechFreeSheafπ : cechFreeSheaf E J 1 ⟶ (freeYonedaSheafFunctor J).obj U :=
   (presheafToSheaf J AddCommGrpCat.{v}).map
     (Functor.whiskerRight (Witnessed.fst _ 1) AddCommGrpCat.free)
@@ -214,7 +220,7 @@ section
 
 variable {n : ℕ} [∀ a : Fin n → E.I₀, HasWidePullback U (fun k ↦ E.X (a k)) fun k ↦ E.f (a k)]
 
-/-- The terms of the free complex of sheaves, as a colimit cofan on the free abelian sheaves on the
+/-- The sheaf `cechFreeSheaf E J n`, as a colimit cofan on the free abelian sheaves on the
 fibre products of `n` members of the family. -/
 def isColimitCechFreeSheafCofan :
     IsColimit (Cofan.mk (cechFreeSheaf E J n) fun a : Fin n → E.I₀ ↦
@@ -223,7 +229,7 @@ def isColimitCechFreeSheafCofan :
   isColimitMapCoconeCofanMkEquiv (freeSheafFunctor J) _ _
     (isColimitOfPreserves (freeSheafFunctor J) (isColimitCechCofan E))
 
-/-- The terms of the free complex of sheaves of `E`, as a bicone on the free abelian sheaves on the
+/-- The sheaf `cechFreeSheaf E J n`, as a bicone on the free abelian sheaves on the
 fibre products of `n` members of the family.
 
 The body is exposed so that the inclusions `(cechFreeSheafBicone E J).ι a` compose with morphisms
@@ -243,15 +249,15 @@ lemma cechFreeSheafBicone_ι (a : Fin n → E.I₀) :
       (Functor.whiskerRight (cechι E a) AddCommGrpCat.free) :=
   rfl
 
-/-- For a finite family, the terms of the free complex of sheaves are the biproducts of the free
-abelian sheaves on the fibre products of members of the family. -/
+/-- For a finite family, `cechFreeSheaf E J n` is the biproduct of the free abelian sheaves on the
+fibre products of `n` members of the family. -/
 def isBilimitCechFreeSheafBicone [Finite E.I₀] : (cechFreeSheafBicone E J (n := n)).IsBilimit :=
   haveI := Fintype.ofFinite (Fin n → E.I₀)
   biconeIsBilimitOfColimitCoconeOfIsColimit _
 
 end
 
-/-- The map from the free abelian sheaf on `V` to the term with one factor which is induced by a
+/-- The map from the free abelian sheaf on `V` to `cechFreeSheaf E J 1` which is induced by a
 morphism `j` of presheaves of sets. -/
 private def cechFreeSheafLift {V : C} (j : yoneda.obj V ⟶ cechPresheaf E 1) :
     (freeYonedaSheafFunctor J).obj V ⟶ cechFreeSheaf E J 1 :=
@@ -278,7 +284,7 @@ lemma cechFreeSheafBicone_ι_comp_cechFreeSheafπ
   rw [cechFreeSheafBicone_ι]
   exact cechFreeSheafLift_comp_cechFreeSheafπ E J (cechι_comp_fst E a)
 
-/-- The augmentation of the free complex of sheaves of a covering family is an epimorphism. -/
+/-- For a covering family, the augmentation `cechFreeSheafπ` is an epimorphism. -/
 lemma epi_cechFreeSheafπ (hE : E.sieve₀ ∈ J U) : Epi (cechFreeSheafπ E J) := by
   refine Preadditive.epi_of_cancel_zero _ fun {F} h hh ↦ ?_
   -- The morphism `h` is a section of `F` over `U`, and it vanishes on the members of `E`.
@@ -298,8 +304,9 @@ lemma epi_cechFreeSheafπ (hE : E.sieve₀ ∈ J U) : Epi (cechFreeSheafπ E J) 
     map_zero, map_zero]
 
 /-- **The free resolution of a covering family.** For a covering family `E` of `U`, the free
-abelian sheaf on `U` is the quotient of the term with one factor of the free complex of `E` by a
-sheaf which is resolved by the terms with more factors. -/
+abelian sheaf on `U` is the quotient of `cechFreeSheaf E J 1` by a sheaf which has a resolution by
+the sheaves `cechFreeSheaf E J n` with `n ≥ 2`. The resolution is stated for any class `P` of
+sheaves which contains `cechFreeSheaf E J n` for all `n ≥ 1`. -/
 theorem exists_shortExact_cechFreeSheafπ (hE : E.sieve₀ ∈ J U)
     {P : ObjectProperty (Sheaf J AddCommGrpCat.{v})}
     (hP : ∀ n, P (cechFreeSheaf E J (n + 1))) :

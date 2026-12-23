@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FilteredColimit
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
 import TauCeti.CategoryTheory.Limits.Lattice
+import TauCeti.Topology.QuasiSeparated
 public import Mathlib.Topology.Sheaves.Sheaf
 public import Mathlib.Topology.Spectral.Prespectral
 public import Mathlib.Topology.QuasiSeparated
@@ -15,19 +16,19 @@ public import Mathlib.Topology.QuasiSeparated
 /-!
 # Sheaf cohomology of quasi-compact open sets commutes with filtered colimits
 
-Let `X` be a quasi-separated space with a basis of quasi-compact open sets, for example the space
-of a quasi-separated scheme. The quasi-compact open sets and their finite coverings by
-quasi-compact open sets satisfy the conditions of `TauCeti.CategoryTheory.IsFiniteCechBasis`, so
-the cohomology of a quasi-compact open set commutes with small filtered colimits of abelian
-sheaves. The space `X` itself need not be quasi-compact.
+Let `X` be a space with a basis of quasi-compact open sets, for example the space of a scheme. The
+quasi-compact and quasi-separated open sets, and their finite coverings by quasi-compact open sets,
+satisfy the conditions of `TauCeti.CategoryTheory.IsFiniteCechBasis`. So the cohomology of a
+quasi-compact and quasi-separated open set commutes with small filtered colimits of abelian sheaves.
+The space `X` itself need be neither quasi-compact nor quasi-separated.
 
 ## Main results
 
 * `TauCeti.Topology.isFiniteCechBasis_finiteCompactCoverings`: the conditions hold.
-* `TauCeti.Topology.preservesColimitsOfShape_cohomologyPresheafFunctor`: `Hⁿ(U, -)` preserves small
-  filtered colimits for `U` quasi-compact and open.
+* `TauCeti.Topology.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation`:
+  `Hⁿ(U, -)` preserves small filtered colimits for `U` open, quasi-compact and quasi-separated.
 * `TauCeti.Topology.preservesColimitsOfShape_functorH`: the same for `Hⁿ(X, -)` when `X` is
-  quasi-compact.
+  quasi-compact and quasi-separated.
 
 ## References
 
@@ -56,21 +57,24 @@ lemma mem_finiteCompactCoverings_iff {U : Opens X} {E : PreZeroHypercover.{u} U}
       Finite E.I₀ ∧ (∀ i, IsCompact (E.X i : Set X)) ∧ ∀ x ∈ U, ∃ i, x ∈ E.X i :=
   Iff.rfl
 
-/-- On a quasi-separated space with a basis of quasi-compact open sets, the quasi-compact open sets
-and the finite coverings by quasi-compact open sets satisfy the conditions of
+/-- On a space with a basis of quasi-compact open sets, the quasi-compact and quasi-separated open
+sets and their finite coverings by quasi-compact open sets satisfy the conditions of
 `IsFiniteCechBasis`. -/
-theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSeparatedSpace X] :
-    IsFiniteCechBasis (Opens.grothendieckTopology X) (fun U ↦ IsCompact (U : Set X))
+theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] :
+    IsFiniteCechBasis (Opens.grothendieckTopology X)
+      (fun U ↦ IsCompact (U : Set X) ∧ IsQuasiSeparated (U : Set X))
       (finiteCompactCoverings X) where
-  finite hE := (mem_finiteCompactCoverings_iff.1 hE).1
-  sieve₀_mem {U E} hE x hx := by
+  finite _ _ hE := (mem_finiteCompactCoverings_iff.1 hE).1
+  sieve₀_mem {U} _ {E} hE x hx := by
     obtain ⟨i, hi⟩ := (mem_finiteCompactCoverings_iff.1 hE).2.2 x hx
     exact ⟨E.X i, E.f i, E.sieve₀_f i, hi⟩
-  hasWidePullback _ _ _ := inferInstance
-  widePullback_mem {_ E} hE n a _ := by
+  hasWidePullback _ _ _ _ _ := inferInstance
+  widePullback_mem {_} hU {E} hE n a _ := by
+    refine ⟨?_, hU.2.of_subset (leOfHom (WidePullback.base _))⟩
     rw [CompleteLattice.widePullback_eq_iInf, Opens.coe_iInf, ← Set.sInter_range]
-    exact QuasiSeparatedSpace.isCompact_sInter_of_nonempty (Set.finite_range _)
-      (Set.range_nonempty _) (Set.forall_mem_range.2 fun k ↦ .inl (E.X (a k)).isOpen)
+    exact hU.2.isCompact_sInter_of_nonempty (Set.finite_range _) (Set.range_nonempty _)
+      (Set.forall_mem_range.2 fun k ↦ leOfHom (E.f (a k)))
+      (Set.forall_mem_range.2 fun k ↦ (E.X (a k)).isOpen)
       (Set.forall_mem_range.2 fun k ↦ (mem_finiteCompactCoverings_iff.1 hE).2.1 _)
   exists_sieve₀_le {U} hU S hS := by
     -- Choose a quasi-compact open neighbourhood in the sieve for each point, then finitely many.
@@ -82,7 +86,7 @@ theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSepa
       exact ⟨⟨V, hVo⟩, hVc, hxV, (homOfLE hVW : (⟨V, hVo⟩ : Opens X) ⟶ W) ≫ f,
         S.downward_closed hf _⟩
     choose! V hVc hxV f hf using h
-    obtain ⟨t, htU, ht⟩ := hU.elim_nhds_subcover (fun x ↦ (V x : Set X))
+    obtain ⟨t, htU, ht⟩ := hU.1.elim_nhds_subcover (fun x ↦ (V x : Set X))
       fun x hx ↦ (V x).isOpen.mem_nhds (hxV x hx)
     let E : PreZeroHypercover.{u} U :=
       { I₀ := t
@@ -96,16 +100,16 @@ theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSepa
       rintro _ _ ⟨x⟩
       exact hf _ (htU _ x.property)
 
-/-- On a quasi-separated space with a basis of quasi-compact open sets, the cohomology of a
-quasi-compact open set commutes with filtered colimits of abelian sheaves. -/
-theorem preservesColimitsOfShape_cohomologyPresheafFunctor [PrespectralSpace X]
-    [QuasiSeparatedSpace X] {U : Opens X} (hU : IsCompact (U : Set X)) (n : ℕ) (I : Type u)
-    [SmallCategory I] [IsFiltered I] :
+/-- On a space with a basis of quasi-compact open sets, the cohomology of a quasi-compact and
+quasi-separated open set commutes with filtered colimits of abelian sheaves. -/
+theorem preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation [PrespectralSpace X]
+    {U : Opens X} (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) (n : ℕ)
+    (I : Type u) [SmallCategory I] [IsFiltered I] :
     PreservesColimitsOfShape I
       (Sheaf.cohomologyPresheafFunctor.{u} (Opens.grothendieckTopology X) n ⋙
         (evaluation _ _).obj (op U)) :=
-  isFiniteCechBasis_finiteCompactCoverings.preservesColimitsOfShape_cohomologyPresheafFunctor
-    hU n I
+  (isFiniteCechBasis_finiteCompactCoverings
+    (X := X)).preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation ⟨hU, hU'⟩ n I
 
 /-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, sheaf
 cohomology commutes with filtered colimits of abelian sheaves. -/
@@ -114,6 +118,6 @@ theorem preservesColimitsOfShape_functorH [CompactSpace X] [PrespectralSpace X]
     PreservesColimitsOfShape I (Sheaf.functorH (Opens.grothendieckTopology X) n :
       Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u} ⥤ AddCommGrpCat.{u}) :=
   isFiniteCechBasis_finiteCompactCoverings.preservesColimitsOfShape_functorH isTerminalTop
-    isCompact_univ n I
+    ⟨isCompact_univ, isQuasiSeparated_univ⟩ n I
 
 end TauCeti.Topology
