@@ -229,6 +229,7 @@ theorem mem_gkSubmoduleOrderIso_symm_iff {S : Subrepresentation ρ} {v : hρ.GKS
 
 /-- **The `(𝔤𝔩ₙ(ℂ), O(n))`-module of a rational representation is irreducible exactly when the
 representation is.** -/
+@[simp]
 theorem isIrreducible_gkModule_iff : (hρ.gkModule s).IsIrreducible ↔ ρ.IsIrreducible :=
   OrderIso.isSimpleOrder_iff (hρ.gkSubmoduleOrderIso s)
 
