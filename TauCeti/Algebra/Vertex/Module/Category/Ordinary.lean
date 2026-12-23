@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Vertex.Module.Category.Basic
-public import TauCeti.Algebra.Vertex.Module.Ordinary
+public import TauCeti.Algebra.Vertex.Module.Ordinary.Basic
 
 /-!
 # The category of ordinary modules of a vertex operator algebra

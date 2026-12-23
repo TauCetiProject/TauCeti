@@ -47,6 +47,7 @@ definitionally equal to it, so the algebra maps here are assembled from the ring
 
 * `LaurentSeries.coeff_single_mul_expand` and `_mul_add`: exact coefficients after expansion
   and multiplication by an integer monomial.
+* `LaurentSeries.support_single_mul_expand`: the image of the support under the index change.
 * `LaurentSeries.coeff_single_mul_expand_eq_zero_of_lt`: the transported Laurent lower bound.
 * `LaurentSeries.single_mul_expand_injective`: supported coefficients recover the input.
 
@@ -504,6 +505,15 @@ theorem coeff_single_mul_expand_mul_add (t : ℕ+) (z n : ℤ) (a : LaurentSerie
     (HahnSeries.single z 1 * LaurentSeries.expand R t a).coeff ((t : ℤ) * n + z) = a.coeff n := by
   rw [HahnSeries.coeff_single_mul, add_sub_cancel_right, one_mul,
     LaurentSeries.coeff_expand_mul]
+
+/-- Expansion followed by a monomial shift sends the support through `n ↦ t * n + z`. -/
+theorem support_single_mul_expand (t : ℕ+) (z : ℤ) (a : LaurentSeries R) :
+    (HahnSeries.single z 1 * LaurentSeries.expand R t a).support =
+      (fun n : ℤ ↦ (t : ℤ) * n + z) '' a.support := by
+  ext l
+  rw [HahnSeries.mem_support, HahnSeries.coeff_single_mul, one_mul,
+    ← HahnSeries.mem_support, LaurentSeries.support_expand]
+  simp only [Set.mem_image, eq_sub_iff_add_eq]
 
 /-- Reindexing transports the Laurent lower bound from `a.order` to `t * a.order + z`. -/
 theorem coeff_single_mul_expand_eq_zero_of_lt (t : ℕ+) (z ell : ℤ) (a : LaurentSeries R)

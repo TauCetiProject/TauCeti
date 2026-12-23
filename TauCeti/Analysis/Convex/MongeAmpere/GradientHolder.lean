@@ -154,13 +154,8 @@ theorem exists_differentiableAt_and_holderOnWith_gradient_of_mongeAmpereMeasure_
   refine ⟨C, fun lam Lam hlam Ω U K _ u H hΩ hU hUΩ hK hKU hH hsections hlo hhi => ?_⟩
   set θ : ℝ≥0 := 1 + C * Lam / lam
   have hθ : 1 ≤ θ := le_add_of_nonneg_right zero_le
-  have hu : ConvexOn ℝ Ω u := by
-    rcases Ω.eq_empty_or_nonempty with rfl | hne
-    · exact ⟨convex_empty, fun x hx => hx.elim⟩
-    refine convexOn_iff_convex_epigraph_ite.2 ?_
-    by_contra hf
-    rw [mongeAmpereMeasure_eq_zero_of_not_convex μ hf] at hlo
-    simpa [hlam.ne', (hΩ.measure_pos μ hne).ne'] using Measure.le_iff'.1 hlo Ω
+  have hu : ConvexOn ℝ Ω u :=
+    μ.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite hΩ (ENNReal.coe_pos.2 hlam) hlo
   obtain ⟨ρ, hρ, hρU⟩ := hK.exists_cthickening_subset_open hU hKU
   obtain ⟨L, hL⟩ := hu.exists_norm_le_of_forall_add_inner_le hK.cthickening
     (by simpa only [hΩ.interior_eq] using hρU.trans hUΩ)

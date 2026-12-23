@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.Derivation.PPow
 
 For a Kähler-valued connection, `TauCeti.ModuleConnection.pCurvature` measures the
 failure of `TauCeti.ModuleConnection.evalDerivation` to preserve `Derivation.pPow`.
-The difference is linear over the algebra by `evalDerivation_pow_leibniz`, which uses
-`TauCeti.LieAlgebra.ad_pow_expChar_pow_apply`, and annihilates horizontal sections.
+The difference is linear over the algebra by `evalDerivation_pow_leibniz`, an instance of
+`Derivation.pow_expChar_apply_smul_of_leibniz`, and annihilates horizontal sections.
 `pCurvature_restrictScalars` identifies this difference as an endomorphism over the base.
 
 The `p`-curvature is `p`-linear in the derivation, `ψ(a • D) = a ^ p • ψ(D)`, for every
@@ -43,35 +43,11 @@ variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
 variable (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar A p]
 
-attribute [local instance 100] LieRing.ofAssociativeRing
-
 /-- The `p`-fold covariant derivative along `D` satisfies the Leibniz rule along `D.pPow p`. -/
 theorem evalDerivation_pow_leibniz (D : Derivation R A A) (a : A) (m : M) :
     (c.evalDerivation D ^ p) (a • m) =
-      a • (c.evalDerivation D ^ p) m + (D.pPow p) a • m := by
-  rcases subsingleton_or_nontrivial M with hM | hM
-  · exact Subsingleton.elim _ _
-  rcases expChar_is_prime_or_one A p with hp | rfl
-  · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
-    have : CharP (Module.End R M) p := (CharP.charP_iff_prime_eq_zero hp).mpr (by
-      simpa only [map_natCast, map_zero] using
-        congrArg (Algebra.lsmul R R M) (CharP.cast_eq_zero A p))
-    have : ExpChar (Module.End R M) p := .prime hp
-    have had : (LieAlgebra.ad R _ (c.evalDerivation D) ^ p) (a • (1 : Module.End R M)) =
-        ⁅c.evalDerivation D ^ p, a • (1 : Module.End R M)⁆ := by
-      simpa only [pow_one, Ring.lie_def] using TauCeti.LieAlgebra.ad_pow_expChar_pow_apply
-        (R := R) p (c.evalDerivation D) (a • (1 : Module.End R M)) 1
-    have hpcomm : ⁅c.evalDerivation D ^ p, a • (1 : Module.End R M)⁆ =
-        (D.pPow p) a • (1 : Module.End R M) := by
-      rw [← had, c.ad_evalDerivation_pow_apply_smul_one, ← Derivation.toLinearMap_pPow,
-        Derivation.coeFn_coe]
-    have hm : (c.evalDerivation D ^ p) (a • m) - a • (c.evalDerivation D ^ p) m =
-        (D.pPow p) a • m := by
-      simpa only [Ring.lie_def, mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply,
-        one_apply_eq_self] using
-        congrArg (fun f : Module.End R M ↦ f m) hpcomm
-    exact (sub_eq_iff_eq_add.mp hm).trans (add_comm _ _)
-  · simp
+      a • (c.evalDerivation D ^ p) m + (D.pPow p) a • m :=
+  D.pow_expChar_apply_smul_of_leibniz p (c.evalDerivation_leibniz D) a m
 
 /-- The `p`-curvature along `D` is the difference of the `p`-fold covariant derivative
 along `D` and the covariant derivative along `D.pPow p`, as an `A`-linear endomorphism. -/
