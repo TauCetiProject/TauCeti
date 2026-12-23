@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Quiver.Path.Position
 public import TauCeti.RepresentationTheory.Quiver.String.Basic
+public import TauCeti.RepresentationTheory.Quiver.Symmetrify
 
 /-!
 # Arrow steps between positions of a string
@@ -74,30 +75,22 @@ theorem Step.source (h : Step e x y) : x.vertex = i :=
 theorem Step.target (h : Step e x y) : y.vertex = j :=
   h.elim Segment.target Segment.source
 
-private theorem reverse_toPos (e : i ⟶ j) : e.toPos.toPath.reverse = e.toNeg.toPath :=
-  (Path.reverse_toPath e.toPos).trans
-    (congrArg (fun f ↦ f.toPath) (symmetrify_reverse e.toPos))
-
-private theorem reverse_toNeg (e : i ⟶ j) : e.toNeg.toPath.reverse = e.toPos.toPath :=
-  (Path.reverse_toPath e.toNeg).trans
-    (congrArg (fun f ↦ f.toPath) (symmetrify_reverse e.toNeg))
-
 theorem Step.reverse (h : Step e x y) : Step e x.reverse y.reverse := by
   rcases h with h | h
   · right
-    rw [← reverse_toPos]
+    rw [← Hom.toPos_toPath_reverse]
     exact h.reverse
   · left
-    rw [← reverse_toNeg]
+    rw [← Hom.toNeg_toPath_reverse]
     exact h.reverse
 
 @[simp]
 theorem step_reverse_iff : Step e x.reverse y.reverse ↔ Step e x y := by
   refine ⟨fun h ↦ ?_, Step.reverse⟩
   rcases h with h | h
-  · rw [← reverse_toNeg] at h
+  · rw [← Hom.toNeg_toPath_reverse] at h
     exact Or.inr (Segment.of_reverse h)
-  · rw [← reverse_toPos] at h
+  · rw [← Hom.toPos_toPath_reverse] at h
     exact Or.inl (Segment.of_reverse h)
 
 /-- At each position an arrow has at most one destination. This condition

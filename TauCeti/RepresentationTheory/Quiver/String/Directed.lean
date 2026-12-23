@@ -75,8 +75,7 @@ theorem isString_toPos_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
 @[simp]
 theorem isString_toNeg_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
     IsString I u.toNeg.toPath ↔ (ofArrow u : pathAlgebra k Q) ∉ I := by
-  have hr : u.toPos.toPath.reverse = u.toNeg.toPath := Path.reverse_toPath _
-  rw [← hr]
+  rw [← Hom.toPos_toPath_reverse]
   exact IsString.reverse_iff.trans (isString_toPos_iff I u)
 
 /-- Every nonempty directed word is a string exactly when the corresponding path survives.
