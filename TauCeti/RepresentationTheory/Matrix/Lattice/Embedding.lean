@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Matrix.Lattice
+public import TauCeti.RepresentationTheory.Matrix.Lattice.Basic
 import TauCeti.Algebra.Group.Pi.Lemmas
 
 /-!
