@@ -79,7 +79,7 @@ theorem hasFiniteFlag_costandardObjects_eq_iff (hinj : ∀ i ∈ a, Injective (E
     exists_mono_costandard_of_hasFiniteFlag_le (r := s) hd hι B r h.ge hi
   have := hinj i hi
   have := (hι i).mono
-  have : IsIso (g ≫ f) := isIso_of_costandardLift_comp_ne_zero_of_subset
+  have : IsIso (g ≫ f) := isIso_of_costandardLift_comp_ne_zero
     (socle_comp_eq_zero_of_not_le_of_distinct hd hι i (Std.Refl.refl i))
     (hι i) (g ≫ f) (hι i) (fun _ h ↦ h)
     (fun hz ↦ Simple.not_isZero _ (IsZero.of_mono_eq_zero _ hz))

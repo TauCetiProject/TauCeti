@@ -15,7 +15,8 @@ import Mathlib.CategoryTheory.Preadditive.Schur
 
 Suppose both ambient modules
 have essential simple socles and the source ambient module is injective.
-For a weakly lower target, a map nonzero on the source socle is then invertible.
+If the lower set of the target lies in that of the source, a map nonzero on the
+source socle is then invertible.
 For an injective ambient module, endomorphisms of a costandard
 act surjectively on its essential simple socle. This action is faithful exactly when
 every nonzero endomorphism of the costandard is invertible.
@@ -89,7 +90,7 @@ end
 /-- When both ambient modules have essential simple socles and the target label
 has a smaller or equal lower set, a map nonzero on the source socle is invertible.
 Only the source ambient module must be injective. -/
-theorem isIso_of_costandardLift_comp_ne_zero_of_subset [LE I] [Simple S] [Simple T]
+theorem isIso_of_costandardLift_comp_ne_zero [LE I] [Simple S] [Simple T]
     [Injective (E i)] (h : ∀ k, ¬k ≤ i → ∀ f : E i ⟶ E k, u ≫ f = 0)
     (ej : IsEssentialMono v) (f : costandard E i ⟶ costandard E j)
     (ei : IsEssentialMono u) (hji : ∀ k, k ≤ j → k ≤ i)
@@ -113,15 +114,5 @@ theorem isIso_of_costandardLift_comp_ne_zero_of_subset [LE I] [Simple S] [Simple
   refine ⟨b, (cancel_mono (costandardι E i)).mp ?_, (cancel_mono (costandardι E j ≫ g)).mp ?_⟩
   · rw [Category.assoc, hb, ← Category.assoc, hg, Category.id_comp]
   · rw [Category.assoc, ← Category.assoc f, hg, hb, Category.id_comp]
-
-/-- When both ambient modules have essential simple socles and the target label
-is weakly lower, a map nonzero on the source socle is invertible.
-Only the source ambient module must be injective. -/
-theorem isIso_of_costandardLift_comp_ne_zero [Preorder I] [Simple S] [Simple T]
-    [Injective (E i)] (h : ∀ k, ¬k ≤ i → ∀ f : E i ⟶ E k, u ≫ f = 0)
-    (ej : IsEssentialMono v) (f : costandard E i ⟶ costandard E j)
-    (ei : IsEssentialMono u) (hji : j ≤ i)
-    (hf : costandardLift E i u h ≫ f ≠ 0) : IsIso f :=
-  isIso_of_costandardLift_comp_ne_zero_of_subset h ej f ei (fun _ hk ↦ hk.trans hji) hf
 
 end TauCeti.StratifiedAlgebras
