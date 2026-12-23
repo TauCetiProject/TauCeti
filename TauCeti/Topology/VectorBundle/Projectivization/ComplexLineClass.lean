@@ -30,8 +30,7 @@ On each fibre of `P(E)`, a complex projective space `CPⁿ⁻¹`, the tautologic
 the bundle associated with the Hopf bundle, so the line class restricts to a generator of
 `H²(CPⁿ⁻¹; ℤ)`
 (`TauCeti.ProjectiveBundle.span_singularCohomologyMap_fiberι_complexLineClass_eq_top`). By the
-Leray–Hirsch theorem, over a compact base `B` the powers `1, a, …, aⁿ⁻¹` are a basis of
-`H*(P(E); ℤ)` over `H*(B; ℤ)`
+Leray–Hirsch theorem, the powers `1, a, …, aⁿ⁻¹` are a basis of `H*(P(E); ℤ)` over `H*(B; ℤ)`
 (`TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_complexLineClass_bijective`). This is
 the input for the definition of the Chern classes of `E` by the projective relation.
 
@@ -252,11 +251,11 @@ theorem span_singularCohomologyMap_fiberι_complexLineClass_eq_top (x : B) :
   exact ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top
 
 /-- **The Leray–Hirsch theorem for the complex line class.** Let `E` be a complex vector bundle of
-rank `N + 1` with Hermitian fibre metrics over a compact base `B`, and `a` the line class of its
+rank `N + 1` with Hermitian fibre metrics over a space `B`, and `a` the line class of its
 projectivization `P(E)`. Then every class of `P(E)` is uniquely a sum `∑_{i ≤ N} π^* b_i ⌣ aⁱ` with
 `b_i ∈ H^{n - 2i}(B; ℤ)`: the Leray–Hirsch map of the classes `1, a, …, aᴺ` is bijective in every
 degree `n`. -/
-theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective [CompactSpace B] {N : ℕ}
+theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective {N : ℕ}
     (hN : finrank ℂ F = N + 1) (n : ℕ) :
     Function.Bijective (TopCat.lerayHirsch (projHom ℂ F E V) n
       fun d (i : {i : ℕ // i ≤ N ∧ 2 * i = d}) ↦

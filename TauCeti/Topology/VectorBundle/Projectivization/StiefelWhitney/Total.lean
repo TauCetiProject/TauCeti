@@ -14,7 +14,7 @@ import TauCeti.Topology.VectorBundle.Projectivization.ModelChange
 # The total Stiefel–Whitney class
 
 The total Stiefel–Whitney class of a real vector bundle `E` of rank `n` with fibre inner products
-over a compact base `B` is the element `w(E) = 1 + w₁(E) + ⋯ + wₙ(E)` of the mod `2` cohomology ring
+over a space `B` is the element `w(E) = 1 + w₁(E) + ⋯ + wₙ(E)` of the mod `2` cohomology ring
 of `B` (`TauCeti.totalStiefelWhitneyClass`). Its component of degree `i` is `wᵢ(E)` for every `i`
 (`TauCeti.totalStiefelWhitneyClass_apply`). It does not depend on the auxiliary model space of its
 definition (`TauCeti.totalStiefelWhitneyClass_modelSpace_eq`), it is natural
@@ -48,7 +48,7 @@ open CategoryTheory MonoidalCategory Bundle Module DirectSum
 
 namespace TauCeti
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
@@ -108,15 +108,14 @@ theorem totalStiefelWhitneyClass_eq_one_add_of_finrank_eq_one (h : finrank ℝ F
 
 /-- **Naturality of the total Stiefel–Whitney class**: `w(g^* E) = g^* w(E)`. -/
 @[simp]
-theorem totalStiefelWhitneyClass_pullback {B' : Type} [TopologicalSpace B'] [CompactSpace B']
-    (g : C(B', B)) :
+theorem totalStiefelWhitneyClass_pullback {B' : Type} [TopologicalSpace B'] (g : C(B', B)) :
     totalStiefelWhitneyClass F ((g : B' → B) *ᵖ E) V =
       TopCat.singularCohomologyAlgHom (TopCat.ofHom g) (totalStiefelWhitneyClass F E V) := by
   refine DFinsupp.ext fun i ↦ ?_
   rw [totalStiefelWhitneyClass_apply, TopCat.singularCohomologyAlgHom_apply,
     totalStiefelWhitneyClass_apply, stiefelWhitneyClass_pullback]
 
-/-- Isomorphic bundles over a compact base have the same total Stiefel–Whitney class. -/
+/-- Isomorphic bundles have the same total Stiefel–Whitney class. -/
 theorem totalStiefelWhitneyClass_eq_of_continuousLinearEquiv {F' : Type} [NormedAddCommGroup F']
     [NormedSpace ℝ F'] [FiniteDimensional ℝ F'] [Fact (finrank ℝ V = finrank ℝ F')]
     {E' : B → Type} [∀ b, NormedAddCommGroup (E' b)] [∀ b, InnerProductSpace ℝ (E' b)]

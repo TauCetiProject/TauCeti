@@ -44,6 +44,8 @@ as projections, and a class on the union is determined by its restrictions to th
   the same for a union of pairwise disjoint open sets.
 * `TauCeti.singularCohomology_iSup_ext`: a class on such a union is determined by its
   restrictions to the members.
+* `TauCeti.bijective_singularCohomologyMap_iUnion`: classes on the union of a family of pairwise
+  disjoint subsets, each open in the union, correspond to families of classes on the subsets.
 * `TauCeti.singularCohomology_prod_ext_of_discreteTopology`: for a discrete space `X`, a class on
   `X × Y` is determined by its restrictions to the slices `{x} × Y`, since `X × Y` is the disjoint
   union of these slices.
@@ -152,6 +154,48 @@ theorem singularCohomology_iSup_ext [Small.{v} ι] (hs : Pairwise (Disjoint on s
   Concrete.isLimit_ext _ (isLimitFanSingularCohomologyOpens C R k M s hs n) _ _ fun ⟨i⟩ ↦ h i
 
 end Opens
+
+section RelativelyOpen
+
+open Function
+
+variable {C : Type u} [Category.{w} C] [HasCoproducts.{w} C] [Abelian C]
+
+/-- **Additivity of singular cohomology over a union of disjoint relatively open subsets.** Let
+`U j` be pairwise disjoint subsets of a space `X`, each open in their union `S`. Then the
+restrictions identify `Hⁿ(S; R, M)` with the product of the `Hⁿ(U j; R, M)`. -/
+theorem bijective_singularCohomologyMap_iUnion (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
+    {X : Type w} [TopologicalSpace X] {J : Type w} {U : J → Set X} {S : Set X}
+    (hS : ⋃ j, U j = S) (hd : Pairwise (Disjoint on U)) (hU : ∀ j, IsOpen ((↑) ⁻¹' U j : Set S))
+    (n : ℕ) :
+    Function.Bijective fun (z : (TopCat.of S).singularCohomology R k M n) j ↦
+      TopCat.singularCohomologyMap (ofHom
+        (ContinuousMap.inclusion ((Set.subset_iUnion U j).trans hS.le))) n z := by
+  subst hS
+  -- The union is homeomorphic to the disjoint union of the subsets.
+  have hd' : ∀ j, ∃ u ∈ nhdsSet (U j), ∀ i ≠ j, Disjoint u (U i) := fun j ↦ by
+    obtain ⟨V, hV, hVU⟩ := isOpen_induced_iff.1 (hU j)
+    have hmem (x : X) (hx : x ∈ ⋃ j, U j) : x ∈ V ↔ x ∈ U j := Set.ext_iff.1 hVU ⟨x, hx⟩
+    exact ⟨V, hV.mem_nhdsSet.2 fun x hx ↦ (hmem x (Set.mem_iUnion_of_mem j hx)).2 hx,
+      fun i hi ↦ Set.disjoint_left.2 fun x hx hxi ↦ Set.disjoint_left.1 (hd hi) hxi
+        ((hmem x (Set.mem_iUnion_of_mem i hxi)).1 hx)⟩
+  let φ : TopCat.of (Σ j, TopCat.of (U j)) ≅ TopCat.of ↥(⋃ j, U j) :=
+    isoOfHomeo (X := TopCat.of (Σ j, TopCat.of (U j))) (Homeomorph.Set.iUnion hd').symm
+  have hφ (j : J) : sigmaι (fun j ↦ TopCat.of (U j)) j ≫ φ.hom =
+      ofHom (ContinuousMap.inclusion (Set.subset_iUnion U j)) := by
+    ext x
+    exact Homeomorph.Set.iUnion_symm_apply_coe hd' ⟨j, x⟩
+  have hφn := ConcreteCategory.bijective_of_isIso
+    (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) φ.hom n)
+  -- `Hⁿ` of the disjoint union is the product of the cohomologies of the subsets.
+  have hb := ((isLimitFanSingularCohomology (fun j ↦ TopCat.of (U j)) C R k M n
+    ).conePointUniqueUpToIso (ModuleCat.productConeIsLimit _)).toLinearEquiv.bijective
+  refine (congrArg Function.Bijective (funext fun z ↦ funext fun j ↦ ?_)).mpr (hb.comp hφn)
+  rw [← hφ, TopCat.singularCohomologyMap_comp]
+  -- The comparison with the product of modules has the restrictions as components, by `rfl`.
+  rfl
+
+end RelativelyOpen
 
 section Discrete
 

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.StiefelWhitney
 /-!
 # The Viterbo twist of a manifold
 
-Let `M` be a compact `C¹` manifold of dimension `d`, modelled on `E`, with a continuous Riemannian
+Let `M` be a `C¹` manifold of dimension `d`, modelled on `E`, with a continuous Riemannian
 metric `g`. The degree-zero twist of the Viterbo isomorphism with DG coefficients for the cotangent
 bundle of `M` (Barraud–Damian–Humilière–Oancea, §§1.5 and 4.1) is the rank-one local system
 
@@ -85,14 +85,14 @@ namespace TauCeti
 
 open MooreFreeLoopSpace
 
-variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
+variable {M E : Type} [TopologicalSpace M] [T2Space M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
   [IsManifold 𝓘(ℝ, E) 1 M] {d : ℕ} (R : Type*) [CommRing R] (hd : finrank ℝ E = d)
   (g : ContinuousRiemannianMetric E (TangentSpace 𝓘(ℝ, E) : M → Type))
 
 namespace RankOneLocalSystem
 
-/-- The **degree-zero Viterbo twist** `η₀ = σ ⊗ ev₀^*(o_M^{-1}) ⊗ ev₀^*(o_M^{-w})` of a compact
+/-- The **degree-zero Viterbo twist** `η₀ = σ ⊗ ev₀^*(o_M^{-1}) ⊗ ev₀^*(o_M^{-w})` of a
 `C¹` manifold `M` on its free loop space, based at a free loop `γ`: the Viterbo twist of the
 pairing `⟨w₂(TM), ρ -⟩ : H₂(M; ℤ) → ℤ/2` of the second Stiefel–Whitney class of the tangent
 bundle, computed with the continuous Riemannian metric `g`, with integral classes. -/

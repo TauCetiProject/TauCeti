@@ -13,7 +13,7 @@ import TauCeti.Topology.VectorBundle.Riemannian.MetricChange.Basic
 /-!
 # Isomorphism invariance of the Stiefel–Whitney classes
 
-The Stiefel–Whitney classes `wᵢ(E)` of a real vector bundle `E → B` over a compact base
+The Stiefel–Whitney classes `wᵢ(E)` of a real vector bundle `E → B`
 (`TauCeti.stiefelWhitneyClass`) are read off the projectivization of `E`, which is built from the
 orthonormal frames of a metric on `E`, and isometric bundles have the same classes
 (`TauCeti.stiefelWhitneyClass_eq_of_linearIsometryEquiv`). This file shows that the classes depend
@@ -67,14 +67,14 @@ open Bundle Module
 
 namespace TauCeti
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
   [FiniteDimensional ℝ V]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [Fact (finrank ℝ V = finrank ℝ F)]
   {F' : Type} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   [Fact (finrank ℝ V = finrank ℝ F')]
-  {B' : Type} [TopologicalSpace B'] [CompactSpace B']
+  {B' : Type} [TopologicalSpace B']
 
 section Riemannian
 
@@ -96,7 +96,7 @@ theorem stiefelWhitneyClass_withFiberMetric [ContinuousFiberNorm F E]
     (Φ := fun b ↦ (h.metricChangeIsometry b).symm) h.continuous_metricChangeIsometry_symm i
 
 /-- **Naturality of the Stiefel–Whitney classes under bundle isomorphisms.** Let `f : B' → B` be
-a continuous map of compact spaces and `Φ b : E' b ≃L E (f b)` linear isomorphisms of the fibres,
+a continuous map and `Φ b : E' b ≃L E (f b)` linear isomorphisms of the fibres,
 continuous as a map of total spaces. Then `f^* wᵢ(E) = wᵢ(E')` for every `i`. The fibre inner
 products of both bundles have continuously varying norms. The isomorphisms need not be isometric:
 they are isometries for the metric on `E'` induced from `E`, which gives the same classes as the
@@ -127,7 +127,7 @@ theorem singularCohomologyMap_stiefelWhitneyClass_of_continuousLinearEquiv
   exact singularCohomologyMap_stiefelWhitneyClass hΨ i
 
 /-- **Isomorphic bundles have the same Stiefel–Whitney classes.** For linear isomorphisms
-`Φ b : E' b ≃L E b` of the fibres of two bundles over the same compact base, continuous as a map
+`Φ b : E' b ≃L E b` of the fibres of two bundles over the same base, continuous as a map
 of total spaces and not necessarily isometric, `wᵢ(E') = wᵢ(E)` for every `i`. The fibre inner
 products of both bundles have continuously varying norms. -/
 theorem stiefelWhitneyClass_eq_of_continuousLinearEquiv [ContinuousFiberNorm F E] {E' : B → Type}
@@ -148,7 +148,7 @@ variable {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ b, Topologica
   [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 /-- **Naturality under bundle isomorphisms for bundles with no metric of their own.** Let
-`f : B' → B` be a continuous map of compact spaces and `Φ b : E' b ≃L E (f b)` linear isomorphisms
+`f : B' → B` be a continuous map and `Φ b : E' b ≃L E (f b)` linear isomorphisms
 of the fibres of two vector bundles, continuous as a map of total spaces, such as the differential
 of a diffeomorphism. For continuous Riemannian metrics `g'` on `E'` and `g` on `E`, the pull-backs
 along `f` of the classes of `E` computed with `g` are the classes of `E'` computed with `g'`. -/

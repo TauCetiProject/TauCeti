@@ -292,7 +292,7 @@ end ProjectiveBundle
 
 /-! ### Independence of the Stiefel–Whitney classes from the model space -/
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B] {F : Type} [NormedAddCommGroup F]
+variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F]
   [NormedSpace ℝ F] {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] [FiniteDimensional ℝ F]

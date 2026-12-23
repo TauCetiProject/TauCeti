@@ -27,8 +27,8 @@ Stiefel–Whitney class.
 
 The line class restricts on every fibre `π⁻¹(x) ≅ RPᴺ` to the generator of `H¹(RPᴺ; 𝔽₂)`
 (`TauCeti.ProjectiveBundle.span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top`). This is the
-hypothesis of the Leray–Hirsch theorem for `P(E)`, so over a compact base the classes
-`1, a, …, aᴺ` are a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`
+hypothesis of the Leray–Hirsch theorem for `P(E)`, so the classes `1, a, …, aᴺ` are a basis of
+`H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`
 (`TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`). Writing
 `a^(N + 1)` in this basis defines the Stiefel–Whitney classes of `E` (Hatcher, *Vector Bundles and
 K-Theory*, §3.1). In particular the projection `π` is injective on mod `2` cohomology when `E` has
@@ -62,10 +62,10 @@ vanishes (`TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`).
   pull-backs, and they vanish exactly when those of the Euler class do.
 * `TauCeti.ProjectiveBundle.span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top`: the line
   class restricts on every fibre to a generator of its first cohomology.
-* `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`: over a
-  compact base, `1, a, …, aᴺ` is a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`.
-* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom`: over a compact base, the
-  projection `P(E) → B` is injective on mod `2` cohomology in positive rank.
+* `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`:
+  `1, a, …, aᴺ` is a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`.
+* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom`: the projection `P(E) → B` is
+  injective on mod `2` cohomology in positive rank.
 * `TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`: the line class of a line
   bundle with a nowhere-vanishing section vanishes.
 
@@ -316,11 +316,11 @@ theorem span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top (x : B) :
   exact singularCohomologyMap_fiberι_eulerClass_ne_zero (by lia) x hu
 
 /-- **The Leray–Hirsch theorem for the line class.** Let `E` be a real vector bundle of rank
-`N + 1` with fibre inner products over a compact base `B`, and `a` the line class of its
+`N + 1` with fibre inner products over a space `B`, and `a` the line class of its
 projectivization `P(E)`. Then every class of `P(E)` is uniquely a sum `∑_{d ≤ N} π^* b_d ⌣ aᵈ` with
 `b_d ∈ H^{n - d}(B; 𝔽₂)`: the Leray–Hirsch map of the classes `1, a, …, aᴺ` is bijective in every
 degree `n`. -/
-theorem lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective [CompactSpace B] {N : ℕ}
+theorem lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective {N : ℕ}
     (hN : finrank ℝ F = N + 1) (n : ℕ) :
     Function.Bijective (TopCat.lerayHirsch (projHom ℝ F E V) n
       fun d (_ : {_u : Unit // d ≤ N}) ↦
@@ -329,9 +329,9 @@ theorem lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective [CompactSpac
     (span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top) n
 
 /-- **The projection of a projectivization is injective on mod `2` cohomology.** For a real vector
-bundle `E` of positive rank over a compact base `B`, the projection `P(E) → B` induces injective
-maps `Hⁿ(B; 𝔽₂) → Hⁿ(P(E); 𝔽₂)` in every degree, by the Leray–Hirsch theorem for the line class. -/
-theorem singularCohomologyInjective_projHom [CompactSpace B] (h : 0 < finrank ℝ F) :
+bundle `E` of positive rank over a space `B`, the projection `P(E) → B` induces injective maps
+`Hⁿ(B; 𝔽₂) → Hⁿ(P(E); 𝔽₂)` in every degree, by the Leray–Hirsch theorem for the line class. -/
+theorem singularCohomologyInjective_projHom (h : 0 < finrank ℝ F) :
     TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
       (𝟙_ (ModuleCat.{0} (ZMod 2))) (projHom ℝ F E V) :=
   (TopCat.singularCohomologyInjective_iff _).2 <|

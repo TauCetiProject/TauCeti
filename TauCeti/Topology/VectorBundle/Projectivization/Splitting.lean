@@ -14,10 +14,11 @@ import Mathlib.Topology.VectorBundle.FiniteDimensional
 /-!
 # The splitting principle for vector bundles
 
-Let `E → B` be a vector bundle of rank `n` over `𝕜 = ℝ` or `ℂ` with fibre inner products over a
-compact base. This file constructs a compact space `X` and a map `f : X → B`, a composite of
-projections of projectivizations of vector bundles, such that the pullback of `E` to `X` is the
-orthogonal sum of `n` line subbundles (`TauCeti.exists_isOrthogonalLineSplitting`).
+Let `E → B` be a vector bundle of rank `n` over `𝕜 = ℝ` or `ℂ` with fibre inner products over
+a space `B`. This file constructs a proper map `f : X → B`, a composite of projections of
+projectivizations of vector bundles, such that the pullback of `E` to `X` is the orthogonal sum of
+`n` line subbundles (`TauCeti.exists_isOrthogonalLineSplitting`). As `f` is proper, `X` is compact
+when `B` is.
 
 The construction is iterated projectivization. The pullback `π^* E` to the projectivization
 `π : P(E) → B` contains the tautological line bundle `L₀`, and the orthogonal complement of `L₀` is
@@ -62,24 +63,24 @@ variable {𝕜 : Type u} [RCLike 𝕜]
 
 /-- **The splitting principle for vector bundles.** Let `P` be a class of maps that contains the
 identities and is closed under composition, and contains the projection `P(E) → B` for every bundle
-`E` of positive rank over a compact base `B`. For every vector bundle `E` of rank `n` with fibre
-inner products over a compact base `B` there are a compact space `X` and a map `f : X → B` in `P`
-such that the pullback of `E` along `f` is the orthogonal sum of `n` line subbundles. -/
+`E` of positive rank over a space `B`. For every vector bundle `E` of rank `n` with fibre inner
+products over a space `B` there is a proper map `f : X → B` in `P` such that the pullback of `E`
+along `f` is the orthogonal sum of `n` line subbundles. -/
 theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.IsMultiplicative]
-    (hP : ∀ {B : Type u} [TopologicalSpace B] [CompactSpace B] {F : Type u} [NormedAddCommGroup F]
+    (hP : ∀ {B : Type u} [TopologicalSpace B] {F : Type u} [NormedAddCommGroup F]
       [NormedSpace 𝕜 F] {E : B → Type u} [∀ x, NormedAddCommGroup (E x)]
       [∀ x, InnerProductSpace 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
       [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 F]
       {V : Type u} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
       [FiniteDimensional 𝕜 V] [Fact (finrank 𝕜 V = finrank 𝕜 F)],
       0 < finrank 𝕜 F → P (projHom 𝕜 F E V))
-    {B : Type u} [TopologicalSpace B] [CompactSpace B] {F : Type u} [NormedAddCommGroup F]
+    {B : Type u} [TopologicalSpace B] {F : Type u} [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] (E : B → Type u) [∀ x, NormedAddCommGroup (E x)]
     [∀ x, InnerProductSpace 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
     [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 F]
     {n : ℕ} (hn : finrank 𝕜 F = n) :
-    ∃ (X : Type u) (_ : TopologicalSpace X) (_ : CompactSpace X) (f : C(X, B)),
-      P (TopCat.ofHom f) ∧
+    ∃ (X : Type u) (_ : TopologicalSpace X) (f : C(X, B)),
+      IsProperMap f ∧ P (TopCat.ofHom f) ∧
         ∃ L : Fin n → Π x, Submodule 𝕜 (((f : X → B) *ᵖ E) x), IsOrthogonalLineSplitting F L := by
   induction n generalizing B F with
   | zero =>
@@ -89,7 +90,7 @@ theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.Is
     -- The fibre of the pullback along the identity over `x` is `E x` by definition of
     -- `Bundle.Pullback`.
     have (x : B) : Subsingleton ((((ContinuousMap.id B : C(B, B)) : B → B) *ᵖ E) x) := this x
-    exact ⟨B, inferInstance, inferInstance, .id B, P.id_mem (TopCat.of B), fun i ↦ i.elim0,
+    exact ⟨B, inferInstance, .id B, isProperMap_id, P.id_mem (TopCat.of B), fun i ↦ i.elim0,
       .of_subsingleton _⟩
   | succ n ih =>
     -- Over `P(E)` split off the tautological line and split its orthogonal complement.
@@ -112,7 +113,7 @@ theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.Is
     have hincl := (isEmbedding_totalSpace_subbundle F (Fin n → 𝕜) fun y ↦ (L₀ y)ᗮ).continuous
     have : ContinuousFiberNorm (Fin n → 𝕜) fun y ↦ (L₀ y)ᗮ :=
       continuousFiberNorm_subbundle F _ _
-    obtain ⟨X, _, _, g, hg, L, hL⟩ := ih (F := Fin n → 𝕜) (fun y ↦ (L₀ y)ᗮ) (by simp)
+    obtain ⟨X, _, g, hgp, hg, L, hL⟩ := ih (F := Fin n → 𝕜) (fun y ↦ (L₀ y)ᗮ) (by simp)
     -- By definition of `Bundle.Pullback`, the fibre of `(q ∘ g)^* E` over `x` and the fibre of
     -- `q^* E` over `g x` are both `E (q (g x))`, so `L₀ (g x)` is a subspace of the former.
     have (x : X) : Submodule.HasOrthogonalProjection
@@ -127,8 +128,8 @@ theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.Is
       Pullback.continuous_iff.2 ⟨Pullback.continuous_proj _ _ _,
         (Pullback.continuous_lift F E q).comp <| (Pullback.continuous_lift F _ g).comp <|
           Pullback.continuous_fiberwise (Φ := fun y ↦ (L₀ y)ᗮ.subtypeₗᵢ) hincl g⟩
-    exact ⟨X, inferInstance, inferInstance, q.comp g, P.comp_mem (TopCat.ofHom g)
-      (projHom 𝕜 F E V) hg (hP (by omega)), _,
+    exact ⟨X, inferInstance, q.comp g, isProperMap_proj.comp hgp,
+      P.comp_mem (TopCat.ofHom g) (projHom 𝕜 F E V) hg (hP (by omega)), _,
       hL.cons (E := ((q.comp g : C(X, B)) : X → B) *ᵖ E) (hL₀.pullback_comp g)
         (fun x ↦ (L₀ (g x))ᗮ.subtypeₗᵢ) hφ fun x ↦ (L₀ (g x))ᗮ.range_subtype⟩
 

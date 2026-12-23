@@ -38,6 +38,8 @@ since positive-degree classes of the base pull back to zero on a point. For the 
   `B`, natural in the subset (`TopCat.lerayHirschRestrict_lof_inclusion`,
   `TopCat.lerayHirschRestrict_lof_subtypeVal`,
   `TopCat.lerayHirschRestrict_restrictPreimage_bijective_iff`).
+* `TopCat.lerayHirschRestrict_bijective_iff_of_bijective`: comparison of the maps over two subsets
+  `S ⊆ T` with the same cohomology, whose preimages have the same cohomology.
 * `TopCat.lerayHirschRestrict_empty_bijective`, `TopCat.lerayHirschRestrict_univ_bijective_iff`:
   the Leray–Hirsch map over the empty set and over all of `B`.
 * `TopCat.singularCohomologyMap_lerayHirsch_of_comp_eq_const`,
@@ -148,6 +150,22 @@ lemma lerayHirschRestrict_restrictPreimage_bijective_iff {W S : Set B} (hSW : S 
     -- Both composites are the inclusion `p⁻¹ S ⟶ E`, pointwise by `rfl`.
     congr 2
 
+/-- Let `S ⊆ T` be subsets of `B` such that the restrictions `Hⁿ(p⁻¹ T; k) ⟶ Hⁿ(p⁻¹ S; k)` and
+`H^q(T; k) ⟶ H^q(S; k)`, for `q ≤ n`, are bijective. Then the Leray–Hirsch map over `S` is bijective
+in degree `n` if and only if the one over `T` is. -/
+theorem lerayHirschRestrict_bijective_iff_of_bijective {S T : Set B} (hST : S ⊆ T) (n : ℕ)
+    (hE : Function.Bijective (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) (ofHom (ContinuousMap.inclusion (Set.preimage_mono
+        (f := p) hST))) n))
+    (hB : ∀ q ≤ n, Function.Bijective (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k))
+      (k := k) (M := 𝟙_ (ModuleCat.{w} k)) (ofHom (ContinuousMap.inclusion hST)) q)) :
+    Function.Bijective (lerayHirschRestrict p e S n) ↔
+      Function.Bijective (lerayHirschRestrict p e T n) :=
+  lerayHirsch_bijective_iff_of_bijective _ _ (by ext; rfl) (fun d _ i ↦ by
+    rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp]
+    -- The composite of the two inclusions is the inclusion into `E`, pointwise by `rfl`.
+    congr 2) hE hB
+
 /-- The Leray–Hirsch map over all of `B` is bijective if and only if the Leray–Hirsch map of `p`
 is. -/
 lemma lerayHirschRestrict_univ_bijective_iff (m : ℕ) :
@@ -170,7 +188,6 @@ lemma lerayHirschRestrict_empty_bijective (m : ℕ) :
   lerayHirsch_bijective_of_isEmpty _ m _
 
 end Restrict
-
 
 section Fiber
 

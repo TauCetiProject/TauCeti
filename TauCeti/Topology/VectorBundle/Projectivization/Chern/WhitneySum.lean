@@ -13,7 +13,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
 /-!
 # The Whitney sum formula for Chern classes
 
-Let `E₁` and `E₂` be complex vector bundles with fibre inner products over a compact base `B`, of
+Let `E₁` and `E₂` be complex vector bundles with fibre inner products over a space `B`, of
 ranks `n₁` and `n₂`, and `E₁ ⊕ E₂` their orthogonal direct sum `TauCeti.HermitianSum ℂ E₁ E₂`. The
 **Whitney sum formula** says that
 
@@ -68,7 +68,7 @@ attribute [local instance 1100] ModuleCat.instLinear
 local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
   (TopCat.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) $X (2 * i) : Type))
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
   {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E₁ x)]
   [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle ℂ F₁ E₁]
@@ -128,7 +128,7 @@ private theorem chernRelation_mul_chernRelation {Y : TopCat.{0}} (g : Y ⟶ TopC
   ring
 
 /-- **The Whitney sum formula for Chern classes**, in each degree: for complex vector bundles `E₁`
-and `E₂` with fibre inner products over a compact base `B`, the Chern classes of their orthogonal
+and `E₂` with fibre inner products over a space `B`, the Chern classes of their orthogonal
 direct sum are `cₖ(E₁ ⊕ E₂) = ∑_{i = 0}^{k} cᵢ(E₁) cₖ₋ᵢ(E₂)`, for every `k`, in the even integral
 cohomology ring of `B`. -/
 theorem of_chernClass_hermitianSum (k : ℕ) :
@@ -163,7 +163,7 @@ theorem of_chernClass_hermitianSum (k : ℕ) :
     · rw [chernClass_eq_zero_of_finrank_lt hi, map_zero, zero_mul]
 
 /-- **The Whitney sum formula for Chern classes.** For complex vector bundles `E₁` and `E₂` with
-fibre inner products over a compact base `B`, the total Chern class of their orthogonal direct sum
+fibre inner products over a space `B`, the total Chern class of their orthogonal direct sum
 is `c(E₁ ⊕ E₂) = c(E₁) c(E₂)` in the even integral cohomology ring of `B`. -/
 theorem totalChernClass_hermitianSum :
     totalChernClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V =

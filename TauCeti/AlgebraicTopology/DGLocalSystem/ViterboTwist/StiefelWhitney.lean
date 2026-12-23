@@ -14,7 +14,7 @@ public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
 /-!
 # The Viterbo twist of the second Stiefel–Whitney class of the tangent bundle
 
-Let `M` be a compact `C¹` manifold of dimension `d`, modelled on a real normed space `E` without
+Let `M` be a `C¹` manifold of dimension `d`, modelled on a real normed space `E` without
 boundary, and `R` a commutative ring. The Viterbo isomorphism with DG coefficients for the
 cotangent bundle of `M` identifies symplectic homology with the homology of the free loop space
 `𝓛M` twisted by the degree-zero rank-one local system
@@ -101,7 +101,7 @@ namespace TauCeti
 
 open MooreFreeLoopSpace
 
-variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
+variable {M E : Type} [TopologicalSpace M] [T2Space M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
   [IsManifold 𝓘(ℝ, E) 1 M] {d : ℕ}
   (R : Type*) [CommRing R] (hd : finrank ℝ E = d)
@@ -111,7 +111,7 @@ variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
 
 namespace RankOneLocalSystem
 
-/-- The **degree-zero Viterbo twist** `η₀ = σ ⊗ ev₀^*(o_M^{-1}) ⊗ ev₀^*(o_M^{-w})` of a compact
+/-- The **degree-zero Viterbo twist** `η₀ = σ ⊗ ev₀^*(o_M^{-1}) ⊗ ev₀^*(o_M^{-w})` of a
 `C¹` manifold `M`, on its free loop space based at a free loop `γ`: the Viterbo twist
 `TauCeti.RankOneLocalSystem.viterboTwist` of the pairing `⟨w₂(TM), ρ -⟩ : H₂(M; ℤ) → ℤ/2` of the
 second Stiefel–Whitney class of the tangent bundle with the reductions modulo two of integral
