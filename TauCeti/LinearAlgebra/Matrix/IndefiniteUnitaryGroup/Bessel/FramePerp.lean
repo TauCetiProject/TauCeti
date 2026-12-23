@@ -76,6 +76,12 @@ theorem besselComplementMatrix_eq_submatrix :
         (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i))) := by
   rw [besselComplementMatrix]
 
+/-- Each column of the complement matrix is the coordinate vector at its `e` or `X₀` index. -/
+@[simp] theorem besselComplementMatrix_apply (i : BesselIndex ϱ κ) (j : Fin ϱ ⊕ κ) :
+    besselComplementMatrix (K := K) i j =
+      if i = Sum.elim Sum.inl (fun a : κ ↦ Sum.inr (Sum.inl (Sum.inl a))) j then 1 else 0 := by
+  simp [besselComplementMatrix, Matrix.one_apply]
+
 end ComplementMatrix
 
 section FrameComplement
@@ -112,10 +118,9 @@ theorem conjTranspose_mul_self_splitGram_mul_besselFrameMatrix : (J * 𝔼)ᴴ *
 orthogonal to the columns of `J E` for the standard hermitian form. -/
 theorem conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix :
     (J * 𝔼)ᴴ * F = 0 := by
-  rw [conjTranspose_mul, isHermitian_splitGram_middleGram_one.eq,
-    besselComplementMatrix_eq_submatrix]
+  rw [conjTranspose_mul, isHermitian_splitGram_middleGram_one.eq]
   ext i (j | j) <;> induction i using Fin.lastCases <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+    simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 end FrameOrthonormal
 

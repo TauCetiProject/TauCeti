@@ -95,8 +95,7 @@ theorem lintegral_besselGramSection_le {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin 
       (continuous_splitInclusion ϱ 1).measurable, Measure.map_map (by fun_prop) (by fun_prop)]
     rfl
   have hle := mconv_besselU0Volume_mconv_splitInclusion_le e
-    (by simpa only [besselFrameMatrix_eq_submatrix] using
-      isLeFiberMeasure_besselGramSectionMeasure k μ) μ
+    (isLeFiberMeasure_besselGramSectionMeasure k μ) μ
   have hin : Measurable fun g : unitaryGroupOf J ↦ ∫⁻ q : ℚ₀, f (g *
       (q.1.val * splitInclusion ϱ 1 q.2)) ∂(besselU0Volume ϱ κ 1).prod μ :=
     Measurable.lintegral_prod_right' (f := fun p : unitaryGroupOf J × ℚ₀ ↦

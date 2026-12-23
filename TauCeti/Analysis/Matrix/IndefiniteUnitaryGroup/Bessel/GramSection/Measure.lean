@@ -64,8 +64,7 @@ namespace TauCeti
 variable {r : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
-local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)
-  (Equiv.refl _) (besselFrame (ϱ := r) (κ := κ))
+local notation "E" => (besselFrameMatrix : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ)
 local notation "F" => (besselComplementMatrix : Matrix (BesselIndex r κ) (Fin r ⊕ κ) ℂ)
 local notation "gramJ" =>
   IsHermitian.gram (isHermitian_splitGram_middleGram_one (R := ℂ) (ϱ := r) (κ := κ))
@@ -98,7 +97,7 @@ private noncomputable def congrGram (T : selfAdjoint.submodule ℝ M) (Z : M) : 
 /-- The Gram matrix of the Bessel frame is `diag(0, …, 0, -1)`. -/
 private theorem coe_gram_besselFrame :
     ((gramJ E : selfAdjoint.submodule ℝ M) : M) = single (last r) (last r) (-1) := by
-  rw [IsHermitian.coe_gram, besselFrame_selfGram]
+  rw [IsHermitian.coe_gram, besselFrameMatrix_selfGram]
 
 /-- The congruence by `Z⁻¹` of the Gram matrix of the Bessel frame is `-āᵀ a`, for the last row
 `a` of `Z⁻¹`. -/
@@ -197,7 +196,7 @@ private theorem coordTuple_gram_besselFrame (k : κ)
       mat(p.2.1.val * splitInclusion r 1 p.2.2 * besselGramSection k p.1) * E := by
   rw [coordTuple, Matrix.mul_assoc, besselDualFrameOfGram_mul_eq_besselGramFrame,
     Subgroup.coe_mul _ _ (besselGramSection k p.1),
-    Units.val_mul, coe_besselGramSection k hp, Matrix.mul_assoc,
+    Units.val_mul, coe_besselGramSection k hp, Matrix.mul_assoc, besselFrameMatrix_eq_submatrix,
     besselGramSectionMatrix_mul_frame k hp]
 
 private theorem continuous_coordTuple (k : κ)

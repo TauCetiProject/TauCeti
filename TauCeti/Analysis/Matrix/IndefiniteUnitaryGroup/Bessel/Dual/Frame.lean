@@ -139,7 +139,6 @@ private theorem frame_add_mul_snocCol (a : Matrix (Fin r) (Fin r) ℂ) (c : Matr
     (w : Fin r → ℂ) (x : κ → ℂ) :
     (J).submatrix id besselFrame + F * snocCol (fromRows a c) (Sum.elim w x) =
       snocCol (besselDualCols a c) (dualLast w x) := by
-  rw [besselComplementMatrix_eq_submatrix]
   ext i j
   rcases i with i | ((i | i) | i) <;> induction j using Fin.lastCases <;>
     simp [besselDualCols_def, dualLast, Matrix.mul_apply, mulVec, dotProduct, Matrix.one_apply,

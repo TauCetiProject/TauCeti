@@ -114,7 +114,7 @@ private theorem isLeFiberMeasure_dual :
     (κ := κ) (R := ℂ)
   have hcols (p : Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ) :
       besselDualCols p.1 p.2 = J * 𝔼 * ((J * 𝔼)ᴴ * 𝔼*) + F * fromRows p.1 p.2 := by
-    rw [conjTranspose_mul, hJ.eq, besselComplementMatrix_eq_submatrix]
+    rw [conjTranspose_mul, hJ.eq]
     ext (a | (i | ⟨⟩) | a) j <;>
       simp [besselDualCols_def, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply,
         Fin.sum_univ_castSucc]
