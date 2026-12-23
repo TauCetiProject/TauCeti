@@ -778,7 +778,7 @@ norm at most `κ`, the matrix `B` pulled back by `L` has a form invariant under 
 `ν⊥`, and it is uniformly elliptic with constants `λ / κ²` and `κⁿ κ² Λ`. -/
 private theorem pullbackPrincipal_transvectionL_spec {S : Matrix ι ι ℝ} {lam Lam κ : ℝ}
     (hS : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ ι => S) lam Lam) (hSs : S.IsSymm)
-    (hν : ν ≠ 0) (hq : matrixBilinearForm S ν ν ≠ 0) (hs : ⟪ν, conormalShearVector S ν⟫_ℝ = 0)
+    (hq : matrixBilinearForm S ν ν ≠ 0)
     (hL : ‖transvectionL ν (conormalShearVector S ν)‖ ≤ κ)
     (hLi : ‖transvectionL ν (-conormalShearVector S ν)‖ ≤ κ) :
     (∀ ξ η : EuclideanSpace ℝ ι,
@@ -792,7 +792,8 @@ private theorem pullbackPrincipal_transvectionL_spec {S : Matrix ι ι ℝ} {lam
   have : Nonempty ι := by
     by_contra h
     rw [not_nonempty_iff] at h
-    exact hν (Subsingleton.elim _ _)
+    exact hq (by simp [Subsingleton.elim ν 0])
+  have hs := inner_conormalShearVector_right_eq_zero hq
   have hBe := UniformlyEllipticOn.pullbackPrincipal (Φ := transvectionL ν (conormalShearVector S ν))
     (L := κ) (L' := κ) hS (mapsTo_univ _ _) univ_nonempty
     (fun x _ => by rw [ContinuousLinearMap.fderiv]; exact hL)
@@ -810,7 +811,7 @@ private theorem pullbackPrincipal_transvectionL_spec {S : Matrix ι ι ℝ} {lam
       fun _ => pullbackPrincipal (transvectionL ν (conormalShearVector S ν)) (fun _ => S) 0 := by
     funext x
     simp only [pullbackPrincipal_apply, ContinuousLinearMap.fderiv]
-  exact ⟨matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq (x := 0) hν hq
+  exact ⟨matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq (x := 0) hq
     (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hSs.eq])
     (ContinuousLinearMap.fderiv _), hconst ▸ hBe⟩
 
@@ -908,7 +909,7 @@ private theorem exists_comp_transvectionL_conormalShearVector {p : ℝ≥0∞} [
   have hS₁ := hS.lower_bound (mem_univ 0)
   have hS₂ := hS.upper_bound (mem_univ 0)
   have hq := (matrixBilinearForm_self_pos hlam hν hS₁).ne'
-  have hs := inner_conormalShearVector_right_eq_zero hν hq
+  have hs := inner_conormalShearVector_right_eq_zero hq
   set s := conormalShearVector S ν
   have hHH : (H : Set (EuclideanSpace ℝ ι)) = transvectionEquivL hs ⁻¹' H := by
     ext x
@@ -960,7 +961,7 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
   -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`, around `z' = L⁻¹ z`.
   obtain ⟨hq, hs, hL, hLi, hLt, hM, hzz, hz', w, hw0, hD⟩ :=
     exists_comp_transvectionL_conormalShearVector hS hν hH hz u
-  obtain ⟨hBR, hBe⟩ := pullbackPrincipal_transvectionL_spec hS hSs hν hq hs hL hLi
+  obtain ⟨hBR, hBe⟩ := pullbackPrincipal_transvectionL_spec hS hSs hq hL hLi
   have hκρ := mul_le_div_of_le_div_sq hκ hsmall
   -- The decay estimate in the sheared coordinates, transferred back.
   rw [← hzz] at heq
@@ -976,7 +977,7 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
   rw [mul_zero, add_zero]
 
 /-- **Decay of the `L^γ` mean oscillation of the Hessian at a flat boundary, for constant
-coefficients.** Let `0 < λ`. There is `C > 0`, depending only on the dimension `n`, `λ` and `Λ`,
+coefficients.** There is `C > 0`, depending only on the dimension `n`, `λ` and `Λ`,
 with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `z` lie on its boundary
 hyperplane, let `τ` be tangential, `⟪τ, ν⟫ = 0`, and let `A` be a constant matrix, uniformly
 elliptic with constants `λ, Λ` and not necessarily symmetric. Let `u ∈ W^{2,p}(H)`, `1 ≤ p ≤ ∞`,
@@ -988,8 +989,7 @@ there is a real `t` with
 
 Only multiples of `ν` are compared with the tangential column `D²u τ`: on the hyperplane, where
 `u` vanishes, the tangential columns of a smooth Hessian are normal. -/
-theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le {lam Lam : ℝ}
-    (hlam : 0 < lam) :
+theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le {lam Lam : ℝ} :
     ∃ C : ℝ, 0 < C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {H : Opens (EuclideanSpace ℝ ι)}
       {A : Matrix ι ι ℝ} {ν z τ : EuclideanSpace ℝ ι} {c₀ r ρ γ : ℝ} {u : Wkp volume H p 2},
       UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam → ν ≠ 0 →
@@ -1007,6 +1007,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
       √((1 + |Lam / lam|) ^ Fintype.card ι * (1 + |Lam / lam|) ^ 2 * Lam /
         (1 * lam / (1 + |Lam / lam|) ^ 2)) ^ (Fintype.card ι + 1) + 1), by positivity, ?_⟩
   intro p _ H A ν z τ c₀ r ρ γ u hA hν hH hz hτ hu0 heq hγ hint hρ hρr
+  have hlam : 0 < lam := hA.pos
   rw [abs_of_nonneg (div_nonneg hA.upper_nonneg hlam.le)]
   have hLam : 0 ≤ Lam := hA.upper_nonneg
   have hr : 0 < r := hρ.trans_le hρr
@@ -1180,7 +1181,7 @@ private theorem exists_setAverage_ball_inter_le_of_le_of_forcing {p : ℝ≥0∞
   -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`, around `z' = L⁻¹ z`.
   obtain ⟨hq, hs, hL, hLi, hLt, hM, hzz, hz', w, hw0, hD⟩ :=
     exists_comp_transvectionL_conormalShearVector hS hν hH hz u
-  obtain ⟨hBR, hBe⟩ := pullbackPrincipal_transvectionL_spec hS hSs hν hq hs hL hLi
+  obtain ⟨hBR, hBe⟩ := pullbackPrincipal_transvectionL_spec hS hSs hq hL hLi
   have hκρ := mul_le_div_of_le_div_sq hκ hsmall
   have hr : 0 < r := by
     have h := (mul_pos hκ hρ).trans_le hκρ

@@ -35,6 +35,8 @@ More generally, the compound Poisson law with finite jump measure `λ` has the t
 * `TauCeti.LevyTriplet.smul_poisson`: `c • (r, 0, r δ₁) = (c r, 0, c r δ₁)`.
 * `TauCeti.LevyTriplet.exponent_compoundPoisson`: the exponent of the compound Poisson triplet
   with jump measure `λ` is `∫ (e^{itx} - 1) dλ(x)`.
+* `TauCeti.LevyTriplet.exponent_compoundPoisson_smul`: for the jump measure `c • ν` with `ν` a
+  probability law, it is `c (φ_ν(t) - 1)`.
 * `TauCeti.hasLevyTriplet_compoundPoissonMeasure`: the compound Poisson law with jump measure `λ`
   has the triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`.
 
@@ -143,6 +145,18 @@ theorem exponent_compoundPoisson (t : ℝ) :
   rw [exponent_eq_of_isFiniteMeasure, compoundPoisson_drift, compoundPoisson_gaussVar,
     compoundPoisson_levyMeasure, htrunc, hexp]
   simp
+
+/-- The exponent of the compound Poisson triplet with jump measure `c • ν`, for a probability law
+`ν` and `c ≥ 0`, is `c (φ_ν(t) - 1)`: this is the triplet of the compound Poisson law with rate
+`c` and jump law `ν`. -/
+theorem exponent_compoundPoisson_smul (c : ℝ≥0) (ν : Measure ℝ) [IsProbabilityMeasure ν]
+    (t : ℝ) : (compoundPoisson (c • ν)).exponent t = (c : ℝ) * (charFun ν t - 1) := by
+  have hint : Integrable (fun x : ℝ ↦ cexp (t * x * I)) ν :=
+    (integrable_const (1 : ℝ)).mono' (by fun_prop) (ae_of_all _ fun x ↦ by
+      rw [← ofReal_mul, norm_exp_ofReal_mul_I])
+  rw [exponent_compoundPoisson, integral_smul_nnreal_measure,
+    integral_sub hint (integrable_const _), ← charFun_apply_real]
+  simp [NNReal.smul_def, Complex.real_smul]
 
 end LevyTriplet
 
