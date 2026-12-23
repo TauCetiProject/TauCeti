@@ -116,6 +116,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
 * `Real.two_mul_sqrt_div_one_add_eq_abs`: the two rational square-root transformations
   compose to the absolute value on `[-1, 1]`.
+* `Real.one_sub_sqrt_one_sub_eq_div`: `1 - √(1 - x) = x / (1 + √(1 - x))` for `x ≤ 1`.
 * `Real.sq_sqrt_one_sub_sq`: `√(1 - t²)² = 1 - t²` for `|t| ≤ 1`.
 * `Real.sq_div_one_add_sqrt_one_sub_sq`:
   `(t / (1 + √(1 - t²)))² = (1 - √(1 - t²)) / (1 + √(1 - t²))` for `|t| ≤ 1`.
@@ -508,6 +509,14 @@ theorem two_mul_sqrt_div_one_add_eq_abs {k : ℝ} (hk : k ^ 2 ≤ 1) :
   rw [div_pow, mul_pow, sq_sqrt hq]
   field_simp
   linear_combination -4 * hcsq
+
+/-- Rationalizing `1 - √(1 - x)`: it equals `x / (1 + √(1 - x))` for `x ≤ 1`. With `x = 4 a c`
+this turns the smaller root `(1 - √(1 - 4 a c)) / (2 a)` of `a r² - r + c` into
+`2 c / (1 + √(1 - 4 a c))`, which also makes sense at `a = 0`. -/
+theorem one_sub_sqrt_one_sub_eq_div {x : ℝ} (hx : x ≤ 1) :
+    1 - √(1 - x) = x / (1 + √(1 - x)) := by
+  rw [eq_div_iff (by positivity)]
+  linear_combination -sq_sqrt (sub_nonneg.mpr hx)
 
 /-- For `|t| ≤ 1`, squaring `√(1 - t²)` recovers its argument. -/
 theorem sq_sqrt_one_sub_sq {t : ℝ} (ht : |t| ≤ 1) : √(1 - t ^ 2) ^ 2 = 1 - t ^ 2 := by
