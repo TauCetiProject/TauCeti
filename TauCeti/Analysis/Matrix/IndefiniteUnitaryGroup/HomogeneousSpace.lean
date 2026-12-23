@@ -8,7 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Boost
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Projective
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
 # The unit ball as a homogeneous space of `U(1, q)` and `PU(1, q)`
@@ -157,11 +159,6 @@ theorem quotientHomeomorphBall_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
     quotientHomeomorphBall 𝕜 q g = ballHomeomorph 𝕜 q g origin :=
   isQuotientMap_ballHomeomorph_origin.quotientGroupHomeomorph_mk _ g
 
-/-- The homeomorphism `quotientHomeomorphBall` is induced by the orbit map of the origin. -/
-theorem coe_quotientHomeomorphBall_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
-    (quotientHomeomorphBall 𝕜 q g : EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) 0 := by
-  rw [quotientHomeomorphBall_mk, coe_ballHomeomorph_apply, coe_origin]
-
 /-- The inverse of `quotientHomeomorphBall` is the class of the section `ballSection`. -/
 theorem quotientHomeomorphBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     (quotientHomeomorphBall 𝕜 q).symm w = (ballSection w : indefiniteUnitaryGroup (Fin 1) q 𝕜) := by
@@ -250,6 +247,11 @@ private noncomputable def unitaryGroupHom : unitaryGroup q 𝕜 →* originStabi
   ((QuotientGroup.mk' _).comp ((fromBlocksHom (Fin 1) q 𝕜).comp (.inr _ _))).codRestrict _
     fun D ↦ mk_mem_originStabilizer_iff.2 ⟨(1, D), rfl⟩
 
+private theorem coe_unitaryGroupHom (D : unitaryGroup q 𝕜) :
+    (unitaryGroupHom 𝕜 q D : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) =
+      fromBlocksHom (Fin 1) q 𝕜 (1, D) :=
+  rfl
+
 private theorem bijective_unitaryGroupHom : Function.Bijective (unitaryGroupHom 𝕜 q) := by
   constructor
   · rw [injective_iff_map_eq_one]
@@ -278,21 +280,16 @@ variable (𝕜 q) in
 /-- **`K` is isomorphic to `U(q)`** as a topological group, by `D ↦ [diag(1, D)]`; the class
 `[diag(1, D)]` acts on the ball by the unitary map `D`. -/
 noncomputable def unitaryGroupEquivOriginStabilizer :
-    unitaryGroup q 𝕜 ≃ₜ* originStabilizer 𝕜 q where
-  __ := MulEquiv.ofBijective (unitaryGroupHom 𝕜 q) bijective_unitaryGroupHom
-  continuous_toFun := continuous_unitaryGroupHom
-  continuous_invFun :=
-    have : CompactSpace (unitaryGroup q 𝕜) :=
-      isCompact_iff_compactSpace.1 Matrix.isCompact_unitaryGroup
-    Continuous.continuous_symm_of_equiv_compact_to_t2
-      (f := Equiv.ofBijective _ bijective_unitaryGroupHom) continuous_unitaryGroupHom
+    unitaryGroup q 𝕜 ≃ₜ* originStabilizer 𝕜 q :=
+  .ofBijectiveOfCompact (unitaryGroupHom 𝕜 q) continuous_unitaryGroupHom bijective_unitaryGroupHom
 
 /-- The isomorphism `U(q) ≃ K` sends `D` to the class of `diag(1, D)`. -/
 @[simp]
 theorem coe_unitaryGroupEquivOriginStabilizer (D : unitaryGroup q 𝕜) :
     (unitaryGroupEquivOriginStabilizer 𝕜 q D :
-      ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = fromBlocksHom (Fin 1) q 𝕜 (1, D) :=
-  (rfl)
+      ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = fromBlocksHom (Fin 1) q 𝕜 (1, D) := by
+  rw [unitaryGroupEquivOriginStabilizer, ContinuousMulEquiv.coe_ofBijectiveOfCompact,
+    coe_unitaryGroupHom]
 
 /-- The inverse of the isomorphism `U(q) ≃ K` sends the class of `diag(a, D)` to `a⁻¹ D`. -/
 theorem coe_unitaryGroupEquivOriginStabilizer_symm_mk_fromBlocksHom
@@ -306,7 +303,8 @@ theorem coe_unitaryGroupEquivOriginStabilizer_symm_mk_fromBlocksHom
         ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜),
       UnitaryGroup.apply_zero_zero_inv_smul_mem_unitaryGroup a D⟩ := by
     rw [ContinuousMulEquiv.symm_apply_eq]
-    exact Subtype.ext (mk_fromBlocksHom_one_inv_smul a D).symm
+    exact Subtype.ext ((mk_fromBlocksHom_one_inv_smul a D).symm.trans
+      (coe_unitaryGroupEquivOriginStabilizer _).symm)
   rw [h]
 
 /-- `K` acts on the ball through `U(q)` by its standard representation. -/
