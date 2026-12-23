@@ -113,35 +113,63 @@ theorem dualMatrix_eq_submatrix_one {R : Type*} [Zero R] [One R] :
   rw [dualMatrix_apply, Matrix.submatrix_apply, Equiv.refl_apply, Matrix.one_apply]
   exact if_congr (SimpleClasses.eq_dual_iff j i).symm rfl rfl
 
-variable [PivotalCategory C] [Fintype (SimpleClasses C)] {R : Type*}
+variable [Fintype (SimpleClasses C)] {R : Type*}
+
+omit [DecidableEq (SimpleClasses C)] in
+/-- Left multiplication by the transpose of charge conjugation dualizes the row index. -/
+theorem transpose_dualMatrix_mul [NonAssocSemiring R] {ι : Type*}
+    (A : Matrix (SimpleClasses C) ι R) :
+    (dualMatrix R C).transpose * A = A.submatrix SimpleClasses.dual id := by
+  classical
+  rw [dualMatrix_eq_submatrix_one, Matrix.transpose_submatrix, Matrix.transpose_one,
+    Matrix.one_submatrix_mul, Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
+
+/-- The transpose is a left inverse of charge conjugation since duality is injective. -/
+@[simp] theorem transpose_dualMatrix_mul_dualMatrix [NonAssocSemiring R] :
+    (dualMatrix R C).transpose * dualMatrix R C = 1 := by
+  rw [transpose_dualMatrix_mul, dualMatrix_eq_submatrix_one, Matrix.submatrix_submatrix,
+    Equiv.coe_refl, Function.id_comp, Function.comp_id,
+    Matrix.submatrix_one _ SimpleClasses.dual_injective]
+
+/-- On finitely many simple classes duality is bijective, so the transpose is a right inverse. -/
+@[simp] theorem dualMatrix_mul_transpose_dualMatrix [NonAssocSemiring R] :
+    dualMatrix R C * (dualMatrix R C).transpose = 1 := by
+  have h := Finite.injective_iff_bijective.mp (SimpleClasses.dual_injective (C := C))
+  rw [dualMatrix_eq_submatrix_one, Matrix.transpose_submatrix, Matrix.transpose_one,
+    ← Matrix.submatrix_mul _ _ _ _ _ h, Matrix.one_mul, Matrix.submatrix_one_equiv]
+
+/-- Charge conjugation is invertible even without a pivotal structure. -/
+@[simp] theorem isUnit_dualMatrix [Semiring R] : IsUnit (dualMatrix R C) :=
+  isUnit_iff_exists.mpr
+    ⟨_, dualMatrix_mul_transpose_dualMatrix, transpose_dualMatrix_mul_dualMatrix⟩
+
+/-- The inverse of charge conjugation is its transpose. -/
+@[simp] theorem inv_dualMatrix_eq_transpose [CommRing R] :
+    (dualMatrix R C)⁻¹ = (dualMatrix R C).transpose :=
+  Matrix.inv_eq_left_inv transpose_dualMatrix_mul_dualMatrix
+
+variable [PivotalCategory C]
 
 /-- Multiplying charge conjugation by itself gives the identity. -/
 @[simp] theorem dualMatrix_mul_dualMatrix [NonAssocSemiring R] :
     dualMatrix R C * dualMatrix R C = 1 := by
-  rw [dualMatrix_eq_submatrix_one, Matrix.mul_submatrix_one]
-  ext i j
-  simp only [Matrix.submatrix_apply, Matrix.one_apply, Equiv.refl_apply, id_eq,
-    Function.comp_apply, Equiv.refl_symm, SimpleClasses.dual_dual_of_pivotal]
+  simpa only [dualMatrix_transpose] using transpose_dualMatrix_mul_dualMatrix (R := R) (C := C)
 
 omit [DecidableEq (SimpleClasses C)] in
 /-- Applying charge conjugation twice to the rows of a matrix leaves it unchanged. -/
-@[simp] theorem dualMatrix_mul_dualMatrix_mul [Semiring R] {ι : Type*}
+@[simp] theorem dualMatrix_mul_dualMatrix_mul [NonAssocSemiring R] {ι : Type*}
     (A : Matrix (SimpleClasses C) ι R) : dualMatrix R C * (dualMatrix R C * A) = A := by
-  classical
-  rw [← Matrix.mul_assoc, dualMatrix_mul_dualMatrix, Matrix.one_mul]
+  rw [← dualMatrix_transpose, transpose_dualMatrix_mul, transpose_dualMatrix_mul]
+  ext i j
+  simp only [Matrix.submatrix_apply, SimpleClasses.dual_dual_of_pivotal, id_eq]
 
 /-- Charge conjugation squares to the identity on the simple classes. -/
 @[simp] theorem dualMatrix_sq [Semiring R] : dualMatrix R C ^ 2 = 1 := by
   rw [sq, dualMatrix_mul_dualMatrix]
 
-/-- Charge conjugation is invertible. -/
-@[simp] theorem isUnit_dualMatrix [Semiring R] : IsUnit (dualMatrix R C) := by
-  rw [← isUnit_pow_iff (by decide : 2 ≠ 0), dualMatrix_sq]
-  exact isUnit_one
-
-/-- The inverse of charge conjugation is charge conjugation itself. -/
-@[simp] theorem inv_dualMatrix [CommRing R] : (dualMatrix R C)⁻¹ = dualMatrix R C :=
-  Matrix.inv_eq_left_inv dualMatrix_mul_dualMatrix
+/-- In a pivotal category charge conjugation is its own inverse. -/
+theorem inv_dualMatrix [CommRing R] : (dualMatrix R C)⁻¹ = dualMatrix R C := by
+  rw [inv_dualMatrix_eq_transpose, dualMatrix_transpose]
 
 end ChargeConjugation
 
@@ -217,9 +245,9 @@ theorem _root_.CategoryTheory.Iso.thetaMatrix_eq_of_iso {i : SimpleClasses C} {X
   have h : θ.app i.repr ≫ e.hom = e.hom ≫ θ.app X := θ.naturality e.hom |>.symm
   rw [thetaMatrix_apply_eq, ← e.endAlgEquivOfSimple_conj, h, e.inv_hom_id_assoc]
 
--- Use explicitly: `simp` expands every diagonal entry via `thetaMatrix_apply_eq`.
+-- Simplify the unit entry before `thetaMatrix_apply_eq` expands the diagonal.
 /-- The diagonal entry of the forward twist at the unit class is one. -/
-theorem thetaMatrix_classOf_unit [Simple (𝟙_ C)] :
+@[simp high] theorem thetaMatrix_classOf_unit [Simple (𝟙_ C)] :
     thetaMatrix k C (SimpleClasses.classOf (𝟙_ C)) (SimpleClasses.classOf (𝟙_ C)) = 1 := by
   let := balancedOfBraidedPivotal C
   let e := SimpleClasses.classOfReprIso (𝟙_ C)

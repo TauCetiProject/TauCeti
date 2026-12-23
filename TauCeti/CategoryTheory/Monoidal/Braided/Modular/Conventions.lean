@@ -94,12 +94,9 @@ variable [Fintype (SimpleClasses C)]
 /-- Passing to the Dong–Lin–Ng convention permutes the rows by charge conjugation. -/
 theorem sMatrixDLN_eq_dualMatrix_mul_sMatrix :
     sMatrixDLN k C = dualMatrix k C * sMatrix k C := by
-  classical
-  rw [← dualMatrix_transpose, dualMatrix_eq_submatrix_one, Matrix.transpose_submatrix,
-    Matrix.transpose_one, Matrix.one_submatrix_mul]
+  rw [← dualMatrix_transpose, transpose_dualMatrix_mul]
   ext i j
-  simp only [Matrix.submatrix_apply, Equiv.refl_symm, Equiv.refl_apply, Function.comp_apply,
-    id_eq, sMatrixDLN_eq_sMatrix_dual]
+  rw [Matrix.submatrix_apply, id_eq, sMatrixDLN_eq_sMatrix_dual]
 
 /-- The change of convention preserves nonsingularity. -/
 @[simp] theorem isUnit_sMatrixDLN_iff [DecidableEq (SimpleClasses C)] :
