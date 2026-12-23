@@ -28,10 +28,11 @@ and `μ^c` the Cayley measure of `U(J)`. For the compact-dual measure `μ^c / vo
 size of `J`, the constant is `vol U(r) / vol U(k)`.
 
 Inversion reverses convolutions and preserves `μ_H`, so `M⁻¹ = m⁻¹ ∗ θ_ϱ⁻¹ ∗ μ_H`, where `m` is the
-part of the floors below `ϱ` and `θ_ϱ` is the measure of the top floor. The measure
-`2 ^ (-(2 ϱ + 1)) m⁻¹ ∗ θ_ϱ⁻¹` is below the Gram fiber at the basis vectors `e_a`, `z`, `e*_a`
-(`GroupMeasure/Fiber.lean`). These are the basis vectors that `ι(U(κ))` fixes, and convolving such a
-measure with `μ_H` gives at most `(2 ^ (2 ϱ + 1) vol U(k))⁻¹ μ^c`
+part of the floors below `ϱ` and `θ_ϱ` is the measure of the top floor
+(`TauCeti.PlaceData.inv_groupMeasure_eq`). The measure `2 ^ (-(2 ϱ + 1)) m⁻¹ ∗ θ_ϱ⁻¹` is below the
+Gram fiber at the basis vectors `e_a`, `z`, `e*_a` (`GroupMeasure/Fiber.lean`,
+`TauCeti.besselFrameDualIndex`). These are the basis vectors that `ι(U(κ))` fixes, and convolving
+such a measure with `μ_H` gives at most `(2 ^ (2 ϱ + 1) vol U(k))⁻¹ μ^c`
 (`TauCeti.mconv_splitInclusion_le`).
 
 ## Main results
@@ -53,49 +54,9 @@ open scoped ENNReal MeasureTheory
 
 namespace TauCeti.PlaceData
 
-variable {ϱ : ℕ} {κ : Type*}
-
-/-! ### The basis vectors that `U(κ)` fixes -/
-
-/-- The indices of the basis vectors `e_0, …, e_{ϱ-1}, z, e*_0, …, e*_{ϱ-1}`, in this order. -/
-private def frameDualIndex : Fin (ϱ + 1 + ϱ) → BesselIndex ϱ κ :=
-  Sum.elim besselFrame (fun a ↦ .inr (.inr a)) ∘ finSumFinEquiv.symm
-
-private theorem frameDualIndex_injective :
-    Function.Injective (frameDualIndex (ϱ := ϱ) (κ := κ)) := by
-  refine Function.Injective.comp ?_ finSumFinEquiv.symm.injective
-  simp [Function.Injective, Fin.forall_fin_succ']
-
-private theorem range_frameDualIndex : Set.range (frameDualIndex (ϱ := ϱ) (κ := κ)) =
-    insert (BesselIndex.z ϱ κ) {i | splitFloor i < ϱ} := by
-  rw [frameDualIndex, finSumFinEquiv.symm.surjective.range_comp]
-  ext (a | (i | ⟨⟩) | a) <;> simp [Fin.exists_fin_succ']
-
-/-- The columns of the identity matrix at these indices are the Bessel frame followed by the dual
-vectors. -/
-private theorem submatrix_frameDualIndex [DecidableEq κ] :
-    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ).submatrix id frameDualIndex =
-      (fromCols besselFrameMatrix (besselDualCols 0 0)).submatrix id finSumFinEquiv.symm := by
-  ext i j
-  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
-  rcases j with j | j <;> rcases i with a | (i | ⟨⟩) | a <;>
-    simp [frameDualIndex, besselDualCols_def, Matrix.one_apply]
-
-/-! ### The bound -/
-
-variable [Fintype κ] [DecidableEq κ] {hT : (middleGram (κ := κ) (1 : ℂ)).IsHermitian}
-  {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ} (F : PlaceData HermitianPlace.complex ϱ hT ι m)
-
-/-- The measure of the group under inversion: the floors below `ϱ`, the top floor, and `μ_H`. The
-Heisenberg measures of the two upper floors are the unit mass at `1`. -/
-private theorem inv_groupMeasure_eq : F.groupMeasure.inv =
-    ((F.partialGroupMeasure 0 ϱ).inv ∗ₘ (F.floorMeasure ϱ).inv) ∗ₘ F.measureH.inv := by
-  have h_dirac : (Measure.dirac
-      (1 : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))).inv = .dirac 1 := by
-    rw [Measure.inv, Measure.map_dirac' measurable_inv, inv_one]
-  rw [groupMeasure_eq_partialGroupMeasure, F.inv_partialGroupMeasure_succ 0 (ϱ + 1),
-    F.inv_partialGroupMeasure_succ 0 ϱ]
-  simp [h_dirac]
+variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {hT : (middleGram (κ := κ) (1 : ℂ)).IsHermitian} {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ}
+  (F : PlaceData HermitianPlace.complex ϱ hT ι m)
 
 /-- **The inverted measure of the group is at most a multiple of Haar measure.** Let `J` be the
 split form of `diag(1_κ, -1)`, and let `F` be a place datum for `J` at `ℂ` whose measure `μ_H` is
@@ -114,8 +75,8 @@ theorem inv_groupMeasure_le [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace 
       (continuous_splitInclusion ϱ 1).measurable.aemeasurable
     rw [hF, Measure.inv_eq_self]
   have h_fiber := F.isLeFiberMeasure_gram_inv_partialGroupMeasure_mconv_inv_floorMeasure
-    frameDualIndex_injective range_frameDualIndex
-  rw [submatrix_frameDualIndex] at h_fiber
+    besselFrameDualIndex_injective range_besselFrameDualIndex
+  rw [submatrix_besselFrameDualIndex] at h_fiber
   have h2 : (2 : ℝ≥0∞) ^ (2 * ϱ + 1) ≠ 0 := by simp
   have h2' : (2 : ℝ≥0∞) ^ (2 * ϱ + 1) ≠ ∞ := by simp
   have h_cancel : (2 : ℝ≥0∞) ^ (2 * ϱ + 1) * 2⁻¹ ^ (2 * ϱ + 1) = 1 := by
