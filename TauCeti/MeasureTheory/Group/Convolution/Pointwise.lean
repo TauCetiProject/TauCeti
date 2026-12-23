@@ -5,21 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Function.Lp.GroupConvolution
 public import TauCeti.MeasureTheory.Group.CompletionRegular
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
-import Mathlib.MeasureTheory.Group.LIntegral
-import Mathlib.Topology.Metrizable.Real
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Convolution.OpenSubgroup
 import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.MeasureTheory.Group.OpenSubgroup
 import TauCeti.MeasureTheory.Group.Prod
-import TauCeti.MeasureTheory.Group.SigmaCompactSupport
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Pointwise representation and Fubini theory for group convolution

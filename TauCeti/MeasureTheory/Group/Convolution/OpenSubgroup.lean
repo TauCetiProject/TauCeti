@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.GroupConvolution
 public import TauCeti.MeasureTheory.Group.Convolution.UCB
 public import TauCeti.MeasureTheory.Group.OpenSubgroup.Translation
 

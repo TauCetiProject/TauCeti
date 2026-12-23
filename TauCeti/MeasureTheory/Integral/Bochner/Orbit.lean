@@ -8,9 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import TauCeti.Topology.Instances.RealVectorSpace
-import Mathlib.Tactic.Ring
 
 /-!
 # Integration of operator fields with integrable orbits

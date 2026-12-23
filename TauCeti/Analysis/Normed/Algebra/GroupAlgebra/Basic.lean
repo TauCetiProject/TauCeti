@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.StarAlgHom
 public import TauCeti.MeasureTheory.Group.Convolution.Pointwise
 public import TauCeti.MeasureTheory.Group.Convolution.Star
 
