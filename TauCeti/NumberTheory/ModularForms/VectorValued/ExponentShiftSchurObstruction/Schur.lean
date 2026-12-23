@@ -20,11 +20,25 @@ Given the coefficient dictionary of
 identifies the shifted principal map with its coefficient block and computes its kernel,
 cokernel, index (`LinearMap.index`), range and inverse.
 
-The Schur block `(x, z) ↦ (x, A x + B z)` is the shear `LinearEquiv.skewProd` composed with
+The full coefficient block `(x, z) ↦ (x, A x + B z)` is the shear `LinearEquiv.skewProd` composed with
 `LinearMap.id.prodMap B`, so its kernel, cokernel and bijectivity are read off from the product-map
 API (`LinearMap.kerProdMapEquivOfInjective`, `LinearMap.cokerProdMapEquivOfSurjective`,
-`Prod.map_injective`, `Prod.map_surjective`); the shifted principal map is the Schur block
+`Prod.map_injective`, `Prod.map_surjective`); the shifted principal map is the full block
 composed with linear equivalences on both sides, and its results are transported from the block.
+
+## References
+
+* T. Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1 (16 October 2013), §3.2, equation (23) (p. 10), Theorem 3.2
+  (p. 11), and Proposition 3.1 (p. 13).
+
+Theorem 3.2(a) gives index = −Tr λ + c for the actual modular-form carrier. Relative to
+an assumed bijective exponent Λ, this becomes −∑ mᵢ for the shift λ = Λ + m.
+Proposition 3.1 gives the finite coefficient-matrix criterion and identifies its kernel and
+transpose nullspace with the shifted kernel and cokernel. This file generalizes its coefficient
+reduction to an abstract supplied dictionary, using native linear-algebra providers. It proves
+the cokernel quotient description, but neither instantiates the dictionary on the actual
+modular-form carrier nor constructs the transpose-nullspace duality.
 
 -/
 

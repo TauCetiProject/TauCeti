@@ -31,6 +31,18 @@ principal map is an input: no existence result for arbitrary representations is 
 gauges and an eventual Laurent expansion to the dictionary. The Schur results use only
 `CoefficientModel`, which supplies no convergence assumption.
 
+## References
+
+* T. Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1 (16 October 2013), §3.2, equation (23) (p. 10), Theorem 3.2
+  (p. 11), and Proposition 3.1 (p. 13).
+
+Equation (23) includes degree zero in the exponent-dependent principal part. Theorem 3.2(b)
+provides a bijective exponent for an admissible multiplier with diagonal translation matrix;
+this file takes the corresponding coefficient dictionary as supplied data, without constructing
+that multiplier or proving the theorem. The removed and added regions are those of
+Proposition 3.1, with its nonnegative pole-order label negated to give the integer exponent.
+
 -/
 
 public section
