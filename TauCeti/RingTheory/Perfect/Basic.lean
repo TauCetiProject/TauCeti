@@ -44,7 +44,7 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 * `Subring.coe_iterateFrobeniusEquiv_symm`: coercion from a perfect subring commutes with
   inverse iterated Frobenius.
 * `TauCeti.iterateFrobeniusEquiv_symm_dvd_of_le`: deeper roots of `x` divide shallower ones.
-* `TauCeti.isReduced_of_perfectRing`: a perfect ring of prime characteristic is reduced.
+* `TauCeti.isReduced_of_perfectRing`: a ring which is perfect for a prime exponent is reduced.
 * `TauCeti.mul_eq_zero_of_mul_pow_eq_zero_of_perfectRing`: `a * b ^ p = 0` implies `a * b = 0`.
 * `TauCeti.mul_iterateFrobeniusEquiv_symm_succ_eq_zero`: an element killing the `p ^ n`-th root
   of `x` also kills its `p ^ (n + 1)`-th root.
@@ -184,13 +184,13 @@ theorem iterateFrobeniusEquiv_symm_dvd_of_le (x : R) {m n : ℕ} (h : m ≤ n) :
   dvd_of_compatible_roots (r := fun n ↦ (iterateFrobeniusEquiv R p n).symm x)
     (iterateFrobeniusEquiv_symm_succ_pow x) h
 
-variable (R p) in
-/-- A perfect ring of prime characteristic `p` is reduced. -/
-theorem isReduced_of_perfectRing [hp : Fact p.Prime] : IsReduced R :=
-  -- If `x ^ n = 0`, then the `p ^ n`-th power of `x` vanishes, and Frobenius is injective.
-  ⟨fun x ⟨n, hn⟩ ↦ (iterateFrobeniusEquiv R p n).injective <| by
-    rw [map_zero, iterateFrobeniusEquiv_def,
-      pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le hn]⟩
+/-- If `x ↦ x ^ p` is bijective on `R` for a prime `p`, then `R` is reduced. In particular, a
+perfect ring in which `p = 0` is reduced. -/
+theorem isReduced_of_perfectRing (R : Type*) [MonoidWithZero R] (p : ℕ) [hp : Fact p.Prime]
+    [PerfectRing R p] : IsReduced R :=
+  (isReduced_iff_pow_one_lt p hp.out.one_lt).mpr fun _ hx ↦
+    (PerfectRing.bijective_frobenius (p := p)).injective
+      (hx.trans (zero_pow hp.out.ne_zero).symm)
 
 omit [ExpChar R p] in
 /-- In a perfect ring for the exponent `p`, if `a` kills `b ^ p` then `a` kills

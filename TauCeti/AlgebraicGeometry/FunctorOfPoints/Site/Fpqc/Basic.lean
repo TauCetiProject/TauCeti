@@ -113,28 +113,18 @@ theorem ofArrows_mem_fpqcPrecoverage_iff {ι : Type*} {S : (CommAlgCat.{u} R)ᵒ
   · rintro ⟨hflat, s, hs⟩
     refine ⟨fun _ _ hg ↦ by obtain ⟨i⟩ := hg; exact hflat i, s.card,
       fun k ↦ (X (s.equivFin.symm k)).unop, fun k ↦ (f (s.equivFin.symm k)).unop, fun k ↦ ⟨_⟩, ?_⟩
-    refine (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨fun k ↦ hflat _, fun p ↦ ?_⟩
-    obtain ⟨i, hi, q, hq⟩ := hs p
-    have key (j : s) (hj : (j : ι) = i) :
-        ∃ q : PrimeSpectrum (X j).unop, q.comap (f j).unop.hom.toRingHom = p := by
-      subst hj
-      exact ⟨q, hq⟩
-    obtain ⟨k, hk⟩ := s.equivFin.symm.surjective ⟨i, hi⟩
-    exact ⟨k, key _ (congrArg Subtype.val hk)⟩
+    exact (TauCeti.faithfullyFlat_pi_comp_iff_of_surjective s.equivFin.symm.surjective
+      fun i : s ↦ (f i).unop.hom.toRingHom).mpr
+        ((TauCeti.faithfullyFlat_pi_finset_iff _ s).mpr ⟨fun i _ ↦ hflat i, hs⟩)
 
 /-- A finite family covers iff its product map is faithfully flat. -/
 theorem ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat {ι : Type*} [_root_.Finite ι]
     {S : (CommAlgCat.{u} R)ᵒᵖ} {X : ι → (CommAlgCat.{u} R)ᵒᵖ} (f : ∀ i, X i ⟶ S) :
     Presieve.ofArrows X f ∈ fpqcPrecoverage R S ↔
       (RingHom.pi fun i ↦ (f i).unop.hom.toRingHom).FaithfullyFlat := by
-  classical
-  cases nonempty_fintype ι
-  rw [ofArrows_mem_fpqcPrecoverage_iff, TauCeti.faithfullyFlat_pi_iff]
-  refine and_congr_right fun _ ↦ ⟨fun ⟨s, hs⟩ p ↦ ?_, fun h ↦ ⟨Finset.univ, fun p ↦ ?_⟩⟩
-  · obtain ⟨i, -, hi⟩ := hs p
-    exact ⟨i, hi⟩
-  · obtain ⟨i, hi⟩ := h p
-    exact ⟨i, Finset.mem_univ i, hi⟩
+  rw [ofArrows_mem_fpqcPrecoverage_iff, TauCeti.faithfullyFlat_pi_iff_exists_finset]
+  exact and_congr_right fun h ↦ exists_congr fun s ↦ ((TauCeti.faithfullyFlat_pi_finset_iff
+    (fun i ↦ (f i).unop.hom.toRingHom) s).trans (and_iff_right fun i _ ↦ h i)).symm
 
 /-- A single map covers iff it is faithfully flat. -/
 @[simp]
@@ -170,9 +160,7 @@ instance : (fpqcPrecoverage R).IsStableUnderBaseChange where
     refine (ofArrows_mem_fpqcPrecoverage_iff p₁).mpr
       ⟨fun i ↦ CommRingCat.flat.of_isPushout (hpo i).flip (hflat i), s, ?_⟩
     have hs' : (RingHom.pi fun i : s ↦ (f i).unop.hom.toRingHom).FaithfullyFlat :=
-      (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨fun i ↦ hflat i, fun p ↦ by
-        obtain ⟨i, hi, hq⟩ := hs p
-        exact ⟨⟨i, hi⟩, hq⟩⟩
+      (TauCeti.faithfullyFlat_pi_finset_iff _ s).mpr ⟨fun i _ ↦ hflat i, hs⟩
     intro p
     obtain ⟨i, q, hq⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp
       (hs'.pi_of_isPushout fun i : s ↦ hpo i)).2 p

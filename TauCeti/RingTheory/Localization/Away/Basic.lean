@@ -76,6 +76,7 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   has inverse `b ↦ a/t` whenever `f a = f t * b`.
 * `IsLocalization.Away.injective_iff_isRegular`: the localization map away from `x` is injective
   if and only if `x` is regular.
+* `IsLocalization.Away.faithfulSMul_iff_isRegular`: the same criterion for `FaithfulSMul`.
 * `IsLocalization.Away.eq_mul_invSelf_pow_iff`: clearing `(1/x)ⁿ`, `f = g · (1/x)ⁿ` exactly when
   `f · xⁿ = g`.
 * `IsLocalization.Away.exists_mk'_pow_eq`: every element of a localization away from `x` is a
@@ -127,7 +128,8 @@ source never states.
 directly from Mathlib's `mk'` API.
 
 `IsLocalization.Away.injective_iff_isRegular` is **also a later addition with no AINTLIB analogue**,
-proved here directly from Mathlib's `IsLocalization.injective_iff_isRegular`.
+proved here directly from Mathlib's `IsLocalization.injective_iff_isRegular`, and so is its
+restatement `IsLocalization.Away.faithfulSMul_iff_isRegular`.
 
 `IsLocalization.Away.eq_mul_invSelf_pow_iff` is **also a later addition with no AINTLIB analogue**,
 proved here directly from Mathlib's `IsLocalization.Away.mul_invSelf`.
@@ -563,6 +565,12 @@ theorem injective_iff_isRegular {A S : Type*} [CommSemiring A] [CommSemiring S] 
     Function.Injective (algebraMap A S) ↔ IsRegular x := by
   rw [IsLocalization.injective_iff_isRegular (Submonoid.powers x)]
   exact ⟨fun h ↦ h ⟨x, Submonoid.mem_powers x⟩, fun hx ⟨_, k, hk⟩ ↦ hk ▸ hx.pow k⟩
+
+/-- A commutative semiring `A` acts faithfully on its localization `S` away from `x`, that is,
+embeds in it, if and only if `x` is regular. -/
+theorem faithfulSMul_iff_isRegular {A : Type*} [CommSemiring A] (x : A) (S : Type*)
+    [CommSemiring S] [Algebra A S] [IsLocalization.Away x S] : FaithfulSMul A S ↔ IsRegular x :=
+  (faithfulSMul_iff_algebraMap_injective A S).trans (injective_iff_isRegular x)
 
 /-- **Clearing `(1/x)ⁿ`.** In a localization away from `x`, `f = g · (1/x)ⁿ` exactly when
 `f · xⁿ = g`. -/

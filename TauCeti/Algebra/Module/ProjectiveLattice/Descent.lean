@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 import TauCeti.RingTheory.Flat.SubmoduleDescent
-import TauCeti.RingTheory.Localization.Away.Units
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Descent of lattices in `A[1/n]^ι`
@@ -21,8 +21,9 @@ over `A`.
 
 Base change of lattices is injective as soon as `A ⧸ (n) → B ⧸ (n)` is injective. For existence,
 assume that `A` is `(n)`-adically complete and that `B ⧸ n B` is faithfully flat over `A ⧸ (n)`; it
-is not assumed that `B` is flat over `A`. Let `i₁, i₂ : B → C` be maps of `A`-algebras such that
-`b ⊗ b' ↦ i₁ b * i₂ b'` is an isomorphism `B ⊗[A] B → C` modulo `n`. Then a lattice over `B` whose
+is not assumed that `B` is flat over `A`. Let `i₁, i₂ : B → C` be maps of `A`-algebras such that `n`
+is also a nonzerodivisor on `C` and `b ⊗ b' ↦ i₁ b * i₂ b'` is an isomorphism `B ⊗[A] B → C` modulo
+`n`. Then a lattice over `B` whose
 base changes along `i₁` and `i₂` agree is the base change of a unique lattice over `A`. The proof
 multiplies the lattice into `B^ι` by a power of `n`, where it contains a power of `n`, and applies
 descent of submodules along algebras flat modulo `n`.
@@ -146,9 +147,9 @@ private theorem pow_smul_divPow (v : ι → A) :
     (n : A) ^ m • divPow n ι A m v =
       (Algebra.linearMap A (Localization.Away (n : A))).compLeft ι v := by
   ext i
-  rw [Pi.smul_apply, divPow_apply, Algebra.smul_def, map_pow, ← mul_assoc, ← mul_pow,
-    IsLocalization.Away.mul_invSelf, one_pow, one_mul]
-  rfl
+  rw [Pi.smul_apply, Algebra.smul_def, map_pow, mul_comm, LinearMap.compLeft_apply,
+    Function.comp_apply, Algebra.linearMap_apply]
+  exact IsLocalization.Away.eq_mul_invSelf_pow_iff.mp ((divPow_apply v i).trans (mul_comm _ _))
 
 private theorem divPow_injective [FaithfulSMul A (Localization.Away (n : A))] :
     Function.Injective (divPow n ι A m) := fun v w h ↦ funext fun i ↦
@@ -203,8 +204,9 @@ private theorem exists_numerators [FaithfulSMul B (Localization.Away (n : B))]
   · refine Submodule.map_comap_eq_self fun v hv ↦ ?_
     choose w hw using mem_standard.mp (h₂ v hv)
     refine ⟨w, funext fun i ↦ ?_⟩
-    rw [divPow_apply, hw, Pi.smul_apply, Algebra.smul_def, map_pow, ← mul_assoc, ← mul_pow,
-      mul_comm (IsLocalization.Away.invSelf _), IsLocalization.Away.mul_invSelf, one_pow, one_mul]
+    rw [divPow_apply, hw, mul_comm]
+    exact (IsLocalization.Away.eq_mul_invSelf_pow_iff.mpr <| by
+      rw [Pi.smul_apply, Algebra.smul_def, map_pow, mul_comm]).symm
 
 variable [FaithfulSMul C (Localization.Away (n : C))]
 
@@ -220,8 +222,9 @@ private theorem toSubmodule_awayNatCastBaseChange_eq_map
 
 /-- **Descent of lattices.** Let `A` be `(n)`-adically complete and `B` an `A`-algebra with
 `B ⧸ n B` faithfully flat over `A ⧸ (n)`, and let `i₁, i₂ : B → C` be `A`-algebra maps for which
-`b ⊗ b' ↦ i₁ b * i₂ b'` is bijective modulo `n`. If the base changes of a lattice `Λ` over `B` along
-`i₁` and `i₂` agree, then `Λ` is the base change of a unique lattice over `A`. -/
+`b ⊗ b' ↦ i₁ b * i₂ b'` is bijective modulo `n`. Suppose that `n` is a nonzerodivisor on `B` and on
+`C`, that is, that `B` embeds in `B[1/n]` and `C` in `C[1/n]`. If the base changes of a lattice `Λ`
+over `B` along `i₁` and `i₂` agree, then `Λ` is the base change of a unique lattice over `A`. -/
 theorem existsUnique_awayNatCastBaseChange_eq [Algebra A B] [Algebra A C]
     [IsAdicComplete (Ideal.span {(n : A)}) A]
     [Module.FaithfullyFlat (A ⧸ Ideal.span {(n : A)})
@@ -235,7 +238,7 @@ theorem existsUnique_awayNatCastBaseChange_eq [Algebra A B] [Algebra A C]
       Λ₀.awayNatCastBaseChange (algebraMap A B) = Λ := by
   refine existsUnique_of_exists_of_unique ?_ fun Λ₁ Λ₂ h₁ h₂ ↦
     awayNatCastBaseChange_injective (algebraMap A B) (fun a ha ↦
-      Module.FaithfullyFlat.dvd_of_algebraMap_dvd_algebraMap (B := B) (by simpa using ha))
+      dvd_of_algebraMap_dvd_algebraMap_of_faithfullyFlat_quotient (B := B) (by simpa using ha))
       (h₁.trans h₂.symm)
   obtain ⟨m, k, N, hN, hΛ⟩ := exists_numerators Λ
   have hN' (v : ι → B) : (n : A) ^ k • v ∈ N := by
@@ -244,7 +247,7 @@ theorem existsUnique_awayNatCastBaseChange_eq [Algebra A B] [Algebra A C]
     isSMulRegular_natCast (n := n) (by simpa [Algebra.smul_def] using hxy)
   have hC : IsSMulRegular C (n : A) := fun x y hxy ↦
     isSMulRegular_natCast (n := n) (by simpa [Algebra.smul_def] using hxy)
-  have hAB := Module.FaithfullyFlat.algebraMap_injective_of_isHausdorff hB
+  have hAB := algebraMap_injective_of_faithfullyFlat_quotient_of_isHausdorff hB
   have : FaithfulSMul A (Localization.Away (n : A)) := by
     refine (IsLocalization.Away.faithfulSMul_iff_isRegular (n : A) _).mpr
       ((Commute.isRegular_iff (Commute.all _)).mpr fun x y hxy ↦ hAB <| hB <| ?_)

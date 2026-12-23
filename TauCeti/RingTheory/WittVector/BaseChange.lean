@@ -340,6 +340,13 @@ variable (p : ℕ) [Fact p.Prime] {R A B : Type*} [CommRing R] [CommRing A] [Com
   (hfrobA : Function.Surjective (_root_.frobenius A p))
   (hfrobB : Function.Surjective (_root_.frobenius B p))
 
+omit [CharP A p] in
+include hA in
+/-- The zeroth coordinate of `W(A)` is semilinear along the zeroth coordinate of `W(R)`. -/
+private theorem coeff_zero_smul_eq_mul (r : WittVector p R) (x : WittVector p A) :
+    (r • x).coeff 0 = algebraMap R A (r.coeff 0) * x.coeff 0 := by
+  rw [Algebra.smul_def, mul_coeff_zero, hA, map_coeff]
+
 include hA hfrobA in
 /-- **Witt vectors of a faithfully flat algebra are faithfully flat modulo `p`.** Let `R → A` be
 faithfully flat, where `R` and `A` have characteristic `p` and surjective Frobenius. Then
@@ -356,22 +363,25 @@ theorem faithfullyFlat_quotient_span_natCast [CharP R p]
     ext x
     rw [RingHom.mem_ker, constantCoeff_apply, coeff_zero_eq_zero_iff_p_dvd p hfrobR,
       Ideal.mem_span_singleton]
-  let e : W ⧸ I →+* R := Ideal.Quotient.lift I constantCoeff fun x hx ↦ by
-    rwa [← RingHom.mem_ker, hI]
-  have he : Function.Bijective e :=
-    ⟨RingHom.lift_injective_of_ker_le_ideal _ _ hI.le,
-      Ideal.Quotient.lift_surjective_of_surjective _ _ (constantCoeff_surjective p)⟩
-  let := ((algebraMap R A).comp e).toAlgebra
-  let := (((algebraMap R A).comp e).comp (algebraMap W (W ⧸ I))).toAlgebra
-  have : IsScalarTower W (W ⧸ I) A := .of_algebraMap_eq' rfl
-  let := e.toAlgebra
-  have : IsScalarTower (W ⧸ I) R A := .of_algebraMap_eq' rfl
+  let e : W ⧸ I ≃+* R := (Ideal.quotEquivOfEq hI.symm).trans
+    (RingHom.quotientKerEquivOfSurjective (constantCoeff_surjective p))
+  have he (x : W) : e (Ideal.Quotient.mk I x) = constantCoeff x := by
+    simp only [e, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+      RingHom.quotientKerEquivOfSurjective_apply_mk]
+  let := e.toRingHom.toAlgebra
+  let := ((algebraMap R A).comp e.toRingHom).toAlgebra
+  let := ((algebraMap R A).comp (constantCoeff : W →+* R)).toAlgebra
+  have : IsScalarTower W (W ⧸ I) A := .of_algebraMap_eq fun x ↦ by
+    simp only [RingHom.algebraMap_toAlgebra, Ideal.Quotient.algebraMap_eq, RingHom.comp_apply,
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, he]
+  have : IsScalarTower (W ⧸ I) R A := .of_algebraMap_eq fun x ↦ by
+    simp [RingHom.algebraMap_toAlgebra]
   have : Module.FaithfullyFlat (W ⧸ I) R :=
-    RingHom.faithfullyFlat_algebraMap_iff.mp (.of_bijective he)
+    RingHom.faithfullyFlat_algebraMap_iff.mp (.of_bijective e.bijective)
   have : Module.FaithfullyFlat (W ⧸ I) A := .trans (W ⧸ I) R A
   let l : WittVector p A →ₗ[W] A := constantCoeffLinearMap p fun r x ↦ by
-    rw [Algebra.smul_def, Algebra.smul_def, mul_coeff_zero, hA, map_coeff]
-    rfl
+    rw [coeff_zero_smul_eq_mul p hA, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+      RingHom.comp_apply, constantCoeff_apply]
   have hl : LinearMap.ker l = I • ⊤ := by
     ext x
     rw [LinearMap.mem_ker, constantCoeffLinearMap_apply, coeff_zero_eq_zero_iff_p_dvd p hfrobA,
@@ -415,11 +425,11 @@ theorem bijective_quotSMulTop_map_productMap :
   have : IsScalarTower (WittVector p R) R A := .of_algebraMap_eq' rfl
   have : IsScalarTower (WittVector p R) R B := .of_algebraMap_eq' rfl
   have hcA (r : WittVector p R) (x : WittVector p A) : (r • x).coeff 0 = r • x.coeff 0 := by
-    rw [Algebra.smul_def, Algebra.smul_def, mul_coeff_zero, hA, map_coeff]
-    rfl
+    rw [coeff_zero_smul_eq_mul p hA, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+      RingHom.comp_apply, constantCoeff_apply]
   have hcB (r : WittVector p R) (x : WittVector p B) : (r • x).coeff 0 = r • x.coeff 0 := by
-    rw [Algebra.smul_def, Algebra.smul_def, mul_coeff_zero, hB, map_coeff]
-    rfl
+    rw [coeff_zero_smul_eq_mul p hB, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+      RingHom.comp_apply, constantCoeff_apply]
   have : CompatibleSMul (WittVector p R) R A B :=
     .of_algebraMap_surjective A B (constantCoeff_surjective p)
   let e : A ⊗[WittVector p R] B ≃ₗ[WittVector p R] A ⊗[R] B :=

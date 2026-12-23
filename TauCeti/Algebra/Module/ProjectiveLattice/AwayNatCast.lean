@@ -143,6 +143,21 @@ theorem toSubmodule_awayNatCastBaseChange_le_iff
   rw [toSubmodule_awayNatCastBaseChange, Submodule.span_le, Set.image_subset_iff]
   simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
 
+/-- Along a surjective ring map `f`, the base change of a lattice is its coordinatewise image. -/
+theorem mem_awayNatCastBaseChange_iff_of_surjective (hf : Function.Surjective f)
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {w : ι → Localization.Away (n : B')} : w ∈ Λ.awayNatCastBaseChange f ↔
+      ∃ v ∈ Λ, (Localization.awayNatCastMap n f).compLeft ι v = w := by
+  have : RingHomSurjective f := ⟨hf⟩
+  let c := (Localization.awayNatCastSemilinearMap n f).compLeftSemilinear ι
+  have hc (v) : c v = (Localization.awayNatCastMap n f).compLeft ι v :=
+    congrFun (Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap n f ι) v
+  refine ⟨fun hw ↦ ?_, fun ⟨v, hv, h⟩ ↦ h ▸ compLeft_mem_awayNatCastBaseChange f hv⟩
+  -- As `f` is surjective, the image of `Λ` is a submodule over `B'`.
+  obtain ⟨v, hv, h⟩ := (toSubmodule_awayNatCastBaseChange_le_iff f (M := Λ.toSubmodule.map c)).mpr
+    (fun v hv ↦ ⟨v, hv, hc v⟩) hw
+  exact ⟨v, hv, (hc v).symm.trans h⟩
+
 /-- Base change along the identity is the identity. -/
 @[simp]
 theorem awayNatCastBaseChange_id [FaithfulSMul B (Localization.Away (n : B))]

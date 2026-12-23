@@ -39,18 +39,19 @@ The gain over flat descent is that this applies to maps `A → B` which are only
 element `r`, such as `W(R) → W(S)` for a flat map `R → S` of perfect rings and `r = p`. If `r` is a
 nonzerodivisor on `B` and `B ⧸ r B` is flat over `A ⧸ r A`, then tensoring with `B` preserves
 injections whose cokernel is killed by a power of `r`. So a submodule `N` of `Bⁿ` containing
-`r ^ m Bⁿ` descends to `Aⁿ` as soon as its two pullbacks agree over a ring `C` which is
-`B ⊗[A] B` modulo `r`. If `A` is moreover `(r)`-adically complete and `B ⧸ r B` is faithfully flat
-over `A ⧸ r A`, finite projectivity descends as well.
+`r ^ m Bⁿ` descends to `Aⁿ` as soon as its first pullback is contained in the second over a ring `C`
+on which `r` is a nonzerodivisor and which is `B ⊗[A] B` modulo `r`. If `A` is moreover
+`(r)`-adically complete and `B ⧸ r B` is faithfully flat over `A ⧸ r A`, finite projectivity
+descends as well.
 
 ## Main results
 
 * `IsBaseChange.span_image_comap_eq_of_injective`: the descent criterion for submodules.
 * `IsBaseChange.span_image_comap_eq_of_flat`: the criterion along a flat algebra.
-* `Module.FaithfullyFlat.dvd_of_algebraMap_dvd_algebraMap`,
-  `Module.FaithfullyFlat.algebraMap_injective_of_isHausdorff`: along algebras `A → B` which are
-  faithfully flat modulo `r`, divisibility by `r` descends, and `A → B` is injective if `A` is
-  separated and `B` has no `r`-torsion.
+* `TauCeti.dvd_of_algebraMap_dvd_algebraMap_of_faithfullyFlat_quotient`,
+  `TauCeti.algebraMap_injective_of_faithfullyFlat_quotient_of_isHausdorff`: along algebras
+  `A → B` which are faithfully flat modulo `r`, divisibility by `r` descends, and `A → B` is
+  injective if `A` is separated and `B` has no `r`-torsion.
 * `Module.finite_and_projective_of_tensorProduct_of_isAdicComplete`: finite projectivity descends
   along algebras which are faithfully flat modulo `r`, for separated modules without `r`-torsion.
 * `LinearMap.lTensor_injective_of_pow_smul_mem_range`: tensoring with an algebra which is flat
@@ -135,7 +136,7 @@ variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {r : A}
 
 /-- If `B ⧸ r B` is faithfully flat over `A ⧸ (r)`, then `A ⧸ (r) → B ⧸ r B` is injective: an
 element of `A` is divisible by `r` as soon as its image in `B` is. -/
-theorem Module.FaithfullyFlat.dvd_of_algebraMap_dvd_algebraMap
+theorem TauCeti.dvd_of_algebraMap_dvd_algebraMap_of_faithfullyFlat_quotient
     [Module.FaithfullyFlat (A ⧸ Ideal.span {r}) (B ⧸ Ideal.span {r} • (⊤ : Submodule A B))]
     {a : A} (h : algebraMap A B r ∣ algebraMap A B a) : r ∣ a := by
   let k := A ⧸ Ideal.span {r}
@@ -157,7 +158,8 @@ theorem Module.FaithfullyFlat.dvd_of_algebraMap_dvd_algebraMap
 
 /-- If `A` is `(r)`-adically separated, `r` is a nonzerodivisor on `B`, and `B ⧸ r B` is faithfully
 flat over `A ⧸ (r)`, then `A → B` is injective. -/
-theorem Module.FaithfullyFlat.algebraMap_injective_of_isHausdorff [IsHausdorff (Ideal.span {r}) A]
+theorem TauCeti.algebraMap_injective_of_faithfullyFlat_quotient_of_isHausdorff
+    [IsHausdorff (Ideal.span {r}) A]
     [Module.FaithfullyFlat (A ⧸ Ideal.span {r}) (B ⧸ Ideal.span {r} • (⊤ : Submodule A B))]
     (hB : IsSMulRegular B r) : Function.Injective (algebraMap A B) := by
   -- An element of the kernel is `r` times an element of the kernel.
@@ -165,7 +167,8 @@ theorem Module.FaithfullyFlat.algebraMap_injective_of_isHausdorff [IsHausdorff (
     induction k generalizing a with
     | zero => simp
     | succ k ih =>
-      obtain ⟨b, rfl⟩ := dvd_of_algebraMap_dvd_algebraMap (B := B) (r := r) (ha ▸ dvd_zero _)
+      obtain ⟨b, rfl⟩ := dvd_of_algebraMap_dvd_algebraMap_of_faithfullyFlat_quotient (B := B)
+        (r := r) (ha ▸ dvd_zero _)
       rw [pow_succ']
       refine mul_dvd_mul_left r (ih b (hB ?_))
       simpa [Algebra.smul_def] using ha
@@ -223,9 +226,9 @@ theorem LinearMap.lTensor_injective_of_pow_smul_mem_range (hB : IsSMulRegular B 
       rintro _ ⟨y, -, rfl⟩
       exact hm y
   -- Factor `f` as the isomorphism onto its range followed by the inclusion of the range.
-  rw [LinearMap.lTensor_inj_iff_rTensor_inj,
-    show f = (LinearMap.range f).subtype ∘ₗ (LinearEquiv.ofInjective f hf).toLinearMap from rfl,
-    LinearMap.rTensor_comp]
+  have hfac : f = (LinearMap.range f).subtype ∘ₗ (LinearEquiv.ofInjective f hf).toLinearMap :=
+    LinearMap.ext fun x ↦ (LinearEquiv.ofInjective_apply (h := hf) f x).symm
+  rw [LinearMap.lTensor_inj_iff_rTensor_inj, hfac, LinearMap.rTensor_comp]
   exact h.comp ((LinearEquiv.ofInjective f hf).rTensor B).injective
 
 variable {C : Type*} [CommRing C] [Algebra A C] {κ : Type*}
@@ -393,7 +396,7 @@ theorem finite_and_projective_comap_compLeft [IsAdicComplete (Ideal.span {r}) A]
   have : Module.Projective B (B ⊗[A] P) := .of_equiv e.symm
   have : IsHausdorff (Ideal.span {r}) (κ → A) := .of_free _ _
   have hA : IsSMulRegular A r := fun x y hxy ↦
-    Module.FaithfullyFlat.algebraMap_injective_of_isHausdorff hB <| hB <| by
+    TauCeti.algebraMap_injective_of_faithfullyFlat_quotient_of_isHausdorff hB <| hB <| by
       simpa [Algebra.smul_def] using congrArg (algebraMap A B) hxy
   exact Module.finite_and_projective_of_tensorProduct_of_isAdicComplete (B := B) (r := r)
     fun x y hxy ↦ Subtype.ext <| funext fun k ↦ hA (congrFun (congrArg Subtype.val hxy) k)

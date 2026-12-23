@@ -31,13 +31,8 @@ A prime element becomes a unit in the localization away from any element `x` exa
 divides `x`. The same criterion holds for a prime element of a ring `B` in a localization of an
 integral extension of `B` away from an element of `B`.
 
-Regularity of the inverted element is what embeds the ring in the localization: `R` acts faithfully
-on a localization away from `f` exactly when `f` is regular.
-
 ## Main results
 
-* `IsLocalization.Away.faithfulSMul_iff_isRegular`: a ring acts faithfully on its localization away
-  from `f` exactly when `f` is regular.
 * `Prime.isUnit_of_isUnit_away_of_not_dvd`: inverting a regular prime only turns its multiples into
   new units.
 * `IsLocalization.Away.isUnit_iff_exists_mul_pow_eq_finsetProd`: unit criterion in a localization
@@ -55,15 +50,6 @@ on a localization away from `f` exactly when `f` is regular.
 -/
 
 public section
-
-/-- A commutative semiring `R` acts faithfully on its localization away from `f`, that is, embeds
-in it, exactly when `f` is regular. -/
-theorem IsLocalization.Away.faithfulSMul_iff_isRegular {R : Type*} [CommSemiring R] (f : R)
-    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization.Away f S] :
-    FaithfulSMul R S ↔ IsRegular f := by
-  rw [faithfulSMul_iff_algebraMap_injective,
-    IsLocalization.injective_iff_isRegular (Submonoid.powers f)]
-  exact ⟨fun h ↦ h ⟨f, Submonoid.mem_powers f⟩, fun h ⟨_, k, hk⟩ ↦ hk ▸ h.pow k⟩
 
 namespace Prime
 

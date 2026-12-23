@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
+import TauCeti.Algebra.Module.Projective.Pi
 
 /-!
 # Lattices over a finite product of rings
@@ -79,28 +80,6 @@ private theorem bijective_compLeft_awayNatCastMap (hf : Function.Bijective (Ring
 
 end Comparison
 
-/-- A finite product of finite projective modules `M k` over the factors `B k` of a finite product
-decomposition `A ≃ ∏ B k` is finite projective over `A`. -/
-private theorem finite_and_projective_pi [Finite κ] [∀ k, Algebra A (B k)]
-    (hf : Function.Bijective (RingHom.pi fun k ↦ algebraMap A (B k))) (M : κ → Type*)
-    [∀ k, AddCommGroup (M k)] [∀ k, Module A (M k)] [∀ k, Module (B k) (M k)]
-    [∀ k, IsScalarTower A (B k) (M k)] [∀ k, Module.Finite (B k) (M k)]
-    [∀ k, Module.Projective (B k) (M k)] :
-    Module.Finite A (∀ k, M k) ∧ Module.Projective A (∀ k, M k) := by
-  classical
-  have := Fintype.ofFinite κ
-  let e : A ≃ₗ[A] ∀ k, B k := .ofBijective (LinearMap.pi fun k ↦ Algebra.linearMap A (B k)) hf
-  -- Each factor `B k` is a direct summand of `A`.
-  have (k : κ) : Module.Projective A (B k) :=
-    .of_split (e.symm.toLinearMap ∘ₗ LinearMap.single A B k)
-      (LinearMap.proj k ∘ₗ e.toLinearMap) (by ext; simp)
-  have (k : κ) : Module.Finite A (B k) :=
-    .of_surjective (LinearMap.proj k ∘ₗ e.toLinearMap)
-      ((Function.surjective_eval k).comp e.surjective)
-  have (k : κ) : Module.Finite A (M k) := .trans (B k) _
-  have (k : κ) : Module.Projective A (M k) := .trans A (B k) _
-  exact ⟨inferInstance, .of_equiv (DirectSum.linearEquivFunOnFintype A κ _)⟩
-
 variable [Finite ι] [Finite κ] [∀ k, FaithfulSMul (B k) (Localization.Away (n : B k))]
 
 /-- If `f k : A →+* B k` identify `A` with a finite product, a vector lies in a lattice `Λ` over `A`
@@ -118,12 +97,9 @@ theorem mem_iff_forall_compLeft_mem_awayNatCastBaseChange (hf : Function.Bijecti
     congrFun (Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap n (f k) ι) v
   -- Since `f k` is surjective, the image of `Λ` over `B k` is already a submodule.
   have himage (k : κ) : ∃ w ∈ Λ, c k w = c k v := by
-    have : RingHomSurjective (f k) := ⟨fun b ↦ (hf.surjective (Pi.single k b)).imp fun a ha ↦ by
-      simpa using congrFun ha k⟩
-    have hk := h k
-    rwa [← hc, ← mem_toSubmodule, toSubmodule_awayNatCastBaseChange,
-      ← Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap, ← coe_toSubmodule,
-      ← Submodule.map_coe, Submodule.span_eq] at hk
+    simp only [hc]
+    exact (mem_awayNatCastBaseChange_iff_of_surjective (f k) fun b ↦
+      (hf.surjective (Pi.single k b)).imp fun a ha ↦ by simpa using congrFun ha k).mp (h k)
   choose w hw hwv using himage
   choose s hs using fun k ↦ hf.surjective (Pi.single k 1)
   have hs' (k l : κ) : f l (s k) = Pi.single (M := B) k 1 l := congrFun (hs k) l
@@ -169,7 +145,7 @@ private theorem exists_forall_mem_iff (hf : Function.Bijective (RingHom.pi f))
     obtain ⟨v, hv⟩ := hb.surjective fun k ↦ (w k : ι → Localization.Away (n : B k))
     have hv' (k : κ) : c k v = w k := congrFun hv k
     exact ⟨⟨v, (hP v).mpr fun k ↦ hv' k ▸ (w k).property⟩, funext fun k ↦ Subtype.ext (hv' k)⟩
-  obtain ⟨_, _⟩ := finite_and_projective_pi hf fun k ↦ (Λ k).toSubmodule
+  obtain ⟨_, _⟩ := Module.finite_and_projective_pi_of_bijective hf fun k ↦ (Λ k).toSubmodule
   refine ⟨⟨P, Module.Finite.iff_fg.mp (.equiv e.symm), .of_equiv e.symm,
     (Submodule.span_eq_top_iff_forall_exists_smul_mem (Submonoid.powers (n : A))).mpr
       fun v ↦ ?_⟩, hP⟩
