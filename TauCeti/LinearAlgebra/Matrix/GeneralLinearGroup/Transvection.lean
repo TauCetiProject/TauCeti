@@ -103,6 +103,9 @@ the elementary matrices against the diagonal torus.
 * `TauCeti.permutationGL_swap_mul_swap_same_eq_transvectionWeylElement_mul`: the permutation
   matrix of the three-cycle `(i j) (i k)` is `nᵢⱼ nₖᵢ`.
 * `TauCeti.transvectionWeylElement_inv`: the representative for the opposite root is the inverse.
+* `TauCeti.transvectionWeylElement_mul_transvectionUnit` and
+  `TauCeti.transvectionUnit_mul_transvectionWeylElement`: the product of a Weyl representative and
+  a transvection with invertible parameter, as a product of transvections and a diagonal matrix.
 * `TauCeti.transvectionWeylElement_mul_transvectionUnit_mul_inv_self` and
   `TauCeti.transvectionWeylElement_mul_transvectionUnit_mul_inv_symm`: the reflection exchanges
   its two root subgroups and negates their parameters.
@@ -234,6 +237,12 @@ theorem transvectionUnit_congr {i' j' : n} (hij : i ≠ j) (hij' : i' ≠ j') (h
 theorem coe_transvectionUnit_apply_same (hij : i ≠ j) (c : A) :
     (transvectionUnit hij c : Matrix n n A) i j = c := by
   rw [coe_transvectionUnit_eq_one_add_single, Matrix.one_add_single_apply_same hij]
+
+/-- The entries of a transvection away from the diagonal. -/
+theorem coe_transvectionUnit_apply_of_ne (hij : i ≠ j) (hkl : k ≠ l) (c : A) :
+    (transvectionUnit hij c : Matrix n n A) k l = if i = k ∧ j = l then c else 0 := by
+  rw [coe_transvectionUnit_eq_one_add_single, Matrix.add_apply, one_apply_ne hkl, zero_add,
+    single_apply]
 
 /-- Distinct parameters give distinct transvections: the parameter is the `(i, j)` entry. So the
 root subgroup is a copy of the additive group of `A` inside `GL n A`, not a quotient of it. -/
@@ -380,6 +389,24 @@ private theorem coe_transvectionWeylElement_mul_apply (hij : i ≠ j) (M : Matri
     · subst a
       simp [Matrix.one_apply, hij.symm]
     · simp [Matrix.one_apply, hai, haj]
+
+/-- The product of the Weyl representatives for the opposite roots `εᵢ-εⱼ` and `εⱼ-εᵢ` is the
+identity. -/
+theorem transvectionWeylElement_mul_symm (hij : i ≠ j) :
+    transvectionWeylElement (A := A) hij * transvectionWeylElement hij.symm = 1 := by
+  apply Units.ext
+  ext a b
+  rw [Units.val_mul]
+  rw [coe_transvectionWeylElement_mul_apply]
+  by_cases hai : a = i <;> by_cases haj : a = j <;>
+    simp_all [coe_transvectionWeylElement_apply, Matrix.one_apply]
+
+/-- The inverse of the Weyl representative for `εᵢ-εⱼ` is the representative for the
+opposite root `εⱼ-εᵢ`. -/
+@[simp]
+theorem transvectionWeylElement_inv (hij : i ≠ j) :
+    (transvectionWeylElement (A := A) hij)⁻¹ = transvectionWeylElement hij.symm :=
+  inv_eq_of_mul_eq_one_right (transvectionWeylElement_mul_symm hij)
 
 /-- **The square of the signed Weyl word** is the diagonal matrix with `-1` in positions `i` and
 `j` and `1` elsewhere: on the plane of the coordinates `i` and `j` it is `-1`. -/
@@ -540,19 +567,6 @@ private theorem coe_transvectionWeylElement_conj_apply (hij : i ≠ j) (M : Matr
   simp only [coe_transvectionWeylElement_mul_apply (A := A)]
   by_cases hai : a = i <;> by_cases haj : a = j <;>
     by_cases hbi : b = i <;> by_cases hbj : b = j <;> simp_all
-
-/-- The inverse of the Weyl representative for `εᵢ-εⱼ` is the representative for the
-opposite root `εⱼ-εᵢ`. -/
-@[simp]
-theorem transvectionWeylElement_inv (hij : i ≠ j) :
-    (transvectionWeylElement (A := A) hij)⁻¹ = transvectionWeylElement hij.symm := by
-  rw [inv_eq_iff_mul_eq_one]
-  apply Units.ext
-  ext a b
-  rw [Units.val_mul]
-  rw [coe_transvectionWeylElement_mul_apply]
-  by_cases hai : a = i <;> by_cases haj : a = j <;>
-    simp_all [coe_transvectionWeylElement_apply, Matrix.one_apply]
 
 /-- Conjugation by the Weyl representative for `εᵢ-εⱼ` sends its own root subgroup to
 the opposite root subgroup and negates the parameter. -/
@@ -751,6 +765,41 @@ theorem permutationGL_swap_mul_transvectionUnit {A : Type*} [Ring A] {m : Type*}
                 GeneralLinearGroup.coe_diagonal_apply, mul_add, add_mul,
             Matrix.single_apply, Matrix.one_apply, Matrix.diagonal_apply, apply_ite Units.val,
             Pi.mulSingle_apply, Equiv.swap_apply_def, eq_comm])
+
+/-- The rank-one identity `[0, -1; 1, u] = [1, -u⁻¹; 0, 1] [u⁻¹, 0; 0, u] [1, 0; u⁻¹, 1]`, in the
+rows and columns `a, b`. -/
+theorem transvectionWeylElement_mul_transvectionUnit {A : Type*} [Ring A] {m : Type*}
+    [DecidableEq m] [Fintype m] {a b : m} (h : a ≠ b) (u : Aˣ) :
+    transvectionWeylElement h.symm * transvectionUnit h (u : A) =
+      transvectionUnit h (-(u⁻¹ : Aˣ) : A) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle a u⁻¹ * Pi.mulSingle b u) *
+        transvectionUnit h.symm ((u⁻¹ : Aˣ) : A) := by
+  have hd : GeneralLinearGroup.diagonal (Pi.mulSingle a (-1)) *
+        transvectionUnit h ((u⁻¹ : Aˣ) : A) =
+      transvectionUnit h (-(u⁻¹ : Aˣ) : A) * GeneralLinearGroup.diagonal (Pi.mulSingle a (-1)) := by
+    rw [transvectionUnit_mul_diagGL]
+    simp [h.symm]
+  have hc : (Pi.mulSingle a u⁻¹ * Pi.mulSingle b u : m → Aˣ) =
+      Pi.mulSingle a (-1) * (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) := by
+    rw [← mul_assoc, ← Pi.mulSingle_mul, neg_mul_neg, one_mul]
+  rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, Equiv.swap_comm, mul_assoc,
+    permutationGL_swap_mul_transvectionUnit, hc, map_mul, ← mul_assoc, ← mul_assoc, hd]
+  simp only [map_mul, mul_assoc]
+
+/-- The rank-one identity `[-u, 1; -1, 0] = [1, 0; u⁻¹, 1] [-u, 0; 0, -u⁻¹] [1, -u⁻¹; 0, 1]`, in the
+rows and columns `a, b`. -/
+theorem transvectionUnit_mul_transvectionWeylElement {A : Type*} [Ring A] {m : Type*}
+    [DecidableEq m] [Fintype m] {a b : m} (h : a ≠ b) (u : Aˣ) :
+    transvectionUnit h (u : A) * transvectionWeylElement h =
+      transvectionUnit h.symm ((u⁻¹ : Aˣ) : A) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle a (-u) * Pi.mulSingle b (-u⁻¹)) *
+        transvectionUnit h (-(u⁻¹ : Aˣ) : A) := by
+  have hd : (Pi.mulSingle a (-u) * Pi.mulSingle b (-u⁻¹) : m → Aˣ) =
+      (Pi.mulSingle a (-u)⁻¹ * Pi.mulSingle b (-u))⁻¹ := by
+    rw [_root_.mul_inv_rev, ← Pi.mulSingle_inv, ← Pi.mulSingle_inv, inv_inv, inv_neg,
+      (Pi.mulSingle_commute h _ _).eq]
+  have := congrArg (·⁻¹) (transvectionWeylElement_mul_transvectionUnit h (-u))
+  simpa [_root_.mul_inv_rev, hd, ← map_inv, mul_assoc] using this
 
 end Torus
 

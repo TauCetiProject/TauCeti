@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 
 /-!
 # Lifts of monomial matrices and the Bruhat decomposition
@@ -63,6 +64,7 @@ theorem toGL_def (y : MonomialLift ι R) :
     y.toGL = GeneralLinearGroup.diagonal y.entry * permutationGL y.perm := (rfl)
 
 /-- Translation does not change the underlying matrix. -/
+@[simp]
 theorem toGL_shift (c : SymbolGroup R) (y : MonomialLift ι R) : (shift c y).toGL = y.toGL := by
   rw [toGL, entry_shift, shift_perm, toGL]
 
@@ -77,21 +79,37 @@ theorem toGL_rightDiag (e : ι → Rˣ) (y : MonomialLift ι R) :
   rw [toGL, entry_rightDiag, rightDiag_perm, toGL, mul_assoc, permutationGL_mul_diagGL, map_mul,
     mul_assoc, Function.comp_def, Equiv.Perm.inv_def]
 
-/-- `leftRefl` lifts left multiplication by the matrix `[0, -1; 1, 0]` in two adjacent rows. -/
-theorem toGL_leftRefl {k l : ι} (h : k ⋖ l) (y : MonomialLift ι R) :
-    (leftRefl k l y).toGL = transvectionWeylElement h.lt.ne' * y.toGL := by
-  rw [toGL, entry_leftRefl h, leftRefl_perm, transvectionWeylElement_eq_diagGL_mul_permutationGL,
-    toGL, map_mul, map_mul, Equiv.swap_comm l k, mul_assoc, mul_assoc,
-    ← mul_assoc (permutationGL _) (GeneralLinearGroup.diagonal _), permutationGL_mul_diagGL,
-    mul_assoc, Function.comp_def, Equiv.Perm.inv_def, Equiv.symm_swap]
+/-- `leftReflection` lifts left multiplication by the matrix `[0, -1; 1, 0]` in two adjacent rows.
+-/
+theorem toGL_leftReflection {k l : ι} (h : k ⋖ l) (y : MonomialLift ι R) :
+    (leftReflection k l y).toGL = transvectionWeylElement h.lt.ne' * y.toGL := by
+  have hpd : permutationGL (Equiv.swap k l) * GeneralLinearGroup.diagonal y.entry =
+      GeneralLinearGroup.diagonal (y.entry ∘ Equiv.swap k l) * permutationGL (Equiv.swap k l) := by
+    rw [permutationGL_mul_diagGL, Function.comp_def, Equiv.Perm.inv_def, Equiv.symm_swap]
+  calc
+    _ = GeneralLinearGroup.diagonal (Pi.mulSingle k (-1)) *
+        (GeneralLinearGroup.diagonal (y.entry ∘ Equiv.swap k l) *
+          permutationGL (Equiv.swap k l)) * permutationGL y.perm := by
+      rw [toGL_def, entry_leftReflection h, leftReflection_perm, map_mul, map_mul]
+      simp only [mul_assoc]
+    _ = _ := by
+      rw [← hpd, transvectionWeylElement_eq_diagGL_mul_permutationGL, Equiv.swap_comm l k, toGL_def]
+      simp only [mul_assoc]
 
-/-- `rightRefl` lifts right multiplication by the matrix `[0, 1; -1, 0]` in two adjacent columns. -/
-theorem toGL_rightRefl {m n : ι} (h : m ⋖ n) (y : MonomialLift ι R) :
-    (rightRefl m n y).toGL = y.toGL * transvectionWeylElement h.lt.ne := by
-  rw [toGL, entry_rightRefl h, rightRefl_perm, transvectionWeylElement_eq_diagGL_mul_permutationGL,
-    toGL, map_mul, map_mul, mul_assoc, mul_assoc,
-    ← mul_assoc (permutationGL _) (GeneralLinearGroup.diagonal _),
-    permutationGL_mul_diagGL_mulSingle, mul_assoc]
+/-- `rightReflection` lifts right multiplication by the matrix `[0, 1; -1, 0]` in two adjacent
+columns. -/
+theorem toGL_rightReflection {m n : ι} (h : m ⋖ n) (y : MonomialLift ι R) :
+    (rightReflection m n y).toGL = y.toGL * transvectionWeylElement h.lt.ne := by
+  have hpd := permutationGL_mul_diagGL_mulSingle y.perm n (-1 : Rˣ)
+  calc
+    _ = GeneralLinearGroup.diagonal y.entry *
+        (GeneralLinearGroup.diagonal (Pi.mulSingle (y.perm n) (-1)) * permutationGL y.perm) *
+          permutationGL (Equiv.swap m n) := by
+      rw [toGL_def, entry_rightReflection h, rightReflection_perm, map_mul, map_mul]
+      simp only [mul_assoc]
+    _ = _ := by
+      rw [← hpd, transvectionWeylElement_eq_diagGL_mul_permutationGL, toGL_def]
+      simp only [mul_assoc]
 
 /-- The entries of `y⁻¹ g y'` for monomial matrices `y` and `y'`. -/
 theorem coe_toGL_inv_mul_mul_toGL_apply (y y' : MonomialLift ι R) (g : GL ι R) (i j : ι) :
@@ -111,22 +129,8 @@ theorem coe_toGL_inv_mul_mul_toGL_apply (y y' : MonomialLift ι R) (g : GL ι R)
 theorem transvectionUnit_mul_toGL {k l : ι} (h : k ≠ l) (c : R) (y : MonomialLift ι R) :
     transvectionUnit h c * y.toGL = y.toGL * transvectionUnit (y.perm.symm.injective.ne h)
       (((y.entry k)⁻¹ : Rˣ) * c * y.entry l) := by
-  rw [← inv_mul_eq_iff_eq_mul, ← mul_assoc]
-  ext i j
-  rw [coe_toGL_inv_mul_mul_toGL_apply, coe_transvectionUnit_eq_one_add_single,
-    coe_transvectionUnit_eq_one_add_single]
-  by_cases hij : i = j
-  · subst hij
-    have h1 : ¬(k = y.perm i ∧ l = y.perm i) := fun hh ↦ h (hh.1.trans hh.2.symm)
-    have h2 : ¬(y.perm.symm k = i ∧ y.perm.symm l = i) := by
-      simpa [Equiv.symm_apply_eq] using h1
-    simp [h1, h2]
-  · by_cases h1 : k = y.perm i ∧ l = y.perm j
-    · obtain ⟨rfl, rfl⟩ := h1
-      simp [hij]
-    · have h2 : ¬(y.perm.symm k = i ∧ y.perm.symm l = j) := by
-        simpa [Equiv.symm_apply_eq] using h1
-      simp [h1, h2, hij]
+  rw [toGL, ← mul_assoc, transvectionUnit_mul_diagGL, mul_assoc, transvectionUnit_mul_permutationGL,
+    ← mul_assoc]
 
 /-- Moving a transvection from the right of a monomial matrix to its left. -/
 theorem toGL_mul_transvectionUnit {m n : ι} (h : m ≠ n) (c : R) (y : MonomialLift ι R) :
@@ -176,67 +180,11 @@ theorem entry_eq_and_perm_eq [Nontrivial R] {y y' : MonomialLift ι R} {u u' v v
 
 end MonomialLift
 
-section Weyl
-
-variable {k l : ι}
-
-/-- The rank-one identity `[0, -1; 1, a] = [1, -a⁻¹; 0, 1] [a⁻¹, 0; 0, a] [1, 0; a⁻¹, 1]`, in the
-rows and columns `k, l`. -/
-theorem transvectionWeylElement_mul_transvectionUnit (h : k ≠ l) (a : Rˣ) :
-    transvectionWeylElement h.symm * transvectionUnit h (a : R) =
-      transvectionUnit h (-(a⁻¹ : Rˣ) : R) * GeneralLinearGroup.diagonal (coroot k l a⁻¹) *
-        transvectionUnit h.symm ((a⁻¹ : Rˣ) : R) := by
-  have hd : GeneralLinearGroup.diagonal (Pi.mulSingle k (-1)) *
-        transvectionUnit h ((a⁻¹ : Rˣ) : R) =
-      transvectionUnit h (-(a⁻¹ : Rˣ) : R) * GeneralLinearGroup.diagonal (Pi.mulSingle k (-1)) := by
-    rw [transvectionUnit_mul_diagGL]
-    simp [h.symm]
-  have hc : coroot k l a⁻¹ =
-      Pi.mulSingle k (-1) * (Pi.mulSingle k (-a⁻¹) * Pi.mulSingle l a) := by
-    rw [coroot_eq_mulSingle_mul_mulSingle, ← mul_assoc, ← Pi.mulSingle_mul]
-    simp
-  rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, Equiv.swap_comm, mul_assoc,
-    permutationGL_swap_mul_transvectionUnit, hc, map_mul, ← mul_assoc, ← mul_assoc, hd]
-  simp only [map_mul, mul_assoc]
-
-/-- The rank-one identity `[-b, 1; -1, 0] = [1, 0; b⁻¹, 1] [-b, 0; 0, -b⁻¹] [1, -b⁻¹; 0, 1]`, in the
-rows and columns `k, l`. -/
-theorem transvectionUnit_mul_transvectionWeylElement (h : k ≠ l) (b : Rˣ) :
-    transvectionUnit h (b : R) * transvectionWeylElement h =
-      transvectionUnit h.symm ((b⁻¹ : Rˣ) : R) *
-        GeneralLinearGroup.diagonal (coroot k l (-b)) *
-        transvectionUnit h (-(b⁻¹ : Rˣ) : R) := by
-  have := congrArg (·⁻¹) (transvectionWeylElement_mul_transvectionUnit h (-b))
-  simpa [_root_.mul_inv_rev, transvectionWeylElement_inv, ← map_inv, coroot_inv,
-    mul_assoc] using this
-
-end Weyl
-
 namespace MonomialLift
 
 open UpperUnitriangularGroup
 
 variable {F : Type*} [Field F] {k l m n : ι} {u u' v v' : GL ι F}
-
-private theorem coe_transvectionUnit_apply_of_ne {i j : ι} (hij : i ≠ j) (hmn : m ≠ n) (c : F) :
-    (transvectionUnit hij c : Matrix ι ι F) m n = if i = m ∧ j = n then c else 0 := by
-  rw [coe_transvectionUnit_eq_one_add_single, Matrix.add_apply, one_apply_ne hmn, zero_add,
-    single_apply]
-
-private theorem transvectionWeylElement_mul_symm (h : k ≠ l) :
-    transvectionWeylElement (A := F) h * transvectionWeylElement h.symm = 1 := by
-  rw [← transvectionWeylElement_inv h.symm, inv_mul_cancel]
-
-/-- Splitting off the transvection at an adjacent pair of indices on the right. -/
-private theorem exists_eq_mul_transvectionUnit (hkl : k ⋖ l)
-    (hu : u ∈ upperUnitriangularGroup ι F) :
-    ∃ u₀ ∈ upperUnitriangularGroup ι F, (u₀ : Matrix ι ι F) k l = 0 ∧
-      u = u₀ * transvectionUnit hkl.lt.ne ((u : Matrix ι ι F) k l) := by
-  refine ⟨u * transvectionUnit hkl.lt.ne (-(u : Matrix ι ι F) k l),
-    mul_mem hu (transvectionUnit_mem_upperUnitriangularGroup hkl.lt _), ?_, ?_⟩
-  · rw [mul_apply_of_covBy_of_mem hu (transvectionUnit_mem_upperUnitriangularGroup hkl.lt _) hkl,
-      coe_transvectionUnit_apply_same, add_neg_cancel]
-  · rw [mul_assoc, ← transvectionUnit_add, neg_add_cancel, transvectionUnit_zero, mul_one]
 
 /-- **A left step lifts left multiplication by a simple Weyl element**: multiplying `u y u'` on the
 left by the Weyl element gives `v y₁ v'`, where `y₁` is the left step of `y` with parameter the
@@ -252,11 +200,11 @@ theorem exists_weyl_mul_eq (hkl : k ⋖ l) (y : MonomialLift ι F)
   obtain ⟨u₀, hu₀, h0, hu₁⟩ := exists_eq_mul_transvectionUnit hkl hu
   set a := (u : Matrix ι ι F) k l
   have hS := transvectionWeylElement_mul_mul_mem hkl hu₀ h0
-  have hSS := transvectionWeylElement_mul_symm (F := F) hkl.lt.ne
+  have hSS := transvectionWeylElement_mul_symm (A := F) hkl.lt.ne
   by_cases hp : y.perm.symm k < y.perm.symm l
   · refine ⟨_, hS, _, mul_mem (transvectionUnit_mem_upperUnitriangularGroup hp
       (((y.entry k)⁻¹ : Fˣ) * a * y.entry l)) hu', ?_, fun m n hmn ↦ ?_⟩
-    · rw [leftStep_of_lt a hp, toGL_leftRefl hkl, hu₁]
+    · rw [leftStep_of_lt a hp, toGL_leftReflection hkl, hu₁]
       simp only [mul_assoc]
       rw [← mul_assoc (transvectionWeylElement _) (transvectionWeylElement _), hSS, one_mul,
         ← mul_assoc _ y.toGL u', transvectionUnit_mul_toGL]
@@ -265,7 +213,7 @@ theorem exists_weyl_mul_eq (hkl : k ⋖ l) (y : MonomialLift ι F)
         add_comm, coe_transvectionUnit_apply_of_ne _ hmn.lt.ne, leftCorrection_of_lt hmn.lt a hp]
   rcases eq_or_ne a 0 with ha | ha
   · refine ⟨_, hS, u', hu', ?_, fun m n _ ↦ by rw [ha, leftCorrection_zero, add_zero]⟩
-    rw [ha, leftStep_zero, toGL_leftRefl hkl, hu₁, ha, transvectionUnit_zero, mul_one]
+    rw [ha, leftStep_zero, toGL_leftReflection hkl, hu₁, ha, transvectionUnit_zero, mul_one]
     simp only [mul_assoc]
     rw [← mul_assoc (transvectionWeylElement _) (transvectionWeylElement _), hSS, one_mul]
   have hp' : y.perm.symm l < y.perm.symm k :=
@@ -276,6 +224,9 @@ theorem exists_weyl_mul_eq (hkl : k ⋖ l) (y : MonomialLift ι F)
       (((y.entry l)⁻¹ : Fˣ) * ((a⁻¹ : Fˣ) : F) * y.entry k)) hu', ?_, fun m n hmn ↦ ?_⟩
   · rw [leftStep_coe a hp, toGL_leftDiag, hu₁]
     have h1 := transvectionWeylElement_mul_transvectionUnit hkl.lt.ne a
+    have hc : coroot k l a⁻¹ = Pi.mulSingle k a⁻¹ * Pi.mulSingle l a := by
+      rw [coroot_eq_mulSingle_mul_mulSingle, inv_inv]
+    rw [← hc] at h1
     have h2 := transvectionUnit_mul_toGL hkl.lt.ne' ((a⁻¹ : Fˣ) : F) y
     calc _ = transvectionWeylElement hkl.lt.ne' * u₀ * (transvectionWeylElement hkl.lt.ne *
           transvectionWeylElement hkl.lt.ne') * transvectionUnit hkl.lt.ne (a : F) *
@@ -293,17 +244,6 @@ theorem exists_weyl_mul_eq (hkl : k ⋖ l) (y : MonomialLift ι F)
   · rw [mul_apply_of_covBy_of_mem (transvectionUnit_mem_upperUnitriangularGroup hp' _) hu' hmn,
       add_comm, coe_transvectionUnit_apply_of_ne _ hmn.lt.ne, leftCorrection_of_gt hmn.lt _ hp',
       Units.val_inv_eq_inv_val a]
-
-/-- Splitting off the transvection at an adjacent pair of indices on the left. -/
-private theorem exists_eq_transvectionUnit_mul (hmn : m ⋖ n)
-    (hu : u ∈ upperUnitriangularGroup ι F) :
-    ∃ u₀ ∈ upperUnitriangularGroup ι F, (u₀ : Matrix ι ι F) m n = 0 ∧
-      u = transvectionUnit hmn.lt.ne ((u : Matrix ι ι F) m n) * u₀ := by
-  refine ⟨transvectionUnit hmn.lt.ne (-(u : Matrix ι ι F) m n) * u,
-    mul_mem (transvectionUnit_mem_upperUnitriangularGroup hmn.lt _) hu, ?_, ?_⟩
-  · rw [mul_apply_of_covBy_of_mem (transvectionUnit_mem_upperUnitriangularGroup hmn.lt _) hu hmn,
-      coe_transvectionUnit_apply_same, neg_add_cancel]
-  · rw [← mul_assoc, ← transvectionUnit_add, add_neg_cancel, transvectionUnit_zero, one_mul]
 
 /-- **A right step lifts right multiplication by a simple Weyl element**: multiplying `u y u'` on
 the right by the Weyl element gives `v y₁ v'`, where `y₁` is the right step of `y` with parameter
@@ -325,15 +265,15 @@ theorem exists_mul_weyl_eq (hmn : m ⋖ n) (y : MonomialLift ι F)
   by_cases hp : y.perm m < y.perm n
   · refine ⟨_, mul_mem hu (transvectionUnit_mem_upperUnitriangularGroup hp
       (y.entry (y.perm m) * b * ((y.entry (y.perm n))⁻¹ : Fˣ))), _, hS, ?_, fun k l hkl ↦ ?_⟩
-    · rw [rightStep_of_lt b hp, toGL_rightRefl hmn, hu₁, mul_assoc, mul_assoc, mul_assoc, hSS,
+    · rw [rightStep_of_lt b hp, toGL_rightReflection hmn, hu₁, mul_assoc, mul_assoc, mul_assoc, hSS,
         ← mul_assoc y.toGL, toGL_mul_transvectionUnit]
       simp only [mul_assoc]
     · rw [mul_apply_of_covBy_of_mem hu (transvectionUnit_mem_upperUnitriangularGroup hp _) hkl,
         coe_transvectionUnit_apply_of_ne _ hkl.lt.ne, rightCorrection_of_lt hkl.lt b hp]
   rcases eq_or_ne b 0 with hb | hb
   · refine ⟨u, hu, _, hS, ?_, fun k l _ ↦ by rw [hb, rightCorrection_zero, add_zero]⟩
-    rw [hb, rightStep_zero, toGL_rightRefl hmn, hu₁, hb, transvectionUnit_zero, one_mul, mul_assoc,
-      hSS]
+    rw [hb, rightStep_zero, toGL_rightReflection hmn, hu₁, hb, transvectionUnit_zero, one_mul,
+      mul_assoc, hSS]
     simp only [mul_assoc]
   have hp' : y.perm n < y.perm m :=
     lt_of_le_of_ne (not_lt.1 hp) (y.perm.injective.ne hmn.lt.ne')
@@ -342,11 +282,22 @@ theorem exists_mul_weyl_eq (hmn : m ⋖ n) (y : MonomialLift ι F)
       (y.entry (y.perm n) * ((b⁻¹ : Fˣ) : F) * ((y.entry (y.perm m))⁻¹ : Fˣ))), _,
     mul_mem (transvectionUnit_mem_upperUnitriangularGroup hmn.lt (-(b⁻¹ : Fˣ) : F)) hS, ?_,
     fun k l hkl ↦ ?_⟩
-  · rw [rightStep_coe b hp, rightCoroot_eq, toGL_shift, toGL_rightDiag, hu₁, mul_assoc, mul_assoc,
-      mul_assoc, hSS, ← mul_assoc (transvectionUnit _ _),
-      transvectionUnit_mul_transvectionWeylElement, mul_assoc (transvectionUnit _ _), mul_assoc
-      (transvectionUnit _ _), ← mul_assoc y.toGL, toGL_mul_transvectionUnit]
-    simp only [mul_assoc]
+  · rw [rightStep_coe b hp, rightCoroot_eq, toGL_shift, toGL_rightDiag, hu₁]
+    have h1 := transvectionUnit_mul_transvectionWeylElement hmn.lt.ne b
+    have hc : coroot m n (-b) = Pi.mulSingle m (-b) * Pi.mulSingle n (-b⁻¹) := by
+      rw [coroot_eq_mulSingle_mul_mulSingle, inv_neg]
+    rw [← hc] at h1
+    have h2 := toGL_mul_transvectionUnit hmn.lt.ne' ((b⁻¹ : Fˣ) : F) y
+    set w := transvectionWeylElement hmn.lt.ne' * u₀ * transvectionWeylElement hmn.lt.ne
+    calc
+      _ = u * y.toGL * transvectionUnit hmn.lt.ne (b : F) *
+          (u₀ * transvectionWeylElement hmn.lt.ne) := by simp only [mul_assoc]
+      _ = u * y.toGL * (transvectionUnit hmn.lt.ne (b : F) * transvectionWeylElement hmn.lt.ne) *
+          w := by rw [hSS]; simp only [mul_assoc]
+      _ = u * (y.toGL * transvectionUnit hmn.lt.ne' ((b⁻¹ : Fˣ) : F)) *
+          GeneralLinearGroup.diagonal (coroot m n (-b)) *
+            transvectionUnit hmn.lt.ne (-(b⁻¹ : Fˣ) : F) * w := by rw [h1]; simp only [mul_assoc]
+      _ = _ := by rw [h2]; simp only [mul_assoc]
   · rw [mul_apply_of_covBy_of_mem hu (transvectionUnit_mem_upperUnitriangularGroup hp' _) hkl,
       coe_transvectionUnit_apply_of_ne _ hkl.lt.ne, rightCorrection_of_gt hkl.lt _ hp',
       Units.val_inv_eq_inv_val b]

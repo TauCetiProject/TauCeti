@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Logic.Equiv.Basic
 public import Mathlib.Order.Cover
 public import Mathlib.Order.Defs.LinearOrder
@@ -33,7 +34,9 @@ fiber equivalences `{a // f a = c} ≃ {b // g b = c}` (`Equiv.fiberEquiv`), upg
 The file also records that the transposition of two points of a linear order is the transposition
 of their minimum and maximum (`Equiv.swap_min_max`), that an adjacent transposition
 `Equiv.swap a b` (`a ⋖ b`) preserves the order of every pair other than `(a, b)`
-(`Equiv.swap_apply_lt_swap_apply`), that an equivalence and an injective map
+(`Equiv.swap_apply_lt_swap_apply`), and hence that multiplying a permutation by it on the right
+changes the order of the preimages of only one pair (`Equiv.Perm.mul_swap_symm_apply_lt_iff`), that
+an equivalence and an injective map
 intertwining two functions transport preimage witnesses (`Equiv.exists_eq_and_iff_of_injective`),
 and that an equivalence intertwining two endomaps transports involutivity
 (`Equiv.involutive_iff_of_intertwine`). Inverting both equivalences in a commuting square
@@ -165,6 +168,20 @@ theorem swap_apply_lt_swap_apply_iff {α : Type*} [LinearOrder α] {a b i j : α
   refine ⟨fun hlt => ?_, fun hlt => swap_apply_lt_swap_apply hab hlt hne⟩
   simpa only [swap_apply_self] using swap_apply_lt_swap_apply hab hlt fun h =>
     hne' ⟨by simpa using congrArg (swap a b) h.1, by simpa using congrArg (swap a b) h.2⟩
+
+/-- The inverse of a product of permutations applies the inverses of the factors in the opposite
+order. -/
+theorem Perm.mul_symm_apply {α : Type*} (p q : Perm α) (a : α) :
+    (p * q).symm a = q.symm (p.symm a) := (rfl)
+
+/-- Multiplying a permutation `p` on the right by an adjacent transposition `(a b)` (`a ⋖ b`)
+preserves and reflects the order of the preimages of every pair other than `(p a, p b)` and
+`(p b, p a)`. -/
+theorem Perm.mul_swap_symm_apply_lt_iff {α : Type*} [LinearOrder α] {a b i j : α} (hab : a ⋖ b)
+    (p : Perm α) (hne : ¬(p a = i ∧ p b = j)) (hne' : ¬(p a = j ∧ p b = i)) :
+    (p * swap a b).symm i < (p * swap a b).symm j ↔ p.symm i < p.symm j := by
+  rw [mul_symm_apply, mul_symm_apply, symm_swap]
+  refine swap_apply_lt_swap_apply_iff hab ?_ ?_ <;> simp only [symm_apply_eq] <;> tauto
 
 /-- Equivalences `e : α ≃ β` intertwining `f : α → γ` and `g : β → γ` correspond to
 families of equivalences between the corresponding fibers `{a // f a = c} ≃ {b // g b = c}`. -/

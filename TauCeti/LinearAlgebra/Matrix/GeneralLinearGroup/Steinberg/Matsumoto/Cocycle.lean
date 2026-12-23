@@ -8,7 +8,8 @@ module
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 public import TauCeti.Data.Finset.Inversions
 
-import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import TauCeti.Logic.Equiv.Basic
 
 /-!
@@ -20,8 +21,8 @@ matrices this extension is described by the bimultiplicative cocycle
 `σ(u, v) = ∑_{i < j} {u i, v j}` (`TauCeti.Matsumoto.cocycle`). This file studies `σ` and the two
 functions on permutations that extend it to monomial matrices:
 
-* the correction term `twist p e`, a sum of symbols over the inversions of `p`, which accounts for
-  moving a diagonal matrix past the permutation `p`;
+* the correction term `twist p e`, minus a sum of symbols over the inversions of `p`, which accounts
+  for moving a diagonal matrix past the permutation `p`;
 * the signs `titsSign p` of Tits' lift of `p` to a signed permutation matrix. The
   permutation matrices without signs do not lift to a subgroup of the extension in general.
 
@@ -62,6 +63,10 @@ the symbol group of a commutative ring. It is bimultiplicative. -/
 def cocycle (u v : ι → Rˣ) : SymbolGroup R :=
   ∑ i, ∑ j, if i < j then symbol (u i) (v j) else 0
 
+/-- The diagonal cocycle as a sum over the pairs `i < j`. -/
+theorem cocycle_def (u v : ι → Rˣ) :
+    cocycle u v = ∑ i, ∑ j, if i < j then symbol (u i) (v j) else 0 := (rfl)
+
 /-- The diagonal cocycle is multiplicative in its first argument. -/
 theorem cocycle_mul_left (u u' v : ι → Rˣ) :
     cocycle (u * u') v = cocycle u v + cocycle u' v := by
@@ -81,18 +86,8 @@ cocycle at those two coordinates. -/
 theorem cocycle_comp_swap {k l : ι} (h : k ⋖ l) (u v : ι → Rˣ) :
     cocycle (u ∘ Equiv.swap k l) (v ∘ Equiv.swap k l) =
       cocycle u v - symbol (u k) (v l) + symbol (u l) (v k) := by
-  obtain ⟨S, h₁, h₂⟩ := exists_prod_lt_comp_swap
-    (fun i j ↦ Multiplicative.ofAdd (symbol (u i) (v j))) h
-  have e : ∀ f : ι × ι → SymbolGroup R,
-      (∑ i, ∑ j, if i < j then f (i, j) else 0) =
-        (∏ q : ι × ι, if q.1 < q.2 then Multiplicative.ofAdd (f q) else 1).toAdd := fun f ↦ by
-    rw [toAdd_prod, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    split_ifs <;> simp
   simp only [cocycle, Function.comp_apply]
-  rw [e fun q ↦ symbol (u (Equiv.swap k l q.1)) (v (Equiv.swap k l q.2)),
-    e fun q ↦ symbol (u q.1) (v q.2), h₁, h₂]
-  simp only [toAdd_mul, toAdd_ofAdd]
+  rw [Finset.sum_lt_comp_swap (fun i j ↦ symbol (u i) (v j)) h]
   abel
 
 section Coroot
@@ -179,9 +174,22 @@ theorem cocycle_coroot_left {k l : ι} (h : k ⋖ l) (d : ι → Rˣ) (u : Rˣ) 
   simp
 
 /-- The correction term for moving the diagonal vector `e` from the right of the permutation matrix
-of `p` to its left: a sum of symbols `{-e i, e j}` over the inversions `i < j`, `p j < p i`. -/
+of `p` to its left: minus the sum of the symbols `{-e i, e j}` over the inversions `i < j`,
+`p j < p i`. -/
 def twist (p : Equiv.Perm ι) (e : ι → Rˣ) : SymbolGroup R :=
   -∑ q ∈ Finset.univ.inversions p, symbol (-e q.1) (e q.2)
+
+/-- The correction term `twist` as minus a sum over the inversions of the permutation. -/
+theorem twist_def (p : Equiv.Perm ι) (e : ι → Rˣ) :
+    twist p e = -∑ q ∈ Finset.univ.inversions p, symbol (-e q.1) (e q.2) := (rfl)
+
+/-- The identity permutation has no correction term. -/
+@[simp]
+theorem twist_one (e : ι → Rˣ) : twist 1 e = 0 := by
+  rw [twist, neg_eq_zero]
+  refine Finset.sum_eq_zero fun q hq ↦ ?_
+  simp only [Finset.mem_inversions, Equiv.Perm.one_apply] at hq
+  exact absurd hq.2.2.1 hq.2.2.2.not_gt
 
 /-- Multiplying a permutation on the left by an adjacent transposition that lengthens it adds one
 term to the correction term `twist`. -/
@@ -195,9 +203,10 @@ theorem twist_swap_mul {k l : ι} (h : k ⋖ l) (p : Equiv.Perm ι) (hp : p.symm
   · simp [h.lt.not_gt]
 
 /-- The correction term `twist` vanishes on a simple coroot that the permutation carries to a simple
-coroot or to the inverse of one. -/
-theorem twist_coroot {F : Type*} [Field F] {m n : ι} (h : m ⋖ n) (p : Equiv.Perm ι)
-    (hp : p m ⋖ p n ∨ p n ⋖ p m) (u : Fˣ) : twist p (coroot m n u) = 0 := by
+coroot or to the inverse of one, if the parameter `u` satisfies `{-u, u} = 0`. This condition holds
+for all units of a field (`TauCeti.SymbolGroup.symbol_neg_self_left`). -/
+theorem twist_coroot {m n : ι} (h : m ⋖ n) (p : Equiv.Perm ι) (hp : p m ⋖ p n ∨ p n ⋖ p m)
+    {u : Rˣ} (hu : symbol (-u) u = 0) : twist p (coroot m n u) = 0 := by
   have hinv : Finset.univ.inversions p =
       ({q | q.1 < q.2 ∧ p q.2 < p q.1} : Finset (ι × ι)) := by ext; simp
   rw [twist, hinv, Finset.sum_filter, ← Finset.univ_product_univ,
@@ -206,7 +215,7 @@ theorem twist_coroot {F : Type*} [Field F] {m n : ι} (h : m ⋖ n) (p : Equiv.P
   dsimp only
   rw [sum_coroot_right h.lt.ne (fun j ↦ i < j ∧ p j < p i)]
   rcases eq_or_ne i m with rfl | him
-  · simp [h.lt, coroot_apply_left h.lt.ne]
+  · simp [h.lt, coroot_apply_left h.lt.ne, hu]
   rcases eq_or_ne i n with rfl | hin
   · simp [h.lt.not_gt]
   have h1 : i < n ↔ i < m := h.lt_iff_le_left.trans him.le_iff_lt
@@ -221,6 +230,17 @@ the parity of the number of `b > a` with `p⁻¹ b < p⁻¹ a`. These signs give
 permutation `p` to a signed permutation matrix. -/
 def titsSign (p : Equiv.Perm ι) (a : ι) : Rˣ :=
   ∏ b, if a < b ∧ p.symm b < p.symm a then -1 else 1
+
+/-- The Tits sign as a product over the rows below. -/
+theorem titsSign_def (p : Equiv.Perm ι) (a : ι) :
+    titsSign (R := R) p a = ∏ b, if a < b ∧ p.symm b < p.symm a then -1 else 1 := (rfl)
+
+/-- The Tits signs of the identity are trivial. -/
+@[simp]
+theorem titsSign_one (a : ι) : titsSign (R := R) 1 a = 1 := by
+  rw [titsSign]
+  refine Finset.prod_eq_one fun b _ ↦ ite_eq_right fun hb ↦ ?_
+  exact hb.1.not_gt (by simpa [← Equiv.Perm.inv_def] using hb.2)
 
 /-- The Tits signs of `p` after multiplying on the left by an adjacent transposition. -/
 theorem titsSign_swap_mul {k l : ι} (h : k ⋖ l) (p : Equiv.Perm ι) (a : ι) :
@@ -292,15 +312,8 @@ theorem cocycle_sub_cocycle {F : Type*} [Field F] (u v : ι → Fˣ) :
     cocycle u v - cocycle v u =
       symbol (∏ i, u i) (∏ i, v i) - ∑ i, symbol (u i) (v i) := by
   have hprod : symbol (∏ i, u i) (∏ i, v i) = ∑ i, ∑ j, symbol (u i) (v j) := by
-    have hl (b : Fˣ) (s : Finset ι) : symbol (∏ i ∈ s, u i) b = ∑ i ∈ s, symbol (u i) b := by
-      induction s using Finset.cons_induction with
-      | empty => simp
-      | cons i s hi ih => rw [Finset.prod_cons, symbol_mul_left, ih, Finset.sum_cons]
-    have hr (a : Fˣ) (s : Finset ι) : symbol a (∏ i ∈ s, v i) = ∑ i ∈ s, symbol a (v i) := by
-      induction s using Finset.cons_induction with
-      | empty => simp
-      | cons i s hi ih => rw [Finset.prod_cons, symbol_mul_right, ih, Finset.sum_cons]
-    simp only [hl, hr]
+    rw [symbol_prod_left]
+    exact Finset.sum_congr rfl fun i _ ↦ symbol_prod_right _ _ _
   have hswap : cocycle v u = -∑ i, ∑ j, if j < i then symbol (u i) (v j) else 0 := by
     rw [cocycle, Finset.sum_comm, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_

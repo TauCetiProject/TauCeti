@@ -75,10 +75,10 @@ structure BruhatPoint where
   /-- The invertible matrix below the point. -/
   mat : GL ι F
   /-- The monomial matrix with its symbol. -/
-  mono : MonomialLift ι F
+  monomial : MonomialLift ι F
   /-- The matrix lies in the unipotent double coset of the monomial matrix. -/
   exists_eq : ∃ u ∈ upperUnitriangularGroup ι F, ∃ u' ∈ upperUnitriangularGroup ι F,
-    mat = u * mono.toGL * u'
+    mat = u * monomial.toGL * u'
 
 namespace BruhatPoint
 
@@ -89,13 +89,13 @@ variable {k l m n : ι}
 /-- Translation of the symbol-group coordinate of a point. -/
 def shift (c : SymbolGroup F) (x : BruhatPoint ι F) : BruhatPoint ι F where
   mat := x.mat
-  mono := x.mono.shift c
+  monomial := x.monomial.shift c
   exists_eq := by simpa only [toGL_shift] using x.exists_eq
 
 /-- Left multiplication by an upper-unitriangular matrix. -/
 def leftUnip (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) : BruhatPoint ι F where
   mat := w * x.mat
-  mono := x.mono
+  monomial := x.monomial
   exists_eq := by
     obtain ⟨u, hu, u', hu', h⟩ := x.exists_eq
     exact ⟨w * u, mul_mem w.property hu, u', hu', by rw [h]; simp only [mul_assoc]⟩
@@ -103,7 +103,7 @@ def leftUnip (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) : BruhatP
 /-- Right multiplication by an upper-unitriangular matrix. -/
 def rightUnip (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) : BruhatPoint ι F where
   mat := x.mat * w
-  mono := x.mono
+  monomial := x.monomial
   exists_eq := by
     obtain ⟨u, hu, u', hu', h⟩ := x.exists_eq
     exact ⟨u, hu, u' * w, mul_mem hu' w.property, by rw [h]; simp only [mul_assoc]⟩
@@ -114,8 +114,8 @@ theorem shift_mat (c : SymbolGroup F) (x : BruhatPoint ι F) : (shift c x).mat =
 
 /-- The monomial part of a point after translation. -/
 @[simp]
-theorem shift_mono (c : SymbolGroup F) (x : BruhatPoint ι F) :
-    (shift c x).mono = x.mono.shift c := (rfl)
+theorem shift_monomial (c : SymbolGroup F) (x : BruhatPoint ι F) :
+    (shift c x).monomial = x.monomial.shift c := (rfl)
 
 /-- The matrix of a point after left multiplication by a unitriangular matrix. -/
 @[simp]
@@ -124,8 +124,8 @@ theorem leftUnip_mat (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) :
 
 /-- The monomial part of a point after left multiplication by a unitriangular matrix. -/
 @[simp]
-theorem leftUnip_mono (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) :
-    (leftUnip w x).mono = x.mono := (rfl)
+theorem leftUnip_monomial (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) :
+    (leftUnip w x).monomial = x.monomial := (rfl)
 
 /-- The matrix of a point after right multiplication by a unitriangular matrix. -/
 @[simp]
@@ -134,8 +134,8 @@ theorem rightUnip_mat (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) 
 
 /-- The monomial part of a point after right multiplication by a unitriangular matrix. -/
 @[simp]
-theorem rightUnip_mono (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) :
-    (rightUnip w x).mono = x.mono := (rfl)
+theorem rightUnip_monomial (w : upperUnitriangularGroup ι F) (x : BruhatPoint ι F) :
+    (rightUnip w x).monomial = x.monomial := (rfl)
 
 private theorem diagonal_mul_mul_inv_mem (e : ι → Fˣ) {u : GL ι F}
     (hu : u ∈ upperUnitriangularGroup ι F) :
@@ -165,7 +165,7 @@ private theorem mul_diagonal_eq (e : ι → Fˣ) (y : MonomialLift ι F) (u u' :
 /-- Left multiplication by a diagonal matrix. -/
 def leftTorus (e : ι → Fˣ) (x : BruhatPoint ι F) : BruhatPoint ι F where
   mat := GeneralLinearGroup.diagonal e * x.mat
-  mono := x.mono.leftDiag e
+  monomial := x.monomial.leftDiag e
   exists_eq := by
     obtain ⟨u, hu, u', hu', h⟩ := x.exists_eq
     exact ⟨_, diagonal_mul_mul_inv_mem e hu, u', hu', by rw [h, diagonal_mul_eq]⟩
@@ -173,7 +173,7 @@ def leftTorus (e : ι → Fˣ) (x : BruhatPoint ι F) : BruhatPoint ι F where
 /-- Right multiplication by a diagonal matrix. -/
 def rightTorus (e : ι → Fˣ) (x : BruhatPoint ι F) : BruhatPoint ι F where
   mat := x.mat * GeneralLinearGroup.diagonal e
-  mono := x.mono.rightDiag e
+  monomial := x.monomial.rightDiag e
   exists_eq := by
     obtain ⟨u, hu, u', hu', h⟩ := x.exists_eq
     exact ⟨u, hu, _, diagonal_inv_mul_mul_mem e hu', by rw [h, mul_diagonal_eq]⟩
@@ -185,8 +185,8 @@ theorem leftTorus_mat (e : ι → Fˣ) (x : BruhatPoint ι F) :
 
 /-- The monomial part of a point after left multiplication by a diagonal matrix. -/
 @[simp]
-theorem leftTorus_mono (e : ι → Fˣ) (x : BruhatPoint ι F) :
-    (leftTorus e x).mono = x.mono.leftDiag e := (rfl)
+theorem leftTorus_monomial (e : ι → Fˣ) (x : BruhatPoint ι F) :
+    (leftTorus e x).monomial = x.monomial.leftDiag e := (rfl)
 
 /-- The matrix of a point after right multiplication by a diagonal matrix. -/
 @[simp]
@@ -195,17 +195,17 @@ theorem rightTorus_mat (e : ι → Fˣ) (x : BruhatPoint ι F) :
 
 /-- The monomial part of a point after right multiplication by a diagonal matrix. -/
 @[simp]
-theorem rightTorus_mono (e : ι → Fˣ) (x : BruhatPoint ι F) :
-    (rightTorus e x).mono = x.mono.rightDiag e := (rfl)
+theorem rightTorus_monomial (e : ι → Fˣ) (x : BruhatPoint ι F) :
+    (rightTorus e x).monomial = x.monomial.rightDiag e := (rfl)
 
 /-- Left multiplication by a simple Weyl element. -/
 def leftWeyl (h : k ⋖ l) (x : BruhatPoint ι F) : BruhatPoint ι F where
   mat := transvectionWeylElement h.lt.ne' * x.mat
-  mono := leftStep k l ((x.exists_eq.choose : Matrix ι ι F) k l) x.mono
+  monomial := leftStep k l ((x.exists_eq.choose : Matrix ι ι F) k l) x.monomial
   exists_eq := by
     have hx := x.exists_eq.choose_spec
     obtain ⟨u', hu', h'⟩ := hx.2
-    obtain ⟨v, hv, v', hv', hvv, -⟩ := exists_weyl_mul_eq h x.mono hx.1 hu'
+    obtain ⟨v, hv, v', hv', hvv, -⟩ := exists_weyl_mul_eq h x.monomial hx.1 hu'
     exact ⟨v, hv, v', hv', by rw [← hvv, ← h']⟩
 
 /-- The matrix of a point after left multiplication by a simple Weyl element. -/
@@ -214,27 +214,28 @@ theorem leftWeyl_mat (h : k ⋖ l) (x : BruhatPoint ι F) :
     (leftWeyl h x).mat = transvectionWeylElement h.lt.ne' * x.mat := (rfl)
 
 /-- The monomial part of `leftWeyl h x` can be computed from any factorization of `x`. -/
-theorem leftWeyl_mono (h : k ⋖ l) (x : BruhatPoint ι F) {u u' : GL ι F}
+theorem leftWeyl_monomial (h : k ⋖ l) (x : BruhatPoint ι F) {u u' : GL ι F}
     (hu : u ∈ upperUnitriangularGroup ι F) (hu' : u' ∈ upperUnitriangularGroup ι F)
-    (hx : x.mat = u * x.mono.toGL * u') :
-    (leftWeyl h x).mono = leftStep k l ((u : Matrix ι ι F) k l) x.mono := by
+    (hx : x.mat = u * x.monomial.toGL * u') :
+    (leftWeyl h x).monomial = leftStep k l ((u : Matrix ι ι F) k l) x.monomial := by
   have hc := x.exists_eq.choose_spec
   obtain ⟨u₁, hu₁, h₁⟩ := hc.2
-  have hdef : (leftWeyl h x).mono =
-      leftStep k l ((x.exists_eq.choose : Matrix ι ι F) k l) x.mono := rfl
-  by_cases hp : x.mono.perm.symm k < x.mono.perm.symm l
+  have hdef : (leftWeyl h x).monomial =
+      leftStep k l ((x.exists_eq.choose : Matrix ι ι F) k l) x.monomial := rfl
+  by_cases hp : x.monomial.perm.symm k < x.monomial.perm.symm l
   · rw [hdef, leftStep_of_lt _ hp, leftStep_of_lt _ hp]
   · rw [hdef, apply_eq_of_mul_toGL_mul_eq_left h hc.1 hu₁ hu hu'
-      (lt_of_le_of_ne (not_lt.1 hp) (x.mono.perm.symm.injective.ne h.lt.ne')) (h₁.symm.trans hx)]
+      (lt_of_le_of_ne (not_lt.1 hp) (x.monomial.perm.symm.injective.ne h.lt.ne'))
+      (h₁.symm.trans hx)]
 
 /-- Right multiplication by a simple Weyl element. -/
 def rightWeyl (h : m ⋖ n) (x : BruhatPoint ι F) : BruhatPoint ι F where
   mat := x.mat * transvectionWeylElement h.lt.ne
-  mono := rightStep m n ((x.exists_eq.choose_spec.2.choose : Matrix ι ι F) m n) x.mono
+  monomial := rightStep m n ((x.exists_eq.choose_spec.2.choose : Matrix ι ι F) m n) x.monomial
   exists_eq := by
     have hx := x.exists_eq.choose_spec
     have h' := hx.2.choose_spec
-    obtain ⟨v, hv, v', hv', hvv, -⟩ := exists_mul_weyl_eq h x.mono hx.1 h'.1
+    obtain ⟨v, hv, v', hv', hvv, -⟩ := exists_mul_weyl_eq h x.monomial hx.1 h'.1
     exact ⟨v, hv, v', hv', by rw [← hvv, ← h'.2]⟩
 
 /-- The matrix of a point after right multiplication by a simple Weyl element. -/
@@ -243,32 +244,32 @@ theorem rightWeyl_mat (h : m ⋖ n) (x : BruhatPoint ι F) :
     (rightWeyl h x).mat = x.mat * transvectionWeylElement h.lt.ne := (rfl)
 
 /-- The monomial part of `rightWeyl h x` can be computed from any factorization of `x`. -/
-theorem rightWeyl_mono (h : m ⋖ n) (x : BruhatPoint ι F) {u u' : GL ι F}
+theorem rightWeyl_monomial (h : m ⋖ n) (x : BruhatPoint ι F) {u u' : GL ι F}
     (hu : u ∈ upperUnitriangularGroup ι F) (hu' : u' ∈ upperUnitriangularGroup ι F)
-    (hx : x.mat = u * x.mono.toGL * u') :
-    (rightWeyl h x).mono = rightStep m n ((u' : Matrix ι ι F) m n) x.mono := by
+    (hx : x.mat = u * x.monomial.toGL * u') :
+    (rightWeyl h x).monomial = rightStep m n ((u' : Matrix ι ι F) m n) x.monomial := by
   have hc := x.exists_eq.choose_spec
   have h₁ := hc.2.choose_spec
-  have hdef : (rightWeyl h x).mono =
-      rightStep m n ((hc.2.choose : Matrix ι ι F) m n) x.mono := rfl
-  by_cases hp : x.mono.perm m < x.mono.perm n
+  have hdef : (rightWeyl h x).monomial =
+      rightStep m n ((hc.2.choose : Matrix ι ι F) m n) x.monomial := rfl
+  by_cases hp : x.monomial.perm m < x.monomial.perm n
   · rw [hdef, rightStep_of_lt _ hp, rightStep_of_lt _ hp]
   · rw [hdef, apply_eq_of_mul_toGL_mul_eq_right h hc.1 h₁.1 hu hu'
-      (lt_of_le_of_ne (not_lt.1 hp) (x.mono.perm.injective.ne h.lt.ne')) (h₁.2.symm.trans hx)]
+      (lt_of_le_of_ne (not_lt.1 hp) (x.monomial.perm.injective.ne h.lt.ne')) (h₁.2.symm.trans hx)]
 
 /-- Left and right multiplications by simple Weyl elements commute. -/
 theorem leftWeyl_rightWeyl (h : k ⋖ l) (h' : m ⋖ n) (x : BruhatPoint ι F) :
     leftWeyl h (rightWeyl h' x) = rightWeyl h' (leftWeyl h x) := by
   obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
-  obtain ⟨v, hv, v', hv', hvv, hc⟩ := exists_mul_weyl_eq h' x.mono hu hu'
-  obtain ⟨w, hw, w', hw', hww, hc'⟩ := exists_weyl_mul_eq h x.mono hu hu'
-  have h1 := rightWeyl_mono h' x hu hu' hx
-  have h2 := leftWeyl_mono h x hu hu' hx
+  obtain ⟨v, hv, v', hv', hvv, hc⟩ := exists_mul_weyl_eq h' x.monomial hu hu'
+  obtain ⟨w, hw, w', hw', hww, hc'⟩ := exists_weyl_mul_eq h x.monomial hu hu'
+  have h1 := rightWeyl_monomial h' x hu hu' hx
+  have h2 := leftWeyl_monomial h x hu hu' hx
   ext1
   · exact (mul_assoc _ _ _).symm
-  · rw [leftWeyl_mono h (rightWeyl h' x) hv hv' (by rw [h1, ← hvv, ← hx, rightWeyl_mat]), h1,
-      rightWeyl_mono h' (leftWeyl h x) hw hw' (by rw [h2, ← hww, ← hx, leftWeyl_mat]), h2, hc k l h,
-      hc' m n h', leftStep_rightStep h h']
+  · rw [leftWeyl_monomial h (rightWeyl h' x) hv hv' (by rw [h1, ← hvv, ← hx, rightWeyl_mat]), h1,
+      rightWeyl_monomial h' (leftWeyl h x) hw hw' (by rw [h2, ← hww, ← hx, leftWeyl_mat]), h2,
+      hc k l h, hc' m n h', leftStep_rightStep h h']
 
 variable (ι F) in
 /-- A map from the set of points to itself is *right equivariant* if it commutes with translations
@@ -290,9 +291,8 @@ theorem rightWeyl_shift (h : m ⋖ n) (c : SymbolGroup F) (x : BruhatPoint ι F)
   obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
   ext1
   · rfl
-  · rw [rightWeyl_mono h (shift c x) hu hu' (by rw [shift_mat, shift_mono, toGL_shift, hx])]
-    exact (rightStep_shift _ _ _ _ _).trans
-      (congrArg (MonomialLift.shift c) (rightWeyl_mono h x hu hu' hx).symm)
+  · rw [rightWeyl_monomial h (shift c x) hu hu' (by rw [shift_mat, shift_monomial, toGL_shift, hx]),
+      shift_monomial, shift_monomial, rightStep_shift, rightWeyl_monomial h x hu hu' hx]
 
 /-- Left multiplication by a simple Weyl element commutes with translations. -/
 theorem leftWeyl_shift (h : k ⋖ l) (c : SymbolGroup F) (x : BruhatPoint ι F) :
@@ -300,19 +300,18 @@ theorem leftWeyl_shift (h : k ⋖ l) (c : SymbolGroup F) (x : BruhatPoint ι F) 
   obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
   ext1
   · rfl
-  · rw [leftWeyl_mono h (shift c x) hu hu' (by rw [shift_mat, shift_mono, toGL_shift, hx])]
-    exact (leftStep_shift _ _ _).trans
-      (congrArg (MonomialLift.shift c) (leftWeyl_mono h x hu hu' hx).symm)
+  · rw [leftWeyl_monomial h (shift c x) hu hu' (by rw [shift_mat, shift_monomial, toGL_shift, hx]),
+      shift_monomial, shift_monomial, leftStep_shift, leftWeyl_monomial h x hu hu' hx]
 
 /-- Translations are right equivariant. -/
 theorem isRightEquivariant_shift (c : SymbolGroup F) : IsRightEquivariant ι F (shift c) where
   map_shift c' x := by
     ext1
     · rfl
-    · exact (MonomialLift.shift_shift _ _ _).trans ((congrArg (MonomialLift.shift · x.mono)
-        (add_comm _ _)).trans (MonomialLift.shift_shift _ _ _).symm)
+    · simp only [shift_monomial, MonomialLift.shift_shift, add_comm]
   map_unip _ _ := rfl
-  map_torus t x := BruhatPoint.ext rfl (rightDiag_shift _ _ _).symm
+  map_torus t x := BruhatPoint.ext rfl <| by
+    rw [shift_monomial, rightTorus_monomial, rightTorus_monomial, shift_monomial, rightDiag_shift]
   map_weyl h x := (rightWeyl_shift h c x).symm
 
 /-- Left multiplication by an upper-unitriangular matrix is right equivariant. -/
@@ -324,23 +323,25 @@ theorem isRightEquivariant_leftUnip (w : upperUnitriangularGroup ι F) :
   map_weyl h x := by
     obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
     refine BruhatPoint.ext (mul_assoc _ _ _).symm ?_
-    rw [rightWeyl_mono h (leftUnip w x) (mul_mem w.property hu) hu' (by
-      rw [leftUnip_mat, leftUnip_mono, hx]; simp only [mul_assoc])]
-    exact rightWeyl_mono h x hu hu' hx
+    rw [rightWeyl_monomial h (leftUnip w x) (mul_mem w.property hu) hu' (by
+      rw [leftUnip_mat, leftUnip_monomial, hx]; simp only [mul_assoc]),
+      leftUnip_monomial, leftUnip_monomial, rightWeyl_monomial h x hu hu' hx]
 
 /-- Left multiplication by a diagonal matrix is right equivariant. -/
 theorem isRightEquivariant_leftTorus (t : ι → Fˣ) :
     IsRightEquivariant ι F (leftTorus t) where
-  map_shift _ _ := BruhatPoint.ext rfl (leftDiag_shift _ _ _)
+  map_shift _ _ := BruhatPoint.ext rfl <| by
+    rw [leftTorus_monomial, shift_monomial, shift_monomial, leftTorus_monomial, leftDiag_shift]
   map_unip _ _ := BruhatPoint.ext (mul_assoc _ _ _).symm rfl
-  map_torus _ _ := BruhatPoint.ext (mul_assoc _ _ _).symm (leftDiag_rightDiag _ _ _)
+  map_torus _ _ := BruhatPoint.ext (mul_assoc _ _ _).symm <| by
+    rw [leftTorus_monomial, rightTorus_monomial, rightTorus_monomial, leftTorus_monomial,
+      leftDiag_rightDiag]
   map_weyl h x := by
     obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
     refine BruhatPoint.ext (mul_assoc _ _ _).symm ?_
-    rw [rightWeyl_mono h (leftTorus t x) (diagonal_mul_mul_inv_mem t hu) hu' (by
-      rw [leftTorus_mat, leftTorus_mono, hx, diagonal_mul_eq])]
-    exact (congrArg (leftDiag t) (rightWeyl_mono h x hu hu' hx)).trans
-      (leftDiag_rightStep _ _ _ _ _)
+    rw [rightWeyl_monomial h (leftTorus t x) (diagonal_mul_mul_inv_mem t hu) hu' (by
+      rw [leftTorus_mat, leftTorus_monomial, hx, diagonal_mul_eq]),
+      leftTorus_monomial, leftTorus_monomial, rightWeyl_monomial h x hu hu' hx, leftDiag_rightStep]
 
 /-- Left multiplication by a simple Weyl element is right equivariant. -/
 theorem isRightEquivariant_leftWeyl (h : k ⋖ l) : IsRightEquivariant ι F (leftWeyl h) where
@@ -348,16 +349,16 @@ theorem isRightEquivariant_leftWeyl (h : k ⋖ l) : IsRightEquivariant ι F (lef
   map_unip w x := by
     obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
     refine BruhatPoint.ext (mul_assoc _ _ _).symm ?_
-    rw [leftWeyl_mono h (rightUnip w x) hu (mul_mem hu' w.property) (by
-      rw [rightUnip_mat, rightUnip_mono, hx]; simp only [mul_assoc])]
-    exact (leftWeyl_mono h x hu hu' hx).symm
+    rw [leftWeyl_monomial h (rightUnip w x) hu (mul_mem hu' w.property) (by
+      rw [rightUnip_mat, rightUnip_monomial, hx]; simp only [mul_assoc]),
+      rightUnip_monomial, rightUnip_monomial, leftWeyl_monomial h x hu hu' hx]
   map_torus t x := by
     obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
     refine BruhatPoint.ext (mul_assoc _ _ _).symm ?_
-    rw [leftWeyl_mono h (rightTorus t x) hu (diagonal_inv_mul_mul_mem t hu') (by
-      rw [rightTorus_mat, rightTorus_mono, hx, mul_diagonal_eq])]
-    exact (leftStep_rightDiag h _ _ _).trans
-      (congrArg (rightDiag t) (leftWeyl_mono h x hu hu' hx).symm)
+    rw [leftWeyl_monomial h (rightTorus t x) hu (diagonal_inv_mul_mul_mem t hu') (by
+      rw [rightTorus_mat, rightTorus_monomial, hx, mul_diagonal_eq]),
+      rightTorus_monomial, rightTorus_monomial, leftWeyl_monomial h x hu hu' hx,
+      leftStep_rightDiag h]
   map_weyl h' := leftWeyl_rightWeyl h h'
 
 /-- Two points over the same matrix differ by a translation. -/
@@ -372,17 +373,17 @@ theorem exists_shift_eq {x x' : BruhatPoint ι F} (h : x.mat = x'.mat) :
 /-- Translation by zero is the identity. -/
 @[simp]
 theorem shift_zero (x : BruhatPoint ι F) : shift 0 x = x :=
-  BruhatPoint.ext rfl (MonomialLift.shift_zero x.mono)
+  BruhatPoint.ext rfl (MonomialLift.shift_zero x.monomial)
 
 /-- Translations add. -/
 theorem shift_shift (c c' : SymbolGroup F) (x : BruhatPoint ι F) :
     shift c (shift c' x) = shift (c + c') x :=
-  BruhatPoint.ext rfl (MonomialLift.shift_shift c c' x.mono)
+  BruhatPoint.ext rfl (MonomialLift.shift_shift c c' x.monomial)
 
 /-- Distinct elements of the symbol group translate a point to distinct points. -/
 theorem shift_left_injective (x : BruhatPoint ι F) :
     Function.Injective fun c ↦ shift c x := fun _ _ h ↦
-  MonomialLift.shift_left_injective x.mono (congrArg mono h)
+  MonomialLift.shift_left_injective x.monomial (congrArg monomial h)
 
 private theorem exists_mul_inv_diagonal_mem {b : GL ι F} (hb : b ∈ upperTriangularGroup ι F) :
     ∃ d : ι → Fˣ, b * (GeneralLinearGroup.diagonal d)⁻¹ ∈ upperUnitriangularGroup ι F :=
@@ -474,6 +475,7 @@ theorem isRightEquivariant_toPerm (γ : symbolCover n F) :
     IsRightEquivariant (Fin n) F (toPerm n F γ) := γ.property.2
 
 /-- Two elements of the symbol cover with the same action are equal. -/
+@[ext]
 theorem ext {γ δ : symbolCover n F} (h : ∀ x, toPerm n F γ x = toPerm n F δ x) : γ = δ := by
   obtain ⟨x, -⟩ := exists_mat_eq (n := n) (F := F) 1
   refine Subtype.ext (Prod.ext ?_ (Equiv.ext h))
@@ -591,7 +593,7 @@ theorem commutatorElement_eq {e f : Fin n → Fˣ} {γ δ : symbolCover n F}
     mul_assoc]
   have hT (e f : Fin n → Fˣ) (x : BruhatPoint (Fin n) F) :
       leftTorus e (leftTorus f x) = shift (cocycle e f) (leftTorus (e * f) x) :=
-    BruhatPoint.ext (by simp [mul_assoc]) (MonomialLift.leftDiag_leftDiag e f x.mono)
+    BruhatPoint.ext (by simp [mul_assoc]) (MonomialLift.leftDiag_leftDiag e f x.monomial)
   refine ext fun x ↦ ?_
   simp only [map_mul, Equiv.Perm.mul_apply, toPerm_ofSymbolGroup, hγx, hδx, toAdd_ofAdd, hT,
     shift_shift, mul_comm f e, sub_add_cancel]

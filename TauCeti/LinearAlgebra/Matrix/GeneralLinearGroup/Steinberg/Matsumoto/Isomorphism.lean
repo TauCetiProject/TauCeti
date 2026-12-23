@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial.Symbol
 public import TauCeti.RingTheory.MilnorK.Grading
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.CentralExtension
@@ -30,8 +29,6 @@ holds in the stable Steinberg group holds in `Stₙ(F)` for some `n`.
 
 ## Main definitions
 
-* `TauCeti.SymbolGroup.toCenterSteinberg`: the symbol homomorphism to the center of `Stₙ(R)`, for a
-  commutative ring `R` and `n ≥ 3`.
 * `TauCeti.SymbolGroup.equivAlgebraicK2`: **Matsumoto's theorem**, the isomorphism from the
   degree-two symbol group of a field `F` to `K₂(F)`.
 * `TauCeti.MilnorK.degreeTwoEquivAlgebraicK2`: the resulting isomorphism from the degree-two part of
@@ -67,68 +64,6 @@ open Matsumoto
 open scoped commutatorElement
 
 namespace SymbolGroup
-
-section CommRing
-
-variable (R : Type*) [CommRing R] {n : ℕ}
-
-private theorem isSteinbergPairing_center (hn : 3 ≤ n) :
-    IsSteinbergPairing fun a b : Rˣ ↦ Additive.ofMul
-      (⟨IndexedSteinbergGroup.symbol hn a b,
-        IndexedSteinbergGroup.symbol_mem_center hn (mul_comm' a b)⟩ :
-        Subgroup.center (IndexedSteinbergGroup (Fin n) R)) where
-  map_mul_left _ _ _ := congrArg Additive.ofMul
-    (Subtype.ext (IndexedSteinbergGroup.symbol_mul_left hn _ _ _))
-  map_mul_right _ _ _ := congrArg Additive.ofMul
-    (Subtype.ext (IndexedSteinbergGroup.symbol_mul_right hn _ _ _))
-  map_one_left _ := congrArg Additive.ofMul
-    (Subtype.ext (IndexedSteinbergGroup.symbol_one_left hn _))
-  map_one_right _ := congrArg Additive.ofMul
-    (Subtype.ext (IndexedSteinbergGroup.symbol_one_right hn _))
-  map_add_eq_one _ _ h := congrArg Additive.ofMul
-    (Subtype.ext (IndexedSteinbergGroup.symbol_of_add_eq_one hn h))
-
-open scoped IsMulCommutative in
-/-- The symbol homomorphism in finite rank: for a commutative ring `R` and `n ≥ 3`, the homomorphism
-from the degree-two symbol group of `R` to the center of `Stₙ(R)` sending the symbol `{a, b}` to the
-Steinberg symbol `{a, b}`. -/
-def toCenterSteinberg (hn : 3 ≤ n) :
-    SymbolGroup R →+ Additive (Subgroup.center (IndexedSteinbergGroup (Fin n) R)) :=
-  (lift _ (isSteinbergPairing_center R hn)).toAddMonoidHom
-
-variable {R}
-
-open scoped IsMulCommutative in
-/-- The symbol homomorphism in finite rank sends the symbol `{a, b}` to the Steinberg symbol
-`{a, b}`. -/
-@[simp]
-theorem coe_toCenterSteinberg_symbol (hn : 3 ≤ n) (a b : Rˣ) :
-    ((toCenterSteinberg R hn (symbol a b)).toMul : IndexedSteinbergGroup (Fin n) R) =
-      IndexedSteinbergGroup.symbol hn a b := by
-  have := lift_symbol _ (isSteinbergPairing_center R hn) a b
-  exact congrArg (fun x ↦ ((x : Additive (Subgroup.center _)).toMul :
-    IndexedSteinbergGroup (Fin n) R)) this
-
-/-- The symbol homomorphisms in finite rank are compatible with stabilization. -/
-theorem stabilize_toCenterSteinberg {m : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (x : SymbolGroup R) :
-    SteinbergGroup.stabilize hmn (toCenterSteinberg R hm x).toMul =
-      ((toCenterSteinberg R (hm.trans hmn) x).toMul : IndexedSteinbergGroup (Fin n) R) := by
-  induction x using induction_on with
-  | symbol a b => simp
-  | add x y hx hy => simp [hx, hy]
-
-/-- The symbol homomorphism in finite rank becomes the symbol homomorphism to `K₂(R)` in the stable
-Steinberg group. -/
-theorem ofFin_toCenterSteinberg (hn : 3 ≤ n) (x : SymbolGroup R) :
-    SteinbergGroup.ofFin R n (toCenterSteinberg R hn x).toMul =
-      ((toAlgebraicK2 R x).toMul : SteinbergGroup R) := by
-  induction x using induction_on with
-  | symbol a b =>
-    rw [coe_toCenterSteinberg_symbol, IndexedSteinbergGroup.ofFin_symbol hn (mul_comm' a b),
-      toAlgebraicK2_symbol, toMul_ofMul]
-  | add x y hx hy => simp [hx, hy]
-
-end CommRing
 
 section Field
 
