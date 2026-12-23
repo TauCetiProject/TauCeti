@@ -170,24 +170,18 @@ theorem convolutionL_toL1 {h : G → 𝕜} (hh : Integrable h μ) (f : Lp E p μ
   simp_rw [LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.coe_toLinearIsometry]
 
+/-- Convolution has operator norm at most one as a bilinear map. -/
+theorem norm_convolutionL_le : ‖convolutionL (𝕜 := 𝕜) (E := E) μ p hp‖ ≤ 1 := by
+  rw [convolutionL]
+  exact opNorm_weightedStrongIntegralL1_le (𝕜 := 𝕜) (E := Lp E p μ) (F := Lp E p μ)
+    _ μ _ zero_le_one (leftTranslation_bound (𝕜 := 𝕜) (E := E))
+
 /-- **Young's inequality** for an `L¹` kernel: `‖h ⋆ f‖_p ≤ ‖h‖₁ ‖f‖_p`. -/
 theorem norm_convolutionL_apply_le (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
     ‖convolutionL μ p hp h f‖ ≤ ‖h‖ * ‖f‖ := by
-  have hnorm := norm_weightedStrongIntegralL1_le
-    (𝕜 := 𝕜) (E := Lp E p μ) (F := Lp E p μ)
-    (fun y ↦ (leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.toContinuousLinearMap) μ
-    (fun k v ↦ by
-      simpa only [LinearIsometry.coe_toContinuousLinearMap,
-        LinearIsometryEquiv.coe_toLinearIsometry] using
-        integrable_smul_leftTranslation hp (L1.integrable_coeFn k) v)
-    zero_le_one leftTranslation_bound h
-  rw [convolutionL]
-  exact ContinuousLinearMap.le_of_opNorm_le _ (hnorm.trans_eq (one_mul _)) f
-
-/-- Convolution has operator norm at most one as a bilinear map. -/
-theorem norm_convolutionL_le : ‖convolutionL (𝕜 := 𝕜) (E := E) μ p hp‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound₂ _ zero_le_one fun h f ↦ by
-    simpa using norm_convolutionL_apply_le h f
+  simpa only [one_mul] using
+    (convolutionL (𝕜 := 𝕜) (E := E) μ p hp).le_of_opNorm₂_le_of_le
+      (x := h) (y := f) norm_convolutionL_le le_rfl le_rfl
 
 /-- Convolution commutes with left translation: `L_g (h ⋆ f) = (L_g h) ⋆ f`. -/
 theorem leftTranslation_convolutionL (g : G) (h : Lp 𝕜 1 μ) (f : Lp E p μ) :

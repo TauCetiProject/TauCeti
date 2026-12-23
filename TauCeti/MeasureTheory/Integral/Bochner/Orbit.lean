@@ -207,4 +207,14 @@ theorem norm_weightedStrongIntegralL1_le (μ : Measure X)
   rw [weightedStrongIntegralL1_apply]
   exact norm_integral_smul_apply_le K f v (hC v)
 
+/-- If every vector orbit is almost everywhere bounded by `C * ‖v‖`, with `C` nonnegative,
+the weighted strong integral has operator norm at most `C` as a bilinear map. -/
+theorem opNorm_weightedStrongIntegralL1_le (μ : Measure X)
+    (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
+    {C : ℝ} (hC0 : 0 ≤ C) (hC : ∀ v, ∀ᵐ x ∂μ, ‖K x v‖ ≤ C * ‖v‖) :
+    ‖weightedStrongIntegralL1 K μ hint ⟨C, hC0, hC⟩‖ ≤ C :=
+  ContinuousLinearMap.opNorm_le_bound₂ _ hC0 fun f v ↦
+    (weightedStrongIntegralL1 K μ hint ⟨C, hC0, hC⟩ f).le_of_opNorm_le
+      (norm_weightedStrongIntegralL1_le K μ hint hC0 hC f) v
+
 end TauCeti
