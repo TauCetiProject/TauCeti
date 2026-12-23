@@ -218,35 +218,17 @@ theorem fractionalIdealDivisor_ringEquivOfRingEquiv {S : Type*} [CommRing S] [Is
         (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ).toMulEquiv J)) =
       pushforward (HeightOneSpectrum.equivOfRingEquiv σ)
         (fractionalIdealDivisor R K (Additive.ofMul J)) := by
-  -- the transport sends the prime `v` to the prime `equivOfRingEquiv σ v`
-  have hσ (v : HeightOneSpectrum R) :
-      Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ).toMulEquiv (v.unitOfPrime K) =
-        (HeightOneSpectrum.equivOfRingEquiv σ v).unitOfPrime L := by
-    refine Units.ext ?_
-    simp only [Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv,
-      coe_unitOfPrime, FractionalIdeal.ringEquivOfRingEquiv_coeIdeal]
-    exact congrArg _ (Ideal.map_comap_of_equiv σ)
-  -- it suffices to treat the ideal of a divisor `D`, and then the generators of `D`
-  suffices key : ∀ D : WeilDivisor (HeightOneSpectrum R),
-      fractionalIdealDivisor S L (Additive.ofMul
-          (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ).toMulEquiv
-            ((fractionalIdealDivisorAddEquiv R K).symm D).toMul)) =
-        pushforward (HeightOneSpectrum.equivOfRingEquiv σ) D by
-    have hJ : (fractionalIdealDivisorAddEquiv R K).symm
-        (fractionalIdealDivisor R K (Additive.ofMul J)) = Additive.ofMul J := by
-      rw [← fractionalIdealDivisorAddEquiv_apply, AddEquiv.symm_apply_apply]
-    simpa only [hJ, toMul_ofMul] using key (fractionalIdealDivisor R K (Additive.ofMul J))
-  intro D
-  induction D using Finsupp.induction_linear with
-  | zero => simp only [map_zero, toMul_zero, map_one, ofMul_one]
-  | add D E hD hE => simp only [map_add, toMul_add, map_mul, ofMul_mul, hD, hE]
-  | single v m =>
-    have hv : (fractionalIdealDivisorAddEquiv R K).symm (ofPoint v) =
-        Additive.ofMul (v.unitOfPrime K) := by
-      rw [AddEquiv.symm_apply_eq, fractionalIdealDivisorAddEquiv_apply,
-        fractionalIdealDivisor_unitOfPrime]
-    simp only [single_eq_zsmul_ofPoint, map_zsmul, hv, toMul_zsmul, map_zpow, ofMul_zpow,
-      toMul_ofMul, hσ, fractionalIdealDivisor_unitOfPrime, pushforward_ofPoint]
+  -- write `J` as the finite product of the powers of its primes
+  have hs := FractionalIdeal.hasFiniteMulSupport_zpow_count
+    (J : FractionalIdeal R⁰ K) (fun v => v.unitOfPrime K)
+  have hJ : J = ∏ v ∈ hs.toFinset,
+      v.unitOfPrime K ^ FractionalIdeal.count K v (J : FractionalIdeal R⁰ K) :=
+    (FractionalIdeal.finprod_unitOfPrime_zpow_count J).trans
+      (finprod_eq_prod_of_mulSupport_toFinset_subset _ hs subset_rfl)
+  rw [hJ]
+  simp only [map_prod, ofMul_prod, map_sum, map_zpow, ofMul_zpow, map_zsmul,
+    RingEquiv.toMulEquiv_eq_coe, mapEquiv_unitOfPrime, fractionalIdealDivisor_unitOfPrime,
+    pushforward_ofPoint]
 
 end WeilDivisor
 

@@ -523,10 +523,9 @@ theorem mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero [CommRing k] [Group G] [
       mapDomainLinearMap_orbitRel_mk_ofMulAction]
   have hsum := congrArg (mapDomainLinearMap k k (Quotient.mk (orbitRel (Subgroup.zpowers g) X))) h
   simp only [map_sum, hpow, Finset.sum_const, Finset.card_range, map_zero] at hsum
-  ext ω
-  have hω := congr($(hsum).coeff ω)
-  simp only [coeff_zero, FunLike.coe_zero, Pi.zero_apply, coeff_smul_apply] at hω
-  exact hn (hω.trans (smul_zero _).symm)
+  refine MonoidAlgebra.coeff_injective (hn.finsupp ?_)
+  simpa only [MonoidAlgebra.coeff_smul] using
+    congrArg MonoidAlgebra.coeff (hsum.trans (smul_zero n).symm)
 
 end OrbitSum
 
