@@ -16,6 +16,10 @@ number `0`) whose weight on `V = I_n` has the single row `k⁺(τ, 1)` at each i
 (`k⁺(τ, i) = 0` for `i ≠ 1`, `k⁻ = 0`), and whose character has weight
 `e_μ(τ) = -(k⁺(τ, 1) + ⌊n/2⌋)`. Then the parameter `0` on `W` fits `O`.
 
+Such pairs arise in lifting a character of the norm-one ideles of `E` from `U(1) = U(W)` to forms
+on the definite space `V`. There the form on `U(W)` is the constant function `1`, whose parameter
+is `0`, so this result is the condition on parameters for taking its theta lift by `O`.
+
 The block rule is the definite block rule `TauCeti.IsDoubledHCParameter.isBlockRule_one_one_iff`:
 `0` on `W` is the doubled parameter of `(k⁺(τ, ·), 0)`, since `e_μ(τ) + ⌊n/2⌋ + k⁺(τ, 1) = 0`.
 
@@ -29,13 +33,13 @@ Adapted from `New.LValueData.isHCParam_zero` and `New.LValueData.fitsParams_desc
 `src/New/OneLift/HeckeValues/CharacterLift.lean` of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the
-block rule follows from a general correspondence of lift weights; here it is the definite block
-rule on main.
+block rule follows from a general correspondence of lift weights; here it follows from
+the definite block rule `TauCeti.IsDoubledHCParameter.isBlockRule_one_one_iff`.
 -/
 
 public section
 
-open NumberField Finset TauCeti.DiscreteSeries
+open NumberField TauCeti.DiscreteSeries
 
 namespace TauCeti.ThetaLift.DescentPair
 
@@ -65,11 +69,9 @@ theorem fitsParams_zero (hr : Fintype.card r = 1) (hs : ∀ c, O.signs c = 1)
     rw [show O.signs = 1 from funext hs, hneg, Nat.cast_zero]
     refine (IsDoubledHCParameter.isBlockRule_one_one_iff (κ := O.columnWeight τ) ?_ ?_ ?_ _).2 ?_
     · refine isDoubledHCParameter_iff.2
-        ⟨fun a b _ ↦ Subsingleton.elim a b, fun c ↦ ⟨0, by simp [hr], ?_⟩⟩
-      rw [Pi.zero_apply, Pi.zero_apply, doubledHCParameter_eq, hr, hcol, hweight τ]
-      simp only [↓reduceIte]
-      -- `Ioo 0 1` is empty.
-      rw [Finset.sum_eq_zero fun h hh ↦ absurd (mem_Ioo.1 hh) (by omega)]
+        ⟨Function.injective_of_subsingleton _, fun c ↦ ⟨Fintype.card r - 1, by omega, ?_⟩⟩
+      rw [Pi.zero_apply, Pi.zero_apply, doubledHCParameter_sub_one (by omega), hr, hcol,
+        ite_eq_left rfl, hweight τ]
       ring
     · simp only [hr, Fintype.card_fin]
       exact hn
