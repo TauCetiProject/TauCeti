@@ -62,7 +62,8 @@ def rotate (_ : ExactPairing X' X) (_ : ExactPairing Z' Z) (f : X ⊗ Y ⟶ Z) :
 theorem rotate_eq (pX : ExactPairing X' X) (pZ : ExactPairing Z' Z) (f : X ⊗ Y ⟶ Z) :
     rotate pX pZ f = (λ_ (Y ⊗ Z')).inv ≫ η_ X' X ▷ (Y ⊗ Z') ≫ (α_ X' X (Y ⊗ Z')).hom ≫
       X' ◁ ((α_ X Y Z').inv ≫ f ▷ Z' ≫ ε_ Z' Z) ≫ (ρ_ X').hom := by
-  simp [rotate, tensorLeftHomEquiv]
+  dsimp only [rotate, tensorLeftHomEquiv, Equiv.coe_fn_mk]
+  simp only [Category.assoc]
 
 /-- The characteristic property of the rotation of `f`: its evaluation against `X` is the evaluation
 of `f` against `Z'`. -/
@@ -73,7 +74,8 @@ theorem whiskerLeft_rotate_comp_evaluation (pX : ExactPairing X' X) (pZ : ExactP
   -- Mathlib states the transposition formula for an ambient left dual; `⟨X'⟩` makes the given
   -- pairing the ambient one, and its left dual is `X'` by definition.
   have h := @tensorLeftHomEquiv_whiskerLeft_comp_evaluation C _ _ (Y ⊗ Z') X ⟨X'⟩ (rotate pX pZ f)
-  exact (tensorLeftHomEquiv (Y ⊗ Z') X' X (𝟙_ C)).injective (h.trans (by simp [rotate]))
+  refine (tensorLeftHomEquiv (Y ⊗ Z') X' X (𝟙_ C)).injective (h.trans ?_)
+  simp only [rotate, Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- The rotation `X' ⟶ Y ⊗ Z'` of a morphism `g : Z ⟶ X ⊗ Y`: the coevaluation `𝟙 ⟶ Z ⊗ Z'`,
 followed by `g` and by the evaluation `X' ⊗ X ⟶ 𝟙`. -/
@@ -113,8 +115,10 @@ theorem corotate_whiskerRight_comp_evaluation (pX : ExactPairing X X') (pZ : Exa
       X' ◁ g ≫ (α_ X' X Y).inv ≫ ε_ X X' ▷ Y ≫ (λ_ Y).hom ≫ (ρ_ Y).inv := by
   have h := (tensorRightHomEquiv X' Z Z' Y).symm_apply_apply ((tensorLeftHomEquiv Z X X' Y).symm g)
   rw [← corotate_eq_tensorRightHomEquiv pX pZ] at h
+  -- Written out, `h` is the claim followed by the right unitor of `Y`.
+  dsimp only [tensorRightHomEquiv, tensorLeftHomEquiv, Equiv.coe_fn_symm_mk] at h
   rw [← cancel_mono (ρ_ Y).hom]
-  simpa [tensorRightHomEquiv, tensorLeftHomEquiv] using h
+  simpa only [Category.assoc, Iso.inv_hom_id, Category.comp_id] using h
 
 /-- The rotation of `f`, as a composite of two Frobenius reciprocities: `X` is moved from the source
 to the target, and then `Z` from the target to the source. -/
@@ -122,7 +126,14 @@ theorem rotate_eq_tensorRightHomEquiv_symm (pX : ExactPairing X' X) (pZ : ExactP
     (f : X ⊗ Y ⟶ Z) :
     rotate pX pZ f = (tensorRightHomEquiv Y Z' Z X').symm (tensorLeftHomEquiv Y X' X Z f) := by
   rw [rotate_eq]
-  simp [tensorRightHomEquiv, tensorLeftHomEquiv]
+  dsimp only [tensorRightHomEquiv, tensorLeftHomEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
+  calc
+    _ = 𝟙 _ ⊗≫ η_ X' X ▷ Y ▷ Z' ⊗≫ X' ◁ f ▷ Z' ⊗≫ X' ◁ ε_ Z' Z ⊗≫ 𝟙 _ := by
+      simp only [whiskerLeft_comp]
+      monoidal
+    _ = _ := by
+      simp only [comp_whiskerRight]
+      monoidal
 
 /-- Applying the rotation of `f` after the coevaluation of `Z'` is applying `f` after the
 coevaluation of `X'`. -/
@@ -133,8 +144,10 @@ theorem whiskerLeft_coevaluation_comp_rotate_whiskerRight (pX : ExactPairing X' 
       (ρ_ Y).hom ≫ (λ_ Y).inv ≫ η_ X' X ▷ Y ≫ (α_ X' X Y).hom ≫ X' ◁ f := by
   have h := (tensorRightHomEquiv Y Z' Z X').apply_symm_apply (tensorLeftHomEquiv Y X' X Z f)
   rw [← rotate_eq_tensorRightHomEquiv_symm pX pZ] at h
+  -- Written out, `h` is the claim preceded by the inverse right unitor of `Y`.
+  dsimp only [tensorRightHomEquiv, tensorLeftHomEquiv, Equiv.coe_fn_mk] at h
   rw [← cancel_epi (ρ_ Y).inv]
-  simpa [tensorRightHomEquiv, tensorLeftHomEquiv] using h
+  simpa only [Iso.inv_hom_id_assoc] using h
 
 /-- **Rotation and closing up.** The composite `g ≫ f`, closed up along `Z`, is the composite of the
 rotations of `g` and `f`, closed up along `X'`. -/
