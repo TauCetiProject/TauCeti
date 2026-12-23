@@ -99,27 +99,6 @@ namespace join
 
 variable (X Y : SSet.{u})
 
-/-- The order map on the join of an edge and a point that repeats the final vertex. -/
-noncomputable def repeatLast : join Δ[1] Δ[0] ⟶ (Δ[1] : SSet.{u}) :=
-  (stdSimplexIso 1 0).hom ≫ stdSimplex.σ 1
-
-@[reassoc (attr := simp)]
-lemma inl_repeatLast :
-    inl Δ[1] Δ[0] ≫ repeatLast.{u} = 𝟙 _ := by
-  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
-  rw [repeatLast, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
-    yonedaEquiv_inl_comp_stdSimplexIso_hom (n := 1) (m := 0) j]
-  fin_cases j <;> rfl
-
-@[reassoc (attr := simp)]
-lemma inr_repeatLast :
-    inr Δ[1] Δ[0] ≫ repeatLast.{u} = const (stdSimplex.const 1 1 _) := by
-  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
-  rw [repeatLast, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
-    yonedaEquiv_inr_comp_stdSimplexIso_hom (n := 1) (m := 0) j]
-  fin_cases j
-  rfl
-
 /-- The order map on the join of a point and an edge that repeats the first vertex. -/
 noncomputable def repeatFirst : join Δ[0] Δ[1] ⟶ (Δ[1] : SSet.{u}) :=
   (stdSimplexIso 0 1).hom ≫ stdSimplex.σ 0
@@ -144,7 +123,7 @@ lemma inr_repeatFirst :
 /-- The part of the cylinder on a join in which the right factor lies at time one. -/
 noncomputable def leftCylinder : join (X ⊗ Δ[1]) Y ⟶ join X Y ⊗ Δ[1] :=
   lift (map (fst X _) (𝟙 Y))
-    (map (snd X _) (stdSimplex.isTerminalObj₀.from Y) ≫ repeatLast)
+    (map (snd X _) (stdSimplex.isTerminalObj₀.from Y) ≫ lastCocone 1)
 
 /-- The part of the cylinder on a join in which the left factor lies at time zero. -/
 noncomputable def rightCylinder : join X (Y ⊗ Δ[1]) ⟶ join X Y ⊗ Δ[1] :=
@@ -184,7 +163,7 @@ lemma rightCylinder_fst :
 @[reassoc (attr := simp)]
 lemma leftCylinder_snd :
     leftCylinder X Y ≫ snd _ _ =
-      map (snd X _) (stdSimplex.isTerminalObj₀.from Y) ≫ repeatLast := by
+      map (snd X _) (stdSimplex.isTerminalObj₀.from Y) ≫ lastCocone 1 := by
   simp [leftCylinder]
 
 @[reassoc (attr := simp)]
