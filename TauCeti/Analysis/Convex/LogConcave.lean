@@ -47,6 +47,10 @@ the slices of a convex body, and are the objects of Vaaler's cube-slicing theore
   are convex.
 * `TauCeti.LogConcave.mul`, `TauCeti.LogConcave.comp_affineMap`: products and affine
   substitutions (in particular linear maps and translations) preserve log-concavity.
+* `TauCeti.LogConcave.concaveOn_log_toReal`: the logarithm of a log-concave function is concave
+  where the function is positive and finite.
+* `TauCeti.LogConcave.eq_top_of_mem_interior_support`: a log-concave function which takes the
+  value `∞` is infinite on the interior of its support.
 * `TauCeti.LogConcave.apply_le_apply_zero`: an even log-concave function is largest at the
   origin.
 * `TauCeti.LogConcave.mul_le_mul_add_sub`: on `ℝ`, `f s * f t ≤ f u * f (s + t - u)` for
@@ -66,8 +70,8 @@ Ralf Stephan.
 
 public section
 
-open Set
-open scoped ENNReal
+open Filter Set
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -136,6 +140,44 @@ theorem apply_le_apply_zero {G : Type*} [AddCommGroup G] [Module ℝ G] {f : G �
   have h := hf.ge_on_segment' (x := x) (y := -x) (a := 1 / 2) (b := 1 / 2) (by norm_num)
     (by norm_num) (by norm_num)
   rwa [hfe x, min_self, show (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • -x = 0 by module] at h
+
+/-- The logarithm of a log-concave function is concave on a convex set where the function is
+positive and finite. -/
+theorem concaveOn_log_toReal (hf : LogConcave f) {s : Set E} (hs : Convex ℝ s)
+    (h0 : ∀ x ∈ s, f x ≠ 0) (htop : ∀ x ∈ s, f x ≠ ∞) :
+    ConcaveOn ℝ s fun x ↦ Real.log (f x).toReal := by
+  refine ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  have hpos {t : E} (ht : t ∈ s) : 0 < (f t).toReal := ENNReal.toReal_pos (h0 t ht) (htop t ht)
+  have h := ENNReal.toReal_mono (htop _ (hs hx hy ha hb hab)) (hf.rpow_mul_rpow_le ha hb hab)
+  rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow] at h
+  simp only [smul_eq_mul]
+  rw [← Real.log_rpow (hpos hx), ← Real.log_rpow (hpos hy),
+    ← Real.log_mul (Real.rpow_pos_of_pos (hpos hx) _).ne' (Real.rpow_pos_of_pos (hpos hy) _).ne']
+  exact Real.log_le_log
+    (mul_pos (Real.rpow_pos_of_pos (hpos hx) _) (Real.rpow_pos_of_pos (hpos hy) _)) h
+
+/-- A log-concave function which is infinite at some point is infinite on the whole interior of its
+support. -/
+theorem eq_top_of_mem_interior_support {G : Type*} [AddCommGroup G] [Module ℝ G]
+    [TopologicalSpace G] [ContinuousAdd G] [ContinuousSMul ℝ G] {f : G → ℝ≥0∞}
+    (hf : LogConcave f) {x y : G} (hx : f x = ∞) (hy : y ∈ interior (Function.support f)) :
+    f y = ∞ := by
+  -- Move slightly from `y` away from `x`, staying in the support.
+  have hlim : Tendsto (fun s : ℝ ↦ y + s • (y - x)) (𝓝[>] 0) (𝓝 y) :=
+    (Continuous.tendsto' (by fun_prop) 0 y (by simp)).mono_left nhdsWithin_le_nhds
+  obtain ⟨s, hsupp, (hs : 0 < s)⟩ := ((hlim.eventually (mem_interior_iff_mem_nhds.1 hy)).and
+    self_mem_nhdsWithin).exists
+  have h := hf.rpow_mul_rpow_le (x := x) (y := y + s • (y - x)) (a := s / (1 + s))
+    (b := 1 / (1 + s)) (by positivity) (by positivity) (by field_simp; ring)
+  have heq : (s / (1 + s)) • x + (1 / (1 + s)) • (y + s • (y - x)) = y := by
+    match_scalars
+    · field_simp
+      ring
+    · field_simp
+  rw [heq, hx, ENNReal.top_rpow_of_pos (by positivity), ENNReal.top_mul] at h
+  · exact top_le_iff.1 h
+  · simp only [ne_eq, ENNReal.rpow_eq_zero_iff, not_or, not_and]
+    exact ⟨fun h0 ↦ absurd h0 hsupp, fun _ ↦ by simpa using by positivity⟩
 
 end LogConcave
 

@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
@@ -404,6 +405,14 @@ summing its integrals on the closed cells, with shared faces counted only up to 
 theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
     ∫⁻ x in M.domain, f x = ∑ i, ∫⁻ x in (M.cell i).closedInterior, f x := by
   rw [M.restrict_domain, lintegral_sum_measure, tsum_fintype]
+
+/-- In positive dimension, the integral of an integrable function over the mesh region is the sum
+of its integrals over the closed cells. -/
+theorem integral_domain_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domain) :
+    ∫ x in M.domain, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domain] at hf
+  rw [M.restrict_domain, integral_sum_measure hf, tsum_fintype]
 
 end SimplicialMesh
 
