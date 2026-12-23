@@ -18,7 +18,9 @@ Let `g : Y' ⟶ Y` be a morphism of stacks in groupoids over schemes which is re
 algebraic spaces, flat and locally of finite presentation, and surjective on points. Then every
 object of `Y` over a scheme `T` lifts to `Y'` fppf-locally on `T`: an étale atlas of the algebraic
 space `T ×_Y Y'` is a scheme which is flat and locally of finite presentation over `T`, surjects
-onto `T`, and carries a lift of the object.
+onto `T`, and carries a lift of the object. The argument is that of Stacks, Lemma 101.27.13. There
+the stacks are algebraic and `g` need not be representable; here the stacks in groupoids need not be
+algebraic, but `g` is representable by algebraic spaces.
 
 So properties of morphisms which descend along locally essentially surjective base changes descend
 along such `g`. For gerbes see `TauCeti.AlgebraicGeometry.Stack.Gerbe.Flat`.
@@ -27,6 +29,10 @@ along such `g`. For gerbes see `TauCeti.AlgebraicGeometry.Stack.Gerbe.Flat`.
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isLocallyEssSurj_of_flat_of_surjective`: such a
   morphism is fppf-locally essentially surjective.
+
+## References
+
+* [Stacks Project, Morphisms of Stacks, Lemma 101.27.13](https://stacks.math.columbia.edu/tag/06QA)
 -/
 
 public section
@@ -146,9 +152,9 @@ private lemma essImage_map_comp
 
 end Presentation
 
-/-- **Lifting objects along flat surjections.** A morphism `g : Y' ⟶ Y` of stacks in groupoids which
-is representable by algebraic spaces, flat and locally of finite presentation, and surjective on
-points is fppf-locally essentially surjective. -/
+/-- **Lifting objects along flat surjections** (compare Stacks, Lemma 101.27.13). A morphism
+`g : Y' ⟶ Y` of stacks in groupoids which is representable by algebraic spaces, flat and locally of
+finite presentation, and surjective on points is fppf-locally essentially surjective. -/
 theorem Hom.isLocallyEssSurj_of_flat_of_surjective (g : Hom Y' Y)
     (hg : RepresentableProperty (Spaces.EtaleLocal (@Flat ⊓ @LocallyOfFinitePresentation)) g)
     (hs : Function.Surjective (pointSetMap g)) :

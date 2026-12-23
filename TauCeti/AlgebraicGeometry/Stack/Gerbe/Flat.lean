@@ -29,7 +29,7 @@ gerbes descend along locally essentially surjective morphisms.
 
 ## References
 
-* Stacks Project, Morphisms of Stacks, Lemma 101.28.5
+* Stacks Project, Morphisms of Stacks, Lemma 101.28.5, and Lemma 101.27.13 for the lifts
 -/
 
 public section
