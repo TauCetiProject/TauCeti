@@ -43,6 +43,13 @@ modules.
 * `TauCeti.GaloisRep.IsNewAuxiliaryPrime`: a new auxiliary prime.
 * `TauCeti.GaloisRep.tieRelations`: the tie relations at a set of primes.
 
+## Main statements
+
+* `TauCeti.GaloisRep.IsTiedPrimes.singleton`: a prime with auxiliary prime data is a set of tied
+  primes on its own.
+* `TauCeti.GaloisRep.IsTiedPrimes.insert_of_isNewAuxiliaryPrime`: adding a new auxiliary prime
+  to a set of tied primes gives a set of tied primes.
+
 ## Provenance
 
 Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
@@ -182,6 +189,14 @@ theorem tieRelations_mono {J'' : Finset V} (h : J' ⊆ J'') :
 
 end tieRelations
 
+/-- Updating a family of prime ideals at one point by a prime ideal gives prime ideals. -/
+instance _root_.Ideal.isPrime_update {V R : Type*} [CommSemiring R] [DecidableEq V]
+    (Q : V → Ideal R) [∀ v, (Q v).IsPrime] (P : V) (Q' : Ideal R) [Q'.IsPrime] (v : V) :
+    (Function.update Q P Q' v).IsPrime := by
+  by_cases h : v = P
+  · rw [h, Function.update_self]; infer_instance
+  · rw [Function.update_of_ne h]; infer_instance
+
 namespace IsTiedPrimes
 
 variable [Zero O] {ℓ : ℕ} {S₀ : Set (HeightOneSpectrum (𝓞 E))}
@@ -198,6 +213,77 @@ theorem ne_first_of_slope_ne_zero (hJ : IsTiedPrimes ℓ S₀ c U W N P₀ J Q �
     {v : HeightOneSpectrum (𝓞 E)} {i : ι} (hs : s v i ≠ 0) : v ≠ P₀ := by
   rintro rfl
   exact hs (by rw [hJ.slope_first, Pi.zero_apply])
+
+/-- **A first tied prime.** A prime `P₀` with auxiliary prime data `(Q, φ, γ, χ)` for `ℓ ^ N`
+relative to the places above `ℓ`, forming an auxiliary set `{P₀}` for `S₀`, with `φ ∈ W` and with
+no place of `S₀` containing its norm, is a set of tied primes `{P₀}` with slope `0`. -/
+theorem singleton {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime]
+    {φ γ : Field.absoluteGaloisGroup E}
+    {χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))}
+    (hJ : IsAuxiliarySet S₀ {P₀})
+    (hdata : IsAuxPrimeData {w | (ℓ : 𝓞 E) ∈ w.asIdeal} P₀ (ℓ ^ N) Q φ γ χ) (hφ : φ ∈ W)
+    (hS₀ : ∀ v ∈ S₀, ((Nat.card (𝓞 E ⧸ P₀.asIdeal) : ℕ) : 𝓞 E) ∉ v.asIdeal) :
+    IsTiedPrimes ℓ S₀ c U W N P₀ {P₀} (fun _ ↦ Q) (fun _ ↦ φ) (fun _ ↦ γ) (fun _ ↦ χ)
+      (0 : HeightOneSpectrum (𝓞 E) → ι → O) where
+  isAuxiliarySet := hJ
+  first_mem := Finset.mem_singleton_self P₀
+  isAuxPrimeData v hv := by rwa [Finset.mem_singleton.1 hv]
+  apply_first v hv hne := absurd (Finset.mem_singleton.1 hv) hne
+  apply_of_ne_first v hv hne := absurd (Finset.mem_singleton.1 hv) hne
+  φ_first_mem := hφ
+  slope_first := rfl
+  natCard_notMem v hv := hv.elim (hS₀ v) fun h ↦ absurd (Finset.mem_singleton.1 h.1) h.2
+  U_of_slope_ne_zero _ _ _ hs := absurd rfl hs
+
+open scoped Classical in
+/-- **Adding a new auxiliary prime to a set of tied primes.** Let `P` be a new auxiliary prime for
+the index `i`, with data `(Q', φ', γ', χ')`, whose character `χ'` vanishes at the Frobenius
+elements of the primes of `J` other than `P₀`. Adding `P` with slopes `s'` that vanish away from
+`i` gives a set of tied primes `insert P J`. -/
+theorem insert_of_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ c U W N P₀ J Q φ γ χ s) {i : ι}
+    {P : HeightOneSpectrum (𝓞 E)} {Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
+    [Q'.IsPrime] {φ' γ' : Field.absoluteGaloisGroup E}
+    {χ' : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))}
+    (hl : IsNewAuxiliaryPrime ℓ S₀ c U N P₀ J φ χ i P Q' φ' γ' χ')
+    (hχ : ∀ v ∈ J, v ≠ P₀ → χ' (φ v) = 1) (s' : ι → O) (hs' : ∀ j, s' j ≠ 0 → j = i) :
+    IsTiedPrimes ℓ S₀ c U W N P₀ (insert P J) (Function.update Q P Q') (Function.update φ P φ')
+      (Function.update γ P γ') (Function.update χ P χ') (Function.update s P s') := by
+  have hdata := hl.isAuxPrimeData {w | (ℓ : 𝓞 E) ∈ w.asIdeal} Set.subset_union_right
+  have hP₀ : P₀ ≠ P := ne_of_mem_of_not_mem hp.first_mem hl.notMem
+  have hmem {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ insert P J) (hvP : v ≠ P) : v ∈ J := by
+    simpa [hvP] using hv
+  refine ⟨hp.isAuxiliarySet.insert hl.notMem_left hl.prime_natCard hl.conjPlace_notMem_left
+    hdata.conjPlace_ne hl.conjPlace_notMem, Finset.mem_insert_of_mem hp.first_mem,
+    fun v hv ↦ ?_, fun v hv hvP₀ ↦ ?_, fun v hv hvP₀ w hw hwP₀ ↦ ?_, ?_, ?_,
+    fun v hv ↦ ?_, fun v hv j hs ↦ ?_⟩
+  · by_cases hvP : v = P
+    · subst hvP; simpa using hdata
+    · simpa [Function.update_of_ne hvP] using hp.isAuxPrimeData v (hmem hv hvP)
+  · rw [Function.update_of_ne hP₀]
+    by_cases hvP : v = P
+    · subst hvP; simpa using hl.apply_first
+    · simpa [Function.update_of_ne hvP] using hp.apply_first v (hmem hv hvP) hvP₀
+  · by_cases hvP : v = P <;> by_cases hwP : w = P
+    · subst hvP hwP; simpa using hl.apply_φ'
+    · subst hvP
+      simpa [Function.update_of_ne hwP] using hl.apply_of_ne_first w (hmem hw hwP) hwP₀
+    · subst hwP; simpa [Function.update_of_ne hvP] using hχ v (hmem hv hvP) hvP₀
+    · simpa [Function.update_of_ne hvP, Function.update_of_ne hwP] using
+        hp.apply_of_ne_first v (hmem hv hvP) hvP₀ w (hmem hw hwP) hwP₀
+  · simpa [Function.update_of_ne hP₀] using hp.φ_first_mem
+  · simpa [Function.update_of_ne hP₀] using hp.slope_first
+  · by_cases hvP : v = P
+    · subst hvP; exact hl.natCard_notMem
+    · refine hp.natCard_notMem v ?_
+      rcases hv with hv | ⟨hv, hv₀⟩
+      exacts [.inl hv, .inr ⟨hmem hv hvP, hv₀⟩]
+  · by_cases hvP : v = P
+    · subst hvP
+      simp only [Function.update_self] at hs ⊢
+      obtain rfl := hs' j hs
+      exact hl.U_φ'
+    · simp only [Function.update_of_ne hvP] at hs ⊢
+      exact hp.U_of_slope_ne_zero v (hmem hv hvP) j hs
 
 end IsTiedPrimes
 
