@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Gluing
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
-import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
@@ -21,10 +20,11 @@ defines a set function on the measurable sets contained in some `R i`. In genera
 from a vector measure on the whole space, because the variations of the `ν i` on `R i` need not be
 bounded: on `ℝ`, the signed measures `t ↦ ∫ x in t ∩ [-n, n], x` are an example.
 
-If `X` has the Radon–Nikodým property and every `ν i` has finite variation on `R i`, absolutely
-continuous with respect to `μ`, then one strongly measurable function, integrable on every `R i`,
-is a density of all the `ν i` at once. If the family is dominated, `‖ν i t‖ₑ ≤ C * μ t` for
-measurable `t ⊆ R i`, the density can be chosen bounded by `C` everywhere.
+If `X` has the Radon–Nikodým property with respect to every `μ.restrict (R i)`, and every `ν i` has
+finite variation on `R i`, absolutely continuous with respect to `μ`, then one strongly measurable
+function, integrable on every `R i`, is a density of all the `ν i` at once. If `X` has the
+Radon–Nikodým property, every `R i` has finite `μ`-measure and the family is dominated,
+`‖ν i t‖ₑ ≤ C * μ t` for measurable `t ⊆ R i`, there is such a density bounded by `C` everywhere.
 
 This is how the Banach-valued compensator of a process of locally integrable variation is
 constructed: the `R i` are predictable sets on which the process has integrable variation, `μ` is
@@ -38,7 +38,7 @@ sub-σ-algebra `m` of the σ-algebra of `μ`, and gives a density strongly measu
   measures of finite variation, absolutely continuous with respect to `μ`, has a common locally
   integrable density.
 * `TauCeti.HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le`: a consistent family dominated by
-  `C * μ` has a common density bounded by `C`.
+  `C * μ` on sets of finite measure has a common density bounded by `C`.
 * `TauCeti.HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le_of_le`: the same for vector
   measures on a sub-σ-algebra.
 
@@ -80,29 +80,25 @@ theorem exists_forall_setIntegral_eq_of_forall_hasRNPWith (hR : ∀ i, Measurabl
     rw [hvar i]
     exact ⟨by simpa using (hfin i).lt_top⟩
   have hac' (i : ι) : ((ν i).restrict (R i)).variation ≪ μ.restrict (R i) := by
-    rw [hvar i, ← Measure.restrict_restrict_of_subset Subset.rfl]
-    exact (hac i).restrict _
+    have := (hac i).restrict (R i)
+    rwa [Measure.restrict_restrict_of_subset Subset.rfl, ← hvar i] at this
   by_cases hc : CompleteSpace X
   swap
   · refine ⟨0, stronglyMeasurable_zero, fun _ ↦ integrableOn_zero, fun i t ht hti ↦ ?_⟩
     rw [integral_of_not_completeSpace hc, ← VectorMeasure.restrict_eq_self (ν i) (hR i) ht hti,
       (hX i).eq_zero_of_not_completeSpace hc _ (hac' i), zero_apply]
   choose f hf hνf using fun i ↦ (hX i).exists_density _ (hac' i)
-  -- Replace the densities by strongly measurable ones, and glue.
-  let f' (i : ι) : S → X := (hf i).aestronglyMeasurable.mk (f i)
-  have hff' (i : ι) : f i =ᵐ[μ.restrict (R i)] f' i := (hf i).aestronglyMeasurable.ae_eq_mk
-  have hint (i : ι) (t : Set S) (ht : MeasurableSet t) (hti : t ⊆ R i) :
-      ∫ x in t, f' i x ∂μ = ν i t := by
-    rw [VectorMeasure.apply_eq_setIntegral_of_restrict_eq_withDensityᵥ (hR i) (hνf i) (hf i) ht hti]
-    exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hti (hff' i).symm)
+  have hfν (i : ι) (t : Set S) (ht : MeasurableSet t) (hti : t ⊆ R i) :
+      ∫ x in t, f i x ∂μ = ν i t :=
+    (VectorMeasure.apply_eq_setIntegral_of_restrict_eq_withDensityᵥ (hR i) (hνf i) (hf i) ht
+      hti).symm
   obtain ⟨g, hg, hgf, -⟩ :=
-    exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq (μ := μ) hR
-      (fun i ↦ (hf i).aestronglyMeasurable.stronglyMeasurable_mk) (fun i ↦ (hf i).congr (hff' i))
+    exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq (μ := μ) hR hf
       fun i j t ht hts ↦ by
-        rw [hint i t ht (hts.trans inter_subset_left), hint j t ht (hts.trans inter_subset_right),
+        rw [hfν i t ht (hts.trans inter_subset_left), hfν j t ht (hts.trans inter_subset_right),
           hν i j t ht hts]
-  exact ⟨g, hg, fun i ↦ ((hf i).congr (hff' i)).congr (hgf i).symm, fun i t ht hti ↦
-    (integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hti (hgf i))).trans (hint i t ht hti)⟩
+  exact ⟨g, hg, fun i ↦ (hf i).congr (hgf i).symm, fun i t ht hti ↦
+    (integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hti (hgf i))).trans (hfν i t ht hti)⟩
 
 /-- **Bounded densities of a consistent dominated family.** Let `X` have the Radon–Nikodým property
 and let `R i` be countably many measurable sets of finite `μ`-measure. Let `ν i` be vector measures
@@ -121,32 +117,24 @@ theorem HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le (hX : HasRNP X)
     VectorMeasure.variation_le_of_forall_eNorm_le fun t ht ↦ by
       rw [VectorMeasure.restrict_apply _ (hR i) ht, smul_apply, Measure.restrict_apply ht]
       exact hνC i _ (ht.inter (hR i)) inter_subset_right
-  have hle' (i : ι) : (ν i).variation.restrict (R i) ≤ (C : ℝ≥0∞) • μ.restrict (R i) :=
-    VectorMeasure.variation_restrict (μ := ν i) (hR i) ▸ hle i
-  obtain ⟨g, hg, hgi, hgν⟩ := exists_forall_setIntegral_eq_of_forall_hasRNPWith (μ := μ) hR
-    (fun i ↦ hX.hasRNPWith _)
-    (fun i ↦ by
-      have := hle' i univ
-      rw [Measure.restrict_apply_univ, smul_apply, Measure.restrict_apply_univ] at this
-      exact (this.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (hRfin i).lt_top)).ne)
-    (fun i ↦ (Measure.absolutelyContinuous_of_le (hle' i)).trans
-      ((Measure.AbsolutelyContinuous.rfl.smul_left _).trans
-        Measure.absolutelyContinuous_restrict)) hν
-  -- The domination bounds `g` almost everywhere on every `R i`; replace it by `0` elsewhere.
-  have hgC (i : ι) : ∀ᵐ x ∂μ.restrict (R i), ‖g x‖ₑ ≤ C := by
-    refine (Measure.variation_withDensityᵥ_le_smul_iff (hgi i)).1 ?_
-    convert hle i using 2
-    ext t ht
-    rw [withDensityᵥ_apply (hgi i) ht, VectorMeasure.restrict_apply _ (hR i) ht,
-      Measure.restrict_restrict ht, hgν i _ (ht.inter (hR i)) inter_subset_right]
-  refine ⟨{x | ‖g x‖ ≤ C}.indicator g,
-    hg.indicator (measurableSet_le hg.norm.measurable measurable_const), fun x ↦ ?_,
-    fun i t ht hti ↦ ?_⟩
-  · by_cases hx : ‖g x‖ ≤ C <;> simp [hx]
-  · rw [← hgν i t ht hti]
-    refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset hti (hgC i)] with x hx
-    exact indicator_of_mem (by exact_mod_cast hx) g
+  have hfin (i : ι) : IsFiniteMeasure ((ν i).restrict (R i)).variation :=
+    have := (μ.restrict (R i)).smul_finite (ENNReal.coe_ne_top (r := C))
+    isFiniteMeasure_of_le _ (hle i)
+  choose f hf hνf using fun i ↦ (hX.hasRNPWith (μ.restrict (R i))).exists_density _
+    ((Measure.absolutelyContinuous_of_le (hle i)).trans (.smul_left .rfl _))
+  have hfν (i : ι) (t : Set S) (ht : MeasurableSet t) (hti : t ⊆ R i) :
+      ∫ x in t, f i x ∂μ = ν i t :=
+    (VectorMeasure.apply_eq_setIntegral_of_restrict_eq_withDensityᵥ (hR i) (hνf i) (hf i) ht
+      hti).symm
+  -- The domination bounds every density almost everywhere, so the bounded gluing applies.
+  have hfC (i : ι) : ∀ᵐ x ∂μ.restrict (R i), ‖f i x‖ ≤ C := by
+    filter_upwards [(Measure.variation_withDensityᵥ_le_smul_iff (hf i)).1 (hνf i ▸ hle i)]
+      with x hx using by exact_mod_cast hx
+  obtain ⟨g, hg, hgC, hgf⟩ := exists_forall_setIntegral_eq_of_norm_le hR hRfin
+    (fun i ↦ (hf i).aestronglyMeasurable) C.coe_nonneg hfC fun i j t ht hts ↦ by
+      rw [hfν i t ht (hts.trans inter_subset_left), hfν j t ht (hts.trans inter_subset_right),
+        hν i j t ht hts]
+  exact ⟨g, hg, hgC, fun i t ht hti ↦ (hgf i t ht hti).trans (hfν i t ht hti)⟩
 
 end Measure
 

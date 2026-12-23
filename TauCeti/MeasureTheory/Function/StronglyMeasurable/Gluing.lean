@@ -7,21 +7,24 @@ module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.MeasureTheory.Measure.Restrict
+import Mathlib.MeasureTheory.Function.Piecewise
 import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
 # Gluing strongly measurable functions along countably many sets
 
 Let `S i` be countably many measurable sets and `f i` strongly measurable functions with values in
-a pseudometrizable space. There is a strongly measurable function whose value at each point of
+a topological space. There is a strongly measurable function whose value at each point of
 `⋃ i, S i` is the value of some `f i` with the point in `S i`, and which is a prescribed strongly
 measurable function off the union. If moreover `f i = f j` almost everywhere on `S i ∩ S j`, this
 function agrees almost everywhere with `f i` on `S i`, for every `i`.
 
-The codomain is not assumed separable, so this is not a consequence of the corresponding statement
-for measurable functions, `TauCeti.exists_measurable_eq_of_mem_iUnion`. Because the glued function
-only takes values of the pieces at the same point, every pointwise property of the pieces passes to
-it, for instance a uniform bound on the norm.
+The codomain is an arbitrary topological space, so this is not a consequence of the corresponding
+statement for measurable functions, `TauCeti.exists_measurable_eq_of_mem_iUnion`. That statement is
+used only to choose the index `i` measurably; the pieces are then assembled along the countable
+partition of the space by the value of this index. Because the glued function only takes values of
+the pieces at the same point, every pointwise property of the pieces passes to it, for instance a
+uniform bound on the norm.
 
 ## Main results
 
@@ -33,12 +36,12 @@ it, for instance a uniform bound on the norm.
 
 public section
 
-open MeasureTheory Set TopologicalSpace
+open MeasureTheory Set
 
 namespace TauCeti
 
-variable {α β ι : Type*} [MeasurableSpace α] [TopologicalSpace β] [PseudoMetrizableSpace β]
-  [Countable ι] {S : ι → Set α} {f : ι → α → β} {f₀ : α → β}
+variable {α β ι : Type*} [MeasurableSpace α] [TopologicalSpace β] [Countable ι]
+  {S : ι → Set α} {f : ι → α → β} {f₀ : α → β}
 
 /-- Given countably many strongly measurable functions `f i` and measurable sets `S i`, there is a
 strongly measurable function whose value at each point of `⋃ i, S i` is the value of some `f i`
@@ -48,25 +51,30 @@ theorem exists_stronglyMeasurable_eq_of_mem_iUnion (hS : ∀ i, MeasurableSet (S
     (hf : ∀ i, StronglyMeasurable (f i)) (hf₀ : StronglyMeasurable f₀) :
     ∃ g : α → β, StronglyMeasurable g ∧ (∀ x ∈ ⋃ i, S i, ∃ i, x ∈ S i ∧ g x = f i x) ∧
       ∀ x ∉ ⋃ i, S i, g x = f₀ x := by
-  borelize β
-  -- Select among the `f i` on `S i` and `f₀` on the complement of the union.
-  obtain ⟨g, hgm, hg⟩ := exists_measurable_eq_of_mem_iUnion
-    (S := fun o : Option ι ↦ o.elim (⋃ i, S i)ᶜ S) (f := fun o ↦ o.elim f₀ f)
-    (Option.forall.2 ⟨(MeasurableSet.iUnion hS).compl, hS⟩)
-    (Option.forall.2 ⟨hf₀.measurable, fun i ↦ (hf i).measurable⟩)
-  simp only [iUnion_option, Option.elim_none, Option.elim_some, compl_union_self, mem_univ,
-    forall_true_left, Option.exists] at hg
-  have hmem (x : α) (hx : x ∈ ⋃ i, S i) : ∃ i, x ∈ S i ∧ g x = f i x :=
-    (hg x).resolve_left fun h ↦ h.1 hx
-  have hnot (x : α) (hx : x ∉ ⋃ i, S i) : g x = f₀ x :=
-    ((hg x).resolve_right fun ⟨i, hi, _⟩ ↦ hx (mem_iUnion_of_mem i hi)).2
-  refine ⟨g, stronglyMeasurable_iff_measurable_separable.2 ⟨hgm, ?_⟩, hmem, hnot⟩
-  refine (hf₀.isSeparable_range.union (.iUnion fun i ↦ (hf i).isSeparable_range)).mono ?_
-  rintro _ ⟨x, rfl⟩
-  by_cases hx : x ∈ ⋃ i, S i
-  · obtain ⟨i, -, hi⟩ := hmem x hx
-    exact .inr (mem_iUnion_of_mem i ⟨x, hi.symm⟩)
-  · exact .inl ⟨x, (hnot x hx).symm⟩
+  -- Select measurably an index among the `S i` and the complement of the union, which carries `f₀`.
+  let T (o : Option ι) : Set α := o.elim (⋃ i, S i)ᶜ S
+  have hT : ⋃ o, T o = univ := by
+    simp only [T, iUnion_option, Option.elim_none, Option.elim_some, compl_union_self]
+  let _ : MeasurableSpace (Option ι) := ⊤
+  obtain ⟨σ, hσm, hσ⟩ := exists_measurable_eq_of_mem_iUnion (S := T) (f := fun o _ ↦ o)
+    (Option.forall.2 ⟨(MeasurableSet.iUnion hS).compl, hS⟩) fun _ ↦ measurable_const
+  have hσT (x : α) : x ∈ T (σ x) := by
+    obtain ⟨o, hxo, ho⟩ := hσ x (hT ▸ mem_univ x)
+    exact ho ▸ hxo
+  -- The nonempty fibres of the selected index partition the space.
+  let P : IndexedPartition fun o : range σ ↦ σ ⁻¹' {(o : Option ι)} :=
+    { eq_of_mem := fun hi hj ↦ Subtype.ext (hi.symm.trans hj)
+      some := fun o ↦ o.property.choose
+      some_mem := fun o ↦ o.property.choose_spec
+      index := fun x ↦ ⟨σ x, mem_range_self x⟩
+      mem_index := fun _ ↦ rfl }
+  let g : α → β := P.piecewise fun o ↦ (o : Option ι).elim f₀ f
+  have hgm : StronglyMeasurable g := P.stronglyMeasurable_piecewise (fun _ ↦ hσm trivial)
+    fun o ↦ Option.forall (p := fun o ↦ StronglyMeasurable (o.elim f₀ f)).2 ⟨hf₀, hf⟩ o
+  have hg (x : α) : ∃ o, x ∈ T o ∧ g x = o.elim f₀ f x := ⟨σ x, hσT x, rfl⟩
+  simp only [T, Option.exists, Option.elim_none, Option.elim_some] at hg
+  exact ⟨g, hgm, fun x hx ↦ (hg x).resolve_left fun h ↦ h.1 hx, fun x hx ↦
+    ((hg x).resolve_right fun ⟨i, hi, _⟩ ↦ hx (mem_iUnion_of_mem i hi)).2⟩
 
 /-- **Gluing strongly measurable functions.** If the strongly measurable functions `f i` agree
 almost everywhere on the overlaps `S i ∩ S j` of countably many measurable sets, there is a strongly
