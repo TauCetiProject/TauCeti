@@ -369,6 +369,17 @@ theorem flatten_mk {e : Matrix ι ι (Matrix n n R)} (he : IsIdempotentElem e) :
     flatten R n (mk e he) = mk (comp ι ι n n R e) (isIdempotentElem_comp_iff.2 he) :=
   flattenFun_mk R n he
 
+/-- Flattening the class of the `1 × 1` matrix over `Mₙ(B)` with entry `g` gives the class of
+`g`. -/
+theorem flatten_mk_scalar {B : Type*} [Semiring B] [DecidableEq n] {g : Matrix n n B}
+    (hg : IsIdempotentElem g) :
+    flatten B n (mk (scalar (Fin 1) g) (hg.map (scalar (Fin 1)))) = mk g hg := by
+  rw [flatten_mk, ← mk_submatrix_equiv g hg (Equiv.uniqueProd n (Fin 1))]
+  refine mk_congr_matrix _ _ ?_
+  ext ⟨i, a⟩ ⟨j, b⟩
+  obtain rfl := Subsingleton.elim i j
+  simp
+
 end Flatten
 
 /-- A ring equivalence induces an additive isomorphism on `IdempotentMonoid`. -/

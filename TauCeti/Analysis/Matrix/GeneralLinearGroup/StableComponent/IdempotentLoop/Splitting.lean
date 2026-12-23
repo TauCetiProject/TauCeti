@@ -57,18 +57,6 @@ namespace StableComponentGroup
 
 variable {B : Type*} [NormedRing B] [NormedAlgebra ℂ B] [CompleteSpace B] {T : ℝ} [Fact (0 < T)]
 
-omit [NormedAlgebra ℂ B] [CompleteSpace B] in
-/-- Flattening the class of a `1 × 1` matrix over `Mₙ(B)` gives the class of its entry. -/
-private theorem flatten_mk_scalar {n : ℕ} {g : Matrix (Fin n) (Fin n) B} (hg : IsIdempotentElem g) :
-    IdempotentMonoid.flatten B (Fin n) (.mk (scalar (Fin 1) g) (hg.map (scalar (Fin 1)))) =
-      .mk g hg := by
-  rw [IdempotentMonoid.flatten_mk, ← IdempotentMonoid.mk_submatrix_equiv g hg
-    (Equiv.uniqueProd (Fin n) (Fin 1))]
-  refine IdempotentMonoid.mk_congr_matrix _ _ ?_
-  ext ⟨i, a⟩ ⟨j, b⟩
-  obtain rfl := Subsingleton.elim i j
-  simp
-
 private theorem exists_nsmul_add_mk_eq_of_joined {n : ℕ} {e f : Matrix (Fin n) (Fin n) B}
     (he : IsIdempotentElem e) (hf : IsIdempotentElem f) {u v : GL (Fin n) C(AddCircle T, B)}
     (hu : u.val = linearLoop T e) (hv : v.val = linearLoop T f) (γ : Path u v) :
@@ -101,7 +89,8 @@ private theorem of_mk_eq_of_mk_of_joined {n : ℕ} {e f : Matrix (Fin n) (Fin n)
         GrothendieckAddGroup.of (IdempotentMonoid.mk f hf) := by
   obtain ⟨N, hN⟩ := exists_nsmul_add_mk_eq_of_joined he hf hu hv h.somePath
   have key := congrArg (IdempotentMonoid.flatten B (Fin n)) hN
-  rw [map_add, map_add, flatten_mk_scalar he, flatten_mk_scalar hf] at key
+  rw [map_add, map_add, IdempotentMonoid.flatten_mk_scalar he,
+    IdempotentMonoid.flatten_mk_scalar hf] at key
   rw [GrothendieckAddGroup.of_eq_of_iff]
   exact ⟨_, by rw [add_comm, key, add_comm]⟩
 
@@ -189,6 +178,15 @@ theorem loopEquiv_apply (x : StableComponentGroup B ×
       map (ContinuousMap.constRingHom (AddCircle T) B) ContinuousMap.continuous_constRingHom x.1 *
         (idempotentLoopHom B T x.2.toAdd).toMul :=
   (rfl)
+
+/-- The constant component of a class of loops is its value at the base point. -/
+@[simp]
+theorem loopEquiv_symm_apply_fst (x : StableComponentGroup C(AddCircle T, B)) :
+    ((loopEquiv B T).symm x).1 =
+      map (FunLike.evalRingHom C(AddCircle T, B) 0) (ContinuousMap.continuous_evalRingHom 0) x := by
+  obtain ⟨y, rfl⟩ := (loopEquiv B T).surjective x
+  rw [MulEquiv.symm_apply_apply, loopEquiv_apply, map_mul, map_evalRingHom_idempotentLoopHom]
+  simp [map_map]
 
 end StableComponentGroup
 

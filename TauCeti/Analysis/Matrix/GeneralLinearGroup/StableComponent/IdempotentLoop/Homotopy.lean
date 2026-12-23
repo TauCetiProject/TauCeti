@@ -165,11 +165,13 @@ private theorem IsLoop.pencilIdempotent_map {S : Type*} [NormedRing S] [NormedAl
     ext i j
     simp [superdiagonalShift_apply, apply_ite φ]
   have hy : (pencilSlope d p).map φ = pencilSlope d (p.map (φ : R →+* S)) := by
-    rw [pencilSlope, pencilSlope, ← h1, ← hS, Matrix.map_mul]
-    exact congrArg (· * _) (hp.isUnit_companionPencil_one.map_ringInverse φ.mapMatrix)
-  rw [pencilIdempotent, pencilIdempotent, ← hy]
-  exact AlgHom.map_linearLoopIdempotent (φ.mapMatrix (m := Fin (d + 1)))
-    (continuous_id.matrix_map hφ) hp.re_ne_half
+    rw [pencilSlope, pencilSlope, ← h1, ← hS]
+    simp only [← AlgHom.mapMatrix_apply]
+    rw [map_mul, hp.isUnit_companionPencil_one.map_ringInverse]
+  have hφ' : Continuous (φ.mapMatrix (m := Fin (d + 1))) :=
+    (continuous_id.matrix_map hφ).congr fun M ↦ (AlgHom.mapMatrix_apply φ M).symm
+  rw [pencilIdempotent, pencilIdempotent, ← hy, ← AlgHom.mapMatrix_apply,
+    ← AlgHom.mapMatrix_apply, AlgHom.map_linearLoopIdempotent _ hφ' hp.re_ne_half]
 
 /-- The class of the idempotent is constant along a homotopy of polynomial loops. -/
 private theorem mk_pencilIdempotent_eq {p : I → R[X]} (hp : ∀ s, IsLoop d (p s))
@@ -230,10 +232,8 @@ private theorem mk_pencilIdempotent_X_pow {k : ℕ} (hk : k ≤ d) :
   have hone : StableComponentGroup.idempotentLoopHom ℂ (1 : ℝ) (GrothendieckAddGroup.of
       (IdempotentMonoid.mk (1 : Matrix (Fin 1) (Fin 1) ℂ) .one)) = Additive.ofMul
         (.mk _ 1 (GeneralLinearGroup.scalar (Fin 1) (AddCircle.fourierUnit ℂ 1))) :=
-    StableComponentGroup.idempotentLoopHom_of_mk .one (by
-      ext i j x
-      rw [linearLoop_apply_apply]
-      by_cases h : i = j <;> simp [h])
+    StableComponentGroup.idempotentLoopHom_of_mk .one
+      (by rw [linearLoop_one, GeneralLinearGroup.coe_scalar, scalar_apply])
   rw [Subsingleton.elim (StableComponentGroup.mk ℂ _ c) 1, map_one, one_mul, hm, map_nsmul,
     map_nsmul, hone, ← ofMul_pow, toMul_ofMul] at hu'
   have key := congrArg (StableComponentGroup.windingNumber 1) hu'
@@ -255,31 +255,25 @@ private theorem mk_pencilIdempotent_idempotentPolynomial_zero_one {N : ℕ} (hN 
             (isIdempotentElem_zero_one.map (scalar (Fin 1))) := by
   refine (IdempotentMonoid.prodEquiv ℂ ℂ).injective ?_
   have hq := isLoop_idempotentPolynomial hN isIdempotentElem_zero_one
-  have h1 := hq.pencilIdempotent_map (AlgHom.fst ℂ ℂ ℂ) continuous_fst
-  have h2 := hq.pencilIdempotent_map (AlgHom.snd ℂ ℂ ℂ) continuous_snd
-  rw [idempotentPolynomial_map, AlgHom.fst_apply, idempotentPolynomial_zero] at h1
-  rw [idempotentPolynomial_map, AlgHom.snd_apply, idempotentPolynomial_one] at h2
-  have hone (φ : ℂ × ℂ →+* ℂ) : (1 : Matrix (Fin 1) (Fin 1) (ℂ × ℂ)).map φ = 1 :=
-    Matrix.map_one _ (map_zero φ) (map_one φ)
-  rw [map_add, map_nsmul, IdempotentMonoid.prodEquiv_mk, IdempotentMonoid.prodEquiv_mk,
-    IdempotentMonoid.prodEquiv_mk]
-  refine Prod.ext ?_ ?_
-  · refine ((IdempotentMonoid.mk_congr_matrix _ _ h1).trans
-      (mk_pencilIdempotent_X_pow (by lia))).trans ?_
-    refine (add_zero _).symm.trans (congrArg₂ (· + ·) (congrArg (N • ·)
-      (IdempotentMonoid.mk_congr_matrix _ _ (hone (RingHom.fst ℂ ℂ)).symm)) ?_)
-    exact ((IdempotentMonoid.mk_eq_zero_iff _).2 (by
-      ext i j
-      obtain rfl := Subsingleton.elim i j
-      simp)).symm
-  · refine ((IdempotentMonoid.mk_congr_matrix _ _ h2).trans
-      (mk_pencilIdempotent_X_pow hN)).trans ?_
-    refine (succ_nsmul _ _).trans (congrArg₂ (· + ·) (congrArg (N • ·)
-      (IdempotentMonoid.mk_congr_matrix _ _ (hone (RingHom.snd ℂ ℂ)).symm))
-      (IdempotentMonoid.mk_congr_matrix _ _ ?_))
+  have hfst : ⇑(AlgHom.fst ℂ ℂ ℂ) = Prod.fst := funext fun a ↦ by simp
+  have hsnd : ⇑(AlgHom.snd ℂ ℂ ℂ) = Prod.snd := funext fun a ↦ by simp
+  have h1 := hq.pencilIdempotent_map (AlgHom.fst ℂ ℂ ℂ) (by rw [hfst]; exact continuous_fst)
+  have h2 := hq.pencilIdempotent_map (AlgHom.snd ℂ ℂ ℂ) (by rw [hsnd]; exact continuous_snd)
+  rw [idempotentPolynomial_map, AlgHom.fst_apply, idempotentPolynomial_zero, hfst] at h1
+  rw [idempotentPolynomial_map, AlgHom.snd_apply, idempotentPolynomial_one, hsnd] at h2
+  have h3 : (scalar (Fin 1) ((0, 1) : ℂ × ℂ)).map Prod.fst = 0 := by
     ext i j
     obtain rfl := Subsingleton.elim i j
     simp
+  have h4 : (scalar (Fin 1) ((0, 1) : ℂ × ℂ)).map Prod.snd = 1 := by
+    ext i j
+    obtain rfl := Subsingleton.elim i j
+    simp
+  rw [map_add, map_nsmul]
+  simp only [IdempotentMonoid.prodEquiv_mk, h1, h2, h3, h4, Matrix.map_one _ Prod.fst_zero
+    Prod.fst_one, Matrix.map_one _ Prod.snd_zero Prod.snd_one, IdempotentMonoid.mk_zero,
+    mk_pencilIdempotent_X_pow hN, mk_pencilIdempotent_X_pow (Nat.le_of_succ_le hN)]
+  rw [Prod.smul_mk, Prod.mk_add_mk, add_zero, succ_nsmul]
 
 /-- The class of the idempotent of the polynomial loop `z ^ N * ((1 - e) + z * e)`. -/
 private theorem mk_pencilIdempotent_idempotentPolynomial {N : ℕ} (hN : N + 1 ≤ d) {e : R}
@@ -294,24 +288,23 @@ private theorem mk_pencilIdempotent_idempotentPolynomial {N : ℕ} (hN : N + 1 �
       simp only [LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply, Prod.fst_mul,
         Prod.snd_mul, add_mul, mul_add, smul_mul_smul_comm, he.eq, he.one_sub.eq,
         he.one_sub_mul_self, he.mul_one_sub_self, smul_zero, add_zero, zero_add]
-  have hφ : Continuous φ := by
-    have : Continuous fun a : ℂ × ℂ ↦ a.1 • (1 - e) + a.2 • e := by fun_prop
-    exact this
-  have hφe : φ (0, 1) = e := by simp [φ]
-  have h := congrArg (IdempotentMonoid.map (φ : ℂ × ℂ →+* R).toNonUnitalRingHom)
-    (mk_pencilIdempotent_idempotentPolynomial_zero_one hN)
-  rw [map_add, map_nsmul, IdempotentMonoid.map_mk, IdempotentMonoid.map_mk,
-    IdempotentMonoid.map_mk] at h
+  have hφ_apply (a : ℂ × ℂ) : φ a = a.1 • (1 - e) + a.2 • e := by simp [φ]
+  have hφ : Continuous φ :=
+    (by fun_prop : Continuous fun a : ℂ × ℂ ↦ a.1 • (1 - e) + a.2 • e).congr
+      fun a ↦ (hφ_apply a).symm
+  have hφe : φ (0, 1) = e := by simp [hφ_apply]
   have h1 := (isLoop_idempotentPolynomial hN isIdempotentElem_zero_one).pencilIdempotent_map φ hφ
   rw [idempotentPolynomial_map, hφe] at h1
-  refine ((IdempotentMonoid.mk_congr_matrix _ _ h1).symm.trans h).trans
-    (congrArg₂ (· + ·) (congrArg (N • ·) (IdempotentMonoid.mk_congr_matrix _ _ ?_))
-      (IdempotentMonoid.mk_congr_matrix _ _ ?_))
-  · exact Matrix.map_one _ (map_zero φ) (map_one φ)
-  · ext i j
+  have h2 : (scalar (Fin 1) ((0, 1) : ℂ × ℂ)).map φ = scalar (Fin 1) e := by
+    ext i j
     obtain rfl := Subsingleton.elim i j
-    rw [Matrix.map_apply, scalar_apply, scalar_apply, diagonal_apply_eq, diagonal_apply_eq]
-    exact hφe
+    simp [hφe]
+  -- Mathlib has no lemma for this coercion.
+  have hcoe : ⇑(φ : ℂ × ℂ →ₙ+* R) = φ := rfl
+  have h := congrArg (IdempotentMonoid.map (φ : ℂ × ℂ →ₙ+* R))
+    (mk_pencilIdempotent_idempotentPolynomial_zero_one hN)
+  simpa only [map_add, map_nsmul, IdempotentMonoid.map_mk, hcoe, h1, h2,
+    Matrix.map_one _ (map_zero φ) (map_one φ)] using h
 
 /-! ### Homotopies -/
 

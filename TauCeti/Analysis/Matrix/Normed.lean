@@ -60,10 +60,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
 * `Matrix.instIsOpenUnitsOfCompleteSpace`: square matrices over a complete normed ring have open
   units, for the entrywise topology.
-* `Matrix.ext_map_evalRingHom`: matrices of continuous functions are equal when they are equal at
-  every point.
 * `Matrix.isUnit_continuousMap_iff_forall_isUnit`: a square matrix of continuous functions with
-  values in a normed ring is invertible exactly when it is so at every point.
+  values in a seminormed ring is invertible exactly when it is so at every point.
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
@@ -283,17 +281,11 @@ instance instIsOpenUnitsOfCompleteSpace {n : Type*} [Fintype n] [DecidableEq n] 
   -- the statement for the units of a complete normed ring applies as is.
   open scoped Matrix.Norms.Operator in exact ⟨Units.isOpenEmbedding_val⟩
 
-/-- Matrices of continuous functions are equal when their values at every point are. -/
-theorem ext_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemiring A]
-    [TopologicalSpace A] [IsTopologicalSemiring A] {M N : Matrix m n C(X, A)}
-    (h : ∀ x, M.map (FunLike.evalRingHom _ x) = N.map (FunLike.evalRingHom _ x)) : M = N :=
-  Matrix.ext fun i j ↦ ContinuousMap.ext fun x ↦ by simpa using congr_fun₂ (h x) i j
-
 /-- **Invertibility of matrices of continuous functions is pointwise**: a square matrix over the
-ring `C(X, A)` of continuous functions with values in a normed ring `A` is invertible exactly
+ring `C(X, A)` of continuous functions with values in a seminormed ring `A` is invertible exactly
 when its value at every point of `X` is an invertible matrix over `A`. -/
 theorem isUnit_continuousMap_iff_forall_isUnit {X n A : Type*} [TopologicalSpace X] [Fintype n]
-    [DecidableEq n] [NormedRing A] {M : Matrix n n C(X, A)} :
+    [DecidableEq n] [SeminormedRing A] {M : Matrix n n C(X, A)} :
     IsUnit M ↔ ∀ x, IsUnit (M.map (FunLike.evalRingHom _ x)) := by
   refine ⟨fun h x ↦ h.map (FunLike.evalRingHom (β := fun _ ↦ A) C(X, A) x).mapMatrix, fun h ↦ ?_⟩
   -- The inverse matrices depend continuously on the point.

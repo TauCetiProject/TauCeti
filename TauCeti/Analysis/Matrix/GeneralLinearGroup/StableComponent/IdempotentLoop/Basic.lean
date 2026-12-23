@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.LinearLoop
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
@@ -13,6 +14,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.LoopLinearization
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Loops of idempotents in the stable component group
@@ -99,6 +101,15 @@ theorem linearLoop_zero : linearLoop T (0 : Matrix n n B) = 1 := by
   rw [linearLoop_apply_apply]
   by_cases h : i = j <;> simp [h, Matrix.one_apply]
 
+variable (T) in
+/-- The linear loop of the identity matrix is the scalar loop `z`. -/
+@[simp]
+theorem linearLoop_one :
+    linearLoop T (1 : Matrix n n B) = diagonal fun _ ↦ (AddCircle.fourierUnit B 1).val := by
+  ext i j x
+  rw [linearLoop_apply_apply]
+  by_cases h : i = j <;> simp [h, sub_smul]
+
 /-- Linear loops commute with relabelling the indices. -/
 @[simp]
 theorem linearLoop_submatrix (f : m ≃ n) (y : Matrix n n B) :
@@ -146,24 +157,21 @@ variable (T) in
 /-- The loop `(1 - e) + z e` of an idempotent matrix `e` is invertible. -/
 theorem _root_.IsIdempotentElem.isUnit_linearLoop [Fintype n] {e : Matrix n n B}
     (he : IsIdempotentElem e) : IsUnit (linearLoop T e) := by
-  -- The inverse is the loop `(1 - e) + z⁻¹ e`.
-  let v : Matrix n n C(AddCircle T, B) :=
-    1 + (AddCircle.fourier (-1) - 1 : C(AddCircle T, ℂ)) • e.map (ContinuousMap.const (AddCircle T))
-  have hv (x : AddCircle T) :
-      v.map (FunLike.evalRingHom _ x) = 1 + (AddCircle.fourier (-1) x - 1) • e := by
-    ext i j
-    by_cases h : i = j <;> simp [v, h]
-  have hmul {a b : ℂ} (hab : a * b = 1) : (1 + (a - 1) • e) * (1 + (b - 1) • e) = 1 := by
-    have h := he.smul_add_one_sub_mul_smul_add_one_sub a b
-    rw [hab, one_smul, add_sub_cancel] at h
-    refine (congrArg₂ (· * ·) ?_ ?_).trans h <;> module
-  have hz (x : AddCircle T) : AddCircle.fourier 1 x * AddCircle.fourier (-1) x = 1 := by
-    rw [← AddCircle.fourier_add]
-    simp
-  refine ⟨⟨linearLoop T e, v, ext_map_evalRingHom fun x ↦ ?_, ext_map_evalRingHom fun x ↦ ?_⟩, rfl⟩
-    <;> rw [Matrix.map_mul, linearLoop_map_evalRingHom, hv,
-      Matrix.map_one _ (map_zero _) (map_one _)]
-  exacts [hmul (hz x), hmul (mul_comm (AddCircle.fourier 1 x) _ ▸ hz x)]
+  -- With `p` the constant matrix `e` and `z` the scalar loop, this is `p * z + 1 - p`.
+  have hz : IsUnit (scalar n (AddCircle.fourierUnit (T := T) B 1).val) :=
+    (Units.isUnit _).map (scalar n)
+  have hc := scalar_commute (AddCircle.fourierUnit (T := T) B 1).val
+    (fun f ↦ ContinuousMap.ext fun x ↦ by simp)
+    ((ContinuousMap.constRingHom (AddCircle T) B).mapMatrix e)
+  convert (he.map (ContinuousMap.constRingHom (AddCircle T) B).mapMatrix).isUnit_mul_add_one_sub
+    hz hc.symm using 1
+  refine ext_map_evalRingHom fun x ↦ ?_
+  rw [linearLoop_map_evalRingHom]
+  ext i j
+  obtain rfl | h := eq_or_ne i j
+  · simp [sub_smul]
+    abel
+  · simp [h, sub_smul]
 
 end LinearLoop
 
@@ -358,9 +366,7 @@ private theorem mk_scalar_fourierUnit (m N : ℕ) :
   rw [map_nsmul, idempotentLoopHom_of_mk .one
     (u := GeneralLinearGroup.scalar (Fin m) (AddCircle.fourierUnit B 1)), ← ofMul_pow, toMul_ofMul,
     ← map_pow, ← map_pow, AddCircle.fourierUnit_one_pow]
-  ext i j x
-  rw [linearLoop_apply_apply]
-  by_cases h : i = j <;> simp [h, sub_smul]
+  rw [linearLoop_one, GeneralLinearGroup.coe_scalar, scalar_apply]
 
 /-- A matrix of loops joined to the loop of an idempotent `e` has the image of `[e]` as its
 class. -/

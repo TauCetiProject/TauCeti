@@ -389,6 +389,12 @@ theorem _root_.IsIdempotentElem.idempotentEquivalent_fromBlocks_fromBlocks_zero 
   rw [hEq]
   simpa using (he.idempotentEquivalent_fromBlocks_zero_right (m ⊕ n)).submatrix σ (Equiv.refl ι)
 
+/-- A matrix over `Matrix n n A` is idempotent exactly when its flattening is. -/
+@[simp]
+theorem isIdempotentElem_comp_iff {n : Type*} [Fintype n] {e : Matrix ι ι (Matrix n n A)} :
+    IsIdempotentElem (comp ι ι n n A e) ↔ IsIdempotentElem e := by
+  rw [IsIdempotentElem, IsIdempotentElem, ← comp_mul, (comp ι ι n n A).injective.eq_iff]
+
 end NonUnitalNonAssocSemiring
 
 section NonUnitalSemiring
@@ -451,12 +457,6 @@ theorem idempotentEquivalent_iff_exists_mul_eq {e : Matrix ι ι A} {f : Matrix 
 theorem idempotentEquivalent_self_iff {e : Matrix ι ι A} :
     IdempotentEquivalent e e ↔ IsIdempotentElem e :=
   ⟨IdempotentEquivalent.isIdempotentElem_left, IdempotentEquivalent.refl⟩
-
-/-- A matrix over `Matrix n n A` is idempotent exactly when its flattening is. -/
-@[simp]
-theorem isIdempotentElem_comp_iff {n : Type*} [Fintype n] {e : Matrix ι ι (Matrix n n A)} :
-    IsIdempotentElem (comp ι ι n n A e) ↔ IsIdempotentElem e := by
-  rw [IsIdempotentElem, IsIdempotentElem, ← comp_mul, (comp ι ι n n A).injective.eq_iff]
 
 /-- **Flattening and equivalence of idempotents.** Two matrices over `Matrix n n A` are equivalent
 idempotents exactly when their flattenings over `A` are. -/

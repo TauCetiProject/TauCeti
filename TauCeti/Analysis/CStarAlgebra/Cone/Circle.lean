@@ -90,17 +90,6 @@ theorem mem_range_toCircleMap_iff {g : C(UnitAddCircle, A)} :
   · rw [toCircleMap_eq_extendZero, ZeroAtInftyContinuousMap.extendZero_restrictOfZeroOnComplRange]
     ext; simp
 
-/-- Two functions on the circle agree when they agree at `0` and at the classes of the points of
-`(0, 1)`. -/
-theorem funext_unitAddCircle {X : Type*} {f g : UnitAddCircle → X} (h0 : f 0 = g 0)
-    (h : ∀ t : Ioo (0 : ℝ) 1, f ((t : ℝ) : UnitAddCircle) = g ((t : ℝ) : UnitAddCircle)) :
-    f = g := by
-  ext x
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact h0
-  · obtain ⟨t, rfl⟩ := mem_range_coe_iff.2 hx
-    exact h t
-
 /-! ## The unitization -/
 
 /-- The isometric star homomorphism embedding the unitization `(SA)⁺` of the suspension of `A` into
@@ -143,14 +132,19 @@ theorem fst_unitizationToCircleMap_apply (y : Unitization ℂ (CStarSuspension A
   rw [unitizationToCircleMap_apply]
   simp
 
+/-- The `A`-component of the loop of `y` is the loop of the `SA`-component of `y`. -/
+@[simp]
+theorem snd_unitizationToCircleMap_apply (y : Unitization ℂ (CStarSuspension A))
+    (x : UnitAddCircle) : (unitizationToCircleMap y x).snd = toCircleMap y.snd x := by
+  rw [unitizationToCircleMap_apply]
+  simp
+
 theorem unitizationToCircleMap_injective :
     Function.Injective (unitizationToCircleMap (A := A)) := fun y y' h ↦ by
   have hx (x) := DFunLike.congr_fun h x
   refine Unitization.ext ?_ (toCircleMap_injective (ContinuousMap.ext fun x ↦ ?_))
   · simpa using congrArg (fun a ↦ a.fst) (hx 0)
-  · have h2 := congrArg (fun a ↦ a.snd) (hx x)
-    simpa only [unitizationToCircleMap_apply, Unitization.snd_add, Unitization.snd_inl,
-      Unitization.snd_inr, zero_add] using h2
+  · simpa using congrArg (fun a ↦ a.snd) (hx x)
 
 theorem isometry_unitizationToCircleMap : Isometry (unitizationToCircleMap (A := A)) :=
   NonUnitalStarAlgHom.isometry unitizationToCircleMap unitizationToCircleMap_injective

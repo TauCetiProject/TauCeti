@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Cone.Bott.Map
 import TauCeti.Analysis.CStarAlgebra.Cone.Circle
 import TauCeti.Analysis.CStarAlgebra.Projection.ProjectiveModule
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.IdempotentLoop.Splitting
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Bott periodicity
@@ -313,9 +314,9 @@ quotient of the loops `1 + (z - 1) e` and `1 + (z - 1) p`. -/
 private theorem suspensionBottLoop_map_toLoop_mul {e : Matrix n n (Unitization ℂ A)}
     (he : IsStarProjection e) :
     e.suspensionBottLoop.map (toLoop A) * linearLoop 1 (e.map (scalarPart A)) = linearLoop 1 e := by
-  refine ext_map_evalRingHom fun x ↦ ?_
-  revert x
-  refine congr_fun (CStarSuspension.funext_unitAddCircle ?_ fun t ↦ ?_)
+  refine ext_map_evalRingHom (congr_fun (AddCircle.Ico_ext 1 0 fun t ht ↦ ?_))
+  rw [zero_add] at ht
+  obtain rfl | h0 := ht.1.eq_or_lt
   · have h : (e.suspensionBottLoop.map (toLoop A)).map (FunLike.evalRingHom _ 0) = 1 := by
       refine Matrix.ext fun i j ↦ ?_
       have hij : (e.suspensionBottLoop i j).fst = (1 : Matrix n n ℂ) i j :=
@@ -323,9 +324,11 @@ private theorem suspensionBottLoop_map_toLoop_mul {e : Matrix n n (Unitization �
       obtain rfl | h := eq_or_ne i j
       · simp [hij]
       · simp [hij, h]
-    rw [Matrix.map_mul, h, linearLoop_map_evalRingHom, linearLoop_map_evalRingHom]
+    rw [AddCircle.coe_zero, Matrix.map_mul, h, linearLoop_map_evalRingHom,
+      linearLoop_map_evalRingHom]
     simp
-  · have h : (e.suspensionBottLoop.map (toLoop A)).map (FunLike.evalRingHom _ ((t : ℝ) :
+  · lift t to Ioo (0 : ℝ) 1 using ⟨h0, ht.2⟩
+    have h : (e.suspensionBottLoop.map (toLoop A)).map (FunLike.evalRingHom _ ((t : ℝ) :
         UnitAddCircle)) = bottLoop e t * bottLoop (e.map (scalarPart A)) (-t) := by
       rw [← he.suspensionBottLoop_map_eval t, Matrix.map_map]
       exact congrArg _ (funext fun y ↦ by simp)
@@ -434,6 +437,11 @@ theorem bottEquiv_apply (x : UnitizationKZero ℂ A) : bottEquiv A x = bott x :=
 theorem bott_bottEquiv_symm_apply (y : Additive (UnitizationKOne ℂ (CStarSuspension A))) :
     bott ((bottEquiv A).symm y) = y :=
   (bottEquiv A).apply_symm_apply y
+
+/-- The inverse of the Bott isomorphism is a left inverse of the positive Bott map. -/
+@[simp]
+theorem bottEquiv_symm_bott (x : UnitizationKZero ℂ A) : (bottEquiv A).symm (bott x) = x :=
+  (bottEquiv A).symm_apply_apply x
 
 /-- **Naturality of the Bott isomorphism**, for the inverse: `b_B⁻¹ ∘ (Sφ)_* = φ_* ∘ b_A⁻¹`. -/
 theorem bottEquiv_symm_map (φ : A →⋆ₙₐ[ℂ] B)
