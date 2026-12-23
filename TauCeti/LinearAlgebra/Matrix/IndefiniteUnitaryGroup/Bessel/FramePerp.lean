@@ -19,6 +19,11 @@ A nonzero discriminant of the frame products forces the two frames to span a non
 direct sum. The common orthogonal complement then projects isometrically onto a codimension-one
 subspace of the positive middle block.
 
+The frame is also given as the matrix `TauCeti.besselFrameMatrix`, whose columns are orthonormal
+(`TauCeti.besselFrameMatrix_conjTranspose_mul_self`). Multiplying by it on the right selects the
+frame columns (`TauCeti.mul_besselFrameMatrix`), and multiplying by its conjugate transpose on the
+left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`).
+
 The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 (`New.Filling.disjoint_colSpan_frameImage`, `New.Filling.finrank_linkedX₀_add_one`) in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
@@ -78,6 +83,30 @@ theorem besselFrameMatrix_selfGram {R : Type*} [Ring R] [StarRing R] [Fintype κ
       single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
   rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram]
 
+/-- `Matrix.conjTranspose_submatrix_one_besselFrame_mul` for the frame matrix: multiplying by its
+conjugate transpose selects the rows at the frame vectors `e₀, …, e_{ϱ-1}, z`. -/
+theorem besselFrameMatrix_conjTranspose_mul {R : Type*} [Semiring R] [StarRing R]
+    [Fintype κ] {p : Type*} (M : Matrix (BesselIndex ϱ κ) p R) :
+    (besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R))ᴴ * M = M.submatrix besselFrame id := by
+  rw [besselFrameMatrix_eq_submatrix, conjTranspose_submatrix_one_besselFrame_mul]
+
+/-- The columns of the frame matrix are orthonormal. -/
+@[simp] theorem besselFrameMatrix_conjTranspose_mul_self {R : Type*} [Semiring R] [StarRing R]
+    [Fintype κ] :
+    (besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R))ᴴ *
+      besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) = 1 := by
+  rw [besselFrameMatrix_conjTranspose_mul]
+  ext i j
+  simp [Matrix.one_apply, besselFrame_injective.eq_iff]
+
+/-- Multiplying by the frame matrix on the right selects the columns at the frame vectors
+`e₀, …, e_{ϱ-1}, z`. -/
+theorem mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ] {p : Type*}
+    (M : Matrix p (BesselIndex ϱ κ) R) :
+    M * besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) = M.submatrix id besselFrame := by
+  rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one, Equiv.refl_symm, Equiv.coe_refl,
+    Function.id_comp]
+
 /-- Multiplying by the standard frame places the coefficients in the `e` and `z` coordinates
 and fills the remaining coordinates with zeros. -/
 @[simp] theorem besselFrameMatrix_mulVec {K : Type*} [NonAssocSemiring K] (a : Fin (ϱ + 1) → K) :
@@ -107,7 +136,7 @@ theorem frameGram_mulVec_apply {K : Type*} [Semiring K] [Fintype κ]
     (c : Fin (ϱ + 1) → K) (a : Fin (ϱ + 1)) :
     (frameGram T γ *ᵥ c) a =
       (splitGram ϱ T *ᵥ (γ *ᵥ (besselFrameMatrix *ᵥ c))) (besselFrame a) := by
-  rw [mulVec_mulVec, mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
+  rw [mulVec_mulVec, mulVec_mulVec, mul_besselFrameMatrix]
   simp [mulVec, dotProduct]
 
 /-- If `Z c = (0, …, 0, c')` for the frame Gram matrix `Z` of `γ`, the vector `γ f c` has no
@@ -241,10 +270,8 @@ theorem splitGram_mulVec_apply_besselFrame_eq_zero {N : K}
     (hy : y ∈ besselFramePerp N γ) (j : Fin (ϱ + 1)) :
     (splitGram ϱ (middleGram N) *ᵥ y) (besselFrame j) = 0 := by
   have h := (mem_besselFramePerp_iff.mp hy).1
-  rw [← mulVec_mulVec, besselFrameMatrix, conjTranspose_submatrix, conjTranspose_one,
-    submatrix_mulVec_equiv] at h
-  simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, one_mulVec, Function.comp_apply,
-    Pi.zero_apply] using congr_fun h j
+  rw [besselFrameMatrix_conjTranspose_mul] at h
+  simpa only [mulVec, dotProduct, submatrix_apply, id_eq, Pi.zero_apply] using congr_fun h j
 
 /-- Vectors orthogonal to both frames have zero coordinates along `e*`. -/
 theorem apply_eStar_eq_zero_of_mem_besselFramePerp {N : K}
@@ -279,14 +306,6 @@ theorem star_dotProduct_splitGram_mulVec_of_besselFramePerp {N : K}
 
 variable {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K}
 
-/-- The frame matrix selects the frame rows and columns: `Fᴴ X F` is the frame block of `X`. -/
-theorem conjTranspose_besselFrameMatrix_mul_mul_besselFrameMatrix
-    (X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
-    (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K)ᴴ * X * besselFrameMatrix =
-      X.submatrix besselFrame besselFrame := by
-  ext a b
-  simp [Matrix.mul_apply, besselFrameMatrix_apply, ite_mul, mul_ite, Finset.sum_ite_eq']
-
 /-- The Gram matrix of the frame pair `(f, k f)` for the split form `J` of a hermitian `T` and an
 isometry `k`: its diagonal blocks are the frame Gram matrix of `1` and its off-diagonal blocks the
 frame Gram matrix `Z` of `k` and `Zᴴ`. -/
@@ -296,8 +315,13 @@ theorem conjTranspose_besselFramePairMatrix_mul_splitGram_mul (hT : T.IsHermitia
     (besselFramePairMatrix k)ᴴ * splitGram ϱ T * besselFramePairMatrix k =
       fromBlocks (frameGram T 1) (frameGram T k) (frameGram T k)ᴴ (frameGram T 1) := by
   have hJ : (splitGram ϱ T)ᴴ = splitGram ϱ T := (isHermitian_hyperbolicGram hT).eq
+  -- `Fᴴ X F` is the frame block of `X`.
+  have h_sel (X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
+      (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K)ᴴ * X * besselFrameMatrix =
+        X.submatrix besselFrame besselFrame := by
+    rw [Matrix.mul_assoc, mul_besselFrameMatrix, besselFrameMatrix_conjTranspose_mul,
+      submatrix_submatrix, Function.id_comp, Function.comp_id]
   set F : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K := besselFrameMatrix
-  have h_sel := conjTranspose_besselFrameMatrix_mul_mul_besselFrameMatrix (K := K) (ϱ := ϱ) (κ := κ)
   have h_one : Fᴴ * splitGram ϱ T * F = frameGram T 1 := by
     rw [h_sel]
     ext a b
@@ -338,8 +362,13 @@ theorem conjTranspose_besselFramePairMatrix_mul_splitGram_mul_submatrix
         (besselFramePairMatrix k).submatrix id (Sum.map Fin.castSucc Fin.castSucc) =
       fromBlocks 0 ((frameGram T k).submatrix id Fin.castSucc)
         ((frameGram T k).submatrix Fin.castSucc id)ᴴ 0 := by
+  -- `Fᴴ X F` is the frame block of `X`.
+  have h_sel (X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
+      (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K)ᴴ * X * besselFrameMatrix =
+        X.submatrix besselFrame besselFrame := by
+    rw [Matrix.mul_assoc, mul_besselFrameMatrix, besselFrameMatrix_conjTranspose_mul,
+      submatrix_submatrix, Function.id_comp, Function.comp_id]
   set F : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K := besselFrameMatrix
-  have h_sel := conjTranspose_besselFrameMatrix_mul_mul_besselFrameMatrix (K := K) (ϱ := ϱ) (κ := κ)
   have hZ : (splitGram ϱ T * k).submatrix besselFrame besselFrame = frameGram T k := by
     ext a b
     rw [submatrix_apply, frameGram_apply]
