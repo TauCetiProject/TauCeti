@@ -114,16 +114,17 @@ theorem coe_toTame (w : WeilDiscretization Δ) :
     (toTame Δ w : tameQuotient K) = weilToTameQuotient K (toWeil Δ w) :=
   (rfl)
 
-/-- The elements of `W_K⁰` are the elements of the Weil group whose tame class is in `Δ`. -/
-def equivComap : Δ.comap (weilToTameQuotient K) ≃* WeilDiscretization Δ := .refl _
+/-- The group `W_K⁰` is the preimage of `Δ` in the Weil group: its elements are the elements of the
+Weil group whose tame class is in `Δ`. -/
+def equivComap : WeilDiscretization Δ ≃* Δ.comap (weilToTameQuotient K) := .refl _
 
 @[simp]
-theorem toWeil_equivComap (w : Δ.comap (weilToTameQuotient K)) : toWeil Δ (equivComap Δ w) = w :=
+theorem coe_equivComap (w : WeilDiscretization Δ) : (equivComap Δ w : WeilGroup K) = toWeil Δ w :=
   (rfl)
 
 @[simp]
-theorem coe_equivComap_symm (w : WeilDiscretization Δ) :
-    ((equivComap Δ).symm w : WeilGroup K) = toWeil Δ w :=
+theorem toWeil_equivComap_symm (w : Δ.comap (weilToTameQuotient K)) :
+    toWeil Δ ((equivComap Δ).symm w) = w :=
   (rfl)
 
 /-- The topology of `W_K⁰`: it is induced by the inclusion into `W_K` and by the projection to the
