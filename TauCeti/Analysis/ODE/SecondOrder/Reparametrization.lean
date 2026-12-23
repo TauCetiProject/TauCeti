@@ -93,12 +93,12 @@ theorem exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero (hs : IsOpen s)
   -- The weight `w = exp (∫ f)` is positive with `w' = w f`, and `τ = ∫ w` has `τ' = w`.
   set w : ℝ → ℝ := fun t ↦ Real.exp (∫ r in t₀..t, f r)
   have hw (t : ℝ) (ht : t ∈ s) : HasDerivAt w (w t * f t) t :=
-    (TauCeti.intervalIntegral.hasDerivAt_primitive hf hs hs' ht₀ ht).exp
+    (TauCeti.intervalIntegral.hasDerivAt_primitive hf (hs.mem_nhds ht) (hs'.uIcc_subset ht₀ ht)).exp
   have hwpos (t : ℝ) : 0 < w t := Real.exp_pos _
   have hwcont : ContinuousOn w s := fun t ht ↦ (hw t ht).continuousAt.continuousWithinAt
   set τ : ℝ → ℝ := fun t ↦ ∫ r in t₀..t, w r
   have hτmono : StrictMonoOn τ s :=
-    TauCeti.intervalIntegral.strictMonoOn_primitive hwcont hs hs' ht₀ (fun t _ ↦ hwpos t)
+    TauCeti.intervalIntegral.strictMonoOn_primitive hwcont hs' ht₀ (fun t _ ↦ hwpos t)
   -- `φ` is the inverse of `τ` on `u = τ '' s`, with derivative `1 / w(φ)`.
   set φ : ℝ → ℝ := Function.invFunOn τ s
   set u : Set ℝ := τ '' s
@@ -111,11 +111,11 @@ theorem exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero (hs : IsOpen s)
   have hφ (y : ℝ) (hy : y ∈ u) : HasDerivAt φ (w (φ y))⁻¹ y := by
     obtain ⟨x, hx, rfl⟩ := hy
     rw [hinv hx]
-    exact TauCeti.intervalIntegral.hasDerivAt_invFunOn_primitive hwcont hs hs' ht₀ hx
+    exact TauCeti.intervalIntegral.hasDerivAt_invFunOn_primitive hwcont hs' ht₀ (hs.mem_nhds hx)
       (fun t _ ↦ hwpos t)
   obtain ⟨hC2, hode⟩ := contDiffOn_two_and_deriv_deriv_add_mul_deriv_sq_eq_zero hf hw
     (fun t _ ↦ hwpos t) hu hmaps hφ
-  refine ⟨φ, u, hu, TauCeti.intervalIntegral.ordConnected_image_primitive hwcont hs hs' ht₀,
+  refine ⟨φ, u, hu, TauCeti.intervalIntegral.ordConnected_image_primitive hwcont hs' ht₀,
     hτmono.invFunOn,
     hinv.image_image, hC2, fun y hy ↦ ?_, hode⟩
   rw [(hφ y hy).deriv]

@@ -73,7 +73,7 @@ theorem IsSmoothMetricFamilyOn.hasDerivAt_volumeNormalizedTime
     HasDerivAt (volumeNormalizedTime (I := I) (M := M) g₀ g t₀)
       (volumeNormalizationScale (I := I) (M := M) g₀ (g t)) t :=
   intervalIntegral.hasDerivAt_primitive (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn
-    hs hconv.ordConnected ht₀ ht
+    (hs.mem_nhds ht) (hconv.ordConnected.uIcc_subset ht₀ ht)
 
 /-- The normalized time is smooth on the original time interval. -/
 theorem IsSmoothMetricFamilyOn.contDiffOn_volumeNormalizedTime
@@ -81,7 +81,7 @@ theorem IsSmoothMetricFamilyOn.contDiffOn_volumeNormalizedTime
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     ContDiffOn ℝ ∞ (volumeNormalizedTime (I := I) (M := M) g₀ g t₀) s := by
   exact (intervalIntegral.contDiffOn_primitive (hg.contDiffOn_volumeNormalizationScale hs g₀)
-    hs hconv.ordConnected ht₀).of_le (by simp)
+    hconv.ordConnected ht₀).of_le (by simp)
 
 /-- The normalized time is strictly increasing on the original time interval. -/
 theorem IsSmoothMetricFamilyOn.strictMonoOn_volumeNormalizedTime
@@ -89,7 +89,7 @@ theorem IsSmoothMetricFamilyOn.strictMonoOn_volumeNormalizedTime
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     StrictMonoOn (volumeNormalizedTime (I := I) (M := M) g₀ g t₀) s :=
   intervalIntegral.strictMonoOn_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hs hconv.ordConnected ht₀
+    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hconv.ordConnected ht₀
     (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))
 
 /-- The normalized-time image of an open time interval is open. -/
@@ -107,7 +107,7 @@ theorem IsSmoothMetricFamilyOn.convex_image_volumeNormalizedTime
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     Convex ℝ (volumeNormalizedTime g₀ g t₀ '' s) :=
   (intervalIntegral.ordConnected_image_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hs hconv.ordConnected ht₀).convex
+    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hconv.ordConnected ht₀).convex
 
 /-- Inverse of the normalized time on the image of the original time interval. -/
 def _root_.Bundle.ContMDiffRiemannianMetric.volumeNormalizedTimeInv
@@ -144,9 +144,7 @@ theorem IsSmoothMetricFamilyOn.volumeNormalizedTimeInv_volumeNormalizedTime
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s)
     (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     volumeNormalizedTimeInv g₀ g t₀ s (volumeNormalizedTime g₀ g t₀ t) = t :=
-  intervalIntegral.leftInvOn_invFunOn_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hs hconv.ordConnected ht₀
-    (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q)) ht
+  (hg.strictMonoOn_volumeNormalizedTime hs hconv ht₀).injOn.leftInvOn_invFunOn ht
 
 /-- At normalized time zero, the inverse clock returns the starting time. -/
 theorem IsSmoothMetricFamilyOn.volumeNormalizedTimeInv_zero
@@ -165,7 +163,8 @@ theorem IsSmoothMetricFamilyOn.hasDerivAt_volumeNormalizedTimeInv
     HasDerivAt (volumeNormalizedTimeInv g₀ g t₀ s)
       (volumeNormalizationScale g₀ (g t))⁻¹ (volumeNormalizedTime g₀ g t₀ t) :=
   intervalIntegral.hasDerivAt_invFunOn_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hs hconv.ordConnected ht₀ ht
+    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hconv.ordConnected ht₀
+    (hs.mem_nhds ht)
     (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))
 
 /-- The inverse time change is smooth on the normalized-time image. -/
@@ -174,7 +173,7 @@ theorem IsSmoothMetricFamilyOn.contDiffOn_volumeNormalizedTimeInv
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     ContDiffOn ℝ ∞ (volumeNormalizedTimeInv g₀ g t₀ s) (volumeNormalizedTime g₀ g t₀ '' s) := by
   exact (intervalIntegral.contDiffOn_invFunOn_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀) hs hconv.ordConnected ht₀
+    (hg.contDiffOn_volumeNormalizationScale hs g₀) hconv.ordConnected ht₀
     (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))).of_le (by simp)
 
 end TimeChange

@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import TauCeti.Analysis.Calculus.Deriv.Inverse
-import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -26,19 +26,19 @@ The inverse extends to a `C¹` function on all of `ℝ` and has derivative the r
 the original function on the integral's range. This supplies the real-calculus construction
 used in arc-length reparametrization.
 
-On an open interval, a positive continuous weight also gives a strictly increasing primitive
-with open interval image. Its inverse on that image has derivative given by the reciprocal
-weight. For a `C^n` weight, the primitive and its inverse gain one derivative. On a closed
-interval, the primitive of a `C^n` weight is `C^(n + 1)`, and for a positive weight so is its
-inverse.
+On any interval a positive continuous weight gives a strictly increasing primitive.
+Its inverse has derivative given by the reciprocal weight at the images of interior points.
+For a `C^n` weight, the primitive and its inverse gain one derivative up to the endpoints.
+The regularity result for the primitive applies to normed-space-valued functions. In a
+noncomplete space the interval integral is zero by convention.
 
 ## Main results
 
 * `TauCeti.exists_contDiff_inverse_intervalIntegral`: an inverse for the accumulated integral,
   with both inverse identities and its derivative.
 * `TauCeti.intervalIntegral.contDiffOn_invFunOn_primitive`: smoothness of the inverse
-  on the image of an open interval.
-* `TauCeti.intervalIntegral.contDiffOn_primitive_Icc` and
+  on the image of an interval.
+* `TauCeti.intervalIntegral.contDiffOn_primitive` and
   `TauCeti.exists_contDiffOn_inverse_intervalIntegral`: smoothness of the primitive and of its
   inverse on closed intervals.
 
@@ -57,86 +57,95 @@ namespace TauCeti
 
 namespace intervalIntegral
 
-variable {w : ℝ → ℝ} {s : Set ℝ} {a t : ℝ}
+variable {s : Set ℝ} {a t : ℝ}
 
-/-- The primitive of a continuous weight on an open interval has derivative equal to the weight. -/
-theorem hasDerivAt_primitive (hw : ContinuousOn w s) (hs : IsOpen s) (hc : s.OrdConnected)
-    (ha : a ∈ s) (ht : t ∈ s) : HasDerivAt (fun b ↦ ∫ r in a..b, w r) (w t) t :=
-  _root_.intervalIntegral.integral_hasDerivAt_right
-    (hw.mono (hc.uIcc_subset ha ht)).intervalIntegrable
-    (hw.stronglyMeasurableAtFilter hs t ht) (hw.continuousAt (hs.mem_nhds ht))
+/-- The primitive of a `C^n` function is `C^(n+1)` on the same interval, including any
+endpoints. The base point may be anywhere in the interval. -/
+theorem contDiffOn_primitive {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {w : ℝ → E} {n : ℕ∞} (hw : ContDiffOn ℝ n w s) (hc : s.OrdConnected) (ha : a ∈ s) :
+    ContDiffOn ℝ (n + 1) (fun b ↦ ∫ r in a..b, w r) s := by
+  by_cases hE : CompleteSpace E
+  · -- The derivative of the primitive at the moving endpoint is the integrand there.
+    apply contDiffOn_succ_of_hasFDerivWithinAt_comp
+      (V := fun p : ℝ × E ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (w p.1)) (S := s ×ˢ univ)
+    · exact contDiffOn_const.smulRight (hw.comp contDiffOn_fst fun _ hp ↦ hp.1)
+    · exact fun _ ht ↦ ⟨ht, mem_univ _⟩
+    exact fun _ ht ↦ (hasDerivWithinAt_integral (hs := hc) hw.continuousOn ha ht).hasFDerivWithinAt
+  simp only [_root_.intervalIntegral, integral_of_not_completeSpace hE, sub_zero]
+  exact contDiffOn_const
 
-/-- The primitive of a continuous weight is continuous on the open interval. -/
-theorem continuousOn_primitive_of_isOpen (hw : ContinuousOn w s) (hs : IsOpen s)
-    (hc : s.OrdConnected)
-    (ha : a ∈ s) : ContinuousOn (fun b ↦ ∫ r in a..b, w r) s :=
-  fun _t ht ↦ (hasDerivAt_primitive hw hs hc ha ht).continuousAt.continuousWithinAt
+/-- A continuous weight on an interval has a continuous primitive there. -/
+theorem continuousOn_primitive_of_ordConnected {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {w : ℝ → E} (hw : ContinuousOn w s) (hc : s.OrdConnected) (ha : a ∈ s) :
+    ContinuousOn (fun b ↦ ∫ r in a..b, w r) s :=
+  (contDiffOn_primitive (contDiffOn_zero.mpr hw) hc ha).continuousOn
 
-/-- The primitive of a `C^n` weight on an open interval is `C^(n+1)`. -/
-theorem contDiffOn_primitive {n : ℕ∞} (hw : ContDiffOn ℝ n w s) (hs : IsOpen s)
-    (hc : s.OrdConnected) (ha : a ∈ s) : ContDiffOn ℝ (n + 1) (fun b ↦ ∫ r in a..b, w r) s := by
-  have hd (b : ℝ) (hb : b ∈ s) := hasDerivAt_primitive hw.continuousOn hs hc ha hb
-  exact (contDiffOn_succ_iff_deriv_of_isOpen hs).2
-    ⟨fun b hb ↦ (hd b hb).differentiableAt.differentiableWithinAt, by simp,
-      hw.congr fun b hb ↦ (hd b hb).deriv⟩
+variable {w : ℝ → ℝ}
 
-/-- A continuous positive weight has a strictly increasing primitive. -/
-theorem strictMonoOn_primitive (hw : ContinuousOn w s) (hs : IsOpen s) (hc : s.OrdConnected)
-    (ha : a ∈ s) (hpos : ∀ t ∈ s, 0 < w t) : StrictMonoOn (fun b ↦ ∫ r in a..b, w r) s := by
-  refine strictMonoOn_of_deriv_pos hc.convex (continuousOn_primitive_of_isOpen hw hs hc ha) ?_
+/-- The primitive is strictly increasing if the weight is positive in the interior. -/
+theorem strictMonoOn_primitive (hw : ContinuousOn w s) (hc : s.OrdConnected)
+    (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) :
+    StrictMonoOn (fun b ↦ ∫ r in a..b, w r) s := by
+  refine strictMonoOn_of_deriv_pos hc.convex (continuousOn_primitive_of_ordConnected hw hc ha) ?_
   intro b hb
-  rw [(hasDerivAt_primitive hw hs hc ha (interior_subset hb)).deriv]
-  exact hpos b (interior_subset hb)
+  rw [(hasDerivAt_primitive hw (mem_interior_iff_mem_nhds.mp hb)
+    (hc.uIcc_subset ha (interior_subset hb))).deriv]
+  exact hpos b hb
 
 /-- The primitive of a continuous positive weight maps an open interval onto an open set. -/
 theorem isOpen_image_primitive (hw : ContinuousOn w s) (hs : IsOpen s) (hc : s.OrdConnected)
     (ha : a ∈ s) (hpos : ∀ t ∈ s, 0 < w t) : IsOpen ((fun b ↦ ∫ r in a..b, w r) '' s) := by
   refine isOpen_iff_mem_nhds.2 ?_
   rintro _ ⟨b, hb, rfl⟩
-  exact (strictMonoOn_primitive hw hs hc ha hpos).image_mem_nhds
-    (continuousOn_primitive_of_isOpen hw hs hc ha) (hs.mem_nhds hb)
+  exact (strictMonoOn_primitive hw hc ha (by rwa [hs.interior_eq])).image_mem_nhds
+    (continuousOn_primitive_of_ordConnected hw hc ha) (hs.mem_nhds hb)
 
-/-- The image of an open interval under the primitive of a continuous weight is an interval. -/
-theorem ordConnected_image_primitive (hw : ContinuousOn w s) (hs : IsOpen s) (hc : s.OrdConnected)
+/-- The image of an interval under the primitive of a continuous weight is an interval. -/
+theorem ordConnected_image_primitive (hw : ContinuousOn w s) (hc : s.OrdConnected)
     (ha : a ∈ s) : ((fun b ↦ ∫ r in a..b, w r) '' s).OrdConnected :=
-  (hc.isPreconnected.image _ (continuousOn_primitive_of_isOpen hw hs hc ha)).ordConnected
+  (hc.isPreconnected.image _ (continuousOn_primitive_of_ordConnected hw hc ha)).ordConnected
 
-/-- The inverse of the primitive of a positive continuous weight is a left inverse on the interval.
-The reverse identity on the image is given by `Function.invFunOn_eq`. -/
-theorem leftInvOn_invFunOn_primitive (hw : ContinuousOn w s) (hs : IsOpen s)
-    (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ s, 0 < w t) :
-    LeftInvOn (invFunOn (fun b ↦ ∫ r in a..b, w r) s) (fun b ↦ ∫ r in a..b, w r) s :=
-  (strictMonoOn_primitive hw hs hc ha hpos).injOn.leftInvOn_invFunOn
-
-/-- At the image of a point in the interval, the inverse primitive has derivative the reciprocal
+/-- At the image of an interior point, the inverse primitive has derivative the reciprocal
 of the positive weight. -/
-theorem hasDerivAt_invFunOn_primitive (hw : ContinuousOn w s) (hs : IsOpen s)
-    (hc : s.OrdConnected) (ha : a ∈ s) (ht : t ∈ s) (hpos : ∀ t ∈ s, 0 < w t) :
+theorem hasDerivAt_invFunOn_primitive (hw : ContinuousOn w s) (hc : s.OrdConnected)
+    (ha : a ∈ s) (ht : s ∈ 𝓝 t) (hpos : ∀ t ∈ interior s, 0 < w t) :
     HasDerivAt (invFunOn (fun b ↦ ∫ r in a..b, w r) s) (w t)⁻¹ (∫ r in a..t, w r) :=
-  (strictMonoOn_primitive hw hs hc ha hpos).hasDerivAt_invFunOn
-    (continuousOn_primitive_of_isOpen hw hs hc ha) (hs.mem_nhds ht)
-    (hasDerivAt_primitive hw hs hc ha ht) (hpos t ht).ne'
+  (strictMonoOn_primitive hw hc ha hpos).hasDerivAt_invFunOn
+    (continuousOn_primitive_of_ordConnected hw hc ha) ht
+    (hasDerivAt_primitive hw ht (hc.uIcc_subset ha (mem_of_mem_nhds ht)))
+    (hpos t (mem_interior_iff_mem_nhds.mpr ht)).ne'
 
 /-- The inverse primitive of a positive `C^n` weight is `C^(n+1)` on the image of the interval. -/
-theorem contDiffOn_invFunOn_primitive {n : ℕ∞} (hw : ContDiffOn ℝ n w s) (hs : IsOpen s)
+theorem contDiffOn_invFunOn_primitive {n : ℕ∞} (hw : ContDiffOn ℝ n w s)
     (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ s, 0 < w t) :
     ContDiffOn ℝ (n + 1) (invFunOn (fun b ↦ ∫ r in a..b, w r) s)
       ((fun b ↦ ∫ r in a..b, w r) '' s) := by
-  refine (contDiffOn_primitive hw hs hc ha).contDiffOn_invFunOn (by simp) hs
-    (strictMonoOn_primitive hw.continuousOn hs hc ha hpos).injOn ?_
-  intro b hb
-  have hd := (hasDerivAt_primitive hw.continuousOn hs hc ha hb).hasFDerivAt_equiv
-    (hpos b hb).ne'
-  exact ⟨_, hd.fderiv.symm⟩
-
-/-- On a closed interval, the primitive of a `C^n` function is `C^(n + 1)`. -/
-theorem contDiffOn_primitive_Icc {n : ℕ∞} {b : ℝ} (hab : a < b) (hw : ContDiffOn ℝ n w (Icc a b)) :
-    ContDiffOn ℝ (n + 1) (fun u ↦ ∫ r in a..u, w r) (Icc a b) := by
-  have hd (t : ℝ) (ht : t ∈ Icc a b) :=
-    hasDerivWithinAt_integral hw.continuousOn (left_mem_Icc.2 hab.le) ht
-  exact (contDiffOn_succ_iff_derivWithin (uniqueDiffOn_Icc hab)).2
-    ⟨fun t ht ↦ (hd t ht).differentiableWithinAt, by simp,
-      hw.congr fun t ht ↦ (hd t ht).derivWithin (uniqueDiffOn_Icc hab t ht)⟩
+  let f := fun b ↦ ∫ r in a..b, w r
+  have hm : StrictMonoOn f s :=
+    strictMonoOn_primitive hw.continuousOn hc ha fun t ht ↦ hpos t (interior_subset ht)
+  have hmaps : MapsTo (invFunOn f s) (f '' s) s := fun _ hy ↦ invFunOn_mem hy
+  -- The inverse is the inverse order isomorphism between the two intervals.
+  have hcont : ContinuousOn (invFunOn f s) (f '' s) := by
+    have : (f '' s).OrdConnected := ordConnected_image_primitive hw.continuousOn hc ha
+    let e := hm.orderIso f s
+    rw [continuousOn_iff_continuous_domRestrict]
+    refine (continuous_subtypeVal.comp e.symm.continuous).congr ?_
+    intro y
+    obtain ⟨z, rfl⟩ := e.surjective y
+    rw [Function.comp_apply, OrderIso.symm_apply_apply]
+    exact (hm.injOn.leftInvOn_invFunOn z.property).symm
+  apply contDiffOn_succ_of_hasDerivWithinAt_comp (v := fun t ↦ (w t)⁻¹)
+    (hw.inv fun t ht ↦ (hpos t ht).ne') hmaps
+  intro y hy
+  -- Over ℝ the forward and inverse maps of this equivalence are definitionally the
+  -- linear maps in HasDerivWithinAt for the weight and its reciprocal, respectively.
+  let L := ContinuousLinearEquiv.unitsEquivAut ℝ
+    (Units.mk0 _ (hpos _ (hmaps hy)).ne')
+  have hd : HasFDerivWithinAt f (L : ℝ →L[ℝ] ℝ) s (invFunOn f s y) :=
+    hasDerivWithinAt_integral hw.continuousOn ha (hmaps hy)
+  exact HasFDerivWithinAt.of_local_left_inverse (f' := L)
+    ((hcont y hy).tendsto_nhdsWithin hmaps) hd hy
+    (eventually_mem_nhdsWithin.mono fun _ hz ↦ invFunOn_eq hz)
 
 end intervalIntegral
 
