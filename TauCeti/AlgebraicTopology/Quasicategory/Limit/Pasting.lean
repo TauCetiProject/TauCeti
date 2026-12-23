@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Rectangle
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Faces
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
 import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
@@ -236,7 +237,10 @@ private lemma rlp_column_one_leftSquare [Quasicategory C] :
   apply rlp_restrict_of_range p _ (face 2) column_one_le_leftSquare range_vertical range_face_two
   apply (coslice.map_mem_iff _ _ _).2
   apply coslice.rlp_map_of_rightAnodyneExtensions
-  exact rightAnodyneExtensions.δ_zero.whiskerRight _
+  have h : rightAnodyneExtensions (stdSimplex.{u}.δ (0 : Fin 2)) := by
+    rw [CosimplicialObject.δ, SimplexCategory.δ_zero_eq_const]
+    exact rightAnodyneExtensions_last.{u} 0
+  exact h.whiskerRight _
 
 private lemma rlp_bottomSpine_bottomRow [Quasicategory C] :
     (monomorphisms SSet.{u}).rlp (restrict p

@@ -9,11 +9,10 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRigh
 import TauCeti.AlgebraicTopology.SimplicialSet.Op.Faces
 
 /-!
-# Right anodyne faces of low dimension
+# The right anodyne face of the triangle
 
-The inclusion of the last vertex into `Δ[1]` and the inclusion of the long edge `02` into `Δ[2]`
-are right anodyne. The second is the opposite of the left anodyne extension
-`SSet.leftAnodyneExtensions.δ_two_one`.
+The inclusion of the long edge `02` into `Δ[2]` is right anodyne. It is the opposite of the left
+anodyne extension `SSet.leftAnodyneExtensions.δ_two_one`.
 -/
 
 public section
@@ -23,13 +22,6 @@ universe u
 open CategoryTheory Simplicial
 
 namespace SSet.rightAnodyneExtensions
-
-/-- The inclusion of the last vertex into the standard interval is right anodyne. -/
-lemma δ_zero : rightAnodyneExtensions (stdSimplex.{u}.δ (0 : Fin 2)) := by
-  rw [← horn.ι_ι 1 0 (by decide)]
-  have := horn.isIso_ι_one 1 0 (by decide)
-  exact rightAnodyneExtensions.comp_mem _ _ (rightAnodyneExtensions.of_isIso _)
-    (rightAnodyneExtensions.horn_ι (by decide))
 
 /-- The inclusion of the long edge `02` into the standard triangle is right anodyne. -/
 lemma δ_two_one : rightAnodyneExtensions (stdSimplex.{u}.δ (1 : Fin 3)) := by
