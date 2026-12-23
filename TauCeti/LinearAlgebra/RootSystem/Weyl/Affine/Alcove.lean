@@ -548,13 +548,7 @@ theorem eq_zero_of_mem_corootSpan_of_mem_closedFundamentalAlcove {v : N}
   -- Every root takes a value in `[-1, 1]` on the closed alcove, and a minuscule element of the
   -- coroot lattice vanishes.
   refine P.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two hv fun j ↦ ?_
-  obtain ⟨hsimple, hθ⟩ := (mem_closedFundamentalAlcove P b).mp hv'
-  let := P.indexNeg
-  have h₁ := (root'_le_root'_highestRoot hsimple j).trans hθ
-  have h₂ := (root'_le_root'_highestRoot hsimple (-j)).trans hθ
-  simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h₂
-  rw [abs_lt]
-  constructor <;> linarith
+  exact (abs_root'_le_one_of_mem_closedFundamentalAlcove hv' j).trans_lt one_lt_two
 
 /-! ### Freeness and simple transitivity -/
 

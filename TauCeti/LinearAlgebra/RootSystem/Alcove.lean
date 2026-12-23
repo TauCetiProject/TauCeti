@@ -65,6 +65,8 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   open dominant chamber of `P.flip`.
 * `RootPairing.mem_fundamentalAlcove_iff_forall_isPos`: **the fundamental alcove is the set of
   points where every positive root takes a value in the open interval `(0, 1)`.**
+* `RootPairing.abs_root'_le_one_of_mem_closedFundamentalAlcove`: every root takes a value between
+  `-1` and `1` on the closed fundamental alcove.
 * `RootPairing.exists_intCast_lt_root'_lt`: on the fundamental alcove each root takes its values in
   a fixed open interval `(n, n + 1)` with `n` an integer.
 * `RootPairing.root'_ne_intCast_of_mem_fundamentalAlcove`: the fundamental alcove meets no affine
@@ -196,6 +198,16 @@ theorem neg_one_lt_root'_of_mem_fundamentalAlcove (hx : x ∈ fundamentalAlcove 
   have h := root'_lt_one_of_mem_fundamentalAlcove hx (-j)
   simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h
   linarith
+
+/-- Every root takes a value between `-1` and `1` on the closed fundamental alcove. -/
+theorem abs_root'_le_one_of_mem_closedFundamentalAlcove (hx : x ∈ closedFundamentalAlcove P b)
+    (i : ι) : |P.root' i x| ≤ 1 := by
+  obtain ⟨hsimple, hθ⟩ := (mem_closedFundamentalAlcove P b).mp hx
+  let := P.indexNeg
+  have h₁ := (root'_le_root'_highestRoot hsimple i).trans hθ
+  have h₂ := (root'_le_root'_highestRoot hsimple (-i)).trans hθ
+  simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h₂
+  exact abs_le.mpr ⟨by linarith, h₁⟩
 
 /-- Every root is bounded below by an integer at a point of the fundamental alcove: it is greater
 than `-1` there. -/
