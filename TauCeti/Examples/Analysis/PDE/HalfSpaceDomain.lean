@@ -39,7 +39,7 @@ theorem not_isHalfSpaceDomain_norm_le [NormedSpace ℝ E] [Nontrivial E] :
   intro h
   -- The initial slice is the closed unit ball, which is not open.
   have hopen : IsOpen (closedBall (0 : E) 1) := by
-    convert h.isOpen_slice le_rfl using 1
+    convert h.isOpen_slice 0 using 1
     ext
     simp
   have h1 := hopen.interior_eq

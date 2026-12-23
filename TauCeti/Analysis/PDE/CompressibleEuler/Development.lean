@@ -164,7 +164,7 @@ theorem congr_data {Ubar' : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace
 data is open and invariant, and the data are `C¹`, periodic and admissible. -/
 theorem isInitialData (h : e.IsDevelopment t₀ Λ S Ubar D U) : e.IsInitialData Λ S Ubar where
   isOpen := by
-    simpa only [h.mem_initial_iff, ofPred_mem_eq] using h.isHalfSpaceDomain.isOpen_slice le_rfl
+    simpa only [h.mem_initial_iff, ofPred_mem_eq] using h.isHalfSpaceDomain.isOpen_slice t₀
   add_mem l hl x hx := h.mem_initial_iff.1 (h.add_mem l hl _ (h.mem_initial_iff.2 hx))
   contDiffOn := (h.isSolution.contDiffOn.comp (contDiff_prodMk_right t₀).contDiffOn
     fun _ hx ↦ h.mem_initial_iff.2 hx).congr fun x hx ↦ (h.apply_initial x hx).symm

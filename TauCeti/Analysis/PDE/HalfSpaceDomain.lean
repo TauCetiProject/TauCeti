@@ -149,18 +149,20 @@ theorem IsHalfSpaceDomain.iInter {ι : Type*} [Finite ι] [Nonempty ι] {D : ι 
   choose W hW hDW using hD
   exact ⟨⋂ i, W i, isOpen_iInter_of_finite hW, by rw [iInter_inter]; exact iInter_congr hDW⟩
 
-/-- The time slices of a half-space domain at times `t ≥ t₀` are open in `E`. -/
-theorem IsHalfSpaceDomain.isOpen_slice (hD : IsHalfSpaceDomain t₀ D) (ht : t₀ ≤ t) :
-    IsOpen {x | (t, x) ∈ D} := by
-  obtain ⟨W, hW, rfl⟩ := hD
-  convert hW.preimage (.prodMk_right t) using 1
-  ext x
-  simp [ht]
-
 /-- The time slices of a half-space domain at times `t < t₀` are empty. -/
 theorem IsHalfSpaceDomain.slice_eq_empty (hD : IsHalfSpaceDomain t₀ D) (ht : t < t₀) :
     {x | (t, x) ∈ D} = ∅ :=
   eq_empty_of_forall_notMem fun _ hx ↦ ht.not_ge (hD.le_fst hx)
+
+/-- The time slices of a half-space domain are open in `E`. -/
+theorem IsHalfSpaceDomain.isOpen_slice (hD : IsHalfSpaceDomain t₀ D) (t : ℝ) :
+    IsOpen {x | (t, x) ∈ D} := by
+  obtain ht | ht := lt_or_ge t t₀
+  · simp [hD.slice_eq_empty ht]
+  obtain ⟨W, hW, rfl⟩ := hD
+  convert hW.preimage (.prodMk_right t) using 1
+  ext x
+  simp [ht]
 
 /-- The preimage of a half-space domain under a translation `q ↦ q + b` of spacetime is a
 half-space domain, for the translated initial time. -/
