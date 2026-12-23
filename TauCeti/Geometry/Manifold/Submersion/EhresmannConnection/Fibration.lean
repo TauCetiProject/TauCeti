@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.MapFiber
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Flow
 public import TauCeti.Geometry.Manifold.Submersion.RegularFiber
+import TauCeti.Geometry.Manifold.Diffeomorph.Subtype
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.VectorField.Chart.Basic
@@ -305,13 +306,8 @@ theorem nonempty_diffeomorph_regularFiber (hf : IsSubmersion I J ∞ f) (hfp : I
   let _ := hf.fiberChartedSpace (by simp) x
   let _ := hf.fiberChartedSpace (by simp) y
   obtain ⟨Θ, hΘ⟩ := hf.exists_diffeomorph_apply_eq_iff hfp x y
-  exact ⟨{
-    toEquiv := Θ.toEquiv.subtypeEquiv fun p ↦ (hΘ p).symm
-    contMDiff_toFun := (isSmoothEmbedding_coe_regularFiber (by simp) hf.contMDiff _
-      hy).contMDiff_iff_comp.2 (Θ.contMDiff.comp (isSmoothEmbedding_coe_regularFiber (by simp)
-        hf.contMDiff _ hx).contMDiff)
-    contMDiff_invFun := (isSmoothEmbedding_coe_regularFiber (by simp) hf.contMDiff _
-      hx).contMDiff_iff_comp.2 (Θ.symm.contMDiff.comp (isSmoothEmbedding_coe_regularFiber (by simp)
-        hf.contMDiff _ hy).contMDiff) }⟩
+  exact ⟨Θ.subtypeOfIsSmoothEmbedding (s := {p | f p = x}) (t := {p | f p = y})
+    (isSmoothEmbedding_coe_regularFiber (by simp) hf.contMDiff _ hx)
+    (isSmoothEmbedding_coe_regularFiber (by simp) hf.contMDiff _ hy) fun p ↦ (hΘ p).symm⟩
 
 end Manifold.IsSubmersion

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Instances.PUnit
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Fibration
 public import TauCeti.Geometry.Manifold.Submersion.RegularFiber
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -31,7 +32,7 @@ These examples test Ehresmann's fibration theorem
   line and two over each point of the second, so two of its fibres are not in bijection
   (`TauCeti.FibrationExamples.isEmpty_equiv_mapFiber_foldRight`).
 * **One-point base.** The constant map from a manifold `P` to a point is a submersion
-  (`TauCeti.FibrationExamples.isSubmersion_const_punit`), and the inclusion of its only fibre is a
+  (`Manifold.isSubmersion_punit`), and the inclusion of its only fibre is a
   diffeomorphism onto `P` (`TauCeti.FibrationExamples.exists_diffeomorph_regularFiber_const`).
 -/
 
@@ -189,23 +190,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {P : Type*} [TopologicalSpace P] [ChartedSpace H P] [IsManifold I ∞ P]
 
 variable (I P) in
-/-- The constant map from a manifold to a point is a submersion. -/
-theorem isSubmersion_const_punit :
-    IsSubmersion I 𝓘(ℝ, PUnit.{1}) ∞ (fun _ : P ↦ PUnit.unit.{1}) :=
-  (contMDiff_const.isSubmersionOfComplement_of_surjective_mfderiv (by simp) fun _ v ↦
-    ⟨0, Subsingleton.elim (α := PUnit.{1}) _ v⟩).isSubmersion
-
-variable (I P) in
 /-- **One-point base.** The inclusion of the fibre of the constant map from `P` to a point, with
 its regular-fibre manifold structure, is a diffeomorphism onto `P`. -/
 theorem exists_diffeomorph_regularFiber_const :
-    letI := (isSubmersion_const_punit I P).fiberChartedSpace (by simp) PUnit.unit
+    letI := (isSubmersion_punit (I := I) (n := ∞)
+      (fun _ : P ↦ PUnit.unit.{1})).fiberChartedSpace (by simp) PUnit.unit
     ∃ e : MapFiber (fun _ : P ↦ PUnit.unit.{1}) PUnit.unit
       ≃ₘ⟮𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ PUnit.{1}) → ℝ), I⟯ P, ∀ p, e p = p.val := by
-  let := (isSubmersion_const_punit I P).fiberChartedSpace (by simp) PUnit.unit
-  exact (isSmoothEmbedding_coe_regularFiber (by simp) (isSubmersion_const_punit I P).contMDiff _
-    _).exists_diffeomorph_of_range_eq .id
-      (by simp [Subtype.range_coe_subtype])
+  have hf := isSubmersion_punit (I := I) (n := ∞) (fun _ : P ↦ PUnit.unit.{1})
+  let := hf.fiberChartedSpace (by simp) PUnit.unit
+  exact (isSmoothEmbedding_coe_regularFiber (by simp) hf.contMDiff _
+    _).exists_diffeomorph_of_range_eq .id (by simp [Subtype.range_coe_subtype])
 
 end Point
 
