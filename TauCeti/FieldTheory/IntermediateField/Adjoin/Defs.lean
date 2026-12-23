@@ -32,6 +32,8 @@ elements of `S` added.
   `IntermediateField.adjoin F S` over `F`, read inside that intermediate field.
 * `IntermediateField.adjoin_adjoin_eq_top_iff`: `T` generates `E` over `adjoin F S` if and only if
   `S ∪ T` generates `E` over `F`.
+* `IntermediateField.adjoin_list_cons_eq_top_iff`: the list `a :: l` generates `E` over `F` if and
+  only if `l` generates `E` over `F⟮a⟯`.
 -/
 
 public section
@@ -73,5 +75,15 @@ generates `E` over `F`. -/
 theorem adjoin_adjoin_eq_top_iff {S T : Set E} :
     adjoin (adjoin F S) T = ⊤ ↔ adjoin F (S ∪ T) = ⊤ := by
   rw [← adjoin_adjoin_left, restrictScalars_eq_top_iff]
+
+/-- **Generation by a list, one element at a time**: the list `a :: l` generates `E` over `F` if and
+only if `l` generates `E` over `F⟮a⟯`. This is the step of an induction along the tower
+`F ⊆ F(a₁) ⊆ F(a₁, a₂) ⊆ ⋯` of a list `[a₁, …, aᵣ]`. -/
+theorem adjoin_list_cons_eq_top_iff {a : E} {l : List E} :
+    adjoin F {b | b ∈ a :: l} = ⊤ ↔ adjoin F⟮a⟯ {b | b ∈ l} = ⊤ := by
+  rw [adjoin_adjoin_eq_top_iff]
+  congr! 2
+  ext b
+  simp
 
 end IntermediateField

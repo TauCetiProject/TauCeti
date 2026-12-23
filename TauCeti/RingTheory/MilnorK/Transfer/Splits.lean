@@ -139,17 +139,22 @@ theorem degreeMap_algebraMap_simpleTransfer_of_splits {E : Type*} [Field E] [Alg
     degreeMap (algebraMap F L) n (simpleTransfer h n x) =
       Field.finInsepDegree F F⟮a⟯ • ∑ᶠ σ : F⟮a⟯ →ₐ[F] L, degreeMap (σ : F⟮a⟯ →+* L) n x := by
   have := IntermediateField.adjoin.finiteDimensional h
-  -- `AdjoinRoot (minpoly F a)` is by definition `F[t]/(π)`, as in `simpleTransfer` itself.
+  -- `AdjoinRoot (minpoly F a)` is by definition `F[t]/(π)`, and `minpoly F a` is by definition the
+  -- polynomial of `minpolyPlace h`, as in `simpleTransfer` itself.
   let e : F⟮a⟯ ≃ₐ[F] (F[X] ⧸ Ideal.span {minpoly F a}) :=
     (IntermediateField.adjoinRootEquivAdjoin F h).symm
   rw [simpleTransfer_apply, smul_finsum' _ (Set.toFinite _)]
   refine (degreeMap_algebraMap_ratFuncPlaceTransfer_of_splits (minpolyPlace h) ha _).trans ?_
   -- Reindex the sum by `τ ↦ τ ∘ e`.
-  refine finsum_eq_of_bijective (fun τ ↦ τ.comp e.toAlgHom)
-    (e.arrowCongr AlgEquiv.refl).symm.bijective fun τ ↦ ?_
-  exact congrArg₂ _
+  refine finsum_eq_of_bijective _ (e.symm.arrowCongr (AlgEquiv.refl (A₁ := L))).bijective
+    fun (τ : (F[X] ⧸ Ideal.span {minpoly F a}) →ₐ[F] L) ↦ ?_
+  have hτ : (e.symm.arrowCongr AlgEquiv.refl τ : F⟮a⟯ →+* L) =
+      (τ : (F[X] ⧸ Ideal.span {minpoly F a}) →+* L).comp (e : F⟮a⟯ →+* _) := by
+    ext
+    simp
+  rw [hτ, ← degreeMap_degreeMap]
+  exact congrArg (· • _)
     (rootMultiplicity_map_minpoly_eq_finInsepDegree (aeval_algHom_quotientSpan_mk_X_eq_zero τ))
-    (degreeMap_degreeMap _ _ n x)
 
 end Splits
 

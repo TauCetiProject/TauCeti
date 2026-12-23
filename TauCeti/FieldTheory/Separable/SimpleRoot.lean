@@ -199,8 +199,7 @@ theorem rootMultiplicity_map_minpoly_eq_finInsepDegree {K E L : Type*} [Field K]
     exact (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero ((natSepDegree_ne_zero_iff _).2
       (minpoly.natDegree_pos ha).ne')) h).symm
   · -- `K⟮a⟯` is not algebraic over `K`, so it has infinite degree over the separable closure.
-    rw [minpoly.eq_zero ha, Polynomial.map_zero, rootMultiplicity_zero, Field.finInsepDegree_def',
-      Field.insepDegree]
+    rw [minpoly.eq_zero ha, Polynomial.map_zero, rootMultiplicity_zero, Field.finInsepDegree]
     refine (Module.finrank_of_infinite_dimensional fun _ ↦ ha ?_).symm
     have := Algebra.IsAlgebraic.trans K (separableClosure K K⟮a⟯) K⟮a⟯
     exact (IntermediateField.AdjoinSimple.isIntegral_gen K a).1 (Algebra.IsIntegral.isIntegral _)
