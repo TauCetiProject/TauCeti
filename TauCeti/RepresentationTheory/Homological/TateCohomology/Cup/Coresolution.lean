@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.Coresolution
+public import TauCeti.RepresentationTheory.Homological.TateCohomology.Connecting.Coresolution
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Delta
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Unit
 public import TauCeti.RepresentationTheory.LinearCharacter.Tensor
@@ -36,7 +36,8 @@ For example, the sequence `0 → ℤ → ℤ[G] → ℤ[G] → ℤ → 0` of a f
 
 The exact sequence is a coresolution of `L` with the `n + 1` terms `Cₙ, …, C₀`
 (`CategoryTheory.ComposableArrows.IsCoresolution`), together with an isomorphism from its last
-cosyzygy, the cokernel of `C₁ → C₀`, to the trivial representation. It is cut into the short exact
+cosyzygy to the trivial representation. The last cosyzygy is the cokernel of the map into `C₀`,
+namely of `L → C₀` when `n = 0` and of `C₁ → C₀` otherwise. It is cut into the short exact
 sequences `0 → Zᵢ → Iⁱ → Zᵢ₊₁ → 0` of its terms `Iⁱ = Cₙ₋ᵢ` and cosyzygies `Zᵢ`, with `Z₀ = L`.
 These sequences split over the base ring. So they stay exact after tensoring with `M`, their
 connecting maps are bijective because `M ⊗ Iⁱ` has no Tate cohomology, and cup products commute
@@ -44,9 +45,8 @@ with connecting maps up to sign.
 
 ## Main definitions
 
-* `TauCeti.TateCohomology.cosyzygyδ`: the composite of the first `i + 1` connecting maps, from the
-  Tate cohomology of the `(i + 1)`-st cosyzygy to that of the resolved representation.
-* `TauCeti.TateCohomology.coresolutionClass`: the class `e`.
+* `TauCeti.TateCohomology.coresolutionClass`: the class `e`, the image of `1` under the iterated
+  connecting map `TauCeti.TateCohomology.cosyzygyδ`.
 
 ## Main results
 
@@ -81,41 +81,7 @@ namespace TauCeti.TateCohomology
 section Connecting
 
 variable {k G : Type u} [CommRing k] [Group G] [Fintype G] {n : ℕ}
-
-/-- **The iterated connecting map of a coresolution.** For a coresolution `S` of `X = S.obj' 1`, the
-composite `Ĥ^q(G, Zᵢ₊₁) ⟶ Ĥ^(q+1)(G, Zᵢ) ⟶ ⋯ ⟶ Ĥ^(q+i+1)(G, X)` of the connecting maps of the
-short exact sequences `0 → Zⱼ → Iʲ → Zⱼ₊₁ → 0` for `j = i, …, 0`, where `Zⱼ` is the `j`-th cosyzygy
-and `Z₀ ≅ X`. -/
-def cosyzygyδ {S : ComposableArrows (Rep k G) (n + 1)} (hS : S.IsCoresolution) :
-    ∀ (i : ℕ) (hi : i < n) (q r : ℤ) (_ : q + ((i : ℤ) + 1) = r),
-      tateCohomology (S.cosyzygy (i + 1)) q ⟶ tateCohomology (S.obj' 1) r
-  | 0, hi, q, r, h =>
-    (_root_.TateCohomology.map_tateComplexFunctor_shortExact
-      (hS.shortExact_cosyzygy 0 hi)).δ q r (by simpa using h : q + 1 = r) ≫
-        (tateCohomologyFunctor r).map hS.cosyzygyZeroIso.hom
-  | i + 1, hi, q, r, h =>
-    _root_.TateCohomology.δ (hS.shortExact_cosyzygy (i + 1) hi) q ≫
-      cosyzygyδ hS i (by omega) (q + 1) r (by omega)
-
-variable {S : ComposableArrows (Rep k G) (n + 1)} (hS : S.IsCoresolution)
-
-/-- The iterated connecting map from the first cosyzygy is the connecting map of
-`0 → Z₀ → I⁰ → Z₁ → 0`, followed by the identification of `Z₀` with the resolved representation. -/
-theorem cosyzygyδ_zero (hi : 0 < n) (q : ℤ) (h : q + (((0 : ℕ) : ℤ) + 1) = q + 1) :
-    cosyzygyδ hS 0 hi q (q + 1) h =
-      _root_.TateCohomology.δ (hS.shortExact_cosyzygy 0 hi) q ≫
-        (tateCohomologyFunctor (q + 1)).map hS.cosyzygyZeroIso.hom :=
-  -- `TateCohomology.δ hS n` is by definition the connecting map
-  -- `(map_tateComplexFunctor_shortExact hS).δ n (n + 1) rfl` used in the zero case of `cosyzygyδ`.
-  (rfl)
-
-/-- The iterated connecting map from the `(i + 2)`-nd cosyzygy is the connecting map to the
-`(i + 1)`-st one, followed by the iterated connecting map from there. -/
-theorem cosyzygyδ_succ (i : ℕ) (hi : i + 1 < n) (q r : ℤ) (h : q + (((i + 1 : ℕ) : ℤ) + 1) = r) :
-    cosyzygyδ hS (i + 1) hi q r h =
-      _root_.TateCohomology.δ (hS.shortExact_cosyzygy (i + 1) hi) q ≫
-        cosyzygyδ hS i (by omega) (q + 1) r (by omega) :=
-  (rfl)
+  {S : ComposableArrows (Rep k G) (n + 1)} (hS : S.IsCoresolution)
 
 /-- **Cup product with an iterated connecting class.** Let `S` be a coresolution whose terms and
 last cosyzygy are projective over `k`, and `M` a representation such that `M ⊗ I` has no Tate
