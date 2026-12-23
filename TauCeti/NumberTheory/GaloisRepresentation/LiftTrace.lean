@@ -278,6 +278,9 @@ theorem IsLatticeIn.isLatticeIn_liftBlockRep_of_trace_eq {O : Type*} [CommRing O
     (htr : ∀ g, (R' g).trace = ψ g * (R g).trace + ∑ e : Fin t, χ g ^ (e : ℕ)) :
     (liftBlockRep χ' ψ' R₀ t).IsLatticeIn R' :=
   MonoidHom.isLatticeIn_liftBlockRep_of_trace_eq R' hR' χ' ψ' R₀ hspan fun g ↦ by
-    simp [htr, hR₀.trace_eq_map, hχ, hψ]
+    obtain ⟨P, hP⟩ := isLatticeIn_iff.1 hR₀
+    have hR : (R g).trace = algebraMap O K (R₀ g).trace := by
+      rw [← trace_units_conj' P (R g), hP g, ← AddMonoidHom.map_trace]
+    simp [htr, hR, hχ, hψ]
 
 end MonoidHom

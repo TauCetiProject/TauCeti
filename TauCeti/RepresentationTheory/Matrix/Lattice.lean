@@ -29,8 +29,7 @@ stable lattice `Λ`, `TauCeti.GaloisLattice.IntegralModel` records `Λ`, and
 ## Main results
 
 * `MonoidHom.isLatticeIn_iff`: the defining property of `MonoidHom.IsLatticeIn`.
-* `MonoidHom.IsLatticeIn.charpoly_eq_map`, `MonoidHom.IsLatticeIn.trace_eq_map`: a lattice has
-  the same characteristic polynomials and traces.
+* `MonoidHom.IsLatticeIn.charpoly_eq_map`: a lattice has the same characteristic polynomials.
 * `MonoidHom.exists_conj_apply_eq_map_of_mem`: if the entries of all `P⁻¹ * r g * P` lie in a
   subalgebra `A`, then `P` conjugates `r` to a representation with entries in `A`.
 
@@ -72,13 +71,6 @@ theorem IsLatticeIn.charpoly_eq_map [Monoid G] {u : G →* Matrix n n O} {r : G 
     (r g).charpoly = (u g).charpoly.map (algebraMap O K) := by
   obtain ⟨P, hP⟩ := h
   rw [← charpoly_map, ← hP g, coe_units_inv, charpoly_units_conj']
-
-/-- If `u` is a lattice in `r`, then the trace of `r g` is the image of that of `u g`. -/
-theorem IsLatticeIn.trace_eq_map [Monoid G] {u : G →* Matrix n n O} {r : G →* Matrix n n K}
-    (h : u.IsLatticeIn r) (g : G) :
-    (r g).trace = algebraMap O K (u g).trace := by
-  obtain ⟨P, hP⟩ := h
-  rw [← trace_units_conj' P (r g), hP g, ← AddMonoidHom.map_trace]
 
 /-- If the entries of `P⁻¹ * r g * P` lie in a subalgebra `A` for every `g`, then there is a
 representation `u` with entries in `A` and `P⁻¹ * r g * P = u g` in `Matrix n n K`; in particular
