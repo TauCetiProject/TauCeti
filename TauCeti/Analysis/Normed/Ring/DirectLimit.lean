@@ -34,7 +34,8 @@ among complete normed rings with contractive homomorphisms
 * `TauCeti.SeminormedDirectLimit.lift`: the homomorphism out of the direct limit induced by a
   compatible family.
 * `TauCeti.SeminormedDirectLimit.map`: the homomorphism of direct limits induced by a morphism of
-  directed systems.
+  directed systems. It is functorial (`TauCeti.SeminormedDirectLimit.map_id`,
+  `TauCeti.SeminormedDirectLimit.map_comp`).
 
 ## Main results
 
@@ -329,6 +330,29 @@ def map : SeminormedDirectLimit f hf →+* SeminormedDirectLimit f' hf' :=
 theorem map_of (i : ι) (a : A i) :
     map (hf := hf) (hf' := hf') φ hφ (of f hf i a) = of f' hf' i (φ i a) :=
   lift_of ..
+
+@[simp]
+theorem map_comp_of (i : ι) :
+    (map (hf := hf) (hf' := hf') φ hφ).comp (of f hf i) = (of f' hf' i).comp (φ i) :=
+  lift_comp_of ..
+
+/-- The identity morphism of a directed system induces the identity of the direct limit. -/
+@[simp]
+theorem map_id :
+    map (hf := hf) (hf' := hf) (fun i ↦ RingHom.id (A i)) (fun _ _ _ _ ↦ rfl) =
+      RingHom.id (SeminormedDirectLimit f hf) :=
+  hom_ext fun i ↦ by rw [map_comp_of, RingHom.comp_id, RingHom.id_comp]
+
+/-- The homomorphism of direct limits induced by a composite of morphisms of directed systems is
+the composite of the induced homomorphisms. -/
+@[simp]
+theorem map_comp {A'' : ι → Type*} [∀ i, SeminormedRing (A'' i)]
+    {f'' : ∀ i j, i ≤ j → A'' i →+* A'' j} [DirectedSystem A'' (f'' · · ·)]
+    {hf'' : ∀ i j h (a : A'' i), ‖f'' i j h a‖ ≤ ‖a‖} (ψ : ∀ i, A' i →+* A'' i)
+    (hψ : ∀ i j h a, ψ j (f' i j h a) = f'' i j h (ψ i a)) :
+    (map (hf := hf') (hf' := hf'') ψ hψ).comp (map (hf := hf) φ hφ) =
+      map (fun i ↦ (ψ i).comp (φ i)) fun i j h a ↦ by simp [hφ, hψ] :=
+  hom_ext fun i ↦ RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, map_of]
 
 /-- A morphism of directed systems that does not increase the norms induces a homomorphism of
 direct limits that does not increase the norm. -/
