@@ -125,23 +125,15 @@ theorem exists_ae_eq_const_of_friedrichsLaplacian_eq_zero {u : Γ.friedrichsLapl
       (Quotient.mk (orbitRel Γ ℍ) z)) ∘ ofComplex) upperHalfPlaneSet :=
     (contDiffOn_periodize (restrictTestFunction (φ n)).hasCompactSupport
       (contDiffOn_two_restrictTestFunction_comp_ofComplex (φ n))).of_le one_le_two
-  -- An invariant integrand whose integral over `s` tends to `0` does so on every compact set.
-  have key {F : ℕ → ℍ → ℝ≥0∞} (hFm : ∀ n, AEMeasurable (F n))
-      (hF : ∀ n (g : Γ.map sl2zToPSL2R) z, F n (g • z) = F n z)
-      (h0 : Tendsto (fun n ↦ ∫⁻ z in s, F n z) atTop (𝓝 0)) (K : Set ℍ) (hK : IsCompact K) :
-      Tendsto (fun n ↦ ∫⁻ z in K, F n z) atTop (𝓝 0) := by
-    obtain ⟨N, hN⟩ := MulAction.exists_forall_encard_smul_mem_le (G := Γ.map sl2zToPSL2R) hK
-    have h1 := ENNReal.Tendsto.const_mul h0 (Or.inr (ENNReal.natCast_ne_top N))
-    rw [mul_zero] at h1
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h1 (fun _ ↦ zero_le)
-      fun n ↦ hs.setLIntegral_le_mul_of_encard_le (fun g ↦ .of_forall (hF n g)) (hFm n)
-        hK.measurableSet hN
   -- The lifts of the periodizations converge to the lift of `u` in `L²` of every compact set.
   have hdist (K : Set ℍ) (hK : IsCompact K) :
       Tendsto (fun n ↦ ∫⁻ z in K, ‖Γ.periodize (restrictTestFunction (φ n))
           (Quotient.mk (orbitRel Γ ℍ) z) -
         (u : Lp ℂ 2 Γ.quotientVolume) (Quotient.mk (orbitRel Γ ℍ) z)‖ₑ ^ 2) atTop (𝓝 0) := by
-    refine key (fun n ↦ ?_) (fun n g z ↦ by simp only [quotientMk_smul]) ?_ K hK
+    obtain ⟨N, hN⟩ := MulAction.exists_forall_encard_smul_mem_le (G := Γ.map sl2zToPSL2R) hK
+    refine hs.tendsto_setLIntegral_zero_of_encard_le
+      (fun n g ↦ .of_forall fun z ↦ by simp only [quotientMk_smul]) (fun n ↦ ?_)
+      hK.measurableSet hN ?_
     · exact (((continuous_of_contDiffOn_comp_ofComplex (hC1 n)).aestronglyMeasurable.sub
         ((Lp.aestronglyMeasurable (u : Lp ℂ 2 Γ.quotientVolume)).comp_quasiMeasurePreserving
           Γ.quasiMeasurePreserving_quotientMk)).eNorm).pow_const 2
@@ -155,9 +147,12 @@ theorem exists_ae_eq_const_of_friedrichsLaplacian_eq_zero {u : Γ.friedrichsLapl
         (fun z ↦ Γ.periodize (restrictTestFunction (φ n)) (Quotient.mk (orbitRel Γ ℍ) z))
         (fun z ↦ Γ.periodize (restrictTestFunction (φ n)) (Quotient.mk (orbitRel Γ ℍ) z)) z‖ₑ)
         atTop (𝓝 0) := by
-    refine key
+    obtain ⟨N, hN⟩ := MulAction.exists_forall_encard_smul_mem_le (G := Γ.map sl2zToPSL2R) hK
+    refine hs.tendsto_setLIntegral_zero_of_encard_le
+      (fun n g ↦ .of_forall fun z ↦ by
+        simp only [Γ.dirichletIntegrand_comp_quotientMk_smul (hC1 n)])
       (fun n ↦ (continuous_dirichletIntegrand (hC1 n) (hC1 n)).aestronglyMeasurable.eNorm)
-      (fun n g z ↦ by rw [Γ.dirichletIntegrand_comp_quotientMk_smul (hC1 n)]) ?_ K hK
+      hK.measurableSet hN ?_
     simp only [Γ.setLIntegral_dirichletIntegrand_eq _ hs]
     simpa using ENNReal.tendsto_ofReal ((RCLike.continuous_re.tendsto _).comp hE)
   have hu_loc : LocallyIntegrable
