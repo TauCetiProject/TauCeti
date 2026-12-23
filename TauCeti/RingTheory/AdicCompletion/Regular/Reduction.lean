@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.QuotSMulTop
 
+public import TauCeti.Algebra.Module.Torsion.Map
+import TauCeti.Algebra.Module.Torsion.Essential
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
@@ -43,6 +46,10 @@ free of rank `t`, completion kernel `Div(T)`, a lattice `P ≃ ℤ_(p)ᵗ` of li
 
 ## Main results
 
+* `AdicCompletion.bijective_quotSMulTop_map_of` preserves reduction modulo `r` for any module.
+* `IsSMulRegular.injective_of_injective_torsionByIdeal_quotSMulTop_map` tests injectivity
+  on ideal torsion for a separated source with ideal-power-torsion reduction and an
+  `r`-regular target.
 * `IsSMulRegular.bijective_adicCompletion_map`: a map bijective modulo `r` is bijective on
   completions.
 * `IsSMulRegular.injective_of_injective_quotSMulTop_map`,
@@ -64,6 +71,20 @@ open Function Submodule Pointwise
 
 variable {R : Type*} [CommRing R]
 variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+namespace AdicCompletion
+
+/-- Passing to the principal adic completion preserves reduction by the generator. -/
+theorem bijective_quotSMulTop_map_of (r : R) (P : Type*) [AddCommGroup P] [Module R P] :
+    Function.Bijective (QuotSMulTop.map r (of (Ideal.span {r}) P)) := by
+  constructor
+  · apply QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr
+    simpa only [ideal_span_singleton_smul] using comap_of_smul_top_le (fg_span_singleton r) P
+  · apply QuotSMulTop.map_surjective_iff_range_sup_smul_top_eq_top.mpr
+    simpa only [ideal_span_singleton_smul] using
+      range_of_sup_smul_top_eq_top (fg_span_singleton r) P
+
+end AdicCompletion
 
 namespace IsSMulRegular
 
@@ -91,6 +112,15 @@ theorem injective_of_injective_quotSMulTop_map [IsHausdorff (Ideal.span {r}) N]
     hM.comap_iInf_pow_smul_top_le hf (by simp [hx])
   simpa [IsHausdorff.iInf_pow_smul_top_eq_bot_of_span_singleton ‹_›] using hx'
 
+/-- For a Hausdorff source whose reduction is `I`-power torsion and an `r`-regular target,
+it suffices to test injectivity on the `I`-torsion of the reduction modulo `r`. -/
+theorem injective_of_injective_torsionByIdeal_quotSMulTop_map {I : Ideal R}
+    [IsHausdorff (Ideal.span {r}) N] (hN : I.primaryComponent (QuotSMulTop r N) = ⊤)
+    (hf : Injective ((QuotSMulTop.map r f).torsionByIdeal I)) : Injective f := by
+  apply hM.injective_of_injective_quotSMulTop_map
+  rwa [TauCeti.injective_iff_disjoint_torsionBySet_ker hN,
+    ← LinearMap.injective_torsionByIdeal_iff]
+
 /-- **The lattice of lifts meets `⋂ₙ rⁿ M` trivially.** If `r` is regular on `M`, `f` is
 injective modulo `r`, and `N` is `(r)`-adically Hausdorff, then the range of `f` meets
 `⋂ₙ rⁿ M` only in `0`. -/
@@ -108,15 +138,9 @@ bijective on the cokernel `M̂ ⧸ M` of the map to the `(r)`-adic completion. -
 theorem bijective_smul_quotient_range_adicCompletionOf :
     Bijective fun x : AdicCompletion (Ideal.span {r}) M ⧸
         LinearMap.range (AdicCompletion.of (Ideal.span {r}) M) ↦ r • x := by
-  set I := Ideal.span {r}
-  have hsup :=
-    AdicCompletion.range_of_sup_smul_top_eq_top (I := I) (Submodule.fg_span_singleton r) M
-  rw [ideal_span_singleton_smul] at hsup
-  refine ⟨TauCeti.isSMulRegular_quotient_range_of_injective_quotSMulTop_map hM.adicCompletion ?_,
-    surjective_smul_quotient_of_sup_smul_top_eq_top hsup le_rfl⟩
-  · -- `of m ∈ r M̂` forces `m ∈ r M`.
-    refine QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr ?_
-    simpa only [I, ideal_span_singleton_smul] using
-      AdicCompletion.comap_of_smul_top_le (Submodule.fg_span_singleton r) M
+  have h := AdicCompletion.bijective_quotSMulTop_map_of r M
+  exact ⟨TauCeti.isSMulRegular_quotient_range_of_injective_quotSMulTop_map hM.adicCompletion h.1,
+    surjective_smul_quotient_of_sup_smul_top_eq_top
+      (QuotSMulTop.map_surjective_iff_range_sup_smul_top_eq_top.mp h.2) le_rfl⟩
 
 end IsSMulRegular

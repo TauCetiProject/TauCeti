@@ -10,8 +10,6 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import TauCeti.Algebra.Module.Torsion.Map
 public import TauCeti.RingTheory.Flat.IdealTorsion
 public import TauCeti.RingTheory.QuotSMulTop
-import TauCeti.Algebra.Module.Torsion.Essential
-import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 
 /-!
@@ -44,16 +42,6 @@ namespace AdicCompletion
 variable {R : Type*} [CommRing R] (r : R) (P Q : Type*) [AddCommGroup P] [Module R P]
   [AddCommGroup Q] [Module R Q]
 
-/-- Passing to the principal adic completion preserves reduction by the generator. -/
-theorem bijective_quotSMulTop_map_of :
-    Function.Bijective (QuotSMulTop.map r (of (Ideal.span {r}) P)) := by
-  constructor
-  · apply QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr
-    simpa only [ideal_span_singleton_smul] using comap_of_smul_top_le (fg_span_singleton r) P
-  · apply QuotSMulTop.map_surjective_iff_range_sup_smul_top_eq_top.mpr
-    simpa only [ideal_span_singleton_smul] using
-      range_of_sup_smul_top_eq_top (fg_span_singleton r) P
-
 /-- Reduction of a completed tensor product can be performed on the second factor. -/
 noncomputable def tensorQuotSMulTopEquiv :
     P ⊗[R] QuotSMulTop r Q ≃ₗ[R] QuotSMulTop r (AdicCompletion (Ideal.span {r}) (P ⊗[R] Q)) :=
@@ -67,9 +55,7 @@ theorem tensorQuotSMulTopEquiv_tmul_mk (p : P) (q : Q) :
     tensorQuotSMulTopEquiv r P Q (p ⊗ₜ[R] Submodule.Quotient.mk q) =
       Submodule.Quotient.mk (of (Ideal.span {r}) _ (p ⊗ₜ[R] q)) := by
   simp only [tensorQuotSMulTopEquiv, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
-    QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop, LinearEquiv.lTensor_tmul,
-    QuotSMulTop.equivTensorQuot_mk, TensorProduct.assoc_symm_tmul]
-  rw [← QuotSMulTop.equivTensorQuot_mk, LinearEquiv.symm_apply_apply, QuotSMulTop.map_apply_mk]
+    QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop_tmul_mk, QuotSMulTop.map_apply_mk]
 
 variable {P' Q' : Type*} [AddCommGroup P'] [Module R P'] [AddCommGroup Q'] [Module R Q']
 
@@ -112,7 +98,7 @@ variable {R : Type*} [CommRing R] {I : Ideal R} (hI : I.FG) (r : R)
 
 /-- The ideal torsion in the reduction of a completed tensor product, over the
 quotient coefficient ring. For the maximal ideal this identifies the residual socle. -/
-noncomputable def tensorTorsionBySetQuotSMulTopEquiv :
+noncomputable def tensorTorsionBySetQuotSMulTopAdicCompletionEquiv :
     (P ⧸ I • (⊤ : Submodule R P)) ⊗[R ⧸ I] torsionBySet R (QuotSMulTop r Q) I ≃ₗ[R ⧸ I]
       torsionBySet R (QuotSMulTop r (AdicCompletion (Ideal.span {r}) (P ⊗[R] Q))) I := by
   let e := tensorQuotSMulTopEquiv r P Q
@@ -123,48 +109,47 @@ noncomputable def tensorTorsionBySetQuotSMulTopEquiv :
 variable {P Q}
 
 @[simp]
-theorem coe_tensorTorsionBySetQuotSMulTopEquiv_mk_tmul
+theorem coe_tensorTorsionBySetQuotSMulTopAdicCompletionEquiv_mk_tmul
     (p : P) (q : torsionBySet R (QuotSMulTop r Q) I) :
-    (hI.tensorTorsionBySetQuotSMulTopEquiv r P Q (Submodule.Quotient.mk p ⊗ₜ[R ⧸ I] q) :
+    (hI.tensorTorsionBySetQuotSMulTopAdicCompletionEquiv r P Q
+        (Submodule.Quotient.mk p ⊗ₜ[R ⧸ I] q) :
       QuotSMulTop r (AdicCompletion (Ideal.span {r}) (P ⊗[R] Q))) =
       tensorQuotSMulTopEquiv r P Q (p ⊗ₜ[R] (q : QuotSMulTop r Q)) := by
-  simp [tensorTorsionBySetQuotSMulTopEquiv]
+  simp [tensorTorsionBySetQuotSMulTopAdicCompletionEquiv]
 
 variable {P' Q' : Type*} [AddCommGroup P'] [Module R P'] [AddCommGroup Q'] [Module R Q']
 
 /-- Naturality of the socle comparison, in particular for actions on the factors. -/
-theorem tensorTorsionBySetQuotSMulTopEquiv_map [Module.Flat R P']
+theorem tensorTorsionBySetQuotSMulTopAdicCompletionEquiv_map [Module.Flat R P']
     (f : P →ₗ[R] P') (g : Q →ₗ[R] Q')
     (x : (P ⧸ I • (⊤ : Submodule R P)) ⊗[R ⧸ I] torsionBySet R (QuotSMulTop r Q) I) :
-    hI.tensorTorsionBySetQuotSMulTopEquiv r P' Q'
+    hI.tensorTorsionBySetQuotSMulTopAdicCompletionEquiv r P' Q'
         (TensorProduct.map (I.mapQSMulTop f) ((QuotSMulTop.map r g).torsionByIdeal I) x) =
       (QuotSMulTop.map r (AdicCompletion.map (Ideal.span {r})
         (TensorProduct.map f g))).torsionByIdeal I
-          (hI.tensorTorsionBySetQuotSMulTopEquiv r P Q x) := by
+          (hI.tensorTorsionBySetQuotSMulTopAdicCompletionEquiv r P Q x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul p q =>
     obtain ⟨p, rfl⟩ := Submodule.Quotient.mk_surjective _ p
     apply Subtype.ext
     simpa only [TensorProduct.map_tmul, Ideal.mapQSMulTop_mk, LinearMap.coe_torsionByIdeal_apply,
-      coe_tensorTorsionBySetQuotSMulTopEquiv_mk_tmul] using
+      coe_tensorTorsionBySetQuotSMulTopAdicCompletionEquiv_mk_tmul] using
       tensorQuotSMulTopEquiv_map r f g (p ⊗ₜ[R] (q : QuotSMulTop r Q))
 
-/-- Test injectivity of a map from the completed tensor product on the tensor of
-the first fibre with the socle of the second reduction. The target must have no
-`r`-torsion. No uniform exponent for the ideal-power torsion is needed. -/
-theorem injective_of_injective_tensorTorsionBySetQuotSMulTopEquiv
+/-- Suppose every element of `Q / rQ` is killed by some power of `I` and the target has
+no `r`-torsion. Then injectivity of `f` follows from injectivity of its reduction on
+`(P / IP) ⊗[R ⧸ I] (Q / rQ)[I]`. No uniform exponent is needed. -/
+theorem injective_of_injective_torsionByIdeal_quotSMulTop_map_comp
     {N : Type*} [AddCommGroup N] [Module R N]
     {f : AdicCompletion (Ideal.span {r}) (P ⊗[R] Q) →ₗ[R] N}
     (hN : IsSMulRegular N r) (hQ : I.primaryComponent (QuotSMulTop r Q) = ⊤)
     (hf : Function.Injective ((QuotSMulTop.map r f).torsionByIdeal I ∘
-      hI.tensorTorsionBySetQuotSMulTopEquiv r P Q)) : Function.Injective f := by
+      hI.tensorTorsionBySetQuotSMulTopAdicCompletionEquiv r P Q)) : Function.Injective f := by
   have : IsAdicComplete (Ideal.span {r}) (AdicCompletion (Ideal.span {r}) (P ⊗[R] Q)) :=
     AdicCompletion.isAdicComplete (fg_span_singleton r)
-  apply hN.injective_of_injective_quotSMulTop_map
-  rw [TauCeti.injective_iff_disjoint_torsionBySet_ker
-    (primaryComponent_quotSMulTop_tensorProduct_eq_top r P hQ),
-    ← LinearMap.injective_torsionByIdeal_iff]
-  exact hf.of_comp_right (hI.tensorTorsionBySetQuotSMulTopEquiv r P Q).surjective
+  apply hN.injective_of_injective_torsionByIdeal_quotSMulTop_map
+    (primaryComponent_quotSMulTop_tensorProduct_eq_top r P hQ)
+  exact hf.of_comp_right (hI.tensorTorsionBySetQuotSMulTopAdicCompletionEquiv r P Q).surjective
 
 end Ideal.FG

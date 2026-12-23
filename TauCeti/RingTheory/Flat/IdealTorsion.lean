@@ -61,7 +61,8 @@ theorem FG.coe_tensorTorsionBySetEquiv_mk_tmul (p : P) (q : torsionBySet R Q I) 
   have he := (I.quotientLinearMapEquivTorsionBySet Q).apply_symm_apply q
   rw [← Subtype.val_inj, coe_quotientLinearMapEquivTorsionBySet_apply] at he
   simp only [FG.tensorTorsionBySetEquiv, LinearEquiv.extendScalarsOfSurjective_apply,
-    LinearEquiv.trans_apply, quotientScalarEquiv_tmul]
-  simp [← mkQ_apply, ← LinearMap.rTensor_tmul, lTensorHomToHomLTensor_apply, he]
+    LinearEquiv.trans_apply, quotientScalarEquiv_tmul,
+    Submodule.mkQ_rTensor_ofBijective_symm_mk_tmul]
+  simp [lTensorHomToHomLTensor_apply, he]
 
 end Ideal

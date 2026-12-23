@@ -378,6 +378,18 @@ theorem equivTensorQuot_mk (x : R) (m : M) :
     equivTensorQuot x M (Submodule.Quotient.mk m) = m ⊗ₜ 1 := by
   simp [equivTensorQuot]
 
+open scoped TensorProduct in
+/-- Reduction commutes with tensoring on the left by sending a pure tensor to its class. -/
+@[simp]
+theorem tensorQuotSMulTopEquivQuotSMulTop_tmul_mk
+    {P Q : Type*} [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
+    (r : R) (p : P) (q : Q) :
+    tensorQuotSMulTopEquivQuotSMulTop r P Q (p ⊗ₜ[R] Submodule.Quotient.mk q) =
+      Submodule.Quotient.mk (p ⊗ₜ[R] q) := by
+  simp only [tensorQuotSMulTopEquivQuotSMulTop, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_eq, LinearEquiv.lTensor_tmul, equivTensorQuot_mk,
+    TensorProduct.assoc_symm_tmul]
+
 end QuotSMulTop
 
 namespace Module.IsTorsionBy

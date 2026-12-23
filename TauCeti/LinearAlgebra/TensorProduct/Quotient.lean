@@ -747,6 +747,15 @@ theorem finite_baseChange {r : R} (hr : algebraMap R A r = 0) [Module.Finite R (
 
 end QuotSMulTop
 
+/-- If tensoring a quotient map gives an isomorphism, its inverse lifts a pure tensor
+using any representative of the first factor. -/
+theorem Submodule.mkQ_rTensor_ofBijective_symm_mk_tmul
+    {R P Q : Type*} [CommRing R] [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
+    {S : Submodule R P} (h : Function.Bijective (S.mkQ.rTensor Q)) (p : P) (q : Q) :
+    (LinearEquiv.ofBijective _ h).symm (Submodule.Quotient.mk p ⊗ₜ[R] q) = p ⊗ₜ[R] q := by
+  rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, LinearMap.rTensor_tmul,
+    Submodule.mkQ_apply]
+
 namespace TauCeti
 
 open scoped TensorProduct
