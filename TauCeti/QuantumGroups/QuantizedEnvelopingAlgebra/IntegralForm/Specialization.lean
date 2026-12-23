@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 
+import TauCeti.Algebra.Module.Basic
+
 /-!
 # The specialized integral form
 
@@ -129,13 +131,6 @@ theorem specializedK_add (y z : Y) :
   rw [specializedToralBinomial_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (toralBinomial_zero D _ _ y c))
 
-/-- The scalar identity behind `specializedK_eq_sub`. -/
-private theorem eq_inv_smul_sub_smul_inv_smul {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    {v : K} (hv : v - v⁻¹ ≠ 0) (x y : V) :
-    x = (v - v⁻¹)⁻¹ • (v • x - v⁻¹ • y) - v⁻¹ • (v - v⁻¹)⁻¹ • (x - y) := by
-  refine (inv_smul_smul₀ hv x).symm.trans ?_
-  module
-
 /-- `K_y = [K_y; 1 choose 1] - v⁻¹ [K_y; 0 choose 1]` in `U_R`. -/
 theorem specializedK_eq_sub (y : Y) :
     specializedK D R y = specializedToralBinomial D R y 1 1 -
@@ -151,7 +146,7 @@ theorem specializedK_eq_sub (y : Y) :
       zpow_neg_one]
   refine Eq.trans ?_ (congrArg (toralBinomial D v v y 1 1 - ·) h).symm
   simp only [toralBinomial_one, zpow_one, zpow_neg_one, zpow_zero, neg_zero, one_smul]
-  exact eq_inv_smul_sub_smul_inv_smul hv _ _
+  exact (inv_sub_smul_sub_sub_smul_inv_sub_smul_sub (sub_ne_zero.1 hv) _ _).symm
 
 @[simp] theorem specializedSimpleToralBinomial_zero (i : ι) :
     specializedSimpleToralBinomial D R i 0 = 1 := by
