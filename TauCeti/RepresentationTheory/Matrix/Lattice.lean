@@ -13,6 +13,7 @@ import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
 # Lattices in matrix representations
@@ -121,16 +122,11 @@ theorem exists_algHom (h : u.IsLatticeIn r) :
       (∀ M, (f M).trace = algebraMap O K M.trace) ∧ (∀ M, (f M).det = algebraMap O K M.det) ∧
       (FaithfulSMul O K → Function.Injective f) := by
   obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
-  let c : Matrix n n K ≃ₐ[O] Matrix n n K :=
-    { toFun A := P.val * A * (P⁻¹).val
-      invFun A := (P⁻¹).val * A * P.val
-      left_inv A := by simp [mul_assoc]
-      right_inv A := by simp [mul_assoc]
-      map_mul' A B := by simp [mul_assoc]
-      map_add' A B := by simp [mul_add, add_mul]
-      map_smul' a A := by simp }
+  let c := MulSemiringAction.toAlgEquiv O (Matrix n n K) (ConjAct.toConjAct P)
   have hf (M : Matrix n n O) : (c.toAlgHom.comp (Algebra.ofId O K).mapMatrix) M =
-      P.val * M.map (algebraMap O K) * (P⁻¹).val := rfl
+      P.val * M.map (algebraMap O K) * (P⁻¹).val := by
+    simp [c, ConjAct.units_smul_def]
+    rfl
   refine ⟨c.toAlgHom.comp (Algebra.ofId O K).mapMatrix, fun g ↦ ?_, fun M ↦ ?_, fun M ↦ ?_,
     fun _ ↦ c.injective.comp fun M N hMN ↦ map_injective (FaithfulSMul.algebraMap_injective O K)
       hMN⟩
