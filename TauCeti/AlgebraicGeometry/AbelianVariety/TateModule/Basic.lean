@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule
-public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import Mathlib.FieldTheory.SeparableClosure
 
 /-!
@@ -33,15 +33,10 @@ universe u
 
 variable {K : Type u} [Field K]
 
-/-- The additive group of points of an abelian variety over the separable closure of its base
-field. -/
-noncomputable abbrev geometricPoints (A : AbelianVariety K) :=
-  Additive (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))) ⟶ A.toOver)
-
 /-- The integral `ℓ`-adic Tate module, formed from the `ℓ`-power torsion in the points of `A`
 over the separable closure. -/
 noncomputable abbrev tateModule (A : AbelianVariety K) (ℓ : ℕ) :=
-  TateModule ℓ A.geometricPoints
+  TateModule ℓ (A.Points (SeparableClosure K))
 
 variable {A B C : AbelianVariety K}
 
@@ -50,20 +45,20 @@ variable (ℓ : ℕ) [Fact ℓ.Prime]
 /-- The linear map on integral Tate modules induced by a homomorphism of abelian varieties. -/
 noncomputable def tateMap (f : A ⟶ B) :
     A.tateModule ℓ →ₗ[ℤ_[ℓ]] B.tateModule ℓ :=
-  TateModule.mapLinearMap (IsMonHom.monoidHom (Hom.toOverHom f) _).toAdditive
+  TateModule.mapLinearMap (Points.mapHom _ f)
 
 /-- On the `n`-th torsion level, the Tate map is postcomposition with the homomorphism. -/
 @[simp]
 theorem coe_proj_tateMap (f : A ⟶ B) (x : A.tateModule ℓ) (n : ℕ) :
-    (TateModule.proj n (tateMap ℓ f x) : B.geometricPoints).toMul =
-      (TateModule.proj n x : A.geometricPoints).toMul ≫ Hom.toOverHom f := by
+    (TateModule.proj n (tateMap ℓ f x) : B.Points (SeparableClosure K)).toMul =
+      (TateModule.proj n x : A.Points (SeparableClosure K)).toMul ≫ Hom.toOverHom f := by
   simp only [tateMap, TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
-    MonoidHom.coe_toAdditive, Function.comp_apply, IsMonHom.monoidHom_apply, toMul_ofMul]
+    Points.toMul_mapHom]
 
 /-- The map on Tate modules is continuous for the inverse-limit topology. -/
 theorem continuous_tateMap (f : A ⟶ B) :
     Continuous (tateMap ℓ f : A.tateModule ℓ → B.tateModule ℓ) :=
-  (TateModule.continuous_map (p := ℓ) (IsMonHom.monoidHom (Hom.toOverHom f) _).toAdditive).congr
+  (TateModule.continuous_map (p := ℓ) (Points.mapHom _ f)).congr
     fun x ↦ (TateModule.mapLinearMap_apply _ x).symm
 
 /-- The identity of an abelian variety induces the identity on its Tate module. -/
@@ -71,8 +66,7 @@ theorem continuous_tateMap (f : A ⟶ B) :
 theorem tateMap_id :
     tateMap ℓ (𝟙 A) = LinearMap.id := by
   ext x
-  simp only [tateMap, TateModule.mapLinearMap_apply, Hom.toOverHom_id,
-    IsMonHom.monoidHom_id, MonoidHom.toAdditive_id, TateModule.map_id,
+  simp only [tateMap, TateModule.mapLinearMap_apply, Points.mapHom_id, TateModule.map_id,
     AddMonoidHom.id_apply, LinearMap.id_apply]
 
 /-- The induced maps on Tate modules preserve composition. -/
@@ -80,11 +74,8 @@ theorem tateMap_id :
 theorem tateMap_comp (f : A ⟶ B) (g : B ⟶ C) :
     tateMap ℓ (f ≫ g) = (tateMap ℓ g).comp (tateMap ℓ f) := by
   refine LinearMap.ext fun x ↦ ?_
-  simp only [tateMap, LinearMap.comp_apply, TateModule.mapLinearMap_apply, Hom.toOverHom_comp,
-    IsMonHom.monoidHom_comp]
-  exact DFunLike.congr_fun (TateModule.map_comp (p := ℓ)
-    (IsMonHom.monoidHom (Hom.toOverHom g) _).toAdditive
-    (IsMonHom.monoidHom (Hom.toOverHom f) _).toAdditive) x
+  simp only [tateMap, LinearMap.comp_apply, TateModule.mapLinearMap_apply, Points.mapHom_comp]
+  exact DFunLike.congr_fun (TateModule.map_comp (p := ℓ) (Points.mapHom _ g) (Points.mapHom _ f)) x
 
 open scoped Hom in
 /-- The pointwise product of abelian-variety homomorphisms induces the sum of their Tate maps. -/

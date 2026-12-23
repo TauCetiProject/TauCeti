@@ -79,7 +79,7 @@ by `ℓ` on `A` is surjective and étale, then multiplication by `ℓ` maps the 
 of the points of `A` over the separable closure of `K` onto the `ℓ ^ n`-torsion. -/
 theorem tateModuleTransition_surjective (A : AbelianVariety K) (ℓ : ℕ)
     [Surjective (Hom.toSchemeHom (mulBy A ℓ))] [Etale (Hom.toSchemeHom (mulBy A ℓ))] (n : ℕ) :
-    Function.Surjective (tateModuleTransition ℓ A.geometricPoints n) := by
+    Function.Surjective (tateModuleTransition ℓ (A.Points (SeparableClosure K)) n) := by
   rintro ⟨x, hx⟩
   obtain ⟨z, hz⟩ := exists_zpow_eq_of_isSepClosed A ℓ x.toMul
   have hz' : ℓ • Additive.ofMul z = x := by
