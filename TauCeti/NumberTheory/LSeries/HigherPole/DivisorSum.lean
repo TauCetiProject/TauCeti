@@ -48,16 +48,9 @@ theorem tendsto_sum_Ioc_zeta_pow_succ_div (k : ℕ) :
     (fun s hs ↦ by simpa using LSeriesHasSum_zeta_pow (k + 1) hs)
     (TauCeti.HigherPoleTauberian.poleBoundary_riemannZeta_pow k)
   rw [one_mul, one_div] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with X hX
-  rw [Real.rpow_one, TauCeti.summatory_apply]
-  congr 1
-  symm
-  refine sum_subset_zero_on_sdiff (fun n hn ↦ ?_) (fun n hn ↦ ?_) fun n hn ↦
-    (ite_eq_right (mem_Ioc.mp hn).1.ne').symm
-  · rw [TauCeti.mem_normLE]
-    exact (Nat.le_floor_iff hX).mp (mem_Ioc.mp hn).2
-  · simp only [Finset.mem_sdiff, TauCeti.mem_normLE, ← Nat.le_floor_iff hX, mem_Ioc, not_and] at hn
-    exact ite_eq_left (by_contra fun h0 ↦ hn.2 (Nat.pos_of_ne_zero h0) hn.1)
+  refine h.congr fun X ↦ ?_
+  rw [Real.rpow_one, TauCeti.summatory_id_eq_sum_Icc (by simp), ← Finset.Icc_succ_left_eq_Ioc 0]
+  exact congrArg (· / _) (sum_congr rfl fun n hn ↦
+    ite_eq_right (Nat.one_le_iff_ne_zero.mp (mem_Icc.mp hn).1))
 
 end ArithmeticFunction
