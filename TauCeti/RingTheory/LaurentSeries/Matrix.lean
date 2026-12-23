@@ -30,7 +30,9 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 namespace Matrix
 
 section
-variable {R : Type*} [CommSemiring R] {m n l : Type*} {q : Rˣ}
+variable {R : Type*} {m n l : Type*}
+section
+variable [AddMonoid R]
 
 /-- The matrix of coefficients in degree zero. -/
 def laurentCoeffZero : Matrix m n R⸨X⸩ →+ Matrix m n R :=
@@ -39,28 +41,41 @@ def laurentCoeffZero : Matrix m n R⸨X⸩ →+ Matrix m n R :=
 @[simp] theorem laurentCoeffZero_apply (F : Matrix m n R⸨X⸩) (i : m) (j : n) :
     laurentCoeffZero F i j = (F i j).coeff 0 := by simp [laurentCoeffZero]
 
-@[simp] theorem laurentCoeffZero_one [DecidableEq n] :
+@[simp] theorem laurentCoeffZero_one [One R] [DecidableEq n] :
     laurentCoeffZero (1 : Matrix n n R⸨X⸩) = 1 := by
   exact Matrix.map_one (HahnSeries.coeff.addMonoidHom (0 : ℤ) : R⸨X⸩ →+ R)
     (map_zero _) (by simp)
+
+end
+
+section
+variable [Semiring R]
 
 @[simp] theorem laurentCoeffZero_map_C (U : Matrix m n R) :
     laurentCoeffZero (U.map (C (Γ := ℤ))) = U := by
   ext i j
   simp [C_apply]
 
+@[simp] theorem laurentCoeffZero_mul_map_C [Fintype n] (E : Matrix m n R⸨X⸩) (U : Matrix n l R) :
+    laurentCoeffZero (E * U.map C) = laurentCoeffZero E * U := by
+  ext i j
+  simp only [laurentCoeffZero_apply, Matrix.mul_apply, Matrix.map_apply, coeff_sum,
+    C_apply, coeff_mul_single_zero]
+
+@[simp] theorem laurentCoeffZero_map_C_mul [Fintype n] (U : Matrix m n R) (F : Matrix n l R⸨X⸩) :
+    laurentCoeffZero (U.map C * F) = U * laurentCoeffZero F := by
+  ext i j
+  simp only [laurentCoeffZero_apply, Matrix.mul_apply, Matrix.map_apply, coeff_sum,
+    C_apply, coeff_single_zero_mul]
+
+end
+
+variable [CommSemiring R]
+
 @[simp] theorem laurentCoeffZero_map_rescale (E : Matrix m n R⸨X⸩) (q : Rˣ) :
     laurentCoeffZero (E.map (rescale q)) = laurentCoeffZero E := by
   ext i j
   simp [coeff_rescale]
-
-@[simp] theorem laurentCoeffZero_mul_map_C [Fintype n] (E : Matrix m n R⸨X⸩) (U : Matrix n l R) :
-    laurentCoeffZero (E * U.map C) = laurentCoeffZero E * U := by
-  exact Matrix.map_mul_algebraMap (HahnSeries.coeff.linearMap (0 : ℤ)) U E
-
-@[simp] theorem laurentCoeffZero_map_C_mul [Fintype n] (U : Matrix m n R) (F : Matrix n l R⸨X⸩) :
-    laurentCoeffZero (U.map C * F) = U * laurentCoeffZero F := by
-  exact Matrix.map_algebraMap_mul (HahnSeries.coeff.linearMap (0 : ℤ)) U F
 
 -- Simplify the constant matrix before Matrix.map_map combines the two maps.
 @[simp high] theorem map_rescale_map_C (U : Matrix m n R) (q : Rˣ) :
@@ -172,13 +187,30 @@ theorem CoeffsIn.mul_left [Fintype n] (h : CoeffsIn I F) (E : Matrix m n R⸨X�
 section
 variable [Fintype n] [DecidableEq n] {A G : Matrix n n R⸨X⸩}
 
-/-- Adding a matrix with coefficients in a square-zero ideal preserves invertibility. -/
+/-- The coefficients of a matrix power lie in the corresponding ideal power. -/
+theorem CoeffsIn.pow (ha : CoeffsIn I A) (d : ℕ) : CoeffsIn (I ^ d) (A ^ d) := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    rw [pow_succ, pow_succ]
+    exact ih.mul ha
+
+/-- A Laurent matrix with coefficients in a nilpotent ideal is nilpotent. -/
+theorem CoeffsIn.isNilpotent (ha : CoeffsIn I A) (hI : IsNilpotent I) : IsNilpotent A := by
+  obtain ⟨d, hd⟩ := hI
+  refine ⟨d, ?_⟩
+  have hp := ha.pow d
+  rw [hd, coeffsIn_iff] at hp
+  ext i j k
+  simpa using hp i j k
+
+/-- Adding a matrix with coefficients in a nilpotent ideal preserves invertibility. -/
 theorem CoeffsIn.isUnit_add
-    (hI : I ^ 2 = ⊥) (ha : CoeffsIn I A) (hg : IsUnit G) :
+    (hI : IsNilpotent I) (ha : CoeffsIn I A) (hg : IsUnit G) :
     IsUnit (G + A) := by
   obtain ⟨g, rfl⟩ := hg
   have hh := ha.mul_left (g⁻¹).val
-  have hn : IsNilpotent ((g⁻¹).val * A) := ⟨2, by rw [pow_two, hh.mul_eq_zero hh hI]⟩
+  have hn := hh.isNilpotent hI
   simpa [mul_add, ← mul_assoc] using g.isUnit.mul hn.isUnit_one_add
 
 end
