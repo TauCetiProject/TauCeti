@@ -43,7 +43,7 @@ namespace Matrix.GeneralLinearGroup
 variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ}
 
-private theorem valuation_compound_diagonal_le_iff {ϖ : R} {π : Kˣ} (hϖ : Irreducible ϖ)
+private theorem forall_valuation_compound_diagonal_le_iff {ϖ : R} {π : Kˣ} (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {a : Fin n → ℤ} (ha : Monotone a) {k : ℕ} (hk : k ≤ n)
     (c : ℤᵐ⁰) :
     (∀ S T, (IsDiscreteValuationRing.maximalIdeal R).valuation K
@@ -82,7 +82,7 @@ private theorem valuation_compound_diagonal_le_iff {ϖ : R} {π : Kˣ} (hϖ : Ir
 /-- The largest multiplicative valuation of a size-`k` minor is the exponential of the
 negative sum of the smallest `k` Cartan exponents. Equivalently, every size-`k` minor
 has valuation at most `c` exactly when that exponential is at most `c`. -/
-theorem valuation_compound_le_iff (g : GL (Fin n) K) {k : ℕ} (hk : k ≤ n) (c : ℤᵐ⁰) :
+theorem forall_valuation_compound_le_iff (g : GL (Fin n) K) {k : ℕ} (hk : k ≤ n) (c : ℤᵐ⁰) :
     (∀ S T, (IsDiscreteValuationRing.maximalIdeal R).valuation K
       ((g : Matrix (Fin n) (Fin n) K).compound k S T) ≤ c) ↔
       WithZero.exp (-prefixSum k (g.cartanExponents R)) ≤ c := by
@@ -112,13 +112,13 @@ theorem valuation_compound_le_iff (g : GL (Fin n) K) {k : ℕ} (hk : k ≤ n) (c
     simpa only [one_mul, mul_one] using Matrix.valuation_compound_mul_le _ _ v
       (fun S T ↦ Matrix.valuation_compound_mul_le _ _ v (integral X) hM S T)
       (integral Y) S T
-  rw [← valuation_compound_diagonal_le_iff hϖ hπ (monotone_cartanExponents g) hk c, ← hd]
+  rw [← forall_valuation_compound_diagonal_le_iff hϖ hπ (monotone_cartanExponents g) hk c, ← hd]
   exact ⟨fun h S T ↦ hD' ▸ bound (x⁻¹).val (y⁻¹).val g.val h S T,
     fun h S T ↦ hg' ▸ bound x.val y.val D.val h S T⟩
 
-/-- Composition of invertible matrices over a discretely valued field increases the sums
-of the smallest Cartan exponents by at least the sum of the respective partial sums. -/
-theorem add_prefixSum_cartanExponents_le (g h : GL (Fin n) K) (k : ℕ) :
+/-- The sum of the smallest `k` Cartan exponents is superadditive under multiplication.
+For `g * h` it is at least the sum of the corresponding partial sums for `g` and `h`. -/
+theorem add_prefixSum_cartanExponents_le_mul (g h : GL (Fin n) K) (k : ℕ) :
     prefixSum k (g.cartanExponents R) + prefixSum k (h.cartanExponents R) ≤
       prefixSum k ((g * h).cartanExponents R) := by
   suffices H : ∀ l ≤ n,
@@ -128,9 +128,9 @@ theorem add_prefixSum_cartanExponents_le (g h : GL (Fin n) K) (k : ℕ) :
     · exact H k hk
     · simpa only [prefixSum_of_le hk, prefixSum_of_le (le_refl n)] using H n le_rfl
   intro l hl
-  have hg := (valuation_compound_le_iff (R := R) g hl _).2 le_rfl
-  have hh := (valuation_compound_le_iff (R := R) h hl _).2 le_rfl
-  have hgh := (valuation_compound_le_iff (R := R) (g * h) hl _).1
+  have hg := (forall_valuation_compound_le_iff (R := R) g hl _).2 le_rfl
+  have hh := (forall_valuation_compound_le_iff (R := R) h hl _).2 le_rfl
+  have hgh := (forall_valuation_compound_le_iff (R := R) (g * h) hl _).1
     (Matrix.valuation_compound_mul_le g.val h.val
       ((IsDiscreteValuationRing.maximalIdeal R).valuation K) hg hh)
   rw [← WithZero.exp_add, WithZero.exp_le_exp] at hgh
@@ -141,7 +141,7 @@ theorem valuation_det_eq_exp_neg_sum_cartanExponents (g : GL (Fin n) K) :
     (IsDiscreteValuationRing.maximalIdeal R).valuation K (g : Matrix (Fin n) (Fin n) K).det =
       WithZero.exp (-∑ i, g.cartanExponents R i) := by
   let S : Set.powersetCard (Fin n) n := ⟨univ, by simp⟩
-  have h (c : ℤᵐ⁰) := valuation_compound_le_iff (R := R) g (k := n) le_rfl c
+  have h (c : ℤᵐ⁰) := forall_valuation_compound_le_iff (R := R) g (k := n) le_rfl c
   simp only [Matrix.compound_eq_det_of_card_eq (Fintype.card_fin n).symm,
     prefixSum_of_le le_rfl] at h
   exact le_antisymm ((h _).mpr le_rfl S S) ((h _).mp fun _ _ ↦ le_rfl)
@@ -165,7 +165,7 @@ theorem majorizes_cartanExponents_mul (g h : GL (Fin n) K) :
   refine (majorizes_iff_prefixSum_of_monotone (monotone_cartanExponents (g * h)) hmono).mpr
     ⟨fun k ↦ ?_, ?_⟩
   · rw [prefixSum_add]
-    exact add_prefixSum_cartanExponents_le g h k
+    exact add_prefixSum_cartanExponents_le_mul g h k
   · simpa only [Pi.add_apply, Finset.sum_add_distrib] using sum_cartanExponents_mul (R := R) g h
 
 /-- A chain of modifications whose individual Cartan exponents are majorized by the given
@@ -182,7 +182,6 @@ theorem majorizes_cartanExponents_list_prod {gs : List (GL (Fin n) K)}
   | @cons g μ gs bounds h htail ih =>
     rw [List.sum_cons, List.prod_cons]
     exact ⟨h.1.add ih.1, (majorizes_cartanExponents_mul g gs.prod).trans
-      (h.2.add_of_monotone ih.2 (monotone_cartanExponents g) h.1
-        (monotone_cartanExponents gs.prod) ih.1)⟩
+      (h.2.add_of_monotone ih.2 h.1 ih.1)⟩
 
 end Matrix.GeneralLinearGroup
