@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
+public import TauCeti.Topology.ShrinkingCompactNhds
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -21,12 +22,19 @@ the pieces `s ∩ V n` converge to that of `s`, and so do the averages of an int
 used when an inequality proved on each set of an exhaustion is passed to the whole domain.
 
 Continuity at a point also makes the average norm of the deviation over shrinking balls tend to
-zero, for any measure.
+zero, for any measure, and upper semicontinuity at a point bounds the limit superior of the averages
+of an extended nonnegative function over shrinking balls by its value there.
 
 ## Main results
 
+* `ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds` gives convergence of averages
+  of an extended nonnegative function over shrinking compact neighborhoods. The limit
+  can be infinite.
+
 * `ContinuousAt.tendsto_setAverage_ball_norm_sub`: continuity implies vanishing average deviation
   over shrinking balls.
+* `UpperSemicontinuousAt.limsup_setLAverage_ball_le`: upper semicontinuity bounds the averages of
+  an extended nonnegative function over shrinking balls by its value in the limit.
 * `TauCeti.tendsto_setAverage_of_tendsto_measure_compl`: averages over sets whose complements
   have measures tending to zero converge to the average over the whole space. Neither finiteness
   of the measure nor measurability of the sets is needed.
@@ -135,3 +143,51 @@ theorem ContinuousAt.tendsto_setAverage_ball_norm_sub {E F : Type*} [PseudoMetri
   intro y hy
   simpa only [norm_norm, dist_eq_norm] using
     (hcont ((Metric.mem_ball.mp hy).trans hr.2)).le
+
+/-- At a point of upper semicontinuity, the averages of an extended nonnegative function over
+shrinking balls are at most its value in the limit. No measurability or finiteness assumption is
+needed: the average is at most the supremum of the function over the ball, also when the ball has
+zero or infinite measure. -/
+theorem UpperSemicontinuousAt.limsup_setLAverage_ball_le {E : Type*} [PseudoMetricSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {f : E → ENNReal} {x : E}
+    (hf : UpperSemicontinuousAt f x) (μ : Measure E) :
+    limsup (fun r ↦ ⨍⁻ y in Metric.ball x r, f y ∂μ) (𝓝[>] 0) ≤ f x := by
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ limsup_le_of_le ?_ ?_
+  · isBoundedDefault
+  obtain ⟨δ, hδ, hδc⟩ := Metric.eventually_nhds_iff_ball.1 (hf c hc)
+  filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
+  calc ⨍⁻ y in Metric.ball x r, f y ∂μ ≤ ⨍⁻ _ in Metric.ball x r, c ∂μ :=
+        laverage_mono_ae ((ae_restrict_mem Metric.isOpen_ball.measurableSet).mono
+          fun y hy ↦ (hδc y (Metric.ball_subset_ball hr.2.le hy)).le)
+    _ ≤ c := by
+        rw [setLAverage_eq, setLIntegral_const]
+        exact ENNReal.div_le_of_le_mul le_rfl
+
+open Filter Set Topology TauCeti MeasureTheory
+open scoped ENNReal
+
+variable {E : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  [T2Space E] {f : E → ℝ≥0∞} {x : E}
+
+/-- The mean of a function continuous at `x` converges to its value on arbitrary
+shrinking compact neighborhoods. This also holds at an infinite value. -/
+theorem ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds (hf : ContinuousAt f x)
+    (m : Measure E) [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m] :
+    Tendsto (fun s ↦ ⨍⁻ y in s, f y ∂m) (shrinkingCompactNhds x) (𝓝 (f x)) := by
+  have bound {a b : ℝ≥0∞} (h : ∀ᶠ y in 𝓝 x, f y ∈ Icc a b) :
+      ∀ᶠ s in shrinkingCompactNhds x, (⨍⁻ y in s, f y ∂m) ∈ Icc a b := by
+    refine eventually_shrinkingCompactNhds.mpr ⟨_, h, fun s hs hk hn ↦ ?_⟩
+    have : IsFiniteMeasure (m.restrict s) := isFiniteMeasure_restrict.mpr hk.measure_lt_top.ne
+    have : NeZero (m.restrict s) :=
+      ⟨Measure.restrict_eq_zero.not.mpr (m.measure_pos_of_mem_nhds hn).ne'⟩
+    exact laverage_mem_Icc ((ae_restrict_mem hk.measurableSet).mono fun _ hy ↦ hs hy)
+  apply tendsto_order.mpr
+  constructor
+  · intro b hb
+    obtain ⟨c, hbc, hc⟩ := exists_between hb
+    exact (bound (a := c) (b := ⊤) ((hf.eventually (eventually_gt_nhds hc)).mono
+      fun _ hy ↦ ⟨hy.le, le_top⟩)).mono fun _ hs ↦ hbc.trans_le hs.1
+  · intro b hb
+    obtain ⟨c, hc, hcb⟩ := exists_between hb
+    exact (bound (a := 0) (b := c) ((hf.eventually (eventually_lt_nhds hc)).mono
+      fun _ hy ↦ ⟨bot_le, hy.le⟩)).mono fun _ hs ↦ hs.2.trans_lt hcb

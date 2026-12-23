@@ -49,8 +49,12 @@ covariance.
   `x ↦ exp (π i τ ‖x‖²)`, with the factor `(τ / i) ^ (-n / 2)`.
 * `TauCeti.fourier_cexp_pi_mul_I_mul_norm_sq_mul_of_finrank_eq`: the same in even rank `2k`, with
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
+* `TauCeti.integrable_fourier_mul_gaussian`: for `c > 0`, the Gaussian-damped transform
+  `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is integrable.
 * `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
   with a Gaussian.
+* `TauCeti.tendsto_fourierInv_fourier_mul_gaussian`: as the damping is removed, these
+  convolutions converge to `f` at each point of continuity, with no integrability of `𝓕 f`.
 * `OrthonormalBasis.integrable_cexp_neg_sum_mul_inner_sq` and
   `OrthonormalBasis.fourier_cexp_neg_sum_mul_inner_sq`: the Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with
   complex rates `re βᵢ > 0` along an orthonormal basis `v` is integrable, and its Fourier transform
@@ -76,7 +80,7 @@ The damping identity and its proof follow `MSSS/RandomFields/SpaceTime.lean` of 
 
 public section
 
-open Complex Module MeasureTheory
+open Complex Filter Module MeasureTheory Topology
 open scoped Real FourierTransform RealInnerProductSpace SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -128,6 +132,19 @@ theorem fourier_cexp_pi_mul_I_mul_norm_sq_mul_of_finrank_eq {k : ℕ}
   congr 2
   ring
 
+/-- For `c > 0`, the Gaussian-damped transform `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is integrable: `𝓕 f` is
+bounded by `∫ ‖f‖` and the Gaussian is integrable (for non-integrable `f`, `𝓕 f = 0`). -/
+theorem integrable_fourier_mul_gaussian (f : E → ℂ) {c : ℝ} (hc : 0 < c) :
+    Integrable fun w ↦ 𝓕 f w * cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ) := by
+  by_cases hf : Integrable f
+  · have hgauss : Integrable fun w : E ↦ cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ) := by
+      simpa only [zero_mul, add_zero, ofReal_mul, ofReal_neg, ofReal_pow, neg_mul] using
+        GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := E) (b := ((c⁻¹ : ℝ) : ℂ))
+          (by simpa using hc) 0 0
+    exact hgauss.bdd_mul hf.continuous_fourier.aestronglyMeasurable
+      (ae_of_all _ fun w ↦ Real.norm_fourier_le_integral_norm f w)
+  · simp [Real.fourier_eq_zero_of_not_integrable hf]
+
 /-- **Gaussian damping on the Fourier side**: for integrable `f` and `c > 0`, the inverse Fourier
 transform of `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is the convolution of `f` with the Gaussian
 `(π c)^{n/2} e^{−π² c ‖v‖²}`, where `n = finrank ℝ E`. -/
@@ -160,6 +177,17 @@ theorem fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {c :
       rw [fourier_gaussian_innerProductSpace' hb]
       simp only [ofReal_inv, div_inv_eq_mul, neg_mul]
       ring_nf
+
+/-- **Gaussian damping recovers `f` at its points of continuity**: for integrable `f` continuous
+at `v`, the inverse Fourier transform of `w ↦ 𝓕 f w · e^{−‖w‖²/c}` tends to `f v` as `c → ∞`.
+Unlike Mathlib's `Real.tendsto_integral_gaussian_smul`, this does not assume that `𝓕 f` is
+integrable. -/
+theorem tendsto_fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {v : E}
+    (hv : ContinuousAt f v) :
+    Tendsto (fun c : ℝ ↦ 𝓕⁻ (fun w ↦ 𝓕 f w * cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ)) v) atTop
+      (𝓝 (f v)) :=
+  (Real.tendsto_integral_gaussian_smul' hf hv).congr' <|
+    (eventually_gt_atTop 0).mono fun _ hc ↦ (fourierInv_fourier_mul_gaussian hf hc v).symm
 
 /-- **The Fourier transform of the Gaussian covariance**: for `α > 0`, the Fourier transform of
 the Gaussian covariance `ρ exp (-(‖x‖ / α)²)` on a real inner product space of dimension `n` is

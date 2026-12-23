@@ -139,7 +139,7 @@ the constructed one, so it is available before, and independently of, uniqueness
   for every `ℓ ∈ H⁻¹`.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_setIntegral_of_memLp`:
   existence and uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f`, `c ≥ 0`, on a domain of finite measure
-  with data `f ∈ Lʳ(Ω)`, `r > max 1 (2n/(n+2))`, which need not be square integrable.
+  with data `f ∈ Lʳ(Ω)`, `r ≥ 1` with `r > 2n/(n+2)`, which need not be square integrable.
 * `TauCeti.PDE.UniformlyEllipticOn.forall_energyFormH1_sub_eq_divergence`: the difference of the
   weak solutions in `H¹₀(Ω)` for divergence data `G₁, G₂` is the weak solution for `G₁ - G₂`.
 * `TauCeti.PDE.energyFormIntegral_jetField_ofExponentLEL_eq_divergence`: such a weak solution,
@@ -337,7 +337,7 @@ theorem forall_energyFormH1_eq_setIntegral_iff_forall_testFunction
   exact hmem
 
 /-- **Testing against test functions suffices, for `Lʳ` data.** Let `n ≥ 1` be the dimension, let
-`Ω` have finite measure, and let `r > 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)`. When
+`Ω` have finite measure, and let `r ≥ 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)`. When
 the energy density is essentially bounded, a function `u ∈ H¹(Ω)` satisfies the weak equation
 `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`, with a datum `f ∈ Lʳ(Ω)` that need not be square
 integrable, as soon as it does for every test function `v ∈ C_c^∞(Ω)`: both sides are continuous
@@ -346,7 +346,7 @@ the closure of `C_c^∞(Ω)`. No boundary condition is imposed on `u`. For `f �
 domain see `TauCeti.PDE.forall_energyFormH1_eq_setIntegral_iff_forall_testFunction`. -/
 theorem forall_energyFormH1_eq_setIntegral_iff_forall_testFunction_of_memLp [Nonempty ι]
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 < r)
+    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 ≤ r)
     (hrn : (Fintype.card ι : ℝ) * (2 - r) < 2 * r) {f : EuclideanSpace ℝ ι → ℝ}
     (hf : MemLp f r (mu.restrict Omega)) (u : W1p mu Omega 2) :
     (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2)
@@ -1005,7 +1005,7 @@ theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_ball [DecidableE
   simpa only [energyFormH1L0_apply] using hcoer.existsUnique_forall_eq ℓ
 
 /-- **Weak solvability of the Dirichlet problem with `Lʳ` data.** Let `n ≥ 1` be the dimension
-and let `r > 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)`. On a domain `Ω` of finite
+and let `r ≥ 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)`. On a domain `Ω` of finite
 measure, let `a` be measurable and uniformly elliptic, and let `c` be measurable, bounded and
 nonnegative. For every `f ∈ Lʳ(Ω)` there is exactly one `w ∈ H¹₀(Ω)` with
 
@@ -1013,7 +1013,7 @@ nonnegative. For every `f ∈ Lʳ(Ω)` there is exactly one `w ∈ H¹₀(Ω)` w
 
 the weak solution of `-∂ᵢ(aⁱʲ ∂ⱼw) + c w = f` in `Ω`, `w = 0` on `∂Ω`. Unlike
 `TauCeti.PDE.existsUnique_isWeakSolutionDirichlet`, the data need not be square integrable. The
-range `r > max 1 (2n/(n + 2))` is the one in which `v ↦ ∫_Ω f v` is continuous on `H¹₀(Ω)`
+range `r ≥ 1`, `r > 2n/(n + 2)` is the one in which `v ↦ ∫_Ω f v` is continuous on `H¹₀(Ω)`
 (`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`). -/
 theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_setIntegral_of_memLp
     [DecidableEq ι] [Nonempty ι] {lam Lam gamma : ℝ} {r : ℝ≥0} {f : EuclideanSpace ℝ ι → ℝ}
@@ -1022,7 +1022,7 @@ theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_setIntegral_of_m
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
     (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) (hOmega : mu Omega ≠ ∞)
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) * (2 - r) < 2 * r)
+    (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) * (2 - r) < 2 * r)
     (hf : MemLp f r (mu.restrict Omega)) :
     ∃! w : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
       energyFormH1 a 0 c (w : W1p mu Omega 2) (v : W1p mu Omega 2) =

@@ -70,7 +70,9 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   sets `U` and `V` of an excisive cover of `X` have zero cup product, in particular for an open
   cover (`TopCat.singularCup_eq_zero_of_union_eq_univ`).
   In the cohomology ring `⨁ n, Hⁿ(X; k)`, classes whose components restrict to `0` on `U` and
-  on `V` have zero product (`TopCat.singularCohomology_mul_eq_zero_of_union_eq_univ`).
+  on `V` have zero product (`TopCat.singularCohomology_mul_eq_zero_of_union_eq_univ`), and so in
+  the even cohomology ring `⨁ i, H²ⁱ(X; k)`
+  (`TopCat.evenSingularCohomology_mul_eq_zero_of_union_eq_univ`).
 * `TauCeti.singularRelativeCross`, with `TauCeti.singularRelativeCross_apply`,
   `TauCeti.singularCohomologyπ_singularRelativeCross` and
   `TauCeti.singularRelativeCross_naturality`.
@@ -78,7 +80,9 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   maps `f₁ : X ⟶ Y₁` and `f₂ : X ⟶ Y₂`, restricted to a subset of the union of the preimages, with
   its naturality in the source (`TopCat.singularCohomologyMap_singularRelativeCupPullback`) and
   the targets (`TopCat.singularRelativeCupPullback_singularCohomologyMap`) and its image in
-  absolute cohomology (`TopCat.singularCohomologyπ_singularRelativeCupPullback`).  The relative
+  absolute cohomology (`TopCat.singularCohomologyπ_singularRelativeCupPullback`); it does not
+  depend on how the `k`-linear structure of `C` is presented
+  (`TopCat.singularRelativeCupPullback_eqToHom`).  The relative
   cross product is its case of the two projections of a product
   (`TauCeti.singularRelativeCross_eq_singularRelativeCupPullback`).  With coefficients in a
   commutative ring, its Kronecker pairing with the image of a homology cross product is the
@@ -504,6 +508,25 @@ theorem singularCohomology_mul_eq_zero_of_union_eq_univ {k : Type w} [CommRing k
   rw [TopCat.of_mul_of_singularCohomology,
     TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
 
+open DirectSum in
+/-- **Classes vanishing on the two sets of an open cover have zero product in the even cohomology
+ring.** If every component of `x ∈ ⨁ i, H²ⁱ(X; k)` restricts to `0` on an open set `U` and every
+component of `y` restricts to `0` on an open set `V`, with `U ∪ V = X`, then `x * y = 0`. -/
+theorem evenSingularCohomology_mul_eq_zero_of_union_eq_univ {k : Type w} [CommRing k]
+    {X : TopCat.{w}} {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
+    {x y : ⨁ i,
+      (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)}
+    (hx : ∀ i, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩)
+      (2 * i) (x i) = 0)
+    (hy : ∀ i, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩)
+      (2 * i) (y i) = 0) :
+    x * y = 0 := by
+  classical
+  rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
+  refine Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun q _ ↦ ?_
+  rw [TopCat.of_mul_of_evenSingularCohomology,
+    TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
+
 /-- **Naturality of the relative cup product** in maps `f : X ⟶ Y` carrying `U` into `U'` and `V`
 into `V'`. -/
 lemma singularRelativeCup_naturality (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
@@ -599,6 +622,31 @@ lemma singularRelativeCupPullback_congr (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
       singularRelativeCupPullback k u μ f₁' f₂' hA₁ hA₂ hZ' p q n h := by
   subst h₁ h₂
   rfl
+
+omit [Linear k C] [MonoidalLinear k C] in
+/-- The relative cup product of pulled-back classes does not depend on how the `k`-linear structure
+of `C` is presented: along an equality `L₁ = L₂` of `k`-linear structures, the identifications
+`eqToHom` of the relative cohomology modules carry the relative cup product of pulled-back classes
+for `L₁` to the one for `L₂`. This is the relative form of `TopCat.singularCup_eqToHom`. -/
+lemma singularRelativeCupPullback_eqToHom (L₁ L₂ : Linear k C) (hL : L₁ = L₂)
+    [m₁ : @MonoidalLinear k _ C _ _ L₁ _ _] [m₂ : @MonoidalLinear k _ C _ _ L₂ _ _]
+    (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (f₁ : X ⟶ Y₁) (f₂ : X ⟶ Y₂) {A₁ : Set Y₁} {A₂ : Set Y₂}
+    (hA₁ : IsOpen A₁) (hA₂ : IsOpen A₂) {Z : Set X} (hZ : Z ⊆ f₁ ⁻¹' A₁ ∪ f₂ ⁻¹' A₂)
+    (p q n : ℕ) (h : p + q = n)
+    (a : @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset A₁) R k _ L₁ M p)
+    (b : @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset A₂) S k _ L₁ N q) :
+    eqToHom (congrArg (fun L' : Linear k C ↦
+        @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset Z) T k _ L' L n) hL)
+        (@singularRelativeCupPullback _ _ _ _ _ _ R S T M N L k _ L₁ m₁ X Y₁ Y₂ u μ f₁ f₂ A₁ A₂
+          hA₁ hA₂ Z hZ p q n h a b) =
+      @singularRelativeCupPullback _ _ _ _ _ _ R S T M N L k _ L₂ m₂ X Y₁ Y₂ u μ f₁ f₂ A₁ A₂
+        hA₁ hA₂ Z hZ p q n h
+        (eqToHom (congrArg (fun L' : Linear k C ↦
+          @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset A₁) R k _ L' M p) hL) a)
+        (eqToHom (congrArg (fun L' : Linear k C ↦
+          @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset A₂) S k _ L' N q) hL) b) := by
+  subst hL
+  simp
 
 /-- **Naturality in the source**: pulling back the relative cup product of pulled-back classes
 along a map `φ : (X', Z') ⟶ (X, Z)` gives the relative cup product of the classes pulled back

@@ -26,7 +26,8 @@ the algebraic half of that statement.
 
 For a critical point `p` of `f₀` and a critical point `r` of `f₁` with `ind p = ind r + 1`, the
 one-dimensional intersection `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` breaks in two ways
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.closure_unstableSet_inter_stableSet_subset`):
+(`IsMorseSmaleMap.closure_unstableSet_inter_preimage_stableSet_subset` for the identity of `M`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`):
 
 * at the source (`TauCeti.IsAdaptedPseudoGradient.morseSourceBrokenPairSet`): a trajectory of `X₀`
   from `p` to a critical point `a` of `f₀` of index `ind r`, recorded by its point `z` on the middle
