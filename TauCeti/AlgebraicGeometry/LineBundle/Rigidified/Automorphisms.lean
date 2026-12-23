@@ -342,7 +342,7 @@ lemma toLineBundleClass_injective_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = �
   have : IsIso (s ≫ p) := by
     rw [h]
     infer_instance
-  exact toLineBundleClass_injective_iff.mpr (s.surjective_units_map_appTop_of_isIso_comp p)
+  exact toLineBundleClass_injective_iff.mpr (s.units_map_appTop_surjective_of_isIso_comp p)
 
 /-- A line-bundle class is the class of a rigidified line bundle exactly when its pullback along
 `s` is trivial. -/

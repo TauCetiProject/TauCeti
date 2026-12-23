@@ -21,7 +21,7 @@ This file packages that lift in `Over S`, for use with structure maps of group s
 Sections over a base with at most one point are also closed immersions.
 
 A closed immersion `s` that is surjective on global sections stays so when read on the closed
-subscheme `V(ker s)` (`AlgebraicGeometry.Scheme.Hom.surjective_appTop_subschemeι_ker`).
+subscheme `V(ker s)` (`AlgebraicGeometry.Scheme.Hom.ker_subschemeι_appTop_surjective`).
 
 A closed immersion also preserves the height of every point for the specialization order
 (`AlgebraicGeometry.Scheme.Hom.height_apply_eq_height`): the closure of a point of the source is
@@ -192,7 +192,7 @@ theorem exists_ideal_le_ker_iff_factors {S : Type*} [CommRing S] {X Z : Scheme} 
 
 /-- If a closed immersion `s : Z ⟶ X` is surjective on global sections, then so is the inclusion of
 the closed subscheme `V(ker s)` that it defines. -/
-theorem surjective_appTop_subschemeι_ker (s : Z ⟶ X) [IsClosedImmersion s]
+theorem ker_subschemeι_appTop_surjective (s : Z ⟶ X) [IsClosedImmersion s]
     (hs : Function.Surjective s.appTop) : Function.Surjective s.ker.subschemeι.appTop := by
   have := IsClosedImmersion.isIso_lift s _ s.ker.ker_subschemeι.symm
   rw [← IsClosedImmersion.lift_fac s s.ker.subschemeι s.ker.ker_subschemeι.ge, comp_appTop,

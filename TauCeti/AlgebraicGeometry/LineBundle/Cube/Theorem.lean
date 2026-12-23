@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.IdealSheaf.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
 import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
+import TauCeti.AlgebraicGeometry.IdealSheaf.Slices
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.LineBundle.ConnectedBase
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
@@ -100,7 +101,7 @@ private theorem pullback_subschemeι_comap_ker_inf_ker_eq_one [IsClosedImmersion
   rw [Scheme.IdealSheafData.comap_inf_of_flat _ _ q]
   refine (Scheme.IdealSheafData.commSq_inclusion _ _).lineBundleClass_eq_of_pullback_eq
     (Scheme.IdealSheafData.isPullback_app_inclusion _ _)
-    (Scheme.Hom.surjective_units_map_appTop_of_isIso_comp _ ((sX.ker.comap q).subschemeι ≫ r))
+    (Scheme.Hom.units_map_appTop_surjective_of_isIso_comp _ ((sX.ker.comap q).subschemeι ≫ r))
     ?_ ?_
   · rw [pullback_comp, Scheme.IdealSheafData.inclusion_subschemeι, hface sX hcX, pullback_one]
   · rw [pullback_comp, Scheme.IdealSheafData.inclusion_subschemeι, hface sB hcB, pullback_one]

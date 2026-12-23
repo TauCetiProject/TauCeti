@@ -43,7 +43,7 @@ On sections, the functions on the union over each open are the pairs of function
 `V(J)` that agree on `V(I ⊔ J)` (`Scheme.IdealSheafData.isPullback_app_inclusion`). In particular,
 if all functions on `V(I)` and `V(J)` are constants from a field of functions on `X`, and `V(I)`
 meets `V(J)`, then so are all functions on the union
-(`Scheme.IdealSheafData.surjective_appTop_subschemeι_inf`).
+(`Scheme.IdealSheafData.inf_subschemeι_appTop_surjective`).
 
 ## References
 
@@ -342,7 +342,7 @@ theorem isPullback_app_inclusion (U : (I ⊓ J).subscheme.Opens) :
 /-- If the global functions on `X` form a field and restrict surjectively to those of `V(I)` and of
 `V(J)`, and `V(I)` meets `V(J)`, then they restrict surjectively to the global functions on the
 union `V(I ⊓ J)`: every function on the union is a constant. -/
-theorem surjective_appTop_subschemeι_inf (hX : IsField Γ(X, ⊤))
+theorem inf_subschemeι_appTop_surjective (hX : IsField Γ(X, ⊤))
     (hI : Function.Surjective I.subschemeι.appTop) (hJ : Function.Surjective J.subschemeι.appTop)
     [Nonempty (I ⊔ J).subscheme] : Function.Surjective (I ⊓ J).subschemeι.appTop := by
   intro z
