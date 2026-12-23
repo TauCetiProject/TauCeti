@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Hopf
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
+
+import TauCeti.LinearAlgebra.End.Adjoin
+import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Antimultiplicative
 
 /-!
 # The left braided adjoint action
@@ -22,8 +25,16 @@ degrees, and if `S (x y) = χ(|x|, |y|) S y S x` on homogeneous elements.
 * `adjointAction_of_eq_sum`: its value for an expansion of the coproduct.
 * `adjointAction_of_primitive`: a primitive element acts by the braided commutator.
 * `adjointAction_one`, `adjointAction_mul`: the action of `1` and of a product.
-* `adjointAction_mem_of_adjoin`: a submodule stable under the action of a set of generators is
-  stable under the action.
+* `adjointAction_apply_one`, `adjointAction_apply_one_eq_smul_one`: the action on `1`.
+* `adjointAction_mem`: the action adds degrees.
+* `adjointAction_mem_of_adjoin_eq_top`: a submodule stable under the action of a set of generators
+  is stable under the action.
+
+## References
+
+* N. Andruskiewitsch and H.-J. Schneider, *Pointed Hopf algebras*, arXiv:math/0110136, §1.5, for
+  the braided adjoint representation `ad_c` of a braided Hopf algebra and its value at a primitive
+  element. The braiding here is `x ⊗ y ↦ χ(|x|, |y|) y ⊗ x`.
 -/
 
 public section
@@ -34,8 +45,10 @@ noncomputable section
 
 namespace TauCeti.BraidedTensorProduct
 
-variable {R G A : Type*} [CommRing R] [AddCommMonoid G] [DecidableEq G] [Ring A] [Algebra R A]
-  {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜] {χ : AddChar G (AddChar G R)}
+section Semiring
+
+variable {R G A : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G] [Semiring A]
+  [Algebra R A] {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜] {χ : AddChar G (AddChar G R)}
   (C : 𝒜 →ₐᵍ[R] grading 𝒜 𝒜 χ) (S : A →ₗ[R] A)
 
 local notation "m" => TensorProduct.lift (LinearMap.mul R A)
@@ -64,56 +77,57 @@ theorem adjointAction_of_eq_sum {J : Type*} {u : A} {s : Finset J} {c : J → R}
   rw [adjointAction_apply, h, ← ofLinearEquiv_symm_apply, map_sum, map_sum, map_sum]
   exact Finset.sum_congr rfl fun p _ ↦ by simp
 
-/-- If `S 1 = 1`, then a primitive element `u` of degree `h` with `S u = -u` acts on a homogeneous
-element `x` by the braided commutator `u * x - χ(h, |x|) • (x * u)`. -/
-theorem adjointAction_of_primitive {S : A →ₗ[R] A} (hS₁ : S 1 = 1) {u : A} {h : G} (hu : u ∈ 𝒜 h)
-    (hC : C u = tmul 𝒜 𝒜 χ u 1 + tmul 𝒜 𝒜 χ 1 u) (hSu : S u = -u) {g : G} {x : A}
-    (hx : x ∈ 𝒜 g) :
-    adjointAction C S u x = u * x - χ h g • (x * u) := by
-  rw [adjointAction_apply, hC, add_mul,
-    tmul_mul_tmul_of_mem 𝒜 𝒜 χ _ (SetLike.one_mem_graded 𝒜) hx, tmul_mul_tmul_of_mem 𝒜 𝒜 χ _ hu hx]
-  simp [hS₁, hSu, sub_eq_add_neg]
+/-- The adjoint action on `1`: `u` sends `1` to `m (id ⊗ S) (C u)`. -/
+@[simp]
+theorem adjointAction_apply_one (u : A) :
+    adjointAction C S u 1 = m (S.lTensor A (C u).toTensorProduct) := by
+  rw [adjointAction_apply, ← one_def, mul_one]
+
+/-- If the right antipode identity `m (id ⊗ S) (C u) = ε u` holds at `u`, then `u` sends `1` to
+`ε u`. -/
+theorem adjointAction_apply_one_eq_smul_one {ε : A → R} {u : A}
+    (h : m (S.lTensor A (C u).toTensorProduct) = ε u • (1 : A)) :
+    adjointAction C S u 1 = ε u • (1 : A) := by
+  rw [adjointAction_apply_one, h]
 
 variable {S}
 
 /-- If `S 1 = 1`, then `1` acts as the identity. -/
+@[simp]
 theorem adjointAction_one (hS₁ : S 1 = 1) (x : A) : adjointAction C S 1 x = x := by
   simp [adjointAction_apply, hS₁]
 
 variable (hS : ∀ ⦃g h x y⦄, x ∈ 𝒜 g → y ∈ 𝒜 h → S (x * y) = χ g h • (S y * S x))
   (hdeg : ∀ ⦃g x⦄, x ∈ 𝒜 g → S x ∈ 𝒜 g)
 
+include hdeg in
+/-- If `S` preserves the degrees, then an element of degree `g` sends degree `h` to degree
+`g + h`. -/
+theorem adjointAction_mem {g h : G} {u x : A} (hu : u ∈ 𝒜 g) (hx : x ∈ 𝒜 h) :
+    adjointAction C S u x ∈ 𝒜 (g + h) := by
+  have hx₁ : tmul 𝒜 𝒜 χ x 1 ∈ grading 𝒜 𝒜 χ h := by
+    simpa using tmul_mem_grading 𝒜 𝒜 χ hx (SetLike.one_mem_graded 𝒜)
+  rw [adjointAction_apply]
+  exact lift_mul_lTensor_mem hdeg (SetLike.mul_mem_graded (C.map_mem hu) hx₁)
+
 include hS hdeg in
 private theorem lift_mul_lTensor_mul_eq (z w : BraidedTensorProduct R 𝒜 𝒜 χ) :
     m (S.lTensor A (z * w).toTensorProduct) =
       m (S.lTensor A (z * tmul 𝒜 𝒜 χ (m (S.lTensor A w.toTensorProduct)) 1).toTensorProduct) := by
-  induction w using BraidedTensorProduct.inductionOn with
-  | add w w' hw hw' =>
-    simp only [mul_add, toTensorProduct_add, map_add, add_tmul, hw, hw']
-  | tmul x y =>
-    induction x using DirectSum.Decomposition.inductionOn 𝒜 with
-    | zero => simp
-    | add x x' hx hx' =>
-      simp only [add_tmul, mul_add, toTensorProduct_add, map_add, hx, hx']
-    | @homogeneous i x =>
-      induction y using DirectSum.Decomposition.inductionOn 𝒜 with
+  induction w using DirectSum.Decomposition.inductionOn (grading 𝒜 𝒜 χ) with
+  | zero => simp
+  | add w w' hw hw' => simp only [mul_add, toTensorProduct_add, map_add, add_tmul, hw, hw']
+  | @homogeneous g w =>
+    induction z using BraidedTensorProduct.inductionOn with
+    | add z z' hz hz' => simp only [add_mul, toTensorProduct_add, map_add, hz, hz']
+    | tmul a b =>
+      induction b using DirectSum.Decomposition.inductionOn 𝒜 with
       | zero => simp
-      | add y y' hy hy' =>
-        simp only [add_tmul, tmul_add, mul_add, toTensorProduct_add, map_add, hy, hy']
-      | @homogeneous j y =>
-        induction z using BraidedTensorProduct.inductionOn with
-        | add z z' hz hz' => simp only [add_mul, toTensorProduct_add, map_add, hz, hz']
-        | tmul a b =>
-          induction b using DirectSum.Decomposition.inductionOn 𝒜 with
-          | zero => simp
-          | add b b' hb hb' => simp only [tmul_add, add_mul, toTensorProduct_add, map_add, hb, hb']
-          | @homogeneous h b =>
-            have hxy : m (S.lTensor A (tmul 𝒜 𝒜 χ (x : A) (y : A)).toTensorProduct) ∈
-                𝒜 (i + j) := by
-              simpa using SetLike.mul_mem_graded x.property (hdeg y.property)
-            rw [tmul_mul_tmul_of_mem 𝒜 𝒜 χ _ b.property hxy,
-              tmul_mul_tmul_of_mem 𝒜 𝒜 χ _ b.property x.property]
-            simp [hS b.property y.property, AddChar.map_add_eq_mul, mul_assoc, smul_smul]
+      | add b b' hb hb' => simp only [tmul_add, add_mul, toTensorProduct_add, map_add, hb, hb']
+      | @homogeneous h b =>
+        rw [lift_mul_lTensor_tmul_mul_of_mem hS w.property a b.property,
+          tmul_mul_tmul_of_mem 𝒜 𝒜 χ _ b.property (lift_mul_lTensor_mem hdeg w.property)]
+        simp
 
 include hS hdeg in
 /-- If `S` preserves the degrees and `S (x y) = χ(|x|, |y|) S y S x` on homogeneous elements, then
@@ -127,20 +141,41 @@ include hS hdeg in
 /-- Let `S 1 = 1`, let `S` preserve the degrees and let `S (x y) = χ(|x|, |y|) S y S x` on
 homogeneous elements. A submodule that is stable under the adjoint action of a set of generators of
 the algebra is stable under the adjoint action of all elements. -/
-theorem adjointAction_mem_of_adjoin (hS₁ : S 1 = 1) {E : Set A} (hE : Algebra.adjoin R E = ⊤)
-    {N : Submodule R A} (h : ∀ e ∈ E, ∀ x ∈ N, adjointAction C S e x ∈ N) (u : A) {x : A}
-    (hx : x ∈ N) : adjointAction C S u x ∈ N := by
-  have hu : u ∈ Algebra.adjoin R E := hE ▸ Algebra.mem_top
-  induction hu using Algebra.adjoin_induction generalizing x with
-  | mem e he => exact h e he x hx
-  | algebraMap c =>
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, LinearMap.smul_apply, adjointAction_one C hS₁]
-    exact N.smul_mem c hx
-  | add u v _ _ hu hv =>
-    rw [map_add, LinearMap.add_apply]
-    exact N.add_mem (hu hx) (hv hx)
-  | mul u v _ _ hu hv =>
-    rw [adjointAction_mul C hS hdeg]
-    exact hu (hv hx)
+theorem adjointAction_mem_of_adjoin_eq_top (hS₁ : S 1 = 1) {E : Set A}
+    (hE : Algebra.adjoin R E = ⊤) {N : Submodule R A}
+    (h : ∀ e ∈ E, ∀ x ∈ N, adjointAction C S e x ∈ N) (u : A) {x : A} (hx : x ∈ N) :
+    adjointAction C S u x ∈ N := by
+  let ρ : A →ₐ[R] Module.End R A := AlgHom.ofLinearMap (adjointAction C S)
+    (LinearMap.ext (adjointAction_one C hS₁))
+    fun u v ↦ LinearMap.ext (adjointAction_mul C hS hdeg u v)
+  have hρ (u : A) : ρ u = adjointAction C S u := AlgHom.ofLinearMap_apply ..
+  have hu : ρ u ∈ Algebra.adjoin R (ρ '' E) := by
+    rw [← AlgHom.map_adjoin, hE]
+    exact Subalgebra.mem_map.2 ⟨u, Algebra.mem_top, rfl⟩
+  rw [← hρ]
+  refine (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
+    (mem_invtSubmodule_of_mem_adjoin ?_ hu) x hx
+  rintro _ ⟨e, he, rfl⟩
+  exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).2 fun x hx ↦ hρ e ▸ h e he x hx
+
+end Semiring
+
+section Ring
+
+variable {R G A : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G] [Ring A] [Algebra R A]
+  {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜] {χ : AddChar G (AddChar G R)}
+  (C : 𝒜 →ₐᵍ[R] grading 𝒜 𝒜 χ)
+
+/-- If `S 1 = 1`, then a primitive element `u` of degree `h` with `S u = -u` acts on a homogeneous
+element `x` by the braided commutator `u * x - χ(h, |x|) • (x * u)`. -/
+theorem adjointAction_of_primitive {S : A →ₗ[R] A} (hS₁ : S 1 = 1) {u : A} {h : G} (hu : u ∈ 𝒜 h)
+    (hC : C u = tmul 𝒜 𝒜 χ u 1 + tmul 𝒜 𝒜 χ 1 u) (hSu : S u = -u) {g : G} {x : A}
+    (hx : x ∈ 𝒜 g) :
+    adjointAction C S u x = u * x - χ h g • (x * u) := by
+  rw [adjointAction_apply, hC, add_mul,
+    tmul_mul_tmul_of_mem 𝒜 𝒜 χ _ (SetLike.one_mem_graded 𝒜) hx, tmul_mul_tmul_of_mem 𝒜 𝒜 χ _ hu hx]
+  simp [hS₁, hSu, sub_eq_add_neg]
+
+end Ring
 
 end TauCeti.BraidedTensorProduct
