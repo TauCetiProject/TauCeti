@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 import TauCeti.AlgebraicGeometry.Descent.Fppf
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.NoetherianLifting
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LinearEquivalence
@@ -127,11 +128,8 @@ private theorem IsAbelNonspecial.exists_lift [IsOpenImmersion j.left]
       congrArg (fun m : Over.mk (Spec.map φ ≫ h) ⟶ D ↦ ⇑m.left) he
     rw [← hφ'.range_comp e.left, he']
     exact Set.range_comp_subset_range _ _
-  let l : Over.mk h ⟶ W := Over.homMk (IsOpenImmersion.lift j.left e.left hrange) (by
-    rw [← Over.w j, IsOpenImmersion.lift_fac_assoc, Over.w e])
-  have hl : l ≫ j = e := by
-    ext1
-    simp [l, IsOpenImmersion.lift_fac]
+  let l : Over.mk h ⟶ W := (overHomEquivOfIsOpenImmersion j).symm ⟨e, hrange⟩
+  have hl : l ≫ j = e := overHomEquivOfIsOpenImmersion_symm_comp j ⟨e, hrange⟩
   refine ⟨l, ?_, ?_⟩
   · have : i ≫ l = b := by
       ext1
@@ -289,6 +287,8 @@ theorem IsAbelNonspecial.smooth_comp_abelMorphismOfDegree_left [IsLocallyNoether
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
   refine hj.smooth_pullback_snd rP hΓ u L (hc.trans ?_)
   rw [← Category.comp_id u, rP.homEquiv_comp, Subfunctor.toFunctor_map]
+  -- The value of the restricted section is by definition the restriction of its value along `u`,
+  -- which is the morphism `Over.homMk (𝒰.f i)` of `h𝒰`; the functor `forget` does not change it.
   rfl
 
 end TauCeti.AlgebraicGeometry

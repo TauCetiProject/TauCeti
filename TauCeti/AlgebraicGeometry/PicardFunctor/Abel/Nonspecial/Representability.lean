@@ -10,8 +10,10 @@ public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Locus
+import TauCeti.AlgebraicGeometry.Curves.Nonspecial.Twist
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Smooth
 import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Divisor
 
@@ -32,7 +34,8 @@ By the Abel map, for `d = g` this open subscheme represents the functor of the c
 over every field `k`, for every scheme `T` over `k`, without a rational point on `X`. The open
 subscheme is the locus of `D` where the class of the universal divisor is nonspecial
 (`range_nonspecialDivisorSchemeι`), and the universal class pulls back to the Abel class of the
-classified divisor (`map_nonspecialDivisorClass_eq_abelMap`).
+classified divisor (`map_nonspecialDivisorClass_eq_abelMap`). For `d = g` the open subscheme is
+nonempty (`nonempty_nonspecialDivisorScheme`).
 
 The Jacobian Challenge represents its cohomology chart of the Picard functor by an open subscheme
 of the Hilbert scheme in the same way.
@@ -189,11 +192,36 @@ theorem exists_map_nonspecialDivisorClass_eq {T : Over (Spec (.of k))}
     rw [← Set.preimage_eq_univ_iff, ← relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv,
       hb, hx]
   let a : T ⟶ nonspecialDivisorScheme rD :=
-    Over.homMk (IsOpenImmersion.lift (nonspecialDivisorSchemeι rD).left b.left hr) (by
-      rw [← Over.w (nonspecialDivisorSchemeι rD), IsOpenImmersion.lift_fac_assoc, Over.w b])
+    (overHomEquivOfIsOpenImmersion (nonspecialDivisorSchemeι rD)).symm ⟨b, hr⟩
   have ha : a ≫ nonspecialDivisorSchemeι rD = b :=
-    Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ hr)
+    overHomEquivOfIsOpenImmersion_symm_comp _ ⟨b, hr⟩
   exact ⟨a, by rw [map_nonspecialDivisorClass_eq_abelMap, ha, hb]⟩
+
+include hd in
+/-- On a smooth proper geometrically connected curve of genus `g` over a field, the open scheme of
+effective divisors `E` of degree `g` with `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` is nonempty. No rational
+point is assumed. -/
+theorem nonempty_nonspecialDivisorScheme : Nonempty (nonspecialDivisorScheme rD).left := by
+  -- Over a separable closure `K`, some line bundle has `h⁰ = 1` and `h¹ = 0`.
+  let K := SeparableClosure k
+  let g : Spec (.of K) ⟶ Spec (.of k) := Spec.algebraMap k K
+  let _ : (pullback g f).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  have : IsProper (pullback g f ↘ Spec (.of K)) := inferInstanceAs (IsProper (pullback.fst g f))
+  have : SmoothOfRelativeDimension 1 (pullback g f ↘ Spec (.of K)) :=
+    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst g f))
+  have : GeometricallyConnected (pullback g f ↘ Spec (.of K)) :=
+    inferInstanceAs (GeometricallyConnected (pullback.fst g f))
+  have := QuasiCompact.compactSpace_of_compactSpace (pullback g f ↘ Spec (.of K))
+  have := quasiSeparatedSpace_of_quasiSeparated (pullback g f ↘ Spec (.of K))
+  obtain ⟨L, h₀, h₁⟩ := InvertibleSheaf.exists_nonspecial_finrank_cohomology_zero_eq_one
+    (k := K) (X := pullback g f)
+  have hL : relativePicardRankOneNonspecialLocus f (T := Over.mk g)
+      (QuotientGroup.mk (LineBundleClass.mk L)) = Set.univ :=
+    (relativePicardRankOneNonspecialLocus_mk f (T := Over.mk g) L).trans
+      (L.rankOneNonspecialLocus_eq_univ_of_field h₀ h₁)
+  obtain ⟨e, -⟩ := exists_map_nonspecialDivisorClass_eq rD hd hL
+  obtain ⟨y⟩ : Nonempty (Spec (.of K)) := inferInstance
+  exact ⟨e.left y⟩
 
 /-- On a smooth proper geometrically connected curve over a field, the scheme of nonspecial divisors
 of degree the genus represents the functor of the relative Picard classes which are rank-one

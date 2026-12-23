@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.Nonspecial
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
-import TauCeti.AlgebraicGeometry.Curves.Nonspecial.Twist
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Geometry
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
@@ -24,13 +23,13 @@ import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
 Let `C` be a smooth proper geometrically connected curve of genus `g` over a field, and let `D` and
 `P` represent the functors `Divᵍ` and `Picᵍ`. The effective divisors `E` of degree `g` with
 `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` form a nonempty open subscheme `U` of the irreducible scheme
-`D`. On `U` the Abel map is smooth, since `h¹` vanishes, and a monomorphism, since `E` is the only
-effective divisor in its class. So `U ⟶ P` is an open immersion. Its image is dense because the
-Abel map is surjective in degree `g`, and `U` is the full preimage of its image.
+`D` (`nonempty_nonspecialDivisorScheme`). On `U` the Abel map is smooth, since `h¹` vanishes, and a
+monomorphism, since `E` is the only effective divisor in its class. So `U ⟶ P` is an open immersion.
+Its image is dense because the Abel map is surjective in degree `g`, and `U` is the full preimage of
+its image.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.nonempty_nonspecialDivisorScheme`: the open `U` is nonempty.
 * `isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree`: the Abel map restricts to an
   open immersion on `U`.
 * `TauCeti.AlgebraicGeometry.exists_isIso_morphismRestrict_abelMorphismOfDegree_genus`: the Abel map
@@ -68,32 +67,6 @@ variable {d : ℕ} {D P : Over (Spec (.of k))}
     D)
   (rP : (relativePicardDegreeFppfSubfunctor (C ↘ Spec (.of k)) d).toFunctor.RepresentableBy P)
   (hd : C.genus k = d)
-
-include hd in
-/-- On a smooth proper geometrically connected curve of genus `g` over a field, the open scheme of
-effective divisors `E` of degree `g` with `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` is nonempty. No rational
-point is assumed. -/
-theorem nonempty_nonspecialDivisorScheme : Nonempty (nonspecialDivisorScheme rD).left := by
-  -- Over a separable closure `K`, some line bundle has `h⁰ = 1` and `h¹ = 0`.
-  let K := SeparableClosure k
-  let g : Spec (.of K) ⟶ Spec (.of k) := Spec.algebraMap k K
-  let _ : (pullback g π).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
-  have : IsProper (pullback g π ↘ Spec (.of K)) := inferInstanceAs (IsProper (pullback.fst g π))
-  have : SmoothOfRelativeDimension 1 (pullback g π ↘ Spec (.of K)) :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst g π))
-  have : GeometricallyConnected (pullback g π ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyConnected (pullback.fst g π))
-  have := QuasiCompact.compactSpace_of_compactSpace (pullback g π ↘ Spec (.of K))
-  have := quasiSeparatedSpace_of_quasiSeparated (pullback g π ↘ Spec (.of K))
-  obtain ⟨L, h₀, h₁⟩ := InvertibleSheaf.exists_nonspecial_finrank_cohomology_zero_eq_one
-    (k := K) (X := pullback g π)
-  have hL : relativePicardRankOneNonspecialLocus π (T := Over.mk g)
-      (QuotientGroup.mk (LineBundleClass.mk L)) = Set.univ :=
-    (relativePicardRankOneNonspecialLocus_mk π (T := Over.mk g) L).trans
-      (L.rankOneNonspecialLocus_eq_univ_of_field h₀ h₁)
-  obtain ⟨e, -⟩ := exists_map_nonspecialDivisorClass_eq rD hd hL
-  obtain ⟨y⟩ : Nonempty (Spec (.of K)) := inferInstance
-  exact ⟨e.left y⟩
 
 private theorem isAbelNonspecial_nonspecialDivisorSchemeι :
     IsAbelNonspecial π rD (nonspecialDivisorSchemeι rD) := by

@@ -157,8 +157,7 @@ private theorem map_basePointClass_val {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') :
     ((graphDivisor f).app T (basePoint hx₀ T.unop))
   refine (map_pow ((relativePicardPresheaf f).map φ).hom _ d).trans (congrArg (· ^ d) ?_)
   refine h.trans ?_
-  rw [← comp_basePoint hx₀ φ.unop, graphDivisor_app_comp]
-  rfl
+  rw [← comp_basePoint hx₀ φ.unop, graphDivisor_app_comp, Quiver.Hom.op_unop]
 
 /-- A section `x₀` of `f` turns a representing object `J` of the degree-zero part of the Picard
 functor into a representing object of the degree-`d` part, in such a way that the normalized
@@ -172,12 +171,8 @@ theorem exists_representableBy_abelMorphismOfDegree_eq {J : Over S}
   let e := relativePicardDegreeZeroFppfSheafIso f ≪≫ relativePicardDegreeTranslateIso f 0 d
     (zero_add _) (basePointClass f hx₀ d (op (Over.mk (𝟙 S))))
   refine ⟨hPic.ofIso e, fun {D} rD ↦ (hPic.ofIso e).homEquiv.injective <| Subtype.ext ?_⟩
-  rw [homEquiv_abelMorphismOfDegree]
-  -- The representation `hPic.ofIso e` is `hPic` followed by the translation `e`.
-  change _ = ((relativePicardDegreeTranslateIso f 0 d (zero_add _) _).hom.app (op D)
-    ((relativePicardDegreeZeroFppfSheafIso f).hom.app (op D)
-      (hPic.homEquiv (abelJacobiMorphismOfDegree f hx₀ hPic rD)))).val
-  rw [relativePicardDegreeTranslateIso_hom_app_val,
+  rw [homEquiv_abelMorphismOfDegree, Functor.RepresentableBy.ofIso_homEquiv_apply, Iso.trans_hom,
+    NatTrans.comp_app, ConcreteCategory.comp_apply, relativePicardDegreeTranslateIso_hom_app_val,
     relativePicardDegreeZeroFppfSheafIso_hom_app_val, homEquiv_abelJacobiMorphismOfDegree,
     map_basePointClass_val]
   exact eq_add_of_sub_eq
