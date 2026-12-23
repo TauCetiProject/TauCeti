@@ -45,5 +45,8 @@ theorem ContDiffAt.laplacian_prodLp {f : WithLp 2 (E × F) → G} {x : E} {y : F
     r.iteratedFDeriv_comp_right (x := y) (f := f) hf (k := 2) le_rfl]
   simp only [OrthonormalBasis.prod_apply, Sum.elim_inl, Sum.elim_inr, Function.comp_apply,
     ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  -- In each slot, the identity contributes the basis vector and the constant contributes
+  -- zero to the linear part. The inverse product equivalence wraps that pair in toLp,
+  -- giving exactly the left or right inclusion in the product basis.
   congr 1 <;> apply Finset.sum_congr rfl <;> intro i _ <;>
     congr 1 <;> funext j <;> fin_cases j <;> rfl

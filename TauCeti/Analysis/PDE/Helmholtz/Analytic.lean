@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
@@ -44,13 +43,12 @@ theorem IsHelmholtzOn.harmonicOnNhd_exp_smul (hu : IsHelmholtzOn k u U) (hU : Is
   refine ⟨hc p hp, ?_⟩
   filter_upwards [(sndL 2 ℝ ℝ V).continuous.continuousAt (hU.mem_nhds hp)] with q hq
   rw [Pi.zero_apply, (hc q hq).laplacian_prodLp]
-  have hy : q.snd ∈ U := hq
-  -- The projections of toLp recover the pair entries, and scalar action on u is pointwise.
-  change Δ (fun t : ℝ ↦ Real.exp (k * t) • u q.snd) q.fst +
-    Δ (Real.exp (k * q.fst) • u) q.snd = 0
+  have hy : q.ofLp.2 ∈ U := hq
+  simp only [f, WithLp.toLp_fst, WithLp.toLp_snd]
+  rw [← Pi.smul_def _ u]
   rw [laplacian_eq_iteratedDeriv_real, iteratedDeriv_smul_const hs.contDiffAt,
     iteratedDeriv_exp_const_mul, laplacian_smul _ (hu.contDiffAt hU hy), hu.laplacian _ hy]
-  simp [Complex.real_smul]
+  simp only [Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_pow]
   ring
 
 /-- Every classical solution of the Helmholtz equation on an open set is real analytic. -/
