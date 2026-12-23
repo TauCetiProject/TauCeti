@@ -30,8 +30,8 @@ determinant is nonzero for every basis.
 For `T = middleGram N = diag(1_κ, -N)`, the link metric `besselLinkMetric N` is
 `½·diag(T, T) + N⁻¹·L* L` with `L = zRowBlockDiagonal T` (`TauCeti.besselLinkMetric_def`). When
 `N` is self-adjoint and `2 ≠ 0` in the field, it is half the orthogonal sum of two copies of
-`middleGram (-N) = diag(1_κ, N)` (`TauCeti.besselLinkMetric_eq`). Under an embedding `φ` into `ℂ`
-with `0 < φ N`, for self-adjoint `N`, it is positive definite
+`middleGram (-N) = diag(1_κ, N)` (`TauCeti.besselLinkMetric_eq_smul_fromBlocks`). Under an
+embedding `φ` into `ℂ` with `0 < φ N`, for self-adjoint `N`, it is positive definite
 (`TauCeti.posDef_map_besselLinkMetric`). If moreover `φ (star x) = star (φ x)`, the Gram matrix
 of vectors with a left inverse has nonzero determinant
 (`TauCeti.det_conjTranspose_mul_besselLinkMetric_mul_ne_zero`).
@@ -43,8 +43,8 @@ of vectors with a left inverse has nonzero determinant
 
 ## Main results
 
-* `TauCeti.besselLinkMetric_eq`: `besselLinkMetric N` is half the orthogonal sum of two copies of
-  `middleGram (-N)`, for self-adjoint `N` when `2 ≠ 0`.
+* `TauCeti.besselLinkMetric_eq_smul_fromBlocks`: `besselLinkMetric N` is half the orthogonal sum
+  of two copies of `middleGram (-N)`, for self-adjoint `N` when `2 ≠ 0`.
 * `TauCeti.isHermitian_besselLinkMetric`, `TauCeti.map_besselLinkMetric`: it is hermitian for
   self-adjoint `N`, and it commutes with star-compatible ring maps.
 * `TauCeti.posDef_map_besselLinkMetric`: positive definiteness under an embedding `φ` into `ℂ` with
@@ -94,7 +94,7 @@ variable {K : Type*} [Field K] [StarRing K] {κ : Type*} [DecidableEq κ]
 /-- The matrix `½·diag(T, T) + N⁻¹·L* L` on two copies of `κ ⊕ Unit`, where `T = middleGram N` is
 `diag(1, -N)`, `L = zRowBlockDiagonal T` consists of the `z`-row of `T` in either copy, and `*` is
 the conjugate transpose. For self-adjoint `N`, when `2 ≠ 0` in `K`, it is half the orthogonal sum
-of two copies of `middleGram (-N) = diag(1, N)` (`besselLinkMetric_eq`). -/
+of two copies of `middleGram (-N) = diag(1, N)` (`besselLinkMetric_eq_smul_fromBlocks`). -/
 noncomputable def besselLinkMetric (N : K) :
     Matrix ((κ ⊕ Unit) ⊕ (κ ⊕ Unit)) ((κ ⊕ Unit) ⊕ (κ ⊕ Unit)) K :=
   (2⁻¹ : K) • fromBlocks (middleGram N) 0 0 (middleGram N) +
@@ -107,7 +107,7 @@ theorem besselLinkMetric_def (N : K) :
 
 /-- For self-adjoint `N`, when `2 ≠ 0` in `K`, `besselLinkMetric N` is half the orthogonal sum of
 two copies of `middleGram (-N) = diag(1, N)`. -/
-theorem besselLinkMetric_eq [NeZero (2 : K)] {N : K} (hN : star N = N) :
+theorem besselLinkMetric_eq_smul_fromBlocks [NeZero (2 : K)] {N : K} (hN : star N = N) :
     besselLinkMetric (κ := κ) N =
       (2⁻¹ : K) • fromBlocks (middleGram (-N)) 0 0 (middleGram (-N)) := by
   rcases eq_or_ne N 0 with rfl | hN0
@@ -147,7 +147,7 @@ theorem posDef_map_besselLinkMetric (φ : K →+* ℂ) {N : K} (hN : star N = N)
       (middleGram (κ := κ) (-N))).map φ =
         (2⁻¹ : ℂ) • fromBlocks (middleGram (κ := κ) (-φ N)) 0 0 (middleGram (κ := κ) (-φ N)) := by
     simp [Matrix.map_smul', fromBlocks_map, map_ofNat φ 2]
-  rw [besselLinkMetric_eq hN, h_map, posDef_smul_iff_of_pos (by norm_num),
+  rw [besselLinkMetric_eq_smul_fromBlocks hN, h_map, posDef_smul_iff_of_pos (by norm_num),
     posDef_fromBlocks_zero₁₂_zero₂₁_iff]
   exact ⟨h_mid, h_mid⟩
 
