@@ -14,6 +14,7 @@ public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Distributions.Poisson.Tail
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
@@ -170,15 +171,11 @@ theorem measureReal_sub_eq_zero (h : IsFilteredPoissonProcess ℱ α N P) {s t :
 theorem measureReal_one_le_sub (h : IsFilteredPoissonProcess ℱ α N P) {s t : ℝ≥0}
     (hst : s ≤ t) :
     P.real {ω | 1 ≤ N t ω - N s ω} = 1 - exp (-(α * (t - s) : ℝ)) := by
-  have := h.isProbabilityMeasure
-  -- The increment is almost surely a natural number, so it is at least `1` unless it is `0`.
-  have hae : {ω | 1 ≤ N t ω - N s ω} =ᵐ[P] {ω | N t ω - N s ω = 0}ᶜ := by
-    refine Filter.eventuallyEqSet_iff.2 ?_
-    filter_upwards [(h.hasLaw_sub hst).ae_exists_nat_eq_of_map_natCast] with ω ⟨n, hn⟩
-    rw [Pi.sub_apply] at hn
-    simp [hn, Nat.one_le_iff_ne_zero]
-  rw [measureReal_congr hae, probReal_compl_eq_one_sub, h.measureReal_sub_eq_zero hst]
-  exact (h.measurable t).sub (h.measurable s) (measurableSet_singleton 0)
+  -- The floor of the increment is a Poisson variable, positive when the increment is at least `1`.
+  have hlaw := (h.hasLaw_sub hst).natFloor_of_map_natCast.measureReal_eq
+    (p := fun k ↦ 0 < k) .of_discrete
+  rw [poissonMeasure_real_tail_zero] at hlaw
+  simpa [Nat.floor_pos, NNReal.coe_sub hst] using hlaw
 
 /-- The measure of the event `{N t ≠ N s}` for `s ≤ t` is bounded by `α * (t - s)`. -/
 theorem measure_eval_ne_le (h : IsFilteredPoissonProcess ℱ α N P) {s t : ℝ≥0} (hst : s ≤ t) :
