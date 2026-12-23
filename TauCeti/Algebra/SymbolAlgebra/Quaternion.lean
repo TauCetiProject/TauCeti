@@ -25,8 +25,8 @@ quaternion algebras.
 
 ## Main results
 
-* `TauCeti.SymbolAlgebra.brauerClass_neg_one`: the Brauer class of `(a, b)_(-1)` is the quaternion
-  symbol `[(a, b)]`.
+* `TauCeti.SymbolAlgebra.brauerClass_eq_quaternionClass`: the Brauer class of `(a, b)_(-1)` is the
+  quaternion symbol `[(a, b)]`.
 
 ## References
 
@@ -78,14 +78,15 @@ theorem algEquivQuaternion_y : algEquivQuaternion a b y = ⟨0, 0, 1, 0⟩ :=
 @[simp]
 theorem algEquivQuaternion_symm_apply (q : ℍ[R,a,b]) :
     (algEquivQuaternion a b).symm q =
-      algebraMap R _ q.re + q.imI • x + q.imJ • y + q.imK • (x * y) :=
-  (rfl)
+      algebraMap R _ q.re + q.imI • x + q.imJ • y + q.imK • (x * y) := by
+  rw [AlgEquiv.symm_apply_eq]
+  ext <;> simp
 
 end CommRing
 
 /-- **The Brauer class of `(a, b)_(-1)` is the quaternion symbol `[(a, b)]`**, over a field in which
 `2` is invertible. -/
-theorem brauerClass_neg_one {K : Type*} [Field K] [Invertible (2 : K)]
+theorem brauerClass_eq_quaternionClass {K : Type*} [Field K] [Invertible (2 : K)]
     (hζ : IsPrimitiveRoot (-1 : K) 2) (a b : Kˣ) :
     brauerClass hζ a.ne_zero b.ne_zero = BrauerGroup.quaternionClass a b := by
   have := isCentral hζ a.ne_zero b.ne_zero

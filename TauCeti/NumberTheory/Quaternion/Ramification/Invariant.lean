@@ -34,8 +34,6 @@ The statements at the real places hold for every field `F` in which `2` is inver
   finite or real place exactly when the invariant of `[B]` there is `1/2`.
 * `TauCeti.ClassFieldTheory.finiteInvAt_quaternionClass`,
   `TauCeti.ClassFieldTheory.infiniteInvAt_quaternionClass`: the values of the invariants.
-* `TauCeti.ClassFieldTheory.brBaseChange_quaternionClass_eq_zero_iff`: `[B]` vanishes over an
-  extension exactly when the Hilbert symbol of `a` and `b` there is `1`.
 
 ## References
 
@@ -51,18 +49,6 @@ open IsDedekindDomain NumberField NumberField.InfinitePlace
 namespace TauCeti
 
 namespace ClassFieldTheory
-
-/-- The class of `ℍ[K,a,b]` vanishes in `Br L`, for an arbitrary field extension `L/K`, exactly when
-the Hilbert symbol of `a` and `b` over `L` is `1`. -/
-theorem brBaseChange_quaternionClass_eq_zero_iff {K : Type*} [Field K] [Invertible (2 : K)]
-    (L : Type*) [Field L] [Algebra K L] [Invertible (2 : L)] (a b : Kˣ) :
-    brBaseChange K L (brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.quaternionClass a b))) =
-        0 ↔
-      hilbertSymbol (Units.map (algebraMap K L).toMonoidHom a)
-        (Units.map (algebraMap K L).toMonoidHom b) = 1 := by
-  rw [brBaseChange_brauerGroupEquivBr_quaternionClass,
-    map_eq_zero_iff _ (brauerGroupEquivBr L).injective, ofMul_eq_zero,
-    BrauerGroup.quaternionClass_eq_one_iff, hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix]
 
 open TauCeti.QuaternionAlgebra
 
@@ -113,12 +99,6 @@ open ClassFieldTheory
 
 variable {F : Type} [Field F] [Invertible (2 : F)] {a b : Fˣ}
 
-/-- The class of `1/2` in `ℚ/ℤ` is not zero. -/
-private theorem half_ne_zero : ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) ≠ 0 := by
-  rw [← Nat.cast_ofNat (R := ℚ) (n := 2), ← ZMod.toRatAddCircle_one, Ne,
-    map_eq_zero_iff _ (ZMod.toRatAddCircle_injective 2)]
-  decide
-
 /-- **Ramification at a finite place is local invariant `1/2`.** The quaternion algebra `ℍ[F,a,b]`
 over a number field `F` is ramified at a finite place `v` exactly when its Brauer class has
 invariant `1/2` at `v`. -/
@@ -131,7 +111,7 @@ theorem isRamifiedAt_iff_finiteInvAt_eq_half [NumberField F] {v : HeightOneSpect
   rw [finiteInvAt_quaternionClass]
   split_ifs with h
   · simp only [h]
-  · simp only [h, half_ne_zero.symm]
+  · simp only [h, AddCircle.coe_one_div_two_ne_zero.symm]
 
 /-- **Ramification at a real place is local invariant `1/2`.** The quaternion algebra `ℍ[F,a,b]` is
 ramified at a real place `w` of `F` exactly when its Brauer class has invariant `1/2` at `w`. -/
@@ -144,7 +124,7 @@ theorem isRamifiedAtReal_iff_infiniteInvAt_eq_half {w : {w : InfinitePlace F // 
   rw [infiniteInvAt_quaternionClass]
   split_ifs with h
   · simp only [h]
-  · simp only [h, half_ne_zero.symm]
+  · simp only [h, AddCircle.coe_one_div_two_ne_zero.symm]
 
 end QuaternionAlgebra
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Quaternion.BrauerClass
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.BaseChange
+public import TauCeti.NumberTheory.HilbertSymbol.Basic
 import TauCeti.Algebra.SymbolAlgebra.Quaternion
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.SymbolAlgebra
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -32,6 +33,8 @@ case needed for the completions of a number field, which
   Kummer cup product of its parameters.
 * `TauCeti.ClassFieldTheory.brBaseChange_brauerGroupEquivBr_quaternionClass`: base change of
   quaternion symbols along an arbitrary field extension.
+* `TauCeti.ClassFieldTheory.brBaseChange_quaternionClass_eq_zero_iff`: the class of `ℍ[K,a,b]`
+  vanishes over `L` exactly when the Hilbert symbol of `a` and `b` over `L` is `1`.
 
 ## References
 
@@ -52,7 +55,7 @@ root of unity `-1`. -/
 theorem brauerGroupEquivBr_quaternionClass (hζ : IsPrimitiveRoot (-1 : K) 2) (a b : Kˣ) :
     brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.quaternionClass a b)) =
       kummerBrauerClass (-1) hζ a b := by
-  rw [← SymbolAlgebra.brauerClass_neg_one hζ, brauerGroupEquivBr_brauerClass]
+  rw [← SymbolAlgebra.brauerClass_eq_quaternionClass hζ, brauerGroupEquivBr_brauerClass]
 
 /-- **Base change of a quaternion symbol along an arbitrary field extension** `L/K`: the class of
 `ℍ[K,a,b]` in `Br K` goes to the class of the quaternion algebra over `L` with the same
@@ -67,5 +70,17 @@ theorem brBaseChange_brauerGroupEquivBr_quaternionClass (L : Type v) [Field L] [
     brBaseChange_kummerBrauerClass,
     brauerGroupEquivBr_quaternionClass (IsPrimitiveRoot.neg_one_iff.2 (Invertible.ne_zero 2))]
   simp only [map_neg, map_one, RingHom.toMonoidHom_eq_coe]
+
+/-- The class of `ℍ[K,a,b]` vanishes in `Br L`, for an arbitrary field extension `L/K`, exactly when
+the Hilbert symbol of `a` and `b` over `L` is `1`. -/
+theorem brBaseChange_quaternionClass_eq_zero_iff (L : Type v) [Field L] [Algebra K L]
+    [Invertible (2 : L)] (a b : Kˣ) :
+    brBaseChange K L (brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.quaternionClass a b))) =
+        0 ↔
+      hilbertSymbol (Units.map (algebraMap K L).toMonoidHom a)
+        (Units.map (algebraMap K L).toMonoidHom b) = 1 := by
+  rw [brBaseChange_brauerGroupEquivBr_quaternionClass,
+    map_eq_zero_iff _ (brauerGroupEquivBr L).injective, ofMul_eq_zero,
+    BrauerGroup.quaternionClass_eq_one_iff, hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix]
 
 end TauCeti.ClassFieldTheory
