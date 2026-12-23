@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Triangular
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 import TauCeti.Algebra.Ring.TruncatedBinomial
+import TauCeti.LinearAlgebra.Span.Triangular
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenpolynomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Alternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.PowerSeries.Exp.Trunc
@@ -35,19 +37,22 @@ obtaining the Jack polynomials as limits of the Macdonald polynomials `P_λ(q, t
 The proof compares the two operators through their alternant forms, where the coefficient of
 `a_{δ + d}` is `∑ⱼ tʲ q^{dⱼ}` for `D_N^1` and `α ∑ⱼ (dⱼ choose 2) + ∑ⱼ j dⱼ` for `D(α)`.
 
-For a field `F` of characteristic zero, the coefficients of the Macdonald polynomials are regular at
-`h = 0`. Let `K` be a domain containing `F⟦h⟧`, such as the Laurent series `F⸨h⸩`. If
-`P = m_λ + ∑_{μ ◁ λ} c_μ m_μ` over `K`, with `λ` of at most `N` parts, is an eigenvector of
-`D_N^1(exp (α h), exp h)`, then every `c_μ` lies in `F⟦h⟧`. At `h = 0`, `P` becomes a monic
-dominance-triangular eigenvector of `D(α)`. This needs `α ≠ 0` and that the diagonal coefficient of
-`D(α)` at `m_λ` differs from those at the `m_μ`, `μ ◁ λ`. By
-`Nat.Partition.StrictlyDominates.exists_jackContentSum_eq_add`, that holds when `a α + b ≠ 0` for
-all positive integers `a` and `b`, for instance for `α` transcendental over `ℚ` or `α > 0`. Under
-the same hypothesis such eigenvectors of `D(α)` are unique, so the limit is the Jack polynomial
-`P_λ^(α)` in `N` variables; that uniqueness is not proved in this file. The proof solves the
-coefficient equations of `P` by induction along the dominance order: the coefficients of `D_N^1` on
-the `m_μ` are a common scalar on the diagonal plus `α h²` times those of `D(α)`, so after cancelling
-`h²` the diagonal gaps are units of `F⟦h⟧`.
+For a field `F` of characteristic zero, the monic dominance-triangular eigenvectors of
+`D_N^1(exp (α h), exp h)` are regular at `h = 0`. Let `K` be a domain containing `F⟦h⟧`, such as the
+Laurent series `F⸨h⸩`. If `P = m_λ + ∑_{μ ◁ λ} c_μ m_μ` over `K`, with `λ` of at most `N` parts, is
+an eigenvector of `D_N^1(exp (α h), exp h)`, then every `c_μ` with `μ` of at most `N` parts lies in
+`F⟦h⟧`, and at `h = 0` the polynomial `P` becomes a monic dominance-triangular eigenvector of
+`D(α)`. A Macdonald polynomial `P_λ(q, t)` at these parameters, that is, a polynomial of this shape
+which is an eigenvector of all the `D_N^r`, is a case of this. The result needs `α ≠ 0` and that the
+diagonal coefficient of `D(α)` at `m_λ` differs from those at the `m_μ` for `μ ◁ λ` with at most `N`
+parts. By `Nat.Partition.StrictlyDominates.exists_jackContentSum_eq_add`, that holds when
+`a α + b ≠ 0` for all positive integers `a` and `b`, for instance for `α` transcendental over `ℚ` or
+`α > 0`. Identifying the limit with the Jack polynomial `P_λ^(α)` in `N` variables needs in addition
+the uniqueness of such eigenvectors of `D(α)`, which is not proved in this file.
+
+The proof solves the coefficient equations of `P` by induction along the dominance order. Modulo
+`h³`, the coefficients of `D_N^1` on the `m_μ` are a common scalar on the diagonal plus `α h²` times
+those of `D(α)`, so after cancelling `h²` the diagonal gaps are units of `F⟦h⟧`.
 
 ## Main results
 
@@ -62,9 +67,10 @@ the `m_μ` are a common scalar on the diagonal plus `α h²` times those of `D(�
   `q = exp (α h)` and `t = exp h`.
 * `TauCeti.Macdonald.exists_laplaceBeltrami_map_constantCoeff_eq_smul`: the limit at `h = 0` of an
   eigenvector of `D_N^1(exp (α h), exp h)` is an eigenvector of `D(α)`.
-* `TauCeti.Macdonald.exists_map_eq_and_laplaceBeltrami_constantCoeff_eq_smul`: the coefficients
-  of a monic dominance-triangular eigenvector of `D_N^1(exp (α h), exp h)` lie in `F⟦h⟧`, and its
-  limit at `h = 0` is a monic dominance-triangular eigenvector of `D(α)`.
+* `TauCeti.Macdonald.exists_map_eq_and_laplaceBeltrami_constantCoeff_eq_smul`: the coefficients,
+  at the `m_μ` with `μ` of at most `N` parts, of a monic dominance-triangular eigenvector of
+  `D_N^1(exp (α h), exp h)` lie in `F⟦h⟧`, and its limit at `h = 0` is a monic dominance-triangular
+  eigenvector of `D(α)`.
 
 ## References
 
@@ -287,70 +293,36 @@ private theorem exists_eq_ite_add_X_sq_mul (α : F) {ν ρ : n.Partition} (hρ :
   refine ⟨PowerSeries.C α * PowerSeries.C (γ ρ) + PowerSeries.X * r, ?_, by simp⟩
   split_ifs at hr ⊢ <;> linear_combination hr
 
-/-- The coefficient equations of an eigenvector of `D_N^1`: if `D_N^1 m_ν = ∑_ρ a_{νρ} m_ρ` for
-every `ν` and `P = ∑_μ c_μ m_μ` satisfies `D_N^1 P = e P`, then `e c_ρ = ∑_μ c_μ a_{μρ}` for every
-partition `ρ` with at most `N` parts, where the sum may be restricted to the `μ` with at most `N`
-parts. -/
-private theorem mul_eq_sum_mul_of_algebraMap_eq_difference {S : Type*} [CommRing S] [IsDomain S]
-    {q t : S} {a : n.Partition → n.Partition → S}
-    (ha : ∀ ν, algebraMap (MvPolynomial (Fin N) S) (FractionRing (MvPolynomial (Fin N) S))
-      (∑ ρ, a ν ρ • msymm (Fin N) S ρ) = difference q t 1 (msymm (Fin N) S ν))
-    {c : n.Partition → S} {e : S}
-    (he : algebraMap (MvPolynomial (Fin N) S) (FractionRing (MvPolynomial (Fin N) S))
-        (e • ∑ μ, c μ • msymm (Fin N) S μ) =
-      difference q t 1 (∑ μ, c μ • msymm (Fin N) S μ))
-    {ρ : n.Partition} (hρ : ρ.parts.card ≤ N) :
-    e * c ρ = ∑ μ, (if μ.parts.card ≤ N then c μ else 0) * a μ ρ := by
-  set c₀ : n.Partition → S := fun μ ↦ if μ.parts.card ≤ N then c μ else 0
-  have hsum : ∑ μ, c μ • msymm (Fin N) S μ = ∑ μ, c₀ μ • msymm (Fin N) S μ := by
-    refine Finset.sum_congr rfl fun μ _ ↦ ?_
-    by_cases hμ : μ.parts.card ≤ N
-    · simp [c₀, hμ]
-    · have hμ' : Fintype.card (Fin N) < μ.parts.card := by simpa using not_le.1 hμ
-      simp [c₀, hμ, msymm_eq_zero_of_card_lt _ μ hμ']
-  have key : ∑ μ, (e * c₀ μ) • msymm (Fin N) S μ =
-      ∑ ρ, (∑ μ, c₀ μ * a μ ρ) • msymm (Fin N) S ρ := by
-    have hP : ∑ μ, (e * c₀ μ) • msymm (Fin N) S μ = e • ∑ μ, c₀ μ • msymm (Fin N) S μ := by
-      simp only [Finset.smul_sum, smul_smul]
-    have hQ : ∑ ρ, (∑ μ, c₀ μ * a μ ρ) • msymm (Fin N) S ρ =
-        ∑ μ, c₀ μ • ∑ ρ, a μ ρ • msymm (Fin N) S ρ := by
-      simp only [Finset.smul_sum, smul_smul, Finset.sum_smul]
-      exact Finset.sum_comm
-    refine IsFractionRing.injective (MvPolynomial (Fin N) S)
-      (FractionRing (MvPolynomial (Fin N) S)) ?_
-    rw [hP, hQ, ← hsum, he, hsum, difference_sum, map_sum]
-    refine Finset.sum_congr rfl fun μ _ ↦ ?_
-    rw [smul_eq_C_mul, smul_eq_C_mul, difference_C_mul, map_mul, ha,
-      IsScalarTower.algebraMap_apply S (MvPolynomial (Fin N) S), algebraMap_eq]
-  have := congrArg (fun p ↦ p.coeff (rowLenWeight N (ofPartition ρ))) key
-  simpa only [coeff_sum_smul_msymm _ _ (degree_rowLenWeight_ofPartition ρ hρ),
-    weightPartition_rowLenWeight ρ hρ, c₀, hρ, ↓reduceIte] using this
-
 omit [CharZero F] in
-/-- Cancelling `h²` in the coefficient equations `e c_ν = ∑_μ c_μ a_{μν}` of a monic
-dominance-triangular eigenvector, for a triangular operator whose coefficients `a_{μν}` are `s` on
-the diagonal and `h² b_{μν}` off it, up to `h² b_{νν}` on the diagonal: then
+/-- The coefficient equations of a monic dominance-triangular eigenvector `∑_μ c_μ m_μ` of
+`D_N^1(q, t)`, with `h²` cancelled: suppose `q` and `t` lie in `F⟦h⟧`, and that the coefficients
+`a_{μν}` of `D_N^1 m_μ` are `s` on the diagonal and `0` off it, up to `h² b_{μν}`. Then
 `b_{λλ} c_ρ = ∑_μ c_μ b_{μρ}`. -/
 private theorem mul_eq_sum_mul_of_eq_ite_add_X_sq_mul {K : Type*} [CommRing K] [IsDomain K]
-    {ι : PowerSeries F →+* K} (hι : Function.Injective ι) {lam ρ : n.Partition}
-    (hlam : lam.parts.card ≤ N) (hρ : ρ.parts.card ≤ N)
-    {a b : n.Partition → n.Partition → PowerSeries F} {s : PowerSeries F}
-    (ha : ∀ μ ν, a μ ν ≠ 0 → μ.Dominates ν)
+    {ι : PowerSeries F →+* K} (hι : Function.Injective ι) {q t s : PowerSeries F}
+    {lam ρ : n.Partition} (hlam : lam.parts.card ≤ N) (hρ : ρ.parts.card ≤ N)
+    {a b : n.Partition → n.Partition → PowerSeries F}
+    (hdiag : a lam lam = ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
+      q ^ (ofPartition lam).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm 1)
+    (haD : ∀ ν, algebraMap (MvPolynomial (Fin N) (PowerSeries F)) (FractionRing _)
+      (∑ μ, a ν μ • msymm (Fin N) (PowerSeries F) μ) =
+        difference q t 1 (msymm (Fin N) (PowerSeries F) ν))
     (hab : ∀ μ ν, ν.parts.card ≤ N → a μ ν = (if ν = μ then s else 0) + PowerSeries.X ^ 2 * b μ ν)
     {c : n.Partition → K} (hc : ∀ μ, c μ ≠ 0 → lam.Dominates μ) (hcl : c lam = 1) {e : K}
-    (hK : ∀ ν, ν.parts.card ≤ N → e * c ν = ∑ μ, c μ * ι (a μ ν)) :
+    (he : algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K))
+        (e • ∑ μ, c μ • msymm (Fin N) K μ) =
+      difference (ι q) (ι t) 1 (∑ μ, c μ • msymm (Fin N) K μ)) :
     ι (b lam lam) * c ρ = ∑ μ, c μ * ι (b μ ρ) := by
+  have h := mul_eq_sum_mul_of_algebraMap_eq_difference (a := fun μ ρ ↦ ι (a μ ρ)) (fun ν ↦ by
+    simpa only [map_sum, smul_eq_C_mul, map_mul, map_C, map_msymm] using
+      algebraMap_map_eq_difference_map ι (haD ν)) he hρ
   -- The eigenvalue is the diagonal coefficient at `λ`.
-  have he : e = ι (a lam lam) := by
-    have h := hK lam hlam
-    rw [hcl, mul_one, Finset.sum_eq_single lam (fun μ _ hμ ↦ ?_) (by simp), hcl, one_mul] at h
-    · exact h
-    by_cases h0 : c μ = 0
-    · simp [h0]
-    have : a μ lam = 0 := by_contra fun h ↦ hμ ((ha μ lam h).antisymm (hc μ h0))
-    simp [this]
-  have h := hK ρ hρ
-  simp only [he, hab _ _ hlam, hab _ ρ hρ, map_add, map_mul, map_pow, apply_ite ι, map_zero,
+  have hel : e = ι (a lam lam) := by
+    refine (eq_esymm_of_difference_sum_smul_msymm_eq_mul hlam hcl hc (e := e) (by
+      rw [← he, smul_eq_C_mul, map_mul, ← algebraMap_eq,
+        ← IsScalarTower.algebraMap_apply])).trans ?_
+    simp [hdiag, Multiset.esymm_one, -Fin.univ_val_map]
+  simp only [hel, hab _ _ hlam, hab _ ρ hρ, map_add, map_mul, map_pow, apply_ite ι, map_zero,
     mul_add, Finset.sum_add_distrib, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
     ite_true] at h
   have hs : ∑ μ, c μ * (ι PowerSeries.X ^ 2 * ι (b μ ρ)) =
@@ -364,32 +336,23 @@ private theorem mul_eq_sum_mul_of_eq_ite_add_X_sq_mul {K : Type*} [CommRing K] [
     (pow_ne_zero 2 ((map_ne_zero_iff ι hι).2 PowerSeries.X_ne_zero)))
 
 /-- The solutions of a dominance-triangular system `b_{λλ} c_ρ = ∑_μ c_μ b_{μρ}` with `c_λ = 1`
-whose diagonal gaps `b_{λλ} - b_{ρρ}` are units lie in the image of `ι`, by induction along the
-strict dominance order. -/
-private theorem mem_range_of_mul_eq_sum_mul {A K : Type*} [CommRing A] [CommRing K]
+whose diagonal gaps `b_{λλ} - b_{ρρ}` are units lift along `ι`: this is
+`Submodule.mem_of_smul_eq_sum_smul` for the image of `ι`. -/
+private theorem exists_map_eq_of_mul_eq_sum_mul {A K : Type*} [CommRing A] [CommRing K]
     (ι : A →+* K) {lam : n.Partition} {b : n.Partition → n.Partition → A} {c : n.Partition → K}
-    (hcl : c lam = 1)
-    (hrec : ∀ ρ, c ρ ≠ 0 → ρ ≠ lam →
-      IsUnit (b lam lam - b ρ ρ) ∧ ι (b lam lam) * c ρ = ∑ μ, c μ * ι (b μ ρ))
-    (hb : ∀ μ ρ, c ρ ≠ 0 → μ ≠ ρ → b μ ρ ≠ 0 → μ.StrictlyDominates ρ) (ρ : n.Partition) :
-    c ρ ∈ ι.range := by
-  refine (Finite.wellFounded_of_trans_of_irrefl (fun μ ν : n.Partition ↦ μ.StrictlyDominates ν)
-    ).induction (C := fun ρ ↦ c ρ ∈ ι.range) ρ fun ρ ih ↦ ?_
-  by_cases h0 : c ρ = 0
-  · exact h0 ▸ zero_mem _
-  by_cases hρl : ρ = lam
-  · exact hρl ▸ hcl ▸ one_mem _
-  obtain ⟨hu, h⟩ := hrec ρ h0 hρl
-  have hmem : ι (b lam lam - b ρ ρ) * c ρ ∈ ι.range := by
-    rw [map_sub, sub_mul, h, ← Finset.add_sum_erase _ _ (Finset.mem_univ ρ), mul_comm (c ρ),
-      add_sub_cancel_left]
-    refine Subring.sum_mem _ fun μ hμ ↦ ?_
-    by_cases hbμ : b μ ρ = 0
-    · simp [hbμ]
-    exact mul_mem (ih μ (hb μ ρ h0 (Finset.ne_of_mem_erase hμ) hbμ)) (RingHom.mem_range_self _ _)
-  obtain ⟨x, hx⟩ := hmem
-  refine ⟨↑hu.unit⁻¹ * x, ?_⟩
-  rw [map_mul, hx, ← mul_assoc, ← map_mul, hu.val_inv_mul, map_one, one_mul]
+    (hcl : c lam = 1) (hrec : ∀ ρ, c ρ ≠ 0 → ι (b lam lam) * c ρ = ∑ μ, c μ * ι (b μ ρ))
+    (hu : ∀ ρ, c ρ ≠ 0 → ρ ≠ lam → IsUnit (b lam lam - b ρ ρ))
+    (hb : ∀ μ ρ, c ρ ≠ 0 → μ ≠ ρ → b μ ρ ≠ 0 → μ.StrictlyDominates ρ) :
+    ∃ c' : n.Partition → A, ∀ μ, ι (c' μ) = c μ := by
+  let := ι.toAlgebra
+  have hS (ρ : n.Partition) (h : c ρ ∉ LinearMap.range (Algebra.linearMap A K)) :
+      c ρ ≠ 0 ∧ ρ ≠ lam :=
+    ⟨fun h0 ↦ h (h0 ▸ zero_mem _), fun hl ↦ h ⟨1, by simp [hl, hcl]⟩⟩
+  exact Classical.axiomOfChoice <| Submodule.mem_of_smul_eq_sum_smul
+    (r := Nat.Partition.StrictlyDominates) (a := fun ρ μ ↦ b μ ρ)
+    (fun ρ h ↦ by
+      simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm] using hrec ρ (hS ρ h).1)
+    (fun ρ h ↦ hu ρ (hS ρ h).1 (hS ρ h).2) fun ρ μ h ↦ hb μ ρ (hS ρ h).1
 
 omit [CharZero F] in
 /-- At `h = 0`, the cancelled coefficient equations `b_{λλ} c_ρ = ∑_μ c_μ b_{μρ}`, where
@@ -421,22 +384,22 @@ private theorem laplaceBeltrami_sum_constantCoeff_smul_msymm {α : F} (hα : α 
   · have hρ' : Fintype.card (Fin N) < ρ.parts.card := by simpa using not_le.1 hρ
     simp [msymm_eq_zero_of_card_lt _ ρ hρ']
 
-/-- **The Macdonald polynomials are regular at `h = 0`, where they become Jack polynomials**: let
-`F` be a field of characteristic zero, `α ≠ 0` in `F`, and `K` a domain containing the power series
-ring `F⟦h⟧` through an injective `ι` (for instance the Laurent series `F⸨h⸩`). Let `λ` be a
-partition of `n` with at most `N` parts, such that the diagonal coefficient
-`α n(λ') - n(λ) + (N - 1) n` of `D(α)` at `m_λ` differs from that at every `m_μ` with `μ` strictly
-dominated by `λ` and with at most `N` parts. If `P = m_λ + ∑_{μ ◁ λ} c_μ m_μ` in `N` variables over
-`K` is an eigenvector of `D_N^1` at `q = exp (α h)`, `t = exp h`, then
+/-- **Monic dominance-triangular eigenvectors of `D_N^1(exp (α h), exp h)` are regular at `h = 0`,
+and their limits are eigenvectors of `D(α)`**: let `F` be a field of characteristic zero, `α ≠ 0`
+in `F`, and `K` a domain containing the power series ring `F⟦h⟧` through an injective `ι` (for
+instance the Laurent series `F⸨h⸩`). Let `λ` be a partition of `n` with at most `N` parts, such that
+the diagonal coefficient `α n(λ') - n(λ) + (N - 1) n` of `D(α)` at `m_λ` differs from that at every
+`m_μ` with `μ` strictly dominated by `λ` and with at most `N` parts. If
+`P = m_λ + ∑_{μ ◁ λ} c_μ m_μ` in `N` variables over `K` is an eigenvector of `D_N^1` at
+`q = exp (α h)`, `t = exp h`, then
 
 * each coefficient `c_μ`, for `μ` with at most `N` parts, is a power series `c'_μ` in `h`, with
   `c'_μ = 0` unless `λ` dominates `μ` and `c'_λ = 1`;
 * the polynomial `m_λ + ∑_{μ ◁ λ} c'_μ(0) m_μ` over `F` obtained at `h = 0` is an eigenvector of
   `D(α)`, with eigenvalue `α n(λ') - n(λ) + (N - 1) n`.
 
-So every coefficient of the Macdonald polynomial `P_λ(x; exp (α h), exp h)` has a limit at `h = 0`,
-and the limit is a monic dominance-triangular eigenvector of `D(α)`, which characterizes the Jack
-polynomial `P_λ^(α)` in `N` variables under the same separation hypothesis. -/
+Identifying the limit with the Jack polynomial `P_λ^(α)` in `N` variables needs in addition the
+uniqueness of the monic dominance-triangular eigenvectors of `D(α)`, which is not proved here. -/
 theorem exists_map_eq_and_laplaceBeltrami_constantCoeff_eq_smul {K : Type*} [CommRing K]
     [IsDomain K] (ι : PowerSeries F →+* K) (hι : Function.Injective ι) {α : F} (hα : α ≠ 0)
     {lam : n.Partition} (hlam : lam.parts.card ≤ N)
@@ -454,8 +417,9 @@ theorem exists_map_eq_and_laplaceBeltrami_constantCoeff_eq_smul {K : Type*} [Com
           ∑ μ, PowerSeries.constantCoeff (c' μ) • msymm (Fin N) F μ := by
   classical
   -- The expansions of `D_N^1 m_ν` over `F⟦h⟧` and of `D(α) m_ν` over `F`, and their comparison.
-  choose a ha _ haD using fun ν : n.Partition ↦ exists_algebraMap_sum_smul_msymm_eq_difference_msymm
-    (N := N) (PowerSeries.rescale α (PowerSeries.exp F)) (PowerSeries.exp F) 1 ν
+  choose a ha hadiag haD using fun ν : n.Partition ↦
+    exists_algebraMap_sum_smul_msymm_eq_difference_msymm (N := N)
+      (PowerSeries.rescale α (PowerSeries.exp F)) (PowerSeries.exp F) 1 ν
   choose γ _ hγdiag hγD using fun ν : n.Partition ↦
     Jack.exists_sum_smul_msymm_eq_laplaceBeltrami_msymm (N := N) α ν
   choose! b hab hb0 using fun (ν ρ : n.Partition) (hρ : ρ.parts.card ≤ N) ↦
@@ -467,17 +431,17 @@ theorem exists_map_eq_and_laplaceBeltrami_constantCoeff_eq_smul {K : Type*} [Com
     by_cases hμ : μ.parts.card ≤ N
     · exact ⟨hμ, hc μ (by simpa [c₀, hμ] using h)⟩
     · simp [c₀, hμ] at h
+  have hP : ∑ μ, c μ • msymm (Fin N) K μ = ∑ μ, c₀ μ • msymm (Fin N) K μ := by
+    refine Finset.sum_congr rfl fun μ _ ↦ ?_
+    by_cases hμ : μ.parts.card ≤ N
+    · simp [c₀, hμ]
+    · simp [msymm_eq_zero_of_card_lt (σ := Fin N) K μ (by simpa using hμ)]
+  rw [hP] at he
   -- The coefficient equations of `P` over `K`, with `h²` cancelled.
   have hrec (ρ : n.Partition) (hρ : ρ.parts.card ≤ N) :
-      ι (b lam lam) * c₀ ρ = ∑ μ, c₀ μ * ι (b μ ρ) := by
-    refine mul_eq_sum_mul_of_eq_ite_add_X_sq_mul (e := e) hι hlam hρ ha hab
-      (fun μ h ↦ (hc₀ μ h).2) hcl fun ν hν ↦ ?_
-    have hK := mul_eq_sum_mul_of_algebraMap_eq_difference (a := fun μ ρ ↦ ι (a μ ρ))
-      (fun ν ↦ ?_) he hν
-    · simpa [c₀, hν] using hK
-    have := algebraMap_map_eq_difference_map ι (haD ν)
-    simp only [map_sum, smul_eq_C_mul, map_mul, map_C, map_msymm] at this ⊢
-    exact this
+      ι (b lam lam) * c₀ ρ = ∑ μ, c₀ μ * ι (b μ ρ) :=
+    mul_eq_sum_mul_of_eq_ite_add_X_sq_mul hι hlam hρ (hadiag lam) haD hab
+      (fun μ h ↦ (hc₀ μ h).2) hcl he
   -- The diagonal gaps are units, being `α` times a difference of diagonal coefficients of `D(α)`
   -- at `h = 0`, so the coefficients lie in `F⟦h⟧`.
   have hu (ρ : n.Partition) (h0 : c₀ ρ ≠ 0) (hρl : ρ ≠ lam) : IsUnit (b lam lam - b ρ ρ) := by
@@ -486,12 +450,10 @@ theorem exists_map_eq_and_laplaceBeltrami_constantCoeff_eq_smul {K : Type*} [Com
       isUnit_iff_ne_zero, ← mul_sub, add_sub_add_right_eq_sub]
     exact mul_ne_zero hα (sub_ne_zero.2
       (hsep ρ (Nat.Partition.strictlyDominates_iff.2 ⟨hlρ, Ne.symm hρl⟩) hρ).symm)
-  have hreg := mem_range_of_mul_eq_sum_mul ι hcl
-    (fun ρ h0 hρl ↦ ⟨hu ρ h0 hρl, hrec ρ (hc₀ ρ h0).1⟩)
+  obtain ⟨c', hc'⟩ := exists_map_eq_of_mul_eq_sum_mul ι hcl (fun ρ h0 ↦ hrec ρ (hc₀ ρ h0).1) hu
     fun μ ρ h0 hμρ hb ↦ Nat.Partition.strictlyDominates_iff.2 ⟨ha μ ρ (by
       simp only [hab μ ρ (hc₀ ρ h0).1, Ne.symm hμρ, ↓reduceIte, zero_add]
       exact mul_ne_zero (pow_ne_zero 2 PowerSeries.X_ne_zero) hb), hμρ⟩
-  choose c' hc' using hreg
   refine ⟨c', fun μ hμ ↦ (hc₀ μ (hc' μ ▸ (map_ne_zero_iff ι hι).2 hμ)).2,
     hι (by rw [hc', hcl, map_one]), fun μ hμ ↦ by simp [hc', c₀, hμ], ?_⟩
   rw [← hγdiag lam]
