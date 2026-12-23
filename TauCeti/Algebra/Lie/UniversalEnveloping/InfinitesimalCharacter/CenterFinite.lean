@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Finiteness.Cofinite
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
+import Mathlib.Algebra.Module.LinearMap.FiniteRange
 
 /-!
 # Vectors finite under the enveloping centre
@@ -22,7 +22,10 @@ may depend on the function. The result on intertwining the centre allows the
 action on the centre itself to be nontrivial, as can happen for translations
 by elements outside the identity component.
 
-See ArithmeticLocallySymmetricSpaces §ALS.F.6 and AutomorphicFormsOnReductiveGroups §3.2.
+## References
+
+* A. Borel and H. Jacquet, *Automorphic forms and automorphic representations* (1979),
+  §§1.3(c) and 4.2(c), for the ideal of finite codimension annihilating a form.
 -/
 
 public section
@@ -37,28 +40,60 @@ local notation "Z" => Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L
 
 variable (R L) in
 /-- Some ideal of the enveloping centre with quotient finite over `R` kills `m`. -/
-@[expose]
 def IsCenterFinite (m : M) : Prop :=
   ∃ I : Ideal Z, Module.Finite R (Z ⧸ I) ∧ ∀ z ∈ I, centralAction R L M z m = 0
 
 variable {m n : M}
 
-/-- The range of the evaluation map at `m` is the full central orbit of `m`. -/
+/-- A vector is finite under the centre when an ideal with quotient finite over `R` kills it. -/
+theorem isCenterFinite_iff :
+    IsCenterFinite R L m ↔
+      ∃ I : Ideal Z, Module.Finite R (Z ⧸ I) ∧ ∀ z ∈ I, centralAction R L M z m = 0 :=
+  Iff.rfl
+
+private theorem cofg_restrictScalars_iff (I : Ideal Z) :
+    (I.restrictScalars R).CoFG ↔ Module.Finite R (Z ⧸ I) :=
+  Module.Finite.equiv_iff (Submodule.Quotient.restrictScalarsEquiv R I)
+
+/-- A vector is finite under the centre iff the range of the central action
+evaluated at that vector is a finitely generated `R`-submodule. -/
 theorem isCenterFinite_iff_fg_range :
     IsCenterFinite R L m ↔ (LinearMap.range ((centralAction R L M).toLinearMap.flip m)).FG := by
-  rw [Submodule.range_fg_iff_ker_cofg]
+  rw [isCenterFinite_iff, Submodule.range_fg_iff_ker_cofg]
   constructor
   · rintro ⟨I, hI, hm⟩
-    exact Submodule.CoFG.of_le (S := I.restrictScalars R) (fun z hz ↦ hm z hz) hI
+    refine Submodule.CoFG.of_le (fun z hz ↦ ?_) ((cofg_restrictScalars_iff I).mpr hI)
+    rw [LinearMap.mem_ker, LinearMap.flip_apply, AlgHom.toLinearMap_apply]
+    exact hm z hz
   · intro h
-    let : Module Z M := Module.compHom M (centralAction R L M).toRingHom
-    let I : Ideal Z := LinearMap.ker (LinearMap.toSpanSingleton Z M m)
-    exact ⟨I, h, fun _ hz ↦ hz⟩
+    let I : Ideal Z :=
+      { carrier := {z | centralAction R L M z m = 0}
+        zero_mem' := by simp
+        add_mem' := by
+          intro a b ha hb
+          simp only [Set.mem_ofPred_eq] at ha hb ⊢
+          rw [map_add, LinearMap.add_apply, ha, hb, add_zero]
+        smul_mem' := by
+          intro a b hb
+          simp only [Set.mem_ofPred_eq] at hb ⊢
+          rw [smul_eq_mul, map_mul, mul_apply_eq_comp, hb, map_zero] }
+    have hker : I.restrictScalars R = LinearMap.ker ((centralAction R L M).toLinearMap.flip m) := by
+      ext z
+      simp only [Submodule.restrictScalars_mem, LinearMap.mem_ker, LinearMap.flip_apply,
+        AlgHom.toLinearMap_apply]
+      rfl
+    refine ⟨I, (cofg_restrictScalars_iff I).mp (hker.symm ▸ h), ?_⟩
+    intro z hz
+    have hz' : z ∈ I.restrictScalars R := hz
+    rw [hker, LinearMap.mem_ker, LinearMap.flip_apply, AlgHom.toLinearMap_apply] at hz'
+    exact hz'
 
 namespace IsCenterFinite
 
-theorem zero : IsCenterFinite R L (0 : M) :=
-  ⟨⊤, (Submodule.CoFG.top : (⊤ : Submodule R Z).CoFG), fun _ _ ↦ map_zero _⟩
+@[simp]
+theorem zero : IsCenterFinite R L (0 : M) := by
+  rw [isCenterFinite_iff_fg_range, ← LinearMap.hasFiniteRange_iff_range, map_zero]
+  exact LinearMap.HasFiniteRange.zero
 
 /-- Each vector in a Noetherian module over the base ring is finite under the centre. -/
 theorem of_isNoetherian [IsNoetherian R M] : IsCenterFinite R L m :=
@@ -72,54 +107,49 @@ theorem of_mem_centerEigenspace {χ : Z → R} (hm : m ∈ centerEigenspace R L 
     apply le_antisymm
     · rintro _ ⟨z, rfl⟩
       refine Submodule.mem_span_singleton.mpr ⟨χ z, ?_⟩
-      change χ z • m = centralAction R L M z m
-      rw [centralAction_apply, mem_centerEigenspace.mp hm z]
+      rw [LinearMap.flip_apply, AlgHom.toLinearMap_apply, centralAction_apply,
+        mem_centerEigenspace.mp hm z]
     · refine Submodule.span_le.mpr (Set.singleton_subset_iff.mpr ⟨1, ?_⟩)
-      change centralAction R L M 1 m = m
-      rw [map_one]
-      rfl
+      rw [LinearMap.flip_apply, AlgHom.toLinearMap_apply, map_one, one_apply_eq_self]
   rw [h]
   exact Submodule.fg_span_singleton _
 
 theorem add [IsNoetherianRing R] (hm : IsCenterFinite R L m) (hn : IsCenterFinite R L n) :
     IsCenterFinite R L (m + n) := by
-  obtain ⟨I, hI, hm⟩ := hm
-  obtain ⟨J, hJ, hn⟩ := hn
-  refine ⟨I ⊓ J, Submodule.CoFG.inf (S := I.restrictScalars R)
-    (T := J.restrictScalars R) hI hJ, fun z hz ↦ ?_⟩
-  rw [map_add, hm z hz.1, hn z hz.2, add_zero]
+  rw [isCenterFinite_iff_fg_range, ← LinearMap.hasFiniteRange_iff_range] at hm hn ⊢
+  rw [map_add]
+  exact hm.add hn
 
 theorem smul (hm : IsCenterFinite R L m) (r : R) : IsCenterFinite R L (r • m) := by
-  obtain ⟨I, hI, hm⟩ := hm
-  refine ⟨I, hI, fun z hz ↦ ?_⟩
-  rw [map_smul, hm z hz, smul_zero]
-
-theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ := by
-  obtain ⟨I, hI, hm⟩ := hm
-  refine ⟨I, hI, fun z hz ↦ ?_⟩
-  rw [centralAction_lie, hm z hz, lie_zero]
+  rw [isCenterFinite_iff_fg_range, ← LinearMap.hasFiniteRange_iff_range] at hm ⊢
+  rw [map_smul]
+  exact hm.smul r
 
 /-- A linear map carrying the central orbit onto the new central orbit preserves
 finiteness. This applies in particular to covariance under automorphisms of the centre. -/
-theorem map_of_surjective (hm : IsCenterFinite R L m) (f : M →ₗ[R] N)
+theorem map_of_intertwining (hm : IsCenterFinite R L m) (f : M →ₗ[R] N)
     {σ : Z → Z} (hσ : Function.Surjective σ)
     (hf : ∀ z, f (centralAction R L M z m) = centralAction R L N (σ z) (f m)) :
     IsCenterFinite R L (f m) := by
   rw [isCenterFinite_iff_fg_range] at hm ⊢
   convert hm.map f using 1
-  ext y
-  constructor
-  · rintro ⟨z, rfl⟩
-    obtain ⟨z, rfl⟩ := hσ z
-    exact ⟨_, ⟨z, rfl⟩, hf z⟩
-  · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
-    exact ⟨σ z, (hf z).symm⟩
+  apply SetLike.coe_injective
+  rw [Submodule.map_coe, LinearMap.coe_range, LinearMap.coe_range, ← Set.range_comp]
+  rw [← hσ.range_comp ((centralAction R L N).toLinearMap.flip (f m))]
+  apply congrArg Set.range
+  funext z
+  simp only [Function.comp_apply, LinearMap.flip_apply, AlgHom.toLinearMap_apply]
+  exact (hf z).symm
+
+theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ :=
+  hm.map_of_intertwining (LieModule.toEnd R L M x) Function.surjective_id
+    fun z ↦ (centralAction_lie z x m).symm
 
 theorem map (hm : IsCenterFinite R L m) (f : M →ₗ⁅R,L⁆ N) : IsCenterFinite R L (f m) :=
-  hm.map_of_surjective f.toLinearMap Function.surjective_id fun z ↦ map_centralAction f z m
+  hm.map_of_intertwining f.toLinearMap Function.surjective_id fun z ↦ map_centralAction f z m
 
-theorem of_injective (f : M →ₗ⁅R,L⁆ N) (hf : Function.Injective f)
-    (hm : IsCenterFinite R L (f m)) : IsCenterFinite R L m := by
+theorem of_injective {f : M →ₗ⁅R,L⁆ N} (hm : IsCenterFinite R L (f m))
+    (hf : Function.Injective f) : IsCenterFinite R L m := by
   obtain ⟨I, hI, hm⟩ := hm
   refine ⟨I, hI, fun z hz ↦ hf ?_⟩
   rw [map_centralAction, hm z hz, map_zero]
