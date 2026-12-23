@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
 public import TauCeti.CategoryTheory.Monoidal.Mono
+import TauCeti.AlgebraicTopology.SimplicialSet.Horn
+import TauCeti.CategoryTheory.Monoidal.Epi
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 
 /-!
@@ -15,8 +17,8 @@ import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 For maps `i : A ⟶ X` and `a : A ⟶ K`, `SSet.fixedRestriction i a` is the fibre at `a` of the
 restriction map `Fun(X, K) ⟶ Fun(A, K)`. It is contravariantly functorial for commutative squares
 (`SSet.fixedRestriction.precomp`), and a pushout square induces an isomorphism
-(`SSet.fixedRestriction.isIso_precomp_of_isPushout`). The remainder of this file treats the
-analogous construction over a base.
+(`SSet.fixedRestriction.isIso_precomp_of_isPushout`). It is a quasicategory or a Kan complex
+whenever `K` is. The remainder of this file treats the analogous construction over a base.
 
 For maps `p : X ⟶ B`, `q : Y ⟶ B`, a map `i : A ⟶ X`, and a map
 `a : A ⟶ Y` over `B`, `SSet.ihomOver.fixedRestriction i a` is the fibre of relative
@@ -57,18 +59,25 @@ variable {A A' X X' K : SSet.{u}}
 /-- The mapping space of maps from `X` into `K` whose restriction along `i` is `a`.
 A parameterized family has constant restriction along `i`. The analogue for maps over a base is
 `SSet.ihomOver.fixedRestriction`. -/
-abbrev fixedRestriction (i : A ⟶ X) (a : A ⟶ K) : ((ihom X).obj K).Subcomplex :=
+noncomputable def fixedRestriction (i : A ⟶ X) (a : A ⟶ K) : ((ihom X).obj K).Subcomplex :=
   fiber ((pre i).app K) ((ihomObj₀Equiv A K).symm a)
+
+/-- The mapping space with prescribed restriction is the fibre of the restriction map at `a`. -/
+lemma fixedRestriction_eq_fiber (i : A ⟶ X) (a : A ⟶ K) :
+    fixedRestriction i a = fiber ((pre i).app K) ((ihomObj₀Equiv A K).symm a) :=
+  (rfl)
 
 /-- A family of maps has the prescribed restriction exactly when its uncurried map is
 constant along the boundary in the parameter direction. -/
 lemma range_le_fixedRestriction_iff (i : A ⟶ X) (a : A ⟶ K) {P : SSet.{u}}
     (v : P ⟶ (ihom X).obj K) :
     Subcomplex.range v ≤ fixedRestriction i a ↔ i ▷ P ≫ uncurry v = fst A P ≫ a := by
-  rw [range_le_fiber_iff, const_ihomObj₀Equiv_symm, eq_curry_iff, uncurry_pre_app]
+  rw [fixedRestriction_eq_fiber, range_le_fiber_iff, const_ihomObj₀Equiv_symm, eq_curry_iff,
+    uncurry_pre_app]
 
 /-- A simplex of the mapping space has the prescribed restriction exactly when its corresponding
 family on `X ⊗ Δ[n]` restricts to the constant family at `a` on `A ⊗ Δ[n]`. -/
+@[simp low]
 lemma mem_fixedRestriction_obj_iff (i : A ⟶ X) (a : A ⟶ K) {n : ℕ}
     (σ : ((ihom X).obj K) _⦋n⦌) :
     σ ∈ (fixedRestriction i a).obj (op ⦋n⦌) ↔
@@ -78,30 +87,87 @@ lemma mem_fixedRestriction_obj_iff (i : A ⟶ X) (a : A ⟶ K) {n : ℕ}
 
 /-- A vertex of the mapping space has the prescribed restriction exactly when its corresponding
 map `X ⟶ K` extends `a`. -/
+@[simp]
 lemma mem_fixedRestriction_obj_zero_iff (i : A ⟶ X) (a : A ⟶ K) (v : ((ihom X).obj K) _⦋0⦌) :
     v ∈ (fixedRestriction i a).obj (op ⦋0⦌) ↔ i ≫ ihomObj₀Equiv X K v = a := by
   obtain ⟨f, rfl⟩ := (ihomObj₀Equiv X K).symm.surjective v
-  rw [mem_fiber_iff, pre_app_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply,
-    SimplexCategory.const_eq_id, op_id, Functor.map_id_apply,
+  rw [fixedRestriction_eq_fiber, mem_fiber_iff, pre_app_app_ihomObj₀Equiv_symm,
+    Equiv.apply_symm_apply, SimplexCategory.const_eq_id, op_id, Functor.map_id_apply,
     EmbeddingLike.apply_eq_iff_eq]
 
+/-- Precomposing the prescribed restriction with an epimorphism does not change the mapping
+space. -/
+lemma fixedRestriction_epi_comp (p : A' ⟶ A) [Epi p] (i : A ⟶ X) (a : A ⟶ K) :
+    fixedRestriction (p ≫ i) (p ≫ a) = fixedRestriction i a := by
+  ext ⟨⟨n⟩⟩ σ
+  exact (mem_fixedRestriction_obj_iff _ _ σ).trans (Iff.trans (by
+    rw [comp_whiskerRight, Category.assoc, ← whiskerRight_fst_assoc, cancel_epi])
+    (mem_fixedRestriction_obj_iff _ _ σ).symm)
+
 namespace fixedRestriction
+
+/-- The restriction along `i` of the universal family with prescribed restriction is constant
+at `a`. -/
+@[reassoc (attr := simp)]
+lemma ι_comp_pre (i : A ⟶ X) (a : A ⟶ K) :
+    (fixedRestriction i a).ι ≫ (pre i).app K = const ((ihomObj₀Equiv A K).symm a) := by
+  rw [fixedRestriction_eq_fiber]
+  exact fiber.ι_comp _ _
+
+/-- If a mapping space with prescribed restriction has a simplex, the restriction extends to `X`. -/
+private lemma exists_comp_eq {i : A ⟶ X} {a : A ⟶ K} {n : ℕ}
+    (σ : (fixedRestriction i a : SSet) _⦋n⦌) : ∃ f : X ⟶ K, i ≫ f = a :=
+  let v := (fixedRestriction i a : SSet).map (SimplexCategory.const ⦋0⦌ ⦋n⦌ 0).op σ
+  ⟨ihomObj₀Equiv X K v.val, (mem_fixedRestriction_obj_zero_iff i a v.val).1 v.property⟩
+
+/-- A restriction which extends to `X` can be prescribed on the range of `i`. -/
+private lemma eq_range (i : A ⟶ X) (f : X ⟶ K) :
+    fixedRestriction i (i ≫ f) =
+      fixedRestriction (Subcomplex.range i).ι ((Subcomplex.range i).ι ≫ f) := by
+  simpa only [Subcomplex.toRange_ι, Subcomplex.toRange_ι_assoc] using
+    fixedRestriction_epi_comp (Subcomplex.toRange i) (Subcomplex.range i).ι
+      ((Subcomplex.range i).ι ≫ f)
+
+-- In the next two instances the mapping space is empty, or the restriction can be prescribed
+-- along the monomorphism `(Subcomplex.range i).ι`, along which restriction is a fibration.
+/-- Maps into a quasicategory with prescribed restriction form a quasicategory. -/
+instance quasicategory (i : A ⟶ X) (a : A ⟶ K) [Quasicategory K] :
+    Quasicategory (fixedRestriction i a : SSet) where
+  hornFilling' n k σ₀ h₀ hn := by
+    obtain ⟨j, hj⟩ := exists_ne k
+    obtain ⟨f, rfl⟩ := exists_comp_eq (σ₀.app _ (horn.face k j hj))
+    have : Quasicategory (fixedRestriction i (i ≫ f) : SSet) := by
+      rw [eq_range, fixedRestriction_eq_fiber]
+      infer_instance
+    exact Quasicategory.hornFilling h₀ hn σ₀
+
+/-- Maps into a Kan complex with prescribed restriction form a Kan complex. -/
+instance kanComplex (i : A ⟶ X) (a : A ⟶ K) [KanComplex K] :
+    KanComplex (fixedRestriction i a : SSet) :=
+  kanComplex_of_hornFilling _ fun n k σ₀ ↦ by
+    obtain ⟨j, hj⟩ := exists_ne k
+    obtain ⟨f, rfl⟩ := exists_comp_eq (σ₀.app _ (horn.face k j hj))
+    have : KanComplex (fixedRestriction i (i ≫ f) : SSet) := by
+      rw [eq_range, fixedRestriction_eq_fiber]
+      infer_instance
+    exact KanComplex.hornFilling σ₀
 
 variable {i : A ⟶ X} {j : A' ⟶ X'} {a : A ⟶ K} {b : A' ⟶ K}
 
 /-- Precomposition of families with fixed restriction along a commutative square. -/
 noncomputable def precomp (f : X ⟶ X') (g : A ⟶ A') (w : i ≫ f = g ≫ j) (h : g ≫ b = a) :
     (fixedRestriction j b : SSet) ⟶ fixedRestriction i a :=
-  fiber.lift ((fixedRestriction j b).ι ≫ (pre f).app K) _ _ (by
+  Subcomplex.lift ((fixedRestriction j b).ι ≫ (pre f).app K) (by
     have hw : (pre f).app K ≫ (pre i).app K = (pre j).app K ≫ (pre g).app K := by
       simp only [← NatTrans.comp_app, ← pre_map, w]
+    rw [fixedRestriction_eq_fiber i a, range_le_fiber_iff]
     simp [hw, h])
 
 @[reassoc (attr := simp)]
 lemma precomp_ι (f : X ⟶ X') (g : A ⟶ A') (w : i ≫ f = g ≫ j) (h : g ≫ b = a) :
     precomp f g w h ≫ (fixedRestriction i a).ι =
       (fixedRestriction j b).ι ≫ (pre f).app K :=
-  fiber.lift_ι _ _ _ _
+  Subcomplex.lift_ι _ _
 
 /-- Precomposition acts on the underlying simplices of the mapping space by internal
 precomposition. -/
@@ -128,14 +194,36 @@ lemma precomp_comp {A'' X'' : SSet.{u}} {k : A'' ⟶ X''} {c : A'' ⟶ K}
   rw [← cancel_mono (fixedRestriction i a).ι]
   simp [pre_map]
 
+/-- For `j = i ≫ f`, precomposition with `f` on the mapping spaces with restriction `a` is a base
+change of precomposition with `f` on the full mapping spaces. -/
+lemma isPullback_precomp_id (f : X ⟶ X') {j : A ⟶ X'} (w : i ≫ f = j) (a : A ⟶ K) :
+    IsPullback (fixedRestriction j a).ι
+      (precomp (i := i) (j := j) f (𝟙 A) (by simpa using w) (Category.id_comp a))
+      ((pre f).app K) (fixedRestriction i a).ι := by
+  have hw : (pre f).app K ≫ (pre i).app K = (pre j).app K := by
+    rw [← NatTrans.comp_app, ← pre_map, w]
+  have hs (s : PullbackCone ((pre f).app K) (fixedRestriction i a).ι) :
+      Subcomplex.range s.fst ≤ fixedRestriction j a := by
+    rw [fixedRestriction_eq_fiber j a, range_le_fiber_iff, ← hw, s.condition_assoc, ι_comp_pre,
+      comp_const]
+  exact ⟨⟨(precomp_ι f (𝟙 A) (by simpa using w) (Category.id_comp a)).symm⟩,
+    ⟨PullbackCone.IsLimit.mk _
+      (fun s ↦ Subcomplex.lift s.fst (hs s)) (fun s ↦ Subcomplex.lift_ι _ _)
+      (fun s ↦ by
+        rw [← cancel_mono (fixedRestriction i a).ι, Category.assoc, precomp_ι,
+          Subcomplex.lift_ι_assoc, s.condition])
+      (fun s m hm _ ↦ by rw [← cancel_mono (fixedRestriction j a).ι, hm, Subcomplex.lift_ι])⟩⟩
+
 /-- The restriction of a fixed-boundary mapping space along a pushout square is an
 isomorphism. -/
 lemma isIso_precomp_of_isPushout (f : X ⟶ X') (g : A ⟶ A') (sq : IsPushout i g f j)
     (h : g ≫ b = a) : IsIso (precomp f g sq.w h) := by
   have pb : IsPullback ((pre f).app K) ((pre j).app K) ((pre i).app K) ((pre g).app K) :=
     sq.flip.op.map (internalHom.flip.obj K)
-  let e := fiber.isoOfIsPullbackOfEq pb (pre_app_app_ihomObj₀Equiv_symm g b |>.trans
-    (congrArg (ihomObj₀Equiv A K).symm h))
+  let e := Subcomplex.eqToIso (fixedRestriction_eq_fiber j b) ≪≫
+    fiber.isoOfIsPullbackOfEq pb (pre_app_app_ihomObj₀Equiv_symm g b |>.trans
+      (congrArg (ihomObj₀Equiv A K).symm h)) ≪≫
+    Subcomplex.eqToIso (fixedRestriction_eq_fiber i a).symm
   have he : e.hom = precomp f g sq.w h := by
     rw [← cancel_mono (fixedRestriction i a).ι]
     simp [e]

@@ -168,7 +168,7 @@ instance : Mono (source f) := by
   rw [mono_iff_injective]
   intro x y h
   rw [source_app, source_app] at h
-  exact congrArg (fun z : {z : (X ⊗ Δ[1]).obj n //
+  simpa using congrArg (fun z : {z : (X ⊗ Δ[1]).obj n //
     z ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ↦ z.val.1)
     (Sum.inl.inj ((objEquiv f n).injective h))
 
@@ -202,9 +202,9 @@ instance {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y') (w : f ≫ b = a ≫ g)
     simp only [Monoidal.tensorObj_obj, map_app_objEquiv_inl, map_app_objEquiv_inr,
       EmbeddingLike.apply_eq_iff_eq,
       Sum.inl.injEq, Sum.inr.injEq, Sum.inl_ne_inr, Sum.inr_ne_inl, Subtype.mk.injEq] at h ⊢
-  · exact Subtype.ext (Prod.ext
-      ((mono_iff_injective (a.app n)).1 inferInstance (congrArg Prod.fst h))
-      (congrArg (fun z : (X' ⊗ Δ[1]).obj n ↦ z.2) h))
+  · simp only [Monoidal.whiskerRight_app, whiskerRight_app_apply] at h
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
+    exact Subtype.ext (Prod.ext ((mono_iff_injective (a.app n)).1 inferInstance h₁) h₂)
   · exact (mono_iff_injective (b.app n)).1 inferInstance h
 
 /-- The initial ends of mapping cylinders form a pullback square for any map of arrows. -/
@@ -220,11 +220,12 @@ lemma isPullback_source_map {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
   rw [source_app] at h
   rcases z with z | y
   · rw [map_app_objEquiv_inl, EmbeddingLike.apply_eq_iff_eq, Sum.inl.injEq, Subtype.mk.injEq] at h
-    have h₁ := congrArg Prod.fst h
-    have h₂ := congrArg Prod.snd h
-    refine ⟨z.val.1, ?_, by simpa using h₁⟩
-    have he : (ι₀ : X ⟶ X ⊗ Δ[1]).app n z.val.1 = z.val :=
-      Prod.ext (by simp) h₂.symm
+    refine ⟨z.val.1, ?_, by simpa using congrArg Prod.fst h⟩
+    have he : (ι₀ : X ⟶ X ⊗ Δ[1]).app n z.val.1 = z.val := by
+      refine Prod.ext (by simp) ?_
+      obtain ⟨⟨m⟩⟩ := n
+      ext k
+      simpa using congrArg (fun t : (X' ⊗ Δ[1]) _⦋m⦌ ↦ (t.2 k : ℕ)) h.symm
     rw [objEquiv_inl, source_eq, NatTrans.comp_app, ConcreteCategory.comp_apply, he]
   · rw [map_app_objEquiv_inr, EmbeddingLike.apply_eq_iff_eq] at h
     cases h

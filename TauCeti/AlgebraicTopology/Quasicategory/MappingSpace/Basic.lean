@@ -199,7 +199,7 @@ lemma ι₁_braiding_uncurry_ι :
 /-- The mapping spaces of a quasicategory are quasicategories: `Hom_X(x, y)` is a fibre of the
 restriction `Fun(Δ[1], X) ⟶ Fun(∂Δ[1], X)`, which is an inner fibration. -/
 instance quasicategory [X.Quasicategory] : (X.mappingSpace x y : SSet.{u}).Quasicategory :=
-  fiber.quasicategory _ _
+  fixedRestriction.quasicategory _ _
 
 variable {x y}
 

@@ -50,16 +50,9 @@ fibration. -/
 lemma rlp_monomorphisms_precomp_of_isWeakHomotopyEquivalence (f : X ⟶ X') [Mono f]
     [IsWeakHomotopyEquivalence f] (j : A ⟶ X') (w : i ≫ f = j) (a : A ⟶ K) [KanComplex K] :
     (monomorphisms SSet.{u}).rlp
-      (precomp (i := i) (j := j) f (𝟙 A) (by simpa using w) (Category.id_comp a)) := by
-  have hw : (pre f).app K ≫ (pre i).app K = (pre j).app K := by
-    rw [← NatTrans.comp_app, ← pre_map, w]
-  have he : precomp (i := i) (j := j) f (𝟙 A) (by simpa using w) (Category.id_comp a) =
-      fiber.map ((pre f).app K) hw ((ihomObj₀Equiv A K).symm a) := by
-    rw [← cancel_mono (fixedRestriction i a).ι]
-    simp
-  rw [he]
-  exact (monomorphisms SSet.{u}).rlp.of_isPullback
-    (fiber.isPullback_map _ hw _) (rlp_monomorphisms_pre_app_of_isWeakHomotopyEquivalence f K)
+      (precomp (i := i) (j := j) f (𝟙 A) (by simpa using w) (Category.id_comp a)) :=
+  (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback_precomp_id f w a)
+    (rlp_monomorphisms_pre_app_of_isWeakHomotopyEquivalence f K)
 
 /-- For a pullback square of monomorphisms with weak homotopy equivalences on the
 ambient sets and the boundaries, restriction of fixed-boundary mapping spaces into a Kan
