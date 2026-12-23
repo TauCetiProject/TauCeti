@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.LinearAlgebra.Isomorphisms
 public import TauCeti.RingTheory.Ideal.TensorProduct
+import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -472,39 +473,33 @@ variable {S} in
 the flat module `m~`. -/
 theorem isAlmostZero_ker_iff_injective_lTensor_tilde {f : M →ₗ[V] N} :
     S.IsAlmostZero (LinearMap.ker f) ↔ Function.Injective (f.lTensor S.tilde) := by
-  have hex := Module.Flat.lTensor_exact S.tilde (LinearMap.exact_subtype_ker_map f)
-  have hinj := Module.Flat.lTensor_preserves_injective_linearMap (M := S.tilde) _
-    (LinearMap.ker f).injective_subtype
-  rw [isAlmostZero_iff_subsingleton_tilde_tensor, injective_iff_map_eq_zero]
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
-  · obtain ⟨z, rfl⟩ := (hex x).mp hx
-    rw [Subsingleton.elim z 0, map_zero]
-  · exact hinj ((h _ (hex.apply_apply_eq_zero x)).trans (map_zero _).symm)
+  rw [isAlmostZero_iff_subsingleton_tilde_tensor,
+    (LinearMap.tensorKerEquiv V S.tilde f).toEquiv.subsingleton_congr,
+    Submodule.subsingleton_iff_eq_bot]
+  exact LinearMap.ker_eq_bot (M := S.tilde ⊗[V] M) (M₂ := S.tilde ⊗[V] N)
 
 variable {S} in
-/-- Tensoring with `m~` turns an almost isomorphism into a bijection: `m~` is flat and
-`m~ ⊗[V] −` kills almost zero modules. -/
-theorem IsAlmostIso.lTensor_bijective {f : M →ₗ[V] N} (hf : S.IsAlmostIso f) :
-    Function.Bijective (f.lTensor S.tilde) := by
-  have := (S.isAlmostZero_iff_subsingleton_tilde_tensor _).mp (isAlmostIso_iff.mp hf).2
-  exact ⟨isAlmostZero_ker_iff_injective_lTensor_tilde.mp (isAlmostIso_iff.mp hf).1, fun y ↦
-    (lTensor_exact S.tilde f.exact_map_mkQ_range (Submodule.mkQ_surjective _) y).mp
-      (Subsingleton.elim _ _)⟩
+/-- The cokernel of a linear map is almost zero iff the map becomes surjective after tensoring with
+`m~`. -/
+theorem isAlmostZero_quotient_range_iff_surjective_lTensor_tilde {f : M →ₗ[V] N} :
+    S.IsAlmostZero (N ⧸ LinearMap.range f) ↔ Function.Surjective (f.lTensor S.tilde) := by
+  rw [isAlmostZero_iff_subsingleton_tilde_tensor,
+    ← (lTensor.equiv S.tilde f.exact_map_mkQ_range
+      (Submodule.mkQ_surjective _)).toEquiv.subsingleton_congr]
+  exact Submodule.Quotient.subsingleton_iff.trans LinearMap.range_eq_top
 
+variable {S} in
 /-- **A linear map is an almost isomorphism iff it becomes bijective after tensoring with `m~`.** -/
 theorem isAlmostIso_iff_lTensor_bijective {f : M →ₗ[V] N} :
     S.IsAlmostIso f ↔ Function.Bijective (f.lTensor S.tilde) := by
-  refine ⟨IsAlmostIso.lTensor_bijective, fun hf ↦ ?_⟩
   rw [isAlmostIso_iff, isAlmostZero_ker_iff_injective_lTensor_tilde,
-    S.isAlmostZero_iff_subsingleton_tilde_tensor]
-  refine ⟨hf.1, ⟨fun x y ↦ ?_⟩⟩
-  have hsurj := (LinearMap.lTensor_surjective S.tilde
-    (LinearMap.range f).mkQ_surjective).comp hf.2
-  rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.range_mkQ_comp,
-    LinearMap.lTensor_zero] at hsurj
-  obtain ⟨x, rfl⟩ := hsurj x
-  obtain ⟨y, rfl⟩ := hsurj y
-  rfl
+    isAlmostZero_quotient_range_iff_surjective_lTensor_tilde, Function.Bijective]
+
+variable {S} in
+/-- Tensoring with `m~` turns an almost isomorphism into a bijection. -/
+theorem IsAlmostIso.lTensor_bijective {f : M →ₗ[V] N} (hf : S.IsAlmostIso f) :
+    Function.Bijective (f.lTensor S.tilde) :=
+  isAlmostIso_iff_lTensor_bijective.mp hf
 
 /-- Tensoring `f` with `P` and then with `m~` is, up to the exchange of the two factors, tensoring
 `f` with `m~` and then with `P`. -/

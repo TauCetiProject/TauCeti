@@ -10,10 +10,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import TauCeti.RingTheory.Almost.Pure.Basic
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import Mathlib.LinearAlgebra.Contraction
 import TauCeti.Algebra.Exact.Split
 import TauCeti.Algebra.Module.Projective.Schanuel
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Almost pure maps and finitely presented modules
@@ -22,9 +20,10 @@ Let `(V, m)` be a basic setup and let `M → N → Q → 0` be exact with `M →
 that for a finitely presented module `P` and `ε ∈ m`, the `ε`-multiple of every map `P → Q` lifts to
 `N`. In other words, the cokernel of `Hom(P, N) → Hom(P, Q)` is almost zero.
 
-If `M → N` is injective and `Q` is finitely presented, the result for `P = Q` says that `M` is an
-almost direct summand of `N`: almost purity is equivalent to the existence, for every `ε ∈ m`, of a
-section of `N → Q` up to `ε`, or of a retraction of `M → N` up to `ε`. In particular the class of
+If `Q` is finitely presented, the result for `P = Q` says that almost purity is equivalent to the
+existence, for every `ε ∈ m`, of a retraction of `M → N` up to `ε`. For injective `M → N` it is also
+equivalent to the existence of a section of `N → Q` up to `ε`, and `M` is an almost direct summand
+of `N`. In particular the class of
 the extension in `Ext¹(Q, M)` is killed by `m`.
 
 ## Main results
@@ -103,19 +102,14 @@ theorem IsAlmostPure.exists_comp_eq_smul (hf : S.IsAlmostPure f) (hfg : Function
     ∃ ψ : P →ₗ[V] N, g ∘ₗ ψ = ε • φ := by
   obtain ⟨n, m, π, D, hπ, hD⟩ := Module.FinitePresentation.exists_fin' V P
   -- Lift `φ` on generators; the values of the lift on the relations come from `M`.
-  obtain ⟨y, hy⟩ := Module.projective_lifting_property g (φ ∘ₗ π) hg
-  obtain ⟨b, hb⟩ : ∃ b : (Fin m → V) →ₗ[V] M, f ∘ₗ b = y ∘ₗ D := by
-    refine exists_comp_eq_of_range_le ?_
-    rintro _ ⟨x, rfl⟩
-    refine (hfg _).mp ?_
-    rw [← LinearMap.comp_apply, ← LinearMap.comp_assoc, hy]
-    simp [hD.apply_apply_eq_zero]
-  obtain ⟨x, hx⟩ := hf.exists_comp_eq_smul_of_comp_eq hb hε
+  obtain ⟨y, b, hy, hb⟩ :=
+    exists_lift_projective_presentation hD.linearMap_comp_eq_zero hfg hg φ
+  obtain ⟨x, hx⟩ := hf.exists_comp_eq_smul_of_comp_eq hb.symm hε
   -- The corrected lift `ε • y - f ∘ x` respects the relations.
   have hker : LinearMap.ker π ≤ LinearMap.ker (ε • y - f ∘ₗ x) := by
     intro z hz
     obtain ⟨t, rfl⟩ := (hD z).mp hz
-    simp [← LinearMap.comp_apply x D, ← LinearMap.comp_apply y D, hx, ← hb]
+    simp [← LinearMap.comp_apply x D, ← LinearMap.comp_apply y D, hx, hb]
   refine ⟨π.liftOfSurjective hπ ⟨_, hker⟩, LinearMap.cancel_right hπ |>.mp
     (LinearMap.ext fun z ↦ ?_)⟩
   simp [hfg.apply_apply_eq_zero, ← LinearMap.comp_apply g y, hy]
@@ -145,15 +139,33 @@ theorem isAlmostPure_iff_forall_exists_section (hf : Function.Injective f)
     isAlmostPure_of_forall_exists_comp_eq_smul_id fun ε hε ↦
       (hfg.exists_comp_eq_smul_id_iff hf hg ε).mpr (h ε hε)⟩
 
-/-- **Almost pure submodules with finitely presented quotient are almost direct summands.** Let
-`0 → M → N → Q → 0` be exact with `Q` finitely presented. Then `M → N` is almost pure iff for every
-`ε ∈ m` there is `p : N → M` with `p ∘ f = ε • id`. -/
-theorem isAlmostPure_iff_forall_exists_retraction (hf : Function.Injective f)
-    (hfg : Function.Exact f g) (hg : Function.Surjective g) :
+/-- **Almost pure maps with finitely presented cokernel have almost retractions.** Let
+`M → N → Q → 0` be exact with `Q` finitely presented. Then `M → N` is almost pure iff for every
+`ε ∈ m` there is `p : N → M` with `p ∘ f = ε • id`. The map `M → N` need not be injective. -/
+theorem isAlmostPure_iff_forall_exists_retraction (hfg : Function.Exact f g)
+    (hg : Function.Surjective g) :
     S.IsAlmostPure f ↔ ∀ ε ∈ S.ideal, ∃ p : N →ₗ[V] M, p ∘ₗ f = ε • LinearMap.id := by
-  rw [isAlmostPure_iff_forall_exists_section hf hfg hg]
-  exact forall₂_congr fun ε _ ↦
-    (hfg.exists_comp_eq_smul_id_iff hf hg ε).symm
+  refine ⟨fun h ε hε ↦ S.mul_induction_on hε (fun a ha b hb ↦ ?_) ?_,
+    isAlmostPure_of_forall_exists_comp_eq_smul_id⟩
+  · -- A section `s` up to `a` gives the retraction `a - s ∘ g` onto the range of `f`, up to `a`.
+    obtain ⟨s, hs⟩ := h.exists_comp_eq_smul hfg hg LinearMap.id ha
+    let r : N →ₗ[V] LinearMap.range f := (a • LinearMap.id - s ∘ₗ g).codRestrict _ fun x ↦
+      (hfg _).mp (by simp [← LinearMap.comp_apply g s, hs])
+    -- Since `b` kills the kernel of `f`, there is an inverse of `f` on its range, up to `b`.
+    have hb' : LinearMap.ker f.rangeRestrict ≤ LinearMap.ker (b • LinearMap.id) := fun x hx ↦ by
+      rw [LinearMap.ker_rangeRestrict] at hx
+      simpa using congrArg Subtype.val (h.isAlmostZero_ker.smul_eq_zero hb ⟨x, hx⟩)
+    let t := f.rangeRestrict.liftOfSurjective f.surjective_rangeRestrict ⟨_, hb'⟩
+    have hr : r ∘ₗ f = a • f.rangeRestrict := by
+      refine LinearMap.ext fun x ↦ Subtype.ext ?_
+      change a • f x - s (g (f x)) = a • f x
+      rw [hfg.apply_apply_eq_zero, map_zero, sub_zero]
+    have ht : t ∘ₗ f.rangeRestrict = b • LinearMap.id := by
+      ext x
+      simp [t]
+    exact ⟨t ∘ₗ r, by rw [LinearMap.comp_assoc, hr, LinearMap.comp_smul, ht, smul_smul]⟩
+  · rintro x y ⟨p, hp⟩ ⟨q, hq⟩
+    exact ⟨p + q, by rw [LinearMap.add_comp, hp, hq, add_smul]⟩
 
 end Splitting
 
