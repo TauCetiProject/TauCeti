@@ -14,7 +14,6 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
@@ -112,10 +111,9 @@ theorem HasFDerivWithinAt.apply_eq_zero_of_add_smul_eq {s U : Set E} {f : E → 
     hf.comp_hasDerivWithinAt_of_eq 0 AffineMap.hasDerivWithinAt_lineMap (hm y hy) (by simp)
   have ht (y : E) (hy : y ∈ s) :
       ∀ᶠ u in 𝓝[Icc (0 : ℝ) 1] 0, AffineMap.lineMap x y u ∈ U := by
-    have hh : Tendsto (AffineMap.lineMap x y) (𝓝[Icc (0 : ℝ) 1] 0) (𝓝[s] x) :=
-      tendsto_nhdsWithin_iff.mpr
-        ⟨(AffineMap.tendsto_lineMap_zero x y).mono_left nhdsWithin_le_nhds,
-          eventually_mem_nhdsWithin.mono (fun _ hu ↦ hm y hy hu)⟩
+    have hh : Tendsto (AffineMap.lineMap x y) (𝓝[Icc (0 : ℝ) 1] 0) (𝓝[s] x) := by
+      simpa only [AffineMap.lineMap_apply_zero] using
+        AffineMap.lineMap_continuous.continuousWithinAt.tendsto_nhdsWithin (x := (0 : ℝ)) (hm y hy)
     exact hh hU
   have ha' := interior_subset ha
   have hEq : f ∘ AffineMap.lineMap x (a + r • v) =ᶠ[𝓝[Icc (0 : ℝ) 1] 0]
