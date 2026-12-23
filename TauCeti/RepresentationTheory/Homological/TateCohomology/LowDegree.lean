@@ -482,8 +482,7 @@ theorem coe_HNegOneIsoTorsion_hom_HNegOneπ (M : Rep R G) [Module.IsTorsionFree 
     (hG : IsRegular (Nat.card G : R)) (x : ker M.ρ.norm) :
     ((HNegOneIsoTorsion M hG).hom (HNegOneπ M x) : M.ρ.Coinvariants) =
       Representation.Coinvariants.mk M.ρ x := by
-  simp only [HNegOneIsoTorsion, Iso.trans_hom]
-  exact coe_HNegOneIsoTorsionBy_hom_HNegOneπ M hG.isSMulRegular x
+  simp [HNegOneIsoTorsion, coe_HNegOneIsoTorsionBy_hom_HNegOneπ M hG.isSMulRegular]
 
 variable (A : Rep R G) [A.IsTrivial]
 

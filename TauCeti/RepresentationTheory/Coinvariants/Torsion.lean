@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RepresentationTheory.Coinvariants
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RepresentationTheory.NormInvariants
 
 /-!
 # The norm and the torsion of the coinvariants
@@ -52,15 +54,6 @@ namespace Coinvariants
 variable {k G V : Type*} [CommRing k] [Group G] [Fintype G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V)
 
-/-- The class of the norm of `x` in the coinvariants is `|G|` times the class of `x`. -/
-@[simp]
-theorem mk_norm_apply (x : V) : mk ρ (ρ.norm x) = Nat.card G • mk ρ x := by
-  simp [norm, Nat.card_eq_fintype_card]
-
-/-- The norm vanishes on the coinvariant kernel. -/
-theorem ker_le_ker_norm : ker ρ ≤ LinearMap.ker ρ.norm := fun x hx ↦ by
-  rw [LinearMap.mem_ker, ← lift_mk ρ ρ.norm ρ.norm_comp_self, (mk_eq_zero ρ).2 hx, map_zero]
-
 /-- The class of an element of norm zero is killed by `|G|`. -/
 theorem mk_mem_torsionBy_of_norm_eq_zero {x : V} (hx : ρ.norm x = 0) :
     mk ρ x ∈ Submodule.torsionBy k ρ.Coinvariants (Nat.card G) := by
@@ -97,11 +90,8 @@ kernel is linearly equivalent to the `|G|`-torsion of the coinvariants. -/
 noncomputable def kerNormQuotientEquivTorsionBy (hρ : IsSMulRegular V (Nat.card G : k)) :
     (LinearMap.ker ρ.norm ⧸ (ker ρ).submoduleOf (LinearMap.ker ρ.norm)) ≃ₗ[k]
       Submodule.torsionBy k ρ.Coinvariants (Nat.card G) :=
-  Submodule.quotEquivOfEq _ (LinearMap.ker (mk ρ ∘ₗ (LinearMap.ker ρ.norm).subtype))
-      (by ext x; simp [Submodule.submoduleOf, mk_eq_zero]) ≪≫ₗ
-    (mk ρ ∘ₗ (LinearMap.ker ρ.norm).subtype).quotKerEquivRange ≪≫ₗ
-    LinearEquiv.ofEq _ _ (by
-      rw [LinearMap.range_comp, Submodule.range_subtype, map_mk_ker_norm_eq_torsionBy ρ hρ])
+  (LinearMap.ker ρ.norm).quotientComapSubtypeEquivMapMkQ (ker ρ) ≪≫ₗ
+    LinearEquiv.ofEq _ _ (map_mk_ker_norm_eq_torsionBy ρ hρ)
 
 /-- `kerNormQuotientEquivTorsionBy` sends the class of a norm-zero element `x` to the class of
 `x` in the coinvariants. -/
@@ -110,7 +100,8 @@ theorem coe_kerNormQuotientEquivTorsionBy_mk (hρ : IsSMulRegular V (Nat.card G 
     (x : LinearMap.ker ρ.norm) :
     (kerNormQuotientEquivTorsionBy ρ hρ (Submodule.Quotient.mk x) : ρ.Coinvariants) =
       mk ρ x := by
-  simp [kerNormQuotientEquivTorsionBy]
+  simp only [kerNormQuotientEquivTorsionBy]
+  exact Submodule.coe_quotientComapSubtypeEquivMapMkQ_mk _ (ker ρ) x
 
 omit [Fintype G] in
 /-- If `V` is torsion-free and `|G|` is regular in `k`, the torsion of the coinvariants is
