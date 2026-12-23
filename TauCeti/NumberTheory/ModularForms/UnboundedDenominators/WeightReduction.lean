@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDenominatorSpan
-import TauCeti.Analysis.Complex.UpperHalfPlane.Affine
+import TauCeti.Basic.Complex.Basic
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.WeakForm
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Integral reduction to weight zero
@@ -85,7 +86,7 @@ theorem weightReductionForm_eq :
 
 /-- The denominator `η(τ / 2)` of `h₀` does not vanish. -/
 private theorem eta_div_two_ne_zero (τ : ℍ) : η ((τ : ℂ) / 2) ≠ 0 :=
-  _root_.ModularForm.eta_ne_zero (mod_cast im_div_natCast_pos τ.im_pos 2)
+  _root_.ModularForm.eta_ne_zero (mod_cast Complex.im_div_natCast_pos two_pos τ.im_pos)
 
 /-- The denominator `16 η(τ / 2)²` of `h₀` does not vanish. -/
 private theorem smul_eta_div_two_sq_ne_zero (τ : ℍ) :
@@ -151,9 +152,7 @@ theorem constantCoeff_weightReductionSeries_zpow (k : ℤ) :
     constantCoeff ((weightReductionSeries ^ k : ℤ⟦X⟧ˣ) : ℤ⟦X⟧) = 1 := by
   have h : Units.map (constantCoeff (R := ℤ) : ℤ⟦X⟧ →* ℤ) weightReductionSeries = 1 :=
     Units.ext (by simp)
-  have hk : Units.map (constantCoeff (R := ℤ) : ℤ⟦X⟧ →* ℤ) (weightReductionSeries ^ k) = 1 := by
-    rw [map_zpow, h, one_zpow]
-  simpa only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_one] using congrArg Units.val hk
+  rw [constantCoeff_val_zpow, h, one_zpow, Units.val_one]
 
 /-- The unit `weightReductionSeries` begins `1 - 6 X + ⋯`. -/
 @[simp]
@@ -278,19 +277,11 @@ theorem hasBoundedDenominators_laurentQExpansion_weightReductionForm_zpow (R : T
     [Algebra R ℂ] (N : ℕ+) (k : ℤ) :
     (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24)
       (weightReductionForm ^ k)).HasBoundedDenominators R := by
-  have hint (n : ℤ) : IsLocalization.IsInteger R (n : ℂ) := ⟨n, map_intCast (algebraMap R ℂ) n⟩
   rw [laurentQExpansion_weightReductionForm_zpow]
-  refine (HahnSeries.HasBoundedDenominators.of_isInteger fun n ↦ ?_).mul
-    ((LaurentSeries.hasBoundedDenominators_expand_iff _).mpr <| .of_isInteger fun n ↦ ?_)
-  · rw [HahnSeries.coeff_single]
-    split_ifs
-    · exact_mod_cast hint 1
-    · exact_mod_cast hint 0
-  · rw [PowerSeries.coeff_coe]
-    split_ifs
-    · exact_mod_cast hint 0
-    · rw [coeff_map]
-      exact hint _
+  exact .of_isInteger <| (LaurentSeries.mem_coeffSubring (S := (algebraMap R ℂ).range)).mp <|
+    mul_mem (LaurentSeries.single_mem_coeffSubring.mpr (one_mem _)) <|
+      (LaurentSeries.expand_mem_coeffSubring_iff _).mpr <|
+        LaurentSeries.coe_mem_coeffSubring.mpr fun n ↦ by simp
 
 /-! ### Multiplication by `h₀ ^ k` -/
 
@@ -308,10 +299,8 @@ theorem hasBoundedDenominators_laurentQExpansion_mul_weightReductionForm_zpow_if
     (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24)
         (f * weightReductionForm ^ k)).HasBoundedDenominators R ↔
       (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) f).HasBoundedDenominators R := by
-  have hm (j : ℤ) : MeromorphicAt (cuspFunction ((N : ℕ) * 24) (weightReductionForm ^ j)) 0 :=
-    have h := periodic_and_meromorphicAt_of_isWeakForm_Gamma
-      (isWeakForm_weightReductionForm_zpow j)
-    TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul (by norm_num) h.1 h.2 N
+  have hm (j : ℤ) : MeromorphicAt (cuspFunction ((N : ℕ) * 24) (weightReductionForm ^ j)) 0 := by
+    exact_mod_cast (isWeakForm_weightReductionForm_zpow j).meromorphicAt_cuspFunction_nat_mul_level N
   have hmul {g : ℍ → ℂ} (hg : MeromorphicAt (cuspFunction ((N : ℕ) * 24) g) 0) (j : ℤ)
       (hgd : (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) g).HasBoundedDenominators R) :
       (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24)
