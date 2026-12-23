@@ -22,15 +22,20 @@ representation, modular coefficients, and indicial roots.
 -/
 
 public section
-
 open Complex UpperHalfPlane Derivative
 open scoped Manifold MatrixGroups
 namespace ModularForm
 open scoped UpperHalfPlane
 noncomputable section
-/-- The second-order Serre differential equation with coefficients `b₁` and `b₀`. -/
+/-- A holomorphic solution of the second-order Serre equation with coefficients `b₁` and `b₀`. -/
 def IsSerreSecondOrderSolution (k : ℤ) (b₁ b₀ y : ℍ → ℂ) : Prop :=
-  serreDerivative (k + 2) (serreDerivative k y) + b₁ * serreDerivative k y + b₀ * y = 0
+  MDiff y ∧
+    serreDerivative (k + 2) (serreDerivative k y) + b₁ * serreDerivative k y + b₀ * y = 0
+theorem IsSerreSecondOrderSolution.mdifferentiable {k : ℤ} {b₁ b₀ y : ℍ → ℂ}
+    (h : IsSerreSecondOrderSolution k b₁ b₀ y) : MDiff y := h.1
+theorem IsSerreSecondOrderSolution.equation {k : ℤ} {b₁ b₀ y : ℍ → ℂ}
+    (h : IsSerreSecondOrderSolution k b₁ b₀ y) : serreDerivative (k + 2)
+      (serreDerivative k y) + b₁ * serreDerivative k y + b₀ * y = 0 := h.2
 /-- The `j`-th monomial in the degree-`n` symmetric power of `(y, ∂ₖy)`. -/
 @[expose]
 def symmetricPowerMonomial (n : ℕ) (k : ℤ) (y : ℍ → ℂ) (j : ℕ) : ℍ → ℂ :=
@@ -62,21 +67,21 @@ theorem symmetricPowerMonomial_mdifferentiable {n j : ℕ} {k : ℤ} {y : ℍ �
   exact (hy.pow (n - j)).mul ((serreDerivative_mdifferentiable k hy).pow j)
 /-- The three-band recursion has vanishing boundary terms at `j = 0` and `j = n`. -/
 theorem serreDerivative_symmetricPowerMonomial {n j : ℕ} {k : ℤ} {b₁ b₀ y : ℍ → ℂ}
-    (hjn : j ≤ n) (hy : MDiff y) (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
+    (hjn : j ≤ n) (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
     serreDerivative ((n : ℂ) * k + 2 * j) (symmetricPowerMonomial n k y j) =
       fun z ↦ ((n - j : ℕ) : ℂ) * symmetricPowerMonomial n k y (j + 1) z -
         (j : ℂ) * b₁ z * symmetricPowerMonomial n k y j z -
           (j : ℂ) * b₀ z * symmetricPowerMonomial n k y (j - 1) z := by
-  have hdy : MDiff (serreDerivative k y) := serreDerivative_mdifferentiable k hy
+  have hdy : MDiff (serreDerivative k y) := serreDerivative_mdifferentiable k hsol.1
   have hw : ((n - j : ℕ) : ℂ) * k + (j : ℂ) * (k + 2) = (n : ℂ) * k + 2 * j := by
     rw [Nat.cast_sub hjn]
     ring
-  rw [← hw, symmetricPowerMonomial, serreDerivative_mul _ _ (hy.pow (n - j)) (hdy.pow j)]
-  rw [serreDerivative_pow (n - j) k hy, serreDerivative_pow j (k + 2) hdy]
+  rw [← hw, symmetricPowerMonomial, serreDerivative_mul _ _ (hsol.1.pow (n - j)) (hdy.pow j)]
+  rw [serreDerivative_pow (n - j) k hsol.1, serreDerivative_pow j (k + 2) hdy]
   have hsol' : serreDerivative (k + 2) (serreDerivative k y) =
       -(b₁ * serreDerivative k y) - b₀ * y := by
     ext z
-    have hz := congrFun hsol z
+    have hz := congrFun hsol.2 z
     simp only [Pi.add_apply, Pi.mul_apply, Pi.zero_apply] at hz
     simp only [Pi.sub_apply, Pi.neg_apply, Pi.mul_apply]
     linear_combination hz
@@ -184,15 +189,15 @@ theorem symmetricPowerRecursionCoeff_mdifferentiable {n r j : ℕ} {b₁ b₀ : 
       · exact MDifferentiable.const_smul _ (hb₀.mul (ih (j := j + 1)))
 /-- A modular form supplies holomorphy, weight, and bounded growth at every cusp. -/
 @[expose]
-def IsWeakModularCoefficient (Γ : Subgroup (GL (Fin 2) ℝ)) (k : ℤ)
+def IsBoundedModularCoefficient (Γ : Subgroup (GL (Fin 2) ℝ)) (k : ℤ)
     (f : ℍ → ℂ) : Prop := ∃ F : ModularForm Γ k, (F : ℍ → ℂ) = f
-/-- Every universal recursion coefficient has its predicted modular weight and weak cusp growth. -/
-theorem symmetricPowerRecursionCoeff_isWeakModularCoefficient
+/-- Every universal recursion coefficient has its predicted modular weight and bounded cusp growth. -/
+theorem symmetricPowerRecursionCoeff_isBoundedModularCoefficient
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n r j : ℕ) {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀) :
-    IsWeakModularCoefficient Γ (2 * ((r : ℤ) - j))
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀) :
+    IsBoundedModularCoefficient Γ (2 * ((r : ℤ) - j))
       (symmetricPowerRecursionCoeff n b₁ b₀ r j) := by
   let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
   obtain ⟨B₁, rfl⟩ := hb₁
@@ -387,31 +392,31 @@ theorem symmetricPowerEliminationCoeff_mdifferentiable
       apply ih (n - (r : ℕ))
       · omega
       · rfl
-/-- Higher weak coefficients and the solved diagonal row give the next coefficient. -/
-private theorem symmetricPowerEliminationCoeff_weak_step
+/-- Higher bounded coefficients and the solved diagonal row give the next coefficient. -/
+private theorem symmetricPowerEliminationCoeff_bounded_step
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n : ℕ) {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁) (hb₀ : IsWeakModularCoefficient Γ 4 b₀)
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁) (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (i : Fin (n + 1))
     (higher : ∀ r : Fin (n + 1), i < r →
-      IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - r))
+      IsBoundedModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - r))
         (symmetricPowerEliminationCoeff n b₁ b₀ r)) :
-    IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - i))
+    IsBoundedModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - i))
       (symmetricPowerEliminationCoeff n b₁ b₀ i) := by
   let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
   classical
   obtain ⟨top, htop⟩ :=
-    symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n (n + 1) i hb₁ hb₀
+    symmetricPowerRecursionCoeff_isBoundedModularCoefficient hΓ n (n + 1) i hb₁ hb₀
   let eForm (r : Fin (n + 1)) (hir : i < r) := Classical.choose (higher r hir)
   have heForm (r : Fin (n + 1)) (hir : i < r) :
       (eForm r hir : ℍ → ℂ) = symmetricPowerEliminationCoeff n b₁ b₀ r :=
     Classical.choose_spec (higher r hir)
   let cForm (r : Fin (n + 1)) := Classical.choose
-    (symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n r i hb₁ hb₀)
+    (symmetricPowerRecursionCoeff_isBoundedModularCoefficient hΓ n r i hb₁ hb₀)
   have hcForm (r : Fin (n + 1)) :
       (cForm r : ℍ → ℂ) = symmetricPowerRecursionCoeff n b₁ b₀ r i :=
     Classical.choose_spec
-      (symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n r i hb₁ hb₀)
+      (symmetricPowerRecursionCoeff_isBoundedModularCoefficient hΓ n r i hb₁ hb₀)
   let term (r : Fin (n + 1)) : ModularForm Γ (2 * (((n + 1 : ℕ) : ℤ) - i)) :=
     if _hri : r < i then 0 else if hir : i < r then
       ModularForm.mcast (by push_cast; ring) ((eForm r hir).mul (cForm r)) else 0
@@ -439,20 +444,20 @@ private theorem symmetricPowerEliminationCoeff_weak_step
   simpa only [Pi.smul_apply, smul_eq_mul, Pi.add_apply, Finset.sum_apply, Pi.mul_apply]
     using (congrFun (symmetricPowerEliminationCoeff_eq_neg_inv_smul n b₁ b₀ i) z).symm
 
-/-- Lower coefficients have weight `2(n + 1 - l)` and weak growth at every cusp. -/
-theorem symmetricPowerEliminationCoeff_isWeakModularCoefficient
+/-- Lower coefficients have weight `2(n + 1 - l)` and bounded growth at every cusp. -/
+theorem symmetricPowerEliminationCoeff_isBoundedModularCoefficient
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n : ℕ) {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀) (l : Fin (n + 1)) :
-    IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - l))
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀) (l : Fin (n + 1)) :
+    IsBoundedModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - l))
       (symmetricPowerEliminationCoeff n b₁ b₀ l) := by
   let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
   classical
   generalize hd : n - (l : ℕ) = d
   induction d using Nat.strong_induction_on generalizing l with
   | ind d ih =>
-      apply symmetricPowerEliminationCoeff_weak_step hΓ n hb₁ hb₀ l
+      apply symmetricPowerEliminationCoeff_bounded_step hΓ n hb₁ hb₀ l
       intro r hlr
       apply ih (n - (r : ℕ))
       · omega
@@ -476,18 +481,18 @@ theorem canonicalSymmetricPowerOperator_mdifferentiable
       symmetricPowerEliminationCoeff_mdifferentiable hb₁ hb₀ ⟨l, hl⟩
   · simp only [canonicalSymmetricPowerOperator, hl, ↓reduceDIte]
     exact mdifferentiable_const
-/-- Every coefficient of the full monic operator has the prescribed weight and weak cusp growth. -/
-theorem canonicalSymmetricPowerOperator_isWeakModularCoefficient
+/-- Every coefficient of the full monic operator has the prescribed weight and bounded cusp growth. -/
+theorem canonicalSymmetricPowerOperator_isBoundedModularCoefficient
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n : ℕ) {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀) (l : Fin (n + 2)) :
-    IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - l))
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀) (l : Fin (n + 2)) :
+    IsBoundedModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - l))
       (canonicalSymmetricPowerOperator n b₁ b₀ l) := by
   let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
   by_cases hl : (l : ℕ) < n + 1
   · simpa [canonicalSymmetricPowerOperator, hl] using
-      symmetricPowerEliminationCoeff_isWeakModularCoefficient hΓ n hb₁ hb₀ ⟨l, hl⟩
+      symmetricPowerEliminationCoeff_isBoundedModularCoefficient hΓ n hb₁ hb₀ ⟨l, hl⟩
   · have hl' : (l : ℕ) = n + 1 := by omega
     refine ⟨ModularForm.mcast (by rw [hl']; push_cast; ring) (ModularForm.const 1), ?_⟩
     ext z
@@ -508,7 +513,7 @@ theorem symmetricPowerExpansion_mdifferentiable {n r : ℕ} {k : ℤ} {b₁ b₀
     (symmetricPowerMonomial_mdifferentiable hy)
 /-- Differentiating the universal expansion applies the exact three-band rule termwise. -/
 theorem serreDerivative_symmetricPowerExpansion {n r : ℕ} {k : ℤ} {b₁ b₀ y : ℍ → ℂ}
-    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hy : MDiff y)
+    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
     serreDerivative ((n : ℂ) * k + 2 * r) (symmetricPowerExpansion n r k b₁ b₀ y) =
       ∑ j : Fin (n + 1),
@@ -527,12 +532,12 @@ theorem serreDerivative_symmetricPowerExpansion {n r : ℕ} {k : ℤ} {b₁ b₀
       push_cast
       ring
     rw [← hw, serreDerivative_mul]
-    · rw [serreDerivative_symmetricPowerMonomial (Nat.lt_succ_iff.mp j.isLt) hy hsol]
+    · rw [serreDerivative_symmetricPowerMonomial (Nat.lt_succ_iff.mp j.isLt) hsol]
     · exact symmetricPowerRecursionCoeff_mdifferentiable hb₁ hb₀
-    · exact symmetricPowerMonomial_mdifferentiable hy
+    · exact symmetricPowerMonomial_mdifferentiable hsol.1
   · intro j _
     exact (symmetricPowerRecursionCoeff_mdifferentiable hb₁ hb₀).mul
-      (symmetricPowerMonomial_mdifferentiable hy)
+      (symmetricPowerMonomial_mdifferentiable hsol.1)
 private theorem fin_sum_shift_up (n : ℕ) (c m : ℕ → ℂ) :
     (∑ j : Fin (n + 1),
       (if 0 < (j : ℕ) then ((n - ((j : ℕ) - 1) : ℕ) : ℂ) * c (j - 1) else 0) *
@@ -606,11 +611,11 @@ private theorem fin_sum_reorder_middle (n : ℕ) (c m : ℕ → ℂ) (b : ℂ) :
   ring
 /-- One Serre derivative advances the universal finite expansion by one recursion row. -/
 theorem serreDerivative_symmetricPowerExpansion_eq_succ {n r : ℕ} {k : ℤ}
-    {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hy : MDiff y)
+    {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
     serreDerivative ((n : ℂ) * k + 2 * r) (symmetricPowerExpansion n r k b₁ b₀ y) =
       symmetricPowerExpansion n (r + 1) k b₁ b₀ y := by
-  rw [serreDerivative_symmetricPowerExpansion hb₁ hb₀ hy hsol]
+  rw [serreDerivative_symmetricPowerExpansion hb₁ hb₀ hsol]
   ext z
   have hlast : symmetricPowerRecursionCoeff n b₁ b₀ r (n + 1) z = 0 :=
     congrFun (symmetricPowerRecursionCoeff_eq_zero_of_degree_lt (Nat.lt_succ_self n)) z
@@ -647,14 +652,14 @@ theorem symmetricPowerExpansion_zero (n : ℕ) (k : ℤ) (b₁ b₀ y : ℍ → 
 /-- Every changing-weight iterate has the universal finite expansion. -/
 theorem serreDerivativeIterate_pow_eq_symmetricPowerExpansion {n r : ℕ} {k : ℤ}
     {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
-    (hy : MDiff y) (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
+    (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
     serreDerivativeIterate ((n : ℂ) * k) r (y ^ n) =
       symmetricPowerExpansion n r k b₁ b₀ y := by
   induction r with
   | zero => exact (symmetricPowerExpansion_zero n k b₁ b₀ y).symm
   | succ r ih =>
       rw [serreDerivativeIterate_succ, ih]
-      exact serreDerivative_symmetricPowerExpansion_eq_succ hb₁ hb₀ hy hsol
+      exact serreDerivative_symmetricPowerExpansion_eq_succ hb₁ hb₀ hsol
 @[simp]
 theorem canonicalSymmetricPowerOperator_castSucc (n : ℕ) (b₁ b₀ : ℍ → ℂ)
     (r : Fin (n + 1)) :
@@ -792,7 +797,7 @@ theorem symmetricPowerEliminationCoeff_two {b₁ b₀ : ℍ → ℂ}
     linear_combination h / 2
 /-- The canonical monic order-`n + 1` operator annihilates the initial power `yⁿ`. -/
 theorem canonicalSymmetricPowerOperator_annihilates_pow {n : ℕ} {k : ℤ}
-    {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hy : MDiff y)
+    {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
     (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) (y ^ n) = 0 := by
   rw [ChangingSerreOperator.apply]
@@ -800,7 +805,7 @@ theorem canonicalSymmetricPowerOperator_annihilates_pow {n : ℕ} {k : ℤ}
       serreDerivativeIterate ((n : ℂ) * k) l (y ^ n) =
         symmetricPowerExpansion n l k b₁ b₀ y :=
     serreDerivativeIterate_pow_eq_symmetricPowerExpansion
-      hb₁ hb₀ hy hsol
+      hb₁ hb₀ hsol
   simp_rw [hit]
   rw [Fin.sum_univ_castSucc]
   simp only [canonicalSymmetricPowerOperator_castSucc,
@@ -866,36 +871,38 @@ theorem ChangingSerreOperator.apply_smul {s : ℕ} (L : ChangingSerreOperator s)
   ring
 /-- Sums of solutions of the same second-order Serre equation are again solutions. -/
 theorem IsSerreSecondOrderSolution.add {k : ℤ} {b₁ b₀ f g : ℍ → ℂ}
-    (hfhol : MDiff f) (hghol : MDiff g) (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
+    (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
     (hg : IsSerreSecondOrderSolution k b₁ b₀ g) :
     IsSerreSecondOrderSolution k b₁ b₀ (f + g) := by
-  rw [IsSerreSecondOrderSolution, serreDerivative_add k hfhol hghol,
-    serreDerivative_add (k + 2) (serreDerivative_mdifferentiable k hfhol)
-      (serreDerivative_mdifferentiable k hghol)]
+  refine ⟨hf.1.add hg.1, ?_⟩
+  rw [serreDerivative_add k hf.1 hg.1,
+    serreDerivative_add (k + 2) (serreDerivative_mdifferentiable k hf.1)
+      (serreDerivative_mdifferentiable k hg.1)]
   ext z
-  have hfz := congrFun hf z
-  have hgz := congrFun hg z
+  have hfz := congrFun hf.2 z
+  have hgz := congrFun hg.2 z
   simp only [Pi.add_apply, Pi.mul_apply, Pi.zero_apply] at hfz hgz ⊢
   linear_combination hfz + hgz
 /-- Constant scalar multiples of a solution remain solutions. -/
 theorem IsSerreSecondOrderSolution.smul {k : ℤ} {b₁ b₀ f : ℍ → ℂ} (c : ℂ)
     (hf : IsSerreSecondOrderSolution k b₁ b₀ f) :
     IsSerreSecondOrderSolution k b₁ b₀ (c • f) := by
-  rw [IsSerreSecondOrderSolution, TauCeti.serreDerivative_smul' k c f,
+  refine ⟨MDifferentiable.const_smul c hf.1, ?_⟩
+  rw [TauCeti.serreDerivative_smul' k c f,
     TauCeti.serreDerivative_smul' (k + 2) c (serreDerivative k f)]
   ext z
-  have hfz := congrFun hf z
+  have hfz := congrFun hf.2 z
   simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at hfz ⊢
   linear_combination c * hfz
 /-- The zero function solves every homogeneous second-order Serre equation. -/
 theorem isSerreSecondOrderSolution_zero (k : ℤ) (b₁ b₀ : ℍ → ℂ) :
     IsSerreSecondOrderSolution k b₁ b₀ 0 := by
-  rw [IsSerreSecondOrderSolution, TauCeti.serreDerivative_zero_fun,
-    TauCeti.serreDerivative_zero_fun]
+  refine ⟨mdifferentiable_const, ?_⟩
+  rw [TauCeti.serreDerivative_zero_fun, TauCeti.serreDerivative_zero_fun]
   simp
 /-- A finite sum of holomorphic solutions is again a solution. -/
 theorem isSerreSecondOrderSolution_finset_sum {ι : Type*} (s : Finset ι) {k : ℤ}
-    {b₁ b₀ : ℍ → ℂ} {f : ι → ℍ → ℂ} (hfhol : ∀ i ∈ s, MDiff (f i))
+    {b₁ b₀ : ℍ → ℂ} {f : ι → ℍ → ℂ}
     (hf : ∀ i ∈ s, IsSerreSecondOrderSolution k b₁ b₀ (f i)) :
     IsSerreSecondOrderSolution k b₁ b₀ (∑ i ∈ s, f i) := by
   classical
@@ -903,13 +910,10 @@ theorem isSerreSecondOrderSolution_finset_sum {ι : Type*} (s : Finset ι) {k : 
   | empty => simpa using isSerreSecondOrderSolution_zero k b₁ b₀
   | @insert a s ha ih =>
       rw [Finset.sum_insert ha]
-      apply IsSerreSecondOrderSolution.add (hfhol a (by simp))
-        (MDifferentiable.sum fun i hi ↦ hfhol i (by simp [hi])) (hf a (by simp))
+      apply IsSerreSecondOrderSolution.add (hf a (by simp))
       apply ih
-      · intro i hi
-        exact hfhol i (by simp [hi])
-      · intro i hi
-        exact hf i (by simp [hi])
+      intro i hi
+      exact hf i (by simp [hi])
 /-- Every changing-weight Serre iterate sends the zero function to zero. -/
 theorem serreDerivativeIterate_zero_function (k : ℂ) (r : ℕ) :
     serreDerivativeIterate k r (0 : ℍ → ℂ) = 0 := by
@@ -1133,31 +1137,31 @@ theorem symmetricPowerPolarization_eq_factorial_smul_prod (n : ℕ) (y : Fin n �
 /-- The canonical operator annihilates the complete subset-sum polarization. -/
 theorem canonicalSymmetricPowerOperator_annihilates_polarization {n : ℕ} {k : ℤ}
     {b₁ b₀ : ℍ → ℂ} {y : Fin n → ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
-    (hy : ∀ i, MDiff (y i)) (hsol : ∀ i, IsSerreSecondOrderSolution k b₁ b₀ (y i)) :
+    (hsol : ∀ i, IsSerreSecondOrderSolution k b₁ b₀ (y i)) :
     (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k)
       (symmetricPowerPolarization n y) = 0 := by
   let L := canonicalSymmetricPowerOperator n b₁ b₀
   change L.apply ((n : ℂ) * k) (symmetricPowerPolarization n y) = 0
   have hsumHol (s : Finset (Fin n)) : MDiff (∑ i ∈ s, y i) :=
-    MDifferentiable.sum fun i _ ↦ hy i
+    MDifferentiable.sum fun i _ ↦ (hsol i).1
   have hsumSol (s : Finset (Fin n)) :
       IsSerreSecondOrderSolution k b₁ b₀ (∑ i ∈ s, y i) :=
-    isSerreSecondOrderSolution_finset_sum s (fun i _ ↦ hy i) (fun i _ ↦ hsol i)
+    isSerreSecondOrderSolution_finset_sum s (fun i _ ↦ hsol i)
   rw [symmetricPowerPolarization,
     L.apply_finset_sum Finset.univ.powerset (fun s _ ↦
       MDifferentiable.const_smul _ ((hsumHol s).pow n))]
   apply Finset.sum_eq_zero
   intro s _
   rw [L.apply_smul,
-    canonicalSymmetricPowerOperator_annihilates_pow hb₁ hb₀ (hsumHol s) (hsumSol s)]
+    canonicalSymmetricPowerOperator_annihilates_pow hb₁ hb₀ (hsumSol s)]
   simp
 /-- The canonical operator annihilates every product of independently supplied solutions. -/
 theorem canonicalSymmetricPowerOperator_annihilates_product_of_polarization {n : ℕ} {k : ℤ}
     {b₁ b₀ : ℍ → ℂ} {y : Fin n → ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
-    (hy : ∀ i, MDiff (y i)) (hsol : ∀ i, IsSerreSecondOrderSolution k b₁ b₀ (y i)) :
+    (hsol : ∀ i, IsSerreSecondOrderSolution k b₁ b₀ (y i)) :
     (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) (∏ i, y i) = 0 := by
   let L := canonicalSymmetricPowerOperator n b₁ b₀
-  have hp := canonicalSymmetricPowerOperator_annihilates_polarization hb₁ hb₀ hy hsol
+  have hp := canonicalSymmetricPowerOperator_annihilates_polarization hb₁ hb₀ hsol
   rw [symmetricPowerPolarization_eq_factorial_smul_prod, L.apply_smul] at hp
   ext z
   have hz := congrFun hp z

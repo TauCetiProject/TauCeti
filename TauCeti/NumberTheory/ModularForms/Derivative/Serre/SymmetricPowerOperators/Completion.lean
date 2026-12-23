@@ -19,7 +19,6 @@ regular-domain solution basis, and the actual symmetric-power representation law
 -/
 
 public section
-
 open Complex UpperHalfPlane Derivative
 open scoped Manifold MatrixGroups
 
@@ -45,15 +44,13 @@ private theorem serreDerivativeIterate_finset_sum {ι : Type*} (s : Finset ι) {
 /-- Every standard mixed product of two solutions is annihilated by the canonical operator. -/
 theorem canonicalSymmetricPowerOperator_annihilates_basisProduct {n : ℕ} {k : ℤ}
     {b₁ b₀ f g : ℍ → ℂ} (j : Fin (n + 1)) (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
-    (hfhol : MDiff f) (hghol : MDiff g) (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
+    (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
     (hg : IsSerreSecondOrderSolution k b₁ b₀ g) :
     (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k)
       (symmetricPowerBasisProduct n f g j) = 0 := by
   apply canonicalSymmetricPowerOperator_annihilates_product_of_polarization hb₁ hb₀
-  · intro i
-    split_ifs <;> assumption
-  · intro i
-    split_ifs <;> assumption
+  intro i
+  split_ifs <;> assumption
 
 /-- The covariant jet, read in the ambient complex coordinate of the upper half-plane. -/
 def symmetricPowerJetState (n : ℕ) (k : ℤ) (u : ℍ → ℂ) (z : ℂ) :
@@ -321,7 +318,7 @@ theorem symmetricPowerTransformedEvaluationMatrix_solution_det (n : ℕ) (k : �
           (n * (n + 1) / 2) * (symmetricPowerEvaluationMatrix n).det := by
   rw [symmetricPowerTransformedEvaluationMatrix_det, symmetricPowerSolutionMatrix_det]
 private theorem symmetricPower_jet_factorization {n : ℕ} {k : ℤ} {b₁ b₀ f g : ℍ → ℂ}
-    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hfhol : MDiff f) (hghol : MDiff g)
+    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
     (hg : IsSerreSecondOrderSolution k b₁ b₀ g) (z : ℍ) :
     symmetricPowerBinomialEvaluationMatrix n * (symmetricPowerJetMatrix n k f g z).transpose =
@@ -330,24 +327,22 @@ private theorem symmetricPower_jet_factorization {n : ℕ} {k : ℤ} {b₁ b₀ 
   ext i r
   let c : ℂ := i
   let y : ℍ → ℂ := f + c • g
-  have hyhol : MDiff y := hfhol.add (MDifferentiable.const_smul c hghol)
   have hysol : IsSerreSecondOrderSolution k b₁ b₀ y :=
-    IsSerreSecondOrderSolution.add hfhol (MDifferentiable.const_smul c hghol) hf
-      (IsSerreSecondOrderSolution.smul c hg)
+    IsSerreSecondOrderSolution.add hf (IsSerreSecondOrderSolution.smul c hg)
   have hdy : serreDerivative k y = serreDerivative k f + c • serreDerivative k g := by
     change serreDerivative k (f + c • g) = serreDerivative k f + c • serreDerivative k g
-    rw [serreDerivative_add k hfhol (MDifferentiable.const_smul c hghol),
-      serreDerivative_smul k c hghol]
+    rw [serreDerivative_add k hf.mdifferentiable (MDifferentiable.const_smul c hg.mdifferentiable),
+      serreDerivative_smul k c hg.mdifferentiable]
   have hbin := add_smul_pow_eq_sum_symmetricPowerBasisProduct n c f g
   have hterm (j : ℕ) : MDiff (f ^ (n - j) * g ^ j) :=
-    (hfhol.pow (n - j)).mul (hghol.pow j)
+    (hf.mdifferentiable.pow (n - j)).mul (hg.mdifferentiable.pow j)
   have hiter := congrArg (serreDerivativeIterate ((n : ℂ) * k) r) hbin
   rw [serreDerivativeIterate_finset_sum (Finset.range (n + 1))
     (fun j _ ↦ MDifferentiable.const_smul _ (hterm j)) r] at hiter
   simp_rw [serreDerivativeIterate_smul r] at hiter
   have hexp := serreDerivativeIterate_pow_eq_symmetricPowerExpansion
     (n := n) (r := (r : ℕ))
-    hb₁ hb₀ hyhol hysol
+    hb₁ hb₀ hysol
   have hleft := congrFun hiter.symm z
   have hright := congrFun hexp z
   rw [Matrix.mul_apply]
@@ -367,7 +362,7 @@ private theorem symmetricPower_jet_factorization {n : ℕ} {k : ℤ} {b₁ b₀ 
         Matrix.projVandermonde_apply, c, y, mul_comm]
 /-- Covariant jet determinant of the complete ordered symmetric-power product family. -/
 theorem symmetricPowerJetMatrix_det {n : ℕ} {k : ℤ} {b₁ b₀ f g : ℍ → ℂ}
-    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hfhol : MDiff f) (hghol : MDiff g)
+    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
     (hg : IsSerreSecondOrderSolution k b₁ b₀ g) (z : ℍ) :
     (symmetricPowerJetMatrix n k f g z).det =
@@ -375,7 +370,7 @@ theorem symmetricPowerJetMatrix_det {n : ℕ} {k : ℤ} {b₁ b₀ f g : ℍ →
         (f z * serreDerivative k g z - g z * serreDerivative k f z) ^
           (n * (n + 1) / 2) := by
   have hdet := congrArg Matrix.det
-    (symmetricPower_jet_factorization (n := n) hb₁ hb₀ hfhol hghol hf hg z)
+    (symmetricPower_jet_factorization (n := n) hb₁ hb₀ hf hg z)
   simp only [Matrix.det_mul, Matrix.det_transpose] at hdet
   rw [symmetricPowerBinomialEvaluationMatrix_det,
     symmetricPowerTransformedEvaluationMatrix_solution_det,
@@ -393,17 +388,17 @@ theorem symmetricPowerJetMatrix_det {n : ℕ} {k : ℤ} {b₁ b₀ f g : ℍ →
   linear_combination hdet
 /-- An independent fundamental pair gives a nonsingular symmetric-power jet matrix. -/
 theorem symmetricPowerJetMatrix_det_ne_zero {n : ℕ} {k : ℤ} {b₁ b₀ f g : ℍ → ℂ}
-    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hfhol : MDiff f) (hghol : MDiff g)
+    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
     (hg : IsSerreSecondOrderSolution k b₁ b₀ g) (z : ℍ)
     (hW : f z * serreDerivative k g z - g z * serreDerivative k f z ≠ 0) :
     (symmetricPowerJetMatrix n k f g z).det ≠ 0 := by
-  rw [symmetricPowerJetMatrix_det hb₁ hb₀ hfhol hghol hf hg]
+  rw [symmetricPowerJetMatrix_det hb₁ hb₀ hf hg]
   exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun j _ ↦ by
     exact_mod_cast (Nat.factorial_ne_zero (j : ℕ))) (pow_ne_zero _ hW)
 /-- The ordered mixed products form the complete basis of symmetric-power initial jets. -/
 noncomputable def symmetricPowerSolutionJetBasis {n : ℕ} {k : ℤ} {b₁ b₀ f g : ℍ → ℂ}
-    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hfhol : MDiff f) (hghol : MDiff g)
+    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
     (hg : IsSerreSecondOrderSolution k b₁ b₀ g) (z : ℍ)
     (hW : f z * serreDerivative k g z - g z * serreDerivative k f z ≠ 0) :
@@ -411,44 +406,30 @@ noncomputable def symmetricPowerSolutionJetBasis {n : ℕ} {k : ℤ} {b₁ b₀ 
   classical
   exact basisOfPiSpaceOfLinearIndependent <|
     Matrix.linearIndependent_cols_of_det_ne_zero <|
-      symmetricPowerJetMatrix_det_ne_zero hb₁ hb₀ hfhol hghol hf hg z hW
+      symmetricPowerJetMatrix_det_ne_zero hb₁ hb₀ hf hg z hW
 /-- Initial covariant jets determine equality through the actual analytic companion system. -/
 private theorem symmetricPowerJetState_eqOn_of_initial
     {n : ℕ} {k : ℤ} {b₁ b₀ h q : ℍ → ℂ} {V : Set ℂ} {z : ℂ}
     (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hVopen : IsOpen V) (hVconn : IsPreconnected V) (hzV : z ∈ V)
-    (hVupper : V ⊆ {w : ℂ | 0 < w.im}) (hhhol : MDiff h) (hqhol : MDiff q)
-    (hh : (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) h = 0)
-    (hq : (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) q = 0)
+    (hVupper : V ⊆ {w : ℂ | 0 < w.im})
+    (hhstate : DifferentiableOn ℂ (symmetricPowerJetState n k h) V)
+    (hqstate : DifferentiableOn ℂ (symmetricPowerJetState n k q) V)
+    (hh : ∀ w ∈ V, HasDerivAt (symmetricPowerJetState n k h)
+      (symmetricPowerCompanionLinearMap n k b₁ b₀ w (symmetricPowerJetState n k h w)) w)
+    (hq : ∀ w ∈ V, HasDerivAt (symmetricPowerJetState n k q)
+      (symmetricPowerCompanionLinearMap n k b₁ b₀ w (symmetricPowerJetState n k q w)) w)
     (hinitial : symmetricPowerJetState n k h z = symmetricPowerJetState n k q z) :
     Set.EqOn (symmetricPowerJetState n k h) (symmetricPowerJetState n k q) V := by
-  have hhstate : DifferentiableOn ℂ (symmetricPowerJetState n k h) V := by
-    intro w hw
-    apply DifferentiableAt.differentiableWithinAt
-    apply differentiableAt_pi.mpr
-    intro r
-    exact (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
-      (serreDerivativeIterate_mdifferentiable hhhol r)
-      (hVupper hw)).differentiableAt
-  have hqstate : DifferentiableOn ℂ (symmetricPowerJetState n k q) V := by
-    intro w hw
-    apply DifferentiableAt.differentiableWithinAt
-    apply differentiableAt_pi.mpr
-    intro r
-    exact (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
-      (serreDerivativeIterate_mdifferentiable hqhol r)
-      (hVupper hw)).differentiableAt
   have hVnhds : V ∈ nhds z := hVopen.mem_nhds hzV
   have hhodestate : ∀ᶠ w in nhds z, HasDerivAt (symmetricPowerJetState n k h)
       (symmetricPowerCompanionLinearMap n k b₁ b₀ w
         (symmetricPowerJetState n k h w)) w :=
-    Filter.eventually_of_mem hVnhds fun w hw ↦
-      symmetricPowerJetState_hasDerivAt hhhol hh (hVupper hw)
+    Filter.eventually_of_mem hVnhds hh
   have hqodestate : ∀ᶠ w in nhds z, HasDerivAt (symmetricPowerJetState n k q)
       (symmetricPowerCompanionLinearMap n k b₁ b₀ w
         (symmetricPowerJetState n k q w)) w :=
-    Filter.eventually_of_mem hVnhds fun w hw ↦
-      symmetricPowerJetState_hasDerivAt hqhol hq (hVupper hw)
+    Filter.eventually_of_mem hVnhds hq
   have hA := symmetricPowerCompanionLinearMap_analyticAt (n := n) (k := k)
     hb₁ hb₀ (hVupper hzV)
   exact (show Set.EqOn (symmetricPowerJetState n k h)
@@ -461,18 +442,20 @@ private theorem symmetricPowerJetState_eqOn_of_initial
       (by simpa only [add_zero] using hhodestate)
       (by simpa only [add_zero] using hqodestate) hinitial)
 
-/-- Analytic initial-jet uniqueness gives the mixed-product basis on a regular connected domain. -/
+/-- Analytic initial-jet uniqueness gives the mixed-product basis for every local companion-system
+solution on a regular connected domain. -/
 theorem symmetricPowerBasisProduct_spans_regularDomain {n : ℕ} {k : ℤ}
     {b₁ b₀ f g h : ℍ → ℂ} {V : Set ℂ} {z : ℂ}
-    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hfhol : MDiff f) (hghol : MDiff g)
+    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
     (hg : IsSerreSecondOrderSolution k b₁ b₀ g)
     (hVopen : IsOpen V) (hVconn : IsPreconnected V) (hzV : z ∈ V)
     (hVupper : V ⊆ {w : ℂ | 0 < w.im})
     (hW : f (ofComplex z) * serreDerivative k g (ofComplex z) -
       g (ofComplex z) * serreDerivative k f (ofComplex z) ≠ 0)
-    (hhhol : MDiff h)
-    (hh : (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) h = 0) :
+    (hhstate : DifferentiableOn ℂ (symmetricPowerJetState n k h) V)
+    (hh : ∀ w ∈ V, HasDerivAt (symmetricPowerJetState n k h)
+      (symmetricPowerCompanionLinearMap n k b₁ b₀ w (symmetricPowerJetState n k h w)) w) :
     ∃ c : Fin (n + 1) → ℂ,
       Set.EqOn (h ∘ ofComplex)
         ((∑ j, c j • symmetricPowerBasisProduct n f g j) ∘ ofComplex) V := by
@@ -482,14 +465,14 @@ theorem symmetricPowerBasisProduct_spans_regularDomain {n : ℕ} {k : ℤ}
     fun r ↦ serreDerivativeIterate ((n : ℂ) * k) r h (ofComplex z)
   let c := Matrix.mulVec J⁻¹ v
   have hunit : IsUnit J.det := isUnit_iff_ne_zero.mpr <|
-    symmetricPowerJetMatrix_det_ne_zero hb₁ hb₀ hfhol hghol hf hg (ofComplex z) hW
+    symmetricPowerJetMatrix_det_ne_zero hb₁ hb₀ hf hg (ofComplex z) hW
   have hc : Matrix.mulVec J c = v := by
     change Matrix.mulVec J (Matrix.mulVec J⁻¹ v) = v
     rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit, Matrix.one_mulVec]
   let q := ∑ j, c j • symmetricPowerBasisProduct n f g j
   have hterm (j : Fin (n + 1)) : MDiff (symmetricPowerBasisProduct n f g j) := by
     rw [symmetricPowerBasisProduct_eq]
-    exact (hfhol.pow _).mul (hghol.pow _)
+    exact (hf.mdifferentiable.pow _).mul (hg.mdifferentiable.pow _)
   have hqhol : MDiff q :=
     MDifferentiable.sum fun j _ ↦ MDifferentiable.const_smul _ (hterm j)
   have hq : (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) q = 0 := by
@@ -499,7 +482,7 @@ theorem symmetricPowerBasisProduct_spans_regularDomain {n : ℕ} {k : ℤ}
       MDifferentiable.const_smul _ (hterm j)]
     apply Finset.sum_eq_zero; intro j _
     rw [ChangingSerreOperator.apply_smul _,
-      canonicalSymmetricPowerOperator_annihilates_basisProduct j hb₁ hb₀ hfhol hghol hf hg]
+      canonicalSymmetricPowerOperator_annihilates_basisProduct j hb₁ hb₀ hf hg]
     simp
   have hinitial : symmetricPowerJetState n k h z = symmetricPowerJetState n k q z := by
     funext r
@@ -520,13 +503,24 @@ theorem symmetricPowerBasisProduct_spans_regularDomain {n : ℕ} {k : ℤ}
           serreDerivativeIterate ((n : ℂ) * k) r h (ofComplex z) := by
       simpa [J, v, Matrix.mulVec, dotProduct, symmetricPowerJetMatrix, mul_comm] using hcr
     exact hi'.trans hcr'
+  have hqstate : DifferentiableOn ℂ (symmetricPowerJetState n k q) V := by
+    intro w hw
+    apply DifferentiableAt.differentiableWithinAt
+    apply differentiableAt_pi.mpr
+    intro r
+    exact (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
+      (serreDerivativeIterate_mdifferentiable hqhol r) (hVupper hw)).differentiableAt
+  have hqode : ∀ w ∈ V, HasDerivAt (symmetricPowerJetState n k q)
+      (symmetricPowerCompanionLinearMap n k b₁ b₀ w (symmetricPowerJetState n k q w)) w :=
+    fun w hw ↦ symmetricPowerJetState_hasDerivAt hqhol hq (hVupper hw)
   have hstate := symmetricPowerJetState_eqOn_of_initial
-    hb₁ hb₀ hVopen hVconn hzV hVupper hhhol hqhol hh hq hinitial
+    hb₁ hb₀ hVopen hVconn hzV hVupper hhstate hqstate hh hqode hinitial
   refine ⟨c, fun w hw ↦ ?_⟩
   have hwstate := congrFun (hstate hw) (0 : Fin (n + 1))
   simpa [symmetricPowerJetState, q] using hwstate
-/-- The canonical matrix of the degree-`n` symmetric-power action. -/
-def symmetricPowerRepresentationMatrix (n : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
+/-- The interpolated pullback matrix on degree-`n` binary monomials. Its columns are transformed
+monomials, so composition is contravariant. -/
+def symmetricPowerPullbackMatrix (n : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ :=
   (symmetricPowerEvaluationMatrix n)⁻¹ * symmetricPowerTransformedEvaluationMatrix n A
 private def symmetricPowerActionPolynomial (n : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ)
@@ -565,10 +559,10 @@ private theorem symmetricPowerEvaluationMatrix_mul_coefficients (n : ℕ)
       simp [symmetricPowerActionPolynomial, symmetricPowerTransformedEvaluationMatrix,
         symmetricPowerTransformedCoordinates, Matrix.projVandermonde_apply]
       congr 1 <;> ring
-private theorem symmetricPowerRepresentationMatrix_eq_coefficients (n : ℕ)
+private theorem symmetricPowerPullbackMatrix_eq_coefficients (n : ℕ)
     (A : Matrix (Fin 2) (Fin 2) ℂ) :
-    symmetricPowerRepresentationMatrix n A = symmetricPowerCoefficientMatrix n A := by
-  rw [symmetricPowerRepresentationMatrix,
+    symmetricPowerPullbackMatrix n A = symmetricPowerCoefficientMatrix n A := by
+  rw [symmetricPowerPullbackMatrix,
     ← symmetricPowerEvaluationMatrix_mul_coefficients n A, ← Matrix.mul_assoc,
     Matrix.nonsing_inv_mul _ (symmetricPowerEvaluationMatrix_isUnit n), Matrix.one_mul]
 private theorem homogeneousCoefficientSum_eq_mul_eval (p : Polynomial ℂ) (n : ℕ)
@@ -611,13 +605,13 @@ private theorem symmetricPowerActionPolynomial_coeff_top (n : ℕ)
       simpa using Polynomial.coeff_pow_of_natDegree_le (m := (j.rev : ℕ))
         (n := 1) (Polynomial.natDegree_linear_le (a := A 0 1) (b := A 0 0))]
 /-- The interpolated matrix acts on every homogeneous binary input, not only the sample points. -/
-theorem symmetricPowerRepresentationMatrix_homogeneous (n : ℕ)
+theorem symmetricPowerPullbackMatrix_homogeneous (n : ℕ)
     (A : Matrix (Fin 2) (Fin 2) ℂ) (x y : ℂ) (j : Fin (n + 1)) :
     (∑ r : Fin (n + 1), x ^ (r : ℕ) * y ^ (r.rev : ℕ) *
-      symmetricPowerRepresentationMatrix n A r j) =
+      symmetricPowerPullbackMatrix n A r j) =
         (A 1 1 * x + A 1 0 * y) ^ (j : ℕ) *
           (A 0 1 * x + A 0 0 * y) ^ (j.rev : ℕ) := by
-  rw [symmetricPowerRepresentationMatrix_eq_coefficients]
+  rw [symmetricPowerPullbackMatrix_eq_coefficients]
   simp only [symmetricPowerCoefficientMatrix]
   rw [show (∑ r : Fin (n + 1), x ^ (r : ℕ) * y ^ (r.rev : ℕ) *
       (symmetricPowerActionPolynomial n A j).coeff r) =
@@ -652,74 +646,81 @@ theorem symmetricPowerRepresentationMatrix_homogeneous (n : ℕ)
     field_simp
 private theorem symmetricPowerTransformedEvaluationMatrix_mul_representation (n : ℕ)
     (A B : Matrix (Fin 2) (Fin 2) ℂ) :
-    symmetricPowerTransformedEvaluationMatrix n A * symmetricPowerRepresentationMatrix n B =
+    symmetricPowerTransformedEvaluationMatrix n A * symmetricPowerPullbackMatrix n B =
       symmetricPowerTransformedEvaluationMatrix n (B * A) := by
   ext i j
   rw [Matrix.mul_apply]
   simp only [symmetricPowerTransformedEvaluationMatrix, symmetricPowerTransformedCoordinates,
     Matrix.projVandermonde_apply, Matrix.mul_apply]
-  convert symmetricPowerRepresentationMatrix_homogeneous n B
+  convert symmetricPowerPullbackMatrix_homogeneous n B
     (A 1 0 + (i : ℂ) * A 1 1) (A 0 0 + (i : ℂ) * A 0 1) j using 1
   simp only [Fin.sum_univ_two]
   congr 1 <;> ring
-/-- The canonical symmetric-power matrices form the right-action representation. -/
-theorem symmetricPowerRepresentationMatrix_mul (n : ℕ)
+/-- Pullback matrices compose contravariantly. -/
+theorem symmetricPowerPullbackMatrix_mul (n : ℕ)
     (A B : Matrix (Fin 2) (Fin 2) ℂ) :
-    symmetricPowerRepresentationMatrix n A * symmetricPowerRepresentationMatrix n B =
-      symmetricPowerRepresentationMatrix n (B * A) := by
+    symmetricPowerPullbackMatrix n A * symmetricPowerPullbackMatrix n B =
+      symmetricPowerPullbackMatrix n (B * A) := by
   have h : symmetricPowerEvaluationMatrix n *
-      (symmetricPowerRepresentationMatrix n A * symmetricPowerRepresentationMatrix n B) =
-        symmetricPowerEvaluationMatrix n * symmetricPowerRepresentationMatrix n (B * A) := by
-    rw [symmetricPowerRepresentationMatrix_eq_coefficients n A,
-      symmetricPowerRepresentationMatrix_eq_coefficients n (B * A), ← Matrix.mul_assoc,
+      (symmetricPowerPullbackMatrix n A * symmetricPowerPullbackMatrix n B) =
+        symmetricPowerEvaluationMatrix n * symmetricPowerPullbackMatrix n (B * A) := by
+    rw [symmetricPowerPullbackMatrix_eq_coefficients n A,
+      symmetricPowerPullbackMatrix_eq_coefficients n (B * A), ← Matrix.mul_assoc,
       symmetricPowerEvaluationMatrix_mul_coefficients,
       symmetricPowerTransformedEvaluationMatrix_mul_representation,
       symmetricPowerEvaluationMatrix_mul_coefficients]
   calc
     _ = (symmetricPowerEvaluationMatrix n)⁻¹ *
         (symmetricPowerEvaluationMatrix n *
-          (symmetricPowerRepresentationMatrix n A *
-            symmetricPowerRepresentationMatrix n B)) := by
+          (symmetricPowerPullbackMatrix n A *
+            symmetricPowerPullbackMatrix n B)) := by
       rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _
         (symmetricPowerEvaluationMatrix_isUnit n), Matrix.one_mul]
     _ = (symmetricPowerEvaluationMatrix n)⁻¹ *
-        (symmetricPowerEvaluationMatrix n * symmetricPowerRepresentationMatrix n (B * A)) := by
+        (symmetricPowerEvaluationMatrix n * symmetricPowerPullbackMatrix n (B * A)) := by
       rw [h]
     _ = _ := by
       rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _
         (symmetricPowerEvaluationMatrix_isUnit n), Matrix.one_mul]
-/-- Interpolation characterizes the canonical symmetric-power matrix. -/
-theorem symmetricPowerEvaluationMatrix_mul_representation (n : ℕ)
-    (A : Matrix (Fin 2) (Fin 2) ℂ) :
-    symmetricPowerEvaluationMatrix n * symmetricPowerRepresentationMatrix n A =
-      symmetricPowerTransformedEvaluationMatrix n A := by
-  rw [symmetricPowerRepresentationMatrix, ← Matrix.mul_assoc,
-    Matrix.mul_nonsing_inv _ (symmetricPowerEvaluationMatrix_isUnit n), Matrix.one_mul]
-/-- Entrywise transformation law: the matrix sends binary monomials to their right-translates. -/
-theorem symmetricPowerRepresentationMatrix_transformation (n : ℕ)
-    (A : Matrix (Fin 2) (Fin 2) ℂ) (i j : Fin (n + 1)) :
-    (∑ r, symmetricPowerEvaluationMatrix n i r *
-        symmetricPowerRepresentationMatrix n A r j) =
-      (symmetricPowerTransformedCoordinates A i).1 ^ (j : ℕ) *
-        (symmetricPowerTransformedCoordinates A i).2 ^ (j.rev : ℕ) := by
-  have h := congrArg (fun M ↦ M i j) (symmetricPowerEvaluationMatrix_mul_representation n A)
-  simpa [Matrix.mul_apply, symmetricPowerTransformedEvaluationMatrix,
-    Matrix.projVandermonde_apply] using h
-@[simp]
-theorem symmetricPowerRepresentationMatrix_one (n : ℕ) :
-    symmetricPowerRepresentationMatrix n (1 : Matrix (Fin 2) (Fin 2) ℂ) = 1 := by
-  have htransform : symmetricPowerTransformedEvaluationMatrix n 1 =
-      symmetricPowerEvaluationMatrix n := by
-    ext i j
-    simp [symmetricPowerTransformedEvaluationMatrix, symmetricPowerEvaluationMatrix,
-      symmetricPowerTransformedCoordinates, Matrix.projVandermonde_apply]
-  rw [symmetricPowerRepresentationMatrix, htransform,
-    Matrix.nonsing_inv_mul _ (symmetricPowerEvaluationMatrix_isUnit n)]
-/-- The determinant of the canonical degree-`n` symmetric-power action. -/
-theorem symmetricPowerRepresentationMatrix_det (n : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
-    (symmetricPowerRepresentationMatrix n A).det = A.det ^ (n * (n + 1) / 2) := by
-  rw [symmetricPowerRepresentationMatrix, Matrix.det_mul, Matrix.det_nonsing_inv,
+/-- The determinant of the degree-`n` pullback action. -/
+theorem symmetricPowerPullbackMatrix_det (n : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
+    (symmetricPowerPullbackMatrix n A).det = A.det ^ (n * (n + 1) / 2) := by
+  rw [symmetricPowerPullbackMatrix, Matrix.det_mul, Matrix.det_nonsing_inv,
     symmetricPowerTransformedEvaluationMatrix_det, Ring.inverse_eq_inv]
   field_simp [symmetricPowerEvaluationMatrix_det_ne_zero]
+/-- The component-column degree-`n` symmetric-power representation. -/
+def symmetricPowerRepresentationMatrix (n : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
+    Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ :=
+  (symmetricPowerPullbackMatrix n A).transpose
+
+/-- Component-column symmetric-power matrices compose in the ordinary order. -/
+theorem symmetricPowerRepresentationMatrix_mul (n : ℕ)
+    (A B : Matrix (Fin 2) (Fin 2) ℂ) :
+    symmetricPowerRepresentationMatrix n A * symmetricPowerRepresentationMatrix n B =
+      symmetricPowerRepresentationMatrix n (A * B) := by
+  rw [symmetricPowerRepresentationMatrix, symmetricPowerRepresentationMatrix,
+    symmetricPowerRepresentationMatrix, ← Matrix.transpose_mul,
+    symmetricPowerPullbackMatrix_mul n B A]
+
+/-- A component column transforms by the ordinary symmetric-power representation. -/
+theorem symmetricPowerRepresentationMatrix_transformation (n : ℕ)
+    (A : Matrix (Fin 2) (Fin 2) ℂ) (x y : ℂ) (j : Fin (n + 1)) :
+    (∑ r, symmetricPowerRepresentationMatrix n A j r *
+      x ^ (r : ℕ) * y ^ (r.rev : ℕ)) =
+        (A 1 1 * x + A 1 0 * y) ^ (j : ℕ) *
+          (A 0 1 * x + A 0 0 * y) ^ (j.rev : ℕ) := by
+  simp only [symmetricPowerRepresentationMatrix, Matrix.transpose_apply]
+  calc
+    _ = ∑ r : Fin (n + 1), x ^ (r : ℕ) * y ^ (r.rev : ℕ) *
+        symmetricPowerPullbackMatrix n A r j := by
+      apply Finset.sum_congr rfl
+      intro r _
+      ring
+    _ = _ := symmetricPowerPullbackMatrix_homogeneous n A x y j
+
+theorem symmetricPowerRepresentationMatrix_det (n : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
+    (symmetricPowerRepresentationMatrix n A).det = A.det ^ (n * (n + 1) / 2) := by
+  rw [symmetricPowerRepresentationMatrix, Matrix.det_transpose,
+    symmetricPowerPullbackMatrix_det]
 end
 end ModularForm

@@ -817,13 +817,13 @@ theorem finsetSum {ι : Type*} (h : ℝ) (s : Finset ι)
         (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
 
 /-- The original analytic expansion determines the Serre-derivative constant term. -/
-theorem serreDerivative_of_weak
+theorem serreDerivative_of_bounded
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
     {w : ℤ} {f : ℍ → ℂ} {c : ℂ} (hf : HasAnalyticCuspValue h f c)
-    (hweak : IsWeakModularCoefficient Γ w f) :
+    (hbounded : IsBoundedModularCoefficient Γ w f) :
     HasAnalyticCuspValue h (serreDerivative w f) (-((w : ℂ) * 12⁻¹) * c) := by
-  obtain ⟨F, rfl⟩ := hweak
+  obtain ⟨F, rfl⟩ := hbounded
   let G : ModularForm Γ (w + 2) := serreDerivativeMF w F hΓ
   have hFper : Function.Periodic ((F : ℍ → ℂ) ∘ UpperHalfPlane.ofComplex) h :=
     SlashInvariantFormClass.periodic_comp_ofComplex F hperiod
@@ -866,8 +866,8 @@ theorem hasAnalyticCuspValue_symmetricPowerRecursionCoeff
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
     (n : ℕ) {k α β : ℂ} {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀)
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀)
     (r j : ℕ) :
     HasAnalyticCuspValue h (symmetricPowerRecursionCoeff n b₁ b₀ r j)
@@ -886,9 +886,9 @@ theorem hasAnalyticCuspValue_symmetricPowerRecursionCoeff
       have hcur := ih j
       have hprev := ih (j - 1)
       have hnext := ih (j + 1)
-      have hwcur := symmetricPowerRecursionCoeff_isWeakModularCoefficient
+      have hwcur := symmetricPowerRecursionCoeff_isBoundedModularCoefficient
         hΓ n r j hb₁ hb₀
-      have hderiv := hcur.serreDerivative_of_weak hΓ hh hperiod hwcur
+      have hderiv := hcur.serreDerivative_of_bounded hΓ hh hperiod hwcur
       have hshift : HasAnalyticCuspValue h
           (if 0 < j then
             ((n - (j - 1) : ℕ) : ℂ) • symmetricPowerRecursionCoeff n b₁ b₀ r (j - 1)
@@ -931,8 +931,8 @@ theorem hasAnalyticCuspValue_symmetricPowerEliminationCoeff
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
     (n : ℕ) {k α β : ℂ} {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀)
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀)
     (l : Fin (n + 1)) :
     HasAnalyticCuspValue h (symmetricPowerEliminationCoeff n b₁ b₀ l)
@@ -984,8 +984,8 @@ theorem symmetricPowerEliminationCoeff_laurentCoeffZero
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
     (n : ℕ) {k α β : ℂ} {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀)
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀)
     (l : Fin (n + 1)) :
     (TauCeti.UpperHalfPlane.laurentQExpansion h
@@ -1000,8 +1000,8 @@ theorem canonical_indicialPolynomial_eq_cuspPolynomial
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {n : ℕ} {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
     {k α β : ℂ} {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀)
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
     (canonicalSymmetricPowerOperator n b₁ b₀).indicialPolynomialAtInfinity h ((n : ℂ) * k) =
       symmetricPowerCuspPolynomial n k α β := by
@@ -1018,8 +1018,8 @@ theorem canonical_indicialPolynomial_eq_symmetricPowerIndicialPolynomial
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {n : ℕ} {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
     {k α β : ℂ} {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀)
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
     (canonicalSymmetricPowerOperator n b₁ b₀).indicialPolynomialAtInfinity h ((n : ℂ) * k) =
       symmetricPowerIndicialPolynomial n α β := by
@@ -1031,8 +1031,8 @@ theorem canonical_indicialPolynomial_roots
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {n : ℕ} {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
     {k α β : ℂ} {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
-    (hb₀ : IsWeakModularCoefficient Γ 4 b₀)
+    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
     ((canonicalSymmetricPowerOperator n b₁ b₀).indicialPolynomialAtInfinity
       h ((n : ℂ) * k)).roots = symmetricPowerIndicialRoots n α β := by
