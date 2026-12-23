@@ -12,7 +12,6 @@ public import TauCeti.Probability.LargeDeviations.GartnerEllis.Lower
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Infimum
-import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
