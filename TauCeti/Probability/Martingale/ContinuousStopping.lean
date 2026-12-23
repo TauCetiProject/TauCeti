@@ -26,6 +26,9 @@ to `M_τ`, hence also in `Lᵖ` when `M_t ∈ Lᵖ`, for `1 ≤ p < ∞`
 (`MeasureTheory.Martingale.tendsto_eLpNorm_stoppedValue_of_countable_range`). Passing to the limit
 gives the following, with no progressivity assumption:
 
+* `MeasureTheory.Martingale.eLpNorm_stoppedValue_le` and
+  `MeasureTheory.Martingale.eLpNorm_stoppedProcess_le`: `‖M_τ‖_p ≤ ‖M_t‖_p` and
+  `‖M^τ_s‖_p ≤ ‖M_s‖_p`, for `1 ≤ p ≤ ∞`;
 * `MeasureTheory.Martingale.memLp_stoppedValue`: `M_τ ∈ Lᵖ` when `M_t ∈ Lᵖ`, for `1 ≤ p ≤ ∞`;
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq`: `∫_A M_τ = ∫_A M_t` for every event `A` of
   the past of `τ`;
@@ -97,11 +100,11 @@ theorem tendsto_eLpNorm_stoppedValue_of_countable_range [FirstCountableTopology 
 
 variable [SecondCountableTopology ι]
 
-/-- The value of a martingale with almost surely right-continuous paths at a stopping time bounded
-by `t` belongs to `Lᵖ`, for `1 ≤ p ≤ ∞`, whenever the value at `t` does. -/
-theorem memLp_stoppedValue (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
-    (hτ : IsStoppingTime ℱ τ) (hb : ∀ ω, τ ω ≤ t) (hp : 1 ≤ p) (ht : MemLp (M t) p μ) :
-    MemLp (stoppedValue M τ) p μ := by
+/-- For `1 ≤ p ≤ ∞`, the `Lᵖ` seminorm of a martingale with almost surely right-continuous paths at
+a stopping time bounded by `t` is at most its `Lᵖ` seminorm at `t`. Both may be infinite. -/
+theorem eLpNorm_stoppedValue_le (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (hb : ∀ ω, τ ω ≤ t)
+    (hp : 1 ≤ p) : eLpNorm (stoppedValue M τ) p μ ≤ eLpNorm (M t) p μ := by
   obtain ⟨ρ, hρ, hfin, -, hle, hρt, hlim⟩ :=
     hτ.exists_seq_antitone_finite_range_tendsto_of_le_const hb
   have hsamp (n : ℕ) := hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ n) (hρt n)
@@ -111,10 +114,26 @@ theorem memLp_stoppedValue (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, 
   have hae := TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le (μ := μ)
     (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hb ω)) (.of_forall hlim)
     (.of_forall fun ω ↦ .of_forall fun n ↦ hle n ω) hcont
-  refine (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
-    ((Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ ?_) hmeas
-      (aestronglyMeasurable_of_tendsto_ae atTop hmeas hae) hae).trans_lt ht.eLpNorm_lt_top)
-  exact (eLpNorm_congr_ae (hsamp n)).trans_le (eLpNorm_condExp_le_eLpNorm _ hp)
+  exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦
+    (eLpNorm_congr_ae (hsamp n)).trans_le (eLpNorm_condExp_le_eLpNorm _ hp)) hmeas
+    (aestronglyMeasurable_of_tendsto_ae atTop hmeas hae) hae
+
+/-- The value of a martingale with almost surely right-continuous paths at a stopping time bounded
+by `t` belongs to `Lᵖ`, for `1 ≤ p ≤ ∞`, whenever the value at `t` does. -/
+theorem memLp_stoppedValue (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
+    (hτ : IsStoppingTime ℱ τ) (hb : ∀ ω, τ ω ≤ t) (hp : 1 ≤ p) (ht : MemLp (M t) p μ) :
+    MemLp (stoppedValue M τ) p μ :=
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
+    ((hM.eLpNorm_stoppedValue_le hcont hτ hb hp).trans_lt ht.eLpNorm_lt_top)
+
+/-- For `1 ≤ p ≤ ∞`, stopping a martingale with almost surely right-continuous paths does not
+increase its `Lᵖ` seminorm at any time. No progressivity is needed. -/
+theorem eLpNorm_stoppedProcess_le (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (hp : 1 ≤ p) (t : ι) :
+    eLpNorm (MeasureTheory.stoppedProcess M τ t) p μ ≤ eLpNorm (M t) p μ := by
+  rw [stoppedProcess_eq_stoppedValue]
+  exact hM.eLpNorm_stoppedValue_le hcont ((isStoppingTime_const ℱ t).min hτ)
+    (fun _ ↦ min_le_left _ _) hp
 
 /-- The value of a martingale with almost surely right-continuous paths at a bounded stopping time
 is integrable. -/
