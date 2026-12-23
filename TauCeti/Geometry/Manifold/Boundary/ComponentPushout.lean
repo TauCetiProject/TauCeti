@@ -74,6 +74,18 @@ def attachInr (e : A.toOpens ≃ₜ B.toOpens) : TopCat.of A.toOpens ⟶ TopCat.
   TopCat.ofHom ⟨fun a ↦ ((e a : (𝓡∂ (n + 1)).boundary N) : N),
     (continuous_subtypeVal.comp continuous_subtypeVal).comp e.continuous⟩
 
+/-- The first attaching map includes a point of `A` in `M`. -/
+@[simp]
+theorem attachInl_apply (a : A.toOpens) :
+    attachInl A a = ((a : (𝓡∂ (n + 1)).boundary M) : M) :=
+  (rfl)
+
+/-- The second attaching map includes the point of `B` identified with a point of `A` in `N`. -/
+@[simp]
+theorem attachInr_apply (e : A.toOpens ≃ₜ B.toOpens) (a : A.toOpens) :
+    attachInr e a = ((e a : (𝓡∂ (n + 1)).boundary N) : N) :=
+  (rfl)
+
 private theorem isClosedEmbedding_attachInl : IsClosedEmbedding (attachInl A) :=
   ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M).isClosedEmbedding_subtypeVal.comp
     A.isClopen.isClosed.isClosedEmbedding_subtypeVal
@@ -86,14 +98,16 @@ private theorem compl_range_attachInl :
     (range (attachInl A))ᶜ = (retainBoundary Aᶜ.toOpens : Set M) := by
   ext x
   constructor
-  · exact fun hx ↦ mem_retainBoundary_iff.2 fun h hA ↦ hx ⟨⟨⟨x, h⟩, hA⟩, rfl⟩
+  · exact fun hx ↦ mem_retainBoundary_iff.2 fun h hA ↦ hx ⟨⟨⟨x, h⟩, hA⟩, attachInl_apply _⟩
   · rintro hx ⟨a, rfl⟩
+    rw [attachInl_apply] at hx
     exact coe_notMem_retainBoundary_compl a.property hx
 
 private theorem compl_range_attachInr (e : A.toOpens ≃ₜ B.toOpens) :
     (range (attachInr e))ᶜ = (retainBoundary Bᶜ.toOpens : Set N) := by
-  rw [← compl_range_attachInl]
-  exact congrArg _ (e.surjective.range_comp (attachInl B))
+  have h : ⇑(attachInr e) = attachInl B ∘ e := funext fun a ↦ by
+    rw [attachInr_apply, Function.comp_apply, attachInl_apply]
+  rw [← compl_range_attachInl, h, e.surjective.range_comp]
 
 end ComponentPushout
 
@@ -149,7 +163,8 @@ to that point. -/
 theorem inl_eq_inr_iff {x : M} {y : N} :
     inl e x = inr e y ↔ ∃ a : A.toOpens, ((a : (𝓡∂ (n + 1)).boundary M) : M) = x ∧
       ((e a : (𝓡∂ (n + 1)).boundary N) : N) = y :=
-  TopCat.inl_eq_inr_iff_of_isPushout (isPushout e) isClosedEmbedding_attachInl.injective x y
+  (TopCat.inl_eq_inr_iff_of_isPushout (isPushout e) isClosedEmbedding_attachInl.injective x y).trans
+    <| exists_congr fun a ↦ by rw [attachInl_apply, attachInr_apply]
 
 /-- Points identified by `e` are equal in `M ∪_e N`. -/
 theorem inl_eq_inr (a : A.toOpens) :
@@ -160,7 +175,8 @@ theorem inl_eq_inr (a : A.toOpens) :
 theorem range_inl_inter_range_inr :
     range (inl e) ∩ range (inr e) =
       range fun a : A.toOpens ↦ inl e ((a : (𝓡∂ (n + 1)).boundary M) : M) :=
-  TopCat.range_inter_range_of_isPushout (isPushout e).flip
+  (TopCat.range_inter_range_of_isPushout (isPushout e).flip).trans <|
+    congrArg range <| funext fun a ↦ congrArg (inl e) (attachInl_apply a)
 
 /-- A point of `M` retained with the complement of `A` is not a point of `N` in `M ∪_e N`. -/
 theorem inl_ne_inr_of_mem_retainBoundary_compl {x : M} (hx : x ∈ retainBoundary Aᶜ.toOpens)
@@ -214,17 +230,19 @@ variable (f : C(M, T)) (g : C(N, T))
 /-- Continuous maps of `M` and `N` which agree on the points identified by `e` give a continuous map
 out of `M ∪_e N`. -/
 def desc : C(ComponentPushout e, T) :=
-  (isPushout e).continuousMapDesc f g h
+  (isPushout e).continuousMapDesc f g fun a ↦ by
+    rw [attachInl_apply, attachInr_apply]
+    exact h a
 
 /-- The descended map is the given map on `M`. -/
 @[simp]
 theorem desc_inl (x : M) : desc e f g h (inl e x) = f x :=
-  (isPushout e).continuousMapDesc_inl f g h x
+  (isPushout e).continuousMapDesc_inl f g _ x
 
 /-- The descended map is the given map on `N`. -/
 @[simp]
 theorem desc_inr (y : N) : desc e f g h (inr e y) = g y :=
-  (isPushout e).continuousMapDesc_inr f g h y
+  (isPushout e).continuousMapDesc_inr f g _ y
 
 end Desc
 

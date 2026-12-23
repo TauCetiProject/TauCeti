@@ -117,7 +117,7 @@ theorem exists_codChart_of_translate_domChart {H M P : Type*} [TopologicalSpace 
     σ.isOpen_inter_preimage (hV.preimage (by fun_prop)),
     ⟨hσs ▸ h.mem_domChart_source, by rw [mem_preimage, mem_preimage, hA]; exact hb⟩,
     inter_subset_left, fun y hy ↦
-    ⟨⟨h.source_subset_preimage_source (hσs ▸ hy.1), mem_univ _⟩, congrArg A (hW hy.1), hy.2⟩⟩
+    ⟨by simpa using h.source_subset_preimage_source (hσs ▸ hy.1), by simp [T, hW hy.1], hy.2⟩⟩
   -- Compatibility with the atlas is checked in the groupoid, so `P` need not be a `C^n` manifold.
   have hc' := mem_maximalAtlas_iff.1 h.codChart_mem_maximalAtlas c hc
   rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_assoc,
@@ -142,9 +142,10 @@ private theorem exists_recentred_charts {g : E → E'} {p : E}
   have hσ₁ : σ₁ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n E :=
     TauCeti.trans_mem_maximalAtlas_of_contDiffAt h.domChart_mem_maximalAtlas
       (fun _ _ ↦ contDiffAt_id.add contDiffAt_const) fun _ _ ↦ contDiffAt_id.add contDiffAt_const
-  have hσ₁p : σ₁ p = a := add_sub_cancel _ _
+  have hσ₁p : σ₁ p = a := by simp [σ₁]
   obtain ⟨ρ, hρ, L, O, hO, hpO, hOσ, hOg⟩ := h.exists_codChart_of_translate_domChart (σ := σ₁)
-    (by simp [σ₁]) (fun _ _ ↦ rfl) (hσ₁p.trans_ne ha) hV hVne
+    (w := a - h.domChart p) (by simp [σ₁]) (fun _ _ ↦ by simp [σ₁]) (by simpa [hσ₁p] using ha)
+    hV hVne
   -- Shrink it to the points of `O` which it sends to `U`.
   have hS := (σ₁.isOpen_inter_preimage hU).inter hO
   have hσt {u : E} (hu : u ∈ (σ₁.restr (σ₁.source ∩ σ₁ ⁻¹' U ∩ O)).target) :

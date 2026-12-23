@@ -35,7 +35,7 @@ of the half-line, although `(-1, 1)` has no boundary.
 
 ## Main results
 
-* `Manifold.IsImmersionAt.isLocalDiffeomorphAt_comp_of_halfSpace`: an immersion of a manifold with
+* `TauCeti.isImmersionAt_isLocalDiffeomorphAt_comp_of_halfSpace`: an immersion of a manifold with
   boundary of dimension at least two, followed by a local diffeomorphism changing the model of the
   target, is an immersion.
 -/
@@ -47,7 +47,7 @@ noncomputable section
 open Function Set Topology Manifold
 open scoped ContDiff Manifold
 
-namespace Manifold.IsImmersionAt
+namespace TauCeti
 
 variable {m : ℕ} {k : ℕ∞ω} {E' G : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [TopologicalSpace G] {J : ModelWithCorners ℝ E' G}
@@ -112,9 +112,10 @@ model of the target.** Let `M` have boundary and dimension `m + 1 ≥ 2`, let `g
 immersion at `x` into a manifold modelled on the vector space `E'`, and let `j : P → Q` be a local
 diffeomorphism at `g x` into a manifold with any model on `E'`. Then `j ∘ g` is an immersion at
 `x`. This fails for `m = 0`; see the module documentation. -/
-theorem isLocalDiffeomorphAt_comp_of_halfSpace (hm : m ≠ 0) {g : M → P} {j : P → Q} {x : M}
-    (hg : IsImmersionAt (𝓡∂ (m + 1)) 𝓘(ℝ, E') k g x)
-    (hj : IsLocalDiffeomorphAt 𝓘(ℝ, E') J k j (g x)) :
+theorem isImmersionAt_isLocalDiffeomorphAt_comp_of_halfSpace (hm : m ≠ 0) {g : M → P}
+    {j : P → Q} {x : M}
+    (hj : IsLocalDiffeomorphAt 𝓘(ℝ, E') J k j (g x))
+    (hg : IsImmersionAt (𝓡∂ (m + 1)) 𝓘(ℝ, E') k g x) :
     IsImmersionAt (𝓡∂ (m + 1)) J k (j ∘ g) x := by
   obtain ⟨Φ, hxΦ, -, hΦ⟩ := hj.exists_partialDiffeomorph_eqOn Filter.univ_mem
   have h := hg.isImmersionAtOfComplement_complement
@@ -136,9 +137,13 @@ theorem isLocalDiffeomorphAt_comp_of_halfSpace (hm : m ≠ 0) {g : M → P} {j :
       j (g y) ∈ c.source ∧ J (c (j (g y))) = L ((𝓡∂ (m + 1)) (σ y), 0) := by
     obtain ⟨hyρ, hyL, hyJ⟩ := hO₁g y hy.2
     have hΦy : Φ.toOpenPartialHomeomorph.symm (Φ (g y)) = g y := Φ.left_inv (hVΦ hy.1)
-    have hey : e (Φ (g y)) = L ((𝓡∂ (m + 1)) (σ y), 0) := (congrArg ρ hΦy).trans hyL
+    have hey : e (Φ (g y)) = L ((𝓡∂ (m + 1)) (σ y), 0) := by
+      rw [OpenPartialHomeomorph.coe_trans, comp_apply, hΦy, hyL]
+    have hes : Φ (g y) ∈ e.source := by
+      rw [OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage, hΦy]
+      exact ⟨Φ.map_source (hVΦ hy.1), hyρ⟩
     rw [hΦ (hVΦ hy.1)]
-    refine ⟨⟨⟨Φ.map_source (hVΦ hy.1), (congrArg (· ∈ ρ.source) hΦy).mpr hyρ⟩, ?_⟩, ?_⟩
+    refine ⟨⟨hes, ?_⟩, ?_⟩
     · rwa [mem_preimage, OpenPartialHomeomorph.symm_symm, hey, OpenPartialHomeomorph.symm_source,
         ModelWithCorners.interiorChart_target]
     · rw [OpenPartialHomeomorph.coe_trans, comp_apply, hey,
@@ -154,4 +159,4 @@ theorem isLocalDiffeomorphAt_comp_of_halfSpace (hm : m ≠ 0) {g : M → P} {j :
   have hu' := ((σ.restr (V ∩ O₁)).extend (𝓡∂ (m + 1))).right_inv hu
   exact (key hy.2).2.trans (congrArg (fun v ↦ L (v, 0)) hu')
 
-end Manifold.IsImmersionAt
+end TauCeti
