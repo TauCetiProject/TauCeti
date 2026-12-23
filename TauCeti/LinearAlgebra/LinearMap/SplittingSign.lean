@@ -18,8 +18,12 @@ If `x₁, x₂ : H` satisfy `D₁ x₁ = 0`, `D₂ x₂ = 0`, and `i g = x₁ - 
 * `D₁ ∘ i = D` implies `D g = -(D₁ - D₂) x₂` (`LinearMap.apply_eq_neg_sub_apply_right`).
 
 In geometric terms, in a short exact sequence `0 → G —i→ H —q→ F → 0` with two splittings
-`φ₁, φ₂ : F →ₗ[A] H` of `q`, setting `x₁ = φ₁ η` and `x₂ = φ₂ η` for `η : F` yields Katz's sign
-identity `⟨D, (φ_i - φ_j)(η)⟩ = -⟨D(i) - D(j), η⟩` ([Kat72, Proposition 1.2.1.12]).
+`φ₁, φ₂ : F →ₗ[A] H` of `q`, if `D₁, D₂ : H →ₗ[A] N` extend `D : G →ₗ[A] N` (meaning
+`D₁ ∘ i = D` and `D₂ ∘ i = D`) and satisfy `D₁ ∘ φ₁ = 0` and `D₂ ∘ φ₂ = 0`, then `D₁ - D₂`
+vanishes on `i(G)` and therefore descends to `F`; for `η : F` and `g : G` with
+`i g = φ₁ η - φ₂ η`, setting `x₁ = φ₁ η` and `x₂ = φ₂ η` gives
+`D g = -(D₁ - D₂) (φ₁ η) = -(D₁ - D₂) (φ₂ η)`. This is the elementwise computation behind the `-1`
+sign relating the class of an extension to that of its dual in [Kat72, Proposition 1.2.1.12].
 
 ## Main results
 
@@ -41,7 +45,7 @@ namespace LinearMap
 variable {A G H N : Type*} [Semiring A]
   [AddCommMonoid G] [Module A G] [AddCommGroup H] [Module A H] [AddCommGroup N] [Module A N]
 
-/-- **Splitting sign identity (evaluated at `x₁`)** ([Kat72, Proposition 1.2.1.12]):
+/-- **Splitting sign identity (evaluated at `x₁`)**, used in [Kat72, Proposition 1.2.1.12]:
 if `D₂ ∘ i = D`, `D₁ x₁ = 0`, `D₂ x₂ = 0`, and `i g = x₁ - x₂`, then
 `D g = -(D₁ - D₂) x₁`. -/
 theorem apply_eq_neg_sub_apply_left {i : G →ₗ[A] H} {D : G →ₗ[A] N} {D₁ D₂ : H →ₗ[A] N}
@@ -52,7 +56,7 @@ theorem apply_eq_neg_sub_apply_left {i : G →ₗ[A] H} {D : G →ₗ[A] N} {D�
     _ = D₂ x₁ - D₂ x₂ := by rw [hg, map_sub]
     _ = -(D₁ - D₂) x₁ := by simp [h₁, h₂]
 
-/-- **Splitting sign identity (evaluated at `x₂`)** ([Kat72, Proposition 1.2.1.12]):
+/-- **Splitting sign identity (evaluated at `x₂`)**, used in [Kat72, Proposition 1.2.1.12]:
 if `D₁ ∘ i = D`, `D₁ x₁ = 0`, `D₂ x₂ = 0`, and `i g = x₁ - x₂`, then
 `D g = -(D₁ - D₂) x₂`. -/
 theorem apply_eq_neg_sub_apply_right {i : G →ₗ[A] H} {D : G →ₗ[A] N} {D₁ D₂ : H →ₗ[A] N}
