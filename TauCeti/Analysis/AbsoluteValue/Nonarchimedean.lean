@@ -39,9 +39,10 @@ absolute value of a finite place of the extension.
   so a field with an archimedean absolute value has characteristic zero
   (`AbsoluteValue.charZero_of_not_isNonarchimedean`).
 * `IsNonarchimedean.isUltrametricDist_withAbs`: equipping a ring with a nonarchimedean real
-  absolute value through `WithAbs` produces an ultrametric distance, and so does its completion
-  (`IsNonarchimedean.isUltrametricDist_completion`). Every element of that completion then has the
-  same absolute value as some element of the ring (`AbsoluteValue.exists_apply_eq_norm_completion`).
+  absolute value through `WithAbs` produces an ultrametric distance. For a field, the completion is
+  ultrametric too (`IsNonarchimedean.isUltrametricDist_completion`), and each of its elements has
+  the same absolute value as some element of the field
+  (`AbsoluteValue.exists_apply_eq_norm_completion`).
 * `AbsoluteValue.apply_le_one_of_isIntegral_int`: a nonarchimedean absolute value is bounded by
   `1` on every element integral over `ℤ`. This is the case over `ℤ` of Mathlib's
   `IsNonarchimedean.apply_le_one_of_isIntegral`, by which a nonarchimedean absolute value on an

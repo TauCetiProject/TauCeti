@@ -19,10 +19,10 @@ For a finite extension `L / K` of number fields, extending the family of absolut
 (`Height.GeneralizedGlobalField.ofNumberField`) to `L` gives the family of `L`: its infinite places
 with their multiplicities and its finite places normalized by the absolute norm of their prime.
 
-The members of both families above a place of `K` are equivalent, and the archimedean members are
-the same. For the normalization of the nonarchimedean members, the two product formulas are compared
-at a generator of a power of a prime of `L`, which has absolute value `1` at every other finite
-place.
+The two families have the same archimedean members, and each nonarchimedean member of either family
+is equivalent to a member of the other. That equivalent nonarchimedean members are equal follows by
+comparing the two product formulas at a generator of a power of a prime of `L`, which has absolute
+value `1` at every other finite place.
 
 ## Main results
 

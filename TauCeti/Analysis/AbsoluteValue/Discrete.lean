@@ -19,12 +19,12 @@ It is invariant under equivalence and, for a nonarchimedean absolute value, says
 that the value group is discrete in the positive reals. For a nontrivial absolute value
 this is also the criterion for its valuation ring to be a discrete valuation ring.
 
-`AbsoluteValue.exists_uniformizer_of_forall_eq_zpow` gives a uniformizer of a nontrivial absolute
-value whose nonzero values are powers of one real number.
-
 The bridge is Mathlib's `Subgroup.isCyclic_iff_discreteTopology` applied to the value
 group of `AbsoluteValue.toValuation`. The trivial absolute value has a discrete value
 group too, but its valuation ring is the whole field.
+
+`AbsoluteValue.exists_uniformizer_of_forall_eq_zpow` gives a uniformizer of a nontrivial absolute
+value whose nonzero values are powers of one nonzero real number.
 -/
 
 public section

@@ -19,9 +19,9 @@ import TauCeti.RingTheory.TensorProduct.Reduced
 
 Let `v` be a real absolute value of a field `K` whose completion `K_v` is geometrically reduced
 over `K`. For a discrete valuation ring with fraction field `K` this says that the ring is
-excellent. This file shows that the property passes to every absolute value `w` of a finite
-extension `L / K` lying over `v`: the completion `L_w` is a quotient of `K_v ⊗[K] L`, because the
-image of `K_v ⊗[K] L` in `L_w` is closed and contains `L`.
+excellent. This file shows that, for nontrivial `v`, the property passes to every absolute value `w`
+of a finite extension `L / K` lying over `v`: the completion `L_w` is a quotient of `K_v ⊗[K] L`,
+because the image of `K_v ⊗[K] L` in `L_w` is closed and contains `L`.
 
 The property depends only on the equivalence class of the absolute value
 (`AbsoluteValue.IsEquiv.isGeometricallyReduced_completion_iff`), so it also holds for the normalized
