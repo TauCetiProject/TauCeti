@@ -24,7 +24,7 @@ A quadrature rule on `[-1, 1]` with weights `w_j` and nodes `x_j` has the error
 `E(f) = ∫_{-1}^{1} f - ∑ w_j f(x_j)`. If `f` is continuous on `[-1, 1]` and its Chebyshev
 coefficients `a_k` are absolutely summable, then the Chebyshev series of `f` may be integrated and
 evaluated term by term, so that `E(f) = ∑ a_k E(T_k)`
-(`ContinuousOn.hasSum_integral_sub_sum_smul`).
+(`ContinuousOn.hasSum_smul_chebyshevCoeff_integral_sub_sum`).
 
 Suppose the rule has nonnegative weights and nodes in `[-1, 1]`, is exact on `T_k` for `k ≤ d`
 with `d ≥ 2`, and vanishes on `T_k` for odd `k`, as a symmetric rule does. Then only even `k > d`
@@ -39,8 +39,10 @@ For the `(n + 1)`-point Clenshaw–Curtis rule, `n ≥ 2`, this is Trefethen's g
 
 ## Main results
 
-* `ContinuousOn.hasSum_integral_sub_sum_smul`: the error of a rule with nodes in `[-1, 1]` is the
-  sum of the errors on the `T_k` weighted by the Chebyshev coefficients.
+* `ContinuousOn.hasSum_smul_chebyshevCoeff_integral_sub_sum`: the error of a rule with nodes in
+  `[-1, 1]` is the sum of the errors on the `T_k` weighted by the Chebyshev coefficients.
+* `TauCeti.abs_integral_chebyshevT_sub_sum_le`: the error of a positive rule on `T_k`, `k ≥ 4`, is
+  at most `32/15`.
 * `TauCeti.norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse`: the geometric
   bound for a positive rule, exact through degree `d ≥ 2` and vanishing on odd `T_k`.
 * `TauCeti.norm_integral_sub_sum_ccWeight_smul_le_of_differentiableOn_bernsteinEllipse`: the
@@ -60,15 +62,15 @@ open Polynomial Set
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [CompleteSpace E] {m : ℕ}
+variable {E : Type*} [NormedAddCommGroup E] [CompleteSpace E] {ι : Type*} [Fintype ι]
 
 /-- **The error of a quadrature rule as a Chebyshev series.** Let `f` be continuous on `[-1, 1]`
 with absolutely summable Chebyshev coefficients `a_k`, and let a rule have weights `w_j` and nodes
 `x_j ∈ [-1, 1]`. Then its error `∫_{-1}^{1} f - ∑ w_j f(x_j)` is the sum of `E(T_k) a_k`, where
 `E(T_k) = ∫_{-1}^{1} T_k - ∑ w_j T_k(x_j)` is the error on the Chebyshev polynomial `T_k`. -/
-theorem _root_.ContinuousOn.hasSum_integral_sub_sum_smul [NormedSpace ℝ E] {f : ℝ → E}
-    (hf : ContinuousOn f (Icc (-1) 1)) (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖)
-    (w x : Fin m → ℝ) (hx : ∀ j, x j ∈ Icc (-1) 1) :
+theorem _root_.ContinuousOn.hasSum_smul_chebyshevCoeff_integral_sub_sum [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : ContinuousOn f (Icc (-1) 1)) (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖)
+    (w x : ι → ℝ) (hx : ∀ j, x j ∈ Icc (-1) 1) :
     HasSum (fun k : ℕ ↦ ((∫ t in (-1 : ℝ)..1, (Chebyshev.T ℝ k).eval t) -
         ∑ j, w j * (Chebyshev.T ℝ k).eval (x j)) • chebyshevCoeff f k)
       ((∫ t in (-1 : ℝ)..1, f t) - ∑ j, w j • f (x j)) := by
@@ -97,10 +99,10 @@ theorem _root_.ContinuousOn.hasSum_integral_sub_sum_smul [NormedSpace ℝ E] {f 
     simpa only [Finset.sum_smul, smul_smul] using h
   simpa only [sub_smul] using hI.sub hQ
 
-/-- On an even Chebyshev polynomial `T_k`, `k ≥ 4`, a rule with nonnegative weights summing to `2`
-and nodes in `[-1, 1]` has error at most `2/15 + 2 = 32/15`. -/
-private theorem abs_integral_T_sub_sum_le {w x : Fin m → ℝ} (hx : ∀ j, x j ∈ Icc (-1) 1)
-    (hw : ∀ j, 0 ≤ w j) (hsum : ∑ j, w j = 2) {k : ℕ} (hk : Even k) (hk4 : 4 ≤ k) :
+/-- On a Chebyshev polynomial `T_k`, `k ≥ 4`, a rule with nonnegative weights summing to `2` and
+nodes in `[-1, 1]` has error at most `2/15 + 2 = 32/15`. -/
+theorem abs_integral_chebyshevT_sub_sum_le {w x : ι → ℝ} (hx : ∀ j, x j ∈ Icc (-1) 1)
+    (hw : ∀ j, 0 ≤ w j) (hsum : ∑ j, w j = 2) {k : ℕ} (hk4 : 4 ≤ k) :
     |(∫ t in (-1 : ℝ)..1, (Chebyshev.T ℝ k).eval t) - ∑ j, w j * (Chebyshev.T ℝ k).eval (x j)| ≤
       32 / 15 := by
   have hI : |∫ t in (-1 : ℝ)..1, (Chebyshev.T ℝ k).eval t| ≤ 2 / 15 := by
@@ -108,10 +110,11 @@ private theorem abs_integral_T_sub_sum_le {w x : Fin m → ℝ} (hx : ∀ j, x j
       have : (4 : ℝ) ≤ k := by exact_mod_cast hk4
       nlinarith
     rw [integral_chebyshevT]
-    simp only [hk, ↓reduceIte]
-    rw [abs_div, abs_two, abs_of_neg (by linarith),
-      div_le_div_iff₀ (by linarith) (by norm_num)]
-    linarith
+    split_ifs
+    · rw [abs_div, abs_two, abs_of_neg (by linarith),
+        div_le_div_iff₀ (by linarith) (by norm_num)]
+      linarith
+    · norm_num
   have hQ : |∑ j, w j * (Chebyshev.T ℝ k).eval (x j)| ≤ 2 := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [← hsum]
@@ -148,7 +151,7 @@ Bernstein ellipse `E_ρ`, `ρ > 1`, then the error of the rule on `f` is at most
 `(64/15) M / (ρ^{d-1} (ρ² - 1))`. -/
 theorem norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse [NormedSpace ℂ E]
     {f : ℂ → E} {ρ M : ℝ} (hρ : 1 < ρ) (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ))
-    (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) {d : ℕ} (hd : 2 ≤ d) {w x : Fin m → ℝ}
+    (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) {d : ℕ} (hd : 2 ≤ d) {w x : ι → ℝ}
     (hx : ∀ j, x j ∈ Icc (-1) 1) (hw : ∀ j, 0 ≤ w j)
     (hexact : ∀ k ≤ d, ∑ j, w j * (Chebyshev.T ℝ k).eval (x j) =
       ∫ t in (-1 : ℝ)..1, (Chebyshev.T ℝ k).eval t)
@@ -164,11 +167,9 @@ theorem norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse [Norm
   set e : ℕ → ℝ := fun k ↦ (∫ t in (-1 : ℝ)..1, (Chebyshev.T ℝ k).eval t) -
     ∑ j, w j * (Chebyshev.T ℝ k).eval (x j) with he
   set a : ℕ → E := fun k ↦ chebyshevCoeff (fun t : ℝ ↦ f t) k
-  have hcont : ContinuousOn (fun t : ℝ ↦ f t) (Icc (-1) 1) :=
-    hf.continuousOn.comp Complex.continuous_ofReal.continuousOn
-      fun _ ht ↦ ofReal_mem_bernsteinEllipse_of_mem_Icc hρ ht
+  have hcont := continuousOn_ofReal_of_differentiableOn_bernsteinEllipse hρ hf
   have H : HasSum (fun k ↦ e k • a k) ((∫ t in (-1 : ℝ)..1, f t) - ∑ j, w j • f (x j)) :=
-    hcont.hasSum_integral_sub_sum_smul
+    hcont.hasSum_smul_chebyshevCoeff_integral_sub_sum
       (summable_norm_chebyshevCoeff_of_differentiableOn_bernsteinEllipse hρ hf) w x hx
   -- Only the even degrees `2 (j + s) > d` contribute, where `s = d / 2 + 1`.
   set s := d / 2 + 1
@@ -191,8 +192,7 @@ theorem norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse [Norm
   have hgj : g j ≠ 0 := by simp only [hg]; omega
   have hcoeff := norm_chebyshevCoeff_le_of_differentiableOn_bernsteinEllipse hρ hf hM (g j)
   simp only [hgj, ↓reduceIte] at hcoeff
-  have hE := abs_integral_T_sub_sum_le hx hw hsum (k := g j) ⟨j + s, by simp only [hg]; ring⟩
-    (by simp only [hg]; omega)
+  have hE := abs_integral_chebyshevT_sub_sum_le hx hw hsum (k := g j) (by simp only [hg]; omega)
   simp only [Function.comp_apply, norm_smul, Real.norm_eq_abs]
   calc |e (g j)| * ‖a (g j)‖ ≤ 32 / 15 * (2 * M / ρ ^ g j) :=
         mul_le_mul hE hcoeff (norm_nonneg _) (by norm_num)
@@ -213,14 +213,7 @@ theorem norm_integral_sub_sum_ccWeight_smul_le_of_differentiableOn_bernsteinElli
       64 / 15 * M / (ρ ^ (n - 1) * (ρ ^ 2 - 1)) := by
   refine norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse hρ hf hM hn
     (ccNode_mem_Icc n) (fun j ↦ (ccWeight_pos n j).le)
-    (fun k hk ↦ (integral_eq_sum_ccWeight_mul (by simpa using hk)).symm) fun k hk ↦ ?_
-  -- The nodes and weights are symmetric, and `T_k` is odd.
-  have h := Fintype.sum_equiv Fin.revPerm
-    (fun j ↦ ccWeight n j * (Chebyshev.T ℝ k).eval (ccNode n j))
-    (fun j ↦ ccWeight n j.rev * (Chebyshev.T ℝ k).eval (ccNode n j.rev)) fun j ↦ by simp
-  simp only [ccWeight_rev, ccNode_rev (by omega : n ≠ 0), Chebyshev.T_eval_neg,
-    Int.negOnePow_odd _ (by exact_mod_cast hk.natCast), Units.val_neg, Units.val_one,
-    Int.cast_neg, Int.cast_one, neg_one_mul, mul_neg, Finset.sum_neg_distrib] at h
-  linarith
+    (fun k hk ↦ (integral_eq_sum_ccWeight_mul (by simpa using hk)).symm)
+    fun _ hk ↦ sum_ccWeight_mul_eval_T_of_odd (by omega) hk
 
 end TauCeti
