@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Transition
 public import TauCeti.Geometry.Manifold.Morse.Stable.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 
 /-!
 # Transverse continuations have finite continuation counts
