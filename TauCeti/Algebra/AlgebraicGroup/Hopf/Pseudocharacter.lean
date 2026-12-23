@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Pi
-public import TauCeti.Algebra.Algebra.Pi
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.RelativePseudocharacter
 
 /-!
 # Pseudocharacters with values in an affine group
@@ -31,12 +29,18 @@ A homomorphism `ρ : Γ → H(A)` gives the pseudocharacter `Θₙ(f)(γ) = f(ρ
 conjugate homomorphisms give the same one. The algebra `⨂⁰ C` is `O`, so `Θ₀` is the coefficient map
 and contains no data.
 
+These are the relative pseudocharacters of `TauCeti.HopfAlgebra.RelativePseudocharacter` for the
+identity `H → H`. Each operation and lemma below is the case of the identity of the one for relative
+pseudocharacters, which also has the `simp` attribute.
+
 ## Main declarations
 
 * `TauCeti.HopfAlgebra.Pseudocharacter`: pseudocharacters with values in an affine group.
 * `TauCeti.HopfAlgebra.Pseudocharacter.ofHom`: the pseudocharacter of a homomorphism.
-* `TauCeti.HopfAlgebra.Pseudocharacter.map`, `TauCeti.HopfAlgebra.Pseudocharacter.comap`: change of
-  the coefficients and of the group.
+* `TauCeti.HopfAlgebra.RelativePseudocharacter.toPseudocharacter`: the restriction of a relative
+  pseudocharacter to the functions that are invariant under conjugation by all of `H`.
+* `TauCeti.HopfAlgebra.RelativePseudocharacter.equivPseudocharacter`: for `N ≃ H` the relative
+  pseudocharacters are the pseudocharacters with values in `H`.
 
 ## References
 
@@ -62,143 +66,167 @@ namespace TauCeti.HopfAlgebra
 
 universe u v
 
-variable {O : Type u} {C : Type v} [CommSemiring O] {S T : Type*} [CommSemiring S] [Algebra O S]
-  [CommSemiring T] [Algebra O T] {n : ℕ}
-
-variable [CommSemiring C] [HopfAlgebra O C]
+variable {O : Type u} {C : Type v} [CommSemiring O] [CommSemiring C] [HopfAlgebra O C]
 
 variable (O C) in
 /-- An `H`-pseudocharacter of `Γ` with coefficients in `A` is a family of algebra maps
 `O[Hⁿ]^H → Map(Γⁿ, A)` for all `n`, compatible with the reindexing of
-coordinates and with the multiplication of the last two coordinates. -/
-@[ext]
-structure Pseudocharacter (Γ A : Type*) [Mul Γ] [Semiring A] [Algebra O A] where
-  /-- The function on `Γⁿ` of an invariant function on `Hⁿ`. -/
-  toAlgHom (n : ℕ) : tupleInvariants O C (Fin n) →ₐ[O] ((Fin n → Γ) → A)
-  /-- Compatibility with the reindexing of coordinates. -/
-  toAlgHom_reindexInvariants {m n : ℕ} (ζ : Fin m → Fin n) (f : tupleInvariants O C (Fin m))
-    (γ : Fin n → Γ) : toAlgHom n (reindexInvariants ζ f) γ = toAlgHom m f (γ ∘ ζ)
-  /-- Compatibility with the multiplication of the last two coordinates. -/
-  toAlgHom_mergeInvariants {n : ℕ} (f : tupleInvariants O C (Fin (n + 1))) (γ : Fin (n + 2) → Γ) :
-    toAlgHom (n + 2) (mergeInvariants f) γ =
-      toAlgHom (n + 1) f (Fin.contractNth (Fin.last n).castSucc (· * ·) γ)
+coordinates and with the multiplication of the last two coordinates. It is a relative
+pseudocharacter for the identity of `H`. -/
+abbrev Pseudocharacter (Γ A : Type*) [Mul Γ] [Semiring A] [Algebra O A] :=
+  RelativePseudocharacter (BialgHom.id O C) Γ A
 
 namespace Pseudocharacter
 
-attribute [simp] toAlgHom_reindexInvariants toAlgHom_mergeInvariants
-
-variable {Γ Γ' Γ'' : Type*}
+variable {Γ Γ' Γ'' : Type*} {n : ℕ}
 
 section Semiring
 
 variable {A B D : Type*} [Semiring A] [Algebra O A] [Semiring B] [Algebra O B] [Semiring D]
   [Algebra O D]
 
-section
+section Mul
 
 variable [Mul Γ]
+
+/-- The function on `Γⁿ` of an invariant function on `Hⁿ`. -/
+abbrev toAlgHom (Θ : Pseudocharacter O C Γ A) (n : ℕ) :
+    tupleInvariants O C (Fin n) →ₐ[O] ((Fin n → Γ) → A) :=
+  RelativePseudocharacter.toAlgHom Θ n
+
+/-- Compatibility with the reindexing of coordinates. -/
+theorem toAlgHom_reindexInvariants (Θ : Pseudocharacter O C Γ A) {m n : ℕ} (ζ : Fin m → Fin n)
+    (f : tupleInvariants O C (Fin m)) (γ : Fin n → Γ) :
+    Θ.toAlgHom n (reindexInvariants ζ f) γ = Θ.toAlgHom m f (γ ∘ ζ) :=
+  RelativePseudocharacter.toAlgHom_reindexInvariants Θ ζ f γ
+
+/-- Compatibility with the multiplication of the last two coordinates. -/
+theorem toAlgHom_mergeInvariants (Θ : Pseudocharacter O C Γ A) {n : ℕ}
+    (f : tupleInvariants O C (Fin (n + 1))) (γ : Fin (n + 2) → Γ) :
+    Θ.toAlgHom (n + 2) (mergeInvariants f) γ =
+      Θ.toAlgHom (n + 1) f (Fin.contractNth (Fin.last n).castSucc (· * ·) γ) :=
+  RelativePseudocharacter.toAlgHom_mergeInvariants Θ f γ
+
+protected theorem ext {Θ Θ' : Pseudocharacter O C Γ A} (h : Θ.toAlgHom = Θ'.toAlgHom) : Θ = Θ' :=
+  RelativePseudocharacter.ext h
+
+protected theorem ext_iff {Θ Θ' : Pseudocharacter O C Γ A} :
+    Θ = Θ' ↔ Θ.toAlgHom = Θ'.toAlgHom :=
+  RelativePseudocharacter.ext_iff
 
 /-- Two pseudocharacters are equal when all their values are equal. -/
 theorem ext_apply {Θ Θ' : Pseudocharacter O C Γ A}
     (h : ∀ n (f : tupleInvariants O C (Fin n)) (γ : Fin n → Γ),
       Θ.toAlgHom n f γ = Θ'.toAlgHom n f γ) :
     Θ = Θ' :=
-  Pseudocharacter.ext (funext fun n ↦ AlgHom.ext fun f ↦ funext (h n f))
+  RelativePseudocharacter.ext_apply h
 
 /-- Change of the coefficients of a pseudocharacter. -/
-def map (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ B where
-  toAlgHom n := (φ.compLeft (Fin n → Γ)).comp (Θ.toAlgHom n)
-  toAlgHom_reindexInvariants ζ f γ := by simp
-  toAlgHom_mergeInvariants f γ := by simp
+abbrev map (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ B :=
+  RelativePseudocharacter.map φ Θ
 
-@[simp]
 theorem map_apply (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) (f : tupleInvariants O C (Fin n))
     (γ : Fin n → Γ) : (Θ.map φ).toAlgHom n f γ = φ (Θ.toAlgHom n f γ) :=
-  (rfl)
+  RelativePseudocharacter.map_apply φ Θ f γ
 
-@[simp]
 theorem map_id (Θ : Pseudocharacter O C Γ A) : Θ.map (AlgHom.id O A) = Θ :=
-  ext_apply fun _ f γ ↦ by simp
+  RelativePseudocharacter.map_id Θ
 
-@[simp]
 theorem map_map (ψ : B →ₐ[O] D) (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) :
     (Θ.map φ).map ψ = Θ.map (ψ.comp φ) :=
-  ext_apply fun _ f γ ↦ by simp
+  RelativePseudocharacter.map_map ψ φ Θ
 
-end
+end Mul
 
 variable [MulOne Γ] [MulOne Γ'] [MulOne Γ'']
 
 /-- Restriction of a pseudocharacter along a homomorphism `Γ' → Γ`. -/
-def comap (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ' A where
-  toAlgHom n := (TauCeti.AlgHom.funLeft O (fun _ : Fin n → Γ ↦ A)
-    (fun γ : Fin n → Γ' ↦ h ∘ γ)).comp (Θ.toAlgHom n)
-  toAlgHom_reindexInvariants ζ f γ := by simp [Function.comp_assoc]
-  toAlgHom_mergeInvariants f γ := by
-    simp [Fin.comp_contractNth (· * ·) (· * ·) (map_mul h)]
+abbrev comap (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ' A :=
+  RelativePseudocharacter.comap h Θ
 
-@[simp]
 theorem comap_apply (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) (f : tupleInvariants O C (Fin n))
-    (γ : Fin n → Γ') : (Θ.comap h).toAlgHom n f γ = Θ.toAlgHom n f (h ∘ γ) := by
-  simp [comap]
+    (γ : Fin n → Γ') : (Θ.comap h).toAlgHom n f γ = Θ.toAlgHom n f (h ∘ γ) :=
+  RelativePseudocharacter.comap_apply h Θ f γ
 
-@[simp]
 theorem comap_id (Θ : Pseudocharacter O C Γ A) : Θ.comap (MonoidHom.id Γ) = Θ :=
-  ext_apply fun _ f γ ↦ by simp
+  RelativePseudocharacter.comap_id Θ
 
-@[simp]
 theorem comap_comap (h' : Γ'' →* Γ') (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) :
     (Θ.comap h).comap h' = Θ.comap (h.comp h') :=
-  ext_apply fun _ f γ ↦ by simp [Function.comp_assoc]
+  RelativePseudocharacter.comap_comap h' h Θ
 
 /-- Restriction commutes with the change of coefficients. -/
 theorem map_comap (φ : A →ₐ[O] B) (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) :
     (Θ.comap h).map φ = (Θ.map φ).comap h :=
-  ext_apply fun _ f γ ↦ by simp
+  RelativePseudocharacter.map_comap φ h Θ
 
 end Semiring
 
 section CommSemiring
 
-variable [MulOne Γ] [MulOne Γ']
-
-variable {A B : Type*} [CommSemiring A] [Algebra O A] [CommSemiring B] [Algebra O B]
+variable [MulOne Γ] [MulOne Γ'] {A B : Type*} [CommSemiring A] [Algebra O A] [CommSemiring B]
+  [Algebra O B]
 
 /-- The pseudocharacter `Θₙ(f)(γ) = f(ρ(γ))` of a homomorphism `ρ` into the points of `H`. -/
-def ofHom (ρ : Γ →* WithConv (C →ₐ[O] A)) : Pseudocharacter O C Γ A where
-  toAlgHom n := AlgHom.pi fun γ ↦ (tupleEval (ρ ∘ γ)).comp (tupleInvariants O C (Fin n)).val
-  toAlgHom_reindexInvariants ζ f γ := by simp [Function.comp_assoc]
-  toAlgHom_mergeInvariants f γ := by
-    simp [Fin.comp_contractNth (· * ·) (· * ·) (map_mul ρ)]
-
-@[simp]
-theorem ofHom_apply (ρ : Γ →* WithConv (C →ₐ[O] A))
-    (f : tupleInvariants O C (Fin n)) (γ : Fin n → Γ) :
-    (ofHom ρ).toAlgHom n f γ = tupleEval (ρ ∘ γ) f.val :=
-  (rfl)
+abbrev ofHom (ρ : Γ →* WithConv (C →ₐ[O] A)) : Pseudocharacter O C Γ A :=
+  RelativePseudocharacter.ofHom (BialgHom.id O C) ρ
 
 /-- Conjugate homomorphisms have the same pseudocharacter. -/
 @[simp]
 theorem ofHom_conj (ρ : Γ →* WithConv (C →ₐ[O] A)) (g : WithConv (C →ₐ[O] A)) :
-    ofHom ((MulAut.conj g : WithConv (C →ₐ[O] A) →* WithConv (C →ₐ[O] A)).comp ρ) = ofHom ρ :=
-  ext_apply fun _ f γ ↦ by
-    simpa [Function.comp_def] using tupleEval_conj f.property g (ρ ∘ γ)
+    ofHom ((MulAut.conj g : WithConv (C →ₐ[O] A) →* WithConv (C →ₐ[O] A)).comp ρ) = ofHom ρ := by
+  simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply] using
+    RelativePseudocharacter.ofHom_conj (r := BialgHom.id O C) ρ g
+
+theorem ofHom_apply (ρ : Γ →* WithConv (C →ₐ[O] A))
+    (f : tupleInvariants O C (Fin n)) (γ : Fin n → Γ) :
+    (ofHom ρ).toAlgHom n f γ = tupleEval (ρ ∘ γ) f.val :=
+  RelativePseudocharacter.ofHom_apply ρ f γ
 
 /-- Change of coefficients of the pseudocharacter of a homomorphism. -/
-@[simp]
 theorem map_ofHom (φ : A →ₐ[O] B) (ρ : Γ →* WithConv (C →ₐ[O] A)) :
     (ofHom ρ).map φ = ofHom ((AlgHom.mapValue φ).comp ρ) :=
-  ext_apply fun _ f γ ↦ by
-    simpa [Function.comp_def] using map_tupleEval φ (ρ ∘ γ) f.val
+  RelativePseudocharacter.map_ofHom φ ρ
 
 /-- Restriction of the pseudocharacter of a homomorphism. -/
-@[simp]
 theorem comap_ofHom (h : Γ' →* Γ) (ρ : Γ →* WithConv (C →ₐ[O] A)) :
     (ofHom ρ).comap h = ofHom (ρ.comp h) :=
-  ext_apply fun _ f γ ↦ by simp [Function.comp_assoc]
+  RelativePseudocharacter.comap_ofHom h ρ
 
 end CommSemiring
 
 end Pseudocharacter
+
+namespace RelativePseudocharacter
+
+variable {N : Type*} [CommSemiring N] [Bialgebra O N] {r : C →ₐc[O] N} {Γ A : Type*} [Mul Γ]
+  [Semiring A] [Algebra O A]
+
+/-- The restriction of a relative pseudocharacter to the functions that are invariant under
+conjugation by all of `H`. -/
+abbrev toPseudocharacter (Θ : RelativePseudocharacter r Γ A) : Pseudocharacter O C Γ A :=
+  Θ.restrict fun _ ↦ tupleInvariants_le_tupleInvariantsAlong r
+
+/-- For an isomorphism `N ≃ H`, for example for `N = H⁰` and connected `H`, the relative
+pseudocharacters are the pseudocharacters with values in `H`. -/
+def equivPseudocharacter (hr : Bijective r) :
+    RelativePseudocharacter r Γ A ≃ Pseudocharacter O C Γ A where
+  toFun := toPseudocharacter
+  invFun := restrict fun _ ↦ (tupleInvariantsAlong_eq_of_bijective hr).le
+  left_inv Θ := ext_apply fun _ f γ ↦ by simp
+  right_inv Θ := ext_apply fun _ f γ ↦ by simp
+
+@[simp]
+theorem equivPseudocharacter_apply (hr : Bijective r) (Θ : RelativePseudocharacter r Γ A) :
+    equivPseudocharacter hr Θ = Θ.toPseudocharacter :=
+  (rfl)
+
+@[simp]
+theorem equivPseudocharacter_symm_apply (hr : Bijective r) (Θ : Pseudocharacter O C Γ A) :
+    (equivPseudocharacter hr).symm Θ =
+      Θ.restrict fun _ ↦ (tupleInvariantsAlong_eq_of_bijective hr).le :=
+  (rfl)
+
+end RelativePseudocharacter
 
 end TauCeti.HopfAlgebra
