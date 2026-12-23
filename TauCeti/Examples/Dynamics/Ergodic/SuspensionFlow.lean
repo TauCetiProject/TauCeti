@@ -114,7 +114,8 @@ theorem toAddCircle_vadd (hc : 0 < c) (t : ℝ)
 theorem bijective_toAddCircle (hc : 0 < c) : Bijective (toAddCircle hc) := by
   have : Fact (0 < c) := ⟨hc⟩
   refine ⟨fun p q hpq ↦ ?_, fun a ↦ ?_⟩
-  · refine SuspensionSpace.ext rfl ((AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) ?_ ?_).1 hpq)
+  · rw [toAddCircle, toAddCircle] at hpq
+    refine SuspensionSpace.ext rfl ((AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) ?_ ?_).1 hpq)
     · simpa using ⟨p.snd_nonneg, p.snd_lt⟩
     · simpa using ⟨q.snd_nonneg, q.snd_lt⟩
   · obtain ⟨s, hs, rfl⟩ := AddCircle.eq_coe_Ico a
@@ -125,14 +126,21 @@ theorem measurePreserving_toAddCircle [hc : Fact (0 < c)] :
     MeasurePreserving (toAddCircle hc.out)
       (suspensionMeasure (isSuspensionRoof_const (.refl Unit) hc.out) (Measure.dirac ()))
       volume := by
+  have hset : {p : Unit × ℝ | 0 ≤ p.2 ∧ p.2 < c} = Prod.snd ⁻¹' Ico 0 c := by
+    ext p
+    simp
+  have hcomp : toAddCircle hc.out = (fun s : ℝ ↦ (s : AddCircle c)) ∘ Prod.snd ∘ toProd := by
+    ext q
+    simp only [toAddCircle, comp_apply]
   have h₁ : MeasurePreserving toProd
       (suspensionMeasure (isSuspensionRoof_const (.refl Unit) hc.out) (Measure.dirac ()))
       (((Measure.dirac ()).prod volume).restrict (Prod.snd ⁻¹' Ico 0 c)) :=
-    ⟨measurable_toProd, map_toProd_suspensionMeasure⟩
+    ⟨measurable_toProd, by rw [map_toProd_suspensionMeasure, hset]⟩
   have h₂ := (measurePreserving_snd (μ := Measure.dirac ()) (ν := (volume : Measure ℝ)))
     |>.restrict_preimage (measurableSet_Ico (a := 0) (b := c))
   have h₃ := AddCircle.measurePreserving_mk c 0
   rw [zero_add, ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at h₃
+  rw [hcomp]
   exact h₃.comp (h₂.comp h₁)
 
 /-! ### The swap of two points -/
