@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.TypeProjection
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # False lifts on the forms of a descent pair
@@ -101,9 +102,8 @@ theorem falseLiftsAt_mem_invtSubmodule (w : O.liftPlaces)
   rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
   intro y hy
   rw [LinearMap.mem_ker] at hy ⊢
-  rw [← mul_apply_eq_comp,
-    (O.commute_formsHeckePolynomialOperator w u (O.liftHeckeRoot D ϖ w.val) Y).eq,
-    mul_apply_eq_comp, hy, map_zero]
+  exact SemiconjBy.apply_eq_zero
+    (O.commute_formsHeckePolynomialOperator u w Y (O.liftHeckeRoot D ϖ w.val)) hy
 
 /-- A form of `Z` in the image of `e` with the Hecke polynomials of a lift is a false lift at every
 place off the level. -/
