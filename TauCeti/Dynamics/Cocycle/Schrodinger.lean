@@ -5,16 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.LinearAlgebra.Matrix.Notation
-public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
-public import TauCeti.Analysis.Normed.Lp.Reindex
+public import TauCeti.Analysis.Normed.Lp.DiscreteSchrodinger
 public import TauCeti.Dynamics.Cocycle.Basic
-import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Analysis.CStarAlgebra.SelfAdjointSpectrumInterval
-import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 
 /-!
 # Schrödinger cocycles and discrete Schrödinger operators
@@ -26,31 +20,19 @@ pairs `(u_n, u_{n-1})`, whose matrix at the point `y` of the orbit is
 `A_E(y) = !![E - v y, -1; 1, 0]`. The products of these transfer matrices along the orbit are the
 Schrödinger cocycle.
 
-For a bounded potential, `H` is a bounded operator on `ℓ^p(ℤ, 𝕜)`, `1 ≤ p ≤ ∞`, of norm at most
-`2 + ‖V‖`. On `ℓ²(ℤ, 𝕜)` it is self-adjoint exactly when the potential is real, and then its
-spectrum over `ℂ` lies in the real interval `[-2 - ‖V‖, 2 + ‖V‖]`.
-
 ## Main definitions
 
 * `TauCeti.schrodingerGenerator v E`: the transfer matrix `A_E`, the generator of the Schrödinger
   cocycle `TauCeti.cocycle (schrodingerGenerator v E) T`.
-* `TauCeti.discreteSchrodinger V`: the discrete Schrödinger operator on all sequences.
-* `TauCeti.discreteSchrodingerCLM p V`: the discrete Schrödinger operator with a bounded potential,
-  as a bounded operator on `ℓ^p(ℤ, 𝕜)`.
 * `TauCeti.orbitPotential v T x`: the bounded potential `n ↦ v (T^n x)` along the orbit of `x`.
 
 ## Main results
 
 * `TauCeti.det_schrodingerGenerator`: the transfer matrices have determinant `1`.
 * `TauCeti.discreteSchrodinger_eq_smul_iff`: `H u = E u` if and only if
-  `(u_{n+1}, u_n) = A_E(T^n x) (u_n, u_{n-1})` for all `n : ℤ`.
+  `(u_{n+1}, u_n) = A_E(n) (u_n, u_{n-1})` for all `n : ℤ`.
 * `TauCeti.cocycle_schrodingerGenerator_mulVec`: the cocycle carries the initial values
   `(u_0, u_{-1})` of a solution of `H u = E u` to `(u_n, u_{n-1})`.
-* `TauCeti.norm_discreteSchrodingerCLM_le`: the bound `‖H‖ ≤ 2 + ‖V‖`.
-* `TauCeti.isSelfAdjoint_discreteSchrodingerCLM_iff`: `H` is self-adjoint on `ℓ²(ℤ, 𝕜)` if and only
-  if the potential is real.
-* `TauCeti.spectrum_discreteSchrodingerCLM_subset`: the spectrum for a real potential lies in
-  `[-2 - ‖V‖, 2 + ‖V‖]`.
 
 ## References
 
@@ -97,24 +79,13 @@ theorem det_schrodingerGenerator [CommRing R] (v : Ω → R) (E : R) (x : Ω) :
     (schrodingerGenerator v E x).det = 1 := by
   simp [schrodingerGenerator_def]
 
-/-- The **discrete Schrödinger operator** with potential `V` on all sequences:
-`(H u)_n = u_{n+1} + u_{n-1} + V_n u_n`. -/
-def discreteSchrodinger [Add R] [Mul R] (V u : ℤ → R) (n : ℤ) : R :=
-  u (n + 1) + u (n - 1) + V n * u n
-
-/-- The values of the discrete Schrödinger operator. -/
-@[simp]
-theorem discreteSchrodinger_apply [Add R] [Mul R] (V u : ℤ → R) (n : ℤ) :
-    discreteSchrodinger V u n = u (n + 1) + u (n - 1) + V n * u n :=
-  (rfl)
-
 variable [Ring R] {v : Ω → R} {T : Equiv.Perm Ω} {x : Ω} {E : R} {u : ℤ → R}
 
-/-- **Transfer recurrence.** For the potential `V_n = v (T^n x)`, a sequence `u` satisfies
-`H u = E u` if and only if `(u_{n+1}, u_n) = A_E(T^n x) (u_n, u_{n-1})` for all `n : ℤ`. -/
-theorem discreteSchrodinger_eq_smul_iff :
-    discreteSchrodinger (fun n ↦ v ((T ^ n) x)) u = E • u ↔
-      ∀ n : ℤ, ![u (n + 1), u n] = schrodingerGenerator v E ((T ^ n) x) *ᵥ ![u n, u (n - 1)] := by
+/-- **Transfer recurrence.** For any potential `V : ℤ → R`, a sequence `u` satisfies
+`H u = E u` if and only if `(u_{n+1}, u_n) = A_E(n) (u_n, u_{n-1})` for all `n : ℤ`. -/
+theorem discreteSchrodinger_eq_smul_iff {V : ℤ → R} :
+    discreteSchrodinger V u = E • u ↔
+      ∀ n : ℤ, ![u (n + 1), u n] = schrodingerGenerator V E n *ᵥ ![u n, u (n - 1)] := by
   simp only [funext_iff, discreteSchrodinger_apply, Pi.smul_apply, smul_eq_mul,
     schrodingerGenerator_mulVec, Fin.forall_fin_two, cons_val_zero, cons_val_one, and_true]
   refine forall_congr' fun n ↦ ?_
@@ -128,80 +99,14 @@ theorem cocycle_schrodingerGenerator_mulVec
   induction n with
   | zero => simp
   | succ n ih =>
+    have step : ![u (↑n + 1), u n] =
+        schrodingerGenerator v E ((T ^ (n : ℤ)) x) *ᵥ ![u n, u (n - 1)] :=
+      discreteSchrodinger_eq_smul_iff.1 hu n
     rw [cocycle_succ, ← mulVec_mulVec, ih, Equiv.Perm.iterate_eq_pow, ← zpow_natCast,
-      ← discreteSchrodinger_eq_smul_iff.1 hu n]
+      ← step]
     simp
 
 end Recurrence
-
-/-! ### The operator on `ℓ^p` -/
-
-section Operator
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-variable (p) in
-/-- The **discrete Schrödinger operator** with bounded potential `V` as a bounded operator on
-`ℓ^p(ℤ, 𝕜)`, `1 ≤ p ≤ ∞`: the sum of the two shifts and of the multiplication by `V`. -/
-def discreteSchrodingerCLM (V : ℓ^∞(ℤ, 𝕜)) : ℓ^p(ℤ, 𝕜) →L[𝕜] ℓ^p(ℤ, 𝕜) :=
-  let S : ℓ^p(ℤ, 𝕜) ≃ₗᵢ[𝕜] ℓ^p(ℤ, 𝕜) :=
-    LinearIsometryEquiv.lpCongrLeft p 𝕜 𝕜 (Equiv.addRight (1 : ℤ))
-  (S : ℓ^p(ℤ, 𝕜) →L[𝕜] ℓ^p(ℤ, 𝕜)) + (S.symm : ℓ^p(ℤ, 𝕜) →L[𝕜] ℓ^p(ℤ, 𝕜)) + lp.diagonalCLM V
-
-/-- The discrete Schrödinger operator with bounded potential is the sum of the shift
-`S : (S u)_n = u_{n-1}`, its inverse, and the multiplication by the potential. -/
-theorem discreteSchrodingerCLM_def (V : ℓ^∞(ℤ, 𝕜)) :
-    discreteSchrodingerCLM p V =
-      (LinearIsometryEquiv.lpCongrLeft p 𝕜 𝕜 (Equiv.addRight (1 : ℤ)) :
-        ℓ^p(ℤ, 𝕜) →L[𝕜] ℓ^p(ℤ, 𝕜)) +
-      ((LinearIsometryEquiv.lpCongrLeft p 𝕜 𝕜 (Equiv.addRight (1 : ℤ))).symm :
-        ℓ^p(ℤ, 𝕜) →L[𝕜] ℓ^p(ℤ, 𝕜)) + lp.diagonalCLM V :=
-  (rfl)
-
-/-- On `ℓ^p(ℤ, 𝕜)`, the bounded operator `discreteSchrodingerCLM p V` acts on sequences as
-`discreteSchrodinger V`. -/
-@[simp]
-theorem coe_discreteSchrodingerCLM_apply (V : ℓ^∞(ℤ, 𝕜)) (u : ℓ^p(ℤ, 𝕜)) :
-    ⇑(discreteSchrodingerCLM p V u) = discreteSchrodinger V u := by
-  ext n
-  simp [discreteSchrodingerCLM_def, sub_eq_add_neg, add_comm (u (n + -1))]
-
-/-- The discrete Schrödinger operator with bounded potential `V` has norm at most `2 + ‖V‖` on
-`ℓ^p(ℤ, 𝕜)`. -/
-theorem norm_discreteSchrodingerCLM_le (V : ℓ^∞(ℤ, 𝕜)) :
-    ‖discreteSchrodingerCLM p V‖ ≤ 2 + ‖V‖ := by
-  rw [discreteSchrodingerCLM_def, ← one_add_one_eq_two, ← lp.norm_diagonalCLM (p := p) V]
-  let S : ℓ^p(ℤ, 𝕜) ≃ₗᵢ[𝕜] ℓ^p(ℤ, 𝕜) :=
-    LinearIsometryEquiv.lpCongrLeft p 𝕜 𝕜 (Equiv.addRight (1 : ℤ))
-  refine norm_add₃_le.trans ?_
-  gcongr
-  · exact S.toLinearIsometry.norm_toContinuousLinearMap_le
-  · exact S.symm.toLinearIsometry.norm_toContinuousLinearMap_le
-
-end Operator
-
-/-! ### Self-adjointness and spectrum on `ℓ²` -/
-
-/-- The discrete Schrödinger operator with bounded potential is self-adjoint on `ℓ²(ℤ, 𝕜)` if and
-only if the potential is real, that is, fixed by conjugation. -/
-@[simp]
-theorem isSelfAdjoint_discreteSchrodingerCLM_iff {𝕜 : Type*} [RCLike 𝕜] (V : ℓ^∞(ℤ, 𝕜)) :
-    IsSelfAdjoint (discreteSchrodingerCLM 2 V) ↔ ∀ n, star (V n) = V n := by
-  have hS := IsSelfAdjoint.add_star_self
-    (LinearIsometryEquiv.lpCongrLeft 2 𝕜 𝕜 (Equiv.addRight (1 : ℤ)) :
-      ℓ^2(ℤ, 𝕜) →L[𝕜] ℓ^2(ℤ, 𝕜))
-  rw [LinearIsometryEquiv.star_eq_symm] at hS
-  rw [← lp.isSelfAdjoint_diagonalCLM_iff, discreteSchrodingerCLM_def]
-  exact ⟨fun h ↦ by simpa using h.sub hS, hS.add⟩
-
-/-- The spectrum of the discrete Schrödinger operator on `ℓ²(ℤ, ℂ)` with real bounded potential `V`
-lies in the real interval `[-2 - ‖V‖, 2 + ‖V‖]`. -/
-theorem spectrum_discreteSchrodingerCLM_subset {V : ℓ^∞(ℤ, ℂ)} (hV : ∀ n, star (V n) = V n) :
-    spectrum ℂ (discreteSchrodingerCLM 2 V) ⊆
-      Complex.ofReal '' Set.Icc (-2 - ‖V‖) (2 + ‖V‖) := by
-  have hsa := (isSelfAdjoint_discreteSchrodingerCLM_iff V).2 hV
-  rw [← neg_add']
-  exact hsa.spectrum_subset_ofReal_image_Icc (norm_discreteSchrodingerCLM_le V)
 
 /-! ### Potentials along an orbit -/
 
@@ -215,6 +120,12 @@ def orbitPotential (v : ℓ^∞(Ω, E)) (T : Equiv.Perm Ω) (x : Ω) : ℓ^∞(�
   ⟨fun n ↦ v ((T ^ n) x), memℓp_infty_iff.2 ⟨‖v‖, by
     rintro _ ⟨n, rfl⟩
     exact lp.norm_apply_le_norm ENNReal.top_ne_zero v _⟩⟩
+
+/-- The underlying function of the bounded potential along an orbit. -/
+@[simp]
+theorem coeFn_orbitPotential (v : ℓ^∞(Ω, E)) (T : Equiv.Perm Ω) (x : Ω) :
+    ⇑(orbitPotential v T x) = fun n ↦ v ((T ^ n) x) :=
+  (rfl)
 
 /-- The values of the potential along an orbit. -/
 @[simp]
