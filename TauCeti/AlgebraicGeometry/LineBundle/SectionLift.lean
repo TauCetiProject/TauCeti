@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 
 /-!
 # Lifts of a morphism of schemes to global sections
@@ -77,10 +78,8 @@ bundle along such a morphism is
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.nonvanishingLocus_apply`: for a lift `Φ` of `f`
   between invertible sheaves, the nonvanishing locus of `Φ s` is the preimage under `f` of that of
   `s`.
-* `AlgebraicGeometry.Scheme.Modules.eq_zero_of_forall_smul_eq_zero`,
-  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.eq_of_apply_eq`: a global function killing sections
-  of an invertible sheaf without common zero is zero, so two lifts to an invertible sheaf agreeing
-  on sections whose images have no common zero are equal.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.eq_of_apply_eq`: two lifts to an invertible sheaf
+  agreeing on sections whose images have no common zero are equal.
 * `TauCeti.AlgebraicGeometry.exists_isSectionLift_iff`: a lift of `f` from a line bundle `L` to a
   line bundle `L'` exists exactly when `[L'] = f^* [L]`.
 * `TauCeti.AlgebraicGeometry.exists_linearMap_isSectionLift_iff`: for `f` over `Spec R`, an
@@ -107,26 +106,6 @@ public section
 open CategoryTheory
 
 universe u
-
-namespace AlgebraicGeometry.Scheme.Modules
-
-variable {X : Scheme.{u}} {M : X.Modules}
-  [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
-
-/-- **Sections without common zero have trivial annihilator.** A global function that kills a
-family of sections of an invertible sheaf without common zero is zero. -/
-theorem eq_zero_of_forall_smul_eq_zero {ι : Type*} {s : ι → Γ(M, ⊤)}
-    (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {r : Γ(X, ⊤)} (h : ∀ i, r • s i = 0) : r = 0 := by
-  refine TopCat.Presheaf.section_ext X.sheaf ⊤ r 0 fun x hx ↦ ?_
-  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp (hs.ge hx)
-  -- at `x` the germ of `s i` generates the stalk freely, and `r` kills it
-  refine (bijective_toSpanSingleton_of_span_eq_top M x
-    ((mem_nonvanishingLocus_iff_of_mem hx).mp hi)).1 ?_
-  have hgerm := congrArg (M.presheaf.germ ⊤ x hx) ((h i).trans (zero_smul Γ(X, ⊤) (s i)).symm)
-  simp only [germ_smul] at hgerm
-  exact hgerm
-
-end AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -367,8 +346,8 @@ theorem eq_of_apply_eq [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X'
     (h : ∀ i, Ψ (s i) = Φ (s i)) : Ψ = Φ := by
   obtain ⟨u, hu⟩ := hΦ.exists_units_eq_smul hΨ
   have hu1 : (u : Γ(X', ⊤)) = 1 := sub_eq_zero.mp <|
-    Scheme.Modules.eq_zero_of_forall_smul_eq_zero hs fun i ↦ by
-      rw [sub_smul, one_smul, ← hu, h, sub_self]
+    TauCeti.AlgebraicGeometry.eq_zero_of_forall_smul_eq_zero_of_le_iSup_nonvanishingLocus hs.ge
+      fun i ↦ by rw [sub_smul, one_smul, ← hu, h, sub_self]
   funext t
   rw [hu, hu1, one_smul]
 

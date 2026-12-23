@@ -23,8 +23,10 @@ Global generation is equivalent to the existence of Mathlib's
 line bundle; more generally, any indexed family of global sections whose nonvanishing loci cover
 `X` determines morphisms out of the invertible sheaf and induces an epimorphism from the free
 sheaf (`TauCeti.AlgebraicGeometry.hom_ext_of_iSup_nonvanishingLocus_eq_top`,
-`TauCeti.AlgebraicGeometry.epi_freeHomEquiv_symm_of_iSup_nonvanishingLocus_eq_top`). The trivial
-line bundle is globally generated
+`TauCeti.AlgebraicGeometry.epi_freeHomEquiv_symm_of_iSup_nonvanishingLocus_eq_top`), and a
+regular function on `U` killing a family of sections whose nonvanishing loci cover `U` is zero
+(`TauCeti.AlgebraicGeometry.eq_zero_of_forall_smul_eq_zero_of_le_iSup_nonvanishingLocus`).
+The trivial line bundle is globally generated
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.isGloballyGenerated_trivial`), and so is every line
 bundle on an affine scheme
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.isGloballyGenerated_of_isAffine`).
@@ -162,6 +164,26 @@ theorem hom_ext_of_iSup_nonvanishingLocus_eq_top {ι : Type*} {f : ι → Γ(M, 
   rw [← TopCat.Presheaf.germ_res_apply N.presheaf k x hxV,
     ← TopCat.Presheaf.germ_res_apply N.presheaf k x hxV]
   exact congrArg _ heq
+
+/-- **Sections whose nonvanishing loci cover `U` have trivial annihilator.** A regular function on
+`U` that kills a family of sections of an invertible sheaf over `U` whose nonvanishing loci cover
+`U` is zero: on `U ∩ X_{s i}`, the restriction of `s i` is a nonzerodivisor. -/
+theorem eq_zero_of_forall_smul_eq_zero_of_le_iSup_nonvanishingLocus {U : X.Opens} {ι : Type*}
+    {s : ι → Γ(M, U)} (hs : U ≤ ⨆ i, M.nonvanishingLocus (s i)) {r : Γ(X, U)}
+    (h : ∀ i, r • s i = 0) : r = 0 := by
+  refine TopCat.Presheaf.section_ext X.sheaf U r 0 fun x hx ↦ ?_
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hs hx)
+  let V := U ⊓ M.nonvanishingLocus (s i)
+  let k : V ⟶ U := homOfLE inf_le_left
+  have hV : V ≤ M.nonvanishingLocus (M.presheaf.map k.op (s i)) := by
+    rw [Scheme.Modules.nonvanishingLocus_map]
+    exact le_inf le_rfl inf_le_right
+  have hr : X.presheaf.map k.op r = 0 :=
+    Scheme.Modules.injective_smul_of_le_nonvanishingLocus hV <| by
+      simp only [← Scheme.Modules.map_smul, h i, map_zero, zero_smul]
+  -- the germs of the sheaf `X.sheaf` are those of the presheaf `X.presheaf`
+  change X.presheaf.germ U x hx r = X.presheaf.germ U x hx 0
+  rw [← TopCat.Presheaf.germ_res_apply X.presheaf k x ⟨hx, hi⟩, hr, map_zero, map_zero]
 
 /-- A family of global sections of an invertible sheaf whose nonvanishing loci cover `X` induces an
 epimorphism from the free sheaf onto `M`. -/
