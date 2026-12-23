@@ -23,6 +23,7 @@ The tower proof generalizes the identity-weight argument from
 * `TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower`: if the operator sends each member of a
   sequence of functions to the next one on an open set, then its `n`-th iterate sends the zeroth
   member to the `n`-th one there.
+* `TauCeti.weight_smul_deriv_smul_const_smul`: one step of the operator on a constant multiple.
 * `TauCeti.iterate_weight_smul_deriv_smul_const_smul`: the iterates commute with multiplication by
   a constant.
 -/
@@ -53,6 +54,13 @@ theorem iterate_weight_smul_deriv_smul_eqOn_of_tower (w : 𝕜 → 𝕜) {F : �
         congrArg (w t • ·) (ih (fun k hk ↦ hF k (Nat.lt_succ_of_lt hk)) ht)
     rw [Function.iterate_succ_apply', h.deriv_eq]
     exact hF n n.lt_succ_self x hx
+
+/-- One step of the operator `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))` on a constant multiple: if
+`w • g` has derivative `g'` at `z`, the operator sends `C • g` to `C • w z • g'` at `z`. -/
+theorem weight_smul_deriv_smul_const_smul (w : 𝕜 → 𝕜) (C : 𝕜) {g : 𝕜 → E} {g' : E} {z : 𝕜}
+    (h : HasDerivAt (fun t ↦ w t • g t) g' z) :
+    w z • deriv (fun t ↦ w t • C • g t) z = C • w z • g' := by
+  simp only [smul_comm _ C, deriv_fun_const_smul_field, h.deriv]
 
 /-- The iterates of the operator `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))` commute with multiplication
 by a constant; no differentiability is needed. -/

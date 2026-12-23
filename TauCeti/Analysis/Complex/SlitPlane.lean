@@ -94,6 +94,7 @@ star-convex about every negative real, hence connected.
 * `Complex.one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane`,
   `Complex.one_sub_neg_twenty_seven_mul_div_mem_slitPlane`
 * `Complex.isOpen_setOf_one_sub_mem_slitPlane`,
+  `Complex.isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
@@ -718,6 +719,11 @@ theorem one_sub_neg_twenty_seven_mul_div_mem_slitPlane {z : ℂ} (hz : ‖z‖ <
 /-- The principal cut plane `{z : ℂ | 1 - z ∈ slitPlane}` is open. -/
 theorem isOpen_setOf_one_sub_mem_slitPlane : IsOpen {z : ℂ | 1 - z ∈ slitPlane} :=
   isOpen_slitPlane.preimage (continuous_const.sub continuous_id)
+
+/-- The set where both `z` and `1 - z` lie in the slit plane is open. -/
+theorem isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane :
+    IsOpen (slitPlane ∩ {z : ℂ | 1 - z ∈ slitPlane}) :=
+  isOpen_slitPlane.inter isOpen_setOf_one_sub_mem_slitPlane
 
 open scoped ComplexOrder in
 /-- The principal cut plane `{w : ℂ | 1 - w ∈ slitPlane}` is star-convex about every `z < 1` in

@@ -354,16 +354,6 @@ theorem hasDerivAt_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (a b
 
 /-! ### Higher derivatives of `𝐅` -/
 
-/-- The set where both `z` and `1 - z` lie in the slit plane is open. -/
-private theorem isOpen_inter_setOf_one_sub_mem : IsOpen (slitPlane ∩ {z | 1 - z ∈ slitPlane}) :=
-  isOpen_slitPlane.inter isOpen_setOf_one_sub_mem_slitPlane
-
-/-- One step of a weighted derivative tower whose members carry constant factors. -/
-private theorem smul_deriv_smul_const_mul {w g : ℂ → ℂ} {g' : ℂ} (C : ℂ)
-    (h : HasDerivAt (fun t => w t * g t) g' z) :
-    w z • deriv (fun t => w t • (C * g t)) z = C * (w z * g') := by
-  simp only [smul_eq_mul, mul_left_comm _ C, deriv_const_mul_field, h.deriv]
-
 /-- **DLMF 15.5.2**, regularized: `(d/dz)ⁿ 𝐅(a, b; c; z) = (a)ₙ (b)ₙ 𝐅(a + n, b + n; c + n; z)` on
 the cut plane, for all complex `a`, `b`, `c`. -/
 theorem iteratedDeriv_regularizedGaussHypergeometric (n : ℕ) (a b c : ℂ) (hz : 1 - z ∈ slitPlane) :
@@ -391,11 +381,11 @@ theorem iterate_mul_deriv_mul_cpow_mul_regularizedGaussHypergeometric (n : ℕ) 
   have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k t => (ascPochhammer ℂ k).eval a *
       (t ^ (a + k - 1) * regularizedGaussHypergeometric (a + k) b c t))
-    isOpen_inter_setOf_one_sub_mem (fun k _ x hx => by
-      rw [smul_deriv_smul_const_mul _
-        (hasDerivAt_mul_cpow_mul_regularizedGaussHypergeometric (a + k) b c hx.1 hx.2),
-        ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc, add_sub_cancel_right,
-        ← mul_cpow_sub_one (slitPlane_ne_zero hx.1) (a + k)]
+    isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane (fun k _ x hx => by
+      refine (TauCeti.weight_smul_deriv_smul_const_smul (fun t => t) _
+        (hasDerivAt_mul_cpow_mul_regularizedGaussHypergeometric (a + k) b c hx.1 hx.2)).trans ?_
+      rw [smul_eq_mul, smul_eq_mul, ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc,
+        add_sub_cancel_right, ← mul_cpow_sub_one (slitPlane_ne_zero hx.1) (a + k)]
       ring) ⟨hz, hz₁⟩
   simpa using h
 
@@ -407,7 +397,7 @@ theorem iteratedDeriv_cpow_mul_regularizedGaussHypergeometric (n : ℕ) (a b c :
       z ^ (c - n - 1) * regularizedGaussHypergeometric a b (c - n) z := by
   have h := TauCeti.iteratedDeriv_eqOn_of_derivative_tower (n := n)
     (F := fun k t => t ^ (c - k - 1) * regularizedGaussHypergeometric a b (c - k) t)
-    isOpen_inter_setOf_one_sub_mem (fun k _ x hx =>
+    isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane (fun k _ x hx =>
       (hasDerivAt_cpow_mul_regularizedGaussHypergeometric a b (c - k) hx.1 hx.2).congr_deriv (by
         simp only [Nat.cast_succ, ← sub_sub, show c - k - 2 = c - k - 1 - 1 by ring])) ⟨hz, hz₁⟩
   simpa using h
@@ -426,11 +416,12 @@ theorem iterate_mul_deriv_mul_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeo
     (F := fun k t => (ascPochhammer ℂ k).eval (c - a) *
       (t ^ (c - a + k - 1) * (1 - t) ^ (a - k + b - c) *
         regularizedGaussHypergeometric (a - k) b c t))
-    isOpen_inter_setOf_one_sub_mem (fun k _ x hx => by
+    isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane (fun k _ x hx => by
       have hk := hasDerivAt_mul_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric
         (a - k) b c hx.1 hx.2
       rw [sub_sub_eq_add_sub, add_sub_right_comm] at hk
-      rw [smul_deriv_smul_const_mul _ hk, ascPochhammer_succ_eval,
+      refine (TauCeti.weight_smul_deriv_smul_const_smul (fun t => t) _ hk).trans ?_
+      rw [smul_eq_mul, smul_eq_mul, ascPochhammer_succ_eval,
         show c - a + (k + 1 : ℕ) - 1 = c - a + k by push_cast; ring,
         show a - (k + 1 : ℕ) + b - c = a - k + b - c - 1 by push_cast; ring,
         show a - ((k + 1 : ℕ) : ℂ) = a - k - 1 by push_cast; ring,
@@ -470,11 +461,12 @@ theorem iterate_one_sub_mul_deriv_one_sub_cpow_mul_regularizedGaussHypergeometri
     (F := fun k t => (-1) ^ k * (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (c - b) *
       ((1 - t) ^ (a + k - 1) * regularizedGaussHypergeometric (a + k) b (c + k) t))
     isOpen_setOf_one_sub_mem_slitPlane (fun k _ x hx => by
-      rw [smul_deriv_smul_const_mul _
+      refine (TauCeti.weight_smul_deriv_smul_const_smul (fun t => 1 - t) _
         (hasDerivAt_one_sub_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (a + k) b (c + k)
-          hx),
-        ascPochhammer_succ_eval, ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc, ← add_assoc,
-        add_sub_cancel_right, ← mul_cpow_sub_one (slitPlane_ne_zero hx) (a + k)]
+          hx)).trans ?_
+      rw [smul_eq_mul, smul_eq_mul, ascPochhammer_succ_eval, ascPochhammer_succ_eval,
+        Nat.cast_succ, ← add_assoc, ← add_assoc, add_sub_cancel_right,
+        ← mul_cpow_sub_one (slitPlane_ne_zero hx) (a + k)]
       ring) hz
   simpa using h
 
@@ -490,7 +482,7 @@ theorem iterate_one_sub_mul_deriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHype
   have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => 1 - t)
     (F := fun k t => t ^ (c - k - 1) * (1 - t) ^ (b - c + k) *
       regularizedGaussHypergeometric (a - k) b (c - k) t)
-    isOpen_inter_setOf_one_sub_mem (fun k _ x hx => by
+    isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane (fun k _ x hx => by
       have hk := hasDerivAt_one_sub_mul_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric
         (a - k) b (c - k) hx.1 hx.2
       simp only [← sub_add b c (k : ℂ)] at hk
@@ -515,7 +507,7 @@ theorem iteratedDeriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (
   have h := TauCeti.iteratedDeriv_eqOn_of_derivative_tower (n := n)
     (F := fun k t => t ^ (c - k - 1) * (1 - t) ^ (a + b - c - k) *
       regularizedGaussHypergeometric (a - k) (b - k) (c - k) t)
-    isOpen_inter_setOf_one_sub_mem (fun k _ x hx => by
+    isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane (fun k _ x hx => by
       have hk := hasDerivAt_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric
         (a - k) (b - k) (c - k) hx.1 hx.2
       rw [show a - k + (b - k) - (c - k) = a + b - c - k by ring] at hk
