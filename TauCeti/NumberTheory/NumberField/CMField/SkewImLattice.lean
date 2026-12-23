@@ -8,10 +8,11 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Different
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.ComplexEmbedding.IsReal
 
 /-!
 # The lattice of imaginary parts of skew-hermitian integers
@@ -24,13 +25,18 @@ Let `E` be a CM field with maximal real subfield `E⁺`, and for each infinite p
 lattice of `E⁺`, rescaled by `± t v` at `v`. When `E / E⁺` has trivial different, `|d_E| = d_{E⁺}²`,
 so its covolume is `∏ v, |t v| * √√|d_E|`.
 
-These lattices are the coordinates of the centre of a Heisenberg group over `E`: the entries
-`e_a ↦ e*_a` of the unipotent isometries of a split hermitian form are skew-hermitian.
+These lattices are the coordinates of the centre of a Heisenberg group over `E`. If `e` and `e*` are
+isotropic vectors of a hermitian space with pairing `1`, the unipotent radical of the stabilizer of
+the line `E e` is a Heisenberg group, and its central elements send `e*` to `e* + s e`, with
+`star s = -s`, and fix `e` and the orthogonal complement of `e` and `e*`. The lattice records the
+imaginary parts of the integral `s`.
 
 ## Main results
 
-* `NumberField.IsCMField.mem_skewImLattice_iff`: the points of `skewImLattice φ t` are the rescaled
-  embeddings of the integers of `E⁺`.
+* `NumberField.IsCMField.mem_skewImLattice`: the points of `skewImLattice φ t` are the vectors
+  `v ↦ t v * Im φ_v(s)` for the integers `s` with `star s = -s`.
+* `NumberField.IsCMField.mem_skewImLattice_iff_exists_maximalRealSubfield`: if `ι² = -1`, they are
+  the rescaled embeddings of the integers of `E⁺`.
 * `NumberField.IsCMField.exists_fundamentalDomain_skewImLattice`: a measurable strict fundamental
   domain of volume `∏ v, |t v| * √√|d_E|`.
 
@@ -69,31 +75,25 @@ def skewImLattice (φ : InfinitePlace E → E →+* ℂ) (t : InfinitePlace E �
 
 variable {φ : InfinitePlace E → E →+* ℂ}
 
-/-- An embedding at `v` agrees with `v.embedding` on the maximal real subfield, where both are
-real. -/
-theorem apply_coe_maximalRealSubfield (hφ : ∀ v, InfinitePlace.mk (φ v) = v) (v : InfinitePlace E)
-    (a : E⁺) : φ v (a : E) = v.embedding (a : E) := by
-  have h_real := (mem_maximalRealSubfield_iff_star_eq (φ v) (a : E)).1 a.property
-  rcases mk_eq_iff.1 ((hφ v).trans (mk_embedding v).symm) with h | h
-  · rw [h]
-  · rw [← h, ComplexEmbedding.conjugate_coe_eq]
-    rw [← Complex.star_def]
-    exact h_real.symm
+/-- A vector lies in `skewImLattice φ t` if and only if it is `v ↦ t v * Im φ_v(s)` for an integer
+`s` of `E` with `star s = -s`. -/
+@[simp]
+theorem mem_skewImLattice {t l : InfinitePlace E → ℝ} :
+    l ∈ skewImLattice φ t ↔
+      ∃ s : 𝓞 E, star s = -s ∧ (fun v ↦ t v * (φ v (s : E)).im) = l :=
+  .rfl
 
-omit [IsCMField E] in
-/-- A square root `ι` of `-1` goes to `± i` under every complex embedding. -/
-theorem re_apply_eq_zero_and_abs_im_eq_one (ψ : E →+* ℂ) {ι : 𝓞 E} (hι : ι * ι = -1) :
-    (ψ (ι : E)).re = 0 ∧ |(ψ (ι : E)).im| = 1 := by
-  have h_sq : ψ (ι : E) * ψ (ι : E) = .I * .I := by
-    -- the coercion of `ι * ι = -1` to `E`
-    rw [← map_mul, show (ι : E) * (ι : E) = ((ι * ι : 𝓞 E) : E) from rfl, hι, Complex.I_mul_I]
-    simp
-  rcases mul_self_eq_mul_self_iff.1 h_sq with h | h <;> simp [h]
+/-- The vector of the imaginary parts of an integer `s` with `star s = -s` lies in
+`skewImLattice φ t`. -/
+theorem mul_im_mem_skewImLattice (φ : InfinitePlace E → E →+* ℂ) (t : InfinitePlace E → ℝ)
+    {s : 𝓞 E} (hs : star s = -s) : (fun v ↦ t v * (φ v (s : E)).im) ∈ skewImLattice φ t :=
+  mem_skewImLattice.2 ⟨s, hs, rfl⟩
 
-/-- If `ι² = -1`, the group `skewImLattice φ t` consists of the vectors
-`v ↦ t v * Im φ_v(ι) * Re Φ_v(a)`, for `a` an integer of the maximal real subfield. -/
-theorem mem_skewImLattice_iff (hφ : ∀ v, InfinitePlace.mk (φ v) = v) {ι : 𝓞 E}
-    (hι : ι * ι = -1) {t : InfinitePlace E → ℝ} (l : InfinitePlace E → ℝ) :
+/-- If `ι² = -1` and each `φ_v` is an embedding at `v`, the group `skewImLattice φ t` consists of
+the vectors `v ↦ t v * Im φ_v(ι) * Re v.embedding(a)`, for `a` an integer of the maximal real
+subfield. Here `v.embedding(a) = φ_v(a)` is real. -/
+theorem mem_skewImLattice_iff_exists_maximalRealSubfield (hφ : ∀ v, InfinitePlace.mk (φ v) = v)
+    {ι : 𝓞 E} (hι : ι * ι = -1) {t : InfinitePlace E → ℝ} (l : InfinitePlace E → ℝ) :
     l ∈ skewImLattice φ t ↔ ∃ a : 𝓞 E⁺,
       (fun v ↦ t v * ((φ v (ι : E)).im * (v.embedding ((a : E⁺) : E)).re)) = l := by
   have hι_unit : IsUnit ι := isUnit_of_mul_isUnit_left (y := -ι) (by simp [hι])
@@ -101,21 +101,26 @@ theorem mem_skewImLattice_iff (hφ : ∀ v, InfinitePlace.mk (φ v) = v) {ι : �
     rw [star_eq_ringOfIntegersComplexConj]
     exact ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one (by rw [sq, hι])
   have hι_re (v : InfinitePlace E) : (φ v (ι : E)).re = 0 :=
-    (re_apply_eq_zero_and_abs_im_eq_one (φ v) hι).1
+    ComplexEmbedding.re_apply_eq_zero_of_mul_self_eq_neg_one
+      ((φ v).comp (algebraMap (𝓞 E) E)) hι
   -- substitute `s = ι a`: then `star s = -s` says that `a` is fixed by complex conjugation
   have h_skew (a : 𝓞 E) : star (ι * a) = -(ι * a) ↔ star a = a := by
     rw [star_mul', hι_star, neg_mul, neg_inj, mul_right_inj' hι_unit.ne_zero]
   have h_real (a : 𝓞 E) :
       star a = a ↔ ∃ a₀ : 𝓞 E⁺, algebraMap (𝓞 E⁺) (𝓞 E) a₀ = a := by
-    rw [star_eq_ringOfIntegersComplexConj, ringOfIntegersComplexConj_eq_self_iff]
-    rfl
+    rw [star_eq_ringOfIntegersComplexConj, ringOfIntegersComplexConj_eq_self_iff,
+      Set.mem_range]
+  have h_coe (a₀ : 𝓞 E⁺) :
+      ((ι * algebraMap (𝓞 E⁺) (𝓞 E) a₀ : 𝓞 E) : E) = (ι : E) * ((a₀ : E⁺) : E) := by
+    simp only [RingOfIntegers.coe_eq_algebraMap, map_mul]
+    rw [← IsScalarTower.algebraMap_apply (𝓞 E⁺) (𝓞 E) E,
+      IsScalarTower.algebraMap_apply (𝓞 E⁺) E⁺ E, Algebra.algebraMap_ofSubsemiring_apply]
   have h_val (a₀ : 𝓞 E⁺) : (fun v ↦ t v * (φ v ((ι * algebraMap (𝓞 E⁺) (𝓞 E) a₀ : 𝓞 E) : E)).im) =
       fun v ↦ t v * ((φ v (ι : E)).im * (v.embedding ((a₀ : E⁺) : E)).re) := by
     funext v
-    -- the coercions of `ι a₀` to `E` multiply
-    rw [show ((ι * algebraMap (𝓞 E⁺) (𝓞 E) a₀ : 𝓞 E) : E) = (ι : E) * ((a₀ : E⁺) : E) from rfl,
-      map_mul, Complex.mul_im, hι_re, zero_mul, zero_add,
-      apply_coe_maximalRealSubfield hφ v (a₀ : E⁺)]
+    rw [h_coe, map_mul, Complex.mul_im, hι_re, zero_mul, zero_add,
+      apply_coe_maximalRealSubfield_eq_embedding (hφ v) (a₀ : E⁺)]
+  rw [mem_skewImLattice]
   constructor
   · rintro ⟨s, hs, rfl⟩
     obtain ⟨a, rfl⟩ : ι ∣ s := hι_unit.dvd
@@ -137,26 +142,27 @@ theorem exists_fundamentalDomain_skewImLattice (hφ : ∀ v, InfinitePlace.mk (�
   -- the lattice is the Minkowski lattice of `E⁺`, identified with `ℝ^f` by `f`, rescaled by the
   -- diagonal entries `t v * Im φ_v(ι) = ± t v`
   obtain ⟨f, hf_meas, hf⟩ := exists_measurePreserving_mixedSpace_maximalRealSubfield (E := E)
-  have hΦ (v : InfinitePlace E) := re_apply_eq_zero_and_abs_im_eq_one (φ v) hι
+  have hι_im (v : InfinitePlace E) : |(φ v (ι : E)).im| = 1 :=
+    ComplexEmbedding.abs_im_apply_eq_one_of_mul_self_eq_neg_one
+      ((φ v).comp (algebraMap (𝓞 E) E)) hι
   have h_det : (diagonal fun v ↦ t v * (φ v (ι : E)).im).toLin'.det ≠ 0 := by
-    simp [Finset.prod_eq_zero_iff, ht, ← abs_pos, hΦ]
+    simp [Finset.prod_eq_zero_iff, ht, ← abs_pos, hι_im]
   let scale := (diagonal fun v ↦ t v * (φ v (ι : E)).im).toLin'.equivOfDetNeZero h_det
-  let b : Module.Basis _ ℝ (InfinitePlace E → ℝ) :=
-    ((mixedEmbedding.latticeBasis E⁺).map f).map scale
+  let b₀ : Module.Basis _ ℝ (InfinitePlace E → ℝ) := (mixedEmbedding.latticeBasis E⁺).map f
+  let b := b₀.map scale
   refine ⟨fundamentalDomain b, fundamentalDomain_measurableSet b, ?_, fun x ↦ ?_⟩
   · -- the volume scales by `|det|`, `f` preserves it, and `|d_E| = d_{E⁺} ^ 2`
-    let F₀ := fundamentalDomain (mixedEmbedding.latticeBasis E⁺)
-    have h_image : fundamentalDomain b = (scale : (InfinitePlace E → ℝ) →ₗ[ℝ] _) '' (f '' F₀) := by
-      rw [LinearEquiv.coe_toLinearMap, map_fundamentalDomain, map_fundamentalDomain]
     have h_abs_det : |LinearMap.det (scale : (InfinitePlace E → ℝ) →ₗ[ℝ] _)| = ∏ v, |t v| := by
-      simp [scale, Finset.abs_prod, abs_mul, hΦ]
-    have h_pres : volume (f '' F₀) = volume F₀ := by
-      rw [map_fundamentalDomain,
-        ← hf_meas.measure_preimage (fundamentalDomain_measurableSet _).nullMeasurableSet,
+      simp [scale, Finset.abs_prod, abs_mul, hι_im]
+    have h_pres : volume.real (fundamentalDomain b₀) =
+        volume.real (fundamentalDomain (mixedEmbedding.latticeBasis E⁺)) := by
+      rw [← hf_meas.measureReal_preimage (fundamentalDomain_measurableSet b₀).nullMeasurableSet,
         ← map_fundamentalDomain, f.injective.preimage_image]
-    have h_vol : volume.real (fundamentalDomain b) = (∏ v, |t v|) * volume.real F₀ := by
-      rw [h_image, Measure.real, volume.addHaar_image_linearMap, h_pres, ENNReal.toReal_mul,
-        ENNReal.toReal_ofReal (abs_nonneg _), h_abs_det, Measure.real]
+    have h_b : ⇑b = (scale : (InfinitePlace E → ℝ) →ₗ[ℝ] _) ∘ b₀ := funext (b₀.map_apply scale)
+    have h_vol : volume.real (fundamentalDomain b) = (∏ v, |t v|) *
+        volume.real (fundamentalDomain (mixedEmbedding.latticeBasis E⁺)) := by
+      rw [measureReal_fundamentalDomain b volume b₀, h_b, Module.Basis.det_comp,
+        Module.Basis.det_self, mul_one, h_abs_det, h_pres]
     have h_discr : |(discr E : ℝ)| = (discr E⁺ : ℝ) ^ 2 := by
       exact_mod_cast abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd
     rw [h_vol, Measure.real, mixedEmbedding.volume_fundamentalDomain_latticeBasis, h_discr,
@@ -164,9 +170,9 @@ theorem exists_fundamentalDomain_skewImLattice (hφ : ∀ v, InfinitePlace.mk (�
     simp [IsTotallyReal.nrComplexPlaces_eq_zero, Int.norm_eq_abs]
   · have h_lattice (l : InfinitePlace E → ℝ) :
         l ∈ Submodule.span ℤ (Set.range b) ↔ l ∈ skewImLattice φ t := by
-      simp [mem_skewImLattice_iff hφ hι, b, scale, ← ZSpan.map,
-        mixedEmbedding.mem_span_latticeBasis, mul_assoc, hf, mulVec_diagonal, funext_iff (g := l),
-        exists_exists_eq_and]
+      simp [-mem_skewImLattice, mem_skewImLattice_iff_exists_maximalRealSubfield hφ hι, b, b₀,
+        scale, ← ZSpan.map, mixedEmbedding.mem_span_latticeBasis, mul_assoc, hf, mulVec_diagonal,
+        funext_iff (g := l), exists_exists_eq_and]
     exact (Equiv.subtypeEquivRight h_lattice).existsUnique_congr_right.1
       (exist_unique_vadd_mem_fundamentalDomain b x)
 

@@ -66,6 +66,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   maximal real subfield of `E` is `E ∩ K⁺`.
 * `NumberField.InfinitePlace.im_embedding_maximalRealSubfield`: the embedding `Φ_v` at an infinite
   place `v` of any field `K` is real on `K⁺`.
+* `NumberField.InfinitePlace.apply_coe_maximalRealSubfield_eq_embedding`: every complex embedding
+  at `v` agrees with `Φ_v` on `K⁺`.
 * `NumberField.maximalRealSubfield_le_comap`: a ring hom of fields `K →+* K'` maps `K⁺` into
   `K'⁺`.
 * `NumberField.map_maximalRealSubfield`: an isomorphism of fields `K ≃+* K'` carries `K⁺` onto
@@ -243,6 +245,16 @@ subfield: `Φ_v(a)` has imaginary part `0` for `a ∈ E⁺`. -/
 theorem InfinitePlace.im_embedding_maximalRealSubfield {E : Type*} [Field E]
     (v : InfinitePlace E) (a : maximalRealSubfield E) : (v.embedding (a : E)).im = 0 :=
   Complex.conj_eq_iff_im.mp ((mem_maximalRealSubfield_iff _).mp a.property v.embedding)
+
+/-- Every complex embedding `ψ` at an infinite place `v` of a field `E` agrees with the embedding
+`Φ_v` on the maximal real subfield: `ψ` is `Φ_v` or its conjugate, and both are real there. -/
+theorem InfinitePlace.apply_coe_maximalRealSubfield_eq_embedding {E : Type*} [Field E]
+    {v : InfinitePlace E} {ψ : E →+* ℂ} (hψ : InfinitePlace.mk ψ = v)
+    (a : maximalRealSubfield E) : ψ (a : E) = v.embedding (a : E) := by
+  rcases InfinitePlace.mk_eq_iff.1 (hψ.trans (InfinitePlace.mk_embedding v).symm) with h | h
+  · rw [h]
+  · rw [← h, ComplexEmbedding.conjugate_coe_eq]
+    exact ((mem_maximalRealSubfield_iff _).1 a.property ψ).symm
 
 /-- **A ring hom of fields maps the maximal real subfield into the maximal real subfield**: an
 element real under every complex embedding of `K` stays real under every complex embedding of
