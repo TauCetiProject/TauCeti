@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 public import TauCeti.Algebra.TemperleyLieb.Sign
-public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.Combinatorics.PlanarMatching.Sign
 
 /-!
