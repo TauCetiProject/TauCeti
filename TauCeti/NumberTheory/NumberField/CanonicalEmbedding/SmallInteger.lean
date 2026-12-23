@@ -92,17 +92,14 @@ theorem unitConst_rat : unitConst ℚ = 2 := by
 theorem minkowskiBound_one_le_ofReal_unitConst :
     minkowskiBound K ↑1 ≤ ENNReal.ofReal (unitConst K) := by
   classical
-  -- The Minkowski bound is `2⁻¹ ^ r₂ · √|D_K| · 2 ^ d`, and `2⁻¹ ^ r₂ ≤ 1`.
-  have hmb : minkowskiBound K ↑1 =
-      (2 : ℝ≥0∞)⁻¹ ^ nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊ * 2 ^ finrank ℚ K := by
-    rw [minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
-      volume_fundamentalDomain_latticeBasis, mixedEmbedding.finrank]
-    simp
-  have hu : ENNReal.ofReal (unitConst K) = NNReal.sqrt ‖discr K‖₊ * 2 ^ finrank ℚ K := by
-    rw [unitConst_def, mul_comm, ENNReal.ofReal_mul (by positivity)]
-    simp [← Int.norm_eq_abs, ← coe_nnNorm, ← Real.coe_sqrt]
-  rw [hmb, hu, mul_assoc]
-  exact mul_le_of_le_one_left bot_le (pow_le_one₀ bot_le (ENNReal.inv_le_one.2 one_le_two))
+  -- The Minkowski bound is `2 ^ (r₁ + r₂) · √|D_K|`, and `r₁ + r₂ ≤ [K : ℚ]`.
+  rw [minkowskiBound_eq_ofReal, unitConst_def]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simp only [Units.val_one, map_one, Rat.cast_one, one_mul]
+  have hle : nrRealPlaces K + nrComplexPlaces K ≤ finrank ℚ K := by
+    have := card_add_two_mul_card_eq_rank K
+    omega
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hle) (Real.sqrt_nonneg _)
 
 variable {K}
 

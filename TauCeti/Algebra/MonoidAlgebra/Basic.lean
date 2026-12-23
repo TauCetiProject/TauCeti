@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
@@ -78,6 +79,9 @@ none of the further theory built on it.
   monomial `a · m` to `e a · m`.
 * `MonoidAlgebra.mapRingHom_smul` and its additive form `AddMonoidAlgebra.mapRingHom_smul`: the
   coefficient map along `ψ : R →+* S` is semilinear along `ψ`.
+* `MonoidAlgebra.isScalarTower_coefficients` and its additive form
+  `AddMonoidAlgebra.isScalarTower_coefficients`: for a commutative monoid `M` and a tower
+  `R → S → T` of coefficient semirings, the coefficient maps `R[M] → S[M] → T[M]` form a tower.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
   `TauCeti.MonoidAlgebra.isRegular_natCast_iff`: for an arbitrary monoid `M`, an element of `R`
   placed at the identity, for instance a natural number, is regular in `R[M]` exactly when it is
@@ -766,6 +770,29 @@ theorem mapRingHom_smul {R S M : Type*} [Semiring R] [Semiring S] [Monoid M]
   apply coeff_injective
   rw [coe_mapRingHom, coeff_smul, coeff_map, coeff_smul, coeff_map]
   exact Finsupp.mapRange_smul' r (ψ r) p.coeff (map_mul ψ r)
+
+section CoefficientTower
+
+open scoped AlgebraMonoidAlgebra
+
+variable {R S T M : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] [Algebra R S]
+  [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+
+/-- For a tower `R → S → T` of coefficient semirings, the monoid algebras `R[M] → S[M] → T[M]`,
+with the algebra structures given by the coefficient maps, form a tower. -/
+@[to_additive (dont_translate := R S T) _root_.AddMonoidAlgebra.isScalarTower_coefficients
+/-- For a tower `R → S → T` of coefficient semirings, the additive monoid algebras
+`R[M] → S[M] → T[M]`, with the algebra structures given by the coefficient maps, form a tower. -/]
+theorem isScalarTower_coefficients [CommMonoid M] :
+    IsScalarTower (MonoidAlgebra R M) (MonoidAlgebra S M) (MonoidAlgebra T M) :=
+  .of_algebraMap_eq' <| by
+    simp only [MonoidAlgebra.algebraMap_def, ← MonoidAlgebra.mapRingHom_comp,
+      IsScalarTower.algebraMap_eq R S T]
+
+scoped[AlgebraMonoidAlgebra] attribute [instance] MonoidAlgebra.isScalarTower_coefficients
+  AddMonoidAlgebra.isScalarTower_coefficients
+
+end CoefficientTower
 
 section CoeffFun
 

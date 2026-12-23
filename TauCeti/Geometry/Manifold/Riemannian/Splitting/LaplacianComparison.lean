@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Topology.MetricSpace.Busemann.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance.LaplacianComparison
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.SquaredDistance
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.Order.Compact
