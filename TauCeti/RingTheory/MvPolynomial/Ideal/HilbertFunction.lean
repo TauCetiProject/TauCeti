@@ -292,6 +292,16 @@ theorem sum_multiWeightHilbertFunction_sup_span_singleton_add_le (hw : ∀ i, �
     rw [Finset.sum_range_succ]
     omega
 
+omit [Finite σ] in
+/-- Reduction modulo each of the ideals `J i` is injective on the quotient by `⨅ i, J i`. -/
+private theorem injective_pi_factorₐ_iInf {ι : Type*} (J : ι → Ideal (MvPolynomial σ K)) :
+    Function.Injective (LinearMap.pi fun i ↦ (Ideal.Quotient.factorₐ K (iInf_le J i)).toLinearMap :
+      (MvPolynomial σ K ⧸ ⨅ i, J i) →ₗ[K] ∀ i, MvPolynomial σ K ⧸ J i) := by
+  convert Ideal.quotientInfToPiQuotient_inj J using 1
+  ext x i
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rfl
+
 /-- **The Hilbert function of an intersection is at most the sum.** Suppose `σ` is finite and every
 variable has a positive weight for some `k`. For finitely many ideals `J i`,
 `H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`: reduction modulo the `J i` embeds the image of the polynomials of
@@ -308,15 +318,8 @@ theorem multiWeightHilbertFunction_iInf_le_sum (hw : ∀ i, ∃ k, w k i ≠ 0) 
     exact ⟨p, hp, rfl⟩
   let ρ : V →ₗ[K] ∀ i, (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap :=
     LinearMap.pi fun i ↦ (Ideal.Quotient.factorₐ K (iInf_le J i)).toLinearMap.restrict (hV i)
-  have hρ : Function.Injective ρ := by
-    refine (injective_iff_map_eq_zero ρ).2 ?_
-    rintro ⟨_, hy⟩ hp
-    obtain ⟨p, -, rfl⟩ := id hy
-    have h' (i : ι) : p ∈ J i := by
-      have : Ideal.Quotient.factorₐ K (iInf_le J i) (Ideal.Quotient.mkₐ K _ p) = 0 :=
-        congrArg Subtype.val (congrFun hp i)
-      simpa [Ideal.Quotient.eq_zero_iff_mem] using this
-    exact Subtype.ext (by simpa [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_iInf] using h')
+  have hρ : Function.Injective ρ := fun x y h ↦ Subtype.ext <|
+    injective_pi_factorₐ_iInf J <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
   have := fun i ↦ Module.Free.of_divisionRing K
     ((multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap)
   calc multiWeightHilbertFunction w (⨅ i, J i) T = finrank K V := (rfl)
@@ -336,14 +339,12 @@ theorem exists_sum_multiWeightHilbertFunction_le_iInf (hw : ∀ i, ∃ k, w k i 
         multiWeightHilbertFunction w (⨅ i, J i) (T + C) := by
   classical
   -- Chinese remainder elements: `e i ≡ 1 mod J i` and `e i ∈ J j` for `j ≠ i`.
-  have he (i : ι) : ∃ e : MvPolynomial σ K, 1 - e ∈ J i ∧ ∀ j, j ≠ i → e ∈ J j := by
-    obtain ⟨a, ha, e, he, hae⟩ := Ideal.isCoprime_iff_exists.1
-      (Ideal.isCoprime_biInf (s := Finset.univ.erase i) fun j hj ↦
-        hJ (Finset.ne_of_mem_erase hj).symm)
-    refine ⟨e, by rwa [← hae, add_sub_cancel_right], fun j hj ↦ ?_⟩
-    simp only [Ideal.mem_iInf] at he
-    exact he j (Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩)
-  choose e he₁ he₂ using he
+  have he (i : ι) : ∃ e : MvPolynomial σ K, ∀ j,
+      Ideal.Quotient.mk (J j) e = (Pi.single i 1 : ∀ j, MvPolynomial σ K ⧸ J j) j := by
+    obtain ⟨x, hx⟩ := Ideal.quotientInfToPiQuotient_surj hJ (Pi.single i 1)
+    obtain ⟨e, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact ⟨e, congrFun hx⟩
+  choose e he using he
   choose C hC using fun i ↦ MvPolynomial.exists_mem_multiWeightFiltration (R := K) w (e i)
   refine ⟨∑ i, C i, fun T ↦ ?_⟩
   have := fun i ↦ finiteDimensional_map_multiWeightFiltration hw (J i) T
@@ -354,15 +355,7 @@ theorem exists_sum_multiWeightHilbertFunction_le_iInf (hw : ∀ i, ∃ k, w k i 
   -- Reduction modulo every `J i` is injective on `W`.
   let ρ : W →ₗ[K] ∀ i, MvPolynomial σ K ⧸ J i :=
     (LinearMap.pi fun i ↦ (Ideal.Quotient.factorₐ K (iInf_le J i)).toLinearMap).domRestrict W
-  have hρ : Function.Injective ρ := by
-    refine (injective_iff_map_eq_zero ρ).2 ?_
-    rintro ⟨_, hy⟩ hp
-    obtain ⟨p, -, rfl⟩ := id hy
-    have h' (i : ι) : p ∈ J i := by
-      have : Ideal.Quotient.factorₐ K (iInf_le J i) (Ideal.Quotient.mkₐ K _ p) = 0 :=
-        congrFun hp i
-      simpa [Ideal.Quotient.eq_zero_iff_mem] using this
-    exact Subtype.ext (by simpa [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_iInf] using h')
+  have hρ : Function.Injective ρ := (injective_pi_factorₐ_iInf J).comp Subtype.val_injective
   let τ : (∀ i, V i) →ₗ[K] ∀ i, MvPolynomial σ K ⧸ J i := LinearMap.piMap fun i ↦ (V i).subtype
   have hτ : Function.Injective τ := fun x y h ↦ funext fun i ↦ Subtype.ext (congrFun h i)
   -- Every family of reductions of polynomials `f i` of multidegree at most `T` is the reduction
@@ -379,12 +372,9 @@ theorem exists_sum_multiWeightHilbertFunction_le_iInf (hw : ∀ i, ∃ k, w k i 
         exact multiWeightFiltration_mono hCi (SetLike.mul_mem_graded (hf i) (hC i))
     refine ⟨⟨_, ∑ i, e i * f i, hmem, rfl⟩, funext fun i ↦ ?_⟩
     have : Ideal.Quotient.mk (J i) (∑ j, e j * f j) = Ideal.Quotient.mk (J i) (f i) := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), map_add, map_sum,
-        Finset.sum_eq_zero (s := Finset.univ.erase i) fun j hj ↦ ?_, add_zero]
-      · refine Ideal.Quotient.eq.2 ?_
-        simpa [sub_mul] using Ideal.mul_mem_right (f i) _ ((Ideal.neg_mem_iff _).2 (he₁ i))
-      · exact Ideal.Quotient.eq_zero_iff_mem.2
-          (Ideal.mul_mem_right _ _ (he₂ j i (Finset.ne_of_mem_erase hj).symm))
+      simp only [map_sum, map_mul, he]
+      rw [Finset.sum_eq_single i (fun j _ hj ↦ by rw [Pi.single_eq_of_ne' hj, zero_mul]) (by simp),
+        Pi.single_eq_same, one_mul]
     simpa [ρ, τ, ← hfv i] using this
   have := fun i ↦ Module.Free.of_divisionRing K (V i)
   calc ∑ i, multiWeightHilbertFunction w (J i) T = finrank K (∀ i, V i) :=

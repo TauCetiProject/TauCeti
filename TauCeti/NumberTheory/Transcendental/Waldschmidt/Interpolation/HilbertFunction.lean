@@ -326,6 +326,39 @@ section Coset
 
 variable {K : Type*} [Field K] {n : ℕ}
 
+/-- **Affine coordinates on `u + U`.** There are affine maps `A : Kᵉ → Kⁿ⁺¹`, parametrizing
+`u + U`, and `B : Kⁿ⁺¹ → Kᵉ` with `B ∘ A = id`, such that every `L ∈ U^⊥` is constant equal to
+`L(u)` along `A`, and each coordinate of `z - A (B z)` is `L(z) - L(u)` for some `L ∈ U^⊥`. -/
+private theorem exists_affineMap_coordinates (U : Submodule K (Fin (n + 1) → K))
+    (u : Fin (n + 1) → K) :
+    ∃ (A : (Fin (finrank K U) → K) →ᵃ[K] Fin (n + 1) → K)
+      (B : (Fin (n + 1) → K) →ᵃ[K] Fin (finrank K U) → K), B.comp A = AffineMap.id K _ ∧
+      (∀ L ∈ U.dualAnnihilator, L.toAffineMap.comp A = AffineMap.const K _ (L u)) ∧
+      ∀ j, ∃ L ∈ U.dualAnnihilator, (AffineMap.proj j : (Fin (n + 1) → K) →ᵃ[K] K) -
+        (AffineMap.proj j).comp (A.comp B) = L.toAffineMap - AffineMap.const K _ (L u) := by
+  -- Coordinates `g : Kᵉ ≃ U`, a left inverse `π` of `g`, `A x = g x + u` and `B z = π (z - u)`.
+  set e := finrank K U
+  let g : (Fin e → K) →ₗ[K] Fin (n + 1) → K :=
+    U.subtype ∘ₗ (Module.finBasis K U).equivFun.symm.toLinearMap
+  have hgU (x : Fin e → K) : g x ∈ U := ((Module.finBasis K U).equivFun.symm x).property
+  have hg : LinearMap.ker g = ⊥ := by
+    rw [LinearMap.ker_eq_bot]
+    exact Subtype.val_injective.comp (Module.finBasis K U).equivFun.symm.injective
+  obtain ⟨π, hπ⟩ := LinearMap.exists_leftInverse_of_injective g hg
+  have hπg (x : Fin e → K) : π (g x) = x := by rw [← LinearMap.comp_apply, hπ, LinearMap.id_apply]
+  refine ⟨g.toAffineMap + AffineMap.const K _ u, π.toAffineMap - AffineMap.const K _ (π u),
+    by ext x; simp [hπg], fun L hL ↦ ?_, fun j ↦ ?_⟩
+  · ext x
+    simp [(Submodule.mem_dualAnnihilator L).1 hL (g x) (hgU x)]
+  · -- `Lⱼ = prⱼ ∘ (1 - g ∘ π)` vanishes on `U`.
+    refine ⟨LinearMap.proj j ∘ₗ (LinearMap.id - g ∘ₗ π),
+      (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ ?_, ?_⟩
+    · obtain ⟨x, rfl⟩ : ∃ x, g x = v := ⟨(Module.finBasis K U).equivFun ⟨v, hv⟩, by simp [g]⟩
+      simp [hπg]
+    · ext z
+      simp
+      ring
+
 private theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
     (u : Fin (n + 1) → K) (a : K) :
     ∃ Ψ : _root_.MvPolynomial (Option (Fin (n + 1))) K →ₐ[K]
@@ -337,37 +370,18 @@ private theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n +
         (Ideal.span {X none ^ N - C (a ^ N)}).comap
           (Ψ : _root_.MvPolynomial (Option (Fin (n + 1))) K →+*
             _root_.MvPolynomial (Option (Fin (finrank K U))) K) := by
-  classical
-  -- Coordinates `g : Kᵉ ≃ U`, a left inverse `π` of `g`, the parametrization `A x = g x + u` of
-  -- `u + U` and its left inverse `B z = π (z - u)`.
-  set e := finrank K U
-  let g : (Fin e → K) →ₗ[K] Fin (n + 1) → K :=
-    U.subtype ∘ₗ (Module.finBasis K U).equivFun.symm.toLinearMap
-  have hgU (x : Fin e → K) : g x ∈ U := ((Module.finBasis K U).equivFun.symm x).property
-  have hg : LinearMap.ker g = ⊥ := by
-    rw [LinearMap.ker_eq_bot]
-    exact Subtype.val_injective.comp (Module.finBasis K U).equivFun.symm.injective
-  obtain ⟨π, hπ⟩ := LinearMap.exists_leftInverse_of_injective g hg
-  have hπg (x : Fin e → K) : π (g x) = x := by rw [← LinearMap.comp_apply, hπ, LinearMap.id_apply]
-  let A : (Fin e → K) →ᵃ[K] Fin (n + 1) → K := g.toAffineMap + AffineMap.const K _ u
-  let B : (Fin (n + 1) → K) →ᵃ[K] Fin e → K := π.toAffineMap - AffineMap.const K _ (π u)
-  have hBA : B.comp A = AffineMap.id K _ := by
-    ext x
-    simp [A, B, hπg]
+  obtain ⟨A, B, hBA, hA, hAB⟩ := exists_affineMap_coordinates U u
   set Ψ := optionCompMvPolynomial A
   set Φ := optionCompMvPolynomial B
-  have hΨΦ (p : _root_.MvPolynomial (Option (Fin e)) K) : Ψ (Φ p) = p := by
+  have hΨΦ (p : _root_.MvPolynomial (Option (Fin (finrank K U))) K) : Ψ (Φ p) = p := by
     rw [optionCompMvPolynomial_comp, hBA, optionCompMvPolynomial_id]
   refine ⟨Ψ, fun D ↦ le_antisymm ?_ fun p hp ↦ ?_, le_antisymm ?_ fun p hp ↦ ?_⟩
   · exact Submodule.map_le_iff_le_comap.2 fun p hp ↦
       optionCompMvPolynomial_mem_multiWeightFiltration A hp
   · exact ⟨Φ p, optionCompMvPolynomial_mem_multiWeightFiltration B hp, hΨΦ p⟩
   · refine Submodule.waldschmidtCosetIdeal_le_iff.2 ⟨fun L hL ↦ ?_, ?_⟩
-    · have hLA : L.toAffineMap.comp A = AffineMap.const K _ (L u) := by
-        ext x
-        simp [A, (Submodule.mem_dualAnnihilator L).1 hL (g x) (hgU x)]
-      rw [Ideal.mem_comap]
-      simp [Ψ, optionCompMvPolynomial_rename_some, hLA]
+    · rw [Ideal.mem_comap]
+      simp [Ψ, optionCompMvPolynomial_rename_some, hA L hL]
     · rw [Ideal.mem_comap]
       simp [Ψ, optionCompMvPolynomial_X_none]
   · -- `Φ` maps the ideal of `Y^N = a^N` into the coset ideal, and `Φ ∘ Ψ` moves every variable
@@ -388,17 +402,7 @@ private theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n +
       cases i with
       | none => simp
       | some j =>
-        -- `zⱼ - (A (B z))ⱼ = Lⱼ(z) - Lⱼ(u)` with `Lⱼ = prⱼ ∘ (1 - g ∘ π)` vanishing on `U`.
-        let L : Dual K (Fin (n + 1) → K) := LinearMap.proj j ∘ₗ (LinearMap.id - g ∘ₗ π)
-        have hL : L ∈ U.dualAnnihilator := by
-          refine (Submodule.mem_dualAnnihilator L).2 fun v hv ↦ ?_
-          obtain ⟨x, rfl⟩ : ∃ x, g x = v := ⟨(Module.finBasis K U).equivFun ⟨v, hv⟩, by simp [g]⟩
-          simp [L, hπg]
-        have hLj : (AffineMap.proj j : (Fin (n + 1) → K) →ᵃ[K] K) - (AffineMap.proj j).comp
-            (A.comp B) = L.toAffineMap - AffineMap.const K _ (L u) := by
-          ext z
-          simp [A, B, L]
-          ring
+        obtain ⟨L, hL, hLj⟩ := hAB j
         have := Submodule.rename_toMvPolynomial_sub_C_mem_waldschmidtCosetIdeal (N := N) (u := u)
           (a := a) hL
         rw [← rename_C (f := some), ← AffineMap.toMvPolynomial_const (σ := Fin (n + 1)), ← map_sub,
