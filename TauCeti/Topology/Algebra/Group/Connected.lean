@@ -28,17 +28,20 @@ a connected group with open range is onto it, and the quotient of `G` by it is t
 Thus a group whose quotient by its identity component is compact is an extension of a profinite
 group by a connected one, and a compact, locally connected group has finitely many components.
 A group with a totally disconnected open subgroup is totally disconnected.
-Fifteen of these results also have additive versions, for the identity component
+Eighteen of these results also have additive versions, for the identity component
 `AddSubgroup.connectedComponentOfZero` of an additive topological group:
 `Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
+`Subgroup.normal_connectedComponentOfOne`,
+`QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne`,
 `Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.totallyDisconnectedSpace_of_isOpen`,
 `Subgroup.connectedComponentOfOne_eq_top`, `Subgroup.connectedComponentOfOne_eq_top_iff`,
 `Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne`,
 `Subgroup.smul_connectedComponentOfOne`, `Subgroup.connectedComponentOfOne_eq_bot`,
 `Subgroup.connectedSpace_connectedComponentOfOne`, `Subgroup.compactSpace_connectedComponentOfOne`,
 `Subgroup.locallyCompactSpace_connectedComponentOfOne`,
-`Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le`
-and `MonoidHom.range_eq_connectedComponentOfOne`.
+`Subgroup.finite_quotient_connectedComponentOfOne`,
+`Subgroup.finiteIndex_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le` and
+`MonoidHom.range_eq_connectedComponentOfOne`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
 
 ## Main results
@@ -178,6 +181,7 @@ instance _root_.Subgroup.isClosed_connectedComponentOfOne :
   isClosed_connectedComponent
 
 /-- The identity component of a topological group is normal. -/
+@[to_additive /-- The identity component of an additive topological group is normal. -/]
 instance _root_.Subgroup.normal_connectedComponentOfOne :
     (Subgroup.connectedComponentOfOne G).Normal where
   conj_mem n hn g := by
@@ -584,6 +588,8 @@ theorem _root_.ContinuousMulEquiv.map_connectedComponentOfOneCongr_subgroupOf {G
 
 open scoped Pointwise in
 /-- The quotient of a topological group by its identity component is totally disconnected. -/
+@[to_additive /-- The quotient of an additive topological group by its identity component is totally
+disconnected. -/]
 instance _root_.QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne :
     TotallyDisconnectedSpace (G ⧸ Subgroup.connectedComponentOfOne G) := by
   set N := Subgroup.connectedComponentOfOne G
@@ -607,6 +613,8 @@ instance _root_.QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne :
 
 /-- The identity component of a topological group with finitely many connected components has
 finite index. -/
+@[to_additive /-- The identity component of an additive topological group with finitely many
+connected components has finite index. -/]
 instance _root_.Subgroup.finiteIndex_connectedComponentOfOne [Finite (ConnectedComponents G)] :
     (Subgroup.connectedComponentOfOne G).FiniteIndex := by
   have hc : Continuous (QuotientGroup.mk : G → G ⧸ Subgroup.connectedComponentOfOne G) :=

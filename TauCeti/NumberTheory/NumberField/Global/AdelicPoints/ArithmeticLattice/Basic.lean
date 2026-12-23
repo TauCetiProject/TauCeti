@@ -117,6 +117,7 @@ theorem image_def (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
 
 /-- An element of `G⁰` lies in `p(Λ ∩ 𝐇(ℝ)⁰)` exactly when it is the image of an element of
 `𝐇(ℝ)⁰` that comes from `Λ`. -/
+@[simp]
 theorem mem_image_iff {g : connectedComponentOfOne G} :
     g ∈ C.image Λ ↔ ∃ x : connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ)),
       (∃ γ ∈ Λ, rationalToReal ℚ C.coord γ = x) ∧ C.hom x = g := by

@@ -45,6 +45,9 @@ reductivity, or base-change theorem is asserted here.
 * `TauCeti.SpecialLinear.definingHopfIdeal_toIdeal_le_ker_iff`: a ring homomorphism kills the
   defining ideal of `SLₙ` exactly when it sends the generic determinant to one.
 * `TauCeti.SpecialLinear.coordinateHopfAlgebra`: the determinant-one quotient Hopf algebra.
+* `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebra`: the same Hopf algebra bundled with its
+  finite-type property, which is `FiniteTypeCommHopfAlgCat.of` of `coordinateHopfAlgebra`
+  (`TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebra_eq_of`).
 * `TauCeti.SpecialLinear.det_map_genericMatrix_coordinateMap` and
   `TauCeti.SpecialLinear.adjoin_range_map_genericMatrix`: the generic matrix of `SLₙ` has
   determinant one, and its entries generate `O(SLₙ)`.
@@ -169,10 +172,8 @@ theorem adjoin_range_map_genericMatrix :
   rw [hinv]
   exact (M.adjugate i j).property
 
-/-- The special-linear coordinate Hopf algebra bundled with its finite-type algebra property.
-The body is exposed so that the points of the bundled object are those of `coordinateHopfAlgebra`,
-to which `pointsMulEquiv` applies. -/
-@[expose] noncomputable def finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
+/-- The special-linear coordinate Hopf algebra bundled with its finite-type algebra property. -/
+noncomputable def finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
   FiniteTypeCommHopfAlgCat.quotient
     (⟨GeneralLinear.coordinateHopfAlgebra R n,
       inferInstanceAs (Algebra.FiniteType R (GeneralLinear.coordinateHopfAlgebra R n))⟩ :
@@ -184,6 +185,18 @@ quotient. -/
 @[simp]
 theorem finiteTypeCoordinateHopfAlgebra_obj :
     (finiteTypeCoordinateHopfAlgebra R n).obj = coordinateHopfAlgebra R n :=
+  (rfl)
+
+/-- The coordinate Hopf algebra of `SLₙ` is of finite type. -/
+instance finiteType_coordinateHopfAlgebra : Algebra.FiniteType R (coordinateHopfAlgebra R n) :=
+  (finiteTypeCoordinateHopfAlgebra R n).property
+
+/-- The finite-type object is `coordinateHopfAlgebra R n`, bundled by
+`FiniteTypeCommHopfAlgCat.of`. The points of that object are those of `coordinateHopfAlgebra R n`,
+so rewriting with this equation gives access to `pointsMulEquiv`. -/
+theorem finiteTypeCoordinateHopfAlgebra_eq_of :
+    finiteTypeCoordinateHopfAlgebra R n =
+      FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R n) :=
   (rfl)
 
 /-! ### Algebra-valued points -/
