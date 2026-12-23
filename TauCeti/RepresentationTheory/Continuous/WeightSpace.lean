@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.HilbertBasis
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.ZpowInjective
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.PurePoint
 import TauCeti.RepresentationTheory.Continuous.CharProjector
 import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
@@ -117,16 +118,10 @@ theorem IsUnitary.inner_apply_of_mem_weightSpace (hU : U.IsUnitary) {j : ℤ} {v
 theorem IsUnitary.orthogonalFamily_weightSpace (hU : U.IsUnitary) :
     OrthogonalFamily ℂ (fun j : ℤ ↦ U.weightSpace κ j) fun j ↦ (U.weightSpace κ j).subtypeₗᵢ := by
   refine orthogonalFamily_iff_pairwise.mpr fun i j hij ↦ ?_
-  -- At `u = exp (π / (j - i))` the two weights differ: `u ^ j = -u ^ i`.
-  set u := Circle.exp (Real.pi / (j - i : ℤ))
-  have hji : ((j - i : ℤ) : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (sub_ne_zero.mpr hij.symm)
-  have hu : (u : ℂ) ^ i ≠ (u : ℂ) ^ j := by
-    intro h
-    have h' : u ^ (j - i) = 1 := by
-      rw [← Circle.coe_eq_one, Circle.coe_zpow, zpow_sub₀ (Circle.coe_ne_zero u), h,
-        div_self (zpow_ne_zero _ (Circle.coe_ne_zero u))]
-    rw [← Circle.exp_intCast_mul, mul_div_cancel₀ _ hji] at h'
-    exact Circle.exp_pi_ne_one h'
+  -- At `u = exp i` the two weights differ, since the integer powers of `exp i` are distinct.
+  set u := Circle.exp 1
+  have hu : (u : ℂ) ^ i ≠ (u : ℂ) ^ j :=
+    fun h ↦ hij (Complex.exp_I_zpow_injective (by simpa [u, Circle.coe_exp] using h))
   -- The weight spaces lie in eigenspaces of the isometry `U (κ u)` for distinct eigenvalues.
   set T : H →ₗᵢ[ℂ] H := (U (κ u) : H →ₗ[ℂ] H).isometryOfInner (hU.inner_map_map _)
   have hle (k : ℤ) : U.weightSpace κ k ≤ Module.End.eigenspace T.toLinearMap ((u : ℂ) ^ k) :=
