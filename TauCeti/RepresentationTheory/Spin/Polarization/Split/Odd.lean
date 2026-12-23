@@ -341,26 +341,26 @@ theorem isHyperbolicFamily_splitOddForm (K : Type u) [CommRing K] (n : ℕ) :
 isometry `TauCeti.splitFormIsometryEquiv` on the outer coordinates, and the middle coordinate. -/
 noncomputable def splitFormOddIsometryEquiv (K : Type u) [CommRing K] (n : ℕ) :
     (QuadraticForm.splitForm K (2 * n + 1)).IsometryEquiv (splitOddForm K n) where
-  toLinearEquiv := ((QuadraticForm.splitFormTwoMulAddOneIsometryEquiv K n).trans
-    ((splitFormIsometryEquiv K n).prod (.refl QuadraticMap.sq))).toLinearEquiv
+  toLinearEquiv := (QuadraticForm.splitFormTwoMulAddOneIsometryEquiv K n).toLinearEquiv.trans
+    ((splitFormIsometryEquiv K n).toLinearEquiv.prodCongr (.refl K K))
   map_app' x := by
-    rw [splitOddForm_eq_prod]
-    exact QuadraticMap.IsometryEquiv.map_app _ x
+    simp [splitOddForm_eq_prod, QuadraticForm.splitForm_two_mul_add_one_apply]
 
 /-- The even part of the image of `x` is the image of its outer coordinates. -/
 @[simp]
 theorem splitFormOddIsometryEquiv_apply_fst (K : Type u) [CommRing K] (n : ℕ)
     (x : Fin (2 * n + 1) → K) :
     (splitFormOddIsometryEquiv K n x).1 =
-      splitFormIsometryEquiv K n fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i) :=
-  congrArg (fun y : (Fin (2 * n) → K) × K ↦ splitFormIsometryEquiv K n y.1)
-    (QuadraticForm.splitFormTwoMulAddOneIsometryEquiv_apply K n x)
+      splitFormIsometryEquiv K n fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i) := by
+  rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, splitFormOddIsometryEquiv]
+  simp
 
 /-- The remaining coordinate of the image of `x` is its middle coordinate. -/
 @[simp]
 theorem splitFormOddIsometryEquiv_apply_snd (K : Type u) [CommRing K] (n : ℕ)
     (x : Fin (2 * n + 1) → K) :
-    (splitFormOddIsometryEquiv K n x).2 = x ⟨n, by omega⟩ :=
-  congrArg Prod.snd (QuadraticForm.splitFormTwoMulAddOneIsometryEquiv_apply K n x)
+    (splitFormOddIsometryEquiv K n x).2 = x ⟨n, by omega⟩ := by
+  rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, splitFormOddIsometryEquiv]
+  simp
 
 end TauCeti

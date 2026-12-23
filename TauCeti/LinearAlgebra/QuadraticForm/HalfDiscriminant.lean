@@ -59,6 +59,8 @@ nondegenerate although its polar form is zero.
   discriminants by the square of the determinant of the matrix of `f`.
 * `QuadraticForm.bijective_of_isUnit_normalizedDiscr_comp`: so a linear map between free modules
   of the same finite rank along which `q` pulls back to a nondegenerate form is bijective.
+* `QuadraticForm.IsDiscrNondegenerate.isometryEquivOfCompEq`: such a map is an isometry from the
+  nondegenerate form to `q`.
 * `QuadraticForm.polarDiscr_prod`, `QuadraticForm.halfDiscr_prod`,
   `QuadraticForm.normalizedDiscr_prod`: the discriminants of an orthogonal sum `q ⊥ q'`, the last
   two for `q` of even rank.
@@ -160,18 +162,14 @@ theorem two_mul_halfDiscr (hι : Odd (Fintype.card ι)) (q : QuadraticForm R M)
   rw [halfDiscr_eq_halfDet b hB, two_mul_halfDet hι, polarDiscr_eq_det_add_transpose b hB]
 
 /-- The discriminant of an orthogonal sum is the product of the discriminants. -/
+@[simp]
 theorem polarDiscr_prod {N : Type*} [AddCommGroup N] [Module R N] (q : QuadraticForm R M)
     (q' : QuadraticForm R N) (b : Basis ι R M) (b' : Basis κ R N) :
     polarDiscr (q.prod q') (b.prod b') = polarDiscr q b * polarDiscr q' b' := by
-  have := Module.Free.of_basis b
-  have := Module.Free.of_basis b'
-  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q
-  obtain ⟨B', hB'⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q'
-  rw [polarDiscr_eq_det_add_transpose _ (B := BilinForm.prod B B')
-      (by rw [LinearMap.BilinForm.toQuadraticMap_prod, hB, hB']),
-    LinearMap.BilinForm.toMatrix_prod, fromBlocks_transpose, fromBlocks_add, transpose_zero,
-    transpose_zero, add_zero, add_zero, det_fromBlocks_zero₂₁,
-    polarDiscr_eq_det_add_transpose b hB, polarDiscr_eq_det_add_transpose b' hB']
+  have h : polarBilin (q.prod q') = BilinForm.prod (polarBilin q) (polarBilin q') :=
+    LinearMap.ext₂ fun x y ↦ by simp
+  rw [polarDiscr, h, LinearMap.BilinForm.toMatrix_prod, det_fromBlocks_zero₂₁, polarDiscr,
+    polarDiscr]
 
 /-- **The half-discriminant of an orthogonal sum** `q ⊥ q'`, for `q` of even rank, is
 `disc(q) disc'(q')`. -/
@@ -406,6 +404,44 @@ theorem IsDiscrNondegenerate.of_equivalent {N : Type*} [AddCommGroup N] [Module 
     simp [LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
   rwa [← hc, normalizedDiscr_comp q' b (b.map e.toLinearEquiv), hm, det_one, one_pow,
     one_mul] at hb
+
+/-- **A linear map carrying a nondegenerate form to a form of the same rank is bijective**: if
+`q (f x) = q' x` for every `x`, where `q'` is nondegenerate and `q` lives on a free module of the
+same finite rank, then `f` is bijective. Nothing is assumed of `2`. -/
+theorem IsDiscrNondegenerate.bijective_of_comp_eq {N : Type*} [AddCommGroup N] [Module R N]
+    [Module.Free R M] [Module.Finite R M] {q : QuadraticForm R M} {q' : QuadraticForm R N}
+    (hq' : IsDiscrNondegenerate q') (hn : finrank R M = finrank R N) {f : N →ₗ[R] M}
+    (hf : q.comp f = q') : Function.Bijective f := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · have := Module.subsingleton R M
+    have := Module.subsingleton R N
+    exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+  have := hq'.free
+  have := hq'.finite
+  let b := finBasis R N
+  refine bijective_of_isUnit_normalizedDiscr_comp q b (finBasisOfFinrankEq R M hn) f ?_
+  rw [hf]
+  exact (isDiscrNondegenerate_iff b).mp hq'
+
+/-- **A linear map carrying a nondegenerate form to a form of the same rank is an isometry**, by
+`QuadraticForm.IsDiscrNondegenerate.bijective_of_comp_eq`. -/
+noncomputable def IsDiscrNondegenerate.isometryEquivOfCompEq {N : Type*} [AddCommGroup N]
+    [Module R N] [Module.Free R M] [Module.Finite R M] {q : QuadraticForm R M}
+    {q' : QuadraticForm R N} (hq' : IsDiscrNondegenerate q') (hn : finrank R M = finrank R N)
+    (f : N →ₗ[R] M) (hf : q.comp f = q') : q'.IsometryEquiv q where
+  toLinearEquiv := LinearEquiv.ofBijective f (hq'.bijective_of_comp_eq hn hf)
+  map_app' x := by
+    rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply, ← hf,
+      QuadraticMap.comp_apply]
+
+/-- The underlying map of the isometry given by `f` is `f`. -/
+@[simp]
+theorem IsDiscrNondegenerate.isometryEquivOfCompEq_apply {N : Type*} [AddCommGroup N]
+    [Module R N] [Module.Free R M] [Module.Finite R M] {q : QuadraticForm R M}
+    {q' : QuadraticForm R N} (hq' : IsDiscrNondegenerate q') (hn : finrank R M = finrank R N)
+    (f : N →ₗ[R] M) (hf : q.comp f = q') (x : N) :
+    hq'.isometryEquivOfCompEq hn f hf x = f x :=
+  (rfl)
 
 /-- Isometric forms are nondegenerate together. -/
 theorem _root_.QuadraticMap.Equivalent.isDiscrNondegenerate_iff {N : Type*} [AddCommGroup N]

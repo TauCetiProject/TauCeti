@@ -52,6 +52,9 @@ faithful flatness of its finite-type stages.
   components are flat and every prime lies under a prime of some factor.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
   localizations away from finitely many elements generating the unit ideal is faithfully flat.
+* `RingHom.FaithfullyFlat.exists_finset_pi_localizationAway`: a property of elements of `R` which
+  holds, for every maximal ideal `m`, for some `s ∉ m` holds on a finite set `t` for which
+  `∏ s ∈ t, R[1/s]` is faithfully flat.
 * `RingHom.FaithfullyFlat.of_flat_of_forall_isMaximal_mem_range_comap`: a flat ring homomorphism
   whose prime-spectrum map hits every maximal ideal is faithfully flat.
 * `RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`: faithful flatness is detected on
@@ -182,6 +185,23 @@ theorem pi_algebraMap_localizationAway {R ι : Type*} [CommRing R] [_root_.Finit
   exact ⟨i, (IsLocalization.map_algebraMap_ne_top_iff_disjoint (Submonoid.powers (f i))
     (Localization.Away (f i)) m).2
     ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).2 hi)⟩
+
+/-- **From maximal ideals to a finite Zariski cover.** If for every maximal ideal `m` of `R` some
+`s ∉ m` satisfies `P`, there is a finite set `t` of elements satisfying `P` for which the product of
+the localizations `R[1/s]`, `s ∈ t`, is faithfully flat over `R`. -/
+theorem exists_finset_pi_localizationAway {R : Type*} [CommRing R] {P : R → Prop}
+    (h : ∀ m : Ideal R, m.IsMaximal → ∃ s ∉ m, P s) :
+    ∃ t : Finset R, (∀ s ∈ t, P s) ∧
+      Module.FaithfullyFlat R (∀ s : t, Localization.Away (s : R)) := by
+  have hP : Ideal.span {s | P s} = ⊤ := by
+    by_contra hne
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+    obtain ⟨s, hsm, hs⟩ := h m hm
+    exact hsm (hle (Ideal.subset_span hs))
+  obtain ⟨t, htP, ht⟩ := (Ideal.span_eq_top_iff_finite _).mp hP
+  refine ⟨t, fun s hs ↦ htP hs, ?_⟩
+  rw [← RingHom.faithfullyFlat_algebraMap_iff]
+  exact pi_algebraMap_localizationAway _ (by simpa using ht)
 
 /-- **Faithful flatness is detected on finitely generated pieces.** Let `f : A →+* B` be a ring
 homomorphism such that any finite subsets `s ⊆ A` and `t ⊆ B` lie in subrings `A' ⊇ s` and

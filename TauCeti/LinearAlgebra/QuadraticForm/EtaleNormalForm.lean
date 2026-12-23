@@ -265,22 +265,12 @@ private theorem exists_faithfullyFlat_etale_isBinaryFamily (hq : q.IsDiscrNondeg
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
       (_ : Algebra.Etale R S), ∃ e f : Fin n → Fin (2 * n) → S,
         IsBinaryFamily (baseChangeForm q S) e f := by
-  -- The elements `s` of `R` such that there is a family over `R[1/s]` generate the unit ideal.
-  have hP : Ideal.span {s : R | ∃ e f : Fin n → Fin (2 * n) → Localization.Away s,
-      IsBinaryFamily (baseChangeForm q (Localization.Away s)) e f} = ⊤ := by
-    by_contra hne
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+  obtain ⟨t, htP, _⟩ := RingHom.FaithfullyFlat.exists_finset_pi_localizationAway fun m hm ↦
     have := hm.isPrime
-    obtain ⟨s, hsm, hs⟩ := exists_isBinaryFamily_localizationAway hq m
-    exact hsm (hle (Ideal.subset_span hs))
-  obtain ⟨t, htP, ht⟩ := (Ideal.span_eq_top_iff_finite _).mp hP
-  choose e f h using fun s : t ↦ htP s.property
-  let S := ∀ s : t, Localization.Away (s : R)
-  have : Module.FaithfullyFlat R S := by
-    rw [← RingHom.faithfullyFlat_algebraMap_iff]
-    exact RingHom.FaithfullyFlat.pi_algebraMap_localizationAway _ (by simpa using ht)
-  exact ⟨S, inferInstance, inferInstance, inferInstance, inferInstance,
-    fun i k s ↦ e s i k, fun i k s ↦ f s i k, .pi h⟩
+    exists_isBinaryFamily_localizationAway hq m
+  choose e f h using fun s : t ↦ htP s s.property
+  exact ⟨∀ s : t, Localization.Away (s : R), inferInstance, inferInstance, inferInstance,
+    inferInstance, fun i k s ↦ e s i k, fun i k s ↦ f s i k, .pi h⟩
 
 /-- **Nondegenerate quadratic forms of even rank are split étale locally.** If `q` is a
 nondegenerate quadratic form on `R^{2n}`, there is a faithfully flat étale `R`-algebra `T` over

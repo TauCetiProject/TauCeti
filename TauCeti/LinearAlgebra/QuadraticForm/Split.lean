@@ -102,8 +102,14 @@ def splitFormTwoMulAddOneIsometryEquiv (n : ℕ) :
     (splitForm R (2 * n + 1)).IsometryEquiv ((splitForm R (2 * n)).prod QuadraticMap.sq) where
   toLinearEquiv :=
     ((Fin.insertNthEquiv (fun _ ↦ R) (⟨n, by omega⟩ : Fin (2 * n + 1))).symm.toLinearEquiv
-      ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩).trans (LinearEquiv.prodComm R _ _)
-  map_app' x := (splitForm_two_mul_add_one_apply R x).symm
+      { map_add := fun x y ↦ by ext <;> simp [Fin.removeNth]
+        map_smul := fun c x ↦ by ext <;> simp [Fin.removeNth] }).trans (LinearEquiv.prodComm R _ _)
+  map_app' x := by
+    have hx : Fin.removeNth ⟨n, by omega⟩ x =
+        fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i) := by
+      ext i
+      rw [Fin.removeNth_apply]
+    simp [splitForm_two_mul_add_one_apply, Equiv.toLinearEquiv, hx]
 
 /-- The isometry sends `x` to its outer coordinates and its middle coordinate. -/
 @[simp]
