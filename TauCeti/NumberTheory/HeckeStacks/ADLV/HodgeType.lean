@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Basis.Submodule
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.FrobeniusDivisibility
 public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
-import Mathlib.LinearAlgebra.Matrix.Basis
 import Mathlib.LinearAlgebra.Quotient.Pi
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Colength
 import TauCeti.RingTheory.Length
@@ -120,14 +119,6 @@ theorem bddBelow_leadingIndices (hM : HasHodgeType v m σ ϖ μ M) :
   obtain ⟨u, -, rfl, -⟩ := hM
   exact bddBelow_leadingIndices_span u
 
-/-- A lattice with a Hodge type contains every vector of large enough leading index. -/
-theorem exists_forall_le_leadingIndex_mem (hM : HasHodgeType v m σ ϖ μ M) :
-    ∃ N : ℤ, ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y → y ∈ M := by
-  obtain ⟨u, -, rfl, -⟩ := hM
-  exact exists_forall_le_leadingIndex_mem_span
-    (Matrix.linearIndependent_row_iff_isUnit.mp u.linearIndependent |>.map
-      Matrix.detMonoidHom).ne_zero
-
 end HasHodgeType
 
 /-! ### The superlevel lattices of `φ_M` -/
@@ -175,17 +166,6 @@ private theorem leadingIndices_superlevel (hϖ : v ϖ = 1)
     SetLike.mem_coe, mem_superlevel]
   exact ⟨fun ⟨x, ⟨hx, hx'⟩, ha⟩ => ⟨x, hx, ha, hx'⟩, fun ⟨x, hx, ha, hx'⟩ => ⟨x, ⟨hx, hx'⟩, ha⟩⟩
 
-/-- Every superlevel lattice contains the vectors of large enough leading index. -/
-private theorem mem_superlevel_of_le_leadingIndex (hϖ : v ϖ = 1) {N : ℤ}
-    (hN : ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y → y ∈ M) (n : ℕ) {y : Fin h → K}
-    (hy : ((N + n * h : ℤ) : WithTop ℤ) ≤ leadingIndex v y) : y ∈ superlevel hσ m ϖ M n := by
-  refine ⟨hN y ((WithTop.coe_le_coe.mpr (by linarith [show (0 : ℤ) ≤ n * h by positivity])).trans
-    hy), hN _ ?_⟩
-  rw [leadingIndex_inv_pow_smul_superbasicFrobenius hσ hϖ]
-  refine le_trans ?_ (add_le_add_left hy _)
-  rw [← WithTop.coe_add, WithTop.coe_le_coe]
-  linarith [show (0 : ℤ) ≤ m by positivity]
-
 /-- Multiplication by `ϖ` carries the `n`-th superlevel lattice into the next one, and only the
 vectors of `M` in the `n`-th superlevel lattice are carried there. -/
 private theorem smul_mem_superlevel_succ_iff (hϖ : v ϖ = 1) {n : ℕ} {x : Fin h → K} (hx : x ∈ M) :
@@ -199,8 +179,7 @@ private theorem smul_mem_superlevel_succ_iff (hϖ : v ϖ = 1) {n : ℕ} {x : Fin
 superlevel lattices, cut down to the vectors of leading index at least `c`. -/
 private theorem encard_setOf_eq_and_le (hϖ : v ϖ = 1)
     (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
-    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) {N : ℤ}
-    (hN : ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y → y ∈ M) (n : ℕ) (c : ℤ) :
+    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) (n : ℕ) (c : ℤ) :
     {a | frobeniusDivisibility v m σ ϖ M a = n ∧ c ≤ a}.encard =
       Module.length (AddValuation.toValuation v).integer
         (↥(superlevel hσ m ϖ M n ⊓ leadingIndexSubmodule v h c) ⧸
@@ -210,13 +189,8 @@ private theorem encard_setOf_eq_and_le (hϖ : v ϖ = 1)
   have hcomap : (superlevel hσ m ϖ M (n + 1)).comap S.subtype = S'.comap S.subtype := by
     ext x
     exact ⟨fun hx => ⟨hx, x.property.2⟩, fun hx => hx.1⟩
-  have hbdd' : BddBelow (leadingIndices v (S : Set (Fin h → K))) := by
-    refine hbdd.mono fun a ha => ?_
-    obtain ⟨x, hx, hxa⟩ := mem_leadingIndices.mp ha
-    exact mem_leadingIndices.mpr ⟨x, hx.1.1, hxa⟩
   rw [hcomap, length_quotient_comap_subtype_eq_encard
-    (inf_le_inf_right _ (superlevel_succ_le hσ hϖ n))
-    (fun y hy hNy => ⟨mem_superlevel_of_le_leadingIndex hσ hϖ hN (n + 1) hNy, hy.2⟩) hbdd']
+    (inf_le_inf_right _ (superlevel_succ_le hσ hϖ n))]
   congr 1
   ext a
   simp only [Submodule.coe_inf, leadingIndices_inter_leadingIndexSubmodule,
@@ -234,8 +208,7 @@ under `φ_M` as there are `a ≥ c - h` of height `n`, because multiplication by
 the quotient counting the latter to the quotient counting the former. -/
 private theorem encard_setOf_eq_and_le_add_le (hϖ : v ϖ = 1)
     (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
-    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) {N : ℤ}
-    (hN : ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y → y ∈ M) (n : ℕ) (c : ℤ) :
+    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) (n : ℕ) (c : ℤ) :
     {a | frobeniusDivisibility v m σ ϖ M a = n ∧ c ≤ a + h}.encard ≤
       {a | frobeniusDivisibility v m σ ϖ M a = (n + 1 : ℕ) ∧ c ≤ a}.encard := by
   let ϖ' : (AddValuation.toValuation v).integer :=
@@ -246,7 +219,7 @@ private theorem encard_setOf_eq_and_le_add_le (hϖ : v ϖ = 1)
     rw [hf, hf] at hxy
     exact smul_right_injective _ (AddValuation.ne_zero_of_map_eq_one hϖ) hxy
   simp only [← sub_le_iff_le_add]
-  rw [encard_setOf_eq_and_le hσ hϖ hbdd hΦ hN, encard_setOf_eq_and_le hσ hϖ hbdd hΦ hN,
+  rw [encard_setOf_eq_and_le hσ hϖ hbdd hΦ, encard_setOf_eq_and_le hσ hϖ hbdd hΦ,
     ← TauCeti.length_quotient_comap_subtype_map hfinj]
   refine (TauCeti.length_quotient_anti ?_).trans
     (TauCeti.length_quotient_comap_subtype_mono (Submodule.map_le_iff_le_comap.mpr ?_) _)
@@ -325,10 +298,9 @@ theorem encard_setOf_frobeniusDivisibility_lt (hM : HasHodgeType v m σ ϖ μ M)
     (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (n : ℕ) :
     {a | a ∈ leadingIndices v (M : Set (Fin h → K)) ∧
       frobeniusDivisibility v m σ ϖ M a < n}.encard = ∑ i, ((n - μ i : ℕ) : ℕ∞) := by
-  obtain ⟨N, hN⟩ := hM.exists_forall_le_leadingIndex_mem
-  rw [← length_quotient_superlevel hσ hϖ hM n, length_quotient_comap_subtype_eq_encard
-    (superlevel_le hσ n) (fun y _ hy => mem_superlevel_of_le_leadingIndex hσ hϖ hN n hy)
-    hM.bddBelow_leadingIndices, leadingIndices_superlevel hσ hϖ hM.bddBelow_leadingIndices
+  rw [← length_quotient_superlevel hσ hϖ hM n,
+    length_quotient_comap_subtype_eq_encard (superlevel_le hσ n),
+    leadingIndices_superlevel hσ hϖ hM.bddBelow_leadingIndices
       (fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx)]
   congr 1
   ext a
@@ -376,12 +348,11 @@ order. -/
 theorem exists_isSequenceDecomposition (hM : HasHodgeType v m σ ϖ μ M)
     (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) :
     ∃ seq, IsSequenceDecomposition h μ (leadingIndices v (M : Set (Fin h → K)))
-      (frobeniusDivisibility v m σ ϖ M) seq := by
-  obtain ⟨N, hN⟩ := hM.exists_forall_le_leadingIndex_mem
-  exact TauCeti.exists_isSequenceDecomposition (fun _ => frobeniusDivisibility_eq_bot_iff)
+      (frobeniusDivisibility v m σ ϖ M) seq :=
+  TauCeti.exists_isSequenceDecomposition (fun _ => frobeniusDivisibility_eq_bot_iff)
     (hM.encard_setOf_frobeniusDivisibility_eq hσ hϖ)
     (encard_setOf_eq_and_le_add_le hσ hϖ hM.bddBelow_leadingIndices
-      (fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx) hN)
+      (fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx))
 
 /-- **The extended semi-module of a lattice** ([Vie06, §4]). For a lattice `M` of Hodge type `μ`
 whose semi-module `A(M)` is normalized, that is, which lies in the determinant-zero component
@@ -400,9 +371,7 @@ noncomputable def extendedSemiModule (hM : HasHodgeType v m σ ϖ μ M)
     fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx
   φ_le_semiModuleJump a _ := frobeniusDivisibility_le_semiModuleJump hσ hϖ
     hM.bddBelow_leadingIndices a
-  φ_eq_semiModuleJump _ ha :=
-    have ⟨_, hN⟩ := hM.exists_forall_le_leadingIndex_mem
-    frobeniusDivisibility_eq_semiModuleJump hσ hσs hϖ hN ha
+  φ_eq_semiModuleJump _ ha := frobeniusDivisibility_eq_semiModuleJump hσ hσs hϖ ha
   exists_isSequenceDecomposition := hM.exists_isSequenceDecomposition hσ hϖ
 
 section extendedSemiModule

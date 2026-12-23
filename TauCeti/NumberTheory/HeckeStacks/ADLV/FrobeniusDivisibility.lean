@@ -37,10 +37,9 @@ which see `TauCeti.NumberTheory.HeckeStacks.ADLV.HodgeType`:
   `A(M)` contains every integer `≥ a`; this equality is proved for `σ` surjective, as the
   Frobenius of `W(k)[1/p]` or of `k((t))` is for a perfect field `k`.
 
-The other ingredient of this equality is that a lattice `M` whose set `A(M)` contains `[a, ∞)`
+The other ingredient of this equality is that a submodule `M` whose set `A(M)` contains `[a, ∞)`
 contains every vector of leading index at least `a`
-(`TauCeti.ADLV.mem_of_Ici_subset_leadingIndices`), since a lattice contains every vector of large
-enough leading index (`TauCeti.ADLV.exists_forall_le_leadingIndex_mem_span`).
+(`TauCeti.ADLV.mem_of_Ici_subset_leadingIndices`).
 
 Multiplying `b` by `ϖ ^ k` replaces `m` by `m + k h` and raises `φ_M` by `k` on `A(M)`
 (`TauCeti.ADLV.frobeniusDivisibility_add_mul_left`), matching
@@ -247,12 +246,10 @@ theorem frobeniusDivisibility_le_semiModuleJump (hσ : ∀ c, v (σ c) = v c) (h
   · rw [frobeniusDivisibility_of_notMem ha]
     exact bot_le
 
-/-- **Equality on half-lines** ([Vie06, §4]). If `A(M)` contains every integer `≥ a` and `M`
-contains every vector of large enough leading index, then `φ_M a` is the jump
-`max {n | a + m - n h ∈ A(M)}` of `A(M)`, for `σ` surjective. -/
+/-- **Equality on half-lines** ([Vie06, §4]). If `A(M)` contains every integer `≥ a`,
+then `φ_M a` is the jump `max {n | a + m - n h ∈ A(M)}` of `A(M)`, for `σ` surjective. -/
 theorem frobeniusDivisibility_eq_semiModuleJump (hσ : ∀ c, v (σ c) = v c)
-    (hσs : Function.Surjective σ) (hϖ : v ϖ = 1) {N : ℤ}
-    (hN : ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y → y ∈ M)
+    (hσs : Function.Surjective σ) (hϖ : v ϖ = 1)
     (ha : Set.Ici a ⊆ leadingIndices v (M : Set (Fin h → K))) :
     frobeniusDivisibility v m σ ϖ M a =
       semiModuleJump m h (leadingIndices v (M : Set (Fin h → K))) a := by
@@ -277,7 +274,7 @@ theorem frobeniusDivisibility_eq_semiModuleJump (hσ : ∀ c, v (σ c) = v c)
         rw [hℓ, ← WithTop.coe_natCast, ← WithTop.coe_add, WithTop.coe_inj] at h1
         rw [WithTop.coe_inj]
         linarith
-    refine ⟨x, mem_of_Ici_subset_leadingIndices hN ha hxa.ge, hxa, ?_⟩
+    refine ⟨x, mem_of_Ici_subset_leadingIndices ha hxa.ge, hxa, ?_⟩
     rw [hx, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ hϖ0), one_smul]
     exact hwM
   rw [frobeniusDivisibility_eq_sSup (ha Set.self_mem_Ici), hS, semiModuleJump_def]

@@ -8,7 +8,8 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.Length
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
-import Mathlib.Data.Int.Interval
+import Mathlib.Order.Preorder.Finite
+import TauCeti.Algebra.Module.Submodule.Cover
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Valuation.AddValuation
 
@@ -19,9 +20,10 @@ Let `K` be a field with an additive valuation `v : K → ℤ ∪ {∞}` and valu
 leading index `TauCeti.ADLV.leadingIndex v` of [Vie06, §2] filters `K^h` by the `O`-submodules
 `TauCeti.ADLV.leadingIndexSubmodule v h c` of the vectors of leading index at least `c`, and the
 successive quotients of this filtration have length at most one. So the leading indices of two
-lattices `M ⊆ N` determine the length of `N / M`: it is the number of leading indices of `N` that
-are not leading indices of `M` (`TauCeti.ADLV.length_quotient_comap_subtype_eq_encard`). This turns
-statements about lattices into counts of integers.
+`O`-submodules `M ⊆ N`, for instance lattices, determine the length of `N / M`: it is the number of
+leading indices of `N` that are not leading indices of `M`
+(`TauCeti.ADLV.length_quotient_comap_subtype_eq_encard`). This turns statements about lattices into
+counts of integers.
 
 ## Main definitions
 
@@ -87,19 +89,18 @@ section Adjoin
 /-! In this section `x ∈ N` has leading index `c`, which is the largest leading index of `N` that
 is not a leading index of `M`. -/
 
-variable {M N : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {b c : ℤ}
+variable {M N : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {c : ℤ}
   {x : Fin h → K}
 
 /-- A multiple `d x` with `v(d) ≠ 0` lies in `M`. -/
 private theorem smul_mem_or_map_eq_zero (hMN : M ≤ N)
-    (hb : ∀ y ∈ N, (b : WithTop ℤ) ≤ leadingIndex v y → y ∈ M)
     (hc : ∀ c' ∈ leadingIndices v (N : Set (Fin h → K)), c < c' →
       c' ∈ leadingIndices v (M : Set (Fin h → K)))
     (hxN : x ∈ N) (hx : leadingIndex v x = c) (d : (AddValuation.toValuation v).integer) :
     d • x ∈ M ∨ v d = 0 := by
   rw [or_iff_not_imp_right]
   intro hd
-  refine mem_of_forall_mem_leadingIndices hMN hb (a := c + 1) (fun c' hc' hcc' => hc c' hc'
+  refine mem_of_forall_mem_leadingIndices hMN (a := c + 1) (fun c' hc' hcc' => hc c' hc'
     (by omega)) (N.smul_mem d hxN) ?_
   rw [Subring.smul_def]
   have hd0 : 0 < v (d : K) :=
@@ -120,17 +121,13 @@ private theorem smul_mem_or_map_eq_zero (hMN : M ≤ N)
 private theorem covBy_sup_span_singleton (hxM : x ∉ M)
     (hsmul : ∀ d : (AddValuation.toValuation v).integer, d • x ∈ M ∨ v d = 0) :
     M ⋖ M ⊔ Submodule.span _ {x} := by
-  refine ⟨lt_of_le_of_ne le_sup_left fun heq => hxM ?_, fun P hMP hPM => ?_⟩
-  · rw [heq]
-    exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self x)
-  · -- An element of `P` outside `M` is `n + d x` with `d` a unit, so `P` contains `x`.
-    obtain ⟨hle, y, hyP, hyM⟩ := lt_iff_le_and_exists_mem_notMem.mp hMP
-    obtain ⟨n, hn, z, hz, rfl⟩ := Submodule.mem_sup.mp (hPM.le hyP)
-    obtain ⟨d, rfl⟩ := Submodule.mem_span_singleton.mp hz
-    have hd := (hsmul d).resolve_left fun hd => hyM (M.add_mem hn hd)
-    refine hPM.not_ge (sup_le hle ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_))
-    rwa [Submodule.add_mem_iff_right P (hle hn), Subring.smul_def,
-      AddValuation.smul_mem_iff_of_map_eq_zero hd] at hyP
+  refine (M.wcovBy_sup_span_singleton_of_isMaximal (IsLocalRing.maximalIdeal.isMaximal _) x
+    fun d hd => (hsmul d).resolve_right fun hd0 => ?_).covBy_of_ne fun heq =>
+      hxM (heq ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self x))
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    Valuation.Integer.not_isUnit_iff_valuation_lt_one, ← (AddValuation.toValuation v).map_one,
+    lt_iff_not_ge, AddValuation.toValuation_le_toValuation_iff, v.map_one] at hd
+  exact hd hd0.le
 
 /-- Adjoining `x` to `M` adds exactly its leading index. -/
 private theorem leadingIndices_sup_span_singleton
@@ -162,22 +159,54 @@ private theorem leadingIndices_sup_span_singleton
 
 end Adjoin
 
-/-- **Colength and leading indices.** Let `M ≤ N` be `O`-submodules of `K^h` such that the leading
-indices of `N` are bounded below and `M` contains every vector of `N` of leading index at least
-`b`, for instance two lattices. Then the length of `N / M` is the number of leading indices of `N`
-that are not leading indices of `M`. -/
+/-- A finite set of leading indices of `N` that are not leading indices of `M` has at most as many
+elements as the length of `N / M`. -/
+private theorem card_le_length_quotient_comap_subtype
+    {M N : Submodule (AddValuation.toValuation v).integer (Fin h → K)} (hMN : M ≤ N) (t : Finset ℤ)
+    (ht : (t : Set ℤ) ⊆
+      leadingIndices v (N : Set (Fin h → K)) \ leadingIndices v (M : Set (Fin h → K))) :
+    (t.card : ℕ∞) ≤ Module.length (AddValuation.toValuation v).integer (N ⧸ M.comap N.subtype) := by
+  induction t using Finset.induction_on_max generalizing M with
+  | empty => simp
+  | insert c t hlt ih =>
+    have hc := ht (Finset.mem_coe.mpr (Finset.mem_insert_self c t))
+    -- Adjoin to `M` the vectors of `N` of leading index at least `c`.
+    set M' := M ⊔ N ⊓ leadingIndexSubmodule v h c
+    have hM'N : M' ≤ N := sup_le hMN inf_le_left
+    have hM : ¬ M' ≤ M := fun hle => by
+      obtain ⟨x, hxN, hx⟩ := mem_leadingIndices.mp hc.1
+      exact hc.2 (mem_leadingIndices.mpr ⟨x, hle (Submodule.mem_sup_right ⟨hxN, hx.ge⟩), hx⟩)
+    -- This adds no leading index below `c`.
+    have ht' : (t : Set ℤ) ⊆
+        leadingIndices v (N : Set (Fin h → K)) \ leadingIndices v (M' : Set (Fin h → K)) := by
+      refine fun a ha => ⟨(ht (Finset.mem_insert_of_mem ha)).1, fun haM' => ?_⟩
+      obtain ⟨z, hz, hza⟩ := mem_leadingIndices.mp haM'
+      obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp hz
+      have hay : leadingIndex v (x + y) < leadingIndex v (-y) := by
+        rw [hza, leadingIndex_neg]
+        exact (WithTop.coe_lt_coe.mpr (hlt a ha)).trans_le (mem_leadingIndexSubmodule.mp hy.2)
+      refine (ht (Finset.mem_insert_of_mem ha)).2 (mem_leadingIndices.mpr ⟨x, hx, ?_⟩)
+      rw [← hza, ← leadingIndex_add_eq_left_of_lt hay, add_neg_cancel_right]
+    rw [Finset.card_insert_of_notMem fun hct => (hlt c hct).false, Nat.cast_add, Nat.cast_one,
+      add_comm, TauCeti.length_quotient_comap_subtype_eq_add le_sup_left hM'N]
+    refine add_le_add (Order.one_le_iff_ne_zero.mpr fun h0 => hM ?_) (ih hM'N ht')
+    rwa [Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff,
+      Submodule.comap_subtype_eq_top] at h0
+
+/-- **Colength and leading indices.** For `O`-submodules `M ≤ N` of `K^h`, for instance two
+lattices, the length of `N / M` is the number of leading indices of `N` that are not leading indices
+of `M`. Both sides may be infinite. -/
 theorem length_quotient_comap_subtype_eq_encard
-    {M N : Submodule (AddValuation.toValuation v).integer (Fin h → K)} (hMN : M ≤ N) {b : ℤ}
-    (hb : ∀ y ∈ N, (b : WithTop ℤ) ≤ leadingIndex v y → y ∈ M)
-    (hbdd : BddBelow (leadingIndices v (N : Set (Fin h → K)))) :
+    {M N : Submodule (AddValuation.toValuation v).integer (Fin h → K)} (hMN : M ≤ N) :
     Module.length (AddValuation.toValuation v).integer (N ⧸ M.comap N.subtype) =
       (leadingIndices v (N : Set (Fin h → K)) \ leadingIndices v (M : Set (Fin h → K))).encard := by
-  obtain ⟨L, hL⟩ := hbdd
-  have hfin : (leadingIndices v (N : Set (Fin h → K)) \
-      leadingIndices v (M : Set (Fin h → K))).Finite := by
-    refine (Set.finite_Ico L b).subset fun a ha => ⟨hL ha.1, not_le.mp fun hba => ha.2 ?_⟩
-    obtain ⟨x, hxN, hx⟩ := mem_leadingIndices.mp ha.1
-    exact mem_leadingIndices.mpr ⟨x, hb x hxN (by rw [hx]; exact WithTop.coe_le_coe.mpr hba), hx⟩
+  by_cases hfin : (leadingIndices v (N : Set (Fin h → K)) \
+      leadingIndices v (M : Set (Fin h → K))).Finite
+  swap
+  · rw [Set.encard_eq_top hfin]
+    refine ENat.eq_top_iff_forall_ge.mpr fun n => ?_
+    obtain ⟨t, ht, rfl⟩ := Set.Infinite.exists_subset_card_eq hfin n
+    exact card_le_length_quotient_comap_subtype hMN t ht
   -- Adjoin to `M` a vector of `N` whose leading index is the largest one missing from `A(M)`.
   induction hn : (leadingIndices v (N : Set (Fin h → K)) \
     leadingIndices v (M : Set (Fin h → K))).ncard generalizing M with
@@ -188,7 +217,7 @@ theorem length_quotient_comap_subtype_eq_encard
       · rw [hx0]
         exact M.zero_mem
       obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp (leadingIndex_ne_top_iff.mpr hx0)
-      exact mem_of_forall_mem_leadingIndices hMN hb (a := c)
+      exact mem_of_forall_mem_leadingIndices hMN (a := c)
         (fun c' hc' _ => Set.sdiff_eq_empty.mp hempty hc') hx hc.le
     have : Subsingleton (N ⧸ M.comap N.subtype) :=
       Submodule.Quotient.subsingleton_iff.mpr (Submodule.comap_subtype_eq_top.mpr hNM)
@@ -197,7 +226,7 @@ theorem length_quotient_comap_subtype_eq_encard
     obtain ⟨c, hc, hmax⟩ := Set.exists_max_image _ id hfin
       (Set.nonempty_of_ncard_ne_zero (by omega))
     obtain ⟨x, hxN, hx⟩ := mem_leadingIndices.mp hc.1
-    have hsmul := smul_mem_or_map_eq_zero hMN hb (fun c' hc' hcc' => by
+    have hsmul := smul_mem_or_map_eq_zero hMN (fun c' hc' hcc' => by
       by_contra hcM
       exact (hmax c' ⟨hc', hcM⟩).not_gt hcc') hxN hx
     have hcov := covBy_sup_span_singleton
@@ -211,7 +240,7 @@ theorem length_quotient_comap_subtype_eq_encard
       rw [hA, Set.insert_eq, Set.union_comm, Set.sdiff_sdiff]
     have hsimple := (covBy_iff_quot_is_simple hcov.le).mp hcov
     rw [TauCeti.length_quotient_comap_subtype_eq_add hcov.le hM'N, Module.length_eq_one,
-      ih hM'N (fun y hy hby => hcov.le (hb y hy hby)) (by rw [hdiff]; exact hfin.sdiff)
+      ih hM'N (by rw [hdiff]; exact hfin.sdiff)
         (by rw [hdiff, Set.ncard_sdiff_singleton_of_mem hc, hn, Nat.add_sub_cancel]),
       hdiff, add_comm, Set.encard_sdiff_singleton_add_one hc]
 end TauCeti.ADLV
