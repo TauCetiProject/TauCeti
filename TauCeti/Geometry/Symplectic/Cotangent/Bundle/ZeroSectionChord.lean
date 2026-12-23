@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Intersection
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
 public import TauCeti.Geometry.Symplectic.Floer.StripAction.FirstVariation
+import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Geometry.Symplectic.Floer.StripAction.Asymptotic
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # Hamiltonian chords of a function on the base from the zero section to itself
@@ -35,7 +35,8 @@ that complex, their actions, and the energy of the strips between them.
   at `0_x` on `[0, 1]`
   (`TauCeti.CotangentBundle.mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt`).
   Conversely, the constant path at the zero covector over a critical point is a chord
-  (`TauCeti.CotangentBundle.hasMFDerivAt_const_zeroSection_of_mem_criticalPoints`).
+  (`TauCeti.CotangentBundle.hasMFDerivAt_const_zeroSection_of_mem_criticalPoints`). This converse
+  also holds for arbitrary functions on manifolds modelled on infinite-dimensional spaces.
 * **Actions.** Take the primitive `-λ` of `ω` and the primitive `0` of `-λ` along the zero section,
   as in the convention of `TauCeti.lagrangianPathAction`. Then the chord over the critical point `x`
   has action `-g(x)`
@@ -105,7 +106,7 @@ namespace TauCeti
 
 namespace CotangentBundle
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] {g : M → ℝ} {x y : M}
 
@@ -116,8 +117,9 @@ differential is zero by convention. -/
 theorem hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints
     (z : CotangentBundle I M) (hz : z.proj ∈ criticalPoints I g) :
     (symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj) z = 0 := by
-  rw [hamiltonianVectorField_comp_proj z, mem_criticalPoints.1 hz, neg_zero]
-  exact Prod.mk_zero_zero
+  rw [SmoothTwoForm.hamiltonianVectorField_def, mvfderiv, mfderiv_comp_proj,
+    mem_criticalPoints_iff_mfderiv_eq_zero.mp hz, ContinuousLinearMap.zero_comp,
+    ContinuousLinearMap.comp_zero, map_zero]
 
 /-- **The constant path at a zero covector over a critical point is a chord.** For a critical
 point `x` of `g`, the constant path at the zero covector `0_x` is an integral curve of the
@@ -137,10 +139,11 @@ private theorem mpullback_zeroSection_neg_liouvilleForm :
     mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
       (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
-  rw [NegMemClass.coe_neg, map_neg, isExactLagrangianMap_zeroSection.mpullback_eq,
-    mextDeriv_ofFunction_zero, neg_zero]
+  rw [NegMemClass.coe_neg, map_neg, mextDeriv_ofFunction_zero, neg_eq_zero]
+  ext x v
+  rw [mpullback_apply, liouvilleForm_apply]
+  rfl
 
-omit [FiniteDimensional ℝ E] in
 /-- The time-independent Hamiltonian `g ∘ π` of a `C²` function `g` on `M` is `C¹` in time and
 space. -/
 private theorem contMDiff_uncurry_const_comp_proj (hg : ContMDiff I 𝓘(ℝ) 2 g) :
@@ -149,7 +152,7 @@ private theorem contMDiff_uncurry_const_comp_proj (hg : ContMDiff I 𝓘(ℝ) 2 
   ((hg.of_le one_le_two).comp
     (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))).comp contMDiff_snd
 
-variable [T2Space M]
+variable [FiniteDimensional ℝ E] [T2Space M]
 
 /-- **Chords from the zero section to itself sit over critical points.** Let `g` be a `C²`
 function on `M`. If a path `γ` in `T*M` from the zero covector `0_x` to the zero covector `0_y`

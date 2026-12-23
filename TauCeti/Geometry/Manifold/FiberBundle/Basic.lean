@@ -95,6 +95,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
 * `TauCeti.mdifferentiableWithinAt_comp_proj_iff` and `TauCeti.mdifferentiableAt_comp_proj_iff`:
   for a normed model fibre, differentiability within a set at `z.proj` is equivalent to
   differentiability of the pullback within its preimage at `z`, even at the boundary.
+* `TauCeti.mfderiv_comp_proj`: the chain rule for pulling back a map by the bundle projection,
+  including points of nondifferentiability.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_comp_proj_iff` and `contMDiffAt_comp_proj_iff`: a
   map out of the base is `C^n` at the base point of `x` exactly when its composite with the
   projection is `C^n` at `x`.
@@ -1021,6 +1023,16 @@ points of the base and requires no smoothness of the bundle's coordinate changes
       MDifferentiableAt IB IM g z.proj := by
   simpa only [preimage_univ, mdifferentiableWithinAt_univ] using
     mdifferentiableWithinAt_comp_proj_iff (IB := IB) (IM := IM) (g := g) (s := univ) (z := z)
+
+/-- The chain rule for composition with the bundle projection holds without a differentiability
+assumption. At points where `g` is not differentiable, both differentials vanish by convention. -/
+theorem mfderiv_comp_proj (g : B → M) (z : TotalSpace F E) :
+    mfderiv (IB.prod 𝓘(𝕜, F)) IM (g ∘ TotalSpace.proj) z =
+      mfderiv IB IM g z.proj ∘L mfderiv (IB.prod 𝓘(𝕜, F)) IB (π F E) z := by
+  by_cases hg : MDifferentiableAt IB IM g z.proj
+  · exact mfderiv_comp z hg (Bundle.mdifferentiableAt_proj E)
+  rw [mfderiv_zero_of_not_mdifferentiableAt (mdifferentiableAt_comp_proj_iff.not.mpr hg),
+    mfderiv_zero_of_not_mdifferentiableAt hg, ContinuousLinearMap.zero_comp]
 
 end NormedFiber
 

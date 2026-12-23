@@ -73,20 +73,13 @@ differentiable at `x`. -/
 theorem hamiltonianVectorField_comp_proj {g : M → ℝ} (z : CotangentBundle I M) :
     (symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj) z =
       ((0 : E), -mvfderiv I g z.proj) := by
-  by_cases hg : MDifferentiableAt I 𝓘(ℝ) g z.proj
-  case neg =>
-    rw [(symplecticForm I M).hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt
-      (mdifferentiableAt_comp_proj_iff.not.mpr hg),
-      mvfderiv_zero_of_not_mdifferentiableAt hg, neg_zero]
-    rfl
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
   -- The vertical vector `-dg_x`, as a tangent vector at `z`.
   let v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z := ((0 : E), -mvfderiv I g z.proj)
   have hv (w : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z) :
       (symplecticForm I M).flat z v w =
         mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (g ∘ TotalSpace.proj) z w := by
-    rw [SmoothTwoForm.flat_apply, eval₂_symplecticForm,
-      mvfderiv_comp_apply z hg ((Bundle.contMDiff_proj (n := 1) _).mdifferentiableAt one_ne_zero),
+    rw [SmoothTwoForm.flat_apply, eval₂_symplecticForm, mvfderiv, mfderiv_comp_proj,
       Bundle.mfderiv_proj]
     refine (strongDualCotangentSymplecticForm_apply (V := E) v w).trans ?_
     -- Tangent vectors at `z` are elements of the model space `E × (E →L[ℝ] ℝ)`.
