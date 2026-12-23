@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LaurentSeries.Puiseux.ConjugateRoots
 
 import Mathlib.FieldTheory.RatFunc.Degree
 import TauCeti.RingTheory.PowerSeries.Hensel
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Examples of conjugate roots in the Puiseux field
@@ -55,17 +56,11 @@ theorem aroots_X_pow_sub_C_single {n : ℕ+} {ζ : K} (hζ : IsPrimitiveRoot ζ 
     algebraMap_mul_single]
   simp
 
-/-- In characteristic other than two, `-1` is a primitive square root of unity. -/
-private theorem isPrimitiveRoot_neg_one (h2 : (2 : K) ≠ 0) : IsPrimitiveRoot (-1 : K) 2 := by
-  refine IsPrimitiveRoot.mk_of_lt _ two_pos (by simp) fun l h0 hl h ↦ h2 ?_
-  obtain rfl : l = 1 := by omega
-  linear_combination -h
-
 /-- The two roots `± t ^ (1 / 2)` of `Y ^ 2 - t` form one cycle. -/
 theorem aroots_X_sq_sub_C_single (h2 : (2 : K) ≠ 0) :
     (X ^ 2 - C (HahnSeries.single 1 1) : K⸨X⸩[X]).aroots (puiseuxField K) =
       {single K (1 / 2) 1, single K (1 / 2) (-1)} := by
-  have h := aroots_X_pow_sub_C_single (n := 2) (isPrimitiveRoot_neg_one h2)
+  have h := aroots_X_pow_sub_C_single (n := 2) (IsPrimitiveRoot.neg_one_iff.2 h2)
   rw [show Multiset.range (2 : ℕ+) = {0, 1} from rfl] at h
   simpa using h
 
@@ -168,7 +163,7 @@ example (h2 : (2 : K) ≠ 0) :
       rw [single_pow, algebraMap_laurentSeries_single_one]
       norm_num
     rw [map_sub, map_pow, aeval_X, aeval_C, hηp, mul_pow, hsq, hts, map_mul, map_pow, sub_self]
-  have hζ := isPrimitiveRoot_neg_one h2
+  have hζ : IsPrimitiveRoot (-1 : K) 2 := IsPrimitiveRoot.neg_one_iff.2 h2
   let ζ : rootsOfUnity (2 : ℕ+) K := IsPrimitiveRoot.toRootsOfUnity (n := (2 : ℕ+)) hζ
   have hconj : levelKummer K 2 ζ η = -η := by
     rw [map_mul, AlgEquiv.commutes, levelKummer_levelParameter,
