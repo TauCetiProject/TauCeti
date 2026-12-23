@@ -6,11 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.RandomSums.OptimalComparison.Upper
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Probability.RandomSums.Norm.Realification
 import TauCeti.Probability.RandomSums.Norm.Map
-import TauCeti.Probability.RandomSums.UnitRandomization
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.RandomSums.Norm.EssentialSupremum
 
 /-!
 # Optimal upper comparison of circular coefficients with signs
@@ -64,30 +62,15 @@ theorem forall_lawNorm_le_mul_rademacherMeasure_iff (ν : Measure ℂ)
         (LinearIsometryEquiv.ulift.{_, _, u} ℝ (Fin m → ℂ)).symm.toLinearIsometry]
     exact h _ n _
   · intro hK E _ _ n x
-    have hfin := ENNReal.lt_top_of_mul_ne_top_right
-      (hK.trans_lt ENNReal.coe_lt_top).ne (by positivity)
-    let M := (eLpNorm id ∞ ν).toNNReal
-    have hM : (M : ℝ≥0∞) = eLpNorm id ∞ ν := ENNReal.coe_toNNReal hfin.ne
-    have hb : ∀ᵐ z ∂Measure.pi (fun _ : Fin n ↦ ν), ∀ i, ‖z i‖ ≤ M := by
-      apply Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ ν) (p := fun _ z ↦ ‖z‖ ≤ (M : ℝ))
-      intro _
-      exact ae_le_lpNorm_exponent_top (memLp_iff_eLpNorm_of_isFiniteMeasure.mpr hfin)
     have hp' : (1 : ℝ≥0∞) ≤ .ofReal p := ENNReal.one_le_ofReal.mpr hp
-    have hm := measurable_lawNorm_smul (u := phaseLaw) (p := .ofReal p) x
-    have hbound : ν.lawNorm (.ofReal p) x ≤ M * phaseLaw.lawNorm (.ofReal p) x := by
-      rw [ν.lawNorm_eq_eLpNorm_lawNorm_smul hν isUnitLaw_phaseLaw.ae_norm_eq_one x]
-      refine (eLpNorm_le_of_ae_eNorm_bound (C := (M : ℝ≥0∞) * phaseLaw.lawNorm (.ofReal p) x)
-        hm.aestronglyMeasurable ?_).trans_eq (by simp)
-      filter_upwards [hb] with z hz
-      simpa only [eNorm_eq_self, Pi.smul_def'] using
-        lawNorm_smul_le_of_forall_norm_le isUnitLaw_phaseLaw.symmetricLaw hp' hz x
     calc
-      _ ≤ M * phaseLaw.lawNorm (.ofReal p) x := hbound
-      _ ≤ M * (ENNReal.ofReal (π / 2) * rademacherMeasure.lawNorm (.ofReal p) x) := by
+      _ ≤ eLpNorm id ∞ ν * phaseLaw.lawNorm (.ofReal p) x :=
+        lawNorm_le_eLpNorm_top_mul_of_symmetricLaw hν isUnitLaw_phaseLaw hp' x
+      _ ≤ eLpNorm id ∞ ν * (ENNReal.ofReal (π / 2) * rademacherMeasure.lawNorm (.ofReal p) x) := by
         gcongr
         exact lawNorm_phaseLaw_le_pi_div_two_mul_rademacherMeasure hp' x
       _ = (ENNReal.ofReal (π / 2) * eLpNorm id ∞ ν) *
-          rademacherMeasure.lawNorm (.ofReal p) x := by rw [← hM]; ring
+          rademacherMeasure.lawNorm (.ofReal p) x := by ring
       _ ≤ K * rademacherMeasure.lawNorm (.ofReal p) x := mul_le_mul' hK le_rfl
 
 end MeasureTheory.Measure
