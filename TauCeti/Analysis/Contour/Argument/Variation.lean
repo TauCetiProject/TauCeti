@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Contour.Winding.Integrand
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Contour.Argument.Lift
 import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.Contour.Winding.Number.AbsolutelyContinuous
@@ -43,15 +42,16 @@ either order of the endpoints, with the hypotheses stated on `[[a, b]] = uIcc a 
 
 Taking imaginary parts, the variation of a continuous argument of `c` is the angular integral
 `∫_a^b Im (c' / c)` (`AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_sub`). A
-continuous argument `θ` of a second function `W`, of which nothing but `θ` is assumed continuous,
-is compared with the arc `z` as long as the ratio `W / z` stays in the slit plane: then `θ` varies
-by the angular integral of `z` plus the change of the principal argument of `W / z`
+continuous argument `θ` of a function `W` can be compared with an absolutely continuous arc `z`
+when `W / z` is nonzero and its principal argument is continuous on the interval. Then the
+variation of `θ` is the angular integral of `z` plus the change of the principal argument of
+`W / z`
 (`AbsolutelyContinuousOnInterval.sub_eq_integral_realWindingIntegrand_add_arg_div_sub_arg_div`).
-At a corner where the direction of an arc jumps from `a` to `b`, the principal argument of `w / v`
-drops by exactly `arg (b / a)` when `v` turns from `a` to `b` through the angle `arg (b / a)` with
-`w / v` staying in the slit plane (`Complex.arg_div_sub_arg_div_eq_arg_div`); no multiple of `2π`
-appears. With `z` the velocity of a piecewise regular planar curve, these describe the
-tangent-angle lift of the curve along its arcs and across its corners.
+At a corner, rotating the denominator from `a` to the direction of nonzero `b` changes the
+quotient's principal argument by the signed angle `-arg (b / a)` when the endpoint argument
+difference lies in `(-π, π]` (`Complex.arg_div_sub_arg_div_eq_arg_div`). These identities compare
+the lifted tangent angle along arcs with absolutely continuous, nowhere-zero velocity and across
+their corners.
 
 The logarithmic-integral and winding-number identities are used to count zeros by following
 the argument of a function along a contour, as in the classical proof of the
@@ -159,24 +159,28 @@ theorem integral_realWindingIntegrand_eq_sub (hc : AbsolutelyContinuousOnInterva
   rw [← RCLike.im_to_complex,
     ← intervalIntegral.intervalIntegral_im (hc.intervalIntegrable_deriv_div hne)] at h
   simpa only [RCLike.im_to_complex, realWindingIntegrand_def, inv_mul_eq_div, add_im, ofReal_im,
-    mul_im, I_re, I_im, ofReal_re, zero_mul, one_mul, zero_add] using h
+    I_mul_im, ofReal_re, zero_add] using h
 
 /-- **The variation of a continuous argument of a direction compared with an arc.** Let `z` be
-absolutely continuous on `[[a, b]]` and let `θ` be a continuous argument of `W` there. If `W / z`
-stays in the slit plane, then `θ` varies by the angular integral of `z` plus the change of the
-principal argument of `W / z`. Only `θ`, not `W`, is assumed continuous. -/
+absolutely continuous on `[[a, b]]` and `θ` be a continuous argument of `W` there. If `W / z` is
+nonzero and its principal argument is continuous, then `θ` varies by the angular integral of `z`
+plus the change of the principal argument of `W / z`. -/
 theorem sub_eq_integral_realWindingIntegrand_add_arg_div_sub_arg_div {z W : ℝ → ℂ}
     (hz : AbsolutelyContinuousOnInterval z a b) (hθ : ContinuousOn θ (uIcc a b))
     (hlift : ∀ t ∈ uIcc a b, W t = ‖W t‖ * exp (I * θ t))
-    (hslit : ∀ t ∈ uIcc a b, W t / z t ∈ slitPlane) :
+    (hne : ∀ t ∈ uIcc a b, W t / z t ≠ 0)
+    (harg : ContinuousOn (fun t ↦ (W t / z t).arg) (uIcc a b)) :
     θ b - θ a = (∫ t in a..b, realWindingIntegrand (z t) (deriv z t)) +
       (W b / z b).arg - (W a / z a).arg := by
-  have hne (t : ℝ) (ht : t ∈ uIcc a b) : z t ≠ 0 :=
-    (div_ne_zero_iff.mp (slitPlane_ne_zero (hslit t ht))).2
-  obtain ⟨ψ, hψ, hψlift⟩ := TauCeti.Contour.exists_continuousOn_eq_norm_mul_exp
-    (a := min a b) (b := max a b) hz.continuousOn hne
-  rw [hz.integral_realWindingIntegrand_eq_sub hne hψ hψlift]
-  exact TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div isPreconnected_Icc
-    left_mem_uIcc right_mem_uIcc hθ hψ hlift hψlift hslit
+  have hz_ne (t : ℝ) (ht : t ∈ uIcc a b) : z t ≠ 0 :=
+    (div_ne_zero_iff.mp (hne t ht)).2
+  have hinterval : uIcc a b = Icc (min a b) (max a b) := rfl
+  have hc : ContinuousOn z (Icc (min a b) (max a b)) := hinterval ▸ hz.continuousOn
+  have hne' : ∀ t ∈ Icc (min a b) (max a b), z t ≠ 0 := hinterval ▸ hz_ne
+  obtain ⟨ψ, hψ, hψlift⟩ := TauCeti.Contour.exists_continuousOn_eq_norm_mul_exp hc hne'
+  rw [← hinterval] at hψ hψlift
+  rw [hz.integral_realWindingIntegrand_eq_sub hz_ne hψ hψlift]
+  exact TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div isPreconnected_uIcc
+    left_mem_uIcc right_mem_uIcc hθ hψ hlift hψlift hne harg
 
 end AbsolutelyContinuousOnInterval

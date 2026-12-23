@@ -53,6 +53,10 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 
 * `Complex.arg_div_eq_sub_arg_iff`: `arg (x / y) = arg x - arg y` exactly when
   `arg x - arg y ∈ (-π, π]`.
+* `Complex.div_eq_norm_mul_exp_sub`: the polar form of a quotient from the polar forms of its
+  numerator and denominator.
+* `Complex.arg_div_sub_arg_div_exp_mul_I_mul_eq` and `Complex.arg_div_sub_arg_div_eq_arg_div`:
+  the signed change of the argument of a quotient under a rotation of the denominator.
 * `Complex.arg_le_arg_iff_of_sub_mem_Ioc`: in this range, the sign of the determinant
   of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
@@ -197,6 +201,15 @@ theorem arg_div_eq_sub_arg_iff {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :
     arg (x / y) = arg x - arg y ↔ arg x - arg y ∈ Set.Ioc (-π) π := by
   rw [← arg_coe_angle_toReal_eq_arg, arg_div_coe_angle hx₀ hy₀, ← Real.Angle.coe_sub,
     Real.Angle.toReal_coe_eq_self_iff_mem_Ioc]
+
+/-- If two complex numbers have given polar forms, their quotient has magnitude equal to the
+quotient of their magnitudes and angle equal to the difference of their angles. -/
+theorem div_eq_norm_mul_exp_sub {w z : ℂ} {θ φ : ℝ}
+    (hw : w = ‖w‖ * exp (I * θ)) (hz : z = ‖z‖ * exp (I * φ)) :
+    w / z = ‖w / z‖ * exp (I * ((θ - φ : ℝ) : ℂ)) := by
+  calc
+    w / z = (‖w‖ * exp (I * θ)) / (‖z‖ * exp (I * φ)) := congrArg₂ (· / ·) hw hz
+    _ = _ := by rw [norm_div, ofReal_div, ofReal_sub, mul_sub, exp_sub, mul_div_mul_comm]
 
 /-- When the difference of the arguments is in `(-π, π]`, their order is detected
 by the sign of the determinant of their real and imaginary parts. -/
@@ -770,6 +783,30 @@ theorem abs_arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : |θ| ≤ �
   · rw [← h, ofReal_neg, neg_mul, exp_neg_pi_mul_I, mul_neg_one, ← ofReal_neg,
       arg_ofReal_of_neg (neg_lt_zero.2 hr), abs_neg, abs_of_pos pi_pos]
   · rw [arg_ofReal_mul_exp_mul_I hr ⟨h, hθ.2⟩]
+
+/-- Rotating the denominator by the signed angle `α` changes the quotient's principal argument by
+`-α` when the initial quotient is nonzero and the resulting angle lies in `(-π, π]`. -/
+theorem arg_div_sub_arg_div_exp_mul_I_mul_eq (w : ℂ) {a : ℂ} {α : ℝ}
+    (hwa : w / a ≠ 0) (hα : (w / a).arg - α ∈ Set.Ioc (-π) π) :
+    (w / a).arg - (w / (exp (α * I) * a)).arg = α := by
+  have hpolar : w / (exp (α * I) * a) =
+      (‖w / a‖ : ℂ) * exp (((w / a).arg - α : ℝ) * I) := by
+    calc
+      w / (exp (α * I) * a) = (w / a) / exp (α * I) := div_mul_eq_div_div_swap ..
+      _ = _ := by
+        rw [ofReal_sub, sub_mul, exp_sub, ← mul_div_assoc, norm_mul_exp_arg_mul_I]
+  rw [hpolar, arg_ofReal_mul_exp_mul_I (norm_pos_iff.mpr hwa) hα, sub_sub_cancel]
+
+/-- Changing the denominator from `a` to the direction of `b` changes the principal argument by
+`-arg (b / a)` when the two quotients are nonzero and their argument difference is in
+`(-π, π]`. -/
+theorem arg_div_sub_arg_div_eq_arg_div (w : ℂ) {a b : ℂ}
+    (hwa : w / a ≠ 0) (hwb : w / b ≠ 0)
+    (h : (w / a).arg - (w / b).arg ∈ Set.Ioc (-π) π) :
+    (w / a).arg - (w / b).arg = (b / a).arg := by
+  have heq := (arg_div_eq_sub_arg_iff hwa hwb).2 h
+  rw [div_div_div_cancel_left₀ a b (div_ne_zero_iff.mp hwa).1] at heq
+  exact heq.symm
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/

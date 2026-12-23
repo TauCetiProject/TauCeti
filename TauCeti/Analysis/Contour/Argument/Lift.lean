@@ -60,10 +60,10 @@ API does not expose.
 * `ContinuousOn.apply_eq_apply_of_injOn_Ioo_of_image_eq_sphere` — a continuous parametrization of
   a circle that is injective on `(a, b)` is closed.
 
-* `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div` compares the variations of two arguments
-  when their quotient stays in the slit plane.
-* `Complex.arg_div_sub_arg_div_exp_mul_I` and `Complex.arg_div_sub_arg_div_eq_arg_div` describe
-  the change of the principal argument when the denominator rotates.
+* `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div` compares the variations of two continuous
+  arguments between points of a preconnected set when their quotient is nonzero and its principal
+  argument is continuous there. The slit-plane case is
+  `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane`.
 
 ## Provenance
 
@@ -539,89 +539,56 @@ theorem sub_eq_sub_of_eq_norm_mul_exp {X : Type*} [TopologicalSpace X] {s : Set 
   simp only [domRestrict_apply] at ha hb
   linarith
 
-private theorem div_eq_norm_mul_exp_sub {w z : ℂ} {θ φ : ℝ}
-    (hw : w = ‖w‖ * exp (I * θ)) (hz : z = ‖z‖ * exp (I * φ)) :
-    w / z = ‖w / z‖ * exp (I * ((θ - φ : ℝ) : ℂ)) := by
-  calc
-    w / z = (‖w‖ * exp (I * θ)) / (‖z‖ * exp (I * φ)) := congrArg₂ (· / ·) hw hz
-    _ = _ := by rw [norm_div, ofReal_div, ofReal_sub, mul_sub, exp_sub, mul_div_mul_comm]
-
-/-- The variations of two continuous arguments differ by the change of the principal argument
-of their quotient when the quotient stays in the slit plane. -/
+/-- On a preconnected set, the variations of two continuous arguments differ by the change of
+the principal argument of their quotient, provided the quotient is nonzero and its principal
+argument is continuous on the set. -/
 theorem sub_eq_sub_add_arg_div_sub_arg_div {X : Type*} [TopologicalSpace X] {s : Set X}
     {W z : X → ℂ} {θ φ : X → ℝ} {x y : X} (hs : IsPreconnected s) (hx : x ∈ s) (hy : y ∈ s)
     (hθ : ContinuousOn θ s) (hφ : ContinuousOn φ s)
     (hW : ∀ p ∈ s, W p = ‖W p‖ * exp (I * θ p))
     (hz : ∀ p ∈ s, z p = ‖z p‖ * exp (I * φ p))
+    (hne : ∀ p ∈ s, W p / z p ≠ 0) (harg : ContinuousOn (fun p ↦ (W p / z p).arg) s) :
+    θ y - θ x = φ y - φ x + (W y / z y).arg - (W x / z x).arg := by
+  have hdiff : ContinuousOn (θ - φ) s := hθ.sub hφ
+  have h := sub_eq_sub_of_eq_norm_mul_exp hs hx hy hne hdiff harg
+    (fun p hp ↦ Complex.div_eq_norm_mul_exp_sub (hW p hp) (hz p hp))
+    (fun p _ ↦ by rw [mul_comm I]; exact (norm_mul_exp_arg_mul_I (W p / z p)).symm)
+  simp only [Pi.sub_apply] at h
+  linarith
+
+/-- On a preconnected set, the variations of two continuous arguments differ by the change of
+the principal argument of their quotient when the quotient stays in the slit plane. -/
+theorem sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane {X : Type*} [TopologicalSpace X]
+    {s : Set X} {W z : X → ℂ} {θ φ : X → ℝ} {x y : X}
+    (hs : IsPreconnected s) (hx : x ∈ s) (hy : y ∈ s)
+    (hθ : ContinuousOn θ s) (hφ : ContinuousOn φ s)
+    (hW : ∀ p ∈ s, W p = ‖W p‖ * exp (I * θ p))
+    (hz : ∀ p ∈ s, z p = ‖z p‖ * exp (I * φ p))
     (hslit : ∀ p ∈ s, W p / z p ∈ slitPlane) :
     θ y - θ x = φ y - φ x + (W y / z y).arg - (W x / z x).arg := by
-  let q : X → ℂ := fun p ↦ exp (I * ((θ p - φ p : ℝ) : ℂ))
-  have hpolar (p : X) (hp : p ∈ s) : W p / z p = ‖W p / z p‖ * q p :=
-    div_eq_norm_mul_exp_sub (hW p hp) (hz p hp)
-  have hpos (p : X) (hp : p ∈ s) : 0 < ‖W p / z p‖ :=
-    norm_pos_iff.mpr (slitPlane_ne_zero (hslit p hp))
-  have hq : MapsTo q s slitPlane := by
-    intro p hp
-    have h := TauCeti.div_ofReal_mem_slitPlane (hslit p hp) (hpos p hp)
-    nth_rw 1 [hpolar p hp] at h
-    rwa [mul_div_cancel_left₀ _ (ofReal_ne_zero.mpr (hpos p hp).ne')] at h
+  let q : X → ℂ := fun p ↦ exp (I * ((θ - φ) p : ℝ))
+  have hne (p : X) (hp : p ∈ s) : W p / z p ≠ 0 := slitPlane_ne_zero (hslit p hp)
+  have hpos (p : X) (hp : p ∈ s) : 0 < ‖W p / z p‖ := norm_pos_iff.mpr (hne p hp)
+  have hnormalize (p : X) (hp : p ∈ s) : W p / z p / (‖W p / z p‖ : ℂ) = q p := by
+    apply (div_eq_iff (ofReal_ne_zero.mpr (hpos p hp).ne')).2
+    rw [mul_comm]
+    simpa only [q, Pi.sub_apply] using
+      Complex.div_eq_norm_mul_exp_sub (hW p hp) (hz p hp)
+  have hq : MapsTo q s slitPlane := fun p hp ↦ by
+    rw [← hnormalize p hp]
+    exact TauCeti.div_ofReal_mem_slitPlane (hslit p hp) (hpos p hp)
+  have hdiff : ContinuousOn (θ - φ) s := hθ.sub hφ
   have hqc : ContinuousOn q s :=
     continuous_exp.comp_continuousOn (continuousOn_const.mul
-      (continuous_ofReal.comp_continuousOn (hθ.sub hφ)))
+      (continuous_ofReal.comp_continuousOn hdiff))
   have harg : ContinuousOn (fun p ↦ (W p / z p).arg) s :=
     (continuousOn_arg.comp hqc hq).congr fun p hp ↦ by
-      nth_rw 1 [hpolar p hp]
-      exact arg_ofReal_mul (hpos p hp) (q p)
-  have h := sub_eq_sub_of_eq_norm_mul_exp hs hx hy
-    (fun p hp ↦ slitPlane_ne_zero (hslit p hp)) (hθ.sub hφ) harg hpolar
-    (fun p _ ↦ by rw [mul_comm I]; exact (norm_mul_exp_arg_mul_I (W p / z p)).symm)
-  change θ y - φ y - (θ x - φ x) = (W y / z y).arg - (W x / z x).arg at h
-  linarith
+      rw [Function.comp_apply, ← hnormalize p hp, arg_div_ofReal _ (hpos p hp)]
+  exact sub_eq_sub_add_arg_div_sub_arg_div hs hx hy hθ hφ hW hz hne harg
 
 end ContinuousArgument
 
 end TauCeti.Contour
-
-namespace Complex
-
-/-- Rotating the denominator through `α` decreases the quotient's principal argument by
-`α` if the quotient stays in the slit plane during the rotation. -/
-theorem arg_div_sub_arg_div_exp_mul_I {w a : ℂ} {α : ℝ}
-    (h : ∀ r ∈ Icc (0 : ℝ) 1, w / (exp (↑(r * α) * I) * a) ∈ slitPlane) :
-    (w / a).arg - (w / (exp (α * I) * a)).arg = α := by
-  let z : ℝ → ℂ := fun r ↦ exp (↑(r * α) * I) * a
-  let ψ : ℝ → ℝ := fun r ↦ a.arg + r * α
-  have hψ : ContinuousOn ψ (Icc 0 1) := by unfold ψ; fun_prop
-  have hpolar (r : ℝ) (_ : r ∈ Icc (0 : ℝ) 1) : z r = ‖z r‖ * exp (I * ψ r) := by
-    calc
-      z r = exp (↑(r * α) * I) * (‖a‖ * exp (I * a.arg)) := by
-        rw [mul_comm I, norm_mul_exp_arg_mul_I]
-      _ = _ := by
-        simp only [z, ψ, norm_mul, norm_exp_ofReal_mul_I, one_mul, ofReal_add, mul_add, exp_add]
-        rw [mul_comm I (↑(r * α) : ℂ)]
-        ring
-  have hvar := TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div (W := fun _ ↦ w)
-    (z := z) (θ := fun _ ↦ w.arg) (φ := ψ) isPreconnected_Icc
-    (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
-    continuousOn_const hψ (fun _ _ ↦ by rw [mul_comm I, norm_mul_exp_arg_mul_I]) hpolar h
-  simp only [z, ψ, sub_self, zero_mul, one_mul, ofReal_zero, exp_zero, add_zero] at hvar
-  linarith
-
-/-- When the denominator turns from `a` toward `b` through the angle `arg (b / a)`,
-the principal argument of the quotient decreases by that angle if it stays in the slit plane. -/
-theorem arg_div_sub_arg_div_eq_arg_div {w a b : ℂ} (hb : b ≠ 0)
-    (h : ∀ r ∈ Icc (0 : ℝ) 1, w / (exp (↑(r * (b / a).arg) * I) * a) ∈ slitPlane) :
-    (w / a).arg - (w / b).arg = (b / a).arg := by
-  have h0 := slitPlane_ne_zero (h 0 (left_mem_Icc.mpr zero_le_one))
-  have hwa : w / a ≠ 0 := by simpa using h0
-  have ha := (div_ne_zero_iff.mp hwa).2
-  have hba := div_ne_zero hb ha
-  have hend : w / (exp (↑(b / a).arg * I) * a) = (‖b / a‖ : ℂ) * (w / b) := by
-    rw [exp_arg_mul_I hba]
-    field_simp
-  simpa only [hend, arg_ofReal_mul (norm_pos_iff.mpr hba)] using arg_div_sub_arg_div_exp_mul_I h
-
-end Complex
 
 namespace ContinuousOn
 
