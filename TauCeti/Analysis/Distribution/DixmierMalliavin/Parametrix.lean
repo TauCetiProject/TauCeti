@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.SequentialLimit
 import TauCeti.Analysis.Distribution.DixmierMalliavin.ExponentialKernel
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Support
 import TauCeti.Topology.Algebra.Support.Tendsto
 
 /-!
@@ -58,14 +59,6 @@ namespace TauCeti.DixmierMalliavin
 
 variable {δ L : ℝ}
 
-private theorem exists_norm_iteratedDeriv_le {f : ℝ → ℝ} {a b : ℝ}
-    (hf0 : ∀ x ∉ Icc a b, f x = 0) {m : ℕ}
-    (hf : ContDiff ℝ m f) : ∃ B, 0 ≤ B ∧ ∀ x, ‖iteratedDeriv m f x‖ ≤ B := by
-  obtain ⟨B, hB, h⟩ := (HasCompactSupport.intro (isCompact_Icc (a := a) (b := b))
-    hf0).exists_bound_iteratedFDeriv_of_contDiff hf
-  refine ⟨B, hB, fun x ↦ ?_⟩
-  simpa only [norm_iteratedFDeriv_eq_norm_iteratedDeriv] using h m le_rfl x
-
 /-- For small `b`, convolution with `kernel δ b` moves the `m`-th derivative of a compactly
 supported `C^(m+1)` function little. -/
 private theorem eventually_norm_iteratedDeriv_shortConv_kernel_sub_le (hδ : 0 < δ)
@@ -74,29 +67,30 @@ private theorem eventually_norm_iteratedDeriv_shortConv_kernel_sub_le (hδ : 0 <
     ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ x,
       ‖iteratedDeriv m (shortConv δ (kernel δ b) G) x - iteratedDeriv m G x‖ ≤ e := by
   have hGm : ContDiff ℝ m G := hG.of_le (by exact_mod_cast Nat.le_succ m)
-  obtain ⟨B₀, -, h₀⟩ := exists_norm_iteratedDeriv_le hG0 hGm
-  obtain ⟨B₁, hB₁, h₁⟩ := exists_norm_iteratedDeriv_le hG0 hG
+  obtain ⟨B, hB, hGB⟩ :=
+    (HasCompactSupport.intro isCompact_Icc hG0).exists_bound_iteratedFDeriv_of_contDiff hG
+  simp only [norm_iteratedFDeriv_eq_norm_iteratedDeriv] at hGB
   have hφ : ContDiff ℝ 1 (iteratedDeriv m G) :=
     contDiff_one_iff_deriv.2
       ⟨hG.differentiable_iteratedDeriv m (by exact_mod_cast Nat.lt_succ_self m),
       by rw [← iteratedDeriv_succ]; exact hG.continuous_iteratedDeriv (m + 1) le_rfl⟩
-  have hb₁ : 0 < e / 2 / (B₁ + 1) := by positivity
-  filter_upwards [eventually_norm_shortConv_remainder_le hδ h₀ (half_pos he), self_mem_nhdsWithin,
-    nhdsWithin_le_nhds (Iio_mem_nhds hb₁)] with b hr hb hb' x
+  have hb₁ : 0 < e / 2 / (B + 1) := by positivity
+  filter_upwards [eventually_norm_shortConv_remainder_le hδ (hGB m m.le_succ) (half_pos he),
+    self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hb₁)] with b hr hb hb' x
   have hb : 0 < b := hb
   have h := shortConv_kernel_add_smul_shortConv_kernel_deriv hδ hb.ne' hφ x
   rw [smul_eq_mul] at h
-  have e2 : ‖shortConv δ (kernel δ b) (deriv (iteratedDeriv m G)) x‖ ≤ B₁ :=
-    norm_shortConv_kernel_le hδ.le hb (fun y ↦ by rw [← iteratedDeriv_succ]; exact h₁ y) x
+  have e2 : ‖shortConv δ (kernel δ b) (deriv (iteratedDeriv m G)) x‖ ≤ B :=
+    norm_shortConv_kernel_le hδ.le hb (fun y ↦ by rw [← iteratedDeriv_succ]; exact hGB _ le_rfl y) x
   rw [iteratedDeriv_shortConv (contDiff_kernel (n := 0) b).continuous hGm,
     show shortConv δ (kernel δ b) (iteratedDeriv m G) x - iteratedDeriv m G x =
       shortConv δ (remainder δ b) (iteratedDeriv m G) x -
         b * shortConv δ (kernel δ b) (deriv (iteratedDeriv m G)) x by linarith]
   refine (norm_sub_le _ _).trans ?_
   rw [norm_mul, Real.norm_of_nonneg hb.le]
-  have e4 : b * B₁ ≤ e / 2 := by
-    calc b * B₁ ≤ e / 2 / (B₁ + 1) * (B₁ + 1) :=
-          mul_le_mul (le_of_lt hb') (by linarith) hB₁ hb₁.le
+  have e4 : b * B ≤ e / 2 := by
+    calc b * B ≤ e / 2 / (B + 1) * (B + 1) :=
+          mul_le_mul (le_of_lt hb') (by linarith) hB hb₁.le
       _ = e / 2 := by field_simp
   linarith [hr x, mul_le_mul_of_nonneg_left e2 hb.le]
 
@@ -105,8 +99,10 @@ private theorem eventually_norm_iteratedDeriv_remainder_add_le (hδ : 0 < δ) {H
     (hH : ContDiff ℝ m H) (hH0 : ∀ x ∉ Icc 0 L, H x = 0) {e : ℝ} (he : 0 < e) :
     ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ x,
       ‖iteratedDeriv m (remainder δ b + shortConv δ (remainder δ b) H) x‖ ≤ e := by
-  obtain ⟨B₀, -, h₀⟩ := exists_norm_iteratedDeriv_le hH0 hH
-  filter_upwards [eventually_norm_shortConv_remainder_le hδ h₀ (half_pos he),
+  obtain ⟨B, -, hHB⟩ :=
+    (HasCompactSupport.intro isCompact_Icc hH0).exists_bound_iteratedFDeriv_of_contDiff hH
+  simp only [norm_iteratedFDeriv_eq_norm_iteratedDeriv] at hHB
+  filter_upwards [eventually_norm_shortConv_remainder_le hδ (hHB m le_rfl) (half_pos he),
     eventually_norm_iteratedDeriv_remainder_le hδ m (half_pos he)] with b hr hr' x
   have hrc : Continuous (remainder δ b) := (contDiff_remainder (n := 0) b).continuous
   have hrm : ContDiff ℝ m (remainder δ b) := by exact_mod_cast contDiff_remainder (n := m) b
@@ -117,22 +113,10 @@ private theorem eventually_norm_iteratedDeriv_remainder_add_le (hδ : 0 < δ) {H
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The integral against a function supported in `[0, c]` is an interval integral. -/
-private theorem integral_smul_eq_intervalIntegral {c : ℝ} (hc : 0 ≤ c) {f : ℝ → ℝ}
-    (hf0 : ∀ x ∉ Icc 0 c, f x = 0) (Θ : ℝ → E) :
-    ∫ x, f x • Θ x = ∫ t in (0 : ℝ)..c, f t • Θ t := by
-  rw [intervalIntegral.integral_of_le hc, ← integral_Icc_eq_integral_Ioc]
-  exact (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hf0 x hx]).symm
-
-/-- The pairing of a continuous function supported in `[0, L]` with the translates of a continuous
-function is continuous. -/
-private theorem continuous_integral_smul_comp_add {f : ℝ → ℝ} (hf : Continuous f)
-    (hf0 : ∀ x ∉ Icc 0 L, f x = 0) {Θ : ℝ → E} (hΘ : Continuous Θ) :
-    Continuous fun t ↦ ∫ y, f y • Θ (y + t) := by
-  have h0 : ∀ x ∉ Icc 0 |L|, f x = 0 := fun x hx ↦
-    hf0 x fun h ↦ hx ⟨h.1, h.2.trans (le_abs_self L)⟩
-  simp_rw [fun t ↦ integral_smul_eq_intervalIntegral (abs_nonneg L) h0 fun y ↦ Θ (y + t)]
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) _ _
+/-- A function multiplied by a scalar function vanishing off `[0, c]` is supported in `[0, c]`. -/
+private theorem support_smul_subset_Icc {c : ℝ} {f : ℝ → ℝ} (hf0 : ∀ x ∉ Icc 0 c, f x = 0)
+    (Θ : ℝ → E) : Function.support (fun x ↦ f x • Θ x) ⊆ Icc 0 c :=
+  (Function.support_smul_subset_left f Θ).trans (Function.support_subset_iff'.2 hf0)
 
 /-- The successive functions `F''`, `(1 - b₀ D) F''`, `(1 - b₁ D) (1 - b₀ D) F''`, … obtained from
 `F` by applying the first-order operators `1 - b n D`, where `D` is the derivative. -/
@@ -181,7 +165,7 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
     (hf.smul hΘ).integrable_of_hasCompactSupport (HasCompactSupport.intro (K := Icc 0 L)
       isCompact_Icc fun x hx ↦ by simp [hf0 x hx])
   have hr0 : ∀ x ∉ Icc 0 δ, remainder δ b x = 0 := fun x hx ↦
-    remainder_eq_zero hδ b fun h ↦ hx ⟨(half_pos hδ).le.trans h.1, h.2⟩
+    remainder_eq_zero_of_notMem_Ioo hδ b fun h ↦ hx ⟨((half_pos hδ).trans h.1).le, h.2.le⟩
   have hcH : Continuous (shortConv δ (remainder δ b) H) :=
     (contDiff_shortConv (n := 0) hr (contDiff_zero.2 hH)).continuous
   calc ∫ x, shortConv δ (kernel δ b) G x • (Ψ x - b • deriv Ψ x)
@@ -204,16 +188,19 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
           ∫ x, shortConv δ (remainder δ b) H x • F x) := by
         congr 1
         · simpa using h 0
-        · rw [integral_smul_eq_intervalIntegral hδ.le hr0,
+        · rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc hδ.le
+              (support_smul_subset_Icc hr0 F),
             integral_shortConv_smul hδ.le hr hH hH0 hF, ← intervalIntegral.integral_add
             (Continuous.intervalIntegrable (by fun_prop) _ _) ?_]
           · refine intervalIntegral.integral_congr fun t _ ↦ ?_
             simp only [h t, smul_add]
-          · exact (hr.smul
-              (continuous_integral_smul_comp_add hH hH0 hF)).intervalIntegrable _ _
+          · refine (hr.smul (continuousOn_univ.1 ?_)).intervalIntegrable _ _
+            exact continuousOn_integral_of_compact_support isCompact_Icc
+              (Continuous.continuousOn (by unfold Function.uncurry; fun_prop))
+              fun t y _ hy ↦ by rw [hH0 y hy, zero_smul]
     _ = _ := by
         have h1 := hint hr hr0 hF
-        have h2 := hint hcH (fun x hx ↦ shortConv_eq_zero hδ.le hH0 hx) hF
+        have h2 := hint hcH (fun x hx ↦ shortConv_eq_zero_of_notMem_Icc hδ.le hH0 hx) hF
         simp only [add_smul]
         rw [add_assoc, ← integral_add h1 h2]
         exact congrArg _ (integral_add (hint hH hH0 hF) (h1.add h2)).symm
@@ -226,16 +213,17 @@ private noncomputable def baseKernel (δ t : ℝ) : ℝ := max t 0 * cutoff δ t
 private noncomputable def baseRemainder (δ t : ℝ) : ℝ :=
   2 * deriv (cutoff δ) t + t * deriv (deriv (cutoff δ)) t
 
-private theorem baseKernel_eq_zero (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc 0 δ) :
+private theorem baseKernel_eq_zero_of_notMem_Icc (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc 0 δ) :
     baseKernel δ x = 0 := by
   rcases lt_or_ge x 0 with h | h
   · simp [baseKernel, max_eq_right h.le]
   · rw [baseKernel, cutoff_eq_zero_of_ge hδ (le_of_not_ge fun h' ↦ hx ⟨h, h'⟩), mul_zero]
 
-private theorem baseRemainder_eq_zero (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc 0 δ) :
+private theorem baseRemainder_eq_zero_of_notMem_Icc (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc 0 δ) :
     baseRemainder δ x = 0 := by
-  have h : x ∉ Icc (δ / 2) δ := fun h ↦ hx ⟨(half_pos hδ).le.trans h.1, h.2⟩
-  rw [baseRemainder, deriv_cutoff_eq_zero hδ h, deriv_deriv_cutoff_eq_zero hδ h]
+  have h : x ∉ Ioo (δ / 2) δ := fun h ↦ hx ⟨((half_pos hδ).trans h.1).le, h.2.le⟩
+  rw [baseRemainder, deriv_cutoff_eq_zero_of_notMem_Ioo hδ h,
+    deriv_deriv_cutoff_eq_zero_of_notMem_Ioo hδ h]
   ring
 
 /-- The cut-off fundamental solution inverts the second derivative up to its error term. -/
@@ -252,8 +240,10 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
   have d0 := hχ.continuous
   have d1 := hχ1.continuous
   have : Continuous (deriv (deriv (cutoff δ))) := hχ1.continuous_deriv le_rfl
-  rw [integral_smul_eq_intervalIntegral hδ.le (fun _ ↦ baseKernel_eq_zero hδ),
-    integral_smul_eq_intervalIntegral hδ.le (fun _ ↦ baseRemainder_eq_zero hδ)]
+  rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc hδ.le
+      (support_smul_subset_Icc (fun _ ↦ baseKernel_eq_zero_of_notMem_Icc hδ) _),
+    ← intervalIntegral.integral_eq_integral_of_support_subset_Icc hδ.le
+      (support_smul_subset_Icc (fun _ ↦ baseRemainder_eq_zero_of_notMem_Icc hδ) _)]
   have hd (t : ℝ) : HasDerivAt (fun t ↦ (t * cutoff δ t) • deriv F t -
       (cutoff δ t + t * deriv (cutoff δ) t) • F t)
       ((t * cutoff δ t) • deriv (deriv F) t - baseRemainder δ t • F t) t := by
@@ -273,8 +263,8 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hd t) (hi1.sub hi2)
   rw [intervalIntegral.integral_sub hi1 hi2, cutoff_eq_zero_of_ge hδ le_rfl,
     cutoff_eq_one_of_le hδ.le (half_pos hδ).le,
-    deriv_cutoff_eq_zero hδ (t := 0) (by simp [hδ])] at h
-  rw [deriv_cutoff_eq_zero_of_ge hδ le_rfl] at h
+    deriv_cutoff_eq_zero_of_notMem_Ioo hδ (t := 0) fun h ↦ (half_pos hδ).not_gt h.1,
+    deriv_cutoff_eq_zero_of_notMem_Ioo hδ right_notMem_Ioo] at h
   simp only [mul_zero, zero_mul, zero_smul, add_zero, one_smul, sub_zero, zero_sub,
     sub_neg_eq_add, zero_add] at h
   rw [← sub_eq_iff_eq_add, ← h]
@@ -339,7 +329,7 @@ private structure IsStage (ε : ℝ) (n : ℕ) (p : (ℝ → ℝ) × (ℝ → �
   snd_eq_zero : ∀ x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)), p.2 x = 0
 
 /-- The kernel and the error term of every stage vanish off `[0, ε]`. -/
-private theorem IsStage.eq_zero {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (ℝ → ℝ) × (ℝ → ℝ)}
+private theorem IsStage.eq_zero_of_notMem_Icc {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (ℝ → ℝ) × (ℝ → ℝ)}
     (hp : IsStage ε n p) {x : ℝ} (hx : x ∉ Icc 0 ε) : p.1 x = 0 ∧ p.2 x = 0 := by
   have h : x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)) := fun h ↦
     hx ⟨h.1, h.2.trans (sub_le_self _ (by positivity))⟩
@@ -381,13 +371,14 @@ private theorem IsStage.exists_succ {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (�
       (contDiff_shortConv (n := ⊤) (contDiff_remainder (n := 0) b).continuous hp.contDiff_snd)
   refine ⟨(shortConv δ (kernel δ b) p.1, p.2 + (remainder δ b + shortConv δ (remainder δ b) p.2)),
     ⟨contDiff_shortConv_kernel hδ hb0.ne' hp.contDiff_fst, hp.contDiff_snd.add hR,
-      fun x hx ↦ shortConv_eq_zero hδ.le hp.fst_eq_zero (hL ▸ hx), fun x hx ↦ ?_⟩,
+      fun x hx ↦ shortConv_eq_zero_of_notMem_Icc hδ.le hp.fst_eq_zero (hL ▸ hx), fun x hx ↦ ?_⟩,
     b, hb0, le_of_lt hbτ, rfl, rfl, fun m hm x ↦ ⟨(hb m hm x).1, ?_⟩⟩
   · have h1 : p.2 x = 0 := hp.snd_eq_zero x fun h ↦ hx ⟨h.1, by linarith [h.2]⟩
     have h2 : remainder δ b x = 0 :=
-      remainder_eq_zero hδ b fun h ↦ hx ⟨(half_pos hδ).le.trans h.1, h.2.trans hL'⟩
+      remainder_eq_zero_of_notMem_Ioo hδ b fun h ↦
+        hx ⟨((half_pos hδ).trans h.1).le, h.2.le.trans hL'⟩
     have h3 : shortConv δ (remainder δ b) p.2 x = 0 :=
-      shortConv_eq_zero hδ.le hp.snd_eq_zero (hL ▸ hx)
+      shortConv_eq_zero_of_notMem_Icc hδ.le hp.snd_eq_zero (hL ▸ hx)
     simp [h1, h2, h3]
   · have hs : ContDiffAt ℝ m p.2 x := (hp.contDiff_snd.of_le (by exact_mod_cast le_top)).contDiffAt
     have hs' : ContDiffAt ℝ m (remainder δ b + shortConv δ (remainder δ b) p.2) x :=
@@ -407,9 +398,9 @@ private theorem isStage_zero {ε : ℝ} (hε : 0 < ε) :
   · have h1 : ContDiff ℝ ∞ (deriv (cutoff (ε / 2))) := contDiff_deriv_cutoff (n := ⊤)
     exact (contDiff_const.mul h1).add (contDiff_id.mul (contDiff_infty_iff_deriv.1 h1).2)
   · rw [hL] at hx
-    exact baseKernel_eq_zero hδ hx
+    exact baseKernel_eq_zero_of_notMem_Icc hδ hx
   · rw [hL] at hx
-    exact baseRemainder_eq_zero hδ hx
+    exact baseRemainder_eq_zero_of_notMem_Icc hδ hx
 
 universe u
 
@@ -444,9 +435,9 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
   have hhb := norm_sub_first_le_one (f := fun n ↦ (s n).val.2) fun n hn x ↦ by
     simpa only [iteratedDeriv_zero] using (hd n (s n) 0 hn x).2
   have hG0 (n : ℕ) : ∀ x ∉ Icc 0 ε, (s n).val.1 x = 0 :=
-    fun _ hx ↦ ((s n).property.eq_zero hε hx).1
+    fun _ hx ↦ ((s n).property.eq_zero_of_notMem_Icc hε hx).1
   have hH0 (n : ℕ) : ∀ x ∉ Icc 0 ε, (s n).val.2 x = 0 :=
-    fun _ hx ↦ ((s n).property.eq_zero hε hx).2
+    fun _ hx ↦ ((s n).property.eq_zero_of_notMem_Icc hε hx).2
   refine ⟨β, g, h, fun n ↦ ⟨hb0 n (s n), hbτ n (s n)⟩, hg, hh,
     tsupport_subset_of_tendsto isClosed_Icc hG0 hglim,
     tsupport_subset_of_tendsto isClosed_Icc hH0 hhlim,

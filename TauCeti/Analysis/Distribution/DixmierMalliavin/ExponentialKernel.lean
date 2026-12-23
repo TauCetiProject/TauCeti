@@ -10,7 +10,6 @@ public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -29,6 +28,8 @@ Dixmier–Malliavin factorization.
 
 ## Main results
 
+* `iteratedDeriv_cutoff_eq_zero_of_notMem_Ioo`: the derivatives of positive order of the cutoff
+  vanish off `(δ / 2, δ)`.
 * `integral_kernel_smul_sub`: the kernel inverts `1 - b D` up to the error term.
 * `shortConv_kernel_add_smul_shortConv_kernel_deriv`: convolution with the kernel inverts `1 + b D`
   up to convolution with the error term.
@@ -61,40 +62,63 @@ noncomputable def cutoff (δ t : ℝ) : ℝ := neckCutoff (-(2 / δ)) (t - δ / 
 theorem cutoff_apply (δ t : ℝ) : cutoff δ t = neckCutoff (-(2 / δ)) (t - δ / 2) := (rfl)
 
 /-- The cutoff is smooth. -/
-theorem contDiff_cutoff {n : ℕ∞} : ContDiff ℝ n (cutoff δ) :=
-  (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
+theorem contDiff_cutoff {n : ℕ∞} : ContDiff ℝ n (cutoff δ) := by
+  rw [funext (cutoff_apply δ)]
+  exact (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
+
+/-- The cutoff is nonnegative. -/
+theorem cutoff_nonneg (δ t : ℝ) : 0 ≤ cutoff δ t := by
+  rw [cutoff_apply]
+  exact neckCutoff_nonneg _ _
+
+/-- The cutoff is at most `1`. -/
+theorem cutoff_le_one (δ t : ℝ) : cutoff δ t ≤ 1 := by
+  rw [cutoff_apply]
+  exact neckCutoff_le_one _ _
 
 /-- The cutoff is `1` up to `δ / 2`. -/
-theorem cutoff_eq_one_of_le (hδ : 0 ≤ δ) {t : ℝ} (ht : t ≤ δ / 2) : cutoff δ t = 1 :=
-  neckCutoff_neg_two_div_eq_one hδ (sub_nonpos.2 ht)
+theorem cutoff_eq_one_of_le (hδ : 0 ≤ δ) {t : ℝ} (ht : t ≤ δ / 2) : cutoff δ t = 1 := by
+  rw [cutoff_apply]
+  exact neckCutoff_neg_two_div_eq_one hδ (sub_nonpos.2 ht)
 
 /-- The cutoff is `0` from `δ` on. -/
-theorem cutoff_eq_zero_of_ge (hδ : 0 < δ) {t : ℝ} (ht : δ ≤ t) : cutoff δ t = 0 :=
-  neckCutoff_neg_two_div_eq_zero hδ (by linarith)
+theorem cutoff_eq_zero_of_ge (hδ : 0 < δ) {t : ℝ} (ht : δ ≤ t) : cutoff δ t = 0 := by
+  rw [cutoff_apply]
+  exact neckCutoff_neg_two_div_eq_zero hδ (by linarith)
 
-/-- The derivative of the cutoff is supported in `[δ / 2, δ]`. -/
-theorem deriv_cutoff_eq_zero (hδ : 0 < δ) {t : ℝ} (ht : t ∉ Icc (δ / 2) δ) :
+/-- Every derivative of positive order of the cutoff vanishes off `(δ / 2, δ)`, in particular at
+`δ / 2` and `δ`. -/
+theorem iteratedDeriv_cutoff_eq_zero_of_notMem_Ioo (hδ : 0 < δ) {n : ℕ} (hn : n ≠ 0) {t : ℝ}
+    (ht : t ∉ Ioo (δ / 2) δ) : iteratedDeriv n (cutoff δ) t = 0 := by
+  have hcut : cutoff δ = fun t ↦ Real.smoothTransition (2 - 2 / δ * t) := funext fun t ↦ by
+    rw [cutoff_apply, neckCutoff_def]
+    congr 1
+    field_simp
+    ring
+  have hs : 2 - 2 / δ * t ∉ Ioo 0 1 := fun h ↦ ht <| by
+    have h1 : 2 / δ * t < 2 := by linarith [h.1]
+    have h2 : 1 < 2 / δ * t := by linarith [h.2]
+    rw [div_mul_eq_mul_div] at h1 h2
+    rw [div_lt_iff₀ hδ] at h1
+    rw [lt_div_iff₀ hδ] at h2
+    constructor <;> linarith
+  have hsub : ContDiff ℝ n fun x ↦ Real.smoothTransition (2 - x) :=
+    Real.smoothTransition.contDiff.comp (contDiff_const.sub contDiff_id)
+  rw [hcut, congrFun (iteratedDeriv_comp_const_mul hsub (2 / δ)) t,
+    congrFun (iteratedDeriv_comp_const_sub n Real.smoothTransition 2) _,
+    Real.smoothTransition.iteratedDeriv_eq_zero_of_notMem_Ioo hn hs, smul_zero, mul_zero]
+
+/-- The derivative of the cutoff vanishes off `(δ / 2, δ)`. -/
+theorem deriv_cutoff_eq_zero_of_notMem_Ioo (hδ : 0 < δ) {t : ℝ} (ht : t ∉ Ioo (δ / 2) δ) :
     deriv (cutoff δ) t = 0 := by
-  rcases lt_or_ge t (δ / 2) with h | h
-  · rw [(EventuallyEq.deriv_eq (f := fun _ ↦ (1 : ℝ)) (eventually_of_mem (Iio_mem_nhds h)
-      fun s hs ↦ cutoff_eq_one_of_le hδ.le (le_of_lt hs))), deriv_const]
-  · have h' : δ < t := lt_of_not_ge fun h' ↦ ht ⟨h, h'⟩
-    rw [(EventuallyEq.deriv_eq (f := fun _ ↦ (0 : ℝ)) (eventually_of_mem (Ioi_mem_nhds h')
-      fun s hs ↦ cutoff_eq_zero_of_ge hδ (le_of_lt hs))), deriv_const]
+  rw [← iteratedDeriv_one]
+  exact iteratedDeriv_cutoff_eq_zero_of_notMem_Ioo hδ one_ne_zero ht
 
-/-- The derivative of the cutoff vanishes from `δ` on, including at `δ` itself, where the cutoff
-attains its minimum `0`. -/
-theorem deriv_cutoff_eq_zero_of_ge (hδ : 0 < δ) {t : ℝ} (ht : δ ≤ t) :
-    deriv (cutoff δ) t = 0 :=
-  IsLocalMin.deriv_eq_zero <| Filter.Eventually.of_forall fun s ↦ by
-    rw [cutoff_eq_zero_of_ge hδ ht]
-    exact neckCutoff_nonneg _ _
-
-/-- The second derivative of the cutoff is supported in `[δ / 2, δ]`. -/
-theorem deriv_deriv_cutoff_eq_zero (hδ : 0 < δ) {t : ℝ} (ht : t ∉ Icc (δ / 2) δ) :
-    deriv (deriv (cutoff δ)) t = 0 :=
-  deriv_of_notMem_tsupport fun h ↦ ht <| closure_minimal
-    (Function.support_subset_iff'.2 fun _ ↦ deriv_cutoff_eq_zero hδ) isClosed_Icc h
+/-- The second derivative of the cutoff vanishes off `(δ / 2, δ)`. -/
+theorem deriv_deriv_cutoff_eq_zero_of_notMem_Ioo (hδ : 0 < δ) {t : ℝ} (ht : t ∉ Ioo (δ / 2) δ) :
+    deriv (deriv (cutoff δ)) t = 0 := by
+  rw [← iteratedDeriv_one (f := cutoff δ), ← iteratedDeriv_succ]
+  exact iteratedDeriv_cutoff_eq_zero_of_notMem_Ioo hδ (Nat.succ_ne_zero 1) ht
 
 /-- The cut-off exponential density `b⁻¹ exp (-t / b)`. Restricted to `t ≥ 0` it inverts `1 - b D`
 up to the smooth error `remainder δ b`, see `integral_kernel_smul_sub`. -/
@@ -117,16 +141,19 @@ theorem contDiff_deriv_cutoff {n : ℕ∞} : ContDiff ℝ n (deriv (cutoff δ)) 
   ((contDiff_infty_iff_deriv.1 (contDiff_cutoff (n := ⊤))).2).of_le (by exact_mod_cast le_top)
 
 /-- The cut-off exponential density is smooth. -/
-theorem contDiff_kernel {n : ℕ∞} (b : ℝ) : ContDiff ℝ n (kernel δ b) :=
-  contDiff_cutoff.mul (contDiff_const.mul (Real.contDiff_exp.comp (by fun_prop)))
+theorem contDiff_kernel {n : ℕ∞} (b : ℝ) : ContDiff ℝ n (kernel δ b) := by
+  rw [funext (kernel_apply δ b)]
+  exact contDiff_cutoff.mul (contDiff_const.mul (Real.contDiff_exp.comp (by fun_prop)))
 
 /-- The error term is smooth. -/
-theorem contDiff_remainder {n : ℕ∞} (b : ℝ) : ContDiff ℝ n (remainder δ b) :=
-  contDiff_deriv_cutoff.mul (Real.contDiff_exp.comp (by fun_prop))
+theorem contDiff_remainder {n : ℕ∞} (b : ℝ) : ContDiff ℝ n (remainder δ b) := by
+  rw [funext (remainder_apply δ b)]
+  exact contDiff_deriv_cutoff.mul (Real.contDiff_exp.comp (by fun_prop))
 
-/-- The error term is supported in `[δ / 2, δ]`. -/
-theorem remainder_eq_zero (hδ : 0 < δ) (b : ℝ) {t : ℝ} (ht : t ∉ Icc (δ / 2) δ) :
-    remainder δ b t = 0 := by rw [remainder_apply, deriv_cutoff_eq_zero hδ ht, zero_mul]
+/-- The error term vanishes off `(δ / 2, δ)`. -/
+theorem remainder_eq_zero_of_notMem_Ioo (hδ : 0 < δ) (b : ℝ) {t : ℝ} (ht : t ∉ Ioo (δ / 2) δ) :
+    remainder δ b t = 0 := by
+  rw [remainder_apply, deriv_cutoff_eq_zero_of_notMem_Ioo hδ ht, zero_mul]
 
 private theorem hasDerivAt_exp_neg_div (b t : ℝ) :
     HasDerivAt (fun t ↦ Real.exp (-t / b)) (-(b⁻¹ * Real.exp (-t / b))) t := by
@@ -167,8 +194,9 @@ theorem integral_kernel_smul_sub [CompleteSpace E] (hδ : 0 < δ) (b : ℝ) {F :
   rw [← sub_eq_iff_eq_add, ← neg_sub, h, neg_neg]
 
 /-- For `b > 0` the cut-off exponential density is nonnegative. -/
-theorem kernel_nonneg {b : ℝ} (hb : 0 < b) (t : ℝ) : 0 ≤ kernel δ b t :=
-  mul_nonneg (neckCutoff_nonneg _ _) (by positivity)
+theorem kernel_nonneg {b : ℝ} (hb : 0 < b) (t : ℝ) : 0 ≤ kernel δ b t := by
+  rw [kernel_apply]
+  exact mul_nonneg (cutoff_nonneg _ _) (by positivity)
 
 /-- For `b > 0` the cut-off exponential density has mass at most `1`. -/
 private theorem integral_kernel_le_one (hδ : 0 ≤ δ) {b : ℝ} (hb : 0 < b) :
@@ -178,11 +206,13 @@ private theorem integral_kernel_le_one (hδ : 0 ≤ δ) {b : ℝ} (hb : 0 < b) :
         refine intervalIntegral.integral_mono_on hδ
           ((contDiff_kernel (n := 0) b).continuous.intervalIntegrable _ _)
           (hexp.intervalIntegrable _ _) fun t _ ↦ ?_
-        exact mul_le_of_le_one_left (by positivity) (neckCutoff_le_one _ _)
+        rw [kernel_apply]
+        exact mul_le_of_le_one_left (by positivity) (cutoff_le_one _ _)
     _ = 1 - Real.exp (-δ / b) := by
         rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
           (f := fun t ↦ -Real.exp (-t / b)) (fun t _ ↦ ?_) (hexp.intervalIntegrable _ _)]
-        · simp; ring
+        · simp only [neg_zero, zero_div, Real.exp_zero]
+          ring
         · exact (hasDerivAt_exp_neg_div b t).neg.congr_deriv (neg_neg _)
     _ ≤ 1 := sub_le_self _ (Real.exp_nonneg _)
 
@@ -322,7 +352,8 @@ theorem eventually_norm_iteratedDeriv_remainder_le (hδ : 0 < δ) (m : ℕ) {e :
     ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ t, ‖iteratedDeriv m (remainder δ b) t‖ ≤ e := by
   simpa only [pow_zero, mul_one, ← remainder_apply] using
     eventually_norm_iteratedDeriv_mul_exp_le (half_pos hδ) m 0
-    (contDiff_deriv_cutoff (δ := δ) (n := ⊤)) (fun t ht ↦ deriv_cutoff_eq_zero hδ ht) he
+    (contDiff_deriv_cutoff (δ := δ) (n := ⊤)) (fun t ht ↦ deriv_cutoff_eq_zero_of_notMem_Ioo hδ
+      fun h ↦ ht (Ioo_subset_Icc_self h)) he
 
 /-- Convolving a bounded function with the error term gives a function tending to `0` uniformly as
 `b → 0⁺`. -/

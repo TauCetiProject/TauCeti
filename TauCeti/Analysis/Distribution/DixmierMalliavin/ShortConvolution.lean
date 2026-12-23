@@ -28,7 +28,7 @@ interval integral is used instead.
 
 * `contDiff_shortConv`, `iteratedDeriv_shortConv`: the convolution of a continuous kernel with a
   `C^n` function is `C^n`, and its derivatives fall on the function.
-* `shortConv_eq_zero`, `norm_shortConv_le`: support and supremum bounds.
+* `shortConv_eq_zero_of_notMem_Icc`, `norm_shortConv_le`: support and supremum bounds.
 * `integral_smul_intervalIntegral_swap`, `integral_shortConv_smul`: Fubini for averages against the
   kernel, and the adjoint formula against a vector-valued function.
 
@@ -65,7 +65,7 @@ section Regularity
 variable {f : ℝ → E}
 
 /-- If `f` vanishes off `[0, L]` then its one-sided convolution vanishes off `[0, L + δ]`. -/
-theorem shortConv_eq_zero (hδ : 0 ≤ δ) (hf : ∀ x ∉ Icc 0 L, f x = 0) {x : ℝ}
+theorem shortConv_eq_zero_of_notMem_Icc (hδ : 0 ≤ δ) (hf : ∀ x ∉ Icc 0 L, f x = 0) {x : ℝ}
     (hx : x ∉ Icc 0 (L + δ)) : shortConv δ k f x = 0 := by
   refine (intervalIntegral.integral_congr fun t ht ↦ ?_).trans intervalIntegral.integral_zero
   rw [uIcc_of_le hδ] at ht
