@@ -14,11 +14,13 @@ import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
-# Tilt Caccioppoli inequality for stationary Euclidean varifolds
+# Tilt Caccioppoli inequality for Euclidean varifolds
 
-For a locally finite stationary varifold and a compactly supported C¹ cutoff `χ`, the
-one-direction estimate is `∫ χ² ‖Pν‖² ≤ 4 ∫ ⟪ν, x - a⟫² ‖P∇χ‖²`, where `P` is the tangent
-projection. Summing over an orthonormal basis of `Sᗮ` gives
+A locally finite varifold admits a tilt estimate with the first variation of the squared-cutoff
+test field on the right-hand side. For a stationary varifold and a compactly supported C¹
+cutoff `χ`, this term vanishes and the one-direction estimate is
+`∫ χ² ‖Pν‖² ≤ 4 ∫ ⟪ν, x - a⟫² ‖P∇χ‖²`, where `P` is the tangent projection. Summing over
+an orthonormal basis of `Sᗮ` gives
 `∫ χ² tr(P P_{Sᗮ}) ≤ 4 ∫ ‖P_{Sᗮ}(x - a)‖² ‖P∇χ‖²` for the affine plane `a + S`, in arbitrary
 codimension. These weighted estimates convert height control into local tilt control for
 interior regularity.
@@ -138,21 +140,29 @@ private theorem integrable_sq_height_mul_sq_projected_gradient (χ : 𝓓^{1}(W,
     (isCompact_setOf_coe_fst_mem χ.hasCompactSupport χ.tsupport_subset) fun q hq ↦ ?_
   simp [gradient_of_notMem_tsupport hq]
 
-/-- Tilt Caccioppoli inequality in one normal direction. The right-hand side uses the squared
-tangential gradient of the cutoff. The normal need not have unit length. -/
-theorem IsStationary.integral_sq_mul_sq_norm_apply_le [IsFiniteMeasureOnCompacts V]
-    (hV : IsStationary V) (a ν : E) (χ : 𝓓^{1}(W, ℝ)) :
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The squared-cutoff test field for a linear field based at `a`. -/
+def tiltTestField (a : E) (A : E →L[ℝ] E) (χ : 𝓓^{1}(W, ℝ)) : 𝓓^{1}(W, E) :=
+  smulTestField (b := fun x ↦ χ x • A (x - a))
+    (χ.contDiff.smul (A.contDiff.comp (contDiff_id.sub contDiff_const))).contDiffOn χ
+
+omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- The tilt test field is the linear field multiplied by the squared cutoff. -/
+theorem tiltTestField_apply (a : E) (A : E →L[ℝ] E) (χ : 𝓓^{1}(W, ℝ)) (x : E) :
+    tiltTestField a A χ x = χ x ^ 2 • A (x - a) := by
+  rw [tiltTestField, smulTestField_apply, smul_smul, pow_two]
+
+/-- The one-direction tilt Caccioppoli inequality with the first variation term retained. -/
+theorem integral_sq_mul_sq_norm_apply_le_two_firstVariation_add [IsFiniteMeasureOnCompacts V]
+    (a ν : E) (χ : 𝓓^{1}(W, ℝ)) :
     (∫ q : W × G, χ q.1 ^ 2 * ‖(q.2 : E →L[ℝ] E) ν‖ ^ 2 ∂V) ≤
-      4 * ∫ q : W × G, ⟪ν, (q.1 : E) - a⟫_ℝ ^ 2 *
-        ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
-  have hheight : ContDiff ℝ 1 (fun x : E ↦ ⟪ν, x - a⟫_ℝ) :=
-    (innerSL ℝ ν).contDiff.comp (contDiff_id.sub contDiff_const)
-  let X : 𝓓^{1}(W, E) := smulTestField (b := fun x ↦ (χ x * ⟪ν, x - a⟫_ℝ) • ν)
-    ((χ.contDiff.mul hheight).smul contDiff_const).contDiffOn χ
+      2 * firstVariation V (tiltTestField a ((innerSL ℝ ν).smulRight ν) χ) +
+        4 * ∫ q : W × G, ⟪ν, (q.1 : E) - a⟫_ℝ ^ 2 *
+          ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
+  let X := tiltTestField a ((innerSL ℝ ν).smulRight ν) χ
   have hX : ⇑X = fun x ↦ (χ x ^ 2 * ⟪ν, x - a⟫_ℝ) • ν := by
-    simp only [X, coe_smulTestField, smul_smul, pow_two, mul_assoc]
-  have hδ : (∫ q : W × G, tangentialDivergence X q.1 q.2 ∂V) = 0 := by
-    simpa only [firstVariation_apply] using isStationary_iff.mp hV X
+    funext x
+    rw [tiltTestField_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, smul_smul]
   have hleft := integrable_sq_cutoff_mul χ (continuous_sq_projected_normal ν) (V := V)
   have hheightGradient := integrable_sq_height_mul_sq_projected_gradient χ a ν (V := V)
   have hdiv := integrable_tangentialDivergence (V := V) X
@@ -160,20 +170,29 @@ theorem IsStationary.integral_sq_mul_sq_norm_apply_le [IsFiniteMeasureOnCompacts
     (fun q ↦ by
       rw [hX]
       exact sq_projected_normal_le a ν q.2 (χ.contDiff.differentiable one_ne_zero (q.1 : E)))
-  simp only [Pi.add_apply] at hle
-  rwa [integral_add (hdiv.const_mul 2) (hheightGradient.const_mul 4),
-    integral_const_mul, integral_const_mul, hδ, mul_zero, zero_add] at hle
+  simp only [Pi.add_apply, integral_add (hdiv.const_mul 2) (hheightGradient.const_mul 4),
+    integral_const_mul, ← firstVariation_apply] at hle
+  exact hle
 
-/-- Tilt Caccioppoli inequality relative to the affine plane `a + S`, valid in arbitrary
-codimension. The trace is the sum of squared tangent projections of an orthonormal basis of
-the normal space. -/
-theorem IsStationary.integral_sq_mul_trace_mul_starProjection_orthogonal_le
-    [IsFiniteMeasureOnCompacts V] (hV : IsStationary V) (a : E) (S : Submodule ℝ E)
-    (χ : 𝓓^{1}(W, ℝ)) :
+/-- For a stationary varifold the one-direction tilt Caccioppoli inequality bounds the tilt
+by the squared height and the squared tangential gradient of the cutoff. -/
+theorem IsStationary.integral_sq_mul_sq_norm_apply_le [IsFiniteMeasureOnCompacts V]
+    (hV : IsStationary V) (a ν : E) (χ : 𝓓^{1}(W, ℝ)) :
+    (∫ q : W × G, χ q.1 ^ 2 * ‖(q.2 : E →L[ℝ] E) ν‖ ^ 2 ∂V) ≤
+      4 * ∫ q : W × G, ⟪ν, (q.1 : E) - a⟫_ℝ ^ 2 *
+        ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
+  simpa only [isStationary_iff.mp hV, mul_zero, zero_add] using
+    integral_sq_mul_sq_norm_apply_le_two_firstVariation_add (V := V) a ν χ
+
+/-- The tilt Caccioppoli inequality relative to an affine plane, with the first variation of the
+squared-cutoff normal projection retained. -/
+theorem integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_firstVariation_add
+    [IsFiniteMeasureOnCompacts V] (a : E) (S : Submodule ℝ E) (χ : 𝓓^{1}(W, ℝ)) :
     (∫ q : W × G, χ q.1 ^ 2 *
         LinearMap.trace ℝ E ((q.2 : E →L[ℝ] E) * Sᗮ.starProjection).toLinearMap ∂V) ≤
-      4 * ∫ q : W × G, ‖Sᗮ.starProjection ((q.1 : E) - a)‖ ^ 2 *
-        ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
+      2 * firstVariation V (tiltTestField a Sᗮ.starProjection χ) +
+        4 * ∫ q : W × G, ‖Sᗮ.starProjection ((q.1 : E) - a)‖ ^ 2 *
+          ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
   let b := stdOrthonormalBasis ℝ Sᗮ
   have hheight (x : E) : ‖Sᗮ.starProjection (x - a)‖ ^ 2 =
       ∑ i, ⟪(b i : E), x - a⟫_ℝ ^ 2 := by
@@ -186,13 +205,36 @@ theorem IsStationary.integral_sq_mul_trace_mul_starProjection_orthogonal_le
         ∑ i, ‖(P : E →L[ℝ] E) (b i : E)‖ ^ 2 := by
     obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
     rw [hP]
-    simpa only [RCLike.re_to_real] using
-      Submodule.re_trace_starProjection_mul_starProjection_eq_sum _ Sᗮ b
+    exact Submodule.trace_starProjection_mul_starProjection_eq_sum _ Sᗮ b
+  let Xi := fun i ↦ tiltTestField a ((innerSL ℝ (b i : E)).smulRight (b i : E)) χ
+  have hX : ∑ i, Xi i = tiltTestField a Sᗮ.starProjection χ := by
+    ext x
+    have hprojection :
+        ∑ i, ⟪(b i : E), x - a⟫_ℝ • (b i : E) = Sᗮ.starProjection (x - a) := by
+      simpa only [Submodule.coe_sum, Submodule.coe_smul, Submodule.starProjection_apply,
+        Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left] using
+        congrArg Subtype.val (b.sum_repr' (Sᗮ.orthogonalProjectionOnto (x - a)))
+    simp only [sum_apply, Xi, tiltTestField_apply,
+      ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, ← Finset.smul_sum, hprojection]
   simp_rw [htrace, hheight, Finset.mul_sum, Finset.sum_mul]
   rw [integral_finsetSum _ (fun i _ ↦ integrable_sq_cutoff_mul χ
       (continuous_sq_projected_normal (b i : E))),
     integral_finsetSum _ (fun i _ ↦
-      integrable_sq_height_mul_sq_projected_gradient χ a (b i : E)), Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦ hV.integral_sq_mul_sq_norm_apply_le a (b i : E) χ
+      integrable_sq_height_mul_sq_projected_gradient χ a (b i : E)),
+    ← hX, map_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun i _ ↦
+    integral_sq_mul_sq_norm_apply_le_two_firstVariation_add (V := V) a (b i : E) χ
+
+/-- For a stationary varifold, the tilt Caccioppoli bound relative to an affine plane
+`a + S` is an estimate in terms of squared height and tangential cutoff gradient. -/
+theorem IsStationary.integral_sq_mul_trace_mul_starProjection_orthogonal_le
+    [IsFiniteMeasureOnCompacts V] (hV : IsStationary V) (a : E) (S : Submodule ℝ E)
+    (χ : 𝓓^{1}(W, ℝ)) :
+    (∫ q : W × G, χ q.1 ^ 2 *
+        LinearMap.trace ℝ E ((q.2 : E →L[ℝ] E) * Sᗮ.starProjection).toLinearMap ∂V) ≤
+      4 * ∫ q : W × G, ‖Sᗮ.starProjection ((q.1 : E) - a)‖ ^ 2 *
+        ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
+  simpa only [isStationary_iff.mp hV, mul_zero, zero_add] using
+    integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_firstVariation_add (V := V) a S χ
 
 end Euclidean
