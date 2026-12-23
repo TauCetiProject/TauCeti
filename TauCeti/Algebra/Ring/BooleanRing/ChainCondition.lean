@@ -11,9 +11,10 @@ public import Mathlib.SetTheory.Cardinal.Aleph
 public import TauCeti.SetTheory.Forcing.ChainCondition
 
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.SetTheory.Cardinal.Arithmetic
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Order.Monotone.Basic
+import TauCeti.SetTheory.Cardinal.Arithmetic
 
 /-!
 # The countable chain condition of Boolean rings and Pierce's vanishing lemma
@@ -65,12 +66,10 @@ theorem IsCCC.countable_of_pairwise_mul_eq_zero (hR : IsCCC {b : AsBoolAlg R // 
     Countable ι := by
   let g (i : ι) : {b : AsBoolAlg R // b ≠ ⊥} :=
     ⟨toBoolAlg (x i), by rw [ne_eq, ← toBoolAlg_zero, toBoolAlg_inj]; exact hx i⟩
-  -- A common lower bound of `g i` and `g j` lies below `toBoolAlg (x i * x j) = ⊥`.
-  refine Set.countable_univ_iff.mp <| hR.countable_of_pairwise g
-    fun i _ j _ hij ⟨r, hri, hrj⟩ ↦ r.property (eq_bot_iff.mpr ?_)
-  calc (r : AsBoolAlg R) ≤ toBoolAlg (x i) ⊓ toBoolAlg (x j) :=
-      le_inf (Subtype.coe_le_coe.mpr hri) (Subtype.coe_le_coe.mpr hrj)
-    _ = ⊥ := by rw [← toBoolAlg_mul, h hij, toBoolAlg_zero]
+  -- Compatible `g i` and `g j` would meet, but `toBoolAlg (x i) ⊓ toBoolAlg (x j) = ⊥`.
+  refine Set.countable_univ_iff.mp <| hR.countable_of_pairwise g fun i _ j _ hij hc ↦
+    (Subtype.val_monotone _).inf_ne_bot_of_exists_le_le (fun a ↦ a.property) hc ?_
+  rw [← toBoolAlg_mul, h hij, toBoolAlg_zero]
 
 section Pierce
 
@@ -104,41 +103,8 @@ private theorem sliceProd_mul_sliceProd_eq_zero {f : (Fin (n + 1) → W) → R}
     induction i using Fin.cases <;> simp [τ]
   -- Split the product over `μ : Fin (n + 1) → Fin 2` along the value `μ 0`.
   have := hf τ hτ
-  rw [← (Fin.consEquiv fun _ ↦ Fin 2).prod_comp, Fintype.prod_prod_type, Fin.prod_univ_two] at this
-  simpa only [Fin.consEquiv_apply, hrow, sliceProd, Matrix.cons_val_zero, Matrix.cons_val_one]
-    using this
-
-/-- The counting step of Pierce's induction. Let `V ⊆ W` have cardinality `ℵₙ < #W`, and suppose
-that `S σ` is countable for each injective `σ : n × 2 → V`. Then some `u ∉ V` lies outside every
-such `S σ`: there are at most `ℵₙ` maps `σ`, so the union of `V` and the sets `S σ` has cardinality
-at most `ℵₙ`. -/
-private theorem exists_notMem_forall_notMem {V : Set W} (hV : #V = ℵ_ n)
-    (hW : ℵ_ ((n + 1 : ℕ) : Ordinal) ≤ #W)
-    (S : (Fin n × Fin 2 → W) → Set W)
-    (hS : ∀ σ : Fin n × Fin 2 → V, Injective σ → (S (Subtype.val ∘ σ)).Countable) :
-    ∃ u ∉ V, ∀ σ : Fin n × Fin 2 → V, Injective σ → u ∉ S (Subtype.val ∘ σ) := by
-  let T : Set W := ⋃ σ : {σ : Fin n × Fin 2 → V // Injective σ}, S (Subtype.val ∘ σ.val)
-  have hT : #T ≤ ℵ_ n := by
-    have hι : #{σ : Fin n × Fin 2 → V // Injective σ} ≤ ℵ_ n := by
-      refine (mk_subtype_le _).trans ?_
-      have : #(Fin n × Fin 2 → V) = ℵ_ n ^ ((n * 2 : ℕ) : Cardinal) := by
-        simp [hV]
-      rw [this, power_natCast]
-      exact power_nat_le (aleph0_le_aleph n)
-    calc #T ≤ ℵ_ n * ℵ₀ := (mk_iUnion_le _).trans <| mul_le_mul' hι <|
-          ciSup_le' fun σ ↦ (hS _ σ.property).le_aleph0
-      _ = ℵ_ n := mul_aleph0_eq (aleph0_le_aleph n)
-  -- Some `u ∈ W` lies outside `V ∪ T`, since `#(V ∪ T) ≤ ℵₙ < ℵₙ₊₁ ≤ #W`.
-  obtain ⟨u, hu⟩ : (V ∪ T)ᶜ.Nonempty := by
-    refine Set.nonempty_compl.mpr fun h ↦ ?_
-    have : #W ≤ ℵ_ n := by
-      rw [← mk_univ, ← h]
-      exact (mk_union_le V T).trans <| by
-        rw [hV]
-        exact (add_le_add le_rfl hT).trans (add_eq_self (aleph0_le_aleph n)).le
-    exact (hW.trans this).not_gt (aleph_lt_aleph.mpr (Nat.cast_lt.mpr n.lt_succ_self))
-  rw [Set.mem_compl_iff, Set.mem_union, not_or] at hu
-  exact ⟨u, hu.1, fun σ hσ h ↦ hu.2 (Set.mem_iUnion.mpr ⟨⟨σ, hσ⟩, h⟩)⟩
+  rw [Fintype.prod_piFinSucc, Fin.prod_univ_two] at this
+  simpa only [hrow, sliceProd, Matrix.cons_val_zero, Matrix.cons_val_one] using this
 
 /-- **Pierce's vanishing lemma.** Let `R` be a Boolean ring with the countable chain condition, and
 let `W` be a type of cardinality at least `ℵₙ`. Suppose that `f : Wⁿ → R` satisfies Pierce's
@@ -156,19 +122,23 @@ theorem IsCCC.exists_injective_eq_zero (hR : IsCCC {b : AsBoolAlg R // b ≠ ⊥
     rw [Fintype.prod_unique] at h
     exact ⟨Fin.elim0, fun i ↦ i.elim0, by convert h using 2⟩
   | succ n ih =>
-    -- For injective `σ`, the elements `w ∉ range σ` with `c^σ_w ≠ 0` form a countable set.
-    let S (σ : Fin n × Fin 2 → W) : Set W := {w | w ∉ Set.range σ ∧ sliceProd f σ w ≠ 0}
-    have hS (σ : Fin n × Fin 2 → W) (hσ : Injective σ) : (S σ).Countable := by
-      refine Set.countable_coe_iff.mp <|
-        hR.countable_of_pairwise_mul_eq_zero (x := fun w : S σ ↦ sliceProd f σ w)
-          (fun w ↦ w.property.2) fun v w hvw ↦ ?_
-      exact sliceProd_mul_sliceProd_eq_zero hf hσ v.property.1 w.property.1
-        (Subtype.coe_ne_coe.mpr hvw)
-    -- Choose `V ⊆ W` of cardinality `ℵₙ` and `u ∉ V` outside every `S σ` for `σ` into `V`.
-    obtain ⟨V, hV⟩ := le_mk_iff_exists_set.mp
-      ((aleph_le_aleph.mpr (Nat.cast_le.mpr n.le_succ)).trans hW)
-    obtain ⟨u, huV, huS⟩ := exists_notMem_forall_notMem hV hW S fun σ hσ ↦
-      hS _ (Subtype.val_injective.comp hσ)
+    -- Choose `V ⊆ W` of cardinality `ℵₙ`.
+    have hnW := (aleph_lt_aleph.mpr (Nat.cast_lt.mpr n.lt_succ_self)).trans_le hW
+    obtain ⟨V, hV⟩ := le_mk_iff_exists_set.mp hnW.le
+    -- For injective `σ : n × 2 → V`, the elements `w ∉ range σ` with `c^σ_w ≠ 0` form a
+    -- countable set `S σ`, so some `u ∉ V` lies outside every `S σ`.
+    let S (σ : Fin n × Fin 2 → V) : Set W :=
+      {w | Injective σ ∧ w ∉ Set.range (Subtype.val ∘ σ) ∧ sliceProd f (Subtype.val ∘ σ) w ≠ 0}
+    have hS (σ : Fin n × Fin 2 → V) : (S σ).Countable := by
+      by_cases hσ : Injective σ
+      · refine Set.countable_coe_iff.mp <|
+          hR.countable_of_pairwise_mul_eq_zero (x := fun w : S σ ↦ sliceProd f _ w)
+            (fun w ↦ w.property.2.2) fun v w hvw ↦ ?_
+        exact sliceProd_mul_sliceProd_eq_zero hf (Subtype.val_injective.comp hσ)
+          v.property.2.1 w.property.2.1 (Subtype.coe_ne_coe.mpr hvw)
+      · exact Set.countable_empty.mono fun w hw ↦ hσ hw.1
+    obtain ⟨u, huV, huS⟩ := exists_notMem_forall_notMem (aleph0_le_aleph n) hV.le hnW
+      fun σ ↦ (hS σ).le_aleph0.trans (aleph0_le_aleph n)
     -- Apply the induction hypothesis on `V` to the slice of `f` at `u`: for injective `σ` into
     -- `V`, the product `c^σ_u` vanishes because `u ∉ S σ`.
     obtain ⟨x, hx, hfx⟩ := ih (W := V) hV.ge (fun x ↦ f (Fin.cons u fun i ↦ (x i : W)))
@@ -177,7 +147,7 @@ theorem IsCCC.exists_injective_eq_zero (hR : IsCCC {b : AsBoolAlg R // b ≠ ⊥
           rintro ⟨p, rfl⟩
           exact huV (σ p).property
         have : sliceProd f (Subtype.val ∘ σ) u = 0 :=
-          not_not.mp fun hne ↦ huS σ hσ ⟨huσ, hne⟩
+          not_not.mp fun hne ↦ huS σ ⟨hσ, huσ, hne⟩
         simpa only [sliceProd, Function.comp_apply] using this
     refine ⟨Fin.cons u fun i ↦ (x i : W), Fin.cons_injective_iff.mpr ⟨?_, ?_⟩, hfx⟩
     · rintro ⟨i, hi⟩
