@@ -160,8 +160,6 @@ theorem nonempty_vectorBundleOrientation_circleClutchingCore_iff :
     let q : Circle := Circle.exp (-(π / 2))
     have hp : 0 < (p : ℂ).im := by simp [p, Circle.coe_exp]
     have hq : (q : ℂ).im < 0 := by simp [q, Circle.coe_exp]
-    have : MemTrivializationAtlas (Z.localTriv false) := ⟨⟨false, rfl⟩⟩
-    have : MemTrivializationAtlas (Z.localTriv true) := ⟨⟨true, rfl⟩⟩
     have hdet {z : Circle} (hz : (z : ℂ).im ≠ 0) :
         LinearMap.det (((Z.localTriv false).coordChangeL ℝ (Z.localTriv true) z).toLinearEquiv :
           F →ₗ[ℝ] F) = (Z.coordChange false true z).det :=
