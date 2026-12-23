@@ -12,7 +12,7 @@ public import Mathlib.Topology.Instances.Matrix
 /-!
 # Columns of the inverse of an invertible matrix
 
-For `g : GL n 𝕜` over `𝕜 = ℝ` or `ℂ` and a map `e : α → n` of indices, `invCol e g a` is the
+For `g : GL n 𝕜` over a commutative ring `𝕜` and a map `e : α → n` of indices, `invCol e g a` is the
 column of `g⁻¹` at the index `e a`, viewed in Euclidean space. When `e` is injective these columns
 are linearly independent, and each depends continuously on `g`. The Bessel frames of the split and
 graded forms are the instances at their frame indices, for `g` an isometry.
@@ -31,7 +31,7 @@ public section
 
 namespace Matrix.GeneralLinearGroup
 
-variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [DecidableEq n] {α : Type*}
+variable {𝕜 : Type*} [CommRing 𝕜] {n : Type*} [Fintype n] [DecidableEq n] {α : Type*}
 
 /-- The column of `g⁻¹` at the index `e a`, viewed in Euclidean space. -/
 def invCol (e : α → n) (g : GL n 𝕜) (a : α) : EuclideanSpace 𝕜 n :=
@@ -49,15 +49,15 @@ theorem invCol_apply (e : α → n) (g : GL n 𝕜) (a : α) (i : n) :
   rw [invCol_eq_toLp_col, PiLp.toLp_apply, Matrix.col_apply]
 
 /-- Columns of `g⁻¹` at distinct indices are linearly independent. -/
-theorem linearIndependent_invCol {e : α → n} (he : Function.Injective e) (g : GL n 𝕜) :
-    LinearIndependent 𝕜 (invCol e g) := by
+theorem linearIndependent_invCol [IsArtinianRing 𝕜] {e : α → n} (he : Function.Injective e)
+    (g : GL n 𝕜) : LinearIndependent 𝕜 (invCol e g) := by
   have hA : LinearIndependent 𝕜 ((g⁻¹ : GL n 𝕜) : Matrix n n 𝕜).col :=
     Matrix.linearIndependent_col_iff_isUnit.mpr (g⁻¹ : GL n 𝕜).isUnit
   let f := (WithLp.linearEquiv 2 𝕜 (n → 𝕜)).symm
   exact (hA.map' f.toLinearMap (LinearMap.ker_eq_bot.mpr f.injective)).comp _ he
 
 /-- Each column of `g⁻¹` depends continuously on `g`. -/
-theorem continuous_invCol (e : α → n) (a : α) :
+theorem continuous_invCol [TopologicalSpace 𝕜] (e : α → n) (a : α) :
     Continuous fun g : GL n 𝕜 ↦ invCol e g a := by
   have hc : Continuous fun g : GL n 𝕜 ↦ ((g⁻¹ : GL n 𝕜) : Matrix n n 𝕜) := Units.continuous_coe_inv
   simp_rw [invCol_eq_toLp_col, Matrix.col_apply']
