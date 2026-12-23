@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
-public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 
 /-!
 # Regularity of a rough differential form at a point

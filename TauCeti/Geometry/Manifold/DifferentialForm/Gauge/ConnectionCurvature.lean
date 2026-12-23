@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
-import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 
 /-!
 # The curvature form of an algebra-valued one-form
@@ -69,10 +68,7 @@ theorem RoughForm.connectionCurvature_apply (A : RoughForm I M 𝔸 1) (x : M)
 @[simp]
 theorem RoughForm.connectionCurvature_zero :
     RoughForm.connectionCurvature (0 : RoughForm I M 𝔸 1) = 0 := by
-  ext x m
-  have hm : m = ![m 0, m 1] := by ext i; fin_cases i <;> rfl
-  rw [hm, connectionCurvature_apply]
-  simp [Ring.lie_def]
+  simp [connectionCurvature_def]
 
 /-- For a smooth one-form with values in a normed algebra, the curvature form `dA + A ∧ A` is the
 curvature `dA + ½ [A ∧ A]` for the commutator bracket. -/
@@ -80,22 +76,29 @@ theorem gaugeCurvature_val_eq_connectionCurvature [IsManifold I 2 M] {β : 𝔸 
     (hβ : ∀ a b, β a b = ⁅a, b⁆) (A : SmoothForm I M 𝔸 1) :
     (gaugeCurvature β A).val = RoughForm.connectionCurvature A.val := by
   ext x m
-  have hm : m = ![m 0, m 1] := by ext i; fin_cases i <;> rfl
+  have hm : m = ![m 0, m 1] := (FinVec.etaExpand_eq m).symm
   rw [hm, gaugeCurvature_val β (fun a b ↦ by rw [hβ, hβ, Ring.lie_def, Ring.lie_def, neg_sub]),
     RoughForm.connectionCurvature_apply, hβ]
 
-/-- On a normed space, the curvature form `dA + A ∧ A` of a one-form `A` differentiable at `x` is
-the curvature of `A` as a gauge potential. Its value on `v` and `w` is therefore
-`DA_x(v)(w) - DA_x(w)(v) + [A_x(v), A_x(w)]`, by `TauCeti.connectionCurvature_apply`. -/
-theorem RoughForm.connectionCurvature_ofSubsingletonLIE_apply {A : E → E →L[ℝ] 𝔸} {x : E}
-    (hA : DifferentiableAt ℝ A x) (v w : E) :
+/-- On a normed space, the curvature form `dA + A ∧ A` of a one-form `A` is the curvature of `A` as
+a gauge potential. Its value on `v` and `w` is therefore
+`DA_x(v)(w) - DA_x(w)(v) + [A_x(v), A_x(w)]`, by `TauCeti.connectionCurvature_apply`. Where `A` is
+not differentiable, both sides use the value zero of the derivative. -/
+theorem RoughForm.connectionCurvature_ofSubsingletonLIE_apply (A : E → E →L[ℝ] 𝔸) (x v w : E) :
     RoughForm.connectionCurvature (I := 𝓘(ℝ, E)) (M := E)
         (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := 𝔸)
           (0 : Fin 1) (A y)) x ![v, w] =
       TauCeti.connectionCurvature ℝ A x v w := by
+  have hd : fderiv ℝ (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E)
+      (F := 𝔸) (0 : Fin 1) (A y)) x = _ :=
+    (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := 𝔸)
+      (0 : Fin 1)).comp_fderiv
+  have hA (u : E) : ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := 𝔸)
+      (0 : Fin 1) (A x) ![u] = A x u := by simp
   refine (RoughForm.connectionCurvature_apply _ x v w).trans ?_
-  rw [TauCeti.connectionCurvature_apply]
-  exact congrArg₂ (· + ·) ((DFunLike.congr_fun (mextDeriv_eq_extDeriv (F := 𝔸) _ x) _).trans
-    (extDeriv_ofSubsingletonLIE_apply_pair hA v w)) rfl
+  refine (congrArg₂ (· + ·) ((DFunLike.congr_fun (mextDeriv_eq_extDeriv (F := 𝔸) _ x) _).trans
+    (extDeriv_apply_pair x v w)) (congrArg₂ Bracket.bracket (hA v) (hA w))).trans ?_
+  rw [hd, TauCeti.connectionCurvature_apply]
+  simp
 
 end TauCeti

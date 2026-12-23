@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.ConnectionCurvatu
 public import TauCeti.Geometry.Manifold.DifferentialForm.PointwiseRegularity
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -25,10 +24,11 @@ infinite-dimensional.
 
 ## Main results
 
-* `TauCeti.HasLocalConnectionForm.snd_curvature_eq` and
-  `TauCeti.HasLocalConnectionForm.snd_curvatureOperator_eq`: the local curvature formula.
-* `TauCeti.HasLocalConnectionForm.connectionCurvature_eq_conj`: the change of trivialization
-  `Ω' = g Ω g⁻¹`.
+* `Bundle.Trivialization.HasLocalConnectionForm.snd_curvature_eq` and
+  `Bundle.Trivialization.HasLocalConnectionForm.snd_curvatureOperator_eq`: the local
+  curvature formula.
+* `Bundle.Trivialization.HasLocalConnectionForm.connectionCurvature_eq_conj`: the change of
+  trivialization `Ω' = g Ω g⁻¹`.
 
 ## References
 
@@ -40,7 +40,7 @@ infinite-dimensional.
 
 public section
 
-open Bundle Filter FiberBundle Set VectorField
+open Bundle Filter FiberBundle Set TauCeti VectorField
 open scoped Manifold Topology ContDiff
 
 noncomputable section
@@ -49,7 +49,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-namespace TauCeti
+namespace Bundle.Trivialization
 
 variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
@@ -65,7 +65,7 @@ omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [MemTrivializationAtlas e] in
 /-- Near a point of `u`, the coordinates of `∇_Y σ` are `ds(Y) + A(Y) s`. -/
 private theorem eventually_snd_apply_eq [IsManifold I 2 M] [ContMDiffVectorBundle 2 F V I]
-    (h : HasLocalConnectionForm e D A u) (hu : u ∈ 𝓝 x) (hσ : CMDiffAt 2 (T% σ) x) :
+    (h : e.HasLocalConnectionForm D A u) (hu : u ∈ 𝓝 x) (hσ : CMDiffAt 2 (T% σ) x) :
     (fun y ↦ (e ⟨y, D σ y (Y y)⟩).2) =ᶠ[𝓝 x] fun y ↦
       mvfderiv I (fun z ↦ (e ⟨z, σ z⟩).2) y (Y y) + A y ![Y y] (e ⟨y, σ y⟩).2 := by
   filter_upwards [eventually_mem_nhds_iff.2 hu,
@@ -75,7 +75,7 @@ private theorem eventually_snd_apply_eq [IsManifold I 2 M] [ContMDiffVectorBundl
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The coordinates of the iterated covariant derivative `∇_X (∇_Y σ)`. -/
 private theorem snd_apply_apply_eq [IsManifold I 2 M] [ContMDiffVectorBundle 2 F V I]
-    (h : HasLocalConnectionForm e D A u) (hu : u ∈ 𝓝 x)
+    (h : e.HasLocalConnectionForm D A u) (hu : u ∈ 𝓝 x)
     (hA : A.IsMDifferentiableAt x)
     (hY : MDiffAt (T% Y) x) (hσ : CMDiffAt 2 (T% σ) x) (v : TangentSpace I x) :
     (e ⟨x, D (fun y ↦ D σ y (Y y)) x v⟩).2 =
@@ -104,7 +104,7 @@ omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 `d + A`, the curvature `∇_X ∇_Y σ - ∇_Y ∇_X σ - ∇_[X, Y] σ` is the curvature form
 `Ω = dA + A ∧ A` applied to the coordinates of `σ`. -/
 theorem HasLocalConnectionForm.snd_curvature_eq [CompleteSpace E] [IsManifold I 2 M]
-    [ContMDiffVectorBundle 2 F V I] (h : HasLocalConnectionForm e D A u) (hu : u ∈ 𝓝 x)
+    [ContMDiffVectorBundle 2 F V I] (h : e.HasLocalConnectionForm D A u) (hu : u ∈ 𝓝 x)
     (hA : A.IsMDifferentiableAt x)
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hσ : CMDiffAt 2 (T% σ) x) :
     (e ⟨x, D (fun y ↦ D σ y (Y y)) x (X x) - D (fun y ↦ D σ y (X y)) x (Y x) -
@@ -129,7 +129,7 @@ theorem HasLocalConnectionForm.snd_curvature_eq [CompleteSpace E] [IsManifold I 
 form applied to the coordinates of the section. -/
 theorem HasLocalConnectionForm.snd_curvatureOperator_eq [CompleteSpace E] [IsManifold I 2 M]
     [ContMDiffVectorBundle 2 F V I] {cov : _root_.CovariantDerivative I F V}
-    (h : HasLocalConnectionForm e cov A u) (hu : u ∈ 𝓝 x)
+    (h : e.HasLocalConnectionForm cov A u) (hu : u ∈ 𝓝 x)
     (hA : A.IsMDifferentiableAt x)
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hσ : CMDiffAt 2 (T% σ) x) :
     (e ⟨x, cov.curvatureOperator X Y σ x⟩).2 =
@@ -140,8 +140,8 @@ omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- **Change of trivialization for the curvature form.** If `g` is the coordinate change from `e`
 to `e'`, then the curvature forms in the two trivializations are related by `Ω' = g Ω g⁻¹`. -/
 theorem HasLocalConnectionForm.connectionCurvature_eq_conj [CompleteSpace E] [IsManifold I 2 M]
-    [ContMDiffVectorBundle 2 F V I] (h : HasLocalConnectionForm e D A u)
-    (h' : HasLocalConnectionForm e' D A' u) (hu : u ∈ 𝓝 x)
+    [ContMDiffVectorBundle 2 F V I] (h : e.HasLocalConnectionForm D A u)
+    (h' : e'.HasLocalConnectionForm D A' u) (hu : u ∈ 𝓝 x)
     (hA : A.IsMDifferentiableAt x)
     (hA' : A'.IsMDifferentiableAt x)
     (v w : TangentSpace I x) :
@@ -153,8 +153,8 @@ theorem HasLocalConnectionForm.connectionCurvature_eq_conj [CompleteSpace E] [Is
   have hx := mem_of_mem_nhds hu
   have hxe := h.subset_baseSet hx
   have hxe' := h'.subset_baseSet hx
-  have hg (τ : V x) : (e' ⟨x, τ⟩).2 = e.coordChangeL ℝ e' x (e ⟨x, τ⟩).2 := by
-    rw [e.coordChangeL_apply e' ⟨hxe, hxe'⟩, e.symm_apply_apply_mk hxe]
+  have hg (τ : V x) : (e' ⟨x, τ⟩).2 = e.coordChangeL ℝ e' x (e ⟨x, τ⟩).2 :=
+    (e.coordChangeL_apply_snd ℝ e' (p := ⟨x, τ⟩) hxe hxe').symm
   ext z
   let y : V x := e.symm x ((e.coordChangeL ℝ e' x).symm z)
   have hy : (e ⟨x, y⟩).2 = (e.coordChangeL ℝ e' x).symm z := by simp [y, e.apply_mk_symm hxe]
@@ -166,4 +166,4 @@ theorem HasLocalConnectionForm.connectionCurvature_eq_conj [CompleteSpace E] [Is
   rw [hg, key, hg] at key'
   simpa [hy] using key'.symm
 
-end TauCeti
+end Bundle.Trivialization

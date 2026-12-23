@@ -7,22 +7,20 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.PointwiseRegularity
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 
 /-!
 # Regularity of a covariant derivative from its connection form
 
 A covariant derivative whose connection form in a trivialization is `C^k` on an open set is itself
-of class `C^k` there (`TauCeti.HasLocalConnectionForm.contMDiffCovariantDerivativeOn`). The base and
-the fibre may be infinite-dimensional.
+of class `C^k` there
+(`Bundle.Trivialization.HasLocalConnectionForm.contMDiffCovariantDerivativeOn`). The base and the
+fibre may be infinite-dimensional.
 -/
 
 public section
 
-open Bundle Filter FiberBundle Set
+open Bundle Filter FiberBundle Set TauCeti
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -31,34 +29,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold I 1 M]
 
-namespace TauCeti
-
-/-- The covector field attached to a one-form. -/
-private def toHom {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (φ : RoughForm I M G 1)
-    (x : M) : TangentSpace I x →L[ℝ] G :=
-  (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) G (0 : Fin 1)).symm (φ x)
-
-omit [IsManifold I 1 M] in
-private theorem toHom_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (φ : RoughForm I M G 1) (x : M) (v : TangentSpace I x) : toHom φ x v = φ x ![v] := by
-  have hv : (fun _ : Fin 1 ↦ v) = ![v] := by ext i; fin_cases i; rfl
-  simp [toHom, ← hv]
-
-/-- Composing the values of a `C^n` one-form with a `C^n` family of linear maps gives a `C^n`
-section of the bundle of linear maps on the tangent spaces. -/
-private theorem contMDiffAt_comp_toHom {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {n : ℕ∞ω} {φ : RoughForm I M G 1} {L : M → G →L[ℝ] F} {x : M}
-    (hφ : φ.IsContMDiffAt n x)
-    (hL : ContMDiffAt I 𝓘(ℝ, G →L[ℝ] F) n L x) :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
-      (E := fun y : M ↦ TangentSpace I y →L[ℝ] F) y (L y ∘L toHom φ y)) x := by
-  have h : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] G)) n (fun y ↦ TotalSpace.mk' (E →L[ℝ] G)
-      (E := fun y : M ↦ TangentSpace I y →L[ℝ] Trivial M G y) y (toHom φ y)) x := by
-    refine contMDiffAt_ofSubsingleton_iff.1 (hφ.congr_of_eventuallyEq (.of_forall fun y ↦ ?_))
-    exact congrArg (TotalSpace.mk' _ y) (Equiv.apply_symm_apply _ (φ y))
-  rw [contMDiffAt_hom_bundle] at h ⊢
-  refine ⟨contMDiffAt_id, (hL.clm_comp h.2).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)⟩
-  simp [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_assoc]
+namespace Bundle.Trivialization
 
 variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
@@ -72,7 +43,7 @@ variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
 is `C^k` on an open set is a `C^k` covariant derivative there. The fibre may be
 infinite-dimensional. -/
 theorem HasLocalConnectionForm.contMDiffCovariantDerivativeOn {k : ℕ∞ω}
-    [ContMDiffVectorBundle (k + 1) F V I] (h : HasLocalConnectionForm e D A u) (hu : IsOpen u)
+    [ContMDiffVectorBundle (k + 1) F V I] (h : e.HasLocalConnectionForm D A u) (hu : IsOpen u)
     (hA : ∀ x ∈ u, A.IsContMDiffAt k x) :
     ContMDiffCovariantDerivativeOn F k D u where
   contMDiff {σ} hσ x hx := by
@@ -87,7 +58,7 @@ theorem HasLocalConnectionForm.contMDiffCovariantDerivativeOn {k : ℕ∞ω}
       (ContinuousLinearMap.apply ℝ F).contMDiff.contMDiffAt.comp x
         ((hs x hx).of_le le_self_add)
     have hcoord := (hs x hx).contMDiffAt_totalSpaceMk_mvfderiv.add_section
-      (contMDiffAt_comp_toHom (hA x hx) hL)
+      ((hA x hx).contMDiffAt_comp_evalL hL)
     refine (((e.contMDiffAt_symmL (n := k) (h.subset_baseSet hx)).clm_bundle_comp
       (b := id) (V₂ := fun _ : M ↦ F) hcoord).congr_of_eventuallyEq ?_).contMDiffWithinAt
     filter_upwards [hu.mem_nhds hx] with y hy
@@ -97,6 +68,6 @@ theorem HasLocalConnectionForm.contMDiffCovariantDerivativeOn {k : ℕ∞ω}
       ((e.mdifferentiableAt_section_iff I σ hye).2 ((hs y hy).mdifferentiableAt hk)) v
     rw [← e.symm_apply_apply_mk hye (D σ y v), hy', ContinuousLinearMap.comp_apply,
       e.symmL_apply (R := ℝ) hye]
-    exact congrArg (fun w ↦ e.symm y (_ + w)) (by simp [L, toHom_apply])
+    exact congrArg (fun w ↦ e.symm y (_ + w)) (by simp [L])
 
-end TauCeti
+end Bundle.Trivialization

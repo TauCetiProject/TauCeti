@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.ConnectionCurvature
 
 /-!
@@ -38,7 +36,7 @@ example (p : ℝ × ℝ) :
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight B) p :=
     ContinuousLinearMap.hasFDerivAt (𝕜 := ℝ) (E := ℝ × ℝ) (F := ℝ × ℝ →L[ℝ] ℝ →L[ℝ] ℝ)
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight B)
-  refine (RoughForm.connectionCurvature_ofSubsingletonLIE_apply hA.differentiableAt _ _).trans ?_
+  refine (RoughForm.connectionCurvature_ofSubsingletonLIE_apply _ _ _ _).trans ?_
   rw [TauCeti.connectionCurvature_apply, hA.fderiv]
   ext
   simp [B, Ring.lie_def]
