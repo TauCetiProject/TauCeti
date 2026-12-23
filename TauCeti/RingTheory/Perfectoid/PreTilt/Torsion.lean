@@ -37,6 +37,12 @@ namespace PreTilt
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {t : PreTilt A p} {ϖ : A}
 
+/-- An element lies in the `a`-power torsion of a ring exactly when a power of `a` kills it. -/
+private theorem mem_torsion'_powers_iff {R : Type*} [CommSemiring R] {a x : R} :
+    x ∈ Submodule.torsion' R R (Submonoid.powers a) ↔ ∃ n : ℕ, a ^ n * x = 0 := by
+  rw [Submodule.mem_torsion'_iff]
+  exact ⟨fun ⟨⟨_, n, rfl⟩, h⟩ ↦ ⟨n, h⟩, fun ⟨n, h⟩ ↦ ⟨⟨_, n, rfl⟩, h⟩⟩
+
 /-- **The kernel of the tilted projection to the torsion-free quotient.** Let `A` be a reduced
 `p`-adically complete ring, and let `t : A♭` have sharp `t♯` associated to `ϖ`. If `p` is not a
 unit in `A ⧸ A[ϖ^∞]`, the kernel of the map of tilts `A♭ → (A ⧸ A[ϖ^∞])♭` is the ideal `A♭[t^∞]`
@@ -49,9 +55,8 @@ theorem ker_map_mk_torsion'_powers [IsReduced A] (ht : Associated t.untilt ϖ)
   have hT := Submodule.torsion'_powers_eq_torsionBy_of_isReduced ϖ
   -- Multiplication by `ϖ` embeds `A ⧸ A[ϖ^∞]` in `A`, so the quotient is `p`-adically separated.
   have hker : Submodule.torsion' A A (Submonoid.powers ϖ) =
-      LinearMap.ker (LinearMap.lsmul A A ϖ) := by
-    ext x
-    rw [hT, Submodule.mem_torsionBy_iff, LinearMap.mem_ker, LinearMap.lsmul_apply]
+      LinearMap.ker (LinearMap.lsmul A A ϖ) :=
+    hT.trans (Submodule.torsionBy_eq_ker_lsmul ϖ)
   have : IsHausdorff (span {(p : A)}) (A ⧸ Submodule.torsion' A A (Submonoid.powers ϖ)) :=
     .of_injective _ (Submodule.liftQ _ _ hker.le) (LinearMap.ker_eq_bot.mp
       (Submodule.ker_liftQ_eq_bot _ _ _ hker.ge))
@@ -89,16 +94,18 @@ theorem torsion'_powers_le_comap_map {A' : Type*} [CommRing A'] [Fact ¬IsUnit (
     Submodule.torsion' (PreTilt A p) (PreTilt A p) (Submonoid.powers t) ≤
       Ideal.comap (map p f)
         (Submodule.torsion' (PreTilt A' p) (PreTilt A' p) (Submonoid.powers t')) := by
-  rintro x ⟨⟨_, n, rfl⟩, hn : t ^ n * x = 0⟩
+  intro x hx'
+  obtain ⟨n, hn⟩ := mem_torsion'_powers_iff.mp hx'
   -- The sharp map is multiplicative, so it carries the power torsion of `A♭` into that of `A`.
   have hx : ϖ ^ n * x.untilt = 0 := by
     rw [← ((ht.pow_pow (n := n)).mul_right x.untilt).eq_zero_iff, ← map_pow, ← map_mul, hn,
       untilt_zero]
-  obtain ⟨⟨_, m, rfl⟩, hm : ϖ' ^ m * f x.untilt = 0⟩ := hf ⟨⟨_, n, rfl⟩, hx⟩
+  obtain ⟨m, hm⟩ := mem_torsion'_powers_iff.mp
+    (Ideal.mem_comap.mp (hf (mem_torsion'_powers_iff.mpr ⟨n, hx⟩)))
   -- The sharp map of `A'` detects zero, because `A'` is reduced.
   have hy : t' ^ m * map p f x = 0 := by
     rw [← untilt_eq_zero_iff, map_mul, map_pow, untilt_natural]
     exact ((ht'.pow_pow (n := m)).mul_right _).eq_zero_iff.mpr hm
-  exact ⟨⟨_, m, rfl⟩, hy⟩
+  exact Ideal.mem_comap.mpr (mem_torsion'_powers_iff.mpr ⟨m, hy⟩)
 
 end PreTilt
