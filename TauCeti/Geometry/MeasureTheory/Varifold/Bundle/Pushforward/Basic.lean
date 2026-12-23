@@ -10,6 +10,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Convergence
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.ImagePlane
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Map
 import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Topology.VectorBundle.GrassmannBundle.LinearEquiv
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -348,9 +349,8 @@ theorem support_weight_pushforward_subset [HereditarilyLindelofSpace B] [T2Space
     (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support)) :
     (weight (pushforward F' f A V)).support ⊆ f '' (weight V).support := by
   have hcl : IsClosed (f '' (weight V).support) :=
-    (CompactlyCoherentSpace.isClosed_iff _).2 fun K hK ↦ by
-      rw [← Subtype.preimage_coe_self_inter, inter_comm, ← image_inter_preimage, inter_comm]
-      exact ((hprop K hK).image hf).isClosed.preimage continuous_subtypeVal
+    Measure.isClosed_support.image_of_isCompact_inter_preimage hf.continuousOn subset_rfl
+      fun K hK ↦ inter_comm _ (f ⁻¹' K) ▸ hprop K hK
   have hac : weight (pushforward F' f A V) ≪ (weight V).map f := by
     rw [weight_pushforward hf hA, weight_def, Measure.map_map hf.measurable measurable_proj]
     exact (withDensity_absolutelyContinuous _ _).map (hf.comp continuous_proj).measurable
