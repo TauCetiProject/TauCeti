@@ -46,6 +46,17 @@ namespace CategoryTheory.Over
 universe u
 
 variable {S : Scheme.{u}} {X Y : Over S}
+
+/-- A point of a residue fibre on which a morphism agrees with the target section is sent to the
+value of the section. -/
+private theorem apply_eq_of_fiber_eq_section (f : X ⟶ Y) (e : 𝟙_ (Over S) ⟶ Y) {s : S}
+    (hs : X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left) {x : X.left}
+    (hx : X.hom x = s) : f.left x = e.left s := by
+  obtain ⟨y, rfl⟩ : x ∈ Set.range (X.hom.fiberι s) := by
+    rw [X.hom.range_fiberι]
+    exact hx
+  simpa only [Scheme.Hom.comp_apply, hx] using congrArg (fun g : X.hom.fiber s ⟶ Y.left ↦ g y) hs
+
 variable [UniversallyClosed X.hom] [GeometricallyReduced X.hom] [GeometricallyConnected X.hom]
 
 private theorem fiber_comp_eq_comp_section_of_range_subset
@@ -96,11 +107,8 @@ theorem isClopen_setOf_fiber_eq_section
     IsClopen {s : S | X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left} := by
   let Z : Set S := {s | X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left}
   have hpoint (s : S) (hs : s ∈ Z) (x : X.left) (hx : X.hom x = s) :
-      f.left x = e.left s := by
-    obtain ⟨y, rfl⟩ : x ∈ Set.range (X.hom.fiberι s) := by
-      rw [X.hom.range_fiberι]
-      exact hx
-    simpa only [Scheme.Hom.comp_apply, hx] using congrArg (fun g : X.hom.fiber s ⟶ Y.left ↦ g y) hs
+      f.left x = e.left s :=
+    apply_eq_of_fiber_eq_section f e hs hx
   have hchart (s : S) {V : Y.left.Opens} (hV : IsAffineOpen V)
       (h : ∀ x : X.left, X.hom x = s → f.left x ∈ V) : s ∈ Z := by
     apply fiber_comp_eq_comp_section_of_range_subset f a e ha s hV
@@ -179,13 +187,9 @@ theorem eq_comp_section_of_fiber_eq_on_connectedComponents_of_isIso_app
       X.hom.fiberι t ≫ f.left = X.hom.fiberι t ≫ X.hom ≫ e.left) :
     f = toUnit X ≫ e := by
   have hall := fiber_eq_section_of_fiber_eq_on_connectedComponents hopen f a e ha h
-  have hpoint (x : X.left) : f.left x = e.left (X.hom x) := by
-    obtain ⟨y, hy⟩ : x ∈ Set.range (X.hom.fiberι (X.hom x)) := by
-      rw [X.hom.range_fiberι]
-      exact rfl
-    have hy' := congrArg (fun g : X.hom.fiber (X.hom x) ⟶ Y.left ↦ g y) (hall (X.hom x))
-    simpa only [Scheme.Hom.comp_apply, hy] using hy'
-  rw [Scheme.Hom.eq_toUnit_comp_of_factorsThrough hX a f fun x y hxy ↦ by
+  have hpoint (x : X.left) : f.left x = e.left (X.hom x) :=
+    apply_eq_of_fiber_eq_section f e (hall (X.hom x)) rfl
+  rw [TauCeti.AlgebraicGeometry.Over.eq_toUnit_comp_of_factorsThrough hX a f fun x y hxy ↦ by
     rw [hpoint, hpoint, hxy], ha]
 
 end CategoryTheory.Over

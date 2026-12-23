@@ -19,9 +19,9 @@ group scheme over `S` that become equal after a surjective base change differ by
 by a section of the target. Evaluate the pointwise quotient at `x₀` to recover that section.
 In particular, if the morphisms agree at `x₀`, they are equal over `S`.
 
-Both statements rest on `Scheme.Hom.eq_toUnit_comp_of_factorsThrough`: a morphism out of `X`
-whose map of points is constant on the fibres of `π` is pulled back from its value at `x₀`
-(`TauCeti.AlgebraicGeometry.Descent.Contraction.Section`).
+Both statements rest on `TauCeti.AlgebraicGeometry.Over.eq_toUnit_comp_of_factorsThrough`: a
+morphism out of `X` whose map of points is constant on the fibres of `π` is pulled back from its
+value at `x₀` (`TauCeti.AlgebraicGeometry.Descent.Contraction.Section`).
 
 ## References
 
@@ -63,7 +63,7 @@ theorem div_eq_toUnit_comp_of_pullback_map_eq (i : T ⟶ S) [Surjective i]
     funext y
     simpa only [Over.comp_left, Scheme.Hom.comp_apply, Function.comp_apply] using
       congrArg (fun k ↦ k.left y) hquotient
-  refine eq_toUnit_comp_of_factorsThrough hX x₀ (f / g) ?_
+  refine TauCeti.AlgebraicGeometry.Over.eq_toUnit_comp_of_factorsThrough hX x₀ (f / g) ?_
   rw [hpoints]
   intro a b hab
   simpa only [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply] using
