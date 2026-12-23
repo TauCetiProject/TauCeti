@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.WittVector.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 
-import TauCeti.RingTheory.Ideal.Span.Pair
+import TauCeti.RingTheory.AdicCompletion.DivisibilityDescent
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Units
 
@@ -33,10 +33,9 @@ is a perfect valuation ring with a rank-one valuation (through the sharp map), t
   divides a power `a₀ ^ n` of the zeroth coordinate of a nonunit `a`, say `a₀ ^ n = δ₀ u`, and then
   `a ^ n - δ [u]` has zeroth coordinate zero, so lies in `(p)`.
 * If `p ∤ δ`, the ideal `(δ)` is closed for the `(a, c)`-adic topology for any two nonunits `a`
-  and `c` (`PreTilt.dvd_of_forall_exists_sub_mem_span_pow`): the intersection of the ideals
-  `(p ^ m, δ)` is `p`-saturated and lies in `(p, δ)`, so it is `(δ)` by
-  `WittVector.eq_span_singleton_of_coeff_zero_dvd`, and a power of `(a, c)` lies in each
-  `(p ^ m, δ)` by the previous point.
+  and `c` (`PreTilt.dvd_of_forall_exists_sub_mem_span_pow`): a power of `(a, c)` lies in each
+  `(δ, p ^ m)` by the previous point, and `(δ)` is the intersection of these ideals by
+  `IsAdicComplete.dvd_of_forall_mem_span_pair_pow`, as `p` is prime and does not divide `δ`.
 
 ## Main results
 
@@ -50,11 +49,16 @@ is a perfect valuation ring with a rank-one valuation (through the sharp map), t
 ## Provenance
 
 The statements follow `New.Period.Ainf.prime_p`, `New.Period.Ainf.isAdicComplete_span_pair` and
-`New.Period.Ainf.mem_radical_of_not_isUnit`, and `New.Period.dvd_of_forall_exists_sub_mem_span_pow`
-in
+`New.Period.Ainf.mem_radical_of_not_isUnit` in
 `src/Lib/PadicHodge/PeriodRings/Ainf.lean` of grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), where they are proved for `C = ℂ_p`; the proofs here
 go through zeroth Witt coordinates and the sharp map instead.
+
+`PreTilt.dvd_of_forall_exists_sub_mem_span_pow` is adapted from
+`New.Period.dvd_of_forall_exists_sub_mem_span_pow` in `src/Lib/PadicHodge/PeriodRings/Ainf.lean` of
+the community Riemann Hypothesis project
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descending from grh-lean), where it is proved for `C = ℂ_p`.
 
 ## References
 
@@ -108,19 +112,10 @@ theorem dvd_of_forall_exists_sub_mem_span_pow {a c δ y : WittVector p (PreTilt 
     (ha : ¬IsUnit a) (hc : ¬IsUnit c) (hδ : ¬(p : WittVector p (PreTilt (𝒪[C]) p)) ∣ δ)
     (h : ∀ m : ℕ, ∃ x, y - δ * x ∈ Ideal.span {a, c} ^ m) : δ ∣ y := by
   have hp : Prime (p : WittVector p (PreTilt (𝒪[C]) p)) := prime_p_iff_isDomain.mpr inferInstance
-  -- `⋂ (p ^ m, δ)` is `p`-saturated and lies in `(p, δ)`, so it is `(δ)`
-  have hI : ⨅ m : ℕ, Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p)) ^ m, δ} =
-      Ideal.span {δ} := by
-    refine eq_span_singleton_of_coeff_zero_dvd δ
-      (Ideal.mem_iInf.mpr fun m ↦ Ideal.subset_span (by simp)) (fun x hx ↦ ?_) fun x hx ↦ ?_
-    · exact Ideal.mem_iInf.mpr fun m ↦
-        (hp.mul_mem_span_pair_pow_succ_iff hδ m).mp (Ideal.mem_iInf.mp hx (m + 1))
-    · obtain ⟨u, v, hx⟩ := Ideal.mem_span_pair.mp (by simpa using Ideal.mem_iInf.mp hx 1)
-      refine ⟨constantCoeff v, ?_⟩
-      rw [← hx, ← constantCoeff_apply, ← constantCoeff_apply, map_add, map_mul, map_mul,
-        map_natCast, CharP.cast_eq_zero, mul_zero, zero_add, mul_comm]
-  rw [← Ideal.mem_span_singleton, ← hI]
-  refine Ideal.mem_iInf.mpr fun m ↦ ?_
+  refine IsAdicComplete.dvd_of_forall_mem_span_pair_pow
+    (I := Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p))}) (Ideal.mem_span_singleton_self _)
+    (fun x hx ↦ (hp.left_dvd_or_dvd_right_of_dvd_mul hx).resolve_left hδ) fun m ↦ ?_
+  rw [Ideal.span_pair_comm]
   -- the nonunits `a`, `c` lie in the radical of `(p, δ)`, which lies in that of `(p ^ m, δ)`
   have hrad : (Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p)), δ}).radical ≤
       (Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p)) ^ m, δ}).radical :=
