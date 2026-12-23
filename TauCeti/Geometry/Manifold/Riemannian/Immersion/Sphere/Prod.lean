@@ -205,11 +205,10 @@ theorem inner_mfderiv_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb
 
 theorem mfderiv_sphereProdMap_injective (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0)
     (z : SE × SF) : Function.Injective (mfderiv Ipq (𝓡 n) (sphereProdMap hab) z) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  by_contra h0
-  have h := (gProd ha hb).pos z v h0
-  rw [← inner_mfderiv_sphereProdMap (n := n) hab ha hb, hv, inner_zero_left] at h
-  exact lt_irrefl _ h
+  let : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+    ⟨(gProd ha hb).toRiemannianMetric⟩
+  exact injective_mfderiv_of_inner_mfderiv fun v ↦ by
+    rw [inner_mfderiv_sphereProdMap hab ha hb, ContMDiffRiemannianMetric.inner_riemannianBundle]
 
 /-- **The product of spheres `S^p(|a|) × S^q(|b|)` in the unit sphere**, for `a² + b² = 1`: the
 smooth embedding `(x, y) ↦ (a x, b y)` of `S^p × S^q`. -/
