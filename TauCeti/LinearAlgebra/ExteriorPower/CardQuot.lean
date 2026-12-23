@@ -101,8 +101,8 @@ private theorem not_range_le_range {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : f
   have : Nontrivial (⋀[R]^n F) :=
     nontrivial_of_finrank_eq_succ (n := 0) (by rw [finrank_eq_choose, hn, Nat.choose_self])
   obtain ⟨w, hw⟩ := exists_ne (0 : ⋀[R]^n F)
-  obtain ⟨a, ha⟩ := @isTorsion_quotient_range_map_subtype _ _ _ _ _ n _ htor
-    (Submodule.Quotient.mk w)
+  have hquot := isTorsion_quotient_range_map_subtype (n := n) htor
+  obtain ⟨a, ha⟩ := @hquot (Submodule.Quotient.mk w)
   rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, hB,
     mem_bot] at ha
   exact hw ((smul_eq_zero.1 ha).resolve_left (nonZeroDivisors.ne_zero a.property))
