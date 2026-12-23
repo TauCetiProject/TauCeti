@@ -39,8 +39,9 @@ representatives in the terms of the complex, as is done for Burgos's product in
   cocycle.
 * `TauCeti.Hodge.DolbeaultComplex.deligneCohomologyClass_eq_iff`: two cocycles have the same class
   exactly when they differ by a coboundary.
-* `TauCeti.Hodge.DolbeaultComplex.gradedMonoid_mk_deligneCohomologyClass_eq`: the same criterion for
-  cocycles whose degrees and twists are equal only propositionally.
+* `TauCeti.Hodge.DolbeaultComplex.gradedMonoid_mk_deligneCohomologyClass_eq`: cocycles whose
+  difference is a coboundary have the same class, as elements of the graded monoid, when their
+  degrees and twists are equal only propositionally.
 * `TauCeti.Hodge.DolbeaultComplex.homologyMap_deligneMap_deligneCohomologyClass`: a morphism of real
   Dolbeault complexes sends the class of `x` to the class of its image.
 
