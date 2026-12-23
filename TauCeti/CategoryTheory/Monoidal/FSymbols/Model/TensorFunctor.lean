@@ -53,25 +53,12 @@ namespace FSymbols.Model
 variable (P : PreFSymbols R N)
 
 /-- The tensor product of the model of pre-F-symbols, as a functor in two variables. -/
-def tensorFunctor : Model P ⥤ Model P ⥤ Model P where
-  obj X :=
-    { obj Y := X ⊗ Y
-      map g := X ◁ g
-      map_id Y := by rw [← id_tensorHom, id_tensorHom_id]
-      map_comp g h := by simp only [← id_tensorHom, tensorHom_comp_tensorHom, Category.comp_id] }
-  map f :=
-    { app Y := f ▷ Y
-      naturality _ _ g := by
-        simp only [← id_tensorHom, ← tensorHom_id, tensorHom_comp_tensorHom, Category.comp_id,
-          Category.id_comp] }
-  map_id X := by
-    ext1
-    ext1 Y
-    exact id_tensorHom_id X Y
-  map_comp f g := by
-    ext1
-    ext1 Y
-    simp only [NatTrans.comp_app, ← tensorHom_id, tensorHom_comp_tensorHom, Category.comp_id]
+def tensorFunctor : Model P ⥤ Model P ⥤ Model P :=
+  Functor.curryObj
+    { obj X := X.1 ⊗ X.2
+      map f := f.1 ⊗ₘ f.2
+      map_id X := id_tensorHom_id X.1 X.2
+      map_comp f g := (tensorHom_comp_tensorHom f.1 f.2 g.1 g.2).symm }
 
 @[simp]
 theorem tensorFunctor_obj_obj (X Y : Model P) : ((tensorFunctor P).obj X).obj Y = X ⊗ Y :=
@@ -82,16 +69,22 @@ tensor products. -/
 @[simp]
 theorem tensorFunctor_obj_map (X : Model P) {Y Y' : Model P} (g : Y ⟶ Y') :
     ((tensorFunctor P).obj X).map g = eqToHom (tensorFunctor_obj_obj P X Y) ≫ X ◁ g ≫
-      eqToHom (tensorFunctor_obj_obj P X Y').symm :=
-  ((Category.id_comp _).trans (Category.comp_id _)).symm
+      eqToHom (tensorFunctor_obj_obj P X Y').symm := by
+  -- Both `eqToHom` are identities, since the values of the tensor functor are tensor products by
+  -- definition.
+  refine Eq.trans ?_ ((Category.id_comp _).trans (Category.comp_id _)).symm
+  exact id_tensorHom X g
 
 /-- The tensor functor whiskers morphisms on the right, under the identification of its values with
 tensor products. -/
 @[simp]
 theorem tensorFunctor_map_app {X X' : Model P} (f : X ⟶ X') (Y : Model P) :
     ((tensorFunctor P).map f).app Y = eqToHom (tensorFunctor_obj_obj P X Y) ≫ f ▷ Y ≫
-      eqToHom (tensorFunctor_obj_obj P X' Y).symm :=
-  ((Category.id_comp _).trans (Category.comp_id _)).symm
+      eqToHom (tensorFunctor_obj_obj P X' Y).symm := by
+  -- Both `eqToHom` are identities, since the values of the tensor functor are tensor products by
+  -- definition.
+  refine Eq.trans ?_ ((Category.id_comp _).trans (Category.comp_id _)).symm
+  exact tensorHom_id f Y
 
 variable {P} in
 private theorem associator_naturality_left {X X' : Model P} (f : X ⟶ X') (Y Z : Model P) :
@@ -118,6 +111,7 @@ need not satisfy the pentagon. -/
 def associatorNatIso :
     bifunctorComp₁₂ (tensorFunctor P) (tensorFunctor P) ≅
       bifunctorComp₂₃ (tensorFunctor P) (tensorFunctor P) :=
+  -- The maps of the two composite functors are whiskerings by definition.
   NatIso.ofComponents
     (fun X ↦ NatIso.ofComponents
       (fun Y ↦ NatIso.ofComponents (fun Z ↦ α_ X Y Z)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.LinearAlgebra.Pi.Fiberwise
 
@@ -33,6 +34,8 @@ the coefficient semiring is needed.
 
 public section
 
+noncomputable section
+
 open scoped Matrix
 
 namespace TauCeti.PreFSymbols
@@ -58,19 +61,16 @@ private abbrev RightMiddle (A B C D E : ι) :=
   Σ s, N.Left B C D s × Fin (N.N A s E)
 
 -- Multiplication by F, a linear equivalence of coefficient vectors whose inverse is Finv.
-private def fEquiv (a b c d : ι) : (N.Right a b c d → R) ≃ₗ[R] (N.Left a b c d → R) where
-  toFun x := P.F a b c d *ᵥ x
-  map_add' := Matrix.mulVec_add _
-  map_smul' c x := Matrix.mulVec_smul _ c x
-  invFun x := P.Finv a b c d *ᵥ x
-  left_inv x := by simp only [Matrix.mulVec_mulVec, P.Finv_mul_F, Matrix.one_mulVec]
-  right_inv x := by simp only [Matrix.mulVec_mulVec, P.F_mul_Finv, Matrix.one_mulVec]
+private def fEquiv (a b c d : ι) : (N.Right a b c d → R) ≃ₗ[R] (N.Left a b c d → R) :=
+  Matrix.toLin'OfInv (P.Finv_mul_F a b c d) (P.F_mul_Finv a b c d)
 
 private theorem fEquiv_apply (a b c d : ι) (x : N.Right a b c d → R) :
-    P.fEquiv a b c d x = P.F a b c d *ᵥ x := rfl
+    P.fEquiv a b c d x = P.F a b c d *ᵥ x :=
+  funext (Matrix.toLin'OfInv_apply _ _ x)
 
 private theorem fEquiv_symm_apply (a b c d : ι) (x : N.Left a b c d → R) :
-    (P.fEquiv a b c d).symm x = P.Finv a b c d *ᵥ x := rfl
+    (P.fEquiv a b c d).symm x = P.Finv a b c d *ᵥ x :=
+  funext (Matrix.toLin'OfInv_symm_apply _ _ x)
 
 section Regroup
 

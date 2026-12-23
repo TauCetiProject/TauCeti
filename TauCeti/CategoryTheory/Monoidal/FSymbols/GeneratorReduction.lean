@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reach
 import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.TensorFunctor
 
@@ -60,23 +59,6 @@ universe u v
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R]
   {N : FusionRules ι}
 
-namespace FSymbols.Model
-
-variable {P : PreFSymbols R N}
-
-/-- A grade of `simple a` with a basis vector is `a`. -/
-private theorem eq_of_nonempty_simple_basis {a b : ι} (h : Nonempty ((simple P a).basis b)) :
-    b = a :=
-  h.elim eq_of_simple_basis
-
-/-- A label occurring in the product of two labels is a grade of the tensor product of the two
-simple objects. -/
-private theorem nonempty_simple_tensor_simple_basis {a b c : ι} (h : N.N a b c ≠ 0) :
-    Nonempty ((simple P a ⊗ simple P b).basis c) :=
-  ⟨⟨a, b, default, default, ⟨0, Nat.pos_of_ne_zero h⟩⟩⟩
-
-end FSymbols.Model
-
 namespace PreFSymbols
 
 open FSymbols.Model
@@ -96,7 +78,7 @@ theorem pentagonAt_of_generators (G : Set ι)
     have hv' (W X Y : FSymbols.Model P) :
         (tensorFunctor P).PentagonAt (associatorNatIso P) W X Y (simple P v) :=
       (pentagonAt_tensorFunctor_iff ..).mpr fun a b c _ _ _ _ hv₀ E ↦ by
-        rw [eq_of_nonempty_simple_basis hv₀]
+        rw [hv₀.elim eq_of_simple_basis]
         exact h a b c E v hv
     have key := ((tensorFunctor P).pentagonAt_tensor_outer_iff_of_pentagonAt (associatorNatIso P)
       (simple P A) (simple P B) (simple P C) (simple P d) (simple P v)
@@ -104,7 +86,7 @@ theorem pentagonAt_of_generators (G : Set ι)
       (hv' _ _ _) (hv' _ _ _) (hv' _ _ _)).mp (hv' _ _ _)
     rw [tensorFunctor_obj_obj] at key
     exact (pentagonAt_tensorFunctor_iff ..).mp key A B C e ⟨default⟩ ⟨default⟩ ⟨default⟩
-      (nonempty_simple_tensor_simple_basis he)
+      ⟨simpleTensorIndexEquiv _ _ _ ⟨0, Nat.pos_of_ne_zero he⟩⟩
 
 /-- **First-slot reduction of the pentagon.** If the pentagon equations of the F-matrices hold
 whenever the first outer index lies in `G`, then they hold whenever it is reachable from `G`. -/
@@ -119,7 +101,7 @@ theorem pentagonAt_of_generators_first (G : Set ι)
     have ha (X Y Z : FSymbols.Model P) :
         (tensorFunctor P).PentagonAt (associatorNatIso P) (simple P a) X Y Z :=
       (pentagonAt_tensorFunctor_iff ..).mpr fun _ b c d ha₀ _ _ _ E ↦ by
-        rw [eq_of_nonempty_simple_basis ha₀]
+        rw [ha₀.elim eq_of_simple_basis]
         exact ih b c d E
     have key := ((tensorFunctor P).pentagonAt_tensor_outer_iff_of_pentagonAt (associatorNatIso P)
       (simple P a) (simple P v) (simple P B) (simple P C) (simple P D)
@@ -128,7 +110,7 @@ theorem pentagonAt_of_generators_first (G : Set ι)
       (ha _ _ _) (ha _ _ _)).mpr (ha _ _ _)
     rw [tensorFunctor_obj_obj] at key
     exact (pentagonAt_tensorFunctor_iff ..).mp key e B C D
-      (nonempty_simple_tensor_simple_basis he) ⟨default⟩ ⟨default⟩ ⟨default⟩
+      ⟨simpleTensorIndexEquiv _ _ _ ⟨0, Nat.pos_of_ne_zero he⟩⟩ ⟨default⟩ ⟨default⟩ ⟨default⟩
 
 end PreFSymbols
 
