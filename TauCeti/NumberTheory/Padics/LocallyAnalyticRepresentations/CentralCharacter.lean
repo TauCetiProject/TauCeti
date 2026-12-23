@@ -29,10 +29,12 @@ as the scalar matrices. This file proves, at the level of characters, that the r
 itself constructed here. The character `χ_D` does not depend on the order of the `φ_i`
 (`TauCeti.principalSeriesCentralCharacter_comp_perm`).
 
-For a crystabelline `(φ, Γ)`-module `D` with smooth parameters `φ` and weights `h`, each
-refinement `w ∈ S_n` gives a triangulation of `D` with graded parameters `φ_{w⁻¹(i)} z^{h_i}`, and
-the parameter of the rank-one module `det D` is the product of these. That product is the same for
-every `w` and equals
+Let `D` be a crystabelline `(φ, Γ)`-module in Ding's class `ΦΓ_nc(φ, h)`: its smooth parameters are
+`φ`, its weights are `h`, and all its refinements are noncritical. Then each refinement `w ∈ S_n`
+gives a triangulation of `D` with graded parameters `φ_{w⁻¹(i)} z^{h_i}` (at a critical refinement
+the weights can occur in a different order), and the parameter of the rank-one module `det D` is
+the product of these. The character identity proved here needs no such module: for arbitrary `φ`
+and `h`, that product is the same for every permutation `w` and equals
 
 ```text
 χ_D ε^{-N} = z^{∑_i h_i} ∏_i φ_i,        ε = N_{L/ℚ_p} · |·|_L
@@ -134,9 +136,9 @@ section Determinant
 variable {p : ℕ} [Fact p.Prime] {L E : Type*} [Field L] [Algebra ℚ_[p] L] [Field E]
   [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] L] [Fintype (L →ₐ[ℚ_[p]] E)] {n : ℕ}
 
-/-- **`χ_D ε^{-N}` is the product of the refinement parameters.** If `E` receives all
-`[L : ℚ_p]` embeddings of `L`, then for every refinement `w ∈ S_n` the product of the
-parameters `φ_{w⁻¹(i)} z^{h_i}` is `χ_D ε^{-N}`, with `ε = N_{L/ℚ_p} · |·|_L` and
+/-- **`χ_D ε^{-N}` is the product of the noncritical refinement parameters.** If `E` receives all
+`[L : ℚ_p]` embeddings of `L`, then for every permutation `w ∈ S_n` the product of the
+characters `φ_{w⁻¹(i)} z^{h_i}` is `χ_D ε^{-N}`, with `ε = N_{L/ℚ_p} · |·|_L` and
 `N = n(n-1)/2`. Equivalently `χ_D ε^{-N} = z^{∑_i h_i} ∏_i φ_i`: at each embedding `σ` the
 exponent `|λ|_σ - N` is `∑_i h_{i,σ}`. For a `(φ, Γ)`-module triangulated by these parameters,
 the product is the parameter of its determinant. -/
