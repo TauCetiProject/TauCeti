@@ -22,7 +22,8 @@ open TopologicalSpace
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
 
-/-- For a specializing map, isolation among generizations outside `U` over `s`
+/-- For a specializing map and a set `U` stable under generalization, isolation among
+generizations outside `U` over `s`
 forces every point over a strict generization of `s` to belong to `U`. -/
 theorem SpecializingMap.mem_of_strict_specializes (hf : SpecializingMap f)
     {U : Set X} (hU : StableUnderGeneralization U) {s : Y}
@@ -35,8 +36,8 @@ theorem SpecializingMap.mem_of_strict_specializes (hf : SpecializingMap f)
 variable [QuasiSober Y] [IrreducibleSpace Y]
 
 /-- For a specializing map, a set stable under generalization contains the
-generic fibre if points outside
-it over one non-generic point have no strict generizations outside it. -/
+generic fibre if points outside it over one non-generic point have no strict
+generizations outside it. -/
 theorem SpecializingMap.preimage_genericPoint_subset_of_isolated (hf : SpecializingMap f)
     {U : Set X} (hU : StableUnderGeneralization U) {s : Y} (hs : s ≠ genericPoint Y)
     (h : ∀ y, f y = s → y ∉ U → ∀ x, x ⤳ y → x ≠ y → x ∈ U) :
