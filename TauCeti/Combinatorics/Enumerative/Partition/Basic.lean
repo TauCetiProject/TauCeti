@@ -335,7 +335,7 @@ theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
 parts that become zero identifies the partitions of `m + b` into exactly `b` parts with the
 partitions of `m` into at most `b` parts. The inverse adds a first column of `b` cells: it pads the
 parts with `b - ℓ` zeros, where `ℓ` is the number of parts, and raises every part by one. -/
-@[expose] def removeFirstColumnEquiv (m b : ℕ) :
+def removeFirstColumnEquiv (m b : ℕ) :
     {μ : (m + b).Partition // Multiset.card μ.parts = b} ≃
       {ν : m.Partition // Multiset.card ν.parts ≤ b} where
   toFun μ := ⟨ofSums m (μ.val.parts.map (· - 1)) (by
@@ -376,8 +376,9 @@ parts with `b - ℓ` zeros, where `ℓ` is the number of parts, and raises every
 theorem removeFirstColumnEquiv_apply_parts {m b : ℕ}
     (μ : {μ : (m + b).Partition // Multiset.card μ.parts = b}) :
     (removeFirstColumnEquiv m b μ : m.Partition).parts =
-      (μ.val.parts.map (· - 1)).filter (· ≠ 0) :=
-  rfl
+      (μ.val.parts.map (· - 1)).filter (· ≠ 0) := by
+  dsimp only [removeFirstColumnEquiv, Equiv.coe_fn_mk]
+  exact ofSums_parts _ _ _
 
 /-- Adding a first column of `b` cells pads the parts with zeros to `b` parts and raises every part
 by one. -/
@@ -385,8 +386,8 @@ by one. -/
 theorem removeFirstColumnEquiv_symm_apply_parts {m b : ℕ}
     (ν : {ν : m.Partition // Multiset.card ν.parts ≤ b}) :
     ((removeFirstColumnEquiv m b).symm ν : (m + b).Partition).parts =
-      (ν.val.parts + Multiset.replicate (b - Multiset.card ν.val.parts) 0).map (· + 1) :=
-  rfl
+      (ν.val.parts + Multiset.replicate (b - Multiset.card ν.val.parts) 0).map (· + 1) := by
+  dsimp [removeFirstColumnEquiv]
 
 open Finset in
 /-- **Lowering every part by `c`** identifies the partitions of `n + c k` into `k` parts, all

@@ -7,13 +7,21 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
+import Mathlib.Analysis.Normed.Field.Instances
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Topology.Algebra.InfiniteSum.GroupCompletion
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
+import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
+import TauCeti.Combinatorics.Enumerative.Partition.LargestPart
 import TauCeti.RingTheory.Polynomial.GaussianBinomial.Vandermonde
+import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Hall's partition identity
@@ -47,6 +55,12 @@ formula.
   of parts of `λ`, over every field in which `(q; q)_n ≠ 0`.
 * `Nat.Partition.sum_pow_div_prod_qPochhammer_eq`: **Hall's identity**
   `∑_{λ ⊢ n} w_q(λ) = q ^ n / (q; q)_n` over every field in which `(q; q)_n ≠ 0`.
+* `Nat.Partition.hasSum_card_filter_sup_eq_mul_pow`: the right side as a generating function,
+  `∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N = q ^ n / (q; q)_n` in a normed field, for
+  `‖q‖ < 1`. It evaluates the formal identity
+  `Nat.Partition.powerSeriesMk_card_filter_sup_eq_mul_qPochhammer`; the partition counts are
+  dominated by the partition function, whose series converges on the unit disc
+  (`TauCeti.hasSum_partitionGenFun_ofReal`).
 
 ## Proof
 
@@ -330,5 +344,62 @@ theorem sum_pow_div_prod_qPochhammer_eq {K : Type*} [Field K] {q : K} {n : ℕ}
     (prod_ne_zero_iff.2 fun ν _ ↦ multProd_ne_zero hq ν)))
 
 end HallField
+
+section LargestPart
+
+/-! ### The partitions with a given largest part
+
+The right side `q ^ n / (q; q)_n` of Hall's identity is the generating function of the partitions
+with largest part `n`, evaluated at `q`. -/
+
+open PowerSeries
+
+/-- The evaluation of the generating function of the partitions with largest part `n` in a
+complete normed field. -/
+private theorem hasSum_card_filter_sup_eq_mul_pow_of_completeSpace {𝕜 : Type*} [NormedField 𝕜]
+    [CompleteSpace 𝕜] {q : 𝕜} (hq : ‖q‖ < 1) (n : ℕ) :
+    HasSum (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : 𝕜) * q ^ N)
+      (q ^ n / qPochhammer q q n) := by
+  set F : 𝕜⟦X⟧ := PowerSeries.mk fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : 𝕜)
+  have hP : (qPochhammer X X n : 𝕜⟦X⟧) =
+      ((qPochhammer (Polynomial.X : Polynomial 𝕜) Polynomial.X n : Polynomial 𝕜) : 𝕜⟦X⟧) := by
+    rw [← Polynomial.coeToPowerSeries.ringHom_apply, map_qPochhammer,
+      Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_X]
+  -- The counts are at most the partition numbers, whose series converges at `‖q‖`.
+  have hF : Summable fun N ↦ ‖coeff N F • q ^ N‖ := by
+    refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun N ↦ ?_)
+      (hasSum_partitionGenFun_ofReal (x := ‖q‖) (by rwa [abs_norm])).summable
+    rw [coeff_mk, smul_eq_mul, norm_mul, norm_pow]
+    gcongr
+    refine (Nat.norm_cast_le _).trans ?_
+    rw [norm_one, mul_one, Nat.cast_le]
+    exact card_filter_le _ _
+  have hev := congrArg (evalAt · q) (powerSeriesMk_card_filter_sup_eq_mul_qPochhammer (R := 𝕜) n)
+  rw [evalAt_mul_of_summable_norm hF (by rw [hP]; exact summable_norm_coeff_coe_smul_pow _ q),
+    hP, evalAt_coe, map_qPochhammer, Polynomial.aeval_X, X_pow_eq, evalAt_monomial,
+    one_smul] at hev
+  rw [← hev, mul_div_cancel_right₀ _ (qPochhammer_ne_zero_of_norm_lt_one hq hq.le n)]
+  simpa [F] using hasSum_evalAt_of_summable_norm hF
+
+/-- **The generating function of the partitions with largest part `n`**: in a normed field, for
+`‖q‖ < 1`,
+`∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N = q ^ n / (q; q)_n`. -/
+theorem hasSum_card_filter_sup_eq_mul_pow {𝕜 : Type*} [NormedField 𝕜] {q : 𝕜} (hq : ‖q‖ < 1)
+    (n : ℕ) :
+    HasSum (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : 𝕜) * q ^ N)
+      (q ^ n / qPochhammer q q n) := by
+  -- Sum in the completion, then pull the sum back along the dense embedding.
+  have h := hasSum_card_filter_sup_eq_mul_pow_of_completeSpace
+    (q := (q : UniformSpace.Completion 𝕜)) (by rwa [UniformSpace.Completion.norm_coe]) n
+  rw [← hasSum_iff_hasSum_compl]
+  convert h using 1
+  · ext N
+    rw [Function.comp_apply, UniformSpace.Completion.toCompl_apply,
+      ← UniformSpace.Completion.coeRingHom_apply, map_mul, map_pow, map_natCast,
+      UniformSpace.Completion.coeRingHom_apply]
+  · rw [← UniformSpace.Completion.coeRingHom_apply,
+      map_div₀, map_pow, map_qPochhammer, UniformSpace.Completion.coeRingHom_apply]
+
+end LargestPart
 
 end Nat.Partition
