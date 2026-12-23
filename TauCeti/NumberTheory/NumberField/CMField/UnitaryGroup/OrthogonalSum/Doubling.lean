@@ -33,9 +33,6 @@ of `V ⊕ V⁻` with frames `k = (δ; 1)` and `l = ½ (δ J⁻¹; −J⁻¹)`, w
   splitting of `δ` is the graph `{(δ y, y)}`.
 * `TauCeti.FramedHermitianSpace.graphSplitting_k`, `TauCeti.FramedHermitianSpace.graphSplitting_l`:
   the frames `k = (δ; 1)` and `l = ½ (δ J⁻¹; −J⁻¹)` of the graph splitting of `δ`.
-* `TauCeti.FramedHermitianSpace.graphSplitting_one_k`,
-  `TauCeti.FramedHermitianSpace.graphSplitting_one_l`: at `δ = 1` these are the frames of the
-  diagonal splitting.
 * `TauCeti.FramedHermitianSpace.lagrangian_graphSplitting_injective`: the graph determines `δ`.
 
 ## Provenance
@@ -116,17 +113,9 @@ theorem graphSplitting_l (δ : unitaryGroupOf V.gram) :
 theorem graphSplitting_ι (δ : unitaryGroupOf V.gram) : (V.graphSplitting hc δ).ι = 0 :=
   Subsingleton.elim _ _
 
-/-- The frame `k` of the graph splitting of `δ = 1` is that of the diagonal splitting. -/
-theorem graphSplitting_one_k : (V.graphSplitting hc 1).k = (V.doublingSplitting hc).k := by
-  simp
-
-/-- The frame `l` of the graph splitting of `δ = 1` is that of the diagonal splitting. -/
-theorem graphSplitting_one_l : (V.graphSplitting hc 1).l = (V.doublingSplitting hc).l := by
-  simp
-
 /-- The Lagrangian of the graph splitting of `δ` is that of the graph splitting of the matrix `δ`
 for the form `diag(J, −J)`. -/
-theorem lagrangian_graphSplitting (δ : unitaryGroupOf V.gram) :
+private theorem lagrangian_graphSplitting (δ : unitaryGroupOf V.gram) :
     (V.graphSplitting hc δ).lagrangian = CompleteSplitting.lagrangian
       (IsotropicSplitting.graph V.isHermitian_gram V.isUnit_gram (1 : Matrix Empty Empty E)
         (mem_unitaryGroupOf_iff.1 δ.property)) := by

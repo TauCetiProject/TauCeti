@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NegSourceTheta
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.SplitWeil
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Hom
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.OrthogonalSum.Basic
 
 /-!
 # The doubled datum
@@ -38,8 +39,8 @@ of the source introduces (`TauCeti.WeilData.pairWeilRep_negSource`).
 * `TauCeti.WeilData.exists_norm_eq_one_apply_doubledDatum`: there is `c` with `‖c‖ = 1` and
   `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)`.
 * `TauCeti.WeilData.isLatticeInvariant_of_apply_doubledDatum`: a form with
-  `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for a theta functional `θ` is invariant under the rational
-  vectors of `Hom(V ⊕ V⁻, T)`.
+  `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for a nonzero lattice invariant form `θ` is invariant under
+  the rational vectors of `Hom(V ⊕ V⁻, T)`.
 * `TauCeti.WeilData.splitWeilRep_doubledDatum`: the split Weil representation at `(1, x)` acts on
   doubled data by `ω_{a,b}(1, x)` in each argument.
 * `TauCeti.WeilData.apply_splitWeilRep_doubledDatum`: `Θ` at the split Weil translate by `(1, x)` of
@@ -129,25 +130,26 @@ theorem exists_norm_eq_one_apply_doubledDatum (V : FramedHermitianSpace E s)
   rw [doubledDatum_apply, h₁, mul_smul, map_smul, h₂, smul_eq_mul]
   linear_combination (θ f * conj (θ f')) * hc
 
-/-- **Forms matching theta functionals on doubled data are lattice invariant**: if `θ` is a theta
-functional of `Hom(V, T)` and a form `Θ` on the data of `Hom(V ⊕ V⁻, T)` satisfies
+/-- **Forms matching lattice invariant forms on doubled data are lattice invariant**: if `θ` is a
+nonzero form on the data of `Hom(V, T)` invariant under its rational vectors, such as a theta
+functional, and a form `Θ` on the data of `Hom(V ⊕ V⁻, T)` satisfies
 `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for all data, then `Θ` is invariant under the rational vectors
 of `Hom(V ⊕ V⁻, T)`. -/
 theorem isLatticeInvariant_of_apply_doubledDatum (V : FramedHermitianSpace E s)
-    (T : FramedHermitianSpace E s')
-    {ν : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
-      (V.hom T).rationalVectors.range)} [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
-    {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
-    (hθ : IsThetaFunctional (V.hom T).rationalVectors ν θ)
+    (T : FramedHermitianSpace E s') {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ) (hθ₀ : θ ≠ 0)
     {Θ : W.spaceOfData (pairSigns s' (Sum.elim s (-s))) →L[ℂ] ℂ} {c : ℂ}
     (hc : ∀ f' f, Θ (W.doubledDatum hu c f' f) = conj (θ f') * θ f) :
     IsLatticeInvariant
       ((V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).hom T).rationalVectors Θ := by
-  -- `c ≠ 0`, and `Θ` is a multiple of a theta functional `Θ₀`: both are determined by their values
-  -- on products `f ⊠ D f′`.
+  -- `θ = r θ₀` for a theta functional `θ₀`, `c ≠ 0`, and `Θ` is a multiple of a theta functional
+  -- `Θ₀`: both are determined by their values on products `f ⊠ D f′`.
+  obtain ⟨ν, θ₀, _, _, hθ'⟩ := W.exists_isProbabilityMeasure_isThetaFunctional (V.hom T)
+  obtain ⟨r, rfl⟩ : ∃ r : ℂ, θ = r • θ₀ :=
+    ⟨_, hθ'.eq_smul (W.isSelfDualLattice_rationalVectors _) hθ⟩
   obtain ⟨ν₂, Θ₀, _, _, hΘ₀⟩ := W.exists_isProbabilityMeasure_isThetaFunctional
     ((V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).hom T)
-  obtain ⟨c₀, -, h₀⟩ := W.exists_norm_eq_one_apply_doubledDatum hu V T hθ hΘ₀
+  obtain ⟨c₀, -, h₀⟩ := W.exists_norm_eq_one_apply_doubledDatum hu V T hθ' hΘ₀
   -- The doubled datum is `c • (f ⊠ D f′)`.
   have hbox (c' : ℂ) (f' f : W.spaceOfData (pairSigns s' s)) : W.doubledDatum hu c' f' f =
       c' • W.boxProd (pairSigns_comp_prodSumDistrib s' (ε₁ := s) (ε₂ := -s) (e := Equiv.refl _)
@@ -156,13 +158,13 @@ theorem isLatticeInvariant_of_apply_doubledDatum (V : FramedHermitianSpace E s)
   -- `c = 0` would give `conj θ(f) · θ(f) = 0` for all `f`, so `θ = 0`.
   have hc₀ : c ≠ 0 := by
     rintro rfl
-    refine hθ.ne_zero (ContinuousLinearMap.ext fun f ↦ ?_)
+    refine hθ₀ (ContinuousLinearMap.ext fun f ↦ ?_)
     have h := hc f f
     rw [hbox, zero_smul, map_zero, eq_comm, mul_eq_zero, map_eq_zero, or_self] at h
     exact h
-  -- `Θ = (c₀ / c) • Θ₀` on the translates `ϱ(y) vac = ϱ(y₁) vac ⊠ ϱ(y₂) vac`, with
+  -- `Θ = (conj r · r c₀ / c) • Θ₀` on the translates `ϱ(y) vac = ϱ(y₁) vac ⊠ ϱ(y₂) vac`, with
   -- `ϱ(y₂) vac = D f′` for some `f′`.
-  have hΘ : Θ = (c₀ / c) • Θ₀ := by
+  have hΘ : Θ = (conj r * r * c₀ / c) • Θ₀ := by
     refine ReproducingModel.hom_ext fun y ↦ ?_
     rw [← dataVacuum_eq, ← dataHeisenbergRep_eq,
       ← W.boxProd_dataVacuum (pairSigns_comp_prodSumDistrib s' (ε₁ := s) (ε₂ := -s)
@@ -175,8 +177,9 @@ theorem isLatticeInvariant_of_apply_doubledDatum (V : FramedHermitianSpace E s)
     have h₁ := hc f' (W.dataHeisenbergRep _ ((adelicSplitEquiv E e).symm y).1 (W.dataVacuum _))
     have h₂ := h₀ f' (W.dataHeisenbergRep _ ((adelicSplitEquiv E e).symm y).1 (W.dataVacuum _))
     rw [hbox, map_smul, smul_eq_mul] at h₁ h₂
+    simp only [_root_.smul_apply, smul_eq_mul, map_mul] at h₁
     rw [_root_.smul_apply, smul_eq_mul, div_mul_eq_mul_div, eq_div_iff hc₀]
-    linear_combination h₁ - h₂
+    linear_combination h₁ - conj r * r * h₂
   rw [hΘ]
   exact hΘ₀.isLatticeInvariant.smul _
 
@@ -198,30 +201,22 @@ theorem splitWeilRep_doubledDatum (a b : normOneAutomorphicCharacters E) (c : �
     W.splitWeilRep (Sum.elim s (-s)) s' h₄ h₇ (1, x) (W.doubledDatum hu c f' f) =
       W.doubledDatum hu c (W.pairWeilRep s s' a b h₄ h₇ (1, x) f')
         (W.pairWeilRep s s' a b h₄ h₇ (1, x) f) := by
-  -- `x ↦ x y 1⁻¹` on `Hom(V ⊕ V⁻, T)` is block diagonal.
-  have hg := adelicUnitaryGroup.coe_onHom_of_source_blocks (e := Equiv.refl (n ⊕ n))
-    (g := (1 : adelicUnitaryGroup E (Sum.elim s (-s)))) (g₁ := (1 : adelicUnitaryGroup E s))
-    (g₂ := (1 : adelicUnitaryGroup E (-s))) x
-    (by rw [Prod.mk_one_one, map_one, map_one, OneMemClass.coe_one, OneMemClass.coe_one])
-  -- `D(ω_{a,b}(1, x) f′)` is `ω_{a′,b′}(1, x) D f′`, for the characters `a′`, `b′` of `V⁻`.
-  have hD : (W.negSource hu (pairSigns_neg_right s' s)).map
-      (W.pairWeilRep s s' a b h₄ h₇ (1, x) f') =
-      (pairCharacter (-s) s' (a⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n)
-        (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n') (1, x) : ℂ) •
-        W.dataWeilRep (pairSigns s' (-s)) h₄ h₇ (adelicUnitaryGroup.onHom E (-s) s' (1, x))
-          ((W.negSource hu (pairSigns_neg_right s' s)).map f') := by
-    rw [← pairWeilRep_negSource, map_one, pairWeilRep_apply]
+  -- At `(1, x)` the operator `ω_{χ,η}(1, x)` does not depend on `η`.
+  have hη {m : Type _} [Fintype m] [DecidableEq m] {t : m → ℤˣ}
+      (χ η η' : normOneAutomorphicCharacters E) :
+      W.pairWeilRep t s' χ η h₄ h₇ (1, x) = W.pairWeilRep t s' χ η' h₄ h₇ (1, x) := by
+    ext1 v
+    simp only [pairWeilRep_apply, pairCharacter_apply, map_one]
+  have hs : Sum.elim s (-s) ∘ Equiv.refl (n ⊕ n) = Sum.elim s (-s) := by simp
   have hcard : Fintype.card (n ⊕ n) / 2 = Fintype.card n := by
     rw [Fintype.card_sum, ← two_mul, Nat.mul_div_cancel_left _ two_pos]
-  rw [splitWeilRep_apply, doubledDatum_apply, doubledDatum_apply,
-    dataWeilRep_boxProd W h₄ h₇ _ hg, hD, pairWeilRep_apply (p := (1, x)) (f := f)]
-  simp only [map_smul, _root_.smul_apply, smul_smul]
-  congr 1
-  -- The characters: `υ₁(det x)^{|n|} = a(det x) · a(det x)⁻¹ υ₁(det x)^{|n|}`.
-  simp only [hcard, pairCharacter_apply, map_one, Subgroup.coe_mul, InvMemClass.coe_inv,
-    SubgroupClass.coe_pow, _root_.mul_apply, _root_.inv_apply, _root_.pow_apply, inv_one,
-    mul_one, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val]
-  field_simp
+  -- `υ₁^{|n|} = a · a⁻¹ υ₁^{|n|}`, and `a⁻¹ υ₁^{|n|}` is the first character of `V⁻`.
+  rw [splitWeilRep_def, hcard, ← mul_inv_cancel_left a (normOneAutomorphicRestriction W.υ ^ _),
+    hη _ 1 b, doubledDatum_apply, doubledDatum_apply,
+    W.pairWeilRep_boxProd_of_source_blocks h₄ h₇ hs a _ b x (g₁ := 1) (g₂ := 1)
+      (by rw [Prod.mk_one_one, map_one, map_one, OneMemClass.coe_one, OneMemClass.coe_one]),
+    map_smul, hη (a⁻¹ * _) b (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n'),
+    ← pairWeilRep_negSource, map_one]
 
 /-- **Theta functionals at split Weil translates of doubled data**: if
 `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for all data, then `Θ` at the split Weil translate by `(1, x)`

@@ -65,6 +65,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
 * `Matrix.unitaryGroupOf_neg`: the forms `A` and `-A` have the same unitary group, and
   `Matrix.neg_mem_unitaryGroupOf_iff`: `-g` preserves the form exactly when `g` does.
+* `Matrix.conjTranspose_mul_eq_neg_mul_of_mem_unitaryGroupOf`: `δᴴ * A = -(A * ε)` for `δ` in
+  `unitaryGroupOf A` and `δ * ε = -1`.
 * `Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf`: for invertible `A`, an element of
   `unitaryGroupOf A` is unitary exactly when it commutes with `A`.
 * `Matrix.inv_mul_mul_mem_unitaryGroupOf`: conjugation by an invertible `x` pulling the form `A`
@@ -346,15 +348,24 @@ theorem neg_mem_unitaryGroupOf_iff {g : GL n R} : -g ∈ unitaryGroupOf A ↔ g 
   simp only [mem_unitaryGroupOf_iff, Units.val_neg, star_neg, Matrix.neg_mul, Matrix.mul_neg,
     neg_neg]
 
+/-- For an element `δ` of `unitaryGroupOf A` and a matrix `ε` with `δ * ε = -1`,
+`δᴴ * A = -(A * ε)`. -/
+theorem conjTranspose_mul_eq_neg_mul_of_mem_unitaryGroupOf {δ : GL n R}
+    (hδ : δ ∈ unitaryGroupOf A) {ε : Matrix n n R} (h : (δ : Matrix n n R) * ε = -1) :
+    (δ : Matrix n n R)ᴴ * A = -(A * ε) := by
+  have hinv : (↑δ⁻¹ : Matrix n n R) = -ε :=
+    Units.inv_eq_of_mul_eq_one_right (by rw [Matrix.mul_neg, h, neg_neg])
+  rw [← star_eq_conjTranspose, ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf hδ, hinv,
+    Matrix.mul_neg]
+
 namespace unitaryGroupOf
 
 /-- The bijection `ε ↦ -ε⁻¹` of the unitary group of a form over a ring, which is its own inverse.
 It pairs `ε` with the element `δ` such that `δ * ε = -1`. -/
-def negInvEquiv (A : Matrix n n R) : unitaryGroupOf A ≃ unitaryGroupOf A where
-  toFun ε := ⟨-(ε : GL n R)⁻¹, neg_mem_unitaryGroupOf_iff.2 (inv_mem ε.property)⟩
-  invFun δ := ⟨-(δ : GL n R)⁻¹, neg_mem_unitaryGroupOf_iff.2 (inv_mem δ.property)⟩
-  left_inv ε := Subtype.ext (by simp)
-  right_inv δ := Subtype.ext (by simp)
+def negInvEquiv (A : Matrix n n R) : unitaryGroupOf A ≃ unitaryGroupOf A :=
+  Function.Involutive.toPerm
+    (fun ε ↦ ⟨-(ε : GL n R)⁻¹, neg_mem_unitaryGroupOf_iff.2 (inv_mem ε.property)⟩)
+    fun ε ↦ Subtype.ext (by simp)
 
 @[simp]
 theorem coe_negInvEquiv (ε : unitaryGroupOf A) : (negInvEquiv A ε : GL n R) = -(ε : GL n R)⁻¹ :=
@@ -363,7 +374,7 @@ theorem coe_negInvEquiv (ε : unitaryGroupOf A) : (negInvEquiv A ε : GL n R) = 
 /-- The bijection `ε ↦ -ε⁻¹` is its own inverse. -/
 @[simp]
 theorem negInvEquiv_symm : (negInvEquiv A).symm = negInvEquiv A :=
-  (rfl)
+  Function.Involutive.toPerm_symm _
 
 /-- For `δ = -ε⁻¹`, `δ * ε = -1`. -/
 theorem val_negInvEquiv_mul_val (ε : unitaryGroupOf A) :

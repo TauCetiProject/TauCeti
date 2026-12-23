@@ -170,15 +170,6 @@ private theorem graphCover_surjective : Function.Surjective fun w ↦
     mul_mul_of_mul_eq (Units.inv_mul T.frame.2), Matrix.one_mul, Units.inv_mul,
     Matrix.mul_one]
 
-/-- For rational isometries `δ`, `ε` of `V` with `δ ε = −1`, `δᴴ J = −J ε`. -/
-private theorem conjTranspose_mul_gram_of_mul_eq_neg_one {δ ε : unitaryGroupOf V.gram}
-    (hδε : ((δ : GL n E) : Matrix n n E) * ((ε : GL n E) : Matrix n n E) = -1) :
-    (((δ : GL n E) : Matrix n n E))ᴴ * V.gram = -(V.gram * ((ε : GL n E) : Matrix n n E)) := by
-  have hinv : (((δ : GL n E)⁻¹ : GL n E) : Matrix n n E) = -((ε : GL n E) : Matrix n n E) :=
-    Units.inv_eq_of_mul_eq_one_right (by rw [Matrix.mul_neg, hδε, neg_neg])
-  rw [← star_eq_conjTranspose, ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf δ.property, hinv,
-    Matrix.mul_neg]
-
 end Cover
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
@@ -213,7 +204,7 @@ private theorem kVec_graphSplitting {δ ε : unitaryGroupOf V.gram}
       mul_mul_of_mul_eq (Units.mul_inv T.frame.2),
       mul_mul_of_mul_eq (hJT (algebraMap E (InfiniteAdeleRing E))),
       mul_mul_of_mul_eq (hJT (algebraMap E 𝔸ᶠ[E])), Matrix.one_mul]
-  have hδJ := conjTranspose_mul_gram_of_mul_eq_neg_one V hδε
+  have hδJ := conjTranspose_mul_eq_neg_mul_of_mem_unitaryGroupOf δ.property hδε
   rw [graphCover_adelicUncurry, negSource_equiv_symm_apply, ← map_inv, Prod.inv_mk, inv_one,
     adelicUnitaryGroup.onHom_smul_adelicUncurry]
   have hkv := IsotropicSplitting.homSource_kVec
@@ -231,7 +222,8 @@ private theorem kVec_graphSplitting {δ ε : unitaryGroupOf V.gram}
     ext q <;> obtain ⟨i, j⟩ := q <;>
       simp [adelicUncurry_apply, Matrix.vec, Units.smul_def, Subalgebra.smul_def]
   rw [hu', adelicSplitEquiv_adelicUncurry]
-  simp only [IsotropicSplitting.lCoord_def, IsotropicSplitting.copy_k, graphSplitting_k,
+  simp only [Equiv.refl_symm, Equiv.coe_refl, submatrix_id_id, IsotropicSplitting.lCoord_def,
+    IsotropicSplitting.copy_k, graphSplitting_k,
     gram_sum, gram_neg, frame_sum, coe_fromBlocksGL,
     frame_fst_neg, val_frame_snd_neg, coe_rationalEmbedding, Units.val_mul,
     OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, Units.val_one, Matrix.one_mul,
@@ -264,7 +256,7 @@ theorem zeroTerm_graphSplitting_doubledDatum (a b : normOneAutomorphicCharacters
     (V.graphSplitting (coe_star_mul_self_eq_neg_one hu) δ).isLagrangian_lagrangian.zeroTerm
         T W Θ (W.doubledDatum hu c f' f) =
       innerSL f' (W.pairWeilRep s s' a b h₄ h₇ (V.rationalEmbedding ε, 1) f) := by
-  have hΘ := W.isLatticeInvariant_of_apply_doubledDatum hu V T hθ hc
+  have hΘ := W.isLatticeInvariant_of_apply_doubledDatum hu V T hθ.isLatticeInvariant hθ.ne_zero hc
   -- A right-invariant probability measure on `𝔸^{n′ × n} / E^{n′ × n}`.
   obtain ⟨μ, hμ₁, hμ₂⟩ : ∃ μ : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
       (standard E (n' × n)).rationalVectors.range), IsProbabilityMeasure μ ∧
