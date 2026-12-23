@@ -78,7 +78,8 @@ private theorem cost_map_mk_le [PseudoEMetricSpace X] [MeasurableSpace X]
     LipschitzWith.of_edist_le fun z z' ↦ (SeparationQuotient.edist_mk z z').le
   rw [ghpCost_def, range_comp, range_comp, ← Measure.map_map hmk measurable_inl,
     ← Measure.map_map hmk measurable_inr]
-  refine add_le_add ?_ (hLip.levyProkhorovEDist_map_le hmk _ _)
+  refine add_le_add ?_
+    ((hLip.levyProkhorovEDist_map_le hmk.aemeasurable hmk.aemeasurable).trans_eq (by simp))
   simpa only [ENNReal.coe_one, one_mul] using
     hLip.hausdorffEDist_image_le one_ne_zero (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr)
 
