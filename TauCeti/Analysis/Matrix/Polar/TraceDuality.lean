@@ -124,13 +124,7 @@ theorem existsUnique_l2_opNorm_le_one_re_trace_conjTranspose_mul_eq_nuclear_iff
     (∃! D : Matrix m n 𝕜, ‖D‖ ≤ 1 ∧ RCLike.re (Dᴴ * A).trace =
         nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) A.toEuclideanLin) ↔
       Function.Injective A.mulVec ∨ Function.Surjective A.mulVec := by
-  have hsurj : Function.Surjective A.toEuclideanLin ↔ Function.Surjective A.mulVec := by
-    refine ⟨fun h y ↦ ?_, fun h y ↦ ?_⟩
-    · obtain ⟨x, hx⟩ := h (WithLp.toLp 2 y)
-      exact ⟨x.ofLp, by simpa using congrArg WithLp.ofLp hx⟩
-    · obtain ⟨x, hx⟩ := h y.ofLp
-      exact ⟨WithLp.toLp 2 x, by simp [hx]⟩
-  rw [← injective_toEuclideanLin_iff, ← hsurj,
+  rw [← injective_toEuclideanLin_iff, ← surjective_toLpLin_iff 2 2,
     ← A.toEuclideanLin.existsUnique_opNorm_le_one_re_trace_adjoint_comp_eq_nuclear_iff]
   exact toEuclideanLin.toEquiv.existsUnique_congr fun D ↦ by
     simp only [LinearEquiv.coe_toEquiv, opNorm_toEuclideanLin, trace_adjoint_comp_toEuclideanLin]
