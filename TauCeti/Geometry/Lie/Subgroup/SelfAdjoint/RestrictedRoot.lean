@@ -1,0 +1,175 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
+public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
+import TauCeti.Analysis.Matrix.Hermitian.Commutator
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+
+/-!
+# Restricted roots of a subgroup of `GL m ℝ`
+
+Let `G` be a subgroup of `GL m ℝ` with Lie algebra `𝔤`, and `𝔞` a subspace of the real matrices. For
+a linear functional `μ` on `𝔞`, the restricted root space `𝔤_μ` consists of the `Z ∈ 𝔤` with
+`H * Z - Z * H = μ H • Z` for every `H ∈ 𝔞`, and the restricted roots are the nonzero `μ` with
+`𝔤_μ ≠ 0`. These are the matrix forms of `Submodule.restrictedRootSpace` and
+`Submodule.restrictedRoots`; here `𝔞` and `𝔤_μ` are subspaces of the matrix algebra, not of `𝔤`.
+
+When `𝔞` consists of commuting symmetric matrices, every subspace of the matrices stable under the
+commutators with `𝔞` is the sum of its intersections with the joint eigenspaces of `𝔞`; in
+particular, for `𝔞` in `𝔤`, `𝔤` is the sum of the `𝔤_μ`. If `G` is stable under
+transposition, `Z ↦ Zᵀ` maps `𝔤_μ` onto `𝔤_{-μ}`, so the negative of a restricted root is one.
+
+For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ - H₂₂)`, with the matrix units
+`E₁₂` and `E₂₁` as root vectors.
+
+## Main definitions
+
+* `Subgroup.restrictedRootSpace G 𝔞 μ`, `Subgroup.restrictedRoots G 𝔞`.
+
+## Main results
+
+* `Subgroup.neg_mem_restrictedRoots_iff`, `Subgroup.finite_restrictedRoots`.
+* `Subgroup.iSup_inf_restrictedRootSpace`,
+  `Subgroup.IsMaximalAbelianSymmetric.iSup_restrictedRootSpace`: the decomposition into restricted
+  root spaces.
+* `Subgroup.IsMaximalAbelianSymmetric.isRegularElement_iff_forall_restrictedRoots`: an element of
+  `𝔞` is regular if and only if no restricted root vanishes at it.
+
+## References
+
+* A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Progress in Mathematics 140,
+  Birkhäuser, 2002, Ch. VI §4 and Ch. VII §2.
+-/
+
+public section
+
+noncomputable section
+
+open Matrix Module
+
+open scoped Matrix.Norms.L2Operator
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+namespace Subgroup
+
+variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- The **restricted root space** `𝔤_μ` of a subgroup `G` of `GL m ℝ` for a functional `μ` on a
+subspace `𝔞` of the matrices: the `Z` in the Lie algebra of `G` with `H * Z - Z * H = μ H • Z` for
+every `H ∈ 𝔞` (`Subgroup.mem_restrictedRootSpace`). -/
+def restrictedRootSpace (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) (μ : Dual ℝ 𝔞) :
+    Submodule ℝ (Matrix m m ℝ) :=
+  G.linearLieSubalgebra.toSubmodule ⊓ 𝔞.restrictedRootSpace μ
+
+/-- The **restricted roots** of a subgroup `G` of `GL m ℝ` with respect to a subspace `𝔞` of the
+matrices: the nonzero functionals on `𝔞` with nonzero restricted root space. -/
+def restrictedRoots (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) : Set (Dual ℝ 𝔞) :=
+  {μ | μ ≠ 0 ∧ G.restrictedRootSpace 𝔞 μ ≠ ⊥}
+
+variable {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)} {μ : Dual ℝ 𝔞}
+  {Z : Matrix m m ℝ}
+
+theorem restrictedRootSpace_def (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ))
+    (μ : Dual ℝ 𝔞) : G.restrictedRootSpace 𝔞 μ =
+      G.linearLieSubalgebra.toSubmodule ⊓ 𝔞.restrictedRootSpace μ :=
+  (rfl)
+
+@[simp]
+theorem mem_restrictedRootSpace : Z ∈ G.restrictedRootSpace 𝔞 μ ↔
+    Z ∈ G.linearLieAlgebra ∧ ∀ H : 𝔞, (H : Matrix m m ℝ) * Z - Z * H = μ H • Z := by
+  rw [restrictedRootSpace_def, Submodule.mem_inf, Submodule.mem_restrictedRootSpace,
+    LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff]
+  simp only [Ring.lie_def]
+
+theorem mem_restrictedRoots :
+    μ ∈ G.restrictedRoots 𝔞 ↔ μ ≠ 0 ∧ G.restrictedRootSpace 𝔞 μ ≠ ⊥ :=
+  Iff.rfl
+
+/-- A functional is a restricted root if and only if it is nonzero and has a root vector. -/
+theorem mem_restrictedRoots_iff_exists :
+    μ ∈ G.restrictedRoots 𝔞 ↔ μ ≠ 0 ∧ ∃ Z ∈ G.restrictedRootSpace 𝔞 μ, Z ≠ 0 := by
+  rw [mem_restrictedRoots, Submodule.ne_bot_iff]
+
+/-- A subgroup of `GL m ℝ` has finitely many restricted roots. -/
+theorem finite_restrictedRoots (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    (G.restrictedRoots 𝔞).Finite :=
+  (Submodule.finite_restrictedRoots (𝔞 := 𝔞)).subset fun _ hμ ↦
+    Submodule.mem_restrictedRoots.2 ⟨hμ.1, ne_bot_of_le_ne_bot hμ.2 inf_le_right⟩
+
+/-- For a transpose-stable `G` and a space `𝔞` of symmetric matrices, transposition maps `𝔤_μ`
+to `𝔤_{-μ}`. -/
+theorem transpose_mem_restrictedRootSpace_neg (hstar : ∀ g ∈ G, star g ∈ G)
+    (h𝔞 : ∀ H ∈ 𝔞, H.IsSymm) (hZ : Z ∈ G.restrictedRootSpace 𝔞 μ) :
+    Zᵀ ∈ G.restrictedRootSpace 𝔞 (-μ) := by
+  rw [mem_restrictedRootSpace] at hZ ⊢
+  refine ⟨?_, fun H ↦ ?_⟩
+  · simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
+      star_mem_linearLieAlgebra hstar hZ.1
+  · have h := congrArg transpose (hZ.2 H)
+    rw [transpose_sub, transpose_mul, transpose_mul, h𝔞 H H.property, transpose_smul] at h
+    rw [LinearMap.neg_apply, neg_smul, ← h, neg_sub]
+
+/-- For a transpose-stable `G` and a space `𝔞` of symmetric matrices, `-μ` is a restricted root if
+and only if `μ` is. -/
+theorem neg_mem_restrictedRoots_iff (hstar : ∀ g ∈ G, star g ∈ G) (h𝔞 : ∀ H ∈ 𝔞, H.IsSymm) :
+    -μ ∈ G.restrictedRoots 𝔞 ↔ μ ∈ G.restrictedRoots 𝔞 := by
+  have key {ν : Dual ℝ 𝔞} (hν : ν ∈ G.restrictedRoots 𝔞) : -ν ∈ G.restrictedRoots 𝔞 := by
+    obtain ⟨h0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hν
+    exact mem_restrictedRoots_iff_exists.2 ⟨neg_ne_zero.2 h0, Zᵀ,
+      transpose_mem_restrictedRootSpace_neg hstar h𝔞 hZ, (transpose_eq_zero (M := Z)).not.2 hZ0⟩
+  exact ⟨fun h ↦ neg_neg μ ▸ key h, key⟩
+
+/-- **Decomposition of an `ad 𝔞`-stable subspace**: a subspace of the matrices stable under the
+commutators with the elements of `𝔞`, a space of commuting symmetric matrices, is the sum of its
+intersections with the joint eigenspaces of `𝔞`. -/
+theorem iSup_inf_restrictedRootSpace (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (p : Submodule ℝ (Matrix m m ℝ))
+    (hp : ∀ H ∈ 𝔞, ∀ Z ∈ p, H * Z - Z * H ∈ p) :
+    ⨆ μ : Dual ℝ 𝔞, p ⊓ 𝔞.restrictedRootSpace μ = p := by
+  have htop : ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ := by
+    refine Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top
+      (fun x hx y hy ↦ commute_iff_lie_eq.1 (hc x hx y hy)) fun H hH ↦ ?_
+    have hH' : H.IsHermitian := isHermitian_iff_isSymm.2 (hs H hH)
+    rw [← hH'.iSup_eigenspace_mulLeft_sub_mulRight_eq_top,
+      LieAlgebra.ad_eq_lmul_left_sub_lmul_right]
+    rfl
+  simp only [Submodule.restrictedRootSpace_eq_iInf] at htop ⊢
+  have h := Submodule.inf_iSup_iInf_eigenspace (f := fun H : 𝔞 ↦ LieAlgebra.ad ℝ (Matrix m m ℝ) H) p
+    (fun H Z hZ ↦ hp H H.property Z hZ) (fun (μ : Dual ℝ 𝔞) H ↦ μ H)
+  rw [← h, htop, inf_top_eq]
+
+namespace IsMaximalAbelianSymmetric
+
+variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
+include h𝔞
+
+/-- **The restricted root space decomposition**: the Lie algebra of `G` is the sum of its restricted
+root spaces. -/
+theorem iSup_restrictedRootSpace :
+    ⨆ μ : Dual ℝ 𝔞, G.restrictedRootSpace 𝔞 μ = G.linearLieSubalgebra.toSubmodule := by
+  simp only [restrictedRootSpace_def]
+  exact iSup_inf_restrictedRootSpace h𝔞.isSymm h𝔞.commute _ fun H hH Z hZ ↦
+    G.linearLieSubalgebra.lie_mem (mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H hH)) hZ
+
+/-- **Regular elements lie off the kernels of the restricted roots.** -/
+theorem isRegularElement_iff_forall_restrictedRoots (H₀ : 𝔞) :
+    G.IsRegularElement 𝔞 H₀ ↔ ∀ μ ∈ G.restrictedRoots 𝔞, μ H₀ ≠ 0 := by
+  rw [h𝔞.isRegularElement_iff_forall_ne_zero]
+  refine forall_congr' fun μ ↦ ⟨fun h hμ ↦ ?_, fun h hμ ⟨Z, hZ, hZ0, hZμ⟩ ↦ ?_⟩
+  · obtain ⟨h0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+    obtain ⟨hZ, hZμ⟩ := mem_restrictedRootSpace.1 hZ
+    exact h h0 ⟨Z, hZ, hZ0, hZμ⟩
+  · exact h (mem_restrictedRoots_iff_exists.2 ⟨hμ, Z, mem_restrictedRootSpace.2 ⟨hZ, hZμ⟩, hZ0⟩)
+
+end IsMaximalAbelianSymmetric
+
+end Subgroup

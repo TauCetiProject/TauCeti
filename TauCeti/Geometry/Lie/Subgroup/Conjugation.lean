@@ -10,9 +10,9 @@ public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import Mathlib.Algebra.Lie.Normalizer
+public import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
-import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
 
@@ -121,6 +121,17 @@ noncomputable def linearLieSubalgebraAd (hg : g ∈ Subgroup.normalizer (H : Set
     (z : H.linearLieSubalgebra) : (linearLieSubalgebraAd hg z).val = g.val * z.val * ↑(g⁻¹) := by
   simp only [linearLieSubalgebraAd, LieEquiv.ofSubalgebras_apply, AlgEquiv.toLieEquiv_apply,
     MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
+
+/-- For `g ∈ H`, the conjugate of `x` by `g` lies in the linear Lie algebra of `H` if and only if
+`x` does. -/
+theorem toConjAct_smul_mem_linearLieAlgebra_iff (hg : g ∈ H) :
+    ConjAct.toConjAct g • x ∈ H.linearLieAlgebra ↔ x ∈ H.linearLieAlgebra := by
+  have key {k : Aˣ} (hk : k ∈ H) {z : A} (hz : z ∈ H.linearLieAlgebra) :
+      ConjAct.toConjAct k • z ∈ H.linearLieAlgebra := by
+    rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← mem_linearLieSubalgebra_iff]
+    exact conj_mem_linearLieSubalgebra hk (mem_linearLieSubalgebra_iff.2 hz)
+  refine ⟨fun h ↦ ?_, key hg⟩
+  simpa only [ConjAct.toConjAct_inv, inv_smul_smul] using key (H.inv_mem hg) h
 
 /-- Invariance of a closed subspace under a subgroup extends to its closure. -/
 theorem conj_mem_of_mem_topologicalClosure

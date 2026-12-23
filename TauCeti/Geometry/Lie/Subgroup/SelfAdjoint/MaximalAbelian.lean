@@ -177,6 +177,10 @@ theorem IsRegularElement.mem_iff_commute (hH₀ : G.IsRegularElement 𝔞 H₀)
   ⟨fun hZ ↦ ⟨h𝔞.mem_linearLieAlgebra Z hZ, h𝔞.isSymm Z hZ, h𝔞.commute Z hZ H₀ hH₀.mem⟩,
     fun ⟨hZ, hs, hc⟩ ↦ h𝔞.mem_of_forall_commute Z hZ hs (hH₀.commute_of_commute Z hZ hc)⟩
 
+/-- The negative of a regular element is regular. -/
+theorem IsRegularElement.neg (hH₀ : G.IsRegularElement 𝔞 H₀) : G.IsRegularElement 𝔞 (-H₀) :=
+  ⟨neg_mem hH₀.mem, fun Z hZ hc ↦ hH₀.commute_of_commute Z hZ (Commute.neg_right_iff.1 hc)⟩
+
 /-- `𝔞`, read inside the Lie algebra of `G`. -/
 private abbrev inner (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     Submodule ℝ G.linearLieSubalgebra :=
