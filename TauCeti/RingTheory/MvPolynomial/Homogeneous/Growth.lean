@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Dimension
 import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.Data.Finsupp.LowerSet
-import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Ideal.Monomial
 import TauCeti.RingTheory.Polynomial.HilbertPoly
 
 /-!
@@ -17,11 +16,11 @@ import TauCeti.RingTheory.Polynomial.HilbertPoly
 
 For a homogeneous ideal in a polynomial ring over a field, the Krull dimension of the
 quotient is one more than the degree of its Hilbert polynomial when this polynomial is
-nonzero. The polynomial vanishes exactly when the ideal contains a power of the ideal
-of the variables.
+nonzero.
 
 The upper bound on the Hilbert function complements `Ideal.multichoose_le_hilbertFunction`.
-By `MonomialOrder.finrank_map_weightedHomogeneousSubmodule` we can count standard monomials.
+`MonomialOrder.hilbertFunction_eq_ncard_standardMonomials` expresses it as a count of
+standard monomials.
 Every coordinate subspace of standard monomials gives independent variables in the quotient,
 so its dimension is bounded by the Krull dimension. Finitely many translates of such
 subspaces cover the standard monomials.
@@ -29,7 +28,7 @@ subspaces cover the standard monomials.
 ## References
 
 * D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, 4th ed., §9.3,
-  Theorem 11 and Exercise 15(a).
+  Theorem 11.
 * The Stacks Project, Lemma 10.117.1 (Tag 00P6).
 * B. Braams, `lean-POLY`, `POLY/Groebner/HilbertPolynomial.lean` and
   `POLY/Groebner/KrullDimension.lean`, for related results.
@@ -44,36 +43,7 @@ namespace Ideal
 variable {σ k : Type*} [Field k] [Finite σ] {I : Ideal (MvPolynomial σ k)}
   {P : Polynomial ℚ}
 
-/-- Vanishing in degree `s` means the ideal contains the `s`th power of the ideal of the
-variables. This holds even if the ideal is not homogeneous. -/
-theorem hilbertFunction_eq_zero_iff_pow_idealOfVars_le {s : ℕ} :
-    I.hilbertFunction s = 0 ↔ idealOfVars σ k ^ s ≤ I := by
-  rw [hilbertFunction_eq_zero_iff]
-  constructor
-  · rw [pow_idealOfVars_eq_span, span_le]
-    rintro h _ ⟨d, hd, rfl⟩
-    exact h _ ((mem_homogeneousSubmodule _ _).mpr (isHomogeneous_monomial 1 hd))
-  · intro h p hp
-    apply h
-    rw [mem_pow_idealOfVars_iff']
-    exact fun _ hd ↦ ((mem_homogeneousSubmodule _ _).mp hp).coeff_eq_zero hd.ne
-
-/-- A polynomial agreeing eventually with the Hilbert function vanishes identically
-exactly when some power of the ideal of the variables lies in `I`. -/
-theorem hilbertPolynomial_eq_zero_iff
-    (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ)) :
-    P = 0 ↔ ∃ r : ℕ, idealOfVars σ k ^ r ≤ I := by
-  constructor
-  · rintro rfl
-    obtain ⟨s, hs⟩ := hP.exists
-    exact ⟨s, hilbertFunction_eq_zero_iff_pow_idealOfVars_le.mp (by simpa using hs)⟩
-  · rintro ⟨r, hr⟩
-    apply hilbertPolynomial_eq_of_eventually_eq hP
-    filter_upwards [eventually_ge_atTop r] with s hs
-    rw [hilbertFunction_eq_zero_iff_pow_idealOfVars_le.mpr ((pow_le_pow_right hs).trans hr),
-      Nat.cast_zero, Polynomial.eval_zero]
-
-attribute [local instance] MvPolynomial.gradedAlgebra MvPolynomial.weightedGradedAlgebra
+attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace IsHomogeneous
 
@@ -91,20 +61,15 @@ theorem exists_eventually_hilbertFunction_le_mul_multichoose
     have hle : (T.ncard : WithBot ℕ∞) ≤ ringKrullDim (MvPolynomial σ k ⧸ I) := by
       refine I.natCast_le_ringKrullDim_mvPolynomial_quotient_iff.mpr ⟨T, rfl, ?_⟩
       intro p hp hvars
-      by_contra hp0
-      have hstd : m.degree p ∈ m.standardMonomials I :=
-        hT ((Finset.coe_subset.mpr (support_subset_vars_of_mem_support
-          (m.degree_mem_support hp0))).trans hvars)
-      exact MonomialOrder.mem_standardMonomials_iff.mp hstd p hp hp0 le_rfl
+      refine Submodule.disjoint_def.mp (m.disjoint_restrictSupport_standardMonomials I) p ?_ hp
+      exact (mem_restrictSupport_iff k).mpr fun _ hd ↦
+        hT ((Finset.coe_subset.mpr (support_subset_vars_of_mem_support hd)).trans hvars)
     exact_mod_cast hle.trans hn
   obtain ⟨C, hC⟩ := (m.isLowerSet_standardMonomials I)
     |>.exists_eventually_ncard_inter_setOf_degree_eq_le_mul_multichoose hdim
   refine ⟨C, ?_⟩
   filter_upwards [hC] with s hs
-  rw [hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
-    ← weightedHomogeneousSubmodule_one, m.finrank_map_weightedHomogeneousSubmodule
-      (isHomogeneous_weightedHomogeneousSubmodule_one_iff.mpr hI),
-    Nat.card_coe_set_eq, Pi.one_def, ← Finsupp.degree_eq_weight_one]
+  rw [m.hilbertFunction_eq_ncard_standardMonomials hI]
   exact hs
 
 /-- The Krull dimension of a homogeneous quotient is at most `n` exactly when its

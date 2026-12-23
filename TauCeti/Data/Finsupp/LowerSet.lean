@@ -100,12 +100,7 @@ theorem exists_eventually_ncard_inter_setOf_degree_eq_le_mul_multichoose (hL : I
     simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, map_add,
       eq_tsub_iff_add_eq_of_le hbs.le, add_comm b.degree]
   rw [heq, ncard_image_of_injective _ (add_right_injective b),
-    ncard_setOf_support_subset_degree_eq, Nat.multichoose_eq, Nat.multichoose_eq]
-  refine (Nat.choose_le_choose _ (Nat.sub_le_sub_right (Nat.add_le_add_right hT _) 1)).trans ?_
-  cases n with
-  | zero => exact (Nat.choose_eq_zero_of_lt (by omega)).le.trans (Nat.zero_le _)
-  | succ n =>
-    rw [Nat.succ_add_sub_one, Nat.succ_add_sub_one, Nat.add_comm n, Nat.add_comm n s]
-    exact Nat.choose_add_le_choose_add (Nat.sub_le _ _) le_rfl
+    ncard_setOf_support_subset_degree_eq]
+  exact Nat.multichoose_le_multichoose hT (Nat.sub_pos_of_lt hbs) (Nat.sub_le _ _)
 
 end IsLowerSet
