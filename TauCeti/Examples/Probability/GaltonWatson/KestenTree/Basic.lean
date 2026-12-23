@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Poisson.SizeBias
-public import TauCeti.Probability.GaltonWatson.KestenTree
+public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!

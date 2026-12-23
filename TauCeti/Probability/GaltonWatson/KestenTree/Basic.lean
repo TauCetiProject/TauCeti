@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Spine
 public import TauCeti.Probability.GaltonWatson.SpineStep
 public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.MeasureTheory.Integral.Lebesgue.Fiberwise
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -35,6 +36,7 @@ of law `spineStepLaw ν`, and an independent offspring field `f` of law `ν`. It
 * `MeasureTheory.Measure.kestenLaw_truncate`: **size biasing**. For a finite plane tree `t` with
   `Z_h(t)` vertices at depth `h`, the truncation of Kesten's tree at height `h` is `t` with
   `Z_h(t) m ^ (-h)` times the probability for the BGW tree.
+  `MeasureTheory.Measure.lintegral_truncate_kestenLaw` states it for functions of the truncation.
 * `MeasureTheory.Measure.spinalLaw_setOf_truncate_eq_and_spineAddress_eq`: the same with the
   spine marked. For each vertex `v` of `t` at depth `h`, the truncation is `t` and the spine passes
   through `v` with probability `m ^ (-h)` times that of the BGW tree. So, given its truncation, the
@@ -61,6 +63,10 @@ of law `spineStepLaw ν`, and an independent offspring field `f` of law `ν`. It
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, Probab. Surveys 9 (2012), §5, construction (T1), and Remark 5.7.
 * R. Lyons, Y. Peres, *Probability on Trees and Networks*, §12.1, (12.2).
+* I. Kortchemski, *random-trees-lean* v1.1.2, github.com/igor-kortchemski/random-trees-lean, module
+  `BGW.Spine.FiniteGeneration`, theorems `generation_density` and `lintegral_truncate`: an earlier
+  Lean formalization of the size-biasing identities, for single truncated trees and for functions
+  of the truncation.
 -/
 
 public section
@@ -330,5 +336,46 @@ theorem kestenLaw_truncate [IsProbabilityMeasure ν]
           bgwLaw ν {T : LocallyFiniteTree | T.truncate h = t} := by
       simp only [div_eq_mul_inv]
       ring
+
+/-- **Size biasing, for functions of the truncation.** On the trees truncated at height `h`, the law
+of Kesten's tree has density `Z_h m ^ (-h)` with respect to that of the BGW tree, where `Z_h` is the
+number of vertices at depth `h`. For the indicator of one tree this is
+`MeasureTheory.Measure.kestenLaw_truncate`. The mean `m` must lie in `(0, ∞)`: otherwise
+`kestenLaw ν` is zero and the right-hand side need not be. If `ν` is not a probability measure, both
+sides are zero. -/
+theorem lintegral_truncate_kestenLaw
+    (hm : offspringMean ν ≠ 0) (hm' : offspringMean ν ≠ ∞) (h : ℕ) (F : PlaneTree Unit → ℝ≥0∞) :
+    ∫⁻ T, F (T.truncate h) ∂kestenLaw ν =
+      ∫⁻ T, T.generationSize h / offspringMean ν ^ h * F (T.truncate h) ∂bgwLaw ν := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · -- There is no offspring field of law `ν`, and both laws are zero.
+    have h0 := TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : List ℕ ↦ ν) fun h ↦ hν (h [])
+    simp [kestenLaw, spinalLaw, bgwLaw_def, h0]
+  have hgen (T : LocallyFiniteTree) : T.generationSize h = (T.truncate h).generationSize h := by
+    simp [generationSize_truncate]
+  simp only [hgen]
+  have hfib (t : PlaneTree Unit) : MeasurableSet (truncate h ⁻¹' {t}) :=
+    measurableSet_setOf_truncate_eq h t
+  rw [lintegral_comp_eq_tsum_preimage_singleton _ hfib,
+    lintegral_comp_eq_tsum_preimage_singleton _ hfib fun t ↦
+      t.generationSize h / offspringMean ν ^ h * F t]
+  simp only [Set.preimage_singleton]
+  refine tsum_congr fun t ↦ ?_
+  rw [kestenLaw_truncate hm hm', mul_right_comm, mul_comm (F t), mul_right_comm]
+
+/-- **Size biasing, for events determined by the truncation.** The law of Kesten's tree gives a set
+of trees determined by the truncation at height `h` the integral of `Z_h m ^ (-h)` over this set
+for the law of the BGW tree. The mean `m` must lie in `(0, ∞)`, as in
+`MeasureTheory.Measure.lintegral_truncate_kestenLaw`. -/
+theorem kestenLaw_preimage_truncate
+    (hm : offspringMean ν ≠ 0) (hm' : offspringMean ν ≠ ∞) (h : ℕ) (A : Set (PlaneTree Unit)) :
+    kestenLaw ν (truncate h ⁻¹' A) =
+      ∫⁻ T in truncate h ⁻¹' A, T.generationSize h / offspringMean ν ^ h ∂bgwLaw ν := by
+  have hA : MeasurableSet (truncate h ⁻¹' A) := (isLocallyConstant_truncate h A).measurableSet
+  rw [← lintegral_indicator_one hA, ← lintegral_indicator hA]
+  refine Eq.trans ?_ ((lintegral_truncate_kestenLaw hm hm' h (A.indicator 1)).trans ?_) <;>
+    refine lintegral_congr fun T ↦ ?_ <;> by_cases hT : T.truncate h ∈ A <;> simp [hT]
 
 end MeasureTheory.Measure
