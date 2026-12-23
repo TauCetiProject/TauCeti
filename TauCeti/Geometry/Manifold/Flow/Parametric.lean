@@ -24,7 +24,7 @@ parameter manifold `N`. Adjoining the trivial equation `a' = 0` turns it into th
 the parameter fixed and move in `M` along the field of that parameter: the maximal interval of the
 vertical field through `(a, x)` is that of `v a` through `x`
 (`TauCeti.maximalIntegralCurveInterval_verticalField`, which needs no regularity of the family),
-and when `M` is Hausdorff and boundaryless and `v a` is `C¹`,
+and when `M` is Hausdorff and `v a` is `C¹`,
 `flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x)` for all `t`
 (`TauCeti.flowOf_verticalField`, which needs no regularity in the parameter). So results about one
 vector field, applied to the vertical field, become results about the family which are uniform in
@@ -290,26 +290,26 @@ theorem _root_.IsMIntegralCurveOn.prodMk_verticalField {v : N → (x : M) → Ta
   hγ.map_of_mfderiv_eq (fun _ _ ↦ mdifferentiableAt_const.prodMk mdifferentiableAt_id)
     (fun _ _ ↦ mfderiv_prodMk_apply_verticalField v a _)
 
-/-- Along an integral curve of the vertical field on an open preconnected set of times, the
+/-- Along an integral curve of the vertical field on a preconnected set of times, the
 parameter is constant. -/
 theorem _root_.IsMIntegralCurveOn.fst_eq_of_verticalField [IsManifold J 1 N]
     {v : N → (x : M) → TangentSpace I x} {γ : ℝ → N × M} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ (verticalField J v) s) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hγ : IsMIntegralCurveOn γ (verticalField J v) s) (hs : IsPreconnected s)
     {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) : (γ t).1 = (γ t₀).1 :=
-  hγ.apply_eq_of_mfderiv_apply_eq_zero hs hs' (fun _ _ ↦ mdifferentiableAt_fst)
+  hγ.apply_eq_of_mfderiv_apply_eq_zero hs (fun _ _ ↦ mdifferentiableAt_fst)
     (fun _ _ ↦ by
       rw [mfderiv_fst]
       -- The first projection sends `(0, v a x)` to `0`.
       rfl) ht₀ ht
 
-/-- Along an integral curve of the vertical field on an open preconnected set of times, the
+/-- Along an integral curve of the vertical field on a preconnected set of times, the
 component in `M` is an integral curve of the field of the (constant) parameter. -/
 theorem _root_.IsMIntegralCurveOn.snd_of_verticalField [IsManifold J 1 N]
     {v : N → (x : M) → TangentSpace I x} {γ : ℝ → N × M} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ (verticalField J v) s) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hγ : IsMIntegralCurveOn γ (verticalField J v) s) (hs : IsPreconnected s)
     {t₀ : ℝ} (ht₀ : t₀ ∈ s) : IsMIntegralCurveOn (fun t ↦ (γ t).2) (v (γ t₀).1) s :=
   hγ.map_of_mfderiv_eq (fun _ _ ↦ mdifferentiableAt_snd) fun t ht ↦ by
-    rw [mfderiv_snd, ← hγ.fst_eq_of_verticalField hs hs' ht₀ ht]
+    rw [mfderiv_snd, ← hγ.fst_eq_of_verticalField hs ht₀ ht]
     -- The second projection sends `(0, v a x)` to `v a x`.
     rfl
 
@@ -324,7 +324,7 @@ theorem maximalIntegralCurveInterval_verticalField [IsManifold J 1 N]
   constructor
   · intro h
     obtain ⟨γ, α, β, hγ, hγ0, h0, ht, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq h
-    have h2 := hγ.snd_of_verticalField isOpen_Ioo isPreconnected_Ioo h0
+    have h2 := hγ.snd_of_verticalField isPreconnected_Ioo h0
     simp only [hγ0] at h2
     exact h2.subset_maximalIntegralCurveInterval h0 (by simp [hγ0]) ht
   · exact fun h ↦ (mdifferentiable_const.prodMk mdifferentiable_id
@@ -339,18 +339,18 @@ theorem mem_flowDomain_verticalField_iff [IsManifold J 1 N] {v : N → (x : M) �
   rw [mem_flowDomain, mem_flowDomain, maximalIntegralCurveInterval_verticalField]
 
 /-- **The flow of the vertical field** keeps the parameter fixed and follows the flow of the
-field of that parameter: if `M` is Hausdorff and boundaryless and `v a` is `C¹`, then
+field of that parameter: if `M` is Hausdorff and `v a` is `C¹`, then
 `flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x)` for all `t` and `x`. No regularity
 in the parameter is needed. -/
-theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M]
     [IsManifold J 1 N] {v : N → (x : M) → TangentSpace I x} {a : N}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v a y⟩ : TangentBundle I M))) (t : ℝ) (x : M) :
     flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x) := by
   by_cases h : t ∈ maximalIntegralCurveInterval (v a) x
   · rw [← maximalIntegralCurveInterval_verticalField (J := J)] at h
     obtain ⟨γ, α, β, hγ, hγ0, h0, ht, heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq h
-    have h1 := hγ.fst_eq_of_verticalField isOpen_Ioo isPreconnected_Ioo h0 ht
-    have h2 := hγ.snd_of_verticalField isOpen_Ioo isPreconnected_Ioo h0
+    have h1 := hγ.fst_eq_of_verticalField isPreconnected_Ioo h0 ht
+    have h2 := hγ.snd_of_verticalField isPreconnected_Ioo h0
     simp only [hγ0] at h1 h2
     rw [flowOf_apply, flowOf_apply, heq,
       h2.eqOn_maximalIntegralCurve hv h0 (by simp [hγ0]) ht]

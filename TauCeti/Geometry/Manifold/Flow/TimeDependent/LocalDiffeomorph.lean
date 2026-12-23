@@ -91,8 +91,8 @@ def timeDependentFlowPartialDiffeomorph (s t : ℝ) : PartialDiffeomorph I I M M
     invFun := timeDependentFlowOf X t s
     source := {x | ((s, t), x) ∈ timeDependentFlowDomain X}
     target := {x | ((t, s), x) ∈ timeDependentFlowDomain X}
-    map_source' _ hx := mem_timeDependentFlowDomain_symm hx
-    map_target' _ hx := mem_timeDependentFlowDomain_symm hx
+    map_source' _ hx := (timeDependentFlowOf_symm_of_mem hX₁ hx).1
+    map_target' _ hx := (timeDependentFlowOf_symm_of_mem hX₁ hx).1
     left_inv' _ hx := (timeDependentFlowOf_symm_of_mem hX₁ hx).2
     right_inv' _ hx := (timeDependentFlowOf_symm_of_mem hX₁ hx).2
     open_source := (isOpen_timeDependentFlowDomain hX₁).preimage (by fun_prop)
@@ -154,10 +154,10 @@ theorem isLocalDiffeomorphAt_flowOf {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) {t : ℝ} {x : M}
     (hx : (t, x) ∈ flowDomain v) : IsLocalDiffeomorphAt I I n (flowOf v t) x := by
   have hv1 := hv.of_le (m := 1) (by exact_mod_cast hn)
-  have ht : ((0, t), x) ∈ timeDependentFlowDomain (fun _ ↦ v) :=
-    mem_timeDependentFlowDomain_const_iff.mpr (by simpa using hx)
-  simpa only [timeDependentFlowOf_const_zero_eq_flowOf hv1] using
-    isLocalDiffeomorphAt_timeDependentFlowOf hn (X := fun _ ↦ v) (hv.comp contMDiff_snd) ht
+  exact (isLocalDiffeomorphAt_timeDependentFlowOf hn (X := fun _ ↦ v) (hv.comp contMDiff_snd)
+    (timeDependentFlowOf_const_eq_flowOf_of_mem hv1 (s := 0) (by simpa using hx)).1
+    ).congr_of_eventuallyEq
+    (eventually_flowOf_eventuallyEq_timeDependentFlowOf_of_mem hv1 hx).self_of_nhds
 
 /-! ### Following a partial diffeomorphism by a time map at a rest point -/
 

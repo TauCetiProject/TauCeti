@@ -45,8 +45,8 @@ back from the base generate the vertical motions:
 * consequently pulled-back functions Poisson-commute
   (`IsLagrangianFibration.poissonBracket_comp_eq_zero`): the coordinates of a chart of `B`, pulled
   back to `M`, form an involutive family with independent differentials;
-* every maximal integral curve of such a vertical field stays in one fibre, so for a proper `π` the
-  Hamiltonian vector field of every smooth pulled-back function is complete
+* every maximal integral curve of such a vertical field stays in one fibre, so if all fibres are
+  compact the Hamiltonian vector field of every `C²` pulled-back function is complete
   (`IsLagrangianFibration.isCompleteVectorField_hamiltonianVectorField_comp`).
 
 * for `C²` functions on the base, even without properness, the flow of `g ∘ π` at `x` depends
@@ -213,15 +213,16 @@ theorem contMDiff_hamiltonianVectorField_comp [FiniteDimensional ℝ E] {g : B �
   hσ.contMDiff_hamiltonianVectorField (by simp)
     (by rw [one_add_one_eq_two]; exact hg.comp (h.contMDiff.of_le (by simp)))
 
-/-- Every solution of the Hamiltonian equation for a pulled-back differentiable function
-stays in one fibre on an open interval. -/
+/-- Solutions of the Hamiltonian equation for a pullback stay in one fibre on a preconnected
+set of times. Differentiability on the base is only needed along the projected solution. -/
 theorem apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp [FiniteDimensional ℝ E]
-    [IsManifold J 1 B] {g : B → ℝ} (hg : MDifferentiable J 𝓘(ℝ) g) {γ : ℝ → M} {s : Set ℝ}
+    [IsManifold J 1 B] {g : B → ℝ} {γ : ℝ → M} {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
-    (hs : IsOpen s) (hc : IsPreconnected s) {u t : ℝ} (hu : u ∈ s) (ht : t ∈ s) :
+    (hg : ∀ r ∈ s, MDifferentiableAt J 𝓘(ℝ) g (π (γ r)))
+    (hc : IsPreconnected s) {u t : ℝ} (hu : u ∈ s) (ht : t ∈ s) :
     π (γ t) = π (γ u) :=
-  hγ.apply_eq_of_mfderiv_apply_eq_zero hs hc (fun _ _ ↦ h.mdifferentiableAt _)
-    (fun _ _ ↦ h.mfderiv_hamiltonianVectorField_comp_eq_zero (hg _)) hu ht
+  hγ.apply_eq_of_mfderiv_apply_eq_zero hc (fun _ _ ↦ h.mdifferentiableAt _)
+    (fun r hr ↦ h.mfderiv_hamiltonianVectorField_comp_eq_zero (hg r hr)) hu ht
 
 /-- **Vertical Hamiltonian flows stay in their fibre.** For differentiable `g`, each solution
 of the Hamiltonian equation for `g ∘ π` projects to its initial value. Outside the interval of
@@ -232,18 +233,19 @@ theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp [FiniteDimensiona
   by_cases ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x
   · obtain ⟨γ, a, b, hγ, hx, h0, ht', he⟩ :=
       exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-    rw [he, h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hg hγ
-      isOpen_Ioo isPreconnected_Ioo h0 ht', hx]
+    rw [he, h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ
+      (fun _ _ ↦ hg _) isPreconnected_Ioo h0 ht', hx]
   · rw [maximalIntegralCurve_eq_of_not_mem ht]
 
-/-- **Vertical Hamiltonian flows of a proper Lagrangian fibration are complete.** If the projection
-`π` is proper, the Hamiltonian vector field of every `C²` pulled-back function `g ∘ π` is complete:
-its integral curves stay in the compact fibres of `π`. -/
+/-- **Vertical Hamiltonian flows are complete when the fibres are compact.** Every trajectory
+of the Hamiltonian field of a `C²` pullback `g ∘ π` stays in the fibre of its initial point. -/
 theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ E] [T2Space M]
-    [BoundarylessManifold I M] [IsManifold J 1 B] (hπ : IsProperMap π) {g : B → ℝ}
+    [BoundarylessManifold I M] [IsManifold J 1 B] (hπ : ∀ x, IsCompact (π ⁻¹' {π x}))
+    {g : B → ℝ}
     (hg : ContMDiff J 𝓘(ℝ) 2 g) :
     IsCompleteVectorField (σ.hamiltonianVectorField (g ∘ π)) :=
-  isCompleteVectorField_of_isProperMap (h.contMDiff_hamiltonianVectorField_comp hg) hπ
+  isCompleteVectorField_of_isCompact_preimage_singleton (h.contMDiff_hamiltonianVectorField_comp hg)
+    hπ
     fun x t _ ↦ h.apply_maximalIntegralCurve_hamiltonianVectorField_comp
       (hg.mdifferentiable (by simp)) x t
 
@@ -263,8 +265,8 @@ theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space
       (h0 : (0 : ℝ) ∈ Set.Ioo a b) (hx : γ 0 = x) :
       IsMIntegralCurveOn γ (σ.hamiltonianVectorField (v ∘ π)) (Set.Ioo a b) := by
     intro s hs
-    have hπγ := h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hu hγ
-      isOpen_Ioo isPreconnected_Ioo h0 hs
+    have hπγ := h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ
+      (fun _ _ ↦ hu _) isPreconnected_Ioo h0 hs
     rw [← hamiltonianVectorField_comp_eq_of_mvfderiv_eq (h.mdifferentiableAt _)
       (hu _) (hv _) (by rw [hπγ, hx]; exact he)]
     exact hγ s hs

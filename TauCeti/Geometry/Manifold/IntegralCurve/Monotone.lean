@@ -15,7 +15,6 @@ import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
@@ -35,7 +34,7 @@ field. More generally, a map `g` into a normed space with `dg(v)` equal to a con
 `c` along the curve moves affinely, `g (γ t) = g (γ t₀) + (t - t₀) • c`: in coordinates
 straightening `v` to a constant field, its integral curves are straight lines. If instead
 `dg(v) = a • g`, then `g` grows like `e^(a t)` along the curve. The constancy statement also
-holds for a map `g` into another manifold with `dg(v) = 0` along an integral curve on an open
+holds for a map `g` into another manifold with `dg(v) = 0` along an integral curve on a
 preconnected set of times: the curve then stays in one fibre of `g`. Conversely, if `g` is
 constant along an integral curve near a time, then `dg(v) = 0` at the point of the curve at that
 time.
@@ -130,11 +129,8 @@ theorem lt_of_mvfderiv_apply_lt_zero (hγ : IsMIntegralCurve γ v)
 `t`, then the integral curve `γ` of `v` has zero derivative everywhere, so it is constant. -/
 theorem apply_eq_of_forall_eq_zero [IsManifold I 1 M] (hγ : IsMIntegralCurve γ v)
     (hv : ∀ t, v (γ t) = 0) (s t : ℝ) : γ t = γ s :=
-  MDifferentiable.apply_eq_of_mfderiv_eq_zero (fun u ↦ (hγ u).mdifferentiableAt)
-    (fun u ↦ by
-      rw [(hγ u).mfderiv, hv u, ContinuousLinearMap.smulRight_zero]
-      -- The two zeros live in the tangent-space and the model-space spelling of one type.
-      rfl) t s
+  ((TauCeti.isMIntegralCurve_congr_vectorField (w := 0) hv).mp hγ).apply_eq_of_eq_zero
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace I) _) (t₀ := s) rfl t
 
 /-- **Monotonicity along an integral curve, away from the zeros of the field.** Let `v` be
 `C¹` at the zeros it has on its integral curve `γ`. If `f` is differentiable with `df(v) ≤ 0`
@@ -232,39 +228,17 @@ theorem strictAntiOn_comp {s : Set ℝ} (hγ : IsMIntegralCurveOn γ v s) (hs : 
   exact hvf t ht
 
 /-- **Constancy of a manifold-valued map along an integral curve.** If `g : M → N` is
-differentiable along an integral curve `γ` of `v` on an open preconnected set of times `s`, such as
-an open interval, and `dg(v) = 0` along `γ` on `s`, then `g` is constant along `γ` on `s`: the
-curve stays in one fibre of `g`. -/
+differentiable along an integral curve `γ` of `v` on a preconnected set of times `s` and
+`dg(v) = 0` along `γ` on `s`, then the curve stays in one fibre of `g`, including at endpoints. -/
 theorem apply_eq_of_mfderiv_apply_eq_zero {F H' N : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [TopologicalSpace N]
     [ChartedSpace H' N] [IsManifold J 1 N] {g : M → N} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ v s) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s)
     (hg : ∀ t ∈ s, MDifferentiableAt I J g (γ t))
     (hvg : ∀ t ∈ s, mfderiv I J g (γ t) (v (γ t)) = 0) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
-    g (γ t) = g (γ t₀) := by
-  -- The derivative of `g ∘ γ` at a time `u ∈ s` sends `r` to `r • dg(v) = 0`, so it vanishes.
-  have hd (u : ℝ) (hu : u ∈ s) :
-      MDifferentiableAt 𝓘(ℝ, ℝ) J (g ∘ γ) u ∧ mfderiv 𝓘(ℝ, ℝ) J (g ∘ γ) u = 0 := by
-    have hγu := (hγ u hu).hasMFDerivAt (hs.mem_nhds hu)
-    refine ⟨(hg u hu).comp u hγu.mdifferentiableAt, ?_⟩
-    rw [mfderiv_comp u (hg u hu) hγu.mdifferentiableAt, hγu.mfderiv]
-    refine ContinuousLinearMap.ext fun (r : ℝ) ↦ ?_
-    -- The composite sends `r` to `dg (r • v)`; the tangent space of `ℝ` at `u` is `ℝ` itself, so
-    -- this unfolding is definitional.
-    calc (mfderiv I J g (γ u)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (v (γ u))) r
-        = mfderiv I J g (γ u) (r • v (γ u)) := rfl
-      _ = 0 := by rw [map_smul, hvg u hu, smul_zero]
-  -- So `g ∘ γ` is locally constant on the open set `s`, hence constant on its preconnected
-  -- subtype.
-  have hloc (u : ℝ) (hu : u ∈ s) : (g ∘ γ) =ᶠ[𝓝 u] fun _ ↦ (g ∘ γ) u :=
-    MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
-      (fun w hw ↦ (hd w hw).1.mdifferentiableWithinAt) hs (fun w hw ↦ (hd w hw).2) hu
-  have hlc : IsLocallyConstant (s.domRestrict (g ∘ γ)) := by
-    rw [IsLocallyConstant.iff_eventually_eq]
-    rintro ⟨u, hu⟩
-    exact (continuous_subtypeVal.tendsto (⟨u, hu⟩ : s)).eventually (hloc u hu)
-  have : PreconnectedSpace s := Subtype.preconnectedSpace hs'
-  exact hlc.apply_eq_of_preconnectedSpace ⟨t, ht⟩ ⟨t₀, ht₀⟩
+    g (γ t) = g (γ t₀) :=
+  (hγ.map_of_mfderiv_eq (f := g) (W := 0) hg hvg).apply_eq_of_eq_zero hs ht₀
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace J) _) rfl ht
 
 variable {s : Set ℝ} {c a b : ℝ}
 

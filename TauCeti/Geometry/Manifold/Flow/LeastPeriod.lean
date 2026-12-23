@@ -37,7 +37,6 @@ for all time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
 ## Main results
 
 * `TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`: the flow along a closed orbit is additive.
-* `TauCeti.continuous_flowOf_of_flowOf_eq`: the trajectory of a closed orbit is continuous.
 -/
 
 public section
@@ -63,13 +62,6 @@ theorem flowOf_flowOf_eq_flowOf_add_of_flowOf_eq (hP : (T, p) ∈ flowDomain v)
     flowOf v t (flowOf v s p) = flowOf v (s + t) p := by
   have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT
   exact (flowOf_add hv (hdom s) ((mem_flowDomain_flowOf_iff hv (hdom s)).2 (hdom _))).2
-
-/-- **The trajectory of a closed orbit is continuous.** If `p` returns to itself at a nonzero
-time, its trajectory `t ↦ flowOf v t p` is continuous on all of `ℝ`. -/
-theorem continuous_flowOf_of_flowOf_eq (hP : (T, p) ∈ flowDomain v)
-    (hp : flowOf v T p = p) (hT : T ≠ 0) : Continuous fun t ↦ flowOf v t p :=
-  continuousOn_univ.1 ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t _ ↦
-    mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT t)
 
 /-- A point outside a finite family of closed orbits has a neighbourhood disjoint from all
 of them. Only the orbits indexed by `S` need a nonzero return time. -/

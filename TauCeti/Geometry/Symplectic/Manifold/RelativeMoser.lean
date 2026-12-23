@@ -561,23 +561,25 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff {σ₀ σ₁ : 
     timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ hx s t
   have hXρ (u : ℝ) (y : M) (hy : y ∉ tsupport ρ) : moserField σ₀ σ₁ β ρ u y = 0 := by
     simp [moserField, image_eq_zero_of_notMem_tsupport hy]
-  have hc := isCompleteVectorField_timeDependentSuspensionField hX₁ fun _ _ ↦
-    ⟨tsupport ρ, hρc, fun u _ ↦ hXρ u⟩
+  have hc := isCompleteVectorField_timeDependentSuspensionField hX₁ hρc hXρ
   let Φ := timeDependentFlowDiffeomorph hc le_top hX 0 1
   have hΦ : ⇑Φ = timeDependentFlowOf (moserField σ₀ σ₁ β ρ) 0 1 :=
     funext (timeDependentFlowDiffeomorph_apply hc le_top hX 0 1)
   have hKρ : K ⊆ tsupport ρ := fun x hx ↦ subset_tsupport _
     (by simp [(eventually_nhdsSet_iff_forall.1 hρ1 x hx).self_of_nhds])
-  refine ⟨Φ, fun x hx ↦ hΦ ▸ hzero x (moserField_eq_zero ρ (hβK x hx)) 0 1,
-    fun x hx ↦ hΦ ▸ hzero x (fun u ↦ hXρ u x hx) 0 1, ?_, fun x hx hjet ↦ hΦ ▸
+  refine ⟨Φ, fun x hx ↦ ?_, fun x hx ↦ ?_, ?_, fun x hx hjet ↦ hΦ ▸
     mfderiv_timeDependentFlowOf_moserField_eq_id hρ hinv (hKρ hx) (hβK x hx) hjet 0 1,
     fun g hg₀ hg₁ hgβ hgρ x ↦ ?_⟩
+  · rw [hΦ]
+    exact hzero x (moserField_eq_zero ρ (hβK x hx)) 0 1
+  · rw [hΦ]
+    exact hzero x (fun u ↦ hXρ u x hx) 0 1
   rotate_left
   · -- The flow of a natural field commutes with the symmetry.
     rw [hΦ]
-    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf hX₁
+    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf hX₁ hX₁
       (mfderiv_moserField hinv g hg₀ hg₁ hgβ hgρ)
-      (fun _ ↦ (timeDependentFlowDomain_eq_univ hc).symm ▸ mem_univ _)).symm
+      ((timeDependentFlowDomain_eq_univ hc).symm ▸ mem_univ _)).symm
   -- The trajectories starting near `K` stay, up to time `1`, where `ρ = 1` near each point.
   set V := {y : M | ∀ᶠ z in 𝓝 y, ρ z = 1}
   have hKV : K ⊆ V := fun x hx ↦ (eventually_nhdsSet_iff_forall.1 hρ1) x hx
@@ -693,11 +695,11 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub
     exact h
   · rw [hΦ]
     exact mfderiv_timeDependentFlowOf_moserField_eq_id hρ hinv (hρs x) hx hjet 0 1
-  · exact hsrc.2 ((g.mdifferentiable (by simp)).mem_timeDependentFlowDomain
+  · exact hsrc.2 ((g.mdifferentiable (by simp)).mem_timeDependentFlowDomain hX₁
       (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx))
   · rw [hΦ]
-    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf hX₁
-      (hgX g hg₀ hg₁ hgβ) (fun _ ↦ hsrc.1 hx)).symm
+    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf hX₁ hX₁
+      (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx)).symm
 
 open TopologicalSpace in
 /-- **Moser's theorem on the domain of the flow, in an open subset.** Let `σ₀`, `σ₁` be two-forms

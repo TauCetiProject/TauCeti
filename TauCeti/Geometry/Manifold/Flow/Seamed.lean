@@ -22,23 +22,22 @@ path (`TauCeti.seamedSolutionPath`). For a symplectomorphism `f` and the Hamilto
 vector field `X` of a perturbation, the seamed solutions are the zeros of the action one-form on
 the space of `f`-seamed paths, and they generate the Floer complex of `f`; the seamed paths take
 the place of the free loops of Hamiltonian Floer theory, which are the case `f = id`. For the
-identity seam and a jointly `C¹`, `1`-periodic field on a Hausdorff manifold the seamed solutions
-are the `1`-periodic solutions
+identity seam and a `1`-periodic field the seamed solutions are the `1`-periodic solutions
 (`TauCeti.seamedSolutions_id_eq_periodicSolutions`). Reversing time exchanges `f` with an inverse
 `g`: the curve `t ↦ γ (1 - t)` is a seamed solution of `X` with seam `g` exactly when `γ` is a
 seamed solution of the reversed field `(t, x) ↦ -X (1 - t) x` with seam `f`
 (`TauCeti.comp_one_sub_mem_seamedSolutions_iff`).
 
-Suppose now that the manifold is Hausdorff and `X` is jointly `C¹` with complete suspension,
-as on a compact boundaryless Hausdorff manifold. Every solution is a
+Suppose `M` is Hausdorff and `X` is jointly `C¹` with complete suspension, as on a compact
+boundaryless manifold. Every solution is a
 trajectory of the time-dependent flow `φ_t = timeDependentFlowOf X 0 t`. So evaluation at time `0`
 identifies the seamed solutions with the points at which the time-one map agrees with the seam,
 `φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism these are the fixed
 points of `f⁻¹ ∘ φ_1`, and a seamed solution is called nondegenerate when its start is a
 nondegenerate fixed point of `f⁻¹ ∘ φ_1`.
-Now assume the manifold is boundaryless with complete model space and the seam is continuous.
-Seamed solutions are sorted by the path component of their seamed path in `SeamedPath f`.
-These components are clopen (`TauCeti.SeamedPath.isClopen_pathComponent`), and the seamed
+
+Seamed solutions are sorted by the path component of their seamed path in `SeamedPath f`. On a
+manifold these components are clopen (`TauCeti.SeamedPath.isClopen_pathComponent`), and the seamed
 path of the trajectory of `x` depends continuously on `x`. So the starts of the seamed solutions in
 a given component form a clopen subset of the set where `φ_1 = f`
 (`TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`). On a compact manifold this subset
@@ -55,15 +54,14 @@ This is the seamed counterpart of `TauCeti.finite_contractiblePeriodicSolutions`
 * `TauCeti.seamedSolutions X f`: the solutions `γ` of `γ' t = X t (γ t)` with `γ 1 = f (γ 0)`.
 * `TauCeti.seamedSolutionPath`: the restriction of a seamed solution to `[0, 1]`, an `f`-seamed
   path.
-* `TauCeti.seamedSolutionsEquiv`: on a Hausdorff manifold, for a jointly `C¹` field with
-  complete suspension, seamed solutions correspond to the
+* `TauCeti.seamedSolutionsEquiv`: for a complete suspension, seamed solutions correspond to the
   points where the time-one map agrees with the seam.
 
 ## Main results
 
-* `TauCeti.seamedSolutions_id_eq_periodicSolutions`: on a Hausdorff manifold, for the identity
-  seam and a jointly `C¹`, `1`-periodic
-  field, the seamed solutions are the `1`-periodic solutions.
+* `TauCeti.seamedSolutions_id_eq_periodicSolutions`: for the identity seam and a jointly `C¹`,
+  `1`-periodic field on a Hausdorff manifold, the seamed solutions are the
+  `1`-periodic solutions.
 * `TauCeti.comp_one_sub_mem_seamedSolutions`, `TauCeti.comp_one_sub_mem_seamedSolutions_iff`:
   reversing time turns the seamed solutions of `X` with seam `f` into those of the reversed field
   with seam an inverse of `f`.
@@ -72,11 +70,11 @@ This is the seamed counterpart of `TauCeti.finite_contractiblePeriodicSolutions`
 * `TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`: the starts of the seamed
   solutions in a path component of `SeamedPath f` form a clopen subset of the set where the
   time-one map agrees with the seam.
-* `TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`: on a compact boundaryless manifold,
-  a path component of `SeamedPath f` contains only finitely many seamed solutions if they are all
+* `TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`: on a compact manifold, a path
+  component of `SeamedPath f` contains only finitely many seamed solutions if they are all
   nondegenerate.
-* `TauCeti.finite_seamedSolutions`: on a compact boundaryless manifold, there are only finitely
-  many seamed solutions if they are all nondegenerate.
+* `TauCeti.finite_seamedSolutions`: on a compact manifold, there are only finitely many seamed
+  solutions if they are all nondegenerate.
 
 ## References
 
@@ -170,8 +168,10 @@ theorem seamedSolutions_id_eq_periodicSolutions (hT : Periodic X 1) :
   have hshift (u : ℝ) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ γ (u + 1)) u
       ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ (u + 1)))) := by
     simpa only [hT u] using HasMFDerivAt.comp_add_right (hγ.1 (u + 1))
-  exact congrFun (eq_of_forall_hasMFDerivAt_timeDependent_of_apply_eq hX hshift hγ.1
-    (s := 0) (by simpa using hγ.2)) t
+  have h₁ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ.1 0 t
+  have h₂ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hshift 0 t
+  simp only [zero_add, hγ.2, id] at h₂
+  exact h₂.symm.trans h₁
 
 variable (hc : IsCompleteVectorField (timeDependentSuspensionField X))
 include hc
@@ -221,9 +221,10 @@ theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :
       (((0 : ℝ), (p.2 : ℝ)), (p.1 : M)))
 
 /-- **The seamed solutions in a path component start in a clopen set.** For a jointly `C¹`
-time-dependent field with complete suspension on a boundaryless Hausdorff manifold with
-complete model space, let `f` be a continuous seam. The initial points of the seamed solutions in
-the path component of `δ` form a clopen subset of the set where the time-one map agrees with `f`. -/
+time-dependent field with complete suspension on a boundaryless Hausdorff Banach manifold,
+and a continuous seam `f`, the starts of the seamed solutions whose seamed path lies in the path
+component of a given `f`-seamed path `δ` form a clopen subset of the set where the time-one map
+agrees with `f`. -/
 theorem isClopen_setOf_seamedSolutionPath_mem_pathComponent (hf : Continuous f)
     (δ : SeamedPath f) :
     IsClopen {x : {x | timeDependentFlowOf X 0 1 x = f x} |

@@ -265,7 +265,6 @@ private theorem grayVectorField_apply_eq_zero (q : Q) (u : ℝ) : α.grayVectorF
   grayVectorField_eq_zero_of_kerDistribution_eq hc (kerDistribution_eq_of_forall_apply_eq (hx q))
     u
 
-omit [T2Space M] in
 /-- Gray's isotopy fixes the submanifold. -/
 private theorem timeDependentFlowOf_grayVectorField_apply_eq_self (q : Q) (s u : ℝ) :
     timeDependentFlowOf α.grayVectorField s u (i q) = i q :=

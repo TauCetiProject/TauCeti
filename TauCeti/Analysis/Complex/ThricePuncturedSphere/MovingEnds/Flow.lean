@@ -233,8 +233,8 @@ disc of radius `R` at every time. -/
 theorem isCompleteVectorField_timeDependentSuspensionField_configurationField :
     IsCompleteVectorField (timeDependentSuspensionField (I := 𝓘(ℝ, ℂ)) (configurationField c a)) :=
   isCompleteVectorField_timeDependentSuspensionField (contMDiff_configurationField hc ha ha₀)
-    fun _ _ ↦ ⟨_, isCompact_closedBall (0 : ℂ) R, fun _ _ w hw ↦
-      configurationField_eq_zero_of_lt_norm ha₀ hR (by simpa using hw)⟩
+    (isCompact_closedBall (0 : ℂ) R) fun _ w hw ↦
+      configurationField_eq_zero_of_lt_norm ha₀ hR (by simpa using hw)
 
 /-- **The flow moving the input discs is the identity outside the disc of radius `R`.** -/
 theorem configurationFlow_of_lt_norm {w : ℂ} (hw : R < ‖w‖) (s t : ℝ) :

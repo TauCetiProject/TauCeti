@@ -265,10 +265,8 @@ before `b`, then for `a < b` the curve `u ↦ φ_{τ, u} x` of its time-dependen
 theorem eqOn_timeDependentFlowOf_flow_of_lt (hYX : ∀ u < b, Y u = X) (hab : a < b) :
     EqOn (fun u ↦ timeDependentFlowOf Y τ u x)
       (fun u ↦ hX.flow (u - a) (timeDependentFlowOf Y τ a x)) (Iic a) :=
-  hX.eqOn_flow_of_isMIntegralCurveOn_Iio (isMIntegralCurveOn_timeDependentFlowOf hY
-    (T := Iio b) (fun _ _ ↦ mem_timeDependentFlowDomain.mpr
-      ((isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hY).mem_flowDomain _ _))
-    (fun u hu ↦ congrFun (hYX u hu) _)) hab
+  hX.eqOn_flow_of_isMIntegralCurveOn_Iio (isMIntegralCurveOn_timeDependentFlowOf
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hY) hY (T := Iio b) hYX) hab
 
 /-- **After a time `a` from which on a time-dependent field is `X`, its flow follows the flow of
 `X`.** If the `C¹` time-dependent field `Y` is the adapted pseudo-gradient `X` at all times after
@@ -277,10 +275,8 @@ the orbit of `φ_{τ, b} x` under the flow of `X`, shifted by `b`. -/
 theorem eqOn_timeDependentFlowOf_flow_of_gt (hYX : ∀ u > a, Y u = X) (hab : a < b) :
     EqOn (fun u ↦ timeDependentFlowOf Y τ u x)
       (fun u ↦ hX.flow (u - b) (timeDependentFlowOf Y τ b x)) (Ici b) :=
-  hX.eqOn_flow_of_isMIntegralCurveOn_Ioi (isMIntegralCurveOn_timeDependentFlowOf hY
-    (T := Ioi a) (fun _ _ ↦ mem_timeDependentFlowDomain.mpr
-      ((isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hY).mem_flowDomain _ _))
-    (fun u hu ↦ congrFun (hYX u hu) _)) hab
+  hX.eqOn_flow_of_isMIntegralCurveOn_Ioi (isMIntegralCurveOn_timeDependentFlowOf
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hY) hY (T := Ioi a) hYX) hab
 
 /-- **Before a time `b` up to which a time-dependent field is `X`, its flow is the flow of `X`.**
 If the `C¹` time-dependent field `Y` is the adapted pseudo-gradient `X` at all times before `b`,

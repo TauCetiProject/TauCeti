@@ -131,7 +131,8 @@ variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [IsMan
 theorem isCompleteVectorField_hamiltonianVectorField_comp_apply
     (h : hσ.IsLagrangianTorusFibration J π) (hκ : ContMDiff J 𝓘(ℝ, ι → ℝ) 2 κ) (i : ι) :
     IsCompleteVectorField (σ.hamiltonianVectorField ((κ ∘ π) · i)) :=
-  h.isCompleteVectorField_hamiltonianVectorField_comp (g := fun b ↦ κ b i) h.isProperMap
+  h.isCompleteVectorField_hamiltonianVectorField_comp (g := fun b ↦ κ b i)
+    (fun _ ↦ h.isCompact_preimage_singleton _)
     (contMDiff_pi_module_iff.1 hκ i)
 
 variable [I.Boundaryless] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)

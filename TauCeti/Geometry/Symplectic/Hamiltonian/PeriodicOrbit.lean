@@ -66,8 +66,6 @@ homology.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.timeDependentFlowOf_hamiltonianVectorField_smul`: multiplying an
-  autonomous Hamiltonian by `ε` scales time by `ε` for a C¹ field on a Hausdorff manifold.
 * `TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`: reversing
   time turns the 1-periodic orbits of the reversed Hamiltonian `-H(-t)` into those of `H`, so
   isolated orbits of `H` give isolated orbits of `-H(-t)`
@@ -123,20 +121,6 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti
 
 namespace SmoothTwoForm
-
-/-- **Scaling an autonomous Hamiltonian rescales time.** If the Hamiltonian vector field
-of `F` is C¹ on a Hausdorff manifold, flowing `ε F` from time `s` to time `t` gives the
-time-`(t - s) * ε` map of that field. Neither compactness nor completeness is required. -/
-theorem timeDependentFlowOf_hamiltonianVectorField_smul {E H M : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] (σ : SmoothTwoForm I M)
-    {F : M → ℝ} (hv : CMDiff 1 (fun y ↦ (⟨y, σ.hamiltonianVectorField F y⟩ : TangentBundle I M)))
-    (ε s t : ℝ) :
-    timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) s t =
-      flowOf (σ.hamiltonianVectorField F) ((t - s) * ε) := by
-  rw [show σ.hamiltonianVectorField (ε • F) = ε • σ.hamiltonianVectorField F from
-    funext (hamiltonianVectorField_const_smul ε)]
-  exact timeDependentFlowOf_const_smul hv ε s t
 
 /-- **Reversing time in a Hamiltonian orbit.** For a time-dependent Hamiltonian `H`, the curve
 `t ↦ γ (-t)` is a `T`-periodic orbit of `H` exactly when `γ` is a `T`-periodic orbit of the

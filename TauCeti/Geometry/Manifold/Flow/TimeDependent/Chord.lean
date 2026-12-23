@@ -26,8 +26,6 @@ the Floer complex of the pair. For the zero field they are the constant paths at
 A solution is determined by its value at time `0`, so when the suspension of `X` is complete, the
 chords from `A₀` to `A₁` correspond to the points `x ∈ A₀` with `φ_{0,1} x ∈ A₁`
 (`TauCeti.chordsEquiv`), that is, to the points of `φ_{0,1}(A₀) ∩ A₁`.
-This correspondence also holds on manifolds with boundary. The derivative arguments below
-assume that the manifold is boundaryless and the model space is complete.
 
 Let `A₀` and `A₁` be the images of maps `i₀ : N₀ → M` and `i₁ : N₁ → M`, such as Lagrangian
 immersions. A pair `(y₀, y₁)` with `φ_{0,1}(i₀ y₀) = i₁ y₁`, which gives the chord through `i₀ y₀`,

@@ -120,7 +120,8 @@ theorem apply_fiberAction_comp_mfderiv (h₂ : hσ₂.IsLagrangianTorusFibration
     ← hxy]
   -- `Ψ` carries the Hamiltonian vector field of `(k ∘ g) ∘ π = (k ∘ π₂) ∘ Ψ` to that of `k ∘ π₂`,
   -- so it conjugates their flows; the first field is complete since `π` is proper.
-  have hX := h.isCompleteVectorField_hamiltonianVectorField_comp h.isProperMap hkg
+  have hX := h.isCompleteVectorField_hamiltonianVectorField_comp
+    (fun _ ↦ h.isCompact_preimage_singleton _) hkg
   rw [hcomp] at hX ⊢
   exact (hΨ.mdifferentiable (by simp)).apply_flowOf
     (h₂.contMDiff_hamiltonianVectorField_comp hk2)

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -36,9 +37,8 @@ nondegenerate, `L` is injective exactly when `p` is a nondegenerate critical poi
 (`TauCeti.eventually_isNondegenerateFixedPt_flowOf`), a nondegenerate critical point is then a
 nondegenerate fixed point of the time-`t` map of `X_F` for every small `t ≠ 0`.
 
-For a C¹ Hamiltonian vector field the time-one map of `ε F` is the time-`ε` map of `X_F`
-(`TauCeti.SmoothTwoForm.timeDependentFlowOf_hamiltonianVectorField_smul`). A Morse function on a
-compact manifold has
+On a compact manifold the time-one map of `ε F` is the time-`ε` map of `X_F`
+(`timeDependentFlowOf_hamiltonianVectorField_smul`). A Morse function on a compact manifold has
 finitely many critical points, and for small `ε > 0` the 1-periodic orbits of `ε F` are exactly the
 constant orbits at these points
 (`exists_pos_forall_periodicSolutions_hamiltonianVectorField_smul_eq_image_criticalPoints`).
@@ -63,6 +63,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   critical point is injective exactly when the critical point is nondegenerate.
 * `eventually_isNondegenerateFixedPt_flowOf_hamiltonianVectorField`: a nondegenerate critical point
   is a nondegenerate fixed point of the time-`t` maps of `X_F` for small `t ≠ 0`.
+* `timeDependentFlowOf_hamiltonianVectorField_smul`: on a compact manifold the flow of `ε F` from
+  time `s` to time `t` is the time-`(t - s) * ε` map of `X_F`.
 * `exists_pos_forall_isNondegenerateFixedPt_timeDependentFlowOf_smul`: for a Morse function `F` on
   a compact manifold, every 1-periodic orbit of `ε F` is nondegenerate for small `ε > 0`.
 * `exists_pos_forall_encard_fixedPoints_eq_and_isNondegenerateFixedPt_timeDependentFlowOf_smul`:
@@ -173,6 +175,20 @@ theorem eventually_isNondegenerateFixedPt_flowOf_hamiltonianVectorField (h : σ.
     (h.hamiltonianVectorField_eq_zero_iff.2 hcrit)
     ((injective_fderiv_mpullbackWithin_hamiltonianVectorField_iff h hF2 hcrit).2 hp)
 
+/-- **The flow of `ε F` is a rescaled flow of `X_F`.** On a compact manifold with a nondegenerate
+two-form, for a `C²` function `F` and all `ε s t`, flowing the autonomous Hamiltonian `ε F` from
+time `s` to time `t` is the time-`(t - s) * ε` map of the Hamiltonian vector field of `F`. -/
+theorem timeDependentFlowOf_hamiltonianVectorField_smul [CompactSpace M] (h : σ.IsNondegenerate)
+    (hF : ContMDiff I 𝓘(ℝ) 2 F) (ε s t : ℝ) :
+    timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) s t =
+      flowOf (σ.hamiltonianVectorField F) ((t - s) * ε) := by
+  have hv : CMDiff 1 (fun y ↦ (⟨y, σ.hamiltonianVectorField F y⟩ : TangentBundle I M)) :=
+    h.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hF.of_le (by norm_num))
+  have hεF : σ.hamiltonianVectorField (ε • F) = ε • σ.hamiltonianVectorField F :=
+    funext (hamiltonianVectorField_const_smul ε)
+  rw [hεF]
+  exact timeDependentFlowOf_const_smul hv (isCompleteVectorField_of_compactSpace hv) ε s t
+
 /-- **Small multiples of a Morse function have nondegenerate 1-periodic orbits.** Let `σ` be a
 nondegenerate two-form on a compact boundaryless manifold modelled on a finite-dimensional space,
 and `F` a Morse function. There is `ε₀ > 0` such that for `0 < ε ≤ ε₀` every 1-periodic orbit `γ`
@@ -201,8 +217,7 @@ theorem exists_pos_forall_isNondegenerateFixedPt_timeDependentFlowOf_smul [Compa
   refine ⟨min ε₀ (ε₁ / 2), lt_min hε₀ (half_pos hε₁), fun ε hε hεle γ hγ ↦ ?_⟩
   rw [hper ε hε (hεle.trans (min_le_left _ _))] at hγ
   obtain ⟨q, hq, rfl⟩ := hγ
-  have hv := h.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hF2.of_le (by norm_num))
-  rw [σ.timeDependentFlowOf_hamiltonianVectorField_smul (F := F) hv ε 0 1, sub_zero, one_mul]
+  rw [h.timeDependentFlowOf_hamiltonianVectorField_smul hF2 ε 0 1, sub_zero, one_mul]
   exact hsub ⟨hε, by linarith [min_le_right ε₀ (ε₁ / 2)]⟩ q hq
 
 /-- **Small multiples of a Morse function fix exactly its critical points, nondegenerately.** Let

@@ -433,6 +433,15 @@ theorem isMIntegralCurveOn_flowOf
   rw [hcurve, hdomain]
   exact isMIntegralCurveOn_maximalIntegralCurve hv
 
+/-- **The trajectory of a closed orbit is continuous.** If `p` returns to itself at a nonzero
+time, its trajectory `t ↦ flowOf v t p` is continuous on all of `ℝ`. -/
+theorem continuous_flowOf_of_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {T : ℝ} {p : M}
+    (hP : (T, p) ∈ flowDomain v)
+    (hp : flowOf v T p = p) (hT : T ≠ 0) : Continuous fun t ↦ flowOf v t p :=
+  continuousOn_univ.1 ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t _ ↦
+    mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT t)
+
 /-- The trajectory `t ↦ flowOf v t x` is an integral curve near every time in its domain. -/
 theorem isMIntegralCurveAt_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
@@ -1162,15 +1171,11 @@ theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M} (ht : 0 < t)
     (hx : (t, x) ∈ flowDomain v) (hper : flowOf v t x = x) (hvx : v x ≠ 0) :
     ∃ τ ∈ Ioc 0 t, flowOf v τ x = x ∧ ∀ s ∈ Ioo 0 τ, flowOf v s x ≠ x := by
-  -- The trajectory through `x` is defined for all time, so it is continuous.
-  have hdom (s : ℝ) : (s, x) ∈ flowDomain v :=
-    mem_flowDomain_of_flowOf_eq_of_ne_zero hx hper ht.ne' s
-  have hcont : Continuous fun s : ℝ ↦ flowOf v s x := continuous_iff_continuousAt.2 fun s ↦
-    (isMIntegralCurveAt_flowOf hv (hdom s)).continuousAt
+  have hcont := continuous_flowOf_of_flowOf_eq hv hx hper ht.ne'
   -- Nonzero velocity isolates the initial point in the fibre of the trajectory at time zero.
   have hinj : Function.Injective (mfderiv 𝓘(ℝ) I (fun s ↦ flowOf v s x) 0) := by
-    rw [Manifold.injective_mfderiv_iff_curveVelocity_ne_zero, curveVelocity_flowOf hv (hdom 0),
-      flowOf_zero]
+    rw [Manifold.injective_mfderiv_iff_curveVelocity_ne_zero, curveVelocity_flowOf hv
+      (mem_flowDomain_zero_of_mem hx), flowOf_zero]
     exact hvx
   obtain ⟨ε, hε, hne⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
     ((eventually_ne_of_mfderiv_injective hinj).filter_mono (nhdsGT_le_nhdsNE 0))

@@ -193,8 +193,15 @@ evolution from time `s` to time `t` is the time-`(t - s)` map, the rotation of a
 theorem timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v : S²) (s t : ℝ) :
     timeDependentFlowOf (I := 𝓡 2)
         (fun _ ↦ sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) s t =
-      flowOf (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) (t - s) :=
-  timeDependentFlowOf_const_eq_flowOf (contMDiff_hamiltonianVectorField_mul_sphereHeight a v) s t
+      flowOf (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) (t - s) := by
+  funext x
+  -- The rotation through `x` is defined for all time, so the flow is defined at `(t - s, x)`.
+  have hmem : (t - s, x) ∈ flowDomain
+      (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) :=
+    mem_flowDomain.2 ((isMIntegralCurve_rotationCurve a v x).maximalIntegralCurveInterval_eq_univ
+      (codRestrict_rotationCurve_zero a v x) ▸ mem_univ _)
+  exact (timeDependentFlowOf_const_eq_flowOf_of_mem
+    (contMDiff_hamiltonianVectorField_mul_sphereHeight a v) hmem).2
 
 /-- **The fixed points of a rotation of `S²`.** A point is fixed by the time-`t` map of the
 Hamiltonian flow of `a h_v` exactly when the rotation angle `a t` has cosine `1` or the point is

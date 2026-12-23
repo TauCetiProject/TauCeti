@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
 /-!
 # Escape criterion and complete time-dependent flows
@@ -17,14 +18,12 @@ This file establishes the escape criterion and completeness criteria for time-de
 fields on manifolds, together with the global properties of a time-dependent flow whose suspension
 is complete.
 
-Throughout the following discussion, assume that `M` is a Hausdorff boundaryless Banach manifold
-and that the field is jointly `C¹`.
 The **escape criterion** says a solution can fail to reach a finite time only by leaving every
 compact subset. It follows from the autonomous escape criteria applied to the suspension
-`TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A time-dependent field has a complete
-suspension if on each compact time interval it vanishes outside a compact subset of `M`.
-That subset may depend on the interval. In particular, on a compact manifold every jointly
-`C¹` time-dependent field has a complete suspension.
+`TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A time-dependent field vanishing outside a
+fixed compact subset of `M` at all times has a complete suspension (providing the ambient
+diffeomorphisms used in isotopy extension), and on a compact manifold every jointly `C¹`
+time-dependent field has a complete suspension.
 
 When the suspension of a jointly `C^n` time-dependent field (`1 ≤ n`) on a boundaryless manifold
 modelled on a complete normed space is complete, the time-dependent flow is defined everywhere,
@@ -41,6 +40,8 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
 
 ## Main results
 
+* `TauCeti.timeDependentFlowOf_const_smul`: the time-dependent flow of a constant multiple `c • v`
+  of a complete autonomous field `v` is a time map of the flow of `v`.
 * `TauCeti.mem_timeDependentFlowDomain_of_isCompact_of_mapsTo_Ico`,
   `TauCeti.mem_timeDependentFlowDomain_of_isCompact_of_mapsTo_Ioc`, and
   `TauCeti.mem_timeDependentFlowDomain_of_isCompact_of_mapsTo`: the escape criterion, a solution
@@ -49,15 +50,19 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
 * `TauCeti.exists_gt_Icc_subset_setOf_mem_timeDependentFlowDomain` and
   `TauCeti.exists_lt_Icc_subset_setOf_mem_timeDependentFlowDomain`: such a solution extends across
   the endpoint.
-* `TauCeti.isCompleteVectorField_timeDependentSuspensionField`: on a boundaryless Banach manifold,
-  a jointly `C¹` field with compact spatial support on each compact time interval has a complete
-  suspension.
+* `TauCeti.isCompleteVectorField_timeDependentSuspensionField`: a time-dependent field vanishing
+  outside a fixed compact set has a complete suspension.
 * `TauCeti.isCompleteVectorField_timeDependentSuspensionField_of_compactSpace`: on a compact
-  boundaryless manifold every `C¹` time-dependent field has a complete suspension.
-* `TauCeti.hasMFDerivAt_timeDependentFlowOf_of_compactSpace`: on a compact boundaryless manifold
-  the curves of the flow solve `γ' u = X u (γ u)` at all times.
+  manifold every `C¹` time-dependent field has a complete suspension.
+* `TauCeti.hasMFDerivAt_timeDependentFlowOf_of_compactSpace`: on a compact manifold the curves of
+  the flow solve `γ' u = X u (γ u)` at all times.
 * `TauCeti.timeDependentFlowDomain_eq_univ` and `TauCeti.timeDependentFlowOf_trans`: for a complete
   suspension, the flow is defined everywhere and satisfies the two-time composition law.
+* `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_sub`: for a complete suspension, the flow of
+  the field run backwards from `θ`, `u ↦ -X (θ - u)`, from `s` to `t` is the flow of `X` from
+  `θ - s` to `θ - t`.
+* `TauCeti.isMIntegralCurveOn_timeDependentFlowOf`: for a complete suspension, on the times where
+  `X` is an autonomous field `v`, the curves of the flow are integral curves of `v`.
 * `TauCeti.contMDiff_timeDependentFlowOf`: for a complete suspension, the flow is jointly `C^n`
   everywhere.
 * `TauCeti.hasMFDerivAt_timeDependentFlowOf_comp`: a map moved by the flow at a varying time,
@@ -84,6 +89,25 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {X : ℝ → (x : M) → TangentSpace I x} {s t : ℝ} {x : M}
 
+/-- **The time-dependent flow of a constant multiple of a complete autonomous field.** For a
+complete `C¹` vector field `v` and `c : ℝ`, flowing the time-independent field `c • v` from time `s`
+to time `t` is the time-`(t - s) * c` map of the flow of `v`. -/
+theorem timeDependentFlowOf_const_smul [T2Space M] [IsManifold I 1 M]
+    {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hcomplete : IsCompleteVectorField v) (c s t : ℝ) :
+    timeDependentFlowOf (fun _ ↦ c • v) s t = flowOf v ((t - s) * c) := by
+  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, (c • v) p.2⟩ : TangentBundle I M)) :=
+    (ContMDiff.const_smul_section (a := c) hv).comp contMDiff_snd
+  funext x
+  -- The trajectory of `v` through `x`, run at speed `c` from time `s`, solves the equation of
+  -- `c • v`.
+  have hγ := ((hcomplete.isMIntegralCurve_flowOf hv x).comp_mul c).comp_add (-s)
+  have h := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX (X := fun _ ↦ c • v)
+    (γ := fun u ↦ flowOf v ((u + -s) * c) x) hγ s t
+  simpa [flowOf_zero, sub_eq_add_neg] using h
+
 /-! ### The escape criterion and completeness criteria -/
 
 section Escape
@@ -94,6 +118,20 @@ variable [CompleteSpace E] [IsManifold I 1 M] [BoundarylessManifold I M]
 include hX
 
 variable [T2Space M]
+
+omit [CompleteSpace E] [BoundarylessManifold I M] in
+/-- Under a time-dependent field vanishing outside `K` at all times, the time-dependent flow keeps
+every point in `K` together with its initial point. -/
+theorem timeDependentFlowOf_mem_insert {K : Set M} (hXK : ∀ u, ∀ y ∉ K, X u y = 0)
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    timeDependentFlowOf X s t x ∈ insert x K := by
+  by_contra hy
+  rw [mem_insert_iff, not_or] at hy
+  have hfix := fun u ↦ hXK u _ hy.2
+  have hback := (timeDependentFlowOf_trans_of_mem hX h
+    (mem_timeDependentFlowDomain_of_forall_eq_zero hfix t s)).2
+  rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX hfix, timeDependentFlowOf_self] at hback
+  exact hy.1 hback
 
 /-- **The escape criterion, forwards in time.** If the solution of the time-dependent equation
 through `x` at time `s` lies in a fixed compact set `K` at every time of `[s, b)` at which it is
@@ -177,28 +215,28 @@ theorem exists_lt_Icc_subset_setOf_mem_timeDependentFlowDomain {K : Set M} (hK :
   exact ⟨d, hda, (ordConnected_setOf_mem_timeDependentFlowDomain s x).out
     (hsub d ⟨hcd, hda.trans hac.2⟩) (mem_timeDependentFlowDomain_self_of_mem ha)⟩
 
-/-- **Compact spatial support on each compact time interval gives a complete suspension.**
-The compact bound on the support may grow with the interval. -/
-theorem isCompleteVectorField_timeDependentSuspensionField
-    (hXK : ∀ s t, ∃ K : Set M, IsCompact K ∧ ∀ u ∈ uIcc s t, ∀ y ∉ K, X u y = 0) :
+/-- **A time-dependent field vanishing outside a fixed compact set has a complete suspension.**
+The field may depend arbitrarily on time, and its suspension need not have compact support
+in the time direction. -/
+theorem isCompleteVectorField_timeDependentSuspensionField {K : Set M} (hK : IsCompact K)
+    (hXK : ∀ u, ∀ y ∉ K, X u y = 0) :
     IsCompleteVectorField (timeDependentSuspensionField X) := by
   rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
   rintro ⟨s, x⟩
   refine eq_univ_of_forall fun τ ↦ ?_
-  obtain ⟨K, hK, hbound⟩ := hXK s (s + τ)
+  -- Every solution stays in the compact set `insert x K`, so the escape criterion applies.
   have h := mem_timeDependentFlowDomain_of_isCompact_of_mapsTo hX (s := s) (t := s + τ)
-    (hK.insert x) fun u hu ↦ timeDependentFlowOf_mem_insert hX
-      (fun r hr ↦ hbound r (uIcc_subset_uIcc_left hu.2 hr)) x
+    (hK.insert x) fun _ hu ↦ timeDependentFlowOf_mem_insert hX hXK hu.1
   rwa [mem_timeDependentFlowDomain, add_sub_cancel_left, mem_flowDomain] at h
 
-/-- **On a compact boundaryless manifold every `C¹` time-dependent field has a complete
-suspension.** -/
+/-- **On a compact manifold every `C¹` time-dependent field has a complete suspension.** -/
 theorem isCompleteVectorField_timeDependentSuspensionField_of_compactSpace [CompactSpace M] :
     IsCompleteVectorField (timeDependentSuspensionField X) :=
-  isCompleteVectorField_timeDependentSuspensionField hX fun _ _ ↦ ⟨univ, isCompact_univ, by simp⟩
+  isCompleteVectorField_timeDependentSuspensionField hX isCompact_univ fun _ _ hy ↦
+    absurd (mem_univ _) hy
 
-/-- **On a compact boundaryless manifold the curves of the time-dependent flow solve the equation
-at all times.** For every `s` and `x`, the curve `u ↦ timeDependentFlowOf X s u x` has velocity
+/-- **On a compact manifold the curves of the time-dependent flow solve the equation at all
+times.** For every `s` and `x`, the curve `u ↦ timeDependentFlowOf X s u x` has velocity
 `X t (timeDependentFlowOf X s t x)` at every time `t`. -/
 theorem hasMFDerivAt_timeDependentFlowOf_of_compactSpace [CompactSpace M] :
     HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ timeDependentFlowOf X s u x) t
@@ -230,6 +268,42 @@ theorem timeDependentFlowOf_trans [T2Space M] [IsManifold I 1 M]
   (timeDependentFlowOf_trans_of_mem hX
     (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _))
     (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _))).2
+
+/-- **Reversing time.** If the suspension of `X` is complete and `X'` is `X` run backwards from the
+time `θ`, `X' u = -X (θ - u)`, then flowing `X'` from time `s` to time `t` is flowing `X` from time
+`θ - s` to time `θ - t`. -/
+theorem timeDependentFlowOf_eq_timeDependentFlowOf_sub [T2Space M] [IsManifold I 1 M]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {X' : ℝ → (x : M) → TangentSpace I x}
+    (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X' p.1 p.2⟩ : TangentBundle I M)))
+    {θ : ℝ} (hX'X : ∀ u y, X' u y = -X (θ - u) y) (s t : ℝ) :
+    timeDependentFlowOf X' s t = timeDependentFlowOf X (θ - s) (θ - t) := by
+  funext y
+  -- The curve of the flow of `X` through `y` at time `θ - s`, run backwards, solves the equation
+  -- of `X'`.
+  have hγ (u : ℝ) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ timeDependentFlowOf X (θ - s) (θ - u) y) u
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (X' u (timeDependentFlowOf X (θ - s) (θ - u) y))) :=
+    (hasMFDerivAt_timeDependentFlowOf hX (mem_timeDependentFlowDomain.2
+      (hcomplete.mem_flowDomain _ _))).comp_const_sub.congr_mfderiv (by
+      -- Both derivatives send `1` to `-X (θ - u)` at the current point.
+      ext
+      exact (smul_neg (1 : ℝ) _).symm.trans (congrArg ((1 : ℝ) • ·) (hX'X _ _).symm))
+  simpa only [timeDependentFlowOf_self] using
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX' hγ s t
+
+/-- If the suspension is complete, then on the times where the time-dependent field `X` is an
+autonomous field `v`, the curves of its time-dependent flow are integral curves of `v`. -/
+theorem isMIntegralCurveOn_timeDependentFlowOf [T2Space M] [IsManifold I 1 M]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {v : (x : M) → TangentSpace I x} {T : Set ℝ} (hT : ∀ u ∈ T, X u = v) :
+    IsMIntegralCurveOn (fun u ↦ timeDependentFlowOf X s u x) v T := fun u hu ↦ by
+  have h := hasMFDerivAt_timeDependentFlowOf hX (s := s) (t := u) (x := x)
+    (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _))
+  rw [hT u hu] at h
+  exact h.hasMFDerivWithinAt
 
 variable [CompleteSpace E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
   {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]

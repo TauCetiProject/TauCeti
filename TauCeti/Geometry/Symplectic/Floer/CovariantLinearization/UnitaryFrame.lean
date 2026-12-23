@@ -244,7 +244,7 @@ theorem exists_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenera
             (W1p F p).subtypeL).IsInvertible := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   have hfix := hnd.isFixedPt
-  have hall := mem_timeDependentFlowDomain_of_isFixedPt hper one_ne_zero h hfix
+  have hall := mem_timeDependentFlowDomain_of_isFixedPt hX hper one_ne_zero h hfix
   -- The derivative `P` of the return map, read on the model fibre `E = T_x M`.
   let P : E →L[ℝ] E := mfderiv I I (timeDependentFlowOf X s₀ (s₀ + 1)) x
   -- Periodicity of the frame `dφ_{s₀, t}(x) ∘ Ψ_t` says `P ∘ Ψ_{t + 1} = Ψ_t`, by the chain rule

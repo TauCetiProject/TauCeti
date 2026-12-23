@@ -103,10 +103,6 @@ def subLeft (a : E) : E ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ E where
   contMDiff_toFun := (contDiff_const.sub contDiff_id).contMDiff
   contMDiff_invFun := (contDiff_const.sub contDiff_id).contMDiff
 
-/-- Rewrite a reflection as a function, for instance under a derivative. -/
-@[simp] theorem coe_subLeft (a : E) : ⇑(subLeft 𝕜 n a) = fun x ↦ a - x :=
-  (rfl)
-
 /-- `Diffeomorph.subLeft 𝕜 n a` sends `x` to `a - x`. -/
 @[simp]
 theorem subLeft_apply (a x : E) : subLeft 𝕜 n a x = a - x :=
