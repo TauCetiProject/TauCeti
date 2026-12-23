@@ -37,11 +37,13 @@ spectrum of a distance-regular graph to the eigenvalues of `T`.
   `SimpleGraph.intersectionMatrix_apply_eq_zero`: `T` has diagonal `a_i`,
   superdiagonal `b_i` and subdiagonal `c_i`, and vanishes elsewhere.
 * `SimpleGraph.eq_zero_of_vecMul_intersectionMatrix_eq_smul`: a vector `v` with `v T = θ v` and
-  `v_0 = 0` vanishes, over a ring of characteristic zero without zero divisors.
+  `v_0 = 0` vanishes, over an additively torsion-free semiring.
 * `SimpleGraph.IsDistanceRegular.intersectionMatrix_apply_eq_intersectionNumber`: on a
   distance-regular graph of diameter at least `1`, `T_(ij)` is the intersection number `p^i_(j1)`
   of the distance scheme, so `T` is the matrix `L_1` of that scheme.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_distAdjMatrix_eq_sum`: `A A_j = ∑_i T_(ij) A_i`.
+* `SimpleGraph.IsDistanceRegular.sphereCount_mul_vecMul_intersectionMatrix_eq_smul`: if
+  `T u = θ u`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`.
 
 ## References
 
@@ -95,11 +97,13 @@ theorem intersectionMatrix_apply_eq_zero [AddMonoidWithOne R] {i j : Fin (G.diam
     (h : (i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) : G.intersectionMatrix R i j = 0 := by
   rw [intersectionMatrix_apply, intersectionCount_eq_zero h, Nat.cast_zero]
 
-/-- **Left eigenvectors of `T` are determined by their first entry.** On every finite graph, a
+/-- **A left eigenvector of `T` with first entry zero vanishes.** On every finite graph, a
 vector `v` with `v T = θ v` for the intersection matrix `T` and `v_0 = 0` vanishes: the entry of
-`v T` at `i < diam` is `v_(i+1) c_(i+1)` plus terms in `v_0, …, v_i`, and `c_(i+1) ≠ 0`. -/
-theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [NoZeroDivisors R]
-    [CharZero R] {v : Fin (G.diam + 1) → R} {θ : R}
+`v T` at `i < diam` is `v_(i+1) c_(i+1)` plus terms in `v_0, …, v_i`, and `c_(i+1)` is a positive
+natural number. Over a ring, applied to a difference, this says that a solution of `v T = θ v` is
+determined by `v_0`. -/
+theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [IsAddTorsionFree R]
+    {v : Fin (G.diam + 1) → R} {θ : R}
     (hv : v ᵥ* G.intersectionMatrix R = θ • v) (h0 : v 0 = 0) : v = 0 := by
   suffices h : ∀ n : ℕ, ∀ j : Fin (G.diam + 1), (j : ℕ) ≤ n → v j = 0 from
     funext fun j ↦ h j j le_rfl
@@ -117,8 +121,8 @@ theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [NoZer
     have h := congrFun hv i
     rw [Pi.smul_apply, ih i le_rfl, smul_zero, vecMul, dotProduct, Finset.sum_eq_single j] at h
     · rw [intersectionMatrix_apply_of_add_one_eq (by simp only [i]; omega)] at h
-      exact (mul_eq_zero.1 h).resolve_right
-        (Nat.cast_ne_zero.2 (intersectionC_pos (by omega) (by omega)).ne')
+      rw [← nsmul_eq_mul'] at h
+      exact (nsmul_eq_zero_iff_right (intersectionC_pos (by omega) (by omega)).ne').1 h
     · intro l _ hl
       have := Fin.val_ne_iff.2 hl
       obtain hln | hln := Nat.lt_or_ge l (n + 1)
@@ -149,6 +153,22 @@ theorem adjMatrix_mul_distAdjMatrix_eq_sum [NonAssocSemiring R] (j : Fin (G.diam
   rw [hG.adjMatrix_mul_distAdjMatrix_apply, sum_smul_distAdjMatrix_apply hG.ediam_ne_top
     (fun i ↦ G.intersectionMatrix R i j), intersectionMatrix_apply,
     val_distRel_of_ediam_ne_top hG.ediam_ne_top]
+
+/-- If `T u = θ u` for the intersection matrix `T`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`:
+weighting by the sphere sizes turns solutions of the right eigenvector equation of `T` into
+solutions of the left one (the weighted vector `ℓ` vanishes when `u` does). -/
+theorem sphereCount_mul_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R]
+    {u : Fin (G.diam + 1) → R} {θ : R} (hu : G.intersectionMatrix R *ᵥ u = θ • u) :
+    (fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j) ᵥ* G.intersectionMatrix R =
+      θ • fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j := by
+  ext j
+  have h := congrFun hu j
+  -- Products with natural numbers are written as `ℕ`-multiples, which associate and commute.
+  simp only [mulVec, vecMul, dotProduct, Pi.smul_apply, smul_eq_mul, intersectionMatrix_apply,
+    ← nsmul_eq_mul, ← nsmul_eq_mul'] at h ⊢
+  rw [mul_smul_comm, ← h, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_smul, smul_smul, mul_comm, hG.sphereCount_mul_intersectionCount_comm]
 
 end IsDistanceRegular
 

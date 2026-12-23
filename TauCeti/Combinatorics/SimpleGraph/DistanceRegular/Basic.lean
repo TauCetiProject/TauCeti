@@ -434,8 +434,9 @@ theorem sphereCount_one : G.sphereCount 1 = G.intersectionB 0 := by
   rw [← hG.card_dist_eq_sphereCount x, card_dist_eq_one_eq_degree, hG.isRegularOfDegree.degree_eq]
 
 /-- In a distance-regular graph `k_i p_(ij) = k_j p_(ji)` for the counts
-`p_(ij) = intersectionCount i j`, for all `i` and `j`: both sides count the edges between the
-vertices at distance `i` and at distance `j` from a fixed vertex. -/
+`p_(ij) = intersectionCount i j`, for all `i` and `j`: both sides count the ordered pairs
+`(y, z)` of adjacent vertices with `y` at distance `i` and `z` at distance `j` from a fixed
+vertex. -/
 theorem sphereCount_mul_intersectionCount_comm (i j : ℕ) :
     G.sphereCount i * G.intersectionCount i j = G.sphereCount j * G.intersectionCount j i := by
   have key (i : ℕ) : G.sphereCount i * G.intersectionCount i (i + 1) =

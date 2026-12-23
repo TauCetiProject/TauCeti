@@ -31,10 +31,6 @@ This is *Biggs's formula*. The proof here does not use the eigenmatrices of the 
 
 ## Main results
 
-* `SimpleGraph.IsDistanceRegular.sphereCount_mul_vecMul_intersectionMatrix_eq_smul`: if
-  `T u = θ u`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`.
-* `SimpleGraph.IsDistanceRegular.distAdjMatrix_mulVec_eq_smul`: if `T u = θ u`, `u_0 = 1` and
-  `A w = θ w`, then `A_j w = k_j u_j w`.
 * `SimpleGraph.IsDistanceRegular.count_adjSpectrum`: **Biggs's formula**
   `m_θ = |V| / ∑_i k_i u_i²`.
 
@@ -57,42 +53,6 @@ namespace IsDistanceRegular
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {R : Type*}
   (hG : G.IsDistanceRegular)
 include hG
-
-/-- If `T u = θ u` for the intersection matrix `T`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`:
-weighting by the sphere sizes turns right eigenvectors of `T` into left ones. -/
-theorem sphereCount_mul_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R]
-    {u : Fin (G.diam + 1) → R} {θ : R} (hu : G.intersectionMatrix R *ᵥ u = θ • u) :
-    (fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j) ᵥ* G.intersectionMatrix R =
-      θ • fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j := by
-  ext j
-  have h := congrFun hu j
-  -- Products with natural numbers are written as `ℕ`-multiples, which associate and commute.
-  simp only [mulVec, vecMul, dotProduct, Pi.smul_apply, smul_eq_mul, intersectionMatrix_apply,
-    ← nsmul_eq_mul, ← nsmul_eq_mul'] at h ⊢
-  rw [mul_smul_comm, ← h, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [smul_smul, smul_smul, mul_comm, hG.sphereCount_mul_intersectionCount_comm]
-
-/-- **The distance matrices on an eigenspace.** If `T u = θ u` with `u_0 = 1` for the
-intersection matrix `T`, and `A w = θ w` for the adjacency matrix `A`, then the distance matrix
-`A_j` acts on `w` as the scalar `k_j u_j`. -/
-theorem distAdjMatrix_mulVec_eq_smul [CommRing R] [NoZeroDivisors R] [CharZero R]
-    {u : Fin (G.diam + 1) → R} {θ : R} (hu : G.intersectionMatrix R *ᵥ u = θ • u)
-    (hu0 : u 0 = 1) {w : V → R} (hw : G.adjMatrix R *ᵥ w = θ • w) (j : Fin (G.diam + 1)) :
-    G.distAdjMatrix R j *ᵥ w = ((G.sphereCount j : R) * u j) • w := by
-  ext x
-  -- The vectors `j ↦ (A_j w)_x` and `w_x ℓ`, with `ℓ_j = k_j u_j`, satisfy `v T = θ v` and agree
-  -- at `0`.
-  have key := eq_zero_of_vecMul_intersectionMatrix_eq_smul (G := G)
-    (v := (fun j : Fin (G.diam + 1) ↦ (G.distAdjMatrix R j *ᵥ w) x) -
-      w x • fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j) (θ := θ) ?_ ?_
-  · have := congrFun key j
-    rw [Pi.sub_apply, Pi.zero_apply, sub_eq_zero, Pi.smul_apply, smul_eq_mul] at this
-    rw [this, Pi.smul_apply, smul_eq_mul, mul_comm]
-  · rw [sub_vecMul, smul_vecMul, hG.vecMul_intersectionMatrix_eq_smul hw x,
-      hG.sphereCount_mul_vecMul_intersectionMatrix_eq_smul hu, smul_sub, smul_comm]
-  · classical
-    simp [hG.connected.preconnected.distAdjMatrix_zero, hG.sphereCount_zero, hu0]
 
 /-- **Biggs's multiplicity formula.** If `T u = θ u` with `u_0 = 1` for the intersection matrix
 `T` of a distance-regular graph with sphere sizes `k_i`, then `θ` is an adjacency eigenvalue of
