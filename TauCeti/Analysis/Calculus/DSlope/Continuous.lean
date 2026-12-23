@@ -131,12 +131,10 @@ theorem continuousOn_dslope_prod {U : Set 𝕜} (hU : IsOpen U) (hf : ContDiffOn
     have hderiv : Tendsto (fun p : 𝕜 × 𝕜 ↦ deriv f p.1) (𝓝 (w₀, w₀)) (𝓝 (deriv f w₀)) :=
       ((hf.continuousOn_deriv_of_isOpen hU le_rfl).continuousAt
         (hU.mem_nhds hw₀)).tendsto.comp continuousAt_fst
-    have hsplit : 𝓝 (w₀, w₀) = 𝓝 (w₀, w₀) ⊓ 𝓟 {p : 𝕜 × 𝕜 | p.1 ≠ p.2} ⊔
-        𝓝 (w₀, w₀) ⊓ 𝓟 {p : 𝕜 × 𝕜 | p.1 ≠ p.2}ᶜ := by
-      rw [← inf_sup_left, sup_principal, union_compl_self, principal_univ, inf_top_eq]
     rw [ContinuousAt, dslope_same]
     refine (tendsto_sup.2 ⟨hstrict.congr' ?_, (hderiv.mono_left inf_le_left).congr' ?_⟩).mono_left
-      hsplit.le
+      (nhds_eq_nhdsWithin_sup_nhdsWithin (w₀, w₀)
+        (union_compl_self {p : 𝕜 × 𝕜 | p.1 ≠ p.2}).symm).le
     · exact eventually_inf_principal.2 <| Eventually.of_forall fun p hp ↦
         (dslope_of_ne f (Ne.symm hp)).symm
     · refine eventually_inf_principal.2 <| Eventually.of_forall fun p hp ↦ ?_
