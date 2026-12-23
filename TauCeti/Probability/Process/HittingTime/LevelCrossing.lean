@@ -14,24 +14,23 @@ import TauCeti.Probability.Process.Progressive
 /-!
 # Localization of càdlàg processes at level crossings
 
-The first times at which a real process with càdlàg paths reaches the levels of a nondecreasing
-sequence tending to infinity form a localizing sequence. They tend to `⊤` because a càdlàg path is
-bounded on every compact interval of time: a path which stays below a level on `[a, t]` reaches it
-strictly after `t`, by right continuity at `t`. They are stopping times by the debut theorem, for a
-right-continuous filtration with complete trims of an s-finite measure. When time has a last
-element, whole paths are bounded, and the crossing times are eventually equal to `⊤`.
+For a right-continuous filtration with complete trims of an s-finite measure, the first times at
+which a real strongly progressive process with almost surely càdlàg paths reaches the levels of a
+nondecreasing sequence tending to infinity form a localizing sequence. They tend to `⊤` because a
+càdlàg path is bounded on every compact interval of time (`IsCadlag.tendsto_hittingAfter_Ici`), and
+they are stopping times by the debut theorem. When time has a last element, whole paths are bounded,
+and the crossing times are eventually equal to `⊤`. An adapted process all of whose paths are càdlàg
+is strongly progressive when time is second countable, so the result applies to it.
 
-Applied to the norm of a process, this localizes a càdlàg process with values in a normed group so
-that every stage is bounded strictly before the time at which it is stopped. Up to time `t`, the
-process stopped when its norm reaches `K` is bounded in norm by `K` plus the norm of its value at
-the crossing time, if this time is at most `t`
-(`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on the jumps is assumed: the
-value at the crossing time may exceed `K`.
+Applied to the norm of a process, this localizes a strongly progressive process with almost surely
+càdlàg paths in a seminormed group so that every stage is bounded strictly before the time at which
+it is stopped. For an arbitrary process, let `ρ` be the infimum of the times at which its norm is at
+least `K`. Up to time `t`, the process stopped at `ρ` is bounded in norm by `max K 0`, plus the norm
+of its value at `ρ` if `ρ ≤ t` (`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on
+the jumps is assumed: the value at `ρ` may exceed `K`.
 
 ## Main statements
 
-* `IsCadlag.tendsto_hittingAfter_Ici`: the first times at which a real càdlàg path reaches levels
-  tending to infinity tend to `⊤`.
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE`: level crossings of a real
   strongly progressive process with almost surely càdlàg paths form a localizing sequence.
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE_norm`: the same for the norm of
@@ -57,43 +56,15 @@ was copied; the statements and proofs here are written from the mathematics.
 public section
 
 open Filter Set
-open scoped ENNReal Topology
-
-section Path
-
-variable {ι β κ : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι]
-  [OrderTopology ι] {l : Filter κ}
-
-/-- If a right-continuous path is bounded above on every interval `[a, t]`, then the first times
-after `a` at which it reaches levels tending to infinity tend to `⊤`. -/
-theorem IsRightContinuous.tendsto_hittingAfter_Ici [LinearOrder β] [NoMaxOrder β]
-    [TopologicalSpace β] [ClosedIciTopology β] {f : ι → β} {a : ι} {c : κ → β}
-    (hf : IsRightContinuous f) (hbdd : ∀ t, BddAbove (f '' Icc a t)) (hc : Tendsto c l atTop) :
-    Tendsto (fun k ↦ Function.hittingAfter f (Ici (c k)) a) l (𝓝 ⊤) := by
-  refine (WithTop.tendsto_nhds_top_iff _).2 fun t ↦ ?_
-  obtain ⟨M, hM⟩ := hbdd t
-  filter_upwards [hc.eventually_gt_atTop M] with k hk
-  refine lt_of_not_ge fun h ↦ ?_
-  obtain ⟨u, hu, huk⟩ := (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
-    (X := fun t (_ : Unit) ↦ f t) (ω := ()) hf).1 h
-  exact (hk.trans_le huk).not_ge (hM (mem_image_of_mem f hu))
-
-/-- The first times after `a` at which a real càdlàg path reaches levels tending to infinity
-tend to `⊤`. -/
-theorem IsCadlag.tendsto_hittingAfter_Ici {f : ι → ℝ} {c : κ → ℝ} (hf : IsCadlag f)
-    (hc : Tendsto c l atTop) (a : ι) :
-    Tendsto (fun k ↦ Function.hittingAfter f (Ici (c k)) a) l (𝓝 ⊤) :=
-  hf.isRightContinuous.tendsto_hittingAfter_Ici
-    (fun _ ↦ (isBounded_image_of_isCadlag_of_isCompact hf isCompact_Icc).bddAbove) hc
-
-end Path
+open scoped ENNReal
 
 namespace MeasureTheory
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι]
 
-/-- A process stopped when its norm reaches the level `K` is bounded in norm, up to time `t`, by
-`K` plus the norm of its value at the crossing time when this time is at most `t`. -/
+/-- Let `ρ` be the infimum of the times at which the norm of a process is at least `K` (`⊤` if there
+are none). Up to time `t`, the process stopped at `ρ` is bounded in norm by `max K 0`, plus the norm
+of its value at `ρ` if `ρ ≤ t`. The infimum need not be attained, and `K` may be negative. -/
 theorem biSup_eNorm_stoppedProcess_leastGE_le [SeminormedAddGroup E] (X : ι → Ω → E) (K : ℝ)
     (t : ι) (ω : Ω) :
     ⨆ s ≤ t, ‖stoppedProcess X (leastGE (fun u ω ↦ ‖X u ω‖) K) s ω‖ₑ ≤

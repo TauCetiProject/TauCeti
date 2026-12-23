@@ -20,8 +20,8 @@ We prove monotonicity in the filtration, inclusion of the predictable sigma alge
 inclusion in the ambient product sigma algebra when countably many initial intervals cover
 time. Restriction to a finite horizon is characterized by testing only earlier endpoints.
 The section at time `t` of a progressive set is an event known at time `t`, and its part over a
-measurable set of times up to `t` is measurable for the product of the Borel sets of time and the
-events known at time `t`.
+measurable set of times up to `t` is measurable for the product of the given sigma algebra on time
+and the events known at time `t`.
 No measure, completion, or right continuity of the filtration is required.
 
 ## References
@@ -93,9 +93,8 @@ theorem _root_.MeasurableSet.inter_prod_univ_of_progressive {F : Filtration ι m
     MeasurableSet[(inferInstance : MeasurableSpace ι).prod (F t)] (s ∩ J ×ˢ univ) := by
   have he : (Subtype.instMeasurableSpace.prod (F t) : MeasurableSpace (Iic t × Ω)) =
       ((inferInstance : MeasurableSpace ι).prod (F t)).comap
-        (fun p : Iic t × Ω => ((p.1 : ι), p.2)) := by
-    simp only [MeasurableSpace.prod, Subtype.instMeasurableSpace, MeasurableSpace.comap_sup,
-      MeasurableSpace.comap_comp, Function.comp_def]
+        (Prod.map (Subtype.val : Iic t → ι) id) := by
+    rw [MeasurableSpace.comap_prodMap, MeasurableSpace.comap_id, Subtype.instMeasurableSpace]
   obtain ⟨u, hu, hus⟩ := he ▸ F.measurableSet_progressive_iff.1 hs t
   have hsu : s ∩ J ×ˢ univ = u ∩ J ×ˢ univ := by
     ext ⟨r, ω⟩
