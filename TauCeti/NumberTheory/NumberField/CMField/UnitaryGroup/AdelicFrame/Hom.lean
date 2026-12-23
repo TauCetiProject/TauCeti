@@ -72,8 +72,6 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   Kronecker product in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
   `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
-* `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_eq_kroneckerHom`: the finite part of
-  `x ↦ h x g⁻¹` is the Kronecker product `h_f ⊗ (g_f⁻¹)ᵀ` in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry`: the inverse of the finite part of
   `x ↦ h x g⁻¹` acts as `X ↦ h_f⁻¹ X g_f`, and
   `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_eq_uncurry`: the same for a vector `x`
@@ -479,15 +477,6 @@ theorem coe_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
         (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [coe_finitePart, coe_onHom_snd, coe_ofFinite, coe_ofFinite, InvMemClass.coe_inv]
 
-/-- The finite part of `onHom (g, h)` is the Kronecker product `h_f ⊗ (g_f⁻¹)ᵀ` of invertible
-matrices. -/
-theorem coe_finitePart_onHom_eq_kroneckerHom
-    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
-    (finitePart E (pairSigns s' s) (onHom E s s' p) : GL (n' × n) 𝔸ᶠ[E]) =
-      GeneralLinearGroup.kroneckerHom ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2,
-        GeneralLinearGroup.inverseTranspose (p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2) :=
-  (coe_finitePart _).trans (congrArg Prod.snd (coe_onHom p))
-
 /-- The finite part of `x ↦ h x g⁻¹` at the finite points `g = (1, k)`, `h = (1, k′)` is
 `k′ ⊗ (k⁻¹)ᵀ`. -/
 theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGroup E n)
@@ -496,7 +485,9 @@ theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGr
         GL (n' × n) 𝔸ᶠ[E]) =
       GeneralLinearGroup.kroneckerHom
         ((k' : GL n' 𝔸ᶠ[E]), GeneralLinearGroup.inverseTranspose (k : GL n 𝔸ᶠ[E])) := by
-  simp only [coe_finitePart_onHom_eq_kroneckerHom, coe_ofFinite]
+  ext : 1
+  rw [coe_finitePart_onHom_ofFinite, GeneralLinearGroup.coe_kroneckerHom,
+    GeneralLinearGroup.coe_inverseTranspose, Subgroup.coe_inv]
 
 /-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
 integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/

@@ -271,8 +271,7 @@ theorem pairWeilRep_ofFinite_eq_smul_of_projOn_eq {S : Set (HeightOneSpectrum (�
         (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k') : ℂ) • f := by
   rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite,
     W.dataWeilRep_ofFinite_eq_self h₄ h₇
-      (adelicUnitaryGroup.finitePart_onHom_mem_supportedOn (g := adelicUnitaryGroup.ofFinite E s k)
-        (h := adelicUnitaryGroup.ofFinite E s' k')
+      (adelicUnitaryGroup.finitePart_onHom_mem_supportedOn
         (by rwa [adelicUnitaryGroup.finitePart_ofFinite])
         (by rwa [adelicUnitaryGroup.finitePart_ofFinite]))
       (adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk') hf]
