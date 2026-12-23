@@ -27,6 +27,7 @@ of universally specializing morphisms of adic spaces (Huber 1996, Definition 1.3
   the closure of `{f x}` lies in the image of the closure of `{x}`.
 * `TauCeti.specializingMap_iff_forall_specializingAt`: a map is specializing exactly when it is
   specializing at every point.
+* `SpecializingMap.specializingAt`: a specializing map is specializing at every point.
 * `TauCeti.SpecializingAt.comp`: stability under composition.
 
 ## References
@@ -37,9 +38,9 @@ of universally specializing morphisms of adic spaces (Huber 1996, Definition 1.3
 
 public section
 
-namespace TauCeti
-
 variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+
+namespace TauCeti
 
 /-- A map `f : X → Y` is *specializing at* `x : X` if every specialization `y` of `f x` in `Y` is
 the image `f x'` of a specialization `x'` of `x` in `X` (Huber 1996, Definition 1.3.3(i)). -/
@@ -70,11 +71,6 @@ theorem specializingMap_iff_forall_specializingAt {f : X → Y} :
   -- `SpecializingMap f` is `Relation.Fibration (flip (· ⤳ ·)) (flip (· ⤳ ·)) f`
   simp only [SpecializingMap, Relation.Fibration, flip, SpecializingAt]
 
-/-- A specializing map is specializing at every point. -/
-theorem SpecializingAt.of_specializingMap {f : X → Y} (hf : SpecializingMap f) (x : X) :
-    SpecializingAt f x :=
-  specializingMap_iff_forall_specializingAt.mp hf x
-
 /-- **Composition**: if `f : X → Y` is specializing at `x` and `g : Y → Z` is specializing at
 `f x`, then `g ∘ f` is specializing at `x`. -/
 theorem SpecializingAt.comp {f : X → Y} {g : Y → Z} {x : X} (hf : SpecializingAt f x)
@@ -85,3 +81,8 @@ theorem SpecializingAt.comp {f : X → Y} {g : Y → Z} {x : X} (hf : Specializi
   exact ⟨x', hxx', rfl⟩
 
 end TauCeti
+
+/-- A specializing map is specializing at every point. -/
+theorem SpecializingMap.specializingAt {f : X → Y} (hf : SpecializingMap f) (x : X) :
+    TauCeti.SpecializingAt f x :=
+  TauCeti.specializingMap_iff_forall_specializingAt.mp hf x

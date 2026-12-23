@@ -186,7 +186,7 @@ theorem universallySpecializing_iff_forall_universallySpecializingAt (f : X ⟶ 
       LocallyOfWeaklyFiniteType f ∧ ∀ x, UniversallySpecializingAt f x := by
   rw [universallySpecializing_iff_forall_isPullback]
   refine and_congr_right fun _ ↦ ⟨fun h x _ _ p q g hs hg hY' x' _ ↦
-    .of_specializingMap (h p q g hs hg hY') x', fun h _ _ p q g hs hg hY' ↦ ?_⟩
+    (h p q g hs hg hY').specializingAt x', fun h _ _ p q g hs hg hY' ↦ ?_⟩
   exact specializingMap_iff_forall_specializingAt.mpr fun x' ↦
     h (p.hom.base x') p q g hs hg hY' x' rfl
 
