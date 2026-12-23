@@ -65,55 +65,20 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-variable {X : Type u} [TopologicalSpace X] [ChartedSpace ℂ X]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-  {V : X → Type v} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V]
-
-/-- A section which is smooth on an open set is real differentiable at each of its points. -/
-private theorem mdifferentiableAt_of_contMDiffOn {W : Opens (TopCat.of X)} {σ : Π x, V x}
-    (hσ : ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% σ) W) {x : X} (hx : x ∈ W) :
-    MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (T% σ) x :=
-  (hσ.contMDiffAt (W.isOpen.mem_nhds hx)).mdifferentiableAt (by simp)
-
-variable [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
+variable {X : Type u} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {V : X → Type v} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℂ)]
 
 local instance instVectorBundleRealCechDolbeault : VectorBundle ℝ F V :=
   VectorBundle.restrictScalars ℝ ℂ F V
-
-/-- A holomorphic section over an open set, extended by zero, is smooth over `ℝ` on that set. -/
-private theorem contMDiffOn_extendSectionByZero {W : Opens (TopCat.of X)}
-    (s : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op W)) :
-    ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% (extendSectionByZero s)) W := fun x hx ↦ by
-  have h := ((holomorphicSectionSheaf.contMDiff_mk_iff_extendSection _).1
-    (holomorphicSectionSheaf.contMDiff s) ⟨x, hx⟩).of_le (m := ∞) (by simp)
-  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-    (h.restrictScalars ℝ).contMDiffWithinAt
-
-variable [IsManifold 𝓘(ℂ) ∞ X] [FiniteDimensional ℂ F] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ F V 𝓘(ℂ)]
 
 local instance instContMDiffVectorBundleRealCechDolbeault :
     ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ) :=
   ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
     (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ))
-
-/-- `∂bar` of a holomorphic section over an open set, extended by zero, vanishes on that set. -/
-private theorem dbarSection_extendSectionByZero {W : Opens (TopCat.of X)}
-    (s : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op W)) {x : X} (hx : x ∈ W) :
-    dbarSection ℂ F (extendSectionByZero s) x = 0 :=
-  (dbarSection_eq_zero_iff
-    (mdifferentiableAt_of_contMDiffOn (contMDiffOn_extendSectionByZero s) hx)).2
-    (((holomorphicSectionSheaf.contMDiff_mk_iff_extendSection _).1
-      (holomorphicSectionSheaf.contMDiff s) ⟨x, hx⟩).mdifferentiableAt (by simp))
-
-/-- `∂bar` commutes with differences of sections real differentiable at a point. -/
-private theorem dbarSection_sub {σ τ : Π x, V x} {x : X}
-    (hσ : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (T% σ) x)
-    (hτ : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (T% τ) x) :
-    dbarSection ℂ F (σ - τ) x = dbarSection ℂ F σ x - dbarSection ℂ F τ x := by
-  have hD := isRealCauchyRiemannOperator_dbarSection (E := ℂ) (F := F) (V := V)
-  rw [sub_eq_add_neg, hD.add hσ (mdifferentiableAt_neg_section hτ), hD.neg hτ, sub_eq_add_neg]
 
 variable {ι : Type*} {U : ι → Opens (TopCat.of X)}
 
@@ -140,16 +105,18 @@ def cechDolbeault :
     rintro ⟨c, η⟩ ⟨c', η'⟩ ⟨g, hg, hc, hη⟩ ⟨g', hg', hc', hη'⟩
     refine ⟨g + g', fun i ↦ (hg i).add_section (hg' i), fun i j x hi hj ↦ ?_, fun i x hx ↦ ?_⟩
     · simp [hc i j x hi hj, hc' i j x hi hj, add_sub_add_comm]
-    · simp [hη i x hx, hη' i x hx, isRealCauchyRiemannOperator_dbarSection.add
-        (mdifferentiableAt_of_contMDiffOn (hg i) hx) (mdifferentiableAt_of_contMDiffOn (hg' i) hx)]
+    · have hU := (U i).isOpen.mem_nhds hx
+      simp [hη i x hx, hη' i x hx, isRealCauchyRiemannOperator_dbarSection.add
+        (((hg i).mdifferentiableOn (by simp)).mdifferentiableAt hU)
+        (((hg' i).mdifferentiableOn (by simp)).mdifferentiableAt hU)]
   smul_mem' := by
     rintro a ⟨c, η⟩ ⟨g, hg, hc, hη⟩
     refine ⟨a • g, fun i ↦ (hg i).const_smul_section, fun i j x hi hj ↦ ?_, fun i x hx ↦ ?_⟩
-    · -- Real scalars act on cocycles, and on the fibres of `V`, through `ℂ`.
-      exact (holomorphicSectionSheaf.smul_apply (a : ℂ) (c.val i j) ⟨x, hi, hj⟩).trans
-        ((congrArg ((a : ℂ) • ·) (hc i j x hi hj)).trans (smul_sub _ _ _))
+    · rw [Prod.smul_mk, ← Complex.coe_smul a c, Submodule.coe_smul, Pi.smul_apply, Pi.smul_apply,
+        holomorphicSectionSheaf.smul_apply, hc i j x hi hj, Complex.coe_smul, smul_sub]
+      simp only [Pi.smul_apply]
     · simp [hη i x hx, isRealCauchyRiemannOperator_dbarSection.smul_const a
-        (mdifferentiableAt_of_contMDiffOn (hg i) hx)]
+        (((hg i).mdifferentiableOn (by simp)).mdifferentiableAt ((U i).isOpen.mem_nhds hx))]
 
 /-- A cocycle `c` and a form `η` correspond when there are sections `g i`, smooth on `U i`, with
 `c i j = g j - g i` on `U i ∩ U j` and `η = ∂bar (g i)` on `U i`. -/
@@ -174,19 +141,22 @@ theorem exists_mem_cechDolbeault [T2Space X] [SigmaCompactSpace X] (hU : IsOpenC
   obtain ⟨g, hg, hcg⟩ := exists_contMDiffOn_section_eq_sub_of_cocycle (I := 𝓘(ℝ, ℂ)) (n := ⊤)
     (fun i ↦ (U i).isOpen) hU.iSup_set_eq_univ
     (ξ := fun i j ↦ extendSectionByZero (c.val i j))
-    (fun i j ↦ contMDiffOn_extendSectionByZero _) fun i j k x hx ↦ by
+    (fun i j ↦ holomorphicSectionSheaf.contMDiffOn_real_extendSectionByZero _) fun i j k x hx ↦ by
       rw [hcu hx.1.1 hx.1.2, hcu hx.1.2 hx.2, hcu hx.1.1 hx.2]
       exact holomorphicSectionSheaf.cocycle_apply_add c i j k x hx.1.1 hx.1.2 hx.2
   -- Near a point of `U i ∩ U j`, `g j = g i + c i j` and `∂bar (c i j) = 0`.
   have hglue {i j : ι} {x : X} (hi : x ∈ U i) (hj : x ∈ U j) :
       dbarSection ℂ F (g j) x = dbarSection ℂ F (g i) x := by
     have hx : x ∈ U i ⊓ U j := ⟨hi, hj⟩
-    have hgi := mdifferentiableAt_of_contMDiffOn (hg i) hi
-    have hs := mdifferentiableAt_of_contMDiffOn (contMDiffOn_extendSectionByZero (c.val i j)) hx
+    have hgi := ((hg i).mdifferentiableOn (by simp)).mdifferentiableAt ((U i).isOpen.mem_nhds hi)
+    have hW := (U i ⊓ U j).isOpen.mem_nhds hx
+    have hs := ((holomorphicSectionSheaf.contMDiffOn_real_extendSectionByZero (n := 1)
+      (c.val i j)).mdifferentiableOn one_ne_zero).mdifferentiableAt hW
     rw [hD.apply_eq_of_eventuallyEq (σ' := g i + extendSectionByZero (c.val i j))
-      (mdifferentiableAt_add_section hgi hs), hD.add hgi hs, dbarSection_extendSectionByZero _ hx,
-      add_zero]
-    filter_upwards [(U i ⊓ U j).isOpen.mem_nhds hx] with y hy
+      (mdifferentiableAt_add_section hgi hs), hD.add hgi hs, dbarSection_eq_zero
+        (((holomorphicSectionSheaf.contMDiffOn_extendSectionByZero _).mdifferentiableOn
+          (by simp)).mdifferentiableAt hW), add_zero]
+    filter_upwards [hW] with y hy
     rw [Pi.add_apply, hcg i j y hy, add_sub_cancel]
   have hsmooth (k : ι) : ContMDiffCovariantDerivativeOn F ∞ (dbarSection ℂ F (V := V)) (U k) :=
     (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl).mono_of_isOpen_of_eventuallyEq
@@ -217,21 +187,24 @@ private theorem mem_range_dbarSmoothL_of_d₀₁_eq (hU : IsOpenCover U)
     rw [sub_eq_sub_iff_sub_eq_sub]
     exact h.symm
   choose i hi using hU.exists_mem
+  have hU' (x : X) : (U (i x) : Set X) ∈ 𝓝 x := (U (i x)).isOpen.mem_nhds (hi x)
   have hloc (x : X) : ∀ᶠ y in 𝓝 x,
       g (i y) y - a (i y) ⟨y, hi y⟩ = (g (i x) - extendSectionByZero (a (i x))) y := by
-    filter_upwards [(U (i x)).isOpen.mem_nhds (hi x)] with y hy
+    filter_upwards [hU' x] with y hy
     rw [Pi.sub_apply, extendSectionByZero_of_mem _ hy, hga hy (hi y)]
   have hsmooth (x : X) := ((hg (i x)).sub_section
-    (contMDiffOn_extendSectionByZero (a (i x)))).contMDiffAt ((U (i x)).isOpen.mem_nhds (hi x))
+    (holomorphicSectionSheaf.contMDiffOn_real_extendSectionByZero (a (i x)))).contMDiffAt (hU' x)
   obtain ⟨f, hf⟩ : ∃ f : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯, ∀ x, f x = g (i x) x - a (i x) ⟨x, hi x⟩ :=
     ⟨⟨fun x ↦ g (i x) x - a (i x) ⟨x, hi x⟩, fun x ↦ (hsmooth x).congr_of_eventuallyEq
       ((hloc x).mono fun y hy ↦ congrArg (TotalSpace.mk' F y) hy)⟩, fun _ ↦ rfl⟩
   refine ⟨f, Subtype.ext (ContMDiffSection.ext fun x ↦ ?_)⟩
   rw [dbarSmoothL_apply, hη (i x) x (hi x), hD.apply_eq_of_eventuallyEq
     ((hsmooth x).mdifferentiableAt (by simp)) ((hloc x).mono fun y hy ↦ (hf y).trans hy),
-    dbarSection_sub (mdifferentiableAt_of_contMDiffOn (hg (i x)) (hi x))
-      (mdifferentiableAt_of_contMDiffOn (contMDiffOn_extendSectionByZero (a (i x))) (hi x)),
-    dbarSection_extendSectionByZero _ (hi x), sub_zero]
+    hD.sub (((hg (i x)).mdifferentiableOn (by simp)).mdifferentiableAt (hU' x))
+      (((holomorphicSectionSheaf.contMDiffOn_real_extendSectionByZero (n := 1)
+        (a (i x))).mdifferentiableOn one_ne_zero).mdifferentiableAt (hU' x)),
+    dbarSection_eq_zero (((holomorphicSectionSheaf.contMDiffOn_extendSectionByZero
+      (a (i x))).mdifferentiableOn (by simp)).mdifferentiableAt (hU' x)), sub_zero]
 
 /-- If a cocycle corresponds to `∂bar f` for a global smooth section `f`, then it is a coboundary:
 its smooth primitives become holomorphic after subtracting `f`. -/
@@ -242,11 +215,12 @@ private theorem exists_d₀₁_eq_of_mem_cechDolbeault_dbarSmoothL
   obtain ⟨g, hg, hc, hη⟩ := mem_cechDolbeault_iff.1 h
   have hhol (i : ι) : ContMDiffOn 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω (T% (g i - ⇑f)) (U i) := by
     refine MDifferentiableOn.contMDiffOn (fun x hx ↦ ?_) (U i).isOpen
-    have hgx := mdifferentiableAt_of_contMDiffOn (hg i) hx
+    have hgx := ((hg i).mdifferentiableOn (by simp)).mdifferentiableAt ((U i).isOpen.mem_nhds hx)
     have hfx := (f.contMDiff x).mdifferentiableAt (by simp)
     refine ((dbarSection_eq_zero_iff (mdifferentiableAt_sub_section hgx hfx)).1
       ?_).mdifferentiableWithinAt
-    rw [dbarSection_sub hgx hfx, ← hη i x hx, dbarSmoothL_apply, sub_self]
+    rw [isRealCauchyRiemannOperator_dbarSection.sub hgx hfx, ← hη i x hx, dbarSmoothL_apply,
+      sub_self]
   refine ⟨fun i ↦ holomorphicSectionSheaf.ofContMDiff (fun x : U i ↦ (g i - ⇑f) x) fun x ↦
     (contMDiffAt_mk_subtype_iff _ (g i - ⇑f) (fun _ ↦ rfl) x).2
       ((hhol i).contMDiffAt ((U i).isOpen.mem_nhds x.property)), ?_⟩
@@ -270,10 +244,10 @@ theorem exists_d₀₁_eq_iff_mem_range_dbarSmoothL (hU : IsOpenCover U)
 /-! ### Finiteness of `H¹` from finiteness of the cokernel -/
 
 variable (F V) in
-/-- **`H¹(X, 𝒪(V))` is no larger than the cokernel of `∂bar`.** On a Hausdorff σ-compact Riemann
-surface, if the smooth `V`-valued `(0,1)`-forms modulo `∂bar` of smooth sections are
-finite-dimensional over `ℝ`, then the first Čech cohomology of the sheaf of holomorphic sections of
-`V` is finite-dimensional over `ℂ`. -/
+/-- **`H¹(X, 𝒪(V))` is finite-dimensional if the cokernel of `∂bar` is.** On a Hausdorff
+σ-compact Riemann surface, if the smooth `V`-valued `(0,1)`-forms modulo `∂bar` of smooth sections
+are finite-dimensional over `ℝ`, then the first Čech cohomology of the sheaf of holomorphic sections
+of `V` is finite-dimensional over `ℂ`. -/
 theorem finite_cechCohomology_one_of_finite_quotient_range_dbarSmoothL [T2Space X]
     [SigmaCompactSpace X]
     [Module.Finite ℝ (smoothZeroOneSections F V ⧸ (dbarSmoothL F V).range)] :
@@ -289,12 +263,14 @@ theorem finite_cechCohomology_one_of_finite_quotient_range_dbarSmoothL [T2Space 
     refine Fintype.linearIndependent_iff.2 fun a ha k ↦ ?_
     simp_rw [← map_smul] at ha
     rw [← map_sum, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at ha
-    have hmem : (∑ k, (a k : ℂ) • c k, ∑ k, a k • η k) ∈ cechDolbeault F V W.opens := by
-      rw [prod_mk_sum]
+    have hmem : (∑ k, a k • c k, ∑ k, a k • η k) ∈ cechDolbeault F V W.opens := by
+      simp_rw [prod_mk_sum, ← Prod.smul_mk]
       exact sum_mem fun k _ ↦ Submodule.smul_mem _ (a k) (hη k)
     have h := (toCechCohomology_toHomology_eq_zero_iff _ W.isOpenCover _).2
       ((exists_d₀₁_eq_iff_mem_range_dbarSmoothL W.isOpenCover hmem).2 ha)
-    simp only [map_sum, map_smul, hc] at h
+    -- Real scalars act on cocycles through `ℂ`.
+    have hac (k : s) : a k • c k = (a k : ℂ) • c k := (Complex.coe_smul (a k) (c k)).symm
+    simp only [hac, map_sum, map_smul, hc] at h
     exact Complex.ofReal_eq_zero.1 (Fintype.linearIndependent_iff.1 hs _ h k)
   simpa using hli.fintype_card_le_finrank
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Sections
 public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
+import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -64,7 +65,8 @@ Theorem C.1.10).
   `TauCeti.isComplexLinearOperator_dbarSection`: `∂bar` is a complex linear real Cauchy–Riemann
   operator.
 * `TauCeti.dbarSection_eq_zero_iff`: at a point where a section is real differentiable, `∂bar`
-  vanishes exactly when the section is complex differentiable at that point.
+  vanishes exactly when the section is complex differentiable at that point
+  (`TauCeti.dbarSection_eq_zero` is the direction that needs only complex differentiability).
 * `TauCeti.contMDiffCovariantDerivativeOn_dbarSection`: `∂bar` sends `C^(n + 1)` sections to `C^n`
   one-forms.
 
@@ -221,6 +223,14 @@ theorem dbarSection_eq_zero_iff
   have hv := congrArg ((trivializationAt F V x).continuousLinearMapAt ℝ x)
     (DFunLike.congr_fun h v)
   simpa [(trivializationAt F V x).continuousLinearMapAt_symmL hx] using hv
+
+/-- `∂bar` of a section vanishes at every point where the section is complex differentiable. -/
+theorem dbarSection_eq_zero
+    (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) :
+    dbarSection E F σ x = 0 :=
+  (dbarSection_eq_zero_iff (by
+    simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+      hσ.restrictScalars ℝ)).2 hσ
 
 /-- **`∂bar` in any trivialization.** On a holomorphic vector bundle, at a point `x` of the base
 set of any trivialization `e` of the atlas where the section is real differentiable, `∂bar` is the

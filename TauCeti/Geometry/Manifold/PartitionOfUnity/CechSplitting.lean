@@ -28,8 +28,9 @@ sections, used to split a holomorphic cocycle on a Riemann surface, in the frame
 bundle, into smooth functions before solving the `\bar∂`-equation (Forster, *Lectures on Riemann
 Surfaces*, §14.7). The categorical form, for the sheaf of smooth functions and in every positive
 degree, is `TauCeti.smoothSheafModule.isZero_cechCohomology_obj_succ`; the form here keeps the
-splitting functions and their sup-norm bound, which the finiteness argument for `H¹` of the
-structure sheaf of a compact Riemann surface uses.
+splitting functions and their sup-norm bound, which the lifting of square-integrable cochains in
+`TauCeti.RiemannSurface.ChartBergman` uses. The splitting of sections of a vector bundle is used to
+compare Čech cocycles with forms of type `(0,1)` (`TauCeti.cechDolbeault`).
 
 ## Main results
 
