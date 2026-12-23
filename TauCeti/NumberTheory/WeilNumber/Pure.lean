@@ -66,6 +66,7 @@ space of dimension `d` is a Weil number of weight `d * n`.
 * `TauCeti.IsPure.of_injective`, `TauCeti.IsPure.of_surjective`: purity passes to subobjects and
   quotients.
 * `TauCeti.isPure_of_subsingleton`: every endomorphism of the zero space is pure of every weight.
+* `TauCeti.isPure_smul_one`: multiplication by a Weil number of weight `n` is pure of weight `n`.
 * `TauCeti.isPure_iff_of_exact`, `TauCeti.isPure_iff_restrict_and_mapQ`: purity along a short
   exact sequence, and on an invariant subspace and its quotient.
 * `TauCeti.isPure_prodMap_iff`: a direct sum is pure exactly when both summands are.
@@ -133,6 +134,16 @@ theorem isPure_of_subsingleton [Subsingleton V] : IsPure q n F := by
   have hcard := F.card_aroots_charpoly (AlgebraicClosure K)
   rw [finrank_zero_of_subsingleton, Multiset.card_eq_zero] at hcard
   simp [hcard] at hα
+
+/-- Multiplication by a Weil `q`-number `c` of weight `n` is pure of weight `n`: its only
+characteristic root is `c`. -/
+theorem isPure_smul_one {c : K} (hc : IsWeilNumber q n c) : IsPure q n (c • 1 : End K V) := by
+  intro α hα
+  rw [(Module.finBasis K V).charpoly_of_apply (c • 1 : End K V) (a := fun _ ↦ c) (fun _ ↦ by simp),
+    Finset.prod_const, aroots_pow, aroots_X_sub_C, Multiset.mem_nsmul,
+    Multiset.mem_singleton] at hα
+  rw [hα.2, isWeilNumber_map_iff]
+  exact hc
 
 namespace IsPure
 

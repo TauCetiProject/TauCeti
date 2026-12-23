@@ -97,7 +97,7 @@ theorem bgwLaw_setOf_truncate_eq_and_generationSize_succ_mem (n : ℕ) (t : Plan
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_inter_iff]
     exact and_congr_right fun hd ↦ by rw [generationSize_succ_prune hd]
   have hmeas : MeasurableSet {T : LocallyFiniteTree | T.truncate n = t} :=
-    (isClopen_setOf_truncate_eq n t).isClosed.measurableSet
+    measurableSet_setOf_truncate_eq n t
   have hmeas' : MeasurableSet {T : LocallyFiniteTree |
       T.truncate n = t ∧ T.generationSize (n + 1) ∈ s} :=
     hmeas.inter (measurable_generationSize (n + 1) .of_discrete)
@@ -113,7 +113,7 @@ theorem bgwLaw_setOf_truncate_mem_and_generationSize_succ_mem (n : ℕ)
     bgwLaw ν (truncate n ⁻¹' A ∩ (fun T ↦ T.generationSize (n + 1)) ⁻¹' s) =
       ∫⁻ T in truncate n ⁻¹' A, ν.gwKernel (T.generationSize n) s ∂bgwLaw ν := by
   have hfib (t : PlaneTree Unit) : MeasurableSet (truncate n ⁻¹' {t}) :=
-    (isClopen_setOf_truncate_eq n t).isClosed.measurableSet
+    measurableSet_setOf_truncate_eq n t
   have hdisj := A.pairwiseDisjoint_fiber (truncate n)
   rw [← Set.biUnion_preimage_singleton, lintegral_biUnion A.to_countable (fun t _ ↦ hfib t) hdisj,
     Set.iUnion₂_inter, measure_biUnion A.to_countable
