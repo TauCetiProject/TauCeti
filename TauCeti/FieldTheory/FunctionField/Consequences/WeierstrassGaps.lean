@@ -287,11 +287,11 @@ theorem not_isGap_of_two_mul_genus_le (hF : IsFunctionField k F)
   exact P.exists_ord_eq_neg_and_forall_ne_ord_nonneg hF hex hn
 
 /-- **Every sufficiently large integer is a pole number** at a place of an algebraic function
-field, with no hypothesis on its constants. Over the field of constants `k' = algebraicClosure k F`
-the places of `F` are those of `F / k`, with the same orders (`TauCeti.Place.constantsEquiv`), and
-there every `n ≥ 2 g` is a pole number, `g` being the genus of `F / k'`. -/
+field, with no hypothesis on its constants. -/
 theorem eventually_isPoleNumber (hF : IsFunctionField k F) (P : Place k F) :
     ∀ᶠ n in Filter.atTop, P.IsPoleNumber n := by
+  -- over the field of constants `k' = algebraicClosure k F` the places of `F` are those of `F / k`,
+  -- with the same orders, and there every `n ≥ 2 g` is a pole number, `g` the genus of `F / k'`
   let e := constantsEquiv k (algebraicClosure k F) F
   have he (Q : Place k F) (x : F) : (e Q).ord x = Q.ord x := by
     simp only [ord_def, e, valuation_constantsEquiv]

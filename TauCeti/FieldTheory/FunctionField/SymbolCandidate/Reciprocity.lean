@@ -77,8 +77,8 @@ theorem tame_eq_one_of_forall_ne (hK : IsFunctionField k K) (α : SymbolCandidat
     {P₀ : Place k K} (hP₀ : P₀.degree = 1) (h : ∀ P : Place k K, P ≠ P₀ → tame P α = 1) :
     tame P₀ α = 1 := by
   -- the residue field of `P₀` is `k`, on which the norm is the identity
-  obtain ⟨c, hc⟩ := (Module.Free.bijective_algebraMap_of_finrank_eq_one
-    (R := k) (S := P₀.ResidueField) (P₀.degree_eq_finrank ▸ hP₀)).2 (tame P₀ α : P₀.ResidueField)
+  obtain ⟨c, hc⟩ :=
+    P₀.degree_eq_one_iff_algebraMap_surjective.1 hP₀ (tame P₀ α : P₀.ResidueField)
   have hc1 : c = 1 := by
     have := congrArg Units.val (normUnits_tame_eq_one_of_forall_ne hK α h)
     rwa [Algebra.coe_normUnits, ← hc, Algebra.norm_algebraMap, ← Place.degree_eq_finrank, hP₀,
