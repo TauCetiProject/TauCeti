@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
+public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Tautological
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
-import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Tautological
-import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 
 /-!
@@ -27,6 +27,7 @@ conjugacy class of `h` onto `ℍ^±`, the union of both half-planes.
 
 ## Main definitions
 
+* `TauCeti.DeligneTorus.basisIOne`: the real basis `(i, 1)` of `ℂ`.
 * `TauCeti.DeligneTorus.standardHom`: the homomorphism `h : S → GL₂`, in coordinates.
 * `TauCeti.DeligneTorus.standardMatrix`: the invertible matrix `h(s)` of a point `s` of `S`.
 * `TauCeti.DeligneTorus.orbitStandardHomEquiv`: the bijection from the conjugacy class of `h` to
@@ -54,12 +55,16 @@ open scoped TensorProduct MatrixGroups
 namespace TauCeti.DeligneTorus
 
 /-- The real basis `(i, 1)` of `ℂ`. -/
-private def basisIOne : Module.Basis (Fin 2) ℝ ℂ :=
+def basisIOne : Module.Basis (Fin 2) ℝ ℂ :=
   Complex.basisOneI.reindex (Equiv.swap 0 1)
 
-private theorem basisIOne_zero : basisIOne 0 = Complex.I := by simp [basisIOne]
+/-- The first vector of `basisIOne` is `i`. -/
+@[simp]
+theorem basisIOne_zero : basisIOne 0 = Complex.I := by simp [basisIOne]
 
-private theorem basisIOne_one : basisIOne 1 = 1 := by simp [basisIOne]
+/-- The second vector of `basisIOne` is `1`. -/
+@[simp]
+theorem basisIOne_one : basisIOne 1 = 1 := by simp [basisIOne]
 
 /-- **The standard homomorphism `h : S → GL₂`** over `ℝ`, in coordinates: the action of `S` on `ℂ`
 by multiplication, in the basis `(i, 1)`. On real points it is `a + b i ↦ [[a, b], [-b, a]]`
@@ -67,6 +72,14 @@ by multiplication, in the basis `(i, 1)`. On real points it is `a + b i ↦ [[a,
 def standardHom : GeneralLinear.coordinateHopfAlgebra ℝ 2 ⟶ _root_.CommHopfAlgCat.of ℝ S :=
   letI := tautologicalComodule
   _root_.CommHopfAlgCat.ofHom (Comodule.coordinateBialgHom (H := S) basisIOne)
+
+/-- The standard homomorphism is the coordinate map of the tautological representation of `S` on
+`ℂ` in the basis `(i, 1)`. -/
+theorem standardHom_def :
+    letI := tautologicalComodule
+    standardHom =
+      _root_.CommHopfAlgCat.ofHom (Comodule.coordinateBialgHom (H := S) basisIOne) :=
+  (rfl)
 
 section Points
 
@@ -100,23 +113,29 @@ private theorem sum_basis_tmul_standardMatrix (s : WithConv (S →ₐ[ℝ] R)) (
     BialgHom.mapDomain_apply]
   exact congrArg _ (hij.trans (by simp [Comodule.coefficientMatrix_apply]))
 
-/-- The matrix `h(s)` has the form `[[x, y], [-y, x]]`. -/
-theorem standardMatrix_apply_eq (s : WithConv (S →ₐ[ℝ] R)) :
-    standardMatrix R s 0 0 = standardMatrix R s 1 1 ∧
-      standardMatrix R s 0 1 = -standardMatrix R s 1 0 := by
+/-- The first column of `h(s)` is the second one multiplied by `i`, in the basis `(i, 1)`. -/
+private theorem tmul_standardMatrix_add_tmul_standardMatrix (s : WithConv (S →ₐ[ℝ] R)) :
+    Complex.I ⊗ₜ[ℝ] standardMatrix R s 0 0 + (1 : ℂ) ⊗ₜ[ℝ] standardMatrix R s 1 0 =
+      (-1 : ℂ) ⊗ₜ[ℝ] standardMatrix R s 0 1 + Complex.I ⊗ₜ[ℝ] standardMatrix R s 1 1 := by
   have h₀ := sum_basis_tmul_standardMatrix s 0
   have h₁ := sum_basis_tmul_standardMatrix s 1
   rw [Fin.sum_univ_two, basisIOne_zero, basisIOne_one] at h₀ h₁
-  -- Multiplying the second column by `i` gives the first.
   rw [← Algebra.TensorProduct.one_def, mul_one] at h₁
-  rw [← h₁, add_mul, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
+  rwa [← h₁, add_mul, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
     Complex.I_mul_I, one_mul, mul_one, mul_one] at h₀
-  have hre := congrArg (fun t ↦ TensorProduct.lid ℝ R (Complex.reLm.rTensor R t)) h₀
-  have him := congrArg (fun t ↦ TensorProduct.lid ℝ R (Complex.imLm.rTensor R t)) h₀
-  simp only [map_add, LinearMap.rTensor_tmul, TensorProduct.lid_tmul, Complex.reLm_coe,
-    Complex.imLm_coe, Complex.I_re, Complex.I_im, Complex.one_re, Complex.one_im, Complex.neg_re,
-    Complex.neg_im, neg_zero, zero_smul, one_smul, neg_smul, zero_add, add_zero] at hre him
-  exact ⟨him, by rw [hre, neg_neg]⟩
+
+/-- The diagonal entries of `h(s)` agree. -/
+theorem standardMatrix_zero_zero_eq_one_one (s : WithConv (S →ₐ[ℝ] R)) :
+    standardMatrix R s 0 0 = standardMatrix R s 1 1 := by
+  simpa using congrArg (fun t ↦ TensorProduct.lid ℝ R (Complex.imLm.rTensor R t))
+    (tmul_standardMatrix_add_tmul_standardMatrix s)
+
+/-- The off-diagonal entries of `h(s)` are opposite. -/
+theorem standardMatrix_zero_one_eq_neg_one_zero (s : WithConv (S →ₐ[ℝ] R)) :
+    standardMatrix R s 0 1 = -standardMatrix R s 1 0 := by
+  have h := congrArg (fun t ↦ TensorProduct.lid ℝ R (Complex.reLm.rTensor R t))
+    (tmul_standardMatrix_add_tmul_standardMatrix s)
+  exact eq_neg_of_add_eq_zero_left (by simpa [eq_neg_iff_add_eq_zero, add_comm] using h)
 
 /-- **The real points of the standard homomorphism**: `h(a + b i) = [[a, b], [-b, a]]`. -/
 theorem coe_standardMatrix_real (s : WithConv (S →ₐ[ℝ] ℝ)) :
@@ -127,14 +146,13 @@ theorem coe_standardMatrix_real (s : WithConv (S →ₐ[ℝ] ℝ)) :
   rw [Fin.sum_univ_two, basisIOne_zero, basisIOne_one, ← Algebra.TensorProduct.one_def, mul_one,
     ← coe_realPointsMulEquiv, map_add, Algebra.TensorProduct.rid_tmul,
     Algebra.TensorProduct.rid_tmul] at h
-  obtain ⟨h₁, h₂⟩ := standardMatrix_apply_eq s
   have h01 : standardMatrix ℝ s 0 1 = (realPointsMulEquiv s : ℂ).im := by simp [← h]
   have h11 : standardMatrix ℝ s 1 1 = (realPointsMulEquiv s : ℂ).re := by simp [← h]
   ext i j
   fin_cases i <;> fin_cases j
-  · simpa [h11] using h₁
+  · simpa [h11] using standardMatrix_zero_zero_eq_one_one s
   · simpa using h01
-  · simpa [h01] using (congrArg Neg.neg h₂).symm
+  · simpa [h01] using (congrArg Neg.neg (standardMatrix_zero_one_eq_neg_one_zero s)).symm
   · simpa using h11
 
 /-- The standard homomorphism sends the imaginary unit to `[[0, 1], [-1, 0]]`. -/
@@ -196,7 +214,6 @@ theorem smul_standardHom_eq_self_iff (g : GL₂ℝ) :
   · rintro ⟨h₁, h₂⟩ A s
     refine (GeneralLinear.pointsMulEquiv 2).injective ?_
     rw [map_mul, map_mul, ← standardMatrix_apply]
-    obtain ⟨hs₁, hs₂⟩ := standardMatrix_apply_eq s
     have hg (i j : Fin 2) : GeneralLinear.pointsMulEquiv 2 (HopfAlgebra.extendPoint _ A g) i j =
         algebraMap ℝ A (GeneralLinear.pointsMulEquiv 2 g i j) := by
       rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply,
@@ -205,7 +222,8 @@ theorem smul_standardHom_eq_self_iff (g : GL₂ℝ) :
     ext i j
     simp only [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two, hg]
     fin_cases i <;> fin_cases j <;>
-      simp only [Fin.zero_eta, Fin.mk_one, h₁, h₂, hs₁, hs₂, map_neg] <;> ring
+      simp only [Fin.zero_eta, Fin.mk_one, h₁, h₂, standardMatrix_zero_zero_eq_one_one s,
+        standardMatrix_zero_one_eq_neg_one_zero s, map_neg] <;> ring
 
 /-- Conjugates of the standard homomorphism agree exactly when the corresponding Möbius images of
 `i` agree. -/

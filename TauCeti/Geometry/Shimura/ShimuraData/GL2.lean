@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.StandardHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Pure
@@ -214,18 +215,24 @@ namespace Shimura
 
 open DeligneTorus
 
-local notation "O₂" K:max => GeneralLinear.coordinateHopfAlgebra K 2
 local notation "κ₂" => ProjectiveGeneralLinear.conjugationMap 2 ℚ
 
 /-- The standard homomorphism `S → GL₂` over `ℝ`, with target the real scalar extension of the
-rational group `GL₂`. -/
-def standardHomRat : CommHopfAlgCat.baseChange (K := ℝ) (O₂ ℚ) ⟶ _root_.CommHopfAlgCat.of ℝ S :=
-  (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).hom ≫ standardHom
+rational group `GL₂`: the homomorphism `TauCeti.DeligneTorus.comoduleDeligneHom` of the tautological
+representation of `S` on `ℂ` in the basis `(i, 1)`. -/
+abbrev standardHomRat :
+    CommHopfAlgCat.baseChange (K := ℝ) (GeneralLinear.coordinateHopfAlgebra ℚ 2) ⟶
+      _root_.CommHopfAlgCat.of ℝ S :=
+  letI := tautologicalComodule
+  comoduleDeligneHom basisIOne
 
 /-- `standardHomRat` is the standard homomorphism transported along `O(GL₂)_ℝ ≃ O(GL₂, ℝ)`. -/
-theorem standardHomRat_def :
-    standardHomRat = (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).hom ≫ standardHom :=
-  (rfl)
+theorem standardHomRat_eq_comp_standardHom :
+    standardHomRat = (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).hom ≫ standardHom := by
+  let := tautologicalComodule
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [comoduleDeligneHom_hom, _root_.CommHopfAlgCat.hom_comp, standardHom_def,
+    _root_.CommHopfAlgCat.hom_ofHom]
 
 /-! ### Axiom SV2 -/
 
@@ -249,7 +256,8 @@ private theorem mapPointsFunctor_standardHom_imaginaryUnitPoint :
 `PGL₂`. -/
 private theorem isCartanInvolutionAtI_conjugationMap :
     IsCartanInvolutionAtI (CommHopfAlgCat.baseChangeMap κ₂ ≫ standardHomRat) := by
-  rw [standardHomRat_def, ProjectiveGeneralLinear.baseChangeMap_conjugationMap_comp_assoc,
+  rw [standardHomRat_eq_comp_standardHom,
+    ProjectiveGeneralLinear.baseChangeMap_conjugationMap_comp_assoc,
     IsCartanInvolutionAtI.iso_hom_comp_iff, IsCartanInvolutionAtI.iff_innerConjugationIso,
     CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
     mapPointsFunctor_standardHom_imaginaryUnitPoint,
@@ -272,7 +280,8 @@ private theorem eq_top_of_forall_standardMatrix_mem {N : Subgroup (GL (Fin 2) �
   exact ht ▸ ‹N.Normal›.conj_mem _ (hN _) diagonalizer
 
 /-- The homomorphism `GL₂(ℂ) → Q(ℂ)` given by a rational homomorphism `GL₂ → Q`. -/
-private def complexPointsMap {Q : _root_.CommHopfAlgCat.{0} ℚ} (f : Q ⟶ O₂ ℚ) :
+private def complexPointsMap {Q : _root_.CommHopfAlgCat.{0} ℚ}
+    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) :
     GL (Fin 2) ℂ →* WithConv (CommHopfAlgCat.baseChange (K := ℝ) Q →ₐ[ℝ] ℂ) :=
   (BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f ≫
     (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).hom).hom).comp
@@ -280,8 +289,8 @@ private def complexPointsMap {Q : _root_.CommHopfAlgCat.{0} ℚ} (f : Q ⟶ O₂
 
 /-- The value of `complexPointsMap f g` at a rational function on `Q` is the value at `g` of its
 pullback to `GL₂`. -/
-private theorem complexPointsMap_apply_one_tmul {Q : _root_.CommHopfAlgCat.{0} ℚ} (f : Q ⟶ O₂ ℚ)
-    (g : GL (Fin 2) ℂ) (x : Q) :
+private theorem complexPointsMap_apply_one_tmul {Q : _root_.CommHopfAlgCat.{0} ℚ}
+    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) (g : GL (Fin 2) ℂ) (x : Q) :
     (complexPointsMap f g).ofConv ((1 : ℝ) ⊗ₜ[ℚ] x) =
       (generalLinearToPoint (R := ℚ) 2 g).ofConv (f.hom x) := by
   rw [complexPointsMap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
@@ -290,19 +299,19 @@ private theorem complexPointsMap_apply_one_tmul {Q : _root_.CommHopfAlgCat.{0} �
     generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul]
 
 /-- On the image of `h`, the map `complexPointsMap f` is the composite of `f` with `h`. -/
-private theorem complexPointsMap_standardMatrix {Q : _root_.CommHopfAlgCat.{0} ℚ} (f : Q ⟶ O₂ ℚ)
-    (s : WithConv (S →ₐ[ℝ] ℂ)) :
+private theorem complexPointsMap_standardMatrix {Q : _root_.CommHopfAlgCat.{0} ℚ}
+    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) (s : WithConv (S →ₐ[ℝ] ℂ)) :
     complexPointsMap f (standardMatrix ℂ s) =
       BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f ≫ standardHomRat).hom s := by
   refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
   rw [complexPointsMap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, standardMatrix_apply,
-    MulEquiv.symm_apply_apply, standardHomRat_def]
+    MulEquiv.symm_apply_apply, standardHomRat_eq_comp_standardHom]
   simp only [BialgHom.mapDomain_apply_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
 
 /-- If `GL₂ → Q` is trivial on complex points, then every function on `Q` vanishing at the identity
 pulls back to zero, since it vanishes on `GL₂(ℚ)`. -/
 private theorem hom_eq_zero_of_ker_complexPointsMap_eq_top {Q : _root_.CommHopfAlgCat.{0} ℚ}
-    (f : Q ⟶ O₂ ℚ) (htop : (complexPointsMap f).ker = ⊤) {x : Q}
+    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) (htop : (complexPointsMap f).ker = ⊤) {x : Q}
     (hx₀ : Coalgebra.counit (R := ℚ) x = 0) : f.hom x = 0 :=
   eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ by
     have hg : complexPointsMap f (g.map (algebraMap ℚ ℂ)) = 1 := by
@@ -321,7 +330,7 @@ private theorem hom_eq_zero_of_ker_complexPointsMap_eq_top {Q : _root_.CommHopfA
 quotient of `PGL₂`, in the form that a rational homomorphism from `GL₂` with injective coordinate
 map which kills `h` is trivial. -/
 private theorem augmentation_eq_bot_of_comp_standardHomRat {Q : _root_.CommHopfAlgCat.{0} ℚ}
-    (f : Q ⟶ O₂ ℚ) (hf : Function.Injective f.hom)
+    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) (hf : Function.Injective f.hom)
     (h : CommHopfAlgCat.baseChangeMap f ≫ standardHomRat =
       _root_.CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℝ S).comp
         (Bialgebra.counitBialgHom ℝ (CommHopfAlgCat.baseChange (K := ℝ) Q)))) :
@@ -339,10 +348,9 @@ namespace PureDatum
 
 /-! ### The datum -/
 
-local notation "G₂" => GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2
-
 private theorem baseChangeMap_centerQuotientι_comp :
-    CommHopfAlgCat.baseChangeMap (K := ℝ) (G₂).obj.centerQuotientι ≫ standardHomRat =
+    CommHopfAlgCat.baseChangeMap (K := ℝ)
+        (GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι ≫ standardHomRat =
       ((CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)).mapIso
         (ProjectiveGeneralLinear.generalLinearCenterQuotientIso 2 ℚ).symm).hom ≫
         CommHopfAlgCat.baseChangeMap κ₂ ≫ standardHomRat := by
@@ -355,9 +363,9 @@ private theorem baseChangeMap_centerQuotientι_comp :
 -- The group and the class occur in the types of the comparison maps below.
 @[expose]
 def gl2 : PureDatum :=
-  ofHom G₂ standardHomRat
+  ofHom (GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2) standardHomRat
     (by
-      rw [standardHomRat_def]
+      rw [standardHomRat_eq_comp_standardHom]
       exact hasShimuraAdjointHodgeTypes_standardHom.comp_of_injective _
         (ConcreteCategory.bijective_of_isIso (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).hom).1)
     (by
@@ -365,14 +373,15 @@ def gl2 : PureDatum :=
       exact isCartanInvolutionAtI_conjugationMap)
     (by
       refine ⟨fun Q f hf hQ h ↦ hQ <| augmentation_eq_bot_of_comp_standardHomRat
-        (f ≫ (G₂).obj.centerQuotientι)
-        ((G₂).obj.faithfullyFlat_centerQuotientι.injective.comp hf.injective) ?_⟩
+        (f ≫ (GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι)
+        ((GeneralLinear.reductiveCoordinateHopfAlgebra ℚ
+          2).obj.faithfullyFlat_centerQuotientι.injective.comp hf.injective) ?_⟩
       refine Eq.trans (Eq.trans ?_ (Category.assoc _ _ _)) h
       exact congrArg (· ≫ standardHomRat)
         ((CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)).map_comp _ _))
 
 /-- The group of the datum `gl2` is `GL₂`. -/
-theorem gl2_G : gl2.G = G₂ :=
+theorem gl2_G : gl2.G = GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2 :=
   rfl
 
 /-- The class of the datum `gl2` is the conjugacy class of the standard homomorphism. -/
@@ -425,10 +434,12 @@ private theorem pointsMulEquiv_mapDomain_inv
 
 /-- The points of `gl2`, read as conjugates of the standard homomorphism over `ℝ`. -/
 private def pointEquivOrbit : gl2.Point ≃ MulAction.orbit
-    (HopfAlgebra.points (R := ℝ) (H := O₂ ℝ) (CommAlgCat.of ℝ ℝ)) standardHom :=
+    (HopfAlgebra.points (R := ℝ) (H := GeneralLinear.coordinateHopfAlgebra ℝ 2)
+      (CommAlgCat.of ℝ ℝ)) standardHom :=
   (ShimuraData.ConjugacyClass.mapPointEquiv (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2)
     (X := ShimuraData.ConjugacyClass.ofHom standardHom) (Y := gl2.X)
-    (by rw [gl2_X, standardHomRat_def, ShimuraData.ConjugacyClass.map_ofHom])).symm.trans
+    (by rw [gl2_X, standardHomRat_eq_comp_standardHom,
+      ShimuraData.ConjugacyClass.map_ofHom])).symm.trans
       (Set.equivOfEq (ShimuraData.ConjugacyClass.orbit_ofHom standardHom))
 
 private theorem coe_pointEquivOrbit (x : gl2.Point) :
@@ -462,7 +473,8 @@ by `[[y, x], [0, 1]]`, read on the real scalar extension of the rational group. 
 theorem coe_pointEquiv_symm_apply (z : UpperLowerHalfPlane) :
     (pointEquiv.symm z).val = (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).hom ≫
       (((GeneralLinear.pointsMulEquiv (R := ℝ) (A := ℝ) 2).symm z.sectionGL :
-        HopfAlgebra.points (R := ℝ) (H := O₂ ℝ) (CommAlgCat.of ℝ ℝ)) • standardHom) := by
+        HopfAlgebra.points (R := ℝ) (H := GeneralLinear.coordinateHopfAlgebra ℝ 2)
+          (CommAlgCat.of ℝ ℝ)) • standardHom) := by
   refine (Iso.inv_comp_eq _).1 ((coe_pointEquivOrbit _).symm.trans ?_)
   rw [← coe_orbitStandardHomEquiv_symm_apply, pointEquiv, Equiv.symm_trans_apply,
     Equiv.apply_symm_apply]
@@ -470,10 +482,11 @@ theorem coe_pointEquiv_symm_apply (z : UpperLowerHalfPlane) :
 /-- The standard homomorphism corresponds to the point `i`. -/
 @[simp]
 theorem pointEquiv_point : pointEquiv point = UpperLowerHalfPlane.I := by
-  have h : pointEquivOrbit point = ⟨(1 : HopfAlgebra.points (R := ℝ) (H := O₂ ℝ)
-      (CommAlgCat.of ℝ ℝ)) • standardHom, MulAction.mem_orbit _ _⟩ := by
+  have h : pointEquivOrbit point = ⟨(1 :
+      HopfAlgebra.points (R := ℝ) (H := GeneralLinear.coordinateHopfAlgebra ℝ 2)
+        (CommAlgCat.of ℝ ℝ)) • standardHom, MulAction.mem_orbit _ _⟩ := by
     refine Subtype.ext ?_
-    rw [coe_pointEquivOrbit, coe_point, standardHomRat_def, Iso.inv_hom_id_assoc]
+    rw [coe_pointEquivOrbit, coe_point, standardHomRat_eq_comp_standardHom, Iso.inv_hom_id_assoc]
     exact (one_smul _ standardHom).symm
   rw [pointEquiv, Equiv.trans_apply, h, orbitStandardHomEquiv_mk, map_one, one_smul]
 
