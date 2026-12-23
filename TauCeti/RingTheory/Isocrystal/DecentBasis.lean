@@ -31,11 +31,12 @@ the `r`-fold Frobenius norm of the matrix of `Φ` is the diagonal matrix of the 
 
 In the motivating case `L` is the completion of the maximal unramified extension of a
 nonarchimedean local field, `π` is a uniformizer and `σ` is the arithmetic Frobenius. Over an
-algebraically closed residue field every isocrystal has such a basis, by the Dieudonné–Manin
-classification, and its slopes are the Newton slopes of the isocrystal. This file proves that
-they are determined by `Φ`, whichever decent basis computes them, as soon as `σ` preserves a
-valuation `v` with `v π ≠ 1`, and that they form a Newton vector when `π` is a uniformizer of a
-discrete valuation:
+algebraically closed residue field every finite-dimensional isocrystal has such a basis, by the
+Dieudonné–Manin classification (`LinearMap.exists_hasNewtonSlopes`, in
+`TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`), and its slopes are the Newton slopes of the
+isocrystal. This file proves that they are determined by `Φ`, whichever decent basis computes them,
+as soon as `σ` preserves a valuation `v` with `v π ≠ 1`, and that they form a Newton vector when `π`
+is a uniformizer of a discrete valuation:
 
 * `LinearMap.HasNewtonSlopes.card_filter_eq`: two tuples of Newton slopes of `Φ` have the same
   multiplicities. The reason is that the span of the vectors `x` with `Φ ^ r x = π ^ c • x` is
@@ -53,6 +54,8 @@ discrete valuation:
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
+* `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
+  `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
@@ -123,6 +126,20 @@ theorem hasNewtonSlopes_comp_equiv_iff {Φ : V →ₛₗ[σ] V} {π : L} {s : ι
     simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using
       h.comp_equiv ε.symm,
     fun h => h.comp_equiv ε⟩
+
+/-- A semilinear map `Φ` and the map `x ↦ A σ(x)` given by the matrix `A` of `Φ` in a basis have the
+same Newton slopes. -/
+theorem hasNewtonSlopes_mulVecSemilinear_toMatrix_iff [Fintype ι] (Φ : V →ₛₗ[σ] V)
+    (e : Basis ι L V) {π : L} {s : κ → ℚ} :
+    ((e.toMatrix (Φ ∘ e)).mulVecSemilinear σ).HasNewtonSlopes π s ↔ Φ.HasNewtonSlopes π s := by
+  have h (x : V) : e.equivFun (Φ x) = (e.toMatrix (Φ ∘ e)).mulVecSemilinear σ (e.equivFun x) := by
+    ext i
+    rw [Matrix.mulVecSemilinear_apply, e.equivFun_apply, e.equivFun_apply,
+      Φ.repr_apply_eq_sum_toMatrix]
+    simp [Matrix.mulVec, dotProduct]
+  refine ⟨fun hs ↦ hs.of_linearEquiv e.equivFun.symm fun x ↦ ?_, fun hs ↦
+    hs.of_linearEquiv e.equivFun h⟩
+  rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
 
 section Coordinates
 
@@ -365,15 +382,9 @@ valuation `v` which it preserves, then the denominator of every rational `q` div
 multiplicity of `q` among the Newton slopes of `Φ`. -/
 theorem HasNewtonSlopes.den_dvd_card_filter [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
     (hπ : v.IsUniformizer π) (hσπ : σ π = π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (q : ℚ) :
-    q.den ∣ #{i | s i = q} := by
-  by_cases h : ∃ i, s i = q
-  · obtain ⟨i, rfl⟩ := h
-    obtain ⟨z, hz⟩ := hs.exists_int_card_mul_eq hv hπ hσπ i
-    refine Int.natCast_dvd_natCast.1 ((Rat.den_dvd_iff_exists_mul_intCast_eq _ _).2 ⟨z, ?_⟩)
-    rw [Int.cast_natCast, mul_comm, hz]
-  · push Not at h
-    rw [filter_false_of_mem fun i _ => h i, card_empty]
-    exact dvd_zero _
+    q.den ∣ #{i | s i = q} :=
+  TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1
+    (hs.exists_int_card_mul_eq hv hπ hσπ) q
 
 /-- **Newton slopes form a Newton vector.** If `σ` fixes a uniformizer `π` of a rank-one discrete
 valuation which it preserves, then a decreasing tuple of Newton slopes of `Φ` is a Newton

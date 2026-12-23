@@ -8,20 +8,20 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.Dynamics.PeriodicPts.Basic
 
 /-!
 # Cycles of permutations intertwined by a map
 
 Let `f : α → β` intertwine a permutation `σ` of `α` with a permutation `τ` of `β`, that is
 `f (σ x) = τ (f x)` for every `x` (`Function.Semiconj f σ τ`). Then `f` carries the cycle of `x`
-onto the cycle of `f x`, going round it a whole number of times. This file records the resulting
-relations between the cycle data of `σ` and of `τ`:
+onto the cycle of `f x`, going round it a whole number of times, so the length of the cycle of `f x`
+divides the length of the cycle of `x` (`Function.Semiconj.minimalPeriod_dvd`). This file records
+finer relations between the cycle data of `σ` and of `τ`:
 
-* `Function.Semiconj.minimalPeriod_dvd`: the length of the cycle of `f x` divides the length of
-  the cycle of `x`.
-* `Function.Semiconj.ncard_sameCycle_and_eq_mul_minimalPeriod`: more precisely, the length of the
-  cycle of `x` is the length of the cycle of `f x` times the number of points of the cycle of `x`
-  that lie in the fibre of `f` through `x`.
+* `Function.Semiconj.ncard_sameCycle_and_eq_mul_minimalPeriod`: the length of the cycle of `x` is
+  the length of the cycle of `f x` times the number of points of the cycle of `x` that lie in the
+  fibre of `f` through `x`.
 * `TauCeti.orbitCount_le_mul_orbitCount_of_semiconj`: if every fibre of `f` has at most `s`
   points, then `σ` has at most `s` times as many cycles as `τ`.
 
@@ -39,15 +39,7 @@ variable {α β : Type*}
 
 namespace Function.Semiconj
 
-variable {f : α → β} {fa : α → α} {fb : β → β}
-
-/-- If `f` intertwines `fa` with `fb`, the minimal period of `f x` under `fb` divides the
-minimal period of `x` under `fa`. When `x` is not periodic the right side is `0`. -/
-theorem minimalPeriod_dvd (h : Semiconj f fa fb) (x : α) :
-    minimalPeriod fb (f x) ∣ minimalPeriod fa x :=
-  ((isPeriodicPt_minimalPeriod fa x).map h).minimalPeriod_dvd
-
-variable {σ : Perm α} {τ : Perm β}
+variable {f : α → β} {σ : Perm α} {τ : Perm β}
 
 /-- If `f` intertwines the permutations `σ` and `τ`, the points of the cycle of `x` that `f`
 sends to `f x` form a single cycle of `σ ^ k`, where `k` is the length of the cycle of `f x`. -/
