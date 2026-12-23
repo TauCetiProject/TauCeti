@@ -37,8 +37,6 @@ no colours.
   has chromatic index `n`.
 * `SimpleGraph.chromaticIndex_top_of_even`: a complete graph on an even number `n` of vertices
   has chromatic index `n - 1` (natural subtraction).
-* `SimpleGraph.chromaticIndex_top_fin_four` and `SimpleGraph.chromaticIndex_top_fin_six`:
-  the complete graphs on four and six vertices have chromatic indices three and five.
 -/
 
 public section
@@ -155,13 +153,13 @@ theorem chromaticIndex_top_of_even [Fintype V] (hV : Even (Fintype.card V)) :
     cases b <;> cases c <;> simp_all [round, ← two_mul, htwo.mul_right_inj]
   | some => cases b <;> cases c <;> simp_all [round]
 
-/-- The complete graph on four vertices has chromatic index three. -/
-theorem chromaticIndex_top_fin_four : (⊤ : SimpleGraph (Fin 4)).chromaticIndex = 3 := by
+-- The complete graph on four vertices has chromatic index three.
+example : (⊤ : SimpleGraph (Fin 4)).chromaticIndex = 3 := by
   rw [chromaticIndex_top_of_even (by decide)]
   decide
 
-/-- The complete graph on six vertices has chromatic index five. -/
-theorem chromaticIndex_top_fin_six : (⊤ : SimpleGraph (Fin 6)).chromaticIndex = 5 := by
+-- The complete graph on six vertices has chromatic index five.
+example : (⊤ : SimpleGraph (Fin 6)).chromaticIndex = 5 := by
   rw [chromaticIndex_top_of_even (by decide)]
   decide
 

@@ -83,6 +83,7 @@ private theorem not_edgeColorable_petersenGraph_three : ¬ petersenGraph.EdgeCol
   exact Bool.false_ne_true (outer.2.symm.trans inner.1)
 
 /-- The Petersen graph has chromatic index four. -/
+@[simp]
 theorem chromaticIndex_petersenGraph : petersenGraph.chromaticIndex = 4 := by
   have h : petersenGraph.EdgeColorable (3 + 1) := by
     rw [edgeColorable_iff_edgeColorableWith]
