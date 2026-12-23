@@ -28,9 +28,9 @@ The argument follows Gan and Savin:
   and `w` (`TauCeti.Octonion.imaginaryRepSpecialLinearAutEquiv`).
 * For `τ, τ' : Γ → SL₃(K)`, cancelling the trivial line in `v ∘ τ ≅ v ∘ τ'` leaves
   `Std τ ⊕ (Std τ)^∨ ≅ Std τ' ⊕ (Std τ')^∨`, so `Std τ'` is `Std τ` or its dual
-  (`Representation.nonempty_prod_dual_equiv_iff`). In the first case `τ` and `τ'` are conjugate in
-  `SL₃(K)` (`TauCeti.nonempty_equiv_comp_stdSLRep_iff`). In the second, the dual is the standard
-  representation twisted by the graph automorphism
+  (`Representation.nonempty_prod_dual_equiv_prod_dual_iff`). In the first case `τ` and `τ'` are
+  conjugate in `SL₃(K)` (`TauCeti.nonempty_equiv_comp_stdSLRep_iff`). In the second, the dual is the
+  standard representation twisted by the graph automorphism
   (`TauCeti.stdSLRepCompTypeAGraphAutomorphismEquiv`), so `τ'` is conjugate to the graph twist of
   `τ`. Either way the long-root normalizer conjugates `τ` to `τ'`
   (`TauCeti.Octonion.exists_mem_normalizer_conj_specialLinearAut_iff`).
@@ -131,7 +131,7 @@ theorem nonempty_imaginaryRep_specialLinearAut_equiv_iff [IsAlgClosed K]
     have hdet (σ : Γ →* SpecialLinearGroup (Fin 3) K) :
         Representation.detChar ((stdSLRep K 3).comp σ) = 1 := by
       rw [Representation.detChar_comp, detChar_stdSLRep, MonoidHom.one_comp]
-    rw [Representation.nonempty_prod_dual_equiv_iff (by simp) (hdet τ) (hdet τ')] at h
+    rw [Representation.nonempty_prod_dual_equiv_prod_dual_iff (by simp) (hdet τ) (hdet τ')] at h
     rw [exists_mem_normalizer_conj_specialLinearAut_iff]
     refine h.imp (fun ⟨φ⟩ => nonempty_equiv_comp_stdSLRep_iff.1 ⟨φ.symm⟩) fun ⟨φ⟩ =>
       (nonempty_equiv_comp_stdSLRep_iff

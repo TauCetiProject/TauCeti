@@ -28,16 +28,16 @@ retract splits off (`Representation.IntertwiningMap.equivProdKer`). So `υ` is a
 
 For three-dimensional representations with trivial determinant this pins `σ` down: one of `α`
 and `β` has dimension at most one, and comparing determinants makes it self-dual, so `σ ≅ ρ` or
-`σ ≅ ρ^∨` (`Representation.nonempty_prod_dual_equiv_iff`). This is the fact about `GL₃` behind
-the injectivity, up to duality, of the parameter map from `SL₃` to `G₂`: the seven-dimensional
-representation of `G₂` restricts to `SL₃` as `1 ⊕ Std ⊕ Std^∨`.
+`σ ≅ ρ^∨` (`Representation.nonempty_prod_dual_equiv_prod_dual_iff`). This is the fact about `GL₃`
+behind the injectivity, up to duality, of the parameter map from `SL₃` to `G₂`: the
+seven-dimensional representation of `G₂` restricts to `SL₃` as `1 ⊕ Std ⊕ Std^∨`.
 
 ## Main results
 
 * `Representation.Equiv.exists_equiv_prod_and_equiv_prod_dual`: the Krull–Schmidt comparison of
   `ρ ⊕ ρ^∨` with `σ ⊕ σ^∨`.
-* `Representation.nonempty_prod_dual_equiv_iff`: for representations of dimension at most three
-  with trivial determinant, `ρ ⊕ ρ^∨ ≅ σ ⊕ σ^∨` exactly when `σ ≅ ρ` or `σ ≅ ρ^∨`.
+* `Representation.nonempty_prod_dual_equiv_prod_dual_iff`: for representations of dimension at
+  most three with trivial determinant, `ρ ⊕ ρ^∨ ≅ σ ⊕ σ^∨` exactly when `σ ≅ ρ` or `σ ≅ ρ^∨`.
 
 ## References
 
@@ -95,12 +95,12 @@ private theorem exists_equiv_prod_and_equiv_prod_dual_of_subsingleton {V W : Typ
 /-- **The cancellation step.** If `ρ ≅ υ ⊕ ρ₁`, `ρ ⊕ ρ^∨ ≅ σ ⊕ σ^∨`, and `υ` is a retract of `σ`
 with retraction `g`, then `ρ₁ ⊕ ρ₁^∨ ≅ κ ⊕ κ^∨` for the complement `κ = ker g` of `υ` in `σ`: the
 common summand `υ ⊕ υ^∨` cancels. -/
-private theorem nonempty_prod_dual_equiv_ker {U V V₁ W : Type*} [AddCommGroup U] [Module k U]
-    [FiniteDimensional k U] [AddCommGroup V] [Module k V] [AddCommGroup V₁] [Module k V₁]
-    [AddCommGroup W] [Module k W] {ρ : Representation k G V} {υ : Representation k G U}
-    {ρ₁ : Representation k G V₁} {σ : Representation k G W} (eρ : ρ.Equiv (υ.prod ρ₁))
-    (e : (ρ.prod ρ.dual).Equiv (σ.prod σ.dual)) (f : IntertwiningMap υ σ)
-    (g : IntertwiningMap σ υ) (h : g.comp f = .id υ) :
+private theorem nonempty_prod_dual_equiv_ker_prod_dual {U V V₁ W : Type*} [AddCommGroup U]
+    [Module k U] [FiniteDimensional k U] [AddCommGroup V] [Module k V] [AddCommGroup V₁]
+    [Module k V₁] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
+    {υ : Representation k G U} {ρ₁ : Representation k G V₁} {σ : Representation k G W}
+    (eρ : ρ.Equiv (υ.prod ρ₁)) (e : (ρ.prod ρ.dual).Equiv (σ.prod σ.dual))
+    (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ) (h : g.comp f = .id υ) :
     Nonempty ((ρ₁.prod ρ₁.dual).Equiv (g.ker.toRepresentation.prod g.ker.toRepresentation.dual)) :=
   (nonempty_prod_equiv_prod_iff (υ.prod υ.dual)).1
     ⟨(prodDualEquivOfEquivProd eρ).symm.trans
@@ -141,7 +141,7 @@ theorem Equiv.exists_equiv_prod_and_equiv_prod_dual {V W : Type u} [AddCommGroup
     (Equiv.prodAssoc υ ρ₁ ρ.dual).symm.trans ((eρ.symm.prodCongr (.refl _)).trans e)
   rcases e'.exists_comp_eq_id_or_exists_comp_eq_id with ⟨f, g, h⟩ | ⟨f, g, h⟩
   · -- If `σ ≅ υ ⊕ κ`, then `ρ₁ ⊕ ρ₁^∨ ≅ κ ⊕ κ^∨` and `υ` joins the common summand.
-    obtain ⟨e₁⟩ := nonempty_prod_dual_equiv_ker eρ e f g h
+    obtain ⟨e₁⟩ := nonempty_prod_dual_equiv_ker_prod_dual eρ e f g h
     obtain ⟨A₁, B₁, _, _, _, _, _, _, α₁, β₁, ⟨eρ₁⟩, ⟨eκ⟩⟩ := ih _ hlt e₁ inferInstance rfl
     refine ⟨S.toSubmodule × A₁, B₁, inferInstance, inferInstance, inferInstance, inferInstance,
       inferInstance, inferInstance,
@@ -150,7 +150,7 @@ theorem Equiv.exists_equiv_prod_and_equiv_prod_dual {V W : Type u} [AddCommGroup
   · -- If `σ^∨ ≅ υ ⊕ κ`, the same argument applies to `σ^∨`, and `υ` joins the dual summand.
     let e'' : (ρ.prod ρ.dual).Equiv (σ.dual.prod σ.dual.dual) :=
       e.trans ((Equiv.prodComm σ σ.dual).trans ((Equiv.refl _).prodCongr (dualDualEquiv σ)))
-    obtain ⟨e₁⟩ := nonempty_prod_dual_equiv_ker eρ e'' f g h
+    obtain ⟨e₁⟩ := nonempty_prod_dual_equiv_ker_prod_dual eρ e'' f g h
     obtain ⟨A₁, B₁, _, _, _, _, _, _, α₁, β₁, ⟨eρ₁⟩, ⟨eκ⟩⟩ :=
       ih _ hlt (W := g.ker.toSubmodule) (σ := g.ker.toRepresentation) e₁ inferInstance rfl
     -- `σ^∨ ≅ υ ⊕ (α₁ ⊕ β₁^∨) ≅ β₁^∨ ⊕ (υ ⊕ α₁)`, and dualising gives `σ ≅ β₁ ⊕ (υ ⊕ α₁)^∨`.
@@ -188,7 +188,7 @@ theorem nonempty_equiv_dual_of_finrank_le_one {B : Type*} [AddCommGroup B] [Modu
 its sum with its dual.** For finite-dimensional representations `ρ` and `σ` of dimension at most
 three with trivial determinant characters, `ρ ⊕ ρ^∨ ≅ σ ⊕ σ^∨` exactly when `σ ≅ ρ` or
 `σ ≅ ρ^∨`. -/
-theorem nonempty_prod_dual_equiv_iff {V W : Type u} [AddCommGroup V] [Module k V]
+theorem nonempty_prod_dual_equiv_prod_dual_iff {V W : Type u} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
     {σ : Representation k G W} (hV : finrank k V ≤ 3) (hρ : ρ.detChar = 1)
     (hσ : σ.detChar = 1) :
