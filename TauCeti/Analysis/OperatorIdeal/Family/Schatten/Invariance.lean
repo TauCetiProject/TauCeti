@@ -32,8 +32,12 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
 * `‖X†‖_p = ‖X‖_p` (`TauCeti.schattenGauge_adjoint`);
 * `‖U X W†‖_p = ‖X‖_p` for isometries `U`, `W`, in particular `‖U X U†‖_p = ‖X‖_p`
   (`TauCeti.schattenGauge_linearIsometry_comp_comp_adjoint`): `X = U†(U X W†)W`;
+* `‖U X W⁻¹‖_p = ‖X‖_p` for linear isometric equivalences `U`, `W`
+  (`TauCeti.schattenGauge_linearIsometryEquiv_comp_comp_symm`);
 * finite-rank operators lie in every `S_p` (`TauCeti.schattenGauge_lt_top_of_rank_le`), their
-  approximation numbers vanishing from the rank on;
+  approximation numbers vanishing from the rank on; in particular every operator into a
+  finite-dimensional space does
+  (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional`);
 * if the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q` for every `q ≥ 2p`
   (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem`), since
   `aₙ(X)² ≤ aₙ(X† X)`.
@@ -170,6 +174,14 @@ theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F'
     _ ≤ _ := schattenGauge_comp_comp_le_of_norm_le_one p U.norm_adjoint_toContinuousLinearMap_le
         W.norm_toContinuousLinearMap_le _
 
+/-- **Unitary invariance.** For linear isometric equivalences `U` and `W`,
+`‖U X W⁻¹‖_p = ‖X‖_p`. -/
+theorem schattenGauge_linearIsometryEquiv_comp_comp_symm (U : F ≃ₗᵢ[𝕜] F') (X : E →L[𝕜] F)
+    (W : E ≃ₗᵢ[𝕜] E') :
+    schattenGauge p ((U : F →L[𝕜] F') ∘L X ∘L (W.symm : E' →L[𝕜] E)) = schattenGauge p X := by
+  rw [← LinearIsometryEquiv.adjoint_eq_symm]
+  exact schattenGauge_linearIsometry_comp_comp_adjoint p U.toLinearIsometry X W.toLinearIsometry
+
 /-- **Finite-rank operators lie in every Schatten class.** -/
 theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
     schattenGauge p X < ∞ := by
@@ -191,6 +203,12 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F
     (hX : X.rank ≤ k) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
   OperatorGauge.mem_finiteSubmodule.2 <| by
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hX
+
+/-- Every operator into a finite-dimensional space belongs to every Schatten class `S_p`. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional [FiniteDimensional 𝕜 F]
+    (X : E →L[𝕜] F) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
+  mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p (k := Module.finrank 𝕜 F) <|
+    (LinearMap.rank_le_range _).trans_eq (Module.finrank_eq_rank 𝕜 F).symm
 
 /-- The canonical embedding of finite-rank operators from `E` to `F` in `S_p(E, F)`,
 for `1 ≤ p ≤ ∞`. -/

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
 # The block-diagonal part of a matrix
 
 A ranking of the indices defines a projection onto entries with equal row and column ranks.
 The projection commutes with multiplication on either side by a matrix it fixes.
+It also commutes with the conjugate transpose, so it preserves Hermitian matrices.
 
 ## References
 
@@ -53,6 +55,18 @@ theorem blockDiagonalPart_map [Zero S] [DecidableEq α] {T : Type*} [Zero T] (M 
     (M.map f).blockDiagonalPart b = (M.blockDiagonalPart b).map f := by
   ext i j
   by_cases h : b i = b j <;> simp [h, hf]
+
+/-- The conjugate transpose commutes with taking the block diagonal part. -/
+@[simp]
+theorem conjTranspose_blockDiagonalPart [AddMonoid S] [StarAddMonoid S] [DecidableEq α]
+    (M : Matrix m m S) (b : m → α) : (M.blockDiagonalPart b)ᴴ = Mᴴ.blockDiagonalPart b := by
+  ext i j
+  by_cases h : b i = b j <;> simp [h, eq_comm]
+
+/-- The block diagonal part of a Hermitian matrix is Hermitian. -/
+theorem IsHermitian.blockDiagonalPart [AddMonoid S] [StarAddMonoid S] [DecidableEq α]
+    {M : Matrix m m S} (hM : M.IsHermitian) (b : m → α) : (M.blockDiagonalPart b).IsHermitian := by
+  rw [IsHermitian, conjTranspose_blockDiagonalPart, hM.eq]
 
 /-- Left multiplication by a block-diagonal matrix (`K.blockDiagonalPart ε = K`) commutes with
 the block-diagonal projection. -/

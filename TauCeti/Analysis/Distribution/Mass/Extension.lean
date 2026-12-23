@@ -56,6 +56,7 @@ whose mass measures are `‖T‖ ⌞ A` and `‖T‖ ⌞ Aᶜ` has `R = T ⌞ A`
   localization and total mass for `T` of locally finite mass.
 * `Distribution.massRestrict_eq_of_massMeasure_eq`: `T = R + R'` with `R`, `R'` of locally finite
   mass, `‖R‖ = ‖T‖ ⌞ A` and `‖R'‖ = ‖T‖ ⌞ Aᶜ` forces `T ⌞ A = R`.
+* `Distribution.massRestrict_smul`: Borel restriction commutes with real multiples.
 * `Distribution.massRestrict_eq_zero_iff`: a restriction of `T` of locally finite mass vanishes
   exactly on sets of zero mass measure.
 * `Distribution.massRestrict_apply_eq_zero_of_ae`, `Distribution.massRestrict_apply_eq_apply_of_ae`:
@@ -469,6 +470,31 @@ theorem massRestrict_zero (hA : MeasurableSet A) :
   rw [massMeasure_univ (by simpa using hasLocallyFiniteMass_zero)]
   simp [mass_zero]
 
+/-- Borel restriction commutes with real multiples. -/
+@[simp]
+theorem massRestrict_smul (a : ℝ) (T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) (hA : MeasurableSet A) :
+    massRestrict (a • T) hA = a • massRestrict T hA := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  by_cases hT : HasLocallyFiniteMass T
+  · refine massRestrict_eq_of_massMeasure_eq (R' := a • massRestrict T hA.compl)
+      ((hasLocallyFiniteMass_massRestrict hA).smul a)
+      ((hasLocallyFiniteMass_massRestrict hA.compl).smul a) ?_ hA ?_ ?_
+    · ext φ
+      simp [← mul_add, massRestrict_add_massRestrict_compl_apply hT hA φ]
+    all_goals simp [massMeasure_smul, massMeasure_massRestrict hT]
+  · have haT : ¬HasLocallyFiniteMass (a • T) := fun h => hT (by simpa [ha] using h.smul a⁻¹)
+    rw [massRestrict_eq_zero hA (by simp [massMeasure_of_not_hasLocallyFiniteMass haT]),
+      massRestrict_eq_zero hA (by simp [massMeasure_of_not_hasLocallyFiniteMass hT]), smul_zero]
+
+/-- Borel restriction commutes with negation. -/
+@[simp]
+theorem massRestrict_neg (T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) (hA : MeasurableSet A) :
+    massRestrict (-T) hA = -massRestrict T hA := by
+  rw [← neg_one_smul ℝ T, massRestrict_smul]
+  ext φ
+  simp
+
 /-- A Borel restriction vanishes on a test that is `‖T‖`-almost everywhere zero on the
 restricting set. -/
 theorem massRestrict_apply_eq_zero_of_ae (hA : MeasurableSet A) {φ : 𝓓^{n}(Ω, F)}
@@ -493,8 +519,8 @@ theorem dsupport_massRestrict_subset (hA : MeasurableSet A) :
     ⟨(dsupport T)ᶜ, fun φ hφ => massRestrict_apply_eq_zero_of_ae hA ?_,
       isClosed_dsupport.isOpen_compl, hx⟩
   by_cases hT : HasLocallyFiniteMass T
-  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 (massMeasure_compl_dsupport hT)] with y hy _
-    exact image_eq_zero_of_notMem_tsupport fun h => hφ h (not_not.1 hy)
+  · filter_upwards [ae_mem_dsupport_massMeasure hT] with y hy _
+    exact image_eq_zero_of_notMem_tsupport fun h => hφ h hy
   · simp [massMeasure_of_not_hasLocallyFiniteMass hT]
 
 /-- **Smooth multiples converge to the Borel restriction.** If smooth functions `fᵢ` are
