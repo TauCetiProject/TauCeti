@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.K2
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Quotient
 public import TauCeti.RingTheory.TwoSidedIdeal.Double
 
 /-!
@@ -23,12 +24,23 @@ diagonal section `R → B` of `pr`. Following Keune and Loday, the **relative St
   (`TauCeti.IdealSteinbergGroup.cross`), and `St(R, I) = St'(R, I) / C`.
 
 The addition map kills `C`, so `St(add)` descends to a homomorphism `St(R, I) → St(R)`, whose range
-is the normal closure in `St(R)` of the generators `x_{ij}(v)` with `v ∈ I`. The **relative `K₂`**
+is the normal closure in `St(R)` of the generators `x_{ij}(v)` with `v ∈ I`
+(`TauCeti.IndexedSteinbergGroup.rootNormalClosure`). The **relative `K₂`**
 of the pair, `K₂(R, I)`, is the kernel of the composite `St(R, I) → St(R) → GL(R)`; as this
 composite lands in the relative elementary group `E(R, I) ⊆ GL(R)`, it is the kernel of
 `St(R, I) → E(R, I)` in Weibel's definition. It comes with the forgetful map `K₂(R, I) → K₂(R)`.
-These are the groups on which the relative Dennis–Stein symbols, the relative exact sequence
-`K₂(R, I) → K₂(R) → K₂(R/I) → K₁(R, I)` and Keune's presentation of `K₂(R, I)` are built.
+These are the groups on which the relative Dennis–Stein symbols and Keune's presentation of
+`K₂(R, I)` are built.
+
+The relative group continues the exact sequence of a surjective ring homomorphism `f : R → S` with
+kernel `I`, such as the quotient map `R → R ⧸ I`, to the left: `K₂(R, I) → K₂(R) → K₂(S)` is exact
+at `K₂(R)` (`TauCeti.idealAlgebraicK2.mulExact_toAlgebraicK2_map`). Indeed, the kernel of
+`St(R) → St(S)` is the normal closure of the roots `x_{ij}(v)` with `v ∈ I`
+(`TauCeti.IndexedSteinbergGroup.ker_map_of_surjective`), which is the range of `St(R, I) → St(R)`;
+and an element of `St(R, I)` whose image in `St(R)` lies in `K₂(R)` lies in `K₂(R, I)` by
+definition. Together with the boundary `K₂(R ⧸ I) → K₁(R, I)`
+(`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Boundary`) this gives the exact sequence
+`K₂(R, I) → K₂(R) → K₂(R ⧸ I) → K₁(R, I) → K₁(R) → K₁(R ⧸ I)`.
 
 Since the projection and the addition map are jointly injective on `B`, an element of `St'(R, I)`
 lies in `K₂(B)` exactly when its image under the addition map lies in `K₂(R)`
@@ -67,9 +79,16 @@ Everything is functorial in morphisms of pairs `(R, I) → (S, J)`, that is ring
 * `TauCeti.IdealSteinbergGroup.range_toSteinbergGroup`: the range of `St(R, I) → St(R)` is the
   normal closure of the generators `x_{ij}(v)`, `v ∈ I`; for `I = R` it is all of `St(R)`
   (`TauCeti.IdealSteinbergGroup.range_toSteinbergGroup_top`).
+* `TauCeti.IdealSteinbergGroup.range_toSteinbergGroup_ker_eq_ker_map`: exactness of
+  `St(R, ker f) → St(R) → St(S)` at `St(R)` for a surjective ring homomorphism `f : R →+* S`.
 * `TauCeti.idealAlgebraicK2_le_center`: `K₂(R, I)` is central in `St(R, I)`.
 * `TauCeti.idealAlgebraicK2.toAlgebraicK2_quotientEquiv_mk`: the identification with `K₂'(R, I)/C`
   is compatible with `K₂(add)`.
+* `TauCeti.idealAlgebraicK2.mulExact_toAlgebraicK2_map`: exactness of
+  `K₂(R, ker f) → K₂(R) → K₂(S)` at `K₂(R)` for a surjective ring homomorphism `f : R →+* S`, and
+  `TauCeti.idealAlgebraicK2.mulExact_toAlgebraicK2_map_mk'`, the same for `R → R ⧸ I`. In
+  particular `K₂(R, ker f) → K₂(R)` is surjective when `K₂(S)` is trivial
+  (`TauCeti.idealAlgebraicK2.toAlgebraicK2_surjective_of_subsingleton`).
 * `TauCeti.IdealSteinbergGroup.kerFst_bot`: `St'(R, 0)` is trivial, hence so are `St(R, 0)` and
   `K₂(R, 0)`.
 
@@ -265,18 +284,52 @@ theorem range_toSteinbergGroup_eq_map :
 /-- **The range of `St(R, I) →* St(R)` is the normal closure of the generators `x_{ij}(v)`,
 `v ∈ I`.** -/
 theorem range_toSteinbergGroup :
-    (toSteinbergGroup I).range = normalClosure {z | ∃ (i j : ℕ) (hij : i ≠ j) (v : R),
-      v ∈ I ∧ IndexedSteinbergGroup.x hij v = z} := by
+    (toSteinbergGroup I).range = IndexedSteinbergGroup.rootNormalClosure ℕ (I : Set R) := by
   rw [range_toSteinbergGroup_eq_map, kerFst_eq_normalClosure, map_normalClosure _ _
     (IndexedSteinbergGroup.map_surjective I.doubleSnd_surjective)]
-  congr 1
-  ext z
-  simp [eq_comm]
+  refine le_antisymm (normalClosure_le_normal ?_)
+    (IndexedSteinbergGroup.rootNormalClosure_le_iff.2 fun i j hij v hv ↦
+      subset_normalClosure ⟨_, ⟨i, j, hij, v, hv, rfl⟩, by simp⟩)
+  rintro _ ⟨_, ⟨i, j, hij, v, hv, rfl⟩, rfl⟩
+  simpa using IndexedSteinbergGroup.x_mem_rootNormalClosure hij (SetLike.mem_coe.2 hv)
 
 /-- For the unit ideal, `St(R, R) →* St(R)` is surjective. -/
 theorem range_toSteinbergGroup_top : (toSteinbergGroup (⊤ : TwoSidedIdeal R)).range = ⊤ := by
-  rw [range_toSteinbergGroup, IndexedSteinbergGroup.subgroup_eq_top_iff]
-  exact fun i j hij a ↦ subset_normalClosure ⟨i, j, hij, a, TwoSidedIdeal.mem_top R, rfl⟩
+  rw [range_toSteinbergGroup, coe_top, IndexedSteinbergGroup.rootNormalClosure_univ]
+
+/-! ### Exactness at `St(R)` -/
+
+section Exact
+
+variable {S : Type*} [Ring S]
+
+variable {I} in
+/-- For a ring homomorphism `f : R →+* S` killing `I`, the range of `St(R, I) →* St(R)` lies in the
+kernel of the homomorphism `St(R) →* St(S)` induced by `f`. -/
+theorem range_toSteinbergGroup_le_ker_map {f : R →+* S} (h : I ≤ ker f) :
+    (toSteinbergGroup I).range ≤ (IndexedSteinbergGroup.map f).ker := by
+  rw [range_toSteinbergGroup]
+  exact (IndexedSteinbergGroup.rootNormalClosure_mono fun _ ha ↦
+    RingHom.mem_ker.2 ((mem_ker f).1 (h ha))).trans
+    (IndexedSteinbergGroup.rootNormalClosure_ker_le_ker_map f)
+
+/-- **Exactness of `St(R, ker f) → St(R) → St(S)` at `St(R)`** for a surjective ring homomorphism
+`f : R →+* S`: the range of `St(R, ker f) →* St(R)` is the kernel of `St(R) →* St(S)`. -/
+theorem range_toSteinbergGroup_ker_eq_ker_map {f : R →+* S} (hf : Function.Surjective f) :
+    (toSteinbergGroup (ker f)).range = (IndexedSteinbergGroup.map f).ker := by
+  have hker : ((ker f : TwoSidedIdeal R) : Set R) = RingHom.ker f :=
+    Set.ext fun _ ↦ (mem_ker f).trans RingHom.mem_ker.symm
+  rw [range_toSteinbergGroup, IndexedSteinbergGroup.ker_map_of_surjective hf, hker]
+
+variable {I} in
+/-- For a ring homomorphism `f : R →+* S` killing `I`, the composite
+`St(R, I) →* St(R) →* St(S)` is trivial. -/
+@[simp]
+theorem map_toSteinbergGroup_eq_one_of_le_ker {f : R →+* S} (h : I ≤ ker f)
+    (w : IdealSteinbergGroup I) : IndexedSteinbergGroup.map f (toSteinbergGroup I w) = 1 :=
+  range_toSteinbergGroup_le_ker_map h ⟨w, rfl⟩
+
+end Exact
 
 /-! ### The zero ideal -/
 
@@ -356,6 +409,54 @@ def toAlgebraicK2 : idealAlgebraicK2 I →* AlgebraicK2 R :=
 theorem coe_toAlgebraicK2_apply (x : idealAlgebraicK2 I) :
     (toAlgebraicK2 I x : SteinbergGroup R) = IdealSteinbergGroup.toSteinbergGroup I x :=
   (rfl)
+
+/-! ### Exactness at `K₂(R)` -/
+
+section Exact
+
+variable {S : Type*} [Ring S]
+
+variable {I} in
+/-- For a ring homomorphism `f : R →+* S` killing `I`, the composite
+`K₂(R, I) →* K₂(R) →* K₂(S)` is trivial. -/
+@[simp]
+theorem map_toAlgebraicK2_eq_one_of_le_ker {f : R →+* S} (h : I ≤ ker f)
+    (x : idealAlgebraicK2 I) : AlgebraicK2.map f (toAlgebraicK2 I x) = 1 := by
+  ext
+  simp [h]
+
+/-- **Exactness of `K₂(R, ker f) → K₂(R) → K₂(S)` at `K₂(R)`** for a surjective ring homomorphism
+`f : R →+* S`: an element of `K₂(R)` vanishes in `K₂(S)` exactly when it comes from the relative
+group `K₂(R, ker f)`. -/
+theorem mulExact_toAlgebraicK2_map {f : R →+* S} (hf : Function.Surjective f) :
+    Function.MulExact (toAlgebraicK2 (ker f)) (AlgebraicK2.map f) := by
+  intro x
+  rw [← Subtype.coe_inj, AlgebraicK2.coe_map_apply, OneMemClass.coe_one, ← MonoidHom.mem_ker,
+    ← IdealSteinbergGroup.range_toSteinbergGroup_ker_eq_ker_map hf]
+  constructor
+  · -- A preimage of `x` in `St(R, ker f)` maps to `1` in `GL(R)`, so it lies in `K₂(R, ker f)`.
+    rintro ⟨w, hw⟩
+    refine ⟨⟨w, mem_idealAlgebraicK2_iff.2 ?_⟩,
+      Subtype.ext ((coe_toAlgebraicK2_apply _ _).trans hw)⟩
+    rw [hw, AlgebraicK2.toStableGL_coe]
+  · rintro ⟨y, rfl⟩
+    exact ⟨y, (coe_toAlgebraicK2_apply _ y).symm⟩
+
+/-- **Exactness of `K₂(R, I) → K₂(R) → K₂(R ⧸ I)` at `K₂(R)`**: an element of `K₂(R)` vanishes in
+`K₂(R ⧸ I)` exactly when it comes from the relative group `K₂(R, I)`. This continues
+`TauCeti.AlgebraicK2.mulExact_map_quotientBoundary` to the left. -/
+theorem mulExact_toAlgebraicK2_map_mk' :
+    Function.MulExact (toAlgebraicK2 I) (AlgebraicK2.map I.ringCon.mk') := by
+  have h := mulExact_toAlgebraicK2_map I.ringCon.mk'_surjective
+  rwa [ker_ringCon_mk'] at h
+
+/-- For a surjective ring homomorphism `f : R →+* S` with `K₂(S)` trivial, every element of
+`K₂(R)` comes from the relative group `K₂(R, ker f)`. -/
+theorem toAlgebraicK2_surjective_of_subsingleton {f : R →+* S} (hf : Function.Surjective f)
+    [Subsingleton (AlgebraicK2 S)] : Function.Surjective (toAlgebraicK2 (ker f)) :=
+  fun x ↦ (mulExact_toAlgebraicK2_map hf x).1 (Subsingleton.elim _ _)
+
+end Exact
 
 /-! ### The description through `K₂` of the double -/
 
