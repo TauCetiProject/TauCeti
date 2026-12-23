@@ -10,7 +10,6 @@ public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.CylinderFormula
 public import Mathlib.Data.Nat.Choose.Basic
 
-import Mathlib.Algebra.Order.Antidiag.Nat
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
@@ -115,7 +114,7 @@ open GaltonWatsonConditionedTree
 the one-vertex tree: its truncation at height `1` is `leaf` with probability `0`, as the cylinder
 formula gives, since `leaf` has no vertex at depth `1`. -/
 example : binary.sizeConditionedLaw 3 {s | s.toLocallyFinite.truncate 1 = leaf ()} = 0 := by
-  rw [Measure.sizeConditionedLaw_truncate_eq _ (by simp) (by simp [leaf_def])]
+  rw [Measure.sizeConditionedLaw_truncate_eq _ (by simp) (by simp)]
   simp [leaf_def]
 
 /-- In the same case, `r n / (n - ℓ)` with `r = D - ℓ + 1` in truncated subtraction, for `ℓ = 1`
@@ -125,11 +124,11 @@ example :
       (Measure.infinitePi fun _ : ℕ ↦ binary)[|{x : ℕ → ℕ |
         ∑ i ∈ Finset.range 3, x i + 1 = 3}] (PiNat.wordCylinder [0]) = 1 := by
   -- Two offspring numbers add up to `2` with probability `1/2`, and three with probability `3/8`.
-  have h₂ : Measure.infinitePi (fun _ : ℕ ↦ binary) {x | ∑ i ∈ Finset.range 2, x i + 0 = 2} =
+  have h₂ : Measure.infinitePi (fun _ : ℕ ↦ binary) {x | ∑ i ∈ Finset.range 2, x i + 1 = 3} =
       2⁻¹ := by
-    let e : {x : Fin 2 → ℕ // (∑ i, x i) + 0 = 2} ≃
+    let e : {x : Fin 2 → ℕ // (∑ i, x i) + 1 = 3} ≃
         {x // x ∈ Finset.Nat.antidiagonalTuple 2 2} :=
-      Equiv.subtypeEquivRight fun x ↦ by rw [add_zero, Finset.Nat.mem_antidiagonalTuple]
+      Equiv.subtypeEquivRight fun x ↦ by rw [Finset.Nat.mem_antidiagonalTuple]; omega
     have hsum := e.tsum_eq fun x ↦ ∏ i, binary {x.val i}
     simp only [e, Equiv.subtypeEquivRight_apply] at hsum
     rw [Measure.infinitePi_setOf_sum_range_add_eq, hsum,
@@ -143,12 +142,11 @@ example :
     rw [Measure.infinitePi_setOf_sum_range_add_eq,
       ← mul_partitionFunction_eq_tsum_prod fun k ↦ binary {k}, ← Measure.bgwLaw_vertexCount,
       bgwLaw_binary_vertexCount_three]
-  have hinter := Measure.infinitePi_setOf_sum_range_add_one_inter_wordCylinder binary (d := [0])
-    (r := 0) rfl 2
-  rw [h₂] at hinter
+  have hinter := Measure.infinitePi_wordCylinder_inter_setOf_sum_range_add_eq binary [0] 2 1 3
+  rw [List.sum_singleton, zero_add, h₂] at hinter
   simp only [List.length_singleton, List.map_cons, List.map_nil, List.prod_singleton,
-    show 1 + 2 = 3 from rfl] at hinter
-  rw [cond_apply (measurableSet_eq_fun (by fun_prop) measurable_const), h₃, hinter,
+    Nat.reduceAdd] at hinter
+  rw [cond_apply (measurableSet_eq_fun (by fun_prop) measurable_const), h₃, Set.inter_comm, hinter,
     ← ENNReal.toReal_eq_one_iff]
   norm_num
 
@@ -161,12 +159,6 @@ which has weight `0`. -/
 example (n : ℕ) : (Measure.dirac 1 : Measure ℕ).sizeConditionedLaw n = 0 := by
   rw [Measure.sizeConditionedLaw_def, simplyGeneratedLaw_eq_zero_iff]
   left
-  obtain rfl | hn := Nat.eq_zero_or_pos n
-  · simp
-  rw [← Measure.bgwLaw_vertexCount,
-    Measure.bgwLaw_vertexCount_of_forall_two_le _ (fun k hk ↦ ?_) hn]
-  · simp
-  · simp
-    omega
+  exact partitionFunction_eq_zero_of_apply_zero_eq_zero (by simp) n
 
 end TauCeti.Examples.CylinderFormula

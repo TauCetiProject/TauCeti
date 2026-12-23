@@ -44,7 +44,6 @@ letter.
   permutation of the coordinates.
 * `TauCeti.Condensation.sumMass_add`: the convolution identity
   `sumMass μ (n + r) k = ∑_{i + j = k} sumMass μ n i * sumMass μ r j`.
-* `TauCeti.Condensation.wordLaw_take_sum`: the joint mass of a prefix and the sum, in `[0, ∞]`.
 * `TauCeti.Condensation.wordLaw_real_take_sum` and `TauCeti.Condensation.sumCond_real_take`: the
   prefix formula. For `r ≤ n` and a prefix `u` of length `r` with sum `j ≤ k`, the probability under
   `sumCond μ n k` that the word starts with `u` is
@@ -176,17 +175,17 @@ theorem sumMass_add [SigmaFinite μ] (n r k : ℕ) :
   · rw [Measure.prod_prod]
     exact ENNReal.mul_ne_top (wordLaw_setOf_sum_eq_ne_top _ _) (wordLaw_setOf_sum_eq_ne_top _ _)
 
-/-- The joint mass of a prefix and the sum in `[0, ∞]`: for `r ≤ n` and a prefix `u` of length `r`,
-the words of length `n` whose first `r` letters are `u` and whose sum is `k` have mass
-`∏ i, μ {u i}` times the mass of the words of length `n - r` which complete the sum of `u` to
-`k`. -/
-theorem wordLaw_take_sum [SigmaFinite μ] {r n : ℕ} (h : r ≤ n) (k : ℕ) (u : Fin r → ℕ) :
-    wordLaw μ n {w | Fin.take r h w = u ∧ ∑ i, w i = k} =
-      (∏ i, μ {u i}) * wordLaw μ (n - r) {v | ∑ i, u i + ∑ j, v j = k} := by
+/-- The joint mass of a prefix and the sum: for `r ≤ n` and a prefix `u` of length `r` with sum
+`j`, the words of length `n` whose first `r` letters are `u` and whose sum is `k` have real mass
+`(∏ i, μ.real {u i}) * sumMass μ (n - r) (k - j)` under `wordLaw μ n` when `j ≤ k`, and mass `0`
+when `j > k`. -/
+theorem wordLaw_real_take_sum [SigmaFinite μ] {r n : ℕ} (h : r ≤ n) (k : ℕ) (u : Fin r → ℕ) :
+    (wordLaw μ n).real {w | Fin.take r h w = u ∧ ∑ i, w i = k} =
+      if ∑ i, u i ≤ k then (∏ i, μ.real {u i}) * sumMass μ (n - r) (k - ∑ i, u i) else 0 := by
   obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le h
   -- A word of length `r + s` is the concatenation of a prefix `a` of length `r` and a suffix `b`
-  -- of length `s`. It starts with `u` and has sum `k` exactly when `a = u` and the sums of `u` and
-  -- `b` add up to `k`.
+  -- of length `s`. It starts with `u` and has sum `k` exactly when `a = u` and `b` has sum
+  -- `k - ∑ i, u i`, which needs `∑ i, u i ≤ k`.
   have htake (a : Fin r → ℕ) (b : Fin s → ℕ) : Fin.take r h (Fin.append a b) = a :=
     (Fin.take_append_left r le_rfl a b).trans (Fin.take_eq_self a)
   have hset : (fun z : (Fin r → ℕ) × (Fin s → ℕ) ↦ Fin.append z.1 z.2) ⁻¹'
@@ -196,25 +195,18 @@ theorem wordLaw_take_sum [SigmaFinite μ] {r n : ℕ} (h : r ≤ n) (k : ℕ) (u
     simp only [mem_preimage, mem_ofPred_eq, htake, Fin.sum_univ_add, Fin.append_left,
       Fin.append_right, mem_prod, mem_singleton_iff]
     exact and_congr_right fun ha ↦ ha ▸ Iff.rfl
-  rw [Nat.add_sub_cancel_left, ← (measurePreserving_finAppend fun _ ↦ μ).measure_preimage
-    MeasurableSet.of_discrete.nullMeasurableSet, hset, Measure.prod_prod, Measure.pi_singleton]
-
-/-- The joint mass of a prefix and the sum: for `r ≤ n` and a prefix `u` of length `r` with sum
-`j`, the words of length `n` whose first `r` letters are `u` and whose sum is `k` have real mass
-`(∏ i, μ.real {u i}) * sumMass μ (n - r) (k - j)` under `wordLaw μ n` when `j ≤ k`, and mass `0`
-when `j > k`. -/
-theorem wordLaw_real_take_sum [SigmaFinite μ] {r n : ℕ} (h : r ≤ n) (k : ℕ) (u : Fin r → ℕ) :
-    (wordLaw μ n).real {w | Fin.take r h w = u ∧ ∑ i, w i = k} =
-      if ∑ i, u i ≤ k then (∏ i, μ.real {u i}) * sumMass μ (n - r) (k - ∑ i, u i) else 0 := by
-  rw [measureReal_def, wordLaw_take_sum]
+  rw [Nat.add_sub_cancel_left, measureReal_def,
+    ← (measurePreserving_finAppend fun _ ↦ μ).measure_preimage
+      MeasurableSet.of_discrete.nullMeasurableSet, hset, Measure.prod_prod]
   split_ifs with hk
-  · have hv : {v : Fin (n - r) → ℕ | ∑ i, u i + ∑ j, v j = k} = {v | ∑ j, v j = k - ∑ i, u i} := by
+  · have hv : {v : Fin s → ℕ | ∑ i, u i + ∑ j, v j = k} = {v | ∑ j, v j = k - ∑ i, u i} := by
       ext v
       simp only [mem_ofPred_eq]
       omega
-    rw [hv, ENNReal.toReal_mul, ENNReal.toReal_prod, sumMass_eq_wordLaw_real]
+    rw [hv, ENNReal.toReal_mul, Measure.pi_singleton, ENNReal.toReal_prod,
+      sumMass_eq_wordLaw_real]
     simp only [measureReal_def]
-  · have hv : {v : Fin (n - r) → ℕ | ∑ i, u i + ∑ j, v j = k} = ∅ :=
+  · have hv : {v : Fin s → ℕ | ∑ i, u i + ∑ j, v j = k} = ∅ :=
       eq_empty_of_forall_notMem fun v (hv : ∑ i, u i + ∑ j, v j = k) ↦
         hk (hv ▸ Nat.le_add_right _ _)
     rw [hv, measure_empty, mul_zero, ENNReal.toReal_zero]

@@ -39,9 +39,9 @@ open scoped ENNReal
 
 namespace TauCeti.PlaneTree
 
-/-- The total weight of the plane trees with `ℓ + m` vertices whose truncation at height `h` is
-`t`, where `ℓ` is the number of vertices of `t` of depth less than `h`: these vertices contribute
-the product of their weights, and the rest is the total weight of the forests of
+/-- Let `t` be a plane tree of height at most `h`, with `ℓ` vertices of depth less than `h`. The
+total weight of the plane trees with `ℓ + m` vertices whose truncation at height `h` is `t` is the
+product of the weights of these `ℓ` vertices times the total weight of the forests of
 `t.generationSize h` trees with `m` vertices. -/
 theorem tsum_weight_truncate_eq (w : ℕ → ℝ≥0∞) {t : PlaneTree Unit} {h : ℕ} (ht : t.height ≤ h)
     (m : ℕ) :
@@ -74,19 +74,23 @@ theorem tsum_weight_truncate_eq (w : ℕ → ℝ≥0∞) {t : PlaneTree Unit} {h
           have := hsize s hs
           simp only at hsf
           exact ⟨⟨⟨s, by rw [← this, hsf, f.property.2]⟩, hs⟩, Subtype.ext hsf⟩⟩
-  rw [← ENNReal.tsum_mul_left, ← e.tsum_eq]
-  refine ((tsum_subtype {s : {s : PlaneTree Unit // s.size = (t.degreesDepthLT h).length + m} |
-    s.val.toLocallyFinite.truncate h = t} fun s ↦ s.val.weight w).symm.trans ?_)
+  -- Read the indicator on the trees of the given size, so that the sum runs over the domain of `e`.
+  have hind (s : {s : PlaneTree Unit // s.size = (t.degreesDepthLT h).length + m}) :
+      {s | s.toLocallyFinite.truncate h = t}.indicator (weight w) s.val =
+        {s : {s : PlaneTree Unit // s.size = (t.degreesDepthLT h).length + m} |
+          s.val.toLocallyFinite.truncate h = t}.indicator (fun s ↦ s.val.weight w) s := by
+    classical simp only [Set.indicator_apply, Set.mem_ofPred_eq]
+  rw [← ENNReal.tsum_mul_left, ← e.tsum_eq, tsum_congr hind, ← tsum_subtype]
   refine tsum_congr fun s ↦ ?_
   have he : e s = ⟨s.val.val.subtreesAtDepth h, _⟩ := Equiv.ofBijective_apply _ _ s
   rw [he]
   exact hweight _ s.property
 
-/-- **Janson's cylinder formula for weights.** Let `ℓ` be the number of vertices of `t` of depth
-less than `h`. The total weight of the plane trees with `ℓ + m` vertices whose truncation at height
-`h` is `t`, multiplied by `m`, is `t.generationSize h` times the weight of the vertices of `t` of
-depth less than `h` times the total weight of the words `x` of length `m` with
-`(∑ i, x i) + t.generationSize h = m`. -/
+/-- **Janson's cylinder formula for weights.** Let `t` be a plane tree of height at most `h`, and
+let `ℓ` be the number of its vertices of depth less than `h`. The total weight of the plane trees
+with `ℓ + m` vertices whose truncation at height `h` is `t`, multiplied by `m`, is
+`t.generationSize h` times the weight of the vertices of `t` of depth less than `h` times the total
+weight of the words `x` of length `m` with `(∑ i, x i) + t.generationSize h = m`. -/
 theorem mul_tsum_weight_truncate_eq (w : ℕ → ℝ≥0∞) {t : PlaneTree Unit} {h : ℕ}
     (ht : t.height ≤ h) (m : ℕ) :
     (m : ℝ≥0∞) * ∑' s : {s : PlaneTree Unit // s.size = (t.degreesDepthLT h).length + m},

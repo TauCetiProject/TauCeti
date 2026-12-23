@@ -482,16 +482,18 @@ theorem generationSize_eq_zero_of_height_lt {t : PlaneTree α} {h : ℕ} (hh : t
   simp only [decide_eq_true_eq]
   omega
 
+/-- The first `n` generation sizes add up to the number of vertices of depth less than `n`. -/
+theorem sum_range_generationSize_eq_countP (t : PlaneTree α) (n : ℕ) :
+    ∑ h ∈ Finset.range n, t.generationSize h = t.vertices.countP (·.length < n) := by
+  simp only [generationSize]
+  induction t.vertices with
+  | nil => simp
+  | cons u L ih => simp [List.countP_cons, Finset.sum_add_distrib, Finset.sum_ite_eq, ih]
+
 /-- The generation sizes add up to the number of vertices. -/
 theorem sum_range_generationSize (t : PlaneTree α) :
     ∑ h ∈ Finset.range (t.height + 1), t.generationSize h = t.size := by
-  have key : ∀ (L : List (List ℕ)) (N : ℕ),
-      ∑ h ∈ Finset.range N, L.countP (·.length = h) = L.countP (·.length < N) := by
-    intro L N
-    induction L with
-    | nil => simp
-    | cons u L ih => simp [List.countP_cons, Finset.sum_add_distrib, Finset.sum_ite_eq, ih]
-  simp only [generationSize, key, ← length_vertices]
+  rw [sum_range_generationSize_eq_countP, ← length_vertices]
   exact List.countP_eq_length.2 fun u hu ↦ by simpa [Nat.lt_succ_iff] using length_le_height hu
 
 /-! ### Depth-first order -/

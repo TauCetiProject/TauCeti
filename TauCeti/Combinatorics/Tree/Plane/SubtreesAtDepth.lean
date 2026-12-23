@@ -27,6 +27,8 @@ sum over the trees with a given truncation into a sum over forests.
 
 ## Main statements
 
+* `TauCeti.PlaneTree.length_degreesDepthLT`: `degreesDepthLT t h` has one entry for each vertex of
+  the first `h` generations.
 * `TauCeti.PlaneTree.mem_subtreesAtDepth_iff`: the subtrees at depth `h` are the fringe subtrees
   `t.fringe? u` at the addresses `u` of length `h`.
 * `TauCeti.PlaneTree.degrees_perm_degreesDepthLT_append`: the two parts together have the degrees
@@ -66,6 +68,13 @@ theorem degreesDepthLT_def (t : PlaneTree α) (h : ℕ) :
 @[simp] theorem degreesDepthLT_zero (t : PlaneTree α) : t.degreesDepthLT 0 = [] := by
   simp [degreesDepthLT_def]
 
+/-- There is one entry of `degreesDepthLT` for each vertex of depth less than `h`: its length is the
+total size of the first `h` generations. -/
+theorem length_degreesDepthLT (t : PlaneTree α) (h : ℕ) :
+    (t.degreesDepthLT h).length = ∑ k ∈ Finset.range h, t.generationSize k := by
+  rw [degreesDepthLT_def, List.length_map, ← List.countP_eq_length_filter,
+    sum_range_generationSize_eq_countP]
+
 /-- The vertices of `node a ts` of depth less than `h + 1` are the root and the vertices of depth
 less than `h` of its children. -/
 @[simp] theorem degreesDepthLT_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
@@ -86,6 +95,11 @@ less than `h` of its children. -/
     rw [PlaneForest.verticesFrom_cons, List.filter_append, List.map_append, this,
       List.flatMap_cons, degreesDepthLT_def, List.filter_map, List.map_map]
     simp [Function.comp_def]
+
+/-- The only vertex of a leaf is its root, which has no children. -/
+@[simp] theorem degreesDepthLT_leaf_succ (a : α) (h : ℕ) :
+    (leaf a).degreesDepthLT (h + 1) = [0] := by
+  simp [leaf_def]
 
 /-- At a depth larger than the height, `degreesDepthLT` is the whole depth-first word. -/
 theorem degreesDepthLT_of_height_lt {t : PlaneTree α} {h : ℕ} (ht : t.height < h) :
@@ -118,6 +132,11 @@ def subtreesAtDepth : PlaneTree α → ℕ → PlaneForest α
 @[simp] theorem subtreesAtDepth_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
     (node a ts).subtreesAtDepth (h + 1) = ts.flatMap fun t ↦ t.subtreesAtDepth h := by
   rw [subtreesAtDepth]
+
+/-- A leaf has no subtrees at positive depth. -/
+@[simp] theorem subtreesAtDepth_leaf_succ (a : α) (h : ℕ) :
+    (leaf a).subtreesAtDepth (h + 1) = [] := by
+  simp [leaf_def]
 
 /-- The subtrees at depth `h` are the fringe subtrees rooted at the addresses of length `h`. -/
 theorem mem_subtreesAtDepth_iff {t s : PlaneTree α} {h : ℕ} :
@@ -207,8 +226,9 @@ theorem eq_of_truncate_eq_of_subtreesAtDepth_eq {s s' : PlaneTree Unit} {h : ℕ
         obtain ⟨h₁, h₂⟩ := List.append_inj (by simpa using hf) hlen
         rw [ih ht.1 h₁, iht ts' ht.2 h₂]
 
-/-- Every plane forest with as many trees as `t` has vertices at depth `h` is the forest of
-subtrees at depth `h` of a plane tree with truncation `t`. -/
+/-- For a plane tree `t` of height at most `h`, every plane forest with as many trees as `t` has
+vertices at depth `h` is the forest of subtrees at depth `h` of a plane tree with truncation `t` at
+height `h`. -/
 theorem exists_truncate_eq_and_subtreesAtDepth_eq {t : PlaneTree Unit} {h : ℕ} (ht : t.height ≤ h)
     {f : PlaneForest Unit} (hf : f.length = t.generationSize h) :
     ∃ s : PlaneTree Unit, s.toLocallyFinite.truncate h = t ∧ s.subtreesAtDepth h = f := by

@@ -61,7 +61,7 @@ theorem tsum_prod_map_eq_tsum_natCard_mul {α β : Type*} (w : α → ℝ≥0∞
   refine tsum_congr fun M ↦ ?_
   have hword (b : (fun b ↦ (g b : Multiset α)) ⁻¹' {M}) :
       ((g b.val).map w).prod = (M.map w).prod := by
-    have hb : (g b.val : Multiset α) = M := b.property
+    have hb : (g b.val : Multiset α) = M := Set.mem_singleton_iff.1 (Set.mem_preimage.1 b.property)
     simpa using congrArg (fun N : Multiset α ↦ (N.map w).prod) hb
   -- There are finitely many orderings of `M`.
   have hfin : Finite {x : List α // (x : Multiset α) = M} :=
@@ -70,7 +70,11 @@ theorem tsum_prod_map_eq_tsum_natCard_mul {α β : Type*} (w : α → ℝ≥0∞
   have : Finite {b // (g b : Multiset α) = M} :=
     Finite.of_injective (β := {x : List α // (x : Multiset α) = M})
       (fun b ↦ ⟨g b.val, b.property⟩) fun b c hbc ↦ Subtype.ext (hg (congrArg Subtype.val hbc))
-  rw [tsum_congr hword, ENNReal.tsum_const, ← ENat.toENNReal_coe, ← ENat.card_eq_coe_natCard]
-  rfl
+  have hcard : ENat.card ((fun b ↦ (g b : Multiset α)) ⁻¹' {M}) =
+      ENat.card {b // (g b : Multiset α) = M} :=
+    ENat.card_congr (Equiv.subtypeEquivRight fun b ↦ by
+      rw [Set.mem_preimage, Set.mem_singleton_iff])
+  rw [tsum_congr hword, ENNReal.tsum_const, hcard, ← ENat.toENNReal_coe,
+    ← ENat.card_eq_coe_natCard]
 
 end TauCeti

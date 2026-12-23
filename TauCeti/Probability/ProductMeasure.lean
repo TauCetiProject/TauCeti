@@ -68,10 +68,15 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
-* `MeasureTheory.Measure.infinitePi_preimage_comp_finVal`: the probability that the first `m`
-  coordinates of a sequence form a word in a countable set, as a sum over these words.
+* `MeasureTheory.Measure.infinitePi_preimage_comp_of_injective`: the probability that finitely many
+  coordinates, read along an injective map, form a family in a countable set, as a sum over this
+  set.
 * `MeasureTheory.Measure.infinitePi_setOf_sum_range_add_eq`: the law of the partial sums of
   independent natural numbers, as a sum over words.
+* `MeasureTheory.Measure.infinitePi_wordCylinder_inter_preimage_shift`: the probability that a
+  sequence starts with a given word and that its remaining letters form a sequence in a given set.
+* `MeasureTheory.Measure.infinitePi_wordCylinder_inter_setOf_sum_range_add_eq`: the probability that
+  a sequence of natural numbers starts with a given word and has a given partial sum.
 * `TauCeti.measurable_reversePrefix`, `TauCeti.measurePreserving_reversePrefix`: reversing the
   first `n` coordinates is measurable and preserves the product of copies of a measure.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
@@ -82,7 +87,7 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   measure of an intersection of cylinders reindexed along injective maps onto pairwise disjoint
   blocks of coordinates.
 * `TauCeti.infinitePi_inter_preimage_shift_eq_mul`: for `ℕ`-indexed coordinates, an event of the
-  first `s` coordinates and the shift by `s` places of a null measurable event are independent.
+  first `s` coordinates and the shift by `s` places of an event are independent.
 * `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
 * `TauCeti.infinitePi_uniformOn_univ_pi_singleton`: independent uniform coordinates on a finite
   type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
@@ -374,11 +379,11 @@ theorem infinitePi_iInter_preimage_reindex_eq_prod_cylinder {ι κ S : Type*} [F
 
 /-- **Prefix events and shifted events are independent.** Under the product of copies of a
 measure `ρ` indexed by `ℕ`, an event `A` that depends only on the first `s`
-coordinates and the preimage of a null measurable event `B` under the shift by `s` places are
-independent. -/
+coordinates and the preimage of an event `B` under the shift by `s` places are independent. The
+events need not be measurable. -/
 theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ] {ρ : Measure ξ}
-    {s : ℕ} {A B : Set (ℕ → ξ)} (hA : ∀ u v, (∀ k < s, u k = v k) → (u ∈ A ↔ v ∈ A))
-    (hB : NullMeasurableSet B (Measure.infinitePi fun _ : ℕ => ρ)) :
+    {s : ℕ} {A : Set (ℕ → ξ)} (hA : ∀ u v, (∀ k < s, u k = v k) → (u ∈ A ↔ v ∈ A))
+    (B : Set (ℕ → ξ)) :
     Measure.infinitePi (fun _ : ℕ => ρ) (A ∩ (fun u k => u (s + k)) ⁻¹' B) =
       Measure.infinitePi (fun _ : ℕ => ρ) A * Measure.infinitePi (fun _ : ℕ => ρ) B := by
   by_cases hρ : IsProbabilityMeasure ρ
@@ -388,11 +393,20 @@ theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ]
   have : Nonempty ξ := nonempty_of_isProbabilityMeasure ρ
   obtain ⟨w₀⟩ : Nonempty ({k // ¬ k < s} → ξ) := inferInstance
   have he := (measurePreserving_piEquivPiSubtypeProd_infinitePi (fun _ : ℕ => ρ) (· < s)).symm
-  have hsh : MeasurePreserving (fun (w : {k // ¬ k < s} → ξ) k => w ⟨s + k, by omega⟩)
-      (Measure.infinitePi fun _ => ρ) (Measure.infinitePi fun _ : ℕ => ρ) :=
-    measurePreserving_infinitePi_comp_of_injective (fun _ => ρ)
-      (f := fun k : ℕ => (⟨s + k, by omega⟩ : {k // ¬ k < s})) fun _ _ h =>
-        add_left_cancel (congrArg Subtype.val h)
+  -- Reindexing the second block by `ℕ` is a measurable equivalence.
+  let e : ℕ ≃ {k // ¬ k < s} :=
+    ⟨fun k => ⟨s + k, by omega⟩, fun k => k - s, fun k => by simp, fun k => by
+      ext
+      dsimp only
+      omega⟩
+  let E := (MeasurableEquiv.piCongrLeft (fun _ : {k // ¬ k < s} => ξ) e).symm
+  have hE : ⇑E = fun w k => w ⟨s + k, by omega⟩ := by
+    funext w k
+    exact Equiv.piCongrLeft_symm_apply _ _ w k
+  have hsh : MeasurePreserving E
+      (Measure.infinitePi fun _ => ρ) (Measure.infinitePi fun _ : ℕ => ρ) := by
+    rw [hE]
+    exact measurePreserving_infinitePi_comp_of_injective (fun _ => ρ) e.injective
   -- The event `A` sees only the first block, and the shift sees only the second block.
   have hfst : ∀ a w, (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w) ∈
       A ↔ (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A :=
@@ -405,9 +419,9 @@ theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ]
   have hrect : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm ⁻¹'
       (A ∩ (fun u k => u (s + k)) ⁻¹' B) =
       {a | (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A} ×ˢ
-        ((fun w k => w ⟨s + k, by omega⟩) ⁻¹' B) := by
+        (E ⁻¹' B) := by
     ext ⟨a, w⟩
-    simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_prod, Set.mem_ofPred_eq, hfst a w,
+    simp only [hE, Set.mem_preimage, Set.mem_inter_iff, Set.mem_prod, Set.mem_ofPred_eq, hfst a w,
       hsnd a w]
   have hrectA : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm ⁻¹' A =
       {a | (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A} ×ˢ
@@ -415,7 +429,7 @@ theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ]
     ext ⟨a, w⟩
     simp only [Set.mem_preimage, Set.mem_prod, Set.mem_ofPred_eq, Set.mem_univ, and_true, hfst a w]
   rw [← he.measure_preimage_equiv (A ∩ _), ← he.measure_preimage_equiv A, hrect, hrectA,
-    Measure.prod_prod, Measure.prod_prod, hsh.measure_preimage hB, measure_univ, mul_one]
+    Measure.prod_prod, Measure.prod_prod, hsh.measure_preimage_equiv B, measure_univ, mul_one]
 
 /-- **Two distinct coordinates of an infinite product measure are independent**: the event
 `{ε | ε i ∈ a ∧ ε j ∈ b}` has mass `μ i a * μ j b`. -/
@@ -466,18 +480,18 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-/-- For a countable set `S` of words of length `m`, the probability that the first `m` coordinates
-of a sequence of independent letters of law `P` form a word in `S` is the total mass of `S`, where
-a word `x` has mass `∏ i, P {x i}`. -/
-theorem infinitePi_preimage_comp_finVal {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] (P : Measure α) [IsProbabilityMeasure P] {m : ℕ}
-    {S : Set (Fin m → α)} (hS : S.Countable) :
-    infinitePi (fun _ : ℕ ↦ P) ((fun x (i : Fin m) ↦ x i) ⁻¹' S) =
-      ∑' x : S, ∏ i, P {x.val i} := by
-  rw [(TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ P)
-      Fin.val_injective).measure_preimage hS.measurableSet.nullMeasurableSet, infinitePi_eq_pi]
+/-- Let `f` be an injective map from a finite type to the index set. For a countable set `S` of
+families, the probability that the coordinates read along `f` form a family in `S` is the total mass
+of `S`, where a family `x` has mass `∏ a, P (f a) {x a}`. -/
+theorem infinitePi_preimage_comp_of_injective {ι κ : Type*} [Fintype κ] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
+    {f : κ → ι} [∀ a, MeasurableSingletonClass (X (f a))] (hf : Function.Injective f)
+    {S : Set (∀ a, X (f a))} (hS : S.Countable) :
+    infinitePi P ((fun x a ↦ x (f a)) ⁻¹' S) = ∑' x : S, ∏ a, P (f a) {x.val a} := by
+  rw [(TauCeti.measurePreserving_infinitePi_comp_of_injective P hf).measure_preimage
+    hS.measurableSet.nullMeasurableSet, infinitePi_eq_pi]
   simpa only [Set.preimage_id, pi_singleton] using (tsum_measure_preimage_singleton
-    (μ := Measure.pi fun _ : Fin m ↦ P) hS (f := id) fun x _ ↦ measurableSet_singleton x).symm
+    (μ := Measure.pi fun a ↦ P (f a)) hS (f := id) fun x _ ↦ measurableSet_singleton x).symm
 
 /-- For independent variables `x 0, x 1, …` of law `ν` on `ℕ`, the probability that
 `x 0 + ⋯ + x (m - 1) + r = k` is the total mass of the words of length `m` with this sum, where a
@@ -485,7 +499,48 @@ word `x` has mass `∏ i, ν {x i}`. -/
 theorem infinitePi_setOf_sum_range_add_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] (m r k : ℕ) :
     infinitePi (fun _ : ℕ ↦ ν) {x | ∑ i ∈ Finset.range m, x i + r = k} =
       ∑' x : {x : Fin m → ℕ // (∑ i, x i) + r = k}, ∏ i, ν {x.val i} := by
-  simp only [Finset.sum_range]
-  exact infinitePi_preimage_comp_finVal ν (Set.to_countable {x : Fin m → ℕ | (∑ i, x i) + r = k})
+  have hset : {x : ℕ → ℕ | ∑ i ∈ Finset.range m, x i + r = k} =
+      (fun x (i : Fin m) ↦ x i) ⁻¹' {x | (∑ i, x i) + r = k} := by
+    simp only [Finset.sum_range, Set.preimage_ofPred_eq]
+  rw [hset, infinitePi_preimage_comp_of_injective (fun _ : ℕ ↦ ν) Fin.val_injective
+    (Set.to_countable _)]
+  exact (Equiv.subtypeEquivRight fun _ ↦ Iff.of_eq Set.mem_ofPred_eq).tsum_eq
+    fun x : {x : Fin m → ℕ // (∑ i, x i) + r = k} ↦ ∏ i, ν {x.val i}
+
+/-- For a sequence of independent letters of law `P`, the event that it starts with the word `w` and
+that the sequence of its remaining letters lies in `B` has probability the product of the masses of
+the letters of `w` times the probability of `B`. No measurability is needed. -/
+theorem infinitePi_wordCylinder_inter_preimage_shift {α : Type*} [MeasurableSpace α]
+    (P : Measure α) (w : List α) (B : Set (ℕ → α)) :
+    infinitePi (fun _ : ℕ ↦ P)
+        (PiNat.wordCylinder w ∩ (fun x k ↦ x (w.length + k)) ⁻¹' B) =
+      (w.map fun a ↦ P {a}).prod * infinitePi (fun _ : ℕ ↦ P) B := by
+  by_cases hP : IsProbabilityMeasure P
+  · rw [TauCeti.infinitePi_inter_preimage_shift_eq_mul (fun u v huv ↦ ?_) B,
+      TauCeti.infinitePi_wordCylinder]
+    simp only [PiNat.mem_wordCylinder_iff]
+    exact forall₂_congr fun i hi ↦ by rw [huv i hi]
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ P) fun h ↦ hP (h 0)]
+
+/-- For independent variables `x 0, x 1, …` of law `ν` on `ℕ`, the probability that the sequence
+starts with the word `w` and that `x 0 + ⋯ + x (w.length + m - 1) + r = k` is the product of the
+masses of the letters of `w` times the probability that `m` variables complete the sum of `w`. -/
+theorem infinitePi_wordCylinder_inter_setOf_sum_range_add_eq (ν : Measure ℕ) (w : List ℕ)
+    (m r k : ℕ) :
+    infinitePi (fun _ : ℕ ↦ ν)
+        (PiNat.wordCylinder w ∩ {x | ∑ i ∈ Finset.range (w.length + m), x i + r = k}) =
+      (w.map fun a ↦ ν {a}).prod *
+        infinitePi (fun _ : ℕ ↦ ν) {x | ∑ i ∈ Finset.range m, x i + (w.sum + r) = k} := by
+  rw [← infinitePi_wordCylinder_inter_preimage_shift ν w]
+  congr 1
+  ext x
+  simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq]
+  refine and_congr_right fun hx ↦ ?_
+  have hsum : ∑ i ∈ Finset.range w.length, x i = w.sum := by
+    rw [Finset.sum_range, ← Fin.sum_univ_getElem]
+    exact Finset.sum_congr rfl fun i _ ↦ PiNat.mem_wordCylinder_iff.1 hx i i.isLt
+  rw [Finset.sum_range_add, hsum]
+  omega
 
 end MeasureTheory.Measure

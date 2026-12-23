@@ -435,7 +435,7 @@ theorem measure_lt_backwardCoalescenceTime_add_le (hindep : iIndepFun U P)
     _ = _ := by
       rw [hindep.measure_preimage_eq_infinitePi hlaw
           (hs.inter (ht.preimage hshift.quasiMeasurePreserving)),
-        infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)) ht,
+        infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)),
         ← hindep.measure_preimage_eq_infinitePi hlaw hs,
         ← hindep.measure_preimage_eq_infinitePi hlaw ht, Set.preimage_ofPred_eq,
         Set.preimage_ofPred_eq]
@@ -502,7 +502,7 @@ theorem measureReal_natCast_mul_lt_backwardCoalescenceTime_le_pow (hindep : iInd
       obtain ⟨B, hB, hsub, hμB⟩ := ih
       refine ⟨{u | (t : ℕ∞) < backwardCoalescenceTime f u} ∩ (fun u k => u (t + k)) ⁻¹' B,
         hlt.inter (hB.preimage hshift.quasiMeasurePreserving), fun u hu => ?_, by
-          rw [infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)) hB,
+          rw [infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)),
             hμB, pow_succ']⟩
       rw [Set.mem_ofPred_eq, show (m + 1) * t = t + m * t by ring] at hu
       exact ⟨(ENat.natCast_le_natCast.2 (Nat.le_add_right t _)).trans_lt hu,

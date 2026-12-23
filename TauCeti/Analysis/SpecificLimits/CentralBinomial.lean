@@ -19,8 +19,8 @@ import TauCeti.RingTheory.Binomial
 
 The normalized central binomial coefficient has square at most `1 / (n + 1)`;
 in particular it tends to zero. This estimate gives vanishing individual return
-probabilities even when the return series diverges. The binomial coefficients at a fixed
-distance `k` from the middle are asymptotic to a fixed multiple of the central one
+probabilities even when the return series diverges. For fixed `k`, the binomial coefficient
+`C(2m - k - 1, m - k)` is asymptotic to `(1 / 2) ^ (k + 1)` times `C(2m, m)`
 (`TauCeti.tendsto_choose_div_centralBinom`).
 
 For real `q`, the series with terms `Nat.centralBinom n * q ^ n` is summable
@@ -89,8 +89,8 @@ theorem tendsto_centralBinom_div_four_pow :
   simpa only [Real.sqrt_sq_eq_abs, abs_div, Nat.abs_cast, abs_pow, show |(4 : ℝ)| = 4 by norm_num,
     Real.sqrt_zero] using hsq.sqrt
 
-/-- The binomial coefficients at a fixed distance `k` from the middle, in the row `2m - k - 1`, are
-asymptotic to `(1 / 2) ^ (k + 1)` times the central binomial coefficient `C(2m, m)`. -/
+/-- For fixed `k`, the binomial coefficient `C(2m - k - 1, m - k)` is asymptotic to
+`(1 / 2) ^ (k + 1)` times the central binomial coefficient `C(2m, m)` as `m → ∞`. -/
 theorem tendsto_choose_div_centralBinom (k : ℕ) :
     Filter.Tendsto (fun m : ℕ ↦ ((2 * m - k - 1).choose (m - k) : ℝ) / m.centralBinom)
       Filter.atTop (nhds ((1 / 2) ^ (k + 1))) := by
@@ -106,18 +106,9 @@ theorem tendsto_choose_div_centralBinom (k : ℕ) :
     norm_num
   | succ k ih =>
     have hratio : Filter.Tendsto (fun m : ℕ ↦ ((m : ℝ) - k) / (2 * m - k - 1)) Filter.atTop
-        (nhds (1 / 2)) := by
-      have h₁ : Filter.Tendsto (fun m : ℕ ↦ 1 - (k : ℝ) / m) Filter.atTop (nhds (1 - 0)) :=
-        tendsto_const_nhds.sub (tendsto_const_div_atTop_nhds_zero_nat _)
-      have h₂ : Filter.Tendsto (fun m : ℕ ↦ 2 - (k + 1 : ℝ) / m) Filter.atTop (nhds (2 - 0)) :=
-        tendsto_const_nhds.sub (tendsto_const_div_atTop_nhds_zero_nat _)
-      have h₃ := h₁.div h₂ (by norm_num)
-      rw [sub_zero, sub_zero] at h₃
-      refine h₃.congr' ((Filter.eventually_ne_atTop 0).mono fun m hm ↦ ?_)
-      have hm' : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hm
-      rw [Pi.div_apply, ← mul_div_mul_left _ _ hm', mul_sub, mul_sub, mul_div_cancel₀ _ hm',
-        mul_div_cancel₀ _ hm']
-      ring_nf
+        (nhds (1 / 2)) :=
+      (tendsto_add_mul_div_add_mul_atTop_nhds (-(k : ℝ)) (-(k + 1)) 1 two_ne_zero).congr
+        fun m ↦ by congr 1 <;> ring
     rw [pow_succ']
     refine (hratio.mul ih).congr' ((Filter.eventually_ge_atTop (k + 1)).mono fun m hm ↦ ?_)
     obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hm
