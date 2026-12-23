@@ -21,6 +21,9 @@ Every point of the target of a quasi-compact morphism of schemes has an open nei
 preimage is quasi-compact (`Scheme.Hom.exists_isOpen_mem_isCompact_preimage`): an affine open
 neighbourhood will do.
 
+A morphism out of a scheme with finitely many points, such as the spectrum of a field, is
+quasi-compact (`AlgebraicGeometry.quasiCompact_of_finite`).
+
 A morphism of `S`-schemes from a scheme with quasi-compact structure map to one with
 quasi-separated structure map is quasi-compact
 (`AlgebraicGeometry.quasiCompact_left_of_quasiCompact_hom`).
@@ -81,6 +84,11 @@ instance Scheme.quasiCompact_homOfLE {X : Scheme} {U V : X.Opens} (h : U ≤ V)
     infer_instance
   exact QuasiCompact.of_comp _ V.ι
 
+/-- A morphism out of a scheme with finitely many points is quasi-compact, for example out of
+the spectrum of a field. -/
+instance quasiCompact_of_finite {X Y : Scheme} [Finite X] (f : X ⟶ Y) : QuasiCompact f :=
+  ⟨fun _ _ _ ↦ (Set.toFinite _).isCompact⟩
+
 end AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -103,7 +111,10 @@ namespace AlgebraicGeometry
 
 open CategoryTheory Limits
 
-/-- A morphism of `S`-schemes from a scheme with quasi-compact structure map to one with
+/-- A morphism out of a scheme with finitely many points, such as the spectrum of a field, is
+quasi-compact (`AlgebraicGeometry.quasiCompact_of_finite`).
+
+A morphism of `S`-schemes from a scheme with quasi-compact structure map to one with
 quasi-separated structure map has quasi-compact underlying map. -/
 theorem quasiCompact_left_of_quasiCompact_hom {S : Scheme.{u}} {T U : Over S} (f : T ⟶ U)
     [QuasiCompact T.hom] [QuasiSeparated U.hom] : QuasiCompact f.left := by

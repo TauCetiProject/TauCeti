@@ -67,6 +67,9 @@ the quotient of a section by `s i`, times `v i`.
   sections without common zero, the coordinates of a point on an affine scheme generate the unit
   ideal, and one of them is a unit when the ring of functions is local, in particular for a point
   with values in a local ring.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_normalized_of_field`: for sections
+  without common zero, a point with values in a field has coordinates that are each zero or a unit,
+  one of them `1`.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.isSectionLift_eval`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_section`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_mul_apply`: the evaluation is a lift
@@ -360,6 +363,25 @@ theorem exists_isUnit_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRing R]
   have : IsLocalRing Γ(Spec (.of R), ⊤) :=
     .of_surjective' _ (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm.surjective
   h.exists_isUnit hs
+
+/-- Every global function on the spectrum of a field is zero or a unit. -/
+private theorem eq_zero_or_isUnit_of_field {K : Type u} [Field K] (a : Γ(Spec (.of K), ⊤)) :
+    a = 0 ∨ IsUnit a := by
+  let e := (Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv
+  by_cases ha : e a = 0
+  · exact Or.inl (e.injective (ha.trans (map_zero e).symm))
+  · exact Or.inr ((isUnit_map_iff e a).1 (Ne.isUnit ha))
+
+/-- **Normalized coordinates at a point with values in a field.** If the sections have no common
+zero, a point with values in a field has homogeneous coordinates that are each zero or a unit,
+with one of them equal to `1`: divide by a coordinate that is a unit. -/
+theorem exists_normalized_of_field {K : Type u} [Field K] {x : Spec (.of K) ⟶ X}
+    {v : ι → Γ(Spec (.of K), ⊤)} (h : x.IsHomogeneousCoordinates M s v)
+    (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) :
+    ∃ (w : ι → Γ(Spec (.of K), ⊤)) (i : ι), x.IsHomogeneousCoordinates M s w ∧ w i = 1 ∧
+      ∀ j, w j = 0 ∨ IsUnit (w j) := by
+  obtain ⟨i, hi⟩ := h.exists_isUnit_of_isLocalRing hs
+  exact ⟨_, i, h.units_mul hi.unit⁻¹, hi.val_inv_mul, fun _ ↦ eq_zero_or_isUnit_of_field _⟩
 
 end Invertible
 
