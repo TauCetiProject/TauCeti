@@ -20,7 +20,7 @@ of `F_w` has `N(v) ^ [F : K]` elements.
 
 The facts that hold for any Dedekind extension, that `w` is `v 𝓞 F`, unramified over `v`, and
 that `F_w / K_v` is unramified, are in
-`TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex`.
+`TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index`.
 
 ## Main results
 

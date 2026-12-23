@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Fiber
 
 /-!
@@ -24,11 +24,15 @@ A morphism `ψ : S → T` of `A`-algebras changes the ring of a point. Its arrow
 
 * `TauCeti.IsRelativeHopfModule.fiberRepresentation`: the representation of the stabilizer of a
   point on the fibre.
+* `TauCeti.IsRelativeHopfModule.fiberRepresentationSelfEquiv`: the representation on the fibre of
+  the unit `A` is the trivial representation.
 
 ## Main results
 
 * `TauCeti.IsRelativeHopfModule.fiberMap_tmul_of_mem_fixedSubcomodule`: every arrow fixes the
   coinvariants.
+* `TauCeti.IsRelativeHopfModule.rid_fiberMap`: an arrow acts on the fibre of `A` by its algebra
+  morphism.
 * `TauCeti.IsRelativeHopfModule.fiberRepresentation_eq_one_of_span_fiber_eq_top`: if the
   coinvariants generate the fibre, then the stabilizer acts trivially on it.
 * `TauCeti.IsRelativeHopfModule.fiberRepresentation_eq_one_of_span_eq_top`: if the coinvariants
@@ -74,6 +78,17 @@ theorem fiberMap_tmul_of_mem_fixedSubcomodule (x : PointHom R H A S T) (s : S) {
   rw [fiberMap_tmul, Comodule.mem_fixedSubcomodule.1 hn, evalBaseChange_tmul,
     AlgHom.toLinearMap_apply, map_one, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
+omit [IsScalarTower R A S] in
+/-- **The action on the fibres respects the unit.** Under the isomorphism `T ⊗[A] A ≃ T`, an arrow
+acts on the fibre of `A` by its algebra morphism. -/
+theorem rid_fiberMap (x : PointHom R H A S T) (z : S ⊗[A] A) :
+    TensorProduct.AlgebraTensorModule.rid A T T (fiberMap A x z) =
+      x.toAlgHom (TensorProduct.AlgebraTensorModule.rid A S S z) := by
+  obtain ⟨t, rfl⟩ := (TensorProduct.AlgebraTensorModule.rid A S S).symm.surjective z
+  rw [TensorProduct.AlgebraTensorModule.rid_symm_apply, fiberMap_tmul_of_mem_fixedSubcomodule x t
+    (Comodule.mem_fixedSubcomodule.2 ComoduleAlgebra.coact_one)]
+  simp
+
 variable (R H A T N) in
 /-- **The action of the stabilizer on the fibre.** The stabilizer of a point `A → T` acts
 `T`-linearly on the fibre `T ⊗[A] N` by `g • (t ⊗ n) = ∑ t * g (n₁) ⊗ n₀`. -/
@@ -103,6 +118,29 @@ theorem fiberRepresentation_tmul (g : stabilizer R H A T) (t : T) (n : N) :
       t • evalBaseChange A N g.val.ofConv.toLinearMap (coact (R := R) (C := H) n) := by
   rw [fiberRepresentation_apply, fiberMap_tmul, PointHom.ofStabilizer_toAlgHom,
     PointHom.ofStabilizer_point, AlgHom.id_apply]
+
+variable (R H A T) in
+/-- **The representation on the fibre of the unit is trivial.** The stabilizer of a point `A → T`
+acts trivially on the fibre `T ⊗[A] A ≃ T` of `A`. -/
+noncomputable def fiberRepresentationSelfEquiv :
+    (fiberRepresentation R H A T A).Equiv (Representation.trivial T (stabilizer R H A T) T) :=
+  .mk (TensorProduct.AlgebraTensorModule.rid A T T) fun g ↦ LinearMap.ext fun z ↦ by
+    simpa [fiberRepresentation_apply] using rid_fiberMap (PointHom.ofStabilizer g) z
+
+variable (R H A T) in
+/-- The equivalence for the unit is `t ⊗ a ↦ a • t`. -/
+@[simp]
+theorem fiberRepresentationSelfEquiv_apply (z : T ⊗[A] A) :
+    fiberRepresentationSelfEquiv R H A T z = TensorProduct.AlgebraTensorModule.rid A T T z :=
+  (rfl)
+
+variable (R H A T) in
+/-- The inverse of the equivalence for the unit is `t ↦ t ⊗ 1`. -/
+@[simp]
+theorem fiberRepresentationSelfEquiv_symm_apply (t : T) :
+    (fiberRepresentationSelfEquiv R H A T).symm t =
+      (TensorProduct.AlgebraTensorModule.rid A T T).symm t :=
+  (rfl)
 
 /-- If the coinvariants of `N` generate the fibre of `N` at a point, then the stabilizer of the
 point acts trivially on the fibre. -/

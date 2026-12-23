@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.List.SignVariations
 public import TauCeti.Analysis.Spline.BSpline.Basic
-import Mathlib.Order.Interval.Set.Union
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Spline.BSpline.KnotInsertion
 import TauCeti.Data.List.SignVariations.ConvexCombination
@@ -54,14 +53,6 @@ namespace TauCeti
 
 variable {t : ℕ → ℝ} {k q : ℕ} {τ : Fin q → ℝ}
 
-/-- `t` has the `j + 1` consecutive knots `t m ≤ ⋯ ≤ t (m + j)` in `(a, b]`. -/
-private def KnotsIn (t : ℕ → ℝ) (a b : ℝ) (j : ℕ) : Prop :=
-  ∃ m, a < t m ∧ t (m + j) ≤ b
-
-/-- `x` lies in `[t 0, t m)` for some `m`, so that a knot can be inserted at `x`. -/
-private def Inside (t : ℕ → ℝ) (x : ℝ) : Prop :=
-  t 0 ≤ x ∧ ∃ m, x < t m
-
 /-- The variation-diminishing property for the knots `t`, the degree `k` and the sites `τ`, for
 every number of coefficients. -/
 private def VarDim (t : ℕ → ℝ) (k : ℕ) (τ : Fin q → ℝ) : Prop :=
@@ -83,7 +74,8 @@ private theorem varDim_of_insertKnot (ht : Monotone t) {l : ℕ} {u : ℝ}
 variation-diminishing property holds: the values at the sites are carried by coefficients at
 increasing indices. -/
 private theorem varDim_of_knotsIn (ht : Monotone t)
-    (hk : ∀ r s, r < s → Inside t (τ s) → KnotsIn t (τ r) (τ s) k) : VarDim t k τ := by
+    (hk : ∀ r s, r < s → t 0 ≤ τ s → (∃ m, τ s < t m) → ∃ m, τ r < t m ∧ t (m + k) ≤ τ s) :
+    VarDim t k τ := by
   intro n c
   set v : Fin q → ℝ := fun r ↦ ∑ j ∈ range n, c j * bSpline t k j (τ r)
   -- A nonzero value comes from a coefficient of its sign whose B-spline is positive at the site.
@@ -109,112 +101,11 @@ private theorem varDim_of_knotsIn (ht : Monotone t)
     have hr' := hsupp r hr
     have hs' := hsupp s hs
     -- Both sites lie in the support of the B-spline `ι s`, between `k + 1` knots: impossible.
-    obtain ⟨m, hm, hmk⟩ := hk r s hrs ⟨(ht (Nat.zero_le _)).trans hs'.1, _, hs'.2⟩
+    obtain ⟨m, hm, hmk⟩ := hk r s hrs ((ht (Nat.zero_le _)).trans hs'.1) ⟨_, hs'.2⟩
     have hrm : ι s < m := by
       by_contra h
       exact (hm.trans_le (ht (not_lt.1 h))).not_ge ((ht hle).trans hr'.1)
     exact (hs'.2.trans_le' (hmk.trans' (ht (by omega)))).not_ge le_rfl
-
-/-- Inserting a knot keeps `j + 1` knots in `(a, b]`. -/
-private theorem knotsIn_insertKnot (ht : Monotone t) {l : ℕ} {u : ℝ}
-    (hu : u ∈ Icc (t l) (t (l + 1))) {a b : ℝ} {j : ℕ} (h : KnotsIn t a b j) :
-    KnotsIn (insertKnot t l u) a b j := by
-  obtain ⟨m, hm, hmj⟩ := h
-  rcases le_or_gt m l with hml | hml
-  · exact ⟨m, by rwa [insertKnot_of_le t u hml], (insertKnot_le ht hu.2 _).trans hmj⟩
-  · refine ⟨m + 1, by rwa [insertKnot_add_one_of_lt t u hml], ?_⟩
-    rwa [show m + 1 + j = m + j + 1 by omega, insertKnot_add_one_of_lt t u (by omega)]
-
-/-- Inserting a knot `u ∈ (a, b]` turns `j + 1` knots in `(a, b]` into `j + 2`. -/
-private theorem knotsIn_insertKnot_add_one (ht : Monotone t) {l : ℕ} {u : ℝ}
-    (hu : u ∈ Icc (t l) (t (l + 1))) {a b : ℝ} (hab : u ∈ Ioc a b) {j : ℕ}
-    (h : KnotsIn t a b j) : KnotsIn (insertKnot t l u) a b (j + 1) := by
-  obtain ⟨m, hm, hmj⟩ := h
-  rcases lt_or_ge l m with hlm | hlm
-  · refine ⟨l + 1, by simpa using hab.1, ?_⟩
-    rw [show l + 1 + (j + 1) = l + 1 + j + 1 by omega, insertKnot_add_one_of_lt t u (by omega)]
-    exact (ht (by omega)).trans hmj
-  · refine ⟨m, by rwa [insertKnot_of_le t u hlm], ?_⟩
-    rcases lt_trichotomy (m + j) l with h | h | h
-    · rw [insertKnot_of_le t u (by omega)]
-      exact (ht (by omega)).trans (hu.1.trans hab.2)
-    · rw [show m + (j + 1) = l + 1 by omega, insertKnot_self_add_one]
-      exact hab.2
-    · rw [show m + (j + 1) = m + j + 1 by omega, insertKnot_add_one_of_lt t u h]
-      exact hmj
-
-/-- A point lies inside the knots after inserting a knot exactly when it did before. -/
-private theorem inside_insertKnot_iff (ht : Monotone t) {l : ℕ} {u : ℝ}
-    (hu : u ∈ Icc (t l) (t (l + 1))) {x : ℝ} : Inside (insertKnot t l u) x ↔ Inside t x := by
-  simp only [Inside, insertKnot_of_le t u (Nat.zero_le l)]
-  exact and_congr_right fun _ ↦ ⟨fun ⟨m, hm⟩ ↦ ⟨m, hm.trans_le (insertKnot_le ht hu.2 m)⟩,
-    fun ⟨m, hm⟩ ↦ ⟨m + 1, hm.trans_le (le_insertKnot_add_one ht hu.1 m)⟩⟩
-
-/-- `t'` is obtained from the nondecreasing `t` by inserting knots, as far as the proof of the
-variation-diminishing property needs: the property passes from `t'` to `t`, knots in an interval
-are kept, and the points inside the knots are the same. -/
-private structure Refines (t t' : ℕ → ℝ) (k : ℕ) (τ : Fin q → ℝ) : Prop where
-  monotone : Monotone t'
-  varDim : VarDim t' k τ → VarDim t k τ
-  knotsIn {a b : ℝ} {j : ℕ} : KnotsIn t a b j → KnotsIn t' a b j
-  inside {x : ℝ} : Inside t' x ↔ Inside t x
-
-/-- A knot sequence refines itself. -/
-private theorem Refines.refl (ht : Monotone t) : Refines t t k τ :=
-  ⟨ht, id, id, Iff.rfl⟩
-
-/-- Refinement is transitive. -/
-private theorem Refines.trans {t' t'' : ℕ → ℝ} (h : Refines t t' k τ) (h' : Refines t' t'' k τ) :
-    Refines t t'' k τ :=
-  ⟨h'.monotone, h.varDim ∘ h'.varDim, h'.knotsIn ∘ h.knotsIn, h'.inside.trans h.inside⟩
-
-/-- A knot can be inserted at every point inside the knots. -/
-private theorem exists_refines_insertKnot (ht : Monotone t) {u : ℝ} (hu : Inside t u) :
-    ∃ l, u ∈ Ico (t l) (t (l + 1)) ∧ Refines t (insertKnot t l u) k τ := by
-  obtain ⟨h0, m, hm⟩ := hu
-  obtain ⟨l, -, hl⟩ := mem_iUnion₂.1 (Ico_subset_biUnion_Ico m t ⟨h0, hm⟩)
-  have hl' := Ico_subset_Icc_self hl
-  exact ⟨_, hl, monotone_insertKnot ht hl', varDim_of_insertKnot ht hl, knotsIn_insertKnot ht hl',
-    inside_insertKnot_iff ht hl'⟩
-
-/-- Inserting a point `b` inside the knots `j + 1` times gives `j + 1` knots in `(a, b]`. -/
-private theorem exists_refines_knotsIn (ht : Monotone t) {a b : ℝ} (hab : a < b)
-    (hb : Inside t b) (j : ℕ) : ∃ t', Refines t t' k τ ∧ KnotsIn t' a b j := by
-  induction j with
-  | zero =>
-    obtain ⟨l, -, hr⟩ := exists_refines_insertKnot (k := k) (τ := τ) ht hb
-    exact ⟨_, hr, l + 1, by simpa using hab, by simp⟩
-  | succ j ih =>
-    obtain ⟨t', h', hj⟩ := ih
-    obtain ⟨l, hl, hr⟩ := exists_refines_insertKnot (k := k) (τ := τ) h'.monotone (h'.inside.2 hb)
-    exact ⟨_, h'.trans hr,
-      knotsIn_insertKnot_add_one h'.monotone (Ico_subset_Icc_self hl) ⟨hab, le_rfl⟩ hj⟩
-
-/-- Inserting knots puts `k + 1` knots between any two sites of which the second lies inside the
-knots. -/
-private theorem exists_refines_forall_knotsIn (ht : Monotone t) (hτ : StrictMono τ) :
-    ∃ t', Refines t t' k τ ∧ ∀ r s, r < s → Inside t (τ s) → KnotsIn t' (τ r) (τ s) k := by
-  classical
-  suffices ∀ S : Finset (Fin q × Fin q), ∃ t', Refines t t' k τ ∧
-      ∀ p ∈ S, p.1 < p.2 → Inside t (τ p.2) → KnotsIn t' (τ p.1) (τ p.2) k by
-    obtain ⟨t', h', hk⟩ := this univ
-    exact ⟨t', h', fun r s ↦ hk (r, s) (mem_univ _)⟩
-  intro S
-  induction S using Finset.induction_on with
-  | empty => exact ⟨t, .refl ht, by simp⟩
-  | insert p S _ ih =>
-    obtain ⟨t', h', hS⟩ := ih
-    by_cases hp : p.1 < p.2 ∧ Inside t (τ p.2)
-    · obtain ⟨t'', h'', hp'⟩ :=
-        exists_refines_knotsIn (k := k) (τ := τ) h'.monotone (hτ hp.1) (h'.inside.2 hp.2) k
-      refine ⟨t'', h'.trans h'', fun p' hp'' ↦ ?_⟩
-      rcases mem_insert.1 hp'' with rfl | hp''
-      · exact fun _ _ ↦ hp'
-      · exact fun h₁ h₂ ↦ h''.knotsIn (hS p' hp'' h₁ h₂)
-    · refine ⟨t', h', fun p' hp'' ↦ ?_⟩
-      rcases mem_insert.1 hp'' with rfl | hp''
-      · exact fun h₁ h₂ ↦ absurd ⟨h₁, h₂⟩ hp
-      · exact hS p' hp''
 
 /-- **Variation diminution** (Schoenberg). For a nondecreasing knot sequence and strictly
 increasing sites `τ 0 < ⋯ < τ (q - 1)`, the values of the spline `∑_{i<n} c_i N_{i,k}` at the
@@ -223,9 +114,8 @@ theorem signVariations_bSpline_sum_le (ht : Monotone t) (k n : ℕ) (c : Fin n �
     (hτ : StrictMono τ) :
     (List.ofFn fun r : Fin q ↦ ∑ i : Fin n, c i * bSpline t k i (τ r)).signVariations ≤
       (List.ofFn c).signVariations := by
-  obtain ⟨t', h', hk⟩ := exists_refines_forall_knotsIn (k := k) ht hτ
-  have hvar := h'.varDim (varDim_of_knotsIn h'.monotone fun r s hrs hs ↦
-    hk r s hrs (h'.inside.1 hs))
+  have hvar : VarDim t k τ := insertKnot_induction k hτ
+    (fun _ _ _ ht hu ↦ varDim_of_insertKnot ht hu) (fun _ ↦ varDim_of_knotsIn) ht
   let c' : ℕ → ℝ := fun j ↦ if h : j < n then c ⟨j, h⟩ else 0
   convert hvar n c' using 3
   · funext r
