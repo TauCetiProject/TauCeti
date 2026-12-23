@@ -19,7 +19,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 -- and `TensorProduct.map` occurs in the type of `ScalarAut.comul_smul` downstream.
 public import Mathlib.RingTheory.TensorProduct.Maps
 -- Proof-only: `tensorProductMap_toLinearMap_eq_smul` proves `ScalarAut.tensorProductMap_eq_smul`
--- and `Algebra.TensorProduct.comm_smul`.
+-- and `Algebra.TensorProduct.comm_smul_eq_map`.
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 -- Proof-only: `LinearMap.baseChangeₛₗ` defines `ScalarAut.semilinearMap`.
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -51,8 +51,8 @@ with passing to the opposite algebra, and composes in stages:
 * `TauCeti.Algebra.TensorProduct.baseChangeTowerRightAlgEquiv`: the same tower comparison as an
   `M`-algebra equivalence with tensor factors in coordinate-ring order,
   `(L ⊗[K] A) ⊗[L] M ≃ₐ[M] A ⊗[K] M`.
-* `Algebra.TensorProduct.comm_smul`: exchanging the factors of `L ⊗[K] A` turns the action of a
-  monoid on the left factor into the map that it induces on the right factor.
+* `Algebra.TensorProduct.comm_smul_eq_map`: exchanging the factors of `L ⊗[K] A` turns the action of
+  a monoid on the left factor into the map that it induces on the right factor.
 * `Algebra.TensorProduct.rightMulSemiringAction`: a monoid acting on `L` by
   `K`-algebra endomorphisms acts on `A ⊗[K] L` through the right factor.
 * `TauCeti.Algebra.TensorProduct.baseChangeAutHom`: the base change `σ ↦ id ⊗ σ` of
@@ -672,15 +672,13 @@ attribute [local instance] SMulCommClass.symm
 
 /-- Let a monoid act on the algebra `L` by `R`-linear maps. Exchanging the factors of `L ⊗[R] A`
 turns the action of `g` on the left factor into the map that `g` induces on the right factor. -/
-theorem comm_smul {R G L A : Type*} [CommSemiring R] [Semiring L] [Algebra R L] [Semiring A]
+theorem comm_smul_eq_map {R G L A : Type*} [CommSemiring R] [Semiring L] [Algebra R L] [Semiring A]
     [Algebra R A] [Monoid G] [DistribMulAction G L] [SMulCommClass G R L] (g : G) (x : L ⊗[R] A) :
     Algebra.TensorProduct.comm R L A (g • x) =
       _root_.TensorProduct.map LinearMap.id (DistribSMul.toLinearMap R L g)
         (Algebra.TensorProduct.comm R L A x) := by
   rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul]
-  induction x using _root_.TensorProduct.inductionOn with
-  | tmul l a => simp only [_root_.TensorProduct.map_tmul, comm_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  exact (_root_.TensorProduct.map_comm _ _ x).symm
 
 end Comm
 

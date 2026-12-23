@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Module.TransferInstance
 
+import TauCeti.Algebra.Group.Units.Basic
+
 /-!
 # Crossed products with noncommutative coefficients
 
@@ -505,11 +507,11 @@ theorem isUnit_basis (c : CrossedSystem k D G) (g : G) : IsUnit (basis c g) := b
   have hunit (u : Dˣ) : IsUnit (inc c u) := u.isUnit.map (inc c)
   have key (x y : G) (hxy : x * y = 1) : basis c x * basis c y = inc c (c.factor x y) := by
     rw [basis_mul_basis, hxy, basis_one, mul_one]
-  refine isUnit_iff_exists_and_exists.2 ⟨?_, ?_⟩
-  · obtain ⟨b, hb⟩ := (hunit (c.factor g g⁻¹)).exists_right_inv
-    exact ⟨basis c g⁻¹ * b, by rw [← mul_assoc, key g g⁻¹ (mul_inv_cancel g), hb]⟩
-  · obtain ⟨b, hb⟩ := (hunit (c.factor g⁻¹ g)).exists_left_inv
-    exact ⟨b * basis c g⁻¹, by rw [mul_assoc, key g⁻¹ g (inv_mul_cancel g), hb]⟩
+  apply TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul (y := basis c g⁻¹)
+  · rw [key g⁻¹ g (inv_mul_cancel g)]
+    exact hunit _
+  · rw [key g g⁻¹ (mul_inv_cancel g)]
+    exact hunit _
 
 end Group
 

@@ -224,7 +224,7 @@ theorem baseChange_comap_eq_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
   have hcomm (g : G) (y : L ⊗[k] V) : g • f y = f (g • y) := by
     rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul,
       ← TauCeti.tensorProductMap_toLinearMap_eq_smul, hf, hf]
-    simp only [LinearMap.lTensor_def, TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id]
+    exact (LinearMap.lTensor_rTensor_comm (DistribSMul.toLinearMap k L g) p.mkQ y).symm
   have hbot : W.map f = ⊥ := by
     refine eq_bot_of_forall_smul_mem G _ ?_ ?_
     · rintro g _ ⟨y, hy, rfl⟩
@@ -312,7 +312,7 @@ theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
     congrArg AlgHom.toRingHom
       (Algebra.TensorProduct.comm_comp_includeRight (R := k) (A := L) (B := A))
   have hstable (g : G) (y : L ⊗[k] A) (hy : e y ∈ I) : e (g • y) ∈ I := by
-    rw [Algebra.TensorProduct.comm_smul]
+    rw [Algebra.TensorProduct.comm_smul_eq_map]
     exact hI g _ hy
   have h := map_comap_includeRight_eq_of_forall_smul_mem G (I.comap f) hstable
   replace h := congrArg (Ideal.map f) h

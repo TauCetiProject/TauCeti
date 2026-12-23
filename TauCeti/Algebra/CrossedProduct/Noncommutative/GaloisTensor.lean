@@ -113,7 +113,7 @@ theorem isCentral_of_isGaloisGroup
     obtain ⟨r, hr⟩ := (GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq G
       (e.symm s)).1 fun g => by
         apply e.injective
-        rw [Algebra.TensorProduct.comm_smul, e.apply_symm_apply, ← action_eq_map c hc, hs g]
+        rw [Algebra.TensorProduct.comm_smul_eq_map, e.apply_symm_apply, ← action_eq_map c hc, hs g]
     have hrs : algebraMap K (K ⊗[F] L) r = s := by
       simpa [e, Algebra.TensorProduct.algebraMap_apply] using congrArg e hr
     rw [← hrs, AlgHom.commutes]
