@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Basic
+public import TauCeti.AlgebraicTopology.Singular.Relative
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excision
 public import TauCeti.Topology.Convenient.Category
 public import TauCeti.Topology.Convenient.CompactlyGenerated
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
@@ -24,6 +25,12 @@ of an arbitrary space, including raw compact-open mapping spaces and stopped Moo
 No separation or compact-generation hypothesis on that space is required. This is a chain
 isomorphism, not just a homology equivalence, and does not assert a homotopy equivalence of
 spaces or a homotopy lifting property.
+
+The same holds for pairs: refining the ambient space of `(X, B)`, and giving `B` the subspace
+topology of the refinement, does not change relative singular homology
+(`TopPair.isIso_singularHomologyMap_ofSubsetMap_generatedByCounit`). It is a case of the fact that
+relative homology only depends on the singular simplices of the ambient space and on which of them
+lie in the subspace (`TopPair.isIso_singularHomologyMap_of_bijective_toSSet`).
 
 When a common family `G` generates both standard simplices and finite cubes (for instance,
 `CompHaus`), this singular comparison and the normalized cubical comparison in
@@ -236,3 +243,49 @@ example (X : TopCat.{u}) :
       ((GeneratedByTopCat.adjCounit (X := fun K : CompHaus.{v} ↦ K)).app X)) := inferInstance
 
 end TauCeti
+
+namespace TopPair
+
+variable {C : Type w} [Category.{w'} C] [Preadditive C] [Limits.HasCoproducts.{u} C]
+  [CategoryWithHomology C] (R : C)
+
+/-- **Relative homology only depends on the singular simplices.** A map of pairs
+`f : (X, A) ⟶ (Y, B)` that is bijective on the singular simplices of the ambient spaces, and for
+which only points of `A` are sent into `B`, induces isomorphisms on relative singular homology. -/
+theorem isIso_singularHomologyMap_of_bijective_toSSet {P Q : TopPair.{u}} (f : P ⟶ Q)
+    (hf : ∀ n, Function.Bijective ((TopCat.toSSet.map (Hom.fst f)).app n))
+    (hPQ : Hom.fst f ⁻¹' Set.range Q.map ⊆ Set.range P.map) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap f R n) := by
+  have hmem (n : SimplexCategoryᵒᵖ) (σ : (TopCat.toSSet.obj P.fst).obj n) :
+      σ ∈ Set.range ((toSSetPair.obj P).hom.app n) ↔
+        (TopCat.toSSet.map (Hom.fst f)).app n σ ∈ Set.range ((toSSetPair.obj Q).hom.app n) := by
+    refine (P.isEmbedding_map.isInducing.mem_range_toSSet_map_app_iff n σ).trans
+      (Iff.trans ?_ (Q.isEmbedding_map.isInducing.mem_range_toSSet_map_app_iff n _).symm)
+    rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.coe_comp, Set.range_comp,
+      Set.image_subset_iff]
+    refine ⟨fun h ↦ h.trans ?_, fun h ↦ h.trans hPQ⟩
+    rintro _ ⟨a, rfl⟩
+    exact ⟨Hom.snd f a, Hom.w_apply f a⟩
+  exact SSetPair.isIso_homologyMap_of_relativeSimplex_equiv (toSSetPair.map f) R
+    (fun n ↦ (Equiv.ofBijective _ (hf (.op (.mk n)))).subtypeEquiv fun σ ↦ (hmem _ σ).not)
+    (fun _ _ ↦ rfl) n
+
+variable {ι : Type t} (G : ι → Type v) [∀ i, TopologicalSpace (G i)]
+  [∀ n : ℕ, IsGeneratedBy G (StdSimplex ℝ (Fin (n + 1)))]
+
+/-- **Refining the ambient space of a pair to a generated topology does not change its relative
+homology**: for a subset `B` of a space `X`, the identity `(k(X), B) ⟶ (X, B)` from the refinement
+of `X` by a family generating every standard simplex induces isomorphisms on relative singular
+homology. This applies in particular to compact generation. -/
+theorem isIso_singularHomologyMap_ofSubsetMap_generatedByCounit {X : TopCat.{u}} (B : Set X)
+    (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap
+      (ofSubsetMap (TopCat.ofHom (WithGeneratedByTopology.counit G X))
+        (Set.mapsTo_preimage (WithGeneratedByTopology.counit G X) B)) R n) := by
+  refine isIso_singularHomologyMap_of_bijective_toSSet R _ (fun n ↦ ?_) ?_ n
+  · rw [ofSubsetMap_fst]
+    exact TauCeti.TopCat.bijective_toSSet_map_generatedByCounit_app G X n
+  · rw [ofSubsetMap_fst, range_ofSubset_map, range_ofSubset_map]
+    rfl
+
+end TopPair
