@@ -14,7 +14,7 @@ import Mathlib.Data.Int.Interval
 import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.LinearAlgebra.BilinearForm.Condensation
 import TauCeti.LinearAlgebra.BilinearForm.Hermite
-import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 
 /-!
 # Finitely many classes of positive definite integral forms

@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Boundary.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Coordinate expressions of tangent-space homomorphisms along a map
@@ -32,6 +33,9 @@ For manifolds `X` and `M` modelled on `J : ModelWithCorners 𝕜 E H'` and
   tangent-space homomorphisms is the composition of the coordinate expressions.
 * `TauCeti.chartTangentHom_comp_fderiv_transition`, `TauCeti.fderiv_extend_comp_chartTangentHom`:
   source and target chart-transition laws for `chartTangentHom`.
+* `TauCeti.chartTangentHom_prodMk`: in the preferred charts of a product manifold, the coordinate
+  expression of a pair of homomorphisms along a pair of maps is the pair of the coordinate
+  expressions.
 -/
 
 public section
@@ -405,6 +409,30 @@ theorem fderiv_extend_comp_chartTangentHom [I.Boundaryless]
       (fun p ↦ NormedSpace.fromTangentSpace (𝕜 := 𝕜) p) hev.eq_of_nhds
       (DFunLike.congr_fun hev.symm.mfderiv_eq w).symm).symm.trans (DFunLike.congr_fun h2 w))
   simp only [chartTangentHom_apply, y, Function.comp_apply, ← ContinuousLinearMap.comp_assoc, hmv]
+
+/-- **Pairs.** In the preferred chart of `M × N` at `y`, the coordinate expression of the pair
+`x ↦ (du x, dv x)` along `x ↦ (u x, v x)` is the pair of the coordinate expressions of `du` and
+`dv` in the preferred charts of `M` at `y.1` and of `N` at `y.2`, at every `z` whose point
+`(φ.extend J).symm z` is mapped by `u` and `v` into the sources of these charts. -/
+theorem chartTangentHom_prodMk [IsManifold I 1 M] [IsManifold I' 1 N] {v : X → N}
+    {du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)}
+    {dv : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I' (v x)} {y : M × N} {z : E}
+    (hu : u ((φ.extend J).symm z) ∈ (extChartAt I y.1).source)
+    (hv : v ((φ.extend J).symm z) ∈ (extChartAt I' y.2).source) :
+    chartTangentHom J (I.prod I') φ (chartAt (ModelProd H H'') y) (fun x ↦ (u x, v x))
+        (fun x ↦ (du x).prod (dv x)) z =
+      (chartTangentHom J I φ (chartAt H y.1) u du z).prod
+        (chartTangentHom J I' φ (chartAt H'' y.2) v dv z) := by
+  have hq : (u ((φ.extend J).symm z), v ((φ.extend J).symm z)) ∈
+      (extChartAt (I.prod I') y).source := by
+    rw [extChartAt_prod, PartialEquiv.prod_source, mem_prod]
+    exact ⟨hu, hv⟩
+  -- The extension of the preferred chart of `M × N` is `extChartAt (I.prod I') y`, and
+  -- `mvfderiv` is `mfderiv` followed by the identification `NormedSpace.fromTangentSpace`, which is
+  -- the identity; both components are then those of `TauCeti.mfderiv_extChartAt_prod_apply`.
+  ext w
+  · exact congrArg Prod.fst (mfderiv_extChartAt_prod_apply hq _)
+  · exact congrArg Prod.snd (mfderiv_extChartAt_prod_apply hq _)
 
 end ChartTangentHom
 
