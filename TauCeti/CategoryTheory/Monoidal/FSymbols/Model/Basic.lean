@@ -146,10 +146,34 @@ theorem isoOfEquiv_hom_apply (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι) :
     (isoOfEquiv e).hom a = (e a).toPEquiv.toMatrix :=
   (rfl)
 
+/-- If the target basis in a grade is subsingleton, every entry of the permutation-matrix hom is
+one. -/
+@[simp]
+theorem isoOfEquiv_hom_apply_of_subsingleton (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι)
+    [Subsingleton (Y.basis a)] (i : X.basis a) (j : Y.basis a) :
+    (isoOfEquiv e).hom a i j = 1 := by
+  rw [isoOfEquiv_hom_apply, PEquiv.toMatrix_apply]
+  apply ite_eq_left
+  rw [Equiv.toPEquiv_apply]
+  congr
+  exact Subsingleton.elim _ _
+
 @[simp]
 theorem isoOfEquiv_inv_apply (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι) :
     (isoOfEquiv e).inv a = (e a).symm.toPEquiv.toMatrix :=
   (rfl)
+
+/-- If the target basis in a grade is subsingleton, every entry of the permutation-matrix inverse
+is one. -/
+@[simp]
+theorem isoOfEquiv_inv_apply_of_subsingleton (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι)
+    [Subsingleton (Y.basis a)] (i : Y.basis a) (j : X.basis a) :
+    (isoOfEquiv e).inv a i j = 1 := by
+  rw [isoOfEquiv_inv_apply, PEquiv.toMatrix_apply]
+  apply ite_eq_left
+  rw [Equiv.toPEquiv_apply]
+  congr
+  exact (e a).injective (Subsingleton.elim _ _)
 
 /-- The identity bijections give the identity isomorphism. -/
 @[simp]

@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Algebra.EuclideanDomain.Int
 -- `TauCeti.coe_sign_mul_coe_sign_of_ne_zero`, used only inside a proof below.
 import TauCeti.Data.SignType.Basic
+-- `finOneSumEquivFinSucc`, used only inside private declarations below.
+import TauCeti.Data.Fin.Sum
 -- `dvd_mul_mul_apply`, `dvd_diag_of_dvd_entries` and the minor divisibility of
 -- `prod_castLE_mul_prod_castLE_dvd_of_mul_diagonal_mul_diagonal_mul_eq`, used only inside proofs
 -- below.
@@ -81,6 +83,8 @@ the arithmetic Hecke triple — and the content characterisation from
 public section
 
 namespace Matrix
+
+open TauCeti (finOneSumEquivFinSucc finOneSumEquivFinSucc_inr)
 
 variable {n : ℕ}
 
@@ -441,40 +445,22 @@ private lemma gcd_step_general (k : ℕ) (d : Fin (k + 2) → ℤ) (hd : ∀ i, 
       rw [ite_eq_right (fun h ↦ hj (by rw [h]; rfl)), ite_eq_left rfl]
     · intro i hi0 hij; simp only [d', ite_eq_right hi0, ite_eq_right hij]
 
-private noncomputable def fin1Sum (k : ℕ) : Fin (k + 1) ≃ Fin 1 ⊕ Fin k :=
-  (Fin.castOrderIso (show k + 1 = 1 + k by omega)).toEquiv.trans finSumFinEquiv.symm
-
-private lemma fin1Sum_zero (k : ℕ) : fin1Sum k (0 : Fin (k + 1)) = Sum.inl (0 : Fin 1) := by
-  unfold fin1Sum; simp [Equiv.trans_apply, Fin.castOrderIso]; rfl
-
-private lemma fin1Sum_succ (k : ℕ) (i : Fin k) :
-    fin1Sum k ⟨i.val + 1, by omega⟩ = Sum.inr i := by
-  unfold fin1Sum; simp only [Equiv.trans_apply, Fin.castOrderIso]; rw [Equiv.symm_apply_eq]
-  simp only [finSumFinEquiv, Fin.addCases, Equiv.coe_fn_mk, Fin.cast_mk, Order.lt_one_iff,
-    Fin.val_eq_zero_iff, eq_rec_constant, Sum.elim_inr]
-  ext; simp only [Fin.val_natAdd]; omega
-
-private lemma fin1Sum_symm_inl (k : ℕ) :
-    (fin1Sum k).symm (Sum.inl (0 : Fin 1)) = (0 : Fin (k + 1)) :=
-  (fin1Sum k).symm_apply_eq.mpr (fin1Sum_zero k).symm
-
-private lemma fin1Sum_symm_inr (k : ℕ) (i : Fin k) :
-    (fin1Sum k).symm (Sum.inr i) = ⟨i.val + 1, by omega⟩ :=
-  (fin1Sum k).symm_apply_eq.mpr (fin1Sum_succ k i).symm
-
 /-- **A diagonal reindexed by the head-tail splitting is the block diagonal of its head entry and
-its tail.** Under `fin1Sum k`, the diagonal matrix of `f ∘ (fin1Sum k).symm` is the block diagonal
-with the `1 × 1` block `f 0` and the tail block `fun i ↦ f (i + 1)`. -/
-private lemma diagonal_comp_fin1Sum_symm {α : Type*} [Zero α] {k : ℕ} (f : Fin (k + 1) → α) :
-    diagonal (f ∘ (fin1Sum k).symm) =
+its tail.** Under `finOneSumEquivFinSucc k`, the diagonal matrix of `f` is the block diagonal with
+the `1 × 1` block `f 0` and the tail block `fun i ↦ f (i + 1)`. -/
+private lemma diagonal_comp_finOneSumEquivFinSucc {α : Type*} [Zero α] {k : ℕ}
+    (f : Fin (k + 1) → α) :
+    diagonal (f ∘ finOneSumEquivFinSucc k) =
       fromBlocks (diagonal (fun _ : Fin 1 ↦ f 0)) 0 0
         (diagonal (fun i : Fin k ↦ f ⟨i.val + 1, by omega⟩)) := by
   rw [fromBlocks_diagonal]
   congr 1
   funext x
   cases x with
-  | inl i => fin_cases i; simp [fin1Sum_symm_inl]
-  | inr i => simp [fin1Sum_symm_inr]
+  | inl i => simp
+  | inr i =>
+    rw [Function.comp_apply, finOneSumEquivFinSucc_inr, Sum.elim_inr]
+    exact congrArg f (Fin.ext (Fin.val_succ i))
 
 private lemma make_first_divide_all (k : ℕ) (d : Fin (k + 2) → ℤ) (hd : ∀ i, 0 < d i) :
     ∃ (d' : Fin (k + 2) → ℤ) (_ : ∀ i, 0 < d' i) (_ : ∀ j, d' (0 : Fin (k + 2)) ∣ d' j),
@@ -509,7 +495,7 @@ private lemma make_first_divide_all (k : ℕ) (d : Fin (k + 2) → ℤ) (hd : �
 
 private noncomputable def slSuccEmbed {k : ℕ} (M : SpecialLinearGroup (Fin (k + 1)) ℤ) :
     SpecialLinearGroup (Fin (k + 2)) ℤ := by
-  let e := fin1Sum (k + 1)
+  let e := (finOneSumEquivFinSucc (k + 1)).symm
   refine ⟨(fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℤ) 0 0
     (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℤ)).submatrix e e, ?_⟩
   rw [det_submatrix_equiv_self, det_fromBlocks_zero₂₁, det_one, one_mul, M.prop]
@@ -523,33 +509,38 @@ private lemma slSuccEmbed_mul_diagonal (k : ℕ) (d : Fin (k + 2) → ℤ)
     (slSuccEmbed L : Matrix _ _ ℤ) * diagonal d *
       (slSuccEmbed R : Matrix _ _ ℤ) = diagonal d_out := by
   intro d_out
-  -- no `set` for the splitting: `diagonal_comp_fin1Sum_symm` spells `fin1Sum (k + 1)` out
+  -- no `set` for the splitting: `diagonal_comp_finOneSumEquivFinSucc` spells it out
   have hsub : ∀ f : Fin (k + 2) → ℤ,
-      (diagonal (f ∘ (fin1Sum (k + 1)).symm)).submatrix (fin1Sum (k + 1))
-        (fin1Sum (k + 1)) = diagonal f := fun f ↦ by
+      (diagonal (f ∘ finOneSumEquivFinSucc (k + 1))).submatrix
+        (finOneSumEquivFinSucc (k + 1)).symm (finOneSumEquivFinSucc (k + 1)).symm =
+        diagonal f := fun f ↦ by
     simp [Function.comp_def]
   -- re-express the diagonal through the reindexing, via the named identity `hsub`
   rw [show diagonal d =
-      (diagonal (d ∘ (fin1Sum (k + 1)).symm)).submatrix (fin1Sum (k + 1)) (fin1Sum (k + 1))
+      (diagonal (d ∘ finOneSumEquivFinSucc (k + 1))).submatrix
+        (finOneSumEquivFinSucc (k + 1)).symm (finOneSumEquivFinSucc (k + 1)).symm
       from (hsub d).symm]
   -- definitional: `slSuccEmbed` is the embedded block matrix
-  change (fromBlocks 1 0 0 (L : Matrix _ _ ℤ)).submatrix (fin1Sum (k + 1)) (fin1Sum (k + 1)) *
-    (diagonal (d ∘ (fin1Sum (k + 1)).symm)).submatrix (fin1Sum (k + 1)) (fin1Sum (k + 1)) *
-    (fromBlocks 1 0 0 (R : Matrix _ _ ℤ)).submatrix (fin1Sum (k + 1)) (fin1Sum (k + 1)) = _
+  change (fromBlocks 1 0 0 (L : Matrix _ _ ℤ)).submatrix
+      (finOneSumEquivFinSucc (k + 1)).symm (finOneSumEquivFinSucc (k + 1)).symm *
+    (diagonal (d ∘ finOneSumEquivFinSucc (k + 1))).submatrix
+      (finOneSumEquivFinSucc (k + 1)).symm (finOneSumEquivFinSucc (k + 1)).symm *
+    (fromBlocks 1 0 0 (R : Matrix _ _ ℤ)).submatrix
+      (finOneSumEquivFinSucc (k + 1)).symm (finOneSumEquivFinSucc (k + 1)).symm = _
   simp only [submatrix_mul_equiv]
-  rw [diagonal_comp_fin1Sum_symm d]
+  rw [diagonal_comp_finOneSumEquivFinSucc d]
   rw [fromBlocks_multiply]; simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
     one_mul]
   rw [fromBlocks_multiply]; simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
     mul_one]
   -- re-express the output diagonal through the reindexing before comparing blocks
   rw [show diagonal d_out =
-      (diagonal (d_out ∘ (fin1Sum (k + 1)).symm)).submatrix (fin1Sum (k + 1))
-        (fin1Sum (k + 1))
+      (diagonal (d_out ∘ finOneSumEquivFinSucc (k + 1))).submatrix
+        (finOneSumEquivFinSucc (k + 1)).symm (finOneSumEquivFinSucc (k + 1)).symm
       from (hsub d_out).symm]; congr 1
-  have h_out_decomp : diagonal (d_out ∘ (fin1Sum (k + 1)).symm) =
+  have h_out_decomp : diagonal (d_out ∘ finOneSumEquivFinSucc (k + 1)) =
       fromBlocks (diagonal (fun _ : Fin 1 ↦ d 0)) 0 0 (diagonal d'_tail) := by
-    rw [diagonal_comp_fin1Sum_symm d_out]
+    rw [diagonal_comp_finOneSumEquivFinSucc d_out]
     have h0 : d_out 0 = d 0 := by simp [d_out]
     have htail : (fun i : Fin (k + 1) ↦ d_out ⟨i.val + 1, by omega⟩) = d'_tail := by
       funext i; simp [d_out]

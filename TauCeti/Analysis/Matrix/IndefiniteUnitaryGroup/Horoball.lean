@@ -256,7 +256,7 @@ theorem exists_image_ballMap_horoball_eq {b : sphere (0 : EuclideanSpace 𝕜 q)
   have hb : ‖(b : EuclideanSpace 𝕜 q)‖ ≤ 1 := by simp
   have := norm_pos_iff.2 (ballMapDenom_ne_zero g.property hb)
   exact ⟨‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖ ^ 2, by positivity, fun c ↦ by
-    rw [image_ballMap_horoball g.property hb, mk_mem_stabilizer_iff.1 hg]⟩
+    rw [image_ballMap_horoball g.property hb, mk_mem_stabilizer_sphere_iff.1 hg]⟩
 
 end Matrix.ProjectiveIndefiniteUnitaryGroup
 
