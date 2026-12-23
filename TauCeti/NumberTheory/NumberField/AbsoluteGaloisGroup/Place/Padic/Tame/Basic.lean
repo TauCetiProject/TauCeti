@@ -176,6 +176,23 @@ theorem algebraicClosureEquiv_coe_inertiaKummerCharacter_apply {m : ℕ}
     map_div₀]
   exact congrArg (· / e z) (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ' z).symm
 
+/-- **The local tame character in terms of `Ω`.** Let `π ∈ K` be a uniformiser at the place `v`
+induced by `e`, `m` prime to the residue characteristic, and `y ∈ Ω` with `y ^ m = π`. For `τ` in
+the inertia group of `K_v`, the isomorphism `algebraicClosureEquiv K e` carries the level-`m`
+component of the tame character at `τ` to `e (s(y)/y)`, where `s ∈ D_A` is the image of `τ`. -/
+theorem algebraicClosureEquiv_coe_proj_inertiaTameCharacter_apply
+    (m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[Kᵥ])}) {π : K}
+    (hπ : ((e.comp (algebraMap K Ω)).padicPrime p).valuation K π = WithZero.exp (-1)) {y : Ω}
+    (hy : y ^ (m : ℕ) = algebraMap K Ω π) {τ : Field.absoluteGaloisGroup Kᵥ}
+    (hτ : τ ∈ inertiaSubgroup Kᵥ) :
+    algebraicClosureEquiv K e ((PrimeToPTateModule.proj m (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) :
+        (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) =
+      e ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) y / y) := by
+  obtain ⟨πu, hπu_eq, hπu⟩ :=
+    ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hπ
+  rw [inertiaTameCharacter_eq_tameKummerCharacter hπu, proj_tameKummerCharacter_apply,
+    algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e m.property.2 hπu_eq hy hτ]
+
 /-- **Global tame generators become local tame generators.** If `τ ∈ G_{K_v}` maps under
 `absoluteGaloisGroupEquivDecompositionSubgroup K e` to a global tame generator at `A` above `v`,
 then `τ ∈ inertiaSubgroup K_v` and its tame character topologically generates `ℤ̂^{(p')}(1)`. -/
@@ -196,19 +213,9 @@ theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameG
       (K := K)]
     exact (CharP.prime_ringChar 𝓀[Kᵥ]).coprime_iff_not_dvd.mp m.property.2.symm
   obtain ⟨π, hπ, y, hy, hprim⟩ := hgen.exists_root m.val hmn
-  obtain ⟨πu, hπu_eq, hπu⟩ :=
-    ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hπ
-  let ι : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p := algebraicClosureEquiv K e
-  have hproj : ((PrimeToPTateModule.proj m (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) :
-      (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) = ι.symm (e (
-        (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) y / y)) := by
-    rw [inertiaTameCharacter_eq_tameKummerCharacter hπu, proj_tameKummerCharacter_apply,
-      ← algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e m.property.2 hπu_eq hy hτ,
-      AlgEquiv.symm_apply_apply]
-  have hprim' : IsPrimitiveRoot (((PrimeToPTateModule.proj m
-      (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) : (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ)) m := by
-    rw [hproj]
-    exact (hprim.map_of_injective e.injective).map_of_injective ι.symm.injective
+  have hprim' := hprim.map_of_injective e.injective
+  rw [← algebraicClosureEquiv_coe_proj_inertiaTameCharacter_apply K e m hπ hy hτ,
+    IsPrimitiveRoot.map_iff_of_injective (algebraicClosureEquiv K e).injective] at hprim'
   exact IsPrimitiveRoot.coe_units_iff.mp hprim'
 
 /-- Transport the wild-inertia triviality hypothesis from `D_A` to `G_{K_v}`. -/
