@@ -382,28 +382,6 @@ theorem exists_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a₁
     exact taylorSeries_twistedTranslate_eq_map_of_transport setup hn h2n2 transport
       (hw_eq ▸ hΩ) hv (hw_eq ▸ hΛ) hns
 
-
-local notation "Kcm(" d ")" => QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0
-
-/-- Every element of `ℚ(√-d)` has, under `cmEmbedding d`, a nonzero integer multiple in the left
-order of a lattice stable under `ω`: write `√-d = 2 ω - 1` and clear the denominators of the
-coordinates. -/
-theorem exists_intCast_mul_cmEmbedding_mem_leftOrder {L : PeriodPair}
-    (hω : cmOmega d ∈ L.lattice.leftOrder) (x : Kcm(d)) :
-    ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ L.lattice.leftOrder := by
-  refine ⟨x.re.den * x.im.den, by positivity, ?_⟩
-  have h_eq : ((x.re.den * x.im.den : ℤ) : ℂ) * cmEmbedding d x =
-      ((x.re.num * x.im.den - x.im.num * x.re.den : ℤ) : ℂ) +
-        ((2 * (x.im.num * x.re.den) : ℤ) : ℂ) * cmOmega d := by
-    have h_re : (x.re : ℂ) * x.re.den = x.re.num := by exact_mod_cast Rat.mul_den_eq_num x.re
-    have h_im : (x.im : ℂ) * x.im.den = x.im.num := by exact_mod_cast Rat.mul_den_eq_num x.im
-    have h_sqrt : -((((-d : ℤ) : ℚ) : ℝ)) = d := by push_cast; ring
-    rw [cmEmbedding_apply, QuadraticAlgebra.complexEmbedding_apply, h_sqrt, cmOmega_def]
-    push_cast
-    linear_combination (x.im.den : ℂ) * h_re + ((x.re.den : ℂ) * (√(d : ℝ) * Complex.I)) * h_im
-  rw [h_eq]
-  exact add_mem (Subalgebra.intCast_mem _ _) (mul_mem (Subalgebra.intCast_mem _ _) hω)
-
 /-- The values at `0` of the translates of translated theta functions of CM lattices by the
 points `x Ω₀`, `x ∈ ℚ(√-d)` and `Ω₀` a period, have conjugates bounded by one constant under the
 automorphisms of `ℂ` fixing `ω = (1 + √-d) / 2`: each conjugate is such a value for a Galois
@@ -411,7 +389,8 @@ conjugate lattice, and these values are bounded uniformly over all lattices stab
 theorem exists_norm_map_twistedTranslate_translatedTheta_zero_le (hs : Squarefree d)
     (hd : d % 8 = 7) :
     ∃ M : ℝ, ∀ (L : PeriodPair) (t a₁ : ℂ), L.IsCMLattice d t a₁ → ∀ Ω₀ ∈ L.lattice,
-      ∀ σ : ℂ ≃+* ℂ, σ (cmOmega d) = cmOmega d → ∀ x : Kcm(d),
+      ∀ σ : ℂ ≃+* ℂ, σ (cmOmega d) = cmOmega d →
+        ∀ x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0,
         ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate (cmEmbedding d x * Ω₀)
           (L.translatedTheta t) 0)‖ ≤ M := by
   obtain ⟨M, hM⟩ := exists_norm_twistedTranslate_translatedTheta_le hs (N := 2) two_ne_zero
