@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.Extraction.Estimates
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
-import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
+import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -546,7 +546,7 @@ theorem exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le_rootDiscr
     IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
   obtain ⟨v, hv, hmem, hmono, hbound⟩ :=
     exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le y
-  rw [hd, TauCeti.NumberField.sqrt_abs_discr_eq_rootDiscr_pow] at hbound
+  rw [hd, TauCeti.NumberField.sqrt_abs_discr_eq_rootDiscr_pow K] at hbound
   refine ⟨v, hv, hmem, hmono, hbound.trans_eq ?_⟩
   rw [mul_assoc, pow_mul, Real.sq_sqrt (by positivity), ← pow_mul, ← mul_pow]
 

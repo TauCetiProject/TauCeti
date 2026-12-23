@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameMass
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
+import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 
 /-!
 # Frame masses against the constant of the open cell
@@ -118,7 +119,7 @@ theorem prod_hermitianFrameMass_mul_besselOpenCellConstant_eq {K : Type*} [Field
   have hcard : Fintype.card (InfinitePlace K) = nrComplexPlaces K := by
     rw [card_eq_nrRealPlaces_add_nrComplexPlaces, IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
   -- `√|d_K| = D ^ f` and `vol(Ô) = (2 / D) ^ f` for the root discriminant `D`.
-  have hsqrt := TauCeti.NumberField.sqrt_abs_discr_eq_rootDiscr_pow (K := K)
+  have hsqrt := TauCeti.NumberField.sqrt_abs_discr_eq_rootDiscr_pow K
   have hsqrt₄ : √√|(discr K : ℝ)| = √(rootDiscr K) ^ Fintype.card (InfinitePlace K) := by
     rw [hsqrt, Real.sqrt_pow hD]
   have hvol : (GlobalNumberFields.volIntegralAdeles K : ℝ) =
