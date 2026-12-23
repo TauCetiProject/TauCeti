@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
@@ -35,8 +34,6 @@ monic, also over `ℚ` by Gauss's lemma.
   polynomial is monic.
 * `Polynomial.Monic.normalizedFactors_map_fraction_map`: over an integrally closed domain,
   passing to the fraction field preserves the normalized factors with multiplicities.
-* `Polynomial.Monic.isPrimePow_map_fraction_map_iff`: a prime power over the fraction field
-  descends to a positive power of a monic irreducible over the integrally closed domain.
 * `Polynomial.Monic.prod_toFinset_normalizedFactors_of_squarefree`: a squarefree monic
   polynomial is the product of its distinct normalized irreducible factors.
 * `Polynomial.Monic.exists_finset_prod_eq_of_squarefree`: a squarefree monic polynomial is the
@@ -56,38 +53,6 @@ public section
 open UniqueFactorizationMonoid
 
 namespace Polynomial.Monic
-
-/-- A monic polynomial over an integrally closed domain is a prime power over the fraction
-field exactly when it is a positive power of a monic irreducible over the domain.
-
-The monic divisor lift follows `Polynomial.Monic.exists_monic_mul_eq_irreducible_map` in
-`TauCeti.RingTheory.Polynomial.Monic.Irreducible` at commit
-`dd52af8c45f683a861d0755dbbd31cd765edca17`. -/
-theorem isPrimePow_map_fraction_map_iff {R : Type*} [CommRing R] [IsIntegrallyClosed R]
-    (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]} (hP : P.Monic) :
-    IsPrimePow (P.map (algebraMap R K)) ↔
-      ∃ (g : R[X]) (n : ℕ), g.Monic ∧ Irreducible g ∧ 0 < n ∧ g ^ n = P := by
-  classical
-  constructor
-  · rintro ⟨f, n, hf, hn, he⟩
-    have hm := monic_normalize hf.ne_zero
-    have hpow : normalize f ^ n = P.map (algebraMap R K) := by
-      rw [← coe_normalizeHom, ← map_pow, he, coe_normalizeHom, (hP.map _).normalize_eq_self]
-    obtain ⟨g, hg⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd K hP
-      (hpow ▸ dvd_pow_self (normalize f) hn.ne')
-    rw [hm.leadingCoeff, C_1, mul_one] at hg
-    have hinj := IsFractionRing.injective R K
-    have hgm : g.Monic :=
-      hinj <| by rw [← leadingCoeff_map_of_injective hinj, hg, hm.leadingCoeff, map_one]
-    refine ⟨g, n, hgm, (hgm.irreducible_iff_irreducible_map_fraction_map (K := K)).mpr ?_,
-      hn, map_injective _ hinj ?_⟩
-    · rw [hg, irreducible_normalize_iff]
-      exact hf.irreducible
-    · rw [Polynomial.map_pow, hg, hpow]
-  · rintro ⟨g, n, hg, hi, hn, rfl⟩
-    rw [Polynomial.map_pow]
-    exact ⟨_, n, irreducible_iff_prime.mp
-      (hg.irreducible_iff_irreducible_map_fraction_map.mp hi), hn, rfl⟩
 
 variable {R : Type*} [CommRing R] [IsDomain R] [NormalizationMonoid R]
   [UniqueFactorizationMonoid R[X]] {f : R[X]}
