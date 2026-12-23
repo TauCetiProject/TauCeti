@@ -29,6 +29,7 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.coeffZ f k`: the coefficient of `f` at an integer index, zero at negative indices.
 * `PowerSeries.lowerConvolution`: the strictly lower part of a Cauchy product coefficient.
 * `PowerSeries.constantCoeffAlgHom A`: the constant coefficient `S⟦X⟧ →ₐ[A] S`.
+* `PowerSeries.constantCoeffAlgebra`: `R` as an `R⟦X⟧`-algebra through the constant coefficient.
 
 ## Main results
 
@@ -204,6 +205,11 @@ theorem constantCoeffAlgHom_comp_toAlgHom {S : Type*} [CommSemiring S] [Algebra 
   AlgHom.ext fun s ↦ by simp
 
 end ConstantCoeff
+
+/-- `R` as an `R⟦X⟧`-algebra through the constant coefficient, so that `X` acts on `R` as zero. It
+is meant as a local instance, to view `R` as the fibre of `R⟦X⟧` at `X = 0`. -/
+noncomputable abbrev constantCoeffAlgebra {R : Type*} [CommSemiring R] : Algebra R⟦X⟧ R :=
+  constantCoeff.toAlgebra
 
 section Map
 
