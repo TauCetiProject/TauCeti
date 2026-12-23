@@ -36,6 +36,8 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
   null.
 * `UpperHalfPlane.volume_setOf_re_mem_and_lt_im`: for `A > 0`, the region
   `{re z ∈ S, A < im z}` has invariant measure `volume S * ENNReal.ofReal A⁻¹`.
+* `UpperHalfPlane.setLIntegral_setOf_re_mem_and_lt_im`: over the region `{re z ∈ S, A < im z}`,
+  `A ≥ 0`, the invariant lintegral is the iterated integral `∫_A^∞ y⁻² ∫_S φ(x + iy) dx dy`.
 * `UpperHalfPlane.comap_coe_volume_eq_withDensity`: the pulled-back Lebesgue measure is the
   invariant measure weighted by `(Im τ)²`.
 * `UpperHalfPlane.isQuasiInvariantWith_comap_coe_volume`: the pulled-back Lebesgue measure is
@@ -151,6 +153,51 @@ theorem volume_setOf_re_mem_and_lt_im (S : Set ℝ) {A : ℝ} (hA : 0 < A) :
   rw [Measure.volume_eq_prod, setLIntegral_prod _ (by fun_prop)]
   simp only
   rw [TauCeti.lintegral_Ioi_inv_sq hA, setLIntegral_const, mul_comm]
+
+/-- **The invariant lintegral over a vertical strip as an iterated integral.** For a measurable set
+`S` of real parts and a height `A ≥ 0`, the integral of a measurable `φ : ℍ → ℝ≥0∞` over the region
+`{re z ∈ S, A < im z}` against the invariant measure is `∫_A^∞ y⁻² ∫_S φ(x + iy) dx dy`. -/
+theorem setLIntegral_setOf_re_mem_and_lt_im {S : Set ℝ} (hS : MeasurableSet S) {A : ℝ}
+    (hA : 0 ≤ A) {φ : ℍ → ℝ≥0∞} (hφ : Measurable φ) :
+    ∫⁻ z in {z : ℍ | z.re ∈ S ∧ A < z.im}, φ z =
+      ∫⁻ y in Ioi A, ENNReal.ofReal (y ^ 2)⁻¹ *
+        ∫⁻ x in S, φ (ofComplex (x + y * Complex.I)) := by
+  set T : Set ℂ := Complex.measurableEquivRealProd ⁻¹' (S ×ˢ Ioi A)
+  have hT : MeasurableSet T :=
+    Complex.measurableEquivRealProd.measurable (hS.prod measurableSet_Ioi)
+  have hTsub : T ⊆ upperHalfPlaneSet := fun w hw ↦ hA.trans_lt hw.2
+  have hR : MeasurableSet {z : ℍ | z.re ∈ S ∧ A < z.im} :=
+    (hS.preimage continuous_re.measurable).inter
+      (measurableSet_Ioi.preimage continuous_im.measurable)
+  set Φ : ℂ → ℝ≥0∞ := fun w ↦ ENNReal.ofReal (w.im ^ 2)⁻¹ * φ (ofComplex w)
+  have hΦ : Measurable Φ := by
+    have := hφ.comp measurable_ofComplex
+    fun_prop
+  have hmem (w : ℂ) (hw : w ∈ upperHalfPlaneSet) :
+      ofComplex w ∈ {z : ℍ | z.re ∈ S ∧ A < z.im} ↔ w ∈ T := by
+    rw [ofComplex_apply_of_im_pos hw]
+    exact Iff.rfl
+  calc ∫⁻ z in {z : ℍ | z.re ∈ S ∧ A < z.im}, φ z
+      = ∫⁻ w in upperHalfPlaneSet, T.indicator Φ w := by
+        rw [← lintegral_indicator hR, lintegral_eq_setLIntegral_inv_im_sq_mul]
+        refine setLIntegral_congr_fun isOpen_upperHalfPlaneSet.measurableSet fun w hw ↦ ?_
+        by_cases h : w ∈ T
+        · simp only [indicator_of_mem h, indicator_of_mem ((hmem w hw).mpr h), Φ]
+        · simp only [indicator_of_notMem h, indicator_of_notMem (mt (hmem w hw).mp h), mul_zero]
+    _ = ∫⁻ w in T, Φ w := by
+        rw [setLIntegral_indicator hT, inter_eq_self_of_subset_left hTsub]
+    _ = ∫⁻ p in S ×ˢ Ioi A, Φ (Complex.measurableEquivRealProd.symm p) := by
+        simpa only [MeasurableEquiv.symm_apply_apply] using
+          Complex.volume_preserving_equiv_real_prod.setLIntegral_comp_preimage_emb
+            Complex.measurableEquivRealProd.measurableEmbedding
+            (fun p ↦ Φ (Complex.measurableEquivRealProd.symm p)) (S ×ˢ Ioi A)
+    _ = _ := by
+        rw [Measure.volume_eq_prod, setLIntegral_prod_symm (fun p ↦ Φ _)
+          (hΦ.comp Complex.measurableEquivRealProd.symm.measurable).aemeasurable]
+        refine lintegral_congr fun y ↦ ?_
+        rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        refine lintegral_congr fun x ↦ ?_
+        simp [Φ, Complex.measurableEquivRealProd_symm_apply, Complex.mk_eq_add_mul_I]
 
 /-- The pullback of the Lebesgue measure along `ℍ ↪ ℂ` is the invariant measure weighted by
 `(Im τ)²`. -/

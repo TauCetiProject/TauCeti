@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Monotone
@@ -45,6 +47,8 @@ positive derivative at the second.
   is positive at the ends of an interval and negative inside.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
+* `TauCeti.convexOn_norm_sq_of_hasDerivWithinAt2`: convexity of `‖f‖²` for a curve `f` in a real
+  inner product space with `‖f'‖² + ⟪f, f''⟫ ≥ 0`.
 
 ## References
 
@@ -55,7 +59,7 @@ positive derivative at the second.
 public section
 
 open Filter Set
-open scoped Topology
+open scoped InnerProductSpace Topology
 
 namespace ConvexOn
 
@@ -217,5 +221,22 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
   refine strictConvexOn_of_deriv2_pos (convex_Icc _ _) hc fun y hy => ?_
   rw [interior_Icc] at hy
   exact h2.trans_lt (hmono (left_mem_Icc.2 (hy.1.trans hy.2).le) (Ioo_subset_Icc_self hy) hy.1)
+
+/-- **Convexity of the squared norm of a curve.** Let `f` be a curve in a real inner product space,
+continuous on a convex set `D` of parameters and twice differentiable in its interior. If
+`‖f'‖² + ⟪f, f''⟫ ≥ 0` there, for instance if `f'' = q • f` with `q ≥ 0`, then `‖f‖²` is convex
+on `D`. -/
+theorem convexOn_norm_sq_of_hasDerivWithinAt2 {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {D : Set ℝ} (hD : Convex ℝ D) {f f' f'' : ℝ → F}
+    (hf : ContinuousOn f D)
+    (hf' : ∀ x ∈ interior D, HasDerivWithinAt f (f' x) (interior D) x)
+    (hf'' : ∀ x ∈ interior D, HasDerivWithinAt f' (f'' x) (interior D) x)
+    (h : ∀ x ∈ interior D, 0 ≤ ‖f' x‖ ^ 2 + ⟪f x, f'' x⟫_ℝ) :
+    ConvexOn ℝ D fun x ↦ ‖f x‖ ^ 2 := by
+  refine convexOn_of_hasDerivWithinAt2_nonneg hD (hf.norm.pow 2)
+    (fun x hx ↦ (hf' x hx).norm_sq)
+    (fun x hx ↦ ((hf' x hx).inner ℝ (hf'' x hx)).const_mul 2) fun x hx ↦ ?_
+  rw [real_inner_self_eq_norm_sq]
+  linarith [h x hx]
 
 end TauCeti
