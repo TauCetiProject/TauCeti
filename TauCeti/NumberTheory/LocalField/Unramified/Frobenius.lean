@@ -33,8 +33,10 @@ that:
 * the fixed field of `σ` on `Breve E` is `E`, and its fixed ring on `𝒪[Breve E]` is `𝒪[E]`;
 * for every `n ≠ 0`, the fixed field of `σ^n` on `Breve E` is the finite unramified extension
   `E_n` of degree `n`;
-* for every `n ≠ 0`, some element of `Breve E` has exactly `n` conjugates under the powers of `σ`;
 * consequently an element of `Breve E` is algebraic over `E` if and only if it belongs to `E^{ur}`.
+
+Moreover, for every `n ≠ 0`, some element of `Breve E` has exactly `n` conjugates under the powers
+of `σ`.
 
 Diagonalizing the powers of `σ` on `𝒪[Breve E]` produces elements of `Breve E` transcendental over
 `E` in every characteristic. When `CharZero E`, following [Chen], Proposition 2.0.3, solving
@@ -89,14 +91,12 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 /-! ### Galois invariance of the valuation and Frobenius congruence -/
 
 /-- The continuous action of `Gal(E^{ur}/E)` on `Breve E` preserves the canonical valuation. -/
-@[simp]
 theorem galAction_valuation_eq (τ : Gal(Unramified E/E)) (x : Breve E) :
     valuation (Breve E) (galAction τ x) = valuation (Breve E) x :=
   Completion.valuation_eq_of_continuous (continuous_galAction τ) (fun _ ↦ map_eq_zero _)
     (galAction_coe τ) (fun r ↦ τ.valuation_eq (K := E) r) x
 
 /-- Frobenius on `Breve E` preserves the canonical valuation. -/
-@[simp]
 theorem frobenius_valuation_eq (x : Breve E) :
     valuation (Breve E) (frobenius E x) = valuation (Breve E) x := by
   rw [frobenius_eq_galAction, galAction_valuation_eq]
@@ -322,10 +322,11 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
 
 variable (E) in
 /-- **Every period of Frobenius occurs.** For every `n ≠ 0` there is an element of `Breve E` whose
-minimal period under `σ` is `n`: a primitive `(q^n − 1)`-st root of unity, which generates the
-unramified extension `E_n` of degree `n`. -/
+minimal period under `σ` is `n`. -/
 theorem exists_minimalPeriod_frobenius_eq {n : ℕ} (hn : n ≠ 0) :
     ∃ x : Breve E, Function.minimalPeriod (frobenius E) x = n := by
+  -- The witness is a primitive `(q^n − 1)`-st root of unity; it generates the unramified
+  -- extension `E_n` of degree `n`.
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_natCard_pow_sub_one (K := E) (AlgebraicClosure E) hn
   have hadj := unramifiedExtension_eq_adjoin_simple hn hζ
   have hmem : ζ ∈ maximalUnramifiedExtension E (AlgebraicClosure E) :=

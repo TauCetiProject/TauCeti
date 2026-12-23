@@ -55,6 +55,12 @@ product of the blocks `D_a = D(a.num, a.den)` and `D_b` of slopes `a` and `b` as
   and `f > 0`.
 * `TauCeti.FiniteIsocrystal.splittingOfShortExact`: short exact sequences split under the same
   hypotheses.
+* `TauCeti.FiniteIsocrystal.exists_isUnit_apply_finRotate_eq`: over `k((X))` there is an invertible
+  matrix `B` with `B (m + 1) j = σ ^ r (B m j)`, indices modulo `g`.
+* `TauCeti.FiniteIsocrystal.exists_standardBlockPiIso_eq`,
+  `TauCeti.FiniteIsocrystal.exists_standardBlockReducedPiIso_eq` and
+  `TauCeti.FiniteIsocrystal.exists_standardBlockTensorReducedIso_eq`: the three isomorphisms above
+  are the `...OfMatrix` isomorphisms of such matrices.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFrobenius`: for perfect `k`,
   `D(s, r)` with `r > 0` is simple iff `s` and `r` are coprime.
 -/
@@ -123,7 +129,7 @@ variable (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f) (hf : 0
 include hσ hf in
 /-- Lang's theorem over `k⟦X⟧` for the cyclic permutation: there is an invertible matrix `B` over
 `k((X))` with `B (m + 1) j = σ ^ r (B m j)`, indices modulo `g`. -/
-private theorem exists_isUnit_apply_finRotate_eq (g r : ℕ) [NeZero r] :
+theorem exists_isUnit_apply_finRotate_eq (g r : ℕ) [NeZero r] :
     ∃ B : Matrix (Fin g) (Fin g) k⸨X⸩, IsUnit B ∧
       ∀ m j, B (finRotate g m) j = (σ ^ r) (B m j) := by
   have hA : IsUnit ((finRotate g).symm.toPEquiv.toMatrix : Matrix (Fin g) (Fin g) k⟦X⟧) := by
@@ -150,6 +156,18 @@ noncomputable def standardBlockPiIso {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : �
   standardBlockPiIsoOfMatrix hσπ _ (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.1
     (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.2
 
+include hσ hf in
+/-- `standardBlockPiIso` is `standardBlockPiIsoOfMatrix` for some matrix `B`, so the formulas for
+the latter apply to it. -/
+theorem exists_standardBlockPiIso_eq {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ)
+    (g r : ℕ) [NeZero r] :
+    ∃ (B : Matrix (Fin g) (Fin g) k⸨X⸩) (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ r) (B m j)),
+      standardBlockPiIso hσ hf hπ hσπ s g r =
+        standardBlockPiIsoOfMatrix hσπ B hB hBσ :=
+  ⟨_, (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.2, (rfl)⟩
+
 /-- **Reduction to a block with coprime parameters.** Over `k((X))` with `k` algebraically
 closed, let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. For `r > 0` and
 `q = s / r`, the block `D(s, r)` is the direct sum of `r / q.den` copies of `D(q.num, q.den)`,
@@ -165,6 +183,21 @@ noncomputable def standardBlockReducedPiIso {π : k⸨X⸩} (hπ : π ≠ 0) (h�
     (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1
     (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2
 
+include hσ hf in
+/-- `standardBlockReducedPiIso` is
+`standardBlockReducedPiIsoOfMatrix` for some matrix `B`, so the formulas for the latter
+apply to it. -/
+theorem exists_standardBlockReducedPiIso_eq {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π)
+    (s : ℤ) (r : ℕ) [NeZero r] :
+    ∃ (B : Matrix (Fin (r / ((s : ℚ) / r).den))
+        (Fin (r / ((s : ℚ) / r).den)) k⸨X⸩) (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ ((s : ℚ) / r).den) (B m j)),
+      standardBlockReducedPiIso hσ hf hπ hσπ s r =
+        standardBlockReducedPiIsoOfMatrix hσπ rfl B hB hBσ :=
+  haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
+  ⟨_, (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2, (rfl)⟩
+
 /-- **Tensor products of standard blocks with coprime parameters.** Over `k((X))` with `k`
 algebraically closed, let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. For a
 rational `a`, write `D_a = D(a.num, a.den)`, the block of slope `a` with coprime parameters; for
@@ -179,6 +212,22 @@ noncomputable def standardBlockTensorReducedIso {π : k⸨X⸩} (hπ : π ≠ 0)
   standardBlockTensorReducedIsoOfMatrix hσπ _
     (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1
     (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2
+
+include hσ hf in
+/-- `standardBlockTensorReducedIso` is
+`standardBlockTensorReducedIsoOfMatrix` for some matrix `B`, so the formulas for the latter
+apply to it. -/
+theorem exists_standardBlockTensorReducedIso_eq {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π)
+    (a b : ℚ) :
+    ∃ (B : Matrix (Fin (a.den.lcm b.den / (a + b).den))
+        (Fin (a.den.lcm b.den / (a + b).den)) k⸨X⸩)
+      (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ (a + b).den) (B m j)),
+      standardBlockTensorReducedIso hσ hf hπ hσπ a b =
+        standardBlockTensorReducedIsoOfMatrix hσπ B hB hBσ :=
+  haveI : NeZero (a + b).den := ⟨(a + b).den_ne_zero⟩
+  ⟨_, (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2, (rfl)⟩
 
 end Multiple
 

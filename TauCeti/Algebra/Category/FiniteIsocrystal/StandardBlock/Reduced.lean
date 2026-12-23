@@ -63,14 +63,6 @@ variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L] {σ : L �
 
 /-! ### Blocks with coprime parameters -/
 
-/-- An equality of standard blocks with equal parameters preserves the standard basis. -/
-private theorem eqToIso_hom_hom_single {s s' : ℤ} {r r' : ℕ} (hs : s = s') (hr : r = r')
-    (h : standardBlock σ hπ s r = standardBlock σ hπ s' r') (k : Fin r) :
-    (eqToIso h).hom.hom (Pi.single k 1 : Fin r → L) =
-      (Pi.single (Fin.cast hr k) 1 : Fin r' → L) := by
-  subst hs hr
-  simp
-
 /-- **Reduction to a block with coprime parameters.** Let `σ` fix `π ≠ 0`, let `r > 0` and
 `q = s / r`. Given an invertible matrix `B` of size `r / q.den` with
 `B (m + 1) j = σ ^ q.den (B m j)`, indices `m` taken modulo `r / q.den`, the block `D(s, r)` is the
@@ -115,74 +107,9 @@ theorem standardBlockReducedPiIsoOfMatrix_hom_hom_single_single_zero (hσπ : σ
   rw [standardBlockReducedPiIsoOfMatrix, Iso.trans_hom, hom_comp, LinearMap.comp_apply,
     standardBlockPiIsoOfMatrix_hom_hom_single_single_zero, map_sum]
   refine Finset.sum_congr rfl fun m _ => ?_
-  rw [map_smul, eqToIso_hom_hom_single hs hr, hidx]
-
-/-! ### Regrouping of direct sums -/
-
-section Regroup
-
-variable (D : FiniteIsocrystal.{u} σ) {D' : FiniteIsocrystal.{u} σ} {n g k : ℕ}
-
-/-- The direct sum of `g * k` copies of `D` as the direct sum of `g` groups of `k` copies. The
-summand `j` is the summand `j % k` of the group `j / k`. -/
-private def piIsoPiPi (hn : n = g * k) :
-    pi (fun _ : Fin n => D) ≅ pi (fun _ : Fin g => pi fun _ : Fin k => D) :=
-  isoMk ((LinearEquiv.funCongrLeft L D (finProdFinEquiv.trans (finCongr hn.symm))).trans
-    (LinearEquiv.curry L D (Fin g) (Fin k))) fun x => by
-      funext i j
-      let y (i : Fin g) (j : Fin k) : D := x (Fin.cast hn.symm (finProdFinEquiv (i, j)))
-      -- Both sides are `Φ (y i j)`.
-      have h := congrArg (fun z : Fin k → D => z j)
-        (piFrobenius_apply (fun _ : Fin g => pi fun _ : Fin k => D) y i)
-      exact (piFrobenius_apply (fun _ : Fin n => D) x _).trans
-        (h.trans (piFrobenius_apply (fun _ : Fin k => D) (y i) j)).symm
-
-private theorem piIsoPiPi_hom_hom_single (hn : n = g * k) (j : Fin n) (x : D) :
-    (piIsoPiPi D hn).hom.hom (Pi.single j x) =
-      Pi.single (Fin.cast hn j).divNat (Pi.single (Fin.cast hn j).modNat x : Fin k → D) := by
-  subst hn
-  obtain ⟨⟨i, l⟩, rfl⟩ := finProdFinEquiv.surjective j
-  have h := finProdFinEquiv.symm_apply_apply (i, l)
-  have hi : (finProdFinEquiv (i, l)).divNat = i := congrArg Prod.fst h
-  have hl : (finProdFinEquiv (i, l)).modNat = l := congrArg Prod.snd h
-  rw [Fin.cast_eq_self, hi, hl, piIsoPiPi, isoMk_hom_hom]
-  funext i' l'
-  change (Pi.single (finProdFinEquiv (i, l)) x : Fin (g * k) → D) (finProdFinEquiv (i', l')) = _
-  rcases eq_or_ne i' i with rfl | hi'
-  · rcases eq_or_ne l' l with rfl | hl'
-    · simp
-    · simp [hl']
-  · simp [hi']
-
-variable {D}
-
-/-- The direct sum of `g` copies of an isomorphism. -/
-private noncomputable def piMapIso (g : ℕ) (R : D ≅ D') :
-    pi (fun _ : Fin g => D) ≅ pi (fun _ : Fin g => D') :=
-  (biproductIsoPi _).symm ≪≫ Limits.biproduct.mapIso (fun _ => R) ≪≫ biproductIsoPi _
-
-private theorem piMapIso_hom_hom_single (R : D ≅ D') (i : Fin g) (x : D) :
-    (piMapIso g R).hom.hom (Pi.single i x) = Pi.single i (R.hom.hom x) := by
-  have h : piι (fun _ : Fin g => D) i ≫ (piMapIso g R).hom =
-      R.hom ≫ piι (fun _ : Fin g => D') i := by
-    simp [piMapIso]
-  simpa using congrArg (fun f => f.hom x) h
-
-end Regroup
+  rw [map_smul, eqToIso_standardBlock_hom_hom_single hs hr, hidx]
 
 /-! ### Tensor products of blocks with coprime parameters -/
-
-/-- The summand `D(t, lcm)` of `standardBlockTensorIso` has slope `t / lcm = a + b`. -/
-private theorem add_eq_div_lcm (a b : ℚ) :
-    a + b = ((a.num * (a.den.lcm b.den / a.den : ℕ) +
-      b.num * (a.den.lcm b.den / b.den : ℕ) : ℤ) : ℚ) / (a.den.lcm b.den : ℕ) := by
-  have hlcm : a.den.lcm b.den ≠ 0 := Nat.lcm_ne_zero a.den_ne_zero b.den_ne_zero
-  rw [Int.cast_add, add_div, Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_left _ _) hlcm,
-    Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_right _ _) hlcm]
-
-private theorem den_mul_den_div_den_add (a b : ℚ) :
-    a.den * b.den / (a + b).den = a.den.gcd b.den * (a.den.lcm b.den / (a + b).den) := by
-  rw [← Nat.gcd_mul_lcm a.den b.den, Nat.mul_div_assoc _ (Rat.add_den_dvd_lcm a b)]
 
 /-- **Tensor products of standard blocks with coprime parameters.** Let `σ` fix `π ≠ 0`, and for a
 rational `a` write `D_a = D(a.num, a.den)`, the block of slope `a` with coprime parameters. Given an
@@ -202,8 +129,8 @@ noncomputable def standardBlockTensorReducedIsoOfMatrix (hσπ : σ π = π) {a 
   haveI : NeZero (a.den.lcm b.den) := ⟨Nat.lcm_ne_zero a.den_ne_zero b.den_ne_zero⟩
   -- `a.den * b.den / (a + b).den = gcd * (lcm / (a + b).den)`; regroup the summands into `gcd`
   -- groups of `lcm / (a + b).den`, and each group is `D(t, lcm)`.
-  piIsoPiPi _ (den_mul_den_div_den_add a b) ≪≫
-    piMapIso _ (standardBlockReducedPiIsoOfMatrix hσπ (add_eq_div_lcm a b) B hB hBσ) ≪≫
+  piIsoPiPi _ (Rat.den_mul_den_div_den_add a b) ≪≫
+    piMapIso _ (standardBlockReducedPiIsoOfMatrix hσπ (Rat.add_eq_div_lcm a b) B hB hBσ) ≪≫
     standardBlockTensorIso hπ hσπ a.num b.num a.den b.den
 
 /-- Let `h = (a + b).den` and `g = lcm(a.den, b.den) / h`. The isomorphism
@@ -233,7 +160,7 @@ theorem standardBlockTensorReducedIsoOfMatrix_hom_hom_single_single_zero (hσπ 
   have : NeZero a.den := ⟨a.den_ne_zero⟩
   have : NeZero b.den := ⟨b.den_ne_zero⟩
   have : NeZero (a.den.lcm b.den) := ⟨Nat.lcm_ne_zero a.den_ne_zero b.den_ne_zero⟩
-  set i := (Fin.cast (den_mul_den_div_den_add a b) j).divNat with hi
+  set i := (Fin.cast (Rat.den_mul_den_div_den_add a b) j).divNat with hi
   have hι (y : Fin (a.den.lcm b.den) → L) :
       (standardBlockTensorIso hπ hσπ a.num b.num a.den b.den).hom.hom (Pi.single i y) =
         (piι (fun _ => standardBlock σ hπ _ _) i ≫
@@ -246,7 +173,7 @@ theorem standardBlockTensorReducedIsoOfMatrix_hom_hom_single_single_zero (hσπ 
   have := m.neZero
   have hlt : (a + b).den * (m : ℕ) < a.den.lcm b.den :=
     (Nat.mul_lt_mul_of_pos_left m.isLt (a + b).den_pos).trans_le (Nat.mul_div_le _ _)
-  have hj : (Fin.cast (den_mul_den_div_den_add a b) j).modNat = ((j : ℕ) : Fin _) :=
+  have hj : (Fin.cast (Rat.den_mul_den_div_den_add a b) j).modNat = ((j : ℕ) : Fin _) :=
     Fin.ext (by rw [Fin.val_natCast]; rfl)
   have hi' : (i : ℕ) = j / (a.den.lcm b.den / (a + b).den) := rfl
   rw [map_smul, ← hι, standardBlockTensorIso_hom_hom_single, Fin.val_natCast,

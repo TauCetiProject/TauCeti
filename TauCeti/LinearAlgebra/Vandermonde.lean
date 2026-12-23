@@ -18,10 +18,10 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Dynamics.PeriodicPts.FinRotate
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -176,6 +176,11 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.exists_lt_card_sum_mul_pow_ne_zero`: **nonvanishing power sums.** For pairwise
   distinct nodes `θᵢ` and weights `wᵢ`, not all zero, in a domain, one of the power sums
   `∑ᵢ wᵢ θᵢ ^ k` with `k` less than the number of nodes is nonzero.
+* `TauCeti.eq_zero_of_forall_ge_sum_mul_pow_eq_zero` and
+  `TauCeti.sum_mul_pow_eq_zero_of_forall_ge`: **power sums that vanish from some degree on.** If
+  the power sums `∑ᵢ wᵢ θᵢ ^ m` for pairwise distinct nodes of a domain vanish for all `m ≥ m₀`,
+  then the weights at the nonzero nodes vanish. For arbitrary nodes, the power sums then vanish
+  in all positive degrees.
 * `TauCeti.mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add`: **moment recovery.** For
   pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
   `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
@@ -193,8 +198,8 @@ The index type `α` may be infinite, and then the rank is `n`.
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
 * `Matrix.isUnit_vandermonde_iterate`: over a field, the Vandermonde matrix of the nodes
   `x, f x, …, f^[n - 1] x` is invertible when `n` is at most the minimal period of `x`.
-* `Matrix.vandermonde_iterate_finRotate`: if `f` preserves multiplication and `1`, and
-  `f^[n] x = x`, then `f` maps each row of that matrix to the next one, cyclically.
+* `Matrix.vandermonde_iterate_finRotate`: if `f` preserves multiplication and `1`, and `x` has
+  minimal period `n` under `f`, then `f` maps each row of that matrix to the next one, cyclically.
 * `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff`: over any commutative
   ring, the determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j`
   is `det (vandermonde v) * ∏ i, (p i).coeff i`.
@@ -741,6 +746,42 @@ theorem exists_lt_card_sum_mul_pow_ne_zero {ι R : Type*} [CommRing R] [IsDomain
       exact e.symm.sum_comp fun i : s ↦ w i * θ i ^ (k : ℕ)
   exact hw₀ (by simpa using congrFun hv (e ⟨i₀, hi₀⟩))
 
+/-- **Power sums that vanish from some degree on.** Let `θ` be pairwise distinct on a finite set
+`s` of indices of a domain. If the power sums `∑ i ∈ s, w i * θ i ^ m` vanish for all `m ≥ m₀`,
+then `w i = 0` for each `i ∈ s` with `θ i ≠ 0`. -/
+theorem eq_zero_of_forall_ge_sum_mul_pow_eq_zero {ι R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} {θ w : ι → R} (hθ : Set.InjOn θ s) {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {i : ι} (hi : i ∈ s) (hθi : θ i ≠ 0) :
+    w i = 0 := by
+  by_contra hw
+  obtain ⟨k, -, hk⟩ := exists_lt_card_sum_mul_pow_ne_zero (w := fun j ↦ w j * θ j ^ m₀) hθ
+    ⟨i, hi, mul_ne_zero hw (pow_ne_zero _ hθi)⟩
+  apply hk
+  rw [← h (m₀ + k) (Nat.le_add_right m₀ k)]
+  simp only [pow_add, mul_assoc]
+
+/-- **Power sums that vanish from some degree on vanish in every positive degree.** Let `θ` be
+any nodes on a finite set `s` of indices of a domain. If the power sums `∑ i ∈ s, w i * θ i ^ m`
+vanish for all `m ≥ m₀`, then they vanish for every `m ≠ 0`. Grouping the indices by their node
+reduces this to distinct nodes, where `eq_zero_of_forall_ge_sum_mul_pow_eq_zero` applies. -/
+theorem sum_mul_pow_eq_zero_of_forall_ge {ι R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} {θ w : ι → R} {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {m : ℕ} (hm : m ≠ 0) :
+    ∑ i ∈ s, w i * θ i ^ m = 0 := by
+  classical
+  have key (n : ℕ) : ∑ i ∈ s, w i * θ i ^ n =
+      ∑ x ∈ s.image θ, (∑ i ∈ s with θ i = x, w i) * x ^ n := by
+    rw [← Finset.sum_fiberwise_of_maps_to fun i hi ↦ Finset.mem_image_of_mem θ hi]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
+  rw [key]
+  refine Finset.sum_eq_zero fun x hx ↦ ?_
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp [hm]
+  · rw [eq_zero_of_forall_ge_sum_mul_pow_eq_zero (θ := id) (Set.injOn_id _)
+      (fun n hn ↦ (key n).symm.trans (h n hn)) hx hx0, zero_mul]
+
 /-! ### Moment recovery -/
 
 /-- **Recovering a weighted power from a window of moments.** Let `β` be pairwise distinct nodes
@@ -882,16 +923,13 @@ theorem isUnit_vandermonde_iterate {f : K → K} {x : K} (hn : n ≤ Function.mi
     (Set.mem_Iio.2 (i.isLt.trans_le hn)) (Set.mem_Iio.2 (j.isLt.trans_le hn)) hij
 
 /-- If `f` is a monoid homomorphism, that is, it preserves multiplication and `1`, and
-`f^[n] x = x`, then `f` maps row `m` of the Vandermonde matrix of `x, f x, …, f^[n - 1] x` to row
-`m + 1`, where `m` is taken modulo `n`. -/
+`x` has minimal period `n` under `f`, then `f` maps row `m` of the Vandermonde matrix of
+`x, f x, …, f^[n - 1] x` to row `m + 1`, where `m` is taken modulo `n`. -/
 theorem vandermonde_iterate_finRotate {F : Type*} [FunLike F R R] [MonoidHomClass F R R] (f : F)
-    {x : R} (hx : Function.IsPeriodicPt f n x) (m j : Fin n) :
+    {x : R} (hx : Function.minimalPeriod f x = n) (m j : Fin n) :
     vandermonde (fun i : Fin n => f^[i] x) (finRotate n m) j =
       f (vandermonde (fun i : Fin n => f^[i] x) m j) := by
-  have hm : (finRotate n m : ℕ) = (m + 1) % n := by
-    simpa only [pow_one] using Fin.coe_finRotate_pow 1 m
-  rw [vandermonde_apply, vandermonde_apply, map_pow, hm, hx.iterate_mod_apply,
-    Function.iterate_succ_apply']
+  rw [vandermonde_apply, vandermonde_apply, map_pow, Function.iterate_finRotate f x hx]
 
 end Matrix
 

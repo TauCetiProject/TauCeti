@@ -37,6 +37,9 @@ denominator clearing across a `Finset` of nonnegative rationals
   an integer `k`.
 * `Rat.intCast_num_mul_div_den_div`: if `r.den ∣ n ≠ 0`, then `r = (r.num * (n / r.den)) / n`.
 * `Rat.natCast_div_den_mul_num`: for `n ≠ 0`, `m = (n / (m / n).den) * (m / n).num`.
+* `Rat.add_eq_div_lcm`: `a + b` as a fraction over `lcm(a.den, b.den)`.
+* `Rat.den_mul_den_div_den_add`: `a.den * b.den / (a + b).den` is `gcd(a.den, b.den)` times
+  `lcm(a.den, b.den) / (a + b).den`.
 * `Rat.den_dvd_iff_exists_mul_intCast_eq`: `r.den ∣ a` exactly when `r * a` is an integer.
 * `Rat.exists_mul_factorial_eq_intCast`: `q * n !` is an integer when `q.den ≤ n`.
 * `Rat.den_dvd_iff_exists_mul_natCast_eq`: for `0 ≤ r`, `r.den ∣ n` exactly when `r * n` is a
@@ -132,6 +135,21 @@ theorem den_dvd_iff_exists_mul_natCast_eq {r : ℚ} (hr : 0 ≤ r) (n : ℕ) :
     exact_mod_cast hq
   rw [← Int.cast_natCast (R := ℚ) z.toNat, Int.toNat_of_nonneg hz0]
   exact_mod_cast hz
+
+/-- The sum of two rationals as a fraction over the least common multiple of their denominators,
+with numerator `a.num * (lcm / a.den) + b.num * (lcm / b.den)`. -/
+theorem add_eq_div_lcm (a b : ℚ) :
+    a + b = ((a.num * (a.den.lcm b.den / a.den : ℕ) +
+      b.num * (a.den.lcm b.den / b.den : ℕ) : ℤ) : ℚ) / (a.den.lcm b.den : ℕ) := by
+  have hlcm : a.den.lcm b.den ≠ 0 := Nat.lcm_ne_zero a.den_ne_zero b.den_ne_zero
+  rw [Int.cast_add, add_div, Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_left _ _) hlcm,
+    Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_right _ _) hlcm]
+
+/-- The quotient of `a.den * b.den` by the denominator of `a + b` is the greatest common divisor of
+`a.den` and `b.den` times the quotient of their least common multiple by that denominator. -/
+theorem den_mul_den_div_den_add (a b : ℚ) :
+    a.den * b.den / (a + b).den = a.den.gcd b.den * (a.den.lcm b.den / (a + b).den) := by
+  rw [← Nat.gcd_mul_lcm a.den b.den, Nat.mul_div_assoc _ (Rat.add_den_dvd_lcm a b)]
 
 end Rat
 

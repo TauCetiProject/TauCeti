@@ -39,6 +39,15 @@ has the two properties. For example, for `g = 2`, `r = 1` and `s = 0`, the vecto
 * `TauCeti.MaxUnramifiedCompletion.standardBlockTensorReducedIso`: the isomorphism from
   `a.den * b.den / (a + b).den` copies of `D_(a + b)` to `D_a ⊗ D_b`.
 
+## Main results
+
+* `TauCeti.MaxUnramifiedCompletion.exists_isUnit_apply_finRotate_eq`: there is an invertible matrix
+  `B` over `Breve E` with `B (m + 1) j = σ ^ r (B m j)`, indices modulo `g`.
+* `TauCeti.MaxUnramifiedCompletion.exists_standardBlockPiIso_eq`,
+  `TauCeti.MaxUnramifiedCompletion.exists_standardBlockReducedPiIso_eq` and
+  `TauCeti.MaxUnramifiedCompletion.exists_standardBlockTensorReducedIso_eq`: the three isomorphisms
+  are the `...OfMatrix` isomorphisms of such matrices.
+
 ## References
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
@@ -60,7 +69,7 @@ variable (E) in
 /-- There is an invertible matrix `B` over `Breve E` with `B (m + 1) j = σ ^ r (B m j)`, indices
 modulo `g`: the Vandermonde matrix of the conjugates under `σ ^ r` of an element with minimal period
 `g r` under `σ`. -/
-private theorem exists_isUnit_apply_finRotate_eq (g r : ℕ) [NeZero r] :
+theorem exists_isUnit_apply_finRotate_eq (g r : ℕ) [NeZero r] :
     ∃ B : Matrix (Fin g) (Fin g) (Breve E), IsUnit B ∧
       ∀ m j, B (finRotate g m) j = (frobenius E ^ r) (B m j) := by
   rcases eq_or_ne g 0 with rfl | hg
@@ -69,10 +78,8 @@ private theorem exists_isUnit_apply_finRotate_eq (g r : ℕ) [NeZero r] :
   have hxg : Function.minimalPeriod (frobenius E ^ r) x = g := by
     rw [AlgEquiv.coe_pow, Function.minimalPeriod_iterate_eq_div_gcd (NeZero.ne r), hx,
       Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero (NeZero.ne r))]
-  have hper := Function.isPeriodicPt_minimalPeriod (frobenius E ^ r) x
-  rw [hxg] at hper
   exact ⟨_, Matrix.isUnit_vandermonde_iterate hxg.ge,
-    Matrix.vandermonde_iterate_finRotate (frobenius E ^ r) hper⟩
+    Matrix.vandermonde_iterate_finRotate (frobenius E ^ r) hxg⟩
 
 /-- **`D(g s, g r)` is `g` copies of `D(s, r)`** over `Breve E`, for `r > 0` and `π ≠ 0` fixed by
 Frobenius. -/
@@ -82,6 +89,17 @@ noncomputable def standardBlockPiIso {π : Breve E} (hπ : π ≠ 0) (hσπ : fr
       standardBlock (frobenius E) hπ (g * s) (g * r) :=
   standardBlockPiIsoOfMatrix hσπ _ (exists_isUnit_apply_finRotate_eq E g r).choose_spec.1
     (exists_isUnit_apply_finRotate_eq E g r).choose_spec.2
+
+/-- `standardBlockPiIso` is `standardBlockPiIsoOfMatrix` for some matrix `B`, so the formulas for
+the latter apply to it. -/
+theorem exists_standardBlockPiIso_eq {π : Breve E} (hπ : π ≠ 0) (hσπ : frobenius E π = π) (s : ℤ)
+    (g r : ℕ) [NeZero r] :
+    ∃ (B : Matrix (Fin g) (Fin g) (Breve E)) (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (frobenius E ^ r) (B m j)),
+      standardBlockPiIso hπ hσπ s g r =
+        standardBlockPiIsoOfMatrix hσπ B hB hBσ :=
+  ⟨_, (exists_isUnit_apply_finRotate_eq E g r).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq E g r).choose_spec.2, (rfl)⟩
 
 /-- **Reduction to a block with coprime parameters** over `Breve E`. For `π ≠ 0` fixed by Frobenius,
 `r > 0` and `q = s / r`, the block `D(s, r)` is the direct sum of `r / q.den` copies of
@@ -96,6 +114,20 @@ noncomputable def standardBlockReducedPiIso {π : Breve E} (hπ : π ≠ 0) (hσ
     (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.1
     (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.2
 
+/-- `standardBlockReducedPiIso` is
+`standardBlockReducedPiIsoOfMatrix` for some matrix `B`, so the formulas for the latter
+apply to it. -/
+theorem exists_standardBlockReducedPiIso_eq {π : Breve E} (hπ : π ≠ 0) (hσπ : frobenius E π = π)
+    (s : ℤ) (r : ℕ) [NeZero r] :
+    ∃ (B : Matrix (Fin (r / ((s : ℚ) / r).den))
+        (Fin (r / ((s : ℚ) / r).den)) (Breve E)) (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (frobenius E ^ ((s : ℚ) / r).den) (B m j)),
+      standardBlockReducedPiIso hπ hσπ s r =
+        standardBlockReducedPiIsoOfMatrix hσπ rfl B hB hBσ :=
+  haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
+  ⟨_, (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.2, (rfl)⟩
+
 /-- **Tensor products of standard blocks with coprime parameters** over `Breve E`. Let `π ≠ 0` be
 fixed by Frobenius, and for a rational `a` write `D_a = D(a.num, a.den)`, the block of slope `a`
 with coprime parameters. Then `D_a ⊗ D_b` is the direct sum of `a.den * b.den / (a + b).den` copies
@@ -109,5 +141,20 @@ noncomputable def standardBlockTensorReducedIso {π : Breve E} (hπ : π ≠ 0)
   standardBlockTensorReducedIsoOfMatrix hσπ _
     (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.1
     (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.2
+
+/-- `standardBlockTensorReducedIso` is
+`standardBlockTensorReducedIsoOfMatrix` for some matrix `B`, so the formulas for the latter
+apply to it. -/
+theorem exists_standardBlockTensorReducedIso_eq {π : Breve E} (hπ : π ≠ 0) (hσπ : frobenius E π = π)
+    (a b : ℚ) :
+    ∃ (B : Matrix (Fin (a.den.lcm b.den / (a + b).den))
+        (Fin (a.den.lcm b.den / (a + b).den)) (Breve E))
+      (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (frobenius E ^ (a + b).den) (B m j)),
+      standardBlockTensorReducedIso hπ hσπ a b =
+        standardBlockTensorReducedIsoOfMatrix hσπ B hB hBσ :=
+  haveI : NeZero (a + b).den := ⟨(a + b).den_ne_zero⟩
+  ⟨_, (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.2, (rfl)⟩
 
 end TauCeti.MaxUnramifiedCompletion

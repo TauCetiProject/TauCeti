@@ -12,6 +12,8 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The category of finite isocrystals
@@ -36,10 +38,15 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
 * `TauCeti.FiniteIsocrystal σ`: the category of finite isocrystals over `(L, σ)`.
 * `TauCeti.FiniteIsocrystal.frobeniusEquiv`: the Frobenius as a `σ`-semilinear equivalence.
 * `TauCeti.FiniteIsocrystal.isoMk`: an isomorphism from an intertwining linear equivalence.
+* `TauCeti.FiniteIsocrystal.isoEquivLinearEquiv`: isomorphisms are the intertwining linear
+  equivalences.
 * `TauCeti.FiniteIsocrystal.pi`: the isocrystal on a finite product, with coordinatewise
   Frobenius, and `TauCeti.FiniteIsocrystal.isBilimitBicone`, which shows that it is a biproduct.
 * `TauCeti.FiniteIsocrystal.biproductIsoPi`: the chosen biproduct of a finite family is isomorphic
   to `TauCeti.FiniteIsocrystal.pi`.
+* `TauCeti.FiniteIsocrystal.piIsoPiPi`: `g * k` copies of an isocrystal, regrouped as `g` groups of
+  `k` copies.
+* `TauCeti.FiniteIsocrystal.piMapIso`: the direct sum of `g` copies of an isomorphism.
 * `TauCeti.FiniteIsocrystal.endRingHom`: the embedding of the endomorphism `E`-algebra into the
   `L`-linear endomorphisms; its range consists of the Frobenius-intertwining endomorphisms.
 
@@ -281,6 +288,37 @@ theorem isIso_iff_bijective (f : D ⟶ D') : IsIso f ↔ Function.Bijective f.ho
   refine ⟨fun _ => ConcreteCategory.bijective_of_isIso f, fun hf => ?_⟩
   exact (isoMk (LinearEquiv.ofBijective f.hom hf) f.hom_frobenius).isIso_hom
 
+/-- Isomorphisms of finite isocrystals are the linear equivalences that intertwine the Frobenii. -/
+def isoEquivLinearEquiv :
+    (D ≅ D') ≃ {g : D ≃ₗ[L] D' // ∀ x, g (D.frobenius x) = D'.frobenius (g x)} where
+  toFun i := ⟨((forget₂ (FiniteIsocrystal σ) (ModuleCat L)).mapIso i).toLinearEquiv,
+    i.hom.hom_frobenius⟩
+  invFun g := isoMk g.val g.property
+  left_inv i := Iso.ext <| hom_ext <| by
+    rw [isoMk_hom_hom]
+    -- The linear map underlying the image of `i` in `ModuleCat L` is `i.hom.hom` by definition.
+    rfl
+  right_inv g := Subtype.ext <| LinearEquiv.toLinearMap_injective <| isoMk_hom_hom g.val g.property
+
+/-- The linear equivalence attached to an isomorphism is its underlying map. -/
+@[simp]
+theorem isoEquivLinearEquiv_apply_coe_apply (i : D ≅ D') (x : D) :
+    (isoEquivLinearEquiv i).val x = i.hom.hom x :=
+  (rfl)
+
+/-- The linear map underlying the linear equivalence attached to an isomorphism `i` is the
+underlying map of `i`. -/
+@[simp]
+theorem toLinearMap_isoEquivLinearEquiv_coe (i : D ≅ D') :
+    (isoEquivLinearEquiv i).val.toLinearMap = i.hom.hom :=
+  (rfl)
+
+@[simp]
+theorem isoEquivLinearEquiv_symm_apply
+    (g : {g : D ≃ₗ[L] D' // ∀ x, g (D.frobenius x) = D'.frobenius (g x)}) :
+    isoEquivLinearEquiv.symm g = isoMk g.val g.property :=
+  (rfl)
+
 instance : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).ReflectsIsomorphisms where
   reflects f _ := by
     rw [isIso_iff_bijective]
@@ -468,6 +506,60 @@ theorem biproductIsoPi_hom_comp_piπ (j : J) :
   rw [← biproductIsoPi_inv_comp_π, Iso.hom_inv_id_assoc]
 
 end BiproductIsoPi
+
+/-! ### Regrouping and mapping of direct sums -/
+
+section Regroup
+
+variable (D : FiniteIsocrystal.{u} σ) {D' : FiniteIsocrystal.{u} σ} {n g k : ℕ}
+
+/-- The direct sum of `g * k` copies of `D` as the direct sum of `g` groups of `k` copies. The
+summand `j` is the summand `j % k` of the group `j / k`. -/
+def piIsoPiPi (hn : n = g * k) :
+    pi (fun _ : Fin n => D) ≅ pi (fun _ : Fin g => pi fun _ : Fin k => D) :=
+  isoMk ((LinearEquiv.funCongrLeft L D (finProdFinEquiv.trans (finCongr hn.symm))).trans
+    (LinearEquiv.curry L D (Fin g) (Fin k))) fun x => by
+      funext i j
+      let y (i : Fin g) (j : Fin k) : D := x (Fin.cast hn.symm (finProdFinEquiv (i, j)))
+      -- Both sides are `Φ (y i j)`.
+      have h := congrArg (fun z : Fin k → D => z j)
+        (piFrobenius_apply (fun _ : Fin g => pi fun _ : Fin k => D) y i)
+      exact (piFrobenius_apply (fun _ : Fin n => D) x _).trans
+        (h.trans (piFrobenius_apply (fun _ : Fin k => D) (y i) j)).symm
+
+/-- `piIsoPiPi` sends `x` in the summand `j` to `x` in the summand `j % k` of the group `j / k`. -/
+theorem piIsoPiPi_hom_hom_single (hn : n = g * k) (j : Fin n) (x : D) :
+    (piIsoPiPi D hn).hom.hom (Pi.single j x) =
+      Pi.single (Fin.cast hn j).divNat (Pi.single (Fin.cast hn j).modNat x : Fin k → D) := by
+  subst hn
+  obtain ⟨⟨i, l⟩, rfl⟩ := finProdFinEquiv.surjective j
+  rw [Fin.cast_eq_self, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, piIsoPiPi,
+    isoMk_hom_hom]
+  funext i' l'
+  change (Pi.single (finProdFinEquiv (i, l)) x : Fin (g * k) → D) (finProdFinEquiv (i', l')) = _
+  rcases eq_or_ne i' i with rfl | hi'
+  · rcases eq_or_ne l' l with rfl | hl'
+    · simp
+    · simp [hl']
+  · simp [hi']
+
+variable {D}
+
+/-- The direct sum of `g` copies of an isomorphism. -/
+noncomputable def piMapIso (g : ℕ) (R : D ≅ D') :
+    pi (fun _ : Fin g => D) ≅ pi (fun _ : Fin g => D') :=
+  (biproductIsoPi _).symm ≪≫ Limits.biproduct.mapIso (fun _ => R) ≪≫ biproductIsoPi _
+
+/-- `piMapIso g R` applies `R` in each summand. -/
+@[simp]
+theorem piMapIso_hom_hom_single (R : D ≅ D') (i : Fin g) (x : D) :
+    (piMapIso g R).hom.hom (Pi.single i x) = Pi.single i (R.hom.hom x) := by
+  have h : piι (fun _ : Fin g => D) i ≫ (piMapIso g R).hom =
+      R.hom ≫ piι (fun _ : Fin g => D') i := by
+    simp [piMapIso]
+  simpa using congrArg (fun f => f.hom x) h
+
+end Regroup
 
 /-! ### Endomorphisms -/
 
