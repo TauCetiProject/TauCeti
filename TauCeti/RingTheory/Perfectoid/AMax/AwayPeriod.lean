@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
 public import TauCeti.RingTheory.Perfectoid.AMax.Invariants
-public import TauCeti.RingTheory.WittVector.PadicInt
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # The localization `B⁺_max[1/t]` and its Frobenius
@@ -104,22 +104,30 @@ theorem coe_periodUnit (ε : S) : (periodUnit p ε : BMaxAwayPeriod p ε) =
     algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (toBMaxPlus p ε (bCrisPlusPeriod p ε)) :=
   IsUnit.unit_spec _
 
-omit [Algebra ℤ_[p] (WittVector p S)] in
-/-- Frobenius on `B⁺_max[1/t]` fixes the scalars from `ℤ_p → W(S)`. -/
-theorem frobenius_algebraMap_padicInt (ε : S)
-    (c : ℤ_[p]) :
-    let := (TauCeti.WittVector.padicIntHom p S).toAlgebra
+/-- Frobenius on `B⁺_max[1/t]` fixes the images of the p-adic integers. -/
+@[simp]
+theorem frobenius_algebraMap_padicInt (ε : S) (c : ℤ_[p]) :
     frobenius p ε (algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c) =
       algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c := by
-  dsimp only
-  let := (TauCeti.WittVector.padicIntHom p S).toAlgebra
-  change frobenius p ε (algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c) =
-    algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c
+  have h : (WittVector.frobenius (p := p) (R := S)).comp (algebraMap ℤ_[p] (WittVector p S)) =
+      algebraMap ℤ_[p] (WittVector p S) := PadicInt.ringHom_eq_of_isHausdorff _ _
   rw [IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p S) (BMaxAwayPeriod p ε),
     IsScalarTower.algebraMap_apply (WittVector p S) (BMaxPlus p ε) (BMaxAwayPeriod p ε),
     frobenius, bMaxAwayFrobenius_algebraMap, BMaxPlus.frobenius_algebraMap_wittVector,
-    WittVector.frobeniusEquiv_apply, RingHom.algebraMap_toAlgebra,
-    TauCeti.WittVector.frobenius_padicIntHom]
+    WittVector.frobeniusEquiv_apply]
+  have hc := RingHom.congr_fun h c
+  rw [RingHom.comp_apply] at hc
+  rw [hc]
+
+/-- Frobenius on `B⁺_max[1/t]` as an endomorphism over the p-adic integers. -/
+noncomputable def frobeniusAlgHom (ε : S) : BMaxAwayPeriod p ε →ₐ[ℤ_[p]] BMaxAwayPeriod p ε where
+  toRingHom := frobenius p ε
+  commutes' := frobenius_algebraMap_padicInt p ε
+
+/-- Evaluate the scalar-linear Frobenius by applying the underlying ring homomorphism. -/
+theorem frobeniusAlgHom_apply (ε : S) (x : BMaxAwayPeriod p ε) :
+    frobeniusAlgHom p ε x = frobenius p ε x :=
+  (rfl)
 
 end BMaxAwayPeriod
 

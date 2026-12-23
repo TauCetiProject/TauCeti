@@ -115,9 +115,7 @@ theorem isMaxAdmissible_iff_span_eq_top
         (ρ.periodInvariants (BMax ℓ) ℤ_[ℓ] : Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) := by
     apply Set.ext
     intro x
-    change (∀ g, TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x = x) ↔
-      x ∈ ρ.periodInvariants (BMax ℓ) ℤ_[ℓ]
-    rw [Representation.mem_periodInvariants_iff]
+    rw [Set.mem_ofPred_eq, SetLike.mem_coe, Representation.mem_periodInvariants_iff]
     exact forall_congr' fun g ↦ Iff.of_eq
       (congrArg (· = x) (periodAction_bMaxAction_apply j ρ g x).symm)
   rw [h]
@@ -139,17 +137,6 @@ def coeffEnd : R →+* Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
 theorem coeffEnd_tmul (a : R) (b : BMax ℓ) (v : V) :
     coeffEnd ℓ V a (b ⊗ₜ[ℤ_[ℓ]] v) = b ⊗ₜ[ℤ_[ℓ]] (a • v) :=
   (rfl)
-
-/-- The coefficients commute with the operators `f ⊗ ρ g` of an `R`-linear representation `ρ`. -/
-theorem map_restrictScalars_coeffEnd (ρ : Representation R Γ V) (f : BMax ℓ →ₗ[ℤ_[ℓ]] BMax ℓ)
-    (g : Γ) (a : R) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
-    TensorProduct.map f (ρ.restrictScalars ℤ_[ℓ] g) (coeffEnd ℓ V a x) =
-      coeffEnd ℓ V a (TensorProduct.map f (ρ.restrictScalars ℤ_[ℓ] g) x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b v =>
-    simp only [coeffEnd_tmul, TensorProduct.map_tmul, Representation.restrictScalars_apply,
-      map_smul]
-  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Coefficients
 

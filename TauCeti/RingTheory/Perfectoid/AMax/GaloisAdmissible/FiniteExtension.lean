@@ -68,24 +68,11 @@ theorem isPotentiallyMaxAdmissible_iff_exists_finiteDimensional [Module.Finite R
   rw [hcomparison,
     ρ.periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis (BMax ℓ) ℤ_[ℓ] hb']
   refine exists_congr fun L ↦ and_congr_right fun _ ↦ ?_
-  rw [Representation.periodComparisonFilter_surjective_iff_span_eq_top,
-    isMaxAdmissible_iff_span_eq_top]
-  have hsets :
-      ((ρ.restrictScalars ℤ_[ℓ]).periodInvariantsFilter (BMax ℓ) ℤ_[ℓ] (𝓟 (H L : Set Γ)) :
-        Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) =
-        {d : BMax ℓ ⊗[ℤ_[ℓ]] V | ∀ g : H L,
-          TensorProduct.map (frobGal ℓ 0 (j g.val)).toLinearMap
-            (ρ.restrictScalars ℤ_[ℓ] g.val) d = d} := by
-    apply Set.ext
-    intro d
-    rw [SetLike.mem_coe, Representation.mem_periodInvariantsFilter_iff]
-    simp only [Filter.Eventually, Filter.mem_principal, Set.subset_def, Set.mem_ofPred_eq]
-    constructor
-    · intro hd g
-      exact (periodAction_bMaxAction_apply j (ρ.restrictScalars ℤ_[ℓ]) g.val d).symm.trans
-        (hd g.val g.property)
-    · intro hd g hg
-      exact (periodAction_bMaxAction_apply j (ρ.restrictScalars ℤ_[ℓ]) g d).trans (hd ⟨g, hg⟩)
-  simp only [hsets, MonoidHom.comp_apply, Subgroup.coe_subtype, H]
+  rw [IsMaxAdmissible, Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top,
+    Perfectoid.maxAdmissibleAlong_comp_iff, Filter.map_top, Subgroup.coe_subtype,
+    Subtype.range_coe]
+  exact (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective _
+    (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
+      (isPrimitiveRootSystem_periodRootSystem ℓ)) j).symm
 
 end TauCeti.GaloisRep

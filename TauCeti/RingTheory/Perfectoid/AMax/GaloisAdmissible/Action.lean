@@ -94,29 +94,39 @@ theorem smulCommClass_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] 
     (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
       (isPrimitiveRootSystem_periodRootSystem ℓ)) j
 
-private def powCompAlgHom {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
-    (φ σ : B →+* B) (m : ℕ)
-    (hφ : ∀ c : R, φ (algebraMap R B c) = algebraMap R B c)
-    (hσ : ∀ c : R, σ (algebraMap R B c) = algebraMap R B c) : B →ₐ[R] B where
-  toRingHom := (φ ^ m).comp σ
-  commutes' c := by
-    change (φ ^ m) (σ (algebraMap R B c)) = algebraMap R B c
-    rw [hσ, RingHom.coe_pow]
-    exact Function.iterate_fixed (hφ c) m
+variable (ℓ) in
+/-- The action of a local Galois element on `B_max` as an endomorphism over `ℤ_ℓ`. -/
+def bMaxGaloisAlgHom (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ where
+  toRingHom := bMaxGaloisAction ℓ s
+  commutes' c := (bMaxGaloisAction_apply ℓ s (algebraMap ℤ_[ℓ] (BMax ℓ) c)).trans
+    (BMaxAwayPeriod.mapMonoidHom_algebraMap_padicInt _ _ s c)
+
+/-- Evaluate the scalar-linear Galois action by applying the underlying ring homomorphism. -/
+theorem bMaxGaloisAlgHom_apply (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (x : BMax ℓ) :
+    bMaxGaloisAlgHom ℓ s x = bMaxGaloisAction ℓ s x :=
+  (rfl)
 
 variable (ℓ) in
 /-- The `ℤ_ℓ`-algebra endomorphism `φ ^ m ∘ s` of `B_max`, for `s ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/
 def frobGal (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ :=
-  powCompAlgHom (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ)) (bMaxGaloisAction ℓ s) m
-    (BMaxAwayPeriod.frobenius_algebraMap_padicInt ℓ (periodRootSystem ℓ))
-    (fun c ↦ (bMaxGaloisAction_apply ℓ s (algebraMap ℤ_[ℓ] (BMax ℓ) c)).trans
-      (BMaxAwayPeriod.mapMonoidHom_algebraMap_padicInt _ _ s c))
+  BMaxAwayPeriod.frobeniusAlgHom ℓ (periodRootSystem ℓ) ^ m * bMaxGaloisAlgHom ℓ s
 
 /-- Evaluation of the Frobenius–Galois algebra map. -/
 theorem frobGal_apply (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (x : BMax ℓ) :
     frobGal ℓ m s x =
-      (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) ^ m) (bMaxGaloisAction ℓ s x) :=
-  (rfl)
+      (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) ^ m) (bMaxGaloisAction ℓ s x) := by
+  let φ := BMaxAwayPeriod.frobeniusAlgHom ℓ (periodRootSystem ℓ)
+  let σ := bMaxGaloisAlgHom ℓ s
+  let f := BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ)
+  calc
+    frobGal ℓ m s x = (φ ^ m) (σ x) := AlgHom.mul_apply (φ ^ m) σ x
+    _ = (⇑φ)^[m] (σ x) := congrFun (AlgHom.coe_pow φ m) (σ x)
+    _ = (⇑φ)^[m] (bMaxGaloisAction ℓ s x) :=
+      congrArg ((⇑φ)^[m]) (bMaxGaloisAlgHom_apply (ℓ := ℓ) s x)
+    _ = (⇑f)^[m] (bMaxGaloisAction ℓ s x) :=
+      congrFun (congrArg (fun k : BMax ℓ → BMax ℓ ↦ k^[m])
+        (funext (BMaxAwayPeriod.frobeniusAlgHom_apply ℓ (periodRootSystem ℓ)))) _
+    _ = _ := (congrFun (RingHom.coe_pow f m) _).symm
 
 /-- The action of `g` on `B_max ⊗ V` through `j` is `frobGal ℓ 0 (j g) ⊗ ρ g`. -/
 theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
@@ -130,9 +140,8 @@ theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[�
   rw [Representation.periodAction_apply]
   have h : (MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) g).toLinearMap =
       (frobGal ℓ 0 (j g)).toLinearMap := LinearMap.ext fun b ↦ by
-    -- The two maps evaluate through the pulled-back action and the zeroth Frobenius power.
-    change g • b = frobGal ℓ 0 (j g) b
-    rw [bMaxAction_smul_def j g b, frobGal_apply 0 (j g) b, pow_zero]
+    rw [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, MulSemiringAction.toAlgHom_apply,
+      bMaxAction_smul_def j g b, frobGal_apply 0 (j g) b, pow_zero]
     exact (RingHom.id_apply _).symm
   rw [h]
 
