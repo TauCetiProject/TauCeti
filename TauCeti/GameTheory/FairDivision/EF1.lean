@@ -26,12 +26,12 @@ variable {u : ι → Finset α → R} {a : α → ι}
 private theorem IsEF1.transfer [Fintype α] [Preorder R] (ha : IsEF1 u a) {i k : ι} {B : Finset α}
     (hle : u i (bundle a i) ≤ u i B) :
     u i (bundle a k) ≤ u i B ∨ ∃ g ∈ bundle a k, u i ((bundle a k).erase g) ≤ u i B :=
-  (ha i k).elim (fun h => Or.inl (h.trans hle)) fun ⟨g, hg, h⟩ => Or.inr ⟨g, hg, h.trans hle⟩
+  (isEF1_iff.1 ha i k).elim (fun h => Or.inl (h.trans hle)) fun ⟨g, hg, h⟩ =>
+    Or.inr ⟨g, hg, h.trans hle⟩
 private theorem exists_unenvied_of_maximal [Fintype α] [Finite ι] [Nonempty ι] [LinearOrder R]
     (hmax : MaximalFor (· ∈ {b | IsEF1 u b}) (fun b i => u i (bundle b i)) a) :
     ∃ i, ∀ j, u j (bundle a i) ≤ u j (bundle a j) := by
-  have : Fintype ι := Fintype.ofFinite ι
-  by_contra h; push Not at h; choose f hf using h
+  have : Fintype ι := Fintype.ofFinite ι; by_contra h; push Not at h; choose f hf using h
   obtain ⟨c, hc, hcs⟩ := (Set.mapsTo_univ f Set.univ).exists_isCycle
     (fun j _ heq => lt_irrefl _ (heq ▸ hf j)) Set.univ_nonempty
   have hge : ∀ k, u k (bundle a k) ≤ u k (bundle (c ∘ a) k) := fun k => by
@@ -40,9 +40,9 @@ private theorem exists_unenvied_of_maximal [Fintype α] [Finite ι] [Nonempty ι
     · have hck : f (c.symm k) = k := by rw [← (hcs _ hk).2, c.apply_symm_apply]
       simpa [hck] using (hf (c.symm k)).le
     · rw [Equiv.Perm.mem_supportFinset_iff, not_not, c.apply_symm_apply] at hk; rw [← hk]
-  have hef1 : IsEF1 u (c ∘ a) := fun i j => by rw [bundle_equiv_comp]; exact hmax.1.transfer (hge i)
-  obtain ⟨j₀, hj₀⟩ := hc.nonempty_supportFinset
-  have hle0 := hmax.2 hef1 hge (f j₀)
+  have hef1 : IsEF1 u (c ∘ a) := isEF1_iff.2 fun i j => by
+    rw [bundle_equiv_comp]; exact hmax.1.transfer (hge i)
+  obtain ⟨j₀, hj₀⟩ := hc.nonempty_supportFinset; have hle0 := hmax.2 hef1 hge (f j₀)
   dsimp only at hle0
   rw [bundle_equiv_comp, show c.symm (f j₀) = j₀ by
     rw [← (hcs j₀ hj₀).2, c.symm_apply_apply]] at hle0
@@ -63,7 +63,7 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
     (Finset.erase_eq_of_notMem (hnotS B))
   have hSi (B : Finset α) (hB : g₀ ∉ B) : B ∩ insert g₀ S = B ∩ S :=
     Finset.inter_insert_of_notMem hB
-  intro i j
+  refine isEF1_iff.2 fun i j => ?_
   by_cases hj : j = i₀
   · subst hj
     refine Or.inr ⟨g₀, by simp [a', bundle_update], ?_⟩
@@ -85,7 +85,7 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
   dsimp only; rw [her]; exact h.trans (hmono i)
 end
 private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset α → R} {a : α → ι}
-    (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
+    (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := isEF1_iff.2 fun i j => by
   rcases (bundle a j).eq_empty_or_nonempty with h | ⟨g, hg⟩
   · rw [h]; exact Or.inl (hu i (Finset.empty_subset _))
   · have hs : (bundle a j).erase g = ∅ := Finset.eq_empty_of_forall_notMem fun g' hg' =>
@@ -102,7 +102,7 @@ theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
       obtain ⟨a, ha⟩ := this Finset.univ; simp only [Finset.inter_univ] at ha; exact ⟨a, ha⟩
     intro S
     induction S using Finset.induction_on with
-    | empty => exact ⟨fun _ => Classical.arbitrary ι, fun _ _ => Or.inl (by simp)⟩
+    | empty => exact ⟨fun _ => Classical.arbitrary ι, isEF1_iff.2 fun _ _ => Or.inl (by simp)⟩
     | @insert g₀ S hg₀ ih =>
       obtain ⟨a, hmax⟩ := Set.Finite.exists_maximalFor (fun b i => u i (bundle b i ∩ S))
         {b : α → ι | IsEF1 (fun i B => u i (B ∩ S)) b} (Set.toFinite _) ih
