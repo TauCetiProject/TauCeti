@@ -161,12 +161,11 @@ theorem exists_isOpen_isCompact_mapsTo [PrespectralSpace X] :
       congr 1
       lia
 
-/-- If `W` is a trapping region of `γ` in a taut prespectral space, every quasi-compact set of moved
-points lies in `γ⁻ᵃ(W) ∖ F` for some `a`, where `F` is the closed set `γᵇ(closure W)` for some
-`b`. -/
-theorem exists_mapsTo_disjoint_image_closure [PrespectralSpace X] [TautSpace X]
-    (hWo : IsOpen W) (hWc : IsCompact W) (hfW : fixedPoints γ ⊆ W) (hW : MapsTo γ W W)
-    (hK : IsCompact K) (hKf : Disjoint K (fixedPoints γ)) :
+/-- If `W` is a trapping region of `γ` in a taut space, every quasi-compact set of moved points lies
+in `γ⁻ᵃ(W) ∖ F` for some `a`, where `F` is the closed set `γᵇ(closure W)` for some `b`. -/
+theorem exists_mapsTo_disjoint_image_closure [TautSpace X] (hWo : IsOpen W) (hWc : IsCompact W)
+    (hfW : fixedPoints γ ⊆ W) (hW : MapsTo γ W W) (hK : IsCompact K)
+    (hKf : Disjoint K (fixedPoints γ)) :
     ∃ a b : ℕ, MapsTo γ^[a] K W ∧ IsClosed (γ^[b] '' closure W) ∧
       Disjoint K (γ^[b] '' closure W) := by
   have hmono : Monotone fun n ↦ γ^[n] ⁻¹' W := monotone_nat_of_le_succ fun n x hx ↦ by
@@ -176,7 +175,7 @@ theorem exists_mapsTo_disjoint_image_closure [PrespectralSpace X] [TautSpace X]
     hC.elim_directed_cover (fun n ↦ γ^[n] ⁻¹' W) (fun n ↦ hWo.preimage (γ.continuous.iterate n))
       (fun x _ ↦ mem_iUnion.2 (hγ.eventually_iterate_mem x hWo hfW).exists) hmono.directed_le
   obtain ⟨a, ha⟩ := habs hK
-  obtain ⟨m, hm⟩ := habs hWc.closure_of_tautSpace
+  obtain ⟨m, hm⟩ := habs (TautSpace.isCompact_closure_of_isOpen hWo hWc)
   have hanti : Antitone fun n ↦ γ^[n] '' closure W := antitone_nat_of_succ_le fun n ↦ by
     rw [iterate_succ, image_comp]
     exact image_mono (hW.closure γ.continuous).image_subset
@@ -367,7 +366,7 @@ theorem isQuotientCoveringMap [TautSpace X] (hX : IsLocallySpectralSpace X)
 
 /-- The orbit of a moved point under a homeomorphism `γ` that is contracting to its fixed points
 passes through `W ∖ γ(W)`, for every quasi-compact open neighbourhood `W` of the fixed locus. -/
-theorem exists_zpow_apply_mem_diff_image (hWo : IsOpen W) (hWc : IsCompact W)
+theorem exists_zpow_apply_mem_sdiff_image (hWo : IsOpen W) (hWc : IsCompact W)
     (hfW : fixedPoints γ ⊆ W) (hx : x ∉ fixedPoints γ) :
     ∃ m : ℤ, (γ ^ m) x ∈ W \ γ '' W := by
   have hbdd : ∃ b : ℤ, ∀ m : ℤ, (γ ^ m) x ∈ W → b ≤ m := by
@@ -397,7 +396,7 @@ theorem compactSpace_quotient [PrespectralSpace X] :
     exact ⟨⟨x, fun hxf ↦ hx.2 ⟨x, hfW hxf, mem_fixedPoints_iff.1 hxf⟩⟩, rfl⟩
   refine ⟨(hD.image continuous_quotient_mk').of_isClosed_subset isClosed_univ fun y _ ↦ ?_⟩
   obtain ⟨x, rfl⟩ := Quotient.exists_rep y
-  obtain ⟨m, hm⟩ := hγ.exists_zpow_apply_mem_diff_image hWo hWc hfW x.property
+  obtain ⟨m, hm⟩ := hγ.exists_zpow_apply_mem_sdiff_image hWo hWc hfW x.property
   exact ⟨(γ.restrictComplFixedPoints ^ m) x, by simpa using hm,
     Quotient.sound (MulAction.orbitRel_apply.2 ⟨⟨_, m, rfl⟩, by
       simp only [Subgroup.smul_def, Homeomorph.smul_def]⟩)⟩

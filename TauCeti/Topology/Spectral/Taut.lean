@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Spectral.Prespectral
 public import Mathlib.Topology.QuasiSeparated
+import TauCeti.Topology.Sets.CompactOpens
 import TauCeti.Topology.Spectral.Prespectral
 
 /-!
@@ -27,8 +28,7 @@ a quasi-compact space along an open subset that is not quasi-compact.
 
 * `IsCompact.closure_of_tautSpace`, `TauCeti.tautSpace_iff_isCompact_closure`: on a prespectral
   space, tautness controls the closures of all quasi-compact subsets.
-* Quasi-compact quasiseparated spaces, Hausdorff spaces, and products of two taut prespectral spaces
-  are taut.
+* Quasi-compact quasiseparated spaces, Hausdorff spaces, and products of two taut spaces are taut.
 
 ## References
 
@@ -71,24 +71,12 @@ instance (priority := 100) [CompactSpace X] [QuasiSeparatedSpace X] : TautSpace 
 instance (priority := 100) [T2Space X] : TautSpace X :=
   ⟨fun _ hU ↦ hU.closure⟩
 
-/-- The product of two taut prespectral spaces is taut. -/
-instance [PrespectralSpace X] [TautSpace X] [PrespectralSpace Y] [TautSpace Y] :
-    TautSpace (X × Y) where
-  toQuasiSeparatedSpace := by
-    let b : {U : Set X // IsOpen U ∧ IsCompact U} × {V : Set Y // IsOpen V ∧ IsCompact V} →
-        Set (X × Y) := fun p ↦ p.1.val ×ˢ p.2.val
-    have hb : IsTopologicalBasis (range b) := by
-      convert (PrespectralSpace.isTopologicalBasis (X := X)).prod
-        (PrespectralSpace.isTopologicalBasis (X := Y)) using 1
-      ext W
-      simp [b, mem_image2, and_assoc]
-    refine .of_isTopologicalBasis hb fun p q ↦ ?_
-    rw [prod_inter_prod]
-    exact (p.1.property.2.inter_of_isOpen q.1.property.2 p.1.property.1 q.1.property.1).prod
-      (p.2.property.2.inter_of_isOpen q.2.property.2 p.2.property.1 q.2.property.1)
-  isCompact_closure_of_isOpen {W} _ hW := by
-    refine ((hW.image continuous_fst).closure_of_tautSpace.prod
-      (hW.image continuous_snd).closure_of_tautSpace).of_isClosed_subset isClosed_closure ?_
+/-- The product of two taut spaces is taut. -/
+instance [TautSpace X] [TautSpace Y] : TautSpace (X × Y) where
+  isCompact_closure_of_isOpen {W} hWo hW := by
+    refine ((TautSpace.isCompact_closure_of_isOpen (isOpenMap_fst W hWo)
+      (hW.image continuous_fst)).prod (TautSpace.isCompact_closure_of_isOpen
+        (isOpenMap_snd W hWo) (hW.image continuous_snd))).of_isClosed_subset isClosed_closure ?_
     rw [← closure_prod_eq]
     exact closure_mono subset_fst_image_prod_snd_image
 
