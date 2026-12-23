@@ -75,7 +75,8 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     exact integral_le_measureReal (measure_ne_top _ _) (ae_of_all _ fun x ↦ by
       by_cases hx : x ∈ O
       · simpa only [Set.indicator_of_mem hx, Pi.one_apply] using (hg01 x).2
-      · simpa only [Set.indicator_of_notMem hx, ContinuousMap.zero_apply] using (hg0 hx).le)
+      · rw [Set.indicator_of_notMem hx]
+        exact (hg0 hx).le)
   -- a block in which the average of `ψ g` is small
   have hev : ∀ᶠ j : ℕ in (hyperfilter ℕ : Filter ℕ),
       (1 / ((j : ℝ) + 1)) * ∑ i ∈ P j, ψ i g < 1 / 4 ∧ 2 * (M + L) + 2 ≤ j :=
