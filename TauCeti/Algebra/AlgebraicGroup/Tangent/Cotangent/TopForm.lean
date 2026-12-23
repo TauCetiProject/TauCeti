@@ -14,15 +14,21 @@ public import TauCeti.LinearAlgebra.Determinant.BaseChange
 
 Let `H` be a commutative Hopf algebra over `R`, the coordinate ring of the affine group
 `G = Spec H`, with cotangent space at the identity `ω = 𝔪 ⧸ 𝔪 ^ 2`, `𝔪 = ker ε`
-(`TauCeti.Bialgebra.CotangentSpace`). The left-invariant differentials of `G` are the elements of
-`ω` (`TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace`), so the left-invariant
-top-degree differential forms are the top exterior power
+(`TauCeti.Bialgebra.CotangentSpace`), assumed finite. The left-invariant differentials of `G` are
+the elements of `ω` (`TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace`), so the
+left-invariant top-degree differential forms are the top exterior power
 
 `ω_G = ⋀ᵈ ω`, `d = dim ω`
 
-(`TauCeti.Bialgebra.TopFormLine`), the determinant line of `ω`. A *gauge form* is a nonzero
-element of it; gauge forms define the Haar measures `|ω|_v` on the groups of local points and,
-through their product over all places, the Tamagawa measure.
+(`TauCeti.Bialgebra.TopFormLine`), the determinant line of `ω`. Over a field, a *gauge form* is a
+nonzero element of it; gauge forms define the Haar measures `|ω|_v` on the groups of local points
+and, through their product over all places, the Tamagawa measure.
+
+The construction `TauCeti.Bialgebra.TopFormLine` is stated for a commutative bialgebra, where it
+is just the determinant line of the cotangent space at the identity of the affine monoid; its
+interpretation as the line of left-invariant top forms holds only for Hopf algebras. It is only
+defined when the cotangent space is finite (for instance the infinite torus, whose cotangent space
+is infinite-dimensional, has no top-form line), so that the top degree `d` exists.
 
 This file proves the three basic properties of this line:
 
@@ -67,27 +73,37 @@ namespace Bialgebra
 
 variable (R A : Type*) [CommRing R] [CommRing A] [_root_.Bialgebra R A]
 
-/-- The line `ω_G = ⋀ᵈ (𝔪 ⧸ 𝔪 ^ 2)` of invariant top-degree forms of the affine monoid
-`Spec A`: the determinant line (`TauCeti.detLine`) of the cotangent space at the identity, of
-dimension `d`. For a Hopf algebra it is the space of left-invariant top-degree differential forms
-of the affine group `Spec A`, and its nonzero elements are the gauge forms. -/
-abbrev TopFormLine : Type _ := detLine R (CotangentSpace R A)
+/-- The top-form line `ω_G = ⋀ᵈ (𝔪 ⧸ 𝔪 ^ 2)` of the affine monoid `Spec A`, for a cotangent
+space at the identity that is finite: the determinant line (`TauCeti.detLine`) of the cotangent
+space at the identity, of degree `d = finrank R (𝔪 ⧸ 𝔪 ^ 2)`. For a bialgebra this is only the
+determinant of the identity cotangent space. For a Hopf algebra it is the space of left-invariant
+top-degree differential forms of the affine group `Spec A`, and over a field its nonzero elements
+are the gauge forms. The finiteness hypothesis is not used by the construction; it records that
+the top-form line is only defined when the top degree exists. -/
+abbrev TopFormLine [_hfin : Module.Finite R (CotangentSpace R A)] : Type _ :=
+  detLine R (CotangentSpace R A)
 
-/-- **The invariant top-degree forms form a line**: when the cotangent space at the identity is
-free, for instance over a field, `ω_G` has rank one. When the cotangent space is not finite the
-statement holds through the `finrank = 0` convention, `ω_G` being then the degree-zero exterior
-power. -/
-@[simp]
+variable [Module.Finite R (CotangentSpace R A)]
+
+/-- **The top-form line has rank one**: when the cotangent space at the identity is finite free,
+for instance finite-dimensional over a field, `ω_G` has rank one. -/
 theorem finrank_topFormLine [Nontrivial R] [Module.Free R (CotangentSpace R A)] :
     finrank R (TopFormLine R A) = 1 :=
   finrank_detLine R _
 
 section BaseChange
 
-variable (S : Type*) [CommRing S] [Algebra R S] [StrongRankCondition R] [StrongRankCondition S]
-  [Module.Free R (CotangentSpace R A)]
+variable (S : Type*) [CommRing S] [Algebra R S]
 
-/-- **Invariant top-degree forms commute with extension of scalars**: for a commutative
+/-- The cotangent space at the identity of `S ⊗[R] A` over `S` is finite when that of `A` over `R`
+is, being its base change (`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`). -/
+instance instModuleFiniteCotangentSpaceBaseChange :
+    Module.Finite S (CotangentSpace S (S ⊗[R] A)) :=
+  Module.Finite.equiv (cotangentSpaceBaseChangeEquiv R S A)
+
+variable [StrongRankCondition R] [StrongRankCondition S] [Module.Free R (CotangentSpace R A)]
+
+/-- **The top-form line commutes with extension of scalars**: for a commutative
 `R`-algebra `S`, the isomorphism `S ⊗[R] ω_{Spec A} ≃ ω_{Spec (S ⊗[R] A)}` sending
 `c ⊗ (dh₁ ∧ ⋯ ∧ dh_d)` to `c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_d))`, where `dh` is the class of
 `h - ε h` (`TauCeti.Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`). It is the
@@ -100,9 +116,9 @@ def topFormLineBaseChangeEquiv : S ⊗[R] TopFormLine R A ≃ₗ[S] TopFormLine 
 variable {R A S}
 
 /-- `TauCeti.Bialgebra.topFormLineBaseChangeEquiv` sends `c ⊗ (dh₁ ∧ ⋯ ∧ dh_n)` to
-`c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_n))`, for an invariant top form given in the exterior algebra as
-the exterior product of the differentials `dhᵢ`, the classes of `hᵢ - ε hᵢ`, indexed by any
-`Fin n`. -/
+`c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_n))`, for an element of the top-form line given in the exterior
+algebra as the exterior product of the differentials `dhᵢ`, the classes of `hᵢ - ε hᵢ`, indexed by
+any `Fin n`. -/
 theorem coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti (c : S) {x : TopFormLine R A}
     {n : ℕ} {h : Fin n → A}
     (hx : (x : ExteriorAlgebra R (CotangentSpace R A)) =
@@ -119,7 +135,7 @@ theorem coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti (c : S) {x : TopFo
     cotangentSpaceBaseChangeEquiv_tmul_cotangentMap R S A (1 : S) (h i)
 
 /-- **Extension of scalars preserves the empty generator**: when the cotangent space has rank zero,
-so that both lines of invariant top forms are identified with the scalars by
+so that both top-form lines are identified with the scalars by
 `TauCeti.detLineEquivOfFinrankEqZero`, `TauCeti.Bialgebra.topFormLineBaseChangeEquiv` is
 `c ⊗ r ↦ c * r`; in particular it sends the empty wedge to the empty wedge. -/
 theorem detLineEquivOfFinrankEqZero_topFormLineBaseChangeEquiv_tmul
