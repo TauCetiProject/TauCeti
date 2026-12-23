@@ -309,10 +309,11 @@ def finiteRightTranslate : Representation ℂ D (adelicSmoothFunctions I G D) wh
     (q := (adelicSmoothFunctions I G D).toSubmodule) (fun _ hf ↦ comp_snd_mul_right_mem hf u)
   map_one' := by
     refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
-    change f.val (p.1, p.2 * 1) = f.val p
-    rw [mul_one]
+    simp [LinearMap.restrict_apply, LinearMap.funLeft_apply]
   map_mul' u v := by
     refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
+    -- The two nested restrictions are coerced from the subalgebra, so
+    -- LinearMap.restrict_apply does not match the coercions here.
     change f.val (p.1, p.2 * (u * v)) = f.val (p.1, p.2 * u * v)
     rw [mul_assoc]
 
@@ -506,6 +507,8 @@ theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunction
     f ∈ leftInvariant I Γ ↔ IsLeftInvariant Γ f.val := by
   rw [leftInvariant, Submodule.mem_comap, Representation.mem_coindV]
   rw [isLeftInvariant_iff]
+  simp only [Representation.trivial_apply, Subgroup.subtype_apply, AlgHom.toLinearMap_apply,
+    Subalgebra.coe_val]
   exact ⟨fun h γ hγ ↦ h ⟨γ, hγ⟩, fun h γ ↦ h γ γ.property⟩
 
 @[simp]
@@ -528,6 +531,16 @@ def leftInvariantSubrepresentation (Γ : Subgroup (G × D)) :
     Subrepresentation (rightTranslate I G D) where
   toSubmodule := leftInvariant I Γ
   apply_mem_toSubmodule y _ hf := rightTranslate_mem_leftInvariant hf y
+
+@[simp]
+theorem mem_leftInvariantSubrepresentation {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ leftInvariantSubrepresentation I Γ ↔ f ∈ leftInvariant I Γ :=
+  Iff.rfl
+
+@[simp]
+theorem leftInvariantSubrepresentation_toSubmodule (Γ : Subgroup (G × D)) :
+    (leftInvariantSubrepresentation I Γ).toSubmodule = leftInvariant I Γ := by rfl
 
 end LeftInvariant
 
