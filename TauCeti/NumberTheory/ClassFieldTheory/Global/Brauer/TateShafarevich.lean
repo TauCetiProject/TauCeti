@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.FieldTheory.GaloisCohomology.Coefficients
 public import TauCeti.FieldTheory.GaloisCohomology.TateShafarevich
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-import TauCeti.NumberTheory.ClassFieldTheory.Brauer.TorsionBaseChange
+import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.BaseChange
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
 
 /-!
@@ -17,8 +17,8 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
 
 Let `K` be a number field and `n ≥ 1`. A class in `H²(G_K, μₙ)` whose localizations at all finite
 and all infinite places vanish is zero. Indeed `H²(G_K, μₙ)` embeds into `Br K` (`h2MuToBr`), this
-embedding commutes with localization (`brBaseChange_h2MuToBr`), and a Brauer class that vanishes at
-all places is zero (`brLocalization_injective`).
+embedding commutes with localization (`brBaseChange_h2MuToBr_galRepOfModuleH2Equiv`), and a Brauer
+class that vanishes at all places is zero (`brLocalization_injective`).
 
 The kernels are Mathlib's `ContinuousCohomology.tateShafarevich`, for the family of the completions
 `K_v` at the finite places and for the family of the completions `K_w` at the infinite places. Their
@@ -84,7 +84,7 @@ private theorem brBaseChange_h2MuToBr_eq_zero_of_mem_tateShafarevich {K : Type u
     (kummerCoeffBaseChange n τ) continuous_of_discreteTopology
     (kummerCoeffBaseChange_smul n τ)) hequiv).trans
       ((DFunLike.congr_fun hcomp x).symm.trans hzero)
-  rw [brBaseChange_h2MuToBr n τ, hlocal, map_zero, map_zero]
+  rw [brBaseChange_h2MuToBr_galRepOfModuleH2Equiv n τ, hlocal, map_zero, map_zero]
 
 variable (K : Type) [Field K] [NumberField K] {n : ℕ} [NeZero n]
 

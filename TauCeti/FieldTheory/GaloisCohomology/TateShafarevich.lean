@@ -81,18 +81,12 @@ theorem exists_absoluteGaloisGroupMap_eq_map :
       commutes' := fun c ↦ (hιK c).trans (IsScalarTower.algebraMap_apply K L _ c).symm }
   -- `ι` carries separable elements over `K` to separable elements over `L`.
   have hsep (x : SeparableClosure K) :
-      ιK (x : AlgebraicClosure K) ∈ separableClosure L (AlgebraicClosure L) := by
-    have hx : IsSeparable K (x : AlgebraicClosure K) := mem_separableClosure_iff.1 x.property
-    have hx' : IsSeparable K (ιK (x : AlgebraicClosure K)) := by
-      rw [IsSeparable, minpoly.algHom_eq ιK ιK.injective]
-      exact hx
-    exact mem_separableClosure_iff.2 (hx'.tower_top L)
+      ιK (x : AlgebraicClosure K) ∈ separableClosure L (AlgebraicClosure L) :=
+    mem_separableClosure_iff.2
+      (((mem_separableClosure_iff.1 x.property).map ιK ιK.injective).tower_top L)
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L :=
-    { toFun x := ⟨ιK (x : AlgebraicClosure K), hsep x⟩
-      map_one' := Subtype.ext (map_one ιK)
-      map_mul' x y := Subtype.ext (map_mul ιK (x : AlgebraicClosure K) y)
-      map_zero' := Subtype.ext (map_zero ιK)
-      map_add' x y := Subtype.ext (map_add ιK (x : AlgebraicClosure K) y)
+    { (ιK.comp (separableClosure K (AlgebraicClosure K)).val).toRingHom.codRestrict
+        (separableClosure L (AlgebraicClosure L)) hsep with
       commutes' c := Subtype.ext (ιK.commutes c) }
   refine ⟨τ, fun g ↦ ((absoluteGaloisGroupMap_eq_iff τ).2 fun x ↦ Subtype.ext ?_).symm⟩
   exact (coe_absoluteGaloisGroupRestrictEquiv_apply L g (τ x)).trans <|
