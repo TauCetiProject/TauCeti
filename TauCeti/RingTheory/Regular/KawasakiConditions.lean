@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.RingTheory.KrullDimension.Secant
 public import TauCeti.RingTheory.Regular.DSequence
 public import TauCeti.RingTheory.Regular.Prefix.Product
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Kawasaki's conditions
@@ -144,12 +145,6 @@ theorem KawasakiConditions.of_two_le_length {rs : List R}
     else torsionBy_eq_torsionBySet_of_length_le_one (by omega) n _ _
   isSMulRegular_of_isSMulRegular_prefixQuotient := h₃
 
-omit [IsLocalRing R] in
-/-- A linear equivalence `M ≃ N` induces `M ⧸ J M ≃ N ⧸ J N`. -/
-private noncomputable def quotientSMulTopCongr (J : Ideal R) (e : M ≃ₗ[R] N) :
-    (M ⧸ (J • ⊤ : Submodule R M)) ≃ₗ[R] N ⧸ (J • ⊤ : Submodule R N) :=
-  Submodule.Quotient.equiv _ _ e (by rw [map_smul'', Submodule.map_top, LinearEquiv.range])
-
 /-- The common transfer argument behind invariance under linear equivalence and robustness: if
 each auxiliary list `bs` for `N` corresponds to the auxiliary list `pre ++ bs` for `M`, with
 `M ⧸ (pre ++ bs) M ≃ N ⧸ (bs) N`, then Kawasaki's conditions pass from `M` to `N`. -/
@@ -161,7 +156,7 @@ private theorem KawasakiConditions.of_append_equiv {rs pre : List R}
   isDSequence_reverse_prefixQuotient bs hbs :=
     ((e bs).isDSequence_congr _).1 (h.isDSequence_reverse_prefixQuotient _ (hsec bs hbs))
   torsionBy_pow_eq_torsionBySet bs hbs r hr m n hm hn :=
-    ((quotientSMulTopCongr _ (e bs)).torsionBy_eq_torsionBySet_iff _ _).1
+    (((e bs).quotientSMulTopCongr _).torsionBy_eq_torsionBySet_iff _ _).1
         (h.torsionBy_pow_eq_torsionBySet _ (hsec bs hbs) r hr m n hm hn)
   isSMulRegular_of_isSMulRegular_prefixQuotient bs b hbs hreg := by
     have hsec' : IsSecant (prefixQuotient M rs) ((pre ++ bs) ++ [b]) := by
@@ -170,7 +165,7 @@ private theorem KawasakiConditions.of_append_equiv {rs pre : List R}
     obtain ⟨h₁, h₂⟩ := h.isSMulRegular_of_isSMulRegular_prefixQuotient (pre ++ bs) b hsec'
       (((prefixQuotient.congr rs (e bs)).isSMulRegular_congr b).2 hreg)
     refine ⟨((e bs).isSMulRegular_congr b).1 h₁, fun n hn ↦ ?_⟩
-    exact ((quotientSMulTopCongr _ (e bs)).isSMulRegular_congr b).1 (h₂ n hn)
+    exact (((e bs).quotientSMulTopCongr _).isSMulRegular_congr b).1 (h₂ n hn)
 
 /-- Kawasaki's conditions are invariant under linear equivalence of modules. -/
 theorem _root_.LinearEquiv.kawasakiConditions_iff (e : M ≃ₗ[R] N) {rs : List R} :
@@ -221,7 +216,7 @@ theorem KawasakiConditions.isSMulRegular_quotient_prefixProduct_pow {rs : List R
     (h : KawasakiConditions M rs) {b : R} (hb : IsSecant (prefixQuotient M rs) [b])
     (hreg : IsSMulRegular (prefixQuotient M rs) b) {n : ℕ} (hn : 0 < n) :
     IsSMulRegular (M ⧸ (prefixProduct rs rs.length ^ n • ⊤ : Submodule R M)) b :=
-  ((quotientSMulTopCongr _ (prefixQuotient.nilEquiv M)).isSMulRegular_congr b).1
+  (((prefixQuotient.nilEquiv M).quotientSMulTopCongr _).isSMulRegular_congr b).1
     ((h.isSMulRegular_of_isSMulRegular_prefixQuotient [] b hb
       (((prefixQuotient.congr rs (prefixQuotient.nilEquiv M)).isSMulRegular_congr b).2
         hreg)).2 n hn)
@@ -266,7 +261,7 @@ theorem kawasakiConditions_iff_of_supportDim_nonpos {rs : List R}
           torsionBySet R (M ⧸ (prefixProduct rs (rs.length - 1) ^ n • ⊤ : Submodule R M))
             (Ideal.ofList rs) := by
   -- The quotient of `M ⧸ () M` by `J` is the quotient of `M` by `J`.
-  let e (J : Ideal R) := quotientSMulTopCongr J (prefixQuotient.nilEquiv M)
+  let e (J : Ideal R) := (prefixQuotient.nilEquiv M).quotientSMulTopCongr J
   refine ⟨fun h ↦ ⟨h.isDSequence_reverse, fun r hr m n hm hn ↦
       ((e _).torsionBy_eq_torsionBySet_iff _ _).1
         (h.torsionBy_pow_eq_torsionBySet [] .nil r hr m n hm hn)⟩, fun ⟨hd, ht⟩ ↦ ?_⟩
