@@ -355,10 +355,9 @@ theorem smul_eq_of_mem_inertiaGroup_of_smul_pow_eq {σ : Γ} (h : σ ∈ A.inert
   have hζN : (σ • y / y) ^ N = 1 := by
     rw [div_pow, ← smul_pow', hyN, div_self (pow_ne_zero _ hy0)]
   have hζ1 : A.valuation (σ • y / y - 1) < 1 := by
-    have : σ • y / y - 1 = (σ • y - y) / y := by field_simp
-    rw [this, map_div₀, hy, div_one]
+    rw [div_sub_one hy0, map_div₀, hy, div_one]
     simpa using h1
-  have := A.valuation.eq_of_pow_eq_one_of_sub_lt_one hζN (one_pow N) hN hζ1
+  have := A.valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one hζN hN hζ1
   rwa [div_eq_one_iff_eq hy0] at this
 
 /-! ### Frobenius elements along equivariant ring maps -/

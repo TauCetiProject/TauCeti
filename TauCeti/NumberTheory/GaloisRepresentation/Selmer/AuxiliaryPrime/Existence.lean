@@ -21,9 +21,7 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligibl
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Kummer
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.ResidueDegree
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
-import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 
 /-!
 # Auxiliary primes with a prescribed Frobenius element
@@ -52,9 +50,9 @@ conjugate, in the anticyclotomic setting. The construction is the following.
    (`TauCeti.GaloisRep.apply_eq_self_of_mem_normalClosure_inertiaAbove`).
 3. Chebotarev gives a split place `P` of prime norm off `T ∪ R ∪ conj R` and a prime `Q` above it
    at which every arithmetic Frobenius element fixes `ζ` and the chosen roots and lies in `W`
-   (`TauCeti.GaloisRep.exists_forall_isArithFrobAtIntegralPrime_mem`). Then `N P ≡ 1 (mod q)`
-   (`TauCeti.GaloisRep.exists_natCard_eq_one_add_mul_of_apply_eq_self`) and
-   a Frobenius element `σ` at `Q` fixes a `q`-th root of every `T`-unit.
+   (`NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIntegralPrime_mem`). Then
+   `N P ≡ 1 (mod q)` (`TauCeti.GaloisRep.exists_natCard_eq_one_add_mul_of_apply_eq_self`) and a
+   Frobenius element `σ` at `Q` fixes a `q`-th root of every `T`-unit.
 4. Let `γ` be a tame generator at `Q` and `u` a unit at `P` with `Art_P(u) = γ`, whose residue
    generates (`TauCeti.GaloisRep.exists_unit_finiteIdeleArtinMap_eq_of_isTameGeneratorAt`). The
    discrete logarithm at `P` sending `u` to `1` kills the `T`-units, since `σ` fixes their roots, so
@@ -135,27 +133,23 @@ theorem exists_isFromU1_apply_eq_ofAdd_one [IsCMField E] {q k : ℕ}
       (Valued.v : Valuation (P.adicCompletion E) ℤᵐ⁰).valuationSubring) = 1 + q * k := by
     rw [← hcard]
     exact Nat.card_congr (P.residueFieldEquivAdicCompletionIntegers (K := E)).symm.toEquiv
-  have hϖ : ∃ ϖ : P.adicCompletion E, Valued.v ϖ = WithZero.exp (-1) := by
-    obtain ⟨π, hπ⟩ := P.valuation_exists_uniformizer E
-    exact ⟨algebraMap E _ π, by rw [HeightOneSpectrum.valuedAdicCompletion_algebraMap, hπ]⟩
+  have hϖ : ∃ ϖ : P.adicCompletion E, Valued.v ϖ = WithZero.exp (-1) :=
+    P.valuedAdicCompletion_surjective E (WithZero.exp (-1))
   -- the discrete logarithm at `P` kills the `T`-units, so extends to idele classes
   obtain ⟨lg, hlg_cont, hlg_u, hlg_pow⟩ := exists_continuous_discreteLog hcard' hϖ hu hgen
   have hlgT (x : Eˣ) (hx : unitEmbedding (𝓞 E) E x ∈ sIntegralUnits (𝓞 E) E T) :
       lg (unitsProj E P (unitEmbedding (𝓞 E) E x)) = 1 := by
-    have hxT : x ∈ T.unit E := fun v hv ↦ by
-      simpa [HeightOneSpectrum.valuedAdicCompletion_algebraMap] using
-        mem_sIntegralUnits_iff.mp hx v hv
+    have hxT : x ∈ T.unit E := by
+      rwa [← Subgroup.mem_comap, comap_unitEmbedding_sIntegralUnits] at hx
     obtain ⟨y, hy, hfix⟩ := hroot x hxT
     exact hlg_pow _ (pow_mem_principalUnitGroup_of_isArithFrobAtIntegralPrime hσ hcard
       (hxT P hPT) hy hfix)
   obtain ⟨θ, hθc, hθK, hθT⟩ := exists_continuous_ideleClassCharacter_of_local hT hlg_cont hlgT
   -- class field theory turns `x ↦ θ (x / conj x)` into a Galois character
   let θ' : (𝔸ᶠ[E])ˣ →* Multiplicative (ZMod q) :=
-    { toFun x := θ (x / star x)
-      map_one' := by simp
-      map_mul' x y := by simp only [star_mul', mul_div_mul_comm, map_mul] }
+    θ.comp (MonoidHom.id _ / (starMulAut : MulAut (𝔸ᶠ[E])ˣ).toMonoidHom)
   have hθ'K (x : Eˣ) : θ' (unitEmbedding (𝓞 E) E x) = 1 := by
-    simp [θ', star_unitEmbedding, ← map_div, hθK]
+    simp [θ', star_unitEmbedding, hθK]
   obtain ⟨μ, ⟨hμc, hμ⟩, -⟩ := ClassFieldTheory.existsUnique_continuous_comp_finiteIdeleArtinMap_eq
     θ' (hθc.comp (continuous_id.div' continuous_star)) hθ'K
   have hμArt (x : (𝔸ᶠ[E])ˣ) : μ (ClassFieldTheory.finiteIdeleArtinMap E x) = θ (x / star x) :=
@@ -210,7 +204,7 @@ theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k :
     rintro rfl
     obtain ⟨h, -⟩ := Nat.card_eq_one_iff_unique.1 (by simpa using hcard)
     exact not_subsingleton _ h⟩
-  obtain ⟨γ, hγ⟩ := exists_isTameGeneratorAt (v := P) Q
+  obtain ⟨γ, hγ⟩ := Q.exists_isTameGeneratorAt (v := P)
   obtain ⟨χ, hχγ, hχ⟩ := exists_isFromU1_apply_eq_ofAdd_one hT hPT hP hcard hσ hγ hroot
   have hγI : γ ∈ inertiaGroup E Q := (inertiaGroup_eq_map_inertiaSubgroup Q).symm ▸ hγ.mem_inertia
   set φ := σ * γ ^ (Multiplicative.toAdd (χ σ⁻¹)).val with hφ_def
@@ -253,18 +247,14 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
         ∀ T ⊆ S ∪ {w | (q : 𝓞 E) ∈ w.asIdeal}, IsAuxPrimeData T P q Q φ γ χ := by
   have : NeZero q := ⟨hq⟩
   set Lq : Set (HeightOneSpectrum (𝓞 E)) := {w | (q : 𝓞 E) ∈ w.asIdeal}
-  have hLconj : HeightOneSpectrum.conjPlace ⁻¹' Lq ⊆ Lq := fun w hw ↦ by
-    -- membership in `Lq` is membership of `q` in the ideal
-    change (q : 𝓞 E) ∈ w.asIdeal
-    simpa only [map_natCast] using (w.mem_asIdeal_conjPlace_iff (q : 𝓞 E)).1 hw
-  have hinj : Function.Injective (HeightOneSpectrum.conjPlace (E := E)) :=
-    Function.Involutive.injective fun w ↦ w.conjPlace_conjPlace
+  have hLconj : HeightOneSpectrum.conjPlace ⁻¹' Lq ⊆ Lq :=
+    (HeightOneSpectrum.preimage_conjPlace_setOf_natCast_mem (E := E) q).subset
   obtain ⟨T, hTfin, hS₀T, hTR, hT⟩ := exists_finite_sIntegralUnits_sup_range_unitEmbedding_eq_top E
-    ((hS.union (hS.preimage hinj.injOn)).union (finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 hq)))
-    hR
+    (hS.union_preimage_conjPlace.union (finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 hq))) hR
   -- `z` fixes the `q`-th roots of the `T`-units, which is an open condition
-  obtain ⟨ζ, hζ, O₀, hO₀, hzO₀, hO₀fix⟩ := exists_isOpen_forall_apply_eq_self hq hTfin
-    fun x hx t ht ↦ apply_eq_self_of_mem_normalClosure_inertiaAbove
+  have : Finite T := hTfin.to_subtype
+  obtain ⟨ζ, hζ, O₀, hO₀, hzO₀, hO₀fix⟩ := exists_isOpen_forall_apply_eq_self hq (U := T.unit E)
+    fun x hx t ht ↦ apply_eq_self_of_mem_normalClosure_inertiaAbove (Ω := AlgebraicClosure E)
       (fun w (hw : w ∈ R \ _) hwT ↦ hw.2 (hTR ⟨hwT, hw.1⟩))
       (fun w (hw : w ∈ R \ _) h ↦ hw.2 (Or.inr h)) hz hx ht
   -- Chebotarev: a split place `w` of prime norm off `T ∪ R ∪ conj R`
@@ -273,13 +263,13 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
         ¬((Ideal.absNorm w.asIdeal).Prime ∧ w.conjPlace = w)}) 1 := by
     refine TauCeti.hasDirichletDensity_compl_higherDegreePrimes.inter_of_hasDirichletDensity_one
       (NumberField.Set.hasDirichletDensity_one_of_finite_compl ?_)
-    refine (((hTfin.union hR).union (hR.preimage hinj.injOn)).union
+    refine ((hTfin.union hR.union_preimage_conjPlace).union
       (TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E)).subset fun w hw ↦ ?_
     simp only [Set.mem_compl_iff, Set.mem_ofPred_eq] at hw
     simp only [Set.mem_union, Set.mem_preimage, Set.mem_ofPred_eq]
     tauto
   obtain ⟨w, ⟨hwdeg, hwT, hwR, hwcR, hwc⟩, Q, hQ, hQw, hO_frob⟩ :=
-    exists_forall_isArithFrobAtIntegralPrime_mem hPl (hO₀.inter isOpen_interior)
+    hPl.exists_forall_isArithFrobAtIntegralPrime_mem (hO₀.inter isOpen_interior)
       ⟨hzO₀, mem_interior_iff_mem_nhds.2 hW⟩
   have := hQ.isPrime
   have : Q.LiesOver w.asIdeal := ⟨hQw.symm⟩
@@ -292,7 +282,7 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
   -- the character and the corrected Frobenius element
   obtain ⟨φ, γ, χ, hφW, hχφ, hdata⟩ := exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime hT hwT
     (fun h ↦ hwc ⟨habs, h⟩) hk hσ hσroot (W := W) fun τ hτ ↦ interior_subset (hO_frob τ hτ).2
-  refine ⟨w, hwR, hwcR, by rwa [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply], Q,
+  refine ⟨w, hwR, hwcR, by rwa [← Ideal.absNorm_eq_natCard], Q,
     inferInstance, φ, γ, χ, hφW, hχφ, fun T' hT' ↦ hdata T' (Set.union_subset
       (fun v hv ↦ hS₀T ?_) (fun v hv ↦ hS₀T ?_))⟩
   · rcases hT' hv with h | h

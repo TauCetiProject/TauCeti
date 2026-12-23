@@ -174,15 +174,10 @@ theorem exists_mem_unitGroup_of_zpowers_residue_eq_top {u : 𝒪[v.adicCompletio
       ∀ z, z ∈ Subgroup.zpowers ((Valued.v : Valuation (v.adicCompletion K)
         ℤᵐ⁰).valuationSubring.unitGroupToResidueFieldUnits ⟨w, hw⟩) := by
   set A := (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).valuationSubring
-  -- the canonical ring of integers is the valuation subring `A` of `Valued.v`
-  have hA : v.adicCompletionIntegers K = A := by
-    ext x
-    rw [mem_adicCompletionIntegers, Valuation.mem_valuationSubring_iff]
-  let f : 𝒪[v.adicCompletion K] ≃+* A := (v.integerEquivAdicCompletionIntegers (K := K)).trans
-    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring hA))
-  have hf (x : 𝒪[v.adicCompletion K]) : ((f x : A) : v.adicCompletion K) = x := by
-    simp only [f, RingEquiv.trans_apply]
-    exact (RingEquiv.coe_subringCongr_apply _ _).trans (v.coe_integerEquivAdicCompletionIntegers x)
+  -- the canonical ring of integers is, by definition, the valuation subring `A` of `Valued.v`
+  let f : 𝒪[v.adicCompletion K] ≃+* A := v.integerEquivAdicCompletionIntegers (K := K)
+  have hf (x : 𝒪[v.adicCompletion K]) : ((f x : A) : v.adicCompletion K) = x :=
+    v.coe_integerEquivAdicCompletionIntegers x
   let w := A.unitGroupMulEquiv.symm (Units.map (f : 𝒪[v.adicCompletion K] →* A) u)
   -- the residue of `w` is the image of the residue of `u` under the isomorphism of residue fields
   have hres : A.unitGroupToResidueFieldUnits w = Units.map

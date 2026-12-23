@@ -41,7 +41,8 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
   `∫⁻ edist (χ n • u) (χ₀ • u) → 0` for every `u` with `∫⁻ edist u 0 < ∞`; neither the scalars
   nor `u` need be measurable.
 * `TauCeti.tendsto_lintegral_enorm_clm_comp_sub`: the same for compositions with bounded,
-  almost everywhere convergent continuous linear maps.
+  almost everywhere convergent continuous linear maps. For `Lᵖ`, `p < ∞`, with measurable
+  factors, see `TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp_of_ae_tendsto`.
 * `LipschitzWith.tendsto_lintegral_enorm_comp_sub`: postcomposition with a Lipschitz map
   preserves `L¹` convergence.
 * `TauCeti.limsup_setLIntegral_le`: `limsup ∫⁻_{s n} f ≤ ∫⁻_{limsup s n} f` when the `s n` lie

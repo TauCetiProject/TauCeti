@@ -84,14 +84,12 @@ theorem exists_natCard_eq_one_add_mul_of_apply_eq_self
   have : Infinite (𝓞 F) := .of_injective _ Nat.cast_injective
   have hcard1 : 1 ≤ Ideal.absNorm w.asIdeal :=
     Nat.one_le_iff_ne_zero.2 (Ideal.absNorm_eq_zero_iff.not.2 w.ne_bot)
-  obtain ⟨k, hk⟩ : q ∣ Ideal.absNorm w.asIdeal - 1 := by
-    rw [← hζ.pow_eq_one_iff_dvd]
-    refine mul_right_cancel₀ (hζ.ne_zero hq0) ?_
-    rw [← pow_succ, Nat.sub_add_cancel hcard1, ← hpow, one_mul]
-    exact hσζ
-  refine ⟨k, ?_⟩
-  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-  omega
+  -- `ζ ^ 1 = σ ζ = ζ ^ N w`, and `ζ` has order `q`
+  have hmod : 1 ≡ Ideal.absNorm w.asIdeal [MOD q] := by
+    rw [hζ.eq_orderOf, ← (hζ.isOfFinOrder hq0).pow_eq_pow_iff_modEq, pow_one, ← hpow]
+    exact hσζ.symm
+  obtain ⟨k, hk⟩ := (Nat.modEq_iff_exists_eq_add hcard1).mp hmod
+  exact ⟨k, by rw [← Ideal.absNorm_eq_natCard, hk]⟩
 
 /-- **The cyclotomic character mod `N` at a Frobenius element.** If `σ ∈ G_F` is an arithmetic
 Frobenius at an ideal `Q` of `O` with `N ∉ Q`, then `χ_N(σ)` is the norm of `Q ∩ 𝓞 F` mod `N`. -/

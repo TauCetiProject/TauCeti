@@ -36,7 +36,7 @@ The place of every prime `Q` of the integral closure of `𝓞 K` in `Kᵃˡᵍ` 
 
 * `TauCeti.PadicAlgCl.exists_isTameGeneratorAt`: a tame generator at `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` in
   the decomposition group `D_A`.
-* `TauCeti.GaloisRep.exists_isTameGeneratorAt`: a tame generator in `G_K` at the place
+* `Ideal.exists_isTameGeneratorAt`: a tame generator in `G_K` at the place
   `Q.valuationSubringAtPrime (AlgebraicClosure K)` of a prime `Q` of the integral closure of
   `𝓞 K` above `v`.
 
@@ -105,22 +105,21 @@ theorem exists_isTameGeneratorAt :
 
 end TauCeti.PadicAlgCl
 
-namespace TauCeti.GaloisRep
-
-variable {K : Type} [Field K] [NumberField K]
+namespace Ideal
 
 /-- **Tame generators at a prime of `O`.** For a prime `Q` of the integral closure of `𝓞 K` in
 `Kᵃˡᵍ` above the finite place `v` of `K`, some `γ ∈ G_K` is a tame generator at the place
 `Q.valuationSubringAtPrime (AlgebraicClosure K)` above `v`. -/
-theorem exists_isTameGeneratorAt {v : HeightOneSpectrum (𝓞 K)}
-    (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K))) [Q.IsPrime] [Q.LiesOver v.asIdeal] :
+theorem exists_isTameGeneratorAt {K : Type*} [Field K] [NumberField K]
+    {v : HeightOneSpectrum (𝓞 K)} (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K)))
+    [Q.IsPrime] [Q.LiesOver v.asIdeal] :
     ∃ γ : Field.absoluteGaloisGroup K,
       (Q.valuationSubringAtPrime (AlgebraicClosure K)).IsTameGeneratorAt v γ := by
   have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
   obtain ⟨e, he, hv⟩ := ValuationSubring.exists_padicEmbedding_of_liesOver v Q
-  obtain ⟨γ, hγ⟩ := PadicAlgCl.exists_isTameGeneratorAt K e
+  obtain ⟨γ, hγ⟩ := TauCeti.PadicAlgCl.exists_isTameGeneratorAt K e
   rw [hv] at hγ
   rw [← he]
   exact ⟨(γ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K), hγ⟩
 
-end TauCeti.GaloisRep
+end Ideal
