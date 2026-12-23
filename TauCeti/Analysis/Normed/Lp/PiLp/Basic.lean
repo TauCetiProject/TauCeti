@@ -53,8 +53,8 @@ also bounds the number of coordinates with norm exceeding a nonnegative `t` by `
 (`PiLp.card_filter_lt_norm_le`). For `0 < p < ∞`, bounds `‖x i‖ ^ p F ≤ G i` on the coordinate
 shares of `‖x‖ ^ p F` add up to `‖x‖ ^ p F ≤ ∑ i, G i` (`PiLp.norm_rpow_mul_le_sum`).
 
-`Continuous.continuousOn_piLpExtendByZero_castLEEmb` transfers joint continuity from a
-parametrized closed ball to its zero-extended image.
+`Continuous.continuousOn_uncurry_prod_closedBall_inter_range_piLpExtendByZero_castLEEmb`
+transfers joint continuity from a parametrized closed ball to its zero-extended image.
 
 Extending a vector of `Lᵖ(ι, E)` by zero along an embedding `f : ι ↪ ι'` places its coordinate `i`
 in the slot `f i`, and the vectors so obtained are those whose coordinates outside the range of
@@ -788,7 +788,8 @@ theorem range_piLpExtendByZero_castLEEmb (hk : k ≤ n) :
 open Set Metric in
 /-- Joint continuity on a parametrized coordinate ball gives continuity on the ball
 in the subspace where the remaining coordinates vanish. -/
-theorem _root_.Continuous.continuousOn_piLpExtendByZero_castLEEmb
+theorem
+    _root_.Continuous.continuousOn_uncurry_prod_closedBall_inter_range_piLpExtendByZero_castLEEmb
     {P M : Type*} [TopologicalSpace P] [TopologicalSpace M] {r : ℝ} {hk : k ≤ n}
     {φ : P → (PiLp p fun _ : Fin n ↦ E) → M}
     (h : Continuous fun q : P × closedBall (0 : PiLp p fun _ : Fin k ↦ E) r ↦

@@ -98,15 +98,15 @@ theorem IsMorse.exists_admissible_morseCharts [T2Space M] (hf : IsMorse I f) {c 
   have hr : Tendsto (fun ε : ℝ ↦ √(2 * ε)) (𝓝[>] 0) (𝓝 0) := by
     simpa using ((continuous_const.mul continuous_id).sqrt :
       Continuous (fun ε : ℝ ↦ √(2 * ε))).continuousWithinAt (x := 0) (s := Ioi 0) |>.tendsto
-  obtain ⟨ε, hε, hεδ, -, hband, hballs⟩ :=
-    (ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset
-      hf.contMDiff.continuous.continuousOn hδ hcompact
-      ((hf.finite_criticalPoints_inter hcompact).image f)
-      hr (P := Unit) (U := fun p ↦ Prod.snd ⁻¹' (ψ p).target) (z := 0)
-      fun p _ ↦ continuous_snd.continuousAt.preimage_mem_nhds
-        ((ψ p).open_target.mem_nhds ((hψ p).2.2.1 ▸ (ψ p).map_source (hψ p).1))).exists
+  have hw := ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset
+    hf.contMDiff.continuous.continuousOn hδ hcompact
+    ((hf.finite_criticalPoints_inter hcompact).image f)
+  have hfit : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ p : S, closedBall 0 √(2 * ε) ⊆ (ψ p).target :=
+    eventually_all.2 fun p ↦ hr.eventually (eventually_closedBall_subset
+      ((ψ p).open_target.mem_nhds ((hψ p).2.2.1 ▸ (ψ p).map_source (hψ p).1)))
+  obtain ⟨ε, ⟨hε, hεδ, -, hband⟩, hballs⟩ := (hw.and hfit).exists
   exact ⟨ε, hε, hεδ, hband, ψ, hdisj, fun p ↦
-    ⟨(hψ p).1, (hψ p).2.1, (hψ p).2.2.1, fun v hv ↦ hballs p (a := ((), v)) ⟨mem_univ _, hv⟩,
+    ⟨(hψ p).1, (hψ p).2.1, (hψ p).2.2.1, hballs p,
       fun y hy ↦ p.property.2 ▸ (hψ p).2.2.2 y hy⟩⟩
 
 /-- **Admissible Morse charts on a compact band.** Let `f` be a Morse function on a Hausdorff

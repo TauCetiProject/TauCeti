@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Cell.NegativeDisc
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Uniform widths for families of Morse cells
@@ -18,8 +19,9 @@ critical band and a common domain for the chart transitions. The neighbourhoods 
 which the charts and their derivatives are controlled can initially depend on both
 the parameter and the cell.
 
-`ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset`
-fits the balls uniformly and excludes critical values different from `c` in the smaller band.
+`ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset`
+excludes critical values different from `c` in the smaller band.
+`IsCompact.eventually_prod_closedBall_subset` fits the balls uniformly.
 
 * `ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor`
   gives the homotopies of pairs for every sufficiently small positive width. The
@@ -100,9 +102,10 @@ theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristic
             {y : {x | f x ≤ c + ε} | f y ≤ c - ε} := by
   have hs : Tendsto Real.sqrt (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     simpa using Real.continuous_sqrt.continuousWithinAt (x := 0) (s := Ioi 0) |>.tendsto
-  have hw := hf.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset
-    hδ hcompact hfin hs hU
-  obtain ⟨a, ha, -, -, -, hfit⟩ := hw.exists
+  have hw := (hf.eventually_criticalPoints_inter_preimage_Icc_subset hδ hcompact hfin).and
+    (eventually_all.2 fun i ↦ hs.eventually
+      (isCompact_univ.eventually_prod_closedBall_subset fun p _ ↦ hU i p))
+  obtain ⟨a, ⟨ha, -, -, -⟩, hfit⟩ := hw.exists
   have hb (i : ι) : univ ×ˢ ball 0 √a ⊆ U i :=
     (prod_mono_right ball_subset_closedBall).trans (hfit i)
   have ht' (i : ι) (p : P) (y) (hy : y ∈ ball 0 √a) := ht i (p, y) (hb i ⟨mem_univ p, hy⟩)
@@ -113,7 +116,7 @@ theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristic
     (fun p y hy ↦ hT i (p, y) (hb i ⟨mem_univ p, hy⟩)) ((hD i).mono (hb i))
   choose g heq hgc r hr hG using key
   filter_upwards [hw, eventually_all.2 fun i ↦ hs.eventually (ge_mem_nhds (hr i))]
-    with ε ⟨hε, hεδ, hband, hcrit, hfit'⟩ hsmall
+    with ε ⟨⟨hε, hεδ, hband, hcrit⟩, hfit'⟩ hsmall
   choose G hG₀ hG₁ hGf using fun i ↦ hG i √ε ⟨Real.sqrt_pos.2 hε, hsmall i⟩
   have hd (i : ι) : univ ×ˢ (closedBall 0 √ε ∩
       {y | ∀ j : Fin n, k i ≤ j.val → y j = 0}) ⊆ U i :=
@@ -121,7 +124,9 @@ theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristic
   refine ⟨hε, fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).1,
     fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).2.1,
     fun i ↦ (hinv₀ i).mono (hd i),
-    fun i ↦ Continuous.continuousOn_piLpExtendByZero_castLEEmb (hk := hk i) (𝕜 := ℝ)
+    fun i ↦
+      Continuous.continuousOn_uncurry_prod_closedBall_inter_range_piLpExtendByZero_castLEEmb
+      (hk := hk i) (𝕜 := ℝ)
       (φ := fun p ↦ (ψ₁ p i).symm) (((G i).continuous.comp
         (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
           (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2),
