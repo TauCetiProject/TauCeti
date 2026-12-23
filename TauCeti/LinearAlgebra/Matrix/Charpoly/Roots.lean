@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.Vieta
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
@@ -56,6 +57,8 @@ over `E` into linear factors.
 
 * `Matrix.eval_ne_zero_of_det_aeval_ne_zero`: if `det (p(A)) ≠ 0`, then `p(λ) ≠ 0` for every
   characteristic root `λ` of `A`.
+* `Matrix.mem_of_mem_roots_charpoly_of_aeval_eq_zero`: the characteristic roots of a matrix killed
+  by `∏_{y ∈ μ} (X - y)` lie in `μ`.
 * `Matrix.ncard_setOf_eval_charpoly_eq_zero_le`: a square matrix over an integral domain has at
   most `Fintype.card n` distinct characteristic roots.
 * `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
@@ -157,6 +160,18 @@ theorem eval_ne_zero_of_det_aeval_ne_zero {n K : Type*} [Fintype n] [DecidableEq
     ⟨x, mem_spectrum_iff_isRoot_charpoly.2 (isRoot_of_mem_roots hx), rfl⟩
   rw [hx0, spectrum.zero_mem_iff, isUnit_iff_isUnit_det] at hmem
   exact hmem (isUnit_iff_ne_zero.2 h)
+
+/-- Over a field, the characteristic roots of a matrix `Z` killed by `∏_{y ∈ μ} (X - y)` lie
+in `μ`. -/
+theorem mem_of_mem_roots_charpoly_of_aeval_eq_zero {n K : Type*} [Fintype n] [DecidableEq n]
+    [Field K] {Z : Matrix n n K} {μ : Multiset K}
+    (h_kill : aeval Z (μ.map fun y ↦ X - C y).prod = 0) {x : K} (hx : x ∈ Z.charpoly.roots) :
+    x ∈ μ := by
+  have h_mem : eval x (μ.map fun y ↦ X - C y).prod ∈ spectrum K (0 : Matrix n n K) :=
+    h_kill ▸ spectrum.subset_polynomial_aeval Z _
+      ⟨x, mem_spectrum_iff_isRoot_charpoly.2 (isRoot_of_mem_roots hx), rfl⟩
+  simpa [eval_multiset_prod, Multiset.prod_eq_zero_iff, sub_eq_zero] using
+    Set.mem_singleton_iff.1 (spectrum.zero_subset h_mem)
 
 /-- A square matrix over an integral domain has at most `Fintype.card n` distinct characteristic
 roots: they are the roots of its characteristic polynomial, which is monic of degree

@@ -51,8 +51,17 @@ field it lies in the valuation ring (`TauCeti.mem_integer_of_sq_eq_neg_one`).
   `‖p‖ ≤ ‖ζ - 1‖ ^ (p - 1)` for every primitive root of order `n ≠ 1`.
 * `IsOfFinOrder.eq_one_of_norm_sub_one_pow_lt`: a root of unity with
   `‖ζ - 1‖ ^ (p - 1) < ‖p‖` is one.
+* `TauCeti.norm_pow_sub_pow_eq_one`: if `‖ℓ‖ < 1` for a prime `ℓ` and `x` has finite order, then
+  `‖x ^ a - x ^ b‖ = 1` as soon as `(x ^ a) ^ ℓ ^ u ≠ (x ^ b) ^ ℓ ^ u` for every `u`.
 * `TauCeti.norm_eq_one_of_sq_eq_neg_one`, `TauCeti.mem_integer_of_sq_eq_neg_one`: a square root
   of `-1` has norm one and lies in the valuation ring.
+
+## Provenance
+
+`TauCeti.norm_pow_sub_pow_eq_one` is adapted from `New.Selmer.norm_pow_sub_pow_eq_one`
+(`src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean`) of
+https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized from `PadicAlgCl ℓ` to ultrametric normed fields.
 
 ## References
 
@@ -146,5 +155,26 @@ theorem mem_integer_of_sq_eq_neg_one {K : Type*} [NormedField K] [IsUltrametricD
     (hi : i ^ 2 = -1) : i ∈ (NormedField.valuation (K := K)).integer := by
   rw [Valuation.mem_integer_iff, NormedField.valuation_apply, ← NNReal.coe_le_one, coe_nnNorm,
     norm_eq_one_of_sq_eq_neg_one hi]
+
+/-- Let `K` be an ultrametric normed field in which the prime `ℓ` has norm `< 1`, and `x ∈ K` of
+finite order. If the powers `x ^ a` and `x ^ b` stay distinct after raising to every power
+`ℓ ^ u`, then `‖x ^ a - x ^ b‖ = 1`. -/
+theorem norm_pow_sub_pow_eq_one {K : Type*} [NormedField K] [IsUltrametricDist K] {ℓ : ℕ}
+    (hℓ : ℓ.Prime) (hℓK : ‖(ℓ : K)‖ < 1) {x : K} (hx : IsOfFinOrder x) (a b : ℕ)
+    (h_ne : ∀ u : ℕ, (x ^ a) ^ ℓ ^ u ≠ (x ^ b) ^ ℓ ^ u) : ‖x ^ a - x ^ b‖ = 1 := by
+  have hx1 : ‖x‖ = 1 := hx.norm_eq_one
+  have hb0 : x ^ b ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.1 (by rw [hx1]; exact one_ne_zero))
+  -- `z = x ^ a / x ^ b` is a root of unity whose order is not a power of `ℓ`.
+  set z := x ^ a / x ^ b with hz_def
+  have hz : IsOfFinOrder z := isOfFinOrder_iff_pow_eq_one.2 ⟨orderOf x, hx.orderOf_pos, by
+    rw [hz_def, div_pow, ← pow_mul, ← pow_mul, pow_mul', pow_mul' x b, pow_orderOf_eq_one,
+      one_pow, one_pow, div_one]⟩
+  have : NeZero (orderOf z) := ⟨hz.orderOf_pos.ne'⟩
+  have h1 : ‖z - 1‖ = 1 := IsPrimitiveRoot.norm_sub_one_eq_one_of_ne_pow hℓ hℓK
+    (IsPrimitiveRoot.orderOf z) fun u hu ↦ h_ne u <| by
+      have h := pow_orderOf_eq_one z
+      rwa [hu, hz_def, div_pow, div_eq_one_iff_eq (pow_ne_zero _ hb0)] at h
+  rw [show x ^ a - x ^ b = (z - 1) * x ^ b by rw [sub_mul, one_mul, div_mul_cancel₀ _ hb0],
+    norm_mul, h1, norm_pow, hx1, one_pow, one_mul]
 
 end TauCeti
