@@ -96,7 +96,7 @@ theorem continuous_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) : Continuous
     ext t
     rw [runMin_def, show (fun s : ℝ≥0 ↦ k (s * t)) = k ∘ (· * t) from rfl,
       Set.image_comp, Set.image_mul_right_Icc zero_le_one (zero_le (a := t)),
-      zero_mul, one_mul, ← NNReal.bot_eq_zero, Set.Icc_bot]
+      zero_mul, one_mul, show Icc (0 : ℝ≥0) t = Iic t from Set.Icc_bot]
   rw [heq]
   exact isCompact_Icc.continuous_sInf (f := fun t s : ℝ≥0 ↦ k (s * t))
     (hk.comp (continuous_snd.mul continuous_fst))
