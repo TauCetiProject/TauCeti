@@ -49,7 +49,8 @@ the inverse.
 * `AlgHom.mapValue`: post-composition with `φ : A →ₐ[R] B` as a monoid homomorphism of
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
   homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` and `AlgHom.mapValue_mapValue`
-  recording its functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it
+  recording its functoriality in the value algebra, `AlgHom.iterate_mapValue` computing its iterates
+  for an endomorphism, `AlgHom.mapValue_injective` recording that it
   loses no information when `φ` does not, `AlgHom.range_mapValue` describing its image and
   `AlgHom.mapValue_surjective` recording that points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
@@ -277,6 +278,16 @@ lemma mapValue_comp (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) :
 lemma mapValue_mapValue (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : WithConv (H →ₐ[R] A)) :
     mapValue ψ (mapValue φ f) = mapValue (ψ.comp φ) f := by
   rw [mapValue_comp, MonoidHom.comp_apply]
+
+/-- The iterates of the map on points along an endomorphism `φ` of the value algebra are the maps
+along the powers of `φ`. -/
+lemma iterate_mapValue (φ : A →ₐ[R] A) (n : ℕ) :
+    (⇑(mapValue (H := H) φ))^[n] = mapValue (φ ^ n) := by
+  induction n with
+  | zero => ext; simp
+  | succ n ih =>
+    ext
+    simp [ih]
 
 /-- Extending a base-valued point to `A` and then mapping it along `φ : A →ₐ[R] B` extends it to
 `B`. -/
