@@ -160,6 +160,7 @@ theorem quotientHomeomorphBall_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
   isQuotientMap_ballHomeomorph_origin.quotientGroupHomeomorph_mk _ g
 
 /-- The inverse of `quotientHomeomorphBall` is the class of the section `ballSection`. -/
+@[simp]
 theorem quotientHomeomorphBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     (quotientHomeomorphBall 𝕜 q).symm w = (ballSection w : indefiniteUnitaryGroup (Fin 1) q 𝕜) := by
   rw [Homeomorph.symm_apply_eq, quotientHomeomorphBall_mk, ballHomeomorph_ballSection]
@@ -348,6 +349,7 @@ theorem quotientHomeomorphBall_mk (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1)
   isQuotientMap_smul_origin.quotientGroupHomeomorph_mk _ γ
 
 /-- The inverse of `quotientHomeomorphBall` is the class of the section `ballSection`. -/
+@[simp]
 theorem quotientHomeomorphBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     (quotientHomeomorphBall 𝕜 q).symm w =
       (ballSection w : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) := by
