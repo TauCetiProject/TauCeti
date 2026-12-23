@@ -15,15 +15,20 @@ import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 /-!
 # The incidence scheme of a standard self-dual symplectic lattice chain
 
-Let `O` be a commutative ring with an element `π` (in the application, a discrete valuation ring
-and a uniformizer), let `e₀, …, e_{2m-1}` be the standard basis of `V = O[1/π]^(2m)`, and let `Q`
-be the antidiagonal alternating form `TauCeti.JAntidiag m`, which pairs `e_k` with `e_{2m-1-k}` to
-`1` for `k < m` and to `-1` for `k ≥ m`. The standard lattices
+Let `O` be a commutative ring with a nonzerodivisor `π` (in the application, a discrete valuation
+ring and a uniformizer), let `e₀, …, e_{2m-1}` be the standard basis of `V = O[1/π]^(2m)`, and let
+`Q` be the antidiagonal alternating form `TauCeti.JAntidiag m`, which pairs `e_k` with `e_{2m-1-k}`
+to `1` for `k < m` and to `-1` for `k ≥ m`. The standard lattices
 `Λ_j = π O e₀ ⊕ ⋯ ⊕ π O e_{j-1} ⊕ O e_j ⊕ ⋯ ⊕ O e_{2m-1}`, `0 ≤ j < 2m`, and their periodic
 extension `Λ_{j + 2m} = π Λ_j` satisfy `Λ_j^∨ = Λ_{-j}` for the dual lattice
 `Λ^∨ = {v | Q(Λ, v) ⊆ O}`. In the standard basis `π e₀, …, π e_{j-1}, e_j, …` of `Λ_j` and the
 basis `π⁻¹` times the standard basis of `Λ_{2m - j}` of `Λ_{-j} = π⁻¹ Λ_{2m - j}`, the perfect
 pairing `Λ_j × Λ_{-j} → O` has Gram matrix `Q` itself, for every `j`.
+
+The definitions and results below are stated in these coordinates, in terms of the free modules
+`O^(2m)`, the transitions of `TauCeti.AlgebraicGeometry.standardChainTransition` and the form `Q`.
+They make sense for every commutative ring `O` and every element `π`. The interpretation by
+lattices in `O[1/π]^(2m)` and their duals needs `π` to be a nonzerodivisor.
 
 A standard periodic lattice chain is given by a strictly increasing `a : Fin r → Fin (2m)`, as in
 `TauCeti.AlgebraicGeometry.standardChainScheme`, and it is self-dual when its set of lattice

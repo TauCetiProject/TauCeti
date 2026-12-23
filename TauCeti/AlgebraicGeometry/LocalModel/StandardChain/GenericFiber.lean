@@ -61,8 +61,8 @@ theorem standardChainCoordinates_tmul (u : Aˣ) (i : Fin (r + 1)) (b : A)
   by_cases hk : k < a i <;> simp [standardChainCoordinates, hk, TensorProduct.piScalarRight_apply,
     TensorProduct.piScalarRightHom_tmul, Algebra.smul_def, LinearEquiv.smulOfUnit_apply]
 
-/-- The common generic coordinates of a lattice of the chain are its inclusion in `Λ_0`, read in
-the standard basis. -/
+/-- The common generic coordinates of a lattice of the chain are the base change of its coordinate
+map to `Λ_0`, read in the standard basis. -/
 theorem standardChainCoordinates_toLinearMap (u : Aˣ) (hu : algebraMap R A π = u)
     (i : Fin (r + 1)) :
     (standardChainCoordinates a u i).toLinearMap =
@@ -108,36 +108,8 @@ theorem standardChain_map_le_iff (u : Aˣ)
   simp only [le_iff_mem_imp_mem, Submodule.mem_comap,
     LinearMap.smul_apply, Submodule.smul_mem_iff_of_isUnit _ hc]
 
-/-- A family satisfies the standard chain conditions exactly when all its submodules become
-one submodule in common generic coordinates, including over nonreduced coefficient algebras. -/
-theorem standardChain_compatible_iff (u : Aˣ)
-    (hu : algebraMap R A π = u) {q : ℕ}
-    (N : ∀ _ : Fin (r + 1), G(q, A ⊗[R] (Fin h → R); A)) :
-    (∀ i, (N (finRotate _ i)).toSubmodule.map
-        ((standardChainTransition R π a i).baseChange A) ≤ (N i).toSubmodule) ↔
-      ∀ i, (standardChainCoordinates a u i).grassmannianCongr (N i) =
-        (standardChainCoordinates a u 0).grassmannianCongr (N 0) := by
-  simp_rw [standardChain_map_le_iff π a u hu]
-  let P := fun i ↦ ((standardChainCoordinates a u i).grassmannianCongr (N i)).toSubmodule
-  constructor
-  · intro hN
-    have hstep : ∀ i, P (finRotate _ i) ≤ P i := by
-      simpa only [P, LinearEquiv.toSubmodule_grassmannianCongr_apply] using hN
-    have hanti : Antitone P := Fin.antitone_iff_succ_le.mpr fun i ↦ by
-      have hi : finRotate (r + 1) i.castSucc = i.succ := finRotate_of_lt i.isLt
-      simpa only [hi] using hstep i.castSucc
-    have hlast : P 0 ≤ P (Fin.last r) := by
-      simpa only [finRotate_last] using hstep (Fin.last r)
-    intro i
-    exact Module.Grassmannian.ext (le_antisymm (hanti (Fin.zero_le i))
-      (hlast.trans (hanti (Fin.le_last i))))
-  · intro hN i
-    have hEq : P (finRotate _ i) = P i := congrArg Module.Grassmannian.toSubmodule
-      ((hN (finRotate _ i)).trans (hN i).symm)
-    simpa only [P, LinearEquiv.toSubmodule_grassmannianCongr_apply] using hEq.le
-
-/-- Where the period parameter is invertible, the inclusion of a standard lattice in `Λ_0` becomes
-bijective. -/
+/-- Where the period parameter is invertible, the coordinate map from a standard lattice to `Λ_0`
+becomes bijective. -/
 theorem baseChange_standardLatticeInclusion_bijective (hπ : IsUnit (algebraMap R A π))
     (j : Fin h) : Function.Bijective ((standardLatticeInclusion R π j).baseChange A) := by
   obtain ⟨u, hu⟩ := hπ
@@ -147,23 +119,47 @@ theorem baseChange_standardLatticeInclusion_bijective (hπ : IsUnit (algebraMap 
   exact (Function.Bijective.of_comp_iff' (LinearEquiv.bijective _) _).mp
     (hc ▸ LinearEquiv.bijective _)
 
-/-- Where the period parameter is invertible, a family satisfies the standard chain conditions
-exactly when all its submodules have the same image in the base change of `Λ_0`. -/
+/-- Where the period parameter is invertible, a family of submodules satisfies the standard chain
+conditions exactly when all of them have the same image in the base change of `Λ_0`. The quotients
+need not be projective. -/
 theorem standardChain_compatible_iff_map_standardLatticeInclusion
-    (hπ : IsUnit (algebraMap R A π)) {q : ℕ}
+    (hπ : IsUnit (algebraMap R A π)) (N : Fin (r + 1) → Submodule A (A ⊗[R] (Fin h → R))) :
+    (∀ i, (N (finRotate _ i)).map ((standardChainTransition R π a i).baseChange A) ≤ N i) ↔
+      ∀ i, (N i).map ((standardLatticeInclusion R π (a i)).baseChange A) =
+        (N 0).map ((standardLatticeInclusion R π (a 0)).baseChange A) := by
+  obtain ⟨u, hu⟩ := hπ
+  simp_rw [standardChain_map_le_iff π a u hu.symm,
+    standardChainCoordinates_toLinearMap π a u hu.symm, Submodule.map_comp,
+    Submodule.map_le_map_iff_of_injective (LinearEquiv.injective _)]
+  let P := fun i ↦ (N i).map ((standardLatticeInclusion R π (a i)).baseChange A)
+  constructor
+  · intro (hstep : ∀ i, P (finRotate _ i) ≤ P i)
+    have hanti : Antitone P := Fin.antitone_iff_succ_le.mpr fun i ↦ by
+      have hi : finRotate (r + 1) i.castSucc = i.succ := finRotate_of_lt i.isLt
+      simpa only [hi] using hstep i.castSucc
+    have hlast : P 0 ≤ P (Fin.last r) := by
+      simpa only [finRotate_last] using hstep (Fin.last r)
+    exact fun i ↦ le_antisymm (hanti (Fin.zero_le i)) (hlast.trans (hanti (Fin.le_last i)))
+  · exact fun hN i ↦ ((hN (finRotate _ i)).trans (hN i).symm).le
+
+/-- A family of Grassmannian points satisfies the standard chain conditions exactly when all its
+submodules become one submodule in common generic coordinates, including over nonreduced coefficient
+algebras. -/
+theorem standardChain_compatible_iff (u : Aˣ)
+    (hu : algebraMap R A π = u) {q : ℕ}
     (N : ∀ _ : Fin (r + 1), G(q, A ⊗[R] (Fin h → R); A)) :
     (∀ i, (N (finRotate _ i)).toSubmodule.map
         ((standardChainTransition R π a i).baseChange A) ≤ (N i).toSubmodule) ↔
-      ∀ i, (N i).toSubmodule.map ((standardLatticeInclusion R π (a i)).baseChange A) =
-        (N 0).toSubmodule.map ((standardLatticeInclusion R π (a 0)).baseChange A) := by
-  obtain ⟨u, hu⟩ := hπ
-  rw [standardChain_compatible_iff π a u hu.symm]
+      ∀ i, (standardChainCoordinates a u i).grassmannianCongr (N i) =
+        (standardChainCoordinates a u 0).grassmannianCongr (N 0) := by
+  rw [standardChain_compatible_iff_map_standardLatticeInclusion π a (hu ▸ u.isUnit)
+    fun i ↦ (N i).toSubmodule]
   refine forall_congr' fun i ↦ ?_
   rw [Module.Grassmannian.ext_iff,
     LinearEquiv.toSubmodule_grassmannianCongr_apply,
     LinearEquiv.toSubmodule_grassmannianCongr_apply,
-    standardChainCoordinates_toLinearMap π a u hu.symm,
-    standardChainCoordinates_toLinearMap π a u hu.symm, Submodule.map_comp, Submodule.map_comp,
+    standardChainCoordinates_toLinearMap π a u hu,
+    standardChainCoordinates_toLinearMap π a u hu, Submodule.map_comp, Submodule.map_comp,
     (Submodule.map_injective_of_injective (LinearEquiv.injective _)).eq_iff]
 
 /-- Over a coefficient algebra in which the period parameter is a unit, compatible standard
@@ -282,7 +278,7 @@ theorem isIso_pullback_map_standardChainProjection
     {K : Type u} [CommRing K] [Algebra R K] (hπ : IsUnit (algebraMap R K π)) (q : ℕ) :
     IsIso ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
       (standardChainProjection R π a q)) := by
-  refine CommAlgCat.isIso_pullback_map_of_bijective _ fun A _ _ _ _ ↦
+  refine Over.Hom.isIso_pullback_map_of_bijective _ fun A _ _ _ _ ↦
     comp_standardChainProjection_bijective π a ?_ q
   rw [IsScalarTower.algebraMap_apply R K A]
   exact hπ.map (algebraMap K A)

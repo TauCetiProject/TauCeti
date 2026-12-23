@@ -23,8 +23,8 @@ points functor of `Y_k` over `k`.
 
 ## Main results
 
-* `TauCeti.CommAlgCat.isIso_pullback_map_of_bijective`: a morphism over `Spec R` that is bijective
-  on points with values in `k`-algebras becomes an isomorphism after base change to `k`.
+* `CategoryTheory.Over.Hom.isIso_pullback_map_of_bijective`: a morphism over `Spec R` that is
+  bijective on points with values in `k`-algebras becomes an isomorphism after base change to `k`.
 -/
 
 public section
@@ -76,6 +76,14 @@ theorem algPointsFunctorIso_inv_app_app_apply {Y : Over (Spec (CommRingCat.of R)
           y :=
   (rfl)
 
+end TauCeti.CommAlgCat
+
+namespace CategoryTheory.Over.Hom
+
+open TauCeti.CommAlgCat
+
+variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
+
 /-- **Isomorphisms after base change are detected on `k`-algebras.** A morphism `f : X ⟶ Y` over
 `Spec R` that is bijective on points with values in every `k`-algebra becomes an isomorphism after
 base change along `Spec k ⟶ Spec R`. -/
@@ -90,8 +98,7 @@ theorem isIso_pullback_map_of_bijective {X Y : Over (Spec (CommRingCat.of R))} (
         ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).map f)) :=
       (NatIso.isIso_map_iff (algPointsFunctorIso R k) f).mp this
     exact isIso_of_reflects_iso _ (pointsFunctor k)
-  refine (NatTrans.isIso_iff_isIso_app _).mpr fun B ↦
-    (ConcreteCategory.isIso_iff_bijective _).mpr ?_
+  refine (NatTrans.isIso_iff_isIso_app _).mpr fun B ↦ ?_
   let A := B.unop.unop
   let : Algebra R A := Algebra.compHom A (algebraMap R k)
   have : IsScalarTower R k A := .of_algebraMap_eq' rfl
@@ -100,14 +107,8 @@ theorem isIso_pullback_map_of_bijective {X Y : Over (Spec (CommRingCat.of R))} (
       (op (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A)) ≅
         Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) :=
     algSpecObjIsoOverMk (R := CommRingCat.of R) _
-  have key : Function.Bijective (fun x : (algSpec (CommRingCat.of R)).obj
-      (op (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A)) ⟶ X ↦ x ≫ f) := by
-    refine ⟨fun x y (hxy : x ≫ f = y ≫ f) ↦ (cancel_epi e.inv).mp ((h A).injective ?_),
-      fun y ↦ ?_⟩
-    · simp only [Category.assoc, hxy]
-    · obtain ⟨x, hx : x ≫ f = e.inv ≫ y⟩ := (h A).surjective (e.inv ≫ y)
-      exact ⟨e.hom ≫ x, by simp only [Category.assoc, hx, e.hom_inv_id_assoc]⟩
   -- `f` acts on points by composition: `algPointsFunctor_map_app_apply`
-  exact key
+  exact (NatTrans.isIso_app_iff_of_iso (yoneda.map f) e.op).mp
+    ((ConcreteCategory.isIso_iff_bijective _).mpr (h A))
 
-end TauCeti.CommAlgCat
+end CategoryTheory.Over.Hom
