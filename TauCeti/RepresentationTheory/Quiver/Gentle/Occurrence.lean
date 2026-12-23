@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finite.Incidence
-public import TauCeti.Data.List.MaximalChain
+public import TauCeti.Data.List.Maximal.Chain
 public import TauCeti.RepresentationTheory.Quiver.Gentle.Paths
 
 /-!
