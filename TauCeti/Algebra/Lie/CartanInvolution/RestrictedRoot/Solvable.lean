@@ -20,9 +20,9 @@ Let `𝔞` be an abelian subspace of a finite-dimensional Lie algebra `L` over a
 characteristic zero whose restricted root spaces span `L`, and let `𝔫` be a Lie subalgebra of `L`
 normalized by `𝔞` which meets the centralizer `𝔤_0` of `𝔞` trivially. Then
 
-* some `H ∈ 𝔞` acts injectively on `𝔫` (`Submodule.exists_mem_forall_lie_eq_zero_imp`), and `𝔫` is
-  a nilpotent Lie algebra
-  (`LieSubalgebra.isNilpotent_of_disjoint_restrictedRootSpace_zero`);
+* some `H ∈ 𝔞` acts injectively on `𝔫` (`Submodule.exists_mem_forall_lie_eq_zero_imp_eq_zero`),
+  and `𝔫` is a nilpotent Lie algebra
+  (`LieSubalgebra.lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero`);
 * `𝔞 + 𝔫` is a solvable Lie subalgebra
   (`LieSubalgebra.isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero`);
 * the elements of `𝔫` act nilpotently in every finite-dimensional representation of `L`
@@ -48,7 +48,7 @@ open LieAlgebra Module
 
 /-- Over an infinite field, if the restricted root spaces of `𝔞` span `L` and the subspace `𝔫` meets
 the centralizer of `𝔞` trivially, some element of `𝔞` acts injectively on `𝔫`. -/
-theorem Submodule.exists_mem_forall_lie_eq_zero_imp {K L : Type*} [Field K] [Infinite K]
+theorem Submodule.exists_mem_forall_lie_eq_zero_imp_eq_zero {K L : Type*} [Field K] [Infinite K]
     [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {𝔞 𝔫 : Submodule K L}
     (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤)
     (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫) : ∃ H ∈ 𝔞, ∀ y ∈ 𝔫, ⁅H, y⁆ = 0 → y = 0 := by
@@ -70,7 +70,7 @@ include hspan h h0 in
 endomorphism `f` of `𝔫`. -/
 private theorem exists_mem_injective_restrict_ad [Infinite K] :
     ∃ H ∈ 𝔞, ∃ f : 𝔫 →ₗ[K] 𝔫, Function.Injective f ∧ ∀ x : 𝔫, (f x : L) = ⁅H, (x : L)⁆ := by
-  obtain ⟨H, hH, hinj⟩ := Submodule.exists_mem_forall_lie_eq_zero_imp hspan h0
+  obtain ⟨H, hH, hinj⟩ := Submodule.exists_mem_forall_lie_eq_zero_imp_eq_zero hspan h0
   let f : 𝔫 →ₗ[K] 𝔫 := (ad K L H).restrict (p := 𝔫.toSubmodule) (q := 𝔫.toSubmodule) (h H hH)
   have hf (x : 𝔫) : (f x : L) = ⁅H, (x : L)⁆ :=
     (LinearMap.coe_restrict_apply (h H hH) x).trans (ad_apply K L H (x : L))
@@ -83,7 +83,7 @@ include hspan h h0 in
 /-- **A subalgebra normalized by `𝔞` without zero weight is nilpotent**: if the restricted root
 spaces of `𝔞` span `L`, a Lie subalgebra `𝔫` normalized by `𝔞` and meeting the centralizer of `𝔞`
 trivially is nilpotent. -/
-theorem isNilpotent_of_disjoint_restrictedRootSpace_zero : LieRing.IsNilpotent 𝔫 := by
+theorem lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero : LieRing.IsNilpotent 𝔫 := by
   obtain ⟨H, -, f, hfinj, hf⟩ := exists_mem_injective_restrict_ad hspan h h0
   let D : LieDerivation K 𝔫 𝔫 :=
     { toLinearMap := f
@@ -101,7 +101,7 @@ include hspan h0 in
 theorem isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero
     (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :
     IsSolvable (supOfLieMem 𝔞 𝔫 hab h) :=
-  have := isNilpotent_of_disjoint_restrictedRootSpace_zero hspan h h0
+  have := lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero hspan h h0
   isSolvable_supOfLieMem_of_isSolvable hab h
 
 include hspan h h0 in

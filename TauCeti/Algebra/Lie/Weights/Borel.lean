@@ -528,12 +528,10 @@ theorem mem_positiveNilradical_of_mem_genWeightSpaceOf {x : H}
 
 It is a subalgebra because `H` is one, because `⁅H, n⁺⁆ ≤ n⁺` — the root spaces being
 `H`-submodules — and because `n⁺` is one. -/
-noncomputable def borelSubalgebra : LieSubalgebra K L where
-  __ := (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L)
-  lie_mem' hx hy := Submodule.mem_sup_right
-    ((positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H.toSubmodule
-      (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
-      (fun x hx _ hy ↦ LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy)
+noncomputable def borelSubalgebra : LieSubalgebra K L :=
+  LieSubalgebra.supOfLieMem H.toSubmodule (positiveNilradical H b)
+    (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
+    (fun x hx _ hy ↦ LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy)
 
 /-- The carrier of the Borel subalgebra is the submodule sum `H + n⁺`; no closure is needed. This
 is the concrete description the construction supplies, `TauCeti.mem_borelSubalgebra` being the
@@ -541,16 +539,16 @@ canonical membership criterion. -/
 theorem borelSubalgebra_toSubmodule :
     (borelSubalgebra H b : Submodule K L)
       = (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L) :=
-  SetLike.ext fun _ => Iff.rfl
+  LieSubalgebra.toSubmodule_supOfLieMem _ _
 
 /-- The Cartan subalgebra is contained in the Borel subalgebra. -/
 theorem le_borelSubalgebra : H ≤ borelSubalgebra H b :=
-  fun _ hx => Submodule.mem_sup_left hx
+  fun _ hx => (LieSubalgebra.mem_supOfLieMem _ _).2 (Submodule.mem_sup_left hx)
 
 /-- The positive nilradical is contained in the Borel subalgebra. -/
 theorem positiveNilradical_le_borelSubalgebra :
     positiveNilradical H b ≤ borelSubalgebra H b :=
-  fun _ hx => Submodule.mem_sup_right hx
+  fun _ hx => (LieSubalgebra.mem_supOfLieMem _ _).2 (Submodule.mem_sup_right hx)
 
 /-- The Borel subalgebra is the join `H ⊔ n⁺` of the Cartan subalgebra and the positive nilradical
 in the lattice of Lie subalgebras: no closure is needed, the submodule sum `H + n⁺` being already
@@ -581,11 +579,8 @@ theorem lie_mem_positiveNilradical_of_mem_borelSubalgebra {x y : L}
 `⁅𝔟, 𝔟⁆ ≤ n⁺`, the Cartan subalgebra being abelian. -/
 theorem lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra
     {x y : L} (hx : x ∈ borelSubalgebra H b) (hy : y ∈ borelSubalgebra H b) :
-    ⁅x, y⁆ ∈ positiveNilradical H b := by
-  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule] at hx hy
-  exact (positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H.toSubmodule
-    (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
-    (fun x hx _ hy ↦ LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy
+    ⁅x, y⁆ ∈ positiveNilradical H b :=
+  LieSubalgebra.lie_mem_of_mem_supOfLieMem _ _ hx hy
 
 /-! ### The triangular decomposition -/
 
@@ -842,7 +837,8 @@ noncomputable def borelCharacter : LieCharacter K (borelSubalgebra H b) where
       (zero_add _) |>.trans (map_zero lam)
 
 private theorem borelCharacter_eq_borelPMap (x : borelSubalgebra H b) :
-    borelCharacter H b lam x = borelPMap H b lam ⟨x, x.property⟩ :=
+    borelCharacter H b lam x =
+      borelPMap H b lam ⟨x, (LieSubalgebra.mem_supOfLieMem _ _).1 x.property⟩ :=
   (rfl)
 
 /-- The character of weight `lam` restricts to `lam` on the Cartan subalgebra. -/

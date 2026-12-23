@@ -50,7 +50,7 @@ valid for every admissible `N`.
 ## Main results
 
 * `TauCeti.Lie.IwasawaData.isSolvable_supOfLieMem`: the Lie subalgebra `𝔞 + 𝔫` is solvable.
-* `TauCeti.Lie.IwasawaData.isNilpotent_𝔫`: the Lie algebra `𝔫` of `N` is nilpotent.
+* `TauCeti.Lie.IwasawaData.lieRing_isNilpotent_𝔫`: the Lie algebra `𝔫` of `N` is nilpotent.
 
 ## References
 
@@ -178,10 +178,10 @@ theorem isSolvable_supOfLieMem :
     D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫 _
 
 /-- **The Lie algebra of `N` is nilpotent.** -/
-theorem isNilpotent_𝔫 : LieRing.IsNilpotent D.𝔫 :=
+theorem lieRing_isNilpotent_𝔫 : LieRing.IsNilpotent D.𝔫 :=
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  LieSubalgebra.isNilpotent_of_disjoint_restrictedRootSpace_zero
+  LieSubalgebra.lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero
     D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
 
 /-! ### Positive restricted roots -/
