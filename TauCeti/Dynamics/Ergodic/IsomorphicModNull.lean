@@ -602,8 +602,7 @@ theorem _root_.MeasurableEquiv.ergodic_subtypePerm_iff (e : X ≃ᵐ X) (hs : Me
     Ergodic (e.subtypePerm hes) (μ.comap Subtype.val) ↔ Ergodic e μ := by
   rcases eq_zero_or_neZero μ with rfl | _
   · rw [Measure.comap_zero]
-    exact iff_of_true ⟨⟨(e.subtypePerm hes).measurable, Measure.map_zero _⟩, ⟨by simp⟩⟩
-      ⟨⟨e.measurable, Measure.map_zero _⟩, ⟨by simp⟩⟩
+    exact iff_of_true (.zero_measure (e.subtypePerm hes).measurable) (.zero_measure e.measurable)
   have : Nonempty s := Set.Nonempty.to_subtype hae.exists
   have hMaps : MapsTo e s s := fun x hx ↦ (hes x).2 hx
   have hE : ⇑(e.subtypePerm hes) = hMaps.restrict e _ _ :=
