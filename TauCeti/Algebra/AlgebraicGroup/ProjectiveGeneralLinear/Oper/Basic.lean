@@ -141,6 +141,10 @@ theorem operTangent_injective : Function.Injective (operTangent R (B := B)) := f
   obtain ⟨c, hc⟩ := (tangentOfMatrix_eq_iff 2).mp h
   simpa [scalar_apply] using congr($hc 0 1)
 
+@[simp]
+theorem operTangent_inj {q q' : B} : operTangent R q = operTangent R q' ↔ q = q' :=
+  operTangent_injective.eq_iff
+
 /-- A connection on the trivial `PGL₂`-torsor over `B` is an **oper**, for the Borel subgroup of
 upper triangular matrices, if it is given by a matrix whose lower-left entry is a unit. This entry
 does not depend on the choice of the matrix
