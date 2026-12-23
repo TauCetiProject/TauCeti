@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Bas
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 
 /-!
 # Central diagonalizable subgroups and the derived subgroup

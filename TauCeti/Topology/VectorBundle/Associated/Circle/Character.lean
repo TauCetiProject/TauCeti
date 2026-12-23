@@ -62,6 +62,9 @@ For a principal `U(1)`-bundle `P`, the identity character gives back the line of
 
 **Naturality.** The class of the line of a character is natural under pullback,
 `c₁(f^* P ×_χ ℂ) = f^* c₁(P ×_χ ℂ)` (`TauCeti.PrincipalBundle.characterFirstChernClass_pullback`).
+For the identity character of a principal `U(1)`-bundle `Q` this is the naturality of the first
+Chern class of its line, `c₁(f^* Q) = f^* c₁(Q)`
+(`TauCeti.PrincipalBundle.lineFirstChernClass_pullback`).
 A continuous fibrewise map `φ : P → Q` to a principal `H`-bundle over the same base with
 `φ (p · g) = φ p · ρ g`, for a continuous homomorphism `ρ : G → H`, identifies `P ×_ρ H` with `Q`.
 So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same class
@@ -91,6 +94,8 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
   `U(1)`-bundle has `k` times the first Chern class of its line.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_pullback`: the class of the line of a character
   is natural under pullback.
+* `TauCeti.PrincipalBundle.lineFirstChernClass_pullback`: the first Chern class of the line of a
+  principal `U(1)`-bundle is natural under pullback.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_comp_of_equivariant`,
   `TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_equivariant`: lines of characters along
   equivariant maps of principal bundles.
@@ -381,6 +386,21 @@ theorem characterFirstChernClass_pullback [∀ b, Nonempty (P b)] {B' : Type} [T
   rw [Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply]
   exact (Pullback.lift_mk (F := CharacterLine χ) _ _ _).trans (congrArg (TotalSpace.mk _)
     (AssociatedBundle.pullbackContinuousLinearEquiv_apply f v.proj v.snd).symm)
+
+/-- **Naturality of the first Chern class of a circle bundle**: for a continuous map `f : B' → B`
+and a principal `U(1)`-bundle `Q` over `B`, the line of the pullback `f *ᵖ Q` has first Chern class
+`c₁(f^* Q) = f^* c₁(Q)`. The fibre bundle structure of `f *ᵖ Q` uses the nonemptiness of the
+fibres of `Q`, derived from the structure group (`TauCeti.nonempty_fiber_of_nonempty`). -/
+theorem lineFirstChernClass_pullback (Q : B → Type) [TopologicalSpace (TotalSpace Circle Q)]
+    [∀ b, TopologicalSpace (Q b)] [FiberBundle Circle Q] [∀ b, MulAction Circleᵐᵒᵖ (Q b)]
+    [PrincipalBundle Circle Q] {B' : Type} [TopologicalSpace B'] (f : C(B', B)) :
+    letI (b : B) := nonempty_fiber_of_nonempty Circle Q b
+    lineFirstChernClass ℂ (AssociatedBundle Circle ((f : B' → B) *ᵖ Q) ℂ) (finrank_self ℂ) =
+      TopCat.singularCohomologyMap (TopCat.ofHom f) 2
+        (lineFirstChernClass ℂ (AssociatedBundle Circle Q ℂ) (finrank_self ℂ)) := by
+  let (b : B) := nonempty_fiber_of_nonempty Circle Q b
+  rw [← characterFirstChernClass_id, ← characterFirstChernClass_id,
+    characterFirstChernClass_pullback]
 
 end Naturality
 

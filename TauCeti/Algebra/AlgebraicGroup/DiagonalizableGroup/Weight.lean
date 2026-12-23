@@ -52,10 +52,11 @@ specialization to the adjoint representation.
   generated as a module has finitely many nonzero weight submodules after corestriction.
 * `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
   weight submodule after corestriction.
+* `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_eq_top`: if one weight submodule is all of
+  the comodule, then every other weight submodule is zero.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
-  along `q : X →* Y` sums the weight submodules over the fibres of `q`.
-* `TauCeti.DiagonalizableGroup.weightSpace_regular_ne_bot`: every index occurs as a weight of the
-  regular comodule when the coalgebra morphism to `R[X]` is surjective.
+  along `q : X →* Y` sums the weight submodules over the fibres of `q`; for injective `q` it
+  preserves them (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective`).
 * `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
   functionals of `R[X]`, pulled back along `π`, are orthogonal idempotents for convolution.
 * `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff`: convolution by the
@@ -178,6 +179,20 @@ theorem exists_weightSpace_ne_bot [Nontrivial V] (π : C →ₗc[R] MonoidAlgebr
   rw [iSup_eq_bot.mpr h] at htop
   exact bot_ne_top htop
 
+variable {V} in
+/-- If `V` is the whole `x`-weight submodule after corestriction, then no other weight occurs. -/
+theorem weightSpace_eq_bot_of_eq_top {π : C →ₗc[R] MonoidAlgebra R X} {x y : X}
+    (h : weightSpace V π x = ⊤) (hy : y ≠ x) : weightSpace V π y = ⊥ :=
+  disjoint_top.mp (h ▸ (isInternal_weightSpace V π).submodule_iSupIndep.pairwiseDisjoint hy)
+
+variable {V} in
+/-- If a nontrivial `V` is the whole `x`-weight submodule after corestriction, then `x` is the
+only weight whose weight submodule is all of `V`. -/
+theorem weightSpace_eq_top_iff_of_eq_top [Nontrivial V] {π : C →ₗc[R] MonoidAlgebra R X}
+    {x y : X} (h : weightSpace V π x = ⊤) : weightSpace V π y = ⊤ ↔ y = x := by
+  refine ⟨fun hy ↦ by_contra fun hyx ↦ ?_, fun hy ↦ hy ▸ h⟩
+  exact top_ne_bot (hy.symm.trans (weightSpace_eq_bot_of_eq_top h hyx))
+
 /-- **Pushing the characters forward along a monoid homomorphism collects weight submodules.** For
 `q : X →* Y`, the `y`-weight submodule after corestricting along `R[q] ∘ π` is the sum of the
 `x`-weight submodules for `π` over the characters `x` with `q x = y`.
@@ -220,6 +235,15 @@ theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
   exact Submodule.sum_mem _ fun x _ ↦ by
     rw [Comodule.weightDecomposition_apply]
     exact hcomp x
+
+/-- Pushing the characters forward along an injective homomorphism `q` preserves the weight
+submodules: the vectors of weight `q x` for `R[q] ∘ π` are the vectors of weight `x` for `π`. -/
+theorem weightSpace_mapDomainBialgHom_comp_of_injective [Monoid X] {Y : Type*} [Monoid Y]
+    (π : C →ₗc[R] MonoidAlgebra R X) {q : X →* Y} (hq : Function.Injective q) (x : X) :
+    weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) (q x) =
+      weightSpace V π x := by
+  rw [weightSpace_mapDomainBialgHom_comp, ← Set.image_singleton, Set.preimage_image_eq _ hq,
+    iSup_singleton]
 
 end Decomposition
 
@@ -470,33 +494,6 @@ theorem weightSpace_quotient (N : Subcomodule R C V) (π : C →ₗc[R] MonoidAl
   rw [weightSpace_eq_map_of_surjective π N.mkQ N.mkQ_surjective x, Subcomodule.mkQ_toLinearMap]
 
 end Quotient
-
-section Regular
-
-variable {R C X : Type*} [CommSemiring R] [Nontrivial R] [AddCommMonoid C] [Module R C]
-  [Coalgebra R C]
-
-/-- **Every index is a weight of the regular comodule.** If the coalgebra morphism `π : C → R[X]`
-is surjective, the regular comodule of `C` has a nonzero vector of weight `x` for every `x`. For a
-closed diagonalizable subgroup `D(X)` of an affine group `G`, every character of `D(X)` occurs as a
-weight of the functions on `G`. -/
-theorem weightSpace_regular_ne_bot (π : C →ₗc[R] MonoidAlgebra R X)
-    (hπ : Function.Surjective π) (x : X) : weightSpace C π x ≠ ⊥ := by
-  let _ : Comodule R (MonoidAlgebra R X) C := Comodule.Corestrict (M := C) π
-  -- `π` maps the weight space of `x` onto the weight space of `x` in the regular comodule of
-  -- `R[X]`, which contains the monomial of `x`.
-  have h := π.toComoduleHom.weightSpace_eq_map_of_surjective
-    (fun y ↦ (hπ y).imp fun c hc ↦ (π.toComoduleHom_apply c).trans hc) x
-  intro hbot
-  rw [weightSpace_eq_comoduleWeightSpace] at hbot
-  rw [hbot, Submodule.map_bot] at h
-  have hx : MonoidAlgebra.single x (1 : R) ∈
-      Comodule.weightSpace R X (MonoidAlgebra R X) x := by
-    simp [Comodule.mem_weightSpace]
-  rw [h, Submodule.mem_bot, MonoidAlgebra.single_eq_zero] at hx
-  exact one_ne_zero hx
-
-end Regular
 
 section MatrixCoefficient
 
