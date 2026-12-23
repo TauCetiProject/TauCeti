@@ -282,7 +282,7 @@ def positiveSimpleRootEquiv (i : ι) :
         (positiveHalf D q).range.map (braidOperator hgen i : U →ₐ[K] U)) ⊗[K]
       Algebra.adjoin K {e D q i} ≃ₗ[K] (positiveHalf D q).range :=
   (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator fun n =>
-    (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit).mulMapRange
+    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).mulMapRange
     (positiveHalf_injective (hgen i).of_pow.ne_zero)
     (range_positiveHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
@@ -304,7 +304,7 @@ def positiveSimpleRootEquivLeft (i : ι) :
         (positiveHalf D q).range.map ((braidOperator hgen i).symm : U →ₐ[K] U)) ≃ₗ[K]
       (positiveHalf D q).range :=
   (linearDisjoint_adjoin_halfGenerator_halfRemoveKer fun n =>
-    (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit).mulMapRange
+    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).mulMapRange
     (positiveHalf_injective (hgen i).of_pow.ne_zero)
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
     (range_positiveHalf_inf_map_braidOperator_symm hgen i)
@@ -324,7 +324,7 @@ def negativeSimpleRootEquiv (i : ι) :
         (negativeHalf D q).range.map (braidOperator hgen i : U →ₐ[K] U)) ⊗[K]
       Algebra.adjoin K {f D q i} ≃ₗ[K] (negativeHalf D q).range :=
   (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator fun n =>
-    (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit).mulMapRange
+    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).mulMapRange
     (negativeHalf_injective (hgen i).of_pow.ne_zero)
     (range_negativeHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
@@ -346,7 +346,7 @@ def negativeSimpleRootEquivLeft (i : ι) :
         (negativeHalf D q).range.map ((braidOperator hgen i).symm : U →ₐ[K] U)) ≃ₗ[K]
       (negativeHalf D q).range :=
   (linearDisjoint_adjoin_halfGenerator_halfRemoveKer fun n =>
-    (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit).mulMapRange
+    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).mulMapRange
     (negativeHalf_injective (hgen i).of_pow.ne_zero)
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
     (range_negativeHalf_inf_map_braidOperator_symm hgen i)

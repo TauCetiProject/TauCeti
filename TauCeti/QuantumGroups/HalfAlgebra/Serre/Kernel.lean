@@ -37,6 +37,7 @@ positive power equal to one, `I_S = J`
 * `TauCeti.halfSerreRemove_halfSerreRemoveRight`: `Lᵢ Rⱼ = Rⱼ Lᵢ` on `H`.
 * `TauCeti.halfSerreRemoveRight_mul_generator_pow_succ`: `Rᵢ (c θᵢⁿ⁺¹) = (n + 1)_t c θᵢⁿ` on
   `ker Rᵢ`, with `t = χ i i` and `(n + 1)_t = 1 + t + ⋯ + tⁿ`.
+* `TauCeti.halfSerreRemoveRight_halfSerreAd_eq_zero`: `ad θᵢ` preserves `ker Rᵢ`.
 * `TauCeti.halfScale_halfSerreToHalf`, `TauCeti.halfRemove_halfSerreToHalf`,
   `TauCeti.halfRemoveRight_halfSerreToHalf`: `H → f` intertwines the scalings and the skew
   derivatives.
@@ -66,6 +67,12 @@ variable (D q) in
 /-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` of the Serre half algebra, through which the torus acts. -/
 def halfSerreScale (c : I → K) : HalfSerre D q →ₐ[K] HalfSerre D q :=
   HalfQuotient.scale _ (fun c _ hx => diagScale_mem_halfSerreIdeal c hx) c
+
+variable (D q) in
+/-- The scaling of the Serre half algebra is that of `TauCeti.HalfQuotient` for the Serre ideal. -/
+theorem halfSerreScale_def (c : I → K) : halfSerreScale D q c =
+    HalfQuotient.scale (halfSerreIdeal D q) (fun c _ hx => diagScale_mem_halfSerreIdeal c hx) c :=
+  (rfl)
 
 @[simp]
 theorem halfSerreScale_halfSerreMk (c : I → K) (x : FreeAlgebra K I) :
@@ -99,6 +106,14 @@ theorem halfSerreAd_apply (i : I) (x : HalfSerre D q) :
       halfSerreScale D q (cartanBraiding D q i) x * halfSerreGenerator D q i :=
   HalfQuotient.ad_apply _ _ _ i x
 
+variable (D q) in
+/-- The braided adjoint action on the Serre half algebra is the skew commutator of
+`TauCeti.HalfQuotient` for the Serre ideal. -/
+theorem halfSerreAd_eq_ad (i : I) (x : HalfSerre D q) : halfSerreAd D q i x =
+    HalfQuotient.ad (halfSerreIdeal D q) (fun c _ hx => diagScale_mem_halfSerreIdeal c hx)
+      (cartanBraiding D q i) i x :=
+  (rfl)
+
 section SkewDerivative
 
 variable [DecidableEq I]
@@ -119,6 +134,13 @@ def halfSerreRemoveRight
   HalfQuotient.removeRight _ _ i fun _ hx => freeRemoveRight_mem_halfSerreIdeal hfac i hx
 
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+
+/-- The right skew derivative of the Serre half algebra is that of `TauCeti.HalfQuotient` for the
+Serre ideal. -/
+theorem halfSerreRemoveRight_def (i : I) : halfSerreRemoveRight D q hfac i =
+    HalfQuotient.removeRight (halfSerreIdeal D q) (cartanBraiding D q) i
+      fun _ hx => freeRemoveRight_mem_halfSerreIdeal hfac i hx :=
+  (rfl)
 
 /-- The left skew derivative is computed on any free representative. -/
 @[simp]
@@ -203,7 +225,13 @@ theorem eq_zero_of_sum_range_mul_halfSerreGenerator_pow_eq_zero {i : I}
     c n = 0 :=
   HalfQuotient.eq_zero_of_sum_mul_ι_pow_eq_zero _
     (fun _ hx => freeRemoveRight_mem_halfSerreIdeal hfac i hx)
-    (fun n => (hgeom n).isUnit) hc hsum hn
+    (fun n => (hgeom n).isUnit.isSMulRegular _) hc hsum hn
+
+/-- **The braided adjoint action of `θᵢ` preserves the kernel of `Rᵢ`.** -/
+theorem halfSerreRemoveRight_halfSerreAd_eq_zero {i : I} {x : HalfSerre D q}
+    (hx : halfSerreRemoveRight D q hfac i x = 0) :
+    halfSerreRemoveRight D q hfac i (halfSerreAd D q i x) = 0 :=
+  HalfQuotient.removeRight_ad_eq_zero _ _ _ hx
 
 /-- A generator `θⱼ`, `j ≠ i`, lies in the kernel of `Rᵢ`. -/
 theorem halfSerreRemoveRight_generator_of_ne {i j : I} (hij : i ≠ j) :

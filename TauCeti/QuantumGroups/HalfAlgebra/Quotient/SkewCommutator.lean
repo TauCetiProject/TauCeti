@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Quotient
 
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Algebra.Ring.GeomSum
 
 /-!
@@ -25,7 +26,10 @@ derivative `Rᵢ` of a parameter matrix `χ`. They apply to the half quantum alg
 * `TauCeti.HalfQuotient.removeRight_mul_ι_pow_succ`:
   `Rᵢ (x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` if `Rᵢ x = 0`.
 * `TauCeti.HalfQuotient.eq_zero_of_sum_mul_ι_pow_eq_zero`: the powers of `θᵢ` are left linearly
-  independent over the kernel of `Rᵢ`, if these geometric sums are units.
+  independent over the kernel of `Rᵢ`, if no nonzero element of `T / 𝔍` is killed by one of these
+  geometric sums.
+* `TauCeti.HalfQuotient.removeRight_ad_eq_zero`: the skew commutator with `θᵢ` for the scaling
+  `θⱼ ↦ χᵢⱼ θⱼ` preserves the kernel of `Rᵢ`.
 -/
 
 public section
@@ -83,11 +87,12 @@ theorem removeRight_mul_ι_pow_succ {x : FreeAlgebra R I ⧸ 𝔍} (hx : removeR
     rw [pow_succ _ (n + 1), ← mul_assoc, removeRight_mul_ι_self, ih, geom_sum_succ (n := n + 1),
       smul_mul_assoc, mul_assoc x, ← pow_succ, smul_smul, add_smul, one_smul, add_comm]
 
-/-- If the geometric sums `1 + χᵢᵢ + ⋯ + χᵢᵢⁿ` are units, the powers of `θᵢ` are left linearly
-independent over the kernel of `Rᵢ`: if `Rᵢ aₙ = 0` for all `n` and `∑_(n < N) aₙ θᵢⁿ = 0`, then
-`aₙ = 0` for all `n < N`. -/
+/-- If multiplication by each geometric sum `1 + χᵢᵢ + ⋯ + χᵢᵢⁿ` is injective on `T / 𝔍`, the powers
+of `θᵢ` are left linearly independent over the kernel of `Rᵢ`: if `Rᵢ aₙ = 0` for all `n` and
+`∑_(n < N) aₙ θᵢⁿ = 0`, then `aₙ = 0` for all `n < N`. -/
 theorem eq_zero_of_sum_mul_ι_pow_eq_zero
-    (hc : ∀ n, IsUnit (∑ m ∈ range (n + 1), χ i i ^ m)) {N : ℕ} {a : ℕ → FreeAlgebra R I ⧸ 𝔍}
+    (hc : ∀ n, IsSMulRegular (FreeAlgebra R I ⧸ 𝔍) (∑ m ∈ range (n + 1), χ i i ^ m)) {N : ℕ}
+    {a : ℕ → FreeAlgebra R I ⧸ 𝔍}
     (ha : ∀ n, removeRight 𝔍 χ i hR (a n) = 0)
     (hsum : ∑ n ∈ range N, a n * Ideal.Quotient.mk 𝔍 (ι R i) ^ n = 0) {n : ℕ} (hn : n < N) :
     a n = 0 := by
@@ -98,12 +103,20 @@ theorem eq_zero_of_sum_mul_ι_pow_eq_zero
     rw [sum_range_succ', map_add, map_sum, pow_zero, mul_one, ha 0, add_zero, map_zero] at hsum'
     simp only [removeRight_mul_ι_pow_succ 𝔍 hR (ha _), ← smul_mul_assoc] at hsum'
     have hpos : ∀ m < N, a (m + 1) = 0 := fun m hm =>
-      (hc m).smul_eq_zero.1 (ih (fun k => by rw [map_smul, ha, smul_zero]) hsum' hm)
+      (hc m).right_eq_zero_of_smul (ih (fun k => by rw [map_smul, ha, smul_zero]) hsum' hm)
     rcases n with _ | n
     · rw [sum_range_succ', sum_eq_zero fun m hm => by
         rw [hpos m (mem_range.1 hm), zero_mul]] at hsum
       simpa using hsum
     · exact hpos n (by omega)
+
+/-- The skew commutator with `θᵢ` for the scaling `θⱼ ↦ χᵢⱼ θⱼ` preserves the kernel of `Rᵢ`. -/
+theorem removeRight_ad_eq_zero (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → diagScale c x ∈ 𝔍)
+    {x : FreeAlgebra R I ⧸ 𝔍} (hx : removeRight 𝔍 χ i hR x = 0) :
+    removeRight 𝔍 χ i hR (ad 𝔍 hσ (χ i) i x) = 0 := by
+  rw [ad_apply, map_sub, removeRight_mul 𝔍 hσ, removeRight_mul 𝔍 hσ, removeRight_scale, hx,
+    removeRight_ι]
+  simp
 
 end HalfQuotient
 

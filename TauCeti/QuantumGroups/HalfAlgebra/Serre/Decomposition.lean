@@ -37,7 +37,6 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
 
 * `TauCeti.halfSerreAd_iterate_mul_eq_zero`: if `(ad θᵢ)^a` kills `σᵢᵏ x` and `(ad θᵢ)^b` kills
   `σᵢᵏ y` for every `k`, then `(ad θᵢ)^(a + b)` kills `x y`.
-* `TauCeti.halfSerreRemoveRight_halfSerreAd_eq_zero`: `ad θᵢ` preserves `Cᵢ = ker Rᵢ`.
 * `TauCeti.exists_eq_sum_mul_halfSerreGenerator_pow_of_submodule`: for any subspace `C` containing
   `1` and stable under left multiplication by the `θⱼ`, `j ≠ i`, under `ad θᵢ` and under `σᵢ`,
   every element of `H` is a sum `∑ₙ cₙ θᵢⁿ` with `cₙ ∈ C`.
@@ -165,14 +164,6 @@ variable [DecidableEq I]
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
 /-! ### The kernel of a right skew derivative -/
-
-/-- **The braided adjoint action of `θᵢ` preserves the kernel of `Rᵢ`.** -/
-theorem halfSerreRemoveRight_halfSerreAd_eq_zero {i : I} {x : HalfSerre D q}
-    (hx : halfSerreRemoveRight D q hfac i x = 0) :
-    halfSerreRemoveRight D q hfac i (halfSerreAd D q i x) = 0 := by
-  rw [halfSerreAd_apply, map_sub, halfSerreRemoveRight_mul, halfSerreRemoveRight_mul, hx,
-    halfSerreRemoveRight_halfSerreScale, hx]
-  simp
 
 /-- **The `c θᵢⁿ` span the Serre half algebra**: every element is a finite sum `∑ₙ cₙ θᵢⁿ` with
 each `cₙ` in the kernel of `Rᵢ`. -/

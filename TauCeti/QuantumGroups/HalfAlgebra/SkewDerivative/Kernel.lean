@@ -20,7 +20,7 @@ import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 Let `Rᵢ` and `Lᵢ` be the right and left skew derivatives of Lusztig's half algebra `f` at a
 generator `θᵢ`. Their kernels are subalgebras. This file shows that the powers of `θᵢ` form a basis
 of `f` as a left module over `ker Rᵢ`, and as a right module over `ker Lᵢ`, when their norms in
-Lusztig's form are units.
+Lusztig's form are not zero divisors.
 
 ## Main definitions and results
 
@@ -128,9 +128,9 @@ theorem halfScale_mem_halfRemoveRightKer_iff {c : I → R} (hc : ∀ j, IsUnit (
 /-- The kernel of `Rᵢ` is stable under the skew commutator with `θᵢ`. -/
 theorem halfAd_mem_halfRemoveRightKer {x : Half χ hχ} (hx : x ∈ halfRemoveRightKer χ hχ i) :
     halfAd χ hχ i x ∈ halfRemoveRightKer χ hχ i := by
-  have hs := halfScale_mem_halfRemoveRightKer (χ i) hx
-  rw [mem_halfRemoveRightKer] at hx hs ⊢
-  simp [halfAd_apply, halfRemoveRight_mul, hx, hs]
+  rw [mem_halfRemoveRightKer, halfRemoveRight_def] at hx ⊢
+  rw [halfAd_eq_ad]
+  exact HalfQuotient.removeRight_ad_eq_zero _ _ _ hx
 
 /-- The kernel of `Lᵢ` is stable under the mirrored skew commutator with `θᵢ`. -/
 theorem mul_halfGenerator_sub_mem_halfRemoveKer {x : Half χ hχ} (hx : x ∈ halfRemoveKer χ hχ i) :
@@ -176,24 +176,25 @@ theorem adjoin_halfGenerator_mul_halfRemoveKer_eq_top :
     exact Submodule.mul_mem_mul (halfReverse_mem_adjoin_halfGenerator_iff.2 hp)
       (halfReverse_mem_halfRemoveKer_iff.2 ha)
 
-/-- If the powers of `θᵢ` have unit norm in Lusztig's form, the geometric sums `1 + χᵢᵢ + ⋯ + χᵢᵢⁿ`
-are units. -/
-private theorem isUnit_geom_sum_of_isUnit_freePairing
-    (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n))) (n : ℕ) :
-    IsUnit (∑ m ∈ Finset.range (n + 1), χ i i ^ m) := by
+/-- If the norms of the powers of `θᵢ` in Lusztig's form are not zero divisors, neither are the
+geometric sums `1 + χᵢᵢ + ⋯ + χᵢᵢⁿ`. -/
+private theorem isLeftRegular_geom_sum_of_isLeftRegular_freePairing
+    (h : ∀ n : ℕ, IsLeftRegular (freePairing χ (ι R i ^ n) (ι R i ^ n))) (n : ℕ) :
+    IsLeftRegular (∑ m ∈ Finset.range (n + 1), χ i i ^ m) := by
   have hn := h (n + 1)
   rw [freePairing_ι_pow_ι_pow, Finset.prod_range_succ] at hn
-  exact isUnit_of_mul_isUnit_right hn
+  exact hn.of_mul
 
-/-- **Factorization of the half algebra at a simple generator, right form.** When the powers of
-`θᵢ` have unit norm, `ker Rᵢ` and `R[θᵢ]` are linearly disjoint. Their product is everything by
+/-- **Factorization of the half algebra at a simple generator, right form.** When the norms of
+the powers of `θᵢ` are not zero divisors, `ker Rᵢ` and `R[θᵢ]` are linearly disjoint. Their product
+is everything by
 `halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top`, so multiplication is an isomorphism
 `ker Rᵢ ⊗ R[θᵢ] ≃ f`. -/
 theorem linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator
-    (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
+    (h : ∀ n : ℕ, IsLeftRegular (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
     (halfRemoveRightKer χ hχ i).LinearDisjoint (Algebra.adjoin R {θ i}) := by
   have ht : Transcendental R (θ i) := transcendental_iff_injective.2
-    (aeval_halfGenerator_injective χ hχ i fun n => (h n).isRegular.left)
+    (aeval_halfGenerator_injective χ hχ i h)
   let b := (basisMonomials R).map (algEquivOfTranscendental R (θ i) ht).toLinearEquiv
   have hb : ∀ n, ((b n : Algebra.adjoin R {θ i}) : Half χ hχ) = θ i ^ n := by
     intro n; simp [b]
@@ -203,7 +204,7 @@ theorem linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator
   ext n
   by_cases hn : n ∈ a.support
   · refine eq_zero_of_sum_mul_halfGenerator_pow_eq_zero
-      (isUnit_geom_sum_of_isUnit_freePairing h) (N := a.support.sup id + 1)
+      (isLeftRegular_geom_sum_of_isLeftRegular_freePairing h) (N := a.support.sup id + 1)
       (a := fun n => (a n : Half χ hχ)) (fun n => (a n).property) ?_
       (Nat.lt_succ_of_le (Finset.le_sup (f := id) hn))
     rw [← ha, Submodule.mulRightMap_apply, Finsupp.sum_of_support_subset _
@@ -223,12 +224,13 @@ private theorem equivOpposite_symm_op_eq_map {S T : Submodule R (Half χ hχ)}
   rintro ⟨y, hy, rfl⟩
   exact (h _).1 (by simpa using hy)
 
-/-- **Factorization of the half algebra at a simple generator, left form.** When the powers of
-`θᵢ` have unit norm, `R[θᵢ]` and `ker Lᵢ` are linearly disjoint. Their product is everything by
+/-- **Factorization of the half algebra at a simple generator, left form.** When the norms of
+the powers of `θᵢ` are not zero divisors, `R[θᵢ]` and `ker Lᵢ` are linearly disjoint. Their product
+is everything by
 `adjoin_halfGenerator_mul_halfRemoveKer_eq_top`, so multiplication is an isomorphism
 `R[θᵢ] ⊗ ker Lᵢ ≃ f`. -/
 theorem linearDisjoint_adjoin_halfGenerator_halfRemoveKer
-    (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
+    (h : ∀ n : ℕ, IsLeftRegular (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
     (Algebra.adjoin R {θ i}).LinearDisjoint (halfRemoveKer χ hχ i) := by
   have hinj : Function.Injective (halfReverseOpHom χ hχ) := fun x y hxy => by simpa using hxy
   have hd := Submodule.LinearDisjoint.map

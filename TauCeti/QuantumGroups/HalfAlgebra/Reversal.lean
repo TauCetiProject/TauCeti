@@ -45,36 +45,29 @@ variable {R I : Type*} [CommRing R] [DecidableEq I] (χ : I → I → R)
 /-- The reversal as an algebra map to the opposite algebra, `x ↦ op (halfReverse x)`
 (`halfReverseOpHom_apply`). -/
 def halfReverseOpHom : Half χ hχ →ₐ[R] (Half χ hχ)ᵐᵒᵖ :=
-  halfLift χ hχ ((AlgHom.op (halfMk χ hχ)).comp (starHom (R := R) (X := I)).toAlgHom) fun x hx => by
-    simpa [halfMk_eq_zero_iff, starHom_apply] using (star_mem_halfRadical_iff hχ).2 hx
-
-private theorem unop_halfReverseOpHom_halfMk (x : FreeAlgebra R I) :
-    unop (halfReverseOpHom χ hχ (halfMk χ hχ x)) = halfMk χ hχ (star x) := by
-  simp [halfReverseOpHom, starHom_apply]
+  HalfQuotient.reverseOpHom (halfIdeal χ hχ) fun _ hx => star_mem_halfIdeal χ hχ hx
 
 /-- The anti-involution of the half algebra fixing every generator, as a linear equivalence. It
-reverses products (`halfReverse_mul`). -/
+reverses products (`halfReverse_mul`). For the algebra defined by the quantum Serre relations this
+is `halfSerreReverse`. -/
 def halfReverse : Half χ hχ ≃ₗ[R] Half χ hχ :=
-  LinearEquiv.ofInvolutive
-    ((opLinearEquiv R).symm.toLinearMap ∘ₗ (halfReverseOpHom χ hχ).toLinearMap) fun x => by
-      obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
-      simp [unop_halfReverseOpHom_halfMk]
+  HalfQuotient.reverse (halfIdeal χ hχ) fun _ hx => star_mem_halfIdeal χ hχ hx
 
 @[simp]
 theorem halfReverseOpHom_apply (x : Half χ hχ) :
-    halfReverseOpHom χ hχ x = op (halfReverse χ hχ x) := (rfl)
+    halfReverseOpHom χ hχ x = op (halfReverse χ hχ x) :=
+  HalfQuotient.reverseOpHom_apply _ _ x
 
 /-- The reversal is computed by `star` on any free representative. -/
 @[simp]
 theorem halfReverse_halfMk (x : FreeAlgebra R I) :
-    halfReverse χ hχ (halfMk χ hχ x) = halfMk χ hχ (star x) :=
-  unop_halfReverseOpHom_halfMk χ hχ x
+    halfReverse χ hχ (halfMk χ hχ x) = halfMk χ hχ (star x) := by
+  simp only [halfMk_def, Ideal.Quotient.mkₐ_eq_mk, halfReverse, HalfQuotient.reverse_mk]
 
 @[simp]
 theorem halfReverse_halfReverse (x : Half χ hχ) :
-    halfReverse χ hχ (halfReverse χ hχ x) = x := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
-  simp
+    halfReverse χ hχ (halfReverse χ hχ x) = x :=
+  HalfQuotient.reverse_reverse _ _ x
 
 @[simp]
 theorem halfReverse_symm : (halfReverse χ hχ).symm = halfReverse χ hχ :=
@@ -82,14 +75,12 @@ theorem halfReverse_symm : (halfReverse χ hχ).symm = halfReverse χ hχ :=
 
 @[simp]
 theorem halfReverse_mul (x y : Half χ hχ) :
-    halfReverse χ hχ (x * y) = halfReverse χ hχ y * halfReverse χ hχ x := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
-  obtain ⟨y, rfl⟩ := halfMk_surjective χ hχ y
-  simp [← map_mul]
+    halfReverse χ hχ (x * y) = halfReverse χ hχ y * halfReverse χ hχ x :=
+  HalfQuotient.reverse_mul _ _ x y
 
 @[simp]
-theorem halfReverse_one : halfReverse χ hχ 1 = 1 := by
-  simpa using halfReverse_halfMk χ hχ 1
+theorem halfReverse_one : halfReverse χ hχ 1 = 1 :=
+  HalfQuotient.reverse_one _ _
 
 @[simp]
 theorem halfReverse_generator (i : I) :
