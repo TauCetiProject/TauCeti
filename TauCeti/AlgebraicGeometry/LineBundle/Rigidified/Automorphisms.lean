@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Automorphisms and rescalings of rigidified line bundles
