@@ -204,8 +204,10 @@ theorem layerExtend_layerExtend {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k)
   let := E.layerAlgebra hmk
   let := E.layerAlgebra (hnm.trans hmk)
   have := E.isScalarTower_layerAlgebra_layerAlgebra hnm hmk
-  simp only [layerExtend, ClassGroup.extendedHom_eq_map, ClassGroup.map_map]
-  exact DFunLike.congr_fun (ClassGroup.map_congr (IsScalarTower.algebraMap_eq _ _ _).symm _ _) c
+  rw [layerExtend, layerExtend, ClassGroup.extendedHom_eq_map (𝓞 (E.layer m))]
+  exact DFunLike.congr_fun (ClassGroup.map_comp_extendedHom
+    (IsScalarTower.toAlgHom (𝓞 (E.layer n)) (𝓞 (E.layer m)) (𝓞 (E.layer k)))
+    (FaithfulSMul.algebraMap_injective _ _)) c
 
 end ZpExtension
 
