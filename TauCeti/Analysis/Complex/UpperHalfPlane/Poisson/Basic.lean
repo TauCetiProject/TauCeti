@@ -676,7 +676,8 @@ theorem _root_.Complex.integrable_upperHalfPlanePoissonKernel_ofReal_mul (z : �
     Integrable (fun t : ℝ ↦ (upperHalfPlanePoissonKernel z t : ℂ) * f t) volume := by
   have := ENNReal.HolderConjugate.conjExponent hp
   exact (z.memLp_upperHalfPlanePoissonKernel_ofReal ((ENNReal.half_lt_self one_ne_zero
-    ENNReal.one_ne_top).trans_le le_self_add)).integrable_mul hf (p := p.conjExponent) (q := p)
+    ENNReal.one_ne_top).trans_le (ENNReal.HolderConjugate.one_le p.conjExponent p))).integrable_mul
+      hf (p := p.conjExponent) (q := p)
 
 /-- At every height, `x ↦ P(x + iy, t)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonKernel_add_mul_I (y t : ℝ) :
