@@ -80,8 +80,9 @@ private theorem exists_unenvied_of_maximal [Fintype α] [Finite ι] [Nonempty ι
   have hef1 : IsEF1 u (c ∘ a) := fun i j => by rw [bundle_perm_comp]; exact hmax.1.transfer (hge i)
   obtain ⟨j₀, hj₀⟩ := hc.nonempty_supportFinset
   have hle0 := hmax.2 hef1 hge (f j₀)
-  rw [show bundle (c ∘ a) (f j₀) = bundle a j₀ by
-    rw [bundle_perm_comp, ← (hcs j₀ hj₀).2, c.symm_apply_apply]] at hle0
+  dsimp only at hle0
+  rw [bundle_perm_comp, show c.symm (f j₀) = j₀ by
+    rw [← (hcs j₀ hj₀).2, c.symm_apply_apply]] at hle0
   exact not_le_of_gt (hf j₀) hle0
 private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g₀ : α} {i₀ : ι}
     (ha : IsEF1 (fun i B => u i (B ∩ S)) a) (hu : ∀ i, Monotone (u i)) (hg₀ : g₀ ∉ S)
@@ -104,20 +105,19 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
     refine Or.inr ⟨g₀, by simp [a', bundle_update], ?_⟩
     have her : (bundle a' j).erase g₀ ∩ insert g₀ S = bundle a j ∩ S := by
       ext x; by_cases hx : x = g₀ <;> simp_all [a', bundle_update]
-    exact her ▸ (hi₀ i).trans (hmono i)
-  have hbj : bundle a' j = (bundle a j).erase g₀ := by
-    rw [bundle_update, ite_eq_right (Ne.symm hj)]
+    dsimp only; rw [her]; exact (hi₀ i).trans (hmono i)
+  have hbj : bundle a' j = (bundle a j).erase g₀ := by rw [bundle_update, ite_eq_right hj.symm]
   have hjeq : bundle a' j ∩ insert g₀ S = bundle a j ∩ S := by
     rw [hbj, hSi _ (Finset.notMem_erase _ _), herase]
   rcases ha.transfer (k := j) (le_refl (u i (bundle a i ∩ S))) with h | ⟨g, hg, h⟩
-  · exact Or.inl (hjeq ▸ h.trans (hmono i))
+  · dsimp only; rw [hjeq]; exact Or.inl (h.trans (hmono i))
   by_cases hgg : g = g₀
-  · subst hgg; rw [herase] at h; exact Or.inl (hjeq ▸ h.trans (hmono i))
+  · subst hgg; rw [herase] at h; dsimp only; rw [hjeq]; exact Or.inl (h.trans (hmono i))
   refine Or.inr ⟨g, by rw [hbj, Finset.mem_erase]; exact ⟨hgg, hg⟩, ?_⟩
   have her : (bundle a' j).erase g ∩ insert g₀ S = (bundle a j).erase g ∩ S := by
-    rw [hSi _ (fun h => Finset.notMem_erase _ _ (Finset.mem_of_mem_erase h)), hbj,
-      Finset.erase_right_comm, herase]
-  exact her ▸ h.trans (hmono i)
+    rw [hbj, Finset.erase_right_comm,
+      hSi _ (fun h => Finset.notMem_erase _ _ (Finset.mem_of_mem_erase h)), herase]
+  dsimp only; rw [her]; exact h.trans (hmono i)
 end
 private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset α → R} {a : α → ι}
     (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
