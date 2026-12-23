@@ -25,11 +25,13 @@ For a commutative ring `R`, a nonempty finite type `σ` and `ϖ : R`, the **poly
 which adjoins `n`-th roots of the coordinates and of the parameter. Its target, regarded as a
 module over its source, is the **root stage** `TauCeti.PolystableBlock.RootStage σ n ϖ`.
 
-For nonempty `σ` the block with parameter `ϖ` is free over `R` on the monomials whose exponents
-have minimum zero, and it is reduced when `R` is; both are instances below, deduced from the fact
-that `∏ X_i` is the leading monomial of the relation. Grouping these exponents by their class
-modulo `n` and modulo the diagonal `(1, …, 1)` decomposes the root stage into submodules over the
-base, and the summand of the trivial class is the image of the base. The **projection trace**
+For nonempty `σ` the block is a free `R`-module, and it is reduced when `R` is. Both are instances
+below, deduced from the fact that `∏ X_i` is the leading monomial of the relation.
+
+Every element of the block is represented by monomials whose exponents have minimum zero. Grouping
+these exponents by their class modulo `n` and modulo the diagonal `(1, …, 1)` decomposes the root
+stage into submodules over the base, and the summand of the trivial class is the image of the base.
+The **projection trace**
 `TauCeti.PolystableBlock.projectionTrace n ϖ : RootStage σ n ϖ → PolystableBlock R σ (ϖ ^ n)`
 is the projection onto that summand: on a monomial with exponent `n • d + (k, …, k)`, `k < n`, it
 gives `ϖ ^ k X ^ d` (`TauCeti.PolystableBlock.projectionTrace_toRootStage_mk_monomial`), and it
