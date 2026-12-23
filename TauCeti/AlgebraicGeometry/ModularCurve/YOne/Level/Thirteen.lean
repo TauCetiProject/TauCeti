@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.FieldPoints
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Multiples
 
 /-!
 # The noncuspidal points of the model of `X₁(13)`
@@ -51,7 +50,8 @@ and `6P`, `7P` are as in `TauCeti.exists_six_nsmul_tateNormalForm_zero_rs` and
 `s = 1 - xy / (y + 1)` turns this polynomial into `-x³y⁵/(y + 1)⁴` times the equation of `C`.
 Conversely, when `(0, 0)` has exact order `13`, two multiples `jP` and `kP` with `0 < j < k` and
 `j + k < 13` have distinct `X`-coordinates, since `kP ≠ ±jP`; comparing `P`, `2P`, `3P`, `5P` and
-`6P` in this way makes `r` and `s` well defined and nondegenerate.
+`6P` in this way makes `r` and `s` well defined and nondegenerate, as for every exact order greater
+than `7` (`TauCeti.exists_rs_of_mem_tateNormalFormExactOrder`).
 
 ## Main definitions
 
@@ -77,7 +77,8 @@ Conversely, when `(0, 0)` has exact order `13`, two multiples `jP` and `kP` with
   `TauCeti.XOneThirteen.tateCoeffs_ofTateCoeffs`, `TauCeti.XOneThirteen.ofTateCoeffs_tateCoeffs`:
   the inverse map and the two round trips, which hold wherever the denominators do not vanish.
 * `TauCeti.XOneThirteen.ne_zero_of_mem_tateNormalFormExactOrder`: these denominators do not
-  vanish on an elliptic Tate normal form with `(0, 0)` of exact order `13`.
+  vanish on an elliptic Tate normal form with `(0, 0)` of exact order `N > 7`, so in particular
+  for `N = 13`.
 * `TauCeti.XOneThirteen.ofTateCoeffs_rs`, `TauCeti.XOneThirteen.tateCoeffs_rs`,
   `TauCeti.XOneThirteen.equation_of_tateRelation_eq_zero`: the inverse map, the moduli map and the
   equation of `C` in the coordinates `(r, s)`.
@@ -147,9 +148,13 @@ theorem tateCoeffs_def (x y : F) : tateCoeffs x y =
       (1 - x * y) * (1 - x * y / (y + 1)) - (1 - x * y) ^ 2 * (1 - x * y / (y + 1))) :=
   (rfl)
 
-/-- The inverse of `tateCoeffs`: for `p = (a, b)` and `c = 1 - a`, the point
-`((b + c)(c² + b + c) / (b(b + c) - c³), (b(b + c) - c³) / (c(c² + b + c)))`. In the coordinates
-`r = -b / c`, `s = c / (r - 1)` it is `((1 - r)(s - 1) / (r - s), (r - s) / (s - 1))`. -/
+/-- The rational inverse of `tateCoeffs`: for `p = (a, b)` and `c = 1 - a`, the point
+`((b + c)(c² + b + c) / (b(b + c) - c³), (b(b + c) - c³) / (c(c² + b + c)))`. It is inverse to
+`tateCoeffs` only where the denominators of both maps are nonzero (`ofTateCoeffs_tateCoeffs`,
+`tateCoeffs_ofTateCoeffs`), for instance between the noncuspidal points and the elliptic Tate normal
+forms with `(0, 0)` of exact order `13` (`noncuspidalEquiv`). When `c ≠ 0` and `b + c ≠ 0`, so
+that `r = -b / c` and `s = c / (r - 1)` are defined, it is
+`((1 - r)(s - 1) / (r - s), (r - s) / (s - 1))` (`ofTateCoeffs_rs`). -/
 def ofTateCoeffs (p : F × F) : F × F :=
   ((p.2 + (1 - p.1)) * ((1 - p.1) ^ 2 + p.2 + (1 - p.1)) /
       (p.2 * (p.2 + (1 - p.1)) - (1 - p.1) ^ 3),
@@ -221,23 +226,13 @@ private theorem thirteen_nsmul_zero_eq_zero_iff_of_ne (hs1 : s ≠ 1) (hrs : r �
   · rw [← sub_eq_zero, hx, h, mul_zero, zero_div]
   · rw [← sub_eq_zero, hy, h, mul_zero, zero_div]
 
-/-- If `(0, 0)` has order `13`, then `s ≠ 1`, since `5 • (0, 0) ≠ ±(0, 0)`, and `r ≠ s`, since
-`6 • (0, 0) ≠ ±(0, 0)`. -/
-private theorem ne_of_addOrderOf (hP : addOrderOf (Point.some 0 0 h₀) = 13) :
-    s ≠ 1 ∧ r ≠ s := by
-  obtain ⟨h₅, h5⟩ := exists_five_nsmul_tateNormalForm_zero_rs ha hb h₀
-  have hs1 : s ≠ 1 := fun h ↦ Point.X_ne_of_add_lt_addOrderOf (j := 1) (by norm_num) (by omega)
-    (one_nsmul _) h5 (by rw [h]; ring)
-  obtain ⟨h₆, h6⟩ := exists_six_nsmul_tateNormalForm_zero_rs ha hb h₀ hs1
-  exact ⟨hs1, fun h ↦ Point.X_ne_of_add_lt_addOrderOf (j := 1) (by norm_num) (by omega)
-    (one_nsmul _) h6 (by rw [h]; ring)⟩
-
 private theorem thirteen_nsmul_zero_eq_zero_iff_of_eq :
     13 • Point.some 0 0 h₀ = 0 ↔ tateRelation r s = 0 := by
   obtain ⟨hr, -, hr1⟩ := ne_of_nonsingular_tateNormalForm_rs hb h₀
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have : Fact (Nat.Prime 13) := ⟨by decide⟩
-    obtain ⟨hs1, hrs⟩ := ne_of_addOrderOf ha hb (addOrderOf_eq_prime h (Point.some_ne_zero h₀))
+    obtain ⟨hs1, hrs⟩ := ne_of_seven_lt_addOrderOf_tateNormalForm_rs ha hb
+      (by rw [addOrderOf_eq_prime h (Point.some_ne_zero h₀)]; norm_num)
     exact (thirteen_nsmul_zero_eq_zero_iff_of_ne ha hb hs1 hrs).mp h
   · -- on the lines `s = 1` and `r = s` the relation is `(r - 1)³` and `-s(s - 1)⁵`
     have hs1 : s ≠ 1 := by
@@ -253,34 +248,18 @@ private theorem thirteen_nsmul_zero_eq_zero_iff_of_eq :
 
 end RS
 
-/-- If `(0, 0)` has exact order `13` on the Tate normal form with coefficients `(a, b)`, then
-`1 - a ≠ 0` and `b + (1 - a) ≠ 0`: the first since `3 • (0, 0) ≠ ±(0, 0)`, the second since
-`3 • (0, 0) ≠ ±(2 • (0, 0))`. -/
-private theorem sub_ne_zero_of_addOrderOf {a b : F} (hb : b ≠ 0)
-    (hP : addOrderOf (Point.some 0 0 (nonsingular_tateNormalForm_zero a hb)) = 13) :
-    1 - a ≠ 0 ∧ b + (1 - a) ≠ 0 := by
-  obtain ⟨h₂, h2⟩ := exists_two_nsmul_tateNormalForm_zero (nonsingular_tateNormalForm_zero a hb)
-  obtain ⟨h₃, h3⟩ := exists_three_nsmul_tateNormalForm_zero (nonsingular_tateNormalForm_zero a hb)
-  refine ⟨(Point.X_ne_of_add_lt_addOrderOf (j := 1) (by norm_num) (by omega) (one_nsmul _)
-      h3).symm, fun h ↦ Point.X_ne_of_add_lt_addOrderOf (by norm_num) (by omega) h2 h3 ?_⟩
-  linear_combination -h
-
 /-- The `(r, s)` coordinates of a Tate normal form with `(0, 0)` of exact order `13`. -/
 private theorem exists_rs_of_mem {p : F × F}
     (hp : p ∈ PointedWeierstrassCurve.tateNormalFormExactOrder F 13) :
     ∃ r s : F, p.1 = 1 + s - r * s ∧ p.2 = r * s - r ^ 2 * s ∧ s ≠ 0 ∧ r ≠ 1 ∧ s ≠ 1 ∧ r ≠ s ∧
       tateRelation r s = 0 := by
-  obtain ⟨hb, hX⟩ := PointedWeierstrassCurve.mem_tateNormalFormExactOrder_iff.mp hp
+  obtain ⟨r, s, ha, hb, -, hs, hr1, hs1, hrs⟩ :=
+    exists_rs_of_mem_tateNormalFormExactOrder (by norm_num) hp
+  obtain ⟨_, hX⟩ := PointedWeierstrassCurve.mem_tateNormalFormExactOrder_iff.mp hp
   rw [PointedWeierstrassCurve.tateNormalForm_def, PointedWeierstrassCurve.mem_exactOrder_iff]
     at hX
-  obtain ⟨-, hP⟩ := hX
-  obtain ⟨a, b⟩ := p
-  dsimp only at hb hP ⊢
-  obtain ⟨hc, hbc⟩ := sub_ne_zero_of_addOrderOf hb hP
-  obtain ⟨r, s, ha, hb', hs0, hr1⟩ := exists_rs_of_ne_zero hc hbc
-  obtain ⟨hs1, hrs⟩ := ne_of_addOrderOf ha hb' hP
-  exact ⟨r, s, ha, hb', hs0, hr1, hs1, hrs,
-    (thirteen_nsmul_zero_eq_zero_iff_of_eq ha hb').mp (hP ▸ addOrderOf_nsmul_eq_zero _)⟩
+  exact ⟨r, s, ha, hb, hs, hr1, hs1, hrs,
+    (thirteen_nsmul_zero_eq_zero_iff_of_eq ha hb).mp (hX.2 ▸ addOrderOf_nsmul_eq_zero _)⟩
 
 end Multiples
 
@@ -439,15 +418,15 @@ section Points
 
 variable [DecidableEq F]
 
-/-- On an elliptic Tate normal form with `(0, 0)` of exact order `13`, the denominators of
-`ofTateCoeffs (a, b)` and of `tateCoeffs ∘ ofTateCoeffs` do not vanish: for `c = 1 - a`, the
-quantities `c`, `b + c`, `c² + b + c` and `b(b + c) - c³` are nonzero. These are the hypotheses of
-`tateCoeffs_ofTateCoeffs`. -/
-theorem ne_zero_of_mem_tateNormalFormExactOrder {a b : F}
-    (hp : (a, b) ∈ PointedWeierstrassCurve.tateNormalFormExactOrder F 13) :
+/-- On an elliptic Tate normal form with `(0, 0)` of exact order `N > 7`, in particular `N = 13`,
+the denominators of `ofTateCoeffs (a, b)` and of `tateCoeffs ∘ ofTateCoeffs` do not vanish: for
+`c = 1 - a`, the quantities `c`, `b + c`, `c² + b + c` and `b(b + c) - c³` are nonzero. These are
+the hypotheses of `tateCoeffs_ofTateCoeffs`. -/
+theorem ne_zero_of_mem_tateNormalFormExactOrder {N : ℕ} (hN : 7 < N) {a b : F}
+    (hp : (a, b) ∈ PointedWeierstrassCurve.tateNormalFormExactOrder F N) :
     1 - a ≠ 0 ∧ b + (1 - a) ≠ 0 ∧ (1 - a) ^ 2 + b + (1 - a) ≠ 0 ∧
       b * (b + (1 - a)) - (1 - a) ^ 3 ≠ 0 := by
-  obtain ⟨r, s, rfl, rfl, hs, hr1, hs1, hrs, -⟩ := exists_rs_of_mem hp
+  obtain ⟨r, s, rfl, rfl, -, hs, hr1, hs1, hrs⟩ := exists_rs_of_mem_tateNormalFormExactOrder hN hp
   obtain ⟨h₁, h₂, h₃, h₄⟩ := denominators_rs r s
   have hr1' : r - 1 ≠ 0 := sub_ne_zero.mpr hr1
   rw [h₄, h₃, h₂, h₁]
@@ -508,7 +487,7 @@ noncomputable def noncuspidalEquiv :
     rw [h]; field_simp [hy1]; ring
   right_inv := by
     rintro ⟨⟨a, b⟩, hp⟩
-    obtain ⟨hc, hbc, h₁, h₂⟩ := ne_zero_of_mem_tateNormalFormExactOrder hp
+    obtain ⟨hc, hbc, h₁, h₂⟩ := ne_zero_of_mem_tateNormalFormExactOrder (by norm_num) hp
     exact Subtype.ext (tateCoeffs_ofTateCoeffs hc hbc h₁ h₂)
 
 @[simp]
