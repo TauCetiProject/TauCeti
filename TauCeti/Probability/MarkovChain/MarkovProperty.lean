@@ -46,8 +46,8 @@ This file proves it in the following forms.
   (`MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate`).
 * `k` steps ahead, for an s-finite initial measure: the joint law of the prefix `(X 0, …, X n)` and
   of the state `X (n + k)` is the prefix law extended by the kernel power `κ ^ k` out of the last
-  coordinate (`MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compProd`), and, as an
-  identity of probabilities, for an event `B` of the history up to time `n`,
+  coordinate (`MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compProd`).
+  For any initial measure, an event `B` up to time `n` and a measurable set `C` of states,
   `ℙ(B ∩ {X (n + k) ∈ C}) = ∫_B (κ ^ k) (X n) C`
   (`MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add`; take `k = 1` for one step).
 * As a consequence, a measurable function `f` of a chain whose transition laws depend on the
@@ -237,13 +237,25 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compP
   exact congrArg Measure.sum
     (funext fun i => markovChainLaw_map_prefix_eval_add_of_isFiniteMeasure _ κ n k)
 
-/-- **The `k`-step Markov property, for events.** For an event `B` of the history `X 0, …, X n`
-and a measurable set `C` of states, `ℙ(B ∩ {X (n + k) ∈ C}) = ∫_B (κ ^ k) (X n) C`. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add [SFinite ν]
+/-- **The `k`-step Markov property, for events.** For any initial measure, an event `B` of the
+history `X 0, …, X n` and a measurable set `C` of states,
+`ℙ(B ∩ {X (n + k) ∈ C}) = ∫_B (κ ^ k) (X n) C`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add
     (n k : ℕ) {B : Set (ℕ → α)} (hB : MeasurableSet[Filtration.piLE n] B) {C : Set α}
     (hC : MeasurableSet C) :
     markovChainLaw ν κ (B ∩ (fun x => x (n + k)) ⁻¹' C) =
       ∫⁻ x in B, (κ ^ k) (x n) C ∂markovChainLaw ν κ := by
+  -- Mix the point-started laws so the joint law only needs a finite initial measure.
+  have hB' := Filtration.piLE.le n _ hB
+  have hf : Measurable fun ω : ℕ → α => (κ ^ k) (ω n) C :=
+    ((κ ^ k).measurable_coe hC).comp (measurable_pi_apply n)
+  rw [Measure.markovChainLaw_eq_comp,
+    Measure.bind_apply (hB'.inter (hC.preimage (measurable_pi_apply _)))
+      κ.markovChainKernel.aemeasurable,
+    ← lintegral_indicator hB',
+    Measure.lintegral_bind κ.markovChainKernel.aemeasurable (hf.indicator hB').aemeasurable]
+  refine lintegral_congr fun x => ?_
+  rw [Kernel.markovChainKernel_apply, lintegral_indicator hB']
   rw [Filtration.piLE_eq_comap_prefix] at hB
   obtain ⟨A, hA, rfl⟩ := hB
   have hpre : Measurable fun x : ℕ → α => fun i : Fin (n + 1) => x i.val := by fun_prop
@@ -252,9 +264,10 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add [SFi
       (fun x : ℕ → α => ((fun i : Fin (n + 1) => x i.val), x (n + k))) ⁻¹' (A ×ˢ C) :=
     (Set.mk_preimage_prod _ _).symm
   rw [hfib, ← Measure.map_apply (hpre.prodMk (measurable_pi_apply _)) (hA.prod hC),
-    Measure.markovChainLaw_map_prefix_eval_add_eq_compProd, Measure.compProd_apply_prod hA hC,
-    setLIntegral_map hA (Kernel.measurable_coe _ hC) hpre]
-  simp [Kernel.comap_apply]
+    markovChainLaw_map_prefix_eval_add_of_isFiniteMeasure]
+  simpa only [prefixLaw_def, blockLaw_def] using
+    prefixLaw_compProd_apply_prod (κ ^ k) (μ := markovChainLaw (Measure.dirac x) κ)
+      (X := fun i ω => ω i) (fun i => measurable_pi_apply i) n hA hC
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
