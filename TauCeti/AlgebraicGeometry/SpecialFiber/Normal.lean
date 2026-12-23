@@ -28,8 +28,8 @@ normality of `X` with properties of its two fibres.
 * **Normality from the fibres.** If the generic fibre is normal and the special fibre is reduced,
   then `X` is normal. If the special fibre is geometrically reduced, the same applies to the base
   change of `X` to any discrete valuation ring `S` local over `R` for which the generic fibre
-  stays normal. This gives the normality of integral models after a ramified extension of the base,
-  where regularity is usually lost.
+  stays normal; here `R` can be any local ring. This gives the normality of integral models after a
+  ramified extension of the base, where regularity is usually lost.
 * **Reducedness of the special fibre.** If `X` is normal, then its special fibre has no embedded
   points, and it is reduced as soon as it is reduced at its generic points or on a dense open. This
   part needs neither flatness nor a discrete valuation ring, only a local base ring with principal
@@ -46,11 +46,11 @@ normal generic fibre, and is not normal.
   Noetherian scheme over a discrete valuation ring with normal generic fibre and reduced special
   fibre is normal.
 * `TauCeti.isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber`: normality of the base
-  change to a larger discrete valuation ring, if the special fibre is geometrically reduced and the
-  new generic fibre is normal.
+  change to a discrete valuation ring local over the base, if the special fibre is geometrically
+  reduced and the new generic fibre is normal.
 * `TauCeti.isNormalScheme_genericFiber_of_isSeparablyGenerated`: the same conclusion from normality
-  of the generic fibre over `K`, for a finitely generated, separably generated extension of fraction
-  fields.
+  of the fibre over an intermediate field `K`, if the fraction field of the new base is finitely
+  generated and separably generated over `K`.
 * `TauCeti.isReduced_specialFiber_iff_forall_mem_genericPoints` and
   `TauCeti.isReduced_specialFiber_of_dense`: the special fibre of a locally Noetherian normal scheme
   is reduced if it is so at its generic points, or on a dense open subscheme.
@@ -106,14 +106,13 @@ theorem isReduced_specialFiber_of_dense (V : (specialFiber R toBase).left.Opens)
 
 end Reduced
 
-variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [Flat toBase]
-
 /-- **Normality from the fibres over a discrete valuation ring.** Let `X` be a locally Noetherian
 scheme flat over a discrete valuation ring `R` with fraction field `K`. If the generic fibre of `X`
 is normal and its special fibre is reduced, then `X` is normal. -/
 theorem isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
-    [IsLocallyNoetherian X] (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
+    {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {X : Scheme.{u}}
+    (toBase : X ⟶ Spec (.of R)) [Flat toBase] [IsLocallyNoetherian X]
+    (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
     [IsNormalScheme (genericFiber R K toBase).left] [IsReduced (specialFiber R toBase).left] :
     IsNormalScheme X := by
   have := isClosedImmersion_specialFiberι R toBase
@@ -131,13 +130,16 @@ theorem isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
 
 section BaseChange
 
-variable (S : Type u) [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
+  [Flat toBase]
+  (S : Type u) [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]
   [IsLocalHom (algebraMap R S)] [GeometricallyReduced (specialFiber R toBase).hom]
 
-/-- **Normality after base change of the discrete valuation ring.** Let `R → S` be a local
-homomorphism of discrete valuation rings, `L` the fraction field of `S`, and `X` a flat scheme over
-`R` with geometrically reduced special fibre. If the base change `X_S` is locally Noetherian and
-`X_L` is normal, then `X_S` is normal. -/
+/-- **Normality after base change to a discrete valuation ring.** Let `R → S` be a local
+homomorphism from a local ring to a discrete valuation ring, for instance an extension of discrete
+valuation rings. Let `L` be the fraction field of `S`, and `X` a flat scheme over `R` with
+geometrically reduced special fibre. If the base change `X_S` is locally Noetherian and `X_L` is
+normal, then `X_S` is normal. -/
 theorem isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber
     [IsLocallyNoetherian (genericFiber R S toBase).left]
     (L : Type u) [Field L] [Algebra S L] [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L]
@@ -156,11 +158,11 @@ theorem isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber
   exact isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
     (genericFiber R S toBase).hom L
 
-/-- Let `R → S` be a local homomorphism of discrete valuation rings, `L` the fraction field of `S`,
-and `K` an intermediate field of `R → L` such that `L / K` is finitely generated and separably
-generated, for instance the fraction field of `R` if `L` is finite separable over it. If `X` is flat
-and locally of finite type over `R` with `X_K` normal and geometrically reduced special fibre, then
-the base change `X_S` is normal. -/
+/-- Let `R → S` be a local homomorphism from a local ring to a discrete valuation ring, `L` the
+fraction field of `S`, and `K` an intermediate field of `R → L` such that `L / K` is finitely
+generated and separably generated. For instance, `R` is a discrete valuation ring with fraction
+field `K`, and `L` is finite separable over `K`. If `X` is flat and locally of finite type over `R`
+with `X_K` normal and geometrically reduced special fibre, then the base change `X_S` is normal. -/
 theorem isNormalScheme_genericFiber_of_isSeparablyGenerated [LocallyOfFiniteType toBase]
     (K L : Type u) [Field K] [Algebra R K] [Field L] [Algebra S L]
     [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L]

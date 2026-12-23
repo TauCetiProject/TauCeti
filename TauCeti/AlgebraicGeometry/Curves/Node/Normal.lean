@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Node.Basic
 import TauCeti.AlgebraicGeometry.Curves.Node.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.SpecialFiber.Normal
-import TauCeti.RingTheory.Node.BaseChange
 import TauCeti.RingTheory.Node.Reduced
 import TauCeti.RingTheory.Smooth.Regular
 
@@ -32,7 +31,7 @@ a unit.
 
 ## Main results
 
-* `TauCeti.NodeAlgebra.isNormalScheme_spec`: over a discrete valuation ring, the surface `xy = a` is
+* `TauCeti.NodeAlgebra.isNormalScheme_Spec`: over a discrete valuation ring, the surface `xy = a` is
   normal for `a ≠ 0`.
 
 ## References
@@ -49,18 +48,9 @@ open AlgebraicGeometry CategoryTheory TauCeti.AlgebraicGeometry
 
 namespace TauCeti.NodeAlgebra
 
-/-- The base change to `S` of the surface `xy = a` over `R` is the surface `xy = a` over `S`. -/
-private noncomputable def genericFiberIso {R : Type u} (S : Type u) [CommRing R] [CommRing S]
-    [Algebra R S] (a : R) :
-    (genericFiber R S (Spec.map (CommRingCat.ofHom (algebraMap R (NodeAlgebra R a))))).left ≅
-      Spec (.of (NodeAlgebra S (algebraMap R S a))) :=
-  pullbackSpecIso R (NodeAlgebra R a) S ≪≫
-    Scheme.Spec.mapIso ((Algebra.TensorProduct.comm R (NodeAlgebra R a) S).toRingEquiv.trans
-      (baseChange a).toRingEquiv).toCommRingCatIso.symm.op
-
 /-- **The smoothings of a node are normal.** Over a discrete valuation ring `R`, the surface
 `xy = a` is normal for every nonzero `a ∈ R`. -/
-theorem isNormalScheme_spec {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+theorem isNormalScheme_Spec {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     {a : R} (ha : a ≠ 0) : IsNormalScheme (Spec (.of (NodeAlgebra R a))) := by
   let K := FractionRing R
   let k := IsLocalRing.ResidueField R
@@ -74,10 +64,10 @@ theorem isNormalScheme_spec {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteVa
     TauCeti.IsRegularRing.of_smooth (R := K)
   have : IsRegular (Spec (.of (NodeAlgebra K (algebraMap R K a)))) :=
     (isRegular_Spec_iff _).mpr this
-  have : IsNormalScheme (genericFiber R K f).left := .of_isOpenImmersion (genericFiberIso K a).hom
+  have : IsNormalScheme (genericFiber R K f).left := .of_isOpenImmersion (baseChangeIso a K).hom
   -- The special fibre `xy = a` over the residue field is reduced.
   have : IsReduced (specialFiber R f).left :=
-    isReduced_of_isOpenImmersion (genericFiberIso k a).hom
+    isReduced_of_isOpenImmersion (baseChangeIso a k).hom
   exact isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber f K
 
 end TauCeti.NodeAlgebra

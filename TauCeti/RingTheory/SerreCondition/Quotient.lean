@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.SerreCondition.Basic
 import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 import TauCeti.RingTheory.SerreCondition.Normal
 
@@ -58,37 +59,17 @@ open Ideal IsLocalRing nonZeroDivisors
 
 variable {R : Type u} [CommRing R]
 
-/-- The local ring of `R ⧸ (b)` at a prime `Q` over `p` is the quotient by `b` of `R_p`. -/
-private noncomputable def localizationQuotientEquiv (b : R) (p : Ideal R) [p.IsPrime]
-    (Q : Ideal (R ⧸ span {b})) [Q.IsPrime] [Q.LiesOver p] :
-    Localization.AtPrime Q ≃+*
-      Localization.AtPrime p ⧸ span {algebraMap R (Localization.AtPrime p) b} :=
-  let B := Localization.AtPrime p
-  have : IsLocalization.AtPrime (B ⧸ (span {b}).map (algebraMap R B)) Q := by
-    rw [IsLocalization.AtPrime,
-      ← algebraMapSubmonoid_primeCompl_of_liesOver_surjective Q p Ideal.Quotient.mk_surjective]
-    infer_instance
-  (IsLocalization.algEquiv Q.primeCompl (Localization.AtPrime Q)
-    (B ⧸ (span {b}).map (algebraMap R B))).toRingEquiv.trans
-      (quotEquivOfEq (by rw [map_span, Set.image_singleton]))
-
 private lemma mem_of_liesOver_quotient (b : R) (p : Ideal R) (Q : Ideal (R ⧸ span {b}))
     [Q.LiesOver p] : b ∈ p := by
   simp [Q.over_def p]
-
-/-- A prime of `R` containing `b` lies under a prime of `R ⧸ (b)`. -/
-private lemma exists_liesOver_quotient {b : R} {p : Ideal R} [p.IsPrime] (hbp : b ∈ p) :
-    ∃ Q : Ideal (R ⧸ span {b}), Q.IsPrime ∧ Q.LiesOver p := by
-  have hle : span {b} ≤ p := (span_singleton_le_iff_mem p).mpr hbp
-  exact ⟨_, isPrime_map_quotientMk_of_isPrime hle,
-    ⟨by rw [under_def, Ideal.Quotient.algebraMap_eq, comap_map_mk hle]⟩⟩
 
 variable [IsNoetherianRing R] {n : ℕ} {b : R}
 
 private lemma ringKrullDim_localization_of_liesOver (hb : b ∈ R⁰) (p : Ideal R) [p.IsPrime]
     (Q : Ideal (R ⧸ span {b})) [Q.IsPrime] [Q.LiesOver p] :
     ringKrullDim (Localization.AtPrime p) = ringKrullDim (Localization.AtPrime Q) + 1 := by
-  rw [ringKrullDim_eq_of_ringEquiv (localizationQuotientEquiv b p Q),
+  rw [ringKrullDim_eq_of_ringEquiv (Localization.AtPrime.quotientEquiv _ p Q).toRingEquiv,
+    map_span, Set.image_singleton,
     ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim_of_mem_nonZeroDivisors
       (IsLocalization.nonZeroDivisors_le_comap p.primeCompl (Localization.AtPrime p) hb)
       ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ p b).mpr (mem_of_liesOver_quotient b p Q))]
@@ -97,9 +78,12 @@ private lemma depth_localization_of_liesOver (hb : b ∈ R⁰) (p : Ideal R) [p.
     (Q : Ideal (R ⧸ span {b})) [Q.IsPrime] [Q.LiesOver p] :
     depth (ModuleCat.of (Localization.AtPrime p) (Localization.AtPrime p)) =
       depth (ModuleCat.of (Localization.AtPrime Q) (Localization.AtPrime Q)) + 1 := by
-  have := (localizationQuotientEquiv b p Q).isLocalRing
+  let e := (Localization.AtPrime.quotientEquiv _ p Q).toRingEquiv.trans
+    (quotEquivOfEq (by rw [map_span, Set.image_singleton]) :
+      _ ≃+* Localization.AtPrime p ⧸ span {algebraMap R (Localization.AtPrime p) b})
+  have := e.isLocalRing
   have hreg := IsLocalization.nonZeroDivisors_le_comap p.primeCompl (Localization.AtPrime p) hb
-  rw [(localizationQuotientEquiv b p Q).depth_self_eq,
+  rw [e.depth_self_eq,
     depth_quotient_span_singleton_add_one_eq_depth
       (isRegular_iff_mem_nonZeroDivisors.mpr hreg).isSMulRegular
       ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ p b).mpr (mem_of_liesOver_quotient b p Q))]
@@ -126,8 +110,11 @@ theorem satisfiesSerreS_quotient_span_singleton_iff (hb : b ∈ R⁰) :
   rw [satisfiesSerreS_self_iff]
   refine ⟨fun h p _ hbp ↦ ?_, fun h Q _ ↦
     (key (Q.under R) Q).mp (h _ (mem_of_liesOver_quotient b _ Q))⟩
-  obtain ⟨Q, _, _⟩ := exists_liesOver_quotient hbp
-  exact (key p Q).mpr (h Q)
+  have hle : span {b} ≤ p := (span_singleton_le_iff_mem p).mpr hbp
+  have := isPrime_map_quotientMk_of_isPrime hle
+  have : (p.map (Ideal.Quotient.mk (span {b}))).LiesOver p :=
+    ⟨by rw [under_def, Ideal.Quotient.algebraMap_eq, comap_map_mk hle]⟩
+  exact (key p _).mpr (h (p.map (Ideal.Quotient.mk (span {b}))))
 
 /-- If a Noetherian ring `R` satisfies `(S_{n+1})` and `b` is a nonzerodivisor of `R`, then
 `R ⧸ (b)` satisfies `(S_n)`. -/
@@ -160,9 +147,10 @@ theorem Ring.SatisfiesSerreR.of_quotient_span_singleton (h : Ring.SatisfiesSerre
       IsRegularLocalRing (Localization.AtPrime p)) : Ring.SatisfiesSerreR (n + 1) R :=
   Ring.satisfiesSerreR_iff.mpr fun p _ hp ↦ by
     by_cases hbp : b ∈ p
-    · obtain ⟨Q, _, hQ⟩ := exists_liesOver_quotient hbp
-      obtain rfl : p = Q.comap (Ideal.Quotient.mk (span {b})) := by
-        rw [hQ.over, under_def, Ideal.Quotient.algebraMap_eq]
+    · have hle : span {b} ≤ p := (span_singleton_le_iff_mem p).mpr hbp
+      obtain ⟨Q, _, rfl⟩ :
+          ∃ Q : Ideal (R ⧸ span {b}), Q.IsPrime ∧ Q.comap (Ideal.Quotient.mk _) = p :=
+        ⟨_, isPrime_map_quotientMk_of_isPrime hle, comap_map_mk hle⟩
       rw [← height_map_quotientMk_span_singleton_add_one hb _ hbp,
         map_comap_of_surjective _ Ideal.Quotient.mk_surjective, Nat.cast_add, Nat.cast_one,
         ENat.add_le_add_iff_right ENat.one_ne_top] at hp
