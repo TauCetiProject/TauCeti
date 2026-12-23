@@ -203,9 +203,7 @@ theorem hasDerivAt_transverseDilation (hu : ℓ u = 1) (z : E) {t : ℝ}
       (transverseDilationField u ℓ Ψ (transverseDilation u ℓ Ψ t z)) t := by
   set c : ℝ → ℝ := fun t ↦ Real.exp (Ψ (ℓ z + t) - Ψ (ℓ z))
   have hc : HasDerivAt c (c t * deriv Ψ (ℓ z + t)) t := by
-    have h := ((hΨ.hasDerivAt.comp t ((hasDerivAt_id t).const_add (ℓ z))).sub_const
-      (Ψ (ℓ z))).exp
-    simpa [c, mul_comm] using h
+    simpa [c, mul_comm] using ((hΨ.hasDerivAt.comp_const_add (ℓ z) t).sub_const (Ψ (ℓ z))).exp
   have h : HasDerivAt (fun t ↦ transverseDilation u ℓ Ψ t z)
       (u + (c t * deriv Ψ (ℓ z + t)) • (z - ℓ z • u)) t := by
     have h₁ := ((hasDerivAt_id t).smul_const u).const_add z
@@ -249,7 +247,8 @@ theorem flowOf_eq_transverseDilation_of_eqOn (hu : ℓ u = 1)
       unfold F
       simp only [Function.comp_def] at h
       fun_prop) ?_ ?_ hU hWU (by simpa using hzU 0 left_mem_uIcc) hzU
-  · intro x _ y _ h
+  · intro _ _
+    refine ⟨univ, univ_mem, fun x _ y _ h ↦ ?_⟩
     have he : ℓ x = ℓ y := congrArg Prod.fst h
     have h' := congrArg Prod.snd h
     simp only [F, he] at h'
@@ -258,10 +257,8 @@ theorem flowOf_eq_transverseDilation_of_eqOn (hu : ℓ u = 1)
     refine Eventually.of_forall fun s ↦ ?_
     apply Prod.ext
     · simp [F, apply_transverseDilation hu]
-    · change Real.exp _ • (_ - ℓ (transverseDilation u ℓ Ψ s y) • u) =
-        Real.exp _ • (y - ℓ y • u) + s • (0 : E)
-      rw [transverseDilation_sub_smul hu, apply_transverseDilation hu, smul_smul, ← Real.exp_add,
-        smul_zero, add_zero]
+    · simp only [F, Prod.snd_add, Prod.smul_snd, smul_zero, add_zero]
+      rw [transverseDilation_sub_smul hu, apply_transverseDilation hu, smul_smul, ← Real.exp_add]
       rw [show -Ψ (ℓ y + s) + (Ψ (ℓ y + s) - Ψ (ℓ y)) = -Ψ (ℓ y) by ring]
 
 /-- **The flow of the transverse dilation field** of a differentiable profile is the explicit map
@@ -301,8 +298,8 @@ theorem hasFDerivAt_transverseDilation_smul (hu : ℓ u = 1) {s t : ℝ}
   · ext z
     simp [transverseDilation_apply, hP]
   · ext w
-    simp only [hℓ]
-    rfl
+    simp only [add_apply, one_apply_eq_self, smul_apply, hℓ, ContinuousLinearMap.id_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.lsmul_apply]
 
 /-- **The derivative of the flow along the axis.** For differentiable `Ψ`, the time-`t` map of the
 flow of the transverse dilation field has derivative
@@ -324,19 +321,17 @@ theorem flowOf_eventuallyEq_transverseDilation_of_eqOn (hu : ℓ u = 1)
     (hU : IsOpen U) (hWU : EqOn W (transverseDilationField u ℓ Ψ) U) {t : ℝ} {z : E}
     (hzU : ∀ τ ∈ uIcc 0 t, transverseDilation u ℓ Ψ τ z ∈ U) :
     flowOf (I := 𝓘(ℝ, E)) W t =ᶠ[𝓝 z] transverseDilation u ℓ Ψ t := by
-  have hin : z ∈ U := by simpa using hzU 0 left_mem_uIcc
+  have hseg : MapsTo (fun s ↦ transverseDilation u ℓ Ψ s z) (uIcc 0 t) U := fun _ ↦ hzU _
   have hc (s : ℝ) (hs : s ∈ uIcc 0 t) :
       ContinuousAt (fun p : E × ℝ ↦ transverseDilation u ℓ Ψ p.2 p.1) (z, s) := by
-    have hs' : DifferentiableAt ℝ Ψ (ℓ z + s) := by
-      simpa only [apply_transverseDilation hu] using hΨ _ (hzU s hs)
-    have h₀ := (hΨ z hin).continuousAt
-    have h₁ := hs'.continuousAt
+    have h := hseg.continuousAt_profile_sub (x := z) ℓ.continuous.continuousAt
+      (fun r _ ↦ apply_transverseDilation hu r z) (fun y hy ↦ (hΨ y hy).continuousAt) hs
     unfold transverseDilation
     fun_prop
-  exact (eventually_flowOf_eq_of_mapsTo (φ := transverseDilation u ℓ Ψ) hU
+  exact (hU.eventually_flowOf_eq_of_mapsTo (φ := transverseDilation u ℓ Ψ)
     (Eventually.of_forall fun _ hy ↦
       flowOf_eq_transverseDilation_of_eqOn hu hΨ hU hWU (fun _ hs ↦ hy hs))
-    hc (fun _ hs ↦ hzU _ hs)).mono fun _ hy ↦ hy.2
+    hc hseg).mono fun _ hy ↦ hy.2
 
 /-- **The derivative under locality.** Suppose `Ψ` is differentiable at `ℓ y` for each `y ∈ U`.
 A field agreeing with the dilation field on the open neighbourhood `U` of the axis segment

@@ -197,8 +197,7 @@ theorem hasDerivAt_transverseShift (hu : ℓ u = 1) (w z : E) {t : ℝ}
     (hΨ : DifferentiableAt ℝ Ψ (ℓ z + t)) :
     HasDerivAt (fun s ↦ transverseShift u ℓ Ψ w s z)
       (transverseShiftField u ℓ Ψ w (transverseShift u ℓ Ψ w t z)) t := by
-  have hc : HasDerivAt (fun t ↦ Ψ (ℓ z + t) - Ψ (ℓ z)) (deriv Ψ (ℓ z + t)) t := by
-    simpa using (hΨ.hasDerivAt.comp t ((hasDerivAt_id t).const_add (ℓ z))).sub_const (Ψ (ℓ z))
+  have hc := (hΨ.hasDerivAt.comp_const_add (ℓ z) t).sub_const (Ψ (ℓ z))
   have h : HasDerivAt (fun t ↦ transverseShift u ℓ Ψ w t z)
       (u + deriv Ψ (ℓ z + t) • (w - ℓ w • u)) t := by
     have h₁ := ((hasDerivAt_id t).smul_const u).const_add z
@@ -286,7 +285,8 @@ theorem flowOf_eq_transverseShift_of_eqOn (hu : ℓ u = 1)
       unfold F
       simp only [Function.comp_def] at h
       fun_prop) ?_ ?_ hU hWU (by simpa using hzU 0 left_mem_uIcc) hzU
-  · intro x _ y _ h
+  · intro _ _
+    refine ⟨univ, univ_mem, fun x _ y _ h ↦ ?_⟩
     have he : ℓ x = ℓ y := congrArg Prod.fst h
     simpa only [F, he, sub_left_inj] using congrArg Prod.snd h
   · intro y _
@@ -320,19 +320,17 @@ theorem flowOf_eventuallyEq_transverseShift_of_eqOn (hu : ℓ u = 1)
     (hU : IsOpen U) (hWU : EqOn W (transverseShiftField u ℓ Ψ w) U) {t : ℝ} {z : E}
     (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
     flowOf (I := 𝓘(ℝ, E)) W t =ᶠ[𝓝 z] transverseShift u ℓ Ψ w t := by
-  have hin : z ∈ U := by simpa using hzU 0 left_mem_uIcc
+  have hseg : MapsTo (fun s ↦ transverseShift u ℓ Ψ w s z) (uIcc 0 t) U := fun _ ↦ hzU _
   have hc (s : ℝ) (hs : s ∈ uIcc 0 t) :
       ContinuousAt (fun p : E × ℝ ↦ transverseShift u ℓ Ψ w p.2 p.1) (z, s) := by
-    have hs' : DifferentiableAt ℝ Ψ (ℓ z + s) := by
-      simpa only [apply_transverseShift hu] using hΨ _ (hzU s hs)
-    have h₀ := (hΨ z hin).continuousAt
-    have h₁ := hs'.continuousAt
+    have h := hseg.continuousAt_profile_sub (x := z) ℓ.continuous.continuousAt
+      (fun r _ ↦ apply_transverseShift hu w r z) (fun y hy ↦ (hΨ y hy).continuousAt) hs
     unfold transverseShift
     fun_prop
-  exact (eventually_flowOf_eq_of_mapsTo (φ := transverseShift u ℓ Ψ w) hU
+  exact (hU.eventually_flowOf_eq_of_mapsTo (φ := transverseShift u ℓ Ψ w)
     (Eventually.of_forall fun _ hy ↦
       flowOf_eq_transverseShift_of_eqOn hu hΨ hU hWU (fun _ hs ↦ hy hs))
-    hc (fun _ hs ↦ hzU _ hs)).mono fun _ hy ↦ hy.2
+    hc hseg).mono fun _ hy ↦ hy.2
 
 end Flow
 
