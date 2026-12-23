@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.Topology.Maps.OpenQuotient
 
@@ -27,8 +28,8 @@ or a closed immersion can be tested on an fppf covering of `S`.
 ## Main results
 
 * `AlgebraicGeometry.IsImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`:
-  immersions satisfy fppf descent. The instances of the same name in the namespaces
-  `IsClosedImmersion` and `IsOpenImmersion` are the statements for closed and open immersions.
+  immersions satisfy fppf descent. The instance of the same name in the namespace
+  `IsOpenImmersion` is the statement for open immersions.
 
 ## References
 
@@ -43,25 +44,12 @@ namespace AlgebraicGeometry
 
 universe u
 
-/-- **Closed immersions satisfy fppf descent.** -/
-instance IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation :
-    MorphismProperty.DescendsAlong @IsClosedImmersion.{u}
-      (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) := by
-  -- Mathlib's fpqc-to-fppf instance is stated for a bundled `MorphismProperty`, which instance
-  -- search does not unify with `@IsClosedImmersion`, so its input is supplied as a local instance.
-  let P : MorphismProperty Scheme.{u} := @IsClosedImmersion
-  have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-    IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_quasiCompact
-  exact (inferInstance : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation))
-
 /-- **Open immersions satisfy fppf descent.** -/
 instance IsOpenImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation :
     MorphismProperty.DescendsAlong @IsOpenImmersion.{u}
-      (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) := by
-  -- As for closed immersions.
-  let P : MorphismProperty Scheme.{u} := @IsOpenImmersion
-  have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
-  exact (inferInstance : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation))
+      (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
+  MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @IsOpenImmersion
 
 /-- **Immersions satisfy fppf descent** (Stacks, Lemma 35.24.1 (02YM)). A morphism whose base
 change along a surjective, flat morphism locally of finite presentation is an immersion is itself an
