@@ -41,7 +41,8 @@ Hodge pairs along submonoid and principal localizations.
   `HodgePair k`, with characterizing lemmas (`withIndex_obj_baseAlg`, `withIndex_obj_Index`,
   `withIndex_map_alg`, `withIndex_map_mod_apply`, `withIndex_map_mod_single`).
 * `TauCeti.CommAlgCat.HodgePair.sqZeroExt`: the square-zero extension functor `(A, A^ι) ↦ A ⊕ A^ι`,
-  with `sqZeroExt_obj` and `sqZeroExt_map_hom_apply`.
+  with `sqZeroExt_obj`, `sqZeroExt_map_hom_apply`, its components
+  (`fst_sqZeroExt_map_hom_apply`, `snd_sqZeroExt_map_hom_apply`) and `sqZeroExt_map_hom_inl`.
 * `TauCeti.CommAlgCat.HodgePair.exteriorAlg`: the exterior algebra functor `(A, A^ι) ↦ ⋀_A A^ι`,
   with `exteriorAlg_obj` and `exteriorAlg_map_hom_apply`.
 * `TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp` (`exteriorAddCommGrp_map_apply`,
@@ -214,6 +215,24 @@ theorem sqZeroExt_map_hom_apply {X Y : HodgePair k} (f : X ⟶ Y)
     (x : TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) :
     (sqZeroExt.map f).hom x = inl (f.alg x.fst) + inr (f.mod x.snd) :=
   AlgHom.trivSqZeroExtMapAlgHom_apply f.alg.hom f.mod x
+
+/-- The component in `B` of the image of `z ∈ A ⊕ A^ι` under a map of Hodge pairs. -/
+theorem fst_sqZeroExt_map_hom_apply {X Y : HodgePair k} (g : X ⟶ Y)
+    (z : TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) :
+    ((sqZeroExt.map g).hom z).fst = g.alg z.fst :=
+  AlgHom.fst_trivSqZeroExtMapAlgHom g.alg.hom g.mod z
+
+/-- The component in `B^κ` of the image of `z ∈ A ⊕ A^ι` under a map of Hodge pairs. -/
+theorem snd_sqZeroExt_map_hom_apply {X Y : HodgePair k} (g : X ⟶ Y)
+    (z : TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) :
+    ((sqZeroExt.map g).hom z).snd = g.mod z.snd :=
+  AlgHom.snd_trivSqZeroExtMapAlgHom g.alg.hom g.mod z
+
+/-- A map of Hodge pairs sends `inl a ∈ A ⊕ A^ι` to `inl (g a)`. -/
+theorem sqZeroExt_map_hom_inl {X Y : HodgePair k} (g : X ⟶ Y) (a : X.baseAlg) :
+    (sqZeroExt.map g).hom (inl a) = inl (g.alg a) :=
+  -- `(sqZeroExt.map g).hom` is `g.alg.hom.trivSqZeroExtMapAlgHom g.mod`, and `inlAlgHom` is `inl`.
+  AlgHom.congr_fun (AlgHom.trivSqZeroExtMapAlgHom_comp_inlAlgHom g.alg.hom g.mod) a
 
 /-- The functor `(A, A^ι) ↦ ⋀_A A^ι` taking a Hodge pair to its exterior algebra as a `k`-algebra.
 -/

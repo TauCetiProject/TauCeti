@@ -435,8 +435,9 @@ variable {G : Type*} [TopologicalSpace G] [Zero G] {s : Set M}
   (e : s → OpenPartialHomeomorph M (F × G))
   (he : ∀ x, IsSliceChart (e x) ((univ : Set F) ×ˢ ({0} : Set G)) s)
 
-/-- The induced chart at a point of the subset. The base point supplies the fallback value
-of the partial inverse outside the chart target, so no nonemptiness assumption is needed. -/
+/-- The induced chart at a point of the subset. The base point shows that the subset is nonempty,
+so no nonemptiness assumption is needed. Outside the chart target the partial inverse takes a
+point of the subset chosen by `Classical.choice`, which need not be the base point. -/
 noncomputable def linearSliceChart (x : s) : OpenPartialHomeomorph s F :=
   letI : Nonempty s := ⟨x⟩
   (he x).subtypeChart

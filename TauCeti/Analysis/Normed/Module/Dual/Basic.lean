@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import Mathlib.Analysis.RCLike.Basic
@@ -40,6 +41,9 @@ real part of `f` at every point, and it determines the dual norm: `‖f‖ ^ 2 /
 A real functional with a quadratic lower bound at a vector gives the corresponding lower
 bound on its dual norm (`ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le`).
 
+The evaluation pairing `(s, φ) ↦ φ s` of a complex normed space with its dual is a continuous
+real-bilinear map (`TauCeti.dualEvalL`).
+
 ## Main results
 
 * `StrongDual.re_apply_add_mul_norm_le_iff`: for `0 ≤ r`, the real part of a functional is at
@@ -66,6 +70,8 @@ bound on its dual norm (`ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le`).
 * `StrongDual.two_mul_re_apply_le`: the scaled Fenchel–Young inequality.
 * `StrongDual.sq_norm_div_le_of_forall`: an upper bound on `2 re (f x) - c ‖x‖ ^ 2` for all `x`
   bounds `‖f‖ ^ 2 / c`.
+* `TauCeti.dualEvalL`: the evaluation pairing `(s, φ) ↦ φ s` of a complex normed space with its
+  dual, in this order, as a continuous real-bilinear map.
 -/
 
 public section
@@ -330,3 +336,25 @@ theorem mul_norm_le_norm_of_mul_sq_le {α : ℝ} {f : StrongDual ℝ V} {v : V}
       _ ≤ ‖f‖ * ‖v‖ := f.le_opNorm v
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+section EvalPairing
+
+variable (W : Type*) [NormedAddCommGroup W] [NormedSpace ℂ W]
+
+/-- The **evaluation pairing** `(s, φ) ↦ φ s` of a complex normed space `W` with its dual `W*`, in
+this order, as a continuous real-bilinear map. -/
+noncomputable def dualEvalL : W →L[ℝ] StrongDual ℂ W →L[ℝ] ℂ :=
+  (ContinuousLinearMap.restrictScalarsL ℂ W ℂ ℝ ℝ).flip
+
+variable {W}
+
+/-- The evaluation pairing evaluates as `ev(s, φ) = φ s`. -/
+@[simp]
+theorem dualEvalL_apply_apply (s : W) (φ : StrongDual ℂ W) : dualEvalL W s φ = φ s := by
+  simp [dualEvalL]
+
+end EvalPairing
+
+end TauCeti

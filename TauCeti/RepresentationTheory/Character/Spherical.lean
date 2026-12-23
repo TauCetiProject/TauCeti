@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandPair
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.RepresentationTheory.CharacterTable.Values
 
 /-!
