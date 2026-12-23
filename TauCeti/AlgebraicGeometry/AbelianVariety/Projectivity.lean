@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineComplement
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineCoverProjectivity
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Translation
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 import TauCeti.AlgebraicGeometry.Descent.Ample
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
@@ -157,18 +158,12 @@ theorem isAmple_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
     (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl) :
     (LineBundleClass.mk hI.toInvertibleSheaf.dual).IsAmple := by
   let K := AlgebraicClosure k
-  let p := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  -- The projection from the base change, through the identification of its underlying scheme
-  -- with the fibre product.
-  let e : (A.baseChange K).toScheme ≅ Limits.pullback A.toOver.hom p :=
-    eqToIso (A.baseChange_toScheme K)
-  let g : (A.baseChange K).toScheme ⟶ A.toScheme := e.hom ≫ Limits.pullback.fst A.toOver.hom p
-  have H : IsPullback g (e.hom ≫ Limits.pullback.snd A.toOver.hom p) A.toOver.hom p :=
-    IsPullback.of_iso_pullback ⟨by simp [g, Limits.pullback.condition]⟩ e rfl rfl
+  let g := A.baseChangeπ K
+  have H := A.isPullback_baseChangeπ K
+  have : Flat g := MorphismProperty.of_isPullback (P := @Flat) H.flip inferInstance
+  have : IsAffineHom g :=
+    MorphismProperty.of_isPullback (P := @IsAffineHom) H.flip (isAffineHom_of_isAffine _)
   have hI' : (I.comap g).IsEffectiveCartier := hI.comap g
-  have : IsAffineHom (Limits.pullback.fst A.toOver.hom p) :=
-    MorphismProperty.of_isPullback (P := @IsAffineHom)
-      (IsPullback.of_hasPullback A.toOver.hom p).flip (isAffineHom_of_isAffine p)
   have hU' : IsAffineOpen (I.comap g).support.compl := by
     rw [compl_support_comap]
     exact hU.preimage g
