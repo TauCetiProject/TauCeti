@@ -44,6 +44,9 @@ spherical off `{v}`, and so a split Hecke eigenform
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.exists_isSphericalOff_character_rank_one`: for a finite place
+  `w`, some algebraic modular form is an eigenvector of all of `U(1)(𝔸_f)`, with a character `χ`,
+  and is spherical off a single finite place `v ∉ {w, w.conjPlace}`.
 * `TauCeti.FramedHermitianSpace.exists_isSplitHeckeEigenform_rank_one`: for a split place `w`,
   some algebraic modular form is a split Hecke eigenform with system `P`, has Hecke polynomial
   `P w` at `w`, and is spherical off a single finite place with polynomials `P`.
@@ -109,19 +112,19 @@ private theorem exists_eigenvector_of_level [IsAlgClosed k] [FiniteDimensional k
   simpa [σ, ι, coe_coind_apply] using congrArg (fun φ : V.algebraicModularFormsOfLevel ρ K 1 ↦
     φ.val.val x) (hχ g)
 
-/-- **Rank-one Hecke eigenforms.** On a definite hermitian space `V` of rank one over a CM field
-`E`, for every nonzero finite-dimensional representation `ρ` of the archimedean unitary group over
-an algebraically closed field `k` and every split finite place `w`, there is an algebraic modular
-form `f` of coefficients `ρ` that is a split Hecke eigenform for a system `P` of polynomials (in
-particular `f ≠ 0`), with Hecke polynomial `P w` at `w`. Moreover `f` is spherical off `{v}` with
-polynomials `P`, for some finite place `v`. -/
-theorem exists_isSplitHeckeEigenform_rank_one [IsAlgClosed k] [FiniteDimensional k W]
-    [Nontrivial W] {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) :
-    ∃ f ∈ V.algebraicModularForms ρ, ∃ P : HeightOneSpectrum (𝓞 E) → k[X],
-      (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).IsSplitHeckeEigenform f P ∧
-      (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).HasSplitHeckePolynomialAt w hw f
-        (P w) ∧
-      ∃ v, (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).IsSphericalOff {v} f P := by
+/-- **Rank-one eigenforms with their character.** On a definite hermitian space `V` of rank one
+over a CM field `E`, for every nonzero finite-dimensional representation `ρ` of the archimedean
+unitary group over an algebraically closed field `k` and every finite place `w`, there are a
+character `χ` of `U(1)(𝔸_f)` and an algebraic modular form `f` of coefficients `ρ` with
+`g • f = χ(g) f` for every `g`, spherical off `{v}` with polynomials `P` for a finite place
+`v ∉ {w, w.conjPlace}`. -/
+theorem exists_isSphericalOff_character_rank_one [IsAlgClosed k] [FiniteDimensional k W]
+    [Nontrivial W] (w : HeightOneSpectrum (𝓞 E)) :
+    ∃ (χ : finiteAdelicUnitaryGroup E (Fin 1) →* kˣ), ∃ f ∈ V.algebraicModularForms ρ,
+      (∀ g, coind V.finiteRationalEmbedding (V.coefficientRep ρ) g f = (χ g : k) • f) ∧
+      ∃ (v : HeightOneSpectrum (𝓞 E)) (P : HeightOneSpectrum (𝓞 E) → k[X]), v ≠ w ∧
+        v ≠ w.conjPlace ∧
+        (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).IsSphericalOff {v} f P := by
   set τ := coind V.finiteRationalEmbedding (V.coefficientRep ρ)
   obtain ⟨v, hvS, hv⟩ := NumberField.HeightOneSpectrum.exists_notMem_lt_absNorm
     (Set.toFinite {w, w.conjPlace}) ((2 * Fintype.card (Fin 1)) ^ finrank ℚ E)
@@ -142,8 +145,23 @@ theorem exists_isSplitHeckeEigenform_rank_one [IsAlgClosed k] [FiniteDimensional
   choose! P hP using hex
   have hS : τ.IsSphericalOff {v} f P := isSphericalOff_iff.2 ⟨hf, fun g hg ↦ hfix g
     (inf_supportedOn_le_principalUnitaryLevel (fun _ hu ↦ hnle hu) hg), hP⟩
-  exact ⟨f, ((V.mem_algebraicModularFormsOfLevel_iff ρ).1 hfM).1, P,
-    hS.isSplitHeckeEigenform (Set.finite_singleton v),
+  exact ⟨χ, f, ((V.mem_algebraicModularFormsOfLevel_iff ρ).1 hfM).1, hχ, v, P, hvw, hvw', hS⟩
+
+/-- **Rank-one Hecke eigenforms.** On a definite hermitian space `V` of rank one over a CM field
+`E`, for every nonzero finite-dimensional representation `ρ` of the archimedean unitary group over
+an algebraically closed field `k` and every split finite place `w`, there is an algebraic modular
+form `f` of coefficients `ρ` that is a split Hecke eigenform for a system `P` of polynomials (in
+particular `f ≠ 0`), with Hecke polynomial `P w` at `w`. Moreover `f` is spherical off `{v}` with
+polynomials `P`, for some finite place `v`. -/
+theorem exists_isSplitHeckeEigenform_rank_one [IsAlgClosed k] [FiniteDimensional k W]
+    [Nontrivial W] {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) :
+    ∃ f ∈ V.algebraicModularForms ρ, ∃ P : HeightOneSpectrum (𝓞 E) → k[X],
+      (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).IsSplitHeckeEigenform f P ∧
+      (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).HasSplitHeckePolynomialAt w hw f
+        (P w) ∧
+      ∃ v, (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).IsSphericalOff {v} f P := by
+  obtain ⟨-, f, hf, -, v, P, hvw, hvw', hS⟩ := V.exists_isSphericalOff_character_rank_one ρ w
+  exact ⟨f, hf, P, hS.isSplitHeckeEigenform (Set.finite_singleton v),
     hS.hasSplitHeckePolynomialAt hw (Ne.symm hvw) fun h ↦ hvw' h.symm, v, hS⟩
 
 end TauCeti.FramedHermitianSpace
