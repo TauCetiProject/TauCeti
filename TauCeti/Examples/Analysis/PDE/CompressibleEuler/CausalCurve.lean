@@ -146,9 +146,11 @@ theorem notMem_futureDomainOfDependence_puncturedHalfSpace :
     ((1, 0) : ℝ × ℝ) ∉ futureDomainOfDependence staticCone puncturedHalfSpace ({0} ×ˢ univ) := by
   refine fun h ↦ not_isCompact_causalPast_puncturedHalfSpace (isCompact_causalPast ?_ ?_
     continuous_staticCone.continuousOn Subset.rfl h)
-  · exact (isClosed_Ici.prod isClosed_univ).isLocallyClosed.inter
+  · rw [puncturedHalfSpace, sdiff_eq]
+    exact (isClosed_Ici.prod isClosed_univ).isLocallyClosed.inter
       isClosed_singleton.isOpen_compl.isLocallyClosed
-  · exact sdiff_subset
+  · rw [puncturedHalfSpace]
+    exact sdiff_subset
 
 /-- For `ε ≠ 0` the constant curve `x = ε` on `[1/2, 1]` is causal in the punctured half-space. -/
 theorem isPastCausalCurve_const_puncturedHalfSpace {ε : ℝ} (hε : ε ≠ 0) :
