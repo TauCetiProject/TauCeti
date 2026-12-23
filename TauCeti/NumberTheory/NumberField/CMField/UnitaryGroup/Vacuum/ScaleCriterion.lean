@@ -28,6 +28,8 @@ of `c • vac`, with bound `N ^ (f n) * B`
 
 ## Main results
 
+* `TauCeti.WeilData.finitePart_le_span_dataHeisenbergRep_finVec`: if a nonzero multiple of the
+  vacuum is a sum of signed translates of `f`, the translates of `f` span the finite part.
 * `TauCeti.WeilData.exists_smul_dataVacuum_eq_sum_semichar_smul`: a nonzero multiple of the
   vacuum is a sum of `N ^ (f n)` signed translates of `φ`.
 * `TauCeti.WeilData.exists_isVacuumScale_of_forall_norm_le`: a datum with integral finite-point
@@ -57,6 +59,24 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
   (W : WeilData Φ) {n : Type*} [Fintype n] [DecidableEq n]
 
 variable {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
+
+/-- **Translates of a datum spanning the finite part.** If a nonzero multiple of the vacuum is a
+sum of signed finite translates `semichar (a i) • ϱ(finVec (a i)) ϱ(finVec (b i)) f`, then the
+finite part `𝒮_f(V)` lies in the span of the translates `ϱ(finVec x) f`, `x ∈ 𝔸_fⁿ`. -/
+theorem finitePart_le_span_dataHeisenbergRep_finVec {s : n → ℤˣ} {f : W.spaceOfData s} {c : ℂ}
+    (hc : c ≠ 0) {ι : Type*} (S : Finset ι) (a b : ι → n → 𝔸ᶠ[E])
+    (h : c • W.dataVacuum s = ∑ i ∈ S, (W.semichar (a i) : ℂ) •
+      W.dataHeisenbergRep s (W.finVec (a i)) (W.dataHeisenbergRep s (W.finVec (b i)) f)) :
+    W.finitePart s ≤
+      Submodule.span ℂ (Set.range fun x ↦ W.dataHeisenbergRep s (W.finVec x) f) := by
+  rw [finitePart_def, Submodule.span_le, Set.range_subset_iff]
+  intro z
+  rw [(eq_inv_smul_iff₀ hc).2 h, map_smul, map_sum]
+  refine Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦ ?_)
+  simp only [finHeisenbergOp_apply, map_smul, (W.dataHeisenbergRep s).apply_apply,
+    ← W.finVec_add]
+  repeat refine Submodule.smul_mem _ _ ?_
+  exact Submodule.subset_span (Set.mem_range_self _)
 
 /-- **A multiple of the vacuum from Fourier inversion.** Let `θ` be lattice invariant with
 injective entire theta map, `δ` integral with `δ * star δ = N ≠ 0`, and `φ ≠ 0` a datum whose
