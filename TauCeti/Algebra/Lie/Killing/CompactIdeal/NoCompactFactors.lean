@@ -167,6 +167,7 @@ theorem _root_.LieEquiv.hasNoCompactFactors_iff {L' : Type*} [LieRing L'] [LieAl
   rw [LieAlgebra.hasNoCompactFactors_iff, LieAlgebra.hasNoCompactFactors_iff,
     (LieIdeal.orderIsoMapComap e).surjective.forall]
   refine forall_congr' fun I ↦ ?_
-  rw [OrderIso.isAtom_iff, LieIdeal.orderIsoMapComap_apply, e.forall_killingForm_lieIdealMap_neg_iff]
+  rw [OrderIso.isAtom_iff, LieIdeal.orderIsoMapComap_apply,
+    e.forall_killingForm_lieIdealMap_neg_iff]
 
 end LieAlgebra
