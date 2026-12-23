@@ -91,7 +91,6 @@ private theorem eventually_exists_le_convolutionPower [IsProbabilityMeasure ν]
     gcongr
     exact (not_le.1 hδ1).le
   filter_upwards [eventually_half_le_convolutionPower hcrit hδ] with n hn
-  by_contra! hlt
   classical
   let F : Finset ℕ := {s ∈ range (2 * n + 1) | |(s : ℝ) - n| ≤ δ * n}
   have hF : {s : ℕ | |(s : ℝ) - n| ≤ δ * n} = F := by
@@ -102,15 +101,11 @@ private theorem eventually_exists_le_convolutionPower [IsProbabilityMeasure ν]
       have := (abs_le.1 hs).2
       nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
     exact Nat.lt_succ_of_le (by exact_mod_cast hle)
-  have hne : F.Nonempty := by
-    by_contra hF0
-    rw [hF, not_nonempty_iff_eq_empty.1 hF0] at hn
-    norm_num at hn
-  have hpos : (0 : ℝ) < 4 * n + 2 := by positivity
-  rw [hF, ← sum_measureReal_singleton] at hn
-  refine absurd hn (not_le.2 ?_)
-  calc ∑ s ∈ F, (ν.convolutionPower n).real {s} < ∑ _s ∈ F, 1 / (4 * (n : ℝ) + 2) :=
-        sum_lt_sum_of_nonempty hne fun s hs ↦ hlt s (mem_filter.1 hs).2
+  rw [hF] at hn
+  have hne : F.Nonempty :=
+    coe_nonempty.1 (nonempty_of_measureReal_ne_zero (one_half_pos.trans_le hn).ne')
+  rw [← sum_measureReal_singleton] at hn
+  have hcard : ∑ _s ∈ F, 1 / (4 * (n : ℝ) + 2) ≤ 1 / 2 := calc
     _ = #F * (1 / (4 * (n : ℝ) + 2)) := by rw [sum_const, nsmul_eq_mul]
     _ ≤ (2 * n + 1) * (1 / (4 * (n : ℝ) + 2)) := by
         gcongr
@@ -118,6 +113,8 @@ private theorem eventually_exists_le_convolutionPower [IsProbabilityMeasure ν]
     _ = 1 / 2 := by
         field_simp
         ring
+  obtain ⟨s, hs, h⟩ := exists_le_of_sum_le hne (hcard.trans hn)
+  exact ⟨s, (mem_filter.1 hs).2, h⟩
 
 /-- **Returning to the mean.** Let `c` be the smaller of the masses of `0` and of some `k ≥ 2`.
 From `n` offspring numbers of sum `s`, at most `(k - 1) |s - n|` further ones give a sum equal to

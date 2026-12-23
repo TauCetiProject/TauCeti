@@ -22,9 +22,10 @@ probability law are moreover identically distributed: they realize an i.i.d. seq
 The restrictions of a product sample to disjoint index sets are independent, and so are its
 selections along maps with disjoint ranges.  The events of prescribing the coordinates on pairwise
 disjoint countable blocks are mutually independent
-(`TauCeti.Probability.iIndepSet_setOf_forall_eq_infinitePi`).  The resulting joint-law identities
-are useful when a conditionally independent process is split into observed and unobserved
-coordinates. In particular,
+(`TauCeti.Probability.iIndepSet_setOf_forall_eq_infinitePi`), in particular on regularly spaced
+blocks of a sequence (`TauCeti.Probability.iIndepSet_setOf_block_eq_infinitePi`).  The resulting
+joint-law identities are useful when a conditionally independent process is split into observed and
+unobserved coordinates. In particular,
 a coordinate outside a finite set of indices is independent of the restriction to that set, and
 together they have the product law
 (`TauCeti.Probability.measurePreserving_eval_restrict_infinitePi`). For a field indexed by words,
@@ -143,6 +144,23 @@ theorem iIndepSet_setOf_forall_eq_infinitePi {τ : Type*} {κ : τ → Type*} [�
   exact ((iIndepFun_eval_infinitePi P).iIndep_blockSigma (fun _ _ _ ↦ measurable_pi_apply _)
     he).iIndepSets'.iIndepSet_of_mem hmeas
       fun j ↦ blockSigma_le _ (fun _ _ ↦ measurable_pi_apply _) _ (hmeas j)
+
+/-- Under a product probability law on sequences, the events of prescribing the words on the blocks
+`[i * m, i * m + ℓ)`, `i : ℕ`, are independent when the stride `m` is at least the length `ℓ` of the
+blocks. The words may depend on the block. For `ℓ = 0` all these events are the whole space. -/
+theorem iIndepSet_setOf_block_eq_infinitePi {α : ℕ → Type*} [∀ i, MeasurableSpace (α i)]
+    (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)] {ℓ m : ℕ}
+    [∀ i (a : Fin ℓ), MeasurableSingletonClass (α (i * m + a))] (hℓ : ℓ ≤ m)
+    (y : ∀ i (a : Fin ℓ), α (i * m + a)) :
+    iIndepSet (fun i ↦ {x : ∀ i, α i | ∀ a : Fin ℓ, x (i * m + a) = y i a})
+      (Measure.infinitePi P) := by
+  refine iIndepSet_setOf_forall_eq_infinitePi P (e := fun i (a : Fin ℓ) ↦ i * m + a)
+    (fun i j hij ↦ ?_) y
+  -- The block of index `i` lies in the fiber over `i` of the division by `m`.
+  refine (pairwise_disjoint_fiber (· / m) hij).mono ?_ ?_ <;>
+  · rintro _ ⟨a, rfl⟩
+    have ha := a.isLt.trans_le hℓ
+    simp [mul_comm _ m, Nat.mul_add_div (Nat.zero_lt_of_lt ha), Nat.div_eq_of_lt ha]
 
 /-- Restrictions to disjoint coordinate sets are independent under a product probability law. -/
 theorem indepFun_domRestrict_infinitePi (P : ∀ i, Measure (α i))

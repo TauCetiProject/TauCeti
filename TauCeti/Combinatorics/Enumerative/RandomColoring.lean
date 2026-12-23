@@ -80,8 +80,8 @@ theorem measureReal_le_abs_card_filter_sub_le [Fintype ι] [MeasurableSpace κ]
   have hind : iIndepSet (fun (e : ι) ↦ Function.eval e ⁻¹' {c})
       (Measure.pi fun _ : ι ↦ q.toMeasure) :=
     (iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).iIndepSet_preimage fun _ ↦ hm
-  have h := hind.measureReal_le_abs_card_filter_sub_le (s := T)
-    (fun e _ ↦ measurable_pi_apply e hm) (div_nonneg ha (Nat.cast_nonneg #T))
+  have h := (hind.precomp Subtype.val_injective).measureReal_le_abs_card_filter_sub_le (s := T)
+    (fun e _ ↦ (measurable_pi_apply e hm).nullMeasurableSet) (div_nonneg ha (Nat.cast_nonneg #T))
   have hp (e : ι) := (measurePreserving_eval (fun _ : ι ↦ q.toMeasure) e).measureReal_preimage
     hm.nullMeasurableSet
   rw [sum_congr rfl fun e _ ↦ hp e, sum_const, nsmul_eq_mul, measureReal_def q.toMeasure,

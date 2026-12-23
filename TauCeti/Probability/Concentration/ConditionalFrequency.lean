@@ -13,11 +13,11 @@ import TauCeti.Probability.Concentration.SubgaussianTail
 /-!
 # Frequencies of independent events given a rare event
 
-Let `E i` be independent events. By Hoeffding's inequality, the proportion of the events `E i`,
-`i ∈ s`, that occur is at distance at least `ε` from its mean, the average of the probabilities
-`P(E i)`, with probability at most `2 exp (-2 ε² #s)`. Conditioning on an event `A` multiplies this
-bound by at most `1 / P(A)`. So as long as `P(A)` is not exponentially small in `#s`, the proportion
-is still close to its unconditional mean given `A`.
+Let `E i`, `i ∈ s`, be finitely many independent null-measurable events. By Hoeffding's inequality,
+the proportion of them that occur is at distance at least `ε` from its mean, the average of the
+probabilities `P(E i)`, with probability at most `2 exp (-2 ε² #s)`. Conditioning on an event `A`
+multiplies this bound by at most `1 / P(A)`. So as long as `P(A)` is not exponentially small in
+`#s`, the proportion is still close to its unconditional mean given `A`.
 
 If moreover all the events `E i` have the same probability `p`, and the same conditional probability
 given `A`, this conditional probability is the conditional mean of the proportion, hence it is close
@@ -47,31 +47,32 @@ namespace ProbabilityTheory
 variable {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {E : ι → Set Ω}
 
 open Classical in
-/-- **Hoeffding's inequality for a number of events.** Among independent events `E i`, `i ∈ s`, the
-number of those that occur differs from its mean `∑ i ∈ s, P(E i)` by at least `ε #s` with
-probability at most `2 exp (-2 ε² #s)`. -/
-theorem iIndepSet.measureReal_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s : Finset ι}
-    (hM : ∀ i ∈ s, MeasurableSet (E i)) {ε : ℝ} (hε : 0 ≤ ε) :
+/-- **Hoeffding's inequality for a number of events.** Among independent null-measurable events
+`E i`, `i ∈ s`, the number of those that occur differs from its mean `∑ i ∈ s, P(E i)` by at least
+`ε #s` with probability at most `2 exp (-2 ε² #s)`. -/
+theorem iIndepSet.measureReal_le_abs_card_filter_sub_le {s : Finset ι}
+    (hE : iIndepSet (fun i : s ↦ E i) P) (hM : ∀ i ∈ s, NullMeasurableSet (E i) P) {ε : ℝ}
+    (hε : 0 ≤ ε) :
     P.real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i)|} ≤
       2 * Real.exp (-(2 * ε ^ 2 * #s)) := by
   have := hE.isProbabilityMeasure
-  let Y (i : ι) (ω : Ω) : ℝ := (E i).indicator (fun _ ↦ 1) ω - P.real (E i)
+  let Y (i : s) (ω : Ω) : ℝ := (E i).indicator (fun _ ↦ 1) ω - P.real (E i)
   have hY : iIndepFun Y P :=
     (hE.iIndepFun_indicator (β := ℝ)).comp (fun i x ↦ x - P.real (E i)) fun _ ↦
       measurable_id.sub_const _
-  have hsub : ∀ i ∈ s, HasSubgaussianMGF (Y i) ((‖(1 : ℝ) - 0‖₊ / 2) ^ 2) P := fun i hi ↦ by
-    have hmean : ∫ ω, (E i).indicator (fun _ ↦ (1 : ℝ)) ω ∂P = P.real (E i) :=
-      integral_indicator_one (hM i hi)
+  have hsub (i : s) : HasSubgaussianMGF (Y i) ((‖(1 : ℝ) - 0‖₊ / 2) ^ 2) P := by
+    have hmean : ∫ ω, (E i).indicator (fun _ ↦ (1 : ℝ)) ω ∂P = P.real (E i) := by
+      rw [integral_indicator₀ (hM i i.property), setIntegral_const, smul_eq_mul, mul_one]
     have h := hasSubgaussianMGF_of_mem_Icc (μ := P) (a := 0) (b := 1)
-      (measurable_const.indicator (hM i hi)).aemeasurable
+      (aemeasurable_const.indicator₀ (hM i i.property))
       (.of_forall fun ω ↦ ⟨Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω,
         Set.indicator_le_self' (fun _ _ ↦ zero_le_one) ω⟩)
     rwa [hmean] at h
-  have hsum (ω : Ω) : ∑ i ∈ s, Y i ω =
-      (#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i) := by
-    simp [Y, Finset.sum_sub_distrib, Set.indicator_apply]
-  have h := (HasSubgaussianMGF.sum_of_iIndepFun hY hsub).measureReal_abs_ge_le
-    (mul_nonneg hε (Nat.cast_nonneg #s))
+  have hsum (ω : Ω) : ∑ i, Y i ω = (#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i) := by
+    rw [sum_coe_sort s fun i ↦ (E i).indicator (fun _ ↦ (1 : ℝ)) ω - P.real (E i)]
+    simp [Finset.sum_sub_distrib, Set.indicator_apply]
+  have h := (HasSubgaussianMGF.sum_of_iIndepFun hY (s := univ)
+    fun i _ ↦ hsub i).measureReal_abs_ge_le (mul_nonneg hε (Nat.cast_nonneg #s))
   simp only [hsum] at h
   refine h.trans_eq ?_
   rcases s.eq_empty_or_nonempty with rfl | hs
@@ -83,12 +84,13 @@ theorem iIndepSet.measureReal_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s 
 
 open Classical in
 /-- **The frequency of independent events given a rare event.** Given an event `A`, the number of
-the independent events `E i`, `i ∈ s`, that occur differs from its unconditional mean
-`∑ i ∈ s, P(E i)` by at least `ε #s` with conditional probability at most
+the independent null-measurable events `E i`, `i ∈ s`, that occur differs from its unconditional
+mean `∑ i ∈ s, P(E i)` by at least `ε #s` with conditional probability at most
 `2 exp (-2 ε² #s) / P(A)`. The set `A` is arbitrary and need not be measurable; when `P(A) = 0` both
 sides are `0`. -/
-theorem iIndepSet.cond_real_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s : Finset ι}
-    (hM : ∀ i ∈ s, MeasurableSet (E i)) {ε : ℝ} (hε : 0 ≤ ε) (A : Set Ω) :
+theorem iIndepSet.cond_real_le_abs_card_filter_sub_le {s : Finset ι}
+    (hE : iIndepSet (fun i : s ↦ E i) P) (hM : ∀ i ∈ s, NullMeasurableSet (E i) P) {ε : ℝ}
+    (hε : 0 ≤ ε) (A : Set Ω) :
     P[|A].real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i)|} ≤
       2 * Real.exp (-(2 * ε ^ 2 * #s)) / P.real A := by
   have := hE.isProbabilityMeasure
@@ -97,13 +99,13 @@ theorem iIndepSet.cond_real_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s : 
   exact (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.restrict_apply_le _ _)).trans
     (hE.measureReal_le_abs_card_filter_sub_le hM hε)
 
-/-- **Conditioning on an event that is not too rare.** Let the independent events `E i`, `i ∈ s`,
-have probability `p`, and let them have the same conditional probability `q` given a set `A` of
-positive probability, measurable or not. Then `|q - p| ≤ ε + 2 exp (-2 ε² #s) / P(A)` for every
-`ε ≥ 0`. -/
-theorem iIndepSet.abs_cond_real_sub_le (hE : iIndepSet E P) {s : Finset ι} (hs : s.Nonempty)
-    (hM : ∀ i ∈ s, MeasurableSet (E i)) {p : ℝ} (hp : ∀ i ∈ s, P.real (E i) = p) {ε : ℝ}
-    (hε : 0 ≤ ε) {A : Set Ω} (hA0 : P A ≠ 0) {q : ℝ}
+/-- **Conditioning on an event that is not too rare.** Let the independent null-measurable
+events `E i`, `i ∈ s`, with `s` nonempty, have probability `p`, and let them have the same
+conditional probability `q` given a set `A` of positive probability, measurable or not. Then
+`|q - p| ≤ ε + 2 exp (-2 ε² #s) / P(A)` for every `ε ≥ 0`. -/
+theorem iIndepSet.abs_cond_real_sub_le {s : Finset ι} (hE : iIndepSet (fun i : s ↦ E i) P)
+    (hs : s.Nonempty) (hM : ∀ i ∈ s, NullMeasurableSet (E i) P) {p : ℝ}
+    (hp : ∀ i ∈ s, P.real (E i) = p) {ε : ℝ} (hε : 0 ≤ ε) {A : Set Ω} (hA0 : P A ≠ 0) {q : ℝ}
     (hq : ∀ i ∈ s, P[|A].real (E i) = q) :
     |q - p| ≤ ε + 2 * Real.exp (-(2 * ε ^ 2 * #s)) / P.real A := by
   classical
@@ -114,12 +116,16 @@ theorem iIndepSet.abs_cond_real_sub_le (hE : iIndepSet E P) {s : Finset ι} (hs 
   have hN : N = fun ω ↦ ∑ i ∈ s, (E i).indicator 1 ω := by
     ext ω
     simp [N, Set.indicator_apply]
+  have hMA : ∀ i ∈ s, NullMeasurableSet (E i) P[|A] := fun i hi ↦
+    (hM i hi).mono_ac cond_absolutelyContinuous
   have hint : ∀ i ∈ s, Integrable ((E i).indicator (1 : Ω → ℝ)) P[|A] := fun i hi ↦
-    (integrable_const _).indicator (hM i hi)
+    (integrable_const _).indicator₀ (hMA i hi)
   have hNint : Integrable N P[|A] := hN ▸ integrable_finsetSum s hint
   have hNmean : ∫ ω, N ω ∂P[|A] = #s * q := by
-    rw [hN, integral_finsetSum s hint, Finset.sum_congr rfl fun i hi ↦
-      (integral_indicator_one (hM i hi)).trans (hq i hi), sum_const, nsmul_eq_mul]
+    have hmean : ∀ i ∈ s, ∫ ω, (E i).indicator (1 : Ω → ℝ) ω ∂P[|A] = q := fun i hi ↦ by
+      rw [integral_indicator₀ (hMA i hi), ← hq i hi]
+      simp
+    rw [hN, integral_finsetSum s hint, sum_congr rfl hmean, sum_const, nsmul_eq_mul]
   let B : Set Ω := {ω | ε * #s ≤ |N ω - #s * p|}
   have hB : NullMeasurableSet B P[|A] :=
     nullMeasurableSet_le aemeasurable_const (hNint.sub (integrable_const _)).abs.aemeasurable

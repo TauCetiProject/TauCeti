@@ -9,7 +9,7 @@ public import TauCeti.Probability.GaltonWatson.OffspringSum.Conditioning
 public import TauCeti.Probability.Distributions.Geometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Distributions.Bernoulli
-import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
 import TauCeti.Probability.Distributions.Sums
@@ -50,10 +50,12 @@ open Probability (geometricMeasure_half_singleton)
 
 /-! ### Geometric offspring -/
 
+@[simp]
 theorem offspringMean_geometricMeasure_half : (geometricMeasure half).offspringMean = 1 := by
   rw [offspringMean_def, Probability.lintegral_cast_geometricMeasure]
   norm_num
 
+@[simp]
 theorem offspringSpan_geometricMeasure_half : (geometricMeasure half).offspringSpan = 1 :=
   Nat.dvd_one.1 (offspringSpan_dvd (by simp [geometricMeasure_half_singleton]))
 
@@ -162,11 +164,6 @@ example : Tendsto (fun m : ℕ ↦
 
 /-! ### A critical law of infinite variance -/
 
-/-- The shifted Riemann series `∑ (k + 2) ^ s` converges exactly when `s < -1`. -/
-theorem summable_natCast_add_two_rpow {s : ℝ} :
-    Summable (fun k : ℕ ↦ ((k + 2 : ℕ) : ℝ) ^ s) ↔ s < -1 :=
-  (summable_nat_add_iff (f := fun k : ℕ ↦ (k : ℝ) ^ s) 2).trans Real.summable_nat_rpow
-
 /-- The mass `c (k + 2) ^ (-5/2)` of `k + 2`, where `1 / c = ∑ (k + 2) ^ (-3/2)`. -/
 noncomputable def heavyWeight (k : ℕ) : ℝ :=
   ((k + 2 : ℕ) : ℝ) ^ (-(5 / 2) : ℝ) / ∑' j : ℕ, ((j + 2 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ)
@@ -185,19 +182,21 @@ theorem heavyLaw_def :
     heavyLaw = ENNReal.ofReal (1 - ∑' k, heavyWeight k) • dirac 0 +
       Measure.sum fun k ↦ ENNReal.ofReal (heavyWeight k) • dirac (k + 2) := (rfl)
 
-theorem tsum_rpow_pos : 0 < ∑' j : ℕ, ((j + 2 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) :=
-  (summable_natCast_add_two_rpow.2 (by norm_num)).tsum_pos (fun _ ↦ by positivity) 0 (by positivity)
+/-- The normalizing constant of `heavyWeight` is positive. -/
+private theorem tsum_rpow_pos : 0 < ∑' j : ℕ, ((j + 2 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) :=
+  (Real.summable_nat_add_rpow_iff.2 (by norm_num)).tsum_pos (fun _ ↦ by positivity) 0
+    (by positivity)
 
 theorem heavyWeight_pos (k : ℕ) : 0 < heavyWeight k :=
   div_pos (by positivity) tsum_rpow_pos
 
 theorem summable_heavyWeight : Summable heavyWeight :=
-  (summable_natCast_add_two_rpow.2 (by norm_num)).div_const _
+  (Real.summable_nat_add_rpow_iff.2 (by norm_num)).div_const _
 
 /-- The normalization of `heavyWeight` makes the mean equal to `1`. -/
 theorem hasSum_mul_heavyWeight : HasSum (fun k : ℕ ↦ ((k + 2 : ℕ) : ℝ) * heavyWeight k) 1 := by
-  have h := (summable_natCast_add_two_rpow (s := -(3 / 2)).2 (by norm_num)).hasSum.div_const
-    (∑' j : ℕ, ((j + 2 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ))
+  have h := (Real.summable_nat_add_rpow_iff (a := 2) (s := -(3 / 2)).2
+    (by norm_num)).hasSum.div_const (∑' j : ℕ, ((j + 2 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ))
   rw [div_self tsum_rpow_pos.ne'] at h
   refine h.congr_fun fun k ↦ ?_
   have hk : (0 : ℝ) < (k + 2 : ℕ) := by positivity
@@ -237,7 +236,7 @@ theorem lintegral_sq_heavyLaw : ∫⁻ k, (k : ℝ≥0∞) ^ 2 ∂heavyLaw = ∞
   rw [lintegral_heavyLaw, Nat.cast_zero, zero_pow two_ne_zero, mul_zero, zero_add]
   by_contra h
   have hsum := (ENNReal.summable_toReal h).mul_right (∑' j : ℕ, ((j + 2 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ))
-  refine absurd (summable_natCast_add_two_rpow (s := -(1 / 2)).1 (hsum.congr fun k ↦ ?_))
+  refine absurd (Real.summable_nat_add_rpow_iff (a := 2) (s := -(1 / 2)).1 (hsum.congr fun k ↦ ?_))
     (by norm_num)
   have hk : (0 : ℝ) < (k + 2 : ℕ) := by positivity
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (heavyWeight_pos k).le, ENNReal.toReal_pow,

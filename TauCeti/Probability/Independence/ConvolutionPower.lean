@@ -93,21 +93,27 @@ theorem hasLaw_finset_sum_infinitePi_convolutionPower {ι : Type*} (μ : Measure
         (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ι ↦ μ) i).hasLaw) s
 
 /-- Under an infinite product of copies of `μ`, the sum of the coordinates in a finite set `s` lies
-in a measurable set `T` with probability the mass of `T` under the convolution power of `μ` of
-exponent `#s`. -/
+in a set `T` with probability the mass of `T` under the convolution power of `μ` of exponent `#s`,
+for a set `T` that is null-measurable for this convolution power. -/
 theorem infinitePi_setOf_sum_mem {ι : Type*} (μ : Measure α) [IsProbabilityMeasure μ]
-    (s : Finset ι) {T : Set α} (hT : MeasurableSet T) :
-    infinitePi (fun _ : ι ↦ μ) {x | ∑ i ∈ s, x i ∈ T} = μ.convolutionPower s.card T :=
-  (hasLaw_finset_sum_infinitePi_convolutionPower μ s).measure_eq (p := (· ∈ T)) hT
+    (s : Finset ι) {T : Set α} (hT : NullMeasurableSet T (μ.convolutionPower s.card)) :
+    infinitePi (fun _ : ι ↦ μ) {x | ∑ i ∈ s, x i ∈ T} = μ.convolutionPower s.card T := by
+  have hlaw := hasLaw_finset_sum_infinitePi_convolutionPower μ s
+  rw [← hlaw.map_eq] at hT ⊢
+  exact (map_apply₀ hlaw.aemeasurable hT).symm
 
 /-- **Prescribed coordinates and a sum.** Under an infinite product of copies of `μ`, consider the
 event that the coordinates at the distinct places `e a` in a finite set `s` take the values `y a`,
-and that the sum of the coordinates in `s` lies in a measurable set `T`. Its probability is the
-product of the masses of the `y a` and of the probability that the sum of the other `#s - card κ`
-coordinates completes `∑ a, y a` to an element of `T`. It does not depend on the places. -/
+and that the sum of the coordinates in `s` lies in a set `T`. Its probability is the product of the
+masses of the `y a` and of the probability that the sum of the other `#s - card κ` coordinates
+completes `∑ a, y a` to an element of `T`. It does not depend on the places. The set of these
+completing values has to be null-measurable for the law of the sum of the other coordinates, which
+holds when `T` is measurable. -/
 theorem infinitePi_setOf_sum_mem_inter_setOf_forall_eq {ι κ : Type*} [Fintype κ] (μ : Measure α)
     [IsProbabilityMeasure μ] {e : κ → ι} (he : Function.Injective e) {s : Finset ι}
-    (hes : ∀ a, e a ∈ s) (y : κ → α) {T : Set α} (hT : MeasurableSet T) :
+    (hes : ∀ a, e a ∈ s) (y : κ → α) {T : Set α}
+    (hT : NullMeasurableSet {r | r + ∑ a, y a ∈ T}
+      (μ.convolutionPower (s.card - Fintype.card κ))) :
     infinitePi (fun _ : ι ↦ μ) ({x | ∑ i ∈ s, x i ∈ T} ∩ {x | ∀ a, x (e a) = y a}) =
       (∏ a, μ {y a}) *
         μ.convolutionPower (s.card - Fintype.card κ) {r | r + ∑ a, y a ∈ T} := by
@@ -142,9 +148,10 @@ theorem infinitePi_setOf_sum_mem_inter_setOf_forall_eq {ι κ : Type*} [Fintype 
       rw [← Finset.sum_sdiff hS, hw, Finset.sum_map]
       simp [hy]
     exact hiff
+  rw [← hR] at hT ⊢
   rw [← hmp.measure_preimage_equiv, hset, prod_prod,
     TauCeti.infinitePi_setOf_forall_eq _ (fun a b h ↦ he (congrArg Subtype.val h)),
-    infinitePi_setOf_sum_mem μ R (T := {r | r + ∑ a, y a ∈ T}) (measurable_add_const _ hT), hR]
+    infinitePi_setOf_sum_mem μ R hT]
 
 /-- Summing the coordinates of a finite product of a finite measure gives its convolution
 power indexed by the cardinality of the product. This includes the empty product. -/

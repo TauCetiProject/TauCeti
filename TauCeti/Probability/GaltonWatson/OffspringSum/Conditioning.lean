@@ -70,7 +70,8 @@ namespace MeasureTheory.Measure
 theorem infinitePi_setOf_sum_add_one_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : ℕ) :
     infinitePi (fun _ : ℕ ↦ ν) {x | ∑ i ∈ range (n + 1), x i + 1 = n + 1} =
       ν.convolutionPower (n + 1) {n} := by
-  simpa using infinitePi_setOf_sum_mem ν (range (n + 1)) (measurableSet_singleton n)
+  simpa using infinitePi_setOf_sum_mem ν (range (n + 1))
+    (measurableSet_singleton n).nullMeasurableSet
 
 /-- **Conditioned offspring numbers at prescribed places.** Given that `n + 1` independent offspring
 numbers add up to `n`, the probability that those at the distinct places `e a ≤ n` take the values
@@ -83,7 +84,7 @@ theorem cond_offspring_setOf_forall_eq (ν : Measure ℕ) [IsProbabilityMeasure 
       (ν.convolutionPower (n + 1) {n})⁻¹ * ((∏ a, ν {y a}) *
         ν.convolutionPower (n + 1 - Fintype.card κ) {r | r + ∑ a, y a = n}) := by
   have h := infinitePi_setOf_sum_mem_inter_setOf_forall_eq ν he (s := range (n + 1))
-    (fun a ↦ mem_range.2 (hen a)) y (measurableSet_singleton n)
+    (fun a ↦ mem_range.2 (hen a)) y (T := {n}) MeasurableSet.of_discrete.nullMeasurableSet
   simp only [Set.mem_singleton_iff, card_range] at h
   rw [cond_apply (measurableSet_eq_fun (by fun_prop) measurable_const),
     infinitePi_setOf_sum_add_one_eq, ← h]
@@ -97,19 +98,6 @@ theorem cond_offspring_zero_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] (n :
       (ν.convolutionPower (n + 1) {n})⁻¹ * (ν {0} * ν.convolutionPower n {n}) := by
   simpa using cond_offspring_setOf_forall_eq ν (n := n) (e := fun _ : Unit ↦ 0)
     (Function.injective_of_subsingleton _) (fun _ ↦ n.succ_pos) fun _ ↦ 0
-
-/-- The disjoint blocks of `ℓ` successive places starting at the multiples of `ℓ + 1` carry a given
-word `y` independently of each other. -/
-private theorem iIndepSet_setOf_block_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] {ℓ : ℕ}
-    (y : Fin ℓ → ℕ) :
-    iIndepSet (fun i : ℕ ↦ {x : ℕ → ℕ | ∀ a : Fin ℓ, x (i * (ℓ + 1) + a) = y a})
-      (infinitePi fun _ : ℕ ↦ ν) := by
-  refine TauCeti.Probability.iIndepSet_setOf_forall_eq_infinitePi (fun _ : ℕ ↦ ν)
-    (e := fun i (a : Fin ℓ) ↦ i * (ℓ + 1) + a) (fun i j hij ↦ ?_) fun _ ↦ y
-  -- The block of index `i` lies in the fiber over `i` of the division by `ℓ + 1`.
-  refine (pairwise_disjoint_fiber (· / (ℓ + 1)) hij).mono ?_ ?_ <;>
-  · rintro _ ⟨a, rfl⟩
-    simp [mul_comm _ (ℓ + 1), Nat.mul_add_div, Nat.div_eq_of_lt (a.isLt.trans ℓ.lt_succ_self)]
 
 /-! ### The conditioning event is not exponentially unlikely -/
 
@@ -186,8 +174,9 @@ theorem tendsto_cond_offspring_frequency (ν : Measure ℕ) (hcrit : ν.offsprin
   refine squeeze_zero (fun _ ↦ ENNReal.toReal_nonneg) (fun j ↦ ?_)
     (tendsto_exp_div_measureReal_sum ν hcrit (m := fun j ↦ ν.offspringSpan * j + 1) (K := 1)
       (fun j ↦ by omega) hε)
-  have h := hind.cond_real_le_abs_card_filter_sub_le (s := range (ν.offspringSpan * j + 1))
-    (fun i _ ↦ measurable_pi_apply i .of_discrete) hε.le
+  have h := (hind.precomp Subtype.val_injective).cond_real_le_abs_card_filter_sub_le
+    (s := range (ν.offspringSpan * j + 1))
+    (fun i _ ↦ (measurable_pi_apply i .of_discrete).nullMeasurableSet) hε.le
     {x : ℕ → ℕ | ∑ i ∈ range (ν.offspringSpan * j + 1), x i + 1 = ν.offspringSpan * j + 1}
   have hp (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).measureReal_preimage
     (MeasurableSet.of_discrete (s := A)).nullMeasurableSet
@@ -238,9 +227,10 @@ theorem tendsto_cond_offspring_prefix (ν : Measure ℕ) [IsProbabilityMeasure �
     with j hj hpos hmj
   rw [← infinitePi_setOf_sum_add_one_eq] at hpos
   -- Compare the frequency of `y` among the disjoint blocks with its mean.
-  have h := (iIndepSet_setOf_block_eq ν y).abs_cond_real_sub_le
+  have h := ((TauCeti.Probability.iIndepSet_setOf_block_eq_infinitePi (fun _ : ℕ ↦ ν)
+    ℓ.le_succ fun _ ↦ y).precomp Subtype.val_injective).abs_cond_real_sub_le
     (nonempty_range_iff.2 (Nat.one_le_iff_ne_zero.1 hmj))
-    (fun i _ ↦ TauCeti.measurableSet_setOf_forall_eq (X := fun _ : ℕ ↦ ℕ) _ y)
+    (fun i _ ↦ (TauCeti.measurableSet_setOf_forall_eq (X := fun _ : ℕ ↦ ℕ) _ y).nullMeasurableSet)
     (p := ∏ a, (ν {y a}).toReal)
     (fun i _ ↦ by
       rw [measureReal_def, TauCeti.infinitePi_setOf_forall_eq (fun _ : ℕ ↦ ν)
