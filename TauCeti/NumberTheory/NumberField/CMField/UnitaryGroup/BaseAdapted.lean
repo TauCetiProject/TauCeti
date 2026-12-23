@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplit
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Base-adapted splittings of hermitian spaces with an adelic frame
@@ -27,6 +28,9 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.conjTranspose_infiniteSplitting_k_mul_self`,
+  `TauCeti.IsotropicSplitting.IsBaseAdapted.infiniteSplitting_lCoord_mul_conjTranspose_self`: the
+  columns of `k` and the rows of `lCoord` are orthonormal at the infinite places.
 * `TauCeti.IsotropicSplitting.adelicLevi_fst_mul_adelicFrames_fst`,
   `TauCeti.IsotropicSplitting.adelicLevi_snd_mul_adelicFrames_snd`: the adelic Levi element
   `m(a, g₀)` acts on the adelic frames by `diag((a⁻¹)*, a, g₀)`.
@@ -269,6 +273,27 @@ theorem IsBaseAdapted.finiteSplitting_mem_integralAdeles {V : FramedHermitianSpa
   have h_mem := (isBaseAdapted_iff.1 hD).mem_integralAdeles i
   rw [adelicFrames_snd_eq_fromCols_finiteSplitting] at h_mem
   exact ⟨fun j ↦ h_mem (.inl (.inr j)), fun j ↦ h_mem (.inr j), fun j ↦ h_mem (.inl (.inl j))⟩
+
+/-- For a base-adapted splitting the columns of `k` are orthonormal at the infinite places. -/
+theorem IsBaseAdapted.conjTranspose_infiniteSplitting_k_mul_self {V : FramedHermitianSpace E s}
+    {V₀ : FramedHermitianSpace E s₀} {D : IsotropicSplitting V.gram V₀.gram p}
+    (hD : IsBaseAdapted V V₀ D) : D.infiniteSplitting.kᴴ * D.infiniteSplitting.k = 1 := by
+  have h := (isBaseAdapted_iff.1 hD).conjTranspose_mul_self
+  rw [adelicFrames_fst_eq_fromCols_infiniteSplitting] at h
+  ext i j
+  simpa only [Matrix.mul_apply, conjTranspose_apply, fromCols_apply_inl, fromCols_apply_inr,
+    Matrix.one_apply, Sum.inl.injEq, Sum.inr.injEq] using
+    congrFun₂ h (.inl (.inr i)) (.inl (.inr j))
+
+/-- For a base-adapted splitting the rows of `lCoord` are orthonormal at the infinite places. -/
+theorem IsBaseAdapted.infiniteSplitting_lCoord_mul_conjTranspose_self
+    {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+    {D : IsotropicSplitting V.gram V₀.gram p} (hD : IsBaseAdapted V V₀ D) :
+    D.infiniteSplitting.lCoord * D.infiniteSplitting.lCoordᴴ = 1 := by
+  rw [lCoord_def, conjTranspose_mul, D.infiniteSplitting.isHermitian.eq,
+    conjTranspose_conjTranspose, Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal _),
+    diagonal_intCast_units_mul_self, Matrix.one_mul,
+    hD.conjTranspose_infiniteSplitting_k_mul_self]
 
 /-! ### Shared ring-level frame algebra -/
 
