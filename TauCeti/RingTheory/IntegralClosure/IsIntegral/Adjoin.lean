@@ -77,6 +77,7 @@ end TauCeti
 
 /-- An element is integral over a subalgebra with restricted scalars exactly when it is integral
 over the subalgebra itself. -/
+@[simp]
 theorem Subalgebra.isIntegral_restrictScalars_iff {R K A : Type*} [CommRing R] [CommRing K]
     [CommRing A] [Algebra R K] [Algebra K A] [Algebra R A] [IsScalarTower R K A]
     (S : Subalgebra K A) {x : A} : IsIntegral (S.restrictScalars R) x ↔ IsIntegral S x :=
