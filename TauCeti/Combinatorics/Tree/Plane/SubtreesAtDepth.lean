@@ -91,21 +91,13 @@ less than `h` of its children. -/
 @[simp] theorem degreesDepthLT_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
     (node a ts).degreesDepthLT (h + 1) =
       ts.length :: ts.flatMap fun t ↦ t.degreesDepthLT h := by
-  -- Generalize over the trees `ps` preceding `ts`, which shift the numbering of `ts`.
-  suffices H : ∀ ps : PlaneForest α,
-      ((PlaneForest.verticesFrom ts (ps.length + 1)).filter fun u ↦ u.length < h + 1).map
-        (node a (ps ++ ts)).degreeAt = ts.flatMap fun t ↦ t.degreesDepthLT h by
-    simpa [degreesDepthLT_def] using H []
-  induction ts with
-  | nil => simp
-  | cons t ts ih =>
-    intro ps
-    have := ih (ps ++ [t])
-    simp only [List.length_append, List.length_singleton, List.append_assoc,
-      List.singleton_append] at this
-    rw [PlaneForest.verticesFrom_cons, List.filter_append, List.map_append, this,
-      List.flatMap_cons, degreesDepthLT_def, List.filter_map, List.map_map]
-    simp [Function.comp_def]
+  have hd (t : PlaneTree α) :
+      t.degreeAt = fun u ↦ ((t.fringe? u).map fun s ↦ s.children.length).getD 0 :=
+    funext t.degreeAt_def
+  have h := congrArg (List.map fun o : Option (PlaneTree α) ↦
+      (o.map fun s ↦ s.children.length).getD 0)
+    (map_fringe?_filter_verticesFrom (fun k ↦ decide (k < h + 1)) a ts)
+  simpa [degreesDepthLT_def, hd, List.map_flatMap, Function.comp_def] using h
 
 /-- The only vertex of a leaf is its root, which has no children. -/
 @[simp] theorem degreesDepthLT_leaf_succ (a : α) (h : ℕ) :
@@ -164,21 +156,8 @@ theorem map_some_subtreesAtDepth (t : PlaneTree α) (h : ℕ) :
       simp
   | succ h ih =>
     obtain ⟨a, ts⟩ := t
-    -- Generalize over the trees `ps` preceding `ts`, which shift the numbering of `ts`.
-    suffices H : ∀ ps : PlaneForest α,
-        ((PlaneForest.verticesFrom ts (ps.length + 1)).filter fun u ↦ u.length = h + 1).map
-          (node a (ps ++ ts)).fringe? = (ts.flatMap fun t ↦ t.subtreesAtDepth h).map some by
-      simpa using (H []).symm
-    induction ts with
-    | nil => simp
-    | cons t ts iht =>
-      intro ps
-      have := iht (ps ++ [t])
-      simp only [List.length_append, List.length_singleton, List.append_assoc,
-        List.singleton_append] at this
-      rw [PlaneForest.verticesFrom_cons, List.filter_append, List.map_append, this,
-        List.flatMap_cons, List.map_append, ih, List.filter_map, List.map_map]
-      simp [Function.comp_def]
+    have h := map_fringe?_filter_verticesFrom (fun k ↦ decide (k = h + 1)) a ts
+    simpa [List.map_flatMap, ih] using h.symm
 
 /-- The subtrees at depth `h` are the fringe subtrees rooted at the addresses of length `h`. -/
 theorem mem_subtreesAtDepth_iff {t s : PlaneTree α} {h : ℕ} :

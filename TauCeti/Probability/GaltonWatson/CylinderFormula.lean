@@ -130,7 +130,8 @@ theorem sizeConditionedLaw_truncate_eq (ν : Measure ℕ) [IsProbabilityMeasure 
 the offspring numbers conditioned on adding up to `n i - 1` start with the degrees of the vertices
 of `t` of depth less than `h` converges to `c`, then the probability that the BGW tree conditioned
 to have `n i` vertices has truncation `t` at height `h` converges to `t.generationSize h * c`
-(Janson, §15). -/
+(Janson, §15). When `t.degreesDepthLT h` is written `List.ofFn y`, the event in `hc` is
+`{x | ∀ i, x i = y i}` by `PiNat.wordCylinder_ofFn`. -/
 theorem tendsto_sizeConditionedLaw_truncate {ι : Type*} {l : Filter ι} (ν : Measure ℕ)
     [IsProbabilityMeasure ν] {t : PlaneTree Unit} {h : ℕ} (ht : t.height ≤ h) {n : ι → ℕ}
     (hn : Tendsto n l atTop) {c : ℝ≥0∞}

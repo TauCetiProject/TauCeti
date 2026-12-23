@@ -8,7 +8,6 @@ module
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
-import Mathlib.Data.Fintype.List
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
 
@@ -24,8 +23,6 @@ multiset of letters, since the product weight does not depend on the order of th
 
 * `TauCeti.tsum_list_length_sum_eq_tsum_fin`: lists of length `n` with prescribed sum, as functions
   on `Fin n`.
-* `Function.Injective.finite_coe_multiset_eq`: an injective family of words has finitely many words
-  with a given multiset of letters.
 * `TauCeti.tsum_prod_map_eq_tsum_natCard_mul`: a sum of product weights, grouped by the multiset of
   letters.
 -/
@@ -33,14 +30,6 @@ multiset of letters, since the product weight does not depend on the order of th
 public section
 
 open scoped ENNReal
-
-/-- For an injective family `g` of words, only finitely many `g b` have a given multiset `M` of
-letters, since `M` has finitely many orderings. -/
-theorem Function.Injective.finite_coe_multiset_eq {α β : Type*} {g : β → List α}
-    (hg : Function.Injective g) (M : Multiset α) : Finite {b // (g b : Multiset α) = M} :=
-  Set.Finite.to_subtype (s := {b | (g b : Multiset α) = M}) <|
-    (M.lists.finite_toSet.preimage hg.injOn).subset fun b hb ↦
-      (Multiset.mem_lists_iff M (g b)).2 (Eq.symm hb)
 
 namespace TauCeti
 
