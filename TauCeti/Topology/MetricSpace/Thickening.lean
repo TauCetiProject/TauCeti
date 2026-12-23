@@ -171,8 +171,8 @@ theorem exists_subset_biUnion_closedBall_and_ediam_le {X : Type*} [PseudoMetricS
       linarith [mem_closedBall.1 hz, mem_closedBall.1 htp]
   refine (ediam_mono (hsub.trans (cthickening_mono (Real.le_coe_toNNReal (2 * η)) T))).trans <|
     (ediam_cthickening_le _).trans_eq ?_
-  rw [show 4 * η = 2 * (2 * η) by ring, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-  rfl
+  rw [show 4 * η = 2 * (2 * η) by ring, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
+    ENNReal.ofNNReal_toNNReal]
 
 /-- If a compact set `s` does not meet the closed `δ`-thickening of `t`, then the closed
 `δ`-thickening of `s` does not meet `t`: a point of `t` within `δ` of `s` is within `δ` of a
