@@ -23,7 +23,8 @@ the counts `ε₂` and `ε₃` of the dimension formulas for `Γ(N)`.
   `ε₃(Γ(N))` are `1` at level `1` and `0` at every other level.
 
 * `stabilizer_Gamma_map_eq_bot`, `isCancelSMul_Gamma_map`: away from level one, the
-  effective principal level action is free.
+  effective principal level action is free. This supplies the freeness hypothesis of
+  `isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul`.
 
 ## References
 

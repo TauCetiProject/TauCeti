@@ -129,6 +129,12 @@ noncomputable def cyclicGermRange (rho : Representation k G V) (ell : Module.Dua
     (z₀ : X) (F : X → V) : Submodule k (Filter.Germ (𝓝 z₀) k) :=
   LinearMap.range (cyclicGermMap rho ell z₀ F)
 
+/-- The cyclic germ range is the range of the restricted germ map. -/
+theorem cyclicGermRange_eq_range_cyclicGermMap
+    (rho : Representation k G V) (ell : Module.Dual k V) (z₀ : X) (F : X → V) :
+    cyclicGermRange rho ell z₀ F = LinearMap.range (cyclicGermMap rho ell z₀ F) :=
+  by simp only [cyclicGermRange]
+
 /-- The algebraic dual orbit of component germs before taking its linear span. Each orbit point
 is one branch indexed by a group element. -/
 noncomputable def dualOrbitGermSet (rho : Representation k G V)
@@ -169,6 +175,41 @@ theorem mem_dualOrbitGermSet_iff (rho : Representation k G V) (ell : Module.Dual
   Iff.rfl
 
 /-- If the cyclic component germs of `F` at `x₀` vanish exactly for the functionals that
+annihilate `H`, evaluation identifies the observable quotient with the literal range of the
+restricted germ map. -/
+noncomputable def observableQuotientEquivRangeCyclicGermMapOfZeroGermCriterion {Y : Type*}
+    (rho : Representation k G V) (ell : Module.Dual k V)
+    (x₀ : X) (F : X → V) (H : Y → V)
+    (hzero : ∀ a : (rho.dual.cyclicSubrepresentation ell).toSubmodule,
+      componentGermMap x₀ F (a : Module.Dual k V) = 0 ↔
+        (a : Module.Dual k V) ∈ vanishingSubmodule H) :
+    ObservableQuotient rho ell H ≃ₗ[k] LinearMap.range (cyclicGermMap rho ell x₀ F) := by
+  let carrier : Submodule k (Module.Dual k V) :=
+    (rho.dual.cyclicSubrepresentation ell).toSubmodule
+  let evaluation : carrier →ₗ[k] Filter.Germ (𝓝 x₀) k := cyclicGermMap rho ell x₀ F
+  let relations : Submodule k carrier := cyclicVanishing rho ell H
+  let characteristic : relations = evaluation.ker :=
+    (ker_cyclicGermMap_of_zeroGermCriterion rho ell x₀ F H hzero).symm
+  let equivalence :=
+    LinearMap.quotEquivRangeOfKerEq (M₁ := ↥carrier) evaluation relations characteristic
+  exact equivalence
+
+/-- The literal-range germ equivalence evaluates a quotient representative by the germ map. -/
+@[simp]
+theorem observableQuotientEquivRangeCyclicGermMapOfZeroGermCriterion_apply_mk {Y : Type*}
+    (rho : Representation k G V) (ell : Module.Dual k V)
+    (x₀ : X) (F : X → V) (H : Y → V)
+    (hzero : ∀ a : (rho.dual.cyclicSubrepresentation ell).toSubmodule,
+      componentGermMap x₀ F (a : Module.Dual k V) = 0 ↔
+        (a : Module.Dual k V) ∈ vanishingSubmodule H)
+    (a : (rho.dual.cyclicSubrepresentation ell).toSubmodule) :
+    (observableQuotientEquivRangeCyclicGermMapOfZeroGermCriterion rho ell x₀ F H hzero
+      (ObservableQuotient.mk rho ell H a) : Filter.Germ (𝓝 x₀) k) =
+      cyclicGermMap rho ell x₀ F a := by
+  unfold observableQuotientEquivRangeCyclicGermMapOfZeroGermCriterion
+  exact LinearMap.quotEquivRangeOfKerEq_apply_mk (cyclicGermMap rho ell x₀ F) _ _ a
+
+/-- If the cyclic component germs of `F` at `x₀` vanish exactly for the functionals that
 annihilate `H`, the observable quotient of `H` is linearly equivalent to the cyclic germ
 range of `F` at `x₀`. -/
 noncomputable def observableQuotientEquivCyclicGermRangeOfZeroGermCriterion {Y : Type*}
@@ -177,17 +218,9 @@ noncomputable def observableQuotientEquivCyclicGermRangeOfZeroGermCriterion {Y :
     (hzero : ∀ a : (rho.dual.cyclicSubrepresentation ell).toSubmodule,
       componentGermMap x₀ F (a : Module.Dual k V) = 0 ↔
         (a : Module.Dual k V) ∈ vanishingSubmodule H) :
-    ObservableQuotient rho ell H ≃ₗ[k]
-      cyclicGermRange rho ell x₀ F := by
-  -- The quotient uses the cyclic carrier for H, while the range is that of the germ map for F.
-  -- Fix the shared cyclic carrier before elaborating the equivalence to avoid unfolding it
-  -- during elaboration of the kernel equality.
-  let D : Submodule k (Module.Dual k V) := (rho.dual.cyclicSubrepresentation ell).toSubmodule
-  let f : D →ₗ[k] Filter.Germ (𝓝 x₀) k := cyclicGermMap rho ell x₀ F
-  let p : Submodule k D := cyclicVanishing rho ell H
-  let h : p = f.ker := (ker_cyclicGermMap_of_zeroGermCriterion rho ell x₀ F H hzero).symm
-  let e := LinearMap.quotEquivRangeOfKerEq (M₁ := ↥D) f p h
-  exact e
+    ObservableQuotient rho ell H ≃ₗ[k] cyclicGermRange rho ell x₀ F :=
+  (observableQuotientEquivRangeCyclicGermMapOfZeroGermCriterion rho ell x₀ F H hzero).trans
+    (LinearEquiv.ofEq _ _ (cyclicGermRange_eq_range_cyclicGermMap rho ell x₀ F).symm)
 
 /-- The abstract quotient equivalence evaluates each class to its cyclic component germ. -/
 @[simp]
@@ -201,8 +234,9 @@ theorem observableQuotientEquivCyclicGermRangeOfZeroGermCriterion_apply_mk {Y : 
     (observableQuotientEquivCyclicGermRangeOfZeroGermCriterion rho ell x₀ F H hzero
       (ObservableQuotient.mk rho ell H a) : Filter.Germ (𝓝 x₀) k) =
       cyclicGermMap rho ell x₀ F a := by
-  unfold observableQuotientEquivCyclicGermRangeOfZeroGermCriterion
-  exact LinearMap.quotEquivRangeOfKerEq_apply_mk (cyclicGermMap rho ell x₀ F) _ _ a
+  simp only [observableQuotientEquivCyclicGermRangeOfZeroGermCriterion,
+    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    observableQuotientEquivRangeCyclicGermMapOfZeroGermCriterion_apply_mk]
 
 /-- For equivariant `F`, if vanishing of the selected component germ implies global vanishing,
 the cyclic germ range is zero exactly when the selected component vanishes everywhere. -/
