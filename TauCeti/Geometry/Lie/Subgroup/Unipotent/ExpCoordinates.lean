@@ -86,7 +86,7 @@ private theorem log_mem_of_connected (hk : IsClosed (K : Set Rˣ)) {n : ℕ}
   have he : A.mkQL ∘ L =ᶠ[𝓝 0] fun _ ↦ 0 := by
     filter_upwards [ht.eventually (K.eventually_log_mem_linearLieAlgebra hk
       (fun v hv ↦ ⟨n, hn v hv⟩))] with t h
-    exact Submodule.Quotient.mk_eq_zero A |>.mpr ((Subgroup.mem_linearLieSubalgebra_iff hk).mpr h)
+    exact Submodule.Quotient.mk_eq_zero A |>.mpr (Subgroup.mem_linearLieSubalgebra_iff.mpr h)
   have h := hq.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const isPreconnected_univ
     (mem_univ 0) he (mem_univ 1)
   have hm : L 1 ∈ A := (Submodule.Quotient.mk_eq_zero A).mp h
@@ -118,7 +118,7 @@ theorem nonempty_expCoordinates [ConnectedSpace U] (hρ : IsClosedEmbedding ρ)
   let A := K.linearLieSubalgebra.toSubmodule
   have hA : ∀ x ∈ A, IsNilpotent x :=
     fun _ hx ↦ isNilpotent_of_mem_linearLieAlgebra hn'
-      ((Subgroup.mem_linearLieSubalgebra_iff hk).mp hx)
+      (Subgroup.mem_linearLieSubalgebra_iff.mp hx)
   let r : U →* Matrix ι ι ℝ := (Units.coeHom _).comp (ρ.comp U.subtype)
   have hr : Function.Injective r :=
     Units.val_injective.comp (hρ.injective.comp Subtype.val_injective)
@@ -129,7 +129,7 @@ theorem nonempty_expCoordinates [ConnectedSpace U] (hρ : IsClosedEmbedding ρ)
   let L : U → A := fun u ↦ ⟨_, hl u⟩
   have he (x : A) : ∃ u : U, ρ u.val = TauCeti.expUnit x.val := by
     have h := Subgroup.mem_linearLieAlgebra_iff.mp
-      ((Subgroup.mem_linearLieSubalgebra_iff hk).mp x.property) 1
+      (Subgroup.mem_linearLieSubalgebra_iff.mp x.property) 1
     rw [one_smul] at h
     obtain ⟨u, hu, he⟩ := h
     exact ⟨⟨u, hu⟩, he⟩
