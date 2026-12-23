@@ -177,17 +177,17 @@ theorem exists_diffeomorph_chartedSpace {U : Set (BoundaryPushout e.toHomeomorph
   have hk : (k : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
   have : IsManifold (𝓡∂ (n + 1)) k M := .of_le hk
   have : IsManifold (𝓡∂ (n + 1)) k N := .of_le hk
-  rw [mem_nhdsSet_iff_forall] at hU
   have hUM : pushout.inl (seamInl M) (seamInr e.toHomeomorph) ⁻¹' U ∈
-      𝓝ˢ ((𝓡∂ (n + 1)).boundary M) := mem_nhdsSet_iff_forall.2 fun x hx ↦
-    (isClosedEmbedding_inl e.toHomeomorph).continuous.continuousAt.preimage_mem_nhds
-      (hU _ ⟨⟨x, hx⟩, rfl⟩)
+      𝓝ˢ ((𝓡∂ (n + 1)).boundary M) := by
+    refine (isClosedEmbedding_inl e.toHomeomorph).continuous.tendsto_nhdsSet ?_ hU
+    exact fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
   have hUN : pushout.inr (seamInl M) (seamInr e.toHomeomorph) ⁻¹' U ∈
-      𝓝ˢ ((𝓡∂ (n + 1)).boundary N) := mem_nhdsSet_iff_forall.2 fun y hy ↦
-    (isClosedEmbedding_inr e.toHomeomorph).continuous.continuousAt.preimage_mem_nhds
-      (hU _ ⟨e.symm ⟨y, hy⟩, by
-        have h := inl_boundary_eq_inr e.toHomeomorph (e.symm ⟨y, hy⟩)
-        rwa [Diffeomorph.coe_toHomeomorph, Diffeomorph.apply_symm_apply] at h⟩)
+      𝓝ˢ ((𝓡∂ (n + 1)).boundary N) := by
+    refine (isClosedEmbedding_inr e.toHomeomorph).continuous.tendsto_nhdsSet
+      (fun y hy ↦ ?_) hU
+    have h := inl_boundary_eq_inr e.toHomeomorph (e.symm ⟨y, hy⟩)
+    rw [Diffeomorph.coe_toHomeomorph, Diffeomorph.apply_symm_apply] at h
+    exact ⟨e.symm ⟨y, hy⟩, h⟩
   obtain ⟨φ, ψ, F, hφ, hφU, hψ, hψU, hFl, hFr⟩ := exists_diffeomorph_of_intertwine c d e c' d'
     (e' := e) (.refl _ _ _) (.refl _ _ _) (by simp) hUM hUN
   refine ⟨φ, ψ, F, hφ, hψ, hFl, hFr, fun z hz ↦ ?_⟩
@@ -247,19 +247,17 @@ theorem exists_diffeomorph_doubleChartedSpace (c c' : SmoothCollar n k M)
       (∀ x, F (BoundaryDouble.inr x) = BoundaryDouble.inr (φ x)) ∧
       ∀ z ∉ U, F z = z := by
   obtain rfl | hk := eq_zero_or_pos k
-  · have hF := congrFun (@Homeomorph.coe_toDiffeomorphZero _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) _ _
-      (𝓡 (n + 1)) _ _ c.doubleChartedSpace _ _ c'.doubleChartedSpace (.refl (BoundaryDouble n M)))
-    exact ⟨.refl _ _ _, _, fun _ _ ↦ rfl, fun _ ↦ hF _, fun _ ↦ hF _, fun _ _ ↦ hF _⟩
+  · let F := @Homeomorph.toDiffeomorphZero _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) _ _ (𝓡 (n + 1))
+      _ _ c.doubleChartedSpace _ _ c'.doubleChartedSpace (.refl (BoundaryDouble n M))
+    have hF (z) : F z = z := by simp [F]
+    refine ⟨.refl _ _ _, F, ?_, ?_, ?_, fun z _ ↦ hF z⟩ <;>
+      simp only [hF, Diffeomorph.coe_refl, id, implies_true]
   replace hk : 1 ≤ k := Order.one_le_iff_pos.2 hk
   have : IsManifold (𝓡∂ (n + 1)) k M := .of_le (n := ∞) (by exact_mod_cast le_top)
-  rw [mem_nhdsSet_iff_forall] at hU
-  obtain ⟨φ, hφ, hφU, hφc⟩ := c.exists_diffeomorph_eventually_eq c' hk
-    (U := BoundaryDouble.inl ⁻¹' U ∩ BoundaryDouble.inr ⁻¹' U) <| mem_nhdsSet_iff_forall.2
-      fun x hx ↦ inter_mem
-        (BoundaryDouble.isClosedEmbedding_inl.continuous.continuousAt.preimage_mem_nhds
-          (hU _ (mem_image_of_mem _ hx)))
-        (BoundaryDouble.isClosedEmbedding_inr.continuous.continuousAt.preimage_mem_nhds
-          (BoundaryDouble.inl_eq_inr_of_mem_boundary hx ▸ hU _ (mem_image_of_mem _ hx)))
+  obtain ⟨φ, hφ, hφU, hφc⟩ := c.exists_diffeomorph_eventually_eq c' hk <| inter_mem
+    (BoundaryDouble.isClosedEmbedding_inl.continuous.tendsto_nhdsSet (mapsTo_image _ _) hU)
+    (BoundaryDouble.isClosedEmbedding_inr.continuous.tendsto_nhdsSet
+      (fun _ hx ↦ BoundaryDouble.inl_eq_inr_of_mem_boundary hx ▸ mem_image_of_mem _ hx) hU)
   obtain ⟨F, hFl, hFr⟩ : ∃ F : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) (𝓡 (n + 1))
       (BoundaryDouble n M) _ c.doubleChartedSpace (BoundaryDouble n M) _ c'.doubleChartedSpace k,
       (∀ x, F (BoundaryDouble.inl x) = BoundaryDouble.inl (φ x)) ∧
