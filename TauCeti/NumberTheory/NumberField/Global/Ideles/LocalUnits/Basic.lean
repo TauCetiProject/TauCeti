@@ -16,8 +16,8 @@ import TauCeti.RingTheory.Ideal.PrimesOver
 
 For prime `p`, `Places.equivLiesOver` identifies divisors of `(p)` with places over `p`.
 The diagonal map on global units is injective whenever a place divides `p`, in particular
-for `p ≠ 1`. Extension by one embeds the tuples into the integral adelic units. The continuous
-injection `toIdele` sets the infinite components to one as well.
+for `p ≠ 1` in characteristic zero. Extension by one embeds the tuples into the integral
+adelic units. The continuous injection `toIdele` sets the infinite components to one as well.
 -/
 
 public noncomputable section
@@ -31,7 +31,8 @@ abbrev LocalUnitsAt.Places (K : Type*) [Field K] (p : ℕ) :=
   {v : HeightOneSpectrum (𝓞 K) // v.asIdeal ∣ Ideal.span {(p : 𝓞 K)}}
 
 /-- The product of local unit groups over primes dividing `p`, with the product topology. -/
-abbrev LocalUnitsAt (K : Type*) [Field K] [NumberField K] (p : ℕ) :=
+abbrev LocalUnitsAt (K : Type*) [Field K] [IsDedekindDomain (𝓞 K)] [IsFractionRing (𝓞 K) K]
+    (p : ℕ) :=
   ∀ v : LocalUnitsAt.Places K p, (v.val.adicCompletionIntegers K)ˣ
 
 namespace LocalUnitsAt
@@ -94,15 +95,17 @@ theorem nonempty_places (hp : p ≠ 1) : Nonempty (Places K p) := by
 instance instNonemptyPlaces [hp : Fact (1 < p)] : Nonempty (Places K p) :=
   nonempty_places hp.out.ne'
 
-instance instFinitePlaces [NeZero p] : Finite (Places K p) :=
+omit [CharZero K] in
+instance instFinitePlaces [NeZero (p : 𝓞 K)] : Finite (Places K p) :=
   (Ideal.finite_factors (Ideal.span_singleton_eq_bot.not.mpr (NeZero.ne (p : 𝓞 K)))).to_subtype
 
 end
 
-variable {K : Type*} [Field K] [NumberField K] {p : ℕ}
+variable {K : Type*} [Field K] [IsDedekindDomain (𝓞 K)] [IsFractionRing (𝓞 K) K] {p : ℕ}
 
+variable (K p) in
 /-- Extend local units by one at the other finite places. -/
-def toIntegralAdeles (K : Type*) [Field K] [NumberField K] (p : ℕ) :
+def toIntegralAdeles :
     LocalUnitsAt K p →* (integralAdeles (𝓞 K) K)ˣ :=
   extendByOneIntegralUnits K {v : HeightOneSpectrum (𝓞 K) | v.asIdeal ∣ Ideal.span {(p : 𝓞 K)}}
 
@@ -124,8 +127,9 @@ theorem toIntegralAdeles_apply_of_not_dvd (u : LocalUnitsAt K p) (v : HeightOneS
     ((toIntegralAdeles K p u).val : FiniteAdeleRing (𝓞 K) K) v = 1 := by
   rw [toIntegralAdeles_def, extendByOneIntegralUnits_apply_of_notMem _ h]
 
+variable (K p) in
 /-- Extend by one at every place away from `p`, including the infinite places. -/
-def toIdele (K : Type*) [Field K] [NumberField K] (p : ℕ) :
+def toIdele :
     LocalUnitsAt K p →* IdeleGroup (𝓞 K) K :=
   (integralUnitIdele (𝓞 K) K).comp (toIntegralAdeles K p)
 
@@ -172,8 +176,9 @@ theorem continuous_val_toIntegralAdeles :
 @[fun_prop] theorem continuous_toIdele : Continuous (toIdele K p) :=
   continuous_integralUnitIdele.comp continuous_toIntegralAdeles
 
+variable (K p) in
 /-- Diagonal localisation of global units. -/
-def diagonal (K : Type*) [Field K] [NumberField K] (p : ℕ) : (𝓞 K)ˣ →* LocalUnitsAt K p :=
+def diagonal : (𝓞 K)ˣ →* LocalUnitsAt K p :=
   MonoidHom.pi fun v ↦ Units.map (algebraMap (𝓞 K) (v.val.adicCompletionIntegers K)).toMonoidHom
 
 /-- At each place the diagonal unit is the image under the local algebra map. -/

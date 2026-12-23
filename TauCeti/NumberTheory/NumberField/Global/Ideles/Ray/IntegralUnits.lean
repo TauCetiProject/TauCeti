@@ -36,10 +36,9 @@ private theorem inv_integralUnitIdele_mul_unitEmbedding_mem_ideleCongrOneSubgrou
     simpa [InfinitePlace.ideleInfiniteCoord_unitEmbedding,
       InfinitePlace.Completion.algebraMap_apply_eq_coe] using
       (modulusSignHom_eq_one_iff b).mp hs w hw
-  have hx := (toFractionalIdeal_toFiniteIdele_eq_one_iff
-    (x := integralUnitIdele (𝓞 K) K x)).mp (by
-      rw [toFiniteIdele_integralUnitIdele, toFractionalIdeal_unitsMap_val]) v
-  rw [coe_ideleFiniteCoord_integralUnitIdele] at hx
+  have hx := HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.mp
+    (x.isUnit.map (integralProj K v))
+  rw [coe_integralProj_apply] at hx
   have hd : algebraMap (𝓞 K) (integralAdeles (𝓞 K) K) a - x.val ∈
       completedIdeal K 𝔪.finitePart := by
     rw [← integralAdelesToQuotient_eq_iff 𝔪.finitePart_ne_bot,

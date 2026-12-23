@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
 import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Ramification.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Totient
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Ray classes at the Gaussian primary modulus
@@ -32,9 +33,8 @@ variable {K : Type*} [Field K] [NumberField K]
 def _root_.IsPrimitiveRoot.gaussianPrimaryModulus (hi : IsPrimitiveRoot i 4) : Modulus K :=
   Modulus.ofIdeal (span {1 + hi.toInteger} ^ 3)
     ((Ideal.pow_eq_bot (by decide : 3 ≠ 0)).not.mpr <| span_singleton_eq_bot.not.mpr <|
-      (pow_ne_zero_iff (by decide : 4 ≠ 0)).mp (by
-        rw [one_add_pow_four_of_sq_eq_neg_one hi.toInteger_isPrimitiveRoot.sq_eq_neg_one]
-        norm_num))
+      by simpa only [add_comm] using
+        TauCeti.add_one_ne_zero_of_sq_eq_neg_one hi.toInteger_isPrimitiveRoot.sq_eq_neg_one)
 
 @[simp] theorem _root_.IsPrimitiveRoot.gaussianPrimaryModulus_finitePart :
     hi.gaussianPrimaryModulus.finitePart = span {1 + hi.toInteger} ^ 3 :=

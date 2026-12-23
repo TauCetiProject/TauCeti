@@ -32,6 +32,8 @@ namespace TauCeti.GlobalNumberFields
 
 namespace LocalUnitsAt
 
+section
+
 variable (K : Type*) [Field K] [NumberField K] (p : ℕ) [NeZero p]
 
 /-- Reduction modulo `pⁿ` of the local units above `p`. -/
@@ -163,7 +165,10 @@ theorem mem_topologicalClosure_map_diagonal_iff (H : Subgroup (𝓞 K)ˣ) (u : L
   simp only [forall_const, Subgroup.map_map, Subgroup.mem_map, MonoidHom.comp_apply,
     reduction_diagonal]
 
-omit [NeZero p] in
+end
+
+variable (K : Type*) [Field K] [IsDedekindDomain (𝓞 K)] [IsFractionRing (𝓞 K) K] (p : ℕ)
+
 /-- Extension by one reduces to one modulo every nonzero ideal prime to `(p)`. -/
 theorem integralAdelesToQuotient_toIntegralAdeles_eq_one_of_isCoprime
     {I : Ideal (𝓞 K)} (hI : I ≠ ⊥) (hc : IsCoprime I (Ideal.span {(p : 𝓞 K)}))

@@ -40,4 +40,8 @@ theorem piCongrLeft_symm_apply (e : ι' ≃ ι) (f : ∀ i, M i) (i' : ι') :
     (piCongrLeft M e).symm f i' = f (e i') :=
   MulEquiv.piCongrLeft_symm_apply M e f i'
 
+@[to_additive (attr := simp)]
+theorem piCongrLeft_refl : piCongrLeft M (.refl ι) = .refl (∀ i, M i) :=
+  ContinuousMulEquiv.ext fun f ↦ funext fun i ↦ piCongrLeft_apply_apply M (.refl ι) f i
+
 end ContinuousMulEquiv

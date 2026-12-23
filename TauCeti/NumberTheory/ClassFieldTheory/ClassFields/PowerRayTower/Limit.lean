@@ -40,10 +40,6 @@ def rayTowerUnitReduction (n : ℕ) : LocalUnitsAt K p →* RayTowerUnitQuotient
     rayTowerUnitReduction p 𝔣 n u = ↑(reduction K p n u) := by
   rw [rayTowerUnitReduction, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
 
-private theorem rayTowerUnitTower_reduction (n : ℕ) (u : LocalUnitsAt K p) :
-    rayTowerUnitTower p 𝔣 n (rayTowerUnitReduction p 𝔣 (n + 1) u) =
-      rayTowerUnitReduction p 𝔣 n u := by simp
-
 end
 
 variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p] {𝔣 : Modulus K}
@@ -53,8 +49,7 @@ variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p] {𝔣 : Modul
 def rayTowerUnitArtin :
     LocalUnitsAt K p →* Gal(rayTowerField p 𝔣/K) :=
   (rayTowerArtinEquiv p 𝔣).toMonoidHom.comp <| (rayTowerUnitTowerHom p hc).limMap.comp <|
-    (rayTowerUnitTower p 𝔣).lift (rayTowerUnitReduction p 𝔣)
-      (rayTowerUnitTower_reduction p 𝔣)
+    (rayTowerUnitTower p 𝔣).lift (rayTowerUnitReduction p 𝔣) (fun n u ↦ by simp)
 
 /-- The finite restrictions of the unit map are the Artin symbols of the reduced units. -/
 @[simp] theorem restrictNormalHom_rayTowerUnitArtin (u : LocalUnitsAt K p) (n : ℕ) :
@@ -144,5 +139,16 @@ theorem mulExact_rayTowerUnitInclusion_restrictNormalHom :
       (dvd_rayTowerModulus p 𝔣 0) (rayClassField_le_rayTowerField p 𝔣 0)
       (restrictNormalHom_rayTowerUnitArtin p hc u 0), MulEquiv.map_eq_one_iff]
     exact classMap_rayTowerUnitMap_eq_one p hc 0 _
+
+@[simp] theorem restrictNormalHom_rayTowerUnitInclusion_eq_one
+    (x : LocalUnitsAt K p ⧸ ((unitsCongruenceSubgroup 𝔣).map (diagonal K p)).topologicalClosure) :
+    (inclusion (rayClassField_le_rayTowerField_self p 𝔣)).restrictNormalHom
+      (rayTowerUnitInclusion p hc x) = 1 :=
+  (mulExact_rayTowerUnitInclusion_restrictNormalHom p hc).apply_apply_eq_one x
+
+@[simp] theorem restrictNormalHom_rayTowerUnitArtin_eq_one (u : LocalUnitsAt K p) :
+    (inclusion (rayClassField_le_rayTowerField_self p 𝔣)).restrictNormalHom
+      (rayTowerUnitArtin p hc u) = 1 := by
+  rw [← rayTowerUnitInclusion_mk, restrictNormalHom_rayTowerUnitInclusion_eq_one]
 
 end TauCeti.ClassFieldTheory
