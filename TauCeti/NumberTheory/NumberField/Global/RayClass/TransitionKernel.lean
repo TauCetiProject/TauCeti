@@ -220,10 +220,9 @@ theorem coprimeResidueRayClass_map_factor (hfin : 𝔫.finitePart = I * 𝔪.fin
     (ha : finiteUnitsMap (Dvd.intro_left I hfin.symm) a = 1) :
     coprimeResidueRayClass hfin hcop
         (Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a) =
-      residueRayClass 𝔫 a := by
-  rw [coprimeResidueRayClass, MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.inl_apply,
-    ← ha, ← residueUnitsEquivProd_apply hfin hcop, MulEquiv.coe_toMonoidHom,
-    MulEquiv.symm_apply_apply]
+      residueRayClass 𝔫 a :=
+  congrArg (residueRayClass 𝔫) ((residueUnitsEquivProd hfin hcop).symm_apply_eq.mpr
+    (by rw [residueUnitsEquivProd_apply, ha]; rfl))
 
 /-- **Exactness at the ray class group of the larger modulus.** When `𝔪 ∣ 𝔫` have the same real
 places and the finite part of `𝔫` is the product of `I` and the finite part of `𝔪`, the two being
