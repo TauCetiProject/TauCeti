@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.CharacterMap
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
@@ -27,9 +26,13 @@ constructs the **exceptional isogeny** `τ` of `E(K)`, the endomorphism with
 τ (x_γ(u)) = x_{γ'}(u ^ q(γ)),
 ```
 
-and proves that its square is the Frobenius `x ↦ x ^ 2` and that it is bijective when `K` is
-perfect. The odd powers of `τ` over an algebraic closure of `𝔽₂` are the Steinberg endomorphisms
-whose fixed points are the Suzuki groups `²B₂(2^(2m+1))`.
+with its pinned equations on the simple root subgroups and its action on the torus. Its square is
+the Frobenius `x ↦ x ^ 2`, and it is bijective when `K` is perfect
+(`TauCeti.DynkinType.b2ChevalleySpecialIsogeny_apply_apply` and
+`TauCeti.DynkinType.b2ChevalleySpecialIsogeny_bijective`); these are proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.SpecialIsogeny.B2.Datum`, for every
+Chevalley datum of type `B₂`. The odd powers of `τ` over an algebraic closure of `𝔽₂` are the
+Steinberg endomorphisms whose fixed points are the Suzuki groups `²B₂(2^(2m+1))`.
 
 ## The construction
 
@@ -58,9 +61,6 @@ coordinate table `TauCeti.DynkinType.b2Root`:
 * Steinberg's elements `n_γ(s)` go to `n_{γ'}(s ^ q(γ))`, because the bijection commutes with
   negation, so the rank-one relations and the multiplicativity of the coroot words are preserved.
 
-The square `τ ∘ τ` sends `x_γ(u)` to `x_γ(u ^ (q(γ) q(γ')))` with `q(γ) q(γ') = 2`, so it agrees
-with the Frobenius on the root elements, and hence on `E(K)`.
-
 On the torus of `G_sc(B₂)`, which lies in `E(K)`, the isogeny acts through the special isogeny
 `TauCeti.DynkinType.b2SpecialIsogeny` of the root datum: `τ` carries the simple coroot value
 `h_{α_i}(s)` to `h_{α_{σ i}}(s ^ e_i)`, read from the images of Steinberg's elements `n_{α_i}(s)`,
@@ -75,8 +75,6 @@ so it pulls characters back by the weight map of that isogeny.
 * `TauCeti.DynkinType.ChevalleyDatum.lift_b2Special_eq_one_of_isSteinbergRelator`: the
   substitution `X_γ(u) ↦ x_{γ'}(u ^ q(γ))` respects Steinberg's relations in characteristic two.
 * `TauCeti.DynkinType.b2ChevalleySpecialIsogeny_rootSubgroupPoints`: the defining equation.
-* `TauCeti.DynkinType.b2ChevalleySpecialIsogeny_apply_apply`: `τ ∘ τ` is the Frobenius.
-* `TauCeti.DynkinType.b2ChevalleySpecialIsogeny_bijective`: `τ` is bijective over a perfect field.
 * `TauCeti.DynkinType.b2ChevalleySpecialIsogeny_simpleIndex` and
   `TauCeti.DynkinType.b2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex`: the pinned equations
   `τ (x_{±α_i}(u)) = x_{±α_{σ i}}(u ^ e_i)` on the simple root subgroups, for `σ` the special node
@@ -492,32 +490,6 @@ theorem b2ChevalleySpecialIsogeny_rootSubgroupPoints (γ : Fin (B 2).numRoots) (
           (ofAdd (u ^ b2SpecialRootExponent γ)),
         ((B 2).scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ :=
   elementarySubgroupToGroup_rootSubgroupPoints _ _ γ u
-
-/-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
-the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
-theorem b2ChevalleySpecialIsogeny_apply_apply
-    (g : ((B 2).scChevalleyDatum ht).elementarySubgroup K) :
-    (b2ChevalleySpecialIsogeny ht K (b2ChevalleySpecialIsogeny ht K g) :
-        ((B 2).scChevalleyDatum ht).points K) =
-      ((B 2).scChevalleyDatum ht).frobenius 2 1 K g := by
-  have h : ((((B 2).scChevalleyDatum ht).elementarySubgroup K).subtype.comp
-        ((b2ChevalleySpecialIsogeny ht K).comp (b2ChevalleySpecialIsogeny ht K))) =
-      (((B 2).scChevalleyDatum ht).frobenius 2 1 K).comp
-        (((B 2).scChevalleyDatum ht).elementarySubgroup K).subtype := by
-    refine ((B 2).scChevalleyDatum ht).elementarySubgroup_hom_ext K
-      (fun i u => ?_) (fun i u => ?_) <;>
-    · rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, b2ChevalleySpecialIsogeny_rootSubgroupPoints,
-        Subgroup.coe_subtype, ChevalleyDatum.frobenius_rootSubgroupPoints,
-        b2SpecialRootPerm_apply_apply, ← pow_mul,
-        b2SpecialRootExponent_mul_b2SpecialRootExponent, pow_one]
-  exact DFunLike.congr_fun h g
-
-/-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
-Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
-theorem b2ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
-    Function.Bijective (b2ChevalleySpecialIsogeny ht K) :=
-  ChevalleyDatum.bijective_of_apply_apply_eq_frobenius (b2ChevalleySpecialIsogeny_apply_apply ht K)
 
 /-- **The exceptional isogeny on the positive simple root subgroups**:
 `τ (x_{α_i}(u)) = x_{α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `B₂` and

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Center.B2
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.SpecialIsogeny.B2.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
 
 /-!
@@ -24,7 +26,8 @@ central. The centre of `E'_sc(K)` consists of the torus points on which every ro
 in type `B₂` the fundamental weight `ϖ₁` and twice the fundamental weight `ϖ₂` are roots, so such
 a torus point has coordinates `s₁ = 1` and `s₂ ^ 2 = 1`. In characteristic two this forces
 `s₂ = 1`: the centre `Hom(P / Q, Kˣ) = μ₂(K)` of `G_sc(B₂)` is trivial, although the group scheme
-`μ₂` is not. So the comparison is an isomorphism `E'_sc(K) ≃* E'_D(K)` over every field of
+`μ₂` is not (`TauCeti.DynkinType.center_elementarySubgroup_scChevalleyDatum_B_two_eq_bot`). So the
+comparison is an isomorphism `E'_sc(K) ≃* E'_D(K)` over every field of
 characteristic two, with no assumption that `K` is perfect or algebraically closed, and `τ` is
 conjugated along it.
 
@@ -35,8 +38,6 @@ conjugated along it.
 
 ## Main results
 
-* `TauCeti.DynkinType.center_elementarySubgroup_scChevalleyDatum_B_two_eq_bot`: the elementary
-  subgroup of `G_sc(B₂)` has trivial centre in characteristic two.
 * `TauCeti.DynkinType.ChevalleyDatum.b2ElementarySpecialIsogeny_rootSubgroupPoints`: the defining
   equation `τ (x_γ(u)) = x_{γ'}(u ^ q(γ))` on every root subgroup of `D`.
 * `TauCeti.DynkinType.ChevalleyDatum.elementaryComparison_b2ElementarySpecialIsogeny`: Chevalley's
@@ -47,6 +48,9 @@ conjugated along it.
   Frobenius.
 * `TauCeti.DynkinType.ChevalleyDatum.b2ElementarySpecialIsogeny_bijective`: `τ` is bijective over
   a perfect field.
+* `TauCeti.DynkinType.b2ChevalleySpecialIsogeny_apply_apply` and
+  `TauCeti.DynkinType.b2ChevalleySpecialIsogeny_bijective`: the same two statements for the
+  exceptional isogeny of `G_sc(B₂)`, as the case of the simply connected datum.
 * `TauCeti.DynkinType.ChevalleyDatum.b2ElementarySpecialIsogeny_simpleIndex` and
   `TauCeti.DynkinType.ChevalleyDatum.b2ElementarySpecialIsogeny_reflectionPerm_simpleIndex`: the
   pinned equations `τ (x_{±α_i}(u)) = x_{±α_{σ i}}(u ^ e_i)` on the simple root subgroups.
@@ -65,37 +69,6 @@ open Multiplicative
 namespace TauCeti.DynkinType
 
 universe u
-
-/-! ## The centre of `G_sc(B₂)` in characteristic two -/
-
-/-- **The elementary subgroup of `G_sc(B₂)` has trivial centre in characteristic two.** Its
-centre consists of the torus points on which every root is trivial, the points of
-`Hom(P / Q, Kˣ) = μ₂(K)`, and `1` is the only square root of `1` in a field of characteristic
-two. -/
-theorem center_elementarySubgroup_scChevalleyDatum_B_two_eq_bot (ht : (B 2).Valid) (K : Type u)
-    [Field K] [CharP K 2] :
-    Subgroup.center (((B 2).scChevalleyDatum ht).elementarySubgroup K) = ⊥ := by
-  rw [eq_bot_iff]
-  intro g hg
-  obtain ⟨s, hgs, hroot⟩ :=
-    (((B 2).scChevalleyDatum ht).mem_center_elementarySubgroup_iff K g).mp hg
-  -- A torus parameter of rank two on which the tabulated roots `2` and `3`, that is `ϖ₁` and
-  -- `2ϖ₂`, are trivial has coordinates `r 0 = 1` and `r 1 ^ 2 = 1`, so it is trivial.
-  have key : ∀ r : Fin 2 → Kˣ, torusCharacter r (b2Root 2) = 1 →
-      torusCharacter r (b2Root 3) = 1 → r = 1 := by
-    intro r h₂ h₃
-    rw [torusCharacter_def, Fin.prod_univ_two] at h₂ h₃
-    have hr₀ : r 0 = 1 := by simpa [b2Root] using h₂
-    have hr₁ : r 1 ^ 2 = 1 := by simpa [b2Root] using h₃
-    have hsq : (r 1 : K) ^ 2 = 1 ^ 2 := by
-      rw [one_pow, ← Units.val_pow_eq_pow_val, hr₁, Units.val_one]
-    exact funext (Fin.forall_fin_two.mpr ⟨hr₀, Units.ext (CharTwo.sq_injective hsq)⟩)
-  have h₂ := hroot (b2RootIndex 2)
-  have h₃ := hroot (b2RootIndex 3)
-  rw [scChevalleyDatum_coordinateRoot, root_b2RootIndex] at h₂ h₃
-  -- `Fin (B 2).rank` is `Fin 2` by definition, so `key` applies to `s`.
-  have hs : s = 1 := key s h₂ h₃
-  exact Subgroup.mem_bot.mpr (Subtype.ext (by rw [hgs, hs, map_one, Subgroup.coe_one]))
 
 namespace ChevalleyDatum
 
@@ -215,5 +188,30 @@ theorem b2ElementarySpecialIsogeny_reflectionPerm_simpleIndex {σ : Equiv.Perm (
     b2SpecialRootExponent_simpleIndex]
 
 end ChevalleyDatum
+
+/-! ## The simply connected datum -/
+
+section SimplyConnected
+
+variable (ht : (B 2).Valid) (K : Type u) [Field K] [CharP K 2]
+
+/-- **The square of the exceptional isogeny of `G_sc(B₂)` is the Frobenius**: `τ (τ g)` is the
+image of `g` under the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
+theorem b2ChevalleySpecialIsogeny_apply_apply
+    (g : ((B 2).scChevalleyDatum ht).elementarySubgroup K) :
+    (b2ChevalleySpecialIsogeny ht K (b2ChevalleySpecialIsogeny ht K g) :
+        ((B 2).scChevalleyDatum ht).points K) =
+      ((B 2).scChevalleyDatum ht).frobenius 2 1 K g := by
+  simpa only [ChevalleyDatum.b2ElementarySpecialIsogeny_scChevalleyDatum] using
+    ((B 2).scChevalleyDatum ht).b2ElementarySpecialIsogeny_apply_apply K g
+
+/-- **The exceptional isogeny of `G_sc(B₂)` is bijective over a perfect field**, since its square
+is the Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
+theorem b2ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
+    Function.Bijective (b2ChevalleySpecialIsogeny ht K) := by
+  simpa only [ChevalleyDatum.b2ElementarySpecialIsogeny_scChevalleyDatum] using
+    ((B 2).scChevalleyDatum ht).b2ElementarySpecialIsogeny_bijective K
+
+end SimplyConnected
 
 end TauCeti.DynkinType
