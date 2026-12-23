@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Fourier.AddCircle.Integral
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # Weissler's logarithmic Sobolev inequality for trigonometric polynomials
@@ -85,13 +87,8 @@ private theorem card_filter_add_add_eq_zero_le (A : Finset ℤ)
     refine card_le_card_of_injOn Prod.fst (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_)
     · simp only [coe_filter, mem_product] at hp
       obtain ⟨⟨hp1, hp2⟩, hpk⟩ := hp
-      have := hA _ hp1 _ hp2
       simp only [coe_Ioo, Set.mem_Ioo, min_lt_iff, lt_max_iff]
-      rcases lt_or_gt_of_ne (show p.1 ≠ 0 by rintro h; simp [h] at this) with h | h
-      · have : p.2 < 0 := by nlinarith
-        omega
-      · have : 0 < p.2 := by nlinarith
-        omega
+      rcases Int.mul_pos_iff.mp (hA _ hp1 _ hp2) with h | h <;> omega
     · obtain ⟨-, hpk⟩ := mem_filter.1 (mem_coe.1 hp)
       obtain ⟨-, hqk⟩ := mem_filter.1 (mem_coe.1 hq)
       exact Prod.ext hpq (by omega)
@@ -152,15 +149,9 @@ private theorem sum_sum_sum_ite_eq_zero (A : Finset ℤ) (hA : ∀ i ∈ A, ∀ 
     (∑ i ∈ A, ∑ j ∈ A, ∑ k ∈ A, if i + j + k = 0 then α i * α j * α k else 0) = 0 := by
   refine sum_eq_zero fun i hi ↦ sum_eq_zero fun j hj ↦ sum_eq_zero fun k hk ↦
     ite_eq_right_iff.2 fun h ↦ absurd h ?_
-  have hij := hA i hi j hj
-  have hik := hA i hi k hk
-  rcases lt_or_gt_of_ne (show i ≠ 0 by rintro rfl; simp at hij) with h | h
-  · have : j < 0 := by nlinarith
-    have : k < 0 := by nlinarith
-    omega
-  · have : 0 < j := by nlinarith
-    have : 0 < k := by nlinarith
-    omega
+  have hij := Int.mul_pos_iff.mp (hA i hi j hj)
+  have hik := Int.mul_pos_iff.mp (hA i hi k hk)
+  omega
 
 /-- If `u = w + w'` with `w` and `w'` trigonometric polynomials over frequency sets of a single
 sign each, the third moment of `u` consists of the two mixed terms `3 ∫ w² w'` and `3 ∫ w'² w`. -/
@@ -298,20 +289,18 @@ private theorem integral_sq_eq_and_integral_pow_three_eq {v : AddCircle T → �
   have hI {f : AddCircle T → ℝ} (hf : Continuous f) : Integrable f haarAddCircle :=
     hf.integrable_of_compactSpace
   have hu0 : ∫ x, (v x - a) ∂haarAddCircle = 0 := by
-    rw [integral_sub (hI hvc) (integrable_const a), integral_const, probReal_univ, one_smul,
-      sub_self]
-  have h2 : (fun x ↦ v x ^ 2) = fun x ↦ (a ^ 2 + 2 * a * (v x - a)) + (v x - a) ^ 2 := by
-    funext x
-    ring
+    simpa only [average_eq_integral] using integral_sub_average haarAddCircle v
   have h3 : (fun x ↦ v x ^ 3) = fun x ↦
       ((a ^ 3 + 3 * a ^ 2 * (v x - a)) + 3 * a * (v x - a) ^ 2) + (v x - a) ^ 3 := by
     funext x
     ring
-  constructor
-  · rw [h2, integral_add (hI (by fun_prop)) (hI (by fun_prop)),
-      integral_add (integrable_const _) (hI (by fun_prop)), integral_const, integral_const_mul,
-      hu0]
-    simp
+  refine ⟨?_, ?_⟩
+  · have hv2 : MemLp v 2 haarAddCircle :=
+      (memLp_two_iff_integrable_sq hvc.aestronglyMeasurable).2 (hI (by fun_prop))
+    have hvar := ProbabilityTheory.variance_eq_sub hv2
+    rw [ProbabilityTheory.variance_eq_integral hv2.aemeasurable] at hvar
+    simp only [Pi.pow_apply] at hvar
+    linarith
   · rw [h3, integral_add (hI (by fun_prop)) (hI (by fun_prop)),
       integral_add (hI (by fun_prop)) (hI (by fun_prop)),
       integral_add (integrable_const _) (hI (by fun_prop)), integral_const, integral_const_mul,
@@ -398,7 +387,7 @@ theorem entropy_sq_le_two_mul_sum_abs_mul_norm_sq {v : AddCircle T → ℝ} (s :
       ((AddCircle.fourier n).continuous.smul continuous_const).integrable_of_compactSpace,
       sum_filter]
     refine sum_congr rfl fun n _ ↦ ?_
-    rw [integral_smul_const, integral_fourier]
+    rw [integral_smul_const, AddCircle.integral_fourier_haarAddCircle]
     split_ifs <;> simp_all
   have hu (x : AddCircle T) : ((v x - a : ℝ) : ℂ) = ∑ n ∈ s', AddCircle.fourier n x • c n := by
     rw [Complex.ofReal_sub, hv, ha, ← sum_filter_add_sum_filter_not s (· ≠ 0), add_sub_assoc,

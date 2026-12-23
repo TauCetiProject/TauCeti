@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # Integrals of trigonometric polynomials
@@ -14,14 +15,13 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 Against normalized Haar measure on `AddCircle T`, the Fourier monomial `fourier n` has integral
 `1` at frequency zero and `0` otherwise. Integrating products of trigonometric polynomials
 `∑ n ∈ s, cₙ eₙ` therefore reduces to sums of coefficient products over frequency tuples with
-zero sum. This file records the three such formulas that moment computations on the circle use:
-the integral of a monomial, Parseval's identity for a trigonometric polynomial (from Mathlib's
-`AddCircle.tsum_sq_fourierCoeff`), and the integral of a product of three trigonometric
-polynomials.
+zero sum (`AddCircle.integral_fourier_haarAddCircle`). This file records the two such formulas
+that moment computations on the circle use: Parseval's identity for a trigonometric polynomial
+(from Mathlib's `AddCircle.tsum_sq_fourierCoeff`), and the integral of a product of three
+trigonometric polynomials.
 
 ## Main results
 
-* `TauCeti.integral_fourier`: `∫ eₙ = 1` if `n = 0` and `0` otherwise.
 * `TauCeti.integral_norm_sq_sum_fourier_smul`: `∫ ‖∑ n ∈ s, cₙ eₙ‖² = ∑ n ∈ s, ‖cₙ‖²`.
 * `TauCeti.integral_sum_fourier_smul_mul_mul`: the integral of a product of three trigonometric
   polynomials is the sum of `αᵢ βⱼ γₖ` over frequency triples with `i + j + k = 0`.
@@ -35,15 +35,6 @@ open AddCircle (haarAddCircle)
 namespace TauCeti
 
 variable {T : ℝ} [Fact (0 < T)]
-
-/-- The integral of the Fourier monomial `fourier n` against normalized Haar measure is `1` at
-frequency zero and `0` otherwise. -/
-theorem integral_fourier (n : ℤ) :
-    ∫ x, AddCircle.fourier n x ∂(haarAddCircle (T := T)) = if n = 0 then 1 else 0 := by
-  have h := congrFun (AddCircle.fourierCoeff_fourier (T := T) n) 0
-  rw [fourierCoeff_zero_eq_integral, Pi.single_apply] at h
-  rw [h]
-  exact if_congr eq_comm rfl rfl
 
 /-- The integral of a product of three trigonometric polynomials collects the products of their
 coefficients over frequency triples with zero sum. -/
@@ -75,7 +66,7 @@ theorem integral_sum_fourier_smul_mul_mul (A B C : Finset ℤ) (α β γ : ℤ �
   refine sum_congr rfl fun j _ ↦ ?_
   rw [integral_finsetSum _ fun k _ ↦ hint _ _]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [integral_smul_const, integral_fourier]
+  rw [integral_smul_const, AddCircle.integral_fourier_haarAddCircle]
   split_ifs <;> simp
 
 /-- **Parseval's identity** for a trigonometric polynomial: the mean square of
