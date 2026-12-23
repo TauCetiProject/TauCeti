@@ -668,6 +668,25 @@ theorem piPadicTateTwistReindex_apply (hp : p.Prime)
   unfold piPadicTateTwistReindex
   rfl
 
+/-- An element of `ℤ̂^{(p')}(1)` with trivial `ℓ`-adic component has an `ℓ ^ n`-th root for each
+`n`: the other components lie in the modules `ℤ_ℓ'(1)`, on which `ℓ` is invertible. -/
+theorem exists_pow_pow_eq_of_toPadicTateTwist_eq_one {ℓ : ℕ} [Fact ℓ.Prime] {hℓ : ℓ.Coprime p}
+    {x : PrimeToPTateModule p E} (hx : toPadicTateTwist ℓ hℓ x = 1) (n : ℕ) :
+    ∃ y, y ^ ℓ ^ n = x := by
+  set e := continuousMulEquivPiPadicTateTwist p E
+  have key (ℓ' : {ℓ : ℕ // ℓ.Prime ∧ ℓ.Coprime p}) : ∃ z, z ^ ℓ ^ n = e x ℓ' := by
+    obtain ⟨ℓ', hℓ'⟩ := ℓ'
+    have : Fact ℓ'.Prime := ⟨hℓ'.1⟩
+    rcases eq_or_ne ℓ' ℓ with rfl | hne
+    · exact ⟨1, by rw [one_pow, continuousMulEquivPiPadicTateTwist_apply hℓ', hx]⟩
+    obtain ⟨u, hu⟩ := PadicInt.isUnit_natCast_of_coprime (p := ℓ') (n := ℓ ^ n)
+      (((Nat.coprime_primes hℓ'.1 Fact.out).2 hne).pow_right n)
+    refine ⟨.ofAdd ((↑u⁻¹ : ℤ_[ℓ']) • (e x ⟨ℓ', hℓ'⟩).toAdd), Multiplicative.toAdd.injective ?_⟩
+    rw [toAdd_pow, toAdd_ofAdd, ← Nat.cast_smul_eq_nsmul ℤ_[ℓ'], ← hu, smul_smul, Units.mul_inv,
+      one_smul]
+  choose z hz using key
+  exact ⟨e.symm z, e.injective <| by rw [map_pow, e.apply_symm_apply]; exact funext hz⟩
+
 end Decomposition
 
 end PrimeToPTateModule
