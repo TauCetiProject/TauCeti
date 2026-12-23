@@ -59,6 +59,7 @@ hyperinvariant subspace.
   `TauCeti.completeOrthogonalIdempotents_rieszIdempotent`: the same facts in the language of
   Mathlib's `OrthogonalIdempotents` and `CompleteOrthogonalIdempotents`.
 * `Commute.rieszIdempotent_right`: commutation with the commutant of `a`.
+* `AlgHom.map_rieszIdempotent`: naturality for continuous algebra homomorphisms.
 * `TauCeti.rieszIdempotent_eq_zero_iff` and `TauCeti.rieszIdempotent_eq_one_iff`, and the
   injectivity of `K ↦ rieszIdempotent a K` (`TauCeti.rieszIdempotent_injective`).
 * `TauCeti.isUnit_sub_mul_rieszIdempotent_add_iff` and
@@ -200,6 +201,22 @@ theorem Commute.rieszIdempotent_right {A : Type*} [NormedRing A] [NormedAlgebra 
     [CompleteSpace A] {a b : A} (hb : Commute b a) (K : Clopens (spectrum ℂ a)) :
     Commute b (rieszIdempotent a K) :=
   hb.holomorphicCalculus_right _
+
+/-- **Naturality of Riesz idempotents**: a continuous homomorphism `φ` of Banach algebras sends the
+Riesz idempotent of the part `K` of the spectrum of `a` to that of the part `L` of the spectrum of
+`φ a`, a subset of the spectrum of `a`, when `L` consists of the points of `K` in this subset. -/
+theorem AlgHom.map_rieszIdempotent {F A B : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    [CompleteSpace A] [NormedRing B] [NormedAlgebra ℂ B] [CompleteSpace B] [FunLike F A B]
+    [AlgHomClass F ℂ A B] (φ : F) (hφ : Continuous φ) (a : A)
+    {K : Clopens (spectrum ℂ a)} {L : Clopens (spectrum ℂ (φ a))}
+    (h : ∀ x : spectrum ℂ (φ a),
+      x ∈ L ↔ (⟨x, AlgHom.spectrum_apply_subset φ a x.property⟩ : spectrum ℂ a) ∈ K) :
+    φ (rieszIdempotent a K) = rieszIdempotent (φ a) L := by
+  rw [rieszIdempotent_def, rieszIdempotent_def, AlgHom.map_holomorphicCalculus φ hφ]
+  congr 1
+  refine holomorphicGerms.eq_indicator_of_isIdempotentElem
+    ((holomorphicGerms.isIdempotentElem_indicator K).map _) fun x hx ↦ ?_
+  rw [holomorphicGerms.eval_restrict, holomorphicGerms.eval_indicator_eq_one_iff, h ⟨x, hx⟩]
 
 namespace TauCeti
 

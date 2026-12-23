@@ -1,0 +1,425 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Dynamics.Minimal
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
+public import TauCeti.Topology.ConnectedComponents
+import Mathlib.GroupTheory.GroupAction.Blocks
+import Mathlib.Order.Zorn
+import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
+import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Compactness.Compact
+
+/-!
+# Connected components of orbit spaces
+
+Let a group `G` act by continuous maps on a topological space `X`. It then permutes the connected
+components of `X` (`ConnectedComponents.instMulActionOfContinuousConstSMul`). This file compares the
+orbits of this action with the connected components of the orbit space `X / G`.
+
+If the group is compact and the action is jointly continuous, the two agree: `π₀(X) / K` is
+homeomorphic to `π₀(X / K)`, and `X / K` is preconnected exactly when `K` permutes the components of
+`X` transitively. The space `X` is arbitrary. In particular its connected components may be smaller
+than its quasi-components, the intersections of clopen sets, so an argument separating components by
+clopen sets does not apply. Instead we lift a closed preconnected set `D` of orbits to a closed
+preconnected subset of `X`. Among the closed subsets of `X` with image `D` that are blocks for the
+action, compactness of `K` gives a minimal one. Every quasi-component of such a block is again a
+closed block with image `D`, so the minimal block has only one quasi-component and is preconnected.
+
+For a group `G` that is not compact, connectedness of `X / G` does not imply transitivity on
+components; the translation action of `ℤ` on the `p`-adic integers is a counterexample. It does if
+`G` has a compact subgroup `K` such that the components of `X / K` are open. This is the form used
+for a locally profinite group acting on the limit of a tower of spaces `X / K`, with `K` compact
+open: transitivity on the components at infinite level is read off at a single finite level.
+
+## Main results
+
+* `MulAction.preconnectedSpace_orbitRelQuotient_iff`: the orbit space is preconnected exactly when
+  the invariant clopen subsets of `X` are trivial.
+* `MulAction.preconnectedSpace_orbitRelQuotient_prod`: if all orbits in `X` are dense and `Y` is
+  preconnected, the orbit space of `X × Y` is preconnected.
+* `MulAction.exists_isClosed_isPreconnected_image_quotientMk_eq`: for a compact group, a closed
+  preconnected set of orbits is the image of a closed preconnected set.
+* `MulAction.image_quotientMk_connectedComponent`: for a compact group, the orbit projection maps
+  connected components onto connected components.
+* `ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff` and
+  `ConnectedComponents.orbitRelQuotientHomeomorph`: for a compact group, the components of the orbit
+  space are the orbits of components.
+* `ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient`: a compact group
+  permutes the components transitively exactly when the orbit space is preconnected.
+* `ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_discreteTopology`:
+  the same for a group with a compact subgroup `K` for which the components of `X / K` are open.
+
+## References
+
+* [GLX] I. Gleason, D. G. Lim, Y. Xu, *The connected components of affine Deligne–Lusztig
+  varieties*, arXiv:2208.07195v3. Lemma 3.2 compares `π₀(F / K)` with `π₀(F) / K` for a locally
+  profinite group acting on a small v-sheaf, and Proposition 3.12 deduces transitivity on the
+  components of an infinite-level moduli space of shtukas. The results here are for topological
+  spaces, with a different proof, and need the extra hypotheses above when `K` is not compact.
+-/
+
+public section
+
+open Set Topology
+open scoped Pointwise
+
+namespace MulAction
+
+section Preconnected
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
+
+/-- An orbit space is preconnected exactly when the only invariant clopen subsets upstairs are the
+empty set and the whole space. -/
+theorem preconnectedSpace_orbitRelQuotient_iff :
+    PreconnectedSpace (orbitRel.Quotient G X) ↔
+      ∀ s : Set X, IsClopen s → (∀ g : G, ∀ x ∈ s, g • x ∈ s) → s = ∅ ∨ s = univ := by
+  rw [preconnectedSpace_iff_clopen]
+  have hq : IsQuotientMap (Quotient.mk (orbitRel G X)) := isQuotientMap_quot_mk
+  refine ⟨fun h s hs hinv ↦ ?_, fun h t ht ↦ ?_⟩
+  · have hsat : Quotient.mk (orbitRel G X) ⁻¹' (Quotient.mk (orbitRel G X) '' s) = s :=
+      TauCeti.isInvariantBlock_iff_preimage_image_quotientMk.1 fun g ↦ image_subset_iff.2 (hinv g)
+    refine (h _ (hq.isClopen_preimage.1 (hsat.symm ▸ hs))).imp image_eq_empty.1 fun hu ↦ ?_
+    rw [← hsat, hu, preimage_univ]
+  · refine (h _ (ht.preimage hq.continuous) fun g x hx ↦ ?_).imp (fun he ↦ ?_) fun hu ↦ ?_
+    · rwa [mem_preimage, TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.2
+        ⟨g⁻¹, inv_smul_smul g x⟩]
+    · exact hq.surjective.preimage_injective (he.trans preimage_empty.symm)
+    · exact hq.surjective.preimage_injective (hu.trans preimage_univ.symm)
+
+/-- If every orbit of `G` on `X` is dense and `Y` is preconnected, the orbit space of the diagonal
+action on `X × Y` is preconnected, however disconnected `X` is. -/
+instance preconnectedSpace_orbitRelQuotient_prod {Y : Type*} [TopologicalSpace Y] [MulAction G Y]
+    [IsMinimal G X] [PreconnectedSpace Y] :
+    PreconnectedSpace (orbitRel.Quotient G (X × Y)) := by
+  refine preconnectedSpace_orbitRelQuotient_iff.2 fun s hs hinv ↦ ?_
+  -- A clopen set is a union of fibres `{x} × Y`.
+  have hfib (x : X) (y y' : Y) (h : (x, y) ∈ s) : (x, y') ∈ s :=
+    eq_univ_iff_forall.1 ((hs.preimage (Continuous.prodMk_right x)).eq_univ ⟨y, h⟩) y'
+  refine s.eq_empty_or_nonempty.imp_right ?_
+  rintro ⟨⟨x₀, y₀⟩, h₀⟩
+  refine eq_univ_of_forall fun ⟨x, y⟩ ↦ hfib x y₀ y ?_
+  obtain ⟨g, hg⟩ := (hs.isOpen.preimage (Continuous.prodMk_left y₀)).exists_smul_mem G x ⟨x₀, h₀⟩
+  simpa using hinv g⁻¹ _ (hfib _ y₀ (g • y₀) hg)
+
+end Preconnected
+
+section Block
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
+
+/-- The quasi-component of a point `x` in a block `F`, the intersection of the relatively clopen
+subsets of `F` containing `x`, is a block. -/
+private theorem isBlock_sInter_isClosed_sdiff {F : Set X} (hFb : IsBlock G F) (x : X) :
+    IsBlock G (⋂₀ {U : Set X | IsClosed U ∧ U ⊆ F ∧ IsClosed (F \ U) ∧ x ∈ U}) := by
+  set 𝒰 := {U : Set X | IsClosed U ∧ U ⊆ F ∧ IsClosed (F \ U) ∧ x ∈ U}
+  rcases 𝒰.eq_empty_or_nonempty with h𝒰 | ⟨U₀, hU₀⟩
+  · simp [h𝒰, IsBlock.univ]
+  have hQF : ⋂₀ 𝒰 ⊆ F := (sInter_subset_of_mem hU₀).trans hU₀.2.1
+  -- It suffices that `g • Q ⊆ Q` as soon as `g` carries one point of `Q` into `Q`.
+  have key {g : G} {a : X} (ha : a ∈ ⋂₀ 𝒰) (hga : g • a ∈ ⋂₀ 𝒰) : g • ⋂₀ 𝒰 ⊆ ⋂₀ 𝒰 := by
+    have hgF : g • F = F := isBlock_iff_smul_eq_of_mem.1 hFb (hQF ha) (hQF hga)
+    have hmem (z : X) : g • z ∈ F ↔ z ∈ F := by
+      conv_lhs => rw [← hgF, smul_mem_smul_set_iff]
+    rintro _ ⟨q, hq, rfl⟩ U hU
+    -- The translate `g⁻¹ • U` is again relatively clopen in `F`.
+    have hsub : (g • ·) ⁻¹' U ⊆ F := fun z hz ↦ (hmem z).1 (hU.2.1 hz)
+    have hcl : IsClosed ((g • ·) ⁻¹' U) := hU.1.preimage (continuous_const_smul g)
+    have hsd : F \ (g • ·) ⁻¹' U = (g • ·) ⁻¹' (F \ U) := by
+      ext z
+      simp [hmem]
+    have hcl' : IsClosed (F \ (g • ·) ⁻¹' U) :=
+      hsd ▸ hU.2.2.1.preimage (continuous_const_smul g)
+    -- It contains `a`, hence `x`, hence `q`.
+    by_cases hx : g • x ∈ U
+    · exact hq _ ⟨hcl, hsub, hcl', hx⟩
+    · have hxF : x ∈ F := hU₀.2.1 hU₀.2.2.2
+      exact absurd (hga U hU) (ha _ ⟨hcl', sdiff_subset,
+        by rwa [sdiff_sdiff_cancel_left hsub], hxF, hx⟩).2
+  refine isBlock_iff_smul_eq_of_mem.2 fun g a ha hga ↦ (key ha hga).antisymm ?_
+  exact subset_smul_set_iff.2 (key hga (by rwa [inv_smul_smul]))
+
+end Block
+
+section Compact
+
+variable {K X : Type*} [Group K] [TopologicalSpace K] [CompactSpace K] [TopologicalSpace X]
+  [MulAction K X] [ContinuousSMul K X]
+
+/-- Let `F` be a closed block of a compact group with preconnected closed image `D` in the orbit
+space. A nonempty relatively clopen subset of `F` still has image `D`. -/
+private theorem image_quotientMk_eq_of_isClosed_sdiff {D : Set (orbitRel.Quotient K X)}
+    (hD : IsPreconnected D) (hDc : IsClosed D) {F U : Set X} (hF : IsClosed F)
+    (hFb : IsBlock K F) (hFD : Quotient.mk (orbitRel K X) '' F = D) (hU : IsClosed U)
+    (hUF : U ⊆ F) (hFU : IsClosed (F \ U)) (hne : U.Nonempty) :
+    Quotient.mk (orbitRel K X) '' U = D := by
+  set π := Quotient.mk (orbitRel K X)
+  -- The points `V` of `F` with no translate in `U` form a closed set: as `F` is a block, only the
+  -- `k` with `k • F = F` matter, and for these the condition is `k • z ∈ F \ U`.
+  set V := F \ π ⁻¹' (π '' U)
+  have hV : IsClosed V := by
+    have : V = F ∩ ⋂ (k : K) (_ : k • F = F), (k • ·) ⁻¹' (F \ U) := by
+      ext z
+      simp only [V, mem_sdiff, mem_preimage, mem_image, not_exists, not_and, mem_inter_iff,
+        mem_iInter]
+      refine and_congr_right fun hz ↦ ⟨fun h k hk ↦ ⟨hk ▸ smul_mem_smul_set hz, fun hkz ↦
+        h _ hkz orbitRel.Quotient.quotient_smul_eq⟩, fun h u hu huz ↦ ?_⟩
+      obtain ⟨k, rfl⟩ := TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 huz.symm
+      exact (h k (isBlock_iff_smul_eq_of_mem.1 hFb hz (hUF hu))).2 hu
+    rw [this]
+    exact hF.inter (isClosed_iInter fun k ↦ isClosed_iInter fun _ ↦
+      hFU.preimage (continuous_const_smul k))
+  -- So `D` is covered by the disjoint closed sets `π '' U` and `π '' V`.
+  have hdisj : Disjoint (π '' U) (π '' V) := by
+    rw [disjoint_left]
+    rintro _ hu ⟨v, hv, rfl⟩
+    exact hv.2 hu
+  have hcover : D ⊆ π '' U ∪ π '' V := by
+    rw [← hFD]
+    rintro _ ⟨f, hf, rfl⟩
+    exact or_iff_not_imp_left.2 fun h ↦ mem_image_of_mem _ ⟨hf, h⟩
+  have hUD : π '' U ⊆ D := hFD ▸ image_mono hUF
+  refine hUD.antisymm <| ((isPreconnected_iff_subset_of_fully_disjoint_closed hDc).1 hD _ _
+    (isClosedMap_quotientMk_of_compactSpace _ hU) (isClosedMap_quotientMk_of_compactSpace _ hV)
+    hcover hdisj).resolve_right fun h ↦ ?_
+  obtain ⟨u, hu⟩ := hne
+  exact disjoint_left.1 hdisj (mem_image_of_mem _ hu) (h (hUD (mem_image_of_mem _ hu)))
+
+/-- The orbit projection of a compact group sends the intersection of a nonempty directed family of
+closed sets with common image `D` onto `D`. -/
+private theorem image_quotientMk_sInter_eq {D : Set (orbitRel.Quotient K X)} {𝒰 : Set (Set X)}
+    (hne : 𝒰.Nonempty) (hd : DirectedOn (· ⊇ ·) 𝒰) (hc : ∀ U ∈ 𝒰, IsClosed U)
+    (hD : ∀ U ∈ 𝒰, Quotient.mk (orbitRel K X) '' U = D) :
+    Quotient.mk (orbitRel K X) '' ⋂₀ 𝒰 = D := by
+  have := hne.to_subtype
+  rw [sInter_eq_iInter, TauCeti.image_iInter_of_isCompact_preimage_singleton
+    (fun _ ↦ isProperMap_quotientMk_of_compactSpace.isCompact_preimage isCompact_singleton) _
+    (fun U ↦ hc _ U.property) hd.directed_val, iInter_congr fun U ↦ hD _ U.property, iInter_const]
+
+/-- A minimal closed block with preconnected closed image `D` in the orbit space is preconnected:
+by minimality it is the quasi-component of each of its points. -/
+private theorem isPreconnected_of_minimal_isBlock {D : Set (orbitRel.Quotient K X)}
+    (hDc : IsClosed D) (hD : IsPreconnected D) {F : Set X}
+    (hF : Minimal (fun F ↦ IsClosed F ∧ IsBlock K F ∧ Quotient.mk (orbitRel K X) '' F = D) F) :
+    IsPreconnected F := by
+  obtain ⟨hFc, hFb, hFD⟩ := hF.prop
+  have key {x : X} (hx : x ∈ F) {u v : Set X} (hu : IsClosed u) (hv : IsClosed v)
+      (hcover : F ⊆ u ∪ v) (hdisj : Disjoint u v) (hxu : x ∈ u) : F ⊆ u := by
+    set 𝒰 := {U : Set X | IsClosed U ∧ U ⊆ F ∧ IsClosed (F \ U) ∧ x ∈ U}
+    have hF𝒰 : F ∈ 𝒰 := ⟨hFc, Subset.rfl, by simp, hx⟩
+    have hsd : F \ (F ∩ u) = F ∩ v := by
+      rw [sdiff_self_inter]
+      exact Subset.antisymm (fun z hz ↦ ⟨hz.1, (hcover hz.1).resolve_left hz.2⟩)
+        fun z hz ↦ ⟨hz.1, disjoint_right.1 hdisj hz.2⟩
+    have hu𝒰 : F ∩ u ∈ 𝒰 :=
+      ⟨hFc.inter hu, inter_subset_left, hsd ▸ hFc.inter hv, hx, hxu⟩
+    have hdir : DirectedOn (· ⊇ ·) 𝒰 := fun V hV W hW ↦
+      ⟨V ∩ W, ⟨hV.1.inter hW.1, inter_subset_left.trans hV.2.1,
+        sdiff_inter ▸ hV.2.2.1.union hW.2.2.1, hV.2.2.2, hW.2.2.2⟩,
+        inter_subset_left, inter_subset_right⟩
+    have himage : Quotient.mk (orbitRel K X) '' ⋂₀ 𝒰 = D :=
+      image_quotientMk_sInter_eq ⟨F, hF𝒰⟩ hdir (fun V hV ↦ hV.1) fun V hV ↦
+        image_quotientMk_eq_of_isClosed_sdiff hD hDc hFc hFb hFD hV.1 hV.2.1 hV.2.2.1
+          ⟨x, hV.2.2.2⟩
+    have hle : F ⊆ ⋂₀ 𝒰 := hF.le_of_le ⟨isClosed_sInter fun V (hV : V ∈ 𝒰) ↦ hV.1,
+      isBlock_sInter_isClosed_sdiff hFb x, himage⟩ (sInter_subset_of_mem hF𝒰)
+    exact (hle.trans (sInter_subset_of_mem hu𝒰)).trans inter_subset_right
+  rw [isPreconnected_iff_subset_of_fully_disjoint_closed hFc]
+  intro u v hu hv hcover hdisj
+  rcases F.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact .inl (empty_subset u)
+  · exact (hcover hx).imp (key hx hu hv hcover hdisj)
+      (key hx hv hu (union_comm u v ▸ hcover) hdisj.symm)
+
+/-- **Closed preconnected sets lift along the orbit projection of a compact group.** For a
+continuous action of a compact group `K` on any space `X`, every closed preconnected set of orbits
+is the image of a closed preconnected subset of `X`. -/
+theorem exists_isClosed_isPreconnected_image_quotientMk_eq {D : Set (orbitRel.Quotient K X)}
+    (hDc : IsClosed D) (hD : IsPreconnected D) :
+    ∃ F : Set X, IsClosed F ∧ IsPreconnected F ∧ Quotient.mk (orbitRel K X) '' F = D := by
+  have hinv : IsInvariantBlock K (Quotient.mk (orbitRel K X) ⁻¹' D) :=
+    TauCeti.isInvariantBlock_iff_preimage_image_quotientMk.2
+      (by rw [image_preimage_eq _ Quotient.mk_surjective])
+  -- Take a minimal closed block `F` with image `D`.
+  obtain ⟨F, -, hF⟩ := zorn_superset_nonempty
+    {F : Set X | IsClosed F ∧ IsBlock K F ∧ Quotient.mk (orbitRel K X) '' F = D}
+    (fun c hc hchain hne ↦ ⟨⋂₀ c, ⟨isClosed_sInter fun U hU ↦ (hc hU).1,
+      sInter_eq_iInter ▸ IsBlock.iInter fun U ↦ (hc U.property).2.1,
+      image_quotientMk_sInter_eq hne (fun U hU V hV ↦ (hchain.total hU hV).elim
+        (fun h ↦ ⟨U, hU, Subset.rfl, h⟩) fun h ↦ ⟨V, hV, h, Subset.rfl⟩)
+        (fun U hU ↦ (hc hU).1) fun U hU ↦ (hc hU).2.2⟩,
+      fun U hU ↦ sInter_subset_of_mem hU⟩)
+    _ ⟨hDc.preimage continuous_quot_mk, hinv.isBlock, image_preimage_eq _ Quotient.mk_surjective⟩
+  exact ⟨F, hF.prop.1, isPreconnected_of_minimal_isBlock hDc hD hF, hF.prop.2.2⟩
+
+end Compact
+
+end MulAction
+
+namespace ConnectedComponents
+
+open MulAction
+
+/-- If a group element carries the component of `x` to the component of `y`, the orbits of `x` and
+`y` lie in the same component of the orbit space. The group need not be compact. -/
+theorem mk_quotientMk_eq_of_smul_mk_eq {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] [ContinuousConstSMul G X] {x y : X} {g : G} (h : g • mk x = mk y) :
+    (mk (Quotient.mk (orbitRel G X) x) : ConnectedComponents (orbitRel.Quotient G X)) =
+      mk (Quotient.mk (orbitRel G X) y) := by
+  have hq : Continuous (Quotient.mk (orbitRel G X)) := continuous_quot_mk
+  have hg : Quotient.mk (orbitRel G X) (g • x) = Quotient.mk _ x :=
+    orbitRel.Quotient.quotient_smul_eq
+  rw [← hg, ← hq.connectedComponentsMap_mk, ← hq.connectedComponentsMap_mk, ← smul_mk, h]
+
+section Compact
+
+variable {K X : Type*} [Group K] [TopologicalSpace K] [CompactSpace K] [TopologicalSpace X]
+  [MulAction K X] [ContinuousSMul K X]
+
+/-- **The components over a component of the orbit space form one orbit.** For a continuous action
+of a compact group `K` on any space `X`, two points of `X` have orbits in the same connected
+component of the orbit space exactly when some element of `K` carries the connected component of
+one to that of the other. -/
+theorem mk_quotientMk_eq_mk_quotientMk_iff {x y : X} :
+    (mk (Quotient.mk (orbitRel K X) x) : ConnectedComponents (orbitRel.Quotient K X)) =
+        mk (Quotient.mk (orbitRel K X) y) ↔ ∃ k : K, k • mk x = mk y := by
+  refine ⟨fun h ↦ ?_, fun ⟨_, hk⟩ ↦ mk_quotientMk_eq_of_smul_mk_eq hk⟩
+  obtain ⟨F, -, hF, hFD⟩ := exists_isClosed_isPreconnected_image_quotientMk_eq (K := K) (X := X)
+    isClosed_connectedComponent
+    (isPreconnected_connectedComponent (x := Quotient.mk (orbitRel K X) y))
+  have hlift {z : X} (hz : Quotient.mk (orbitRel K X) z ∈
+      connectedComponent (Quotient.mk (orbitRel K X) y)) : ∃ k : K, k • z ∈ F := by
+    rw [← hFD] at hz
+    obtain ⟨w, hw, hwz⟩ := hz
+    obtain ⟨k, rfl⟩ := TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hwz.symm
+    exact ⟨k, hw⟩
+  obtain ⟨k, hk⟩ := hlift (coe_eq_coe'.1 h)
+  obtain ⟨l, hl⟩ := hlift mem_connectedComponent
+  refine ⟨l⁻¹ * k, ?_⟩
+  rw [mul_smul, inv_smul_eq_iff, smul_mk, smul_mk]
+  exact coe_eq_coe'.2 (hF.subset_connectedComponent hl hk)
+
+/-- **The components of the orbit space of a compact group are the orbits of components.** For a
+continuous action of a compact group `K` on any space `X`, the space of `K`-orbits of connected
+components of `X` is homeomorphic to the space of connected components of the orbit space, the
+orbit of the component of `x` corresponding to the component of the orbit of `x`. -/
+noncomputable def orbitRelQuotientHomeomorph (K X : Type*) [Group K] [TopologicalSpace K]
+    [CompactSpace K] [TopologicalSpace X] [MulAction K X] [ContinuousSMul K X] :
+    orbitRel.Quotient K (ConnectedComponents X) ≃ₜ ConnectedComponents (orbitRel.Quotient K X) :=
+  have hq : IsQuotientMap (Quotient.mk (orbitRel K X)) :=
+    isOpenQuotientMap_quotientMk.isQuotientMap
+  IsQuotientMap.orbitRelQuotientHomeomorph (q := hq.continuous.connectedComponentsMap)
+    ⟨hq.isCoinducing.connectedComponentsMap,
+      hq.continuous.connectedComponentsMap_surjective hq.surjective⟩
+    (surjective_coe.forall₂.2 fun x y ↦ by
+      rw [Continuous.connectedComponentsMap_mk, Continuous.connectedComponentsMap_mk, eq_comm,
+        mk_quotientMk_eq_mk_quotientMk_iff, mem_orbit_iff])
+
+/-- `ConnectedComponents.orbitRelQuotientHomeomorph` sends the orbit of the component of `x` to the
+component of the orbit of `x`. -/
+@[simp]
+theorem orbitRelQuotientHomeomorph_mk (x : X) :
+    orbitRelQuotientHomeomorph K X (Quotient.mk _ (mk x)) = mk (Quotient.mk _ x) :=
+  IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ _
+
+/-- The inverse of `ConnectedComponents.orbitRelQuotientHomeomorph` sends the component of the
+orbit of `x` to the orbit of the component of `x`. -/
+@[simp]
+theorem orbitRelQuotientHomeomorph_symm_mk (x : X) :
+    (orbitRelQuotientHomeomorph K X).symm (mk (Quotient.mk _ x)) = Quotient.mk _ (mk x) :=
+  (Homeomorph.symm_apply_eq _).2 (orbitRelQuotientHomeomorph_mk x).symm
+
+/-- **A compact group with preconnected orbit space permutes the components transitively**, and
+conversely. The space `X` is arbitrary: its components need not be separated by clopen sets. -/
+theorem isPretransitive_iff_preconnectedSpace_orbitRelQuotient :
+    IsPretransitive K (ConnectedComponents X) ↔ PreconnectedSpace (orbitRel.Quotient K X) := by
+  rw [pretransitive_iff_subsingleton_quotient,
+    TauCeti.preconnectedSpace_iff_subsingleton_connectedComponents]
+  exact (orbitRelQuotientHomeomorph K X).toEquiv.subsingleton_congr
+
+end Compact
+
+end ConnectedComponents
+
+namespace MulAction
+
+/-- **Components map onto components.** For a continuous action of a compact group, the orbit
+projection carries the connected component of a point onto the connected component of its orbit. -/
+theorem image_quotientMk_connectedComponent {K X : Type*} [Group K] [TopologicalSpace K]
+    [CompactSpace K] [TopologicalSpace X] [MulAction K X] [ContinuousSMul K X] (x : X) :
+    Quotient.mk (orbitRel K X) '' connectedComponent x =
+      connectedComponent (Quotient.mk (orbitRel K X) x) := by
+  refine (continuous_quot_mk.image_connectedComponent_subset x).antisymm fun z hz ↦ ?_
+  obtain ⟨y, rfl⟩ := Quotient.mk_surjective z
+  obtain ⟨k, hk⟩ := ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff.1
+    (ConnectedComponents.coe_eq_coe'.2 hz)
+  exact ⟨k • y, ConnectedComponents.coe_eq_coe'.1 hk, orbitRel.Quotient.quotient_smul_eq⟩
+
+end MulAction
+
+namespace ConnectedComponents
+
+open MulAction
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
+
+/-- If the action on the components of `X` is transitive, the orbit space is preconnected. The
+group need not be compact. -/
+theorem preconnectedSpace_orbitRelQuotient [IsPretransitive G (ConnectedComponents X)] :
+    PreconnectedSpace (orbitRel.Quotient G X) :=
+  TauCeti.preconnectedSpace_iff_subsingleton_connectedComponents.2 ⟨surjective_coe.forall₂.2 <|
+    Quotient.mk_surjective.forall₂.2 fun x y ↦
+      let ⟨_, hg⟩ := exists_smul_eq G (mk x) (mk y)
+      mk_quotientMk_eq_of_smul_mk_eq hg⟩
+
+/-- If the orbit space is preconnected and every orbit of components is open in the space of
+components, the action on components is transitive. The group need not be compact. -/
+theorem isPretransitive_of_forall_isOpen_orbit [PreconnectedSpace (orbitRel.Quotient G X)]
+    (h : ∀ c : ConnectedComponents X, IsOpen (orbit G c)) :
+    IsPretransitive G (ConnectedComponents X) := by
+  suffices hc : ∀ c : ConnectedComponents X, orbit G c = univ from
+    ⟨fun c d ↦ mem_orbit_iff.1 (hc c ▸ mem_univ d)⟩
+  intro c
+  have hclopen : IsClopen (orbit G c) :=
+    ⟨TauCeti.isClosed_orbit_of_forall_isOpen_orbit h c, h c⟩
+  refine surjective_coe.preimage_injective <|
+    (preconnectedSpace_orbitRelQuotient_iff.1 ‹_› _ (hclopen.preimage continuous_coe)
+      fun g x hx ↦ ?_).resolve_left ?_
+  · rw [mem_preimage, ← smul_mk]
+    exact mem_orbit_of_mem_orbit g hx
+  · obtain ⟨x, rfl⟩ := surjective_coe c
+    exact Nonempty.ne_empty ⟨x, mem_orbit_self _⟩
+
+/-- **Transitivity on components through one compact level.** Let `K` be a compact subgroup of a
+topological group `G` acting on `X`, and suppose that the connected components of the orbit space
+`X / K` are open, for instance because `X / K` is locally connected. Then `G` permutes the
+connected components of `X` transitively exactly when `X / G` is preconnected. The openness
+hypothesis cannot be dropped, even for `G` discrete with `K` trivial. -/
+theorem isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_discreteTopology
+    [TopologicalSpace G] (K : Subgroup G) [CompactSpace K] [ContinuousSMul K X]
+    [DiscreteTopology (ConnectedComponents (orbitRel.Quotient K X))] :
+    IsPretransitive G (ConnectedComponents X) ↔ PreconnectedSpace (orbitRel.Quotient G X) := by
+  refine ⟨fun _ ↦ preconnectedSpace_orbitRelQuotient, fun _ ↦
+    isPretransitive_of_forall_isOpen_orbit fun c ↦ ?_⟩
+  -- The orbits of `K` on components are the fibres of a continuous map to a discrete space.
+  have hK (c : ConnectedComponents X) : IsOpen (orbit K c) := by
+    have := (orbitRelQuotientHomeomorph K X).symm.discreteTopology
+    have hq : Continuous (Quotient.mk (orbitRel K (ConnectedComponents X))) := continuous_quot_mk
+    convert (isOpen_discrete {Quotient.mk (orbitRel K (ConnectedComponents X)) c}).preimage hq
+    ext d
+    rw [mem_preimage, mem_singleton_iff, Quotient.eq, orbitRel_apply]
+  refine isOpen_iff_forall_mem_open.2 fun d hd ↦ ⟨orbit K d, ?_, hK d, mem_orbit_self d⟩
+  intro e he
+  obtain ⟨k, rfl⟩ := mem_orbit_iff.1 he
+  obtain ⟨y, rfl⟩ := surjective_coe d
+  -- The action of `K` on components is the restriction of the action of `G`.
+  rw [smul_mk, Subgroup.smul_def, ← smul_mk]
+  exact mem_orbit_of_mem_orbit (k : G) hd
+
+end ConnectedComponents

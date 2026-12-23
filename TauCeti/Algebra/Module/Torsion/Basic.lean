@@ -147,6 +147,7 @@ submodule.
   `Module.exists_forall_smul_ne_zero_of_imp_of_not_isTorsion'`: elementwise characterizations of
   `S`-torsion, its negation, and extracting a witness from a torsion implication.
 * `Module.isTorsion'_of_zero_mem`: every module is `S`-torsion when `0 ∈ S`.
+* `Module.IsTorsionBySet.ideal_smul_top`: if `J * I` kills `M`, then `J` kills `I • M`.
 * `Submodule.isTorsion'_quotient_iff`: elementwise characterization of `S`-torsion quotients.
 * `IsNilpotent.isTorsionBy_pow_nilpotencyClass`: a nilpotent scalar raised to its nilpotency
   class kills every module.
@@ -897,6 +898,14 @@ theorem exists_forall_smul_ne_zero_of_imp_of_not_isTorsion' {ι R G : Type*} {F 
 theorem isTorsion'_of_zero_mem {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     {S : Submonoid R} (h0 : (0 : R) ∈ S) : Module.IsTorsion' M S :=
   fun _ ↦ ⟨⟨0, h0⟩, by rw [Submonoid.smul_def, zero_smul]⟩
+
+/-- If the product `J * I` of two ideals kills `M`, then `J` kills `I • M`. -/
+theorem IsTorsionBySet.ideal_smul_top {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {I J : Ideal R} (h : IsTorsionBySet R M (J * I : Ideal R)) :
+    IsTorsionBySet R (I • ⊤ : Submodule R M) J := by
+  rw [isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at h ⊢
+  rw [← Submodule.annihilator_top, Submodule.le_annihilator_iff, Submodule.mul_smul] at h
+  exact Submodule.le_annihilator_iff.2 h
 
 end Module
 
