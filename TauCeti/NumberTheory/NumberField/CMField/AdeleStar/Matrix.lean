@@ -24,6 +24,7 @@ is **orthonormal and integral** (`TauCeti.IsOrthoIntegral`) if `M_∞ᴴ M_∞ =
 first condition is equivalent to the complex column Gram equation `M_wᴴ M_w = 1` at every infinite
 place `w` (`TauCeti.isOrthoIntegral_iff_forall_infinitePlace`).
 
+For square matrices the property is stable under adjoints (`TauCeti.IsOrthoIntegral.conjTranspose`).
 The property is stable under products (`TauCeti.IsOrthoIntegral.mul`), block sums
 (`TauCeti.IsOrthoIntegral.fromBlocks`), reindexing the rows along a bijection and choosing distinct
 columns (`TauCeti.IsOrthoIntegral.submatrix`), and holds for the identity
@@ -196,6 +197,15 @@ theorem one [Fintype n] :
   conjTranspose_mul_self := by rw [conjTranspose_one, Matrix.one_mul]
   mem_integralAdeles i j :=
     one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix i j
+
+/-- The adjoint of a square orthonormal and integral adelic matrix is orthonormal and integral.
+At infinite places a square matrix with orthonormal columns also has orthonormal rows. -/
+theorem conjTranspose [Fintype n] {M : Matrix n n (InfiniteAdeleRing E) × Matrix n n 𝔸ᶠ[E]}
+    (hM : IsOrthoIntegral M) : IsOrthoIntegral (M.1ᴴ, M.2ᴴ) where
+  conjTranspose_mul_self := by
+    rw [Matrix.conjTranspose_conjTranspose]
+    exact mul_eq_one_comm.mp hM.conjTranspose_mul_self
+  mem_integralAdeles := Matrix.conjTranspose_apply_mem_integralAdeles hM.mem_integralAdeles
 
 /-- **Products**: the product of two orthonormal and integral adelic matrices is orthonormal and
 integral. -/

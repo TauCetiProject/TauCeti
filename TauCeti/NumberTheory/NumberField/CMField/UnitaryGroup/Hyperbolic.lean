@@ -252,32 +252,20 @@ integral. -/
 theorem isOrthoIntegral_inv_frame_hyperbolic :
     IsOrthoIntegral
       ((↑(hyperbolic p hc hε).frame.1⁻¹ : Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)),
-        (↑(hyperbolic p hc hε).frame.2⁻¹ : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E])) where
-  conjTranspose_mul_self := by
-    have hconj : (↑(hyperbolic p hc hε).frame.1⁻¹ :
-        Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E))ᴴ = (hyperbolic p hc hε).frame.1 := by
-      dsimp only [hyperbolic]
-      rw [val_inv_hyperbolicFrameInf, val_hyperbolicFrameInf,
-        ← conjTranspose_hyperbolicFrameInfMat p, conjTranspose_conjTranspose]
-    dsimp only
-    rw [hconj, Units.mul_inv]
-  mem_integralAdeles i j := by
-    have hfwd := (isOrthoIntegral_frame_hyperbolic p hc hε hcO hεO).mem_integralAdeles
-    have hJD : ∀ a b, (JD p 𝔸ᶠ[E]) a b ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-      rintro (a | a) (b | b)
+        (↑(hyperbolic p hc hε).frame.2⁻¹ : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E])) := by
+  have hJD :
+      IsOrthoIntegral ((1 : Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)), JD p 𝔸ᶠ[E]) := by
+    constructor
+    · simp
+    · rintro (a | a) (b | b)
       · exact zero_mem _
       · exact one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix a b
       · exact one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix a b
       · exact zero_mem _
-    have hinv : (↑(hyperbolic p hc hε).frame.2⁻¹ : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
-        ((hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E])ᴴ * JD p 𝔸ᶠ[E] := by
-      dsimp only [hyperbolic]
-      rw [val_inv_hyperbolicFrameFin, val_hyperbolicFrameFin]
-      exact (conjTranspose_hyperbolicFrameFinMat_mul_JD c ε).symm
-    dsimp only
-    rw [hinv, Matrix.mul_apply]
-    refine sum_mem fun k _ ↦ mul_mem ?_ (hJD k j)
-    rw [Matrix.conjTranspose_apply]
-    exact (NumberField.IsCMField.star_mem_integralAdeles_iff (E := E)).2 (hfwd k i)
+  have h := (isOrthoIntegral_frame_hyperbolic p hc hε hcO hεO).conjTranspose.mul hJD
+  dsimp only [hyperbolic] at h ⊢
+  rw [val_hyperbolicFrameInf, val_hyperbolicFrameFin, Matrix.mul_one,
+    conjTranspose_hyperbolicFrameInfMat, conjTranspose_hyperbolicFrameFinMat_mul_JD] at h
+  rwa [val_inv_hyperbolicFrameInf, val_inv_hyperbolicFrameFin]
 
 end TauCeti.FramedHermitianSpace
