@@ -37,7 +37,7 @@ namespace TauCeti.DynkinType
   have hsimple : ∀ j ∈ f4SimplyConnectedBase.support,
       f (f4SimplyConnectedRootDatum.root j) = 1 := by
     intro j hj
-    norm_num only [f, AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply,
+    norm_num only [f, add_apply, smul_apply,
       Pi.evalAddMonoidHom_apply, f4SimplyConnectedRootDatum_root, nsmul_eq_mul]
     have hj' : j.val < 4 := mem_f4Support.mp (f4SimplyConnectedBase_support ▸ hj)
     obtain ⟨j, rfl⟩ : ∃ k : Fin 4, Fin.castAdd 44 k = j :=
@@ -47,7 +47,7 @@ namespace TauCeti.DynkinType
       11 * f4Root (Fin.castAdd 44 j) 0 + 21 * f4Root (Fin.castAdd 44 j) 1 +
         15 * f4Root (Fin.castAdd 44 j) 2 + 8 * f4Root (Fin.castAdd 44 j) 3 = 1) j
   have h := f4SimplyConnectedBase.apply_root_eq_height_zsmul f hsimple i
-  simpa [f, AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply,
+  simpa [f, add_apply, smul_apply,
     f4SimplyConnectedRootDatum_root] using h.symm
 
 /-- Positivity in the integral pinned F₄ base is the first half of the root table. -/

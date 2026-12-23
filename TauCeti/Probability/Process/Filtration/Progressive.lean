@@ -18,7 +18,10 @@ functions, for example when forming time-product almost-everywhere equivalence c
 
 We prove monotonicity in the filtration, inclusion of the predictable sigma algebra, and
 inclusion in the ambient product sigma algebra when countably many initial intervals cover
-time. Restriction to a finite horizon is characterized by testing only earlier endpoints.
+time. Similarly, a strongly progressive process is jointly strongly measurable when time is
+directed, `atTop` is countably generated and the closed initial intervals are measurable
+(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry`).
+Restriction to a finite horizon is characterized by testing only earlier endpoints.
 No measure, completion, or right continuity of the filtration is required.
 
 ## References
@@ -161,3 +164,31 @@ protected theorem measurable (h : IsProgressive F X) : Measurable (Function.uncu
     F.progressive_le_prod le_rfl
 
 end MeasureTheory.IsProgressive
+
+/-- A strongly progressive process is jointly strongly measurable for the ambient product σ-algebra,
+if the time axis is directed with countably generated `atTop` and has measurable closed initial
+intervals. This covers the time axes `ℕ`, `ℝ≥0` and `ℝ`. No separability or metrizability of the
+state space is needed. -/
+theorem MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry {ι Ω E : Type*}
+    [Preorder ι] [IsDirectedOrder ι] [(Filter.atTop : Filter ι).IsCountablyGenerated]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    {m : MeasurableSpace Ω} [TopologicalSpace E] {F : Filtration ι m} {X : ι → Ω → E}
+    (h : IsStronglyProgressive F X) : StronglyMeasurable (Function.uncurry X) := by
+  classical
+  cases isEmpty_or_nonempty ι
+  · exact .of_subsingleton_dom
+  obtain ⟨a, -, ha⟩ := Filter.exists_seq_monotone_tendsto_atTop_atTop ι
+  have hcover (p : ι × Ω) : ∃ n, p.1 ≤ a n := (ha.eventually_ge_atTop p.1).exists
+  -- `f n` is a strongly measurable function on `ι × Ω` that agrees with `X` up to time `a n`.
+  have hext (n : ℕ) : ∃ f : ι × Ω → E, StronglyMeasurable f ∧
+      f ∘ Prod.map (Subtype.val : Iic (a n) → ι) id = fun p ↦ X p.1 p.2 :=
+    MeasurableEmbedding.exists_stronglyMeasurable_extend
+      ((MeasurableEmbedding.subtypeVal measurableSet_Iic).prodMap .id)
+      ((h (a n)).mono (MeasurableSpace.prod_mono le_rfl (F.le (a n)))) fun p ↦ ⟨X p.1 p.2⟩
+  choose f hf hfX using hext
+  -- At the point `p`, use `f n` for the first `n` with `p.1 ≤ a n`.
+  convert (stronglyMeasurable_uncurry_of_countable hf).comp_measurable
+    ((measurable_find hcover fun n ↦ measurable_fst measurableSet_Iic).prodMk measurable_id)
+    using 1
+  ext p
+  exact (congrFun (hfX _) (⟨p.1, Nat.find_spec (hcover p)⟩, p.2)).symm

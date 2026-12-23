@@ -28,6 +28,8 @@ two blocks of `PiTensorProduct.tmulEquiv` separately.
 * `PiTensorProduct.subsingletonEquiv_map`: over a single index, a factorwise map is its component
   at that index.
 * `PiTensorProduct.reindex_perm_comp`: composing permutation reindexings of a constant family.
+* `PiTensorProduct.induction_on_int`: over `ℤ`, a property closed under sums and negatives that
+  holds on pure tensors holds everywhere.
 * `TauCeti.PiTensorProduct.exists_eq_tprod_of_subsingleton`: over a single index, every element
   of a tensor power is a pure tensor.
 -/
@@ -82,6 +84,24 @@ theorem subsingletonEquiv_map [Subsingleton ι] (i₀ : ι) {N : ι → Type*}
   induction x using PiTensorProduct.induction_on with
   | smul_tprod r m => simp only [map_smul, map_tprod, subsingletonEquiv_apply_tprod]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- **Induction over the integers.** Over `ℤ` the pure tensors generate an indexed tensor product
+as an additive group, so a property closed under sums and negatives that holds on pure tensors
+holds everywhere. Unlike `PiTensorProduct.induction_on`, there is no case for scalar multiples,
+so it applies even when the `Module ℤ` instances on the factors are not definitionally the
+canonical `AddCommGroup.toIntModule` (they are always propositionally equal). -/
+@[elab_as_elim]
+theorem induction_on_int {ι : Type uι} {M : ι → Type uM} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module ℤ (M i)] {motive : (⨂[ℤ] i, M i) → Prop} (z : ⨂[ℤ] i, M i)
+    (tprod : ∀ x, motive (tprod ℤ x)) (add : ∀ a b, motive a → motive b → motive (a + b))
+    (neg : ∀ a, motive a → motive (-a)) : motive z := by
+  induction z using PiTensorProduct.induction_on with
+  | smul_tprod r x =>
+    induction r using Int.induction_on with
+    | zero => simpa using add _ _ (tprod x) (neg _ (tprod x))
+    | succ n ih => rw [add_smul, one_smul]; exact add _ _ ih (tprod x)
+    | pred n ih => rw [sub_smul, one_smul, sub_eq_add_neg]; exact add _ _ ih (neg _ (tprod x))
+  | add a b ha hb => exact add a b ha hb
 
 section
 

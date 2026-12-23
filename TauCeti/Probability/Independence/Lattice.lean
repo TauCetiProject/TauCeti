@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Order.Lattice
 public import Mathlib.Probability.HasLaw
+import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.MeasureTheory.Order.Lattice
 
 /-!
@@ -69,7 +70,7 @@ theorem iIndepFun.hasLaw_finset_inf' {Ω ι α : Type*} {_ : MeasurableSpace Ω}
   have hlaw := (hindep.precomp Subtype.val_injective).hasLaw_inf' fun i : s ↦ hX i.val i.property
   have hdom : (fun ω ↦ Finset.univ.inf' Finset.univ_nonempty fun i : s ↦ X i.val ω) =
       fun ω ↦ s.inf' hs fun i ↦ X i ω :=
-    funext fun ω ↦ eq_of_forall_le_iff fun _ ↦ by simp
+    funext fun ω ↦ Finset.inf'_coe_sort hs fun i ↦ X i ω
   have hcod : (fun x : s → α ↦ Finset.univ.inf' Finset.univ_nonempty fun i ↦ x i) =
       fun x ↦ s.attach.inf' hs.attach fun i ↦ x i :=
     funext fun x ↦ eq_of_forall_le_iff fun _ ↦ by simp
@@ -88,7 +89,7 @@ theorem iIndepFun.hasLaw_finset_sup' {Ω ι α : Type*} {_ : MeasurableSpace Ω}
   have hlaw := (hindep.precomp Subtype.val_injective).hasLaw_sup' fun i : s ↦ hX i.val i.property
   have hdom : (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty fun i : s ↦ X i.val ω) =
       fun ω ↦ s.sup' hs fun i ↦ X i ω :=
-    funext fun ω ↦ eq_of_forall_ge_iff fun _ ↦ by simp
+    funext fun ω ↦ Finset.sup'_coe_sort hs fun i ↦ X i ω
   have hcod : (fun x : s → α ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i) =
       fun x ↦ s.attach.sup' hs.attach fun i ↦ x i :=
     funext fun x ↦ eq_of_forall_ge_iff fun _ ↦ by simp

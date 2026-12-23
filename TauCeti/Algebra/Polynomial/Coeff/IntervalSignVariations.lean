@@ -41,6 +41,9 @@ Bernstein coefficients of `f` on `[a, b]` is
 * `Polynomial.intervalSignVariations_X_sub_C_mul_left`,
   `Polynomial.intervalSignVariations_X_sub_C_mul_right`: a root at an endpoint is not seen by
   `V_{a,b}`, so removing the factor `X - a` or `X - b` keeps it.
+* `Polynomial.intervalSignVariations_X_sub_C_pow_mul_left`,
+  `Polynomial.intervalSignVariations_X_sub_C_pow_mul_right`: the same for a root of any
+  multiplicity, the factor `(X - a) ^ m` or `(X - b) ^ m`.
 
 ## References
 
@@ -134,6 +137,23 @@ the constant `a - b` of the transformed polynomial, nonzero when `a ≠ b`, so
 theorem intervalSignVariations_X_sub_C_mul_right (g : R[X]) (a b : R) :
     intervalSignVariations ((X - C b) * g) a b = intervalSignVariations g a b := by
   rw [intervalSignVariations_comm, intervalSignVariations_X_sub_C_mul_left,
+    intervalSignVariations_comm]
+
+/-- A root of any multiplicity `m` at the left endpoint is not seen by the Descartes bound:
+`V_{a,b}((X - a) ^ m g) = V_{a,b}(g)`. -/
+@[simp]
+theorem intervalSignVariations_X_sub_C_pow_mul_left (g : R[X]) (a b : R) (m : ℕ) :
+    intervalSignVariations ((X - C a) ^ m * g) a b = intervalSignVariations g a b := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [pow_succ', mul_assoc, intervalSignVariations_X_sub_C_mul_left, ih]
+
+/-- A root of any multiplicity `m` at the right endpoint is not seen by the Descartes bound:
+`V_{a,b}((X - b) ^ m g) = V_{a,b}(g)`. -/
+@[simp]
+theorem intervalSignVariations_X_sub_C_pow_mul_right (g : R[X]) (a b : R) (m : ℕ) :
+    intervalSignVariations ((X - C b) ^ m * g) a b = intervalSignVariations g a b := by
+  rw [intervalSignVariations_comm, intervalSignVariations_X_sub_C_pow_mul_left,
     intervalSignVariations_comm]
 
 end StrictOrderedCommRing

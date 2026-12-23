@@ -520,6 +520,10 @@ theorem autGroupEquivUnits_apply [W.IsElliptic] (C : W.autGroup) :
     autGroupEquivUnits W C = autGroupToUnits W C :=
   (rfl)
 
+/-- The units of the endomorphism ring of an elliptic curve form a finite group. -/
+instance finite_units [W.IsElliptic] : Finite (Hom W W)ˣ :=
+  Finite.of_equiv _ (autGroupEquivUnits W).toEquiv
+
 end Hom
 
 end Isogeny

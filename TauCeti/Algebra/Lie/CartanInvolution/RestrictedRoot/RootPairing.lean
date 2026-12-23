@@ -58,6 +58,8 @@ reduced root system, and every base arises from some regular `H₀` in this way.
   crystallographic root system structure for the evaluation pairing of `𝔞*` with `𝔞`.
 * `LieEquiv.IsCartanInvolution.exists_base_restrictedRootPairing_indivisible_forall_pos_iff`:
   the positive system of a regular `H₀` is cut out by a base of the indivisible restricted roots.
+* `LieEquiv.IsCartanInvolution.mem_or_neg_mem_closure_simpleRoots`: every restricted root is a
+  nonnegative or a nonpositive integer combination of the simple roots of a base.
 * `LieEquiv.IsCartanInvolution.exists_forall_restrictedRoots_apply_pos_iff_mem_closure`: every
   base of the indivisible restricted roots is the base of the positive system of a regular `H₀`.
 * `LieEquiv.IsCartanInvolution.existsUnique_weylGroup_forall_restrictedRoots_pos_iff`: the Weyl
@@ -250,6 +252,18 @@ theorem isIndivisible_restrictedRootPairing_iff (μ : 𝔞.restrictedRoots) :
   · rw [hν, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
     exact ν.property
   · rw [smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+
+variable {hθ h𝔞} in
+/-- Every restricted root is a nonnegative or a nonpositive integer combination of the simple roots
+of a base `b` of the indivisible restricted roots. -/
+theorem mem_or_neg_mem_closure_simpleRoots (b : (hθ.restrictedRootPairing h𝔞).indivisible.Base)
+    {μ : Dual ℝ 𝔞} (hμ : μ ∈ 𝔞.restrictedRoots) :
+    μ ∈ AddSubmonoid.closure ((hθ.restrictedRootPairing h𝔞).indivisible.root '' b.support) ∨
+      -μ ∈ AddSubmonoid.closure
+        ((hθ.restrictedRootPairing h𝔞).indivisible.root '' b.support) := by
+  have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
+  simpa only [restrictedRootPairing_root] using
+    (hθ.restrictedRootPairing h𝔞).root_mem_or_neg_mem_closure_indivisible b ⟨μ, hμ⟩
 
 include hθ h𝔞 in
 /-- **The base of a positive system of restricted roots.** For a regular `H₀ ∈ 𝔞`, on which no

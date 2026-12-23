@@ -62,6 +62,10 @@ cylinders are not treated here.
   energy bound of a linear homotopy in terms of capped actions.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_of_linearHomotopy`:
   the capped action shift along a solution.
+* `IsNondegenerate.integral_floerEnergyDensity_linearHomotopy_le_of_abs_le`,
+  `IsNondegenerate.cylinderAction_le_cylinderAction_add_of_linearHomotopy_of_abs_le`, in the
+  namespace `TauCeti.SmoothTwoForm`: the same for a profile which need not be monotone, with its
+  total variation `∫ |β'|` in place of its increment and `|H₁ - H₀| ≤ B`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_continuationHomotopy_le`,
   `SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_of_continuationHomotopy`:
   the same for continuation cylinders from `H₀` to `H₁`.
@@ -162,6 +166,59 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_linearHomotopy
           (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
         (β b - β a) * ∫ t in Icc 0 1, B t := by
   have h := hω.integral_floerEnergyDensity_linearHomotopy_le hH₀ hH₁ hβ hβm hu hab hv hv₀ hB hHB
+  have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
+    fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (Kt := linearHomotopy β H₀ H₁) (hJ z hz)
+      (hfloer z hz)
+  linarith
+
+/-- **The energy bound of a linear homotopy with any profile, with caps.** Let `ω` be a
+nondegenerate two-form on a finite-dimensional manifold, `H₀` and `H₁` `C¹` time-dependent
+Hamiltonians, `β` a `C¹` profile, not necessarily monotone, `u` a `C¹` map and `v` a `C¹` map with
+`v (0, ·) = u (b, ·)`. If `|H₁ - H₀| ≤ B` along `u` on `[a, b] × [0, 1]` for a function `B`
+integrable on `[0, 1]`, then for the linear homotopy `H_{(s, t)} = H₀(t) + β(s) (H₁(t) - H₀(t))`
+the Floer energy of `u` over the rectangle is at most
+`A_{H(a, ·)}(γ_a, w # v) - A_{H(b, ·)}(γ_b, v) + (∫_a^b |β'|) ∫₀¹ B`, for the capped action
+`TauCeti.cylinderAction`: the total variation of the profile takes the place of its increment in
+`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_linearHomotopy_le`. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_linearHomotopy_le_of_abs_le
+    (hω : ω.IsNondegenerate) (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hab : a ≤ b) (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v)
+    (hv₀ : ∀ t, v (0, t) = u (b, t)) {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, |H₁ z.2 (u z) - H₀ z.2 (u z)| ≤ B z.2) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (linearHomotopy β H₀ H₁) u z ≤
+      cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (a, t))
+          (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) -
+        cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (b, t)) v +
+        (∫ s in Icc a b, |deriv β s|) * ∫ t in Icc 0 1, B t := by
+  rw [hω.integral_floerEnergyDensity_eq_cylinderAction_sub_sub_integral
+    (contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁) hu hab hv hv₀]
+  linarith [neg_setIntegral_fderiv_linearHomotopy_le_of_abs_le hH₀ hH₁ hβ hu.continuous hB hHB]
+
+/-- **The capped action shift of a linear homotopy with any profile.** Under the hypotheses of
+`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_linearHomotopy_le_of_abs_le`,
+if `u` solves the Floer equation `∂_s u + J_z (∂_t u - X_{H_z}(u)) = 0` for the linear homotopy on
+`[a, b] × [0, 1]`, with almost complex structures `J z` on `T_{u z} M` tamed by `ω`, then the
+action of `γ_b = u(b, ·)` for `H(b, ·)` measured against `v` is at most the action of
+`γ_a = u(a, ·)` for `H(a, ·)` measured against the glued map `w # v`, plus
+`(∫_a^b |β'|) ∫₀¹ B`. -/
+theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_linearHomotopy_of_abs_le
+    (hω : ω.IsNondegenerate) (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hab : a ≤ b) (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v)
+    (hv₀ : ∀ t, v (0, t) = u (b, t)) (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (linearHomotopy β H₀ H₁ z) (u z)) = 0)
+    {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, |H₁ z.2 (u z) - H₀ z.2 (u z)| ≤ B z.2) :
+    cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (b, t)) v ≤
+      cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (a, t))
+          (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
+        (∫ s in Icc a b, |deriv β s|) * ∫ t in Icc 0 1, B t := by
+  have h :=
+    hω.integral_floerEnergyDensity_linearHomotopy_le_of_abs_le hH₀ hH₁ hβ hu hab hv hv₀ hB hHB
   have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
     fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (Kt := linearHomotopy β H₀ H₁) (hJ z hz)
       (hfloer z hz)

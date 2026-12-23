@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Log
 public import TauCeti.RingTheory.Derivation.PBasis
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 public import TauCeti.RingTheory.Kaehler.Frobenius
@@ -57,6 +58,8 @@ formula `[k : k ^ p] = p ^ dim_k Ω[k⁄R]` when `[k : k ^ p]` is finite.
   `k` is finite-dimensional over `k ^ p`.
 * `TauCeti.finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential`:
   `[k : k ^ p] = p ^ Module.finrank k Ω[k⁄R]` when `[k : k ^ p]` is finite.
+* `TauCeti.log_finrank_fieldRange_frobenius_eq_finrank_kaehlerDifferential`:
+  the logarithmic degree formula with no finiteness assumption.
 * `TauCeti.subsingleton_kaehlerDifferential_iff_perfectRing`: `Ω[k⁄R]` vanishes iff `k` is perfect.
 
 ## References
@@ -275,6 +278,19 @@ theorem finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential (p : ℕ
   have : Fintype t := Fintype.ofFinite t
   rw [ht.finrank_fieldRange_frobenius, Nat.card_eq_fintype_card,
     Module.finrank_eq_card_basis (ht.kaehlerBasis hR)]
+
+/-- The base-`p` logarithm of the Frobenius degree equals the dimension of the field
+differentials over any base mapping into `k ^ p`. For infinite degree both sides are zero
+by the convention for `Module.finrank`. -/
+theorem log_finrank_fieldRange_frobenius_eq_finrank_kaehlerDifferential (p : ℕ) [hp : Fact p.Prime]
+    (R k : Type*) [CommRing R] [Field k] [ExpChar k p] [Algebra R k]
+    (hR : ∀ r : R, algebraMap R k r ∈ (frobenius k p).fieldRange) :
+    Nat.log p (Module.finrank (frobenius k p).fieldRange k) = Module.finrank k Ω[k⁄R] := by
+  by_cases h : FiniteDimensional (frobenius k p).fieldRange k
+  · rw [finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential p R k hR,
+      Nat.log_pow hp.out.one_lt]
+  · have hΩ := mt (finiteDimensional_kaehlerDifferential_iff p R k hR).mp h
+    rw [Module.finrank_of_not_finite h, Nat.log_zero_right, Module.finrank_of_not_finite hΩ]
 
 /-- A field `k` of prime characteristic `p` has vanishing Kähler differentials `Ω[k⁄R]` if and
 only if `k` is perfect, for any base ring `R` whose image lies in `k ^ p`. -/
