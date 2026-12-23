@@ -65,13 +65,9 @@ private theorem integral_inf'_sup'_add_cov [DecidableEq ι] [DecidableEq κ]
           ∂stdGaussian (EuclideanSpace ℝ n) ∂stdGaussian (EuclideanSpace ℝ m) := by
   let F (z : EuclideanSpace ℝ (ι × κ)) :=
     univ.inf' univ_nonempty (fun i ↦ univ.sup' univ_nonempty fun j ↦ z (i, j))
-  have hI : Integrable F (multivariateGaussian 0 (A * Aᵀ + B * Bᵀ)) := by
-    let f (i : ι) (z : EuclideanSpace ℝ (ι × κ)) := univ.sup' univ_nonempty fun j ↦ z (i, j)
-    have hi (i : ι) : Integrable (f i) (multivariateGaussian 0 (A * Aᵀ + B * Bᵀ)) :=
-      integrable_finset_sup' _ fun j _ ↦ integrable_piLp_iff.1 IsGaussian.integrable_id (i, j)
-    have h := Finset.inf'_induction (p := fun g ↦ Integrable g _) univ_nonempty f
-      (fun _ h _ h' ↦ h.inf h') (fun i _ ↦ hi i)
-    exact h.congr (.of_forall fun z ↦ Finset.inf'_apply _ _ _)
+  have hI : Integrable F (multivariateGaussian 0 (A * Aᵀ + B * Bᵀ)) :=
+    integrable_finset_inf' _ fun i _ ↦ integrable_finset_sup' _ fun j _ ↦
+      IsGaussian.integrable_id.eval_piLp (i, j)
   simpa only [F, PiLp.add_apply] using
     A.integral_multivariateGaussian_mul_transpose_add_mul_transpose B hI
 
