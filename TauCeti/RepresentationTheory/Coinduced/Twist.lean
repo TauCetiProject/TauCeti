@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Coinduced.Level
+public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 /-!
