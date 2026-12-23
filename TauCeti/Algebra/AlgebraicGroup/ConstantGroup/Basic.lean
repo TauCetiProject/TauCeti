@@ -409,7 +409,7 @@ theorem mul_delta [Finite Γ] (x : coordinateRing R Γ) (γ : Γ) :
 
 /-- A ring homomorphism from the functions on `Γ` that sends the indicator function of `γ` to `1`
 factors through evaluation at `γ`. -/
-theorem ringHom_eq_of_map_delta_eq_one [Finite Γ] {B : Type*} [CommRing B]
+theorem ringHom_eq_of_map_delta_eq_one [Finite Γ] {B : Type*} [NonAssocSemiring B]
     {ψ : coordinateRing R Γ →+* B} {γ : Γ} (h : ψ (delta R Γ γ) = 1) :
     ψ = (ψ.comp (algebraMap R _)).comp (eval R Γ γ).toRingHom := by
   ext f

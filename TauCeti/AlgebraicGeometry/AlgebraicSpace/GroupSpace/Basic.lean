@@ -140,8 +140,9 @@ theorem ofGroupScheme_obj {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] 
 
 /-- The functor from group schemes over `S` to group objects over `h_S`: the Yoneda embedding, with
 the group law it induces. Its values are the group algebraic spaces `ofGroupScheme`
-(`ofGroupSchemeFunctor_obj`). -/
-noncomputable def ofGroupSchemeFunctor (S : Scheme.{u}) :
+(`ofGroupSchemeFunctor_obj`). It is an abbreviation for `Functor.mapGrp`, so that Mathlib's instances
+show that it is full and faithful. -/
+noncomputable abbrev ofGroupSchemeFunctor (S : Scheme.{u}) :
     Grp (Over S) ⥤ Grp (Over (yoneda.obj S)) :=
   (Over.post yoneda).mapGrp
 
@@ -161,20 +162,9 @@ theorem ofGroupSchemeFunctor_comp_forget (S : Scheme.{u}) :
     ofGroupSchemeFunctor S ⋙ Grp.forget _ = Grp.forget (Over S) ⋙ Over.post yoneda :=
   (rfl)
 
-/-- Homomorphisms of group schemes over `S` are the same as homomorphisms of their group algebraic
-spaces. -/
-noncomputable def ofGroupSchemeFunctorFullyFaithful (S : Scheme.{u}) :
-    (ofGroupSchemeFunctor S).FullyFaithful :=
-  (Functor.FullyFaithful.ofFullyFaithful (Over.post yoneda)).mapGrp
-
 /-- A homomorphism of group schemes is determined by the homomorphism of group algebraic spaces. -/
-instance ofGroupSchemeFunctor_faithful (S : Scheme.{u}) : (ofGroupSchemeFunctor S).Faithful :=
-  (ofGroupSchemeFunctorFullyFaithful S).faithful
-
-/-- Every homomorphism between the group algebraic spaces of two group schemes comes from a
-homomorphism of group schemes. -/
-instance ofGroupSchemeFunctor_full (S : Scheme.{u}) : (ofGroupSchemeFunctor S).Full :=
-  (ofGroupSchemeFunctorFullyFaithful S).full
+theorem ofGroupSchemeFunctor_faithful (S : Scheme.{u}) : (ofGroupSchemeFunctor S).Faithful :=
+  inferInstance
 
 /-- The points of the group algebraic space of a group scheme `f : G ⟶ S` with values in a scheme
 `T` over `S` form the group of points of the group scheme. -/
