@@ -72,8 +72,7 @@ successor of `k < n` to the rotation of `k`, read through `Fin.castSucc`
 * `Fin.swap_zero_last_succ` and `Fin.swap_zero_last_castSucc`: the transposition of the endpoints
   `0` and `last n` of `Fin (n + 1)` against `Fin.succ`, `Fin.castSucc` and the rotation.
 The rotation of a tuple indexed by `Fin (n + 1)` moves its first entry to the end
-(`Fin.comp_finRotate_eq_snoc`). In a tuple continued by its first entry, the entry after `i` is the
-entry at the cyclic successor of `i` (`Fin.snoc_self_zero_succ`).
+(`Fin.comp_finRotate_eq_snoc`).
 -/
 
 public section
@@ -276,14 +275,6 @@ theorem castSucc_finRotate_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ la
 theorem comp_finRotate_eq_snoc {α : Type*} {n : ℕ} (g : Fin (n + 1) → α) :
     g ∘ finRotate (n + 1) = snoc (tail g) (g 0) :=
   funext fun i ↦ by rw [Function.comp_apply, snoc_eq_cons_rotate, cons_self_tail]
-
-/-- Continue a tuple by its first entry. The entry after `i` is then the entry at the cyclic
-successor of `i`. -/
-theorem snoc_self_zero_succ {α : Type*} {n : ℕ} (x : Fin (n + 1) → α) (i : Fin (n + 1)) :
-    (snoc x (x 0) : Fin (n + 2) → α) i.succ = x (finRotate (n + 1) i) := by
-  induction i using lastCases with
-  | last => rw [finRotate_last, succ_last, snoc_last]
-  | cast i => rw [finRotate_apply, coeSucc_eq_succ, succ_castSucc, snoc_castSucc]
 
 /-- The position within its block of the index `finProdFinEquiv (b, i)` is `i`. -/
 @[simp]

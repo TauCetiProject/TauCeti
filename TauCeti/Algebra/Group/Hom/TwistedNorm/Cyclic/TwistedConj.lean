@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Algebra.Group.Pi.Hom
-public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Tuple
 public import TauCeti.Algebra.Group.Pi.Lemmas
 public import TauCeti.GroupTheory.TwistedConjClasses
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Data.Fin.PartialProd
-import TauCeti.Logic.Equiv.Fin.Rotate
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Twisted conjugation on a cyclic product of groups
@@ -53,6 +50,8 @@ conjugation on `H`, which can have more classes.
 
 ## Main results
 
+* `TauCeti.familyTwistedProd_succ`, `TauCeti.familyTwistedProd_snoc`: the twisted product, split at
+  the first or at the last entry.
 * `TauCeti.familyTwistedProd_const`: for a constant family `σ`, the twisted product is
   `MonoidHom.twistedProd`. The composite is then `σ ^ d` by `Fin.partialProd_const`.
 * `TauCeti.familyTwistedProd_mul_mul_cyclicShift_inv`: the twisted product carries
@@ -118,6 +117,27 @@ theorem familyTwistedProd_def (θ : Fin n → Monoid.End M) (b : Fin n → M) :
     familyTwistedProd θ b = (List.ofFn fun i ↦ Fin.partialProd θ i.castSucc (b i)).prod :=
   (rfl)
 
+/-- The twisted product of the empty tuple is `1`. -/
+@[simp]
+theorem familyTwistedProd_zero (θ : Fin 0 → Monoid.End M) (b : Fin 0 → M) :
+    familyTwistedProd θ b = 1 := by
+  simp [familyTwistedProd_def]
+
+/-- The twisted product, split at the first entry. -/
+theorem familyTwistedProd_succ (θ : Fin (n + 1) → Monoid.End M) (b : Fin (n + 1) → M) :
+    familyTwistedProd θ b = b 0 * θ 0 (familyTwistedProd (Fin.tail θ) (Fin.tail b)) := by
+  simp [familyTwistedProd_def, List.ofFn_succ, map_list_prod, List.map_ofFn, Function.comp_def,
+    Fin.tail, Fin.partialProd_succ']
+
+/-- The twisted product of a tuple with one more entry at the end: this entry is moved by the
+composite of all the earlier endomorphisms. -/
+theorem familyTwistedProd_snoc (θ : Fin n → Monoid.End M) (φ : Monoid.End M) (b : Fin n → M)
+    (x : M) :
+    familyTwistedProd (Fin.snoc θ φ : Fin (n + 1) → Monoid.End M) (Fin.snoc b x : Fin (n + 1) → M) =
+      familyTwistedProd θ b * Fin.partialProd θ (Fin.last n) x := by
+  rw [familyTwistedProd_def, familyTwistedProd_def, List.ofFn_succ_last]
+  simp [← Fin.partialProd_init]
+
 /-- For a constant family `σ`, the twisted product is `MonoidHom.twistedProd`:
 `b₀ * σ b₁ * ⋯ * σ ^ (n-1) b_{n-1}`. -/
 @[simp]
@@ -146,7 +166,8 @@ private theorem apply_partialProd {κ : Fin (n + 1) → M →* N} {θ : Fin (n +
   | succ i ih =>
     have h : κ i (θ i x) = θ' i (κ (finRotate (n + 1) i) x) := DFunLike.congr_fun (hκ i) x
     rw [Fin.partialProd_succ, Fin.partialProd_succ, Monoid.End.coe_mul, Monoid.End.coe_mul,
-      Function.comp_apply, Function.comp_apply, ih, Fin.snoc_castSucc, h, Fin.snoc_self_zero_succ]
+      Function.comp_apply, Function.comp_apply, ih, Fin.snoc_castSucc, h, Fin.snoc_self_zero_succ,
+      finRotate_apply]
 
 /-- If the `κ i` intertwine the endomorphisms `θ i` with the `θ' i` around the cycle, then `κ 0`
 intertwines their composites. -/
@@ -198,7 +219,7 @@ theorem familyTwistedProd_mul_mul_cyclicShift_inv (hτ : Fin.partialProd θ (Fin
   have h := familyTwistedProd_mul_mul_map_inv θ (Fin.snoc g (g 0) : Fin (n + 2) → H) b
   simp only [Fin.snoc_castSucc, Fin.snoc_self_zero_succ, Fin.snoc_last, Fin.snoc_apply_zero] at h
   refine Eq.trans (congrArg _ (funext fun i ↦ ?_)) h
-  rw [Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, cyclicShift_apply]
+  rw [Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, cyclicShift_apply, finRotate_apply]
 
 /-- A tuple `u` which conjugates `b` to `c` step by step is determined by its last entry, and this
 entry is arbitrary. -/
@@ -233,13 +254,13 @@ theorem existsUnique_mul_mul_cyclicShift_inv_eq (hτ : Fin.partialProd θ (Fin.l
     have h0 : Fin.init u 0 = u (Fin.last (n + 1)) := hu0.trans hu.symm
     rw [h0, Fin.snoc_init_self]
   refine ⟨Fin.init u, ⟨hu0, funext fun i ↦ ?_⟩, fun g ⟨hg0, hg⟩ ↦ ?_⟩
-  · rw [Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, cyclicShift_apply,
+  · rw [Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, cyclicShift_apply, finRotate_apply,
       ← Fin.snoc_self_zero_succ (Fin.init u) i, hsnoc]
     exact hu' i
   · have hs : (Fin.snoc g (g 0) : Fin (n + 2) → H) = u :=
       huniq _ ⟨by rw [Fin.snoc_last, hg0], fun i ↦ by
         rw [Fin.snoc_castSucc, Fin.snoc_self_zero_succ, ← hg, Pi.mul_apply, Pi.mul_apply,
-          Pi.inv_apply, cyclicShift_apply]⟩
+          Pi.inv_apply, cyclicShift_apply, finRotate_apply]⟩
     rw [← hs, Fin.init_snoc]
 
 /-- **Twisted conjugacy classes of a cyclic product.** Let `τ` be the composite of the `θ i` around
