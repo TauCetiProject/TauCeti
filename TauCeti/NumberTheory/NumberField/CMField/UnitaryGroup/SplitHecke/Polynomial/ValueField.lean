@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Hecke polynomials with coefficients in a field of values
 
-Let `ρ` be a representation of `G_f` over a field `A`, `v` a vector spherical at a split place
-`w`, and `λ : W → A` a linear form. At a spherical vector the Hecke operator `T_{w,j}` is a finite
-sum of translates `ρ(g) v`, so if every value `λ (ρ g v)` lies in an additive subgroup `S` of `A`,
-so does `λ (T_{w,j} v)`
-(`Representation.apply_splitHeckeOperator_mem_of_forall_apply_mem`). If moreover `S` is a subfield,
-`λ v ≠ 0` and `v` has Hecke polynomial `P` at `w`, the eigenvalues `T_{w,j} v = t_j v` are the
-quotients `λ (T_{w,j} v) / λ v`, so every coefficient of `P` lies in `S`
-(`Representation.HasSplitHeckePolynomialAt.coeff_mem_of_forall_apply_mem`).
+Let `ρ` be a representation of `G_f` over a field `A`, `w` a split place, `v` a vector with Hecke
+polynomial `P` at `w`, and `λ : W → A` a linear form with `λ v ≠ 0` whose values
+`λ (ρ(ι_w(x)) v)`, `x ∈ GL_n(E_w)`, lie in a subfield `S` of `A`. The Hecke operator `T_{w,j}` is
+a sum of such translates, so `λ (T_{w,j} v) ∈ S`
+(`Representation.apply_splitHeckeOperator_mem_of_forall_apply_mem`); the eigenvalues
+`T_{w,j} v = t_j v` are the quotients `λ (T_{w,j} v) / λ v`, so every coefficient of `P` lies in
+`S` (`Representation.HasSplitHeckePolynomialAt.coeff_mem_of_forall_apply_mem`).
 
 For algebraic modular forms, with `λ` an evaluation, this says that the Hecke polynomials of an
 eigenform have coefficients in any field containing the values of the form.
@@ -45,31 +43,18 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ}
   {ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W}
   {w : HeightOneSpectrum (𝓞 E)} {hw : w.conjPlace ≠ w} {v : W}
 
-/-- **Hecke operators preserve the values of a linear form.** Let `λ` be a linear form with
-`λ (ρ g v) ∈ S` for every `g`, where `S` is an additive submonoid of `A`. Then
-`λ (T_{w,j} v) ∈ S` for a vector `v` spherical at `w`, since `T_{w,j} v` is a finite sum of
-translates of `v`. -/
-theorem apply_splitHeckeOperator_mem_of_forall_apply_mem {S : Type*} [SetLike S A]
-    [AddSubmonoidClass S A] {s : S} (hv : v ∈ ρ.splitSphericalVectors w hw) (l : W →ₗ[A] A)
-    (hs : ∀ g, l (ρ g v) ∈ s) (j : ℕ) :
-    l (ρ.splitHeckeOperator w hw j v) ∈ s := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
-    (w.adicCompletionIntegers E) (w.adicCompletion E)
-  rw [splitHeckeOperator_apply_eq_finsum hw hϖ hπ j hv]
-  exact finsum_induction (fun x ↦ l x ∈ s) (by simp)
-    (fun _ _ hx hy ↦ by simpa using add_mem hx hy) fun _ ↦ hs _
-
 /-- **The Hecke polynomial has coefficients in a field of values.** Let `v` have Hecke
-polynomial `P` at `w`, and let `λ` be a linear form with `λ v ≠ 0` and `λ (ρ g v) ∈ S` for
-every `g`, where `S` is a subfield of `A`. Then every coefficient of `P` lies in `S`: the
-eigenvalues of `v` are quotients of values of `λ`. -/
+polynomial `P` at `w`, and let `λ` be a linear form with `λ v ≠ 0` and `λ (ρ(ι_w(x)) v) ∈ S` for
+every `x ∈ GL_n(E_w)`, where `S` is a subfield of `A`. Then every coefficient of `P` lies in `S`:
+the eigenvalues of `v` are quotients of values of `λ`. -/
 theorem HasSplitHeckePolynomialAt.coeff_mem_of_forall_apply_mem {P : A[X]}
     (hP : ρ.HasSplitHeckePolynomialAt w hw v P) (l : W →ₗ[A] A) {S : Subfield A}
-    (hS : ∀ g, l (ρ g v) ∈ S) (hv : l v ≠ 0) (k : ℕ) : P.coeff k ∈ S := by
+    (hS : ∀ x : GL (Fin n) (w.adicCompletion E), l (ρ (ofSplitPlace E (Fin n) w hw x) v) ∈ S)
+    (hv : l v ≠ 0) (k : ℕ) : P.coeff k ∈ S := by
   obtain ⟨t, rfl, ht⟩ := hP.exists_eigenvalues
   have h_t (j : Fin (n + 1)) : t j ∈ S := by
-    have h := apply_splitHeckeOperator_mem_of_forall_apply_mem hP.mem_splitSphericalVectors l hS j
-    rw [ht j, map_smul, smul_eq_mul] at h
+    have h := apply_splitHeckeOperator_mem_of_forall_apply_mem hw l.toAddMonoidHom hS j
+    rw [LinearMap.toAddMonoidHom_coe, ht j, map_smul, smul_eq_mul] at h
     have h1 : l v ∈ S := by simpa using hS 1
     simpa [mul_inv_cancel_right₀ hv] using S.mul_mem h (S.inv_mem h1)
   rcases le_or_gt k n with hk | hk

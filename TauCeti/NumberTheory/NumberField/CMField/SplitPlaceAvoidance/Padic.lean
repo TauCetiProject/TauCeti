@@ -52,9 +52,7 @@ theorem exists_liesOver_padicPrime_comp_eq_and_notMem (hK : Module.finrank ℚ K
       (ι.toRingHom.comp τ).padicPrime ℓ = x ∧ x ∉ T ∧ x.conjPlace ∉ T := by
   obtain ⟨x, hx, hxT, hcT⟩ := exists_liesOver_notMem_and_conjPlace_notMem hK u₀ T hT
   have hℓx : (ℓ : 𝓞 E) ∈ x.asIdeal := by
-    have h : (ℓ : 𝓞 K) ∈ x.asIdeal.under (𝓞 K) := by
-      rwa [← LiesOver.over (P := x.asIdeal) (p := u₀.asIdeal)]
-    simpa using Ideal.mem_comap.mp h
+    simpa only [map_natCast] using (Ideal.mem_of_liesOver x.asIdeal u₀.asIdeal (ℓ : 𝓞 K)).mp hℓ
   obtain ⟨σ, hσ⟩ := TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq ℓ hℓx
   refine ⟨x, ι.symm.toRingHom.comp σ, hx, ?_, hxT, hcT⟩
   rw [← RingHom.comp_assoc]
