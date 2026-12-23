@@ -60,7 +60,7 @@ theorem automorphismPresheaf_restrict_iff (hP : P.IsInvariant)
       P x.K (X.toSchPseudofunctor.automorphismPresheaf x.obj) := by
   let e := X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x.obj
     (Spec.map (CommRingCat.ofHom i))
-  exact Iff.trans ⟨hP.of_iso e.symm, hP.of_iso e⟩
+  exact (hP.iff_of_iso e).symm.trans
     (hP.baseChange_iff i _ (isAlgebraicSpaceOver_automorphismPresheafOfSets x.obj hX))
 
 /-- **Independence of the representative** (Stacks, Lemma 101.19.2). Let `P` be an invariant
@@ -74,7 +74,7 @@ theorem automorphismPresheaf_iff_of_related
   obtain ⟨L, _, i, j, ⟨e⟩⟩ := FieldValuedObject.related_iff.1 h
   let e' := X.toSchPseudofunctor.automorphismPresheafIso e
   exact (automorphismPresheaf_restrict_iff hP hX x i).symm.trans
-    (Iff.trans ⟨hP.of_iso e', hP.of_iso e'.symm⟩ (automorphismPresheaf_restrict_iff hP hX y j))
+    ((hP.iff_of_iso e').trans (automorphismPresheaf_restrict_iff hP hX y j))
 
 variable (P) in
 /-- **The automorphism group of `X` at the point `p` has the property `P`** (Stacks, Remark
@@ -124,8 +124,7 @@ theorem automorphismGroupHas_pointSetMap_iff (hP : P.IsInvariant)
       P x.K (X.toSchPseudofunctor.automorphismPresheaf x.obj) ↔
         P x.K (Y.toSchPseudofunctor.automorphismPresheaf (x.map f).obj) := by
     have := (f.inducesIsoOnAutomorphismGroups_iff x.obj).1 (hf x hx)
-    let e := asIso (Pseudofunctor.StrongTrans.automorphismPresheafMap f x.obj)
-    exact ⟨hP.of_iso e, hP.of_iso e.symm⟩
+    exact hP.iff_of_iso (asIso (Pseudofunctor.StrongTrans.automorphismPresheafMap f x.obj))
   constructor
   · obtain ⟨x, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
     rw [pointSetMap_toPoint, automorphismGroupHas_toPoint_iff hP hY]

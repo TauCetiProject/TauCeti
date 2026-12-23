@@ -35,6 +35,8 @@ all schemes over `k`.
   the spectra of fields.
 * `TauCeti.AlgebraicGeometry.GroupSpaceProperty.IsInvariant`: invariance under isomorphism and under
   extension of the ground field.
+* `TauCeti.AlgebraicGeometry.GroupSpaceProperty.IsInvariant.iff_of_iso`: an invariant property holds
+  for a group space exactly when it holds for an isomorphic one.
 * `TauCeti.AlgebraicGeometry.GroupSpaceProperty.isTrivial`,
   `TauCeti.AlgebraicGeometry.GroupSpaceProperty.etaleLocal`: the examples, with their invariance.
 -/
@@ -70,6 +72,11 @@ structure IsInvariant (P : GroupSpaceProperty.{u}) : Prop where
     (hG : Spaces.IsAlgebraicSpaceOver (Spec (.of k)) (G ⋙ forget GrpCat)) :
     P L ((Over.map (Spec.map (CommRingCat.ofHom i))).op ⋙ G) ↔ P k G
 
+/-- Isomorphic group spaces over a field both have an invariant property, or both fail it. -/
+theorem IsInvariant.iff_of_iso {P : GroupSpaceProperty.{u}} (hP : P.IsInvariant) {k : Type u}
+    [Field k] {G H : (Over (Spec (.of k)))ᵒᵖ ⥤ GrpCat.{u}} (e : G ≅ H) : P k G ↔ P k H :=
+  ⟨hP.of_iso e, hP.of_iso e.symm⟩
+
 /-- The property of being trivial: over every scheme, the only section is the identity. -/
 def isTrivial : GroupSpaceProperty.{u} :=
   fun _ _ G ↦ ∀ T, Subsingleton (G.obj T)
@@ -90,10 +97,14 @@ lemma etaleLocal_iff (Q : MorphismProperty Scheme.{u}) {k : Type u} [Field k]
 
 /-- **Being trivial is invariant under extension of the ground field.** -/
 theorem isInvariant_isTrivial : isTrivial.{u}.IsInvariant where
-  of_iso e h T :=
+  of_iso {k _ G H} e h := by
+    rw [isTrivial_iff] at h ⊢
+    intro T
     have := h T
-    ((forget GrpCat).mapIso (e.app T)).toEquiv.symm.subsingleton
+    exact ((forget GrpCat).mapIso (e.app T)).toEquiv.symm.subsingleton
   baseChange_iff {k L _ _} i G hG := by
+    rw [isTrivial_iff, isTrivial_iff]
+    simp only [Functor.comp_obj]
     refine ⟨fun h ⟨T⟩ ↦ ⟨fun a b ↦ ?_⟩, fun h T ↦ h _⟩
     -- Two sections over `T` agree over the base change `T'` of `T` to `L`, hence are equal.
     let q := Spec.map (CommRingCat.ofHom i)
@@ -117,10 +128,12 @@ theorem isInvariant_etaleLocal (Q : MorphismProperty Scheme.{u})
     (etaleLocal Q).IsInvariant where
   of_iso {k _ G H} e h := by
     let e' := Over.sigmaPresheafMapIso (Functor.isoWhiskerRight e (forget GrpCat))
+    rw [etaleLocal_iff] at h ⊢
     refine ((Spaces.EtaleLocal Q).cancel_left_of_respectsIso e'.hom _).1 ?_
-    simpa [e', etaleLocal_iff] using h
-  baseChange_iff _ G hG :=
-    Spaces.EtaleLocal.iff_of_isPullback_yoneda _
+    simpa [e'] using h
+  baseChange_iff i G hG := by
+    rw [etaleLocal_iff, etaleLocal_iff, Functor.assoc]
+    exact Spaces.EtaleLocal.iff_of_isPullback_yoneda _
       (Over.isPullback_sigmaPresheafRestrict _ (G ⋙ forget GrpCat))
       ((Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).1 hG).exists_etaleAtlas
 
