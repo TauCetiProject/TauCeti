@@ -78,12 +78,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 such that `G_∞(s')` is compact, `y` a rational point of `V'`, and `φ` a measurable function on
 `G_f`. There is a number `c` with the following property. Let `V` be a space of any signs `s`, and
 `γ` a rational point of `V` with the class of `(u x'_f, y)`, for the finite frame `x'_f` of `V'` and
-some `u ∈ GL_n(𝔸_f)` commuting with the centraliser of `y`. Let `Φ` be a CM type. Suppose that
-`(y, u x'_f)` has the sign `s (σ_w⁻¹ i)` at the `i`-th root at each infinite place `w`, read through
-`Φ_w`, and let `t ∈ G_∞(s)` be the element whose component at each `w`, read through `Φ_w`, is the
-diagonal matrix of the numbered roots in the order `σ_w`. Then, for Haar measures `μ = ν × νf` and
-every measurable `k`, the orbital integral of `k ⊗ φ` at `γ` is the integral of `k (h⁻¹ t h)` over
-`G_∞(s)`, times `c`. -/
+some `u ∈ GL_n(𝔸_f)` commuting with the centraliser of `y`, and let `t ∈ G_∞(s)` be conjugate to the
+archimedean component of `γ`. Then, for Haar measures `μ = ν × νf` and every measurable `k`, the
+orbital integral of `k ⊗ φ` at `γ` is the integral of `k (h⁻¹ t h)` over `G_∞(s)`, times `c`. -/
 theorem exists_orbitalIntegral_eq_integral_mul [MeasurableSpace (finiteAdelicUnitaryGroup E ι)]
     [BorelSpace (finiteAdelicUnitaryGroup E ι)] {s' : ι → ℤˣ}
     [CompactSpace (infiniteAdelicUnitaryGroup E s')] (V' : FramedHermitianSpace E s')
@@ -98,13 +95,7 @@ theorem exists_orbitalIntegral_eq_integral_mul [MeasurableSpace (finiteAdelicUni
       (∀ a : GL ι E, Commute (y : GL ι E) a →
         Commute (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) a) u) →
       V.frameClass γ = .mk (u * V'.frame.2) y →
-      ∀ {Φ : CMType E} {σ : InfinitePlace E → Perm ι},
-      ((y : GL ι E) : Matrix ι ι E).HasSignType (u * V'.frame.2) Φ
-        (fun w i ↦ SignType.sign (s ((σ w).symm i) : ℤ)) 1 {1} →
-      ∀ {t : infiniteAdelicUnitaryGroup E s},
-      (∀ w, ((Φ.unitaryAt w s t : GL ι ℂ) : Matrix ι ι ℂ) = diagonal fun i ↦
-        (((y : GL ι E) : Matrix ι ι E).charpoly.map (Φ.embedding w)).rootEnumeration ℂ ι
-          (σ w i)) →
+      ∀ {t : infiniteAdelicUnitaryGroup E s}, IsConj t (V.infiniteRationalEmbedding γ) →
       ∀ {k : infiniteAdelicUnitaryGroup E s → ℂ}, Measurable k →
         V.orbitalIntegral μ k φ γ = (∫ h, k (h⁻¹ * t * h) ∂ν) * c := by
   let Δ := (centralizer {y}).map V'.finiteRationalEmbedding
@@ -116,15 +107,15 @@ theorem exists_orbitalIntegral_eq_integral_mul [MeasurableSpace (finiteAdelicUni
   let β : finiteAdelicUnitaryGroup E ι → ℝ≥0∞ := (Measure.count : Measure Δ).orbitCutoff
   have hβ : IsOrbitCutoff (Measure.count : Measure Δ) β := Measure.isOrbitCutoff_orbitCutoff _
   refine ⟨∫ v, (β v).toReal • φ (v⁻¹ * V'.finiteRationalEmbedding y * v) ∂νf, ?_⟩
-  intro s _ _ _ _ μ _ ν _ hμ V γ u hu h_class Φ σ hx t ht k hk
-  obtain ⟨g, hg⟩ := V.exists_infiniteRationalEmbedding_eq_conj h_class hx ht
+  intro s _ _ _ _ μ _ ν _ hμ V γ u hu h_class t ht k hk
+  obtain ⟨g, hg⟩ := isConj_iff.1 ht
   obtain ⟨h, hh, h_cent⟩ := V.exists_map_finiteRationalEmbedding_centralizer_eq V' hu h_class
   have hβ' := hβ.comp_inv_mul_left h
   rw [← h_cent] at hβ'
   refine V.orbitalIntegral_eq_mul hμ hk hφ
     (g := (adelicUnitaryGroup.prodEquiv E s).symm (g, h)) ?_ ?_
   · refine (adelicUnitaryGroup.prodEquiv E s).injective (Prod.ext ?_ ?_)
-    · simp [hg]
+    · simp [← hg]
     · simp [hh]
   · simpa [Function.comp_def] using V.isOrbitCutoff_comp_finitePart hβ'
 
@@ -189,7 +180,9 @@ private theorem exists_tsum_signedClasses_eq [MeasurableSpace (finiteAdelicUnita
       fun w i ↦ SignType.sign (s ((σ w).symm i) : ℤ) := h_image P ▸ ⟨a, a.property, rfl⟩
   obtain ⟨γ, hγ⟩ := V.exists_frameClass_eq_of_mem_signedClasses h₄ h₇ h_mem
   rw [← hγ, hO γ]
-  exact hC a hμ V hu (hγ.trans h_fa) ((h_sign _).1 (hy a)) (by simpa only [hP] using ht) hk
+  obtain ⟨g, hg⟩ := V.exists_infiniteRationalEmbedding_eq_conj (hγ.trans h_fa)
+    ((h_sign _).1 (hy a)) (by simpa only [hP] using ht)
+  exact hC a hμ V hu (hγ.trans h_fa) (isConj_iff.2 ⟨g, hg.symm⟩) hk
 
 end General
 
