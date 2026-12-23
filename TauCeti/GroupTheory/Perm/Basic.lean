@@ -27,15 +27,14 @@ transposition, for arbitrary additive commutative groups.
 This file records general-purpose facts about permutations: a map intertwining two permutations
 intertwines their integer powers (`Function.Semiconj.perm_zpow_right`), the values of the powers
 with exponents `m + n` and `n + 1` (`Equiv.Perm.zpow_add_apply`, `Equiv.Perm.zpow_add_one_apply`), a
-transposition
-preserves the complement of a set containing neither of its swapped points, an identity between
-transpositions,
-a permutation transporting two points outside a fixed set to another such pair,
-the values of the three-cycle written as a product of two transpositions sharing a point,
-a characterization of permutations with a unique fixed point, functions constant on a permutation
-orbit, properties invariant under a permutation (`Equiv.Perm.zpow_apply_iff_of_apply_iff`), the
-orbit relation of an involution, a positive-power representative of a relation inside a
-periodic orbit, a function whose difference `z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
+transposition preserves the complement of a set containing neither of its swapped points, an
+identity between transpositions, a permutation transporting two points outside a fixed set to
+another such pair, the values of the three-cycle written as a product of two transpositions
+sharing a point, a characterization of permutations with a unique fixed point, functions constant
+on a permutation orbit, properties invariant under a permutation
+(`Equiv.Perm.zpow_apply_iff_of_apply_iff`), the orbit relation of an involution, a positive-power
+representative of a relation inside a periodic orbit, a function whose difference
+`z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
 (`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), the
 vanishing sum of such a difference over a finite type and summation by parts along a permutation
 (`Equiv.Perm.sum_comp_symm_sub_eq_zero`, `Equiv.Perm.two_mul_sum_comp_symm_sub_mul_self`), the
@@ -121,15 +120,16 @@ namespace Equiv.Perm
 
 variable {α : Type*}
 
-/-- Moving `m + n` steps along a permutation is moving `m` steps and then `n` steps. -/
+/-- Moving `m + n` steps along a permutation is moving `n` steps and then `m` steps. The order is
+that of `Homeomorph.zpow_add_apply`. -/
 theorem zpow_add_apply (σ : Equiv.Perm α) (m n : ℤ) (x : α) :
-    (σ ^ (m + n)) x = (σ ^ n) ((σ ^ m) x) := by
-  rw [add_comm, zpow_add, mul_apply]
+    (σ ^ (m + n)) x = (σ ^ m) ((σ ^ n) x) := by
+  rw [zpow_add, mul_apply]
 
 /-- Moving `n + 1` steps along a permutation is moving `n` steps and then one step. -/
 theorem zpow_add_one_apply (σ : Equiv.Perm α) (n : ℤ) (x : α) :
     (σ ^ (n + 1)) x = σ ((σ ^ n) x) := by
-  rw [zpow_add_apply, zpow_one]
+  rw [add_comm, zpow_add_apply, zpow_one]
 
 end Equiv.Perm
 

@@ -98,7 +98,7 @@ theorem measurableSet_suspensionCarrier (T : X ≃ᵐ X) (hr : Measurable r) :
 /-- The carrier of a suspension is invariant. -/
 theorem apply_mem_suspensionCarrier_iff {x : X} :
     T x ∈ suspensionCarrier T r ↔ x ∈ suspensionCarrier T r := by
-  have hz (n : ℤ) : (T.toEquiv ^ n) (T x) = (T.toEquiv ^ (1 + n)) x := by
+  have hz (n : ℤ) : (T.toEquiv ^ n) (T x) = (T.toEquiv ^ (n + 1)) x := by
     rw [Equiv.Perm.zpow_add_apply, zpow_one, MeasurableEquiv.coe_toEquiv]
   have hS : (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n (T x)) =
       OrderIso.addRight (-r x) ∘ (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n x) ∘
@@ -109,7 +109,7 @@ theorem apply_mem_suspensionCarrier_iff {x : X} :
     simp only [comp_apply, OrderIso.addRight_apply, this]
     ring
   rw [mem_suspensionCarrier_iff, mem_suspensionCarrier_iff, hS]
-  refine and_congr ⟨fun h n ↦ by simpa [hz] using h (n - 1), fun h n ↦ hz n ▸ h (1 + n)⟩
+  refine and_congr ⟨fun h n ↦ by simpa [hz] using h (n - 1), fun h n ↦ hz n ▸ h (n + 1)⟩
     (and_congr ?_ ?_)
   · rw [comp_def, OrderIso.tendsto_atTop_iff, ← tendsto_map'_iff, OrderIso.map_atTop]
   · rw [comp_def, OrderIso.tendsto_atBot_iff, ← tendsto_map'_iff, OrderIso.map_atBot]

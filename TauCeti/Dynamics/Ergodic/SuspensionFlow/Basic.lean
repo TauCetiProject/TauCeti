@@ -245,7 +245,7 @@ theorem proj_zpow (n : ℤ) (x : X) (s : ℝ) :
   set m := h.crossings (x, s) with hm
   have hm' := h.crossings_eq_iff.1 hm.symm
   have hz : (T.toEquiv ^ (m - n)) ((T.toEquiv ^ n) x) = (T.toEquiv ^ m) x := by
-    rw [← Equiv.Perm.zpow_add_apply, add_sub_cancel]
+    rw [← Equiv.Perm.zpow_add_apply, sub_add_cancel]
   have hS : birkhoffSumInt T.toEquiv r (m - n) ((T.toEquiv ^ n) x) =
       birkhoffSumInt T.toEquiv r m x - birkhoffSumInt T.toEquiv r n x := by
     rw [eq_sub_iff_add_eq', ← birkhoffSumInt_add_right_apply, add_sub_cancel]
@@ -265,7 +265,7 @@ theorem proj_eq_proj_iff {p q : X × ℝ} : proj h p = proj h q ↔
   set m := h.crossings p
   set n := h.crossings q
   have hx : (T.toEquiv ^ (m - n)) p.1 = q.1 := (T.toEquiv ^ n).injective <| by
-    rw [← Equiv.Perm.zpow_add_apply, sub_add_cancel, hpq'.1]
+    rw [← Equiv.Perm.zpow_add_apply, add_sub_cancel, hpq'.1]
   refine ⟨m - n, Prod.ext hx ?_⟩
   have := birkhoffSumInt_add_right_apply T.toEquiv r (m - n) n p.1
   rw [sub_add_cancel, hx] at this

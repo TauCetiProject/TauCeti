@@ -120,11 +120,11 @@ theorem birkhoffSumInt_add_right_apply (m n : ℤ) (x : α) :
   induction n using Int.induction_on with
   | zero => simp
   | succ n ih =>
-    rw [← add_assoc, birkhoffSumInt_add_one, birkhoffSumInt_add_one, ih, T.zpow_add_apply,
-      add_assoc]
+    rw [← add_assoc, birkhoffSumInt_add_one, birkhoffSumInt_add_one, ih, add_comm m,
+      T.zpow_add_apply, add_assoc]
   | pred n ih =>
     rw [← add_sub_assoc, birkhoffSumInt_sub_one, birkhoffSumInt_sub_one, ih, add_sub_assoc m,
-      T.zpow_add_apply, add_sub_assoc]
+      add_comm m, T.zpow_add_apply, add_sub_assoc]
 
 /-- The Birkhoff sum at time `-n` is minus the Birkhoff sum at time `n` of the earlier point. -/
 theorem birkhoffSumInt_neg_right_apply (n : ℤ) (x : α) :
