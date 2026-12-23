@@ -216,6 +216,16 @@ theorem corestrict_obj (f : C →ₗc[R] D) (M : ComoduleCat.{u, v, x} R C) :
        of R D M) :=
   rfl
 
+/-- Corestriction leaves the underlying module unchanged, so it preserves finite generation. -/
+instance (f : C →ₗc[R] D) (M : ComoduleCat.{u, v, x} R C) [h : Module.Finite R M] :
+    Module.Finite R ((corestrict (R := R) (C := C) (D := D) f).obj M) :=
+  h
+
+/-- Corestriction leaves the underlying module unchanged, so it preserves projectivity. -/
+instance (f : C →ₗc[R] D) (M : ComoduleCat.{u, v, x} R C) [h : Module.Projective R M] :
+    Module.Projective R ((corestrict (R := R) (C := C) (D := D) f).obj M) :=
+  h
+
 /-- The corestriction functor leaves the underlying linear map of a morphism unchanged. -/
 @[simp]
 theorem corestrict_map_toLinearMap (f : C →ₗc[R] D) {M N : ComoduleCat.{u, v, x} R C} (g : M ⟶ N) :

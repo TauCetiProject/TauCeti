@@ -241,11 +241,7 @@ theorem ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective {R : Type 
     (hg : Function.Bijective (TensorProduct.map (f : C →ₗ[R] D) g ∘ₗ Coalgebra.comul)) :
     (inducedFunctor.{u, v, w, y} f).PreservesEpimorphisms where
   preserves {X Y} h _ := by
-    -- The forgetful functor to modules does not change the underlying function of `h`.
-    have hfun : ⇑((forget₂ (ComoduleCat.{u, w, y} R D) (ModuleCat.{y} R)).map h) = ⇑h := rfl
-    have hh : Function.Surjective h := by
-      rw [← hfun]
-      exact (ModuleCat.epi_iff_surjective _).1 inferInstance
+    have hh : Function.Surjective h := ComoduleCat.surjective_of_epi h
     rw [inducedFunctor_map]
     exact ConcreteCategory.epi_of_surjective _ (Comodule.inducedMap_surjective_of_bijective hg hh)
 

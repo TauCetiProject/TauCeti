@@ -180,14 +180,6 @@ theorem isExternalTensorWithCoefficientsIn_corestrict_free (i₁ : D₁ →ₗc[
   let e₁ := externalTensorFreeIso R D₁ D₂ K (ULift.{max v₁ v₂ w} R)
   let e₂ := freeIsoOfLinearEquiv R (D₁ ⊗[R] D₂)
     ((ULift.moduleEquiv : ULift.{max v₁ v₂ w} R ≃ₗ[R] R).lTensor K ≪≫ₗ TensorProduct.rid R K)
-  have : Module.Finite R ((corestrict i₁).obj M₀) :=
-    inferInstanceAs (Module.Finite R (WithConv (Module.Dual R D₁) ⊗[R] K))
-  have : Module.Projective R ((corestrict i₁).obj M₀) :=
-    inferInstanceAs (Module.Projective R (WithConv (Module.Dual R D₁) ⊗[R] K))
-  have : Module.Finite R ((corestrict i₂).obj N₀) :=
-    inferInstanceAs (Module.Finite R (WithConv (Module.Dual R D₂) ⊗[R] ULift.{max v₁ v₂ w} R))
-  have : Module.Projective R ((corestrict i₂).obj N₀) :=
-    inferInstanceAs (Module.Projective R (WithConv (Module.Dual R D₂) ⊗[R] ULift.{max v₁ v₂ w} R))
   rw [freeOnUnderlying_obj]
   refine .of_externalTensor_iso ((corestrict i₁).obj M₀) ((corestrict i₂).obj N₀) ?_ ?_ ?_
   · exact fun φ m ↦ Subcoalgebra.mem_toSubmodule.mp <| (Subcoalgebra.map_top_toSubmodule i₁).symm ▸
@@ -195,6 +187,8 @@ theorem isExternalTensorWithCoefficientsIn_corestrict_free (i₁ : D₁ →ₗc[
   · exact fun φ n ↦ Subcoalgebra.mem_toSubmodule.mp <| (Subcoalgebra.map_top_toSubmodule i₂).symm ▸
       matrixCoefficient_corestrict_mem_range i₂ N₀ φ n
   · refine (corestrict (Coalgebra.TensorProduct.map i₁ i₂)).mapIso (e₁ ≪≫ e₂).symm ≪≫ eqToIso ?_
+    -- After unfolding `corestrict` on objects, both sides are bundled from the module `M₀ ⊗ N₀`,
+    -- and `externalTensor_corestrict` identifies their coactions.
     rw [corestrict_obj, corestrict_obj, corestrict_obj, ← Comodule.externalTensor_corestrict]
 
 /-- The property of being an external tensor product is invariant under isomorphism. -/

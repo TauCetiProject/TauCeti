@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Coalgebra.Hom
 import TauCeti.Algebra.Module.Projective.Saturation
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Coalgebras with enough split finite projective subcoalgebras
@@ -179,23 +180,22 @@ subcoalgebras. -/
 instance HasSplitFiniteSubcoalgebras.baseChange :
     HasSplitFiniteSubcoalgebras S (S ⊗[R] B) where
   exists_split_of_fg N hN := by
-    obtain ⟨t, rfl⟩ := hN
-    obtain ⟨M, hM, ht⟩ :=
-      TensorProduct.exists_finite_submodule_right_of_setFinite (t : Set (S ⊗[R] B)) t.finite_toSet
+    have : Module.Finite S N := Module.Finite.iff_fg.mpr hN
+    obtain ⟨M, hM, hNM⟩ := N.subtype.exists_fg_forall_mem_range_lTensor
     obtain ⟨D, _, _, _, i, r, _, _, hr, hi⟩ :=
-      HasSplitFiniteSubcoalgebras.exists_split_of_fg M (Module.Finite.iff_fg.mp hM)
+      HasSplitFiniteSubcoalgebras.exists_split_of_fg M hM
     refine ⟨S ⊗[R] D, _, _, _, Coalgebra.TensorProduct.map (.id S S) i,
       TensorProduct.AlgebraTensorModule.map .id r, inferInstance, inferInstance,
-      Coalgebra.TensorProduct.leftInverse_map (fun _ ↦ rfl) hr, ?_⟩
-    have hle : LinearMap.range (M.subtype.lTensor S) ≤
-        LinearMap.range (i.toLinearMap.lTensor S) :=
+      Coalgebra.TensorProduct.leftInverse_map (fun _ ↦ rfl) hr, fun x hx ↦ ?_⟩
+    have hmap (y : S ⊗[R] D) :
+        Coalgebra.TensorProduct.map (.id S S) i y = i.toLinearMap.lTensor S y := by
+      induction y with
+      | tmul s d => simp
+      | add y z hy hz => simp only [map_add, hy, hz]
+    have hle : LinearMap.range (M.subtype.lTensor S) ≤ LinearMap.range (i.toLinearMap.lTensor S) :=
       TensorProduct.range_map_mono le_rfl (by rwa [Submodule.range_subtype])
-    refine Submodule.span_le.mpr fun x hx ↦ ?_
-    obtain ⟨y, hy⟩ := LinearMap.mem_range.mp (hle (ht hx))
-    refine LinearMap.mem_range.mpr ⟨y, ?_⟩
-    rw [CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
-      CoalgHom.id_toLinearMap, ← LinearMap.baseChange, LinearMap.baseChange_eq_lTensor, ← hy,
-      CoalgHom.toLinearMap_eq_ofClass]
+    obtain ⟨y, hy⟩ := LinearMap.mem_range.mp (hle (hNM ⟨x, hx⟩))
+    exact LinearMap.mem_range.mpr ⟨y, (hmap y).trans hy⟩
 
 end BaseChange
 

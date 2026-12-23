@@ -13,14 +13,15 @@ import TauCeti.Algebra.Coalgebra.Comodule.Descent
 # Corestriction along a split coalgebra map is fully faithful
 
 Let `f : C → D` be a map of coalgebras over a commutative ring. Corestriction from `C`-comodules to
-`D`-comodules is additive and faithful. If `f` has a linear retraction, it is also full, and its
-essential image consists of the `D`-comodules `V` whose coaction takes values in `V ⊗ f(C)`. No
-flatness of the coalgebras or of the comodules is needed.
+`D`-comodules is additive and faithful. If `f` has a linear retraction, it is also full, and every
+`D`-comodule `V` whose coaction takes values in `V ⊗ f(C)` lies in its essential image. No flatness
+of the coalgebras or of the comodules is needed.
 
 ## Main results
 
 * `TauCeti.ComoduleCat.full_corestrict_of_leftInverse`: corestriction is full.
-* `TauCeti.ComoduleCat.exists_corestrict_iso_of_leftInverse`: comodules in the essential image.
+* `TauCeti.ComoduleCat.exists_corestrict_iso_of_leftInverse`: a sufficient condition for a comodule
+  to lie in the essential image.
 
 ## References
 

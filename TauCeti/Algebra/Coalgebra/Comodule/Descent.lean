@@ -21,8 +21,9 @@ colimit (see `TauCeti.Algebra.Coalgebra.Comodule.DirectLimit`).
 Over a field, a comodule descends uniquely through a coalgebra inclusion exactly when its
 coaction lands in the image of the smaller coefficient coalgebra. This gives the extension
 criterion for rational representations whose coefficients lie in a coordinate subbialgebra.
-Over an arbitrary commutative semiring the same criterion holds for a coalgebra map which has a
-linear retraction (`CoalgHom.exists_corestrict_eq_of_leftInverse`).
+Over an arbitrary commutative semiring, a comodule whose coaction lands in the image of a coalgebra
+map with a linear retraction descends along that map
+(`CoalgHom.exists_corestrict_eq_of_leftInverse`).
 
 The construction uses `LinearMap.codRestrictOfInjective` and the existing comodule
 corestriction. See Sweedler, *Hopf Algebras*, Chapter 2, for coalgebra corestriction.

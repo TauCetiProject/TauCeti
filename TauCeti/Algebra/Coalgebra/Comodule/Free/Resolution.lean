@@ -58,11 +58,11 @@ private theorem finite_projective_kernel_comp {X K Y : ComoduleCat.{u, v, w} R C
     (p : X ⟶ K) [Epi p] (m : K ⟶ Y) [Mono m] :
     Module.Finite R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) ∧
       Module.Projective R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) := by
+  -- The modules underlying `X` and `K` are bundled as additive monoids. The lemmas below on
+  -- kernels of surjections between projective modules need their additive group structures.
   let := Module.addCommMonoidToAddCommGroup R (M := X)
   let := Module.addCommMonoidToAddCommGroup R (M := K)
-  have hp : Function.Surjective p.toLinearMap :=
-    (ModuleCat.epi_iff_surjective _).mp
-      (inferInstance : Epi ((forget₂ _ (ModuleCat R)).map p))
+  have hp : Function.Surjective p.toLinearMap := surjective_of_epi p
   let e : (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) ≃ₗ[R] LinearMap.ker p.toLinearMap :=
     isoToLinearEquiv (R := R) (C := C) (kernelCompMono p m ≪≫ kernelIsoKer p) ≪≫ₗ
       LinearEquiv.ofEq _ _ (Comodule.Hom.ker_toSubmodule p)
@@ -172,10 +172,8 @@ theorem freeResolution_map_f_zero_comp_augmentation {V W : ComoduleCat.{u, v, ma
 
 /-- The augmentation of the free resolution is surjective. -/
 theorem freeResolutionAugmentation_surjective (V : ComoduleCat.{u, v, max u v w} R C) :
-    Function.Surjective (freeResolutionAugmentation.{u, v, w} V) := by
-  have h : Epi ((forget₂ _ (ModuleCat R)).map ((freeCover.{u, v, w} R C).augmentation V)) :=
-    inferInstance
-  exact (ModuleCat.epi_iff_surjective _).mp h
+    Function.Surjective (freeResolutionAugmentation.{u, v, w} V) :=
+  surjective_of_epi ((freeCover.{u, v, w} R C).augmentation V)
 
 /-- The free resolution of `V`, augmented towards `V`, is exact at its degree zero term. -/
 theorem freeResolution_exact_zero (V : ComoduleCat.{u, v, max u v w} R C) :
