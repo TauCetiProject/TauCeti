@@ -116,13 +116,11 @@ theorem IsLagrangian.smul (hL : A.IsLagrangian L) (g : unitaryGroupOf A) :
     conv_lhs => rw [← smul_inv_smul g y]
     simpa only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec] using hg x (g⁻¹ • y)
   refine isLagrangian_iff.2 fun y ↦
-    (Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans hL.mem_iff).trans
-      ⟨fun h x hx ↦ ?_, fun h z hz ↦ ?_⟩
-  · obtain ⟨z, hz, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists x g L).1 hx
-    rw [pair]
-    exact h z hz
-  · rw [← pair]
-    exact h _ (Submodule.smul_mem_pointwise_smul z g L hz)
+    (Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans hL.mem_iff).trans ?_
+  simp only [← pair]
+  -- The action of `g` on submodules is that of its matrix, to which `coe_pointwise_smul` applies.
+  simp only [Subgroup.smul_def, Units.smul_def, ← SetLike.mem_coe, Submodule.coe_pointwise_smul,
+    Set.forall_mem_smul_set]
 
 end UnitaryGroup
 

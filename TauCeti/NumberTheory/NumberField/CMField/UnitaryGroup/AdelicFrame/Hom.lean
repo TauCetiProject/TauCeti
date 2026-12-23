@@ -68,7 +68,7 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
 * `TauCeti.FramedHermitianSpace.homIsometry`: the homomorphism sending `(γ, γ′)` to the rational
   isometry `x ↦ γ′ x γ⁻¹` of `Hom(S, T)`, the Kronecker product `γ′ ⊗ (γ⁻¹)ᵀ`.
-* `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
+* `TauCeti.FramedHermitianSpace.rationalEmbedding_homIsometry`,
   `TauCeti.FramedHermitianSpace.onHom_mem_rationalPoints_hom`: for rational points `g ∈ Γ_S`
   and `h ∈ Γ_T`, the action `x ↦ h x g⁻¹` is a rational point of `Hom(S, T)`.
 * `TauCeti.adelicUnitaryGroup.det_onHom`: the determinant of `x ↦ h x g⁻¹` is
@@ -620,29 +620,19 @@ theorem coe_homIsometry (p : unitaryGroupOf S.gram × unitaryGroupOf T.gram) :
         ((p.2 : GL n' E), GeneralLinearGroup.inverseTranspose p.1) := by
   simp [homIsometry, unitaryGroupOf.coe_dualPairHom]
 
-/-- **Rational points of the space of maps.** If `k ∈ U(J_T ⊗ (J_S⁻¹)ᵀ)` is the Kronecker product
-`γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, its rational embedding is the action
-`x ↦ h x g⁻¹` of the rational embeddings `g` of `γ` and `h` of `γ′`. -/
-theorem rationalEmbedding_hom {k : unitaryGroupOf (S.hom T).gram} {γ : unitaryGroupOf S.gram}
-    {γ' : unitaryGroupOf T.gram}
-    (hk : (k : GL (n' × n) E) =
-      GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ)) :
-    (S.hom T).rationalEmbedding k =
-      adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding γ, T.rationalEmbedding γ') := by
+/-- **Rational points of the space of maps.** The rational embedding of `homIsometry (γ, γ′)`, the
+Kronecker product `γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, is the action `x ↦ h x g⁻¹` of
+the rational embeddings `g` of `γ` and `h` of `γ′`. -/
+theorem rationalEmbedding_homIsometry (p : unitaryGroupOf S.gram × unitaryGroupOf T.gram) :
+    (S.hom T).rationalEmbedding (S.homIsometry T p) =
+      adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding p.1, T.rationalEmbedding p.2) := by
   -- `GeneralLinearGroup.map_eq_unitsMap` puts the entrywise maps in the `Units.map` form of
   -- `RingHom.map_inverseTranspose` and `RingHom.map_kroneckerHom`.
   -- Both sides are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`.
   refine Subtype.ext (Prod.ext ?_ ?_) <;>
-  simp only [coe_rationalEmbedding, frame_hom, hk, adelicUnitaryGroup.coe_onHom,
+  simp only [coe_rationalEmbedding, frame_hom, coe_homIsometry, adelicUnitaryGroup.coe_onHom,
     GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
     RingHom.map_inverseTranspose, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
-
-/-- The rational embedding of `homIsometry (γ, γ′)` is the action `x ↦ h x g⁻¹` of the rational
-embeddings `g` of `γ` and `h` of `γ′`. -/
-theorem rationalEmbedding_homIsometry (p : unitaryGroupOf S.gram × unitaryGroupOf T.gram) :
-    (S.hom T).rationalEmbedding (S.homIsometry T p) =
-      adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding p.1, T.rationalEmbedding p.2) :=
-  rationalEmbedding_hom S T (coe_homIsometry S T p)
 
 /-- The action `x ↦ h x g⁻¹` of rational points `g ∈ Γ_S` and `h ∈ Γ_T` is a rational point of
 `Hom(S, T)`. -/
