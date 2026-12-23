@@ -136,8 +136,8 @@ theorem exists_toRingHom_eq_algebraMap [Algebra.IsAlgebraic k κ] (L : Coordinat
   have h : IsIntegral (algebraicClosure k (E i)) (algebraMap κ Ω a) :=
     (Algebra.IsIntegral.isIntegral (R := k) a).map_of_comp_eq
       (algebraMap k (algebraicClosure k (E i))) (algebraMap κ Ω) <| RingHom.ext fun b ↦ by
-        rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingHom.comp_apply,
-          RingHom.comp_apply, ← IsScalarTower.algebraMap_apply, L.toRingHom_algebraMap_base]
+        simp only [RingHom.algebraMap_toAlgebra, f, RingHom.comp_apply,
+          ← IsScalarTower.algebraMap_apply, L.toRingHom_algebraMap_base]
   obtain ⟨c, hc⟩ := RingHom.mem_range.1 (IsAlgClosed.isIntegral_iff_mem_range.1 h)
   exact ⟨c, by rw [← hc, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
     IntermediateField.algebraMap_apply]⟩
@@ -223,12 +223,12 @@ private theorem restrict_mul (L : CoordinateLift k F κ Q Ω E) (i : ι)
     (σ τ : frobeniusWeilGroup k F κ Q Ω) :
     restrict L i (σ * τ) = restrict L i σ * restrict L i τ := by
   refine AlgEquiv.ext fun y ↦ (L.toRingHom i).injective ?_
-  rw [AlgEquiv.mul_apply, toRingHom_restrict, toRingHom_restrict, toRingHom_restrict,
-    FiniteField.map_zpow_apply_of_forall_apply_eq_pow
-      (FiniteField.frobeniusAlgEquivFieldRange_apply k κ Ω)
-      (FiniteField.frobeniusAlgEquivFieldRange_apply k κ Ω) (σ : Ω ≃ₐ[κ] Ω),
-    ← AlgEquiv.mul_apply (_ ^ _), ← zpow_add, map_mul, Pi.mul_apply, toAdd_mul, neg_add,
-    Subgroup.coe_mul, AlgEquiv.mul_apply]
+  -- The powers of the Frobenius of `Ω` commute with `σ`.
+  have h := FiniteField.map_zpow_apply_of_forall_apply_eq_pow
+    (FiniteField.frobeniusAlgEquivFieldRange_apply k κ Ω)
+    (FiniteField.frobeniusAlgEquivFieldRange_apply k κ Ω) (σ : Ω ≃ₐ[κ] Ω)
+  simp only [AlgEquiv.mul_apply, toRingHom_restrict, h, map_mul, Subgroup.coe_mul, Pi.mul_apply,
+    toAdd_mul, neg_add, zpow_add]
 
 variable [IsAlgClosed κ] [∀ i, Algebra k (E i)] [∀ i, IsScalarTower k (F i) (E i)]
 

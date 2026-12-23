@@ -187,7 +187,7 @@ theorem isDomain_piTensorProduct_tensorProduct {ι : Type*} [Finite ι] {F : ι 
     [Algebra k A] : IsDomain ((⨂[k] i, F i) ⊗[k] A) := by
   induction ι using Finite.induction_empty_option with
   | of_equiv e ih =>
-    have : IsDomain ((⨂[k] i, F (e.symm.symm i)) ⊗[k] A) := ih fun i ↦ hex (e i)
+    have := ih (F := fun i ↦ F (e.symm.symm i)) fun i ↦ hex (e.symm.symm i)
     exact (Algebra.TensorProduct.congr (PiTensorProduct.reindexAlgEquiv (R := k) F e.symm)
       (AlgEquiv.refl : A ≃ₐ[k] A)).toMulEquiv.isDomain
   | h_empty =>

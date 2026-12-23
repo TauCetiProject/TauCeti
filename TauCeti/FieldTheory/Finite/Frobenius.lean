@@ -183,8 +183,8 @@ theorem eq_of_forall_zpow_apply_eq {R A B : Type*} [CommSemiring R] [Semiring A]
     (Polynomial.eq_zero_of_infinite_isRoot _ (Set.infinite_univ.mono fun x _ ↦ ?_))
   -- The power `φ ^ (a - b)` fixes `f x`, and hence so does `φ ^ (a - b).natAbs`.
   have hx : φ ^ (a - b) • f x = f x := by
-    rw [sub_eq_neg_add, zpow_add, mul_smul, AlgEquiv.smul_def, AlgEquiv.smul_def, h,
-      ← AlgEquiv.mul_apply, ← zpow_add, neg_add_cancel, zpow_zero, AlgEquiv.one_apply]
+    rw [sub_eq_neg_add, zpow_add, zpow_neg, mul_smul, inv_smul_eq_iff]
+    simpa only [AlgEquiv.smul_def] using h x
   replace hx := MulAction.pow_smul_eq_iff_minimalPeriod_dvd.2
     (Int.natCast_dvd.1 (MulAction.zpow_smul_eq_iff_minimalPeriod_dvd.1 hx))
   replace hx : f (x ^ q ^ (a - b).natAbs) = f x := by

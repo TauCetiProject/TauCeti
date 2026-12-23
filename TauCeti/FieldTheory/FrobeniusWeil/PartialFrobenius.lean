@@ -105,19 +105,23 @@ theorem subfield_eq_top_of_coordinateEmbedding_mem {S : Subfield Q}
   have hF (t : ⨂[k] i, F i) : algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q (t ⊗ₜ[k] 1) ∈ S := by
     induction t using PiTensorProduct.induction_on with
     | smul_tprod r x =>
-      rw [Algebra.smul_def, tprod_eq_prod_singleAlgHom, ← mul_one (1 : κ),
-        ← Algebra.TensorProduct.tmul_mul_tmul, map_mul, algebraMap_algebraMap_tmul_one,
-        ← Algebra.TensorProduct.includeLeft_apply (S := k), map_prod, map_prod]
-      refine S.mul_mem (hκ _) (S.prod_mem fun i _ ↦ ?_)
-      rw [Algebra.TensorProduct.includeLeft_apply, ← coordinateEmbedding_apply]
-      exact h i (x i)
+      have hx : algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q ((r • ⨂ₜ[k] i, x i) ⊗ₜ[k] 1) =
+          algebraMap κ Q (algebraMap k κ r) * ∏ i, coordinateEmbedding k F κ Q i (x i) := by
+        simp only [← algebraMap_algebraMap_tmul_one (F := F), coordinateEmbedding_apply,
+          ← map_prod, ← map_mul, Algebra.smul_def, tprod_eq_prod_singleAlgHom,
+          ← Algebra.TensorProduct.includeLeft_apply (S := k)]
+      rw [hx]
+      exact S.mul_mem (hκ _) (S.prod_mem fun i _ ↦ h i (x i))
     | add x y hx hy => rw [TensorProduct.add_tmul, map_add]; exact S.add_mem hx hy
   have hT (t : (⨂[k] i, F i) ⊗[k] κ) : algebraMap _ Q t ∈ S := by
     induction t with
     | add x y hx hy => rw [map_add]; exact S.add_mem hx hy
     | tmul a c =>
-      rw [← mul_one a, ← one_mul c, ← Algebra.TensorProduct.tmul_mul_tmul, map_mul,
-        ← Algebra.TensorProduct.right_algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+      have hac : algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q (a ⊗ₜ[k] c) =
+          algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q (a ⊗ₜ[k] 1) * algebraMap κ Q c := by
+        simp [IsScalarTower.algebraMap_apply κ ((⨂[k] i, F i) ⊗[k] κ) Q, ← map_mul,
+          Algebra.TensorProduct.right_algebraMap_apply]
+      rw [hac]
       exact S.mul_mem (hF a) (hκ c)
   refine eq_top_iff.2 fun y _ ↦ ?_
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := (⨂[k] i, F i) ⊗[k] κ) y
@@ -166,26 +170,30 @@ other factors, for `q` the number of elements of `k`. -/
 noncomputable def partialFrobenius (i : ι) : Q →ₐ[κ] Q :=
   (tensorFrobenius k F i).fractionRingTensorMap (tensorFrobenius_injective k F κ Q i) κ Q Q
 
+/-- The partial Frobenius at `i` acts on the `j`-th factor as the `j`-th entry of the family of
+endomorphisms that is the `q`-power Frobenius at `i` and the identity elsewhere. -/
+private theorem partialFrobenius_coordinateEmbedding (i j : ι) (x : F j) :
+    partialFrobenius k F κ Q i (coordinateEmbedding k F κ Q j x) =
+      coordinateEmbedding k F κ Q j
+        ((Pi.mulSingle i (FiniteField.frobeniusAlgHom k (F i)) : ∀ l, F l →ₐ[k] F l) j x) := by
+  simp only [partialFrobenius, tensorFrobenius, coordinateEmbedding_apply, map_one,
+    AlgHom.fractionRingTensorMap_algebraMap_tensorProduct, Algebra.TensorProduct.map_tmul,
+    mapAlgHom_singleAlgHom]
+
 /-- The partial Frobenius at `i` is the `q`-power map on the `i`-th factor. -/
 @[simp]
 theorem partialFrobenius_coordinateEmbedding_self (i : ι) (x : F i) :
     partialFrobenius k F κ Q i (coordinateEmbedding k F κ Q i x) =
       coordinateEmbedding k F κ Q i x ^ Fintype.card k := by
-  rw [partialFrobenius, coordinateEmbedding_apply,
-    AlgHom.fractionRingTensorMap_algebraMap_tensorProduct, Algebra.TensorProduct.map_tmul, map_one,
-    tensorFrobenius, mapAlgHom_singleAlgHom, Pi.mulSingle_eq_same,
-    FiniteField.frobeniusAlgHom_apply, ← coordinateEmbedding_apply, map_pow,
-    ← coordinateEmbedding_apply]
+  rw [partialFrobenius_coordinateEmbedding, Pi.mulSingle_eq_same,
+    FiniteField.frobeniusAlgHom_apply, map_pow]
 
 /-- The partial Frobenius at `i` is the identity on the `j`-th factor for `j ≠ i`. -/
 @[simp]
 theorem partialFrobenius_coordinateEmbedding_of_ne {i j : ι} (h : j ≠ i) (x : F j) :
     partialFrobenius k F κ Q i (coordinateEmbedding k F κ Q j x) =
       coordinateEmbedding k F κ Q j x := by
-  rw [partialFrobenius, coordinateEmbedding_apply,
-    AlgHom.fractionRingTensorMap_algebraMap_tensorProduct, Algebra.TensorProduct.map_tmul, map_one,
-    tensorFrobenius, mapAlgHom_singleAlgHom, Pi.mulSingle_eq_of_ne h, AlgHom.one_apply,
-    ← coordinateEmbedding_apply]
+  rw [partialFrobenius_coordinateEmbedding, Pi.mulSingle_eq_of_ne h, AlgHom.one_apply]
 
 /-- The `q`-th power of every element of `Q` is in the range of every partial Frobenius. -/
 theorem exists_partialFrobenius_eq_pow (i : ι) (y : Q) :
