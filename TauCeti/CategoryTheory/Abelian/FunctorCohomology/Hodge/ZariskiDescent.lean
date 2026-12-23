@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.ExteriorMod
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.LocalizationVanishing
-import TauCeti.CategoryTheory.Elements
 
 /-!
 # Zariski descent for the exterior algebra coefficients
