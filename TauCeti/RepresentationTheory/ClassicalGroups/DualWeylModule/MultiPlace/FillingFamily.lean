@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+public import TauCeti.LinearAlgebra.Basis.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FillingFamily
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace.FullColumns
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace.BaseChange
 
 /-!
 # Bideterminant basis families at several places
@@ -18,15 +20,15 @@ family of fillings of the Young diagram `μ τ` (`TauCeti.DualWeylModule.IsBidet
 bideterminants are a `ℤ`-basis of the one-place dual Weyl lattice, for instance the semistandard
 tableaux. This file shows that the products over the places of the bideterminants of these families
 form a basis of the multi-place dual Weyl module `TauCeti.multiDualWeylModule` over every
-commutative ring, and that nothing about this basis depends on the families chosen.
+commutative ring. Two choices of families give bases differing by an integer matrix with integer
+inverse, with the same content generating function.
 
 * Over every commutative ring `R`, the products `∏ τ, b_{I τ (x τ)}`, for `x : ∀ τ, ι τ`, form an
   `R`-basis of the multi-place dual Weyl module
   (`TauCeti.DualWeylModule.multiBideterminantBasis`). For the semistandard tableaux at every place
   it is the multi-place standard basis `TauCeti.DualWeylModule.multiStandardBasis`.
-* Two choices of families at every place differ by the Kronecker product of the one-place
-  transition matrices, an integer matrix with an integer inverse, which expresses one product
-  family in the other over every commutative ring
+* Two choices of families at every place differ by an integer matrix with an integer inverse,
+  which expresses one product family in the other over every commutative ring
   (`TauCeti.DualWeylModule.exists_int_matrix_prod_rename_bideterminant`).
 * Multiplied by powers of the full-row minors, the basis is a basis of the multi-place dual Weyl
   module with as many further full columns at each place
@@ -57,20 +59,12 @@ universe u
 
 open Matrix MvPolynomial
 
+open scoped TensorProduct
+
 namespace TauCeti.DualWeylModule
 
 variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N n : Φ → ℕ} {μ : Φ → YoungDiagram}
   {hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ}
-
-/-- Expanding each factor of a product over the places with an integer matrix expands the product
-with the Kronecker product of the matrices. -/
-private theorem prod_rename_sum_zsmul {R : Type*} [CommRing R] {ι ι' : Φ → Type*}
-    [∀ τ, Fintype (ι τ)] (A : ∀ τ, Matrix (ι τ) (ι' τ) ℤ)
-    (f : ∀ τ, ι τ → MvPolynomial (Fin (N τ) × Fin (n τ)) R) (x' : ∀ τ, ι' τ) :
-    ∏ τ : Φ, rename (Sigma.mk τ) (∑ x, A τ x (x' τ) • f τ x) =
-      ∑ x : ∀ τ, ι τ, kroneckerPi A x x' • ∏ τ : Φ, rename (Sigma.mk τ) (f τ (x τ)) := by
-  simp only [map_sum, zsmul_eq_mul, map_mul, map_intCast, Fintype.prod_sum,
-    Finset.prod_mul_distrib, kroneckerPi_apply, Int.cast_prod]
 
 variable {ι ι' : Φ → Type*}
   {I : ∀ τ, ι τ → ∀ i j : ℕ, (i, j) ∈ μ τ → Fin (N τ)}
@@ -80,8 +74,7 @@ variable {ι ι' : Φ → Type*}
 every place `τ` both `I τ` and `I' τ` are bideterminant basis families, there are integer matrices
 `A` and `B`, inverse to each other, such that over every commutative ring `R` the product of the
 bideterminants of `I' τ (x' τ)` is `∑ x, A x x' •` the product of the bideterminants of
-`I τ (x τ)`, and conversely with `B`. The matrices are the Kronecker products of the one-place
-transition matrices. -/
+`I τ (x τ)`, and conversely with `B`. -/
 theorem exists_int_matrix_prod_rename_bideterminant [∀ τ, Fintype (ι τ)] [∀ τ, DecidableEq (ι τ)]
     [∀ τ, Fintype (ι' τ)] [∀ τ, DecidableEq (ι' τ)] (h : ∀ τ, IsBideterminantBasis (hμ τ) (I τ))
     (h' : ∀ τ, IsBideterminantBasis (hμ τ) (I' τ)) :
@@ -99,10 +92,20 @@ theorem exists_int_matrix_prod_rename_bideterminant [∀ τ, Fintype (ι τ)] [�
   refine ⟨kroneckerPi A, kroneckerPi B, ?_, ?_, fun R _ x' ↦ ?_, fun R _ x ↦ ?_⟩
   · rw [← kroneckerPi_mul, show (fun τ ↦ A τ * B τ) = fun τ ↦ 1 from funext hAB, kroneckerPi_one]
   · rw [← kroneckerPi_mul, show (fun τ ↦ B τ * A τ) = fun τ ↦ 1 from funext hBA, kroneckerPi_one]
-  · rw [← prod_rename_sum_zsmul A (fun τ y ↦ bideterminant R (μ τ) (hμ τ) (I τ y)) x']
-    exact Finset.prod_congr rfl fun τ _ ↦ congrArg _ (hA τ R (x' τ))
-  · rw [← prod_rename_sum_zsmul B (fun τ y ↦ bideterminant R (μ τ) (hμ τ) (I' τ y)) x]
-    exact Finset.prod_congr rfl fun τ _ ↦ congrArg _ (hB τ R (x τ))
+  · calc
+      _ = ∏ τ : Φ, rename (Sigma.mk τ)
+          (∑ y, A τ y (x' τ) • bideterminant R (μ τ) (hμ τ) (I τ y)) :=
+        Finset.prod_congr rfl fun τ _ ↦ congrArg _ (hA τ R (x' τ))
+      _ = _ := by
+        simp only [map_sum, zsmul_eq_mul, map_mul, map_intCast, Fintype.prod_sum,
+          Finset.prod_mul_distrib, kroneckerPi_apply, Int.cast_prod]
+  · calc
+      _ = ∏ τ : Φ, rename (Sigma.mk τ)
+          (∑ y, B τ y (x τ) • bideterminant R (μ τ) (hμ τ) (I' τ y)) :=
+        Finset.prod_congr rfl fun τ _ ↦ congrArg _ (hB τ R (x τ))
+      _ = _ := by
+        simp only [map_sum, zsmul_eq_mul, map_mul, map_intCast, Fintype.prod_sum,
+          Finset.prod_mul_distrib, kroneckerPi_apply, Int.cast_prod]
 
 /-- The product over the places of the bideterminants of bideterminant basis families, as an
 element of the multi-place dual Weyl module. -/
@@ -167,9 +170,8 @@ theorem linearIndependent_prod_rename_bideterminant (h : ∀ τ, IsBideterminant
     LinearIndependent R fun x : ∀ τ, ι τ ↦
       ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (I τ (x τ))) := by
   classical
-  simpa only [Function.comp_def, Submodule.coe_subtype, coe_multiBideterminantBasis] using
-    (multiBideterminantBasis h R).linearIndependent.map' _
-      (multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s).ker_subtype
+  simpa only [coe_multiBideterminantBasis] using
+    (multiBideterminantBasis h R).linearIndependent_coe_basis
 
 /-- Over every commutative ring, the products of bideterminants of bideterminant basis families
 span the multi-place dual Weyl module. -/
@@ -178,12 +180,7 @@ theorem span_prod_rename_bideterminant_eq (h : ∀ τ, IsBideterminantBasis (hμ
     Submodule.span R (Set.range fun x : ∀ τ, ι τ ↦
       ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (I τ (x τ)))) =
         multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s := by
-  classical
-  have := congrArg (Submodule.map
-    (multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s).subtype)
-      (multiBideterminantBasis h R).span_eq
-  simpa only [Submodule.map_span, ← Set.range_comp, Submodule.map_top, Submodule.range_subtype,
-    Function.comp_def, Submodule.coe_subtype, coe_multiBideterminantBasis] using this
+  simpa only [coe_multiBideterminantBasis] using (multiBideterminantBasis h R).span_range_coe
 
 /-- For the semistandard tableaux at every place, the basis of
 `TauCeti.DualWeylModule.multiBideterminantBasis` is the multi-place standard basis. -/
@@ -206,6 +203,18 @@ theorem multiBaseChangeMap_multiBideterminantBasis
   apply Subtype.ext
   simp only [coe_multiBaseChangeMap_apply, coe_multiBideterminantBasis, map_prod, map_rename,
     map_bideterminant]
+
+/-- The inverse base-change isomorphism sends each product basis vector over `S` to
+`1 ⊗ₜ[R]` the corresponding product basis vector over `R`. -/
+@[simp]
+theorem multiBaseChangeEquiv_symm_multiBideterminantBasis
+    (h : ∀ τ, IsBideterminantBasis (hμ τ) (I τ)) (R S : Type*) [CommRing R] [CommRing S]
+    [Algebra R S] (x : ∀ τ, ι τ) :
+    (multiBaseChangeEquiv R S N hμ).symm (multiBideterminantBasis h S x) =
+      1 ⊗ₜ[R] multiBideterminantBasis h R x := by
+  apply (multiBaseChangeEquiv R S N hμ).injective
+  simp only [LinearEquiv.apply_symm_apply, multiBaseChangeEquiv_tmul,
+    multiBaseChangeMap_multiBideterminantBasis, one_smul]
 
 /-- **The character of bideterminant basis families at several places.** The content generating
 function of the products of bideterminant basis families is the product over the places of the
@@ -244,12 +253,24 @@ theorem coe_multiFullColumnsBideterminantBasis (R : Type*) [CommRing R]
     (h : ∀ τ, IsBideterminantBasis ((hμ τ).trans (hN τ)) (I τ)) (x : ∀ τ, ι τ) :
     (multiFullColumnsBideterminantBasis R hμ hν hd hN h x :
         MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R) =
-      ∏ τ : Φ, rename (Sigma.mk τ)
-        (mvPolynomialMinor R id (Fin.castLE (hN τ)) ^ d τ *
-          bideterminant R (μ τ) ((hμ τ).trans (hN τ)) (I τ (x τ))) := by
+      (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (hN τ))) ^ d τ) *
+        ∏ τ : Φ, rename (Sigma.mk τ)
+          (bideterminant R (μ τ) ((hμ τ).trans (hN τ)) (I τ (x τ))) := by
   rw [multiFullColumnsBideterminantBasis, Module.Basis.map_apply, coe_multiFullColumnsEquiv_apply,
     coe_multiBideterminantBasis]
-  simp only [map_mul, map_pow, Finset.prod_mul_distrib]
+
+/-- For semistandard families, the full-column bideterminant basis is the existing
+multi-place full-column basis. -/
+@[simp]
+theorem multiFullColumnsBideterminantBasis_ssytFilling (R : Type*) [CommRing R]
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (hd : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ) (hN : ∀ τ, N τ ≤ n τ) :
+    multiFullColumnsBideterminantBasis (I := fun τ (T : BoundedSSYT (N τ) (μ τ)) ↦ ssytFilling T)
+      R hμ hν hd hN (fun τ ↦ isBideterminantBasis_ssytFilling (N τ) ((hμ τ).trans (hN τ))) =
+        multiFullColumnsBasis R hμ hν hd hN := by
+  ext T : 1
+  apply Subtype.ext
+  rw [coe_multiFullColumnsBideterminantBasis, coe_multiFullColumnsBasis]
 
 end FullColumns
 
