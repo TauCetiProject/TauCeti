@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Automorphisms
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
 
 /-!
 # Rigidity of the rigidified Picard functor
@@ -161,9 +162,8 @@ theorem HasTrivialRigidifiedAutomorphisms.of_isPullback {B S X Y : Scheme.{u}} {
   refine ⟨v, Units.ext ?_⟩
   have hv' := congrArg (fun w ↦ hT.isoPullback.hom.appTop w.val) hv
   simp only [Units.coe_map, MonoidHom.coe_ofClass, Over.mk_hom] at hv' ⊢
-  rwa [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-    ← Scheme.Hom.comp_appTop, hT.isoPullback_hom_fst, Iso.hom_inv_id, Scheme.Hom.id_appTop,
-    CommRingCat.id_apply] at hv'
+  rwa [leftInverse_appTop_of_comp_eq_id hT.isoPullback.hom_inv_id, ← CommRingCat.comp_apply,
+    ← Scheme.Hom.comp_appTop, hT.isoPullback_hom_fst] at hv'
 
 /-- Trivial rigidified automorphisms descend along a flat surjective morphism `p : X ⟶ Y` over `S`,
 for any choice of sections of `X` and `Y`. -/
@@ -183,12 +183,8 @@ theorem HasTrivialRigidifiedAutomorphisms.of_flat_of_surjective {S X Y : Scheme.
   have : Surjective q := MorphismProperty.of_isPullback hq.flip ‹_›
   -- Hence pullback of global functions along `q` is injective.
   have : Epi q := Flat.epi_of_flat_of_surjective q
-  have := ΓSpec.adjunction.isLeftAdjoint
-  have hinj : Function.Injective q.appTop := by
-    have : Mono q.appTop := unop_mono_of_epi (Scheme.Γ.rightOp.map q)
-    exact (ConcreteCategory.mono_iff_injective_of_preservesPullback _).mp this
   obtain ⟨v, hv⟩ := hf T (Units.map (q.appTop.hom : Γ(pullback T.hom g, ⊤) →* _) u)
-  refine ⟨v, Units.ext (hinj ?_)⟩
+  refine ⟨v, Units.ext (q.appTop_injective_of_epi ?_)⟩
   have hv' := congrArg Units.val hv
   simp only [Units.coe_map, MonoidHom.coe_ofClass] at hv' ⊢
   rw [← hv', ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop]
