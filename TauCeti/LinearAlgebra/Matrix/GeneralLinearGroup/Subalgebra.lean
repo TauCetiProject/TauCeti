@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.FixedSubgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Group.Submonoid.Units
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
@@ -37,6 +38,8 @@ endomorphisms of algebras over finite fields, including the zero ring.
 * `Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem`: descent to a subalgebra is
   also equivalent to membership of the entries of the matrix and of the inverse of its
   determinant.
+* `Matrix.GeneralLinearGroup.exists_fg_le_range_map_val`: a finitely generated group of
+  invertible matrices comes from a finitely generated subalgebra.
 * `Matrix.GeneralLinearGroup.units_toSubmonoid_bot_matrix`: for `R → A` injective, the units of
   `M_n(R)` inside `GL_n(A)` are the image of `GL_n(R)`.
 * `Matrix.GeneralLinearGroup.coe_map_val_mem_matrix`: the image of a matrix over the subalgebra
@@ -81,6 +84,23 @@ theorem mem_range_map_val_iff (S : Subalgebra R A) (g : Matrix.GeneralLinearGrou
     ⟨fun ⟨b, hb⟩ ↦ hb ▸ b.property, fun h ↦ ⟨⟨a, h⟩, rfl⟩⟩
   simpa only [MonoidHom.mem_range, hS] using
     mem_range_map_iff_of_injective (n := ι) (f := (S.val : ↥S →+* A)) Subtype.val_injective (g := g)
+
+/-- **Finitely generated groups of invertible matrices come from finitely generated subalgebras**:
+the entries of the generators and of their inverses generate such a subalgebra. -/
+theorem exists_fg_le_range_map_val {Λ : Subgroup (Matrix.GeneralLinearGroup ι A)} (hΛ : Λ.FG) :
+    ∃ S : Subalgebra R A, S.FG ∧
+      Λ ≤ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range := by
+  obtain ⟨s, rfl, hs⟩ := (Subgroup.fg_iff Λ).mp hΛ
+  let t : Set A := ⋃ g ∈ s, Set.range (fun p : ι × ι ↦ (g : Matrix ι ι A) p.1 p.2) ∪
+    Set.range fun p : ι × ι ↦ ((g⁻¹ : Matrix.GeneralLinearGroup ι A) : Matrix ι ι A) p.1 p.2
+  have ht : t.Finite := hs.biUnion fun g _ ↦
+    (Set.finite_range _).union (Set.finite_range _)
+  refine ⟨Algebra.adjoin R t, ⟨ht.toFinset, by simp⟩, ?_⟩
+  rw [Subgroup.closure_le]
+  intro g hg
+  refine (mem_range_map_val_iff _ g).mpr ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
+  · exact Algebra.subset_adjoin (Set.mem_biUnion hg (.inl ⟨(i, j), rfl⟩))
+  · exact Algebra.subset_adjoin (Set.mem_biUnion hg (.inr ⟨(i, j), rfl⟩))
 
 /-- **Descent to a subalgebra through the determinant**: an invertible matrix comes from a
 subalgebra exactly when its entries and the inverse of its determinant lie in it. The entries of

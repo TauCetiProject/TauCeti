@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
+import Mathlib.Algebra.CharP.Reduced
 import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
@@ -45,6 +46,8 @@ levels (`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). A single such factor do
 * `TauCeti.exists_pow_prime_pow_eq_one_of_mem_eigenvalueSubgroup`: if an element of `GLₙ(A)`
   reduces to an element of `q`-power order in characteristic `q`, every element of finite order of
   its eigenvalue group in `Kˣ` has `q`-power order.
+* `TauCeti.isNeat_toLin_map_of_pow_eq_one_of_charP`: when `K` has characteristic `q`, a
+  single reduction of `q`-power order, in any nonzero ring, makes the element neat in `GLₙ(K)`.
 * `TauCeti.isNeat_toLin_map_of_pow_eq_one`: an element of `GLₙ(A)` whose reductions in
   characteristics `q ≠ q'` have `q`-power and `q'`-power order is neat in `GLₙ(K)`.
 * `TauCeti.isNeat_toLin_map_of_isPGroup`: the same for every element of a subgroup of `GLₙ(A)`
@@ -172,6 +175,23 @@ theorem exists_pow_prime_pow_eq_one_of_mem_eigenvalueSubgroup {B : Type*} [CommR
   obtain ⟨k, hk⟩ := exists_pow_mul_prime_pow_eq_one hP.ne_top hq.out hqP
     (eigenvalueSubgroup_le_congruenceUnits hg hfP hz) hfin
   exact ⟨a + k, by rwa [pow_add]⟩
+
+/-- **Neatness from a congruence at one prime in positive characteristic.** Let `A` be a subring of
+a field `K` of characteristic `q` and `g ∈ GLₙ(A)`. If `g` reduces under `f` to an element of
+`q`-power order in a nonzero ring, then `g` is neat in `GLₙ(K)`: a field of characteristic `q` has
+no nontrivial root of unity of `q`-power order. -/
+theorem isNeat_toLin_map_of_pow_eq_one_of_charP {B : Type*} [CommRing B] [Nontrivial B] {q : ℕ}
+    [hq : Fact q.Prime] [CharP K q] {f : A →+* B} {g : GL n A} {a : ℕ}
+    (hg : map f g ^ q ^ a = 1) : IsNeat (toLin (map (algebraMap A K) g)) := by
+  refine isNeat_iff.mpr fun z hz hfin ↦ ?_
+  have hqA : (q : A) = 0 := FaithfulSMul.algebraMap_injective A K (by simp)
+  have : CharP B q :=
+    (CharP.charP_iff_prime_eq_zero hq.out).mpr (by simpa using congrArg f hqA)
+  obtain ⟨k, hk⟩ := exists_pow_prime_pow_eq_one_of_mem_eigenvalueSubgroup hg hz hfin
+  have : ExpChar K q := .prime hq.out
+  have hz1 := (ExpChar.pow_prime_pow_mul_eq_one_iff q k 1 (z : K)).mp
+    (by rw [mul_one, ← Units.val_pow_eq_pow_val, hk, Units.val_one])
+  exact Units.ext (by simpa using hz1)
 
 /-- **Neatness from congruences at two primes.** Let `A` be a subring of a field `K` and
 `g ∈ GLₙ(A)`. If `g` reduces under `f` to an element of `q`-power order in a ring of
