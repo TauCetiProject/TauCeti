@@ -165,22 +165,6 @@ private theorem mul_transpose_sub_mem {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
   rw [← commute_iff_lie_eq, LieRing.of_associative_ring_bracket] at h
   exact h.symm
 
-omit [DecidableEq m] h𝔞 in
-/-- `μ T > 0` for a root vector `X` of `μ ≠ 0` and `T = X * Xᵀ - Xᵀ * X`. -/
-private theorem apply_mul_transpose_sub_pos {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) {X : Matrix m m ℝ}
-    (hX0 : X ≠ 0) (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X)
-    (hT : X * Xᵀ - Xᵀ * X ∈ 𝔞) : 0 < μ ⟨_, hT⟩ := by
-  have hpos := trace_mul_transpose_pos hX0
-  have hT0 : X * Xᵀ - Xᵀ * X ≠ 0 := by
-    intro h0
-    refine hμ (LinearMap.ext fun H ↦ ?_)
-    have h := trace_commutator_mul_of_commutator_eq_smul (hXμ H) Xᵀ
-    rw [h0, zero_mul, trace_zero, eq_comm, mul_eq_zero] at h
-    exact h.resolve_right hpos.ne'
-  have h := ((isSymm_mul_transpose_self X).sub (isSymm_transpose_mul_self X)).trace_mul_self_pos hT0
-  rw [trace_commutator_mul_of_commutator_eq_smul (hXμ ⟨_, hT⟩)] at h
-  exact pos_of_mul_pos_left h hpos.le
-
 /-- **Representatives of restricted root reflections in `K⁰`.** Let `X` be a root vector for the
 restricted root `μ`: a nonzero element of the Lie algebra of `G` with `H * X - X * H = μ H • X` for
 all `H ∈ 𝔞`, where `μ ≠ 0`, and suppose that `Xᵀ` lies in the Lie algebra of `G` too. Then there are
@@ -194,9 +178,9 @@ theorem exists_mem_orthogonalNormalizer_eq_reflection {μ : Dual ℝ 𝔞} (hμ 
       ∃ (c : ℝ) (k : G.orthogonalNormalizer 𝔞), (k : GL m ℝ) = TauCeti.expUnit (c • (X - Xᵀ)) ∧
         (k : GL m ℝ) ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne ∧
           G.orthogonalNormalizerRepresentation 𝔞 k = (reflection hh : 𝔞 →ₗ[ℝ] 𝔞) := by
-  have hT := h𝔞.mul_transpose_sub_mem hX hXT hXμ
-  set T : 𝔞 := ⟨_, hT⟩
-  have hb : 0 < μ T := apply_mul_transpose_sub_pos hμ hX0 hXμ hT
+  set T : 𝔞 := ⟨_, h𝔞.mul_transpose_sub_mem hX hXT hXμ⟩
+  obtain ⟨H₀, hH₀⟩ := DFunLike.ne_iff.1 hμ
+  have hb : 0 < μ T := pos_of_commutator_mul_transpose_sub_eq_smul hX0 hH₀ (hXμ H₀) (hXμ T)
   have hh : μ ((2 / μ T) • T) = 2 := by
     rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hb.ne']
   refine ⟨_, hh, fun H hH ↦ ?_, ?_⟩

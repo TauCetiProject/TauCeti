@@ -147,19 +147,9 @@ theorem exp_mul_mul_exp_neg_eq_cos_smul_add_sin_smul {x y z : R} {a : ℝ}
 theorem exp_smul_mul_mul_exp_neg_smul_eq_neg {x y z : R} {a b : ℝ} (hab : 0 < a * b)
     (hy : x * y - y * x = a • z) (hz : x * z - z * x = -(b • y)) :
     exp ((Real.pi / √(a * b)) • x) * y * exp (-((Real.pi / √(a * b)) • x)) = -y := by
-  have hω := (Real.sqrt_pos.2 hab).ne'
-  have hsq := Real.sq_sqrt hab.le
-  set ω := √(a * b)
-  have h := exp_mul_mul_exp_neg_eq_cos_smul_add_sin_smul (x := (Real.pi / ω) • x) (y := y)
-    (z := (a / ω) • z) (a := Real.pi) ?_ ?_
-  · rwa [Real.cos_pi, Real.sin_pi, zero_smul, add_zero, neg_one_smul] at h
-  · rw [smul_mul_assoc, mul_smul_comm, ← smul_sub, hy, smul_smul, smul_smul, div_mul_eq_mul_div,
-      mul_div_assoc]
-  · rw [smul_mul_smul_comm, smul_mul_smul_comm, mul_comm (a / ω), ← smul_sub, hz, smul_neg,
-      smul_smul]
-    congr 2
-    field_simp
-    exact hsq.symm
+  rw [← continuousCommutator_apply ℝ] at hy hz
+  rw [← exp_continuousCommutator_apply, map_smul]
+  exact ContinuousLinearMap.exp_pi_div_sqrt_smul_apply_eq_neg _ hab hy hz
 
 /-- **Intertwiners of the commutator carry exponentials to conjugations.** If a bounded operator
 `ι : E → R` intertwines `A` with the commutator `y ↦ x * y - y * x`, then
