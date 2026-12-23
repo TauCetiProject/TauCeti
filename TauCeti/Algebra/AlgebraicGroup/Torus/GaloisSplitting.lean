@@ -66,8 +66,10 @@ theorem CommHopfAlgCat.smul_eq_self_of_split {k : Type u} [Field k]
     (hσ : ∀ a : K, σ • algebraMap K (AlgebraicClosure k) a = algebraMap K (AlgebraicClosure k) a)
     (χ : CommHopfAlgCat.additiveCharacterGroup T.obj) : σ • χ = χ := by
   apply Additive.toMul.injective
-  rw [CommHopfAlgCat.toMul_smul]
-  exact GroupLike.smul_eq_self_of_span_eq_top (σ := Field.absoluteGaloisGroup.toAlgEquiv σ)
+  simp only [Field.absoluteGaloisGroup.smul_def] at hσ
+  rw [CommHopfAlgCat.toMul_smul, ← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply σ,
+    AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike]
+  exact GroupLike.smul_eq_self_of_span_eq_top
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp <|
       (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp (hT.groupLikeSpanned _ _)) hσ _
 

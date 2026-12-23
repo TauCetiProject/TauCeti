@@ -106,18 +106,29 @@ instance finite_absoluteWeylGroup : Finite (T.absoluteWeylGroup hT) :=
 theorem smul_mem_absoluteRoots_iff (σ : Field.absoluteGaloisGroup k)
     {χ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj T)} :
     σ • χ ∈ T.absoluteRoots hT ↔ χ ∈ T.absoluteRoots hT := by
-  rw [mem_absoluteRoots_iff, mem_absoluteRoots_iff, CommHopfAlgCat.toMul_smul]
-  exact BialgHom.smul_mem_nontrivialAdjointWeights_iff _ _
-    (Field.absoluteGaloisGroup.toAlgEquiv σ) χ.toMul
+  rw [mem_absoluteRoots_iff, mem_absoluteRoots_iff, CommHopfAlgCat.toMul_smul,
+    ← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply σ,
+    AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike]
+  exact BialgHom.smul_mem_nontrivialAdjointWeights_iff _ _ _ _
 
 /-- **The absolute Galois group normalizes the absolute Weyl group.** -/
 theorem conj_mem_absoluteWeylGroup (σ : Field.absoluteGaloisGroup k)
     {w : MulAut (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T))}
     (hw : w ∈ T.absoluteWeylGroup hT) :
     MulDistribMulAction.toMulAut _ _ σ * w * (MulDistribMulAction.toMulAut _ _ σ)⁻¹ ∈
-      T.absoluteWeylGroup hT :=
-  BialgHom.conj_toMulAut_mem_weylGroup _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-    (Field.absoluteGaloisGroup.toAlgEquiv σ) hw
+      T.absoluteWeylGroup hT := by
+  -- On characters, `σ` acts as the underlying automorphism of the algebraic closure.
+  have hσ : MulDistribMulAction.toMulAut (Field.absoluteGaloisGroup k)
+      (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)) σ =
+        MulDistribMulAction.toMulAut (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) _
+          (Field.absoluteGaloisGroup.toAlgEquiv σ) := by
+    ext1 χ
+    rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulAut_apply,
+      MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
+      ← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, MulEquiv.symm_apply_apply]
+  rw [absoluteWeylGroup_def] at hw ⊢
+  rw [hσ]
+  exact BialgHom.conj_toMulAut_mem_weylGroup _ (CommHopfAlgCat.mkQuotient_surjective _ _) _ hw
 
 /-- A torus in a commutative group has no absolute roots. -/
 theorem absoluteRoots_eq_empty_of_isCocomm [Coalgebra.IsCocomm k H.obj] :

@@ -296,20 +296,25 @@ theorem cocharacterEquiv_dualGaloisAction_smul (σ : Field.absoluteGaloisGroup k
       MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation _ σ
         (D.cocharacterEquiv y) := by
   refine MultiplicativeTypeCommHopfAlgCat.cocharacterLattice_ext fun χ ↦ ?_
+  rw [MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation_apply_apply]
   obtain ⟨x, rfl⟩ := D.characterEquiv.surjective χ
   have hx : D.torusGaloisAction σ • (D.torusGaloisAction σ⁻¹ • x) = x := by
     rw [smul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul]
+  have hsmul (z : X) : D.torusGaloisAction σ • z = (D.torusGaloisAction σ).weightEquiv z := by
+    rw [torusGaloisAction, RootPairing.autOfWeightAction_smul,
+      RootPairing.weightEquiv_autOfWeightAction]
   -- Both sides evaluate to the pairing of `σ⁻¹ x` with `y`.
   have hl : D.rootDatum.toLinearMap x (RootPairing.dualGaloisAction D.torusGaloisAction σ • y) =
       D.rootDatum.toLinearMap (D.torusGaloisAction σ⁻¹ • x) y := by
-    rw [RootPairing.dualGaloisAction_apply]
-    exact (congrArg (fun z ↦ D.rootDatum.toLinearMap z _) hx.symm).trans <|
-      RootPairing.Equiv.toLinearMap_weightEquiv_autFlip (D.torusGaloisAction σ)
-        (D.torusGaloisAction σ⁻¹ • x) y
-  have hr := (MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation_apply_apply _ σ
-    (D.cocharacterEquiv y) (D.characterEquiv x)).trans <|
-      (congrArg _ (D.characterEquiv_torusGaloisAction_smul σ⁻¹ x).symm).trans
-        (D.cocharacterLatticeLinearEquivDual_cocharacterEquiv _ y)
+    conv_lhs => rw [← hx]
+    rw [hsmul, RootPairing.dualGaloisAction_apply, RootPairing.Equiv.autFlip_smul_coweight,
+      RootPairing.Equiv.toLinearMap_weightEquiv, LinearEquiv.apply_symm_apply]
+  have hr : MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual _
+      (D.cocharacterEquiv y) (σ⁻¹ • D.characterEquiv x) =
+        D.rootDatum.toLinearMap (D.torusGaloisAction σ⁻¹ • x) y := by
+    rw [← characterEquiv_torusGaloisAction_smul, cocharacterLatticeLinearEquivDual_cocharacterEquiv]
+  -- The goal is stated for the characters of `D.torusObj`, which are those of the quotient by
+  -- `D.torus` only after unfolding `torusObj`, so rewriting with these equations fails.
   exact ((D.cocharacterLatticeLinearEquivDual_cocharacterEquiv x _).trans hl).trans hr.symm
 
 /-- An absolute Galois automorphism acts trivially on the root datum exactly when it fixes the
@@ -391,8 +396,8 @@ theorem ker_torusGaloisAction_le_ker_galoisAction :
 theorem galoisAction_eq_one_of_split (h : splitTorusCommHopfAlgProperty k
     (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.galoisAction = 1 :=
   MonoidHom.ext fun σ ↦ D.ker_torusGaloisAction_le_ker_galoisAction <|
-    D.torusGaloisAction_eq_one_of_split (h.baseChange k)
-      (Field.absoluteGaloisGroup.toAlgEquiv σ).commutes
+    D.torusGaloisAction_eq_one_of_split (h.baseChange k) fun a ↦ by
+      rw [Field.absoluteGaloisGroup.smul_def, AlgEquiv.commutes]
 
 /-! ### Factorization through the splitting field -/
 
@@ -405,8 +410,9 @@ noncomputable def restrictSplittingField :
 /-- The restriction to the splitting field acts on it as the absolute Galois automorphism. -/
 @[simp]
 theorem coe_restrictSplittingField_apply (σ : Field.absoluteGaloisGroup k) (a : D.splittingField) :
-    (D.restrictSplittingField σ a : AlgebraicClosure k) = σ • (a : AlgebraicClosure k) :=
-  AlgEquiv.restrictNormal_commutes (Field.absoluteGaloisGroup.toAlgEquiv σ) D.splittingField a
+    (D.restrictSplittingField σ a : AlgebraicClosure k) = σ • (a : AlgebraicClosure k) := by
+  rw [restrictSplittingField, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    AlgEquiv.restrictNormalHom_apply, Field.absoluteGaloisGroup.smul_def]
 
 /-- Every automorphism of the splitting field extends to the algebraic closure. -/
 theorem restrictSplittingField_surjective : Function.Surjective D.restrictSplittingField :=
@@ -453,9 +459,13 @@ instance finite_range_galoisAction : Finite D.galoisAction.range :=
 /-- The Galois action on the based root datum has open kernel. -/
 theorem isOpen_ker_galoisAction :
     IsOpen (D.galoisAction.ker : Set (Field.absoluteGaloisGroup k)) := by
+  -- By definition, the absolute Galois group carries the Krull topology of the automorphisms of the
+  -- algebraic closure, so `toAlgEquiv` is the identity map of one topological space.
+  have hid : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
+  have hcont : Continuous D.restrictSplittingField :=
+    (InfiniteGalois.restrictNormalHom_continuous D.splittingField.toIntermediateField).comp hid
   rw [D.galoisAction_factor, ← MonoidHom.comap_ker]
-  exact (InfiniteGalois.restrictNormalHom_continuous
-    D.splittingField.toIntermediateField).isOpen_preimage _ (isOpen_discrete _)
+  exact (isOpen_discrete _).preimage hcont
 
 /-! ### The dual action -/
 
