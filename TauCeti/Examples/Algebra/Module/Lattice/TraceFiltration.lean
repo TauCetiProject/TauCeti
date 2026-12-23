@@ -25,10 +25,11 @@ same trace filtration on the residue space `R² / 𝔪 R²`. On the other hand `
 `a ≡ b` modulo `𝔪`. Hence the trace filtration does not determine a lattice of given type.
 
 For `R = L⟦t⟧` and `a ∈ L` these lattices are defined over `L`, so in equal characteristic a
-rationality condition does not help. In mixed characteristic, a lattice over `B_dR⁺` stable under
-the Galois group is determined by its filtration (`TauCeti.rationalFiltration_inj`), because, by the
-theorem of Tate and Sen, the invariant classes of `B_dR` modulo a `B_dR⁺`-submodule come from the
-field of rationality.
+rationality condition does not help. By contrast, a lattice stable under a group action is
+determined by its filtration if the invariant classes of `K` modulo `R`-submodules come from the
+field of rationality (`TauCeti.rationalFiltration_inj`). By the theorem of Tate and Sen, this holds
+for discrete valuation rings with the formal properties of `B_dR⁺`
+(`TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`).
 
 ## References
 

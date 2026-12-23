@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.StandardLattice
 public import TauCeti.Algebra.Module.Lattice.TraceFiltration
+import Mathlib.RingTheory.Filtration
+import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
@@ -57,7 +59,7 @@ suitable group action.
 
 public section
 
-open TensorProduct
+open IsLocalRing TensorProduct
 open scoped Pointwise
 
 namespace TauCeti
@@ -112,6 +114,41 @@ theorem rationalFiltration_antitone (hϖ : algebraMap A B ϖ ≠ 0) :
   rw [mem_rationalFiltration_iff_one_tmul_mem hπ] at hd ⊢
   exact Submodule.zpow_smul_le_zpow_smul hπ hij Λ hd
 
+/-- The filtration induced by a submodule that spans `B ⊗[L] D` over `B` is exhaustive, if `B` is
+the localization of `A` away from `ϖ`. For a uniformizer `ϖ` of a discrete valuation ring `A` with
+fraction field `B`, this holds by `Irreducible.isLocalizationAway_fractionRing`. -/
+theorem iSup_rationalFiltration [IsLocalization.Away ϖ B]
+    (hΛ : Submodule.span B (Λ : Set (B ⊗[L] D)) = ⊤) : ⨆ i, rationalFiltration ϖ Λ i = ⊤ := by
+  refine eq_top_iff.mpr fun d _ ↦ ?_
+  -- Some multiple `ϖⁿ • (1 ⊗ d)` lies in `Λ`, so `d` lies in the step of index `-n`.
+  obtain ⟨⟨r, hr⟩, hd⟩ := multiple_mem_span_of_mem_localization_span (Submonoid.powers ϖ) B
+    (Λ : Set (B ⊗[L] D)) (1 ⊗ₜ[L] d) (hΛ ▸ Submodule.mem_top)
+  rw [Submodule.span_eq, Submonoid.mk_smul, smul_tmul', ← Algebra.algebraMap_eq_smul_one] at hd
+  obtain ⟨n, rfl⟩ := Submonoid.mem_powers_iff _ _ |>.mp hr
+  refine Submodule.mem_iSup_of_mem (-n : ℤ) (mem_rationalFiltration.mpr ?_)
+  rwa [neg_neg, zpow_natCast, ← map_pow]
+
+/-- Let `A` be a Noetherian local ring, `ϖ` an element of its maximal ideal with nonzero image in
+`B`, and `B` faithfully flat over `L`, for example `L` a field. Then the filtration of `D` induced
+by a finitely generated `A`-submodule of `B ⊗[L] D` is separated. -/
+theorem iInf_rationalFiltration [IsLocalRing A] [IsNoetherianRing A] [Module.FaithfullyFlat L B]
+    (hϖ : ϖ ∈ maximalIdeal A) (h0 : algebraMap A B ϖ ≠ 0) (hΛ : Λ.FG) :
+    ⨅ i, rationalFiltration ϖ Λ i = ⊥ := by
+  refine eq_bot_iff.mpr fun d hd ↦ ?_
+  have hd (i : ℤ) := mem_rationalFiltration.mp ((Submodule.mem_iInf _).mp hd i)
+  have := Module.Finite.iff_fg.mpr hΛ
+  -- The vector `1 ⊗ d = ϖⁿ • (ϖ⁻ⁿ ⊗ d)` lies in `𝔪ⁿ Λ` for all `n`, so it is zero.
+  have h : (⟨1 ⊗ₜ[L] d, by simpa using hd 0⟩ : Λ) = 0 := by
+    rw [← Submodule.mem_bot A, ← Ideal.iInf_pow_smul_eq_bot_of_isLocalRing (M := Λ) _
+      (maximalIdeal.isMaximal A).ne_top]
+    refine (Submodule.mem_iInf _).mpr fun n ↦ ?_
+    convert Submodule.smul_mem_smul (Ideal.pow_mem_pow hϖ n)
+      (Submodule.mem_top (x := (⟨_, hd n⟩ : Λ))) using 1
+    ext
+    simp [smul_tmul', Algebra.smul_def, h0]
+  exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := L) (B := B) D
+    (by simpa using congrArg Subtype.val h)
+
 end Definition
 
 section DiscreteValuationRing
@@ -129,17 +166,6 @@ theorem rationalFiltration_eq_of_irreducible {ϖ' : A} (hϖ : Irreducible ϖ) (h
   rw [mem_rationalFiltration_iff_one_tmul_mem (π := hπ.unit) hπ.unit_spec,
     mem_rationalFiltration_iff_one_tmul_mem (π := hπ'.unit) hπ'.unit_spec,
     Submodule.zpow_smul_eq_zpow_smul_of_irreducible hϖ hϖ' hπ.unit_spec hπ'.unit_spec]
-
-/-- The filtration induced by a submodule that spans `B ⊗[L] D` over `B` is exhaustive. -/
-theorem iSup_rationalFiltration (hϖ : Irreducible ϖ)
-    (hΛ : Submodule.span B (Λ : Set (B ⊗[L] D)) = ⊤) : ⨆ i, rationalFiltration ϖ Λ i = ⊤ := by
-  refine eq_top_iff.mpr fun d _ ↦ ?_
-  -- Some multiple `u ϖⁿ • (1 ⊗ d)` lies in `Λ`, so `d` lies in the step of index `-n`.
-  obtain ⟨r, hr, hd⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem B Λ hΛ (1 ⊗ₜ[L] d)
-  obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hr hϖ
-  rw [mul_smul, Λ.smul_mem_iff_of_isUnit u.isUnit] at hd
-  refine Submodule.mem_iSup_of_mem (-n : ℤ) (mem_rationalFiltration.mpr ?_)
-  rwa [neg_neg, zpow_natCast, ← map_pow, Algebra.algebraMap_eq_smul_one, ← smul_tmul']
 
 /-- If `d` lies in the `i`-th step of the filtration induced by `Λ`, then the class of `1 ⊗ d` lies
 in the `i`-th step of the trace filtration of `Λ`. -/
@@ -172,28 +198,6 @@ section Field
 variable {L A B D : Type*} [Field L] [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
   [Field B] [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [IsFractionRing A B]
   [AddCommGroup D] [Module L D] {ϖ : A} {Λ : Submodule A (B ⊗[L] D)}
-
-/-- The filtration of an `L`-vector space `D` induced by a finitely generated submodule is
-separated. -/
-theorem iInf_rationalFiltration (hϖ : Irreducible ϖ) (hΛ : Λ.FG) :
-    ⨅ i, rationalFiltration ϖ Λ i = ⊥ := by
-  refine eq_bot_iff.mpr fun d hd ↦ by_contra fun hd0 ↦ hϖ.not_isUnit ?_
-  -- Some multiple `u ϖⁿ Λ` lies in the standard lattice.
-  obtain ⟨r, hr, h⟩ := Submodule.IsLattice.exists_ne_zero_forall_smul_mem B
-    (standardLattice L A B D) (span_standardLattice L A B D) hΛ
-  obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hr hϖ
-  have h0 : algebraMap A B ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective A B)).mpr hϖ.ne_zero
-  -- As `d` lies in the step of index `n + 1`, the standard lattice contains `ϖ⁻¹ ⊗ d`.
-  have hmem := h _ (mem_rationalFiltration.mp ((Submodule.mem_iInf _).mp hd (n + 1)))
-  have hpow : ϖ ^ n • algebraMap A B ϖ ^ (-(n + 1 : ℤ)) = (algebraMap A B ϖ)⁻¹ := by
-    rw [Algebra.smul_def, map_pow, zpow_neg, zpow_add_one₀ h0, zpow_natCast, mul_inv,
-      mul_inv_cancel_left₀ (pow_ne_zero n h0)]
-  rw [mul_smul, Submodule.smul_mem_iff_of_isUnit _ u.isUnit, smul_tmul', hpow,
-    tmul_mem_standardLattice_iff hd0] at hmem
-  obtain ⟨a, ha⟩ := hmem
-  exact .of_mul_eq_one a (IsFractionRing.injective A B (by rw [map_mul, ha, mul_inv_cancel₀ h0,
-    map_one]))
 
 /-- The filtration induced by a full lattice vanishes at the indices `i` for which every
 elementary divisor is greater than `-i`. -/

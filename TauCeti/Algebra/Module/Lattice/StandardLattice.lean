@@ -16,7 +16,6 @@ import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -38,7 +37,6 @@ this reduction.
 ## Main results
 
 * `TauCeti.standardLattice_eq_range`: the standard lattice is the image of `A ⊗[L] D`.
-* `TauCeti.span_standardLattice`: the standard lattice spans `B ⊗[L] D` over `B`.
 * `TauCeti.standardLattice_eq_span_image`: the standard lattice is spanned by the vectors `1 ⊗ d`
   for `d` in any set spanning `D`.
 * `TauCeti.standardLattice_eq_span_baseChange`: the standard lattice is spanned by the base change
@@ -90,14 +88,6 @@ variable {D}
 @[simp]
 theorem one_tmul_mem_standardLattice (d : D) : (1 : B) ⊗ₜ[L] d ∈ standardLattice L A B D :=
   Submodule.subset_span ⟨d, rfl⟩
-
-variable (D) in
-/-- The standard lattice spans `B ⊗[L] D` over `B`. -/
-@[simp]
-theorem span_standardLattice :
-    Submodule.span B (standardLattice L A B D : Set (B ⊗[L] D)) = ⊤ := by
-  rw [standardLattice_eq_span, Submodule.span_span_of_tower]
-  exact span_one_tmul_eq_top (X := id) (by rw [Set.range_id, Submodule.span_univ])
 
 variable [Algebra L A] [IsScalarTower L A B]
 

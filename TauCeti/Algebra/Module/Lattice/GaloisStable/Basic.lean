@@ -30,8 +30,9 @@ for every A-submodule S of B, if g x - x ∈ S for all g ∈ Γ, then x - a ∈ 
 Under it, every `Γ`-invariant class of `B ⊗[L] D` modulo an `A`-submodule comes from `D`, and an
 `A`-submodule is stable exactly when it is spanned by the pure tensors `x ⊗ d` it contains. The
 motivating example is `A = B_dR⁺` and `B = B_dR` with the action of an open subgroup of the
-absolute Galois group of `ℚ_p`, whose fixed field is `L`; there the hypothesis is a form of the
-theorem of Tate and Sen (`TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem`).
+absolute Galois group of `ℚ_p`, whose fixed field is `L`. There the hypothesis is a form of the
+theorem of Tate and Sen. For discrete valuation rings with the formal properties of `B_dR⁺`, it is
+`TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`.
 
 The hypothesis cannot be dropped: for the trivial action every submodule is stable, but the span of
 `1 ⊗ e₁ + x ⊗ e₂` contains a nonzero pure tensor only if `x` lies in the image of `L`.

@@ -17,8 +17,12 @@ filtration `F^i = {d ∈ D | t ^ (-i) ⊗ d ∈ Λ}` of `D` (`TauCeti.rationalFi
 group acting compatibly on `A` and `B` and trivially on the image of `L` in `B`, and suppose that
 `Γ`-invariant classes of `B` modulo `A`-submodules come from `L`. Then a `Γ`-stable `Λ` is recovered
 from its filtration: it is the `A`-span `∑ᵢ t ^ (-i) A ⊗ F^i`. Inclusions of stable submodules are
-therefore the same as inclusions of their filtrations. For `A = B_dR⁺`, this is the reason why a
-Galois-stable lattice in `B_dR ⊗ D` is determined by a filtration of `D`.
+therefore the same as inclusions of their filtrations.
+
+For `A = B_dR⁺`, this is the reason why a Galois-stable lattice in `B_dR ⊗ D` is determined by a
+filtration of `D`. The ring `B_dR⁺` is not instantiated here. For discrete valuation rings with its
+formal properties, `TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`
+supplies the assumption on invariant classes.
 
 ## Main results
 
