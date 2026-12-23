@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
-public import TauCeti.CategoryTheory.Abelian.Subobject.CompositionSeries
+public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 
 /-!
 # Graded composition series of graded modules

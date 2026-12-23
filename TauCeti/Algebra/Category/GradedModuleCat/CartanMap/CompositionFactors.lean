@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CompositionSeries
 public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
-import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 
 /-!
 # Graded Cartan entries count graded composition factors
@@ -161,7 +160,6 @@ private theorem gradedFiniteModules_compositionSeries [DirectSum.Decomposition �
     exact (gradedFiniteModules 𝒜).prop_of_isZero
       ((isZero_zero _).of_iso ((Subobject.isoOfEq _ _ h₀).trans Subobject.botCoeIsoZero))
   | succ i ih =>
-    have := simple_cokernel_ofLE_of_covBy (s.step i)
     exact isExtensionClosed_gradedFiniteModules.prop_X₂
       (S := ShortComplex.mk _ _ (cokernel.condition (Subobject.ofLE _ _ (s.step i).le)))
       ((ExactStructure.abelian_conflation _).2 { exact := ShortComplex.exact_cokernel _ })
@@ -191,7 +189,8 @@ theorem coeff_repr_laurentK0_of_eq_compositionMultiplicity
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   obtain ⟨j, d', ⟨e⟩⟩ := (isExhaustiveGradedSimpleFamily_iff S).1 hS
     ⟨_, (gradedFiniteModules 𝒜).prop_of_epi (cokernel.π _) (hfin l.succ)⟩
-    (simple_cokernel_ofLE_of_covBy (s.step l))
+    (Subobject.simple_cokernel_step s l)
+  simp_rw [Subobject.isCompositionFactorAt_iff]
   rw [coeff_repr_of_iso_shiftObj b hb _ e, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
 
 variable {J : Type uJ} [Fintype J] [Finite I]
