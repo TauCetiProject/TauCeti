@@ -105,18 +105,28 @@ noncomputable def colemanInterpolation
       (r.transition_eval_fixed p σ e he) (fun i ↦ (hcont i).comp continuous_subtypeVal))
     (r.bijective_lift_fixed p σ e he hinj hc hp hσ hcont hrange)).symm
 
-include he hp hσ hc hcont hrange hinj
-
 /-- Inverse interpolation is evaluation at every level. -/
-@[simp] theorem coe_colemanInterpolation_symm (u : twistedNormFixedUnits p σ) (n : ℕ) :
+@[simp] theorem coe_colemanInterpolation_symm
+    (he : ∀ n u, r n (e (n + 1) u) = e n (correctedNorm p σ u))
+    (hp : IsSMulRegular R (p : R)) (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom)
+    (hc : Continuous σ.symm) (hcont : ∀ n, Continuous (e n))
+    (hrange : ∀ n, Set.range (r.proj n) ⊆ Set.range (e n))
+    (hinj : Injective fun u : twistedNormFixedUnits p σ ↦ fun n ↦ e n u)
+    (u : twistedNormFixedUnits p σ) (n : ℕ) :
     ((r.colemanInterpolation p σ e he hp hσ hc hcont hrange hinj).symm u).val n = e n u := by
   have := compactSpace_twistedNormFixedUnits p σ hc
   simp [colemanInterpolation]
 
 /-- Evaluating the interpolant recovers the corresponding limit coordinate. -/
-@[simp] theorem eval_colemanInterpolation (x : r.lim) (n : ℕ) :
+@[simp] theorem eval_colemanInterpolation
+    (he : ∀ n u, r n (e (n + 1) u) = e n (correctedNorm p σ u))
+    (hp : IsSMulRegular R (p : R)) (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom)
+    (hc : Continuous σ.symm) (hcont : ∀ n, Continuous (e n))
+    (hrange : ∀ n, Set.range (r.proj n) ⊆ Set.range (e n))
+    (hinj : Injective fun u : twistedNormFixedUnits p σ ↦ fun n ↦ e n u)
+    (x : r.lim) (n : ℕ) :
     e n (r.colemanInterpolation p σ e he hp hσ hc hcont hrange hinj x) = r.proj n x := by
-  rw [← r.coe_colemanInterpolation_symm p σ e he hinj hc hp hσ hcont hrange,
+  rw [← r.coe_colemanInterpolation_symm p σ e he hp hσ hc hcont hrange hinj,
     ContinuousMulEquiv.symm_apply_apply, proj_apply]
 
 end TauCeti.GroupTower

@@ -31,10 +31,6 @@ local notation "K" => padicCyclotomicField p Ω
 local notation "O" n:max => integralClosure ℤ_[p] (K n)
 local notation "S" => Coleman.level p ℤ_[p] Ω
 
-local instance [Field Ω] [Algebra ℚ_[p] Ω] [Algebra ℤ_[p] Ω]
-    [IsScalarTower ℤ_[p] ℚ_[p] Ω] : FaithfulSMul ℤ_[p] Ω :=
-  FaithfulSMul.of_field_isFractionRing ℤ_[p] Ω ℚ_[p] Ω
-
 section Algebraic
 variable [Field Ω] [Algebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra ℤ_[p] Ω] [IsScalarTower ℤ_[p] ℚ_[p] Ω]
 
