@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
-import TauCeti.Algebra.Homology.Monoidal.KFlat.Shift
+import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Shift
 
 /-!
 # The cohomology of derived tensor products is a homological functor
@@ -96,15 +96,8 @@ vanishes exactly when `Hⁿ⁺ᵐ(K ⊗ᴸ N)` does. -/
 lemma isZero_homologyFunctor_derivedTensor_shift_iff (K N : DerivedCategory C) (m n : ℤ) :
     IsZero ((homologyFunctor C n).obj (((derivedTensor C).obj (K⟦m⟧)).obj N)) ↔
       IsZero ((homologyFunctor C (n + m)).obj (((derivedTensor C).obj K).obj N)) := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso K
-  let T (P : CochainComplex C ℤ) [P.IsKFlat] :=
-    leftDerivedTensorObjIsoKFlatTensor (derivedTensor C) (derivedTensorCounit C) P
-  let i : (derivedTensor C).obj (K⟦m⟧) ≅ (derivedTensor C).obj K ⋙ shiftFunctor _ m :=
-    (derivedTensor C).mapIso ((shiftFunctor _ m).mapIso e.symm ≪≫ (Q.commShiftIso m).symm.app P) ≪≫
-      T (P⟦m⟧) ≪≫ P.kFlatTensorShiftIso m ≪≫
-        isoWhiskerRight ((T P).symm ≪≫ (derivedTensor C).mapIso e) _
   rw [← shift_homologyFunctor C n, ← shift_homologyFunctor C (n + m)]
-  exact (((homologyFunctor C 0).shift n).mapIso (i.app N) ≪≫
+  exact (((homologyFunctor C 0).shift n).mapIso (((derivedTensorShift₁Iso C m).app K).app N) ≪≫
     ((homologyFunctor C 0).shiftIso m n (n + m) (add_comm _ _)).app _).isZero_iff
 
 /-- The sequence `Hⁿ(K₁ ⊗ᴸ N) ⟶ Hⁿ(K₂ ⊗ᴸ N) ⟶ Hⁿ(K₃ ⊗ᴸ N)` of a degreewise split short exact
@@ -122,7 +115,7 @@ private lemma exact_map_derivedTensor_flip (P : CochainComplex C ℤ) [P.IsKFlat
 instance preservesZeroMorphisms_derivedTensor_flip_comp_homologyFunctor
     (N : DerivedCategory C) (n : ℤ) :
     ((derivedTensor C).flip.obj N ⋙ homologyFunctor C n).PreservesZeroMorphisms := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso N
+  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_Q_obj_iso N
   have h : IsZero ((Q ⋙ (derivedTensor C).flip.obj (Q.obj P) ⋙ homologyFunctor C n).obj 0) := by
     refine IsZero.of_iso ?_ ((P.derivedTensorHomologyKFlatIso n).app 0)
     exact Functor.map_isZero (HomologicalComplex.homologyFunctor C (.up ℤ) n)
@@ -138,7 +131,7 @@ instance preservesZeroMorphisms_derivedTensor_flip_comp_homologyFunctor
 category, the functor `K ↦ Hⁿ(K ⊗ᴸ N)` sends distinguished triangles to exact sequences. -/
 instance isHomological_derivedTensor_flip_comp_homologyFunctor (N : DerivedCategory C) (n : ℤ) :
     ((derivedTensor C).flip.obj N ⋙ homologyFunctor C n).IsHomological := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso N
+  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_Q_obj_iso N
   suffices ((derivedTensor C).flip.obj (Q.obj P) ⋙ homologyFunctor C n).IsHomological from
     IsHomological.of_iso
       (Functor.isoWhiskerRight ((derivedTensor C).flip.mapIso e) (homologyFunctor C n))

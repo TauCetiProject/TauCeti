@@ -207,7 +207,6 @@ private lemma torAmplitude_etaleStalk_of_iso
     (e : K ≅ (singleFunctor _ c).obj ((constantSheaf (smallEtaleTopology X) _).obj P))
     {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X) :
     torAmplitude (ModuleCat.{u} Λ) a b ((etaleStalk Λ s).mapDerivedCategory.obj K) :=
-  have := (Module.Flat.iff_preservesFiniteLimits_tensorLeft P).1 inferInstance
   (torAmplitude _ _ _).prop_of_iso ((etaleStalk Λ s).mapDerivedCategory.mapIso e ≪≫
     derivedEtaleStalkConstantSheafIso s P c).symm
       (torAmplitude_mono ha hb _ (torAmplitude_singleFunctor_obj_of_flat P c))

@@ -156,7 +156,6 @@ theorem boundedConstructibleFiniteTor_constantSheaf_of_flat (M : ModuleCat.{u} �
     X.boundedConstructibleFiniteTor Λ ((singleFunctor _ n).obj
       ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) :=
   let : HasDerivedCategory (ModuleCat.{u} Λ) := .standard _
-  have := (Module.Flat.iff_preservesFiniteLimits_tensorLeft M).1 inferInstance
   boundedConstructibleFiniteTor_constantSheaf
     (torAmplitude_le_finiteTorAmplitude n n _ (torAmplitude_singleFunctor_obj_of_flat M n))
 

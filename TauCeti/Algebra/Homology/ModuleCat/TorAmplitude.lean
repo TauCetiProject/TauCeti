@@ -52,8 +52,6 @@ amplitude. -/
 theorem IsPerfect.finiteTorAmplitude {K : DerivedCategory (ModuleCat.{u} A)}
     (hK : IsPerfect A K) : finiteTorAmplitude (ModuleCat.{u} A) K := by
   obtain ⟨P, a, b, _, _, _, hP, ⟨e⟩⟩ := (isPerfect_iff K).1 hK
-  have (i : ℤ) : PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i)) :=
-    (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).1 inferInstance
   exact (DerivedCategory.finiteTorAmplitude _).prop_of_iso e
     (torAmplitude_le_finiteTorAmplitude a b _ (torAmplitude_Q_obj_of_flat P))
 
