@@ -35,7 +35,7 @@ public theorem CategoryTheory.Functor.exists_section_ne_zero_iff_of_finite
   constructor
   · rintro ⟨x, hx, hn⟩ i f hf
     have he : F.map f (x i) = x j := hx f
-    exact hn (by rw [← he, hf]; rfl)
+    exact hn (by simp [← he, hf])
   intro h
   let D := F.op ⋙ ModuleCat.lcompFunctor K K K
   let e (i : J) : D.obj (op i) ≃ₗ[K] Module.Dual K (F.obj i) :=

@@ -86,6 +86,17 @@ theorem hom_ext_of_π {X : C ⥤ ModuleCat.{max v w} R} (f g : X ⟶ ∐ F)
   refine comp_eq_zero_of_components F _ _ fun i ↦ ?_
   rw [← Category.assoc, Preadditive.sub_comp, h, sub_self, zero_comp]
 
+omit [DecidableEq ι] in
+/-- If the coproduct at `c` is finitely generated, only finitely many summands are nonzero
+at `c`. -/
+theorem finite_setOf_not_isZero_app (c : C) [h : Module.Finite R ((∐ F).obj c)] :
+    {i | ¬ IsZero ((F i).obj c)}.Finite := by
+  classical
+  let M (i : ι) := (F i).obj c
+  let e := sigmaObjIso F c ≪≫ ModuleCat.coprodIsoDirectSum M
+  simpa only [ModuleCat.isZero_iff_subsingleton, not_subsingleton_iff_nontrivial] using
+    TauCeti.DirectSum.finite_setOf_nontrivial_of_finite (fun i ↦ ↥(M i)) (h.equiv e.toLinearEquiv)
+
 /-- Pairwise orthogonal retracts of a pointwise Noetherian module-valued functor form a
 simultaneous retract: the coproduct inclusion has a left inverse with the given components. -/
 theorem exists_retraction_of_orthogonal {X : C ⥤ ModuleCat.{max v w} R}
@@ -108,12 +119,7 @@ theorem exists_retraction_of_orthogonal {X : C ⥤ ModuleCat.{max v w} R}
     have := hX c
     have hfin := Module.Finite.of_injective (a.app c).hom
       ((ModuleCat.mono_iff_injective _).mp ((NatTrans.mono_iff_mono_app a).mp hmono c))
-    let M (i : ι) := (F i).obj c
-    let e := sigmaObjIso F c ≪≫ ModuleCat.coprodIsoDirectSum M
-    refine (TauCeti.DirectSum.finite_setOf_nontrivial_of_finite (fun i ↦ ↥(M i))
-      (hfin.equiv e.toLinearEquiv)).subset fun i hi ↦ ?_
-    exact not_subsingleton_iff_nontrivial.mp fun hs ↦ hi
-      (ModuleCat.isZero_iff_subsingleton.mpr hs |>.eq_of_tgt _ _)
+    exact (finite_setOf_not_isZero_app F c).subset fun i hi hz ↦ hi (hz.eq_of_tgt _ _)
   obtain ⟨q, hq⟩ := exists_lift_of_finite_support F (fun i ↦ (r i).r) fin
   refine ⟨q, hom_ext_of_π F _ _ fun i ↦ ?_, hq⟩
   rw [Category.assoc, hq, Category.id_comp]

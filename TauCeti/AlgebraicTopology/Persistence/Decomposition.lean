@@ -12,7 +12,6 @@ import Mathlib.Order.Preorder.PairwiseChain
 import TauCeti.Algebra.Category.ModuleCat.CofilteredLimits
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.Algebra.Category.ModuleCat.FunctorCategory
-import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Preadditive.IdempotentKernel
 
 /-!
@@ -71,27 +70,7 @@ private theorem exists_family (hV : IsPFD V) (ht : ¬ IsZero (V.obj t)) :
     simp only [dite_eq_left h] at ha
     exact hn (by rw [← compat f h htS, ha, map_zero])
 
-variable {I : Set ℝ} (hI : I.OrdConnected) (x : ∀ s, V.obj s)
-
-/-- A family supported on `I` that propagates forward from each point of `I` gives a
-morphism from its interval module. -/
-private def inclusion (hx : ∀ {a b} (f : a ⟶ b), a ∈ I → V.map f (x a) = x b)
-    (hz : ∀ b, b ∉ I → x b = 0) : intervalModule K I hI ⟶ V := by
-  classical
-  refine { app := fun a ↦ if ha : a ∈ I then ModuleCat.ofHom
-              (LinearMap.toSpanSingleton K _ (x a) ∘ₗ (intervalModuleObjEquiv ha).toLinearMap)
-            else 0
-           naturality := ?_ }
-  intro a b f
-  by_cases ha : a ∈ I
-  · rw [dite_eq_left ha]
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro z
-    by_cases hb : b ∈ I
-    · simp [hb, intervalModuleObjEquiv_map_hom_apply f ha hb, hx f ha]
-    · simp [hb, hx f ha, hz b hb]
-  · rw [dite_eq_right ha, intervalModule_map_of_notMem_left f ha, zero_comp, zero_comp]
+variable {I : Set ℝ} (x : ∀ s, V.obj s)
 
 /-- On the interval, choose compatible functionals taking value one on `x t`. -/
 private theorem exists_forms (ht : t ∈ I) (hn : ∀ a ∈ I, x a ≠ 0)
@@ -109,40 +88,6 @@ private theorem exists_forms (ht : t ∈ I) (hn : ∀ a ∈ I, x a ≠ 0)
   intro a b f ha hb
   have hw := colimit.w F (homOfLE (leOfHom f : (⟨a, ha⟩ : I) ≤ ⟨b, hb⟩))
   exact LinearMap.ext fun z ↦ congrArg p (ConcreteCategory.congr_hom hw z)
-
-/-- Extend compatible forms by zero. Naturality at the left boundary uses vanishing into `t`. -/
-private def projection (ht : t ∈ I) (early : ∀ {a} (f : a ⟶ t), a ∉ I → V.map f = 0)
-    (p : ∀ a, a ∈ I → Module.Dual K (V.obj a))
-    (hp : ∀ {a b} (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), p b hb ∘ₗ (V.map f).hom = p a ha) :
-    V ⟶ intervalModule K I hI := by
-  classical
-  refine { app := fun b ↦ if hb : b ∈ I then ModuleCat.ofHom
-              ((intervalModuleObjEquiv hb).symm.toLinearMap ∘ₗ p b hb) else 0
-           naturality := ?_ }
-  intro a b f
-  by_cases hb : b ∈ I
-  · rw [dite_eq_left hb]
-    by_cases ha : a ∈ I
-    · rw [dite_eq_left ha]
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro z
-      apply (intervalModuleObjEquiv hb).injective
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-        LinearEquiv.coe_toLinearMap, intervalModuleObjEquiv_map_hom_apply f ha hb,
-        LinearEquiv.apply_symm_apply]
-      exact DFunLike.congr_fun (hp f ha hb) z
-    · have hzero : p b hb ∘ₗ (V.map f).hom = 0 := by
-        rcases le_total b t with h | h
-        · rw [← hp (homOfLE h) hb ht, LinearMap.comp_assoc, ← ModuleCat.hom_comp,
-            ← V.map_comp, early _ ha, ModuleCat.hom_zero, LinearMap.comp_zero]
-        · have hat : a ≤ t := le_of_not_gt fun hta ↦ ha (hI.out ht hb ⟨hta.le, leOfHom f⟩)
-          rw [Subsingleton.elim f (homOfLE hat ≫ homOfLE h), V.map_comp, early _ ha]
-          simp
-      rw [dite_eq_right ha, zero_comp]
-      apply ModuleCat.hom_ext
-      simp [LinearMap.comp_assoc, hzero]
-  · rw [dite_eq_right hb, intervalModule_map_of_notMem_right f hb, comp_zero, comp_zero]
 
 end PersistenceModule
 
@@ -165,18 +110,17 @@ public theorem IsPFD.exists_retract_intervalModule (hV : IsPFD V) (ht : ¬ IsZer
   have hz (a) (ha : a ∉ I) : x a = 0 := not_not.mp ha
   have early {a} (f : a ⟶ t) (ha : a ∉ I) := he f (hz a ha)
   obtain ⟨p, hp, hc⟩ := exists_forms (I := I) x hn (fun _ h ↦ h) (fun f ha _ ↦ hx f ha)
-  let i := inclusion hI x hx hz
-  let r := projection hI hn early p hc
-  refine ⟨I, hn, hI, ⟨⟨i, r, ?_⟩⟩⟩
-  have hmem : t ∈ I := hn
-  suffices h : (i ≫ r).app t = NatTrans.app (𝟙 (intervalModule K I hI)) t from
-    congrArg End.asHom (intervalModule_end_app_injective (hI := hI) hmem
-      (a₁ := End.of (i ≫ r)) (a₂ := End.of (𝟙 _)) h)
-  dsimp only [NatTrans.comp_app, NatTrans.id_app, i, r, inclusion, projection]
-  rw [dite_eq_left hmem, dite_eq_left hmem]
-  apply ModuleCat.hom_ext
-  ext z
-  simp [hp]
+  refine ⟨I, hn, hI, ⟨⟨_, _, intervalModuleDesc_comp_intervalModuleLift
+    (fun a _ ↦ x a) (fun f ha _ ↦ hx f ha) (fun f ha hb ↦ (hx f ha).trans (hz _ hb))
+    p hc ?_ hn hp⟩⟩⟩
+  -- Forms on the support kill images from before its birth, since all maps into `t` do.
+  intro a b f ha hb
+  rcases le_total b t with h | h
+  · rw [← hc (homOfLE h) hb hn, LinearMap.comp_assoc, ← ModuleCat.hom_comp,
+      ← V.map_comp, early _ ha, ModuleCat.hom_zero, LinearMap.comp_zero]
+  · have hat : a ≤ t := le_of_not_gt fun hta ↦ ha (hI.out hn hb ⟨hta.le, leOfHom f⟩)
+    rw [Subsingleton.elim f (homOfLE hat ≫ homOfLE h), V.map_comp, early _ ha]
+    simp
 
 namespace PersistenceModule
 
@@ -197,9 +141,7 @@ private theorem isZero_of_maximal (hV : IsPFD V) {S : Set (Bar V)}
   apply Functor.isZero
   intro t
   by_contra ht
-  have hW : IsPFD W := isPFD_iff.mpr fun s ↦
-    have := isPFD_iff.mp hV s
-    (w.app s).moduleFinite
+  have hW := hV.of_retract w
   obtain ⟨I, htI, hI, ⟨r⟩⟩ := hW.exists_retract_intervalModule ht
   let b : Bar V := ⟨I, ⟨t, htI⟩, hI, r.trans w⟩
   have hb (c) (hc : c ∈ S) : orthogonal b c ∧ orthogonal c b := by

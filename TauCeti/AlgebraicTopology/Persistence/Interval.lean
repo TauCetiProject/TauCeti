@@ -35,6 +35,8 @@ uses that ranks are additive over coproducts (`TauCeti.rankInv_sigma`).
 ## Main definitions
 
 * `TauCeti.intervalModule R I hI`: the interval module of an order-connected set `I`.
+* `TauCeti.intervalModuleDesc` and `TauCeti.intervalModuleLift`: morphisms out of and into an
+  interval module given by compatible vectors and linear forms, respectively.
 * `TauCeti.IntervalDecomposition V`: an interval decomposition of `V`.
 
 ## Main results
@@ -362,6 +364,109 @@ theorem intervalModule_end_app_injective (ht : t ∈ I) :
       exact (cancel_epi (F.map f)).1 <| by rw [α.asHom.naturality f, β.asHom.naturality f, ht']
   · have := subsingleton_intervalModule_obj (R := R) (hI := hI) hb
     exact (ModuleCat.isZero_of_subsingleton (F.obj b)).eq_of_tgt _ _
+
+section
+
+variable (x : ∀ a, a ∈ I → V.obj a)
+  (hx : ∀ {a b} (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), V.map f (x a ha) = x b hb)
+  (dead : ∀ {a b} (f : a ⟶ b) (ha : a ∈ I), b ∉ I → V.map f (x a ha) = 0)
+
+/-- Compatible vectors on `I` that die past its right boundary define a morphism from the
+interval module, sending the generator of each nonzero fiber to the given vector. -/
+def intervalModuleDesc : intervalModule R I hI ⟶ V := by
+  classical
+  refine { app := fun a ↦ if ha : a ∈ I then ConcreteCategory.ofHom
+              (LinearMap.toSpanSingleton R _ (x a ha) ∘ₗ (intervalModuleObjEquiv ha).toLinearMap)
+            else 0
+           naturality := ?_ }
+  intro a b f
+  by_cases ha : a ∈ I
+  · rw [dite_eq_left ha]
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro z
+    by_cases hb : b ∈ I
+    · simp [hb, intervalModuleObjEquiv_map_hom_apply f ha hb, hx f ha hb]
+    · simp [hb, dead f ha hb]
+  · rw [dite_eq_right ha, intervalModule_map_of_notMem_left f ha, zero_comp, zero_comp]
+
+/-- On the interval, the component sends a scalar to its multiple of the chosen vector. -/
+@[simp]
+theorem intervalModuleDesc_app_of_mem (ht : t ∈ I) :
+    (intervalModuleDesc (hI := hI) x hx dead).app t = ConcreteCategory.ofHom (C := ModuleCat R)
+      (LinearMap.toSpanSingleton R _ (x t ht) ∘ₗ (intervalModuleObjEquiv ht).toLinearMap) := by
+  unfold intervalModuleDesc
+  exact dite_eq_left ht
+
+/-- The component outside the interval is zero. -/
+@[simp]
+theorem intervalModuleDesc_app_of_notMem (ht : t ∉ I) :
+    (intervalModuleDesc (hI := hI) x hx dead).app t = 0 := by
+  unfold intervalModuleDesc
+  exact dite_eq_right ht
+
+variable (p : ∀ a, a ∈ I → V.obj a →ₗ[R] R)
+  (hp : ∀ {a b} (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), p b hb ∘ₗ (V.map f).hom = p a ha)
+  (early : ∀ {a b} (f : a ⟶ b), a ∉ I → ∀ hb : b ∈ I, p b hb ∘ₗ (V.map f).hom = 0)
+
+/-- Compatible forms on `I` vanishing on images from before its left boundary define a morphism
+into the interval module. -/
+def intervalModuleLift : V ⟶ intervalModule R I hI := by
+  classical
+  refine { app := fun b ↦ if hb : b ∈ I then ConcreteCategory.ofHom
+              ((intervalModuleObjEquiv hb).symm.toLinearMap ∘ₗ p b hb) else 0
+           naturality := ?_ }
+  intro a b f
+  by_cases hb : b ∈ I
+  · rw [dite_eq_left hb]
+    by_cases ha : a ∈ I
+    · rw [dite_eq_left ha]
+      apply ModuleCat.hom_ext
+      apply LinearMap.ext
+      intro z
+      apply (intervalModuleObjEquiv hb).injective
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
+        LinearEquiv.coe_toLinearMap, intervalModuleObjEquiv_map_hom_apply f ha hb,
+        LinearEquiv.apply_symm_apply]
+      exact DFunLike.congr_fun (hp f ha hb) z
+    · rw [dite_eq_right ha, zero_comp]
+      apply ModuleCat.hom_ext
+      simp [LinearMap.comp_assoc, early f ha hb]
+  · rw [dite_eq_right hb, intervalModule_map_of_notMem_right f hb, comp_zero, comp_zero]
+
+/-- On the interval, the component is the given form in the canonical coordinate. -/
+@[simp]
+theorem intervalModuleLift_app_of_mem (ht : t ∈ I) :
+    (intervalModuleLift (hI := hI) p hp early).app t =
+      ConcreteCategory.ofHom (C := ModuleCat R)
+        ((intervalModuleObjEquiv ht).symm.toLinearMap ∘ₗ p t ht) := by
+  unfold intervalModuleLift
+  exact dite_eq_left ht
+
+/-- The component outside the interval is zero. -/
+@[simp]
+theorem intervalModuleLift_app_of_notMem (ht : t ∉ I) :
+    (intervalModuleLift (hI := hI) p hp early).app t = 0 := by
+  unfold intervalModuleLift
+  exact dite_eq_right ht
+
+/-- The two maps split off the interval module if the form takes value one on the vector at
+one point of the interval. -/
+@[reassoc]
+theorem intervalModuleDesc_comp_intervalModuleLift (ht : t ∈ I) (h : p t ht (x t ht) = 1) :
+    intervalModuleDesc (hI := hI) x hx dead ≫ intervalModuleLift p hp early = 𝟙 _ := by
+  let i := intervalModuleDesc (hI := hI) x hx dead
+  let r := intervalModuleLift (hI := hI) p hp early
+  suffices he : (i ≫ r).app t = NatTrans.app (𝟙 (intervalModule R I hI)) t from
+    congrArg End.asHom (intervalModule_end_app_injective (hI := hI) ht
+      (a₁ := End.of (i ≫ r)) (a₂ := End.of (𝟙 _)) he)
+  rw [NatTrans.comp_app, NatTrans.id_app, intervalModuleDesc_app_of_mem _ _ _ ht,
+    intervalModuleLift_app_of_mem _ _ _ ht]
+  apply ModuleCat.hom_ext
+  ext z
+  simp [h]
+
+end
 
 open scoped Classical in
 /-- Extend an endomorphism of a fiber inside the interval to the whole interval module,
