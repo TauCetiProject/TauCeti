@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Fourier
 public import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Complex.Poisson.Semigroup
 import TauCeti.Analysis.Fourier.Multiplier.Periodic
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.MeasureTheory.Function.Lp.Young
@@ -84,7 +85,7 @@ theorem norm_poissonDilationLp_le (ρ : Set.Icc (0 : ℝ) 1) :
 
 /-- The Poisson operator on `Lᵖ` has the same underlying map over every compatible
 coefficient field. -/
-theorem coe_poissonDilationLp_eq (𝕜' : Type*) [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' E]
+theorem coeFn_poissonDilationLp_eq (𝕜' : Type*) [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' E]
     [SMulCommClass ℝ 𝕜' E] (ρ : Set.Icc (0 : ℝ) 1) :
     ⇑(poissonDilationLp 𝕜 (E := E) p ρ) = poissonDilationLp 𝕜' p ρ := by
   funext f
@@ -118,6 +119,18 @@ theorem coe_poissonDilationLp_eq (𝕜' : Type*) [NontriviallyNormedField 𝕜']
   simpa only [Set.Icc.coe_one, poissonDilation_one, ContinuousLinearMap.id_apply] using
     coeFn_poissonDilationLp (𝕜 := 𝕜) (p := p) 1 f
 
+/-- Composing Poisson operators on `Lᵖ` multiplies their radii, including both endpoints. -/
+@[simp] theorem poissonDilationLp_poissonDilationLp [CompleteSpace E]
+    (ρ σ : Set.Icc (0 : ℝ) 1) (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
+    poissonDilationLp 𝕜 p ρ (poissonDilationLp 𝕜 p σ f) =
+      poissonDilationLp 𝕜 p (ρ * σ) f := by
+  apply Lp.ext
+  refine (coeFn_poissonDilationLp (𝕜 := 𝕜) ρ _).trans ?_
+  refine (poissonDilation_congr_ae ρ (coeFn_poissonDilationLp (𝕜 := 𝕜) σ f)).trans ?_
+  exact (EventuallyEq.of_eq (poissonDilation_poissonDilation ρ.property.1 ρ.property.2
+    σ.property.1 σ.property.2 ((Lp.memLp f).integrable Fact.out))).trans
+    (coeFn_poissonDilationLp (𝕜 := 𝕜) (ρ * σ) f).symm
+
 end TauCeti
 
 namespace TauCeti
@@ -135,7 +148,7 @@ on Bochner `Lᵖ`, with multiplier `ρ ^ |n|`. -/
         ((ρ.val : ℂ) ^ k.natAbs • ContinuousLinearMap.id ℂ E) (AddCircle.fourierCoeff f k) := by
     rw [AddCircle.fourierCoeff_congr_ae (coeFn_poissonDilationLp (𝕜 := ℂ) ρ f),
       fourierCoeff_poissonDilation ρ.property.1 ρ.property.2 ((Lp.memLp f).integrable Fact.out)]
-    rfl
+    simp only [smul_apply, ContinuousLinearMap.id_apply]
   simpa only [ContinuousLinearMap.coe_coe, smul_apply, ContinuousLinearMap.id_apply, map_smul] using
     (poissonDilationLp ℂ p ρ).toLinearMap.apply_fourierModeLp_of_fourierCoeff hcoeff n v
 
