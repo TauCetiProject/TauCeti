@@ -205,7 +205,7 @@ theorem toSum_rescaleEquiv_symm (v : (C.rescale ha hb).ComplexMethodSpace θ) :
 theorem norm_rescaleEquiv (u : C.ComplexMethodSpace θ) :
     ‖rescaleEquiv ha hb θ u‖ = ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ * ‖u‖ := by
   rw [rescaleEquiv]
-  exact norm_mapEquiv_eq_mul (norm_pos_iff.2 ha) (norm_pos_iff.2 hb)
+  exact norm_mapEquiv_eq_mul (a := ‖a‖) (b := ‖b‖)
     (fun x => by simp [Units.smul_mk0, norm_smul])
     (fun x => by simp [Units.smul_mk0, norm_smul]) u
 

@@ -188,7 +188,7 @@ private theorem norm_ofInter_apply_le_of_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall key)
 
 /-- The estimate `‖T x y‖_θ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖x‖_θ * ‖y‖_θ` on the intersections, for a
-bilinear map `T` with the endpoint bounds `M₀`, `M₁ ≥ 0`. The target couple need not consist of
+bilinear map `T` with the endpoint bounds `M₀`, `M₁`. The target couple need not consist of
 complete spaces. For `θ` outside `[0, 1]` both sides are zero. -/
 theorem norm_ofInter_apply_le {θ : ℝ}
     (T : C.inter →L[ℂ] D.inter →L[ℂ] E.inter) {M₀ M₁ : ℝ}

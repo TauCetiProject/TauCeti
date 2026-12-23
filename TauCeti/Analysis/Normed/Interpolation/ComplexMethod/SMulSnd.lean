@@ -13,7 +13,7 @@ import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 The complex method is an exact interpolation functor of exponent `θ`
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_map_le`). Consequently, if isomorphisms `e₀`,
-`e₁` of the endpoints multiply norms by constants `a, b > 0`, the induced isomorphism of the
+`e₁` of the endpoints multiply norms by constants `a, b`, the induced isomorphism of the
 complex interpolation spaces multiplies norms by exactly `a ^ (1 - θ) * b ^ θ`
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_mapEquiv_eq_mul`): exactness gives the upper
 bound for the isomorphism and, applied to its inverse, the lower bound. The case `a = b = 1` is
@@ -75,11 +75,25 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
     C.fstToSum (e₀.symm (D.interFst y)) = C.sndToSum (e₁.symm (D.interSnd y))}
 
 /-- **Endpoint isomorphisms that rescale norms.** If the endpoint isomorphisms satisfy
-`‖e₀ x‖ = a ‖x‖` and `‖e₁ x‖ = b ‖x‖` with `a, b > 0`, the induced isomorphism of complex
+`‖e₀ x‖ = a ‖x‖` and `‖e₁ x‖ = b ‖x‖`, the induced isomorphism of complex
 interpolation spaces satisfies `‖e u‖_θ = a ^ (1 - θ) * b ^ θ * ‖u‖_θ`. -/
-theorem norm_mapEquiv_eq_mul {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (h₀ : ∀ x, ‖e₀ x‖ = a * ‖x‖)
+theorem norm_mapEquiv_eq_mul {a b : ℝ} (h₀ : ∀ x, ‖e₀ x‖ = a * ‖x‖)
     (h₁ : ∀ x, ‖e₁ x‖ = b * ‖x‖) (u : C.ComplexMethodSpace θ) :
     ‖mapEquiv θ e₀ e₁ h hsymm u‖ = a ^ (1 - θ) * b ^ θ * ‖u‖ := by
+  obtain rfl | hu := eq_or_ne u 0
+  · simp
+  -- as `u ≠ 0`, both endpoint spaces are nonzero, so the norm identities force `a, b > 0`
+  obtain ⟨_, _⟩ := nontrivial_of_ne_zero hu
+  have ha : 0 < a := by
+    obtain ⟨x, hx⟩ := exists_ne (0 : X₀)
+    refine pos_of_mul_pos_left ?_ (norm_nonneg x)
+    rw [← h₀]
+    exact norm_pos_iff.2 ((map_ne_zero_iff e₀ e₀.injective).2 hx)
+  have hb : 0 < b := by
+    obtain ⟨x, hx⟩ := exists_ne (0 : X₁)
+    refine pos_of_mul_pos_left ?_ (norm_nonneg x)
+    rw [← h₁]
+    exact norm_pos_iff.2 ((map_ne_zero_iff e₁ e₁.injective).2 hx)
   have hsymm₀ (y : Y₀) : ‖e₀.symm y‖ = a⁻¹ * ‖y‖ := by
     rw [eq_inv_mul_iff_mul_eq₀ ha.ne', ← h₀, ContinuousLinearEquiv.apply_symm_apply]
   have hsymm₁ (y : Y₁) : ‖e₁.symm y‖ = b⁻¹ * ‖y‖ := by
@@ -153,7 +167,7 @@ theorem norm_smulSndEquiv (u : C.ComplexMethodSpace θ) :
     ‖smulSndEquiv C c θ u‖ = ‖(c : ℂ)‖ ^ θ * ‖u‖ := by
   rw [smulSndEquiv]
   simpa using norm_mapEquiv_eq_mul (h := smulSnd_compat C c) (hsymm := smulSnd_compat_symm C c)
-    one_pos (norm_pos_iff.2 c.ne_zero) (fun x => by simp)
+    (a := 1) (b := ‖(c : ℂ)‖) (fun x => by simp)
     (fun x => by simp [Units.smul_def, norm_smul]) u
 
 /-- **The diagonal couple with a rescaled second endpoint.** For the couple `(X, X)` with the norm

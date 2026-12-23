@@ -465,10 +465,11 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
 
 /-- **Maps of complex interpolation spaces defined by elementary traces.** Let `(X₀, X₁)` and
 `(Y₀, Y₁)` be Banach couples in Hausdorff ambient spaces `V` and `W`, let `L : V →L[ℂ] W` and
-`0 ≤ θ ≤ 1`. Suppose that every elementary admissible function `G` of `(X₀, X₁)`
+`θ : ℝ`. Suppose that every elementary admissible function `G` of `(X₀, X₁)`
 (`CompatibleCouple.elementaryStripTraces`) is matched by a bounded-boundary strip function `Ψ` of
 `(Y₀, Y₁)` with `Ψ θ = L (G θ)` in `W`, whose boundary traces have norm at most `K` times those of
 `G`. Then `L` restricts to a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`.
+For `θ` outside `[0, 1]` the space `[X₀, X₁]_θ` is zero.
 
 This is the density and extension step of Stein's interpolation theorem for analytic families
 `z ↦ T z` defined only on `X₀ ∩ X₁`. It does not construct the strip functions: the caller
@@ -477,13 +478,16 @@ supplies, for each elementary admissible function `G`, a strip function `Ψ`, ty
 (`CompatibleCouple.dense_elementaryStripTraces`) then extends the estimate to all admissible
 functions. -/
 theorem exists_map_of_forall_elementaryStripTraces [CompleteSpace X₀]
-    [CompleteSpace X₁] [CompleteSpace Y₀] [CompleteSpace Y₁] {θ : ℝ} (hθ : θ ∈ Icc 0 1)
+    [CompleteSpace X₁] [CompleteSpace Y₀] [CompleteSpace Y₁] {θ : ℝ}
     (L : V →L[ℂ] W) {K : ℝ} (hK : 0 ≤ K)
     (h : ∀ G ∈ C.elementaryStripTraces, ∃ (Ψ : ℂ → D.SumSpace) (g : (ℝ →ᵇ Y₀) × (ℝ →ᵇ Y₁)),
       D.IsBoundedStripFunction Ψ g ∧ D.sumSpaceEmbed (Ψ θ) = L (C.sumSpaceEmbed (C.stripEval θ G)) ∧
         ‖g‖ ≤ K * ‖G‖) :
     ∃ T : C.ComplexMethodSpace θ →L[ℂ] D.ComplexMethodSpace θ, ‖T‖ ≤ K ∧
       ∀ u, D.sumSpaceEmbed (toSum (T u)) = L (C.sumSpaceEmbed (toSum u)) := by
+  by_cases hθ : θ ∈ Icc 0 1
+  swap
+  · exact ⟨0, by simpa using hK, fun u => by simp [eq_zero_of_notMem hθ u]⟩
   set S := C.elementaryStripTraces
   -- `J` embeds `[Y₀, Y₁]_θ` injectively into `W`.
   set J : D.ComplexMethodSpace θ →L[ℂ] W := D.sumSpaceEmbed ∘L toSum
