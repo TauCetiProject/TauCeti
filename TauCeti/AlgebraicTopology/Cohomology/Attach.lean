@@ -14,12 +14,12 @@ public import TauCeti.AlgebraicTopology.Singular.Attach
 
 Let `Z` be obtained from a closed subset `X` by attaching `A` along `S` through a map of pairs
 `f : (A, S) ⟶ (Z, X)`, where `S` has an open neighbourhood `O` in `A` which a deformation of `A`
-fixing `S` pushes into `S`. Then `f` induces isomorphisms `Hⁿ(Z, X) ≅ Hⁿ(A, S)` on relative
-singular cohomology, with arbitrary coefficients, in every degree
+fixing `S` keeps inside itself and pushes into `S`. Then `f` induces isomorphisms
+`Hⁿ(Z, X) ≅ Hⁿ(A, S)` on relative singular cohomology, with arbitrary coefficients, in every degree
 (`TopPair.isIso_singularCohomologyMap_of_attach`). This is the cohomology form of
-`TopPair.isIso_singularHomologyMap_of_attach`, proved directly by excision: the subspaces are
-thickened to the open neighbourhoods `O` of `S` and `X ∪ φ(O)` of `X`, which the deformation and its
-extension (`Topology.IsClosedEmbedding.attachDeformation`) push back into the subspaces, and
+`TopPair.isIso_singularHomologyMap_of_attach`, which does not need `O` to be kept inside itself. It
+is proved directly by excision: the subspaces are thickened to the open neighbourhoods `O` of `S` and
+`X ∪ φ(O)` of `X`, which the deformation and its extension (`Topology.IsClosedEmbedding.attachDeformation`) push back into the subspaces, and
 excision compares the thickened pairs.
 
 ## Main results
@@ -50,8 +50,9 @@ variable {P : TopPair.{w}} {Z : TopCat.{w}} {X : Set Z} {O : Set P.fst}
   {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
   (k : Type*) [Ring k] [Linear k C] (M : C) (n : ℕ)
 
-/-- **Excision for the thickening of an attachment, in cohomology.** Under the hypotheses of
-`TopPair.isIso_singularHomologyMap_ofSubsetMap_union_image`, the map of pairs
+/-- **Excision for the thickening of an attachment, in cohomology.** Let `φ : A → Z` be a
+closed embedding with `X` closed in `Z` and `X` together with the image of `φ` all of `Z`, and let
+`O` be an open subset of `A` containing every point which `φ` sends into `X`. Then the map of pairs
 `(A, O) ⟶ (Z, X ∪ φ(O))` induced by `φ` induces isomorphisms on relative singular cohomology. -/
 theorem isIso_singularCohomologyMap_ofSubsetMap_union_image {A : TopCat.{w}} {O : Set A}
     (φ : A ⟶ Z) (hX : IsClosed X) (hφ : IsClosedEmbedding φ) (hO : IsOpen O)

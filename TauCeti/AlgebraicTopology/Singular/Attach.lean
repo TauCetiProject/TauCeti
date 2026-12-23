@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Excision
-public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.RelativeHomeomorphism
 public import TauCeti.Topology.Homotopy.Attach
 public import TauCeti.Topology.Maps.IsClosedEmbedding
@@ -41,12 +39,9 @@ corresponding theorem in cohomology is proved by excision
 
 * `TopPair.isOpen_cond_union_image_compl`, `TopPair.iUnion_cond_union_image_compl` and
   `TopPair.cond_union_image_compl_subset_range_or_subset_range_fst`: the open cover of `Z` by
-  `X ∪ φ(O)` and the complement of `X` to which excision is applied, in homology and in
-  cohomology.
+  `X ∪ φ(O)` and the complement of `X` to which excision is applied in cohomology.
 * `TopPair.comp_ofSubsetMap_id_eq`: the comparison square of maps of pairs relating `f` to the map
-  of the enlarged pairs, in homology and in cohomology.
-* `TopPair.isIso_singularHomologyMap_ofSubsetMap_union_image`: excision of the complement of the
-  attached space from the thickened pair `(Z, X ∪ φ(O))`.
+  of the enlarged pairs, for the same theorem in cohomology.
 * `TopPair.isIso_singularHomologyMap_of_attach`: attaching along a subspace with a deformation
   neighbourhood induces isomorphisms on relative singular homology.
 
@@ -125,22 +120,6 @@ lemma comp_ofSubsetMap_id_eq {N : Set Z} (f : P ⟶ ofSubset X) (hXN : MapsTo (�
       ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ ((Category.comp_id _).trans (Category.id_comp _).symm)
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C) (n : ℕ)
-
-/-- **Excision for the thickening of an attachment.** Let `φ : A → Z` be a closed embedding with `X`
-closed in `Z` and `X` together with the image of `φ` all of `Z`, and let `O` be an open subset of
-`A` containing every point which `φ` sends into `X`. Then the map of pairs
-`(A, O) ⟶ (Z, X ∪ φ(O))` induced by `φ` induces isomorphisms on relative singular homology: the
-open sets `X ∪ φ(O)` and `Z ∖ X` cover `Z`, and the second lies in the image of `φ`. -/
-theorem isIso_singularHomologyMap_ofSubsetMap_union_image {A : TopCat.{w}} {O : Set A}
-    (φ : A ⟶ Z) (hX : IsClosed X) (hφ : IsClosedEmbedding φ) (hO : IsOpen O)
-    (hφX : ∀ a, φ a ∈ X → a ∈ O) (hcover : X ∪ range φ = univ)
-    (hφO : MapsTo φ O (X ∪ φ '' O)) :
-    IsIso (TopPair.singularHomologyMap (ofSubsetMap φ hφO) R n) :=
-  isIso_singularHomologyMap_of_open_cover R (ofSubsetMap φ hφO)
-    (by rw [ofSubsetMap_fst]; exact hφ.isEmbedding)
-    (mem_range_map_of_fst_ofSubsetMap_union_image_mem φ hφ.injective hφX hφO) _
-    (isOpen_cond_union_image_compl φ hX hφ hO hφX hcover) (iUnion_cond_union_image_compl φ)
-    (cond_union_image_compl_subset_range_or_subset_range_fst φ hcover hφO) n
 
 /-- **Attaching along a subspace with a deformation neighbourhood induces isomorphisms on relative
 homology.** Let `f : (A, S) ⟶ (Z, X)` be a map of pairs with `X` closed in `Z`, whose map

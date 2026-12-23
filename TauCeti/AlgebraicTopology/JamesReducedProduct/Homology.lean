@@ -24,7 +24,7 @@ extension property (`TauCeti.HasHomotopyExtensionProperty.nonempty_neighborhoodD
 instance for a vertex of a CW complex. This file computes the relative homology of consecutive
 stages: `H_*(J_(r+1) X, J_r X; k)` is the `(r + 1)`-fold tensor power of the reduced homology
 `H_*(X, x₀; k)` when the latter is projective over the commutative ring `k`
-(`TauCeti.JamesReducedProduct.reducedHomologyTensorPowerIso`). Over a field every module is
+(`TauCeti.JamesReducedProduct.reducedHomologyTensorPowIso`). Over a field every module is
 projective.
 
 The induction on `r` multiplies words by letters. The map `(w, x) ↦ w * x` sends the pair
@@ -56,7 +56,7 @@ Künneth theorem for a product of pairs identifies the left-hand side.
 * `TauCeti.JamesReducedProduct.gradedReducedHomology`,
   `TauCeti.JamesReducedProduct.gradedFiltrationHomology`: the graded modules `H_*(X, x₀; k)` and
   `H_*(J_(r+1) X, J_r X; k)`.
-* `TauCeti.JamesReducedProduct.reducedHomologyTensorPowerIso`: the isomorphism of the
+* `TauCeti.JamesReducedProduct.reducedHomologyTensorPowIso`: the isomorphism of the
   `(r + 1)`-fold tensor power (`TauCeti.tensorPow`) of the former with the latter.
 
 ## Main results
@@ -70,7 +70,7 @@ Künneth theorem for a product of pairs identifies the left-hand side.
   `TauCeti.JamesReducedProduct.isIso_filtrationHomologyMul_of_isSemisimpleRing`: the product is an
   isomorphism.
 * `TauCeti.JamesReducedProduct.filtrationHomologyMul_naturality`,
-  `TauCeti.JamesReducedProduct.reducedHomologyTensorPowerIso_hom_naturality`: the product and the
+  `TauCeti.JamesReducedProduct.reducedHomologyTensorPowIso_hom_naturality`: the product and the
   isomorphism of the tensor powers are natural in pointed maps.
 * `TauCeti.JamesReducedProduct.projective_singularHomology_filtrationPair`: the relative homology of
   consecutive stages is projective when the reduced homology of `X` is.
@@ -235,6 +235,8 @@ theorem filtrationMulLetter_mem_iff {r : ℕ} (z : filtrationProdLetter X x₀ (
     (filtrationMulLetter X x₀ (r + 1) z : JamesReducedProduct X x₀) ∈ filtration X x₀ (r + 1) ↔
       filtrationProdCounit X x₀ r z ∈ filtrationProdSubspace X x₀ r := by
   rw [coe_filtrationMulLetter, filtrationProdCounit_apply]
+  -- `rw` cannot apply `TopCat.fst_apply` and `TopCat.snd_apply` to `equiv z`, whose type is the product
+  -- type and not the carrier of `⊗`. By definition the projections of `⊗` are those of the product.
   exact mul_letter_mem_filtration_iff (WithGeneratedByTopology.equiv z).1.property
 
 /-- Multiplication by a letter carries `J_r X × X ∪ J_(r+1) X × {x₀}` into `J_(r+1) X`. -/
@@ -547,18 +549,22 @@ theorem letterHomologyIso_hom_naturality {Y : Type u} [TopologicalSpace Y] {y₀
       (TopCat.ofHom (filtrationLetter X x₀) ≫ TopCat.ofHom (filtrationMap f hf (0 + 1)))
       (c ⁻¹' {x₀}) {w | (w : JamesReducedProduct Y y₀) ∈ filtration Y y₀ 0} := fun _ hz ↦
     mapsTo_filtrationMap f hf 0 (mapsTo_filtrationLetter hz)
+  have hY : TopPair.singularHomologyMap (TopPair.ofSubsetMap (c ≫ TopCat.ofHom f) hfc) R n ≫
+      (letterHomologyIso R hy n).hom = TopPair.singularHomologyMap (TopPair.ofSubsetMap _ hφ) R n :=
+    singularHomologyMap_comp_letterHomologyIso_hom R hy _ hfc _ hφ (fun z ↦
+      (coe_filtrationMap f hf _ _).trans <| (congrArg (map f hf) (coe_filtrationLetter z)).trans <|
+        (map_letter ..).trans <|
+          congrArg (letter <| f ·) (WithGeneratedByTopology.counit_apply (X := X) _ z).symm) n
+  have hX : TopPair.singularHomologyMap (TopPair.ofSubsetMap c (mapsTo_preimage c {x₀})) R n ≫
+      (letterHomologyIso R h n).hom =
+        TopPair.singularHomologyMap (TopPair.ofSubsetMap _ mapsTo_filtrationLetter) R n :=
+    singularHomologyMap_comp_letterHomologyIso_hom R h c _ (TopCat.ofHom (filtrationLetter X x₀))
+      mapsTo_filtrationLetter (fun z ↦ (coe_filtrationLetter z).trans
+        (congrArg letter (WithGeneratedByTopology.counit_apply (X := X) _ z).symm)) n
   rw [← cancel_epi (TopPair.singularHomologyGeneratedByIso (X := TopCat.of X) R
       (fun K : CompHaus.{u} ↦ K) {x₀} n).hom, TopPair.singularHomologyGeneratedByIso_hom,
     ← TopPair.singularHomologyMap_comp_assoc,
-    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hfc rfl,
-    singularHomologyMap_comp_letterHomologyIso_hom R hy _ hfc _ hφ fun z ↦
-      (coe_filtrationMap f hf _ _).trans
-        ((congrArg (map f hf) (coe_filtrationLetter z)).trans <| (map_letter ..).trans <|
-          congrArg (letter <| f ·) (WithGeneratedByTopology.counit_apply (X := X) _ z).symm),
-    ← Category.assoc, singularHomologyMap_comp_letterHomologyIso_hom R h c (mapsTo_preimage _ _)
-      (TopCat.ofHom (filtrationLetter X x₀)) mapsTo_filtrationLetter fun z ↦
-        (coe_filtrationLetter z).trans
-          (congrArg letter (WithGeneratedByTopology.counit_apply (X := X) _ z).symm),
+    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hfc rfl, hY, reassoc_of% hX,
     ← TopPair.singularHomologyMap_comp, filtrationPairMap_eq_ofSubsetMap,
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hφ rfl]
 
@@ -582,7 +588,7 @@ def filtrationHomologyMul (r n : ℕ) :
       (X := TopCat.of (filtration X x₀ (r + 1))) (Y := TopCat.of X) _ {x₀} n ≫
     (filtrationProdPairHomologyIso (ModuleCat.of k k) h hx₀ r n).hom
 
-theorem filtrationHomologyMul_eq (r n : ℕ) : filtrationHomologyMul h hx₀ k r n =
+theorem filtrationHomologyMul_def (r n : ℕ) : filtrationHomologyMul h hx₀ k r n =
     singularHomologyKunnethPair k
         (X := TopCat.of (filtration X x₀ (r + 1))) (Y := TopCat.of X) _ {x₀} n ≫
       (filtrationProdPairHomologyIso (ModuleCat.of k k) h hx₀ r n).hom :=
@@ -602,7 +608,7 @@ theorem isIso_filtrationHomologyMul_of_projective (r : ℕ)
     (A := {w | (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r}) (B := {x₀})
     (TopPair.isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation _ _ _
       (hr.symm ▸ h) (hr.symm ▸ N)) n
-  rw [filtrationHomologyMul_eq]
+  rw [filtrationHomologyMul_def]
   infer_instance
 
 /-- **The product on the relative homology of the word-length filtration is an isomorphism over a
@@ -631,7 +637,7 @@ theorem filtrationHomologyMul_naturality {Y : Type u} [TopologicalSpace Y] {y₀
   have hK := singularHomologyKunnethPair_naturality k _ _
     (TopCat.ofHom (filtrationMap f hf (r + 1))) (TopCat.ofHom f) (mapsTo_filtrationMap f hf r)
     (mapsTo_singleton.2 hf : MapsTo (TopCat.ofHom f) {x₀} {y₀}) n
-  rw [filtrationHomologyMul_eq, filtrationHomologyMul_eq, Category.assoc,
+  rw [filtrationHomologyMul_def, filtrationHomologyMul_def, Category.assoc,
     ← filtrationProdPairHomologyIso_hom_naturality (ModuleCat.of k k) h hx₀ f hf hy hy₀,
     filtrationPairMap_eq_ofSubsetMap]
   exact (reassoc_of% hK) _
@@ -651,7 +657,7 @@ theorem ι_filtrationHomologyMul_singularHomologyπ_tmul (r p q n : ℕ) (hpq : 
       (filtrationProdPairHomologyIso (ModuleCat.of k k) h hx₀ r n).hom
         ((filtrationProdPair X x₀ r).singularHomologyπ (ModuleCat.of k k) n
           (TopCat.singularHomologyCrossBilinear k _ _ p q n hpq a b)) := by
-  rw [filtrationHomologyMul_eq, ← Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [filtrationHomologyMul_def, ← Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply]
   exact congrArg _ (ι_singularHomologyKunnethPair_singularHomologyπ_tmul k _ _ p q n hpq a b)
 
 variable (X x₀) in
@@ -693,7 +699,7 @@ theorem projective_singularHomology_filtrationPair (r n : ℕ) :
 homology**: `H_*(X, x₀; k)^{⊗(r + 1)} ≅ H_*(J_(r+1) X, J_r X; k)` as graded modules, for a space `X`
 whose basepoint is closed and has a neighbourhood that deforms into it, and whose reduced homology
 is projective over `k`. The isomorphism multiplies letters. -/
-def reducedHomologyTensorPowerIso : ∀ r : ℕ,
+def reducedHomologyTensorPowIso : ∀ r : ℕ,
     tensorPow (gradedReducedHomology X x₀ k) (r + 1) ≅ gradedFiltrationHomology X x₀ k r
   | 0 => ρ_ (gradedReducedHomology X x₀ k) ≪≫
       GradedObject.isoMk _ _ fun n ↦ letterHomologyIso (ModuleCat.of k k) h n
@@ -701,28 +707,28 @@ def reducedHomologyTensorPowerIso : ∀ r : ℕ,
     have := projective_singularHomology_filtrationPair h hx₀ k r
     have := isIso_filtrationHomologyMul_of_projective h hx₀ k r
     (tensorPowSuccIso (gradedReducedHomology X x₀ k) (r + 1)).symm ≪≫
-      whiskerRightIso (reducedHomologyTensorPowerIso r) (gradedReducedHomology X x₀ k) ≪≫
+      whiskerRightIso (reducedHomologyTensorPowIso r) (gradedReducedHomology X x₀ k) ≪≫
         GradedObject.isoMk _ _ fun n ↦ asIso (filtrationHomologyMul h hx₀ k r n)
 
 /-- On the first tensor power the isomorphism sends points to letters. -/
-theorem reducedHomologyTensorPowerIso_hom_zero :
-    (reducedHomologyTensorPowerIso h hx₀ k 0).hom =
+theorem reducedHomologyTensorPowIso_hom_zero :
+    (reducedHomologyTensorPowIso h hx₀ k 0).hom =
       (ρ_ (gradedReducedHomology X x₀ k)).hom ≫
         fun n ↦ (letterHomologyIso (ModuleCat.of k k) h n).hom :=
   (rfl)
 
 /-- On the next tensor power the isomorphism is the product with the reduced homology of `X`. -/
-theorem reducedHomologyTensorPowerIso_hom_succ (r : ℕ) :
-    (reducedHomologyTensorPowerIso h hx₀ k (r + 1)).hom =
+theorem reducedHomologyTensorPowIso_hom_succ (r : ℕ) :
+    (reducedHomologyTensorPowIso h hx₀ k (r + 1)).hom =
       (tensorPowSuccIso (gradedReducedHomology X x₀ k) (r + 1)).inv ≫
-        (reducedHomologyTensorPowerIso h hx₀ k r).hom ▷ gradedReducedHomology X x₀ k ≫
+        (reducedHomologyTensorPowIso h hx₀ k r).hom ▷ gradedReducedHomology X x₀ k ≫
           fun n ↦ filtrationHomologyMul h hx₀ k r n :=
   (rfl)
 
 /-- **Naturality** of the isomorphism of the tensor powers of the reduced homology with the relative
 homology of the word-length filtration, in pointed maps. -/
 @[reassoc]
-theorem reducedHomologyTensorPowerIso_hom_naturality {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
+theorem reducedHomologyTensorPowIso_hom_naturality {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
     [∀ q, Projective
       ((TopPair.ofSubset (X := TopCat.of Y) {y₀}).singularHomology (ModuleCat.of k k) q)]
     (f : C(X, Y)) (hf : f x₀ = y₀) (hy : IsClosed ({y₀} : Set Y))
@@ -730,19 +736,19 @@ theorem reducedHomologyTensorPowerIso_hom_naturality {Y : Type u} [TopologicalSp
     tensorPowMap (X := gradedReducedHomology X x₀ k) (Y := gradedReducedHomology Y y₀ k)
         (fun q ↦ TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom f)
           (mapsTo_singleton.2 hf : MapsTo (TopCat.ofHom f) {x₀} {y₀})) (ModuleCat.of k k) q)
-        (r + 1) ≫ (reducedHomologyTensorPowerIso hy hy₀ k r).hom =
-      (reducedHomologyTensorPowerIso h hx₀ k r).hom ≫
+        (r + 1) ≫ (reducedHomologyTensorPowIso hy hy₀ k r).hom =
+      (reducedHomologyTensorPowIso h hx₀ k r).hom ≫
         fun n ↦ TopPair.singularHomologyMap (filtrationPairMap f hf r) (ModuleCat.of k k) n := by
   set φ : gradedReducedHomology X x₀ k ⟶ gradedReducedHomology Y y₀ k := fun q ↦ _
   induction r with
   | zero =>
-    rw [reducedHomologyTensorPowerIso_hom_zero, reducedHomologyTensorPowerIso_hom_zero,
+    rw [reducedHomologyTensorPowIso_hom_zero, reducedHomologyTensorPowIso_hom_zero,
       tensorPowMap_succ, tensorPowMap_zero, tensorHom_id, rightUnitor_naturality_assoc,
       Category.assoc]
     exact congrArg (_ ≫ ·)
       (funext fun n ↦ letterHomologyIso_hom_naturality (ModuleCat.of k k) h f hf hy n)
   | succ r ih =>
-    rw [reducedHomologyTensorPowerIso_hom_succ, reducedHomologyTensorPowerIso_hom_succ,
+    rw [reducedHomologyTensorPowIso_hom_succ, reducedHomologyTensorPowIso_hom_succ,
       ← cancel_epi (tensorPowSuccIso (gradedReducedHomology X x₀ k) (r + 1)).hom,
       ← tensorPowSuccIso_hom_naturality_assoc, Iso.hom_inv_id_assoc, Category.assoc, Category.assoc,
       Iso.hom_inv_id_assoc, ← tensorHom_id, ← tensorHom_id, tensorHom_comp_tensorHom_assoc, ih,
