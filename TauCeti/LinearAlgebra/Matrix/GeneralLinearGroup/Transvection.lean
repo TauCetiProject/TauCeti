@@ -87,8 +87,8 @@ the elementary matrices against the diagonal torus.
   determinant `1`, and distinct parameters give distinct transvections.
 * `TauCeti.transvectionUnit_pow`: the `m`-th power of `xᵢⱼ(c)` is `xᵢⱼ(mc)`.
 * `TauCeti.diagGL_mul_transvectionUnit_mul_inv`: conjugation by an invertible diagonal matrix.
-* `TauCeti.transvectionUnit_mul_diagGL`: moving a transvection past an invertible diagonal
-  matrix.
+* `TauCeti.transvectionUnit_mul_diagGL` and `TauCeti.transvectionUnit_zpow_mul_diagGL_zpow`: moving
+  a transvection past an invertible diagonal matrix, in general and for powers of one unit.
 * `TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL`: conjugation by a
   permutation matrix relabels the two indices.
 * `TauCeti.map_transvectionUnit` and `TauCeti.map_transvectionWeylElement`: transvections and their
@@ -516,6 +516,18 @@ theorem toGL_transvection_eq_transvectionUnit (hij : i ≠ j) (c : A) :
 theorem transvectionUnit_eq_transvection (hij : i ≠ j) (c : A) :
     transvectionUnit hij c = Matrix.GeneralLinearGroup.transvection i j hij c :=
   Units.ext (rfl)
+
+/-- Moving the transvection `xᵢⱼ(π^k c)` past the diagonal matrix with entries `π^(aₗ)` changes the
+exponent `k` to `k + aⱼ - aᵢ`. -/
+theorem transvectionUnit_zpow_mul_diagGL_zpow (hij : i ≠ j) (π : Aˣ) (a : n → ℤ) (k : ℤ) (c : A) :
+    transvectionUnit hij (((π ^ k : Aˣ) : A) * c) *
+        GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) =
+      GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) *
+        transvectionUnit hij (((π ^ (k + a j - a i) : Aˣ) : A) * c) := by
+  rw [transvectionUnit_mul_diagGL, _root_.zpow_sub, _root_.zpow_add]
+  congr 2
+  push_cast
+  ring
 
 /-- A transvection has determinant one, so the root subgroup lands in `SLₙ`. -/
 @[simp]
