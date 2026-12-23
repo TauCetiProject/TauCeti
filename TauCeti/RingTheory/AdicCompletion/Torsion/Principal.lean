@@ -16,7 +16,8 @@ of the `(r)`-adic completion of `M`. If a power of `r` kills `x`, then each leve
 class of an element of `M` that the same power of `r` kills. So one level of `x` can show that no
 power of `r` kills `x`, and that `x` stays nonzero after `r` is inverted. For `R = ℤ` and a prime
 `r = p` this says: if the first level of `x` in `M / p M` is not the class of a `p`-power torsion
-element of `M`, then `x` is not torsion and its image in the rationalization is nonzero.
+element of `M`, then no power of `p` kills `x`, and its image in any localization of the completion
+at the powers of `p` is nonzero.
 
 ## Main results
 
