@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Base change of lattices over `B[1/n]` along ring maps
@@ -94,12 +95,9 @@ theorem Localization.span_compLeft_awayNatCastMap_comp_image {R S T : Type*} [Co
       (awayNatCastMap n g).compLeft ι ∘ (awayNatCastMap n f).compLeft ι := by
     funext v i
     simp [awayNatCastMap_comp]
-  rw [h, Set.image_comp]
-  refine le_antisymm (Submodule.span_mono (Set.image_mono Submodule.subset_span))
-    (Submodule.span_le.mpr ?_)
   -- The coordinatewise map induced by `g` is semilinear over `g`.
-  rw [← coe_compLeftSemilinear_awayNatCastSemilinearMap]
-  exact Submodule.image_span_subset_span _ _
+  rw [h, Set.image_comp, ← coe_compLeftSemilinear_awayNatCastSemilinearMap n g,
+    Submodule.span_image_span]
 
 namespace TauCeti.ProjectiveLattice
 
