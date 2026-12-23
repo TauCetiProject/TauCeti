@@ -17,13 +17,11 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 /-!
 # Intrinsic Lᵖ norms of polynomials on simplices
 
-Functions continuous on a closed simplex, in particular degree-bounded polynomials, lie in every
-Lᵖ for the Euclidean Hausdorff measure of the simplex's dimension. Polynomials thereby provide Lᵖ
-representatives on closed simplices for moment reproduction and inverse estimates. For
-`1 ≤ p ≤ ∞`, their intrinsic Lᵖ norm also controls pointwise evaluation, including on the
-boundary. Under an injective affine change of variables the bound scales with the inverse
-Lipschitz constant. At `p = 2`, this also bounds squared polynomial values by the integral of the
-square.
+Degree-bounded polynomials provide Lᵖ representatives on closed simplices for moment
+reproduction and inverse estimates. For `1 ≤ p ≤ ∞`, their intrinsic Lᵖ norm also controls
+pointwise evaluation, including on the boundary. Under an injective affine change of
+variables the bound scales with the inverse Lipschitz constant. At `p = 2`, this
+also bounds squared polynomial values by the integral of the square.
 -/
 
 public section
@@ -43,16 +41,6 @@ theorem memLp_hausdorffMeasure_of_mem_polynomialsDegLE
     MemLp f p (μH[(n : ℝ)].restrict K.closedInterior) :=
   K.memLp_hausdorffMeasure_of_continuousOn_closedInterior
     (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn p
-
-/-- A function continuous on a closed simplex lies in every Lᵖ on it for normalized Euclidean
-Hausdorff measure in the dimension of the simplex. -/
-theorem memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
-    [MeasurableSpace P] [BorelSpace P] [SeminormedAddCommGroup F]
-    (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior) (p : ℝ≥0∞) :
-    MemLp f p (μHE[n].restrict K.closedInterior) := by
-  rw [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul]
-  exact (K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hf p).smul_measure_nnreal
 
 /-- A polynomial of bounded total degree lies in every Lᵖ on a closed simplex for
 normalized Euclidean Hausdorff measure in the dimension of the simplex. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
-public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 
 /-!
@@ -37,7 +36,9 @@ depend on the orientation. With `h_F` the diameter of the facet and facet integr
 `a(u, v) = ∑_K ∫_K ∇u·∇v - ∑_F ∫_F ({∇u·n}[v] + {∇v·n}[u]) + ∑_F (η₀ / h_F) ∫_F [u][v]`,
 
 and the discrete energy norm is `‖v‖² = ∑_K ‖∇v‖²_K + ∑_F h_F⁻¹ ‖[v]‖²_F`
-(`TauCeti.SimplicialMesh.sipgNormSq`).
+(`TauCeti.SimplicialMesh.sipgNormSq`). The jumps and averages are linear in the broken
+polynomial, and the form is symmetric and bilinear
+(`TauCeti.SimplicialMesh.sipgForm_add_left`, `TauCeti.SimplicialMesh.sipgForm_smul_left`).
 
 ## Main results
 
@@ -158,13 +159,47 @@ theorem continuous_avgNormalDeriv (u : Fin M.numCells → MvPolynomial (Fin d) �
     (i : Fin M.numCells) (a : Fin (d + 1)) : Continuous (M.avgNormalDeriv u i a) :=
   continuous_const.mul (continuous_normalComp _ _)
 
+/-- The jump is additive in the broken polynomial. -/
+theorem jumpPoly_add (u w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells)
+    (a : Fin (d + 1)) : M.jumpPoly (u + w) i a = M.jumpPoly u i a + M.jumpPoly w i a := by
+  cases h : M.neighbor i a <;>
+    simp only [jumpPoly, h, Option.elim_none, Option.elim_some, Pi.add_apply] <;> ring
+
+/-- The jump commutes with scalar multiplication of the broken polynomial. -/
+theorem jumpPoly_smul (r : ℝ) (u : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells)
+    (a : Fin (d + 1)) : M.jumpPoly (r • u) i a = r • M.jumpPoly u i a := by
+  cases h : M.neighbor i a <;>
+    simp only [jumpPoly, h, Option.elim_none, Option.elim_some, Pi.smul_apply, sub_zero, smul_sub]
+
+/-- The jump of a difference of broken polynomials is the difference of their jumps. -/
+theorem jumpPoly_sub (u w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells)
+    (a : Fin (d + 1)) : M.jumpPoly (u - w) i a = M.jumpPoly u i a - M.jumpPoly w i a := by
+  cases h : M.neighbor i a <;>
+    simp only [jumpPoly, h, Option.elim_none, Option.elim_some, Pi.sub_apply] <;> ring
+
+/-- The average of the normal derivative is additive in the broken polynomial. -/
+theorem avgNormalDeriv_add (u w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells)
+    (a : Fin (d + 1)) (x : EuclideanSpace ℝ (Fin d)) :
+    M.avgNormalDeriv (u + w) i a x = M.avgNormalDeriv u i a x + M.avgNormalDeriv w i a x := by
+  cases h : M.neighbor i a <;>
+    simp only [avgNormalDeriv, h, Option.elim_none, Option.elim_some, Pi.add_apply, add_zero,
+      map_add, normalComp_add] <;> ring
+
+/-- The average of the normal derivative commutes with scalar multiplication of the broken
+polynomial. -/
+theorem avgNormalDeriv_smul (r : ℝ) (u : Fin M.numCells → MvPolynomial (Fin d) ℝ)
+    (i : Fin M.numCells) (a : Fin (d + 1)) (x : EuclideanSpace ℝ (Fin d)) :
+    M.avgNormalDeriv (r • u) i a x = r * M.avgNormalDeriv u i a x := by
+  cases h : M.neighbor i a <;>
+    simp only [avgNormalDeriv, h, Option.elim_none, Option.elim_some, Pi.smul_apply, add_zero,
+      ← smul_add, map_smul, normalComp_smul] <;> ring
+
 /-- Seen from the other cell of an interior facet, the jump changes sign. -/
 theorem jumpPoly_eq_neg_of_neighborFacet_eq_some (u : Fin M.numCells → MvPolynomial (Fin d) ℝ)
     {i j : Fin M.numCells} {a b : Fin (d + 1)} (h : M.neighborFacet i a = some (j, b)) :
     M.jumpPoly u j b = -M.jumpPoly u i a := by
-  have hij : M.neighbor i a = some j := by rw [neighbor_def, h, Option.map_some]
-  have hji : M.neighbor j b = some i := by
-    rw [neighbor_def, M.neighborFacet_eq_some_symm h, Option.map_some]
+  have hij := M.neighbor_eq_some_of_neighborFacet_eq_some h
+  have hji := M.neighbor_eq_some_of_neighborFacet_eq_some (M.neighborFacet_eq_some_symm h)
   rw [M.jumpPoly_of_neighbor_eq_some u hij, M.jumpPoly_of_neighbor_eq_some u hji, neg_sub]
 
 /-- Seen from the other cell of an interior facet, the average of the normal derivative changes
@@ -174,9 +209,8 @@ theorem avgNormalDeriv_eq_neg_of_neighborFacet_eq_some
     (u : Fin M.numCells → MvPolynomial (Fin d) ℝ) {i j : Fin M.numCells} {a b : Fin (d + 1)}
     (h : M.neighborFacet i a = some (j, b)) (x : EuclideanSpace ℝ (Fin d)) :
     M.avgNormalDeriv u j b x = -M.avgNormalDeriv u i a x := by
-  have hij : M.neighbor i a = some j := by rw [neighbor_def, h, Option.map_some]
-  have hji : M.neighbor j b = some i := by
-    rw [neighbor_def, M.neighborFacet_eq_some_symm h, Option.map_some]
+  have hij := M.neighbor_eq_some_of_neighborFacet_eq_some h
+  have hji := M.neighbor_eq_some_of_neighborFacet_eq_some (M.neighborFacet_eq_some_symm h)
   rw [M.avgNormalDeriv_of_neighbor_eq_some u hij, M.avgNormalDeriv_of_neighbor_eq_some u hji,
     M.facetNormal_eq_neg_of_neighborFacet_eq_some h, normalComp_neg_dir, normalComp_neg_dir]
   ring
@@ -214,6 +248,39 @@ def HasGradTrace (k : ℕ) (c : ℝ) : Prop :=
           normalComp (polyGradient q) ((M.cell i).facetNormal a) x ^ 2 ∂μHE[d - 1] ≤
       c ^ 2 * ∫ x in (M.cell i).closedInterior, ∑ l, polynomialEvalₗ (Fin d) (pderiv l q) x ^ 2
 
+/-- The interior penalty form, unfolded. -/
+theorem sipgForm_def (η₀ : ℝ) (u v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.sipgForm η₀ u v =
+      (∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
+        polynomialEvalₗ (Fin d) (pderiv l (u i)) x * polynomialEvalₗ (Fin d) (pderiv l (v i)) x) +
+      ∑ i, ∑ a, M.faceWeight i a * ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+        (-(M.avgNormalDeriv u i a x * polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x) -
+          M.avgNormalDeriv v i a x * polynomialEvalₗ (Fin d) (M.jumpPoly u i a) x +
+          η₀ / ((M.cell i).faceOpposite a).cellDiam *
+            polynomialEvalₗ (Fin d) (M.jumpPoly u i a) x *
+              polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x) ∂μHE[d - 1] :=
+  (rfl)
+
+/-- The square of the discrete energy norm, unfolded. -/
+theorem sipgNormSq_def (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.sipgNormSq v =
+      (∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
+        polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2) +
+      ∑ i, ∑ a, M.faceWeight i a * (((M.cell i).faceOpposite a).cellDiam)⁻¹ *
+        ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+          polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1] :=
+  (rfl)
+
+/-- The discrete trace inequality, unfolded. -/
+theorem hasGradTrace_iff {k : ℕ} {c : ℝ} :
+    M.HasGradTrace k c ↔ ∀ i a, ∀ q ∈ restrictTotalDegree (Fin d) ℝ k,
+      ((M.cell i).faceOpposite a).cellDiam *
+          ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+            normalComp (polyGradient q) ((M.cell i).facetNormal a) x ^ 2 ∂μHE[d - 1] ≤
+        c ^ 2 * ∫ x in (M.cell i).closedInterior, ∑ l,
+          polynomialEvalₗ (Fin d) (pderiv l q) x ^ 2 :=
+  Iff.rfl
+
 /-- The interior penalty form is symmetric. -/
 theorem sipgForm_comm (η₀ : ℝ) (u v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
     M.sipgForm η₀ u v = M.sipgForm η₀ v u := by
@@ -225,6 +292,70 @@ theorem sipgForm_comm (η₀ : ℝ) (u v : Fin M.numCells → MvPolynomial (Fin 
   · refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
     congr 2 with x
     ring
+
+/-- The interior penalty form is additive in its first argument. -/
+theorem sipgForm_add_left (η₀ : ℝ) (u w v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.sipgForm η₀ (u + w) v = M.sipgForm η₀ u v + M.sipgForm η₀ w v := by
+  have hc (p : MvPolynomial (Fin d) ℝ) : Continuous (polynomialEvalₗ (Fin d) p) :=
+    (p.contDiff_polynomialEvalₗ (n := 0)).continuous
+  rw [sipgForm, sipgForm, sipgForm, add_add_add_comm]
+  congr 1
+  · rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hi (p : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+        IntegrableOn (fun x ↦ ∑ l, polynomialEvalₗ (Fin d) (pderiv l (p i)) x *
+          polynomialEvalₗ (Fin d) (pderiv l (v i)) x) (M.cell i).closedInterior :=
+      (continuous_finsetSum _ fun l _ ↦ (hc _).mul (hc _)).continuousOn.integrableOn_compact
+        (M.cell i).isCompact_closedInterior
+    rw [← integral_add (hi u) (hi w)]
+    congr 1 with x
+    simp only [Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib]
+  · simp only [← Finset.sum_add_distrib, ← mul_add]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+    have hi (p q : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+        IntegrableOn (fun x ↦ -(M.avgNormalDeriv p i a x *
+          polynomialEvalₗ (Fin d) (M.jumpPoly q i a) x) -
+            M.avgNormalDeriv q i a x * polynomialEvalₗ (Fin d) (M.jumpPoly p i a) x +
+          η₀ / ((M.cell i).faceOpposite a).cellDiam *
+            polynomialEvalₗ (Fin d) (M.jumpPoly p i a) x *
+              polynomialEvalₗ (Fin d) (M.jumpPoly q i a) x)
+          ((M.cell i).faceOpposite a).closedInterior μHE[d - 1] :=
+      Affine.Simplex.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior _
+        ((((M.continuous_avgNormalDeriv p i a).mul (hc _)).neg.sub
+          ((M.continuous_avgNormalDeriv q i a).mul (hc _))).add
+            ((continuous_const.mul (hc _)).mul (hc _))).continuousOn
+    rw [← integral_add (hi u v) (hi w v)]
+    congr 2 with x
+    simp only [avgNormalDeriv_add, jumpPoly_add, map_add, Pi.add_apply]
+    ring
+
+/-- The interior penalty form is additive in its second argument. -/
+theorem sipgForm_add_right (η₀ : ℝ) (u v w : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.sipgForm η₀ u (v + w) = M.sipgForm η₀ u v + M.sipgForm η₀ u w := by
+  rw [sipgForm_comm, sipgForm_add_left, sipgForm_comm, M.sipgForm_comm η₀ w]
+
+/-- The interior penalty form is homogeneous in its first argument. -/
+theorem sipgForm_smul_left (η₀ r : ℝ) (u v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.sipgForm η₀ (r • u) v = r * M.sipgForm η₀ u v := by
+  rw [sipgForm, sipgForm, mul_add, Finset.mul_sum, Finset.mul_sum]
+  congr 1
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← integral_const_mul]
+    congr 1 with x
+    simp only [Pi.smul_apply, Derivation.map_smul, map_smul, smul_eq_mul, Finset.mul_sum,
+      mul_assoc]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [mul_left_comm, ← integral_const_mul r]
+    congr 2 with x
+    simp only [avgNormalDeriv_smul, jumpPoly_smul, map_smul, Pi.smul_apply, smul_eq_mul]
+    ring
+
+/-- The interior penalty form is homogeneous in its second argument. -/
+theorem sipgForm_smul_right (η₀ r : ℝ) (u v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.sipgForm η₀ u (r • v) = r * M.sipgForm η₀ u v := by
+  rw [sipgForm_comm, sipgForm_smul_left, sipgForm_comm]
 
 /-- The square of the discrete energy norm is nonnegative. -/
 theorem sipgNormSq_nonneg (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
@@ -240,14 +371,6 @@ theorem sipgNormSq_nonneg (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
 section Coercivity
 
 variable {M}
-
--- Continuous integrands are integrable on the closed facets for surface measure.
-private theorem integrableOn_faceOpposite (i : Fin M.numCells) (a : Fin (d + 1))
-    {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Continuous f) :
-    IntegrableOn f ((M.cell i).faceOpposite a).closedInterior μHE[d - 1] :=
-  memLp_one_iff_integrable.1
-    (((M.cell i).faceOpposite a).memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
-      hf.continuousOn 1)
 
 private theorem continuous_jumpPoly (u : Fin M.numCells → MvPolynomial (Fin d) ℝ)
     (i : Fin M.numCells) (a : Fin (d + 1)) :
@@ -306,7 +429,7 @@ private theorem faceWeight_mul_integral_avgNormalDeriv_sq_le
       M.avgNormalDeriv_of_isBoundaryFacet v hb, le_refl]
   | some q =>
     obtain ⟨j, b⟩ := q
-    have hn : M.neighbor i a = some j := by rw [neighbor_def, hq, Option.map_some]
+    have hn := M.neighbor_eq_some_of_neighborFacet_eq_some hq
     rw [Option.elim_some, M.faceWeight_of_neighbor_eq_some hn]
     set F := ((M.cell i).faceOpposite a).closedInterior
     set h := ((M.cell i).faceOpposite a).cellDiam
@@ -317,14 +440,16 @@ private theorem faceWeight_mul_integral_avgNormalDeriv_sq_le
       simp only [gradTraceTerm, Affine.Simplex.cellDiam_def,
         M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hq,
         M.facetNormal_eq_neg_of_neighborFacet_eq_some hq, normalComp_neg_dir, neg_sq, h, F, n]
+    have hI {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Continuous f) : IntegrableOn f F μHE[d - 1] :=
+      Affine.Simplex.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior _
+        hf.continuousOn
     have hi (w : MvPolynomial (Fin d) ℝ) :
         IntegrableOn (fun x ↦ normalComp (polyGradient w) n x ^ 2) F μHE[d - 1] :=
-      integrableOn_faceOpposite i a ((continuous_normalComp _ _).pow 2)
+      hI ((continuous_normalComp _ _).pow 2)
     have hle : ∫ x in F, M.avgNormalDeriv v i a x ^ 2 ∂μHE[d - 1] ≤
         ∫ x in F, (normalComp (polyGradient (v i)) n x ^ 2 +
           normalComp (polyGradient (v j)) n x ^ 2) / 2 ∂μHE[d - 1] := by
-      refine integral_mono
-        (integrableOn_faceOpposite i a ((M.continuous_avgNormalDeriv _ _ _).pow 2))
+      refine integral_mono (hI ((M.continuous_avgNormalDeriv _ _ _).pow 2))
         (((hi _).add (hi _)).div_const 2) fun x ↦ ?_
       rw [M.avgNormalDeriv_of_neighbor_eq_some v hn]
       nlinarith [sq_nonneg (normalComp (polyGradient (v i)) n x -
@@ -381,22 +506,30 @@ private theorem le_sipgForm_self (hd : 2 ≤ d) (η₀ : ℝ) {ε : ℝ} (hε : 
     (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
     gradSq v - ε * avgSq v + (η₀ - ε⁻¹) * jumpSq v ≤ M.sipgForm η₀ v v := by
   have : NeZero (d - 1) := ⟨by omega⟩
-  have hcell : (∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
-      polynomialEvalₗ (Fin d) (pderiv l (v i)) x *
-        polynomialEvalₗ (Fin d) (pderiv l (v i)) x) = gradSq v := by
-    simp only [gradSq, sq]
-  rw [sipgForm, hcell, sub_eq_add_neg, add_assoc, avgSq, jumpSq, Finset.mul_sum, Finset.mul_sum,
-    ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-  refine add_le_add le_rfl (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun a _ ↦ ?_
-  have hc := (M.continuous_avgNormalDeriv v i a).mul (continuous_jumpPoly v i a)
-  rw [← neg_mul]
-  exact le_mul_integral_of_young hε (Affine.Simplex.cellDiam_pos _) (M.faceWeight_pos i a).le
-    (integrableOn_faceOpposite i a ((M.continuous_avgNormalDeriv v i a).pow 2))
-    (integrableOn_faceOpposite i a ((continuous_jumpPoly v i a).pow 2))
-    (integrableOn_faceOpposite i a ((hc.neg.sub hc).add
-      ((continuous_const.mul (continuous_jumpPoly v i a)).mul (continuous_jumpPoly v i a))))
+  calc gradSq v - ε * avgSq v + (η₀ - ε⁻¹) * jumpSq v =
+      gradSq v + ∑ i, ∑ a,
+        (-ε * (M.faceWeight i a * ((M.cell i).faceOpposite a).cellDiam *
+          ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+            M.avgNormalDeriv v i a x ^ 2 ∂μHE[d - 1]) +
+        (η₀ - ε⁻¹) * (M.faceWeight i a * (((M.cell i).faceOpposite a).cellDiam)⁻¹ *
+          ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+            polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1])) := by
+        simp only [avgSq, jumpSq, Finset.mul_sum, Finset.sum_add_distrib, neg_mul,
+          Finset.sum_neg_distrib]
+        ring
+    _ ≤ M.sipgForm η₀ v v := by
+        rw [sipgForm]
+        gcongr with i _ a _
+        · simp only [gradSq, sq, le_refl]
+        have hI {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Continuous f) :
+            IntegrableOn f ((M.cell i).faceOpposite a).closedInterior μHE[d - 1] :=
+          Affine.Simplex.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior _
+            hf.continuousOn
+        have hc := (M.continuous_avgNormalDeriv v i a).mul (continuous_jumpPoly v i a)
+        exact le_mul_integral_of_young hε (Affine.Simplex.cellDiam_pos _) (M.faceWeight_pos i a).le
+          (hI ((M.continuous_avgNormalDeriv v i a).pow 2)) (hI ((continuous_jumpPoly v i a).pow 2))
+          (hI ((hc.neg.sub hc).add
+            ((continuous_const.mul (continuous_jumpPoly v i a)).mul (continuous_jumpPoly v i a))))
 
 -- The discrete trace inequality bounds the averages of the normal derivatives.
 private theorem avgSq_le {k : ℕ} {c : ℝ} (htr : M.HasGradTrace k c)
