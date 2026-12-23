@@ -478,16 +478,8 @@ orientations. -/
 theorem fiberOrientation_pullback {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X]
     [ContinuousMapClass K Y X] (s : SpinStructure F E n) (f : K)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (y : Y) :
-    fiberOrientation (s.pullback f) o y = s.fiberOrientation o (f y) := by
-  obtain ⟨p⟩ := s.nonempty_P (f y)
-  obtain ⟨φ₁, hfr⟩ := s.exists_toFrame_eq_mk ⟨f y, p⟩
-  have h₁ := toOrientationCover_toFrame (s.pullback f) o ⟨y, p⟩
-  rw [s.toFrame_pullback_mk f y p hfr, OrthonormalFrameBundle.toOrientationCover_eq_mk,
-    VectorBundleOrientationCover.mk_eq_mk_iff] at h₁
-  have h₂ := s.toOrientationCover_toFrame o ⟨f y, p⟩
-  rw [hfr, OrthonormalFrameBundle.toOrientationCover_eq_mk,
-    VectorBundleOrientationCover.mk_eq_mk_iff] at h₂
-  exact h₁.symm.trans h₂
+    fiberOrientation (s.pullback f) o y = s.fiberOrientation o (f y) :=
+  OrthonormalFrameLift.fiberOrientation_pullback s det_spinToSpecialOrthogonal_pos f o y
 
 /-- Transporting a Spin structure along fibrewise isometries `Φ x : E x ≃ₗᵢ[ℝ] E' x` transports
 its induced fibre orientations along `Φ`. -/
