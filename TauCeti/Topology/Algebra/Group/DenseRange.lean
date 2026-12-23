@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Topology.Algebra.Group.Neighborhood
+public import Mathlib.Topology.Maps.OpenQuotient
 
 /-!
-# Finite approximation along dense maps
+# Approximation along dense maps into topological groups
 
-A dense map into a topological additive group approximates a finite set in both directions,
-while retaining prescribed small elements in the source. A separate element can be
+A subset of a topological group with dense image under an open quotient homomorphism has dense
+product with the kernel, and a dense subset meets every coset of an open subgroup.
+
+Moreover, a dense map into a topological additive group approximates a finite set in both
+directions, while retaining prescribed small elements in the source. A separate element can be
 approximated in the same neighbourhood. This supplies the finite data for perturbing
 rational presentations, with padding chosen to generate an open ideal or contain a unit.
 -/
@@ -20,6 +24,38 @@ rational presentations, with padding chosen to generate an open ideal or contain
 public section
 
 open Topology
+open scoped Pointwise
+
+section Mul
+
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- For a homomorphism `f` that is an open quotient map, the product of a set `s` with the kernel
+of `f` is dense exactly when the image of `s` is dense. -/
+theorem IsOpenQuotientMap.dense_mul_ker_iff {H : Type*} [Group H] [TopologicalSpace H]
+    {f : G →* H} (hf : IsOpenQuotientMap f) (s : Set G) :
+    Dense (s * (f.ker : Set G)) ↔ Dense (f '' s) := by
+  have h : s * (f.ker : Set G) = f ⁻¹' (f '' s) := by
+    ext x
+    simp only [Set.mem_mul, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_image]
+    constructor
+    · rintro ⟨a, ha, b, hb, rfl⟩
+      exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩
+    · rintro ⟨a, ha, hax⟩
+      exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel],
+        mul_inv_cancel_left a x⟩
+  rw [h, hf.dense_preimage_iff]
+
+/-- If `f` has dense range in `G` and `U` is an open subgroup, then every element of `G` is a
+product `f x * u` with `u ∈ U`. -/
+theorem DenseRange.exists_mul_eq [ContinuousConstSMul G G] {X : Type*} {f : X → G}
+    (hf : DenseRange f) {U : Subgroup G} (hU : IsOpen (U : Set G)) (g : G) :
+    ∃ x, ∃ u ∈ U, f x * u = g := by
+  obtain ⟨x, hx⟩ := hf.exists_mem_open (hU.smul g) ⟨g, 1, U.one_mem, mul_one g⟩
+  rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul] at hx
+  exact ⟨x, (f x)⁻¹ * g, by simpa using U.inv_mem hx, mul_inv_cancel_left _ g⟩
+
+end Mul
 
 /-- A finite set containing zero and a separate element admit approximations along a dense map,
 within a neighbourhood of zero. The approximating finite set may be required to contain
