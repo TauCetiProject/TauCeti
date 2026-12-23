@@ -210,6 +210,7 @@ open LooseArrow
 /-- Under the identification of the globular hom-categories with the fibers of the
 source–target functor, the identity comparison of restriction is the identity comparison of the
 restriction cleavage. -/
+@[simp]
 theorem srcTgtCleavage_pullbackId_app (a b : D) (n : LooseHom a b) :
     (srcTgtCleavage.pullbackId (a, b)).app ((looseHomToFiber a b).obj n) =
       (looseHomToFiber a b).mapIso ((restrictFunctorIdIso a b).app n) := by
@@ -223,18 +224,23 @@ theorem srcTgtCleavage_pullbackId_app (a b : D) (n : LooseHom a b) :
     (Functor.Fiber.inducedFunctor_comp_map (F := looseHomInclusion a b) rfl _).symm)
 
 /-- Under the identification of the globular hom-categories with the fibers of the
-source–target functor, the identity comparison of extension is the inverse of the identity
-comparison of the extension cocleavage. -/
+source–target functor, the identity comparison of the extension cocleavage is the inverse of the
+identity comparison of extension. -/
+@[simp]
 theorem srcTgtCocleavage_pushforwardId_app (a b : D) (m : LooseHom a b) :
-    ((srcTgtCocleavage.pushforwardId (a, b)).app ((looseHomToFiber a b).obj m)).symm =
+    (srcTgtCocleavage.pushforwardId (a, b)).app ((looseHomToFiber a b).obj m) =
+      (looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).symm.app m) := by
+  -- The cocleavage provides the inverse comparison, so compare the inverses first.
+  have h : ((srcTgtCocleavage.pushforwardId (a, b)).app ((looseHomToFiber a b).obj m)).symm =
       (looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).app m) := by
-  apply Iso.ext
-  apply Functor.Fiber.hom_ext
-  rw [Iso.symm_hom, Iso.app_inv, Functor.Cocleavage.fiberInclusion_map_pushforwardId_inv_app,
-    Functor.mapIso_hom, Iso.app_hom, extendFunctorIdIso_hom_app]
-  -- As for restriction, the chosen lift along `(𝟙 a, 𝟙 b)` is the extension triple.
-  exact (srcTgtCocleavage_hom (𝟙 a) (𝟙 b) m).trans ((looseHomInclusion_map _).symm.trans
-    (Functor.Fiber.inducedFunctor_comp_map (F := looseHomInclusion a b) rfl _).symm)
+    apply Iso.ext
+    apply Functor.Fiber.hom_ext
+    rw [Iso.symm_hom, Iso.app_inv, Functor.Cocleavage.fiberInclusion_map_pushforwardId_inv_app,
+      Functor.mapIso_hom, Iso.app_hom, extendFunctorIdIso_hom_app]
+    -- As for restriction, the chosen lift along `(𝟙 a, 𝟙 b)` is the extension triple.
+    exact (srcTgtCocleavage_hom (𝟙 a) (𝟙 b) m).trans ((looseHomInclusion_map _).symm.trans
+      (Functor.Fiber.inducedFunctor_comp_map (F := looseHomInclusion a b) rfl _).symm)
+  exact Iso.ext (congrArg Iso.inv h)
 
 section Restrict
 
@@ -300,7 +306,7 @@ private theorem looseHomToFiber_map_restrictFunctorIdIso_hom_app (n : LooseHom a
 private theorem looseHomToFiber_map_extendFunctorIdIso_inv_app (m : LooseHom a b) :
     (looseHomToFiber a b).map ((extendFunctorIdIso a b).inv.app m) =
       (srcTgtCocleavage.pushforwardId (a, b)).hom.app ((looseHomToFiber a b).obj m) :=
-  (congrArg Iso.inv (srcTgtCocleavage_pushforwardId_app a b m)).symm
+  (congrArg Iso.hom (srcTgtCocleavage_pushforwardId_app a b m)).symm
 
 private theorem looseHomToFiber_map_restrictFunctor_map (f : a ⟶ c) (g : b ⟶ d)
     {n n' : LooseHom c d} (α : n ⟶ n') :
@@ -683,9 +689,9 @@ theorem looseHomToFiber_map_extendPseudofunctor_mapId_hom_app
   rw [extendPseudofunctor_mapId_hom_toNatTrans_app]
   -- The identity comparison of `IsEquipment.extendPseudofunctor` is the inverse of
   -- `IsEquipment.extendFunctorIdIso`, which `srcTgtCocleavage_pushforwardId_app` identifies with
-  -- the inverse of the identity comparison `pushforwardId` of the cocleavage; the latter is, by
+  -- the identity comparison `pushforwardId` of the cocleavage; the latter is, by
   -- definition, the identity comparison of the pseudofunctor of the cocleavage.
-  exact (congrArg Iso.inv (srcTgtCocleavage_pushforwardId_app S.as.1 S.as.2 m)).symm
+  exact (congrArg Iso.hom (srcTgtCocleavage_pushforwardId_app S.as.1 S.as.2 m)).symm
 
 /-- Under the identification of the globular hom-categories with the fibers of the
 source–target functor, the composition comparisons of `IsEquipment.extendPseudofunctor` are
