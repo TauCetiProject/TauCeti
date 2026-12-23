@@ -55,11 +55,6 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) [HasPullback
 
 namespace smul
 
-omit [HasPullbacks C] in
-private lemma map_map (M : Cᵒᵖ ⥤ MonCat.{t}) {T : C} (g : T ⟶ V) (q : V ⟶ U) (c : M.obj (op U)) :
-    M.map g.op (M.map q.op c) = M.map (g ≫ q).op c := by
-  simp
-
 variable {J}
 
 /-- The object `c • A` of the quotient stack: its covering family is that of `A`, and its sections
@@ -68,12 +63,13 @@ abbrev obj (c : M.obj (op U)) (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} 
     Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U :=
   ofCocycle A.f A.mem (fun i ↦ α.smulX (M.map (A.f i).op c) (sec A i))
     (fun _ i _ a b h ↦ α.smulR (M.map (a ≫ A.f i).op c) (transition A a b h))
-    (fun T i j a b h ↦ by rw [α.s_smulR, s_transition, α.map_smulX, map_map])
-    (fun T i j a b h ↦ by rw [α.t_smulR, t_transition, α.map_smulX, map_map, h])
+    (fun T i j a b h ↦ by rw [α.s_smulR, s_transition, α.map_smulX, ← M.map_comp_apply, ← op_comp])
+    (fun T i j a b h ↦ by
+      rw [α.t_smulR, t_transition, α.map_smulX, ← M.map_comp_apply, ← op_comp, h])
     (fun T i j a b h T' g ↦ by
-      rw [α.map_smulR, map_transition, map_map]
+      rw [α.map_smulR, map_transition, ← M.map_comp_apply, ← op_comp]
       simp only [Category.assoc])
-    (fun T i a ↦ by rw [transition_self, α.smulR_e, α.map_smulX, map_map])
+    (fun T i a ↦ by rw [transition_self, α.smulR_e, α.map_smulX, ← M.map_comp_apply, ← op_comp])
     (fun T i j k a b b' h h' ↦ by
       simp only [← h]
       rw [← α.smulR_c _ _ _ (by simp), c_transition_transition])
@@ -93,7 +89,7 @@ private lemma map_sec_obj (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U
     (x : T ⟶ A.X i) :
     G.X.map x.op (sec (obj α c A) i) =
       α.smulX (M.map (x ≫ A.f i).op c) (G.X.map x.op (sec A i)) := by
-  rw [sec_obj, α.map_smulX, map_map]
+  rw [sec_obj, α.map_smulX, ← M.map_comp_apply, ← op_comp]
 
 /-- The morphism `c • φ : c • A ⟶ c • B`, whose arrows are those of `φ` multiplied by the
 restrictions of `c`. -/
@@ -102,7 +98,7 @@ def map (φ : A ⟶ B) : obj α c A ⟶ obj α c B :=
     (fun T i j a b h ↦ by rw [α.s_smulR, s_arrow]; exact (map_sec_obj α c A a).symm)
     (fun T i j a b h ↦ by rw [α.t_smulR, t_arrow, h]; exact (map_sec_obj α c B b).symm)
     (fun T i j a b h T' g ↦ by
-      rw [α.map_smulR, map_arrow, map_map]
+      rw [α.map_smulR, map_arrow, ← M.map_comp_apply, ← op_comp]
       simp only [Category.assoc])
     (fun T i i' j j' a a' b b' h h' ha hb ↦ by
       simp only [transition_ofCocycle, ← h, ← ha]
@@ -163,9 +159,10 @@ def mulHom (a b : M.obj (op U)) (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v
     (fun T i j x y h ↦ by rw [α.s_smulR, s_transition]; exact (map_sec_obj α c A x).symm)
     (fun T i j x y h ↦ by
       rw [α.t_smulR, t_transition, sec_ofCocycle, sec_ofCocycle, α.map_smulX, α.map_smulX,
-        map_map, map_map, h, hc, _root_.map_mul, α.mul_smulX])
+        ← M.map_comp_apply, ← op_comp, ← M.map_comp_apply, ← op_comp, h, hc,
+        _root_.map_mul, α.mul_smulX])
     (fun T i j x y h T' g ↦ by
-      rw [α.map_smulR, map_transition, map_map]
+      rw [α.map_smulR, map_transition, ← M.map_comp_apply, ← op_comp]
       simp only [Category.assoc])
     (fun T i i' j j' x x' y y' h h' hx hy ↦ by
       simp only [transition_ofCocycle, ← h, ← hx, hc, _root_.map_mul, α.mul_smulR]
@@ -180,14 +177,6 @@ lemma arrow_mulHom (a b : M.obj (op U)) (hc : c = a * b) ⦃T : C⦄ ⦃i j : A.
       α.smulR (M.map (x ≫ A.f i).op c) (transition A x y h) := by
   rw [mulHom, arrow_homOfArrow]
 
-/-- If `d` is the restriction of `c` along `q`, then `c` and `d` have the same restriction to a
-local section of a pullback along `q`. -/
-private lemma map_snd_eq {T W : C} {f : W ⟶ U} {q : V ⟶ U} {d : M.obj (op V)}
-    (hd : d = M.map q.op c) (x : T ⟶ pullback f q) :
-    M.map (x ≫ pullback.snd f q).op d = M.map ((x ≫ pullback.fst f q) ≫ f).op c := by
-  rw [hd, map_map]
-  simp only [Category.assoc, pullback.condition]
-
 omit [(toPseudofunctor.{max (w + 1) u v} G).IsPrestack J] in
 /-- The restriction along `x` of a section of `(c • A)|_V` is the product of the restriction of
 `d = c|_V` with the restriction of the section of `A|_V`. -/
@@ -197,8 +186,8 @@ private lemma map_sec_pullObj_obj (q : V ⟶ U) (d : M.obj (op V))
     G.X.map x.op (sec (Obj.pullObj q (obj α c A)) i) =
       α.smulX (M.map (x ≫ pullback.snd (A.f i) q).op d)
         (G.X.map x.op (sec (Obj.pullObj q A) i)) := by
-  rw [map_snd_eq c hd x, sec_pullObj, sec_pullObj, sec_obj]
-  simp only [α.map_smulX, map_map, Category.assoc]
+  rw [sec_pullObj, sec_pullObj, sec_obj, hd]
+  simp only [α.map_smulX, ← M.map_comp_apply, ← op_comp, pullback.condition, Category.assoc]
 
 /-- The morphism `(c • A)|_V ⟶ c|_V • A|_V` given by identity arrows between equal local
 sections. -/
@@ -213,14 +202,15 @@ def resHom (q : V ⟶ U) (d : M.obj (op V))
       rw [α.t_smulR, t_transition, h]
       exact (map_sec_obj α d (Obj.pullObj q A) y).symm)
     (fun T i j x y h T' g ↦ by
-      rw [α.map_smulR, map_transition, map_map]
+      rw [α.map_smulR, map_transition, ← M.map_comp_apply, ← op_comp]
       simp only [Category.assoc])
     (fun T i i' j j' x x' y y' h h' hx hy ↦ by
       have ht : transition (Obj.pullObj q (obj α c A)) x x' hx =
           α.smulR (M.map (x ≫ pullback.snd (A.f i) q).op d)
             (transition (Obj.pullObj q A) x x' hx) := by
-        rw [transition_pullObj, transition_pullObj, map_snd_eq (f := A.f i) c hd x]
-        exact transition_ofCocycle _ _ _ _ _ _ _ _ _ _ _ _
+        rw [transition_pullObj, transition_pullObj]
+        refine (transition_ofCocycle _ _ _ _ _ _ _ _ _ _ _ _).trans ?_
+        simp only [hd, ← M.map_comp_apply, ← op_comp, pullback.condition, Category.assoc]
       simp only [ht, transition_ofCocycle, ← h, ← hx]
       rw [← α.smulR_c _ _ _ (by simp),
         ← α.smulR_c _ _ _ (by simp), c_transition_transition, c_transition_transition])
@@ -285,8 +275,8 @@ private lemma pullFunctor_map_comp_resHom (q : V ⟶ U) (d : M.obj (op V)) (hd :
         rfl (arrow_resHom_self α c q d B hd y),
       arrow_comp_of_left (resHom α c q d A hd) (map α d ((Obj.pullFunctor J _ q).map φ)) x x y rfl h
         (arrow_resHom_self α c q d A hd x), arrow_map, arrow_pullFunctor_map q φ x y h,
-      arrow_pullFunctor_map q (map α c φ) x y h, arrow_map,
-      map_snd_eq (f := A.f i) c hd x]
+      arrow_pullFunctor_map q (map α c φ) x y h, arrow_map]
+    simp only [hd, ← M.map_comp_apply, ← op_comp, pullback.condition, Category.assoc]
 
 private lemma mulHom_assoc (a b ab bc : M.obj (op U)) {c abc : M.obj (op U)} (hab : ab = a * b)
     (hbc : bc = b * c) (h : abc = ab * c) (h' : abc = a * bc)
@@ -494,11 +484,6 @@ private lemma sec_smul_toObjFunctor_obj (i : PUnit.{w + 1}) :
   refine (smul.sec_obj α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x) i).trans ?_
   exact congrArg₂ (α.smulX · ·) (congr($(M.map_id (op U)) c)) (sec_toObjFunctor_obj x i)
 
-omit [HasPullbacks C] in
-private lemma map_e_map {T T' : C} (g : T' ⟶ T) (a : T ⟶ U) (y : G.X.obj (op U)) :
-    G.R.map g.op (G.e.app _ (G.X.map a.op y)) = G.e.app _ (G.X.map (g ≫ a).op y) := by
-  simp
-
 /-- The isomorphism `c • π x ≅ π (c • x)` given by identity arrows, where `π` is the projection from
 the prestack of `G` to the quotient stack. -/
 def toObjFunctorSmulIsoApp : smul.obj α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x) ≅
@@ -508,7 +493,9 @@ def toObjFunctorSmulIsoApp : smul.obj α c ((Obj.toObjFunctor.{w} J (toPseudofun
       (congrArg (G.X.map a.op) (sec_smul_toObjFunctor_obj J α c x i).symm))
     (fun T i (a : T ⟶ U) ↦ (G.t_e _).trans
       (congrArg (fun b : T ⟶ U ↦ G.X.map b.op (α.smulX c x.as)) (Category.comp_id a).symm))
-    (fun T i a T' g ↦ map_e_map g a _)
+    (fun T _ (a : T ⟶ U) T' g ↦ show G.R.map g.op (G.e.app _ (G.X.map a.op (α.smulX c x.as))) =
+      G.e.app _ (G.X.map (g ≫ a).op (α.smulX c x.as)) by
+        rw [← NatTrans.naturality_apply, op_comp, Functor.map_comp_apply])
     (fun T i i' (a a' : T ⟶ U) (h : a ≫ 𝟙 U = a' ≫ 𝟙 U) ↦ by
       obtain rfl : a = a' := by simpa using h
       simp only [transition_self, e_c']))

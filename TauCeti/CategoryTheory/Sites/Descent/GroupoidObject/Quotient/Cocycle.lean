@@ -163,6 +163,22 @@ def descentDataOfCocycle : (toPseudofunctor.{w'} G).DescentData f where
     (congrArg _ (toPseudofunctor_map_obj_as _ _).symm))
   hom_comp T q i j k a b b' ha hb hb' := Fiber.hom_ext (c_r a b b' _ _)
 
+/-- The object over the member `X i` of the family of the descent datum given by a cocycle is the
+section `x i`. -/
+@[simp]
+lemma descentDataOfCocycle_obj (i : ι) :
+    (descentDataOfCocycle.{w'} f x r s_r t_r map_r r_self c_r).obj i = ⟨x i⟩ :=
+  (rfl)
+
+/-- The arrows underlying the gluing morphisms of the descent datum given by a cocycle are the given
+transition arrows. -/
+@[simp]
+lemma descentDataOfCocycle_hom_arr ⦃T : C⦄ ⦃i j : ι⦄ (q : T ⟶ U) (a : T ⟶ X i) (b : T ⟶ X j)
+    (ha : a ≫ f i = q) (hb : b ≫ f j = q) :
+    ((descentDataOfCocycle.{w'} f x r s_r t_r map_r r_self c_r).hom q a b ha hb).arr =
+      r a b (ha.trans hb.symm) :=
+  (rfl)
+
 /-- The object of the quotient stack `[X/R]` over `U` given by a covering family `f`, sections
 `x i` of `X` over its members and transition arrows `r a b` of `R`, which are compatible with
 restriction, are identity arrows for `a = b` and compose. -/
