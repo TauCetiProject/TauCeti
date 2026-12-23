@@ -12,6 +12,7 @@ import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv.Bound
 import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
+import TauCeti.Topology.Algebra.GroupWithZero
 
 /-!
 # Uncompleted forms of the zeta functional equation
@@ -134,13 +135,10 @@ theorem exists_norm_logDeriv_completedRiemannZeta_le {a b : ℝ} (ha : 0 < a) :
     add_nonneg (norm_nonneg _) (mul_nonneg hC.le (Real.log_nonneg (by linarith [abs_nonneg s.im])))
   -- At the pole `1`, `Λ` is not differentiable, so `Λ'/Λ` takes the junk value `0`.
   rcases eq_or_ne s 1 with rfl | h₁
-  · have hord : meromorphicOrderAt completedRiemannZeta 1 < 0 := by
-      rw [meromorphicOrderAt_completedRiemannZeta_one]
-      exact_mod_cast neg_one_lt_zero
-    have hd : ¬DifferentiableAt ℂ completedRiemannZeta 1 := fun hd ↦
-      (tendsto_cobounded_of_meromorphicOrderAt_neg hord).not_tendsto
-        (Metric.disjoint_cobounded_nhds _) (hd.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-    rwa [logDeriv_apply, deriv_zero_of_not_differentiableAt hd, zero_div, norm_zero]
+  · have hnc : ¬ContinuousAt completedRiemannZeta 1 :=
+      not_continuousAt_of_tendsto_mul_nhdsNE (g := fun s : ℂ ↦ s - 1) (by fun_prop) (sub_self 1)
+        one_ne_zero completedRiemannZeta_residue_one
+    rwa [logDeriv_eq_zero_of_not_differentiableAt _ _ fun h ↦ hnc h.continuousAt, norm_zero]
   -- At a zero of `ζ` with `0 < re s`, `Λ` vanishes too, so `Λ'/Λ` takes the junk value `0`.
   rcases eq_or_ne (riemannZeta s) 0 with hζ | hζ
   · rw [riemannZeta_def_of_ne_zero h₀, div_eq_zero_iff] at hζ

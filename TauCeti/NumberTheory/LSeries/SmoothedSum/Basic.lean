@@ -48,8 +48,8 @@ Two weights are recorded.
 * `TauCeti.hasSum_mul_mellinInv`: the smoothed sum of a general Dirichlet series against the
   weight `mellinInv σ F`.
 * `TauCeti.LSeries.hasSum_mul_mellinInv`: the same formula for `LSeries`.
-* `TauCeti.LSeries.hasSum_mul_of_mellinConvergent`: by Mellin inversion, `∑ₙ f(n) ψ(n)` is the
-  Mellin inverse at `1` of `mellin ψ (s) L(f, s)`, for a weight `ψ` whose Mellin transform
+* `TauCeti.LSeries.hasSum_mul_of_mellinConvergent`: by Mellin inversion, `∑ₙ f(n) ψ(n x)` is the
+  Mellin inverse at `x > 0` of `mellin ψ (s) L(f, s)`, for a weight `ψ` whose Mellin transform
   converges absolutely and is integrable on the line, provided `f 0 * ψ 0 = 0`.
 * `TauCeti.hasSum_vonMangoldt_mul_of_mellinConvergent`: the case `f = Λ`, on a line
   `Re s = c > 1`, where `L(Λ, s) = -ζ'/ζ(s)`.
@@ -169,20 +169,21 @@ theorem LSeries.hasSum_mul_mellinInv {f : ℕ → ℂ} {σ : ℝ} {F : ℂ → �
 
 /-- **Sums of an `LSeries` against a Mellin-convergent weight.** Let the L-series of `f` converge
 absolutely on the line `Re s = c`, and let `ψ` have an absolutely convergent Mellin transform on
-that line, integrable along it, with `ψ` continuous at every `n > 0` where `f n ≠ 0`. If
-`f 0 * ψ 0 = 0`, then `∑ₙ f(n) ψ(n)` is the Mellin inverse at `1` of `mellin ψ (s) L(f, s)` on
-that line. -/
+that line, integrable along it. Let `x > 0`, with `ψ` continuous at `n x` for every `n > 0` where
+`f n ≠ 0`. If `f 0 * ψ 0 = 0`, then `∑ₙ f(n) ψ(n x)` is the Mellin inverse at `x` of
+`mellin ψ (s) L(f, s)` on that line. -/
 theorem LSeries.hasSum_mul_of_mellinConvergent {f : ℕ → ℂ} {ψ : ℝ → ℂ} {c : ℝ}
     (hf : f 0 * ψ 0 = 0) (hs : LSeriesSummable f c) (hψ : MellinConvergent ψ c)
-    (hv : VerticalIntegrable (mellin ψ) c)
-    (hcont : ∀ n : ℕ, 0 < n → f n ≠ 0 → ContinuousAt ψ n) :
-    HasSum (fun n : ℕ ↦ f n * ψ n) (mellinInv c (fun s ↦ mellin ψ s * LSeries f s) 1) := by
-  refine (LSeries.hasSum_mul_mellinInv hv hs one_pos).congr_fun fun n ↦ ?_
+    (hv : VerticalIntegrable (mellin ψ) c) {x : ℝ} (hx : 0 < x)
+    (hcont : ∀ n : ℕ, 0 < n → f n ≠ 0 → ContinuousAt ψ (n * x)) :
+    HasSum (fun n : ℕ ↦ f n * ψ (n * x))
+      (mellinInv c (fun s ↦ mellin ψ s * LSeries f s) x) := by
+  refine (LSeries.hasSum_mul_mellinInv hv hs hx).congr_fun fun n ↦ ?_
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simpa [mellinInv_zero] using hf
   rcases eq_or_ne (f n) 0 with h | h
   · simp [h]
-  rw [mul_one, mellinInv_mellin_eq c ψ (Nat.cast_pos.2 hn) hψ hv (hcont n hn h)]
+  rw [mellinInv_mellin_eq c ψ (mul_pos (Nat.cast_pos.2 hn) hx) hψ hv (hcont n hn h)]
 
 open ArithmeticFunction in
 /-- **Sums of the von Mangoldt function against a Mellin-convergent weight.** Let `c > 1`, and let
@@ -195,8 +196,9 @@ theorem hasSum_vonMangoldt_mul_of_mellinConvergent {ψ : ℝ → ℂ} {c : ℝ} 
     HasSum (fun n : ℕ ↦ (Λ n : ℂ) * ψ n)
       (-((2 * π : ℂ)⁻¹ * ∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I))) := by
   have h := LSeries.hasSum_mul_of_mellinConvergent (f := fun n ↦ (Λ n : ℂ)) (by simp)
-    (LSeriesSummable_vonMangoldt (by simpa using hc)) hψ hv
-    fun n _ hn ↦ hcont n fun h ↦ hn (by simp [h])
+    (LSeriesSummable_vonMangoldt (by simpa using hc)) hψ hv one_pos
+    fun n _ hn ↦ by simpa using hcont n fun h ↦ hn (by simp [h])
+  simp only [mul_one] at h
   convert h using 1
   have hL (t : ℝ) : mellin ψ (c + t * I) * LSeries (fun n ↦ (Λ n : ℂ)) (c + t * I) =
       -(logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I)) := by

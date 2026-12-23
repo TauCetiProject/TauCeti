@@ -10,7 +10,9 @@ import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.Analysis.MellinTransform.Decay
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv.Bound
-import TauCeti.Analysis.SpecialFunctions.Integrability.LogQuadraticDecay
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.SmoothedSum.Basic
@@ -34,7 +36,10 @@ autocorrelation) is compared with the primes, for instance in Yoshida's local po
 
 ## Main results
 
-* `TauCeti.LFunctions.summable_zetaZeroMult_mul_mellin`: the zero side converges absolutely.
+* `TauCeti.LFunctions.intervalIntegral_logDeriv_completedRiemannZeta_mul_add_one_sub`: the
+  explicit formula for `Λ'/Λ` against an entire function at a finite height free of zeros.
+* `TauCeti.LFunctions.integral_logDeriv_completedRiemannZeta_mul_add_one_sub`: its limit along
+  safe heights, for an entire function decaying like `|Im s|⁻²` on the strip `-1 ≤ Re s ≤ 2`.
 * `TauCeti.LFunctions.riemannZeta_weilExplicitFormula_of_one_add_abs_im_sq_mul_norm_le`: Weil's
   explicit formula for `φ` continuous on `(0, ∞)` with compact support there, whose Mellin
   transform decays like `|Im s|⁻²` on the strip `-1 ≤ Re s ≤ 2`.
@@ -71,18 +76,6 @@ open scoped Real Topology
 namespace TauCeti.LFunctions
 
 open Contour
-
-/-! ### The zero side -/
-
-/-- For `φ` of class `C²` on `(0, ∞)` with compact support there, and `Φ = mellin φ`, the family
-`ρ ↦ m_ρ Φ(ρ)` over the zeros of the completed Riemann zeta function is summable. -/
-theorem summable_zetaZeroMult_mul_mellin {φ : ℝ → ℂ} (hφ : ContDiffOn ℝ 2 φ (Ioi 0))
-    (hc : IsCompact (tsupport φ ∩ Ioi 0)) :
-    Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℂ) * mellin φ ρ := by
-  obtain ⟨C, -, hC⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le (N := 2) hφ hc
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1))
-  simpa only [nsmul_eq_mul] using summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le
-    fun s hs ↦ hC s (Ioo_subset_Icc_self (re_mem_Ioo_of_zetaZeroMult_ne_zero hs))
 
 /-! ### The logarithmic derivative of the completed zeta function -/
 
@@ -136,7 +129,7 @@ which no zero of `Λ` lies. The residue theorem on `[-1, 2] × [-T, T]`, with th
 to `Re s = 2` by the functional equation, expresses the integral of `(Λ'/Λ)(s) (G(s) + G(1 - s))`
 along `Re s = 2`, `|Im s| ≤ T`, by the zeros of height at most `T`, the poles `0, 1`, and the two
 horizontal edges. -/
-private theorem intervalIntegral_logDeriv_completedRiemannZeta_mul_add_one_sub {G : ℂ → ℂ}
+theorem intervalIntegral_logDeriv_completedRiemannZeta_mul_add_one_sub {G : ℂ → ℂ}
     (hG : Differentiable ℂ G) {T : ℝ} (hT : 0 < T)
     (hclear : ∀ z ∈ zetaZerosWithinHeight T, |z.im| < T) :
     (∫ y in (-T)..T, logDeriv completedRiemannZeta (2 + y * I) *
@@ -191,40 +184,23 @@ private theorem intervalIntegral_logDeriv_completedRiemannZeta_mul_add_one_sub {
 
 /-! ### The limit along safe heights -/
 
-/-- The horizontal edges at the heights `T' ∈ [n + 2, n + 3]` are `O(log² n / n)`, which tends
-to `0`. -/
-private theorem tendsto_log_add_four_sq_div_add_three :
-    Tendsto (fun n : ℕ ↦ Real.log ((n : ℝ) + 4) ^ 2 / ((n : ℝ) + 3)) atTop (𝓝 0) := by
-  refine ((Real.tendsto_pow_log_div_mul_add_atTop 1 (-1) 2 one_ne_zero).comp
-    (tendsto_natCast_atTop_atTop.atTop_add (tendsto_const_nhds (x := (4 : ℝ))))).congr
-    fun n ↦ ?_
-  simp only [Function.comp_apply]
-  congr 1
-  ring
-
-/-- A horizontal edge `[-1, 2] + iε` along which `‖Λ'/Λ‖ ≤ A` contributes at most
-`3 A C / (1 + |ε|)²` against `G` with `(1 + |Im s|)² ‖G s‖ ≤ C`. -/
-private theorem norm_intervalIntegral_horizontal_le {G : ℂ → ℂ} {CG : ℝ}
-    (hCG : ∀ s : ℂ, s.re ∈ Icc (-1 : ℝ) 2 → (1 + |s.im|) ^ 2 * ‖G s‖ ≤ CG) {ε A : ℝ}
-    (hA : ∀ x ∈ Icc (-1 : ℝ) 2, ‖logDeriv completedRiemannZeta (x + ε * I)‖ ≤ A) :
-    ‖∫ x in (-1 : ℝ)..2, logDeriv completedRiemannZeta (x + ε * I) * G (x + ε * I)‖ ≤
-      A * (CG / (1 + |ε|) ^ 2) * 3 := by
-  refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := A * (CG / (1 + |ε|) ^ 2))
-    fun x hx ↦ ?_).trans (le_of_eq (by norm_num))
-  have hx' : x ∈ Icc (-1 : ℝ) 2 := by
-    have := Set.uIoc_subset_uIcc hx
-    rwa [Set.uIcc_of_le (by norm_num)] at this
+/-- At a point `x + iε` of a horizontal edge, `x ∈ [-1, 2]`, where `‖Λ'/Λ‖ ≤ A`, the integrand
+against `G` with `(1 + |Im s|)² ‖G s‖ ≤ CG` is at most `A CG / (1 + |ε|)²`. -/
+private theorem norm_logDeriv_completedRiemannZeta_mul_le {G : ℂ → ℂ} {CG : ℝ}
+    (hCG : ∀ s : ℂ, s.re ∈ Icc (-1 : ℝ) 2 → (1 + |s.im|) ^ 2 * ‖G s‖ ≤ CG) {x ε A : ℝ}
+    (hx : x ∈ Icc (-1 : ℝ) 2) (hA : ‖logDeriv completedRiemannZeta (x + ε * I)‖ ≤ A) :
+    ‖logDeriv completedRiemannZeta (x + ε * I) * G (x + ε * I)‖ ≤ A * (CG / (1 + |ε|) ^ 2) := by
   have hGx : ‖G (x + ε * I)‖ ≤ CG / (1 + |ε|) ^ 2 := by
     rw [le_div_iff₀ (by positivity), mul_comm]
-    simpa using hCG (x + ε * I) (by simpa using hx')
+    simpa using hCG (x + ε * I) (by simpa using hx)
   rw [norm_mul]
-  exact mul_le_mul (hA x hx') hGx (norm_nonneg _) ((norm_nonneg _).trans (hA x hx'))
+  exact mul_le_mul hA hGx (norm_nonneg _) ((norm_nonneg _).trans hA)
 
 /-- **The explicit formula for `Λ'/Λ` against an entire function.** Let `G` be entire with
 `(1 + |Im s|)² ‖G s‖ ≤ C` on the strip `-1 ≤ Re s ≤ 2`, and let `ρ ↦ m_ρ G(ρ)` have sum `S`. If
 `y ↦ (Λ'/Λ)(2 + iy) (G(2 + iy) + G(-1 - iy))` is integrable, its integral is
 `2π (S - G(0) - G(1))`. -/
-private theorem integral_logDeriv_completedRiemannZeta_mul_add_one_sub {G : ℂ → ℂ}
+theorem integral_logDeriv_completedRiemannZeta_mul_add_one_sub {G : ℂ → ℂ}
     (hG : Differentiable ℂ G) {CG : ℝ}
     (hCG : ∀ s : ℂ, s.re ∈ Icc (-1 : ℝ) 2 → (1 + |s.im|) ^ 2 * ‖G s‖ ≤ CG)
     {S : ℂ} (hS : HasSum (fun ρ ↦ (zetaZeroMult ρ : ℂ) * G ρ) S)
@@ -235,37 +211,37 @@ private theorem integral_logDeriv_completedRiemannZeta_mul_add_one_sub {G : ℂ 
   obtain ⟨C, hC0, hC⟩ := exists_safe_height_norm_logDeriv_completedRiemannZeta_le
   choose T' hT' hclear hbound using fun n : ℕ ↦
     hC (n + 2) (by linarith [n.cast_nonneg (α := ℝ)])
-  have hCG0 : 0 ≤ CG := (by positivity : 0 ≤ (1 + |(0 : ℂ).im|) ^ 2 * ‖G 0‖).trans
-    (hCG 0 (by norm_num))
+  have hCG0 : 0 ≤ CG := le_trans (by positivity) (hCG 0 (by norm_num))
   have hT'lo (n : ℕ) : (n : ℝ) + 2 ≤ T' n := (hT' n).1
   have hT'pos (n : ℕ) : 0 < T' n := by linarith [hT'lo n, n.cast_nonneg (α := ℝ)]
   have htop : Tendsto T' atTop atTop :=
     tendsto_atTop_mono hT'lo (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-  -- Each horizontal edge is `O(log² n / n)`.
-  have hedge (n : ℕ) (ε : ℝ) (hε : ε ∈ ({T' n, -T' n} : Set ℝ)) :
-      ‖∫ x in (-1 : ℝ)..2, logDeriv completedRiemannZeta (x + ε * I) * G (x + ε * I)‖ ≤
-        C * CG * (Real.log ((n : ℝ) + 4) ^ 2 / ((n : ℝ) + 3)) * 3 := by
-    have habs : |ε| = T' n := by
-      rcases (show ε = T' n ∨ ε = -T' n by simpa using hε) with h | h <;>
+  -- Along each horizontal edge the integrand is `O(log² n / n)`, so the edge tends to `0`.
+  have hedge (ε : ℕ → ℝ) (hε : ∀ n, ε n ∈ ({T' n, -T' n} : Set ℝ)) :
+      Tendsto (fun n ↦ ∫ x in (-1 : ℝ)..2,
+        logDeriv completedRiemannZeta (x + ε n * I) * G (x + ε n * I)) atTop (𝓝 0) := by
+    refine TauCeti.intervalIntegral.tendsto_integral_nhds_zero_of_ae_norm_le
+      (B := fun n : ℕ ↦ C * CG * (Real.log ((n : ℝ) + 4) ^ 2 / ((n : ℝ) + 3)))
+      (by simpa using ((Real.tendsto_pow_log_add_div_add_atTop 4 3 2).comp
+        tendsto_natCast_atTop_atTop).const_mul (C * CG))
+      (Eventually.of_forall fun n ↦ ae_of_all _ fun x hx ↦ ?_)
+    have hx' : x ∈ Icc (-1 : ℝ) 2 := Ioc_subset_Icc_self (by rwa [uIoc_of_le (by norm_num)] at hx)
+    have habs : |ε n| = T' n := by
+      rcases (show ε n = T' n ∨ ε n = -T' n by simpa using hε n) with h | h <;>
         simp [h, abs_of_pos (hT'pos n)]
     have hden : (n : ℝ) + 3 ≤ (1 + T' n) ^ 2 := by nlinarith [hT'lo n]
-    refine (norm_intervalIntegral_horizontal_le hCG fun x hx ↦ hbound n x hx ε hε).trans ?_
+    refine (norm_logDeriv_completedRiemannZeta_mul_le hCG hx'
+      (hbound n x hx' (ε n) (hε n))).trans ?_
     rw [habs, show (n : ℝ) + 2 + 2 = n + 4 by ring]
-    calc C * Real.log ((n : ℝ) + 4) ^ 2 * (CG / (1 + T' n) ^ 2) * 3 ≤
-          C * Real.log ((n : ℝ) + 4) ^ 2 * (CG / ((n : ℝ) + 3)) * 3 := by
-          gcongr
+    calc C * Real.log ((n : ℝ) + 4) ^ 2 * (CG / (1 + T' n) ^ 2) ≤
+          C * Real.log ((n : ℝ) + 4) ^ 2 * (CG / ((n : ℝ) + 3)) := by gcongr
       _ = _ := by ring
   have hH : Tendsto (fun n : ℕ ↦
       ((∫ x in (-1 : ℝ)..2, logDeriv completedRiemannZeta (x + T' n * I) * G (x + T' n * I)) -
         ∫ x in (-1 : ℝ)..2, logDeriv completedRiemannZeta (x + (-T' n : ℝ) * I) *
           G (x + (-T' n : ℝ) * I)) / I) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (fun n ↦ ?_)
-      (by simpa using tendsto_log_add_four_sq_div_add_three.const_mul (C * CG * 3 * 2))
-    rw [norm_div, norm_I, div_one]
-    refine (norm_sub_le _ _).trans ?_
-    have h₁ := hedge n (T' n) (by simp)
-    have h₂ := hedge n (-T' n) (by simp)
-    linarith
+    simpa using ((hedge T' fun n ↦ by simp).sub
+      (hedge (fun n ↦ -T' n) fun n ↦ by simp)).div_const I
   have hZ : Tendsto (fun n ↦ ∑ z ∈ zetaZerosWithinHeight (T' n), (zetaZeroMult z : ℂ) * G z)
       atTop (𝓝 S) := by
     have h := tendsto_sum_zetaZerosWithinHeight_of_hasSum (f := G)
@@ -365,8 +341,8 @@ theorem riemannZeta_weilExplicitFormula_of_one_add_abs_im_sq_mul_norm_le {φ : �
       (1 + |y|) ^ 2 * ‖mellin φ (2 + y * I) + mellin φ (1 - (2 + y * I))‖ ≤ CG + CG := by
     nlinarith [norm_add_le (mellin φ (2 + y * I)) (mellin φ (1 - (2 + y * I))), hbH₁ y, hbH₂ y,
       sq_nonneg (1 + |y|)]
-  have hm₁ := integrable_of_one_add_abs_sq_mul_norm_le hcH₁.aestronglyMeasurable hbH₁
-  have hm₂ := integrable_of_one_add_abs_sq_mul_norm_le hcH₂.aestronglyMeasurable hbH₂
+  have hm₁ := integrable_of_one_add_abs_sq_mul_norm_le hcH₁.aestronglyMeasurable (ae_of_all _ hbH₁)
+  have hm₂ := integrable_of_one_add_abs_sq_mul_norm_le hcH₂.aestronglyMeasurable (ae_of_all _ hbH₂)
   have hi₁ : Integrable fun y : ℝ ↦ logDeriv riemannZeta (2 + y * I) * mellin φ (2 + y * I) := by
     simpa only [ofReal_ofNat] using integrable_logDeriv_riemannZeta_add_mul_I_mul one_lt_two hm₁
   have hi₂ : Integrable fun y : ℝ ↦
@@ -375,7 +351,7 @@ theorem riemannZeta_weilExplicitFormula_of_one_add_abs_im_sq_mul_norm_le {φ : �
   have hiΓ : Integrable fun y : ℝ ↦
       logDeriv Gammaℝ (2 + y * I) * (mellin φ (2 + y * I) + mellin φ (1 - (2 + y * I))) := by
     simpa only [ofReal_ofNat, Pi.add_apply] using integrable_logDeriv_Gammaℝ_add_mul_I_mul two_pos
-      (hcH₁.add hcH₂).aestronglyMeasurable hbH
+      (hcH₁.add hcH₂).aestronglyMeasurable (ae_of_all _ hbH)
   have hi₁₂ : Integrable fun y : ℝ ↦
       logDeriv riemannZeta (2 + y * I) * mellin φ (2 + y * I) +
         logDeriv riemannZeta (2 + y * I) * mellin φ (1 - (2 + y * I)) :=

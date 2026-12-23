@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 public import TauCeti.Analysis.SpecialFunctions.Log.Pi
 public import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
-import TauCeti.Analysis.SpecialFunctions.Integrability.LogQuadraticDecay
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
 /-!
@@ -49,7 +49,7 @@ quadratic decay in the height is therefore integrable.
 * `Complex.exists_norm_logDeriv_Gammaℝ_le_log`: on a vertical strip `a ≤ Re s ≤ b` with `0 < a`,
   its norm is at most `C log (|Im s| + 2)`.
 * `Complex.integrable_logDeriv_Gammaℝ_add_mul_I_mul`: hence on a line `Re s = σ > 0` its product
-  with a function `H` with `(1 + |y|)² ‖H y‖` bounded is integrable.
+  with a function `H` with `(1 + |y|)² ‖H y‖` bounded almost everywhere is integrable.
 * `Complex.norm_logDeriv_Gammaℝ_one`, `Complex.one_lt_norm_logDeriv_Gammaℝ_one`: the norm at the
   tight end `s = 1` is `(γ + 2 log 2 + log π) / 2`, which exceeds `1`, so the `|log π|` term
   of `C_Γ` cannot be dropped.
@@ -235,15 +235,16 @@ theorem exists_norm_logDeriv_Gammaℝ_le_log {a b : ℝ} (ha : 0 < a) :
 
 /-- Along a vertical line `Re s = σ` with `σ > 0`, the logarithmic derivative of `Gammaℝ` grows at
 most logarithmically in the height, so its product with a function `H` of quadratic decay
-`(1 + |y|)² ‖H y‖ ≤ B` is integrable. -/
+`(1 + |y|)² ‖H y‖ ≤ B` almost everywhere is integrable. -/
 theorem integrable_logDeriv_Gammaℝ_add_mul_I_mul {σ : ℝ} (hσ : 0 < σ) {H : ℝ → ℂ}
-    (hH : MeasureTheory.AEStronglyMeasurable H) {B : ℝ} (hB : ∀ y, (1 + |y|) ^ 2 * ‖H y‖ ≤ B) :
+    (hH : MeasureTheory.AEStronglyMeasurable H) {B : ℝ}
+    (hB : ∀ᵐ y, (1 + |y|) ^ 2 * ‖H y‖ ≤ B) :
     MeasureTheory.Integrable fun y : ℝ ↦ logDeriv Gammaℝ (σ + y * I) * H y := by
   obtain ⟨C, hC, hΓ⟩ := exists_norm_logDeriv_Gammaℝ_le_log (b := σ) hσ
   have hc : Continuous fun y : ℝ ↦ logDeriv Gammaℝ (σ + y * I) :=
     continuousOn_logDeriv_Gammaℝ.comp_continuous (by fun_prop) fun y ↦ by simpa using hσ
   refine integrable_mul_of_norm_le_one_add_log_of_one_add_abs_sq_mul_norm_le (A := C)
-    hc.aestronglyMeasurable hH (fun y ↦ ?_) hB
+    hc.aestronglyMeasurable hH (MeasureTheory.ae_of_all _ fun y ↦ ?_) hB
   have h := hΓ (σ + y * I) (by simp)
   simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
     zero_add] at h
