@@ -37,8 +37,11 @@ spectral sequence converges to the cohomology of `E` itself:
   (`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi`). It vanishes
   below the `s`-axis, that is in negative fibre degree
   (`TauCeti.TopCat.isZero_arbitraryBaseSerreCohomologySpectralSequence_page_one_X`).
-* **Bounded filtration.** The piece `F^s Hⁿ(E; M)` of the filtration of the abutment vanishes for
-  `n < s` (`TauCeti.TopCat.isZero_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltration`).
+* **Bounded filtration.** The piece `F^s Hⁿ(E; M)` of the filtration of the abutment is everything
+  for `s ≤ 0`
+  (`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltrationι`) and
+  vanishes for `n < s`
+  (`TauCeti.TopCat.isZero_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltration`).
 * **Strong convergence.** On every late enough page the object at `(s, t)` is the graded piece
   `F^s H^{s+t} / F^{s+1} H^{s+t}` of the filtration of `H^{s+t}(E; M)`
   (`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded`).
@@ -279,6 +282,14 @@ theorem isZero_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltration {s 
     IsZero ((p.arbitraryBaseSerreCohomologySpectralObject R k M).abutmentFiltration (-s) n) :=
   isZero_serreCohomologySpectralObject_abutmentFiltration (mem_serreFibrations_pullbackFst hp _)
     R k M univ (subset_univ _) hn
+
+/-- **The filtration of the abutment of the cohomological Serre spectral sequence over an arbitrary
+base is exhaustive.** For any map `p : E ⟶ B`, the piece `F^s` of the filtration of the abutment,
+which sits at index `b = -s`, is the whole abutment for `s ≤ 0`, that is `0 ≤ b`. -/
+theorem isIso_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltrationι {b : ℤ} (hb : 0 ≤ b)
+    (n : ℤ) :
+    IsIso ((p.arbitraryBaseSerreCohomologySpectralObject R k M).abutmentFiltrationι b n) :=
+  isIso_serreCohomologySpectralObject_abutmentFiltrationι R k M hb n
 
 /-- **Strong convergence of the cohomological Serre spectral sequence over an arbitrary base.**
 Let `p : E ⟶ B` be a Serre fibration, with no hypothesis on `B`. On every page `r ≥ 1` with

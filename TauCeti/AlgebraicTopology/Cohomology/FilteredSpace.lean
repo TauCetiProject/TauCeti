@@ -63,8 +63,10 @@ on `X (p - 1)`.
   and `q + 1 < r` the object at `(p, q)` is the graded piece `F^p H^{p+q} / F^{p+1} H^{p+q}` of the
   filtration of the abutment
   (`TauCeti.filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant`). The piece
-  `F^p Hⁿ` of this filtration vanishes for `n < p`
-  (`TauCeti.isZero_filteredSpaceCohomologySpectralObject_abutmentFiltration`).
+  `F^p Hⁿ` of this filtration is everything for `p ≤ 0`
+  (`TauCeti.isIso_filteredSpaceCohomologySpectralObject_abutmentFiltrationι`) and vanishes for
+  `n < p` (`TauCeti.isZero_filteredSpaceCohomologySpectralObject_abutmentFiltration`), since
+  already `Hⁿ(Y, X (p - 1))` does (`TauCeti.isZero_singularCohomology_ofSubset_of_isZero_steps`).
 
 * **Naturality.** A map `g : Y ⟶ Y'` carrying each `X q` into the stage `X' q` of a filtration of
   `Y'` pulls back the cochains vanishing on `X' q` to cochains vanishing on `X q`
@@ -433,6 +435,15 @@ def filteredSpaceCohomologyAbutmentIso (n : ℕ) :
   CochainComplex.filtrationAbutmentIso _ _ _ ≪≫
     extendHomologyIso _ ComplexShape.embeddingUpNat rfl
 
+/-- **The filtration of the abutment is exhaustive.** If `X a = ∅`, then `F^p Hⁿ(Y)`, the image of
+the cohomology of `Y` relative to `X (p - 1)`, is all of the abutment `Hⁿ(Y)` for `p ≤ a + 1`; the
+piece `F^p` sits at the index `b = -p`, so the condition reads `-b - 1 ≤ a`. -/
+lemma isIso_filteredSpaceCohomologySpectralObject_abutmentFiltrationι {a b : ℤ} (ha : X a = ∅)
+    (hab : -b - 1 ≤ a) (n : ℤ) :
+    IsIso ((filteredSpaceCohomologySpectralObject R k M hX).abutmentFiltrationι b n) :=
+  CochainComplex.isIso_filtrationAbutmentFiltrationι _ _
+    (singularCochainFiltration_eq_top R k M (Set.subset_empty_iff.1 (ha ▸ hX hab))) n
+
 /-- **Strong convergence of the cohomology spectral sequence of a finite filtration of a space.**
 If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with `b + 1 ≤ p + r` and
 `p - r ≤ a`, the object at `(p, q)` is the graded piece `F^p H / F^{p+1} H` of the filtration of the
@@ -518,6 +529,32 @@ private lemma isZero_homology_filtrationCokernel (j m : ℤ)
       (Subobject.cokernelOfLEIsoOfEq (by rw [add_sub_cancel_right]) rfl _ _))
 
 include hX in
+/-- **The cohomology of a filtered space relative to a stage vanishes when that of the later steps
+does.** Suppose that every compact subset of `Y` lies in some `X q`, and that
+`Hⁿ(X j, X (j - 1)) = 0` for all `j > p`. Then `Hⁿ(Y, X p) = 0`. Only the degree `n` is involved,
+and the stages of the filtration need not reach `Y`. -/
+theorem isZero_singularCohomology_ofSubset_of_isZero_steps
+    (hK : ∀ K : Set Y, IsCompact K → ∃ q, K ⊆ X q) {p : ℤ} {n : ℕ}
+    (h : ∀ j, p < j →
+      IsZero ((TopPair.ofInclusion (hX (by lia : j - 1 ≤ j))).singularCohomology R k M n)) :
+    IsZero ((TopPair.ofSubset (X p)).singularCohomology R k M n) := by
+  have hz := CochainComplex.isZero_homology_of_antitone_of_isCompleteFiltration
+    (fun j ↦ singularCochainFiltration R k M X (j - 1))
+    (antitone_singularCochainFiltration_sub_one R k M hX) (a := p + 1) (m := n)
+    (by
+      convert isCompleteFiltration_singularCochainFiltration hX hK (-p) (n - 1) using 2
+      rw [sub_neg_eq_add, add_right_comm, add_sub_cancel_right, add_comm])
+    (fun x hx ↦ (isCompleteFiltration_singularCochainFiltration hX hK 1 n).eq_zero_of_forall_mem
+      x fun j ↦ hx j)
+    fun j hj ↦ isZero_homology_filtrationCokernel hX j n fun m hm ↦ by
+      obtain rfl : n = m := by exact_mod_cast hm
+      exact h j (by lia)
+  rw [add_sub_cancel_right] at hz
+  exact (hz.of_iso ((homologyFunctor (ModuleCat.{v} k) _ (n : ℤ)).mapIso
+    (singularCochainFiltrationIso R k M X p)).symm).of_iso
+      (extendHomologyIso _ ComplexShape.embeddingUpNat rfl).symm
+
+include hX in
 /-- **The filtration of the abutment vanishes above the degree.** Suppose that every compact
 subset of `Y` lies in some `X q` and that `Hⁿ(X j, X (j - 1)) = 0` whenever `n < j`. Then the piece
 `F^p Hⁿ(Y)` of the induced filtration of the abutment, the image of `Hⁿ(Y, X (p - 1))`, vanishes
@@ -531,27 +568,17 @@ theorem isZero_filteredSpaceCohomologySpectralObject_abutmentFiltration
   refine Abelian.SpectralObject.isZero_abutmentFiltration _
     (CochainComplex.isZero_spectralObject_H_bot _ _ (-p) n ?_)
   rw [Function.comp_apply, neg_neg]
+  -- The stage `F^p` is the reindexed complex of cochains relative to `X (p - 1)`.
+  refine IsZero.of_iso ?_ ((homologyFunctor (ModuleCat.{v} k) _ n).mapIso
+    (singularCochainFiltrationIso R k M X (p - 1)))
   rcases lt_or_ge n 0 with hn₀ | hn₀
-  · -- In negative degrees the extended cochains, and so their subcomplexes, vanish.
-    refine (HomologicalComplex.exactAt_iff_isZero_homology _ _).1
-      (HomologicalComplex.ExactAt.of_isZero (IsZero.of_mono
-        ((singularCochainFiltration R k M X (p - 1)).arrow.f n)
-        (isZero_extend_X _ _ n fun m hm ↦ ?_)))
-    have : (m : ℤ) = n := hm
-    lia
-  · -- Above degree `n` the graded pieces have no cohomology in degree `n`, and the stages from
-    -- `p ≥ 0` on form a complete filtration.
-    obtain ⟨p', rfl⟩ := Int.eq_ofNat_of_zero_le (by lia : 0 ≤ p)
-    exact CochainComplex.isZero_homology_of_antitone_of_isCompleteFiltration _
-      (antitone_singularCochainFiltration_sub_one R k M hX)
-      (by
-        convert (isCompleteFiltration_singularCochainFiltration hX hK 1 (n - 1)).comp_add_right p'
-          using 2
-        push_cast
-        rw [add_comm])
-      (fun x hx ↦ (isCompleteFiltration_singularCochainFiltration hX hK 1 n).eq_zero_of_forall_mem
-        x fun j ↦ hx j)
-      fun j hj ↦ isZero_homology_filtrationCokernel hX j n fun m hm ↦ hvanish j m (by lia)
+  · exact (extend_exactAt _ ComplexShape.embeddingUpNat n fun m hm ↦ by
+      rw [ComplexShape.embeddingUpNat_f] at hm
+      lia).isZero_homology
+  · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn₀
+    exact (isZero_singularCohomology_ofSubset_of_isZero_steps hX hK
+      fun j hj ↦ hvanish j m (by lia)).of_iso
+        (extendHomologyIso _ ComplexShape.embeddingUpNat rfl)
 
 /-- **Strong convergence of the cohomology spectral sequence of a complete filtration of a
 space.** Suppose that every compact subset of `Y` lies in some `X q`, that `X (-1) = ∅`, and that

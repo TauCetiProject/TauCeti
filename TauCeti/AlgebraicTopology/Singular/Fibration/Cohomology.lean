@@ -39,8 +39,10 @@ the same range (`TauCeti.TopCat.isZero_singularCohomology_preimageSkeleton`).
   every singular simplex of `E` lies over a finite skeleton. The induced filtration
   `F^s Hⁿ(E; M)` of the abutment vanishes for `n < s`
   (`TauCeti.TopCat.isZero_serreCohomologySpectralObject_abutmentFiltration`). Over a CW complex
-  `K` containing the image of `f`, on every page `r ≥ 1` with `s < r` and `t + 1 < r` the object
-  at `(s, t)` is the graded piece `F^s H^{s+t} / F^{s+1} H^{s+t}`
+  `K` containing the image of `f`, it is all of `Hⁿ(E; M)` for `s ≤ 0`
+  (`TauCeti.TopCat.isIso_serreCohomologySpectralObject_abutmentFiltrationι`), so it is finite in
+  each degree, and on every page `r ≥ 1` with `s < r` and `t + 1 < r` the object at `(s, t)` is the
+  graded piece `F^s H^{s+t} / F^{s+1} H^{s+t}`
   (`TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded`).
   Unlike the filtration of the singular chains, the stages of the filtration of the cochains
   need not vanish in any degree when `K` is infinite-dimensional, so the convergence uses the
@@ -173,6 +175,16 @@ end Relative
 section Absolute
 
 variable {K : Set B} [CWComplex K]
+
+/-- **The filtration of the abutment of the cohomological Serre spectral sequence is exhaustive.**
+Over a CW complex `K ⊆ B`, and for any map `f : E ⟶ B`, the piece `F^s Hⁿ(E; M)` of the filtration
+of the abutment, the image of `Hⁿ(E, E_{s-1}; M)`, is the whole abutment for `s ≤ 0`, since
+`E_{s-1}` is then empty. The piece `F^s` sits at the index `b = -s`, so the condition reads
+`0 ≤ b`. -/
+theorem isIso_serreCohomologySpectralObject_abutmentFiltrationι {b : ℤ} (hb : 0 ≤ b) (n : ℤ) :
+    IsIso ((serreCohomologySpectralObject K f R k M).abutmentFiltrationι b n) :=
+  isIso_filteredSpaceCohomologySpectralObject_abutmentFiltrationι _ k M _
+    (preimageSkeleton_eq_empty f (by lia : (-1 : ℤ) < 0)) (by lia) n
 
 include hf in
 /-- **Strong convergence of the cohomological Serre spectral sequence over a CW complex.** Let
