@@ -41,7 +41,7 @@ such that moreover no `μᵢ` charges the translated dual skeleton
 differentiable almost everywhere for Lebesgue measure, so by the same exchange `a` can be chosen
 such that `ψ` is also differentiable at `x - a` for `μᵢ`-almost every `x`, even if `μᵢ` is singular.
 Hence `∫ ‖Dψ(x - a)‖ᵖ dμᵢ(x) ≤ n^(p / 2) N C(n, j, p) μᵢ(ℝⁿ)`, with a true differential
-(`TauCeti.exists_translate_lintegral_enorm_fderiv_gridRetraction_rpow_le`).
+(`TauCeti.exists_translate_lintegral_eNorm_fderiv_gridRetraction_rpow_le`).
 In the deformation theorem `j = p = k`, and the measures are the mass measures of a `k`-current and
 of its boundary. The constants do not depend on the side `ε`.
 
@@ -345,7 +345,7 @@ onto the `j`-skeleton of the cubical grid of side `ε`, for `μᵢ`-almost every
 is off the dual skeleton and `ψ` is differentiable there, and the integral of `‖Dψ(x - a)‖ ^ p`
 against each `μᵢ` is at most `n ^ (p / 2) * #ι * TauCeti.gridAverageConst n j p` times the total
 mass of `μᵢ`. The bound does not depend on `ε`. -/
-theorem exists_translate_lintegral_enorm_fderiv_gridRetraction_rpow_le {ι : Type*} [Fintype ι]
+theorem exists_translate_lintegral_eNorm_fderiv_gridRetraction_rpow_le {ι : Type*} [Fintype ι]
     (hε : 0 < ε) (hp : 0 ≤ p) (hpj : p < j + 1) (μ : ι → Measure (EuclideanSpace ℝ (Fin n)))
     [∀ i, IsFiniteMeasure (μ i)] :
     ∃ a ∈ gridTranslations ε n, ∀ i,
