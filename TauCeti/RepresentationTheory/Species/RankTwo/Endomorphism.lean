@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Species.RankTwo.Survival
-public import TauCeti.Algebra.Category.FGModuleCat.Regular
+public import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.CategoryTheory.Comma.Projection
 

@@ -59,4 +59,22 @@ instance [IsLocalRing A] : IsLocalRing (End (FGModuleCat.of A A)) :=
   -- The carrier of `FGModuleCat.of A A` is `A` by definition.
   isLocalRing_end_iff.mpr (RingEquiv.moduleEndSelf A).isLocalRing
 
+open MulOpposite
+
+/-- Right multiplication on the regular left module. -/
+noncomputable def regularEnd (D : Type v) [Ring D] : Dᵐᵒᵖ ≃+* End (of D D) :=
+  (RingEquiv.moduleEndSelf D).trans (FGModuleCat.endRingEquiv (of D D)).symm
+
+@[simp]
+theorem regularEnd_apply {D : Type v} [Ring D] (a x : D) :
+    (regularEnd D (op a)).asHom.hom.hom x = x * a := by
+  rw [regularEnd, RingEquiv.trans_apply, FGModuleCat.endRingEquiv_symm_apply]
+  simp [RingEquiv.moduleEndSelf_apply]
+
+@[simp]
+theorem regularEnd_symm_apply {D : Type v} [Ring D] (f : End (of D D)) :
+    (regularEnd D).symm f = op (f.asHom.hom.hom 1) := by
+  rw [regularEnd, RingEquiv.symm_trans_apply, RingEquiv.moduleEndSelf_symm_apply,
+    RingEquiv.symm_symm, endRingEquiv_apply]
+
 end FGModuleCat
