@@ -70,7 +70,7 @@ theorem blockMap_mul_psi_mul_concat_lastColorIdempotent_tmul_e {i j : I} (hij : 
         (blockMap P (n + 1) 1 (n + 1 + 1) (by omega) (e l)) := by
       rw [concat_lastColorIdempotent_tmul_e]
       refine Commute.mul_left (commute_blockMap _ _ (by omega) _ _) ?_
-      rw [commute_iff_eq, ← map_mul, ← map_mul, (commute_oneStrand _ _).eq]
+      exact (commute_oneStrand _ _).map _
     rw [← mul_assoc,
       blockMap_e_mul_psi_of_swap ⟨n, by omega⟩ (by omega) (by omega) (Equiv.swap_apply_right _ _),
       mul_assoc, ← hc.eq, mul_assoc]

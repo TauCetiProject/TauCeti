@@ -331,12 +331,9 @@ private def mackeyInvPiece (x : Perm (Fin (n + 1))) :
     ext m
     have hmk : colorRestrictionProj (P := P) (i := i) ((c • r) • m) =
         algebraMap k (QuiverHeckeAlgebra P n) c • colorRestrictionProj (r • m) := by
-      ext
-      rw [colorRestrictionInclusion_smul, AlgHom.commutes,
-        colorRestrictionInclusion_colorRestrictionProj,
-        colorRestrictionInclusion_colorRestrictionProj]
-      simp only [Algebra.smul_def, smul_smul, ← mul_assoc]
-      rw [Algebra.commutes]
+      simpa only [AlgHom.commutes, Algebra.smul_def, mul_smul] using
+        (colorRestrictionProj_blockMap_smul (P := P) (i := i)
+          (algebraMap k (QuiverHeckeAlgebra P n) c) (r • m))
     rw [mackeyInvAux_apply, mackeyInvAux_apply, hmk, IsIdempotentElem.Induction.tmul_smul]
     simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
       IsIdempotentElem.Corner.val_algebraMap, mul_smul_comm, ← smul_mul_assoc,
@@ -459,7 +456,8 @@ private theorem psi_prod_mul_blockMap_mul_blockMap_mul_lastColorIdempotent
   have hRQ : Commute (blockMap P 0 n (n + 1) (by omega) r) (blockMap P n 1 (n + 1) (by omega) p) :=
     commute_blockMap _ _ (by omega) _ _
   have hQL : Commute (blockMap P n 1 (n + 1) (by omega) p) (lastColorIdempotent P n j) := by
-    rw [lastColorIdempotent_def, commute_iff_eq, ← map_mul, ← map_mul, (commute_oneStrand _ _).eq]
+    rw [lastColorIdempotent_def]
+    exact (commute_oneStrand _ _).map _
   have hL := (isIdempotentElem_lastColorIdempotent P n j).eq
   rw [concat_tmul, map_mul, ← lastColorIdempotent_def]
   simp only [mul_assoc, hRL.symm.left_comm, hQL.symm.left_comm, hL, hRQ.symm.left_comm]
@@ -511,10 +509,8 @@ private theorem mackeyInv_mackeyHom_tmul_psi_prod_mul_concat (hij : i ≠ j)
   have hw : colorRestrictionProj (P := P) (i := i)
       ((blockMap P 0 n (n + 1) (by omega) r * lastColorIdempotent P n i) •
         colorRestrictionInclusion P n i M w) = r • w := by
-    ext
-    rw [colorRestrictionInclusion_colorRestrictionProj]
-    simp only [mul_smul, lastColorIdempotent_smul_colorRestrictionInclusion,
-      ← colorRestrictionInclusion_smul]
+    rw [mul_smul, lastColorIdempotent_smul_colorRestrictionInclusion,
+      colorRestrictionProj_blockMap_smul, colorRestrictionProj_colorRestrictionInclusion]
   have hφ : ((lastColorMap P n j).toRingHom r).val =
       blockMap P 0 n (n + 1) (by omega) r * lastColorIdempotent P n j :=
     val_lastColorMap_apply P n j r

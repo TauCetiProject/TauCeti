@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Commuting
 public import TauCeti.RingTheory.Morita.Corner.Induction
+public import TauCeti.RingTheory.Morita.Corner.Restriction
 
 /-!
 # Last-colour restriction and induction
@@ -177,11 +178,6 @@ abbrev colorInductionFunctor (i : I) :
   IsIdempotentElem.Induction.functor (isIdempotentElem_lastColorIdempotent P n i)
     (lastColorMap P n i).toRingHom
 
-/-- The induction functor has the explicit tensor-product carrier. -/
-theorem colorInductionFunctor_obj (i : I) (M : ModuleCat.{v} (QuiverHeckeAlgebra P n)) :
-    (colorInductionFunctor P n i).obj M = colorInductionModule P n i M :=
-  (rfl)
-
 end LastColor
 
 
@@ -192,15 +188,14 @@ section Restriction
 variable (P n i) (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1)))
 
 /-- The additive inclusion of `e(n, i)M` into `M`. -/
-def colorRestrictionInclusion : (colorRestrictionFunctor P n i).obj M →+ M where
-  toFun x := x.val
-  map_zero' := rfl
-  map_add' _ _ := rfl
+def colorRestrictionInclusion : (colorRestrictionFunctor P n i).obj M →+ M :=
+  IsIdempotentElem.CornerRestriction.inclusion (isIdempotentElem_lastColorIdempotent P n i)
+    (lastColorMap P n i).toRingHom M
 
 /-- Elements of `e(n, i)M` are determined by their image in `M`. -/
 theorem colorRestrictionInclusion_injective :
     Function.Injective (colorRestrictionInclusion P n i M) :=
-  Subtype.val_injective
+  IsIdempotentElem.CornerRestriction.inclusion_injective _ _ _
 
 variable {P n i M}
 
@@ -208,34 +203,30 @@ variable {P n i M}
 @[ext]
 theorem colorRestriction_ext {x y : (colorRestrictionFunctor P n i).obj M}
     (h : colorRestrictionInclusion P n i M x = colorRestrictionInclusion P n i M y) : x = y :=
-  colorRestrictionInclusion_injective P n i M h
+  IsIdempotentElem.CornerRestriction.ext h
 
 /-- The element of `e(n, i)M` given by a vector of `M` fixed by `e(n, i)`. -/
 def colorRestrictionMk (x : M) (hx : lastColorIdempotent P n i • x = x) :
     (colorRestrictionFunctor P n i).obj M :=
-  -- Restricting scalars keeps the carrier, which is the piece `e(n, i) • M` of the corner functor.
-  ⟨x, (isIdempotentElem_lastColorIdempotent P n i).mem_smul_top_iff_smul_eq_self.mpr hx⟩
+  IsIdempotentElem.CornerRestriction.mk x hx
 
 /-- The inclusion of a constructed element of `e(n, i)M` is the original vector. -/
 @[simp]
 theorem colorRestrictionInclusion_colorRestrictionMk (x : M)
     (hx : lastColorIdempotent P n i • x = x) :
     colorRestrictionInclusion P n i M (colorRestrictionMk x hx) = x :=
-  (rfl)
+  IsIdempotentElem.CornerRestriction.inclusion_mk x hx
 
 /-- Projection onto the last-colour piece, given by the action of its idempotent. -/
-def colorRestrictionProj : M →+ (colorRestrictionFunctor P n i).obj M where
-  toFun x := colorRestrictionMk (lastColorIdempotent P n i • x)
-    (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq])
-  map_zero' := by ext; simp
-  map_add' x y := by ext; simp [smul_add]
+def colorRestrictionProj : M →+ (colorRestrictionFunctor P n i).obj M :=
+  IsIdempotentElem.CornerRestriction.proj
 
 /-- Including the last-colour projection gives the action of the last-colour idempotent. -/
 @[simp]
 theorem colorRestrictionInclusion_colorRestrictionProj (x : M) :
     colorRestrictionInclusion P n i M (colorRestrictionProj x) =
       lastColorIdempotent P n i • x :=
-  (rfl)
+  IsIdempotentElem.CornerRestriction.inclusion_proj x
 
 /-- The vectors of `e(n, i)M` are fixed by `e(n, i)`. -/
 @[simp]
@@ -243,16 +234,14 @@ theorem lastColorIdempotent_smul_colorRestrictionInclusion
     (x : (colorRestrictionFunctor P n i).obj M) :
     lastColorIdempotent P n i • colorRestrictionInclusion P n i M x =
       colorRestrictionInclusion P n i M x :=
-  -- The carrier of `e(n, i)M` is the piece `e(n, i) • M`.
-  (isIdempotentElem_lastColorIdempotent P n i).smul_eq_self_of_mem_smul_top x.property
+  IsIdempotentElem.CornerRestriction.smul_inclusion x
 
 /-- Projecting the inclusion of a last-colour vector returns that vector. -/
 @[simp]
 theorem colorRestrictionProj_colorRestrictionInclusion
     (x : (colorRestrictionFunctor P n i).obj M) :
-    colorRestrictionProj (colorRestrictionInclusion P n i M x) = x := by
-  apply colorRestriction_ext
-  simp
+    colorRestrictionProj (colorRestrictionInclusion P n i M x) = x :=
+  IsIdempotentElem.CornerRestriction.proj_inclusion x
 
 /-- `Rₙ` acts on `e(n, i)M` through its placement on the first `n` strands. -/
 @[simp]
@@ -260,13 +249,19 @@ theorem colorRestrictionInclusion_smul (a : QuiverHeckeAlgebra P n)
     (x : (colorRestrictionFunctor P n i).obj M) :
     colorRestrictionInclusion P n i M (a • x) =
       blockMap P 0 n (n + 1) (by omega) a • colorRestrictionInclusion P n i M x := by
-  -- `Rₙ` acts on `e(n, i)M` through the corner ring, by restriction of scalars.
   have h : colorRestrictionInclusion P n i M (a • x) =
-      (lastColorMap P n i a).val • colorRestrictionInclusion P n i M x := by
-    exact (congrArg Subtype.val
-      (ModuleCat.restrictScalars.smul_def (lastColorMap P n i).toRingHom a x)).trans
-        (IsIdempotentElem.Corner.coe_smul _ _ x)
+      (lastColorMap P n i a).val • colorRestrictionInclusion P n i M x :=
+    IsIdempotentElem.CornerRestriction.inclusion_smul a x
   rw [h, val_lastColorMap_apply, mul_smul, lastColorIdempotent_smul_colorRestrictionInclusion]
+
+/-- Projection onto the last-colour piece respects the action on the first `n` strands. -/
+theorem colorRestrictionProj_blockMap_smul (a : QuiverHeckeAlgebra P n) (x : M) :
+    colorRestrictionProj (P := P) (i := i) (blockMap P 0 n (n + 1) (by omega) a • x) =
+      a • colorRestrictionProj x := by
+  apply colorRestriction_ext
+  rw [colorRestrictionInclusion_colorRestrictionProj, colorRestrictionInclusion_smul,
+    colorRestrictionInclusion_colorRestrictionProj, smul_smul, smul_smul,
+    (commute_blockMap_lastColorIdempotent a i).eq]
 
 /-- Restriction to the last colour acts on homomorphisms by restricting them. -/
 @[simp]
@@ -274,8 +269,45 @@ theorem colorRestrictionInclusion_map {N : ModuleCat.{v} (QuiverHeckeAlgebra P (
     (f : M ⟶ N) (x : (colorRestrictionFunctor P n i).obj M) :
     colorRestrictionInclusion P n i N ((colorRestrictionFunctor P n i).map f x) =
       f (colorRestrictionInclusion P n i M x) :=
-  IsIdempotentElem.coe_cornerFunctor_map_hom_apply (isIdempotentElem_lastColorIdempotent P n i) _ x
+  IsIdempotentElem.CornerRestriction.inclusion_map f x
 
 end Restriction
+
+section Adjunction
+
+variable (P n i)
+
+/-- Last-colour induction is left adjoint to last-colour restriction. -/
+noncomputable def colorInductionAdjunction :
+    colorInductionFunctor.{u₁, u₂, max u₁ u₂ v} P n i ⊣
+      colorRestrictionFunctor.{u₁, u₂, max u₁ u₂ v} P n i :=
+  IsIdempotentElem.Induction.adjunction (isIdempotentElem_lastColorIdempotent P n i)
+    (lastColorMap P n i).toRingHom
+
+variable {P n i} {N : ModuleCat.{max u₁ u₂ v} (QuiverHeckeAlgebra P n)}
+  {M : ModuleCat.{max u₁ u₂ v} (QuiverHeckeAlgebra P (n + 1))}
+
+/-- Frobenius reciprocity evaluates a map on the tensor with left factor `1`. -/
+theorem colorRestrictionInclusion_colorInductionAdjunction_homEquiv_apply
+    (f : (colorInductionFunctor P n i).obj N ⟶ M) (x : N) :
+    colorRestrictionInclusion P n i M ((colorInductionAdjunction P n i).homEquiv N M f x) =
+      f (IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P n i)
+        (lastColorMap P n i).toRingHom 1 x) :=
+  (IsIdempotentElem.CornerRestriction.inclusion_apply _ _ _ _).trans
+    (IsIdempotentElem.Induction.coe_adjunction_homEquiv_apply
+      (isIdempotentElem_lastColorIdempotent P n i) (lastColorMap P n i).toRingHom f x)
+
+/-- The inverse of Frobenius reciprocity extends a map by the left algebra action. -/
+theorem colorInductionAdjunction_homEquiv_symm_apply_tmul
+    (g : N ⟶ (colorRestrictionFunctor P n i).obj M)
+    (b : QuiverHeckeAlgebra P (n + 1)) (x : N) :
+    ((colorInductionAdjunction P n i).homEquiv N M).symm g
+        (IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P n i)
+          (lastColorMap P n i).toRingHom b x) = b • colorRestrictionInclusion P n i M (g x) :=
+  (IsIdempotentElem.Induction.adjunction_homEquiv_symm_apply_tmul
+    (isIdempotentElem_lastColorIdempotent P n i) (lastColorMap P n i).toRingHom g b x).trans
+      (congrArg (b • ·) (IsIdempotentElem.CornerRestriction.inclusion_apply _ _ _ _).symm)
+
+end Adjunction
 
 end TauCeti.KLR.QuiverHeckeAlgebra
