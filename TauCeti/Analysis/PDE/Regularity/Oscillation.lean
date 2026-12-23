@@ -80,6 +80,9 @@ case `b = 0`, `σ = 0`.
 * `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_drift`,
   `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral`: the interior
   oscillation estimate in terms of the `L²` norm.
+* `TauCeti.PDE.exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak_drift`,
+  `TauCeti.PDE.exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak`: the power law at every point
+  of a ball, for a function continuous there that agrees almost everywhere with the solution.
 
 ## References
 
@@ -727,6 +730,95 @@ theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral [None
   exact ⟨α, C, hα, hα1, hC, fun h ha hu hr hrR hball =>
     hosc (beta := 0) h ha aestronglyMeasurable_const (fun _ _ => by simp) hu hr hrR hball
       (by simp)⟩
+
+/-- **Power-law oscillation decay at every point, with a drift** (De Giorgi; Gilbarg–Trudinger,
+Theorem 8.22). Fix a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and `C > 0`, depending only on
+`λ`, `Λ`, `σ`, the dimension and the normalization of the additive Haar measure `mu`, with the
+following property. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let
+`b` be measurable with `‖b‖ ≤ β` on `Ω`, let `w ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = 0`, and let `u` agree with `w` almost everywhere on `Ω` and be continuous
+on `B(x₀, r)`. If `B(x₀, R) ⊆ Ω`, `βR ≤ σλ`, `r ≤ R` and `|u(x) - u(x')| ≤ V` for all
+`x, x' ∈ B(x₀, R)`, then `|u(x) - u(x')| ≤ C (r / R)^α V` for all `x, x' ∈ B(x₀, r)`. -/
+theorem exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak_drift (σ : ℝ) :
+    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {beta : ℝ} {w : W1p mu Omega 2} {u : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι}
+      {R r V : ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b 0 w (v : W1p mu Omega 2) = 0) →
+      W1p.value w =ᵐ[mu.restrict Omega] u → ContinuousOn u (ball x₀ r) →
+      ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → beta * R ≤ σ * lam → r ≤ R →
+      (∀ x ∈ ball x₀ R, ∀ x' ∈ ball x₀ R, |u x - u x'| ≤ V) →
+      ∀ x ∈ ball x₀ r, ∀ x' ∈ ball x₀ r, |u x - u x'| ≤ C * (r / R) ^ α * V := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · refine ⟨1, 1, one_pos, le_rfl, one_pos, ?_⟩
+    intro Omega a b beta w u x₀ R r V _ _ _ _ _ _ _ _ _ hrR hV x hx x' _
+    have hr : 0 < r := pos_of_mem_ball hx
+    have hx₀ : x₀ ∈ ball x₀ R := mem_ball_self (hr.trans_le hrR)
+    rw [Subsingleton.elim x x', sub_self, abs_zero]
+    exact mul_nonneg (mul_nonneg zero_le_one
+      (Real.rpow_nonneg (div_nonneg hr.le (hr.trans_le hrR).le) _))
+      ((abs_nonneg _).trans (hV x₀ hx₀ x₀ hx₀))
+  obtain ⟨α, C, hα, hα1, hC, H⟩ := exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_drift
+    (mu := mu) (lam := lam) (Lam := Lam) σ
+  refine ⟨α, 2 * C, hα, hα1, by positivity, ?_⟩
+  intro Omega a b beta w u x₀ R r V h ha hb hb_bound hw hwu hu hball hβ hrR hV
+  rcases le_or_gt r 0 with hr | hr
+  · intro x hx
+    simp [ball_eq_empty.2 hr] at hx
+  have hx₀ : x₀ ∈ ball x₀ R := mem_ball_self (hr.trans_le hrR)
+  have hwuR : W1p.value w =ᵐ[mu.restrict (ball x₀ R)] u :=
+    ae_restrict_of_ae_restrict_of_subset hball hwu
+  obtain ⟨m', hm'⟩ := H (m := u x₀ - V) (M := u x₀ + V) h ha hb hb_bound hw hr hrR hball hβ (by
+    filter_upwards [hwuR, ae_restrict_mem isOpen_ball.measurableSet] with x hx hxR
+    have := abs_le.1 (hV x hxR x₀ hx₀)
+    rw [hx]
+    exact mem_Icc.2 ⟨by linarith, by linarith⟩)
+  have hsub : ball x₀ r ⊆ ball x₀ R := ball_subset_ball hrR
+  have hmem : ∀ᵐ x ∂mu.restrict (ball x₀ r), u x ∈ Icc m' (m' + 2 * C * (r / R) ^ α * V) := by
+    filter_upwards [hm', ae_restrict_of_ae_restrict_of_subset hsub hwuR] with x hx hx'
+    rw [← hx']
+    convert hx using 3
+    ring
+  have hle := hu.le_of_ae_le (μ := mu) isOpen_ball continuousOn_const
+    (hmem.mono fun _ hx => hx.2)
+  have hge := continuousOn_const.le_of_ae_le (μ := mu) isOpen_ball hu
+    (hmem.mono fun _ hx => hx.1)
+  intro x hx x' hx'
+  have := hle x hx
+  have := hge x hx
+  have := hle x' hx'
+  have := hge x' hx'
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- **Power-law oscillation decay at every point** (De Giorgi; Gilbarg–Trudinger, Theorem 8.22).
+There are `α ∈ (0, 1]` and `C > 0`, depending only on `λ`, `Λ`, the dimension and the
+normalization of the additive Haar measure `mu`, with the following property. Let `a` be
+measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `w ∈ H¹(Ω)` be a weak
+solution of `-∂ᵢ(aⁱʲ ∂ⱼw) = 0`, and let `u` agree with `w` almost everywhere on `Ω` and be
+continuous on `B(x₀, r)`. If `B(x₀, R) ⊆ Ω`, `r ≤ R` and `|u(x) - u(x')| ≤ V` for all
+`x, x' ∈ B(x₀, R)`, then `|u(x) - u(x')| ≤ C (r / R)^α V` for all `x, x' ∈ B(x₀, r)`. This is the
+case `b = 0` of `TauCeti.PDE.exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak_drift`. -/
+theorem exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak :
+    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {w : W1p mu Omega 2}
+      {u : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι} {R r V : ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0) →
+      W1p.value w =ᵐ[mu.restrict Omega] u → ContinuousOn u (ball x₀ r) →
+      ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → r ≤ R →
+      (∀ x ∈ ball x₀ R, ∀ x' ∈ ball x₀ R, |u x - u x'| ≤ V) →
+      ∀ x ∈ ball x₀ r, ∀ x' ∈ ball x₀ r, |u x - u x'| ≤ C * (r / R) ^ α * V := by
+  obtain ⟨α, C, hα, hα1, hC, H⟩ := exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak_drift
+    (mu := mu) (lam := lam) (Lam := Lam) 0
+  exact ⟨α, C, hα, hα1, hC, fun h ha hw hwu hu hball hrR hV =>
+    H (b := 0) (beta := 0) h ha aestronglyMeasurable_const (fun _ _ => by simp) hw hwu hu hball
+      (by simp) hrR hV⟩
 
 end PDE
 
