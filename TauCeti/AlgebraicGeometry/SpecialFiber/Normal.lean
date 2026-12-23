@@ -28,9 +28,10 @@ normality of `X` with properties of its two fibres.
 
 * **Normality from the fibres.** If the generic fibre is normal and the special fibre is reduced,
   then `X` is normal. If the special fibre is geometrically reduced, the same applies to the base
-  change of `X` to any discrete valuation ring `S` local over `R` for which the generic fibre
-  stays normal; here `R` can be any local ring. This gives the normality of integral models after a
-  ramified extension of the base, where regularity is usually lost.
+  change `X_S` of `X` to any discrete valuation ring `S` local over `R`, provided that `X_S` is
+  locally Noetherian, for instance because `X` is locally of finite type over `R`, and that its
+  generic fibre is normal. Here `R` can be any local ring. This gives the normality of integral
+  models after a ramified extension of the base, where regularity is usually lost.
 * **Reducedness of the special fibre.** If `X` is normal, then its special fibre has no embedded
   points, and it is reduced as soon as it is reduced at its generic points or on a dense open. This
   part needs neither flatness nor a discrete valuation ring, only a local base ring with principal
@@ -47,11 +48,13 @@ normal generic fibre, and is not normal.
   Noetherian scheme over a discrete valuation ring with normal generic fibre and reduced special
   fibre is normal.
 * `TauCeti.isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber`: normality of the base
-  change to a discrete valuation ring local over the base, if the special fibre is geometrically
-  reduced and the new generic fibre is normal.
-* `TauCeti.isNormalScheme_genericFiber_of_isTranscendentalSeparable`: the same conclusion from
-  normality of the fibre over an intermediate field `K`, if the fraction field of the new base is
-  separable over `K`, not necessarily algebraic or finitely generated.
+  change `X_S` of a flat scheme `X` over a local ring to a discrete valuation ring `S` local over
+  it, if the special fibre of `X` is geometrically reduced, `X_S` is locally Noetherian and the
+  generic fibre of `X_S` is normal.
+* `TauCeti.isNormalScheme_genericFiber_of_isTranscendentalSeparable`: the same conclusion for `X`
+  flat and locally of finite type with geometrically reduced special fibre, from normality of the
+  fibre over an intermediate field `K`, if the fraction field of `S` is separable over `K`, not
+  necessarily algebraic or finitely generated.
 * `TauCeti.isReduced_specialFiber_iff_forall_mem_genericPoints` and
   `TauCeti.isReduced_specialFiber_of_dense`: the special fibre of a locally Noetherian normal scheme
   is reduced if it is so at its generic points, or on a dense open subscheme.
