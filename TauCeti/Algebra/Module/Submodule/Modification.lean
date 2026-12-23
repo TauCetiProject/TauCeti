@@ -55,7 +55,7 @@ theorem upperModification_def :
     L.upperModification t D = (L.lowerModification t D).comap (LinearMap.lsmul R M t) := (rfl)
 
 /-- Membership in the lower modification tests the residue of the vector. -/
-theorem mem_lowerModification_iff {x : M} :
+@[simp] theorem mem_lowerModification_iff {x : M} :
     x ∈ L.lowerModification t D ↔ ∃ hx : x ∈ L, Quotient.mk (⟨x, hx⟩ : L) ∈ D := by
   constructor
   · rintro ⟨y, hy, rfl⟩
@@ -64,20 +64,51 @@ theorem mem_lowerModification_iff {x : M} :
     exact ⟨⟨x, hx⟩, h, rfl⟩
 
 /-- Membership in the upper modification tests the residue after multiplication by `t`. -/
-theorem mem_upperModification_iff {x : M} :
+@[simp] theorem mem_upperModification_iff {x : M} :
     x ∈ L.upperModification t D ↔ ∃ hx : t • x ∈ L, Quotient.mk (⟨t • x, hx⟩ : L) ∈ D :=
   L.mem_lowerModification_iff t D
 
+/-- Enlarging the residue submodule enlarges the lower modification. -/
+theorem lowerModification_mono : Monotone (L.lowerModification t) :=
+  fun _ _ h ↦ map_mono (comap_mono h)
+
+/-- Enlarging the residue submodule enlarges the upper modification. -/
+theorem upperModification_mono : Monotone (L.upperModification t) :=
+  fun _ _ h ↦ comap_mono (L.lowerModification_mono t h)
+
+@[simp] theorem lowerModification_top : L.lowerModification t ⊤ = L := by
+  rw [lowerModification_def, comap_top, map_subtype_top]
+
+@[simp] theorem lowerModification_bot : L.lowerModification t ⊥ = t • L := by
+  rw [lowerModification_def, comap_bot, ker_mkQ, map_pointwise_smul, map_subtype_top]
+
+@[simp] theorem upperModification_top :
+    L.upperModification t ⊤ = L.comap (LinearMap.lsmul R M t) := by
+  rw [upperModification_def, lowerModification_top]
+
+/-- At the zero residue submodule the only extra vectors come from parameter torsion. -/
+@[simp] theorem upperModification_bot :
+    L.upperModification t ⊥ = L ⊔ (LinearMap.lsmul R M t).ker := by
+  rw [upperModification_def, lowerModification_bot]
+  exact comap_map_eq (LinearMap.lsmul R M t) L
+
 /-- The lower modification is contained in the original lattice. -/
 theorem lowerModification_le : L.lowerModification t D ≤ L :=
-  L.map_subtype_le _
+  (L.lowerModification_mono t le_top).trans_eq (L.lowerModification_top t)
+
+theorem smul_le_lowerModification : t • L ≤ L.lowerModification t D :=
+  (L.lowerModification_bot t).symm.trans_le (L.lowerModification_mono t bot_le)
 
 /-- The upper modification contains the original lattice. -/
-theorem le_upperModification : L ≤ L.upperModification t D := by
-  rw [upperModification_def, ← map_le_iff_le_comap, lowerModification_def]
-  have h := map_mono (le_comap_mkQ (t • (⊤ : Submodule R L)) D) (f := L.subtype)
-  rw [map_pointwise_smul, map_subtype_top] at h
-  exact h
+theorem le_upperModification : L ≤ L.upperModification t D :=
+  map_le_iff_le_comap.mp (L.smul_le_lowerModification t D)
+
+theorem smul_upperModification_le : t • L.upperModification t D ≤ L :=
+  (map_comap_le (LinearMap.lsmul R M t) _).trans (L.lowerModification_le t D)
+
+theorem smul_mem_of_mem_upperModification {x : M} (hx : x ∈ L.upperModification t D) :
+    t • x ∈ L :=
+  L.smul_upperModification_le t D (smul_mem_pointwise_smul x t _ hx)
 
 /-- For a cyclic residue submodule one may adjoin any divided lift of a generator. -/
 theorem upperModification_span_singleton (ht : Injective (t • · : M → M))
@@ -108,7 +139,7 @@ noncomputable def upperModificationResidue : L.upperModification t D →ₗ[R] D
 @[simp] theorem coe_upperModificationResidue_apply (x : L.upperModification t D) :
     (L.upperModificationResidue t D x : QuotSMulTop t L) =
       Quotient.mk (⟨t • (x : M),
-        ((L.mem_upperModification_iff t D).mp x.property).choose⟩ : L) := by
+        L.smul_mem_of_mem_upperModification t D x.property⟩ : L) := by
   simp only [upperModificationResidue, LinearMap.submoduleComap, LinearMap.comp_apply,
     LinearMap.coe_restrict_apply, mkQ_apply]
   apply congrArg Quotient.mk
@@ -176,19 +207,18 @@ theorem lowerModification_map_mkQ (N : Submodule R M) (hN : N ≤ L) (ht : t •
 
 /-- Lowering along the image of the old lattice reverses an upper modification. -/
 @[simp] theorem lowerModification_upperModification :
-    let U := L.upperModification t D
-    U.lowerModification t ((L.submoduleOf U).map (t • (⊤ : Submodule R U)).mkQ) = L := by
-  refine lowerModification_map_mkQ _ _ _ (L.le_upperModification t D) ?_
-  exact (map_comap_le (LinearMap.lsmul R M t) _).trans (L.lowerModification_le t D)
+    (L.upperModification t D).lowerModification t
+      ((L.submoduleOf (L.upperModification t D)).map
+        (t • (⊤ : Submodule R (L.upperModification t D))).mkQ) = L :=
+  lowerModification_map_mkQ _ _ _ (L.le_upperModification t D) (L.smul_upperModification_le t D)
 
 /-- Raising along the image of the scaled old lattice reverses a lower modification. -/
 @[simp] theorem upperModification_lowerModification (ht : Injective (t • · : M → M)) :
-    let N := L.lowerModification t D
-    N.upperModification t (((t • L).submoduleOf N).map (t • (⊤ : Submodule R N)).mkQ) = L := by
-  dsimp only [upperModification]
-  have h : t • L ≤ L.lowerModification t D :=
-    map_le_iff_le_comap.mpr (L.le_upperModification t D)
-  rw [lowerModification_map_mkQ _ _ _ h (smul_mono_right _ (L.lowerModification_le t D))]
+    (L.lowerModification t D).upperModification t
+      (((t • L).submoduleOf (L.lowerModification t D)).map
+        (t • (⊤ : Submodule R (L.lowerModification t D))).mkQ) = L := by
+  rw [upperModification_def, lowerModification_map_mkQ _ _ _ (L.smul_le_lowerModification t D)
+    (smul_mono_right _ (L.lowerModification_le t D))]
   exact comap_map_eq_of_injective (f := LinearMap.lsmul R M t) ht L
 
 variable {P : Type*} [AddCommGroup P] [Module R P] (N : Submodule R P) (f : M →ₗ[R] P)
