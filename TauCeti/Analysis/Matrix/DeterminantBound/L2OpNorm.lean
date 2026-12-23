@@ -31,7 +31,7 @@ as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_mini
   bounds for the determinant and its squared norm in the scoped `ℓ²` operator norm.
 * `Matrix.norm_det_le_one_add_pow`, `Matrix.one_sub_pow_le_norm_det`, `Matrix.norm_det_mem_Icc`:
   if `‖M - 1‖ ≤ η`, then `‖det M‖ ≤ (1 + η) ^ |n|`, and if also `η ≤ 1`, then
-  `(1 - η) ^ |n| ≤ ‖det M‖`, through the geometric series for `M⁻¹`.
+  `(1 - η) ^ |n| ≤ ‖det M‖`.
 -/
 
 public section
@@ -150,14 +150,14 @@ theorem norm_det_le_one_add_pow {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1�
     ((norm_le_norm_add_norm_sub' M 1).trans (add_le_add l2_opNorm_one_le hM)) _)
 
 /-- **Determinants near the identity, from below.** If `‖M - 1‖ ≤ η ≤ 1` in the `ℓ²` operator
-norm, then `(1 - η) ^ n ≤ ‖det M‖`, where `n` is the size of `M`. For `η < 1` the inverse of `M`
-is the geometric series in `1 - M`, of norm at most `(1 - η)⁻¹`, and its determinant is bounded
-by `Matrix.norm_det_le_l2_opNorm_pow`. -/
+norm, then `(1 - η) ^ n ≤ ‖det M‖`, where `n` is the size of `M`. -/
 theorem one_sub_pow_le_norm_det {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1) :
     (1 - η) ^ Fintype.card n ≤ ‖M.det‖ := by
   rcases isEmpty_or_nonempty n with hn | hn
   · simp
   have hx : ‖1 - M‖ ≤ η := by rwa [norm_sub_rev]
+  -- For `‖1 - M‖ < 1`, `M⁻¹` is the geometric series in `1 - M`, of norm at most
+  -- `(1 - ‖1 - M‖)⁻¹`; bound its determinant by `Matrix.norm_det_le_l2_opNorm_pow`.
   rcases (hx.trans hη).lt_or_eq with hx1 | hx1
   · have hinv := geom_series_mul_neg (1 - M) hx1
     rw [sub_sub_cancel] at hinv
