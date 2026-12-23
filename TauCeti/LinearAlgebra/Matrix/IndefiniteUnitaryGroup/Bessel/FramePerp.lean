@@ -26,7 +26,7 @@ The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 The coordinates of the combinations of the frame and of its image, read through the frame Gram
 matrix (`TauCeti.besselFrameMatrix_mulVec_apply_besselFrame`,
 `TauCeti.besselFrameMatrix_mulVec_comp_besselFrame`, `TauCeti.frameGram_mulVec_apply`,
-`TauCeti.frameGram_mulVec_eq_single_of_mulVec_eq`,
+`Matrix.frameGram_mulVec_eq_single_of_mulVec_eq`,
 `TauCeti.star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero`), are adapted from
 `New.frameImage_one_mulVec`, `New.Filling.frameImage_one_conjTranspose_mulVec_ratGram`,
 `New.Filling.form_frameImage_one` and `New.Filling.frameProducts_mulVec`
@@ -115,7 +115,8 @@ theorem apply_eStar_eq_zero_of_frameGram_mulVec_eq_single {K : Type*} [Semiring 
 
 /-- If a combination `f x` of the frame equals a combination `γ f x'` of its image, the frame Gram
 matrix of `γ` maps `x'` to `T z z * x_z` at the last index and to `0` elsewhere. -/
-theorem frameGram_mulVec_eq_single_of_mulVec_eq {K : Type*} [Semiring K] [Fintype κ]
+theorem _root_.Matrix.frameGram_mulVec_eq_single_of_mulVec_eq {K : Type*} [Semiring K]
+    [Fintype κ]
     (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
     {x x' : Fin (ϱ + 1) → K}
     (h : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ x =

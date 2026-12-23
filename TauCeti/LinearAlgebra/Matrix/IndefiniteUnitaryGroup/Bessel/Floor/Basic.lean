@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
-import TauCeti.LinearAlgebra.Matrix.LDU
 
 /-!
 # Floor groups and the Bessel subgroup of the split unitary group
