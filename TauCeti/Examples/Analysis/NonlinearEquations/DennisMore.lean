@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
@@ -180,38 +179,35 @@ end Chord
 section Plane
 
 /-- The map `(x₁, x₂) ↦ (x₁ + x₁², 2 x₂)` on `ℝ × ℝ`, with the zero `0`. -/
-def planeMap (x : ℝ × ℝ) : ℝ × ℝ := (addSq x.1, 2 * x.2)
+def planeMap : ℝ × ℝ → ℝ × ℝ := Prod.map addSq (2 * ·)
 
 /-- The formula for `planeMap`. -/
 @[simp]
 theorem planeMap_apply (x : ℝ × ℝ) : planeMap x = (x.1 + x.1 ^ 2, 2 * x.2) := by
-  simp [planeMap]
+  simp [planeMap, Prod.map_apply']
 
 /-- The derivative `diag (1 + 2 x₁, 2)` of `planeMap` at `x`. -/
 noncomputable def planeDeriv (x : ℝ × ℝ) : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
-  ((1 + 2 * x.1) • ContinuousLinearMap.fst ℝ ℝ ℝ).prod ((2 : ℝ) • ContinuousLinearMap.snd ℝ ℝ ℝ)
+  ((1 + 2 * x.1) • ContinuousLinearMap.id ℝ ℝ).prodMap ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ)
 
 /-- `planeDeriv x` sends `v` to `((1 + 2 x₁) v₁, 2 v₂)`. -/
 @[simp]
 theorem planeDeriv_apply (x v : ℝ × ℝ) : planeDeriv x v = ((1 + 2 * x.1) * v.1, 2 * v.2) := by
-  simp [planeDeriv]
+  simp [planeDeriv, Prod.map_apply']
 
 /-- `planeDeriv x` is the derivative of `planeMap` at `x`. -/
 theorem hasFDerivAt_planeMap (x : ℝ × ℝ) : HasFDerivAt planeMap (planeDeriv x) x := by
-  have h1 :=
-    HasDerivAt.comp_hasFDerivAt x (hasDerivAt_addSq x.1) (hasFDerivAt_fst (𝕜 := ℝ) (p := x))
-  have h2 := (hasFDerivAt_snd (𝕜 := ℝ) (p := x)).const_smul (2 : ℝ)
-  convert h1.prodMk h2 using 1
-  · funext y
-    simp [planeMap, addSq]
-  · rw [planeDeriv]
+  have h1 : HasFDerivAt addSq ((1 + 2 * x.1) • ContinuousLinearMap.id ℝ ℝ) x.1 :=
+    (hasDerivAt_addSq x.1).hasFDerivAt.congr_fderiv (by ext; simp)
+  have h2 : HasFDerivAt (fun y : ℝ ↦ 2 * y) ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) x.2 :=
+    (hasFDerivAt_id x.2).const_mul 2
+  rw [planeMap, planeDeriv]
+  exact h1.prodMap x h2
 
 /-- The derivative of `planeMap` is continuous. -/
-theorem continuous_planeDeriv : Continuous planeDeriv :=
-  ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp (by fun_prop :
-    Continuous fun x : ℝ × ℝ ↦ ((1 + 2 * x.1) • ContinuousLinearMap.fst ℝ ℝ ℝ,
-      (2 : ℝ) • ContinuousLinearMap.snd ℝ ℝ ℝ))).congr fun x ↦ by
-    simp [planeDeriv, ContinuousLinearMap.prodₗᵢ]
+theorem continuous_planeDeriv : Continuous planeDeriv := by
+  unfold planeDeriv
+  exact Continuous.prod_mapL ℝ (by fun_prop) (by fun_prop)
 
 /-- The derivative of `planeMap` at its zero is not the identity, since it doubles the second
 coordinate. -/
