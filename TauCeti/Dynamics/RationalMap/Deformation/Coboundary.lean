@@ -123,6 +123,11 @@ theorem coboundary_id (v : 𝕜 → 𝕜) : coboundary id v = 0 := by
   ext z
   simp [coboundary_apply]
 
+/-- The coboundary `δ_f v` at `z` depends only on the germ of `f` at `z`. -/
+theorem _root_.Filter.EventuallyEq.coboundary_eq {f g v : 𝕜 → 𝕜} {z : 𝕜} (h : f =ᶠ[𝓝 z] g) :
+    coboundary f v z = coboundary g v z := by
+  rw [coboundary_apply, coboundary_apply, h.deriv_eq, h.eq_of_nhds]
+
 /-! ### The cocycle rule and iterates -/
 
 /-- **The cocycle rule** `δ_{g ∘ f} v = (δ_g v) ∘ f + (g' ∘ f) · δ_f v`, at a point `z` where `f`
@@ -311,7 +316,6 @@ theorem exists_mem_vectorFieldsAlong_coboundary_eq {P Q a : 𝕜[X]} (ha : a.nat
     obtain ⟨c, -, hQc⟩ := TauCeti.RatFunc.exists_eq_mul_num_and_eq_mul_denom hQ rfl (z := f)
     rw [hQc, Polynomial.eval_mul] at hz
     exact right_ne_zero_of_mul hz
-  rw [← hcob z hdz, TauCeti.coboundary_apply, TauCeti.coboundary_apply, hev.deriv_eq,
-    hev.eq_of_nhds]
+  rw [← hcob z hdz, hev.coboundary_eq]
 
 end RatFunc
