@@ -68,7 +68,8 @@ roots `aᵢ` are holomorphic.
   `SL(2, R)` act on `ℍ` by real-analytic maps (`𝓘(ℝ, ℂ)`).
 * `TauCeti.UpperHalfPlane.not_accPt_zeros_comp_ofComplex` and
   `TauCeti.UpperHalfPlane.exists_isOpen_zeros_inter` — a subset's zeros isolate in an
-  open neighbourhood.
+  open neighbourhood; `TauCeti.UpperHalfPlane.exists_ball_ne_zero_of_ne_zero` — a punctured ball
+  around each point is free of zeros.
 
 The two canonical complex-chart differentiability lemmas generalize and adapt Mathlib
 `UpperHalfPlane.mdifferentiableAt_iff` and `UpperHalfPlane.mdifferentiable_iff` from scalar
@@ -251,6 +252,20 @@ lemma exists_isOpen_zeros_inter {g : ℍ → ℂ} (hg : MDiff g) (hg0 : g ≠ 0)
     ext z
     exact ⟨fun hz => ⟨hz.1, hW hz.1, hz.2⟩, fun hz => ⟨hz.1, hz.2.2⟩⟩
   rw [hmassage hUV, hmassage hK, hUZ]
+
+/-- Around every point of the upper half-plane there is a ball, contained in the upper half-plane,
+on which the complex extension of a nonzero holomorphic function has no zero except possibly the
+center. -/
+lemma exists_ball_ne_zero_of_ne_zero {g : ℍ → ℂ} (hg : MDiff g) (hg0 : g ≠ 0) (τ : ℍ) :
+    ∃ ε > 0, Metric.ball (τ : ℂ) ε ⊆ {z : ℂ | 0 < z.im} ∧
+      ∀ z ∈ Metric.ball (τ : ℂ) ε, z ≠ τ → (g ∘ ofComplex) z ≠ 0 := by
+  obtain ⟨U, hUo, hτU, hUH, hUZ⟩ := exists_isOpen_zeros_inter hg hg0 (K := {(τ : ℂ)})
+    (Set.singleton_subset_iff.mpr τ.im_pos)
+  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.mp hUo τ (hτU rfl)
+  refine ⟨ε, hε, hεU.trans hUH, fun z hz hzτ hz0 ↦ hzτ ?_⟩
+  have hzZ : z ∈ {z ∈ U | (g ∘ ofComplex) z = 0} := ⟨hεU hz, hz0⟩
+  rw [hUZ] at hzZ
+  exact Set.mem_singleton_iff.mp hzZ.1
 
 /-- **A locally uniform limit of holomorphic functions on `ℍ` is holomorphic**: the limit is
 transported to the open upper half-plane of `ℂ` by `ofComplex`. -/

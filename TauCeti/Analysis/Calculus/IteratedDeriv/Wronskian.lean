@@ -53,6 +53,7 @@ of analytic functions to a family with one member fewer; see
 * `TauCeti.linearIndependent_domRestrict_of_derivWronskian_ne_zero`,
   `TauCeti.linearIndependent_of_derivWronskian_ne_zero`: a nonzero Wronskian at `x` makes the
   family linearly independent on every neighborhood of `x`, and in particular on `𝕜`.
+* `TauCeti.derivWronskian_pow`: `W(1, x, …, x^k) = ∏ i!`.
 * `TauCeti.hasDerivAt_derivWronskian`: the derivative of the Wronskian.
 * `TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero`: Abel's identity
   `W' = -c_n W` at a point where every member satisfies a linear equation of order `n + 1`.
@@ -257,5 +258,18 @@ theorem hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero {f : Fin (n +
     simp only [of_apply, smul_eq_mul, neg_mul, Finset.sum_neg_distrib]
     exact eq_neg_of_add_eq_zero_left (h i)
   rw [hcol, det_updateCol_sum, derivWronskian_apply, smul_eq_mul]
+
+/-- The Wronskian of the monomials `1, x, …, x ^ k` is the product of the factorials `i!`,
+`i = 0, …, k`: its matrix is lower triangular with diagonal entries `i!`. -/
+theorem derivWronskian_pow (k : ℕ) (x : 𝕜) :
+    derivWronskian (fun i : Fin (k + 1) ↦ fun y : 𝕜 ↦ y ^ (i : ℕ)) x =
+      ∏ i : Fin (k + 1), ((i : ℕ).factorial : 𝕜) := by
+  have htri : (of fun i j : Fin (k + 1) ↦
+      iteratedDeriv j (fun y : 𝕜 ↦ y ^ (i : ℕ)) x).IsLowerTriangular := by
+    intro i j hij
+    have hijNat : (i : ℕ) < (j : ℕ) := by exact_mod_cast hij
+    simp [iteratedDeriv_pow, Nat.descFactorial_eq_zero_iff_lt.mpr hijNat]
+  rw [derivWronskian_apply, det_of_isLowerTriangular _ htri]
+  simp [iteratedDeriv_pow, Nat.descFactorial_self]
 
 end TauCeti
