@@ -357,6 +357,7 @@ theorem injective_extendScalars_map_comp_restrictToSubmoduleComparison
   have eval (g : P ⟶ N.restrictToSubmodule f hf L hF hFinv) (v : P.carrier) :
       ((extendScalars f hf).map g ≫ c).hom.f ((1 : K) ⊗ₜ[R,f] v) = (g.hom.f v).val := by
     rw [comp_hom_f]
+    -- Unfold the restricted carrier and the extension-of-scalars morphism on pure tensors.
     erw [ModuleCat.comp_apply, extendScalars_map_hom_f, ModuleCat.ExtendScalars.map_tmul]
     exact (restrictToSubmoduleComparison_tmul N f hf L hF hFinv 1 _).trans (one_smul _ _)
   intro g h e
