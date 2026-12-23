@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Order.Interval.Finite
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
@@ -77,30 +79,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- A transitive relation which holds between `s ≤ t` whenever no point of the finite set `K` lies
-strictly between them holds for all `s ≤ t`. -/
-private theorem of_forall_notMem_Ioo {ι : Type*} [LinearOrder ι] (K : Finset ι) {P : ι → ι → Prop}
-    (htrans : ∀ ⦃s r t⦄, s ≤ r → r ≤ t → P s r → P r t → P s t)
-    (hcell : ∀ ⦃s t⦄, s ≤ t → (∀ k ∈ K, k ∉ Ioo s t) → P s t) {s t : ι} (hst : s ≤ t) :
-    P s t := by
-  induction hn : (K.filter (· ∈ Ioo s t)).card using Nat.strong_induction_on generalizing s t with
-  | _ n ih =>
-    subst hn
-    by_cases h : ∀ k ∈ K, k ∉ Ioo s t
-    · exact hcell hst h
-    push Not at h
-    obtain ⟨k, hkK, hk⟩ := h
-    refine htrans hk.1.le hk.2.le (ih _ (Finset.card_lt_card ?_) hk.1.le rfl)
-      (ih _ (Finset.card_lt_card ?_) hk.2.le rfl)
-    · refine (Finset.ssubset_iff_of_subset fun x hx ↦ ?_).2
-        ⟨k, by simp [hkK, hk.1, hk.2], by simp⟩
-      simp only [Finset.mem_filter, mem_Ioo] at hx ⊢
-      exact ⟨hx.1, hx.2.1, hx.2.2.trans hk.2⟩
-    · refine (Finset.ssubset_iff_of_subset fun x hx ↦ ?_).2
-        ⟨k, by simp [hkK, hk.1, hk.2], by simp⟩
-      simp only [Finset.mem_filter, mem_Ioo] at hx ⊢
-      exact ⟨hx.1, hk.1.trans hx.2.1, hx.2.2⟩
-
 namespace SimpleProcess
 
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
@@ -113,26 +91,15 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableS
 of the elementary integral over `(s, t]` is the sum of the heights paired with the masses of
 their intervals in `(s, t]`. -/
 private theorem integral_sub_eq_sum (V : SimpleProcess E 𝓕) (hst : s ≤ t) {ν : Set ι → F}
-    (hν₀ : ν ∅ = 0) (hν : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → ν (Ioc u v) = X v ω - X u ω) :
+    (hν : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → ν (Ioc u v) = X v ω - X u ω) :
     (V ●[B] X) t ω - (V ●[B] X) s ω =
       ∑ p ∈ V.value.support, B (V.value p ω) (ν (Ioc s t ∩ Ioc p.1 p.2)) := by
-  rw [integral_apply, integral_apply, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  rw [V.integral_apply_sub_integral_apply_eq_sum X hst]
+  refine Finset.sum_congr rfl fun p hp ↦ congrArg _ ?_
   have hp := V.le_of_mem_support_value p hp
-  rw [← map_sub, Ioc_inter_Ioc]
-  congr 1
-  rcases le_total p.2 s with h2 | h2
-  · rw [Ioc_eq_empty (by simp [h2]), hν₀, min_eq_left h2, min_eq_left (h2.trans hst),
-      min_eq_left (hp.trans h2), min_eq_left (hp.trans (h2.trans hst)), sub_self]
-  rcases le_total t p.1 with h1 | h1
-  · rw [Ioc_eq_empty (by simp [h1]), hν₀, min_eq_right (h1.trans hp), min_eq_right h1,
-      min_eq_right (hst.trans h1), min_eq_right h2]
-    simp
-  · rw [hν le_sup_left (le_inf (sup_le hst h1) (sup_le h2 hp)) inf_le_left, min_eq_right h2,
-      min_eq_left h1, min_comm t]
-    rcases le_total p.1 s with h | h
-    · rw [min_eq_left h, sup_eq_left.2 h]; abel
-    · rw [min_eq_right h, sup_eq_right.2 h]; abel
+  have h : Ioc s t ∩ Ioc p.1 p.2 = Ioc (max s (min p.1 t)) (max s (min p.2 t)) := by
+    ext u; simp only [mem_inter_iff, mem_Ioc]; grind
+  rw [h, hν le_sup_left (by gcongr) (max_le hst inf_le_right)]
 
 /-- If no endpoint of the simple process `V` lies strictly between `s ≤ t`, then `V` has a constant
 value `c` on `(s, t]`, and the increment of `V ●[B] X` over `(s, t]` is `B c (X t - X s)`. -/
@@ -150,18 +117,16 @@ private theorem exists_forall_apply_eq (V : SimpleProcess E 𝓕) (hst : s ≤ t
     have := h p hp
     simp only [indicator_apply, mem_Ioc, mem_Ioo] at this hu ⊢
     grind
-  · rw [integral_apply, integral_apply, ← Finset.sum_sub_distrib, map_sum,
-      sum_apply]
+  · rw [V.integral_apply_sub_integral_apply_eq_sum X hst, map_sum, sum_apply]
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     have h12 := V.le_of_mem_support_value p hp
     obtain ⟨h1, h2⟩ := h p hp
     simp only [mem_Ioo, not_and, not_lt] at h1 h2
-    rw [← map_sub]
     rcases le_or_gt p.1 s with hp1 | hp1
     · rcases le_or_gt p.2 s with hp2 | hp2
       · simp [hp2, hp1, hp1.trans hst, hp2.trans hst, (hp2.trans_lt hst').not_ge]
-      · simp [hp1, hp1.trans hst, hp2.le, h2 hp2]
-    · simp [hp1.not_ge, hp1.le, h1 hp1, (h1 hp1).trans h12, hst.trans ((h1 hp1).trans h12)]
+      · simp [hp1, hp1.trans hst, h2 hp2, hst]
+    · simp [hp1.not_ge, h1 hp1, (h1 hp1).trans h12]
 
 /-! ### Agreement with the Stieltjes integral -/
 
@@ -181,7 +146,7 @@ theorem integral_sub_eq_setIntegral [CompleteSpace G] (V : SimpleProcess E 𝓕)
   have hfin' : IsFiniteMeasure (μ.restrict (Ioc s t)).variation := by
     rw [VectorMeasure.variation_restrict measurableSet_Ioc]
     simpa using hfin univ
-  rw [integral_sub_eq_sum V hst (ν := μ) (by simp) hμ,
+  rw [integral_sub_eq_sum V hst (ν := μ) hμ,
     VectorMeasure.setIntegral_congr_fun (g := fun u ↦ ∑ p ∈ V.value.support,
       (Ioc p.1 p.2).indicator (fun _ ↦ V.value p ω) u)
       (fun u (hu : u ∈ Ioc s t) ↦ V.apply_of_ne_bot (bot_le.trans_lt hu.1).ne' ω),
@@ -231,7 +196,7 @@ theorem integral_apply_eq_setIntegral_stieltjesMeasureOfMono [CompleteSpace G]
     hA.stieltjesMeasureOfMono_Ioc hA_rc u v
   have hfin : IsFiniteMeasure (m.restrict (Ioc ⊥ t)) := ⟨by simp [hm]⟩
   have h := V.integral_sub_eq_sum (B := B) (X := A) (ω := ω) (bot_le (a := t))
-    (ν := fun S ↦ m.real S) (by simp)
+    (ν := fun S ↦ m.real S)
     fun u v _ huv _ ↦ by simp [measureReal_def, hm, hA huv]
   rw [integral_bot, Pi.zero_apply, sub_zero] at h
   rw [h, setIntegral_congr_fun (g := fun u ↦ ∑ p ∈ V.value.support,
@@ -269,22 +234,24 @@ theorem eNorm_integral_sub_le_lintegral (V : SimpleProcess E 𝓕) (B : E →L[�
     ‖(V ●[B] X) t ω - (V ●[B] X) s ω‖ₑ ≤ ‖B‖ₑ * ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ∂m := by
   classical
   let K : Finset ι := V.value.support.image Prod.fst ∪ V.value.support.image Prod.snd
-  refine of_forall_notMem_Ioo K (P := fun a b ↦
+  refine Icc_induction_of_disjoint_Ioo (p := K) (s := univ) (Q := fun a b ↦
     (∀ ⦃u v⦄, a ≤ u → u ≤ v → v ≤ b → ‖X v ω - X u ω‖ₑ ≤ m (Ioc u v)) →
-    ‖(V ●[B] X) b ω - (V ●[B] X) a ω‖ₑ ≤ ‖B‖ₑ * ∫⁻ u in Ioc a b, ‖V u ω‖ₑ ∂m) ?_ ?_ hst hm
-  · intro a r b har hrb h₁ h₂ hab
-    have h₁ := h₁ fun u v hu huv hv ↦ hab hu huv (hv.trans hrb)
-    have h₂ := h₂ fun u v hu huv hv ↦ hab (har.trans hu) huv hv
-    rw [← Ioc_union_Ioc_eq_Ioc har hrb, lintegral_union measurableSet_Ioc
-      (Ioc_disjoint_Ioc_of_le le_rfl), mul_add, ← sub_add_sub_cancel']
-    exact (eNorm_add_le _ _).trans (add_le_add h₁ h₂)
-  · intro a b hab hK hm
+    ‖(V ●[B] X) b ω - (V ●[B] X) a ω‖ₑ ≤ ‖B‖ₑ * ∫⁻ u in Ioc a b, ‖V u ω‖ₑ ∂m) ?_ ?_
+    hst (subset_univ _) hm
+  · intro a b hab _ hK hm
+    replace hK (k : ι) (hk : k ∈ K) : k ∉ Ioo a b := disjoint_left.1 hK hk
     obtain ⟨c, hc, hinc⟩ := V.exists_forall_apply_eq hab (fun p hp ↦
       ⟨hK _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hp)),
         hK _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp))⟩) B X ω
     rw [hinc, setLIntegral_congr_fun measurableSet_Ioc (g := fun _ ↦ ‖c‖ₑ)
       (fun u hu ↦ by simp [hc u hu]), setLIntegral_const, ← mul_assoc]
     exact (B.le_opENorm₂ c _).trans (by gcongr; exact hm le_rfl hab le_rfl)
+  · intro a r b har hrb _ h₁ h₂ hab
+    have h₁ := h₁ fun u v hu huv hv ↦ hab hu huv (hv.trans hrb)
+    have h₂ := h₂ fun u v hu huv hv ↦ hab (har.trans hu) huv hv
+    rw [← Ioc_union_Ioc_eq_Ioc har hrb, lintegral_union measurableSet_Ioc
+      (Ioc_disjoint_Ioc_of_le le_rfl), mul_add, ← sub_add_sub_cancel']
+    exact (eNorm_add_le _ _).trans (add_le_add h₁ h₂)
 
 /-- If a measure `m` dominates the increments of `X` within `[s, t]`, the variation of the path of
 the elementary integral on `[s, t]` is at most `‖B‖ ∫_{(s, t]} ‖V‖ dm`. -/
@@ -292,17 +259,15 @@ theorem eVariationOn_integral_le_lintegral (V : SimpleProcess E 𝓕) (B : E →
     (hm : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → ‖X v ω - X u ω‖ₑ ≤ m (Ioc u v)) :
     eVariationOn ((V ●[B] X) · ω) (Icc s t) ≤ ‖B‖ₑ * ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ∂m := by
   refine iSup_le fun ⟨n, u, hu, hut⟩ ↦ ?_
-  have key (k : ℕ) : ∑ i ∈ Finset.range k, edist ((V ●[B] X) (u (i + 1)) ω) ((V ●[B] X) (u i) ω) ≤
-      ‖B‖ₑ * ∫⁻ r in Ioc (u 0) (u k), ‖V r ω‖ₑ ∂m := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Finset.sum_range_succ, ← Ioc_union_Ioc_eq_Ioc (hu k.zero_le) (hu k.le_succ),
-        lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl), mul_add,
-        eDist_eq_eNorm_sub]
-      exact add_le_add ih (V.eNorm_integral_sub_le_lintegral B (hu k.le_succ)
-        fun a b ha hab hb ↦ hm ((hut k).1.trans ha) hab (hb.trans (hut _).2))
-  exact (key n).trans (by gcongr; exacts [(hut 0).1, (hut n).2])
+  calc ∑ i ∈ Finset.range n, edist ((V ●[B] X) (u (i + 1)) ω) ((V ●[B] X) (u i) ω)
+      ≤ ∑ i ∈ Finset.range n, ‖B‖ₑ * ∫⁻ r in Ioc (u i) (u (i + 1)), ‖V r ω‖ₑ ∂m := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        rw [eDist_eq_eNorm_sub]
+        exact V.eNorm_integral_sub_le_lintegral B (hu i.le_succ)
+          fun a b ha hab hb ↦ hm ((hut i).1.trans ha) hab (hb.trans (hut _).2)
+    _ = ‖B‖ₑ * ∫⁻ r in Ioc (u 0) (u n), ‖V r ω‖ₑ ∂m := by
+        rw [← Finset.mul_sum, sum_setLIntegral_Ioc_adjacent_intervals hu]
+    _ ≤ ‖B‖ₑ * ∫⁻ r in Ioc s t, ‖V r ω‖ₑ ∂m := by gcongr; exacts [(hut 0).1, (hut n).2]
 
 /-- If a measure `m` dominates the increments of `X` within `[s, t]`, the increment of the
 elementary integral satisfies
@@ -362,17 +327,8 @@ private theorem stieltjesMeasureOfMono_variationOnFromTo_Ioc
         variationOnFromTo (X · ω) univ ⊥ u) := by
   refine (monotoneOn_univ.1 (variationOnFromTo.monotoneOn hX
     (mem_univ _))).stieltjesMeasureOfMono_Ioc (fun x ↦ ?_) u v
-  -- the variation on `[x, y]` tends to `0` when `y` decreases to `x`
-  have h := hX.tendsto_eVariationOn_Icc_right (x := x) (l := X x ω)
-    (by simpa [ContinuousWithinAt] using hX_rc x) (mem_univ x)
-  simp only [univ_inter, edist_self] at h
-  have h' := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h).const_add
-    (variationOnFromTo (X · ω) univ ⊥ x)
-  simp only [ENNReal.toReal_zero, add_zero] at h'
-  refine h'.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with y hy
-  exact (hX.variationOnFromTo_eq_add_toReal_eVariationOn_Icc (mem_univ _) (subset_univ _)
-    (le_of_lt hy)).symm
+  simpa [ContinuousWithinAt] using variationOnFromTo.tendsto_right (l := X x ω) (mem_univ ⊥)
+    (mem_univ x) hX (by simpa [ContinuousWithinAt] using hX_rc x)
 
 omit [NormedSpace ℝ F] in
 /-- The Stieltjes measure of the cumulative variation of a path dominates its increments. -/
