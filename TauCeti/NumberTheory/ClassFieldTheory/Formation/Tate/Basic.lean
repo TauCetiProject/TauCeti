@@ -23,6 +23,8 @@ Tate corestriction between finite layers.
 For a subgroup `H` of the Galois group of a finite normal layer `L`, the layer `L.subgroupLayer H`
 of `H` has Galois group `H` and the coefficient module of `L`; its Tate cohomology is Tate
 cohomology of `H` with coefficients in the restricted module (`NormalLayer.subgroupLayerTateIso`).
+The analogous comparison in ordinary group cohomology (`NormalLayer.subgroupLayerHIso`) identifies
+restriction between layers with restriction to the subgroup.
 
 ## Main definitions
 
@@ -32,6 +34,8 @@ cohomology of `H` with coefficients in the restricted module (`NormalLayer.subgr
   trivial integral coefficients.
 * `TauCeti.ClassFieldTheory.NormalLayer.subgroupLayerTateIso`: Tate cohomology of the layer of a
   subgroup, as Tate cohomology of that subgroup.
+* `TauCeti.ClassFieldTheory.NormalLayer.subgroupLayerHIso`: the corresponding comparison for
+  ordinary group cohomology.
 
 ## Main results
 
@@ -40,6 +44,8 @@ cohomology of `H` with coefficients in the restricted module (`NormalLayer.subgr
   the Tate map of its compatible pair, in every degree.
 * `TauCeti.ClassFieldTheory.NormalLayer.subgroupLayerTateIso_hom`: the subgroup-layer comparison
   is the Tate map of its compatible pair `isIntertwiningMap_repIso_subgroupLayer`.
+* `TauCeti.ClassFieldTheory.NormalLayer.cohomologyRes_comp_subgroupLayerHIso_hom`: layer
+  restriction agrees with ordinary group-cohomology restriction under the comparison.
 * `TauCeti.ClassFieldTheory.LayerRestriction.tateRangeIso_inv_H0π`: in degree zero, the inverse
   comparison sends the class of an invariant element to the class of the same element.
 * `TauCeti.ClassFieldTheory.LayerRestriction.tateRangeIso_inv_HNegOneπ`: in degree minus one, the
@@ -326,6 +332,33 @@ theorem isIntertwiningMap_repIso_subgroupLayer :
     exact MonoidHom.comp_assoc _ _ _
   rw [hσ]
   exact Rep.isIntertwiningMap_hom_res ((L.subgroupRestriction H).repIso F).hom
+
+/-- Ordinary cohomology of the layer of `H` is the group cohomology of `H` with coefficients in
+the restricted coefficient module of `L`. -/
+def subgroupLayerHIso (n : ℕ) :
+    (L.subgroupLayer H).H F n ≅ groupCohomology (Rep.res H.subtype (L.rep F)) n :=
+  groupCohomology.mapIso (L.subgroupGalEquiv H)
+    (Representation.equivOfIso ((L.subgroupRestriction H).repIso F)).toLinearEquiv
+    (fun γ ↦ LinearMap.ext ((L.isIntertwiningMap_repIso_subgroupLayer F H).isIntertwining γ)) n
+
+/-- Layer restriction, followed by the subgroup-layer comparison, is the ordinary restriction of
+group cohomology along the subgroup inclusion. -/
+@[reassoc]
+theorem cohomologyRes_comp_subgroupLayerHIso_hom (n : ℕ) :
+    (L.subgroupRestriction H).cohomologyRes F n ≫ (L.subgroupLayerHIso F H n).hom =
+      groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype (L.rep F))) n := by
+  rw [LayerRestriction.cohomologyRes_def, subgroupLayerHIso, groupCohomology.mapIso_hom,
+    ← groupCohomology.map_comp]
+  refine groupCohomology.map_congr ?_ ?_ n
+  · rw [L.galHom_subgroupRestriction]
+    ext γ
+    simp
+  · ext x
+    simp only [Rep.hom_comp_toLinearMap, LinearMap.comp_apply, Rep.resMap_hom_toLinearMap,
+      Rep.hom_ofHom, Representation.IntertwiningMap.toLinearMap_apply,
+      Representation.Equiv.coe_toIntertwiningMap,
+      Rep.hom_id, Representation.IntertwiningMap.id_apply]
+    exact congrArg Subtype.val (((L.subgroupRestriction H).repIso F).inv_hom_id_apply x)
 
 variable [Fintype H]
 
