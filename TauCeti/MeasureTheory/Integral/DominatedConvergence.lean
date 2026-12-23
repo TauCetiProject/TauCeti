@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -136,10 +135,13 @@ theorem integrable_of_hasSum_of_summable_integral_norm {E ι : Type*} [NormedAdd
     Integrable g μ := by
   have hmeas : AEStronglyMeasurable g μ :=
     aestronglyMeasurable_of_ae_hasSum (fun n ↦ (hG n).aestronglyMeasurable) hg
+  have hle : ∀ᵐ x ∂μ, ‖g x‖ₑ ≤ ∑' n, ‖G n x‖ₑ := by
+    filter_upwards [hg] with x hx
+    rw [← hx.tsum_eq]
+    exact eNorm_tsum_le_tsum_eNorm
   refine ⟨hmeas, hasFiniteIntegral_iff_eNorm.2 ?_⟩
-  calc ∫⁻ x, ‖g x‖ₑ ∂μ ≤ ∑' n, ∫⁻ x, ‖G n x‖ₑ ∂μ :=
-        lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum
-          (fun n ↦ (hG n).aestronglyMeasurable) hg
+  calc ∫⁻ x, ‖g x‖ₑ ∂μ ≤ ∫⁻ x, ∑' n, ‖G n x‖ₑ ∂μ := lintegral_mono_ae hle
+    _ = ∑' n, ∫⁻ x, ‖G n x‖ₑ ∂μ := lintegral_tsum fun n ↦ (hG n).aestronglyMeasurable.eNorm
     _ = ∑' n, ENNReal.ofReal (∫ x, ‖G n x‖ ∂μ) :=
       tsum_congr fun n ↦ (ofReal_integral_norm_eq_lintegral_eNorm (hG n)).symm
     _ = ENNReal.ofReal (∑' n, ∫ x, ‖G n x‖ ∂μ) :=
