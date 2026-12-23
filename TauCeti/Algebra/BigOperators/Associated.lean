@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Associated
-public import Mathlib.RingTheory.Multiplicity
 import TauCeti.Algebra.Prime.Basic
 import TauCeti.Algebra.Regular.Basic
 
@@ -37,8 +36,6 @@ In a commutative monoid with zero:
   `p ∣ (∏ j ∈ s, f j) * y` if it divides none of the factors `f j`.
 * `Finset.prod_pow_dvd_of_pairwise_not_dvd`: for left-regular primes, none dividing another, the
   product of powers `∏ i ∈ s, f i ^ e i` divides `n` once each `f i ^ e i` does.
-* `Finset.emultiplicity_prod_pow_of_pairwise_not_dvd`: for primes, none dividing another, in a
-  cancellative monoid, the multiplicity of `f i` in `∏ j ∈ s, f j ^ e j` is `e i`.
 * `TauCeti.dvd_prime_pow_mul_iff`: `q ∣ p ^ n * a` if and only if `q` is associated to `p ^ i * b`
   for some `i ≤ n` and `b ∣ a`.
 * `TauCeti.dvd_finsetProd_pow_iff_of_prime`: `q ∣ ∏ i ∈ s, p i ^ m i` for left-regular primes
@@ -122,19 +119,6 @@ theorem prod_pow_dvd_of_pairwise_not_dvd {s : Finset ι} {f : ι → M} {e : ι 
     obtain ⟨v, rfl⟩ := hpa.pow_dvd_of_dvd_mul_left_of_isLeftRegular
       (hreg a (mem_insert_self a s)) (e a) hnot (hdvd a (mem_insert_self a s))
     exact ⟨v, by ac_rfl⟩
-
-/-- In a cancellative commutative monoid with zero, let `f` be a family of primes on `s`, none of
-which divides another. Then the multiplicity of `f i` in `∏ j ∈ s, f j ^ e j` is `e i` for each
-`i ∈ s`. So the exponents of such a product are determined by the product. -/
-theorem emultiplicity_prod_pow_of_pairwise_not_dvd [IsCancelMulZero M] {s : Finset ι}
-    {f : ι → M} (hprime : ∀ i ∈ s, Prime (f i))
-    (hndvd : (s : Set ι).Pairwise fun i j ↦ ¬ f i ∣ f j) (e : ι → ℕ) {i : ι} (hi : i ∈ s) :
-    emultiplicity (f i) (∏ j ∈ s, f j ^ e j) = e i := by
-  rw [Finset.emultiplicity_prod (hprime i hi), Finset.sum_eq_single_of_mem i hi,
-    emultiplicity_pow_self_of_prime (hprime i hi)]
-  intro j hj hji
-  rw [emultiplicity_pow (hprime i hi), emultiplicity_eq_zero.mpr (hndvd hi hj hji.symm),
-    mul_zero]
 
 end Finset
 

@@ -20,6 +20,8 @@ common power `z ^ n` dividing `(x, y)` so that the remaining factors are not bot
 
 * `Prime.pow_succ_dvd_of_pow_mul_add_one_dvd_pow`: for a prime `p`, if `p ^ (n * k + 1)` divides
   `x ^ n` then `p ^ (k + 1)` divides `x`.
+* `Finset.emultiplicity_prod_pow_of_pairwise_not_dvd`: for primes, none dividing another, the
+  multiplicity of `f i` in `∏ j ∈ s, f j ^ e j` is `e i`.
 * `TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd`: in any monoid, if not every power
   `z ^ n` divides both `x` and `y`, then `(x, y)` factors as `(z ^ n * γ₀, z ^ n * γ₁)` with
   `γ₀` and `γ₁` not both divisible by `z`.
@@ -39,6 +41,19 @@ theorem Prime.pow_succ_dvd_of_pow_mul_add_one_dvd_pow {p x : α} (hp : Prime p) 
     ENat.natCast_add_one_le_iff, Nat.cast_mul] at h
   rw [pow_dvd_iff_le_emultiplicity, Nat.cast_add_one, ENat.natCast_add_one_le_iff]
   exact lt_of_mul_lt_mul_left' h
+
+/-- Let `f` be a family of primes on `s`, none of which divides another. Then the multiplicity
+of `f i` in `∏ j ∈ s, f j ^ e j` is `e i` for each `i ∈ s`. So the exponents of such a product
+are determined by the product. -/
+theorem Finset.emultiplicity_prod_pow_of_pairwise_not_dvd {ι : Type*} {s : Finset ι}
+    {f : ι → α} (hprime : ∀ i ∈ s, Prime (f i))
+    (hndvd : (s : Set ι).Pairwise fun i j ↦ ¬ f i ∣ f j) (e : ι → ℕ) {i : ι} (hi : i ∈ s) :
+    emultiplicity (f i) (∏ j ∈ s, f j ^ e j) = e i := by
+  rw [Finset.emultiplicity_prod (hprime i hi), Finset.sum_eq_single_of_mem i hi,
+    emultiplicity_pow_self_of_prime (hprime i hi)]
+  intro j hj hji
+  rw [emultiplicity_pow (hprime i hi), emultiplicity_eq_zero.mpr (hndvd hi hj hji.symm),
+    mul_zero]
 
 end Prime
 
