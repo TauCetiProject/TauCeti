@@ -258,17 +258,18 @@ private lemma nonempty_linearEquiv_tensor_cohomology_one_structureModule [Module
   have hUVc : IsCompact ((U ⊓ V : X.Opens) : Set X) := hUc.inter_of_isOpen hVc U.is_open' V.is_open'
   -- The vertical maps pull back sections along `g`.
   let σU : Γ(structureModule X, U) →ₗ[R] Γ(structureModule Y, g ⁻¹ᵁ U) :=
-    sectionsBaseChange H (W := U) (W' := g ⁻¹ᵁ U) le_rfl
+    sectionsBaseChange H.toCommSq (W := U) (W' := g ⁻¹ᵁ U) le_rfl
   let σV : Γ(structureModule X, V) →ₗ[R] Γ(structureModule Y, g ⁻¹ᵁ V) :=
-    sectionsBaseChange H (W := V) (W' := g ⁻¹ᵁ V) le_rfl
+    sectionsBaseChange H.toCommSq (W := V) (W' := g ⁻¹ᵁ V) le_rfl
   let σUV : Γ(structureModule X, U ⊓ V) →ₗ[R] Γ(structureModule Y, g ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V) :=
-    sectionsBaseChange H (W := U ⊓ V) (W' := g ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V)
+    sectionsBaseChange H.toCommSq (W := U ⊓ V) (W' := g ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V)
       (Scheme.Hom.preimage_inf (f := g)).ge
   -- Restriction commutes with pulling back along `g`.
   have hres {W₁ W₂ : X.Opens} {W₂' : Y.Opens} (h₂ : W₂' ≤ g ⁻¹ᵁ W₂) (hW : W₂ ≤ W₁)
       (hW' : W₂' ≤ g ⁻¹ᵁ W₁) (s : Γ(X, W₁)) :
-      sectionsBaseChange H h₂ (X.presheaf.map (homOfLE hW).op s) =
-        Y.presheaf.map (homOfLE hW').op (sectionsBaseChange H (W' := g ⁻¹ᵁ W₁) le_rfl s) := by
+      sectionsBaseChange H.toCommSq h₂ (X.presheaf.map (homOfLE hW).op s) =
+        Y.presheaf.map (homOfLE hW').op
+          (sectionsBaseChange H.toCommSq (W' := g ⁻¹ᵁ W₁) le_rfl s) := by
     simp only [sectionsBaseChange_apply, ← CommRingCat.comp_apply, Scheme.Hom.map_appLE,
       Scheme.Hom.appLE_map]
   exact nonempty_linearEquiv_tensor_cohomology_one_of_isBaseChange U V hUV

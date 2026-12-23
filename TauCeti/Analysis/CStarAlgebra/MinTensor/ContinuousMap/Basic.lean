@@ -337,12 +337,6 @@ theorem maxTensorNorm_eq_norm_continuousMapSMulTensorHom (y : C(X, ℂ) ⊗[ℂ]
     ((norm_continuousMapSMulTensorHom_le_minTensorNorm X B y).trans
       (minTensorNorm_le_maxTensorNorm y))
 
-/-- The minimal and maximal norms on `C(X) ⊙ B` agree. -/
-theorem minTensorNorm_eq_maxTensorNorm_of_continuousMap (y : C(X, ℂ) ⊗[ℂ] B) :
-    minTensorNorm C(X, ℂ) B y = maxTensorNorm C(X, ℂ) B y := by
-  rw [minTensorNorm_eq_norm_continuousMapSMulTensorHom,
-    maxTensorNorm_eq_norm_continuousMapSMulTensorHom]
-
 /-- `f ⊗ b ↦ (x ↦ f x • b)` is injective on `C(X, ℂ) ⊗[ℂ] B`. -/
 theorem continuousMapSMulTensorHom_injective :
     Function.Injective (continuousMapSMulTensorHom X B) := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RingTheory.HochschildHomology.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.RingTheory.HochschildHomology.Functoriality
 
 /-!
@@ -40,6 +41,7 @@ theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms for s
   recovers the Hochschild chain complex over `k`.
 * `TauCeti.hochschildCommHomologyRestrictScalarsIso`: restricting scalars along `k → R` recovers
   Hochschild homology over `k`.
+* `TauCeti.hochschildCommTmulCycle`: the Hochschild `1`-cycle `r₀ ⊗ r` of a commutative algebra.
 
 ## Main results
 
@@ -197,5 +199,23 @@ theorem hochschildCommHomologyRestrictScalarsIso_hom_homologyπ {n : ℕ}
       (hochschildChainComplex k R M).homologyπ n w :=
   HomologicalComplex.homologyMap_restrictScalars_homologyπ _ _ _ n z w
     (h.trans (hochschildCommChainComplexRestrictScalarsIso_hom_f_apply n _).symm)
+
+variable {R} in
+/-- The Hochschild chain `r₀ ⊗ r` of degree one of a commutative algebra, as a cycle of the
+Hochschild chain complex of `R`-modules: its boundary `r₀ r - r r₀` vanishes. -/
+noncomputable def hochschildCommTmulCycle (r₀ r : R) :
+    (hochschildCommChainComplex k R R).cycles 1 :=
+  (hochschildCommChainComplex k R R).moduleCatCyclesMk (r₀ ⊗ₜ tprod k ![r]) 0 (by simp) <| by
+    rw [hochschildCommChainComplex_d]
+    exact (hochschildCommBoundary_apply 0 _).trans
+      (LinearMap.congr_fun (hochschildBoundary_zero_eq_zero k R R) _)
+
+variable {k R} in
+/-- The underlying chain of the cycle `hochschildCommTmulCycle k r₀ r` is `r₀ ⊗ r`. -/
+@[simp]
+theorem iCycles_hochschildCommTmulCycle (r₀ r : R) :
+    (hochschildCommChainComplex k R R).iCycles 1 (hochschildCommTmulCycle k r₀ r) =
+      r₀ ⊗ₜ tprod k ![r] :=
+  HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
 
 end TauCeti
