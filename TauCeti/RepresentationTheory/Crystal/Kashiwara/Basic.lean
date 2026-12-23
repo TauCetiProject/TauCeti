@@ -52,7 +52,7 @@ determined by `wt`, `eᵢ` and `εᵢ`.
   `TauCeti.KashiwaraCrystal.φ_of_e_eq_some`, `TauCeti.KashiwaraCrystal.φ_of_f_eq_some`: the
   shifts of weights and string functions along the root operators.
 * `TauCeti.KashiwaraCrystal.iterate_e_eq_some_iff`: `eᵢⁿ` and `fᵢⁿ` are partial inverses.
-* `TauCeti.KashiwaraCrystal.φ_add_of_iterate_f_eq_some`,
+* `TauCeti.KashiwaraCrystal.φ_of_iterate_f_eq_some`,
   `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`: the string functions along `fᵢⁿ`.
 * `TauCeti.KashiwaraCrystal.e_eq_none_of_φ_eq_bot`,
   `TauCeti.KashiwaraCrystal.f_eq_none_of_φ_eq_bot`: the root operators vanish where `φᵢ = −∞`.
@@ -184,7 +184,7 @@ theorem iterate_e_eq_some_iff {n : ℕ} {x y : B} :
   Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.e_eq_some_iff
 
 /-- If `fᵢⁿ x = y` then `φᵢ y + n = φᵢ x`. -/
-theorem φ_add_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
+theorem φ_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
     c.φ i y + (n : WithBot ℤ) = c.φ i x := by
   rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.φ_of_e_eq_some)
     (c.iterate_e_eq_some_iff.2 h), nsmul_one]
