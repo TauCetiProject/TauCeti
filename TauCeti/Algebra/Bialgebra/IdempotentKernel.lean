@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-public import TauCeti.RingTheory.Idempotents.Kernel
+public import TauCeti.RingTheory.Idempotents.Quotient.Kernel
 
 /-!
 # Bialgebra surjections with an idempotent kernel
