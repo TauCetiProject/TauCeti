@@ -105,6 +105,12 @@ theorem map_comp (g : C →+* D) (g' : B →+* C) : map p (g.comp g') = (map p g
     simpa using (RingHom.congr_fun (AdjoinRoot.map_comp_map g' g _ _ _
       (map_cyclotomic (m : ℕ) g').symm.dvd (map_cyclotomic (m : ℕ) g).symm.dvd) _).symm
 
+/-- Successive changes of coefficients compose, elementwise. -/
+@[simp]
+theorem map_map (g : C →+* D) (g' : B →+* C) (s : LocalHabiroRing B p) :
+    map p g (map p g' s) = map p (g.comp g') s :=
+  (RingHom.congr_fun (map_comp g g') s).symm
+
 end LocalHabiroRing
 
 end Local
@@ -445,6 +451,7 @@ theorem map_id : map (RingHom.id B) (by simp) = RingHom.id (padicHabiroRing p φ
   RingHom.ext fun f ↦ Subtype.ext <| by simp
 
 /-- Successive changes of coefficients compose. -/
+@[simp]
 theorem map_map {D : Type*} [CommRing D] [IsAdicComplete (span {(p : D)}) D] {χ : D →+* D}
     (g : C →+* D) (hg : χ.comp g = g.comp ψ) (g' : B →+* C) (hg' : ψ.comp g' = g'.comp φ)
     (f : padicHabiroRing p φ) :
