@@ -21,8 +21,9 @@ children: the trees hanging from the vertices of `τ`.
 
 * `TauCeti.OrderedTree.mem_subtrees_node`: the subtrees of `[τ₁, …, τ_m]` are the tree itself
   and the subtrees of the `τ_k`.
-* `TauCeti.OrderedTree.mem_subtrees_self`, `TauCeti.OrderedTree.child_mem_subtrees`: a tree is
-  one of its subtrees, and the children of a subtree are subtrees.
+* `TauCeti.OrderedTree.mem_subtrees_self`, `TauCeti.OrderedTree.subtrees_subset_of_mem`,
+  `TauCeti.OrderedTree.child_mem_subtrees`: a tree is one of its subtrees, a subtree of a subtree
+  is a subtree, and the children of a subtree are subtrees.
 * `TauCeti.OrderedTree.order_le_of_mem_subtrees`: a subtree has at most as many vertices as the
   tree.
 
@@ -45,25 +46,31 @@ noncomputable def subtrees : OrderedTree → Finset OrderedTree
   | node m ch => insert (node m ch) (univ.biUnion fun k : Fin m ↦ subtrees (ch k))
 
 /-- The subtrees of `[τ₁, …, τ_m]` are the tree itself and the subtrees of the `τ_k`. -/
+@[simp]
 theorem mem_subtrees_node {m : ℕ} {ch : Fin m → OrderedTree} {σ : OrderedTree} :
     σ ∈ subtrees (node m ch) ↔ σ = node m ch ∨ ∃ k, σ ∈ subtrees (ch k) := by
   rw [subtrees]
   simp
 
 /-- A tree is one of its own subtrees. -/
+@[simp]
 theorem mem_subtrees_self (τ : OrderedTree) : τ ∈ subtrees τ := by
   cases τ
   exact mem_subtrees_node.2 (Or.inl rfl)
 
+/-- A subtree of a subtree is a subtree. -/
+theorem subtrees_subset_of_mem {σ τ : OrderedTree} (h : σ ∈ subtrees τ) :
+    subtrees σ ⊆ subtrees τ := by
+  induction τ with
+  | node m ch ih =>
+    rcases mem_subtrees_node.1 h with rfl | ⟨k, hk⟩
+    · exact subset_rfl
+    · exact fun ρ hρ ↦ mem_subtrees_node.2 (Or.inr ⟨k, ih k hk hρ⟩)
+
 /-- The children of a subtree are subtrees. -/
 theorem child_mem_subtrees {τ : OrderedTree} {m : ℕ} {ch : Fin m → OrderedTree}
-    (h : node m ch ∈ subtrees τ) (k : Fin m) : ch k ∈ subtrees τ := by
-  induction τ with
-  | node m' ch' ih =>
-    rcases mem_subtrees_node.1 h with h | ⟨j, hj⟩
-    · cases h
-      exact mem_subtrees_node.2 (Or.inr ⟨k, mem_subtrees_self _⟩)
-    · exact mem_subtrees_node.2 (Or.inr ⟨j, ih j hj⟩)
+    (h : node m ch ∈ subtrees τ) (k : Fin m) : ch k ∈ subtrees τ :=
+  subtrees_subset_of_mem h (mem_subtrees_node.2 (Or.inr ⟨k, mem_subtrees_self _⟩))
 
 /-- A subtree has at most as many vertices as the tree. -/
 theorem order_le_of_mem_subtrees {τ σ : OrderedTree} (h : σ ∈ subtrees τ) :
