@@ -355,6 +355,22 @@ theorem forall_halfRemoveRight_eq_zero_iff (x : Half χ hχ) :
   simp only [freeRemove_star, star_mem_halfRadical_iff hχ] at hkernel
   rw [hkernel, ← halfMk_eq_zero_iff χ hχ, map_sub, AlgHom.commutes, sub_eq_zero]
 
+/-- Over a nontrivial ring, the structure map from the coefficient ring to the half algebra is
+bijective if and only if there are no generators. -/
+theorem bijective_algebraMap_half_iff [Nontrivial R] :
+    Function.Bijective (algebraMap R (Half χ hχ)) ↔ IsEmpty I := by
+  constructor
+  · rintro ⟨-, h⟩
+    refine ⟨fun i ↦ one_ne_zero (α := R) ?_⟩
+    obtain ⟨r, hr⟩ := h (halfGenerator χ hχ i)
+    have hr0 : r = 0 := by simpa using congrArg (halfAugmentation χ hχ) hr
+    have hp := halfPairing_generator_generator χ hχ i i
+    rw [← hr, hr0] at hp
+    simpa using hp.symm
+  · intro
+    refine ⟨half_algebraMap_injective χ hχ, fun x ↦ ⟨halfAugmentation χ hχ x, ?_⟩⟩
+    exact ((forall_halfRemove_eq_zero_iff χ hχ x).1 isEmptyElim).symm
+
 /-- The right skew Leibniz rule on the half algebra. -/
 theorem halfRemoveRight_mul (i : I) (x y : Half χ hχ) :
     halfRemoveRight χ hχ i (x * y) =
