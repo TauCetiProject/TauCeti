@@ -32,6 +32,8 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 ## Main results
 
 * `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix.
+* `TauCeti.transpose_inv_fockUnitaryAt_one`: for signs `+1`, the inverse transpose of a component is
+  its entrywise conjugate.
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
 * `TauCeti.fockUnitaryAt_ofPlaces`: the Fock unitary component of `Φ.ofPlaces s p` at `w`.
 * `TauCeti.fockUnitaryEquiv_apply`, `TauCeti.fockUnitaryEquiv_symm_apply`: evaluating
@@ -46,6 +48,8 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 community Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis,
 commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the
 blocks are arbitrary unitary matrices; here they are the components `Φ_w g_w` of `g ∈ G_∞(s)`.
+`TauCeti.transpose_inv_fockUnitaryAt_one` is adapted from `New.coe_map_conj_inv_eq_transpose` in
+`src/Lib/Weil/CompactLift/ThetaKernelDefs.lean` of the same repository and commit.
 -/
 
 public noncomputable section
@@ -72,6 +76,16 @@ theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤ�
     (g : infiniteAdelicUnitaryGroup E s) :
     (fockUnitaryAt Φ w s g : GL ι ℂ) = Φ.unitaryAt w s g := by
   simp [fockUnitaryAt]
+
+/-- For signs `+1`, the inverse transpose of a component of a real point is its entrywise
+conjugate. -/
+theorem transpose_inv_fockUnitaryAt_one (Φ : CMType E) (w : InfinitePlace E)
+    (x : infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ)) :
+    ((fockUnitaryAt Φ w 1 x : GL ι ℂ)⁻¹ : GL ι ℂ).valᵀ =
+      (GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt w 1 x : GL ι ℂ)).val := by
+  rw [val_inv_of_mem_unitaryGroupOf Fock.isUnit_signMatrix (fockUnitaryAt Φ w 1 x).property]
+  ext i j
+  simp [Fock.signMatrix_one, star_eq_conjTranspose]
 
 /-- The component of `G_∞(s)` at `w`, read in `U(s)` through `Φ_w`, is continuous. -/
 @[fun_prop]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Quotient.Action
+public import TauCeti.LinearAlgebra.RootSystem.RootLength
 
 /-!
 # Pinned coordinates on the modular F4 quotient
@@ -58,6 +59,13 @@ theorem isogenyExponent_inr (j : Fin 4) :
 /-- The special-isogeny parameter exponent is two at the two short nodes `2` and `3`. -/
 @[simp] theorem isogenyExponent_inl_addNat (i : Fin 2) :
     isogenyExponent (.inl (i.addNat 2)) = 2 := by
+  revert i
+  decide
+
+/-- The special-isogeny parameter exponent at a positive simple root is one at the long and two
+at the short simple roots of `F₄`. -/
+theorem isogenyExponent_inl_eq_ite (i : Fin DynkinType.F4.rank) :
+    isogenyExponent (.inl i) = if DynkinType.F4.IsLongSimpleRoot i then 1 else 2 := by
   revert i
   decide
 
