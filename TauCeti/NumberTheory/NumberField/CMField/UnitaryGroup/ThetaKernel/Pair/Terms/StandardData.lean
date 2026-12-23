@@ -191,11 +191,16 @@ theorem IsBaseAdapted.thetaTerm_standardRowDatum
       mul_ite, mul_zero]
     exact if_congr h_all rfl rfl
 
-include hθ hθ₀ hT0 hκ hX in
-/-- **Vanishing terms of the standard row datum.** In the situation of
-`TauCeti.IsotropicSplitting.IsBaseAdapted.thetaTerm_standardRowDatum`, the term of `ξ` at
-`(n(c, r) m(m, g₀), h)` is `0` if the finite coordinates `y` of `h⁻¹ x_T⁻¹ ξ m` are not integral at
-all finite places. No condition on `π y` is needed. -/
+include hθ hθ₀ hX in
+/-- **Vanishing terms of the standard row datum.** Let `D` be a base-adapted splitting of `V` over
+`V₀` along `p`, let `π` read a set `A` of places disjoint from its conjugate, let `L^∨` be the last
+dual rows of the adapted frame over `O`, and let `χ` be a locally constant character of `O`. For a
+rational matrix `ξ` let `y` be the finite coordinates of `h⁻¹ x_T⁻¹ ξ m`. If `y` is not integral at
+all finite places, then the term of `ξ` at `(n(c, r) m(m, g₀), h)`, for the local datum of a Fock
+vector `v` and the standard row datum `M ↦ χ⁻¹(det (L^∨; M))` and for the characters `a υ_1^{#p}`,
+`b`, is `0`. No condition on `π y` or on the slice at `0` is needed. Here `θ` is invariant under the
+rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a right-invariant
+finite measure on its core quotient, and `μ` is right-invariant. -/
 theorem IsBaseAdapted.thetaTerm_standardRowDatum_eq_zero
     (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0) (hπ : ReadsAt O A π)
     (σ : p ⊕ n' ≃ n) {z : Matrix p n O}
@@ -206,6 +211,16 @@ theorem IsBaseAdapted.thetaTerm_standardRowDatum_eq_zero
         (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c r * D.adelicLevi (m, g₀))
           ξ h = 0 := by
   classical
+  -- If the slice at `0` vanishes, then so do all slices by the mixed law.
+  by_cases hT0 : (D.homSource T).slice W μ θ θ₀ 0 = 0
+  · rw [thetaTerm_def, homSlice_eq_slice_adelicMulVec,
+      ← ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀).apply_zero_dataHeisenbergRep_lVec, hT0,
+      _root_.zero_apply, map_zero]
+  -- Otherwise the slice at `0` maps the vacuum to a multiple `κ` of the vacuum.
+  obtain ⟨κ₀, hκ₀⟩ := (isAdapted_homSource D T hD).exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw
+    W h₄ h₇ ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀)
+  have hκ := hκ₀ 0
+  rw [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] at hκ
   obtain ⟨e⟩ : Nonempty (n' ≃ p ⊕ n₀) := by
     refine Fintype.card_eq.1 ?_
     have h₁ := Fintype.card_congr σ
