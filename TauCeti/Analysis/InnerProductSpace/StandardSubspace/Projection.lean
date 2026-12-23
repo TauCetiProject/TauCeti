@@ -5,6 +5,7 @@ Authors: Bora Basa
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.StandardSubspace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.Complex.Modulus
 
 /-!
@@ -45,11 +46,6 @@ public theorem injective_starProjection_sub_starProjection_mulI :
 end
 
 variable [CompleteSpace H]
-
-/-- Taking the symplectic complement commutes with passing to the underlying closed subspace. -/
-@[simp]
-public theorem toClosedSubmodule_symplComp :
-    S.symplComp.toClosedSubmodule = S.toClosedSubmodule.symplComp := rfl
 
 /-- The complex-linear modulus of a standard subspace is injective. -/
 public theorem injective_projectionSubModulus :

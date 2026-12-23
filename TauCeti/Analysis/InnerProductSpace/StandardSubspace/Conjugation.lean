@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.StandardSubspace
 import TauCeti.Analysis.InnerProductSpace.Isometry
-import TauCeti.Algebra.Star.Basic
 import TauCeti.Analysis.RCLike.SemilinearMap
 
 /-!
