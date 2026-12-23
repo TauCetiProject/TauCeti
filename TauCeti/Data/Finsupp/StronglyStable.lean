@@ -37,8 +37,8 @@ which is how the Clements–Lindström theorem is proved for a lex segment again
 * `TauCeti.IsStronglyStable e A`: `A` is a strongly stable set of monomials below the bounds `e`.
 * `TauCeti.IsLexSegment.isStronglyStable`: lex segments are strongly stable.
 * `TauCeti.IsStronglyStable.add_single_mem_monomialUpShadow_iff`: if `q` is at least every
-  variable of `u` and `X q * u` is below the bounds, then `X q * u` lies in the upper shadow of a
-  strongly stable set `A` if and only if `u ∈ A`.
+  variable of `u` and the exponents of `u` of the variables before `q` are below the bounds, then
+  `X q * u` lies in the upper shadow of a strongly stable set `A` if and only if `u ∈ A`.
 * `TauCeti.IsStronglyStable.card_filter_monomialUpShadow`: Bigatti's formula for the number of
   members of the upper shadow of a strongly stable set that are below the bounds.
 
@@ -103,10 +103,11 @@ namespace IsStronglyStable
 variable [Fintype σ]
 
 /-- Let `A` be a strongly stable set of monomials below the bounds `e`. If `q` is at least every
-variable of `u`, so that `X q` is the last variable of `X q * u`, and `X q * u` is below the
-bounds, then `X q * u` lies in the upper shadow of `A` if and only if `u` lies in `A`. -/
+variable of `u`, so that `X q` is the last variable of `X q * u`, and the exponent of `u` of each
+variable `i` before `q` is below `e i`, then `X q * u` lies in the upper shadow of `A` if and only
+if `u` lies in `A`. Nothing is assumed at `q` itself, so `X q * u` may reach the bound there. -/
 theorem add_single_mem_monomialUpShadow_iff (hA : IsStronglyStable e A) {u : σ →₀ ℕ} {q : σ}
-    (hu : ∀ j ∈ u.support, j ≤ q) (hbox : ∀ i, ((u + single q 1 : σ →₀ ℕ) i : ℕ∞) < e i) :
+    (hu : ∀ j ∈ u.support, j ≤ q) (hbox : ∀ i < q, (u i : ℕ∞) < e i) :
     u + single q 1 ∈ A.monomialUpShadow ↔ u ∈ A := by
   refine ⟨fun h ↦ ?_, fun h ↦ add_single_mem_monomialUpShadow h q⟩
   obtain ⟨u', hu', p, h⟩ := mem_monomialUpShadow.1 h
@@ -120,7 +121,7 @@ theorem add_single_mem_monomialUpShadow_iff (hA : IsStronglyStable e A) {u : σ 
   rw [← sub_add_single_one_cancel hq, add_right_comm] at h
   obtain rfl := add_right_cancel h
   refine hA.add_single_mem hpq (by rwa [sub_add_single_one_cancel hq]) ?_
-  simpa [single_eq_of_ne hpq.ne] using hbox p
+  simpa using hbox p hpq
 
 /-- **Bigatti's formula.** The members below the bounds `e` of the upper shadow of a strongly
 stable set `A` of monomials are counted variable by variable: the variable `i` contributes the
@@ -154,7 +155,9 @@ theorem card_filter_monomialUpShadow (hA : IsStronglyStable e A) :
     rw [← hvq] at hv
     refine ⟨⟨q, v - single q 1⟩, ?_, hvq⟩
     simp only [mem_sigma, mem_univ, mem_filter, true_and]
-    exact ⟨(hA.add_single_mem_monomialUpShadow_iff hq hv.2).1 hv.1, hq, by simpa using hv.2 q⟩
+    have hlt : ∀ i < q, ((v - single q 1 : σ →₀ ℕ) i : ℕ∞) < e i := fun i hi ↦ by
+      simpa [single_eq_of_ne hi.ne] using hv.2 i
+    exact ⟨(hA.add_single_mem_monomialUpShadow_iff hq hlt).1 hv.1, hq, by simpa using hv.2 q⟩
 
 end IsStronglyStable
 
