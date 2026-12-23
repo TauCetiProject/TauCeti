@@ -141,7 +141,6 @@ private theorem exists_dual_frame (i : b.support) :
 /-- **The span of the negative simple root vectors meets `𝔟` trivially**, over every coefficient
 algebra `B`: the tangent vector `∑ᵢ ψᵢ fᵢ` lies in the Lie algebra of `P_G(2ρ^∨)` only when all
 `ψᵢ` vanish. -/
-@[simp]
 theorem negSimpleTangent_mem_lieSubalgebra_iff {ψ : b.support → B} :
     negSimpleTangent e ψ ∈ (Cocharacter.parabolicDefiningHopfIdeal
       (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B) ↔ ψ = 0 := by

@@ -28,8 +28,8 @@ This file computes the effect of such a gauge transformation on the symbol `ψ` 
 The last condition holds when every nontrivial adjoint weight is a root, and also when the roots
 span the character lattice of `T`, because then `2ρ^∨` pairs evenly with all adjoint weights or with
 all characters respectively
-(`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one` and
-`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one`). Without it `N` can
+(`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing` and
+`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`). Without it `N` can
 move the `fᵢ`, of weight `-2`, into weight `-1`, which does not belong to `𝔟`.
 
 The logarithmic derivative occurring in the gauge action does not contribute, because it lies in
@@ -182,8 +182,8 @@ include hodd
 
 /-- **A gauge transformation by a point of the unipotent subgroup `U_G(2ρ^∨)` does not change the
 symbol**, when no adjoint weight pairs to `-1` with `2ρ^∨`. For that hypothesis see
-`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one` and
-`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one`. -/
+`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing` and
+`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`. -/
 theorem HasOperSymbol.pointGauge_of_mem_unipotent {ψ : b.support → B} (h : HasOperSymbol e A ψ)
     {g : WithConv (H →ₐ[R] B)}
     (hg : g ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b))) :

@@ -307,13 +307,9 @@ theorem pointRightLogDeriv_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (
   obtain ⟨g', rfl⟩ : ∃ g' : WithConv (H ⧸ I.toIdeal →ₐ[R] B), BialgHom.mapDomain q g' = g := by
     rw [← CommHopfAlgCat.coe_quotientPointsHom (.of R H) I (.of R B)]
     exact ⟨_, CommHopfAlgCat.quotientPointsHom_liftQuotientPoint (.of R H) I (.of R B) g hg⟩
-  have hqx : ∀ x ∈ I, q x = 0 := fun x hx ↦
-    (CommHopfAlgCat.mkQuotient_apply (.of R H) I x).trans (Ideal.Quotient.eq_zero_iff_mem.mpr hx)
-  rw [← derivationComp_pointRightLogDeriv_aux, HopfIdeal.mem_lieSubalgebra_iff]
-  intro x hx
-  apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
-  rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, hqx x hx, map_zero, map_zero,
-    map_zero]
+  rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range]
+  exact ⟨D.pointRightLogDeriv g', (HopfIdeal.quotientLieHom_apply I _).trans
+    (derivationComp_pointRightLogDeriv_aux D q g')⟩
 
 /-- **The gauge action** of a point `g ∈ G(B)` on a tangent vector `A`, read as the connection
 `D + A` on the trivial `G`-torsor over `B`: `gauge g A = Ad g A - dlog g`. -/
