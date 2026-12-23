@@ -15,8 +15,8 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RealThe
 # Archimedean bounds for the conjugates of jets
 
 Let `W` be Weil data for a CM type `Φ` of a CM field `E`, `𝒮(V)` the space of data of rank `#n`
-with signs all `+1`, `θ` a continuous linear form on it, and `J_a(F) = W.jetSeries θ a F` the jet
-series of `F` at scale `a`, so that the jet `Q(∂) J_a(F)(0)` along a polynomial `Q` is
+with signs `s`, `θ` a continuous linear form on it, and `J_a(F) = W.jetSeries θ a F` the
+jet series of `F` at scale `a`, so that the jet `Q(∂) J_a(F)(0)` along a polynomial `Q` is
 `jetPairing Q (J_a F)`. Let `σ` be an automorphism of `ℂ`.
 
 A polynomial `Q` has *conjugate growth* `(T, L, w, A)` for `σ`
@@ -34,7 +34,7 @@ A polynomial `Q` has *conjugate growth* `(T, L, w, A)` for `σ`
 
 The proof writes the jet as a Gaussian integral (`TauCeti.WeilData.jetPairing_jetSeries`,
 `TauCeti.WeilData.map_realIntegrated_eq_integral_realVec`): after conjugation and renaming, the
-jet is `∫ Q'(ζ(y)) e(y) θ(ϱ(realVec y) F') dμ(y)` with `ζ(y) = conj y` and `e(y) = exp(-|y|²/2)`,
+jet is `∫ Q'(ζ(y)) e(y) θ(ϱ(realVec y) F') dμ(y)` with `|ζ(y)| = |y|` and `e(y) = exp(-|y|²/2)`,
 and `Q'(ζ(y)) = σ (Q z)` for `z = c σ⁻¹(t ζ(e⁻¹ ·))`
 (`MvPolynomial.eval_rescale_rename_map_rescale`). With `R = |y|² / (2 L + 2)` the growth of `Q`
 and the Gaussian multiply to `A e^w exp (-|y|² / (2 L + 2))`
@@ -138,18 +138,18 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n] [DecidableEq (InfinitePlace E)]
 
-/-- **Cauchy estimate for a conjugate of a jet.** Let `σ` be an automorphism of `ℂ` and let the
+/-- **Cauchy estimate for a conjugate of a jet.** Let `σ` be an automorphism of `ℂ`, and let the
 jet series of `F` at scale `a`, with coefficients conjugated by `σ`, be the jet series of `F'` at
 scale `t` with the variables renamed by `e`, where `‖t‖ ^ 2 = Ω⁻¹`. If the theta values
 `θ(ϱ(realVec y) F')` are bounded by `M`, `‖σ c‖ ^ 2 / Ω ≤ T` and `Q` has conjugate growth
 `(T, L, w, A)` for `σ`, then the conjugate by `σ` of the jet of `F` along `Q` at scale `c * a` has
 norm at most `M * A * exp w * (2 L + 2) ^ (#Φ · #n)`. -/
-theorem norm_map_jetPairing_jetSeries_le (θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ)
-    {F F' : W.spaceOfData (1 : n → ℤˣ)} (σ : ℂ ≃+* ℂ)
-    (e : InfinitePlace E × n ≃ InfinitePlace E × n)
-    {a t : ℂ} (hconj : MvPowerSeries.map (σ : ℂ →+* ℂ) (W.jetSeries θ a F) =
+theorem norm_map_jetPairing_jetSeries_le {s : n → ℤˣ}
+    (θ : W.spaceOfData s →L[ℂ] ℂ) {F F' : W.spaceOfData s} (σ : ℂ ≃+* ℂ)
+    (e : InfinitePlace E × n ≃ InfinitePlace E × n) {a t : ℂ}
+    (hconj : MvPowerSeries.map (σ : ℂ →+* ℂ) (W.jetSeries θ a F) =
       MvPowerSeries.rename e (W.jetSeries θ t F'))
-    {M : ℝ} (hM : ∀ y, ‖θ (W.dataHeisenbergRep 1 (W.realVec y) F')‖ ≤ M)
+    {M : ℝ} (hM : ∀ y, ‖θ (W.dataHeisenbergRep s (W.realVec y) F')‖ ≤ M)
     {Ω T : ℝ} (ht : ‖t‖ ^ 2 = Ω⁻¹) {c : ℂ} (hT : ‖σ c‖ ^ 2 / Ω ≤ T)
     {Q : MvPolynomial (InfinitePlace E × n) ℂ} {L : ℕ} {w A : ℝ}
     (hQ : Q.HasConjugateGrowth (σ : ℂ →+* ℂ) T L w A) :
@@ -160,8 +160,8 @@ theorem norm_map_jetPairing_jetSeries_le (θ : W.spaceOfData (1 : n → ℤˣ) �
   have hL : (0 : ℝ) < 2 * L + 2 := by positivity
   -- The jet is an integral of `Q'` against the values of `F'`.
   have h_jet : σ (jetPairing Q (W.jetSeries θ (c * a) F)) =
-      ∫ y, (eval (Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) y) Q' *
-        Fock.gaussian (InfinitePlace E × n) y) • θ (W.dataHeisenbergRep 1 (W.realVec y) F')
+      ∫ y, (eval (Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) s) y) Q' *
+        Fock.gaussian (InfinitePlace E × n) y) • θ (W.dataHeisenbergRep s (W.realVec y) F')
           ∂Fock.measure (InfinitePlace E × n) := by
     have h_scale : jetPairing Q (W.jetSeries θ (c * a) F) =
         jetPairing (rescale (fun _ ↦ c) Q) (W.jetSeries θ a F) := by
@@ -174,14 +174,16 @@ theorem norm_map_jetPairing_jetSeries_le (θ : W.spaceOfData (1 : n → ℤˣ) �
     simp only [Fock.polyVector_apply, Q']
   -- The integrand is bounded by a Gaussian.
   have h_bound (y : InfinitePlace E × n → ℂ) :
-      ‖(eval (Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) y) Q' *
-        Fock.gaussian (InfinitePlace E × n) y) • θ (W.dataHeisenbergRep 1 (W.realVec y) F')‖ ≤
+      ‖(eval (Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) s) y) Q' *
+        Fock.gaussian (InfinitePlace E × n) y) • θ (W.dataHeisenbergRep s (W.realVec y) F')‖ ≤
         M * (A * Real.exp w * Real.exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2)) := by
-    have hζ : ∑ i, ‖Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) y i‖ ^ 2 =
+    have hζ : ∑ i, ‖Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) s) y i‖ ^ 2 =
         ∑ i, ‖y i‖ ^ 2 := by
-      simp [Fock.holomorphicCoord_apply_of_eq_one]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [Fock.holomorphicCoord_apply]
+      split_ifs <;> simp
     have h := hQ.norm_eval_rescale_rename_map_rescale_mul_exp_le e ht hT
-      (Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) y)
+      (Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) s) y)
     rw [hζ] at h
     rw [norm_smul, norm_mul, Fock.norm_gaussian, mul_comm]
     exact mul_le_mul (hM y) h (by positivity) ((norm_nonneg _).trans (hM y))
@@ -205,19 +207,19 @@ by `σ`, is the jet series at scale `t` of a vector `Λ x` with the variables re
 `‖σ c‖ ^ 2 / Ω ≤ T` and `Q` has conjugate growth `(T, L, w, A)` for `σ`, then the
 conjugate by `σ` of the jet of `ω F` along `Q` at scale `c * a` has norm at most
 `B * (M * A * exp w * (2 L + 2) ^ (#Φ · #n))`. -/
-theorem norm_map_jetPairing_jetSeries_le_of_isVacuumCombination
-    (θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ) (σ : ℂ ≃+* ℂ)
+theorem norm_map_jetPairing_jetSeries_le_of_isVacuumCombination {s : n → ℤˣ}
+    (θ : W.spaceOfData s →L[ℂ] ℂ) (σ : ℂ ≃+* ℂ)
     (e : InfinitePlace E × n ≃ InfinitePlace E × n) {c₀ a t : ℂ}
-    (ω : W.spaceOfData (1 : n → ℤˣ) →ₗ[ℂ] W.spaceOfData (1 : n → ℤˣ))
-    (Λ : (n → 𝔸ᶠ[E]) → W.spaceOfData (1 : n → ℤˣ))
+    (ω : W.spaceOfData s →ₗ[ℂ] W.spaceOfData s)
+    (Λ : (n → 𝔸ᶠ[E]) → W.spaceOfData s)
     (hconj : ∀ x, MvPowerSeries.map (σ : ℂ →+* ℂ)
-      (W.jetSeries θ a (ω (W.finHeisenbergOp 1 x (W.integralVacuum c₀ 1)))) =
+      (W.jetSeries θ a (ω (W.finHeisenbergOp s x (W.integralVacuum c₀ s)))) =
         MvPowerSeries.rename e (W.jetSeries θ t (Λ x)))
-    {M : ℝ} (hM : ∀ x y, ‖θ (W.dataHeisenbergRep 1 (W.realVec y) (Λ x))‖ ≤ M)
+    {M : ℝ} (hM : ∀ x y, ‖θ (W.dataHeisenbergRep s (W.realVec y) (Λ x))‖ ≤ M)
     {Ω T : ℝ} (ht : ‖t‖ ^ 2 = Ω⁻¹) {c : ℂ} (hT : ‖σ c‖ ^ 2 / Ω ≤ T)
     {Q : MvPolynomial (InfinitePlace E × n) ℂ} {L : ℕ} {w A : ℝ}
     (hQ : Q.HasConjugateGrowth (σ : ℂ →+* ℂ) T L w A) {B : ℝ}
-    {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsVacuumCombination c₀ 1 B F) :
+    {F : W.spaceOfData s} (hF : W.IsVacuumCombination c₀ s B F) :
     ‖σ (jetPairing Q (W.jetSeries θ (c * a) (ω F)))‖ ≤
       B * (M * A * Real.exp w * (2 * L + 2) ^ Fintype.card (InfinitePlace E × n)) := by
   set K := M * A * Real.exp w * (2 * L + 2) ^ Fintype.card (InfinitePlace E × n)
@@ -228,14 +230,14 @@ theorem norm_map_jetPairing_jetSeries_le_of_isVacuumCombination
   have hK : 0 ≤ K := by positivity
   obtain ⟨r, hr, rfl⟩ := W.isVacuumCombination_iff.1 hF
   have hterm (x : n → 𝔸ᶠ[E]) : ‖σ (jetPairing Q (W.jetSeries θ (c * a)
-      (ω (W.finHeisenbergOp 1 x (W.integralVacuum c₀ 1)))))‖ ≤ K :=
+      (ω (W.finHeisenbergOp s x (W.integralVacuum c₀ s)))))‖ ≤ K :=
     W.norm_map_jetPairing_jetSeries_le θ σ e (hconj x) (hM x) ht hT hQ
   rw [Finsupp.linearCombination_apply, map_finsuppSum, map_finsuppSum, map_finsuppSum,
     map_finsuppSum]
   calc ‖r.sum fun x b ↦ σ (jetPairing Q (W.jetSeries θ (c * a)
-        (ω (b • W.finHeisenbergOp 1 x (W.integralVacuum c₀ 1)))))‖
+        (ω (b • W.finHeisenbergOp s x (W.integralVacuum c₀ s)))))‖
       ≤ r.sum fun x b ↦ ‖σ (jetPairing Q (W.jetSeries θ (c * a)
-        (ω (b • W.finHeisenbergOp 1 x (W.integralVacuum c₀ 1)))))‖ := norm_sum_le _ _
+        (ω (b • W.finHeisenbergOp s x (W.integralVacuum c₀ s)))))‖ := norm_sum_le _ _
     _ ≤ r.sum fun _ b ↦ ‖σ b‖ * K := by
         refine Finset.sum_le_sum fun x _ ↦ ?_
         dsimp only
