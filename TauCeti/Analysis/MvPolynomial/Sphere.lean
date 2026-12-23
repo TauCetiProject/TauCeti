@@ -20,6 +20,7 @@ import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.Analysis.MvPolynomial.InnerProductSpace
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Topology.Sphere.Coord
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -131,22 +132,7 @@ theorem sphereEval_addMonoidAlgebra_map_apply {S : Type*} [CommSemiring S] [Alge
     (x : Metric.sphere (0 : EuclideanSpace ℝ σ) 1) :
     sphereEval (AddMonoidAlgebra.map φ.toAddMonoidHom p : MvPolynomial σ S) x =
       φ (sphereEval p x) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial s r =>
-    have hmap : (AddMonoidAlgebra.map φ.toAddMonoidHom (monomial s r) : MvPolynomial σ S) =
-        monomial s (φ r) := by
-      simp only [monomial, AddMonoidAlgebra.lsingle_apply, AddMonoidAlgebra.map_single,
-        LinearMap.toAddMonoidHom_coe]
-    rw [hmap]
-    simp only [sphereEval_apply, eval_monomial]
-    have hprod : ∏ i ∈ s.support, algebraMap ℝ R (x.val i) ^ s i =
-        algebraMap ℝ R (∏ i ∈ s.support, x.val i ^ s i) := by simp
-    have hprodS : ∏ i ∈ s.support, algebraMap ℝ S (x.val i) ^ s i =
-        algebraMap ℝ S (∏ i ∈ s.support, x.val i ^ s i) := by simp
-    rw [Finsupp.prod, Finsupp.prod, hprod, hprodS, mul_comm r, ← Algebra.smul_def,
-      map_smul, Algebra.smul_def, mul_comm]
-  | add p q hp hq =>
-    simp [AddMonoidAlgebra.map_add, hp, hq]
+  simpa only [sphereEval_apply, Function.comp_def] using eval_addMonoidAlgebra_map φ p x.val
 
 /-- Restricting a real polynomial after extending scalars to `R` agrees with applying
 `algebraMap ℝ R` to its real restriction. -/

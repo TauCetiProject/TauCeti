@@ -63,8 +63,7 @@ private theorem exists_spatial_representative (ζ : (ℝ × EuclideanSpace ℝ (
   refine ⟨_, ((InnerProductSpace.toDual ℝ _).symm.norm_map _).symm, fun i ↦ ?_, fun w ↦ ?_⟩
   · rw [← InnerProductSpace.inner_toDual_symm_comp_inr, EuclideanSpace.inner_single_right]
     simp
-  · rw [InnerProductSpace.inner_toDual_symm_comp_inr, ← map_add]
-    simp
+  · exact InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr ζ 1 w
 
 /-- The quadratic form of the symbol of the Euler system, for the spatial covector `k`. -/
 private theorem dotProduct_symbol_mulVec_stateEquiv (hU : (U.1, U.2.2) ∈ e.domain)
