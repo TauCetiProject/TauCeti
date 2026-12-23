@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Deformation.Complete.Framed.Lift
 public import TauCeti.RingTheory.Deformation.PowerSeries
-public import TauCeti.RepresentationTheory.Matrix.Schur
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -21,9 +20,8 @@ of the differences from the identity are free parameters in the maximal ideal.
 This describes the fibres of forgetting frames over complete coefficients and is
 compatible with coefficient change.
 
-The uniqueness argument applies `MonoidHom.IsSchur.of_map` and
-`MonoidHom.IsSchur.mem_range_scalar_of_commute` over the complete ring, as in
-`Lift.mem_stabilizer_iff_of_isSchur` over Artinian rings.
+The uniqueness argument uses `ContinuousLift.mem_stabilizer_iff_of_isSchur` to
+identify strict conjugators fixing the lift with scalar principal units.
 
 ## References
 
@@ -61,12 +59,6 @@ theorem natCard_frameIndex [Finite T] [Finite n] (t₀ : T) (i₀ : n) :
 variable [Fintype n] [DecidableEq n]
 
 namespace CompleteLocalAlg
-
-@[simp]
-theorem augmentation_strictKernel_apply (a : A.strictKernel n) (i j : n) :
-    A.augmentation (a.val i j) = (1 : Matrix n n k) i j := by
-  have h := congrArg (fun g : GL n k ↦ g i j) (mem_strictKernel_iff.mp a.property)
-  simpa only [GeneralLinearGroup.map_apply, RingHom.coe_coe, GeneralLinearGroup.coe_one] using h
 
 variable (t₀ : T) (i₀ : n)
 
@@ -152,7 +144,7 @@ theorem strictKernelMap_frameOfCoordinates (f : A ⟶ B)
   intro i j
   simp only [coe_strictKernelMap_apply, GeneralLinearGroup.map_apply, RingHom.coe_coe,
     frameOfCoordinates_apply, map_add]
-  erw [frameOfCoordinates_apply]
+  rw [frameOfCoordinates_apply (A := B) t₀ i₀ ((maximalIdealFunctor Λ k _).map f x)]
   split <;> simp [Matrix.one_apply, apply_ite f.hom.left.hom]
 
 end CompleteLocalAlg
@@ -182,7 +174,8 @@ theorem forgetFraming_withFrameCoordinates (x : FrameIndex t₀ i₀ → maximal
 theorem map_withFrameCoordinates (f : A ⟶ B) (x : FrameIndex t₀ i₀ → maximalIdeal A.obj.left) :
     (ρ.withFrameCoordinates t₀ i₀ x).map f =
       (ρ.map f).withFrameCoordinates t₀ i₀ ((maximalIdealFunctor Λ k _).map f x) := by
-  erw [withFrameCoordinates_def, ContinuousFramedStrictClass.map_mk, withFrameCoordinates_def]
+  rw [withFrameCoordinates_def, ContinuousFramedStrictClass.map_mk,
+    withFrameCoordinates_def _ _ _ ((maximalIdealFunctor Λ k _).map f x)]
   congr 1
   apply ContinuousFramedLift.ext
   · rw [ContinuousFramedLift.toContinuousLift_map]
@@ -200,12 +193,11 @@ private theorem exists_normalized_frame (a : T → A.strictKernel n) :
     Units.ext ((congrArg A.augmentation hu).trans ha)
   have hb : GeneralLinearGroup.scalar n u⁻¹ ∈ A.strictKernel n := by
     rw [mem_strictKernel_iff, GeneralLinearGroup.map_scalar, map_inv, hπ, inv_one, map_one]
-  refine ⟨⟨_, hb⟩, ContinuousLift.ext fun g ↦ ?_, ?_⟩
-  · rw [smul_apply, mul_inv_eq_iff_eq_mul]
-    exact GeneralLinearGroup.scalar_commute _ _
-  · simp only [Subgroup.coe_mul, GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_scalar,
-      Matrix.scalar_apply, diagonal_mul]
-    rw [← hu, Units.inv_mul]
+  refine ⟨⟨_, hb⟩, MulAction.mem_stabilizer_iff.mp
+    (ρ.scalar_mem_stabilizer (u := u⁻¹) rfl), ?_⟩
+  simp only [Subgroup.coe_mul, GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_scalar,
+    Matrix.scalar_apply, diagonal_mul]
+  rw [← hu, Units.inv_mul]
 
 /-- Normalized frames on a fixed lift exhaust the fibre over its strict class, even
 without the Schur hypothesis. -/
@@ -242,20 +234,14 @@ theorem withFrameCoordinates_injective (hρ : ρbar.IsSchur) :
   rw [ContinuousFramedLift.toContinuousLift_smul] at hfix
   have hframe (t : T) : b * frameOfCoordinates t₀ i₀ x t = frameOfCoordinates t₀ i₀ y t := by
     simpa only [ContinuousFramedLift.frame_smul] using congrArg (fun z ↦ z.frame t) hb
-  let : IsLocalHom (A.augmentation : A.obj.left →+* k) :=
-    .of_surjective _ A.augmentation_surjective
-  have hs : ρ.toMonoidHom.IsSchur := MonoidHom.IsSchur.of_map
-    (A.augmentation : A.obj.left →+* k) (by rw [ρ.map_augmentation_comp']; exact hρ)
-  obtain ⟨u, hu⟩ := hs.mem_range_scalar_of_commute (c := b.val) fun g ↦ by
-    have he := DFunLike.congr_fun hfix g
-    rw [smul_apply, mul_inv_eq_iff_eq_mul] at he
-    exact he
+  obtain ⟨u, hu⟩ := (ρ.mem_stabilizer_iff_of_isSchur hρ (a := b)).mp
+    (MulAction.mem_stabilizer_iff.mpr hfix)
   -- Read the scalar at the normalized entry of the distinguished frame.
   have hdiag := congrArg (fun a : A.strictKernel n ↦ a.val i₀ i₀) (hframe t₀)
   simp only [Subgroup.coe_mul, ← hu, GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_scalar,
     Matrix.scalar_apply, diagonal_mul, frameOfCoordinates_apply_self, mul_one] at hdiag
-  have hu₁ : u = 1 := Units.ext hdiag
-  have hb₁ : b = 1 := Subtype.ext <| hu.symm.trans (by rw [hu₁, map_one]; rfl)
+  have hu₁ : u.val = 1 := Units.ext hdiag
+  have hb₁ : b = 1 := Subtype.ext <| hu.symm.trans (by rw [hu₁, map_one, Subgroup.coe_one])
   apply frameOfCoordinates_injective t₀ i₀
   funext t
   simpa only [hb₁, one_mul] using hframe t

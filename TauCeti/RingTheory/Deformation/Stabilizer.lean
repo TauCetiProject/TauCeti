@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Deformation.Schur
 
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.RingTheory.Deformation.Complete.StrictClass
 
 /-!
 # Stabilizers of lifts of Schur representations
@@ -51,29 +51,22 @@ theorem mem_stabilizer_iff_of_isSchur (ρ : Lift ρbar A) (hρ : ρbar.IsSchur)
     a ∈ stabilizer (A.strictKernel n) ρ ↔
       ∃ u : (maximalIdeal A.obj.left).principalUnitGroup,
         GeneralLinearGroup.scalar n u.val = a := by
-  rw [mem_stabilizer_iff]
-  constructor
-  · intro ha
-    rcases isEmpty_or_nonempty n with h | h
-    · exact ⟨1, Subsingleton.elim _ _⟩
-    let : IsLocalHom (A.augmentation : A.obj.left →+* k) :=
-      .of_surjective _ A.augmentation_surjective
-    have hs : ρ.toMonoidHom.IsSchur := MonoidHom.IsSchur.of_map
-      (A.augmentation : A.obj.left →+* k) (by rw [ρ.map_augmentation_comp']; exact hρ)
-    have hc (g : G) : Commute (a : GL n A.obj.left) (ρ g) := by
-      have he := DFunLike.congr_fun ha g
-      rw [smul_apply, mul_inv_eq_iff_eq_mul] at he
-      exact he
-    obtain ⟨u, hu⟩ := hs.mem_range_scalar_of_commute hc
-    refine ⟨⟨u, mem_principalUnitGroup_maximalIdeal_iff.mpr ?_⟩, hu⟩
-    apply GeneralLinearGroup.scalar_injective (n := n)
-    have he := mem_strictKernel_iff.mp a.property
-    rw [← hu, GeneralLinearGroup.map_scalar] at he
-    rw [map_one]
-    exact he
-  · rintro ⟨u, hu⟩
-    refine Lift.ext fun g ↦ ?_
-    rw [smul_apply, mul_inv_eq_iff_eq_mul, ← hu, GeneralLinearGroup.scalar_commute]
+  have h : equivContinuousLift (a • ρ) = strictKernelEquivComplete A a •
+      equivContinuousLift ρ := by
+    apply ContinuousLift.ext
+    intro g
+    have he (σ : Lift ρbar A) : equivContinuousLift σ g = σ g :=
+      GeneralLinearGroup.ext fun i j ↦ equivContinuousLift_apply σ g i j
+    -- The Artinian inclusion preserves the carrier, hence also GL multiplication and inversion.
+    rw [he, ContinuousLift.smul_apply, coe_strictKernelEquivComplete, he]
+    exact smul_apply a ρ g
+  rw [mem_stabilizer_iff, ← equivContinuousLift.injective.eq_iff, h,
+    ← mem_stabilizer_iff]
+  have hs := (equivContinuousLift ρ).mem_stabilizer_iff_of_isSchur hρ
+    (a := strictKernelEquivComplete A a)
+  rw [coe_strictKernelEquivComplete] at hs
+  -- The two coefficient objects have the same principal units.
+  exact hs
 
 /-- The strict stabilizer of a lift of a Schur residual representation maps onto the strict
 stabilizer of its pushforward along any surjective coefficient morphism. -/

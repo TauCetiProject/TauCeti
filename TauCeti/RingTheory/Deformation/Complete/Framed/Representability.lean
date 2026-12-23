@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Shrink
 public import TauCeti.RingTheory.Deformation.Complete.Framed.Coordinates
 public import TauCeti.RingTheory.Deformation.Complete.Framed.Problem
 public import TauCeti.RingTheory.Deformation.RelativePowerSeries
@@ -16,7 +17,8 @@ Let `D` be a deformation problem for a Schur residual representation, for instan
 `𝒮.problem` for a global deformation type `𝒮`. Suppose that the unframed functor on
 complete coefficient algebras is corepresented by `R`. Choose a representative of
 its universal class. For a nonempty finite set `T` of frames, adjoining the variables
-indexed by `FrameIndex t₀ i₀` to `R` corepresents the framed functor. The universal
+indexed by `FrameIndex t₀ i₀` to `R` corepresents the framed functor. We use
+`equivShrink` to index the variables in the universe of the residue field. The universal
 frames have the form `1 + X` with the `(i₀, i₀)` entry of the frame at `t₀` fixed
 to one. Forgetting frames corresponds to inclusion of constants.
 
@@ -34,8 +36,6 @@ universe u v w x y
 namespace TauCeti.Deformation.DeformationProblem
 
 open CompleteLocalAlg
-
-section Coordinates
 
 variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {n : Type x} [Fintype n] [DecidableEq n] {G : Type w} [Monoid G] [TopologicalSpace G]
@@ -84,16 +84,6 @@ private theorem bijective_withFrameCoordinates :
     obtain ⟨x, hx⟩ := ((ρ.map f).mem_range_withFrameCoordinates_iff t₀ i₀ c.val).mpr hu
     exact ⟨(f, x), Subtype.ext hx⟩
 
-end Coordinates
-
-variable {Λ : Type u} [CommRing Λ] {k : Type (max v x y)} [Field k] [Algebra Λ k]
-  {n : Type x} [Fintype n] [DecidableEq n] {G : Type w} [Monoid G] [TopologicalSpace G]
-  {ρbar : G →* GL n k} {T : Type y} {R A : CompleteLocalAlg Λ k}
-  (D : DeformationProblem Λ ρbar) (hρbar : ρbar.IsSchur)
-  (e : D.continuousStrictClassSubfunctor.toFunctor.CorepresentableBy R)
-  (ρ : ContinuousLift ρbar R) (hρ : ContinuousStrictClass.mk ρ = (e.homEquiv (𝟙 R)).val)
-  (t₀ : T) (i₀ : n)
-
 variable [Finite T]
 
 /-- Given an unframed universal ring and a representative of the universal class,
@@ -101,48 +91,58 @@ the relative power series ring in `n²|T| − 1` variables corepresents the defo
 problem with simultaneous frames at `T`. -/
 noncomputable def continuousFramedStrictClassCorepresentableBy :
     (D.continuousFramedStrictClassSubfunctor T).toFunctor.CorepresentableBy
-      (relativePowerSeries.{u, v, max x y} R (FrameIndex t₀ i₀)) where
-  homEquiv := (relativePowerSeriesHomEquiv.{u, v, max x y}).trans
-    (Equiv.ofBijective _ (D.bijective_withFrameCoordinates hρbar e ρ hρ t₀ i₀))
+      (relativePowerSeries R (Shrink (FrameIndex t₀ i₀))) where
+  homEquiv := relativePowerSeriesHomEquiv.trans <| Equiv.ofBijective
+    (fun p ↦ (⟨(ρ.map p.1).withFrameCoordinates t₀ i₀ (p.2 ∘ equivShrink _),
+      D.withFrameCoordinates_mem e ρ hρ t₀ i₀ _ _⟩ :
+      (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj _)) <| by
+      -- Precomposing the coordinates by equivShrink is the domain part of arrowCongr.
+      exact (D.bijective_withFrameCoordinates hρbar e ρ hρ t₀ i₀).comp
+        (Equiv.prodCongr (Equiv.refl _)
+          ((equivShrink.{v} (FrameIndex t₀ i₀)).symm.arrowCongr (Equiv.refl _))).bijective
   homEquiv_comp g f := by
     apply Subtype.ext
-    dsimp only [Equiv.trans_apply, Equiv.ofBijective_apply]
-    rw [relativePowerSeriesHomEquiv_comp.{u, v, max x y}, ContinuousLift.map_comp]
-    exact (ContinuousLift.map_withFrameCoordinates _ _ _ _ _).symm
+    dsimp only [Equiv.trans_apply, Equiv.ofBijective, Equiv.coe_fn_mk]
+    rw [relativePowerSeriesHomEquiv_comp, ContinuousLift.map_comp]
+    -- Mapping a family in the maximal ideal acts pointwise, so it commutes with reindexing.
+    exact (ContinuousLift.map_withFrameCoordinates _ _ _ g
+      ((relativePowerSeriesHomEquiv f).2 ∘ equivShrink _)).symm
 
 /-- The class corresponding to a map from the framed ring is obtained by restricting
 the map to the unframed ring and using the variable images as frame coordinates. -/
 theorem continuousFramedStrictClassCorepresentableBy_homEquiv_val
-    (f : relativePowerSeries.{u, v, max x y} R (FrameIndex t₀ i₀) ⟶ A) :
-    ((continuousFramedStrictClassCorepresentableBy.{u, v, w, x, y}
+    (f : relativePowerSeries R (Shrink (FrameIndex t₀ i₀)) ⟶ A) :
+    ((continuousFramedStrictClassCorepresentableBy
       D hρbar e ρ hρ t₀ i₀).homEquiv f).val =
-      (ρ.map (relativePowerSeriesC.{u, v, max x y} R (FrameIndex t₀ i₀) ≫ f)).withFrameCoordinates
-        t₀ i₀ (relativePowerSeriesHomEquiv.{u, v, max x y} f).2 := by
-  rw [← relativePowerSeriesHomEquiv_fst.{u, v, max x y}]
-  rfl
+      (ρ.map (relativePowerSeriesC R (Shrink (FrameIndex t₀ i₀)) ≫ f)).withFrameCoordinates
+        t₀ i₀ ((relativePowerSeriesHomEquiv f).2 ∘ equivShrink _) := by
+  dsimp only [continuousFramedStrictClassCorepresentableBy, Equiv.trans_apply,
+    Equiv.ofBijective, Equiv.coe_fn_mk]
+  exact congrArg (fun g : R ⟶ A ↦ (ρ.map g).withFrameCoordinates t₀ i₀
+    ((relativePowerSeriesHomEquiv f).2 ∘ equivShrink _)) (relativePowerSeriesHomEquiv_fst f)
 
 /-- The morphism classifying the underlying unframed class is restriction to constants. -/
-theorem forgetFraming_homEquiv
-    (f : relativePowerSeries.{u, v, max x y} R (FrameIndex t₀ i₀) ⟶ A) :
-    ((continuousFramedStrictClassCorepresentableBy.{u, v, w, x, y}
+theorem continuousFramedStrictClassCorepresentableBy_homEquiv_forgetFraming
+    (f : relativePowerSeries R (Shrink (FrameIndex t₀ i₀)) ⟶ A) :
+    ((continuousFramedStrictClassCorepresentableBy
       D hρbar e ρ hρ t₀ i₀).homEquiv f).val.forgetFraming =
-      (e.homEquiv (relativePowerSeriesC.{u, v, max x y} R (FrameIndex t₀ i₀) ≫ f)).val := by
-  rw [continuousFramedStrictClassCorepresentableBy_homEquiv_val.{u, v, w, x, y},
+      (e.homEquiv (relativePowerSeriesC R (Shrink (FrameIndex t₀ i₀)) ≫ f)).val := by
+  rw [continuousFramedStrictClassCorepresentableBy_homEquiv_val,
     ContinuousLift.forgetFraming_withFrameCoordinates, D.mk_map_eq_homEquiv e ρ hρ]
 
 /-- On classifying maps, forgetting the frames is precomposition by the inclusion of
 the unframed ring. In particular this restriction is independent of the chosen
 representative of the universal unframed class. -/
-theorem relativePowerSeriesC_comp_homEquiv_symm
+theorem relativePowerSeriesC_comp_continuousFramedStrictClassCorepresentableBy_homEquiv_symm
     (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A) :
-    relativePowerSeriesC.{u, v, max x y} R (FrameIndex t₀ i₀) ≫
-      (continuousFramedStrictClassCorepresentableBy.{u, v, w, x, y}
+    relativePowerSeriesC R (Shrink (FrameIndex t₀ i₀)) ≫
+      (continuousFramedStrictClassCorepresentableBy
         D hρbar e ρ hρ t₀ i₀).homEquiv.symm c =
       e.homEquiv.symm ⟨c.val.forgetFraming,
         (D.mem_continuousFramedStrictClassSubfunctor_obj_iff).mp c.property⟩ := by
   apply e.homEquiv.injective
   apply Subtype.ext
-  rw [← forgetFraming_homEquiv.{u, v, w, x, y} D hρbar e ρ hρ t₀ i₀,
+  rw [← continuousFramedStrictClassCorepresentableBy_homEquiv_forgetFraming D hρbar e ρ hρ t₀ i₀,
     Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 end TauCeti.Deformation.DeformationProblem

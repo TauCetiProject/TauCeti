@@ -25,12 +25,12 @@ public section
 
 open CategoryTheory IsLocalRing
 
-universe u v w
+universe u v
 
 namespace TauCeti.Deformation.CompleteLocalAlg
 
-variable {Λ : Type u} [CommRing Λ] {k : Type (max v w)} [Field k] [Algebra Λ k]
-  (R : CompleteLocalAlg Λ k) (σ : Type w) [Finite σ]
+variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
+  (R : CompleteLocalAlg Λ k) (σ : Type v) [Finite σ]
 
 /-- The power series algebra over `R`, retaining the original base ring `Λ`. -/
 -- Expose the carrier to allow the ordinary power series operations in statements.
@@ -63,15 +63,17 @@ noncomputable def relativePowerSeriesC : R ⟶ R.relativePowerSeries σ :=
 theorem relativePowerSeriesC_apply (r : R.obj.left) :
     (R.relativePowerSeriesC σ).hom.left.hom r = MvPowerSeries.C r := by
   unfold relativePowerSeriesC
-  erw [homMk'_hom_left_hom]
+  rw [homMk'_hom_left_hom (A := R) (B := R.relativePowerSeries σ)
+    (IsScalarTower.toAlgHom Λ R.obj.left (MvPowerSeries σ R.obj.left))]
   exact congrArg (fun f : R.obj.left →+* MvPowerSeries σ R.obj.left ↦ f r)
     MvPowerSeries.c_eq_algebraMap.symm
 
 variable {R σ} {A B : CompleteLocalAlg Λ k}
 
-theorem map_relativePowerSeriesX_mem (f : R.relativePowerSeries σ ⟶ A) (i : σ) :
+theorem map_X_mem_maximalIdeal (f : R.relativePowerSeries σ ⟶ A) (i : σ) :
     f.hom.left.hom (MvPowerSeries.X i) ∈ maximalIdeal A.obj.left := by
-  erw [← augmentation_eq_zero_iff, augmentation_hom_apply, augmentation_relativePowerSeries_apply]
+  rw [← augmentation_eq_zero_iff, augmentation_hom_apply f (MvPowerSeries.X i),
+    augmentation_relativePowerSeries_apply]
   simp
 
 /-- A morphism out of the relative power series ring is determined by its restriction
@@ -83,7 +85,7 @@ theorem relativePowerSeries_hom_ext {f g : R.relativePowerSeries σ ⟶ A}
   apply hom_ext
   apply AlgHom.toRingHom_injective
   refine MvPowerSeries.ringHom_ext_of_mem (RingHom.ext fun r ↦ ?_) hX
-    (map_relativePowerSeriesX_mem f)
+    (map_X_mem_maximalIdeal f)
   have h := congrArg (fun h : R ⟶ A ↦ h.hom.left.hom r) hC
   simp only [comp_hom_left_hom_apply, relativePowerSeriesC_apply] at h
   exact h
@@ -104,16 +106,17 @@ private theorem exists_relativePowerSeries_hom (f : R ⟶ A) (x : σ → maximal
     exact (x i).property
   -- The two maps to the residue field agree on constants and kill all variables.
   have hπ : A.augmentation.comp ψ = (R.relativePowerSeries σ).augmentation := by
-    erw [augmentation_relativePowerSeries]
+    rw [augmentation_relativePowerSeries]
     apply AlgHom.toRingHom_injective
     refine MvPowerSeries.ringHom_ext_of_mem (J := (⊥ : Ideal k))
       (RingHom.ext fun r ↦ ?_) (fun i ↦ ?_) (fun i ↦ Ideal.mem_bot.mpr (hzero i))
     · simp [ψ, hc]
     · simp [ψ, hzero]
+  have hψ := homMk'_hom_left_hom (A := R.relativePowerSeries σ) (B := A) ψ hπ
   refine ⟨homMk' ψ hπ, hom_ext (AlgHom.ext fun r ↦ ?_), fun i ↦ ?_⟩
-  · erw [comp_hom_left_hom_apply, homMk'_hom_left_hom, relativePowerSeriesC_apply]
+  · rw [comp_hom_left_hom_apply, hψ, relativePowerSeriesC_apply]
     exact hc r
-  · erw [homMk'_hom_left_hom]
+  · rw [hψ]
     exact hX i
 
 /-- Maps from `R⟦X_i⟧` correspond to a coefficient map and arbitrary elements of the
@@ -122,7 +125,7 @@ noncomputable def relativePowerSeriesHomEquiv :
     (R.relativePowerSeries σ ⟶ A) ≃ (R ⟶ A) × (σ → maximalIdeal A.obj.left) :=
   Equiv.ofBijective
     (fun f ↦ (R.relativePowerSeriesC σ ≫ f,
-      fun i ↦ ⟨f.hom.left.hom (MvPowerSeries.X i), map_relativePowerSeriesX_mem f i⟩))
+      fun i ↦ ⟨f.hom.left.hom (MvPowerSeries.X i), map_X_mem_maximalIdeal f i⟩))
     ⟨fun _ _ h ↦ relativePowerSeries_hom_ext (congrArg Prod.fst h)
       fun i ↦ congrArg (fun p ↦ (p.2 i).val) h, by
       rintro ⟨f, x⟩
