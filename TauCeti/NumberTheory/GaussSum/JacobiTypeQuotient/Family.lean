@@ -7,14 +7,15 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.Algebra.AddCircle
 public import TauCeti.Algebra.AddCircle.FloorDiff
 public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic
-import TauCeti.Algebra.AddCircle
-import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Distribution
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Place
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Cyclic
 
 /-!
@@ -31,8 +32,8 @@ a cyclic group of order `p - 1`, which an isomorphism `S` identifies with the `(
 by `1` off the `(p - 1)`-torsion (`TauCeti.jacobiFamily`). This is the family of the Euler system of
 Gauss sums. It has the following properties, for `x` killed by `p - 1` where this is needed:
 
-* *Galois equivariance*: `σ (J x) = J (a x)` for every ring endomorphism `σ` of `L` raising the
-  `M`-th roots of unity to the power `a`, if `M x = 0`;
+* *Galois equivariance*: `σ (J x) = J (a x)` for every ring endomorphism `σ` of `L` raising a
+  primitive `M`-th root of unity `ζ ∈ L` to the power `a`, if `M x = 0`;
 * `J x` is a unit at every valuation of `L` at which `p` is a unit;
 * `J x` has absolute value `1` under every embedding `L → ℂ`;
 * the *distribution relation*: if `L` has characteristic zero, then for `r ∣ p - 1` prime to `c`,
@@ -47,9 +48,16 @@ Gauss sums. It has the following properties, for `x` killed by `p - 1` where thi
 All of them are transported from the corresponding statements about `J_c`; for the last one, that is
 Stickelberger's theorem in the form `Valuation.exists_addEquiv_map_jacobiTypeQuotient_eq`.
 
+The predicate `TauCeti.IsJacobiFamily` bundles these properties, at a level `M` and for a place `B`
+of the field, for a family with values in the units. They are what the Kolyvagin derivative classes
+of the odd part of the Selmer group use. `TauCeti.exists_isJacobiFamily` obtains such a family from
+`TauCeti.jacobiFamily`.
+
 ## Main definitions
 
 * `TauCeti.jacobiFamily c ψ S`: the family `J : ℚ/ℤ → L` with `J(S χ) = J_c(χ, ψ)`.
+* `TauCeti.IsJacobiFamily p B c M J`: on the points `x` of `ℚ/ℤ` with `M • x = 0`, the family
+  `J : ℚ/ℤ → Ωˣ` has the properties above, with order `m_c(x)` at the place `B`.
 
 ## Main results
 
@@ -64,6 +72,9 @@ Stickelberger's theorem in the form `Valuation.exists_addEquiv_map_jacobiTypeQuo
 * `Valuation.map_jacobiFamily_add_div_sub_one_lt_one`: the congruence at primes `q ∣ p - 1`.
 * `Valuation.exists_addEquiv_map_jacobiFamily_eq`: at a valuation `v` of a field with enough
   `(p - 1)`-th roots of unity, some `S` gives `v (J x) = v(p) ^ m_c(x)`.
+* `TauCeti.exists_isJacobiFamily`: if `Ω` has characteristic zero and a primitive `p (p - 1)`-th
+  root of unity, then for every place `B` of `Ω` and every `c`, some `J` is a Jacobi family at every
+  level `M ∣ p - 1`.
 
 ## References
 
@@ -71,10 +82,24 @@ Stickelberger's theorem in the form `Valuation.exists_addEquiv_map_jacobiTypeQuo
   and Theorem 15.1.
 * K. Rubin, *Kolyvagin's system of Gauss sums*, in Arithmetic Algebraic Geometry (Texel, 1989),
   Progr. Math. 89 (1991), 309–324.
-* The properties are those of `New.OddPart.IsJacobiFamily`, and the family is that of
-  `New.OddPart.exists_isJacobiFamily`, in `src/Lib/Cyclotomic/Stickelberger.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-  Apache 2.0, Copyright 2026 Anthropic, PBC).
+* B. Mazur, K. Rubin, *Kolyvagin systems*, Mem. Amer. Math. Soc. 168 (2004), for the use of such
+  families in Euler and Kolyvagin systems.
+
+## Provenance
+
+The properties, the predicate and the existence statement follow `New.OddPart.IsJacobiFamily` and
+`New.OddPart.exists_isJacobiFamily` in `src/Lib/Cyclotomic/Stickelberger.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from grh-lean (https://github.com/lsernau/grh-lean,
+same file, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026
+Anthropic, PBC). **Adapted, not copied**: there `J` takes values in the
+additive group of units of a fixed algebraic closure of `ℚ`, the places are the places of that
+closure, the order is the rational order at `B`, the Galois action is through the cyclotomic
+character modulo `M`, and the congruence is membership in the principal units. Here the family is an
+explicit function with values in any field with a suitable `S`, the order is stated as an equality
+of valuations, the Galois action is that of any ring endomorphism on a primitive `M`-th root of
+unity, and the congruence is `v (J (x + b) / J x - 1) < 1`. The proofs assemble the corresponding
+properties of `TauCeti.jacobiTypeQuotient` instead of rebuilding them from Gauss sums.
 -/
 
 public section
@@ -127,14 +152,26 @@ theorem jacobiFamily_of_nsmul_ne_zero (c : ℕ) (ψ : AddChar (ZMod p) L) {x : A
     (hx : (p - 1) • x ≠ 0) : jacobiFamily c ψ S x = 1 := by
   simp [jacobiFamily, hx]
 
-omit [Fact p.Prime] in
+/-- If `S` exists, the characters of `𝔽_p` with values in `L` include one of order `p - 1`. -/
+private theorem exists_orderOf_eq_sub_one (S : Additive (MulChar (ZMod p) L) ≃+
+    AddSubgroup.torsionBy (AddCircle (1 : ℚ)) ((p - 1 : ℕ) : ℤ)) :
+    ∃ ω : MulChar (ZMod p) L, orderOf ω = p - 1 := by
+  have : NeZero (p - 1) := ⟨by have := (Fact.out : p.Prime).two_le; omega⟩
+  have hcard : Nat.card (MulChar (ZMod p) L) = p - 1 :=
+    (Nat.card_congr (Additive.ofMul.trans S.toEquiv)).trans (AddCircle.natCard_torsionBy (1 : ℚ))
+  obtain ⟨ω, hω⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := MulChar (ZMod p) L)
+  exact ⟨ω, hω.trans hcard⟩
+
 /-- A point of `ℚ/ℤ` killed by a divisor `M` of `p - 1` is `S χ` for a character `χ` with
 `χ ^ M = 1`. -/
 private theorem exists_coe_apply_eq_of_nsmul_eq_zero {M : ℕ} (hM : M ∣ p - 1)
     {x : AddCircle (1 : ℚ)} (hx : M • x = 0) :
     ∃ χ : MulChar (ZMod p) L, (S (Additive.ofMul χ) : AddCircle (1 : ℚ)) = x ∧ χ ^ M = 1 := by
-  obtain ⟨a, ha, hMa⟩ := S.exists_coe_apply_eq_of_nsmul_eq_zero hM hx
-  exact ⟨a.toMul, by rwa [ofMul_toMul], by rw [← toMul_nsmul, hMa, toMul_zero]⟩
+  obtain ⟨ω, hω⟩ := exists_orderOf_eq_sub_one S
+  have hω0 : 0 < orderOf ω := by have := (Fact.out : p.Prime).two_le; omega
+  exact AddCircle.exists_apply_ofMul_eq_and_pow_eq_one_of_nsmul_eq_zero 1
+    (S := (AddSubgroup.subtype _).comp S.toAddMonoidHom) (Subtype.val_injective.comp S.injective)
+    (orderOf_pos_iff.mp hω0) (hω ▸ hM) hx
 
 /-- The Jacobi family is `1` at `0`, the point of the trivial character. This includes `ψ = 1`: then
 the Gauss sum of the trivial character is `p - 1`, which is nonzero in `L` as `L` contains the
@@ -147,12 +184,10 @@ theorem jacobiFamily_zero (c : ℕ) (ψ : AddChar (ZMod p) L) : jacobiFamily c �
   -- A character of order `p - 1`, which exists by `S`, takes a primitive `(p - 1)`-th root of unity
   -- as its value at a generator of `𝔽_pˣ`.
   have : NeZero (p - 1) := ⟨by have := (Fact.out : p.Prime).two_le; omega⟩
-  have hcard : Nat.card (MulChar (ZMod p) L) = p - 1 :=
-    (Nat.card_congr (Additive.ofMul.trans S.toEquiv)).trans (AddCircle.natCard_torsionBy (1 : ℚ))
-  obtain ⟨ω, hω⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := MulChar (ZMod p) L)
+  obtain ⟨ω, hω⟩ := exists_orderOf_eq_sub_one S
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
   have hζ : IsPrimitiveRoot (ω g) (p - 1) := IsPrimitiveRoot.iff_orderOf.mpr <| by
-    rw [ω.orderOf_apply_eq_orderOf hg, hω, hcard]
+    rw [ω.orderOf_apply_eq_orderOf hg, hω]
   have hp : ((p - 1 : ℕ) : L) ≠ 0 := hζ.neZero'.ne
   have hg1 : gaussSum (1 : MulChar (ZMod p) L) 1 = ((p - 1 : ℕ) : L) := by
     rw [gaussSum_one_one, Nat.card_eq_fintype_card, ZMod.card_units]
@@ -308,3 +343,75 @@ theorem exists_addEquiv_map_jacobiFamily_eq [HasEnoughRootsOfUnity L (p - 1)]
   rw [jacobiFamily_apply, hS]
 
 end Valuation
+
+namespace TauCeti
+
+variable {Ω : Type*} [Field Ω]
+
+/-- **A Jacobi family at level `M`.** Let `p` be a prime, `B` a place of `Ω` and `c, M` natural
+numbers. A function `J : ℚ/ℤ → Ωˣ` is a Jacobi family at level `M` if on the points `x` with
+`M • x = 0` it has the properties of the Jacobi-type quotients `J_c(χ, ψ)` of Gauss sums over
+`𝔽_p`, with `x` the index of `χ`. -/
+structure IsJacobiFamily (p : ℕ) (B : ValuationSubring Ω) (c M : ℕ) (J : AddCircle (1 : ℚ) → Ωˣ) :
+    Prop where
+  /-- The distribution relation up to a root of unity: for `r ∣ M` prime to `c`, the quotient
+  `(∏_{b mod r} J (x + b / r)) / J (r x)` has finite order. -/
+  isOfFinOrder_prod_div {x : AddCircle (1 : ℚ)} (hx : M • x = 0) (r : ℕ) [NeZero r] (hr : r ∣ M)
+    (hc : c.Coprime r) :
+    IsOfFinOrder ((∏ b : ZMod r, J (x + ZMod.toRatAddCircle r b)) / J (r • x))
+  /-- The Galois action: if an endomorphism `σ` of `Ω` raises a primitive `M`-th root of unity to
+  the power `a`, then `σ (J x) = J (a x)`. -/
+  map_apply {x : AddCircle (1 : ℚ)} (hx : M • x = 0) (σ : Ω →+* Ω) {μ : Ω}
+    (hμ : IsPrimitiveRoot μ M) {a : ℕ} (hσ : σ μ = μ ^ a) : σ (J x) = J (a • x)
+  /-- `J x` is a unit at every place of `Ω` not above `p`. -/
+  valuation_eq_one {x : AddCircle (1 : ℚ)} (hx : M • x = 0) (A : ValuationSubring Ω)
+    (hA : A.valuation (p : Ω) = 1) : A.valuation (J x : Ω) = 1
+  /-- `J x` has absolute value `1` under every embedding of `Ω` into `ℂ`. -/
+  norm_map_eq_one {x : AddCircle (1 : ℚ)} (hx : M • x = 0) (τ : Ω →+* ℂ) : ‖τ (J x)‖ = 1
+  /-- The order of `J x` at `B` is `m_c(x)` times that of `p`. -/
+  valuation_eq_zpow {x : AddCircle (1 : ℚ)} (hx : M • x = 0) :
+    B.valuation (J x : Ω) = B.valuation (p : Ω) ^ AddCircle.floorDiff c x
+  /-- For a prime `q ∣ p - 1` and `q • b = 0`, the quotient `J (x + b) / J x` is `≡ 1` at every
+  place above `q`. -/
+  valuation_div_sub_one_lt_one {x : AddCircle (1 : ℚ)} (hx : M • x = 0) {q : ℕ} (hq : q.Prime)
+    (hqp : q ∣ p - 1) {b : AddCircle (1 : ℚ)} (hb : q • b = 0) (A : ValuationSubring Ω)
+    (hA : A.valuation (q : Ω) < 1) : A.valuation ((J (x + b) : Ω) / J x - 1) < 1
+
+/-- **The Jacobi family.** Let `p` be a prime, `Ω` a field of characteristic zero with a primitive
+`p (p - 1)`-th root of unity (for example an algebraic closure of `ℚ`), `B` a place of `Ω` and `c`
+a natural number. Some `J : ℚ/ℤ → Ωˣ` is a Jacobi family (`TauCeti.IsJacobiFamily`) at every level
+`M ∣ p - 1`. It is the family `TauCeti.jacobiFamily` of Jacobi-type quotients `J_c(χ, ψ)` of Gauss
+sums over `𝔽_p`, `χ` indexed by `ℚ/ℤ` through Stickelberger's theorem at `B`. When `B` is not above
+`p`, the order clause only says that `J x` is a unit at `B`. -/
+theorem exists_isJacobiFamily {p : ℕ} [Fact p.Prime] [CharZero Ω]
+    [HasEnoughRootsOfUnity Ω (p * (p - 1))] (B : ValuationSubring Ω) (c : ℕ) :
+    ∃ J : AddCircle (1 : ℚ) → Ωˣ, ∀ M : ℕ, M ∣ p - 1 → IsJacobiFamily p B c M J := by
+  have hp2 := (Fact.out : p.Prime).two_le
+  have hp1 : p - 1 ≠ 0 := by omega
+  have : NeZero (p * (p - 1)) := ⟨Nat.mul_ne_zero (by omega) hp1⟩
+  have : HasEnoughRootsOfUnity Ω (p - 1) := .of_dvd Ω (dvd_mul_left (p - 1) p)
+  -- A nontrivial additive character `ψ`, from a primitive `p`-th root of unity.
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω (p * (p - 1))
+  have hζp : IsPrimitiveRoot (ζ ^ (p - 1)) p := hζ.pow (NeZero.pos _) (mul_comm _ _)
+  have hψ : AddChar.zmodChar p hζp.pow_eq_one ≠ 1 :=
+    (AddChar.zmodChar_primitive_of_primitive_root p hζp).ne_one
+  obtain ⟨S, hS⟩ := B.valuation.exists_addEquiv_map_jacobiFamily_eq hψ
+  refine ⟨fun x ↦ Units.mk0 _ (jacobiFamily_ne_zero (S := S) c hψ x), fun M hM ↦ ?_⟩
+  have : NeZero M := ⟨ne_zero_of_dvd_ne_zero hp1 hM⟩
+  have hxp {x : AddCircle (1 : ℚ)} (hx : M • x = 0) : (p - 1) • x = 0 :=
+    addOrderOf_dvd_iff_nsmul_eq_zero.mp ((addOrderOf_dvd_of_nsmul_eq_zero hx).trans hM)
+  refine
+    { isOfFinOrder_prod_div := fun {x} hx r _ hr hc ↦ ?_
+      map_apply := fun hx _ _ hμ _ hσ ↦ map_jacobiFamily c _ hx hμ hσ
+      valuation_eq_one := fun {x} _ A hA ↦ A.valuation.map_jacobiFamily_eq_one hA c hψ x
+      norm_map_eq_one := fun {x} _ τ ↦ norm_jacobiFamily c hψ τ x
+      valuation_eq_zpow := fun {x} hx ↦ hS c x (hxp hx)
+      valuation_div_sub_one_lt_one := fun {x} _ _ hq hqp _ hb A hA ↦
+        A.valuation.map_jacobiFamily_add_div_sub_one_lt_one hq hqp hA c hψ x hb }
+  rw [← Function.Injective.isOfFinOrder_iff (f := Units.coeHom Ω) Units.val_injective]
+  simp only [map_div, map_prod, Units.coeHom_apply, Units.val_mk0, ZMod.toRatAddCircle_apply]
+  rw [ZMod.prod_val_eq_prod_range fun b ↦
+    jacobiFamily c _ S (x + ((b / r : ℚ) : AddCircle (1 : ℚ)))]
+  exact isOfFinOrder_prod_jacobiFamily_div hψ (hr.trans hM) hc (hxp hx)
+
+end TauCeti

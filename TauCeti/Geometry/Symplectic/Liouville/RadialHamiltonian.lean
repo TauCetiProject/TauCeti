@@ -151,10 +151,9 @@ theorem contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ W) :
     ContMDiffAt I I.tangent (⊤ : ℕ∞)
       (T% (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W))) x :=
-  ((SmoothTwoForm.contMDiffAt_inverse_flat (h.isNondegenerate.isInvertible_flat x)).clm_bundle_apply
-    (ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv
-      ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).of_le (by simp)))).congr_of_eventuallyEq
-    (.of_forall fun y ↦ by simp only [SmoothTwoForm.hamiltonianVectorField_def])
+  SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
+    (h.isNondegenerate.isInvertible_flat x)
+    ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).of_le (by simp))
 
 /-- **Hamiltonian vector fields of radial functions.** On the cylindrical end of a completion,
 if a Hamiltonian `F` agrees with `φ ∘ r` near `x`, then `X_F(x) = φ'(r x) X_r(x)`. -/

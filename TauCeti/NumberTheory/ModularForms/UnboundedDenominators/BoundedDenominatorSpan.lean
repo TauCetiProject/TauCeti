@@ -196,18 +196,8 @@ theorem isBoundedDenominatorGenerator_modularLambda (N : ℕ+) :
   · rw [Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem
       (CongruenceSubgroup.neg_one_mem_Gamma_iff.mpr dvd_rfl), CongruenceSubgroup.strictLevel_Gamma]
     exact dvd_mul_right 2 _
-  · rw [laurentQExpansion_modularLambda]
-    refine (HahnSeries.HasBoundedDenominators.of_isInteger fun n ↦ ?_).mul
-      ((LaurentSeries.hasBoundedDenominators_expand_iff N).mpr
-        (HahnSeries.HasBoundedDenominators.of_isInteger fun n ↦ ?_))
-    · rw [← map_ofNat HahnSeries.C 16, HahnSeries.C_apply, HahnSeries.coeff_single]
-      split_ifs
-      · exact ⟨16, by simp⟩
-      · exact ⟨0, by simp⟩
-    · rw [PowerSeries.coeff_coe]
-      split_ifs
-      · exact ⟨0, by simp⟩
-      · exact ⟨PowerSeries.coeff n.natAbs modularLambdaCoordinate.toPowerSeries, by simp⟩
+  · exact .of_isInteger <| TauCeti.LaurentSeries.mem_coeffSubring.mp <|
+      laurentQExpansion_modularLambda_mem_coeffSubring N (algebraMap ℤ ℂ).range
 
 /-- `1 ∈ R₂N`. -/
 @[simp]

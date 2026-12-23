@@ -21,8 +21,10 @@ throughout that open extended disc. Packaging this with term decay on every smal
 `HasFPowerSeriesOnBall` on the entire open extended disc `Metric.eball z₀ r` for `0 < r`
 (`DifferentiableOn.hasFPowerSeriesOnBall_eball` and the scalar specialization
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
-boundary or a finite radius. We also record uniqueness of entire functions from their formal Taylor
-series at a point (`Differentiable.eq_of_taylorSeries_eq`, adapted from
+boundary or a finite radius. The termwise derivative of the Taylor series on an open disc sums to
+the derivative of the function (`Complex.hasSum_deriv_taylorSeries_on_ball`). We also record
+uniqueness of entire functions from their formal Taylor series at a point
+(`Differentiable.eq_of_taylorSeries_eq`, adapted from
 `grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of `lsernau/grh-lean`,
 https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -68,6 +70,23 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball
       (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (n ! : ℂ)⁻¹ * iteratedDeriv n f z₀) z₀ r := by
   simpa only [smul_eq_mul, TauCeti.mkPiRingSeries_eq_ofScalars] using
     hf.hasFPowerSeriesOnBall_eball hr
+
+/-- The termwise derivative of the Taylor series of a function holomorphic on an open disc sums
+to its derivative: `∑ₙ (n!)⁻¹ • (n (z - c) ^ (n - 1)) • iteratedDeriv n f c = deriv f z` for
+`z ∈ ball c r`. -/
+theorem Complex.hasSum_deriv_taylorSeries_on_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℂ → E} {c z : ℂ} {r : ℝ} (hf : DifferentiableOn ℂ f (ball c r)) (hz : z ∈ ball c r) :
+    HasSum (fun n : ℕ ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)
+      (deriv f z) := by
+  rw [← hasSum_nat_add_iff' 1]
+  simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, zero_mul, zero_smul,
+    smul_zero, sub_zero]
+  convert Complex.hasSum_taylorSeries_on_ball (hf.deriv isOpen_ball) hz using 2 with n
+  rw [iteratedDeriv_succ', smul_smul, smul_smul, Nat.add_sub_cancel, Nat.factorial_succ]
+  congr 1
+  push_cast
+  field_simp
 
 /-- **Uniqueness of entire functions from their Taylor series.** Two entire functions `f, g : ℂ → A`
 with the same formal Taylor series at a point `a : ℂ` are equal everywhere. -/

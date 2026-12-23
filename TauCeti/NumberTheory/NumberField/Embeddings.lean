@@ -41,6 +41,8 @@ to completions.
   embeddings of a number field.
 * `Module.finrank_mul_finrank_of_numberField`: degrees multiply over a number field even if the
   three embeddings do not form a commuting triangle.
+* `AlgHom.numberField_fieldRange`: the image of a number field in a field extension is a number
+  field.
 -/
 
 public section
@@ -62,6 +64,12 @@ theorem Module.finrank_mul_finrank_of_numberField (K L M : Type*) [Field K] [Div
   apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := ℚ) (M := K))
   rw [← mul_assoc, Module.finrank_mul_finrank, Module.finrank_mul_finrank,
     Module.finrank_mul_finrank]
+
+/-- The image of a number field `K` under a homomorphism of field extensions of `F` is a number
+field. -/
+instance AlgHom.numberField_fieldRange {F K L : Type*} [Field F] [Field K] [NumberField K]
+    [Field L] [Algebra F K] [Algebra F L] (f : K →ₐ[F] L) : NumberField f.fieldRange :=
+  .of_ringEquiv K _ f.equivFieldRange.toRingEquiv
 
 namespace TauCeti.NumberField
 

@@ -178,7 +178,7 @@ theorem homologyCechComplexLinearEquiv_homologyBaseChange_one_tmul (n : ℕ)
 /-- The Čech homology comparisons identify the canonical homological and geometric base change. -/
 theorem cohomologyBaseChange_comp_homologyCechComplexLinearEquiv
     (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤) (n : ℕ) :
-    (cohomologyBaseChange H M n).comp
+    (cohomologyBaseChange H.toCommSq M n).comp
         (LinearEquiv.baseChange R R' _ _
           (homologyCechComplexLinearEquiv (S := R) U hU hcover M n)).toLinearMap =
       (LinearEquiv.trans
@@ -198,7 +198,7 @@ theorem cohomologyBaseChange_comp_homologyCechComplexLinearEquiv
 when Čech homology base change is, given a finite cover with affine finite intersections. -/
 theorem bijective_cohomologyBaseChange_iff_bijective_homologyBaseChange
     (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤) (n : ℕ) :
-    Function.Bijective (cohomologyBaseChange H M n) ↔ Function.Bijective
+    Function.Bijective (cohomologyBaseChange H.toCommSq M n) ↔ Function.Bijective
       ((K).homologyBaseChange (rfl : (ComplexShape.up ℕ).prev n = _)
         (CochainComplex.next ℕ n) R') := by
   let : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
