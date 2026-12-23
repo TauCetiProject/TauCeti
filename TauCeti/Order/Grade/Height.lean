@@ -19,7 +19,7 @@ Let `P` be a partially ordered set. A function `ρ : P → ℕ` that vanishes on
 satisfies `ρ b = ρ a + 1` whenever `a ⋖ b` is a grading of `P`, as soon as `P` is strongly
 coatomic (`GradeMinOrder.ofCovBy`). This applies to finite posets and to posets whose principal
 ideals are finite; strict monotonicity of `ρ` is a conclusion, not a hypothesis
-(`strictMono_of_covBy`).
+(`TauCeti.strictMono_of_covBy`).
 
 Conversely a poset has at most one grading by `ℕ` in which minimal elements have grade zero: its
 grade function is the height `Order.height`. The grade of a poset graded by `ℕ` also computes the
@@ -27,11 +27,10 @@ lengths of intervals: `[a, b]` has Krull dimension `grade ℕ b - grade ℕ a`.
 
 ## Main results
 
-* `strictMono_of_covBy`: a function to `ℕ` that rises by one along covers is strictly monotone.
+* `TauCeti.strictMono_of_covBy`: a function to `ℕ` that rises by one along covers is strictly
+  monotone.
 * `GradeMinOrder.ofCovBy`: the grading given by a function that vanishes on minimal elements and
   rises by one along covers.
-* `LTSeries.grade_head_add_length_le_grade_last`: along a strict chain the grade rises at least by
-  its length.
 * `GradeOrder.isCatenary`: a poset graded by `ℕ` is catenary.
 * `TauCeti.krullDim_Icc_eq_grade_sub_grade`: the length of the interval `[a, b]` is the difference
   of the grades.
@@ -57,7 +56,7 @@ variable {P : Type*} [Preorder P] [IsStronglyCoatomic P]
 
 /-- In a strongly coatomic order, for instance one whose principal ideals are finite, a function
 to `ℕ` that rises by one along every cover is strictly monotone. -/
-theorem strictMono_of_covBy {ρ : P → ℕ} (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) :
+theorem TauCeti.strictMono_of_covBy {ρ : P → ℕ} (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) :
     StrictMono ρ := by
   intro a b hab
   induction hn : ρ b using Nat.strong_induction_on generalizing b with
@@ -76,7 +75,7 @@ by a function that vanishes on minimal elements and rises by one along every cov
 abbrev GradeMinOrder.ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
     (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) : GradeMinOrder ℕ P where
   grade := ρ
-  grade_strictMono := strictMono_of_covBy hcov
+  grade_strictMono := TauCeti.strictMono_of_covBy hcov
   covBy_grade a b h := Nat.covBy_iff_add_one_eq.2 (hcov a b h).symm
   isMin_grade a ha := isMin_iff_eq_bot.2 (h0 a ha)
 
@@ -87,12 +86,6 @@ theorem GradeMinOrder.grade_ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ
     @grade ℕ P _ _ (GradeMinOrder.ofCovBy ρ h0 hcov).toGradeOrder a = ρ a := (rfl)
 
 end OfCovBy
-
-/-- Along a strict chain in an order graded by `ℕ`, the grade rises at least by the length of the
-chain. -/
-theorem LTSeries.grade_head_add_length_le_grade_last {P : Type*} [Preorder P] [GradeOrder ℕ P]
-    (p : LTSeries P) : grade ℕ p.head + p.length ≤ grade ℕ p.last := by
-  simpa using LTSeries.head_add_length_le_nat (p.map (grade ℕ) grade_strictMono)
 
 /-- An order graded by `ℕ` is catenary: strict chains from `a` to `b` have length at most
 `grade ℕ b - grade ℕ a`, and saturated ones have exactly that length. -/
@@ -127,7 +120,11 @@ theorem grade_eq_height [GradeMinOrder ℕ P] (a : P) : (grade ℕ a : ℕ∞) =
     have hlen := s.length_eq_grade_last_sub_grade_head
     rw [hs, hm0, Nat.sub_zero] at hlen
     rw [← hlen]
-    exact Order.length_le_height_last (p := s.map ⟨id, fun h => CovBy.lt h⟩)
+    let p : LTSeries P := s.map ⟨id, fun h => CovBy.lt h⟩
+    have hp : p.length = s.length := rfl
+    have hlast : p.last = s.last := s.last_map _
+    rw [← hp, ← hlast]
+    exact Order.length_le_height_last
   · refine Order.height_le fun p hp => ?_
     have h := p.grade_head_add_length_le_grade_last
     rw [hp] at h

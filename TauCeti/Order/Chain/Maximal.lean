@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Atoms
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Order.Cover
 public import Mathlib.Data.Set.Finite.Basic
@@ -12,6 +13,7 @@ public import Mathlib.Order.Interval.Set.Defs
 
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Order.Chain
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Maximal chains and saturated chains
@@ -24,11 +26,8 @@ chains of an interval `[a, b]` are recognized by covers alone.
 
 ## Main results
 
-* `isMaxChain_le_iff_forall`: a chain is maximal when it contains every element comparable to all
-  of its members.
-* `Set.OrdConnected.coe_covBy_coe`: covers in an order-connected set are covers of the whole order.
-* `IsChain.exists_isLeast_of_wellFoundedLT`, `IsChain.exists_isGreatest_of_wellFoundedGT`: ends of
-  chains under well-foundedness hypotheses.
+* `TauCeti.isMaxChain_le_iff_forall`: a chain is maximal when it contains every element comparable
+  to all of its members.
 * `IsMaxChain.isMin_of_isLeast`, `IsMaxChain.isMax_of_isGreatest`: the ends of a maximal chain are
   minimal and maximal in the whole order.
 * `IsChain.isMaxChain_iff_covBy`: a finite chain from a minimal to a maximal element is maximal
@@ -37,6 +36,10 @@ chains of an interval `[a, b]` are recognized by covers alone.
   exactly when it is saturated.
 * `IsMaxChain.image_val_union_image_val`: a maximal chain of `Set.Iic t` and a maximal chain of
   `Set.Ici t` together form a maximal chain.
+* `IsMaxChain.insert_image_inclusion`: if `s ⋖ t`, adding `t` to a maximal chain of `Set.Iic s`
+  gives a maximal chain of `Set.Iic t`.
+* `TauCeti.isStronglyCoatomic_of_forall_isMaxChain_finite`: an order is strongly coatomic if the
+  maximal chains of its principal ideals are finite.
 
 ## References
 
@@ -52,35 +55,19 @@ public section
 
 open Set
 
-section Preorder
-
-variable {α : Type*} [Preorder α] {C : Set α} {a : α}
-
-/-- Covers in an order-connected set are the covers of the ambient order between its elements. -/
-theorem Set.OrdConnected.coe_covBy_coe {S : Set α} (hS : S.OrdConnected) {x y : S} :
-    (x : α) ⋖ y ↔ x ⋖ y :=
-  OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ S))
-    (by rwa [OrderEmbedding.coe_subtype, Subtype.range_coe])
-
-/-- In a well-founded order every nonempty chain has a least element. -/
-theorem IsChain.exists_isLeast_of_wellFoundedLT [WellFoundedLT α] (hC : IsChain (· ≤ ·) C)
-    (hne : C.Nonempty) : ∃ a, IsLeast C a := by
-  obtain ⟨a, ha⟩ := exists_minimal_of_wellFoundedLT (· ∈ C) hne
-  exact ⟨a, ha.prop, fun x hx => (hC.total ha.prop hx).elim id (ha.le_of_le hx)⟩
-
-/-- In an order with well-founded `>` every nonempty chain has a greatest element. -/
-theorem IsChain.exists_isGreatest_of_wellFoundedGT [WellFoundedGT α] (hC : IsChain (· ≤ ·) C)
-    (hne : C.Nonempty) : ∃ a, IsGreatest C a := by
-  obtain ⟨a, ha⟩ := exists_maximal_of_wellFoundedGT (· ∈ C) hne
-  exact ⟨a, ha.prop, fun x hx => (hC.total hx ha.prop).elim id (ha.le_of_ge hx)⟩
-
 /-- A chain is maximal exactly when it contains every element comparable to all of its members. -/
-theorem isMaxChain_le_iff_forall :
+theorem TauCeti.isMaxChain_le_iff_forall {α : Type*} [Preorder α] {C : Set α} :
     IsMaxChain (· ≤ ·) C ↔
       IsChain (· ≤ ·) C ∧ ∀ x, (∀ y ∈ C, x ≤ y ∨ y ≤ x) → x ∈ C := by
   refine ⟨fun hC => ⟨hC.1, fun x hx => ?_⟩, fun ⟨hC, h⟩ => ⟨hC, fun D hD hCD => ?_⟩⟩
   · exact (Flag.mem_iff_forall_le_or_ge (s := .ofIsMaxChain C hC)).2 hx
   · exact hCD.antisymm fun x hx => h x fun y hy => hD.total hx (hCD hy)
+
+open TauCeti
+
+section Preorder
+
+variable {α : Type*} [Preorder α] {C : Set α} {a : α}
 
 /-- The least element of a maximal chain is minimal in the whole order. -/
 theorem IsMaxChain.isMin_of_isLeast (hC : IsMaxChain (· ≤ ·) C) (ha : IsLeast C a) : IsMin a :=
@@ -109,6 +96,26 @@ theorem IsMaxChain.image_val_union_image_val {t : α} {C : Set (Iic t)} {D : Set
         hx y (.inl ⟨y, hy, rfl⟩), rfl⟩
     · exact .inr ⟨⟨x, h⟩, (isMaxChain_le_iff_forall.1 hD).2 _ fun y hy =>
         hx y (.inr ⟨y, hy, rfl⟩), rfl⟩
+
+/-- If the maximal chains of all principal ideals are finite, then the order is strongly
+coatomic: some `u` with `a ≤ u` is covered by `t` whenever `a < t`. -/
+theorem TauCeti.isStronglyCoatomic_of_forall_isMaxChain_finite
+    (h : ∀ (t : α) (C : Set (Iic t)), IsMaxChain (· ≤ ·) C → C.Finite) :
+    IsStronglyCoatomic α where
+  exists_covBy_le_of_gt t a hat := by
+    let a' : Iic t := ⟨a, hat.le⟩
+    let t' : Iic t := ⟨t, le_rfl⟩
+    obtain ⟨C, hC, hsub⟩ := (IsChain.singleton (r := (· ≤ ·)) (a := a')).exists_maxChain
+    have hmem := (isMaxChain_le_iff_forall.1 hC).2
+    -- the greatest element of the chain below `t` is covered by `t`
+    obtain ⟨u, ⟨-, hut⟩, humax⟩ := (hC.isChain.mono (sep_subset C (· < t'))).exists_isGreatest
+      ((h t C hC).sep _) ⟨a', hsub rfl, hat⟩
+    refine ⟨u, ⟨hut, fun z huz hzt => ?_⟩, humax ⟨hsub rfl, hat⟩⟩
+    refine huz.not_ge (humax (a := ⟨z, hzt.le⟩) ⟨hmem _ fun y hy => ?_, hzt⟩)
+    by_cases hyt : y < t'
+    · exact .inr ((humax ⟨hy, hyt⟩).trans huz.le)
+    · exact .inl (hzt.le.trans (hC.isChain.le_of_not_gt hy
+        (hmem t' fun y _ => .inr y.property) hyt))
 
 end Preorder
 
@@ -159,5 +166,23 @@ theorem IsChain.isMaxChain_Icc_iff_covBy {C : Finset α} (hC : IsChain (· ≤ �
   · exact ordConnected_Icc.coe_covBy_coe.2 (h ⟨x, hCab x hx⟩ hx ⟨y, hCab y hy⟩ hy hxy
       fun z hz => hxy' z hz)
   · exact ordConnected_Icc.coe_covBy_coe.1 (h x hx y hy hxy fun z hz => hxy' ⟨z, hCab z hz⟩ hz)
+
+/-- If `s ⋖ t`, a maximal chain of `Set.Iic s` becomes a maximal chain of `Set.Iic t` when `t` is
+added to it. -/
+theorem IsMaxChain.insert_image_inclusion {s t : α} (hst : s ⋖ t) {C : Set (Iic s)}
+    (hC : IsMaxChain (· ≤ ·) C) :
+    IsMaxChain (· ≤ ·)
+      (insert (⟨t, le_rfl⟩ : Iic t) (inclusion (Iic_subset_Iic.2 hst.le) '' C)) := by
+  have hsC : (⟨s, le_rfl⟩ : Iic s) ∈ C :=
+    (isMaxChain_le_iff_forall.1 hC).2 _ fun y _ => .inr y.property
+  refine isMaxChain_le_iff_forall.2 ⟨IsChain.insert ?_ fun y _ _ => .inr y.property, fun x hx => ?_⟩
+  · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ -
+    exact hC.isChain.total hx hy
+  · by_cases hxs : (x : α) ≤ s
+    · exact .inr ⟨⟨x, hxs⟩, (isMaxChain_le_iff_forall.1 hC).2 _ fun y hy =>
+        hx _ (.inr ⟨y, hy, rfl⟩), rfl⟩
+    · have hsx : s ≤ x := (hx _ (.inr ⟨_, hsC, rfl⟩)).resolve_left hxs
+      exact .inl (Subtype.ext
+        ((hst.eq_or_eq hsx x.property).resolve_left fun h => hxs h.le))
 
 end PartialOrder

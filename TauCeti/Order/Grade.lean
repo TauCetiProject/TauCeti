@@ -47,6 +47,8 @@ maxima as an upper bound for this rank.
   grade increases by one at each step.
 * `RelSeries.length_eq_grade_last_sub_grade_head`: the length of a saturated chain equals the
   grade difference between its endpoints.
+* `LTSeries.grade_head_add_length_le_grade_last`: along a strict chain the grade rises at least by
+  its length.
 -/
 
 public section
@@ -252,3 +254,9 @@ theorem length_eq_grade_last_sub_grade_head {α : Type*} [Preorder α] [GradeOrd
   omega
 
 end RelSeries
+
+/-- Along a strict chain in an order graded by `ℕ`, the grade rises at least by the length of the
+chain. -/
+theorem LTSeries.grade_head_add_length_le_grade_last {P : Type*} [Preorder P] [GradeOrder ℕ P]
+    (p : LTSeries P) : grade ℕ p.head + p.length ≤ grade ℕ p.last := by
+  simpa using LTSeries.head_add_length_le_nat (p.map (grade ℕ) grade_strictMono)

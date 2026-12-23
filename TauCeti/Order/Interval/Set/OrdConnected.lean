@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.CompleteLattice.Defs
+public import Mathlib.Order.Cover
 public import Mathlib.Order.Interval.Set.OrdConnected
 
 import Mathlib.Order.Lattice.Nat
@@ -27,7 +28,8 @@ entirely below the other. These facts are what make intersection graphs of order
 An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
 order-connected sets to order-connected sets. In a complete linear order, an order-connected set
 contains every point strictly between its infimum and its supremum; Mathlib's
-`IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
+`IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this. In any
+preorder, covers between elements of an order-connected set are covers of the whole order.
 
 For a family of order-connected sets and points `a ≤ b ≤ c ≤ d`, counting the members by which of
 the points they contain gives an inclusion–exclusion identity: this is how the rectangle measure of
@@ -42,6 +44,7 @@ a persistence module counts the bars crossing a rectangle.
   lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
+* `Set.OrdConnected.coe_covBy_coe`: covers in an order-connected set are covers of the whole order.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
   order-connected sets containing given points `a ≤ b ≤ c ≤ d`.
 -/
@@ -111,6 +114,12 @@ theorem OrdConnected.Ioo_sInf_sSup_subset {α : Type*} [CompleteLinearOrder α] 
   let ⟨_, hy, hyx⟩ := sInf_lt_iff.1 hx.1
   let ⟨_, hz, hxz⟩ := lt_sSup_iff.1 hx.2
   hs.out hy hz ⟨hyx.le, hxz.le⟩
+
+/-- Covers in an order-connected set are the covers of the ambient order between its elements. -/
+theorem OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {S : Set α} (hS : S.OrdConnected)
+    {x y : S} : (x : α) ⋖ y ↔ x ⋖ y :=
+  OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ S))
+    (by rwa [OrderEmbedding.coe_subtype, Subtype.range_coe])
 
 /-- Inclusion–exclusion for a family of order-connected sets and points `a ≤ b ≤ c ≤ d`: the
 members containing `b` and `c` split into those containing `a` and `c`, those containing `b` and

@@ -9,9 +9,11 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Grade
 public import Mathlib.Order.Preorder.Chain
 
+import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Order.Chain
 import TauCeti.Order.Chain.Maximal
 import TauCeti.Order.Grade.Height
+import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Order.KrullDimension
 
 /-!
@@ -50,7 +52,7 @@ of rank `n`*.
 
 public section
 
-open Set
+open Set TauCeti
 
 namespace IsMaxChain
 
@@ -68,8 +70,9 @@ theorem ncard_eq_grade_sub_grade_add_one [GradeOrder ℕ P] (hC : IsMaxChain (·
   have huniv : Icc x y = univ := eq_univ_of_forall fun z => ⟨ha.2 z.property, hb.2 z.property⟩
   have hdim := TauCeti.krullDim_Icc_eq_grade_sub_grade (show x ≤ y from ha.2 hb.1)
   rw [huniv, Order.krullDim_eq_of_orderIso OrderIso.Set.univ,
-    Order.krullDim_eq_natCast_iff_natCard_eq, ← Flag.grade_coe, ← Flag.grade_coe] at hdim
-  exact (Nat.card_coe_set_eq C).symm.trans hdim
+    Order.krullDim_eq_natCast_iff_natCard_eq, ← Flag.grade_coe, ← Flag.grade_coe,
+    ← SetLike.coe_sort_coe s, Flag.coe_ofIsMaxChain, Nat.card_coe_set_eq] at hdim
+  exact hdim
 
 /-- In a poset graded by `ℕ` with minimal elements in grade zero, a maximal chain with greatest
 element `b` has `grade ℕ b + 1` elements. -/
@@ -101,50 +104,11 @@ theorem ncard_eq_of_Iic [GradeMinOrder ℕ P] {t : P} {C : Set (Iic t)}
   exact hC.ncard_eq_grade_add_one (b := ⟨t, le_rfl⟩)
     ⟨(isMaxChain_le_iff_forall.1 hC).2 _ fun y _ => .inr y.property, fun y _ => y.property⟩
 
-/-- If `s ⋖ t`, a maximal chain of `Set.Iic s` becomes a maximal chain of `Set.Iic t` when `t` is
-added to it. -/
-private theorem insert_image_inclusion {s t : P} (hst : s ⋖ t) {C : Set (Iic s)}
-    (hC : IsMaxChain (· ≤ ·) C) :
-    IsMaxChain (· ≤ ·)
-      (insert (⟨t, le_rfl⟩ : Iic t) (inclusion (Iic_subset_Iic.2 hst.le) '' C)) := by
-  have hsC : (⟨s, le_rfl⟩ : Iic s) ∈ C :=
-    (isMaxChain_le_iff_forall.1 hC).2 _ fun y _ => .inr y.property
-  refine isMaxChain_le_iff_forall.2 ⟨IsChain.insert ?_ fun y _ _ => .inr y.property, fun x hx => ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ -
-    exact hC.isChain.total hx hy
-  · by_cases hxs : (x : P) ≤ s
-    · exact .inr ⟨⟨x, hxs⟩, (isMaxChain_le_iff_forall.1 hC).2 _ fun y hy =>
-        hx _ (.inr ⟨y, hy, rfl⟩), rfl⟩
-    · have hsx : s ≤ x := (hx _ (.inr ⟨_, hsC, rfl⟩)).resolve_left hxs
-      exact .inl (Subtype.ext
-        ((hst.eq_or_eq hsx x.property).resolve_left fun h => hxs h.le))
-
 end IsMaxChain
 
 namespace TauCeti
 
 variable {P : Type*} [PartialOrder P]
-
-/-- If the maximal chains of all principal ideals are finite and nonempty, then the order is
-strongly coatomic: some `u` with `a ≤ u` is covered by `t` whenever `a < t`. -/
-private theorem isStronglyCoatomic_of_ncard_ne_zero
-    (h : ∀ (t : P) (C : Set (Iic t)), IsMaxChain (· ≤ ·) C → C.ncard ≠ 0) :
-    IsStronglyCoatomic P where
-  exists_covBy_le_of_gt t a hat := by
-    let a' : Iic t := ⟨a, hat.le⟩
-    let t' : Iic t := ⟨t, le_rfl⟩
-    obtain ⟨C, hC, hsub⟩ := (IsChain.singleton (r := (· ≤ ·)) (a := a')).exists_maxChain
-    have hmem := (isMaxChain_le_iff_forall.1 hC).2
-    have hfin : C.Finite := finite_of_ncard_ne_zero (h t C hC)
-    -- the greatest element of the chain below `t` is covered by `t`
-    obtain ⟨u, ⟨-, hut⟩, humax⟩ := (hC.isChain.mono (sep_subset C (· < t'))).exists_isGreatest
-      (hfin.sep _) ⟨a', hsub rfl, hat⟩
-    refine ⟨u, ⟨hut, fun z huz hzt => ?_⟩, humax ⟨hsub rfl, hat⟩⟩
-    refine huz.not_ge (humax (a := ⟨z, hzt.le⟩) ⟨hmem _ fun y hy => ?_, hzt⟩)
-    by_cases hyt : y < t'
-    · exact .inr ((humax ⟨hy, hyt⟩).trans huz.le)
-    · exact .inl (hzt.le.trans (hC.isChain.le_of_not_gt hy
-        (hmem t' fun y _ => .inr y.property) hyt))
 
 /-- A poset has a grading by `ℕ` with minimal elements in grade zero exactly when, for every `t`,
 the maximal chains of the principal ideal of `t` are finite and all have the same number of
@@ -154,9 +118,8 @@ theorem nonempty_gradeMinOrder_iff_forall_Iic :
       ∀ t : P, ∃ n : ℕ, ∀ C : Set (Iic t), IsMaxChain (· ≤ ·) C → C.ncard = n + 1 := by
   refine ⟨fun ⟨_⟩ t => ⟨grade ℕ t, fun C hC => hC.ncard_eq_of_Iic⟩, fun h => ?_⟩
   choose ρ hρ using h
-  have : IsStronglyCoatomic P := isStronglyCoatomic_of_ncard_ne_zero fun t C hC => by
-    rw [hρ t C hC]
-    exact Nat.succ_ne_zero _
+  have : IsStronglyCoatomic P := isStronglyCoatomic_of_forall_isMaxChain_finite fun t C hC =>
+    finite_of_ncard_ne_zero ((hρ t C hC).trans_ne (Nat.succ_ne_zero _))
   have hex (t : P) : ∃ C : Set (Iic t), IsMaxChain (· ≤ ·) C :=
     (IsChain.empty (r := (· ≤ ·))).exists_maxChain.imp fun _ => And.left
   refine ⟨.ofCovBy ρ (fun s hs => ?_) fun s t hst => ?_⟩
@@ -186,7 +149,7 @@ theorem nonempty_gradeMinOrder_iff (hP : ∀ t : P, (Iic t).Finite) :
   refine ⟨fun ⟨_⟩ t C D hC hD => hC.ncard_eq_of_Iic.trans hD.ncard_eq_of_Iic.symm, fun h => ?_⟩
   refine nonempty_gradeMinOrder_iff_forall_Iic.2 fun t => ?_
   obtain ⟨C, hC, -⟩ := (IsChain.empty (α := Iic t) (r := (· ≤ ·))).exists_maxChain
-  have : Finite (Iic t) := hP t
+  have : Finite (Iic t) := (hP t).to_subtype
   have hpos : 0 < C.ncard := (ncard_pos).2 (hC.nonempty_iff.1 ⟨⟨t, le_rfl⟩⟩)
   exact ⟨C.ncard - 1, fun D hD => by rw [h t D C hD hC]; omega⟩
 
@@ -251,6 +214,6 @@ theorem isMaxChain_iff_card_eq_grade_top_add_one [BoundedOrder P] [GradeMinOrder
     have hle := ncard_le_ncard_of_injOn _ hmaps hinj (finite_Iic _)
     have hDfin : D.Finite := Finite.of_injOn hmaps hinj (finite_Iic _)
     refine eq_of_subset_of_ncard_le hCD ?_ hDfin
-    simpa [hcard, ← Nat.card_coe_set_eq] using hle
+    rwa [ncard_coe_finset, hcard, ← Set.ncard_Iic_nat]
 
 end TauCeti
