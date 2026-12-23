@@ -11,22 +11,27 @@ public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 public import TauCeti.FieldTheory.FunctionField.Radical.Genus
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basic
-import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.FieldTheory.FunctionField.PlaneCurve.Basic
+import TauCeti.FieldTheory.FunctionField.Radical.Infinity
+import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.FieldTheory.Kummer.Dihedral
+import TauCeti.FieldTheory.RatFunc.Degree
 
 /-!
 # Rosenlicht's exceptional function fields
 
-Let `k` be a field of prime characteristic `p` and `a ∈ k` an element that is not a `p`-th power.
+Let `k` be a field of prime characteristic `p` and `a ∈ k` a nonzero element.
 Functions `x` and `y` of a field `F ⊇ k` are **Rosenlicht coordinates** when `x` is transcendental
 over `k`, `F = k(x, y)`, and
 
 `y ^ p - y = a x ^ p`.
 
-Then `F / k` is a function field with exact constants and genus `(p - 1)(p - 2) / 2`. If `k` is
-separably closed, `F` has infinitely many `k`-automorphisms, the translations `x ↦ x + β`,
-`y ↦ y + α` with `α ^ p - α = a β ^ p`. Over any field `K ⊇ k` in which `a` has a `p`-th root
-`b`, the function `w = y - b x` satisfies `w ^ p = y` and `x = (w ^ p - w) / b`, so a compositum
-`F' = F · K` is the rational function field `K(w)` and has genus `0`.
+Then `F / k` is a function field with exact constants, and if `a` is not a `p`-th power it has
+genus `(p - 1)(p - 2) / 2`. If `k` is separably closed, `F` has infinitely many
+`k`-automorphisms, the translations `x ↦ x + β`, `y ↦ y + α` with `α ^ p - α = a β ^ p`. Over any
+field `K ⊇ k` in which `a` has a `p`-th root `b`, the function `w = y - b x` satisfies `w ^ p = y`
+and `x = (w ^ p - w) / b`, so a compositum `F' = F · K` is generated over `K` by `w` and has
+genus `0`.
 
 For `p ≥ 5` these fields show that the hypothesis that `F · K` has positive genus, for an
 algebraic closure `K` of `k`, cannot be dropped from Rosenlicht's finiteness theorem for
@@ -40,14 +45,17 @@ functions `s = x / y` and `v = 1 / y` satisfy
 
 `v ^ (p - 1) = 1 - a s ^ p`,
 
-and `1 - a X ^ p` is squarefree of degree `p` because `X ^ p - a⁻¹` is irreducible. So
-`F / k(s)` is a Kummer extension of degree `p - 1`, prime to `p`, and the superelliptic genus
-formula gives `2g = (p - 2)(p - 1)` (`TauCeti.genus_eq_of_pow_eq_of_coprime`). The place at
-infinity of `k(s)` is totally ramified, so `k` stays the exact constant field.
+and, when `a` is not a `p`-th power, `1 - a X ^ p` is squarefree of degree `p` because
+`X ^ p - a⁻¹` is irreducible. So `F / k(s)` is a Kummer extension of degree `p - 1`, prime to `p`,
+and the superelliptic genus formula gives `2g = (p - 2)(p - 1)`
+(`TauCeti.genus_eq_of_pow_eq_of_coprime`). For every `a ≠ 0` the place at infinity of `k(s)` is
+totally ramified, so `k` stays the exact constant field
+(`TauCeti.isIntegrallyClosedIn_of_pow_eq_of_coprime`).
 
 The same chart gives the universal property used to build automorphisms: a pair `(x', y')` in a
 field `E ⊇ k` with `x'` transcendental and `y' ^ p - y' = a x' ^ p` is the image of `(x, y)` under a
-`k`-algebra map `F → E` (`TauCeti.IsRosenlichtCoordinates.exists_algHom`).
+`k`-algebra map `F → E` (`TauCeti.IsRosenlichtCoordinates.exists_algHom`), namely the Kummer lift
+`TauCeti.kummerLift` over `k(s)`.
 
 ## Main definitions
 
@@ -58,11 +66,12 @@ field `E ⊇ k` with `x'` transcendental and `y' ^ p - y' = a x' ^ p` is the ima
 ## Main results
 
 * `TauCeti.IsRosenlichtCoordinates.isFunctionField`: `F / k` is a function field.
-* `TauCeti.IsRosenlichtCoordinates.isIntegrallyClosedIn` and
-  `TauCeti.IsRosenlichtCoordinates.genus_eq`: `F / k` has exact constants and genus
-  `(p - 1)(p - 2) / 2`, when `a` is not a `p`-th power.
+* `TauCeti.IsRosenlichtCoordinates.isIntegrallyClosedIn`: `F / k` has exact constants, for
+  `a ≠ 0`.
+* `TauCeti.IsRosenlichtCoordinates.genus_eq`: `F / k` has genus `(p - 1)(p - 2) / 2`, when `a` is
+  not a `p`-th power.
 * `TauCeti.IsRosenlichtCoordinates.infinite_algEquiv`: over a separably closed `k`, `F` has
-  infinitely many `k`-automorphisms.
+  infinitely many `k`-automorphisms, for `a ≠ 0`.
 * `TauCeti.IsRosenlichtCoordinates.genus_eq_zero_of_constantCompositum_eq_top`: after adjoining a
   `p`-th root of `a` to the constants, the genus is `0`.
 * `TauCeti.not_forall_finite_algEquiv_of_two_le_genus`: exact constants and genus at least two do
@@ -117,11 +126,6 @@ section Chart
 variable {k E : Type*} [Field k] [Field E] [Algebra k E] {p : ℕ} [hp : Fact p.Prime] [CharP k p]
   {a : k} {x y : E}
 
-omit [CharP k p] in
-private theorem ne_zero_of_forall_pow_ne (ha : ∀ b : k, b ^ p ≠ a) : a ≠ 0 := by
-  rintro rfl
-  exact ha 0 (zero_pow hp.out.ne_zero)
-
 omit [Fact p.Prime] [CharP k p] in
 private theorem ne_zero_of_equation (ha : a ≠ 0) (hx : Transcendental k x)
     (hxy : y ^ p - y = algebraMap k E a * x ^ p) (hp0 : p ≠ 0) : y ≠ 0 := by
@@ -135,9 +139,10 @@ omit [CharP k p] in
 private theorem inv_pow_sub_one_eq (hy : y ≠ 0) (hxy : y ^ p - y = algebraMap k E a * x ^ p) :
     y⁻¹ ^ (p - 1) = 1 - algebraMap k E a * (x / y) ^ p := by
   obtain ⟨n, hn⟩ : ∃ n, p = n + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.out.one_le).symm⟩
-  rw [hn] at hxy ⊢
-  rw [Nat.add_sub_cancel, div_pow, ← mul_div_assoc, ← hxy, sub_div, div_self (pow_ne_zero _ hy),
-    sub_sub_cancel, pow_succ, div_mul_cancel_right₀ hy, inv_pow]
+  rw [hn] at hxy
+  rw [hn, Nat.add_sub_cancel, inv_pow, div_pow, ← mul_div_assoc, ← hxy]
+  field_simp
+  ring
 
 omit [CharP k p] in
 private theorem transcendental_div (ha : a ≠ 0) (hx : Transcendental k x)
@@ -179,9 +184,8 @@ private theorem natDegree_chart (ha : a ≠ 0) : (1 - C a * X ^ p : k[X]).natDeg
     rw [natDegree_neg, natDegree_C_mul_X_pow p a ha]
   simpa using hp.out.pos
 
-private theorem squarefree_chart (ha : ∀ b : k, b ^ p ≠ a) :
+private theorem squarefree_chart (ha0 : a ≠ 0) (ha : ∀ b : k, b ^ p ≠ a) :
     Squarefree (1 - C a * X ^ p : k[X]) := by
-  have ha0 := ne_zero_of_forall_pow_ne ha
   -- `1 - a X ^ p` is associated to `X ^ p - a⁻¹`, which is irreducible.
   have hirr : Irreducible (X ^ p - C a⁻¹ : k[X]) := by
     refine irreducible_X_pow_sub_C_of_prime hp.out fun b hb ↦ ha b⁻¹ ?_
@@ -194,19 +198,10 @@ private theorem squarefree_chart (ha : ∀ b : k, b ^ p ≠ a) :
   exact ((irreducible_isUnit_mul hu).mpr hirr).squarefree
 
 /-- The Kummer exponent `p - 1` of the chart is prime to its degree `p`. -/
-private theorem coprime_sub_one : (p - 1).Coprime p :=
-  (Nat.coprime_self_sub_left hp.out.one_le).mpr (Nat.coprime_one_left p)
-
-private theorem natCast_sub_one_ne_zero [CharP k p] : ((p - 1 : ℕ) : k) ≠ 0 := by
-  rw [Nat.cast_sub hp.out.one_le, CharP.cast_eq_zero, Nat.cast_one, zero_sub, neg_ne_zero]
-  exact one_ne_zero
-
-/-- A field in which some element is not a `p`-th power is infinite, since finite fields are
-perfect. -/
-private theorem infinite_of_forall_pow_ne [CharP k p] (ha : ∀ b : k, b ^ p ≠ a) : Infinite k := by
-  refine not_finite_iff_infinite.mp fun (_ : Finite k) ↦ ?_
-  obtain ⟨b, hb⟩ := surjective_frobenius k p a
-  exact ha b hb
+private theorem coprime_sub_one_natDegree_chart (ha : a ≠ 0) :
+    (p - 1).Coprime (1 - C a * X ^ p : k[X]).natDegree := by
+  rw [natDegree_chart ha]
+  exact (Nat.coprime_self_sub_left hp.out.one_le).mpr (Nat.coprime_one_left p)
 
 end Polynomial
 
@@ -230,105 +225,73 @@ private theorem adjoin_inv_div_eq_top (hy : y ≠ 0) : k⟮y⁻¹, x / y⟯ = �
 omit [CharP k p] in
 /-- The data of the chart: `s = x / y` is transcendental, and for the `k(X)`-algebra structure in
 which `X` acts as `s`, `v = 1 / y` generates `F` and satisfies `v ^ (p - 1) = 1 - a s ^ p`. -/
-private theorem chart (ha : ∀ b : k, b ^ p ≠ a) :
+private theorem chart (ha : a ≠ 0) :
     ∃ hs : Transcendental k (x / y),
       letI := ratFuncAlgebraOfTranscendental hs
       (RatFunc k)⟮y⁻¹⟯ = ⊤ ∧
         y⁻¹ ^ (p - 1) =
           algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (1 - C a * X ^ p)) := by
-  have ha0 := ne_zero_of_forall_pow_ne ha
-  have hy := ne_zero_of_equation ha0 h.transcendental_x h.equation hp.out.ne_zero
-  have hs := transcendental_div ha0 h.transcendental_x h.equation
+  have hy := ne_zero_of_equation ha h.transcendental_x h.equation hp.out.ne_zero
+  have hs := transcendental_div ha h.transcendental_x h.equation
   exact ⟨hs, adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hs (h.adjoin_inv_div_eq_top hy),
-    inv_pow_sub_one_eq_algebraMap ha0 h.transcendental_x h.equation⟩
+    inv_pow_sub_one_eq_algebraMap ha h.transcendental_x h.equation⟩
 
 omit [CharP k p] in
-/-- `F / k` is an algebraic function field, for every `a`: `y` is a root of the monic polynomial
-`T ^ p - T - a x ^ p` over `k(x)`. -/
+/-- `F / k` is an algebraic function field, for every `a`: `(x, y)` is a point of the plane curve
+`Y ^ p - Y - a X ^ p = 0`. -/
 theorem isFunctionField : IsFunctionField k F := by
-  let _ := ratFuncAlgebraOfTranscendental h.transcendental_x
-  have := isScalarTower_ratFuncAlgebraOfTranscendental h.transcendental_x
-  have hgen := adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top h.transcendental_x (z := y)
-    (by rw [Set.pair_comm]; exact h.adjoin_eq_top)
-  set c : RatFunc k := algebraMap k (RatFunc k) a * RatFunc.X ^ p
-  have hint : IsIntegral (RatFunc k) y := by
-    refine ⟨X ^ p - (X + Polynomial.C c), monic_X_pow_sub ?_, ?_⟩
-    · rw [degree_X_add_C]
-      exact_mod_cast hp.out.one_lt
-    · rw [← aeval_def]
-      simp only [c, map_sub, map_pow, aeval_X, map_add, aeval_C, map_mul,
-        algebraMap_ratFuncAlgebraOfTranscendental_X, ← IsScalarTower.algebraMap_apply]
-      linear_combination h.equation
-  have : FiniteDimensional (RatFunc k) F := by
-    refine Module.finite_of_finrank_pos ?_
-    rw [← IntermediateField.finrank_top', ← hgen, IntermediateField.adjoin.finrank hint]
-    exact minpoly.natDegree_pos hint
-  exact (IsFunctionField.ratFunc k).finite_extension
+  refine isFunctionField_of_aeval_eq_zero
+    (g := MvPolynomial.X 1 ^ p - MvPolynomial.X 1 - MvPolynomial.C a * MvPolynomial.X 0 ^ p)
+    (fun hg ↦ X_pow_sub_X_ne_zero (R := k) hp.out.one_lt ?_) h.transcendental_x h.adjoin_eq_top
+    (by simp; linear_combination h.equation)
+  -- Specializing `X 0 ↦ 0`, `X 1 ↦ X` turns `g` into `X ^ p - X`.
+  simpa [hp.out.ne_zero] using congrArg (MvPolynomial.aeval ![(0 : k[X]), X]) hg
 
+omit [CharP k p] in
 /-- **Exact constants**: `k` is integrally closed in `F`. The place at infinity of `k(s)`,
 `s = x / y`, is totally ramified in `F`. -/
-theorem isIntegrallyClosedIn (ha : ∀ b : k, b ^ p ≠ a) : IsIntegrallyClosedIn k F := by
+theorem isIntegrallyClosedIn (ha : a ≠ 0) : IsIntegrallyClosedIn k F := by
   obtain ⟨hs, hgen, hrel⟩ := h.chart ha
   let _ := ratFuncAlgebraOfTranscendental hs
   have := isScalarTower_ratFuncAlgebraOfTranscendental hs
-  exact isIntegrallyClosedIn_of_pow_eq_of_gcd_ord_eq_one (IsFunctionField.ratFunc k) inferInstance
-    hgen hrel natCast_sub_one_ne_zero (Place.infty k)
-    (Place.gcd_ord_infty_algebraMap_eq_one_of_coprime (by
-      rw [natDegree_chart (ne_zero_of_forall_pow_ne ha)]
-      exact coprime_sub_one))
+  exact isIntegrallyClosedIn_of_pow_eq_of_coprime (coprime_sub_one_natDegree_chart ha) hgen hrel
 
 /-- **The genus of Rosenlicht's exceptional field** is `(p - 1)(p - 2) / 2`, when `a` is not a
 `p`-th power. -/
 theorem genus_eq (ha : ∀ b : k, b ^ p ≠ a) : genus k F = (p - 1) * (p - 2) / 2 := by
-  obtain ⟨hs, hgen, hrel⟩ := h.chart ha
+  have ha0 : a ≠ 0 := fun h0 ↦ ha 0 (by rw [h0, zero_pow hp.out.ne_zero])
+  obtain ⟨hs, hgen, hrel⟩ := h.chart ha0
   let _ := ratFuncAlgebraOfTranscendental hs
   have := isScalarTower_ratFuncAlgebraOfTranscendental hs
-  have hc : (p - 1).Coprime (1 - C a * X ^ p : k[X]).natDegree := by
-    rw [natDegree_chart (ne_zero_of_forall_pow_ne ha)]
-    exact coprime_sub_one
-  rw [genus_eq_of_pow_eq_of_coprime hgen hrel natCast_sub_one_ne_zero (squarefree_chart ha) hc,
-    natDegree_chart (ne_zero_of_forall_pow_ne ha), Nat.sub_sub, mul_comm]
+  -- `p - 1 = -1` is invertible in `k`.
+  have hn : ((p - 1 : ℕ) : k) ≠ 0 := by
+    rw [Nat.cast_sub hp.out.one_le, CharP.cast_eq_zero]
+    simp
+  rw [genus_eq_of_pow_eq_of_coprime hgen hrel hn (squarefree_chart ha0 ha)
+    (coprime_sub_one_natDegree_chart ha0), natDegree_chart ha0, Nat.sub_sub, mul_comm]
 
 omit [CharP k p] in
 /-- **The universal property of Rosenlicht coordinates**: a pair `(x', y')` in a field `E ⊇ k`
 with `x'` transcendental and `y' ^ p - y' = a x' ^ p` is the image of `(x, y)` under a `k`-algebra
-map `F → E`, when `a` is not a `p`-th power. -/
-theorem exists_algHom (ha : ∀ b : k, b ^ p ≠ a) {E : Type*} [Field E] [Algebra k E] {x' y' : E}
+map `F → E`, when `a ≠ 0`. -/
+theorem exists_algHom (ha : a ≠ 0) {E : Type*} [Field E] [Algebra k E] {x' y' : E}
     (hx' : Transcendental k x') (hy' : y' ^ p - y' = algebraMap k E a * x' ^ p) :
     ∃ σ : F →ₐ[k] E, σ x = x' ∧ σ y = y' := by
-  have ha0 := ne_zero_of_forall_pow_ne ha
-  have hy := ne_zero_of_equation ha0 h.transcendental_x h.equation hp.out.ne_zero
-  have hy'0 := ne_zero_of_equation ha0 hx' hy' hp.out.ne_zero
+  have hy := ne_zero_of_equation ha h.transcendental_x h.equation hp.out.ne_zero
+  have hy'0 := ne_zero_of_equation ha hx' hy' hp.out.ne_zero
   obtain ⟨hs, hgen, hrel⟩ := h.chart ha
-  have hs' := transcendental_div ha0 hx' hy'
+  have hs' := transcendental_div ha hx' hy'
   let _ := ratFuncAlgebraOfTranscendental hs
   have := isScalarTower_ratFuncAlgebraOfTranscendental hs
   let _ := ratFuncAlgebraOfTranscendental hs'
   have := isScalarTower_ratFuncAlgebraOfTranscendental hs'
-  have hrel' := inv_pow_sub_one_eq_algebraMap ha0 hx' hy'
-  set c := algebraMap k[X] (RatFunc k) (1 - C a * X ^ p)
-  have hn0 : p - 1 ≠ 0 := (Nat.sub_pos_of_lt hp.out.one_lt).ne'
-  -- The minimal polynomial of `v = 1 / y` over `k(s)` is `X ^ (p - 1) - (1 - a s ^ p)`.
-  have hirr : Irreducible (X ^ (p - 1) - Polynomial.C c) :=
-    (Place.infty k).valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn0 (by
-      rw [Valuation.ord_def, ← Place.ord_def]
-      refine Place.gcd_ord_infty_algebraMap_eq_one_of_coprime ?_
-      rw [natDegree_chart ha0]
-      exact coprime_sub_one)
-  have hmin : minpoly (RatFunc k) y⁻¹ = X ^ (p - 1) - Polynomial.C c :=
-    (minpoly.eq_of_irreducible_of_monic hirr (by simp [hrel]) (monic_X_pow_sub_C c hn0)).symm
-  have hint : IsIntegral (RatFunc k) y⁻¹ :=
-    ⟨_, monic_X_pow_sub_C c hn0, by simp [eval₂_eq_eval_map, hrel]⟩
-  let e : AdjoinRoot (minpoly (RatFunc k) y⁻¹) ≃ₐ[RatFunc k] F :=
-    (IntermediateField.adjoinRootEquivAdjoin (RatFunc k) hint).trans
-      ((IntermediateField.equivOfEq hgen).trans IntermediateField.topEquiv)
-  let σ : F →ₐ[RatFunc k] E :=
-    (AdjoinRoot.liftAlgHom _ (Algebra.ofId (RatFunc k) E) y'⁻¹ (by
-      simp [hmin, eval₂_eq_eval_map, hrel'])).comp e.symm.toAlgHom
-  have hσv : σ y⁻¹ = y'⁻¹ := by
-    have he : e (AdjoinRoot.root _) = y⁻¹ := by
-      simp [e, IntermediateField.adjoinRootEquivAdjoin_apply_root]
-    simp [σ, ← he]
+  have hrel' := inv_pow_sub_one_eq_algebraMap ha hx' hy'
+  have : NeZero (p - 1) := ⟨(Nat.sub_pos_of_lt hp.out.one_lt).ne'⟩
+  -- `F / k(s)` is the Kummer extension generated by `v = 1 / y`; send `v` to `1 / y'`.
+  let σ : F →ₐ[RatFunc k] E := kummerLift hrel hgen
+    (finrank_ratFunc_eq_of_pow_eq_of_coprime (coprime_sub_one_natDegree_chart ha) hgen hrel)
+    y'⁻¹ hrel'
+  have hσv : σ y⁻¹ = y'⁻¹ := kummerLift_apply_gen ..
   have hσs : σ (x / y) = x' / y' := by
     rw [← algebraMap_ratFuncAlgebraOfTranscendental_X hs, AlgHom.commutes,
       algebraMap_ratFuncAlgebraOfTranscendental_X hs']
@@ -339,11 +302,10 @@ theorem exists_algHom (ha : ∀ b : k, b ^ p ≠ a) {E : Type*} [Field E] [Algeb
   · calc σ y = σ y⁻¹⁻¹ := by rw [inv_inv]
       _ = y' := by rw [map_inv₀, hσv, inv_inv]
 
-/-- **Infinitely many automorphisms**: over a separably closed field `k`, the translations
-`x ↦ x + β`, `y ↦ y + α` with `α ^ p - α = a β ^ p`, one for each `β ∈ k`, are pairwise distinct
-`k`-automorphisms of `F`. -/
-theorem infinite_algEquiv [IsSepClosed k] (ha : ∀ b : k, b ^ p ≠ a) : Infinite (F ≃ₐ[k] F) := by
-  have := infinite_of_forall_pow_ne ha
+/-- **Infinitely many automorphisms**: over a separably closed field `k`, when `a ≠ 0`, the
+translations `x ↦ x + β`, `y ↦ y + α` with `α ^ p - α = a β ^ p`, one for each `β ∈ k`, are
+pairwise distinct `k`-automorphisms of `F`. -/
+theorem infinite_algEquiv [IsSepClosed k] (ha : a ≠ 0) : Infinite (F ≃ₐ[k] F) := by
   have : CharP F p := charP_of_injective_algebraMap (algebraMap k F).injective p
   have key (β : k) : ∃ σ : F ≃ₐ[k] F, σ x = x + algebraMap k F β := by
     -- An Artin–Schreier root `α ^ p - α = a β ^ p`, which exists as `k` is separably closed.
@@ -414,12 +376,6 @@ end IsRosenlichtCoordinates
 
 /-! ### Rosenlicht's counterexample over the separable closure of `𝔽₅(t)` -/
 
-private theorem intDegree_pow {K : Type*} [Field K] {f : RatFunc K} (hf : f ≠ 0) (n : ℕ) :
-    (f ^ n).intDegree = n * f.intDegree := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, RatFunc.intDegree_mul (pow_ne_zero n hf) hf, ih]; push_cast; ring
-
 /-- The counterexample over an abstract field: if `k` is separably closed of characteristic
 `p ≥ 5`, `a ∈ k` is not a `p`-th power and `K` is an algebraic closure of `k`, then the
 Rosenlicht field `k(x, y)` inside `K(w)`, with `y = w ^ p` and `x = (w ^ p - w) / b` for
@@ -434,10 +390,9 @@ private theorem false_of_forall_finite_algEquiv {p : ℕ} [hp : Fact p.Prime] (h
   have := IsAlgClosure.isAlgClosed k (K := K)
   have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
   obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap k K a) hp.out.pos
-  have hb0 : b ≠ 0 := ne_zero_pow hp.out.ne_zero (by
-    rw [hb]
-    exact (_root_.map_ne_zero _).mpr (IsRosenlichtCoordinates.ne_zero_of_forall_pow_ne ha))
-  set w : RatFunc K := RatFunc.X
+  have ha0 : a ≠ 0 := fun h0 ↦ ha 0 (by rw [h0, zero_pow hp.out.ne_zero])
+  have hb0 : b ≠ 0 := ne_zero_pow hp.out.ne_zero (by rw [hb]; exact (_root_.map_ne_zero _).mpr ha0)
+  set w : RatFunc K := RatFunc.X with hw
   set x := algebraMap K (RatFunc K) b⁻¹ * (w ^ p - w)
   set y := w ^ p
   have hx : Transcendental k x := by
@@ -450,8 +405,9 @@ private theorem false_of_forall_finite_algEquiv {p : ℕ} [hp : Fact p.Prime] (h
         (ne_zero_of_natDegree_gt (n := 0) (by rw [hf]; exact hp.out.pos))))
     simpa [x, w, RatFunc.algebraMap_eq_C] using this
   have hxy : y ^ p - y = algebraMap k (RatFunc K) a * x ^ p := by
-    rw [IsScalarTower.algebraMap_apply k K (RatFunc K), ← hb, mul_pow, ← mul_assoc, ← map_pow,
-      ← map_mul, ← mul_pow, mul_inv_cancel₀ hb0, one_pow, map_one, one_mul, sub_pow_char]
+    have hb0' : algebraMap K (RatFunc K) b ≠ 0 := (_root_.map_ne_zero _).mpr hb0
+    simp only [x, y, IsScalarTower.algebraMap_apply k K (RatFunc K), ← hb, map_pow, map_inv₀]
+    rw [← mul_pow, mul_inv_cancel_left₀ hb0', sub_pow_char]
   have h := IsRosenlichtCoordinates.adjoin hx hxy
   have hc : constantCompositum k⟮x, y⟯ K (RatFunc K) = ⊤ := by
     rw [constantCompositum_eq_top_iff_adjoin_range_eq_top, eq_top_iff, ← RatFunc.adjoin_X,
@@ -463,14 +419,13 @@ private theorem false_of_forall_finite_algEquiv {p : ℕ} [hp : Fact p.Prime] (h
     -- `w = y - b x`.
     have : w = y - algebraMap K (RatFunc K) b * x := by
       rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ hb0, map_one, one_mul, sub_sub_cancel]
-    change w ∈ _
-    rw [this]
+    rw [← hw, this]
     exact sub_mem hy (mul_mem (IntermediateField.algebraMap_mem _ _) hx)
   have h2 : 2 ≤ genus k k⟮x, y⟯ := by
     rw [h.genus_eq ha, Nat.le_div_iff_mul_le two_pos]
     exact le_trans (by norm_num) (Nat.mul_le_mul (by omega : 4 ≤ p - 1) (by omega : 3 ≤ p - 2))
-  exact not_finite_iff_infinite.mpr (h.infinite_algEquiv ha)
-    (H _ _ h.isFunctionField (h.isIntegrallyClosedIn ha) hc h2)
+  exact not_finite_iff_infinite.mpr (h.infinite_algEquiv ha0)
+    (H _ _ h.isFunctionField (h.isIntegrallyClosedIn ha0) hc h2)
 
 /-- **The positive geometric genus hypothesis of Rosenlicht's finiteness theorem cannot be
 dropped.** There are a field `k`, an algebraic closure `K` of `k` and a function field `F / k` with
@@ -501,7 +456,7 @@ theorem not_forall_finite_algEquiv_of_two_le_genus :
   have hcX := (algebraMap L _).injective hb
   have hc0 : c ≠ 0 := fun h ↦ RatFunc.X_ne_zero (by rw [← hcX, h, zero_pow (by norm_num)])
   have hc := congrArg RatFunc.intDegree hcX
-  rw [intDegree_pow hc0, RatFunc.intDegree_X] at hc
+  rw [RatFunc.intDegree_pow hc0, RatFunc.intDegree_X] at hc
   omega
 
 end TauCeti
