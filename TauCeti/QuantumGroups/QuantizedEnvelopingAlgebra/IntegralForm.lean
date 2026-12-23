@@ -40,6 +40,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   of words in the generators) and induction principles.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormCounit D K`: the counit `U_A →ₐ[A] A`, when
   `A → K` is injective.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormChevalleyInvolution D K`: the Chevalley involution
+  of `U_A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormSubmodule`: a generator-stable `A`-lattice as a
   `U_A`-submodule.
 
@@ -466,6 +468,40 @@ theorem chevalleyInvolution_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [map_mul]; exact mul_mem hx hy
+
+variable (D K) in
+/-- The Chevalley involution of `U_A`, the restriction of the Chevalley involution of `U_v`. -/
+noncomputable def integralFormChevalleyInvolution :
+    integralForm D K ≃ₐ[ℤ[T;T⁻¹]] integralForm D K :=
+  let f : integralForm D K →ₐ[ℤ[T;T⁻¹]] integralForm D K :=
+    ((((chevalleyInvolution D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toAlgHom).comp
+      (integralForm D K).val).codRestrict (integralForm D K) fun x =>
+        chevalleyInvolution_mem_integralForm x.property
+  have h : f.comp f = AlgHom.id _ _ := by
+    ext x
+    simp [f]
+  AlgEquiv.ofAlgHom f f h h
+
+/-- The involution of `U_A` is the Chevalley involution of `U_v` on underlying elements. -/
+@[simp]
+theorem coe_integralFormChevalleyInvolution (x : integralForm D K) :
+    (integralFormChevalleyInvolution D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      chevalleyInvolution D (laurentParameter K) x := by
+  simp [integralFormChevalleyInvolution]
+
+variable (D K) in
+/-- The Chevalley involution of `U_A` is its own inverse. -/
+@[simp]
+theorem integralFormChevalleyInvolution_symm :
+    (integralFormChevalleyInvolution D K).symm = integralFormChevalleyInvolution D K := by
+  rw [integralFormChevalleyInvolution, AlgEquiv.ofAlgHom_symm]
+
+/-- Applying the Chevalley involution of `U_A` twice gives the identity. -/
+@[simp]
+theorem integralFormChevalleyInvolution_integralFormChevalleyInvolution (x : integralForm D K) :
+    integralFormChevalleyInvolution D K (integralFormChevalleyInvolution D K x) = x := by
+  simpa only [integralFormChevalleyInvolution_symm] using
+    (integralFormChevalleyInvolution D K).symm_apply_apply x
 
 /-- The anti-involution `reverse` maps `U_A` into itself. -/
 theorem reverse_mem_integralForm
