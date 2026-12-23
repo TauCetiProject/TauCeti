@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Module.BassModule
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Fraction
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Denominators
 import Mathlib.RingTheory.Localization.Saturation
-import TauCeti.Algebra.Category.ModuleCat.Projective.SequentialColimit
+import TauCeti.Algebra.Category.ModuleCat.Ext.BassModule
 import TauCeti.RingTheory.Localization.BassModule
 
 /-!
@@ -233,11 +233,8 @@ theorem free_resolution : Function.Injective (differential R) ∧
 theorem hasProjectiveDimensionLE_one (R L : Type u) [CommRing R] [CommRing L] [Algebra R[T;T⁻¹] L]
     [IsLocalization (denominators R) L] :
     HasProjectiveDimensionLE (ModuleCat.of R[T;T⁻¹] L) 1 :=
-  ModuleCat.hasProjectiveDimensionLT_succ_of_isColimit _
-    ((Algebra.linearMap R[T;T⁻¹] L).localizationSequentialCoconeIsColimit (factor R)
-      (exists_dvd_prod_Ico_factor R)) 1 fun _ ↦
-        -- Every object of the sequence is the free module of rank one.
-        inferInstanceAs (HasProjectiveDimensionLT (ModuleCat.of R[T;T⁻¹] R[T;T⁻¹]) 1)
+  (exact_differential_augmentation R L).hasProjectiveDimensionLE_one_of_bassDiff
+    (augmentation_surjective R L)
 
 end Resolution
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.Module.BassModule.Telescope
 import TauCeti.Algebra.Category.ModuleCat.Algebra
@@ -31,6 +32,10 @@ with the first map of the resolution is the telescope map `(xₖ) ↦ (xₖ - a 
 telescope map, that is `lim` and `lim¹` of the tower `N ←a₀ N ←a₁ N ← ⋯`. The statement for `Hom`
 is `Function.Exact.homEquivKerSeqTelescope`.
 
+For the colimit of a sequence of modules, `ModuleCat.telescopeShortComplex` is the analogous
+resolution by direct sums of the terms of the sequence. Here `L` need not be given as a colimit:
+only the presentation `p` is used, and the terms of the resolution are the free modules `ℕ →₀ R`.
+
 ## Main definitions
 
 * `ModuleCat.extOneEquivCokerSeqTelescope`: `Ext¹(L, N)` is the cokernel of the telescope map of
@@ -39,6 +44,8 @@ is `Function.Exact.homEquivKerSeqTelescope`.
 ## Main results
 
 * `Function.Exact.shortExact_bassShortComplex`: the free resolution of `L`.
+* `Function.Exact.hasProjectiveDimensionLE_one_of_bassDiff`: `L` has projective dimension at most
+  one.
 * `ModuleCat.bijective_seqTelescope_iff_subsingleton_hom_and_subsingleton_ext_one`: the
   telescope map of `N` is bijective if and only if `Hom(L, N)` and `Ext¹(L, N)` vanish.
 
@@ -73,6 +80,13 @@ abbrev bassShortComplex (hp : Exact (bassDiff a) p) :
 theorem shortExact_bassShortComplex (hp : Exact (bassDiff a) p)
     (hs : Surjective p) : (bassShortComplex hp).ShortExact :=
   ModuleCat.shortComplex_shortExact _ hp (bassDiff_injective a) hs
+
+/-- A module with a telescope presentation has projective dimension at most one. -/
+theorem hasProjectiveDimensionLE_one_of_bassDiff (hp : Exact (bassDiff a) p) (hs : Surjective p) :
+    HasProjectiveDimensionLE (ModuleCat.of R L) 1 :=
+  (hp.shortExact_bassShortComplex hs).hasProjectiveDimensionLT_X₃ 1
+    (inferInstanceAs (HasProjectiveDimensionLT (ModuleCat.of R (ℕ →₀ R)) 1))
+    (inferInstanceAs (HasProjectiveDimensionLT (ModuleCat.of R (ℕ →₀ R)) 2))
 
 end Function.Exact
 
