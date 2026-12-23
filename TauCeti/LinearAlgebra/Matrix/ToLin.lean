@@ -560,6 +560,22 @@ end LinearEquiv
 
 namespace Matrix
 
+open scoped Matrix in
+/-- Conjugating a matrix transports its image by the inverse change of coordinates. -/
+theorem mem_range_mulVecLin_conj_iff {K n : Type*} [CommSemiring K] [Fintype n] [DecidableEq n]
+    (V : GL n K) (B : Matrix n n K) (x : n → K) :
+    x ∈ LinearMap.range (V⁻¹.val * B * V.val).mulVecLin ↔
+      V.val *ᵥ x ∈ LinearMap.range B.mulVecLin := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    refine ⟨V.val *ᵥ y, ?_⟩
+    simp [mulVec_mulVec, ← Matrix.mul_assoc]
+  · rintro ⟨y, hy⟩
+    refine ⟨V⁻¹.val *ᵥ y, ?_⟩
+    rw [mulVecLin_apply, Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec,
+      mulVec_mulVec y, V.mul_inv, one_mulVec, ← mulVecLin_apply B, hy]
+    simp [mulVec_mulVec]
+
 /-- Evaluate a matrix on a finitely supported vector in the standard basis by multiplying
 its coefficient function and reading the result in the target basis. -/
 theorem toLin_basisSingleOne_apply {R m n V : Type*} [CommSemiring R] [Fintype n]

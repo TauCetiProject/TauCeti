@@ -14,10 +14,10 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
-# Row kernels and interpolation
+# Row kernels and hyperplanes
 
 A matrix encodes a family of hyperplanes as its row kernels. When the matrix is square,
-a trivial intersection is equivalent to unique interpolation at arbitrary nonzero nodes.
+a trivial intersection of the kernels is equivalent to invertibility.
 -/
 
 public section
@@ -69,59 +69,5 @@ theorem exists_gl_mem_range_iff_of_finrank_ker_eq_one (M : n → Matrix n n K)
       x ∈ LinearMap.range (M i).mulVecLin ↔ (V.val *ᵥ x) i = 0 := by
   obtain ⟨C, hC⟩ := exists_matrix_mem_range_iff_of_finrank_ker_eq_one M hM
   exact ⟨((isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C _ hC).mpr h).unit, hC⟩
-
-omit [DecidableEq n] in
-/-- The row conditions for interpolation are a single matrix equation. -/
-theorem forall_mulVec_sub_inv_smul_apply_eq_zero_iff (C : Matrix n n K) (z : n → Kˣ) (x y : n → K) :
-    (∀ i, (C *ᵥ (x - (z i : K)⁻¹ • y)) i = 0) ↔
-      C *ᵥ y = fun i => (z i : K) * (C *ᵥ x) i := by
-  rw [funext_iff]
-  apply forall_congr'
-  intro i
-  simp only [mulVec_sub, mulVec_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_eq_zero]
-  rw [eq_comm, inv_mul_eq_iff_eq_mul₀ (z i).ne_zero]
-
-/-- Every value at infinity determines a unique interpolating section exactly when
-the matrix of constraints is invertible. -/
-theorem forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit
-    (C : Matrix n n K) (z : n → Kˣ) :
-    (∀ x : n → K, ∃! y : n → K, ∀ i, (C *ᵥ (x - (z i : K)⁻¹ • y)) i = 0) ↔ IsUnit C := by
-  simp_rw [forall_mulVec_sub_inv_smul_apply_eq_zero_iff]
-  constructor
-  · intro h
-    apply mulVec_injective_iff_isUnit.mp
-    refine (injective_iff_map_eq_zero C.mulVecLin).mpr fun x hx => ?_
-    have hu := h (0 : n → K)
-    simp only [mulVec_zero, Pi.zero_apply, mul_zero] at hu
-    exact hu.unique hx (mulVec_zero C)
-  · intro h x
-    have hb : Function.Bijective C.mulVec :=
-      ⟨mulVec_injective_iff_isUnit.mpr h, mulVec_surjective_iff_isUnit.mpr h⟩
-    exact hb.existsUnique _
-
-omit [DecidableEq n] in
-/-- Interpolation for prescribed row kernels is unique for every value at infinity
-exactly when the intersection of the kernels is trivial. -/
-theorem existsUnique_sub_inv_smul_mem_iff (C : Matrix n n K) (z : n → Kˣ)
-    (H : n → Submodule K (n → K))
-    (hH : ∀ i x, x ∈ H i ↔ (C *ᵥ x) i = 0) :
-    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (z i : K)⁻¹ • y ∈ H i) ↔
-      ⨅ i, H i = ⊥ := by
-  classical
-  simp_rw [hH]
-  rw [forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit,
-    isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C H hH]
-
-omit [DecidableEq n] in
-/-- For families of corank-one matrices, the obstruction to unique interpolation is exactly
-the common image intersection. The interpolation nodes may be prescribed separately. -/
-theorem existsUnique_sub_inv_smul_mem_range_iff (M : n → Matrix n n K)
-    (u : n → Kˣ)
-    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1) :
-    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈
-      LinearMap.range (M i).mulVecLin) ↔
-      ⨅ i, LinearMap.range (M i).mulVecLin = ⊥ := by
-  obtain ⟨C, hC⟩ := exists_matrix_mem_range_iff_of_finrank_ker_eq_one M hM
-  exact existsUnique_sub_inv_smul_mem_iff C u _ hC
 
 end Matrix

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.Row
 
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Polynomial.RightFactor
 
@@ -39,6 +40,61 @@ open scoped Matrix
 namespace Matrix
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
+omit [DecidableEq n] in
+/-- The row conditions for interpolation are a single matrix equation. -/
+theorem forall_mulVec_sub_inv_smul_apply_eq_zero_iff {m : Type*}
+    (C : Matrix m n K) (z : m → Kˣ) (x y : n → K) :
+    (∀ i, (C *ᵥ (x - (z i : K)⁻¹ • y)) i = 0) ↔
+      C *ᵥ y = fun i => (z i : K) * (C *ᵥ x) i := by
+  rw [funext_iff]
+  apply forall_congr'
+  intro i
+  simp only [mulVec_sub, mulVec_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_eq_zero]
+  rw [eq_comm, inv_mul_eq_iff_eq_mul₀ (z i).ne_zero]
+
+/-- Every value at infinity determines a unique interpolating section exactly when
+the matrix of constraints is invertible. -/
+theorem forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit
+    (C : Matrix n n K) (z : n → Kˣ) :
+    (∀ x : n → K, ∃! y : n → K, ∀ i, (C *ᵥ (x - (z i : K)⁻¹ • y)) i = 0) ↔ IsUnit C := by
+  simp_rw [forall_mulVec_sub_inv_smul_apply_eq_zero_iff]
+  constructor
+  · intro h
+    apply mulVec_injective_iff_isUnit.mp
+    refine (injective_iff_map_eq_zero C.mulVecLin).mpr fun x hx => ?_
+    have hu := h (0 : n → K)
+    simp only [mulVec_zero, Pi.zero_apply, mul_zero] at hu
+    exact hu.unique hx (mulVec_zero C)
+  · intro h x
+    have hb : Function.Bijective C.mulVec :=
+      ⟨mulVec_injective_iff_isUnit.mpr h, mulVec_surjective_iff_isUnit.mpr h⟩
+    exact hb.existsUnique _
+
+omit [DecidableEq n] in
+/-- Interpolation for prescribed row kernels is unique for every value at infinity
+exactly when the intersection of the kernels is trivial. -/
+theorem existsUnique_sub_inv_smul_mem_iff (C : Matrix n n K) (z : n → Kˣ)
+    (H : n → Submodule K (n → K))
+    (hH : ∀ i x, x ∈ H i ↔ (C *ᵥ x) i = 0) :
+    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (z i : K)⁻¹ • y ∈ H i) ↔
+      ⨅ i, H i = ⊥ := by
+  classical
+  simp_rw [hH]
+  rw [forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit,
+    isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C H hH]
+
+omit [DecidableEq n] in
+/-- For families of corank-one matrices, the obstruction to unique interpolation is exactly
+the common image intersection. The interpolation nodes may be prescribed separately. -/
+theorem existsUnique_sub_inv_smul_mem_range_iff (M : n → Matrix n n K)
+    (u : n → Kˣ)
+    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1) :
+    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈
+      LinearMap.range (M i).mulVecLin) ↔
+      ⨅ i, LinearMap.range (M i).mulVecLin = ⊥ := by
+  obtain ⟨C, hC⟩ := exists_matrix_mem_range_iff_of_finrank_ker_eq_one M hM
+  exact existsUnique_sub_inv_smul_mem_iff C u _ hC
+
 namespace GeneralLinearGroup
 
 /-- Interpolation characterizes the conjugate of the diagonal matrix of the nodes. -/
@@ -51,14 +107,6 @@ theorem forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff
   simp_rw [forall_mulVec_sub_inv_smul_apply_eq_zero_iff]
   rw [Matrix.mul_assoc, Units.eq_inv_mul_iff_mul_eq V, Matrix.ext_iff_mulVec]
   simp only [← mulVec_mulVec, funext_iff, mulVec_diagonal]
-
-private theorem mem_range_mulVecLin_conj_iff (V : GL n K) (B : Matrix n n K) (x : n → K) :
-    x ∈ LinearMap.range (V⁻¹.val * B * V.val).mulVecLin ↔
-      V.val *ᵥ x ∈ LinearMap.range B.mulVecLin := by
-  rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _
-    (LinearMap.range_eq_top.mpr (mulVec_surjective_iff_isUnit.mpr V.isUnit)),
-    mulVecLin_mul, LinearMap.range_comp, ← coe_toLin, map_inv]
-  exact Submodule.mem_map_equiv _ (x := x) (e := (toLin V).toLinearEquiv.symm)
 
 /-- The image at a node is the intersection of the row kernels for that node.
 This includes repeated nodes and gives the full space away from all nodes. -/
@@ -118,9 +166,10 @@ theorem exists_eq_charmatrix_mul_of_rightFactorGauge_mulVec_mem_range
   rw [hs, inv_smul_smul₀ q.ne_zero, exists_charmatrix_conj_diagonal_mul_iff]
   intro i
   funext j
-  rw [← dotProduct_single_one (V.val i ᵥ* _) j, ← dotProduct_mulVec]
-  have he := (hC i _).mp ⟨Pi.single j 1, mulVecLin_apply _ _⟩
-  rw [mulVec_apply, row_apply'] at he
-  exact he
+  have he := (hC i (A.map (eval (z i : K)) *ᵥ Pi.single j 1)).mp
+    (LinearMap.mem_range_self _ (Pi.single j 1))
+  simpa only [mulVec_apply, row_apply', dotProduct_mulVec, dotProduct_single_one,
+    Pi.zero_apply] using he
+
 
 end Matrix
