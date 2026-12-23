@@ -5,9 +5,9 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Analysis.ODE.ExistUnique
 public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModes.Core
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.ODE.ExistUnique
 
 /-!
 # Phase-field comparison for normalized parabolic modes
@@ -59,76 +59,21 @@ theorem hasDerivAt_phase_of_vectorModeODE {k y : ℝ} {B : Block ι}
     linear_combination hi
   exact (hf.prodMk hf').congr_deriv (Prod.ext rfl hsecond)
 
-open scoped Matrix.Norms.Operator in
-/-- The second component of the phase field is bounded on heights bounded below by `a`. -/
-private theorem norm_parabolicPhaseField_snd_le (k : ℝ) (B : Block ι) {a t : ℝ}
-    (ha : 0 < a) (hat : a ≤ t) (uv : (ι → ℂ) × (ι → ℂ)) :
-    ‖(parabolicPhaseField k t B uv).2‖ ≤
-      (|k| / a + (2 * Real.pi * |k| / a) * ‖B‖ + (4 * Real.pi ^ 2) * ‖B * B‖) * ‖uv‖ := by
-  have ht : 0 < t := ha.trans_le hat
-  have hdiv : |k / t| ≤ |k| / a := by
-    rw [abs_div, abs_of_pos ht]
-    exact div_le_div_of_nonneg_left (abs_nonneg k) ha hat
-  have hdiv₂ : |2 * Real.pi * k / t| ≤ 2 * Real.pi * |k| / a := by
-    rw [show 2 * Real.pi * k / t = (2 * Real.pi) * (k / t) by ring, abs_mul,
-      abs_of_nonneg (by positivity), mul_div_assoc]
-    exact mul_le_mul_of_nonneg_left hdiv (by positivity)
-  have hfst : ‖uv.1‖ ≤ ‖uv‖ := norm_fst_le uv
-  have hsnd : ‖uv.2‖ ≤ ‖uv‖ := norm_snd_le uv
-  have hmB : ‖Matrix.mulVec B uv.1‖ ≤ ‖B‖ * ‖uv‖ :=
-    (Matrix.linfty_opNorm_mulVec B uv.1).trans (mul_le_mul_of_nonneg_left hfst (norm_nonneg B))
-  have hmB₂ : ‖Matrix.mulVec (B * B) uv.1‖ ≤ ‖B * B‖ * ‖uv‖ :=
-    (Matrix.linfty_opNorm_mulVec (B * B) uv.1).trans
-      (mul_le_mul_of_nonneg_left hfst (norm_nonneg (B * B)))
-  have h₁ : |k / t| * ‖uv.2‖ ≤ (|k| / a) * ‖uv‖ :=
-    mul_le_mul hdiv hsnd (norm_nonneg _) (by positivity)
-  have h₂ : |2 * Real.pi * k / t| * ‖Matrix.mulVec B uv.1‖ ≤
-      (2 * Real.pi * |k| / a) * (‖B‖ * ‖uv‖) :=
-    mul_le_mul hdiv₂ hmB (norm_nonneg _) (by positivity)
-  have h₃ : (4 * Real.pi ^ 2) * ‖Matrix.mulVec (B * B) uv.1‖ ≤
-      (4 * Real.pi ^ 2) * (‖B * B‖ * ‖uv‖) :=
-    mul_le_mul_of_nonneg_left hmB₂ (by positivity)
-  rw [parabolicPhaseField_snd]
-  calc
-    _ ≤ ‖-(k / t) • uv.2‖ + ‖(2 * Real.pi * k / t) • Matrix.mulVec B uv.1‖ +
-          ‖(4 * Real.pi ^ 2) • Matrix.mulVec (B * B) uv.1‖ :=
-      (norm_add_le _ _).trans (by gcongr; exact norm_sub_le _ _)
-    _ ≤ _ := by
-      simp only [norm_smul, Real.norm_eq_abs, abs_neg,
-        abs_of_nonneg (show 0 ≤ 4 * Real.pi ^ 2 by positivity)]
-      nlinarith [h₁, h₂, h₃]
-
-open scoped Matrix.Norms.Operator in
-/-- A uniform phase-field norm bound on heights bounded below by `a`. -/
-theorem norm_parabolicPhaseField_le (k : ℝ) (B : Block ι) {a t : ℝ}
-    (ha : 0 < a) (hat : a ≤ t) (uv : (ι → ℂ) × (ι → ℂ)) :
-    ‖parabolicPhaseField k t B uv‖ ≤
-      (1 + |k| / a + (2 * Real.pi * |k| / a) * ‖B‖ +
-        (4 * Real.pi ^ 2) * ‖B * B‖) * ‖uv‖ := by
-  have hC : 0 ≤ |k| / a + (2 * Real.pi * |k| / a) * ‖B‖ +
-      (4 * Real.pi ^ 2) * ‖B * B‖ := by positivity
-  rw [Prod.norm_def]
-  apply max_le
-  · rw [parabolicPhaseField_fst]
-    exact (norm_snd_le uv).trans (by nlinarith [norm_nonneg uv])
-  · exact (norm_parabolicPhaseField_snd_le k B ha hat uv).trans (by nlinarith [norm_nonneg uv])
-
-open scoped Matrix.Norms.Operator in
-/-- For heights bounded below by a positive `r`, the phase fields have a common Lipschitz
-constant. -/
-theorem exists_lipschitzWith_parabolicPhaseField (k : ℝ) (B : Block ι) {r : ℝ}
-    (hr : 0 < r) : ∃ K : NNReal, ∀ t, r ≤ t → LipschitzWith K (parabolicPhaseField k t B) := by
-  let C := 1 + |k| / r + (2 * Real.pi * |k| / r) * ‖B‖ +
-    (4 * Real.pi ^ 2) * ‖B * B‖
-  have hC : 0 ≤ C := by dsimp [C]; positivity
-  refine ⟨⟨C, hC⟩, fun t hat ↦ LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-  have hlinear : parabolicPhaseField k t B x - parabolicPhaseField k t B y =
-      parabolicPhaseField k t B (x - y) := by
-    refine Prod.ext (by simp) ?_
-    simp only [Prod.snd_sub, Prod.fst_sub, parabolicPhaseField_snd, Matrix.mulVec_sub, smul_sub]
-    abel
-  rw [dist_eq_norm, dist_eq_norm, hlinear]
-  exact norm_parabolicPhaseField_le k B hr hat (x - y)
+/-- The phase field is continuously differentiable at every nonzero time. -/
+private theorem contDiffAt_parabolicPhaseField (k : ℝ) (B : Block ι)
+    (p : ℝ × ((ι → ℂ) × (ι → ℂ))) (hp : p.1 ≠ 0) :
+    ContDiffAt ℝ 1 (fun q : ℝ × ((ι → ℂ) × (ι → ℂ)) ↦
+      parabolicPhaseField k q.1 B q.2) p := by
+  have ht : ContDiffAt ℝ 1 Prod.fst p := contDiff_fst.contDiffAt
+  have hf : ContDiffAt ℝ 1 (fun q ↦ q.2.1) p := (contDiff_fst.comp contDiff_snd).contDiffAt
+  have hg : ContDiffAt ℝ 1 (fun q ↦ q.2.2) p := (contDiff_snd.comp contDiff_snd).contDiffAt
+  have hmul (A : Block ι) : ContDiffAt ℝ 1 (fun q ↦ A.mulVec q.2.1) p := by
+    exact ((Matrix.mulVecLin A).restrictScalars ℝ).toContinuousLinearMap.contDiff.contDiffAt.comp
+      p hf
+  unfold parabolicPhaseField
+  exact hg.prodMk (((((contDiffAt_const.div ht hp).neg).smul hg).sub
+    ((contDiffAt_const.div ht hp).smul (hmul B))).add
+    ((hmul (B * B)).const_smul (4 * Real.pi ^ 2)))
 
 /-- Two phase trajectories on positive heights that agree at height one agree at every positive
 height. -/
@@ -137,26 +82,12 @@ theorem phase_solution_unique_of_eq_one (k : ℝ) (B : Block ι)
     (hu : ∀ y, 0 < y → HasDerivAt u (parabolicPhaseField k y B (u y)) y)
     (hv : ∀ y, 0 < y → HasDerivAt v (parabolicPhaseField k y B (v y)) y)
     (h₁ : u 1 = v 1) {y : ℝ} (hy : 0 < y) : u y = v y := by
-  let a := min y 1 / 2
-  let b := max y 1 + 1
-  have hmin : 0 < min y 1 := lt_min hy zero_lt_one
-  have ha : 0 < a := by dsimp [a]; positivity
-  have hay : a < y := by
-    exact (show min y 1 / 2 < y from (half_lt_self hmin).trans_le (min_le_left y 1))
-  have ha₁ : a < 1 := by
-    exact (show min y 1 / 2 < 1 from (half_lt_self hmin).trans_le (min_le_right y 1))
-  have hyb : y < b := by dsimp [b]; nlinarith [le_max_left y 1]
-  have h₁b : 1 < b := by dsimp [b]; nlinarith [le_max_right y 1]
-  obtain ⟨K, hK⟩ := exists_lipschitzWith_parabolicPhaseField k B ha
-  have huniq := ODE_solution_unique_of_mem_Icc
-    (s := fun _ ↦ Set.univ) (v := fun t ↦ parabolicPhaseField k t B) (K := K)
-    (fun t ht ↦ (hK t (le_of_lt ht.1)).lipschitzOnWith)
-    (show (1 : ℝ) ∈ Ioo a b from ⟨ha₁, h₁b⟩)
-    (fun t ht ↦ (hu t (ha.trans_le ht.1)).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hu t (ha.trans ht.1)) (fun _ _ ↦ Set.mem_univ _)
-    (fun t ht ↦ (hv t (ha.trans_le ht.1)).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hv t (ha.trans ht.1)) (fun _ _ ↦ Set.mem_univ _) h₁
-  exact huniq ⟨hay.le, hyb.le⟩
+  exact ((convex_Ioi (0 : ℝ)).isPreconnected.ode_eqOn_of_contDiffAt
+    (V := fun p ↦ parabolicPhaseField k p.1 B p.2)
+    (fun t ht ↦ contDiffAt_parabolicPhaseField k B (t, u t) (ne_of_gt ht))
+    (mem_Ioi.mpr zero_lt_one) h₁
+    (fun t ht ↦ (hu t ht).hasDerivWithinAt)
+    (fun t ht ↦ (hv t ht).hasDerivWithinAt)) hy
 
 variable [DecidableEq ι]
 
@@ -192,8 +123,10 @@ theorem eq_normalizedVectorSolution_of_vectorModeODE (k : ℝ) (β : ℂ) (N : B
       (vectorModeODE_normalizedVectorSolution_eq_zero k β N ell ab.1 ab.2 hy hN)
   have hnormalized₁ : (normalizedVectorSolution k β N ell ab.1 ab.2 1,
       normalizedVectorSolutionDeriv k β N ell ab.1 ab.2 1) = (f 1, f' 1) := by
-    simpa [ab] using
-      (normalizedHeightOneVectorCoefficients_rightInverse k β N ell hN (f 1, f' 1))
+    simpa only [normalizedHeightOneVectorInitialDataEquiv_apply,
+      normalizedHeightOneVectorInitialDataEquiv_symm_apply,
+      normalizedHeightOneVectorInitialData_apply, ab] using
+      (normalizedHeightOneVectorInitialDataEquiv k β N ell hN).apply_symm_apply (f 1, f' 1)
   intro y hy
   exact phase_solution_unique_of_eq_one k (exponentBlock β N) hphase hnormalized
     hnormalized₁.symm hy

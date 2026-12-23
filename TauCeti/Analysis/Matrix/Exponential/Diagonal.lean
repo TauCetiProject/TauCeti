@@ -16,12 +16,13 @@ import Mathlib.Analysis.Matrix.Normed
 A real diagonal matrix with pairwise distinct entries can be an exponential only if every
 entry is positive.
 The distinctness assumption matters: repeated negative entries can have real matrix logarithms.
-The exponential of a complex scalar matrix is the scalar exponential times the identity.
+Over an `RCLike` field, the exponential of a scalar matrix is the scalar exponential times the
+identity.
 
 ## Main results
 
 * `Matrix.diag_pos_of_exp_eq_diagonal`: positivity of a diagonal exponential with distinct entries.
-* `Matrix.exp_smul_scalar`: `exp (z • scalar n β) = Complex.exp (z * β) • 1`.
+* `Matrix.exp_smul_scalar`: `exp (z • scalar n β) = NormedSpace.exp (z * β) • 1`.
 
 ## References
 
@@ -51,14 +52,14 @@ theorem diag_pos_of_exp_eq_diagonal (A : Matrix n n ℝ) {d : n → ℝ}
   rw [← hi, ← Real.exp_eq_exp_ℝ]
   exact Real.exp_pos (A i i)
 
-/-- The exponential of a complex scalar matrix is the corresponding scalar exponential. -/
-theorem exp_smul_scalar (β z : ℂ) :
-    NormedSpace.exp (z • scalar n β) = Complex.exp (z * β) • (1 : Matrix n n ℂ) := by
+/-- The exponential of a scalar matrix is the scalar exponential times the identity. -/
+theorem exp_smul_scalar {K : Type*} [RCLike K] (β z : K) :
+    NormedSpace.exp (z • scalar n β) = NormedSpace.exp (z * β) • (1 : Matrix n n K) := by
   open scoped Matrix.Norms.Operator in
-  have h : z • scalar n β = algebraMap ℂ (Matrix n n ℂ) (z * β) := by
+  have h : z • scalar n β = algebraMap K (Matrix n n K) (z * β) := by
     rw [Algebra.algebraMap_eq_smul_one, ← smul_smul, scalar_apply, ← smul_one_eq_diagonal]
-  have hcomm := NormedSpace.algebraMap_exp_comm (𝕂 := ℂ) (𝔸 := Matrix n n ℂ) (z * β)
-  rw [Algebra.algebraMap_eq_smul_one, ← Complex.exp_eq_exp_ℂ] at hcomm
+  have hcomm := NormedSpace.algebraMap_exp_comm (𝕂 := K) (𝔸 := Matrix n n K) (z * β)
+  rw [Algebra.algebraMap_eq_smul_one] at hcomm
   rw [h]
   exact hcomm.symm
 

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModes.Core
+public import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 /-!
@@ -40,21 +41,41 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 def scalarKernel (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
   y ^ (-k) • Complex.exp ((4 * Real.pi * y) * β)
 
+/-- The scalar kernel is the power weight times the scalar exponential. -/
+theorem scalarKernel_def (k : ℝ) (β : ℂ) (y : ℝ) :
+    scalarKernel k β y = y ^ (-k) • Complex.exp ((4 * Real.pi * y) * β) := (rfl)
+
 /-- The scalar height-one primitive. -/
 def scalarJAtOne (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
   ∫ t in (1 : ℝ)..y, scalarKernel k β t
+
+/-- The height-one primitive integrates the kernel from one to the given height. -/
+theorem scalarJAtOne_def (k : ℝ) (β : ℂ) (y : ℝ) :
+    scalarJAtOne k β y = ∫ t in (1 : ℝ)..y, scalarKernel k β t := (rfl)
 
 /-- The scalar height-one normalized second mode. -/
 def scalarKAtOne (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
   Complex.exp ((-2 * Real.pi * y) * β) * scalarJAtOne k β y
 
+/-- The height-one second mode multiplies its primitive by the first mode. -/
+theorem scalarKAtOne_def (k : ℝ) (β : ℂ) (y : ℝ) :
+    scalarKAtOne k β y = Complex.exp ((-2 * Real.pi * y) * β) * scalarJAtOne k β y := (rfl)
+
 /-- The scalar negative-frequency primitive. -/
 def scalarJAtTop (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
   -∫ t in Ioi y, scalarKernel k β t
 
+/-- The negative-frequency primitive is the negative tail integral of the kernel. -/
+theorem scalarJAtTop_def (k : ℝ) (β : ℂ) (y : ℝ) :
+    scalarJAtTop k β y = -∫ t in Ioi y, scalarKernel k β t := (rfl)
+
 /-- The scalar negative-frequency second mode. -/
 def scalarKAtTop (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
   Complex.exp ((-2 * Real.pi * y) * β) * scalarJAtTop k β y
+
+/-- The negative-frequency second mode multiplies its primitive by the first mode. -/
+theorem scalarKAtTop_def (k : ℝ) (β : ℂ) (y : ℝ) :
+    scalarKAtTop k β y = Complex.exp ((-2 * Real.pi * y) * β) * scalarJAtTop k β y := (rfl)
 
 /-- For a negative frequency, the scalar kernel of any real weight is integrable on every
 positive half-line. -/
@@ -68,28 +89,6 @@ theorem integrableOn_scalarKernel {k : ℝ} {β : ℂ} (hβ : β.re < 0)
   congr 1
   push_cast
   ring_nf
-
-/-- The primitive of `y ^ a` normalized to vanish at height one. The exceptional exponent
-`a = -1` is kept as a logarithm rather than discarded by division by zero. -/
-def resonantPowerPrimitive (a y : ℝ) : ℝ :=
-  if a = -1 then Real.log y else (y ^ (a + 1) - 1) / (a + 1)
-
-@[simp]
-theorem resonantPowerPrimitive_neg_one (y : ℝ) : resonantPowerPrimitive (-1) y = Real.log y := by
-  simp [resonantPowerPrimitive]
-
-theorem resonantPowerPrimitive_of_ne {a : ℝ} (ha : a ≠ -1) (y : ℝ) :
-    resonantPowerPrimitive a y = (y ^ (a + 1) - 1) / (a + 1) := by
-  simp [resonantPowerPrimitive, ha]
-
-/-- The normalized primitive formula, including the logarithmic resonance at exponent `-1`. -/
-theorem integral_rpow_one_eq_resonantPowerPrimitive (a : ℝ) {y : ℝ} (hy : 0 < y) :
-    (∫ t in (1 : ℝ)..y, t ^ a) = resonantPowerPrimitive a y := by
-  by_cases ha : a = -1
-  · subst a
-    simp [Real.rpow_neg_one, integral_inv_of_pos zero_lt_one hy]
-  · rw [integral_rpow (Or.inr ⟨ha, notMem_uIcc_of_lt zero_lt_one hy⟩),
-      resonantPowerPrimitive_of_ne ha, Real.one_rpow]
 
 /-- At zero exponent and positive height, the scalar height-one primitive is the normalized power
 primitive of `y ^ (-k)`. -/
@@ -233,12 +232,6 @@ private theorem kernel_zero_apply_of_pos (k : ℝ) (N : Block ι) (ell : ℕ) {t
   push_cast
   field_simp
   ring
-
-private theorem intervalIntegral_ofReal_rpow_mul (a : ℝ) (c : ℂ) {y : ℝ} (hy : 0 < y) :
-    (∫ t in (1 : ℝ)..y, ((t ^ a : ℝ) : ℂ) * c) =
-      ((resonantPowerPrimitive a y : ℝ) : ℂ) * c := by
-  rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_ofReal,
-    integral_rpow_one_eq_resonantPowerPrimitive a hy]
 
 /-- At zero semisimple exponent, the height-one primitive is the finite nilpotent
 power/logarithm formula. -/

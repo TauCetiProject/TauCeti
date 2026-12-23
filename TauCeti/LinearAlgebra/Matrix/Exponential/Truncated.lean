@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Truncated matrix exponential series over coefficient algebras
@@ -77,6 +78,30 @@ theorem expSeries_inr {d : ℕ} (hd : 2 ≤ d) (A : Matrix ι ι K) (c : K) :
     ext i j : 1
     simp
 
+/-- The truncated exponential series is `∑ m < ell, (z ^ m / m!) • N ^ m`. -/
+theorem expSeries_eq_sum_div (N : Matrix ι ι K) (ell : ℕ) (z : K) :
+    expSeries N ell z = ∑ m ∈ Finset.range ell, (z ^ m / m.factorial) • N ^ m := by
+  simp [expSeries_def, div_eq_mul_inv]
+
+/-- With a positive truncation bound, the truncated exponential series of the zero matrix is the
+identity. -/
+@[simp]
+theorem expSeries_zero_left {ell : ℕ} (hell : 0 < ell) (z : K) :
+    expSeries (0 : Matrix ι ι K) ell z = 1 := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hell.ne'
+  rw [expSeries_eq_sum_div, Finset.sum_range_succ', Finset.sum_eq_zero, zero_add]
+  · simp
+  · intro m _
+    simp
+
 end ExpSeries
+
+variable {R ι : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+
+/-- Any two finite scalar polynomials in the same matrix commute. -/
+theorem commute_sum_smul_pow (N : Matrix ι ι R) (s t : Finset ℕ) (a b : ℕ → R) :
+    Commute (∑ m ∈ s, a m • N ^ m) (∑ n ∈ t, b n • N ^ n) :=
+  Commute.sum_left _ _ _ fun m _ ↦ Commute.sum_right _ _ _ fun n _ ↦
+    ((Commute.pow_pow_self N m n).smul_left (a m)).smul_right (b n)
 
 end Matrix

@@ -75,8 +75,8 @@ theorem blockExp_eq_exp (β : ℂ) (N : Block ι) (ell : ℕ) (z : ℂ)
     blockExp β N ell z = NormedSpace.exp (z • exponentBlock β N) := by
   rw [exponentBlock, smul_add, Matrix.exp_add_of_commute _ _
       (((Matrix.scalar_commute β (fun r ↦ Commute.all _ r) N).smul_left z).smul_right z),
-    Matrix.exp_smul_scalar, ← Matrix.expSeries_eq_exp N ell z hN, blockExp, smul_mul_assoc,
-    one_mul, mul_comm]
+    Matrix.exp_smul_scalar, ← Complex.exp_eq_exp_ℂ, ← Matrix.expSeries_eq_exp N ell z hN,
+    blockExp, smul_mul_assoc, one_mul, mul_comm]
 
 /-- The one-parameter block exponential with real rate `c`. -/
 def modeExp (β : ℂ) (N : Block ι) (ell : ℕ) (c y : ℝ) : Block ι :=
@@ -893,11 +893,11 @@ theorem normalizedHeightOneVectorCoefficients_rightInverse (k : ℝ) (β : ℂ)
   exact hleft.rightInverse_of_surjective (LinearMap.surjective_of_injective hleft.injective)
 
 /-- Under the nilpotence bound, normalized coefficients and height-one Cauchy data are
-equivalent. -/
+linearly equivalent over `ℂ`. -/
 def normalizedHeightOneVectorInitialDataEquiv (k : ℝ) (β : ℂ) (N : Block ι)
     (ell : ℕ) (hN : N ^ ell = 0) :
-    ((ι → ℂ) × (ι → ℂ)) ≃ ((ι → ℂ) × (ι → ℂ)) where
-  toFun := normalizedHeightOneVectorInitialData k β N ell
+    ((ι → ℂ) × (ι → ℂ)) ≃ₗ[ℂ] ((ι → ℂ) × (ι → ℂ)) where
+  __ := normalizedHeightOneVectorInitialData k β N ell
   invFun := normalizedHeightOneVectorCoefficients k β N ell
   left_inv := normalizedHeightOneVectorCoefficients_leftInverse k β N ell hN
   right_inv := normalizedHeightOneVectorCoefficients_rightInverse k β N ell hN
