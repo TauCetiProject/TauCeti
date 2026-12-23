@@ -90,8 +90,9 @@ variable {R S L}
 @[simp]
 theorem baseChangeHom_tmul_tmul (s : S) (f : R⸨X⸩) (x : L) :
     baseChangeHom R S L (s ⊗ₜ (f ⊗ₜ x)) =
-      (s • mapRingHom (algebraMap R S) f) ⊗ₜ (1 ⊗ₜ x) :=
-  congrArg (· ⊗ₜ[S] ((1 : S) ⊗ₜ[R] x)) (baseChangeAlgHom_tmul s f)
+      (s • mapRingHom (algebraMap R S) f) ⊗ₜ (1 ⊗ₜ x) := by
+  rw [← LieHom.coe_toLinearMap]
+  simp [baseChangeHom]
 
 /-- The coefficients of the extension of a current are the extensions of its coefficients. -/
 @[simp]
@@ -158,38 +159,20 @@ theorem baseChangeEquiv_symm_baseChangeHom [Module.FinitePresentation R S]
 theorem map_baseChangeHom_orderSubmodule_le (N : ℤ) :
     ((orderSubmodule R L N).baseChange S).map (baseChangeHom R S L).toLinearMap ≤
       orderSubmodule S (S ⊗[R] L) N := by
-  rw [Submodule.baseChange_eq_span, Submodule.map_span_le]
-  rintro _ ⟨u, hu, rfl⟩
-  rw [SetLike.mem_coe, orderSubmodule_def] at hu
-  induction hu using Submodule.span_induction with
-  | mem u hu =>
-    obtain ⟨f, x, hf, rfl⟩ := hu
-    rw [TensorProduct.mk_apply, LieHom.coe_toLinearMap, baseChangeHom_tmul_tmul, one_smul]
-    exact tmul_mem_orderSubmodule S _ N (hf.trans (orderTop_le_orderTop_mapRingHom f _)) _
-  | zero => simp only [map_zero, zero_mem]
-  | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
-  | smul r u _ hu =>
-    rw [map_smul, ← algebraMap_smul S r, map_smul]
-    exact Submodule.smul_mem _ _ hu
+  rw [orderSubmodule_def R, Submodule.baseChange_span, Submodule.map_span_le]
+  rintro _ ⟨_, ⟨f, x, hf, rfl⟩, rfl⟩
+  rw [TensorProduct.mk_apply, LieHom.coe_toLinearMap, baseChangeHom_tmul_tmul, one_smul]
+  exact tmul_mem_orderSubmodule S _ N (hf.trans (orderTop_le_orderTop_mapRingHom f _)) _
 
 /-- Coefficient extension carries polynomial currents of order below `N` to such currents. -/
 theorem map_baseChangeHom_truncSubmodule_le (N : ℤ) :
     ((truncSubmodule R L N).baseChange S).map (baseChangeHom R S L).toLinearMap ≤
       truncSubmodule S (S ⊗[R] L) N := by
-  rw [Submodule.baseChange_eq_span, Submodule.map_span_le]
-  rintro _ ⟨u, hu, rfl⟩
-  rw [SetLike.mem_coe, truncSubmodule_def] at hu
-  induction hu using Submodule.span_induction with
-  | mem u hu =>
-    obtain ⟨m, hm, x, rfl⟩ := hu
-    rw [TensorProduct.mk_apply, LieHom.coe_toLinearMap, baseChangeHom_tmul_tmul, one_smul,
-      mapRingHom_single]
-    exact single_tmul_mem_truncSubmodule S _ hm _ _
-  | zero => simp only [map_zero, zero_mem]
-  | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
-  | smul r u _ hu =>
-    rw [map_smul, ← algebraMap_smul S r, map_smul]
-    exact Submodule.smul_mem _ _ hu
+  rw [truncSubmodule_def R, Submodule.baseChange_span, Submodule.map_span_le]
+  rintro _ ⟨_, ⟨m, hm, x, rfl⟩, rfl⟩
+  rw [TensorProduct.mk_apply, LieHom.coe_toLinearMap, baseChangeHom_tmul_tmul, one_smul,
+    mapRingHom_single]
+  exact single_tmul_mem_truncSubmodule S _ hm _ _
 
 /-- **Finite coefficient extension matches the order filtrations**: the currents of order at least
 `N` with coefficients in `S ⊗[R] L` are the extensions of those with coefficients in `L`. -/

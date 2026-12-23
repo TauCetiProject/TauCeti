@@ -379,7 +379,7 @@ namespace HahnSeries
 section BaseChange
 
 variable (Γ R S : Type*) [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
-  [CommRing R] [CommRing S] [Algebra R S]
+  [CommSemiring R] [CommSemiring S] [Algebra R S]
 
 /-- **Coefficient extension of Hahn series**: the `S`-algebra homomorphism
 `S ⊗[R] R⟦Γ⟧ → S⟦Γ⟧` sending `s ⊗ f` to `s` times the series `f` with coefficients mapped to `S`.
@@ -394,9 +394,10 @@ variable {Γ R S}
 @[simp]
 theorem baseChangeAlgHom_tmul (s : S) (f : HahnSeries Γ R) :
     baseChangeAlgHom Γ R S (s ⊗ₜ f) = s • mapRingHom (algebraMap R S) f := by
+  ext g
   rw [baseChangeAlgHom, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, ← Algebra.smul_def,
-    mapAlgHom_apply, mapRingHom_apply]
-  rfl
+    HahnSeries.coeff_smul, HahnSeries.coeff_smul, coeff_mapAlgHom, coeff_mapRingHom,
+    Algebra.ofId_apply]
 
 /-- Coefficient extension of Hahn series is the comparison map
 `HahnModule.tensorProductToHahnModule` for the coefficient module `S`. -/
@@ -417,6 +418,13 @@ theorem baseChangeAlgHom_surjective [Module.Finite R S] :
   rw [funext baseChangeAlgHom_eq_tensorProductToHahnModule]
   exact (HahnModule.of R).symm.surjective.comp
     (HahnModule.tensorProductToHahnModule_surjective.comp (TensorProduct.comm R S _).surjective)
+
+end BaseChange
+
+section BaseChangeEquiv
+
+variable {Γ R S : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
+  [CommRing R] [CommRing S] [Algebra R S]
 
 /-- Coefficient extension of Hahn series is bijective when `S` is a finitely presented
 `R`-module. -/
@@ -445,6 +453,6 @@ theorem baseChangeAlgEquiv_symm_mapRingHom [Module.FinitePresentation R S] (f : 
     (baseChangeAlgEquiv Γ R S).symm (mapRingHom (algebraMap R S) f) = 1 ⊗ₜ f := by
   rw [AlgEquiv.symm_apply_eq, baseChangeAlgEquiv_apply, baseChangeAlgHom_tmul, one_smul]
 
-end BaseChange
+end BaseChangeEquiv
 
 end HahnSeries
