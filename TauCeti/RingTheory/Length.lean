@@ -143,7 +143,10 @@ applies to the quotients appearing here without any further appeal to defeq.
   conversely, by `TauCeti.length_eq_iff_natCard_eq_pow`, it has length `n` iff it has `q ^ n`
   elements. If the residue field is finite, so is the module (`TauCeti.finite_of_length_eq`).
   Hence `#M ≤ #N · #P` gives `length M ≤ length N + length P` for finite modules
-  (`TauCeti.length_le_length_add_length_of_natCard_le_mul`).
+  (`TauCeti.length_le_length_add_length_of_natCard_le_mul`), and `#M ≤ #N` gives
+  `length M ≤ length N` (`TauCeti.length_le_of_natCard_le`). With a finite residue field, infinite
+  modules have length `⊤` (`TauCeti.length_eq_top_of_infinite`), so `#M ∣ #N` also gives
+  `length M ≤ length N` (`TauCeti.length_le_of_natCard_dvd`).
 * `TauCeti.length_self_eq_top_of_ringKrullDim_pos`: a ring of positive Krull dimension has infinite
   length over itself.
 * `Ideal.length_quotient_eq_one`: `length (A ⧸ 𝔪) = 1` for a maximal (left) ideal `𝔪` of a ring
@@ -194,6 +197,14 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `LinearEquiv.length_localizedModule_comap`: for a ring isomorphism `σ : A → B` and a
   `σ`-semilinear equivalence `N ≃ M`, the localizations `N_{σ⁻¹ 𝔮}` and `M_𝔮` have the same length,
   for every prime `𝔮` of `B`.
+
+## Provenance
+
+`TauCeti.length_eq_top_of_infinite`, `TauCeti.length_le_of_natCard_le` and
+`TauCeti.length_le_of_natCard_dvd` are adapted from leanprover-community/riemann-hypothesis at
+bc0e48a9c6 (Apache 2.0; descends from lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
+`src/Lib/General/NumberTheory/CoefficientRings.lean`: `New.length_eq_top_of_infinite`,
+`New.length_le_of_card_le` and `New.length_le_of_card_dvd`.
 -/
 
 public section
@@ -920,6 +931,29 @@ theorem length_le_length_add_length_of_natCard_le_mul {N P : Type*} [AddCommGrou
       by_contra hne
       exact Nat.card_pos.ne' (hM.trans (zero_pow hne))
     simp [h0]
+
+/-- Over a local ring with finite residue field, an infinite module has infinite length. -/
+@[simp]
+theorem length_eq_top_of_infinite [Finite (ResidueField A)] [Infinite M] :
+    Module.length A M = ⊤ := by
+  by_contra h
+  exact (ENat.ne_top_iff_exists.1 h).elim fun _ hn ↦
+    not_finite_iff_infinite.2 ‹_› (finite_of_length_eq (A := A) hn.symm)
+
+/-- Over a local ring, a finite module `M` with at most as many elements as `N` has length at
+most that of `N`: the case `P = 0` of `TauCeti.length_le_length_add_length_of_natCard_le_mul`. -/
+theorem length_le_of_natCard_le {N : Type*} [AddCommGroup N] [Module A N] [Finite M]
+    (h : Nat.card M ≤ Nat.card N) : Module.length A M ≤ Module.length A N := by
+  simpa using length_le_length_add_length_of_natCard_le_mul (A := A) (P := Unit) (by simpa using h)
+
+/-- Over a local ring with finite residue field, `#M ∣ #N` gives `length M ≤ length N`: as
+`Nat.card` vanishes on infinite types, either `N` is infinite or both are finite and `#M ≤ #N`. -/
+theorem length_le_of_natCard_dvd [Finite (ResidueField A)] {N : Type*} [AddCommGroup N]
+    [Module A N] (h : Nat.card M ∣ Nat.card N) : Module.length A M ≤ Module.length A N := by
+  cases finite_or_infinite N
+  · have : Finite M := Nat.finite_of_card_ne_zero (ne_zero_of_dvd_ne_zero Nat.card_pos.ne' h)
+    exact length_le_of_natCard_le (Nat.le_of_dvd Nat.card_pos h)
+  · simp
 
 end LocalRing
 
