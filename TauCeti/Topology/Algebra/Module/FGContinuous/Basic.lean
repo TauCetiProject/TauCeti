@@ -325,10 +325,13 @@ theorem _root_.TauCeti.fgContinuous_iff_isLocallyConstant_of_isOpen_torsionOf [R
     FGContinuous R f ↔ IsLocallyConstant f := by
   let _ : TopologicalSpace M := ⊥
   have : DiscreteTopology M := ⟨rfl⟩
+  have hker (m : M) : ((LinearMap.toSpanSingleton R M m).toAddMonoidHom.ker : Set R) =
+      Ideal.torsionOf R M m := by
+    ext
+    simp
   have : ContinuousSMul R M := ⟨continuous_prod_of_discrete_right.2 fun m ↦
     AddMonoidHom.continuous_of_isOpen_ker (LinearMap.toSpanSingleton R M m).toAddMonoidHom
-      (AddSubgroup.isOpen_mono (H₁ := (Ideal.torsionOf R M m).toAddSubgroup)
-        (fun r hr ↦ (Ideal.mem_torsionOf_iff m r).1 hr) (h m))⟩
+      (hker m ▸ h m)⟩
   exact fgContinuous_iff_isLocallyConstant
 
 end AddCommGroup
@@ -604,6 +607,12 @@ theorem continuousMapAlgEquivFGContinuous_toAlgHom :
 theorem continuousMapAlgEquivFGContinuous_symm_ofContinuousMapFGContinuous (c : C(S, R)) :
     (continuousMapAlgEquivFGContinuous R S).symm (ofContinuousMapFGContinuous R S R c) = c := by
   rw [← coe_continuousMapAlgEquivFGContinuous, AlgEquiv.symm_apply_apply]
+
+@[simp]
+theorem ofContinuousMapFGContinuous_continuousMapAlgEquivFGContinuous_symm
+    (f : fgContinuousSubalgebra R S R) :
+    ofContinuousMapFGContinuous R S R ((continuousMapAlgEquivFGContinuous R S).symm f) = f := by
+  rw [← coe_continuousMapAlgEquivFGContinuous, AlgEquiv.apply_symm_apply]
 
 /-- The inverse returns the underlying function. -/
 @[simp]

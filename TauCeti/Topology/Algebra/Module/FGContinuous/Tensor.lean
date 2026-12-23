@@ -148,6 +148,12 @@ theorem tensorEquivFGContinuous_symm_tensorToFGContinuous (x : M ⊗[R] C(S, R))
     (tensorEquivFGContinuous R S M).symm (tensorToFGContinuous R S M x) = x := by
   rw [← coe_tensorEquivFGContinuous, LinearEquiv.symm_apply_apply]
 
+/-- The tensor that corresponds to an FG-continuous function defines this function. -/
+@[simp]
+theorem tensorToFGContinuous_tensorEquivFGContinuous_symm (f : fgContinuousSubmodule R S M) :
+    tensorToFGContinuous R S M ((tensorEquivFGContinuous R S M).symm f) = f := by
+  rw [← coe_tensorEquivFGContinuous, LinearEquiv.apply_symm_apply]
+
 end Module
 
 section Algebra
@@ -245,6 +251,13 @@ theorem tensorAlgEquivFGContinuous_toAlgHom :
 theorem tensorAlgEquivFGContinuous_symm_tensorToFGContinuousAlgHom (x : A ⊗[R] C(S, R)) :
     (tensorAlgEquivFGContinuous R S A).symm (tensorToFGContinuousAlgHom R S A x) = x := by
   rw [← coe_tensorAlgEquivFGContinuous, AlgEquiv.symm_apply_apply]
+
+/-- The tensor that corresponds to an FG-continuous function defines this function. -/
+@[simp]
+theorem tensorToFGContinuousAlgHom_tensorAlgEquivFGContinuous_symm
+    (f : fgContinuousSubalgebra R S A) :
+    tensorToFGContinuousAlgHom R S A ((tensorAlgEquivFGContinuous R S A).symm f) = f := by
+  rw [← coe_tensorAlgEquivFGContinuous, AlgEquiv.apply_symm_apply]
 
 /-- The constant functions correspond to the first inclusion. -/
 @[simp]

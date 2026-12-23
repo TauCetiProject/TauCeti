@@ -137,13 +137,9 @@ theorem t2Space_moduleTopology_of_compactSpace [TopologicalSpace A] [IsTopologic
     @T2Space M (moduleTopology A M) := by
   -- The relations between finitely many generators form a finitely generated, hence compact and
   -- closed, submodule of a finite power of `A`.
-  obtain ⟨n, K, e, hK⟩ := Module.FinitePresentation.exists_fin A M
-  obtain ⟨m, f, rfl⟩ := (Submodule.fg_iff_exists_fin_linearMap A _).1 hK
-  refine (t2Space_moduleTopology_iff_isClosed_ker
-    (q := e.symm.toLinearMap ∘ₗ (LinearMap.range f).mkQ)
-    (e.symm.surjective.comp (Submodule.mkQ_surjective _))).2 ?_
-  simpa [LinearMap.ker_comp, LinearMap.coe_range] using
-    (isCompact_range f.continuous_on_pi).isClosed
+  obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' A M
+  rw [t2Space_moduleTopology_iff_isClosed_ker hf, hfg.linearMap_ker_eq, LinearMap.coe_range]
+  exact (isCompact_range g.continuous_on_pi).isClosed
 
 end TauCeti
 

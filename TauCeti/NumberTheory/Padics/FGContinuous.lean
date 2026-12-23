@@ -55,8 +55,7 @@ theorem fgContinuous_padicInt_iff_isLocallyConstant {M : Type*} [AddCommGroup M]
     FGContinuous ℤ_[p] f ↔ IsLocallyConstant f :=
   fgContinuous_iff_isLocallyConstant_of_isOpen_torsionOf fun m ↦ by
     obtain ⟨n, hn⟩ := h m
-    exact AddSubgroup.isOpen_mono (H₁ := (Ideal.span {(p : ℤ_[p]) ^ n}).toAddSubgroup)
-      (H₂ := (Ideal.torsionOf ℤ_[p] M m).toAddSubgroup)
+    exact Ideal.isOpen_of_isOpen_subideal
       ((Ideal.span_singleton_le_iff_mem _).2 ((Ideal.mem_torsionOf_iff _ _).2 hn))
       (PadicInt.isOpen_span_pow n)
 
