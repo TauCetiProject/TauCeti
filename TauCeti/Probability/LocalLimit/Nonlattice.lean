@@ -230,9 +230,10 @@ theorem localLimit_nonlattice (X : ℕ → Ω → ℝ) (hindep : iIndepFun X P)
   obtain ⟨δ, hδ, hsmall⟩ := exists_norm_charFun_le_exp_neg_variance (hident 0).aemeasurable_fst
   have hδ' : 0 < min δ (T / 2) := by positivity
   obtain ⟨η, hη, hfar⟩ := Measure.exists_lt_one_norm_charFun_le_of_not_isLatticeLaw _ hlattice hδ' T
-  exact tendsto_integral_norm_indicator_Ioc_pow_sub measurable_charFun hν hlim hδ'
+  exact tendsto_integral_norm_indicator_Ioc_pow_sub tendsto_id
+    (.of_forall fun _ ↦ measurable_charFun.aemeasurable) hν (.of_forall hlim) hδ'
     ((min_le_right _ _).trans_lt (half_lt_self hT)) (div_pos hV four_pos)
-    (fun v hv ↦ (hnorm v).trans_le (hsmall v (hv.trans (min_le_left _ _)))) hη
-    fun v h₁ h₂ ↦ (hnorm v).trans_le (hfar v h₁ h₂)
+    (.of_forall fun _ v hv ↦ (hnorm v).trans_le (hsmall v (hv.trans (min_le_left _ _)))) hη
+    (.of_forall fun _ v h₁ h₂ ↦ (hnorm v).trans_le (hfar v h₁ h₂))
 
 end TauCeti.Probability

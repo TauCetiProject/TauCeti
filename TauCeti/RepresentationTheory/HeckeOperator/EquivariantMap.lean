@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.RootProjection
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
+import TauCeti.GroupTheory.Coset.Card
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.RepresentationTheory.Intertwining.Subgroup
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -28,6 +30,17 @@ with eigenvalue `[K : K ∩ t K t⁻¹] c`. The condition on `K` holds if
 if `H` contains `K ∩ N`, and if `t` commutes with `K ∩ M` and `t⁻¹ (K ∩ N⁻) t ⊆ K`. For the pro-`p`
 Iwahori subgroup of `GL_m` and the projection to the Jacquet module, the formula is
 `Representation.coinvariantsMk_doubleCosetOperator_diagGL`.
+
+More generally, let `t ∈ G`, `y ∈ G` and `s ∈ H` with `y t K = s y K`, and suppose that
+`[K : K ∩ t K t⁻¹]` is finite. The value of `l` at `ρ(y) ([K t K] v)` is the sum of the values
+`l (ρ(y k t) v)` over `k ∈ K / (K ∩ t K t⁻¹)`. If `H ∩ y K y⁻¹` fixes `σ(s) (l (ρ(y) v))`, then the
+`k` in `(K ∩ y⁻¹ H y) · t K t⁻¹` contribute `σ(s) (l (ρ(y) v))` each, so if the other terms vanish,
+then
+```
+l (ρ(y) ([K t K] v)) = [H ∩ y K y⁻¹ : H ∩ y K y⁻¹ ∩ (y t) K (y t)⁻¹] • σ(s) (l (ρ(y) v)).
+```
+This gives the diagonal entries of the matrix of `[K t K]` on the `K`-invariants of an induced
+representation (`Representation.IntertwiningMap.charpoly_doubleCosetOperator`).
 
 Now let `K₀ ⊇ K` be a subgroup with `G = H K₀`, and suppose that the kernel of `l` contains no
 nonzero subrepresentation of `ρ`. Then `l` is injective on the `K₀`-invariants
@@ -55,6 +68,8 @@ under `C`. An `H`-map is in general not invariant under `K`, and no topology is 
   `l ([K t K] v)`.
 * `Representation.IntertwiningMap.apply_doubleCosetOperator_apply_eq_smul`: the case in which
   `σ(t)` multiplies `l v` by a scalar.
+* `Representation.IntertwiningMap.apply_apply_doubleCosetOperator_apply`: the formula for
+  `l (ρ(y) ([K t K] v))`.
 * `Representation.IntertwiningMap.bijOn_isolatedRootProjection`: the projection of the
   `K₀`-invariants to the eigenspace of an isolated eigenvalue of `[K t K]`.
 
@@ -120,6 +135,61 @@ theorem IntertwiningMap.apply_doubleCosetOperator_apply_eq_smul
   -- `H ∩ K` fixes `l v`, as it fixes `v`.
   have hhv : ρ h v = v := mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv h hh
   rw [hc, map_smul, ← l.isIntertwining_comp_subtype, hhv]
+
+/-- **The value of `l (ρ(y) ([K t K] v))`.** Let `l` be an `H`-map from `ρ` to `σ`, let `v` be a
+`K`-invariant vector, and let `y ∈ G` and `s ∈ H` with `s y K = y t K`. Suppose that `K ∩ t K t⁻¹`
+has finite index in `K` and that `H ∩ y K y⁻¹` fixes `σ(s) (l (ρ(y) v))`. If `l (ρ(y k t) v) = 0`
+for all `k ∈ K` outside `(K ∩ y⁻¹ H y) · t K t⁻¹`, then
+`l (ρ(y) ([K t K] v)) = [H ∩ y K y⁻¹ : H ∩ y K y⁻¹ ∩ (y t) K (y t)⁻¹] • σ(s) (l (ρ(y) v))`. -/
+theorem IntertwiningMap.apply_apply_doubleCosetOperator_apply
+    (l : IntertwiningMap (ρ.comp H.subtype) σ) {t : G}
+    [(ConjAct.toConjAct t • K).IsFiniteRelIndex K] {v : V}
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) {y : G} {s : H}
+    (hs : ((s * y : G) : G ⧸ K) = (y * t : G))
+    (hσ : ∀ h : H, (h : G) ∈ ConjAct.toConjAct y • K → σ h (σ s (l (ρ y v))) = σ s (l (ρ y v)))
+    (hK : ∀ k ∈ K, (∀ b ∈ K, y * b * y⁻¹ ∈ H → b⁻¹ * k ∉ ConjAct.toConjAct t • K) →
+      l (ρ (y * k * t) v) = 0) :
+    l (ρ y (ρ.doubleCosetOperator K t v)) =
+      (ConjAct.toConjAct (y * t) • K).relIndex (H ⊓ ConjAct.toConjAct y • K) •
+        σ s (l (ρ y v)) := by
+  classical
+  have : Finite (K ⧸ (ConjAct.toConjAct t • K).subgroupOf K) :=
+    Subgroup.finite_quotient_of_finiteIndex
+  have := Fintype.ofFinite (K ⧸ (ConjAct.toConjAct t • K).subgroupOf K)
+  set S := {q : K ⧸ (ConjAct.toConjAct t • K).subgroupOf K |
+    ∃ b ∈ K ⊓ ConjAct.toConjAct y⁻¹ • H, b⁻¹ * (q.out : G) ∈ ConjAct.toConjAct t • K} with hS
+  have hmem {b : G} : b ∈ ConjAct.toConjAct y⁻¹ • H ↔ y * b * y⁻¹ ∈ H := by
+    rw [Subgroup.mem_conjAct_smul_iff, inv_inv]
+  -- The class of `k` contributes `σ(s) (l (ρ(y) v))` or `0`.
+  have hq (q : K ⧸ (ConjAct.toConjAct t • K).subgroupOf K) :
+      l (ρ y (ρ (q.out * t) v)) = if q ∈ S then σ s (l (ρ y v)) else 0 := by
+    rw [← mul_apply_eq_comp, ← map_mul, ← mul_assoc]
+    split_ifs with h
+    · obtain ⟨b, ⟨hbK, hbH⟩, hc⟩ := h
+      rw [l.apply_apply_eq_of_mk_mul_eq (h := ⟨_, hmem.1 hbH⟩ * s) (y := y)
+        (fun k hk ↦ mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv k hk) ?_, map_mul,
+        mul_apply_eq_comp, hσ _ (Subgroup.mem_conjAct_smul_iff.2 (by simpa [mul_assoc] using hbK))]
+      -- `(y b y⁻¹) s y K = y b t K = y q t K`.
+      refine QuotientGroup.eq.2 ?_
+      convert K.mul_mem (QuotientGroup.eq.1 hs) (Subgroup.mem_conjAct_smul_iff.1 hc) using 1
+      simp [mul_assoc]
+    · exact hK _ q.out.property fun b hbK hbH hc ↦ h ⟨b, ⟨hbK, hmem.2 hbH⟩, hc⟩
+  have hcard : S.ncard =
+      (ConjAct.toConjAct (y * t) • K).relIndex (H ⊓ ConjAct.toConjAct y • K) := by
+    have h : ConjAct.toConjAct y • (K ⊓ ConjAct.toConjAct y⁻¹ • H) =
+        H ⊓ ConjAct.toConjAct y • K := by
+      rw [Subgroup.smul_inf, ConjAct.toConjAct_inv, smul_inv_smul, inf_comm]
+    rw [hS, Subgroup.ncard_setOf_exists_inv_mul_out_mem inf_le_left,
+      ← Subgroup.relIndex_pointwise_smul (ConjAct.toConjAct y), h, smul_smul,
+      ← ConjAct.toConjAct_mul]
+  calc l (ρ y (ρ.doubleCosetOperator K t v))
+      = ∑ q, if q ∈ S then σ s (l (ρ y v)) else 0 := by
+        rw [doubleCosetOperator_apply_eq_finsum t hv, finsum_eq_sum_of_fintype, map_sum, map_sum]
+        exact Finset.sum_congr rfl fun q _ ↦ hq q
+    _ = S.ncard • σ s (l (ρ y v)) := by
+        rw [← Finset.sum_filter, Finset.sum_const, Set.filter_mem_univ_eq_toFinset,
+          Set.ncard_eq_toFinset_card']
+    _ = _ := by rw [hcard]
 
 end Semiring
 

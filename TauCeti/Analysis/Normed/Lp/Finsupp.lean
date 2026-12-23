@@ -41,7 +41,8 @@ elements of `ℓᵖ` as the nonnegative finitely supported sequences of sum `1`
 
 * `Finsupp.toLp`: the additive inclusion of `α →₀ E` into `lp (fun _ : α ↦ E) p`.
 * `lp.finiteSupport`: the submodule of finitely supported elements of `lp (fun _ : α ↦ E) p`, the
-  range of `Finsupp.toLp` (`lp.coe_finiteSupport`), dense for `p ≠ ∞` (`lp.dense_finiteSupport`).
+  range of `Finsupp.toLp` (`lp.coe_finiteSupport`), dense for `p ≠ ∞` (`lp.dense_finiteSupport`),
+  and for `E = 𝕜` the span of the unit coordinate vectors (`lp.span_range_single_one`).
 * `Convexity.StdSimplex.toLp`: inclusion of finitely supported probabilities `StdSimplex ℝ α` into
   `lp (fun _ : α ↦ ℝ) p`.
 
@@ -208,6 +209,21 @@ theorem coe_finiteSupport :
 theorem dense_finiteSupport [Fact (1 ≤ p)] (hp : p ≠ ∞) :
     Dense (finiteSupport 𝕜 α E p : Set (lp (fun _ : α ↦ E) p)) :=
   lp.dense_setOf_finite_support hp
+
+/-- The finitely supported elements of `ℓᵖ(α, 𝕜)` are the span of the unit coordinate vectors
+`lp.single p a 1`. -/
+theorem span_range_single_one [DecidableEq α] :
+    Submodule.span 𝕜 (Set.range fun a : α ↦ lp.single p a (1 : 𝕜)) = finiteSupport 𝕜 α 𝕜 p := by
+  refine le_antisymm (Submodule.span_le.2 ?_) fun u hu ↦ ?_
+  · rintro _ ⟨a, rfl⟩
+    rw [coe_finiteSupport]
+    exact ⟨Finsupp.single a 1, Finsupp.toLp_single a 1⟩
+  · rw [← SetLike.mem_coe, coe_finiteSupport] at hu
+    obtain ⟨f, rfl⟩ := hu
+    rw [Finsupp.toLp_eq_sum_single]
+    refine Submodule.sum_mem _ fun a _ ↦ ?_
+    rw [← mul_one (f a), ← smul_eq_mul, lp.single_smul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
 
 end lp
 
