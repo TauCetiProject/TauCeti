@@ -44,8 +44,8 @@ upper bound for trees is Hong's bound with `n - 1` edges.
 
 ## References
 
-* D. Stevanović, *Spectral Radius of Graphs*, Academic Press (2015), (2.1), p. 28, (2.59), p. 53,
-  and Theorem 2.67, p. 71.
+* Z. Stanić, *Inequalities for Graph Eigenvalues*, LMS Lecture Note Series 423, Cambridge
+  University Press (2015), (2.1), p. 28, (2.59), p. 53, and Theorem 2.67, p. 71.
 * D. Cvetković, P. Rowlinson, S. Simić, *An Introduction to the Theory of Graph Spectra*,
   Cambridge University Press (2010), Theorem 8.1.17, p. 236.
 -/
