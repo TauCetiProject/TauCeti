@@ -23,8 +23,7 @@ family form a hereditary pretorsion class.
 
 So the constructions for smooth modules apply to every hereditary pretorsion class `P`. In
 particular every `A`-module `M` has a largest submodule in `P`, namely `P.pretorsionPart M`.
-Moreover `P` is an abelian category, with enough injectives if the category of all `A`-modules has
-them.
+Moreover `P` is an abelian category with enough injectives.
 
 The left ideals and the submodule `P.pretorsionPart M` are defined for every class `P`; for a
 hereditary pretorsion class it is the largest submodule in `P`. That the left ideals are directed,
@@ -54,9 +53,8 @@ The results other than `TauCeti.isHereditaryPretorsionClass_smoothModules` are i
 * `le_pretorsionPart_iff`: a submodule lies in `P.pretorsionPart M` exactly when it is in `P`.
 * `mem_pretorsionPart_iff`: a vector lies in `P.pretorsionPart M` exactly when it is killed by a
   left ideal `I` with `A ⧸ I` in `P`.
-* `IsHereditaryPretorsionClass.enoughInjectives`: a hereditary pretorsion class has enough
-  injectives if the category of all `A`-modules has, for instance if `A` is small in the universe of
-  the modules.
+* `IsHereditaryPretorsionClass.enoughInjectives`: a hereditary pretorsion class has
+  enough injectives.
 
 ## References
 
@@ -126,50 +124,6 @@ instance isClosedUnderFiniteLimits_of_isClosedUnderSubobjects
     have : Mono (Pi.lift p.π.app) := ⟨fun g h hgh => p.isLimit.hom_ext fun k => by
       simpa using congrArg (· ≫ Pi.π p.diag.obj k) hgh⟩
     exact P.prop_of_mono (Pi.lift p.π.app) (P.prop_product p.prop_diag_obj)⟩
-
-/-- The modules in a hereditary pretorsion class have enough injectives if all modules have. This
-applies if `A` is small in the universe of the modules. A module in `P` embeds in an injective
-module `E`, hence in the sum of the submodules of `E` that are in `P`, and that sum is injective in
-`P`. -/
-instance IsHereditaryPretorsionClass.enoughInjectives (P : ObjectProperty (ModuleCat.{v} A))
-    [IsHereditaryPretorsionClass P] [EnoughInjectives (ModuleCat.{v} A)] :
-    EnoughInjectives P.FullSubcategory where
-  presentation M := by
-    let E : ModuleCat.{v} A := Injective.under M.obj
-    let T : Submodule A E := ⨆ p : {p : Submodule A E // P (ModuleCat.of A p)}, p.val
-    have hT : P (ModuleCat.of A T) := by
-      refine prop_of_iSup_range_eq_top
-        (M := fun p : {p : Submodule A E // P (ModuleCat.of A p)} => ModuleCat.of A p.val)
-        (fun p => ModuleCat.ofHom (Submodule.inclusion (le_iSup Subtype.val p))) ?_
-        fun p => p.property
-      apply Submodule.map_injective_of_injective T.injective_subtype
-      simp_rw [Submodule.map_iSup, ModuleCat.hom_ofHom, ← LinearMap.range_comp,
-        Submodule.subtype_comp_inclusion, Submodule.range_subtype, Submodule.map_top,
-        Submodule.range_subtype]
-      rfl
-    -- The image of a module in `P` is a quotient of it, so it lies in `T`.
-    have hle {N : ModuleCat.{v} A} (hN : P N) (f : N ⟶ E) (n : N) : f.hom n ∈ T := by
-      have : Epi (ModuleCat.ofHom f.hom.rangeRestrict) :=
-        (ModuleCat.epi_iff_surjective _).2 f.hom.surjective_rangeRestrict
-      exact le_iSup (Subtype.val : {p : Submodule A E // P (ModuleCat.of A p)} → _)
-        ⟨_, P.prop_of_epi (ModuleCat.ofHom f.hom.rangeRestrict) hN⟩ (LinearMap.mem_range_self _ n)
-    let i : ModuleCat.of A T ⟶ E := ModuleCat.ofHom T.subtype
-    let lift {N : ModuleCat.{v} A} (hN : P N) (f : N ⟶ E) : N ⟶ ModuleCat.of A T :=
-      ModuleCat.ofHom (f.hom.codRestrict T (hle hN f))
-    have lift_i {N : ModuleCat.{v} A} (hN : P N) (f : N ⟶ E) : lift hN f ≫ i = f := rfl
-    have : Mono i := (ModuleCat.mono_iff_injective _).2 T.injective_subtype
-    have hinj : Injective (⟨ModuleCat.of A T, hT⟩ : P.FullSubcategory) := by
-      refine ⟨fun {X Y} g f hf => ?_⟩
-      have : Mono f.hom := inferInstanceAs (Mono (P.ι.map f))
-      refine ⟨P.homMk (lift Y.property (Injective.factorThru (g.hom ≫ i) f.hom)), ?_⟩
-      ext1
-      rw [← cancel_mono i]
-      exact Injective.comp_factorThru (g.hom ≫ i) f.hom
-    have hmono : Mono (lift M.property (Injective.ι M.obj)) :=
-      mono_of_mono_fac (lift_i M.property (Injective.ι M.obj))
-    have : Mono (P.homMk (Y := ⟨ModuleCat.of A T, hT⟩) (lift M.property (Injective.ι M.obj))) :=
-      P.ι.mono_of_mono_map hmono
-    exact ⟨⟨_, hinj, P.homMk (lift M.property (Injective.ι M.obj)), this⟩⟩
 
 /-- The smooth modules for a nonempty family of left ideals that is directed downwards form a
 hereditary pretorsion class. -/
@@ -276,6 +230,14 @@ theorem smoothModules_idealFilter :
     (eq_top_iff.2 fun m _ => Submodule.mem_iSup_of_mem m ⟨⟨Submodule.Quotient.mk 1⟩, ?_⟩)
     fun m => (I m).property
   simp
+
+variable (P) in
+/-- A hereditary pretorsion class of modules has enough injectives, because it is a class of smooth
+modules. If the modules are in a universe such as `max u w₁ w₂`, instance search does not find `w`;
+then use `IsHereditaryPretorsionClass.enoughInjectives.{max w₁ w₂} P`. -/
+instance IsHereditaryPretorsionClass.enoughInjectives : EnoughInjectives P.FullSubcategory := by
+  rw [← smoothModules_idealFilter.{w} P]
+  exact enoughInjectives_smoothModules.{w} directed_idealFilter
 
 /-! ### The largest submodule in a hereditary pretorsion class -/
 
