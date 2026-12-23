@@ -532,28 +532,37 @@ theorem besselFrame_injective : Function.Injective (besselFrame (ϱ := ϱ) (κ :
 /-- The indices `e_0, …, e_{ϱ-1}, z, e*_0, …, e*_{ϱ-1}` of the basis vectors other than the `x_i`,
 in this order. -/
 def besselFrameDualIndex : Fin (ϱ + 1 + ϱ) → BesselIndex ϱ κ :=
-  Sum.elim besselFrame (fun a ↦ .inr (.inr a)) ∘ finSumFinEquiv.symm
+  Fin.append besselFrame fun a ↦ .inr (.inr a)
 
 /-- The first `ϱ + 1` indices of `besselFrameDualIndex` are the frame `e, z`. -/
 @[simp] theorem besselFrameDualIndex_castAdd (i : Fin (ϱ + 1)) :
-    besselFrameDualIndex (κ := κ) (Fin.castAdd ϱ i) = besselFrame i := by
-  simp [besselFrameDualIndex]
+    besselFrameDualIndex (κ := κ) (Fin.castAdd ϱ i) = besselFrame i :=
+  Fin.append_left _ _ i
 
 /-- The last `ϱ` indices of `besselFrameDualIndex` are the `e*_a`. -/
 @[simp] theorem besselFrameDualIndex_natAdd (a : Fin ϱ) :
-    besselFrameDualIndex (κ := κ) (Fin.natAdd (ϱ + 1) a) = .inr (.inr a) := by
-  simp [besselFrameDualIndex]
+    besselFrameDualIndex (κ := κ) (Fin.natAdd (ϱ + 1) a) = .inr (.inr a) :=
+  Fin.append_right _ _ a
 
 /-- The indices `e, z, e*` are distinct. -/
 theorem besselFrameDualIndex_injective :
     Function.Injective (besselFrameDualIndex (ϱ := ϱ) (κ := κ)) := by
-  refine Function.Injective.comp ?_ finSumFinEquiv.symm.injective
-  simp [Function.Injective, Fin.forall_fin_succ']
+  refine Fin.append_injective_iff.2 ⟨besselFrame_injective, fun a b h ↦ by simpa using h,
+    fun i a ↦ ?_⟩
+  induction i using Fin.lastCases <;> simp
 
 /-- The indices `e_a`, `z`, `e*_a` are `z` and the indices of floor below `ϱ`. -/
 theorem range_besselFrameDualIndex : Set.range (besselFrameDualIndex (ϱ := ϱ) (κ := κ)) =
     insert (BesselIndex.z ϱ κ) {i | splitFloor i < ϱ} := by
-  rw [besselFrameDualIndex, finSumFinEquiv.symm.surjective.range_comp]
+  have h : Set.range (besselFrameDualIndex (ϱ := ϱ) (κ := κ)) =
+      Set.range besselFrame ∪ Set.range fun a : Fin ϱ ↦ (.inr (.inr a) : BesselIndex ϱ κ) := by
+    ext j
+    constructor
+    · rintro ⟨i, rfl⟩
+      induction i using Fin.addCases <;> simp
+    · rintro (⟨i, rfl⟩ | ⟨a, rfl⟩)
+      exacts [⟨_, besselFrameDualIndex_castAdd i⟩, ⟨_, besselFrameDualIndex_natAdd a⟩]
+  rw [h]
   ext (a | (i | ⟨⟩) | a) <;> simp [Fin.exists_fin_succ']
 
 /-- A frame vector of index below `ϱ` is `e_b`. -/

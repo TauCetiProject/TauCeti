@@ -149,8 +149,9 @@ end Dual
 omit [Fintype κ] in
 /-- The columns of the identity matrix at the indices `e, z, e*` are the Bessel frame followed by
 the dual vectors. -/
-theorem submatrix_besselFrameDualIndex :
-    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ).submatrix id besselFrameDualIndex = E₁ := by
+theorem submatrix_besselFrameDualIndex {R : Type*} [Zero R] [One R] :
+    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrameDualIndex =
+      (fromCols besselFrameMatrix (besselDualCols 0 0)).submatrix id finSumFinEquiv.symm := by
   ext i j
   induction j using Fin.addCases with
   | left j => rcases i with a | (i | ⟨⟩) | a <;> simp [besselDualCols_def, Matrix.one_apply]
