@@ -219,6 +219,7 @@ theorem exists_crossedProductClass_eq_of_isSplittingField (h : Algebra.IsSplitti
 
 end BrauerGroup
 
+omit [FiniteDimensional K A] in
 /-- **A central simple algebra split by a finite Galois extension of its degree is a crossed
 product**: if `L/K` is finite Galois and splits the central simple `K`-algebra `A` of dimension
 `[L : K] ^ 2`, then `A` is isomorphic to the crossed product of some `2`-cocycle of `Gal(L/K)`. -/
@@ -226,6 +227,7 @@ theorem Algebra.IsSplittingField.exists_algEquiv_crossedProduct
     (h : Algebra.IsSplittingField K A L)
     (hdim : Module.finrank K A = Module.finrank K L ^ 2) :
     ∃ c : TwoCocycle K L, Nonempty (A ≃ₐ[K] CrossedProduct c) := by
+  have := h.finiteDimensional
   obtain ⟨c, hc⟩ := BrauerGroup.exists_crossedProductClass_eq_of_isSplittingField h
   rw [BrauerGroup.crossedProductClass_def] at hc
   exact ⟨c, BrauerGroup.nonempty_algEquiv_of_mk_eq_mk_of_finrank_eq hc.symm

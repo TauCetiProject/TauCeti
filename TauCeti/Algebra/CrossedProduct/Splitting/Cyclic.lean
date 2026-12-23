@@ -57,7 +57,6 @@ theorem Algebra.IsSplittingField.exists_algEquiv_crossedProduct_cyclic
     (h : Algebra.IsSplittingField K A L) (hdim : finrank K A = finrank K L ^ 2)
     (hg : ∀ σ, σ ∈ Subgroup.zpowers g) :
     ∃ a : Kˣ, Nonempty (A ≃ₐ[K] CrossedProduct (TwoCocycle.cyclic hg a)) := by
-  have := h.finiteDimensional
   obtain ⟨c, ⟨e⟩⟩ := h.exists_algEquiv_crossedProduct hdim
   obtain ⟨a, ha⟩ := TwoCocycle.exists_cohomologous_cyclic hg c
   obtain ⟨e'⟩ := CrossedProduct.nonempty_algEquiv_of_cohomologous ha

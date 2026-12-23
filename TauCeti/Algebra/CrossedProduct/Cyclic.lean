@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.CrossedProduct.Cohomology
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
 
 /-!
@@ -51,9 +50,11 @@ product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, s
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
   `g` below `d`, `u_1 = 1` when `0 < d`, `u_g ^ k = u_{gᵏ}` for `k < d`, and `u_g ^ d = b` when
   `1 < d` and `g ^ d = 1`.
-* `TauCeti.CrossedProduct.exists_cyclic_generator`: the crossed product of the cyclic cocycle of `a`
-  has a unit `u` with `u x = g(x) u` and `u ^ orderOf g = a`, also when `g = 1`.
-* `TauCeti.CrossedProduct.exists_basis_apply_eq_pow`: the powers of such a unit are an `L`-basis.
+* `TauCeti.CrossedProduct.exists_cyclic_generator`: if `g` generates `Aut_K(L)` and has finite
+  order, the crossed product of the cyclic cocycle of `a` has a unit `u` with `u x = g(x) u`,
+  `u ^ orderOf g = a` and `u ^ i = u_{gⁱ}` for `i < orderOf g`, also when `g = 1`.
+* `TauCeti.CrossedProduct.exists_basis_apply_eq_pow`: if `g` generates `Aut_K(L)` and has finite
+  order `d`, and `u ^ i = u_{gⁱ}` for all `i < d`, then `1, u, …, u ^ (d - 1)` is an `L`-basis.
 * `TauCeti.TwoCocycle.cohomologous_cyclic_of_basis_pow_eq`: a cocycle with
   `u_g ^ orderOf g = b` is cohomologous to the cyclic cocycle of `b`.
 * `TauCeti.TwoCocycle.exists_cohomologous_cyclic`: every cocycle of a finite cyclic Galois
