@@ -40,6 +40,9 @@ orbit representations. The set of double cosets may be infinite, `H` is an arbit
 
 ## Main results
 
+* `Representation.compactInductionMackeyRes_compactInductionMackeyExtend`,
+  `Representation.compactInductionMackeyRes_compactInductionMackeyExtend_of_ne`: restriction undoes
+  extension by zero from the same double coset, and kills extension by zero from a different one.
 * `Representation.compactInductionMackeyEquiv_apply_apply`: the component of `f` at the double coset
   of `s` is `q ↦ f (s⁻¹ q)`.
 * `Representation.compactInductionMackeyEquiv_compactInductionMap`: the decomposition is natural in
@@ -113,25 +116,31 @@ theorem coe_compactInductionMackeyExtend (φ : (σ.mackeyRep Q s).compactInducti
   exact (IntertwiningMap.codRestrict_apply_coe _ (σ.compactInduction.res Q.subtype) _ φ).trans
     (by rw [IntertwiningMap.comp_apply, Subrepresentation.coe_subtype])
 
+/-- On compact induction, restriction to a double coset undoes extension by zero from it. -/
+@[simp]
+theorem compactInductionMackeyRes_compactInductionMackeyExtend
+    (φ : (σ.mackeyRep Q s).compactInduction.toSubmodule) :
+    σ.compactInductionMackeyRes hQ s (σ.compactInductionMackeyExtend hQ s φ) = φ :=
+  Subtype.ext <| by
+    rw [coe_compactInductionMackeyRes, coe_compactInductionMackeyExtend,
+      coindMackeyRes_coindMackeyExtend]
+
+/-- On compact induction, restriction to one double coset kills extension by zero from a different
+one. -/
+theorem compactInductionMackeyRes_compactInductionMackeyExtend_of_ne {s' : G}
+    (h : DoubleCoset.mk Q H s ≠ DoubleCoset.mk Q H s')
+    (φ : (σ.mackeyRep Q s).compactInduction.toSubmodule) :
+    σ.compactInductionMackeyRes hQ s' (σ.compactInductionMackeyExtend hQ s φ) = 0 :=
+  Subtype.ext <| by
+    rw [coe_compactInductionMackeyRes, coe_compactInductionMackeyExtend,
+      coindMackeyRes_coindMackeyExtend_of_ne h, ZeroMemClass.coe_zero]
+
 section Decomposition
 
 open scoped DirectSum
 
 variable (r : DoubleCoset.Quotient (Q : Set G) (H : Set G) → G)
   (hr : ∀ D, DoubleCoset.mk Q H (r D) = D)
-
-include hr in
-/-- Restriction to one double coset kills the extension by zero from another. -/
-private theorem compactInductionMackeyRes_extend_of_ne
-    {D D' : DoubleCoset.Quotient (Q : Set G) (H : Set G)} (h : D ≠ D')
-    (φ : (σ.mackeyRep Q (r D)).compactInduction.toSubmodule) :
-    σ.compactInductionMackeyRes hQ (r D') (σ.compactInductionMackeyExtend hQ (r D) φ) = 0 := by
-  refine Subtype.ext (Subtype.ext (funext fun q ↦ ?_))
-  rw [coe_compactInductionMackeyRes, coindMackeyRes_apply, coe_compactInductionMackeyExtend]
-  simp only [ZeroMemClass.coe_zero, Pi.zero_apply]
-  refine coindMackeyExtend_apply_eq_zero φ.val fun hD ↦ h ?_
-  simpa only [hr] using
-    doubleCosetMk_eq_of_mem_range_mackeyCoset (s' := r D') hD ⟨((q⁻¹ : Q) : Q ⧸ _), by simp⟩
 
 include hr in
 /-- A vector of compact induction is determined by its restrictions to the double cosets. -/
@@ -147,8 +156,7 @@ private theorem eq_of_compactInductionMackeyRes_eq {f f' : σ.compactInduction.t
     simp [mul_assoc]
   have hD := congrFun (congrArg (fun v ↦ v.val.val) (h D)) u⁻¹
   simp only [coe_compactInductionMackeyRes, coindMackeyRes_apply] at hD
-  rw [hg, f.val.property, f'.val.property]
-  rw [hD]
+  rw [hg, mem_coindV.1 f.val.property, mem_coindV.1 f'.val.property, hD]
 
 /-- A vector of compact induction restricts to zero on the double cosets that do not meet its
 support. -/
@@ -183,12 +191,9 @@ private theorem compactInductionMackeyRes_sum
     rw [← DirectSum.lof_eq_of A, compactInductionMackeySum, IntertwiningMap.directSumToModule_lof]
     by_cases h : D' = D
     · subst h
-      rw [DirectSum.lof_apply]
-      refine Subtype.ext ?_
-      rw [coe_compactInductionMackeyRes, coe_compactInductionMackeyExtend,
-        coindMackeyRes_coindMackeyExtend]
-    · rw [compactInductionMackeyRes_extend_of_ne hQ r hr h, DirectSum.lof_eq_of,
-        DirectSum.of_eq_of_ne _ _ _ (Ne.symm h)]
+      rw [DirectSum.lof_apply, compactInductionMackeyRes_compactInductionMackeyExtend]
+    · rw [compactInductionMackeyRes_compactInductionMackeyExtend_of_ne hQ (by rwa [hr, hr]),
+        DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ (Ne.symm h)]
 
 include hr in
 private theorem compactInductionMackeySum_bijective :

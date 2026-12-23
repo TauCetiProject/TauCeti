@@ -32,8 +32,11 @@ with the same property for the orbit representation. In the other direction, a c
 ## Main results
 
 * `Representation.coe_coindMackeyExtend`: the extension by zero is `Representation.cosetExtension`
-  along `q ↦ s⁻¹ q`, for data that are compatible by `Representation.cosetCompatible_coindV`.
-* `Representation.coindMackeyRes_coindMackeyExtend`: restriction undoes extension by zero.
+  along `q ↦ s⁻¹ q`, for data that are compatible by
+  `Representation.cosetCompatible_coindV_mackeyRep`.
+* `Representation.coindMackeyRes_coindMackeyExtend`,
+  `Representation.coindMackeyRes_coindMackeyExtend_of_ne`: restriction undoes extension by zero from
+  the same double coset, and kills extension by zero from a different one.
 * `Representation.coindSupport_coindMackeyRes`, `Representation.coindSupport_coindMackeyExtend`: the
   supports modulo the inducing subgroup correspond under the orbit map `TauCeti.mackeyCoset`.
 
@@ -69,7 +72,7 @@ variable (σ : Representation A H V) (Q : Subgroup G) (s : G)
 def coindMackeyRes : IntertwiningMap ((σ.coind H.subtype).comp Q.subtype)
     ((σ.mackeyRep Q s).coind ((mackeySubgroup s H Q).subgroupOf Q).subtype) where
   toFun f := ⟨fun q ↦ f.val (s⁻¹ * q), mem_coindV.2 fun y q ↦ by
-    rw [MonoidHom.comp_apply, ← f.property]
+    rw [MonoidHom.comp_apply, ← mem_coindV.1 f.property]
     simp [mul_assoc]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -97,7 +100,7 @@ theorem coindSupport_coindMackeyRes (f : σ.coindV H.subtype) :
 /-- A function on `Q` covariant under the orbit representation satisfies the compatibility
 condition for extension along `(h, q) ↦ h s⁻¹ q`: if `h s⁻¹ q' = s⁻¹ q`, then
 `σ(h) φ(q') = φ(q)`. -/
-theorem cosetCompatible_coindV
+theorem cosetCompatible_coindV_mackeyRep
     (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) :
     σ.CosetCompatible H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val := by
   refine (σ.cosetCompatible_iff _ _ _ _).2 fun h q q' e ↦ ?_
@@ -112,7 +115,7 @@ theorem cosetCompatible_coindV
   have hyh : mackeyToH s H Q y = h := Subtype.ext ((coe_mackeyToH_apply s H Q y).trans hy)
   calc σ h (φ.val q')
     _ = σ.mackeyRep Q s y (φ.val q') := by rw [MonoidHom.comp_apply, hyh]
-    _ = φ.val (q * q'⁻¹ * q') := (φ.property y q').symm
+    _ = φ.val (q * q'⁻¹ * q') := (mem_coindV.1 φ.property y q').symm
     _ = φ.val q := by rw [inv_mul_cancel_right]
 
 /-- Extension along `(h, q) ↦ h s⁻¹ q` commutes with right translation by `Q`. -/
@@ -122,7 +125,7 @@ private theorem cosetExtension_coind_apply
         ((σ.mackeyRep Q s).coind ((mackeySubgroup s H Q).subgroupOf Q).subtype q φ).val =
       fun g ↦ σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val (g * q) := by
   -- The right side has the characteristic properties of the extension on the left.
-  have hφ := cosetCompatible_coindV φ
+  have hφ := cosetCompatible_coindV_mackeyRep φ
   refine (σ.eq_cosetExtension H.subtype _ ⊥ _ (fun q' ↦ ?_) (fun g k hk ↦ ?_) (fun h g ↦ ?_)
     fun g hg ↦ ?_).symm
   · simpa [mul_assoc] using σ.cosetExtension_apply_map H.subtype _ ⊥ φ.val hφ (q' * q)
@@ -142,7 +145,7 @@ def coindMackeyExtend :
     ((σ.mackeyRep Q s).coind ((mackeySubgroup s H Q).subgroupOf Q).subtype).IntertwiningMap
       ((σ.coind H.subtype).comp Q.subtype) where
   toFun φ := ⟨σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val, mem_coindV.2
-    (σ.cosetExtension_mul_left H.subtype _ ⊥ φ.val (cosetCompatible_coindV φ))⟩
+    (σ.cosetExtension_mul_left H.subtype _ ⊥ φ.val (cosetCompatible_coindV_mackeyRep φ))⟩
   map_add' φ ψ := Subtype.ext <| funext <| σ.cosetExtension_add H.subtype _ ⊥ φ.val ψ.val
   map_smul' c φ := Subtype.ext <| funext <| σ.cosetExtension_smul H.subtype _ ⊥ c φ.val
   isIntertwining' q := LinearMap.ext fun φ ↦ Subtype.ext (cosetExtension_coind_apply φ q)
@@ -163,7 +166,7 @@ theorem coindMackeyExtend_apply_mul
     (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) (h : H) (q : Q) :
     (σ.coindMackeyExtend Q s φ).val (h * s⁻¹ * q) = σ h (φ.val q) := by
   rw [coe_coindMackeyExtend, mul_assoc]
-  exact σ.cosetExtension_mul_map H.subtype _ ⊥ φ.val (cosetCompatible_coindV φ) h q
+  exact σ.cosetExtension_mul_map H.subtype _ ⊥ φ.val (cosetCompatible_coindV_mackeyRep φ) h q
 
 /-- The extension by zero vanishes off the double coset `H s⁻¹ Q`. -/
 theorem coindMackeyExtend_apply_eq_zero
@@ -184,6 +187,16 @@ theorem coindMackeyRes_coindMackeyExtend
     σ.coindMackeyRes Q s (σ.coindMackeyExtend Q s φ) = φ :=
   Subtype.ext <| funext fun q ↦ by
     simpa using coindMackeyExtend_apply_mul φ 1 q
+
+/-- Restriction to one double coset kills extension by zero from a different one. -/
+theorem coindMackeyRes_coindMackeyExtend_of_ne {s' : G}
+    (h : DoubleCoset.mk Q H s ≠ DoubleCoset.mk Q H s')
+    (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) :
+    σ.coindMackeyRes Q s' (σ.coindMackeyExtend Q s φ) = 0 :=
+  Subtype.ext <| funext fun q ↦ by
+    rw [coindMackeyRes_apply, ZeroMemClass.coe_zero, Pi.zero_apply]
+    exact coindMackeyExtend_apply_eq_zero φ fun hs ↦
+      h (doubleCosetMk_eq_of_mem_range_mackeyCoset hs ⟨((q⁻¹ : Q) : Q ⧸ _), by simp⟩)
 
 /-- The support of the extension by zero of `φ` is the image of the support of `φ` in the orbit. -/
 theorem coindSupport_coindMackeyExtend
