@@ -42,7 +42,7 @@ variable {X : Type*} [PseudoMetricSpace X] {𝒰 : Set (Set X)} {m : ℕ} {r D :
 
 /-- If distinct patches of the same colour are separated by more than `2 * r`, each
 closed ball of radius `r` meets at most `Fintype.card ι` patches across all colours. -/
-theorem encard_inter_closedBall_le_of_pairwise_lt_dist {ι : Type*} [Fintype ι]
+theorem encard_nonempty_inter_closedBall_le_of_pairwise_lt_dist {ι : Type*} [Fintype ι]
     {𝒱 : ι → Set (Set X)}
     (hsep : ∀ i, (𝒱 i).Pairwise fun U V ↦ ∀ x ∈ U, ∀ y ∈ V, (r : ℝ) + r < dist x y)
     (x : X) :
@@ -64,7 +64,7 @@ theorem encard_inter_closedBall_le_of_pairwise_lt_dist {ι : Type*} [Fintype ι]
 /-- If each closed ball of radius `r` meets at most `m` members of a cover with diameter
 bound `D`, there is a cover with point multiplicity at most `m` and diameter bound `D + 2 * r`
 such that every closed ball of radius `r` lies in a member. -/
-theorem exists_closedBall_subset_cover_of_encard_inter_le
+theorem exists_closedBall_subset_cover_of_encard_nonempty_inter_le
     (hcov : ⋃₀ 𝒰 = univ)
     (hdiam : ∀ U ∈ 𝒰, ∀ x ∈ U, ∀ y ∈ U, dist x y ≤ D)
     (hm : ∀ x : X, {U ∈ 𝒰 | (U ∩ closedBall x r).Nonempty}.encard ≤ m) :
@@ -109,6 +109,7 @@ private theorem exists_eq_carriers_succ {x : X}
   -- A strict drop at every step would exhaust the initial record.
   have hanti : StrictAnti (fun i : Fin (m + 1) ↦ (F i.val).ncard) := by
     refine Fin.strictAnti_iff_succ_lt.mpr fun i ↦ ?_
+    simp only [Fin.val_succ, Fin.val_castSucc]
     exact ncard_lt_ncard
       (ssubset_of_subset_of_ne (anti i.val.le_succ) (hne i).symm) (finite i)
   have drop : (F m).ncard + m ≤ (F 0).ncard := by
@@ -140,8 +141,8 @@ theorem exists_separated_refinement_of_closedBall_subset
         F y (i.val + 1) ⊆ F x i := by
       intro U hU
       refine ⟨hU.1, (closedBall_subset_closedBall' ?_).trans hU.2⟩
-      simpa only [Nat.cast_add, Nat.cast_one, add_mul, one_mul] using
-        add_le_add_right h (i.val * (r : ℝ))
+      rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
+      exact add_le_add le_rfl h
     rintro i _ ⟨S, _, rfl⟩ _ ⟨T, _, rfl⟩ hne x ⟨hx, hx'⟩ y ⟨hy, hy'⟩
     by_contra! h
     have h₁ := step i h
@@ -153,7 +154,7 @@ theorem exists_separated_refinement_of_closedBall_subset
 /-- Uniformly bounded covers of ball multiplicity at most `m` at every scale exist iff
 there are uniformly bounded covers of point multiplicity at most `m` with arbitrarily
 large Lebesgue numbers. Both conditions use closed balls. -/
-theorem exists_cover_encard_inter_le_iff_exists_closedBall_subset_cover :
+theorem exists_cover_encard_nonempty_inter_le_iff_exists_closedBall_subset_cover :
     (∀ r : ℝ≥0, ∃ (D : ℝ≥0) (𝒰 : Set (Set X)), ⋃₀ 𝒰 = univ ∧
       (∀ U ∈ 𝒰, ∀ x ∈ U, ∀ y ∈ U, dist x y ≤ D) ∧
       ∀ x : X, {U ∈ 𝒰 | (U ∩ closedBall x r).Nonempty}.encard ≤ m) ↔
@@ -164,7 +165,9 @@ theorem exists_cover_encard_inter_le_iff_exists_closedBall_subset_cover :
   constructor
   · intro h r
     obtain ⟨D, 𝒰, hcov, hdiam, hm⟩ := h r
-    exact ⟨D + (r + r), exists_closedBall_subset_cover_of_encard_inter_le hcov hdiam hm⟩
+    refine ⟨D + (r + r), ?_⟩
+    simp only [NNReal.coe_add]
+    exact exists_closedBall_subset_cover_of_encard_nonempty_inter_le hcov hdiam hm
   · intro h r
     obtain ⟨D, 𝒰, hdiam, hm, hball⟩ := h (m * (r + r))
     obtain ⟨𝒱, hcov, href, hsep⟩ :=
@@ -174,6 +177,7 @@ theorem exists_cover_encard_inter_le_iff_exists_closedBall_subset_cover :
       obtain ⟨i, hi⟩ := mem_iUnion.mp hV
       obtain ⟨U, hU, hsub⟩ := href i V hi
       exact hdiam U hU x (hsub hx) y (hsub hy)
-    · simpa using encard_inter_closedBall_le_of_pairwise_lt_dist (r := r) hsep
+    · simp only [NNReal.coe_add] at hsep
+      simpa using encard_nonempty_inter_closedBall_le_of_pairwise_lt_dist (r := r) hsep
 
 end Metric
