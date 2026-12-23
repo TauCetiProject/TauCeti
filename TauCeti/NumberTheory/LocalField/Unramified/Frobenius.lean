@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Isomorphic
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Automorphism
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
@@ -45,8 +46,6 @@ transcendence degree over both `E` and `E^{ur}`.
 
 * `TauCeti.MaxUnramifiedCompletion.integerFrobenius E`: the restriction of `σ` to an `𝒪[E]`-algebra
   automorphism of `𝒪[Breve E]`.
-* `TauCeti.MaxUnramifiedCompletion.unramifiedExtensionEmbedding E n`: the embedding of `E_n` into
-  `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.fixedFieldFrobeniusPowEquiv`: the isomorphism of the intermediate
   field fixed by `σ^n` with `E_n`, for `n ≠ 0`.
 
@@ -328,30 +327,13 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
 /-! ### The fixed field of `σ^n` as an intermediate field -/
 
 variable (E) in
-/-- The embedding of the unramified extension `E_n` of degree `n` into `Breve E`, through
-`E^{ur}`. -/
-def unramifiedExtensionEmbedding (n : ℕ) :
-    unramifiedExtension E (AlgebraicClosure E) n →ₐ[E] Breve E :=
-  (IsScalarTower.toAlgHom E (Unramified E) (Breve E)).comp
-    (inclusion (unramifiedExtension_le_maximalUnramifiedExtension E (AlgebraicClosure E) n))
-
-variable (E) in
-/-- The embedding of `E_n` into `Breve E` is the inclusion into `E^{ur}`, followed by the map into
-the completion. -/
-theorem unramifiedExtensionEmbedding_apply (n : ℕ)
-    (x : unramifiedExtension E (AlgebraicClosure E) n) :
-    unramifiedExtensionEmbedding E n x =
-      ((inclusion (unramifiedExtension_le_maximalUnramifiedExtension E (AlgebraicClosure E) n) x :
-        Unramified E) : Breve E) :=
-  (rfl)
-
-variable (E) in
 /-- **The image of `E_n` in `Breve E` is the field fixed by `σ^n`**, for `n ≠ 0`. -/
 theorem fieldRange_unramifiedExtensionEmbedding {n : ℕ} (hn : n ≠ 0) :
     (unramifiedExtensionEmbedding E n).fieldRange =
       fixedField (Subgroup.zpowers (frobenius E ^ n)) := by
   ext x
   rw [mem_fixedField_zpowers_iff, AlgHom.mem_fieldRange]
+  simp only [unramifiedExtensionEmbedding_apply]
   exact (Set.ext_iff.1 (fixedPoints_frobenius_pow hn) x).symm
 
 variable (E) in
@@ -360,15 +342,15 @@ for `n ≠ 0`. -/
 def fixedFieldFrobeniusPowEquiv {n : ℕ} (hn : n ≠ 0) :
     fixedField (Subgroup.zpowers (frobenius E ^ n)) ≃ₐ[E]
       unramifiedExtension E (AlgebraicClosure E) n :=
-  ((unramifiedExtensionEmbedding E n).equivFieldRange.trans
-    (equivOfEq (fieldRange_unramifiedExtensionEmbedding E hn))).symm
+  (algHomFieldRangeEquiv _
+    ⟨unramifiedExtensionEmbedding E n, fieldRange_unramifiedExtensionEmbedding E hn⟩).symm
 
 /-- The inverse of `fixedFieldFrobeniusPowEquiv` is the embedding of `E_n` into `Breve E`. -/
 @[simp]
 theorem coe_fixedFieldFrobeniusPowEquiv_symm_apply {n : ℕ} (hn : n ≠ 0)
     (x : unramifiedExtension E (AlgebraicClosure E) n) :
-    ((fixedFieldFrobeniusPowEquiv E hn).symm x : Breve E) = unramifiedExtensionEmbedding E n x :=
-  (rfl)
+    ((fixedFieldFrobeniusPowEquiv E hn).symm x : Breve E) = unramifiedExtensionEmbedding E n x := by
+  rw [fixedFieldFrobeniusPowEquiv, AlgEquiv.symm_symm, coe_algHomFieldRangeEquiv_apply]
 
 /-- `fixedFieldFrobeniusPowEquiv`, followed by the embedding of `E_n` into `Breve E`, is the
 inclusion of the fixed field. -/
@@ -384,16 +366,8 @@ variable {n : ℕ} [ValuativeRel (unramifiedExtension E (AlgebraicClosure E) n)]
   [TopologicalSpace (unramifiedExtension E (AlgebraicClosure E) n)]
   [IsNonarchimedeanLocalField (unramifiedExtension E (AlgebraicClosure E) n)]
   [ValuativeExtension E (unramifiedExtension E (AlgebraicClosure E) n)]
-  [IsUnramified E (unramifiedExtension E (AlgebraicClosure E) n)]
 
-/-- **The arithmetic Frobenius of `Breve E` restricts to the arithmetic Frobenius of `E_n / E`**,
-for any structure of nonarchimedean local field on `E_n` compatible with `E`. -/
-theorem frobenius_unramifiedExtensionEmbedding
-    (x : unramifiedExtension E (AlgebraicClosure E) n) :
-    frobenius E (unramifiedExtensionEmbedding E n x) =
-      unramifiedExtensionEmbedding E n (frobeniusAlgEquiv (K := E) x) := by
-  rw [unramifiedExtensionEmbedding_apply, unramifiedExtensionEmbedding_apply, frobenius_coe]
-  exact congrArg _ (Subtype.ext (coe_maximalUnramifiedFrobenius_apply_of_mem x.property))
+attribute [local instance] isUnramified_unramifiedExtension
 
 /-- The isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic
 Frobenius of `E_n / E`. -/
