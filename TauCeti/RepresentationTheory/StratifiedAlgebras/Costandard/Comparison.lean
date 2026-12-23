@@ -44,19 +44,20 @@ local notation "𝓕[" t "]" => (fun u ↦ ExactStructure.hasFiniteFlag B
 
 include hd hι
 
-/-- Inclusion of costandard flag classes preserves allowed labels and embeds the new
-costandard at each old label into the old costandard. -/
-theorem exists_mono_costandard_of_hasFiniteFlag_le
+/-- Inclusion of costandard flag classes preserves allowed labels and gives an inflation
+from each new costandard at an old label into the old costandard. -/
+theorem exists_isInflation_costandard_of_hasFiniteFlag_le
     (h : 𝓕[r] a ≤ 𝓕[s] b) {i : I} (hi : i ∈ a) :
-    i ∈ b ∧ ∃ f : ∇[s] i ⟶ ∇[r] i, Mono f := by
+    i ∈ b ∧ ∃ f : ∇[s] i ⟶ ∇[r] i, B.IsInflation f := by
   let := r
   have hf := h _ (B.le_hasFiniteFlag (costandardObjects E a) _
     (ObjectProperty.ofObjOn_apply (costandard E) hi))
   have := (hι i).mono
   let u := costandardLift E i (ι i)
     (socle_comp_eq_zero_of_not_le_of_distinct hd hι i (Std.Refl.refl i))
-  obtain ⟨j, hj, f, hm⟩ := hf.exists_mono_ofObjOn
+  obtain ⟨j, hj, f, hm⟩ := hf.exists_isInflation_ofObjOn
     (fun hz ↦ Simple.not_isZero _ (IsZero.of_mono u hz))
+  have := hm.mono
   have hij : j = i := by
     by_contra hn
     have := (hι j).mono
@@ -73,9 +74,11 @@ theorem hasFiniteFlag_costandardObjects_eq_iff (hinj : ∀ i ∈ a, Injective (E
     𝓕[r] a = 𝓕[s] a ↔ ∀ i ∈ a, Nonempty (∇[r] i ≅ ∇[s] i) := by
   let := r
   refine ⟨fun h i hi ↦ ?_, fun h ↦ congrArg B.hasFiniteFlag (ObjectProperty.ofObjOn_congr h)⟩
-  obtain ⟨_, f, hf⟩ := exists_mono_costandard_of_hasFiniteFlag_le hd hι B s h.le hi
+  obtain ⟨_, f, hf⟩ := exists_isInflation_costandard_of_hasFiniteFlag_le hd hι B s h.le hi
   obtain ⟨_, g, hg⟩ :=
-    exists_mono_costandard_of_hasFiniteFlag_le (r := s) hd hι B r h.ge hi
+    exists_isInflation_costandard_of_hasFiniteFlag_le (r := s) hd hι B r h.ge hi
+  have := hf.mono
+  have := hg.mono
   have := hinj i hi
   have := (hι i).mono
   have : IsIso (g ≫ f) := isIso_of_costandardLift_comp_ne_zero

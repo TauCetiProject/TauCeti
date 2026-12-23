@@ -41,16 +41,17 @@ local notation "Δ[" t "]" => @standardQuotient R _ I t D.P
 local notation "𝓕[" t "]" => (fun u ↦ ExactStructure.hasFiniteFlag B
   (@standardObjects R _ I t D.P u))
 
-/-- Inclusion of standard flag classes preserves allowed labels and gives a surjection
+/-- Inclusion of standard flag classes preserves allowed labels and gives a deflation
 from each old standard to the new standard of the same label. -/
-theorem exists_epi_standardQuotient_of_hasFiniteFlag_le
+theorem exists_isDeflation_standardQuotient_of_hasFiniteFlag_le
     (h : 𝓕[r] a ≤ 𝓕[s] b) {i : I} (hi : i ∈ a) :
-    i ∈ b ∧ ∃ f : Δ[r] i ⟶ Δ[s] i, Epi f := by
+    i ∈ b ∧ ∃ f : Δ[r] i ⟶ Δ[s] i, B.IsDeflation f := by
   let := r
   have hf := h _ (B.le_hasFiniteFlag (standardObjects D.P a) _
     (standardObjects_standardQuotient D.P hi))
-  obtain ⟨j, hj, f, he⟩ := hf.exists_epi_ofObjOn
+  obtain ⟨j, hj, f, he⟩ := hf.exists_isDeflation_ofObjOn
     (fun hz ↦ (isZero_standardQuotient_iff D i).mp hz (Std.Refl.refl i))
+  have := he.epi
   have hij : i = j := by
     let := s
     exact (eq_and_exists_iso_of_epi_standardQuotient D i (Std.Refl.refl j)
@@ -63,9 +64,11 @@ theorem hasFiniteFlag_standardObjects_eq_iff :
     𝓕[r] a = 𝓕[s] a ↔ ∀ i ∈ a, Nonempty (Δ[r] i ≅ Δ[s] i) := by
   let := r
   refine ⟨fun h i hi ↦ ?_, fun h ↦ congrArg B.hasFiniteFlag (ObjectProperty.ofObjOn_congr h)⟩
-  obtain ⟨_, f, hf⟩ := exists_epi_standardQuotient_of_hasFiniteFlag_le D B s h.le hi
+  obtain ⟨_, f, hf⟩ := exists_isDeflation_standardQuotient_of_hasFiniteFlag_le D B s h.le hi
   obtain ⟨_, g, hg⟩ :=
-    exists_epi_standardQuotient_of_hasFiniteFlag_le (r := s) D B r h.ge hi
+    exists_isDeflation_standardQuotient_of_hasFiniteFlag_le (r := s) D B r h.ge hi
+  have := hf.epi
+  have := hg.epi
   apply (nonempty_iso_standardQuotient_iff_standardKernel_eq D.P s.le i).mpr
   exact le_antisymm
     ((letI := s; standardKernel_le_standardKernel_iff D r.le i).mpr
