@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.LocallyNilpotent
 
 /-!
@@ -44,6 +45,13 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
   `Eᵢm = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
+  `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
+  `[j+r]_(qᵢ)! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_ne_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul`: for generic parameters, the
+  `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
+  `m ∈ M_λ` with `Eᵢm = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.
@@ -111,6 +119,72 @@ theorem e_pow_smul_f_pow_smul_self (hm : m ∈ weightSpace D q M lam) (he : e D 
         quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j)) • m := by
   simpa using e_pow_smul_f_pow_add_smul i hm he a 0
 
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`,
+`Eᵢ^(r) Fᵢ^(j+r) m = [p - j choose r]_(qᵢ) Fᵢ^(j) m`, `p = ⟨λ, hᵢ⟩`, for the divided powers in
+`qᵢ = q^(dᵢ)`, when `[j+r]_(qᵢ)! ≠ 0`. The Gaussian is the value at `qᵢ` of a Laurent polynomial, so
+`q` is given as a unit `u`. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu : (u : K) = q)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) {r j : ℕ}
+    (hq : quantumFactorial (q ^ D.symmetrizer i) (j + r) ≠ 0) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) r •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + r) • m =
+      laurentEval (R := ℤ) (u ^ D.symmetrizer i)
+          (signedLaurentQuantumBinomial (D.pairing lam (D.coroot i) - j) r) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • m := by
+  subst hu
+  have hk : k D (u : K) (D.simpleTorus i) • m =
+      (((u ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) : Kˣ) : K) • m := by
+    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
+  have h := laurentEval_zpow_toralBinomialPolynomial (u ^ D.symmetrizer i)
+    (D.pairing lam (D.coroot i)) (-j) (m := r)
+    (by simpa using quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq)
+  rw [Units.val_pow_eq_pow_val, ← sub_eq_add_neg] at h
+  -- Only the summand with no divided power of `Eᵢ` on the right survives on `m`.
+  have hlow (t : ℕ) (ht : t ∈ Finset.range r) :
+      quantumDividedPower ((u : K) ^ D.symmetrizer i) (e D (u : K) i) (r - t) • m = 0 := by
+    obtain ⟨s, hs⟩ := Nat.exists_eq_add_one_of_ne_zero
+      (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht))
+    rw [hs, quantumDividedPower_e_succ_smul_eq_zero he]
+  have hc : 2 * (r : ℤ) - r - ((j + r : ℕ) : ℤ) = -j := by push_cast; ring
+  rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f i r (j + r)
+      (by rwa [Nat.max_eq_right (Nat.le_add_left r j)]),
+    Nat.min_eq_left (Nat.le_add_left r j), Finset.sum_range_succ, add_smul, Finset.sum_smul,
+    Finset.sum_eq_zero fun t ht => by rw [mul_smul, hlow t ht, smul_zero]]
+  simp only [zero_add, Nat.sub_self, quantumDividedPower_zero, mul_one, Nat.add_sub_cancel,
+    mul_smul, hc]
+  rw [toralBinomial_smul_of_k_smul D _ hk, h, smul_comm]
+
+/-- For generic `qᵢ`, `Eᵢᵃ Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and
+`a ≤ ⟨λ, hᵢ⟩`. -/
+theorem e_pow_smul_f_pow_smul_ne_zero (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) (hm0 : m ≠ 0) {a : ℕ}
+    (ha : (a : ℤ) ≤ D.pairing lam (D.coroot i)) : e D q i ^ a • f D q i ^ a • m ≠ 0 := by
+  rw [e_pow_smul_f_pow_smul_self i hm he]
+  refine smul_ne_zero (Finset.prod_ne_zero_iff.mpr fun j hj => ?_) hm0
+  have := Finset.mem_range.mp hj
+  exact mul_ne_zero (quantumInteger_ne_zero hgen (by omega))
+    (quantumInteger_ne_zero hgen (by omega))
+
+/-- For generic `qᵢ`, `Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and `a ≤ ⟨λ, hᵢ⟩`. -/
+theorem f_pow_smul_ne_zero (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) (hm0 : m ≠ 0) {a : ℕ}
+    (ha : (a : ℤ) ≤ D.pairing lam (D.coroot i)) : f D q i ^ a • m ≠ 0 := fun h =>
+  e_pow_smul_f_pow_smul_ne_zero i hgen hm he hm0 ha (by rw [h, smul_zero])
+
+/-- For generic `q`, the vectors `Fᵢʲ m`, `0 ≤ j ≤ n`, are linearly independent, for a nonzero
+`m ∈ M_λ` with `Eᵢm = 0` and `n ≤ ⟨λ, hᵢ⟩`: they are nonzero, of the distinct weights
+`λ - jαᵢ`. -/
+theorem linearIndependent_f_pow_smul (hq : IsGenericQuantumParameter q)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) (hm0 : m ≠ 0) {n : ℕ}
+    (hn : (n : ℤ) ≤ D.pairing lam (D.coroot i)) :
+    LinearIndependent K fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • m := by
+  have hinj : Function.Injective fun j : Fin (n + 1) => lam - (j : ℕ) • D.root i := by
+    intro a b hab
+    have h : (a : ℕ) • D.root i = (b : ℕ) • D.root i := sub_right_inj.mp hab
+    exact Fin.ext ((D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i h)
+  exact iSupIndep.linearIndependent _ ((iSupIndep_weightSpace (D := D) (M := M) hq).comp hinj)
+    (fun j => f_pow_smul_mem_weightSpace hm i j)
+    fun j => f_pow_smul_ne_zero i (hq.pow (D.symmetrizer_pos i)) hm he hm0 (by omega)
 
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- A combination of `Kᵢ` and `Kᵢ⁻¹` preserves the vectors killed by `Eᵢ`. -/
@@ -507,15 +581,11 @@ theorem IsStringDecomposition.eq_zero_of_f {i : ι}
   have key := congrArg (e D q i ^ a • ·) h.eq_sum.symm
   simp only [smul_zero, Finsupp.sum, Finset.smul_sum] at key
   rw [Finset.sum_eq_single a (fun n hn hna => ?_) (fun h => absurd ha h)] at key
-  · rw [quantumDividedPower_def, smul_assoc, smul_comm,
-      e_pow_smul_f_pow_smul_self i (h.mem_weightSpace a) (h.e_smul_eq_zero a), smul_smul,
-      smul_eq_zero] at key
-    refine (Finsupp.mem_support_iff.mp ha) (key.resolve_left (mul_ne_zero
-      (inv_ne_zero (quantumFactorial_ne_zero hgen a)) (Finset.prod_ne_zero_iff.mpr fun j hj => ?_)))
-    have hb := h.le_pairing (Finsupp.mem_support_iff.mp ha)
-    have := Finset.mem_range.mp hj
-    exact mul_ne_zero (quantumInteger_ne_zero hgen (by omega))
-      (quantumInteger_ne_zero hgen (by omega))
+  · have ha0 := Finsupp.mem_support_iff.mp ha
+    rw [quantumDividedPower_def, smul_assoc, smul_comm] at key
+    exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero hgen a))
+      (e_pow_smul_f_pow_smul_ne_zero i hgen (h.mem_weightSpace a) (h.e_smul_eq_zero a) ha0
+        (h.le_pairing ha0)) key
   · have hlt : n < a := lt_of_le_of_ne (us.support.le_max' n hn) hna
     rw [quantumDividedPower_def, smul_assoc, smul_comm,
       e_pow_smul_f_pow_smul_eq_zero i (h.e_smul_eq_zero n) hlt, smul_zero]
