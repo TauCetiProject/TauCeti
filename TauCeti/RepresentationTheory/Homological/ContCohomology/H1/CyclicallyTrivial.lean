@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # Cyclically trivial first cohomology
@@ -58,12 +57,14 @@ def H1Cyc : AddSubgroup (H1 G M) :=
 variable {G M}
 
 /-- A class is cyclically trivial exactly when it restricts to zero on every cyclic subgroup. -/
+@[simp]
 theorem mem_H1Cyc_iff {x : H1 G M} :
     x ∈ H1Cyc G M ↔ ∀ S : Subgroup G, IsCyclic S → explicitRes1 G M S x = 0 := by
   simp only [H1Cyc, AddSubgroup.mem_iInf, AddMonoidHom.mem_ker]
 
 /-- The class of a continuous `1`-cocycle `b` is cyclically trivial exactly when
 `b σ ∈ (σ - 1) M` for every `σ`. The condition therefore does not depend on the representative. -/
+@[simp high]
 theorem H1pi_mem_H1Cyc_iff (b : Z1 G M) :
     (b : H1 G M) ∈ H1Cyc G M ↔ ∀ σ : G, ∃ m : M, σ • m - m = (b : G → M) σ := by
   rw [mem_H1Cyc_iff]
@@ -151,6 +152,7 @@ theorem H1Cyc_eq_bot_of_isCyclic_quotient (N : Subgroup G) [N.Normal] [IsCyclic 
   exact Subgroup.mul_mem_sup (Subgroup.zpow_mem_zpowers g k) (QuotientGroup.eq.mp hk)
 
 /-- Cyclically trivial first cohomology of a cyclic group vanishes. -/
+@[simp]
 theorem H1Cyc_eq_bot_of_isCyclic [IsCyclic G] : H1Cyc G M = ⊥ := by
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
   refine H1Cyc_eq_bot_of_sup_zpowers_eq_top G M (N := ⊥) (fun n hn m ↦ ?_) (g := g) ?_

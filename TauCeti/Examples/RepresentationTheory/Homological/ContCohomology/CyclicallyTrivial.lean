@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.ZMod
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.CyclicallyTrivial
-
-import Mathlib.Topology.Algebra.Constructions
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.CyclicallyTrivial
 
 /-!
 # A nonzero cyclically trivial class
