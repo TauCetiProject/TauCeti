@@ -91,8 +91,11 @@ variable {n : ℕ} (s : ComposableArrows E n) (p : E ⥤ B) (j : Fin (n + 1))
 lemma frontCostructuredArrow_comp_proj :
     s.frontCostructuredArrow p j ⋙ CostructuredArrow.proj p _ =
       s.whiskerLeft (SimplexCategory.toCat.map (SimplexCategory.subinterval 0 j
-        ((Nat.zero_add _).trans_le j.is_le))).toFunctor :=
-  s.frontOver_comp_forget j
+        ((Nat.zero_add _).trans_le j.is_le))).toFunctor := by
+  rw [frontCostructuredArrow, Functor.assoc]
+  -- `CostructuredArrow.post` keeps the underlying objects and arrows, so its composite with the
+  -- projection is by definition `Over.forget`.
+  exact s.frontOver_comp_forget j
 
 /-- The structure maps of `s.frontCostructuredArrow p j` are the images of the arrows of `s` to its
 `j`-th object. -/
@@ -134,11 +137,20 @@ face at `f j` along the restriction of `f` to front faces. -/
 lemma frontCostructuredArrow_whiskerLeft {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (j : Fin (m + 1)) :
     (s.whiskerLeft (SimplexCategory.toCat.map f).toFunctor).frontCostructuredArrow p j =
       (s.frontCostructuredArrow p (f.toOrderHom j)).whiskerLeft
-        (SimplexCategory.toCat.map (f.restrictFront j)).toFunctor :=
-  CostructuredArrow.functor_ext_of_comp_toOver
-    congr((nerve E).map (Quiver.Hom.op $(SimplexCategory.Hom.restrictFront_comp_subinterval f j)) s
-      ).symm
-    (frontOver_whiskerLeft (s ⋙ p) f j)
+        (SimplexCategory.toCat.map (f.restrictFront j)).toFunctor := by
+  -- `whiskerLeft` is by definition a composition of functors, so by `Functor.assoc` the right side
+  -- of both goals is the reindexing of a composite with the front face of `s` at `f j`.
+  refine CostructuredArrow.functor_ext_of_comp_toOver ?_ ?_
+  · rw [frontCostructuredArrow_comp_proj]
+    refine .trans ?_ ((Functor.assoc _ _ _).trans
+      congr(whiskerLeft $(s.frontCostructuredArrow_comp_proj p (f.toOrderHom j)) _)).symm
+    -- Both sides are by definition values of the functor `nerve E` at `s`.
+    exact congr((nerve E).map (Quiver.Hom.op
+      $(SimplexCategory.Hom.restrictFront_comp_subinterval f j)) s).symm
+  · rw [frontCostructuredArrow_comp_toOver]
+    refine .trans ?_ ((Functor.assoc _ _ _).trans
+      congr(whiskerLeft $(s.frontCostructuredArrow_comp_toOver p (f.toOrderHom j)) _)).symm
+    exact frontOver_whiskerLeft (s ⋙ p) f j
 
 end ComposableArrows
 
@@ -199,7 +211,11 @@ lemma nerveFiberToCostructuredArrow_comp_proj (b : B) :
     p.nerveFiberToCostructuredArrow b ≫ p.nerveCostructuredArrowProj b =
       nerveMap Fiber.fiberInclusion := by
   refine SSet.hom_ext fun _ ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_
-  exact congr(s ⋙ $(Fiber.toCostructuredArrow_comp_proj p b))
+  refine (NatTrans.comp_app_apply _ _ _ _).trans ((p.nerveCostructuredArrowProj_app b _).trans ?_)
+  rw [nerveFiberToCostructuredArrow_app]
+  -- `Functor.mapComposableArrows` and `nerveMap` act on the string `s` by definition as the
+  -- composition with a functor.
+  exact (Functor.assoc _ _ _).trans congr(s ⋙ $(Fiber.toCostructuredArrow_comp_proj p b))
 
 end Maps
 
@@ -211,6 +227,8 @@ string of `E` with a string of `Over b` over the same string of `B`. -/
 theorem isPullback_nerveMap_toOver (b : B) :
     IsPullback (p.nerveCostructuredArrowProj b) (nerveMap (CostructuredArrow.toOver p b))
       (nerveMap p) (nerve.overForget b) := by
+  -- All maps except `nerve.overForget b` act on a string by definition as the composition with a
+  -- functor, so the conditions on simplices are equations of functors.
   refine .of_forall_isPullback_app fun n ↦ (Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩
   · exact ConcreteCategory.hom_ext _ _ fun s ↦
       (nerve.overForget_app b (s ⋙ CostructuredArrow.toOver p b)).symm
@@ -331,20 +349,37 @@ lemma nerveToWeightedNerve_comp_weightedNerveMap_hom :
   have h : (p.mapComposableArrows _).obj s = ((toWeightedNerve (nerveMap p)).app n s).base :=
     (toWeightedNerve_app_base (nerveMap p) s).symm
   let t := ComposableArrows.frontCostructuredArrow s p
+  -- The `j`-th simplex of the image of `s` under the composite.
+  have hfib (j) :
+      ((p.nerveToWeightedNerve ≫ weightedNerve.map p.nerveCostructuredArrowIso.hom).app n s).fib j =
+        (p.nerveCostructuredArrowIso.hom.app (p.obj (s.obj j))).app (op ⦋j⦌) (t j) :=
+    (weightedNerve.map_app_fib p.nerveCostructuredArrowIso.hom (p.nerveToWeightedNerve.app n s)
+      j).trans congr((p.nerveCostructuredArrowIso.hom.app (p.obj (s.obj j))).app (op ⦋j⦌)
+        $(p.nerveToWeightedNerve_app_fib s j))
   -- Compare the two components of the `j`-th simplices, which are pairs of a string of `E` and a
-  -- string of objects over the `j`-th object.
+  -- string of objects over the `j`-th object. The equations `h₁` and `h₂` of maps are applied to
+  -- simplices as terms and not by `rw`, because the types depend on the `j`-th object of the
+  -- string: it is `p.obj (s.obj j)` only after unfolding `weightedNerve.map` and
+  -- `nerveToWeightedNerve`.
   refine weightedNerve.Simplex.ext h fun j ↦ FunctorToTypes.pullback_app_ext ?_ ?_
   · refine .trans ?_ (fst_toWeightedNerve_app_fib (nerveMap p) s j).symm
     have h₁ := overPullback_map_fst (nerveMap p) (eqToHom congr(($h).obj j))
     have h₂ := p.nerveCostructuredArrowIso_hom_app_fst (p.obj (s.obj j))
-    exact congr(($h₁).app (op ⦋j⦌) ((p.nerveCostructuredArrowIso.hom.app _).app _ (t j))).trans
-      congr(($h₂).app (op ⦋j⦌) (t j))
+    rw [hfib]
+    refine (NatTrans.comp_app_apply _ _ _ _).symm.trans ?_
+    refine congr(($h₁).app (op ⦋j⦌) _).trans ?_
+    exact (NatTrans.comp_app_apply _ _ _ _).symm.trans congr(($h₂).app (op ⦋j⦌) (t j))
   · refine .trans ?_ (snd_toWeightedNerve_app_fib (nerveMap p) s j).symm
     refine .trans ?_ (ComposableArrows.frontOver_comp_map_eqToHom h j)
     have h₁ := overPullback_map_snd (nerveMap p) (eqToHom congr(($h).obj j))
     have h₂ := p.nerveCostructuredArrowIso_hom_app_snd (p.obj (s.obj j))
-    exact congr(($h₁).app (op ⦋j⦌) ((p.nerveCostructuredArrowIso.hom.app _).app _ (t j))).trans
-      congr(($h₂).app (op ⦋j⦌) (t j) ⋙ Over.map _)
+    rw [hfib]
+    refine (NatTrans.comp_app_apply _ _ _ _).symm.trans ?_
+    refine congr(($h₁).app (op ⦋j⦌) _).trans ?_
+    refine (NatTrans.comp_app_apply _ _ _ _).trans ?_
+    -- `nerveMap (Over.map _)` acts on a string by definition as the composition with `Over.map _`.
+    refine congrArg (· ⋙ Over.map _) ?_
+    exact (NatTrans.comp_app_apply _ _ _ _).symm.trans congr(($h₂).app (op ⦋j⦌) (t j))
 
 /-- The comparison map `SSet.toWeightedNerve (nerveMap p)`, followed by the map of weighted nerves
 that the inverse of `nerveCostructuredArrowIso` induces, is `nerveToWeightedNerve`. -/
@@ -416,8 +451,7 @@ theorem nerveFiberIso_hom_comp_fiberMap_nerveToWeightedNerve_comp_weightedNerveF
     exact ((Category.assoc _ _ _).trans h₁).trans <| (Category.assoc _ _ _).symm.trans <|
       (h₂.trans (p.nerveMap_fiberInclusion_comp_nerveToWeightedNerve b)).trans <|
         h₃.symm.trans (Category.assoc _ _ _).symm
-  exact congr($key ≫ (weightedNerve.fiberIso Φ b).hom).trans
-    congr(p.nerveFiberToCostructuredArrow b ≫ $((weightedNerve.fiberIso Φ b).inv_hom_id))
+  exact (Category.assoc _ _ _).symm.trans ((Iso.eq_comp_inv _).1 key)
 
 end Functor
 
