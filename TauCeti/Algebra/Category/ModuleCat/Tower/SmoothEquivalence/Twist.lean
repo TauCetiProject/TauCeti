@@ -192,9 +192,10 @@ def leftLinearSmoothModulesToDiscrete :
   letI := b.discreteModulesMonoidalLeftAction.{w} hb
   letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
   -- Each law compares two composites of maps which are all definitionally the identity on elements:
-  -- the lineators, by `smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply` and its inverse,
-  -- and the associators, unitors and actions of morphisms of `H` for the two twisting actions, by
-  -- `MonoidHom.restrictScalarsMonoidalLeftAction_actionAssocIso_hom_apply` and its neighbours.
+  -- the lineators, by `smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply` and its
+  -- inverse, and the associators, unitors and actions of morphisms of `H` for the two twisting
+  -- actions, by `MonoidHom.restrictScalarsMonoidalLeftAction_actionAssocIso_hom_apply` and its
+  -- neighbours.
   { μₗ := smoothModulesToDiscreteμ hJr a b hab hb
     δₗ := smoothModulesToDiscreteδ hJr a b hab hb
     μₗ_naturality_left _ _ := by ext; rfl
