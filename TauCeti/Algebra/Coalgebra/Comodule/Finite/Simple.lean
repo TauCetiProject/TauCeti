@@ -18,12 +18,14 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 Let `C` be a flat coalgebra over a Noetherian ring `R`, for example any coalgebra over a field. A
 finitely generated comodule `M` is a simple object of the category `TauCeti.FGComoduleCat` exactly
 when it is simple as a comodule, that is, when its lattice of subcomodules is a simple order. This
-translates classifications of simple comodules into
-classifications of simple objects.
+translates classifications of simple comodules into classifications of simple objects. Both
+directions are instances.
 
 ## Main results
 
 * `TauCeti.FGComoduleCat.simple_iff_isSimpleOrder`: the comparison of the two notions.
+* `TauCeti.FGComoduleCat.simple_of_isSimpleOrder`,
+  `TauCeti.FGComoduleCat.isSimpleOrder_of_simple`: its two directions, as instances.
 -/
 
 public section
@@ -78,5 +80,16 @@ theorem simple_iff_isSimpleOrder (M : FGComoduleCat.{u, v, w} R C) :
         Comodule.Hom.mem_range.mp (hr ▸ Subcomodule.mem_top x)
       have : Epi f := ConcreteCategory.epi_of_surjective f hs
       exact isIso_of_mono_of_epi f
+
+/-- A finitely generated simple comodule is a simple object of the category of finitely generated
+comodules. -/
+instance simple_of_isSimpleOrder (M : FGComoduleCat.{u, v, w} R C)
+    [IsSimpleOrder (Subcomodule R C M)] : Simple M :=
+  (simple_iff_isSimpleOrder M).mpr ‹_›
+
+/-- A simple object of the category of finitely generated comodules is a simple comodule. -/
+instance isSimpleOrder_of_simple (M : FGComoduleCat.{u, v, w} R C) [Simple M] :
+    IsSimpleOrder (Subcomodule R C M) :=
+  (simple_iff_isSimpleOrder M).mp ‹_›
 
 end TauCeti.FGComoduleCat

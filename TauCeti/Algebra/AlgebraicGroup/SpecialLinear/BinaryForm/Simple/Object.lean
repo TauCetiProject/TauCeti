@@ -51,10 +51,10 @@ attribute [local instance] polynomialComodule
 
 /-- The socle of the binary forms of degree `d` is a simple object of the category of
 finite-dimensional representations of `SL₂`, over every field. -/
-theorem simple_binaryFormsSocle (d : ℕ) :
+instance simple_binaryFormsSocle (d : ℕ) :
     Simple (FGComoduleCat.of (binaryFormsSocle k d) :
       FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) :=
-  (FGComoduleCat.simple_iff_isSimpleOrder _).mpr inferInstance
+  inferInstance
 
 variable {k}
 
@@ -63,13 +63,13 @@ representations of `SL₂` if every binomial coefficient `d choose n`, `n ≤ d`
 theorem simple_binaryForms {d : ℕ} (hd : ∀ n ≤ d, (d.choose n : k) ≠ 0) :
     Simple (FGComoduleCat.of (binaryForms k d) :
       FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) :=
-  (FGComoduleCat.simple_iff_isSimpleOrder _).mpr
-    (Subcomodule.isSimpleOrder_of_isAtom (isAtom_binaryForms hd))
+  have := Subcomodule.isSimpleOrder_of_isAtom (isAtom_binaryForms hd)
+  inferInstance
 
 variable (k) in
 /-- In characteristic zero the binary forms of degree `d` are a simple object of the category of
 finite-dimensional representations of `SL₂`. -/
-theorem simple_binaryForms_of_charZero [CharZero k] (d : ℕ) :
+instance simple_binaryForms_of_charZero [CharZero k] (d : ℕ) :
     Simple (FGComoduleCat.of (binaryForms k d) :
       FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) :=
   simple_binaryForms fun _ hn ↦ Nat.cast_ne_zero.mpr (Nat.choose_pos hn).ne'
@@ -77,9 +77,8 @@ theorem simple_binaryForms_of_charZero [CharZero k] (d : ℕ) :
 /-- **The simple objects of the category of representations of `SL₂`.** Over every field, a simple
 object is isomorphic to the socle of the binary forms of degree `d` for exactly one `d`. -/
 theorem existsUnique_nonempty_iso_binaryFormsSocle
-    (X : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) [hX : Simple X] :
+    (X : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) [Simple X] :
     ∃! d : ℕ, Nonempty (X ≅ FGComoduleCat.of (binaryFormsSocle k d)) := by
-  have := (FGComoduleCat.simple_iff_isSimpleOrder X).mp hX
   simp_rw [FGComoduleCat.nonempty_iso_iff_exists_hom_bijective]
   exact existsUnique_hom_binaryFormsSocle_bijective_of_isSimpleOrder
 
